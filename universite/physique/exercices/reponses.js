@@ -141,9 +141,10 @@ Object.assign(window.SFA_NUM, {
     { q: "Tension T", v: 14.1, u: "N", p: { 19.62: "concept", 8.24: "formule" } }
   ],
   "Pendule conique (examen)": [
-    { q: "(a) Tension", v: 13.6, u: "N", p: { 10.19: "trigo", 23.5: "trigo", 11.77: "concept" } },
-    { q: "(b) Vitesse v", v: 1.06, u: "m/s" },
-    { q: "(c) Période de rotation", v: 1.18, u: "s" }
+    { q: "(a) Tension T", v: 2.13, u: "N", p: { 0.785: "concept", 0.054: "unites" } },
+    { q: "(b) Angle θ avec la verticale", v: 68.4, u: "°", tol: 0.01, p: { 21.6: "trigo" } },
+    { q: "(c) Vitesse v", v: 2.63, u: "m/s", p: { 2.83: "trigo", 0.418: "unites" } },
+    { q: "(d) Rythme minimal", v: 54.6, u: "tours/min", tol: 0.02, p: { 0.91: "unites", 5.72: "unites" } }
   ],
   "Les patineurs qui se repoussent": [ { q: "Vitesse de Tom (positive vers la droite)", v: -2, u: "m/s", p: { 2: "signe", "-4.5": "formule", 4.5: "formule" } } ],
   "Le coup de pied : l’aire sous F(t)": [
@@ -182,7 +183,13 @@ Object.assign(window.SFA_NUM, {
   "Pendule lâché": [ { q: "Vitesse au point bas", v: 3.13, u: "m/s", p: { 9.81: "formule", 2.21: "formule" } } ],
   "Ressort qui propulse": [ { q: "Vitesse de sortie", v: 2, u: "m/s", p: { 4: "formule", 20: "unites", 0.2: "formule" } } ],
   "Toboggan avec frottement": [ { q: "Énergie dissipée", v: 852, u: "J", tol: 0.01, p: { 1600: "concept", 2452: "concept", 4052: "signe" } } ],
-  "Hauteur minimale d’un looping": [ { q: "Rapport h / R", v: 2.5, u: "", p: { 2: "concept", 3: "calcul" } } ]
+  "Hauteur minimale d’un looping": [ { q: "Rapport h / R", v: 2.5, u: "", p: { 2: "concept", 3: "calcul" } } ],
+  "Pendule inversé — la marche (examen)": [
+    { q: "(a) Montée de la hanche h", v: 7.08, u: "cm", p: { 33.4: "trigo", 0.0708: "unites", 82.9: "concept" } },
+    { q: "(b) Vitesse au sommet", v: 0.755, u: "m/s", p: { 0.57: "calcul", 0.221: "formule" } },
+    { q: "(b) Vitesse minimale au double appui", v: 1.18, u: "m/s", p: { 1.39: "calcul", 11.8: "unites" } },
+    { q: "(c) Vitesse maximale de marche", v: 2.97, u: "m/s", p: { 4.2: "formule", 10.7: "unites" } }
+  ]
 });
 
 /* Chapitres « Les ondes », « Mécanique des fluides », « Électrostatique », « Magnétisme », « Optique » (13/11/2026) */
@@ -203,19 +210,33 @@ Object.assign(window.SFA_NUM, {
     { q: "Longueur d'onde λ₃", v: 0.8, u: "m", p: { 0.4: "formule", 3.6: "formule", 1.2: "formule" } }
   ],
   "Interférence de deux sources (examen)": [
-    { q: "(a) Longueur d'onde λ", v: 3, u: "cm", p: { 300: "formule", 0.333: "formule" } },
-    { q: "(b) Amplitude au point (3 ; 2)", v: 19.8, u: "cm", tol: 0.03 }
+    { q: "(a) Longueur d'onde λ", v: 300, u: "m", p: { 0.0033: "formule", 0.3: "unites" } },
+    { q: "(a) Différence de marche δ", v: 50, u: "m", tol: 0.02, p: { 450: "concept", 2050: "concept" } },
+    { q: "(b) Amplitude résultante (en multiple de A)", v: 1.73, u: "× A", tol: 0.02, p: { 1: "formule", 2: "concept", 0.866: "formule" } },
+    { q: "(c) Distance P₁P₂ pour un minimum", v: 789, u: "m", tol: 0.01, p: { 150: "concept", 1136: "concept" } }
   ],
   "Pression en profondeur": [ { q: "Pression absolue", v: 199.4, u: "kPa", tol: 0.01, p: { 98.1: "concept", 199400: "unites", 111.1: "formule" } } ],
   "Presse hydraulique": [ { q: "Force sur S₂", v: 1000, u: "N", p: { 2.5: "formule", 250: "formule" } } ],
   "Continuité dans un tuyau": [ { q: "Vitesse dans la partie étroite", v: 4, u: "m/s", p: { 2: "formule", 0.25: "formule" } } ],
+  "Trois pistons au mercure (examen)": [
+    { q: "(a) Surpression sous A", v: 4905, u: "Pa", tol: 0.01, p: { 4.905: "unites", 490.5: "unites" } },
+    { q: "(a) Surpression sous B", v: 7848, u: "Pa", tol: 0.01, p: { 7.848: "unites", 784.8: "unites" } },
+    { q: "(b) Dénivellation entre A et B", v: 2.21, u: "cm", p: { 30: "concept", 0.0221: "unites" } },
+    { q: "(c) Masse à poser sur C", v: 1.46, u: "kg", p: { 2: "concept", 2.54: "signe" } }
+  ],
   "Réservoir sous air comprimé (examen)": [
-    { q: "(a) Vitesse en B", v: 21.8, u: "m/s", p: { 8.29: "concept", 20.1: "concept" } },
-    { q: "(b) Vitesse en B quand H_A = 3 m", v: 5.42, u: "m/s", p: { 20.5: "concept" } }
+    { q: "(a) Volume d'eau tiré", v: 24, u: "L", p: { 64: "concept", 25: "formule", 15: "formule", 40: "concept" } },
+    { q: "(b) Pression relative au robinet, juste après l'arrêt", v: 2.41, u: "bar", tol: 0.01, p: { 3.41: "concept", 3: "concept" } },
+    { q: "(b) Pression relative au robinet, juste avant le redémarrage", v: 0.911, u: "bar", tol: 0.01, p: { 1.91: "concept", 1.5: "concept" } },
+    { q: "(c) Hauteur maximale au-dessus de l'eau du ballon", v: 15.3, u: "m", p: { 25.5: "concept" } }
   ],
   "Réseau vasculaire — Poiseuille (examen)": [
-    { q: "(a) Nombre de capillaires N", v: 5e8, u: "", tol: 0.03, p: { 5e6: "unites", 5e10: "unites" } },
-    { q: "(b) Débit", v: 11.8, u: "cm³/s", tol: 0.02 }
+    { q: "(a) Résistance de la zone rétrécie", v: 3.93e8, u: "Pa·s/m³", tol: 0.02, p: { 3.93e-4: "unites" } },
+    { q: "(a) Facteur par rapport au tronçon sain", v: 39.1, u: "×", tol: 0.02, p: { 6.25: "formule", 2.5: "formule" } },
+    { q: "(b) Chute de pression dans la sténose, en Pa", v: 1572, u: "Pa", tol: 0.02, p: { 11.8: "unites", 1.57e9: "unites" } },
+    { q: "(b) La même chute, en mmHg", v: 11.8, u: "mmHg", tol: 0.02, p: { 1572: "unites", 2.1e5: "unites" } },
+    { q: "(c) Part du débit dans le pontage", v: 83.4, u: "%", tol: 0.01, p: { 16.6: "concept" } },
+    { q: "(c) Nouvelle chute de pression entre les extrémités du pontage", v: 261, u: "Pa", tol: 0.02, p: { 1885: "concept", 1.96: "unites" } }
   ],
   "Compter les électrons": [ { q: "Nombre d'électrons", v: 3e13, u: "", p: { 3e19: "unites", 3e7: "unites", 7.68e-25: "formule" } } ],
   "Loi de Coulomb": [ { q: "Force F", v: 0.6, u: "N", p: { 0.18: "formule", 6e5: "unites", 6000: "unites" } } ],

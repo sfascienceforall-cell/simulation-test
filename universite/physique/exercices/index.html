@@ -254,6 +254,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 </div>
 </div>
 <script src="qcm-plus.js"></script>
+<script src="examens-plus.js"></script>
 <script>
 /* ================= helpers ================= */
 var BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',DRED='#a32d2d',GREEN='#1D9E75',DGREEN='#0F6E56',ORANGE='#BA7517',ORA2='#D85A30',VIOLET='#7F77DD',GREY='#9aa0a6',AX='#c8ccd0',INK='#3d3d3a',YEL='#BA9614';
@@ -1186,17 +1187,32 @@ ex:[
 {t:'Table + poulie',s:4,st:'Un bloc <b>m₁ = 3 kg</b> sur une table (<b>μc = 0,2</b>) est relié par un fil et une poulie à <b>m₂ = 2 kg</b> suspendu. Calcule l\u2019accélération et la tension.',
  d:function(){var ty=H*.44,tx1=W*.14,tx2=W*.62;floor(tx1,tx2,ty);blockR(W*.36,ty-16,26,15);LN(W*.36+26,ty-16,tx2,ty-16,'#7f8790',2);DOT(tx2,ty-12,10,'#eee');ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.arc(tx2,ty-12,10,0,7);ctx.stroke();LN(tx2+10,ty-12,tx2+10,ty+70,'#7f8790',2);blockR(tx2+10,ty+86,18,16,GREEN);TB('m₁',W*.36,ty-42,BLUE_D);TB('m₂',tx2+10,ty+120,DGREEN);A(tx2+10,ty+102,0,42,YEL,'m₂g',2.2);},
  sol:'Système : m₂g − f = (m₁+m₂)a avec f = μc·m₁g = 5,89 N ⇒ a = (19,62 − 5,89)/5 = <b>2,75 m/s²</b>. Tension (bloc 2) : T = m₂(g−a) = 2·7,07 = <b>14,1 N</b>. Vérif bloc 1 : T − f = 14,1 − 5,9 = 8,2 = 3·2,75 ✓.'},
-{t:'Pendule conique (examen)',s:5,st:'Une masse <b>m = 1,2 kg</b> au bout d\u2019un fil <b>L = 40 cm</b> décrit un cercle horizontal, le fil faisant <b>θ = 30°</b> avec la verticale. Calcule : (a) la tension ; (b) la vitesse v ; (c) la période.',
- d:function(pr){var P={x:W*.5,y:H*.1},L=H*.54,th=30*D2R;var rr=L*Math.sin(th),drop=L*Math.cos(th),cyC=P.y+drop,ry=rr*.32;
-  LN(P.x,P.y,P.x,cyC+ry+18,AX,1.2,[4,4]);
-  ctx.strokeStyle=GREY;ctx.setLineDash([5,4]);ctx.beginPath();ctx.ellipse(P.x,cyC,rr,ry,0,0,7);ctx.stroke();ctx.setLineDash([]);
-  var ph=tG*.045,bx=P.x+rr*Math.cos(ph),by=cyC+ry*Math.sin(ph);
-  var front=Math.sin(ph)>=0;
-  if(!front){LN(P.x,P.y,bx,by,INK,2);BALL(bx,by,10);}
-  else{LN(P.x,P.y,bx,by,INK,2);BALL(bx,by,10);}
-  A(bx,by,(P.x-bx)*.5,(P.y-by)*.5,BLUE,'T̄',2.4);A(bx,by,0,58,YEL,'mḡ',2.2);A(bx,by,(P.x-bx)*.5,0,GREEN,'āc',2);
-  T('θ',P.x+12,P.y+34,GREY);TB('orbite horizontale (vue 3D)',P.x,cyC+ry+34,GREY,11);},
- sol:'(a) Vertical : T·cosθ = mg ⇒ T = 1,2·9,81/cos30° = <b>13,6 N</b>. (b) Horizontal (centripète) : T·sinθ = mv²/r avec r = L·sinθ = 0,2 m ⇒ v = √(T·sinθ·r/m) = <b>1,06 m/s</b>. (c) Période : T_rot = 2πr/v = 2π·0,2/1,06 = <b>1,18 s</b>.'}
+{t:'Pendule conique (examen)',s:5,st:'Au labo, une bille d’acier de <b>80&nbsp;g</b> pend à un fil de <b>30&nbsp;cm</b> (mesurés du crochet au centre de la bille) accroché à un crochet fixe. Lancée de côté, elle se met à tourner en rond, toujours à la même hauteur, et tu comptes <b>90&nbsp;tours en une minute</b>. (a) Montre que la tension vaut T = m·ω²·L sans connaître l’angle, puis calcule-la. (b) Quel angle θ le fil fait-il avec la verticale ? (c) À quelle vitesse la bille file-t-elle ? (d) En dessous de combien de tours par minute le fil ne s’écarte-t-il plus de la verticale ?',
+ d:function(){var wide=W>=600,P={x:wide?W*.4:W*.5,y:H*.1},L=wide?Math.min(H*.78,W*.38):Math.min(H*.6,W*.46),th=68.4*D2R,rr=L*Math.sin(th),cy=P.y+L*Math.cos(th),ry=rr*.3,hw=Math.min(W*.22,rr+30),fs=W<520?11:12;
+  ctx.fillStyle='#eef0f2';ctx.fillRect(P.x-hw,P.y-16,2*hw,16);LN(P.x-hw,P.y,P.x+hw,P.y,INK,2.5);
+  for(var hx=P.x-hw+4;hx<P.x+hw;hx+=11)LN(hx,P.y,hx+8,P.y-9,'#bbb',1);
+  ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y+5,4,-PI/2,PI);ctx.stroke();
+  var ph=tG*.05,bx=P.x+rr*Math.cos(ph),by=cy+ry*Math.sin(ph),yF=wide?H*.9:0;
+  if(wide){ctx.fillStyle='#f4f1ec';ctx.fillRect(W*.03,yF,W*.94,H-yF);LN(W*.03,yF,W*.97,yF,'#b9ae9c',2);
+   ctx.fillStyle='rgba(60,60,60,.16)';ctx.beginPath();ctx.ellipse(bx,yF+6+(by-cy)*.05,12,3.5,0,0,7);ctx.fill();}
+  ctx.fillStyle='rgba(55,138,221,.07)';ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(P.x-rr,cy);ctx.ellipse(P.x,cy,rr,ry,0,PI,0,true);ctx.lineTo(P.x,P.y);ctx.fill();
+  ctx.fillStyle='rgba(55,138,221,.05)';ctx.beginPath();ctx.ellipse(P.x,cy,rr,ry,0,0,7);ctx.fill();
+  LN(P.x,P.y,P.x-rr,cy,'rgba(55,138,221,.4)',1,[3,4]);LN(P.x,P.y,P.x+rr,cy,'rgba(55,138,221,.4)',1,[3,4]);
+  LN(P.x,P.y,P.x,cy+ry+20,AX,1.2,[4,4]);
+  ctx.strokeStyle=GREY;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.ellipse(P.x,cy,rr,ry,0,0,7);ctx.stroke();ctx.setLineDash([]);
+  A(P.x+18,cy+ry,-34,0,GREY,'',1.6);
+  ctx.strokeStyle=VIOLET;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(P.x,P.y,36,PI/2-th,PI/2);ctx.stroke();
+  TB('θ ?',P.x+36*Math.sin(th/2)+10,P.y+36*Math.cos(th/2)+10,VIO_D,fs+1,'left');
+  LN(P.x,cy,bx,by,GREEN,1.4,[5,4]);TB('r',(P.x+bx)/2,(cy+by)/2+16,DGREEN,fs+1);
+  LN(P.x,P.y,bx,by,INK,1.8);
+  var tl=.4*L,ux=(P.x-bx)/L,uy=(P.y-by)/L,nx=uy,ny=-ux;if(ny>0){nx=-nx;ny=-ny;}
+  A(bx,by,ux*tl,uy*tl,BLUE,'',2.4);TB('T̄',bx+ux*tl*.6+nx*14,by+uy*tl*.6+ny*14+4,BLUE_D,fs+2);
+  A(bx,by,0,tl*.368,YEL,'',2.2);TB('mḡ',bx+16,by+tl*.368+4,YEL,fs+1,'left');
+  var gr=ctx.createRadialGradient(bx-3,by-4,1,bx,by,11);gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,'#bfc6ce');gr.addColorStop(1,'#5f6770');
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(bx,by,11,0,7);ctx.fill();
+  var ix=wide?W*.86:W*.5,iy=wide?H*.32:cy+ry+H*.12;
+  TB('bille d’acier : 80 g',ix,iy,INK,fs);TB('fil : L = 30 cm',ix,iy+18,INK,fs);TB('90 tours par minute',ix,iy+36,DRED,fs);TB('T, θ, v ?',ix,iy+54,GREY,fs);},
+ sol:'(a) Les seules forces sont le poids (vertical) et la tension (le long du fil). Horizontalement, la tension fournit la force centripète : T·sinθ = m·ω²·r avec r = L·sinθ, donc T·sinθ = m·ω²·L·sinθ et sinθ se simplifie : <b>T = m·ω²·L</b>. Avec ω = 2π × 90/60 = 3π ≈ 9,42&nbsp;rad/s : T = 0,080 × 88,8 × 0,30 ≈ <b>2,13&nbsp;N</b>, presque trois fois le poids (0,78&nbsp;N). (b) Verticalement : T·cosθ = m·g ⇒ cosθ = g/(ω²·L) = 9,81/26,6 = 0,368 ⇒ <b>θ ≈ 68,4°</b>. (c) r = L·sinθ = 0,279&nbsp;m ⇒ <b>v = ω·r ≈ 2,63&nbsp;m/s</b>. (d) Il faut cosθ < 1, donc ω² > g/L : ω_min = √(9,81/0,30) = 5,72&nbsp;rad/s, soit 0,91&nbsp;tour/s ≈ <b>54,6&nbsp;tours par minute</b>. Plus lentement, la bille ne peut pas tourner en cône. Pièges : écrire T = m·g (c’est le fil au repos) ; mettre la fréquence f = 1,5&nbsp;Hz à la place de ω ; prendre r = L (v = 2,83&nbsp;m/s).'}
 ]},
 
 /* ---------- 7. Quantité de mouvement et impulsion ---------- */
@@ -1490,14 +1506,29 @@ ex:[
   BALL(C.x,C.y-R,7);A(C.x,C.y-R-4,0,-30,YEL,'',2);A(C.x,C.y-R+4,0,26,GREEN,'',2);
   TB('au sommet : mg = mv²/R',C.x,gnd+22,GREY,11);},
  sol:'Au sommet, à la limite : la gravité fournit tout le centripète ⇒ mg = mv²/R ⇒ v² = gR. Énergie : mgh = mg(2R) + ½mv² = 2mgR + ½mgR ⇒ <b>h = 5R/2</b>.'},
-{t:'Pendule inversé — la marche (examen)',s:5,st:'On modélise la jambe comme un pendule inversé : <b>d²θ/dt² = −(MLg/2I)·θ</b>, avec <b>I = ML²/3</b>. Quelle est la période d\u2019oscillation ? (QCM : A. 2π√(L/g) — B. 2π√(½·L/g) — C. 2π√(⅔·L/g) — D. 2π√(3/5·L/g) — E. 2π√(1/6·L/g))',
- d:function(){floor(W*.16,W*.84,H*.82);var O={x:W*.5,y:H*.82};DOT(O.x,O.y,6,INK);
-  LN(O.x,O.y,O.x,O.y-H*.56,AX,1.2,[4,4]);
-  var th=16*D2R,tx=O.x+H*.56*Math.sin(th),ty=O.y-H*.56*Math.cos(th);
-  LN(O.x,O.y,tx,ty,ORA2,5);BALL(tx,ty,9);
-  ctx.strokeStyle=GREY;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(O.x,O.y,52,-PI/2,-PI/2+th);ctx.stroke();TB('θ',O.x+17,O.y-60,GREY,12);
-  TB('barre : longueur L, masse M, I = ML²/3',W*.5,H*.12,GREY,12);},
- sol:'Équation harmonique θ̈ = −ω²θ ⇒ ω² = MLg/(2I) = MLg/(2ML²/3) = <b>3g/(2L)</b>. Donc T = 2π/ω = 2π·√(2L/3g) = <b>2π√((2/3)(L/g))</b> ⇒ réponse <b>C</b>. Réflexe : reconnaître θ̈ = −ω²θ, identifier ω², conclure.'}
+{t:'Pendule inversé — la marche (examen)',s:5,st:'Quand tu marches, ta jambe d’appui reste presque raide et ta hanche passe <b>par-dessus le pied posé</b>, comme le sommet d’un pendule à l’envers. Modèle : toute ta masse est à la hanche, au bout d’une jambe rigide de <b>L = 0,90&nbsp;m</b> ; quand les deux pieds touchent le sol, ils sont écartés de <b>d = 0,70&nbsp;m</b>. (a) De combien la hanche monte-t-elle entre ce double appui et l’instant où la jambe d’appui est verticale ? (b) Sans muscle ni frottement, si la hanche avance à <b>1,4&nbsp;m/s</b> au double appui, à quelle vitesse passe-t-elle au sommet ? Quelle vitesse minimale faut-il au double appui pour franchir ce sommet ? (c) Au sommet, la hanche décrit un arc de rayon L autour du pied. Au-delà de quelle vitesse le pied quitterait-il le sol ?',
+ d:function(){var y0=H*.84,Lp=Math.min(H*.4,W<520?W*.36:W*.3),al=Math.asin(.35/.9),xf=W*.46,dp=2*Lp*Math.sin(al),fs=W<520?11:12;
+  ctx.fillStyle='#eef3ea';ctx.fillRect(W*.05,y0,W*.9,H-y0);floor(W*.05,W*.95,y0);
+  var gx=xf-Lp*Math.sin(al),gy=y0-Lp*Math.cos(al);
+  LN(gx,gy,xf-dp,y0,'rgba(127,119,221,.45)',3,[6,5]);LN(gx,gy,xf,y0,'rgba(127,119,221,.45)',3,[6,5]);DOT(gx,gy,5,'rgba(127,119,221,.5)');
+  TB('double appui',gx-12,gy-10,VIO_D,fs-1,'right');
+  ctx.strokeStyle='rgba(127,119,221,.6)';ctx.lineWidth=1.6;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(xf,y0,Lp,-PI/2-al,-PI/2+al);ctx.stroke();ctx.setLineDash([]);
+  var yTop=y0-Lp,yLow=y0-Lp*Math.cos(al),xr=xf+Lp*Math.sin(al)+W*.08;
+  LN(xf+Lp*Math.sin(al),yLow,xr+6,yLow,GREEN,1.1,[4,3]);LN(xf+4,yTop,xr+6,yTop,GREEN,1.1,[4,3]);
+  A(xr,yLow,0,yTop-yLow+2,GREEN,'',1.4);TB('h ?',xr+8,(yTop+yLow)/2+5,DGREEN,fs+1,'left');
+  LN(xf-dp,y0+17,xf,y0+17,GREY,1.2);LN(xf-dp,y0+12,xf-dp,y0+22,GREY,1.2);LN(xf,y0+12,xf,y0+22,GREY,1.2);TB('d = 0,70 m',xf-dp/2,y0+34,GREY,fs);
+  var u=(tG*.007)%1,ph=-al+2*al*u,hx=xf+Lp*Math.sin(ph),hy=y0-Lp*Math.cos(ph);
+  var sx=xf-dp+2*dp*u,sy=y0-Lp*.08*Math.sin(PI*u),dx=sx-hx,dy=sy-hy,D=Math.hypot(dx,dy),hk=Math.sqrt(Math.max(0,Lp*Lp/4-D*D/4)),kx=(hx+sx)/2+dy/D*hk,ky=(hy+sy)/2-dx/D*hk;
+  ctx.lineCap='round';LN(hx,hy,kx,ky,'#b9bec4',8);LN(kx,ky,sx,sy,'#b9bec4',7);LN(sx,sy,sx+10,sy,'#9aa0a6',5);
+  LN(hx,hy,hx+3,hy-Lp*.62,'#5b6b7c',11);
+  LN(hx+2,hy-Lp*.52,hx+Lp*.18*Math.cos(1.2-ph*2),hy-Lp*.52+Lp*.3,'#7c8a99',6);
+  DOT(hx+4,hy-Lp*.75,Lp*.1,'#f3d9c4');ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(hx+4,hy-Lp*.75,Lp*.1,0,7);ctx.stroke();
+  LN(xf,y0,hx,hy,ORA2,9);LN(xf,y0-1,xf+12,y0-1,ORA2,6);
+  DOT(hx,hy,7,VIOLET);
+  var v=Math.sqrt(Math.max(0,1.96-2*9.81*.9*(Math.cos(ph)-Math.cos(al))));A(hx,hy,Math.cos(ph)*26*v,Math.sin(ph)*26*v,RED,'v',2.2);
+  TB('L = 0,90 m',(gx+xf-dp)/2-8,(gy+y0)/2+4,DRED,fs,'right');
+  TB('jambe d’appui rigide, masse à la hanche',W*.94,H*.06,GREY,fs-1,'right');},
+ sol:'(a) Au double appui, chaque jambe fait avec la verticale l’angle α tel que sinα = (d/2)/L = 0,35/0,90 ⇒ α ≈ 22,9°. La hanche est alors à L·cosα = 0,829&nbsp;m du sol ; jambe verticale, elle est à 0,90&nbsp;m ⇒ <b>h = L(1 − cosα) ≈ 7,1&nbsp;cm</b>. (b) L’énergie mécanique se conserve et la masse se simplifie : ½v₂² = ½v₁² − g·h ⇒ v₂ = √(1,96 − 2 × 9,81 × 0,0708) ≈ <b>0,75&nbsp;m/s</b>. Pour atteindre le sommet, il faut v₂ ≥ 0, donc <b>v₁ ≥ √(2g·h) ≈ 1,18&nbsp;m/s</b>. (c) Au sommet, le sol ne peut que pousser : la force centripète m·v²/L doit venir du poids, donc m·v²/L ≤ m·g ⇒ <b>v_max = √(g·L) ≈ 2,97&nbsp;m/s</b> (≈ 10,7 km/h). Plus vite, le pied décolle : la marche a une vitesse limite, et en pratique on se met à courir un peu avant, vers 2&nbsp;m/s. Pièges : utiliser d au lieu de d/2 pour l’angle (h ≈ 33&nbsp;cm, absurde) ; écrire √(2g·L) en (c), qui mélange chute libre et virage.'}
 ]},
 
 /* ---------- 9. Les ondes ---------- */
@@ -1541,12 +1572,24 @@ ex:[
   for(var r=26;r<90;r+=26){ctx.strokeStyle='rgba(55,138,221,.45)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(bx+20,by,r,-1.1,1.1);ctx.stroke();}
   for(var r=26;r<78;r+=26){ctx.strokeStyle='rgba(29,158,117,.45)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(wx-6,by,r,PI-1.1,PI+1.1);ctx.stroke();}},
  sol:'Doppler DEUX fois. ① Le mur « reçoit » (source qui s\u2019approche) : f₁ = f·v/(v−u). ② La chauve-souris reçoit l\u2019écho (observateur qui s\u2019approche) : f\u2032 = f₁·(v+u)/v = f·(v+u)/(v−u) = 90·350/330 = <b>95,45 kHz</b> ⇒ réponse <b>E</b>. Pièges : <b>D</b> (90·340/330) n’applique qu’un seul Doppler ; <b>A</b> et <b>B</b> prennent les signes d’un éloignement ; <b>C</b> oublie l’effet Doppler.'},
-{t:'Interférence de deux sources (examen)',s:5,st:'Deux sources en <b>S₁(−1 ; 0)</b> et <b>S₂(+1 ; 0)</b> cm émettent (A = 10 cm, f = 10 Hz, c = 30 cm/s) en <b>opposition de phase</b>. (a) λ ? (b) Amplitude résultante au point (3 ; 2) cm ? (c) Le point (0,75 ; 0) est-il un nœud, un ventre ?',
- d:function(){var ox=W*.3,oy=H*.72,k=Math.min(W,H)*.11;LN(ox-2.2*k,oy,ox+4*k,oy,AX,1.4);LN(ox,oy+16,ox,oy-4*k,AX,1.4);
-  DOT(ox-k,oy,6,INK);TB('S₁',ox-k,oy+22,GREY);DOT(ox+k,oy,6,INK);TB('S₂',ox+k,oy+22,GREY);
-  var P={x:ox+3*k,y:oy-2*k};DOT(P.x,P.y,6,RED);TB('P (3;2)',P.x+16,P.y-8,DRED,12,'left');LN(ox-k,oy,P.x,P.y,'rgba(55,138,221,.6)',1.4,[4,3]);LN(ox+k,oy,P.x,P.y,'rgba(29,158,117,.6)',1.4,[4,3]);
-  DOT(ox+.75*k,oy,5,VIOLET);TB('Q (0,75;0)',ox+.75*k+10,oy-14,VIOLET,11,'left');},
- sol:'(a) λ = c/f = <b>3 cm</b>. (b) d₁ = √(4²+2²) = 4,47 cm, d₂ = √(2²+2²) = 2,83 cm, Δd = 1,64 cm. Sources en opposition : Δφ = 2πΔd/λ + π ⇒ A_R = 2A|cos(Δφ/2)| ≈ <b>19,8 cm</b> (quasi constructif). (c) En Q : d₁ = 1,75, d₂ = 0,25, Δd = 1,5 cm = λ/2 : le demi-tour de trajet compense l\u2019opposition des sources ⇒ en phase ⇒ <b>ventre</b> (amplitude 2A = 20 cm).'}
+{t:'Interférence de deux sources (examen)',s:5,st:'Une station de radio AM émet à <b>1,0&nbsp;MHz</b> avec deux pylônes P₁ et P₂, distants de <b>450&nbsp;m</b>, alimentés en phase (ondes radio à <b>3,00·10⁸ m/s</b>). Un village V se trouve à <b>2,0&nbsp;km</b> de P₁, sur la perpendiculaire à P₁P₂ menée par P₁. On admet que chaque pylône produit au village la même amplitude A. (a) Calcule la longueur d’onde et la différence de marche δ au village. (b) Quelle amplitude résultante le village reçoit-il, en multiple de A ? (c) Pour ne pas brouiller une autre station, les ingénieurs voudraient que le village tombe sur un minimum. Sans changer la fréquence ni la place de P₁ et du village, à quelle distance de P₁ faudrait-il placer P₂ (sur la même droite) au plus près ?',
+ d:function(){var wide=W>=600,fs=W<520?11:12,u=Math.min(H*.6/2000,W*.5/700),P1={x:W*.3,y:H*.22},P2={x:W*.3+450*u,y:H*.22},V={x:W*.3,y:H*.22+2000*u},lam=300*u,Rm=2300*u;
+  var gg=ctx.createLinearGradient(0,0,0,H);gg.addColorStop(0,'#eef5e6');gg.addColorStop(1,'#dfecd2');ctx.fillStyle=gg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(160,140,100,.35)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W*.02,H*.95);ctx.bezierCurveTo(W*.35,H*.85,W*.5,H*.6,W*.98,H*.55);ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(0,P1.y,W,H);ctx.clip();var r0=(tG*.5)%lam;
+  [P1,P2].forEach(function(P,i){for(var r=r0;r<Rm;r+=lam){ctx.strokeStyle=(i?'rgba(29,158,117,':'rgba(55,138,221,')+(.5*(1-r/Rm)).toFixed(3)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(P.x,P.y,r,0,PI);ctx.stroke();}});
+  ctx.restore();
+  function pyl(P,lab,c){var h=Math.min(H*.16,48),b=h*.28;ctx.strokeStyle='#5b6470';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(P.x-b,P.y);ctx.lineTo(P.x,P.y-h);ctx.lineTo(P.x+b,P.y);ctx.stroke();
+   ctx.lineWidth=1;for(var k=1;k<5;k++){var y=P.y-h*k/5,w=b*(1-k/5);ctx.beginPath();ctx.moveTo(P.x-w,y);ctx.lineTo(P.x+w*.8,y-h/5);ctx.moveTo(P.x+w,y);ctx.lineTo(P.x-w*.8,y-h/5);ctx.stroke();}
+   DOT(P.x,P.y-h-2,3,(tG%40)<20?'#e24b4a':'#f3b0ae');TB(lab,P.x+b+6,P.y-h*.45,c,fs+1,'left');}
+  pyl(P1,'P₁',BLUE_D);pyl(P2,'P₂',DGREEN);
+  LN(P1.x,P1.y+8,P2.x,P2.y+8,GREY,1.2);tag('450 m',(P1.x+P2.x)/2,P1.y+24,INK,fs);
+  LN(P1.x,P1.y,V.x,V.y,BLUE,1.7,[6,4]);LN(P2.x,P2.y,V.x,V.y,GREEN,1.7,[6,4]);
+  TB('2,0 km',P1.x-8,(P1.y+V.y)/2,BLUE_D,fs,'right');TB('d₂ ?',(P2.x+V.x)/2+10,(P2.y+V.y)/2,DGREEN,fs,'left');
+  [[-14,4,'#c96f4a'],[0,-3,'#b85d3c'],[14,5,'#c96f4a']].forEach(function(q){var x=V.x+q[0],y=V.y+q[1];ctx.fillStyle='#f6efe4';ctx.fillRect(x-6,y-6,12,10);ctx.fillStyle=q[2];ctx.beginPath();ctx.moveTo(x-8,y-6);ctx.lineTo(x,y-13);ctx.lineTo(x+8,y-6);ctx.fill();});
+  TB('village V',V.x+26,V.y+4,INK,fs,'left');
+  TB('1,0 MHz · pylônes en phase',wide?W*.8:W*.6,wide?H*.4:V.y+H*.11,GREY,fs);TB('plan à l’échelle (pylônes vus de profil)',wide?W*.8:W*.6,wide?H*.4+16:V.y+H*.11+15,GREY,fs-1);},
+ sol:'(a) λ = c/f = 3,00·10⁸/1,0·10⁶ = <b>300&nbsp;m</b>. Distances : d₁ = 2&nbsp;000&nbsp;m et d₂ = √(2 000² + 450²) = 2&nbsp;050&nbsp;m ⇒ <b>δ = 50&nbsp;m</b>, soit λ/6. (b) Déphasage Δφ = 2π·δ/λ = π/3 (60°). Deux ondes de même amplitude déphasées de Δφ donnent A_R = 2A·|cos(Δφ/2)| = 2A·cos 30° = √3·A ≈ <b>1,73·A</b> : le village est presque sur un maximum. (c) Sources en phase : un minimum demande δ = λ/2 = 150&nbsp;m, donc √(2 000² + a²) = 2&nbsp;150&nbsp;m ⇒ a² = 2 150² − 2 000² = 622&nbsp;500&nbsp;m² ⇒ <b>a ≈ 789&nbsp;m</b>. Pièges : écrire 2A·cos Δφ (on trouverait 1,00·A) ; prendre directement a = λ/2 = 150&nbsp;m, alors que c’est la différence de marche, et non l’écart des pylônes, qui doit valoir λ/2 ; viser δ = λ, qui donne au contraire un maximum (a ≈ 1&nbsp;136&nbsp;m). C’est ainsi que les stations AM « sculptent » leur zone de couverture.'}
 ]},
 
 /* ---------- 10. Mécanique des fluides ---------- */
@@ -1611,30 +1654,63 @@ ex:[
   A(W*.16,ym,66,0,BLUE,'v₁ = 1 m/s',2.4);A(W*.72,ym,84,0,RED,'v₂ ?',2.6);
   TB('r₁ = 2 cm',W*.22,ym-H*.24,GREY,11);TB('r₂ = 1 cm',W*.78,ym-H*.15,GREY,11);},
  sol:'S₁v₁ = S₂v₂ ⇒ v₂ = v₁·(r₁/r₂)² = 1·4 = <b>4 m/s</b>. La section va comme r² : rayon ÷2 ⇒ vitesse ×4.'},
-{t:'Trois pistons au mercure (examen)',s:4,st:'Trois pistons (S₁ = 4, S₂ = 8, S₃ = 6 m²) portent m₁ = 2 kg, m₂ = ?, m₃ = 3 kg sur du mercure connecté. Que doit valoir <b>m₂</b> pour que les trois pistons soient à la même hauteur ? (QCM : A. 2,5 — B. 4 — C. 5 — D. 8 kg — E. impossible)',
- d:function(){var bt=H*.86,chh=H*.1,topw=H*.2,lvl=H*.42;
-  var cols=[[.22,.08],[.5,.115],[.78,.09]],CLR=[BLUE,GREEN,RED],CLD=[BLUE_D,DGREEN,DRED],LBL=['m₁=2  S₁=4','m₂=?  S₂=8','m₃=3  S₃=6'];
-  var xl=W*(cols[0][0]-cols[0][1]),xr=W*(cols[2][0]+cols[2][1]);
-  ctx.fillStyle='rgba(122,130,142,.30)';ctx.fillRect(xl,bt-chh,xr-xl,chh);
-  cols.forEach(function(c){ctx.fillStyle='rgba(122,130,142,.30)';ctx.fillRect(W*(c[0]-c[1]),lvl,2*W*c[1],bt-chh-lvl);});
-  cols.forEach(function(c){var a=W*(c[0]-c[1]),b2=W*(c[0]+c[1]);LN(a,topw,a,bt-chh,INK,2);LN(b2,topw,b2,bt-chh,INK,2);});
+{t:'Trois pistons au mercure (examen)',s:4,st:'Au labo de physique, trois cylindres verticaux A, B et C, reliés par le bas, sont remplis de mercure, de masse volumique <b>13&nbsp;600&nbsp;kg/m³</b>. Chacun est fermé par un piston léger et étanche, de section <b>S_A = 10&nbsp;cm²</b>, <b>S_B = 25&nbsp;cm²</b> et <b>S_C = 40&nbsp;cm²</b>. On pose <b>0,50&nbsp;kg</b> sur A et <b>2,0&nbsp;kg</b> sur B ; C ne porte rien pour l’instant. (a) Quelle surpression chaque charge crée-t-elle sous A et sous B ? (b) Une fois l’équilibre atteint, lequel des pistons A et B est le plus bas, et de combien ? (c) Quelle masse faut-il poser sur C pour que son piston se stabilise <b>1,0&nbsp;cm au-dessus</b> de celui de A ?',
+ d:function(){var fs=W<520?11:12,bt=H*.84,chh=H*.09,top=H*.17,base=H*.46,sc=H*.02,uu=(tG%300)/300,osc=Math.exp(-uu*6)*Math.cos(uu*42)*7;
+  var cols=[{x:W*.2,w:W*.045,m:'0,50 kg',S:'S_A = 10 cm²',n:'A',c:BLUE,dh:0,o:-.6,bh:16},{x:W*.5,w:W*.07,m:'2,0 kg',S:'S_B = 25 cm²',n:'B',c:GREEN,dh:2.21,o:1,bh:26},{x:W*.8,w:W*.09,m:'',S:'S_C = 40 cm²',n:'C',c:ORA2,dh:-3.68,o:-.4,bh:0}];
+  var xl=cols[0].x-cols[0].w,xr=cols[2].x+cols[2].w,gr=ctx.createLinearGradient(0,top,0,bt);gr.addColorStop(0,'#e4e7eb');gr.addColorStop(.5,'#b6bdc5');gr.addColorStop(1,'#8f98a2');
+  ctx.fillStyle='#f7f8fa';cols.forEach(function(c){ctx.fillRect(c.x-c.w,top,2*c.w,bt-chh-top);});
+  ctx.fillStyle=gr;ctx.fillRect(xl,bt-chh,xr-xl,chh);
+  cols.forEach(function(c){c.y=base+c.dh*sc+osc*c.o;ctx.fillStyle=gr;ctx.fillRect(c.x-c.w,c.y,2*c.w,bt-chh-c.y);
+   ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(c.x-c.w+3,c.y+2,3,bt-chh-c.y-4);});
+  cols.forEach(function(c){LN(c.x-c.w,top,c.x-c.w,bt-chh,INK,2);LN(c.x+c.w,top,c.x+c.w,bt-chh,INK,2);});
   LN(xl,bt,xr,bt,INK,2);LN(xl,bt-chh,xl,bt,INK,2);LN(xr,bt-chh,xr,bt,INK,2);
-  for(var i=0;i<2;i++){var a=W*(cols[i][0]+cols[i][1]),b2=W*(cols[i+1][0]-cols[i+1][1]);LN(a,bt-chh,b2,bt-chh,INK,2);}
-  cols.forEach(function(c,i){var x=W*c[0];LN(W*(c[0]-c[1])+2,lvl,W*(c[0]+c[1])-2,lvl,INK,5);blockR(x,lvl-15,13,11,CLR[i]);TB(LBL[i],x,topw-8,CLD[i],11);});
-  TB('colonnes séparées, reliées par le bas (mercure)',W*.5,H*.97,GREY,11);},
- sol:'Même hauteur + fluide connecté ⇒ même pression sous chaque piston : P₀ + mᵢg/Sᵢ égaux ⇒ <b>mᵢ/Sᵢ identiques</b>. m₁/S₁ = 2/4 = 0,5 et m₃/S₃ = 3/6 = 0,5 ✓ cohérent. Donc m₂ = 0,5·8 = <b>4 kg</b> ⇒ réponse <b>B</b>. Les pièges : <b>C</b> (5 kg) additionne m₁ + m₃, <b>A</b> (2,5 kg) en fait la moyenne, <b>D</b> (8 kg) recopie S₂ en oubliant le rapport m/S = 0,5.'},
-{t:'Réservoir sous air comprimé (examen)',s:5,st:'Un réservoir fermé (6 m de haut) contient de l\u2019eau ; l\u2019air au-dessus est à <b>p_A = 3 atm</b> quand la surface est à <b>H_A = 5 m</b>. L\u2019orifice B (à l\u2019air libre) est à <b>H_B = 1,5 m</b>. (a) Vitesse en B ? (b) Même question quand H_A = 3 m.',
- d:function(){var x0=W*.2,x1=W*.56,y0=H*.14,y1=H*.8;ctx.strokeStyle=INK;ctx.lineWidth=2.4;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
-  ctx.fillStyle='rgba(55,138,221,.2)';ctx.fillRect(x0+2,y0+(y1-y0)*.17,x1-x0-4,(y1-y0)*.83-2);TB('AIR  p_A',(x0+x1)/2,y0+(y1-y0)*.11,GREY,12);
-  LN(x1,y1-24,W*.82,y1-24,INK,2.4);LN(x1,y1-8,W*.82,y1-8,INK,2.4);TB('B',W*.85,y1-13,BLUE_D,13);
-  LN(x0-14,y0+(y1-y0)*.17,x0-14,y1,GREEN,1.6);TB('H_A',x0-36,(y0+y1)/2,DGREEN,12);TB('H_B = 1,5 m',W*.72,y1+18,GREY,11);},
- sol:'Bernoulli A→B : ½ρv_B² = (p_A − p_atm) + ρg(H_A − H_B). (a) v_B = √(2·202650/1000 + 2·9,81·3,5) = √474 = <b>21,8 m/s</b>. (b) L\u2019air emprisonné s\u2019est détendu de 1 m à 3 m de hauteur : p·V = cte ⇒ p_A = 1 atm. Les pressions s\u2019annulent : v_B = √(2g·1,5) = <b>5,42 m/s</b>.'},
-{t:'Réseau vasculaire — Poiseuille (examen)',s:5,st:'Une artère (r = 0,5 cm, ℓ = 20 cm, v = 15 cm/s) alimente <b>N capillaires</b> (r₀ = 5 μm, v = 0,3 mm/s, traversée 10 s). (a) N ? (b) Volume total des capillaires et débit ; (c) chute de pression Δp dans l\u2019artère et dans un capillaire (η = 3·10⁻³ Pl).',
- d:function(){var cy=H*.5;LN(W*.06,cy,W*.3,cy,INK,5);TB('artère',W*.16,cy-16,GREY,11);
-  for(var i=0;i<4;i++){LN(W*.3,cy,W*.44,cy-30+i*20,INK,2.4);LN(W*.44,cy-30+i*20,W*.56,cy-30+i*20,INK,2.4);LN(W*.56,cy-30+i*20,W*.7,cy,INK,2.4);}
-  for(var y=cy-44;y<cy+46;y+=4)LN(W*.47,y,W*.53,y,GREY,1);TB('N capillaires',W*.5,cy+62,GREY,11);
-  LN(W*.7,cy,W*.94,cy,INK,5);TB('veine',W*.82,cy-16,GREY,11);},
- sol:'(a) Continuité : v_a·πr² = N·v_c·πr₀² ⇒ N = (15·0,5²)/(0,03·(5·10⁻⁴)²) = <b>5·10⁸ capillaires</b>. (b) ℓ₀ = v_c·10 s = 0,3 cm ⇒ V = N·πr₀²ℓ₀ ≈ <b>118 cm³</b> ; débit veine = débit artère = v_a·πr² ≈ <b>11,8 cm³/s</b>. (c) Poiseuille Δp = 8ηℓQ/(πr⁴) : artère ≈ <b>29 Pa</b> ; un capillaire (Q/N) ≈ <b>0,86 kPa</b> — c\u2019est dans les petits vaisseaux que la pression chute.'}
+  for(var i=0;i<2;i++)LN(cols[i].x+cols[i].w,bt-chh,cols[i+1].x-cols[i+1].w,bt-chh,INK,2);
+  var A0=cols[0],B0=cols[1],xd=B0.x+B0.w+8;LN(A0.x+A0.w,A0.y-7,xd+6,A0.y-7,BLUE,1.1,[4,3]);
+  cols.forEach(function(c){ctx.fillStyle='#5a6068';ctx.fillRect(c.x-c.w+2,c.y-7,2*c.w-4,7);
+   if(c.m){var bw=Math.min(c.w*.75,24),y1=c.y-7-c.bh,g=ctx.createLinearGradient(c.x-bw,0,c.x+bw,0);g.addColorStop(0,'#9c7a2e');g.addColorStop(.45,'#e9cf7e');g.addColorStop(1,'#8a6a24');
+    ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(c.x-bw,y1,2*bw,c.bh,3);ctx.fill();ctx.fillRect(c.x-3,y1-6,6,6);DOT(c.x,y1-8,4,'#c9a650');
+    tag(c.m,c.x,y1-22,dk(c.c),fs);}
+   else{ctx.strokeStyle=c.c;ctx.lineWidth=1.6;ctx.setLineDash([4,3]);ctx.strokeRect(c.x-c.w*.6,c.y-29,1.2*c.w,22);ctx.setLineDash([]);tag('m ?',c.x,c.y-18,dk(c.c),fs);}
+   TB(c.n,c.x,top-8,dk(c.c),fs+2);TB(c.S,c.x,bt+18,GREY,fs);});
+  A(xd,A0.y-7,0,B0.y-A0.y,GREEN,'',1.4);TB('Δh ?',xd+5,(A0.y+B0.y)/2-3,DGREEN,fs,'left');
+  TB('mercure',W*.5,bt-chh*.35,'#4a525b',fs);TB('dénivellations agrandies',W*.5,H*.97,GREY,fs-1);},
+ sol:'(a) Une charge m posée sur un piston de section S ajoute Δp = m·g/S. Sous A : 0,50 × 9,81/10·10⁻⁴ = <b>4&nbsp;905&nbsp;Pa</b> ; sous B : 2,0 × 9,81/25·10⁻⁴ = <b>7&nbsp;848&nbsp;Pa</b>. (b) Dans le mercure au repos, deux points à la même hauteur sont à la même pression. B, plus chargé par unité de surface, s’enfonce jusqu’à ce que la colonne de mercure compense l’écart : ρ·g·Δh = 7&nbsp;848 − 4&nbsp;905 = 2&nbsp;943&nbsp;Pa ⇒ <b>Δh = 2&nbsp;943/(13&nbsp;600 × 9,81) ≈ 2,2&nbsp;cm</b>, B plus bas. Ce qui compte, c’est m/S, pas la masse seule. (c) Un piston situé 1,0&nbsp;cm plus haut que A ne doit plus supporter que 4&nbsp;905 − 13&nbsp;600 × 9,81 × 0,010 = 3&nbsp;571&nbsp;Pa ⇒ m_C = 3&nbsp;571 × 40·10⁻⁴/9,81 ≈ <b>1,46&nbsp;kg</b>. Pièges : prendre la masse volumique de l’eau (Δh ≈ 30&nbsp;cm) ; imposer la même pression que sous A (2,0&nbsp;kg met C au niveau de A) ; se tromper de sens (2,54&nbsp;kg met C 1&nbsp;cm SOUS A). À vide, C flotterait 3,7&nbsp;cm au-dessus de A.'},
+{t:'Réservoir sous air comprimé (examen)',s:5,st:'Une maison de campagne est alimentée par un puits. À la cave, un ballon hydrophore de <b>100&nbsp;L</b> sert de réserve : c’est une cuve fermée où l’eau envoyée par la pompe comprime un coussin d’air. La pompe s’arrête quand l’air atteint <b>4,0&nbsp;bar</b> ; il occupe alors <b>40&nbsp;L</b>. Elle redémarre quand l’air est redescendu à <b>2,5&nbsp;bar</b> (pressions absolues ; p_atm = 1,0&nbsp;bar ; l’air garde la même température). On néglige la variation du niveau de l’eau dans le ballon. (a) Quel volume d’eau peux-tu tirer entre l’arrêt de la pompe et son redémarrage ? (b) Dans la salle de bain, le robinet de la douche est <b>6,0&nbsp;m</b> au-dessus de la surface de l’eau du ballon. Quelle pression relative règne juste derrière ce robinet fermé, juste après l’arrêt de la pompe puis juste avant son redémarrage ? (c) Juste avant le redémarrage, jusqu’à quelle hauteur au-dessus de la surface de l’eau du ballon l’eau peut-elle encore monter dans les tuyaux ?',
+ d:function(){var wide=W>=600,fs=W<520?11:12,yg=H*.4,yc=H*.9,xb=wide?W*.2:W*.24,bw=Math.min(W*.07,46),bh=(yc-yg)*.62,yt=yc-bh-4;
+  ctx.fillStyle='#f3efe8';ctx.fillRect(0,yg,W,yc-yg);ctx.fillStyle='#e8e1d4';ctx.fillRect(0,yc,W,H-yc);LN(0,yg,W,yg,'#8a7555',3);LN(0,yc,W,yc,'#8a7555',2);
+  ctx.fillStyle='#fbfaf7';ctx.fillRect(W*.4,H*.05,W*.56,yg-H*.05);ctx.strokeStyle='#cfc6b6';ctx.lineWidth=1.5;ctx.strokeRect(W*.4,H*.05,W*.56,yg-H*.05);
+  TB('cave',W*.04,yg+18,'#8a7555',fs,'left');TB('salle de bain',W*.94,H*.05+16,'#8a7555',fs,'right');
+  var uu=(tG%600)/600,draw=Math.max(0,Math.min(1,(uu-.1)/.7)),vair=40+24*draw,pa=4*40/vair,lvl=yt+bh*(vair/100);
+  var gb=ctx.createLinearGradient(xb-bw,0,xb+bw,0);gb.addColorStop(0,'#2f5f93');gb.addColorStop(.45,'#5b8cc4');gb.addColorStop(1,'#244b77');
+  ctx.fillStyle=gb;ctx.beginPath();ctx.roundRect(xb-bw,yt,2*bw,bh,bw*.6);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.roundRect(xb-bw+5,yt+5,2*bw-10,bh-10,bw*.5);ctx.clip();ctx.fillStyle='#eef3f8';ctx.fillRect(xb-bw,yt,2*bw,lvl-yt);ctx.fillStyle='rgba(55,138,221,.55)';ctx.fillRect(xb-bw,lvl,2*bw,yt+bh-lvl);ctx.restore();
+  LN(xb-bw+5,lvl,xb+bw-5,lvl,'#1e5b99',1.6);TB('air',xb,(yt+lvl)/2+4,'#2f5f93',fs);
+  var mx=xb+bw+14,my=yt+16;LN(xb+bw,my,mx-9,my,'#7f8790',2);DOT(mx,my,10,'#fff');ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(mx,my,10,0,7);ctx.stroke();var an=-PI*.9+PI*.8*(pa-1)/3.5;LN(mx,my,mx+7*Math.cos(an),my+7*Math.sin(an),DRED,1.6);
+  TB(pa.toFixed(1).replace('.',',')+' bar abs.',mx+14,my+4,DRED,fs,'left');
+  var xp=xb-bw-W*.07;ctx.fillStyle='#9aa0a6';ctx.beginPath();ctx.roundRect(xp-12,yc-24,24,20,4);ctx.fill();LN(xp+12,yc-14,xb-bw,yc-14,'#7f8790',3);TB('pompe',xp,W<520?yc-30:yc+16,GREY,fs-1);
+  var xs=W*.72,ys=H*.14;ctx.strokeStyle='#7f8790';ctx.lineWidth=3;var yo=yt+bh*.86;ctx.beginPath();ctx.moveTo(xb+bw,yo);ctx.lineTo(xs,yo);ctx.lineTo(xs,ys);ctx.lineTo(xs+W*.06,ys);ctx.stroke();
+  ctx.fillStyle='#5f6770';ctx.beginPath();ctx.ellipse(xs+W*.06,ys+5,12,5,0,0,7);ctx.fill();DOT(xs,ys+H*.12,6,'#c0392b');TB('robinet fermé',xs+10,ys+H*.12+4,DRED,fs-1,'left');
+  var xm=(xb+bw+xs)/2+(W<520?W*.08:W*.04),yr=ys+H*.12;LN(xm,lvl,xm,yr,GREEN,1.2,[4,3]);LN(xb+bw+2,lvl,xm+8,lvl,GREEN,1,[3,3]);LN(xm-8,yr,xs-8,yr,GREEN,1,[3,3]);tag('6,0 m',xm,(yr+yg)/2,DGREEN,fs);
+  TB('ballon 100 L',xb,yc+16,GREY,fs-1);},
+ sol:'(a) Boyle-Mariotte (température constante) : p·V_air reste constant ⇒ au redémarrage, V_air = 4,0 × 40/2,5 = 64&nbsp;L. L’air a gagné 24&nbsp;L, la place de l’eau tirée : <b>24&nbsp;L</b> de réserve utile (le ballon passe de 60&nbsp;L à 36&nbsp;L d’eau). (b) Robinet fermé, l’eau est immobile : de la surface de l’eau du ballon (où règne la pression de l’air) jusqu’au robinet, la pression diminue de ρ·g·h en montant de 6,0&nbsp;m, soit 1&nbsp;000 × 9,81 × 6,0 = 58&nbsp;860&nbsp;Pa. Juste après l’arrêt : (4,0 − 1,0)·10⁵ − 58&nbsp;860 ≈ <b>2,41&nbsp;bar</b> relatifs ; juste avant le redémarrage : 1,5·10⁵ − 58&nbsp;860 ≈ <b>0,91&nbsp;bar</b>. (c) L’eau monte tant que sa pression relative reste positive : h_max = 1,5·10⁵/(1&nbsp;000 × 9,81) ≈ <b>15,3&nbsp;m</b>. Pièges : inverser le rapport des pressions (25&nbsp;L d’air, ce qui est absurde puisque l’air se détend) ; mettre des pressions relatives dans la loi de Boyle (3,0 × 40/1,5 = 80&nbsp;L d’air, donc 40&nbsp;L d’eau : faux, la loi porte sur les pressions absolues) ; travailler en pressions absolues en (b) et (c) (3,41&nbsp;bar, 25,5&nbsp;m) ; oublier la hauteur du robinet (3,0&nbsp;bar).'},
+{t:'Réseau vasculaire — Poiseuille (examen)',s:5,st:'L’artère qui irrigue la jambe d’un patient a un rayon de <b>3,0&nbsp;mm</b>, mais une plaque d’athérome la rétrécit à <b>1,2&nbsp;mm</b> de rayon sur <b>8,0&nbsp;cm</b> de long. Le débit sanguin vaut <b>4,0&nbsp;mL/s</b> ; on traite le sang comme un liquide de viscosité <b>η = 4,0·10⁻³ Pa·s</b> en écoulement laminaire (1&nbsp;mmHg ≈ 133,3&nbsp;Pa). (a) Que vaut la résistance hydraulique R = 8ηℓ/(πr⁴) de la zone rétrécie, et combien de fois dépasse-t-elle celle du même tronçon sain ? (b) Quelle chute de pression cette sténose provoque-t-elle, en Pa et en mmHg ? (c) Le chirurgien coud un pontage en dérivation, juste avant et juste après la plaque : un tube de <b>2,5&nbsp;mm</b> de rayon et de <b>30&nbsp;cm</b> de long, où le sang garde la même viscosité. Si le débit total ne change pas, quelle part du sang passe par le pontage, et que devient la chute de pression entre ses deux extrémités ?',
+ d:function(){var fs=W<520?11:12,cy=H*.62,ra=Math.min(H*.06,26),x0=W*.04,x3=W*.96,s1=W*.38,s2=W*.62,rs=ra*.4,yb=H*.24;
+  ctx.fillStyle='#f6cfc7';ctx.fillRect(x0,cy-ra-6,x3-x0,2*ra+12);
+  var gA=ctx.createLinearGradient(0,cy-ra,0,cy+ra);gA.addColorStop(0,'#f2a093');gA.addColorStop(.5,'#df5a4c');gA.addColorStop(1,'#b8362c');
+  ctx.fillStyle=gA;ctx.fillRect(x0,cy-ra,x3-x0,2*ra);
+  ctx.fillStyle='#f1d98a';ctx.strokeStyle='#c9a84a';ctx.lineWidth=1.4;
+  [[-1],[1]].forEach(function(sg){var s=sg[0];ctx.beginPath();ctx.moveTo(s1-W*.04,cy+s*ra);ctx.quadraticCurveTo(s1,cy+s*rs,s1+W*.03,cy+s*rs);ctx.lineTo(s2-W*.03,cy+s*rs);ctx.quadraticCurveTo(s2,cy+s*rs,s2+W*.04,cy+s*ra);ctx.closePath();ctx.fill();ctx.stroke();});
+  var gx1=s1-W*.08,gx2=s2+W*.08;ctx.strokeStyle='#8fa3b8';ctx.lineWidth=ra*1.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(gx1,cy-ra+2);ctx.bezierCurveTo(gx1,yb,gx2,yb,gx2,cy-ra+2);ctx.stroke();
+  ctx.strokeStyle='#e46b5e';ctx.lineWidth=ra*1.1;ctx.beginPath();ctx.moveTo(gx1,cy-ra+4);ctx.bezierCurveTo(gx1,yb+3,gx2,yb+3,gx2,cy-ra+4);ctx.stroke();ctx.lineCap='butt';
+  function bz(t){var a=1-t;return {x:a*a*a*gx1+3*a*a*t*gx1+3*a*t*t*gx2+t*t*t*gx2,y:a*a*a*(cy-ra)+3*a*a*t*yb+3*a*t*t*yb+t*t*t*(cy-ra)};}
+  for(var k=0;k<10;k++){var q=(tG*.004+k/10)%1,x=x0+q*(x3-x0),y=cy+((k*7)%5-2)*ra*.25;if(x>s1-W*.03&&x<s2+W*.03){if(k%3)continue;y=cy;}
+   ctx.fillStyle='#8f2420';ctx.beginPath();ctx.ellipse(x,y,6,3.5,0,0,7);ctx.fill();}
+  for(var k=0;k<6;k++){var p=bz((tG*.005+k/6)%1);ctx.fillStyle='#8f2420';ctx.beginPath();ctx.ellipse(p.x,p.y,5,3,0,0,7);ctx.fill();}
+  TB('artère saine : r = 3,0 mm',x0+4,cy+ra+22,GREY,fs,'left');
+  TB('sténose : r = 1,2 mm sur 8,0 cm',(s1+s2)/2,cy+ra+(W<520?40:22),'#9c7a2e',fs);
+  TB('pontage : r = 2,5 mm, 30 cm',(gx1+gx2)/2,yb-ra-6,'#5b6b7c',fs);
+  A(x0+6,cy-ra-16,W*.12,0,DRED,'',2);TB('Q = 4,0 mL/s',x0+6,cy-ra-24,DRED,fs,'left');},
+ sol:'(a) R = 8 × 4,0·10⁻³ × 0,080/(π × (1,2·10⁻³)⁴) ≈ <b>3,93·10⁸ Pa·s/m³</b>. Avec r⁴ au dénominateur, diviser le rayon par 2,5 multiplie la résistance par 2,5⁴ ≈ <b>39</b> (le même tronçon sain : 1,01·10⁷ Pa·s/m³). (b) Δp = Q·R = 4,0·10⁻⁶ × 3,93·10⁸ ≈ <b>1&nbsp;572&nbsp;Pa</b>, soit 1&nbsp;572/133,3 ≈ <b>11,8&nbsp;mmHg</b> perdus sur 8&nbsp;cm. (c) Pontage : R_p = 8 × 4,0·10⁻³ × 0,30/(π × (2,5·10⁻³)⁴) ≈ 7,82·10⁷ Pa·s/m³. En parallèle, la même Δp s’applique aux deux branches, et le débit se partage en raison inverse des résistances : part du pontage = R_s/(R_s + R_p) ≈ <b>83&nbsp;%</b>. Résistance équivalente : 1/(1/R_s + 1/R_p) ≈ 6,52·10⁷ Pa·s/m³ ⇒ Δp ≈ <b>261&nbsp;Pa ≈ 2,0&nbsp;mmHg</b>, six fois moins. Pièges : prendre (3,0/1,2)² ≈ 6 au lieu de la puissance 4 ; inverser le partage (17&nbsp;% par le pontage) ; additionner les deux résistances comme si elles étaient en série. Contrôle : dans la sténose, v ≈ 0,9&nbsp;m/s et Re ≈ 560, l’écoulement reste laminaire.'}
 ]},
 
 /* ---------- 11. Électrostatique ---------- */
@@ -2498,23 +2574,24 @@ ex:[
   ctx.strokeStyle=GREY;ctx.lineWidth=1.2;
   TB('ω augmente au fil du temps',C.x,H*.06,GREY,12);TB('a = √(aₜ² + aₙ²)',C.x,H*.95,DRED,13);},
  sol:'<b>D.</b> C\u2019est LE point du chapitre. <b>aₜ = αR</b>, tangente, fait varier la <b>norme</b> de la vitesse ; <b>aₙ = ω²R</b>, vers le centre, fait varier sa <b>direction</b>. Elles sont ⊥, donc l\u2019accélération totale vaut √(aₜ² + aₙ²) — pas leur somme (<b>E</b> est faux). En MCU (uniforme), seule aₙ subsiste puisque α = 0.'},
-{t:'Action et réaction',s:2,st:'Un livre est posé, immobile, sur une table. La <b>réaction</b> au poids du livre (au sens de la 3ᵉ loi de Newton) est :<br> <b>A.</b> la force normale exercée par la table sur le livre &nbsp;<b>B.</b> la force de frottement &nbsp;<b>C.</b> le poids de la table &nbsp;<b>D.</b> nulle, puisque le livre ne bouge pas &nbsp;<b>E.</b> la force exercée par le livre sur la Terre',
- d:function(){
-  LN(W*.5,H*.08,W*.5,H*.96,'#e6e8ea',1.5,[5,4]);
-  var ty=H*.46,cx=W*.25;
-  TB('forces sur le LIVRE',cx,H*.12,GREY,12);
-  floor(cx-W*.14,cx+W*.14,ty);blockR(cx,ty-17,32,15,BLUE);TB('livre',cx,ty-13,BLUE_D,10);
-  A(cx-44,ty-32,0,-40,DGREEN,'',2.4);TB('N̄ (table)',cx-44,ty-78,DGREEN,11);
-  A(cx+44,ty-4,0,40,YEL,'',2.4);TB('mḡ (Terre)',cx+44,ty+56,YEL,11);
-  TB('elles s\u2019équilibrent,',cx,H*.78,GREY,11);TB('mais agissent sur le MÊME corps',cx,H*.78+16,GREY,11);
-  var dx=W*.75;
-  TB('la vraie paire action / réaction',dx,H*.12,DRED,12);
-  blockR(dx,H*.28,28,12,BLUE);TB('livre',dx,H*.28+4,BLUE_D,10);
-  DOT(dx,H*.96,H*.2,'#eef2f5');ctx.strokeStyle='#c8ccd0';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(dx,H*.96,H*.2,0,7);ctx.stroke();
-  TB('Terre',dx,H*.84,GREY,12);
-  A(dx-20,H*.34,0,H*.3,YEL,'',2.6);TB('la Terre tire le livre',dx-30,H*.5,YEL,11,'right');
-  A(dx+20,H*.64,0,-H*.3,ORA2,'',2.6);TB('le livre tire la Terre',dx+30,H*.5,ORA2,11,'left');},
- sol:'<b>E.</b> Piège classique. Une paire action-réaction agit sur <b>deux corps différents</b> : le poids, c\u2019est la Terre qui tire le livre ; sa réaction, c\u2019est donc <b>le livre qui tire la Terre</b> (même intensité, sens opposé). La normale (<b>A</b>) s\u2019applique au <b>même</b> corps que le poids : elle l\u2019équilibre (1ʳᵉ loi), mais elle n\u2019en est pas la réaction. Sa réaction à elle, c\u2019est le livre qui appuie sur la table.'},
+{t:'Action et réaction',s:2,st:'Au départ d’une longueur, une nageuse plie les jambes, pousse avec ses pieds contre la paroi du bassin et s’élance. Laquelle de ces forces forme une <b>paire action–réaction</b> (3ᵉ loi de Newton) avec la force exercée <b>par la paroi sur ses pieds</b> ?<br> <b>A.</b> le poids de la nageuse &nbsp;<b>B.</b> la poussée d’Archimède sur la nageuse &nbsp;<b>C.</b> la force exercée par ses pieds sur la paroi &nbsp;<b>D.</b> la résistance de l’eau qui la freine &nbsp;<b>E.</b> aucune : elle accélère, donc les forces ne se compensent pas',
+ draw:function(pp){var k=solT(this),wide=W>=600,fs=W<520?11:12,xw=wide?W*.16:W*.24,ys=H*.18,yb=H*.86,fy=H*.52,Lb=Math.min(wide?W*.15:W*.17,H*.3);
+  ctx.fillStyle='rgba(55,138,221,.14)';ctx.fillRect(xw,ys,W-xw,yb-ys);
+  ctx.strokeStyle='rgba(55,138,221,.55)';ctx.lineWidth=1.6;ctx.beginPath();for(var x=xw;x<=W;x+=6){var y=ys+3*Math.sin(x*.05+tG*.06);x===xw?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
+  ctx.fillStyle='#e9eef2';ctx.fillRect(W*.03,H*.1,xw-W*.03,yb-H*.1);ctx.strokeStyle='#cdd5dc';ctx.lineWidth=1;
+  for(var ty=H*.1;ty<yb;ty+=16){ctx.beginPath();ctx.moveTo(W*.03,ty);ctx.lineTo(xw,ty);ctx.stroke();}LN(xw,H*.1,xw,yb,INK,3);LN(W*.03,yb,W*.97,yb,INK,2.5);
+  var u=(tG%280)/280,ext,gx;if(u<.35){ext=.3;gx=0;}else if(u<.55){ext=.3+.7*(u-.35)/.2;gx=0;}else{ext=1;gx=(1-Math.exp(-(u-.55)*5))*(W-xw)*.35;}
+  var contact=u<.55,fx=xw+3+gx,hx=fx+Lb*(.42+.58*ext),kx=(fx+hx)/2,ky=fy-Lb*.45*Math.sqrt(Math.max(0,1-ext*ext))-2,sh=hx+Lb*.95;
+  ctx.lineCap='round';LN(fx,fy,kx,ky,'#c9785a',9);LN(kx,ky,hx,fy,'#d58b6c',11);LN(fx-2,fy,fx+3,fy+6,'#c9785a',7);
+  LN(hx,fy-1,sh,fy-5,'#d58b6c',Lb*.22);ctx.fillStyle='#1d3f6e';ctx.beginPath();ctx.ellipse(hx+Lb*.12,fy-1,Lb*.2,Lb*.125,0,0,7);ctx.fill();LN(sh,fy-6,sh+Lb*.9,fy-11,'#c9785a',6);
+  var hdx=sh+Lb*.24,hdy=fy-6;DOT(hdx,hdy,Lb*.13,'#e7b9a0');ctx.fillStyle='#d6453d';ctx.beginPath();ctx.arc(hdx,hdy,Lb*.135,PI*.95,PI*2.05);ctx.fill();
+  var la=Math.min(W*.1,xw-W*.05);
+  if(contact){A(fx,fy+16,la,0,GREEN,'',2.8);TB('force de la paroi sur les pieds',fx+4,fy+42,DGREEN,fs,'left');
+   if(k>0){ctx.globalAlpha=stA(k,0);A(xw-2,fy-16,-la,0,RED,'',2.8);tag('pieds → paroi',(W*.03+xw)/2,fy-36,DRED,fs);ctx.globalAlpha=1;}
+   else tag('sa partenaire ?',(W*.03+xw)/2,fy-36,GREY,fs);}
+  TB('paroi',(W*.03+xw)/2,H*.06,GREY,fs);
+  if(k>0){ctx.globalAlpha=stA(k,1);TB('même intensité, sens opposés,',wide?W*.6:W*.6,H*.93,DRED,fs);TB('sur deux corps différents',wide?W*.6:W*.6,H*.93+15,DRED,fs);ctx.globalAlpha=1;}},
+ sol:'<b>C.</b> Les deux forces d’une paire action–réaction sont de même nature (ici deux forces de contact), de même intensité, de sens opposés, et elles agissent sur <b>deux corps différents</b> : la paroi pousse la nageuse, la nageuse pousse la paroi. <b>A</b> et <b>B</b> s’exercent sur la nageuse elle-même ; leurs partenaires sont la nageuse qui attire la Terre et la nageuse qui repousse l’eau. <b>D</b> s’exerce aussi sur la nageuse, dans le sens opposé à sa course : elle la freine, elle ne répond pas à la poussée de la paroi. <b>E</b> confond 3ᵉ et 1ʳᵉ loi : les deux forces d’une paire ne se compensent jamais, puisqu’elles agissent sur deux corps différents. C’est justement la force de la paroi, appliquée à la nageuse et bien plus grande que la résistance de l’eau, qui la fait accélérer.'},
 {t:'Deux blocs et une poulie',s:4,st:'Un bloc <b>m₁ = 3 kg</b> sur une table sans frottement est relié par une poulie à <b>m₂ = 2 kg</b> suspendu. L\u2019accélération du système vaut :<br> <b>A.</b> 1,96 m/s² &nbsp;<b>B.</b> 3,92 m/s² &nbsp;<b>C.</b> 6,54 m/s² &nbsp;<b>D.</b> 9,81 m/s² &nbsp;<b>E.</b> 19,6 m/s²',
  d:function(){var ty=H*.42,tx1=W*.12,tx2=W*.6;floor(tx1,tx2,ty);
   blockR(W*.34,ty-16,26,15);TB('m₁ = 3 kg',W*.34,ty-40,BLUE_D,11);
@@ -2958,7 +3035,7 @@ buildHome();route();loop();
 </section></main>
 <aside class="sfa-side">
 <div class="sfa-blocus-side"><small>Compte à rebours</small><b>J−<span data-bl="d">48</span></b>Ton blocus démarre le lundi 14 décembre.<div class="bar"><i data-bl="bar" style="width:50%"></i></div><a href="https://sciencesforall.be">Découvrir SFA</a></div>
-  <div class="sfa-list"><h2>Chapitres<span>276 exercices et questions</span></h2><ol><li><a href="#c=0" data-c="0"><i>01</i>Rappels de trigonométrie<em>6</em></a></li><li><a href="#c=1" data-c="1"><i>02</i>Vecteurs : somme, scalaire, vectoriel<em>13</em></a></li><li><a href="#c=2" data-c="2"><i>03</i>Projections dans les axes<em>16</em></a></li><li><a href="#c=3" data-c="3"><i>04</i>MRU / MRUA<em>6</em></a></li><li><a href="#c=4" data-c="4"><i>05</i>MCU / MCUA<em>10</em></a></li><li><a href="#c=5" data-c="5"><i>06</i>Somme des forces (dynamique)<em>8</em></a></li><li><a href="#c=6" data-c="6"><i>07</i>Quantité de mouvement et impulsion<em>8</em></a></li><li><a href="#c=7" data-c="7"><i>08</i>Moment de force<em>15</em></a></li><li><a href="#c=8" data-c="8"><i>09</i>Conservation de l’énergie<em>6</em></a></li><li><a href="#c=9" data-c="9"><i>10</i>Les ondes<em>6</em></a></li><li><a href="#c=10" data-c="10"><i>11</i>Mécanique des fluides<em>6</em></a></li><li><a href="#c=11" data-c="11"><i>12</i>Électrostatique<em>6</em></a></li><li><a href="#c=12" data-c="12"><i>13</i>Magnétisme<em>6</em></a></li><li><a href="#c=13" data-c="13"><i>14</i>Optique : Snell-Descartes &amp; lentilles<em>6</em></a></li><li><a href="#c=14" data-c="14"><i>15</i>Circuits électriques (R, C, L)<em>10</em></a></li><li><a href="#c=15" data-c="15"><i>QCM</i>QCM 1 — révision tous chapitres<em>30</em></a></li><li><a href="#c=16" data-c="16"><i>QCM</i>QCM 2 — révision tous chapitres<em>30</em></a></li><li><a href="#c=17" data-c="17"><i>QCM</i>QCM 3 — impulsion, produits scalaire et vectoriel<em>15</em></a></li><li><a href="#c=18" data-c="18"><i>19</i>Thermodynamique : gaz parfaits et premier principe<em>8</em></a></li><li><a href="#c=19" data-c="19"><i>20</i>Physique nucléaire et rayonnements<em>8</em></a></li></ol></div><script>(function(){try{var L=document.querySelector(".sfa-list"),n=0;L.querySelectorAll("a[data-c]").forEach(function(a){var c=CH[+a.dataset.c],m=a.querySelector("em");if(c&&m){m.textContent=c.ex.length;}});CH.forEach(function(c){n+=c.ex.length;});L.querySelector("h2 span").textContent=n+" exercices et questions";}catch(e){}})();</script>
+  <div class="sfa-list"><h2>Chapitres<span>429 exercices et questions</span></h2><ol><li><a href="#c=0" data-c="0"><i>01</i>Rappels de trigonométrie<em>9</em></a></li><li><a href="#c=1" data-c="1"><i>02</i>Vecteurs : somme, scalaire, vectoriel<em>32</em></a></li><li><a href="#c=2" data-c="2"><i>03</i>Projections dans les axes<em>23</em></a></li><li><a href="#c=3" data-c="3"><i>04</i>MRU / MRUA<em>17</em></a></li><li><a href="#c=4" data-c="4"><i>05</i>MCU / MCUA<em>17</em></a></li><li><a href="#c=5" data-c="5"><i>06</i>Somme des forces (dynamique)<em>28</em></a></li><li><a href="#c=6" data-c="6"><i>07</i>Quantité de mouvement et impulsion<em>15</em></a></li><li><a href="#c=7" data-c="7"><i>08</i>Moment de force<em>41</em></a></li><li><a href="#c=8" data-c="8"><i>09</i>Conservation de l’énergie<em>16</em></a></li><li><a href="#c=9" data-c="9"><i>10</i>Les ondes<em>26</em></a></li><li><a href="#c=10" data-c="10"><i>11</i>Mécanique des fluides<em>44</em></a></li><li><a href="#c=11" data-c="11"><i>12</i>Électrostatique<em>9</em></a></li><li><a href="#c=12" data-c="12"><i>13</i>Magnétisme<em>9</em></a></li><li><a href="#c=13" data-c="13"><i>14</i>Optique : Snell-Descartes &amp; lentilles<em>9</em></a></li><li><a href="#c=14" data-c="14"><i>15</i>Circuits électriques (R, C, L)<em>13</em></a></li><li><a href="#c=15" data-c="15"><i>QCM</i>QCM 1 — révision tous chapitres<em>30</em></a></li><li><a href="#c=16" data-c="16"><i>QCM</i>QCM 2 — révision tous chapitres<em>30</em></a></li><li><a href="#c=17" data-c="17"><i>QCM</i>QCM 3 — impulsion, produits scalaire et vectoriel<em>15</em></a></li><li><a href="#c=18" data-c="18"><i>19</i>Thermodynamique : gaz parfaits et premier principe<em>37</em></a></li><li><a href="#c=19" data-c="19"><i>20</i>Physique nucléaire et rayonnements<em>9</em></a></li></ol></div><script>(function(){try{var L=document.querySelector(".sfa-list"),n=0;L.querySelectorAll("a[data-c]").forEach(function(a){var c=CH[+a.dataset.c],m=a.querySelector("em");if(c&&m){m.textContent=c.ex.length;}});CH.forEach(function(c){n+=c.ex.length;});L.querySelector("h2 span").textContent=n+" exercices et questions";}catch(e){}})();</script>
   <div class="sfa-promo"><small>Envie d'aller plus loin ?</small><b>La prépa concours médecine SFA : le cours complet, les exercices type examen corrigés et le suivi.</b><a href="https://sciencesforall.be/concours">Voir la prépa concours médecine</a></div>
 </aside></div></div>
 <footer class="sfa-foot">Science For All · exercices et QCM d'entraînement</footer>

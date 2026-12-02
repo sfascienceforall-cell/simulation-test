@@ -22,6 +22,7 @@ Le plus récent est en haut de chaque section.
 
 ## 2. À faire
 
+0ter. **Physique BA1 : exercices type examen (02/12)** : en ligne. 153 exercices et QCM écrits par SFA d'après la compilation d'examens « Physique 1 » (13 sessions, modèles privés hors dépôt, avocat + prof), ajoutés à la fin des chapitres de `universite/physique/exercices/` (fichier `examens-plus.js`, généré depuis l'espace privé : ne pas l'éditer à la main). 7 exercices « (examen) » existants réécrits (ils reprenaient des données d'examen). À faire : `kit/test_sims.py universite/physique` signale 10 « pas de canevas » déjà présents (aimants-laplace, analyse-dimensionnelle, forces-magn-tique-sur-fils-, regle-main-droite, tourniquet).
 0bis. **Maths BA1 d'après les cours M00–M14 d'Enzo** (26/11) : P1 fait et en ligne (13 simulations, nouveaux chapitres c12 Fondements et c13 Suites et séries avec théorie et 18 exercices chacun).
    Reste P2 et P3 (34 simulations), propositions dans `work/maths/ecarts-maths.json` (hors dépôt). Même processus : 4 vérificateurs (contenu, affichage, robustesse, pédagogie) puis correcteur.
    À valider par Enzo : noms de c12/c13, titre de `ma-integrale-impropre`, d'Alembert et Σ1/iᵖ en complément dans c13.

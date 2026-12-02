@@ -25,3 +25,6 @@ for sid in ids:
     os.makedirs(os.path.join(cours, sid), exist_ok=True)
     open(os.path.join(cours, sid, 'index.html'), 'w', encoding='utf-8').write(p)
 print(f'{fic} branché sur {cours} : {len(ids)} page(s) : ' + ', '.join(ids))
+# listes des simulations par chapitre (bandeau, colonne de droite et « Simulation suivante » des pages de simulation)
+import subprocess
+subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_sim_lists.js')], check=False)

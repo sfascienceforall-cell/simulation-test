@@ -1,0 +1,22 @@
+[
+{"t": "Rappels de trigonométrie", "n": 9, "theo": true},
+{"t": "Vecteurs : somme, scalaire, vectoriel", "n": 32, "theo": true},
+{"t": "Projections dans les axes", "n": 23, "theo": true},
+{"t": "MRU / MRUA", "n": 17, "theo": true},
+{"t": "MCU / MCUA", "n": 17, "theo": true},
+{"t": "Somme des forces (dynamique)", "n": 28, "theo": true},
+{"t": "Quantité de mouvement et impulsion", "n": 15, "theo": true},
+{"t": "Moment de force", "n": 41, "theo": true},
+{"t": "Conservation de l’énergie", "n": 16, "theo": true},
+{"t": "Les ondes", "n": 26, "theo": true},
+{"t": "Mécanique des fluides", "n": 44, "theo": true},
+{"t": "Électrostatique", "n": 9, "theo": true},
+{"t": "Magnétisme", "n": 9, "theo": true},
+{"t": "Optique : Snell-Descartes & lentilles", "n": 9, "theo": true},
+{"t": "Circuits électriques (R, C, L)", "n": 13, "theo": true},
+{"t": "QCM 1 — révision tous chapitres", "n": 30, "theo": false},
+{"t": "QCM 2 — révision tous chapitres", "n": 30, "theo": false},
+{"t": "QCM 3 — impulsion, produits scalaire et vectoriel", "n": 15, "theo": false},
+{"t": "Thermodynamique : gaz parfaits et premier principe", "n": 37, "theo": true},
+{"t": "Physique nucléaire et rayonnements", "n": 9, "theo": true}
+]

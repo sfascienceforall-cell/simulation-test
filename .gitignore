@@ -2,3 +2,4 @@ captures/
 a-faire/travail/
 a-faire/captures/
 universite/physique/_tmp-*/
+__pycache__/

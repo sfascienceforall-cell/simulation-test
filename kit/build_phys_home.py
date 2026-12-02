@@ -4,20 +4,20 @@
 Source des données : universite/physique/catalogue.html (les cartes, une <section> par chapitre ; c'est aussi la source de
 build_phys_meta.py et add_phys_sim.py). Après un ajout de simulation : add_phys_sim.py → build_phys_meta.py → ce script.
 
-Les nombres d'exercices par chapitre de la page d'exercices sont dans EXN (à mettre à jour si on ajoute des exercices)."""
+Les nombres d'exercices viennent de universite/physique/exercices/compte.json : après un ajout d'exercices, lancer
+python3 kit/phys_exo_counts.py, puis build_phys_meta.py et ce script. La correspondance des chapitres est dans phys_exo_counts.py."""
 import re, json, html, os, sys
 
 R = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(R + '/universite/physique/catalogue.html', encoding='utf-8').read()
 
-# chapitre de simulations -> chapitre (0-based) de la page d'exercices (même table que build_phys_meta.py)
-EXO = {'TR': 0, 'PR': 2, 'QM': 6, 'MA': 1, 'PH1': 3, 'PH2': 5, 'PH3': 7, 'PH4': 8, 'OS': None, 'FL': 10, 'PH5': 9, 'PH6': 13, 'PH7': 13, 'PH8': 11,
-       'PH9': 14, 'PH10': 14, 'PH11': 12, 'NU': 19, 'TH': 18}
-# exercices par chapitre de la page d'exercices (index 0 à 19), relevés le 13/11/2026
-EXN = [9, 20, 23, 9, 13, 11, 11, 22, 9, 9, 9, 9, 9, 9, 13, 30, 30, 15, 8, 8]
-# chapitres d'exercices sans simulations propres : proposés à part
-EXTRA = [(15, 'QCM 1 — révision tous chapitres'), (16, 'QCM 2 — révision tous chapitres'),
-         (17, 'QCM 3 — impulsion, produits scalaire et vectoriel')]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from phys_exo_counts import EXOS, REVISION
+# exercices par chapitre de la page d'exercices (index 0 à 19), relus sur la page par kit/phys_exo_counts.py
+EXC = json.load(open(R + '/universite/physique/exercices/compte.json', encoding='utf-8'))
+EXN = [c['n'] for c in EXC]
+# chapitres d'exercices sans simulations propres : les QCM de révision, proposés à part
+EXTRA = [(i, EXC[i]['t']) for i in REVISION]
 BASE = 'https://sfascienceforall-cell.github.io/simulation-test/universite/physique/'
 
 
@@ -37,8 +37,8 @@ for m in re.finditer(r'<section id="([A-Z0-9]+)"><h2>([^<]*)<em[^>]*>[^<]*</em><
             href = href[len(BASE):]
         sid2 = href.rstrip('/').split('/')[-1]
         sims.append({'id': sid2, 'h': href, 'i': img, 't': txt(b), 'd': txt(d), 'n': 1 if new else 0})
-    e = EXO.get(sid)
-    chs.append({'k': sid, 't': txt(t), 'x': e, 'xn': EXN[e] if e is not None else 0, 's': sims})
+    ex = EXOS.get(sid, [])
+    chs.append({'k': sid, 't': txt(t), 'x': ex[0] if ex else None, 'xs': ex, 'xn': sum(EXN[e] for e in ex), 's': sims})
 assert len(chs) >= 18, len(chs)
 NS = sum(len(c['s']) for c in chs)
 NX = sum(EXN)
@@ -78,6 +78,9 @@ a.ct{text-decoration:none;display:inline-flex;align-items:center}
 .bigrow a.bigbtn:hover{border-color:#185fa5;background:#f4f9ff;transform:translateY(-2px)}
 .bigrow a.bigbtn small{display:block;font-weight:500;font-size:12.5px;color:#888;margin-top:6px}
 .bigrow a.bigbtn.off{opacity:.45;pointer-events:none}
+.bigrow a.bigbtn.soon{border-style:dashed;color:#8a95a3;background:#fafbfc;pointer-events:none}.bigrow a.bigbtn.soon .bi{color:#b8c0cc}
+@media(min-width:641px){.bigrow a.bigbtn.soon{grid-column:span 2}}
+.ct.soon{display:inline-flex;align-items:center;font:600 12.5px/1 var(--f-ui,Mulish);color:#8a95a3;padding:9px 10px;white-space:nowrap;cursor:default}
 .xlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .xlist a{font:700 13px var(--f-ui,Mulish);text-decoration:none;color:#24428a;background:#eef3fd;border-radius:8px;padding:8px 11px}
 .xlist a em{font-style:normal;color:#8a95a3;font-weight:600;margin-left:5px}
@@ -121,7 +124,7 @@ var ALL=[];CH.forEach(function(c,i){c.s.forEach(function(s){s.c=i;ALL.push(s);})
 var nSeen=ALL.filter(seen).length;
 document.getElementById("pgBar").style.width=(100*nSeen/ALL.length).toFixed(1)+"%";
 document.getElementById("pgTxt").textContent=nSeen?("Ta progression : "+nSeen+" simulation"+(nSeen>1?"s":"")+" ouverte"+(nSeen>1?"s":"")+" sur "+ALL.length+" (gardée dans ce navigateur)"):"Ta progression s'affichera ici dès ta première simulation (gardée dans ce navigateur, sans compte).";
-function exo(c,v){return c.x==null?null:"exercices/#c="+c.x+"&v="+v;}
+function exo(c,v){return c.x==null?null:"exercices/#c="+c.x+"&v="+v+"&k="+c.k;}
 function card(s,showCh){var c=CH[s.c],b=seen(s)?'<span class="st seen">✓ Vue</span>':(s.n?'<span class="st new">Nouveau</span>':'<span class="st">À découvrir</span>');
  return '<a class="scard" href="'+esc(s.h)+'">'+b+'<img loading="lazy" src="'+esc(s.i)+'" alt="" onerror="this.style.visibility=\'hidden\'"><div><small>'+(showCh?"Ch. "+(s.c+1)+" · ":"")+esc(c.t.split(" : ")[0])+'</small><b>'+esc(s.t)+'</b><span>'+esc(s.d)+'</span></div></a>';}
 /* liste latérale */
@@ -136,7 +139,7 @@ function tabs(cur){var t=document.getElementById("chTabs");if(cur==null){t.hidde
  function b(k,lab,href,n,off){return '<a class="ct'+(cur===k?" on":"")+(off?" off":"")+'" href="'+href+'">'+lab+(n!=null?"<em>"+n+"</em>":"")+'</a>';}
  t.innerHTML='<button type="button" class="ct-nav" data-go="'+(ci-1)+'"'+(ci?"":" disabled")+' title="Chapitre précédent" aria-label="Chapitre précédent">‹</button>'+
  '<button type="button" class="ct-ch" data-go="home" title="Tous les chapitres"><small>Chapitre '+(ci+1)+' / '+CH.length+'</small><b>'+esc(c.t)+'</b></button>'+
- '<div class="ct-seg">'+b("o","Aperçu","#c="+ci)+b("s","Simulations","#c="+ci+"&v=sims",c.s.length)+b("t","Théorie",th||"#",null,!th)+b("e","Exercices",li||"#",c.xn||null,!li)+'</div>'+
+ '<div class="ct-seg">'+b("o","Aperçu","#c="+ci)+b("s","Simulations","#c="+ci+"&v=sims",c.s.length)+(th?b("t","Théorie",th)+b("e","Exercices",li,c.xn||null):'<span class="ct soon">Théorie et exercices : bientôt</span>')+'</div>'+
  '<button type="button" class="ct-nav" data-go="'+(ci+1)+'"'+(ci<CH.length-1?"":" disabled")+' title="Chapitre suivant" aria-label="Chapitre suivant">›</button>';
  t.hidden=false;}
 document.getElementById("chTabs").addEventListener("click",function(e){var g=e.target.closest("[data-go]");if(!g||g.disabled)return;location.hash=g.dataset.go==="home"?"":"c="+g.dataset.go;});
@@ -148,7 +151,8 @@ function openChap(i){ci=i;var c=CH[i];document.getElementById("chTitle").textCon
  document.getElementById("chSimN").textContent=c.s.length+" simulation"+(c.s.length>1?"s":"")+" à manipuler";
  var th=exo(c,"theo"),li=exo(c,"list");
  document.getElementById("bS").href="#c="+i+"&v=sims";
- var bT=document.getElementById("bT"),bE=document.getElementById("bE");bT.href=th||"#";bE.href=li||"#";bT.classList.toggle("off",!th);bE.classList.toggle("off",!li);
+ var bT=document.getElementById("bT"),bE=document.getElementById("bE");bT.href=th||"#";bE.href=li||"#";bT.classList.toggle("soon",!th);bE.style.display=th?"":"none";
+ bT.innerHTML=th?'<span class="bi">∑</span>Théorie<small>rappel de notions + schéma animé</small>':'<span class="bi">∑ ★</span>Théorie et exercices<small>bientôt</small>';
  document.getElementById("chExN").textContent=li?c.xn+" exercices, du plus simple à l'examen":"bientôt";
  document.getElementById("chGrid").innerHTML=c.s.map(function(s){return card(s);}).join("");
  show("vChap","o");}

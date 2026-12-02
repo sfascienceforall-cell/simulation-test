@@ -22,6 +22,13 @@ Le plus récent est en haut de chaque section.
 
 ## 2. À faire
 
+0quinquies. **Navigation des chapitres (02/12)** : en ligne. La même barre partout (« ‹ Chapitre n / N › Aperçu · Simulations · Théorie · Exercices »).
+   Page d'exercices de physique BA1 numérotée comme le catalogue (19 chapitres, `exercices/nav.js`), rubrique « Révision » pour les 3 QCM,
+   MCU/MCUA relié à Cinématique ; nombres d'exercices du catalogue calculés (`kit/phys_exo_counts.py`) ; bandeau sur les 22 anciennes pages
+   `chimie/<id>/` (`chimie/_bandeau.js`) ; bandeau et colonne de droite des pages de simulation d'après `<cours>/liste-sims.js`
+   (`node kit/build_sim_lists.js`) ; recherche : +148 entrées (chimie, maths et quantique BA1). Choix d'Enzo : quantique option A
+   (« ‹ Simulation k / n › »), Oscillations option B (« bientôt »). Reste à décider : écrire le chapitre d'exercices Oscillations
+   (option A, avec l'avocat), écrire théorie et exercices de la quantique (option B), passer un jour la physique BA1 sur le moteur commun.
 0quater. **Seconde, ch. 3 chute libre (02/12)** : en ligne. Parachutiste refait (saut complet, voile, S à plat = 0,52 m² → 50 m/s comme l'exercice du chapitre), chute sur d'autres astres en 3D (décor par astre, graphe v(t), temps de chute), tube à vide en 2D style « inertie » (forces P, f, ΣF, v, graphe v(t)). Valeurs par défaut changées : reels à refaire. À nettoyer : `OBJ` et `drawObj` en haut de `secondaire/physique/4e/sims-03.js` ne servent plus ; faute « en en chute » dans exos-03.js.
 0ter. **Physique BA1 : exercices type examen (02/12)** : en ligne. 153 exercices et QCM écrits par SFA d'après la compilation d'examens « Physique 1 » (13 sessions, modèles privés hors dépôt, avocat + prof), ajoutés à la fin des chapitres de `universite/physique/exercices/` (fichier `examens-plus.js`, généré depuis l'espace privé : ne pas l'éditer à la main). 7 exercices « (examen) » existants réécrits (ils reprenaient des données d'examen). À faire : `kit/test_sims.py universite/physique` signale 10 « pas de canevas » déjà présents (aimants-laplace, analyse-dimensionnelle, forces-magn-tique-sur-fils-, regle-main-droite, tourniquet).
 0bis. **Maths BA1 d'après les cours M00–M14 d'Enzo** (26/11) : P1 fait et en ligne (13 simulations, nouveaux chapitres c12 Fondements et c13 Suites et séries avec théorie et 18 exercices chacun).

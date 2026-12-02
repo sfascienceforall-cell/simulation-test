@@ -62,6 +62,13 @@ Une simulation à peine retouchée ne suffit pas.
     Le script ajoute la carte au catalogue, met à jour les barres latérales et régénère la page de garde.
   - Ensuite : la vignette `universite/physique/thumbs/<id>.jpg` (640 × 397), puis `node kit/build_search_index.js`.
 - **Vignettes des cours à moteur** : `ONLY=<id> python3 kit/thumbs.py <dossier du cours>`.
+- **Navigation des chapitres** (même barre partout : ‹ Chapitre n / N › Aperçu · Simulations · Théorie · Exercices) :
+  - après tout ajout de simulation dans un cours à moteur : `node kit/build_sim_lists.js` (fait par `add_course_sims.py`)
+    puis `node kit/build_search_index.js` ; `<cours>/liste-sims.js` donne le bandeau et la colonne de droite des pages de simulation ;
+  - physique BA1 : après tout ajout d'exercices, `python3 kit/phys_exo_counts.py` puis `build_phys_meta.py` et `build_phys_home.py`.
+    La correspondance chapitres du catalogue → chapitres d'exercices est dans `kit/phys_exo_counts.py` (EXOS).
+    La barre de la page d'exercices vient de `universite/physique/exercices/nav.js` ;
+  - les 22 anciennes pages `chimie/<id>/` reçoivent leur bandeau par `chimie/_bandeau.js`.
 
 ## 4. Comment on travaille
 
@@ -76,7 +83,8 @@ Une simulation à peine retouchée ne suffit pas.
 4. **Tests obligatoires avant de publier** :
    - `node --check` sur chaque fichier `.js` modifié ;
    - `python3 kit/test_sims.py <dossier>` sur chaque cours touché : 0 erreur exigée ;
-   - pour un cours à moteur, aussi `python3 kit/check-course.py <dossier du cours>`.
+   - pour un cours à moteur, aussi `python3 kit/check-course.py <dossier du cours>` ;
+   - si des exercices de physique BA1 ont changé : `python3 kit/phys_exo_counts.py --check`.
 5. **Publier** (le chef seul) :
    ```bash
    git fetch origin && git rebase origin/main

@@ -211,7 +211,8 @@ function physExos() {
     var v = document.getElementById(viewId); if (!v) return;
     var h = v.querySelector(".pg-head"); if (!h) { h = document.createElement("div"); h.className = "pg-head"; v.insertBefore(h, v.firstChild); }
     var i = gci(), s = chStat(i), lv = level(s), all = stats(allKeys(), COURS);
-    h.innerHTML = '<div class="t"><small>Chapitre ' + (i + 1) + " / " + CH.length + " · ta progression</small><b>" + esc(CH[i].t) + "</b>" + bar(s.ok / s.n, lv.id >= 2 ? "ok" : "") + "</div>" +
+    var lab = typeof window.SFA_CHLABEL === "function" && window.SFA_CHLABEL(i);   /* page d'exercices de physique : numéro du catalogue */
+    h.innerHTML = '<div class="t"><small>' + (lab || "Chapitre " + (i + 1) + " / " + CH.length) + " · ta progression</small><b>" + esc(CH[i].t) + "</b>" + bar(s.ok / s.n, lv.id >= 2 ? "ok" : "") + "</div>" +
       '<span class="n">' + s.ok + " / " + s.n + " réussi" + (s.ok > 1 ? "s" : "") + " · " + s.tried + " tenté" + (s.tried > 1 ? "s" : "") + "</span>" +
       '<span class="pg-lv l' + lv.id + '">' + lv.t + "</span>" +
       '<span class="n" title="Tout le cours">Cours : ' + pctTxt(all) + "</span>";

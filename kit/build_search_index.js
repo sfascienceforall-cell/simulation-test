@@ -5,13 +5,17 @@ const ROOT = process.cwd(), out = [];
 const strip = t => String(t || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 function walk(d, acc) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p, acc); else if (f === "course-meta.js") acc.push(d); } return acc; }
 const deep = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => "" : deep(), apply: () => deep() });
-for (const dir of walk(ROOT, []).sort().filter(d => !/universite[\\/]chimie$/.test(d))) {
+for (const dir of walk(ROOT, []).sort()) {
   const rel = path.relative(ROOT, dir).split(path.sep).join("/") + "/";
   const sims = [];
   const SFA = new Proxy({ meta: {}, page(o) { Object.assign(SFA.meta, o); }, sim(o) { sims.push(o); } }, { get: (t, k) => k in t ? t[k] : deep() });
   const ctx = vm.createContext({ SFA, window: {}, document: deep(), console, Math, setTimeout() {}, requestAnimationFrame() {} });
   ctx.window.SFA = SFA;
-  const files = ["page.js", "course-meta.js"].concat(fs.readdirSync(dir).filter(f => /^sims-\d+\.js$/.test(f)).sort());
+  /* fichiers de simulations : ceux que charge la page du cours, dans son ordre (sims-01.js… mais aussi sims-L01.js, sims-p2ca.js…) */
+  let simFiles = [];
+  try { simFiles = [...fs.readFileSync(path.join(dir, "index.html"), "utf8").matchAll(/<script src="(sims-[^"\/]+\.js)"><\/script>/g)].map(m => m[1]).filter(f => f !== "liste-sims.js"); } catch (e) {}
+  if (!simFiles.length) simFiles = fs.readdirSync(dir).filter(f => /^sims-\d+\.js$/.test(f)).sort();
+  const files = ["page.js", "course-meta.js"].concat(simFiles);
   for (const f of files) { try { vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { timeout: 2000 }); } catch (e) { /* fichier ignoré */ } }
   /* complément par lecture du texte (un fichier qui plante à mi-chemin ne perd pas ses simulations) */
   const seen = new Set(sims.map(x => x.id));
@@ -29,6 +33,8 @@ for (const dir of walk(ROOT, []).sort().filter(d => !/universite[\\/]chimie$/.te
   sims.forEach(s => { if (!s.id || idx[s.ch] == null) return; out.push({ k: "simulation", t: strip(s.titre), s: court + " · ch. " + (idx[s.ch] + 1) + " · " + strip(chs[idx[s.ch]].titre), u: rel + s.id + "/", m }); });
   console.error(rel, chs.length, "chapitres", sims.length, "sims");
 }
-try { JSON.parse(fs.readFileSync(path.join(__dirname, "extra-index.json"), "utf8")).forEach(e => out.push(e)); } catch (e) {}
+/* pages hors moteur (physique BA1, anciennes pages de chimie) : sans doublon avec ce qui vient d'être lu */
+const have = new Set(out.map(e => e.k + " " + e.u));
+try { JSON.parse(fs.readFileSync(path.join(__dirname, "extra-index.json"), "utf8")).forEach(e => { if (!have.has(e.k + " " + e.u)) out.push(e); }); } catch (e) {}
 fs.writeFileSync(path.join(__dirname, "search-index.js"), "/* généré par kit/build_search_index.js */\nwindow.SFA_INDEX=" + JSON.stringify(out) + ";\n");
 console.error("total", out.length);

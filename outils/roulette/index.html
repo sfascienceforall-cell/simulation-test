@@ -168,8 +168,9 @@ input[type=range]{width:100%}
 <script>
 (function(){
 "use strict";
-var KEY="sfa_roulette_v2";
-var DEMO=[];for(var q=1;q<=60;q++)DEMO.push("participant."+(q<10?"0":"")+q);
+var KEY="sfa_roulette_v3";
+// Participants du jeu concours SFA (story des gagnants du 01/12/2026)
+var DEMO=["ju_vanhee","tzyass","eya._.trk","saf_tlb","lisa_renck","qthajar","tara_slm","riri._bed","my_zhf","r2m_75","smyn_4","wxy_z.a","yasm_oe","aamlc_","ssmiiia","sana.eaba","jade.dde"];
 var PAL=["#13233a","#0F6E56","#E8B23A","#1C7C8C","#D9644A","#2E4D7A"];
 var TXT={"#E8B23A":"#13233a"};
 
@@ -181,7 +182,7 @@ var pointer=$("pointer"),spinBtn=$("spin"),tk=$("tk"),ticker=$("ticker");
 var pool=[],winners=[],rot=0,spinning=false,lastIdx=-1,kick=0,W=0,dpr=1;
 
 function load(){
-  var d={names:DEMO.slice(),n:2,dur:7,mode:"fixed",fixed:["",""],kicker:"Jeu concours SFA",title:"Tirage <em>au sort</em>",snd:true,film:true};
+  var d={names:DEMO.slice(),n:2,dur:7,mode:"fixed",fixed:["my_zhf","ssmiiia"],kicker:"Jeu concours SFA",title:"Tirage <em>au sort</em>",snd:true,film:true};
   try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)for(var k in d)if(s[k]!==undefined)d[k]=s[k];}catch(e){}
   return d;
 }

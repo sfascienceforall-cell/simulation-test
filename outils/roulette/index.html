@@ -116,7 +116,7 @@ input[type=range]{width:100%}
 
   <div id="reveal"><div class="card">
     <svg class="trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v12a14 14 0 0 1-28 0z" fill="#E8B23A"/><path d="M18 12H9a9 9 0 0 0 10 12M46 12h9a9 9 0 0 1-10 12" fill="none" stroke="#E8B23A" stroke-width="4"/><rect x="28" y="33" width="8" height="10" fill="#c99528"/><rect x="20" y="43" width="24" height="7" rx="2" fill="#13233a"/><rect x="16" y="50" width="32" height="6" rx="2" fill="#13233a"/></svg>
-    <small id="rvLabel">Gagnant n°1</small>
+    <small id="rvLabel">Gagnant·e n°1</small>
     <strong id="rvName">—</strong>
     <p>Félicitations !</p>
   </div></div>
@@ -285,11 +285,15 @@ function fanfare(){
 /* ---------- tirage ---------- */
 function slots(){
   var h="";for(var i=0;i<cfg.n;i++){var w=winners[i];
-    h+='<div class="slot'+(w?" on":"")+'" id="slot'+i+'"><b>'+(i+1)+'</b><span>'+(w?esc(at(w)):"Gagnant n°"+(i+1))+'</span></div>';}
+    h+='<div class="slot'+(w?" on":"")+'" id="slot'+i+'"><b>'+(i+1)+'</b><span>'+(w?esc(at(w)):"Gagnant·e n°"+(i+1))+'</span></div>';}
   $("slots").innerHTML=h;
 }
 function reset(){
-  pool=cfg.names.slice();winners=[];rot=-Math.PI/2-Math.PI/Math.max(pool.length,1);lastIdx=-1;
+  pool=cfg.names.slice();winners=[];
+  // ordre mélangé à chaque remise à zéro, pour que la roue ne commence jamais sur un gagnant
+  var rnd=new Uint32Array(pool.length+1);(window.crypto||window.msCrypto).getRandomValues(rnd);
+  for(var q=pool.length-1;q>0;q--){var j=rnd[q]%(q+1),tmp=pool[q];pool[q]=pool[j];pool[j]=tmp;}
+  if(pool.length>2)for(var z=0;z<3&&cfg.fixed.indexOf(pool[0])>=0;z++)pool.push(pool.shift());rot=-Math.PI/2-Math.PI/Math.max(pool.length,1);lastIdx=-1;
   spinBtn.disabled=false;spinBtn.textContent="TOURNER";spinBtn.classList.add("idle");
   $("kicker").textContent=cfg.kicker;$("title").innerHTML=cfg.title;
   document.body.classList.toggle("film",!!cfg.film);
@@ -323,7 +327,7 @@ function done(w){
   var name=pool[w],k=winners.length;
   ticker.classList.add("win");
   setTimeout(function(){
-    $("rvLabel").textContent=cfg.n>1?"Gagnant n°"+(k+1):"Le gagnant";
+    $("rvLabel").textContent=cfg.n>1?"Gagnant·e n°"+(k+1):"Le ou la gagnant·e";
     $("rvName").innerHTML=avHTML(name)+"<span>"+esc(at(name))+"</span>";$("rvName").style.fontSize="calc(var(--u)*"+Math.min(8.4,118/Math.max(1,at(name).length)).toFixed(2)+")";$("reveal").classList.add("show");fanfare();confetti();
     setTimeout(function(){
       $("reveal").classList.remove("show");

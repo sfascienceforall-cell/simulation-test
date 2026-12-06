@@ -78,22 +78,26 @@ Une simulation à peine retouchée ne suffit pas.
    - ses fichiers modifiés (sans commit) ;
    - des captures `captures/<id>-avant.png`, `-apres.png` et `-mobile.png` (dossier `captures/` hors du dépôt ou ignoré) ;
    - un compte rendu : ce qui a changé, les calculs vérifiés, les doutes.
-3. **Le chef relit chaque capture** et refuse ce qui n'atteint pas le niveau. Ensuite il fait vérifier le lot par
+3. **Deux commentateurs à chaque version (demande d'Enzo du 06/12)** : à chaque version d'une simulation, le chef fait commenter
+   les captures par `directeur-artistique-sfa` (rendu, finition, rien d'« enfantin ») et `spectateur-reel-sfa` (lisible et
+   compréhensible dans un reel, au rythme du texte d'Enzo). L'agent corrige, puis on recommence, jusqu'à ce que les deux disent
+   « prêt » (trois tours au plus ; au-delà, le chef tranche et le dit à Enzo).
+4. **Le chef relit chaque capture** et refuse ce qui n'atteint pas le niveau. Ensuite il fait vérifier le lot par
    `verificateur-simulation-sfa`, et le contenu scientifique par `relecteur-scientifique-sfa`.
-4. **Tests obligatoires avant de publier** :
+5. **Tests obligatoires avant de publier** :
    - `node --check` sur chaque fichier `.js` modifié ;
    - `python3 kit/test_sims.py <dossier>` sur chaque cours touché : 0 erreur exigée ;
    - pour un cours à moteur, aussi `python3 kit/check-course.py <dossier du cours>` ;
    - si des exercices de physique BA1 ont changé : `python3 kit/phys_exo_counts.py --check`.
-5. **Publier** (le chef seul) :
+6. **Publier** (le chef seul) :
    ```bash
    git fetch origin && git rebase origin/main
    git push origin HEAD:main
    ```
    Une autre session peut pousser en même temps : fais toujours `fetch` puis `rebase` d'abord.
    Ensuite, ouvre la page en ligne pour vérifier qu'elle s'affiche.
-6. **Message de commit** : en français, une ligne qui dit ce qui change pour l'élève.
-7. **Compte rendu à Enzo** à la fin : ce qui est en ligne, les valeurs par défaut changées (elles touchent les vidéos)
+7. **Message de commit** : en français, une ligne qui dit ce qui change pour l'élève.
+8. **Compte rendu à Enzo** à la fin : ce qui est en ligne, les valeurs par défaut changées (elles touchent les vidéos)
    et la liste des reels dont la vidéo est à refaire.
 
 ## 5. Ce qu'il ne faut pas faire

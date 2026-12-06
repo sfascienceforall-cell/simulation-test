@@ -22,6 +22,13 @@ Le plus récent est en haut de chaque section.
 
 ## 2. À faire
 
+0septies. **Monty Hall, version « plateau télé » (06/12)** : en ligne. Demande d'Enzo : moins enfantine et mieux faite. Refaite en 3 tours avec les
+   deux nouveaux commentateurs (`directeur-artistique-sfa` 4 → 8/10, `spectateur-reel-sfa` 5 → 8,5/10, tous deux « prêt »), puis vérifiée.
+   Studio bleu nuit, portes en noyer à liseré LED, présentateur adulte, berline, étiquettes façon bandeau télé, calage sur la voix d'Enzo
+   (0–3 s portes ; 4,5–7 s porte 3 ; 9,5–14 s « ×2 ? » ; 14–22 s 1/3 et 2/3 ; 22–24 s voiture ; parties de 24,4 à 33,4 s ; boucle 36,85 s).
+   Premier tour toujours 198 / 600 et 402 / 600 : enregistrer dès l'ouverture. Nouvelle règle de travail : CLAUDE.md §4.3.
+   Restes non bloquants : pieds du présentateur sans reflet ; le « 2/3 » passe 0,2 s sur « CHANGER ? ».
+
 0sexies. **Deux simulations pour des reels déjà tournés (06/12)** : en ligne.
    - `um-c11-monty-hall` (maths BA1) refaite : démo automatique de 36 s dès l'ouverture (plateau télé, présentateur, portes qui pivotent,
      1/3 et « 2/3 ensemble », voiture, puis 600 parties qui défilent et barres Garder/Changer vers 33,3 % et 66,7 %).

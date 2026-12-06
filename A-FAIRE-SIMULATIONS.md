@@ -22,6 +22,17 @@ Le plus récent est en haut de chaque section.
 
 ## 2. À faire
 
+0sexies. **Deux simulations pour des reels déjà tournés (06/12)** : en ligne.
+   - `um-c11-monty-hall` (maths BA1) refaite : démo automatique de 36 s dès l'ouverture (plateau télé, présentateur, portes qui pivotent,
+     1/3 et « 2/3 ensemble », voiture, puis 600 parties qui défilent et barres Garder/Changer vers 33,3 % et 66,7 %).
+     Premier tour scripté à graine fixe (198 / 600 et 402 / 600) : enregistrer dès l'ouverture ; tours suivants au hasard.
+     Canevas 6:5 au lieu de 300 px fixes ; « Simuler 1000 parties » devient « Lancer des centaines de parties » (600).
+   - `ph-torricelli-trois-trous` (physique BA1, Fluides) créée : niveau H fixe, réservoir au sol, v, t, x par trou, gagnant mis en évidence,
+     boucle de 16 s ; défaut H = 1 m, h = 0,15 / 0,50 / 0,75 m → 0,71 / 1,00 / 0,87 m. Avant d'enregistrer après des réglages :
+     « Valeurs de départ », « Vue de départ », puis « Rejouer la démo ».
+   - Idées du relecteur, non faites : bouton « présentateur qui ne sait pas » (50/50) et arbre de probabilités pour Monty Hall.
+   - Les pages de physique BA1 (gabarit commun) chargent encore Google Fonts : à trancher (règle 8).
+
 0quinquies. **Navigation des chapitres (02/12)** : en ligne. La même barre partout (« ‹ Chapitre n / N › Aperçu · Simulations · Théorie · Exercices »).
    Page d'exercices de physique BA1 numérotée comme le catalogue (19 chapitres, `exercices/nav.js`), rubrique « Révision » pour les 3 QCM,
    MCU/MCUA relié à Cinématique ; nombres d'exercices du catalogue calculés (`kit/phys_exo_counts.py`) ; bandeau sur les 22 anciennes pages

@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trois trous dans un réservoir : lequel arrose le plus loin ? · SFA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
+<style id="sfa-blocus-css">
+.sfa-blocus{background:#f6f7f9;border-bottom:1px solid #e3e7ed;font:600 13px/1.3 Mulish,system-ui,sans-serif;color:#5f6b7a}
+.sfa-blocus .in{max-width:1240px;margin:0 auto;padding:7px 16px;display:flex;align-items:center;gap:10px}
+.sfa-blocus .cd b{color:#13233a;font-weight:800}
+.sfa-blocus a{color:#185fa5;font-weight:800;text-decoration:none}.sfa-blocus a:hover{text-decoration:underline}
+.sfa-blocus-side{background:#fff8e1;border:1px solid #f1d98c;border-radius:12px;padding:14px 16px;margin-bottom:14px;font:600 13px/1.45 Mulish,system-ui,sans-serif;color:#5a4300}
+.sfa-blocus-side small{display:block;font:800 10px Mulish,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.sfa-blocus-side b{display:block;font:800 26px/1.1 Mulish,system-ui,sans-serif;color:#13233a;margin-bottom:4px}
+.sfa-blocus-side .bar{height:6px;background:#f1e3b4;border-radius:99px;margin:8px 0 10px;overflow:hidden}.sfa-blocus-side .bar i{display:block;height:100%;background:#BA7517;border-radius:99px}
+.sfa-blocus-side a{display:inline-block;background:#13233a;color:#fff;border-radius:7px;padding:7px 11px;font-weight:800;text-decoration:none}
+</style><link rel="stylesheet" href="../../../kit/sfa-nav.css"><link rel="stylesheet" href="../../../kit/sfa-shell.css"></head>
+<body>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+#cv{display:block;touch-action:none;cursor:crosshair}
+.hint{font:500 .82rem var(--f-ui);color:var(--muted)}
+.val{white-space:nowrap}
+#defiBox input{font:700 1rem var(--f-ui);width:7.5em;padding:7px 9px;border:1px solid var(--line2);border-radius:8px;color:var(--ink);background:#fff}
+#defiBox .q{font-weight:800}
+#defiBox .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#dfb{margin-top:6px;font-weight:700}
+</style>
+<style id="sfa-kit">
+/* Kit SFA v2 — calqué sur la maquette des capsules gratuites : fond blanc, cartes à bord fin, encre bleu nuit,
+   bouton d'action vert, jaune réservé à « gratuit » et à la prépa. Mise en page : contenu + colonne latérale. */
+:root{--bg:#f6f7f9;--paper:#ffffff;--ink:#0f1b2d;--ink2:#2c3a4e;--muted:#5f6b7a;--faint:#8a95a3;--line:#e3e7ed;--line2:#d3d9e2;
+  --navy:#13233a;--navy2:#1d3354;--chip:#e9effb;--chip-ink:#24428a;--yellow:#f4c542;--yellow-ink:#5a4300;--green:#2e6b55;--green-h:#255a47;
+  --blue:#1e3f8f;--sel:#eef3fd;--rule:var(--line);--rule2:var(--line2);--press:#eef1f5;--gold:#f4c542;--gold-ink:#7a5b00;
+  --f-ui:"Mulish",system-ui,-apple-system,"Segoe UI",sans-serif;--f-math:"STIX Two Text","Cambria Math",serif;
+  --f-num:"JetBrains Mono",ui-monospace,monospace;color-scheme:light}
+html{background:var(--bg)}
+body{background:var(--bg)!important;color:var(--ink);font-family:var(--f-ui)!important;font-size:15px;line-height:1.5;margin:0!important;padding:0!important;max-width:none!important}
+a{color:inherit}
+/* barre du haut */
+.sfa-top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+.sfa-top .in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:22px}
+.sfa-logo{display:flex;align-items:center;gap:9px;font:800 15px var(--f-ui);color:var(--ink);text-decoration:none;white-space:nowrap}
+.sfa-logo i{width:28px;height:28px;border-radius:6px;background:var(--navy);color:#fff;display:grid;place-items:center;font:800 10px var(--f-ui);font-style:normal;letter-spacing:.02em}
+.sfa-nav{display:flex;gap:18px;font:600 13px var(--f-ui);color:var(--muted)}
+.sfa-nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+.sfa-nav a.on{color:var(--ink);border-bottom-color:var(--ink)}
+.sfa-cta{margin-left:auto;background:var(--green);color:#fff;font:700 13px var(--f-ui);padding:9px 14px;border-radius:7px;text-decoration:none;white-space:nowrap}
+.sfa-cta:hover{background:var(--green-h)}
+@media (max-width:720px){.sfa-top .in{flex-wrap:wrap;row-gap:6px;padding-bottom:6px}.sfa-nav{order:3;flex:1 0 100%;gap:12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:13px;letter-spacing:-.01em;border-top:1px solid var(--line);padding-top:6px}.sfa-nav::-webkit-scrollbar{display:none}.sfa-nav a{padding:6px 0;flex:none}.sfa-cta{padding:8px 11px;font-size:12px}}
+/* page */
+.sfa-page{max-width:1240px;margin:0 auto;padding:14px 16px 36px}
+.sfa-crumbs{font:500 12px var(--f-ui);color:var(--muted);margin:2px 0 14px;display:flex;flex-wrap:wrap;gap:6px}
+.sfa-crumbs a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--line2)}
+.sfa-crumbs b{color:var(--ink);font-weight:700}
+.sfa-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media (max-width:980px){.sfa-grid{grid-template-columns:minmax(0,1fr)}}
+.sfa-titlecard{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:14px}
+.sfa-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.sfa-chip{font:700 11px var(--f-ui);padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--chip-ink)}
+.sfa-chip.free{background:var(--yellow);color:var(--yellow-ink)}
+.sfa-chip.hp{background:#f1eef9;color:#5a3fa0}
+.sfa-titlecard h1{font:800 clamp(1.5rem,2.6vw,2rem)/1.15 var(--f-ui);letter-spacing:-.015em;margin:0;text-wrap:balance}
+.sfa-titlecard p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.sfa-sim{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+/* zone de simulation : le canevas et les scènes 3D prennent le style « lecteur » de la maquette */
+.sfa-sim canvas{background:#fff;border:1px solid var(--line)!important;border-radius:10px!important;box-shadow:none}
+.sfa-stage,.door-stage,.t-stage{border:1px solid var(--line)!important;border-radius:10px!important;box-shadow:none!important}
+.sfa-stage canvas,.door-stage canvas,.t-stage canvas{border:0!important;border-radius:0!important}
+/* contrôles */
+.row{gap:12px!important;margin:10px 0!important}
+.pill,.lbl,.tag{background:none!important;border:0!important;border-radius:0!important;padding:0!important;font:700 .86rem var(--f-ui)!important;color:var(--ink2)}
+.pill{white-space:normal!important}
+.row input[type=range]{flex:1;min-width:110px}
+@media (max-width:520px){.row,div:has(>input[type=range]){flex-wrap:wrap!important}
+  .row>.pill:first-child,div:has(>input[type=range])>.pill:first-child{min-width:0!important;flex:1 1 100%}
+  input[type=range]{min-width:0!important}.val{min-width:0!important}}
+.val{background:none!important;border:0!important;border-radius:0!important;padding:0!important;font:800 .92rem var(--f-ui)!important;font-variant-numeric:tabular-nums;text-align:right;color:var(--ink);white-space:nowrap}
+.btn{background:var(--paper)!important;border:1px solid var(--line2)!important;border-radius:8px!important;color:var(--ink)!important;
+  font:800 .82rem var(--f-ui)!important;letter-spacing:.005em;padding:8px 14px!important;transition:background .15s,border-color .15s;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn:hover{background:var(--press)!important;border-color:var(--faint)!important}
+.btn.on{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important;box-shadow:none}
+.fml{background:var(--sel)!important;border:0!important;border-left:4px solid var(--navy)!important;border-radius:10px!important;font:600 1rem/1.75 var(--f-ui)!important;color:var(--ink);padding:12px 16px!important;margin:12px 0!important}
+.fml b,.fml strong{font-weight:800}
+.fml sub,.fml sup,.info sub,.info sup{font-size:.72em}
+.info{background:var(--bg)!important;border:1px solid var(--line)!important;border-radius:10px!important;font:600 .86rem/1.8 var(--f-ui)!important;font-variant-numeric:tabular-nums;color:var(--muted)!important;padding:10px 14px!important}
+.info b,.info strong{font-weight:800}
+select{font:600 .86rem var(--f-ui)!important;border:1px solid var(--line2)!important;border-radius:7px!important;background:var(--paper)!important;color:var(--ink)!important;padding:6px 8px!important}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat;cursor:pointer;--pc:var(--blue)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:transparent;border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:transparent}
+input[type=range]::-moz-range-progress{height:4px;background:var(--pc);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--pc);margin-top:-6px;box-shadow:0 1px 3px rgba(15,27,45,.25)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--pc);box-shadow:0 1px 3px rgba(15,27,45,.25)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+/* colonne latérale */
+.sfa-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sfa-list{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px}
+.sfa-list h2{font:800 13px var(--f-ui);margin:2px 4px 8px;display:flex;justify-content:space-between;gap:8px}
+.sfa-list h2 span{font-weight:600;color:var(--muted)}
+.sfa-list ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.sfa-list a{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:baseline;padding:7px 8px;border-radius:8px;text-decoration:none;font:600 13px/1.35 var(--f-ui);color:var(--ink2)}
+.sfa-list a:hover{background:var(--press)}
+.sfa-list a.on{background:var(--sel);color:var(--chip-ink)}
+.sfa-list a i{font:800 11px var(--f-ui);font-style:normal;color:var(--faint)}
+.sfa-promo{background:var(--navy);color:#fff;border-radius:12px;padding:16px}
+.sfa-promo small{display:block;font:800 10px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--yellow);margin-bottom:6px}
+.sfa-promo b{display:block;font:800 16px/1.3 var(--f-ui);margin-bottom:12px}
+.sfa-promo a{display:inline-block;background:var(--yellow);color:var(--yellow-ink);font:800 12px var(--f-ui);padding:8px 12px;border-radius:7px;text-decoration:none}
+.sfa-foot{max-width:1240px;margin:0 auto;padding:16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>
+/* Curseurs : la couleur du curseur reprend celle de son accent-color d'origine ; remplissage gauche en couleur. */
+addEventListener('DOMContentLoaded',()=>{
+/* Curseurs : couleur reprise de accent-color, remplissage à gauche. Resynchronisé en continu pour suivre
+   les curseurs créés ou déplacés par la simulation elle-même. */
+const fill=r=>{if(!r.dataset.sfa){r.dataset.sfa=1;const c=r.style.accentColor||getComputedStyle(r).accentColor;
+    if(c&&c!=='auto')r.style.setProperty('--pc',c);}
+  const v=r.value+'|'+r.min+'|'+r.max;if(r._sv===v)return;r._sv=v;
+  const p=(r.value-r.min)/(r.max-r.min)*100;
+  r.style.background=`linear-gradient(to right,var(--pc) ${p}%,var(--rule2) ${p}%) center/100% 2px no-repeat`;};
+const all=()=>document.querySelectorAll('input[type=range]').forEach(fill);
+all();document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input[type=range]'))fill(e.target);});
+setInterval(all,150);
+/* Contrôles écrits en style en ligne (sans classe) : on leur donne les classes du kit. */
+const st=e=>(e.getAttribute('style')||'').replace(/\s/g,'').toLowerCase();
+const isPill=e=>/border-radius:(1[6-9]|20|99)px/.test(st(e));
+document.querySelectorAll('span').forEach(sp=>{if(sp.classList.length||!isPill(sp))return;
+  const n=sp.nextElementSibling,pv=sp.previousElementSibling;
+  if(n&&n.matches('input[type=range],select,button'))sp.classList.add('pill');
+  else if(pv&&pv.matches('input[type=range],select'))sp.classList.add('val');
+  else sp.classList.add('pill');});
+document.querySelectorAll('div').forEach(d=>{if(d.classList.length)return;const s=st(d);
+  if(/border-radius:(1[6-9]|20)px/.test(s)&&/monospace/.test(s))d.classList.add(d.id==='fml'?'fml':'info');
+  else if(d.querySelector(':scope>canvas')&&/border-radius:1[0-4]px/.test(s))d.classList.add('sfa-stage');});
+const tag=b=>{const s=st(b);b.classList.toggle('on',/#185fa5|rgb\(24,95,165\)/.test(s)&&!/#fff[;f]|#ffffff|rgb\(255,255,255\)/.test(s.match(/background:[^;]+/)?.[0]||''));};
+document.querySelectorAll('button:not(.btn)').forEach(b=>{b.classList.add('btn','sfa-n');tag(b);});
+new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classList.contains('sfa-n'))tag(m.target);}))
+  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
+});
+</script>
+<header class="sfa-top"><div class="in">
+  <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
+  <nav class="sfa-nav"><a href="https://sciencesforall.be">SFA</a><a class="on" href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/exercices/">Exercices</a><a href="https://sfascienceforall-cell.github.io/simulation-test/chimie/">Chimie</a><a href="https://sciencesforall.be/concours">Prépa concours médecine</a></nav>
+  <a class="sfa-cta" href="https://sciencesforall.be/concours">Prépa concours médecine</a></div></header>
+<div class="sfa-blocus" id="sfaBlocus"><div class="in"><span class="cd">Blocus dans <b><span data-bl="w">7</span> <span data-bl="u">semaines</span></b></span><span aria-hidden="true">·</span><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/exercices/">M'entraîner →</a></div></div>
+<div class="sfa-page">
+<nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#FL">Fluides</a>›<b>Trois trous dans un réservoir : lequel arrose le plus loin ?</b></nav>
+<div class="sfa-grid"><main style="min-width:0">
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Trois trous dans un réservoir : lequel arrose le plus loin ?</h1><p>Un réservoir posé au sol est percé de trois trous ; un robinet et un trop-plein gardent le niveau d’eau H constant. L’eau du trou du bas sort le plus vite, mais elle touche le sol plus tôt : regarde quel jet arrose le plus loin (indice : le trou le plus proche de H/2), puis attrape un trou et fais-le glisser le long de la paroi. Pour voir le niveau baisser : <a href="../ph-vidange-torricelli/">Vidange d’un réservoir</a>.</p></div>
+<section class="sfa-sim">
+<style>
+#t3cv{display:block;width:100%;aspect-ratio:6/5;max-height:84vh;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+@media (max-width:470px){#t3cv{aspect-ratio:1/1}}
+.t3-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.t3-row .t3-h{display:inline-block;min-width:140px}
+.t3-row input[type=range]{flex:1;min-width:120px}
+.hint{font:500 .82rem var(--f-ui);color:var(--muted)}
+.fml p+p{margin-top:6px}
+</style>
+
+<canvas id="t3cv" aria-label="Dans un jardin, un réservoir transparent posé au sol est percé de trois trous à des hauteurs différentes ; un robinet le remplit et un trop-plein garde le niveau d’eau constant ; trois jets d’eau en paraboles retombent sur un mètre ruban posé au sol, qu’un élève accroupi tient au bout ; un tableau donne pour chaque trou la vitesse de sortie, le temps de chute et la portée, et le jet qui va le plus loin est doré"></canvas>
+
+<div class="row">
+  <button class="btn on" id="t3Demo">▶ Rejouer la démo</button>
+  <button class="btn" id="t3Sym">Deux trous symétriques</button>
+  <button class="btn" id="t3Def">Valeurs de départ</button>
+</div>
+<div class="row">
+  <button class="btn" id="t3Cur">Courbe x(h)</button>
+  <button class="btn on" id="t3Slow">Ralenti ×¼</button>
+  <button class="btn" id="t3Real">Temps réel</button>
+  <button class="btn" id="t3View">Vue de départ</button>
+</div>
+<div class="row t3-row">
+  <span class="pill t3-h">H &nbsp;niveau de l’eau</span>
+  <input type="range" id="t3H" min="0.5" max="2" step="0.1" value="1" style="accent-color:#1e3f8f;">
+  <span class="val" id="t3Hv" style="color:#1e3f8f"></span>
+</div>
+<div class="row t3-row">
+  <span class="pill t3-h" style="color:#0b8f68">h₁ &nbsp;trou 1</span>
+  <input type="range" id="t3h0" min="0.05" max="0.95" step="0.01" value="0.15" style="accent-color:#0b8f68;">
+  <span class="val" id="t3h0v" style="color:#0b8f68"></span>
+</div>
+<div class="row t3-row">
+  <span class="pill t3-h" style="color:#2457d6">h₂ &nbsp;trou 2</span>
+  <input type="range" id="t3h1" min="0.05" max="0.95" step="0.01" value="0.5" style="accent-color:#2457d6;">
+  <span class="val" id="t3h1v" style="color:#2457d6"></span>
+</div>
+<div class="row t3-row">
+  <span class="pill t3-h" style="color:#9a3cc6">h₃ &nbsp;trou 3</span>
+  <input type="range" id="t3h2" min="0.05" max="0.95" step="0.01" value="0.75" style="accent-color:#9a3cc6;">
+  <span class="val" id="t3h2v" style="color:#9a3cc6"></span>
+</div>
+<div class="row"><span class="hint">La démo tourne toute seule ; dès que tu touches à quelque chose, elle s’arrête (« Rejouer la démo » la relance). Attrape un trou et fais-le glisser le long de la paroi ; glisse ailleurs dans la scène pour tourner autour du réservoir. Chaque flèche montre le chemin que ferait l’eau en 0,1 s si elle ne tombait pas : sa longueur est proportionnelle à v. h : hauteur du trou au-dessus du sol (le réservoir est posé au sol) ; x : distance du pied de la paroi au point où l’eau touche le sol.</span></div>
+
+<div class="fml" id="t3fml">
+<p><b>Vitesse de sortie</b> (Bernoulli entre la surface, presque immobile, et le trou, tous deux à la pression atmosphérique) : <b>v = √(2g(H − h))</b>, où H − h est la profondeur du trou sous la surface.</p>
+<p><b>Temps de chute</b> : le jet sort à l’horizontale à la hauteur h, il tombe comme une pierre lâchée de h : <b>t = √(2h/g)</b>.</p>
+<p><b>Portée</b> : pendant ce temps, il avance à vitesse constante v : <b>x = v·t = 2√(h(H − h))</b>.</p>
+<p><b>À retenir</b> : plus un trou est proche de la mi-hauteur H/2, plus il arrose loin ; à h = H/2, la portée est maximale et vaut x = H. Deux trous placés à h et à H − h (symétriques par rapport à H/2) arrosent exactement aussi loin.</p>
+<p><b>Piège</b> : croire que le trou du bas gagne parce que son eau sort le plus vite. Elle sort plus vite, mais elle touche le sol plus tôt : elle a moins de temps pour avancer.</p>
+<p><b>Courbe x(h)</b> (bouton) : c’est un graphe, pas le chemin de l’eau. Pour chaque hauteur h où l’on percerait un trou, elle reporte horizontalement la portée x : on obtient une demi-ellipse, de sommet x = H en h = H/2.</p>
+<p style="color:#5f6b7a;font-weight:600">Modèle idéal : fluide parfait, trou petit devant la section du réservoir, jet horizontal à la sortie, frottement de l’air négligé, g = 9,81 m/s², sol au pied du réservoir, niveau H constant (le robinet donne un peu plus que ce qui sort par les trous, le surplus part par le trop-plein). Avec un vrai trou à bord vif, le jet se rétrécit juste après la sortie : cela réduit le débit, mais presque pas la vitesse. Les valeurs sont arrondies à l’affichage (t au millième de seconde) ; x est calculé sans arrondir v et t. Pour voir le niveau baisser quand on coupe le robinet : <a href="../ph-vidange-torricelli/">Vidange d’un réservoir : la vitesse de Torricelli</a>.</p>
+</div>
+
+<div class="info" id="t3info"></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('t3cv'),ctx=cv.getContext('2d');
+const G=9.81,FAM='Mulish,system-ui,sans-serif';
+const INK='#13233a',MUT='#5b6b7b',NAVY='#1e3f8f';
+const HC=['#0b8f68','#2457d6','#9a3cc6'];          // trou 1, 2, 3
+const HW=[[40,170,135],[70,125,235],[160,105,225]];  // teinte de l'eau de chaque jet
+const GOLD='#f2b705',GOLDD='#6b4b00',GOLDBG='#ffd65c';
+const RANK=['du bas','du milieu','du haut'];
+const fr=(v,d)=>(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('.',',').replace(/^-/,'−');
+
+/* ---------------- état ---------------- */
+const DEF={H:1,h:[0.15,0.5,0.75]};
+let Hn=DEF.H,hs=DEF.h.slice(),rat=hs.map(h=>h/Hn),curve=false,slow=true;
+let demo=true,tD=0,PH=null,lastPh='';
+let ts=0,clock=0,race=null;                         // ts : temps simulé (ralenti), clock : temps réel
+const holes=[0,1,2].map(()=>({open:false,tO:-99,tC:-99,pop:null,back:-99}));
+let yaw=-0.3,pitch=0.2,viewT=null;
+const YAW0=-0.3,PITCH0=0.2;
+
+/* ---------------- physique (modèle idéal) ---------------- */
+const vOf=h=>Math.sqrt(2*G*Math.max(0,Hn-h));     // Torricelli
+const tOf=h=>Math.sqrt(2*Math.max(0,h)/G);        // chute libre depuis h
+const xOf=h=>vOf(h)*tOf(h);                       // = 2√(h(H − h))
+const rTank=()=>0.10+0.06*Hn;                     // rayon du réservoir (décor)
+const tapeLen=()=>Math.max(0.6,Math.ceil((Hn+0.1)*10-1e-6)/10);
+function stats(){
+  const s=hs.map((h,i)=>({i,h,v:vOf(h),t:tOf(h),x:xOf(h)}));
+  s.forEach(o=>o.key=fr(o.x,2));
+  const mx=Math.max(...s.map(o=>o.x)),kmx=fr(mx,2);
+  s.forEach(o=>{o.win=o.key===kmx;o.grp=s.filter(p=>p.key===o.key).map(p=>p.i);});
+  s.slice().sort((a,b)=>a.h-b.h||a.i-b.i).forEach((o,k)=>o.rank=k);
+  s.forEach(o=>{o.sym=o.grp.length>1&&o.grp.every(j=>j===o.i||Math.abs(o.h+hs[j]-Hn)<0.005);o.same=o.grp.length>1&&o.grp.every(j=>Math.abs(o.h-hs[j])<0.005);});
+  return s;}
+
+/* ---------------- démo : étapes ---------------- */
+function buildPhases(){const tf=Math.max(...hs.map(tOf))/0.25;
+  const L=[['Q',3.0],['J',Math.max(2.0,tf+0.45)],['V',2.4],['T',Math.max(2.4,tf+0.8)],['X',5.0],['R',0.9]];
+  let a=0;PH=L.map(([n,d])=>{const o={n,a,b:a+d};a+=d;return o;});PH.total=a;}
+const phaseAt=t=>PH.find(p=>t<p.b)||PH[PH.length-1];
+function openAll(){holes.forEach(o=>{if(!o.open){o.open=true;o.tO=ts;o.tC=-99;o.pop=ts;}});}
+function closeAll(){holes.forEach(o=>{if(o.open){o.open=false;o.tC=ts;o.back=clock;}});}
+function enter(n){
+  if(n==='Q'){closeAll();race=null;}
+  else if(n==='J'){openAll();}
+  else if(n==='T'){race=ts;}
+  else if(n==='X'){race=null;}
+  else if(n==='R'){closeAll();}}
+function startDemo(){demo=true;slow=true;tD=0;buildPhases();lastPh='';race=null;
+  holes.forEach(o=>{o.open=false;o.tC=-99;o.pop=null;o.back=clock;});upd();}
+function stopDemo(){if(!demo)return;demo=false;race=null;openAll();upd();}
+
+/* ---------------- canevas, caméra ---------------- */
+let W=0,Hc=0,dpr=1,u=1;
+function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||600,h=Math.round(b.height)||500;
+  if(w!==W||h!==Hc||cv.width!==Math.round(w*dpr)){W=w;Hc=h;cv.width=Math.round(W*dpr);cv.height=Math.round(Hc*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);u=Math.max(0.86,Math.min(1.45,W/474));}
+const F=(w,s)=>w+' '+(s*u).toFixed(1)+'px '+FAM;
+const C={cx:0,cz:0,D:6,cy:1,sy:0,cp:1,sp:0};let SC=0,OX=0,OY=0,fitted=false;
+function camSet(){const r=rTank();C.D=3+3.2*Math.max(Hn,0.9);C.cy=Math.cos(yaw);C.sy=Math.sin(yaw);C.cp=Math.cos(pitch);C.sp=Math.sin(pitch);
+  C.cx=(-2*r+tapeLen())/2;C.cz=0.45*(Hn+0.3);}
+function nP(x,y,z){x-=C.cx;z-=C.cz;const xr=x*C.cy-y*C.sy,yr=x*C.sy+y*C.cy,dep=Math.max(0.3,C.D+yr*C.cp-z*C.sp);return[xr/dep,-(z*C.cp+yr*C.sp)/dep,dep];}
+function pr(x,y,z){const p=nP(x,y,z);return[OX+SC*p[0],OY+SC*p[1],p[2],SC/p[2]];}
+function camPos(){return[C.cx-C.D*C.cp*C.sy,-C.D*C.cp*C.cy,C.D*C.sp+C.cz];}
+const personOn=()=>Hn>=0.7;
+const PX=()=>tapeLen()+0.36;                       // pieds de l'élève (x)
+// mise en page : bandeau du haut (légende), tableau en haut à droite, bande du bas (étiquettes du mètre)
+let L={};
+function layout(){const pad=6*u;L.capTop=pad;L.capH=(22+20)*u;L.capB=L.capTop+L.capH;
+  L.tw=(10+70+3*54)*u;L.th=(10+24+4*19+15)*u;L.tx=W-8-L.tw;L.ty=L.capB+4*u;L.tb=L.ty+L.th;L.band=62*u;}
+function fit(dt){camSet();layout();const r=rTank(),Lt=tapeLen(),H2=Hn+0.07,P=[];
+  for(let i=0;i<12;i++){const a=i/12*2*Math.PI;P.push([-r+r*Math.cos(a),r*Math.sin(a),0],[-r+r*Math.cos(a),r*Math.sin(a),H2]);}
+  const P0=POST();P.push([P0.x-0.05,P0.y,0],[P0.x-0.05,P0.y,0.82],[-r+r*Math.cos(HA),r*Math.sin(HA),Hn+0.13],[-2*r-0.17,0,Hn],[0,-0.1,0],[Lt+0.12,-0.1,0]);
+  const pon=personOn(),xp=PX();if(pon)P.push([xp+0.32,0.05,0],[xp-0.42,0.05,0],[xp,0.05,0.76]);
+  const N=P.map(p=>nP(...p));let a0=1e9,a1=-1e9,b0=1e9;N.forEach(n=>{a0=Math.min(a0,n[0]);a1=Math.max(a1,n[0]);b0=Math.min(b0,n[1]);});
+  const bt=Math.max(nP(0,-0.1,0)[1],nP(Math.min(Lt,Hn+0.1),-0.1,0)[1]);   // bas du mètre là où tombent les jets
+  const bottom=Hc-4-L.band,top=L.capB+8*u;
+  let s=Math.min((W-16)/(a1-a0),(bottom-top)/(bt-b0));
+  if(pon){const pt=nP(xp,0.05,0.76)[1],xpx=nP(xp-0.42,0.05,0)[0];if(bt>pt)s=Math.min(s,(bottom-L.tb-8*u)/(bt-pt));}
+  const ox=W/2-s*(a0+a1)/2,oy=bottom-s*bt;
+  if(!fitted||dt==null){SC=s;OX=ox;OY=oy;fitted=true;}else{const k=Math.min(1,dt*7);SC+=(s-SC)*k;OX+=(ox-OX)*k;OY+=(oy-OY)*k;}}
+
+/* ---------------- outils de dessin ---------------- */
+function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
+function line(pts,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.setLineDash([]);}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function hull(P){const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+  up.pop();lo.pop();return lo.concat(up);}
+function halo(t,x,y,col,font,al){ctx.font=font;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4.2*u;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);}
+function arrow2(x1,y1,x2,y2,col,w){const L2=Math.hypot(x2-x1,y2-y1);if(L2<3)return;const ux=(x2-x1)/L2,uy=(y2-y1)/L2,hs2=Math.min(12*u,L2*0.6),hw=hs2*0.55;
+  ctx.lineCap='round';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=w+3*u;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-ux*hs2*0.8,y2-uy*hs2*0.8);ctx.stroke();
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-ux*hs2*0.8,y2-uy*hs2*0.8);ctx.stroke();
+  ctx.fillStyle=col;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-ux*hs2-uy*hw,y2-uy*hs2+ux*hw);ctx.lineTo(x2-ux*hs2+uy*hw,y2-uy*hs2-ux*hw);ctx.closePath();ctx.stroke();ctx.fill();}
+// étiquettes sans chevauchement
+let placed=[];
+const ovl=(a,b)=>Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+function place(w,h,cands){let best=null,bs=Infinity;
+  cands.forEach((c,k)=>{const r=[c[0]-w/2,c[1]-h/2,w,h];let s=k*0.01;if(r[0]<3||r[1]<3||r[0]+w>W-3||r[1]+h>Hc-3)s+=1e6;placed.forEach(p=>{const o=ovl(r,p);if(o>0)s+=1e3+o;});if(s<bs){bs=s;best=r;}});
+  if(!best){const c=cands[0];best=[c[0]-w/2,c[1]-h/2,w,h];}best[0]=Math.max(3,Math.min(W-3-w,best[0]));best[1]=Math.max(3,Math.min(Hc-3-h,best[1]));placed.push(best);return best;}
+function pillW(text,font,dots){ctx.font=font;return ctx.measureText(text).width+(dots?dots*9*u+5*u:0)+14*u;}
+function pill(r,text,font,o){const h=r[3];ctx.save();ctx.shadowColor='rgba(20,30,50,.18)';ctx.shadowBlur=4*u;ctx.shadowOffsetY=1*u;rr(r[0],r[1],r[2],h,h/2);ctx.fillStyle=o.bg||'#fff';ctx.fill();ctx.restore();
+  rr(r[0],r[1],r[2],h,h/2);ctx.strokeStyle=o.bd||'#ccd';ctx.lineWidth=(o.bw||1.6)*u;ctx.stroke();
+  let x=r[0]+7*u;(o.dots||[]).forEach(i=>{ctx.fillStyle=HC[i];ctx.beginPath();ctx.arc(x+4*u,r[1]+h/2,4*u,0,7);ctx.fill();x+=9*u;});if(o.dots&&o.dots.length)x+=5*u;
+  ctx.font=font;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=o.fg||INK;ctx.fillText(text,x,r[1]+h/2+0.5*u);}
+function badge(x,y,i,rad,al){ctx.save();ctx.globalAlpha=al==null?1:al;ctx.fillStyle='#fff';ctx.strokeStyle=HC[i];ctx.lineWidth=2.2*u;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=HC[i];ctx.font=F(900,rad/u*1.25);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(i+1),x,y+0.8*u);ctx.restore();}
+
+/* ---------------- décor : jardin ---------------- */
+function scene(){const g0=ctx.createLinearGradient(0,0,0,Hc);g0.addColorStop(0,'#bcdcf2');g0.addColorStop(0.55,'#e4f0f8');g0.addColorStop(1,'#f2f4ee');ctx.fillStyle=g0;ctx.fillRect(0,0,W,Hc);
+  const YF=1.9,X0=-6,X1=8;
+  // clôture en bois au fond
+  const fq=[pr(X0,YF,0),pr(X1,YF,0),pr(X1,YF,1.5),pr(X0,YF,1.5)];let g=ctx.createLinearGradient(0,fq[2][1],0,fq[0][1]);g.addColorStop(0,'#b98a5e');g.addColorStop(1,'#8e6440');poly(fq,g);
+  ctx.save();poly(fq);ctx.clip();for(let x=X0;x<X1;x+=0.16){const a=pr(x,YF,0),b=pr(x,YF,1.5);line([a,b],'rgba(60,35,15,.35)',1.2*u);}
+  [0.35,1.15].forEach(z=>{const a=pr(X0,YF-0.02,z),b=pr(X1,YF-0.02,z);line([a,b],'rgba(70,45,20,.45)',3*u);});ctx.restore();
+  // haie devant la clôture
+  for(let x=X0;x<X1;x+=0.42){const c=pr(x+0.21,YF-0.15,0.42+0.08*Math.sin(x*3.1)),k=c[3];const rad=0.32*k;
+    const gg=ctx.createRadialGradient(c[0]-rad*0.3,c[1]-rad*0.4,rad*0.1,c[0],c[1],rad);gg.addColorStop(0,'#78b05c');gg.addColorStop(1,'#3f7a3a');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(c[0],c[1],rad,0,7);ctx.fill();}
+  // sol : pelouse au fond, dallage devant
+  const base=[pr(X0,YF-0.2,0),pr(X1,YF-0.2,0)];const gq=[base[0],base[1],[W+50,Hc+50],[-50,Hc+50]];
+  g=ctx.createLinearGradient(0,base[0][1],0,Hc);g.addColorStop(0,'#86b35f');g.addColorStop(0.25,'#9cc26f');g.addColorStop(1,'#a9c97c');poly(gq,g);
+  const pv=[pr(X0,1.1,0),pr(X1,1.1,0),[W+50,Hc+50],[-50,Hc+50]];g=ctx.createLinearGradient(0,pv[0][1],0,Hc);g.addColorStop(0,'#d7d2c6');g.addColorStop(1,'#c3bcad');poly(pv,g);
+  ctx.save();poly(pv);ctx.clip();ctx.lineWidth=1;ctx.strokeStyle='rgba(90,80,65,.25)';
+  for(let y=1.1;y>-4;y-=0.4){const a=pr(X0,y,0),b=pr(X1,y,0);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+  for(let x=-4.0;x<6;x+=0.4){const a=pr(x,1.1,0),b=pr(x,-4,0);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}ctx.restore();
+  // bordure entre pelouse et dallage
+  line([pr(X0,1.1,0),pr(X1,1.1,0)],'rgba(120,110,95,.6)',2*u);}
+
+/* ---------------- mètre ruban ---------------- */
+const TY=-0.1;
+function tape(){const Lt=tapeLen(),hw=0.03,q=[pr(0,TY-hw,0.002),pr(Lt,TY-hw,0.002),pr(Lt,TY+hw,0.002),pr(0,TY+hw,0.002)];
+  ctx.save();ctx.shadowColor='rgba(40,30,10,.25)';ctx.shadowBlur=3*u;ctx.shadowOffsetY=1.5*u;poly(q,'#f4cc3f');ctx.restore();poly(q,null,'#a77d0e',1);
+  ctx.strokeStyle='#3a2f10';for(let i=0;i*0.05<=Lt+1e-9;i++){const x=i*0.05,big=i%10===0,mid=i%2===0;const p=pr(x,TY-hw,0.003),pp=pr(x,TY+(big?hw:mid?0.005:-0.012),0.003);ctx.lineWidth=(big?1.6:1)*u*0.8;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(pp[0],pp[1]);ctx.stroke();}
+  // crochet du zéro contre la paroi, boîtier au bout
+  const hk=[pr(0,TY-hw,0),pr(0,TY+hw,0),pr(0,TY+hw,0.025),pr(0,TY-hw,0.025)];poly(hk,'#8b8f96','#555',1);
+  const bx0=Lt,bx1=Lt+0.1,y0=TY-0.045,y1=TY+0.045,zt=0.07;
+  const top=[pr(bx0,y0,zt),pr(bx1,y0,zt),pr(bx1,y1,zt),pr(bx0,y1,zt)],fr2=[pr(bx0,y0,0),pr(bx1,y0,0),pr(bx1,y0,zt),pr(bx0,y0,zt)],sd=[pr(bx0,y0,0),pr(bx0,y1,0),pr(bx0,y1,zt),pr(bx0,y0,zt)];
+  poly(sd,'#c99a12');poly(fr2,'#e8b81c','#6b5208',1);poly(top,'#f7d55a','#6b5208',1);const c=pr(bx0+0.05,y0,zt*0.5);ctx.fillStyle='#22252b';ctx.beginPath();ctx.arc(c[0],c[1],Math.max(2,0.018*c[3]),0,7);ctx.fill();}
+function tapeNumbers(){const Lt=tapeLen(),st=Hn>=1?0.5:0.2,f=F(800,14.5);
+  for(let x=0;x<=Lt+1e-9;x+=st){const p=pr(x,TY-0.03,0),t=x===0?'0':fr(x,st<0.5?1:1).replace(/,0$/,'')+' m';ctx.font=f;const w=ctx.measureText(t).width+6*u,h=16*u;
+    const r=[p[0]-w/2,p[1]+4*u,w,h];if(r[0]+w>W-3)continue;placed.push(r);halo(t,p[0],p[1]+4*u+h/2,'#6b5208',f);}}
+
+/* ---------------- le réservoir ---------------- */
+const NC=48;
+function ring(z,r){const R0=rTank(),P=[];for(let i=0;i<NC;i++){const a=i/NC*2*Math.PI;P.push(pr(-R0+r*Math.cos(a),r*Math.sin(a),z));}return P;}
+function frontMask(){const c=camPos(),R0=rTank();return Array.from({length:NC},(_,i)=>{const a=i/NC*2*Math.PI;return Math.cos(a)*(c[0]-(-R0+R0*Math.cos(a)))+Math.sin(a)*(c[1]-R0*Math.sin(a))>0;});}
+function arcs(P,mask,want){const segs=[];let cur=null;for(let k=0;k<=NC;k++){const i=k%NC;if(mask[i]===want){if(!cur){cur=[];segs.push(cur);}cur.push(P[i]);}else cur=null;}
+  if(segs.length>1&&mask[0]===want&&mask[NC-1]===want){const f=segs.shift();segs[segs.length-1]=segs[segs.length-1].concat(f);}return segs;}
+function shadows(){const R0=rTank(),pts=[];for(let i=0;i<32;i++){const a=i/32*2*Math.PI;pts.push(pr(-R0+0.06+R0*1.25*Math.cos(a),0.08+R0*1.1*Math.sin(a),0.001));}poly(pts,'rgba(40,35,25,.22)');}
+function tankBack(){const R0=rTank(),Ht=Hn+0.07,B=ring(0,R0),T=ring(Ht,R0),fm=frontMask(),hl=hull(B.concat(T));
+  poly(hl,'rgba(215,232,244,.38)');arcs(T,fm,false).forEach(s=>line(s,'rgba(80,110,135,.55)',1.3*u));arcs(B,fm,false).forEach(s=>line(s,'rgba(80,110,135,.45)',1.1*u));}
+function water(){const R0=rTank(),rw=R0-0.006,B=ring(0.012,rw),T=ring(Hn,rw),hl=hull(B.concat(T));
+  const top=Math.min(...T.map(p=>p[1])),bot=Math.max(...B.map(p=>p[1]));let g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'rgba(120,190,240,.62)');g.addColorStop(1,'rgba(30,95,180,.78)');poly(hl,g);
+  // reflet vertical dans l'eau
+  ctx.save();poly(hl);ctx.clip();const a0=-2.2,p0=pr(-R0+rw*Math.cos(a0),rw*Math.sin(a0),Hn),p1=pr(-R0+rw*Math.cos(a0),rw*Math.sin(a0),0);
+  g=ctx.createLinearGradient(p0[0]-8*u,0,p0[0]+18*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,'rgba(255,255,255,.28)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(p0[0]-8*u,p0[1]-4,26*u,p1[1]-p0[1]+8);ctx.restore();
+  // surface, avec les rides du filet qui tombe du robinet
+  const S=[];for(let i=0;i<NC;i++){const a=i/NC*2*Math.PI;S.push(pr(-R0+rw*Math.cos(a),rw*Math.sin(a),Hn+0.002*Math.sin(5*a+clock*6)));}
+  g=ctx.createLinearGradient(0,Math.min(...S.map(p=>p[1])),0,Math.max(...S.map(p=>p[1])));g.addColorStop(0,'rgba(220,240,252,.95)');g.addColorStop(1,'rgba(150,205,240,.9)');poly(S,g,'rgba(50,110,170,.7)',1.2*u);
+  for(let k=0;k<3;k++){const ph=(clock*0.9+k/3)%1,rad=rw*(0.12+0.8*ph),E=[];for(let i=0;i<28;i++){const a=i/28*2*Math.PI;E.push(pr(-R0+rad*Math.cos(a),rad*Math.sin(a),Hn+0.001));}poly(E,null,'rgba(255,255,255,'+(0.55*(1-ph)).toFixed(3)+')',1.1*u);}}
+function tankFront(){const R0=rTank(),Ht=Hn+0.07,B=ring(0,R0),T=ring(Ht,R0),fm=frontMask(),hl=hull(B.concat(T));
+  ctx.save();poly(hl);ctx.clip();const a0=-2.0,p0=pr(-R0+R0*Math.cos(a0),R0*Math.sin(a0),Ht),p1=pr(-R0+R0*Math.cos(a0),R0*Math.sin(a0),0);
+  const g=ctx.createLinearGradient(p0[0]-6*u,0,p0[0]+12*u,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(p0[0]-6*u,p0[1],18*u,p1[1]-p0[1]);ctx.restore();
+  poly(hl,null,'rgba(60,90,115,.75)',1.4*u);arcs(T,fm,true).forEach(s=>line(s,'rgba(60,90,115,.9)',2.4*u));arcs(B,fm,true).forEach(s=>line(s,'rgba(60,90,115,.85)',1.8*u));
+  // graduations imprimées sur la paroi, tous les 10 cm
+  const an=-2.05;ctx.strokeStyle='rgba(25,40,55,.7)';for(let i=1;i*0.1<=Ht-0.02;i++){const z=i*0.1,big=i%5===0,p=pr(-R0+R0*Math.cos(an),R0*Math.sin(an),z),q=pr(-R0+R0*Math.cos(an+(big?0.32:0.16)),R0*Math.sin(an+(big?0.32:0.16)),z);
+    ctx.lineWidth=(big?1.8:1)*u;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();}}
+// robinet de jardin sur un poteau (à gauche, au fond) et tuyau d'arrosage qui passe par-dessus le bord
+const LIGHT=(()=>{const v=[-0.45,-0.6,0.66],n=Math.hypot(...v);return v.map(x=>x/n);})();
+function box(x0,x1,y0,y1,z0,z1,col){const cp=camPos(),c=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],hf=[(x1-x0)/2,(y1-y0)/2,(z1-z0)/2];
+  [[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]],[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[0,1,0]],
+   [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]],[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[1,0,0]]].forEach(f=>{const n=f[4],fc=[c[0]+n[0]*hf[0],c[1]+n[1]*hf[1],c[2]+n[2]*hf[2]];
+    if(n[0]*(cp[0]-fc[0])+n[1]*(cp[1]-fc[1])+n[2]*(cp[2]-fc[2])<=0)return;const l=0.62+0.5*Math.max(0,n[0]*LIGHT[0]+n[1]*LIGHT[1]+n[2]*LIGHT[2]);
+    poly(f.slice(0,4).map(v=>pr(...v)),rgba(col.map(x=>Math.min(255,Math.round(x*l))),1),rgba(col.map(x=>Math.round(x*l*0.75)),1),1);});}
+const POST=()=>({x:-2*rTank()-0.27,y:0.2});
+const HA=2.15;                                     // angle où le tuyau passe le bord (arrière gauche)
+function smooth(P,n){const out=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;out.push([0,1,2].map(d=>0.5*((2*p1[d])+(-p0[d]+p2[d])*t+(2*p0[d]-5*p1[d]+4*p2[d]-p3[d])*t2+(-p0[d]+3*p1[d]-3*p2[d]+p3[d])*t3)));}}out.push(P[P.length-1]);return out;}
+function hosePts(){const r=rTank(),P0=POST(),c=Math.cos(HA),sn=Math.sin(HA),o=(d,z)=>[-r+(r+d)*c,(r+d)*sn,z];
+  return smooth([[P0.x+0.1,P0.y,0.5],[P0.x+0.11,P0.y-0.01,0.2],[P0.x+0.17,P0.y-0.04,0.025],o(0.07,0.025),o(0.03,0.08),o(0.03,Hn*0.5),o(0.03,Hn+0.03),o(0.0,Hn+0.11),o(-0.04,Hn+0.07),o(-0.05,Hn+0.035)],6);}
+function postTap(){const P0=POST(),x=P0.x,y=P0.y;box(x-0.035,x+0.035,y-0.035,y+0.035,0,0.78,[150,108,70]);box(x-0.042,x+0.042,y-0.042,y+0.042,0.78,0.8,[120,86,56]);
+  const a=pr(x+0.035,y,0.56),b=pr(x+0.1,y,0.56),c=pr(x+0.1,y,0.5),k=a[3],w=Math.max(4*u,0.028*k);ctx.lineCap='round';
+  [[w+2*u,'#6d5313'],[w,'#c9a13b'],[w*0.3,'#f3dc94']].forEach(([lw,col])=>line([a,b,c],col,lw));
+  const hv=pr(x+0.065,y,0.6),hb=pr(x+0.065,y,0.56);line([hb,hv],'#7d1f16',2.2*u);ctx.fillStyle='#c0392b';ctx.strokeStyle='#7d1f16';ctx.lineWidth=1.2*u;ctx.beginPath();ctx.ellipse(hv[0],hv[1],Math.max(6*u,0.04*k),Math.max(2.4*u,0.014*k),0,0,7);ctx.fill();ctx.stroke();
+  return{handle:hv};}
+function hose(){const P=hosePts().map(p=>pr(...p)),k=P[0][3],w=Math.max(4.5*u,0.03*k);ctx.lineCap='round';ctx.lineJoin='round';
+  [[w+2*u,'#1e5a2c'],[w,'#3c9a4c'],[w*0.32,'#9ad79f']].forEach(([lw,col],j)=>line(j===2?P.map(p=>[p[0]-w*0.18,p[1]-w*0.18]):P,col,lw));}
+function inflow(){const r=rTank(),c=Math.cos(HA),sn=Math.sin(HA),top=pr(-r+(r-0.05)*c,(r-0.05)*sn,Hn+0.035),bot=pr(-r+(r-0.05)*c,(r-0.05)*sn,Hn),ww=Math.max(3*u,0.018*top[3]);
+  ctx.fillStyle='rgba(210,235,252,.95)';ctx.fillRect(top[0]-ww/2,top[1],ww,bot[1]-top[1]+1);
+  for(let m=0;m<3;m++){const ph=(clock*1.6+m/3)%1,rad=0.012+0.05*ph,E=[];for(let i=0;i<20;i++){const a=i/20*2*Math.PI;E.push(pr(-r+(r-0.05)*c+rad*Math.cos(a),(r-0.05)*sn+rad*Math.sin(a),Hn+0.001));}poly(E,null,'rgba(255,255,255,'+(0.8*(1-ph)).toFixed(3)+')',1.2*u);}}
+// trop-plein : tuyau qui sort du réservoir à la hauteur H (côté gauche) et descend dans une grille
+let opn=null;
+function overflow(){const R0=rTank(),an=3.3,x0=-R0+R0*Math.cos(an),y0=R0*Math.sin(an),x1=x0-0.1,z=Hn-0.004,k=pr(x0,y0,z)[3],w=Math.max(3.6*u,0.026*k);
+  const gr=[];for(let i=0;i<20;i++){const a=i/20*2*Math.PI;gr.push(pr(x1+0.055*Math.cos(a),y0+0.055*Math.sin(a),0.002));}poly(gr,'#5a5f66','#2f3338',1);
+  ctx.save();poly(gr);ctx.clip();for(let i=-3;i<=3;i++){line([pr(x1+i*0.016,y0-0.07,0.003),pr(x1+i*0.016,y0+0.07,0.003)],'#2b2f34',1.4*u);}ctx.restore();
+  const a=pr(x1,y0,0.09),b=pr(x1,y0,0.004),ww=Math.max(2.2*u,0.012*k);ctx.fillStyle='rgba(90,160,225,.8)';ctx.fillRect(a[0]-ww/2,a[1],ww,b[1]-a[1]);
+  for(let m=0;m<3;m++){const ph=(clock*2.6+m/3)%1;ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(a[0]-ww*0.25,a[1]+(b[1]-a[1])*ph,ww*0.5,2.5*u);}
+  const pts=[pr(x0,y0,z),pr(x1,y0,z),pr(x1,y0,0.09)];ctx.lineCap='round';ctx.lineJoin='round';[[w+2*u,'#4a535c'],[w,'#c7ced6'],[w*0.3,'#f4f7fa']].forEach(([lw,c])=>line(pts,c,lw));
+  opn=pr((x0+x1)/2,y0,z);}
+
+/* ---------------- trous, bouchons ---------------- */
+function holeP(i){return pr(0,0,hs[i]);}
+function holeVis(){const c=camPos();const d=[c[0],c[1],c[2]-0.5*Hn],n=Math.hypot(...d);return d[0]/n;}   // cos entre la normale du trou (+x) et la direction de la caméra
+function drawHoles(al){const vis=holeVis(),R0=rTank();
+  hs.forEach((h,i)=>{const p=holeP(i),k=p[3],r=Math.max(3.4*u,0.011*k);ctx.globalAlpha=vis>0?1:0.45;
+    ctx.fillStyle='#0d1c2a';ctx.beginPath();ctx.ellipse(p[0],p[1],r*Math.max(0.35,Math.abs(vis)),r,0,0,7);ctx.fill();
+    ctx.strokeStyle=HC[i];ctx.lineWidth=2.2*u;ctx.beginPath();ctx.ellipse(p[0],p[1],r*Math.max(0.35,Math.abs(vis))+2.5*u,r+2.5*u,0,0,7);ctx.stroke();ctx.globalAlpha=1;
+    const an=-0.75,b=pr(-R0+R0*Math.cos(an),R0*Math.sin(an),h);badge(b[0]-2*u,b[1],i,9*u,al);});}
+function cork(i,x,z,alpha,spin){const p=pr(x,0,z),q=pr(x+0.045,0,z),k=p[3],r0=Math.max(3.6*u,0.012*k),r1=Math.max(4.6*u,0.016*k);
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(p[0],p[1]);ctx.rotate(spin||0);const dx=q[0]-p[0],dy=q[1]-p[1],L2=Math.max(6*u,Math.hypot(dx,dy));
+  const g=ctx.createLinearGradient(0,-r1,0,r1);g.addColorStop(0,'#e0a96a');g.addColorStop(0.5,'#c7854a');g.addColorStop(1,'#8f5a2c');ctx.fillStyle=g;ctx.strokeStyle='#6b3f1c';ctx.lineWidth=1*u;
+  ctx.beginPath();ctx.moveTo(0,-r0);ctx.lineTo(L2,-r1);ctx.lineTo(L2,r1);ctx.lineTo(0,r0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d79a5c';ctx.beginPath();ctx.ellipse(L2,0,r1*0.35,r1,0,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(90,50,20,.5)';for(let m=0;m<3;m++){ctx.beginPath();ctx.arc(L2*(0.3+0.2*m),(m-1)*r0*0.5,0.8*u,0,7);ctx.fill();}ctx.restore();}
+function corks(){holes.forEach((o,i)=>{const h=hs[i];
+  if(!o.open){const al=Math.min(1,(clock-o.back)/0.35);cork(i,0.0,h,Math.max(0,al),0);return;}
+  if(o.pop==null)return;const tau=ts-o.pop,v=vOf(h),tf=tOf(h);
+  if(tau<=tf){cork(i,v*tau,h-0.5*G*tau*tau,1,Math.atan2(G*tau,v)*0.9);}
+  else{const ex=tau-tf;if(ex>0.35){o.pop=null;return;}const xl=v*tf+0.25*v*Math.min(ex,0.12);cork(i,xl,0.012,Math.max(0,1-ex/0.35),1.4);}});}
+
+/* ---------------- jets ---------------- */
+let J=[];
+function jets(st){J=[];const k=slow?1:1;
+  hs.forEach((h,i)=>{const o=holes[i];const v=vOf(h),tf=tOf(h);let hi=Math.min(tf,ts-o.tO),lo=o.open?0:Math.max(0,ts-o.tC);if(o.tO<-50)return;if(!o.open&&o.tC<-50)return;
+    if(hi<=lo||v<1e-3)return;const N=36,P=[],w0=6.6*u;
+    for(let j=0;j<=N;j++){const tau=lo+(hi-lo)*j/N;P.push([pr(v*tau,0,h-0.5*G*tau*tau),tau]);}
+    const win=st[i].win&&show.gold>0;
+    ctx.lineCap='round';ctx.lineJoin='round';
+    if(win){ctx.strokeStyle='rgba(242,183,5,'+(0.55*show.gold).toFixed(3)+')';ctx.lineWidth=w0+9*u;ctx.beginPath();P.forEach((p,j)=>j?ctx.lineTo(p[0][0],p[0][1]):ctx.moveTo(p[0][0],p[0][1]));ctx.stroke();}
+    for(let j=0;j<N;j++){const tau=P[j][1],sp=Math.hypot(v,G*tau),w=w0*Math.sqrt(v/sp);
+      ctx.strokeStyle=rgba(HW[i],0.88);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(P[j][0][0],P[j][0][1]);ctx.lineTo(P[j+1][0][0],P[j+1][0][1]);ctx.stroke();}
+    ctx.strokeStyle='rgba(240,250,255,.85)';ctx.lineWidth=Math.max(1,w0*0.28);ctx.beginPath();P.forEach((p,j)=>{const y=p[0][1]-w0*0.18;j?ctx.lineTo(p[0][0],y):ctx.moveTo(p[0][0],y);});ctx.stroke();
+    // gouttelettes qui suivent exactement x = v·t, z = h − g·t²/2
+    const dT=0.025,ph=((ts-o.tO)%dT+dT)%dT;for(let tau=ph;tau<=hi;tau+=dT){if(tau<lo)continue;const q=pr(v*tau,0,h-0.5*G*tau*tau);ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(q[0],q[1],1.5*u,0,7);ctx.fill();}
+    // éclaboussures
+    const land=pr(v*tf,0,0);if(hi>=tf-1e-6){const pud=[];for(let m=0;m<20;m++){const a=m/20*2*Math.PI;pud.push(pr(v*tf+0.02+0.06*Math.cos(a),0.05*Math.sin(a),0.001));}poly(pud,rgba(HW[i],0.3));
+      for(let m=0;m<6;m++){const p2=((clock*2.4+m/6+i*0.31)%1),an=m/6*Math.PI*2+i,sx=0.05*Math.cos(an)*p2+0.02,sy=0.04*Math.sin(an)*p2,sz=0.1*p2*(1-p2)*(0.6+0.4*Math.min(1,v/3));const q=pr(v*tf+sx,sy,sz);
+        ctx.fillStyle='rgba(225,240,255,'+(0.9*(1-p2)).toFixed(3)+')';ctx.beginPath();ctx.arc(q[0],q[1],Math.max(1.2,1.9*u*(1-p2)),0,7);ctx.fill();}}
+    J.push({i,v,tf,h,land,full:hi>=tf-1e-6,P});});}
+
+/* ---------------- ce que montre chaque étape ---------------- */
+let show={};
+function ramp(t,a,d){return Math.max(0,Math.min(1,(t-a)/(d||0.35)));}
+function computeShow(){
+  if(!demo){show={ph:'F',v:1,t:1,x:1,arrows:1,race:0,marks:1,gold:1,tags:0,lab:1,q:0,act:'x'};return;}
+  const p=phaseAt(tD),t=tD;const A=n=>PH.find(q=>q.n===n).a;
+  show={ph:p.n,v:ramp(t,A('V')),t:ramp(t,A('T')),x:ramp(t,A('X')),arrows:p.n==='V'?ramp(t,A('V')):p.n==='T'?1-ramp(t,A('T'),0.5):0,
+    race:p.n==='T'?1:0,marks:p.n==='X'||p.n==='R'?1:0,gold:ramp(t,A('X')+1.0,0.4),tags:p.n==='T'?1:0,lab:p.n==='Q'||p.n==='J'?1:0,q:p.n==='Q'?1:0,
+    act:p.n==='V'?'v':p.n==='T'?'t':(p.n==='X'||p.n==='R')?'x':null,xa:A('X'),pa:p.a};}
+
+/* ---------------- flèches de vitesse ---------------- */
+function arrows(st){if(show.arrows<=0.01)return;ctx.save();ctx.globalAlpha=show.arrows;
+  st.forEach(o=>{const L2=0.1*o.v,a=pr(0.012,0,o.h),b=pr(0.012+L2,0,o.h);arrow2(a[0],a[1],b[0],b[1],HC[o.i],3.2*u);});ctx.restore();}
+function arrowLabels(st){if(show.arrows<=0.01||!demo)return;const f=F(800,15.5);
+  st.slice().sort((a,b)=>b.h-a.h).forEach(o=>{const b=pr(0.012+0.1*o.v,0,o.h),t=fr(o.v,2)+' m/s';ctx.font=f;const w=ctx.measureText(t).width+8*u,h=17*u;
+    const r=place(w,h,[[b[0]+w/2+6*u,b[1]-11*u],[b[0]+w/2+6*u,b[1]],[b[0]+w/2+6*u,b[1]+12*u],[b[0],b[1]-20*u]]);ctx.save();ctx.globalAlpha=show.arrows;halo(t,r[0]+r[2]/2,r[1]+r[3]/2,HC[o.i],f);ctx.restore();});}
+
+/* ---------------- course de gouttes : le temps de chute ---------------- */
+function raceDraw(st){if(race==null||!show.race)return;const tau0=ts-race;
+  st.forEach(o=>{const tf=o.t,tau=Math.min(tau0,tf),v=o.v;
+    for(let k=0;k*0.05<=tau+1e-9;k++){const s=k*0.05,q=pr(v*s,0,o.h-0.5*G*s*s);ctx.fillStyle='#fff';ctx.strokeStyle=HC[o.i];ctx.lineWidth=1.8*u;ctx.beginPath();ctx.arc(q[0],q[1],3*u,0,7);ctx.fill();ctx.stroke();}
+    const q=pr(v*tau,0,Math.max(0,o.h-0.5*G*tau*tau)),rd=6.5*u;const g=ctx.createRadialGradient(q[0]-rd*0.35,q[1]-rd*0.4,rd*0.1,q[0],q[1],rd);g.addColorStop(0,'#fff');g.addColorStop(0.45,HC[o.i]);g.addColorStop(1,'#0d1c2a');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(q[0],q[1],rd,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2*u;ctx.stroke();});}
+
+/* ---------------- marques sur le mètre et étiquettes du bas ---------------- */
+function bandCands(xw,w){const p=pr(xw,TY+0.03,0),c=[];[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,8,-8].forEach(s=>[0,1].forEach(row=>c.push([p[0]+s*10*u,p[1]+(31+row*21)*u])));[0,2,-2,4,-4].forEach(s=>c.push([p[0]+s*10*u,p[1]+73*u]));return c;}
+function marks(st){if(!show.marks&&!(show.ph==='F'))return;
+  st.forEach(o=>{if(!jFull(o.i))return;const m=pr(o.x,TY-0.03,0.003),l=pr(o.x,0,0),gold=o.win&&show.gold>0.5;line([l,m],gold?GOLD:HC[o.i],1.6*u,[3*u,3*u]);
+    const s=8*u;ctx.fillStyle=gold?GOLD:HC[o.i];ctx.strokeStyle='#fff';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(m[0],m[1]+2*u);ctx.lineTo(m[0]-s*0.6,m[1]-s);ctx.lineTo(m[0]+s*0.6,m[1]-s);ctx.closePath();ctx.fill();ctx.stroke();});}
+const jFull=i=>J.some(j=>j.i===i&&j.full);
+function bandLabels(st){const f=F(800,15.5),h=21*u,Q=[];   // on place tout, puis on trace les lignes de rappel, puis les étiquettes
+  const put=(xw,t,o,col)=>{const w=pillW(t,f,o.dots?o.dots.length:0),r=place(w,h,bandCands(xw,w)),p=pr(xw,TY+0.03,0);Q.push({r,t,o,col,p});};
+  if(show.q){[0.4,0.65,0.9].forEach((fx,k)=>put(fx*Hn,'? m',{bd:HC[k],fg:HC[k],dots:[k]},HC[k]));}
+  else if(show.tags){const tau0=race==null?0:ts-race;st.filter(o=>tau0>=o.t).forEach(o=>put(o.x,fr(o.t,3)+' s',{bd:HC[o.i],fg:HC[o.i]},HC[o.i]));}
+  else if(show.marks||show.ph==='F'){const done={};st.slice().sort((a,b)=>(b.win-a.win)||(a.x-b.x)).forEach(o=>{if(done[o.key]||!jFull(o.i))return;done[o.key]=1;
+      const grp=o.grp.filter(jFull),gold=o.win&&show.gold>0.5,dots=grp.length>1?grp:null,t=o.key+' m'+(grp.length>1&&!gold?(o.sym||o.same?' · à égalité':' · au cm près'):'');
+      put(o.x,t,gold?{bg:GOLDBG,bd:GOLD,fg:GOLDD,dots,bw:2}:{bd:HC[o.i],fg:HC[o.i],dots},gold?GOLD:HC[o.i]);});}
+  if(!show.q)Q.forEach(q=>{const cx=q.r[0]+q.r[2]/2;if(Math.abs(cx-q.p[0])>3*u||q.r[1]>q.p[1]+40*u)line([[q.p[0],q.p[1]+2*u],[Math.max(q.r[0]+8*u,Math.min(q.r[0]+q.r[2]-8*u,q.p[0])),q.r[1]+1]],q.col,1.3*u);});
+  Q.forEach(q=>pill(q.r,q.t,f,q.o));}
+// « le plus loin » à côté du jet doré
+function goldCallout(st){if(show.gold<0.5)return;const ws=st.filter(o=>o.win&&jFull(o.i));if(!ws.length)return;const f=F(900,15.5),h=22*u;
+  const t=ws.length>1?(ws[0].sym||ws[0].same?'à égalité : le plus loin':'le plus loin (au cm près)'):'le plus loin !';const w=pillW(t,f,ws.length);const o=ws.reduce((a,b)=>a.h>b.h?a:b);
+  const cand=[];[0.62,0.5,0.75,0.4,0.85,0.3].forEach(fz=>{const tau=o.t*fz,q=pr(o.v*tau,0,o.h-0.5*G*tau*tau);[[1,-1],[1,0],[1,1],[1.2,-2],[1,-3],[1.4,-4]].forEach(([a,b])=>cand.push([q[0]+a*(w/2+10*u),q[1]+b*16*u]));});
+  const r=place(w,h,cand);let q=null,bd=1e9;for(let k=1;k<20;k++){const tau=o.t*k/20,qq=pr(o.v*tau,0,o.h-0.5*G*tau*tau),d=Math.hypot(qq[0]-r[0]-8*u,qq[1]-r[1]-r[3]/2);if(d<bd){bd=d;q=qq;}}
+  ctx.globalAlpha=Math.min(1,(show.gold-0.5)*2);line([[q[0],q[1]],[r[0]+8*u,r[1]+r[3]/2]],GOLD,2*u);pill(r,t,f,{bg:GOLDBG,bd:GOLD,fg:GOLDD,dots:ws.map(o=>o.i),bw:2});ctx.globalAlpha=1;}
+
+/* ---------------- courbe x(h) dans la scène ---------------- */
+function curveDraw(st){if(!curve)return;const P=[];for(let k=0;k<=60;k++){const h=Hn*k/60,x=2*Math.sqrt(Math.max(0,h*(Hn-h)));P.push(pr(x,0,h));}
+  const OR='#d9480f';poly(P,'rgba(217,72,15,.07)');line(P,OR,2.6*u,[8*u,5*u]);
+  const ap=pr(Hn,0,Hn/2);ctx.fillStyle=OR;ctx.strokeStyle='#fff';ctx.lineWidth=2*u;ctx.beginPath();ctx.arc(ap[0],ap[1],7.5*u,0,7);ctx.fill();ctx.stroke();
+  st.forEach(o=>{const a=pr(0,0,o.h),b=pr(o.x,0,o.h),c=pr(o.x,0,0);line([a,b],HC[o.i],1.3*u,[2*u,3*u]);line([b,c],HC[o.i],1.3*u,[2*u,3*u]);
+    ctx.fillStyle=HC[o.i];ctx.strokeStyle='#fff';ctx.lineWidth=2*u;ctx.beginPath();ctx.arc(b[0],b[1],5.5*u,0,7);ctx.fill();ctx.stroke();});
+  const f=F(900,15),t='graphe x(h)';ctx.font=f;const w=ctx.measureText(t).width+10*u,h=18*u;
+  const r=place(w,h,[[ap[0]+w/2+8*u,ap[1]-12*u],[ap[0]+w/2+8*u,ap[1]+12*u],[ap[0]-w/2-8*u,ap[1]-14*u],[ap[0],ap[1]-22*u],[ap[0]+w/2+8*u,ap[1]-30*u]]);halo(t,r[0]+r[2]/2,r[1]+r[3]/2,OR,f);}
+
+/* ---------------- l'élève accroupi qui tient le mètre ---------------- */
+let personR=null;
+function person(){personR=null;if(!personOn())return;const base=pr(PX(),0.05,0),k=base[3],M=(x,z)=>[base[0]+x*k,base[1]-z*k];
+  {const a=M(-0.36,0.8),b=M(0.24,0.05),m=6*u;personR=[a[0]-m,a[1]-m,b[0]-a[0]+2*m,b[1]-a[1]+m];}
+  const SK='#f0c4a0',SKD='#d39c76',HO='#2e6b55',HOL='#3f8a6e',JE='#33425e',JED='#26324a';
+  const limb=(pts,w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w*k;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>{const q=M(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.stroke();};
+  const shoe=(x0,x1,col)=>{const a=M(x0,0.065),b=M(x1,0);ctx.fillStyle=col;ctx.strokeStyle='#7d8791';ctx.lineWidth=1*u;rr(a[0],a[1],b[0]-a[0],b[1]-a[1],0.025*k);ctx.fill();ctx.stroke();};
+  ctx.fillStyle='rgba(30,25,15,.2)';ctx.beginPath();ctx.ellipse(base[0]-0.05*k,base[1],0.34*k,0.045*k,0,0,7);ctx.fill();
+  // jambe arrière (genou plus bas), bras arrière
+  limb([[0.13,0.29],[-0.05,0.33],[0.06,0.07]],0.105,JED);shoe(-0.02,0.17,'#e4e8ec');
+  limb([[0.03,0.6],[-0.06,0.43],[-0.17,0.47]],0.07,'#2a5c4a');
+  // buste penché en avant (sweat vert SFA)
+  const t0=M(-0.1,0.3),t1=M(0.2,0.66);let g=ctx.createLinearGradient(t0[0],0,t1[0],0);g.addColorStop(0,HOL);g.addColorStop(0.7,HO);g.addColorStop(1,'#245544');ctx.fillStyle=g;
+  ctx.beginPath();[[0.02,0.27],[0.22,0.28],[0.18,0.5],[0.08,0.66],[-0.08,0.63],[-0.05,0.45]].forEach((p,i)=>{const q=M(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();ctx.fill();
+  const cap=M(0.08,0.62);ctx.fillStyle='#245544';ctx.beginPath();ctx.ellipse(cap[0],cap[1],0.07*k,0.05*k,0.5,0,7);ctx.fill();
+  // jambe avant
+  limb([[0.14,0.31],[-0.15,0.41],[-0.1,0.07]],0.115,JE);limb([[0.1,0.34],[-0.12,0.42]],0.035,'rgba(255,255,255,.12)');shoe(-0.22,-0.02,'#ffffff');
+  // tête penchée vers le mètre
+  limb([[-0.04,0.62],[-0.08,0.66]],0.07,SKD);
+  const hc=M(-0.12,0.66),r=0.092*k;g=ctx.createRadialGradient(hc[0]-r*0.35,hc[1]-r*0.3,r*0.2,hc[0],hc[1],r);g.addColorStop(0,'#f7d7bb');g.addColorStop(1,SKD);ctx.fillStyle=g;ctx.beginPath();ctx.arc(hc[0],hc[1],r,0,7);ctx.fill();
+  ctx.fillStyle='#3a2a20';ctx.beginPath();ctx.arc(hc[0]+r*0.18,hc[1]-r*0.22,r*0.98,Math.PI*1.0,Math.PI*2.2);ctx.closePath();ctx.fill();
+  const n=M(-0.21,0.655);ctx.fillStyle=SKD;ctx.beginPath();ctx.moveTo(n[0],n[1]-0.02*k);ctx.lineTo(n[0]-0.022*k,n[1]+0.012*k);ctx.lineTo(n[0],n[1]+0.016*k);ctx.fill();
+  const ey=M(-0.17,0.675);ctx.fillStyle='#22262c';ctx.beginPath();ctx.arc(ey[0],ey[1],Math.max(1.1,0.011*k),0,7);ctx.fill();
+  // bras avant : la main tient le boîtier du mètre
+  limb([[-0.02,0.58],[-0.2,0.36],[-0.31,0.1]],0.068,HOL);const hd=M(-0.32,0.08);ctx.fillStyle=SK;ctx.beginPath();ctx.arc(hd[0],hd[1],0.032*k,0,7);ctx.fill();
+  // chronomètre dans l'autre main, posée sur le genou
+  const cw=M(-0.2,0.5);ctx.fillStyle=SK;ctx.beginPath();ctx.arc(cw[0]+0.02*k,cw[1]+0.01*k,0.03*k,0,7);ctx.fill();
+  ctx.fillStyle='#d9dde2';ctx.strokeStyle='#5d6670';ctx.lineWidth=1.1*u;ctx.beginPath();ctx.arc(cw[0]-0.03*k,cw[1]-0.02*k,0.04*k,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cw[0]-0.03*k,cw[1]-0.02*k,0.03*k,0,7);ctx.fill();const an=clock*2*Math.PI/3-Math.PI/2;line([[cw[0]-0.03*k,cw[1]-0.02*k],[cw[0]-0.03*k+Math.cos(an)*0.025*k,cw[1]-0.02*k+Math.sin(an)*0.025*k]],'#a32d2d',1.2*u);}
+
+/* ---------------- tableau ---------------- */
+function table(st){const x0=L.tx,y0=L.ty,w=L.tw,h=L.th,p=5*u,c0=70*u,cw=54*u,hh=24*u,rh=19*u;
+  ctx.save();ctx.shadowColor='rgba(20,30,50,.18)';ctx.shadowBlur=8*u;ctx.shadowOffsetY=2*u;ctx.fillStyle='rgba(255,255,255,.96)';rr(x0,y0,w,h,10*u);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#d3d9e2';ctx.lineWidth=1;rr(x0,y0,w,h,10*u);ctx.stroke();
+  ctx.font=F(800,14.5);ctx.fillStyle=NAVY;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('H = '+fr(Hn,2)+' m',x0+p+2*u,y0+p+hh/2);
+  st.forEach(o=>{const cx=x0+p+c0+cw*(o.i+0.5);badge(cx,y0+p+hh/2,o.i,10*u);});
+  const rows=[['h','(m)',o=>fr(o.h,2),1],['v','(m/s)',o=>fr(o.v,2),show.v],['t','(s)',o=>fr(o.t,3),show.t],['x','(m)',o=>fr(o.x,2),show.x]];
+  rows.forEach((R,j)=>{const y=y0+p+hh+rh*j,yc=y+rh/2,act=show.act===R[0];
+    if(act){ctx.fillStyle='rgba(30,63,143,.09)';rr(x0+3*u,y+1,w-6*u,rh-2,5*u);ctx.fill();}
+    ctx.textAlign='left';ctx.fillStyle=act?NAVY:MUT;ctx.font=F(900,15.5);ctx.fillText(R[0],x0+p+2*u,yc);const wl=ctx.measureText(R[0]).width;ctx.font=F(act?800:600,14);ctx.fillText(' '+R[1],x0+p+2*u+wl,yc+0.5*u);
+    st.forEach(o=>{const cx=x0+p+c0+cw*(o.i+0.5);ctx.textAlign='center';
+      if(R[3]<=0.01){ctx.fillStyle='#b8c0ca';ctx.font=F(800,15.5);ctx.fillText('?',cx,yc);return;}
+      const gold=R[0]==='x'&&o.win&&show.gold>0.5;if(gold){ctx.fillStyle=GOLDBG;rr(cx-cw/2+3*u,y+1.5*u,cw-6*u,rh-3*u,5*u);ctx.fill();ctx.strokeStyle=GOLD;ctx.lineWidth=1.6*u;ctx.stroke();}
+      ctx.globalAlpha=R[3];ctx.fillStyle=gold?GOLDD:HC[o.i];ctx.font=F(800,16);ctx.fillText(R[2](o),cx,yc+0.5*u);ctx.globalAlpha=1;});});
+  ctx.textAlign='left';ctx.fillStyle=MUT;ctx.font=F(600,12.5);ctx.fillText('x calculé sans arrondir v et t',x0+p+2*u,y0+p+hh+4*rh+7*u);}
+
+/* ---------------- légende du haut ---------------- */
+function capText(st){const lo=st.find(o=>o.rank===0),ws=st.filter(o=>o.win),seg=(t,c)=>[t,c||INK];
+  const wtxt=()=>ws.length>1?[seg((ws[0].sym||ws[0].same?'À égalité, le plus loin : trous ':'Le plus loin (au cm près) : trous ')),seg(ws.map(o=>o.i+1).join(' et '),GOLDD)]:[seg('Le plus loin : celui '),seg(RANK[ws[0].rank],GOLDD),seg(' !')];
+  const tg=st.find(o=>!o.win&&o.grp.length>1&&o.grp[0]===o.i),tn=g=>'trous '+g.map(i=>i+1).join(' et ');
+  const tieTxt=tg?(tg.sym?tn(tg.grp)+' à égalité : h et H − h donnent le même x':tg.same?tn(tg.grp)+' à la même hauteur : même portée':tn(tg.grp)+' : même portée au centimètre près'):null;
+  const wsym=ws.length>1&&ws[0].sym,wsame=ws.length>1&&ws[0].same;
+  if(!demo){if(curve)return[[seg('Courbe x(h) : un graphe, pas le chemin de l’eau','#b23c0a')],[seg('x(h) : demi-ellipse, sommet x = H en h = H/2','#b23c0a')]];
+    const l1=ws.length>1?wtxt():[seg('Le plus loin : le trou '),seg(String(ws[0].i+1),HC[ws[0].i]),seg(' (le plus proche de H/2)')];
+    return[l1,[seg(tieTxt||'x = v·t = 2√(h(H − h)), maximum x = H pour h = H/2',NAVY)]];}
+  switch(show.ph){
+    case 'Q':return[[seg('Lequel enverra l’eau le plus loin ?')],[seg('Trois trous à différentes hauteurs, niveau H constant',MUT)]];
+    case 'J':return[[seg('On enlève les bouchons…')],[seg('Le trop-plein garde le niveau H constant',MUT)]];
+    case 'V':return[[seg('Celui '),seg('du bas',HC[lo.i]),seg(' sort le plus vite')],[seg('v = √(2g(H − h)) : c’est le plus profond',NAVY)]];
+    case 'T':return[[seg('… mais il touche le sol plus tôt')],[seg('t = √(2h/g) : il tombe de moins haut',NAVY)]];
+    default:return[wtxt(),[seg(ws.length>1?(wsym?'à la même distance de H/2':wsame?'deux trous à la même hauteur':'même portée au centimètre près'):'le trou le plus proche de H/2',NAVY)]];}}
+function caption(st){const C2=capText(st),fz=[18,15.5],wt=[900,700];let y=L.capTop;
+  // ajuste la taille si une ligne est trop longue
+  const maxW=W-16*u;const lines=C2.map((segs,j)=>{let s=fz[j];ctx.font=F(wt[j],s);let tw=segs.reduce((a,g)=>a+ctx.measureText(g[0]).width,0);while(tw>maxW&&s>11){s-=0.5;ctx.font=F(wt[j],s);tw=segs.reduce((a,g)=>a+ctx.measureText(g[0]).width,0);}return{segs,s,tw};});
+  const bw=Math.max(...lines.map(l=>l.tw))+16*u;ctx.fillStyle='rgba(255,255,255,.82)';rr(6*u,y,bw,L.capH-2*u,8*u);ctx.fill();
+  lines.forEach((l,j)=>{let x=14*u;const yc=y+(j?33:12)*u;ctx.font=F(wt[j],l.s);ctx.textAlign='left';ctx.textBaseline='middle';l.segs.forEach(g=>{ctx.fillStyle=g[1];ctx.fillText(g[0],x,yc);x+=ctx.measureText(g[0]).width;});});}
+function slowBadge(){const t=slow?'ralenti ×¼':'temps réel',f=F(800,14.5);ctx.font=f;const w=ctx.measureText(t).width+14*u,h=20*u,x=6*u,y=Hc-h-6*u;
+  ctx.fillStyle=slow?'rgba(30,63,143,.9)':'rgba(90,100,115,.85)';rr(x,y,w,h,h/2);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,x+7*u,y+h/2+0.5*u);placed.push([x,y,w,h]);}
+function sceneLabels(tp){if(!show.lab)return;const f=F(800,15);
+  [[tp.handle,'robinet'],[opn,'trop-plein']].forEach(([p,t])=>{if(!p)return;ctx.font=f;const w=ctx.measureText(t).width+8*u,h=17*u;
+    const r=place(w,h,[[p[0]-w/2-8*u,p[1]-14*u],[p[0]-w/2-8*u,p[1]+14*u],[p[0],p[1]-16*u],[p[0]+w/4,p[1]-16*u],[p[0]+w/2+8*u,p[1]-14*u],[p[0]-w/2-8*u,p[1]+30*u]]);
+    halo(t,r[0]+r[2]/2,r[1]+r[3]/2,'#3b4652',f);});}
+
+/* ---------------- dessin ---------------- */
+function draw(dt){size();fit(dt);computeShow();const st=stats();placed=[];
+  placed.push([6*u,L.capTop,W-12*u,L.capH],[L.tx,L.ty,L.tw,L.th]);
+  ctx.clearRect(0,0,W,Hc);scene();person();if(personR)placed.push(personR);shadows();tape();
+  const tp=postTap();hose();tankBack();water();inflow();tankFront();overflow();drawHoles(1);corks();
+  jets(st);curveDraw(st);marks(st);arrows(st);raceDraw(st);
+  slowBadge();tapeNumbers();arrowLabels(st);bandLabels(st);goldCallout(st);sceneLabels(tp);
+  table(st);caption(st);}
+
+/* ---------------- interface ---------------- */
+function hBounds(){return[Math.ceil(0.05*Hn*100-1e-6)/100,Math.floor(0.95*Hn*100+1e-6)/100];}
+function upd(){$('t3Hv').textContent=fr(Hn,2)+' m';const [a,b]=hBounds();
+  hs.forEach((h,i)=>{const s=$('t3h'+i);s.min=a;s.max=b;s.value=h;$('t3h'+i+'v').textContent=fr(h,2)+' m';});$('t3H').value=Hn;
+  $('t3Demo').classList.toggle('on',demo);$('t3Cur').classList.toggle('on',curve);$('t3Slow').classList.toggle('on',slow);$('t3Real').classList.toggle('on',!slow);info();}
+function info(){const st=stats(),ws=st.filter(o=>o.win);let s=st.map(o=>'<b style="color:'+HC[o.i]+'">trou '+(o.i+1)+'</b> à h = '+fr(o.h,2)+' m (profondeur H − h = '+fr(Hn-o.h,2)+' m) : v = '+fr(o.v,2)+' m/s, t = '+fr(o.t,3)+' s, <b>x = '+fr(o.x,2)+' m</b>').join('<br>');
+  s+='<br>x est calculé sans arrondir v et t. Le plus loin : '+(ws.length>1?'trous '+ws.map(o=>o.i+1).join(' et ')+(ws[0].sym||ws[0].same?' à égalité':' (même portée au centimètre près)'):'trou '+(ws[0].i+1)+', le plus proche de H/2')+'. Le meilleur trou possible serait à h = H/2 = '+fr(Hn/2,2)+' m : x = H = '+fr(Hn,2)+' m.';
+  $('t3info').innerHTML=s;}
+function setH(v){Hn=v;hs=rat.map(r=>r*Hn);}          // les trous gardent leur rapport h/H (aucun arrondi ici)
+const setHole=(i,h)=>{hs[i]=h;rat[i]=h/Hn;};
+function user(){stopDemo();}
+$('t3Demo').onclick=()=>{startDemo();};
+$('t3Sym').onclick=()=>{user();rat=[0.2,0.5,0.8];hs=rat.map(r=>r*Hn);upd();};
+$('t3Def').onclick=()=>{user();Hn=DEF.H;hs=DEF.h.slice();rat=hs.map(h=>h/Hn);upd();};
+$('t3Cur').onclick=()=>{user();curve=!curve;upd();};
+$('t3Slow').onclick=()=>{user();slow=true;upd();};$('t3Real').onclick=()=>{user();slow=false;upd();};
+$('t3View').onclick=()=>{user();viewT=[YAW0,PITCH0];};
+$('t3H').oninput=e=>{const v=+e.target.value;user();setH(v);upd();};
+[0,1,2].forEach(i=>{$('t3h'+i).oninput=e=>{const v=+e.target.value;user();setHole(i,v);upd();};});
+
+/* ---------------- souris : attraper un trou, tourner la vue ---------------- */
+function pos(e){const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];}
+function hitHole(x,y){let best=-1,bd=18*u;hs.forEach((h,i)=>{const p=holeP(i),d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=i;}});return best;}
+function hFromY(y){const [a,b]=hBounds();let lo=a,hi=b;if(pr(0,0,lo)[1]<y)return lo;if(pr(0,0,hi)[1]>y)return hi;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(pr(0,0,m)[1]>y)lo=m;else hi=m;}return Math.round((lo+hi)/2*100)/100;}
+let drag=null,dH=-1;
+cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e);user();cv.setPointerCapture(e.pointerId);dH=hitHole(x,y);drag=[x,y];cv.style.cursor=dH>=0?'ns-resize':'grabbing';});
+cv.addEventListener('pointermove',e=>{const [x,y]=pos(e);
+  if(drag){if(dH>=0){setHole(dH,hFromY(y));upd();}else{yaw=Math.max(-1.05,Math.min(0.2,yaw+(x-drag[0])*0.006));pitch=Math.max(0.04,Math.min(0.6,pitch+(y-drag[1])*0.005));viewT=null;}drag=[x,y];}
+  else cv.style.cursor=hitHole(x,y)>=0?'ns-resize':'grab';});
+const up=()=>{drag=null;dH=-1;cv.style.cursor='grab';};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* ---------------- boucle ---------------- */
+let last=null;
+function frame(now){if(last===null)last=now;const dt=Math.min(0.05,(now-last)/1000);last=now;clock+=dt;ts+=dt*(slow?0.25:1);
+  if(viewT){yaw+=(viewT[0]-yaw)*0.12;pitch+=(viewT[1]-pitch)*0.12;if(Math.abs(viewT[0]-yaw)+Math.abs(viewT[1]-pitch)<1e-3){yaw=viewT[0];pitch=viewT[1];viewT=null;}}
+  if(demo){tD+=dt;if(tD>=PH.total){tD-=PH.total;buildPhases();lastPh='';}const p=phaseAt(tD);if(p.n!==lastPh){lastPh=p.n;enter(p.n);}}
+  draw(dt);requestAnimationFrame(frame);}
+// pour les vérifications automatiques
+window.__t3={get:()=>({H:Hn,h:hs.slice(),demo,tD,phase:demo?phaseAt(tD).n:'F',total:PH.total,phases:PH.map(p=>[p.n,+p.a.toFixed(2),+p.b.toFixed(2)]),stats:stats().map(o=>({i:o.i,h:o.h,v:fr(o.v,2),t:fr(o.t,2),x:fr(o.x,2),win:o.win}))}),
+  set:o=>{if(o.H!=null){if(o.h)Hn=o.H;else setH(o.H);}if(o.h){hs=o.h.slice();rat=hs.map(h=>h/Hn);}if(o.stop)stopDemo();if(o.curve!=null)curve=o.curve;if(o.tD!=null&&demo){tD=o.tD;}upd();return window.__t3.get();},
+  holeXY:i=>{const p=holeP(i),b=cv.getBoundingClientRect();return[p[0]+b.left,p[1]+b.top];}};
+buildPhases();upd();startDemo();requestAnimationFrame(frame);
+})();
+</script>
+</section></main>
+<aside class="sfa-side">
+<div class="sfa-blocus-side"><small>Compte à rebours</small><b>J−<span data-bl="d">48</span></b>Ton blocus démarre le lundi 14 décembre.<div class="bar"><i data-bl="bar" style="width:50%"></i></div><a href="https://sciencesforall.be">Découvrir SFA</a></div>
+  <div class="sfa-list"><h2>Mécanique des fluides<span>14 simulations</span></h2><ol><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/archimede/"><i>01</i>Poussée d'Archimède</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/pascal/"><i>02</i>Principe de Pascal</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/Bernouilli-/"><i>03</i>Bernoulli</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/tube-en-u/"><i>04</i>Tube en U : liquides non miscibles</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/deux-cubes-immerges/"><i>05</i>Deux cubes immergés : action-réaction</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/bulles-laplace/"><i>06</i>Deux bulles de savon reliées : loi de Laplace</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/venturi-aspiration/"><i>07</i>Tube en T et rétrécissement : effet Venturi</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/poiseuille/"><i>08</i>Écoulement visqueux : loi de Poiseuille</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/ph-perfusion-posture/"><i>09</i>Perfusion et posture : ρgh dans le corps</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/ph-reynolds/"><i>10</i>Laminaire ou turbulent : l’expérience de Reynolds</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/ph-pression-profondeur/"><i>11</i>p = p₀ + ρgh : la sonde et le paradoxe</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/ph-vidange-torricelli/"><i>12</i>Vidange d’un réservoir : la vitesse de Torricelli</a></li><li><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/ph-reseau-vasculaire/"><i>13</i>Résistances hydrauliques : un réseau d’artères</a></li><li><a class="on" aria-current="page" href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/ph-torricelli-trois-trous/"><i>14</i>Trois trous dans un réservoir : lequel arrose le plus loin ?</a></li></ol></div>
+  <div class="sfa-promo"><small>Envie d'aller plus loin ?</small><b>La prépa concours médecine SFA : le cours complet, les exercices type examen corrigés et le suivi.</b><a href="https://sciencesforall.be/concours">Voir la prépa concours médecine</a></div>
+</aside></div></div>
+<footer class="sfa-foot">Science For All · simulations interactives de physique</footer>
+<script>(function(){var s=new Date(2026,11,14),n=new Date();n.setHours(0,0,0,0);var d=Math.round((s-n)/864e5),w=Math.ceil(d/7);document.querySelectorAll('[data-bl=w]').forEach(function(e){e.textContent=d>13?w:d;});document.querySelectorAll('[data-bl=u]').forEach(function(e){e.textContent=d>13?'semaines':(d>1?'jours':'jour');});document.querySelectorAll('[data-bl=d]').forEach(function(e){e.textContent=d;});document.querySelectorAll('[data-bl=bar]').forEach(function(e){e.style.width=Math.max(0,Math.min(100,(1-d/98)*100)).toFixed(0)+'%';});if(d<0){document.querySelectorAll('#sfaBlocus,.sfa-blocus-side').forEach(function(e){e.remove();});}})();</script><script src="../phys-meta.js"></script><script src="../../../kit/sfa-shell.js"></script><script src="../../../kit/sfa-nav.js"></script></body>
+</html>

@@ -183,95 +183,749 @@ SFA.sim({
 });
 
 /* 4 ---------------------------------------------------------------- Monty Hall */
+/* Générateur pseudo-aléatoire « mulberry32 » (graine 32 bits) : la même suite est recalculée en Python pour vérifier la simulation. */
+function mhRng(seed){
+  var a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* une partie à N portes : voiture et premier choix au hasard ; l'animateur laisse fermées ta porte et « l'autre » (la voiture si tu ne l'as pas) */
+function mhGame(r, N){
+  var car = Math.floor(r() * N), pick = Math.floor(r() * N), other;
+  if (pick === car){ other = Math.floor(r() * (N - 1)); if (other >= pick) other++; } else other = car;
+  return {car: car, pick: pick, other: other, keepWins: pick === car};
+}
+/* cadence des parties simulées : r(t) = r0·e^(kt) plafonnée à rmax, mise à l'échelle pour finir pile à NG parties au bout de D secondes */
+var MH = {NG: 600, D: 10.4, r0: 1.2, k: 0.85, rmax: 90};
+function mhRaw(t){ var t1 = Math.log(MH.rmax / MH.r0) / MH.k; return t <= t1 ? MH.r0 / MH.k * (Math.exp(MH.k * t) - 1) : (MH.rmax - MH.r0) / MH.k + MH.rmax * (t - t1); }
+function mhCum(t){ return t <= 0 ? 0 : t >= MH.D ? MH.NG : MH.NG * mhRaw(t) / mhRaw(MH.D); }
+function mhBatch(N, seed){
+  var r = mhRng(seed), games = [], kw = [0];
+  for (var i = 0; i < MH.NG; i++){ var g = mhGame(r, N); games.push(g); kw.push(kw[i] + (g.keepWins ? 1 : 0)); }
+  return {N: N, seed: seed, games: games, kw: kw};
+}
 SFA.sim({
   id: "um-c11-monty-hall", ch: "c11", tag: "Probabilités conditionnelles",
   titre: "Le problème de Monty Hall",
-  resume: "Trois portes, une voiture : faut-il changer de porte après que le présentateur en a ouvert une ? Essaie, puis simule.",
-  but: "Joue quelques parties à la main, puis lance 1000 parties simulées pour chaque stratégie. Passe à 100 portes pour comprendre.",
-  aRetenir: "Ta porte de départ cache la voiture avec la probabilité 1/3 et l'animateur, qui sait où elle est, ne change pas cette probabilité en ouvrant une porte perdante : « garder » gagne 1/3, « changer » gagne 2/3. Avec N portes, changer gagne (N−1)/N. Le problème est popularisé par Marilyn vos Savant dans Parade (1990) d'après le jeu télévisé « Let's Make a Deal » de Monty Hall ; de nombreux mathématiciens ont d'abord protesté, y compris Paul Erdős.",
-  piege: "Il ne reste pas « deux portes donc une chance sur deux » : les deux portes n'ont pas la même histoire. L'animateur connaît la voiture et ouvre toujours une chèvre ; s'il ouvrait une porte au hasard, le résultat serait différent.",
+  resume: "Trois portes, une voiture : faut-il changer de porte après que le présentateur a ouvert une porte perdante ? Regarde la démo, joue, puis lance des centaines de parties.",
+  but: "La démo tourne toute seule : choix, porte ouverte par le présentateur, explication 1/3 – 2/3, puis des centaines de parties. Clique sur une porte pour jouer toi-même (clique ensuite sur ta porte pour la garder ou sur l'autre pour changer), lance des centaines de parties et passe à 10 puis 100 portes.",
+  aRetenir: "Ta porte de départ cache la voiture avec la probabilité 1/3 ; les deux autres portes ensemble, avec la probabilité 2/3. Le présentateur sait où est la voiture, n'ouvre jamais ta porte et ouvre toujours une porte perdante parmi les deux autres : ta porte garde sa probabilité 1/3 et les 2/3 se reportent entièrement sur la porte restante. Garder gagne 1/3 des parties, changer 2/3. Avec Bayes : tu choisis la 1, il ouvre la 3 ; P(il ouvre la 3) = 1/3 · 1/2 + 1/3 · 1 = 1/2 (si la voiture est derrière ta porte, il a le choix entre deux chèvres et en ouvre une au hasard), donc P(voiture en 2 | il ouvre la 3) = (1/3 · 1)/(1/2) = 2/3. Avec N portes (il en ouvre N − 2 perdantes), garder gagne 1/N et changer (N − 1)/N. Histoire : formulé sous ce nom par Steve Selvin (1975), rendu célèbre en 1990 par Marilyn vos Savant dans le magazine Parade, d'après le jeu télévisé « Let's Make a Deal » de Monty Hall ; des milliers de lecteurs, dont des mathématiciens, ont protesté, et Paul Erdős n'a été convaincu qu'en voyant une simulation.",
+  piege: "Ce n'est pas « deux portes, donc une chance sur deux » : les deux portes fermées n'ont pas la même histoire. Ta porte a été choisie au hasard ; l'autre a été épargnée par un présentateur qui savait. S'il ouvrait au hasard une des deux autres portes (au risque de montrer la voiture) et tombait par chance sur une chèvre, garder et changer gagneraient alors chacun avec la probabilité 1/2.",
   build: function(k, S){
-    var c = k.canvas(300);
-    var st = {N: 3, phase: 0, car: 0, pick: -1, keep: -1, final: -1, win: null, sw: [0, 0], stay: [0, 0], aw: [0, 0], as: [0, 0]};
-    var nsel = k.seg("Nombre de portes", [[3, "3"], [10, "10"], [100, "100"]], 3, function(v){ st.N = +v; st.sw = [0, 0]; st.stay = [0, 0]; st.aw = [0, 0]; st.as = [0, 0]; newGame(); });
-    function newGame(){ st.phase = 0; st.car = rnd(st.N); st.pick = -1; st.keep = -1; st.final = -1; st.win = null; }
-    function choose(d){
-      st.pick = d;
-      if (st.car === d){ do { st.keep = rnd(st.N); } while (st.keep === d); } else st.keep = st.car;
-      st.phase = 1;
+    var VW = 456, VH = 380, FONT = "Mulish, system-ui, -apple-system, 'Segoe UI', sans-serif", MATH = "'STIX Two Text', 'Cambria Math', Georgia, serif";
+    var CK = "#5b9bff", CS = "#35cf7d", GOLD = "#f4c542";   /* garder = bleu, changer = vert, ton choix = or */
+    var c = k.canvas(380, {ratio: 5 / 6});
+    /* hauteur = 5/6 de la largeur (format 6:5) ; en plein écran, limitée à la hauteur de l'écran (la scène est alors centrée) */
+    c.resize = function(){
+      var cv = c.cv, w = Math.max(260, cv.parentNode ? cv.parentNode.clientWidth : 600), hh = Math.round(w * 5 / 6);
+      if (document.fullscreenElement) hh = Math.min(hh, Math.round(window.innerHeight * 0.78));
+      var dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); cv.style.height = hh + "px";
+      c.W = w; c.H = hh; c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      k.redraw();
+    };
+    c.resize();
+    var NOMS = {3: "Trois", 10: "Dix", 100: "Cent"};
+    var TL = [["intro", 2.5], ["choix", 1.8], ["ouvre", 3.0], ["question", 1.8], ["refermer", 0.8], ["untiers", 1.8], ["deuxtiers", 2.2],
+              ["elimine", 1.5], ["bilan", 1.7], ["change", 4.0], ["rideau", 0.9], ["parties", MH.D], ["resultat", 3.6]];
+    var TLD = 0; TL.forEach(function(p){ TLD += p[1]; });
+    var st = {N: 3, mode: "demo", T: 0, loop: 0, speed: 1, time: 0, demo: null, batch: null, massT: 0,
+              man: {phase: "choose", pick: -1, car: 0, other: -1, t: 0, final: -1, sw: false, win: null, pending: -1, counted: false},
+              ms: {keep: [0, 0], sw: [0, 0]}, open: [], conf: [], lastCarOpen: 0, lastV: null, cap: {s: "", t: 0}, geo: null, ox: 0, oy: 0, u: 1};
+    function rand(n){ return Math.floor(Math.random() * n); }
+    function newSeed(){ return Math.floor(Math.random() * 4294967296) >>> 0; }
+    function clamp(x, a, b){ return x < a ? a : x > b ? b : x; }
+    function ease(x){ x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    function lerp(a, b, f){ return a + (b - a) * f; }
+    function frac(a, N){ return a + "/" + N; }
+    function pc(x){ return S.fmt(x * 100, 1).replace(/^(\d+)$/, "$1,0") + " %"; }
+    function zeros(N){ var a = []; for (var i = 0; i < N; i++) a.push(0); return a; }
+    /* ---------- géométrie des portes (coordonnées de la scène 456 × 380) ---------- */
+    function geo(N){
+      var R = [], i, cc, rr;
+      if (N === 3){ [154, 266, 378].forEach(function(x){ R.push({x: x - 43, y: 98, w: 86, h: 168, head: true}); }); }
+      else if (N === 10){ for (i = 0; i < 10; i++){ cc = i % 5; rr = Math.floor(i / 5); R.push({x: 112 + cc * 64, y: 82 + rr * 94, w: 50, h: 82}); } }
+      else { for (i = 0; i < 100; i++){ cc = i % 20; rr = Math.floor(i / 20); R.push({x: 106 + cc * 16.4, y: 80 + rr * 37.5, w: 13, h: 31, tiny: true}); } }
+      return R;
     }
-    function decide(sw){
-      if (st.phase !== 1) return;
-      st.final = sw ? st.keep : st.pick; st.win = st.final === st.car;
-      var t = sw ? st.sw : st.stay; t[1]++; if (st.win) t[0]++; st.phase = 2;
+    function losersOf(N, pick, other){ var L = []; for (var i = 0; i < N; i++) if (i !== pick && i !== other) L.push(i); return L; }
+    /* ouverture en cascade : la porte de rang r (sur m) démarre un peu après la précédente */
+    function cascade(a, r, m){ if (m <= 1) return ease(a); return ease((a - 0.55 * r / (m - 1)) / 0.45); }
+    /* ---------- démo automatique ---------- */
+    function newDemo(){
+      var N = st.N, pick = 0, car;
+      var other;
+      /* 1er tour (celui qu'on filme) : voiture derrière la porte 2 (ou 7, 58), gagné en changeant.
+         Tours suivants : voiture vraiment au hasard, y compris derrière ta porte (changer perd alors, 1 fois sur N) */
+      if (st.loop === 0) car = N === 3 ? 1 : N === 10 ? 6 : 57;
+      else car = rand(N);
+      if (car === pick){ other = 1 + rand(N - 1); } else other = car;
+      st.demo = {pick: pick, car: car, other: other};
+      /* 1er tour de la démo : graine fixe (même vidéo à chaque ouverture : 198 / 600 pour garder, 402 / 600 pour changer à 3 portes) ; ensuite au hasard */
+      st.batch = mhBatch(N, st.loop === 0 ? 2024 : newSeed());
+      st.lastCarOpen = 0;
     }
-    k.button("Changer de porte", function(){ decide(true); }, true);
-    k.button("Garder ma porte", function(){ decide(false); });
-    k.button("Nouvelle partie", newGame);
-    k.button("Simuler 1000 parties", function(){
-      for (var i = 0; i < 1000; i++){ var car = rnd(st.N), pk = rnd(st.N); st.as[1]++; st.aw[1]++; if (pk === car) st.as[0]++; else st.aw[0]++; }
-    });
-    var ro = k.readouts(["Tes parties : changer", "Tes parties : garder", "1000 simulées : changer", "1000 simulées : garder"]);
-    var msg = k.note("Choisis une porte.", "");
-    newGame();
-    var rects = [];
-    c.pointer(function(type, p){
-      if (type !== "down") return;
-      for (var i = 0; i < rects.length; i++){ var r = rects[i]; if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h){
-        if (st.phase === 0) choose(r.i); else if (st.phase === 1){ if (r.i === st.keep) decide(true); else if (r.i === st.pick) decide(false); }
-        k.redraw(); return; } }
-    });
-    function goat(ctx, x, y, s){
-      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-      ctx.fillStyle = "#e5e7eb"; ctx.strokeStyle = "#374151"; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(0, 6, 17, 10, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(-16, -8, 8, 7, -0.3, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-20, -14); ctx.quadraticCurveTo(-24, -26, -16, -26); ctx.moveTo(-14, -14); ctx.quadraticCurveTo(-12, -26, -6, -24); ctx.stroke();
-      [[-9, 14], [-3, 14], [8, 14], [14, 14]].forEach(function(l){ ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(l[0], l[1] + 9); ctx.stroke(); });
-      circ(ctx, -19, -9, 1.4, "#111827"); ctx.restore();
+    function seg(T){ var a = 0; for (var i = 0; i < TL.length; i++){ if (T < a + TL[i][1] || i === TL.length - 1) return {n: TL[i][0], lt: T - a, d: TL[i][1]}; a += TL[i][1]; } }
+    function baseView(N, pick, car, other){
+      return {N: N, pick: pick, car: car, other: other, open: zeros(N), lit: zeros(N), tint: zeros(N), tags: [], badges: [], brace: null,
+              pills: [], arc: null, caption: "", host: {aim: null, wave: false}, stats: null, curtain: 0, manual: false};
     }
-    function carD(ctx, x, y, s){
-      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-      ctx.fillStyle = "#dc2626"; rrect(ctx, -26, -2, 52, 14, 5); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(-9, -13); ctx.lineTo(9, -13); ctx.lineTo(16, -2); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#bfdbfe"; ctx.beginPath(); ctx.moveTo(-11, -3); ctx.lineTo(-7, -11); ctx.lineTo(-1, -11); ctx.lineTo(-1, -3); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(2, -3); ctx.lineTo(2, -11); ctx.lineTo(8, -11); ctx.lineTo(12, -3); ctx.closePath(); ctx.fill();
-      circ(ctx, -14, 13, 5, "#111827"); circ(ctx, 14, 13, 5, "#111827"); ctx.restore();
-    }
-    k.draw(function(){
-      var ctx = c.ctx; c.clear(); bgrad(c, "#eaf1fb", "#f8fafc"); rects = [];
-      var N = st.N, cols = N === 3 ? 3 : N === 10 ? 5 : 20, rows = Math.ceil(N / cols);
-      var cw = c.W / cols, ch = (c.H - 40) / rows, dw = Math.min(cw * 0.78, N === 3 ? 120 : 90), dh = Math.min(ch * 0.9, N === 3 ? 210 : 140);
-      if (N === 100){ dw = cw * 0.8; dh = ch * 0.78; }
-      for (var d = 0; d < N; d++){
-        var col = d % cols, row = Math.floor(d / cols), x = col * cw + (cw - dw) / 2, y = 8 + row * ch + (ch - dh) / 2;
-        rects.push({x: x, y: y, w: dw, h: dh, i: d});
-        var opened = st.phase >= 1 && d !== st.pick && d !== st.keep, reveal = st.phase === 2 && (d === st.pick || d === st.keep);
-        var isCar = d === st.car;
-        if (opened || reveal){
-          ctx.fillStyle = "#1f2937"; ctx.fillRect(x, y, dw, dh);
-          ctx.fillStyle = "#334155"; ctx.fillRect(x + 3, y + 3, dw - 6, dh - 6);
-          if (N < 100){ (isCar ? carD : goat)(ctx, x + dw / 2, y + dh * 0.58, Math.min(dw / 60, dh / 80)); }
-          else { ctx.fillStyle = isCar ? "#dc2626" : "#9ca3af"; ctx.fillRect(x + dw * 0.2, y + dh * 0.3, dw * 0.6, dh * 0.4); }
-        } else {
-          var gr = ctx.createLinearGradient(x, y, x + dw, y); gr.addColorStop(0, "#a16207"); gr.addColorStop(1, "#78350f"); ctx.fillStyle = gr; ctx.fillRect(x, y, dw, dh);
-          ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1; ctx.strokeRect(x + dw * 0.12, y + dh * 0.1, dw * 0.76, dh * 0.8);
-          if (N < 100) circ(ctx, x + dw * 0.82, y + dh * 0.52, Math.max(2, dw * 0.04), "#fde68a");
-        }
-        var mark = null, mc = null;
-        if (st.phase >= 1 && d === st.pick){ mark = "ta porte"; mc = COL.blue; }
-        else if (st.phase >= 1 && d === st.keep){ mark = "l'autre"; mc = COL.green; }
-        if (mark){ ctx.strokeStyle = mc; ctx.lineWidth = 4; ctx.strokeRect(x - 2, y - 2, dw + 4, dh + 4); if (N < 100) txt(c, mark, x + dw / 2, y + dh + 12, {color: mc, size: 12}); else txt(c, mark, x + dw / 2, y + dh + 10, {color: mc, size: 11}); }
-        if (st.phase === 2 && d === st.final){ txt(c, st.win ? "GAGNÉ" : "PERDU", x + dw / 2, y - 1, {color: st.win ? COL.green : COL.red, size: 12, base: "bottom"}); }
-        if (N < 100 && !(opened || reveal)) txt(c, String(d + 1), x + dw / 2, y + dh * 0.25, {color: "#fde68a", size: N === 3 ? 26 : 16, math: true});
+    function demoView(){
+      var g = seg(st.T), n = g.n, lt = g.lt, N = st.N, D = st.demo, v = baseView(N, D.pick, D.car, D.other);
+      var L = losersOf(N, D.pick, D.other), m = L.length, nom = NOMS[N], p1 = D.pick + 1, p2 = D.other + 1, big = N === 3;
+      var fr1 = frac(1, N), fr2 = frac(N - 1, N), a, f, pu, mv;
+      function openL(x){ L.forEach(function(i, r){ v.open[i] = cascade(x, r, m); }); }
+      function P(s, col, al){ v.pills.push({s: s, c: col, a: al == null ? 1 : al}); }
+      var wl = N === 3 ? "une porte perdante" : (N - 2) + " portes perdantes";
+      if (n !== "intro" && n !== "parties" && n !== "resultat") v.lit[D.pick] = 1;
+      switch (n){
+        case "intro":
+          v.caption = nom + " portes, une voiture. Laquelle choisis-tu ?"; v.host.wave = true;
+          v.curtain = 1 - ease(lt / (st.loop === 0 ? 0.6 : 0.45));
+          break;
+        case "choix":
+          v.lit[D.pick] = ease(lt / 0.45); v.caption = "Tu choisis la porte " + p1 + "."; v.host.aim = D.pick;
+          if (lt > 0.25){ if (big) tagPick(v, "ton choix"); else P("ton choix : porte " + p1, GOLD); }
+          break;
+        case "ouvre":
+          v.caption = "Le présentateur, qui sait où est la voiture, ouvre " + wl + ".";
+          v.host.aim = big ? L[0] : "losers"; openL((lt - 0.5) / (big ? 1.2 : 1.8));
+          if (big){ tagPick(v, "ton choix"); if (lt > 1.4) v.tags.push({i: L[0], s: "chèvre", bg: "#e8e2d4", fg: "#3b3226"}); }
+          else P("ton choix : porte " + p1, GOLD);
+          break;
+        case "question":
+          v.caption = "Tu gardes ou tu changes ?"; openL(1); v.host.aim = "ask";
+          pu = 1 + 0.06 * Math.sin(st.time * 6);
+          if (big){ tagPick(v, "garder ?", CK, pu); tagOther(v, "changer ?", CS, pu); }
+          else { P("garder la porte " + p1 + " ?", CK); P("changer pour la porte " + p2 + " ?", CS); }
+          break;
+        case "refermer":
+          v.caption = "Reprenons : avant que le présentateur ouvre " + (N === 3 ? "une porte…" : "les portes…");
+          openL(1 - lt / 0.7); v.host.aim = null;
+          if (big) tagPick(v, "ton choix"); else P("ton choix : porte " + p1, GOLD);
+          break;
+        case "untiers":
+          v.caption = "Ton premier choix avait une chance sur " + (N === 3 ? "trois" : N) + "."; v.host.aim = D.pick;
+          a = ease(lt / 0.35);
+          if (big){ tagPick(v, "ton choix"); v.badges.push({i: D.pick, s: fr1, c: GOLD, a: a}); }
+          else P("ta porte : " + fr1, GOLD, a);
+          break;
+        case "deuxtiers":
+          v.caption = N === 3 ? "Les deux autres portes ensemble avaient deux chances sur trois." : "Les " + (N - 1) + " autres portes ensemble avaient " + (N - 1) + " chances sur " + N + ".";
+          v.host.aim = "others"; a = ease(lt / 0.55);
+          if (big){ tagPick(v, "ton choix"); v.badges.push({i: D.pick, s: fr1, c: GOLD, a: 1}); v.brace = {x0: bx0(v, othersOf(v)), x1: bx1(v, othersOf(v)), a: a, s: fr2 + " ensemble"}; }
+          else { othersOf(v).forEach(function(i){ v.tint[i] = a; }); P("ta porte : " + fr1, GOLD); P("les " + (N - 1) + " autres ensemble : " + fr2, CS, a); }
+          break;
+        case "elimine":
+          v.caption = "Et le présentateur élimine toujours " + wl + "…";
+          openL(lt / 1.0); v.host.aim = big ? L[0] : "losers";
+          f = ease((lt - 0.3) / 0.9);
+          if (big){
+            tagPick(v, "ton choix"); v.badges.push({i: D.pick, s: fr1, c: GOLD, a: 1});
+            var oth = othersOf(v), r = D.other;
+            v.brace = {x0: lerp(bx0(v, oth), bx0(v, [r]), f), x1: lerp(bx1(v, oth), bx1(v, [r]), f), a: 1, s: f < 0.5 ? fr2 + " ensemble" : "changer : " + fr2};
+            if (f > 0.75) v.badges.push({i: r, s: fr2, c: CS, a: ease((f - 0.75) / 0.25)});
+          } else {
+            L.forEach(function(i){ v.tint[i] = 1 - v.open[i]; }); v.tint[D.other] = 1;
+            P("ta porte : " + fr1, GOLD); P((f < 0.5 ? "les " + (N - 1) + " autres ensemble : " : "la porte " + p2 + " : ") + fr2, CS);
+          }
+          break;
+        case "bilan":
+          v.caption = "…donc les " + fr2 + " passent sur la porte restante : changer, c'est " + fr2 + ".";
+          openL(1); v.host.aim = D.other;
+          if (big){ tagPick(v, "garder : " + fr1, CK); v.badges.push({i: D.pick, s: fr1, c: GOLD, a: 1}); v.badges.push({i: D.other, s: fr2, c: CS, a: 1});
+            v.brace = {x0: bx0(v, [D.other]), x1: bx1(v, [D.other]), a: 1, s: "changer : " + fr2}; }
+          else { v.tint[D.other] = 1; P("garder la porte " + p1 + " : " + fr1, CK); P("changer pour la porte " + p2 + " : " + fr2, CS); }
+          break;
+        case "change":
+          openL(1); mv = ease(lt / 0.6);
+          v.lit[D.pick] = 1 - mv; v.lit[D.other] = mv; v.host.aim = D.other;
+          v.open[D.other] = ease((lt - 0.7) / 1.1); v.open[D.pick] = ease((lt - 2.4) / 0.8);
+          var wn = D.car === D.other;
+          if (!wn && lt > 2.6) v.host.aim = null;   /* perdu : il baisse le bras pour ne pas cacher la voiture */
+          v.caption = lt < 1.8 ? "Tu changes de porte…" : demoResult(N, wn);
+          if (big){
+            v.arc = {from: D.pick, to: D.other, a: ease(lt / 0.7) * (1 - ease((lt - 2.2) / 0.4))};
+            if (lt < 1.5) tagOther(v, "nouveau choix", GOLD); else if (wn) tagOther(v, "voiture !", CS); else v.tags.push({i: D.other, s: "chèvre", bg: "#e8e2d4", fg: "#3b3226"});
+            if (lt > 2.9) v.tags.push(wn ? {i: D.pick, s: "chèvre", bg: "#e8e2d4", fg: "#3b3226"} : {i: D.pick, s: "voiture", bg: "#bdebd0", fg: "#2a2a2a"});
+          } else {
+            P(lt < 1.5 ? "tu changes pour la porte " + p2 : "porte " + p2 + (wn ? " : la voiture !" : " : une chèvre"), lt < 1.5 ? GOLD : wn ? CS : "#e8e2d4");
+            if (lt > 2.9) P("ta première porte (" + p1 + ") : " + (wn ? "une chèvre" : "la voiture"), wn ? "#e8e2d4" : "#bdebd0", ease((lt - 2.9) / 0.3));
+          }
+          break;
+        case "rideau":
+          var h1 = lt < g.d / 2;
+          v.curtain = h1 ? ease(lt / (g.d / 2)) : 1 - ease((lt - g.d / 2) / (g.d / 2));
+          if (h1){ openL(1); v.open[D.other] = 1; v.open[D.pick] = 1; v.lit[D.pick] = 0; v.lit[D.other] = 1; v.caption = demoResult(N, D.car === D.other); }
+          else { v.stats = {b: st.batch, n: 0}; v.caption = "Je lance des centaines de parties…"; }
+          break;
+        case "parties":
+          v.stats = {b: st.batch, n: mhCum(lt), t: lt}; v.caption = "Je lance des centaines de parties…";
+          break;
+        case "resultat":
+          v.stats = {b: st.batch, n: MH.NG}; v.caption = resultCaption(N);
+          v.curtain = ease((lt - (g.d - 0.45)) / 0.45);
+          break;
       }
-      var t = function(a){ return a[1] ? a[0] + " / " + a[1] + " (" + F(a[0] / a[1] * 100, 0) + " %)" : "—"; };
-      ro.set(0, t(st.sw)); ro.set(1, t(st.stay)); ro.set(2, t(st.aw)); ro.set(3, t(st.as));
-      var th = "Théorie : changer = " + F((N - 1) / N * 100, 1) + " %, garder = " + F(100 / N, 1) + " %.";
-      if (st.phase === 0) msg.set("Choisis une porte en cliquant dessus. " + th);
-      else if (st.phase === 1) msg.set("L'animateur, qui sait où est la voiture, a ouvert " + (N - 2) + " porte" + (N > 3 ? "s" : "") + " perdante" + (N > 3 ? "s" : "") + ". Garder la tienne (bleu) ou changer pour la verte ? " + th, "warn");
-      else msg.set((st.win ? "Gagné !" : "Perdu.") + " La voiture était derrière la porte " + (st.car + 1) + ". " + th, st.win ? "ok" : "bad");
+      return v;
+    }
+    function demoResult(N, wn){ return wn ? "Gagné en changeant !" : "Perdu en changeant : cette fois, ta première porte était la bonne (1 fois sur " + N + ")."; }
+    function resultCaption(N){ return N === 3 ? "Changer gagne environ 2 fois sur 3 : il vaut mieux changer !" : "Changer gagne environ " + (N - 1) + " fois sur " + N + " : il vaut mieux changer !"; }
+    function othersOf(v){ var o = []; for (var i = 0; i < v.N; i++) if (i !== v.pick) o.push(i); return o; }
+    function bx0(v, list){ var G = st.geo; return Math.min.apply(null, list.map(function(i){ return G[i].x; })); }
+    function bx1(v, list){ var G = st.geo; return Math.max.apply(null, list.map(function(i){ return G[i].x + G[i].w; })); }
+    function tagPick(v, s, bg, sc, fg){ v.tags.push({i: v.pick, s: s, bg: bg || GOLD, fg: fg || "#1d1405", sc: sc || 1}); }
+    function tagOther(v, s, bg, sc, fg){ v.tags.push({i: v.other, s: s, bg: bg || CS, fg: fg || "#06210f", sc: sc || 1}); }
+    /* ---------- partie à la main ---------- */
+    function manView(){
+      var M = st.man, N = st.N, v = baseView(N, M.pick, M.car, M.other), big = N === 3;
+      v.manual = true;
+      for (var i = 0; i < N; i++) v.open[i] = ease(st.open[i] || 0);
+      var L = M.pick >= 0 ? losersOf(N, M.pick, M.other) : [];
+      if (M.phase === "choose" || M.phase === "closing"){ v.caption = "Clique sur la porte que tu choisis."; v.host.wave = true; }
+      else if (M.phase === "host"){
+        v.lit[M.pick] = ease(M.t / 0.35);
+        v.caption = M.t < 0.5 ? "Tu choisis la porte " + (M.pick + 1) + "." : "Le présentateur, qui sait où est la voiture, ouvre " + (N === 3 ? "une porte perdante." : (N - 2) + " portes perdantes.");
+        v.host.aim = M.t < 0.5 ? M.pick : big ? L[0] : "losers";
+        if (big) tagPick(v, "ton choix"); else v.pills.push({s: "ton choix : porte " + (M.pick + 1), c: GOLD, a: 1});
+      } else if (M.phase === "decide"){
+        v.lit[M.pick] = 1; v.caption = "Tu gardes ou tu changes ? Clique sur ta porte ou sur l'autre porte fermée."; v.host.aim = "ask";
+        var pu = 1 + 0.06 * Math.sin(st.time * 6);
+        if (big){ tagPick(v, "garder ?", CK, pu); tagOther(v, "changer ?", CS, pu); }
+        else { v.pills.push({s: "garder : porte " + (M.pick + 1), c: CK, a: 1}); v.pills.push({s: "changer : porte " + (M.other + 1), c: CS, a: 1}); }
+      } else if (M.phase === "reveal"){
+        v.lit[M.final] = 1; v.host.aim = M.final;
+        var how = M.sw ? "en changeant" : "en gardant";
+        v.caption = M.t < 0.9 ? (M.sw ? "Tu changes pour la porte " : "Tu gardes la porte ") + (M.final + 1) + "…" : (M.win ? "Gagné " + how + " !" : "Perdu " + how + " : la voiture était derrière la porte " + (M.car + 1) + ".");
+        if (big && M.t > 0.9){ v.tags.push({i: M.final, s: M.win ? "voiture !" : "chèvre", bg: M.win ? CS : "#e8e2d4", fg: M.win ? "#06210f" : "#3b3226", sc: 1}); }
+        var oth2 = M.final === M.pick ? M.other : M.pick;
+        if (big && M.t > 2.3){ v.tags.push({i: oth2, s: M.car === oth2 ? "voiture" : "chèvre", bg: M.car === oth2 ? "#bdebd0" : "#e8e2d4", fg: "#2a2a2a", sc: 1}); }
+        if (!big && M.t > 0.9) v.pills.push({s: M.win ? "porte " + (M.final + 1) + " : la voiture !" : "porte " + (M.final + 1) + " : une chèvre", c: M.win ? CS : "#e8e2d4", a: 1});
+      }
+      return v;
+    }
+    function startManual(pickNow){
+      /* on referme d'abord les portes (le contenu ne change qu'une fois tout fermé) */
+      var lv = st.lastV;
+      st.open = zeros(st.N);
+      if (lv && !lv.stats && lv.N === st.N){ for (var i = 0; i < st.N; i++) st.open[i] = lv.open[i]; st.man.car = lv.car; }
+      st.mode = "manual"; st.man.phase = "closing"; st.man.pending = pickNow; st.man.pick = -1; st.man.other = -1; st.man.final = -1; st.man.t = 0;
+    }
+    function manChoose(i){
+      var M = st.man; M.pick = i; M.t = 0; M.phase = "host"; M.final = -1; M.win = null; M.counted = false;
+      if (M.car === i){ M.other = rand(st.N - 1); if (M.other >= i) M.other++; } else M.other = M.car;
+    }
+    function manDecide(sw){
+      var M = st.man; if (st.mode !== "manual" || M.phase !== "decide") return false;
+      M.sw = sw; M.final = sw ? M.other : M.pick; M.win = M.final === M.car; M.phase = "reveal"; M.t = 0;
+      var r = sw ? st.ms.sw : st.ms.keep; r[1]++; if (M.win) r[0]++;
+      return true;
+    }
+    function manUpdate(dt){
+      var M = st.man, N = st.N, i; M.t += dt;
+      var target = zeros(N), rate = 1.5;
+      if (M.phase === "closing"){
+        rate = 3.2; var allShut = true; for (i = 0; i < N; i++) if ((st.open[i] || 0) > 0.003) allShut = false;
+        if (allShut){ M.car = rand(N); st.lastCarOpen = 0; if (M.pending >= 0){ manChoose(M.pending); M.pending = -1; } else M.phase = "choose"; }
+      } else if (M.phase === "host"){
+        var L = losersOf(N, M.pick, M.other), m = L.length, span = N === 3 ? 0 : 1.4;
+        L.forEach(function(j, r){ if (M.t > 0.55 + (m > 1 ? span * r / (m - 1) : 0)) target[j] = 1; });
+        if (N > 3) rate = 2.4;
+        if (M.t > 0.55 + span + 1.0) M.phase = "decide";
+      } else if (M.phase === "decide"){
+        losersOf(N, M.pick, M.other).forEach(function(j){ target[j] = 1; });
+      } else if (M.phase === "reveal"){
+        losersOf(N, M.pick, M.other).forEach(function(j){ target[j] = 1; });
+        target[M.final] = 1; if (M.t > 1.5) target[M.final === M.pick ? M.other : M.pick] = 1;
+        rate = 1.25;
+      }
+      for (i = 0; i < N; i++){ var o = st.open[i] || 0, d = target[i] - o; st.open[i] = o + Math.sign(d) * Math.min(Math.abs(d), dt * rate); }
+    }
+    /* ---------- contrôles ---------- */
+    k.seg("Nombre de portes", [[3, "3"], [10, "10"], [100, "100"]], 3, function(v){
+      st.N = +v; st.geo = geo(st.N); setRO(4, "—"); st.ms = {keep: [0, 0], sw: [0, 0]}; st.open = zeros(st.N); st.conf = [];
+      if (st.mode === "demo"){ st.T = 0; st.loop = 0; newDemo(); }
+      else if (st.mode === "mass"){ st.massT = 0; st.batch = mhBatch(st.N, newSeed()); }
+      else { st.man.car = rand(st.N); st.man.phase = "choose"; st.man.pick = -1; st.man.other = -1; }
     });
+    k.button("▶ Démo automatique", function(){ st.mode = "demo"; st.T = 0; st.loop = 0; st.conf = []; newDemo(); });
+    k.button("Lancer des centaines de parties", function(){ st.mode = "mass"; st.massT = 0; st.conf = []; st.batch = mhBatch(st.N, newSeed()); }, true);
+    k.button("Garder ma porte", function(){ if (!manDecide(false)) hint(); });
+    k.button("Changer de porte", function(){ if (!manDecide(true)) hint(); });
+    k.button("Nouvelle partie", function(){ startManual(-1); });
+    k.seg("Vitesse de la démo", [[0.75, "lente"], [1, "normale"], [1.3, "rapide"]], 1, function(v){ st.speed = +v; });
+    var ro = k.readouts(["Théorie : garder", "Théorie : changer", "Tes parties : garder", "Tes parties : changer", "Dernière série simulée"]);
+    var nt = k.note("", "");
+    var hintT = 0;
+    function hint(){ hintT = 2.5; }
+    st.geo = geo(st.N); newDemo();
+    /* ---------- clics sur les portes ---------- */
+    function hitDoor(p){
+      var x = (p.x - st.ox) / st.u, y = (p.y - st.oy) / st.u, G = st.geo;
+      for (var i = 0; i < G.length; i++){ var g = G[i], m = g.tiny ? 1.5 : 6; if (x >= g.x - m && x <= g.x + g.w + m && y >= g.y - (g.head ? 26 : m) && y <= g.y + g.h + m) return i; }
+      return -1;
+    }
+    c.pointer(function(type, p){
+      var lv = st.lastV, i = lv && !lv.stats ? hitDoor(p) : -1;
+      if (type === "move"){ c.cv.style.cursor = (lv && lv.stats) || i >= 0 ? "pointer" : "default"; return; }
+      if (type !== "down") return;
+      if (lv && lv.stats){ startManual(-1); return; }
+      if (i < 0) return;
+      var M = st.man;
+      if (st.mode !== "manual") startManual(i);
+      else if (M.phase === "choose") manChoose(i);
+      else if (M.phase === "decide"){ if (i === M.pick) manDecide(false); else if (i === M.other) manDecide(true); }
+      else if (M.phase === "reveal" && M.t > 0.6) startManual(i);
+    });
+    /* ---------- dessin : décor ---------- */
+    function rr(ctx, x, y, w, h, r){ S.draw.rrect({ctx: ctx}, x, y, w, h, r); }
+    function lg(ctx, x0, y0, x1, y1, stops){ var g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; }
+    function rg(ctx, x, y, r0, r1, stops){ var g = ctx.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; }
+    function T(ctx, s, x, y, size, col, o){
+      o = o || {}; ctx.save(); ctx.font = (o.w || 800) + " " + size + "px " + (o.math ? MATH : FONT);
+      ctx.textAlign = o.al || "center"; ctx.textBaseline = o.bl || "middle";
+      if (o.sh){ ctx.shadowColor = o.sh; ctx.shadowBlur = o.sb || 6; }
+      ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore();
+    }
+    function pill(ctx, s, x, y, size, bg, fg, sc){
+      ctx.save(); ctx.translate(x, y); if (sc && sc !== 1) ctx.scale(sc, sc);
+      ctx.font = "800 " + size + "px " + FONT; var w = ctx.measureText(s).width + size * 1.15, h = size * 1.62;
+      ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+      rr(ctx, -w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill();
+      ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s, 0, 1);
+      ctx.restore(); return w;
+    }
+    function backdrop(ctx, t, dim){
+      ctx.fillStyle = lg(ctx, 0, 0, 0, 268, [[0, "#120a2e"], [0.55, "#2a1a5e"], [1, "#3b2474"]]); ctx.fillRect(0, 0, VW, 268);
+      /* bandes lumineuses du mur du fond */
+      for (var j = 0; j < 6; j++){ var xx = 96 + j * 68, gl = 0.10 + 0.06 * Math.sin(t * 1.3 + j);
+        ctx.fillStyle = lg(ctx, xx - 10, 0, xx + 10, 0, [[0, "rgba(160,120,255,0)"], [0.5, "rgba(190,150,255," + gl + ")"], [1, "rgba(160,120,255,0)"]]); ctx.fillRect(xx - 10, 60, 20, 208); }
+      /* petites lumières floues */
+      for (j = 0; j < 22; j++){ var bx = (j * 97.3) % VW, by = 64 + (j * 53.7) % 190, ba = 0.10 + 0.08 * Math.sin(t * 2 + j * 1.7);
+        ctx.fillStyle = rg(ctx, bx, by, 0, 7, [[0, "rgba(255,220,170," + ba + ")"], [1, "rgba(255,220,170,0)"]]); ctx.beginPath(); ctx.arc(bx, by, 7, 0, 6.2832); ctx.fill(); }
+      /* sol brillant */
+      ctx.fillStyle = lg(ctx, 0, 268, 0, VH, [[0, "#3a2570"], [0.35, "#22154a"], [1, "#0c0720"]]); ctx.fillRect(0, 268, VW, VH - 268);
+      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.06)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (var fx = -8; fx <= 8; fx++){ ctx.moveTo(VW / 2 + fx * 30, 268); ctx.lineTo(VW / 2 + fx * 90, VH); }
+      for (var fy = 0; fy < 5; fy++){ var yy = 268 + (VH - 268) * Math.pow((fy + 1) / 5.5, 1.6); ctx.moveTo(0, yy); ctx.lineTo(VW, yy); }
+      ctx.stroke(); ctx.restore();
+      ctx.fillStyle = rg(ctx, VW / 2 + 20, 272, 0, 230, [[0, "rgba(200,170,255,.20)"], [1, "rgba(200,170,255,0)"]]); ctx.fillRect(0, 268, VW, VH - 268);
+      ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.fillRect(0, 267, VW, 1.5);
+      /* projecteurs qui balaient la scène */
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      [[40, 0.55, 0], [VW - 40, 0.45, 2.1]].forEach(function(sp){
+        var tx = VW / 2 + 10 + 150 * Math.sin(t * sp[1] + sp[2]), a = 0.16 * (dim ? 0.5 : 1);
+        ctx.fillStyle = lg(ctx, sp[0], 0, tx, 300, [[0, "rgba(255,240,210," + a + ")"], [1, "rgba(255,240,210,0)"]]);
+        ctx.beginPath(); ctx.moveTo(sp[0] - 5, -4); ctx.lineTo(sp[0] + 5, -4); ctx.lineTo(tx + 52, 300); ctx.lineTo(tx - 52, 300); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rg(ctx, tx, 300, 0, 60, [[0, "rgba(255,240,210," + a * 0.9 + ")"], [1, "rgba(255,240,210,0)"]]);
+        ctx.save(); ctx.translate(tx, 300); ctx.scale(1, 0.22); ctx.beginPath(); ctx.arc(0, 0, 60, 0, 6.2832); ctx.fill(); ctx.restore();
+      });
+      ctx.restore();
+    }
+    /* rideaux de velours : f = 0 (ouverts, simples bords) à 1 (fermés) */
+    function curtains(ctx, f, t){
+      var wL = 20 + (VW / 2 - 20 + 2) * f;
+      [0, 1].forEach(function(side){
+        ctx.save();
+        if (side) { ctx.translate(VW, 0); ctx.scale(-1, 1); }
+        var nf = Math.max(2, Math.round(wL / 22)), stops = [];
+        for (var q = 0; q <= nf; q++){ stops.push([q / nf, "#5e0a14"]); if (q < nf) stops.push([(q + 0.5) / nf, "#c8283a"]); }
+        ctx.fillStyle = lg(ctx, 0, 0, wL, 0, stops);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wL, 0);
+        ctx.bezierCurveTo(wL + 6 * (1 - f), VH * 0.5, wL - 10 * (1 - f), VH * 0.8, wL + 4 * (1 - f), VH); ctx.lineTo(0, VH); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = lg(ctx, 0, 0, 0, VH, [[0, "rgba(0,0,0,.35)"], [0.25, "rgba(0,0,0,0)"], [0.85, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.4)"]]); ctx.fill();
+        /* embrasse dorée */
+        if (f < 0.2){ ctx.fillStyle = lg(ctx, 0, 0, 0, 12, [[0, "#ffe08a"], [1, "#b8860b"]]); rr(ctx, 0, VH * 0.62, wL + 3, 7, 3); ctx.fill(); }
+        ctx.restore();
+      });
+      /* lambrequin festonné en haut */
+      ctx.save(); ctx.fillStyle = lg(ctx, 0, 0, 0, 18, [[0, "#7a0f1c"], [1, "#b01e30"]]);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(VW, 0); ctx.lineTo(VW, 10);
+      for (var sx = VW; sx > 0; sx -= 38){ ctx.quadraticCurveTo(sx - 19, 24, sx - 38, 10); }
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#e9b949"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 10);
+      for (sx = 0; sx < VW; sx += 38){ ctx.quadraticCurveTo(sx + 19, 24, sx + 38, 10); }
+      ctx.stroke(); ctx.restore();
+    }
+    /* ---------- personnages et objets ---------- */
+    function goat(ctx, x, y, s, t, mini){
+      var u = s / 100; ctx.save(); ctx.translate(x, y); ctx.scale(u, u); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      var chew = Math.sin(t * 7) * 1.3, wag = Math.sin(t * 11) * 4;
+      ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 0, 44, 6, 0, 0, 6.2832); ctx.fill();
+      [[-25, "#b9ab8f"], [17, "#b9ab8f"], [-15, "#e2d8c3"], [27, "#e2d8c3"]].forEach(function(l){
+        ctx.fillStyle = l[1]; rr(ctx, l[0] - 3.5, -36, 7, 33, 3); ctx.fill(); ctx.fillStyle = "#3a2e20"; rr(ctx, l[0] - 4, -6, 8, 6, 2); ctx.fill(); });
+      ctx.fillStyle = "#efe6d2"; ctx.beginPath(); ctx.moveTo(-34, -50); ctx.lineTo(-44, -62 + wag); ctx.lineTo(-38, -46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rg(ctx, -8, -54, 3, 44, [[0, "#ffffff"], [0.6, "#ece4d2"], [1, "#c9bc9f"]]);
+      ctx.beginPath(); ctx.ellipse(0, -44, 37, 17, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(120,100,70,.18)"; ctx.beginPath(); ctx.ellipse(2, -34, 30, 6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#f4eddc"; ctx.beginPath(); ctx.moveTo(20, -54); ctx.lineTo(33, -76); ctx.lineTo(45, -70); ctx.lineTo(35, -40); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.translate(42, -78); ctx.rotate(0.38);
+      ctx.strokeStyle = "#8a7656"; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(-3, -7); ctx.quadraticCurveTo(-11, -22, -22, -15); ctx.stroke();
+      ctx.strokeStyle = "#6f5d42"; ctx.beginPath(); ctx.moveTo(2, -8); ctx.quadraticCurveTo(-4, -24, -15, -20); ctx.stroke();
+      ctx.fillStyle = rg(ctx, 4, -3, 1, 16, [[0, "#ffffff"], [1, "#e2d6bd"]]); ctx.beginPath(); ctx.ellipse(6, 0, 15, 9.5, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#d9cbb0"; ctx.beginPath(); ctx.ellipse(18, 2 + chew * 0.3, 6.5, 6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#e6dac2"; ctx.beginPath(); ctx.ellipse(-6, -1, 10, 3.6, -0.5, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#13233a"; ctx.beginPath(); ctx.arc(8, -3, 2.1, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(8.7, -3.7, 0.7, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#cbbd9f"; ctx.beginPath(); ctx.moveTo(12, 7); ctx.lineTo(16, 20 + chew); ctx.lineTo(19.5, 7); ctx.closePath(); ctx.fill();
+      ctx.restore(); ctx.restore();
+    }
+    function carShape(ctx, x, y, s, t){
+      var u = s / 100; ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
+      ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(0, 0, 52, 6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = lg(ctx, 0, -46, 0, -6, [[0, "#ff6a4d"], [0.45, "#d42a17"], [1, "#6e0f08"]]);
+      ctx.beginPath(); ctx.moveTo(-50, -11); ctx.lineTo(-51, -21); ctx.quadraticCurveTo(-47, -28, -31, -29); ctx.lineTo(-17, -42); ctx.quadraticCurveTo(0, -47, 17, -42);
+      ctx.lineTo(30, -30); ctx.quadraticCurveTo(48, -28, 51, -19); ctx.lineTo(51, -11); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = lg(ctx, 0, -42, 0, -29, [[0, "#e6f1ff"], [1, "#7ea6d6"]]);
+      ctx.beginPath(); ctx.moveTo(-27, -29.5); ctx.lineTo(-15, -40); ctx.lineTo(-1.5, -41); ctx.lineTo(-1.5, -29.5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(2, -29.5); ctx.lineTo(2, -41); ctx.lineTo(15, -40); ctx.lineTo(25, -29.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(-46, -25, 92, 2.2);
+      ctx.fillStyle = "#fff6b0"; ctx.beginPath(); ctx.ellipse(48, -20, 3, 2.6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#ff8a7a"; ctx.fillRect(-51, -22, 3, 4);
+      [-31, 31].forEach(function(f){
+        ctx.fillStyle = "#11151c"; ctx.beginPath(); ctx.arc(f, -10, 10.5, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = rg(ctx, f - 2, -12, 1, 6, [[0, "#f6f8fb"], [1, "#8a95a3"]]); ctx.beginPath(); ctx.arc(f, -10, 5.8, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = "#5f6b7a"; ctx.lineWidth = 1.1; for (var a = 0; a < 5; a++){ var q = a * 1.2566; ctx.beginPath(); ctx.moveTo(f, -10); ctx.lineTo(f + Math.cos(q) * 5.4, -10 + Math.sin(q) * 5.4); ctx.stroke(); } });
+      /* ruban de cadeau */
+      ctx.fillStyle = lg(ctx, 0, -55, 0, -10, [[0, "#ffe9a3"], [1, "#d9a521"]]); ctx.fillRect(-3, -44, 6, 33);
+      ctx.beginPath(); ctx.ellipse(-8, -48, 7.5, 4.2, -0.4, 0, 6.2832); ctx.ellipse(8, -48, 7.5, 4.2, 0.4, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    function sparkle(ctx, x, y, r, a){ ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#fff8d6"; ctx.beginPath();
+      ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill(); ctx.restore(); }
+    function host(ctx, x, y, h, aimPt, wave, talk, t){
+      var u = h / 100; ctx.save(); ctx.translate(x, y); ctx.scale(u, u); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(0, 0, 24, 4.5, 0, 0, 6.2832); ctx.fill();
+      /* jambes et chaussures */
+      ctx.fillStyle = lg(ctx, -10, 0, 10, 0, [[0, "#1b1638"], [0.5, "#2c2552"], [1, "#151129"]]);
+      rr(ctx, -10, -47, 9, 44, 3); ctx.fill(); rr(ctx, 1, -47, 9, 44, 3); ctx.fill();
+      ctx.fillStyle = "#0b0b12"; ctx.beginPath(); ctx.ellipse(-7, -3, 8, 3.6, 0, 0, 6.2832); ctx.ellipse(9, -3, 8, 3.6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(-9, -4.5, 3, 1, 0, 0, 6.2832); ctx.ellipse(7, -4.5, 3, 1, 0, 0, 6.2832); ctx.fill();
+      /* veste */
+      ctx.fillStyle = lg(ctx, -18, 0, 18, 0, [[0, "#3c1f86"], [0.45, "#6a3fd0"], [1, "#2a1460"]]);
+      ctx.beginPath(); ctx.moveTo(-17, -86); ctx.quadraticCurveTo(0, -91, 17, -86); ctx.lineTo(15, -44); ctx.quadraticCurveTo(0, -40, -15, -44); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#f4f6fb"; ctx.beginPath(); ctx.moveTo(-6, -88); ctx.lineTo(6, -88); ctx.lineTo(0, -62); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#2a1460"; ctx.beginPath(); ctx.moveTo(-7, -87); ctx.lineTo(-1, -62); ctx.lineTo(-9, -70); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(7, -87); ctx.lineTo(1, -62); ctx.lineTo(9, -70); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#d42a17"; ctx.beginPath(); ctx.moveTo(-6, -86); ctx.lineTo(0, -83); ctx.lineTo(-6, -79); ctx.closePath(); ctx.moveTo(6, -86); ctx.lineTo(0, -83); ctx.lineTo(6, -79); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(0, -55, 1.4, 0, 6.2832); ctx.arc(0, -49, 1.4, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#ffe08a"; ctx.beginPath(); ctx.moveTo(9, -74); ctx.lineTo(14, -74); ctx.lineTo(13, -71); ctx.lineTo(9.5, -71); ctx.closePath(); ctx.fill();
+      /* bras gauche : le micro */
+      ctx.strokeStyle = "#4b2aa6"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(-14, -82); ctx.lineTo(-19, -63); ctx.lineTo(-8, -70); ctx.stroke();
+      ctx.fillStyle = "#f0c9a0"; ctx.beginPath(); ctx.arc(-7, -71, 3.8, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#2c3a4e"; ctx.save(); ctx.translate(-6, -76); ctx.rotate(0.25); ctx.fillRect(-1.8, -2, 3.6, 12); ctx.restore();
+      ctx.fillStyle = rg(ctx, -5, -84, 0.5, 4.5, [[0, "#e3e7ed"], [1, "#5f6b7a"]]); ctx.beginPath(); ctx.arc(-4.8, -82, 4, 0, 6.2832); ctx.fill();
+      /* bras droit : salue ou montre une porte */
+      var sx = 14 * u + x, sy = -82 * u + y, ang;
+      if (aimPt) ang = Math.atan2(aimPt[1] - sy, aimPt[0] - sx) + Math.PI / 2;
+      else ang = wave ? -0.35 + Math.sin(t * 5) * 0.35 : 0.55;
+      ctx.save(); ctx.translate(14, -82); ctx.rotate(ang);
+      ctx.strokeStyle = "#5a33bf"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -30); ctx.stroke();
+      ctx.fillStyle = "#f0c9a0"; ctx.beginPath(); ctx.arc(0, -33, 4.4, 0, 6.2832); ctx.fill();
+      if (aimPt){ ctx.strokeStyle = "#f0c9a0"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(0, -40); ctx.stroke(); }
+      ctx.restore();
+      /* tête */
+      ctx.fillStyle = "#e9bd92"; ctx.fillRect(-4, -95, 8, 8);
+      ctx.fillStyle = rg(ctx, -3, -104, 2, 14, [[0, "#ffe0c2"], [1, "#e3b088"]]); ctx.beginPath(); ctx.ellipse(0, -101, 11, 12.5, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#e3b088"; ctx.beginPath(); ctx.ellipse(-11, -100, 2.4, 3.6, 0, 0, 6.2832); ctx.ellipse(11, -100, 2.4, 3.6, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = lg(ctx, 0, -116, 0, -104, [[0, "#4a2f1d"], [1, "#22150c"]]);
+      ctx.beginPath(); ctx.moveTo(-11.5, -100); ctx.quadraticCurveTo(-13, -116, 0, -116.5); ctx.quadraticCurveTo(14, -117, 11.5, -101); ctx.quadraticCurveTo(9, -108, 2, -109); ctx.quadraticCurveTo(-6, -106, -11.5, -100); ctx.fill();
+      ctx.fillStyle = "#13233a"; ctx.beginPath(); ctx.arc(-4, -101, 1.5, 0, 6.2832); ctx.arc(4, -101, 1.5, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = "#3a2618"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-6.5, -105); ctx.lineTo(-2, -105.5); ctx.moveTo(2, -105.5); ctx.lineTo(6.5, -105); ctx.stroke();
+      var mo = talk > 0 ? 1.2 + 1.6 * Math.abs(Math.sin(t * 13)) : 0;
+      if (mo > 0){ ctx.fillStyle = "#7a2b22"; ctx.beginPath(); ctx.ellipse(0, -94.5, 3.6, mo, 0, 0, 6.2832); ctx.fill(); }
+      else { ctx.strokeStyle = "#9a4a3a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -96, 4, 0.25, Math.PI - 0.25); ctx.stroke(); }
+      ctx.restore();
+    }
+    /* ---------- une porte (vantail qui pivote vers nous, charnière à gauche) ---------- */
+    var WOOD = [["#b0703a", "#8a4f24", "#5e3215"], ["#a8683a", "#7f4722", "#552c12"], ["#b27a44", "#8c5529", "#5f3618"]];
+    function doorAt(ctx, g, i, v, t, refl){
+      var x = g.x, y = g.y, w = g.w, h = g.h, o = v.open[i], lit = v.lit[i], isCar = v.car === i, tiny = g.tiny;
+      var W3 = WOOD[i % 3];
+      /* encadrement + ampoules (pas dans le reflet) */
+      if (!tiny){
+        var fm = w > 60 ? 9 : 5, top = g.head ? 26 : fm;
+        if (lit > 0.01 && !refl){
+          ctx.save(); ctx.globalAlpha = lit; ctx.fillStyle = rg(ctx, x + w / 2, y + h / 2, 10, h * 0.85, [[0, "rgba(255,214,102,.40)"], [1, "rgba(255,214,102,0)"]]);
+          ctx.fillRect(x - h, y - h * 0.5, w + 2 * h, h * 2); ctx.restore();
+        }
+        ctx.save();
+        if (!refl){ ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; }
+        ctx.fillStyle = lg(ctx, x - fm, 0, x + w + fm, 0, [[0, "#2a170b"], [0.5, "#4a2c16"], [1, "#22130a"]]);
+        rr(ctx, x - fm, y - top, w + 2 * fm, h + top + 2, 5); ctx.fill(); ctx.restore();
+        if (!refl){
+          ctx.strokeStyle = "rgba(244,197,66,.55)"; ctx.lineWidth = 1; rr(ctx, x - fm + 2.5, y - top + 2.5, w + 2 * fm - 5, h + top - 3, 4); ctx.stroke();
+          if (g.head){
+            ctx.fillStyle = lg(ctx, 0, y - 22, 0, y - 4, [[0, "#1a1030"], [1, "#2b1b50"]]); rr(ctx, x + w / 2 - 18, y - 22, 36, 18, 4); ctx.fill();
+            T(ctx, String(i + 1), x + w / 2, y - 12.5, 16, lit > 0.5 ? "#fff2b8" : GOLD, {sh: lit > 0.5 ? "rgba(255,210,90,.9)" : "rgba(244,197,66,.5)", sb: lit > 0.5 ? 10 : 4});
+          }
+          /* ampoules du cadre : chenillard, toutes allumées si c'est ton choix */
+          var per = 2 * (h + top) + w + 2 * fm, nb = Math.floor(per / (w > 60 ? 13 : 11));
+          for (var q = 0; q < nb; q++){
+            var d = q / nb * per, bx, by;
+            if (d < h + top){ bx = x - fm / 2; by = y + h - d; }
+            else if (d < h + top + w + 2 * fm){ bx = x - fm + (d - h - top); by = y - top + fm / 2 - 0.5; }
+            else { bx = x + w + fm / 2; by = y - top + (d - h - top - w - 2 * fm); }
+            var on = lit > 0.5 || (Math.floor(t * 6) + q) % 4 < 2;
+            ctx.fillStyle = on ? (lit > 0.5 ? "#ffe27a" : "#fff3c4") : "#6d5320";
+            ctx.beginPath(); ctx.arc(bx, by, w > 60 ? 2.1 : 1.5, 0, 6.2832); ctx.fill();
+          }
+          if (lit > 0.01){ ctx.save(); ctx.globalAlpha = lit; ctx.shadowColor = "#ffd34d"; ctx.shadowBlur = 16; ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 3;
+            rr(ctx, x - fm - 1.5, y - top - 1.5, w + 2 * fm + 3, h + top + 5, 6); ctx.stroke(); ctx.restore(); }
+        }
+      } else if (lit > 0.01 && !refl){
+        ctx.save(); ctx.globalAlpha = lit; ctx.shadowColor = "#ffd34d"; ctx.shadowBlur = 8; ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2.2; ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3); ctx.restore();
+      }
+      /* coulisse derrière la porte */
+      ctx.fillStyle = lg(ctx, 0, y, 0, y + h, [[0, "#0b0718"], [0.7, "#241a48"], [1, "#3a2d6c"]]); ctx.fillRect(x, y, w, h);
+      if (o > 0.02){
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        ctx.fillStyle = rg(ctx, x + w / 2, y + h * 0.62, 2, w * 0.8, [[0, isCar ? "rgba(255,214,102,.75)" : "rgba(190,170,255,.35)"], [1, "rgba(0,0,0,0)"]]); ctx.fillRect(x, y, w, h);
+        if (tiny){
+          if (isCar){ ctx.fillStyle = "#e23b22"; rr(ctx, x + 1.5, y + h * 0.52, w - 3, h * 0.26, 2); ctx.fill(); ctx.fillStyle = "#ffe08a"; ctx.fillRect(x + w / 2 - 1, y + h * 0.42, 2, 4); }
+          else { ctx.fillStyle = "#efe6d2"; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.66, w * 0.36, h * 0.12, 0, 0, 6.2832); ctx.fill(); }
+        } else if (isCar) carShape(ctx, x + w * 0.56, y + h - 7, w * 1.0, t);
+        else goat(ctx, x + w / 2 - w * 0.06, y + h - 5, w * 0.82, t + i);
+        ctx.restore();
+      }
+      /* vantail */
+      var phi = o * 1.36, cs = Math.cos(phi), sn = Math.sin(phi), pw = w * cs, grow = 0.2 * sn;
+      if (pw < 0.6) return;
+      var yc = y + h / 2;
+      function Q(uu, vv){ var hh = h * (1 + grow * uu); return [x + uu * pw * (1 + 0.08 * sn), yc - hh / 2 + vv * hh]; }
+      function quad(u0, v0, u1, v1){ var a = Q(u0, v0), b = Q(u1, v0), cc = Q(u1, v1), d = Q(u0, v1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(cc[0], cc[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); }
+      var shade = 1 - 0.45 * sn;
+      ctx.save();
+      quad(0, 0, 1, 1);
+      ctx.fillStyle = lg(ctx, x, 0, x + Math.max(pw, 1), 0, [[0, W3[0]], [0.55, W3[1]], [1, W3[2]]]); ctx.fill();
+      if (shade < 1){ ctx.fillStyle = "rgba(0,0,0," + (1 - shade) + ")"; ctx.fill(); }
+      if (!tiny){
+        /* veines du bois */
+        ctx.save(); quad(0, 0, 1, 1); ctx.clip(); ctx.strokeStyle = "rgba(40,18,5,.16)"; ctx.lineWidth = 1;
+        for (var gr = 1; gr < 7; gr++){ var uu = gr / 7; ctx.beginPath(); for (var vv = 0; vv <= 1.001; vv += 0.1){ var p = Q(uu + 0.012 * Math.sin(vv * 9 + gr), vv); vv ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); }
+        ctx.restore();
+        /* panneaux moulurés */
+        [[0.13, 0.06, 0.47, 0.47], [0.53, 0.06, 0.87, 0.47], [0.13, 0.53, 0.47, 0.94], [0.53, 0.53, 0.87, 0.94]].forEach(function(P){
+          quad(P[0], P[1], P[2], P[3]); ctx.fillStyle = "rgba(60,25,8,.20)"; ctx.fill();
+          var a = Q(P[0], P[1]), b = Q(P[2], P[1]), cc = Q(P[2], P[3]), d = Q(P[0], P[3]);
+          ctx.lineWidth = w > 60 ? 1.6 : 1.1;
+          ctx.strokeStyle = "rgba(255,225,180,.38)"; ctx.beginPath(); ctx.moveTo(d[0], d[1]); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          ctx.strokeStyle = "rgba(30,10,2,.55)"; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(cc[0], cc[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
+        });
+        /* poignée en laiton */
+        var kn = Q(0.86, 0.53), kr = Math.max(2.2, w * 0.045);
+        ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+        ctx.fillStyle = rg(ctx, kn[0] - kr * 0.35, kn[1] - kr * 0.35, 0.3, kr, [[0, "#fff4c0"], [0.5, "#e9b949"], [1, "#8a6212"]]);
+        ctx.beginPath(); ctx.ellipse(kn[0], kn[1], kr * Math.max(0.35, cs), kr, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+        if (!g.head){ var np = Q(0.5, 0.2); ctx.save(); ctx.translate(np[0], np[1]); ctx.scale(Math.max(0.25, cs), 1); T(ctx, String(i + 1), 0, 0, w > 45 ? 15 : w >= 40 ? 13 : 10, "#ffe7a6", {sh: "rgba(0,0,0,.5)", sb: 3}); ctx.restore(); }
+      }
+      /* reflet vertical et chant du vantail */
+      quad(0, 0, 0.18, 1); ctx.fillStyle = "rgba(255,255,255," + (0.10 * (1 - sn)) + ")"; ctx.fill();
+      if (sn > 0.05){ var e0 = Q(1, 0), e1 = Q(1, 1), th = (tiny ? 1.5 : 4) * sn; ctx.fillStyle = "#3a1d0a"; ctx.beginPath(); ctx.moveTo(e0[0], e0[1]); ctx.lineTo(e0[0] + th, e0[1] + th * 0.3); ctx.lineTo(e1[0] + th, e1[1] - th * 0.3); ctx.lineTo(e1[0], e1[1]); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    function badge(ctx, g, b, t){
+      if (b.a <= 0.01) return;
+      var x = g.x + g.w / 2, y = g.y + g.h * 0.42, s = 0.6 + 0.4 * b.a + 0.05 * Math.sin(t * 4), R = 27;
+      ctx.save(); ctx.globalAlpha = Math.min(1, b.a * 1.3); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.shadowColor = b.c; ctx.shadowBlur = 16;
+      ctx.fillStyle = rg(ctx, -8, -9, 2, R, b.c === GOLD ? [[0, "#fff3bf"], [0.55, "#f4c542"], [1, "#b8860b"]] : [[0, "#c9ffe0"], [0.55, "#35cf7d"], [1, "#167a45"]]);
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.2832); ctx.fill(); ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.stroke();
+      T(ctx, b.s, 0, 1, 22, "#1d1405", {math: true, w: 700});
+      ctx.restore();
+    }
+    function brace(ctx, br){
+      if (!br || br.a <= 0.01) return;
+      var x0 = br.x0 + 2, x1 = br.x1 - 2, m = (x0 + x1) / 2, y0 = 279, y1 = 289, y2 = 298, r = Math.min(12, (x1 - x0) / 4);
+      ctx.save(); ctx.globalAlpha = br.a; ctx.strokeStyle = CS; ctx.lineWidth = 3.2; ctx.shadowColor = "rgba(53,207,125,.8)"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0, y1, x0 + r, y1); ctx.lineTo(m - r, y1); ctx.quadraticCurveTo(m, y1, m, y2);
+      ctx.quadraticCurveTo(m, y1, m + r, y1); ctx.lineTo(x1 - r, y1); ctx.quadraticCurveTo(x1, y1, x1, y0); ctx.stroke();
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = br.a; pill(ctx, br.s, clamp(m, 96, VW - 96), 316, 17, CS, "#06210f"); ctx.restore();
+    }
+    function arcArrow(ctx, ar){
+      if (!ar || ar.a <= 0.01) return;
+      var G = st.geo, a = G[ar.from], b = G[ar.to], xa = a.x + a.w / 2, xb = b.x + b.w / 2, ya = 302, yb = 302, ym = 346;
+      ctx.save(); ctx.globalAlpha = Math.min(1, ar.a * 1.2); ctx.strokeStyle = GOLD; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.shadowColor = "rgba(244,197,66,.8)"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.quadraticCurveTo((xa + xb) / 2, ym, xb, yb); ctx.stroke();
+      var ang = Math.atan2(yb - ym, xb - (xa + xb) / 2);
+      ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(xb + 2 * Math.cos(ang), yb + 2 * Math.sin(ang)); ctx.lineTo(xb - 13 * Math.cos(ang - 0.45), yb - 13 * Math.sin(ang - 0.45)); ctx.lineTo(xb - 13 * Math.cos(ang + 0.45), yb - 13 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = Math.min(1, ar.a * 1.2); T(ctx, "je change", (xa + xb) / 2, 341, 16, "#ffe7a6", {sh: "rgba(0,0,0,.8)", sb: 5}); ctx.restore();
+    }
+    function caption(ctx, s, t){
+      if (!s) return;
+      if (s !== st.cap.s){ st.cap.s = s; st.cap.t = st.time; }
+      var age = st.time - st.cap.t, a = ease(age / 0.25), dy = (1 - a) * 6;
+      ctx.save(); ctx.font = "800 17px " + FONT;
+      var words = s.split(" "), lines = [], cur = "", maxW = 412;
+      words.forEach(function(wd){ var tst = cur ? cur + " " + wd : wd; if (ctx.measureText(tst).width > maxW && cur){ lines.push(cur); cur = wd; } else cur = tst; });
+      if (cur) lines.push(cur);
+      var h = lines.length > 1 ? 50 : 36, y0 = 8;
+      ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 10;
+      rr(ctx, 12, y0, VW - 24, h, 12); ctx.fillStyle = "rgba(14,8,36,.86)"; ctx.fill(); ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(244,197,66,.85)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.globalAlpha = a; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      lines.forEach(function(L, j){ ctx.fillText(L, VW / 2, y0 + h / 2 + dy + (j - (lines.length - 1) / 2) * 21); });
+      ctx.restore();
+    }
+    /* ---------- tableau des parties simulées ---------- */
+    function miniDoors(ctx, gm, ph, N, t){
+      /* gm = une partie ; ph : 0 → 1 (choix, porte perdante ouverte, tout révélé) */
+      var losers = losersOf(N, gm.pick, gm.other), aL = ease((ph - 0.3) / 0.25), aR = ease((ph - 0.62) / 0.25), cx = 118;
+      var fake = {open: zeros(N), lit: zeros(N), car: gm.car}, G = [], i;
+      if (N === 3){ for (i = 0; i < 3; i++) G.push({x: cx - 72 + i * 52, y: 100, w: 40, h: 54}); }
+      else if (N === 10){ for (i = 0; i < 10; i++) G.push({x: 29 + i * 18.4, y: 106, w: 14, h: 36}); }
+      else { for (i = 0; i < 100; i++) G.push({x: 28 + (i % 25) * 7.3, y: 104 + Math.floor(i / 25) * 10, w: 5.6, h: 8.5, tiny: true}); }
+      losers.forEach(function(j){ fake.open[j] = aL; }); fake.open[gm.pick] = Math.max(fake.open[gm.pick], aR); fake.open[gm.other] = Math.max(fake.open[gm.other], aR);
+      fake.lit[gm.pick] = 1;
+      for (i = 0; i < N; i++){
+        var g = G[i];
+        if (N === 100){ var o = fake.open[i]; ctx.fillStyle = o > 0.5 ? (i === gm.car ? "#ff5a3c" : "#e8e2d4") : "#8a4f24"; ctx.fillRect(g.x, g.y, g.w, g.h);
+          if (i === gm.pick){ ctx.strokeStyle = GOLD; ctx.lineWidth = 1.6; ctx.strokeRect(g.x - 1, g.y - 1, g.w + 2, g.h + 2); } continue; }
+        g.tiny = N === 10; doorAt(ctx, g, i, fake, t, false);
+        if (i === gm.pick){ ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 2.4; ctx.shadowColor = GOLD; ctx.shadowBlur = 8; ctx.strokeRect(g.x - 2, g.y - 2, g.w + 4, g.h + 4); ctx.restore(); }
+      }
+      if (aR > 0.5){ var kw = gm.keepWins; T(ctx, kw ? "garder gagne" : "changer gagne", cx, 166, 16, kw ? CK : CS, {sh: "rgba(0,0,0,.6)", sb: 4}); }
+      else T(ctx, aL > 0.5 ? (N === 3 ? "une chèvre éliminée" : (N - 2) + " chèvres éliminées") : "1er choix au hasard", cx, 166, 15, "rgba(255,255,255,.72)", {w: 700});
+    }
+    function statsBoard(ctx, S2, t){
+      var b = S2.b, N = b.N, nf = Math.min(MH.NG, S2.n), n = Math.floor(nf + 1e-9), keep = b.kw[n], sw = n - keep;
+      /* panneaux « écran géant » */
+      [[22, 64, 192, 310], [222, 64, 212, 310]].forEach(function(P){
+        ctx.save(); ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+        rr(ctx, P[0], P[1], P[2], P[3], 12); ctx.fillStyle = "rgba(10,6,28,.88)"; ctx.fill(); ctx.restore();
+        ctx.strokeStyle = "rgba(244,197,66,.6)"; ctx.lineWidth = 1.3; rr(ctx, P[0], P[1], P[2], P[3], 12); ctx.stroke();
+      });
+      T(ctx, "Partie " + n + " / " + MH.NG, 118, 82, 16, "#ffffff");
+      /* partie en cours : au début on voit chaque partie se jouer, ensuite elles défilent */
+      var rate = S2.t != null ? (mhCum(S2.t + 0.05) - mhCum(S2.t)) / 0.05 : 0;
+      if (n < MH.NG && rate < 7) miniDoors(ctx, b.games[n], nf - n, N, t);
+      else if (n > 0) miniDoors(ctx, b.games[n - 1], 1, N, t);
+      else miniDoors(ctx, b.games[0], 0, N, t);
+      /* une case par partie : bleue si garder gagne, verte si changer gagne */
+      var cols = 25, cs = 7.3, gx = 118 - cols * cs / 2, gy = 186;
+      ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.fillRect(gx - 2, gy - 2, cols * cs + 4, 24 * cs + 4);
+      for (var i = 0; i < n; i++){
+        var x = gx + (i % cols) * cs, y = gy + Math.floor(i / cols) * cs;
+        ctx.fillStyle = b.games[i].keepWins ? CK : CS; ctx.fillRect(x + 0.6, y + 0.6, cs - 1.2, cs - 1.2);
+      }
+      if (n > 0 && n < MH.NG){ var lx = gx + ((n - 1) % cols) * cs, ly = gy + Math.floor((n - 1) / cols) * cs; ctx.save(); ctx.shadowColor = "#fff"; ctx.shadowBlur = 8; ctx.fillStyle = "#ffffff"; ctx.fillRect(lx, ly, cs, cs); ctx.restore(); }
+      /* barres */
+      var y0 = 262, y100 = 112, hb = y0 - y100, fk = n ? keep / n : 0, fs = n ? sw / n : 0;
+      var refs = [[1 / N, frac(1, N)], [(N - 1) / N, frac(N - 1, N)]];
+      refs.forEach(function(r){ var yy = y0 - hb * r[0];
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(272, yy); ctx.lineTo(428, yy); ctx.stroke(); ctx.restore();
+        T(ctx, r[1], 268, yy, N === 100 ? 15 : 18, "#ffe7a6", {al: "right", math: true, w: 700}); });
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(272, y0 + 0.5); ctx.lineTo(428, y0 + 0.5); ctx.stroke();
+      [[310, fk, CK, "Garder"], [392, fs, CS, "Changer"]].forEach(function(B){
+        var bw = 54, bh = hb * B[1], bx = B[0] - bw / 2;
+        if (bh > 0.5){
+          ctx.save(); ctx.shadowColor = B[2]; ctx.shadowBlur = 12;
+          ctx.fillStyle = lg(ctx, bx, 0, bx + bw, 0, [[0, S.draw.tint(B[2], 0.75)], [0.4, B[2]], [1, S.draw.tint(B[2], 0.6)]]);
+          rr(ctx, bx, y0 - bh, bw, bh, Math.min(6, bh / 2)); ctx.fill(); ctx.restore();
+          ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(bx + 6, y0 - bh + 3, 6, Math.max(0, bh - 6));
+        }
+        T(ctx, n ? pc(B[1]).replace(" %", "\u202f%") : "—", B[0], 90, 20, B[2], {sh: "rgba(0,0,0,.7)", sb: 5});
+        T(ctx, B[3], B[0], 280, 17, B[2]);
+      });
+      T(ctx, "garder : " + keep + " / " + n, 236, 306, 16, CK, {al: "left"});
+      T(ctx, "changer : " + sw + " / " + n, 236, 330, 16, CS, {al: "left"});
+      T(ctx, "1 case = 1 partie", 236, 356, 15, "rgba(255,255,255,.75)", {al: "left", w: 700});
+    }
+    /* ---------- vue complète ---------- */
+    function confettiBurst(g){
+      var cols = ["#f4c542", "#e23b22", "#5b9bff", "#35cf7d", "#ffffff", "#ff7ac0"];
+      for (var q = 0; q < 70; q++) st.conf.push({x: g.x + g.w / 2, y: g.y + g.h * 0.4, vx: (Math.random() - 0.5) * 300, vy: -90 - Math.random() * 230, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 14, c: cols[q % 6], life: 1.6 + Math.random() * 0.6});
+    }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, u = Math.min(W / VW, H / VH), ox = (W - VW * u) / 2, oy = (H - VH * u) / 2;
+      st.u = u; st.ox = ox; st.oy = oy;
+      var v = st.mode === "demo" ? demoView() : st.mode === "mass" ? massView() : manView();
+      st.lastV = v;
+      var t = st.time, G = st.geo;
+      /* confettis quand la porte de la voiture s'ouvre */
+      if (!v.stats && v.car >= 0 && v.car < v.N){ var co = v.open[v.car], won = v.manual ? (st.man.win && st.man.final === v.car) : (st.demo && st.demo.car === st.demo.other); if (co >= 0.45 && st.lastCarOpen < 0.45 && won) confettiBurst(G[v.car]); st.lastCarOpen = co; }
+      ctx.save(); ctx.fillStyle = "#120a2e"; ctx.fillRect(0, 0, W, H);
+      ctx.translate(ox, oy); ctx.scale(u, u);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
+      backdrop(ctx, t, !!v.stats);
+      if (!v.stats){
+        /* reflets des portes sur le sol */
+        if (v.N === 3){ ctx.save(); ctx.beginPath(); ctx.rect(0, 268, VW, VH - 268); ctx.clip(); ctx.globalAlpha = 0.16; ctx.translate(0, 536); ctx.scale(1, -1);
+          for (var i = 0; i < 3; i++) doorAt(ctx, G[i], i, v, t, true); ctx.restore();
+          ctx.fillStyle = lg(ctx, 0, 268, 0, 380, [[0, "rgba(12,7,32,0)"], [1, "rgba(12,7,32,.85)"]]); ctx.fillRect(0, 268, VW, 112); }
+        /* teinte verte du groupe « les autres portes » (10 ou 100 portes) */
+        for (i = 0; i < v.N; i++){ doorAt(ctx, G[i], i, v, t, false);
+          if (v.tint[i] > 0.01){ ctx.save(); ctx.globalAlpha = v.tint[i]; ctx.strokeStyle = CS; ctx.lineWidth = G[i].tiny ? 1.6 : 2.6; ctx.shadowColor = CS; ctx.shadowBlur = 8; ctx.strokeRect(G[i].x - 2, G[i].y - 2, G[i].w + 4, G[i].h + 4); ctx.fillStyle = "rgba(53,207,125,.22)"; ctx.fillRect(G[i].x, G[i].y, G[i].w, G[i].h); ctx.restore(); } }
+        /* étincelles autour de la voiture */
+        if (v.open[v.car] > 0.6 && !G[v.car].tiny){ var gc = G[v.car]; for (var s2 = 0; s2 < 5; s2++){ var an = t * 1.6 + s2 * 1.2566; sparkle(ctx, gc.x + gc.w / 2 + Math.cos(an) * gc.w * 0.45, gc.y + gc.h * 0.55 + Math.sin(an) * gc.h * 0.3, 5 + 2 * Math.sin(t * 5 + s2), 0.85); } }
+        v.badges.forEach(function(b){ badge(ctx, G[b.i], b, t); });
+        /* présentateur */
+        var aim = null, hA = v.host.aim;
+        if (typeof hA === "number") aim = [G[hA].x + G[hA].w / 2, G[hA].y + G[hA].h * (v.N === 3 ? 0.86 : 0.5)];
+        else if (hA === "losers"){ var Ls = losersOf(v.N, v.pick, v.other); var gL = G[Ls[Math.floor(Ls.length / 2)]]; aim = [gL.x + gL.w / 2, gL.y + gL.h / 2]; }
+        else if (hA === "others"){ var o2 = othersOf(v); aim = [(bx0(v, o2) + bx1(v, o2)) / 2, v.N === 3 ? 250 : 190]; }
+        else if (hA === "ask") aim = [260, v.N === 3 ? 236 : 150];
+        host(ctx, 58, 344, 172, aim, v.host.wave, t - st.cap.t < 1.3 ? 1 : 0, t);
+        brace(ctx, v.brace);
+        v.tags.forEach(function(tg){ var g = G[tg.i]; pill(ctx, tg.s, clamp(g.x + g.w / 2, 70, VW - 70), 287, 16, tg.bg, tg.fg || "#1d1405", tg.sc); });
+        arcArrow(ctx, v.arc);
+        v.pills.forEach(function(p, j){ ctx.save(); ctx.globalAlpha = p.a; pill(ctx, p.s, 268, 290 + j * 30, 16, p.c, p.c === CK ? "#06142e" : "#06210f"); ctx.restore(); });
+        if (v.manual && st.ms.keep[1] + st.ms.sw[1] > 0){
+          var mk = st.ms.keep, mw = st.ms.sw;
+          T(ctx, "Tes parties · garder : " + mk[0] + "/" + mk[1] + " · changer : " + mw[0] + "/" + mw[1], 268, 364, 15, "rgba(255,255,255,.85)", {w: 700, sh: "rgba(0,0,0,.8)", sb: 4});
+        }
+      } else statsBoard(ctx, v.stats, t);
+      /* confettis */
+      st.conf.forEach(function(p){ ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = p.c; ctx.fillRect(-3.5, -1.8, 7, 3.6); ctx.restore(); });
+      curtains(ctx, v.curtain, t);
+      caption(ctx, v.caption, t);
+      ctx.restore(); ctx.restore();
+      readouts(v);
+    }
+    function massView(){
+      var v = baseView(st.N, -1, -1, -1), lt = st.massT - 0.45;
+      v.curtain = st.massT < 0.45 ? 1 - ease(st.massT / 0.45) : 0;
+      v.stats = {b: st.batch, n: mhCum(lt), t: lt};
+      v.caption = lt < MH.D ? "Des centaines de parties simulées…" : resultCaption(st.N);
+      return v;
+    }
+    var last = {};
+    function setRO(i, s){ if (last[i] !== s){ last[i] = s; ro.set(i, s); } }
+    function readouts(v){
+      var N = st.N;
+      setRO(0, pc(1 / N)); setRO(1, pc((N - 1) / N));
+      var mk = st.ms.keep, mw = st.ms.sw;
+      setRO(2, mk[1] ? mk[0] + " / " + mk[1] + " (" + pc(mk[0] / mk[1]) + ")" : "—");
+      setRO(3, mw[1] ? mw[0] + " / " + mw[1] + " (" + pc(mw[0] / mw[1]) + ")" : "—");
+      if (v.stats){ var n = Math.floor(Math.min(MH.NG, v.stats.n) + 1e-9), kp = v.stats.b.kw[n]; setRO(4, n ? "changer " + (n - kp) + " / " + n + " (" + pc((n - kp) / n) + ")" : "—"); }
+      var msg;
+      if (hintT > 0) msg = "Les boutons « Garder » et « Changer » servent pendant une partie à la main : clique d'abord sur une porte, attends que le présentateur ouvre " + (N === 3 ? "une porte perdante." : "les portes perdantes.");
+      else if (st.mode === "demo") msg = "Démo automatique en boucle (environ " + Math.round(TLD / st.speed) + " s). Clique sur une porte pour jouer toi-même.";
+      else if (st.mode === "mass") msg = "Chaque partie compte pour les deux stratégies : garder gagne si ton premier choix était la voiture, changer gagne sinon. Clique sur le tableau pour rejouer à la main.";
+      else msg = "Partie à la main : clique sur une porte, puis sur ta porte pour la garder ou sur l'autre porte fermée pour changer. Théorie : garder " + frac(1, N) + ", changer " + frac(N - 1, N) + ".";
+      if (msg !== last.msg){ last.msg = msg; nt.set(msg, hintT > 0 ? "warn" : ""); }
+    }
+    /* ---------- boucle ---------- */
+    var lp = k.loop(function(dt){
+      st.time += dt; if (hintT > 0) hintT -= dt;
+      if (st.mode === "demo"){ st.T += dt * st.speed; if (st.T >= TLD){ st.T -= TLD; st.loop++; newDemo(); } }
+      else if (st.mode === "mass") st.massT += dt * st.speed;
+      else manUpdate(dt);
+      st.conf.forEach(function(p){ p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.r += p.vr * dt; p.life -= dt; });
+      st.conf = st.conf.filter(function(p){ return p.life > 0 && p.y < VH + 20; });
+      k.redraw();
+    });
+    k.draw(render);
+    lp.play();
   }
 });
 

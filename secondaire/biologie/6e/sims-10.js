@@ -1,4 +1,85 @@
 /* Chapitre 10 · Écosystèmes, cycles biogéochimiques et enjeux globaux */
+/*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
+window.B6S = window.B6S || (function(){
+  var D = {}, F = "Mulish, system-ui, -apple-system, 'Segoe UI', sans-serif";
+  D.F = F;
+  D.cl = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  D.ease = function(t){ t = D.cl(t, 0, 1); return t * t * (3 - 2 * t); };
+  D.rgb = function(h){ if (h.indexOf("rgb") === 0) return h.replace(/[^0-9.,]/g, "").split(",").map(Number); h = h.replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; };
+  /* éclaircit (f > 0) ou assombrit (f < 0) une couleur hex */
+  D.sh = function(h, f, a){ var c = D.rgb(h), t = f > 0 ? 255 : 0, k = Math.abs(f); return "rgba(" + Math.round(c[0] + (t - c[0]) * k) + "," + Math.round(c[1] + (t - c[1]) * k) + "," + Math.round(c[2] + (t - c[2]) * k) + "," + (a == null ? 1 : a) + ")"; };
+  D.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  /* texte : o = {s: taille, w: graisse, c: couleur, a: alignement, b: ligne de base, halo: couleur, mono, it} */
+  D.T = function(ctx, s, x, y, o){
+    o = o || {}; ctx.save(); var sz = Math.max(11, o.s || 12);
+    ctx.font = (o.it ? "italic " : "") + (o.w || 700) + " " + sz + "px " + (o.mono ? "'JetBrains Mono', ui-monospace, monospace" : F);
+    ctx.textAlign = o.a || "center"; ctx.textBaseline = o.b || "middle";
+    if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = o.c || "#0f1b2d"; ctx.fillText(s, x, y); ctx.restore();
+  };
+  D.tw = function(ctx, s, size, w){ ctx.save(); ctx.font = (w || 700) + " " + Math.max(11, size) + "px " + F; var m = ctx.measureText(s).width; ctx.restore(); return m; };
+  /* étiquette sobre : texte sombre sur blanc 85 %, sans liseré ; renvoie la largeur */
+  D.tag = function(ctx, txt, x, y, o){
+    o = o || {}; var sz = Math.max(11, o.s || 11.5), w = D.tw(ctx, txt, sz, o.w || 800) + 14, h = sz + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+    D.T(ctx, txt, x0 + w / 2, y + 0.5, {s: sz, w: o.w || 800, c: o.c || "#1d2a3a"}); return w;
+  };
+  /* cartouche blanc avec ombre portée */
+  D.card = function(ctx, x, y, w, h, o){
+    o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sa == null ? 0.18 : o.sa) + ")"; ctx.shadowBlur = o.blur == null ? 12 : o.blur; ctx.shadowOffsetY = 3;
+    D.rr(ctx, x, y, w, h, o.r == null ? 10 : o.r); ctx.fillStyle = o.fill || "rgba(255,255,255,.95)"; ctx.fill();
+    ctx.shadowColor = "transparent"; if (o.stroke !== false){ ctx.lineWidth = o.lw || 1; ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.stroke(); }
+    ctx.restore();
+  };
+  D.shadow = function(ctx, x, y, rx, ry, a){ ctx.save(); var g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? 0.28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)"); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  /* sphère ombrée */
+  D.ball = function(ctx, x, y, r, col, a){
+    ctx.save(); if (a != null) ctx.globalAlpha = a;
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); g.addColorStop(0, D.sh(col, 0.6)); g.addColorStop(0.55, col); g.addColorStop(1, D.sh(col, -0.42));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+  };
+  D.cap = function(ctx, x1, y1, x2, y2, w, col){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore(); };
+  /* personnage debout, pieds en (x, y), hauteur h, lumière venant de la gauche. o = {shirt, pants, skin, hair, long, child, grey, alpha} */
+  D.person = function(ctx, x, y, h, o){
+    o = o || {}; ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    var ch = !!o.child, hr = h * (ch ? 0.106 : 0.072), legH = h * (ch ? 0.33 : 0.46), torH = h * (ch ? 0.31 : 0.3), sw = h * (ch ? 0.135 : 0.115);
+    var hip = y - legH, sho = hip - torH, hy = sho - hr * 1.12, skin = o.skin || "#e8b996", shirt = o.shirt || "#3d6fb6", pants = o.pants || "#2d3a4f";
+    D.shadow(ctx, x + h * 0.03, y, h * 0.2, h * 0.035, 0.34);
+    /* jambes et chaussures */
+    var lw = sw * 0.6, gp = ctx.createLinearGradient(x - sw, 0, x + sw, 0); gp.addColorStop(0, D.sh(pants, 0.2)); gp.addColorStop(0.55, pants); gp.addColorStop(1, D.sh(pants, -0.35));
+    D.cap(ctx, x - sw * 0.36, hip + lw * 0.3, x - sw * 0.4, y - lw * 0.45, lw, gp); D.cap(ctx, x + sw * 0.36, hip + lw * 0.3, x + sw * 0.4, y - lw * 0.45, lw, gp);
+    ctx.fillStyle = "#2a221d"; ctx.beginPath(); ctx.ellipse(x - sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.ellipse(x + sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.fill();
+    /* bras, mains */
+    var aw = sw * 0.44, gs = ctx.createLinearGradient(x - sw * 1.3, 0, x + sw * 1.3, 0); gs.addColorStop(0, D.sh(shirt, 0.22)); gs.addColorStop(0.5, shirt); gs.addColorStop(1, D.sh(shirt, -0.38));
+    D.cap(ctx, x - sw * 0.84, sho + sw * 0.42, x - sw * 1.0, hip - torH * 0.02, aw, gs); D.cap(ctx, x + sw * 0.84, sho + sw * 0.42, x + sw * 1.0, hip - torH * 0.02, aw, gs);
+    var gk = function(px){ var g = ctx.createRadialGradient(px - aw * 0.2, hip - aw * 0.1, 0, px, hip + aw * 0.1, aw * 0.6); g.addColorStop(0, D.sh(skin, 0.15)); g.addColorStop(1, D.sh(skin, -0.25)); return g; };
+    ctx.fillStyle = gk(x - sw * 1.02); ctx.beginPath(); ctx.ellipse(x - sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = gk(x + sw * 1.02); ctx.beginPath(); ctx.ellipse(x + sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    /* torse aux épaules arrondies */
+    ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho); ctx.quadraticCurveTo(x - sw * 1.02, sho - sw * 0.02, x - sw * 1.0, sho + sw * 0.5);
+    ctx.lineTo(x - sw * 0.84, hip + 2); ctx.quadraticCurveTo(x, hip + sw * 0.2, x + sw * 0.84, hip + 2); ctx.lineTo(x + sw * 1.0, sho + sw * 0.5); ctx.quadraticCurveTo(x + sw * 1.02, sho - sw * 0.02, x + sw * 0.3, sho); ctx.closePath();
+    ctx.fillStyle = gs; ctx.fill();
+    ctx.strokeStyle = D.sh(shirt, -0.3, 0.6); ctx.lineWidth = Math.max(0.8, sw * 0.05); ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho + 1); ctx.quadraticCurveTo(x, sho + sw * 0.32, x + sw * 0.3, sho + 1); ctx.stroke();
+    /* cou */
+    var gn = ctx.createLinearGradient(x - hr * 0.35, 0, x + hr * 0.35, 0); gn.addColorStop(0, D.sh(skin, -0.05)); gn.addColorStop(1, D.sh(skin, -0.35)); ctx.fillStyle = gn; D.rr(ctx, x - hr * 0.33, hy + hr * 0.6, hr * 0.66, sho - hy - hr * 0.45, hr * 0.15); ctx.fill();
+    /* tête */
+    var gh = ctx.createRadialGradient(x - hr * 0.4, hy - hr * 0.35, hr * 0.1, x + hr * 0.1, hy, hr * 1.15); gh.addColorStop(0, D.sh(skin, 0.28)); gh.addColorStop(0.6, skin); gh.addColorStop(1, D.sh(skin, -0.3));
+    ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(x, hy, hr * 0.84, hr, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = D.sh(skin, -0.15); ctx.beginPath(); ctx.ellipse(x + hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.ellipse(x - hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.fill();
+    /* cheveux en volume */
+    var hc = o.grey ? "#b9b4ad" : (o.hair || "#3b2a20"), ghc = ctx.createRadialGradient(x - hr * 0.35, hy - hr * 0.9, hr * 0.05, x, hy - hr * 0.3, hr * 1.2); ghc.addColorStop(0, D.sh(hc, 0.35)); ghc.addColorStop(0.5, hc); ghc.addColorStop(1, D.sh(hc, -0.4));
+    ctx.fillStyle = ghc;
+    if (o.long){ ctx.beginPath(); ctx.moveTo(x - hr * 0.95, hy + hr * 1.3); ctx.quadraticCurveTo(x - hr * 1.15, hy - hr * 0.4, x - hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x, hy - hr * 1.3, x + hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x + hr * 1.15, hy - hr * 0.4, x + hr * 0.95, hy + hr * 1.3); ctx.lineTo(x + hr * 0.62, hy + hr * 1.3); ctx.quadraticCurveTo(x + hr * 0.75, hy - hr * 0.2, x + hr * 0.2, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.5, hy - hr * 0.35, x - hr * 0.62, hy + hr * 1.3); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(x - hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x - hr * 0.98, hy - hr * 1.15, x + hr * 0.1, hy - hr * 1.08); ctx.quadraticCurveTo(x + hr * 0.98, hy - hr * 0.95, x + hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x + hr * 0.6, hy - hr * 0.45, x - hr * 0.1, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.6, hy - hr * 0.4, x - hr * 0.86, hy + hr * 0.05); ctx.closePath(); ctx.fill(); }
+    /* visage */
+    ctx.fillStyle = "#1d2430"; ctx.beginPath(); ctx.arc(x - hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.arc(x + hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.fill();
+    if (hr > 5){ ctx.strokeStyle = D.sh(skin, -0.45); ctx.lineWidth = Math.max(0.8, hr * 0.07); ctx.beginPath(); ctx.arc(x, hy + hr * 0.32, hr * 0.24, 0.6, 2.54); ctx.stroke(); }
+    ctx.restore();
+    return {head: hy - hr, top: hy - hr * 1.15, hr: hr, sw: sw, chest: sho + torH * 0.35};
+  };
+  return D;
+})();
+/*B6S-LIB-END*/
 (function(){
 var B = window.B6;
 
@@ -158,35 +239,121 @@ SFA.sim({
   id: "b6-c10-perturbation", ch: "c10", tag: "Biodiversité",
   titre: "Perturbations et biodiversité : l'hypothèse des perturbations intermédiaires",
   resume: "Une forêt gérée par coupes : trop peu de perturbations et la forêt mature domine, trop de perturbations et il ne reste que des pionnières.",
-  but: "Chaque carré est une parcelle dont la couleur indique l'âge depuis la dernière perturbation (coupe, tempête, incendie). Règle la fréquence des perturbations : la richesse en espèces dépend des types de milieux (âges) présents en assez grande surface.",
-  aRetenir: "La succession écologique est la suite ordonnée de communautés qui remplace une communauté après une perturbation : herbes, arbustes, arbres pionniers, forêt mature. Chaque espèce est adaptée à certains stades. À fréquence de perturbation intermédiaire, une mosaïque de stades existe et la diversité est maximale ; trop peu ou trop souvent, la mosaïque disparaît.",
-  piege: "La perturbation n'est pas toujours mauvaise pour la biodiversité : sans aucune perturbation, les espèces des stades jeunes disparaissent. Mais elle n'est bonne que dans une certaine gamme : au-delà, les stades matures sont perdus. Modèle simplifié : 10 espèces choisies, une espèce persiste si au moins 2 % de la surface offre son stade.",
+  but: "La maquette montre 144 parcelles de forêt qui vieillissent année après année ; des perturbations (coupe, tempête, incendie) remettent des parcelles à zéro au hasard. Règle la fréquence des perturbations : la succession écologique repart de zéro sur chaque parcelle touchée, et les espèces présentes dépendent des stades (âges) disponibles. Glisse pour tourner la maquette, touche une parcelle pour la couper toi-même.",
+  aRetenir: "La succession écologique est la suite ordonnée de communautés qui remplace une communauté après une perturbation : herbes, arbustes, arbres pionniers, forêt mature. Chaque espèce est adaptée à certains stades. Selon l'hypothèse des perturbations intermédiaires, à fréquence de perturbation intermédiaire, une mosaïque de stades existe et la diversité est maximale ; trop peu ou trop souvent, la mosaïque disparaît.",
+  piege: "La perturbation n'est pas toujours mauvaise pour la biodiversité : sans aucune perturbation, les espèces des stades jeunes disparaissent. Mais elle n'est bonne que dans une certaine gamme : au-delà, les stades matures sont perdus. Modèle simplifié : 10 espèces choisies, une espèce persiste si au moins 2 % de la surface offre son stade (calcul à l'équilibre).",
   build: function(k, S){
-    var c = k.canvas(560), P = S.draw.palette;
-    var dd = k.slider("Perturbation (part de la surface remise à zéro chaque année)", 0.2, 40, 0.2, 3, "%");
-    var seed = 1; k.button("Nouveau paysage", function(){ seed++; });
+    var D = window.B6S, mob = window.innerWidth < 760;
+    var c = k.canvas(0, {ratio: mob ? 1.36 : 0.98});
+    var dd = k.slider("Perturbation (part de la surface remise à zéro chaque année)", 0.2, 40, 0.2, 3, "%", function(){ demo = null; sample(); });
+    var seed = 1; k.button("Nouveau paysage", function(){ demo = null; seed++; sample(); });
+    /* démonstration à l'ouverture : rare (0,2 %) → moyen (3 %) → fréquent (30 %) → retour à 3 % */
+    var demo = {t: 0, ph: 0}, DEMO = [[0, 0.2], [3.4, 3], [6.8, 30], [10.2, 3]];
     var ro = k.readouts(["Espèces présentes", "Âge moyen d'une parcelle", "Surface de forêt mature (> 80 ans)"]);
     var note = k.note("", "");
-    var SP = [["Herbes pionnières", 0, 4], ["Insectes des clairières", 0, 10], ["Grandes herbes, ronces", 2, 12], ["Oiseaux de lisière", 5, 30], ["Arbustes (saule, noisetier)", 6, 30], ["Bouleau, tremble", 10, 50], ["Chênes", 30, 150], ["Plantes de sous-bois", 50, 1e9], ["Hêtre", 80, 1e9], ["Mousses, bois mort", 120, 1e9]];
+    var SP = [["Herbes pionnières", 0, 4, "#d8c24a"], ["Insectes des clairières", 0, 10, "#e0913a"], ["Grandes herbes, ronces", 2, 12, "#9b6bb5"], ["Oiseaux de lisière", 5, 30, "#4f8fc0"], ["Arbustes (saule, noisetier)", 6, 30, "#7fae4a"], ["Bouleau, tremble", 10, 50, "#b9c96a"], ["Chênes", 30, 150, "#5c8a3a"], ["Plantes de sous-bois", 50, 1e9, "#3f7a5a"], ["Hêtre", 80, 1e9, "#2f5e3b"], ["Mousses, bois mort", 120, 1e9, "#6f7d3a"]];
+    var SHORT = ["Herbes", "Insectes", "Ronces", "Oiseaux", "Arbustes", "Bouleau", "Chênes", "Sous-bois", "Hêtre", "Mousses"];
     function frac(d, a, b){ return Math.exp(-d * a) - (b < 1e8 ? Math.exp(-d * b) : 0); }
     function rich(d){ var n = 0; SP.forEach(function(s){ if (frac(d, s[1], s[2]) >= 0.02) n++; }); return n; }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, d = dd.value / 100, G = 22, cs = Math.min(9, (c.W - 130) / G), r = B.rng(seed * 1237 + Math.round(dd.value * 5)), i, j;
-      var sx = 8, sy = 10, ages = [];
-      for (i = 0; i < G * G; i++){ var a = -Math.log(1 - r()) / d; ages.push(a); }
-      for (i = 0; i < G * G; i++){ var a2 = ages[i]; ctx.fillStyle = a2 < 5 ? "#f3e08a" : a2 < 30 ? "#a8d08d" : a2 < 80 ? "#4f9a5a" : "#1f5e3b"; ctx.fillRect(sx + (i % G) * cs, sy + Math.floor(i / G) * cs, cs - 0.6, cs - 0.6); }
-      var lx = sx + G * cs + 14; [["#f3e08a", "< 5 ans"], ["#a8d08d", "5–30 ans"], ["#4f9a5a", "30–80 ans"], ["#1f5e3b", "> 80 ans"]].forEach(function(l, q){ ctx.fillStyle = l[0]; ctx.fillRect(lx, sy + q * 24, 14, 14); S.draw.text(c, l[1], lx + 20, sy + 7 + q * 24, {align: "left", size: 12}); });
-      var y0 = sy + G * cs + 22, cnt = 0;
-      S.draw.text(c, "Surface favorable à chaque espèce", 8, y0 - 8, {align: "left", size: 12, color: P.grey});
-      SP.forEach(function(s, q){ var f = frac(d, s[1], s[2]), on = f >= 0.02; if (on) cnt++; var yy = y0 + 4 + q * 17; ctx.fillStyle = on ? P.green : "#c9d0d8"; ctx.fillRect(8, yy, Math.max(2, Math.min(1, f) * 90), 12); S.draw.text(c, s[0] + (on ? "" : " (absente)"), 104, yy + 6, {align: "left", size: 12, color: on ? P.ink : P.grey, weight: on ? 700 : 600}); });
-      var gy = y0 + 4 + SP.length * 17 + 14, gh = 80, gx = 8, gw2 = c.W - 20; ctx.strokeStyle = "#c6cdd6"; ctx.strokeRect(gx, gy, gw2, gh);
-      ctx.strokeStyle = P.acc; ctx.lineWidth = 2; ctx.beginPath(); for (i = 0; i <= 40; i++){ var dv = Math.exp(Math.log(0.002) + (Math.log(0.4) - Math.log(0.002)) * i / 40), xx = gx + 2 + i / 40 * (gw2 - 4), yy2 = gy + gh - rich(dv) / 10 * (gh - 12) - 4; if (i === 0) ctx.moveTo(xx, yy2); else ctx.lineTo(xx, yy2); } ctx.stroke();
-      var xm = gx + 2 + (Math.log(d) - Math.log(0.002)) / (Math.log(0.4) - Math.log(0.002)) * (gw2 - 4); S.draw.dot(c, xm, gy + gh - cnt / 10 * (gh - 12) - 4, 5, P.red);
-      S.draw.text(c, "Richesse selon la perturbation", c.W / 2, gy + gh + 14, {size: 12, color: P.grey});
-      var meanA = 1 / d, mature = Math.exp(-d * 80) * 100;
-      ro.set(0, cnt + " sur " + SP.length); ro.set(1, S.fmt(meanA, 0) + " ans"); ro.set(2, S.fmt(mature, 0) + " %");
-      note.set(cnt >= 9 ? "Perturbations intermédiaires : toutes les classes d'âge sont représentées en assez grande surface, la richesse en espèces est maximale." : mature < 30 ? "Perturbations fréquentes : très peu de parcelles dépassent 80 ans, les espèces des forêts matures se raréfient ou disparaissent." : "Perturbations très rares : la forêt mature domine, les espèces des milieux ouverts et des jeunes stades disparaissent.", cnt >= 9 ? "ok" : "warn");
+    var G = 12, P = [], yaw = 0.62, T = 0, year = 0, drag = null, rng = Math.random;
+    function sample(){ var r = B.rng(seed * 1237 + Math.round(dd.value * 5)), d = dd.value / 100; P = []; for (var i = 0; i < G * G; i++) P.push({a: -Math.log(1 - r()) / d, ev: Math.floor(r() * 3), v: r()}); year = 0; }
+    sample();
+    c.pointer(function(t, p){
+      if (t === "down"){ drag = {x: p.x, y: p.y, x0: p.x, moved: false, yaw: yaw}; if (demo){ demo = null; dd.set(3); sample(); } }
+      else if (t === "drag" && drag){ if (Math.abs(p.x - drag.x0) > 5) drag.moved = true; yaw = drag.yaw + (p.x - drag.x0) * 0.008; }
+      else if (t === "up" && drag){ if (!drag.moved && geo){ var best = -1, bd = 1e9; geo.forEach(function(g, i){ var dd2 = Math.pow(g.x - p.x, 2) + Math.pow(g.y - p.y, 2); if (dd2 < bd){ bd = dd2; best = i; } }); if (best >= 0 && bd < 900){ P[best].a = 0; P[best].ev = 0; } } drag = null; }
     });
+    var geo = null;
+    function tree(ctx, x, y, h, kind, s){
+      /* kind 0 : herbes, 1 : arbuste, 2 : bouleau, 3 : chêne/hêtre (forêt mature) */
+      if (kind === 0){ ctx.strokeStyle = "#8db04a"; ctx.lineWidth = 1; for (var i = -2; i <= 2; i++){ ctx.beginPath(); ctx.moveTo(x + i * s * 0.12, y); ctx.lineTo(x + i * s * 0.16 + Math.sin(T * 2 + i) * 1.2, y - h); ctx.stroke(); } return; }
+      D.shadow(ctx, x + s * 0.12, y + s * 0.02, s * (kind === 3 ? 0.5 : 0.36), s * 0.13, 0.38);
+      if (kind === 1){ ctx.fillStyle = "#4f8a35"; ctx.beginPath(); ctx.arc(x, y - h * 0.45, h * 0.55, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#79b252"; ctx.beginPath(); ctx.arc(x - h * 0.15, y - h * 0.6, h * 0.32, 0, 6.2832); ctx.fill(); return; }
+      if (kind === 2){ D.cap(ctx, x, y, x, y - h, Math.max(1.5, s * 0.07), "#e9e6dc"); ctx.fillStyle = "#8fbf4e"; ctx.beginPath(); ctx.ellipse(x, y - h * 0.78, s * 0.24, h * 0.34, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#b5d873"; ctx.beginPath(); ctx.ellipse(x - s * 0.07, y - h * 0.88, s * 0.12, h * 0.18, 0, 0, 6.2832); ctx.fill(); return; }
+      D.cap(ctx, x, y, x, y - h * 0.5, Math.max(2, s * 0.12), "#5b4030");
+      ctx.fillStyle = "#24502f"; ctx.beginPath(); ctx.arc(x, y - h * 0.68, s * 0.46, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.arc(x - s * 0.2, y - h * 0.56, s * 0.3, 0, 6.2832); ctx.arc(x + s * 0.22, y - h * 0.58, s * 0.3, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#3d7444"; ctx.beginPath(); ctx.arc(x - s * 0.12, y - h * 0.8, s * 0.24, 0, 6.2832); ctx.fill();
+    }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, d = dd.value / 100, i, j;
+      c.clear();
+      var sky = ctx.createLinearGradient(0, 0, 0, H * 0.7); sky.addColorStop(0, "#bcd8ec"); sky.addColorStop(1, "#eef3ea"); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      /* collines au loin */
+      /* montagnes en deux plans : perspective atmosphérique */
+      ctx.fillStyle = "rgba(150,175,195,.45)"; ctx.beginPath(); ctx.moveTo(0, H); for (i = 0; i <= 24; i++) ctx.lineTo(W * i / 24, H * (0.2 + 0.05 * Math.sin(i * 0.9 + 1) + 0.025 * Math.cos(i * 2.3))); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      var gm = ctx.createLinearGradient(0, H * 0.24, 0, H * 0.5); gm.addColorStop(0, "rgba(108,138,120,.75)"); gm.addColorStop(1, "rgba(150,175,150,.4)"); ctx.fillStyle = gm; ctx.beginPath(); ctx.moveTo(0, H); for (i = 0; i <= 16; i++) ctx.lineTo(W * i / 16, H * (0.3 + 0.035 * Math.sin(i * 1.4 + 2) + 0.02 * Math.cos(i * 3.1))); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      var haze = ctx.createLinearGradient(0, H * 0.2, 0, H * 0.45); haze.addColorStop(0, "rgba(238,243,234,0)"); haze.addColorStop(1, "rgba(238,243,234,.55)"); ctx.fillStyle = haze; ctx.fillRect(0, H * 0.2, W, H * 0.3);
+      var spH = 100, cx = W / 2, cy = mob ? H * 0.47 : (40 + H - spH - 20) / 2 + 10, sc = Math.min(W * 0.94 / (G * 1.42), (H - spH - 70) / (G * 1.42 * 0.56 + 1.6)), sinP = 0.56, cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      function proj(X, Z, Y){ var x2 = X * cosY - Z * sinY, z2 = X * sinY + Z * cosY; return [cx + x2 * sc, cy + z2 * sc * sinP - (Y || 0) * sc, z2]; }
+      /* socle de la maquette */
+      var h0 = G / 2, cs = [proj(-h0, -h0), proj(h0, -h0), proj(h0, h0), proj(-h0, h0)], th = 16;
+      var order = [0, 1, 2, 3].map(function(q){ return [q, cs[q][2] + cs[(q + 1) % 4][2]]; }).sort(function(a, b){ return a[1] - b[1]; });
+      D.shadow(ctx, cx, cy + G * 0.35 * sc * sinP + 30, G * 0.75 * sc, G * 0.18 * sc, 0.35);
+      order.forEach(function(o){ var a = cs[o[0]], b = cs[(o[0] + 1) % 4]; if (o[1] < 0) return; var gsd = ctx.createLinearGradient(0, Math.min(a[1], b[1]), 0, Math.max(a[1], b[1]) + th); gsd.addColorStop(0, "#7a5a3a"); gsd.addColorStop(1, "#4a3422"); ctx.fillStyle = gsd; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(b[0], b[1] + th); ctx.lineTo(a[0], a[1] + th); ctx.closePath(); ctx.fill(); });
+      /* parcelles */
+      var tiles = []; geo = [];
+      for (j = 0; j < G; j++) for (i = 0; i < G; i++){ var X = i - h0 + 0.5, Z = j - h0 + 0.5, pc = proj(X, Z); tiles.push({i: j * G + i, X: X, Z: Z, z: pc[2], x: pc[0], y: pc[1]}); geo[j * G + i] = {x: pc[0], y: pc[1]}; }
+      tiles.sort(function(a, b){ return a.z - b.z; });
+      var CG = ["#cfd77a", "#a7c86a", "#7fae55", "#4d8a45"];
+      tiles.forEach(function(t){ var p = P[t.i], a = p.a, st = a < 5 ? 0 : a < 30 ? 1 : a < 80 ? 2 : 3, q = [proj(t.X - 0.5, t.Z - 0.5), proj(t.X + 0.5, t.Z - 0.5), proj(t.X + 0.5, t.Z + 0.5), proj(t.X - 0.5, t.Z + 0.5)];
+        var col = CG[st]; if (a < 3 && p.ev === 2) col = "#4a4038"; else if (a < 3) col = "#b9a06a";
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (var z = 1; z < 4; z++) ctx.lineTo(q[z][0], q[z][1]); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(40,50,30,.12)"; ctx.lineWidth = 0.6; ctx.stroke(); });
+      tiles.forEach(function(t){ var p = P[t.i], a = p.a, s = sc, hgt = sc * 2.2 * (1 - Math.exp(-a / 45));
+        if (a < 3){ if (p.ev === 2 && a < 1.6){ var fa = 1 - a / 1.6; S.draw.glow(c, t.x, t.y - s * 0.3, s * 1.4, "#ff7a1a", 0.55 * fa);
+            for (var sm = 0; sm < 4; sm++){ var ph2 = (T * 0.8 + sm * 0.25 + p.v) % 1, sy = t.y - s * 0.6 - ph2 * s * 2.2, sxx = t.x + Math.sin(ph2 * 5 + sm) * s * 0.25 + ph2 * s * 0.4; ctx.fillStyle = "rgba(110,110,115," + (0.32 * (1 - ph2) * fa) + ")"; ctx.beginPath(); ctx.arc(sxx, sy, s * (0.15 + ph2 * 0.35), 0, 6.2832); ctx.fill(); }
+            for (var f = 0; f < 4; f++){ var fx = t.x + (f - 1.5) * s * 0.2, fh = s * (0.45 + 0.2 * Math.abs(Math.sin(T * 8 + f * 1.7))) * fa, fw = s * 0.13, fb = t.y - s * 0.05;
+              var gfl = ctx.createLinearGradient(0, fb, 0, fb - fh); gfl.addColorStop(0, "rgba(255,200,60,.95)"); gfl.addColorStop(0.5, "rgba(255,120,30,.9)"); gfl.addColorStop(1, "rgba(220,50,20,.2)");
+              ctx.fillStyle = gfl; ctx.beginPath(); ctx.moveTo(fx - fw, fb); ctx.quadraticCurveTo(fx - fw * 1.1, fb - fh * 0.5, fx + Math.sin(T * 6 + f) * fw * 0.6, fb - fh); ctx.quadraticCurveTo(fx + fw * 1.1, fb - fh * 0.5, fx + fw, fb); ctx.closePath(); ctx.fill(); } }
+          else if (p.ev === 1){ D.cap(ctx, t.x - s * 0.35, t.y + s * 0.05, t.x + s * 0.3, t.y - s * 0.12, Math.max(2, s * 0.14), "#6b4a2e"); }
+          else if (p.ev === 0){ ctx.fillStyle = "#8b6a44"; for (var st2 = -1; st2 <= 1; st2 += 2){ ctx.beginPath(); ctx.ellipse(t.x + st2 * s * 0.2, t.y, s * 0.1, s * 0.05, 0, 0, 6.2832); ctx.fill(); } }
+          return; }
+        if (a < 5) tree(ctx, t.x, t.y, Math.max(3, s * 0.3 * a / 5 + 3), 0, s);
+        else if (a < 30) tree(ctx, t.x + (p.v - 0.5) * s * 0.3, t.y, s * (0.35 + 0.5 * (a - 5) / 25), 1, s);
+        else if (a < 80) tree(ctx, t.x + (p.v - 0.5) * s * 0.3, t.y, Math.max(s * 1.1, hgt), 2, s);
+        else tree(ctx, t.x, t.y, Math.max(s * 1.5, hgt), 3, s * 1.15);
+      });
+      /* cartouche : le nombre d'espèces en grand, et la forêt mature (maquette et modèle) */
+      var nm = P.filter(function(p){ return p.a > 80; }).length, cnt = rich(d), mature = Math.exp(-d * 80) * 100;
+      var cwc = mob ? 188 : 212; D.card(ctx, 10, 10, cwc, 84, {r: 10, stroke: false});
+      D.T(ctx, cnt + " espèces sur 10", 20, 30, {s: mob ? 20 : 22, w: 800, c: cnt >= 9 ? "#24775a" : "#b4432f", a: "left"});
+      D.T(ctx, "année " + Math.floor(year), 20, 58, {s: 12, w: 800, c: "#3b4757", a: "left"});
+      D.T(ctx, "perturbation : " + S.fmt(dd.value, dd.value < 1 ? 1 : 0) + " % par an", 20, 76, {s: 11, w: 700, c: "#5f6b7a", a: "left"});
+      /* courbe : nombre d'espèces selon la perturbation */
+      var gw = mob ? W - cwc - 26 : 196, gh2 = 100, gx = W - gw - 10, gy = 10;
+      D.card(ctx, gx, gy, gw, gh2, {r: 10, stroke: false});
+      D.T(ctx, "nombre d'espèces", gx + 9, gy + 13, {s: 11, w: 800, c: "#5f6b7a", a: "left"});
+      var L = gx + 12, R = gx + gw - 10, Tt = gy + 42, Bb = gy + gh2 - 20, lx = function(v){ return L + (Math.log(v) - Math.log(0.002)) / (Math.log(0.4) - Math.log(0.002)) * (R - L); }, ly = function(n){ return Bb - n / 10 * (Bb - Tt); };
+      ctx.strokeStyle = "#dfe4ea"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, Bb); ctx.lineTo(R, Bb); ctx.stroke();
+      ctx.strokeStyle = "#24775a"; ctx.lineWidth = 2; ctx.beginPath(); var xmax0 = null, xmax1 = null; for (i = 0; i <= 60; i++){ var dv = Math.exp(Math.log(0.002) + (Math.log(0.4) - Math.log(0.002)) * i / 60), rv = rich(dv); if (rv === 10){ if (xmax0 === null) xmax0 = lx(dv); xmax1 = lx(dv); } if (i) ctx.lineTo(lx(dv), ly(rv)); else ctx.moveTo(lx(dv), ly(rv)); } ctx.stroke();
+      if (xmax0 !== null) D.T(ctx, "maximum", (xmax0 + xmax1) / 2, ly(10) + 15, {s: 11, w: 800, c: "#24775a"});
+      S.draw.glow(c, lx(d), ly(cnt), 12, "#c0321d", 0.4); D.ball(ctx, lx(d), ly(cnt), 4.5, "#c0321d");
+      D.T(ctx, "rare", L, Bb + 10, {s: 11, w: 700, c: "#8a95a3", a: "left"}); D.T(ctx, "fréquente", R, Bb + 10, {s: 11, w: 700, c: "#8a95a3", a: "right"});
+      /* espèces : légende compacte en deux colonnes, barres d'abondance */
+      var sy0 = H - spH - 6, cols = 2, rows = 5, cw = (W - 20) / cols, chh = (spH - 6) / rows;
+      D.card(ctx, 10, sy0, W - 20, spH, {r: 10, fill: "rgba(255,255,255,.9)", stroke: false});
+      SP.forEach(function(s, q){ var f = frac(d, s[1], s[2]), on = f >= 0.02, x = 10 + Math.floor(q / rows) * cw, y = sy0 + 3 + (q % rows) * chh + chh / 2;
+        D.ball(ctx, x + 14, y, 5, on ? s[3] : "#c3cad2");
+        var name = mob ? SHORT[q] : (q === 4 ? "Saule, noisetier" : s[0]), bwx = mob ? 48 : 70;
+        D.T(ctx, name, x + 25, y, {s: 11, w: 800, c: on ? "#13233a" : "#9aa6b5", a: "left"});
+        if (!on) D.cap(ctx, x + 23, y, x + 27 + D.tw(ctx, name, 11, 800), y, 1.2, "rgba(150,160,170,.85)");
+        ctx.fillStyle = "#e3e7ed"; D.rr(ctx, x + cw - bwx - 12, y - 3.5, bwx, 7, 3.5); ctx.fill(); ctx.fillStyle = on ? "#3f8a5a" : "#c9d0d8"; D.rr(ctx, x + cw - bwx - 12, y - 3.5, Math.max(3, bwx * Math.min(1, f / 0.6)), 7, 3.5); ctx.fill();
+      });
+      if (T < 7) D.tag(ctx, mob ? "Glisse : tourner · touche : couper" : "Glisse pour tourner · touche une parcelle pour la couper", W / 2, sy0 - 14, {s: 11});
+      var meanA = 1 / d;
+      ro.set(0, cnt + " sur " + SP.length); ro.set(1, S.fmt(meanA, 0) + " ans"); ro.set(2, S.fmt(mature, 0) + " %");
+      var expl = " Forêt de plus de 80 ans : " + Math.round(nm / 1.44) + " % des parcelles sur cette maquette (tirage au hasard), " + S.fmt(mature, 0) + " % en moyenne d'après le modèle.";
+      note.set((cnt >= 9 ? "Perturbations intermédiaires : toutes les classes d'âge sont représentées en assez grande surface, la richesse en espèces est maximale." : mature < 30 ? "Perturbations fréquentes : très peu de parcelles dépassent 80 ans, les espèces des forêts matures se raréfient ou disparaissent." : "Perturbations très rares : la forêt mature domine, les espèces des milieux ouverts et des jeunes stades disparaissent.") + expl, cnt >= 9 ? "ok" : "warn");
+    }
+    k.draw(render);
+    dd.set(0.2); sample();
+    var Lp = k.loop(function(dt){ T += dt;
+      if (demo){ demo.t += dt; var nx = demo.ph + 1;
+        if (nx < DEMO.length && demo.t >= DEMO[nx][0] - 0.9){ var u = D.ease((demo.t - DEMO[nx][0] + 0.9) / 0.9), a0 = Math.log(DEMO[demo.ph][1]), a1 = Math.log(DEMO[nx][1]); dd.set(Math.exp(a0 + (a1 - a0) * u)); if (u >= 1){ demo.ph = nx; dd.set(DEMO[nx][1]); sample(); if (nx === DEMO.length - 1) demo = null; } } }
+      var yrs = dt * 2, d = dd.value / 100; year += yrs;
+      P.forEach(function(p){ p.a += yrs; if (rng() < d * yrs){ p.a = 0; p.ev = Math.floor(rng() * 3); } });
+      if (!drag) yaw += dt * 0.05; render(); });
+    Lp.play();
   }
 });
+
 })();

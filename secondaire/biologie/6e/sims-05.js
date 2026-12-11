@@ -1,4 +1,85 @@
 /* Chapitre 5 · Génie génétique et biotechnologies */
+/*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
+window.B6S = window.B6S || (function(){
+  var D = {}, F = "Mulish, system-ui, -apple-system, 'Segoe UI', sans-serif";
+  D.F = F;
+  D.cl = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  D.ease = function(t){ t = D.cl(t, 0, 1); return t * t * (3 - 2 * t); };
+  D.rgb = function(h){ if (h.indexOf("rgb") === 0) return h.replace(/[^0-9.,]/g, "").split(",").map(Number); h = h.replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; };
+  /* éclaircit (f > 0) ou assombrit (f < 0) une couleur hex */
+  D.sh = function(h, f, a){ var c = D.rgb(h), t = f > 0 ? 255 : 0, k = Math.abs(f); return "rgba(" + Math.round(c[0] + (t - c[0]) * k) + "," + Math.round(c[1] + (t - c[1]) * k) + "," + Math.round(c[2] + (t - c[2]) * k) + "," + (a == null ? 1 : a) + ")"; };
+  D.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  /* texte : o = {s: taille, w: graisse, c: couleur, a: alignement, b: ligne de base, halo: couleur, mono, it} */
+  D.T = function(ctx, s, x, y, o){
+    o = o || {}; ctx.save(); var sz = Math.max(11, o.s || 12);
+    ctx.font = (o.it ? "italic " : "") + (o.w || 700) + " " + sz + "px " + (o.mono ? "'JetBrains Mono', ui-monospace, monospace" : F);
+    ctx.textAlign = o.a || "center"; ctx.textBaseline = o.b || "middle";
+    if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = o.c || "#0f1b2d"; ctx.fillText(s, x, y); ctx.restore();
+  };
+  D.tw = function(ctx, s, size, w){ ctx.save(); ctx.font = (w || 700) + " " + Math.max(11, size) + "px " + F; var m = ctx.measureText(s).width; ctx.restore(); return m; };
+  /* étiquette sobre : texte sombre sur blanc 85 %, sans liseré ; renvoie la largeur */
+  D.tag = function(ctx, txt, x, y, o){
+    o = o || {}; var sz = Math.max(11, o.s || 11.5), w = D.tw(ctx, txt, sz, o.w || 800) + 14, h = sz + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+    D.T(ctx, txt, x0 + w / 2, y + 0.5, {s: sz, w: o.w || 800, c: o.c || "#1d2a3a"}); return w;
+  };
+  /* cartouche blanc avec ombre portée */
+  D.card = function(ctx, x, y, w, h, o){
+    o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sa == null ? 0.18 : o.sa) + ")"; ctx.shadowBlur = o.blur == null ? 12 : o.blur; ctx.shadowOffsetY = 3;
+    D.rr(ctx, x, y, w, h, o.r == null ? 10 : o.r); ctx.fillStyle = o.fill || "rgba(255,255,255,.95)"; ctx.fill();
+    ctx.shadowColor = "transparent"; if (o.stroke !== false){ ctx.lineWidth = o.lw || 1; ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.stroke(); }
+    ctx.restore();
+  };
+  D.shadow = function(ctx, x, y, rx, ry, a){ ctx.save(); var g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? 0.28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)"); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  /* sphère ombrée */
+  D.ball = function(ctx, x, y, r, col, a){
+    ctx.save(); if (a != null) ctx.globalAlpha = a;
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); g.addColorStop(0, D.sh(col, 0.6)); g.addColorStop(0.55, col); g.addColorStop(1, D.sh(col, -0.42));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+  };
+  D.cap = function(ctx, x1, y1, x2, y2, w, col){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore(); };
+  /* personnage debout, pieds en (x, y), hauteur h, lumière venant de la gauche. o = {shirt, pants, skin, hair, long, child, grey, alpha} */
+  D.person = function(ctx, x, y, h, o){
+    o = o || {}; ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    var ch = !!o.child, hr = h * (ch ? 0.106 : 0.072), legH = h * (ch ? 0.33 : 0.46), torH = h * (ch ? 0.31 : 0.3), sw = h * (ch ? 0.135 : 0.115);
+    var hip = y - legH, sho = hip - torH, hy = sho - hr * 1.12, skin = o.skin || "#e8b996", shirt = o.shirt || "#3d6fb6", pants = o.pants || "#2d3a4f";
+    D.shadow(ctx, x + h * 0.03, y, h * 0.2, h * 0.035, 0.34);
+    /* jambes et chaussures */
+    var lw = sw * 0.6, gp = ctx.createLinearGradient(x - sw, 0, x + sw, 0); gp.addColorStop(0, D.sh(pants, 0.2)); gp.addColorStop(0.55, pants); gp.addColorStop(1, D.sh(pants, -0.35));
+    D.cap(ctx, x - sw * 0.36, hip + lw * 0.3, x - sw * 0.4, y - lw * 0.45, lw, gp); D.cap(ctx, x + sw * 0.36, hip + lw * 0.3, x + sw * 0.4, y - lw * 0.45, lw, gp);
+    ctx.fillStyle = "#2a221d"; ctx.beginPath(); ctx.ellipse(x - sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.ellipse(x + sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.fill();
+    /* bras, mains */
+    var aw = sw * 0.44, gs = ctx.createLinearGradient(x - sw * 1.3, 0, x + sw * 1.3, 0); gs.addColorStop(0, D.sh(shirt, 0.22)); gs.addColorStop(0.5, shirt); gs.addColorStop(1, D.sh(shirt, -0.38));
+    D.cap(ctx, x - sw * 0.84, sho + sw * 0.42, x - sw * 1.0, hip - torH * 0.02, aw, gs); D.cap(ctx, x + sw * 0.84, sho + sw * 0.42, x + sw * 1.0, hip - torH * 0.02, aw, gs);
+    var gk = function(px){ var g = ctx.createRadialGradient(px - aw * 0.2, hip - aw * 0.1, 0, px, hip + aw * 0.1, aw * 0.6); g.addColorStop(0, D.sh(skin, 0.15)); g.addColorStop(1, D.sh(skin, -0.25)); return g; };
+    ctx.fillStyle = gk(x - sw * 1.02); ctx.beginPath(); ctx.ellipse(x - sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = gk(x + sw * 1.02); ctx.beginPath(); ctx.ellipse(x + sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    /* torse aux épaules arrondies */
+    ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho); ctx.quadraticCurveTo(x - sw * 1.02, sho - sw * 0.02, x - sw * 1.0, sho + sw * 0.5);
+    ctx.lineTo(x - sw * 0.84, hip + 2); ctx.quadraticCurveTo(x, hip + sw * 0.2, x + sw * 0.84, hip + 2); ctx.lineTo(x + sw * 1.0, sho + sw * 0.5); ctx.quadraticCurveTo(x + sw * 1.02, sho - sw * 0.02, x + sw * 0.3, sho); ctx.closePath();
+    ctx.fillStyle = gs; ctx.fill();
+    ctx.strokeStyle = D.sh(shirt, -0.3, 0.6); ctx.lineWidth = Math.max(0.8, sw * 0.05); ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho + 1); ctx.quadraticCurveTo(x, sho + sw * 0.32, x + sw * 0.3, sho + 1); ctx.stroke();
+    /* cou */
+    var gn = ctx.createLinearGradient(x - hr * 0.35, 0, x + hr * 0.35, 0); gn.addColorStop(0, D.sh(skin, -0.05)); gn.addColorStop(1, D.sh(skin, -0.35)); ctx.fillStyle = gn; D.rr(ctx, x - hr * 0.33, hy + hr * 0.6, hr * 0.66, sho - hy - hr * 0.45, hr * 0.15); ctx.fill();
+    /* tête */
+    var gh = ctx.createRadialGradient(x - hr * 0.4, hy - hr * 0.35, hr * 0.1, x + hr * 0.1, hy, hr * 1.15); gh.addColorStop(0, D.sh(skin, 0.28)); gh.addColorStop(0.6, skin); gh.addColorStop(1, D.sh(skin, -0.3));
+    ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(x, hy, hr * 0.84, hr, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = D.sh(skin, -0.15); ctx.beginPath(); ctx.ellipse(x + hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.ellipse(x - hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.fill();
+    /* cheveux en volume */
+    var hc = o.grey ? "#b9b4ad" : (o.hair || "#3b2a20"), ghc = ctx.createRadialGradient(x - hr * 0.35, hy - hr * 0.9, hr * 0.05, x, hy - hr * 0.3, hr * 1.2); ghc.addColorStop(0, D.sh(hc, 0.35)); ghc.addColorStop(0.5, hc); ghc.addColorStop(1, D.sh(hc, -0.4));
+    ctx.fillStyle = ghc;
+    if (o.long){ ctx.beginPath(); ctx.moveTo(x - hr * 0.95, hy + hr * 1.3); ctx.quadraticCurveTo(x - hr * 1.15, hy - hr * 0.4, x - hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x, hy - hr * 1.3, x + hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x + hr * 1.15, hy - hr * 0.4, x + hr * 0.95, hy + hr * 1.3); ctx.lineTo(x + hr * 0.62, hy + hr * 1.3); ctx.quadraticCurveTo(x + hr * 0.75, hy - hr * 0.2, x + hr * 0.2, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.5, hy - hr * 0.35, x - hr * 0.62, hy + hr * 1.3); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(x - hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x - hr * 0.98, hy - hr * 1.15, x + hr * 0.1, hy - hr * 1.08); ctx.quadraticCurveTo(x + hr * 0.98, hy - hr * 0.95, x + hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x + hr * 0.6, hy - hr * 0.45, x - hr * 0.1, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.6, hy - hr * 0.4, x - hr * 0.86, hy + hr * 0.05); ctx.closePath(); ctx.fill(); }
+    /* visage */
+    ctx.fillStyle = "#1d2430"; ctx.beginPath(); ctx.arc(x - hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.arc(x + hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.fill();
+    if (hr > 5){ ctx.strokeStyle = D.sh(skin, -0.45); ctx.lineWidth = Math.max(0.8, hr * 0.07); ctx.beginPath(); ctx.arc(x, hy + hr * 0.32, hr * 0.24, 0.6, 2.54); ctx.stroke(); }
+    ctx.restore();
+    return {head: hy - hr, top: hy - hr * 1.15, hr: hr, sw: sw, chest: sho + torH * 0.35};
+  };
+  return D;
+})();
+/*B6S-LIB-END*/
 (function(){
 var B = window.B6;
 
@@ -139,46 +220,123 @@ SFA.sim({
   id: "b6-c05-profil", ch: "c05", tag: "Enquête",
   titre: "Profil ADN : combien de marqueurs faut-il pour accuser ?",
   resume: "Compare l'ADN d'une scène de crime avec quatre suspects locus par locus et calcule la probabilité d'une coïncidence.",
-  but: "Chaque colonne est un locus (marqueur de répétitions). Augmente le nombre de loci comparés : les suspects dont le profil diffère sont écartés ; la probabilité qu'une personne prise au hasard ait ce profil diminue par produit. Valeurs illustratives, simplifiées.",
+  but: "Au laboratoire de police scientifique, le gel posé sur la table à UV compare l'ADN trouvé sur la scène de crime à celui de quatre suspects. Chaque zone du gel est un locus (marqueur à répétitions) : deux bandes par personne, une par allèle. Augmente le nombre de loci analysés : le gel s'allonge, et un suspect est exclu dès qu'un locus diffère. Fais glisser la loupe sur le gel pour lire les allèles. Valeurs illustratives, simplifiées.",
   aRetenir: "Un seul marqueur ne suffit jamais : beaucoup de personnes partagent le même génotype. En comparant n marqueurs indépendants, on multiplie les fréquences génotypiques : la probabilité d'une coïncidence chute de façon exponentielle. Une seule différence suffit à exclure une personne ; une concordance ne fait que la maintenir parmi les suspects.",
-  piege: "Confusion classique : « la probabilité qu'un innocent ait ce profil est de 1 sur 10 millions » n'est pas « la probabilité que ce suspect soit innocent est de 1 sur 10 millions ». Dans une ville d'un million d'habitants, on attend encore 0,7 coïncidence avec 6 marqueurs : il faut tenir compte de la population concernée et de l'ensemble des preuves. Les apparentés ont des profils proches.",
+  piege: "Confusion classique : avec 6 marqueurs, « la probabilité qu'un innocent ait ce profil est de 1 sur 1,5 million » n'est pas « la probabilité que ce suspect soit innocent est de 1 sur 1,5 million ». Dans une ville d'un million d'habitants, on attend encore environ 0,7 personne au même profil : il faut tenir compte de la population concernée et de l'ensemble des preuves. Les apparentés ont des profils proches.",
   build: function(k, S){
-    var c = k.canvas(500), P = S.draw.palette;
-    var n = k.slider("Marqueurs (loci) comparés", 1, 8, 1, 3, "");
+    var D = window.B6S, mob = window.innerWidth < 760;
+    var c = k.canvas(0, {ratio: mob ? 1.62 : 0.98});
+    var n = k.slider("Marqueurs (loci) comparés", 1, 8, 1, 3, "", function(v){ if (v > nPrev) mig = T; nPrev = v; });
     var pop = k.select("Population concernée", [[1e4, "10 000 personnes"], [1e5, "100 000 personnes"], [1e6, "1 million de personnes"], [1e7, "10 millions de personnes"]], 1e6);
     var ro = k.readouts(["Probabilité d'une coïncidence", "Coïncidences attendues dans la population", "Suspects non exclus"]);
     var note = k.note("", "");
     var FR = [0.09, 0.12, 0.07, 0.11, 0.10, 0.08, 0.13, 0.09];
     var scene = ["14/16", "9/11", "12/12", "8/10", "18/20", "15/15", "7/9", "22/24"];
-    var sus = [["Suspect A", scene.slice()], ["Suspect B", ["14/16", "9/11", "12/12", "8/10", "18/20", "15/15", "7/8", "22/23"]],
-      ["Suspect C", ["14/16", "9/11", "11/12", "8/10", "18/19", "15/16", "7/9", "21/24"]], ["Suspect D", ["14/15", "9/10", "12/12", "8/9", "17/20", "15/15", "9/9", "22/25"]]];
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, nn = n.value, lw = 56, cw = (c.W - lw - 6) / 8, y0 = 24, rh = 38, i, j;
-      for (j = 0; j < 8; j++) S.draw.text(c, "L" + (j + 1), lw + cw * (j + 0.5), 12, {size: 12, color: j < nn ? P.ink : P.grey});
-      var rows = [["Scène", scene]].concat(sus.map(function(s0, q){ return ["Susp. " + "ABCD"[q], s0[1]]; })), alive = 0;
-      rows.forEach(function(rw, q){
-        var y = y0 + q * rh, ex = false;
-        S.draw.text(c, rw[0], 4, y + rh / 2, {align: "left", size: 12, color: q === 0 ? P.red : P.ink});
-        for (j = 0; j < 8; j++){
-          var m = q === 0 || rw[1][j] === scene[j], used = j < nn; if (used && !m) ex = true;
-          ctx.fillStyle = !used ? "#f1f3f6" : q === 0 ? "#fde8e6" : m ? "#e0f0e6" : "#f6d2cf"; ctx.fillRect(lw + cw * j + 1, y + 1, cw - 2, rh - 2);
-          var al = rw[1][j].split("/"); S.draw.text(c, al[0], lw + cw * (j + 0.5), y + rh / 2 - 8, {size: 12, color: used ? P.ink : "#a8b1bd", weight: 600}); S.draw.text(c, al[1], lw + cw * (j + 0.5), y + rh / 2 + 8, {size: 12, color: used ? P.ink : "#a8b1bd", weight: 600});
-        }
-        if (q > 0){ if (!ex) alive++; }
-      });
-      var yy = y0 + 5 * rh + 4;
-      var prob = 1; for (i = 0; i < nn; i++) prob *= FR[i];
-      var exp = prob * pop.value;
-      /* courbe des coïncidences attendues */
-      var ax = S.draw.axes(c, {x0: 0, x1: 8, y0: -5, y1: 7, stepX: 1, stepY: 2, t: yy + 26, b: 34, yl: "log₁₀(coïncidences attendues)", l: 44});
-      S.draw.text(c, "Coïncidences attendues (loci 1 à 8)", c.W / 2, yy + 10, {size: 12, color: P.grey});
-      S.draw.line(c, ax.L, ax.Y(0), ax.R, ax.Y(0), P.green, 1.4, [4, 4]); S.draw.text(c, "1 coïncidence", ax.R - 4, ax.Y(0) - 9, {size: 12, color: P.green, align: "right"});
-      ctx.strokeStyle = P.acc; ctx.lineWidth = 2.6; ctx.beginPath(); var cp = 1;
-      for (i = 0; i <= 8; i++){ if (i > 0) cp *= FR[i - 1]; var v = Math.log10(cp * pop.value); if (i === 0) ctx.moveTo(ax.X(i), ax.Y(v)); else ctx.lineTo(ax.X(i), ax.Y(v)); } ctx.stroke();
-      S.draw.dot(c, ax.X(nn), ax.Y(Math.log10(exp)), 6, P.red);
-      var inv = 1 / prob; ro.set(0, "1 sur " + (inv < 1e9 ? Math.round(inv).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") : S.sci(inv, 2))); ro.set(1, exp >= 100 ? S.fmt(exp, 0) : S.sci(exp, 2)); ro.set(2, alive + " sur 4");
-      note.set(exp >= 1 ? "Avec " + nn + " marqueur(s), on attend encore environ " + (exp >= 100 ? S.fmt(exp, 0) : S.fmt(exp, 1)) + " personne(s) au même profil dans la population : une concordance prouve très peu." : "Avec " + nn + " marqueurs, on attend moins d'une coïncidence dans cette population : le profil devient très discriminant (sauf pour des apparentés).", exp >= 1 ? "warn" : "ok");
+    var lanes = [["Scène", scene], ["A", scene.slice()], ["B", ["14/16", "9/11", "12/12", "8/10", "18/20", "15/15", "7/8", "22/23"]],
+      ["C", ["14/16", "9/11", "11/12", "8/10", "18/19", "15/16", "7/9", "21/24"]], ["D", ["14/15", "9/10", "12/12", "8/9", "17/20", "15/15", "9/9", "22/25"]]];
+    var POPN = {"10000": "10 000", "100000": "100 000", "1000000": "1 million", "10000000": "10 millions"};
+    var T = 0, nPrev = n.value, mig = -9, loupe = {li: 3, zi: 2, x: -1, y: 0, free: false, tour: true}, drag = false, geo = null;
+    function grp(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+    function sciT(v){ var e = Math.floor(Math.log10(v)), mt = Math.round(v / Math.pow(10, e)); if (mt >= 10){ mt = 1; e++; } return mt + "·10" + String(e).split("").map(function(d){ return d === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]; }).join(""); }
+    function center(li, zi){ return [geo.gx + geo.lw * (li + 0.5), geo.gy + 12 + geo.zh * (zi + 0.5)]; }
+    c.pointer(function(t, p){
+      if (!geo) return;
+      if (t === "down"){ drag = true; loupe.free = true; loupe.tour = false; loupe.dx = Math.hypot(p.x - loupe.x, p.y - loupe.y) < geo.R + 20 ? loupe.x - p.x : 0; loupe.dy = loupe.dx ? loupe.y - p.y : 0; if (!loupe.dx){ loupe.x = p.x; loupe.y = p.y; } }
+      if (t === "drag" && drag){ loupe.x = D.cl(p.x + loupe.dx, 10, c.W - 10); loupe.y = D.cl(p.y + loupe.dy, 10, c.H - 10); }
+      if (t === "up" && drag){ drag = false; /* la loupe se cale sur la case la plus proche : le cadre agrandi y tient en entier */
+        loupe.li = D.cl(Math.floor((loupe.x - geo.gx) / geo.lw), 0, 4); loupe.zi = D.cl(Math.floor((loupe.y - geo.gy - 12) / geo.zh), 0, geo.zones - 1); loupe.free = false; }
     });
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, nn = n.value, i, j;
+      c.clear();
+      var prob = 1; for (i = 0; i < nn; i++) prob *= FR[i];
+      var exp = prob * pop.value, inv = 1 / prob;
+      /* laboratoire sombre */
+      var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1a2130"); bg.addColorStop(0.55, "#232b3b"); bg.addColorStop(1, "#141a24"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      /* bandeau : le chiffre-chute */
+      var bh0 = mob ? 66 : 58; D.card(ctx, 10, 8, W - 20, bh0, {r: 10, fill: "rgba(255,255,255,.95)", stroke: false});
+      D.T(ctx, nn + (nn > 1 ? " loci" : " locus") + " : 1 personne sur " + (inv < 1e9 ? grp(inv) : S.fmt(inv / 1e9, 1) + " milliard") + " a ce profil", 22, 22, {s: 11, w: 700, c: "#5f6b7a", a: "left"});
+      var tiny = exp < 0.01, bigTxt = tiny ? "moins de 1" : "≈ " + (exp >= 10 ? grp(exp) : S.fmt(exp, exp >= 1 ? 1 : 2)), wb = D.tw(ctx, bigTxt, 24, 800), col = exp >= 1 ? "#b4432f" : "#24775a";
+      D.T(ctx, bigTxt, 22, 8 + bh0 - 19, {s: 24, w: 800, c: col, a: "left"});
+      var pre = tiny ? "personne (≈ " + sciT(exp) + ")" : "personne" + (exp >= 2 ? "s ont" : " a") + " ce profil", tail = pre + " sur " + POPN[String(pop.value)];
+      if (32 + wb + D.tw(ctx, tail, 12, 800) < W - 20) D.T(ctx, tail, 32 + wb, 8 + bh0 - 18, {s: 12, w: 800, c: "#13233a", a: "left"});
+      else { D.T(ctx, pre, 32 + wb, 8 + bh0 - 26, {s: 11, w: 800, c: "#13233a", a: "left"}); D.T(ctx, "sur " + POPN[String(pop.value)], 32 + wb, 8 + bh0 - 12, {s: 11, w: 800, c: "#13233a", a: "left"}); }
+      /* table à UV : la zone de gel grandit avec le nombre de loci */
+      var gx = W * (mob ? 0.06 : 0.12), gw = W - 2 * gx, gy = bh0 + (mob ? 70 : 56), gelMax = H - gy - (mob ? 130 : 140) - 76, zones = Math.min(8, nn + 1), zh = Math.min(62, (gelMax - 14) / zones), gh = zones * zh + 14;
+      var lw = gw / 5, R = mob ? 52 : 58; geo = {gx: gx, gy: gy, lw: lw, zh: zh, zones: zones, R: R};
+      D.shadow(ctx, gx + gw / 2, gy + gh + 34, gw * 0.62, 14, 0.5);
+      var gbox = ctx.createLinearGradient(gx - 18, 0, gx + gw + 18, 0); gbox.addColorStop(0, "#4b5463"); gbox.addColorStop(0.5, "#5d6676"); gbox.addColorStop(1, "#3c4452"); ctx.fillStyle = gbox; D.rr(ctx, gx - 18, gy - 14, gw + 36, gh + 42, 10); ctx.fill();
+      ctx.fillStyle = "#2a303b"; D.rr(ctx, gx - 18, gy + gh + 12, gw + 36, 16, 6); ctx.fill();
+      var flick = 0.92 + 0.08 * Math.sin(T * 7) * Math.sin(T * 3.1);
+      var guv = ctx.createRadialGradient(gx + gw / 2, gy + gh / 2, 10, gx + gw / 2, gy + gh / 2, gw * 0.8); guv.addColorStop(0, "rgba(120,70,210," + (0.95 * flick) + ")"); guv.addColorStop(1, "rgba(48,22,110," + flick + ")");
+      ctx.fillStyle = guv; D.rr(ctx, gx - 6, gy - 6, gw + 12, gh + 14, 6); ctx.fill();
+      ctx.fillStyle = "rgba(30,10,60,.55)"; D.rr(ctx, gx, gy, gw, gh, 4); ctx.fill();
+      var gl = ctx.createLinearGradient(gx, gy, gx + gw * 0.6, gy + gh); gl.addColorStop(0, "rgba(255,255,255,.12)"); gl.addColorStop(0.4, "rgba(255,255,255,0)"); ctx.fillStyle = gl; ctx.fillRect(gx, gy, gw, gh);
+      var excl = [false, false, false, false, false], firstX = [-1, -1, -1, -1, -1];
+      for (i = 1; i < 5; i++) for (j = 0; j < nn; j++) if (lanes[i][1][j] !== scene[j]){ excl[i] = true; if (firstX[i] < 0) firstX[i] = j; }
+      for (i = 0; i < 5; i++){ var lx = gx + lw * (i + 0.5);
+        ctx.fillStyle = "rgba(10,0,25,.8)"; ctx.fillRect(lx - lw * 0.32, gy + 3, lw * 0.64, 5);
+        var rowY = mob ? (i % 2 ? gy - 39 : gy - 22) : gy - 23;
+        D.T(ctx, i === 0 ? "Scène" : (mob ? "Susp. " : "Suspect ") + lanes[i][0], lx, mob ? gy - 56 : gy - 40, {s: 11, w: 800, c: i === 0 ? "#ffb0a0" : excl[i] ? "#8a95a3" : "#e8f1f7"});
+        if (i === 0) D.T(ctx, "trace", lx, rowY, {s: 11, w: 700, c: "#c99a90"});
+        else { var txt = excl[i] ? "exclu (L" + (firstX[i] + 1) + ")" : "compatible", tw = D.tw(ctx, txt, 11, 800) + 8;
+          D.rr(ctx, lx - tw / 2, rowY - 9, tw, 17, 8.5); ctx.fillStyle = excl[i] ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.88)"; ctx.fill();
+          D.T(ctx, txt, lx, rowY, {s: 11, w: 800, c: excl[i] ? "#ffb0a6" : "#1e5a3c"}); }
+      }
+      var tMig = D.ease((T - mig) / 0.9);
+      for (j = 0; j < zones; j++){
+        var zy = gy + 12 + j * zh, used = j < nn, all = lanes.map(function(l){ return l[1][j].split("/").map(Number); }), mn = 99, mx = 0;
+        all.forEach(function(a){ mn = Math.min(mn, a[0], a[1]); mx = Math.max(mx, a[0], a[1]); }); mn -= 1; mx += 1;
+        D.T(ctx, "L" + (j + 1), gx - 8, zy + zh / 2, {s: 11, w: 800, c: used ? "#d9c8ff" : "#7d7898", a: "right"});
+        if (j){ ctx.strokeStyle = "rgba(200,170,255,.14)"; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(gx + 4, zy); ctx.lineTo(gx + gw - 4, zy); ctx.stroke(); ctx.setLineDash([]); }
+        for (i = 0; i < 5; i++){
+          var lx2 = gx + lw * (i + 0.5), al = all[i], bad = used && i > 0 && lanes[i][1][j] !== scene[j], bwid = lw * 0.58;
+          if (used) al.forEach(function(a, q){ if (q === 1 && al[1] === al[0]) return;
+            var fy = zy + 6 + (mx - a) / (mx - mn) * (zh - 12), yy = j === nn - 1 && T - mig < 0.9 ? gy + 6 + (fy - gy - 6) * tMig : fy;
+            ctx.save(); ctx.globalAlpha = used ? 1 : 0.22; ctx.shadowColor = "rgba(255,190,150,.9)"; ctx.shadowBlur = used ? 10 : 0;
+            var gbd = ctx.createLinearGradient(0, yy - 2.5, 0, yy + 2.5); gbd.addColorStop(0, "rgba(255,190,150,.7)"); gbd.addColorStop(0.5, "rgba(255,242,228,1)"); gbd.addColorStop(1, "rgba(255,190,150,.7)");
+            ctx.fillStyle = gbd; D.rr(ctx, lx2 - bwid / 2, yy - 2.4, bwid, 4.8, 2.4); ctx.fill(); ctx.restore(); });
+          if (bad){ ctx.strokeStyle = "#ff6a5a"; ctx.lineWidth = 1.2; D.rr(ctx, lx2 - lw * 0.4, zy + 2, lw * 0.8, zh - 4, 4); ctx.stroke(); }
+          else if (used && i > 0) D.T(ctx, "✓", lx2 + bwid / 2 + 6, zy + zh / 2, {s: 11, w: 800, c: "#7fe3a7", a: "left"});
+        }
+        if (!used){ ctx.fillStyle = "rgba(20,12,40,.55)"; ctx.fillRect(gx + 1, zy + 1, gw - 2, zh - 2); D.tag(ctx, "locus suivant : pas encore analysé", gx + gw / 2, zy + zh / 2, {s: 11, bg: "rgba(40,28,70,.95)", c: "#d9c8ff"}); }
+      }
+      var span = nn * zh, sy = gy + 12 + ((T * 0.45) % 1) * span; var gsc = ctx.createLinearGradient(0, sy - 10, 0, sy + 10); gsc.addColorStop(0, "rgba(120,255,200,0)"); gsc.addColorStop(0.5, "rgba(120,255,200,.3)"); gsc.addColorStop(1, "rgba(120,255,200,0)"); ctx.fillStyle = gsc; ctx.fillRect(gx + 2, sy - 10, gw - 4, 20);
+      /* loupe ×1,3, calée sur une case */
+      loupe.zi = Math.min(loupe.zi, zones - 1);
+      if (loupe.tour){ loupe.li = (3 + Math.floor(T / 1.8)) % 5; loupe.zi = Math.min(2, nn - 1); }
+      if (!loupe.free){ var cc = center(loupe.li, loupe.zi); if (loupe.x < 0){ loupe.x = cc[0]; loupe.y = cc[1]; } loupe.x += (cc[0] - loupe.x) * 0.12; loupe.y += (cc[1] - loupe.y) * 0.12; }
+      var zLoc = D.cl(Math.floor((loupe.y - gy - 12) / zh), 0, zones - 1), Z = 1.6, dpr = c.cv.width / W;
+      var sy2 = gy + gh + 46, lo = 8 + bh0 + 6 + R, hi = sy2 - 14 - R - 22; if (hi < lo){ lo = hi = (lo + hi) / 2; }
+      loupe.y = D.cl(loupe.y, lo, hi);
+      D.T(ctx, "Allèles (nombre de répétitions) au locus " + (zLoc + 1) + (zLoc >= nn ? " (pas encore analysé)" : ""), gx - 8, sy2 - 18, {s: 11, w: 800, c: "#b9c4d2", a: "left"});
+      for (i = 0; i < 5; i++){ var s2 = lanes[i][1][zLoc], lx4 = gx + lw * (i + 0.5), tw2 = D.tw(ctx, s2, mob ? 11 : 12, 800) + 12;
+        ctx.fillStyle = "rgba(255,255,255,.88)"; D.rr(ctx, lx4 - tw2 / 2, sy2 - 9, tw2, 19, 5); ctx.fill(); D.T(ctx, s2, lx4, sy2 + 0.5, {s: mob ? 11 : 12, w: 800, c: i === 0 || s2 === scene[zLoc] || zLoc >= nn ? "#1d2a3a" : "#b4321f", mono: true}); }
+      ctx.save(); ctx.beginPath(); ctx.arc(loupe.x, loupe.y, R, 0, 6.2832); ctx.clip();
+      try { ctx.drawImage(c.cv, (loupe.x - R / Z) * dpr, (loupe.y - R / Z) * dpr, 2 * R / Z * dpr, 2 * R / Z * dpr, loupe.x - R, loupe.y - R, 2 * R, 2 * R); } catch (e){}
+      var gls = ctx.createRadialGradient(loupe.x - R * 0.4, loupe.y - R * 0.5, 2, loupe.x, loupe.y, R); gls.addColorStop(0, "rgba(255,255,255,.22)"); gls.addColorStop(0.5, "rgba(255,255,255,0)"); gls.addColorStop(1, "rgba(0,0,0,.2)"); ctx.fillStyle = gls; ctx.fillRect(loupe.x - R, loupe.y - R, 2 * R, 2 * R);
+      ctx.restore();
+      var ha = 0.8, hx = loupe.x + Math.cos(ha) * R, hy = loupe.y + Math.sin(ha) * R;
+      D.cap(ctx, hx + 4, hy + 4, hx + Math.cos(ha) * 34, hy + Math.sin(ha) * 34, 11, "#1b1f27"); D.cap(ctx, hx + 6, hy + 5, hx + Math.cos(ha) * 32, hy + Math.sin(ha) * 32, 5, "#4a5160");
+      ctx.lineWidth = 6; var grim = ctx.createLinearGradient(loupe.x - R, loupe.y - R, loupe.x + R, loupe.y + R); grim.addColorStop(0, "#d9dde3"); grim.addColorStop(0.5, "#7d8694"); grim.addColorStop(1, "#c4cad2"); ctx.strokeStyle = grim; ctx.beginPath(); ctx.arc(loupe.x, loupe.y, R + 2, 0, 6.2832); ctx.stroke();
+      /* courbe : personnes attendues au même profil selon le nombre de loci */
+      var cy0 = sy2 + 20, curveH = H - cy0 - 8; D.card(ctx, 10, cy0, W - 20, curveH, {r: 10, fill: "rgba(255,255,255,.95)", stroke: false});
+      D.T(ctx, "Personnes au même profil (échelle log.)", 20, cy0 + 13, {s: 11, w: 800, c: "#5f6b7a", a: "left"});
+      var L = 48, Rr = W - 24, Tt = cy0 + 30, Bb = cy0 + curveH - 20, X = function(v){ return L + (v - 1) / 7 * (Rr - L); }, Y = function(e){ return Bb - (D.cl(e, -5, 6) + 5) / 11 * (Bb - Tt); };
+      [[6, "10⁶"], [3, "10³"], [0, "1"], [-3, "10⁻³"]].forEach(function(tk){ ctx.save(); if (tk[0] === 0){ ctx.setLineDash([4, 4]); ctx.strokeStyle = "#24775a"; ctx.lineWidth = 1.2; } else { ctx.strokeStyle = "#e3e7ec"; ctx.lineWidth = 1; } ctx.beginPath(); ctx.moveTo(L, Y(tk[0])); ctx.lineTo(Rr, Y(tk[0])); ctx.stroke(); ctx.restore();
+        D.T(ctx, tk[1], L - 6, Y(tk[0]), {s: 11, w: 800, c: tk[0] === 0 ? "#24775a" : "#8a95a3", a: "right"}); });
+      D.T(ctx, "1 personne", Rr, Y(0) - 9, {s: 11, w: 800, c: "#24775a", a: "right"});
+      D.T(ctx, "1 locus", L, Bb + 11, {s: 11, w: 700, c: "#8a95a3", a: "left"}); D.T(ctx, "8 loci", Rr, Bb + 11, {s: 11, w: 700, c: "#8a95a3", a: "right"});
+      ctx.strokeStyle = "#1f4b9e"; ctx.lineWidth = 2.2; ctx.beginPath(); var cp = 1;
+      for (i = 1; i <= 8; i++){ cp *= FR[i - 1]; var v = Math.log10(cp * pop.value); if (i === 1) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v)); } ctx.stroke();
+      S.draw.glow(c, X(nn), Y(Math.log10(exp)), 12, col, 0.45); D.ball(ctx, X(nn), Y(Math.log10(exp)), 5, col);
+      var alive = excl.slice(1).filter(function(e){ return !e; }).length;
+      ro.set(0, "1 sur " + (inv < 1e9 ? grp(inv) : S.sci(inv, 2))); ro.set(1, exp >= 100 ? grp(exp) : S.sci(exp, 2)); ro.set(2, alive + " sur 4");
+      note.set(exp >= 1 ? "Avec " + nn + " marqueur" + (nn > 1 ? "s" : "") + ", on attend encore environ " + (exp >= 100 ? grp(exp) : S.fmt(exp, 1)) + " personne" + (exp >= 2 ? "s" : "") + " au même profil dans la population : une concordance prouve très peu." : "Avec " + nn + " marqueurs, on attend moins d'une coïncidence dans cette population : le profil devient très discriminant (sauf pour des apparentés).", exp >= 1 ? "warn" : "ok");
+    }
+    k.draw(render);
+    var L0 = k.loop(function(dt){ T += dt; render(); });
+    L0.play();
   }
 });
 })();

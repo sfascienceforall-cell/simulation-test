@@ -25,11 +25,21 @@ Le plus récent est en haut de chaque section.
 0octies. **Audit de qualité des 1254 simulations (11/12)** : fait, résultats dans `audit/qualite-2026-12-11/` (un fichier par cours)
    et dans le Sheet « Audit des simulations SFA (11/12/2026) ». 213 correctes, 703 à améliorer, 338 à refaire.
    Le plus faible : le lycée (bio, chimie, physique), les anciennes pages `chimie/<id>/`, chimie BA1 uc-c01…c10.
-   **Refonte, vague 1 (lancée le 11/12, « vasy » d'Enzo)** : 21 simulations « à refaire » en trois lots
+   **Refonte, vague 1 : EN LIGNE le 11/12** (3 tours de commentateurs, vérificateur, relecteur scientifique). 21 simulations en trois lots
    (`refonte-bio-term` : b6-c05-profil, b6-c02-explosion, b6-c02-produit, b6-c08-domaine, b6-c10-perturbation, b6-c04-depistage, b6-c04-risque ;
    `refonte-bio-prem` : b5-c06-bandelette, b4-c08-genome, b5-c10-teratogenes, b5-c10-jumeaux, b5-c08-puberte, b5-c08-gametogenese, b5-c07-nondisjonction ;
    `refonte-chimie-a` : c3-c04-mystere, c3-c09-eaux, c3-c08-familles, c4-c01-atelier, c4-c03-centesimale, c4-c05-combustibles, c4-c07-rendement).
-   Ensuite : le reste des 143 « à refaire » de bio et chimie lycée, puis la physique lycée (47), les maths lycée (45), les anciennes pages chimie (17).
+   Reels à refaire : les 21 (scènes entièrement nouvelles). Ce qui change à l'ouverture : démos automatiques (bandelette 3 cas → glycémie 3 g/L
+   affichée au départ ; puberté 6 → 18 ans ; tératogènes semaines 1 → 16 ; jumeaux j2/j5/j10/j13 ; explosion n 1 → 23 puis retour à 4 ;
+   domaine démo 1 indice ; perturbation 0,2 → 3 → 30 → 3 % ; mystère, familles, centésimale, eaux, atelier en défilement automatique) ;
+   risque : seed de départ 4 ; produit : 4e gène = forme des graines ; atelier : Al³⁺ + SO₄²⁻ ; eaux : dilution ÷ 100 ; trisomie 21 : courbe lissée
+   (35 ans → 1 sur 370) ; génome « tout ton corps » = cellules à noyau (≈ 3·10¹², ≈ 40 fois Terre–Soleil).
+   À trancher par Enzo : « conductibilité » (tout le chapitre c09 de chimie 3e, titre compris) → « conductivité » (programme français) ?
+   Titre proposé pour c3-c04-mystere : « Élément mystère : croise les indices pour le reconnaître ».
+   **Vague 2, à lancer** : les 6 défis restants en chimie (règle 7) : c3-c08-quiz, c3-c09-etalonnage, c4-c01-quiz, c4-c01-charges, c4-c03-balance,
+   c4-c07-burger ; puis le reste des « à refaire » de bio et chimie lycée (122), la physique lycée (47), les maths lycée (45), les anciennes pages chimie (17).
+   Leçons de la vague 1 : demander d'emblée le chiffre-clé en grand dans la scène, une démo dès l'ouverture, ≥ 11 px, canevas mobile ≤ 620 px,
+   style planche médicale pour le corps humain ; faire tourner chaque page 45 s avant publication (erreurs tardives).
    **Hors programme français, à trancher par Enzo avant de refaire** : c4-c03-hydrate, c5-c02-energie-liaison (Morse), c5-c06-hess,
    c6-c06-ion-commun, c6-c06-melange, c6-c06-selective, c6-c08-nernst, c4-c08-mer, b6-c09-competition.
    **Mode studio** (fond sombre, plein cadre, sans réglages, pour filmer des reels type « surface 3D ») : accepté par Enzo le 11/12, à faire

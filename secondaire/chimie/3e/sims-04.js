@@ -475,51 +475,277 @@ SFA.sim({
 
 
 /* ---------- 4 · Élément mystère ---------- */
+/* ---------- petite 3D faite main sur canevas 2D (refonte décembre 2026, même outil que le cours de Seconde) ---------- */
+function rnd3(seed){ var s = seed || 1; return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+function adaptH(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); }
+function ease(t){ t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+var V3 = (function(){
+  function rot(p, a, b){ var ca = Math.cos(a), sa = Math.sin(a), x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, y = p[1], cb = Math.cos(b), sb = Math.sin(b); return [x, y * cb - z * sb, y * sb + z * cb]; }
+  function proj(p, v, sc, cx, cy){ var r = rot(p, v.a, v.b), s = 1 / (1 - r[2] * (v.k == null ? 0.05 : v.k)); return {x:cx + r[0] * sc * s, y:cy - r[1] * sc * s, z:r[2], s:s}; }
+  function hex(h){ var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function shade(h, f){ var c = hex(h); function q(v){ v = f < 0 ? v * (1 + f) : v + (255 - v) * f; return Math.max(0, Math.min(255, Math.round(v))); } return "rgb(" + q(c[0]) + "," + q(c[1]) + "," + q(c[2]) + ")"; }
+  function rgba(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  /* sphère en volume : dégradé, bord sombre, reflet */
+  function ball(ctx, x, y, r, col, alpha){
+    if (!(r > 0.3)) return;
+    ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
+    var g = ctx.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04);
+    g.addColorStop(0, shade(col, .72)); g.addColorStop(.42, col); g.addColorStop(1, shade(col, -.5));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x - r * .36, y - r * .44, r * .2, r * .13, -0.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* liaison : petit cylindre (trait sombre + trait clair) */
+  function bond(ctx, a, b, w, col){
+    ctx.save(); ctx.lineCap = "round";
+    ctx.strokeStyle = col || "#7d8a9c"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = Math.max(1, w * .35); ctx.beginPath(); ctx.moveTo(a.x - w * .15, a.y - w * .15); ctx.lineTo(b.x - w * .15, b.y - w * .15); ctx.stroke();
+    ctx.restore();
+  }
+  function shadow(ctx, x, y, rx, ry, a){
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? .28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+  /* rotation de la vue à la souris : à appeler depuis c.pointer */
+  function orbit(v, type, p){
+    if (type === "down"){ v.lx = p.x; v.ly = p.y; }
+    else if (type === "drag" && v.lx != null){ v.a += (p.x - v.lx) * .012; v.b = Math.max(v.bmin == null ? -1.2 : v.bmin, Math.min(v.bmax == null ? 1.2 : v.bmax, v.b + (p.y - v.ly) * .01)); v.lx = p.x; v.ly = p.y; v.user = 3; }
+    else if (type === "up") v.lx = null;
+  }
+  var s3 = 1 / Math.sqrt(3);
+  var TET = [[s3, s3, s3], [s3, -s3, -s3], [-s3, s3, -s3], [-s3, -s3, s3]];
+  var TRI = [[0, 0, 1], [Math.sin(2.0944), 0, Math.cos(2.0944)], [Math.sin(4.1888), 0, Math.cos(4.1888)]];
+  var PYR = [[0, -.33, .94], [.816, -.33, -.47], [-.816, -.33, -.47]];
+  /* couleurs (proches des conventions CPK) et rayons d'affichage (Å, échelle du modèle) */
+  var COL = {H:"#eef2f6", C:"#4a5568", N:"#3358cc", O:"#d6392f", S:"#e2b11a", P:"#e8862a", Cl:"#38a852", F:"#8fd16a", Br:"#9a2a1c",
+    Na:"#8a4fd0", K:"#a061e0", Li:"#c08cf0", Ag:"#b9c0cb", Mg:"#5f9e3a", Ca:"#4f86b0", Zn:"#7d84b8", Ba:"#2fb8a8", Cu:"#c87a35", Fe:"#d0662f", Al:"#a3adbd", Pb:"#5d6270", NH4:"#3358cc"};
+  var RION = {Na:.9, K:1.08, Li:.72, Ag:.98, H:.38, Mg:.74, Ca:.92, Zn:.74, Ba:1.1, Cu:.74, Fe:.72, Al:.64, Pb:1.02, Cl:1.15, O:.95, S:1.15, F:.9, Br:1.22};
+  var RAT = {H:.3, C:.5, N:.52, O:.56, S:.6, P:.62, Cl:.66};
+  function hAt(o, L){ var n = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]), u = [o[0] / n, o[1] / n, o[2] / n], rf = Math.abs(u[1]) > .9 ? [1, 0, 0] : [0, 1, 0], dd = rf[0] * u[0] + rf[1] * u[1] + rf[2] * u[2], v = [rf[0] - dd * u[0], rf[1] - dd * u[1], rf[2] - dd * u[2]], m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); v = [v[0] / m, v[1] / m, v[2] / m]; /* angle X–O–H = 105° */ var ca = .2588, sa = .9659; return [o[0] + (ca * u[0] + sa * v[0]) * L, o[1] + (ca * u[1] + sa * v[1]) * L, o[2] + (ca * u[2] + sa * v[2]) * L]; }
+  function grp(center, dirs, out, d, hOn, dbl){
+    var atoms = [{p:[0, 0, 0], el:center}], bonds = [];
+    dirs.forEach(function(u, i){ atoms.push({p:[u[0] * d, u[1] * d, u[2] * d], el:out}); bonds.push([0, i + 1, (dbl || []).indexOf(i) >= 0 ? 2 : 1]); });
+    (hOn || []).forEach(function(i){ atoms.push({p:hAt(atoms[i + 1].p, .95), el:"H"}); bonds.push([i + 1, atoms.length - 1]); });
+    return {atoms:atoms, bonds:bonds};
+  }
+  /* un ion (entrée de C4.CAT ou C4.AN) → atomes et liaisons autour de son centre */
+  function ion(it){
+    var s = it.s, g;
+    if (s === "SO4") g = grp("S", TET, "O", 1.3, null, [2, 3]);
+    else if (s === "PO4") g = grp("P", TET, "O", 1.32, null, [3]);
+    else if (s === "SO3") g = grp("S", PYR, "O", 1.3, null, [0]);
+    else if (s === "NO3") g = grp("N", TRI, "O", 1.18, null, [0]);
+    else if (s === "CO3") g = grp("C", TRI, "O", 1.2, null, [0]);
+    else if (s === "HCO3") g = grp("C", TRI, "O", 1.2, [1], [0]);
+    else if (s === "NH4") g = grp("N", TET, "H", .95);
+    else if (s === "OH") g = {atoms:[{p:[0, 0, 0], el:"O"}, {p:[.55, .7, 0], el:"H"}], bonds:[[0, 1]]};
+    else if (s === "S2") g = {atoms:[{p:[-.95, 0, 0], el:"S"}, {p:[.95, 0, 0], el:"S"}], bonds:[[0, 1]]};
+    else if (s === "ClO") g = {atoms:[{p:[-.55, 0, 0], el:"Cl"}, {p:[.95, .2, 0], el:"O"}], bonds:[[0, 1]]};
+    else if (it.mol) g = {atoms:it.mol.atoms.map(function(a){ return {p:a.p, el:a.el}; }), bonds:it.mol.bonds};
+    else g = {atoms:[{p:[0, 0, 0], el:s, ion:true}], bonds:[]};
+    var R = 0;
+    g.atoms.forEach(function(a){ a.r = a.ion ? (RION[a.el] || .8) : (RAT[a.el] || .45); a.col = COL[a.el] || "#8a95a3"; R = Math.max(R, Math.sqrt(a.p[0] * a.p[0] + a.p[1] * a.p[1] + a.p[2] * a.p[2]) + a.r); });
+    g.R = R; g.poly = g.atoms.length > 1; return g;
+  }
+  /* positions d'équilibre d'un petit amas d'ions : attraction / répulsion de Coulomb + contact dur */
+  function relax(list, seed){
+    var n = list.length, P = [], V = [], rnd = rnd3(seed || 11), i, j, it;
+    if (n === 1) return [[0, 0, 0]];
+    for (i = 0; i < n; i++){ P.push([(rnd() - .5) * 4, (rnd() - .5) * 4, (rnd() - .5) * 4]); V.push([0, 0, 0]); }
+    for (it = 0; it < 700; it++){
+      var F = P.map(function(p){ return [-.04 * p[0], -.04 * p[1], -.04 * p[2]]; });
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++){
+        var d = [P[j][0] - P[i][0], P[j][1] - P[i][1], P[j][2] - P[i][2]], r = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || .01;
+        var r0 = list[i].R + list[j].R + .02, f = 3 * list[i].q * list[j].q / (r * r) + (r < r0 ? 40 * (r0 - r) : 0);
+        for (var a = 0; a < 3; a++){ var u = d[a] / r * f; F[i][a] -= u; F[j][a] += u; }
+      }
+      for (i = 0; i < n; i++) for (var b = 0; b < 3; b++){ V[i][b] = (V[i][b] + F[i][b] * .02) * .86; P[i][b] += Math.max(-.2, Math.min(.2, V[i][b])); }
+    }
+    var cg = [0, 0, 0]; P.forEach(function(p){ cg[0] += p[0] / n; cg[1] += p[1] / n; cg[2] += p[2] / n; });
+    return P.map(function(p){ return [p[0] - cg[0], p[1] - cg[1], p[2] - cg[2]]; });
+  }
+  /* rotation fixe (orientation propre de chaque ion polyatomique) */
+  function spin(p, a, b){ return rot(p, a, b); }
+  /* garde-fou : un rayon négatif (taille transitoire) ne doit jamais lever d'erreur */
+  function safe(ctx){ if (ctx.__safeR) return ctx; ctx.__safeR = true;
+    var a = ctx.arc, e = ctx.ellipse, t = ctx.arcTo;
+    ctx.arc = function(x, y, r, s, f, ccw){ return a.call(ctx, x, y, Math.max(0, r || 0), s, f, ccw); };
+    if (e) ctx.ellipse = function(x, y, rx, ry, rot, s, f, ccw){ return e.call(ctx, x, y, Math.max(0, rx || 0), Math.max(0, ry || 0), rot, s, f, ccw); };
+    if (t) ctx.arcTo = function(x1, y1, x2, y2, r){ return t.call(ctx, x1, y1, x2, y2, Math.max(0, r || 0)); };
+    return ctx; }
+  return {safe:safe, hAt:hAt, rot:rot, proj:proj, shade:shade, rgba:rgba, ball:ball, bond:bond, shadow:shadow, orbit:orbit, ion:ion, relax:relax, spin:spin, COL:COL, RAT:RAT, RION:RION, TET:TET, TRI:TRI, PYR:PYR};
+})();
+function C4rr(ctx, x, y, w, h, r){ ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 var MYS = [
-  {z:11, cl:["À 20 °C, c'est un solide mou qu'on coupe au couteau et qu'on conserve dans l'huile.","Fraîchement coupé, il brille puis ternit très vite à l'air.","Plongé dans l'eau, il réagit vivement : dihydrogène et solution basique.","Il a 1 électron de valence.","Il se trouve en 3e période."]},
-  {z:17, cl:["Gaz jaune-vert à 20 °C, d'odeur piquante et toxique.","Il sert à désinfecter l'eau des piscines.","C'est un non-métal de la famille des halogènes.","Il a 7 électrons de valence.","Il se trouve en 3e période."]},
-  {z:26, cl:["Métal gris, solide à 20 °C, attiré par un aimant.","Il rouille à l'air humide.","Il se trouve au centre du tableau, parmi les métaux de transition.","Sa masse atomique est voisine de 56 u.","Il se trouve en 4e période."]},
-  {z:10, cl:["Gaz incolore à 20 °C.","Il ne forme pratiquement aucun composé chimique.","Il remplit les enseignes lumineuses rouge-orangé.","Il a 8 électrons de valence.","Il se trouve en 2e période."]},
-  {z:13, cl:["Solide gris argenté, très léger (densité 2,7), non attiré par un aimant.","Bon conducteur, utilisé pour les canettes et les feuilles de cuisine.","C'est un métal, ni alcalin ni de transition.","Il a 3 électrons de valence.","Il se trouve en 3e période."]},
-  {z:35, cl:["C'est le seul non-métal liquide à 20 °C : liquide rouge-brun.","Il dégage des vapeurs rouges toxiques et irritantes.","Il appartient à la famille des halogènes.","Il a 7 électrons de valence.","Il se trouve en 4e période."]},
-  {z:20, cl:["Métal gris argenté, solide, un peu plus dur que le sodium.","Il réagit avec l'eau en dégageant du dihydrogène, moins vivement que le sodium.","Il est présent dans les os, les dents et le calcaire.","Il a 2 électrons de valence.","Il se trouve en 4e période."]},
-  {z:14, cl:["Solide gris bleuté, brillant mais cassant.","C'est un métalloïde : il conduit mal l'électricité sans être un isolant parfait.","Il sert à fabriquer les puces électroniques.","Il a 4 électrons de valence.","Il se trouve en 3e période."]}
+  {z:17, d:"gaz jaune-vert dans un flacon", pic:"gaz", cl:[["etat", "g"], ["type", "Non-métal"], ["val", 7], ["per", 3]]},
+  {z:26, d:"clou gris attiré par un aimant", pic:"clou", cl:[["aimant", 1], ["etat", "s"], ["per", 4], ["masse", 56]]},
+  {z:10, d:"tube lumineux rouge-orangé", pic:"tube", cl:[["etat", "g"], ["fam", "nob"], ["val", 8], ["per", 2]]},
+  {z:13, d:"feuille gris argenté très légère", pic:"feuille", cl:[["etat", "s"], ["type", "Métal"], ["val", 3], ["per", 3]]},
+  {z:35, d:"liquide rouge-brun dans une ampoule", pic:"ampoule", cl:[["type", "Non-métal"], ["etat", "l"]]},
+  {z:20, d:"granulés gris qui réagissent avec l'eau", pic:"granules", cl:[["etat", "s"], ["type", "Métal"], ["fam", "ate"], ["per", 4]]},
+  {z:14, d:"disque gris bleuté brillant et cassant", pic:"wafer", cl:[["etat", "s"], ["type", "Métalloïde"], ["val", 4], ["per", 3]]},
+  {z:11, d:"métal mou conservé dans l'huile", pic:"huile", cl:[["etat", "s"], ["fam", "alc"], ["val", 1], ["per", 3]]}
 ];
+function lt(h, f){ var n = parseInt(h.slice(1), 16), r = [n >> 16, (n >> 8) & 255, n & 255].map(function(v){ return Math.round(v + (255 - v) * f); }); return "#" + r.map(function(v){ return ("0" + v.toString(16)).slice(-2); }).join(""); }
+function clueOk(cl, z){ var e = E[z], v = cl[1];
+  switch (cl[0]){ case "etat": return e[5] === v; case "type": return metalType(z) === v; case "fam": return e[6] === v; case "val": return valence(z) === v; case "per": return e[7] === v; case "masse": return Math.abs(e[2] - v) < .6; case "aimant": return z === 26 || z === 27 || z === 28; }
+  return true; }
+function clueTxt(cl){ var v = cl[1];
+  switch (cl[0]){ case "etat": return {g:"Gaz à 20 °C", l:"Liquide à 20 °C", s:"Solide à 20 °C"}[v]; case "type": return v === "Métal" ? "C'est un métal" : v === "Métalloïde" ? "C'est un métalloïde" : "C'est un non-métal"; case "fam": return "Famille : " + CAT[v][0].toLowerCase(); case "val": return v + (v > 1 ? " électrons de valence" : " électron de valence"); case "per": return v + (v === 1 ? "re" : "e") + " période"; case "masse": return "Masse atomique ≈ " + v + " u"; case "aimant": return "Attiré par un aimant"; }
+  return ""; }
 SFA.sim({
-  id:"c3-c04-mystere", ch:"c04", tag:"Jeu",
+  id:"c3-c04-mystere", ch:"c04", tag:"Enquête",
   titre:"Élément mystère : trouve-le avec le moins d'indices",
-  resume:"Chaque indice rapproche du but : propriétés physiques, famille, électrons de valence, période. Clique sur le tableau pour répondre.",
-  but:"Révèle les indices un par un, puis clique sur l'élément que tu penses être le bon. Moins tu utilises d'indices et d'essais, plus ton score est élevé.",
-  aRetenir:"La position dans le tableau résume les propriétés : la colonne (groupe) donne la famille et le nombre d'électrons de valence, la ligne (période) donne le nombre de couches. Un élément se trouve en croisant des indices physiques et la position.",
-  piege:"Un seul indice ne suffit presque jamais : « solide gris » convient à des dizaines de métaux. Le score diminue avec chaque indice et chaque erreur : réfléchis avant de cliquer.",
-  build:function(k,S){
-    var c = k.canvas(0,{ratio:0.36});
-    var ro = k.readouts(["Indices utilisés","Essais ratés","Score"]);
-    var cl = k.note("","");
-    var nt = k.note("","");
-    var cur=-1, shown=1, miss=0, solved=false, last={}, tried=[];
-    function newGame(){ var n; do{ n=Math.floor(Math.random()*MYS.length); } while(n===cur&&MYS.length>1); cur=n; shown=1; miss=0; solved=false; tried=[]; nt.set("Clique sur le tableau pour proposer un élément.",""); }
-    k.button("Indice suivant", function(){ if(!solved&&shown<5) shown++; }, true);
-    k.button("Nouveau mystère", function(){ newGame(); });
-    k.button("Abandonner (révéler)", function(){ solved=true; shown=5; nt.set("C'était <b>"+E[MYS[cur].z][1]+"</b> ("+E[MYS[cur].z][0]+", Z = "+MYS[cur].z+").","warn"); });
-    function geom(){ var W=c.W, cs=Math.min((W-12)/18,40); return {cs:cs,x0:(W-18*cs)/2,y0:8}; }
-    c.pointer(function(type,pt){ if(type!=="down"||solved) return; var g=geom(), col=Math.floor((pt.x-g.x0)/g.cs)+1, row=Math.floor((pt.y-g.y0)/g.cs)+1;
-      for(var z=1;z<=36;z++){ if(E[z][8]===col&&E[z][7]===row){
-        if(tried.indexOf(z)>=0) return; tried.push(z);
-        var m=MYS[cur].z; if(z===m){ solved=true; var pts=Math.max(0,100-15*(shown-1)-10*miss); nt.set("<b>Bravo !</b> C'est bien le "+E[m][1]+" ("+E[m][0]+"). Score : "+pts+" / 100.","ok"); }
-        else { miss++; var hint=[]; if(E[z][7]===E[m][7]) hint.push("même période"); if(E[z][8]===E[m][8]) hint.push("même groupe"); if(E[z][6]===E[m][6]) hint.push("même famille");
-          nt.set("Ce n'est pas le "+E[z][1]+"."+(hint.length?" Mais ils sont dans le/la "+hint.join(" et ")+".":" Relis les indices."),"warn"); }
-        k.redraw(); } } });
-    newGame();
-    k.draw(function(){
-      c.clear(); var g=geom(), cs=g.cs, ctx=c.ctx, m=MYS[cur];
-      for(var z=1;z<=36;z++){ var e=E[z], x=g.x0+(e[8]-1)*cs, y=g.y0+(e[7]-1)*cs, bad=tried.indexOf(z)>=0&&z!==m.z, good=solved&&z===m.z;
-        ctx.fillStyle=good?"#2e6b55":(bad?"#f1c9c5":D.tint(CAT[e[6]][1],0.22)); ctx.beginPath(); D.rrect(c,x+1,y+1,cs-2,cs-2,4); ctx.fill();
-        T(c,e[0],x+cs/2,y+cs/2,{size:Math.min(15,cs*0.5),color:good?"#fff":"#0f1b2d"}); }
-      T(c,"Clique sur l'élément que tu proposes",c.W/2,g.y0+4*cs+22,{size:13,color:P.grey});
-      cl.set("<b>Indices :</b><ol style='margin:4px 0 0 18px;padding:0'>"+m.cl.slice(0,shown).map(function(x){return "<li>"+x+"</li>";}).join("")+"</ol>","");
-      ro.set(0,shown+" / 5"); ro.set(1,String(miss)); ro.set(2,solved&&tried.indexOf(m.z)>=0?Math.max(0,100-15*(shown-1)-10*miss)+" / 100":"—");
+  resume:"Un échantillon inconnu sur la paillasse : allume les indices un par un et regarde le tableau périodique en 3D s'éteindre jusqu'au seul élément possible.",
+  but:"Choisis un échantillon. Allume les indices (curseur ou clic sur un indice) : les éléments qui ne les respectent pas s'éteignent en gris, les candidats restent en couleur, et la réponse finale passe en vert. Clique sur une case pour examiner un élément et voir quels indices il respecte. Fais glisser le tableau vers le haut ou le bas pour le faire basculer.",
+  aRetenir:"La position dans le tableau résume les propriétés : la colonne (groupe) donne la famille et le nombre d'électrons de valence, la ligne (période) donne le nombre de couches occupées. On identifie un élément en croisant des indices physiques (état, aspect) et sa position.",
+  piege:"Un seul indice ne suffit presque jamais : « solide à 20 °C » convient à 26 des 36 premiers éléments. Certains indices n'apportent rien de nouveau (tous les gaz de ce tableau sont des non-métaux). À l'inverse, un indice rare peut suffire : le brome est le seul liquide parmi les 36 premiers éléments.",
+  build:function(k, S){
+    var c = k.canvas(470); V3.safe(c.ctx);
+    adaptH(c, function(w){ return w < 460 ? 360 : 392; });
+    var sm = k.select("Échantillon mystère", MYS.map(function(m, i){ return [i, (i + 1) + " · " + m.d]; }), 0, function(){ pick(+sm.value, true); });
+    var ns = k.slider("Indices allumés", 0, 4, 1, 1, "", function(v){ stopAuto(); st.on = st.on.map(function(x, i){ return i < v; }); });
+    var autoT = k.toggle("Démonstration automatique", true, function(v){ st.auto = v; st.tt = 0; });
+    var ro = k.readouts(["Indices allumés", "Candidats restants", "Élément examiné"]);
+    var nt = k.note("", "");
+    var st = {m:0, on:[], h:{}, auto:true, tt:0, t:0, v:{a:0, b:.75, k:0, bmin:.25, bmax:1.3, user:0}, sel:0, chips:[], tiles:[], down:null, flash:0, flashN:0};
+    for (var z0 = 1; z0 <= 36; z0++) st.h[z0] = 4;
+    function stopAuto(){ if (st.auto){ st.auto = false; autoT.set(false); } }
+    function pick(i, user){ st.m = i; sm.set(i); var n = MYS[i].cl.length; st.on = MYS[i].cl.map(function(x, j){ return j < (user ? 1 : 0); }); ns.el.max = n; ns.set(user ? 1 : 0); st.sel = 0; st.tt = 0; if (user) stopAuto(); }
+    function cands(){ var M = MYS[st.m], out = []; for (var z = 1; z <= 36; z++){ var ok = true; M.cl.forEach(function(cl, j){ if (st.on[j] && !clueOk(cl, z)) ok = false; }); if (ok) out.push(z); } return out; }
+    function lay(){ var W = c.W, H = c.H, mob = W < 460, topH = mob ? 124 : 112, bot = H - 52, tw = (W - (mob ? 6 : 14)) / 18, th = Math.min(tw * (mob ? 2 : 1.65), (bot - topH - 22) / 4); return {W:W, H:H, mob:mob, topH:topH, bot:bot, tw:tw, th:th, x0:mob ? 3 : 7, y0:topH + 14 + (bot - topH - 22 - 4 * th) / 2, picW:mob ? 92 : 120}; }
+    c.pointer(function(type, p){
+      var L = lay();
+      if (type === "move"){ var onChip = st.chips.some(function(r){ return p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h; }); c.cv.style.cursor = onChip || hitTile(p) ? "pointer" : (p.y > L.topH ? "grab" : "default"); return; }
+      if (type === "down"){ st.down = {x:p.x, y:p.y, moved:false}; if (p.y > L.topH) V3.orbit(st.v, type, p); return; }
+      if (type === "drag"){ if (st.down && Math.hypot(p.x - st.down.x, p.y - st.down.y) > 5) st.down.moved = true; V3.orbit(st.v, type, p); st.v.a = 0; return; }
+      if (type === "up"){
+        if (st.down && !st.down.moved){
+          for (var i = 0; i < st.chips.length; i++){ var r = st.chips[i]; if (p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h){ stopAuto(); st.on[i] = !st.on[i]; ns.set(st.on.filter(Boolean).length); k.redraw(); st.down = null; return; } }
+          var z = hitTile(p); if (z){ stopAuto(); st.sel = st.sel === z ? 0 : z; k.redraw(); }
+        }
+        st.down = null; V3.orbit(st.v, type, p);
+      }
     });
+    function hitTile(p){ for (var i = st.tiles.length - 1; i >= 0; i--){ var t = st.tiles[i], q = t.poly, inside = false; for (var a = 0, b = q.length - 1; a < q.length; b = a++){ if (((q[a].y > p.y) !== (q[b].y > p.y)) && (p.x < (q[b].x - q[a].x) * (p.y - q[a].y) / (q[b].y - q[a].y) + q[a].x)) inside = !inside; } if (inside) return t.z; } return 0; }
+    pick(0, false);
+    var lp = k.loop(function(dt){
+      st.t += dt; if (st.v.user > 0) st.v.user -= dt; else if (st.v.lx == null) st.v.b = .75 + .25 * Math.sin(st.t * .5);
+      var cs = cands();
+      if (cs.length !== st.lastN){ if (st.lastN != null) { st.flash = 1.8; st.flashN = cs.length; } st.lastN = cs.length; }
+      if (st.flash > 0) st.flash -= dt;
+      for (var z = 1; z <= 36; z++){ var tg = cs.indexOf(z) >= 0 ? (cs.length === 1 ? 7 : 4) : 1.5; if (z === st.sel) tg += 3; st.h[z] += (tg - st.h[z]) * Math.min(1, dt * 5); }
+      if (st.auto){ st.tt += dt; var M = MYS[st.m], n = st.on.filter(Boolean).length;
+        if (n < M.cl.length && st.tt > 2.2){ st.tt = 0; st.on[n] = true; ns.set(n + 1); }
+        else if (n >= M.cl.length && st.tt > 3.6){ pick((st.m + 1) % MYS.length, false); } }
+      k.redraw();
+    });
+    function pic(ctx, kind, x, y, w, h){
+      var cx = x + w / 2, by = y + h - 6, t = st.t;
+      V3.shadow(ctx, cx, by, w * .45, 6, .3);
+      ctx.save();
+      if (kind === "gaz" || kind === "ampoule"){
+        var R = Math.min(w, h) * .3, fy = by - R - 2;
+        ctx.beginPath(); ctx.arc(cx, fy, R, 0, 6.2832); ctx.fillStyle = "rgba(230,240,248,.5)"; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, fy, Math.max(0, R - 1), 0, 6.2832); ctx.clip();
+        if (kind === "gaz"){ for (var i = 0; i < 6; i++){ var gx = cx + Math.sin(t * .8 + i * 1.7) * R * .45, gy = fy + Math.cos(t * .6 + i * 2.3) * R * .4; D.glow({ctx:ctx}, gx, gy, R * .8, "#c8d63a", .45); } }
+        else { ctx.fillStyle = "rgba(160,60,30,.35)"; ctx.fillRect(cx - R, fy - R, 2 * R, R); var gl = ctx.createLinearGradient(0, fy, 0, fy + R); gl.addColorStop(0, "#9a2a1c"); gl.addColorStop(1, "#5e160e"); ctx.fillStyle = gl; ctx.fillRect(cx - R, fy + R * .15, 2 * R, R); }
+        ctx.restore();
+        ctx.fillStyle = "rgba(230,240,248,.6)"; ctx.fillRect(cx - R * .28, fy - R * 1.9, R * .56, R * 1.05);
+        ctx.strokeStyle = "rgba(70,86,108,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, fy, R, -Math.PI / 2 + .28, -Math.PI / 2 - .28 + 6.2832); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - R * .28, fy - R * .96); ctx.lineTo(cx - R * .28, fy - R * 1.9); ctx.moveTo(cx + R * .28, fy - R * .96); ctx.lineTo(cx + R * .28, fy - R * 1.9); ctx.stroke();
+        if (kind === "gaz"){ ctx.fillStyle = "#c9a06a"; ctx.fillRect(cx - R * .34, fy - R * 2.15, R * .68, R * .32); } else { ctx.beginPath(); ctx.moveTo(cx - R * .28, fy - R * 1.9); ctx.quadraticCurveTo(cx, fy - R * 2.5, cx + R * .28, fy - R * 1.9); ctx.stroke(); }
+        ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, fy, R * .75, 3.5, 4.3); ctx.stroke();
+      } else if (kind === "clou"){
+        var wig = Math.sin(t * 3) * 2;
+        ctx.save(); ctx.translate(cx - w * .15, by - h * .3 + wig); ctx.rotate(-.5);
+        var gn = ctx.createLinearGradient(0, -4, 0, 4); gn.addColorStop(0, "#e2e6ec"); gn.addColorStop(.5, "#8c96a4"); gn.addColorStop(1, "#4b5563"); ctx.fillStyle = gn; ctx.fillRect(-w * .3, -3, w * .5, 6); ctx.beginPath(); ctx.moveTo(w * .2, -3); ctx.lineTo(w * .3, 0); ctx.lineTo(w * .2, 3); ctx.fill(); ctx.fillRect(-w * .32, -7, 5, 14); ctx.restore();
+        ctx.lineCap = "butt"; ctx.lineWidth = w * .12; ctx.strokeStyle = "#c0321d"; ctx.beginPath(); ctx.arc(cx + w * .18, y + h * .35, w * .17, Math.PI * .5, Math.PI * 1.5, true); ctx.stroke();
+        ctx.strokeStyle = "#d9dee5"; ctx.beginPath(); ctx.moveTo(cx + w * .18, y + h * .35 - w * .17); ctx.lineTo(cx + w * .02, y + h * .35 - w * .17); ctx.moveTo(cx + w * .18, y + h * .35 + w * .17); ctx.lineTo(cx + w * .02, y + h * .35 + w * .17); ctx.stroke();
+      } else if (kind === "tube"){
+        var fl = .75 + .25 * Math.sin(t * 9) * Math.sin(t * 3.1);
+        ctx.lineCap = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "rgba(255,90,40," + (.3 * fl) + ")"; ctx.beginPath(); ctx.moveTo(x + 10, by - 20); ctx.bezierCurveTo(x + 10, y + 10, x + w - 10, y + 10, x + w - 10, by - 20); ctx.stroke();
+        D.glow({ctx:ctx}, cx, y + h * .4, w * .55, "#ff5a28", .35 * fl);
+        ctx.lineWidth = 4; ctx.strokeStyle = "rgb(255," + Math.round(120 + 60 * fl) + ",80)"; ctx.stroke();
+        ctx.fillStyle = "#3b4656"; ctx.fillRect(x + 4, by - 22, 12, 16); ctx.fillRect(x + w - 16, by - 22, 12, 16);
+      } else if (kind === "feuille"){
+        var gf = ctx.createLinearGradient(x, y, x + w, y + h); gf.addColorStop(0, "#f4f6f9"); gf.addColorStop(.3, "#aab3c0"); gf.addColorStop(.55, "#eef1f5"); gf.addColorStop(.8, "#9aa4b2"); gf.addColorStop(1, "#dfe4ea");
+        ctx.fillStyle = gf; ctx.beginPath(); ctx.moveTo(x + 8, by - 14); ctx.lineTo(x + w * .3, y + h * .35); ctx.lineTo(x + w * .55, y + h * .42); ctx.lineTo(x + w - 6, y + h * .28); ctx.lineTo(x + w - 10, by - 8); ctx.lineTo(x + w * .4, by - 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(70,86,108,.4)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.moveTo(x + w * .3, y + h * .35); ctx.lineTo(x + w * .42, by - 6); ctx.moveTo(x + w * .55, y + h * .42); ctx.lineTo(x + w * .62, by - 6); ctx.stroke();
+      } else if (kind === "granules" || kind === "huile"){
+        if (kind === "huile"){ var jw = w * .7, jx = cx - jw / 2, jy = y + h * .25; ctx.fillStyle = "rgba(225,200,90,.35)"; ctx.fillRect(jx, jy + h * .2, jw, by - jy - h * .2); ctx.strokeStyle = "rgba(70,86,108,.9)"; ctx.lineWidth = 2; ctx.strokeRect(jx, jy, jw, by - jy); ctx.fillStyle = "#5d6a7c"; ctx.fillRect(jx - 3, jy - 8, jw + 6, 9); }
+        var r = rnd3(kind === "huile" ? 4 : 9), n = kind === "huile" ? 3 : 9;
+        for (var j = 0; j < n; j++){ var gx2 = cx + (r() - .5) * w * .5, gy2 = by - 10 - r() * h * (kind === "huile" ? .25 : .2); if (kind === "huile"){ ctx.fillStyle = "#c9ccd2"; ctx.fillRect(gx2 - 9, gy2 - 6, 18, 12); ctx.fillStyle = "#f6f7f9"; ctx.fillRect(gx2 - 9, gy2 - 6, 7, 12); } else V3.ball(ctx, gx2, gy2, 6 + r() * 3, "#a9b1bb"); }
+      } else if (kind === "wafer"){
+        var R2 = Math.min(w, h) * .38, wy = by - R2 * .45;
+        var gw = ctx.createLinearGradient(cx - R2, wy - R2 * .4, cx + R2, wy + R2 * .4); gw.addColorStop(0, "#5f6f8f"); gw.addColorStop(.3, "#9fb2d6"); gw.addColorStop(.5, "#c7a7d8"); gw.addColorStop(.7, "#8fb7c9"); gw.addColorStop(1, "#4d5b78");
+        ctx.fillStyle = "#3b4656"; ctx.beginPath(); ctx.ellipse(cx, wy + 3, R2, R2 * .4, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = gw; ctx.beginPath(); ctx.ellipse(cx, wy, R2, R2 * .4, 0, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255," + (.25 + .2 * Math.sin(t * 2)) + ")"; ctx.beginPath(); ctx.ellipse(cx - R2 * .3, wy - R2 * .1, R2 * .3, R2 * .08, -.2, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+    }
+    k.draw(function(){
+      var L = lay(), ctx = c.ctx, W = L.W, H = L.H, M = MYS[st.m], cs = cands(), nOn = st.on.filter(Boolean).length;
+      c.clear();
+      var g = ctx.createLinearGradient(0, 0, 0, L.topH); g.addColorStop(0, "#f4f7fb"); g.addColorStop(1, "#dfe6ef"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, L.topH);
+      /* paillasse : plan de travail sous l'échantillon et sous le tableau */
+      var gw = ctx.createLinearGradient(0, L.topH - 10, 0, H); gw.addColorStop(0, "#d9d3c7"); gw.addColorStop(1, "#c7bfb0"); ctx.fillStyle = gw; ctx.fillRect(0, L.topH - 10, W, H - L.topH + 10);
+      ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(0, L.topH - 10, W, 1.5); ctx.fillStyle = "rgba(60,50,35,.12)"; ctx.fillRect(0, L.topH - 8, W, 3);
+      pic(ctx, M.pic, 6, L.mob ? 4 : 16, L.picW, L.topH - (L.mob ? 8 : 20));
+      T(c, "échantillon " + (st.m + 1), L.picW / 2 + 6, L.topH + 4, {size:12, color:"#4a4034"});
+      /* indices : 2 × 2 sur ordinateur, en colonne sur téléphone */
+      st.chips = []; var cx0 = L.picW + 16, cols = L.mob ? 1 : 2, chH = L.mob ? 26 : 30, gapC = 6, cw = (W - cx0 - 8 - (cols - 1) * gapC) / cols;
+      var acc = []; for (var z = 1; z <= 36; z++) acc.push(z);
+      M.cl.forEach(function(cl, j){
+        var x = cx0 + (j % cols) * (cw + gapC), y = 8 + Math.floor(j / cols) * (chH + 6), on = st.on[j]; if (on) acc = acc.filter(function(z2){ return clueOk(cl, z2); });
+        st.chips.push({x:x, y:y, w:cw, h:chH});
+        ctx.save(); ctx.fillStyle = on ? "#1e3f8f" : "rgba(255,255,255,.95)"; C4rr(ctx, x, y, cw, chH, chH / 2); ctx.fill(); ctx.strokeStyle = on ? "#1e3f8f" : "#c3cdd9"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+        V3.ball(ctx, x + chH / 2, y + chH / 2, 6.5, on ? "#f4c542" : "#c9d1db");
+        var ctxt = clueTxt(cl), cmax = cw - chH - (on ? 40 : 10); ctx.save(); ctx.font = "700 12px Mulish, system-ui, sans-serif"; var ctw = ctx.measureText(ctxt).width; ctx.restore();
+        if (ctw > cmax) ctxt = ctxt.replace("Masse atomique", "Masse at.").replace("électrons de valence", "é. de valence");
+        T(c, ctxt, x + chH, y + chH / 2 + .5, {size:12, color:on ? "#fff" : "#5f6b7a", align:"left"});
+        if (on) T(c, "→\u00a0" + acc.length, x + cw - 10, y + chH / 2 + .5, {size:12.5, color:"#ffd27a", align:"right"});
+      });
+      /* tableau périodique en relief, une seule projection pour toute la grille (vue presque de face) */
+      var tw = L.tw, th = L.th, tilt = .6 + .9 * (st.v.b - .25), cs1 = cs.length === 1; st.tiles = [];
+      for (var row = 1; row <= 4; row++) for (var z3 = 1; z3 <= 36; z3++){ var e = E[z3]; if (e[7] !== row) continue;
+        var isC = cs.indexOf(z3) >= 0, ans = isC && cs1, selz = z3 === st.sel, hp = st.h[z3], fh = hp * tilt;
+        var x = L.x0 + (e[8] - 1) * tw + (L.mob ? .5 : 1), yb = L.y0 + (row - 1) * th + th - 2, w = tw - (L.mob ? 1 : 2), hh = th - 4 - 3, yt = yb - hh - hp;
+        var col = ans ? "#24775a" : isC ? lt(CAT[e[6]][1], .15) : "#d3d8df";
+        ctx.fillStyle = "rgba(40,30,20,.18)"; ctx.fillRect(x + 1, yb - 1, w, 3);
+        ctx.fillStyle = V3.shade(col, -.3); ctx.fillRect(x, yb - fh, w, fh + .5);
+        var gt = ctx.createLinearGradient(0, yt, 0, yt + hh); gt.addColorStop(0, V3.shade(col, .25)); gt.addColorStop(1, col); ctx.fillStyle = gt; C4rr(ctx, x, yt, w, hh, 3); ctx.fill();
+        ctx.strokeStyle = selz ? "#1e3f8f" : isC ? "#2c3a4e" : "rgba(30,40,55,.18)"; ctx.lineWidth = selz ? 2.4 : isC ? 1.6 : .8; ctx.stroke();
+        var showZ = tw >= 30, fs = showZ ? Math.max(11, Math.min(15, tw * .46)) : Math.max(11, Math.min(14, tw * .62)), tcol = ans ? "#fff" : isC ? "#0f1b2d" : "#9aa3ae";
+        ctx.save(); ctx.font = "800 " + fs + "px Mulish, system-ui, sans-serif"; var sw2 = ctx.measureText(e[0]).width; ctx.restore(); if (sw2 > w - 2) fs = Math.max(11, fs * (w - 2) / sw2);
+        T(c, e[0], x + w / 2, yt + hh * (showZ ? .4 : .52), {size:fs, color:tcol, weight:800});
+        if (showZ) T(c, String(z3), x + w / 2, yt + hh * .78, {size:11, color:ans ? "#d6f0e4" : isC ? "#3b4656" : "#a3adba", weight:700});
+        st.tiles.push({z:z3, poly:[{x:x, y:yt}, {x:x + w, y:yt}, {x:x + w, y:yb}, {x:x, y:yb}]});
+      }
+      /* nombre de candidats, en grand, quand un indice s'allume */
+      if (nOn > 0 && cs.length > 1){ var pop = st.flash > 1.5 ? 1 + (st.flash - 1.5) * .5 : 1, bxc = L.x0 + 7.5 * tw, byc = L.y0 + 1.1 * th;
+        T(c, cs.length + " candidats", bxc, byc, {size:(L.mob ? 20 : 26) * pop, color:"#1e3f8f", weight:800, bg:"#ffffff"}); }
+      /* bandeau du bas : candidats ou élément examiné */
+      var by2 = L.bot;
+      D.panel(c, 8, by2, W - 16, H - by2 - 8, {fill:"rgba(255,255,255,.94)"});
+      if (st.sel){
+        var es = E[st.sel], ok = M.cl.map(function(cl, j){ return st.on[j] ? (clueOk(cl, st.sel) ? "✓" : "✗") : null; }).filter(function(x){ return x; });
+        T(c, es[0] + " · " + es[1] + " · Z = " + st.sel + " · période " + es[7] + " · groupe " + es[8], W / 2, by2 + 16, {size:12.5, color:"#0f1b2d"});
+        T(c, CAT[es[6]][0] + " · " + STATE[es[5]][0].toLowerCase() + " à 20 °C" + (valence(st.sel) != null ? " · " + valence(st.sel) + " é. de valence" : "") + (ok.length ? " · indices : " + ok.join(" ") : ""), W / 2, by2 + 35, {size:12, color:"#5f6b7a"});
+      } else if (cs.length === 1){
+        T(c, "Un seul élément possible : " + E[cs[0]][1] + " (" + E[cs[0]][0] + "), Z = " + cs[0], W / 2, by2 + 25, {size:L.mob ? 13 : 15, color:"#24775a", weight:800});
+      } else {
+        var names = cs.map(function(z){ return E[z][0]; }), txt = cs.length > 12 ? names.slice(0, 12).join(" ") + " …" : names.join(" ");
+        T(c, cs.length + " candidats" + (nOn ? "" : " (aucun indice)"), W / 2, by2 + 16, {size:12.5, color:"#1e3f8f"});
+        T(c, txt, W / 2, by2 + 35, {size:12.5, color:"#2c3a4e"});
+      }
+      ro.set(0, nOn + " / " + M.cl.length); ro.set(1, cs.length === 1 ? E[cs[0]][1] + " (" + E[cs[0]][0] + ")" : String(cs.length)); ro.set(2, st.sel ? E[st.sel][1] + " (" + E[st.sel][0] + ")" : "clique sur une case");
+      var steps = []; var acc2 = []; for (var z4 = 1; z4 <= 36; z4++) acc2.push(z4);
+      M.cl.forEach(function(cl, j){ if (st.on[j]){ var before = acc2.length; acc2 = acc2.filter(function(z5){ return clueOk(cl, z5); }); steps.push("« " + clueTxt(cl) + " » : " + before + " → " + acc2.length); } });
+      nt.set(steps.length ? steps.join(" ; ") + "." + (cs.length === 1 ? " Les indices se croisent sur un seul élément : <b>" + E[cs[0]][1] + "</b>." : " Allume un autre indice pour réduire la liste.") : "Aucun indice allumé : les 36 premiers éléments sont possibles.", cs.length === 1 ? "ok" : "");
+    });
+    lp.play();
   }
 });
 })();

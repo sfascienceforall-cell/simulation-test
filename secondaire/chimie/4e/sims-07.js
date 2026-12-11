@@ -122,30 +122,216 @@ SFA.sim({
 SFA.sim({
   id:"c4-c07-rendement", ch:"c07", tag:"Rendement",
   titre:"Rendement d'une synthèse d'aspirine",
-  resume:"Acide salicylique + anhydride acétique → aspirine + acide acétique : compare ce que tu pèses avec le maximum possible.",
-  but:"Choisis les quantités de réactifs, détermine le limitant, puis règle la masse d'aspirine réellement obtenue.",
-  aRetenir:"Rendement = masse (ou quantité) obtenue / masse (ou quantité) théorique × 100. La quantité théorique se calcule avec le réactif limitant, comme si la réaction était totale.",
-  piege:"Un rendement supérieur à 100 % est impossible : il signale un produit encore humide ou impur. Et un rendement de 70 % ne veut pas dire que 30 % de la masse a disparu : les atomes sont ailleurs (pertes, produits secondaires).",
+  resume:"Chauffage à reflux, cristallisation dans la glace, filtration sur Büchner, pesée : on suit la synthèse et on compare les cristaux obtenus au maximum possible.",
+  but:"Règle les quantités d'acide salicylique et d'anhydride acétique : le réactif limitant fixe la masse maximale d'aspirine. Les quatre étapes de la synthèse défilent (clique sur une étape pour t'y arrêter, fais glisser le montage pour le faire tourner). Règle enfin la masse d'aspirine réellement pesée : le rendement compare le tas obtenu au tas théorique.",
+  aRetenir:"Rendement = masse (ou quantité) obtenue / masse (ou quantité) théorique × 100. La masse théorique se calcule avec le réactif limitant, comme si la réaction était totale : ici m(théorique) = n(limitant) × M(aspirine) = n × 180 g/mol, car l'équation est 1 : 1 → 1.",
+  piege:"Un rendement supérieur à 100 % est impossible : il signale un produit encore humide ou impur, mal séché avant la pesée. Et un rendement de 70 % ne veut pas dire que 30 % de la masse a disparu : les atomes sont ailleurs (cristaux restés dans le filtrat ou sur la verrerie, réaction incomplète, produits secondaires).",
   build:function(k, S){
-    var c = k.canvas(260);
+    var V3 = C4.v3, P = S.draw.palette;
+    var c = k.canvas(480); C4.v3.safe(c.ctx);
+    C4.adaptH(c, function(w){ return w < 460 ? 600 : 530; });
     var ms = k.slider("Acide salicylique C₇H₆O₃", 1, 5, 0.1, 2, "g");
     var va = k.slider("Anhydride acétique C₄H₆O₃", 0.5, 8, 0.5, 5, "mL");
-    var mo = k.slider("Aspirine réellement obtenue", 0, 5, 0.05, 1.85, "g");
-    var ro = k.readouts(["Limitant", "Théorique", "Rendement"]);
+    var mo = k.slider("Aspirine réellement obtenue (pesée)", 0, 5, 0.05, 1.85, "g", function(){ st.ph = 3; st.pt = 1.3; });
+    var autoT = k.toggle("Enchaîner les étapes", true, function(v){ st.auto = v; });
+    var ro = k.readouts(["Limitant", "Masse théorique", "Rendement"]);
     var nt = k.note("", "");
-    k.draw(function(){
-      var ns = ms.value / 138, na = va.value * 1.08 / 102, li = ns <= na ? "acide salicylique" : "anhydride acétique", xm = Math.min(ns, na), th = xm * 180, rd = mo.value / th * 100;
-      c.clear(); C4.bg(c); var W = c.W, sc = 200 / Math.max(th, mo.value, 0.01) * 0.85;
-      C4.rr(c.ctx, 40, 235 - th * sc, 90, th * sc, 4); c.ctx.fillStyle = "#dfe4ea"; c.ctx.fill(); c.ctx.strokeStyle = "#8a95a3"; c.ctx.stroke();
-      C4.rr(c.ctx, 160, 235 - mo.value * sc, 90, Math.max(2, mo.value * sc), 4); c.ctx.fillStyle = rd > 100.5 ? "#c0321d" : "#24775a"; c.ctx.fill();
-      C4.label(c, "théorique", 85, 250, "#2c3a4e", 12); C4.label(c, S.fmt(th, 2) + " g", 85, 230 - th * sc, "#2c3a4e", 13);
-      C4.label(c, "obtenu", 205, 250, "#2c3a4e", 12); C4.label(c, S.fmt(mo.value, 2) + " g", 205, 230 - mo.value * sc, "#2c3a4e", 13);
-      C4.label(c, S.fmt(rd, 0) + " %", W * 0.78, 110, rd > 100.5 ? "#c0321d" : "#1f4b9e", 34);
-      C4.label(c, "n(acide sal.) = " + S.fmt(ns * 1000, 1) + " mmol", W * 0.55, 160, "#5f6b7a", 12, "left"); C4.label(c, "n(anhydride) = " + S.fmt(na * 1000, 1) + " mmol", W * 0.55, 180, "#5f6b7a", 12, "left");
-      ro.set(0, li); ro.set(1, S.fmt(th, 2) + " g"); ro.set(2, S.fmt(rd, 1) + " %");
-      nt.set(rd > 100.5 ? "Rendement > 100 % : impossible. Le produit est sans doute humide ou impur." : rd > 85 ? "Très bon rendement pour une synthèse au laboratoire." : "Les pertes viennent des transferts, de la recristallisation, des produits secondaires.", rd > 100.5 ? "warn" : "");
+    k.note("Données : M(acide salicylique) = 138 g/mol ; M(anhydride acétique) = 102 g/mol ; M(aspirine) = 180 g/mol ; masse volumique de l'anhydride 1,08 g/mL. Dans le ballon, on ajoute quelques gouttes d'acide sulfurique (catalyseur) et de la pierre ponce (ébullition régulière). Équation : C₇H₆O₃ + C₄H₆O₃ → C₉H₈O₄ + C₂H₄O₂.", "");
+    var PH = ["Reflux", "Glace", "Büchner", "Pesée"], PHL = ["chauffage à reflux : la réaction a lieu", "dans la glace : les cristaux apparaissent", "filtration sur Büchner : on garde les cristaux", "séchage puis pesée"];
+    var st = {ph:0, pt:0, auto:true, t:0, a:.5, user:0, chips:[]}, DUR = [2.5, 2.5, 2.5, 3.5];
+    function stopAuto(){ if (st.auto){ st.auto = false; autoT.set(false); } }
+    c.pointer(function(type, p){
+      if (type === "move"){ var on = st.chips.some(function(r){ return CH(r, p); }); c.cv.style.cursor = on ? "pointer" : "ew-resize"; return; }
+      if (type === "down"){ for (var i = 0; i < st.chips.length; i++) if (CH(st.chips[i], p)){ stopAuto(); st.ph = i; st.pt = 0; k.redraw(); return; } st.lx = p.x; }
+      if (type === "drag" && st.lx != null){ st.a += (p.x - st.lx) * .012; st.lx = p.x; st.user = 3; }
+      if (type === "up") st.lx = null;
     });
-    k.note("Données : M(acide salicylique) = 138 ; M(anhydride acétique) = 102 ; M(aspirine) = 180 g/mol ; masse volumique de l'anhydride 1,08 g/mL ; équation 1 : 1 → 1.", "");
+    function CH(r, p){ return p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h; }
+    var lp = k.loop(function(dt){ st.t += dt; st.pt += dt; if (st.auto && st.pt > DUR[st.ph]){ st.ph = (st.ph + 1) % 4; st.pt = 0; } if (st.user > 0) st.user -= dt; else if (st.lx == null) st.a = .5 + .45 * Math.sin(st.t * .35); k.redraw(); });
+    /* ---------- verrerie ---------- */
+    function glassStroke(ctx){ ctx.strokeStyle = "rgba(70,86,108,.9)"; ctx.lineWidth = 2; ctx.stroke(); }
+    function flask(ctx, x, y, R, lvl, liq, crystals, boil){
+      /* ballon : centre (x, y), rayon R ; col vers le haut */
+      var nw = R * .32;
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fillStyle = "rgba(226,238,248,.45)"; ctx.fill();
+      ctx.clip(); var ly = y + R - 2 * R * lvl; var gl = ctx.createLinearGradient(0, ly, 0, y + R); gl.addColorStop(0, V3.rgba(liq, .55)); gl.addColorStop(1, V3.rgba(liq, .85)); ctx.fillStyle = gl; ctx.fillRect(x - R, ly, 2 * R, 2 * R);
+      ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - R, ly, 2 * R, 1.5);
+      if (boil){ var rp = C4.rnd(11); for (var pi = 0; pi < 4; pi++){ var px = x + (pi - 1.5) * R * .2 + (rp() - .5) * 4, py = y + R * .26 - rp() * 3, pr = R * .055 + rp() * 2; ctx.fillStyle = "#8f8a80"; ctx.beginPath(); ctx.ellipse(px, py, pr * 1.3, pr, rp(), 0, 6.2832); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(px - pr * .4, py - pr * .3, pr * .35, 0, 6.2832); ctx.fill(); } }
+      if (boil) for (var i = 0; i < 12; i++){ var ph = (st.t * 1.3 + i / 12) % 1, bx = x + Math.sin(i * 2.4) * R * .6, by = y + R * .85 - ph * (y + R * .85 - ly); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bx, by, 1.5 + ph * 2.5, 0, 6.2832); ctx.stroke(); }
+      if (crystals > 0){ var r = C4.rnd(3), n = Math.round(40 * crystals); for (var j = 0; j < n; j++){ var cx = x + (r() - .5) * R * 1.4, cy = y + R * (.35 + .55 * r()), an = r() * 3.14, L = R * (.08 + .1 * r()); ctx.strokeStyle = "rgba(255,255,255,.98)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - Math.cos(an) * L, cy - Math.sin(an) * L); ctx.lineTo(cx + Math.cos(an) * L, cy + Math.sin(an) * L); ctx.stroke(); ctx.strokeStyle = "rgba(110,125,145,.9)"; ctx.lineWidth = .9; ctx.stroke(); } }
+      ctx.restore();
+      ctx.save(); ctx.fillStyle = "rgba(226,238,248,.5)"; ctx.fillRect(x - nw / 2, y - R * 1.75, nw, R * .85);
+      ctx.beginPath(); var a0 = Math.asin(nw / 2 / R); ctx.moveTo(x - nw / 2, y - R * 1.75); ctx.lineTo(x - nw / 2, y - Math.cos(a0) * R); ctx.arc(x, y, R, -Math.PI / 2 - a0, -Math.PI / 2 + a0, true); ctx.lineTo(x + nw / 2, y - R * 1.75); glassStroke(ctx);
+      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R * .78, 3.5, 4.3); ctx.stroke(); ctx.restore();
+      return y - R * 1.75;
+    }
+    function rod(ctx, x, yTop, yBot){ var g = ctx.createLinearGradient(x - 4, 0, x + 4, 0); g.addColorStop(0, "#6c7685"); g.addColorStop(.5, "#eef2f6"); g.addColorStop(1, "#5a6473"); ctx.fillStyle = g; ctx.fillRect(x - 3.5, yTop, 7, yBot - yTop); }
+    /* pince de laboratoire : noix sur la tige, bras, mâchoires métalliques */
+    function clamp(ctx, x0, x1, y, jaw){
+      ctx.save(); var dir = x1 > x0 ? 1 : -1;
+      var ga = ctx.createLinearGradient(0, y - 3, 0, y + 3); ga.addColorStop(0, "#c9d0da"); ga.addColorStop(1, "#6f7a8a"); ctx.fillStyle = ga; ctx.fillRect(Math.min(x0, x1 - dir * jaw), y - 3, Math.abs(x1 - dir * jaw - x0), 6);
+      var gb = ctx.createLinearGradient(x0 - 8, y - 8, x0 + 8, y + 8); gb.addColorStop(0, "#d8dee6"); gb.addColorStop(1, "#5f6a7a"); ctx.fillStyle = gb; C4.rr(ctx, x0 - 8, y - 8, 16, 16, 3); ctx.fill();
+      ctx.fillStyle = "#4a5464"; ctx.beginPath(); ctx.arc(x0 - dir * 11, y, 3.5, 0, 6.2832); ctx.fill(); ctx.fillRect(x0 - dir * 14 - 2, y - 1.5, 4, 3);
+      ctx.strokeStyle = "#7d8898"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x1 - dir * jaw, y - 5); ctx.quadraticCurveTo(x1, y - 9, x1 + dir * jaw * .9, y - 4); ctx.moveTo(x1 - dir * jaw, y + 5); ctx.quadraticCurveTo(x1, y + 9, x1 + dir * jaw * .9, y + 4); ctx.stroke();
+      ctx.restore();
+    }
+    function hose(ctx, pts, col){ ctx.save(); ctx.strokeStyle = col || "#7fb3d9"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+    function ice(ctx, x, y, s, rot){ ctx.save(); ctx.translate(x, y); ctx.rotate(rot); var g = ctx.createLinearGradient(-s, -s, s, s); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(1, "rgba(170,205,235,.55)"); ctx.fillStyle = g; C4.rr(ctx, -s, -s, 2 * s, 2 * s, s * .45); ctx.fill(); ctx.strokeStyle = "rgba(120,160,200,.7)"; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(-s * .5, -s * .6, s * .5, s * .18); ctx.restore(); }
+    function heap(ctx, x, yb, w, h, ghost, wet){
+      ctx.save();
+      if (ghost){ ctx.setLineDash([5, 4]); ctx.strokeStyle = "rgba(31,75,158,.8)"; ctx.lineWidth = 1.6; ctx.fillStyle = "rgba(31,75,158,.08)"; }
+      else { var g = ctx.createLinearGradient(0, yb - h, 0, yb); g.addColorStop(0, wet ? "#eaf3fb" : "#ffffff"); g.addColorStop(1, wet ? "#a9c6e0" : "#cfd6df"); ctx.fillStyle = g; ctx.strokeStyle = "rgba(90,105,125,.6)"; ctx.lineWidth = 1; }
+      ctx.beginPath(); ctx.moveTo(x - w / 2, yb); ctx.bezierCurveTo(x - w * .3, yb - h * .9, x - w * .12, yb - h, x, yb - h); ctx.bezierCurveTo(x + w * .12, yb - h, x + w * .3, yb - h * .9, x + w / 2, yb); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (!ghost){ var r = C4.rnd(7); ctx.fillStyle = "rgba(160,172,190,.7)"; for (var i = 0; i < Math.min(30, w * h / 60); i++){ var px = x + (r() - .5) * w * .7, py = yb - r() * h * .8 * (1 - Math.abs(px - x) / (w * .5)); ctx.fillRect(px, py, 2, 1.2); } if (wet){ ctx.fillStyle = "rgba(59,143,208,.7)"; for (var j = 0; j < 5; j++){ ctx.beginPath(); ctx.arc(x + (j - 2) * w * .14, yb - h * .3 - (j % 2) * 5, 2.2, 0, 6.2832); ctx.fill(); } } }
+      ctx.restore();
+    }
+    function watchGlass(ctx, x, y, w){ V3.shadow(ctx, x, y + w * .08, w * .5, w * .05, .3); var g = ctx.createLinearGradient(0, y - 6, 0, y + 6); g.addColorStop(0, "rgba(230,240,250,.7)"); g.addColorStop(1, "rgba(150,170,190,.8)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, w / 2, w * .09, 0, 0, Math.PI); ctx.ellipse(x, y, w / 2, w * .04, 0, Math.PI, 0); ctx.fill(); ctx.strokeStyle = "rgba(70,86,108,.7)"; ctx.lineWidth = 1.2; ctx.stroke(); }
+    function gauge(cx, cy, gr, frac, txt, col){
+      var ctx = c.ctx; ctx.save(); ctx.lineCap = "round"; ctx.lineWidth = Math.max(8, gr * .2); ctx.strokeStyle = "#e3e8ef"; ctx.beginPath(); ctx.arc(cx, cy, gr, Math.PI * .75, Math.PI * 2.25); ctx.stroke();
+      if (frac > 0){ ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, gr, Math.PI * .75, Math.PI * .75 + Math.PI * 1.5 * Math.min(1, frac)); ctx.stroke(); } ctx.restore();
+      S.draw.text(c, txt, cx, cy - 2, {size:Math.max(16, gr * .44), color:"#0f1b2d", weight:800});
+      S.draw.text(c, "rendement", cx, gr > 45 ? cy + gr * .62 : cy + gr + 8, {size:12, color:"#5f6b7a"});
+    }
+    k.draw(function(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460;
+      var ns = ms.value / 138, na = va.value * 1.08 / 102, li = ns <= na ? "acide salicylique" : "anhydride acétique", xm = Math.min(ns, na), th = xm * 180, mob2 = mo.value, rd = mob2 / th * 100, wet = rd > 100.5;
+      var ph = st.ph, pt = st.pt, sx0 = 0, sx1 = mob ? W : W * .64, top = mob ? 196 : 68, yb = H - (mob ? 30 : 34), sW = sx1 - sx0, cx = (sx0 + sx1) / 2;
+      c.clear();
+      var gw = ctx.createLinearGradient(0, 0, 0, yb); gw.addColorStop(0, "#f2f6fa"); gw.addColorStop(1, "#dbe4ee"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, yb);
+      ctx.fillStyle = "rgba(120,140,165,.09)"; for (var ty = 20; ty < yb; ty += 34) ctx.fillRect(0, ty, W, 1);
+      var gB = ctx.createLinearGradient(0, yb, 0, yb + 10); gB.addColorStop(0, "#56627a"); gB.addColorStop(1, "#3b4659"); ctx.fillStyle = gB; ctx.fillRect(0, yb, W, 10);
+      var gF = ctx.createLinearGradient(0, yb + 10, 0, H); gF.addColorStop(0, "#2b3545"); gF.addColorStop(1, "#1c2431"); ctx.fillStyle = gF; ctx.fillRect(0, yb + 10, W, H - yb - 10);
+      /* étapes */
+      var cw = Math.min(118, (W - 20) / 4 - 6); st.chips = [];
+      PH.forEach(function(s, i){ var x = W / 2 - 2 * (cw + 6) + 3 + i * (cw + 6), on = i === ph; st.chips.push({x:x, y:8, w:cw, h:30});
+        ctx.save(); ctx.fillStyle = on ? "#1e3f8f" : "rgba(255,255,255,.92)"; C4.rr(ctx, x, 8, cw, 30, 15); ctx.fill(); ctx.strokeStyle = on ? "#1e3f8f" : "#c5cfdb"; ctx.lineWidth = 1.2; ctx.stroke();
+        if (on && st.auto){ ctx.fillStyle = "rgba(255,255,255,.25)"; C4.rr(ctx, x, 8, cw * Math.min(1, pt / DUR[i]), 30, 15); ctx.fill(); } ctx.restore();
+        S.draw.text(c, (i + 1) + " · " + s, x + cw / 2, 23.5, {size:12.5, color:on ? "#fff" : "#2c3a4e"}); });
+      S.draw.text(c, PHL[ph], mob ? W / 2 : cx, mob ? 168 : 54, {size:12.5, color:"#1e3f8f", bg:"rgba(255,255,255,.9)"});
+      /* ---------- bilan (à droite sur ordinateur, en haut sur téléphone) ---------- */
+      var showW = ph === 3 ? C4.ease(Math.min(1, pt / 1.3)) : 0, shownM = mob2 * showW, ref = Math.max(th, mob2, .01), gcol = wet ? "#c0321d" : "#24775a";
+      if (mob){
+        S.draw.panel(c, 8, 44, W - 16, 106, {fill:"rgba(255,255,255,.95)"});
+        var wM = Math.min(70, W * .18), gY = 108, hx1 = W * .17, hx2 = W * .45;
+        watchGlass(ctx, hx1, gY, wM * 1.15); watchGlass(ctx, hx2, gY, wM * 1.15);
+        var wT = Math.sqrt(th / ref) * wM, wO = Math.sqrt(shownM / ref) * wM; heap(ctx, hx1, gY, wT, wT * .42, true, false); if (shownM > 0) heap(ctx, hx2, gY, wO, wO * .42, false, wet);
+        S.draw.text(c, "théorique " + S.fmt(th, 2) + " g", hx1, gY + 22, {size:12, color:"#1f4b9e"}); S.draw.text(c, "obtenu " + (ph === 3 ? S.fmt(shownM, 2) : "?") + " g", hx2, gY + 22, {size:12, color:"#24775a"});
+        gauge(W * .8, 86, 32, ph === 3 ? showW * rd / 100 : 0, ph === 3 ? S.fmt(rd * showW, 1) + " %" : "0 %", gcol);
+      } else {
+        var px0 = sx1 + 6, pw = W - px0 - 8, pcx = px0 + pw / 2;
+        S.draw.panel(c, px0, 46, pw, yb - 54, {fill:"rgba(255,255,255,.95)"});
+        S.draw.text(c, "bilan de la synthèse", pcx, 62, {size:12, color:"#5f6b7a"});
+        gauge(pcx, 132, Math.min(54, pw * .3), ph === 3 ? showW * rd / 100 : 0, ph === 3 ? S.fmt(rd * showW, 1) + " %" : "0 %", gcol);
+        var wM2 = Math.min(104, pw * .55), gy1 = 270, gy2 = 390;
+        watchGlass(ctx, pcx, gy1, wM2 * 1.15); var wT2 = Math.sqrt(th / ref) * wM2; heap(ctx, pcx, gy1, wT2, wT2 * .42, true, false);
+        S.draw.text(c, "théorique : " + S.fmt(th, 2) + " g", pcx, gy1 + 24, {size:13, color:"#1f4b9e"});
+        watchGlass(ctx, pcx, gy2, wM2 * 1.15); var wO2 = Math.sqrt(shownM / ref) * wM2; if (shownM > 0) heap(ctx, pcx, gy2, wO2, wO2 * .42, false, wet);
+        S.draw.text(c, "obtenu : " + (ph === 3 ? S.fmt(shownM, 2) : "?") + " g", pcx, gy2 + 24, {size:13, color:"#24775a"});
+      }
+      /* ---------- montage de l'étape ---------- */
+      var sceneH = yb - top, R = Math.min(60, (sceneH - 10) / 7.1, sW * .16), ca = Math.cos(st.a), sa = Math.sin(st.a);
+      function off(x, z){ return {x:x * ca + z * sa, d:-x * sa + z * ca}; }
+      var tapX = sx1 - 20;
+      if (ph === 0 || ph === 1){
+        if (ph === 1) R = Math.min((sceneH - 30) / 2.9, (sW / 2 - 8) / 1.5, 125);
+        var fy = yb - (ph === 0 ? R * 1.9 : R * 1.15), rodO = off(-2.2 * R * (ph === 1 ? .8 : 1), -.4 * R), rx = cx + rodO.x, neckTop, rodTop = ph === 0 ? top + 2 : fy - R * 2.4;
+        if (ph === 0 && rodO.d < 0) rod(ctx, rx, rodTop, yb);
+        if (ph === 0){ V3.shadow(ctx, cx + rodO.x, yb, 34, 4, .35); ctx.fillStyle = "#3b4656"; ctx.fillRect(cx + rodO.x - 26, yb - 6, 52, 6); }
+        if (ph === 0){
+          var jw = R * 2.2; V3.shadow(ctx, cx, yb, jw * .6, 5, .35); ctx.fillStyle = "#7b8798"; ctx.fillRect(cx - jw / 2, yb - R * .45, jw, R * .45); ctx.strokeStyle = "#596577"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - jw * .4, yb - R * .4); ctx.lineTo(cx + jw * .4, yb - 4); ctx.moveTo(cx + jw * .4, yb - R * .4); ctx.lineTo(cx - jw * .4, yb - 4); ctx.stroke();
+          var my = yb - R * .45, mw = R * 1.18, ymt = fy + R * .38;
+          ctx.fillStyle = "#1d232c"; ctx.beginPath(); ctx.ellipse(cx, ymt, mw, R * .2, 0, 0, 6.2832); ctx.fill();
+          S.draw.glow(c, cx, fy + R * .5, R * 1.25, "#ff7a2a", .3 + .12 * Math.sin(st.t * 4));
+          neckTop = flask(ctx, cx, fy, R, .5, "#efe2bd", 0, true);
+          var gm = ctx.createLinearGradient(cx - mw, 0, cx + mw, 0); gm.addColorStop(0, "#232a34"); gm.addColorStop(.4, "#5f6a7b"); gm.addColorStop(1, "#1e252e");
+          ctx.fillStyle = gm; ctx.beginPath(); ctx.moveTo(cx - mw, ymt); ctx.quadraticCurveTo(cx - mw, my, cx - mw * .55, my); ctx.lineTo(cx + mw * .55, my); ctx.quadraticCurveTo(cx + mw, my, cx + mw, ymt); ctx.ellipse(cx, ymt, mw, R * .2, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,140,60,.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, ymt, mw, R * .2, 0, 0, Math.PI); ctx.stroke();
+          V3.ball(ctx, cx - mw * .7, ymt + R * .32, 5.5, "#9aa5b4");
+          S.draw.text(c, "chauffe-ballon", cx + mw * .1, (ymt + my) / 2 + 10, {size:12, color:"#fff"});
+          /* réfrigérant à boules : eau froide entrant en bas, sortant en haut */
+          var jBot = neckTop - 4, jTop = Math.max(top + 4, jBot - R * 3.4), jr = R * .27, nb = 5, bh = (jBot - jTop - 24) / nb;
+          ctx.fillStyle = "rgba(180,215,240,.45)"; ctx.fillRect(cx - jr, jTop + 8, 2 * jr, jBot - jTop - 16);
+          ctx.strokeStyle = "rgba(70,86,108,.9)"; ctx.lineWidth = 2; ctx.strokeRect(cx - jr, jTop + 8, 2 * jr, jBot - jTop - 16);
+          for (var b = 0; b < nb; b++){ ctx.beginPath(); ctx.ellipse(cx, jTop + 14 + bh * (b + .5), jr * .62, bh * .45, 0, 0, 6.2832); ctx.fillStyle = "rgba(240,248,255,.6)"; ctx.fill(); ctx.strokeStyle = "rgba(70,86,108,.7)"; ctx.lineWidth = 1.2; ctx.stroke(); }
+          ctx.fillStyle = "rgba(226,238,248,.7)"; ctx.fillRect(cx - jr * .3, jTop, jr * .6, 10); ctx.strokeStyle = "rgba(70,86,108,.9)"; ctx.lineWidth = 1.5; ctx.strokeRect(cx - jr * .3, jTop, jr * .6, 10); ctx.fillRect(cx - jr * .3, jBot - 8, jr * .6, 12);
+          var nIn = jBot - 18, nOut = jTop + 20; ctx.fillStyle = "rgba(200,220,236,.9)"; ctx.fillRect(cx + jr, nIn - 3, 10, 6); ctx.fillRect(cx + jr, nOut - 3, 10, 6);
+          for (var dI = 0; dI < 3; dI++){ var dp = (st.t * .7 + dI / 3) % 1; ctx.fillStyle = "rgba(59,143,208,.85)"; ctx.beginPath(); ctx.arc(cx + (dI - 1) * 3, jTop + 20 + dp * (fy - jTop - 20 - R * .3), 2.2, 0, 6.2832); ctx.fill(); }
+          /* robinet au bord de la paillasse et évier */
+          var tapTop = yb - R * 2.4; var gt = ctx.createLinearGradient(tapX - 5, 0, tapX + 5, 0); gt.addColorStop(0, "#6c7685"); gt.addColorStop(.5, "#e6ebf1"); gt.addColorStop(1, "#5a6473"); ctx.fillStyle = gt; ctx.fillRect(tapX - 5, tapTop, 10, yb - tapTop);
+          ctx.strokeStyle = "#8b96a6"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(tapX, tapTop + 4); ctx.quadraticCurveTo(tapX, tapTop - 12, tapX - 16, tapTop - 8); ctx.stroke();
+          ctx.fillStyle = "#2f6fd0"; C4.rr(ctx, tapX - 10, tapTop + 14, 20, 7, 3); ctx.fill();
+          ctx.fillStyle = "#1d2532"; ctx.beginPath(); ctx.ellipse(tapX - 30, yb + 1, 14, 3.5, 0, 0, 6.2832); ctx.fill();
+          hose(ctx, [tapX - 16, tapTop - 6, tapX - 40, tapTop + 40, cx + jr + 60, nIn + 10, cx + jr + 10, nIn]);
+          hose(ctx, [cx + jr + 10, nOut, cx + jr + 70, nOut - 10, tapX - 30, yb - 60, tapX - 30, yb - 2]);
+          clamp(ctx, rx, cx, neckTop + 8, R * .22); clamp(ctx, rx, cx, (jTop + jBot) / 2, jr + 3);
+          if (rodO.d >= 0) rod(ctx, rx, rodTop, yb);
+          S.draw.text(c, "eau froide", (cx + tapX) / 2 + 6, nIn + 26, {size:12, color:"#1f6fa8", bg:"rgba(255,255,255,.85)"});
+          S.draw.text(c, "dans le ballon : pierre ponce", mob ? W / 2 : cx, mob ? 184 : 74, {size:11, color:"#4a4034", bg:"rgba(255,255,255,.88)"});
+          S.draw.text(c, "+ quelques gouttes d'acide (catalyseur)", mob ? W / 2 : cx, mob ? 199 : 89, {size:11, color:"#4a4034", bg:"rgba(255,255,255,.88)"});
+        } else {
+          /* cristallisoir de glace : statif derrière le bain, glaçons seulement autour du ballon */
+          var bw = R * 2.9, bh2 = R * 1.3, bx = cx - bw / 2, byy = yb - bh2, rx1 = cx - R * 1.22, iceS = R * .13;
+          neckTop = fy - R * 1.75;
+          rod(ctx, rx1, neckTop - 24, yb); ctx.fillStyle = "#3b4656"; ctx.fillRect(rx1 - 24, yb - 6, 48, 6);
+          V3.shadow(ctx, cx, yb, bw * .55, 6, .35);
+          ctx.fillStyle = "rgba(170,210,240,.35)"; ctx.fillRect(bx, byy + bh2 * .22, bw, bh2 * .78);
+          function icePos(k, row){ var span = bw / 2 - R - iceS * 2.2, side = k % 2 ? 1 : -1, j = Math.floor(k / 2); return [cx + side * (R + iceS * 1.3 + (j * .36 + .12) * span), byy + bh2 * (row ? .72 : .38 + .12 * (j % 2))]; }
+          for (var q = 0; q < 6; q++){ var ip = icePos(q, 0); ice(ctx, ip[0], ip[1], iceS, q * .9); }
+          var cr = Math.min(1, pt / 2.2);
+          flask(ctx, cx, fy, R, .42, "#e6d6a6", Math.max(.08, cr), false);
+          ctx.fillStyle = "rgba(170,210,240,.25)"; ctx.fillRect(bx, byy + bh2 * .22, cx - R - bx, bh2 * .78); ctx.fillRect(cx + R, byy + bh2 * .22, bx + bw - cx - R, bh2 * .78);
+          for (var q2 = 0; q2 < 4; q2++){ var ip2 = icePos(q2, 1); ice(ctx, ip2[0], ip2[1], iceS * .95, q2 * .7 + .4); }
+          ctx.strokeStyle = "rgba(70,86,108,.95)"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(bx - 5, byy); ctx.lineTo(bx, byy + 2); ctx.lineTo(bx, yb); ctx.lineTo(bx + bw, yb); ctx.lineTo(bx + bw, byy + 2); ctx.lineTo(bx + bw + 5, byy); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx + 6, byy + 8); ctx.lineTo(bx + 6, yb - 8); ctx.stroke();
+          clamp(ctx, rx1, cx, neckTop + 8, R * .22);
+          S.draw.text(c, "eau + glace", Math.max(48, bx + (cx - R - bx) / 2), byy - 12, {size:12, color:"#1f6fa8", bg:"rgba(255,255,255,.88)"});
+        }
+      } else if (ph === 2){
+        /* filtration sous vide : fiole à vide, cône de caoutchouc, Büchner en porcelaine */
+        var Rb = Math.min((sceneH - 34) / 3.69, sW * .32), fw = Rb * 2.9, fh = Rb * 2.4, fTop = yb - fh;
+        var nwF = fw * .32, armY = fTop + fh * .2, armX0 = cx + nwF / 2, armX1 = cx + nwF / 2 + Rb * .32, hoseX = Math.min(sx1 - 14, armX1 + Rb * .55);
+        V3.shadow(ctx, cx, yb, fw * .55, 6, .4);
+        C4.flask2({ctx:ctx}, cx, fTop, nwF, fw, fh, .18 + .1 * Math.min(1, pt / 2.2), "#f2ead2", {ticks:3, shine:false});
+        /* reflet le long de la paroi gauche, dans le verre */
+        var wx0 = cx - nwF / 2, wy0 = fTop + fh * .38, wx1 = cx - fw / 2 + 6, wy1 = fTop + fh - 8;
+        ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(C4.lerp(wx0, wx1, .25) + 9, C4.lerp(wy0, wy1, .25)); ctx.lineTo(C4.lerp(wx0, wx1, .65) + 9, C4.lerp(wy0, wy1, .65)); ctx.stroke(); ctx.restore();
+        /* tubulure latérale et tuyau vers la trompe */
+        var ga = ctx.createLinearGradient(0, armY - 4, 0, armY + 4); ga.addColorStop(0, "rgba(235,243,250,.9)"); ga.addColorStop(1, "rgba(150,170,190,.9)"); ctx.fillStyle = ga; ctx.fillRect(armX0, armY - 4, armX1 - armX0, 8); ctx.strokeStyle = "rgba(70,86,108,.8)"; ctx.lineWidth = 1.2; ctx.strokeRect(armX0, armY - 4, armX1 - armX0, 8);
+        hose(ctx, [armX1 - 2, armY, hoseX, armY, hoseX, armY + 20, hoseX, yb - 2], "#3b4656");
+        /* cône de caoutchouc */
+        ctx.fillStyle = "#5d4a3a"; ctx.beginPath(); ctx.moveTo(cx - nwF * .62, fTop - 2); ctx.lineTo(cx + nwF * .62, fTop - 2); ctx.lineTo(cx + nwF * .44, fTop + 16); ctx.lineTo(cx - nwF * .44, fTop + 16); ctx.closePath(); ctx.fill();
+        /* Büchner : cylindre de porcelaine à paroi fine, plaque perforée visible */
+        var bw3 = Rb * 2.1, rimY = fTop - Rb * .95, bodyH = Rb * .45, ry = bw3 * .16, gp = ctx.createLinearGradient(cx - bw3 / 2, 0, cx + bw3 / 2, 0); gp.addColorStop(0, "#c9ced6"); gp.addColorStop(.35, "#ffffff"); gp.addColorStop(1, "#aeb6c1");
+        ctx.fillStyle = gp; ctx.beginPath(); ctx.moveTo(cx - bw3 / 2, rimY); ctx.lineTo(cx - bw3 / 2, rimY + bodyH); ctx.quadraticCurveTo(cx - bw3 / 2, rimY + bodyH + Rb * .2, cx - Rb * .12, rimY + bodyH + Rb * .25); ctx.lineTo(cx - Rb * .08, fTop + 12); ctx.lineTo(cx + Rb * .08, fTop + 12); ctx.lineTo(cx + Rb * .12, rimY + bodyH + Rb * .25); ctx.quadraticCurveTo(cx + bw3 / 2, rimY + bodyH + Rb * .2, cx + bw3 / 2, rimY + bodyH); ctx.lineTo(cx + bw3 / 2, rimY); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(90,105,125,.6)"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = "#f6f7f9"; ctx.beginPath(); ctx.ellipse(cx, rimY, bw3 / 2, ry, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#d9dee5"; ctx.beginPath(); ctx.ellipse(cx, rimY + 2, Math.max(0, bw3 / 2 - 4), Math.max(0, ry - 3), 0, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#7d8796"; for (var hx = -4; hx <= 4; hx++) for (var hy = -1; hy <= 1; hy++){ var px2 = cx + hx * bw3 * .095 + (hy % 2 ? bw3 * .047 : 0), py2 = rimY + 2 + hy * ry * .5; if (Math.pow((px2 - cx) / (bw3 / 2 - 8), 2) + Math.pow((py2 - rimY - 2) / (ry - 5), 2) < 1){ ctx.beginPath(); ctx.arc(px2, py2, 1.5, 0, 6.2832); ctx.fill(); } }
+        ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.ellipse(cx, rimY + 2, Math.max(0, (bw3 / 2 - 8) * .66), Math.max(0, (ry - 5) * .66), 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(140,150,165,.7)"; ctx.lineWidth = 1; ctx.stroke();
+        var cake = Math.min(1, pt / 2.2); heap(ctx, cx, rimY + 4, bw3 * .5, Rb * .3 * (.3 + .7 * cake), false, false);
+        var dp2 = (st.t * 2) % 1; ctx.fillStyle = "rgba(230,215,170,.9)"; ctx.beginPath(); ctx.arc(cx, fTop + 18 + dp2 * fh * .45, 2.4, 0, 6.2832); ctx.fill();
+        var lx3 = Math.min(sx1 - 46, armX1 + 34), ly3 = armY - 40;
+        S.draw.text(c, "vers la", lx3, ly3, {size:12, color:"#2c3a4e", bg:"rgba(255,255,255,.88)"}); S.draw.text(c, "trompe à eau", lx3, ly3 + 15, {size:12, color:"#2c3a4e", bg:"rgba(255,255,255,.88)"});
+        S.draw.arrow(c, lx3 - 6, ly3 + 24, armX1 + 4, armY - 6, "#2c3a4e", 1.5);
+        S.draw.text(c, "plaque perforée", cx - bw3 / 2 - 6, rimY - ry - 12, {size:12, color:"#2c3a4e", bg:"rgba(255,255,255,.88)", align:"left"});
+        S.draw.text(c, "papier filtre", cx + bw3 / 2 + 6, rimY - ry - 12, {size:12, color:"#2c3a4e", bg:"rgba(255,255,255,.88)", align:"right"});
+        S.draw.text(c, "filtrat", cx, yb - fh * .12, {size:12, color:"#5f4a1c", bg:"rgba(255,255,255,.8)"});
+      } else {
+        var bw4 = Math.min(sW * .94, 360), bx4 = cx - bw4 / 2, bh4 = Math.min(sceneH * .3, bw4 * .45), by4 = yb - bh4;
+        V3.shadow(ctx, cx, yb, bw4 * .55, 8, .4);
+        var g4 = ctx.createLinearGradient(0, by4, 0, yb); g4.addColorStop(0, "#f3f5f8"); g4.addColorStop(1, "#b9c2cd"); ctx.fillStyle = g4; C4.rr(ctx, bx4, by4, bw4, bh4, 10); ctx.fill(); ctx.strokeStyle = "rgba(70,86,108,.5)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = "#0b1f17"; C4.rr(ctx, cx - bw4 * .32, by4 + bh4 * .28, bw4 * .64, bh4 * .46, 5); ctx.fill();
+        S.draw.text(c, S.fmt(shownM, 2) + " g", cx, by4 + bh4 * .52, {size:Math.min(26, bh4 * .34), color:"#7cf0a5", mono:true, weight:600});
+        var pw2 = bw4 * .86, pY = by4 - 10; ctx.fillStyle = "#9aa5b4"; ctx.fillRect(cx - 4, pY, 8, 10); var gpl = ctx.createLinearGradient(0, pY - 6, 0, pY); gpl.addColorStop(0, "#eef2f6"); gpl.addColorStop(1, "#8b97a7"); ctx.fillStyle = gpl; ctx.beginPath(); ctx.ellipse(cx, pY - 2, pw2 / 2, 6, 0, 0, 6.2832); ctx.fill();
+        watchGlass(ctx, cx, pY - 10, pw2 * .8);
+        var hw = Math.sqrt(shownM / Math.max(th, mob2, .01)) * pw2 * .7;
+        if (shownM > 0) heap(ctx, cx, pY - 10, hw, hw * .42, false, wet);
+        S.draw.text(c, wet ? "produit encore humide !" : "cristaux d'aspirine séchés", cx, pY - 10 - Math.max(hw, pw2 * .5) * .42 - 22, {size:12.5, color:wet ? "#c0321d" : "#2c3a4e", bg:"rgba(255,255,255,.85)"});
+      }
+      ro.set(0, li); ro.set(1, S.fmt(th, 2) + " g"); ro.set(2, S.fmt(rd, 1) + " %");
+      var msg = "n(acide salicylique) = " + ms.value.toFixed(1).replace(".", ",") + " g / 138 g/mol = " + S.fmt(ns * 1000, 1) + " mmol ; n(anhydride) = " + va.value.toFixed(1).replace(".", ",") + " mL × 1,08 g/mL / 102 g/mol = " + S.fmt(na * 1000, 1) + " mmol. Limitant : <b>" + li + "</b>. m(théorique) = " + S.fmt(xm * 1000, 1) + " mmol × 180 g/mol = <b>" + S.fmt(th, 2) + " g</b>. Rendement = " + S.fmt(mob2, 2) + " / " + S.fmt(th, 2) + " = <b>" + S.fmt(rd, 1) + " %</b>. ";
+      nt.set(msg + (wet ? "Rendement > 100 % : impossible. Le produit pesé est encore humide ou impur : il faut le sécher." : rd > 85 ? "Très bon rendement pour une synthèse au laboratoire." : "Les pertes viennent des transferts, des cristaux restés dans le filtrat, d'une réaction incomplète."), wet ? "warn" : "");
+    });
+    lp.play();
   }
 });
 

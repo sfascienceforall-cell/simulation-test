@@ -242,38 +242,305 @@ C4.salt = function(ca, an){
   return {f:f, x:x, y:y, nom:nom, note:note, unit:function(){ return f; }};
 };
 
+/* hauteur de canevas qui dépend de la largeur (téléphone : scène plus haute) */
+C4.adaptH = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+/* ---------- petite 3D faite main sur canevas 2D (refonte décembre 2026) : sphères ombrées, liaisons, ions polyatomiques ---------- */
+C4.v3 = (function(){
+  function rot(p, a, b){ var ca = Math.cos(a), sa = Math.sin(a), x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, y = p[1], cb = Math.cos(b), sb = Math.sin(b); return [x, y * cb - z * sb, y * sb + z * cb]; }
+  function proj(p, v, sc, cx, cy){ var r = rot(p, v.a, v.b), s = 1 / (1 - r[2] * (v.k == null ? 0.05 : v.k)); return {x:cx + r[0] * sc * s, y:cy - r[1] * sc * s, z:r[2], s:s}; }
+  function hex(h){ var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function shade(h, f){ var c = hex(h); function q(v){ v = f < 0 ? v * (1 + f) : v + (255 - v) * f; return Math.max(0, Math.min(255, Math.round(v))); } return "rgb(" + q(c[0]) + "," + q(c[1]) + "," + q(c[2]) + ")"; }
+  function rgba(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  /* sphère en volume : dégradé, bord sombre, reflet */
+  function ball(ctx, x, y, r, col, alpha){
+    if (!(r > 0.3)) return;
+    ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
+    var g = ctx.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04);
+    g.addColorStop(0, shade(col, .72)); g.addColorStop(.42, col); g.addColorStop(1, shade(col, -.5));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x - r * .36, y - r * .44, r * .2, r * .13, -0.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* liaison : petit cylindre (trait sombre + trait clair) */
+  function bond(ctx, a, b, w, col){
+    ctx.save(); ctx.lineCap = "round";
+    ctx.strokeStyle = col || "#7d8a9c"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = Math.max(1, w * .35); ctx.beginPath(); ctx.moveTo(a.x - w * .15, a.y - w * .15); ctx.lineTo(b.x - w * .15, b.y - w * .15); ctx.stroke();
+    ctx.restore();
+  }
+  /* liaison simple ou double (deux traits parallèles) */
+  function bondN(ctx, a, b, w, col, n){
+    if (n !== 2){ bond(ctx, a, b, w, col); return; }
+    var dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1, ox = -dy / L * w * .62, oy = dx / L * w * .62;
+    bond(ctx, {x:a.x + ox, y:a.y + oy}, {x:b.x + ox, y:b.y + oy}, w * .62, col); bond(ctx, {x:a.x - ox, y:a.y - oy}, {x:b.x - ox, y:b.y - oy}, w * .62, col);
+  }
+  function shadow(ctx, x, y, rx, ry, a){
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? .28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+  /* rotation de la vue à la souris : à appeler depuis c.pointer */
+  function orbit(v, type, p){
+    if (type === "down"){ v.lx = p.x; v.ly = p.y; }
+    else if (type === "drag" && v.lx != null){ v.a += (p.x - v.lx) * .012; v.b = Math.max(v.bmin == null ? -1.2 : v.bmin, Math.min(v.bmax == null ? 1.2 : v.bmax, v.b + (p.y - v.ly) * .01)); v.lx = p.x; v.ly = p.y; v.user = 3; }
+    else if (type === "up") v.lx = null;
+  }
+  var s3 = 1 / Math.sqrt(3);
+  var TET = [[s3, s3, s3], [s3, -s3, -s3], [-s3, s3, -s3], [-s3, -s3, s3]];
+  var TRI = [[0, 0, 1], [Math.sin(2.0944), 0, Math.cos(2.0944)], [Math.sin(4.1888), 0, Math.cos(4.1888)]];
+  var PYR = [[0, -.33, .94], [.816, -.33, -.47], [-.816, -.33, -.47]];
+  /* couleurs (proches des conventions CPK) et rayons d'affichage (Å, échelle du modèle) */
+  var COL = {H:"#eef2f6", C:"#4a5568", N:"#3358cc", O:"#d6392f", S:"#e2b11a", P:"#e8862a", Cl:"#38a852", F:"#8fd16a", Br:"#9a2a1c",
+    Na:"#8a4fd0", K:"#a061e0", Li:"#c08cf0", Ag:"#b9c0cb", Mg:"#5f9e3a", Ca:"#4f86b0", Zn:"#7d84b8", Ba:"#2fb8a8", Cu:"#c87a35", Fe:"#d0662f", Al:"#a3adbd", Pb:"#5d6270", NH4:"#3358cc"};
+  var RION = {Na:.9, K:1.08, Li:.72, Ag:.98, H:.38, Mg:.74, Ca:.92, Zn:.74, Ba:1.1, Cu:.74, Fe:.72, Al:.64, Pb:1.02, Cl:1.15, O:.95, S:1.15, F:.9, Br:1.22};
+  var RAT = {H:.3, C:.5, N:.52, O:.56, S:.6, P:.62, Cl:.66};
+  function hAt(o, L){ var n = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]), u = [o[0] / n, o[1] / n, o[2] / n], rf = Math.abs(u[1]) > .9 ? [1, 0, 0] : [0, 1, 0], dd = rf[0] * u[0] + rf[1] * u[1] + rf[2] * u[2], v = [rf[0] - dd * u[0], rf[1] - dd * u[1], rf[2] - dd * u[2]], m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); v = [v[0] / m, v[1] / m, v[2] / m]; /* angle X–O–H = 105° */ var ca = .2588, sa = .9659; return [o[0] + (ca * u[0] + sa * v[0]) * L, o[1] + (ca * u[1] + sa * v[1]) * L, o[2] + (ca * u[2] + sa * v[2]) * L]; }
+  function grp(center, dirs, out, d, hOn, dbl){
+    var atoms = [{p:[0, 0, 0], el:center}], bonds = [];
+    dirs.forEach(function(u, i){ atoms.push({p:[u[0] * d, u[1] * d, u[2] * d], el:out}); bonds.push([0, i + 1, (dbl || []).indexOf(i) >= 0 ? 2 : 1]); });
+    (hOn || []).forEach(function(i){ atoms.push({p:hAt(atoms[i + 1].p, .95), el:"H"}); bonds.push([i + 1, atoms.length - 1]); });
+    return {atoms:atoms, bonds:bonds};
+  }
+  /* un ion (entrée de C4.CAT ou C4.AN) → atomes et liaisons autour de son centre */
+  function ion(it){
+    var s = it.s, g;
+    if (s === "SO4") g = grp("S", TET, "O", 1.3, null, [2, 3]);
+    else if (s === "PO4") g = grp("P", TET, "O", 1.32, null, [3]);
+    else if (s === "SO3") g = grp("S", PYR, "O", 1.3, null, [0]);
+    else if (s === "NO3") g = grp("N", TRI, "O", 1.18, null, [0]);
+    else if (s === "CO3") g = grp("C", TRI, "O", 1.2, null, [0]);
+    else if (s === "HCO3") g = grp("C", TRI, "O", 1.2, [1], [0]);
+    else if (s === "NH4") g = grp("N", TET, "H", .95);
+    else if (s === "OH") g = {atoms:[{p:[0, 0, 0], el:"O"}, {p:[.55, .7, 0], el:"H"}], bonds:[[0, 1]]};
+    else if (s === "S2") g = {atoms:[{p:[-.95, 0, 0], el:"S"}, {p:[.95, 0, 0], el:"S"}], bonds:[[0, 1]]};
+    else if (s === "ClO") g = {atoms:[{p:[-.55, 0, 0], el:"Cl"}, {p:[.95, .2, 0], el:"O"}], bonds:[[0, 1]]};
+    else if (it.mol) g = {atoms:it.mol.atoms.map(function(a){ return {p:a.p, el:a.el}; }), bonds:it.mol.bonds};
+    else g = {atoms:[{p:[0, 0, 0], el:s, ion:true}], bonds:[]};
+    var R = 0;
+    g.atoms.forEach(function(a){ a.r = a.ion ? (RION[a.el] || .8) : (RAT[a.el] || .45); a.col = COL[a.el] || "#8a95a3"; R = Math.max(R, Math.sqrt(a.p[0] * a.p[0] + a.p[1] * a.p[1] + a.p[2] * a.p[2]) + a.r); });
+    g.R = R; g.poly = g.atoms.length > 1; return g;
+  }
+  /* positions d'équilibre d'un petit amas d'ions : attraction / répulsion de Coulomb + contact dur */
+  function relax(list, seed, flat){
+    var n = list.length, P = [], V = [], rnd = C4.rnd(seed || 11), i, j, it;
+    if (n === 1) return [[0, 0, 0]];
+    for (i = 0; i < n; i++){ P.push([(rnd() - .5) * 4, flat ? 0 : (rnd() - .5) * 4, (rnd() - .5) * 4]); V.push([0, 0, 0]); }
+    for (it = 0; it < 700; it++){
+      var F = P.map(function(p){ return [-.04 * p[0], -.04 * p[1], -.04 * p[2]]; });
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++){
+        var d = [P[j][0] - P[i][0], P[j][1] - P[i][1], P[j][2] - P[i][2]], r = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || .01;
+        var r0 = list[i].R + list[j].R + .3 + (list[i].poly && list[j].poly ? .45 : 0), f = 3 * list[i].q * list[j].q / (r * r) + (r < r0 ? 120 * (r0 - r) : 0);
+        for (var a = 0; a < 3; a++){ var u = d[a] / r * f; F[i][a] -= u; F[j][a] += u; }
+      }
+      for (i = 0; i < n; i++){ for (var b = 0; b < 3; b++){ V[i][b] = (V[i][b] + F[i][b] * .02) * .86; P[i][b] += Math.max(-.2, Math.min(.2, V[i][b])); } if (flat){ P[i][1] = 0; V[i][1] = 0; } }
+    }
+    var cg = [0, 0, 0]; P.forEach(function(p){ cg[0] += p[0] / n; cg[1] += p[1] / n; cg[2] += p[2] / n; });
+    return P.map(function(p){ return [p[0] - cg[0], p[1] - cg[1], p[2] - cg[2]]; });
+  }
+  /* rotation fixe (orientation propre de chaque ion polyatomique) */
+  function spin(p, a, b){ return rot(p, a, b); }
+  /* garde-fou : un rayon négatif (taille transitoire) ne doit jamais lever d'erreur */
+  function safe(ctx){ if (ctx.__safeR) return ctx; ctx.__safeR = true;
+    var a = ctx.arc, e = ctx.ellipse, t = ctx.arcTo;
+    ctx.arc = function(x, y, r, s, f, ccw){ return a.call(ctx, x, y, Math.max(0, r || 0), s, f, ccw); };
+    if (e) ctx.ellipse = function(x, y, rx, ry, rot, s, f, ccw){ return e.call(ctx, x, y, Math.max(0, rx || 0), Math.max(0, ry || 0), rot, s, f, ccw); };
+    if (t) ctx.arcTo = function(x1, y1, x2, y2, r){ return t.call(ctx, x1, y1, x2, y2, Math.max(0, r || 0)); };
+    return ctx; }
+  return {safe:safe, hAt:hAt, rot:rot, proj:proj, shade:shade, rgba:rgba, ball:ball, bond:bond, bondN:bondN, shadow:shadow, orbit:orbit, ion:ion, relax:relax, spin:spin, COL:COL, RAT:RAT, RION:RION, TET:TET, TRI:TRI, PYR:PYR};
+})();
+
 SFA.sim({
   id:"c4-c01-atelier", ch:"c01", tag:"Classique",
   titre:"L'atelier de formules",
-  resume:"Associe un cation et un anion : la formule, le nom et la masse molaire apparaissent.",
-  but:"Choisis un cation et un anion. Compte les charges + et − : la formule est celle qui rend l'ensemble neutre.",
-  aRetenir:"La formule d'un composé ionique se trouve par neutralité : (nombre de cations × charge) = (nombre d'anions × charge). Le nom se lit « anion de cation » : sulfate de calcium.",
-  piege:"Les indices de la formule dépendent des charges, pas de l'ordre alphabétique. Un ion polyatomique (SO₄²⁻, OH⁻…) reste un bloc : on met des parenthèses dès qu'il en faut plus d'un, comme dans Ca(OH)₂.",
+  resume:"Attrape des ions dans les bocaux et assemble-les sur le plateau : quand la balance des charges est d'aplomb, la formule, le nom et la masse molaire apparaissent.",
+  but:"Choisis un cation et un anion, puis fais glisser des ions d'un bocal vers le plateau (ou utilise les boutons). La balance des charges penche tant que le total n'est pas nul ; quand elle est d'aplomb, l'assemblage est neutre et sa formule s'affiche. Fais tourner l'assemblage à la souris ; clique sur un ion pour le renvoyer dans son bocal.",
+  aRetenir:"La formule d'un composé ionique se trouve par neutralité : (nombre de cations × charge) = (nombre d'anions × charge), avec les plus petits nombres possibles. Le nom se lit « anion de cation » : sulfate d'aluminium, Al₂(SO₄)₃. La masse molaire est la somme des masses molaires des atomes de la formule.",
+  piege:"Les indices de la formule dépendent des charges, pas de l'ordre alphabétique. Un ion polyatomique (SO₄²⁻, HO⁻…) reste un bloc : on met des parenthèses dès qu'il en faut plus d'un, comme dans Ca(OH)₂. Deux Ca²⁺ et deux SO₄²⁻ font un ensemble neutre, mais la formule s'écrit avec les plus petits nombres : CaSO₄.",
   build:function(k, S){
-    var c = k.canvas(250);
-    var ca = k.select("Cation", C4.CAT.map(function(i, n){ return [n, C4.ionUni(i, 1) + " — " + i.nom]; }), 6);
-    var an = k.select("Anion", C4.AN.map(function(i, n){ return [n, C4.ionUni(i, 0) + " — " + i.nom]; }), 6);
-    var ro = k.readouts(["Formule", "Masse molaire"]);
+    var V3 = C4.v3, P = S.draw.palette;
+    /* l'ion hydroxyde s'écrit HO⁻ (la formule garde « OH » : NaOH, Ca(OH)₂) */
+    function ionU(i, plus){ return i.s === "OH" ? "HO⁻" : C4.ionUni(i, plus); }
+    function ionH(i, plus){ return i.s === "OH" ? "HO<sup>−</sup>" : C4.ionHtml(i, plus); }
+    var c = k.canvas(450); C4.v3.safe(c.ctx);
+    var ca = k.select("Cation", C4.CAT.map(function(i, n){ return [n, ionU(i, 1) + " — " + i.nom]; }), 12, function(){ restart(); });
+    var an = k.select("Anion", C4.AN.map(function(i, n){ return [n, ionU(i, 0) + " — " + i.nom]; }), 6, function(){ restart(); });
+    k.button("+ 1 cation", function(){ stopAuto(); add("c"); });
+    k.button("+ 1 anion", function(){ stopAuto(); add("a"); });
+    k.button("Vider le plateau", function(){ stopAuto(); clearAll(); });
+    var autoT = k.toggle("Assemblage automatique (démonstration)", true, function(v){ st.auto = v; if (v){ clearAll(); st.tick = .5; } });
+    var ro = k.readouts(["Formule", "Charge totale", "Masse molaire"]);
     var nm = k.note("", "ok");
-    k.draw(function(){
-      var A = C4.CAT[+ca.value], B = C4.AN[+an.value], s = C4.salt(A, B);
-      c.clear(); C4.bg(c);
-      var n1 = s.x, n2 = s.y, W = c.W, gap = Math.min(54, (W - 40) / (n1 + n2 + 1)), r = Math.min(22, gap * 0.42);
-      var tot = n1 + n2, x0 = W / 2 - (tot - 1) * gap / 2;
-      var cc = A.s === "H" ? "#c23a2f" : "#1f4b9e";
-      for (var i = 0; i < tot; i++){
-        var isCat = i < n1, it = isCat ? A : B;
-        C4.disc(c, x0 + i * gap, 70, r, isCat ? "#1f4b9e" : "#c0321d", it.q + (isCat ? "+" : "−"));
-        C4.label(c, C4.uni(it.s), x0 + i * gap, 70 + r + 14, "#2c3a4e", 12);
+    var st = {ions:[], back:[], v:{a:.55, b:.6, k:.05, bmin:.3, bmax:1.05, user:0}, auto:true, tick:.75, hold:0, t:0, carry:null, down:null, scr:[], tilt:0, sc:30, seed:1, off:0};
+    var gC, gA;
+    function cur(){ return [C4.CAT[+ca.value], C4.AN[+an.value]]; }
+    function geo(){ var it = cur(); gC = V3.ion(it[0]); gA = V3.ion(it[1]); }
+    function counts(){ var nc = 0, na = 0; st.ions.forEach(function(o){ if (o.kind === "c") nc++; else na++; }); return [nc, na]; }
+    function charge(){ var it = cur(), n = counts(); return n[0] * it[0].q - n[1] * it[1].q; }
+    function layout(){
+      var it = cur(), list = st.ions.map(function(o){ var g = o.kind === "c" ? gC : gA; return {q:o.kind === "c" ? it[0].q : -it[1].q, R:g.R, poly:g.poly}; });
+      if (!list.length) return;
+      list.forEach(function(l){ l.R += l.poly ? .25 : .45; });
+      var n = counts(), Pp = V3.relax(list, 5 + n[0] * 31 + n[1] * 17, true);
+      /* chaque ion est posé sur le plateau (y = 0) : son atome le plus bas touche le plateau */
+      st.ions.forEach(function(o, i){ var g = o.kind === "c" ? gC : gA, mn = 1e9; g.atoms.forEach(function(a){ mn = Math.min(mn, V3.spin(a.p, o.ang[0], o.ang[1])[1] - a.r); }); o.tgt = [Pp[i][0], -mn, Pp[i][2]]; if (!o.pos) o.pos = o.tgt.slice(); });
+    }
+    function jars(){ var W = c.W, H = c.H, jw = Math.min(108, W * (W < 460 ? .19 : .21)), jh = Math.min(150, H * .33), yb = H - 34, dy = (st.sink || 0) * (jh + 6); return {c:{x:10, y:yb - jh + 4 + dy, w:jw, h:jh}, a:{x:W - 10 - jw, y:yb - jh + 4 + dy, w:jw, h:jh}, yb:yb}; }
+    function add(kind, from){
+      if (st.ions.length >= 12){ nm.set("Le plateau est plein (12 ions) : vide-le ou retire des ions en cliquant dessus.", "warn"); return; }
+      var J = jars()[kind], f = from || {x:J.x + J.w / 2, y:J.y + 10};
+      st.seed++; var r = C4.rnd(st.seed * 7919);
+      st.ions.push({kind:kind, pos:null, fly:{x:f.x, y:f.y, t:0}, ang:[r() * 6.28, r() * 6.28]});
+      layout(); k.redraw();
+    }
+    function remove(i){ var o = st.ions[i], s = st.scr[i]; if (s) st.back.push({kind:o.kind, x:s.x, y:s.y, t:0, ang:o.ang}); st.ions.splice(i, 1); layout(); }
+    function clearAll(){ st.ions.forEach(function(o, i){ var s = st.scr[i]; if (s) st.back.push({kind:o.kind, x:s.x, y:s.y, t:0, ang:o.ang}); }); st.ions = []; st.scr = []; st.hold = 0; }
+    function restart(){ geo(); st.ions = []; st.back = []; st.scr = []; st.hold = 0; st.tick = .75; }
+    function stopAuto(){ if (st.auto){ st.auto = false; autoT.set(false); } }
+    function inJar(p){ var J = jars(); if (p.x > J.c.x && p.x < J.c.x + J.c.w && p.y > J.c.y - 10 && p.y < J.yb) return "c"; if (p.x > J.a.x && p.x < J.a.x + J.a.w && p.y > J.a.y - 10 && p.y < J.yb) return "a"; return null; }
+    function hitIon(p){ var best = -1, bd = 1e9; st.scr.forEach(function(s, i){ var d = Math.hypot(p.x - s.x, p.y - s.y); if (d < Math.max(14, s.r) && d < bd){ bd = d; best = i; } }); return best; }
+    c.pointer(function(type, p){
+      if (type === "move"){ c.cv.style.cursor = inJar(p) ? "grab" : (hitIon(p) >= 0 ? "pointer" : "move"); return; }
+      if (type === "down"){ st.down = {x:p.x, y:p.y, moved:false}; var j = inJar(p); if (j){ stopAuto(); st.carry = {kind:j, x:p.x, y:p.y}; return; } V3.orbit(st.v, type, p); return; }
+      if (type === "drag"){ if (st.carry){ st.carry.x = p.x; st.carry.y = p.y; return; } if (st.down && Math.hypot(p.x - st.down.x, p.y - st.down.y) > 5) st.down.moved = true; V3.orbit(st.v, type, p); return; }
+      if (type === "up"){
+        if (st.carry){ var J = jars(), mid = p.x > J.c.x + J.c.w && p.x < J.a.x && p.y < J.yb; if (mid) add(st.carry.kind, {x:p.x, y:p.y}); else st.back.push({kind:st.carry.kind, x:p.x, y:p.y, t:0, ang:[0, 0]}); st.carry = null; }
+        else if (st.down && !st.down.moved){ var h = hitIon(p); if (h >= 0){ stopAuto(); remove(h); } }
+        st.down = null; V3.orbit(st.v, type, p);
       }
-      C4.label(c, n1 + " × (" + (isNaN(A.q) ? "" : "+" + A.q) + ") = +" + (n1 * A.q), W * 0.27, 130, "#1f4b9e", 14);
-      C4.label(c, n2 + " × (−" + B.q + ") = −" + (n2 * B.q), W * 0.73, 130, "#c0321d", 14);
-      C4.label(c, "Total des charges : " + (n1 * A.q - n2 * B.q), W / 2, 165, "#24775a", 15);
-      C4.label(c, C4.uni(s.f), W / 2, 205, "#0f1b2d", 26);
-      var m = C4.M(s.f);
-      ro.set(0, C4.sub(s.f)); ro.set(1, isNaN(m) ? "—" : S.fmt(m, 1) + " g/mol");
-      nm.set("<b>" + s.nom + "</b>" + (s.note ? "<br>" + s.note : ""), s.note && /n'existe|instable/.test(s.note) ? "warn" : "ok");
     });
+    geo();
+    var lp = k.loop(function(dt){
+      st.t += dt;
+      if (st.v.user > 0) st.v.user -= dt; else if (st.v.lx == null){ st.v.a += dt * .35; st.v.b += ((c.W < 460 ? .62 : .5) - st.v.b) * Math.min(1, dt * 2); }
+      var nn = counts(), sl = cur(), sNeu = st.ions.length > 0 && charge() === 0 && nn[0] === C4.salt(sl[0], sl[1]).x && !st.carry;
+      st.sink = (st.sink || 0) + ((sNeu ? 1 : 0) - (st.sink || 0)) * Math.min(1, dt * 3);
+      st.ions.forEach(function(o){ if (o.tgt) for (var i = 0; i < 3; i++) o.pos[i] += (o.tgt[i] - o.pos[i]) * Math.min(1, dt * 5); if (o.fly){ o.fly.t += dt * 2.2; if (o.fly.t >= 1) o.fly = null; } });
+      st.back.forEach(function(b){ b.t += dt * 2.4; }); st.back = st.back.filter(function(b){ return b.t < 1; });
+      if (st.auto){
+        var q = charge(), n = st.ions.length;
+        if (n && q === 0){ st.hold += dt; if (st.hold > 3.4){ clearAll(); st.tick = .35; } }
+        else { st.tick += dt; if (st.tick > .75){ st.tick = 0; add(q <= 0 ? "c" : "a"); } }
+      }
+      k.redraw();
+    });
+    function drawGroup(ctx, g, ang, cx, cy, sc, alpha){
+      var items = g.atoms.map(function(a){ var w = V3.spin(a.p, ang[0], ang[1]); var p = V3.proj(w, st.v, sc, cx, cy); return {p:p, a:a}; });
+      g.bonds.forEach(function(b){ V3.bondN(ctx, items[b[0]].p, items[b[1]].p, Math.max(1.5, sc * .18), "#8d99aa", b[2]); });
+      items.slice().sort(function(x, y){ return x.p.z - y.p.z; }).forEach(function(it){ V3.ball(ctx, it.p.x, it.p.y, it.a.r * sc * it.p.s, it.a.col, alpha); });
+    }
+    function bg(){
+      var ctx = c.ctx, W = c.W, H = c.H, J = jars(), yb = J.yb;
+      var g = ctx.createLinearGradient(0, 0, 0, yb); g.addColorStop(0, "#f4f7fb"); g.addColorStop(1, "#dde6f0"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, yb);
+      ctx.strokeStyle = "rgba(120,140,165,.12)"; ctx.lineWidth = 1;
+      for (var y = 24; y < yb; y += 36){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); for (var x = (y / 36 % 2) * 30; x < W; x += 60){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(yb, y + 36)); ctx.stroke(); } }
+      var gb = ctx.createLinearGradient(0, yb, 0, yb + 9); gb.addColorStop(0, "#5b6778"); gb.addColorStop(1, "#465264"); ctx.fillStyle = gb; ctx.fillRect(0, yb, W, 9);
+      var gf = ctx.createLinearGradient(0, yb + 9, 0, H); gf.addColorStop(0, "#2c3646"); gf.addColorStop(1, "#1d2532"); ctx.fillStyle = gf; ctx.fillRect(0, yb + 9, W, H - yb - 9);
+      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(0, yb, W, 1.5);
+    }
+    function jar(J, it, g, kind){
+      var ctx = c.ctx, x = J.x, y = J.y, w = J.w, h = J.h;
+      V3.shadow(ctx, x + w / 2, J.y + h - 2, w * .62, 7, .3);
+      ctx.save(); ctx.beginPath(); C4.rr(ctx, x, y + 10, w, h - 12, 12); ctx.fillStyle = "rgba(225,236,247,.55)"; ctx.fill(); ctx.restore();
+      var r = C4.rnd(kind === "c" ? 3 : 9), sc = Math.min(10, w / 10), nI = g.poly ? 9 : 12;
+      for (var i = 0; i < nI; i++){ var xx = x + w * (.2 + .6 * r()), yy = y + 74 + (h - 84) * r() + Math.sin(st.t * 1.6 + i * 1.7) * 2; drawGroup(ctx, g, [i * 1.3, i * .8], xx, yy, sc, .95); }
+      ctx.save(); ctx.beginPath(); C4.rr(ctx, x, y + 10, w, h - 12, 12); ctx.strokeStyle = "rgba(78,92,112,.9)"; ctx.lineWidth = 2.2; ctx.stroke();
+      var gs = ctx.createLinearGradient(x + 4, 0, x + 20, 0); gs.addColorStop(0, "rgba(255,255,255,0)"); gs.addColorStop(.5, "rgba(255,255,255,.75)"); gs.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gs; ctx.fillRect(x + 4, y + 18, 16, h - 30);
+      ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(x + w - 9, y + 22, 3, h - 40);
+      var lg = ctx.createLinearGradient(0, y, 0, y + 14); lg.addColorStop(0, "#8b98aa"); lg.addColorStop(1, "#5d6a7c"); ctx.fillStyle = lg; C4.rr(ctx, x - 3, y + 2, w + 6, 12, 4); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.95)"; C4.rr(ctx, x + 6, y + 24, w - 12, 40, 6); ctx.fill(); ctx.strokeStyle = kind === "c" ? "#1f4b9e" : "#c0321d"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+      S.draw.text(c, ionU(it, kind === "c"), x + w / 2, y + 38, {size:Math.min(17, w / 4.6), color:kind === "c" ? "#1f4b9e" : "#c0321d"});
+      S.draw.text(c, kind === "c" ? "cations" : "anions", x + w / 2, y + 55, {size:12, color:"#5f6b7a", weight:700});
+    }
+    function balance(Q, qp, qm){
+      var ctx = c.ctx, W = c.W, cx = W / 2, L = Math.min(240, W * .58), py = 34;
+      st.tilt += (Math.max(-.22, Math.min(.22, Q * .05)) - st.tilt) * .12;
+      var ang = -st.tilt, dx = Math.cos(ang) * L / 2, dy = Math.sin(ang) * L / 2;
+      ctx.save(); ctx.strokeStyle = "#5d6a7c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, py); ctx.stroke();
+      var bg = ctx.createLinearGradient(0, py - 4, 0, py + 5); bg.addColorStop(0, "#b8c3d1"); bg.addColorStop(1, "#6b788b");
+      ctx.strokeStyle = bg; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx - dx, py - dy); ctx.lineTo(cx + dx, py + dy); ctx.stroke(); ctx.restore();
+      V3.ball(ctx, cx, py, 6, "#8b98aa");
+      var ok = Q === 0 && st.ions.length > 0;
+      [[-1, qp, "#1f4b9e", "+"], [1, qm, "#c0321d", "−"]].forEach(function(s){
+        var ex = cx + s[0] * dx, ey = py + s[0] * dy, pw = Math.min(78, W * .19), panY = ey + 38;
+        ctx.save(); ctx.strokeStyle = "rgba(93,106,124,.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - pw / 2 + 4, panY); ctx.moveTo(ex, ey); ctx.lineTo(ex + pw / 2 - 4, panY); ctx.stroke();
+        var pg = ctx.createLinearGradient(0, panY, 0, panY + 12); pg.addColorStop(0, "#d5dde7"); pg.addColorStop(1, "#7f8c9e"); ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.moveTo(ex - pw / 2, panY); ctx.quadraticCurveTo(ex, panY + 22, ex + pw / 2, panY); ctx.closePath(); ctx.fill(); ctx.restore();
+        var n = Math.min(s[1], 12), cols = Math.min(6, Math.max(1, n)), rr = Math.min(5.5, pw / 14);
+        for (var i = 0; i < n; i++){ var row = Math.floor(i / 6), col = i % 6, nr = Math.min(6, n - row * 6); V3.ball(ctx, ex + (col - (nr - 1) / 2) * rr * 2.1, panY - rr - row * rr * 1.9, rr, s[2]); }
+        S.draw.text(c, s[1] ? s[3] + s[1] : "0", ex, panY + 22, {size:13, color:s[2]});
+      });
+    }
+    k.draw(function(){
+      if (!gC) return;
+      var it = cur(), s = C4.salt(it[0], it[1]), ctx = c.ctx, W = c.W, H = c.H, J = jars(), yb = J.yb;
+      var n = counts(), Q = charge(), qp = n[0] * it[0].q, qm = n[1] * it[1].q, neutral = st.ions.length > 0 && Q === 0, minimal = neutral && n[0] === s.x && n[1] === s.y;
+      c.clear(); bg();
+      balance(Q, qp, qm);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, yb); ctx.clip(); jar(J.c, it[0], gC, "c"); jar(J.a, it[1], gA, "a"); ctx.restore();
+      /* plateau vu dans la même projection que les ions ; l'amas, posé dessus, est cadré pour occuper l'espace libre */
+      var cx = W / 2, top = 128, neu = st.ions.length > 0 && Q === 0;
+      var Rp = 3.4; st.ions.forEach(function(o){ var tt = o.tgt || [0, 0, 0], g = o.kind === "c" ? gC : gA; Rp = Math.max(Rp, Math.sqrt(tt[0] * tt[0] + tt[2] * tt[2]) + g.R * .7 + .15); });
+      var bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+      function ext2(pt, r){ var q = V3.proj(pt, st.v, 1, 0, 0); bx0 = Math.min(bx0, q.x - r); bx1 = Math.max(bx1, q.x + r); by0 = Math.min(by0, q.y - r); by1 = Math.max(by1, q.y + r); }
+      for (var di = 0; di < 24; di++){ var an0 = di / 24 * 6.2832; ext2([Math.cos(an0) * Rp, 0, Math.sin(an0) * Rp], 0); }
+      st.ions.forEach(function(o){ var tt = o.tgt || [0, 0, 0], g = o.kind === "c" ? gC : gA; g.atoms.forEach(function(a2){ var w = V3.spin(a2.p, o.ang[0], o.ang[1]); ext2([tt[0] + w[0], tt[1] + w[1], tt[2] + w[2]], a2.r); }); });
+      var sk = st.sink || 0, availW = C4.lerp(W - 2 * J.c.w - 24, W - 24, sk), availH = yb - top - 14;
+      var fitS = Math.min(availW / Math.max(1, bx1 - bx0), availH / Math.max(1, by1 - by0)) * .94;
+      st.sc += (fitS - st.sc) * .15; var sc = st.sc, cyc = 0;
+      var dpts = [], dbot = -1e9, dtop = 1e9; for (var dj = 0; dj < 40; dj++){ var an = dj / 40 * 6.2832; dpts.push([Math.cos(an) * Rp, 0, Math.sin(an) * Rp]); }
+      dpts.forEach(function(pt){ var q = V3.proj(pt, st.v, sc, 0, 0); dbot = Math.max(dbot, q.y); });
+      st.off += ((yb - 22) - dbot - st.off) * .2; cyc = st.off;
+      cx = W / 2 - (bx0 + bx1) / 2 * sc;
+      var dpp = dpts.map(function(pt){ return V3.proj(pt, st.v, sc, cx, cyc); }), cxy = V3.proj([0, 0, 0], st.v, sc, cx, cyc);
+      V3.shadow(ctx, cxy.x, cxy.y + 10, Rp * sc * 1.05, Math.max(6, (dbot - cxy.y + 6) * .9), .32);
+      ctx.fillStyle = "#56627a"; ctx.beginPath(); dpp.forEach(function(pp, j){ if (j) ctx.lineTo(pp.x, pp.y + 6); else ctx.moveTo(pp.x, pp.y + 6); }); ctx.closePath(); ctx.fill();
+      var tg2 = ctx.createLinearGradient(cx - Rp * sc, 0, cx + Rp * sc, 0); tg2.addColorStop(0, "#8c98aa"); tg2.addColorStop(.45, "#e8edf3"); tg2.addColorStop(1, "#7a879a");
+      ctx.fillStyle = tg2; ctx.beginPath(); dpp.forEach(function(pp, j){ if (j) ctx.lineTo(pp.x, pp.y); else ctx.moveTo(pp.x, pp.y); }); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.2; ctx.stroke();
+      /* ombres de contact de chaque ion sur le plateau */
+      st.ions.forEach(function(o){ if (o.fly) return; var g = o.kind === "c" ? gC : gA, q = V3.proj([o.pos[0], 0, o.pos[2]], st.v, sc, cx, cyc); V3.shadow(ctx, q.x, q.y, g.R * sc * .8, g.R * sc * .8 * Math.max(.25, Math.sin(st.v.b)), .35); });
+      /* assemblage : tous les atomes triés en profondeur */
+      var items = [], scr = [], bottom = -1e9;
+      st.ions.forEach(function(o, i){
+        var g = o.kind === "c" ? gC : gA, pts = g.atoms.map(function(a){ var w = V3.spin(a.p, o.ang[0], o.ang[1]); return V3.proj([o.pos[0] + w[0], o.pos[1] + w[1], o.pos[2] + w[2]], st.v, sc, cx, cyc); });
+        var ctr = V3.proj(o.pos, st.v, sc, cx, cyc), fl = o.fly ? C4.ease(o.fly.t) : 1;
+        if (o.fly){ var dxo = (o.fly.x - ctr.x) * (1 - fl), dyo = (o.fly.y - ctr.y) * (1 - fl) - Math.sin(fl * Math.PI) * 40; pts.forEach(function(p){ p.x += dxo; p.y += dyo; }); ctr = {x:ctr.x + dxo, y:ctr.y + dyo, z:ctr.z + 3 * (1 - fl), s:ctr.s}; pts.forEach(function(p){ p.z += 3 * (1 - fl); }); }
+        scr[i] = {x:ctr.x, y:ctr.y, r:g.R * sc * ctr.s * .8, lab:ionU(o.kind === "c" ? it[0] : it[1], o.kind === "c"), fly:!!o.fly, poly:g.poly, rr:g.atoms[0].r * sc * ctr.s};
+        if (!o.fly) pts.forEach(function(p, j){ bottom = Math.max(bottom, p.y + g.atoms[j].r * sc * p.s); });
+        g.bonds.forEach(function(b){ items.push({z:(pts[b[0]].z + pts[b[1]].z) / 2 - .05, bond:[pts[b[0]], pts[b[1]]], n:b[2]}); });
+        g.atoms.forEach(function(a, j){ items.push({z:pts[j].z, p:pts[j], a:a, lab:!g.poly ? ionU(o.kind === "c" ? it[0] : it[1], o.kind === "c") : null}); });
+      });
+      st.scr = scr;
+      items.sort(function(x, y){ return x.z - y.z; }).forEach(function(q){
+        if (q.bond) V3.bondN(ctx, q.bond[0], q.bond[1], Math.max(2, sc * .2), "#8d99aa", q.n);
+        else V3.ball(ctx, q.p.x, q.p.y, q.a.r * sc * q.p.s, q.a.col);
+      });
+      /* étiquettes des ions assemblés (au-dessus de tout) */
+      scr.forEach(function(s2){ if (s2.poly ? !s2.fly : s2.fly) return; S.draw.text(c, s2.lab, s2.x, s2.poly ? s2.y - s2.rr - 9 : s2.y - s2.rr - 10, {size:Math.max(12, Math.min(14, sc * .48)), color:"#fff", weight:800, bg:"rgba(22,32,48,.72)"}); });
+      /* l'amas se pose sur le plateau */
+      /* ions qui retournent au bocal, ion porté à la souris */
+      st.back.forEach(function(b){ var Jb = J[b.kind], e = C4.ease(b.t), x = C4.lerp(b.x, Jb.x + Jb.w / 2, e), y = C4.lerp(b.y, Jb.y + 12, e) - Math.sin(e * Math.PI) * 50; drawGroup(ctx, b.kind === "c" ? gC : gA, b.ang, x, y, sc * (1 - .5 * e), 1 - .6 * e); });
+      if (st.carry){ drawGroup(ctx, st.carry.kind === "c" ? gC : gA, [st.t, .4], st.carry.x, st.carry.y, sc, .95); }
+      if (!st.ions.length && !st.carry && !st.auto){ S.draw.text(c, "Fais glisser des ions d'un bocal vers le plateau", cx, cyc, {size:13, color:"#5f6b7a", bg:"rgba(255,255,255,.85)"}); }
+      /* plaque de la formule, en haut entre les plateaux de la balance */
+      var fx = s.x, fy = s.y, userF = (function(){ function part(i, m){ if (m === 1) return i.s; return (i.poly ? "(" + i.s + ")" : i.s) + m; } return n[0] && n[1] ? part(it[0], n[0]) + part(it[1], n[1]) : ""; })();
+      var l1 = !st.ions.length ? "plateau vide" : neutral ? (minimal ? C4.uni(s.f) : C4.uni(userF) + " → " + C4.uni(s.f)) : "charge " + (Q > 0 ? "+" : "−") + Math.abs(Q);
+      var l2 = !st.ions.length ? "glisse des ions" : neutral ? (minimal ? "neutre" : "neutre, à simplifier") : (Q > 0 ? "ajoute des anions" : "ajoute des cations");
+      var fs1 = neutral ? (W < 460 ? 21 : 25) : 17; ctx.save(); ctx.font = "800 " + fs1 + "px Mulish, system-ui, sans-serif"; var pw1 = Math.min(W * .4, Math.max(96, ctx.measureText(l1).width + 26)); ctx.restore();
+      ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = "#26303f"; C4.rr(ctx, cx - pw1 / 2, 70, pw1, 50, 10); ctx.fill(); ctx.restore();
+      S.draw.text(c, l1, cx, 90, {size:fs1, color:neutral ? "#f4efe4" : "#ffd9a0", weight:800});
+      S.draw.text(c, l2, cx, 110, {size:11.5, color:neutral ? "#8fbf9f" : "#c9d3df", weight:700});
+      var m = C4.M(s.f);
+      ro.set(0, neutral ? (minimal ? C4.sub(s.f) : C4.sub(userF) + " → " + C4.sub(s.f)) : "pas encore neutre");
+      ro.set(1, (Q > 0 ? "+" : Q < 0 ? "−" : "") + Math.abs(Q) + " (+" + qp + " / " + (qm ? "−" + qm : "0") + ")");
+      ro.set(2, minimal && !isNaN(m) ? S.fmt(m, 1) + " g/mol" : "—");
+      if (minimal) nm.set("<b>" + s.nom + "</b> : " + fx + " × (+" + it[0].q + ") = +" + fx * it[0].q + " et " + fy + " × (−" + it[1].q + ") = −" + fy * it[1].q + ". M = " + massTxt(s.f) + " = " + S.fmt(m, 1) + " g/mol." + (s.note ? "<br>" + s.note : ""), s.note && /n'existe|instable/.test(s.note) ? "warn" : "ok");
+      else if (neutral) nm.set("L'ensemble est neutre, mais pas avec les plus petits nombres possibles : divise les deux nombres par " + (n[0] / s.x) + ". La formule s'écrit <b>" + C4.sub(s.f) + "</b>.", "warn");
+      else nm.set(st.ions.length ? "Il manque " + (Q > 0 ? "des charges − : ajoute un anion " + ionH(it[1], 0) : "des charges + : ajoute un cation " + ionH(it[0], 1)) + "." : "Glisse des ions d'un bocal vers le plateau, ou laisse la démonstration les assembler.", "");
+    });
+    function massTxt(f){ var cmp = C4.parse(f), out = Object.keys(cmp).map(function(e){ return [e, cmp[e]]; }); return out.map(function(o){ return (o[1] > 1 ? o[1] + " × " : "") + S.fmt(C4.MM[o[0]], 1); }).join(" + "); }
+    lp.play();
   }
 });
 

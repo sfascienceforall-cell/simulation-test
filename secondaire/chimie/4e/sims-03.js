@@ -161,34 +161,212 @@ SFA.sim({
 SFA.sim({
   id:"c4-c03-centesimale", ch:"c03", tag:"Niche",
   titre:"Quel engrais, quel minerai est le plus riche ?",
-  resume:"Compare le pourcentage massique d'un élément dans plusieurs composés et calcule la masse d'élément contenue dans un sac.",
-  but:"Choisis une famille, puis une masse de produit : le classement des composés les plus riches s'affiche.",
-  aRetenir:"Pourcentage massique d'un élément = (nombre d'atomes × M(élément)) / M(composé) × 100. Le composé le plus riche n'est pas celui qui a le plus d'atomes, mais celui où l'élément pèse le plus dans la molécule.",
-  piege:"Un engrais « 46 % d'azote » ne contient pas 46 % de N₂ : il contient 46 % de sa masse sous forme de l'élément azote, lié dans la molécule.",
+  resume:"Pose un sac d'engrais ou une caisse de minerai sur la balance : la loupe fait tourner l'entité chimique en 3D (molécule ou ions du solide) et montre la part de la masse qui revient à l'élément.",
+  but:"Choisis une famille, puis clique sur un produit de l'étagère : il se pose sur la balance. Dans la loupe, l'entité (molécule, ou ions du solide ionique) pivote (fais-la tourner à la souris) et les atomes de l'élément sont cerclés d'or ; la barre des masses donne à chaque atome une largeur proportionnelle à sa masse molaire. Règle la masse du sac pour lire la masse d'élément qu'il contient.",
+  aRetenir:"Pourcentage massique d'un élément = (nombre d'atomes de l'élément × M(élément)) / M(composé) × 100. Masse d'élément dans un échantillon = masse de l'échantillon × pourcentage / 100. Le composé le plus riche n'est pas celui qui a le plus d'atomes de l'élément, mais celui où l'élément pèse le plus dans la masse totale : NH₃ (82 % d'azote) est plus riche que (NH₄)₂SO₄ (21 %), qui en contient pourtant deux.",
+  piege:"Un engrais « 46 % d'azote » ne contient pas 46 % de diazote N₂ : 46 % de sa masse est due à l'élément azote, lié dans la molécule d'urée. Et compter les atomes ne suffit pas : une mole d'atomes H (1 g) pèse 14 fois moins qu'une mole d'atomes N (14 g). Masses molaires arrondies : H 1, C 12, N 14, O 16, Na 23, Mg 24, S 32, Cl 35,5, K 39, Ca 40, Fe 56 g/mol.",
   build:function(k, S){
-    var c = k.canvas(300);
-    var G = {
-      N:{nom:"Azote (N) dans des engrais", el:"N", l:["CO(NH2)2","NH4NO3","(NH4)2SO4","NaNO3","KNO3","NH3"]},
-      Fe:{nom:"Fer (Fe) dans des minerais", el:"Fe", l:["FeO","Fe3O4","Fe2O3","FeCO3","FeS2"]},
-      Ca:{nom:"Calcium (Ca) dans des composés", el:"Ca", l:["CaO","Ca(OH)2","CaCl2","CaCO3","CaSO4"]},
-      Cl:{nom:"Chlore (Cl) dans des composés", el:"Cl", l:["HCl","CaCl2","NaCl","KCl","NaClO"]}
+    var V3 = C4.v3, P = S.draw.palette;
+    var MOL = {
+      uree:{atoms:[{p:[0, .15, 0], el:"C"}, {p:[0, 1.4, 0], el:"O"}, {p:[-1.15, -.55, 0], el:"N"}, {p:[1.15, -.55, 0], el:"N"}, {p:[-2.1, -.1, 0], el:"H"}, {p:[-1.2, -1.55, 0], el:"H"}, {p:[2.1, -.1, 0], el:"H"}, {p:[1.2, -1.55, 0], el:"H"}], bonds:[[0, 1, 2], [0, 2], [0, 3], [2, 4], [2, 5], [3, 6], [3, 7]]},
+      nh3:{atoms:[{p:[0, .3, 0], el:"N"}, {p:[.98, -.1, 0], el:"H"}, {p:[-.49, -.1, .85], el:"H"}, {p:[-.49, -.1, -.85], el:"H"}], bonds:[[0, 1], [0, 2], [0, 3]]},
+      hcl:{atoms:[{p:[-.7, 0, 0], el:"H"}, {p:[.6, 0, 0], el:"Cl"}], bonds:[[0, 1]]}
     };
-    var g = k.select("Famille", Object.keys(G).map(function(x){ return [x, G[x].nom]; }), "N");
-    var m = k.slider("Masse de produit", 1, 100, 1, 50, "kg");
-    var ro = k.readouts(["Le plus riche", "% massique", "Masse d'élément (plus riche)"]);
-    k.draw(function(){
-      var gg = G[g.value], rows = gg.l.map(function(f){ var cmp = C4.parse(f); return {f:f, p:100 * cmp[gg.el] * C4.MM[gg.el] / C4.M(f)}; }).sort(function(a, b){ return b.p - a.p; });
-      c.clear(); C4.bg(c);
-      var W = c.W, y = 22, rh = Math.min(40, 250 / rows.length), lw = 100;
-      rows.forEach(function(r, i){
-        var yy = 20 + i * rh;
-        C4.label(c, C4.uni(r.f), 10, yy + rh / 2, "#0f1b2d", 13, "left");
-        C4.bar(c, lw, yy + 4, W - lw - 16, rh - 10, r.p / 100, i === 0 ? "#24775a" : "#1f4b9e");
-        C4.label(c, S.fmt(r.p, 1) + " %", lw + 6, yy + rh / 2, "#fff", 12, "left");
-        C4.label(c, S.fmt(r.p * m.value / 100, 1) + " kg", W - 22, yy + rh / 2, lw + (r.p / 100) * (W - lw - 16) > W - 90 ? "#fff" : "#2c3a4e", 12, "right");
-      });
-      C4.label(c, "Barres : % massique de " + gg.el + " ; à droite : masse de " + gg.el + " dans " + S.fmt(m.value, 0) + " kg de produit", W / 2, c.H - 16, "#5f6b7a", 11);
-      ro.set(0, C4.sub(rows[0].f)); ro.set(1, S.fmt(rows[0].p, 1) + " %"); ro.set(2, S.fmt(rows[0].p * m.value / 100, 1) + " kg");
+    var G = {
+      N:{nom:"Azote (N) dans des engrais", el:"N", l:[
+        {f:"CO(NH2)2", nom:"urée", mol:"uree", pk:"sac", col:"#eef1f5"},
+        {f:"NH4NO3", nom:"nitrate d'ammonium", ions:[["NH4", 1, 1], ["NO3", -1, 1]], pk:"sac", col:"#dfe8f3"},
+        {f:"(NH4)2SO4", nom:"sulfate d'ammonium", ions:[["NH4", 1, 2], ["SO4", -2, 1]], pk:"sac", col:"#efe4cc"},
+        {f:"NaNO3", nom:"nitrate de sodium", ions:[["Na", 1, 1], ["NO3", -1, 1]], pk:"sac", col:"#e9e3d3"},
+        {f:"KNO3", nom:"nitrate de potassium", ions:[["K", 1, 1], ["NO3", -1, 1]], pk:"sac", col:"#f1e8de"},
+        {f:"NH3", nom:"ammoniac liquéfié", mol:"nh3", pk:"citerne", col:"#f4f6f8"}]},
+      Fe:{nom:"Fer (Fe) dans des minerais", el:"Fe", l:[
+        {f:"FeO", nom:"wüstite", ions:[["Fe", 2, 1], ["O", -2, 1]], pk:"caisse", col:"#40454d"},
+        {f:"Fe3O4", nom:"magnétite", ions:[["Fe", 2, 1], ["Fe", 3, 2], ["O", -2, 4]], pk:"caisse", col:"#25282d"},
+        {f:"Fe2O3", nom:"hématite", ions:[["Fe", 3, 2], ["O", -2, 3]], pk:"caisse", col:"#8e3b2a"},
+        {f:"FeCO3", nom:"sidérite", ions:[["Fe", 2, 1], ["CO3", -2, 1]], pk:"caisse", col:"#a8865a"},
+        {f:"FeS2", nom:"pyrite", ions:[["Fe", 2, 1], ["S2", -2, 1]], pk:"caisse", col:"#c9a83a"}]},
+      Ca:{nom:"Calcium (Ca) dans des composés", el:"Ca", l:[
+        {f:"CaO", nom:"chaux vive", ions:[["Ca", 2, 1], ["O", -2, 1]], pk:"sac", col:"#f2f1ec"},
+        {f:"Ca(OH)2", nom:"chaux éteinte", ions:[["Ca", 2, 1], ["OH", -1, 2]], pk:"sac", col:"#e7ecef"},
+        {f:"CaCl2", nom:"chlorure de calcium", ions:[["Ca", 2, 1], ["Cl", -1, 2]], pk:"sac", col:"#dde9f0"},
+        {f:"CaCO3", nom:"calcaire", ions:[["Ca", 2, 1], ["CO3", -2, 1]], pk:"caisse", col:"#d9d2bf"},
+        {f:"CaSO4", nom:"sulfate de calcium", ions:[["Ca", 2, 1], ["SO4", -2, 1]], pk:"sac", col:"#efe9dc"}]},
+      Cl:{nom:"Chlore (Cl) dans des composés", el:"Cl", l:[
+        {f:"HCl", nom:"chlorure d'hydrogène", mol:"hcl", pk:"bouteille", col:"#9fb0c4"},
+        {f:"MgCl2", nom:"chlorure de magnésium", ions:[["Mg", 2, 1], ["Cl", -1, 2]], pk:"sac", col:"#e4edf2"},
+        {f:"CaCl2", nom:"chlorure de calcium", ions:[["Ca", 2, 1], ["Cl", -1, 2]], pk:"sac", col:"#dde9f0"},
+        {f:"NaCl", nom:"chlorure de sodium", ions:[["Na", 1, 1], ["Cl", -1, 1]], pk:"sac", col:"#f3f4f6"},
+        {f:"KCl", nom:"chlorure de potassium", ions:[["K", 1, 1], ["Cl", -1, 1]], pk:"sac", col:"#ecc9bb"}]}
+    };
+    var c = k.canvas(480); C4.v3.safe(c.ctx);
+    C4.adaptH(c, function(w){ return w < 460 ? 600 : 540; });
+    var g = k.select("Famille", Object.keys(G).map(function(x){ return [x, G[x].nom]; }), "N", function(){ st.sel = 0; st.fly = null; st.land = 1; build(); });
+    var m = k.slider("Masse du sac (ou de la caisse)", 1, 100, 1, 50, "kg");
+    var autoT = k.toggle("Défilement automatique des produits", true, function(v){ st.auto = v; st.tt = 0; });
+    var ro = k.readouts(["Sur la balance", "% massique", "Masse d'élément", "Le plus riche"]);
+    var nt = k.note("", "");
+    var st = {sel:0, v:{a:0, b:.12, k:.06, bmin:-.35, bmax:.35, user:0}, t:0, fly:null, land:0, cnt:0, slots:[], unit:null, auto:true, tt:0};
+    function goTo(i, from){ st.fromP = st.dispP; st.fromK = st.dispK; st.fly = {from:from, t:0}; st.sel = i; st.land = 0; st.cnt = 0; build(); }
+    function fam(){ return G[g.value]; }
+    function pct(pr, el){ var cmp = C4.parse(pr.f); return 100 * cmp[el] * C4.MM[el] / C4.M(pr.f); }
+    /* entité en 3D : ions placés par l'équilibre des charges, ou molécule */
+    function build(){
+      var pr = fam().l[st.sel], groups = [];
+      if (pr.mol){ var gm = V3.ion({s:"mol", mol:MOL[pr.mol]}); groups.push({g:gm, pos:[0, 0, 0], ang:[0, 0]}); }
+      else {
+        var list = [];
+        pr.ions.forEach(function(d){ for (var i = 0; i < d[2]; i++){ var gi = V3.ion({s:d[0]}); list.push({q:d[1], R:gi.R, g:gi}); } });
+        var Pp;
+        if (list.length === 2){ var dd = (list[0].R + list[1].R) / 2 + .45; Pp = [[-dd, 0, 0], [dd, 0, 0]]; }
+        else Pp = V3.relax(list, 17 + list.length * 7).map(function(p){ return [p[0] * 1.18, p[1] * 1.18, p[2] * 1.18]; });
+        list.forEach(function(it, i){ groups.push({g:it.g, pos:Pp[i], ang:[i * 1.7, i * .9]}); });
+      }
+      var ext = 1.5; groups.forEach(function(q){ ext = Math.max(ext, Math.sqrt(q.pos[0] * q.pos[0] + q.pos[1] * q.pos[1] + q.pos[2] * q.pos[2]) + q.g.R); });
+      st.unit = {groups:groups, ext:ext};
+    }
+    function lay(){
+      var W = c.W, H = c.H, mob = W < 460, n = fam().l.length, cols = mob ? 3 : n, rows = Math.ceil(n / cols), rowH = mob ? 112 : 116, yS = 4 + rows * rowH, yf = H - 24;
+      var lx = W * .75, R = Math.min(W * .21, (yf - yS) * (mob ? .24 : .25)), ly = yS + 40 + R;
+      return {mob:mob, cols:cols, rowH:rowH, yS:yS, yf:yf, sw:W / cols, lx:lx, ly:ly, R:R, bx0:W * .5 + 6, bx1:W - 10, by:ly + R + 34, half:W * .5};
+    }
+    function slotRect(i, L){ var col = i % L.cols, row = Math.floor(i / L.cols), w = Math.min(L.sw - 18, 78), h = L.rowH - 52; return {x:col * L.sw + (L.sw - w) / 2, y:4 + row * L.rowH + 8, w:w, h:h, row:row}; }
+    function bigRect(L){ var w = Math.min(L.half * (L.mob ? .72 : .56), 150), h = Math.min(w * 1.25, (L.yf - L.yS) * .52); return {x:L.half * .58 - w / 2, y:L.yf - 16 - h, w:w, h:h}; }
+    c.pointer(function(type, p){
+      var L = lay();
+      if (type === "move"){ var over = p.y < L.yS ? "pointer" : (Math.hypot(p.x - L.lx, p.y - L.ly) < L.R ? "grab" : "default"); c.cv.style.cursor = over; return; }
+      if (type === "down" && p.y < L.yS){ var n = fam().l.length; for (var i = 0; i < n; i++){ var r = slotRect(i, L); if (p.x > r.x - 8 && p.x < r.x + r.w + 8 && p.y > r.y - 6 && p.y < r.y + r.h + 30 && i !== st.sel){ if (st.auto){ st.auto = false; autoT.set(false); } goTo(i, r); k.redraw(); return; } } return; }
+      V3.orbit(st.v, type, p); st.v.a = Math.max(-.6, Math.min(.6, st.v.a));
     });
+    build();
+    var lp = k.loop(function(dt){ st.t += dt; if (st.v.user > 0) st.v.user -= dt; else if (st.v.lx == null) st.v.a = .6 * Math.sin(st.t * .55);
+      if (st.fly){ st.fly.t += dt * 1.4; if (st.fly.t >= 1){ st.fly = null; st.land = 0; st.cnt = 0; } }
+      else { if (st.land < 1) st.land = Math.min(1, st.land + dt * 1.5); if (st.land > .5) st.cnt = Math.min(1, st.cnt + dt / 1.3); }
+      if (st.auto && !st.fly){ st.tt += dt; if (st.tt > 5.5){ st.tt = 0; var L = lay(), n = fam().l.length, nx = (st.sel + 1) % n; goTo(nx, slotRect(nx, L)); } }
+      k.redraw(); });
+    /* caillou irrégulier en volume */
+    function rock(ctx, x, y, r, col, rnd){
+      var n = 7, pts = []; for (var i = 0; i < n; i++){ var a = i / n * 6.2832 + rnd() * .5, rr = r * (.75 + .35 * rnd()); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8]); }
+      var g = ctx.createRadialGradient(x - r * .4, y - r * .45, r * .1, x, y, r * 1.1); g.addColorStop(0, V3.shade(col, .55)); g.addColorStop(.5, col); g.addColorStop(1, V3.shade(col, -.5));
+      ctx.fillStyle = g; ctx.beginPath(); pts.forEach(function(p, i){ if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = .8; ctx.stroke();
+    }
+    /* ---------- dessin des emballages ---------- */
+    function pack(ctx, pr, x, y, w, h, big, ghost){
+      ctx.save(); if (ghost) ctx.globalAlpha = .22;
+      var col = pr.col;
+      if (pr.pk === "sac"){
+        var gr = ctx.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, V3.shade(col, -.28)); gr.addColorStop(.35, V3.shade(col, .25)); gr.addColorStop(.7, col); gr.addColorStop(1, V3.shade(col, -.35));
+        ctx.fillStyle = gr; ctx.beginPath(); var t = y + h * .12;
+        ctx.moveTo(x + w * .14, t); ctx.quadraticCurveTo(x + w * .5, t + h * .05, x + w * .86, t); ctx.quadraticCurveTo(x + w * 1.04, y + h * .55, x + w * .95, y + h * .94); ctx.quadraticCurveTo(x + w * .5, y + h * 1.03, x + w * .05, y + h * .94); ctx.quadraticCurveTo(x - w * .04, y + h * .55, x + w * .14, t); ctx.fill();
+        ctx.strokeStyle = "rgba(60,70,85,.35)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = V3.shade(col, -.12); ctx.beginPath(); ctx.moveTo(x + w * .2, t + 1); ctx.lineTo(x + w * .32, y); ctx.lineTo(x + w * .68, y); ctx.lineTo(x + w * .8, t + 1); ctx.closePath(); ctx.fill();
+        ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(60,70,85,.45)"; ctx.beginPath(); ctx.moveTo(x + w * .2, t + 3); ctx.quadraticCurveTo(x + w * .5, t + h * .05 + 3, x + w * .8, t + 3); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(255,255,255,.93)"; C4.rr(ctx, x + w * (big ? .14 : .07), y + h * .34, w * (big ? .72 : .86), h * .4, 4); ctx.fill(); ctx.strokeStyle = "#1f4b9e"; ctx.lineWidth = big ? 2 : 1.2; ctx.stroke();
+      } else if (pr.pk === "caisse"){
+        var yb = y + h * .3, gw = ctx.createLinearGradient(0, yb, 0, y + h); gw.addColorStop(0, "#b98a52"); gw.addColorStop(1, "#80592f"); ctx.fillStyle = gw; ctx.fillRect(x, yb, w, h * .7);
+        ctx.strokeStyle = "rgba(60,35,15,.5)"; ctx.lineWidth = 1; for (var i = 1; i < 4; i++){ ctx.beginPath(); ctx.moveTo(x, yb + h * .7 * i / 4); ctx.lineTo(x + w, yb + h * .7 * i / 4); ctx.stroke(); }
+        ctx.fillStyle = "#6b4626"; ctx.fillRect(x, yb, w * .08, h * .7); ctx.fillRect(x + w * .92, yb, w * .08, h * .7);
+        var r = C4.rnd(pr.f.length * 13 + 5);
+        for (var j = 0; j < 9; j++){ var rx = x + w * (.12 + .76 * r()), ry = yb - h * .02 - h * .2 * r() * (1 - Math.abs(rx - x - w / 2) / w), rr = w * (.08 + .06 * r()); rock(ctx, rx, ry, rr, col, r); if (pr.f === "FeS2"){ ctx.fillStyle = "rgba(255,250,200," + (.4 + .4 * Math.sin(st.t * 3 + j)) + ")"; ctx.fillRect(rx - rr * .3, ry - rr * .5, 2, 2); } }
+        ctx.fillStyle = "rgba(255,255,255,.92)"; C4.rr(ctx, x + w * .14, y + h * .5, w * .72, h * .3, 4); ctx.fill(); ctx.strokeStyle = "#5b3a1c"; ctx.lineWidth = big ? 2 : 1.2; ctx.stroke();
+      } else if (pr.pk === "citerne"){
+        var cy = y + h * .45, rh = h * .26, gc = ctx.createLinearGradient(0, cy - rh, 0, cy + rh); gc.addColorStop(0, "#ffffff"); gc.addColorStop(.4, "#e9edf2"); gc.addColorStop(1, "#a6b1bf");
+        ctx.fillStyle = "#6b7788"; ctx.fillRect(x + w * .2, cy + rh * .6, w * .06, h * .55 - rh * .6); ctx.fillRect(x + w * .74, cy + rh * .6, w * .06, h * .55 - rh * .6);
+        ctx.fillStyle = gc; ctx.beginPath(); ctx.moveTo(x + rh * .6, cy - rh); ctx.lineTo(x + w - rh * .6, cy - rh); ctx.ellipse(x + w - rh * .6, cy, rh * .6, rh, 0, -Math.PI / 2, Math.PI / 2); ctx.lineTo(x + rh * .6, cy + rh); ctx.ellipse(x + rh * .6, cy, rh * .6, rh, 0, Math.PI / 2, 3 * Math.PI / 2); ctx.fill();
+        ctx.fillStyle = "#6b7788"; ctx.fillRect(x + w * .46, cy - rh - 6, w * .08, 6);
+        ctx.fillStyle = "rgba(255,255,255,.95)"; C4.rr(ctx, x + w * .16, cy - rh * .62, w * .68, rh * 1.24, 4); ctx.fill(); ctx.strokeStyle = "#1f4b9e"; ctx.lineWidth = big ? 2 : 1.2; ctx.stroke();
+      } else {
+        var bw = w * .5, bx = x + (w - bw) / 2, gb = ctx.createLinearGradient(bx, 0, bx + bw, 0); gb.addColorStop(0, V3.shade(col, -.35)); gb.addColorStop(.35, V3.shade(col, .4)); gb.addColorStop(1, V3.shade(col, -.45));
+        ctx.fillStyle = gb; ctx.beginPath(); ctx.moveTo(bx, y + h); ctx.lineTo(bx, y + h * .22); ctx.quadraticCurveTo(bx + bw / 2, y + h * .04, bx + bw, y + h * .22); ctx.lineTo(bx + bw, y + h); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#5d6a7c"; ctx.fillRect(bx + bw * .38, y, bw * .24, h * .1);
+        ctx.fillStyle = "rgba(255,255,255,.93)"; C4.rr(ctx, x + w * .1, y + h * .4, w * .8, h * .32, 4); ctx.fill(); ctx.strokeStyle = "#1f4b9e"; ctx.lineWidth = big ? 2 : 1.2; ctx.stroke();
+      }
+      ctx.restore();
+      if (ghost) return;
+      var ly = pr.pk === "caisse" ? y + h * .65 : pr.pk === "citerne" ? y + h * .45 : pr.pk === "sac" ? y + h * .54 : y + h * .56;
+      var fs = big ? Math.max(12, Math.min(20, w * (pr.f.length > 6 ? .14 : .2))) : 13; if (!big){ ctx.save(); ctx.font = "800 13px Mulish, system-ui, sans-serif"; var tw = ctx.measureText(C4.uni(pr.f)).width; ctx.restore(); fs = Math.max(11, Math.min(13, 13 * w * .76 / tw)); }
+      S.draw.text(c, C4.uni(pr.f), x + w / 2, ly - (big ? h * .05 : 0), {size:fs, color:"#0f1b2d", weight:800});
+      if (big){ ctx.save(); ctx.font = "700 12px Mulish, system-ui, sans-serif"; var nw = ctx.measureText(pr.nom).width; ctx.restore(); var lw = w * (pr.pk === "bouteille" ? .8 : .7); if (nw <= lw) S.draw.text(c, pr.nom, x + w / 2, ly + h * .08, {size:12, color:"#5f6b7a", weight:700}); else if (nw * 11 / 12 <= lw) S.draw.text(c, pr.nom, x + w / 2, ly + h * .08, {size:11, color:"#5f6b7a", weight:700}); }
+    }
+    k.draw(function(){
+      if (!st.unit) return;
+      var ctx = c.ctx, W = c.W, H = c.H, L = lay(), F = fam(), el = F.el, n = F.l.length, pr = F.l[st.sel], p0 = pct(pr, el), mm = m.value;
+      var best = 0; F.l.forEach(function(q, i){ if (pct(q, el) > pct(F.l[best], el)) best = i; });
+      c.clear();
+      /* entrepôt : mur de planches, sol */
+      var gw = ctx.createLinearGradient(0, 0, 0, L.yf); gw.addColorStop(0, "#f3ede3"); gw.addColorStop(1, "#e2d6c2"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, L.yf);
+      ctx.strokeStyle = "rgba(120,90,55,.13)"; ctx.lineWidth = 1; for (var px = 0; px < W; px += 46){ ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, L.yf); ctx.stroke(); }
+      var gf = ctx.createLinearGradient(0, L.yf, 0, H); gf.addColorStop(0, "#9aa3ad"); gf.addColorStop(1, "#6f7883"); ctx.fillStyle = gf; ctx.fillRect(0, L.yf, W, H - L.yf);
+      /* étagère */
+      for (var rI = 0; rI * L.cols < n; rI++){ var sy = 4 + (rI + 1) * L.rowH - 44; var gs = ctx.createLinearGradient(0, sy, 0, sy + 10); gs.addColorStop(0, "#a67a48"); gs.addColorStop(1, "#7a5631"); ctx.fillStyle = gs; ctx.fillRect(6, sy, W - 12, 10); ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(6, sy + 10, W - 12, 4); }
+      F.l.forEach(function(q, i){
+        var r = slotRect(i, L), on = i === st.sel, pc = pct(q, el), sy = 4 + (r.row + 1) * L.rowH - 44;
+        V3.shadow(ctx, r.x + r.w / 2, sy, r.w * .5, 4, .25);
+        pack(ctx, q, r.x, r.y, r.w, r.h, false, on);
+        /* jauge du % sous chaque produit : on compare d'un coup d'œil */
+        var gw2 = Math.min(L.sw - 12, 84), gx2 = r.x + r.w / 2 - gw2 / 2, gy2 = sy + 13;
+        ctx.fillStyle = "rgba(255,255,255,.75)"; C4.rr(ctx, gx2, gy2, gw2, 7, 3); ctx.fill();
+        ctx.fillStyle = i === best ? "#24775a" : on ? "#1f4b9e" : "#8d99aa"; C4.rr(ctx, gx2, gy2, Math.max(3, gw2 * pc / 100), 7, 3); ctx.fill();
+        S.draw.text(c, S.fmt(pc, 1).replace(" ", "") + "\u00a0%", r.x + r.w / 2, sy + 31, {size:i === best ? 15 : 13, color:i === best ? "#1d5e47" : on ? "#1f4b9e" : "#2c3a4e", weight:800});
+      });
+      /* balance au sol */
+      var b = bigRect(L), drop = st.land < 1 ? Math.sin(st.land * Math.PI) * 6 * (1 - st.land) : 0, px0 = L.half * .1, px1 = L.half * .96, py = L.yf - 14;
+      V3.shadow(ctx, (px0 + px1) / 2, L.yf + 2, (px1 - px0) * .55, 7, .35);
+      var gp = ctx.createLinearGradient(0, py, 0, py + 14); gp.addColorStop(0, "#d6dce4"); gp.addColorStop(.3, "#8d98a7"); gp.addColorStop(1, "#4f5a69"); ctx.fillStyle = gp; C4.rr(ctx, px0, py + drop * .3, px1 - px0, 14, 3); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; for (var q2 = px0 + 10; q2 < px1 - 6; q2 += 9){ ctx.beginPath(); ctx.moveTo(q2, py + 2 + drop * .3); ctx.lineTo(q2 + 4, py + 2 + drop * .3); ctx.stroke(); }
+      var dw = Math.min(118, L.half * .5), dx = 10, dy = L.yS + 12;
+      ctx.fillStyle = "#5d6a7c"; ctx.fillRect(dx + 14, dy + 58, 6, py - dy - 58);
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = "#1c2735"; C4.rr(ctx, dx, dy, dw, 62, 8); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#0b1f17"; C4.rr(ctx, dx + 6, dy + 6, dw - 12, 30, 4); ctx.fill();
+      var shown = st.fly ? null : mm * (st.land < 1 ? 1 + .04 * Math.sin(st.land * 14) * (1 - st.land) : 1), cntE = C4.ease(st.cnt);
+      var fP = st.fromP == null ? p0 : st.fromP, fK = st.fromK == null ? mm * p0 / 100 : st.fromK, dP = st.fly ? fP : C4.lerp(fP, p0, cntE), dK = st.fly ? fK : C4.lerp(fK, mm * p0 / 100, cntE);
+      if (!st.fly && cntE >= 1){ dP = p0; dK = mm * p0 / 100; } st.dispP = dP; st.dispK = dK;
+      S.draw.text(c, shown == null ? "– – – kg" : S.fmt(shown, 1) + " kg", dx + dw / 2, dy + 22, {size:Math.min(18, dw / 6), color:"#7cf0a5", mono:true, weight:600});
+      S.draw.text(c, (L.mob ? "" : "dont ") + el + " : " + (st.fly ? "– – –" : S.fmt(dK, 1) + " kg"), dx + dw / 2, dy + 49, {size:12.5, color:"#ffd27a"});
+      if (st.fly){ var e = C4.ease(st.fly.t), fr = st.fly.from; pack(ctx, pr, C4.lerp(fr.x, b.x, e), C4.lerp(fr.y, b.y, e) - Math.sin(e * Math.PI) * 30, C4.lerp(fr.w, b.w, e), C4.lerp(fr.h, b.h, e), e > .6, false); }
+      else { V3.shadow(ctx, b.x + b.w / 2, py + 1, b.w * .5, 5, .35); pack(ctx, pr, b.x, b.y + drop, b.w, b.h, true, false); }
+      /* loupe : entité en 3D */
+      var lx = L.lx, ly = L.ly, R = L.R, sc = R * 1.02 / st.unit.ext;
+      ctx.save(); ctx.strokeStyle = "#4f5a69"; ctx.lineWidth = Math.max(8, R * .1); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(lx - R * .72, ly + R * .72); ctx.lineTo(lx - R * 1.12, ly + R * 1.12); ctx.stroke();
+      var gl = ctx.createRadialGradient(lx - R * .3, ly - R * .35, R * .1, lx, ly, R); gl.addColorStop(0, "#ffffff"); gl.addColorStop(1, "#dfe8f2"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, R, 0, 6.2832); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, Math.max(0, R - 2), 0, 6.2832); ctx.clip();
+      var items = [];
+      st.unit.groups.forEach(function(q){ var pts = q.g.atoms.map(function(a){ var w = V3.spin(a.p, q.ang[0], q.ang[1]); return V3.proj([q.pos[0] + w[0], q.pos[1] + w[1], q.pos[2] + w[2]], st.v, sc, lx, ly); });
+        q.g.bonds.forEach(function(bd){ items.push({z:(pts[bd[0]].z + pts[bd[1]].z) / 2 - .05, bond:[pts[bd[0]], pts[bd[1]]], n:bd[2]}); });
+        q.g.atoms.forEach(function(a, j){ items.push({z:pts[j].z, p:pts[j], a:a}); }); });
+      items.sort(function(x, y){ return x.z - y.z; }).forEach(function(it){
+        if (it.bond){ V3.bondN(ctx, it.bond[0], it.bond[1], Math.max(2, sc * .2), "#9aa5b4", it.n); return; }
+        var r = it.a.r * sc * it.p.s, hot = it.a.el === el;
+        V3.ball(ctx, it.p.x, it.p.y, r, it.a.col);
+        if (hot){ ctx.save(); ctx.strokeStyle = "rgba(224,168,0," + (.75 + .25 * Math.sin(st.t * 4)) + ")"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(it.p.x, it.p.y, r + 3, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      });
+      ctx.restore();
+      ctx.save(); var gr2 = ctx.createLinearGradient(lx - R, ly - R, lx + R, ly + R); gr2.addColorStop(0, "#c6ced8"); gr2.addColorStop(.5, "#6c788a"); gr2.addColorStop(1, "#2f3946"); ctx.strokeStyle = gr2; ctx.lineWidth = Math.max(6, R * .08); ctx.beginPath(); ctx.arc(lx, ly, R, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, R * .82, 3.6, 4.4); ctx.stroke(); ctx.restore();
+      S.draw.text(c, "% " + el + " = " + (st.fly ? "…" : S.fmt(dP, 1) + "\u00a0%"), lx, ly - R - 18, {size:L.mob ? 18 : 22, color:"#1f4b9e", weight:800, bg:"rgba(255,255,255,.9)"});
+      /* légende des couleurs (CPK) */
+      var cmp0 = C4.parse(pr.f), keys = Object.keys(cmp0), lgx = lx - (keys.length - 1) * 21, lgy = ly + R + 12;
+      keys.forEach(function(e3, i){ var xx3 = lgx + i * 42; V3.ball(ctx, xx3 - 9, lgy, 6, V3.COL[e3] || "#888"); if (e3 === el){ ctx.strokeStyle = "#e0a800"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xx3 - 9, lgy, 8.5, 0, 6.2832); ctx.stroke(); } S.draw.text(c, e3, xx3 + 1, lgy + .5, {size:12, color:"#2c3a4e", align:"left", weight:800}); });
+      /* barre des masses : largeur de chaque atome ∝ sa masse molaire (les H sont regroupés) */
+      var cmp = C4.parse(pr.f), M = C4.M(pr.f), x0 = L.bx0, x1 = L.bx1, by = L.by + 14, bh = 22, xx = x0, nEl = cmp[el], parts = [];
+      Object.keys(cmp).forEach(function(e2){ var nn = e2 === "H" ? 1 : cmp[e2], mult = e2 === "H" ? cmp[e2] : 1; for (var i = 0; i < nn; i++) parts.push([e2, C4.MM[e2] * mult, mult]); });
+      parts.forEach(function(pt){ var e2 = pt[0], wE = pt[1] / M * (x1 - x0), hot = e2 === el, cl = e2 === "H" ? "#cfd7e1" : (V3.COL[e2] || "#8a95a3");
+        var fillW = hot ? wE * cntE : wE;
+        var gg = ctx.createLinearGradient(0, by, 0, by + bh); gg.addColorStop(0, V3.shade(cl, .3)); gg.addColorStop(1, V3.shade(cl, -.15));
+        if (hot){ ctx.fillStyle = V3.rgba(cl, .2); ctx.fillRect(xx, by, Math.max(.8, wE - 1), bh); ctx.fillStyle = gg; ctx.fillRect(xx, by, Math.max(.8, fillW - 1), bh); ctx.strokeStyle = "#e0a800"; ctx.lineWidth = 2.5; ctx.strokeRect(xx + 1, by - 1, Math.max(.8, wE - 3), bh + 2); }
+        else { ctx.fillStyle = gg; ctx.fillRect(xx, by, Math.max(.8, wE - 1), bh); }
+        ctx.strokeStyle = "rgba(15,27,45,.45)"; ctx.lineWidth = 1; ctx.strokeRect(xx + .5, by + .5, Math.max(.8, wE - 2), bh - 1);
+        if (wE <= 18 && e2 === "H") S.draw.text(c, "H", xx + wE / 2, by + bh + 9, {size:11, color:"#2c3a4e", weight:800});
+        if (wE > 18) S.draw.text(c, pt[2] > 1 ? e2 + "×" + pt[2] : e2, xx + wE / 2, by + bh / 2 + 1, {size:12, color:hot || e2 === "C" || e2 === "N" || e2 === "O" || e2 === "Fe" || e2 === "K" || e2 === "Na" ? "#fff" : "#2c3a4e", weight:800}); xx += wE; });
+      ctx.strokeStyle = "rgba(15,27,45,.35)"; ctx.lineWidth = 1; ctx.strokeRect(x0, by, x1 - x0, bh);
+      S.draw.text(c, L.mob ? "masse de chaque atome" : "masse de chaque atome dans " + C4.uni(pr.f), (x0 + x1) / 2, by - 11, {size:12, color:"#5f6b7a"});
+      var shares = Object.keys(cmp).map(function(e2){ var one = C4.MM[e2] / M * 100; return e2 + "\u00a0" + (cmp[e2] > 1 ? cmp[e2] + "\u00a0×\u00a0" : "") + S.fmt(one, 1) + "\u00a0%"; }).join(" · ");
+      var hh2 = 0;
+      S.draw.text(c, el + " : " + (nEl > 1 ? nEl + " × " + S.fmt(C4.MM[el], 1) + " = " : "") + S.fmt(nEl * C4.MM[el], 1) + " sur " + S.fmt(M, 1) + " g/mol", (x0 + x1) / 2, by + bh + 26, {size:12.5, color:"#2c3a4e", weight:800});
+      ro.set(0, C4.sub(pr.f)); ro.set(1, S.fmt(p0, 1) + "\u00a0%"); var smalls = ro.el.querySelectorAll("small"); if (smalls[1]) smalls[1].textContent = "% massique de " + el; if (smalls[2]) smalls[2].textContent = "Masse de " + el + " dans le sac"; ro.set(2, S.fmt(mm * p0 / 100, 1) + "\u00a0kg"); ro.set(3, C4.sub(F.l[best].f) + "\u00a0: " + S.fmt(pct(F.l[best], el), 1) + "\u00a0%");
+      nt.set("Dans " + S.fmt(mm, 0) + " kg " + (/^[aeiouyéèh]/i.test(pr.nom) ? "d'" : "de ") + pr.nom + " (" + C4.sub(pr.f) + ") : " + S.fmt(mm, 0) + " × " + S.fmt(p0, 1) + " / 100 = <b>" + S.fmt(mm * p0 / 100, 1) + " kg</b> d'élément " + el + ". " + (st.sel === best ? "C'est le produit le plus riche de l'étagère." : "Le plus riche de l'étagère est " + C4.sub(F.l[best].f) + " (" + S.fmt(pct(F.l[best], el), 1) + " %) : à masse égale, il apporte " + S.fmt(mm * pct(F.l[best], el) / 100, 1) + " kg de " + el + "."), "");
+    });
+    lp.play();
   }
 });

@@ -153,44 +153,233 @@ SFA.sim({
   }
 });
 
-/* ---------- 4 · Eaux du quotidien, échelle logarithmique ---------- */
+/* ---------- petite 3D faite main sur canevas 2D (refonte décembre 2026, même outil que le cours de Seconde) ---------- */
+function rnd3(seed){ var s = seed || 1; return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+function adaptH(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); }
+function ease(t){ t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+var V3 = (function(){
+  function rot(p, a, b){ var ca = Math.cos(a), sa = Math.sin(a), x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, y = p[1], cb = Math.cos(b), sb = Math.sin(b); return [x, y * cb - z * sb, y * sb + z * cb]; }
+  function proj(p, v, sc, cx, cy){ var r = rot(p, v.a, v.b), s = 1 / (1 - r[2] * (v.k == null ? 0.05 : v.k)); return {x:cx + r[0] * sc * s, y:cy - r[1] * sc * s, z:r[2], s:s}; }
+  function hex(h){ var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function shade(h, f){ var c = hex(h); function q(v){ v = f < 0 ? v * (1 + f) : v + (255 - v) * f; return Math.max(0, Math.min(255, Math.round(v))); } return "rgb(" + q(c[0]) + "," + q(c[1]) + "," + q(c[2]) + ")"; }
+  function rgba(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  /* sphère en volume : dégradé, bord sombre, reflet */
+  function ball(ctx, x, y, r, col, alpha){
+    if (!(r > 0.3)) return;
+    ctx.save(); if (alpha != null) ctx.globalAlpha = alpha;
+    var g = ctx.createRadialGradient(x - r * .38, y - r * .42, r * .06, x, y, r * 1.04);
+    g.addColorStop(0, shade(col, .72)); g.addColorStop(.42, col); g.addColorStop(1, shade(col, -.5));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x - r * .36, y - r * .44, r * .2, r * .13, -0.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  /* liaison : petit cylindre (trait sombre + trait clair) */
+  function bond(ctx, a, b, w, col){
+    ctx.save(); ctx.lineCap = "round";
+    ctx.strokeStyle = col || "#7d8a9c"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = Math.max(1, w * .35); ctx.beginPath(); ctx.moveTo(a.x - w * .15, a.y - w * .15); ctx.lineTo(b.x - w * .15, b.y - w * .15); ctx.stroke();
+    ctx.restore();
+  }
+  function shadow(ctx, x, y, rx, ry, a){
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? .28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+  /* rotation de la vue à la souris : à appeler depuis c.pointer */
+  function orbit(v, type, p){
+    if (type === "down"){ v.lx = p.x; v.ly = p.y; }
+    else if (type === "drag" && v.lx != null){ v.a += (p.x - v.lx) * .012; v.b = Math.max(v.bmin == null ? -1.2 : v.bmin, Math.min(v.bmax == null ? 1.2 : v.bmax, v.b + (p.y - v.ly) * .01)); v.lx = p.x; v.ly = p.y; v.user = 3; }
+    else if (type === "up") v.lx = null;
+  }
+  var s3 = 1 / Math.sqrt(3);
+  var TET = [[s3, s3, s3], [s3, -s3, -s3], [-s3, s3, -s3], [-s3, -s3, s3]];
+  var TRI = [[0, 0, 1], [Math.sin(2.0944), 0, Math.cos(2.0944)], [Math.sin(4.1888), 0, Math.cos(4.1888)]];
+  var PYR = [[0, -.33, .94], [.816, -.33, -.47], [-.816, -.33, -.47]];
+  /* couleurs (proches des conventions CPK) et rayons d'affichage (Å, échelle du modèle) */
+  var COL = {H:"#eef2f6", C:"#4a5568", N:"#3358cc", O:"#d6392f", S:"#e2b11a", P:"#e8862a", Cl:"#38a852", F:"#8fd16a", Br:"#9a2a1c",
+    Na:"#8a4fd0", K:"#a061e0", Li:"#c08cf0", Ag:"#b9c0cb", Mg:"#5f9e3a", Ca:"#4f86b0", Zn:"#7d84b8", Ba:"#2fb8a8", Cu:"#c87a35", Fe:"#d0662f", Al:"#a3adbd", Pb:"#5d6270", NH4:"#3358cc"};
+  var RION = {Na:.9, K:1.08, Li:.72, Ag:.98, H:.38, Mg:.74, Ca:.92, Zn:.74, Ba:1.1, Cu:.74, Fe:.72, Al:.64, Pb:1.02, Cl:1.15, O:.95, S:1.15, F:.9, Br:1.22};
+  var RAT = {H:.3, C:.5, N:.52, O:.56, S:.6, P:.62, Cl:.66};
+  function hAt(o, L){ var n = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]), u = [o[0] / n, o[1] / n, o[2] / n], rf = Math.abs(u[1]) > .9 ? [1, 0, 0] : [0, 1, 0], dd = rf[0] * u[0] + rf[1] * u[1] + rf[2] * u[2], v = [rf[0] - dd * u[0], rf[1] - dd * u[1], rf[2] - dd * u[2]], m = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); v = [v[0] / m, v[1] / m, v[2] / m]; /* angle X–O–H = 105° */ var ca = .2588, sa = .9659; return [o[0] + (ca * u[0] + sa * v[0]) * L, o[1] + (ca * u[1] + sa * v[1]) * L, o[2] + (ca * u[2] + sa * v[2]) * L]; }
+  function grp(center, dirs, out, d, hOn, dbl){
+    var atoms = [{p:[0, 0, 0], el:center}], bonds = [];
+    dirs.forEach(function(u, i){ atoms.push({p:[u[0] * d, u[1] * d, u[2] * d], el:out}); bonds.push([0, i + 1, (dbl || []).indexOf(i) >= 0 ? 2 : 1]); });
+    (hOn || []).forEach(function(i){ atoms.push({p:hAt(atoms[i + 1].p, .95), el:"H"}); bonds.push([i + 1, atoms.length - 1]); });
+    return {atoms:atoms, bonds:bonds};
+  }
+  /* un ion (entrée de C4.CAT ou C4.AN) → atomes et liaisons autour de son centre */
+  function ion(it){
+    var s = it.s, g;
+    if (s === "SO4") g = grp("S", TET, "O", 1.3, null, [2, 3]);
+    else if (s === "PO4") g = grp("P", TET, "O", 1.32, null, [3]);
+    else if (s === "SO3") g = grp("S", PYR, "O", 1.3, null, [0]);
+    else if (s === "NO3") g = grp("N", TRI, "O", 1.18, null, [0]);
+    else if (s === "CO3") g = grp("C", TRI, "O", 1.2, null, [0]);
+    else if (s === "HCO3") g = grp("C", TRI, "O", 1.2, [1], [0]);
+    else if (s === "NH4") g = grp("N", TET, "H", .95);
+    else if (s === "OH") g = {atoms:[{p:[0, 0, 0], el:"O"}, {p:[.55, .7, 0], el:"H"}], bonds:[[0, 1]]};
+    else if (s === "S2") g = {atoms:[{p:[-.95, 0, 0], el:"S"}, {p:[.95, 0, 0], el:"S"}], bonds:[[0, 1]]};
+    else if (s === "ClO") g = {atoms:[{p:[-.55, 0, 0], el:"Cl"}, {p:[.95, .2, 0], el:"O"}], bonds:[[0, 1]]};
+    else if (it.mol) g = {atoms:it.mol.atoms.map(function(a){ return {p:a.p, el:a.el}; }), bonds:it.mol.bonds};
+    else g = {atoms:[{p:[0, 0, 0], el:s, ion:true}], bonds:[]};
+    var R = 0;
+    g.atoms.forEach(function(a){ a.r = a.ion ? (RION[a.el] || .8) : (RAT[a.el] || .45); a.col = COL[a.el] || "#8a95a3"; R = Math.max(R, Math.sqrt(a.p[0] * a.p[0] + a.p[1] * a.p[1] + a.p[2] * a.p[2]) + a.r); });
+    g.R = R; g.poly = g.atoms.length > 1; return g;
+  }
+  /* positions d'équilibre d'un petit amas d'ions : attraction / répulsion de Coulomb + contact dur */
+  function relax(list, seed){
+    var n = list.length, P = [], V = [], rnd = rnd3(seed || 11), i, j, it;
+    if (n === 1) return [[0, 0, 0]];
+    for (i = 0; i < n; i++){ P.push([(rnd() - .5) * 4, (rnd() - .5) * 4, (rnd() - .5) * 4]); V.push([0, 0, 0]); }
+    for (it = 0; it < 700; it++){
+      var F = P.map(function(p){ return [-.04 * p[0], -.04 * p[1], -.04 * p[2]]; });
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++){
+        var d = [P[j][0] - P[i][0], P[j][1] - P[i][1], P[j][2] - P[i][2]], r = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || .01;
+        var r0 = list[i].R + list[j].R + .02, f = 3 * list[i].q * list[j].q / (r * r) + (r < r0 ? 40 * (r0 - r) : 0);
+        for (var a = 0; a < 3; a++){ var u = d[a] / r * f; F[i][a] -= u; F[j][a] += u; }
+      }
+      for (i = 0; i < n; i++) for (var b = 0; b < 3; b++){ V[i][b] = (V[i][b] + F[i][b] * .02) * .86; P[i][b] += Math.max(-.2, Math.min(.2, V[i][b])); }
+    }
+    var cg = [0, 0, 0]; P.forEach(function(p){ cg[0] += p[0] / n; cg[1] += p[1] / n; cg[2] += p[2] / n; });
+    return P.map(function(p){ return [p[0] - cg[0], p[1] - cg[1], p[2] - cg[2]]; });
+  }
+  /* rotation fixe (orientation propre de chaque ion polyatomique) */
+  function spin(p, a, b){ return rot(p, a, b); }
+  /* garde-fou : un rayon négatif (taille transitoire) ne doit jamais lever d'erreur */
+  function safe(ctx){ if (ctx.__safeR) return ctx; ctx.__safeR = true;
+    var a = ctx.arc, e = ctx.ellipse, t = ctx.arcTo;
+    ctx.arc = function(x, y, r, s, f, ccw){ return a.call(ctx, x, y, Math.max(0, r || 0), s, f, ccw); };
+    if (e) ctx.ellipse = function(x, y, rx, ry, rot, s, f, ccw){ return e.call(ctx, x, y, Math.max(0, rx || 0), Math.max(0, ry || 0), rot, s, f, ccw); };
+    if (t) ctx.arcTo = function(x1, y1, x2, y2, r){ return t.call(ctx, x1, y1, x2, y2, Math.max(0, r || 0)); };
+    return ctx; }
+  return {safe:safe, hAt:hAt, rot:rot, proj:proj, shade:shade, rgba:rgba, ball:ball, bond:bond, shadow:shadow, orbit:orbit, ion:ion, relax:relax, spin:spin, COL:COL, RAT:RAT, RION:RION, TET:TET, TRI:TRI, PYR:PYR};
+})();
+function C4rr(ctx, x, y, w, h, r){ ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function C4lerp(a, b, t){ return a + (b - a) * t; }
+/* ---------- 4 · Eaux du quotidien, échelle logarithmique : le conductimètre qu'on plonge ---------- */
 var EAUX = [
-  {n:"Eau déminéralisée", s:0.002, ions:"presque aucun ion", col:"#9fb4c9"},
-  {n:"Eau de pluie", s:0.02, ions:"très peu d'ions (CO₂ dissous, traces)", col:"#9fb4c9"},
-  {n:"Eau minérale peu minéralisée", s:0.05, ions:"quelques ions Ca²⁺, HCO₃⁻, Na⁺…", col:"#7ea6e6"},
-  {n:"Eau du robinet (ordre de grandeur)", s:0.5, ions:"Ca²⁺, Mg²⁺, HCO₃⁻, Cl⁻, SO₄²⁻, Na⁺…", col:"#7ea6e6"},
-  {n:"Eau minérale très minéralisée", s:2, ions:"beaucoup de Ca²⁺, Mg²⁺, SO₄²⁻, HCO₃⁻", col:"#5b8fe0"},
-  {n:"Eau salée à 10 g/L", s:17, ions:"Na⁺ et Cl⁻ en grande quantité", col:"#3b6fd0"},
-  {n:"Eau de mer (≈ 35 g/L de sels)", s:50, ions:"Na⁺, Cl⁻, Mg²⁺, SO₄²⁻, Ca²⁺, K⁺…", col:"#1e3f8f"}
+  {n:"Eau distillée (ou déminéralisée)", l:["distillée"], s:0.002, ions:"presque aucun ion", col:"#eef6fc"},
+  {n:"Eau de pluie", l:["pluie"], s:0.02, ions:"très peu d'ions (CO₂ dissous, traces)", col:"#e6f1fa"},
+  {n:"Eau minérale peu minéralisée", l:["minérale", "faible"], s:0.05, ions:"quelques ions Ca²⁺, HCO₃⁻, Na⁺…", col:"#dfeefa"},
+  {n:"Eau du robinet (ordre de grandeur)", l:["robinet"], s:0.5, ions:"Ca²⁺, Mg²⁺, HCO₃⁻, Cl⁻, SO₄²⁻, Na⁺…", col:"#d6e9f7"},
+  {n:"Eau minérale très minéralisée", l:["minérale", "forte"], s:2, ions:"beaucoup de Ca²⁺, Mg²⁺, SO₄²⁻, HCO₃⁻", col:"#cfe4f5"},
+  {n:"Eau de mer (≈ 35 g/L de sels)", l:["mer"], s:50, ions:"Na⁺, Cl⁻, Mg²⁺, SO₄²⁻, Ca²⁺, K⁺…", col:"#b9dbe6"},
+  {n:"Eau de mer diluée", l:["mer", "diluée"], s:null, ions:"les mêmes ions que l'eau de mer, en plus petite quantité", col:"#cfe8ee"}
 ];
 SFA.sim({
   id:"c3-c09-eaux", ch:"c09", tag:"Échelle log",
   titre:"Des eaux très différentes : la conductibilité sur une échelle logarithmique",
-  resume:"De l'eau déminéralisée à l'eau de mer : 25 000 fois plus de conductibilité. Où se place l'eau de mer diluée ?",
-  but:"Compare les conductibilités de plusieurs eaux sur un axe logarithmique. Dilue ensuite l'eau de mer pour voir à partir de quel facteur elle devient comparable à l'eau du robinet.",
-  aRetenir:"La conductibilité mesure la quantité d'ions dissous : eau déminéralisée ≈ 0,002 mS/cm, eau du robinet ≈ 0,5 mS/cm, eau de mer ≈ 50 mS/cm. Sur un axe logarithmique, chaque graduation multiplie par 10. Diluer de 100 fois divise σ par environ 100 (modèle proportionnel ; pour une eau aussi concentrée que l'eau de mer, la vraie baisse est un peu moindre) : l'eau de mer diluée 100 fois a une conductibilité proche de celle de l'eau du robinet.",
-  piege:"Sur une échelle logarithmique, des barres de longueurs voisines peuvent représenter des valeurs très différentes (×10 par graduation). Ces valeurs sont des ordres de grandeur : elles varient selon la région et la marque. Une eau « pure » à boire n'existe pas : une eau sans ions n'est pas une eau potable.",
-  build:function(k,S){
-    var c = k.canvas(330);
-    var dl = k.slider("Dilution de l'eau de mer (facteur 10^x)", 0, 4, 0.1, 0, "");
-    var sa = k.select("Comparer avec", EAUX.map(function(e,i){return [i,e.n];}), 3);
-    var ro = k.readouts(["Eau de mer diluée","Facteur de dilution","Comparée à l'eau choisie"]);
-    var nt = k.note("","");
-    var geo=null; c.pointer(function(type,pt){ if(type==="up"||!geo) return; var rowi=Math.floor((pt.y-geo.top)/geo.rowH); if(type==="down"&&rowi>=0&&rowi<EAUX.length&&pt.x<geo.R&&Math.abs(pt.x-geo.xd)>14){ sa.set(rowi); k.redraw(); return; } var lg=geo.lo+(pt.x-geo.L)/(geo.R-geo.L)*(geo.hi-geo.lo); dl.set(Math.max(0,Math.min(4,Math.round((Math.log10(50)-lg)*10)/10))); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var W=c.W,H=c.H,g=c.ctx, fac=Math.pow(10,dl.value), sd=50/fac;
-      var L=10, R=W-14, top=34, rowH=(H-90)/EAUX.length, lo=-3, hi=2, X=function(s){ return L+(Math.log10(s)-lo)/(hi-lo)*(R-L); };
-      for(var e=lo;e<=hi;e++){ D.line(c,X(Math.pow(10,e)),top-8,X(Math.pow(10,e)),H-52,"#e3e7ed",1); T(c,e>=0?String(Math.pow(10,e)):("0,"+"0".repeat(-e-1)+"1"),X(Math.pow(10,e)),H-38,{size:11,color:P.grey}); }
-      T(c,"σ (mS/cm), axe logarithmique",W/2,H-16,{size:12,color:P.ink});
-      var ref=EAUX[+sa.value]; geo={top:top,rowH:rowH,R:R,L:L,lo:lo,hi:hi,xd:X(Math.max(sd,0.0012))};
-      EAUX.forEach(function(w,i){ var y=top+i*rowH, x1=X(w.s); rr(c,L,y+2,Math.max(2,x1-L),rowH-6,w.col,i===+sa.value?P.red:null,2,3); var nm=w.n.split(" (")[0]; g.save(); g.font="700 12px Mulish, system-ui"; var tw=g.measureText(nm).width; g.restore(); var inside=(x1+8+tw>W-4); T(c,nm,inside?L+8:x1+6,y+rowH/2-1,{size:12,color:inside?"#fff":P.ink,align:"left",halo:inside?false:true}); });
-      // marqueur
-      var xd=X(Math.max(sd,0.0012)); D.line(c,xd,top-10,xd,H-52,P.red,2.5); D.label(c,"eau de mer diluée",xd,top-22,{size:11.5,color:P.red,align:xd>W*0.5?"right":"left"});
-      D.dot(c,xd,top-10,5,P.red);
-      var rat=sd/ref.s;
-      ro.set(0,F(sd,sd<0.1?4:2)+" mS/cm"); ro.set(1,"÷ "+F(fac,fac>=100?0:1)); ro.set(2,rat>=1?"× "+F(rat,rat>=10?0:1)+" plus conductrice":"÷ "+F(1/rat,1/rat>=10?0:1)+" (moins conductrice)");
-      nt.set("<b>"+ref.n+"</b> : "+ref.ions+". "+(Math.abs(Math.log10(rat))<0.15?"Eau de mer diluée ≈ cette eau : même quantité d'ions.":"")+" Chaque unité de l'axe correspond à un facteur 10 : de l'eau déminéralisée à l'eau de mer, 0,002 → 50 mS/cm, soit ×25 000.","");
+  resume:"Plonge la sonde du conductimètre dans sept eaux, de l'eau distillée à l'eau de mer : 25 000 fois plus de conductibilité. Où se place l'eau de mer diluée ?",
+  but:"Attrape la sonde du conductimètre et plonge-la dans un bécher (ou clique sur un bécher). L'afficheur donne la conductibilité σ et le curseur rouge se place sur la règle logarithmique, où chaque graduation multiplie par 10. Dilue l'eau de mer du dernier bécher pour voir à partir de quel facteur elle ressemble à l'eau du robinet.",
+  aRetenir:"La conductibilité mesure la quantité d'ions dissous : eau distillée ≈ 0,002 mS/cm, eau du robinet ≈ 0,5 mS/cm, eau de mer ≈ 50 mS/cm (soit 5 S/m). Elle dépend aussi de la nature des ions et de la température (on compare à 25 °C). Sur une échelle logarithmique, chaque graduation multiplie par 10. Diluer 100 fois divise σ par environ 100 (modèle proportionnel ; pour une eau aussi concentrée que l'eau de mer, la vraie baisse est un peu moindre) : l'eau de mer diluée 100 fois a une conductibilité proche de celle de l'eau du robinet.",
+  piege:"Sur une échelle logarithmique, deux repères voisins peuvent représenter des valeurs très différentes (×10 par graduation). Ces valeurs sont des ordres de grandeur : elles varient selon la région et la marque. Une eau « pure » à boire n'existe pas : une eau sans ions n'est pas une eau potable. Les points dans les béchers (autant de cations rouges que d'anions bleus) ne sont pas un comptage : leur nombre croît comme log σ, chaque facteur 10 sur σ ajoutant le même nombre de points.",
+  build:function(k, S){
+    var c = k.canvas(470); V3.safe(c.ctx);
+    adaptH(c, function(w){ return w < 460 ? 590 : 470; });
+    var dl = k.slider("Dilution de l'eau de mer", 0, 4, 0.1, 2, "");
+    var tourT = k.toggle("Visite automatique de la sonde", true, function(v){ st.auto = v; st.tt = 0; });
+    var ro = k.readouts(["Eau mesurée", "Conductibilité σ", "Comparée à l'eau du robinet"]);
+    var nt = k.note("", "");
+    var st = {auto:true, tt:2.4, t:0, at:-1, probe:null, from:null, ft:1, carry:false, disp:0.001, target:-1, lastAt:-1, dip:0};
+    function sig(i){ return i === 6 ? 50 / Math.pow(10, dl.value) : EAUX[i].s; }
+    function lay(){
+      var W = c.W, H = c.H, mob = W < 460, rows = mob ? 2 : 1, per = mob ? 4 : 7, slot = W / per, bw = Math.min(66, slot * .72), bh = mob ? 100 : 136;
+      var meter = {x:12, y:10, w:mob ? 190 : 210, h:mob ? 80 : 90}, top0 = mob ? 120 : 172, benchGap = mob ? 146 : 0;
+      var beak = EAUX.map(function(e, i){ var r = Math.floor(i / per), j = i % per, n = r === 0 ? Math.min(per, 7) : 7 - per, off = (W - n * slot) / 2; var yb = top0 + r * benchGap + bh; return {x:off + j * slot + (slot - bw) / 2, y:yb - bh, w:bw, h:bh, yb:yb, cx:off + j * slot + slot / 2}; });
+      var lastBench = beak[6].yb, ruler = {x0:30, x1:W - 22, y:lastBench + 84};
+      return {W:W, H:H, mob:mob, beak:beak, meter:meter, ruler:ruler, rest:mob ? {x:W - 30, y:112} : {x:meter.x + meter.w + 40, y:meter.y + meter.h + 70}, benches:mob ? [beak[0].yb, beak[4].yb] : [beak[0].yb]};
+    }
+    function tipIn(i, L){ var b = L.beak[i]; return {x:b.cx, y:b.y + b.h * .78}; }
+    function moveTo(i, L){ var cur = st.probe || L.rest; st.from = {x:cur.x, y:cur.y}; st.target = i; st.ft = 0; }
+    function which(p, L){ for (var i = 0; i < 7; i++){ var b = L.beak[i]; if (p.x > b.x - 10 && p.x < b.x + b.w + 10 && p.y > b.y - 30 && p.y < b.yb + 30) return i; } return -1; }
+    c.pointer(function(type, p){
+      var L = lay(), pr = st.probe || L.rest;
+      if (type === "move"){ var nearP = Math.abs(p.x - pr.x) < 22 && p.y > pr.y - 120 && p.y < pr.y + 10; c.cv.style.cursor = nearP ? "grab" : which(p, L) >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){
+        st.auto = false; tourT.set(false);
+        if (Math.abs(p.x - pr.x) < 26 && p.y > pr.y - 130 && p.y < pr.y + 14){ st.carry = true; st.at = -1; st.ft = 1; st.probe = {x:p.x, y:p.y + 10}; return; }
+        var w = which(p, L); if (w >= 0) moveTo(w, L); return;
+      }
+      if (type === "drag" && st.carry){ st.probe = {x:Math.max(8, Math.min(L.W - 8, p.x)), y:Math.max(130, Math.min(L.H - 120, p.y + 10))}; st.at = -1; L.beak.forEach(function(b, i){ if (st.probe.x > b.x && st.probe.x < b.x + b.w && st.probe.y > b.y + b.h * .25 && st.probe.y < b.yb) st.at = i; }); return; }
+      if (type === "up" && st.carry){ st.carry = false; var w2 = which(st.probe, L); if (w2 >= 0) moveTo(w2, L); else { st.target = -2; st.from = {x:st.probe.x, y:st.probe.y}; st.ft = 0; } }
     });
+    var lp = k.loop(function(dt){
+      var L = lay(); st.t += dt;
+      if (st.auto){ st.tt += dt; if (st.tt > 2.7){ st.tt = 0; moveTo((st.at + 1 + 7) % 7, L); } }
+      if (st.ft < 1){ st.ft = Math.min(1, st.ft + dt * 1.4); var e = ease(st.ft), dest = st.target >= 0 ? tipIn(st.target, L) : L.rest; st.probe = {x:C4lerp(st.from.x, dest.x, e), y:C4lerp(st.from.y, dest.y, e) - Math.sin(e * Math.PI) * (L.mob ? 14 : 70)}; st.at = st.ft >= 1 && st.target >= 0 ? st.target : -1; }
+      else if (!st.carry && st.target >= 0){ st.probe = tipIn(st.target, L); st.at = st.target; }
+      if (st.at !== st.lastAt){ st.lastAt = st.at; st.disp = 0.001; st.dip = 0; }
+      if (st.at >= 0){ st.dip += dt; st.disp = Math.pow(10, Math.log10(st.disp) + (Math.log10(sig(st.at)) - Math.log10(st.disp)) * Math.min(1, dt * 7)); if (Math.abs(Math.log10(st.disp / sig(st.at))) < .004) st.disp = sig(st.at); }
+      k.redraw();
+    });
+    function fmtS(s){ return s < 0.0095 ? F(s, 4) : s < 0.095 ? F(s, 3) : s < 9.5 ? F(s, 2) : F(s, 1); }
+    function beaker(ctx, b, e, i){
+      var x = b.x, y = b.y, w = b.w, h = b.h, lvl = y + h * .3;
+      ctx.save();
+      var sh = ctx.createRadialGradient(b.cx, b.yb, 2, b.cx, b.yb, w * .7); sh.addColorStop(0, "rgba(15,27,45,.25)"); sh.addColorStop(1, "rgba(15,27,45,0)"); ctx.fillStyle = sh; ctx.fillRect(b.cx - w, b.yb - 8, 2 * w, 14);
+      ctx.fillStyle = "rgba(235,243,250,.5)"; ctx.fillRect(x, y, w, h);
+      var gl = ctx.createLinearGradient(0, lvl, 0, b.yb); gl.addColorStop(0, e.col); gl.addColorStop(1, V3.shade(e.col, -.12)); ctx.fillStyle = gl; ctx.fillRect(x + 2, lvl, w - 4, b.yb - lvl - 5);
+      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(x + 2, lvl, w - 4, 1.5);
+      var s = sig(i), n = 2 * Math.max(1, Math.round(1.1 * (Math.log10(s) + 3.3))), r = rnd3(i * 31 + 7);
+      for (var j = 0; j < n; j++){ var px = x + 8 + r() * (w - 16), py = lvl + 9 + r() * (b.yb - lvl - 20), ph = st.t * (1 + r()) + j; px += Math.sin(ph) * 3; py += Math.cos(ph * 1.3) * 2; V3.ball(ctx, px, py, 3.4, j % 2 ? "#2f7fd1" : "#d6392f"); }
+      /* verre : fond épais, rebord, bec verseur, reflets */
+      ctx.fillStyle = "rgba(190,205,222,.85)"; ctx.fillRect(x + 1, b.yb - 5, w - 2, 5);
+      ctx.strokeStyle = "rgba(70,86,108,.9)"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 6, y - 4); ctx.quadraticCurveTo(x - 2, y - 1, x, y + 4); ctx.lineTo(x, b.yb - 3); ctx.quadraticCurveTo(x, b.yb, x + 3, b.yb); ctx.lineTo(x + w - 3, b.yb); ctx.quadraticCurveTo(x + w, b.yb, x + w, b.yb - 3); ctx.lineTo(x + w, y + 2); ctx.lineTo(x + w + 2, y); ctx.stroke();
+      ctx.strokeStyle = "rgba(70,86,108,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x + w / 2, y + 1, w / 2, 2.5, 0, 0, 6.2832); ctx.stroke();
+      var gr2 = ctx.createLinearGradient(x + 3, 0, x + 13, 0); gr2.addColorStop(0, "rgba(255,255,255,0)"); gr2.addColorStop(.5, "rgba(255,255,255,.8)"); gr2.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gr2; ctx.fillRect(x + 3, y + 8, 10, h - 20);
+      ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(x + w - 7, y + 12, 2.5, h - 30);
+      ctx.strokeStyle = "rgba(70,86,108,.5)"; ctx.lineWidth = 1; for (var t2 = 1; t2 <= 3; t2++){ ctx.beginPath(); ctx.moveTo(x + w - 9, b.yb - h * t2 / 4.4); ctx.lineTo(x + w, b.yb - h * t2 / 4.4); ctx.stroke(); }
+      ctx.restore();
+      var on = st.at === i;
+      if (i === 6) T(c, "÷ " + F(Math.pow(10, dl.value), dl.value >= 2 ? 0 : 1), b.cx, b.y + 13, {size:12, color:"#1e3f8f", bg:"rgba(255,255,255,.9)"});
+    }
+    k.draw(function(){
+      var L = lay(), ctx = c.ctx, W = L.W, H = L.H;
+      c.clear();
+      var gw = ctx.createLinearGradient(0, 0, 0, H); gw.addColorStop(0, "#f3f7fb"); gw.addColorStop(1, "#dde6ef"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(120,140,165,.1)"; ctx.lineWidth = 1; for (var yy = 18; yy < H; yy += 32){ ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+      L.benches.forEach(function(yb){ var g = ctx.createLinearGradient(0, yb, 0, yb + 44); g.addColorStop(0, "#5b6778"); g.addColorStop(.25, "#3f4a5b"); g.addColorStop(1, "#2a3342"); ctx.fillStyle = g; ctx.fillRect(0, yb, W, 44); ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(0, yb, W, 1.5); });
+      /* règle logarithmique */
+      var R = L.ruler, lo = -3, hi = 2, X = function(s){ return R.x0 + (Math.log10(s) - lo) / (hi - lo) * (R.x1 - R.x0); };
+      D.panel(c, 10, R.y - 42, W - 20, 96, {fill:"rgba(255,255,255,.94)"});
+      var gr = ctx.createLinearGradient(R.x0, 0, R.x1, 0); gr.addColorStop(0, "#e9f3fb"); gr.addColorStop(1, "#1e3f8f"); ctx.fillStyle = gr; C4rr(ctx, R.x0, R.y - 6, R.x1 - R.x0, 12, 6); ctx.fill();
+      for (var e2 = lo; e2 <= hi; e2++){ var xx = X(Math.pow(10, e2)); D.line(c, xx, R.y - 12, xx, R.y + 12, "#2c3a4e", 1.6); T(c, e2 >= 0 ? String(Math.pow(10, e2)) : "0," + "0".repeat(-e2 - 1) + "1", xx, R.y + 24, {size:12, color:"#2c3a4e"}); if (e2 < hi) for (var mI = 2; mI <= 9; mI++){ var xm = X(mI * Math.pow(10, e2)); D.line(c, xm, R.y - 5, xm, R.y + 5, "rgba(44,58,78,.45)", 1); } }
+      EAUX.forEach(function(e, i){ if (st.at === i) return; var xx = X(sig(i)); ctx.fillStyle = "rgba(44,58,78,.45)"; ctx.beginPath(); ctx.moveTo(xx, R.y - 8); ctx.lineTo(xx - 4, R.y - 15); ctx.lineTo(xx + 4, R.y - 15); ctx.closePath(); ctx.fill(); });
+      var stable = st.at >= 0 && st.disp === sig(st.at);
+      if (st.at >= 0) V3.ball(ctx, X(Math.max(.001, Math.min(100, st.disp))), R.y, 10, "#c0321d");
+      if (stable){ var xf = X(sig(st.at)), xs = xf; ctx.fillStyle = "#c0321d"; ctx.beginPath(); ctx.moveTo(xf, R.y - 9); ctx.lineTo(xf - 7, R.y - 20); ctx.lineTo(xf + 7, R.y - 20); ctx.closePath(); ctx.fill(); T(c, EAUX[st.at].l.join(" ") + " : " + fmtS(sig(st.at)) + " mS/cm", Math.max(100, Math.min(W - 100, xf)), R.y - 30, {size:13, color:"#c0321d", bg:"rgba(255,255,255,.96)", weight:800}); }
+      T(c, "σ en mS/cm · chaque graduation × 10", W / 2, R.y + 44, {size:12, color:"#5f6b7a"});
+      EAUX.forEach(function(e, i){ beaker(ctx, L.beak[i], e, i); });
+      /* les étiquettes sous les béchers sont sur la paillasse sombre : on les redessine en clair */
+      EAUX.forEach(function(e, i){ var b = L.beak[i], on = st.at === i; e.l.forEach(function(s2, li){ T(c, s2, b.cx, b.yb + 14 + li * 14, {size:12, color:on ? "#ffb4a8" : "#e6edf5", weight:on ? 800 : 700}); }); });
+      var m = L.meter, pr = st.probe || L.rest;
+      /* câble et sonde */
+      var topP = {x:pr.x, y:pr.y - 108};
+      ctx.save(); ctx.strokeStyle = "#1f2733"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(m.x + m.w - 20, m.y + m.h); ctx.bezierCurveTo(m.x + m.w, m.y + m.h + 90, topP.x - 10, topP.y - 70, topP.x, topP.y); ctx.stroke(); ctx.restore();
+      var gp = ctx.createLinearGradient(pr.x - 6, 0, pr.x + 6, 0); gp.addColorStop(0, "#1a1f27"); gp.addColorStop(.45, "#5e6878"); gp.addColorStop(1, "#14181e");
+      ctx.fillStyle = gp; C4rr(ctx, pr.x - 6, topP.y, 12, 92, 5); ctx.fill();
+      ctx.fillStyle = "rgba(220,230,240,.6)"; ctx.fillRect(pr.x - 6, pr.y - 18, 12, 18); ctx.strokeStyle = "rgba(30,40,55,.6)"; ctx.lineWidth = 1; ctx.strokeRect(pr.x - 6, pr.y - 18, 12, 18);
+      var gpt = ctx.createLinearGradient(0, pr.y - 15, 0, pr.y - 2); gpt.addColorStop(0, "#e9edf2"); gpt.addColorStop(1, "#8d97a5"); ctx.fillStyle = gpt; ctx.fillRect(pr.x - 4.5, pr.y - 15, 3, 13); ctx.fillRect(pr.x + 1.5, pr.y - 15, 3, 13);
+      if (st.at >= 0 && st.dip < 2.2) for (var bI = 0; bI < 6; bI++){ var bp = (st.dip * 1.2 + bI / 6) % 1, ba = bI * 1.05; ctx.strokeStyle = "rgba(255,255,255," + (.9 * (1 - bp)) + ")"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(pr.x + Math.cos(ba) * (9 + 4 * bp), pr.y - 6 - bp * 22, 1.6 + bp * 1.4, 0, 6.2832); ctx.stroke(); }
+      /* conductimètre */
+      var m = L.meter, pr = st.probe || L.rest;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; var gm = ctx.createLinearGradient(m.x, m.y, m.x, m.y + m.h); gm.addColorStop(0, "#2f6fb0"); gm.addColorStop(1, "#1c4677"); ctx.fillStyle = gm; C4rr(ctx, m.x, m.y, m.w, m.h, 12); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#d9ead2"; C4rr(ctx, m.x + 8, m.y + 8, m.w - 16, m.h - 30, 6); ctx.fill();
+      var dv = st.at >= 0 ? fmtS(st.disp) : "– – –", scY = m.y + 8 + (m.h - 30) / 2;
+      if (st.at >= 0) T(c, EAUX[st.at].l.join(" "), m.x + 16, m.y + 19, {size:12, color:"#2c4a33", align:"left", weight:800});
+      T(c, dv, m.x + m.w - 62, scY + (st.at >= 0 ? 7 : 1), {size:L.mob ? 21 : 24, color:"#13233a", mono:true, weight:600, align:"right"});
+      T(c, "mS/cm", m.x + m.w - 14, scY + (st.at >= 0 ? 8 : 2), {size:12, color:"#13233a", align:"right"});
+      T(c, "CONDUCTIMÈTRE", m.x + m.w / 2, m.y + m.h - 11, {size:12, color:"#cfe0f2", weight:800});
+      /* valeurs */
+      var cur = st.at >= 0 ? st.at : -1, sd = sig(6), tap = 0.5;
+      ro.set(0, cur >= 0 ? EAUX[cur].n.split(" (")[0] : "sonde hors de l'eau");
+      ro.set(1, cur >= 0 ? (stable ? fmtS(sig(cur)) + " mS/cm" : "mesure…") : "—");
+      var outEl = dl.el.parentNode.querySelector("output"); if (outEl) outEl.innerHTML = "÷ " + F(Math.pow(10, dl.value), dl.value >= 2 ? 0 : 1);
+      var rat = cur >= 0 ? sig(cur) / tap : NaN;
+      ro.set(2, cur < 0 || !stable ? "—" : Math.abs(Math.log10(rat)) < .02 ? "la même" : rat >= 1 ? "× " + F(rat, rat >= 10 ? 0 : 1) : "÷ " + F(1 / rat, 1 / rat >= 10 ? 0 : 1));
+      nt.set((cur >= 0 ? "<b>" + EAUX[cur].n + "</b> : " + EAUX[cur].ions + (/…$/.test(EAUX[cur].ions) ? " " : ". ") : "Plonge la sonde dans un bécher. ") + "Eau de mer diluée " + F(Math.pow(10, dl.value), dl.value >= 2 ? 0 : 1) + " fois : σ = 50 ÷ " + F(Math.pow(10, dl.value), dl.value >= 2 ? 0 : 1) + " = " + fmtS(sd) + " mS/cm" + (Math.abs(Math.log10(sd / tap)) < .15 ? ", comme l'eau du robinet." : ".") + " De l'eau distillée à l'eau de mer : 0,002 → 50 mS/cm (soit 5 S/m), × 25 000.", "");
+    });
+    lp.play();
   }
 });
 })();

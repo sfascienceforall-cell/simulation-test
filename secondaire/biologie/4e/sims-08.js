@@ -216,35 +216,258 @@ SFA.sim({
 SFA.sim({
   id:"b4-c08-genome", ch:"c08", tag:"Échelles · original",
   titre:"L'ADN bout à bout : quelle longueur ?",
-  resume:"Compare la longueur d'ADN d'une cellule de plusieurs organismes à la taille de son noyau, puis mets-en bout à bout.",
-  but:"Choisis un organisme et un nombre de cellules : lis la longueur d'ADN, le facteur de compaction et compare à des distances connues.",
-  aRetenir:"Longueur d'ADN = nombre de paires de bases × 0,34 nm. Une cellule humaine contient ≈ 6,2·10⁹ paires de bases (2 jeux de 3,1·10⁹), soit ≈ 2 m d'ADN dans un noyau d'≈ 6 µm : l'ADN est compacté ≈ 350 000 fois, enroulé autour de protéines (histones) puis replié en chromosomes. Bout à bout, l'ADN des cellules d'un corps humain dépasse des centaines de fois la distance Terre–Soleil.",
-  piege:"Ordres de grandeur seulement (valeurs arrondies, nombre de cellules du corps ≈ 4·10¹³). La taille du génome ne mesure pas la « complexité » d'un organisme.",
+  resume:"L'ADN se déroule en 3D, du chromosome à la double hélice ; mets bout à bout l'ADN d'une ou de milliards de cellules et compare-le à des distances connues.",
+  but:"Regarde l'ADN se dérouler : chromosome condensé, puis nucléosomes (l'ADN enroulé autour des histones), puis double hélice où chaque paire de bases occupe 0,34 nm. Glisse sur la molécule pour la tourner. Choisis un organisme et un nombre de cellules (curseur, ou glisse dans la bande du bas) : lis la longueur d'ADN, sa compaction et la distance connue qui s'en approche.",
+  aRetenir:"Longueur d'ADN = nombre de paires de bases × 0,34 nm. Une cellule humaine contient ≈ 6,2·10⁹ paires de bases (2 jeux de 3,1·10⁹), soit ≈ 2 m d'ADN dans un noyau d'≈ 6 µm : l'ADN est compacté ≈ 350 000 fois, enroulé autour de protéines (histones) puis replié en chromosomes. Bout à bout, l'ADN de toutes les cellules à noyau d'un corps humain (≈ 3·10¹² cellules) ferait ≈ 6 milliards de km, soit ≈ 40 fois la distance Terre–Soleil.",
+  piege:"Ordres de grandeur seulement (valeurs arrondies). Le corps compte ≈ 3·10¹³ cellules, mais ≈ 85 % d'entre elles (globules rouges, plaquettes) n'ont pas de noyau, donc pas d'ADN : il reste ≈ 3·10¹² cellules à noyau. Une bactérie n'a pas de noyau : son chromosome unique et circulaire est replié dans le cytoplasme, compacté par d'autres protéines que les histones. La taille du génome ne mesure pas la « complexité » d'un organisme. Sur le dessin, les trois niveaux d'enroulement ne sont pas à la même échelle.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:.95});
+    var c = k.canvas(570), D = S.draw;
+    try { Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = c.cv.parentNode ? c.cv.parentNode.clientWidth : 600; return (w < 480 ? 520 : 570) / Math.max(260, w); }}); c.resize(); } catch (e){}
     var org = k.select("Organisme", [["ec","Bactérie E. coli (1 chromosome)"],["ye","Levure (cellule haploïde)"],["dm","Mouche drosophile (diploïde)"],["hu","Humain (diploïde)"]], "hu");
-    var ne = k.slider("Nombre de cellules : 10 puissance", 0, 14, 1, 0, "");
-    var ro = k.readouts(["Paires de bases par cellule", "ADN par cellule", "Compaction (ADN ÷ cellule/noyau)", "Longueur d'ADN totale"]);
+    var ne = k.slider("Nombre de cellules", 0, 14, 1, 0, "", function(){ body = false; });
+    var body = false; k.button("Tout ton corps (cellules à noyau, ≈ 3·10¹²)", function(){ body = true; org.set("hu"); ne.set(12); });
+    var neLab = ne.el.parentNode.querySelector("label span"), neOut = ne.el.parentNode.querySelector("output"); if (neOut) neOut.style.display = "none";
+    var ro = k.readouts(["Paires de bases par cellule", "ADN par cellule", "Compaction (ADN ÷ taille du noyau ou de la cellule)", "Longueur d'ADN totale"]);
     var nt = k.note("", "");
-    var D = {ec:{n:"E. coli", bp:4.6e6, d:2e-6, lab:"bactérie (2 µm)"}, ye:{n:"levure", bp:1.2e7, d:5e-6, lab:"cellule (5 µm)"}, dm:{n:"drosophile", bp:2.8e8, d:5e-6, lab:"noyau (≈ 5 µm)"}, hu:{n:"humain", bp:6.2e9, d:6e-6, lab:"noyau (6 µm)"}};
-    var BM = [["1 m", 1], ["tour de la Terre", 4.0e7], ["Terre–Lune", 3.84e8], ["Terre–Soleil", 1.5e11], ["Soleil–Neptune", 4.5e12]];
+    var DAT = {ec:{n:"E. coli", bp:4.6e6, d:2e-6, lab:"bactérie (2 µm)", cont:"une bactérie de 2 µm"}, ye:{n:"levure", bp:1.2e7, d:5e-6, lab:"cellule (5 µm)", cont:"une cellule de 5 µm"}, dm:{n:"drosophile", bp:2.8e8, d:5e-6, lab:"noyau (≈ 5 µm)", cont:"un noyau de 5 µm"}, hu:{n:"humain", bp:6.2e9, d:6e-6, lab:"noyau (6 µm)", cont:"un noyau de 6 µm"}};
+    var BM = [["l'épaisseur d'un cheveu", 7e-5, "hair", "70 µm"], ["une fourmi", 5e-3, "ant", "5 mm"], ["une règle", 0.3, "ruler", "30 cm"], ["ta taille", 1.7, "person", "1,70 m"], ["la tour Eiffel", 330, "eiffel", "330 m"], ["la France du nord au sud", 1e6, "road", "≈ 1 000 km"], ["le tour de la Terre", 4.0e7, "earth", "40 000 km"], ["la distance Terre–Lune", 3.84e8, "moon", "384 000 km"], ["la distance Terre–Soleil", 1.5e11, "sun", "150 millions de km"]];
+    var SEQ = "ATGCGTACCTAGGCATTCGAATGCCGTAACGGTTACAGCT", COMP = {A:"T", T:"A", G:"C", C:"G"};
+    var BC = {A:[86,160,116], T:[200,104,100], G:[86,122,206], C:[214,170,70]};
+    var cam = {yaw:-0.3, pitch:0.28, roll:0, hold:false}, tm = 0, grow = 1, lastKey = "", G = {};
+    function sup(n){ return String(n).replace(/-/g, "⁻").replace(/\d/g, function(q){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[q]; }); }
+    function sci(x, d){ var e = Math.floor(Math.log10(x) + 1e-9), m = x / Math.pow(10, e); if (m >= 9.995 && d === 0){ m = 1; e++; } return S.fmt(m, d === undefined ? 1 : d) + "·10" + sup(e); }
+    function B5w(ctx, s, x, y, mw){ var w = s.split(" "), l = "", n = 0; w.forEach(function(m){ var t2 = l ? l + " " + m : m; if (ctx.measureText(t2).width > mw && l){ D.text(c, l, x, y + n * 14, {size: 11, color: "#2c3a4e", weight: 700, align: "left"}); n++; l = m; } else l = t2; }); if (l) D.text(c, l, x, y + n * 14, {size: 11, color: "#2c3a4e", weight: 700, align: "left"}); }
+    function sig2(x){ var e = Math.floor(Math.log10(x)) - 1; return Math.round(x / Math.pow(10, e)) * Math.pow(10, e); }
+    function grp(x){ return S.fmt(x, 0).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); }
+    function len(m){
+      if (m < 1e-6) return S.fmt(m * 1e9, 0) + " nm";
+      if (m < 1e-3) return S.fmt(m * 1e6, m < 1e-5 ? 1 : 0) + " µm";
+      if (m < 1e-2) return S.fmt(m * 1e3, 1) + " mm";
+      if (m < 1) return S.fmt(m * 100, 1) + " cm";
+      if (m < 1e3) return S.fmt(m, m < 10 ? 1 : 0) + " m";
+      if (m < 1e6) return S.fmt(m / 1e3, m < 1e4 ? 1 : 0) + " km";
+      var km = m / 1e3, dg = body ? 0 : 1;
+      if (km < 1e6) return grp(sig2(km)) + " km";
+      if (km < 1e9) return S.fmt(km / 1e6, km < 1e7 ? dg : 0) + " millions de km";
+      if (km < 1e12) return S.fmt(km / 1e9, km < 1e10 ? dg : 0) + " milliards de km";
+      return grp(sig2(km / 1e12)) + "000 milliards de km";
+    }
+    /* ---------- petite 3D faite main : roulis (rotation propre de la molécule), lacet, tangage ---------- */
+    function P(x, y, z){
+      var cr = Math.cos(cam.roll), sr = Math.sin(cam.roll), y1 = cr * y - sr * z, z1 = sr * y + cr * z;
+      var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), x2 = cy * x + sy * z1, z2 = -sy * x + cy * z1;
+      var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), y3 = cp * y1 - sp * z2, z3 = sp * y1 + cp * z2;
+      var f = 14 / (14 + z3);
+      return {x:G.cx + x2 * f * G.sc, y:G.cy - y3 * f * G.sc, z:z3, k:f};
+    }
+    function mix(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    function css(a, al){ return "rgba(" + Math.round(a[0]) + "," + Math.round(a[1]) + "," + Math.round(a[2]) + "," + (al === undefined ? 1 : al) + ")"; }
+    var IT = [];
+    function fogc(col, z){ var f = Math.max(0, Math.min(1, (z + 3) / 6)); return mix(col, [236, 241, 248], f * 0.55); }
+    function tube(a, b, r, col, al, hl){
+      var p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]), z = (p.z + q.z) / 2, w = 2 * r * (p.k + q.k) / 2 * G.sc;
+      IT.push({z:z, f:function(ctx){
+        var base = fogc(col, z); ctx.globalAlpha = al === undefined ? 1 : al; ctx.lineCap = "round";
+        var dx = q.x - p.x, dy = q.y - p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L;
+        var ws = [1, .62, .26], cs = [mix(base, [10, 15, 40], .38), base, mix(base, [255, 255, 255], hl === undefined ? .55 : hl)], off = [0, -.12, -.3];
+        for (var i = 0; i < 3; i++){ var o = off[i] * w; ctx.strokeStyle = css(cs[i]); ctx.lineWidth = Math.max(.7, w * ws[i]); ctx.beginPath(); ctx.moveTo(p.x + nx * o, p.y + ny * o); ctx.lineTo(q.x + nx * o, q.y + ny * o); ctx.stroke(); }
+        ctx.globalAlpha = 1; }});
+    }
+    function ball(a, r, col){
+      var p = P(a[0], a[1], a[2]), rr = r * p.k * G.sc;
+      IT.push({z:p.z, f:function(ctx){
+        var base = fogc(col, p.z), g = ctx.createRadialGradient(p.x - rr * .35, p.y - rr * .4, rr * .1, p.x, p.y, rr);
+        g.addColorStop(0, css(mix(base, [255, 255, 255], .6))); g.addColorStop(.55, css(base)); g.addColorStop(1, css(mix(base, [10, 10, 30], .45)));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.2832); ctx.fill(); }});
+    }
+    function flush(ctx){ IT.sort(function(a, b){ return b.z - a.z; }); for (var i = 0; i < IT.length; i++) IT[i].f(ctx); IT = []; }
+    /* ---------- trajet de la molécule ---------- */
+    var X0 = -3.3, XC = -1.55, XN = 0.3, X1 = 3.3, PITCH = 1.25, R = 0.42, BP = PITCH / 10;
+    function scene3d(bact){
+      var flow = (tm * 0.22) % (BP * 10), i, x;
+      /* chromosome en X : deux chromatides sœurs, chacune faite de la fibre de chromatine très enroulée */
+      var prev = null, XCh = -2.45, exitP = null, rl = cam.roll; cam.roll = 0;   /* le chromosome ne tourne pas sur lui-même */
+      if (bact){
+        /* chromosome unique et circulaire, replié en boucles (pas de centromère, pas d'histones) */
+        var nB = 360, first = null;
+        for (var q = 0; q <= nB; q++){
+          var th = q / nB * 2 * Math.PI, rr0 = 0.78 + 0.24 * Math.sin(7 * th), a2 = th * 40;
+          var pt = [XCh + rr0 * Math.cos(th) * 0.75 + 0.06 * Math.cos(a2), rr0 * Math.sin(th) * 1.1 + 0.06 * Math.sin(a2), 0.18 * Math.sin(3 * th) + 0.06 * Math.sin(a2 + 1)];
+          if (prev) tube(prev, pt, 0.07, [118, 124, 156], 1, 0.18); else first = pt;
+          prev = pt;
+        }
+        exitP = [XCh + 0.78 * 0.75, 0, 0];
+      } else [-1, 1].forEach(function(s){
+        prev = null; var nC = 220;
+        for (var q = 0; q <= nC; q++){
+          var u = q / nC, d = Math.abs(u - 0.5) * 2, ax = XCh + s * (0.14 + 0.46 * Math.pow(d, 1.5)), ay = 1.35 - 2.7 * u;
+          var env = Math.min(1, Math.min(u, 1 - u) * 10), cr = 0.27 * Math.max(0.3, env) * (bact ? 0.9 : 1), a2 = u * 2 * Math.PI * 17 + s;
+          var pt = [ax + cr * Math.cos(a2) * 0.9, ay + 0.04 * Math.sin(a2 * 3), cr * Math.sin(a2) + s * 0.05];
+          if (prev) tube(prev, pt, 0.095, s < 0 ? [112, 118, 150] : [124, 128, 158], 1, 0.18);
+          prev = pt;
+        }
+        if (s > 0) exitP = prev;
+      });
+      if (!bact) ball([XCh, 0, 0], 0.12, [244, 197, 66]);
+      var axP = [XC + 0.05, 0, 0]; tube(exitP, axP, 0.04, [52, 86, 160]); cam.roll = rl;
+      prev = axP;
+      /* nucléosomes : collier de perles */
+      var nN = 5, beads = [];
+      for (i = 0; i < nN; i++){ var bx = XC + 0.38 + i * (XN - XC - 0.5) / (nN - 1); beads.push([bx, (i % 2 ? 0.2 : -0.2), (i % 2 ? -0.12 : 0.14)]); }
+      var last = prev;
+      beads.forEach(function(b, j){
+        if (!bact) ball(b, 0.2, [226, 150, 64]);
+        /* ADN enroulé (≈ 1,7 tour) autour de l'octamère d'histones */
+        var pts = [], n = 28;
+        for (var q = 0; q <= n; q++){ var t = q / n, ang = t * 2 * Math.PI * 1.7 + tm * 0.6, rr2 = 0.25; pts.push([b[0] - 0.12 + t * 0.24, b[1] + rr2 * Math.cos(ang), b[2] + rr2 * Math.sin(ang)]); }
+        tube(last, pts[0], 0.04, [52, 86, 160]);
+        for (q = 1; q <= n; q++) tube(pts[q - 1], pts[q], 0.04, [52, 86, 160]);
+        last = pts[n];
+      });
+      /* double hélice : deux brins et les paires de bases, qui défilent */
+      var start = [XN + 0.12, 0, 0];
+      tube(last, start, 0.04, [52, 86, 160]);
+      function strand(x, s){ var ang = 2 * Math.PI * (x - XN - flow) / PITCH + s; return [x, R * Math.cos(ang), R * Math.sin(ang)]; }
+      var OFF = 2.3, st = XN + 0.12, n2 = Math.round((X1 - st) / 0.05);
+      for (i = 0; i < n2; i++){
+        var xa = st + i * 0.05, xb = xa + 0.05, ga = Math.min(1, (xa - st) / 0.35);
+        var A1 = strand(xa, 0), B1 = strand(xb, 0), A2 = strand(xa, OFF), B2 = strand(xb, OFF);
+        A1[1] *= ga; A1[2] *= ga; A2[1] *= ga; A2[2] *= ga; var gb = Math.min(1, (xb - st) / 0.35); B1[1] *= gb; B1[2] *= gb; B2[1] *= gb; B2[2] *= gb;
+        tube(A1, B1, 0.075, [40, 70, 140]); tube(A2, B2, 0.075, [30, 120, 140]);
+      }
+      var k0 = Math.ceil((st + 0.3 - XN - flow) / BP);
+      for (x = XN + flow + k0 * BP, i = 0; x < X1 - 0.04; x += BP, i++){
+        var idx = ((k0 + i) % SEQ.length + SEQ.length) % SEQ.length, b1 = SEQ[idx], b2 = COMP[b1];
+        var p1 = strand(x, 0), p2 = strand(x, OFF), mid = [x, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2];
+        tube(p1, mid, 0.05, BC[b1]); tube(mid, p2, 0.05, BC[b2]);
+      }
+      return {flow:flow, strand:strand};
+    }
+    /* texte ajusté : réduit jusqu'à 11 px, puis passe à la ligne */
+    function fit(txt, x, y, maxW, size, o){
+      var ctx = c.ctx, s = size, al = o.align || "center"; ctx.save();
+      for (; s > 11; s -= 0.5){ ctx.font = (o.weight || 700) + " " + s + "px Mulish, system-ui, sans-serif"; if (ctx.measureText(txt).width <= maxW) break; }
+      ctx.font = (o.weight || 700) + " " + s + "px Mulish, system-ui, sans-serif";
+      var lines = [txt];
+      if (ctx.measureText(txt).width > maxW){ var w = txt.split(" "), l = ""; lines = []; w.forEach(function(m){ var t2 = l ? l + " " + m : m; if (ctx.measureText(t2).width > maxW && l){ lines.push(l); l = m; } else l = t2; }); if (l) lines.push(l); }
+      ctx.restore();
+      var y0 = o.up ? y - (lines.length - 1) * (s + 3) : y;
+      lines.forEach(function(L, i){ D.text(c, L, x, y0 + i * (s + 3), {size:s, color:o.color, weight:o.weight || 700, align:al}); });
+      return lines.length;
+    }
+    function benchmark(L){ var b = BM[0]; for (var i = 0; i < BM.length; i++) if (BM[i][1] <= L) b = BM[i]; return b; }
+    function icon(ctx, kind, x, y, s){
+      ctx.save(); ctx.translate(x, y); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      var g;
+      if (kind === "person"){ g = ctx.createLinearGradient(-s * .3, 0, s * .3, 0); g.addColorStop(0, "#5c6f86"); g.addColorStop(1, "#33445a"); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, -s * .82, s * .12, 0, 7); ctx.fill(); D.rrect({ctx:ctx}, -s * .16, -s * .67, s * .32, s * .4, s * .1); ctx.fill();
+        ctx.fillRect(-s * .14, -s * .3, s * .11, s * .3); ctx.fillRect(s * .03, -s * .3, s * .11, s * .3); }
+      else if (kind === "eiffel"){ ctx.strokeStyle = "#6b5a45"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.quadraticCurveTo(-s * .08, -s * .4, 0, -s); ctx.quadraticCurveTo(s * .08, -s * .4, s * .3, 0); ctx.moveTo(-s * .2, -s * .3); ctx.lineTo(s * .2, -s * .3); ctx.moveTo(-s * .1, -s * .58); ctx.lineTo(s * .1, -s * .58); ctx.stroke(); }
+      else if (kind === "earth" || kind === "moon" || kind === "sun"){ var col = kind === "earth" ? ["#9cd0ff", "#2f6fb7", "#173f73"] : kind === "moon" ? ["#f2f2f2", "#b8bcc4", "#6f7580"] : ["#fff6c2", "#f6b21b", "#d46a0a"];
+        g = ctx.createRadialGradient(-s * .12, -s * .55, s * .04, 0, -s * .42, s * .42); g.addColorStop(0, col[0]); g.addColorStop(.6, col[1]); g.addColorStop(1, col[2]); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -s * .42, s * .4, 0, 7); ctx.fill();
+        if (kind === "earth"){ ctx.fillStyle = "rgba(70,150,80,.85)"; ctx.beginPath(); ctx.ellipse(-s * .1, -s * .5, s * .14, s * .09, .5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(s * .12, -s * .3, s * .1, s * .07, -.3, 0, 7); ctx.fill(); } }
+      else if (kind === "ruler"){ g = ctx.createLinearGradient(0, -s * .3, 0, 0); g.addColorStop(0, "#f7e2a6"); g.addColorStop(1, "#d8b45e"); ctx.fillStyle = g; ctx.fillRect(-s * .45, -s * .28, s * .9, s * .26); ctx.strokeStyle = "#7a5b1d"; ctx.lineWidth = 1; for (var q = 0; q < 9; q++){ ctx.beginPath(); ctx.moveTo(-s * .4 + q * s * .1, -s * .28); ctx.lineTo(-s * .4 + q * s * .1, -s * (q % 2 ? .2 : .14)); ctx.stroke(); } }
+      else if (kind === "ant"){ ctx.fillStyle = "#3a2b20"; [[-.25, .1], [0, .09], [.24, .13]].forEach(function(e){ ctx.beginPath(); ctx.ellipse(e[0] * s, -s * .2, e[1] * s * 1.3, e[1] * s, 0, 0, 7); ctx.fill(); }); ctx.strokeStyle = "#3a2b20"; ctx.lineWidth = 1.2; for (q = -1; q <= 1; q++){ ctx.beginPath(); ctx.moveTo(q * s * .06, -s * .2); ctx.lineTo(q * s * .14, -s * .02); ctx.stroke(); } }
+      else if (kind === "hair"){ ctx.strokeStyle = "#4a3426"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-s * .4, -s * .1); ctx.bezierCurveTo(-s * .1, -s * .6, s * .1, s * .1, s * .4, -s * .5); ctx.stroke(); }
+      else if (kind === "road"){ ctx.strokeStyle = "#7b8694"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-s * .4, -s * .05); ctx.quadraticCurveTo(0, -s * .55, s * .4, -s * .25); ctx.stroke(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.restore();
+    }
+    var lp = k.loop(function(dt){ tm += dt; if (!cam.hold) cam.roll += dt * 0.25; grow = Math.min(1, grow + dt * 0.7); k.redraw(); });
+    lp.play();
+    c.cv.style.touchAction = "none"; c.cv.style.cursor = "grab";
+    var dr = null;
+    c.pointer(function(t, p){
+      if (t === "down"){ dr = p.y < G.split ? {m:"rot", x:p.x, y:p.y} : {m:"n"}; cam.hold = dr.m === "rot"; }
+      if ((t === "down" || t === "drag") && dr && dr.m === "n"){ var v = Math.round((p.x - G.bx0) / (G.bx1 - G.bx0) * 14); v = Math.max(0, Math.min(14, v)); if (v !== ne.value || body){ ne.set(v); body = false; } k.redraw(); }
+      else if (t === "drag" && dr && dr.m === "rot"){ cam.yaw = Math.max(-1.0, Math.min(0.5, cam.yaw - (p.x - dr.x) * 0.006)); cam.pitch = Math.max(-0.1, Math.min(0.45, cam.pitch + (p.y - dr.y) * 0.006)); dr.x = p.x; dr.y = p.y; }
+      if (t === "up"){ dr = null; cam.hold = false; }
+    });
     k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, d = D[org.value], Lc = d.bp * 0.34e-9, N = Math.pow(10, ne.value), Lt = Lc * N;
-      var lo = -7, hi = 15, L = 14, Rr = W - 14;
-      function PX(m){ return L + (Math.log10(m) - lo) / (hi - lo) * (Rr - L); }
-      var ay = H * 0.34;
-      S.draw.line(c, L, ay, Rr, ay, B4.pal.ink, 2);
-      for (var e = lo; e <= hi; e += 2){ S.draw.line(c, PX(Math.pow(10, e)), ay - 5, PX(Math.pow(10, e)), ay + 5, B4.pal.ink, 1.5); B4.txt(c, "10" + (e < 0 ? "⁻" : "") + String(Math.abs(e)).replace(/\d/g, function(q){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[q]; }), PX(Math.pow(10, e)), ay + 18, "#5f6b7a", 11); }
-      B4.txt(c, "longueur (m), échelle logarithmique", W / 2, ay + 38, "#5f6b7a", 12);
-      S.draw.dot(c, PX(d.d), ay, 6, B4.pal.teal); B4.txt(c, d.lab, PX(d.d) + 4, ay - 30, B4.pal.teal, 12, "left"); S.draw.line(c, PX(d.d), ay - 24, PX(d.d), ay, B4.pal.teal, 1);
-      S.draw.dot(c, PX(Lc), ay, 6, B4.pal.amber); B4.txt(c, "ADN d'une cellule", PX(Lc), ay - 58, B4.pal.amber, 12, Lc > 1e-2 ? "center" : "left"); S.draw.line(c, PX(Lc), ay - 52, PX(Lc), ay, B4.pal.amber, 1);
-      S.draw.dot(c, PX(Lt), ay, 8, B4.pal.red); S.draw.line(c, PX(Lt), ay, PX(Lt), ay + 48, B4.pal.red, 2); B4.txt(c, "ADN de " + (N < 10 ? "1 cellule" : "10" + String(ne.value).replace(/\d/g, function(q){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[q]; }) + " cellules"), Math.min(W - 80, Math.max(80, PX(Lt))), ay + 58, B4.pal.red, 12);
-      BM.forEach(function(b, i){ S.draw.line(c, PX(b[1]), ay - 4, PX(b[1]), ay + 5, B4.pal.green, 2.5); B4.txt(c, b[0], PX(b[1]), ay + 86 + i * 14, B4.pal.green, 11, i > 2 ? "right" : "left"); });
-      var nbp = d.bp, comp = Lc / d.d, ratioSun = Lt / 1.5e11, txt;
-      ro.set(0, S.sci(nbp, 2).replace(/<\/?sup>/g, function(t){ return t === "<sup>" ? "^" : ""; })); ro.set(1, B4.len(Lc)); ro.set(2, "× " + S.fmt(comp, 0)); ro.set(3, Lt >= 1e4 ? S.sci(Lt / 1000, 2) + " km" : B4.len(Lt));
-      txt = "Chaque cellule de " + d.n + " renferme " + B4.len(Lc) + " d'ADN dans " + d.lab.replace(/\(.*\)/, "").trim() + " de " + (d.d * 1e6) + " µm : compaction ≈ " + S.fmt(comp, 0) + " fois. ";
-      if (Lt > 1.5e11) txt += "Bout à bout, 10^" + ne.value + " cellules donneraient ≈ " + S.fmt(ratioSun, 0) + " fois la distance Terre–Soleil.";
-      else if (Lt > 1) txt += "À cette échelle, la longueur dépasse déjà le mètre.";
+      var ctx = c.ctx, W = c.W, H = c.H, d = DAT[org.value], Lc = d.bp * 0.34e-9, N = body ? 3e12 : Math.pow(10, ne.value), Lt = Lc * N, ph = W < 480;
+      if (body && org.value !== "hu") body = false;
+      if (neLab) neLab.textContent = "Nombre de cellules : " + (body ? "≈ 3·10¹² (tout ton corps)" : ne.value <= 3 ? grp(Math.pow(10, ne.value)) + " (10" + sup(ne.value) + ")" : "10" + sup(ne.value));
+      var key = org.value + ne.value + body; if (key !== lastKey){ if (lastKey) grow = 0; lastKey = key; }
+      c.clear();
+      var split = Math.round(H * 0.56); G.split = split;
+      /* ---------- fond de la scène 3D ---------- */
+      var bg = ctx.createRadialGradient(W * .55, split * .45, 10, W * .5, split * .5, Math.max(W, split) * .8); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#e3eaf4");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, split);
+      G.cx = W * 0.53; G.cy = split * 0.47; G.sc = ph ? (W - 12) / 7.4 : (W - 24) / 7.3;
+      if (ph && !G.ph0){ G.ph0 = true; cam.yaw = -0.3; cam.pitch = 0.3; }
+      ctx.save(); ctx.fillStyle = "rgba(15,27,45,.06)"; ctx.beginPath(); ctx.ellipse(W / 2, Math.min(split - 12, G.cy + G.sc * 1.25), W * 0.42, split * 0.035, 0, 0, 7); ctx.fill(); ctx.restore();
+      var bact = org.value === "ec", h = scene3d(bact); flush(ctx);
+      /* étiquettes dans l'espace vide, sur fond blanc, reliées par une ligne fine */
+      /* étiquettes à des places fixes (coins du cadre), reliées à la molécule par une ligne fine : aucun recouvrement */
+      function tag(x3, lines, x, ty, al, down){
+        var p = P(x3, 0, 0), ey = down ? p.y + G.sc * 0.62 : p.y - G.sc * 0.62, dx = al === "left" ? 4 : -4;
+        var ly = down ? ty - 10 : ty + 12 + 14 * (lines.length - 1);
+        D.line(c, p.x, ey, x + dx + (al === "left" ? 30 : -30), ly, "rgba(61,75,94,.5)", 1);
+        D.label(c, lines[0], x, ty, {size: 12, color: "#13233a", align: al, fill: "rgba(255,255,255,.95)"});
+        for (var q = 1; q < lines.length; q++) D.text(c, lines[q], x + dx, ty + 2 + 14 * q, {size: 11, color: "#2c3a4e", weight: 700, align: al, halo: "#ffffff"});
+      }
+      tag(-1.9, bact ? ["chromosome bactérien", ph ? "circulaire, sans noyau" : "unique, circulaire, sans noyau"] : ["chromosome", ph ? "très condensé" : "2 chromatides très condensées"], 10, 16, "left", false);
+      tag(X1 - 0.8, ["double hélice", ph ? "2 nm" : "2 nm de large"], W - 10, 16, "right", false);
+      var yN = split - (bact ? 72 : 58);
+      tag((XC + XN) / 2, bact ? ["ADN surenroulé", "pas d'histones :", ph ? "autres protéines" : "d'autres protéines le compactent"] : ["nucléosomes", ph ? "ADN + histones" : "ADN enroulé autour d'histones"], 10, yN, "left", true);
+      /* repère : 10 paires de bases = 3,4 nm le long d'un tour ; texte en bas à droite */
+      var rl = cam.roll; cam.roll = 0; var xa = XN + 1.1, pA = P(xa, -0.75, 0), pB = P(xa + PITCH, -0.75, 0); cam.roll = rl;
+      var yR = Math.min(split - 52, Math.max(pA.y, pB.y) + 6);
+      D.line(c, pA.x, yR, pB.x, yR, "#a8200f", 2); D.line(c, pA.x, yR - 5, pA.x, yR + 5, "#a8200f", 2); D.line(c, pB.x, yR - 5, pB.x, yR + 5, "#a8200f", 2);
+      D.text(c, ph ? "1 tour = 10 paires" : "1 tour = 10 paires = 3,4 nm", W - 10, split - 40, {size: 12, color: "#a8200f", weight: 900, align: "right"});
+      D.text(c, ph ? "= 3,4 nm" : "soit 0,34 nm par paire de bases", W - 10, split - 25, {size: 11, color: "#2c3a4e", weight: 700, align: "right"});
+      if (ph) D.text(c, "0,34 nm par paire", W - 10, split - 11, {size: 11, color: "#2c3a4e", weight: 700, align: "right"});
+      D.text(c, ph ? "glisse : tourner" : "glisse pour tourner · échelles différentes", 10, split - 10, {size: 11, color: "#4a5668", weight: 700, align: "left"});
+      /* ---------- bande « bout à bout » ---------- */
+      var y0 = split + 1, bh = H - y0;
+      var bg2 = ctx.createLinearGradient(0, y0, 0, H); bg2.addColorStop(0, "#f8fafc"); bg2.addColorStop(1, "#edf1f6"); ctx.fillStyle = bg2; ctx.fillRect(0, y0, W, bh);
+      ctx.fillStyle = "#d7dee8"; ctx.fillRect(0, y0, W, 1);
+      var bm = benchmark(Lt), ratio = Lt / bm[1], comp = sig2(Lc / d.d);
+      var title = body ? "ADN de tout ton corps mis bout à bout" : "ADN de " + (N === 1 ? "1 cellule" : "10" + sup(ne.value) + " cellules") + " (" + d.n + ") mis bout à bout";
+      fit(title, 12, y0 + 18, W - 24, ph ? 12 : 13, {color: "#13233a", weight: 800, align: "left"});
+      var bx0 = 14, bx1 = W - 14; G.bx0 = bx0; G.bx1 = bx1;
+      var Lmax = Math.max(Lt, bm[1]) * 1.04, sx = (bx1 - bx0) / Lmax, yA = y0 + bh * 0.36, yB = y0 + bh * 0.72;
+      var lw = Lt * sx * (0.15 + 0.85 * (1 - Math.pow(1 - grow, 3)));
+      ctx.save(); ctx.lineCap = "round";
+      var gr = ctx.createLinearGradient(0, yA - 4, 0, yA + 4); gr.addColorStop(0, "#e9a25f"); gr.addColorStop(1, "#a9541a");
+      ctx.strokeStyle = gr; ctx.lineWidth = 6; ctx.beginPath();
+      for (var x = 0; x <= lw; x += 3){ var yy = yA + Math.sin(x * 0.35 + tm * 4) * 2.2; if (x === 0) ctx.moveTo(bx0 + x, yy); else ctx.lineTo(bx0 + x, yy); }
+      ctx.stroke(); ctx.restore();
+      D.dot(c, bx0 + lw, yA, 4.5, "#a8200f");
+      /* la longueur, en grand, au bout du fil */
+      ctx.font = "900 " + (ph ? 20 : 24) + "px Mulish, system-ui, sans-serif"; var Ltxt = len(Lt), Lw = ctx.measureText(Ltxt).width;
+      D.text(c, Ltxt, Math.max(bx0 + 34 + Lw / 2, Math.min(bx1 - Lw / 2, bx0 + lw)), yA - 22, {size: ph ? 20 : 24, color: "#a8200f", weight: 900});
+      D.text(c, "ADN", bx0, yA - 14, {size: 11, color: "#8a4510", weight: 800, align: "left"});
+      /* comparaison : une seule phrase, sous le fil */
+      var rr1 = body ? Math.round(ratio / 10) * 10 : ratio;
+      var rtxt = ratio >= 1 ? "≈ " + (ratio >= 1000 ? sci(ratio, 1) : S.fmt(rr1, ratio < 10 ? 1 : 0)) + " fois " + bm[0] : "≈ " + S.fmt(ratio, 2) + " fois " + bm[0];
+      fit(rtxt, W / 2, yA + 24, W - 24, ph ? 14 : 16, {color: "#13233a", weight: 900});
+      /* repère connu : reporté le long du fil autant de fois qu'il y entre (si c'est lisible) */
+      var bw = bm[1] * sx, nT = Math.floor(Lt / bm[1] + 1e-9);
+      if (nT >= 2 && nT <= 80 && bw >= 4){ ctx.strokeStyle = "rgba(63,79,99,.55)"; ctx.lineWidth = 1; for (var q = 1; q <= nT; q++){ var xq = bx0 + q * bw; if (xq > bx0 + lw) break; ctx.beginPath(); ctx.moveTo(xq, yA - 7); ctx.lineTo(xq, yA + 7); ctx.stroke(); } }
+      var g3 = ctx.createLinearGradient(0, yB - 5, 0, yB + 5); g3.addColorStop(0, "#7d8ea3"); g3.addColorStop(1, "#3f4f63");
+      if (bm[2] === "sun"){
+        /* la Terre au début, le Soleil au bout : la distance Terre–Soleil à la même échelle que le fil */
+        var xS = bx0 + Math.max(bw, 3);
+        D.line(c, bx0, yB, xS, yB, "#3f4f63", 2);
+        icon(ctx, "earth", bx0, yB + 5, 14); icon(ctx, "sun", xS + 6, yB + 9, 22);
+        D.text(c, "Terre", bx0, yB + 20, {size: 11, color: "#2c3a4e", weight: 800, align: "left"});
+        D.text(c, "Soleil", xS + 18, yB, {size: 11, color: "#2c3a4e", weight: 800, align: "left"});
+        var mw = W - xS - 70; ctx.font = "700 11px Mulish, system-ui, sans-serif";
+        B5w(ctx, "distance Terre–Soleil : 150 millions de km. Chaque trait sur le fil = une fois cette distance.", xS + 60, yB - 7, mw);
+      } else {
+        ctx.fillStyle = g3; D.rrect(c, bx0, yB - 4, Math.max(3, bw), 8, 4); ctx.fill();
+        var ix = Math.min(bx1 - 16, Math.max(bx0 + 16, bx0 + bw));
+        icon(ctx, bm[2], ix, yB - 7, ph ? 30 : 36);
+        D.text(c, bm[0] + " : " + bm[3], Math.min(bx1, Math.max(bx0, ix)), yB + 17, {size: 11.5, color: "#2c3a4e", weight: 800, align: ix > W / 2 ? "right" : "left"});
+      }
+      fit("compacté ≈ " + grp(comp) + " fois dans " + d.cont, W / 2, H - (ph ? 26 : 12), W - 24, 11.5, {color: "#2c3a4e", weight: 700});
+      if (ph) fit("glisse dans cette bande pour changer le nombre", W / 2, H - 10, W - 24, 11, {color: "#4a5668", weight: 700});
+      else D.text(c, "glisse dans cette bande pour changer le nombre de cellules", W - 12, y0 + 38, {size: 11, color: "#4a5668", weight: 700, align: "right"});
+      /* lectures */
+      ro.set(0, S.sci(d.bp, 1)); ro.set(1, len(Lc)); ro.set(2, "≈ " + grp(comp) + " fois"); ro.set(3, len(Lt));
+      var txt = "Chaque cellule (" + d.n + ") renferme " + len(Lc) + " d'ADN (" + S.sci(d.bp, 1) + " paires × 0,34 nm) dans " + d.cont + " : compaction ≈ " + grp(comp) + " fois. ";
+      if (Lt > 1.5e11) txt += "Bout à bout, " + (body ? "l'ADN de tout ton corps (≈ 3·10¹² cellules à noyau) ferait ≈ " + len(Lt) + ", soit ≈ " + S.fmt(Math.round(Lt / 1.5e11 / 10) * 10, 0) : "10" + sup(ne.value) + " cellules donneraient ≈ " + len(Lt) + ", soit ≈ " + grp(sig2(Lt / 1.5e11))) + " fois la distance Terre–Soleil.";
+      else txt += "Bout à bout : " + len(Lt) + ", " + rtxt + ".";
       nt.set(txt, "");
     });
   }

@@ -90,109 +90,355 @@ SFA.sim({
 SFA.sim({
   id: "b5-c08-gametogenese", ch: "c08", tag: "Tableau",
   titre: "Spermatogenèse ou ovogenèse : 4 gamètes contre 1",
-  resume: "Nombre de cellules mères → nombre de gamètes et de globules polaires.",
-  but: "Choisis le nombre de cellules qui entrent en méiose dans chaque sexe, et active ou non la fécondation. Compte les gamètes produits, les globules polaires, et vérifie le nombre de chromosomes à chaque étape (2n = 46).",
-  aRetenir: "Une cellule mère donne 4 spermatozoïdes (divisions égales) mais un seul ovule : les trois autres cellules sont de petits globules polaires qui dégénèrent, ce qui réserve presque tout le cytoplasme à l'ovule. Chez la femme, la méiose est bloquée en prophase I (jusqu'à l'ovulation) puis en métaphase II (jusqu'à la fécondation).",
-  piege: "Il n'y a pas « un ovule par ovocyte I et par ovocyte II » : à partir d'un ovocyte I, un seul ovule (et seulement s'il y a fécondation). L'ovocyte II est libéré à l'ovulation et la méiose II ne s'achève que si un spermatozoïde le féconde.",
+  resume: "Une cellule mère de chaque sexe entre en méiose : 4 spermatozoïdes d'un côté, 1 ovule et des globules polaires de l'autre.",
+  but: "Regarde les deux méioses se dérouler en même temps : en haut dans le testicule, en bas dans l'ovaire. Suis les chromosomes (2n = 46, quatre seulement sont dessinés) et compte les cellules obtenues. Glisse la barre du film pour revenir à une étape, active ou non la fécondation, et choisis le nombre de cellules mères qui entrent en méiose.",
+  aRetenir: "Une cellule mère donne 4 spermatozoïdes (divisions égales) mais un seul ovule : les autres cellules sont de petits globules polaires qui dégénèrent, ce qui réserve presque tout le cytoplasme à l'ovule. Chez la femme, la méiose est bloquée en prophase I (jusqu'à l'ovulation) puis en métaphase II (jusqu'à la fécondation).",
+  piege: "Il n'y a pas « un ovule par ovocyte I et par ovocyte II » : à partir d'un ovocyte I, un seul ovule (et seulement s'il y a fécondation). Le gamète libéré à l'ovulation est l'ovocyte II (souvent appelé « ovule ») : la méiose II ne s'achève que si un spermatozoïde le féconde, et il devient alors la cellule-œuf. Tailles non respectées : l'ovocyte est en réalité bien plus gros qu'un spermatozoïde (≈ 0,1 mm contre une tête de ≈ 5 µm).",
   build: function(k, S){
-    var c = k.canvas(372), pal = S.draw.palette;
+    var c = k.canvas(600), pal = S.draw.palette, D = S.draw;
     var n = k.slider("Cellules mères qui entrent en méiose (de chaque sexe)", 1, 10, 1, 1, "");
-    var fec = k.toggle("Fécondation de l'ovocyte II", true);
+    var fec = k.toggle("Fécondation de l'ovocyte II", true, function(){ if (tf > 4.8) tf = 4.8; });
     var ro = k.readouts(["Spermatozoïdes", "Ovules", "Ovocytes II non fécondés", "Globules polaires (au plus)"]);
     var nt = k.note("", "");
+    var T = 12, tf = 0, G = {}, drag = false;
+    var lp = k.loop(function(dt){ if (!drag) tf = (tf + dt) % T; k.redraw(); }); lp.play();
+    c.cv.style.touchAction = "none";
+    c.pointer(function(t, p){
+      if (t === "down") drag = Math.abs(p.y - G.by) < 16;
+      if (drag && (t === "down" || t === "drag")) tf = Math.max(0, Math.min(T - 0.01, (p.x - G.bx0) / (G.bx1 - G.bx0) * T));
+      if (t === "up") drag = false;
+    });
+    function sm(u){ u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    function lerp(a, b, u){ return a + (b - a) * u; }
+    var MAT = "#c43a7a", PAT = "#2f6fc4";
+    function chromatid(ctx, x, y, h, col, rot){ var w = Math.max(2.6, h * 0.28); ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.fillStyle = col; D.rrect(c, -w / 2, -h / 2, w, h, w / 2); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(-w / 2 + w * 0.2, -h / 2 + w * 0.4, w * 0.25, h - w * 0.8); ctx.restore(); }
+    /* contenu chromosomique : 2n dupliqués (4 X), n dupliqués (2 X), n simples (2 bâtonnets) */
+    function chromo(ctx, x, y, r, kind, seed){
+      var h = 19 * Math.min(1, c.W / 520), list = kind === "2n" ? [[MAT, -1, -1], [PAT, 1, -1], [MAT, -1, 1], [PAT, 1, 1]] : (seed % 2 ? [[PAT, 0, -1], [MAT, 0, 1]] : [[MAT, 0, -1], [PAT, 0, 1]]);
+      if (kind !== "2n" && (seed >> 1) % 2) list = [[list[0][0], 0, -1], [list[1][0] === MAT ? PAT : MAT, 0, 1]];
+      list.forEach(function(L, i){
+        var hx = kind === "2n" ? x + L[1] * h * 0.55 : x + L[2] * h * 0.42, hy = kind === "2n" ? y + L[2] * h * 0.62 : y + (L[2] < 0 ? 0 : h * 0.12), hh = L[2] < 0 ? h : h * 0.75;
+        if (kind === "n1"){ chromatid(ctx, hx, hy, hh, L[0], 0.15); }
+        else { chromatid(ctx, hx - h * 0.12, hy, hh, L[0], 0.3); chromatid(ctx, hx + h * 0.12, hy, hh, L[0], -0.3); }
+      });
+    }
+    function cell(ctx, x, y, r, kind, tint, al, seed){
+      ctx.save(); ctx.globalAlpha = al === undefined ? 1 : al;
+      ctx.shadowColor = "rgba(60,30,60,.2)"; ctx.shadowBlur = r * 0.35; ctx.shadowOffsetY = r * 0.08;
+      var g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, "#fffdfb"); g.addColorStop(.7, tint[0]); g.addColorStop(1, tint[1]);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.shadowColor = "transparent";
+      ctx.strokeStyle = tint[2]; ctx.lineWidth = 1.2; ctx.stroke();
+      if (kind && r > 10){ ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, 7); ctx.fill(); chromo(ctx, x, y, r, kind, seed || 0); }
+      ctx.restore();
+    }
+    function sperm(ctx, x, y, s, t, al, ang){
+      ctx.save(); ctx.globalAlpha = al === undefined ? 1 : al; ctx.translate(x, y); ctx.rotate(ang || 0);
+      ctx.strokeStyle = "#9a7a52"; ctx.lineWidth = 1.5; ctx.lineCap = "round"; ctx.beginPath();
+      for (var q = 0; q <= 30; q++){ var xx = s * 0.9 + q * s * 0.12, yy = Math.sin(q * 0.55 - t * 12) * s * 0.22 * (q / 30); if (q) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke();
+      ctx.fillStyle = "#c9a56d"; D.rrect(c, s * 0.5, -s * 0.16, s * 0.5, s * 0.32, s * 0.16); ctx.fill();
+      var g = ctx.createRadialGradient(-s * 0.15, -s * 0.15, 1, 0, 0, s * 0.6); g.addColorStop(0, "#fff6e6"); g.addColorStop(1, "#b98c4e");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.6, s * 0.42, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,80,30,.6)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(-s * 0.28, 0, s * 0.22, s * 0.3, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    function tissue(ctx, x, y, w, h, base, seed){
+      var r = B5.rng(seed); ctx.save();
+      for (var i = 0; i < 46; i++){ var cx = x + r() * w, cy = y + r() * h, rr = 7 + r() * 9; ctx.fillStyle = base + "0.10)"; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill(); ctx.fillStyle = base + "0.16)"; ctx.beginPath(); ctx.arc(cx + rr * 0.1, cy, rr * 0.38, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    function zona(ctx, x, y, r, al){ ctx.save(); ctx.globalAlpha = al === undefined ? 1 : al; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(x, y, r * 1.1, 0, 7); ctx.stroke(); ctx.strokeStyle = "rgba(200,140,160,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r * 1.16, 0, 7); ctx.stroke(); ctx.restore(); }
+    var TS = ["#f3e6d2", "#dcc39e", "rgba(150,110,60,.6)"], TO = ["#fbe0e6", "#e7a9b8", "rgba(170,70,100,.6)"], TP = ["#eceff3", "#c3cad3", "rgba(110,120,135,.6)"];
     k.draw(function(){
+      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, f = fec.value, t = tf, nn = n.value;
       c.clear();
-      var W = c.W, f = fec.value;
-      var cs = [["Spermatocyte I", "2n = 46", 22], ["2 spermatocytes II", "n = 23", 17], ["4 spermatides", "n = 23", 12]];
-      var co = [["Ovocyte I", "2n = 46"], ["Ovocyte II + GP1", "n = 23"], [f ? "Ovule + GP2" : "Ovocyte II seul", "n = 23"]];
-      var XA = 64, XS = (W - 128) / 2, i;
-      S.draw.text(c, "SPERMATOGENÈSE (dès la puberté)", 10, 14, {align: "left", size: 12, color: pal.teal});
-      for (i = 0; i < 3; i++){
-        var x = XA + i * XS, cnt = i === 0 ? 1 : i === 1 ? 2 : 4;
-        for (var j = 0; j < cnt; j++){ var y = 56 + (j - (cnt - 1) / 2) * 22; B5.circ(c, x, y, cs[i][2] * 0.5, "rgba(14,116,144,.2)", pal.teal, 1.5); }
-        S.draw.text(c, cs[i][0], x, 104, {size: 12, color: pal.ink, maxW: XS - 6}); S.draw.text(c, cs[i][1], x, 150, {size: 12, color: pal.grey});
-        if (i < 2) S.draw.arrow(c, x + 30, 56, x + XS - 30, 56, pal.grey, 1.5);
+      var L1 = 0, L1h = Math.round(H * 0.44), L2 = L1h, L2h = Math.round(H * 0.44), by = H - 38; G.by = by;
+      /* fonds : tube séminifère et ovaire */
+      var g1 = ctx.createLinearGradient(0, L1, 0, L1 + L1h); g1.addColorStop(0, "#fbf6ee"); g1.addColorStop(1, "#f3e8d6"); ctx.fillStyle = g1; ctx.fillRect(0, L1, W, L1h);
+      ctx.strokeStyle = "rgba(190,150,90,.25)"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(0, L1 + L1h - 8); ctx.bezierCurveTo(W * 0.3, L1 + L1h - 2, W * 0.7, L1 + L1h - 14, W, L1 + L1h - 8); ctx.stroke();
+      var g2 = ctx.createLinearGradient(0, L2, 0, L2 + L2h); g2.addColorStop(0, "#fcf1f3"); g2.addColorStop(1, "#f5e1e6"); ctx.fillStyle = g2; ctx.fillRect(0, L2, W, L2h);
+      ctx.fillStyle = "#f6f7fa"; ctx.fillRect(0, L2 + L2h, W, H - L2 - L2h);
+      ctx.fillStyle = "rgba(15,27,45,.08)"; ctx.fillRect(0, L2, W, 1);
+      D.text(c, ph ? "SPERMATOGENÈSE" : "SPERMATOGENÈSE · testicule, dès la puberté", 10, L1 + 16, {size: ph ? 11 : 12, color: "#8a5a1f", weight: 900, align: "left"});
+      D.text(c, ph ? "OVOGENÈSE" : "OVOGENÈSE · ovaire, dès avant la naissance", 10, L2 + 16, {size: ph ? 11 : 12, color: "#a3305e", weight: 900, align: "left"});
+      var X = ph ? [W * 0.14, W * 0.385, W * 0.635, W * 0.875] : [W * 0.11, W * 0.36, W * 0.62, W * 0.87], sc = Math.min(1, W / 520);
+      /* ---------- spermatogenèse ---------- */
+      var cy1 = L1 + L1h * 0.5, sp = L1h * 0.17;
+      var u1 = sm((t - 0.8) / 1.4), u2 = sm((t - 2.6) / 1.4), u3 = sm((t - 4.2) / 1.4);
+      var R = [36 * sc, 30 * sc, 21 * sc];
+      var Y2 = [cy1 - sp, cy1 + sp], Y4 = [cy1 - sp * 1.5, cy1 - sp * 0.5, cy1 + sp * 0.5, cy1 + sp * 1.5];
+      /* liens de filiation */
+      ctx.strokeStyle = "rgba(150,110,60,.3)"; ctx.lineWidth = 1.5;
+      if (u1 > 0) Y2.forEach(function(y){ ctx.beginPath(); ctx.moveTo(X[0] + R[0], cy1); ctx.lineTo(lerp(X[0], X[1], u1) - R[1], lerp(cy1, y, u1)); ctx.stroke(); });
+      if (u2 > 0) Y4.forEach(function(y, i){ var py = Y2[i >> 1]; ctx.beginPath(); ctx.moveTo(X[1] + R[1], py); ctx.lineTo(lerp(X[1], X[2], u2) - R[2], lerp(py, y, u2)); ctx.stroke(); });
+      cell(ctx, X[0], cy1, R[0], "2n", TS, u1 > 0.5 ? 0.45 : 1);
+      if (u1 > 0) Y2.forEach(function(y, i){ cell(ctx, lerp(X[0], X[1], u1), lerp(cy1, y, u1), lerp(R[0] * 0.7, R[1], u1), "n2", TS, u2 > 0.5 ? 0.45 : 1, i); });
+      if (u2 > 0) Y4.forEach(function(y, i){ var py = Y2[i >> 1], xx = lerp(X[1], X[2], u2), yy = lerp(py, y, u2), rr = lerp(R[1] * 0.7, R[2], u2);
+        if (u3 > 0.02){ cell(ctx, xx, yy, rr, "n1", TS, 0.45, i >> 1); sperm(ctx, lerp(xx, X[3] + 22 * sc, u3), yy + Math.sin(t * 2 + i) * 2 * u3, (12 + 9 * u3) * sc, t + i, 1, Math.PI); }
+        else cell(ctx, xx, yy, rr, "n1", TS, 1, i >> 1); });
+      var labS = ph ? [["spermatocyte I", "2n = 46"], ["spermatocyte II", "n = 23"], ["spermatide", "n = 23"], ["spermatozoïde", "n = 23"]] : [["spermatocyte I", "2n = 46"], ["2 spermatocytes II", "n = 23"], ["4 spermatides", "n = 23"], ["4 spermatozoïdes", "n = 23"]];
+      labS.forEach(function(l, i){ var on = i === 0 || (i === 1 && u1 > 0.5) || (i === 2 && u2 > 0.5) || (i === 3 && u3 > 0.5);
+        D.text(c, l[0], X[i], L1 + L1h - 30, {size: 11, color: on ? "#2c3a4e" : "#8a95a3", weight: 800});
+        D.text(c, l[1], X[i], L1 + L1h - 15, {size: 11, color: on ? "#2c3a4e" : "#8a95a3", weight: 700}); });
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * u3;
+      D.text(c, (4 * nn) + " spermatozoïdes", W - 10, L1 + 18, {size: ph ? 17 : 20, color: "#7a4a10", weight: 900, align: "right"});
+      ctx.restore();
+      /* ---------- ovogenèse ---------- */
+      var cy2 = L2 + L2h * 0.48, o1 = sm((t - 0.8) / 1.4), o2 = f ? sm((t - 6.0) / 1.4) : 0, sIn = f ? sm((t - 4.8) / 1.2) : 0, deg = f ? 0 : sm((t - 8.6) / 1.4), fol = 1 - sm((t - 4.2) / 0.6);
+      var RO = [56 * sc, 50 * sc, 48 * sc], gp = 11 * sc, XO = [Math.max(X[0], RO[0] * 1.3 + 10), X[1] + (ph ? 8 : 0), (X[2] + X[3]) / 2];
+      /* follicule autour de l'ovocyte I */
+      ctx.save(); ctx.globalAlpha = fol * (1 - o1 * 0.5);
+      for (var q = 0; q < 24; q++){ var a = q / 24 * 6.283; B5.circ(c, XO[0] + Math.cos(a) * RO[0] * 1.3, cy2 + Math.sin(a) * RO[0] * 1.3, 7 * sc, "#f4d9a8", "rgba(170,130,60,.5)", 0.8); }
+      ctx.restore();
+      cell(ctx, XO[0], cy2, RO[0], "2n", TO, o1 > 0.5 ? 0.45 : 1);
+      if (o1 < 0.5) D.label(c, "bloqué en prophase I", Math.max(6, XO[0] - RO[0] * 0.5), cy2 - RO[0] * 1.3 - 14, {size: 11, color: "#8a2450", align: "left"});
+      if (o1 > 0){
+        ctx.strokeStyle = "rgba(170,70,100,.3)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(XO[0] + RO[0], cy2); ctx.lineTo(lerp(XO[0], XO[1], o1) - RO[1], cy2); ctx.stroke();
+        var ox = lerp(XO[0], XO[1], o1), oal = o2 > 0.5 ? 0.45 : 1 - deg * 0.55;
+        zona(ctx, ox, cy2, lerp(RO[0] * 0.9, RO[1], o1), oal);
+        cell(ctx, ox, cy2, lerp(RO[0] * 0.9, RO[1], o1), "n2", TO, oal, 0);
+        cell(ctx, ox + RO[1] * 0.72, cy2 - RO[1] * 0.72, gp * o1, "", TP, oal);   /* 1er globule polaire */
+        if (o1 > 0.8) D.text(c, "1er GP", ox + RO[1] * 0.72 - gp - 4, cy2 - RO[1] * 0.72 - gp - 6, {size: 11, color: "#2c3a4e", weight: 800, align: "right"});
+        if (o1 > 0.9 && o2 < 0.5 && deg < 0.5) D.label(c, f && sIn > 0.6 ? "un spermatozoïde entre" : "bloqué en métaphase II", ox, cy2 + RO[1] + 18, {size: 11, color: "#8a2450"});
+        if (deg > 0.3) D.label(c, "pas de fécondation : il dégénère", ox, cy2 + RO[1] + 18, {size: 11, color: "#2c3a4e"});
       }
-      S.draw.text(c, "OVOGENÈSE (avant la naissance, puis ovulation et fécondation)", 10, 178, {align: "left", size: 12, color: pal.red});
-      for (i = 0; i < 3; i++){
-        var x2 = XA + i * XS;
-        B5.circ(c, x2, 226, i === 0 ? 26 : 24, i === 2 && f ? "rgba(180,35,24,.28)" : "rgba(180,35,24,.15)", pal.red, 1.8);
-        if (i >= 1) B5.circ(c, x2 + 30, 202, 6, "rgba(138,149,163,.5)", pal.grey, 1.2);
-        if (i === 2 && f){ B5.circ(c, x2 + 34, 226, 6, "rgba(138,149,163,.5)", pal.grey, 1.2); B5.circ(c, x2 + 44, 206, 5, "rgba(138,149,163,.5)", pal.grey, 1.2); }
-        S.draw.text(c, co[i][0], x2, 268, {size: 12, color: pal.ink, maxW: XS - 6}); S.draw.text(c, co[i][1], x2, 304, {size: 12, color: pal.grey});
-        if (i < 2) S.draw.arrow(c, x2 + 36, 226, x2 + XS - 36, 226, pal.grey, 1.5);
+      if (f && sIn > 0 && o2 < 0.95) sperm(ctx, lerp(W + 30, XO[1] + RO[1] * 0.95, sIn), cy2 + RO[1] * 0.35 * sIn + 30 * (1 - sIn), 13 * sc, t, 1, -0.25 * (1 - sIn));
+      if (o2 > 0){
+        ctx.strokeStyle = "rgba(170,70,100,.3)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(XO[1] + RO[1], cy2); ctx.lineTo(lerp(XO[1], XO[2], o2) - RO[2], cy2); ctx.stroke();
+        var zx = lerp(XO[1], XO[2], o2);
+        zona(ctx, zx, cy2, RO[2], 1);
+        cell(ctx, zx, cy2, RO[2], "n1", TO, 1, 1);
+        /* les 3 globules polaires restent contre l'ovule : 2e GP + 1er GP divisé en deux */
+        var gpa = [[-0.95, 0.72], [-0.62, 0.92], [-0.28, 1.0]];
+        gpa.forEach(function(g, q){ cell(ctx, zx + RO[2] * g[0] * 0.98 * (q === 0 ? -1 : -1) * -1, cy2 - RO[2] * g[1] * 0.98, gp * 0.85 * o2, "", TP, 1); });
+        if (o2 > 0.8) D.text(c, ph ? "3 GP" : "3 globules polaires", zx + RO[2] * 0.6, cy2 - RO[2] * 1.32, {size: 11, color: "#2c3a4e", weight: 800, align: "left"});
       }
-      B5.wrap(c, "Blocages : prophase I (jusqu'à l'ovulation), métaphase II (jusqu'à la fécondation). GP = globule polaire.", 10, 328, W - 20, 15, {size: 12, color: pal.grey});
-      ro.set(0, String(4 * n.value)); ro.set(1, f ? String(n.value) : "0"); ro.set(2, f ? "0" : String(n.value)); ro.set(3, f ? String(3 * n.value) + " (1er GP divisé)" : String(n.value) + " (1er GP seul)");
-      nt.set(f ? "Chaque ovocyte I donne 1 ovule et 3 globules polaires, et chaque spermatocyte I donne 4 spermatozoïdes : " + (4 * n.value) + " spermatozoïdes pour " + n.value + " ovule" + (n.value > 1 ? "s" : "") + "." : "Sans fécondation, la méiose II de l'ovocyte II n'est pas achevée : il n'y a pas d'ovule (ni de 2e globule polaire) ; seul le 1er globule polaire existe.", "ok");
+      /* bilan à droite */
+      var ok = f && o2 > 0.6;
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * (f ? o2 : deg);
+      D.text(c, (f ? nn : 0) + (f && nn > 1 ? " ovules" : " ovule"), W - 10, L2 + 18, {size: ph ? 17 : 20, color: "#8a2450", weight: 900, align: "right"});
+      ctx.restore();
+      D.text(c, ph ? "tailles non respectées" : "tailles non respectées : l'ovocyte (≈ 0,1 mm) est bien plus gros", W - 10, by - 13, {size: 11, color: "#4a5668", weight: 700, align: "right"});
+      var labO = ph ? [["ovocyte I", "2n = 46"], ["ovocyte II", "n = 23"], [f ? "ovule" : "pas d'ovule", "n = 23"]] : [["ovocyte I", "2n = 46"], ["ovocyte II + 1er GP", "n = 23"], [f ? "ovule + 2e GP" : "pas d'ovule", "n = 23"]];
+      labO.forEach(function(l, i){ var on = i === 0 || (i === 1 && o1 > 0.5) || (i === 2 && o2 > 0.5);
+        D.text(c, l[0], XO[i], L2 + L2h - 34, {size: 11, color: on ? "#2c3a4e" : "#8a95a3", weight: 800});
+        if (!(i === 2 && !f)) D.text(c, l[1], XO[i], L2 + L2h - 19, {size: 11, color: on ? "#2c3a4e" : "#8a95a3", weight: 700}); });
+      /* ×n */
+      if (nn > 1){ D.text(c, "pour " + nn + " cellules mères", W - 10, L1 + 38, {size: 11, color: "#2c3a4e", weight: 700, align: "right"}); }
+      /* barre du film */
+      var bx0 = 12, bx1 = W - 12; G.bx0 = bx0; G.bx1 = bx1;
+      ctx.fillStyle = "#e3e7ed"; D.rrect(c, bx0, by - 3, bx1 - bx0, 6, 3); ctx.fill();
+      ctx.fillStyle = "#8e5aa8"; D.rrect(c, bx0, by - 3, (bx1 - bx0) * tf / T, 6, 3); ctx.fill();
+      [[0.8, "méiose I"], [2.6, "méiose II"], [4.5, "ovulation"], [f ? 6.0 : 8.6, f ? "fécondation" : "dégénérescence"]].forEach(function(m, q){ var xm = bx0 + (bx1 - bx0) * m[0] / T; ctx.fillStyle = "#fff"; ctx.fillRect(xm - 1, by - 3, 2, 6); D.text(c, m[1], xm, by + (q % 2 ? 26 : 14), {size: 11, color: "#2c3a4e", weight: 700}); });
+      B5.circ(c, bx0 + (bx1 - bx0) * tf / T, by, 7, "#fff", "#8e5aa8", 2.5);
+      D.text(c, "glisse le film", bx0, by - 13, {size: 11, color: "#4a5668", weight: 700, align: "left"});
+      /* lectures */
+      ro.set(0, String(4 * nn)); ro.set(1, f ? String(nn) : "0"); ro.set(2, f ? "0" : String(nn)); ro.set(3, f ? String(3 * nn) + " (1er GP divisé)" : String(nn) + " (1er GP seul)");
+      nt.set(f ? "Chaque ovocyte I donne 1 ovule et jusqu'à 3 globules polaires, et chaque spermatocyte I donne 4 spermatozoïdes : " + (4 * nn) + " spermatozoïdes pour " + nn + " ovule" + (nn > 1 ? "s" : "") + "." : "Sans fécondation, la méiose II de l'ovocyte II n'est pas achevée : il n'y a pas d'ovule (ni de 2e globule polaire) ; seul le 1er globule polaire existe.", "ok");
     });
   }
 });
 
 /* ---------- puberté ---------- */
+/* taille : vitesse de croissance = croissance d'enfance qui s'arrête après la puberté + poussée pubertaire,
+   paramètres ajustés sur les tailles médianes de l'OMS (2007) pour un démarrage à 10,5 ans (fille) et 11,5 ans (garçon) */
+var PUBG = {f: [115.1, 5.8, 3.0, 1.1, 2.0, 1.6, 0.9, 163.1, 10.5], g: [116.0, 5.6, 3.6, 1.1, 3.5, 2.6, 1.0, 176.1, 11.5]};
+function pubInt(P, age, on){
+  var h = P[0], t = 6, dt = 0.05;
+  while (t < age - 1e-9){ var st = Math.min(dt, age - t), m = t + st / 2; h += (P[1] / (1 + Math.exp((m - (on + P[2])) / P[3])) + P[4] * Math.exp(-0.5 * Math.pow((m - (on + P[5])) / P[6], 2))) * st; t += st; }
+  return h;
+}
+/* la poussée pubertaire est ajustée pour que la taille adulte varie peu avec l'âge de démarrage (≈ 1 cm de moins par année d'avance) */
+/* table de taille (pas de 0,05 an) pour un sexe et un âge de démarrage, mise en cache ;
+   plafond réaliste de la vitesse de croissance (10 cm/an au pic) : au-delà, la croissance est étalée dans le temps */
+var PUB_VMAX = 10, PUB_CACHE = {};
+function pubTable(sex, on){
+  var key = sex + on; if (PUB_CACHE[key]) return PUB_CACHE[key];
+  var P = PUBG[sex], tgt = P[7] - (P[8] - on), corr = tgt - pubInt(P, 18, on), dt = 0.05, n = Math.round(12 / dt), raw = [P[0]], hi = P[0], i;
+  for (i = 0; i < n; i++){ var m = 6 + (i + 0.5) * dt; hi += (P[1] / (1 + Math.exp((m - (on + P[2])) / P[3])) + P[4] * Math.exp(-0.5 * Math.pow((m - (on + P[5])) / P[6], 2))) * dt;
+    var a = 6 + (i + 1) * dt, u = Math.max(0, Math.min(1, (a - on) / 4)); raw.push(hi + corr * u * u * (3 - 2 * u)); }
+  var out = [raw[0]], debt = 0;
+  for (i = 1; i <= n; i++){ var dh = raw[i] - raw[i - 1] + debt, mx = PUB_VMAX * dt; if (dh > mx){ debt = dh - mx; dh = mx; } else debt = 0; out.push(out[i - 1] + dh); }
+  return (PUB_CACHE[key] = out);
+}
+function pubHeight(sex, age, on){ var T = pubTable(sex, on), x = (Math.max(6, Math.min(18, age)) - 6) / 0.05, i = Math.min(T.length - 2, Math.floor(x)); return T[i] + (T[i + 1] - T[i]) * (x - i); }
 SFA.sim({
   id: "b5-c08-puberte", ch: "c08", tag: "Hormones",
   titre: "Puberté : les hormones sexuelles et les premiers signes",
-  resume: "Âge de démarrage et âge observé → taux hormonal et caractères sexuels présents.",
-  but: "Choisis le sexe et l'âge de démarrage de la puberté (il varie d'une personne à l'autre), puis glisse le repère d'âge sur la courbe. Suis la cascade hypothalamus → hypophyse → gonades et repère l'ordre d'apparition des caractères sexuels selon la montée de l'hormone.",
+  resume: "Âge de démarrage et âge observé → glandes actives, taux hormonal, caractères sexuels présents et taille.",
+  but: "Le corps grandit de 6 à 18 ans sur la toise : suis la cascade hypothalamus → hypophyse → gonades et regarde les caractères sexuels secondaires apparaître dans l'ordre quand l'hormone monte. Choisis le sexe et l'âge de démarrage de la puberté (il varie d'une personne à l'autre) ; glisse l'âge sur la courbe pour t'arrêter à un âge.",
   aRetenir: "À la puberté, l'hypothalamus et l'hypophyse activent les gonades (FSH, LH) : elles sécrètent les hormones sexuelles (œstrogènes chez la fille, testostérone chez le garçon) qui provoquent les caractères sexuels secondaires. Le moment de démarrage varie de plusieurs années d'une personne à l'autre, mais l'ordre d'apparition est assez constant.",
-  piege: "« Être en avance ou en retard » n'est pas anormal tant que le démarrage reste dans la fourchette habituelle (environ 8–13 ans pour les filles, 9–14 ans pour les garçons). Courbe théorique simplifiée, âges indicatifs.",
+  piege: "« Être en avance ou en retard » n'est pas anormal tant que le démarrage reste dans la fourchette habituelle (environ 8–13 ans pour les filles, 9–14 ans pour les garçons). Courbe hormonale théorique simplifiée, âges indicatifs ; taille : modèle simplifié de vitesse de croissance ajusté sur les tailles médianes de l'OMS (ordre de grandeur).",
   build: function(k, S){
-    var c = k.canvas(470), pal = S.draw.palette, D = S.draw;
+    var c = k.canvas(600), pal = S.draw.palette, D = S.draw;
+    try { Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = c.cv.parentNode ? c.cv.parentNode.clientWidth : 600; return 600 / Math.max(260, w); }}); c.resize(); } catch (e){}
     var sx = k.seg("Sexe", [["f", "Fille"], ["g", "Garçon"]], "f", function(v){ on.set(v === "f" ? 10.5 : 11.5); });
     var on = k.slider("Âge de démarrage de la puberté", 8, 14, 0.5, 10.5, "ans");
-    var ag = k.slider("Âge observé", 6, 18, 0.5, 12, "ans");
+    var ag = k.slider("Âge observé", 6, 18, 0.5, 12, "ans", function(){ grow = null; });
     var ro = k.readouts(["Niveau de l'hormone", "Hormone", "Signes présents", "Prochain signe"]);
     var nt = k.note("", "");
-    var F = [["développement des seins", 0.10], ["pilosité pubienne", 0.20], ["pic de croissance", 0.35], ["premières règles", 0.55]];
-    var G = [["volume testiculaire ↑", 0.10], ["pilosité pubienne", 0.25], ["mue de la voix", 0.50], ["pic de croissance", 0.60], ["barbe", 0.75]];
+    /* [nom, seuil hormonal, repère, libellé ordinateur (2 lignes), libellé téléphone] ; le pic de croissance est repéré sur la toise */
+    var F = [["développement des seins", 0.10, "chest", "développement", "des seins", "seins"], ["pilosité pubienne", 0.20, "pubis", "pilosité", "pubienne", "pilosité"], ["pic de croissance", 0.35, "toise"], ["premières règles", 0.55, "pelvis", "premières", "règles", "règles"]];
+    var Gs = [["augmentation du volume des testicules", 0.10, "gonad", "volume des", "testicules ↑", "testicules"], ["pilosité pubienne", 0.25, "pubis", "pilosité", "pubienne", "pilosité"], ["pic de croissance", 0.50, "toise"], ["mue de la voix", 0.60, "throat", "mue de", "la voix", "voix"], ["barbe", 0.75, "chin", "barbe", "", "barbe"]];
+    var ORDER = ["chin", "throat", "chest", "pelvis", "pubis", "gonad"];
     function lev(t){ return 1 / (1 + Math.exp(-(t - (on.value + 2.2)) / 1.0)); }
     function tAt(h){ return on.value + 2.2 + Math.log(h / (1 - h)); }
-    var geo = {}, drag = false, tm = 0;
-    var lp = k.loop(function(dt){ tm += dt; k.redraw(); }); lp.play();
+    function half(x){ return S.fmt(Math.round(x * 2) / 2, 1); }
+    var geo = {}, drag = false, tm = 0, grow = 0, i;
+    /* démo en boucle dès l'ouverture : de 6 à 18 ans en 12 s, pause de 2 s */
+    var lp = k.loop(function(dt){ tm += dt; if (grow !== null){ grow = (grow + dt) % 14; ag.set(Math.min(18, 6 + Math.round(grow * 2) / 2)); } k.redraw(); }); lp.play();
+    k.button("▶ Rejouer : grandir de 6 à 18 ans", function(){ grow = 0; });
     c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){ if (t === "down") drag = p.y > geo.gy && geo.ax; if (drag && (t === "down" || t === "drag")){ ag.set(Math.max(6, Math.min(18, Math.round(geo.ax.ix(p.x) * 2) / 2))); k.redraw(); } if (t === "up") drag = false; });
+    c.pointer(function(t, p){
+      if (t === "down") drag = geo.ax && p.x > geo.ax.L - 10 && p.x < geo.ax.R + 10 && p.y > geo.ax.T - 10 && p.y < geo.ax.B + 30;
+      if (drag && (t === "down" || t === "drag")){ grow = null; ag.set(Math.max(6, Math.min(18, Math.round(geo.ax.ix(p.x) * 2) / 2))); k.redraw(); }
+      if (t === "up") drag = false;
+    });
+    function lerp(a, b, u){ return a + (b - a) * u; }
+    /* silhouette de planche anatomique, de face, symétrique ; renvoie les points d'ancrage */
+    function body(ctx, cx, top, floor, Hp, isF, mat, pu){
+      var nH = B5.interp([[6, 6], [12, 7], [18, 7.5]], 6 + mat * 12), hh = Hp / nH, hw = hh * 0.39;
+      var A = function(c0, f0, g0){ var ad = isF ? f0 : g0; return lerp(c0, ad, pu); };   /* enfant → adulte selon l'avancement pubertaire */
+      var yChin = top + hh, yNb = yChin + hh * 0.24, ySh = yNb + hh * 0.1;
+      var yAp = top + Hp * lerp(0.255, 0.235, mat), yWa = top + Hp * lerp(0.4, 0.385, mat), yHip = top + Hp * 0.47, yCr = top + Hp * lerp(0.54, 0.5, mat), yKn = top + Hp * lerp(0.765, 0.735, mat), yAn = floor - Hp * 0.035;
+      var shH = Hp * A(0.112, 0.114, 0.13), waH = Hp * A(0.078, 0.07, 0.082), hiH = Hp * A(0.084, 0.102, 0.088), nk = hh * (isF ? 0.17 : lerp(0.17, 0.21, pu));
+      var knH = Hp * 0.03, anH = Hp * 0.017, armT = Hp * 0.026, armE = Hp * 0.02, armW = Hp * 0.015;
+      var yEl = top + Hp * lerp(0.4, 0.385, mat), yWr = top + Hp * lerp(0.53, 0.5, mat);
+      var parts = [];
+      /* tronc */
+      parts.push(function(){ ctx.beginPath();
+        ctx.moveTo(cx - nk, yNb - hh * 0.05); ctx.quadraticCurveTo(cx - nk, ySh - hh * 0.02, cx - shH * 0.55, ySh); ctx.quadraticCurveTo(cx - shH, ySh, cx - shH, ySh + hh * 0.35);
+        ctx.quadraticCurveTo(cx - shH + armT * 0.8, yAp, cx - waH - (shH - waH) * 0.4, yAp + Hp * 0.03); ctx.quadraticCurveTo(cx - waH, yWa - Hp * 0.04, cx - waH, yWa);
+        ctx.quadraticCurveTo(cx - hiH, yWa + Hp * 0.04, cx - hiH, yHip); ctx.lineTo(cx - hiH * 0.98, yCr);
+        ctx.lineTo(cx + hiH * 0.98, yCr); ctx.lineTo(cx + hiH, yHip); ctx.quadraticCurveTo(cx + hiH, yWa + Hp * 0.04, cx + waH, yWa);
+        ctx.quadraticCurveTo(cx + waH, yWa - Hp * 0.04, cx + waH + (shH - waH) * 0.4, yAp + Hp * 0.03); ctx.quadraticCurveTo(cx + shH - armT * 0.8, yAp, cx + shH, ySh + hh * 0.35);
+        ctx.quadraticCurveTo(cx + shH, ySh, cx + shH * 0.55, ySh); ctx.quadraticCurveTo(cx + nk, ySh - hh * 0.02, cx + nk, yNb - hh * 0.05); ctx.closePath(); });
+      /* jambes */
+      [-1, 1].forEach(function(s){ parts.push(function(){ ctx.beginPath();
+        var xo = cx + s * hiH, xi = cx + s * Hp * 0.006, xk = cx + s * (hiH * 0.55), xa = cx + s * hiH * 0.5;
+        ctx.moveTo(xo, yHip); ctx.quadraticCurveTo(xo + s * Hp * 0.004, (yHip + yKn) / 2, xk + s * knH, yKn); ctx.quadraticCurveTo(xk + s * knH * 1.25, (yKn + yAn) / 2 - Hp * 0.04, xa + s * anH, yAn);
+        ctx.lineTo(xa - s * anH, yAn); ctx.quadraticCurveTo(xk - s * knH * 0.9, (yKn + yAn) / 2 - Hp * 0.04, xk - s * knH, yKn); ctx.quadraticCurveTo(xi + s * Hp * 0.01, (yCr + yKn) / 2, xi, yCr); ctx.lineTo(xo, yCr - Hp * 0.04); ctx.closePath(); });
+        parts.push(function(){ ctx.beginPath(); ctx.ellipse(cx + s * (hiH * 0.5 + Hp * 0.008), floor - Hp * 0.014, Hp * 0.026, Hp * 0.015, 0, 0, 7); }); });
+      /* bras le long du corps */
+      [-1, 1].forEach(function(s){ parts.push(function(){ ctx.beginPath();
+        var x0 = cx + s * (shH - armT * 0.6), xe = cx + s * (waH + (shH - waH) * 0.55 + armE * 1.2), xw = cx + s * (hiH + armW * 1.6);
+        ctx.moveTo(x0 - s * armT * 0.6, ySh + hh * 0.2); ctx.quadraticCurveTo(cx + s * (shH + armT * 0.5), ySh + hh * 0.05, x0 + s * armT, ySh + hh * 0.45);
+        ctx.lineTo(xe + s * armE, yEl); ctx.lineTo(xw + s * armW, yWr); ctx.lineTo(xw - s * armW, yWr); ctx.lineTo(xe - s * armE, yEl); ctx.closePath(); });
+        parts.push(function(){ ctx.beginPath(); ctx.ellipse(cx + s * (hiH + armW * 1.6), yWr + Hp * 0.032, armW * 0.95, Hp * 0.036, 0, 0, 7); }); });
+      /* cou et tête */
+      parts.push(function(){ ctx.beginPath(); ctx.rect(cx - nk, yChin - hh * 0.15, nk * 2, yNb - yChin + hh * 0.15); });
+      parts.push(function(){ ctx.beginPath(); ctx.ellipse(cx, top + hh * 0.5, hw, hh * 0.5, 0, 0, 7); });
+      /* contour unique : on trace tous les bords épais, puis on remplit par-dessus */
+      ctx.save(); ctx.strokeStyle = "#8f7566"; ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+      parts.forEach(function(p){ p(); ctx.stroke(); });
+      var g = ctx.createLinearGradient(cx - shH * 1.3, 0, cx + shH * 1.3, 0); g.addColorStop(0, "#cdb6a8"); g.addColorStop(0.42, "#e8dad0"); g.addColorStop(1, "#c6ad9f");
+      ctx.fillStyle = g; parts.forEach(function(p){ p(); ctx.fill(); });
+      ctx.restore();
+      return {yChin: yChin, hh: hh, hw: hw, yAp: yAp, yWa: yWa, yHip: yHip, yCr: yCr, yKn: yKn, shH: shH, hiH: hiH, knH: knH, nk: nk,
+        hyp: [cx, top + hh * 0.46], hpo: [cx, top + hh * 0.6], half: Math.max(shH + armT, hiH + armW * 2.8)};
+    }
+    function dotL(ctx, x, y, col, lv){ ctx.save(); ctx.fillStyle = col; ctx.globalAlpha = 0.18 + 0.25 * lv; ctx.beginPath(); ctx.arc(x, y, 6 + 3 * lv, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore(); }
+    /* pic de croissance : l'année où la taille augmente le plus (modèle) */
+    function peak(sxv, onv){ var best = [0, 6.5]; for (var a = 6.5; a <= 17.5; a += 0.1){ var v = pubHeight(sxv, a + 0.5, onv) - pubHeight(sxv, a - 0.5, onv); if (v > best[0]) best = [v, a]; } return best; }
     k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, isF = sx.value === "f", L = isF ? F : G, h = lev(ag.value), col = isF ? pal.pink : pal.teal;
-      /* ---------- cascade hormonale ---------- */
-      D.rrect(c, 8, 8, W - 16, 124, 12); ctx.fillStyle = "#f6f4fc"; ctx.fill();
-      var bx = [W * .17, W * .5, W * .83], names = ["Hypothalamus", "Hypophyse", isF ? "Ovaires" : "Testicules"], subs = ["GnRH", "FSH + LH", isF ? "œstrogènes" : "testostérone"], cols = [pal.violet, pal.acc, col];
-      var bw = Math.min(104, W * .25);
-      for (var i = 0; i < 3; i++){
-        var lvl = i === 0 ? Math.min(1, h * 1.6 + .1) : i === 1 ? Math.min(1, h * 1.3 + .1) : h;
-        D.glow(c, bx[i], 62, 52 * (0.3 + lvl), cols[i], .45 * (.3 + lvl));
-        D.rrect(c, bx[i] - bw / 2, 38, bw, 46, 10); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = cols[i]; ctx.lineWidth = 2.5; ctx.stroke();
-        D.text(c, names[i], bx[i], 54, {size: 11.5, color: cols[i], weight: 900}); D.text(c, subs[i], bx[i], 71, {size: 11, color: pal.ink, weight: 700});
-        D.rrect(c, bx[i] - bw / 2 + 8, 92, bw - 16, 8, 4); ctx.fillStyle = "#e3e7ed"; ctx.fill(); D.rrect(c, bx[i] - bw / 2 + 8, 92, Math.max(4, (bw - 16) * lvl), 8, 4); ctx.fillStyle = cols[i]; ctx.fill();
-        if (i < 2){ D.arrow(c, bx[i] + bw / 2 + 4, 61, bx[i + 1] - bw / 2 - 4, 61, cols[i], 2 + lvl * 4); var o = (tm * 1.2) % 1; B5.circ(c, bx[i] + bw / 2 + 4 + o * (bx[i + 1] - bx[i] - bw - 8), 61, 3.5, "#fff", cols[i], 1.5); }
+      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, isF = sx.value === "f", L = isF ? F : Gs, age = ag.value, h = lev(age), col = isF ? "#b03a6e" : "#0e6f84";
+      c.clear();
+      var bw = Math.round(W * (ph ? 0.6 : 0.57)), bh = H;
+      var bg = ctx.createLinearGradient(0, 0, 0, bh); bg.addColorStop(0, "#f7f7f9"); bg.addColorStop(1, "#ebeef3"); ctx.fillStyle = bg; ctx.fillRect(0, 0, bw, bh);
+      var floor = bh - 40; ctx.fillStyle = "#dfe4ec"; ctx.fillRect(0, floor, bw, bh - floor); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(0, floor, bw, 1.5);
+      /* toise */
+      var hcm = pubHeight(sx.value, age, on.value), pxcm = ph ? 420 / 185 : (floor - 70) / 185, tx = ph ? 2 : 8, tw = ph ? 14 : 20;
+      var tg = ctx.createLinearGradient(tx, 0, tx + tw, 0); tg.addColorStop(0, "#e9dcc2"); tg.addColorStop(1, "#cbb892"); ctx.fillStyle = tg; ctx.fillRect(tx, floor - 185 * pxcm, tw, 185 * pxcm);
+      var Hp = hcm * pxcm, top = floor - Hp;
+      for (var cm = 0; cm <= 180; cm += 10){ var yy = floor - cm * pxcm; D.line(c, tx + (cm % 50 ? tw * 0.55 : 2), yy, tx + tw, yy, "#7a5b2a", cm % 50 ? 1 : 1.6); }
+      /* pic de croissance : accolade sur la toise */
+      var pk = peak(sx.value, on.value), pkOn = h >= L.filter(function(e){ return e[2] === "toise"; })[0][1];
+      var x0b = tx + tw + 3;
+      if (pkOn){
+        var ya = floor - pubHeight(sx.value, pk[1] - 0.5, on.value) * pxcm, yb2 = floor - pubHeight(sx.value, pk[1] + 0.5, on.value) * pxcm;
+        ctx.fillStyle = "rgba(36,119,90,.25)"; ctx.fillRect(tx, yb2, tw, ya - yb2);
+        ctx.strokeStyle = "#1d6a4f"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0b, ya); ctx.quadraticCurveTo(x0b + 5, ya, x0b + 5, (ya + yb2) / 2 + 3); ctx.lineTo(x0b + 8, (ya + yb2) / 2); ctx.lineTo(x0b + 5, (ya + yb2) / 2 - 3); ctx.quadraticCurveTo(x0b + 5, yb2, x0b, yb2); ctx.stroke();
+        var ym = Math.max(top + 90, Math.min(floor - 90, (ya + yb2) / 2));
+        ctx.save(); ctx.translate(x0b + (ph ? 13 : 16), ym); ctx.rotate(-Math.PI / 2); ctx.font = "800 11px Mulish, system-ui, sans-serif"; ctx.fillStyle = "#13233a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("pic de croissance : + " + S.fmt(Math.round(pk[0]), 0) + " cm/an", 0, 0); ctx.restore();
       }
-      D.text(c, "l'hypothalamus commande l'hypophyse, qui commande les gonades", W / 2, 120, {size: 10.5, color: pal.grey, weight: 700});
-      /* ---------- courbe ---------- */
-      var gy = 142; geo.gy = gy - 4;
-      D.panel(c, 8, gy, W - 16, 214, {shadow: false, fill: "#fbfcfe"});
-      var ax = D.axes(c, {x0: 6, x1: 18, y0: 0, y1: 1, xl: "âge (ans)  ·  glisse le repère", stepX: 2, stepY: 0.25, t: gy + 14, b: H - gy - 214 + 32 + 0, l: 40, r: 18});
-      geo.ax = ax;
-      D.text(c, "hormone sexuelle (relatif)", 16, gy + 6, {size: 11, color: pal.grey, align: "left"});
-      /* fourchette habituelle de démarrage */
-      var r0 = isF ? 8 : 9, r1 = isF ? 13 : 14; ctx.fillStyle = "rgba(244,197,66,.18)"; ctx.fillRect(ax.X(r0), ax.T, ax.X(r1) - ax.X(r0), ax.B - ax.T); D.text(c, "démarrage habituel", ax.X((r0 + r1) / 2), ax.T + 10, {size: 10.5, color: pal.amber, weight: 800});
-      var pts = []; for (var t = 6; t <= 18; t += 0.1) pts.push([t, lev(t)]);
-      D.area(c, ax, lev, 6, ag.value, col, .16);
-      B5.poly(c, ax, pts, col, 3);
-      L.forEach(function(e, q){ var ta = tAt(e[1]), done = h >= e[1]; D.dot(c, ax.X(ta), ax.Y(e[1]), done ? 6 : 4.5, done ? pal.green : "#c9ced6"); });
-      D.line(c, ax.X(ag.value), ax.T, ax.X(ag.value), ax.B, pal.ink, 1.4, [5, 4]);
-      D.glow(c, ax.X(ag.value), ax.Y(h), 20, col, .6); D.dot(c, ax.X(ag.value), ax.Y(h), 8, pal.ink); D.label(c, S.fmt(ag.value, 1) + " ans", ax.X(ag.value), ax.B - 12, {color: pal.ink, size: 11});
-      /* ---------- signes ---------- */
-      var have = L.filter(function(e){ return h >= e[1]; }), nxt = L.filter(function(e){ return h < e[1]; })[0];
-      var cy = gy + 228; D.text(c, "Caractères sexuels apparus", 16, cy, {size: 11.5, color: pal.ink, weight: 800, align: "left"});
-      var xx = 16, yy = cy + 20;
-      L.forEach(function(e){
-        var done = h >= e[1], wch = e[0].length * 6.4 + 22; if (xx + wch > W - 12){ xx = 16; yy += 28; }
-        D.rrect(c, xx, yy - 11, wch, 23, 11.5); ctx.fillStyle = done ? "rgba(36,119,90,.15)" : "#eef1f5"; ctx.fill(); ctx.strokeStyle = done ? pal.green : "#d0d6de"; ctx.lineWidth = 1.5; ctx.stroke();
-        D.text(c, (done ? "✓ " : "") + e[0], xx + wch / 2, yy, {size: 11, color: done ? pal.green : pal.grey, weight: 800}); xx += wch + 6;
+      /* corps */
+      var cx = ph ? x0b + 76 : 42 + (bw - 42) * 0.33, mat = Math.max(0, Math.min(1, (age - 6) / 12));
+      if (!ph) cx = Math.max(cx, x0b + 26 + 185 * pxcm * 0.135);
+      ctx.save(); ctx.fillStyle = "rgba(15,27,45,.1)"; ctx.beginPath(); ctx.ellipse(cx, floor + 2, Hp * 0.12, 5, 0, 0, 7); ctx.fill(); ctx.restore();
+      var Bd = body(ctx, cx, top, floor, Hp, isF, mat, h);
+      /* cheveux : masse simple et sobre, sans visage */
+      var hcy = top + Bd.hh * 0.5, hrx = Bd.hw, hry = Bd.hh * 0.5;
+      ctx.save(); ctx.fillStyle = "#857164"; ctx.strokeStyle = "#5f4e44"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, hcy - hry * 0.08, hrx * 1.06, hry * 1.02, 0, Math.PI * (isF ? 0.92 : 1.02), Math.PI * (isF ? 2.08 : 1.98));
+      if (isF){ ctx.lineTo(cx + hrx * 1.08, hcy + hry * 0.75); ctx.quadraticCurveTo(cx + hrx * 0.95, hcy + hry * 0.95, cx + hrx * 0.8, hcy + hry * 0.6); ctx.quadraticCurveTo(cx, hcy - hry * 0.55, cx - hrx * 0.8, hcy + hry * 0.6); ctx.quadraticCurveTo(cx - hrx * 0.95, hcy + hry * 0.95, cx - hrx * 1.08, hcy + hry * 0.75); }
+      else ctx.quadraticCurveTo(cx, hcy - hry * 0.45, cx - hrx * 1.0, hcy - hry * 0.05);
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      /* glandes, vaisseau, flux hormonal (ligne fine et quelques particules) */
+      var gy = isF ? Bd.yHip - Hp * 0.01 : Bd.yCr - Hp * 0.012, gx = isF ? Bd.hiH * 0.5 : Hp * 0.014, yb = gy - Hp * 0.04;
+      var l1 = Math.min(1, h * 1.6 + 0.1), l2 = Math.min(1, h * 1.3 + 0.1), l3 = h;
+      ctx.strokeStyle = "rgba(160,60,50,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, Bd.hyp[1]); ctx.lineTo(cx, yb); ctx.lineTo(cx - gx, gy); ctx.moveTo(cx, yb); ctx.lineTo(cx + gx, gy); ctx.stroke();
+      var sp = 0.12 + 0.3 * l2;
+      for (i = 0; i < 3; i++){
+        var u = (tm * sp + i / 3) % 1, x, y, cc;
+        if (u < 0.12){ x = cx; y = lerp(Bd.hyp[1], Bd.hpo[1], u / 0.12); cc = pal.violet; }
+        else if (u < 0.88){ x = cx; y = lerp(Bd.hpo[1], yb, (u - 0.12) / 0.76); cc = pal.acc; }
+        else { var v = (u - 0.88) / 0.12; x = cx + (i % 2 ? 1 : -1) * gx * v; y = lerp(yb, gy, v); cc = pal.acc; }
+        ctx.globalAlpha = 0.35 + 0.65 * l2; B5.circ(c, x, y, 2.4, cc, "#fff", 0.8); ctx.globalAlpha = 1;
+      }
+      dotL(ctx, Bd.hyp[0], Bd.hyp[1], pal.violet, l1); dotL(ctx, Bd.hpo[0], Bd.hpo[1], pal.acc, l2);
+      [-1, 1].forEach(function(s){ dotL(ctx, cx + s * gx, gy, col, l3); });
+      /* noms des signes apparus, à droite du corps, ordre fixe de haut en bas */
+      var tgt = {chest: [cx + Bd.shH * 0.45, Bd.yAp + Hp * 0.02], pubis: [cx + Hp * 0.006, Bd.yCr - Hp * 0.028], pelvis: [cx + Hp * 0.006, Bd.yHip - Hp * 0.02], gonad: [cx + gx + Hp * 0.006, gy + Hp * 0.006], throat: [cx + Bd.nk * 0.3, Bd.yChin + Bd.hh * 0.12], chin: [cx + Bd.hw * 0.45, Bd.yChin - Bd.hh * 0.12]};
+      var lx = Math.min(bw - (ph ? 56 : 92), cx + Bd.half + (ph ? 8 : 16)), shown = [];
+      ORDER.forEach(function(k2){ L.forEach(function(e){ if (e[2] === k2 && h >= e[1]) shown.push({e: e, t: tgt[k2]}); }); });
+      var gap = ph ? 18 : 34, prevY = -99;
+      shown.forEach(function(sw){ sw.y = Math.max(sw.t[1], prevY + gap, 20); prevY = sw.y; });
+      for (i = shown.length - 1; i >= 0; i--){ var lim = (i === shown.length - 1 ? floor - 20 : shown[i + 1].y - gap); if (shown[i].y > lim) shown[i].y = lim; }
+      shown.forEach(function(sw){
+        D.line(c, sw.t[0], sw.t[1], lx - 4, sw.y, "#5c6b7e", 1);
+        B5.circ(c, sw.t[0], sw.t[1], 2.6, "#1d6a4f", "#fff", 0.8);
+        if (ph) D.text(c, sw.e[5], lx, sw.y, {size: 11, color: "#13233a", weight: 800, align: "left"});
+        else { D.text(c, sw.e[3], lx, sw.y - 7, {size: 12, color: "#13233a", weight: 800, align: "left"}); if (sw.e[4]) D.text(c, sw.e[4], lx, sw.y + 8, {size: 12, color: "#13233a", weight: 800, align: "left"}); }
       });
-      ro.set(0, S.fmt(h * 100, 0) + " %"); ro.set(1, isF ? "œstradiol" : "testostérone"); ro.set(2, String(have.length) + " / " + L.length); ro.set(3, nxt ? S.fmt(tAt(nxt[1]), 1) + " ans" : "tous présents");
+      /* taille (à droite de la toise) et âge */
+      D.line(c, x0b, top, cx - Bd.hw - 3, top, "rgba(122,91,42,.6)", 1, [3, 3]);
+      D.text(c, "≈ " + S.fmt(Math.round(hcm), 0) + " cm", x0b + 2, top - 10, {size: 12, color: "#6b5024", weight: 900, align: "left"});
+      D.text(c, S.fmt(age, 1) + " ans", cx, floor + 20, {size: 17, color: "#13233a", weight: 900});
+      /* ---------- panneau de droite : cascade, courbe, bilan ---------- */
+      var rx0 = bw + (ph ? 8 : 12), rw = W - rx0 - 6;
+      ctx.fillStyle = "#fff"; ctx.fillRect(bw, 0, W - bw, H); ctx.fillStyle = "#e3e7ed"; ctx.fillRect(bw, 0, 1, H);
+      var steps = [["Hypothalamus", "GnRH", pal.violet, l1], ["Hypophyse", "FSH + LH", pal.acc, l2], [isF ? "Ovaires" : "Testicules", isF ? "œstrogènes" : "testostérone", col, l3]];
+      var stp = ph ? 36 : 40;
+      steps.forEach(function(s2, q){
+        var x = rx0, y = 22 + q * stp, bwid = Math.min(90, rw - 20);
+        dotL(ctx, x + 6, y, s2[2], s2[3]);
+        D.text(c, s2[0], x + 16, y - 6, {size: ph ? 11.5 : 12, color: s2[2], weight: 900, align: "left"});
+        D.text(c, "→ " + s2[1], x + 16, y + 8, {size: 11, color: "#2c3a4e", weight: 700, align: "left"});
+        ctx.fillStyle = "#e3e7ed"; ctx.fillRect(x + 16, y + 17, bwid, 3); ctx.fillStyle = s2[2]; ctx.fillRect(x + 16, y + 17, bwid * s2[3], 3);
+        if (q < 2) D.line(c, x + 6, y + 8, x + 6, y + stp - 8, s2[2], 1);
+      });
+      var gt = ph ? 160 : 166, gb = ph ? 380 : 400;
+      var ax = D.axes(c, {x0: 6, x1: 18, y0: 0, y1: 1, xl: "âge (ans)", stepX: 4, stepY: 0.5, t: gt, b: H - gb, l: rx0 + (ph ? 22 : 28), r: ph ? 8 : 10});
+      geo.ax = ax;
+      D.text(c, (isF ? "œstrogènes" : "testostérone") + " (relatif)", rx0, gt - 30, {size: 11, color: "#2c3a4e", weight: 800, align: "left"});
+      var r0 = isF ? 8 : 9, r1 = isF ? 13 : 14; ctx.fillStyle = "rgba(244,197,66,.2)"; ctx.fillRect(ax.X(r0), ax.T, ax.X(r1) - ax.X(r0), ax.B - ax.T);
+      D.text(c, ph ? "démarrage" : "démarrage habituel", ax.X((r0 + r1) / 2), ax.T - 10, {size: 11, color: "#8a4b08", weight: 800});
+      var pts = []; for (var t2 = 6; t2 <= 18; t2 += 0.1) pts.push([t2, lev(t2)]);
+      D.area(c, ax, lev, 6, age, col, .14); B5.poly(c, ax, pts, col, 2.6);
+      L.forEach(function(e){ var ta = tAt(e[1]), done = h >= e[1]; if (ta < 6 || ta > 18) return; B5.circ(c, ax.X(ta), ax.Y(e[1]), 4, done ? "#1d6a4f" : "#fff", done ? "#fff" : "#8a95a3", 1.4); });
+      D.line(c, ax.X(age), ax.T, ax.X(age), ax.B, pal.ink, 1.2, [4, 4]); dotL(ctx, ax.X(age), ax.Y(h), pal.ink, 0.5);
+      D.text(c, "glisse sur la courbe", (ax.L + ax.R) / 2 - (ph ? 0 : 20), gb + 40, {size: 11, color: "#4a5668", weight: 700});
+      var have = L.filter(function(e){ return h >= e[1]; }), nxt = L.filter(function(e){ return h < e[1]; })[0];
+      var sy = gb + 82;
+      D.text(c, have.length + " / " + L.length, rx0, sy, {size: ph ? 22 : 26, color: "#1d6a4f", weight: 900, align: "left"});
+      if (ph){ D.text(c, "caractères sexuels", rx0, sy + 20, {size: 11, color: "#2c3a4e", weight: 800, align: "left"}); D.text(c, "secondaires présents", rx0, sy + 34, {size: 11, color: "#2c3a4e", weight: 800, align: "left"}); sy += 30; }
+      else { D.text(c, "caractères sexuels", rx0 + 72, sy - 7, {size: 11, color: "#2c3a4e", weight: 800, align: "left"}); D.text(c, "secondaires présents", rx0 + 72, sy + 8, {size: 11, color: "#2c3a4e", weight: 800, align: "left"}); }
+      if (nxt){ D.text(c, "prochain :", rx0, sy + 36, {size: 11, color: "#4a5668", weight: 700, align: "left"}); B5.wrap(c, nxt[0] + " (≈ " + half(tAt(nxt[1])) + " ans)", rx0, sy + 53, rw, 15, {size: 11.5, color: "#13233a", weight: 800}); }
+      else D.text(c, "tous sont apparus", rx0, sy + 36, {size: 12, color: "#1d6a4f", weight: 800, align: "left"});
+      /* lectures */
+      ro.set(0, S.fmt(h * 100, 0) + " %"); ro.set(1, isF ? "œstradiol" : "testostérone"); ro.set(2, String(have.length) + " / " + L.length); ro.set(3, nxt ? "≈ " + half(tAt(nxt[1])) + " ans" : "tous présents");
       var lines = have.length ? "Présents : " + have.map(function(e){ return e[0]; }).join(", ") + "." : "Aucun signe pubertaire visible pour l'instant.";
-      nt.set(lines + (nxt ? " Prochain : " + nxt[0] + " vers " + S.fmt(tAt(nxt[1]), 1) + " ans (points de la courbe)." : ""), "ok");
+      nt.set(lines + (nxt ? " Prochain : " + nxt[0] + " vers " + half(tAt(nxt[1])) + " ans." : "") + " Taille ≈ " + S.fmt(Math.round(hcm), 0) + " cm (modèle, ordre de grandeur).", "ok");
     });
   }
 });

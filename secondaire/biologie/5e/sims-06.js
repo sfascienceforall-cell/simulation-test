@@ -176,49 +176,246 @@ SFA.sim({
 });
 
 /* ---------- analyse d'urine ---------- */
+/* nuanciers : 4 cases (glucose, protéines, leucocytes, densité), 2 (nitrites), 3 (sang) ; temps de lecture en s */
+var BU = [
+  {nom: "Glucose", sw: ["#86cfc6", "#9fc683", "#8f9548", "#7b532b"], lab: ["nég.", "+", "++", "+++"], tl: 30},
+  {nom: "Protéines", sw: ["#e5df73", "#c2d478", "#8cc197", "#539f97"], lab: ["nég.", "+", "++", "+++"], tl: 60},
+  {nom: "Leucocytes", sw: ["#efe7d3", "#dac6d6", "#b48fbb", "#7b5699"], lab: ["nég.", "+", "++", "+++"], tl: 120},
+  {nom: "Nitrites", sw: ["#f6f0e2", "#ef9fbb"], lab: ["nég.", "pos."], tl: 60},
+  {nom: "Sang", sw: ["#e6b64a", "#a9ad52", "#4f8648"], lab: ["nég.", "+", "++"], tl: 60},
+  {nom: "Densité", sw: ["#1f5c6b", "#4c7a4e", "#878a3b", "#b49a2b"], lab: ["1,000", "1,010", "1,020", "1,030"], tl: 45}
+];
+function buHex(h){ h = h.replace("#", ""); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+function buMix(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function buCss(a, al){ return "rgba(" + Math.round(a[0]) + "," + Math.round(a[1]) + "," + Math.round(a[2]) + "," + (al === undefined ? 1 : al) + ")"; }
+/* modèle : glycémie, atteinte du filtre, infection, hydratation → résultats */
+function buModel(gl, les, inf, hyd){
+  var gj = Math.max(0, gl * 125 - TM) * 1.44, x = les / 100, prot = 0.1 + 8 * x * x, y = inf / 100, leu = 5 + 600 * y * y;
+  var nit = y >= 0.3, sang = x >= 0.6 || y >= 0.6, dens = 1.030 - 0.027 * hyd / 100;
+  function lvl(v, c1, c2, c3){ return v < c1 ? 0 : v < c2 ? 1 : v < c3 ? 2 : 3; }
+  var L = [lvl(gj, 0.5, 5, 20), lvl(prot, 0.15, 0.5, 2), lvl(leu, 10, 100, 400), nit ? 1 : 0, sang ? (x >= 0.8 || y >= 0.8 ? 2 : 1) : 0, Math.max(0, Math.min(3, Math.round((dens - 1) / 0.01)))];
+  return {gj: gj, prot: prot, leu: leu, nit: nit, sang: sang, dens: dens, L: L, x: x, y: y};
+}
 SFA.sim({
   id: "b5-c06-bandelette", ch: "c06", tag: "Diagnostic",
   titre: "La bandelette urinaire : lire une analyse",
-  resume: "Glycémie, filtre abîmé, infection, hydratation → résultats de la bandelette.",
-  but: "Règle quatre paramètres de la personne et lis les six cases de la bandelette. Retrouve quelle cause explique quelle anomalie : glucose, protéines, leucocytes, nitrites, sang, densité.",
-  aRetenir: "Une urine normale ne contient ni glucose, ni protéines en quantité notable, ni leucocytes. Du glucose indique que la glycémie dépasse le seuil rénal ; des protéines, que le filtre glomérulaire est abîmé ; des leucocytes et des nitrites, une infection urinaire. La densité renseigne sur l'hydratation.",
-  piege: "Une anomalie ne fait pas un diagnostic : la bandelette oriente, un médecin confirme. Par exemple une urine concentrée avec une trace de protéines n'est pas forcément une maladie. Seuils indicatifs d'un modèle simplifié.",
+  resume: "Trempe la bandelette dans l'urine, attends le temps de lecture et compare ses plages au nuancier du flacon.",
+  but: "La bandelette plonge dans le pot d'urine, puis vient se placer contre le nuancier imprimé sur le flacon : chaque plage change de couleur en son temps (30 s pour le glucose, 2 min pour les leucocytes). Attrape-la à la souris pour la tremper toi-même. Règle la glycémie, l'atteinte du filtre du rein, l'infection et l'hydratation, puis retrouve quelle cause colore quelle plage.",
+  aRetenir: "Une urine normale ne contient ni glucose, ni protéines en quantité notable, ni leucocytes. Du glucose indique que la glycémie dépasse le seuil rénal (≈ 1,8 g/L) ; des protéines, que le filtre glomérulaire est abîmé ; des leucocytes et des nitrites, une infection urinaire. La densité renseigne sur l'hydratation : plus l'urine est concentrée, plus elle est foncée et dense.",
+  piege: "Une anomalie ne fait pas un diagnostic : la bandelette oriente, un médecin confirme. Une urine concentrée avec une trace de protéines n'est pas forcément une maladie. Des nitrites négatifs n'excluent pas une infection (toutes les bactéries n'en produisent pas). Et il faut lire chaque plage à son temps : trop tôt, la couleur n'a pas fini de virer. Couleurs et seuils indicatifs d'un modèle simplifié.",
   build: function(k, S){
-    var c = k.canvas(230), pal = S.draw.palette;
-    var gly = k.slider("Glycémie", 0.5, 4, 0.1, 1, "g/L");
-    var les = k.slider("Atteinte du filtre glomérulaire", 0, 100, 5, 0, "%");
-    var inf = k.slider("Infection urinaire", 0, 100, 5, 0, "%");
-    var hyd = k.slider("Hydratation", 0, 100, 5, 60, "%");
-    var ro = k.readouts(["Glucose urinaire", "Protéines", "Leucocytes", "Densité"]);
+    var c = k.canvas(530), pal = S.draw.palette, D = S.draw;
+    var stopDemo = function(){ demo = null; };
+    var gly = k.slider("Glycémie", 0.5, 4, 0.1, 1, "g/L", stopDemo);
+    var les = k.slider("Atteinte du filtre glomérulaire", 0, 100, 5, 0, "%", stopDemo);
+    var inf = k.slider("Infection urinaire", 0, 100, 5, 0, "%", stopDemo);
+    var hyd = k.slider("Hydratation", 0, 100, 5, 60, "%", stopDemo);
+    /* démo en boucle : trois cas, un par trempage (les curseurs suivent) ; s'arrête dès qu'on touche un curseur */
+    var CASES = [["Diabète non soigné", 3, 0, 0, 60], ["Infection urinaire", 1, 0, 70, 40], ["Personne en bonne santé", 1, 0, 0, 60]], demo = 0;
+    function applyCase(i){ var C = CASES[i]; gly.set(C[1]); les.set(C[2]); inf.set(C[3]); hyd.set(C[4]); }
+    applyCase(0);
+    k.button("▶ Démo : 3 cas", function(){ demo = 0; applyCase(0); st.wet = 0; cycle(); });
+    var ro = k.readouts(["Glucose urinaire", "Protéines (estimation sur 24 h)", "Leucocytes", "Densité"]);
     var nt = k.note("", "");
-    var ramp = ["#cfe3f1", "#f0dc86", "#e4a257", "#9e3f2a"], lab = ["négatif", "+", "++", "+++"];
-    function lvl(v, c1, c2, c3){ return v < c1 ? 0 : v < c2 ? 1 : v < c3 ? 2 : 3; }
-    k.draw(function(){
-      var gj = Math.max(0, gly.value * 125 - TM) * 1.44, x = les.value / 100, prot = 0.1 + 8 * x * x, y = inf.value / 100, leu = 5 + 600 * y * y;
-      var nit = y >= 0.3, sang = x >= 0.6 || y >= 0.6, dens = 1.030 - 0.027 * hyd.value / 100;
-      var L = [lvl(gj, 0.5, 5, 20), lvl(prot, 0.15, 0.5, 2), lvl(leu, 10, 100, 400), nit ? 2 : 0, sang ? (x >= 0.8 || y >= 0.8 ? 2 : 1) : 0];
-      var names = ["Glucose", "Protéines", "Leucocytes", "Nitrites", "Sang"], i;
-      c.clear();
-      var pw = (c.W - 40) / 6, x0 = 20;
-      for (i = 0; i < 5; i++){
-        B5.rect(c, x0 + i * pw + 4, 40, pw - 8, 90, ramp[L[i]], "#8a95a3", 1.5);
-        S.draw.text(c, names[i], x0 + i * pw + pw / 2, 24, {size: 12});
-        S.draw.text(c, i === 3 ? (nit ? "positif" : "négatif") : lab[Math.min(3, L[i])], x0 + i * pw + pw / 2, 148, {size: 12});
+    var SW = BU.map(function(r){ return r.sw.map(buHex); });
+    /* état de la bandelette : position du coin haut (x = centre, oy = décalage vertical), chrono de lecture */
+    var st = {ph: "pose", t: 0, x0: 0, y0: 0, x: null, oy: 0, chrono: 999, wet: 0, drag: false, gx: 0, gy: 0, rip: 0, drops: [], auto: 0, first: true};
+    var rnd = B5.rng(7), BUB = [], CL = [], i;
+    for (i = 0; i < 26; i++) BUB.push({x: rnd(), r: 0.5 + rnd(), ph: rnd() * 6.3});
+    for (i = 0; i < 70; i++) CL.push({x: rnd(), y: rnd(), r: 0.6 + rnd() * 1.4, ph: rnd() * 6.3});
+    var G = {};
+    function geo(){
+      var W = c.W, H = c.H, g = {};
+      g.benchY = H * 0.86;
+      g.cw = Math.min(W * 0.25, 118); g.cx = Math.max(g.cw / 2 + 10, W * 0.16); g.top = H * 0.15; g.bot = g.benchY + 4; g.surf = H * 0.22;
+      g.tx0 = W * 0.42; g.tx1 = W - 12; g.ty0 = H * 0.075; g.ty1 = H * 0.9;
+      g.ly0 = H * 0.2; g.ly1 = H * 0.845; g.rh = (g.ly1 - g.ly0) / 6;
+      g.rowY = function(r){ return g.ly0 + (r + 0.5) * g.rh; };
+      g.sw = Math.min(46, W * 0.12); g.sx = g.tx0 - g.sw / 2 - 1;       /* bandelette de lecture collée au nuancier */
+      g.pad = Math.min(24, g.rh * 0.4); g.padW = g.sw - 10;
+      g.stTop = g.rowY(0) - g.rh * 0.5 - 26; g.stBot = g.rowY(5) + g.pad;
+      g.dipOy = g.surf + 8 - (g.rowY(0) - g.pad / 2);        /* toutes les plages sous la surface */
+      g.upOy = g.top - 14 - g.stBot;                          /* bas de la bandelette au-dessus du bord du pot */
+      return g;
+    }
+    function ease(u){ u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    function go(ph, x, oy, dur){ st.ph = ph; st.t = 0; st.x0 = st.x; st.y0 = st.oy; st.tx = x; st.ty = oy; st.dur = dur; }
+    function cycle(){ st.wet = 0; go("monte", G.cx, G.upOy, 1.0); }
+    function inCup(){ return Math.abs(st.x - G.cx) < G.cw * 0.42 && G.rowY(5) + st.oy > G.surf; }
+    var lp = k.loop(function(dt){
+      G = geo(); if (st.x === null){ st.x = G.sx; st.oy = 0; st.chrono = 0; st.wet = 0; if (demo !== null) applyCase(0); cycle(); }
+      st.rip = Math.max(0, st.rip - dt * 0.8);
+      if (!st.drag){
+        st.t += dt;
+        if (st.ph === "monte" || st.ph === "plonge" || st.ph === "sort" || st.ph === "vers" || st.ph === "retour"){
+          var u = ease(st.t / st.dur); st.x = st.x0 + (st.tx - st.x0) * u; st.oy = st.y0 + (st.ty - st.y0) * u;
+          if (st.t >= st.dur){
+            if (st.ph === "monte") go("plonge", G.cx, G.dipOy, 0.8);
+            else if (st.ph === "plonge"){ st.ph = "trempe"; st.t = 0; st.rip = 1; }
+            else if (st.ph === "sort"){ st.rip = 0.7; go("vers", G.sx, 0, 1.0); }
+            else { st.ph = "lecture"; st.t = 0; }
+          }
+        } else if (st.ph === "trempe"){ st.chrono = 0; st.wet = 1; if (st.t > 1.0) go("sort", G.cx, G.upOy, 0.8); }
+        else if (st.ph === "lecture"){ if (st.chrono < 130) st.chrono += dt * 28; if (st.chrono >= 130 && st.t > (demo !== null ? 7.5 : 9)){ if (demo !== null){ demo = (demo + 1) % CASES.length; applyCase(demo); } cycle(); } }
+        else if (st.ph === "pose"){ if (st.t > 3) go("retour", G.sx, 0, 0.9); }
       }
-      var cc = 1 - hyd.value / 100, dc = "rgb(" + Math.round(255 - 55 * cc) + "," + Math.round(245 - 95 * cc) + "," + Math.round(190 - 150 * cc) + ")";
-      B5.rect(c, x0 + 5 * pw + 4, 40, pw - 8, 90, dc, "#8a95a3", 1.5);
-      S.draw.text(c, "Densité", x0 + 5 * pw + pw / 2, 24, {size: 12}); S.draw.text(c, dens.toFixed(3).replace(".", ","), x0 + 5 * pw + pw / 2, 148, {size: 12});
-      S.draw.text(c, "Lire la bandelette : plus la case est foncée, plus le résultat est positif.", c.W / 2, 190, {size: 12, color: pal.grey});
-      S.draw.text(c, "Densité normale : 1,003 à 1,030", c.W / 2, 212, {size: 12, color: pal.grey});
-      ro.set(0, gj > 0 ? S.fmt(gj, 0) + " g/j" : "0"); ro.set(1, S.fmt(prot, 2) + " g/24 h"); ro.set(2, S.fmt(leu, 0) + " /µL"); ro.set(3, dens.toFixed(3).replace(".", ","));
+      if (st.ph === "trempe" || st.ph === "plonge") st.chrono = 0;
+      else if (st.ph !== "lecture" && st.chrono < 130 && st.wet) st.chrono += dt * 28;
+      /* gouttes qui tombent de la bandelette */
+      if ((st.ph === "sort" || (st.ph === "vers" && st.t < 0.3)) && rnd() < dt * 6) st.drops.push({x: st.x, y: G.rowY(5) + st.oy + G.pad, v: 0});
+      st.drops.forEach(function(d){ d.v += 900 * dt; d.y += d.v * dt; });
+      st.drops = st.drops.filter(function(d){ return d.y < G.surf; });
+      st.auto += dt; k.redraw();
+    });
+    lp.play();
+    c.cv.style.touchAction = "none";
+    c.pointer(function(t, p){
+      if (!G.sx) return;
+      if (t === "down"){
+        var hit = Math.abs(p.x - st.x) < G.sw / 2 + 8 && p.y > G.stTop + st.oy - 40 && p.y < G.stBot + st.oy + 10;
+        if (hit){ st.drag = true; st.gx = p.x - st.x; st.gy = p.y - st.oy; c.cv.style.cursor = "grabbing"; }
+      } else if (t === "drag" && st.drag){
+        st.x = Math.max(16, Math.min(c.W - 16, p.x - st.gx)); st.oy = Math.max(G.upOy - 30, Math.min(G.dipOy + 8, p.y - st.gy));
+        if (inCup()){ st.chrono = 0; st.wet = 1; st.rip = Math.max(st.rip, 0.4); }
+      } else if (t === "up" && st.drag){
+        st.drag = false; c.cv.style.cursor = "grab";
+        if (inCup()){ st.x0 = st.x; st.y0 = st.oy; st.ph = "trempe"; st.t = 0; st.oy = Math.max(st.oy, G.dipOy - 4); }
+        else if (Math.abs(st.x - G.sx) < 30 && Math.abs(st.oy) < 40) go("retour", G.sx, 0, 0.3);
+        else { st.ph = "pose"; st.t = 0; }
+      } else if (t === "move"){
+        var h2 = Math.abs(p.x - st.x) < G.sw / 2 + 8 && p.y > G.stTop + st.oy - 40 && p.y < G.stBot + st.oy + 10; c.cv.style.cursor = h2 ? "grab" : "default";
+      }
+    });
+    /* résultat principal de la bandelette, en clair */
+    function finding(m){
+      var L = m.L;
+      if (m.gj > 0) return ["Glucose " + BU[0].lab[L[0]] + " → diabète ?", "#a8200f"];
+      if (m.nit || m.leu >= 100) return ["Leucocytes " + BU[2].lab[L[2]] + (m.nit ? " et nitrites +" : "") + " → infection ?", "#a8200f"];
+      if (m.prot >= 0.5) return ["Protéines " + BU[1].lab[L[1]] + " → rein abîmé ?", "#a8200f"];
+      if (m.sang) return ["Sang " + BU[4].lab[L[4]] + " → à explorer", "#9a5208"];
+      if (m.prot >= 0.15 || m.leu >= 10) return ["Trace : à recontrôler", "#9a5208"];
+      return ["Bandelette normale", "#1d6a4f"];
+    }
+    function shadowed(ctx, blur, oy, col, fn){ ctx.save(); ctx.shadowColor = col || "rgba(15,27,45,.22)"; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; fn(); ctx.restore(); }
+    k.draw(function(){
+      G = geo(); if (st.x === null){ st.x = G.sx; st.oy = 0; st.chrono = 0; st.wet = 0; cycle(); }
+      var ctx = c.ctx, W = c.W, H = c.H, g = G, m = buModel(gly.value, les.value, inf.value, hyd.value), tm = st.auto;
+      c.clear();
+      /* ---------- décor : mur carrelé et paillasse ---------- */
+      var wall = ctx.createLinearGradient(0, 0, 0, g.benchY); wall.addColorStop(0, "#f3f6fa"); wall.addColorStop(1, "#dfe6ee");
+      ctx.fillStyle = wall; ctx.fillRect(0, 0, W, g.benchY);
+      ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.2;
+      var tsz = 46; for (var yy = g.benchY - tsz; yy > -tsz; yy -= tsz){ ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+      for (var xx = 18; xx < W; xx += tsz){ ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, g.benchY); ctx.stroke(); }
+      var bench = ctx.createLinearGradient(0, g.benchY, 0, H); bench.addColorStop(0, "#c9d2dc"); bench.addColorStop(0.08, "#e9edf2"); bench.addColorStop(1, "#cfd7e1");
+      ctx.fillStyle = bench; ctx.fillRect(0, g.benchY, W, H - g.benchY);
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(0, g.benchY, W, 1.5);
+      /* ---------- flacon de bandelettes avec son nuancier ---------- */
+      var tx0 = g.tx0, tx1 = g.tx1, tw = tx1 - tx0;
+      ctx.save(); ctx.fillStyle = "rgba(15,27,45,.16)"; ctx.beginPath(); ctx.ellipse((tx0 + tx1) / 2 + 8, g.ty1 + 2, tw * 0.55, 9, 0, 0, 7); ctx.fill(); ctx.restore();
+      var tb = ctx.createLinearGradient(tx0, 0, tx1, 0); tb.addColorStop(0, "#c7ced8"); tb.addColorStop(0.18, "#ffffff"); tb.addColorStop(0.55, "#f1f4f8"); tb.addColorStop(1, "#b9c2ce");
+      D.rrect(c, tx0, g.ty0 + 20, tw, g.ty1 - g.ty0 - 20, 14); ctx.fillStyle = tb; ctx.fill(); ctx.strokeStyle = "#aab4c1"; ctx.lineWidth = 1; ctx.stroke();
+      var cap = ctx.createLinearGradient(tx0, 0, tx1, 0); cap.addColorStop(0, "#4c5b70"); cap.addColorStop(0.25, "#8b9bb0"); cap.addColorStop(1, "#33404f");
+      D.rrect(c, tx0 - 3, g.ty0, tw + 6, 30, 8); ctx.fillStyle = cap; ctx.fill();
+      for (i = 0; i < 18; i++){ var gx = tx0 + 4 + i * (tw - 2) / 18; ctx.fillStyle = "rgba(0,0,0,.14)"; ctx.fillRect(gx, g.ty0 + 4, 1.5, 22); }
+      D.text(c, W < 420 ? "NUANCIER · 30 s à 2 min" : "NUANCIER · lire à 30 s – 2 min", (tx0 + tx1) / 2, g.ty0 + 44, {size: W < 420 ? 11 : 11.5, color: "#3d4b5e", weight: 800});
+      /* étiquette */
+      var lx0 = tx0 + 8, lx1 = tx1 - 8, lw = lx1 - lx0;
+      for (var r = 0; r < 6; r++){
+        var ry = g.rowY(r), row = BU[r], n = row.sw.length, gap = 5, cs = Math.min(46, (lw - 8 - gap * 3) / 4), x0 = lx0 + 4;
+        if (r > 0){ ctx.strokeStyle = "rgba(61,75,94,.12)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx0, ry - g.rh / 2); ctx.lineTo(lx1, ry - g.rh / 2); ctx.stroke(); }
+        var tread = row.tl < 60 ? row.tl + " s" : row.tl === 60 ? "1 min" : "2 min";
+        D.text(c, row.nom, x0, ry - g.rh * 0.3, {size: 12, color: "#13233a", weight: 800, align: "left"});
+        D.text(c, tread, lx1 - 2, ry - g.rh * 0.3, {size: 11, color: "#7b8694", weight: 700, align: "right"});
+        var lv = m.L[r], ready = st.chrono >= row.tl && st.wet && st.ph === "lecture";
+        for (var j = 0; j < n; j++){
+          var sx = x0 + j * (cs + gap), sy = ry - 4, sh = Math.min(20, g.rh * 0.34);
+          ctx.fillStyle = row.sw[j]; ctx.fillRect(sx, sy, cs, sh);
+          ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1; ctx.strokeRect(sx + .5, sy + .5, cs - 1, sh - 1);
+          var on = ready && j === lv;
+          if (on){ ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2.4; ctx.strokeRect(sx - 2, sy - 2, cs + 4, sh + 4); }
+          D.text(c, row.lab[j], sx + cs / 2, sy + sh + 9, {size: 11.5, color: on ? "#13233a" : "#3d4b5e", weight: on ? 900 : 700, maxW: cs + gap});
+        }
+      }
+      /* ---------- pot d'urine ---------- */
+      var cx = g.cx, cw = g.cw, top = g.top, bot = g.bot, hd = cw / 2;
+      ctx.save(); ctx.fillStyle = "rgba(15,27,45,.15)"; ctx.beginPath(); ctx.ellipse(cx + 6, bot + 2, hd * 1.15, 7, 0, 0, 7); ctx.fill(); ctx.restore();
+      var cc = 1 - hyd.value / 100, uc = cc < 0.5 ? buMix(buHex("#f7ec8e"), buHex("#f0cf3c"), cc / 0.5) : buMix(buHex("#f0cf3c"), buHex("#bf7414"), (cc - 0.5) / 0.5);
+      if (m.sang) uc = buMix(uc, buHex("#b6452c"), m.L[4] === 2 ? 0.35 : 0.15);
+      var ug = ctx.createLinearGradient(cx - hd, 0, cx + hd, 0); ug.addColorStop(0, buCss(buMix(uc, [120, 70, 0], .22), .82)); ug.addColorStop(0.35, buCss(buMix(uc, [255, 255, 255], .3), .7)); ug.addColorStop(1, buCss(buMix(uc, [110, 60, 0], .28), .85));
+      var wob = Math.sin(tm * 3) * 1.2 * (0.3 + st.rip);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(cx - hd + 3, g.surf + wob); ctx.lineTo(cx + hd - 3, g.surf - wob); ctx.lineTo(cx + hd - 5, bot - 8); ctx.quadraticCurveTo(cx, bot + 2, cx - hd + 5, bot - 8); ctx.closePath(); ctx.fillStyle = ug; ctx.fill(); ctx.clip();
+      /* trouble (leucocytes, bactéries) */
+      var turb = Math.min(1, m.y * 1.3);
+      CL.forEach(function(p, q){ if (q / CL.length < turb){ ctx.fillStyle = "rgba(255,250,235," + (0.35 + 0.3 * turb) + ")"; ctx.beginPath(); ctx.arc(cx - hd + 6 + p.x * (cw - 12), g.surf + 6 + ((p.y + tm * 0.02) % 1) * (bot - g.surf - 12), p.r, 0, 7); ctx.fill(); } });
+      ctx.restore();
+      /* mousse si protéinurie */
+      if (m.prot >= 0.5){ var nb = Math.min(BUB.length, Math.round(6 + 10 * Math.min(2, m.prot / 2))); for (i = 0; i < nb; i++){ var b = BUB[i], bx = cx - hd + 8 + b.x * (cw - 16), br = 2 + 2.6 * b.r; B5.circ(c, bx, g.surf - br * 0.4 + Math.sin(tm * 2 + b.ph) * 0.6, br, "rgba(255,255,255,.8)", "rgba(180,170,140,.6)", 0.8); } }
+      /* ondes à la surface */
+      if (st.rip > 0){ ctx.strokeStyle = "rgba(255,255,255," + (0.7 * st.rip) + ")"; ctx.lineWidth = 1.4; for (i = 0; i < 2; i++){ var rr = (1 - st.rip) * 30 + i * 10; ctx.beginPath(); ctx.ellipse(st.x, g.surf, Math.min(hd - 6, 8 + rr), 3 + rr * 0.08, 0, 0, 7); ctx.stroke(); } }
+      /* gouttes */
+      st.drops.forEach(function(d){ ctx.fillStyle = buCss(uc, .9); ctx.beginPath(); ctx.ellipse(d.x, d.y, 2.2, 3.4, 0, 0, 7); ctx.fill(); });
+      /* paroi du pot (verre / plastique transparent) */
+      var gl = ctx.createLinearGradient(cx - hd, 0, cx + hd, 0); gl.addColorStop(0, "rgba(255,255,255,.55)"); gl.addColorStop(0.12, "rgba(255,255,255,.08)"); gl.addColorStop(0.8, "rgba(255,255,255,.05)"); gl.addColorStop(1, "rgba(255,255,255,.45)");
+      ctx.beginPath(); ctx.moveTo(cx - hd, top); ctx.lineTo(cx - hd + 3, bot - 10); ctx.quadraticCurveTo(cx, bot + 4, cx + hd - 3, bot - 10); ctx.lineTo(cx + hd, top); ctx.fillStyle = gl; ctx.fill();
+      ctx.strokeStyle = "rgba(120,140,160,.75)"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, top, hd, 5, 0, 0, 7); ctx.strokeStyle = "rgba(120,140,160,.8)"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(cx - hd + 6, top + 14, 4, bot - top - 40);
+      D.text(c, "urine", cx, bot - 22, {size: 11.5, color: "#5a3d0a", weight: 800});
+      /* ---------- bandelette ---------- */
+      var X = st.x, oy = st.oy, sw2 = g.sw, sT = g.stTop + oy, sB = g.stBot + oy;
+      var inside = Math.abs(X - cx) < hd;
+      function strip(clipAbove){
+        ctx.save();
+        if (clipAbove !== undefined){ ctx.beginPath(); if (clipAbove) ctx.rect(0, 0, W, g.surf); else ctx.rect(0, g.surf, W, H); ctx.clip(); }
+        shadowed(ctx, 6, 3, "rgba(15,27,45,.25)", function(){ ctx.fillStyle = "#fbfcfd"; ctx.fillRect(X - sw2 / 2, sT, sw2, sB - sT); });
+        ctx.strokeStyle = "#a9b3bf"; ctx.lineWidth = 1; ctx.strokeRect(X - sw2 / 2 + .5, sT + .5, sw2 - 1, sB - sT - 1);
+        for (var r2 = 0; r2 < 6; r2++){
+          var py = g.rowY(r2) + oy, row = BU[r2], tgt;
+          if (r2 === 5){ var f = Math.max(0, Math.min(3, (m.dens - 1) / 0.01)), i0 = Math.min(2, Math.floor(f)); tgt = buMix(SW[5][i0], SW[5][i0 + 1], f - i0); }
+          else tgt = SW[r2][m.L[r2]];
+          var dry = [248, 246, 240], pr = st.wet ? Math.min(1, st.chrono / row.tl) : 0;
+          var col = st.wet ? buMix(dry, tgt, ease(pr)) : dry;
+          var pg = ctx.createLinearGradient(X - g.padW / 2, 0, X + g.padW / 2, 0); pg.addColorStop(0, buCss(buMix(col, [0, 0, 0], .12))); pg.addColorStop(0.4, buCss(buMix(col, [255, 255, 255], .12))); pg.addColorStop(1, buCss(buMix(col, [0, 0, 0], .18)));
+          ctx.fillStyle = pg; ctx.fillRect(X - g.padW / 2, py - g.pad / 2, g.padW, g.pad);
+          ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.strokeRect(X - g.padW / 2 + .5, py - g.pad / 2 + .5, g.padW - 1, g.pad - 1);
+        }
+        ctx.restore();
+      }
+      if (inside && sB > g.surf){
+        /* partie immergée vue à travers l'urine, partie hors de l'urine nette */
+        strip(false); ctx.save(); ctx.fillStyle = buCss(uc, .35); ctx.fillRect(X - sw2 / 2 - 1, g.surf, sw2 + 2, Math.min(sB, bot) - g.surf); ctx.restore(); strip(true);
+      } else strip();
+      /* ---------- minuteur ---------- */
+      var ready = st.wet && st.ph === "lecture", chr = Math.min(120, Math.floor(st.chrono));
+      var dx = cx, dyy = H * 0.915;
+      D.display(c, (st.ph === "trempe" || st.ph === "plonge") ? "0 s" : (chr < 60 ? chr + " s" : Math.floor(chr / 60) + " min " + String(chr % 60).padStart(2, "0")), dx, dyy, {w: Math.min(112, g.cw + 16), h: 30, size: 14});
+      D.text(c, "temps de lecture", dx, dyy + 25, {size: 11, color: "#2c3a4e", weight: 800}); D.text(c, "(accéléré)", dx, dyy + 39, {size: 11, color: "#3d4b5e", weight: 700});
+      var mid = (g.tx0 + g.tx1) / 2, my = H * 0.955;
+      D.text(c, demo !== null ? "Cas : " + CASES[demo][0] : "Tes réglages", mid, H * 0.925, {size: 12, color: "#2c3a4e", weight: 800});
+      /* en haut : le verdict, en grand, sur une ligne */
+      var vtxt, vcol;
+      if (st.ph === "lecture" && chr >= 120){ var fd = finding(m); vtxt = fd[0]; vcol = fd[1]; }
+      else { vtxt = "Lecture en cours…"; vcol = "#4a5668"; }
+      var vs = 18; ctx.font = "900 18px Mulish, system-ui, sans-serif"; while (vs > 12 && ctx.measureText(vtxt).width > W - 20){ vs -= 0.5; ctx.font = "900 " + vs + "px Mulish, system-ui, sans-serif"; }
+      D.text(c, vtxt, W / 2, 17, {size: vs, color: vcol, weight: 900});
+      if (st.drag) D.text(c, inCup() ? "relâche : elle trempe 1 s" : "dépose-la dans le pot", mid, my, {size: 13, color: "#2c3a4e", weight: 800});
+      else if (st.ph === "lecture" && chr < 120){
+        var nx = null; BU.forEach(function(r){ if (r.tl > chr && (!nx || r.tl < nx.tl)) nx = r; });
+        if (nx) D.text(c, nx.nom + " : lisible dans " + (nx.tl - chr) + " s", mid, my, {size: 12.5, color: "#2c3a4e", weight: 800});
+      } else if (st.ph === "lecture") D.text(c, "toutes les plages sont lues", mid, my, {size: 12, color: "#2c3a4e", weight: 700});
+      else D.text(c, st.ph === "trempe" ? "trempage 1 s" : "attrape la bandelette", mid, my, {size: 12, color: "#4a5668", weight: 700});
+
+      /* ---------- lectures ---------- */
+      ro.set(0, m.gj > 0 ? S.fmt(m.gj, 0) + " g/j" : "0"); ro.set(1, S.fmt(m.prot, 2) + " g/24 h"); ro.set(2, S.fmt(m.leu, 0) + " /µL"); ro.set(3, m.dens.toFixed(3).replace(".", ","));
       var dg = [];
-      if (gj > 0) dg.push("glycosurie : glycémie au-dessus du seuil rénal, évoque un diabète sucré (à confirmer)");
-      if (prot >= 0.5) dg.push("protéinurie " + (prot > 3.5 ? "massive" : "marquée") + " : filtre glomérulaire abîmé");
-      if (nit || leu >= 100) dg.push("leucocytes ± nitrites : évoque une infection urinaire");
-      if (prot >= 0.15 && prot < 0.5) dg.push("trace de protéines : sans gravité si elle est isolée (effort, urine concentrée), à recontrôler");
-      if (leu >= 10 && leu < 100 && !nit) dg.push("quelques leucocytes : à recontrôler, pas encore une infection nette");
-      if (sang && !(nit || leu >= 100)) dg.push("sang dans l'urine : atteinte du filtre ou lésion des voies urinaires");
-      nt.set(dg.length ? "Hypothèses : " + dg.join(" ; ") + "." : "Bandelette normale pour ces valeurs (densité " + dens.toFixed(3).replace(".", ",") + ").", dg.length ? "warn" : "ok");
+      if (m.gj > 0) dg.push("glycosurie : glycémie au-dessus du seuil rénal, évoque un diabète sucré (à confirmer)");
+      if (m.prot >= 0.5) dg.push("protéinurie " + (m.prot > 3.5 ? "massive" : "marquée") + " : filtre glomérulaire abîmé");
+      if (m.nit || m.leu >= 100) dg.push("leucocytes" + (m.nit ? " et nitrites" : "") + " : évoque une infection urinaire");
+      if (m.prot >= 0.15 && m.prot < 0.5) dg.push("trace de protéines : sans gravité si elle est isolée (effort, urine concentrée), à recontrôler");
+      if (m.leu >= 10 && m.leu < 100 && !m.nit) dg.push("quelques leucocytes : à recontrôler, pas encore une infection nette");
+      if (m.sang && !(m.nit || m.leu >= 100)) dg.push("sang dans l'urine : atteinte du filtre ou lésion des voies urinaires");
+      nt.set(dg.length ? "Hypothèses : " + dg.join(" ; ") + "." : "Bandelette normale pour ces valeurs (densité " + m.dens.toFixed(3).replace(".", ",") + ", " + (m.dens > 1.022 ? "urine concentrée : bois davantage" : m.dens < 1.008 ? "urine très diluée" : "hydratation correcte") + ").", dg.length ? "warn" : "ok");
     });
   }
 });

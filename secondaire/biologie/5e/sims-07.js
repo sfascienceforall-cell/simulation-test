@@ -250,49 +250,173 @@ SFA.sim({
 
 /* ---------- non-disjonction ---------- */
 var AGE = [[20, 1667], [25, 1250], [30, 952], [35, 378], [40, 106], [45, 30]];
-function riskAge(a){ var l = B5.interp(AGE.map(function(p){ return [p[0], Math.log(p[1])]; }), a); return Math.exp(l); }
+/* interpolation cubique monotone (Fritsch–Carlson) du logarithme du risque : courbe lisse qui passe par les données */
+/* courbe lisse et croissante ajustée sur ces valeurs (moindres carrés sur le logarithme) : risque = 0,0006 + exp(−15,9 + 0,278 × âge) */
+function riskAge(a){ a = Math.max(20, Math.min(45, a)); return 1 / (0.0006 + Math.exp(-15.9 + 0.278 * a)); }
+/* gamètes obtenus : liste des chromosomes 21 (couleur) dans chacune des 4 cellules, de gauche à droite */
+function ndGametes(e){ return e === "0" ? [[RED], [RED], [BLU], [BLU]] : e === "1" ? [[RED, BLU], [RED, BLU], [], []] : [[RED, RED], [], [BLU], [BLU]]; }
+/* gamètes fécondés dans le film : celui à deux chromosomes 21 et celui sans (ou un gamète normal sans erreur) */
+function ndTargets(e){ return e === "0" ? [0] : e === "1" ? [0, 2] : [0, 1]; }
 SFA.sim({
   id: "b5-c07-nondisjonction", ch: "c07", tag: "Santé",
   titre: "Non-disjonction et trisomie 21",
-  resume: "Erreur en méiose I ou II → gamètes à 0, 1 ou 2 chromosomes 21 ; risque selon l'âge.",
-  but: "Choisis le moment de l'erreur (méiose I ou II) et observe les quatre gamètes obtenus : combien de copies du chromosome 21 ? Puis regarde ce que donne la fécondation par un gamète normal. Déplace l'âge de la mère pour voir le risque de trisomie 21 à la naissance.",
-  aRetenir: "Une non-disjonction est un défaut de séparation à la méiose : un gamète reçoit deux copies du chromosome 21, un autre aucune. Après fécondation par un gamète normal, le zygote a 3 copies (trisomie 21, 47 chromosomes) ou 1 (monosomie, non viable pour un autosome). En méiose I, les deux copies sont différentes (maternelle et paternelle de la mère) ; en méiose II, elles sont identiques.",
-  piege: "La trisomie 21 n'est pas due à une « maladie héritée » dans la grande majorité des cas : c'est un accident de la méiose. Le risque augmente avec l'âge de la mère mais la plupart des enfants porteurs naissent de mères de moins de 35 ans (parce qu'elles sont plus nombreuses). Valeurs d'ordre de grandeur (données d'études de naissances).",
+  resume: "Erreur en méiose I ou II → gamètes à 0, 1 ou 2 chromosomes 21, puis fécondation : 47 ou 45 chromosomes ; risque selon l'âge de la mère.",
+  but: "Regarde la méiose d'une cellule de la mère : sa paire de chromosomes 21 (rouge et bleu) doit se séparer comme l'autre paire (verte). Choisis le moment de l'erreur (méiose I ou II) et compte les chromosomes 21 des quatre cellules obtenues, puis regarde la fécondation par des spermatozoïdes normaux (chromosome 21 orange) : 47 ou 45 chromosomes. Glisse enfin l'âge de la mère sur la courbe du risque.",
+  aRetenir: "Une non-disjonction est un défaut de séparation à la méiose : un gamète reçoit deux chromosomes 21, un autre aucun. Après fécondation par un gamète normal, la cellule-œuf a 3 chromosomes 21 (trisomie 21, 47 chromosomes) ou 1 seul (monosomie, non viable pour un autosome). En méiose I, ce sont les deux homologues qui ne se séparent pas (deux chromosomes 21 différents) ; en méiose II, ce sont les deux chromatides sœurs d'un même chromosome (deux copies identiques aux crossing-over près).",
+  piege: "La trisomie 21 n'est pas due à une « maladie héritée » dans la grande majorité des cas : c'est un accident de la méiose. Le risque augmente avec l'âge de la mère, mais une part importante des enfants porteurs naissent de mères de moins de 35 ans, car elles sont plus nombreuses. Chez la femme, la méiose II ne s'achève qu'à la fécondation. Chez la femme, une seule des quatre cellules devient l'ovule (les autres sont des globules polaires) : on les montre toutes pour suivre les chromosomes. Seules deux paires de chromosomes sont dessinées. Courbe lisse ajustée sur des valeurs d'ordre de grandeur (données d'études de naissances).",
   build: function(k, S){
-    var c = k.canvas(250), pal = S.draw.palette;
-    var err = k.seg("Erreur", [["0", "Aucune"], ["1", "Méiose I"], ["2", "Méiose II"]], "1");
+    var c = k.canvas(590), pal = S.draw.palette, D = S.draw;
+    var err = k.seg("Erreur", [["0", "Aucune"], ["1", "Méiose I"], ["2", "Méiose II"]], "1", function(){ tf = 0; });
     var age = k.slider("Âge de la mère", 20, 45, 1, 35, "ans");
-    var ro = k.readouts(["Copies du chr. 21 dans les 4 gamètes", "Gamètes anormaux", "Zygotes après fécondation", "Risque à la naissance (âge)"]);
+    var ro = k.readouts(["Chromosomes 21 dans les 4 gamètes", "Gamètes anormaux", "Cellules-œufs possibles", "Risque à la naissance (âge)"]);
     var nt = k.note("", "");
+    var T = 14, tf = 0, G = {}, drag = null;
+    var GRN = "#2e7a5c", SPZ = "#d9850b";
+    var lp = k.loop(function(dt){ if (!drag) tf = (tf + dt) % T; k.redraw(); }); lp.play();
+    c.cv.style.touchAction = "none";
+    c.pointer(function(t, p){
+      if (t === "down"){ if (p.y > G.by0 - 14 && p.y < G.by0 + 14) drag = "film"; else if (p.y > G.ry0) drag = "age"; }
+      if ((t === "down" || t === "drag") && drag === "film") tf = Math.max(0, Math.min(T - 0.01, (p.x - G.bx0) / (G.bx1 - G.bx0) * T));
+      if ((t === "down" || t === "drag") && drag === "age" && G.ax){ age.set(Math.max(20, Math.min(45, Math.round(G.ax.ix(p.x))))); k.redraw(); }
+      if (t === "up") drag = null;
+    });
+    function sm(u){ u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    function lerp(a, b, u){ return a + (b - a) * u; }
+    function shade(hex, f){ var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return "rgb(" + Math.round(r * f) + "," + Math.round(g * f) + "," + Math.round(b * f) + ")"; }
+    /* chromatide : bâtonnet étranglé au centromère (cf = position du centromère depuis le haut) */
+    function chromatid(ctx, x, y, h, w, col, lean, cf){
+      ctx.save(); ctx.translate(x, y); ctx.rotate(lean || 0);
+      var top = -h * cf, bot = h * (1 - cf), r = w / 2, wa = w * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(-wa, 0); ctx.quadraticCurveTo(-r, top * 0.35, -r, Math.min(top + r, -r * 0.6)); ctx.arc(0, Math.min(top + r, -r * 0.6), r, Math.PI, 0); ctx.quadraticCurveTo(r, top * 0.35, wa, 0);
+      ctx.quadraticCurveTo(r, bot * 0.35, r, bot - r); ctx.arc(0, bot - r, r, 0, Math.PI); ctx.quadraticCurveTo(-r, bot * 0.35, -wa, 0); ctx.closePath();
+      var g = ctx.createLinearGradient(-r, 0, r, 0); g.addColorStop(0, shade(col, 0.72)); g.addColorStop(0.4, shade(col, 1.25)); g.addColorStop(1, shade(col, 0.62));
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(15,27,45,.4)"; ctx.lineWidth = 0.8; ctx.stroke();
+      /* bandes discrètes */
+      ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1; [0.3, 0.6].forEach(function(q){ var yy = bot * q + 2; ctx.beginPath(); ctx.moveTo(-r * 0.8, yy); ctx.lineTo(r * 0.8, yy); ctx.stroke(); });
+      ctx.restore();
+    }
+    /* chromosome : deux chromatides en X (two = true) ou une seule ; ouv = écartement des chromatides */
+    function chromo(ctx, x, y, h, col, two, cf){
+      var w = Math.max(5, h * 0.25);
+      if (two){ chromatid(ctx, x - w * 0.42, y, h, w, col, -0.13, cf); chromatid(ctx, x + w * 0.42, y, h, w, col, 0.13, cf); }
+      else chromatid(ctx, x, y, h, w, col, 0, cf);
+    }
+    function cellBody(ctx, x, y, rx, ry, al){
+      ctx.save(); ctx.globalAlpha = al === undefined ? 1 : al;
+      ctx.shadowColor = "rgba(60,40,70,.16)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+      var g = ctx.createRadialGradient(x - rx * .35, y - ry * .4, Math.min(rx, ry) * .1, x, y, Math.max(rx, ry)); g.addColorStop(0, "#fbf8f6"); g.addColorStop(1, "#e8dde3");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(120,95,120,.6)"; ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore();
+    }
+    function spindle(ctx, x1, x2, y, ry, al){ if (al <= 0) return; ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = "rgba(110,130,160,.5)"; ctx.lineWidth = 1; for (var i = -3; i <= 3; i++){ ctx.beginPath(); ctx.moveTo(x1, y); ctx.quadraticCurveTo((x1 + x2) / 2, y + i * ry * 0.26, x2, y); ctx.stroke(); } ctx.restore(); }
+    function sperm(ctx, x, y, t){
+      ctx.save(); ctx.strokeStyle = "#8a6a3a"; ctx.lineWidth = 1.5; ctx.beginPath(); for (var q = 0; q < 24; q++){ var xx = x + 6 + q * 2.2, yy = y + Math.sin(q * 0.6 - t * 14) * 3 * (q / 24); if (q) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke();
+      var g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 7); g.addColorStop(0, "#f8ead0"); g.addColorStop(1, "#b98c4e"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, 7, 5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,80,30,.6)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
     k.draw(function(){
+      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, e = err.value, Gm = ndGametes(e), TG = ndTargets(e);
       c.clear();
-      var e = err.value, W = c.W, ctx = c.ctx;
-      var G = e === "0" ? [[RED], [BLU], [RED], [BLU]] : e === "1" ? [[RED, BLU], [RED, BLU], [], []] : [[RED, RED], [], [BLU], [BLU]];
-      if (e === "1") G = [[RED, BLU], [], [RED, BLU], []];
-      if (e === "2") G = [[RED, RED], [], [BLU], [BLU]];
-      if (e === "0") G = [[RED], [RED], [BLU], [BLU]];
-      var gx = W / 5, i;
-      S.draw.text(c, "Les 4 gamètes de la mère (chromosome 21 : maternel en rouge, paternel en bleu)", 10, 16, {align: "left", size: 12, color: pal.grey});
-      for (i = 0; i < 4; i++){
-        var cx = gx * (i + 0.75) + 10, cy = 62;
-        B5.circ(c, cx, cy, 30, "#faf7ff", G[i].length === 1 ? pal.violet : pal.red, 2);
-        G[i].forEach(function(col, j){ chrom(c, cx + (j - (G[i].length - 1) / 2) * 14, cy, 38, [{top: col, bot: col}], 1.2); });
-        S.draw.text(c, G[i].length + " copie" + (G[i].length > 1 ? "s" : ""), cx, cy + 46, {size: 12, color: G[i].length === 1 ? pal.green : pal.red});
+      var FH = Math.round(H * 0.62); G.ry0 = FH + 4;
+      var bg = ctx.createLinearGradient(0, 0, 0, FH); bg.addColorStop(0, "#faf8fb"); bg.addColorStop(1, "#efeaf2"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, FH);
+      var cy = FH * 0.5, R0 = Math.min(W * 0.24, FH * 0.33), R1 = R0 * 0.7, R2 = R0 * 0.42;
+      var xL = W / 2 - W * 0.22, xR = W / 2 + W * 0.22, gx = [xL - W * 0.11, xL + W * 0.11, xR - W * 0.11, xR + W * 0.11];
+      var h21 = Math.max(16, R0 * 0.3), hA = h21 * 1.4, t = tf, CF21 = 0.25, CFA = 0.45;
+      var p1 = sm((t - 1.4) / 1.8), cut1 = sm((t - 3.0) / 1.0), p2 = sm((t - 4.6) / 1.6), cut2 = sm((t - 6.0) / 0.8), fz = sm((t - 8.2) / 1.6), zz = sm((t - 9.8) / 0.8);
+      var title, sub;
+      if (t < 1.4){ title = "Méiose I"; sub = "les chromosomes homologues sont appariés au centre"; }
+      else if (t < 4.0){ title = "Méiose I"; sub = e === "1" ? "les deux chromosomes 21 ne se séparent pas" : "chaque chromosome part vers un pôle"; }
+      else if (t < 6.8){ title = "Méiose II"; sub = e === "2" ? "les chromatides d'un chromosome 21 ne se séparent pas" : "les chromatides sœurs se séparent"; }
+      else if (t < 8.2){ title = "4 cellules haploïdes"; sub = "compte les chromosomes 21 de chaque cellule"; }
+      else { title = "Fécondation"; sub = "par des spermatozoïdes normaux (21 orange)"; }
+      D.text(c, title, 12, 17, {size: 15, color: "#3f1d4d", weight: 900, align: "left"});
+      D.text(c, sub, 12, 35, {size: 12, color: (sub.indexOf("ne se sépar") > 0) ? "#a8200f" : "#2c3a4e", weight: 800, align: "left"});
+      var ndLab = null;
+      if (t < 4.0){
+        var rx = R0 * (1 + 0.35 * p1), ry = R0 * (1 - 0.12 * p1);
+        if (cut1 < 0.02) cellBody(ctx, W / 2, cy, rx, ry);
+        else { var dx = lerp(rx * 0.5, W * 0.22, cut1), rr = lerp(R0 * 0.82, R1, cut1); cellBody(ctx, W / 2 - dx, cy, rr, rr); cellBody(ctx, W / 2 + dx, cy, rr, rr); }
+        spindle(ctx, W / 2 - rx * 0.8, W / 2 + rx * 0.8, cy, ry, 1 - cut1);
+        var dxs = cut1 > 0.02 ? lerp(rx * 0.5, W * 0.22, cut1) : (rx * 0.5) * p1;
+        var redX = W / 2 - h21 * 0.5 - dxs, bluX = e === "1" ? W / 2 + h21 * 0.5 - dxs : W / 2 + h21 * 0.5 + dxs;
+        chromo(ctx, redX, cy - R0 * 0.32, h21, RED, true, CF21); chromo(ctx, bluX, cy - R0 * 0.32, h21, BLU, true, CF21);
+        chromo(ctx, W / 2 + hA * 0.4 + dxs, cy + R0 * 0.24, hA, GRN, true, CFA); chromo(ctx, W / 2 - hA * 0.4 - dxs, cy + R0 * 0.24, hA, "#6fae90", true, CFA);
+        if (e === "1" && p1 > 0.3) ndLab = [W / 2 - dxs, cy - R0 * 0.32 - h21 * 0.4];
+      } else {
+        var cells = [{x: xL, c21: e === "1" ? [RED, BLU] : [RED], cA: "#6fae90"}, {x: xR, c21: e === "1" ? [] : [BLU], cA: GRN}];
+        cells.forEach(function(ce, ci){
+          var fadeOf = function(gi){ return t > 8.2 && TG.indexOf(gi) < 0 ? 1 - 0.65 * fz : 1; };
+          if (cut2 < 0.02){ var erx = R1 * (1 + 0.3 * p2); cellBody(ctx, ce.x, cy, erx, R1 * (1 - 0.1 * p2)); spindle(ctx, ce.x - erx * 0.78, ce.x + erx * 0.78, cy, R1, p2 > 0 ? 1 : 0.5); }
+          else { var dd = lerp(R1 * 0.6, W * 0.11, cut2), r2 = lerp(R1 * 0.75, R2, cut2);
+            [-1, 1].forEach(function(s){ var gi = ci * 2 + (s > 0 ? 1 : 0), big = TG.indexOf(gi) >= 0 ? 1 + 0.22 * zz : 1; cellBody(ctx, ce.x + s * dd, cy, r2 * big, r2 * big, fadeOf(gi)); }); }
+          var sepd = cut2 > 0.02 ? lerp(R1 * 0.6, W * 0.11, cut2) : (R1 * 0.55) * p2;
+          function place(col, idx, nTot, yy, h, cf){
+            var xo = (idx - (nTot - 1) / 2) * (h * 0.55);
+            if (p2 < 0.02 && cut2 < 0.02){ chromo(ctx, ce.x + xo, yy, h, col, true, cf); return; }
+            var nondis = e === "2" && col === RED, gL = ci * 2, gR = nondis ? ci * 2 : ci * 2 + 1;
+            ctx.save(); ctx.globalAlpha = fadeOf(gL); chromo(ctx, ce.x - sepd + xo - (nondis ? h * 0.18 : 0), yy, h, col, false, cf); ctx.restore();
+            ctx.save(); ctx.globalAlpha = fadeOf(gR); chromo(ctx, ce.x + (nondis ? -sepd : sepd) + xo + (nondis ? h * 0.18 : 0), yy, h, col, false, cf); ctx.restore();
+          }
+          ce.c21.forEach(function(col, j){ place(col, j, ce.c21.length, cy - R1 * 0.3, h21, CF21); });
+          place(ce.cA, 0, 1, cy + R1 * 0.28, hA, CFA);
+          if (e === "2" && ci === 0 && p2 > 0.3 && t < 8.2) ndLab = [ce.x - sepd, cy - R1 * 0.3 - h21 * 0.4];
+        });
+        /* nombre de chromosomes 21 sous chaque cellule */
+        if (t >= 6.6 && t < 9.8){
+          var ba = sm((t - 6.6) / 0.6);
+          for (var i = 0; i < 4; i++){ var n21 = Gm[i].length, colB = n21 === 1 ? "#1d6a4f" : n21 === 2 ? "#a8200f" : "#4a5668";
+            ctx.save(); ctx.globalAlpha = ba * (t > 8.2 && TG.indexOf(i) < 0 ? 0.4 : 1); D.text(c, String(n21), gx[i], cy + R2 + 20, {size: 20, color: colB, weight: 900}); D.text(c, "chr. 21", gx[i], cy + R2 + 37, {size: 11, color: colB, weight: 800}); ctx.restore(); }
+        }
+        /* fécondation : un spermatozoïde par gamète choisi ; il apporte un chromosome 21 (orange) et un vert */
+        if (t >= 8.2){
+          TG.forEach(function(gi, q){
+            var X = gx[gi];
+            if (t < 9.8){ var u = sm((t - 8.2) / 1.5), sx = lerp(W + 20 + q * 60, X + R2 * 0.95, u), sy2 = cy - R2 * (q ? -0.1 : 0.2); sperm(ctx, sx, sy2, t); }
+            else {
+              ctx.save(); ctx.globalAlpha = zz; chromo(ctx, X + R2 * 0.62, cy - R1 * 0.3, h21, SPZ, false, CF21); chromo(ctx, X + R2 * 0.62, cy + R1 * 0.28, hA, GRN, false, CFA); ctx.restore();
+              var nz = Gm[gi].length + 1, tot = 45 + nz;
+              ctx.save(); ctx.globalAlpha = zz;
+              var lx = Math.max(ph ? 82 : 100, Math.min(W - (ph ? 82 : 100), X));
+              if (nz === 3){ D.text(c, "47 chromosomes", lx, cy - R2 * 1.3 - 34, {size: ph ? 18 : 20, color: "#13233a", weight: 900}); D.text(c, "trisomie 21", lx, cy - R2 * 1.3 - 14, {size: ph ? 13 : 14, color: "#a8200f", weight: 900}); }
+              else if (nz === 1){ D.text(c, "45 chromosomes", lx, cy + R2 * 1.3 + 22, {size: ph ? 18 : 20, color: "#13233a", weight: 900}); D.text(c, "monosomie 21 · non viable", lx, cy + R2 * 1.3 + 42, {size: ph ? 13 : 14, color: "#a8200f", weight: 900}); }
+              else { D.text(c, "46 chromosomes", lx, cy - R2 * 1.3 - 18, {size: 18, color: "#1d6a4f", weight: 900}); D.text(c, "cellule-œuf normale", lx, cy - R2 * 1.3 + 2, {size: 12, color: "#1d6a4f", weight: 800}); }
+              ctx.restore();
+            }
+          });
+        }
       }
-      S.draw.text(c, "Fécondation par un spermatozoïde normal (1 copie)", 10, 138, {align: "left", size: 12, color: pal.grey});
-      for (i = 0; i < 4; i++){
-        var cx2 = gx * (i + 0.75) + 10, n2 = G[i].length + 1;
-        var txt = n2 === 2 ? "normal" : n2 === 3 ? "trisomie 21" : "monosomie 21";
-        var colr = n2 === 2 ? pal.green : n2 === 3 ? pal.red : pal.grey;
-        B5.rect(c, cx2 - 47, 150, 94, 34, n2 === 2 ? "#e6f3ec" : n2 === 3 ? "#fde3d6" : "#eceff3", colr, 1.5);
-        S.draw.text(c, (n2 === 2 ? 46 : n2 === 3 ? 47 : 45) + " chr.", cx2, 162, {size: 12, color: colr}); S.draw.text(c, txt, cx2, 177, {size: 12, color: colr});
-      }
-      B5.wrap(c, e === "0" ? "Sans erreur, les 4 gamètes sont normaux." : e === "1" ? "Méiose I : 2 gamètes à 2 copies différentes (maternelle + paternelle), 2 gamètes sans chromosome 21." : "Méiose II : 1 gamète à 2 copies identiques, 1 gamète sans copie, 2 gamètes normaux.", 10, 208, W - 20, 16, {size: 12});
-      var bad = e === "0" ? 0 : e === "1" ? 4 : 2, z3 = e === "0" ? 0 : e === "1" ? 2 : 1, z1 = e === "0" ? 0 : e === "1" ? 2 : 1;
-      var rk = riskAge(age.value), rkr = rk < 200 ? Math.round(rk / 5) * 5 : Math.round(rk / 10) * 10;
-      ro.set(0, e === "0" ? "1 + 1 + 1 + 1" : e === "1" ? "2 + 2 + 0 + 0" : "2 + 0 + 1 + 1"); ro.set(1, bad + " sur 4"); ro.set(2, z3 + " trisomie, " + z1 + " monosomie");
-      ro.set(3, "≈ 1 sur " + S.fmt(rkr, 0) + " (" + S.fmt(100 / rk, 2) + " %)");
-      nt.set("À " + age.value + " ans : environ 1 naissance sur " + S.fmt(Math.round(rk / 10) * 10, 0) + " avec trisomie 21 (ordre de grandeur) ; à 20 ans : 1 sur 1 667 ; à 45 ans : 1 sur 30. Les gamètes à 3 copies n'existent pas : l'erreur donne 0 ou 2 copies.", "ok");
+      /* étiquette « non-disjonction » au-dessus de la cellule, avec ligne de rappel */
+      if (ndLab){ var lyy = 60, lxx = Math.max(70, Math.min(W - 70, ndLab[0])); D.line(c, lxx, lyy + 8, ndLab[0], ndLab[1] - 6, "#a8200f", 1); D.label(c, "non-disjonction", lxx, lyy, {size: 12, color: "#a8200f", fill: "#ffffff"}); }
+      /* légende */
+      var leg = [[RED, "chromosomes 21 de la mère (rouge, bleu)", BLU], [SPZ, "chromosome 21 du père (orange)"], [GRN, "une autre paire (vert)"]], lx2 = 12, ly2 = FH - 52;
+      ctx.font = "700 11px Mulish, system-ui, sans-serif";
+      leg.forEach(function(l){ var tw = ctx.measureText(l[1]).width + (l[2] ? 22 : 12); if (lx2 + tw + 14 > W - 8){ lx2 = 12; ly2 += 16; } ctx.fillStyle = l[0]; D.rrect(c, lx2, ly2 - 6, 6, 12, 3); ctx.fill(); if (l[2]){ ctx.fillStyle = l[2]; D.rrect(c, lx2 + 9, ly2 - 6, 6, 12, 3); ctx.fill(); } D.text(c, l[1], lx2 + (l[2] ? 20 : 11), ly2, {size: 11, color: "#2c3a4e", weight: 700, align: "left"}); lx2 += tw + 18; });
+      /* barre du film */
+      var bx0 = 12, bx1 = W - 12, by0 = FH - 14; G.bx0 = bx0; G.bx1 = bx1; G.by0 = by0;
+      ctx.fillStyle = "#e1d7e8"; D.rrect(c, bx0, by0 - 3, bx1 - bx0, 6, 3); ctx.fill();
+      ctx.fillStyle = "#7d4a98"; D.rrect(c, bx0, by0 - 3, (bx1 - bx0) * tf / T, 6, 3); ctx.fill();
+      [1.4, 4.0, 6.8, 8.2].forEach(function(m){ var xm = bx0 + (bx1 - bx0) * m / T; ctx.fillStyle = "#fff"; ctx.fillRect(xm - 1, by0 - 3, 2, 6); });
+      B5.circ(c, bx0 + (bx1 - bx0) * tf / T, by0, 7, "#fff", "#7d4a98", 2.5);
+      /* ---------- risque selon l'âge (courbe lissée) ---------- */
+      var ry0 = FH + 6;
+      ctx.fillStyle = "#fbfcfe"; ctx.fillRect(0, ry0, W, H - ry0); ctx.fillStyle = "#e3e7ed"; ctx.fillRect(0, ry0 - 1, W, 1);
+      var ax = D.axes(c, {x0: 20, x1: 45, y0: Math.log10(1 / 2000), y1: Math.log10(1 / 20), xl: "âge de la mère (ans) · glisse", stepX: 5, stepY: 10, t: ry0 + 26, b: 34, l: 58, r: 16});
+      G.ax = ax;
+      D.text(c, "trisomie 21 à la naissance (échelle logarithmique)", 12, ry0 + 12, {size: 11, color: "#2c3a4e", weight: 800, align: "left"});
+      [[1 / 1000, "1/1 000"], [1 / 100, "1/100"], [1 / 30, "1/30"]].forEach(function(v){ var y = ax.Y(Math.log10(v[0])); D.line(c, ax.L, y, ax.R, y, "#eef1f5", 1); D.text(c, v[1], ax.L - 6, y, {size: 11, color: "#4a5668", weight: 700, align: "right"}); });
+      var pts = []; for (var a = 20; a <= 45.001; a += 0.25) pts.push([a, Math.log10(1 / riskAge(a))]);
+      D.area(c, ax, function(x){ return Math.log10(1 / riskAge(x)); }, 20, age.value, "#a8200f", 0.1, Math.log10(1 / 2000));
+      B5.poly(c, ax, pts, "#a8200f", 2.6);
+      var rk = riskAge(age.value), rkr = rk < 200 ? Math.round(rk / 5) * 5 : Math.round(rk / 10) * 10, ya = ax.Y(Math.log10(1 / rk)), xa = ax.X(age.value);
+      var grp = function(n){ return S.fmt(n, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+      D.line(c, xa, ax.T, xa, ax.B, "#13233a", 1.2, [4, 4]); B5.circ(c, xa, ya, 5, "#a8200f", "#fff", 1.5);
+      D.label(c, age.value + " ans : ≈ 1 sur " + grp(rkr), Math.max(ax.L + 70, Math.min(ax.R - 70, xa)), Math.max(ax.T + 10, ya - 20), {size: 12, color: "#a8200f", fill: "rgba(255,255,255,.95)"});
+      /* lectures */
+      var bad = e === "0" ? 0 : e === "1" ? 4 : 2;
+      ro.set(0, Gm.map(function(g){ return g.length; }).join(" · ")); ro.set(1, bad + " sur 4");
+      ro.set(2, e === "0" ? "46 (normale)" : "47 (trisomie 21) ou 45 (monosomie)");
+      ro.set(3, "≈ 1 sur " + grp(rkr) + " (" + S.fmt(100 / rk, 2) + " %)");
+      nt.set((e === "0" ? "Méiose sans erreur → 2 chromosomes 21 dans la cellule-œuf → 46 chromosomes." : (e === "1" ? "Méiose I ratée" : "Méiose II ratée") + " → 3 chromosomes 21 → trisomie 21 (ou 1 seul : monosomie, non viable).") + " À " + age.value + " ans : 1 sur " + grp(rkr) + ".", e === "0" ? "ok" : "warn");
     });
   }
 });

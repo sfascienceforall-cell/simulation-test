@@ -82,63 +82,164 @@ var LV = {
   3:{cat:["Na","K","Mg","Ca","Al","Zn","Cu","Fe2","Fe3","NH4"], an:["Cl","O","S","OH","NO3","SO4","CO3","PO4","HCO3"]}
 };
 SFA.sim({
-  id:"c3-c08-quiz", ch:"c08", tag:"Jeu",
+  id:"c3-c08-quiz", ch:"c08", tag:"Exploration",
   titre:"Du nom à la formule : entraînement progressif",
-  resume:"Trois niveaux : formules de composés simples, avec ions polyatomiques, puis avec fer et cuivre. Score et explication à chaque réponse.",
-  but:"Lis la question, choisis la bonne réponse dans la liste et valide. L'explication détaille l'équilibre des charges. Monte de niveau quand tu es à l'aise.",
-  aRetenir:"Méthode en 3 étapes : 1) écrire les ions avec leurs charges ; 2) trouver le plus petit nombre d'ions de chaque sorte qui rend la somme des charges nulle ; 3) écrire la formule (cation d'abord, parenthèses si ion polyatomique répété). Dans l'autre sens : lire l'anion (-ure, -ate, hydroxyde, oxyde), puis le cation.",
-  piege:"Les erreurs fréquentes sont proposées parmi les réponses : indices inversés, parenthèses oubliées, charges non équilibrées (formule 1 pour 1 par réflexe). Chlorure ≠ chlorate : -ure = anion simple (Cl⁻), -ate = anion avec oxygène.",
-  build:function(k,S){
-    var c = k.canvas(210);
-    var lv = k.seg("Niveau", [[1,"1 · ions simples"],[2,"2 · polyatomiques"],[3,"3 · Fe, Cu…"]], 1, function(){ next(); });
-    var ch = k.select("Ta réponse", [["","— choisis —"]], "");
-    var ro = k.readouts(["Score","Série en cours","Questions"]);
-    var nt = k.note("","");
-    var Q=null, score=0, streak=0, nq=0, answered=false;
-    function optsFor(q){
-      var out=[q.ans], c0=q.ck, a0=q.ak, r=q.r, set={};
-      set[q.ans]=1;
-      function add(x){ if(x&&!set[x]){ set[x]=1; out.push(x); } }
-      if(q.dir==="f"){
-        var cs=CAT[c0][0], as=AN[a0][0];
-        add(((r.m>1?(CAT[c0][3]?"("+cs+")":cs)+sub(r.m):cs))+((r.n>1?(AN[a0][3]?"("+as+")":as)+sub(r.n):as)));   /* indices inversés */
-        add(cs+as);                                                                                              /* 1 pour 1 par réflexe */
-        if(AN[a0][3]&&r.m>1) add(cs+sub(r.n)+as+sub(r.m));                                                       /* parenthèses oubliées */
-        else add(cs+(r.n>1?sub(r.n+1):"")+as);
-        if(r.qc>1||r.qa>1) add(cs+sub(r.qc)+as+sub(r.qa)); else add(cs+as+sub(2));                                                                          /* charges en indices */
-        add(cs+sub(r.m+1)+as); add(cs+sub(r.n+1)+as+sub(r.m+1));
-      } else {
-        var names=[]; Object.keys(AN).forEach(function(x){ if(LV[lv.value].an.indexOf(x)>=0&&x!==a0) names.push(build(c0,x).nom); }); Object.keys(CAT).forEach(function(x){ if(LV[lv.value].cat.indexOf(x)>=0&&x!==c0) names.push(build(x,a0).nom); });
-        shuffle(names).forEach(function(x){ if(out.length<4) add(x); });
-      }
-      return shuffle(out.slice(0,5));
-    }
-    function next(){
-      var L=LV[lv.value], ck=L.cat[rnd(L.cat.length)], ak=L.an[rnd(L.an.length)], r=build(ck,ak), dir=(lv.value>1&&Math.random()<0.4)?"n":"f";
-      Q={ck:ck,ak:ak,r:r,dir:dir,ans:dir==="f"?r.f:r.nom};
-      var op=optsFor(Q); var s=ch.el; s.innerHTML=""; var o0=document.createElement("option"); o0.value=""; o0.textContent="— choisis —"; s.appendChild(o0);
-      op.forEach(function(x){ var o=document.createElement("option"); o.value=x; o.textContent=x; s.appendChild(o); }); s.value="";
-      answered=false; nt.set("Choisis une réponse puis clique sur « Valider ».",""); k.redraw();
-    }
-    k.button("Valider", function(){
-      if(answered||!ch.value) return; answered=true; nq++;
-      var ok=ch.value===Q.ans, C=CAT[Q.ck], A=AN[Q.ak], r=Q.r;
-      if(ok){ score++; streak++; } else streak=0;
-      nt.set((ok?"<b>Correct !</b> ":"<b>Pas tout à fait.</b> Bonne réponse : <b>"+Q.ans+"</b>. ")+"Ions : "+C[0]+chg(C[2])+" et "+A[0]+chg(A[2])+". "+r.n+" × (+"+r.qc+") + "+r.m+" × (−"+r.qa+") = 0, donc "+(r.n>1?r.n+" cation(s) ":"1 cation ")+"et "+(r.m>1?r.m+" anions":"1 anion")+" → <b>"+r.f+"</b> ("+r.nom+").", ok?"ok":"warn");
-    }, true);
-    k.button("Question suivante", function(){ next(); });
-    next();
-    k.draw(function(){
-      c.clear(); var W=c.W,H=c.H; CH.bg(c);
-      if(!Q) return;
-      D.panel(c,10,10,W-20,H-20,{shadow:false});
-      D.label(c,"Question "+(nq+(answered?0:1)),16+36,26,{size:11,color:P.grey,align:"center"}); D.label(c,"niveau "+lv.value,W-12-30,26,{size:11,color:P.mat});
-      for(var d=0;d<5;d++) CH.circ(c,W/2-24+d*12,26,4,d<Math.min(5,streak)?P.amber:"#e3e7ed");
-      if(Q.dir==="f"){ T(c,"Quelle est la formule de",W/2,62,{size:14,color:P.grey}); T(c,Q.r.nom+" ?",W/2,104,{size:Math.min(24,(W-50)/(Q.r.nom.length*0.52)),color:P.acc}); }
-      else { T(c,"Quel est le nom de",W/2,62,{size:14,color:P.grey}); T(c,Q.r.f+" ?",W/2,112,{size:34,color:P.acc,math:true}); }
-      var ci=CAT[Q.ck], ai=AN[Q.ak]; if(Q.dir==="f"){ CH.ball(c,W/2-70,H-34,11,P.acc,"+",{size:12}); CH.ball(c,W/2+70,H-34,13,P.green,"−",{size:14}); D.text(c,"cation  +  anion",W/2,H-34,{size:11.5,color:P.grey}); }
-      ro.set(0,score+" / "+nq); ro.set(1,String(streak)); ro.set(2,String(nq));
+  resume:"Un flacon de la réserve et son étiquette : le nom se découpe en deux ions, les ions se posent en 3D sur le verre de montre jusqu'à ce que les charges s'annulent, puis la formule s'écrit sur l'étiquette. Trois niveaux, dans les deux sens.",
+  but:"Choisis un niveau et un composé (ou laisse les flacons défiler). Suis les trois étapes affichées en haut : 1) le nom donne les deux ions et leurs charges, 2) on ajoute des ions jusqu'à ce que la somme des charges soit nulle, 3) la formule s'écrit sur l'étiquette. En sens « formule → nom », on part de la formule et on retrouve le nom. Fais tourner les ions à la souris.",
+  aRetenir:"Méthode en 3 étapes : 1) écrire les ions avec leurs charges ; 2) trouver le plus petit nombre d'ions de chaque sorte qui rend la somme des charges nulle ; 3) écrire la formule (cation d'abord, parenthèses si un ion polyatomique est répété). Dans l'autre sens : lire l'anion (-ure, -ate, hydroxyde, oxyde), puis le cation.",
+  piege:"Erreurs fréquentes : indices inversés, parenthèses oubliées (Ca(OH)₂ et non CaOH₂), charges non équilibrées (formule 1 pour 1 par réflexe). Chlorure ≠ chlorate : -ure = anion sans oxygène (Cl⁻), -ate = anion avec oxygène (NO₃⁻, SO₄²⁻). L'ion hydroxyde s'écrit HO⁻, mais OH dans les formules (NaOH).",
+  build:function(k, S){
+    var c = k.canvas(480); V3.safe(c.ctx);
+    adaptH(c, function(w){ return w < 460 ? 600 : 490; });
+    var st = {t:0, ph:0, auto:true, v:{a:0, b:.78, k:.05, bmin:.2, bmax:1, user:0}, hold:0, i:0, sc:20};
+    function user(){ if (st.auto){ st.auto = false; autoT.set(false); } }
+    /* composés qui n'existent pas (ou pas à l'état solide) : retirés des listes */
+    var NONE = {"NH4+O":1, "NH4+OH":1, "Ag+OH":1, "Fe3+CO3":1, "Al+CO3":1, "Fe3+HCO3":1, "Al+HCO3":1};
+    function list(){ var L = LV[lv.value], out = []; L.cat.forEach(function(ck){ L.an.forEach(function(ak){ if (!NONE[ck + "+" + ak]) out.push([ck, ak]); }); }); return out; }
+    /* ordre de défilement : mélangé une fois pour toutes (graine fixe), pour varier cations et anions */
+    var FIRST = {1:["Al", "O"], 2:["Ca", "OH"], 3:["Fe3", "SO4"]};
+    function order(){ var l = list(), r = rnd3(7 + +lv.value * 3); for (var i = l.length - 1; i > 0; i--){ var j = Math.floor(r() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; }
+      var f = FIRST[lv.value], at = 0; l.forEach(function(q, i){ if (q[0] === f[0] && q[1] === f[1]) at = i; }); return l.slice(at).concat(l.slice(0, at)); }
+    var lv = k.seg("Type d'ions", [[1, "simples"], [2, "polyatomiques"], [3, "plusieurs charges (Fe, Cu)"]], 1, function(){ user(); fill(); replay(); });
+    var sens = k.seg("Sens", [["f", "nom → formule"], ["n", "formule → nom"]], "f", function(){ user(); replay(); });
+    var cmp = k.select("Composé", [["0", "…"]], "0", function(){ user(); st.i = +cmp.value; replay(); });
+    k.button("Rejouer les étapes", function(){ user(); replay(); }, true);
+    k.button("Composé suivant", function(){ user(); st.i = (st.i + 1) % st.ord.length; cmp.set(String(st.i)); replay(); });
+    var autoT = k.toggle("Faire défiler les flacons", true, function(v){ st.auto = v; st.hold = 0; });
+    var ro = k.readouts(["Ions", "Neutralité", "Formule", "Nom"]);
+    var nt = k.note("", "");
+    function fill(){ st.ord = order(); var el = cmp.el; el.innerHTML = ""; st.ord.forEach(function(p, i){ var o = document.createElement("option"); o.value = i; o.textContent = build(p[0], p[1]).nom; el.appendChild(o); }); st.i = 0; cmp.set("0"); }
+    function replay(){ st.ph = 0; st.hold = 0; }
+    fill();
+    function sgn(q){ return q > 0 ? "+" + q : q < 0 ? "−" + (-q) : "0"; }
+    function ionTxt(ak){ return ak === "OH" ? "HO⁻" : AN[ak][0] + chg(AN[ak][2]); }
+    function catTxt(ck){ return CAT[ck][0] + chg(CAT[ck][2]); }
+    function geo(ck, ak){ return [V3.ion({s:ck === "Fe2" || ck === "Fe3" ? "Fe" : ck}), V3.ion({s:ak})]; }
+    /* chronologie : 0-1 lecture ; 1-2,2 étape 1 ; 2,2-… étape 2 (un ion toutes les 0,55 s) ; puis étape 3 */
+    function times(r){ var extra = (r.n - 1) + (r.m - 1); var t2 = 1.9, t3 = t2 + .4 + extra * .55 + .5; return {t1:.15, t2:t2, t3:t3, end:t3 + 1.4, extra:extra}; }
+    c.pointer(function(type, p){ if (type === "move"){ c.cv.style.cursor = "grab"; return; } V3.orbit(st.v, type, p); });
+    var lp = k.loop(function(dt){
+      st.t += dt; st.ph += dt;
+      if (st.v.user > 0) st.v.user -= dt; else if (st.v.lx == null) st.v.a = .3 * Math.sin(st.t * .4);
+      var p = st.ord[st.i], r = build(p[0], p[1]), T0 = times(r);
+      if (st.ph > T0.end && st.auto){ st.hold += dt; if (st.hold > 3){ st.hold = 0; st.i = (st.i + 1) % st.ord.length; cmp.set(String(st.i)); st.ph = 0; } }
+      k.redraw();
     });
+    /* flacon et verre de montre forment un groupe centré dans le cadre, quelle que soit la largeur */
+    function lay(){ var W = c.W, H = c.H, mob = W < 460, yB = mob ? H - 96 : H - 44;
+      var bw = mob ? W * .4 : Math.min(210, W * .38), tw = mob ? W * .54 : Math.min(320, W * .54), gap = mob ? W * .02 : Math.max(16, W * .035), x0 = (W - bw - gap - tw) / 2, bh = 290;
+      return {W:W, H:H, mob:mob, yB:yB, steps:{x:10, y:8, w:W - 20, h:mob ? 96 : 84}, bot:{x:x0, w:bw, h:bh}, capY:yB - bh - 22, tray:{cx:x0 + bw + gap + tw / 2, w:tw}}; }
+    /* nombre d'ions visibles au temps ph */
+    /* instants d'apparition de chaque ion : un de chaque à l'étape 1, puis on complète le côté le moins chargé */
+    function births(r, T0){
+      var b = [[0], [.25]], nc = 1, na = 1, e = 0;
+      while (nc < r.n || na < r.m){ var tt = T0.t2 + .4 + e * .55; e++; if ((nc * r.qc <= na * r.qa && nc < r.n) || na >= r.m){ nc++; b[0].push(tt); } else { na++; b[1].push(tt); } }
+      return b;
+    }
+    function shown(r, T0){ var b = births(r, T0); return [b[0].filter(function(t){ return st.ph >= t; }).length, b[1].filter(function(t){ return st.ph >= t; }).length]; }
+    function bottle(ctx, L, r, p, T0){
+      var b = L.bot, x = b.x, w = b.w, h = b.h, yb = L.yB, top = yb - h, cx = x + w / 2;
+      V3.shadow(ctx, cx, yb + 2, w * .55, 7, .35);
+      /* verre brun */
+      var g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#3b2210"); g.addColorStop(.28, "#8a5526"); g.addColorStop(.5, "#6b3d18"); g.addColorStop(1, "#2c180a");
+      var sh = h * .2, neck = w * .36;
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - neck / 2, top + 22); ctx.lineTo(cx - neck / 2, top + sh); ctx.quadraticCurveTo(x, top + sh + 6, x, top + sh + 40); ctx.lineTo(x, yb - 12); ctx.quadraticCurveTo(x, yb, x + 12, yb); ctx.lineTo(x + w - 12, yb); ctx.quadraticCurveTo(x + w, yb, x + w, yb - 12); ctx.lineTo(x + w, top + sh + 40); ctx.quadraticCurveTo(x + w, top + sh + 6, cx + neck / 2, top + sh); ctx.lineTo(cx + neck / 2, top + 22); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.22)"; C4rr(ctx, x + w * .1, top + sh + 30, w * .07, h * .6, 6); ctx.fill();
+      /* bouchon rodé */
+      var gs = ctx.createLinearGradient(cx - neck / 2, 0, cx + neck / 2, 0); gs.addColorStop(0, "#b9c3cf"); gs.addColorStop(.45, "#f4f7fa"); gs.addColorStop(1, "#8f9aa8");
+      ctx.fillStyle = gs; C4rr(ctx, cx - neck / 2 - 2, top + 8, neck + 4, 18, 4); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx, top + 8, neck * .42, 9, 0, Math.PI, 0); ctx.fill();
+      /* étiquette */
+      var lx = x + 10, lw = w - 20, ly = top + sh + 46, lh = h - sh - 64;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 4; ctx.fillStyle = "#fbf8f0"; C4rr(ctx, lx, ly, lw, lh, 6); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = "#c0321d"; ctx.lineWidth = 2; C4rr(ctx, lx + 4, ly + 4, lw - 8, lh - 8, 4); ctx.stroke();
+      return {lx:lx, lw:lw, ly:ly, lh:lh, cx:cx};
+    }
+    /* texte sur plusieurs lignes, centré ; renvoie la hauteur */
+    function wrapC(txt, x, y, maxW, size, col, wt){ var ctx = c.ctx; ctx.save(); ctx.font = (wt || 800) + " " + size + "px Mulish, system-ui, sans-serif"; var words = txt.split(" "), lines = [], cur = ""; words.forEach(function(wd){ var t = cur ? cur + " " + wd : wd; if (cur && ctx.measureText(t).width > maxW){ lines.push(cur); cur = wd; } else cur = t; }); if (cur) lines.push(cur); ctx.restore(); lines.forEach(function(l, i){ T(c, l, x, y + i * size * 1.25, {size:size, color:col, weight:wt || 800}); }); return lines.length * size * 1.25; }
+    k.draw(function(){
+      var L = lay(), ctx = c.ctx, W = L.W, H = L.H, p = st.ord[st.i], ck = p[0], ak = p[1], r = build(ck, ak), T0 = times(r), C = CAT[ck], A = AN[ak], dir = sens.value;
+      var ns = shown(r, T0), step = st.ph < T0.t1 ? 0 : st.ph < T0.t2 ? 1 : st.ph < T0.t3 ? 2 : 3, G = geo(ck, ak);
+      c.clear();
+      /* réserve du labo : mur, étagère au fond, paillasse */
+      var gw = ctx.createLinearGradient(0, 0, 0, L.yB); gw.addColorStop(0, "#f1f4f8"); gw.addColorStop(1, "#dbe3ec"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, L.yB);
+      var shY = L.steps.y + L.steps.h + 64; var gsh = ctx.createLinearGradient(0, shY, 0, shY + 10); gsh.addColorStop(0, "#c9a57a"); gsh.addColorStop(1, "#8f6a43"); ctx.fillStyle = gsh; ctx.fillRect(0, shY, W, 10);
+      var rr0 = rnd3(9); for (var fI = 0; fI < 9; fI++){ var fx = 20 + fI * (W - 40) / 8 + (rr0() - .5) * 10, fh = 34 + rr0() * 16, fw = 18 + rr0() * 8; ctx.fillStyle = fI % 3 ? "rgba(110,70,35,.32)" : "rgba(80,110,140,.28)"; C4rr(ctx, fx - fw / 2, shY - fh, fw, fh, 4); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(fx - fw / 2 + 3, shY - fh * .6, fw - 6, fh * .3); }
+      var gb = ctx.createLinearGradient(0, L.yB, 0, H); gb.addColorStop(0, "#5b6778"); gb.addColorStop(.12, "#3f4a5b"); gb.addColorStop(1, "#232b37"); ctx.fillStyle = gb; ctx.fillRect(0, L.yB, W, H - L.yB); ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(0, L.yB, W, 1.5);
+      /* ---- les trois étapes ---- */
+      var sp = L.steps; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = "#26303f"; C4rr(ctx, sp.x, sp.y, sp.w, sp.h, 10); ctx.fill(); ctx.restore();
+      var ionsL = catTxt(ck) + " et " + ionTxt(ak), neuL = r.n + " × (+" + r.qc + ") + " + r.m + " × (−" + r.qa + ") = 0", fL = dir === "f" ? "formule : " + r.f : "nom : " + r.nom;
+      var lines = [["1", "les ions : " + ionsL], ["2", "neutralité : " + neuL], ["3", fL]], lh = (sp.h - 12) / 3;
+      lines.forEach(function(l, i){ var y = sp.y + 6 + lh * (i + .5), on = step === i + 1 || (step === 0 && i === 0), past = step > i + 1, col = past ? "#c9d3df" : on ? "#ffd27a" : "#6f7d90";
+        V3.ball(ctx, sp.x + 18, y, 9, on ? "#d18a1a" : "#4a5568"); T(c, l[0], sp.x + 18, y + .5, {size:12, color:"#fff", weight:800});
+        var txt = past ? l[1] : on ? (i === 1 ? "neutralité : " + ns[0] + " × (+" + r.qc + ") + " + ns[1] + " × (−" + r.qa + ") = " + sgn(ns[0] * r.qc - ns[1] * r.qa) : l[1]) : l[1].split(" : ")[0] + " : …"; T(c, txt, sp.x + 34, y, {size:on ? (L.mob ? 14 : 16) : 13, color:col, weight:800, align:"left"}); });
+      /* ---- flacon et étiquette ---- */
+      var lb = bottle(ctx, L, r, p, T0), lcx = lb.cx, ly = lb.ly + 18, maxW = lb.lw - 24;
+      var showF = dir === "n" || step >= 3, showN = dir === "f" || step >= 3, wr = st.ph >= T0.t3 ? Math.min(1, (st.ph - T0.t3) / .8) : 1;
+      var nameSize = L.mob ? 15 : 17, hN = 0;
+      if (showN){
+        ctx.save(); if (dir === "n" && step >= 3) ctx.globalAlpha = wr;
+        /* le nom, coupé en deux : l'anion (rouge) puis le cation (bleu) */
+        var hl = step >= 1 && step < 3;
+        hN = wrapC(A[1], lcx, ly + 6, maxW, nameSize, "#1f2733");
+        hN += wrapC(C[4], lcx, ly + 6 + hN, maxW, nameSize, "#1f2733");
+        ctx.restore();
+      }
+      var fy = showN ? ly + 6 + hN + (L.mob ? 30 : 40) : ly + lb.lh * .32;
+      if (showF){
+        var fs = Math.min(L.mob ? 34 : 42, maxW / Math.max(2.2, r.f.length * .55));
+        ctx.save(); if (dir === "f") ctx.globalAlpha = wr; T(c, r.f, lcx, fy, {size:fs * .9, color:"#1f2733", weight:800}); ctx.restore();
+      } else if (step >= 2) T(c, "?", lcx, fy, {size:L.mob ? 30 : 36, color:"#8a95a3", weight:800});
+      if (dir === "n" && !showN && step >= 1){
+        /* sens formule → nom : la formule se lit cation puis anion */
+        T(c, "cation : " + C[1], lcx, fy + (L.mob ? 34 : 40), {size:13, color:"#3a4556", weight:700});
+        T(c, "anion : " + A[1], lcx, fy + (L.mob ? 52 : 60), {size:13, color:"#3a4556", weight:700});
+      }
+      /* ---- verre de montre et ions en 3D ---- */
+      var tr = L.tray, tyb = L.yB - 6, tcx = tr.cx, rx = tr.w / 2 - 6, ry = rx * .26;
+      var n = r.n + r.m, items = [], maxR = Math.max(G[0].R, G[1].R), d = maxR * 2 + .6, BT = births(r, T0);
+      /* deux rangées : les cations derrière, côte à côte ; les anions devant, en ligne (places de la formule finale) */
+      var pos = [], dz = maxR * 2 + .5;
+      for (var i0 = 0; i0 < r.n; i0++) pos.push({kind:0, j:i0, p:[(i0 - (r.n - 1) / 2) * d, 0, -dz / 2], i:i0});
+      for (i0 = 0; i0 < r.m; i0++) pos.push({kind:1, j:i0, p:[(i0 - (r.m - 1) / 2) * d, 0, dz / 2], i:r.n + i0});
+      var ext = (Math.max(r.n, r.m) - 1) * d / 2 + maxR + .2, sc0 = Math.min(34 / maxR, rx * .84 / ext, (L.mob ? 190 : 240) / (2 * ext)); /* un ion ne dépasse jamais ~35 px de rayon */
+      st.sc += (sc0 - st.sc) * .15; var sc = st.sc, cyI = tyb - ry - 6;
+      V3.shadow(ctx, tcx, tyb + 2, rx * 1.05, ry * .7, .3);
+      var gG = ctx.createRadialGradient(tcx - rx * .3, tyb - ry, 2, tcx, tyb - ry * .4, rx); gG.addColorStop(0, "rgba(255,255,255,.85)"); gG.addColorStop(1, "rgba(200,215,230,.55)");
+      ctx.fillStyle = gG; ctx.beginPath(); ctx.ellipse(tcx, tyb - ry * .6, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(90,110,135,.6)"; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tcx, tyb - ry * .6, rx * .8, ry * .7, 0, 3.6, 4.6); ctx.stroke();
+      var v = st.v;
+      pos.forEach(function(o){
+        var g = G[o.kind], born = Math.min(1, Math.max(0, (st.ph - BT[o.kind][o.j]) / .35)), lift = (1 - ease(born)) * 3;
+        var base = [o.p[0], g.R * .9 + lift, o.p[2]];
+        var sq = V3.proj([o.p[0], 0, o.p[2]], v, sc, tcx, cyI); V3.shadow(ctx, sq.x, sq.y + 1, g.R * sc * .95, g.R * sc * .3, .22 * born); V3.shadow(ctx, sq.x, sq.y + 1, g.R * sc * .5, g.R * sc * .16, .5 * born); /* ombre de contact */
+        var spin = [o.i * 1.7, o.i * .9];
+        g.atoms.forEach(function(a, j){ var w = V3.spin(a.p, spin[0], spin[1]); items.push({p:V3.proj([base[0] + w[0], base[1] + w[1], base[2] + w[2]], v, sc, tcx, cyI), a:a, al:born}); });
+        g.bonds.forEach(function(bd){ var wa = V3.spin(g.atoms[bd[0]].p, spin[0], spin[1]), wb = V3.spin(g.atoms[bd[1]].p, spin[0], spin[1]); var pa = V3.proj([base[0] + wa[0], base[1] + wa[1], base[2] + wa[2]], v, sc, tcx, cyI), pb = V3.proj([base[0] + wb[0], base[1] + wb[1], base[2] + wb[2]], v, sc, tcx, cyI); items.push({bond:[pa, pb], z:(pa.z + pb.z) / 2 - .05, al:born}); });
+      });
+      items.forEach(function(it){ if (!it.bond) it.z = it.p.z; });
+      items.sort(function(a1, b1){ return a1.z - b1.z; }).forEach(function(it){ if (it.al < .02) return; if (it.bond){ ctx.save(); ctx.globalAlpha = it.al; V3.bond(ctx, it.bond[0], it.bond[1], Math.max(2, sc * .2), "#8d99aa"); ctx.restore(); } else V3.ball(ctx, it.p.x, it.p.y, it.a.r * sc * it.p.s, it.a.col, it.al); });
+      /* compteur de charges au-dessus du verre de montre */
+      if (step >= 1){
+        var plus = ns[0] * r.qc, minus = ns[1] * r.qa, q = plus - minus, cy0 = Math.max(L.steps.y + L.steps.h + 22, L.mob ? L.capY + 34 : 0, cyI - dz / 2 * sc * Math.sin(v.b) - 2.3 * maxR * sc - (L.mob ? 50 : 56));
+        T(c, ns[0] + " × " + catTxt(ck), tcx - 12, cy0, {size:L.mob ? 13 : 15, color:"#1f4b9e", weight:800, align:"right", bg:"rgba(255,255,255,.92)"});
+        T(c, ns[1] + " × " + ionTxt(ak), tcx + 28, cy0, {size:L.mob ? 13 : 15, color:"#c0321d", weight:800, align:"left", bg:"rgba(255,255,255,.92)"});
+        ctx.save(); ctx.font = "800 " + (L.mob ? 13 : 15) + "px Mulish, system-ui, sans-serif"; var wC = ctx.measureText(ns[0] + " × " + catTxt(ck)).width; ctx.restore();
+        V3.ball(ctx, tcx - 12 - wC - 16, cy0, 7, G[0].atoms[0].col); V3.ball(ctx, tcx + 14, cy0, 7, G[1].atoms[0].col);
+        T(c, "charges : +" + plus + " − " + minus + " = " + (q > 0 ? "+" + q : q < 0 ? "−" + (-q) : "0"), tcx, cy0 + (L.mob ? 26 : 30), {size:L.mob ? 15 : 18, color:q === 0 ? "#1d5e47" : "#8a5200", weight:800});
+      }
+      /* ---- étape en cours, répétée en grand au-dessus du flacon ---- */
+      var capT = ["Étape 1 · " + (dir === "f" ? "le nom donne les ions" : "la formule donne les ions"), "Étape 1 · " + (dir === "f" ? "le nom donne les ions" : "la formule donne les ions"), "Étape 2 · on équilibre les charges", "Étape 3 · " + (dir === "f" ? "la formule s'écrit" : "le nom s'écrit")][step];
+      ctx.save(); ctx.font = "800 " + (L.mob ? 14 : 15) + "px Mulish, system-ui, sans-serif"; var capW = ctx.measureText(capT).width + 26; ctx.restore();
+      var capX = Math.max(8 + capW / 2, Math.min(W - 8 - capW / 2, L.bot.x + L.bot.w / 2));
+      ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; ctx.fillStyle = step >= 3 ? "#1d5e47" : "#26303f"; C4rr(ctx, capX - capW / 2, L.capY - 14, capW, 28, 14); ctx.fill(); ctx.restore();
+      T(c, capT, capX, L.capY, {size:L.mob ? 14 : 15, color:step >= 3 ? "#e6f6ec" : "#ffd27a", weight:800});
+      /* ---- lectures ---- */
+      ro.set(0, step >= 1 ? catTxt(ck) + " et " + ionTxt(ak) : "…"); ro.set(1, step >= 3 ? r.n + " × (+" + r.qc + ") + " + r.m + " × (−" + r.qa + ") = 0" : "…"); ro.set(2, dir === "n" || step >= 3 ? r.f : "…"); ro.set(3, dir === "f" || step >= 3 ? r.nom : "…");
+      if (step < 3) nt.set(["Lis le nom (ou la formule) sur l'étiquette du flacon.", dir === "f" ? "Étape 1 : le nom donne les deux ions. Le premier mot désigne l'anion, la suite le cation." : "Étape 1 : la formule donne les deux ions. On lit d'abord le cation, puis l'anion.", "Étape 2 : on ajoute des ions du côté le moins chargé jusqu'à ce que la somme des charges soit nulle.", ""][step], "");
+      else nt.set((dir === "f" ? "Dans « " + r.nom + " », le premier mot désigne l'anion " + ionTxt(ak) + ", la suite le cation " + catTxt(ck) + ". " : "Dans " + r.f + ", on lit d'abord le cation (" + catTxt(ck) + "), puis l'anion (" + ionTxt(ak) + "). ") +
+        "Il faut " + r.n + " cation" + (r.n > 1 ? "s" : "") + " pour " + r.m + " anion" + (r.m > 1 ? "s" : "") + " : " + r.n + " × (+" + r.qc + ") + " + r.m + " × (−" + r.qa + ") = 0, d'où <b>" + r.f + "</b>." + ((r.n > 1 && C[3]) || (r.m > 1 && A[3]) ? " Les parenthèses montrent que l'ion polyatomique est répété." : ""), step >= 3 ? "ok" : "");
+    });
+    lp.play();
   }
 });
 

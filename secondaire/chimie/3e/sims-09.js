@@ -119,37 +119,163 @@ SFA.sim({
 
 /* ---------- 3 · Étalonnage : concentration et conductibilité ---------- */
 SFA.sim({
-  id:"c3-c09-etalonnage", ch:"c09", tag:"Défi",
+  id:"c3-c09-etalonnage", ch:"c09", tag:"Exploration",
   titre:"Conductibilité et concentration : retrouver la concentration d'une solution",
-  resume:"Lis la conductibilité sur la courbe d'étalonnage de l'eau salée pour trouver la concentration inconnue.",
-  but:"Observe la courbe σ = f(c) de l'eau salée. En mode défi, un échantillon inconnu a une conductibilité mesurée : déplace le curseur de concentration jusqu'à ce que la courbe passe par cette valeur.",
-  aRetenir:"Pour des solutions diluées, la conductibilité est proportionnelle à la concentration en ions : si on double la concentration, on double σ (dilution ÷ 2 → σ ÷ 2). Une courbe d'étalonnage permet de retrouver la concentration d'une solution inconnue à partir de sa conductibilité.",
-  piege:"La proportionnalité n'est valable que pour des solutions diluées : à forte concentration, la courbe se tasse (les ions se gênent). Lis toujours sur la courbe expérimentale, pas sur la droite théorique. Les valeurs sont celles d'un modèle d'eau salée à 25 °C (ordre de grandeur).",
-  build:function(k,S){
-    var c = k.canvas(310);
-    var md = k.seg("Mode", [["libre","Libre"],["defi","Échantillon inconnu"]], "libre", function(){ if(md.value==="defi") newSample(); });
-    var cc = k.slider("Concentration en NaCl", 0, 10, 0.25, 4, "g/L");
+  resume:"Une gamme de béchers d'eau salée de 0 à 10 g/L : la sonde du conductimètre les mesure un à un, chaque mesure place un point, la courbe d'étalonnage se trace, puis on mesure une solution inconnue et on lit sa concentration sur la courbe.",
+  but:"Regarde la sonde mesurer la gamme d'étalonnage : chaque bécher donne un point (c ; σ) sur le tableau. Une fois les six points placés, la courbe d'étalonnage se trace. La sonde plonge ensuite dans la solution inconnue : on part de sa conductibilité sur l'axe vertical, on rejoint la courbe, puis on descend lire la concentration. Attrape la sonde (ou clique sur un bécher) pour mesurer toi-même, et choisis la solution inconnue.",
+  aRetenir:"Pour des solutions diluées, la conductibilité est à peu près proportionnelle à la concentration en ions : si on double la concentration, σ double à peu près, aux faibles concentrations (quelques g/L) ; une dilution par 2 divise σ par 2 environ. Une courbe d'étalonnage, tracée avec des solutions de concentrations connues (la gamme d'étalonnage), permet de retrouver la concentration d'une solution inconnue à partir de sa conductibilité mesurée.",
+  piege:"La proportionnalité n'est valable que pour des solutions diluées : à forte concentration, la courbe se tasse (les ions se gênent). Lis toujours sur la courbe tracée avec la gamme, pas sur la droite théorique. La mesure ne vaut qu'à l'intérieur de la gamme : une solution plus concentrée que le dernier étalon doit d'abord être diluée. Les valeurs sont celles d'un modèle d'eau salée à 25 °C (ordre de grandeur), en mS/cm : 1 mS/cm = 0,1 S/m.",
+  build:function(k, S){
+    var c = k.canvas(520); V3.safe(c.ctx);
+    adaptH(c, function(w){ return w < 460 ? 600 : 520; });
+    var STD = [0, 2, 4, 6, 8, 10];
+    var UNK = [["serum", "sérum physiologique", 9], ["A", "eau salée A", 3.5], ["B", "eau salée B", 6.4]];
+    function sg(x){ return sigma("nacl", x); }
+    /* lecture inverse sur la courbe : σ = 0,002 + 2,0 c (1 − 0,0135 c) */
+    function cOf(s){ var a = 2 * .0135, d = 4 - 4 * a * (s - .002); return d < 0 ? NaN : (2 - Math.sqrt(d)) / (2 * a); }
+    var st = {auto:true, t:0, at:-1, probe:null, from:null, ft:1, target:-1, carry:false, disp:.002, lastAt:-1, dip:0, pts:[0, 1, 2], curve:0, read:0, tt:.5, seq:0, done:0, ui:0};
+    function user(){ if (st.auto){ st.auto = false; tourT.set(false); } }
+    var un = k.select("Solution inconnue", UNK.map(function(u, i){ return [i, u[1]]; }), 0, function(){ user(); st.read = 0; });
+    var tourT = k.toggle("Visite automatique de la sonde", true, function(v){ st.auto = v; st.tt = 0; });
     var rd = k.toggle("Montrer la droite de proportionnalité", false);
-    var ro = k.readouts(["σ à cette concentration","σ de l'échantillon","Écart"]);
-    var nt = k.note("","");
-    var truth=5;
-    function newSample(){ truth=Math.round((1.5+Math.random()*7)*4)/4; if(Math.abs(truth-cc.value)<0.5) truth+=1; }
-    k.button("Nouvel échantillon", function(){ md.set("defi"); newSample(); }, true);
-    function sg(x){ return sigma("nacl",x); }
-    var axr=null; c.pointer(function(type,pt){ if(type==="up"||!axr) return; cc.set(Math.round(axr.ix(pt.x)*4)/4); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var conc=cc.value, defi=md.value==="defi", sx=sg(truth);
-      var ax=D.axes(c,{x0:0,x1:10,y0:0,y1:20,xl:"c (g/L)",yl:"σ (mS/cm)",stepX:2,stepY:5,l:50});
-      axr=ax; if(rd.value) D.fn(c,ax,function(x){ return 0.002+2.0*x; },P.grey,1.6,[5,4]);
-      D.fn(c,ax,sg,P.acc,3);
-      for(var s0=0;s0<=10;s0+=2){ D.dot(c,ax.X(s0),ax.Y(sg(s0)),4,P.acc); }
-      var v=sg(conc);
-      if(defi){ D.line(c,ax.L,ax.Y(sx),ax.R,ax.Y(sx),P.amber,2,[6,4]); T(c,"σ échantillon = "+F(sx,2),ax.R-6,ax.Y(sx)-10,{size:12,color:P.amber,align:"right"}); }
-      D.line(c,ax.X(conc),ax.Y(0),ax.X(conc),ax.Y(v),P.red,1.5,[4,3]); D.dot(c,ax.X(conc),ax.Y(v),8,P.red); D.label(c,F(conc,2)+" g/L, "+F(v,1)+" mS/cm",Math.min(ax.R-70,ax.X(conc)+56),ax.B-36,{size:11,color:P.red}); D.label(c,"glisse le point",ax.R-56,ax.B-14,{size:10.5,color:P.grey});
-      ro.set(0,F(v,2)+" mS/cm"); ro.set(1,defi?F(sx,2)+" mS/cm":"—"); ro.set(2,defi?F(v-sx,2)+" mS/cm":"—");
-      if(defi){ var ok=Math.abs(conc-truth)<=0.3; nt.set(ok?"✓ Trouvé : la concentration de l'échantillon est d'environ <b>"+F(truth,2)+" g/L</b> (σ = "+F(sx,2)+" mS/cm). Vérifie : "+F(truth,2)+" g/L × 2,0 mS/cm par g/L ≈ "+F(2*truth,1)+" mS/cm, un peu moins à cause du tassement.":"Fais glisser la concentration jusqu'à ce que le point rouge atteigne la ligne orange.", ok?"ok":"warn"); }
-      else nt.set("σ ≈ 2,0 mS/cm par g/L : "+F(conc,2)+" g/L → "+F(v,2)+" mS/cm. À "+F(conc/2,2)+" g/L (solution diluée 2 fois) : σ = "+F(sg(conc/2),2)+" mS/cm, presque la moitié.","");
+    k.button("Effacer la courbe", function(){ user(); st.pts = []; st.curve = 0; st.read = 0; });
+    var ro = k.readouts(["Bécher mesuré", "Conductibilité σ", "Concentration lue"]);
+    var nt = k.note("", "");
+    function sOf(i){ return i < 6 ? sg(STD[i]) : sg(UNK[+un.value][2]); }
+    function lay(){
+      var W = c.W, H = c.H, mob = W < 460;
+      var board = mob ? {x:10, y:10, w:W - 20, h:226} : {x:W * .42, y:12, w:W * .58 - 12, h:288};
+      var meter = mob ? {x:10, y:246, w:176, h:66} : {x:12, y:12, w:W * .42 - 26, h:86};
+      /* les 7 béchers sur une seule rangée (plus petits sur téléphone) : la sonde et son câble restent au-dessus des étiquettes */
+      var slot = (W - 20) / 7, bw = mob ? Math.min(42, slot - 7) : Math.min(60, (W - 30) / 7 - 14), bh = mob ? 104 : 122, yb1 = mob ? 466 : H - 66;
+      var beak = []; for (var i = 0; i < 7; i++) beak.push({x:10 + i * slot + (slot - bw) / 2, y:yb1 - bh, w:bw, h:bh, yb:yb1, cx:10 + i * slot + slot / 2});
+      return {W:W, H:H, mob:mob, board:board, meter:meter, beak:beak, benches:[yb1], rest:mob ? {x:meter.x + meter.w + 34, y:328} : {x:meter.x + meter.w + 26, y:meter.y + meter.h + 120}};
+    }
+    function tipIn(i, L){ var b = L.beak[i]; return {x:b.cx, y:b.y + b.h * .8}; }
+    function moveTo(i, L){ var cur = st.probe || L.rest; st.from = {x:cur.x, y:cur.y}; st.target = i; st.ft = 0; }
+    function which(p, L){ for (var i = 0; i < 7; i++){ var b = L.beak[i]; if (p.x > b.x - 10 && p.x < b.x + b.w + 10 && p.y > b.y - 30 && p.y < b.yb + 24) return i; } return -1; }
+    c.pointer(function(type, p){
+      var L = lay(), pr = st.probe || L.rest;
+      if (type === "move"){ var nearP = Math.abs(p.x - pr.x) < 22 && p.y > pr.y - 110 && p.y < pr.y + 10; c.cv.style.cursor = nearP ? "grab" : which(p, L) >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){
+        if (Math.abs(p.x - pr.x) < 26 && p.y > pr.y - 120 && p.y < pr.y + 14){ user(); st.carry = true; st.at = -1; st.ft = 1; st.probe = {x:p.x, y:p.y + 10}; return; }
+        var w = which(p, L); if (w >= 0){ user(); moveTo(w, L); } return;
+      }
+      if (type === "drag" && st.carry){ st.probe = {x:Math.max(8, Math.min(L.W - 8, p.x)), y:Math.max(110, Math.min(L.H - 100, p.y + 10))}; st.at = -1; L.beak.forEach(function(b, i){ if (st.probe.x > b.x && st.probe.x < b.x + b.w && st.probe.y > b.y + b.h * .3 && st.probe.y < b.yb) st.at = i; }); return; }
+      if (type === "up" && st.carry){ st.carry = false; var w2 = which(st.probe, L); if (w2 >= 0) moveTo(w2, L); else { st.target = -2; st.from = {x:st.probe.x, y:st.probe.y}; st.ft = 0; } }
     });
+    var lp = k.loop(function(dt){
+      var L = lay(); st.t += dt;
+      if (st.ft < 1){ st.ft = Math.min(1, st.ft + dt * 2.4); var e = ease(st.ft), dest = st.target >= 0 ? tipIn(st.target, L) : L.rest; st.probe = {x:C4lerp(st.from.x, dest.x, e), y:C4lerp(st.from.y, dest.y, e) - Math.sin(e * Math.PI) * (L.mob ? 30 : 60)}; st.at = st.ft >= 1 && st.target >= 0 ? st.target : -1; }
+      else if (!st.carry && st.target >= 0){ st.probe = tipIn(st.target, L); st.at = st.target; }
+      if (st.at !== st.lastAt){ st.lastAt = st.at; st.disp = .002; st.dip = 0; }
+      var stable = false;
+      if (st.at >= 0){ st.dip += dt; var goal = sOf(st.at); st.disp += (goal - st.disp) * Math.min(1, dt * 10); if (Math.abs(st.disp - goal) < .005){ st.disp = goal; stable = true; } }
+      /* une mesure stable d'un étalon ajoute son point */
+      if (stable && st.at < 6 && st.pts.indexOf(st.at) < 0){ st.pts.push(st.at); st.tt = .35; }
+      if (st.pts.length >= 6) st.curve = Math.min(1, st.curve + dt / .8); else st.curve = 0;
+      if (stable && st.at === 6 && st.curve >= 1) { if (st.read < 1 && st.read + dt / 1.1 >= 1 && st.auto) st.tt = 4.5; st.read = Math.min(1, st.read + dt / 1.1); } else if (st.at !== 6) st.read = Math.max(0, st.read - dt * 3);
+      if (st.auto && st.ft >= 1){
+        st.tt -= dt;
+        if (st.tt <= 0){
+          var nx;
+          if (st.pts.length < 6){ nx = 0; while (st.pts.indexOf(nx) >= 0) nx++; st.tt = 99; }
+          else if (st.at !== 6){ nx = 6; st.tt = 99; }
+          else { st.seq++; if (st.seq % 3 === 0){ st.pts = [0, 1, 2]; st.curve = 0; nx = 3; st.tt = 99; } else { un.set(String((+un.value + 1) % UNK.length)); st.read = 0; nx = -1; st.tt = 99; } }
+          if (nx >= 0) moveTo(nx, L); else if (nx === -1){ st.lastAt = -9; st.disp = .002; st.dip = 0; }
+        }
+      }
+      k.redraw();
+    });
+    function fmtS(s){ return F(s, s < .1 ? 3 : 2); }
+    function beaker(ctx, b, i, on){
+      var x = b.x, y = b.y, w = b.w, h = b.h, lvl = y + h * .3, unk = i === 6, conc = unk ? UNK[+un.value][2] : STD[i];
+      ctx.save();
+      var sh = ctx.createRadialGradient(b.cx, b.yb, 2, b.cx, b.yb, w * .7); sh.addColorStop(0, "rgba(15,27,45,.25)"); sh.addColorStop(1, "rgba(15,27,45,0)"); ctx.fillStyle = sh; ctx.fillRect(b.cx - w, b.yb - 8, 2 * w, 14);
+      ctx.fillStyle = "rgba(235,243,250,.5)"; ctx.fillRect(x, y, w, h);
+      var col = unk ? "#e9eff8" : "#dcebf7", gl = ctx.createLinearGradient(0, lvl, 0, b.yb); gl.addColorStop(0, col); gl.addColorStop(1, V3.shade(col, -.1)); ctx.fillStyle = gl; ctx.fillRect(x + 2, lvl, w - 4, b.yb - lvl - 4);
+      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(x + 2, lvl, w - 4, 1.5);
+      /* ions Na⁺ (violet) et Cl⁻ (vert) : nombre proportionnel à la concentration */
+      var n = 2 * Math.round(conc * 1.1), r = rnd3(i * 31 + 7 + (unk ? +un.value * 13 : 0));
+      for (var j = 0; j < n; j++){ var px = x + 7 + r() * (w - 14), py = lvl + 8 + r() * (b.yb - lvl - 16), ph = st.t * (1 + r()) + j; px += Math.sin(ph) * 2.5; py += Math.cos(ph * 1.3) * 2; V3.ball(ctx, px, py, j % 2 ? 5 : 4.3, j % 2 ? "#38a852" : "#8a4fd0"); }
+      ctx.fillStyle = "rgba(190,205,222,.85)"; ctx.fillRect(x + 1, b.yb - 4, w - 2, 4);
+      ctx.strokeStyle = unk ? "rgba(194,122,30,.95)" : "rgba(70,86,108,.9)"; ctx.lineWidth = unk ? 1.8 : 2.2; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - 6, y - 4); ctx.quadraticCurveTo(x - 2, y - 1, x, y + 4); ctx.lineTo(x, b.yb - 3); ctx.quadraticCurveTo(x, b.yb, x + 3, b.yb); ctx.lineTo(x + w - 3, b.yb); ctx.quadraticCurveTo(x + w, b.yb, x + w, b.yb - 3); ctx.lineTo(x + w, y + 2); ctx.lineTo(x + w + 2, y); ctx.stroke();
+      ctx.strokeStyle = "rgba(70,86,108,.5)"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(x + w / 2, y + 1, w / 2, 2.5, 0, 0, 6.2832); ctx.stroke();
+      var gr2 = ctx.createLinearGradient(x + 3, 0, x + 12, 0); gr2.addColorStop(0, "rgba(255,255,255,0)"); gr2.addColorStop(.5, "rgba(255,255,255,.8)"); gr2.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gr2; ctx.fillRect(x + 3, y + 8, 9, h - 18);
+      ctx.restore();
+      /* étiquette collée sur le verre */
+
+    }
+    k.draw(function(){
+      var L = lay(), ctx = c.ctx, W = L.W, H = L.H, u = UNK[+un.value], sx = sg(u[2]), cx0 = cOf(sx);
+      c.clear();
+      var gw = ctx.createLinearGradient(0, 0, 0, H); gw.addColorStop(0, "#f3f7fb"); gw.addColorStop(1, "#dde6ef"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(120,140,165,.1)"; ctx.lineWidth = 1; for (var yy = 18; yy < H; yy += 32){ ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+      L.benches.forEach(function(yb){ var g = ctx.createLinearGradient(0, yb, 0, yb + 44); g.addColorStop(0, "#5b6778"); g.addColorStop(.25, "#3f4a5b"); g.addColorStop(1, "#2a3342"); ctx.fillStyle = g; ctx.fillRect(0, yb, W, H - yb); ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(0, yb, W, 1.5); });
+      /* câble de la sonde (derrière le tableau) */
+      /* la tige de la sonde dépasse toujours de la rangée du haut : le câble passe au-dessus des béchers */
+      var m = L.meter, pr = st.probe || L.rest, rowTop = Math.min.apply(null, L.beak.map(function(bb){ return bb.y; })), topP = {x:pr.x, y:Math.min(pr.y - 98, rowTop - 22)};
+      ctx.save(); ctx.strokeStyle = "#1f2733"; ctx.lineWidth = 3.5; ctx.beginPath(); var kx0 = m.x + m.w - 20; ctx.moveTo(kx0, m.y + m.h); ctx.bezierCurveTo(m.x + m.w, Math.min(m.y + m.h + 40, rowTop - 30), topP.x, topP.y - 50, topP.x, topP.y); ctx.stroke(); ctx.restore();
+      /* ---- tableau : σ en fonction de c ---- */
+      var b = L.board; ctx.save(); ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; ctx.fillStyle = "#b9c2cd"; C4rr(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 8); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#fdfdfb"; C4rr(ctx, b.x, b.y, b.w, b.h, 5); ctx.fill();
+      var gx0 = b.x + 40, gx1 = b.x + b.w - 14, gy0 = b.y + b.h - 42, gy1 = b.y + 34;
+      var X = function(v){ return gx0 + v / 10 * (gx1 - gx0); }, Y = function(s){ return gy0 - s / 20 * (gy0 - gy1); };
+      ctx.strokeStyle = "rgba(120,140,165,.18)"; ctx.lineWidth = 1;
+      for (var s0 = 5; s0 <= 20; s0 += 5){ ctx.beginPath(); ctx.moveTo(gx0, Y(s0)); ctx.lineTo(gx1, Y(s0)); ctx.stroke(); }
+      for (var c0 = 2; c0 <= 10; c0 += 2){ ctx.beginPath(); ctx.moveTo(X(c0), gy0); ctx.lineTo(X(c0), gy1); ctx.stroke(); }
+      D.line(c, gx0, gy0, gx1 + 6, gy0, "#2c3a4e", 1.6); D.line(c, gx0, gy0, gx0, gy1 - 8, "#2c3a4e", 1.6);
+      for (s0 = 0; s0 <= 20; s0 += 5) T(c, String(s0), gx0 - 6, Y(s0), {size:12, color:"#5f6b7a", align:"right", weight:700});
+      for (c0 = 0; c0 <= 10; c0 += 2) T(c, String(c0), X(c0), gy0 + 12, {size:12, color:"#5f6b7a", weight:700});
+      T(c, "σ (mS/cm)", b.x + 8, b.y + 16, {size:12, color:"#2c3a4e", weight:800, align:"left"});
+      if (rd.value) D.line(c, X(0), Y(.002), X(10), Y(.002 + 20), "#8a95a3", 1.6, [5, 4]);
+      /* courbe d'étalonnage, tracée de gauche à droite */
+      if (st.curve > 0){ ctx.save(); ctx.strokeStyle = "#1f4b9e"; ctx.lineWidth = 3; ctx.beginPath(); for (var q = 0; q <= 60 * st.curve; q++){ var cv = q / 60 * 10; if (q) ctx.lineTo(X(cv), Y(sg(cv))); else ctx.moveTo(X(cv), Y(sg(cv))); } ctx.stroke(); ctx.restore(); if (st.curve >= 1) T(c, "courbe d'étalonnage", X(7.2), Y(sg(7.2) - 5), {size:12, color:"#1f4b9e", weight:800, bg:"rgba(253,253,251,.9)"}); }
+      st.pts.forEach(function(i){ V3.ball(ctx, X(STD[i]), Y(sg(STD[i])), 5.5, "#1f4b9e"); });
+      if (st.at >= 0 && st.at < 6){ var sNow = st.disp; D.line(c, X(STD[st.at]), gy0, X(STD[st.at]), Y(sNow), "rgba(31,75,158,.5)", 1.2, [3, 3]); ctx.save(); ctx.strokeStyle = "#c0321d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(STD[st.at]), Y(sNow), 6, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      /* lecture de la solution inconnue : horizontale puis verticale */
+      if (st.read > 0){
+        var r1 = Math.min(1, st.read * 2), r2 = Math.max(0, st.read * 2 - 1), xr = X(cx0), yr = Y(sx);
+        ctx.save(); ctx.strokeStyle = "#c26a0c"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(gx0, yr); ctx.lineTo(C4lerp(gx0, xr, r1), yr); if (r2 > 0){ ctx.lineTo(xr, C4lerp(yr, gy0, r2)); } ctx.stroke(); ctx.restore();
+        T(c, fmtS(sx), gx0 + 4, yr - 11, {size:12, color:"#8a4a00", weight:800, align:"left", bg:"rgba(255,244,214,.95)"});
+        if (r1 >= 1) V3.ball(ctx, xr, yr, 6.5, "#c26a0c");
+        if (r2 >= 1){
+          /* encadré du résultat au pied de la verticale : à droite, centré ou à gauche, la première place qui reste dans le tableau sans toucher la courbe */
+          var bigT = "c ≈ " + cx0.toFixed(1).replace(".", ",") + " g/L", bsz = L.mob ? 18 : 20, byc = gy0 - 24;
+          ctx.save(); ctx.font = "800 " + bsz + "px Mulish, system-ui, sans-serif"; var bw2 = ctx.measureText(bigT).width + 16; ctx.restore();
+          var cands = [xr + 12, xr - bw2 / 2, xr - 12 - bw2], bxL = null;
+          for (var ci = 0; ci < cands.length && bxL === null; ci++){ var xa = cands[ci]; if (xa < gx0 + 4 || xa + bw2 > gx1 + 2) continue; var cA = (xa - gx0) / (gx1 - gx0) * 10; if (Y(sg(Math.max(0, cA))) < byc - bsz * .75 - 6) bxL = xa; }
+          if (bxL === null) bxL = Math.max(gx0 + 4, Math.min(gx1 - bw2, xr + 12));
+          T(c, bigT, bxL + 8, byc, {size:bsz, color:"#fff", weight:800, align:"left", bg:"rgba(194,106,12,.95)"}); }
+      }
+      T(c, "c (g/L)", (gx0 + gx1) / 2, gy0 + 29, {size:12, color:"#2c3a4e", weight:800});
+      /* ---- béchers : gamme d'étalonnage et solution inconnue ---- */
+      L.beak.forEach(function(bb, i){ beaker(ctx, bb, i, st.at === i); });
+      L.beak.forEach(function(bb, i){ T(c, i < 6 ? STD[i] + " g/L" : (L.mob ? "?" : "inconnue"), bb.cx, bb.yb + 15, {size:i === 6 && L.mob ? 16 : 13, color:i === 6 ? "#ffd27a" : "#ffffff", weight:800}); });
+      if (!L.mob){ T(c, "gamme d'étalonnage (eau salée)", (L.beak[0].cx + L.beak[5].cx) / 2, L.beak[0].yb + 33, {size:12, color:"#c9d3df", weight:700}); T(c, u[1], W - 8, L.beak[6].yb + 33, {size:12, color:"#ffd27a", weight:800, align:"right"}); }
+      else T(c, "? = inconnue : " + u[1], W - 8, L.beak[6].yb + 36, {size:13, color:"#ffd27a", weight:800, align:"right"});
+      /* ---- câble, sonde, conductimètre ---- */
+      var gp = ctx.createLinearGradient(pr.x - 6, 0, pr.x + 6, 0); gp.addColorStop(0, "#1a1f27"); gp.addColorStop(.45, "#5e6878"); gp.addColorStop(1, "#14181e");
+      ctx.fillStyle = gp; C4rr(ctx, pr.x - 6, topP.y, 12, Math.max(10, pr.y - 16 - topP.y), 5); ctx.fill();
+      ctx.fillStyle = "rgba(220,230,240,.6)"; ctx.fillRect(pr.x - 6, pr.y - 16, 12, 16); ctx.strokeStyle = "rgba(30,40,55,.6)"; ctx.lineWidth = 1; ctx.strokeRect(pr.x - 6, pr.y - 16, 12, 16);
+      ctx.fillStyle = "#c9d1da"; ctx.fillRect(pr.x - 4.5, pr.y - 14, 3, 12); ctx.fillRect(pr.x + 1.5, pr.y - 14, 3, 12);
+      if (st.at >= 0 && st.dip < 2) for (var bI = 0; bI < 5; bI++){ var bp = (st.dip * 1.2 + bI / 5) % 1, ba = bI * 1.25; ctx.strokeStyle = "rgba(255,255,255," + (.9 * (1 - bp)) + ")"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(pr.x + Math.cos(ba) * (8 + 4 * bp), pr.y - 6 - bp * 20, 1.5 + bp * 1.3, 0, 6.2832); ctx.stroke(); }
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; var gm = ctx.createLinearGradient(m.x, m.y, m.x, m.y + m.h); gm.addColorStop(0, "#2f6fb0"); gm.addColorStop(1, "#1c4677"); ctx.fillStyle = gm; C4rr(ctx, m.x, m.y, m.w, m.h, 12); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#d9ead2"; C4rr(ctx, m.x + 8, m.y + 8, m.w - 16, m.h - 28, 6); ctx.fill();
+      var scY = m.y + 8 + (m.h - 28) / 2;
+      T(c, st.at >= 0 ? fmtS(st.disp) : "– – –", m.x + m.w - 60, scY + 1, {size:L.mob ? 20 : 24, color:"#13233a", mono:true, weight:600, align:"right"});
+      T(c, "mS/cm", m.x + m.w - 14, scY + 2, {size:12, color:"#13233a", align:"right", weight:800});
+      T(c, "CONDUCTIMÈTRE", m.x + m.w / 2, m.y + m.h - 10, {size:12, color:"#cfe0f2", weight:800});
+      /* ---- lectures ---- */
+      var stable = st.at >= 0 && Math.abs(st.disp - sOf(st.at)) < 1e-9;
+      ro.set(0, st.at < 0 ? "sonde hors de l'eau" : st.at < 6 ? "étalon " + F(STD[st.at], 0) + " g/L" : u[1]);
+      ro.set(1, st.at < 0 ? "—" : stable ? fmtS(sOf(st.at)) + " mS/cm" : "mesure…");
+      ro.set(2, st.read >= 1 ? "≈ " + cx0.toFixed(1).replace(".", ",") + " g/L" : st.pts.length < 6 ? "courbe : " + st.pts.length + " / 6 points" : "—");
+      if (st.pts.length < 6) nt.set("Gamme d'étalonnage : " + st.pts.length + " point(s) sur 6. Chaque bécher a une concentration connue (0, 2, 4, 6, 8 et 10 g/L de chlorure de sodium) ; la sonde mesure sa conductibilité σ, qui donne un point (c ; σ)." + (st.at >= 0 && st.at < 6 && stable ? " Ici : " + F(STD[st.at], 0) + " g/L → σ = " + fmtS(sOf(st.at)) + " mS/cm." : ""), "");
+      else if (st.read >= 1) nt.set("<b>" + u[1].charAt(0).toUpperCase() + u[1].slice(1) + "</b> : σ = " + fmtS(sx) + " mS/cm. Sur la courbe, cette conductibilité correspond à <b>c ≈ " + cx0.toFixed(1).replace(".", ",") + " g/L</b>" + (u[0] === "serum" ? " : c'est bien la concentration d'un sérum physiologique (9 g/L de chlorure de sodium)." : ".") + " Avec la droite de proportionnalité (2,0 mS/cm par g/L), on aurait lu " + F((sx - .002) / 2, 1) + " g/L : l'écart vient du tassement de la courbe.", "ok");
+      else nt.set("La courbe d'étalonnage est tracée. Plonge la sonde dans le bécher « inconnue » pour mesurer la solution inconnue, puis lis sa concentration sur la courbe.", "");
+    });
+    lp.play();
   }
 });
 

@@ -1,81 +1,203 @@
 /* Chimie 4e · chapitre 7 · Réactif limitant, excès, rendement */
 SFA.sim({
-  id:"c4-c07-burger", ch:"c07", tag:"Classique",
+  id:"c4-c07-burger", ch:"c07", tag:"Exploration",
   titre:"Le burger chimique",
-  resume:"Une recette (2 pains + 1 steak + 2 tranches de fromage) : qui manque en premier, que reste-t-il ?",
-  but:"Règle le nombre d'ingrédients (curseurs, ou touche les ingrédients dessinés). Le plus petit nombre de « burgers permis » limite tout. Défi : ne gaspille rien !",
-  aRetenir:"Le réactif limitant est celui qui permet de faire le moins de « portions » : on divise chaque quantité par son coefficient. Les autres restent en excès.",
-  piege:"Le réactif limitant n'est pas forcément celui dont on a le moins : 12 pains et 7 steaks limitent à 6 burgers à cause des pains (12 / 2 = 6), pas des steaks.",
+  resume:"Sur le plan de travail, des piles de demi-pains, de steaks et de tranches de fromage : les burgers se montent un à un jusqu'à ce qu'un ingrédient manque. Lequel est le limitant, que reste-t-il ?",
+  but:"Règle les quantités d'ingrédients (curseurs, ou boutons − et + sous chaque pile ; un clic sur une pile en ajoute ; les demi-pains et les tranches vont par 2). Les burgers se montent un à un suivant la recette 2 demi-pains + 1 steak + 2 tranches de fromage → 1 burger. Sous chaque pile, divise la quantité par le nombre demandé par la recette : le plus petit résultat donne le nombre de burgers et désigne l'ingrédient limitant. Ce qui reste sur le plan de travail est en excès.",
+  aRetenir:"La recette joue le rôle de l'équation : 2 P + 1 S + 2 F → 1 B. Pour chaque réactif, on divise la quantité disponible par son coefficient : le plus petit quotient donne la quantité de produit formé, et le réactif correspondant est le réactif limitant. Les autres réactifs sont en excès : il en reste à la fin. Quand tous les quotients sont égaux, rien ne reste : les réactifs sont dans les proportions de la recette (proportions stœchiométriques).",
+  piege:"Le réactif limitant n'est pas forcément celui dont on a le moins : avec 12 demi-pains et 7 steaks, ce sont les demi-pains qui limitent (12 ÷ 2 = 6 burgers), pas les steaks (7 ÷ 1 = 7). Et on ne compare jamais les quantités brutes : on les divise d'abord par les coefficients. Limite de l'analogie : un burger se compte en entiers, mais en chimie l'avancement maximal peut être non entier (par exemple 6,5 mol) ; le réactif limitant est alors entièrement consommé, sans reste.",
   build:function(k, S){
-    var c = k.canvas(370), P = S.draw.palette;
-    var p = k.slider("Pains", 0, 30, 1, 12, ""), s = k.slider("Steaks", 0, 20, 1, 7, ""), f = k.slider("Tranches de fromage", 0, 30, 1, 20, "");
+    var V3 = C4.v3, P = S.draw.palette;
+    var c = k.canvas(480); V3.safe(c.ctx);
+    C4.adaptH(c, function(w){ return w < 460 ? 580 : 520; });
+    var NAME = ["demi-pains", "steaks", "fromage"], NEED = [2, 1, 2], PER = [10, 10, 15], NP = [3, 2, 2], MAX = [30, 20, 30];
+    var st = {prog:0, hold:0, auto:true, t:0, pre:0, hits:[], pulse:[0, 0, 0]};
+    function user(){ if (st.auto){ st.auto = false; autoT.set(false); } }
+    var sl = [
+      k.slider("Demi-pains", 0, 30, 2, 12, "", user),
+      k.slider("Steaks", 0, 20, 1, 7, "", user),
+      k.slider("Tranches de fromage", 0, 30, 2, 20, "", user)];
+    var autoT = k.toggle("Démonstration automatique", true, function(v){ st.auto = v; st.hold = 0; if (v){ st.prog = 0; } });
     var ro = k.readouts(["Burgers possibles", "Limitant", "Reste"]);
     var nt = k.note("", "ok");
-    var st = {defi:false, won:false, score:0, hits:[]};
-    var names = ["pains", "steaks", "fromage"], need = [2, 1, 2], sl = [p, s, f], cols = ["#d9a05b", "#7a4a2b", "#f4c542"];
-    k.button("🎯 Défi : zéro gaspillage", function(){
-      var B = 3 + Math.floor(Math.random() * 3);
-      p.set(2 * B + 2 * (1 + Math.floor(Math.random() * 4))); s.set(B + 1 + Math.floor(Math.random() * 6)); f.set(2 * B + 2 * (1 + Math.floor(Math.random() * 4)));
-      st.defi = true; st.won = false;
-    }, true);
-    k.button("Mode libre", function(){ st.defi = false; });
-    c.pointer(function(type, pt){
+    /* réglages successifs de la démonstration : limitant différent à chaque fois */
+    var PRE = [[12, 7, 20], [10, 8, 6], [16, 5, 30], [8, 4, 8], [14, 9, 14]];
+    function art(n){ return n === "fromage" ? "le fromage" : "les " + n; }
+    /* demi-pains et tranches vont par 2 (pas de 2) : chaque quotient est entier et le limitant est épuisé */
+    function have(){ return sl.map(function(s, i){ return NEED[i] * Math.round(s.value / NEED[i]); }); }
+    function quot(h){ return [h[0] / 2, h[1], h[2] / 2]; }
+    function nB(h){ return Math.min(Math.floor(h[0] / 2), h[1], Math.floor(h[2] / 2)); }
+    /* couches d'un burger, du bas vers le haut : pain du dessous, fromage, steak, fromage, pain du dessus */
+    var LAY = [0, 2, 1, 2, 0];
+    function lay(){
+      var W = c.W, H = c.H, mob = W < 460, pad = 12, tot = 7, pw = (W - 2 * pad) / tot, z = [], x = pad, h = have();
+      for (var r = 0; r < 3; r++){ z.push({x:x, w:NP[r] * pw}); x += NP[r] * pw; }
+      var iw = Math.min(66, pw - (mob ? 10 : 12)), slH = mob ? 74 : 64;
+      /* hauteur des piles : les ingrédients sont répartis également sur les assiettes, le décor suit la plus haute pile */
+      var res = 2 * thick(0, iw); for (r = 0; r < 3; r++) res = Math.max(res, Math.ceil(h[r] / NP[r]) * thick(r, iw));
+      st.res = st.res ? st.res + (res - st.res) * .15 : res; if (Math.abs(st.res - res) < .5) st.res = res;
+      var yS = Math.round(8 + slH + 40 + st.res);
+      var tg = mob ? 86 : 58, tray = {x:10, y:yS + tg, w:W - 20, h:(mob ? H - 84 : H - 26) - (yS + tg)};
+      /* burgers : 2 rangées de 3 (plus s'il le faut), aussi grands que le plateau le permet */
+      var nb = Math.max(6, nB(h)), rows = nb <= 8 ? 2 : 3, per = Math.ceil(nb / rows), rowH = (tray.h - 40) / rows;
+      var bwt = Math.max(20, Math.min(mob ? 92 : 118, (tray.w - 20) / per - 20, rowH - 12));
+      st.bw = st.bw ? st.bw + (bwt - st.bw) * .12 : bwt; if (Math.abs(st.bw - bwt) < .5) st.bw = bwt;
+      return {W:W, H:H, mob:mob, z:z, pw:pw, iw:iw, yS:yS, tray:tray, per:per, rowH:rowH, bw:st.bw,
+        slate:{x:10, y:8, w:W - 20, h:slH}};
+    }
+    function thick(r, w){ return r === 0 ? w * .3 : r === 1 ? w * .26 : w * .11; }
+    /* position (centre bas) du k-ième ingrédient r : réparti à tour de rôle sur les assiettes */
+    function pilePos(L, r, kI){ var pj = kI % NP[r], hg = Math.floor(kI / NP[r]), rr = C4.rnd(r * 97 + kI * 13 + 5); return {x:L.z[r].x + (pj + .5) * L.pw + (rr() - .5) * 3, y:L.yS - hg * thick(r, L.iw) - (r === 1 ? 3 : 0)}; }
+    function slotPos(L, b){ var row = Math.floor(b / L.per), col = b % L.per, cw = (L.tray.w - 20) / L.per; return {x:L.tray.x + 10 + (col + .5) * cw, y:L.tray.y + 8 + (row + 1) * L.rowH - L.bw * .14 - 4}; }
+    function layerY(L, i){ var w = L.bw, hs = [w * .24, w * .07, w * .22, w * .07, w * .42], y = 0; for (var j = 0; j < i; j++) y += hs[j] * (j === 1 || j === 3 ? .7 : .92); return y; }
+    /* ---------- ingrédients en volume ---------- */
+    function seeds(ctx, x, y, w, h, n){ var rr = C4.rnd(Math.round(w * 7) + n); ctx.fillStyle = "rgba(240,222,180,.75)"; for (var i = 0; i < n; i++){ var a = rr() * Math.PI, d = rr() * .8, sx = x + Math.cos(a) * w * .42 * d, sy = y - h * .25 - Math.sin(a) * h * .55 * (1 - d * .4); ctx.beginPath(); ctx.ellipse(sx, sy, Math.max(.8, w * .028), Math.max(.5, w * .016), rr() * 3, 0, 6.2832); ctx.fill(); } }
+    function bunTop(ctx, x, y, w, h){
+      var g = ctx.createRadialGradient(x - w * .15, y - h * .8, w * .05, x, y - h * .3, w * .62); g.addColorStop(0, "#e2b073"); g.addColorStop(.55, "#c48a45"); g.addColorStop(1, "#8f5a2a");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.bezierCurveTo(x - w / 2, y - h * 1.25, x + w / 2, y - h * 1.25, x + w / 2, y); ctx.quadraticCurveTo(x, y + h * .12, x - w / 2, y); ctx.fill();
+      ctx.strokeStyle = "rgba(90,45,12,.35)"; ctx.lineWidth = 1; ctx.stroke();
+      if (w > 18) seeds(ctx, x, y, w, h, w > 34 ? 9 : 5);
+    }
+    function bunBottom(ctx, x, y, w, h){
+      var g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, "#e0a458"); g.addColorStop(1, "#9a5b22");
+      ctx.fillStyle = g; C4.rr(ctx, x - w / 2, y - h, w, h, Math.min(h * .45, w * .2)); ctx.fill();
+      ctx.fillStyle = "#f3ddb0"; ctx.beginPath(); ctx.ellipse(x, y - h + 1, w * .46, Math.max(1, h * .2), 0, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = "rgba(90,45,12,.3)"; ctx.lineWidth = 1; C4.rr(ctx, x - w / 2, y - h, w, h, Math.min(h * .45, w * .2)); ctx.stroke();
+    }
+    function steak(ctx, x, y, w, h){
+      var g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, "#7b4527"); g.addColorStop(.5, "#5a2f17"); g.addColorStop(1, "#38190a");
+      ctx.fillStyle = g; C4.rr(ctx, x - w * .52, y - h, w * 1.04, h, h * .5); ctx.fill();
+      ctx.strokeStyle = "rgba(30,12,4,.55)"; ctx.lineWidth = Math.max(1, h * .12); ctx.beginPath();
+      for (var i = -2; i <= 2; i++){ ctx.moveTo(x + i * w * .17 - w * .05, y - h * .85); ctx.lineTo(x + i * w * .17 + w * .05, y - h * .25); } ctx.stroke();
+    }
+    function cheese(ctx, x, y, w, h, melt){
+      /* tranche jaune mat ; un liseré plus sombre sépare les tranches pour qu'on puisse les compter */
+      var g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, "#f0c23a"); g.addColorStop(1, "#dca21c");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w * .5, y - h); ctx.lineTo(x + w * .5, y - h); ctx.lineTo(x + w * .54, y); ctx.lineTo(x - w * .54, y); ctx.closePath(); ctx.fill();
+      if (melt){ ctx.fillStyle = "#e5ad25"; ctx.beginPath(); ctx.moveTo(x - w * .5, y); ctx.quadraticCurveTo(x - w * .46, y + w * .1, x - w * .4, y); ctx.moveTo(x + w * .3, y); ctx.quadraticCurveTo(x + w * .38, y + w * .12, x + w * .46, y); ctx.fill(); }
+      ctx.strokeStyle = "rgba(140,88,0,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - w * .54, y - .5); ctx.lineTo(x + w * .54, y - .5); ctx.stroke();
+      ctx.strokeStyle = "rgba(140,88,0,.35)"; ctx.beginPath(); ctx.moveTo(x - w * .5, y - h); ctx.lineTo(x - w * .54, y); ctx.moveTo(x + w * .5, y - h); ctx.lineTo(x + w * .54, y); ctx.stroke();
+    }
+    function item(ctx, r, x, y, w, kI, layer){
+      var h = thick(r, w);
+      if (r === 0){ if (layer === 4 || layer == null) bunTop(ctx, x, y, w, w * .34); else bunBottom(ctx, x, y, w, w * .24); }
+      else if (r === 1) steak(ctx, x, y, w, layer == null ? h : w * .22);
+      else cheese(ctx, x, y, w, layer == null ? h : w * .07, layer != null);
+    }
+    function paper(ctx, x, y, w, k){ ctx.save(); ctx.translate(x, y - w * .05); ctx.rotate((k % 3 - 1) * .06); ctx.fillStyle = "#f4efe3"; ctx.fillRect(-w * .62, -w * .16, w * 1.24, w * .34); ctx.strokeStyle = "rgba(150,130,100,.35)"; ctx.lineWidth = 1; ctx.strokeRect(-w * .62, -w * .16, w * 1.24, w * .34); ctx.restore(); }
+    function plate(ctx, x, y, r){ V3.shadow(ctx, x, y + 2, r * 1.05, 4, .22); var g = ctx.createRadialGradient(x - r * .2, y - 2, 1, x, y, r); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#d9dee4"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * .16 + 2, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(90,100,115,.35)"; ctx.lineWidth = 1; ctx.stroke(); ctx.strokeStyle = "rgba(90,100,115,.18)"; ctx.beginPath(); ctx.ellipse(x, y, r * .62, r * .1 + 1, 0, 0, 6.2832); ctx.stroke(); }
+    function burgerAt(ctx, L, b, upTo){ var p = slotPos(L, b), w = L.bw; paper(ctx, p.x, p.y, w, b); V3.shadow(ctx, p.x, p.y + 1, w * .5, 3, .25); for (var i = 0; i < upTo; i++) item(ctx, LAY[i], p.x, p.y - layerY(L, i), w, 0, i); }
+    /* ---------- interaction : un clic sur une pile en ajoute, boutons − et + dessinés ---------- */
+    c.pointer(function(type, p){
+      if (type === "move"){ var on = st.hits.some(function(h){ return p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h; }); c.cv.style.cursor = on ? "pointer" : "default"; return; }
       if (type !== "down") return;
-      st.hits.forEach(function(h){ if (pt.x >= h.x - 1 && pt.x <= h.x + h.w + 1 && pt.y >= h.y - 1 && pt.y <= h.y + h.h + 1) sl[h.r].set(h.r === 1 && h.i + 1 === s.value ? h.i : (h.i + 1 === sl[h.r].value ? h.i : h.i + 1)); });
+      st.hits.forEach(function(h){ if (p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h){ user(); var s = sl[h.r]; s.set(Math.max(0, Math.min(MAX[h.r], s.value + h.d * NEED[h.r]))); st.pulse[h.r] = 1; } });
       k.redraw();
     });
-    function icon(kind, x, y, u, a){
-      var ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
-      if (kind === 0){ ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.ellipse(x + u / 2, y + u * .6, u * .5, u * .4, 0, Math.PI, 0); ctx.lineTo(x + u, y + u * .75); ctx.lineTo(x, y + u * .75); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#b9803a"; ctx.fillRect(x, y + u * .72, u, u * .22); }
-      else if (kind === 1){ ctx.fillStyle = cols[1]; S.draw.rrect(c, x, y + u * .2, u, u * .6, u * .28); ctx.fill(); }
-      else { ctx.fillStyle = cols[2]; ctx.beginPath(); ctx.moveTo(x, y + u * .22); ctx.lineTo(x + u, y + u * .22); ctx.lineTo(x + u * .88, y + u * .82); ctx.lineTo(x + u * .12, y + u * .82); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(160,120,0,.5)"; ctx.lineWidth = 1; ctx.stroke(); }
-      ctx.restore();
-    }
-    function burger(x, y, w){   /* x,y = coin haut-gauche de la pile */
-      var ctx = c.ctx, h1 = w * .42, y0 = y;
-      ctx.fillStyle = "#d9a05b"; ctx.beginPath(); ctx.ellipse(x + w / 2, y0 + h1, w / 2, h1, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#fff3c4"; [[.28, .45], [.5, .3], [.7, .5]].forEach(function(q){ ctx.fillRect(x + w * q[0], y0 + h1 * q[1], 2, 1.6); });
-      var yy = y0 + h1;
-      ctx.fillStyle = "#f4c542"; ctx.fillRect(x - 1, yy, w + 2, w * .1); yy += w * .1;
-      ctx.fillStyle = "#7a4a2b"; S.draw.rrect(c, x - 1, yy, w + 2, w * .2, w * .1); ctx.fill(); yy += w * .2;
-      ctx.fillStyle = "#f4c542"; ctx.fillRect(x - 1, yy, w + 2, w * .1); yy += w * .1;
-      ctx.fillStyle = "#c98a3e"; S.draw.rrect(c, x, yy, w, w * .2, w * .08); ctx.fill();
-    }
-    k.draw(function(){
-      var W = c.W, ctx = c.ctx, have = [p.value, s.value, f.value], q = [Math.floor(have[0] / 2), have[1], Math.floor(have[2] / 2)], B = Math.min.apply(0, q);
-      C4.bg(c);
-      var u = Math.min(19, (W - 24) / 16), per = Math.floor((W - 24) / (u + 3)), y = 8; st.hits = [];
-      var lim = []; q.forEach(function(v, i){ if (v === B) lim.push(names[i]); });
-      for (var r = 0; r < 3; r++){
-        var isLim = q[r] === B && have[r] >= 0;
-        S.draw.text(c, names[r] + "  (" + need[r] + " par burger)", 12, y + 8, {size:12.5, color:P.ink, align:"left"});
-        S.draw.text(c, S.fmt(have[r] / need[r], 1) + " burger" + (have[r] / need[r] >= 2 ? "s" : ""), W - 12, y + 8, {size:12.5, color:isLim ? P.red : P.grey, align:"right"});
-        if (isLim) S.draw.label(c, "⛔ limitant", W - 12 - 82, y + 8, {color:P.red, size:11.5, align:"right"});
-        y += 20;
-        for (var i = 0; i < have[r]; i++){
-          var col = i % per, row = Math.floor(i / per), x = 12 + col * (u + 3), yy = y + row * (u + 3), used = i < B * need[r];
-          icon(r, x, yy, u, used ? 1 : .32);
-          if (!used){ ctx.save(); ctx.strokeStyle = "rgba(120,130,145,.55)"; ctx.setLineDash([2, 2]); ctx.strokeRect(x - .5, yy + u * .12, u + 1, u * .76); ctx.restore(); }
-        }
-        var rows = Math.max(1, Math.ceil(Math.max(have[r], 1) / per)); var tgt = Math.max(30, rows * (u + 3));
-        for (i = 0; i < Math.max(1, Math.ceil(sl[r].el.max / per)) * per && i < +sl[r].el.max; i++) st.hits.push({r:r, i:i, x:12 + (i % per) * (u + 3), y:y + Math.floor(i / per) * (u + 3), w:u, h:u});
-        y += Math.ceil(+sl[r].el.max / per) * (u + 3) + 6;
-      }
-      /* burgers préparés */
-      var by = Math.max(y + 4, 214);
-      ctx.fillStyle = "rgba(255,255,255,.6)"; S.draw.rrect(c, 8, by - 8, W - 16, 370 - by - 4, 10); ctx.fill();
-      S.draw.text(c, "Burgers préparés : " + B, 14, by + 8, {size:14, color:P.acc, align:"left"});
-      var bu = Math.min(30, (W - 40) / 10.5);
-      for (i = 0; i < Math.min(B, 10); i++) burger(14 + i * (bu + 4), by + 30, bu);
-      if (B > 10) S.draw.text(c, "+" + (B - 10), W - 22, by + 48, {size:14, color:P.acc});
-      S.draw.text(c, "recette : 2 P + 1 S + 2 F → 1 B  ·  en grisé : les restes", 14, 354, {size:12, color:P.grey, align:"left", weight:600});
-      var rest = [have[0] - 2 * B, have[1] - B, have[2] - 2 * B];
-      var zero = rest[0] === 0 && rest[1] === 0 && rest[2] === 0 && B >= 2;
-      if (st.defi && zero && !st.won){ st.won = true; st.score++; }
-      ro.set(0, B); ro.set(1, lim.join(" et ")); ro.set(2, rest[0] + " p. · " + rest[1] + " s. · " + rest[2] + " f.");
-      if (st.defi) nt.set(zero ? "✅ Zéro gaspillage : " + B + " burgers, tout est utilisé ! (réussis : " + st.score + ")" : "🎯 Défi : change les quantités (sans toucher à ce qui est déjà parfait) pour que tous les ingrédients soient utilisés. Reste : " + rest[0] + " pain(s), " + rest[1] + " steak(s), " + rest[2] + " fromage(s). Pense : pains = 2 × burgers, steaks = burgers, fromage = 2 × burgers.", zero ? "ok" : "");
-      else nt.set(B === 0 ? "Impossible de faire un burger : il manque au moins un ingrédient." : "Il manque d'abord : " + lim.join(" / ") + ". Les autres ingrédients sont « en excès ».", B === 0 ? "warn" : "ok");
+    var lp = k.loop(function(dt){
+      st.t += dt; var h = have(), B = nB(h);
+      st.pulse = st.pulse.map(function(v){ return Math.max(0, v - dt * 2.5); });
+      if (st.prog > B) st.prog = B;
+      if (st.prog < B){ st.prog = Math.min(B, st.prog + dt / (st.auto ? .85 : .5)); st.hold = 0; }
+      else if (st.auto){ st.hold += dt; if (st.hold > 3.6){ st.hold = 0; st.pre = (st.pre + 1) % PRE.length; PRE[st.pre].forEach(function(v, i){ sl[i].set(v); }); st.prog = 0; } }
+      k.redraw();
     });
+    k.draw(function(){
+      var L = lay(), ctx = c.ctx, W = L.W, H = L.H, h = have(), q = quot(h), B = nB(h), done = Math.floor(st.prog + 1e-9), f = Math.max(0, st.prog - done), fin = st.prog >= B - 1e-9;
+      if (B === 0) fin = true;
+      /* le compteur avance avec les burgers montés : la réponse n'apparaît qu'à la fin */
+      var shownB = fin ? B : done;
+      /* ingrédients déjà pris : burgers terminés + couches du burger en cours (vol commencé) */
+      var started = done < B ? Math.min(5, Math.floor(f * 5 * 1.0001) + (f > 0 ? 1 : 0)) : 0, taken = [0, 0, 0];
+      for (var r = 0; r < 3; r++) taken[r] = done * NEED[r];
+      for (var i = 0; i < started; i++) taken[LAY[i]]++;
+      c.clear();
+      /* ---- cuisine : carrelage, plan de travail en bois ---- */
+      var yC = L.yS + 8;
+      var gw = ctx.createLinearGradient(0, 0, 0, yC); gw.addColorStop(0, "#f6f3ec"); gw.addColorStop(1, "#e7e1d5"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, yC);
+      ctx.strokeStyle = "rgba(150,140,120,.22)"; ctx.lineWidth = 1;
+      for (var ty = 0, row = 0; ty < yC; ty += 22, row++){ ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(W, ty); ctx.stroke(); for (var tx = (row % 2) * 22; tx < W; tx += 44){ ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, Math.min(yC, ty + 22)); ctx.stroke(); } }
+      var gt = ctx.createLinearGradient(0, yC, 0, H); gt.addColorStop(0, "#caa27a"); gt.addColorStop(.6, "#b88d63"); gt.addColorStop(1, "#a27852"); ctx.fillStyle = gt; ctx.fillRect(0, yC, W, H - yC);
+      ctx.strokeStyle = "rgba(110,72,40,.18)"; ctx.lineWidth = 1.2; var rg = C4.rnd(41);
+      for (var gI = 0; gI < 14; gI++){ var gy = yC + 8 + rg() * (H - yC - 40); ctx.beginPath(); ctx.moveTo(0, gy); ctx.bezierCurveTo(W * .3, gy + (rg() - .5) * 10, W * .6, gy + (rg() - .5) * 10, W, gy + (rg() - .5) * 6); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(0, yC, W, 2);
+      var fy = H - (L.mob ? 70 : 22); var gf = ctx.createLinearGradient(0, fy, 0, H); gf.addColorStop(0, "#8a6440"); gf.addColorStop(1, "#5e4128"); ctx.fillStyle = gf; ctx.fillRect(0, fy, W, H - fy);
+      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(0, fy, W, 1.5);
+      if (L.mob){ /* façade du meuble sous le plan de travail : portes et poignées */
+        var nd = 3, dw = (W - 16) / nd; for (var d = 0; d < nd; d++){ var dx = 8 + d * dw; var gd = ctx.createLinearGradient(dx, 0, dx + dw, 0); gd.addColorStop(0, "#7a5636"); gd.addColorStop(.5, "#8d6643"); gd.addColorStop(1, "#6e4c2f"); ctx.fillStyle = gd; C4.rr(ctx, dx + 3, fy + 10, dw - 6, H - fy - 12, 4); ctx.fill(); ctx.strokeStyle = "rgba(40,25,12,.45)"; ctx.lineWidth = 1; ctx.stroke();
+          var hx = dx + dw / 2, gh = ctx.createLinearGradient(hx - 14, 0, hx + 14, 0); gh.addColorStop(0, "#9aa3ad"); gh.addColorStop(.5, "#eef1f4"); gh.addColorStop(1, "#8a939d"); ctx.fillStyle = gh; C4.rr(ctx, hx - 14, fy + 20, 28, 5, 2.5); ctx.fill(); } }
+      /* ---- ardoise de la recette ---- */
+      var sb = L.slate; ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = "#8a6440"; C4.rr(ctx, sb.x, sb.y, sb.w, sb.h, 6); ctx.fill(); ctx.restore();
+      var gs = ctx.createLinearGradient(0, sb.y, 0, sb.y + sb.h); gs.addColorStop(0, "#36423d"); gs.addColorStop(1, "#27302c"); ctx.fillStyle = gs; C4.rr(ctx, sb.x + 5, sb.y + 5, sb.w - 10, sb.h - 10, 4); ctx.fill();
+      var recipe = "recette : 2 demi-pains + 1 steak + 2 tranches de fromage → 1 burger", lbB = fin ? "burgers possibles : " + B : "burgers montés : " + done;
+      if (L.mob){
+        S.draw.text(c, "recette : 2 demi-pains + 1 steak + 2 fromages", sb.x + 14, sb.y + 22, {size:13, color:"#c9d3c8", align:"left", weight:700});
+        S.draw.text(c, lbB, sb.x + 14, sb.y + 52, {size:20, color:"#f3f0e4", align:"left", weight:800});
+      } else {
+        /* à droite : « burgers montés » pendant le montage, « burgers possibles » à la fin, le nombre en grand dessous */
+        ctx.save(); ctx.font = "700 13px Mulish, system-ui, sans-serif"; var rw = ctx.measureText(recipe).width, lw2 = ctx.measureText("burgers possibles").width; ctx.restore();
+        S.draw.text(c, rw < sb.w - lw2 - 64 ? recipe : "recette : 2 demi-pains + 1 steak + 2 fromages", sb.x + 16, sb.y + 22, {size:13, color:"#c9d3c8", align:"left", weight:700});
+        S.draw.text(c, "comme une équation : 2 P + S + 2 F → B", sb.x + 16, sb.y + 44, {size:12, color:"#9fb0a6", align:"left", weight:700});
+        S.draw.text(c, fin ? "burgers possibles" : "burgers montés", sb.x + sb.w - 18, sb.y + 19, {size:13, color:"#c9d3c8", align:"right", weight:700});
+        S.draw.text(c, String(fin ? B : done), sb.x + sb.w - 18, sb.y + 43, {size:26, color:"#f3f0e4", align:"right", weight:800});
+      }
+      /* étiquette centrée sur x, mais toujours entièrement dans le cadre */
+      function tagIn(t, x, y, o){ ctx.save(); ctx.font = o.weight + " " + o.size + "px Mulish, system-ui, sans-serif"; var tw = ctx.measureText(t).width / 2 + 10; ctx.restore(); S.draw.text(c, t, Math.max(tw, Math.min(W - tw, x)), y, o); }
+      /* ---- piles d'ingrédients ---- */
+      st.hits = [];
+      var minQ = Math.min(q[0], q[1], q[2]), limN = []; for (r = 0; r < 3; r++) if (Math.abs(q[r] - minQ) < 1e-9) limN.push(NAME[r]);
+      for (r = 0; r < 3; r++){
+        var z = L.z[r], rem = h[r] - taken[r], hI = r === 0 ? L.iw * .36 : thick(r, L.iw);
+        for (var pj = 0; pj < NP[r]; pj++) plate(ctx, z.x + (pj + .5) * L.pw, L.yS + 1, L.iw * .7);
+        for (var kI = 0; kI < rem; kI++){ var pp = pilePos(L, r, kI); item(ctx, r, pp.x, pp.y, L.iw * (1 + .06 * st.pulse[r] * (kI === rem - 1 ? 1 : 0)), kI, null); }
+        /* à la fin : « reste n » juste au-dessus de la pile la plus haute, « limitant » au-dessus */
+        var isLim = Math.abs(q[r] - minQ) < 1e-9, topY = rem > 0 ? pilePos(L, r, rem - 1 - ((rem - 1) % NP[r])).y - hI - 14 : L.yS - 20;
+        if (fin && rem > 0) tagIn("reste " + rem, z.x + z.w / 2, topY, {size:13, color:"#6b4a1c", weight:800, bg:"rgba(255,248,232,.95)"});
+        if (fin && isLim) tagIn(rem > 0 ? "limitant" : "limitant : épuisé", z.x + z.w / 2, rem > 0 ? topY - 24 : topY, {size:13, color:"#fff", weight:700, bg:"rgba(150,62,50,.92)"});
+        /* étiquette : quantité ÷ coefficient */
+        var cy0 = L.yS + 22, isMin = Math.abs(q[r] - minQ) < 1e-9;
+        S.draw.text(c, NAME[r] + " : " + h[r], z.x + z.w / 2, cy0, {size:13, color:"#2b1d10", weight:800});
+        var qs = h[r] + " ÷ " + NEED[r] + " = " + S.fmt(q[r], 1);
+        S.draw.text(c, qs, z.x + z.w / 2, cy0 + 20, {size:13, color:isMin ? "#fff" : "#3d2b17", weight:800, bg:isMin ? "rgba(150,62,50,.92)" : "rgba(255,248,236,.85)"});
+        /* boutons − et + */
+        ctx.save(); ctx.font = "800 13px Mulish, system-ui, sans-serif"; var qw = ctx.measureText(qs).width; ctx.restore();
+        var bpos = L.mob ? [[-1, z.x + z.w / 2 - 30, cy0 + 34], [1, z.x + z.w / 2 + 8, cy0 + 34]] : [[-1, z.x + z.w / 2 - qw / 2 - 34, cy0 + 9], [1, z.x + z.w / 2 + qw / 2 + 12, cy0 + 9]];
+        bpos.forEach(function(bt){ var bx = bt[1], by = bt[2]; st.hits.push({r:r, d:bt[0], x:bx - 4, y:by - 4, w:30, h:30});
+          ctx.save(); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.strokeStyle = "rgba(92,64,38,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bx + 11, by + 11, 10, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore();
+          S.draw.text(c, bt[0] < 0 ? "−" : "+", bx + 11, by + 11.5, {size:15, color:"#5c4026", weight:800}); });
+        st.hits.push({r:r, d:1, x:z.x + 20, y:L.yS - Math.max(30, Math.ceil(Math.max(rem, 1) / NP[r]) * thick(r, L.iw)) - 10, w:z.w - 40, h:Math.max(30, Math.ceil(Math.max(rem, 1) / NP[r]) * thick(r, L.iw)) + 14});
+      }
+      /* ---- plateau de service ---- */
+      var T = L.tray; V3.shadow(ctx, T.x + T.w / 2, T.y + T.h + 2, T.w * .52, 8, .3);
+      var gtr = ctx.createLinearGradient(0, T.y, 0, T.y + T.h); gtr.addColorStop(0, "#5b5047"); gtr.addColorStop(1, "#3e3630"); ctx.fillStyle = gtr; C4.rr(ctx, T.x, T.y, T.w, T.h, 12); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 2; C4.rr(ctx, T.x + 4, T.y + 4, T.w - 8, T.h - 8, 9); ctx.stroke();
+      for (var b = 0; b < Math.min(done, 15); b++) burgerAt(ctx, L, b, 5);
+      /* burger en cours : couches posées + couche en vol */
+      if (done < B){
+        var cur = Math.max(0, Math.min(4.999, f * 5)), li = Math.floor(cur), tt = C4.ease(cur - li), ps = slotPos(L, done);
+        V3.shadow(ctx, ps.x, ps.y + 1, L.bw * .55, 4, .3);
+        for (i = 0; i < li; i++) item(ctx, LAY[i], ps.x, ps.y - layerY(L, i), L.bw, 0, i);
+        var rr0 = LAY[li], src = pilePos(L, rr0, h[rr0] - taken[rr0]), dst = {x:ps.x, y:ps.y - layerY(L, li)};
+        var mx = (src.x + dst.x) / 2, my = Math.min(src.y, dst.y) - 50, a = 1 - tt;
+        var fx = a * a * src.x + 2 * a * tt * mx + tt * tt * dst.x, fyy = a * a * src.y + 2 * a * tt * my + tt * tt * dst.y;
+        item(ctx, rr0, fx, fyy, C4.lerp(L.iw, L.bw, tt), 0, li);
+      }
+      if (B === 0) S.draw.text(c, "aucun burger possible : il manque " + (h[0] < 2 ? "des demi-pains" : h[1] < 1 ? "un steak" : "du fromage"), T.x + T.w / 2, T.y + T.h / 2, {size:13, color:"#f3f0e4", weight:800});
+      /* légende du plateau */
+      var leg = "burgers montés : " + (fin ? B : done), legL = leg + (fin && B > 0 ? " (limité par " + limN.map(art).join(" et ") + ")" : "");
+      ctx.save(); ctx.font = "800 13px Mulish, system-ui, sans-serif"; if (ctx.measureText(legL).width < T.w - 30) leg = legL; ctx.restore();
+      S.draw.text(c, leg, T.x + 14, T.y + T.h - 14, {size:13, color:"#dfe6ee", weight:800, align:"left"});
+      /* ---- lectures ---- */
+      var rest = [h[0] - 2 * B, h[1] - B, h[2] - 2 * B], lim2 = []; for (r = 0; r < 3; r++) if (Math.abs(q[r] - minQ) < 1e-9) lim2.push(NAME[r]);
+      ro.set(0, fin ? String(B) : "…"); ro.set(1, fin ? lim2.join(" et ") : "…"); if (!fin){ ro.set(2, "…"); nt.set("Les burgers se montent un à un : 2 demi-pains, 1 steak et 2 tranches de fromage par burger. Burgers montés : " + done + ".", ""); return; } ro.set(2, rest[0] + " demi-pain" + (rest[0] > 1 ? "s" : "") + " · " + rest[1] + " steak" + (rest[1] > 1 ? "s" : "") + " · " + rest[2] + " tranche" + (rest[2] > 1 ? "s" : ""));
+      var zero = rest[0] === 0 && rest[1] === 0 && rest[2] === 0, exc = [];
+      /* seuls les réactifs dont il reste quelque chose sont « en excès » */
+      if (rest[0] > 0) exc.push(rest[0] + " demi-pain" + (rest[0] > 1 ? "s" : "")); if (rest[1] > 0) exc.push(rest[1] + " steak" + (rest[1] > 1 ? "s" : "")); if (rest[2] > 0) exc.push(rest[2] + " tranche" + (rest[2] > 1 ? "s" : "") + " de fromage");
+      nt.set(B === 0 ? "Impossible de monter un burger : il manque au moins un ingrédient." :
+        "Quotients : " + h[0] + " ÷ 2 = " + S.fmt(q[0], 1) + " ; " + h[1] + " ÷ 1 = " + h[1] + " ; " + h[2] + " ÷ 2 = " + S.fmt(q[2], 1) + ". Le plus petit donne <b>" + B + " burger" + (B > 1 ? "s" : "") + "</b> : " + (lim2.length > 1 ? lim2.map(art).join(" et ") + " sont limitants" : art(lim2[0]) + (lim2[0] === "fromage" ? " est limitant" : " sont limitants")) + ". " +
+        (zero ? "Il ne reste rien : les ingrédients sont dans les proportions de la recette." : "Reste en excès : " + exc.join(", ") + "."), zero ? "ok" : "");
+    });
+    lp.play();
   }
 });
 

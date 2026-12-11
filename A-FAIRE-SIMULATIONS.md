@@ -22,6 +22,23 @@ Le plus récent est en haut de chaque section.
 
 ## 2. À faire
 
+0octies. **Audit de qualité des 1254 simulations (11/12)** : fait, résultats dans `audit/qualite-2026-12-11/` (un fichier par cours)
+   et dans le Sheet « Audit des simulations SFA (11/12/2026) ». 213 correctes, 703 à améliorer, 338 à refaire.
+   Le plus faible : le lycée (bio, chimie, physique), les anciennes pages `chimie/<id>/`, chimie BA1 uc-c01…c10.
+   **Refonte, vague 1 (lancée le 11/12, « vasy » d'Enzo)** : 21 simulations « à refaire » en trois lots
+   (`refonte-bio-term` : b6-c05-profil, b6-c02-explosion, b6-c02-produit, b6-c08-domaine, b6-c10-perturbation, b6-c04-depistage, b6-c04-risque ;
+   `refonte-bio-prem` : b5-c06-bandelette, b4-c08-genome, b5-c10-teratogenes, b5-c10-jumeaux, b5-c08-puberte, b5-c08-gametogenese, b5-c07-nondisjonction ;
+   `refonte-chimie-a` : c3-c04-mystere, c3-c09-eaux, c3-c08-familles, c4-c01-atelier, c4-c03-centesimale, c4-c05-combustibles, c4-c07-rendement).
+   Ensuite : le reste des 143 « à refaire » de bio et chimie lycée, puis la physique lycée (47), les maths lycée (45), les anciennes pages chimie (17).
+   **Hors programme français, à trancher par Enzo avant de refaire** : c4-c03-hydrate, c5-c02-energie-liaison (Morse), c5-c06-hess,
+   c6-c06-ion-commun, c6-c06-melange, c6-c06-selective, c6-c08-nernst, c4-c08-mer, b6-c09-competition.
+   **Mode studio** (fond sombre, plein cadre, sans réglages, pour filmer des reels type « surface 3D ») : accepté par Enzo le 11/12, à faire
+   dans `kit/` (tester les 21 cours), puis palette sombre pour les surfaces de `um-c10`.
+   **Règle 8** : 12 pages chargent three.js depuis cdnjs (dont ascenseur, tourniquet, regle-main-droite, loi-de-lenz, lewis-vsepr,
+   stereochimie-3d) ; les pages de chimie BA1 et les anciennes `chimie/<id>/` chargent Google Fonts. À remplacer par une copie locale.
+   Corrigé le 11/12 : `p4-c03-astres` (plantage arcTo, rayon négatif) ; éthylotest `c6-c01-ethylotest` passé à la limite française
+   0,25 mg/L (×2 vers le sang) au lieu de 0,22 (Belgique) : **valeur par défaut changée, reel à refaire s'il existe**.
+
 0septies. **Monty Hall, version « plateau télé » (06/12)** : en ligne. Demande d'Enzo : moins enfantine et mieux faite. Refaite en 3 tours avec les
    deux nouveaux commentateurs (`directeur-artistique-sfa` 4 → 8/10, `spectateur-reel-sfa` 5 → 8,5/10, tous deux « prêt »), puis vérifiée.
    Studio bleu nuit, portes en noyer à liseré LED, présentateur adulte, berline, étiquettes façon bandeau télé, calage sur la voix d'Enzo

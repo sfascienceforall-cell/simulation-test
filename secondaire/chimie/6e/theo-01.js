@@ -200,9 +200,9 @@ SFA.figs("c01", [
       ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.roundRect(x0, y, x1 - x0, 34, 17); ctx.stroke();
       TB(lab, W * .5, y - 8, BLUE_D, 14);
     }
-    tube(70, .4 * p, 'limite légale : 0,22 mg/L'); tube(150, p, 'c = ? : tout le tube vire');
+    tube(70, .45 * p, 'limite légale : 0,25 mg/L'); tube(150, p, 'c = ? : tout le tube vire');
     TB('Cr₂O₇²⁻ orange → Cr³⁺ vert', W * .5, 28, DGREEN, 14);
-    if (p > .5) { ctx.globalAlpha = k6_rev(p, .5, 1); TB('≈ 40 %', W * .1 + (W * .8) * .2, 129, '#fff', 14); TB('0,55 mg/L', W * .5, 208, DRED, 18); TB('2,5 × la limite', W * .5, 232, DRED, 14); ctx.globalAlpha = 1; }
+    if (p > .5) { ctx.globalAlpha = k6_rev(p, .5, 1); TB('≈ 45 %', W * .1 + (W * .8) * .225, 129, '#fff', 14); TB('0,55 mg/L', W * .5, 208, DRED, 18); TB('2,2 × la limite', W * .5, 232, DRED, 14); ctx.globalAlpha = 1; }
     else { TB('0,0080 mmol de dichromate dans le tube', W * .5, 232, GREY, 13); }
   },
   /* 8 de l'alcool au dichromate */

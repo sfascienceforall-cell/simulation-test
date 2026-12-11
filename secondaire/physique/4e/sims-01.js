@@ -52,7 +52,7 @@ window.PX = (function(){
     ctx.fillStyle = "#3b2a1c"; ctx.beginPath(); ctx.arc(-1 * u, -95 * u, 10 * u, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
     ctx.restore();
   };
-  X.rr = function(ctx, x, y, w, h, r){ r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   X.cloud = function(c, x, y, s, a){
     var ctx = c.ctx; ctx.save(); ctx.fillStyle = "rgba(255,255,255," + (a == null ? 0.85 : a) + ")";
     [[0, 0, 14], [14, -6, 17], [32, 0, 13], [16, 4, 14]].forEach(function(p){ ctx.beginPath(); ctx.arc(x + p[0] * s, y + p[1] * s, p[2] * s, 0, 6.2832); ctx.fill(); });

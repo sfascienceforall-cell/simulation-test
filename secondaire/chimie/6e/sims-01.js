@@ -382,13 +382,13 @@ SFA.sim({
   resume: "Souffle dans le tube : l'orange du dichromate vire au vert d'autant plus loin que tu as soufflé d'éthanol.",
   but: "Règle la concentration d'éthanol de ton haleine et le volume du sac, puis presse « Souffler ». Tu peux aussi faire glisser le doigt sur le tube : jusqu'où faut-il que le vert aille pour dépasser le repère légal ?",
   aRetenir: "L'éthanol réduit le dichromate orange en Cr³⁺ vert : 3 CH₃CH₂OH + 2 Cr₂O₇²⁻ + 16 H⁺ → 3 CH₃COOH + 4 Cr³⁺ + 11 H₂O. La longueur verte est proportionnelle à la quantité d'éthanol soufflée (c × V), pas seulement à la concentration.",
-  piege: "Si tu souffles un volume trop petit, le tube sous-estime. De plus, c'est un test de dépistage : en Belgique, la limite est de 0,22 mg d'éthanol par litre d'air expiré (≈ 0,5 g/L de sang, conversion arrondie ×2,3) et seule la mesure d'un appareil homologué fait foi.",
+  piege: "Si tu souffles un volume trop petit, le tube sous-estime. De plus, c'est un test de dépistage : en France, la limite est de 0,25 mg d'éthanol par litre d'air expiré (soit 0,5 g/L de sang : la loi compte 1 L de sang pour 2 000 L d'air, donc ×2 entre mg/L d'air et g/L de sang) et seule la mesure d'un appareil homologué fait foi.",
   build: function(k, S){
     var c = k.canvas(380), P = S.draw.palette, H = window.C6;
-    var conc = k.slider("Éthanol dans l'air expiré", 0, 1, 0.01, 0.22, "mg/L");
+    var conc = k.slider("Éthanol dans l'air expiré", 0, 1, 0.01, 0.25, "mg/L");
     var vol = k.slider("Volume soufflé", 0.2, 1.5, 0.05, 1, "L");
     k.button("Souffler", function(){ shown = 0; anim.play(); }, true);
-    k.button("Souffle limite (0,22 mg/L · 1 L)", function(){ conc.set(0.22); vol.set(1); shown = 0; anim.play(); });
+    k.button("Souffle limite (0,25 mg/L · 1 L)", function(){ conc.set(0.25); vol.set(1); shown = 0; anim.play(); });
     var ro = k.readouts(["n(éthanol) soufflé", "Cr₂O₇²⁻ consommé", "Partie verte", "Équiv. dans le sang"]);
     var nt = k.note("", "ok");
     var N0 = 0.0080, shown = 0, tgt = 0, tt = 0;
@@ -404,7 +404,7 @@ SFA.sim({
       c.clear(); H.bg(c, {top: "#fbfcfd", bottom: "#eaf0f6"});
       var ctx = c.ctx, nEt = conc.value * vol.value / 46, nCr = nEt * 2 / 3, f = Math.min(1, nCr / N0);
       if (Math.abs(f - tgt) > 1e-9){ tgt = f; anim.play(); }
-      var lim = Math.min(1, (0.22 / 46 * 2 / 3) / N0);
+      var lim = Math.min(1, (0.25 / 46 * 2 / 3) / N0);
       var small = c.W < 520;
       var bagW = small ? 74 : 104, x0 = 26 + bagW + 30, x1 = c.W - 28, L = x1 - x0, y = Math.round(c.H * 0.38), h = small ? 46 : 54;
       geo.x0 = x0; geo.L = L;
@@ -435,15 +435,15 @@ SFA.sim({
       var lx = x0 + L * lim;
       S.draw.line(c, lx, y - 16, lx, y + h + 16, P.red, 2.6);
       S.draw.label(c, "limite légale", lx, y - 28, {color: P.red});
-      S.draw.text(c, "0,22 mg/L pour 1 L soufflé", lx, y + h + 30, {size: 11, color: P.red});
+      S.draw.text(c, "0,25 mg/L pour 1 L soufflé", lx, y + h + 30, {size: 11, color: P.red});
       S.draw.text(c, "Tube à dichromate acidifié (modèle : 0,0080 mmol de Cr₂O₇²⁻)", c.W / 2, 22, {size: 13, color: P.ink});
       var over = f > lim + 1e-9;
-      S.draw.display(c, S.fmt(conc.value * 2.3, 2) + " g/L", c.W - (small ? 70 : 92), c.H - 50, {w: small ? 116 : 140, h: 54, caption: "équiv. sang (×2,3)", color: over ? P.red : "#13233a", size: 20});
+      S.draw.display(c, S.fmt(conc.value * 2, 2) + " g/L", c.W - (small ? 70 : 92), c.H - 50, {w: small ? 116 : 140, h: 54, caption: "équiv. sang (×2)", color: over ? P.red : "#13233a", size: 20});
       S.draw.legend(c, [["#3c9a67", "vert : Cr³⁺ formé"], ["#e8801a", "orange : Cr₂O₇²⁻ restant"]], 14, c.H - 62, {});
       S.draw.text(c, "Glisse le doigt sur le tube", c.W / 2, 50, {size: 11, color: P.grey});
-      ro.set(0, S.fmt(nEt, 4) + " mmol"); ro.set(1, S.fmt(nCr, 4) + " mmol"); ro.set(2, S.fmt(f * 100, 0) + " %"); ro.set(3, S.fmt(conc.value * 2.3, 2) + " g/L");
+      ro.set(0, S.fmt(nEt, 4) + " mmol"); ro.set(1, S.fmt(nCr, 4) + " mmol"); ro.set(2, S.fmt(f * 100, 0) + " %"); ro.set(3, S.fmt(conc.value * 2, 2) + " g/L");
       if (f >= 1) nt.set("Tube saturé : tout le dichromate a réagi, on ne peut plus lire plus haut.", "warn");
-      else if (over) nt.set("La zone verte dépasse le repère : dépistage positif (au-dessus de 0,22 mg/L pour 1 L soufflé).", "warn");
+      else if (over) nt.set("La zone verte dépasse le repère : dépistage positif (au-dessus de 0,25 mg/L pour 1 L soufflé).", "warn");
       else nt.set("La zone verte reste en deçà du repère.", "ok");
     });
   }

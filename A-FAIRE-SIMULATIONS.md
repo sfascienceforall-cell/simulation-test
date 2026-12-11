@@ -36,6 +36,13 @@ Le plus récent est en haut de chaque section.
    (35 ans → 1 sur 370) ; génome « tout ton corps » = cellules à noyau (≈ 3·10¹², ≈ 40 fois Terre–Soleil).
    À trancher par Enzo : « conductibilité » (tout le chapitre c09 de chimie 3e, titre compris) → « conductivité » (programme français) ?
    Titre proposé pour c3-c04-mystere : « Élément mystère : croise les indices pour le reconnaître ».
+   **Vague 2 : EN LIGNE le 12/12** pour `refonte-chimie-defis` (6 défis de chimie devenus explorations) et `refonte-bio-b` (7 sims bio 3e/Seconde) ;
+   reels de ces 13 simulations à refaire. Science corrigée en route : levures (optimum 35 °C, arrêt à 42 °C), chirurgie (le grêle restant compense,
+   carences seulement fer/calcium au duodénum et B12 à l'iléon), altitude (≈ 60 % de saturation au sommet acclimaté), balance (même échelle pour
+   les deux droites), burger (demi-pains et fromage par 2, limitant sans reste).
+   **Mode studio** (`mode-studio`, kit + maths sims-10/11) : prêt et testé (21 cours + physique BA1, rendu normal identique au pixel), MAIS la
+   publication a été bloquée par une vérification de sécurité (modification de kit/) : attend l'accord explicite d'Enzo.
+   Reste un défi avec étoiles en chimie Seconde chapitre 10 (sims-10.js), à transformer.
    **Vague 2, lancée le 11/12 à 21 h 12 (« vas-y on y va »)** : lots `refonte-chimie-defis` (les 6 défis ci-dessous),
    `refonte-bio-b` (b3-c06-effort-energie, b3-c06-dette-oxygene, b3-c05-altitude, b3-c04-chirurgie, b3-c02-regime-surface,
    b3-c09-croissance-levures, b4-c10-chimio) et `mode-studio` (kit + palette sombre um-c10). Détail : les 6 défis restants en chimie (règle 7) : c3-c08-quiz, c3-c09-etalonnage, c4-c01-quiz, c4-c01-charges, c4-c03-balance,

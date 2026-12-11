@@ -36,7 +36,9 @@ Le plus récent est en haut de chaque section.
    (35 ans → 1 sur 370) ; génome « tout ton corps » = cellules à noyau (≈ 3·10¹², ≈ 40 fois Terre–Soleil).
    À trancher par Enzo : « conductibilité » (tout le chapitre c09 de chimie 3e, titre compris) → « conductivité » (programme français) ?
    Titre proposé pour c3-c04-mystere : « Élément mystère : croise les indices pour le reconnaître ».
-   **Vague 2, à lancer** : les 6 défis restants en chimie (règle 7) : c3-c08-quiz, c3-c09-etalonnage, c4-c01-quiz, c4-c01-charges, c4-c03-balance,
+   **Vague 2, lancée le 11/12 à 21 h 12 (« vas-y on y va »)** : lots `refonte-chimie-defis` (les 6 défis ci-dessous),
+   `refonte-bio-b` (b3-c06-effort-energie, b3-c06-dette-oxygene, b3-c05-altitude, b3-c04-chirurgie, b3-c02-regime-surface,
+   b3-c09-croissance-levures, b4-c10-chimio) et `mode-studio` (kit + palette sombre um-c10). Détail : les 6 défis restants en chimie (règle 7) : c3-c08-quiz, c3-c09-etalonnage, c4-c01-quiz, c4-c01-charges, c4-c03-balance,
    c4-c07-burger ; puis le reste des « à refaire » de bio et chimie lycée (122), la physique lycée (47), les maths lycée (45), les anciennes pages chimie (17).
    Leçons de la vague 1 : demander d'emblée le chiffre-clé en grand dans la scène, une démo dès l'ouverture, ≥ 11 px, canevas mobile ≤ 620 px,
    style planche médicale pour le corps humain ; faire tourner chaque page 45 s avant publication (erreurs tardives).

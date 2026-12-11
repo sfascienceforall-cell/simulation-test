@@ -1,4 +1,207 @@
 /* Biologie 4e · chapitre 10 · Cycle cellulaire et mitose */
+/*B6S-LIB*/
+/*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
+window.B6S = window.B6S || (function(){
+  var D = {}, F = "Mulish, system-ui, -apple-system, 'Segoe UI', sans-serif";
+  D.F = F;
+  D.cl = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  D.ease = function(t){ t = D.cl(t, 0, 1); return t * t * (3 - 2 * t); };
+  D.rgb = function(h){ if (h.indexOf("rgb") === 0) return h.replace(/[^0-9.,]/g, "").split(",").map(Number); h = h.replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; };
+  /* éclaircit (f > 0) ou assombrit (f < 0) une couleur hex */
+  D.sh = function(h, f, a){ var c = D.rgb(h), t = f > 0 ? 255 : 0, k = Math.abs(f); return "rgba(" + Math.round(c[0] + (t - c[0]) * k) + "," + Math.round(c[1] + (t - c[1]) * k) + "," + Math.round(c[2] + (t - c[2]) * k) + "," + (a == null ? 1 : a) + ")"; };
+  D.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  /* texte : o = {s: taille, w: graisse, c: couleur, a: alignement, b: ligne de base, halo: couleur, mono, it} */
+  D.T = function(ctx, s, x, y, o){
+    o = o || {}; ctx.save(); var sz = Math.max(11, o.s || 12);
+    ctx.font = (o.it ? "italic " : "") + (o.w || 700) + " " + sz + "px " + (o.mono ? "'JetBrains Mono', ui-monospace, monospace" : F);
+    ctx.textAlign = o.a || "center"; ctx.textBaseline = o.b || "middle";
+    if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = o.c || "#0f1b2d"; ctx.fillText(s, x, y); ctx.restore();
+  };
+  D.tw = function(ctx, s, size, w){ ctx.save(); ctx.font = (w || 700) + " " + Math.max(11, size) + "px " + F; var m = ctx.measureText(s).width; ctx.restore(); return m; };
+  /* étiquette sobre : texte sombre sur blanc 85 %, sans liseré ; renvoie la largeur */
+  D.tag = function(ctx, txt, x, y, o){
+    o = o || {}; var sz = Math.max(11, o.s || 11.5), w = D.tw(ctx, txt, sz, o.w || 800) + 14, h = sz + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+    D.T(ctx, txt, x0 + w / 2, y + 0.5, {s: sz, w: o.w || 800, c: o.c || "#1d2a3a"}); return w;
+  };
+  /* cartouche blanc avec ombre portée */
+  D.card = function(ctx, x, y, w, h, o){
+    o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sa == null ? 0.18 : o.sa) + ")"; ctx.shadowBlur = o.blur == null ? 12 : o.blur; ctx.shadowOffsetY = 3;
+    D.rr(ctx, x, y, w, h, o.r == null ? 10 : o.r); ctx.fillStyle = o.fill || "rgba(255,255,255,.95)"; ctx.fill();
+    ctx.shadowColor = "transparent"; if (o.stroke !== false){ ctx.lineWidth = o.lw || 1; ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.stroke(); }
+    ctx.restore();
+  };
+  D.shadow = function(ctx, x, y, rx, ry, a){ ctx.save(); var g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? 0.28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)"); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  /* sphère ombrée */
+  D.ball = function(ctx, x, y, r, col, a){
+    ctx.save(); if (a != null) ctx.globalAlpha = a;
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); g.addColorStop(0, D.sh(col, 0.6)); g.addColorStop(0.55, col); g.addColorStop(1, D.sh(col, -0.42));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+  };
+  D.cap = function(ctx, x1, y1, x2, y2, w, col){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore(); };
+  /* personnage debout, pieds en (x, y), hauteur h, lumière venant de la gauche. o = {shirt, pants, skin, hair, long, child, grey, alpha} */
+  D.person = function(ctx, x, y, h, o){
+    o = o || {}; ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    var ch = !!o.child, hr = h * (ch ? 0.106 : 0.072), legH = h * (ch ? 0.33 : 0.46), torH = h * (ch ? 0.31 : 0.3), sw = h * (ch ? 0.135 : 0.115);
+    var hip = y - legH, sho = hip - torH, hy = sho - hr * 1.12, skin = o.skin || "#e8b996", shirt = o.shirt || "#3d6fb6", pants = o.pants || "#2d3a4f";
+    D.shadow(ctx, x + h * 0.03, y, h * 0.2, h * 0.035, 0.34);
+    /* jambes et chaussures */
+    var lw = sw * 0.6, gp = ctx.createLinearGradient(x - sw, 0, x + sw, 0); gp.addColorStop(0, D.sh(pants, 0.2)); gp.addColorStop(0.55, pants); gp.addColorStop(1, D.sh(pants, -0.35));
+    D.cap(ctx, x - sw * 0.36, hip + lw * 0.3, x - sw * 0.4, y - lw * 0.45, lw, gp); D.cap(ctx, x + sw * 0.36, hip + lw * 0.3, x + sw * 0.4, y - lw * 0.45, lw, gp);
+    ctx.fillStyle = "#2a221d"; ctx.beginPath(); ctx.ellipse(x - sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.ellipse(x + sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.fill();
+    /* bras, mains */
+    var aw = sw * 0.44, gs = ctx.createLinearGradient(x - sw * 1.3, 0, x + sw * 1.3, 0); gs.addColorStop(0, D.sh(shirt, 0.22)); gs.addColorStop(0.5, shirt); gs.addColorStop(1, D.sh(shirt, -0.38));
+    D.cap(ctx, x - sw * 0.84, sho + sw * 0.42, x - sw * 1.0, hip - torH * 0.02, aw, gs); D.cap(ctx, x + sw * 0.84, sho + sw * 0.42, x + sw * 1.0, hip - torH * 0.02, aw, gs);
+    var gk = function(px){ var g = ctx.createRadialGradient(px - aw * 0.2, hip - aw * 0.1, 0, px, hip + aw * 0.1, aw * 0.6); g.addColorStop(0, D.sh(skin, 0.15)); g.addColorStop(1, D.sh(skin, -0.25)); return g; };
+    ctx.fillStyle = gk(x - sw * 1.02); ctx.beginPath(); ctx.ellipse(x - sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = gk(x + sw * 1.02); ctx.beginPath(); ctx.ellipse(x + sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    /* torse aux épaules arrondies */
+    ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho); ctx.quadraticCurveTo(x - sw * 1.02, sho - sw * 0.02, x - sw * 1.0, sho + sw * 0.5);
+    ctx.lineTo(x - sw * 0.84, hip + 2); ctx.quadraticCurveTo(x, hip + sw * 0.2, x + sw * 0.84, hip + 2); ctx.lineTo(x + sw * 1.0, sho + sw * 0.5); ctx.quadraticCurveTo(x + sw * 1.02, sho - sw * 0.02, x + sw * 0.3, sho); ctx.closePath();
+    ctx.fillStyle = gs; ctx.fill();
+    ctx.strokeStyle = D.sh(shirt, -0.3, 0.6); ctx.lineWidth = Math.max(0.8, sw * 0.05); ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho + 1); ctx.quadraticCurveTo(x, sho + sw * 0.32, x + sw * 0.3, sho + 1); ctx.stroke();
+    /* cou */
+    var gn = ctx.createLinearGradient(x - hr * 0.35, 0, x + hr * 0.35, 0); gn.addColorStop(0, D.sh(skin, -0.05)); gn.addColorStop(1, D.sh(skin, -0.35)); ctx.fillStyle = gn; D.rr(ctx, x - hr * 0.33, hy + hr * 0.6, hr * 0.66, sho - hy - hr * 0.45, hr * 0.15); ctx.fill();
+    /* tête */
+    var gh = ctx.createRadialGradient(x - hr * 0.4, hy - hr * 0.35, hr * 0.1, x + hr * 0.1, hy, hr * 1.15); gh.addColorStop(0, D.sh(skin, 0.28)); gh.addColorStop(0.6, skin); gh.addColorStop(1, D.sh(skin, -0.3));
+    ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(x, hy, hr * 0.84, hr, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = D.sh(skin, -0.15); ctx.beginPath(); ctx.ellipse(x + hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.ellipse(x - hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.fill();
+    /* cheveux en volume */
+    var hc = o.grey ? "#b9b4ad" : (o.hair || "#3b2a20"), ghc = ctx.createRadialGradient(x - hr * 0.35, hy - hr * 0.9, hr * 0.05, x, hy - hr * 0.3, hr * 1.2); ghc.addColorStop(0, D.sh(hc, 0.35)); ghc.addColorStop(0.5, hc); ghc.addColorStop(1, D.sh(hc, -0.4));
+    ctx.fillStyle = ghc;
+    if (o.long){ ctx.beginPath(); ctx.moveTo(x - hr * 0.95, hy + hr * 1.3); ctx.quadraticCurveTo(x - hr * 1.15, hy - hr * 0.4, x - hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x, hy - hr * 1.3, x + hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x + hr * 1.15, hy - hr * 0.4, x + hr * 0.95, hy + hr * 1.3); ctx.lineTo(x + hr * 0.62, hy + hr * 1.3); ctx.quadraticCurveTo(x + hr * 0.75, hy - hr * 0.2, x + hr * 0.2, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.5, hy - hr * 0.35, x - hr * 0.62, hy + hr * 1.3); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(x - hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x - hr * 0.98, hy - hr * 1.15, x + hr * 0.1, hy - hr * 1.08); ctx.quadraticCurveTo(x + hr * 0.98, hy - hr * 0.95, x + hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x + hr * 0.6, hy - hr * 0.45, x - hr * 0.1, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.6, hy - hr * 0.4, x - hr * 0.86, hy + hr * 0.05); ctx.closePath(); ctx.fill(); }
+    /* visage */
+    ctx.fillStyle = "#1d2430"; ctx.beginPath(); ctx.arc(x - hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.arc(x + hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.fill();
+    if (hr > 5){ ctx.strokeStyle = D.sh(skin, -0.45); ctx.lineWidth = Math.max(0.8, hr * 0.07); ctx.beginPath(); ctx.arc(x, hy + hr * 0.32, hr * 0.24, 0.6, 2.54); ctx.stroke(); }
+    ctx.restore();
+    return {head: hy - hr, top: hy - hr * 1.15, hr: hr, sw: sw, chest: sho + torH * 0.35};
+  };
+  return D;
+})();
+/*B6S-LIB-END*/
+/*B3F-LIB*/
+/* B3F : personnage de profil articulé, style planche médicale (lot refonte-bio-b), identique dans chaque fichier qui l'utilise.
+   Il regarde vers la droite. Angles en radians : 0 = membre vers le bas, positif = vers l'avant. Nécessite B6S. */
+window.B3F = window.B3F || (function(){
+  var F = {}, TAU = 6.2832;
+  function sh(h, f, a){ return window.B6S.sh(h, f, a); }
+  F.len = function(h){ return {th: 0.245 * h, sn: 0.25 * h, ft: 0.13 * h, to: 0.3 * h, nk: 0.045 * h, hr: 0.066 * h, ua: 0.165 * h, fa: 0.15 * h}; };
+  /* articulation intermédiaire (genou, coude) entre a et b, du côté qui maximise pref·x (pref = +1 : vers l'avant) */
+  F.ik = function(ax, ay, bx, by, l1, l2, pref, prefY){
+    var dx = bx - ax, dy = by - ay, d = Math.sqrt(dx * dx + dy * dy) || 1e-6, dd = Math.max(Math.abs(l1 - l2) + 0.01, Math.min(d, l1 + l2 - 0.01));
+    var a = Math.atan2(dy, dx), cc = Math.max(-1, Math.min(1, (l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd))), q = Math.acos(cc);
+    var p1 = [ax + Math.cos(a + q) * l1, ay + Math.sin(a + q) * l1], p2 = [ax + Math.cos(a - q) * l1, ay + Math.sin(a - q) * l1];
+    var s1 = (pref || 0) * p1[0] + (prefY || 0) * p1[1], s2 = (pref || 0) * p2[0] + (prefY || 0) * p2[1];
+    return s1 >= s2 ? p1 : p2;
+  };
+  function dn(a){ return [Math.sin(a), Math.cos(a)]; }
+  /* o = {x, y (hanche), h (taille), torso (inclinaison), head, legN:[cuisse, genou], legF, armN:[bras, coude], armF, footN, footF} */
+  F.pose = function(o){
+    var L = F.len(o.h), J = {h: o.h, L: L, hip: [o.x, o.y]}, t = o.torso || 0;
+    function leg(p, ft){ var a = p[0], k = p[1], kn = [o.x + Math.sin(a) * L.th, o.y + Math.cos(a) * L.th], ps = a - k, an = [kn[0] + Math.sin(ps) * L.sn, kn[1] + Math.cos(ps) * L.sn], fa = ps + (ft || 0);
+      return {k: kn, a: an, t: [an[0] + Math.cos(fa) * L.ft, an[1] - Math.sin(fa) * L.ft]}; }
+    var lN = leg(o.legN || [0, 0], o.footN), lF = leg(o.legF || [0, 0], o.footF);
+    J.kN = lN.k; J.aN = lN.a; J.tN = lN.t; J.kF = lF.k; J.aF = lF.a; J.tF = lF.t;
+    J.sho = [o.x + Math.sin(t) * L.to, o.y - Math.cos(t) * L.to];
+    var ht = t + (o.head || 0); J.neck = [J.sho[0] + Math.sin(t) * L.nk, J.sho[1] - Math.cos(t) * L.nk];
+    J.head = [J.neck[0] + Math.sin(ht) * L.hr * 0.85, J.neck[1] - Math.cos(ht) * L.hr * 0.85]; J.ht = ht; J.t = t;
+    function arm(p){ var b = p[0], e = p[1], el = [J.sho[0] + Math.sin(b) * L.ua, J.sho[1] + Math.cos(b) * L.ua]; return {e: el, w: [el[0] + Math.sin(b + e) * L.fa, el[1] + Math.cos(b + e) * L.fa]}; }
+    var aN = arm(o.armN || [0, 0.15]), aF = arm(o.armF || [0, 0.15]);
+    J.eN = aN.e; J.wN = aN.w; J.eF = aF.e; J.wF = aF.w;
+    return J;
+  };
+  /* repère du tronc : point à la fraction s de la hanche à l'épaule, décalé de d (× taille) vers l'avant */
+  F.at = function(J, s, d){ var t = J.t, u = [Math.sin(t), -Math.cos(t)], f = [Math.cos(t), Math.sin(t)]; return [J.hip[0] + u[0] * s * J.L.to + f[0] * d * J.h, J.hip[1] + u[1] * s * J.L.to + f[1] * d * J.h]; };
+  /* segment effilé en volume, lumière venant du haut à gauche */
+  F.seg = function(ctx, p, q, w1, w2, col, dark){
+    var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.sqrt(dx * dx + dy * dy) || 1e-6, nx = -dy / L, ny = dx / L;
+    if (nx + ny > 0){ nx = -nx; ny = -ny; }   /* n pointe vers le haut / la gauche : côté éclairé */
+    var a = Math.atan2(dy, dx), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], wm = Math.max(w1, w2) / 2;
+    var g = ctx.createLinearGradient(m[0] + nx * wm, m[1] + ny * wm, m[0] - nx * wm, m[1] - ny * wm), base = dark ? sh(col, -0.22) : col;
+    g.addColorStop(0, sh(base, 0.3)); g.addColorStop(0.45, base); g.addColorStop(1, sh(base, -0.35));
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.arc(p[0], p[1], Math.max(0.1, w1 / 2), a + Math.PI / 2, a - Math.PI / 2); ctx.arc(q[0], q[1], Math.max(0.1, w2 / 2), a - Math.PI / 2, a + Math.PI / 2); ctx.closePath(); ctx.fill();
+  };
+  function lerp(p, q, f){ return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; }
+  /* o = {skin, shirt, shorts, pants (jambes longues), sleeves (manches longues), hair, shoe, alpha, gown} */
+  F.draw = function(ctx, J, o){
+    o = o || {}; var h = J.h, skin = o.skin || "#e3b08c", shirt = o.shirt || "#3f6fa6", shorts = o.shorts || "#2c3546", shoe = o.shoe || "#30343c";
+    ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    function leg(k, a, tt, dark){
+      var top = J.hip, wT = 0.09 * h, wK = 0.062 * h, wA = 0.044 * h;
+      if (o.pants){ F.seg(ctx, top, k, wT, wK, o.pants, dark); F.seg(ctx, k, a, wK, wA * 1.15, o.pants, dark); }
+      else { var mid = lerp(top, k, 0.55); F.seg(ctx, lerp(top, k, 0.4), k, wT * 0.86, wK, skin, dark); F.seg(ctx, k, a, wK, wA, skin, dark); F.seg(ctx, top, mid, wT, wT * 0.9, shorts, dark); }
+      var fx = tt[0] - a[0], fy = tt[1] - a[1], fl = Math.sqrt(fx * fx + fy * fy) || 1, ux = fx / fl, uy = fy / fl, nx = -uy, ny = ux; if (ny < 0){ nx = -nx; ny = -ny; }
+      var P = function(f, d){ return [a[0] + ux * f * h + nx * d * h, a[1] + uy * f * h + ny * d * h]; }, L = fl / h;
+      var pts = [P(-0.035, -0.024), P(0.03, -0.016), P(L - 0.015, 0.004), P(L + 0.012, 0.016), P(L + 0.004, 0.026), P(-0.05, 0.026), P(-0.058, 0.004)];
+      var g = ctx.createLinearGradient(P(0, -0.02)[0], P(0, -0.02)[1], P(0, 0.03)[0], P(0, 0.03)[1]), sc = dark ? sh(shoe, -0.2) : shoe; g.addColorStop(0, sh(sc, 0.25)); g.addColorStop(0.6, sc); g.addColorStop(1, sh(sc, -0.3));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (var q = 1; q < pts.length; q++){ var m = [(pts[q][0] + pts[(q + 1) % pts.length][0]) / 2, (pts[q][1] + pts[(q + 1) % pts.length][1]) / 2]; ctx.quadraticCurveTo(pts[q][0], pts[q][1], m[0], m[1]); } ctx.closePath(); ctx.fill();
+      /* semelle claire et talon */
+      var so = [P(-0.06, 0.022), P(L + 0.008, 0.022), P(L + 0.004, 0.034), P(0.02, 0.034), P(0.0, 0.04), P(-0.058, 0.04)];
+      ctx.fillStyle = dark ? "#b9bdc3" : "#eceef0"; ctx.beginPath(); so.forEach(function(p, k){ if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(60,65,72,.35)"; ctx.lineWidth = 0.8; ctx.stroke();
+    }
+    function arm(e, w, dark){
+      var wS = 0.06 * h, wE = 0.046 * h, wW = 0.034 * h;
+      F.seg(ctx, J.sho, e, wS, wE, o.sleeves || o.gown ? shirt : (o.tee === false ? skin : shirt), dark);
+      if (!o.sleeves && !o.gown && o.tee !== false){ F.seg(ctx, lerp(J.sho, e, 0.5), e, wE * 1.02, wE, skin, dark); }
+      F.seg(ctx, e, w, wE, wW, o.sleeves ? shirt : skin, dark);
+      var dx = w[0] - e[0], dy = w[1] - e[1], L = Math.sqrt(dx * dx + dy * dy) || 1;
+      var hc = [w[0] + dx / L * 0.032 * h, w[1] + dy / L * 0.032 * h], gk = ctx.createRadialGradient(hc[0] - 0.008 * h, hc[1] - 0.008 * h, 0.002 * h, hc[0], hc[1], 0.03 * h); gk.addColorStop(0, sh(skin, dark ? 0 : 0.18)); gk.addColorStop(1, sh(skin, dark ? -0.38 : -0.22));
+      ctx.fillStyle = gk; ctx.beginPath(); ctx.ellipse(hc[0], hc[1], 0.021 * h, 0.03 * h, Math.atan2(dy, dx) - Math.PI / 2, 0, 6.2832); ctx.fill();
+    }
+    if (!o.noFarArm){ var bo = o.farArmOff == null ? 0.028 : o.farArmOff, bx2 = -Math.cos(J.t) * bo * h, by2 = -Math.sin(J.t) * bo * h, s0 = J.sho; J.sho = [s0[0] + bx2, s0[1] + by2]; arm([J.eF[0] + bx2, J.eF[1] + by2], [J.wF[0] + bx2, J.wF[1] + by2], true); J.sho = s0; }
+    leg(J.kF, J.aF, J.tF, true);
+    /* tronc */
+    var P = function(s, d){ return F.at(J, s, d); };
+    var pts = [[0, 0.062], [0.38, 0.07], [0.72, 0.092], [0.97, 0.06], [1.03, 0], [0.97, -0.064], [0.7, -0.074], [0.32, -0.06], [0.02, -0.076], [-0.12, -0.036], [-0.12, 0.036]];
+    ctx.beginPath(); var q0 = P(pts[0][0], pts[0][1]); ctx.moveTo(q0[0], q0[1]);
+    for (var i = 1; i < pts.length; i++){ var a = P(pts[i][0], pts[i][1]), b = P(pts[(i + 1) % pts.length][0], pts[(i + 1) % pts.length][1]); ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    ctx.closePath();
+    var bk = P(0.5, -0.07), fr = P(0.5, 0.08), g = ctx.createLinearGradient(bk[0], bk[1], fr[0], fr[1]);
+    g.addColorStop(0, sh(shirt, 0.28)); g.addColorStop(0.5, shirt); g.addColorStop(1, sh(shirt, -0.3)); ctx.fillStyle = g; ctx.fill();
+    if (!o.pants && !o.gown){ ctx.save(); ctx.clip(); var w0 = P(0.18, -0.2), w1 = P(0.18, 0.2), w2 = P(-0.3, 0.2), w3 = P(-0.3, -0.2); ctx.fillStyle = shorts; ctx.beginPath(); ctx.moveTo(w0[0], w0[1]); ctx.lineTo(w1[0], w1[1]); ctx.lineTo(w2[0], w2[1]); ctx.lineTo(w3[0], w3[1]); ctx.fill(); ctx.restore(); }
+    else if (o.pants && !o.gown){ ctx.save(); ctx.clip(); var v0 = P(0.12, -0.2), v1 = P(0.12, 0.2), v2 = P(-0.3, 0.2), v3 = P(-0.3, -0.2); ctx.fillStyle = sh(o.pants, 0.05); ctx.beginPath(); ctx.moveTo(v0[0], v0[1]); ctx.lineTo(v1[0], v1[1]); ctx.lineTo(v2[0], v2[1]); ctx.lineTo(v3[0], v3[1]); ctx.fill(); ctx.restore(); }
+    if (o.pack){ var p1 = P(0.25, -0.06), p2 = P(0.95, -0.06), pw = 0.09 * h; F.seg(ctx, p1, p2, pw, pw * 0.85, o.pack, false); }
+    if (o.organs) o.organs(ctx, J);
+    leg(J.kN, J.aN, J.tN, false);
+    /* cou et tête */
+    F.seg(ctx, J.sho, J.neck, 0.05 * h, 0.044 * h, skin, false);
+    var hr = J.L.hr, c = J.head, ht = J.ht;
+    ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(ht);
+    var gh = ctx.createRadialGradient(-hr * 0.2, -hr * 0.45, hr * 0.1, 0, 0, hr * 1.2); gh.addColorStop(0, sh(skin, 0.25)); gh.addColorStop(0.6, skin); gh.addColorStop(1, sh(skin, -0.3));
+    ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(-hr * 0.05, 0, hr * 0.95, hr, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hr * 0.86, -hr * 0.12); ctx.quadraticCurveTo(hr * 1.12, hr * 0.12, hr * 0.84, hr * 0.22); ctx.fill();   /* nez */
+    ctx.fillStyle = sh(skin, -0.12); ctx.beginPath(); ctx.ellipse(-hr * 0.12, hr * 0.06, hr * 0.15, hr * 0.22, 0, 0, TAU); ctx.fill();   /* oreille */
+    ctx.fillStyle = "#1d2430"; ctx.beginPath(); ctx.arc(hr * 0.5, -hr * 0.1, Math.max(0.8, hr * 0.09), 0, TAU); ctx.fill();
+    var hc = o.hair || "#3a2a20", ghc = ctx.createRadialGradient(-hr * 0.3, -hr * 0.8, hr * 0.05, -hr * 0.2, -hr * 0.3, hr * 1.2); ghc.addColorStop(0, sh(hc, 0.3)); ghc.addColorStop(1, sh(hc, -0.35));
+    var hk = o.hairK == null ? 1 : o.hairK;
+    if (hk > 0.02){ ctx.save(); ctx.globalAlpha *= Math.min(1, 0.25 + 0.75 * hk); ctx.fillStyle = ghc; ctx.beginPath(); ctx.moveTo(hr * 0.62, -hr * 0.62);
+      ctx.quadraticCurveTo(hr * 0.1, -hr * (1.08 + 0.1 * hk), -hr * 0.62, -hr * 0.72); ctx.quadraticCurveTo(-hr * 1.12, -hr * 0.2, -hr * 0.82, hr * (0.35 + 0.15 * hk));
+      ctx.quadraticCurveTo(-hr * 0.55, hr * 0.1, -hr * 0.35, -hr * 0.18); ctx.quadraticCurveTo(hr * 0.1, -hr * 0.5, hr * 0.62, -hr * 0.62); ctx.fill(); ctx.restore(); }
+    if (o.mask){ ctx.fillStyle = "#3b4350"; ctx.beginPath(); ctx.ellipse(hr * 0.78, hr * 0.35, hr * 0.36, hr * 0.42, 0.2, 0, TAU); ctx.fill(); ctx.strokeStyle = "#20252d"; ctx.lineWidth = Math.max(1, hr * 0.1); ctx.beginPath(); ctx.moveTo(hr * 0.5, hr * 0.0); ctx.lineTo(-hr * 0.4, -hr * 0.2); ctx.stroke(); }
+    if (o.hat){ var gt = ctx.createLinearGradient(0, -hr * 1.2, 0, -hr * 0.3); gt.addColorStop(0, sh(o.hat, 0.25)); gt.addColorStop(1, sh(o.hat, -0.25)); ctx.fillStyle = gt; ctx.beginPath(); ctx.ellipse(-hr * 0.05, -hr * 0.42, hr * 1.0, hr * 0.72, 0, Math.PI, TAU); ctx.fill(); ctx.fillRect(-hr * 1.05, -hr * 0.46, hr * 2.0, hr * 0.16); }
+    ctx.restore();
+    if (o.armsAfter) o.armsAfter(ctx, J);
+    arm(J.eN, J.wN, false);
+    if (o.over) o.over(ctx, J);
+    ctx.restore();
+  };
+  /* étiquette sobre : texte gris foncé sur blanc 85 %, petit repère coloré facultatif (o.dot) ; renvoie {w, x0} */
+  F.lab = function(ctx, txt, x, y, o){
+    o = o || {}; var D = window.B6S, sz = Math.max(12, o.s || 12), dw = o.dot ? 13 : 0, w = D.tw(ctx, txt, sz, o.w || 800) + 16 + dw, hh = sz + 10, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, cwd = ctx.canvas.clientWidth || 9999;
+    x0 = Math.max(3, Math.min(cwd - w - 3, x0));
+    ctx.save(); D.rr(ctx, x0, y - hh / 2, w, hh, hh / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + 12, y + 0.5, 4, 0, 6.2832); ctx.fill(); }
+    D.T(ctx, txt, x0 + 8 + dw + (w - 16 - dw) / 2, y + 0.5, {s: sz, w: o.w || 800, c: o.c || "#2b3644"}); return {w: w, x0: x0};
+  };
+  /* ligne de rappel fine */
+  F.lead = function(ctx, x1, y1, x2, y2){ ctx.save(); ctx.strokeStyle = "rgba(43,54,68,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.fillStyle = "rgba(43,54,68,.6)"; ctx.beginPath(); ctx.arc(x2, y2, 2, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  return F;
+})();
+/*B3F-LIB-END*/
 SFA.sim({
   id:"b4-c10-mitose", ch:"c10", tag:"Animation · défi",
   titre:"Mitose pas à pas : chromosomes, chromatides, ADN",
@@ -412,73 +615,199 @@ SFA.sim({
 SFA.sim({
   id:"b4-c10-chimio", ch:"c10", tag:"Médecine · défi",
   titre:"Chimiothérapie : cibler les cellules qui se divisent",
-  resume:"Un médicament antimitotique frappe les cellules en division : tumeur, mais aussi moelle, intestin, poils. Trouve le bon réglage.",
-  but:"Règle la dose, l'intervalle et le nombre de cures, puis glisse le curseur rouge sur le graphique pour lire l'état de chaque tissu à un jour donné. Défi : tumeur sous 5 % sans que la moelle descende sous 40 %.",
-  aRetenir:"Un médicament antimitotique atteint surtout les cellules qui se divisent : cellules cancéreuses, mais aussi cellules saines à renouvellement rapide (moelle osseuse, muqueuse intestinale, follicules pileux), d'où fatigue, nausées, perte de cheveux. Les cellules qui ne se divisent pas (neurones) sont peu touchées. On espace les cures pour laisser les tissus sains se régénérer.",
-  piege:"Modèle illustratif en échelles relatives : les valeurs numériques ne sont pas celles d'un traitement réel. Aucune conclusion médicale à en tirer.",
+  resume:"Un médicament antimitotique frappe les cellules en division : tumeur, mais aussi moelle osseuse, intestin, cheveux. Trouve le bon réglage.",
+  but:"Le patient reçoit ses cures par perfusion (le calendrier défile en accéléré). Dans chaque loupe, les cellules qui se divisent (chromosomes visibles) sont touchées par le médicament (points violets) ; celles qui ne se divisent pas, comme les neurones, sont peu touchées. Les cheveux tombent quand les follicules pileux sont atteints, puis repoussent. Règle la dose, l'intervalle et le nombre de cures ; glisse sur le calendrier pour lire l'état des tissus à un jour donné. Défi : tumeur sous 5 % de sa taille de départ sans que la moelle osseuse descende sous 40 %.",
+  aRetenir:"Un médicament antimitotique atteint surtout les cellules qui se divisent : cellules cancéreuses, mais aussi cellules saines à renouvellement rapide (moelle osseuse, muqueuse intestinale, follicules pileux), d'où fatigue et infections (moins de globules blancs), nausées, perte de cheveux. Les cellules qui ne se divisent pas (neurones) sont peu touchées. On espace les cures pour laisser les tissus sains se régénérer entre deux cures.",
+  piege:"Modèle illustratif en échelles relatives : les valeurs numériques ne sont pas celles d'un traitement réel. Aucune conclusion médicale à en tirer. Les effets indésirables sont temporaires : moelle, intestin et cheveux se renouvellent après le traitement.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.1});
-    var dose = k.slider("Dose du médicament", 10, 100, 5, 70, "%");
-    var dt = k.slider("Intervalle entre deux cures", 7, 28, 7, 21, "jours");
-    var n = k.slider("Nombre de cures", 1, 8, 1, 4, "");
+    var D = window.B6S, F = window.B3F, mob = window.innerWidth < 760;
+    var c = k.canvas(0, {ratio: mob ? Math.min(1.7, 612 / Math.max(300, window.innerWidth - 56)) : 1.22});
+    var day = 0, auto = true, hold = 0, T = 0, scrub = false, gx = null, res = null;
+    function restart(){ res = null; day = 0; auto = true; hold = 0; }
+    var dose = k.slider("Dose du médicament", 10, 100, 5, 70, "%", restart);
+    var dt = k.slider("Intervalle entre deux cures", 7, 28, 7, 21, "jours", restart);
+    var n = k.slider("Nombre de cures", 1, 8, 1, 4, "", restart);
+    k.button("▶ Rejouer", function(){ restart(); });
     var ro = k.readouts(["Tumeur à la fin", "Moelle osseuse (minimum)", "Intestin (minimum)", "Follicules pileux (minimum)"]);
     var ntD = k.note("", ""); var nt = k.note("", "");
     var TIS = [
-      {n:"Tumeur", g:0.8, col:P.red, tumor:true, ic:"●"},
-      {n:"Moelle osseuse", g:0.5, h:0.15, col:P.violet},
-      {n:"Intestin", g:0.4, h:0.12, col:P.amber},
-      {n:"Follicules pileux", g:0.5, h:0.06, col:P.teal},
-      {n:"Neurones", g:0, h:0.1, col:P.grey}
+      {n:"Tumeur", s:"tumeur", g:0.8, col:"#b8352a", tumor:true},
+      {n:"Moelle osseuse", s:"moelle osseuse", g:0.5, h:0.15, col:"#7b4bc4"},
+      {n:"Intestin", s:"intestin", g:0.4, h:0.12, col:"#c98a12"},
+      {n:"Follicules pileux", s:"cheveux", g:0.5, h:0.06, col:"#2b8a83"},
+      {n:"Neurones", s:"neurones", g:0, h:0.1, col:"#5f6b7a"}
     ];
-    var cur = 60;
+    function TMf(){ return Math.max(140, Math.ceil(((n.value - 1) * dt.value + 70) / 10) * 10); }
+    /* modèle (pas de 0,25 jour) : à chaque cure a ← a·(1 − g·E), E = dose/(dose + 10) ; tumeur : ×e^(0,03 t) ; tissus sains : da/dt = h·(1 − a) */
     function sim(ti, TM){
-      var E = dose.value / (dose.value + 10), a = 1, out = [[0, 1]], tm = 1, next = 0, cnt = 0, h = 0.25;
+      var E = dose.value / (dose.value + 10), a = 1, pts = [], tm = 1, next = 0, cnt = 0, h = 0.25;
       for (var t = 0; t <= TM + 1e-9; t += h){
         if (cnt < n.value && t >= next - 1e-9){ a *= 1 - ti.g * E; cnt++; next += dt.value; }
         if (ti.tumor) a *= Math.exp(0.03 * h); else a += ti.h * (1 - a) * h;
-        if (Math.abs(t / 2 - Math.round(t / 2)) < 1e-9) out.push([t, a]); tm = Math.min(tm, a);
+        pts.push(a); tm = Math.min(tm, a);
       }
-      return {pts:out, min:tm, end:a};
+      return {pts:pts, min:tm, end:a};
     }
-    function at(r, t){ var i = Math.min(r.pts.length - 1, Math.max(0, Math.round(t / 2))); return r.pts[i][1]; }
-    var gx = {};
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, TM = Math.max(140, Math.ceil(((n.value - 1) * dt.value + 70) / 10) * 10), gh = H * 0.56;
-      cur = Math.min(cur, TM);
-      var L = 46, Rr = W - 12, T0 = 24, B0 = gh;
-      function X(t){ return L + t / TM * (Rr - L); } function Y(v){ return B0 - (Math.log10(Math.max(1e-3, v)) + 2.2) / 2.8 * (B0 - T0); }
-      gx = {X:X, L:L, R:Rr, TM:TM, top:T0, bot:B0};
-      ctx.fillStyle = "#fbfcfe"; ctx.fillRect(0, 0, W, gh + 22);
-      /* zone de danger moelle (< 40 %) */
-      ctx.fillStyle = "rgba(192,50,29,.07)"; ctx.fillRect(L, Y(0.4), Rr - L, B0 - Y(0.4)); S.draw.line(c, L, Y(0.4), Rr, Y(0.4), "rgba(192,50,29,.55)", 1.2, [5, 4]); S.draw.text(c, "seuil moelle 40 %", Rr - 4, Y(0.4) - 8, {size:10, color:P.red, align:"right"});
-      [1, 0.1, 0.01].forEach(function(v){ S.draw.line(c, L, Y(v), Rr, Y(v), "#e3e7ed", 1); S.draw.text(c, v >= 1 ? "100 %" : (v * 100) + " %", L - 5, Y(v), {size:10, color:"#5f6b7a", align:"right"}); });
-      for (var q = 0; q * 20 <= TM; q++){ var xx = X(q * 20); S.draw.text(c, q * 20, xx, B0 + 11, {size:10, color:"#5f6b7a"}); }
-      S.draw.text(c, "taille relative (échelle logarithmique) · temps en jours", L + 2, 11, {size:10, color:"#5f6b7a", align:"left"});
-      for (q = 0; q < n.value; q++){ var xt = X(q * dt.value); if (q * dt.value <= TM){ ctx.fillStyle = P.ink; ctx.beginPath(); ctx.moveTo(xt, B0 - 12); ctx.lineTo(xt - 4, B0); ctx.lineTo(xt + 4, B0); ctx.fill(); } }
-      var res = TIS.map(function(ti){ var r = sim(ti, TM); ctx.save(); ctx.beginPath(); ctx.rect(L, T0 - 4, Rr - L, B0 - T0 + 8); ctx.clip(); ctx.strokeStyle = ti.col; ctx.lineWidth = ti.tumor ? 3.2 : 2.2; ctx.lineJoin = "round"; ctx.beginPath(); r.pts.forEach(function(p, i){ var x = X(p[0]), y = Y(p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.restore(); return r; });
-      /* curseur */
-      var cx = X(cur); S.draw.line(c, cx, T0, cx, B0, P.ink, 1.4, [3, 3]); S.draw.dot(c, cx, T0, 6, P.ink);
-      TIS.forEach(function(ti, i){ S.draw.dot(c, cx, Y(at(res[i], cur)), 4, ti.col); });
-      /* barres des tissus au jour du curseur */
-      var by0 = gh + 36, bh = (H - by0 - 8) / TIS.length, bl = 118, bw = W - bl - 56;
-      S.draw.text(c, "État des tissus au jour " + S.fmt(cur, 0), 8, gh + 24, {size:11, color:P.ink, align:"left"});
-      TIS.forEach(function(ti, i){
-        var y = by0 + i * bh + bh / 2, v = at(res[i], cur), w = Math.min(1.15, v) / 1.15 * bw;
-        S.draw.text(c, ti.n, 8, y, {size:11, color:"#2c3a4e", align:"left"});
-        S.draw.rrect(c, bl, y - 5.5, bw, 11, 5.5); ctx.fillStyle = "#eef1f5"; ctx.fill();
-        S.draw.rrect(c, bl, y - 5.5, Math.max(6, w), 11, 5.5); ctx.fillStyle = ti.col; ctx.fill();
-        if (i === 1){ var tx = bl + 0.4 / 1.15 * bw; S.draw.line(c, tx, y - 8, tx, y + 8, P.red, 1.6); }
-        S.draw.text(c, S.fmt(v * 100, 0) + " %", bl + bw + 6, y, {size:11, color:ti.col, align:"left"});
-      });
+    function at(r, t){ return r.pts[Math.max(0, Math.min(r.pts.length - 1, Math.round(t / 0.25)))]; }
+    function hash(i){ var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+    function sinceCure(t){ var best = 1e9; for (var q = 0; q < n.value; q++){ var d0 = q * dt.value; if (t >= d0) best = Math.min(best, t - d0); } return best; }
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(t, p){
+      if (!gx) return; var inG = p.x > gx.L - 8 && p.x < gx.R + 8 && p.y > gx.T - 10 && p.y < gx.B + 16;
+      if (t === "move"){ c.cv.style.cursor = inG ? "ew-resize" : "default"; return; }
+      if (t === "down" && inG){ scrub = true; auto = false; }
+      if ((t === "down" || t === "drag") && scrub){ day = Math.max(0, Math.min(gx.TM, (p.x - gx.L) / (gx.R - gx.L) * gx.TM)); k.redraw(); }
+      if (t === "up") scrub = false;
+    });
+    function room(ctx, W, H, fy){
+      var g = ctx.createLinearGradient(0, 0, 0, fy); g.addColorStop(0, "#eef3f4"); g.addColorStop(1, "#dbe5e7"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, fy);
+      ctx.fillStyle = "rgba(120,170,170,.18)"; ctx.fillRect(0, fy * 0.62, W, 5);
+      var gf = ctx.createLinearGradient(0, fy, 0, H); gf.addColorStop(0, "#c3cdd0"); gf.addColorStop(1, "#dfe5e7"); ctx.fillStyle = gf; ctx.fillRect(0, fy, W, H - fy);
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(0, fy - 5, W, 5);
+    }
+    function chair(ctx, hip, h, fy){
+      var col = "#5e7f8f";
+      D.shadow(ctx, hip[0] + 0.1 * h, fy + 2, 0.42 * h, 0.04 * h, 0.35);
+      F.seg(ctx, [hip[0] - 0.05 * h, hip[1] + 0.06 * h], [hip[0] - 0.28 * h, hip[1] - 0.42 * h], 0.11 * h, 0.1 * h, col, false);
+      F.seg(ctx, [hip[0] - 0.1 * h, hip[1] + 0.07 * h], [hip[0] + 0.3 * h, hip[1] + 0.05 * h], 0.1 * h, 0.09 * h, col, false);
+      F.seg(ctx, [hip[0] + 0.32 * h, hip[1] + 0.08 * h], [hip[0] + 0.5 * h, hip[1] + 0.2 * h], 0.07 * h, 0.06 * h, col, false);
+      ctx.fillStyle = "#3d4a52"; ctx.fillRect(hip[0] - 0.02 * h, hip[1] + 0.1 * h, 0.04 * h, fy - hip[1] - 0.1 * h); ctx.fillRect(hip[0] - 0.12 * h, fy - 0.02 * h, 0.3 * h, 0.02 * h);
+    }
+    function pole(ctx, x, top, fy, h, active, bag){
+      D.shadow(ctx, x, fy + 2, 0.12 * h, 0.02 * h, 0.3);
+      F.seg(ctx, [x, fy], [x, top], 0.022 * h, 0.022 * h, "#aab3bc", false);
+      F.seg(ctx, [x - 0.1 * h, fy], [x + 0.1 * h, fy], 0.02 * h, 0.02 * h, "#7f8992", false);
+      F.seg(ctx, [x, top + 0.01 * h], [x + 0.07 * h, top + 0.01 * h], 0.012 * h, 0.012 * h, "#aab3bc", false);
+      var bx = x + 0.07 * h, by = top + 0.03 * h, bw = 0.09 * h, bh = 0.15 * h;
+      var lv = by + bh * (1 - 0.85 * bag);
+      ctx.save(); D.rr(ctx, bx - bw / 2, by, bw, bh, 6); ctx.clip(); ctx.fillStyle = "rgba(150,110,210,.75)"; ctx.fillRect(bx - bw / 2, lv, bw, by + bh - lv); ctx.restore();
+      var gb = ctx.createLinearGradient(bx - bw / 2, 0, bx + bw / 2, 0); gb.addColorStop(0, "rgba(255,255,255,.65)"); gb.addColorStop(0.3, "rgba(255,255,255,.12)"); gb.addColorStop(1, "rgba(255,255,255,.4)");
+      D.rr(ctx, bx - bw / 2, by, bw, bh, 6); ctx.fillStyle = gb; ctx.fill(); ctx.strokeStyle = "rgba(110,120,135,.8)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = "rgba(220,230,240,.9)"; D.rr(ctx, bx - 0.012 * h, by + bh, 0.024 * h, 0.05 * h, 3); ctx.fill(); ctx.strokeStyle = "rgba(110,120,135,.7)"; ctx.stroke();
+      if (active){ var u = (T * 2.2) % 1; D.ball(ctx, bx, by + bh + 0.01 * h + u * 0.035 * h, 2.2, "#8a5ad0"); }
+      return [bx, by + bh + 0.05 * h];
+    }
+    function loupe(ctx, x, y, r, ti, lev, drug, idx){
+      D.shadow(ctx, x + 3, y + r + 5, r * 0.8, r * 0.12, 0.25);
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip();
+      var bgc = ["#f3d6d2", "#f4dede", "#f6e4cc", "#f1e2d4", "#e9edf3"][idx], g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r); g.addColorStop(0, D.sh(bgc, 0.4)); g.addColorStop(1, D.sh(bgc, -0.12)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      var cr = r * (idx === 0 ? 0.16 : 0.15), nMax = idx === 4 ? 3 : idx === 0 ? 22 : 18, shown = Math.round(nMax * Math.min(1.25, lev)), j;
+      if (idx === 4){
+        for (j = 0; j < 3; j++){ var nx = x + (j - 1) * r * 0.55, ny = y + (j % 2 ? 0.25 : -0.2) * r; ctx.strokeStyle = "#8a96a8"; ctx.lineWidth = 1.6;
+          for (var d = 0; d < 6; d++){ var an = d * 1.05 + j; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.quadraticCurveTo(nx + Math.cos(an) * r * 0.25, ny + Math.sin(an) * r * 0.3, nx + Math.cos(an + 0.3) * r * 0.5, ny + Math.sin(an + 0.3) * r * 0.5); ctx.stroke(); }
+          D.ball(ctx, nx, ny, r * 0.12, "#9aa8bc"); }
+      } else if (idx === 3){
+        /* follicule pileux : bulbe et tige du cheveu */
+        var hw = r * 0.16 * Math.max(0.15, lev); ctx.fillStyle = "#6b4a2e"; ctx.fillRect(x - hw / 2, y - r, hw, r * 1.1);
+        for (j = 0; j < shown; j++){ var a2 = (j / nMax) * 6.2832, rr2 = r * (0.22 + 0.12 * (j % 3)); var px = x + Math.cos(a2) * rr2, py = y + r * 0.35 + Math.sin(a2) * rr2 * 0.6; cellDraw(ctx, px, py, cr * 0.8, ti, j, drug); }
+      } else {
+        for (j = 0; j < shown; j++){ var hx = hash(j + idx * 50), hy = hash(j + idx * 50 + 21), cols = idx === 2 ? 1 : 0;
+          var px2, py2; if (idx === 2){ var u = j / nMax; px2 = x - r * 0.75 + u * r * 1.5; py2 = y + Math.sin(u * 6.2832 * 1.5) * r * 0.4; } else { var ang = hx * 6.2832, rad = Math.sqrt(hy) * r * 0.82; px2 = x + Math.cos(ang) * rad; py2 = y + Math.sin(ang) * rad; }
+          cellDraw(ctx, px2, py2, cr, ti, j + idx * 50, drug); }
+      }
+      /* médicament */
+      if (drug > 0){ var nd = Math.round(6 * drug); for (j = 0; j < nd; j++){ var u2 = (T * 0.5 + hash(j + 7)) % 1; D.ball(ctx, x - r + hash(j + 3) * 2 * r, y - r + u2 * 2 * r, 2.2, "#8a6cc0", 0.75); } }
+      ctx.restore();
+      ctx.strokeStyle = "#5d6670"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke();
+    }
+    function cellDraw(ctx, x, y, r, ti, j, drug){
+      var cyc = hash(j + 911) < ti.g, mit = cyc && ((T * 0.35 + hash(j + 31)) % 1) < 0.35, hit = cyc && drug > 0.15 && hash(j + 501) < 0.7;
+      var base = ti.tumor ? "#c97a86" : "#e7b6a8";
+      if (hit){ ctx.save(); ctx.globalAlpha = 0.5; D.ball(ctx, x, y, r * 0.8, "#9a9aa4"); ctx.restore(); return; }
+      D.ball(ctx, x, y, r, base);
+      if (mit){ ctx.strokeStyle = "#5a2a6a"; ctx.lineWidth = Math.max(1, r * 0.18); for (var q = -1; q <= 1; q += 2){ ctx.beginPath(); ctx.moveTo(x + q * r * 0.35, y - r * 0.4); ctx.lineTo(x + q * r * 0.35, y + r * 0.4); ctx.stroke(); } }
+      else { ctx.fillStyle = ti.tumor ? "#5a2440" : "#6a3a4a"; ctx.beginPath(); ctx.arc(x, y, r * (ti.tumor ? 0.5 : 0.38), 0, 6.2832); ctx.fill(); }
+    }
+    var hairs = [];
+    function verdict(){ var e = res[0].end, mn = res[0].min, mo = res[1].min, nc = n.value;
+      if (e < 0.05 && mo >= 0.4) return ["Objectif atteint : tumeur sous 5 %, moelle préservée", "#1d6a4f"];
+      if (e < 0.05) return ["Tumeur très réduite, mais la moelle est trop atteinte", "#a3281a"];
+      if (e > mn * 1.5) return [nc + (nc > 1 ? " cures ne suffisent pas" : " cure ne suffit pas") + " : la tumeur repousse", "#a3281a"];
+      return [nc + (nc > 1 ? " cures" : " cure") + " : la tumeur régresse mais reste au-dessus de 5 %", "#9a5208"]; }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, TM = TMf(), i;
+      if (!res) res = TIS.map(function(ti){ return sim(ti, TM); });
+      day = Math.min(day, TM);
+      var lev = TIS.map(function(ti, j){ return at(res[j], day); }), sc = sinceCure(day), drug = sc < 3 ? Math.max(0, 1 - sc / 3) : 0;
+      c.clear();
+      var gH = mob ? 222 : 248, gy = H - gH - 8, banH = mob ? 64 : 62;
+      var lpH = mob ? 104 : 0, sceneB = gy - 10 - lpH, sceneW = mob ? W : W * 0.6;
+      room(ctx, W, H, sceneB);
+      /* ---------- gros plan du patient : fauteuil, perfusion derrière ---------- */
+      var ph = mob ? Math.min(310, (sceneB - banH - 10) * 1.42) : Math.min(430, (sceneB - banH - 10) * 1.3), hip = [mob ? W * 0.44 : sceneW * 0.52, banH + 10 + 0.44 * ph];
+      ctx.save(); ctx.beginPath(); ctx.rect(0, banH, sceneW, sceneB - banH); ctx.clip();
+      var J = F.pose({x: hip[0], y: hip[1], h: ph, torso: -0.5, head: 0.25, legN: [1.25, 0.95], legF: [1.2, 0.9], armN: [0.55, 1.0], armF: [0.4, 1.05], footN: 0, footF: 0});
+      var poleX = Math.max(30, hip[0] - 0.42 * ph), drip = pole(ctx, poleX, banH + 14, sceneB + 40, ph, drug > 0.2, drug > 0 ? 0.4 + 0.6 * (1 - drug) : 0.1);
+      chair(ctx, hip, ph, sceneB + 200);
+      var hairK = Math.max(0, Math.min(1, (lev[3] - 0.55) / 0.35)), prev = at(res[3], Math.max(0, day - 1.5)), losing = lev[3] < prev - 0.002;
+      F.draw(ctx, J, {shirt: "#8fb3c2", pants: "#4f6470", hair: "#5a3a26", hairK: hairK, skin: "#e6b896", shoe: "#5b6470"});
+      /* mèches tombées sur les épaules et mèches qui tombent */
+      var lost = Math.round((1 - hairK) * 14), sh0 = J.sho;
+      for (i = 0; i < lost; i++){ var hx = sh0[0] - 0.05 * ph + hash(i + 40) * 0.13 * ph, hy = sh0[1] + 0.02 * ph + hash(i + 80) * 0.06 * ph, ha = hash(i + 120) * 3;
+        ctx.strokeStyle = "rgba(90,58,38,.85)"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + Math.cos(ha) * 6, hy + Math.sin(ha) * 4 - 3, hx + Math.cos(ha + 0.6) * 11, hy + Math.sin(ha + 0.6) * 6); ctx.stroke(); }
+      if (losing && hairK < 1 && hairK > 0 && Math.random() < 0.25) hairs.push({x: J.head[0] + (Math.random() - 0.5) * J.L.hr * 1.4, y: J.head[1] - J.L.hr * 0.5, t: 0});
+      hairs.forEach(function(hh){ var yy = hh.y + hh.t * 0.18 * ph, xx = hh.x + Math.sin(hh.t * 5) * 4; ctx.strokeStyle = "rgba(90,58,38," + (0.9 * (1 - hh.t)) + ")"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.quadraticCurveTo(xx + 5, yy + 3, xx + 9, yy - 1); ctx.stroke(); });
+      var b1 = [drip[0], drip[1] + 0.1 * ph], b2 = [J.wN[0] - 0.05 * ph, J.wN[1] - 0.22 * ph], p3 = [J.wN[0] - 0.01 * ph, J.wN[1]];
+      ctx.strokeStyle = "rgba(160,170,185,.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(drip[0], drip[1]); ctx.bezierCurveTo(b1[0], b1[1], b2[0], b2[1], p3[0], p3[1]); ctx.stroke();
+      if (drug > 0.2){ for (i = 0; i < 3; i++){ var u = (T * 0.7 + i / 3) % 1, m = 1 - u; D.ball(ctx, m * m * m * drip[0] + 3 * m * m * u * b1[0] + 3 * m * u * u * b2[0] + u * u * u * p3[0], m * m * m * drip[1] + 3 * m * m * u * b1[1] + 3 * m * u * u * b2[1] + u * u * u * p3[1], 2.4, "#8a6cc0"); } }
+      ctx.fillStyle = "#f4f6f8"; ctx.fillRect(J.wN[0] - 0.03 * ph, J.wN[1] - 0.012 * ph, 0.05 * ph, 0.024 * ph);
+      ctx.restore();
+      if (!mob){ ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(sceneW, banH, 1, sceneB - banH); }
+      /* ---------- cinq loupes ---------- */
+      var Lp = [], r0;
+      if (mob){ var cwl = (W - 12) / 5; r0 = Math.min(27, cwl / 2 - 6); for (i = 0; i < 5; i++) Lp.push([6 + cwl * (i + 0.5), sceneB + 10 + 18 + r0]); }
+      else { var gx0 = sceneW + 6, gw2 = W - gx0 - 6, top0 = banH + 8, rowH = (sceneB - top0) / 3; r0 = Math.min(gw2 / 4 - 8, rowH / 2 - 22);
+        [[0.25, 0], [0.75, 0], [0.25, 1], [0.75, 1], [0.5, 2]].forEach(function(q){ Lp.push([gx0 + gw2 * q[0], top0 + rowH * (q[1] + 0.5) + 4]); }); }
+      TIS.forEach(function(ti, j){ var L = Lp[j], v = lev[j];
+        loupe(ctx, L[0], L[1], r0, ti, v, ti.g > 0 ? drug : 0, j);
+        var nm = j === 1 ? "moelle" : ti.s, ty = L[1] - r0 - 11, tw = D.tw(ctx, nm, 12, 800);
+        if (!mob){ ctx.fillStyle = ti.col; ctx.beginPath(); ctx.arc(L[0] - tw / 2 - 7, ty, 3.5, 0, 6.2832); ctx.fill(); }
+        D.T(ctx, nm, L[0] + (mob ? 0 : 3), ty, {s: 12, w: 800, c: "#2b3644", halo: "rgba(255,255,255,.8)"});
+        D.T(ctx, S.fmt(v * 100, 0) + " %", L[0], L[1] + r0 + 11, {s: 13, w: 800, c: j === 1 && v < 0.4 ? "#a3281a" : "#13233a", halo: "rgba(255,255,255,.85)"}); });
+      /* ---------- bandeau du haut : jour et verdict ---------- */
+      D.card(ctx, 8, 8, W - 16, banH - 6, {r: 12, fill: "rgba(255,255,255,.95)", stroke: false});
+      D.T(ctx, "jour " + S.fmt(day, 0) + " · " + (drug > 0.2 ? "cure en cours" : "entre deux cures") + " · tumeur : " + S.fmt(lev[0] * 100, 0) + " %", 20, 22, {s: 12, w: 800, c: "#5f6b7a", a: "left"});
+      var vd = verdict(), vs = mob ? 16 : 19; while (vs > 13 && D.tw(ctx, vd[0], vs, 800) > W - 40) vs -= 0.5;
+      D.T(ctx, vd[0], 20, mob ? 45 : 44, {s: vs, w: 800, c: vd[1], a: "left"});
+      /* ---------- calendrier et courbes (échelle linéaire) ---------- */
+      var L0 = 46, Rr = W - 16, Tt = gy + (mob ? 44 : 44), Bb = gy + gH - 22; gx = {L: L0, R: Rr, T: Tt, B: Bb, TM: TM};
+      D.card(ctx, 8, gy, W - 16, gH, {r: 10, fill: "rgba(255,255,255,.96)", stroke: false});
+      var tmax = 1; res[0].pts.forEach(function(v){ tmax = Math.max(tmax, v); }); var ymax = Math.min(1.5, Math.ceil(tmax * 1.05 * 4) / 4);
+      function X(t){ return L0 + t / TM * (Rr - L0); } function Y(v){ return Bb - Math.min(v, ymax * 1.08) / ymax * (Bb - Tt); }
+      var SH = [0, 1, 3];
+      var lx = 18, ly = gy + 14; SH.forEach(function(j){ var ti = TIS[j], w = D.tw(ctx, ti.n, 12, 800) + 24; ctx.fillStyle = ti.col; ctx.fillRect(lx, ly - 1.5, 14, j === 0 ? 4 : 2.5); D.T(ctx, ti.n, lx + 18, ly, {s: 12, w: 800, c: "#2b3644", a: "left"}); lx += w + 8; });
+      if (!mob) D.T(ctx, "glisse pour choisir le jour", Rr, gy + 14, {s: 12, w: 700, c: "#5f6b7a", a: "right"});
+      ctx.strokeStyle = "#e6eaef"; ctx.lineWidth = 1; for (var gv = 0.25; gv <= ymax + 1e-9; gv += 0.25){ ctx.beginPath(); ctx.moveTo(L0, Y(gv)); ctx.lineTo(Rr, Y(gv)); ctx.stroke(); }
+      [0, 0.5, 1, 1.5].forEach(function(v){ if (v <= ymax + 1e-9) D.T(ctx, S.fmt(v * 100, 0) + " %", L0 - 4, Y(v), {s: 12, w: 700, c: "#5f6b7a", a: "right"}); });
+      ctx.fillStyle = "rgba(123,75,196,.06)"; ctx.fillRect(L0, Y(0.4), Rr - L0, Bb - Y(0.4));
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.strokeStyle = "rgba(123,75,196,.7)"; ctx.beginPath(); ctx.moveTo(L0, Y(0.4)); ctx.lineTo(Rr, Y(0.4)); ctx.stroke(); ctx.strokeStyle = "rgba(184,53,42,.75)"; ctx.beginPath(); ctx.moveTo(L0, Y(0.05)); ctx.lineTo(Rr, Y(0.05)); ctx.stroke(); ctx.restore();
+      var stp = TM > 200 ? 40 : 20; for (var q = 0; q * stp <= TM; q++){ if (X(q * stp) > Rr - 40) continue; D.T(ctx, String(q * stp), X(q * stp), Bb + 11, {s: 12, w: 700, c: "#5f6b7a"}); }
+      D.T(ctx, "jours", Rr, Bb + 11, {s: 12, w: 700, c: "#5f6b7a", a: "right"});
+      for (q = 0; q < n.value; q++){ var xt = X(q * dt.value); ctx.fillStyle = "#7b4bc4"; ctx.beginPath(); ctx.moveTo(xt, Tt - 3); ctx.lineTo(xt - 5, Tt - 11); ctx.lineTo(xt + 5, Tt - 11); ctx.closePath(); ctx.fill(); }
+      ctx.save(); ctx.beginPath(); ctx.rect(L0, Tt - 2, Rr - L0, Bb - Tt + 4); ctx.clip();
+      [3, 1, 0].forEach(function(j){ var r = res[j], ti = TIS[j]; ctx.globalAlpha = j === 0 ? 1 : 0.85; ctx.strokeStyle = ti.col; ctx.lineWidth = j === 0 ? 3.6 : 2; ctx.lineJoin = "round"; ctx.beginPath(); for (var s2 = 0; s2 < r.pts.length; s2 += 4){ var xx = X(s2 * 0.25), yy = Y(r.pts[s2]); if (s2) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke(); });
+      ctx.globalAlpha = 1; ctx.restore();
+      var cx = X(day); ctx.strokeStyle = "rgba(19,35,58,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx, Tt - 2); ctx.lineTo(cx, Bb); ctx.stroke();
+      SH.forEach(function(j){ if (lev[j] <= ymax) D.ball(ctx, cx, Y(lev[j]), j === 0 ? 5.5 : 4, TIS[j].col); });
+      /* étiquettes au-dessus des lignes et au bout des courbes (sur fond blanc, par-dessus le curseur) */
+      F.lab(ctx, "seuil moelle 40 %", L0 + 4, Y(0.4) - 12, {a: "left", dot: "#7b4bc4"}); F.lab(ctx, "objectif tumeur 5 %", L0 + 4, Y(0.05) - 12, {a: "left", dot: "#b8352a"});
+      var ends = SH.map(function(j){ return {j: j, y: Math.max(Tt + (tmax > ymax ? 36 : 2), Y(res[j].end) - 12)}; }).sort(function(a, b){ return a.y - b.y; });
+      for (i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 22) ends[i].y = ends[i - 1].y + 22;
+      if (tmax > ymax){ var ix = -1; for (var k4 = 0; k4 < res[0].pts.length; k4++) if (res[0].pts[k4] > ymax){ ix = k4; break; } if (ix >= 0){ var xa = X(ix * 0.25); ctx.fillStyle = TIS[0].col; ctx.beginPath(); ctx.moveTo(xa, Tt - 8); ctx.lineTo(xa - 6, Tt + 2); ctx.lineTo(xa + 6, Tt + 2); ctx.closePath(); ctx.fill(); F.lab(ctx, "> 150 %", Math.min(Rr - 60, xa + 10), Tt + 14, {a: "left", dot: TIS[0].col}); } }
+      ends.forEach(function(e){ F.lab(ctx, (e.j === 1 ? "moelle" : TIS[e.j].s) + " " + S.fmt(res[e.j].end * 100, 0) + " %", Rr - 2, Math.max(Tt + 2, e.y), {a: "right", dot: TIS[e.j].col}); });
       ro.set(0, S.fmt(res[0].end * 100, 0) + " % du départ"); ro.set(1, S.fmt(res[1].min * 100, 0) + " %"); ro.set(2, S.fmt(res[2].min * 100, 0) + " %"); ro.set(3, S.fmt(res[3].min * 100, 0) + " %");
       var win = res[0].end < 0.05 && res[1].min >= 0.4;
-      ntD.set("<b>Défi.</b> Tumeur à moins de 5 % de sa taille de départ, moelle jamais sous 40 %. " + (win ? "<b>Réussi !</b>" : res[0].end < 0.05 ? "Tumeur vaincue, mais la moelle est trop atteinte : espace les cures ou baisse la dose." : "Tumeur encore à " + S.fmt(res[0].end * 100, 0) + " %."), win ? "ok" : "warn");
-      var msg = "La tumeur (80 % de cellules en cycle) subit l'effet le plus fort ; les neurones, qui ne se divisent pas, ne sont pas touchés. ";
-      if (res[1].min < 0.45) msg += "Moelle osseuse très atteinte (" + S.fmt(res[1].min * 100, 0) + " %) : moins de globules blancs, risque d'infection. ";
-      if (res[0].end < 0.05) msg += "La tumeur est fortement réduite."; else if (res[0].end > 1) msg += "La tumeur est repartie au-delà de sa taille de départ : traitement insuffisant."; else msg += "La tumeur régresse mais subsiste.";
+      ntD.set("<b>Défi.</b> Tumeur à moins de 5 % de sa taille de départ, moelle jamais sous 40 %. " + (win ? "<b>Objectif atteint.</b>" : res[0].end < 0.05 ? "Tumeur très réduite, mais la moelle est trop atteinte : espace les cures ou baisse la dose." : "Tumeur encore à " + S.fmt(res[0].end * 100, 0) + " % à la fin."), win ? "ok" : "warn");
+      var msg = "La tumeur (dans ce modèle, 80 % de ses cellules sont en division) subit l'effet le plus fort ; les neurones, qui ne se divisent pas, sont peu touchés. ";
+      if (res[1].min < 0.45) msg += "Moelle osseuse très atteinte (minimum " + S.fmt(res[1].min * 100, 0) + " %) : moins de globules blancs, risque d'infection. ";
+      if (res[3].min < 0.5) msg += "Follicules pileux à " + S.fmt(res[3].min * 100, 0) + " % au plus bas : perte de cheveux, qui repoussent ensuite. ";
+      if (res[0].end < 0.05) msg += "Tumeur très réduite."; else if (res[0].end > 1) msg += "La tumeur est repartie au-delà de sa taille de départ : traitement insuffisant."; else msg += "La tumeur régresse mais subsiste.";
       nt.set(msg, res[1].min < 0.45 ? "warn" : "");
-    });
-    c.pointer(function(type, e){ if (type === "down" || type === "drag"){ if (type === "down" && e.y > c.H * 0.62) return; cur = Math.max(0, Math.min(gx.TM, (e.x - gx.L) / (gx.R - gx.L) * gx.TM)); k.redraw(); } });
-    c.cv.style.touchAction = "pan-y";
+    }
+    k.draw(render);
+    var Lp2 = k.loop(function(dts){ T += dts; hairs.forEach(function(hh){ hh.t += dts * 0.9; }); hairs = hairs.filter(function(hh){ return hh.t < 1; });
+      if (auto){ var TM = TMf(); if (day >= TM){ hold += dts; if (hold > 2.5){ day = 0; hold = 0; } } else { var sc = sinceCure(day), rate = sc < 2.5 ? 2.5 : TM / 14; day = Math.min(TM, day + dts * rate); } }
+      render(); });
+    Lp2.play();
   }
 });

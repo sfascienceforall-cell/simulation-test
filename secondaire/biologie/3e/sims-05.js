@@ -1,3 +1,206 @@
+/*B6S-LIB*/
+/*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
+window.B6S = window.B6S || (function(){
+  var D = {}, F = "Mulish, system-ui, -apple-system, 'Segoe UI', sans-serif";
+  D.F = F;
+  D.cl = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  D.ease = function(t){ t = D.cl(t, 0, 1); return t * t * (3 - 2 * t); };
+  D.rgb = function(h){ if (h.indexOf("rgb") === 0) return h.replace(/[^0-9.,]/g, "").split(",").map(Number); h = h.replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; };
+  /* éclaircit (f > 0) ou assombrit (f < 0) une couleur hex */
+  D.sh = function(h, f, a){ var c = D.rgb(h), t = f > 0 ? 255 : 0, k = Math.abs(f); return "rgba(" + Math.round(c[0] + (t - c[0]) * k) + "," + Math.round(c[1] + (t - c[1]) * k) + "," + Math.round(c[2] + (t - c[2]) * k) + "," + (a == null ? 1 : a) + ")"; };
+  D.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  /* texte : o = {s: taille, w: graisse, c: couleur, a: alignement, b: ligne de base, halo: couleur, mono, it} */
+  D.T = function(ctx, s, x, y, o){
+    o = o || {}; ctx.save(); var sz = Math.max(11, o.s || 12);
+    ctx.font = (o.it ? "italic " : "") + (o.w || 700) + " " + sz + "px " + (o.mono ? "'JetBrains Mono', ui-monospace, monospace" : F);
+    ctx.textAlign = o.a || "center"; ctx.textBaseline = o.b || "middle";
+    if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = o.c || "#0f1b2d"; ctx.fillText(s, x, y); ctx.restore();
+  };
+  D.tw = function(ctx, s, size, w){ ctx.save(); ctx.font = (w || 700) + " " + Math.max(11, size) + "px " + F; var m = ctx.measureText(s).width; ctx.restore(); return m; };
+  /* étiquette sobre : texte sombre sur blanc 85 %, sans liseré ; renvoie la largeur */
+  D.tag = function(ctx, txt, x, y, o){
+    o = o || {}; var sz = Math.max(11, o.s || 11.5), w = D.tw(ctx, txt, sz, o.w || 800) + 14, h = sz + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+    D.T(ctx, txt, x0 + w / 2, y + 0.5, {s: sz, w: o.w || 800, c: o.c || "#1d2a3a"}); return w;
+  };
+  /* cartouche blanc avec ombre portée */
+  D.card = function(ctx, x, y, w, h, o){
+    o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sa == null ? 0.18 : o.sa) + ")"; ctx.shadowBlur = o.blur == null ? 12 : o.blur; ctx.shadowOffsetY = 3;
+    D.rr(ctx, x, y, w, h, o.r == null ? 10 : o.r); ctx.fillStyle = o.fill || "rgba(255,255,255,.95)"; ctx.fill();
+    ctx.shadowColor = "transparent"; if (o.stroke !== false){ ctx.lineWidth = o.lw || 1; ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.stroke(); }
+    ctx.restore();
+  };
+  D.shadow = function(ctx, x, y, rx, ry, a){ ctx.save(); var g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, "rgba(15,27,45," + (a == null ? 0.28 : a) + ")"); g.addColorStop(1, "rgba(15,27,45,0)"); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  /* sphère ombrée */
+  D.ball = function(ctx, x, y, r, col, a){
+    ctx.save(); if (a != null) ctx.globalAlpha = a;
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); g.addColorStop(0, D.sh(col, 0.6)); g.addColorStop(0.55, col); g.addColorStop(1, D.sh(col, -0.42));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+  };
+  D.cap = function(ctx, x1, y1, x2, y2, w, col){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore(); };
+  /* personnage debout, pieds en (x, y), hauteur h, lumière venant de la gauche. o = {shirt, pants, skin, hair, long, child, grey, alpha} */
+  D.person = function(ctx, x, y, h, o){
+    o = o || {}; ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    var ch = !!o.child, hr = h * (ch ? 0.106 : 0.072), legH = h * (ch ? 0.33 : 0.46), torH = h * (ch ? 0.31 : 0.3), sw = h * (ch ? 0.135 : 0.115);
+    var hip = y - legH, sho = hip - torH, hy = sho - hr * 1.12, skin = o.skin || "#e8b996", shirt = o.shirt || "#3d6fb6", pants = o.pants || "#2d3a4f";
+    D.shadow(ctx, x + h * 0.03, y, h * 0.2, h * 0.035, 0.34);
+    /* jambes et chaussures */
+    var lw = sw * 0.6, gp = ctx.createLinearGradient(x - sw, 0, x + sw, 0); gp.addColorStop(0, D.sh(pants, 0.2)); gp.addColorStop(0.55, pants); gp.addColorStop(1, D.sh(pants, -0.35));
+    D.cap(ctx, x - sw * 0.36, hip + lw * 0.3, x - sw * 0.4, y - lw * 0.45, lw, gp); D.cap(ctx, x + sw * 0.36, hip + lw * 0.3, x + sw * 0.4, y - lw * 0.45, lw, gp);
+    ctx.fillStyle = "#2a221d"; ctx.beginPath(); ctx.ellipse(x - sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.ellipse(x + sw * 0.46, y - lw * 0.22, lw * 0.64, lw * 0.3, 0, 0, 6.2832); ctx.fill();
+    /* bras, mains */
+    var aw = sw * 0.44, gs = ctx.createLinearGradient(x - sw * 1.3, 0, x + sw * 1.3, 0); gs.addColorStop(0, D.sh(shirt, 0.22)); gs.addColorStop(0.5, shirt); gs.addColorStop(1, D.sh(shirt, -0.38));
+    D.cap(ctx, x - sw * 0.84, sho + sw * 0.42, x - sw * 1.0, hip - torH * 0.02, aw, gs); D.cap(ctx, x + sw * 0.84, sho + sw * 0.42, x + sw * 1.0, hip - torH * 0.02, aw, gs);
+    var gk = function(px){ var g = ctx.createRadialGradient(px - aw * 0.2, hip - aw * 0.1, 0, px, hip + aw * 0.1, aw * 0.6); g.addColorStop(0, D.sh(skin, 0.15)); g.addColorStop(1, D.sh(skin, -0.25)); return g; };
+    ctx.fillStyle = gk(x - sw * 1.02); ctx.beginPath(); ctx.ellipse(x - sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = gk(x + sw * 1.02); ctx.beginPath(); ctx.ellipse(x + sw * 1.02, hip + aw * 0.15, aw * 0.42, aw * 0.55, 0, 0, 6.2832); ctx.fill();
+    /* torse aux épaules arrondies */
+    ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho); ctx.quadraticCurveTo(x - sw * 1.02, sho - sw * 0.02, x - sw * 1.0, sho + sw * 0.5);
+    ctx.lineTo(x - sw * 0.84, hip + 2); ctx.quadraticCurveTo(x, hip + sw * 0.2, x + sw * 0.84, hip + 2); ctx.lineTo(x + sw * 1.0, sho + sw * 0.5); ctx.quadraticCurveTo(x + sw * 1.02, sho - sw * 0.02, x + sw * 0.3, sho); ctx.closePath();
+    ctx.fillStyle = gs; ctx.fill();
+    ctx.strokeStyle = D.sh(shirt, -0.3, 0.6); ctx.lineWidth = Math.max(0.8, sw * 0.05); ctx.beginPath(); ctx.moveTo(x - sw * 0.3, sho + 1); ctx.quadraticCurveTo(x, sho + sw * 0.32, x + sw * 0.3, sho + 1); ctx.stroke();
+    /* cou */
+    var gn = ctx.createLinearGradient(x - hr * 0.35, 0, x + hr * 0.35, 0); gn.addColorStop(0, D.sh(skin, -0.05)); gn.addColorStop(1, D.sh(skin, -0.35)); ctx.fillStyle = gn; D.rr(ctx, x - hr * 0.33, hy + hr * 0.6, hr * 0.66, sho - hy - hr * 0.45, hr * 0.15); ctx.fill();
+    /* tête */
+    var gh = ctx.createRadialGradient(x - hr * 0.4, hy - hr * 0.35, hr * 0.1, x + hr * 0.1, hy, hr * 1.15); gh.addColorStop(0, D.sh(skin, 0.28)); gh.addColorStop(0.6, skin); gh.addColorStop(1, D.sh(skin, -0.3));
+    ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(x, hy, hr * 0.84, hr, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = D.sh(skin, -0.15); ctx.beginPath(); ctx.ellipse(x + hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.ellipse(x - hr * 0.84, hy + hr * 0.1, hr * 0.14, hr * 0.22, 0, 0, 6.2832); ctx.fill();
+    /* cheveux en volume */
+    var hc = o.grey ? "#b9b4ad" : (o.hair || "#3b2a20"), ghc = ctx.createRadialGradient(x - hr * 0.35, hy - hr * 0.9, hr * 0.05, x, hy - hr * 0.3, hr * 1.2); ghc.addColorStop(0, D.sh(hc, 0.35)); ghc.addColorStop(0.5, hc); ghc.addColorStop(1, D.sh(hc, -0.4));
+    ctx.fillStyle = ghc;
+    if (o.long){ ctx.beginPath(); ctx.moveTo(x - hr * 0.95, hy + hr * 1.3); ctx.quadraticCurveTo(x - hr * 1.15, hy - hr * 0.4, x - hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x, hy - hr * 1.3, x + hr * 0.6, hy - hr * 0.95); ctx.quadraticCurveTo(x + hr * 1.15, hy - hr * 0.4, x + hr * 0.95, hy + hr * 1.3); ctx.lineTo(x + hr * 0.62, hy + hr * 1.3); ctx.quadraticCurveTo(x + hr * 0.75, hy - hr * 0.2, x + hr * 0.2, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.5, hy - hr * 0.35, x - hr * 0.62, hy + hr * 1.3); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(x - hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x - hr * 0.98, hy - hr * 1.15, x + hr * 0.1, hy - hr * 1.08); ctx.quadraticCurveTo(x + hr * 0.98, hy - hr * 0.95, x + hr * 0.86, hy + hr * 0.05); ctx.quadraticCurveTo(x + hr * 0.6, hy - hr * 0.45, x - hr * 0.1, hy - hr * 0.5); ctx.quadraticCurveTo(x - hr * 0.6, hy - hr * 0.4, x - hr * 0.86, hy + hr * 0.05); ctx.closePath(); ctx.fill(); }
+    /* visage */
+    ctx.fillStyle = "#1d2430"; ctx.beginPath(); ctx.arc(x - hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.arc(x + hr * 0.3, hy + hr * 0.1, Math.max(0.8, hr * 0.085), 0, 6.2832); ctx.fill();
+    if (hr > 5){ ctx.strokeStyle = D.sh(skin, -0.45); ctx.lineWidth = Math.max(0.8, hr * 0.07); ctx.beginPath(); ctx.arc(x, hy + hr * 0.32, hr * 0.24, 0.6, 2.54); ctx.stroke(); }
+    ctx.restore();
+    return {head: hy - hr, top: hy - hr * 1.15, hr: hr, sw: sw, chest: sho + torH * 0.35};
+  };
+  return D;
+})();
+/*B6S-LIB-END*/
+/*B3F-LIB*/
+/* B3F : personnage de profil articulé, style planche médicale (lot refonte-bio-b), identique dans chaque fichier qui l'utilise.
+   Il regarde vers la droite. Angles en radians : 0 = membre vers le bas, positif = vers l'avant. Nécessite B6S. */
+window.B3F = window.B3F || (function(){
+  var F = {}, TAU = 6.2832;
+  function sh(h, f, a){ return window.B6S.sh(h, f, a); }
+  F.len = function(h){ return {th: 0.245 * h, sn: 0.25 * h, ft: 0.13 * h, to: 0.3 * h, nk: 0.045 * h, hr: 0.066 * h, ua: 0.165 * h, fa: 0.15 * h}; };
+  /* articulation intermédiaire (genou, coude) entre a et b, du côté qui maximise pref·x (pref = +1 : vers l'avant) */
+  F.ik = function(ax, ay, bx, by, l1, l2, pref, prefY){
+    var dx = bx - ax, dy = by - ay, d = Math.sqrt(dx * dx + dy * dy) || 1e-6, dd = Math.max(Math.abs(l1 - l2) + 0.01, Math.min(d, l1 + l2 - 0.01));
+    var a = Math.atan2(dy, dx), cc = Math.max(-1, Math.min(1, (l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd))), q = Math.acos(cc);
+    var p1 = [ax + Math.cos(a + q) * l1, ay + Math.sin(a + q) * l1], p2 = [ax + Math.cos(a - q) * l1, ay + Math.sin(a - q) * l1];
+    var s1 = (pref || 0) * p1[0] + (prefY || 0) * p1[1], s2 = (pref || 0) * p2[0] + (prefY || 0) * p2[1];
+    return s1 >= s2 ? p1 : p2;
+  };
+  function dn(a){ return [Math.sin(a), Math.cos(a)]; }
+  /* o = {x, y (hanche), h (taille), torso (inclinaison), head, legN:[cuisse, genou], legF, armN:[bras, coude], armF, footN, footF} */
+  F.pose = function(o){
+    var L = F.len(o.h), J = {h: o.h, L: L, hip: [o.x, o.y]}, t = o.torso || 0;
+    function leg(p, ft){ var a = p[0], k = p[1], kn = [o.x + Math.sin(a) * L.th, o.y + Math.cos(a) * L.th], ps = a - k, an = [kn[0] + Math.sin(ps) * L.sn, kn[1] + Math.cos(ps) * L.sn], fa = ps + (ft || 0);
+      return {k: kn, a: an, t: [an[0] + Math.cos(fa) * L.ft, an[1] - Math.sin(fa) * L.ft]}; }
+    var lN = leg(o.legN || [0, 0], o.footN), lF = leg(o.legF || [0, 0], o.footF);
+    J.kN = lN.k; J.aN = lN.a; J.tN = lN.t; J.kF = lF.k; J.aF = lF.a; J.tF = lF.t;
+    J.sho = [o.x + Math.sin(t) * L.to, o.y - Math.cos(t) * L.to];
+    var ht = t + (o.head || 0); J.neck = [J.sho[0] + Math.sin(t) * L.nk, J.sho[1] - Math.cos(t) * L.nk];
+    J.head = [J.neck[0] + Math.sin(ht) * L.hr * 0.85, J.neck[1] - Math.cos(ht) * L.hr * 0.85]; J.ht = ht; J.t = t;
+    function arm(p){ var b = p[0], e = p[1], el = [J.sho[0] + Math.sin(b) * L.ua, J.sho[1] + Math.cos(b) * L.ua]; return {e: el, w: [el[0] + Math.sin(b + e) * L.fa, el[1] + Math.cos(b + e) * L.fa]}; }
+    var aN = arm(o.armN || [0, 0.15]), aF = arm(o.armF || [0, 0.15]);
+    J.eN = aN.e; J.wN = aN.w; J.eF = aF.e; J.wF = aF.w;
+    return J;
+  };
+  /* repère du tronc : point à la fraction s de la hanche à l'épaule, décalé de d (× taille) vers l'avant */
+  F.at = function(J, s, d){ var t = J.t, u = [Math.sin(t), -Math.cos(t)], f = [Math.cos(t), Math.sin(t)]; return [J.hip[0] + u[0] * s * J.L.to + f[0] * d * J.h, J.hip[1] + u[1] * s * J.L.to + f[1] * d * J.h]; };
+  /* segment effilé en volume, lumière venant du haut à gauche */
+  F.seg = function(ctx, p, q, w1, w2, col, dark){
+    var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.sqrt(dx * dx + dy * dy) || 1e-6, nx = -dy / L, ny = dx / L;
+    if (nx + ny > 0){ nx = -nx; ny = -ny; }   /* n pointe vers le haut / la gauche : côté éclairé */
+    var a = Math.atan2(dy, dx), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], wm = Math.max(w1, w2) / 2;
+    var g = ctx.createLinearGradient(m[0] + nx * wm, m[1] + ny * wm, m[0] - nx * wm, m[1] - ny * wm), base = dark ? sh(col, -0.22) : col;
+    g.addColorStop(0, sh(base, 0.3)); g.addColorStop(0.45, base); g.addColorStop(1, sh(base, -0.35));
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.arc(p[0], p[1], Math.max(0.1, w1 / 2), a + Math.PI / 2, a - Math.PI / 2); ctx.arc(q[0], q[1], Math.max(0.1, w2 / 2), a - Math.PI / 2, a + Math.PI / 2); ctx.closePath(); ctx.fill();
+  };
+  function lerp(p, q, f){ return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; }
+  /* o = {skin, shirt, shorts, pants (jambes longues), sleeves (manches longues), hair, shoe, alpha, gown} */
+  F.draw = function(ctx, J, o){
+    o = o || {}; var h = J.h, skin = o.skin || "#e3b08c", shirt = o.shirt || "#3f6fa6", shorts = o.shorts || "#2c3546", shoe = o.shoe || "#30343c";
+    ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    function leg(k, a, tt, dark){
+      var top = J.hip, wT = 0.09 * h, wK = 0.062 * h, wA = 0.044 * h;
+      if (o.pants){ F.seg(ctx, top, k, wT, wK, o.pants, dark); F.seg(ctx, k, a, wK, wA * 1.15, o.pants, dark); }
+      else { var mid = lerp(top, k, 0.55); F.seg(ctx, lerp(top, k, 0.4), k, wT * 0.86, wK, skin, dark); F.seg(ctx, k, a, wK, wA, skin, dark); F.seg(ctx, top, mid, wT, wT * 0.9, shorts, dark); }
+      var fx = tt[0] - a[0], fy = tt[1] - a[1], fl = Math.sqrt(fx * fx + fy * fy) || 1, ux = fx / fl, uy = fy / fl, nx = -uy, ny = ux; if (ny < 0){ nx = -nx; ny = -ny; }
+      var P = function(f, d){ return [a[0] + ux * f * h + nx * d * h, a[1] + uy * f * h + ny * d * h]; }, L = fl / h;
+      var pts = [P(-0.035, -0.024), P(0.03, -0.016), P(L - 0.015, 0.004), P(L + 0.012, 0.016), P(L + 0.004, 0.026), P(-0.05, 0.026), P(-0.058, 0.004)];
+      var g = ctx.createLinearGradient(P(0, -0.02)[0], P(0, -0.02)[1], P(0, 0.03)[0], P(0, 0.03)[1]), sc = dark ? sh(shoe, -0.2) : shoe; g.addColorStop(0, sh(sc, 0.25)); g.addColorStop(0.6, sc); g.addColorStop(1, sh(sc, -0.3));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (var q = 1; q < pts.length; q++){ var m = [(pts[q][0] + pts[(q + 1) % pts.length][0]) / 2, (pts[q][1] + pts[(q + 1) % pts.length][1]) / 2]; ctx.quadraticCurveTo(pts[q][0], pts[q][1], m[0], m[1]); } ctx.closePath(); ctx.fill();
+      /* semelle claire et talon */
+      var so = [P(-0.06, 0.022), P(L + 0.008, 0.022), P(L + 0.004, 0.034), P(0.02, 0.034), P(0.0, 0.04), P(-0.058, 0.04)];
+      ctx.fillStyle = dark ? "#b9bdc3" : "#eceef0"; ctx.beginPath(); so.forEach(function(p, k){ if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(60,65,72,.35)"; ctx.lineWidth = 0.8; ctx.stroke();
+    }
+    function arm(e, w, dark){
+      var wS = 0.06 * h, wE = 0.046 * h, wW = 0.034 * h;
+      F.seg(ctx, J.sho, e, wS, wE, o.sleeves || o.gown ? shirt : (o.tee === false ? skin : shirt), dark);
+      if (!o.sleeves && !o.gown && o.tee !== false){ F.seg(ctx, lerp(J.sho, e, 0.5), e, wE * 1.02, wE, skin, dark); }
+      F.seg(ctx, e, w, wE, wW, o.sleeves ? shirt : skin, dark);
+      var dx = w[0] - e[0], dy = w[1] - e[1], L = Math.sqrt(dx * dx + dy * dy) || 1;
+      var hc = [w[0] + dx / L * 0.032 * h, w[1] + dy / L * 0.032 * h], gk = ctx.createRadialGradient(hc[0] - 0.008 * h, hc[1] - 0.008 * h, 0.002 * h, hc[0], hc[1], 0.03 * h); gk.addColorStop(0, sh(skin, dark ? 0 : 0.18)); gk.addColorStop(1, sh(skin, dark ? -0.38 : -0.22));
+      ctx.fillStyle = gk; ctx.beginPath(); ctx.ellipse(hc[0], hc[1], 0.021 * h, 0.03 * h, Math.atan2(dy, dx) - Math.PI / 2, 0, 6.2832); ctx.fill();
+    }
+    if (!o.noFarArm){ var bo = o.farArmOff == null ? 0.028 : o.farArmOff, bx2 = -Math.cos(J.t) * bo * h, by2 = -Math.sin(J.t) * bo * h, s0 = J.sho; J.sho = [s0[0] + bx2, s0[1] + by2]; arm([J.eF[0] + bx2, J.eF[1] + by2], [J.wF[0] + bx2, J.wF[1] + by2], true); J.sho = s0; }
+    leg(J.kF, J.aF, J.tF, true);
+    /* tronc */
+    var P = function(s, d){ return F.at(J, s, d); };
+    var pts = [[0, 0.062], [0.38, 0.07], [0.72, 0.092], [0.97, 0.06], [1.03, 0], [0.97, -0.064], [0.7, -0.074], [0.32, -0.06], [0.02, -0.076], [-0.12, -0.036], [-0.12, 0.036]];
+    ctx.beginPath(); var q0 = P(pts[0][0], pts[0][1]); ctx.moveTo(q0[0], q0[1]);
+    for (var i = 1; i < pts.length; i++){ var a = P(pts[i][0], pts[i][1]), b = P(pts[(i + 1) % pts.length][0], pts[(i + 1) % pts.length][1]); ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    ctx.closePath();
+    var bk = P(0.5, -0.07), fr = P(0.5, 0.08), g = ctx.createLinearGradient(bk[0], bk[1], fr[0], fr[1]);
+    g.addColorStop(0, sh(shirt, 0.28)); g.addColorStop(0.5, shirt); g.addColorStop(1, sh(shirt, -0.3)); ctx.fillStyle = g; ctx.fill();
+    if (!o.pants && !o.gown){ ctx.save(); ctx.clip(); var w0 = P(0.18, -0.2), w1 = P(0.18, 0.2), w2 = P(-0.3, 0.2), w3 = P(-0.3, -0.2); ctx.fillStyle = shorts; ctx.beginPath(); ctx.moveTo(w0[0], w0[1]); ctx.lineTo(w1[0], w1[1]); ctx.lineTo(w2[0], w2[1]); ctx.lineTo(w3[0], w3[1]); ctx.fill(); ctx.restore(); }
+    else if (o.pants && !o.gown){ ctx.save(); ctx.clip(); var v0 = P(0.12, -0.2), v1 = P(0.12, 0.2), v2 = P(-0.3, 0.2), v3 = P(-0.3, -0.2); ctx.fillStyle = sh(o.pants, 0.05); ctx.beginPath(); ctx.moveTo(v0[0], v0[1]); ctx.lineTo(v1[0], v1[1]); ctx.lineTo(v2[0], v2[1]); ctx.lineTo(v3[0], v3[1]); ctx.fill(); ctx.restore(); }
+    if (o.pack){ var p1 = P(0.25, -0.06), p2 = P(0.95, -0.06), pw = 0.09 * h; F.seg(ctx, p1, p2, pw, pw * 0.85, o.pack, false); }
+    if (o.organs) o.organs(ctx, J);
+    leg(J.kN, J.aN, J.tN, false);
+    /* cou et tête */
+    F.seg(ctx, J.sho, J.neck, 0.05 * h, 0.044 * h, skin, false);
+    var hr = J.L.hr, c = J.head, ht = J.ht;
+    ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(ht);
+    var gh = ctx.createRadialGradient(-hr * 0.2, -hr * 0.45, hr * 0.1, 0, 0, hr * 1.2); gh.addColorStop(0, sh(skin, 0.25)); gh.addColorStop(0.6, skin); gh.addColorStop(1, sh(skin, -0.3));
+    ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(-hr * 0.05, 0, hr * 0.95, hr, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hr * 0.86, -hr * 0.12); ctx.quadraticCurveTo(hr * 1.12, hr * 0.12, hr * 0.84, hr * 0.22); ctx.fill();   /* nez */
+    ctx.fillStyle = sh(skin, -0.12); ctx.beginPath(); ctx.ellipse(-hr * 0.12, hr * 0.06, hr * 0.15, hr * 0.22, 0, 0, TAU); ctx.fill();   /* oreille */
+    ctx.fillStyle = "#1d2430"; ctx.beginPath(); ctx.arc(hr * 0.5, -hr * 0.1, Math.max(0.8, hr * 0.09), 0, TAU); ctx.fill();
+    var hc = o.hair || "#3a2a20", ghc = ctx.createRadialGradient(-hr * 0.3, -hr * 0.8, hr * 0.05, -hr * 0.2, -hr * 0.3, hr * 1.2); ghc.addColorStop(0, sh(hc, 0.3)); ghc.addColorStop(1, sh(hc, -0.35));
+    var hk = o.hairK == null ? 1 : o.hairK;
+    if (hk > 0.02){ ctx.save(); ctx.globalAlpha *= Math.min(1, 0.25 + 0.75 * hk); ctx.fillStyle = ghc; ctx.beginPath(); ctx.moveTo(hr * 0.62, -hr * 0.62);
+      ctx.quadraticCurveTo(hr * 0.1, -hr * (1.08 + 0.1 * hk), -hr * 0.62, -hr * 0.72); ctx.quadraticCurveTo(-hr * 1.12, -hr * 0.2, -hr * 0.82, hr * (0.35 + 0.15 * hk));
+      ctx.quadraticCurveTo(-hr * 0.55, hr * 0.1, -hr * 0.35, -hr * 0.18); ctx.quadraticCurveTo(hr * 0.1, -hr * 0.5, hr * 0.62, -hr * 0.62); ctx.fill(); ctx.restore(); }
+    if (o.mask){ ctx.fillStyle = "#3b4350"; ctx.beginPath(); ctx.ellipse(hr * 0.78, hr * 0.35, hr * 0.36, hr * 0.42, 0.2, 0, TAU); ctx.fill(); ctx.strokeStyle = "#20252d"; ctx.lineWidth = Math.max(1, hr * 0.1); ctx.beginPath(); ctx.moveTo(hr * 0.5, hr * 0.0); ctx.lineTo(-hr * 0.4, -hr * 0.2); ctx.stroke(); }
+    if (o.hat){ var gt = ctx.createLinearGradient(0, -hr * 1.2, 0, -hr * 0.3); gt.addColorStop(0, sh(o.hat, 0.25)); gt.addColorStop(1, sh(o.hat, -0.25)); ctx.fillStyle = gt; ctx.beginPath(); ctx.ellipse(-hr * 0.05, -hr * 0.42, hr * 1.0, hr * 0.72, 0, Math.PI, TAU); ctx.fill(); ctx.fillRect(-hr * 1.05, -hr * 0.46, hr * 2.0, hr * 0.16); }
+    ctx.restore();
+    if (o.armsAfter) o.armsAfter(ctx, J);
+    arm(J.eN, J.wN, false);
+    if (o.over) o.over(ctx, J);
+    ctx.restore();
+  };
+  /* étiquette sobre : texte gris foncé sur blanc 85 %, petit repère coloré facultatif (o.dot) ; renvoie {w, x0} */
+  F.lab = function(ctx, txt, x, y, o){
+    o = o || {}; var D = window.B6S, sz = Math.max(12, o.s || 12), dw = o.dot ? 13 : 0, w = D.tw(ctx, txt, sz, o.w || 800) + 16 + dw, hh = sz + 10, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, cwd = ctx.canvas.clientWidth || 9999;
+    x0 = Math.max(3, Math.min(cwd - w - 3, x0));
+    ctx.save(); D.rr(ctx, x0, y - hh / 2, w, hh, hh / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + 12, y + 0.5, 4, 0, 6.2832); ctx.fill(); }
+    D.T(ctx, txt, x0 + 8 + dw + (w - 16 - dw) / 2, y + 0.5, {s: sz, w: o.w || 800, c: o.c || "#2b3644"}); return {w: w, x0: x0};
+  };
+  /* ligne de rappel fine */
+  F.lead = function(ctx, x1, y1, x2, y2){ ctx.save(); ctx.strokeStyle = "rgba(43,54,68,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.fillStyle = "rgba(43,54,68,.6)"; ctx.beginPath(); ctx.arc(x2, y2, 2, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  return F;
+})();
+/*B3F-LIB-END*/
 (function(){
 var D = SFA.draw, P = D.palette, T = D.text, F = SFA.fmt;
 function rect(c,x,y,w,h,fill,stroke,lw,r){ var g=c.ctx; g.save(); g.beginPath(); if(g.roundRect&&r) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); if(fill){g.fillStyle=fill;g.fill();} if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.5;g.stroke();} g.restore(); }
@@ -204,35 +407,192 @@ SFA.sim({
 SFA.sim({
   id:"b3-c05-altitude", ch:"c05", tag:"Original · niche",
   titre:"Altitude et monoxyde de carbone : le sang transporte moins de O₂",
-  resume:"En montagne la pression d'O₂ chute. L'hémoglobine se sature moins. Et la fumée de cigarette occupe aussi l'hémoglobine.",
-  but:"Règle l'altitude, l'acclimatation et la part d'hémoglobine occupée par le monoxyde de carbone. Lis la saturation du sang et la quantité de O₂ transportée.",
-  aRetenir:"La proportion d'O₂ dans l'air reste 21 %, mais la pression de l'air diminue avec l'altitude : il y a moins de molécules de O₂ à chaque inspiration. L'hémoglobine (globules rouges) fixe O₂ ; sa saturation baisse quand la pression de O₂ baisse. Le monoxyde de carbone se fixe à la place de O₂ et réduit la quantité transportée, à toute altitude.",
-  piege:"« Moins d'oxygène en altitude » ne veut pas dire que l'air contient moins de O₂ en pourcentage, mais qu'il y en a moins par litre d'air. Et le fumeur n'a pas besoin d'altitude pour manquer d'oxygène. (Modèle simplifié : atmosphère standard, courbe de saturation de l'hémoglobine moyenne.)",
+  resume:"En montagne la pression de l'air chute : l'hémoglobine se charge moins en O₂. Et le monoxyde de carbone (tabac, chauffage défectueux) prend sa place.",
+  but:"Fais grimper l'alpiniste (glisse-le sur la pente ou règle l'altitude) et regarde dans la loupe : l'air inspiré contient toujours 21 % de O₂ (≈ 14 % dans l'alvéole), mais il y a moins de molécules à chaque inspiration ; les globules rouges du capillaire chargent alors moins de O₂ sur leur hémoglobine. Ajoute du monoxyde de carbone : il occupe des places de l'hémoglobine, même au niveau de la mer. Une démonstration tourne au départ.",
+  aRetenir:"L'air inspiré contient toujours 21 % de O₂ (≈ 14 % dans l'alvéole, où il se mêle au CO₂ et à la vapeur d'eau), mais la pression de l'air diminue avec l'altitude : il y a moins de molécules de O₂ dans chaque litre d'air inspiré. Dans les poumons, le O₂ passe de l'air des alvéoles au sang et se fixe sur l'hémoglobine des globules rouges ; leur chargement (saturation) baisse quand la pression de O₂ baisse. Le monoxyde de carbone se fixe sur l'hémoglobine à la place de O₂ et réduit la quantité transportée, à toute altitude.",
+  piege:"« Moins d'oxygène en altitude » ne veut pas dire que l'air contient moins de O₂ en pourcentage, mais qu'il y en a moins par litre d'air. Et il n'y a pas besoin d'altitude pour manquer d'oxygène : un fumeur a souvent 3 à 10 % de son hémoglobine occupée par le CO ; un chauffage ou un réchaud mal réglé dans une pièce fermée peut en faire fixer bien plus (maux de tête dès 10 à 20 %, perte de connaissance possible vers 40 %). Le CO est invisible et sans odeur. (Modèle simplifié : pression de l'air mesurée en montagne, courbe de saturation moyenne, 150 g d'hémoglobine par litre de sang. Près du sommet de l'Everest (vers 8 400 m), des alpinistes acclimatés sans oxygène en bouteille ont été mesurés vers 55 % de saturation. L'acclimatation augmente aussi la quantité d'hémoglobine en quelques semaines, ce qui n'est pas modélisé ici.)",
   build:function(k,S){
-    var c = k.canvas(300);
-    var h = k.slider("Altitude", 0, 8800, 100, 0, "m");
-    var ac = k.slider("Acclimatation (respiration plus rapide)", 0, 100, 10, 0, "%");
-    var co = k.slider("Monoxyde de carbone dans le sang (tabac)", 0, 10, 1, 0, "%");
-    var ro = k.readouts(["Pression atmosphérique","Pression de O₂ dans les alvéoles","Saturation de l'hémoglobine","O₂ transporté par litre de sang"]);
+    var D = window.B6S, F = window.B3F, mob = window.innerWidth < 760;
+    var c = k.canvas(0, {ratio: mob ? Math.min(1.55, 610 / Math.max(300, window.innerWidth - 56)) : 1.0});
+    var demo = true, T = 0, dT = 0, drag = false, geo = null;
+    function stop(){ demo = false; }
+    var h = k.slider("Altitude", 0, 8800, 100, 0, "m", stop);
+    var ac = k.slider("Acclimatation (respiration plus rapide)", 0, 100, 10, 0, "%", stop);
+    var co = k.slider("Monoxyde de carbone fixé sur l'hémoglobine (tabac, chauffage défectueux)", 0, 40, 1, 0, "%", stop);
+    k.button("▶ Démo", function(){ demo = true; dT = 0; });
+    var ro = k.readouts(["Pression atmosphérique","Pression de O₂ dans les alvéoles","Hémoglobine chargée en O₂","O₂ transporté par litre de sang"]);
     var nt = k.note("","");
     function state(){
-      var hh = h.value, A = ac.value/100, Patm = 101.325*Math.pow(1-2.25577e-5*hh,5.25588), pio2 = .2093*(Patm-6.3);
-      var z = hh/8848, paco2 = 5.3-2.0*z-2.0*A*Math.pow(z,.7), pao2 = pio2 - paco2/.8, p50 = 3.5 - .5*A;
+      /* pression barométrique en montagne (modèle de West, 1996), en kPa ; hyperventilation : plus forte en altitude, encore plus après acclimatation */
+      var hh = h.value, A = ac.value/100, km = hh/1000, Patm = Math.exp(6.63268-0.1112*km-0.00149*km*km)*0.133322, pio2 = .2093*(Patm-6.3);
+      var zf = 1 - Patm/101.325, paco2 = 5.3-zf*(2.7+2.6*A), pao2 = pio2 - paco2/.8, p50 = 3.57 - .5*A;
       var s = pao2>0 ? Math.pow(pao2,2.7)/(Math.pow(p50,2.7)+Math.pow(pao2,2.7)) : 0;
       return {patm:Patm, pao2:pao2, p50:p50, s:s, cont:201*(1-co.value/100)*s};
     }
-    k.draw(function(){
-      c.clear(); var st = state();
-      var ax = D.axes(c,{x0:0,x1:15,y0:0,y1:100,xl:"pression de O₂ dans les alvéoles (kPa)",yl:"saturation (%)",stepX:3,stepY:25,l:52});
-      D.fn(c,ax,function(x){ return 100*Math.pow(x,2.7)/(Math.pow(st.p50,2.7)+Math.pow(x,2.7)); },P.red,3.2);
-      D.fn(c,ax,function(x){ return 100*Math.pow(x,2.7)/(Math.pow(3.5,2.7)+Math.pow(x,2.7)); },P.grey,1.5,[5,4]);
-      var xp = Math.max(0,Math.min(15,st.pao2));
-      D.line(c,ax.X(xp),ax.B,ax.X(xp),ax.Y(st.s*100),P.violet,1.5,[4,4]); D.line(c,ax.L,ax.Y(st.s*100),ax.X(xp),ax.Y(st.s*100),P.violet,1.5,[4,4]);
-      D.dot(c,ax.X(xp),ax.Y(st.s*100),7,P.violet);
-      T(c,"pointillé gris : courbe de référence",ax.R-4,ax.Y(40),{size:12,align:"right",color:P.grey});
-      ro.set(0,S.fmt(st.patm,0)+" kPa"); ro.set(1,st.pao2>0 ? S.fmt(st.pao2,1)+" kPa" : "≈ 0 kPa"); ro.set(2,S.fmt(st.s*100,0)+" %"); ro.set(3,S.fmt(st.cont,0)+" mL");
-      nt.set(st.pao2<=0 ? "Sans acclimatation, à cette altitude, la pression de O₂ devient trop faible : perte de conscience en quelques minutes. L'acclimatation (hyperventilation) est indispensable." : st.s<.75 ? "Saturation inférieure à 75 % : hypoxie sévère. Les alpinistes de très haute altitude utilisent de l'oxygène en bouteille." : st.s<.9 ? "Saturation inférieure à 90 % : hypoxie, essoufflement, maux de tête (mal des montagnes)." : co.value>=5 ? "Même sans altitude, "+co.value+" % de monoxyde de carbone dans le sang réduisent d'autant (environ "+co.value+" %) le O₂ transporté : l'hémoglobine occupée par le CO ne peut plus fixer O₂." : "Saturation normale : l'hémoglobine est presque entièrement chargée en O₂.", st.pao2<=0||st.s<.9 ? "warn" : "ok");
+    function grp(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+    function hash(i){ var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+    /* pente : position de l'alpiniste pour une altitude a (0 à 8 800 m) */
+    function slope(a){ var g = geo, u = a / 8849, x = g.x0 + (g.xs - g.x0) * (u + 0.06 * Math.sin(u * 9)); return [x, g.yb - (g.yb - g.yt) * u]; }
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(t, p){
+      if (!geo) return; var q = slope(h.value), near = Math.hypot(p.x - q[0], p.y - (q[1] - geo.ah * 0.5)) < Math.max(30, geo.ah * 0.6);
+      if (t === "move"){ c.cv.style.cursor = drag ? "grabbing" : near ? "grab" : "default"; return; }
+      if (t === "down" && near){ drag = true; stop(); }
+      if (t === "drag" && drag){ var a = (geo.yb - p.y) / (geo.yb - geo.yt) * 8800; h.set(Math.round(Math.max(0, Math.min(8800, a)) / 100) * 100); k.redraw(); }
+      if (t === "up") drag = false;
     });
+    function mountains(ctx, W, H, g){
+      var sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#86aed6"); sky.addColorStop(0.55, "#cddff0"); sky.addColorStop(1, "#eaf1f7"); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      /* chaînes lointaines dans la brume */
+      [[0.45, 0.22, "rgba(150,170,195,", 0.019, 1.3], [0.3, 0.16, "rgba(128,148,172,", 0.027, 0.4]].forEach(function(L){
+        var y0 = g.yb - (g.yb - g.yt) * L[0], gg = ctx.createLinearGradient(0, y0 - (g.yb - g.yt) * L[1], 0, g.yb); gg.addColorStop(0, L[2] + ".75)"); gg.addColorStop(1, L[2] + ".25)");
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, g.yb);
+        for (var x = 0; x <= W + 10; x += W / 16) ctx.lineTo(x, y0 - (g.yb - g.yt) * L[1] * Math.abs(Math.sin(x * L[3] + L[4])) - 6 * Math.sin(x * 0.09));
+        ctx.lineTo(W, g.yb); ctx.closePath(); ctx.fill(); });
+      /* massif principal : face éclairée (gauche) et face à l'ombre (droite) */
+      var pts = []; for (var a = 0; a <= 8800; a += 200) pts.push(slope(a));
+      var R1 = [g.xs + (g.xs - g.x0) * 0.28, g.yt + (g.yb - g.yt) * 0.24], R2 = [g.xs + (g.xs - g.x0) * 0.62, g.yt + (g.yb - g.yt) * 0.42], R3 = [W + 10, g.yb - (g.yb - g.yt) * 0.22];
+      function massif(){ ctx.beginPath(); ctx.moveTo(-10, g.yb + 4); pts.forEach(function(p){ ctx.lineTo(p[0], p[1]); }); ctx.lineTo(R1[0], R1[1]); ctx.lineTo(R2[0], R2[1]); ctx.lineTo(R3[0], R3[1]); ctx.lineTo(W + 10, H); ctx.lineTo(-10, H); ctx.closePath(); }
+      var gm = ctx.createLinearGradient(g.x0, g.yt, g.xs + (g.xs - g.x0) * 0.4, g.yb); gm.addColorStop(0, "#a7aaa1"); gm.addColorStop(0.5, "#878b82"); gm.addColorStop(1, "#666b63");
+      massif(); ctx.fillStyle = gm; ctx.fill();
+      ctx.save(); massif(); ctx.clip();
+      /* face à l'ombre */
+      var go = ctx.createLinearGradient(g.xs, 0, R2[0], 0); go.addColorStop(0, "rgba(40,50,62,.42)"); go.addColorStop(1, "rgba(40,50,62,.22)");
+      ctx.fillStyle = go; ctx.beginPath(); ctx.moveTo(g.xs, g.yt); ctx.lineTo(R1[0], R1[1]); ctx.lineTo(R2[0], R2[1]); ctx.lineTo(R2[0] - 10, g.yb); ctx.lineTo(g.xs + (g.xs - g.x0) * 0.05, g.yb); ctx.closePath(); ctx.fill();
+      /* neige au-dessus de ≈ 4 000 m */
+      var sn = slope(4000), gs = ctx.createLinearGradient(g.x0, g.yt, g.xs + 60, sn[1]); gs.addColorStop(0, "#ffffff"); gs.addColorStop(1, "#dfe7f0"); ctx.fillStyle = gs;
+      ctx.beginPath(); ctx.moveTo(0, sn[1]); for (var xx = 0; xx <= W; xx += 12) ctx.lineTo(xx, sn[1] + 7 * Math.sin(xx * 0.13) + (xx > sn[0] ? (xx - sn[0]) * 0.22 : 0)); ctx.lineTo(W, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(70,90,120,.22)"; ctx.beginPath(); ctx.moveTo(g.xs, g.yt); ctx.lineTo(R1[0], R1[1]); ctx.lineTo(R2[0], R2[1]); ctx.lineTo(g.xs + (g.xs - g.x0) * 0.1, sn[1] + 40); ctx.closePath(); ctx.fill();
+      /* arêtes et couloirs */
+      ctx.lineCap = "round";
+      [[0.25, 0.9, 0.5], [0.45, 0.75, 0.62], [0.65, 0.55, 0.8], [0.85, 0.3, 1.0]].forEach(function(q, k2){ var p0 = slope(8800 * q[0]), p1 = [p0[0] + (g.xs - g.x0) * q[2] * 0.6, p0[1] + (g.yb - g.yt) * (1 - q[0]) * q[1]];
+        ctx.strokeStyle = "rgba(50,58,68,.28)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p0[0] + 4, p0[1] + 4); ctx.quadraticCurveTo((p0[0] + p1[0]) / 2 + 6, (p0[1] + p1[1]) / 2 - 8, p1[0], p1[1]); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p0[0] + 2, p0[1] + 6); ctx.quadraticCurveTo((p0[0] + p1[0]) / 2 + 3, (p0[1] + p1[1]) / 2 - 6, p1[0] - 3, p1[1]); ctx.stroke(); });
+      ctx.strokeStyle = "rgba(40,50,62,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.xs, g.yt); ctx.lineTo(R1[0], R1[1]); ctx.lineTo(R2[0], R2[1]); ctx.stroke();
+      ctx.restore();
+      ctx.save(); ctx.strokeStyle = "rgba(60,75,95,.45)"; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(function(p, i){ if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); ctx.restore();
+      /* vallée, herbe éteinte */
+      var gv = ctx.createLinearGradient(0, g.yb - 10, 0, H); gv.addColorStop(0, "#98a688"); gv.addColorStop(1, "#7f8e70"); ctx.fillStyle = gv; ctx.beginPath(); ctx.moveTo(0, g.yb - 6); ctx.quadraticCurveTo(W * 0.5, g.yb + 8, W, g.yb - 2); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      /* règle des altitudes, avec deux repères */
+      [[0, "0 m"], [2000, "2 000 m"], [6000, "6 000 m"]].forEach(function(q){ var y = g.yb - (g.yb - g.yt) * q[0] / 8849; ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(12, y); ctx.stroke(); D.T(ctx, q[1], 14, y, {s: 12, w: 800, c: "#2b3644", a: "left", halo: "rgba(255,255,255,.8)"}); });
+      var mbp = slope(4806), evp = slope(8849);
+      ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(43,54,68,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(12, evp[1]); ctx.lineTo(evp[0] - 4, evp[1]); ctx.moveTo(12, mbp[1]); ctx.lineTo(mbp[0] - 4, mbp[1]); ctx.stroke(); ctx.restore();
+      D.T(ctx, "Everest 8 849 m", 14, evp[1] - 9, {s: 12, w: 800, c: "#2b3644", a: "left", halo: "rgba(255,255,255,.85)"}); D.T(ctx, "Mont-Blanc 4 806 m", 14, mbp[1] - 9, {s: 12, w: 700, c: "#2b3644", a: "left", halo: "rgba(255,255,255,.85)"});
+    }
+    function tentStove(ctx, x, y, s){
+      D.shadow(ctx, x, y + 2, 40 * s, 6 * s, 0.3);
+      var gt = ctx.createLinearGradient(x - 40 * s, 0, x + 40 * s, 0); gt.addColorStop(0, "#e2843a"); gt.addColorStop(1, "#a8551f"); ctx.fillStyle = gt;
+      ctx.beginPath(); ctx.moveTo(x - 42 * s, y); ctx.lineTo(x, y - 40 * s); ctx.lineTo(x + 42 * s, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#3a2a20"; ctx.beginPath(); ctx.moveTo(x - 14 * s, y); ctx.lineTo(x, y - 30 * s); ctx.lineTo(x + 14 * s, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#6c7480"; ctx.fillRect(x - 6 * s, y - 7 * s, 12 * s, 7 * s);
+      var fl = 0.8 + 0.2 * Math.sin(T * 13); ctx.fillStyle = "rgba(90,150,255,.9)"; ctx.beginPath(); ctx.ellipse(x, y - 10 * s, 4 * s, 5 * s * fl, 0, 0, 6.2832); ctx.fill();
+      for (var i = 0; i < 4; i++){ var u = (T * 0.4 + i / 4) % 1; ctx.fillStyle = "rgba(90,90,100," + (0.35 * (1 - u)) + ")"; ctx.beginPath(); ctx.arc(x + Math.sin(u * 6 + i) * 6 * s, y - 34 * s - u * 40 * s, (4 + u * 10) * s, 0, 6.2832); ctx.fill(); }
+    }
+    function rbc(ctx, x, y, r, id, st, coF){
+      D.shadow(ctx, x, y + r * 0.75, r * 0.9, r * 0.25, 0.25);
+      var g = ctx.createRadialGradient(x, y, r * 0.15, x, y, r); g.addColorStop(0, "#e2685c"); g.addColorStop(0.55, "#c0332a"); g.addColorStop(0.85, "#a3221b"); g.addColorStop(1, "#7d1712");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.82, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(255,190,180,.25)"; ctx.beginPath(); ctx.ellipse(x - r * 0.25, y - r * 0.3, r * 0.4, r * 0.18, -0.4, 0, 6.2832); ctx.fill();
+      var sr = r * 0.24;
+      [[-0.38, -0.3], [0.38, -0.3], [-0.38, 0.32], [0.38, 0.32]].forEach(function(o, j){ var key = hash(id * 4 + j), sx = x + o[0] * r, sy = y + o[1] * r;
+        if (key < coF){ D.ball(ctx, sx, sy, sr, "#3a3f47"); }
+        else if (key < coF + (1 - coF) * st.s){ D.ball(ctx, sx - sr * 0.45, sy, sr * 0.75, "#3d8fe0"); D.ball(ctx, sx + sr * 0.45, sy, sr * 0.75, "#3d8fe0"); }
+        else { ctx.strokeStyle = "rgba(255,220,210,.85)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(sx, sy, sr * 0.8, 0, 6.2832); ctx.stroke(); } });
+    }
+    function loupe(ctx, x, y, r, st){
+      D.shadow(ctx, x + 6, y + r + 8, r * 0.8, 9, 0.3);
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip();
+      var wy = y + r * 0.02;
+      /* air de l'alvéole : toujours 21 % de O₂, mais moins de molécules en altitude */
+      var ga = ctx.createLinearGradient(0, y - r, 0, wy); ga.addColorStop(0, "#f4f8fc"); ga.addColorStop(1, "#e3edf6"); ctx.fillStyle = ga; ctx.fillRect(x - r, y - r, 2 * r, wy - y + r);
+      var nA = Math.round(32 * st.patm / 101.325), mr2 = Math.max(2.4, r * 0.026);
+      for (var i = 0; i < nA; i++){ var hx = hash(i + 900), hy = hash(i + 1700), isO = hash(i + 2500) < 0.21, px = x - r + 10 + hx * (2 * r - 20) + Math.sin(T * 2 + i) * 3, py = y - r + 34 + hy * (wy - y + r - 44) + Math.cos(T * 1.7 + i) * 3;
+        if (Math.hypot(px - x, py - y) > r - 8) continue;
+        if (isO){ D.ball(ctx, px - mr2 * 0.8, py, mr2, "#4f86c0"); D.ball(ctx, px + mr2 * 0.8, py, mr2, "#4f86c0"); } else { D.ball(ctx, px - mr2 * 0.7, py, mr2 * 0.85, "#aab2bc"); D.ball(ctx, px + mr2 * 0.7, py, mr2 * 0.85, "#aab2bc"); } }
+      /* paroi de l'alvéole et du capillaire */
+      var gw = ctx.createLinearGradient(0, wy - 6, 0, wy + 8); gw.addColorStop(0, "#f0c3bd"); gw.addColorStop(1, "#d99a92"); ctx.fillStyle = gw; ctx.fillRect(x - r, wy - 5, 2 * r, 11);
+      var gp = ctx.createLinearGradient(0, wy + 6, 0, y + r); gp.addColorStop(0, "#f6d7c9"); gp.addColorStop(1, "#ecbfae"); ctx.fillStyle = gp; ctx.fillRect(x - r, wy + 6, 2 * r, y + r - wy);
+      /* O₂ qui traverse la paroi */
+      var nX = Math.max(0, Math.round(st.pao2 / 4));
+      for (i = 0; i < nX; i++){ var u = (T * 0.6 + i / Math.max(1, nX)) % 1, px2 = x - r * 0.6 + hash(i + 40) * r * 1.2; D.ball(ctx, px2, wy - 12 + u * 30, mr2 * 0.9, "#4f86c0", 1 - u * 0.7); }
+      /* globules rouges qui circulent */
+      var rr = r * 0.22, n = 5, span = 2 * r + 2 * rr;
+      for (i = 0; i < n; i++){ var gx2 = x - r - rr + ((T * r * 0.22 + i * span / n) % span), gy2 = wy + 6 + (y + r - wy - 6) * (i % 2 ? 0.66 : 0.3) + Math.sin(T + i) * 2; rbc(ctx, gx2, gy2, rr, i + 10 * Math.floor((T * r * 0.22 + i * span / n) / span), st, co.value / 100); }
+      ctx.restore();
+      ctx.strokeStyle = "#57606b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 4, 3.5, 4.5); ctx.stroke();
+      /* légende dans l'alvéole */
+      var lw = D.tw(ctx, "O₂", 12, 800) + D.tw(ctx, "autres gaz", 12, 800) + 52, lx0 = x - lw / 2, ly0 = y - r * 0.62;
+      ctx.save(); D.rr(ctx, lx0, ly0 - 10, lw, 20, 10); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill(); ctx.restore();
+      D.ball(ctx, lx0 + 11, ly0, 4, "#4f86c0"); D.T(ctx, "O₂", lx0 + 19, ly0 + 0.5, {s: 12, w: 800, c: "#2b3644", a: "left"});
+      var x2 = lx0 + 26 + D.tw(ctx, "O₂", 12, 800); D.ball(ctx, x2 + 6, ly0, 4, "#aab2bc"); D.T(ctx, "autres gaz", x2 + 14, ly0 + 0.5, {s: 12, w: 800, c: "#2b3644", a: "left"});
+      return wy;
+    }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, st = state(), coF = co.value / 100, oc = (1 - coF) * st.s;
+      c.clear();
+      var ah = mob ? 60 : 78, yb = mob ? H - 30 : H - 22, yt = mob ? 92 + ah * 1.15 : 74 + ah * 1.1;
+      geo = {x0: mob ? 74 : 92, xs: mob ? W * 0.44 : W * 0.44, yb: yb, yt: yt, ah: ah};
+      mountains(ctx, W, H, geo);
+      /* alpiniste (on peut le faire glisser) */
+      /* alpiniste posé sur la crête : pieds sur la pente (genoux calculés) */
+      var q = slope(h.value), q2 = slope(Math.min(8849, h.value + 100)), q1 = slope(Math.max(0, h.value - 100)), d100 = Math.max(1, Math.hypot(q2[0] - q1[0], q2[1] - q1[1]) / 2);
+      var walk = demo || drag, ph = T * (walk ? 3.2 : 0), sw = Math.sin(ph), da = 100 * 0.13 * ah / d100;
+      var fN = slope(Math.max(0, Math.min(8849, h.value + da * (walk ? sw : 0.6)))), fF = slope(Math.max(0, Math.min(8849, h.value - da * (walk ? sw : 0.6))));
+      var liftN = walk ? Math.max(0, Math.cos(ph)) * 0.05 * ah : 0, liftF = walk ? Math.max(0, -Math.cos(ph)) * 0.05 * ah : 0;
+      var aN = [fN[0], fN[1] - 0.025 * ah - liftN], aF = [fF[0], fF[1] - 0.025 * ah - liftF], hip = [(aN[0] + aF[0]) / 2 - 0.05 * ah, Math.min(aN[1], aF[1]) - 0.4 * ah];
+      var J = F.pose({x: hip[0], y: hip[1], h: ah, torso: 0.3, head: -0.15, armN: [0.5, 0.3], armF: [-0.2 + 0.2 * sw, 0.4]});
+      var dir = Math.atan2(q2[1] - q1[1], q2[0] - q1[0]);
+      J.kN = F.ik(hip[0], hip[1], aN[0], aN[1], J.L.th, J.L.sn, 1, 0); J.aN = aN; J.tN = [aN[0] + Math.cos(dir) * J.L.ft, aN[1] + Math.sin(dir) * J.L.ft];
+      J.kF = F.ik(hip[0], hip[1], aF[0], aF[1], J.L.th, J.L.sn, 1, 0); J.aF = aF; J.tF = [aF[0] + Math.cos(dir) * J.L.ft, aF[1] + Math.sin(dir) * J.L.ft];
+      if (coF > 0.11) tentStove(ctx, q[0] + ah * 0.62, q[1] + 2, mob ? 0.9 : 1.1);
+      D.shadow(ctx, q[0] + 2, q[1] + 1, ah * 0.2, ah * 0.035, 0.38);
+      F.draw(ctx, J, {shirt: "#c4412f", pants: "#2c3546", sleeves: true, pack: "#3f5f7f", hair: "#5a3a26", hat: "#2a5a8a", shoe: "#4a3a2c", over: function(cx, JJ){ var bt = slope(Math.min(8849, h.value + da * 1.6)); F.seg(cx, [JJ.wN[0] + 0.02 * ah, JJ.wN[1]], [bt[0], bt[1] - 1], 2, 2, "#5f6670", false); }});
+      if (coF > 0.005 && coF <= 0.11){ var hd = J.head; for (var i2 = 0; i2 < 3; i2++){ var u2 = (T * 0.5 + i2 / 3) % 1; ctx.fillStyle = "rgba(120,120,130," + (0.4 * (1 - u2)) + ")"; ctx.beginPath(); ctx.arc(hd[0] + 10 + u2 * 8, hd[1] - 6 - u2 * 30, 2.5 + u2 * 6, 0, 6.2832); ctx.fill(); } }
+      /* loupe : une alvéole pulmonaire et son capillaire */
+      var lr = mob ? W * 0.24 : W * 0.185, lx = W - lr - (mob ? 10 : 18), ly = (mob ? 112 : 104) + lr;
+      F.lab(ctx, "alvéole pulmonaire", lx, ly - lr - 12, {});
+      var ch = F.at(J, 0.7, 0.02); F.lead(ctx, lx - lr * 0.97, ly + lr * 0.1, ch[0], ch[1]);
+      loupe(ctx, lx, ly, lr, st);
+      F.lab(ctx, "capillaire : globules rouges", lx, ly + lr + 14, {});
+      var cx2 = lx - lr - 6, cy2 = ly + lr + 40, w1 = F.lab(ctx, "O₂ fixé", cx2 + 8, cy2, {a: "left", dot: "#4f86c0"}).w, w2 = F.lab(ctx, "CO", cx2 + 14 + w1, cy2, {a: "left", dot: "#3a3f47"}).w; F.lab(ctx, "libre", cx2 + 20 + w1 + w2, cy2, {a: "left", dot: "#e3b2aa"});
+      /* courbe de saturation, avec le point du moment */
+      var gw = mob ? 160 : 190, gh = mob ? 104 : 108, gx0 = W - gw - (mob ? 8 : 12), gy0 = cy2 + 16;
+      D.card(ctx, gx0, gy0, gw, gh, {r: 10, fill: "rgba(255,255,255,.94)", stroke: false});
+      D.T(ctx, "hémoglobine chargée", gx0 + 10, gy0 + 13, {s: 12, w: 800, c: "#5f6b7a", a: "left"});
+      var pl = gx0 + 46, pr = gx0 + gw - 10, pt = gy0 + 26, pb = gy0 + gh - 20, XX = function(v){ return pl + v / 15 * (pr - pl); }, YY = function(v){ return pb - v * (pb - pt); };
+      ctx.strokeStyle = "#d5dbe2"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pb); ctx.lineTo(pr, pb); ctx.stroke();
+      D.T(ctx, "100 %", pl - 4, pt, {s: 12, w: 700, c: "#5f6b7a", a: "right"}); D.T(ctx, "0 %", pl - 4, pb, {s: 12, w: 700, c: "#5f6b7a", a: "right"}); D.T(ctx, "0", pl, pb + 11, {s: 12, w: 700, c: "#5f6b7a"}); D.T(ctx, "15", pr, pb + 11, {s: 12, w: 700, c: "#5f6b7a", a: "right"}); D.T(ctx, "O₂ (kPa)", (pl + pr) / 2, pb + 11, {s: 12, w: 700, c: "#5f6b7a"});
+      ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.2; ctx.beginPath(); for (var k3 = 0; k3 <= 60; k3++){ var pv = k3 / 4, sv = Math.pow(pv, 2.7) / (Math.pow(st.p50, 2.7) + Math.pow(pv, 2.7)); if (k3) ctx.lineTo(XX(pv), YY(sv)); else ctx.moveTo(XX(pv), YY(sv)); } ctx.stroke();
+      var pp = Math.max(0, Math.min(15, st.pao2)); D.ball(ctx, XX(pp), YY(st.s), 5, "#5b3fa8");
+      /* aide : à droite du grimpeur, jamais sur la loupe ni sur la carte de la courbe */
+      var glw = D.tw(ctx, "glisse l'alpiniste", 12, 800) + 16, glx = q[0] + ah * 0.45, gly = q[1] - ah * 0.55, lpx = lx - lr - 6, cardTop = gy0 - 4;
+      var hitL = glx + glw > lpx && gly < ly + lr + 56, hitC = glx + glw > gx0 - 4 && gly > cardTop - 12 && gly < gy0 + gh + 12;
+      if (hitL || hitC){ glx = Math.max(4, Math.min(gx0 - glw - 8, q[0] - glw / 2)); gly = q[1] - ah * 1.3; hitL = false; hitC = glx + glw > gx0 - 4 && gly > cardTop - 12; }
+      if (!drag && (T < 6 || demo) && h.value < 3600 && !hitL && !hitC) F.lab(ctx, "glisse l'alpiniste", glx, gly, {a: "left", s: 12});
+      /* cartouches : altitude, O₂ transporté */
+      var cw = mob ? 150 : 172, chh = mob ? 76 : 58; D.card(ctx, 10, 10, cw, chh, {r: 10, fill: "rgba(255,255,255,.93)", stroke: false});
+      D.T(ctx, "altitude · air " + S.fmt(st.patm, 0) + " kPa", 20, 24, {s: 12, w: 800, c: "#5f6b7a", a: "left"}); D.T(ctx, grp(h.value) + " m", 20, 48, {s: mob ? 20 : 22, w: 800, c: "#13233a", a: "left"});
+      var rx = 10 + cw + 8, rw = W - rx - 10; D.card(ctx, rx, 10, rw, chh, {r: 10, fill: "rgba(255,255,255,.93)", stroke: false});
+      D.T(ctx, mob ? "O₂ par litre de sang" : "O₂ transporté par litre de sang", rx + 10, 24, {s: 12, w: 800, c: "#5f6b7a", a: "left"});
+      D.T(ctx, S.fmt(st.cont, 0) + " mL", rx + 10, 48, {s: mob ? 20 : 22, w: 800, c: st.cont < 150 ? "#a3281a" : "#1f5fa8", a: "left"});
+      D.T(ctx, mob ? "places : O₂ " + S.fmt(oc * 100, 0) + " %" + (coF > 0 ? ", CO " + co.value + " %" : "") : "O₂ sur " + S.fmt(oc * 100, 0) + " %" + (coF > 0 ? " · CO " + co.value + " %" : "") + " des places", mob ? rx + 10 : rx + rw - 10, mob ? 68 : 48, {s: 12, w: 800, c: "#3d4b5e", a: mob ? "left" : "right"});
+      ro.set(0, S.fmt(st.patm, 0) + " kPa"); ro.set(1, st.pao2 > 0 ? S.fmt(st.pao2, 1) + " kPa" : "≈ 0 kPa"); ro.set(2, S.fmt(oc * 100, 0) + " %"); ro.set(3, S.fmt(st.cont, 0) + " mL");
+      var cov = co.value;
+      nt.set(st.pao2 <= 0 || (st.s < .5 && ac.value < 50) ? "Sans acclimatation (montée brutale, comme lors d'une dépressurisation en avion), la pression de O₂ dans les alvéoles devient trop faible : hémoglobine chargée à " + S.fmt(st.s * 100, 0) + " % seulement, perte de connaissance en quelques minutes. Un alpiniste acclimaté (respiration beaucoup plus rapide) garde environ 55 à 65 % près du sommet de l'Everest (mesuré vers 8 400 m)." :
+        cov >= 20 ? cov + " % de l'hémoglobine est occupée par le CO : intoxication grave (maux de tête, nausées, malaise, perte de connaissance possible). Il faut sortir à l'air libre et appeler les secours (15 ou 112). Le CO d'un chauffage ou d'un réchaud mal réglé est invisible et sans odeur." :
+        st.s < .75 ? "Saturation inférieure à 75 % : hypoxie sévère. Les alpinistes de très haute altitude utilisent de l'oxygène en bouteille." :
+        st.s < .9 ? "Saturation inférieure à 90 % : hypoxie, essoufflement, maux de tête (mal des montagnes). L'air inspiré contient toujours 21 % de O₂, mais il y a moins de molécules par litre : " + S.fmt(st.patm, 0) + " kPa au lieu de 101 kPa au niveau de la mer." :
+        cov >= 5 ? "Même sans altitude, " + cov + " % de monoxyde de carbone sur l'hémoglobine réduisent d'autant le O₂ transporté : les places occupées par le CO ne peuvent plus fixer de O₂ (" + S.fmt(st.cont, 0) + " mL par litre de sang au lieu d'environ " + S.fmt(201 * st.s, 0) + " mL)." :
+        "Saturation normale : l'hémoglobine est presque entièrement chargée en O₂ (" + S.fmt(st.s * 100, 0) + " %).", st.pao2 <= 0 || st.s < .9 || cov >= 20 ? "warn" : "ok");
+    }
+    k.draw(render);
+    /* démo : montée jusqu'à 8 800 m, descente, puis un réchaud dans une tente au niveau de la mer */
+    var L = k.loop(function(dt){ T += dt;
+      if (demo){ dT += dt; var cyc = dT % 30, alt, cov;
+        if (cyc < 11){ alt = 8800 * Math.min(1, cyc / 10); cov = 0; } else if (cyc < 18){ alt = 8800 * Math.max(0, 1 - (cyc - 11) / 6); cov = 0; } else { alt = 0; var u = (cyc - 18) / 12; cov = u < 0.7 ? 30 * Math.min(1, u / 0.5) : 30 * Math.max(0, 1 - (u - 0.7) / 0.3); }
+        h.set(Math.round(alt / 100) * 100); co.set(Math.round(cov)); ac.set(Math.round(Math.max(0, Math.min(100, (alt - 1500) / 45)) / 10) * 10); }
+      render(); });
+    L.play();
   }
 });
 })();

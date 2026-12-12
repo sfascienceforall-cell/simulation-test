@@ -40,8 +40,8 @@ Le plus récent est en haut de chaque section.
    reels de ces 13 simulations à refaire. Science corrigée en route : levures (optimum 35 °C, arrêt à 42 °C), chirurgie (le grêle restant compense,
    carences seulement fer/calcium au duodénum et B12 à l'iléon), altitude (≈ 60 % de saturation au sommet acclimaté), balance (même échelle pour
    les deux droites), burger (demi-pains et fromage par 2, limitant sans reste).
-   **Mode studio** (`mode-studio`, kit + maths sims-10/11) : prêt et testé (21 cours + physique BA1, rendu normal identique au pixel), MAIS la
-   publication a été bloquée par une vérification de sécurité (modification de kit/) : attend l'accord explicite d'Enzo.
+   **Mode studio : EN LIGNE le 12/12 à 9 h 35** (accord d'Enzo). Bouton « Studio » ou `?studio` ; palette sombre pour les surfaces um-c10.
+   À faire : palette sombre pour d'autres simulations 3D (orbitales, molécules), meilleur cadrage en portrait pour les scènes larges.
    Reste un défi avec étoiles en chimie Seconde chapitre 10 (sims-10.js), à transformer.
    **Vague 2, lancée le 11/12 à 21 h 12 (« vas-y on y va »)** : lots `refonte-chimie-defis` (les 6 défis ci-dessous),
    `refonte-bio-b` (b3-c06-effort-energie, b3-c06-dette-oxygene, b3-c05-altitude, b3-c04-chirurgie, b3-c02-regime-surface,

@@ -43,6 +43,14 @@ Le plus récent est en haut de chaque section.
    **STYLE, décision d'Enzo du 12/12 à 16 h 32** : désormais surtout style 1 (labo épuré clair, comme gaz-piston / fluides) et style 3
    (schéma 2D plat animé : pendules, chocs, ressorts, ondes). Moins de scènes 3D chargées ; l'existant reste. Voir CLAUDE.md §2 et
    `audit/styles-2026-12-12/`. Les trois lots de la vague 3 sont repassés dans ces styles avant publication.
+   **Vague 3 EN LIGNE le 12/12 vers 19 h 45 (commit d7cb165)** : les 21 simulations de physique lycée, styles 1 et 3, après 2 commentateurs,
+   vérificateur (6 refus corrigés) et relecteur scientifique (2 bloquants corrigés : F des miroirs, limite 1 mSv des doses). Reels à refaire
+   si elles y figurent : terre (silhouette, démo jusqu'au différentiel), deux-boules (écart min 6 cm), parallélogramme (N au lieu de kN),
+   caisse 70 kg / 250 N, colinéaires F₁ 30 N, escalier ×4, miroirs (objet « F »), doses (démo avec scanner, comparaison à 2,4 mSv),
+   mix (gaz 490 g/kWh : 60,1 kt), notations ΣF et E = m·g·h. À décider par Enzo : 8 simulations au-delà du programme de leur année
+   (fil ρ, μ, a = R/m, al-Kashi, Archimède en 3e ; trois-graphes, escalier en Seconde ; condensateur en Première) : laissées telles quelles.
+   **Mode studio v2 en préparation** (branche studio-all = studio-v2 + studio-phys) : bouton « Réglages » (?studio=reglages), palette sombre
+   pour 17 simulations de maths et 13 de physique BA1. Ensuite : palette sombre des 21 physique lycée.
    **Vague 3, lancée le 12/12 à 12 h 56 (« vasy ! »)** : physique lycée, 21 simulations en trois lots.
    `refonte-phys-a` : p3-c04-fil, p3-c04-lampe-resistance, p3-c06-facture, p3-c06-terre, p3-c01-deux-boules, p3-c07-ressort, p3-c09-presse ;
    `refonte-phys-b` : p3-c08-equilibre-plan, p3-c08-colineaires, p3-c08-parallelogramme, p3-c08-deux-fils, p3-c10-plongee, p4-c02-trois-graphes, p4-c05-puissance-escalier ;

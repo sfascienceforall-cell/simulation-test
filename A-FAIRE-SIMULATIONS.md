@@ -40,6 +40,11 @@ Le plus récent est en haut de chaque section.
    reels de ces 13 simulations à refaire. Science corrigée en route : levures (optimum 35 °C, arrêt à 42 °C), chirurgie (le grêle restant compense,
    carences seulement fer/calcium au duodénum et B12 à l'iléon), altitude (≈ 60 % de saturation au sommet acclimaté), balance (même échelle pour
    les deux droites), burger (demi-pains et fromage par 2, limitant sans reste).
+   **Vague 3, lancée le 12/12 à 12 h 56 (« vasy ! »)** : physique lycée, 21 simulations en trois lots.
+   `refonte-phys-a` : p3-c04-fil, p3-c04-lampe-resistance, p3-c06-facture, p3-c06-terre, p3-c01-deux-boules, p3-c07-ressort, p3-c09-presse ;
+   `refonte-phys-b` : p3-c08-equilibre-plan, p3-c08-colineaires, p3-c08-parallelogramme, p3-c08-deux-fils, p3-c10-plongee, p4-c02-trois-graphes, p4-c05-puissance-escalier ;
+   `refonte-phys-c` : p4-c06-mix-electrique, p4-c08-deux-miroirs, p4-c10-couleurs, p5-c09-flash, p5-c10-diviseur, p6-c10-doses, p6-c10-effet-serre.
+   Hors programme gardés tels quels (décision du 12/12) : p3-c05-equivalente, p6-c04-redressement, p5-c10-wheatstone.
    **Mode studio : EN LIGNE le 12/12 à 9 h 35** (accord d'Enzo). Bouton « Studio » ou `?studio` ; palette sombre pour les surfaces um-c10.
    À faire : palette sombre pour d'autres simulations 3D (orbitales, molécules), meilleur cadrage en portrait pour les scènes larges.
    Reste un défi avec étoiles en chimie Seconde chapitre 10 (sims-10.js), à transformer.

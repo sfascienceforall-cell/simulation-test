@@ -43,6 +43,8 @@ Le plus récent est en haut de chaque section.
    **STYLE, décision d'Enzo du 12/12 à 16 h 32** : désormais surtout style 1 (labo épuré clair, comme gaz-piston / fluides) et style 3
    (schéma 2D plat animé : pendules, chocs, ressorts, ondes). Moins de scènes 3D chargées ; l'existant reste. Voir CLAUDE.md §2 et
    `audit/styles-2026-12-12/`. Les trois lots de la vague 3 sont repassés dans ces styles avant publication.
+   **Vague 4 LANCÉE le 13/12 à 0 h 35** : les 26 dernières « à refaire » de physique lycée, styles 1/3 + thème sombre studio, brief commun
+   /home/claude/briefs/vague4-commun.md. Lots D (3e, 8), E (Seconde 4 + Terminale 3), F (Première mécanique, 6), G (Première électricité, 5).
    **Vague 3 EN LIGNE le 12/12 vers 19 h 45 (commit d7cb165)** : les 21 simulations de physique lycée, styles 1 et 3, après 2 commentateurs,
    vérificateur (6 refus corrigés) et relecteur scientifique (2 bloquants corrigés : F des miroirs, limite 1 mSv des doses). Reels à refaire
    si elles y figurent : terre (silhouette, démo jusqu'au différentiel), deux-boules (écart min 6 cm), parallélogramme (N au lieu de kN),

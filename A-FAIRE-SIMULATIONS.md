@@ -51,7 +51,7 @@ Le plus récent est en haut de chaque section.
    (fil ρ, μ, a = R/m, al-Kashi, Archimède en 3e ; trois-graphes, escalier en Seconde ; condensateur en Première) : laissées telles quelles.
    **Mode studio v2 EN LIGNE le 12/12 vers 21 h (commit 1720d38)** : bouton « Réglages » (?studio=reglages), palette sombre pour 17 maths
    (k.canvas(h,{studio:true}) ou S.studioDark(c)) et 13 physique BA1 (universite/physique/studio-sombre.js). 21 cours testés : 0 erreur.
-   En cours : palette sombre des 21 physique lycée (worktree studio-phys-lycee).
+   Palette sombre des 21 physique lycée EN LIGNE aussi (12/12 soir).
    **Vague 3, lancée le 12/12 à 12 h 56 (« vasy ! »)** : physique lycée, 21 simulations en trois lots.
    `refonte-phys-a` : p3-c04-fil, p3-c04-lampe-resistance, p3-c06-facture, p3-c06-terre, p3-c01-deux-boules, p3-c07-ressort, p3-c09-presse ;
    `refonte-phys-b` : p3-c08-equilibre-plan, p3-c08-colineaires, p3-c08-parallelogramme, p3-c08-deux-fils, p3-c10-plongee, p4-c02-trois-graphes, p4-c05-puissance-escalier ;

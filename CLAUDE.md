@@ -50,6 +50,15 @@ Une bonne simulation SFA, c'est :
 
 Une simulation à peine retouchée ne suffit pas.
 
+**Style graphique, décision d'Enzo du 12/12/2026 (prime sur le point 1 ci-dessus)** : à partir de maintenant, on fait surtout
+deux styles, et beaucoup moins de « scènes » chargées en 3D avec décor et personnage (l'ancien style, qu'on garde là où il existe) :
+- **style 1, labo épuré clair** : fond clair, montage ou instrument précis et soigné au centre, couleurs sobres, volume léger
+  (dégradé doux, ombre portée), lecture de mesures nette ; référence : `gaz-piston` et les pages de mécanique des fluides ;
+- **style 3, schéma 2D plat** : le phénomène seul, en 2D propre (objets, vecteurs, trajectoires, graphe qui se trace),
+  comme au tableau mais animé ; idéal pour pendules, chocs, ressorts, ondes, rebonds.
+Planches de référence : `audit/styles-2026-12-12/` (si absent, demander au chef). Les points 2 à 8 restent valables :
+ça bouge dès l'ouverture, on agit à la souris, valeurs justes, lisible à 420 px.
+
 ## 3. Où sont les choses
 
 - **Cours à moteur** (secondaire et université sauf physique BA1) : `secondaire/<matière>/<année>/` et `universite/<matière>/`.

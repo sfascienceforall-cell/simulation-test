@@ -40,6 +40,9 @@ Le plus récent est en haut de chaque section.
    reels de ces 13 simulations à refaire. Science corrigée en route : levures (optimum 35 °C, arrêt à 42 °C), chirurgie (le grêle restant compense,
    carences seulement fer/calcium au duodénum et B12 à l'iléon), altitude (≈ 60 % de saturation au sommet acclimaté), balance (même échelle pour
    les deux droites), burger (demi-pains et fromage par 2, limitant sans reste).
+   **STYLE, décision d'Enzo du 12/12 à 16 h 32** : désormais surtout style 1 (labo épuré clair, comme gaz-piston / fluides) et style 3
+   (schéma 2D plat animé : pendules, chocs, ressorts, ondes). Moins de scènes 3D chargées ; l'existant reste. Voir CLAUDE.md §2 et
+   `audit/styles-2026-12-12/`. Les trois lots de la vague 3 sont repassés dans ces styles avant publication.
    **Vague 3, lancée le 12/12 à 12 h 56 (« vasy ! »)** : physique lycée, 21 simulations en trois lots.
    `refonte-phys-a` : p3-c04-fil, p3-c04-lampe-resistance, p3-c06-facture, p3-c06-terre, p3-c01-deux-boules, p3-c07-ressort, p3-c09-presse ;
    `refonte-phys-b` : p3-c08-equilibre-plan, p3-c08-colineaires, p3-c08-parallelogramme, p3-c08-deux-fils, p3-c10-plongee, p4-c02-trois-graphes, p4-c05-puissance-escalier ;

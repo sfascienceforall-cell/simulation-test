@@ -66,7 +66,7 @@ META["p3-c09-presse"]={
   id:"p3-c09-presse", ch:"c09", tag:"Pascal",
   titre:"La presse hydraulique : multiplier une force",
   resume:"Un petit piston que l'on pousse, un grand piston qui soulève : la force est multipliée, la course divisée.",
-  but:"Règle les surfaces des pistons et la force sur le petit piston. Observe la force sur le grand piston, puis enfonce le petit piston d'une distance donnée.",
+  but:"Appuie sur la poignée du levier pour pomper : à chaque coup, le petit piston descend de d₁ et la palette de sacs monte de d₂ = d₁ × S₁ / S₂. Règle les surfaces des pistons, la force sur le petit piston et la masse à soulever ; compare F₂ au poids de la charge.",
   aRetenir:"Principe de Pascal : une pression exercée sur un liquide enfermé se transmet intégralement dans tout le liquide. Donc F₁/S₁ = F₂/S₂, soit F₂ = F₁·S₂/S₁. Mais le liquide est incompressible : le grand piston monte moins que le petit ne descend, d₂ = d₁·S₁/S₂ : le travail reste le même (F₁d₁ = F₂d₂).",
   piege:"La presse ne « crée » pas d'énergie : on gagne en force mais on perd en distance. Modèle idéal (sans frottement ni fuite)."};
 META["p3-c09-atmosphere"]={
@@ -146,38 +146,134 @@ SIM("p3-c09-liquide", function(k,S){
   });
 });
 
-/* ---------- 3 · Presse hydraulique ---------- */
+/* ---------- 3 · Presse hydraulique (labo épuré : vue en coupe) ---------- */
 SIM("p3-c09-presse", function(k,S){
-  var c = mkc(k,0.95,1.2);
-  var s1 = k.slider("Surface du petit piston S₁",1,10,1,2,"cm²");
-  var s2 = k.slider("Surface du grand piston S₂",10,200,10,100,"cm²");
-  var f1 = k.slider("Force sur le petit piston F₁",10,200,10,100,"N");
-  var d1 = k.slider("Enfoncement du petit piston d₁",0,20,1,10,"cm");
-  var mc = k.slider("Masse à soulever",100,3000,100,300,"kg");
-  var ro = k.readouts(["Pression dans le liquide","Force sur le grand piston","Montée du grand piston","Travail du petit puis du grand piston"]);
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*0.98); }, function(w){ return Math.round(w*1.38); });
+  function user(){ dm.stop(); if (typeof st!=="undefined"){ st.R=0; st.n=0; st.yh=0; st.wasDown=false; } }
+  var s1 = k.slider("Surface du petit piston S₁",1,10,1,2,"cm²",user);
+  var s2 = k.slider("Surface du grand piston S₂",10,200,10,100,"cm²",user);
+  var f1 = k.slider("Force sur le petit piston F₁",10,200,10,100,"N",user);
+  var d1 = k.slider("Enfoncement du petit piston d₁",0,20,1,10,"cm",user);
+  var mc = k.slider("Masse à soulever",100,3000,100,300,"kg",user);
+  var ro = k.readouts(["Pression dans le liquide","Force sur le grand piston","Montée du grand piston","Travail : petit piston = grand piston"]);
+  k.button("Ouvrir la vanne : redescendre", function(){ dm.stop(); st.release=true; });
+  var dm = X.demo(k, function(){ st.R=0; st.n=0; st.yh=0; st.release=false; });
   var nt = k.note("","");
-  var geo={}, drag=false;
-  c.pointer(function(ty,p){ if(ty==="down") drag=Math.abs(p.x-geo.x1)<geo.w1+20&&p.y<geo.base+60; if((ty==="down"||ty==="drag")&&drag){ d1.set(Math.round(clamp((p.y-geo.y0)/geo.k,0,20))); k.redraw(); } if(ty==="up") drag=false; });
+  var st={t:0, yh:0, R:0, n:0, release:false, drag:null, handle:null, wasDown:false, flow:0};
+  var RMAX=12;
+  function lifts(){ return f1.value*s2.value/s1.value >= mc.value*G; }
+  /* yh : enfoncement actuel du petit piston (cm) ; la charge ne monte que pendant la descente (clapet anti-retour) */
+  function moveHandle(ny){ ny=X.cl(ny,0,d1.value); var dy=ny-st.yh;
+    if (dy>0){ if (lifts() && st.R<RMAX){ st.R=Math.min(RMAX,st.R+dy*s1.value/s2.value); st.yh=ny; st.flow=1; } }
+    else st.yh=ny;
+    if (d1.value>0 && st.yh>=d1.value*0.9 && !st.wasDown){ st.wasDown=true; if (lifts()&&st.R<RMAX) st.n++; } if (st.yh<=d1.value*0.1) st.wasDown=false; }
+  function onHandle(p){ var h=st.handle; return h && Math.hypot(p.x-h[0],p.y-h[1])<h[2]; }
+  c.pointer(function(ty,p){
+    if (ty==="down" && onHandle(p)){ dm.stop(); st.drag={y:p.y,y0:st.yh}; }
+    else if (ty==="drag" && st.drag){ moveHandle(st.drag.y0+(p.y-st.drag.y)/(st.sc*(st.lev||3))); k.redraw(); }
+    else if (ty==="up") st.drag=null;
+    if (ty==="move") c.cv.style.cursor=onHandle(p)?"ns-resize":"default"; });
+  var lp = k.loop(function(dt){ st.t+=dt; st.flow=Math.max(0,st.flow-dt*2.5);
+    if (st.release){ st.R=Math.max(0,st.R-dt*3); st.yh=Math.max(0,st.yh-dt*20); if (st.R<=0){ st.release=false; st.n=0; } }
+    else if (dm.on){ dm.t+=dt; var cyc=0.7, T0=dm.t%30; if (T0>26){ st.release=true; dm.t=0; } else { var u=(T0%cyc)/cyc, tgt=u<0.5?X.ease(u*2)*d1.value:(1-X.ease((u-0.5)*2))*d1.value; moveHandle(tgt); } }
+    k.redraw(); }); lp.play();
+  var OIL=[[0,"#f3b553"],[0.5,"#e39a2c"],[1,"#c97d17"]];
+  /* cylindre en coupe : parois d'acier, alésage clair, huile jusqu'à pistonY (haut de l'huile) */
+  function cylinder(ctx,x,y0,yb,w,pistonY){ var t=Math.max(5,w*0.09);
+    X.shadow(ctx,x,yb+3,w*0.75+t,5,0.25);
+    ctx.fillStyle="#f4f6f9"; ctx.fillRect(x-w/2,y0,w,yb-y0);
+    ctx.fillStyle=X.lg(ctx,x-w/2,0,x+w/2,0,OIL); ctx.fillRect(x-w/2,pistonY,w,yb-pistonY);
+    ctx.fillStyle="rgba(255,255,255,.22)"; ctx.fillRect(x-w/2+w*0.14,pistonY+4,Math.max(2,w*0.08),yb-pistonY-6);
+    /* piston */
+    ctx.fillStyle=X.lg(ctx,0,pistonY-11,0,pistonY,[[0,"#c4cad2"],[1,"#7f8893"]]); ctx.fillRect(x-w/2,pistonY-11,w,11);
+    ctx.fillStyle="#3e4652"; ctx.fillRect(x-w/2,pistonY-3,w,1.5);
+    /* parois */
+    var steel=function(a){ return X.lg(ctx,a,0,a+t,0,[[0,"#7c8591"],[0.45,"#dfe3e8"],[1,"#8a939e"]]); };
+    ctx.fillStyle=steel(x-w/2-t); ctx.fillRect(x-w/2-t,y0,t,yb-y0+t); ctx.fillStyle=steel(x+w/2); ctx.fillRect(x+w/2,y0,t,yb-y0+t);
+    ctx.fillStyle="#8a939e"; ctx.fillRect(x-w/2-t,yb,w+2*t,t);
+    ctx.fillStyle="#5d6672"; ctx.fillRect(x-w/2-t-2,y0-3,t+4,4); ctx.fillRect(x+w/2-2,y0-3,t+4,4); }
+  function rodV(ctx,x,yt,yb,rw){ ctx.fillStyle=X.lg(ctx,x-rw/2,0,x+rw/2,0,[[0,"#8d96a1"],[0.45,"#f1f3f6"],[1,"#7a838e"]]); ctx.fillRect(x-rw/2,yt,rw,yb-yt); }
+  /* palette de sacs de 25 kg, dessin sobre ; base en (x, y), largeur w */
+  function pallet(ctx,x,y,w,n,bh){ var ph=Math.max(9,bh*0.5);
+    ctx.fillStyle="#c9a77a"; ctx.fillRect(x-w/2,y-ph*0.3,w,ph*0.3); ctx.fillRect(x-w/2,y-ph,w,ph*0.34);
+    ctx.fillStyle="#a8865a"; [-0.42,0,0.42].forEach(function(o){ ctx.fillRect(x+o*w-w*0.05,y-ph*0.66,w*0.1,ph*0.36); });
+    var per=3, rows=Math.ceil(n/per), vis=Math.min(rows,4), bw=w/per, yb=y-ph;
+    for (var r=0;r<vis;r++){ var cnt=r<vis-1?per:Math.min(per,n-(vis-1)*per); if (rows>vis && r===vis-1) cnt=per; var off=(r%2)*bw*0.06;
+      for (var j=0;j<cnt;j++){ var bx=x-w/2+j*bw+off+1, by=yb-(r+1)*bh;
+        ctx.fillStyle=X.lg(ctx,0,by,0,by+bh,[[0,"#f1ead9"],[1,"#d8ccb0"]]); X.rr(ctx,bx,by+1,bw-3,bh-2,bh*0.3); ctx.fill(); ctx.strokeStyle="rgba(120,104,70,.4)"; ctx.lineWidth=1; ctx.stroke(); } }
+    return yb-vis*bh; }
+  function gauge(ctx,x,y,r,p){ X.shadow(ctx,x,y+r+4,r*0.9,3,0.2); ctx.fillStyle=X.lg(ctx,0,y-r-3,0,y+r+3,[[0,"#e3e7ec"],[1,"#9aa3ae"]]); ctx.beginPath(); ctx.arc(x,y,r+3,0,6.283); ctx.fill(); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x,y,r,0,6.283); ctx.fill();
+    for (var ti=0;ti<=8;ti++){ var ta=Math.PI*0.75+ti/8*Math.PI*1.5; ctx.strokeStyle="#4a5566"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+Math.cos(ta)*r*0.74,y+Math.sin(ta)*r*0.74); ctx.lineTo(x+Math.cos(ta)*r*0.92,y+Math.sin(ta)*r*0.92); ctx.stroke(); }
+    var na=Math.PI*0.75+Math.min(1,p/2e6)*Math.PI*1.5; ctx.strokeStyle=C.red; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(na)*r*0.78,y+Math.sin(na)*r*0.78); ctx.stroke(); ctx.fillStyle=C.line; ctx.beginPath(); ctx.arc(x,y,2.5,0,6.283); ctx.fill(); }
   k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx;
-    var p=f1.value/(s1.value*1e-4), F2=f1.value*s2.value/s1.value, d2=d1.value*s1.value/s2.value, W1=f1.value*d1.value/100, W2=F2*d2/100, lifts=F2>=mc.value*G;
-    var w1=16+s1.value*4, w2=22+Math.sqrt(s2.value)*9, gy=H-48, x1=Math.max(w1/2+14,W*0.24), x2=W*0.7, base=H*0.5, kk=3.2*(H/330), a=d1.value*kk, b=d2*kk;
-    geo={x1:x1,w1:w1,base:base,y0:base-10,k:kk};
-    /* canalisation en U */
-    var liq="rgba(79,143,216,.55)"; g.fillStyle=liq; g.fillRect(x1-w1/2,base+a,w1,gy-base-a); g.fillRect(x2-w2/2,base-b,w2,gy-base+b); g.fillRect(x1-w1/2,gy-26,x2-x1+w2/2+w1/2,26);
-    g.strokeStyle=P.ink; g.lineWidth=3; g.lineJoin="round"; g.beginPath(); g.moveTo(x1-w1/2,base-40); g.lineTo(x1-w1/2,gy); g.lineTo(x2-w2/2-0,gy); g.lineTo(x2-w2/2,base-70); g.moveTo(x1+w1/2,base-40); g.lineTo(x1+w1/2,gy-26); g.lineTo(x2+w2/2-w2,gy-26); g.stroke();
-    g.beginPath(); g.moveTo(x2+w2/2,base-70); g.lineTo(x2+w2/2,gy); g.lineTo(x2-w2/2,gy); g.stroke(); g.beginPath(); g.moveTo(x1+w1/2,gy-26); g.lineTo(x2-w2/2,gy-26); g.stroke();
-    rect(c,x1-w1/2-3,base+a-9,w1+6,9,"#8a95a3",P.ink,1.8,2); ln(c,[x1,base+a-9],[x1,base+a-34],P.ink,4);
-    rect(c,x2-w2/2-3,base-b-9,w2+6,9,"#8a95a3",P.ink,1.8,2);
-    fArrow(c,x1,base+a-82,x1,base+a-38,P.red,"",{}); chip(c,"F₁ = "+F(f1.value,0)+" N",x1+6,base+a-96,P.red,{size:f-1.5,align:"left"});
-    var mw=Math.min(w2*0.95,30+Math.sqrt(mc.value)*1.3), mh=30+Math.sqrt(mc.value)*0.6; rect(c,x2-mw/2,base-b-9-mh,mw,mh,lifts?"#a5d2ab":"#e0aaa4",P.ink,2.4,5); lab(c,F(mc.value,0)+" kg",x2,base-b-9-mh/2,P.ink,{size:f-1,bg:false});
-    fArrow(c,x2+w2/2+14,base-b-30,x2+w2/2+14,base-b-30-Math.min(70,F2/60),P.green,"",{});
-    chip(c,"F₂ = "+F(F2,0)+" N",clamp(x2,50,W-50),Math.max(18,base-b-9-mh-Math.min(70,F2/60)-14),P.green,{size:f-1});
-    chip(c,"S₁ = "+F(s1.value,0)+" cm²",x1,gy+22,P.grey,{size:f-2}); chip(c,"S₂ = "+F(s2.value,0)+" cm²",x2,gy+22,P.grey,{size:f-2});
-    chip(c,"p = "+fp(p),(x1+x2)/2,gy-9,P.acc,{size:f-1.5});
-    chip(c,"tire le petit piston ↕",x1,16,P.grey,{size:f-2});
-    ro.set(0,fp(p)); ro.set(1,F(F2,0)+" N"); ro.set(2,F(d2,2)+" cm"); ro.set(3,F(W1,1)+" J = "+F(W2,1)+" J");
-    nt.set("F₂ = F₁ × S₂/S₁ = "+F(f1.value,0)+" × "+F(s2.value/s1.value,0)+" = <b>"+F(F2,0)+" N</b>. Poids de la charge : "+F(mc.value*G,0)+" N : "+(lifts?"la charge est soulevée. Mais pour la monter de "+F(d2,2)+" cm, il faut descendre le petit piston de "+F(d1.value,0)+" cm : le travail est conservé.":"la force est insuffisante, elle ne bouge pas. Pour monter de 1 cm, il faudrait descendre le petit piston de "+F(s2.value/s1.value,0)+" cm."),lifts?"ok":"warn");
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, F2=f1.value*s2.value/s1.value, p=f1.value/(s1.value*1e-4), d2=d1.value*s1.value/s2.value, W1=f1.value*d1.value/100, W2=F2*d2/100, ok=lifts(), Pw=mc.value*G, ratio=s2.value/s1.value;
+    X.labBg(ctx,W,H);
+    /* en-tête */
+    var hh = mob? 66 : 70, Rshow=st.n*d2;
+    var sub = !ok ? "F₂ < poids de la charge ("+X.fx(Pw,0)+" N) : elle ne monte pas" : st.R>=RMAX-1e-6 ? "course maximale : ouvre la vanne pour redescendre" : st.n>0 ? st.n+(st.n>1?" coups":" coup")+" × "+X.fx(d2,2)+" cm = "+X.fx(Rshow,1)+" cm de montée" : "F₂ > poids de la charge ("+X.fx(Pw,0)+" N) : elle peut monter";
+    X.head(ctx,10,8,W-20,hh,"F₂ = F₁ × "+X.fx(ratio,ratio%1?1:0)+" = "+X.fx(F2,0)+" N",sub,{s:mob?22:26,c:"#0f5c45",subc:ok?C.muted:"#9b2c1e"});
+    /* géométrie */
+    var base = H-(mob?44:42), top = hh+24, sc = X.cl((base-top)/60,5,mob?6.4:7); st.sc=sc;
+    var x1 = mob? W*0.36 : W*0.31, x2 = mob? W*0.74 : W*0.72, pipeH = mob? 16 : 18;
+    var w1 = Math.max(16, Math.sqrt(s1.value*4/Math.PI)*sc), w2 = Math.sqrt(s2.value*4/Math.PI)*sc;
+    var c1top = base-34*sc, c2top = base-26*sc;
+    var R=st.R, yh=st.yh;
+    var p1 = c1top+6*sc+yh*sc, p2 = c2top+7.5*sc-R*sc;
+    /* socle */
+    X.rail(ctx,x1-w1/2-26,x2+w2/2+26,base+6,10);
+    /* canalisation (en coupe) */
+    var pyT=base-pipeH-2, pL=x1+w1/2, pR=x2-w2/2;
+    ctx.fillStyle="#9aa3ae"; ctx.fillRect(pL,pyT-4,pR-pL,pipeH+8);
+    ctx.fillStyle=X.lg(ctx,0,pyT,0,pyT+pipeH,OIL); ctx.fillRect(pL,pyT,pR-pL,pipeH);
+    if (st.flow>0.05 || st.drag){ var ph2=(st.t*1.4)%1, a0=st.flow>0?Math.min(1,st.flow*1.5):0.4; ctx.fillStyle="rgba(255,255,255,"+(0.8*a0)+")"; for (var ai=0;ai<5;ai++){ var axp=pL+8+(pR-pL-16)*((ai+ph2)/5), ayp=pyT+pipeH/2; ctx.beginPath(); ctx.moveTo(axp+5,ayp); ctx.lineTo(axp-3,ayp-4); ctx.lineTo(axp-3,ayp+4); ctx.closePath(); ctx.fill(); } }
+    cylinder(ctx,x1,c1top,base,w1,p1); cylinder(ctx,x2,c2top,base,w2,p2);
+    /* petit piston : tige et levier de pompe (pivot sur un montant) */
+    var rodTop = p1-11-8.5*sc, piv=[x1+6.5*sc, rodTop-6];
+    rodV(ctx,x1,rodTop,p1-10,Math.max(6,w1*0.32));
+    ctx.fillStyle=X.lg(ctx,piv[0]-4,0,piv[0]+4,0,[[0,"#6c7581"],[0.5,"#d5dae0"],[1,"#5f6874"]]); ctx.fillRect(piv[0]-4,piv[1],8,base-piv[1]);
+    var ang=Math.atan2(rodTop-piv[1],x1-piv[0]), Lb= Math.min(20*sc,x1+6.5*sc-16), hEnd=[piv[0]+Math.cos(ang)*Lb, piv[1]+Math.sin(ang)*Lb];
+    ctx.save(); ctx.lineCap="round"; ctx.strokeStyle="#4a525e"; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(piv[0],piv[1]); ctx.lineTo(hEnd[0],hEnd[1]); ctx.stroke(); ctx.strokeStyle="rgba(255,255,255,.3)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(piv[0],piv[1]-2); ctx.lineTo(hEnd[0],hEnd[1]-2); ctx.stroke(); ctx.restore();
+    X.ball(ctx,piv[0],piv[1],5,"#9aa3ae"); X.ball(ctx,x1,rodTop,4,"#9aa3ae");
+    /* poignée : la prendre à la souris */
+    var pul = st.drag ? 1 : 0.5+0.5*Math.sin(st.t*4);
+    ctx.save(); ctx.strokeStyle="rgba(31,95,168,"+(0.25+0.35*pul)+")"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(hEnd[0],hEnd[1],15,0,6.283); ctx.stroke(); ctx.restore();
+    X.ball(ctx,hEnd[0],hEnd[1],9,"#2c3440");
+    st.handle=[hEnd[0],hEnd[1],30]; st.lev=Lb/(6.5*sc);
+    /* plateau et palette sur le grand piston */
+    var rw2=Math.max(12,w2*0.36), platY=p2-11-8.5*sc;
+    rodV(ctx,x2,platY,p2-10,rw2);
+    var plw = mob? Math.min(W*0.4,148) : Math.min(W*0.34,184), bh = 3.6*sc;
+    X.shadow(ctx,x2,platY+3,plw*0.5,4,0.2);
+    ctx.fillStyle=X.lg(ctx,0,platY-8,0,platY+3,[[0,"#d3d8de"],[1,"#7d8691"]]); ctx.fillRect(x2-plw/2,platY-8,plw,11);
+    var nb=Math.max(1,Math.round(mc.value/25)), topP=pallet(ctx,x2,platY-8,plw*0.9,nb,bh);
+    var plt=nb+" sacs de 25 kg = "+X.fx(mc.value,0)+" kg"; X.T(ctx,plt,Math.min(x2,W-8-X.tw(ctx,plt,13,700)/2),topP-12,{s:13,w:700,c:C.ink2,halo:true});
+    /* départ du plateau et montée */
+    var plat0=c2top+7.5*sc-11-8.5*sc-8;
+    /* montée : sous le plateau, à gauche de la tige */
+    var mxA=x2-rw2/2-7, p0=plat0+8;
+    if (R>0.05){ ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle="rgba(18,122,90,.6)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(mxA-18,p0); ctx.lineTo(x2-rw2/2,p0); ctx.stroke(); ctx.restore();
+      X.arrow(ctx,mxA,p0,mxA,platY+3,C.green,1.8); }
+    if (Rshow>0.05) X.T(ctx,"+"+X.fx(Rshow,1)+" cm",mxA-6,Math.min(p0-6,(p0+platY)/2+4),{s:13,w:800,c:C.green,a:"right",halo:true});
+    /* forces */
+    var fa = Math.min(56,22+f1.value*0.2), fxa = x1-w1/2-14;
+    X.arrow(ctx,fxa,p1-11-fa,fxa,p1-11,C.red,3.4); X.T(ctx,"F₁",fxa-8,p1-11-fa*0.55,{s:15,w:800,c:C.red,a:"right",halo:true});
+    var f2a = Math.min(70,26+Math.sqrt(F2)*0.45), fx2 = x2+w2/2+18;
+    X.arrow(ctx,fx2,p2-6,fx2,p2-6-f2a,C.green,3.4); X.T(ctx,"F₂",fx2+8,p2-6-f2a*0.5,{s:15,w:800,c:C.green,a:"left",halo:true});
+    /* course du petit piston */
+    var by1=c1top+6*sc-11, by2=by1+d1.value*sc, bxl=fxa-(mob?22:30);
+    X.dim(ctx,bxl,by1,bxl,by2,"",{}); if (mob) X.T(ctx,"d₁ = "+F(d1.value,0)+" cm",bxl,by2+14,{s:13,w:800,c:C.ink2,halo:true}); else X.T(ctx,"d₁ = "+F(d1.value,0)+" cm",bxl-6,(by1+by2)/2,{s:13,w:800,c:C.ink2,a:"right",halo:true});
+    /* manomètre */
+    var tw2=Math.max(5,w2*0.09), gx=(piv[0]+4+pR-tw2)/2, gr=mob?15:19, gy=pyT-gr-(mob?30:38);
+    ctx.fillStyle="#8a939e"; ctx.fillRect(gx-2.5,gy+gr,5,pyT-gy-gr);
+    var pShow = (yh>0.05||st.drag||dm.on) ? p : 0; gauge(ctx,gx,gy,gr,pShow);
+    if (mob){ var pv=fp(p), sp=pv.lastIndexOf(" "); X.T(ctx,"p =",gx,gy-gr-40,{s:12,w:800,c:C.blue}); X.T(ctx,pv.slice(0,sp),gx,gy-gr-26,{s:12,w:800,c:C.blue}); X.T(ctx,pv.slice(sp+1),gx,gy-gr-12,{s:12,w:800,c:C.blue}); } else X.T(ctx,"p = "+fp(p),gx,gy-gr-13,{s:13,w:800,c:C.blue,halo:true});
+    /* surfaces */
+    X.T(ctx,"S₁ = "+F(s1.value,0)+" cm²",x1,base+30,{s:13,w:800,c:C.ink2});
+    X.T(ctx,"S₂ = "+F(s2.value,0)+" cm²",x2,base+30,{s:13,w:800,c:C.ink2});
+    if (!dm.on && !st.drag) X.T(ctx,"appuie sur la poignée pour pomper",14,hh+24,{s:12,w:600,c:C.muted,a:"left",halo:true});
+    ro.set(0,fp(p)); ro.set(1,X.fx(F2,0)+" N"); ro.set(2,X.fx(d2,2)+" cm"); ro.set(3,X.fx(W1,1)+" J = "+X.fx(W2,1)+" J");
+    nt.set("F₂ = F₁ × S₂/S₁ = "+F(f1.value,0)+" × "+F(s2.value/s1.value,1)+" = <b>"+X.fx(F2,0)+" N</b>. Poids de la charge : "+X.fx(Pw,0)+" N : "+(ok?"la charge est soulevée. Mais pour la monter de "+X.fx(d2,2)+" cm, il faut descendre le petit piston de "+F(d1.value,0)+" cm : le travail est conservé ("+X.fx(W1,1)+" J).":"la force est insuffisante, elle ne bouge pas. Pour monter de 1 cm, il faudrait descendre le petit piston de "+F(s2.value/s1.value,1)+" cm."),ok?"ok":"warn");
   });
 });
 

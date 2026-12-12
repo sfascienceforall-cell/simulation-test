@@ -1,5 +1,69 @@
 /* Physique 4e · chapitre 10 · Lentilles, œil et couleurs */
 (function(){
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){ ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 SFA.sim({
   id:"p4-c10-banc-optique", ch:"c10", tag:"Classique",
   titre:"Banc d'optique : l'image par une lentille convergente",
@@ -156,54 +220,150 @@ var OBJ = [["rouge",[1,0,0]],["vert",[0,1,0]],["bleu",[0,0,1]],["jaune",[1,1,0]]
 SFA.sim({
   id:"p4-c10-couleurs", ch:"c10", tag:"Couleurs",
   titre:"Mélanger les couleurs : lumières, pigments et objets éclairés",
-  resume:"Synthèse additive (lumières), soustractive (pigments, filtres) et couleur d'un objet sous une lumière colorée.",
-  but:"Choisis le mode. Additif : règle les intensités R, V, B. Soustractif : règle C, M, J. Objet éclairé : choisis la couleur de l'objet et la lumière. Essaie les défis.",
-  aRetenir:"Lumières (additif) : rouge + vert = jaune, vert + bleu = cyan, rouge + bleu = magenta, R + V + B = blanc. Pigments et filtres (soustractif) : cyan + jaune = vert, magenta + jaune = rouge, cyan + magenta = bleu, C + M + J ≈ noir. Un objet n'a la couleur que de la lumière qu'il renvoie.",
-  piege:"Ne mélange pas les deux synthèses : le jaune est « rouge + vert » en lumière mais c'est une couleur primaire en peinture. Un objet rouge n'est pas « rouge » sous une lumière verte : il paraît noir, car il n'a aucune lumière rouge à renvoyer. (Pigments idéaux.)",
+  resume:"Trois lumières rouge, verte et bleue se superposent sur un écran noir (synthèse additive), des pigments cyan, magenta et jaune se superposent sur une feuille blanche (synthèse soustractive), un objet ne renvoie que certaines lumières.",
+  but:"Choisis le mode. Lumières : règle les sources R, V, B, glisse les taches de lumière sur l'écran noir, touche une pastille R, V ou B pour allumer ou éteindre. Pigments : règle les quantités de cyan, magenta et jaune sur la feuille blanche. Objet éclairé : suis les rayons ; l'objet renvoie (pointillés) les lumières qu'il diffuse et absorbe les autres. Choisis la couleur de l'objet (ou touche-le) et la lumière qui l'éclaire. Essaie les défis.",
+  aRetenir:"Lumières (additif) : rouge + vert = jaune, vert + bleu = cyan, rouge + bleu = magenta, R + V + B = blanc. Pigments et filtres (soustractif) : cyan + jaune = vert, magenta + jaune = rouge, cyan + magenta = bleu, C + M + J ≈ noir. Un objet n'a la couleur que de la lumière qu'il renvoie (diffuse).",
+  piege:"Ne mélange pas les deux synthèses : le jaune est « rouge + vert » en lumière mais c'est une couleur primaire en peinture. Un objet rouge n'est pas « rouge » sous une lumière verte : il paraît noir, car il n'a aucune lumière rouge à renvoyer. (Modèle idéal : trois couleurs pures, pigments et objets parfaits ; un vrai mélange C + M + J donne plutôt un brun très foncé.)",
   build:function(k,S){
-    var c = k.canvas(260);
-    var md = k.seg("Mode", [["add","Lumières (additif)"],["sub","Pigments (soustractif)"],["obj","Objet éclairé"]], "add");
-    var a = k.slider("Rouge (R) / Cyan (C)", 0, 100, 5, 100, "%");
-    var b = k.slider("Vert (V) / Magenta (M)", 0, 100, 5, 100, "%");
-    var d = k.slider("Bleu (B) / Jaune (J)", 0, 100, 5, 0, "%");
-    var ob = k.select("Couleur de l'objet (mode « Objet éclairé »)", OBJ.map(function(o){ return [o[0], o[0]]; }), "rouge");
-    var defi = k.select("Défi", [["0","Aucun"],["j","Obtenir du JAUNE en lumières"],["w","Obtenir du BLANC en lumières"],["v","Obtenir du VERT avec des pigments"],["k","Obtenir du NOIR avec des pigments"],["n","Faire paraître un objet rouge NOIR (mode objet)"]], "0");
+    var D = LABC, c = k.canvas(460);
+    D.adapt(c, function(w){ return w < 460 ? Math.min(580, Math.round(w * 1.3)) : Math.round(w * 0.86); });
+    function stop(){ demo.stop(); }
+    var md = k.seg("Mode", [["add","Lumières (additif)"],["sub","Pigments (soustractif)"],["obj","Objet éclairé"]], "add", stop);
+    var a = k.slider("Rouge (R) / Cyan (C)", 0, 100, 5, 100, "%", stop);
+    var b = k.slider("Vert (V) / Magenta (M)", 0, 100, 5, 100, "%", stop);
+    var d = k.slider("Bleu (B) / Jaune (J)", 0, 100, 5, 0, "%", stop);
+    var ob = k.select("Couleur de l'objet (mode « Objet éclairé »)", OBJ.map(function(o){ return [o[0], o[0]]; }), "rouge", stop);
+    var defi = k.select("Défi", [["0","Aucun"],["j","Obtenir du jaune en lumières"],["w","Obtenir du blanc en lumières"],["v","Obtenir du vert avec des pigments"],["k","Obtenir du noir avec des pigments"],["n","Faire paraître un objet rouge noir (mode objet)"]], "0", stop);
+    var demo = D.demo(k, function(){ st.di = -1; st.dt = 99; });
     var ro = k.readouts(["Résultat au centre"]);
     var nt = k.note("", "");
-    function rgb(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * Math.max(0, Math.min(1, x))); }).join(",") + ")"; }
-    k.draw(function(){
-      var P = SFA.draw.palette, ctx = c.ctx, A = a.value / 100, B = b.value / 100, D = d.value / 100, m = md.value, cx = c.W / 2, cy = c.H / 2 + 14, R = Math.min(c.W, c.H) * 0.25, off = R * 0.62, res, i;
-      c.clear();
-      var pos = [[cx, cy - off * 0.9], [cx - off, cy + off * 0.6], [cx + off, cy + off * 0.6]];
-      if (m === "add"){
-        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, c.W, c.H); ctx.globalCompositeOperation = "lighter";
-        [[A, 0, 0], [0, B, 0], [0, 0, D]].forEach(function(v, j){ ctx.fillStyle = rgb(v); ctx.beginPath(); ctx.arc(pos[j][0], pos[j][1], R, 0, 6.2832); ctx.fill(); });
-        ctx.globalCompositeOperation = "source-over"; res = [A, B, D];
-        SFA.draw.text(c, "R", pos[0][0], pos[0][1] - R - 10, {size:13, color:"#fff"}); SFA.draw.text(c, "V", pos[1][0] - R - 8, pos[1][1], {size:13, color:"#fff"}); SFA.draw.text(c, "B", pos[2][0] + R + 8, pos[2][1], {size:13, color:"#fff"});
-      } else if (m === "sub"){
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.W, c.H); ctx.globalCompositeOperation = "multiply";
-        [[1 - A, 1, 1], [1, 1 - B, 1], [1, 1, 1 - D]].forEach(function(v, j){ ctx.fillStyle = rgb(v); ctx.beginPath(); ctx.arc(pos[j][0], pos[j][1], R, 0, 6.2832); ctx.fill(); });
-        ctx.globalCompositeOperation = "source-over"; res = [(1 - A), (1 - B), (1 - D)];
-        SFA.draw.text(c, "C", pos[0][0], pos[0][1] - R - 10, {size:13, color:"#13233a"}); SFA.draw.text(c, "M", pos[1][0] - R - 8, pos[1][1], {size:13, color:"#13233a"}); SFA.draw.text(c, "J", pos[2][0] + R + 8, pos[2][1], {size:13, color:"#13233a"});
-      } else {
-        var o = OBJ.filter(function(q){ return q[0] === ob.value; })[0][1], L = [A, B, D];
-        res = [L[0] * o[0], L[1] * o[1], L[2] * o[2]];
-        ctx.fillStyle = "#1a1f2b"; ctx.fillRect(0, 0, c.W, c.H);
-        ctx.fillStyle = rgb(L); ctx.beginPath(); ctx.arc(cx - R * 1.4, cy - R * 0.3, R * 0.55, 0, 6.2832); ctx.fill(); SFA.draw.text(c, "lumière reçue", cx - R * 1.4, cy + R * 0.5, {size:12, color:"#fff"});
-        ctx.fillStyle = rgb(o); ctx.fillRect(cx - R * 0.1, cy - R * 0.8, R * 0.9, R * 1.0); SFA.draw.text(c, "objet (" + ob.value + " en lumière blanche)", cx + R * 0.35, cy + R * 0.45, {size:12, color:"#fff"});
-        ctx.fillStyle = rgb(res); ctx.beginPath(); ctx.arc(cx + R * 1.35, cy - R * 0.3, R * 0.55, 0, 6.2832); ctx.fill(); SFA.draw.text(c, "ce qu'on voit", cx + R * 1.35, cy + R * 0.5, {size:12, color:"#fff"});
-        SFA.draw.arrow(c, cx - R * 0.8, cy - R * 0.3, cx - R * 0.15, cy - R * 0.3, "#fff", 2); SFA.draw.arrow(c, cx + R * 0.85, cy - R * 0.3, cx + R * 0.75, cy - R * 0.3, "#fff", 2);
-      }
-      ro.set(0, '<span style="display:inline-block;width:18px;height:18px;vertical-align:middle;border:1px solid #8a95a3;background:' + rgb(res) + '"></span> ' + res.map(function(x){ return Math.round(x * 100); }).join(" / ") + " %");
-      var df = defi.value, msg = "", ok = false;
-      if (df === "j"){ ok = m === "add" && A > 0.95 && B > 0.95 && D < 0.05; msg = "Défi jaune (lumières) : il faut R et V à fond, B à 0. " + (ok ? "Réussi !" : "Pas encore. Passe en mode additif."); }
-      else if (df === "w"){ ok = m === "add" && A > 0.95 && B > 0.95 && D > 0.95; msg = "Défi blanc (lumières) : R + V + B à fond. " + (ok ? "Réussi !" : "Pas encore."); }
-      else if (df === "v"){ ok = m === "sub" && A > 0.95 && B < 0.05 && D > 0.95; msg = "Défi vert (pigments) : cyan + jaune, sans magenta. " + (ok ? "Réussi !" : "Pas encore. Passe en mode soustractif."); }
-      else if (df === "k"){ ok = m === "sub" && A > 0.95 && B > 0.95 && D > 0.95; msg = "Défi noir (pigments) : C + M + J à fond. " + (ok ? "Réussi ! (en vrai on obtient plutôt un brun foncé : les pigments ne sont pas idéaux)" : "Pas encore."); }
-      else if (df === "n"){ ok = m === "obj" && ob.value === "rouge" && A < 0.05 && (B > 0.5 || D > 0.5); msg = "Défi : objet rouge qui paraît noir : éclaire-le sans lumière rouge (R = 0), avec du vert ou du bleu. " + (ok ? "Réussi !" : "Pas encore."); }
-      else msg = m === "add" ? "Lumières : plus on ajoute de lumière, plus c'est clair. Les trois à fond donnent du blanc." : m === "sub" ? "Pigments : chaque couche absorbe une partie de la lumière. Plus on en ajoute, plus c'est sombre." : "Un objet renvoie seulement les couleurs qu'il contient : lumière reçue × couleur de l'objet.";
-      nt.set(msg, df !== "0" && !ok ? "warn" : "");
+    var st = {T:0, di:-1, dt:99, from:null, to:null, drag:null, pos:[[0.5, 0.37], [0.38, 0.62], [0.62, 0.62]], hint:true}, G = null;
+    var SEQ = [["add", 100, 100, 0], ["add", 100, 100, 100], ["add", 0, 100, 100], ["add", 100, 0, 100], ["sub", 100, 0, 100], ["sub", 100, 100, 100], ["sub", 0, 100, 100], ["obj", 100, 100, 100, "rouge"], ["obj", 0, 100, 0, "rouge"], ["obj", 100, 100, 0, "vert"]];
+    var PURE = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], PIG = [[0, 1, 1], [1, 0, 1], [1, 1, 0]];
+    function NAME(v){ var q = v.map(function(x){ return x > 0.9 ? 1 : x < 0.1 ? 0 : -1; });
+      if (q.indexOf(-1) < 0) return ["noir", "rouge", "vert", "jaune", "bleu", "magenta", "cyan", "blanc"][q[0] + 2 * q[1] + 4 * q[2]];
+      if (Math.abs(v[0] - v[1]) < 0.06 && Math.abs(v[1] - v[2]) < 0.06) return "gris";
+      return "nuance intermédiaire"; }
+    function FEM(n){ return {blanc:"blanche", vert:"verte", bleu:"bleue", gris:"grise", noir:"noire", "nuance intermédiaire":"mélangée"}[n] || n; }
+    function objCol(){ return OBJ.filter(function(q){ return q[0] === ob.value; })[0][1]; }
+    function resOf(){ var A = a.value / 100, B = b.value / 100, Dd = d.value / 100, m = md.value;
+      if (m === "add") return [A, B, Dd]; if (m === "sub") return [1 - A, 1 - B, 1 - Dd];
+      var o = objCol(); return [A * o[0], B * o[1], Dd * o[2]]; }
+    c.pointer(function(type, p){
+      if (!G) return;
+      if (type === "move"){ var hit = G.hit(p); c.cv.style.cursor = hit ? (hit.k === "disk" ? "grab" : "pointer") : "default"; return; }
+      if (type === "down"){ var h = G.hit(p); if (!h) return; demo.stop(); st.hint = false;
+        if (h.k === "src"){ var sl = [a, b, d][h.i]; sl.set(sl.value > 0 ? 0 : 100); k.redraw(); }
+        else if (h.k === "obj"){ var ix = OBJ.map(function(o){ return o[0]; }).indexOf(ob.value); ob.set(OBJ[(ix + 1) % OBJ.length][0]); k.redraw(); }
+        else st.drag = h; return; }
+      if (type === "drag" && st.drag && st.drag.k === "disk"){ st.pos[st.drag.i] = [D.clamp((p.x - G.px) / G.pw, 0.15, 0.85), D.clamp((p.y - G.py) / G.ph, 0.18, 0.82)]; render(); }
+      if (type === "up") st.drag = null;
     });
+    /* étiquette d'une zone de recouvrement, si elle existe vraiment */
+    function inside(x, y, g){ return Math.hypot(x - g[0], y - g[1]) < g[2]; }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, m = md.value, A = a.value / 100, B = b.value / 100, Dd = d.value / 100, amt = [A, B, Dd], res = resOf(), i;
+      var ch = mob ? 64 : 60, top = 10 + ch + 10, px = 14, pw = W - 28, py = top + (mob ? 34 : 34), ph = H - py - (mob ? 30 : 28);
+      G = {px:px, py:py, pw:pw, ph:ph, src:[], disk:[], obj:null, hit:function(p){ var j;
+        for (j = 0; j < this.src.length; j++) if (Math.hypot(p.x - this.src[j][0], p.y - this.src[j][1]) < 18) return {k:"src", i:j};
+        if (this.obj && Math.hypot(p.x - this.obj[0], p.y - this.obj[1]) < this.obj[2] + 8) return {k:"obj"};
+        for (j = this.disk.length - 1; j >= 0; j--) if (Math.hypot(p.x - this.disk[j][0], p.y - this.disk[j][1]) < this.disk[j][2] * 0.85) return {k:"disk", i:j};
+        return null; }};
+      c.clear(); D.paper(ctx, W, H);
+      /* pastilles R V B (ou C M J) au-dessus de la zone : touche pour allumer ou éteindre */
+      var lab3 = m === "sub" ? ["C", "M", "J"] : ["R", "V", "B"], colS = m === "sub" ? ["#00a3d1", "#d4148a", "#e8c400"] : ["#e0281e", "#1f9e3a", "#2457d6"];
+      var srcY = top + 14;
+      lab3.forEach(function(t, j){ var x = W / 2 - 12 + (j - 1) * 76, on = amt[j] > 0.01;
+        ctx.save(); ctx.shadowColor = "rgba(15,27,45,.2)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = on ? colS[j] : "#ffffff"; ctx.beginPath(); ctx.arc(x, srcY, 14, 0, 6.2832); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = colS[j]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, srcY, 14, 0, 6.2832); ctx.stroke();
+        D.T(ctx, t, x, srcY + 0.5, {s:13, w:800, c:on ? "#ffffff" : colS[j]}); D.T(ctx, Math.round(amt[j] * 100) + " %", x + 20, srcY, {s:11, w:700, c:D.MUT, a:"left"});
+        G.src.push([x, srcY]); });
+      if (m === "add" || m === "sub"){
+        /* l'écran (noir) ou la feuille (blanche) */
+        ctx.save(); ctx.shadowColor = "rgba(15,27,45,.18)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; D.rr(ctx, px, py, pw, ph, 10); ctx.fillStyle = m === "add" ? "#11151c" : "#fdfcf8"; ctx.fill(); ctx.restore();
+        ctx.save(); D.rr(ctx, px, py, pw, ph, 10); ctx.clip();
+        var R = Math.min(pw, ph) * 0.27;
+        ctx.globalCompositeOperation = m === "add" ? "lighter" : "multiply";
+        st.pos.forEach(function(q, j){ var dx = px + q[0] * pw, dy = py + q[1] * ph; G.disk.push([dx, dy, R]);
+          var v = m === "add" ? PURE[j].map(function(x){ return x * amt[j]; }) : PIG[j].map(function(x){ return 1 - (1 - x) * amt[j]; });
+          if (m === "add" && amt[j] < 0.01) return;
+          ctx.fillStyle = D.rad(ctx, dx, dy, R - 2.5, R, [[0, D.rgb(v)], [1, m === "add" ? "rgba(0,0,0,1)" : "rgba(255,255,255,1)"]]); ctx.beginPath(); ctx.arc(dx, dy, R, 0, 6.2832); ctx.fill(); });
+        ctx.restore();
+        /* contour des taches éteintes */
+        G.disk.forEach(function(g, j){ if (amt[j] < 0.01){ ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = m === "add" ? "rgba(220,226,235,.35)" : "rgba(19,35,58,.3)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(g[0], g[1], g[2], 0, 6.2832); ctx.stroke(); ctx.restore(); } });
+        /* noms des zones : chaque couleur seule, puis les recouvrements réels */
+        var gc = [0, 0]; G.disk.forEach(function(g){ gc[0] += g[0] / 3; gc[1] += g[1] / 3; });
+        function zoneCol(x, y){ var v = m === "add" ? [0, 0, 0] : [1, 1, 1]; G.disk.forEach(function(g, j){ if (!inside(x, y, g)) return; if (m === "add") for (var q = 0; q < 3; q++) v[q] += PURE[j][q] * amt[j]; else for (var r = 0; r < 3; r++) v[r] *= 1 - (1 - PIG[j][r]) * amt[j]; }); return v.map(function(x){ return Math.min(1, x); }); }
+        var spots = [];
+        G.disk.forEach(function(g){ var ux = g[0] - gc[0], uy = g[1] - gc[1], ul = Math.hypot(ux, uy) || 1; spots.push([g[0] + ux / ul * g[2] * 0.55, g[1] + uy / ul * g[2] * 0.55]); });
+        [[0, 1], [1, 2], [0, 2]].forEach(function(pr){ var g1 = G.disk[pr[0]], g2 = G.disk[pr[1]], mx = (g1[0] + g2[0]) / 2, my = (g1[1] + g2[1]) / 2, ux = mx - gc[0], uy = my - gc[1], ul = Math.hypot(ux, uy) || 1; spots.push([mx + ux / ul * R * 0.28, my + uy / ul * R * 0.28]); });
+        spots.push(gc);
+        var need = [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]], used = {};
+        spots.forEach(function(sp, si){ if (need[si].some(function(j){ return amt[j] < 0.05; })) return; var nIn = G.disk.filter(function(g){ return inside(sp[0], sp[1], g); }).length; if (!nIn) return; var v = zoneCol(sp[0], sp[1]), nm = NAME(v); if (nm === "nuance intermédiaire") return;
+          if (m === "add" && nm === "noir") return; if (m === "sub" && nm === "blanc") return; if (used[nm]) return; used[nm] = 1;
+          var lum = 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2]; D.T(ctx, nm, sp[0], sp[1], lum > 0.5 ? {s:12, w:800, c:"#0f1b2d"} : {s:12, w:800, c:"#ffffff", halo:"rgba(0,0,0,.35)", hw:3}); });
+        D.T(ctx, m === "add" ? "écran dans le noir" : "feuille blanche éclairée en lumière blanche", px + 10, py + ph + 13, {s:11, w:700, c:D.MUT, a:"left"});
+      } else {
+        /* objet éclairé : rayons incidents (traits pleins) et lumière renvoyée (pointillés) vers l'œil */
+        var oc = objCol(), ox = px + pw * 0.52, oy = py + ph * 0.6, orad = Math.min(pw * 0.2, ph * 0.21), ex = px + pw - 30, ey = py + ph * 0.16;
+        var see = [A * oc[0], B * oc[1], Dd * oc[2]];
+        /* lampes à gauche */
+        var lampX = px + 28;
+        [0, 1, 2].forEach(function(j){ var ly = py + ph * (0.14 + j * 0.16), on = amt[j] > 0.01, col = colS[j];
+          D.box(ctx, lampX - 22, ly - 14, 38, 28, on ? "#e9edf2" : "#f4f6f8", 6); ctx.fillStyle = on ? col : "#c8cfd8"; D.rr(ctx, lampX + 11, ly - 11, 6, 22, 2); ctx.fill(); D.T(ctx, lab3[j], lampX - 4, ly + 0.5, {s:13, w:800, c:on ? col : "#9aa4b2"});
+          if (!on) return;
+          var tx = ox - orad * 0.72, ty = oy - orad * 0.55 + (j - 1) * orad * 0.35, ph2 = (st.T * 0.6 + j * 0.3) % 1;
+          ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * amt[j]; D.arrow(ctx, lampX + 18, ly, tx, ty, col, 2.8, 11); ctx.restore();
+          var qx = lampX + 18 + (tx - lampX - 18) * ph2, qy = ly + (ty - ly) * ph2; D.glow(ctx, qx, qy, 7, col, 0.8);
+          if (oc[j] > 0.5){ var rx = ex - 10, ry = ey + (j - 1) * 8, ph3 = (st.T * 0.6 + j * 0.3 + 0.5) % 1; ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * amt[j]; D.arrow(ctx, tx + 4, ty, rx, ry, col, 2.6, 10, [8, 5]); ctx.restore(); D.glow(ctx, tx + (rx - tx) * ph3, ty + (ry - ty) * ph3, 6, col, 0.7); }
+          else { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx - 4, ty - 4); ctx.lineTo(tx + 4, ty + 4); ctx.moveTo(tx + 4, ty - 4); ctx.lineTo(tx - 4, ty + 4); ctx.stroke(); }
+        });
+        /* l'objet : sa couleur = lumière reçue × ce qu'il renvoie */
+        D.shadow(ctx, ox + 5, oy + orad * 1.05, orad * 1.1, orad * 0.22, 0.3);
+        var base = see.map(function(x){ return 0.05 + 0.85 * x; });
+        ctx.fillStyle = D.rad(ctx, ox - orad * 0.35, oy - orad * 0.4, orad * 0.05, orad * 1.05, [[0, D.rgb(base.map(function(x){ return x + 0.18; }))], [0.4, D.rgb(base)], [1, D.rgb(base.map(function(x){ return x * 0.45; }))]]);
+        ctx.beginPath(); ctx.arc(ox, oy, orad, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.25)"; ctx.lineWidth = 1; ctx.stroke();
+        G.obj = [ox, oy, orad];
+        D.T(ctx, "objet " + ob.value, ox, oy + orad + 16, {s:12, w:800, c:D.INK});
+        D.T(ctx, "(couleur en lumière blanche)", ox, oy + orad + 31, {s:11, w:600, c:D.MUT});
+        /* œil */
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.atan2(oy - ey, ox - ex)); ctx.fillStyle = "#fff"; ctx.strokeStyle = D.INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(0, -11, 13, 0); ctx.quadraticCurveTo(0, 11, -13, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = D.INK; ctx.beginPath(); ctx.arc(-4, 0, 4.5, 0, 6.2832); ctx.fill(); ctx.restore();
+        D.T(ctx, "œil", ex, ey - 20, {s:12, w:800, c:D.INK});
+        /* légende des tracés */
+        var ly2 = py + ph + 12; D.line(ctx, [[px + 4, ly2], [px + 24, ly2]], D.INK, 2.2); var w1 = D.T(ctx, "lumière reçue", px + 29, ly2, {s:11, w:700, c:D.MUT, a:"left"});
+        D.line(ctx, [[px + 44 + w1, ly2], [px + 64 + w1, ly2]], D.INK, 2.2, [6, 4]); var w2 = D.T(ctx, "renvoyée (diffusée)", px + 69 + w1, ly2, {s:11, w:700, c:D.MUT, a:"left"});
+        if (!mob) D.T(ctx, "× absorbée", px + 90 + w1 + w2, ly2, {s:11, w:700, c:D.MUT, a:"left"});
+        if (st.hint && !demo.on) D.tag(ctx, "touche l'objet : autre couleur", ox, py + 12, {s:12, c:D.MUT});
+      }
+      /* carte : la couleur obtenue, en grand */
+      var nm = NAME(res), parts = m === "add" ? ["rouge", "vert", "bleu"].filter(function(t, j){ return amt[j] > 0.05; }) : m === "sub" ? ["cyan", "magenta", "jaune"].filter(function(t, j){ return amt[j] > 0.05; }) : null;
+      var sub2 = m === "obj" ? (A + B + Dd < 0.03 ? "objet " + ob.value + " dans le noir" : "objet " + ob.value + " sous lumière " + FEM(NAME([A, B, Dd]))) : (parts.length ? parts.join(" + ") : (m === "add" ? "sources éteintes" : "feuille blanche")) + (m === "sub" ? " (pigments)" : " (lumières)");
+      D.card(ctx, 10, 10, W - 20, ch);
+      var sw = 38; ctx.beginPath(); ctx.arc(22 + sw / 2, 10 + ch / 2, sw / 2, 0, 6.2832); ctx.fillStyle = D.rgb(res); ctx.fill(); ctx.strokeStyle = "#9aa4b2"; ctx.lineWidth = 1; ctx.stroke();
+      D.T(ctx, (m === "obj" ? "on voit : " : "") + nm, 22 + sw + 12, 10 + ch * 0.38, {s:mob ? 20 : 22, w:800, a:"left"});
+      D.T(ctx, sub2, 22 + sw + 12, 10 + ch * 0.74, {s:12, w:600, a:"left", c:D.MUT});
+      if (!mob) D.T(ctx, m === "add" ? "synthèse additive" : m === "sub" ? "synthèse soustractive" : "lumière diffusée", W - 26, 10 + ch / 2, {s:13, w:800, a:"right", c:m === "add" ? D.BLUE : m === "sub" ? "#a3206e" : D.GREEN});
+      if (st.hint && !demo.on && m !== "obj") D.tag(ctx, m === "sub" ? "glisse les taches de pigment" : "glisse les taches · touche R, V ou B", W / 2, py + ph - 14, {s:12, c:D.MUT});
+      ro.set(0, '<span style="display:inline-block;width:18px;height:18px;vertical-align:middle;border:1px solid #8a95a3;background:' + D.rgb(res) + '"></span> ' + nm + '<br><span style="font-size:12px;font-weight:600;color:#5f6b7a">' + (m === "add" ? "lumière" : "lumière renvoyée") + " : R " + Math.round(res[0] * 100) + " % · V " + Math.round(res[1] * 100) + " % · B " + Math.round(res[2] * 100) + " %</span>");
+      var df = defi.value, msg = "", ok = false;
+      if (df === "j"){ ok = m === "add" && A > 0.95 && B > 0.95 && Dd < 0.05; msg = "Défi jaune (lumières) : il faut R et V à fond, B à 0. " + (ok ? "Réussi !" : "Pas encore. Passe en mode additif."); }
+      else if (df === "w"){ ok = m === "add" && A > 0.95 && B > 0.95 && Dd > 0.95; msg = "Défi blanc (lumières) : R + V + B à fond. " + (ok ? "Réussi !" : "Pas encore."); }
+      else if (df === "v"){ ok = m === "sub" && A > 0.95 && B < 0.05 && Dd > 0.95; msg = "Défi vert (pigments) : cyan + jaune, sans magenta. " + (ok ? "Réussi !" : "Pas encore. Passe en mode soustractif."); }
+      else if (df === "k"){ ok = m === "sub" && A > 0.95 && B > 0.95 && Dd > 0.95; msg = "Défi noir (pigments) : C + M + J à fond. " + (ok ? "Réussi ! (en vrai on obtient plutôt un brun foncé : les pigments ne sont pas idéaux)" : "Pas encore."); }
+      else if (df === "n"){ ok = m === "obj" && ob.value === "rouge" && A < 0.05 && (B > 0.5 || Dd > 0.5); msg = "Défi : objet rouge qui paraît noir : éclaire-le sans lumière rouge (R = 0), avec du vert ou du bleu. " + (ok ? "Réussi !" : "Pas encore."); }
+      else msg = m === "add" ? "Lumières : plus on ajoute de lumière, plus c'est clair. Les trois à fond donnent du blanc." : m === "sub" ? "Pigments : chaque couche absorbe une partie de la lumière blanche. Plus on en ajoute, plus c'est sombre." : "Un objet renvoie seulement les couleurs qu'il contient : couleur vue = lumière reçue × couleur de l'objet.";
+      nt.set(msg, df !== "0" && !ok ? "warn" : "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt;
+        if (st.dt > 3.4){ st.dt = 0; st.di = (st.di + 1) % SEQ.length; var q = SEQ[st.di]; st.from = [a.value, b.value, d.value]; if (md.value !== q[0]){ md.set(q[0]); st.from = q.slice(1, 4); } if (q[4]) ob.set(q[4]); st.to = q.slice(1, 4); }
+        if (st.to){ var u = D.ease(st.dt / 0.8); a.set(Math.round(D.lerp(st.from[0], st.to[0], u))); b.set(Math.round(D.lerp(st.from[1], st.to[1], u))); d.set(Math.round(D.lerp(st.from[2], st.to[2], u))); }
+      }
+      render();
+    });
+    lp.play();
   }
 });
 

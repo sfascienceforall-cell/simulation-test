@@ -54,9 +54,9 @@ META["p3-c01-deux-boules"]={
   id:"p3-c01-deux-boules", ch:"c01", tag:"Interaction",
   titre:"Deux boules chargées suspendues",
   resume:"Règle le signe et la valeur des deux charges : les fils s'écartent, se rapprochent ou se touchent.",
-  but:"Change la charge de chaque boule. Observe l'angle des fils. Que se passe-t-il quand elles se touchent ?",
+  but:"Change la charge de chaque boule et l'écart des points d'attache (curseur, ou glisse une boule). Observe l'angle des fils, la distance et la force. Que se passe-t-il quand elles se touchent ?",
   aRetenir:"Charges de même signe : répulsion. Charges de signes contraires : attraction. La force diminue vite quand la distance augmente. Après un contact, les charges se partagent.",
-  piege:"La boule la plus chargée n'exerce pas une force plus grande que l'autre : les deux forces ont la même valeur (action-réaction), même si les charges sont différentes.",};
+  piege:"La boule la plus chargée n'exerce pas une force plus grande que l'autre : les deux forces ont la même valeur (principe des actions réciproques), même si les charges sont différentes.",};
 META["p3-c01-electroscope"]={
   id:"p3-c01-electroscope", ch:"c01", tag:"Mesure",
   titre:"L'électroscope à feuilles",
@@ -197,65 +197,114 @@ SIM("p3-c01-frottement", function(k,S){
   });
 });
 
-/* ---------- 2 · Deux boules suspendues ---------- */
+/* ---------- 2 · Deux boules suspendues (schéma 2D plat) ---------- */
 SIM("p3-c01-deux-boules", function(k,S){
-  var c = mkc(k,0.56,0.7);
-  var q1 = k.slider("Charge boule 1", -100, 100, 2.5, 60, "nC");
-  var q2 = k.slider("Charge boule 2", -100, 100, 2.5, 60, "nC");
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*0.9); }, function(w){ return Math.round(w*1.32); });
+  function user(){ dm.stop(); }
+  var q1 = k.slider("Charge boule 1", -100, 100, 2.5, 60, "nC", user);
+  var q2 = k.slider("Charge boule 2", -100, 100, 2.5, 60, "nC", user);
+  var sp = k.slider("Écart des points d'attache", 6, 20, 1, 10, "cm", user);
   var ro = k.readouts(["Angle d'un fil","Distance entre les boules","Force électrique"]);
-  var nt = k.note("", "");
   var tg = 0, tgs = [5,7,9,11,13];
   function newTg(){ tg = tgs[Math.floor(Math.random() * tgs.length)]; }
-  k.button("Partager les charges (contact)", function(){ var m = (q1.value + q2.value) / 2; q1.set(m); q2.set(m); });
-  k.button("Défi : règle l'angle", function(){ newTg(); q1.set(0); q2.set(0); });
-  var KK = 9e9, Mg = 0.0005 * 9.81, L = 0.30, s0 = 0.10, Dm = 0.02;
-  function solve(a, b){
+  function share(){ var m = (q1.value + q2.value) / 2; st.shq=[q1.value,q2.value,m]; st.shT=2.5; q1.set(m); q2.set(m); }
+  k.button("Partager les charges (contact)", function(){ user(); share(); });
+  k.button("Défi : règle l'angle", function(){ user(); newTg(); q1.set(0); q2.set(0); });
+  var dm = X.demo(k, function(){ q1.set(60); q2.set(60); sp.set(10); st.th=0; st.w=0; st.tc=0; });
+  var nt = k.note("", "");
+  var KK = 9e9, Mg = 0.0005 * 9.81, L = 0.30, RB = 0.0225, Dm = 2 * RB;
+  function solve(a, b, s0){
     var qq = KK * Math.abs(a * b) * 1e-18, rep = a * b > 0, sg = rep ? 1 : -1;
-    if (a * b === 0) return {th:0, d:s0, F:0};
+    if (a * b === 0) return {th:(a !== 0 || b !== 0) ? -0.017 : 0, d:s0, F:0, neutral:true};
     for (var th = 0.0005; th < 1.45; th += 0.0005){
       var d = s0 + sg * 2 * L * Math.sin(th);
-      if (d <= Dm) return {contact:true, th:Math.asin((s0 - Dm) / (2 * L)), d:Dm, F:qq / (Dm * Dm)};
-      if (Mg * Math.tan(th) - qq / (d * d) >= 0) return {th:th, d:d, F:qq / (d * d)};
+      if (sg < 0 && d <= Dm) return {contact:true, th:-Math.asin((s0 - Dm) / (2 * L)), d:Dm, F:qq / (Dm * Dm)};
+      if (Mg * Math.tan(th) - qq / (d * d) >= 0) return {th:sg * th, d:d, F:qq / (d * d)};
     }
     var dd = s0 + sg * 2 * L * Math.sin(1.45); return {th:sg * 1.45, d:dd, F:qq / (dd * dd), lim:true};
   }
-  var ph = 0; var lp = k.loop(function(dt){ ph += dt; if (ph > 1e6) ph = 0; });
+  var st = {t:0, th:0, w:0, dph:-1, shT:0, shq:null, drag:null, tc:0, balls:null, cap:0, sc:900};
+  var CAPS = ["même signe : les boules se repoussent","on rapproche les points d'attache : la force augmente","signes contraires : elles s'attirent","contact : les charges se partagent"];
+  c.pointer(function(ty,p){
+    var b=st.balls;
+    if (ty==="down" && b){ for (var i=0;i<2;i++) if (Math.hypot(p.x-b[i][0],p.y-b[i][1])<b[i][2]+16){ st.drag={x:p.x,side:i?1:-1,s0:sp.value}; user(); } }
+    else if (ty==="drag" && st.drag){ var px=(p.x-st.drag.x)/st.sc; sp.set(Math.round(X.cl(st.drag.s0+st.drag.side*2*px*100,6,20))); k.redraw(); }
+    else if (ty==="up") st.drag=null;
+    if (ty==="move"){ var on=b&&(Math.hypot(p.x-b[0][0],p.y-b[0][1])<b[0][2]+16||Math.hypot(p.x-b[1][0],p.y-b[1][1])<b[1][2]+16); c.cv.style.cursor=on?"ew-resize":"default"; } });
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (dm.on){ dm.t+=dt; var T0=dm.t%21;
+      var ph = T0<6?0 : T0<11?1 : T0<20.5?2 : 3;
+      if (ph===0){ q1.set(60); q2.set(60); sp.set(10); st.cap=0; }
+      else if (ph===1){ sp.set(Math.max(6,Math.round(10-(T0-6)*1.4))); st.cap=1; }
+      else if (ph===2 && st.dph!==2){ sp.set(10); q2.set(-40); st.cap=2; }
+      else if (ph===3){ q1.set(60); q2.set(60); }
+      st.dph=ph; }
+    var r=solve(q1.value,q2.value,sp.value/100), om=Math.sqrt(9.81/L);
+    var acc=-om*om*(st.th-r.th)-2*0.16*om*st.w; st.w+=acc*dt; st.th+=st.w*dt;
+    if (r.contact && st.th<r.th){ st.th=r.th; st.w=0; }
+    if (r.contact && Math.abs(st.th-r.th)<0.002){ st.tc+=dt; if (st.tc>1.5){ share(); st.tc=0; if (dm.on) st.cap=3; } } else st.tc=0; if (st.shT>0) st.shT-=dt;
+    k.redraw(); }); lp.play();
   k.draw(function(){
-    paper(c,"#fbfcfe","#eaeff7"); var W = c.W, H = c.H, f = fs(c), a = q1.value, b = q2.value;
-    var r = solve(a, b), rep = a * b > 0, th = r.th;
-    var sc = Math.min((W - 60) / (s0 + 2 * L), (H - 120) / (L + 0.03)), cx = W / 2, y0 = 34;
-    var x1 = cx - s0 / 2 * sc, x2 = cx + s0 / 2 * sc, neutral = (a * b === 0);
-    var off = neutral ? 0.012 * sc : L * Math.sin(Math.abs(th)) * sc, dy = L * Math.cos(neutral ? 0.04 : th) * sc, by = y0 + dy;
-    var bx1 = neutral ? x1 + off * (a !== 0 || b !== 0 ? 1 : 0) : (rep ? x1 - off : x1 + off), bx2 = neutral ? x2 - off * (a !== 0 || b !== 0 ? 1 : 0) : (rep ? x2 + off : x2 - off);
-    /* potence */
-    rect(c, x1 - 30, y0 - 12, (x2 - x1) + 60, 8, "#7c8aa0", null, 0, 4); ln(c, [x1 - 20, y0 - 4], [x1 - 20, y0 + 6], "#7c8aa0", 3); ln(c, [x2 + 20, y0 - 4], [x2 + 20, y0 + 6], "#7c8aa0", 3);
-    ln(c, [x1, y0 - 4], [bx1, by], "#8895aa", 1.8); ln(c, [x2, y0 - 4], [bx2, by], "#8895aa", 1.8);
-    /* règle verticale en pointillés et arc d'angle */
-    ln(c, [x1, y0], [x1, by + 22], "#c3ccda", 1, [4, 4]);
-    if (!neutral && Math.abs(th) > 0.02){ var g = c.ctx; g.save(); g.strokeStyle = P.violet; g.lineWidth = 2; g.beginPath(); var an = Math.PI / 2; g.arc(x1, y0, 46, an - Math.abs(th) * (bx1 < x1 ? -1 : 1) * 0 , an, bx1 < x1 ? false : true); g.stroke(); g.restore();
-      chip(c, F(Math.abs(th) * 180 / Math.PI, 1) + "°", x1 + (bx1 < x1 ? -30 : 34), y0 + 50, P.violet); }
-    function ball(x, q){ var col = q > 0 ? P.red : q < 0 ? P.acc : P.grey; if (q !== 0) D.glow(c, x, by, 30, col, 0.28 * Math.min(1, Math.abs(q) / 60 + 0.3));
-      var gg = c.ctx.createRadialGradient(x - 5, by - 5, 2, x, by, 16); gg.addColorStop(0, "#fff"); gg.addColorStop(1, q > 0 ? "#f2a9a0" : q < 0 ? "#a6bff0" : "#d9dee7"); circ(c, x, by, 16, gg, col, 2.4);
-      T(c, q > 0 ? "+" : q < 0 ? "−" : "0", x, by + 1, {size: 18, color: col, weight: 800}); }
-    ball(bx1, a); ball(bx2, b);
-    /* forces égales (3e loi) */
-    if (r.F > 0){ var len = clamp(14 + Math.sqrt(r.F * 1e3) * 26, 16, 70), o = rep ? 1 : -1, ya = by + 40;
-      D.arrow(c, bx1, ya, bx1 - o * len, ya, P.green, 3.5); D.arrow(c, bx2, ya, bx2 + o * len, ya, P.green, 3.5);
-      chip(c, "F₁→₂", bx2 + o * len / 2 + (rep ? 6 : 0), ya + 20, P.green); chip(c, "F₂→₁", bx1 - o * len / 2 - (rep ? 6 : 0), ya + 20, P.green); }
-    /* cote de la distance */
-    var dd = Math.abs(bx2 - bx1), ym = by - 30;
-    ln(c, [Math.min(bx1, bx2), ym], [Math.max(bx1, bx2), ym], "#9aa6b8", 1.4); chip(c, F((dd) / sc * 100, 1) + " cm", (bx1 + bx2) / 2, ym - 14, P.grey);
-    lab(c, "fils 30 cm · boules de 0,5 g · points d'attache à 10 cm", W / 2, H - 14, P.grey, {weight: 600, size: f - 0.5});
-    if (tg){ var ang = Math.abs(th) * 180 / Math.PI, ok = !neutral && !r.contact && Math.abs(ang - tg) <= 1;
-      chip(c, "Défi : " + tg + "° (±1°)" + (ok ? "  ✓" : ""), W / 2, H - 38, ok ? P.green : P.violet); }
-    ro.set(0, F(Math.abs(th) * 180 / Math.PI, 1) + "°"); ro.set(1, F(Math.abs(bx2 - bx1) / sc * 100, 1) + " cm"); ro.set(2, r.F > 0 ? S.sci(r.F * 1e3, 2) + " mN" : "0");
-    if (neutral && (a !== 0 || b !== 0)){ ro.set(0, "≈ 2° (schéma)"); ro.set(2, "très faible"); }
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, a=q1.value, b=q2.value, s0=sp.value/100, r=solve(a,b,s0), th=st.th;
+    X.flatBg(ctx,W,H);
+    /* en-tête : force (grande), angle à droite, phrase clé */
+    var hh = mob? 66 : 70, eq=Math.abs(r.th)*180/Math.PI;
+    var angTxt = r.neutral&&(a!==0||b!==0) ? "≈ 1°" : (r.contact?"contact":X.fx(eq,1)+"°");
+    var fTxt = r.F>0 ? X.sig(r.F*1e3,2)+" mN" : (r.neutral&&(a!==0||b!==0) ? "très faible" : "0 mN");
+    var sub;
+    if (st.shT>0 && st.shq) sub = "contact : chacune garde ("+F(st.shq[0],1)+" + ("+F(st.shq[1],1)+")) / 2 = "+F(st.shq[2],2)+" nC";
+    else if (r.contact) sub = "les boules se touchent";
+    else if (dm.on) sub = CAPS[st.cap];
+    else if (tg){ var okt=!r.neutral&&!r.contact&&Math.abs(eq-tg)<=1; sub = (okt?"défi réussi : ":"défi : obtiens ")+tg+"° (à 1° près)"; }
+    else if (a===0&&b===0) sub = "deux boules neutres : aucune force";
+    else if (r.neutral) sub = "une boule neutre : à peine attirée";
+    else sub = r.th>=0 ? "même signe : répulsion" : "signes contraires : attraction";
+    X.head(ctx,10,8,W-20,hh,"F = "+fTxt,sub,{right:["θ = "+angTxt,C.violet],s:mob?24:28});
+    /* géométrie (en mètres → pixels) */
+    var top = hh+46, bot = mob? 64 : 96;
+    var sc = Math.min((H-top-bot)/(L+RB+0.02), W*0.92/0.46); st.sc=sc;
+    var cx = W/2, y0 = top;
+    var ax1=cx-s0/2*sc, ax2=cx+s0/2*sc, rep=r.th>=0;
+    var bx1=ax1-L*Math.sin(th)*sc, bx2=ax2+L*Math.sin(th)*sc, by=y0+L*Math.cos(th)*sc, R=RB*sc;
+    /* support hachuré */
+    X.hatch(ctx,cx-Math.min(W*0.36,0.17*sc),cx+Math.min(W*0.36,0.17*sc),y0);
+    /* verticales et fils */
+    ctx.save(); ctx.setLineDash([4,5]); ctx.strokeStyle="rgba(120,135,155,.6)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ax1,y0); ctx.lineTo(ax1,y0+L*sc*1.04); ctx.moveTo(ax2,y0); ctx.lineTo(ax2,y0+L*sc*1.04); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle=C.line; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(ax1,y0); ctx.lineTo(bx1,by); ctx.moveTo(ax2,y0); ctx.lineTo(bx2,by); ctx.stroke();
+    [ax1,ax2].forEach(function(x){ ctx.fillStyle=C.line; ctx.beginPath(); ctx.arc(x,y0,3,0,6.283); ctx.fill(); });
+    /* angle */
+    var adeg=Math.abs(th)*180/Math.PI;
+    if (adeg>0.8){ var ra=Math.min(L*sc*0.32,70); ctx.strokeStyle=C.violet; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ax1,y0,ra,Math.PI/2,Math.PI/2+th,th<0); ctx.stroke();
+      var la=Math.PI/2+th/2, lx=ax1+Math.cos(la)*(ra+16), ly=y0+Math.sin(la)*(ra+16); X.T(ctx,"θ",lx+(rep?-4:4),ly,{s:15,w:800,c:C.violet,halo:true}); }
+    /* forces électriques (mêmes valeurs, sens opposés) */
+    if (r.F>0){ var len=R+X.cl(18+Math.sqrt(r.F*1e3)*46,24,96), o=rep?1:-1;
+      if (rep) len=Math.max(R+14,Math.min(len,Math.min(bx1,W-bx2)-10));   /* la flèche reste dans le cadre */
+      X.arrow(ctx,bx1,by,bx1-o*len,by,C.green,3.2); X.arrow(ctx,bx2,by,bx2+o*len,by,C.green,3.2);
+      var l1x=X.cl(bx1-o*len*0.62,22,W-22), l2x=X.cl(bx2+o*len*0.62,22,W-22);
+      X.T(ctx,"F₂→₁",l1x,by-R-12,{s:14,w:800,c:C.green,halo:true}); X.T(ctx,"F₁→₂",l2x,by-R-12,{s:14,w:800,c:C.green,halo:true}); }
+    /* boules */
+    function ballAt(x,q){ var col=q>0?"#c8402e":q<0?"#1f5fa8":"#aab3bf";
+      ctx.save(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,by,R,0,6.283); ctx.fill(); var g=ctx.createRadialGradient(x-R*0.35,by-R*0.4,R*0.1,x,by,R); g.addColorStop(0,"rgba(255,255,255,.35)"); g.addColorStop(1,"rgba(255,255,255,0)"); ctx.fillStyle=g; ctx.fill(); ctx.restore();
+      var sg=q>0?"+":q<0?"−":"0"; X.T(ctx,sg,x,by+1,{s:Math.max(14,R*1.15),w:800,c:"#fff"});
+      var lt=(q>0?"+":q<0?"−":"")+F(Math.abs(q),1)+" nC", lx=x, la="center";
+      if (Math.abs(bx2-bx1) < X.tw(ctx,lt,12,700)+10){ var mid=(bx1+bx2)/2; if (x<mid){ lx=mid-5; la="right"; } else { lx=mid+5; la="left"; } }
+      X.T(ctx,lt,lx,by+R+14,{s:12,w:700,c:q>0?"#9b2c1e":q<0?"#174a85":C.muted,a:la,halo:true}); }
+    ballAt(bx1,a); ballAt(bx2,b); st.balls=[[bx1,by,R],[bx2,by,R]];
+    /* cote : distance entre centres */
+    var dy = by+R+36; X.dim(ctx,Math.min(bx1,bx2),dy,Math.max(bx1,bx2),dy,"d = "+X.fx(r.d*100,1)+" cm",{dy:14,s:14});
+    /* légende */
+    X.T(ctx,"fils de 30 cm · boules de 0,5 g, 4,5 cm de diamètre",W/2,H-(mob?30:16),{s:12,w:600,c:C.muted});
+    if (mob && !dm.on) X.T(ctx,"glisse une boule pour changer l'écart",W/2,H-12,{s:12,w:600,c:C.muted});
+    else if (!dm.on && !mob) X.T(ctx,"glisse une boule",W-12,top-18,{s:12,w:600,c:C.muted,a:"right"});
+    ro.set(0, angTxt); ro.set(1, X.fx(r.d * 100, 1) + " cm"); ro.set(2, r.F > 0 ? X.sig(r.F * 1e3, 2) + " mN" : "0");
+    if (r.neutral && (a !== 0 || b !== 0)){ ro.set(2, "très faible"); }
     if (a === 0 && b === 0) nt.set("Les deux boules sont neutres : aucune force.", "");
-    else if (neutral) nt.set("Une boule neutre est tout de même un peu attirée par la boule chargée (polarisation, voir la simulation 4). Ici elle est dessinée à peine attirée, sans calcul.", "warn");
-    else if (r.contact) nt.set("<b>Contact !</b> Les boules attirées se touchent : les charges se partagent (bouton). Chacune porte alors (q₁ + q₂)/2" + ((a + b) === 0 ? " = 0 : elles se neutralisent." : ", de même signe : elles se repoussent."), "warn");
+    else if (r.neutral) nt.set("Une boule neutre est tout de même un peu attirée par la boule chargée (polarisation, voir la simulation 4). Ici elle est dessinée à peine attirée, sans calcul.", "warn");
+    else if (r.contact) nt.set("<b>Contact !</b> Les boules attirées se touchent : les charges se partagent. Chacune porte alors (q₁ + q₂)/2" + ((a + b) === 0 ? " = 0 : elles se neutralisent." : " = " + F((a + b) / 2, 2) + " nC, de même signe : elles se repoussent."), "warn");
     else if (r.lim) nt.set("Fils presque horizontaux : la répulsion est très forte.", "warn");
-    else if (tg){ var an2 = Math.abs(th) * 180 / Math.PI; nt.set(Math.abs(an2 - tg) <= 1 ? "<b>Défi réussi !</b> " + F(an2, 1) + "° pour " + F(a, 0) + " nC et " + F(b, 0) + " nC." : "Défi : obtiens " + tg + "° (±1°) avec des charges de même signe. Actuellement " + F(an2, 1) + "°.", Math.abs(an2 - tg) <= 1 ? "ok" : "warn"); }
-    else nt.set(rep ? "Même signe : <b>répulsion</b>. Les deux forces ont la même valeur, même si les charges sont différentes." : "Signes contraires : <b>attraction</b>.", "ok");
+    else if (tg){ nt.set(Math.abs(eq - tg) <= 1 ? "<b>Défi réussi !</b> " + F(eq, 1) + "° pour " + F(a, 1) + " nC et " + F(b, 1) + " nC." : "Défi : obtiens " + tg + "° (±1°) avec des charges de même signe. Actuellement " + F(eq, 1) + "°.", Math.abs(eq - tg) <= 1 ? "ok" : "warn"); }
+    else nt.set((rep ? "Même signe : <b>répulsion</b>." : "Signes contraires : <b>attraction</b>.") + " Les deux forces ont la même valeur (" + X.sig(r.F*1e3,2) + " mN), même si les charges sont différentes. Plus les boules sont proches, plus la force est grande.", "ok");
   });
 });
 
@@ -406,4 +455,115 @@ SIM("p3-c01-polarisation", function(k,S){
   });
 });
 
+})();
+
+/* ===== P3A : aides de dessin des simulations refaites (3e physique, style du 12/12/2026) =====
+   Défini dans sims-01.js, toujours chargé en premier (kit/sim-page.js) ; utilisé par sims-04, 06, 07, 09.
+   Deux styles : « labo épuré clair » (fond clair quadrillé, instrument au centre, volume léger)
+   et « schéma 2D plat » (fond blanc, le phénomène seul, vecteurs et graphes qui se tracent). */
+window.P3A = (function(){
+  var PI2 = Math.PI * 2, FONT = "Mulish, system-ui, -apple-system, 'Segoe UI', sans-serif";
+  /* palette sobre commune */
+  var C = {ink: "#13233a", ink2: "#2a3646", muted: "#5f6b7a", line: "#26303d", grid: "#e6eaf0",
+    blue: "#1f5fa8", red: "#c8402e", green: "#127a5a", orange: "#e08a1e", violet: "#5b3fb0", steel: "#8a94a1"};
+  function cl(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, u){ return a + (b - a) * u; }
+  function ease(u){ u = cl(u, 0, 1); return u * u * (3 - 2 * u); }
+  function rnd(seed){ var s = seed >>> 0 || 1; return function(){ s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function rgb(h){ h = String(h).replace("#", ""); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  /* teinte : k > 0 éclaircit vers le blanc, k < 0 assombrit ; a = opacité */
+  function sh(hex, k, a){ var c = rgb(hex); c = c.map(function(v){ return Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)); }); return a == null ? "rgb(" + c.join(",") + ")" : "rgba(" + c.join(",") + "," + a + ")"; }
+  function rr(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r); ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath(); }
+  function ell(ctx, x, y, rx, ry, rot){ ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, Math.abs(rx)), Math.max(0.01, Math.abs(ry)), rot || 0, 0, PI2); }
+  function lg(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; }
+  /* canevas : hauteur = fd(largeur) sur ordinateur, fm(largeur) sur téléphone (< 500 px) */
+  function canvas(k, fd, fm){
+    var c = k.canvas(300), base = c.resize;
+    c.resize = function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600), mob = w < 500;
+      var h = mob ? Math.min(760, fm(w)) : fd(w); c.ratio = h / w; c.mob = mob; base(); };
+    c.resize(); return c;
+  }
+  /* ombre portée douce (ellipse floue) */
+  function shadow(ctx, x, y, rx, ry, a){ if (!(rx > 0) || !(ry > 0)) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(20,28,40," + (a == null ? 0.22 : a) + ")"); g.addColorStop(1, "rgba(20,28,40,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, PI2); ctx.fill(); ctx.restore(); }
+  /* texte : o = {s taille, w graisse, c couleur, a align, b baseline, mono, it, halo} */
+  function T(ctx, s, x, y, o){ o = o || {}; ctx.save(); ctx.font = (o.it ? "italic " : "") + (o.w || 700) + " " + Math.max(11, o.s || 13) + "px " + (o.mono ? "'JetBrains Mono', ui-monospace, monospace" : FONT); ctx.textAlign = o.a || "center"; ctx.textBaseline = o.b || "middle";
+    if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = o.halo === true ? "rgba(255,255,255,.92)" : o.halo; ctx.strokeText(String(s), x, y); }
+    ctx.fillStyle = o.c || C.ink; ctx.fillText(String(s), x, y); var w = ctx.measureText(String(s)).width; ctx.restore(); return w; }
+  function tw(ctx, s, size, w, mono){ ctx.save(); ctx.font = (w || 700) + " " + Math.max(11, size) + "px " + (mono ? "'JetBrains Mono', monospace" : FONT); var r = ctx.measureText(String(s)).width; ctx.restore(); return r; }
+  /* taille qui tient dans max (sans descendre sous lo) */
+  function fit(ctx, s, size, max, w, lo, mono){ lo = lo || 11; while (size > lo && tw(ctx, s, size, w || 700, mono) > max) size -= 0.5; if (tw(ctx, s, size, w || 700, mono) > max + 0.5) ovf[s] = 1; return size; }
+  /* textes qui ne tiennent pas (contrôle automatique) */
+  var ovf = {};
+  /* étiquette sobre (fond blanc léger, ligne de rappel facultative o.to = [x, y]) */
+  function tag(ctx, s, x, y, o){ o = o || {}; var size = o.s || 13; if (o.max) size = fit(ctx, s, size, o.max - 10, o.w || 700); var w = tw(ctx, s, size, o.w || 700) + 10, h = size + 8, a = o.a || "center";
+    var bx = a === "left" ? x : a === "right" ? x - w : x - w / 2, by = y - h / 2;
+    if (o.to){ var tx = o.to[0], ty = o.to[1], ex = cl(tx, bx, bx + w), ey = cl(ty, by, by + h); ctx.save(); ctx.strokeStyle = o.lc || "rgba(30,42,60,.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(tx, ty); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.fillStyle = o.bg || "rgba(255,255,255,.9)"; rr(ctx, bx, by, w, h, 5); ctx.fill(); if (o.bd){ ctx.strokeStyle = o.bd; ctx.lineWidth = 1.2; ctx.stroke(); } ctx.restore();
+    T(ctx, s, bx + w / 2, y + 0.5, {s: size, w: o.w || 700, c: o.c || C.ink2}); return {x: bx, y: by, w: w, h: h}; }
+  /* carte blanche arrondie, ombre très douce */
+  function card(ctx, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.10)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 2; ctx.fillStyle = o.bg || "#ffffff"; rr(ctx, x, y, w, h, o.r == null ? 12 : o.r); ctx.fill(); ctx.restore(); if (o.bd){ ctx.save(); ctx.strokeStyle = o.bd; ctx.lineWidth = o.bw || 1; rr(ctx, x, y, w, h, o.r == null ? 12 : o.r); ctx.stroke(); ctx.restore(); } }
+  /* en-tête : grande valeur + phrase sobre ; o.right = [texte, couleur] (deuxième valeur, à droite) */
+  function head(ctx, x, y, w, h, big, sub, o){ o = o || {}; card(ctx, x, y, w, h);
+    var rw = 0; if (o.right){ var rs = fit(ctx, o.right[0], o.rs || 18, w * 0.42, 800, 12); rw = tw(ctx, o.right[0], rs, 800) + 16; }
+    /* phrase trop longue : elle passe sur deux lignes */
+    var lines = null, mw = w - 28;
+    if (sub && tw(ctx, sub, 11, 600) > mw){ var wd = sub.split(" "), best = null; for (var i = 1; i < wd.length; i++){ var a = wd.slice(0, i).join(" "), b = wd.slice(i).join(" "), m = Math.max(tw(ctx, a, 11, 600), tw(ctx, b, 11, 600)); if (!best || m < best[0]) best = [m, a, b]; } if (best) lines = [best[1], best[2]]; }
+    var yb = y + (sub ? (lines ? h * 0.31 : h * 0.36) : h / 2);
+    if (o.right) T(ctx, o.right[0], x + w - 14, yb, {s: fit(ctx, o.right[0], o.rs || 18, w * 0.42, 800, 12), w: 800, c: o.right[1] || C.blue, a: "right"});
+    var bs = fit(ctx, big, (o.s || 26) - (lines ? 2 : 0), w - 28 - rw, 800, 15); T(ctx, big, x + 14, yb, {s: bs, w: 800, c: o.c || C.ink, a: "left"});
+    if (lines){ var s2 = Math.min(fit(ctx, lines[0], 12, mw, 600, 11), fit(ctx, lines[1], 12, mw, 600, 11)); T(ctx, lines[0], x + 14, y + h * 0.62, {s: s2, w: 600, c: o.subc || C.muted, a: "left"}); T(ctx, lines[1], x + 14, y + h * 0.84, {s: s2, w: 600, c: o.subc || C.muted, a: "left"}); }
+    else if (sub){ var ss = fit(ctx, sub, o.ss || 13, mw, 600, 11); T(ctx, sub, x + 14, y + h * 0.74, {s: ss, w: 600, c: o.subc || C.muted, a: "left"}); } }
+  /* panneau avec petit titre */
+  function panel(ctx, x, y, w, h, title){ card(ctx, x, y, w, h); if (title) T(ctx, title, x + 12, y + 15, {s: 12, w: 700, c: C.muted, a: "left"}); }
+  /* phrase clé : grande, sobre, minuscules, sans cadre */
+  function say(ctx, s, x, y, o){ o = o || {}; var size = fit(ctx, s, o.s || 16, o.max || 9999, o.w || 700, 12); return T(ctx, s, x, y, {s: size, w: o.w || 700, c: o.c || C.ink2, a: o.a || "center", halo: o.halo}); }
+  /* fonds */
+  function labBg(ctx, W, H, step){ ctx.fillStyle = lg(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e4e9f0"]]); ctx.fillRect(0, 0, W, H);
+    step = step || 24; ctx.save(); ctx.strokeStyle = "rgba(40,60,90,.06)"; ctx.lineWidth = 1; ctx.beginPath(); for (var x = step; x < W; x += step){ ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, H); } for (var y = step; y < H; y += step){ ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(W, Math.round(y) + 0.5); } ctx.stroke(); ctx.restore(); }
+  function flatBg(ctx, W, H){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); }
+  /* support hachuré (schéma) : trait épais en y, hachures au-dessus (o.down : en dessous) */
+  function hatch(ctx, x0, x1, y, o){ o = o || {}; var s = o.down ? 1 : -1; ctx.save(); ctx.strokeStyle = o.c || C.line; ctx.lineCap = "round"; ctx.lineWidth = 1.6; ctx.beginPath(); for (var x = x0 + 4; x < x1; x += 12){ ctx.moveTo(x, y); ctx.lineTo(x - 9, y + s * 9); } ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore(); }
+  /* barre de support grise (labo) */
+  function rail(ctx, x0, x1, y, h){ h = h || 12; ctx.fillStyle = lg(ctx, 0, y, 0, y + h, [[0, "#a4acb7"], [1, "#7c8592"]]); rr(ctx, x0, y, x1 - x0, h, 2); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(x0 + 2, y + 1, x1 - x0 - 4, 1.5); }
+  /* sphère éclairée, discrète */
+  function ball(ctx, x, y, r, col, o){ if (!(r > 0)) return; o = o || {}; var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); g.addColorStop(0, sh(col, 0.55)); g.addColorStop(0.55, col); g.addColorStop(1, sh(col, -0.35)); ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, PI2); ctx.fill(); if (o.stroke){ ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw || 1.2; ctx.stroke(); } if (!o.flat){ ctx.fillStyle = "rgba(255,255,255,.45)"; ell(ctx, x - r * 0.33, y - r * 0.42, r * 0.24, r * 0.14, -0.6); ctx.fill(); } ctx.restore(); }
+  /* vecteur net : trait + pointe pleine */
+  function arrow(ctx, x1, y1, x2, y2, col, w){ var dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 2) return; w = w || 3; var a = Math.atan2(dy, dx), hl = Math.min(L * 0.6, 7 + w * 2.2);
+    ctx.save(); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.8, y2 - Math.sin(a) * hl * 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - hl * Math.cos(a - 0.4), y2 - hl * Math.sin(a - 0.4)); ctx.lineTo(x2 - hl * Math.cos(a + 0.4), y2 - hl * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  /* cote : trait fin avec deux traits d'arrêt, texte au milieu (o.off : décalage du texte) */
+  function dim(ctx, x1, y1, x2, y2, txt, o){ o = o || {}; var a = Math.atan2(y2 - y1, x2 - x1), nx = -Math.sin(a) * 5, ny = Math.cos(a) * 5; ctx.save(); ctx.strokeStyle = o.c || "rgba(38,48,61,.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.moveTo(x1 - nx, y1 - ny); ctx.lineTo(x1 + nx, y1 + ny); ctx.moveTo(x2 - nx, y2 - ny); ctx.lineTo(x2 + nx, y2 + ny); ctx.stroke(); ctx.restore();
+    if (txt) T(ctx, txt, (x1 + x2) / 2 + (o.dx || 0), (y1 + y2) / 2 + (o.dy == null ? -12 : o.dy), {s: o.s || 13, w: 800, c: o.tc || C.ink2, a: o.a || "center", halo: true}); }
+  /* repère de graphe : b = {L, R, T, B}, o = {xmax, ymax, xs, ys (pas des graduations), xl, yl, xd, yd (décimales)} ; renvoie {X, Y} */
+  function axes(ctx, b, o){ function X(v){ return b.L + (b.R - b.L) * v / o.xmax; } function Y(v){ return b.B - (b.B - b.T) * v / o.ymax; }
+    ctx.save(); ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); var v; for (v = o.ys; v <= o.ymax + 1e-9; v += o.ys){ ctx.moveTo(b.L, Math.round(Y(v)) + 0.5); ctx.lineTo(b.R, Math.round(Y(v)) + 0.5); } for (v = o.xs; v <= o.xmax + 1e-9; v += o.xs){ ctx.moveTo(Math.round(X(v)) + 0.5, b.T); ctx.lineTo(Math.round(X(v)) + 0.5, b.B); } ctx.stroke();
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(b.L, b.T - 6); ctx.lineTo(b.L, b.B); ctx.lineTo(b.R + 5, b.B); ctx.stroke(); ctx.restore();
+    var ls = o.ls || 12, xl = o.xlab || o.xs, yl = o.ylab || o.ys;
+    for (v = 0; v <= o.ymax + 1e-9; v += yl) T(ctx, SFA.fmt(v, o.yd || 0), b.L - 6, Y(v), {s: ls, w: 600, c: C.muted, a: "right"});
+    for (v = 0; v <= o.xmax + 1e-9; v += xl) T(ctx, SFA.fmt(v, o.xd || 0), X(v), b.B + 11, {s: ls, w: 600, c: C.muted});
+    if (o.yl) T(ctx, o.yl, b.L + 6, b.T - 6, {s: 12, w: 800, c: C.ink2, a: "left"});
+    if (o.xl) T(ctx, o.xl, b.R, b.B - 10, {s: 12, w: 800, c: C.ink2, a: "right", halo: true});
+    return {X: X, Y: Y}; }
+  /* point d'une courbe de Bézier quadratique */
+  function qpt(a, c, b, u){ var v = 1 - u; return [v * v * a[0] + 2 * v * u * c[0] + u * u * b[0], v * v * a[1] + 2 * v * u * c[1] + u * u * b[1]]; }
+  /* points qui défilent le long d'une polyligne (courant) : ph en pixels parcourus */
+  function dots(ctx, pts, ph, col, gap, r){ var L = 0, seg = []; for (var i = 1; i < pts.length; i++){ var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; } if (L < 1) return; gap = gap || 16; var n = Math.max(1, Math.round(L / gap));
+    ctx.save(); ctx.fillStyle = col || "#e9a21b"; for (var k2 = 0; k2 < n; k2++){ var sd = (((k2 / n) * L + ph) % L + L) % L, q = 1; while (q < pts.length - 1 && sd > seg[q - 1]){ sd -= seg[q - 1]; q++; } var uu = Math.min(1, sd / (seg[q - 1] || 1)); ctx.beginPath(); ctx.arc(lerp(pts[q - 1][0], pts[q][0], uu), lerp(pts[q - 1][1], pts[q][1], uu), r || 2.6, 0, PI2); ctx.fill(); } ctx.restore(); }
+  /* fil (polyligne) propre */
+  function wire(ctx, pts, col, w){ ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = col || C.line; ctx.lineWidth = w || 2.5; ctx.beginPath(); pts.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); ctx.restore(); }
+  /* afficheur numérique sobre (instrument de labo) : centre (x, y) */
+  function lcd(ctx, txt, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.16)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = lg(ctx, 0, y - h / 2, 0, y + h / 2, [[0, "#3b4553"], [1, "#272f3a"]]); rr(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = o.scr || "#e9f3ea"; rr(ctx, x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10, 4); ctx.fill();
+    var fs = fit(ctx, txt, o.s || h * 0.5, w - 18, 600, 11, true); ctx.save(); ctx.font = "600 " + fs + "px 'JetBrains Mono', ui-monospace, monospace"; ctx.fillStyle = o.c || "#15301c"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + 1); ctx.restore();
+    if (o.cap) T(ctx, o.cap, x, y - h / 2 - 10, {s: 12, w: 700, c: C.muted}); }
+  /* bouton de démo : tourne dès l'ouverture, s'arrête quand l'élève touche une commande */
+  function demo(k, onRestart, label){ var d = {on: true, t: 0, stop: function(){ if (d.on){ d.on = false; if (d.onStop) d.onStop(); } }, restart: function(){ d.on = true; d.t = 0; if (onRestart) onRestart(); }};
+    d.btn = k.button(label || "▶ Relancer la démo", function(){ d.restart(); }); return d; }
+  function fmt(x, d){ return SFA.fmt(x, d); }
+  /* décimales fixes (afficheurs) : 3,00 ; groupe les milliers par une espace fine insécable */
+  function fx(x, d){ if (!isFinite(x)) return "—"; var s = Math.abs(x).toFixed(d), p = s.split("."); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, " "); return (x < 0 && +s !== 0 ? "−" : "") + p.join(","); }
+  /* nombre avec n chiffres significatifs, virgule décimale */
+  function sig(x, n){ if (!isFinite(x)) return "—"; if (x === 0) return "0"; var e = Math.floor(Math.log10(Math.abs(x))), d = Math.max(0, n - 1 - e); return SFA.fmt(x, d); }
+  return {ovf: ovf, C: C, cl: cl, lerp: lerp, ease: ease, rnd: rnd, sh: sh, rr: rr, ell: ell, lg: lg, canvas: canvas, shadow: shadow, T: T, tw: tw, fit: fit, tag: tag, card: card, head: head, panel: panel, say: say,
+    labBg: labBg, flatBg: flatBg, hatch: hatch, rail: rail, ball: ball, arrow: arrow, dim: dim, axes: axes, qpt: qpt, dots: dots, wire: wire, lcd: lcd, demo: demo, fmt: fmt, fx: fx, sig: sig, PI2: PI2};
 })();

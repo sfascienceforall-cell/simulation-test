@@ -1,5 +1,69 @@
 /* Chapitre 9 · Potentiel, énergie électrique et condensateur */
 (function(){
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){ ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 var K = 9.0e9, QE = 1.6e-19, ME = 9.11e-31, MP = 1.67e-27, MA = 6.64e-27, C0 = 3.0e8;
 
 SFA.sim({
@@ -226,70 +290,139 @@ SFA.sim({
 SFA.sim({
   id: "p5-c09-flash", ch: "c09", tag: "Niche utile",
   titre: "Le flash d'un appareil photo : énergie ½·C·U²",
-  resume: "Capacité et tension → énergie, puissance de l'éclair, comparaisons.",
-  but: "Règle la capacité et la tension de charge du condensateur du flash, puis la durée de la décharge. Compare l'énergie stockée à celle d'une pile AA ou à la hauteur dont elle soulèverait un kilogramme. Que se passe-t-il quand U double ?",
+  resume: "Le circuit d'un flash : le chargeur charge le condensateur, puis l'énergie ½·C·U² part d'un coup dans le tube à éclats.",
+  but: "Regarde le circuit : l'interrupteur est sur « charge », le chargeur (pile + élévateur de tension) charge le condensateur, la tension u monte sur l'oscilloscope. Puis l'interrupteur bascule vers le tube à éclats : le condensateur se vide en une fraction de milliseconde. Règle la capacité C, la tension de charge U et la durée de l'éclair Δt. Touche le tube ou l'interrupteur pour déclencher, glisse le point rouge du graphique pour changer U. Que se passe-t-il quand U double ?",
   aRetenir: "Un condensateur de capacité C chargé sous la tension U stocke Q = C·U et l'énergie E = ½·C·U². Doubler U multiplie l'énergie par 4, doubler C la multiplie par 2. Lâchée en un temps très court Δt, elle donne une puissance P = E/Δt énorme.",
-  piege: "Ce n'est pas E = C·U² (oubli du ½) ni E = Q·U : la tension baisse pendant la décharge, donc le travail moyen est ½·Q·U. Et attention : un condensateur de flash garde sa charge longtemps, il peut être dangereux à ouvrir.",
+  piege: "Ce n'est pas E = C·U² (oubli du ½) ni E = Q·U : pendant la décharge, la tension baisse de U à 0 ; la tension moyenne vaut U/2, donc E = Q·U/2 = ½·C·U². Et attention : un condensateur de flash garde sa charge longtemps, il peut être dangereux à ouvrir. (Ordres de grandeur : flash compact, quelques centaines de µF sous environ 300 V ; pile AA alcaline ≈ 2,5 Ah sous 1,5 V, soit environ 13,5 kJ. La recharge et l'éclair sont ralentis à l'écran ; l'éclair réel dure environ une milliseconde.)",
   build: function(k, S){
-    var c = k.canvas(215), gr = k.canvas(200);
-    var C = k.slider("Capacité C", 50, 1000, 10, 120, "µF");
-    var U = k.slider("Tension de charge U", 50, 450, 10, 300, "V");
-    var dt = k.slider("Durée de l'éclair Δt", 0.1, 5, 0.1, 1, "ms");
-    var ro = k.readouts(["Charge Q = C·U", "Énergie ½·C·U²", "Puissance E/Δt", "Pile AA (≈ 13 kJ)", "Soulève 1 kg de"]);
-    var nt = k.note("", ""), ft = 5;
-    var lp = k.loop(function(d){ ft += d; if (ft > 3.4) lp.pause(); k.redraw(); });
-    k.button("Déclencher le flash !", function(){ ft = 0; lp.play(); }, true);
-    var gx = null;
-    P5x.drag(gr, k, function(){ if (!gx) return null; var E1 = 0.5 * C.value * 1e-6 * U.value * U.value; return [{x: gx.X(U.value), y: gx.Y(E1), r: 34, set: function(px){ U.set(Math.round(P5.clamp(gx.ix(px), 50, 450) / 10) * 10); }}]; });
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, Cf = C.value * 1e-6, E1 = 0.5 * Cf * U.value * U.value, P = E1 / (dt.value * 1e-3), h = E1 / P5.g;
-      /* phases : 0-0,5 s éclair ; 0,5-1,9 s recharge ; 1,9-3,4 s la masse retombe */
-      var flashK = ft < 0.5 ? Math.exp(-ft / 0.12) * (ft < 0.03 ? ft / 0.03 : 1) : 0, charge = ft < 0.5 ? Math.exp(-ft / 0.15) : ft < 1.9 ? 1 - Math.exp(-(ft - 0.5) / 0.45) : 1;
-      var rise = ft < 0.5 ? Math.min(1, ft / 0.45) : ft < 1.9 ? 1 : Math.max(0, 1 - (ft - 1.9) / 1.0);
-      P5x.sky(c, "#f5f8fc", "#e8eef6");
-      var W = c.W, base = c.H - 30;
-      /* condensateur du flash : cylindre avec niveau de charge */
-      var cx1 = 46, cw = 56, ch = 108;
-      ctx.fillStyle = P5x.lin(ctx, cx1, 0, cx1 + cw, 0, [[0, "#94a3b8"], [0.45, "#e2e8f0"], [1, "#7b8ba1"]]); P5x.rr(ctx, cx1, base - ch, cw, ch, 8); ctx.fill(); ctx.strokeStyle = "#5b6676"; ctx.lineWidth = 1.5; ctx.stroke();
-      var lv = U.value / 450 * charge, lh = (ch - 14) * lv; ctx.fillStyle = "rgba(244,197,66,.92)"; P5x.rr(ctx, cx1 + 6, base - 7 - lh, cw - 12, Math.max(0, lh), 4); ctx.fill();
-      ctx.fillStyle = "#33405a"; ctx.fillRect(cx1 + 10, base, 6, 10); ctx.fillRect(cx1 + cw - 16, base, 6, 10);
-      S.draw.text(c, "+", cx1 + cw - 14, base - ch + 12, {size: 13, color: pal.red}); S.draw.text(c, "−", cx1 + 12, base - ch + 12, {size: 14, color: pal.acc});
-      P5x.tag(c, S.fmt(C.value, 0) + " µF · " + S.fmt(U.value * charge, 0) + " V", cx1 + cw / 2, base - ch - 16, "#33405a", {size: 11});
-      /* fils vers la lampe */
-      var lx = Math.min(W * 0.5, 230), ly = base - ch / 2;
-      S.draw.line(c, cx1 + cw, ly - 10, lx - 30, ly - 10, "#5b6676", 3); S.draw.line(c, cx1 + cw, base + 6, lx + 30, base + 6, "#5b6676", 3); S.draw.line(c, lx + 30, base + 6, lx + 30, ly + 14, "#5b6676", 3);
-      /* lampe flash */
-      if (flashK > 0.02) S.draw.glow(c, lx, ly - 4, 90 * (0.4 + flashK), "#fff3b0", 0.9 * flashK);
-      ctx.fillStyle = flashK > 0.1 ? "#fff8d0" : "#e5ebf4"; P5x.rr(ctx, lx - 28, ly - 26, 56, 40, 8); ctx.fill(); ctx.strokeStyle = "#5b6676"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.strokeStyle = flashK > 0.1 ? "#ffb02e" : "#9aa6b6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly - 6, 9, 0, 7); ctx.stroke();
-      P5x.tag(c, "éclair " + S.fmt(dt.value, 1) + " ms", lx, ly + 36, "#33405a", {size: 11});
-      /* masse de 1 kg soulevée par l'énergie du flash : réglette à échelle automatique */
-      var rx = Math.min(W - 70, lx + 120), top = 36, hmax = Math.max(0.5, Math.ceil(h * 1.2 * 2) / 2), hp = (base - top) ;
-      S.draw.line(c, rx, top, rx, base, "#9aa6b6", 2);
-      for (var t = 0; t <= hmax + 1e-9; t += hmax / 4){ var yy = base - t / hmax * hp; S.draw.line(c, rx - 6, yy, rx + 6, yy, "#9aa6b6", 1.5); S.draw.text(c, S.fmt(t, hmax >= 2 ? 1 : 2) + " m", rx + 12, yy, {size: 10.5, color: "#6b7685", align: "left"}); }
-      var my = base - h * rise / hmax * hp; P5x.box(c, rx - 22, my, 30, 20, "#4b5868", "1 kg", {size: 10.5});
-      if (h * rise > 0.01) S.draw.line(c, rx - 22, my, rx - 22, base, "rgba(31,75,158,.4)", 1.2, [3, 3]);
-      P5x.tag(c, "h = " + S.fmt(h * 100, 0) + " cm", rx - 22, my - 22 > top - 6 ? my - 26 : my + 8, pal.acc, {size: 11});
-      P5x.hint(c, "Déclenche le flash : il se vide d'un coup", {y: 12, size: 11});
-      /* graphe E(U) */
-      gr.clear();
-      var Ef = function(u){ return 0.5 * Cf * u * u; }, ymax = Math.max(0.5 * Cf * 450 * 450 * 1.1, 1);
-      gx = S.draw.axes(gr, {x0: 0, x1: 450, y0: 0, y1: ymax, xl: "U (V)", yl: "E (J)", stepX: 50, l: 50});
-      S.draw.fn(gr, gx, function(u){ return 0.5 * 1000e-6 * u * u; }, "#cbd3de", 1.6, [5, 4]);
-      S.draw.fn(gr, gx, function(u){ return 0.5 * 50e-6 * u * u; }, "#cbd3de", 1.6, [5, 4]);
-      if (0.5 * 1e-3 * 300 * 300 < ymax) P5x.tag(gr, "C = 1000 µF", gx.X(300), gx.Y(0.5 * 1e-3 * 300 * 300) - 12, "#4b5868", {size: 11}); P5x.tag(gr, "C = 50 µF", gx.X(440), gx.Y(0.5 * 50e-6 * 440 * 440) - 12, "#4b5868", {size: 11, align: "right"});
-      S.draw.area(gr, gx, Ef, 0, U.value, pal.acc, 0.12);
-      S.draw.fn(gr, gx, Ef, pal.acc, 3);
-      var E2 = Ef(U.value / 2);
-      S.draw.line(gr, gx.X(U.value / 2), gx.Y(0), gx.X(U.value / 2), gx.Y(E2), pal.amber, 1.3, [4, 4]); S.draw.dot(gr, gx.X(U.value / 2), gx.Y(E2), 5.5, pal.amber);
-      P5x.tag(gr, "U/2 : " + S.fmt(E2, 2) + " J (÷ 4)", gx.X(U.value / 2), gx.Y(E2) + 18, "#8a5200", {align: "center", size: 11});
-      P5x.handle(gr, gx.X(U.value), gx.Y(E1), pal.red, 8);
-      P5x.tag(gr, S.fmt(E1, 2) + " J", gx.X(U.value) - 14, gx.Y(E1) - 14, pal.red, {align: "right", size: 12});
-      P5x.hint(gr, "Glisse le point rouge pour changer U", {x: gr.W - 8, y: 12, align: "right", size: 11});
-      ro.set(0, S.fmt(Cf * U.value * 1e3, 1) + " mC"); ro.set(1, S.fmt(E1, 2) + " J"); ro.set(2, P >= 1000 ? S.fmt(P / 1000, 1) + " kW" : S.fmt(P, 0) + " W");
-      ro.set(3, S.fmt(E1 / 13500 * 100, 3) + " % de l'énergie"); ro.set(4, S.fmt(h * 100, 0) + " cm");
-      nt.set("E = ½·" + S.fmt(C.value, 0) + "·10⁻⁶ × " + S.fmt(U.value, 0) + "² = " + S.fmt(E1, 2) + " J, libérés en " + S.fmt(dt.value, 1) + " ms : " + (P >= 1000 ? S.fmt(P / 1000, 1) + " kW" : S.fmt(P, 0) + " W") + ", soit environ " + S.fmt(P / 60, 0) + " fois une lampe de 60 W, mais pendant très peu de temps.", "");
+    var D = LABC, c = k.canvas(470);
+    D.adapt(c, function(w){ return w < 460 ? Math.min(620, Math.round(w * 1.5)) : Math.round(w * 0.9); });
+    function stop(){ demo.stop(); }
+    var C = k.slider("Capacité C", 50, 1000, 10, 120, "µF", stop);
+    var U = k.slider("Tension de charge U", 50, 450, 10, 300, "V", stop);
+    var dt = k.slider("Durée de l'éclair Δt", 0.1, 5, 0.1, 1, "ms", stop);
+    k.button("Déclencher le flash !", function(){ demo.stop(); fire(); }, true);
+    var demo = D.demo(k, function(){ st.cyc = 0; U.set(300); st.ph = "charge"; st.u = 0; });
+    var ro = k.readouts(["Charge Q = C·U", "Énergie ½·C·U²", "Puissance E/Δt", "Pile AA (≈ 13,5 kJ)", "Soulève 1 kg de"]);
+    var nt = k.note("", "");
+    var st = {T:0, ph:"charge", tp:0, u:0, cyc:0, drag:false, Ef:0, hist:[]}, G = null;
+    function fire(){ if (st.u < 5) return; st.Ef = 0.5 * C.value * 1e-6 * st.u * st.u; st.lastU = st.u; st.ph = "eclair"; st.tp = 0; st.u0 = st.u; }
+    function inR(p, r){ return r && p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3]; }
+    c.pointer(function(type, p){
+      if (!G) return;
+      var onG = inR(p, G.gr), onF = inR(p, G.tube) || inR(p, G.sw);
+      if (type === "move"){ c.cv.style.cursor = onG ? "ew-resize" : onF ? "pointer" : "default"; return; }
+      if (type === "down"){ if (onG){ demo.stop(); st.drag = true; } else if (onF){ demo.stop(); fire(); } }
+      if ((type === "down" || type === "drag") && st.drag){ U.set(Math.round(D.clamp((p.x - G.L) / (G.R - G.L) * 450, 50, 450) / 10) * 10); k.redraw(); }
+      if (type === "up") st.drag = false;
     });
+    function wire(ctx, pts, hot){ D.line(ctx, pts, hot ? "#b45309" : "#3a4656", 2.4); }
+    function fj(v){ return v.toFixed(v < 10 ? 2 : 1).replace(".", ","); }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, Cf = C.value * 1e-6, E1 = 0.5 * Cf * U.value * U.value, Pw = E1 / (dt.value * 1e-3), h = E1 / P5.g, Eu = 0.5 * Cf * st.u * st.u, i;
+      var env = st.ph === "eclair" ? (st.tp < 0.1 ? 1 : Math.exp(-(st.tp - 0.1) / 0.22)) : 0, fl = env * D.clamp(Math.sqrt(st.Ef / 5.4), 0.25, 1.6), ready = st.ph === "pret", charging = st.ph === "charge";
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* carte du haut */
+      var ch = mob ? 62 : 60, stTxt = st.ph === "eclair" ? "éclair (ralenti)" : ready ? "prêt" : "charge en cours";
+      var big = st.ph === "eclair" ? "éclair : " + fj(st.Ef) + " J" : ready ? fj(E1) + " J stockés" : fj(Eu) + " J → " + fj(E1) + " J";
+      D.head(ctx, 10, 10, W - 20, ch, big, "E = ½·C·U² avec C = " + S.fmt(C.value, 0) + " µF et U = " + S.fmt(U.value, 0) + " V", {bs:mob ? 21 : 24, c:st.ph === "eclair" ? "#9a4a08" : D.INK});
+      if (!mob) D.T(ctx, stTxt, W - 26, 10 + ch / 2, {s:15, w:800, a:"right", c:ready ? D.GREEN : st.ph === "eclair" ? "#b45309" : D.MUT});
+      /* zones */
+      var cx0, cy0, cw, chh, gx, gy, gw, gh, ox, oy, ow, oh;
+      if (mob){ cx0 = 10; cy0 = 10 + ch + 10; cw = W - 20; chh = 190; gx = 10; gy = cy0 + chh + 8; gw = W - 20; gh = 104; ox = 10; oy = gy + gh + 8; ow = W - 20; oh = H - oy - 10; }
+      else { cx0 = 10; cy0 = 10 + ch + 10; cw = Math.round(W * 0.6); chh = 206; gx = cx0 + cw + 10; gy = cy0; gw = W - gx - 10; gh = chh; ox = 10; oy = cy0 + chh + 10; ow = W - 20; oh = H - oy - 10; }
+      /* ---- circuit ---- */
+      D.card(ctx, cx0, cy0, cw, chh, {fill:"rgba(255,255,255,.9)"});
+      var yT = cy0 + 34, yB = cy0 + chh - 22, xCh = cx0 + cw * 0.16, xK = cx0 + cw * 0.5, xC = xK, xTb = cx0 + cw * 0.84, c1 = [xK - cw * 0.12, yT], c2 = [xK + cw * 0.12, yT];
+      var plY = (yT + yB) / 2 + 8, gap = 9, pw = Math.min(64, cw * 0.2);
+      var hotC = charging && Math.abs(U.value - st.u) > 1, hotD = st.ph === "eclair" && st.tp < 0.6;
+      /* fils */
+      wire(ctx, [[xCh, (yT + yB) / 2 - 30], [xCh, yT], [c1[0], yT]], hotC);
+      wire(ctx, [[xCh, (yT + yB) / 2 + 30], [xCh, yB], [xTb, yB], [xTb, (yT + yB) / 2 + 30]], hotC || hotD);
+      wire(ctx, [[xC, yT + 8], [xC, plY - gap / 2 - 4]], hotC || hotD); wire(ctx, [[xC, plY + gap / 2 + 4], [xC, yB]], hotC || hotD);
+      wire(ctx, [[c2[0], yT], [xTb, yT], [xTb, (yT + yB) / 2 - 30]], hotD);
+      /* chargeur : pile et élévateur dans un boîtier */
+      var bw = Math.min(70, cw * 0.24), bh = 60, bx = xCh - bw / 2, by = (yT + yB) / 2 - bh / 2;
+      D.box(ctx, bx, by, bw, bh, "#e9edf2", 8);
+      var pcx = xCh, pcy = by + 22; ctx.fillStyle = D.lin(ctx, 0, pcy - 7, 0, pcy + 7, [[0, "#3a3f46"], [0.45, "#7a828c"], [1, "#24282d"]]); D.rr(ctx, pcx - bw * 0.32, pcy - 7, bw * 0.6, 14, 3); ctx.fill();
+      ctx.fillStyle = D.lin(ctx, 0, pcy - 7, 0, pcy + 7, [[0, "#b07a10"], [0.45, "#f2c14a"], [1, "#8a5d08"]]); ctx.fillRect(pcx + bw * 0.12, pcy - 7, bw * 0.16, 14); ctx.fillStyle = "#9aa3ad"; ctx.fillRect(pcx + bw * 0.28, pcy - 3, 3, 6);
+      D.T(ctx, "1,5 V → U", xCh, by + 44, {s:11, w:800, c:D.MUT});
+      D.T(ctx, "chargeur", xCh, by - 11, {s:12, w:800, c:D.INK, halo:"#ffffff"});
+      /* interrupteur à deux positions */
+      ctx.fillStyle = "#3a4656"; [c1, c2].forEach(function(q){ ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, 6.2832); ctx.fill(); });
+      var pivot = [xK, yT + 8], tgt = st.ph === "eclair" ? c2 : c1, ang = Math.atan2(tgt[1] - pivot[1], tgt[0] - pivot[0]);
+      ctx.strokeStyle = "#13233a"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(pivot[0], pivot[1]); ctx.lineTo(pivot[0] + Math.cos(ang) * cw * 0.12, pivot[1] + Math.sin(ang) * cw * 0.12 - 3); ctx.stroke(); ctx.lineCap = "butt";
+      D.ball(ctx, pivot[0], pivot[1], 5, "#3a4656");
+      D.T(ctx, "charge", c1[0], yT - 13, {s:11, w:800, c:st.ph !== "eclair" ? D.INK : D.MUT}); D.T(ctx, "flash", c2[0], yT - 13, {s:11, w:800, c:st.ph === "eclair" ? "#b45309" : D.MUT});
+      G = {sw:[c1[0] - 10, yT - 22, c2[0] - c1[0] + 20, 36]};
+      /* condensateur : deux armatures, charges + et − */
+      var fr = D.clamp(st.u / 450, 0, 1);
+      [[-1, "#c8372d"], [1, "#1a5fa8"]].forEach(function(q){ var yy = plY + q[0] * gap / 2; ctx.fillStyle = D.lin(ctx, 0, yy - 3, 0, yy + 3, [[0, "#8f9aa6"], [0.5, "#e4e9ee"], [1, "#6d7884"]]); ctx.fillRect(xC - pw / 2, yy - 3 + (q[0] < 0 ? -2 : 2), pw, 5); });
+      var nq = Math.round(fr * 9);
+      for (i = 0; i < nq; i++){ var qx = xC - pw / 2 + 5 + i * (pw - 10) / 8; D.T(ctx, "+", qx, plY - gap / 2 - 13, {s:12, w:800, c:"#c8372d"}); D.T(ctx, "−", qx, plY + gap / 2 + 13, {s:12, w:800, c:D.BLUE}); }
+      D.T(ctx, "C", xC + pw / 2 + 8, plY - 10, {s:13, w:800, c:D.INK, a:"left"});
+      D.T(ctx, "u = " + S.fmt(st.u, 0) + " V", xC + pw / 2 + 8, plY + 10, {s:12, w:800, c:D.INK, a:"left"});
+      /* tube à éclats : verre, électrodes, lueur */
+      var tw = 18, th = 60, tx = xTb - tw / 2, ty = (yT + yB) / 2 - th / 2;
+      if (fl > 0.02){ D.glow(ctx, xTb, ty + th / 2, 30 + 60 * fl, "#fff4c8", Math.min(1, 0.9 * fl)); D.glow(ctx, xTb, ty + th / 2, 14 + 18 * fl, "#ffffff", Math.min(1, fl)); }
+      D.rr(ctx, tx, ty, tw, th, tw / 2); ctx.fillStyle = fl > 0.02 ? "rgba(255,250,225," + Math.min(1, 0.4 + fl) + ")" : D.lin(ctx, tx, 0, tx + tw, 0, [[0, "rgba(200,215,230,.7)"], [0.4, "rgba(250,252,255,.9)"], [1, "rgba(180,195,210,.7)"]]); ctx.fill(); ctx.strokeStyle = "rgba(60,80,100,.55)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = "#5d6773"; ctx.fillRect(xTb - 3, ty + 3, 6, 7); ctx.fillRect(xTb - 3, ty + th - 10, 6, 7);
+      D.T(ctx, "tube à éclats", xTb, ty + th + 14, {s:11, w:800, c:D.INK, halo:"#ffffff"});
+      G.tube = [tx - 14, ty - 10, tw + 28, th + 20];
+      /* courant : grains qui circulent dans la boucle active */
+      var loopC = [[xCh, (yT + yB) / 2 - 30], [xCh, yT], [c1[0], yT], [xK, yT + 8], [xC, plY - 9]], loopD = [[xC, plY - 9], [xK, yT + 8], [c2[0], yT], [xTb, yT], [xTb, yB], [xC, yB], [xC, plY + 9]];
+      if (hotC){ var sp = 0.25 + 0.6 * (U.value - st.u) / U.value; for (i = 0; i < 5; i++){ var pp = D.along(loopC, (st.T * sp + i / 5) % 1); ctx.fillStyle = "#e08a1e"; ctx.beginPath(); ctx.arc(pp[0], pp[1], 3, 0, 6.2832); ctx.fill(); } }
+      if (hotD){ for (i = 0; i < 8; i++){ var pd = D.along(loopD, (st.tp * 2.4 + i / 8) % 1); ctx.fillStyle = "#e08a1e"; ctx.beginPath(); ctx.arc(pd[0], pd[1], 3, 0, 6.2832); ctx.fill(); } }
+      /* voyant */
+      var lx = cx0 + cw - 18, ly = cy0 + 16; D.glow(ctx, lx, ly, 12, ready ? "#5ad07a" : "#f0a040", 0.6); D.ball(ctx, lx, ly, 5, ready ? "#25a24f" : "#e07a22"); D.T(ctx, ready ? "prêt" : "voyant", lx - 10, ly, {s:11, w:800, c:ready ? D.GREEN : D.MUT, a:"right"});
+      /* ---- graphique E(U) ---- */
+      D.card(ctx, gx, gy, gw, gh);
+      var L = gx + 40, R = gx + gw - 14, T0 = gy + 30, B0 = gy + gh - 22, Emax = 0.5 * Cf * 450 * 450;
+      G.gr = [gx, gy, gw, gh]; G.L = L; G.R = R;
+      function XX(u){ return L + u / 450 * (R - L); } function YY(e){ return B0 - e / Emax * (B0 - T0); }
+      D.T(ctx, "énergie E (J) selon U (V)", gx + 12, gy + 15, {s:12, w:800, a:"left", c:D.MUT});
+      ctx.fillStyle = "rgba(26,95,168,.10)"; ctx.beginPath(); ctx.moveTo(XX(0), YY(0)); for (i = 0; i <= 40; i++){ var uu = U.value * i / 40; ctx.lineTo(XX(uu), YY(0.5 * Cf * uu * uu)); } ctx.lineTo(XX(U.value), YY(0)); ctx.closePath(); ctx.fill();
+      var cur = []; for (i = 0; i <= 45; i++){ var u2 = i * 10; cur.push([XX(u2), YY(0.5 * Cf * u2 * u2)]); } D.line(ctx, cur, D.BLUE, 2.4);
+      ctx.strokeStyle = D.LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, B0 + 0.5); ctx.lineTo(R, B0 + 0.5); ctx.moveTo(L - 0.5, T0 - 4); ctx.lineTo(L - 0.5, B0); ctx.stroke();
+      [0, 150, 300, 450].forEach(function(u3){ D.T(ctx, String(u3), XX(u3), B0 + 10, {s:11, w:700, c:D.MUT, a:u3 === 450 ? "right" : u3 ? "center" : "left"}); });
+      D.T(ctx, S.fmt(Emax, Emax < 10 ? 1 : 0), L - 6, T0, {s:11, w:700, c:D.MUT, a:"right"}); D.T(ctx, "0", L - 6, B0, {s:11, w:700, c:D.MUT, a:"right"});
+      D.line(ctx, [[XX(U.value), B0], [XX(U.value), YY(E1)], [L, YY(E1)]], "rgba(200,55,45,.55)", 1.2, [3, 3]);
+      D.ball(ctx, XX(st.u), YY(Eu), 4, D.ORANGE);
+      D.grip(ctx, XX(U.value), YY(E1), D.RED, 6.5);
+      var eLab = fj(E1) + " J", eW = D.tw(ctx, eLab, 12, 800), eY = YY(E1) - 14, eX;
+      if (eY < T0 + 4){ eY = YY(E1) + 1; eX = XX(U.value) - 11 - eW; }   /* en haut du graphique : à gauche du point, jamais sur le titre */
+      else eX = D.clamp(XX(U.value) - 10, L + 2, R - eW);
+      D.T(ctx, eLab, eX, eY, {s:12, w:800, c:D.RED, a:"left", halo:"#ffffff"});
+      if (st.lastU && Math.abs(U.value / st.lastU - 0.5) < 0.01) D.T(ctx, "U ÷ 2 → E ÷ 4", L + 8, T0 + 22, {s:12, w:800, a:"left", c:D.BLUE});
+      else if (st.lastU && Math.abs(U.value / st.lastU - 2) < 0.02) D.T(ctx, "U × 2 → E × 4", L + 8, T0 + 22, {s:12, w:800, a:"left", c:D.BLUE});
+      /* ---- oscilloscope : u(t) qui se trace en direct ---- */
+      ctx.save(); ctx.shadowColor = "rgba(15,27,45,.2)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; D.rr(ctx, ox, oy, ow, oh, 10); ctx.fillStyle = "#18222c"; ctx.fill(); ctx.restore();
+      var sl = ox + 46, sr = ox + ow - 12, stp = oy + 22, sb = oy + oh - 18, span = 8;
+      ctx.strokeStyle = "rgba(160,220,190,.12)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = 0; i <= 8; i++){ var gxx = Math.round(sl + (sr - sl) * i / 8) + 0.5; ctx.moveTo(gxx, stp); ctx.lineTo(gxx, sb); } for (i = 0; i <= 3; i++){ var gyy = Math.round(stp + (sb - stp) * i / 3) + 0.5; ctx.moveTo(sl, gyy); ctx.lineTo(sr, gyy); } ctx.stroke();
+      D.T(ctx, "oscilloscope : u aux bornes de C (ralenti)", ox + 12, oy + 11, {s:11, w:800, c:"#9fd8b8", a:"left"});
+      [0, 450].forEach(function(v){ D.T(ctx, v + " V", sl - 6, sb - v / 450 * (sb - stp), {s:11, w:700, c:"#9fd8b8", a:"right"}); });
+      var hs = st.hist, tnow = st.T;
+      ctx.save(); ctx.beginPath(); ctx.rect(sl, stp - 2, sr - sl, sb - stp + 4); ctx.clip();
+      ctx.strokeStyle = "rgba(255,120,100,.5)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; var yU = sb - U.value / 450 * (sb - stp); ctx.beginPath(); ctx.moveTo(sl, yU); ctx.lineTo(sr, yU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "#7dffb0"; ctx.lineWidth = 2; ctx.shadowColor = "#7dffb0"; ctx.shadowBlur = 6; ctx.beginPath();
+      hs.forEach(function(q, j){ var x = sr - (tnow - q[0]) / span * (sr - sl), y = sb - q[1] / 450 * (sb - stp); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); ctx.restore();
+      D.T(ctx, "U = " + S.fmt(U.value, 0) + " V", sl + 6, yU - 9 < stp + 8 ? yU + 11 : yU - 9, {s:11, w:800, c:"#ff9a88", a:"left", halo:"#18222c", hw:4});
+      /* lectures */
+      ro.set(0, S.fmt(Cf * U.value * 1e3, 1) + " mC"); ro.set(1, S.fmt(E1, 2) + " J"); ro.set(2, Pw >= 1000 ? S.fmt(Pw / 1000, 1) + " kW" : S.fmt(Pw, 0) + " W");
+      ro.set(3, (E1 / 13500 * 100 < 0.001 ? "< 0,001" : S.fmt(E1 / 13500 * 100, 3)) + " % de l'énergie"); ro.set(4, S.fmt(h * 100, 0) + " cm");
+      nt.set("E = ½ × " + S.fmt(C.value, 0) + "·10⁻⁶ F × (" + S.fmt(U.value, 0) + " V)² = " + S.fmt(E1, 2) + " J, libérés en " + S.fmt(dt.value, 1) + " ms : " + (Pw >= 1000 ? S.fmt(Pw / 1000, 1) + " kW" : S.fmt(Pw, 0) + " W") + ", soit environ " + S.fmt(Pw / 60, 0) + " fois une lampe de 60 W, mais pendant très peu de temps. À U/2, il ne resterait que " + S.fmt(E1 / 4, 2) + " J (÷ 4).", "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(d2){
+      st.T += d2; st.tp += d2;
+      if (st.ph === "eclair"){ st.u = st.u0 * Math.exp(-st.tp / 0.07); if (st.tp > 0.9){ st.ph = "charge"; st.tp = 0; st.u = Math.max(0, st.u); } }
+      else { st.u += (U.value - st.u) * Math.min(1, d2 / 0.55); if (Math.abs(U.value - st.u) < 0.01 * U.value + 0.5){ if (st.ph !== "pret"){ st.ph = "pret"; st.tp = 0; } st.u = U.value; } else if (st.ph === "pret" && Math.abs(U.value - st.u) > 0.02 * U.value){ st.ph = "charge"; } }
+      if (demo.on && st.ph === "pret" && st.tp > 1.3){ fire(); st.cyc++; }
+      if (demo.on && st.ph === "eclair" && st.tp > 0.85){ U.set(st.cyc % 2 ? 150 : 300); }
+      st.hist.push([st.T, st.u]); while (st.hist.length && st.T - st.hist[0][0] > 8.3) st.hist.shift();
+      render();
+    });
+    lp.play();
   }
 });
 })();

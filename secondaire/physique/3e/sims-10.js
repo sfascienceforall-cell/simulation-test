@@ -52,7 +52,7 @@ META["p3-c10-plongee"]={
   id:"p3-c10-plongee", ch:"c10", tag:"Classique",
   titre:"Plonger un objet : poids, poussée, dynamomètre",
   resume:"Accroche un objet à un dynamomètre et plonge-le : la lecture diminue de la valeur de la poussée.",
-  but:"Choisis la masse, le volume de l'objet et le liquide. Descends l'objet dans le liquide et lis le dynamomètre.",
+  but:"Un objet est accroché à un dynamomètre, au-dessus d'un bécher gradué. Choisis la masse, le volume de l'objet et le liquide, puis descends l'objet dans le liquide (curseur, ou tire l'objet à la souris) : lis le dynamomètre et le volume de liquide déplacé.",
   aRetenir:"Un corps plongé dans un fluide reçoit une poussée verticale, vers le haut, égale au poids du fluide déplacé : Π = ρ<sub>liquide</sub>·V<sub>immergé</sub>·g. Lecture du dynamomètre = P − Π. L'objet flotte si sa masse volumique est inférieure à celle du liquide.",
   piege:"La poussée ne dépend pas du poids de l'objet, mais du volume immergé et du liquide : un gros objet léger flotte, une petite bille de plomb coule. Flotter ne dépend pas de la masse seule, mais du rapport masse / volume."};
 META["p3-c10-bateau"]={
@@ -82,43 +82,210 @@ function liqRGBA(r,a){ return r>5?"rgba(150,160,175,"+a+")":r>1.1?"rgba(70,120,2
 function waterBody(c,x,y,w,h,r,ph,amp){ var g=c.ctx, cl=liqCols(r), gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,cl[0]); gr.addColorStop(1,cl[1]);
   g.save(); g.fillStyle=gr; g.beginPath(); g.moveTo(x,y+h); g.lineTo(x,y); for(var i=0;i<=w;i+=4) g.lineTo(x+i,y+Math.sin(i*0.07+ph*2)*(amp||1.4)); g.lineTo(x+w,y+h); g.closePath(); g.fill(); g.restore(); }
 
-/* ---------- 1 · Plongée d'un objet ---------- */
-SIM("p3-c10-plongee", function(k,S){
-  var c = mkc(k,1.0,1.25);
-  var m = k.slider("Masse de l'objet",50,1000,50,200,"g");
-  var v = k.slider("Volume de l'objet",20,500,10,150,"cm³");
-  var lq = k.select("Liquide",LQ,"1.00");
-  var im = k.slider("Immersion de l'objet",0,100,5,0,"%");
-  var ro = k.readouts(["Masse volumique de l'objet","Poussée Π","Lecture du dynamomètre","Verdict"]);
-  var nt = k.note("","");
-  var geo={}, drag=false, ph=0, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  c.pointer(function(ty,p){ if(ty==="down") drag=Math.abs(p.x-geo.cx)<geo.hs/2+30&&p.y>geo.top; if((ty==="down"||ty==="drag")&&drag){ im.set(Math.round(clamp((p.y-geo.hs/2-(geo.by-geo.hs))/geo.hs,0,1)*20)*5); k.redraw(); } if(ty==="up") drag=false; });
-  k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx, rl=+lq.value, rho=m.value/v.value, Pw=m.value/1000*G, fr=im.value/100;
-    var Pi=rl*v.value*fr*G/1000, Tn=Pw-Pi, floats=rho<rl-1e-9, neutral=Math.abs(rho-rl)<=1e-9;
-    var cx=W*0.36, top=22, by=H*0.46, bw=W*0.56, hs=Math.max(40,Math.min(84,18+Math.cbrt(v.value)*8)), ytop=by-hs*(1-fr)-(fr===0?6:0); geo={cx:cx,hs:hs,by:by,top:top};
-    /* bécher */
-    waterBody(c,cx-bw/2,by,bw,H-by-24,rl,ph,1.2); ln(c,[cx-bw/2,by-30],[cx-bw/2,H-24],P.ink,3); ln(c,[cx+bw/2,by-30],[cx+bw/2,H-24],P.ink,3); ln(c,[cx-bw/2,H-24],[cx+bw/2,H-24],P.ink,3);
-    /* dynamomètre */
-    rect(c,cx-14,top-8,28,44,"#fff",P.ink,2.4,6); ln(c,[cx-14,top+6],[cx+14,top+6],P.grey,1.5); ln(c,[cx-14,top+16],[cx+14,top+16],P.grey,1.5); ln(c,[cx-14,top+26],[cx+14,top+26],P.grey,1.5); rect(c,cx-14,top+6+clamp(Tn/Pw,0,1)*20-2,28,4,P.red);
-    var ys=Math.max(top+54,ytop-8); spring(c,cx,top+36,ys,6,8,"#5d6b82",2.2); ln(c,[cx,ys],[cx,ytop],P.ink,2.2);
-    /* objet */
-    var oc=rho>rl?"#8d96a5":"#d9b98a"; rect(c,cx-hs/2,ytop,hs,hs,oc,"#26364d",2.4,6); lab(c,F(m.value,0)+" g",cx,ytop+hs/2,"#fff",{size:f,bg:"rgba(30,40,60,.55)"});
-    g.save(); g.beginPath(); g.rect(cx-bw/2+2,by,bw-4,H-by-26); g.clip(); g.fillStyle=liqRGBA(rl,0.28); g.fillRect(cx-hs/2,Math.max(by,ytop),hs,hs); g.restore();
-    ln(c,[cx-bw/2-6,by],[cx-bw/2+8,by],P.acc,2); chip(c,"surface",cx-bw/2-4,by-12,P.acc,{size:f-3,align:"left"});
-    /* forces */
-    var s=Math.min(14,70/Math.max(Pw,Pi,0.1)); var ax=cx+hs/2+22, oy=ytop+hs/2;
-    fArrow(c,ax,oy,ax,oy+Pw*s,P.red,"P",{dx:12,dy:0});
-    if(Pi>0.005) fArrow(c,ax+30,oy,ax+30,oy-Pi*s,P.green,"Π",{dx:12,dy:0});
-    /* barre P = Π + lecture */
-    var bx=W*0.66, bwid=W-bx-8, by2=H*0.12; D.display(c,F(Math.max(Tn,0),2)+" N",bx+bwid/2,by2,{w:Math.min(110,bwid),h:40,caption:"LECTURE"});
-    var tot=Math.max(Pw,0.01), pw=bwid-6; rect(c,bx,by2+38,pw,12,"#e2e7ef",null,0,6); rect(c,bx,by2+38,pw*clamp(Math.max(Tn,0)/tot,0,1),12,P.red,null,0,6); rect(c,bx+pw*clamp(Math.max(Tn,0)/tot,0,1),by2+38,pw*clamp(Pi/tot,0,1),12,P.green,null,0,6);
-    chip(c,"P = "+F(Pw,2)+" N",bx,by2+62,P.red,{size:f-2.5,align:"left"}); chip(c,"Π = "+F(Pi,2)+" N",bx,by2+80,P.green,{size:f-2.5,align:"left"});
-    chip(c,"tire l'objet dans le liquide ↕",W/2,H-8,P.grey,{size:f-2.5});
-    ro.set(0,F(rho,2)+" g/cm³"); ro.set(1,F(Pi,2)+" N"); ro.set(2,Tn>0.005?F(Tn,2)+" N":"0 N"); ro.set(3,neutral?"entre deux eaux":floats?"flotte":"coule");
-    nt.set(neutral?"ρ objet = ρ liquide = "+F(rl,2)+" g/cm³ : la poussée équilibre le poids quand l'objet est entièrement immergé. Il reste <b>entre deux eaux</b>.":floats?"ρ objet = "+F(rho,2)+" &lt; ρ liquide = "+F(rl,2)+" : l'objet <b>flotte</b>. Immergé en totalité il recevrait "+F(rl*v.value*G/1000,2)+" N &gt; P = "+F(Pw,2)+" N. Lecture = P − Π = "+F(Math.max(Tn,0),2)+" N.":"ρ objet = "+F(rho,2)+" &gt; ρ liquide = "+F(rl,2)+" : l'objet <b>coule</b>. Même entièrement immergé, Π = "+F(rl*v.value*G/1000,2)+" N &lt; P = "+F(Pw,2)+" N. Lecture = P − Π = "+F(Math.max(Tn,0),2)+" N.","ok");
+/* ---------- 1 · Plongée d'un objet (refaite le 12/12/2026, style « labo épuré » : potence, dynamomètre, bécher gradué) ---------- */
+SIM("p3-c10-plongee", (function(){
+/* --- aides de dessin, style « schéma 2D » / « labo épuré » (décision d'Enzo du 12/12/2026) --- */
+var D = SFA.draw, P = D.palette, G = 9.8, PI2 = Math.PI * 2;
+var INK = "#13233a", MUTED = "#5b6576", LINE = "#2b3646", SOFT = "#c9d1dc";
+/* nombres : décimales fixes, virgule, signe −, espace insécable pour les milliers */
+function F(x, d){ d = d || 0; if (!isFinite(x)) return "—"; var s = Math.abs(x).toFixed(d), neg = x < 0 && +s !== 0, q = s.split("."), ip = q[0]; if (ip.length > 3) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, " "); return (neg ? "−" : "") + ip + (q[1] ? "," + q[1] : ""); }
+function rnd(x, d){ var p = Math.pow(10, d || 0); return Math.round(x * p + (x >= 0 ? 1e-9 : -1e-9)) / p; }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function ease(t){ t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+function rgb(h){ h = String(h); if (/^#[0-9a-f]{3}$/i.test(h)) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [128, 128, 128]; }
+function shade(col, f){ return "rgb(" + rgb(col).map(function(v){ return Math.round(clamp(f < 0 ? v * (1 + f) : v + (255 - v) * f, 0, 255)); }).join(",") + ")"; }
+function alpha(col, a){ var r = rgb(col); return "rgba(" + r[0] + "," + r[1] + "," + r[2] + "," + a + ")"; }
+function lg(g, x0, y0, x1, y1, st){ var gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ gr.addColorStop(s[0], s[1]); }); return gr; }
+function rr(g, x, y, w, h, r){ g.beginPath(); if (!(w > 0 && h > 0)) return; r = clamp(r || 0, 0, Math.min(w, h) / 2); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function poly(g, pts){ g.beginPath(); pts.forEach(function(p, i){ if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); }
+function seg(g, a, b, w, col, dash){ g.save(); g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.restore(); }
+function disc(g, x, y, r, fill){ if (!(r > 0)) return; g.beginPath(); g.arc(x, y, r, 0, PI2); g.fillStyle = fill; g.fill(); }
+function TX(c, s, x, y, o){ D.text(c, s, x, y, o || {}); }
+function textW(c, s, size, weight){ var g = c.ctx; g.save(); g.font = (weight || 800) + " " + size + "px Mulish, system-ui, sans-serif"; var w = g.measureText(s).width; g.restore(); return w; }
+/* étiquette de force : texte coloré sur fond blanc */
+function tag(c, s, x, y, col, size, align){ TX(c, s, x, y, {size:size || 13, color:col, weight:800, align:align || "center", bg:"rgba(255,255,255,.94)"}); }
+/* flèche de force nette (liseré blanc facultatif quand elle passe sur un objet) */
+function farrow(c, x1, y1, x2, y2, col, w, halo){ if (!(Math.hypot(x2 - x1, y2 - y1) >= 2)) return; w = w || 4; if (halo) D.arrow(c, x1, y1, x2, y2, "rgba(255,255,255,.95)", w + 3); D.arrow(c, x1, y1, x2, y2, col, w); }
+/* fond : style 3 (blanc, quadrillage très léger) ou style 1 (dégradé clair, quadrillage) */
+function paper(c, labo, step){
+  var g = c.ctx, W = c.W, H = c.H, s = step || 28;
+  if (labo){ g.fillStyle = lg(g, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e2e7ee"]]); } else g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, W, H);
+  g.save(); g.strokeStyle = labo ? "rgba(20,40,70,.05)" : "rgba(20,40,70,.04)"; g.lineWidth = 1; g.beginPath();
+  for (var x = 0.5; x < W; x += s){ g.moveTo(x, 0); g.lineTo(x, H); }
+  for (var y = 0.5; y < H; y += s){ g.moveTo(0, y); g.lineTo(W, y); }
+  g.stroke(); g.restore();
+}
+/* cartouche blanc arrondi, ombre douce */
+function card(c, x, y, w, h){ D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
+/* support hachuré (plafond : down = false, hachures au-dessus ; sol : down = true, hachures en dessous) */
+function hatch(c, x0, x1, y, down, off){
+  var g = c.ctx, d = down ? 1 : -1, o = ((off || 0) % 14 + 14) % 14;
+  g.save(); g.strokeStyle = LINE; g.lineWidth = 2.6; g.lineCap = "butt"; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+  g.save(); g.beginPath(); g.rect(x0, y - 12, x1 - x0, 24); g.clip();
+  g.lineWidth = 1.4; g.beginPath(); for (var x = x0 - o; x < x1 + 14; x += 14){ g.moveTo(x, y); g.lineTo(x - 10, y + d * 10); } g.stroke(); g.restore(); g.restore();
+}
+/* poignée qu'on peut saisir : anneau fin qui pulse */
+function grip(c, x, y, col, t){ var g = c.ctx, r = 10 + Math.sin((t || 0) * 4) * 1.6; g.save(); g.beginPath(); g.arc(x, y, r, 0, PI2); g.fillStyle = "rgba(255,255,255,.55)"; g.fill(); g.lineWidth = 2; g.strokeStyle = col; g.setLineDash([4, 3]); g.stroke(); g.restore(); }
+/* canevas : rapport hauteur/largeur rd sur grand écran, rm sur téléphone (hauteur ≤ 600 px) */
+function mkc(k, rd, rm){ var c = k.canvas(0, {ratio:rd}); Object.defineProperty(c, "ratio", {get:function(){ var w = c.cv.parentNode ? c.cv.parentNode.clientWidth : 600; return w < 500 ? Math.min(rm, 600 / Math.max(260, w)) : rd; }, configurable:true}); c.resize(); return c; }
+/* graphe simple : repère dans le rectangle (x, y, w, h) ; renvoie {X, Y, L, R, T, B} */
+function niceStep(span, n){ var raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+function plot(c, o){
+  var g = c.ctx, L = o.x + (o.padL || 44), R = o.x + o.w - (o.padR || 12), T = o.y + (o.padT || 24), B = o.y + o.h - (o.padB || 22);
+  var X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }, Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); };
+  var sx = o.sx || niceStep(o.x1 - o.x0, 5), sy = o.sy || niceStep(o.y1 - o.y0, (B - T) > 110 ? 4 : 3), v;
+  g.save(); g.lineWidth = 1;
+  for (v = Math.ceil(o.x0 / sx - 1e-9) * sx; v <= o.x1 + 1e-9; v += sx){ g.strokeStyle = "rgba(120,135,155,.16)"; g.beginPath(); g.moveTo(Math.round(X(v)) + 0.5, T); g.lineTo(Math.round(X(v)) + 0.5, B); g.stroke();
+    if (o.xlab !== false) TX(c, F(v, sx < 1 ? 1 : 0), X(v), B + 11, {size:12, color:MUTED, weight:700}); }
+  for (v = Math.ceil(o.y0 / sy - 1e-9) * sy; v <= o.y1 + 1e-9; v += sy){ var z = Math.abs(v) < sy * 1e-6; g.strokeStyle = z ? "#5b6576" : "rgba(120,135,155,.16)"; g.lineWidth = z ? 1.3 : 1; g.beginPath(); g.moveTo(L, Math.round(Y(v)) + 0.5); g.lineTo(R, Math.round(Y(v)) + 0.5); g.stroke();
+    TX(c, F(z ? 0 : v, sy < 1 ? 1 : 0), L - 6, Y(v), {size:12, color:MUTED, weight:700, align:"right"}); }
+  g.strokeStyle = "#5b6576"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(L + 0.5, T - 4); g.lineTo(L + 0.5, B); if (o.y0 >= 0) g.lineTo(R + 4, B + 0.5); g.stroke();
+  g.restore();
+  if (o.ylab) TX(c, o.ylab, L + 6, o.y + 11, {size:12.5, color:o.ycol || INK, weight:900, align:"left"});
+  if (o.xname) TX(c, o.xname, R, o.y + 11, {size:12, color:MUTED, weight:800, align:"right"});
+  return {X:X, Y:Y, L:L, R:R, T:T, B:B};
+}
+
+var AB = Math.PI * 6.5 * 6.5, V0 = 1200;   /* bécher de 2 L : diamètre intérieur 13 cm (section 132,7 cm²), 1 200 mL de liquide au départ */
+/* dynamomètre vertical : boîtier de yT à yT + Lt ; index à e px sous le zéro ; graduations 0…rng */
+function dyna(c, x, yT, Lt, tw, e, rng, maj){
+  var g = c.ctx, y0 = yT + 12, sl = Lt - 24;
+  g.save(); g.shadowColor = "rgba(15,27,45,.16)"; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  rr(g, x - tw / 2, yT, tw, Lt, 6); g.fillStyle = lg(g, x - tw / 2, 0, x + tw / 2, 0, [[0, "#e9edf2"], [0.45, "#ffffff"], [1, "#d3dae3"]]); g.fill(); g.restore();
+  rr(g, x - tw / 2, yT, tw, Lt, 6); g.strokeStyle = "#7d8a9c"; g.lineWidth = 1.2; g.stroke();
+  g.save(); g.strokeStyle = "#8a95a3"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, yT + 4); var n = 8, yy = y0 + e - 2; for (var i = 0; i <= n * 2; i++) g.lineTo(x + (i % 2 ? -tw * 0.22 : tw * 0.22), yT + 5 + (yy - yT - 5) * i / (n * 2)); g.lineTo(x, yy); g.stroke(); g.restore();
+  g.strokeStyle = INK; g.lineWidth = 1;
+  for (var v = 0; v <= rng + 1e-9; v += maj / 5){ var ty = y0 + v / rng * sl, mj = Math.abs(v / maj - Math.round(v / maj)) < 1e-6; g.beginPath(); g.moveTo(x - tw / 2, ty); g.lineTo(x - tw / 2 + (mj ? 7 : 4), ty); g.stroke();
+    if (mj && Math.abs(v / (2 * maj) - Math.round(v / (2 * maj))) < 1e-6) TX(c, F(v, maj < 1 ? 1 : 0), x - tw / 2 - 4, ty, {size:12, color:INK, weight:700, align:"right"}); }
+  TX(c, "N", x - tw / 2 - 4, yT - 2, {size:12, color:INK, weight:800, align:"right"});
+  g.fillStyle = P.red; g.fillRect(x - tw / 2 + 2, y0 + e - 1.5, tw - 4, 3);
+  g.fillStyle = "#8a95a3"; g.fillRect(x - 1.5, y0 + e, 3, Lt - 12);
+  g.save(); g.strokeStyle = "#5b6576"; g.lineWidth = 2; g.beginPath(); g.arc(x, yT + Lt + e + 4, 4, -Math.PI * 0.1, Math.PI * 1.1); g.stroke(); g.restore();
+}
+function cylinder(c, x, yt, w, h, dense){
+  var g = c.ctx, ry = w * 0.15, col = dense ? ["#f3f5f8", "#aab4c1", "#677284"] : ["#f2dcb4", "#cfa268", "#94683a"];
+  g.fillStyle = lg(g, x - w / 2, 0, x + w / 2, 0, [[0, col[2]], [0.3, col[1]], [0.45, col[0]], [0.65, col[1]], [1, col[2]]]);
+  g.beginPath(); g.moveTo(x - w / 2, yt); g.lineTo(x - w / 2, yt + h); g.ellipse(x, yt + h, w / 2, ry, 0, Math.PI, 0, true); g.lineTo(x + w / 2, yt); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(20,25,35,.35)"; g.lineWidth = 1; g.stroke();
+  g.beginPath(); g.ellipse(x, yt, w / 2, ry, 0, 0, PI2); g.fillStyle = lg(g, x - w / 2, yt - ry, x + w / 2, yt + ry, [[0, col[0]], [1, col[1]]]); g.fill(); g.stroke();
+  g.strokeStyle = "#4b5568"; g.lineWidth = 2; g.beginPath(); g.arc(x, yt - 3, 3.5, Math.PI, 0); g.stroke();
+}
+return function(k, S){
+  var c = mkc(k, 1.0, 1.45);
+  var st = {auto:true, t:0, ph:0, cyc:0, drag:null, geo:{}};
+  function user(){ st.auto = false; }
+  var m = k.slider("Masse de l'objet", 50, 1000, 50, 200, "g", user);
+  var v = k.slider("Volume de l'objet", 20, 500, 10, 150, "cm³", user);
+  var lq = k.select("Liquide", LQ, "1.00", user);
+  var im = k.slider("Immersion de l'objet", 0, 100, 5, 0, "%", user);
+  k.button("▶ Démonstration", function(){ st.auto = true; st.ph = 0; st.cyc = 0; m.set(200); v.set(150); lq.set("1.00"); im.set(0); }, true);
+  var ro = k.readouts(["Masse volumique de l'objet", "Poussée Π", "Lecture du dynamomètre", "Lâché, il…"]);
+  var nt = k.note("", "");
+  var OBJ = [[200, 150], [100, 200]];
+  c.cv.style.touchAction = "pan-y";
+  c.pointer(function(ty, p){
+    var q = st.geo; if (!q.ox) return;
+    var on = Math.abs(p.x - q.ox) < q.ow / 2 + 26 && p.y > q.oy - 40 && p.y < q.oy + q.oh + 20;
+    if (ty === "move"){ c.cv.style.cursor = on ? "ns-resize" : "default"; return; }
+    if (ty === "down"){ st.drag = on ? {y:p.y, f0:im.value} : null; if (st.drag) user(); }
+    if ((ty === "down" || ty === "drag") && st.drag){ im.set(clamp(Math.round((st.drag.f0 + (p.y - st.drag.y) / q.oh * 100) / 5) * 5, 0, 100)); k.redraw(); }
+    if (ty === "up") st.drag = null;
   });
-});
+  var lp = k.loop(function(dt){
+    st.t += dt;
+    if (st.auto){ st.ph += dt; var T0 = 10, p = st.ph % T0, fr = p < 1 ? 0 : p < 5 ? ease((p - 1) / 4) : p < 6.5 ? 1 : p < 9.5 ? 1 - ease((p - 6.5) / 3) : 0;
+      var cy = Math.floor(st.ph / T0) % OBJ.length; if (cy !== st.cyc){ st.cyc = cy; m.set(OBJ[cy][0]); v.set(OBJ[cy][1]); }
+      im.set(Math.round(fr * 100)); }
+    k.redraw();
+  });
+  lp.play();
+  k.draw(function(){
+    var W = c.W, H = c.H, g = c.ctx, mob = W < 500, fs = mob ? 13 : 14;
+    var rl = +lq.value, M = m.value, V = v.value, rho = M / V, Pw = M / 1000 * G, fr = im.value / 100;
+    var floats = rho < rl - 1e-9, neutral = Math.abs(rho - rl) <= 1e-9, feq = floats ? rho / rl : 1, fa = Math.min(fr, feq), slack = floats && fr > feq + 1e-9;
+    var Vim = V * fa, Pi = rl * Vim * G / 1000, PiFull = rl * V * G / 1000;
+    /* valeurs affichées : P et Π arrondis au centième, lecture = P − Π calculée avec ces valeurs arrondies */
+    var Pr = rnd(Pw, 2), Pir = rnd(Pi, 2), Tr = slack ? 0 : Math.max(0, rnd(Pr - Pir, 2)), Tn = slack ? 0 : Math.max(0, Pw - Pi);
+    var Dc = Math.cbrt(V / (0.3 * Math.PI)), Hc = 1.2 * Dc, lvl = (V0 + Vim) / AB, yb = lvl - fa * Hc;
+    paper(c, true, 30);
+    /* cartouche */
+    var ch = mob ? 68 : 66; card(c, 10, 10, W - 20, ch);
+    TX(c, "lecture = " + F(Tr, 2) + " N", 24, 10 + 25, {size:mob ? 21 : 24, color:P.violet, weight:900, align:"left"});
+    TX(c, "Π = " + F(Pir, 2) + " N", W - 24, 10 + 25, {size:mob ? 15 : 17, color:P.green, weight:900, align:"right"});
+    var vd = F(Vim, Math.abs(Vim - Math.round(Vim)) > 0.01 ? 1 : 0);
+    TX(c, "P = " + F(Pr, 2) + " N · liquide déplacé : " + vd + " mL", 24, 10 + ch - 15, {size:mob ? 12 : 13, color:INK, weight:800, align:"left"});
+    /* grande phrase (sobre) */
+    var phr, pc = INK;
+    if (fa < 0.004){ phr = "hors du liquide : lecture = poids P"; pc = MUTED; }
+    else if (slack){ phr = "il flotte : le fil est détendu, lecture = 0"; pc = P.green; }
+    else if (neutral){ phr = fa > 0.995 ? "lâché, il resterait entre deux eaux" : "plus il s'enfonce, plus Π augmente"; pc = fa > 0.995 ? P.acc : INK; }
+    else if (floats){ phr = "ρ objet < ρ liquide : lâché, il flotterait"; pc = P.green; }
+    else { phr = fa > 0.995 ? "ρ objet > ρ liquide : lâché, il coulerait" : "plus il s'enfonce, plus Π augmente"; pc = fa > 0.995 ? "#a33a17" : INK; }
+    TX(c, phr, W / 2, 10 + ch + 20, {size:mob ? 14 : 16, color:pc, weight:900});
+    /* géométrie : échelle fixe (le bécher ne change pas de taille) */
+    var top = 10 + ch + 42, benchY = H - 24, Lt = Math.round(H * 0.17), sl = Lt - 24, tw = mob ? 20 : 22, BH = 15.6, thr = Math.max(1.2, BH + 0.6 - (V0 + V) / AB);
+    var s = Math.min(W * (mob ? 0.5 : 0.4) / 14, (benchY - top - Lt - 22 - sl) / 22.4), bx = W * 0.5, bw = 13 * s, bh = BH * s, bTop = benchY - bh, Y = function(cm){ return benchY - 3 - cm * s; };
+    /* paillasse */
+    g.fillStyle = lg(g, 0, benchY, 0, H, [[0, "#c9d1dc"], [1, "#b4bfcc"]]); g.fillRect(0, benchY, W, H - benchY); g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(0, benchY, W, 1.5);
+    /* dynamomètre : calibre adapté au poids */
+    var RG = [[1, 0.2], [2.5, 0.5], [5, 1], [10, 2]], rg = RG[3]; for (var i = 0; i < RG.length; i++) if (RG[i][0] >= Pw - 1e-9){ rg = RG[i]; break; }
+    var e = Tn / rg[0] * sl, objTop = Y(yb + Hc), hookY = objTop - thr * s, hookDrop = slack ? (fr - feq) * Hc * s : 0, yT = hookY + hookDrop - Lt - 8 - e, armY = yT - 10;
+    /* potence */
+    var rx = Math.max(16, bx - bw / 2 - 60);
+    g.save(); g.fillStyle = "rgba(15,27,45,.12)"; g.beginPath(); g.ellipse(rx + 14, benchY + 2, 44, 4, 0, 0, PI2); g.fill(); g.restore();
+    rr(g, rx - 26, benchY - 9, 80, 9, 3); g.fillStyle = lg(g, 0, benchY - 9, 0, benchY, [[0, "#8a95a3"], [1, "#5b6576"]]); g.fill();
+    g.fillStyle = lg(g, rx - 3, 0, rx + 3, 0, [[0, "#9aa4b2"], [0.5, "#eef1f5"], [1, "#7d8796"]]); g.fillRect(rx - 3, top - 4, 6, benchY - top - 5);
+    g.fillStyle = lg(g, 0, armY - 3, 0, armY + 3, [[0, "#eef1f5"], [1, "#8a95a3"]]); g.fillRect(rx, armY - 3, bx - rx + 4, 6);
+    rr(g, rx - 8, armY - 8, 16, 16, 3); g.fillStyle = "#5b6576"; g.fill();
+    seg(g, [bx, armY], [bx, yT], 1.6, "#5b6576");
+    /* bécher : paroi arrière, liquide */
+    var ry = bw * 0.1, lx = bx - bw / 2, ly = Y(lvl), cl = liqCols(rl);
+    g.save(); g.fillStyle = "rgba(15,27,45,.12)"; g.beginPath(); g.ellipse(bx, benchY + 1, bw * 0.56, 5, 0, 0, PI2); g.fill(); g.restore();
+    g.fillStyle = "rgba(230,238,246,.5)"; g.beginPath(); g.moveTo(lx, bTop); g.lineTo(lx, benchY - ry); g.ellipse(bx, benchY - ry, bw / 2, ry, 0, Math.PI, 0, true); g.lineTo(lx + bw, bTop); g.closePath(); g.fill();
+    g.save(); g.beginPath(); g.moveTo(lx + 2, ly); g.lineTo(lx + 2, benchY - ry); g.ellipse(bx, benchY - ry, bw / 2 - 2, ry - 1, 0, Math.PI, 0, true); g.lineTo(lx + bw - 2, ly); g.closePath();
+    g.fillStyle = lg(g, 0, ly, 0, benchY, [[0, alpha(cl[0], 0.75)], [1, alpha(cl[1], 0.75)]]); g.fill(); g.restore();
+    /* objet (fil puis cylindre), partie immergée teintée */
+    var ow = Dc * s, oh = Hc * s, oy = objTop;
+    st.geo = {ox:bx, ow:ow, oy:oy, oh:oh};
+    g.save(); g.strokeStyle = "#4b5568"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, oy - 6); var hy = yT + Lt + e + 8; if (slack) g.quadraticCurveTo(bx + 12, (oy - 6 + hy) / 2, bx, hy); else g.lineTo(bx, hy); g.stroke(); g.restore();
+    cylinder(c, bx, oy, ow, oh, rho > rl);
+    if (fa > 0){ g.save(); g.beginPath(); g.rect(bx - ow / 2 - 2, ly, ow + 4, oh + ow); g.clip(); g.fillStyle = liqRGBA(rl, 0.22); g.beginPath(); g.moveTo(bx - ow / 2, oy); g.lineTo(bx - ow / 2, oy + oh); g.ellipse(bx, oy + oh, ow / 2, ow * 0.15, 0, Math.PI, 0, true); g.lineTo(bx + ow / 2, oy); g.closePath(); g.fill(); g.restore(); }
+    /* surface, rides, paroi avant */
+    g.beginPath(); g.ellipse(bx, ly, bw / 2 - 2, ry * 0.9, 0, 0, PI2); g.fillStyle = alpha(cl[0], 0.55); g.fill(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1; g.stroke();
+    if (fa > 0 && fa < 0.999){ for (var w = 1; w <= 2; w++){ var ph = (st.t * 16 + w * 12) % 24, rad = Math.min(ow / 2 + ph, bw / 2 - 3); g.strokeStyle = "rgba(255,255,255," + (0.6 - ph / 40) + ")"; g.beginPath(); g.ellipse(bx, ly, rad, rad * 0.12, 0, 0, PI2); g.stroke(); } }
+    g.strokeStyle = "rgba(70,86,108,.8)"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(lx, bTop); g.lineTo(lx, benchY - ry); g.ellipse(bx, benchY - ry, bw / 2, ry, 0, Math.PI, 0, true); g.lineTo(lx + bw, bTop); g.stroke();
+    g.lineWidth = 1.3; g.beginPath(); g.ellipse(bx, bTop, bw / 2, ry, 0, 0, PI2); g.stroke();
+    g.fillStyle = lg(g, lx + 4, 0, lx + 14, 0, [[0, "rgba(255,255,255,0)"], [0.5, "rgba(255,255,255,.7)"], [1, "rgba(255,255,255,0)"]]); g.fillRect(lx + 4, bTop + 10, 10, bh - 30);
+    /* graduations (mL) côté gauche, à l'intérieur */
+    g.strokeStyle = "rgba(30,45,65,.7)"; g.lineWidth = 0.8;
+    for (var mL = 500; mL <= 2000; mL += 100){ var gy = Y(mL / AB), big = mL % 500 === 0; g.beginPath(); g.moveTo(lx + 1, gy); g.lineTo(lx + (big ? 11 : 6), gy); g.stroke(); if (big) TX(c, F(mL, 0), lx - 6, gy, {size:12, color:INK, weight:800, align:"right"}); }
+    TX(c, "mL", lx - 6, Y(2000 / AB) - 16, {size:12, color:INK, weight:800, align:"right"});
+    dyna(c, bx, yT, Lt, tw, e, rg[0], rg[1]);
+    TX(c, F(Tr, 2) + " N", bx + tw / 2 + 8, yT + 12 + e, {size:fs, color:P.violet, weight:900, align:"left", bg:"rgba(255,255,255,.94)"});
+    /* forces sur l'objet : même échelle ; étiquettes dans une colonne à droite du bécher */
+    var cyFull = Y((V0 + V) / AB - Hc / 2), kf = Math.min(H * 0.18 / Math.max(Pw, PiFull, 0.01), (benchY - 10 - cyFull) / Math.max(Pw, 0.01)), ocy = oy + oh / 2;
+    farrow(c, bx + 2, ocy, bx + 2, ocy + Pw * kf, P.red, 4, true);
+    if (Pi > 0.004) farrow(c, bx - 7, ocy, bx - 7, ocy - Pi * kf, P.green, 4, true);
+    if (Tn > 0.004) farrow(c, bx + 7, oy - 6, bx + 7, oy - 6 - Tn * kf, P.violet, 3.6, true);
+    disc(g, bx, ocy, 3.2, INK);
+    var colX = lx + bw + 12, labs = [];
+    labs.push({y:ocy + Pw * kf, ty:ocy + Pw * kf, x:bx + 2, s:"P = " + F(Pr, 2) + " N", col:P.red});
+    if (Pi > 0.004) labs.push({y:ocy - Pi * kf, ty:ocy - Pi * kf, x:bx - 7, s:"Π = " + F(Pir, 2) + " N", col:P.green});
+    if (Tn > 0.004) labs.push({y:oy - 6 - Tn * kf, ty:oy - 6 - Tn * kf, x:bx + 7, s:"T = " + F(Tr, 2) + " N", col:P.violet});
+    labs.sort(function(a2, b2){ return a2.y - b2.y; });
+    for (i = 1; i < labs.length; i++) if (labs[i].y < labs[i - 1].y + 36) labs[i].y = labs[i - 1].y + 36;
+    var over = labs.length ? labs[labs.length - 1].y - (benchY - 12) : 0; if (over > 0) labs.forEach(function(L){ L.y -= over; });
+    labs.forEach(function(L){ TX(c, L.s, colX, L.y, {size:fs, color:L.col, weight:800, align:"left", bg:"rgba(255,255,255,.94)"}); });
+    if (!st.drag) grip(c, bx + ow / 2 + 14, oy + oh * 0.3, P.violet, st.t);
+    var verd = neutral ? "reste entre deux eaux" : floats ? "flotte" : "coule";
+    ro.set(0, F(rho, 2) + " g/cm³"); ro.set(1, F(Pir, 2) + " N"); ro.set(2, F(Tr, 2) + " N"); ro.set(3, verd);
+    nt.set("Π = ρ<sub>liquide</sub>·V<sub>immergé</sub>·g = " + F(rl * 1000, 0) + " kg/m³ × " + vd + "·10⁻⁶ m³ × 9,8 = <b>" + F(Pir, 2) + " N</b> ; lecture = P − Π = " + F(Pr, 2) + " − " + F(Pir, 2) + " = <b>" + F(Tr, 2) + " N</b>" + (slack ? " (le fil est détendu : l'objet flotte, immergé à " + F(feq * 100, 0) + " %)" : "") + ". "
+      + (neutral ? "ρ objet = ρ liquide : lâché, il resterait <b>entre deux eaux</b>." : floats ? "ρ objet = " + F(rho, 2) + " &lt; ρ liquide = " + F(rl, 2) + " : lâché, il <b>flotterait</b>." : "ρ objet = " + F(rho, 2) + " &gt; ρ liquide = " + F(rl, 2) + " : même entièrement immergé, Π = " + F(rnd(PiFull, 2), 2) + " N &lt; P ; lâché, il <b>coulerait</b>. Ici, le fil le retient."), "ok");
+  });
+};
+})());
 
 /* ---------- 2 · Bateau en pâte à modeler ---------- */
 /* Modèle : 100 g de pâte (1,6 g/cm³ → 62,5 cm³). Coque = pavé à base carrée L×L, bords de hauteur H, parois fines.

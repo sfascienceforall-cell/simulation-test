@@ -1,5 +1,69 @@
 /* Physique 4e · chapitre 6 · Conservation et dégradation de l'énergie */
 (function(){
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){ ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 var G = 9.8;
 
 SFA.sim({
@@ -148,45 +212,130 @@ function cfWind(t, w){ return Math.min(0.95, Math.max(0.04, 0.32 + 0.2 * Math.si
 SFA.sim({
   id:"p4-c06-mix-electrique", ch:"c06", tag:"Jeu de rôle",
   titre:"Le mix électrique d'un pays sur 24 heures",
-  resume:"Combine nucléaire, éolien, solaire et gaz pour suivre la demande, sans déficit et avec peu de CO₂.",
-  but:"Règle les puissances installées et la saison. L'objectif : que la production couvre la demande (ligne noire) à chaque heure, avec le moins de CO₂.",
+  resume:"Un petit pays : centrales nucléaires, éoliennes, panneaux solaires et centrales à gaz doivent suivre, heure par heure, la demande, sans déficit et avec peu de CO₂.",
+  but:"Regarde la journée se tracer heure par heure : la production de chaque source s'empile, la courbe noire est la demande. Le solaire ne produit que de jour, l'éolien suit le vent, le gaz complète. Règle les puissances installées et la saison pour que la production couvre la demande à chaque heure, avec le moins de CO₂. Glisse sur le graphique pour choisir l'heure.",
   aRetenir:"L'électricité doit être produite au moment où elle est consommée. Le solaire et l'éolien dépendent du temps qu'il fait (intermittence) ; le nucléaire est stable ; le gaz est modulable mais émet du CO₂. Renouvelable ne veut pas dire disponible à toute heure.",
-  piege:"Une « puissance installée » n'est pas une production : un panneau solaire de 1 GW donne bien moins de 1 GW en moyenne (nuit, nuages, saison). Valeurs chiffrées : modèle pédagogique très simplifié, pas un pays réel.",
+  piege:"Une « puissance installée » n'est pas une production : un panneau solaire de 1 GW donne bien moins de 1 GW en moyenne (nuit, nuages, saison). Modèle pédagogique très simplifié, pas un pays réel. Émissions par kWh, ordres de grandeur sur le cycle de vie (GIEC, 2014) : environ 12 g de CO₂ pour le nucléaire et l'éolien, 40 g pour le solaire ; environ 490 g pour une centrale à gaz.",
   build:function(k,S){
-    var c = k.canvas(300);
-    var sea = k.seg("Saison", [[0,"Été"],[1,"Hiver"]], 0);
-    var nuc = k.slider("Nucléaire installé", 0, 6, 0.5, 2, "GW");
-    var sol = k.slider("Solaire installé", 0, 10, 0.5, 4, "GW");
-    var win = k.slider("Éolien installé", 0, 10, 0.5, 4, "GW");
-    var gaz = k.slider("Gaz (centrales modulables)", 0, 12, 1, 8, "GW");
+    var D = LABC, c = k.canvas(460);
+    D.adapt(c, function(w){ return w < 460 ? Math.min(600, Math.round(w * 1.36)) : Math.round(w * 0.84); });
+    function stop(){ demo.stop(); }
+    var sea = k.seg("Saison", [[0,"Été"],[1,"Hiver"]], 0, stop);
+    var nuc = k.slider("Nucléaire installé", 0, 6, 0.5, 2, "GW", stop);
+    var sol = k.slider("Solaire installé", 0, 10, 0.5, 4, "GW", stop);
+    var win = k.slider("Éolien installé", 0, 10, 0.5, 4, "GW", stop);
+    var gaz = k.slider("Gaz (centrales modulables)", 0, 12, 1, 8, "GW", stop);
+    var demo = D.demo(k, function(){ st.day = 0; sea.set(0); st.t = 6; });
     var ro = k.readouts(["Part renouvelable utilisée", "Part sans gaz", "CO₂ émis sur 24 h", "Énergie manquante", "Surplus perdu"]);
     var nt = k.note("", "");
-    k.draw(function(){
-      var P = SFA.draw.palette, w = +sea.value, i, tot = {n:0, s:0, w:0, g:0, d:0, def:0, sur:0};
-      var rows = [], ymax = 14;
-      for (i = 0; i < 24; i++){
-        var t = i + 0.5, D = demand(t, w), N = nuc.value * 0.9, Sn = sol.value * cfSol(t, w), W = win.value * cfWind(t, w), nf = N + Sn + W;
-        var Gg = Math.min(Math.max(D - nf, 0), gaz.value), def = Math.max(0, D - nf - Gg), sur = Math.max(0, nf - D);
-        rows.push({D:D, N:N, S:Sn, W:W, G:Gg, def:def, sur:sur});
-        tot.n += N; tot.s += Sn; tot.w += W; tot.g += Gg; tot.d += D; tot.def += def; tot.sur += sur;
-        ymax = Math.max(ymax, D + 1, N + Sn + W + Gg);
+    var SRC = [["n", "nucléaire", "#6b55c9"], ["w", "éolien", "#1b8f8f"], ["s", "solaire", "#e3a21a"], ["g", "gaz", "#8d97a5"]];
+    var st = {t:6, T:0, hold:0, scrub:false, day:0, touched:false}, G = null;
+    c.pointer(function(type, p){
+      if (!G) return;
+      var on = p.x >= G.L - 8 && p.x <= G.R + 8 && p.y >= G.T - 20 && p.y <= G.B + 22;
+      if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
+      if (type === "down" && on){ st.scrub = true; st.touched = true; demo.stop(); }
+      if ((type === "down" || type === "drag") && st.scrub){ st.t = D.clamp((p.x - G.L) / (G.R - G.L) * 24, 0, 23.99); st.hold = 4; render(); }
+      if (type === "up") st.scrub = false;
+    });
+    function model(){
+      var w = +sea.value, rows = [], tot = {n:0, s:0, w:0, g:0, d:0, def:0, sur:0}, ymax = 14;
+      for (var i = 0; i < 24; i++){
+        var t = i + 0.5, Dm = demand(t, w), N = nuc.value * 0.9, Sn = sol.value * cfSol(t, w), W = win.value * cfWind(t, w), nf = N + Sn + W;
+        var Gg = Math.min(Math.max(Dm - nf, 0), gaz.value), def = Math.max(0, Dm - nf - Gg), sur = Math.max(0, nf - Dm);
+        rows.push({D:Dm, n:N, s:Sn, w:W, g:Gg, def:def, sur:sur});
+        tot.n += N; tot.s += Sn; tot.w += W; tot.g += Gg; tot.d += Dm; tot.def += def; tot.sur += sur;
+        ymax = Math.max(ymax, Dm + 1, N + Sn + W + Gg);
       }
-      c.clear(); var ax = S.draw.axes(c, {x0:0, x1:24, y0:0, y1:Math.ceil(ymax / 2) * 2, xl:"heure", yl:"GW", stepX:4, stepY:2, t:26});
-      var bw = (ax.R - ax.L) / 24, ctx = c.ctx;
-      rows.forEach(function(r, j){
-        var x = ax.X(j), y = 0, parts = [[r.N, P.violet], [r.W, P.teal], [r.S, P.amber], [r.G, "#8a95a3"]];
-        parts.forEach(function(p){ ctx.fillStyle = p[1]; ctx.fillRect(x + 1, ax.Y(y + p[0]), bw - 2, ax.Y(y) - ax.Y(y + p[0])); y += p[0]; });
-        if (r.def > 0){ ctx.fillStyle = "rgba(180,35,24,.55)"; ctx.fillRect(x + 1, ax.Y(r.D), bw - 2, ax.Y(y) - ax.Y(r.D)); }
-        if (r.sur > 0){ ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + 1, ax.Y(y), bw - 2, ax.Y(r.D) - ax.Y(y)); ctx.fillRect(x + 1, ax.Y(y), bw - 2, 0); }
-      });
-      ctx.save(); ctx.strokeStyle = "#0f1b2d"; ctx.lineWidth = 3; ctx.beginPath(); rows.forEach(function(r, j){ var x = ax.X(j) + bw / 2; if (j) ctx.lineTo(x, ax.Y(r.D)); else ctx.moveTo(x, ax.Y(r.D)); }); ctx.stroke(); ctx.restore();
-      var key = [["demande", "#0f1b2d"], ["nucléaire", P.violet], ["éolien", P.teal], ["solaire", P.amber], ["gaz", "#8a95a3"]];
-      key.forEach(function(q, j){ ctx.fillStyle = q[1]; ctx.fillRect(ax.L + 8 + j * 64, 6, 10, 10); SFA.draw.text(c, q[0], ax.L + 22 + j * 64, 11, {size:12, color:"#2c3a4e", align:"left"}); });
-      var co2 = (tot.g * 0.4 + tot.s * 0.04 + tot.w * 0.012 + tot.n * 0.012);   /* GWh × t/MWh = kt */
+      return {rows:rows, tot:tot, ymax:ymax};
+    }
+    function hatch(ctx, x, y, w, h, col){ if (h <= 0.5 || w <= 0.5) return; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = D.rgba(col, 0.14); ctx.fillRect(x, y, w, h); ctx.strokeStyle = D.rgba(col, 0.75); ctx.lineWidth = 1.2; ctx.beginPath(); for (var q = -h; q < w + h; q += 5){ ctx.moveTo(x + q, y + h); ctx.lineTo(x + q + h, y); } ctx.stroke(); ctx.restore(); }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, w = +sea.value, M = model(), rows = M.rows, tot = M.tot, i;
+      var tc = st.t, hi = Math.min(23, Math.floor(tc)), r0 = rows[hi];
+      c.clear(); D.paper(ctx, W, H);
+      /* carte du haut : l'heure, la demande, l'état */
+      var hh = Math.floor(tc), mn = Math.floor((tc - hh) * 6) * 10, hTxt = hh + " h " + (mn < 10 ? "0" : "") + mn;
+      /* arrondis au dixième répartis (plus grands restes) pour que les parts affichées tombent juste sur le total affiché */
+      function share(vals, total){ var t = Math.round(total * 10), fl = vals.map(function(v){ return Math.floor(v * 10 + 1e-9); }), rest = t - fl.reduce(function(x, y){ return x + y; }, 0), ord = vals.map(function(v, j){ return [v * 10 - fl[j], j]; }).sort(function(p, q){ return q[0] - p[0]; }); for (var j = 0; j < ord.length && rest > 0; j++, rest--) fl[ord[j][1]]++; for (j = ord.length - 1; j >= 0 && rest < 0; j--, rest++) if (fl[ord[j][1]] > 0) fl[ord[j][1]]--; return fl.map(function(x){ return x / 10; }); }
+      var dR = Math.round(r0.D * 10) / 10, defic = r0.def > 0.05, surp = r0.sur > 0.05, RV = {}, sh;
+      if (defic){ sh = share([r0.n, r0.w, r0.s, r0.g, r0.def], dR); RV.def = sh[4]; }
+      else if (surp){ sh = share([r0.n, r0.w, r0.s, r0.g], r0.n + r0.w + r0.s + r0.g); }
+      else sh = share([r0.n, r0.w, r0.s, r0.g], dR);
+      RV.n = sh[0]; RV.w = sh[1]; RV.s = sh[2]; RV.g = sh[3]; RV.prod = Math.round((RV.n + RV.w + RV.s + RV.g) * 10) / 10; RV.sur = surp ? Math.round((RV.prod - dR) * 10) / 10 : 0;
+      var short = r0.def > 0.05, stTxt = short ? "il manque " + S.fmt(RV.def, 1) + " GW" : surp ? "surplus " + S.fmt(RV.sur, 1) + " GW" : "production = demande";
+      var stC = short ? "#b42318" : r0.sur > 0.05 ? "#9a6200" : D.GREEN, cardH = mob ? 62 : 60;
+      D.head(ctx, 10, 10, W - 20, cardH, hTxt, (w ? "hiver" : "été") + " · demande " + S.fmt(dR, 1) + " GW", {bs:mob ? 22 : 24});
+      D.T(ctx, stTxt, W - 26, 10 + cardH / 2, {s:mob ? 14 : 16, w:800, a:"right", c:stC});
+      /* zone du graphique */
+      var colW = mob ? 0 : 150, L = 44, R = W - 16 - colW, T = 10 + cardH + 34, B = mob ? H - 160 : H - 46;
+      G = {L:L, R:R, T:T, B:B};
+      var ym = Math.ceil(M.ymax / 2) * 2, step = ym > 16 ? 4 : 2;
+      function X(h){ return L + h / 24 * (R - L); } function Y(v){ return B - v / ym * (B - T); }
+      ctx.strokeStyle = "#edf0f4"; ctx.lineWidth = 1; ctx.beginPath();
+      for (var v = step; v <= ym; v += step){ ctx.moveTo(L, Math.round(Y(v)) + 0.5); ctx.lineTo(R, Math.round(Y(v)) + 0.5); }
+      for (var h6 = 6; h6 < 24; h6 += 6){ ctx.moveTo(Math.round(X(h6)) + 0.5, T); ctx.lineTo(Math.round(X(h6)) + 0.5, B); } ctx.stroke();
+      for (v = 0; v <= ym; v += step) D.T(ctx, String(v), L - 7, Y(v), {s:11, w:700, c:D.MUT, a:"right"});
+      D.T(ctx, "puissance (GW)", L - 34, T - 18, {s:12, w:800, c:D.MUT, a:"left"});
+      /* barres empilées heure par heure : tracées jusqu'à l'heure affichée, à peine visibles ensuite */
+      var bw = (R - L) / 24, clipX = X(tc);
+      [[0, clipX, 1], [clipX, R + 1, 0.16]].forEach(function(pass){
+        ctx.save(); ctx.beginPath(); ctx.rect(pass[0], T - 4, pass[1] - pass[0], B - T + 4); ctx.clip(); ctx.globalAlpha = pass[2];
+        rows.forEach(function(r, n){ var x = X(n), y = 0;
+          SRC.forEach(function(s){ var val = r[s[0]]; if (val <= 0) return; ctx.fillStyle = s[2]; ctx.fillRect(x, Y(y + val), bw + 0.4, Y(y) - Y(y + val)); y += val; });
+          if (r.def > 0.01 && pass[2] === 1) hatch(ctx, x, Y(r.D), bw, Y(y) - Y(r.D), "#c0321d"); });
+        ctx.restore(); });
+      /* séparations fines entre les heures, pour lire les marches */
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = 1; i < 24; i++){ if (X(i) > clipX) break; ctx.moveTo(Math.round(X(i)) + 0.5, B); ctx.lineTo(Math.round(X(i)) + 0.5, Y(rows[i].n + rows[i].s + rows[i].w + rows[i].g)); } ctx.stroke();
+      /* courbe de la demande */
+      var pts = []; for (i = 0; i <= 96; i++){ var tt = i / 4; pts.push([X(tt), Y(demand(tt, w))]); }
+      D.line(ctx, pts, "#ffffff", 6); D.line(ctx, pts, D.INK, 3);
+      ctx.strokeStyle = D.LINE; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.moveTo(L - 0.5, T - 6); ctx.lineTo(L - 0.5, B); ctx.stroke();
+      /* bande jour / nuit sous l'axe */
+      var rise = w ? 8.5 : 5.5, set = w ? 16.5 : 21.5, by = B + 4, bh = 7;
+      for (i = 0; i < 48; i++){ var t0 = i / 2, dl = D.clamp(Math.min(t0 + 0.25 - rise, set - t0 - 0.25) / 1.2 + 0.5, 0, 1); ctx.fillStyle = "rgb(" + [Math.round(48 + 200 * dl), Math.round(62 + 170 * dl), Math.round(92 + 60 * dl)].join(",") + ")"; ctx.fillRect(X(t0), by, (R - L) / 48 + 0.4, bh); }
+      [0, 6, 12, 18, 24].forEach(function(hq){ D.T(ctx, hq + " h", X(hq), by + bh + 10, {s:11, w:700, c:D.MUT, a:hq === 0 ? "left" : hq === 24 ? "right" : "center"}); });
+      /* curseur de l'heure */
+      var cx = X(tc), dY = Y(demand(tc, w));
+      ctx.strokeStyle = D.INK; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(cx, T - 8); ctx.lineTo(cx, B); ctx.stroke(); ctx.setLineDash([]);
+      D.grip(ctx, cx, T - 12, D.INK, 6);
+      D.glow(ctx, cx, dY, 13, "#ffffff", 0.9); D.ball(ctx, cx, dY, 5, D.INK);
+      if (!demo.on && !st.touched) D.tag(ctx, "glisse sur le graphique pour changer l'heure", (L + R) / 2, T + 12, {s:12, c:D.MUT});
+      /* colonne (ou ligne) de l'instant : la production de chaque source à cette heure */
+      var prod = r0.n + r0.s + r0.w + r0.g;
+      if (!mob){
+        var x0 = W - colW + 4, x1 = W - 14, bx = x0, bww = 26, sc = (B - T) / ym;
+        var y = B; SRC.forEach(function(s){ var val = r0[s[0]]; if (val <= 0) return; ctx.fillStyle = s[2]; ctx.fillRect(bx, y - val * sc, bww, val * sc); y -= val * sc; });
+        if (r0.def > 0.01) hatch(ctx, bx, B - r0.D * sc, bww, r0.def * sc, "#c0321d");
+        ctx.strokeStyle = D.INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx - 5, B - r0.D * sc); ctx.lineTo(bx + bww + 5, B - r0.D * sc); ctx.stroke();
+        D.T(ctx, "à " + hTxt, bx, T - 18, {s:12, w:800, c:D.MUT, a:"left"});
+        var ly = T + 6, lx = bx + bww + 12;
+        SRC.slice().reverse().forEach(function(s){ ctx.fillStyle = s[2]; D.rr(ctx, lx, ly - 5, 10, 10, 2); ctx.fill(); D.T(ctx, s[1], lx + 15, ly, {s:12, w:700, c:D.MUT, a:"left"}); D.T(ctx, S.fmt(RV[s[0]], 1) + " GW", lx + 15, ly + 15, {s:13, w:800, a:"left"}); ly += 38; });
+        ctx.strokeStyle = D.INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, ly - 2); ctx.lineTo(lx + 10, ly - 2); ctx.stroke(); D.T(ctx, "demande", lx + 15, ly - 2, {s:12, w:700, c:D.MUT, a:"left"}); D.T(ctx, S.fmt(dR, 1) + " GW", lx + 15, ly + 13, {s:13, w:800, a:"left"});
+        if (short){ hatch(ctx, lx, ly + 30, 10, 10, "#c0321d"); D.T(ctx, "manque", lx + 15, ly + 35, {s:12, w:700, c:"#b42318", a:"left"}); D.T(ctx, S.fmt(RV.def, 1) + " GW", lx + 15, ly + 50, {s:13, w:800, c:"#b42318", a:"left"}); }
+      } else {
+        var ry = B + 52, rx0 = 16, rx1 = W - 16, scx = (rx1 - rx0) / Math.max(prod, r0.D, 1) / 1.02, xx = rx0;
+        D.T(ctx, "à " + hTxt + " : production " + S.fmt(RV.prod, 1) + " GW", rx0, ry - 9, {s:12, w:800, c:D.MUT, a:"left"});
+        SRC.forEach(function(s){ var val = r0[s[0]]; if (val <= 0) return; ctx.fillStyle = s[2]; ctx.fillRect(xx, ry, val * scx, 16); xx += val * scx; });
+        if (r0.def > 0.01) hatch(ctx, xx, ry, r0.def * scx, 16, "#c0321d");
+        ctx.strokeStyle = D.INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(rx0 + r0.D * scx, ry - 4); ctx.lineTo(rx0 + r0.D * scx, ry + 20); ctx.stroke();
+        SRC.forEach(function(s, j){ var cxL = rx0 + (j % 2) * (W - 32) / 2, cyL = ry + 36 + Math.floor(j / 2) * 22; ctx.fillStyle = s[2]; D.rr(ctx, cxL, cyL - 5, 10, 10, 2); ctx.fill(); D.T(ctx, s[1] + " " + S.fmt(RV[s[0]], 1) + " GW", cxL + 15, cyL, {s:12, w:700, a:"left"}); });
+        ctx.strokeStyle = D.INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(rx0, ry + 80); ctx.lineTo(rx0 + 10, ry + 80); ctx.stroke(); D.T(ctx, "demande " + S.fmt(dR, 1) + " GW" + (short ? " · il manque " + S.fmt(RV.def, 1) + " GW" : surp ? " · surplus " + S.fmt(RV.sur, 1) + " GW" : ""), rx0 + 15, ry + 80, {s:12, w:700, a:"left"});
+      }
+      /* bilan de la journée */
+      var co2 = (tot.g * 0.49 + tot.s * 0.04 + tot.w * 0.012 + tot.n * 0.012);   /* GWh × t/MWh = kt */
       ro.set(0, S.fmt(Math.max(0, (tot.s + tot.w) - tot.sur) / (tot.d - tot.def) * 100, 0) + " %"); ro.set(1, S.fmt((tot.d - tot.def - tot.g) / (tot.d - tot.def) * 100, 0) + " %");
       ro.set(2, S.fmt(co2, 1) + " kt"); ro.set(3, S.fmt(tot.def, 1) + " GWh"); ro.set(4, S.fmt(tot.sur, 1) + " GWh");
-      nt.set(tot.def > 0.05 ? "Déficit : il manque de la production à certaines heures (zones rouges). Ajoute des centrales modulables ou de la production stable." : tot.sur > 0.05 ? "Surplus : à certaines heures, la production non modulable dépasse la demande (zones claires) : cette énergie est perdue ou doit être stockée." : "La demande est couverte à chaque heure. Regarde maintenant le CO₂ : peux-tu le réduire ?", tot.def > 0.05 ? "warn" : "");
+      nt.set(tot.def > 0.05 ? "Déficit : à certaines heures, la production n'atteint pas la courbe noire (zones hachurées). Ajoute des centrales modulables ou de la production stable." : tot.sur > 0.05 ? "Surplus : à certaines heures, la production non modulable dépasse la demande : cette énergie est perdue ou doit être stockée." : "La demande est couverte à chaque heure. Regarde maintenant le CO₂ émis sur 24 h : peux-tu le réduire sans créer de déficit ?", tot.def > 0.05 ? "warn" : "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (st.hold > 0){ if (!st.scrub) st.hold -= dt; }
+      else { st.t += dt * 1.2; if (st.t >= 24){ st.t -= 24; st.day++; if (demo.on) sea.set(st.day % 2); } }
+      render();
     });
+    lp.play();
   }
 });
 

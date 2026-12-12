@@ -1,5 +1,69 @@
 /* Physique 4e · chapitre 8 · Réflexion de la lumière */
 (function(){
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){ ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 var D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
 /* nombre d'images par deux miroirs plans (exploration par réflexions successives) ; sert aussi aux tests */
@@ -16,7 +80,7 @@ function mirrorImages(thetaDeg, ox, oy){
       if (m[1] === cur.last) return;
       if (!front(cur.p, m[0])) return;
       var q = refl(cur.p, m[0]);
-      if (!known(q)){ var it = {p:q, last:m[1], n:cur.n + 1, a:refl(cur.a, m[0]), b:refl(cur.b, m[0])}; imgs.push(it); queue.push(it); }
+      if (!known(q)){ var it = {p:q, last:m[1], n:cur.n + 1, a:refl(cur.a, m[0]), b:refl(cur.b, m[0]), par:cur}; imgs.push(it); queue.push(it); }
     });
   }
   return imgs;
@@ -154,63 +218,147 @@ SFA.sim({
 SFA.sim({
   id:"p4-c08-deux-miroirs", ch:"c08", tag:"Kaléidoscope",
   titre:"Deux miroirs à angle : combien d'images ?",
-  resume:"Plus l'angle entre deux miroirs est petit, plus on voit d'images : N = 360°/θ − 1.",
-  but:"Choisis l'angle entre les miroirs, puis glisse le drapeau rouge entre eux. Compte les images : le nombre ne dépend pas de la position de l'objet. Le fanion change de côté à chaque réflexion.",
+  resume:"Deux miroirs vus de dessus, avec un objet en forme de lettre F entre eux : plus l'angle entre eux est petit, plus il y a d'images. N = 360°/θ − 1.",
+  but:"Vue de dessus : deux miroirs verticaux réunis par une charnière, un objet en forme de lettre F entre eux. Choisis l'angle θ et compte les images. Glisse le F : le nombre d'images ne change pas. Glisse l'œil, ou touche une image, pour voir le trajet de la lumière qui la fait voir : rayon incident en noir, rayons réfléchis en vert pointillé. Le F est retourné (écrit à l'envers) après un nombre impair de réflexions, remis à l'endroit après un nombre pair.",
   aRetenir:"Pour deux miroirs plans faisant un angle θ avec 360°/θ entier pair, il se forme N = 360°/θ − 1 images, quelle que soit la position de l'objet. θ = 90° : 3 images ; 60° : 5 ; 45° : 7. Parallèles (θ → 0) : une infinité d'images. À θ = 180° (un seul miroir plan) : 1 image.",
-  piege:"Chaque image est l'image d'une image : elle est obtenue par réflexions successives. Si 360°/θ est impair (120°, 72°…), le nombre d'images dépend de la position de l'objet. Les images « de rang élevé » sont tournées ou retournées (une réflexion inverse l'orientation, deux la rétablissent). Toutes les images et l'objet sont sur un même cercle centré sur l'arête.",
+  piege:"Chaque image est l'image d'une image : elle est obtenue par réflexions successives. Si 360°/θ est impair (120°, 72°…), le nombre d'images dépend de la position de l'objet. Les images « de rang élevé » sont retournées ou non : une réflexion inverse la gauche et la droite (le F est écrit à l'envers), deux la rétablissent. Toutes les images et l'objet sont sur un même cercle centré sur l'arête des miroirs. Le schéma montre où se trouvent les images, derrière les miroirs ; l'œil les voit dans les miroirs.",
   build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.9, 1.0), st = {r:0.55, a:0.5, hint:true};
-    var th = k.select("Angle θ entre les miroirs", [[180,"180° (un seul miroir)"],[90,"90°"],[60,"60°"],[45,"45°"],[36,"36°"],[30,"30°"]], 90);
+    var D = LABC, c = k.canvas(470);
+    D.adapt(c, function(w){ return w < 460 ? Math.min(580, Math.round(w * 1.36)) : Math.round(w * 0.92); });
+    var th = k.select("Angle θ entre les miroirs", [[180,"180° (un seul miroir)"],[90,"90°"],[60,"60°"],[45,"45°"],[36,"36°"],[30,"30°"]], 90, function(){ demo.stop(); });
+    var demo = D.demo(k, function(){ st.di = 0; st.dt = 0; th.set(90); });
     var ro = k.readouts(["Angle θ", "Images comptées", "360°/θ − 1"]);
     var nt = k.note("", "");
-    var cx0, cy0, Rc;
-    function geo(){ cx0 = c.W / 2; cy0 = c.H / 2; Rc = Math.min(c.W, c.H) / 2 - 16; }
-    c.pointer(function(type, p){
-      if (type === "up" || type === "move") return; geo(); st.hint = false; var T = +th.value, rot = -(T / 2) * D2R;
-      var vx = p.x - cx0, vy = p.y - cy0;
-      var ang = Math.atan2(-vy, vx) - rot, rr = Math.hypot(vx, vy) / Rc;
-      ang = Math.max(0.12 * T * D2R, Math.min(0.88 * T * D2R, ang)); rr = Math.max(0.15, Math.min(0.85, rr));
-      st.a = ang; st.r = rr; k.redraw();
-    });
-    function flag(x, y, a, b, col, al, s){   /* drapeau : mât a (direction), fanion b (côté) */
-      var ctx = c.ctx; ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-      var tx = x + a[0] * s, ty = y - a[1] * s, mx = x + a[0] * s * 0.5, my = y - a[1] * s * 0.5, bx = b[0] * s * 0.55, by = -b[1] * s * 0.55;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + bx, ty + by); ctx.lineTo(mx + bx * 0.2 + (tx - mx) * 0.1, my + by * 0.2 + (ty - my) * 0.1); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.2832); ctx.fill(); ctx.restore();
+    var st = {r:0.72, af:0.5, ta:90, er:0.9, ea:0.5, T:0, drag:null, di:0, dt:0, hi:0, ht:0, pick:false, hint:true}, SEQ = [90, 60, 45, 36, 30, 180], LM = 1.08, geo = null;
+    var ODD = "#1a5fa8", EVEN = "#b4530a", RAYG = "#0f8a5c";
+    function view(){
+      var W = c.W, H = c.H, mob = W < 460, top = 10 + (mob ? 62 : 60) + 6, bot = mob ? 62 : 32, sc = Math.min((W - 20) / 2.0, (H - top - bot) / 2.06);
+      return {W:W, H:H, mob:mob, top:top, bot:bot, sc:sc, cx:W / 2, cy:top + (H - top - bot) * 0.49};
     }
-    function reflV(v, n){ var d = v[0] * n[0] + v[1] * n[1]; return [v[0] - 2 * d * n[0], v[1] - 2 * d * n[1]]; }
-    k.draw(function(){
-      geo(); var T = +th.value, rot = -(T / 2) * D2R, ctx = c.ctx, ph = PX.phone(c);
-      st.a = Math.max(0.12 * T * D2R, Math.min(0.88 * T * D2R, st.a));
-      var ox = st.r * Math.cos(st.a), oy = st.r * Math.sin(st.a), imgs = mirrorImages(T, ox, oy);
-      function scr(p){ var x = p[0] * Math.cos(rot) - p[1] * Math.sin(rot), y = p[0] * Math.sin(rot) + p[1] * Math.cos(rot); return [cx0 + x * Rc, cy0 - y * Rc]; }
-      function dirScr(v){ return [v[0] * Math.cos(rot) - v[1] * Math.sin(rot), v[0] * Math.sin(rot) + v[1] * Math.cos(rot)]; }
-      c.clear();
-      PX.bg(c, "#f2f5fa", "#e1e8f2");
-      var n1 = [0, 1], n2 = [Math.sin(T * D2R), -Math.cos(T * D2R)];
-      ctx.strokeStyle = "#c9d3e0"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(cx0, cy0, st.r * Rc, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
-      if (T < 180){ ctx.fillStyle = "rgba(47,127,209,.07)"; var a1 = scr([1, 0]), a2 = scr([Math.cos(T * D2R), Math.sin(T * D2R)]); ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.closePath(); ctx.fill(); }
-      /* miroirs : verre + hachures à l'arrière */
-      [0, T * D2R].forEach(function(a, j){
-        var e = scr([Math.cos(a), Math.sin(a)]), vx = e[0] - cx0, vy = e[1] - cy0, L = Math.hypot(vx, vy), nx = -vy / L, ny = vx / L, sgn = j === 0 ? 1 : -1;
-        var sd = (T === 180 ? 1 : 1);
-        ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.2; ctx.beginPath(); for (var q = 8; q < L; q += 9){ ctx.moveTo(cx0 + vx * q / L, cy0 + vy * q / L); ctx.lineTo(cx0 + vx * q / L - nx * 7 * sgn * -1, cy0 + vy * q / L - ny * 7 * sgn * -1); } ctx.stroke();
-        S.draw.line(c, cx0, cy0, e[0], e[1], "#13233a", 4); S.draw.line(c, cx0, cy0, e[0], e[1], "#cfe3f2", 1.6);
-      });
-      /* angle */
-      if (T < 180){ ctx.strokeStyle = P.violet; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cx0, cy0, 26, -(rot + T * D2R), -rot, false); ctx.stroke(); var am = scr([Math.cos(T / 2 * D2R) * 0.2, Math.sin(T / 2 * D2R) * 0.2]); S.draw.label(c, T + "°", am[0], am[1], {color:P.violet, size:11.5}); }
-      /* images : fanion qui change de côté à chaque réflexion */
-      var sz = ph ? 19 : 25;
-      imgs.forEach(function(q, i){ var s = scr(q.p), a = dirScr(q.a), b = dirScr(q.b); flag(s[0], s[1], a, b, q.n % 2 ? P.acc : P.green, 0.8, sz); S.draw.label(c, String(i + 1), s[0] + 10, s[1] + 10, {color:"#fff", fill:q.n % 2 ? P.acc : P.green, size:10}); });
-      var so = scr([ox, oy]); flag(so[0], so[1], dirScr([0.2, 0.98]), dirScr([-0.98, 0.2]), P.red, 1, sz + 2);
-      S.draw.label(c, "objet", so[0] - 6, so[1] + 14, {color:P.red, size:11});
-      if (st.hint) S.draw.label(c, "glisse le drapeau rouge", c.W / 2, 16, {color:P.red, size:11.5});
-      S.draw.legend(c, [[P.red, "objet"], [P.acc, "1 réflexion (inversé)"], [P.green, "2 réflexions (rétabli)"]], 8, c.H - 70, {});
-      var N = 360 / T - 1;
-      ro.set(0, T + " °"); ro.set(1, imgs.length + " image" + (imgs.length > 1 ? "s" : "")); ro.set(2, S.fmt(N, 0));
-      nt.set(imgs.length === N ? "Le nombre d'images (" + imgs.length + ") est bien 360°/" + T + "° − 1 = " + N + ". Déplace l'objet : il ne change pas." : "Compte : " + imgs.length + ".", imgs.length === N ? "" : "warn");
+    function phi(T){ return -Math.PI / 2 - T / 2 * D2R; }
+    /* plan des miroirs (u, v) → écran ; miroir 1 le long de u, miroir 2 à l'angle T, ouverture vers le bas */
+    function P(V, u, v, T){ var f = phi(T), cf = Math.cos(f), sf = Math.sin(f); return [V.cx + (u * cf - v * sf) * V.sc, V.cy - (u * sf + v * cf) * V.sc]; }
+    function unP(V, x, y, T){ var f = -phi(T), X = (x - V.cx) / V.sc, Y = (V.cy - y) / V.sc; return [X * Math.cos(f) - Y * Math.sin(f), X * Math.sin(f) + Y * Math.cos(f)]; }
+    function polar(V, x, y, T){ var q = unP(V, x, y, T); return [Math.hypot(q[0], q[1]), Math.atan2(q[1], q[0])]; }
+    c.pointer(function(type, p){
+      var V = view(), T = st.ta;
+      if (!geo) return;
+      function near(q, r){ return q && Math.hypot(p.x - q[0], p.y - q[1]) < r; }
+      if (type === "move"){ c.cv.style.cursor = near(geo.o, 26) || near(geo.e, 26) ? "grab" : geo.imgs.some(function(q){ return near(q.s, 18); }) ? "pointer" : "default"; return; }
+      if (type === "down"){ demo.stop(); st.hint = false;
+        if (near(geo.o, 26)) st.drag = "o"; else if (near(geo.e, 26)) st.drag = "e";
+        else { var hitI = -1; geo.imgs.forEach(function(q, j){ if (near(q.s, 18)) hitI = j; }); if (hitI >= 0){ st.hi = hitI; st.pick = true; st.ht = 0; render(); } return; } }
+      if ((type === "down" || type === "drag") && st.drag){ var pr = polar(V, p.x, p.y, T), Tr = T * D2R, ang = pr[1];
+        if (ang < -Math.PI / 2) ang += 2 * Math.PI;
+        if (st.drag === "o"){ st.af = D.clamp(ang / Tr, 0.1, 0.9); st.r = D.clamp(pr[0], 0.25, 0.86); }
+        else { st.ea = D.clamp(ang / Tr, 0.08, 0.92); st.er = D.clamp(pr[0], 0.4, 0.98); }
+        render(); }
+      if (type === "up") st.drag = null;
     });
+    /* objet en forme de F : jambage selon A, barres selon B (vecteurs écran unitaires). Le passage plan → écran retourne l'axe vertical : on passe −b pour que l'objet soit un F lisible ; une réflexion l'écrit à l'envers */
+    function glyphF(ctx, x, y, A, B, s, col, ring, rw){
+      var h = 24 * s, cx = x - B[0] * h * 0.2, cy = y - B[1] * h * 0.2;
+      function pt(u, v){ return [cx + A[0] * u * h + B[0] * v * h, cy + A[1] * u * h + B[1] * v * h]; }
+      if (ring){ ctx.strokeStyle = ring; ctx.lineWidth = rw || 1.5; ctx.beginPath(); ctx.arc(x, y, 18 * s, 0, 6.2832); ctx.stroke(); }
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3.6 * s; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+      var p0 = pt(-0.5, 0), p1 = pt(0.5, 0), p2 = pt(0.5, 0.55), p3 = pt(0.02, 0), p4 = pt(0.02, 0.42);
+      ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.moveTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.stroke(); ctx.restore();
+    }
+    function unit(v){ var l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; }
+    function eye(ctx, x, y, ang){ ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = D.INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.quadraticCurveTo(0, -10, 12, 0); ctx.quadraticCurveTo(0, 10, -12, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = D.INK; ctx.beginPath(); ctx.arc(3.5, 0, 4.2, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(4.8, -1.4, 1.2, 0, 6.2832); ctx.fill(); ctx.restore(); }
+    /* trajet réel de la lumière pour une image : de l'œil vers l'image, on « déplie » les réflexions */
+    function rayPath(q, E, O, T){
+      var Tr = T * D2R, chain = [], cur = q; while (cur && cur.par){ chain.push(cur); cur = cur.par; }
+      var pts = [E], from = E;
+      for (var j = 0; j < chain.length; j++){
+        var I = chain[j], m = I.last, n = m === 0 ? [0, 1] : [Math.sin(Tr), -Math.cos(Tr)], dm = m === 0 ? [1, 0] : [Math.cos(Tr), Math.sin(Tr)];
+        var dx = I.p[0] - from[0], dy = I.p[1] - from[1], den = dx * n[0] + dy * n[1]; if (Math.abs(den) < 1e-9) return null;
+        var s = -(from[0] * n[0] + from[1] * n[1]) / den; if (s <= 1e-6 || s >= 1) return null;
+        var Pm = [from[0] + s * dx, from[1] + s * dy], along = Pm[0] * dm[0] + Pm[1] * dm[1]; if (along < 0.02 || along > LM) return null;
+        pts.push(Pm); from = Pm;
+      }
+      pts.push(O); return pts.reverse();   /* objet → miroirs → œil */
+    }
+    function render(){
+      var ctx = c.ctx, V = view(), W = V.W, H = V.H, T = st.ta, Tr = T * D2R, i;
+      var oa = st.af * Tr, ox = st.r * Math.cos(oa), oy = st.r * Math.sin(oa), raw = mirrorImages(T, ox, oy), imgs = [], settled = st.ta === +th.value;
+      var tol = 0.05 * st.r; raw.forEach(function(q){ if (Math.hypot(q.p[0] - ox, q.p[1] - oy) < tol) return; if (!imgs.some(function(z){ return Math.hypot(z.p[0] - q.p[0], z.p[1] - q.p[1]) < tol; })) imgs.push(q); });
+      var Nf = 360 / +th.value - 1, f = phi(T), s = D.clamp(Math.sqrt(5 / (imgs.length + 2)), 0.62, 1.05) * Math.min(1.45, V.sc / 125);
+      function rot(v){ return [v[0] * Math.cos(f) - v[1] * Math.sin(f), -(v[0] * Math.sin(f) + v[1] * Math.cos(f))]; }
+      c.clear(); D.bg(ctx, W, H, 22);
+      var O = P(V, 0, 0, T);
+      /* espace réel (entre les miroirs) légèrement teinté */
+      ctx.fillStyle = "rgba(255,248,232,.85)"; ctx.beginPath(); ctx.moveTo(O[0], O[1]); for (i = 0; i <= 30; i++){ var qa = P(V, LM * Math.cos(Tr * i / 30), LM * Math.sin(Tr * i / 30), T); ctx.lineTo(qa[0], qa[1]); } ctx.closePath(); ctx.fill();
+      /* cercle des images */
+      ctx.strokeStyle = "rgba(95,107,122,.55)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(O[0], O[1], st.r * V.sc, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+      /* images */
+      geo = {imgs:[], o:null, e:null};
+      if (st.hi >= imgs.length) st.hi = 0;
+      imgs.forEach(function(q, n){ var sp = P(V, q.p[0], q.p[1], T), col = q.n % 2 ? ODD : EVEN;
+        var bq = unit(rot(q.b)); glyphF(ctx, sp[0], sp[1], unit(rot(q.a)), [-bq[0], -bq[1]], s, col, col, n === st.hi && settled ? 3 : 1.5);
+        var rr = Math.hypot(q.p[0], q.p[1]) || 1, e = P(V, q.p[0] / rr * (st.r + 0.2), q.p[1] / rr * (st.r + 0.2), T);
+        D.T(ctx, String(q.n), e[0], e[1] + 0.5, {s:13, w:800, c:col, halo:"rgba(255,255,255,.9)"});
+        geo.imgs.push({s:sp, q:q}); });
+      /* miroirs : face réfléchissante vers l'intérieur, hachures au dos */
+      [0, Tr].forEach(function(am, j){
+        var A = P(V, 0, 0, T), B = P(V, LM * Math.cos(am), LM * Math.sin(am), T), nIn = j === 0 ? [0, 1] : [Math.sin(Tr), -Math.cos(Tr)];
+        var back = rot([-nIn[0], -nIn[1]]), bl = Math.hypot(back[0], back[1]) || 1, bx = back[0] / bl, by = back[1] / bl, L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+        ctx.strokeStyle = "rgba(19,35,58,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (var q = 8; q < L; q += 8){ var px = A[0] + ux * q, py = A[1] + uy * q; ctx.moveTo(px + bx * 2, py + by * 2); ctx.lineTo(px + bx * 9 - ux * 5, py + by * 9 - uy * 5); } ctx.stroke();
+        ctx.lineCap = "round"; ctx.strokeStyle = "#5a6b80"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+        ctx.strokeStyle = "#dfe8f2"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(A[0] - bx * 1.2, A[1] - by * 1.2); ctx.lineTo(B[0] - bx * 1.2, B[1] - by * 1.2); ctx.stroke(); ctx.lineCap = "butt";
+      });
+      D.ball(ctx, O[0], O[1], 5, "#3a4656");
+      /* angle θ */
+      if (T < 179){ ctx.strokeStyle = D.ORANGE; ctx.lineWidth = 2; ctx.beginPath(); for (i = 0; i <= 24; i++){ var qq = P(V, 0.16 * Math.cos(Tr * i / 24), 0.16 * Math.sin(Tr * i / 24), T); if (i) ctx.lineTo(qq[0], qq[1]); else ctx.moveTo(qq[0], qq[1]); } ctx.stroke();
+        var ql = P(V, 0.29 * Math.cos(Tr / 2), 0.29 * Math.sin(Tr / 2), T); D.T(ctx, "θ = " + Math.round(T) + "°", ql[0], ql[1], {s:13, w:800, c:"#a85d00", halo:"rgba(255,248,232,.95)"}); }
+      /* objet et œil */
+      var oS = P(V, ox, oy, T), fo = rot([-0.98, 0.2]), fl = Math.hypot(fo[0], fo[1]);
+      var eu = st.er * Math.cos(st.ea * Tr), ev = st.er * Math.sin(st.ea * Tr), eS = P(V, eu, ev, T);
+      /* trajet de la lumière pour l'image choisie */
+      var sel = imgs[st.hi], path = sel && settled ? rayPath(sel, [eu, ev], [ox, oy], T) : null;
+      if (!path && !st.pick && settled && imgs.length > 1) st.ht = Math.max(st.ht, 2.1);
+      var bo = unit(rot([-0.98, 0.2])); glyphF(ctx, oS[0], oS[1], unit(rot([0.2, 0.98])), [-bo[0], -bo[1]], s, D.INK, "#c9a26a", 1.5); geo.o = oS;
+      if (path){
+        var sp2 = path.map(function(q){ return P(V, q[0], q[1], T); }), Isc = P(V, sel.p[0], sel.p[1], T), last = sp2[sp2.length - 2];
+        var d0 = unit([sp2[1][0] - sp2[0][0], sp2[1][1] - sp2[0][1]]), st0 = [sp2[0][0] + d0[0] * 18 * s, sp2[0][1] + d0[1] * 18 * s];
+        var dI = unit([Isc[0] - last[0], Isc[1] - last[1]]);
+        D.line(ctx, [last, [Isc[0] - dI[0] * 18 * s, Isc[1] - dI[1] * 18 * s]], "rgba(95,107,122,.95)", 2, [5, 4]);
+        D.arrow(ctx, st0[0], st0[1], sp2[1][0], sp2[1][1], D.INK, 2.4, 10);
+        for (i = 1; i < sp2.length - 1; i++){ var en = sp2[i + 1]; if (i === sp2.length - 2){ var de = unit([en[0] - sp2[i][0], en[1] - sp2[i][1]]); en = [en[0] - de[0] * 13, en[1] - de[1] * 13]; } D.arrow(ctx, sp2[i][0], sp2[i][1], en[0], en[1], RAYG, 2.4, 10, [7, 5]); }
+        var u = (st.T * 0.45) % 1; var pp = D.along(sp2, u); D.glow(ctx, pp[0], pp[1], 9, "#ffd27a", 0.9);
+      }
+      var oe = Math.atan2(O[1] - eS[1], O[0] - eS[0]); eye(ctx, eS[0], eS[1], oe); geo.e = eS;
+      D.T(ctx, "objet", oS[0] + 18 * s + 6, oS[1] + 18 * s, {s:12, w:800, c:"#8a4a10", a:"left", halo:"rgba(255,248,232,.95)"});
+      D.T(ctx, "œil", eS[0], eS[1] + 18, {s:12, w:800, c:D.INK, halo:"rgba(255,255,255,.9)"});
+      /* carte : le nombre d'images en grand */
+      var N = Nf, cnt = settled && Math.abs(Math.round(N) - N) < 1e-9 ? N : imgs.length, ch = V.mob ? 62 : 60;
+      if (settled) D.head(ctx, 10, 10, W - 20, ch, cnt + (cnt > 1 ? " images" : " image"), "N = 360° / " + th.value + "° − 1 = " + S.fmt(N, 0), {bs:V.mob ? 22 : 24});
+      else D.head(ctx, 10, 10, W - 20, ch, "θ = " + Math.round(T) + "°", "les miroirs tournent autour de la charnière", {bs:V.mob ? 22 : 24});
+      var hintOn = st.hint && !demo.on;
+      if (path) D.T(ctx, "trajet vers l'image " + sel.n + (V.mob ? "" : sel.n > 1 ? " (" + sel.n + " réflexions)" : " (1 réflexion)"), W - 24, 10 + (hintOn ? ch * 0.36 : ch / 2), {s:V.mob ? 11 : 12, w:800, a:"right", c:sel.n % 2 ? ODD : EVEN});
+      if (hintOn) D.T(ctx, V.mob ? "glisse le F ou l'œil" : "glisse le F ou l'œil · touche une image", W - 24, 10 + ch * 0.7, {s:11, w:700, a:"right", c:D.MUT});
+      /* légende */
+      var ly = H - (V.mob ? 46 : 16), lx = 14;
+      function leg(x, y, kind, txt){ if (kind === "dot1" || kind === "dot2"){ ctx.fillStyle = kind === "dot1" ? ODD : EVEN; ctx.beginPath(); ctx.arc(x + 9, y, 5, 0, 6.2832); ctx.fill(); }
+        else D.line(ctx, [[x, y], [x + 18, y]], kind === "inc" ? D.INK : kind === "ref" ? RAYG : "rgba(95,107,122,.9)", kind === "pro" ? 1.4 : 2.2, kind === "ref" ? [5, 4] : kind === "pro" ? [2, 3] : null);
+        return 22 + D.T(ctx, txt, x + 23, y, {s:11, w:700, c:D.MUT, a:"left"}) + 12; }
+      var x = lx; x += leg(x, ly, "inc", "incident"); x += leg(x, ly, "ref", "réfléchi"); x += leg(x, ly, "pro", "prolongement");
+      if (V.mob){ x = lx; ly += 22; }
+      x += leg(x, ly, "dot1", "impair : inversée"); leg(x, ly, "dot2", "pair : rétablie");
+      ro.set(0, th.value + " °"); ro.set(1, N + " image" + (N > 1 ? "s" : "")); ro.set(2, S.fmt(N, 0));
+      nt.set(settled && cnt === N ? "Le nombre d'images (" + cnt + ") est bien 360°/" + th.value + "° − 1 = " + N + ". Déplace le F : il ne change pas. Les images sont toutes sur le cercle pointillé." + (path ? " La lumière qui fait voir l'image " + sel.n + " s'est réfléchie " + sel.n + " fois avant d'arriver à l'œil." : sel ? " Depuis cette position, l'œil ne voit pas l'image " + sel.n + " : déplace l'œil." : "") : "Les miroirs tournent sur leur charnière : compte les images quand ils s'arrêtent.", "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt; st.ht += dt;
+      if (demo.on){ st.dt += dt; if (st.dt > 5.2){ st.dt = 0; st.di = (st.di + 1) % SEQ.length; th.set(SEQ[st.di]); }
+        st.af = 0.5 + 0.14 * Math.sin(st.T * 0.5); }
+      if (!st.pick && st.ht > 2.2){ st.ht = 0; st.hi++; }
+      var tg = +th.value; if (Math.abs(st.ta - tg) > 0.05){ st.ta += (tg - st.ta) * Math.min(1, dt * 5); if (Math.abs(st.ta - tg) < 0.25) st.ta = tg; }
+      render();
+    });
+    lp.play();
   }
 });
 

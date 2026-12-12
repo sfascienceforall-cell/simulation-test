@@ -66,7 +66,7 @@ META["p3-c07-ressort"]={
   id:"p3-c07-ressort", ch:"c07", tag:"Mesure",
   titre:"Allongement d'un ressort : la loi de Hooke",
   resume:"Accroche des masses : l'allongement est proportionnel à la force, jusqu'à la limite d'élasticité.",
-  but:"Choisis un ressort, accroche des masses, note les mesures et observe que le graphe F = f(allongement) est une droite.",
+  but:"Choisis un ressort, accroche des masses (clique-les sur le support, ou utilise le curseur) et lis l'allongement sur la règle. Tire la charge vers le bas et lâche : le ressort oscille puis revient à l'équilibre. Note les mesures : le graphe F = f(Δℓ) est une droite qui passe par l'origine.",
   aRetenir:"Pour un ressort élastique, la force F est proportionnelle à l'allongement Δℓ : F = k·Δℓ, où k est la raideur (en N/m). C'est le principe du dynamomètre. Au-delà de la limite d'élasticité (ici 4,5 N), le ressort ne revient plus à sa longueur initiale et la proportionnalité n'est plus vraie.",
   piege:"On proportionne la force à l'allongement (longueur en plus), pas à la longueur totale du ressort. Un ressort plus raide (k plus grand) s'allonge moins pour la même force."};
 META["p3-c07-balance-orbite"]={
@@ -171,36 +171,96 @@ SIM("p3-c07-dessiner-force", function(k,S){
   });
 });
 
-/* ---------- 3 · Ressort et loi de Hooke ---------- */
+/* ---------- 3 · Ressort et loi de Hooke (schéma 2D plat) ---------- */
 SIM("p3-c07-ressort", function(k,S){
-  var c = mkc(k,0.9,1.3);
-  var kk = k.select("Ressort",[["20","Ressort mou : k = 20 N/m"],["40","Ressort moyen : k = 40 N/m"],["80","Ressort raide : k = 80 N/m"]],"40");
-  var m = k.slider("Masse accrochée",0,600,50,200,"g");
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*1.0); }, function(w){ return Math.round(w*1.55); });
+  function user(){ dm.stop(); }
+  var kk = k.select("Ressort",[["20","Ressort mou : k = 20 N/m"],["40","Ressort moyen : k = 40 N/m"],["80","Ressort raide : k = 80 N/m"]],"40",function(){ user(); });
+  var m = k.slider("Masse accrochée",0,600,50,200,"g",user);
   var ro = k.readouts(["Force exercée (poids)","Allongement","Raideur (force ÷ allongement)"]);
+  var pts=[];
+  function note(){ if(m.value>0 && m.value*0.00981<=4.5){ var F0=m.value*0.00981, K=+kk.value; if (!pts.some(function(p){ return p.k===K&&Math.abs(p.F-F0)<1e-9; })) pts.push({F:F0,k:K,t:st.t}); } }
+  k.button("Noter la mesure",function(){ user(); note(); },true);
+  k.button("Effacer les mesures",function(){ user(); pts=[]; });
+  var dm = X.demo(k, function(){ pts=[]; m.set(0); kk.set("40"); });
   var nt = k.note("","");
-  var pts=[], dragM=false;
-  k.button("Noter la mesure",function(){ if(m.value>0 && m.value*0.00981<=4.5) pts.push({F:m.value*0.00981,k:+kk.value}); },true);
-  k.button("Effacer les mesures",function(){ pts=[]; });
-  c.pointer(function(ty,p){ if(ty==="down") dragM=p.x<c.W*0.4; if((ty==="down"||ty==="drag")&&dragM){ m.set(Math.round(clamp((p.y-c.H*0.35)/(c.H*0.5),0,1)*600/50)*50); k.redraw(); } if(ty==="up") dragM=false; });
+  var SET=[200,200,100,50,50], L0=10;
+  function comp(v){ var used=[false,false,false,false,false], r=v; for (var i=0;i<SET.length;i++){ if (SET[i]<=r){ used[i]=true; r-=SET[i]; } } return used; }
+  var st={t:0, x:0, v:0, drag:null, tray:[], stack:null, sc:7};
+  if (dm.on) m.set(0);
+  function mh(g){ return g===200?4.2:g===100?2.9:2.0; }
+  function inStack(p){ var s=st.stack; return s && p.x>s[0]-6&&p.x<s[0]+s[2]+6&&p.y>s[1]&&p.y<s[1]+s[3]; }
+  c.pointer(function(ty,p){
+    if (ty==="down"){ for (var i=0;i<st.tray.length;i++){ var b=st.tray[i]; if (b && Math.abs(p.x-b[0])<b[2] && p.y>b[1]-b[3] && p.y<b[1]+8){ user(); if (m.value+SET[i]<=600) m.set(m.value+SET[i]); k.redraw(); return; } }
+      if (inStack(p) && m.value>0){ user(); st.drag={y:p.y,x0:st.x,moved:false}; } }
+    else if (ty==="drag" && st.drag){ var dy=(p.y-st.drag.y)/st.sc; if (Math.abs(p.y-st.drag.y)>4) st.drag.moved=true; st.x=X.cl(st.drag.x0+dy,0,30); st.v=0; k.redraw(); }
+    else if (ty==="up" && st.drag){ if (!st.drag.moved){ var u=comp(m.value), last=-1; for (var j=SET.length-1;j>=0;j--) if (u[j]){ last=j; break; } if (last>=0) m.set(m.value-SET[last]); } st.drag=null; }
+    if (ty==="move"){ var on=st.tray.some(function(b){ return b&&Math.abs(p.x-b[0])<b[2]&&p.y>b[1]-b[3]&&p.y<b[1]+8; }); c.cv.style.cursor=on?"pointer":inStack(p)?"ns-resize":"default"; } });
+  var DEMO=[0,50,100,200,300,400], lastSeq=-1;
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (dm.on){ dm.t+=dt; var T0=dm.t%16, seq=Math.min(5,Math.floor(T0/2.2)); if (T0>14.5){ if (lastSeq!==9){ m.set(0); lastSeq=9; } } else if (seq!==lastSeq){ if (seq===0) pts=[]; else note(); m.set(DEMO[seq]); lastSeq=seq; if (seq===0) kk.set("40"); } }
+    var K=+kk.value, Fn=m.value/1000*9.81, xeq=Math.min(25,Fn/K*100), me=Math.max(m.value/1000,0.02), w2=K/me;
+    if (!st.drag){ var sub=4; for (var i=0;i<sub;i++){ var h=dt/sub; var a=-w2*(st.x-xeq)-2*0.12*Math.sqrt(w2)*st.v; st.v+=a*h; st.x+=st.v*h; } }
+    k.redraw(); }); lp.play();
+  /* masse marquée : rectangle en léger volume, crochet au-dessus */
+  function mass(ctx,x,yTop,g,s,lab){ var h=mh(g)*s, w=4.4*s, y0=yTop+0.8*s;
+    ctx.strokeStyle="#59636f"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x,yTop); ctx.lineTo(x,y0); ctx.stroke();
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.12)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1; ctx.fillStyle=X.lg(ctx,0,y0,0,y0+h,[[0,"#6f8db3"],[1,"#3d5f8c"]]); X.rr(ctx,x-w/2,y0,w,h,2.5); ctx.fill(); ctx.restore();
+    ctx.fillStyle="rgba(255,255,255,.25)"; ctx.fillRect(x-w/2+2,y0+1.5,w-4,1.5);
+    if (lab) X.T(ctx,g+" g",x-w/2-5,y0+h/2+0.5,{s:11,w:700,c:C.ink2,a:"right",halo:true}); else if (h>=13) X.T(ctx,g+" g",x,y0+h/2+0.5,{s:11,w:800,c:"#fff"});
+    return y0+h; }
+  function spring(ctx,x,y0,y1,n,amp,col){ ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=2.2; ctx.lineJoin="round"; ctx.lineCap="round"; var s=y1-y0, e=Math.min(10,s*0.08); ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y0+e);
+    for (var i=0;i<n*2;i++){ var t=(i+0.5)/(n*2); ctx.lineTo(x+(i%2?-amp:amp),y0+e+(s-2*e)*t); } ctx.lineTo(x,y1-e); ctx.lineTo(x,y1); ctx.stroke(); ctx.restore(); }
   k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), K=+kk.value, Fn=m.value/1000*9.81, dl=Fn/K, over=Fn>4.5;
-    var narrow=W<520, x=narrow?W*0.17:W*0.15, top=18, pxm=(H-top-70)/0.40, y0=top+0.10*pxm, y1=top+(0.10+dl)*pxm;
-    rect(c,x-30,top-8,60,10,"#9aa7ba",null,0,3); ln(c,[x,top],[x,top+4],P.ink,3); spring(c,x,top+2,y1,10,13,over?P.red:"#5d6b82",2.8);
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, K=+kk.value, Fn=m.value/1000*9.81, dl=Fn/K, over=Fn>4.5, xs=st.x;
+    X.flatBg(ctx,W,H);
+    /* en-tête */
+    var hh = mob? 66 : 70;
+    var sub = over ? "limite d'élasticité dépassée : le ressort reste déformé" : dm.on ? (m.value>0?"on accroche "+m.value+" g : F ÷ Δℓ reste égal à "+K+" N/m":"on accroche les masses une à une") : m.value>0 ? "F ÷ Δℓ = "+F(Fn/dl,0)+" N/m : c'est la raideur k du ressort" : "clique une masse pour l'accrocher";
+    X.head(ctx,10,8,W-20,hh,over?"hors du domaine élastique":"Δℓ = "+X.fx(dl*100,1)+" cm",sub,{right:["F = "+X.fx(Fn,2)+" N",C.red],s:mob?24:28,subc:over?"#9b2c1e":C.muted});
+    /* zone du ressort (unités : cm) */
+    var top = hh+34;
+    var sc = (H-top-8)/(L0+25+16); st.sc=sc;
+    var sx = Math.max(W*0.2,7*sc+10), ySup = top;
+    X.hatch(ctx,sx-7*sc,sx+7*sc,ySup);
+    var yBot = ySup+(L0+xs)*sc, y0z = ySup+L0*sc, col = over?C.red:C.line;
+    spring(ctx,sx,ySup,yBot,12,2.2*sc,col);
     /* règle graduée */
-    var rx=x+46; rect(c,rx,top,13,0.4*pxm,"#fff","#8795ab",1.2,2); for(var i=0;i<=40;i+=2){ var yy=top+i/100*pxm; ln(c,[rx,yy],[rx+(i%10===0?9:5),yy],P.grey,1); if(i%10===0&&i>0) lab(c,String(i),rx+16,yy,P.grey,{size:f-2.5,align:"left",bg:false}); }
-    var sz=22+Math.sqrt(m.value/1000)*26; if(m.value>0){ rect(c,x-sz/2,y1,sz,sz*0.85,"#b9c3d3","#26364d",2.2,6); lab(c,F(m.value,0)+" g",x,y1+sz*0.42,P.ink,{size:f-1,bg:false}); }
-    ln(c,[x-24,y0],[rx+13,y0],P.grey,1.3,[3,3]);
-    if(dl>0.002){ D.arrow(c,x-30,y0,x-30,y1,P.green,2.4); chip(c,"Δℓ = "+F(dl*100,1)+" cm",x+10,H-12,P.green,{size:f-1}); }
-    if(m.value===0) chip(c,"tire la masse ↕",x,top+0.3*pxm,P.grey,{size:f-2});
-    /* graphe */
-    var gx=narrow?W*0.52:W*0.34, ax=D.axes(c,{x0:0,x1:0.30,y0:0,y1:6,xl:"Δℓ (m)",yl:"F (N)",stepX:0.1,stepY:1,l:gx+34,r:14,t:20,b:38});
-    D.fn(c,ax,function(x2){ return x2<=4.5/K?K*x2:NaN; },P.acc,3); D.fn(c,ax,function(x2){ return x2>4.5/K?K*x2:NaN; },P.red,2.4,[5,4]);
-    ln(c,[ax.X(0),ax.Y(4.5)],[ax.X(0.3),ax.Y(4.5)],"rgba(192,50,29,.4)",1.4,[4,4]); chip(c,"limite 4,5 N",ax.X(0.3),ax.Y(4.5)-12,P.red,{align:"right",size:f-2});
-    pts.forEach(function(p){ circ(c,ax.X(p.F/p.k),ax.Y(p.F),5,p.k===K?P.acc:P.grey,"#fff",1.5); });
-    ln(c,[ax.X(dl),ax.Y(Fn)],[ax.X(dl),ax.Y(0)],P.acc,1.2,[3,3]); ln(c,[ax.X(0),ax.Y(Fn)],[ax.X(dl),ax.Y(Fn)],P.acc,1.2,[3,3]);
-    circ(c,ax.X(Math.min(dl,0.3)),ax.Y(Math.min(Fn,6)),7,"#fff",over?P.red:P.acc,3.2);
-    ro.set(0,F(Fn,2)+" N"); ro.set(1,F(dl*100,1)+" cm"); ro.set(2,Fn>0?F(Fn/dl,0)+" N/m":"—");
-    nt.set(over?"<b>Limite d'élasticité dépassée</b> (F &gt; 4,5 N) : le ressort s'étire de façon permanente, F = k·Δℓ n'est plus valable. Le pointillé est hors modèle.":"F = "+F(Fn,2)+" N ; Δℓ = F / k = "+F(Fn,2)+" / "+K+" = "+F(dl*100,1)+" cm. Note plusieurs mesures : les points sont alignés sur une droite passant par l'origine.","ok");
+    var rx = sx+5.2*sc, rw = Math.max(26,3*sc);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.10)"; ctx.shadowBlur=5; ctx.fillStyle="#fbfaf4"; ctx.fillRect(rx,y0z-1.5*sc,rw,28*sc); ctx.restore(); ctx.strokeStyle="#c9c3ad"; ctx.lineWidth=1; ctx.strokeRect(rx+0.5,y0z-1.5*sc+0.5,rw-1,28*sc-1);
+    for (var cm=0;cm<=26;cm++){ var yy=y0z+cm*sc, big=cm%5===0; ctx.strokeStyle="#3b3524"; ctx.lineWidth=big?1.3:0.8; ctx.beginPath(); ctx.moveTo(rx,yy); ctx.lineTo(rx+(big?rw*0.42:rw*0.24),yy); ctx.stroke(); if (big && cm>0) X.T(ctx,String(cm),rx+rw*0.72,yy,{s:11,w:700,c:"#3b3524"}); }
+    X.T(ctx,"cm",rx+rw*0.7,y0z+1.6,{s:11,w:700,c:"#3b3524"});
+    /* zéro (ressort à vide) et index */
+    ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle="rgba(18,122,90,.75)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(sx-5*sc,y0z); ctx.lineTo(rx,y0z); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle=C.red; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(sx+2,yBot); ctx.lineTo(rx-1,yBot); ctx.stroke(); ctx.fillStyle=C.red; ctx.beginPath(); ctx.moveTo(rx,yBot); ctx.lineTo(rx-6,yBot-3.5); ctx.lineTo(rx-6,yBot+3.5); ctx.closePath(); ctx.fill();
+    /* masses accrochées */
+    var used=comp(m.value), yCur=yBot, stTop=yBot;
+    for (var j=0;j<SET.length;j++) if (used[j]) yCur=mass(ctx,sx,yCur,SET[j],sc,true);
+    st.stack=m.value>0?[sx-2.2*sc,stTop,4.4*sc,yCur-stTop]:null;
+    /* allongement */
+    if (Math.abs(xs)>0.15){ var ax=sx-4*sc; X.arrow(ctx,ax,y0z,ax,yBot,C.green,2); X.T(ctx,"Δℓ",ax-8,(y0z+yBot)/2,{s:14,w:800,c:C.green,a:"right",halo:true}); }
+    /* poids : appliqué au centre de la charge, vers le bas */
+    if (m.value>0){ var gy=(stTop+yCur)/2, pl=Fn*15; X.arrow(ctx,sx,gy,sx,gy+pl,C.red,3); ctx.fillStyle=C.red; ctx.beginPath(); ctx.arc(sx,gy,3,0,6.283); ctx.fill(); X.T(ctx,"P",sx+8,gy+pl-4,{s:14,w:800,c:C.red,a:"left",halo:true}); }
+    /* graphique F = f(Δℓ) */
+    var gx0 = mob? W*0.42 : W*0.45, gw = W-10-gx0, gy0 = top-6, gh = mob? Math.min(gw*1.25,H-gy0-100) : Math.min(gw*1.05,H-gy0-96);
+    X.panel(ctx,gx0,gy0,gw,gh,"F = f(Δℓ) · k = "+K+" N/m");
+    var A={L:gx0+30,R:gx0+gw-14,T:gy0+42,B:gy0+gh-28}, G=X.axes(ctx,A,{xmax:25,ymax:6,xs:5,ys:1,xlab:10,ylab:2,yl:"F (N)",xl:"Δℓ (cm)"});
+    ctx.save(); ctx.beginPath(); ctx.rect(A.L,A.T-4,A.R-A.L,A.B-A.T+4); ctx.clip();
+    ctx.strokeStyle="rgba(200,64,46,.45)"; ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(A.L,G.Y(4.5)); ctx.lineTo(A.R,G.Y(4.5)); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle=C.blue; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(G.X(0),G.Y(0)); ctx.lineTo(G.X(4.5/K*100),G.Y(4.5)); ctx.stroke();
+    ctx.setLineDash([5,4]); ctx.strokeStyle=C.red; ctx.beginPath(); ctx.moveTo(G.X(4.5/K*100),G.Y(4.5)); ctx.lineTo(G.X(6/K*100),G.Y(6)); ctx.stroke(); ctx.restore();
+    X.T(ctx,"limite 4,5 N",A.R-2,G.Y(4.5)-9,{s:11,w:700,c:"#9b2c1e",a:"right",halo:true});
+    pts.forEach(function(p){ var age=X.cl((st.t-(p.t||0))*3,0,1), r=4.5*(1+0.6*(1-age)); X.ball(ctx,G.X(p.F/p.k*100),G.Y(p.F),r,p.k===K?C.blue:"#9aa4b1",{stroke:"#fff",flat:true}); });
+    if (m.value>0){ var px=Math.min(G.X(25),G.X(xs)), py=G.Y(Math.min(6,Fn)); ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(38,48,61,.45)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,A.B); ctx.moveTo(px,py); ctx.lineTo(A.L,py); ctx.stroke(); ctx.restore(); ctx.strokeStyle=over?C.red:C.blue; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(px,py,6,0,6.283); ctx.stroke(); }
+    /* masses disponibles, sous le graphique */
+    st.tray=[]; var tx0 = gx0+4, tx1 = W-12, ty = Math.min(H-26,gy0+gh+(mob?56:62)), ts = Math.min(sc*1.15,(tx1-tx0)/SET.length/5.2);
+    X.rail(ctx,tx0-4,tx1+2,ty,7);
+    SET.forEach(function(g,i){ var x=tx0+(tx1-tx0)*(i+0.5)/SET.length; if (used[i]){ ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(60,70,85,.35)"; ctx.lineWidth=1; ctx.strokeRect(x-2.2*ts,ty-(mh(g)+0.8)*ts,4.4*ts,(mh(g)+0.8)*ts); ctx.restore(); st.tray.push(null); return; }
+      var hh2=(mh(g)+0.8)*ts; mass(ctx,x,ty-hh2,g,ts); st.tray.push([x,ty,2.4*ts,hh2+4]); });
+    X.say(ctx,st.drag?"lâche : le ressort oscille":(mob?"clique une masse":m.value>0?"clique une masse · tire la charge vers le bas":"clique une masse pour l'accrocher"),(tx0+tx1)/2,ty+19,{s:12,w:600,c:C.muted,max:tx1-tx0});
+    ro.set(0,X.fx(Fn,2)+" N"); ro.set(1,over?"hors du domaine élastique":X.fx(dl*100,1)+" cm"); ro.set(2,over?"—":Fn>0?F(Fn/dl,0)+" N/m":"—");
+    nt.set(over?"<b>Limite d'élasticité dépassée</b> (F &gt; 4,5 N) : le ressort s'étire de façon permanente, F = k·Δℓ n'est plus valable. Le pointillé est hors modèle.":"F = m·g = "+X.fx(m.value/1000,3)+" × 9,81 = "+X.fx(Fn,2)+" N ; Δℓ = F / k = "+X.fx(Fn,2)+" / "+K+" = "+X.fx(dl*100,1)+" cm. Note plusieurs mesures : les points sont alignés sur une droite passant par l'origine.","ok");
   });
 });
 

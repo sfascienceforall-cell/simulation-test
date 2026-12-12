@@ -52,7 +52,7 @@ META["p3-c06-facture"]={
   id:"p3-c06-facture", ch:"c06", tag:"Classique",
   titre:"Du watt au kWh : calcule ta facture d'électricité",
   resume:"Règle le temps d'utilisation de chaque appareil : lis l'énergie du mois et le coût.",
-  but:"Pour chaque appareil, règle la durée d'utilisation par jour. Observe quels appareils pèsent le plus sur la consommation d'énergie et sur la facture.",
+  but:"Une journée défile heure par heure : chaque ligne montre quand un appareil fonctionne, et le compteur affiche la puissance appelée. Règle la durée d'utilisation de chaque appareil (curseurs, ou glisse le long de sa ligne). Observe quels appareils pèsent le plus sur l'énergie du mois et sur la facture.",
   aRetenir:"Énergie E = P × t. Avec P en kW et t en h, E s'exprime en kWh (1 kWh = 1 kW pendant 1 h = 3,6 MJ). Un appareil puissant utilisé peu de temps peut consommer autant qu'un petit appareil utilisé longtemps.",
   piege:"Le watt est une puissance (un rythme) ; le kWh est une énergie (une quantité) : le compteur mesure des kWh, pas des kW. Prix du kWh réglable : valeur d'exemple, à vérifier sur ta facture."};
 META["p3-c06-disjoncteur"]={
@@ -73,44 +73,112 @@ META["p3-c06-terre"]={
   id:"p3-c06-terre", ch:"c06", tag:"Niche utile",
   titre:"Défaut d'isolement : terre et différentiel",
   resume:"Un fil de phase touche le boîtier métallique d'un appareil : que se passe-t-il selon la protection ?",
-  but:"Un défaut met le boîtier sous tension. Active ou non le fil de terre, le disjoncteur différentiel 30 mA, et fais toucher (ou non) le boîtier. Regarde la tension, le courant dans le corps, le déclenchement.",
-  aRetenir:"Le fil de terre relie le boîtier au sol : en cas de défaut, un courant de fuite s'écoule par la terre et le disjoncteur différentiel (30 mA) le détecte et coupe en moins de 0,3 s. Avec une prise de terre ordinaire (quelques dizaines d'ohms), ni fusible ni disjoncteur classique ne déclenchent : seul le différentiel protège. Plus de 30 mA dans le corps humain est dangereux.",
+  but:"Sur le schéma, un défaut d'isolement met le boîtier métallique d'un appareil sous tension. Relie ou non le boîtier à la terre, fais-le toucher ou non par une personne (clique les interrupteurs), ajoute le disjoncteur différentiel 30 mA (clique-le). Suis le courant de défaut : tension du boîtier, courant dans le corps, déclenchement.",
+  aRetenir:"Le fil de terre relie le boîtier au sol : en cas de défaut, un courant de fuite s'écoule par la terre et le disjoncteur différentiel (30 mA), qui compare le courant de la phase à celui du neutre, le détecte et coupe en moins de 0,3 s. Avec une prise de terre ordinaire (quelques dizaines d'ohms), ni fusible ni disjoncteur classique ne déclenchent : seul le différentiel protège. Plus de 30 mA dans le corps humain est dangereux.",
   piege:"Le fil de terre seul ne coupe pas l'alimentation : le boîtier peut rester dangereusement sous tension. Un fusible ou disjoncteur classique (16 A) ne protège pas des personnes : une fuite de 0,1 A ne le fait pas déclencher. (Modèle simplifié d'une installation domestique ; valeurs d'ordre de grandeur.)"};
-/* ---------- 1 · Compteur et facture : on tire sur les barres ---------- */
+/* ---------- 1 · Compteur et facture (schéma 2D plat : la journée heure par heure, E = P × t) ---------- */
 var APP=[["Ampoule LED",9,5,"#f4c542"],["Ampoule à incandescence",60,0,"#e8a33a"],["Télévision",100,3,"#6a7a95"],["Ordinateur portable",50,4,"#5b8dd6"],["Bouilloire",2000,0.3,"#c0321d"],["Sèche-cheveux",1800,0.1,"#c43a7a"]];
+var APPS=[18,19,19.5,14,7.5,7.1];   /* heure de mise en marche (dessin de la journée) */
+var APPN=["LED","incandescence","télévision","ordinateur","bouilloire","sèche-cheveux"], APPK=["LED","incand.","TV","PC","bouilloire","sèche-ch."];
+var APPC=["#d9a520","#d9822b","#5b6f93","#4f86c9","#c0392b","#b0457e"];
 SIM("p3-c06-facture", function(k,S){
-  var c = mkc(k,0.95,1.3);
-  var sl = APP.map(function(a){ return k.slider(a[0]+" ("+F(a[1],0)+" W)", 0, a[1]>=1000?3:12, a[1]>=1000?0.1:0.5, a[2], "h/jour"); });
-  var pr = k.slider("Prix du kWh (exemple)", 0.15, 0.50, 0.01, 0.30, "€");
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*0.95); }, function(w){ return Math.round(w*1.42); });
+  var st = {t:0, h:7.1, sel:5, rows:null, drag:null, eday:0, cmp:0, hold:0, big:false};
+  var sl = APP.map(function(a,i){ return k.slider(a[0]+" ("+F(a[1],0)+" W)", 0, a[1]>=1000?3:12, a[1]>=1000?0.1:0.5, a[2], "h/jour", function(){ dm.stop(); st.sel=i; }); });
+  var pr = k.slider("Prix du kWh (exemple)", 0.15, 0.50, 0.01, 0.30, "€", function(){ dm.stop(); });
   var ro = k.readouts(["Énergie par mois","Coût par mois"]);
+  var dm = X.demo(k, function(){ st.h=7.1; st.eday=0; st.cmp=0; st.hold=0; st.big=false; });
   var nt = k.note("","");
-  var MX=70, sel=-1, goal=15;
-  var geo=null;
-  function setFromX(i,x){ var u=clamp((x-geo.bx)/geo.bw,0,1), E=u*MX, h=E*1000/(APP[i][1]*30); var s=sl[i], st=APP[i][1]>=1000?0.1:0.5; s.set(Math.round(h/st)*st); k.redraw(); }
-  c.pointer(function(ty,p){ if(!geo) return;
-    if(ty==="down"){ sel=-1; for(var i=0;i<APP.length;i++){ var y=geo.y0+i*geo.rh; if(p.y>=y&&p.y<y+geo.rh){ sel=i; break; } } if(sel>=0) setFromX(sel,p.x); }
-    else if(ty==="drag"&&sel>=0) setFromX(sel,p.x);
-    else if(ty==="up") sel=-1; });
+  function onAt(i,h){ var d=sl[i].value; if (d<=0) return false; var x=((h-APPS[i])%24+24)%24; return x<d; }
+  function power(h){ var p=0; for (var i=0;i<APP.length;i++) if (onAt(i,h)) p+=APP[i][1]; return p; }
+  function stepDur(i){ return APP[i][1]>=1000?0.1:0.5; }
+  function maxDur(i){ return APP[i][1]>=1000?3:12; }
+  function rowAt(p){ var R=st.rows; if (!R) return -1; for (var i=0;i<R.y.length;i++) if (p.y>R.y[i]-R.h/2 && p.y<R.y[i]+R.h/2 && p.x>4 && p.x<R.x1+8) return i; return -1; }
+  function setFromX(i,x){ var R=st.rows, d=(x-R.x0)/(R.x1-R.x0)*24-APPS[i]; if (d<0) d+=24; var s=stepDur(i); sl[i].set(Math.round(X.cl(d,0,maxDur(i))/s)*s); }
+  c.pointer(function(ty,p){
+    if (ty==="down"){ var i=rowAt(p); if (i>=0){ dm.stop(); st.cmp=0; st.sel=i; if (p.x>st.rows.x0){ st.drag={i:i}; setFromX(i,p.x); } k.redraw(); } }
+    else if (ty==="drag" && st.drag){ setFromX(st.drag.i,p.x); k.redraw(); }
+    else if (ty==="up") st.drag=null;
+    if (ty==="move"){ var j=rowAt(p); c.cv.style.cursor=j>=0?(p.x>st.rows.x0?"ew-resize":"pointer"):"default"; } });
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (st.cmp>0){ st.cmp-=dt; if (st.cmp<=0){ st.h=7.1; st.eday=0; } k.redraw(); return; }
+    var P=power(st.h);
+    if (dm.on){ /* démo : on saute les heures sans consommation (le compteur ne reste jamais à 0 W) ; arrêt de 1 s au début d'un gros appareil */
+      if (P===0){ var dmin=99; for (var j=0;j<APP.length;j++) if (sl[j].value>0){ var dd=((APPS[j]-st.h)%24+24)%24; if (dd<dmin) dmin=dd; } if (st.h+dmin>=24 || dmin===99){ st.cmp=4; st.h=23.99; k.redraw(); return; } st.h+=dmin+1e-4; P=power(st.h); }
+      var big=P>1000; if (big && !st.big) st.hold=1; st.big=big; if (st.hold>0){ st.hold-=dt; k.redraw(); return; } }
+    var rate=P>1000?0.15:P===0?3:1; /* 24 h en 24 s ; ralenti quand un gros appareil marche, accéléré ×3 quand rien ne consomme */
+    var nh=st.h+dt*rate; if (nh>=24){ nh-=24; if (dm.on){ st.cmp=4; st.h=23.99; k.redraw(); return; } st.eday=0; } st.eday+=P*(dt*rate)/1000; st.h=nh;
+    if (dm.on){ var best=-1, bp=0; for (var i=0;i<APP.length;i++) if (onAt(i,st.h) && APP[i][1]>bp){ bp=APP[i][1]; best=i; } if (best>=0) st.sel=best; }
+    k.redraw(); }); lp.play();
+  /* pictogrammes plats (taille s, centre x, y) */
+  function icon(ctx,i,x,y,s,on){ var col=on?APPC[i]:"#8a94a1", fill=on?X.sh(APPC[i],0.75):"#fff"; ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=fill; ctx.lineWidth=1.8; ctx.lineJoin="round"; ctx.lineCap="round";
+    if (i<=1){ ctx.beginPath(); ctx.arc(x,y-s*0.12,s*0.32,Math.PI*0.78,Math.PI*2.22); ctx.lineTo(x+s*0.14,y+s*0.3); ctx.lineTo(x-s*0.14,y+s*0.3); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-s*0.13,y+s*0.4); ctx.lineTo(x+s*0.13,y+s*0.4); ctx.stroke();
+      if (i===1){ ctx.beginPath(); ctx.moveTo(x-s*0.12,y-s*0.08); for (var j=1;j<=6;j++) ctx.lineTo(x-s*0.12+j*s*0.04,y-s*0.08+(j%2?-s*0.06:0)); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(x-s*0.1,y-s*0.1); ctx.lineTo(x+s*0.1,y-s*0.1); ctx.stroke(); } }
+    else if (i===2){ X.rr(ctx,x-s*0.42,y-s*0.32,s*0.84,s*0.52,2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x,y+s*0.2); ctx.lineTo(x,y+s*0.34); ctx.moveTo(x-s*0.18,y+s*0.36); ctx.lineTo(x+s*0.18,y+s*0.36); ctx.stroke(); }
+    else if (i===3){ X.rr(ctx,x-s*0.3,y-s*0.3,s*0.6,s*0.42,2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-s*0.44,y+s*0.24); ctx.lineTo(x+s*0.44,y+s*0.24); ctx.lineTo(x+s*0.34,y+s*0.14); ctx.lineTo(x-s*0.34,y+s*0.14); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if (i===4){ ctx.beginPath(); ctx.moveTo(x-s*0.28,y+s*0.34); ctx.lineTo(x-s*0.2,y-s*0.24); ctx.quadraticCurveTo(x,y-s*0.34,x+s*0.2,y-s*0.24); ctx.lineTo(x+s*0.28,y+s*0.34); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+s*0.22,y-s*0.16); ctx.quadraticCurveTo(x+s*0.46,y-s*0.06,x+s*0.26,y+s*0.18); ctx.moveTo(x-s*0.22,y-s*0.14); ctx.lineTo(x-s*0.4,y-s*0.26); ctx.stroke(); }
+    else { ctx.beginPath(); X.rr(ctx,x-s*0.36,y-s*0.28,s*0.56,s*0.3,s*0.15); ctx.fill(); ctx.stroke(); ctx.beginPath(); X.rr(ctx,x-s*0.18,y,s*0.15,s*0.38,3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+s*0.2,y-s*0.24); ctx.lineTo(x+s*0.36,y-s*0.3); ctx.lineTo(x+s*0.36,y-s*0.02); ctx.lineTo(x+s*0.2,y-s*0.08); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.restore(); }
   k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c);
-    var E=APP.map(function(a,i){ return a[1]*sl[i].value*30/1000; }), tot=E.reduce(function(x,y){return x+y;},0), cost=tot*pr.value;
-    /* afficheur de compteur et facture */
-    var hh=Math.min(58,H*0.13);
-    D.panel(c,10,8,W-20,hh+14,{shadow:false});
-    D.display(c,F(tot,1)+" kWh",W*0.27,8+(hh+14)/2,{w:Math.min(150,W*0.42),h:hh,caption:"COMPTEUR · 30 JOURS"});
-    var ok=cost<=goal; D.display(c,F(cost,2)+" €",W*0.73,8+(hh+14)/2,{w:Math.min(150,W*0.42),h:hh,caption:"FACTURE DU MOIS",color:ok?"#155c43":"#9b2314",screen:ok?"#e4f4ea":"#fbe9e5"});
-    var y0=hh+34, rh=(H-y0-28)/APP.length, bx=14, bw=W-28-(W<430?0:20); geo={y0:y0,rh:rh,bx:bx,bw:bw};
-    APP.forEach(function(a,i){ var y=y0+i*rh, w=bw*Math.min(1,E[i]/MX), hot=a[1]>=1000;
-      lab(c,a[0]+" · "+F(a[1],0)+" W × "+F(sl[i].value,1)+" h/j",bx,y+9,P.ink,{align:"left",size:f-0.5});
-      var bh2=Math.min(22,rh-24), by2=y+17+(rh-24-bh2)/2; rect(c,bx,by2,bw,bh2,"#e8edf4",null,0,bh2/2);
-      if(w>0) rect(c,bx,by2,Math.max(10,w),bh2,hot?P.red:P.acc,null,0,bh2/2);
-      if(w>0) circ(c,bx+Math.max(10,w),by2+bh2/2,bh2/2+3,"#fff",hot?P.red:P.acc,2.8);
-      var tx=Math.max(10,w)+bx+bh2/2+10, txt=F(E[i],1)+" kWh · "+F(E[i]*pr.value,2)+" €";
-      if(tx+90>bx+bw+10) T(c,txt,bx+Math.max(10,w)-bh2/2-8,by2+bh2/2,{size:f-0.5,color:"#fff",align:"right"}); else T(c,txt,tx,by2+bh2/2,{size:f-0.5,color:P.ink,align:"left"}); });
-    lab(c,"Tire une barre pour régler la durée · échelle 0 → "+MX+" kWh",W/2,H-12,P.grey,{size:f-1});
-    ro.set(0,F(tot,1)+" kWh"); ro.set(1,F(cost,2)+" €");
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, h=st.h;
+    var E=APP.map(function(a,i){ return a[1]*sl[i].value*30/1000; }), tot=E.reduce(function(a,b){return a+b;},0), cost=Math.round(tot*pr.value*100+1e-6)/100, P=power(h);
+    var on=APP.map(function(a,i){ return onAt(i,h); }); if (st.cmp>0){ on=[true,true,false,false,false,false]; }
+    X.flatBg(ctx,W,H);
+    /* en-tête : énergie et coût du mois ; calcul de l'appareil choisi */
+    var hh = mob? 66 : 70, i0=st.sel, a0=APP[i0];
+    var sub = st.cmp>0 ? "LED : même lumière avec "+X.fx(60/9,1)+" fois moins d'énergie que l'incandescence" : APPN[i0]+" : "+X.fx(a0[1],0)+" W × "+F(sl[i0].value,1)+" h × 30 j = "+X.fx(E[i0],1)+" kWh";
+    X.head(ctx,10,8,W-20,hh,X.fx(tot,2)+" kWh par mois",sub,{right:[X.fx(cost,2)+" €",C.red],s:mob?22:26});
+    /* compteur : heure, puissance appelée, énergie du jour */
+    var my = hh+(mob?40:38), hr=Math.floor(h), mn=Math.floor((h-hr)*60/10)*10, slow=P>1000;
+    X.T(ctx,hr+" h "+(mn<10?"0":"")+mn,14,my,{s:mob?18:20,w:800,c:C.ink,a:"left"});
+    X.T(ctx,slow?"ralenti":P===0?"accéléré":"",14,my+19,{s:11,w:700,c:C.muted,a:"left"});
+    var lw = mob? 108 : 132, lxc = mob? W*0.52 : W/2; X.lcd(ctx,st.cmp>0?"9 W | 60 W":X.fx(P,0)+" W",lxc,my,lw,mob?34:36,{s:mob?17:19,c:P>1000&&st.cmp<=0?"#c0321d":"#15301c"});
+    if (!mob) X.T(ctx,"puissance appelée",lxc-lw/2-8,my,{s:12,w:700,c:C.muted,a:"right"}); else X.T(ctx,"puissance appelée",lxc,my-25,{s:11,w:700,c:C.muted});
+    X.T(ctx,X.fx(st.eday,2)+" kWh",W-14,my-7,{s:mob?14:15,w:800,c:C.ink,a:"right"}); X.T(ctx,"aujourd'hui",W-14,my+11,{s:11,w:700,c:C.muted,a:"right"});
+    /* frise de la journée : une ligne par appareil */
+    var lx0 = 10, x0 = mob? 104 : 150, vw = mob? 58 : 78, x1 = W-10-vw, gy0 = my+(mob?46:46), rh = mob? 40 : 40, yb = gy0+rh*APP.length;
+    st.rows={x0:x0,x1:x1,h:rh,y:[]};
+    function HX(t){ return x0+(x1-x0)*t/24; }
+    /* fond : nuit / jour, graduations */
+    ctx.fillStyle="#f3f5f9"; ctx.fillRect(x0,gy0-4,HX(7)-x0,yb-gy0+4); ctx.fillRect(HX(20),gy0-4,x1-HX(20),yb-gy0+4);
+    ctx.strokeStyle=C.grid; ctx.lineWidth=1; ctx.beginPath(); for (var t=0;t<=24;t+=3){ ctx.moveTo(Math.round(HX(t))+0.5,gy0-4); ctx.lineTo(Math.round(HX(t))+0.5,yb); } ctx.stroke();
+    for (t=0;t<=24;t+=6) X.T(ctx,t+" h",HX(t),yb+11,{s:11,w:600,c:C.muted});
+    X.T(ctx,"par mois",x1+vw,gy0-4,{s:11,w:700,c:C.muted,a:"right"}); X.T(ctx,mob?"aire = énergie":"hauteur : puissance · largeur : durée · aire : énergie",x0,gy0-17,{s:11,w:700,c:C.muted,a:"left"});
+    APP.forEach(function(a,i){ var y=gy0+rh*(i+0.5), d=sl[i].value, sel=i===st.sel, isOn=on[i]; st.rows.y.push(y);
+      if (sel){ ctx.fillStyle=X.sh(APPC[i],0.9); X.rr(ctx,lx0-4,y-rh/2+2,W-12,rh-4,7); ctx.fill(); }
+      icon(ctx,i,lx0+12,y,mob?22:24,isOn);
+      var nm = mob? APPK[i] : APPN[i];
+      X.T(ctx,nm,lx0+28,y-(mob?7:6),{s:12,w:isOn||sel?800:700,c:C.ink2,a:"left"}); X.T(ctx,X.fx(a[1],0)+" W",lx0+28,y+(mob?8:8),{s:11,w:600,c:C.muted,a:"left"});
+      /* plage d'utilisation (sur 24 h, elle peut passer minuit) */
+      /* bande : largeur = durée, hauteur = puissance (2 000 W = toute la ligne) : son aire est l'énergie */
+      var yb0=y+rh/2-5, bh=Math.max(2,(rh-9)*a[1]/2000), s0=APPS[i], e0=s0+d;
+      ctx.fillStyle="#d5dbe3"; ctx.fillRect(x0,yb0,x1-x0,1);
+      if (d>0){ var segs=e0<=24?[[s0,e0]]:[[s0,24],[0,e0-24]]; segs.forEach(function(sg){ var xa=HX(sg[0]), xb=Math.max(HX(sg[1]),xa+2.5); ctx.fillStyle=isOn?APPC[i]:X.sh(APPC[i],0.3); ctx.fillRect(xa,yb0-bh,xb-xa,bh); });
+        var xe=HX(e0>24?e0-24:e0); if (sel){ ctx.fillStyle="#fff"; ctx.strokeStyle=APPC[i]; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(Math.max(xe,HX(s0)+3),yb0,5,0,6.283); ctx.fill(); ctx.stroke(); } }
+      var dl = d>0 ? F(d,1)+" h" : "0 h"; if (sel || d>0){ var dx=d>0?HX(Math.min(e0,24))+8:HX(s0)+8; if (dx+30>x1){ dx=HX(s0)-6; X.T(ctx,dl,dx,yb0-8,{s:11,w:700,c:C.muted,a:"right",halo:true}); } else X.T(ctx,dl,dx,yb0-8,{s:11,w:700,c:C.muted,a:"left",halo:true}); }
+      /* énergie du mois et part du total */
+      X.T(ctx,X.fx(E[i],E[i]<10?2:1)+" kWh",x1+vw,y,{s:12,w:800,c:isOn?APPC[i]:C.ink2,a:"right"});
+    });
+    /* curseur de l'heure */
+    var hx=HX(h); ctx.save(); ctx.strokeStyle=C.ink; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(hx,gy0-6); ctx.lineTo(hx,yb); ctx.stroke(); ctx.fillStyle=C.ink; ctx.beginPath(); ctx.moveTo(hx,gy0-2); ctx.lineTo(hx-5,gy0-10); ctx.lineTo(hx+5,gy0-10); ctx.closePath(); ctx.fill(); ctx.restore();
+    /* répartition du mois */
+    var by=yb+(mob?30:28), bh2=30, bxa=10, bwa=W-20, leg=[];
+    X.T(ctx,"ce mois (30 jours) : "+X.fx(tot,2)+" kWh × "+X.fx(pr.value,2)+" € = "+X.fx(cost,2)+" €",bxa,by,{s:12,w:700,c:C.ink2,a:"left"});
+    var xx=bxa, sy0=by+10; ctx.fillStyle="#e9edf2"; X.rr(ctx,bxa,sy0,bwa,bh2,6); ctx.fill();
+    ctx.save(); X.rr(ctx,bxa,sy0,bwa,bh2,6); ctx.clip();
+    if (tot>0) APP.forEach(function(a,i){ var w=bwa*E[i]/tot; if (w<=0) return; ctx.fillStyle=APPC[i]; ctx.fillRect(xx,sy0,w,bh2); ctx.fillStyle="rgba(255,255,255,.8)"; ctx.fillRect(xx+w-1,sy0,1,bh2);
+      var pc=F(E[i]/tot*100,0)+" %", t1=APPK[i]+" "+pc;
+      if (X.tw(ctx,t1,11.5,800)+8<w) X.T(ctx,t1,xx+w/2,sy0+bh2/2+0.5,{s:11.5,w:800,c:"#fff"});
+      else if (Math.max(X.tw(ctx,APPK[i],11,800),X.tw(ctx,pc,11,800))+6<w){ X.T(ctx,APPK[i],xx+w/2,sy0+bh2/2-6,{s:11,w:800,c:"#fff"}); X.T(ctx,pc,xx+w/2,sy0+bh2/2+7,{s:11,w:800,c:"#fff"}); }
+      else leg.push([i,t1]); xx+=w; });
+    ctx.restore();
+    var ly=sy0+bh2+12, lxx=bxa; leg.forEach(function(q){ ctx.fillStyle=APPC[q[0]]; ctx.fillRect(lxx,ly-5,10,10); lxx+=14+X.T(ctx,q[1],lxx+14,ly,{s:11,w:700,c:C.ink2,a:"left"})+12; });
+    if (leg.length) sy0+=16;
+    if (!dm.on && sy0+bh2+16<H) X.T(ctx,"glisse le long d'une ligne pour régler la durée",W/2,sy0+bh2+14,{s:12,w:600,c:C.muted});
+    ro.set(0,X.fx(tot,2)+" kWh"); ro.set(1,X.fx(cost,2)+" €");
     var im=E.indexOf(Math.max.apply(null,E));
-    nt.set(tot>0?"<b>Objectif : facture ≤ "+goal+" €</b> "+(ok?"(atteint !). ":"(pas encore). ")+"Plus gros poste : <b>"+APP[im][0]+"</b> ("+F(E[im],1)+" kWh, "+F(E[im]/tot*100,0)+" % du total). Bouilloire : 2 000 W × 0,3 h × 30 j = 18 kWh.":"Règle au moins une durée.",ok?"ok":"warn");
+    nt.set(tot>0?"E = P × t : "+APPN[i0]+" : "+F(a0[1]/1000,3)+" kW × "+F(sl[i0].value,1)+" h × 30 = <b>"+X.fx(E[i0],1)+" kWh</b>, soit "+X.fx(Math.round(E[i0]*pr.value*100+1e-6)/100,2)+" €. Total : <b>"+X.fx(tot,2)+" kWh</b> → "+X.fx(tot,2)+" × "+X.fx(pr.value,2)+" € ≈ <b>"+X.fx(cost,2)+" €</b>. Plus gros poste : "+APPN[im]+" ("+F(E[im]/tot*100,0)+" %).":"Règle au moins une durée.","ok");
   });
 });
 
@@ -207,60 +275,149 @@ SIM("p3-c06-joule", function(k,S){
   });
 });
 
-/* ---------- 4 · Terre et différentiel : on touche le boîtier ---------- */
+/* ---------- 4 · Terre et différentiel (schéma 2D plat du circuit de défaut) ---------- */
 SIM("p3-c06-terre", function(k,S){
-  var c = mkc(k,0.9,1.25);
-  var terre = k.toggle("Fil de terre relié au boîtier", true);
-  var diff = k.toggle("Disjoncteur différentiel 30 mA", false);
-  var touch = k.toggle("Une personne touche le boîtier", true);
-  var peau = k.seg("Peau", [["3000","Sèche (≈ 3 kΩ)"],["1000","Mouillée (≈ 1 kΩ)"]], "3000");
-  var ra = k.slider("Résistance de la prise de terre", 5, 100, 5, 30, "Ω");
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*0.98); }, function(w){ return Math.round(w*1.62); });
+  function user(){ dm.stop(); }
+  var terre = k.toggle("Fil de terre relié au boîtier", true, user);
+  var diff = k.toggle("Disjoncteur différentiel 30 mA", false, user);
+  var touch = k.toggle("Une personne touche le boîtier", true, user);
+  var peau = k.seg("Peau", [["3000","Sèche (≈ 3 kΩ)"],["1000","Mouillée (≈ 1 kΩ)"]], "3000", user);
+  var ra = k.slider("Résistance de la prise de terre", 5, 100, 5, 30, "Ω", user);
   var ro = k.readouts(["Tension du boîtier","Courant dans le corps","Courant de fuite total","Différentiel"]);
+  var dm = X.demo(k, function(){ terre.set(false); diff.set(false); touch.set(false); peau.set("3000"); ra.set(30); });
   var nt = k.note("","");
-  var U=230, RB=2, ph=0, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  var hit=null;
-  c.pointer(function(ty,p){ if(ty==="down"&&hit&&p.x>hit[0]&&p.x<hit[0]+hit[2]&&p.y>hit[1]&&p.y<hit[1]+hit[3]){ touch.set(!touch.value); k.redraw(); } });
-  k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx;
-    var Rb=+peau.value, Ra=ra.value, t=touch.value, e=terre.value, Rpar, Itot, Uc, Ib;
-    if(e&&t){ Rpar=Ra*Rb/(Ra+Rb); Itot=U/(RB+Rpar); Uc=Itot*Rpar; Ib=Uc/Rb; }
-    else if(e){ Itot=U/(RB+Ra); Uc=Itot*Ra; Ib=0; }
-    else if(t){ Itot=U/(RB+Rb); Uc=Itot*Rb; Ib=Itot; }
+  var U=230, RB=2, RN=10, st={t:0, lev:[0,0], sw:[1,1], flash:0, wasCut:false, hits:{}, phT:0, phA:0, phB:0};
+  var CAPS=["défaut : le boîtier est sous tension","sans terre : le courant passe par le corps","avec la terre : encore dangereux, rien ne coupe","terre + différentiel : ça coupe"];
+  var cap=0;
+  function demoRun(t){ var T0=t%16;
+    if (T0<1){ terre.set(false); diff.set(false); touch.set(false); cap=0; }
+    else if (T0<6){ terre.set(false); diff.set(false); touch.set(true); cap=1; }
+    else if (T0<9){ terre.set(true); diff.set(false); touch.set(true); cap=2; }
+    else { terre.set(true); diff.set(true); touch.set(true); cap=3; } }
+  if (dm.on){ terre.set(false); diff.set(false); touch.set(false); }
+  function model(){ var Rb=+peau.value, Ra=ra.value, t=touch.value, e=terre.value, Rpar, Itot, Uc, Ib;
+    /* le courant de défaut revient au transformateur par la terre : défaut RB + prise de terre du poste RN + (Ra et/ou corps) */
+    if(e&&t){ Rpar=Ra*Rb/(Ra+Rb); Itot=U/(RB+RN+Rpar); Uc=Itot*Rpar; Ib=Uc/Rb; }
+    else if(e){ Itot=U/(RB+RN+Ra); Uc=Itot*Ra; Ib=0; }
+    else if(t){ Itot=U/(RB+RN+Rb); Uc=Itot*Rb; Ib=Itot; }
     else { Itot=0; Uc=U; Ib=0; }
-    var tripD=diff.value&&Itot>=0.03, tripF=Itot>16, cut=tripD||tripF;
-    var gy=H*0.86; rect(c,0,gy,W,H-gy,"#d9c9a6"); ln(c,[0,gy],[W,gy],"#8a6d3b",3);
-    var bx=W*0.1, bw=W*0.34, by=H*0.22, bh=H*0.42;
-    /* boîtier : teinte rouge si sous tension */
-    var live=!cut&&(!e||Uc>50); rect(c,bx,by,bw,bh,live?"#f7d7d1":"#dde3ec",live?P.red:P.ink,3,12);
-    if(live) D.glow(c,bx+bw/2,by+bh/2,bw*0.9,"#ff5a3c",0.25);
-    lab(c,"lave-linge",bx+bw/2,by+bh*0.55,P.grey,{size:f}); lab(c,"boîtier métallique",bx+bw/2,by-12,P.grey,{size:f-1});
-    circ(c,bx+bw/2,by+bh*0.32,16,"#fff","#8795ab",2.4);
-    /* fil de phase défaillant */
-    wire(c,[[bx-12,by-40],[bx-12,by+bh*0.25],[bx+14,by+bh*0.25]],cut?P.grey:P.red,3.4);
-    chip(c,"phase 230 V",bx-12,by-52,cut?P.grey:P.red,{align:"left",size:f-1}); if(!cut) chip(c,"défaut",bx+30,by+bh*0.25-12,P.red,{align:"left",size:f-1});
-    /* terre */
-    if(e){ var tp=[[bx+bw/2,by+bh],[bx+bw/2,gy+8]]; wire(c,tp,P.green,3.4); for(var i=0;i<3;i++) ln(c,[bx+bw/2-14+i*4,gy+10+i*5],[bx+bw/2+14-i*4,gy+10+i*5],P.green,3);
-      chip(c,"terre "+F(Ra,0)+" Ω",bx+bw/2+8,by+bh+26,P.green,{align:"left",size:f-1});
-      if(!cut&&Itot>0){ var L=gy-(by+bh), m=Math.min(6,Math.max(2,Math.round(Itot*0.5)+2)); for(i=0;i<m;i++){ var u=((i/m+ph*0.6)%1); circ(c,bx+bw/2,by+bh+u*L,3.2,"#ffb020","#fff",1); } } }
-    /* personne (cliquable) */
-    var px=W*0.78, py=by+bh*0.2;
-    hit=[px-40,py-20,80,gy-py+20];
-    var col=(t&&!cut)?(Ib*1000>30?P.red:P.amber):P.ink;
-    circ(c,px,py,13,"#f3d6b8",col,2.6); ln(c,[px,py+13],[px,py+68],col,4); ln(c,[px,py+68],[px-16,gy-2],col,4); ln(c,[px,py+68],[px+16,gy-2],col,4);
-    if(t){ ln(c,[px,py+28],[bx+bw+2,by+bh*0.45],col,4); if(!cut&&Ib>0.001){ D.glow(c,bx+bw,by+bh*0.45,24,Ib*1000>30?"#ff3b30":"#ffb020",0.7); chip(c,F(Ib*1000,0)+" mA",px+8,py+40,Ib*1000>30?P.red:P.amber,{align:"left",size:f}); } }
-    else ln(c,[px,py+28],[px+30,py+50],col,4);
-    chip(c,t?"touche : clique pour lâcher":"clique pour toucher",px,py-26,P.grey,{size:f-1.5});
-    /* différentiel */
-    var dw=Math.min(150,W*0.4); rect(c,W-dw-10,8,dw,32,diff.value?(cut?"#fbe1dc":"#ecf6f1"):"#eef0f3",diff.value?(cut?P.red:P.green):P.grey,2,8);
-    lab(c,diff.value?(tripD?"DIFFÉRENTIEL : COUPÉ":"différentiel 30 mA"):"pas de différentiel",W-dw/2-10,24,diff.value?(tripD?P.red:P.green):P.grey,{size:f-1});
-    ro.set(0,cut?"coupé":F(Uc,0)+" V"); ro.set(1,Ib>0?F(Ib*1000,0)+" mA":"0 mA"); ro.set(2,Itot>0?(Itot>1?F(Itot,1)+" A":F(Itot*1000,0)+" mA"):"0"); ro.set(3,diff.value?(Itot>=0.03?"déclenche":"ne déclenche pas"):"absent");
+    var tripD=diff.value&&Itot>=0.03, tripF=Itot>16; return {Rb:Rb,Ra:Ra,t:t,e:e,Itot:Itot,Uc:Uc,Ib:Ib,Ia:e?Uc/Ra:0,tripD:tripD,tripF:tripF,cut:tripD||tripF}; }
+  function inR(p,r){ return r && p.x>r[0]&&p.x<r[0]+r[2]&&p.y>r[1]&&p.y<r[1]+r[3]; }
+  c.pointer(function(ty,p){ var h=st.hits;
+    if (ty==="down"){ if (inR(p,h.body)){ user(); touch.set(!touch.value); k.redraw(); }
+      else if (inR(p,h.diff)){ user(); diff.set(!diff.value); k.redraw(); }
+      else if (inR(p,h.earth)){ user(); terre.set(!terre.value); k.redraw(); } }
+    if (ty==="move"){ c.cv.style.cursor=(inR(p,h.body)||inR(p,h.diff)||inR(p,h.earth))?"pointer":"default"; } });
+  function spd(I){ return I>0 ? 26+48*Math.log10(1+I*100) : 0; }
+  var lp = k.loop(function(dt){ st.t+=dt; if (dm.on){ dm.t+=dt; demoRun(dm.t); }
+    var M=model(), z=Math.min(1,dt*12);
+    st.lev[0]+=((M.tripD?1:0)-st.lev[0])*z; st.lev[1]+=((M.tripF?1:0)-st.lev[1])*z;
+    st.sw[0]+=((M.e?1:0)-st.sw[0])*z; st.sw[1]+=((M.t?1:0)-st.sw[1])*z;
+    if (M.cut && !st.wasCut) st.flash=1; st.wasCut=M.cut; st.flash=Math.max(0,st.flash-dt*1.5);
+    if (!M.cut){ st.phT+=dt*spd(M.Itot); st.phA+=dt*spd(M.Ia); st.phB+=dt*spd(M.Ib); }
+    k.redraw(); }); lp.play();
+  /* interrupteur (lame qui pivote) entre a et b ; u = 1 fermé, 0 ouvert ; vertical ou horizontal */
+  function swt(ctx,a,b,u,col){ var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy), an=Math.atan2(dy,dx)-(1-u)*0.6;
+    ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(a[0]+Math.cos(an)*L*0.96,a[1]+Math.sin(an)*L*0.96); ctx.stroke(); ctx.restore();
+    [a,b].forEach(function(q){ ctx.fillStyle="#fff"; ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(q[0],q[1],3.4,0,6.283); ctx.fill(); ctx.stroke(); }); }
+  /* résistance (rectangle normalisé) centrée en (x, y), verticale */
+  function res(ctx,x,y,w,h,col,fill){ ctx.save(); ctx.fillStyle=fill||"#fff"; ctx.strokeStyle=col; ctx.lineWidth=2.4; ctx.beginPath(); ctx.rect(x-w/2,y-h/2,w,h); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  /* boîtier de protection : rectangle avec interrupteur ; lev 0 fermé → 1 ouvert */
+  function breaker(ctx,x,y,w,h,lev,on,lab,lab2){ ctx.save(); ctx.fillStyle=on?"#fff":"#f2f4f7"; ctx.strokeStyle=on?C.line:"#b8c0cb"; ctx.lineWidth=1.6; if(!on) ctx.setLineDash([4,3]); X.rr(ctx,x-w/2,y-h/2,w,h,6); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (on) swt(ctx,[x-w*0.3,y],[x+w*0.3,y],1-lev,lev>0.5?C.green:C.line);
+    else { ctx.strokeStyle=C.line; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(x-w/2,y); ctx.lineTo(x+w/2,y); ctx.stroke(); }
+    X.T(ctx,lab,x,y-h/2-11,{s:12,w:800,c:on?C.ink2:C.muted}); if (lab2) X.T(ctx,lab2,x,y+h/2+11,{s:12,w:700,c:lev>0.5?C.green:C.muted}); }
+  k.draw(function(){
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, M=model(), live=!M.cut && M.Uc>1;
+    X.flatBg(ctx,W,H);
+    /* en-tête */
+    var hh = mob? 66 : 70, bodyI=(!M.cut&&M.t)?M.Ib:0, mA=bodyI*1000, leak=M.Itot>1?X.fx(M.Itot,1)+" A":F(M.Itot*1000,0)+" mA";
+    var sub = dm.on ? CAPS[cap] : M.tripD ? "le différentiel détecte la fuite et coupe en moins de 0,3 s" : M.tripF ? "le disjoncteur 16 A coupe" : mA>30 ? "danger : plus de 30 mA dans le corps, rien ne coupe" : (!M.t ? (M.e ? "fuite par la terre, boîtier toujours sous tension" : "le danger est caché : il frappe au premier contact") : "moins de 30 mA dans le corps");
+    X.head(ctx,10,8,W-20,hh,F(mA,0)+" mA dans le corps",sub,{right:[live?"boîtier : "+F(M.Uc,0)+" V":"boîtier : 0 V",C.muted],rs:mob?13:14,s:mob?22:26,c:mA>30?"#b02a1c":mA>0?"#a0520c":C.green,subc:M.cut?C.green:mA>30?"#9b2c1e":C.muted});
+    /* repères */
+    var yT = hh+(mob?62:58), yG = H-(mob?40:36), xS = mob? 26 : 40;
+    var cx0 = mob? W*0.43 : W*0.45, cx1 = mob? W*0.74 : W*0.69, cy0 = yT+28, cy1 = cy0+(mob?118:120);
+    var xE = cx0+(cx1-cx0)*0.28, xT = mob? W-42 : W*0.86, xB = xT-(mob?34:38), ySw = cy1+(yG-cy1)*0.3, yRs = cy1+(yG-cy1)*0.66;
+    var rH = mob? 50 : 56, rW = mob? 18 : 20;
+    var col = C.line, colE = M.e?"#2a8a43":"#9fb8a6";
+    /* sol (terre) */
+    ctx.save(); ctx.fillStyle="#f5efe6"; ctx.fillRect(0,yG,W,H-yG); ctx.restore();
+    X.hatch(ctx,6,W-6,yG,{down:true,c:"#6b5a44"});
+    X.T(ctx,"terre (sol)",W-10,yG+16,{s:12,w:700,c:"#6b5a44",a:"right"});
+    /* source 230 V et terre du poste */
+    var yS = (yT+yG)/2-20, rS = mob? 16 : 18;
+    X.wire(ctx,[[xS,yS-rS],[xS,yT],[cx0+18,yT],[cx0+18,cy0]],col,2.5);
+    X.wire(ctx,[[xS,yS+rS],[xS,yRs-rH/2]],col,2.5); X.wire(ctx,[[xS,yRs+rH/2],[xS,yG]],col,2.5);
+    ctx.fillStyle="#fff"; ctx.strokeStyle=col; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(xS,yS,rS,0,6.283); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); for (var u=0;u<=20;u++){ var xx=xS-rS*0.55+rS*1.1*u/20, yy=yS-Math.sin(u/20*6.283)*rS*0.28; u?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy); } ctx.stroke();
+    X.T(ctx,"230 V",xS+rS+6,yS,{s:13,w:800,c:C.ink2,a:"left"});
+    res(ctx,xS,yRs,rW,rH,col); X.T(ctx,"10 Ω",xS+rW/2+6,yRs-8,{s:12,w:800,c:C.ink2,a:"left"}); X.T(ctx,"terre du poste",xS+rW/2+6,yRs+8,{s:12,w:600,c:C.muted,a:"left"});
+    /* protections sur la phase */
+    var bw = mob? 50 : 64, bh = mob? 30 : 32, bx1 = mob? xS+64 : xS+92, bx2 = bx1+bw+(mob?18:34);
+    ctx.fillStyle="#fff"; ctx.fillRect(bx1-bw/2-2,yT-bh/2,bx2+bw*0.4-bx1+bw/2+4,bh);
+    breaker(ctx,bx1,yT,bw,bh,st.lev[0],diff.value,mob?"diff. 30 mA":"différentiel 30 mA",diff.value?(M.tripD?"a coupé":"en service"):"absent");
+    breaker(ctx,bx2,yT,bw*0.8,bh,st.lev[1],true,"16 A",M.tripF?"a coupé":"");
+    st.hits.diff=[bx1-bw/2-6,yT-bh/2-22,bw+12,bh+44];
+    if (st.flash>0){ ctx.save(); ctx.globalAlpha=st.flash; ctx.strokeStyle=C.green; ctx.lineWidth=3; X.rr(ctx,bx1-bw/2-5,yT-bh/2-5,bw+10,bh+10,8); ctx.stroke(); ctx.restore(); }
+    /* boîtier métallique de l'appareil */
+    ctx.save(); ctx.fillStyle=live?"rgba(200,64,46,.07)":"#f6f7f9"; ctx.strokeStyle=live?"#b4441c":"#7d8794"; ctx.lineWidth=4; X.rr(ctx,cx0,cy0,cx1-cx0,cy1-cy0,6); ctx.fill(); ctx.stroke(); ctx.restore();
+    /* contour sobre du lave-linge : bandeau de commande et hublot */
+    var mc="#a3acb8", hr0=Math.min((cx1-cx0)*0.2,(cy1-cy0)*0.2), hcx=cx1-hr0-12, hcy=cy0+(cy1-cy0)*0.64;
+    ctx.save(); ctx.strokeStyle=mc; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(cx0+6,cy0+30); ctx.lineTo(cx1-6,cy0+30); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hcx,hcy,hr0,0,6.283); ctx.stroke(); ctx.beginPath(); ctx.arc(hcx,hcy,hr0*0.7,0,6.283); ctx.stroke(); ctx.restore();
+    /* conducteur de phase interne et défaut d'isolement (2 Ω) */
+    var fy = cy0+(cy1-cy0)*0.42; X.wire(ctx,[[cx0+18,cy0],[cx0+18,fy-12]],col,2.5);
+    ctx.save(); ctx.strokeStyle=C.orange; ctx.lineWidth=2.4; ctx.lineJoin="round"; ctx.beginPath(); ctx.moveTo(cx0+18,fy-12); var zz=[[cx0+12,fy-6],[cx0+24,fy],[cx0+12,fy+6],[cx0+18,fy+12]]; zz.forEach(function(q){ ctx.lineTo(q[0],q[1]); }); ctx.lineTo(cx0+2,fy+12); ctx.stroke(); ctx.restore();
+    X.T(ctx,"défaut",cx0+30,fy-2,{s:12,w:800,c:"#a05a0c",a:"left"});
+    X.T(ctx,"boîtier",cx0+8,cy1-28,{s:12,w:700,c:C.muted,a:"left"}); X.T(ctx,"métallique",cx0+8,cy1-14,{s:12,w:700,c:C.muted,a:"left"});
+    /* branche terre : boîtier → interrupteur → prise de terre Ra → sol */
+    var pE=[[xE,cy1],[xE,ySw-14]], pE2=[[xE,ySw+14],[xE,yRs-rH/2]], pE3=[[xE,yRs+rH/2],[xE,yG]];
+    [pE,pE2,pE3].forEach(function(p){ X.wire(ctx,p,colE,3); ctx.save(); ctx.setLineDash([6,6]); X.wire(ctx,p,M.e?"#f0cf3a":"#e6dcaa",3); ctx.restore(); });
+    swt(ctx,[xE,ySw-14],[xE,ySw+14],st.sw[0],colE);
+    res(ctx,xE,yRs,rW,rH,colE);
+    X.T(ctx,"fil de terre",xE-rW/2-6,ySw,{s:12,w:800,c:M.e?"#1f6b34":C.muted,a:"right"});
+    X.T(ctx,F(M.Ra,0)+" Ω",xE-rW/2-6,yRs-8,{s:12,w:800,c:C.ink2,a:"right"}); X.T(ctx,mob?"prise":"prise de terre",xE-rW/2-6,yRs+8,{s:12,w:600,c:C.muted,a:"right"});
+    st.hits.earth=[xE-50,ySw-24,70,48];
+    /* branche corps : boîtier → contact → main ; pictogramme neutre dont le tronc est la résistance du corps */
+    var yBo = cy0+(cy1-cy0)*0.62, hY = ySw+30, shY = hY+24, hipY = shY+Math.max(40,(yG-shY)*0.46), tw2 = mob? 24 : 28;
+    var pB=[[cx1,yBo],[xB,yBo],[xB,ySw-14]], pB2=[[xB,ySw+14],[xB,hY]];
+    var colB = M.t?C.line:"#b8c0cb", pgc = "#7d8794";
+    X.wire(ctx,pB,colB,2.5); X.wire(ctx,pB2,colB,2.5);
+    swt(ctx,[xB,ySw-14],[xB,ySw+14],st.sw[1],colB);
+    var u1=st.sw[1], hand=[X.lerp(xB+8,xB,u1),X.lerp(hY+34,hY,u1)], sh1=[xT-tw2/2+3,shY+5];
+    ctx.save(); ctx.strokeStyle=pgc; ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.beginPath(); ctx.moveTo(sh1[0],sh1[1]); ctx.lineTo(hand[0],hand[1]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xT+tw2/2-3,shY+5); ctx.lineTo(xT+tw2/2+7,shY+36); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xT,shY-6); ctx.lineTo(xT,shY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xT-6,hipY); ctx.lineTo(xT-12,yG); ctx.moveTo(xT+6,hipY); ctx.lineTo(xT+12,yG); ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(xT,shY-17,11,0,6.283); ctx.fill(); ctx.stroke(); ctx.restore();
+    res(ctx,xT,(shY+hipY)/2,tw2,hipY-shY,pgc,bodyI>0.03?"#fde8e4":"#fff");
+    X.T(ctx,"contact",xB-rW/2-8,ySw,{s:12,w:800,c:M.t?C.ink2:C.muted,a:"right"});
+    X.T(ctx,"corps",xT-tw2/2-6,(shY+hipY)/2+4,{s:12,w:800,c:C.ink2,a:"right"}); X.T(ctx,F(M.Rb/1000,0)+" kΩ",xT-tw2/2-6,(shY+hipY)/2+20,{s:12,w:700,c:C.muted,a:"right"});
+    st.hits.body=[xB-50,ySw-24,xT+tw2-xB+50,yG-ySw+24];
+    var pBody=pB.concat(pB2,[[sh1[0],sh1[1]],[xT,shY+8],[xT,hipY],[xT-6,hipY],[xT-12,yG]]);
+    /* courants qui circulent */
+    if (!M.cut && M.Itot>0){ var pT=[[xS,yS-rS],[xS,yT],[cx0+18,yT],[cx0+18,fy+12],[cx0+2,fy+12]]; var dc="#2563eb"; X.dots(ctx,pT,st.phT,dc,26,2.2);
+      X.dots(ctx,[[xS,yG],[xS,yRs+rH/2]],st.phT,dc,26,2.2); X.dots(ctx,[[xS,yRs-rH/2],[xS,yS+rS]],st.phT,dc,26,2.2);
+      var xr = M.t?xT-12:xE; X.dots(ctx,[[xr,yG-3],[xS,yG-3]],st.phT,dc,26,2.2);
+      if (M.e) X.dots(ctx,pE.concat(pE2,pE3),st.phA,dc,26,2.2);
+      if (M.t) X.dots(ctx,pBody,st.phB,bodyI>0.03?"#d0301e":"#e07a1a",22,2.6); }
+    /* valeurs */
+    X.T(ctx,live?F(M.Uc,0)+" V":"0 V",cx1-12,cy0+20,{s:mob?18:20,w:800,c:live?"#b02a1c":C.green,a:"right"});
+    if (!M.cut && M.Itot>0) X.T(ctx,"fuite "+leak,xS+rS+6,yS+18,{s:12,w:800,c:"#a0520c",a:"left"});
+    if (!M.cut && M.e) X.T(ctx,(M.Ia>1?X.fx(M.Ia,1)+" A":F(M.Ia*1000,0)+" mA"),xE+rW/2+6,yRs+rH/2+10,{s:12,w:800,c:"#1f6b34",a:"left"});
+    if (bodyI>0){ var bs=mob?17:19; X.T(ctx,F(mA,0)+" mA",xT-20,yG-16,{s:bs,w:800,c:mA>30?"#b02a1c":"#a0520c",a:"right",halo:true}); }
+    if (!dm.on) X.T(ctx,"clique un interrupteur ou le différentiel",W/2,H-(mob?9:10),{s:12,w:600,c:"#6b5a44"});
+    ro.set(0,M.cut?"coupé":F(M.Uc,0)+" V"); ro.set(1,bodyI>0?F(bodyI*1000,0)+" mA":"0 mA"); ro.set(2,M.cut?"coupé ("+leak+" avant)":M.Itot>0?leak:"0"); ro.set(3,diff.value?(M.tripD?"déclenche":"ne déclenche pas"):"absent");
     var msg,kind;
-    if(tripD){ msg="Le différentiel détecte une fuite de "+(Itot>1?F(Itot,1)+" A":F(Itot*1000,0)+" mA")+" (≥ 30 mA) et <b>coupe</b> en moins de 0,3 s : la personne est protégée."; kind="ok"; }
-    else if(tripF){ msg="Le courant de défaut ("+F(Itot,1)+" A) dépasse 16 A : le disjoncteur ordinaire coupe aussi."; kind="ok"; }
-    else if(Ib>0.03){ msg="<b>Danger de mort :</b> "+F(Ib*1000,0)+" mA traversent le corps (&gt; 30 mA) et rien ne coupe"+(e?" : le fil de terre dérive une partie du courant, mais le boîtier reste à "+F(Uc,0)+" V et le courant de défaut ("+F(Itot,1)+" A) est inférieur à 16 A.":"."); kind="warn"; }
-    else if(!t&&!e){ msg="Le boîtier est à 230 V mais aucun courant ne circule : le danger est <b>caché</b>, il frappera au premier contact."; kind="warn"; }
-    else if(!t&&e){ msg="Un courant de défaut de "+F(Itot,1)+" A passe par la terre, le boîtier reste à "+F(Uc,0)+" V, et le disjoncteur ordinaire (16 A) ne coupe pas. Il faut un différentiel."; kind="warn"; }
-    else { msg="Courant dans le corps : "+F(Ib*1000,0)+" mA (moins de 30 mA)."; kind="warn"; }
+    if(M.tripD){ msg="Le différentiel détecte une fuite de "+leak+" (≥ 30 mA) et <b>coupe</b> en moins de 0,3 s : la personne est protégée."; kind="ok"; }
+    else if(M.tripF){ msg="Le courant de défaut ("+X.fx(M.Itot,1)+" A) dépasse 16 A : le disjoncteur ordinaire coupe aussi."; kind="ok"; }
+    else if(M.Ib>0.03){ msg="<b>Danger de mort :</b> "+F(M.Ib*1000,0)+" mA traversent le corps (&gt; 30 mA) et rien ne coupe"+(M.e?" : le fil de terre dérive une partie du courant, mais le boîtier reste à "+F(M.Uc,0)+" V et le courant de défaut ("+X.fx(M.Itot,1)+" A) est inférieur à 16 A.":"."); kind="warn"; }
+    else if(!M.t&&!M.e){ msg="Le boîtier est à 230 V mais aucun courant ne circule : le danger est <b>caché</b>, il frappera au premier contact."; kind="warn"; }
+    else if(!M.t&&M.e){ msg="Un courant de défaut de "+X.fx(M.Itot,1)+" A passe par la terre, le boîtier reste à "+F(M.Uc,0)+" V, et le disjoncteur ordinaire (16 A) ne coupe pas. Il faut un différentiel."; kind="warn"; }
+    else { msg="Courant dans le corps : "+F(M.Ib*1000,0)+" mA (moins de 30 mA)."; kind="warn"; }
     nt.set(msg,kind);
   });
 });

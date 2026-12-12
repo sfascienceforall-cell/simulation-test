@@ -1,4 +1,68 @@
 /* Chapitre 10 · Physique et santé ; climat et énergie */
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){ ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {}; ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 SFA.sim({
   id: "p6-c10-echographie", ch: "c10", tag: "Imagerie",
   titre: "Échographie : temps d'écho, fréquence et profondeur",
@@ -228,94 +292,231 @@ SFA.sim({
 SFA.sim({
   id: "p6-c10-doses", ch: "c10", tag: "Niche · Doses",
   titre: "Ma dose annuelle : examens, vols et rayonnement naturel",
-  resume: "Compare des doses en mSv : un vol, une radio dentaire, un scanner, le rayonnement naturel de l'année.",
-  but: "Compose ton année : choisis le nombre d'examens et de vols. La barre cumule les doses et les compare à la dose naturelle moyenne et aux limites réglementaires. Lis aussi l'équivalent en jours de rayonnement naturel.",
+  resume: "Une année au dosimètre : le rayonnement naturel s'accumule chaque jour, un vol ou un examen médical ajoute sa dose d'un coup. Compare en mSv.",
+  but: "Regarde la courbe de l'année se tracer : la dose due au rayonnement naturel (rayons cosmiques, radon venu du sol…) monte jour après jour, et chaque examen ou vol ajoute sa dose d'un coup (une marche). Compose ton année avec les curseurs (nombre d'examens et de vols), puis compare le total à la dose naturelle moyenne et aux limites réglementaires. Glisse sur le graphique pour revenir à une date.",
   aRetenir: "La dose efficace se mesure en sievert (Sv), souvent en mSv. Le rayonnement naturel (radon, sol, rayons cosmiques, alimentation) représente en moyenne mondiale ≈ 2,4 mSv par an. Un examen médical a un bénéfice diagnostique : on l'utilise quand il est justifié et avec la plus faible dose raisonnable. Une radio dentaire ou un vol sont de l'ordre de quelques µSv à quelques dizaines de µSv ; un scanner de plusieurs mSv. Limites annuelles (hors médical et naturel) : 1 mSv pour le public, 20 mSv pour les travailleurs exposés.",
-  piege: "Toutes les radiations ne se valent pas : on compare des doses efficaces, pas le nombre d'examens. Un scanner n'est pas « 350 radios » à proportion fixe pour tous. Et les limites réglementaires ne s'appliquent pas aux doses médicales (décidées au cas par cas par le médecin). Valeurs : ordres de grandeur moyens (varient selon l'appareil, le patient et le protocole).",
+  piege: "Toutes les radiations ne se valent pas : on compare des doses efficaces, pas le nombre d'examens. Un scanner n'est pas « 350 radios » à proportion fixe pour tous. Et les limites réglementaires ne s'appliquent pas aux doses médicales (décidées au cas par cas par le médecin). Valeurs : ordres de grandeur moyens, qui varient selon l'appareil, le patient et le protocole (UNSCEAR, rapport 2008, pour la moyenne mondiale de 2,4 mSv/an ; en France, l'IRSN estime l'exposition moyenne totale à environ 4,5 mSv/an, radon et examens médicaux compris, rapport 2021 ; limites : directive Euratom 2013/59).",
   build: function(k, S){
-    var c = k.canvas(330), P = S.draw.palette, H = PH6;
+    var D = LABC, c = k.canvas(480);
+    D.adapt(c, function(w){ return w < 460 ? Math.min(600, Math.round(w * 1.36)) : Math.round(w * 0.84); });
     var items = [
-      {id: "den", n: "Radios dentaires", d: 0.005, max: 10, col: "#0e7490"},
-      {id: "tho", n: "Radios du thorax", d: 0.02, max: 10, col: "#1e3f8f"},
-      {id: "mam", n: "Mammographies", d: 0.4, max: 2, col: "#6236c4"},
-      {id: "sca", n: "Scanners du thorax", d: 7, max: 3, col: "#b42318"},
-      {id: "vol", n: "Vols Paris–New York (aller)", d: 0.04, max: 20, col: "#B45309"}
+      {id: "den", n: "Radios dentaires", short: "radio dentaire", d: 0.005, max: 10, col: "#0e7490"},
+      {id: "tho", n: "Radios du thorax", short: "radio du thorax", d: 0.02, max: 10, col: "#1e3f8f"},
+      {id: "mam", n: "Mammographies", short: "mammographie", d: 0.4, max: 2, col: "#6236c4"},
+      {id: "sca", n: "Scanners du thorax", short: "scanner du thorax", d: 7, max: 3, col: "#b42318"},
+      {id: "vol", n: "Vols Paris–New York (aller)", short: "vol Paris–New York", d: 0.04, max: 20, col: "#B45309"}
     ];
-    var sl = {}; items.forEach(function(it){ sl[it.id] = k.slider(it.n + " (" + S.fmt(it.d, 3) + " mSv chacun)", 0, it.max, 1, it.id === "tho" ? 1 : it.id === "vol" ? 2 : 0, ""); });
-    var nat = k.toggle("Ajouter le rayonnement naturel moyen (2,4 mSv/an)", true);
-    var ro = k.readouts(["Dose ajoutée par ces actes", "Total de l'année", "Équivalent en jours de rayonnement naturel", "Par rapport à la limite « public » (1 mSv)"]);
+    function stop(){ demo.stop(); }
+    var sl = {}; items.forEach(function(it){ sl[it.id] = k.slider(it.n + " (" + S.fmt(it.d, 3) + " mSv chacun)", 0, it.max, 1, it.id === "tho" ? 1 : it.id === "vol" ? 2 : 0, "", stop); });
+    var nat = k.toggle("Ajouter le rayonnement naturel moyen (2,4 mSv/an)", true, stop);
+    var demo = D.demo(k, function(){ st.year = 0; st.y = 0; st.hold = 0; sl.sca.set(1); });
+    sl.sca.set(1);   /* démonstration : un scanner la première année, pour voir une vraie marche ; aucun l'année suivante */
+    var ro = k.readouts(["Dose ajoutée par ces actes", "Total de l'année", "Équivalent en jours de rayonnement naturel", "Comparé à la dose naturelle annuelle (2,4 mSv)"]);
     var nt = k.note("", "ok");
-    var REF = [["radio dentaire", 0.005, "#0e7490"], ["radio thorax", 0.02, "#1e3f8f"], ["vol Bxl–NY", 0.04, "#B45309"], ["mammographie", 0.4, "#6236c4"], ["limite public", 1, "#c0321d"], ["naturel / an", 2.4, "#5f6b7a"], ["scanner thorax", 7, "#b42318"], ["limite travailleurs", 20, "#c0321d"]];
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, Hh = c.H, add = 0, parts = [];
-      H.bg(c, "#f8fafd", "#eef2f8");
-      items.forEach(function(it){ var v = sl[it.id].value * it.d; add += v; if (v > 0) parts.push({v: v, col: it.col, n: it.n, c: sl[it.id].value}); });
-      var base = nat.value ? 2.4 : 0, tot = add + base, mx = tot <= 3 ? 3 : tot <= 5 ? 5 : tot <= 10 ? 10 : tot <= 25 ? 25 : Math.ceil(tot / 10) * 10, x0 = 16, x1 = W - 16, by = 48;
-      function X(v){ return x0 + v / mx * (x1 - x0); }
-      S.draw.text(c, "Ma dose de l'année (échelle linéaire)", x0, 14, {size: 12, align: "left", color: "#2c3a4e"});
-      S.draw.display(c, S.fmt(tot, 2) + " mSv", x1 - 58, 18, {w: 116, h: 32, size: 17, color: tot > 20 ? P.red : "#13233a"});
-      S.draw.rrect(c, x0, by, x1 - x0, 28, 7); ctx.fillStyle = "#e3e8ef"; ctx.fill();
-      ctx.save(); S.draw.rrect(c, x0, by, x1 - x0, 28, 7); ctx.clip();
-      var acc = 0; if (base > 0){ ctx.fillStyle = "#9aa4b2"; ctx.fillRect(X(0), by, X(base) - X(0), 28); acc = base; }
-      parts.forEach(function(p){ ctx.fillStyle = p.col; ctx.fillRect(X(acc), by, Math.max(2, X(acc + p.v) - X(acc)), 28); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(X(acc), by, 1.2, 28); acc += p.v; });
-      ctx.restore();
-      [[1, "1 mSv"], [20, "20 mSv"]].forEach(function(m){ if (m[0] <= mx){ S.draw.line(c, X(m[0]), by - 4, X(m[0]), by + 34, P.red, 1.6, [4, 3]); S.draw.text(c, m[1], Math.min(X(m[0]) + 3, x1 - 20), by + 44, {size: 10.5, color: P.red, align: X(m[0]) > x1 - 40 ? "right" : "left"}); } });
-      S.draw.text(c, "0", x0, by + 44, {size: 10.5, color: P.grey, align: "left"}); S.draw.text(c, S.fmt(mx, 0) + " mSv", x1, by + 44, {size: 10.5, color: P.grey, align: "right"});
-      /* pastilles de légende des actes choisis */
-      var lx = x0, ly = by + 66;
-      var chips = (base > 0 ? [{col: "#9aa4b2", n: "naturel 2,4"}] : []).concat(parts.map(function(p){ return {col: p.col, n: p.c + " × " + p.n.split(" (")[0].toLowerCase()}; }));
-      chips.forEach(function(ch){ ctx.font = "700 11px Mulish, system-ui, sans-serif"; var w = ctx.measureText(ch.n).width + 22; if (lx + w > x1){ lx = x0; ly += 18; } S.draw.rrect(c, lx, ly - 7, 12, 12, 3); ctx.fillStyle = ch.col; ctx.fill(); S.draw.text(c, ch.n, lx + 17, ly, {size: 11, align: "left", color: "#2c3a4e"}); lx += w + 8; });
-      /* règle logarithmique des repères */
-      var ry = Hh - 58, lo = 0.002, hi = 40, lg = function(v){ return x0 + 8 + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (x1 - x0 - 16); };
-      S.draw.text(c, "Pour comparer : repères sur une échelle logarithmique", x0, ry - 48, {size: 11.5, align: "left", color: "#2c3a4e"});
-      S.draw.rrect(c, x0 + 8, ry, x1 - x0 - 16, 6, 3); ctx.fillStyle = "#d5dbe5"; ctx.fill();
-      [0.01, 0.1, 1, 10].forEach(function(v){ S.draw.line(c, lg(v), ry + 6, lg(v), ry + 11, P.grey, 1.2); S.draw.text(c, S.fmt(v, v < 1 ? (v < 0.1 ? 2 : 1) : 0), lg(v), ry + 22, {size: 10, color: P.grey, weight: 600}); });
-      var narrow = W < 520;
-      REF.forEach(function(q, i){ if (narrow && (i === 1 || i === 3)) return; S.draw.dot(c, lg(q[1]), ry + 3, 5, q[2]); S.draw.text(c, q[0], Math.min(Math.max(lg(q[1]), 34), W - 34), ry - 10 - (i % 3) * 12, {size: 10, color: q[2], weight: 700}); });
-      if (tot > 0){ var mxm = lg(Math.max(lo, Math.min(hi, tot))); ctx.beginPath(); ctx.moveTo(mxm, ry + 9); ctx.lineTo(mxm - 6, ry + 20); ctx.lineTo(mxm + 6, ry + 20); ctx.closePath(); ctx.fillStyle = P.ink; ctx.fill(); S.draw.text(c, "toi", mxm, ry + 31, {size: 10.5, color: P.ink, weight: 800}); }
-      ro.set(0, S.fmt(add, 3) + " mSv"); ro.set(1, S.fmt(tot, 2) + " mSv"); ro.set(2, S.fmt(add / (2.4 / 365), 0) + " jours"); ro.set(3, S.fmt(add / 1 * 100, 0) + " %");
-      nt.set(add === 0 ? "Choisis des examens ou des vols." : add > 20 ? "Au-delà de 20 mSv ajoutés : on dépasse ce que la réglementation admet pour un travailleur exposé (limite hors médical)." : "Ces doses médicales sont décidées au cas par cas : l'examen est justifié quand son bénéfice dépasse le risque.", add > 20 ? "warn" : "ok");
+    var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], INI = ["j", "f", "m", "a", "m", "j", "j", "a", "s", "o", "n", "d"], ABR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+    var COLN = "#8d97a5", COLM = "#c8372d", COLV = "#d98a1a";
+    var st = {T:0, y:0, pause:0, pdur:1, hold:0, year:0, scrub:0, drag:false, blink:0}, G = null;
+    /* calendrier : les actes répartis régulièrement dans l'année, types mélangés */
+    function schedule(){ var L = []; items.forEach(function(it){ for (var i = 0; i < sl[it.id].value; i++) L.push({it:it, i:i}); });
+      L.sort(function(a, b){ return (a.i + 0.5) / sl[a.it.id].value - (b.i + 0.5) / sl[b.it.id].value || a.it.d - b.it.d; });
+      return L.map(function(e, j){ return {it:e.it, t:(j + 0.5) / L.length, key:e.it.id + e.i}; }); }
+    c.pointer(function(type, p){
+      if (!G) return;
+      var on = p.x >= G.L - 10 && p.x <= G.R + 10 && p.y >= G.T - 10 && p.y <= G.B + 24;
+      if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
+      if (type === "down" && on){ st.drag = true; demo.stop(); }
+      if ((type === "down" || type === "drag") && st.drag){ st.y = D.clamp((p.x - G.L) / (G.R - G.L), 0, 0.999); st.scrub = 3; st.pause = 0; st.hold = 0; render(); }
+      if (type === "up") st.drag = false;
     });
+    function dTxt(d){ return d < 0.1 ? "+" + Math.round(d * 1000) + " µSv" : "+" + d.toFixed(2).replace(".", ",") + " mSv"; }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, i, sch = schedule(), base = nat.value ? 2.4 : 0;
+      var add = 0; items.forEach(function(it){ add += sl[it.id].value * it.d; });
+      var tot = add + base, y = st.hold > 0 ? 1 : st.y, cur = null;
+      /* couches cumulées à la date t : naturel, médical, vols */
+      function layers(t){ var m = 0, v = 0; sch.forEach(function(e){ if (e.t <= t + 1e-9){ if (e.it.id === "vol") v += e.it.d; else m += e.it.d; } }); return [base * t, m, v]; }
+      var Ly = layers(y), cum = Ly[0] + Ly[1] + Ly[2];
+      if (st.last && st.T - st.last.T < 2.4 && st.last.e.t <= y + 1e-9 && st.hold <= 0) cur = st.last.e;
+      c.clear(); D.paper(ctx, W, H);
+      /* carte du haut : le dosimètre */
+      var ch = mob ? 76 : 60, ML = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], dd = Math.min(364, Math.floor(y * 365)), mo = 0; while (dd >= ML[mo]){ dd -= ML[mo]; mo++; }
+      var l1 = st.hold > 0 ? "bilan de l'année" : "dose cumulée au " + (dd === 0 ? "1er" : dd + 1) + " " + MOIS[mo], l2 = "total de l'année : " + tot.toFixed(2).replace(".", ",") + " mSv";
+      if (mob){ D.card(ctx, 10, 10, W - 20, ch); D.T(ctx, cum.toFixed(2).replace(".", ",") + " mSv", 26, 10 + 22, {s:22, w:800, a:"left"}); D.T(ctx, l1, 26, 10 + 46, {s:12, w:600, a:"left", c:D.MUT}); D.T(ctx, l2, 26, 10 + 62, {s:12, w:600, a:"left", c:D.MUT}); }
+      else { D.head(ctx, 10, 10, W - 20, ch, cum.toFixed(2).replace(".", ",") + " mSv", l1 + " · " + l2, {bs:24}); D.T(ctx, cur ? cur.it.short + " : " + dTxt(cur.it.d) : "dosimètre", W - 26, 10 + ch / 2, {s:13, w:800, a:"right", c:cur ? (cur.it.id === "vol" ? COLV : COLM) : D.MUT}); }
+      /* graphique */
+      var L = 46, R = W - 18, T = 10 + ch + 34, B = H - (mob ? 92 : 64);
+      G = {L:L, R:R, T:T, B:B};
+      var ym = Math.max(3, Math.ceil(tot)), stp = ym <= 4 ? 0.5 : ym <= 10 ? 1 : ym <= 20 ? 2 : 5;
+      function X(t){ return L + t * (R - L); } function Y(v){ return B - v / ym * (B - T); }
+      ctx.strokeStyle = "#edf0f4"; ctx.lineWidth = 1; ctx.beginPath();
+      for (var v = stp; v <= ym + 1e-9; v += stp){ ctx.moveTo(L, Math.round(Y(v)) + 0.5); ctx.lineTo(R, Math.round(Y(v)) + 0.5); }
+      for (i = 1; i < 12; i++){ ctx.moveTo(Math.round(X(i / 12)) + 0.5, T); ctx.lineTo(Math.round(X(i / 12)) + 0.5, B); } ctx.stroke();
+      for (v = 0; v <= ym + 1e-9; v += stp) D.T(ctx, S.fmt(v, 1), L - 7, Y(v), {s:11, w:700, c:D.MUT, a:"right"});
+      D.T(ctx, "dose cumulée (mSv)", L - 36, T - 18, {s:12, w:800, c:D.MUT, a:"left"});
+      D.T(ctx, "● acte passé · ○ à venir", R, T - 18, {s:11, w:700, c:D.MUT, a:"right"});
+      for (i = 0; i < 12; i++) D.T(ctx, mob ? INI[i] : ABR[i], X((i + 0.5) / 12), B + 11, {s:11, w:700, c:i === mo ? D.INK : D.MUT});
+      /* repère : rayonnement naturel seul sur l'année */
+      if (base > 0){ D.line(ctx, [[X(0), Y(0)], [X(1), Y(base)]], "rgba(95,107,122,.75)", 1.5, [5, 4]); D.T(ctx, "naturel seul : 2,4 mSv/an", X(1) - 4, Y(base) - 11, {s:11, w:700, c:D.MUT, a:"right", halo:"#ffffff"}); }
+      /* aires empilées tracées jusqu'à la date : naturel, médical, vols */
+      var ts = [0]; sch.forEach(function(e){ if (e.t <= y) ts.push(e.t); }); ts.push(y);
+      function poly(lo, hi, col){ ctx.fillStyle = col; ctx.beginPath(); var j, q;
+        for (j = 0; j < ts.length; j++){ q = ts[j]; var pre = layers(q - 1e-7), post = layers(q); if (j) ctx.lineTo(X(q), Y(hi(pre))); else ctx.moveTo(X(q), Y(hi(pre))); ctx.lineTo(X(q), Y(hi(post))); }
+        for (j = ts.length - 1; j >= 0; j--){ q = ts[j]; var pre2 = layers(q - 1e-7), post2 = layers(q); ctx.lineTo(X(q), Y(lo(post2))); ctx.lineTo(X(q), Y(lo(pre2))); }
+        ctx.closePath(); ctx.fill(); }
+      poly(function(){ return 0; }, function(l){ return l[0]; }, D.rgba(COLN, 0.35));
+      poly(function(l){ return l[0]; }, function(l){ return l[0] + l[1]; }, D.rgba(COLM, 0.45));
+      poly(function(l){ return l[0] + l[1]; }, function(l){ return l[0] + l[1] + l[2]; }, D.rgba(COLV, 0.55));
+      var line = []; ts.forEach(function(q){ var pre = layers(q - 1e-7), post = layers(q); line.push([X(q), Y(pre[0] + pre[1] + pre[2])]); line.push([X(q), Y(post[0] + post[1] + post[2])]); });
+      D.line(ctx, line, D.INK, 2.6);
+      /* marches à venir : petits repères sur l'axe */
+      sch.forEach(function(e){ var ex = X(e.t), past = e.t <= y, tc = e.it.id === "vol" ? COLV : COLM; ctx.fillStyle = past ? tc : "#ffffff"; ctx.strokeStyle = tc; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ex, B - 6, e.it.id === "sca" ? 5 : 3.6, 0, 6.2832); ctx.fill(); ctx.stroke(); });
+      ctx.strokeStyle = D.LINE; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.moveTo(L - 0.5, T - 6); ctx.lineTo(L - 0.5, B); ctx.stroke();
+      /* curseur de date */
+      var cx = X(y), cy = Y(cum);
+      ctx.strokeStyle = "rgba(19,35,58,.5)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(cx, T - 4); ctx.lineTo(cx, B); ctx.stroke(); ctx.setLineDash([]);
+      if (st.blink > 0.02) D.glow(ctx, cx, cy, 14 + 20 * st.blink, cur ? cur.it.col : D.INK, 0.6 * st.blink);
+      D.ball(ctx, cx, cy, 5.5, D.INK);
+      if (cur){ var lab = cur.it.short + " : " + dTxt(cur.it.d), lw = D.tagW(ctx, lab, {s:12}); var ex2 = X(cur.t), ey2 = Y(layers(cur.t)[0] + layers(cur.t)[1] + layers(cur.t)[2]), fa = Math.min(1, (2.4 - (st.T - st.last.T)) / 0.5); ctx.save(); ctx.globalAlpha = fa; D.tag(ctx, lab, D.clamp(ex2, L + lw / 2, R - lw / 2), Math.max(T + 10, ey2 - 24), {s:12, c:"#ffffff", bg:cur.it.id === "vol" ? COLV : COLM, stroke:"rgba(0,0,0,0)"}); ctx.restore(); }
+      if (!demo.on && st.scrub <= 0 && st.y < 0.02) D.tag(ctx, "glisse sur le graphique pour changer de date", (L + R) / 2, T + 10, {s:12, c:D.MUT});
+      /* légende : les trois parts à la date affichée */
+      var lgY = B + 34, parts = [["naturel", Ly[0], COLN, 0], ["examens", Ly[1], COLM, 1], ["vols", Ly[2], COLV, 1]];
+      function sw(x, y, p){ ctx.fillStyle = D.rgba(p[2], 0.75); D.rr(ctx, x, y - 5, 10, 10, 2); ctx.fill(); if (p[3]){ ctx.fillStyle = p[2]; ctx.beginPath(); ctx.arc(x + 17, y, 3.8, 0, 6.2832); ctx.fill(); return 26; } return 15; }
+      if (mob){ parts.forEach(function(p, j){ var lx = 14 + j * (W - 28) / 3, o = sw(lx, lgY, p); D.T(ctx, p[0], lx + o, lgY, {s:11, w:700, c:D.MUT, a:"left"}); D.T(ctx, p[1].toFixed(p[1] < 0.1 && p[1] > 0 ? 3 : 2).replace(".", ",") + " mSv", lx, lgY + 17, {s:12, w:800, a:"left"}); }); }
+      else { var lx2 = L; parts.forEach(function(p){ var o = sw(lx2, lgY, p), t = p[0] + " " + p[1].toFixed(p[1] < 0.1 && p[1] > 0 ? 3 : 2).replace(".", ",") + " mSv"; lx2 += o + 14 + D.T(ctx, t, lx2 + o, lgY, {s:12, w:700, a:"left"}); }); }
+      ro.set(0, S.fmt(add, 3) + " mSv"); ro.set(1, S.fmt(tot, 2) + " mSv"); ro.set(2, S.fmt(add / (2.4 / 365), 0) + " jours"); ro.set(3, S.fmt(add / 2.4 * 100, 0) + " %");
+      nt.set(add === 0 ? "Choisis des examens ou des vols." : "Total de l'année : " + S.fmt(tot, 2) + " mSv. Les actes choisis ajoutent " + S.fmt(add, 3) + " mSv, soit l'équivalent d'environ " + S.fmt(add / (2.4 / 365), 0) + " jours de rayonnement naturel (" + S.fmt(add / 2.4 * 100, 0) + " % de la dose naturelle annuelle moyenne). Les limites réglementaires (1 mSv par an pour le public, 20 mSv pour les travailleurs exposés) ne s'appliquent ni aux doses médicales ni au rayonnement naturel : un examen est décidé au cas par cas, quand son bénéfice dépasse le risque.", "ok");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt; st.blink = Math.max(0, st.blink - dt * 1.6);
+      if (st.scrub > 0){ if (!st.drag) st.scrub -= dt; }
+      else if (st.hold > 0){ st.hold -= dt; if (st.hold <= 0){ st.y = 0; st.year++; if (demo.on) sl.sca.set(st.year % 2 ? 0 : 1); } }
+      else if (st.pause > 0){ st.pause -= dt; }
+      else {
+        var sch = schedule(), y0 = st.y, y1 = y0 + dt / 16;
+        var hit = sch.filter(function(e){ return e.t > y0 && e.t <= y1; })[0];
+        if (hit){ st.y = hit.t; st.blink = 1; st.last = {e:hit, T:st.T}; st.pdur = Math.min(2.2, 14 / Math.max(1, sch.length)); st.pause = st.pdur; }
+        else if (y1 >= 1){ st.y = 0.999; st.hold = 3; }
+        else st.y = y1;
+      }
+      render();
+    });
+    lp.play();
   }
 });
 
 SFA.sim({
   id: "p6-c10-effet-serre", ch: "c10", tag: "Climat",
   titre: "L'effet de serre : un modèle à une couche",
-  resume: "Sans atmosphère, la Terre serait à −18 °C. Une couche qui absorbe l'infrarouge la réchauffe de plus de 30 °C.",
-  but: "Le Soleil apporte 340 W/m² en moyenne ; une partie est réfléchie (albédo). La surface émet de l'infrarouge, que l'atmosphère absorbe en partie (opacité ε) et réémet vers le haut et vers le bas. Règle ε et l'albédo et lis les flux et la température. En bas, une estimation du réchauffement pour une concentration de CO₂ donnée.",
-  aRetenir: "À l'équilibre, ce que la Terre reçoit (S/4)·(1 − albédo) ≈ 238 W/m² est égal à ce qu'elle renvoie dans l'espace. Une atmosphère qui absorbe l'infrarouge renvoie une partie de l'énergie vers le sol : la surface doit alors être plus chaude pour évacuer la même puissance. Sans atmosphère : ≈ −18 °C ; avec l'effet de serre naturel : ≈ +15 °C. Augmenter les gaz à effet de serre (CO₂, CH₄…) renforce l'effet de serre et réchauffe le climat.",
-  piege: "L'effet de serre n'est pas un « problème » en soi : sans lui, la Terre serait gelée. C'est son renforcement par l'activité humaine qui modifie le climat. Il ne faut pas le confondre avec le trou de la couche d'ozone (UV), phénomène distinct. Modèle simplifié (une seule couche, pas de convection, pas de nuages ni d'océans) : à utiliser pour comprendre, pas pour prévoir.",
+  resume: "Le schéma des flux d'énergie : la lumière du Soleil chauffe le sol, le sol rayonne de l'infrarouge que l'atmosphère renvoie en partie. Sans atmosphère −18 °C, avec elle environ +14 °C.",
+  but: "Le Soleil apporte 340 W/m² en moyenne ; une partie est réfléchie (albédo). La surface émet de l'infrarouge (rouge), que l'atmosphère absorbe en partie (opacité ε) et réémet vers le haut (orange) et vers le bas (violet). La largeur de chaque flèche est proportionnelle au flux. Règle ε (ou glisse verticalement sur l'atmosphère) et l'albédo, et lis les flux et la température de surface. En bas, une estimation du réchauffement pour une concentration de CO₂ donnée.",
+  aRetenir: "À l'équilibre, ce que la Terre reçoit (S/4)·(1 − albédo) ≈ 238 W/m² est égal à ce qu'elle renvoie dans l'espace. Une atmosphère qui absorbe l'infrarouge renvoie une partie de l'énergie vers le sol : la surface doit alors être plus chaude pour évacuer la même puissance. Sans atmosphère : ≈ −18 °C ; avec l'effet de serre naturel : environ +14 °C dans ce modèle. Augmenter les gaz à effet de serre (CO₂, CH₄…) renforce l'effet de serre et réchauffe le climat.",
+  piege: "L'effet de serre n'est pas un « problème » en soi : sans lui, la Terre serait gelée. C'est son renforcement par l'activité humaine qui modifie le climat. Il ne faut pas le confondre avec le trou de la couche d'ozone (UV), phénomène distinct. Modèle simplifié (une seule couche, pas de convection, pas de nuages ni d'océans) : à utiliser pour comprendre, pas pour prévoir. Les grains de lumière dessinés illustrent les flux ; leur nombre n'est qu'à peu près proportionnel aux valeurs.",
   build: function(k, S){
-    var c = k.canvas(340), P = S.draw.palette, SIG = 5.670e-8, S0 = 1361;
-    var preset = k.select("Atmosphère", [["", "— régler soi-même —"], ["0", "Aucune atmosphère (ε = 0)"], ["0.77", "Terre actuelle (ε ≈ 0,77)"], ["1", "Atmosphère totalement opaque à l'IR (ε = 1)"]], "", function(v){ if (v !== "") eps.set(parseFloat(v)); });
-    var eps = k.slider("Opacité infrarouge de l'atmosphère ε", 0, 1, 0.01, 0.77, "");
-    var alb = k.slider("Albédo (part réfléchie)", 0.1, 0.5, 0.01, 0.3, "");
-    var co2 = k.slider("Concentration en CO₂ (pour l'estimation)", 280, 1120, 10, 420, "ppm");
+    var D = LABC, c = k.canvas(480), SIG = 5.670e-8, S0 = 1361;
+    D.adapt(c, function(w){ return w < 460 ? Math.min(600, Math.round(w * 1.36)) : Math.round(w * 0.86); });
+    function stop(){ demo.stop(); }
+    var preset = k.select("Atmosphère", [["", "— régler soi-même —"], ["0", "Aucune atmosphère (ε = 0)"], ["0.77", "Terre actuelle (ε ≈ 0,77)"], ["1", "Atmosphère totalement opaque à l'IR (ε = 1)"]], "", function(v){ demo.stop(); if (v !== "") eps.set(parseFloat(v)); });
+    var eps = k.slider("Opacité infrarouge de l'atmosphère ε", 0, 1, 0.01, 0.77, "", stop);
+    var alb = k.slider("Albédo (part réfléchie)", 0.1, 0.5, 0.01, 0.3, "", stop);
+    var co2 = k.slider("Concentration en CO₂ (pour l'estimation)", 280, 1120, 10, 420, "ppm", stop);
+    var demo = D.demo(k, function(){ st.dt = 0; });
     var ro = k.readouts(["Température de surface", "Température sans atmosphère", "Effet de serre (écart)", "Émission de la surface σT⁴", "Température de la couche"]);
     var nt = k.note("", "ok");
-    var tm = 0; var lp = k.loop(function(dt){ tm += dt; k.redraw(); }); lp.play();
-    k.draw(function(){
-      c.clear(); PH6.bg(c, "#f4f8fd", "#e8f0f8"); var ctx = c.ctx, W = c.W, H = c.H, e = eps.value, a = alb.value, inc = S0 / 4, refl = a * inc, abs = inc - refl;
-      var surf = abs / (1 - e / 2), Ts = Math.pow(surf / SIG, 0.25), Te = Math.pow(abs / SIG, 0.25), Ta = Ts / Math.pow(2, 0.25);
-      var olr = (1 - e / 2) * surf, down = e * surf / 2, gone = (1 - e) * surf, up = e * surf / 2;
-      var ySp = 66, yAt = 150, yGr = H - 62, x0c = W < 420 ? 80 : 100, step = (W - x0c - 30) / 4, cols = [0, 1, 2, 3, 4].map(function(q){ return x0c + q * step; });
-      ctx.fillStyle = "rgba(14,116,144," + (0.12 + 0.55 * e) + ")"; ctx.fillRect(0, yAt - 16, W, 32);
-      S.draw.text(c, "atmosphère", 6, yAt - 6, {size: 12, align: "left"}); S.draw.text(c, S.fmt(Ta - 273.15, 0) + " °C", 6, yAt + 9, {size: 12, align: "left"});
-      ctx.fillStyle = "#c9d9b6"; ctx.fillRect(0, yGr, W, 30); S.draw.text(c, "surface", 6, yGr + 8, {size: 12, align: "left"}); S.draw.text(c, S.fmt(Ts - 273.15, 1) + " °C", 6, yGr + 23, {size: 12, align: "left"});
-      function fl(x, y1, y2, v, col, lines, where){ if (v < 1) return; var w = 2 + 6 * v / 400; S.draw.arrow(c, x, y1, x, y2, col, w);
-        var nP = Math.max(1, Math.round(v / 80)), Ln = Math.abs(y2 - y1), sg = y2 > y1 ? 1 : -1; for (var pp = 0; pp < nP; pp++){ var ph = ((tm * 0.35 + pp / nP) % 1); S.draw.dot(c, x, y1 + sg * ph * Ln, 3.4, "#fff"); }
-        var all = lines.concat([S.fmt(v, 0)]);
-        all.forEach(function(t, i){ var yy = where === "top" ? 12 + i * 14 : (y1 + y2) / 2 + (i - (all.length - 1) / 2) * 14; S.draw.text(c, t, x, yy, {size: 12, align: "center", color: col, bg: where === "top" ? undefined : "rgba(255,255,255,.9)"}); }); }
-      fl(cols[0], ySp, yGr - 2, abs, P.amber, ["Soleil", "absorbé"], "top");
-      fl(cols[1], yGr - 2, ySp, refl, "#d99a14", ["Soleil", "réfléchi"], "top");
-      fl(cols[2], yGr - 2, yAt + 18, e * surf, P.red, ["IR", "absorbé"], "mid");
-      fl(cols[3], yAt + 18, yGr - 2, down, P.violet, ["retour", "au sol"], "mid");
-      fl(cols[4], yAt - 18, ySp, olr, P.red, ["IR vers", "espace"], "top");
-      S.draw.text(c, "flux en W/m² · dont " + S.fmt(gone, 0) + " passent sans absorption", W / 2, H - 10, {size: 12, color: P.grey});
-      ro.set(0, S.fmt(Ts - 273.15, 1) + " °C (" + S.fmt(Ts, 0) + " K)"); ro.set(1, S.fmt(Te - 273.15, 1) + " °C"); ro.set(2, "+" + S.fmt(Ts - Te, 1) + " K"); ro.set(3, S.fmt(surf, 0) + " W/m²"); ro.set(4, S.fmt(Ta - 273.15, 0) + " °C");
-      var dF = 5.35 * Math.log(co2.value / 280), dT = 0.8 * dF;
-      nt.set("Estimation indicative (à l'équilibre, autres facteurs fixes) pour " + S.fmt(co2.value, 0) + " ppm de CO₂ : forçage ΔF = 5,35·ln(C/280) = " + S.fmt(dF, 2) + " W/m², soit un réchauffement d'équilibre d'environ 0,8 × ΔF ≈ " + S.fmt(dT, 1) + " °C. Le réchauffement observé est plus faible car les océans mettent des décennies à s'équilibrer et les aérosols refroidissent.", "ok");
+    var st = {T:0, dt:0, drag:null, touched:false}, G = null, SEQ = [[0, 0.77], [6, 0], [11, 0.77], [16, 1], [21, 0.77], [26, 0.77]];
+    function model(){ var e = eps.value, a = alb.value, inc = S0 / 4, refl = a * inc, abs = inc - refl, surf = abs / (1 - e / 2), Ts = Math.pow(surf / SIG, 0.25), Te = Math.pow(abs / SIG, 0.25), Ta = Ts / Math.pow(2, 0.25);
+      return {e:e, a:a, inc:inc, refl:refl, abs:abs, surf:surf, Ts:Ts, Te:Te, Ta:Ta, olr:(1 - e / 2) * surf, down:e * surf / 2, up:e * surf / 2, gone:(1 - e) * surf}; }
+    c.pointer(function(type, p){
+      if (!G) return;
+      var onA = p.y > G.a0 - 12 && p.y < G.a1 + 12 && p.x < G.xT - 20;
+      if (type === "move"){ c.cv.style.cursor = onA ? "ns-resize" : "default"; return; }
+      if (type === "down" && onA){ st.drag = {y:p.y, e:eps.value}; st.touched = true; demo.stop(); preset.set(""); }
+      if (type === "drag" && st.drag){ eps.set(Math.round(D.clamp(st.drag.e + (st.drag.y - p.y) / 160, 0, 1) * 100) / 100); k.redraw(); }
+      if (type === "up") st.drag = null;
     });
+    /* flèche large (bande) de A vers B, largeur w, avec pointe */
+    function band(ctx, A, B, w, col, al){ if (w < 0.6) return; var L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = -uy, ny = ux, hw = w / 2, hl = Math.min(L * 0.4, Math.max(10, w * 0.55)), hb = hw + Math.max(5, w * 0.25);
+      var Bx = B[0] - ux * hl, By = B[1] - uy * hl;
+      ctx.save(); ctx.globalAlpha = al == null ? 1 : al; ctx.fillStyle = col; ctx.beginPath();
+      ctx.moveTo(A[0] + nx * hw, A[1] + ny * hw); ctx.lineTo(Bx + nx * hw, By + ny * hw); ctx.lineTo(Bx + nx * hb, By + ny * hb); ctx.lineTo(B[0], B[1]); ctx.lineTo(Bx - nx * hb, By - ny * hb); ctx.lineTo(Bx - nx * hw, By - ny * hw); ctx.lineTo(A[0] - nx * hw, A[1] - ny * hw); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    /* petites ondes régulières le long de l'axe d'une flèche, de la couleur de la flèche (plus foncée) : n ∝ flux */
+    function grains(ctx, A, B, flux, col, wavy, sp){ var n = Math.round(flux / 60); if (n < 1) return; var L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+      ctx.save(); ctx.strokeStyle = D.shade(col, -0.28); ctx.lineWidth = 1.8; ctx.lineCap = "round";
+      for (var j = 0; j < n; j++){ var f = (st.T * (sp || 0.3) + j / n) % 1, x = A[0] + ux * L * (0.06 + f * 0.8), y = A[1] + uy * L * (0.06 + f * 0.8);
+        ctx.beginPath(); for (var q = 0; q <= 12; q++){ var t = q / 12, s2 = wavy ? Math.sin(t * Math.PI * 4) * 2.4 : 0, xx = x - ux * 18 * t - uy * s2, yy = y - uy * 18 * t + ux * s2; if (q) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke(); }
+      ctx.restore(); }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, M = model(), tC = M.Ts - 273.15, i;
+      c.clear(); D.paper(ctx, W, H);
+      var ch = mob ? 74 : 60, strip = 10 + ch + 8, top = strip + 22, yG = H - (mob ? 34 : 34), a1 = top + (yG - top) * 0.52, th = 36, a0 = a1 - th, kk = (mob ? 40 : 50) / 480;
+      var xT = W - (mob ? 30 : 40);
+      G = {a0:a0, a1:a1, xT:xT};
+      /* espace, atmosphère, sol */
+      ctx.fillStyle = D.lin(ctx, 0, top, 0, a0, [[0, "#eef2f8"], [1, "#f7f9fc"]]); ctx.fillRect(0, top, W, a0 - top);
+      ctx.fillStyle = D.rgba("#5b8fd6", 0.08 + 0.32 * M.e); ctx.fillRect(0, a0, W, th);
+      ctx.strokeStyle = D.rgba("#3a6db5", 0.35 + 0.4 * M.e); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, a0 + 0.5); ctx.lineTo(W, a0 + 0.5); ctx.moveTo(0, a1 + 0.5); ctx.lineTo(W, a1 + 0.5); ctx.stroke();
+      ctx.fillStyle = D.lin(ctx, 0, yG, 0, H, [[0, "#b9a37a"], [1, "#9c8560"]]); ctx.fillRect(0, yG, W, H - yG);
+      ctx.fillStyle = "#7f9a5a"; ctx.fillRect(0, yG, W, 3);
+      D.T(ctx, "espace", W - 12, a0 - 12, {s:11, w:800, c:D.MUT, a:"right", halo:"#ffffff"});
+      D.T(ctx, "sol", 12, yG + (H - yG) / 2 + 1, {s:12, w:800, c:"#ffffff", a:"left"});
+      /* flux, largeur ∝ W/m² */
+      var sun = [mob ? 28 : 36, top + 24], pin = [W * 0.24, yG], xB = W * 0.5, xC = W * 0.64, xD = W * 0.77;
+      var rTop = [W * 0.34, top + 4], rBot = [W * 0.255 + 4, yG - 6];
+      band(ctx, [sun[0] + 10, sun[1] + 12], pin, M.inc * kk, "#f2c230", 0.85);
+      band(ctx, rBot, rTop, M.refl * kk, "#f6dc80", 0.95);
+      ctx.fillStyle = D.rgba("#e0533c", 0.88); ctx.fillRect(xB - M.surf * kk / 2, a1, M.surf * kk, yG - a1);   /* l'IR du sol monte jusqu'à la couche */
+      if (M.gone > 1) band(ctx, [xB, a1], [xB, top + 4], M.gone * kk, "#e0533c", 0.88);   /* la part non absorbée continue, sans coupure */
+      if (M.up > 1) band(ctx, [xC, a0], [xC, top + 4], M.up * kk, "#f08a52", 0.9);
+      if (M.down > 1) band(ctx, [xD, a1], [xD, yG - 1], M.down * kk, "#9a5cc8", 0.85);
+      grains(ctx, [sun[0] + 10, sun[1] + 12], pin, M.inc, "#f2c230", false, 0.3);
+      grains(ctx, rBot, rTop, M.refl, "#f6dc80", false, 0.3);
+      grains(ctx, [xB, yG], [xB, a1], M.surf, "#e0533c", true, 0.4);
+      if (M.gone > 1) grains(ctx, [xB, a1], [xB, top], M.gone, "#e0533c", true, 0.4);
+      if (M.up > 1) grains(ctx, [xC, a0], [xC, top], M.up, "#f08a52", true, 0.4);
+      if (M.down > 1) grains(ctx, [xD, a1], [xD, yG], M.down, "#9a5cc8", true, 0.4);
+      D.T(ctx, "atmosphère · ε = " + S.fmt(M.e, 2), 12, a0 + th / 2, {s:12, w:800, c:"#24477a", a:"left", halo:"rgba(255,255,255,.95)", hw:4});
+      /* Soleil */
+      ctx.fillStyle = "#f5b82e"; ctx.beginPath(); ctx.arc(sun[0], sun[1], 14, 0, 6.2832); ctx.fill();
+      /* étiquettes (W/m²) posées sur leur flèche */
+      function on(A, B, f){ return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; }
+      var LB = [], ps = on([sun[0] + 10, sun[1] + 12], pin, mob ? 0.2 : 0.16), pr = on(rBot, rTop, mob ? 0.86 : 0.84);
+      LB.push([ps[0], ps[1], "Soleil " + S.fmt(M.inc, 0), "#7a5200"]);
+      LB.push([pr[0], pr[1], "réfléchi " + S.fmt(M.refl, 0), "#7a5a00"]);
+      LB.push([xB, yG - 16, "IR du sol " + S.fmt(M.surf, 0), "#a02a18"]);
+      if (M.gone > 1) LB.push([xB, top + (mob ? 84 : 34), "traverse " + S.fmt(M.gone, 0), "#a02a18"]);
+      if (M.up > 1) LB.push([xC, a0 - 18, "réémis " + S.fmt(M.up, 0), "#a8451a"]);
+      if (M.down > 1) LB.push([xD, yG - (mob ? 46 : 42), "retour " + S.fmt(M.down, 0), "#5b2d86"]);
+      LB.forEach(function(L){ var w = D.tagW(ctx, L[2]); D.tag(ctx, L[2], D.clamp(L[0], w / 2 + 4, W - w / 2 - 4), L[1], {c:L[3]}); });
+      /* bilan en haut à droite */
+      D.T(ctx, "bilan : vers l'espace " + S.fmt(M.olr, 0) + " W/m² = absorbé " + S.fmt(M.abs, 0) + " W/m²", W / 2, strip + 10, {s:mob ? 11 : 12, w:800, c:D.MUT});
+      /* thermomètre posé sur le sol */
+      var tb = yG - 2, tt = Math.max(top + 30, a1 + 14), tw = 7, tmin = -40, tmax = 60;
+      if (mob) tt = a1 + 22;
+      D.shadow(ctx, xT + 3, tb + 4, 12, 3, 0.3);
+      ctx.fillStyle = "#ffffff"; D.rr(ctx, xT - tw, tt, tw * 2, tb - tt, tw); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.35)"; ctx.lineWidth = 1; ctx.stroke();
+      var lvl = tb - 12 - (D.clamp(tC, tmin, tmax) - tmin) / (tmax - tmin) * (tb - tt - 22);
+      ctx.fillStyle = "#d8402c"; D.rr(ctx, xT - 3, lvl, 6, tb - 6 - lvl, 3); ctx.fill(); D.ball(ctx, xT, tb - 8, 8, "#d8402c");
+      [-40, 0, 40].forEach(function(v){ var yv = tb - 12 - (v - tmin) / (tmax - tmin) * (tb - tt - 22); ctx.strokeStyle = D.MUT; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xT - tw - 5, yv); ctx.lineTo(xT - tw, yv); ctx.stroke(); D.T(ctx, String(v).replace("-", "−"), xT - tw - 8, yv, {s:11, w:700, c:D.MUT, a:"right", halo:"#ffffff"}); });
+      D.T(ctx, "°C", xT, tt - 10, {s:11, w:800, c:D.MUT});
+      /* carte : la température et l'effet de serre en grand */
+      var dT = M.Ts - M.Te;
+      D.card(ctx, 10, 10, W - 20, ch);
+      D.T(ctx, "surface : " + S.fmt(tC, 1) + " °C", 26, 10 + (mob ? 24 : 23), {s:mob ? 21 : 24, w:800, a:"left", c:tC > 25 ? "#b42318" : tC < 0 ? D.BLUE : D.INK});
+      var sTxt = "effet de serre : +" + S.fmt(dT, 0) + " °C", s2 = "sans atmosphère : " + S.fmt(M.Te - 273.15, 1) + " °C";
+      if (mob){ D.T(ctx, sTxt, 26, 10 + 46, {s:13, w:800, a:"left", c:"#9a4a08"}); D.T(ctx, s2, 26, 10 + 63, {s:12, w:600, a:"left", c:D.MUT}); }
+      else { D.T(ctx, sTxt + " · " + s2, 26, 10 + 45, {s:13, w:600, a:"left", c:D.MUT}); D.T(ctx, "+" + S.fmt(dT, 0) + " °C", W - 26, 10 + ch / 2, {s:20, w:800, a:"right", c:"#9a4a08"}); }
+      if (!demo.on && !st.touched) D.tag(ctx, "glisse verticalement sur l'atmosphère", W * 0.42, a1 + 16, {s:12, c:D.MUT});
+      ro.set(0, S.fmt(tC, 1) + " °C (" + S.fmt(M.Ts, 0) + " K)"); ro.set(1, S.fmt(M.Te - 273.15, 1) + " °C"); ro.set(2, "+" + S.fmt(M.Ts - M.Te, 1) + " K"); ro.set(3, S.fmt(M.surf, 0) + " W/m²"); ro.set(4, S.fmt(M.Ta - 273.15, 0) + " °C");
+      var dF = 5.35 * Math.log(co2.value / 280), dTc = 0.8 * dF;
+      nt.set("Flux en W/m² : " + S.fmt(M.gone, 0) + " passent sans être absorbés. Estimation indicative (à l'équilibre, autres facteurs fixes) pour " + S.fmt(co2.value, 0) + " ppm de CO₂ : forçage ΔF = 5,35·ln(C/280) = " + S.fmt(dF, 2) + " W/m², soit un réchauffement d'équilibre d'environ 0,8 × ΔF ≈ " + S.fmt(dTc, 1) + " °C. Le réchauffement observé est plus faible car les océans mettent des décennies à s'équilibrer et les aérosols refroidissent.", "ok");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt; var tt = st.dt % 26, j = 0; while (j < SEQ.length - 2 && tt >= SEQ[j + 1][0]) j++;
+        var u = D.ease((tt - (SEQ[j + 1][0] - 1.6)) / 1.6); eps.set(Math.round(D.lerp(SEQ[j][1], SEQ[j + 1][1], u) * 100) / 100); }
+      render();
+    });
+    lp.play();
   }
 });

@@ -12,7 +12,7 @@ SFA.sim({
   piege:"Les normes ne s'additionnent pas : ‖u + v‖ ≤ ‖u‖ + ‖v‖, avec égalité seulement si u et v ont la même direction et le même sens.",
   build:function(k,S){
     var M=window.M4, P=S.draw.palette, F=S.fmt;
-    var c=k.canvas(0,{ratio:.92});
+    var c=k.canvas(0,{ratio:.92,studio:true});
     var u={x:3,y:1}, v={x:1,y:3}, ax=null;
     var mode=k.seg("Construction",[["par","Parallélogramme"],["bab","Bout à bout"]],"par");
     var cp=k.toggle("Montrer les composantes de la somme",true);

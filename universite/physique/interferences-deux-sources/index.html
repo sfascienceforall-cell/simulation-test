@@ -153,6 +153,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Ondes</span><span class="sfa-chip free">Gratuit</span></div><h1>Interférences de deux sources</h1><p>Deux sources émettent la même onde : règle leur décalage de phase, place un point P et regarde comment les deux ondes s’y superposent.</p></div>
 <section class="sfa-sim">
+<script src="../studio-sombre.js"></script>
 
 <canvas id="cv" style="width:100%;height:64vh;min-height:540px;cursor:default" aria-label="Cuve à ondes vue du dessus : deux sources S1 et S2 et un point d'observation P, avec les signaux reçus en P"></canvas>
 
@@ -198,7 +199,10 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <script>
 (function(){
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',RED_D='#a32d2d',VIO='#534AB7',GREEN='#1D9E75',GREEN_D='#0F6E56',AX='#c8ccd0',GREY='#9aa0a6',ORANGE='#BA7517';
+let INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',RED_D='#a32d2d',VIO='#534AB7',GREEN='#1D9E75',GREEN_D='#0F6E56',AX='#c8ccd0',GREY='#9aa0a6',ORANGE='#BA7517';
+/* mode studio : palette sombre (fond bleu nuit, traits clairs) ; en mode normal, palette claire d'origine */
+const SD=window.SFADARK,DK=SD?SD.P:null;let dark=false;SD&&SD.canvas(cv);
+SD&&SD.watch(on=>{dark=on;INK=on?DK.ink:'#3d3d3a';BLUE_D=on?DK.blue:'#185fa5';RED_D=on?DK.red:'#a32d2d';VIO=on?DK.violet:'#534AB7';GREEN_D=on?DK.green:'#0F6E56';AX=on?DK.axis:'#c8ccd0';GREY=on?DK.muted:'#9aa0a6';});
 const FT='600 13px Mulish,system-ui,sans-serif',FS='600 11.5px Mulish,system-ui,sans-serif',FB='800 13.5px Mulish,system-ui,sans-serif';
 const $=id=>document.getElementById(id), fr=(v,d)=>v.toFixed(d).replace('.',',');
 // unités : cm et s ; cuve de 40 cm × 26 cm ; fréquence fixe (ralenti)
@@ -210,7 +214,7 @@ function phaseTot(Q){return phs*Math.PI/180-k()*(dist(Q,S2())-dist(Q,S1()));}   
 const y1=(Q,tt)=>A*Math.sin(om*tt-k()*dist(Q,S1())), y2=(Q,tt)=>A*Math.sin(om*tt-k()*dist(Q,S2())+phs*Math.PI/180);
 let W=0,H=0,dpr=1;
 function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||700,h=Math.round(b.height)||540;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-function tag(s,x,yy,col,font,al){if(noLab)return;ctx.font=font||FT;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(s,x,yy);ctx.fillStyle=col;ctx.fillText(s,x,yy);ctx.textBaseline='alphabetic';}
+function tag(s,x,yy,col,font,al){if(noLab)return;ctx.font=font||FT;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=dark?DK.halo:'rgba(255,255,255,.95)';ctx.strokeText(s,x,yy);ctx.fillStyle=col;ctx.fillText(s,x,yy);ctx.textBaseline='alphabetic';}
 function geom(){const side=W>=760;let mx=10,my=10,mw,mh,gx,gy,gw,gh;
   if(side){gw=Math.max(300,Math.round(W*0.36));mw=W-gw-30;mh=H-20;gx=mx+mw+10;gy=my;gh=H-20;}
   else{mw=W-20;mh=Math.round(H*0.46);gx=10;gy=my+mh+10;gw=W-20;gh=H-gy-10;}
@@ -224,15 +228,18 @@ function drawMap(g){
     const r1=Math.hypot(xx-s1.x,yy-s1.y),r2=Math.hypot(xx-s2.x,yy-s2.y);
     let v;if(amp){v=Math.abs(Math.cos((p-kk*(r2-r1))/2));}else{v=(Math.sin(wt-kk*r1)+Math.sin(wt-kk*r2+p))/2;}
     const o=(j*cw+i)*4;
-    if(amp){const c=255-Math.round(200*v);D[o]=c+Math.round(55*v*0.2);D[o+1]=c;D[o+2]=255-Math.round(120*v);}
+    if(dark){ // fond bleu nuit (11,22,38) : crête vers le rouge doux, creux vers le bleu clair ; franges : clair = maximum
+      if(amp){D[o]=11+Math.round(125*v);D[o+1]=22+Math.round(132*v);D[o+2]=38+Math.round(192*v);}
+      else if(v>=0){D[o]=11+Math.round(244*v);D[o+1]=22+Math.round(100*v);D[o+2]=38+Math.round(84*v);}else{D[o]=11-Math.round(95*v);D[o+1]=22-Math.round(146*v);D[o+2]=38-Math.round(217*v);}}
+    else if(amp){const c=255-Math.round(200*v);D[o]=c+Math.round(55*v*0.2);D[o+1]=c;D[o+2]=255-Math.round(120*v);}
     else if(v>=0){D[o]=255;D[o+1]=Math.round(255-190*v);D[o+2]=Math.round(255-200*v);}else{D[o]=Math.round(255+200*v);D[o+1]=Math.round(255+150*v);D[o+2]=255;}
     D[o+3]=255;}}
   octx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cw,ch,g.mx,g.my,cw*N,ch*N);
-  ctx.strokeStyle='#d6dadf';ctx.lineWidth=1;ctx.strokeRect(g.mx,g.my,g.mw,g.mh);}
+  ctx.strokeStyle=dark?DK.panelLine:'#d6dadf';ctx.lineWidth=1;ctx.strokeRect(g.mx,g.my,g.mw,g.mh);}
 const M=(g,Q)=>({x:g.mx+Q.x*g.sc,y:g.my+(TH/2-Q.y)*g.sc});
 function frame(now){
   size();const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;if(!paused)t+=dt;
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
   const g=geom();drawMap(g);
   ctx.save();ctx.beginPath();ctx.rect(g.mx,g.my,g.mw,g.mh);ctx.clip();
   const s1=M(g,S1()),s2=M(g,S2()),pp=M(g,P);
@@ -240,17 +247,17 @@ function frame(now){
   ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeStyle=BLUE_D;ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(pp.x,pp.y);ctx.stroke();
   ctx.strokeStyle=GREEN_D;ctx.beginPath();ctx.moveTo(s2.x,s2.y);ctx.lineTo(pp.x,pp.y);ctx.stroke();ctx.setLineDash([]);
   // sources (pulsent avec leur phase)
-  [[s1,0,BLUE_D,'S₁'],[s2,phs*Math.PI/180,GREEN_D,'S₂']].forEach(([s,ph,col,nm])=>{const r=7+3*Math.sin(om*t+ph);ctx.fillStyle=col;ctx.beginPath();ctx.arc(s.x,s.y,r,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();tag(nm,s.x-16,s.y-14,col,FB);});
+  [[s1,0,BLUE_D,'S₁'],[s2,phs*Math.PI/180,GREEN_D,'S₂']].forEach(([s,ph,col,nm])=>{const r=7+3*Math.sin(om*t+ph);ctx.fillStyle=col;ctx.beginPath();ctx.arc(s.x,s.y,r,0,7);ctx.fill();ctx.strokeStyle=dark?DK.bg0:'#fff';ctx.lineWidth=2;ctx.stroke();tag(nm,s.x-16,s.y-14,col,FB);});
   // P
   ctx.fillStyle=VIO;ctx.beginPath();ctx.arc(pp.x,pp.y,9,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();tag('P',pp.x+16,pp.y-12,VIO,FB);
   const r1=dist(P,S1()),r2=dist(P,S2());
   tag('S₁P = '+fr(r1,1)+' cm',(s1.x+pp.x)/2,(s1.y+pp.y)/2-12,BLUE_D,FS);tag('S₂P = '+fr(r2,1)+' cm',(s2.x+pp.x)/2,(s2.y+pp.y)/2+14,GREEN_D,FS);
-  tag(amp?'Carte des amplitudes : sombre = les ondes s’additionnent, clair = elles s’annulent':'Vue de dessus · rouge : crête · bleu : creux',g.mx+8,g.my+14,INK,FS,'left');
+  tag(amp?(dark?'Carte des amplitudes : clair = les ondes s’additionnent, sombre = elles s’annulent':'Carte des amplitudes : sombre = les ondes s’additionnent, clair = elles s’annulent'):'Vue de dessus · rouge : crête · bleu : creux',g.mx+8,g.my+14,INK,FS,'left');
   ctx.restore();
   drawGraph(g);info();requestAnimationFrame(frame);
 }
 function drawGraph(g){
-  const x0=g.gx,y0=g.gy,w=g.gw,h=g.gh;ctx.fillStyle='#fafbfc';ctx.fillRect(x0,y0,w,h);ctx.strokeStyle='#e3e6ea';ctx.lineWidth=1;ctx.strokeRect(x0,y0,w,h);
+  const x0=g.gx,y0=g.gy,w=g.gw,h=g.gh;ctx.fillStyle=dark?DK.panel:'#fafbfc';ctx.fillRect(x0,y0,w,h);ctx.strokeStyle=dark?DK.panelLine:'#e3e6ea';ctx.lineWidth=1;ctx.strokeRect(x0,y0,w,h);
   if(!noLab){ctx.font=FB;ctx.fillStyle=INK;ctx.textAlign='left';ctx.fillText('Ce que reçoit le point P',x0+12,y0+20);ctx.font=FS;ctx.fillStyle=GREY;ctx.fillText('les 2 dernières périodes · temps →',x0+12,y0+36);}
   const L=x0+14,R=x0+w-14,WIN=2/F,rows=[['y₁ (de S₁)',BLUE_D,q=>y1(P,q),1],['y₂ (de S₂)',GREEN_D,q=>y2(P,q),1],['y = y₁ + y₂',RED_D,q=>y1(P,q)+y2(P,q),2]];
   const top=y0+48,rh=(h-58)/3.6;

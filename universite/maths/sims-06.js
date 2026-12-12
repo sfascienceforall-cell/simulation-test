@@ -11,7 +11,7 @@ function Pane(c, bx, by, bw, bh, rx, ry, o){
   var p = {k:k, cx:cx, cy:cy, bx:bx, by:by, bw:bw, bh:bh}; var sx = o.step || (rx > 12 ? 5 : rx > 6 ? 2 : 1);
   p.X = function(x){ return cx + x * k; }; p.Y = function(y){ return cy - y * k; }; p.ix = function(px){ return (px - cx) / k; }; p.iy = function(py){ return (cy - py) / k; };
   ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
-  if (o.bg !== false){ ctx.fillStyle = o.bg || "#fff"; ctx.fillRect(bx, by, bw, bh); }
+  if (o.bg !== false && !(c.dark && c.dark())){ ctx.fillStyle = o.bg || "#fff"; ctx.fillRect(bx, by, bw, bh); }   /* palette de nuit : panneau transparent */
   ctx.lineWidth = 1; ctx.strokeStyle = "#edf0f4"; ctx.beginPath();
   var x0 = Math.floor(p.ix(bx) / sx) * sx, x1 = Math.ceil(p.ix(bx + bw) / sx) * sx, y0 = Math.floor(p.iy(by + bh) / sx) * sx, y1 = Math.ceil(p.iy(by) / sx) * sx, v;
   if (o.grid !== false){ for (v = x0; v <= x1 + 1e-9; v += sx){ ctx.moveTo(p.X(v), by); ctx.lineTo(p.X(v), by + bh); } for (v = y0; v <= y1 + 1e-9; v += sx){ ctx.moveTo(bx, p.Y(v)); ctx.lineTo(bx + bw, p.Y(v)); } ctx.stroke(); }
@@ -187,7 +187,7 @@ SFA.sim({
   aRetenir:"zₖ = r<sup>1/n</sup>·e<sup>i(φ + 2kπ)/n</sup>, k = 0, 1, …, n − 1. Leur somme est nulle (n ≥ 2) et leur produit vaut (−1)ⁿ⁺¹·w.",
   piege:"Il y a exactement n racines n-ièmes (pas seulement une). Pour w réel positif, la racine « principale » n'est que l'une d'elles.",
   build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.64}), sel = 0, PL, PR;
+    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.64, studio:true}), sel = 0, PL, PR;
     var sn = k.slider("n", 2, 12, 1, 5, ""), sr = k.slider("Module de w : r", 0.2, 8, 0.1, 2, ""), sp = k.slider("Argument de w : φ", -180, 180, 1, 60, "°");
     var sk = k.slider("Racine mise en évidence : k", 0, 11, 1, 0, "", function(v){ sel = v; });
     var ro = k.readouts(["Module des racines", "Écart angulaire", "zₖ choisi", "(zₖ)ⁿ calculé", "Somme des racines"]);
@@ -239,7 +239,7 @@ SFA.sim({
   aRetenir:"e<sup>iθ</sup> = cos θ + i sin θ (Euler). En particulier e<sup>iπ</sup> = −1, e<sup>iπ/2</sup> = i, |e<sup>iθ</sup>| = 1. Produit : e<sup>iα</sup>e<sup>iβ</sup> = e<sup>i(α+β)</sup>.",
   piege:"e<sup>iθ</sup> est périodique de période 2π : e<sup>iθ</sup> = e<sup>i(θ+2π)</sup>. θ s'exprime en radians (180° = π rad).",
   build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.56}), PL;
+    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.56, studio:true}), PL;
     var md = k.seg("Mode", [["c", "Cercle et projections"], ["t", "Série de Taylor"]], "c");
     var st = k.slider("Angle θ", -6.3, 6.3, 0.01, 1.0, "rad"), sn = k.slider("Nombre de termes N (mode Taylor)", 1, 16, 1, 3, "");
     var ro = k.readouts(["e^(iθ)", "cos θ", "sin θ", "Somme S<sub>N</sub>", "Écart |S<sub>N</sub> − e<sup>iθ</sup>|"]);

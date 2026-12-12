@@ -73,12 +73,17 @@ function tools(host) {
    - pages de physique : les canevas (ou leur cadre) reçoivent une vraie taille plus grande, à proportions égales,
      et la page se redessine à son événement resize : la souris reste juste sans rien changer à leur code. */
 var ICO_ST = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><rect x="1" y="3.5" width="10" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 7l4-2.2v6.4L11 9z" fill="currentColor"/></svg>';
-var ST = { on: false, host: null, eng: false, units: [], hid: [], gh: [], anc: [], bar: null, busy: false, t: 0 };
+var ICO_RG = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="display:block;flex:none"><path d="M1.5 4h3.2M8.3 4h6.2M1.5 8h7.2M12.3 8h2.2M1.5 12h1.7M6.8 12h7.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6.5" cy="4" r="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10.5" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="12" r="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+var ST = { on: false, host: null, eng: false, units: [], hid: [], gh: [], anc: [], bar: null, busy: false, t: 0,
+           pan: null, pOpen: false, pFold: false, moved: [], pH: 0 };
 function studioWanted() { return /(^|[?&])studio(=|&|$)/.test(location.search); }
+function reglagesWanted() { return /(^|[?&])studio=reglages(&|$)/.test(location.search); }
 function studioInit(host) {
   if (ST.host) return;
   ST.host = host; ST.eng = !!host.querySelector(".sim-body > .stage");
-  document.addEventListener("keydown", function (ev) { if (ST.on && ev.key === "Escape" && !document.fullscreenElement) { ev.preventDefault(); studioExit(); } });
+  /* Échap : ferme d'abord le panneau de réglages, puis le mode studio */
+  document.addEventListener("keydown", function (ev) { if (!ST.on || ev.key !== "Escape" || document.fullscreenElement) return;
+    ev.preventDefault(); if (ST.pOpen) panelToggle(false); else studioExit(); });
   window.addEventListener("resize", function () { if (!ST.on || ST.busy) return; clearTimeout(ST.t); ST.t = setTimeout(studioLayout, 120); });
   if (studioWanted()) setTimeout(studioEnter, 30);
 }
@@ -95,10 +100,13 @@ function studioSignal() {
 function studioBar() {
   if (ST.bar) return;
   var b = document.createElement("div"); b.className = "sfa-studio-bar";
-  b.innerHTML = (document.fullscreenEnabled ? '<button type="button" data-a="fs" title="Plein écran">⛶</button>' : "") + '<button type="button" data-a="x" title="Quitter le mode studio (Échap)">✕</button>';
+  b.innerHTML = '<button type="button" data-a="rg" class="rg" aria-pressed="false" title="Réglages de la simulation : curseurs, choix et valeurs (Échap pour fermer)">' + ICO_RG + '<span>Réglages</span></button>' +
+    (document.fullscreenEnabled ? '<button type="button" data-a="fs" title="Plein écran">⛶</button>' : "") + '<button type="button" data-a="x" title="Quitter le mode studio (Échap)">✕</button>';
   b.addEventListener("click", function (e) { var t = e.target.closest("button"); if (!t) return;
     if (t.dataset.a === "x") studioExit();
+    else if (t.dataset.a === "rg") panelToggle(!ST.pOpen);
     else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
+  if (ST.pOpen) { var rg = b.querySelector('[data-a="rg"]'); rg.classList.add("on"); rg.setAttribute("aria-pressed", "true"); }
   document.body.appendChild(b); ST.bar = b;
   /* bouton discret : visible quelques secondes, puis seulement quand la souris approche du coin haut droit */
   var hide = 0;
@@ -118,12 +126,14 @@ function studioEnter() {
       ST.anc.push([a, a.getAttribute("style")]); a.style.setProperty("transform", "none", "important"); a.style.setProperty("filter", "none", "important");
       a.style.setProperty("contain", "none", "important"); a.style.setProperty("will-change", "auto", "important"); a.style.setProperty("animation", "none", "important"); }
   }
+  ST.pOpen = reglagesWanted(); ST.pFold = false; ST.pH = 0;
   studioBar(); studioSignal(); studioLayout();
 }
 function studioExit() {
   if (!ST.on) return;
   ST.on = false; studioUrl(false); clearTimeout(ST.t);
   if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  panelRestore(); ST.pOpen = false; if (ST.pan) { ST.pan.remove(); ST.pan = null; }
   studioReset();
   ST.hid.forEach(function (e) { e.removeAttribute("data-sfa-studio-hide"); }); ST.hid = [];
   ST.anc.forEach(function (p) { if (p[1] == null) p[0].removeAttribute("style"); else p[0].setAttribute("style", p[1]); }); ST.anc = [];
@@ -140,21 +150,89 @@ function studioReset() {
     if (u.bare && u.el.getAttribute("style") === "") u.el.removeAttribute("style"); });
   ST.units = [];
 }
+/* place laissée à la scène : tout l'écran, moins le panneau de réglages s'il est ouvert (colonne à droite ou tiroir en bas) */
 function studioRoom() {
   var d = document.documentElement, vw = d.clientWidth || window.innerWidth, vh = d.clientHeight || window.innerHeight, pad = Math.round(Math.max(8, Math.min(vw, vh) * 0.025));
-  return { w: vw - 2 * pad, h: vh - 2 * pad, vw: vw, vh: vh };
+  var w = vw, h = vh;
+  if (ST.pOpen) { var g = panelGeom(vw, vh); if (g.land) w = vw - g.w - 24; else h = vh - g.h; }
+  return { w: w - 2 * pad, h: h - 2 * pad, vw: vw, vh: vh, cx: w / 2, cy: h / 2 };
 }
 function studioLayout() {
   if (!ST.on) return;
-  studioReset();
+  panelRestore(); studioReset();
   if (ST.eng) studioEngine(); else studioPhys();
+  if (!ST.pOpen) return;
+  panelFill();
+  /* tiroir (portrait) : sa hauteur suit son contenu ; si la mesure change nettement, on refait la mise en page une fois */
+  var g = panelGeom(), h0 = g.h; ST.pH = ST.pan ? ST.pan.querySelector(".sfa-sp-b").scrollHeight : 0;
+  if (!g.land && !ST.pFold && Math.abs(panelGeom().h - h0) > 24) { panelRestore(); studioReset(); if (ST.eng) studioEngine(); else studioPhys(); panelFill(); }
+}
+
+/* ---------- panneau « Réglages » du mode studio (12/12/2026) ----------
+   Les vrais contrôles de la simulation (curseurs, choix, boutons, valeurs) sont déplacés dans un panneau sombre,
+   puis remis à leur place : ils restent branchés. Fermé par défaut (pour filmer propre), ouvert d'office avec ?studio=reglages.
+   Paysage : colonne à droite ; portrait ou téléphone : tiroir en bas, repliable. La scène se recentre dans la place restante. */
+function panelGeom(vw, vh) {
+  var d = document.documentElement; vw = vw || d.clientWidth || window.innerWidth; vh = vh || d.clientHeight || window.innerHeight;
+  var land = vw >= 760 && vw / vh >= 1.15;
+  if (land) return { land: true, w: Math.round(Math.min(340, Math.max(270, vw * 0.27))), h: vh };
+  var head = 46, full = Math.round(vh * 0.46);
+  return { land: false, w: vw, h: ST.pFold ? head : Math.min(full, ST.pH ? ST.pH + head + 4 : full) };
+}
+function panelEl() {
+  if (ST.pan) return ST.pan;
+  var p = document.createElement("div"); p.className = "sfa-studio-panel"; p.setAttribute("role", "region"); p.setAttribute("aria-label", "Réglages de la simulation");
+  p.innerHTML = '<div class="sfa-sp-h">' + ICO_RG + '<b>Réglages</b><button type="button" data-a="fold" class="sfa-sp-fold" title="Replier ou déplier le tiroir" aria-expanded="true">▾</button>' +
+    '<button type="button" data-a="close" title="Fermer les réglages (Échap)">✕</button></div><div class="sfa-sp-b"></div>';
+  p.addEventListener("click", function (e) { var t = e.target.closest(".sfa-sp-h button"); if (!t) { if (ST.pFold && e.target.closest(".sfa-sp-h")) { ST.pFold = false; studioLayout(); } return; }
+    if (t.dataset.a === "close") panelToggle(false); else { ST.pFold = !ST.pFold; studioLayout(); } });
+  ST.host.appendChild(p); ST.pan = p; return p;
+}
+function panelToggle(on) {
+  if (!ST.on) return;
+  ST.pOpen = !!on; if (on) ST.pFold = false;
+  if (ST.bar) { var b = ST.bar.querySelector('[data-a="rg"]'); if (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.classList.toggle("on", !!on); } }
+  if (!on) { panelRestore(); if (ST.pan) ST.pan.classList.remove("open"); }
+  studioLayout();
+}
+/* ce qu'on montre : moteur commun → la colonne .ctrl entière ; physique → les blocs cachés qui contiennent des commandes ou des lectures */
+function panelItems() {
+  var host = ST.host;
+  if (ST.eng) { var c = host.querySelector(".sim-body > .ctrl"); return c && c.children.length ? [c] : []; }
+  var rd = /(^|[\s_-])(read|reads|readout|readouts|info|val|values|mesures?)($|[\s_-])/i;
+  var list = ST.hid.filter(function (e) {
+    if (!host.contains(e) || e.tagName === "SCRIPT" || e.tagName === "STYLE" || e.matches(".sh-tools,.sfa-studio-panel") || e.closest(".sh-tools")) return false;
+    if (e.matches("input,select,button,textarea") || e.querySelector("input,select,button,textarea")) return true;
+    return rd.test(e.className || "") && (e.textContent || "").trim().length > 0;
+  });
+  list = list.filter(function (e) { return !list.some(function (o) { return o !== e && o.contains(e); }); });
+  list.sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; });
+  return list;
+}
+function panelFill() {
+  var p = panelEl(), body = p.querySelector(".sfa-sp-b"), g = panelGeom();
+  p.classList.add("open"); p.classList.toggle("land", g.land); p.classList.toggle("port", !g.land); p.classList.toggle("fold", !g.land && ST.pFold);
+  p.style.height = g.land ? "" : g.h + "px"; p.style.width = g.land ? g.w + "px" : "";
+  var fb = p.querySelector(".sfa-sp-fold"); if (fb) { fb.setAttribute("aria-expanded", ST.pFold ? "false" : "true"); fb.textContent = ST.pFold ? "▴" : "▾"; }
+  var items = panelItems();
+  if (!items.length) { body.innerHTML = '<p class="sfa-sp-none">Cette simulation n\u2019a pas de réglages : tout se fait à la souris, dans la scène.</p>'; return; }
+  var none = body.querySelector(".sfa-sp-none"); if (none) none.remove();
+  items.forEach(function (el) {
+    var ph = document.createComment("sfa-studio-reglages"); el.parentNode.insertBefore(ph, el); body.appendChild(el);
+    if (el.hasAttribute("data-sfa-studio-hide")) { el.removeAttribute("data-sfa-studio-hide"); ST.hid = ST.hid.filter(function (x) { return x !== el; }); }
+    ST.moved.push([el, ph]);
+  });
+}
+function panelRestore() {
+  ST.moved.forEach(function (m) { if (m[1].parentNode) { m[1].parentNode.insertBefore(m[0], m[1]); m[1].remove(); } });
+  ST.moved = [];
 }
 /* moteur commun : on cherche la largeur logique L qui remplit le mieux l'écran, puis on agrandit la colonne */
 function studioEngine() {
   var host = ST.host, body = host.querySelector(".sim-body"), stage = body && body.querySelector(".stage"); if (!stage) return;
-  Array.prototype.forEach.call(host.children, function (e) { if (e !== body) hideEl(e); });
+  Array.prototype.forEach.call(host.children, function (e) { if (e !== body && e !== ST.pan) hideEl(e); });
   Array.prototype.forEach.call(body.children, function (e) { if (e !== stage) hideEl(e); });
-  ST.units = [unit(stage, ["width", "transform"])];
+  ST.units = [unit(stage, ["width", "transform", "left", "top"])];
   var room = studioRoom(), best = null, all = [];
   [360, 400, 440, 480, 520, 560, 600, 640, 700, 760, 840, 920, 1000, 1100].forEach(function (L) {
     stage.style.setProperty("width", L + "px", "important"); fireResize();
@@ -169,6 +247,7 @@ function studioEngine() {
   fireResize();
   var H = stage.offsetHeight || best.H, s = Math.min(room.w / best.L, room.h / H);
   if (window.SFA && Math.abs(s - best.s) > 0.01) { window.SFA.studioZoom = s; fireResize(); }
+  stage.style.setProperty("left", Math.round(room.cx) + "px", "important"); stage.style.setProperty("top", Math.round(room.cy) + "px", "important");
   stage.style.setProperty("transform", "translate(-50%,-50%) scale(" + s.toFixed(4) + ")", "important");
 }
 /* pages de physique : la scène = les canevas visibles (ou le cadre qu'ils remplissent), agrandis à proportions égales */
@@ -208,7 +287,7 @@ function studioPhys() {
   units.forEach(function (u) {
     for (var n = u; n !== host && n.parentElement; n = n.parentElement) {
       Array.prototype.forEach.call(n.parentElement.children, function (e) {
-        if (e === n || e.tagName === "SCRIPT" || e.tagName === "STYLE") return;
+        if (e === n || e === ST.pan || e.tagName === "SCRIPT" || e.tagName === "STYLE") return;
         if (!units.some(function (v) { return e === v || e.contains(v); })) hideEl(e);
       });
       if (n !== u && n.parentElement !== host) ghost(n.parentElement);
@@ -216,7 +295,7 @@ function studioPhys() {
     }
   });
   Array.prototype.forEach.call(host.children, function (e) {
-    if (e.tagName === "SCRIPT" || e.tagName === "STYLE") return;
+    if (e.tagName === "SCRIPT" || e.tagName === "STYLE" || e === ST.pan) return;
     if (units.length ? !units.some(function (v) { return e === v || e.contains(v); }) : e.matches(ctl)) hideEl(e);
     else if (units.indexOf(e) < 0 && units.length) ghost(e);
   });
@@ -224,7 +303,7 @@ function studioPhys() {
   var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   rects.forEach(function (r) { x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
   var room = studioRoom(), k = Math.min(room.w / (x1 - x0), room.h / (y1 - y0));
-  var ox = (room.vw - (x1 - x0) * k) / 2, oy = (room.vh - (y1 - y0) * k) / 2;
+  var ox = room.cx - (x1 - x0) * k / 2, oy = room.cy - (y1 - y0) * k / 2;
   ST.units = units.map(function (u, i) {
     var r = rects[i];
     var set = { position: "fixed", left: Math.round(ox + (r.left - x0) * k) + "px", top: Math.round(oy + (r.top - y0) * k) + "px",
@@ -319,6 +398,6 @@ function engine(o) {
 }
 
 window.SFASHELL = { engine: engine, visit: visit, seen: seen, load: load, save: save, key: keyOf };
-window.SFASTUDIO = { get on() { return ST.on; }, enter: studioEnter, exit: studioExit, layout: studioLayout };
+window.SFASTUDIO = { get on() { return ST.on; }, get reglages() { return ST.pOpen; }, enter: studioEnter, exit: studioExit, layout: studioLayout, toggleReglages: panelToggle };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", phys); else phys();
 })();

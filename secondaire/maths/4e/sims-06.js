@@ -18,7 +18,7 @@ SFA.sim({
   aRetenir:"Sur le cercle de rayon 1, le point d'angle θ a pour coordonnées (cos θ ; sin θ). Donc cos² θ + sin² θ = 1, et −1 ≤ cos θ, sin θ ≤ 1. La tangente tan θ = sin θ / cos θ se lit sur la droite x = 1.",
   piege:"cos est l'abscisse (horizontal) et sin l'ordonnée (vertical), pas l'inverse. tan θ n'existe pas pour θ = 90° et 270° (cos θ = 0).",
   build:function(k,S){
-    var M=window.M4, c=k.canvas(0,{ratio:.9});
+    var M=window.M4, c=k.canvas(0,{ratio:.9,studio:true});   /* palette de nuit en mode studio */
     var th=k.slider("Angle θ",0,360,1,30,"°");
     var mg=k.toggle("Aimanter aux angles remarquables (multiples de 15°)",false);
     var tg=k.toggle("Montrer la tangente (droite x = 1)",false);
@@ -202,7 +202,11 @@ SFA.sim({
   piege:"Ne confonds pas l'angle (axe horizontal du graphe, en radians) et la valeur sin θ (axe vertical). La période se lit sur l'axe des angles : 2π ≈ 6,28.",
   build:function(k,S){
     var M=window.M4, P=S.draw.palette, F=S.fmt, PI=Math.PI;
-    var c=k.canvas(0,{ratio:.56});
+    var c=k.canvas(0,{ratio:.56,studio:true});
+    /* palette de nuit (mode studio) : salle sombre, table et papier bleu nuit, socle en métal foncé */
+    S.studioDark(c,{"#b98a5a":"#1c2433","#8a6038":"#111723","rgba(255,255,255,.25)":"rgba(150,180,230,.16)","#fffdf6":"#101a2b","s:#fffdf6":"#101a2b",
+      "rgba(194,106,12,.12)":"rgba(140,170,215,.10)","#c9d3df":"#3a475b","#ffffff":"#5a6a82","#a3adba":"#2a3445","#5f6b7a":"#2a3446","#9aa7b5":"#4b5a72",
+      "f:#4b5768":"#1f2836","s:#4b5768":"#8796ad","#3c4756":"#1a2230","rgba(95,107,122,.55)":"rgba(150,170,200,.38)"});
     var NARROW=.8, clock=0;
     var th=k.slider("Angle θ",0,720,1,40,"°");
     var tc=k.toggle("Afficher aussi cos θ (vert)",false);

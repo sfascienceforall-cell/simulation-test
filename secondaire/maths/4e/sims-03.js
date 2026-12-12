@@ -16,7 +16,7 @@ SFA.sim({
   aRetenir:"Le signe de a donne l'ouverture (a > 0 vers le haut, a < 0 vers le bas), c est l'ordonnée à l'origine (la courbe coupe l'axe y en (0 ; c)). Le sommet est en x = −b/(2a) ; l'axe de symétrie est la droite x = −b/(2a).",
   piege:"Le sommet n'est pas le point d'ordonnée c, et son abscisse est −b/(2a), pas −b/a. Si a = 0, ce n'est plus une parabole mais une droite.",
   build:function(k,S){
-    var c=k.canvas(0,{ratio:.78});
+    var c=k.canvas(0,{ratio:.78,studio:true});
     var a=k.slider("a",-3,3,0.25,1,"");
     var b=k.slider("b",-6,6,0.5,-2,"");
     var cc=k.slider("c",-6,6,0.5,-3,"");

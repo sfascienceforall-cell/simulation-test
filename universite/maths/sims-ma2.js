@@ -110,7 +110,8 @@ SFA.sim({
   aRetenir:"uₙ → u signifie : ∀ε > 0, ∃N, ∀n ≥ N : |uₙ − u| ≤ ε. La tolérance ε est imposée, le rang N se choisit ensuite et dépend de ε. Ce qui se passe avant N ne compte pas. La limite est unique : un autre candidat finit toujours par sortir d'une bande assez fine.",
   piege:"Trouver un N pour un ε ne prouve rien : il en faut un pour chaque ε > 0. Une suite bornée comme (−1)ⁿ tient dans une bande large (ε ≥ 1) mais dans aucune bande plus fine : elle ne converge pas.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.74}); mbRatio(c, 0.74, 1.12);
+    var c = k.canvas(0, {ratio:0.74, studio:true}); mbRatio(c, 0.74, 1.12);
+    S.studioDark(c, {"#c9b79a":"#1b2231", "#a8926f":"#111723", "#b7895a":"#3a4860", "#8a6038":"#252f42"});   /* mode studio : cadre ardoise, sol sombre */
     var st = {nv:30, carX:null, rain:{t:0, next:1, last:-1, start:[]}, t:0, drag:null, hover:null, Nu:4, auto:false, autoDir:-1, cache:"", res:null, scan:0};
     var sel = k.select("Suite étudiée", Object.keys(SQ1).map(function(key){ return [key, SQ1[key].nom]; }), "inv", function(){ var sq = SQ1[sel.value]; su.el.min = sq.lo + 0.1; su.el.max = sq.hi - 0.1; su.set(sq.L == null ? 0 : sq.L); se.el.max = sq.L == null ? 1.2 : 0.6; se.set(Math.min(se.value, +se.el.max)); relaunch(); });
     var se = k.slider("Tolérance ε (demi-largeur de la bande)", 0.01, 0.6, 0.005, 0.15, "", function(){ st.auto = false; });

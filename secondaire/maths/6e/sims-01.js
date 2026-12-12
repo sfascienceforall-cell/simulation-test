@@ -220,7 +220,7 @@ SFA.sim({
   aRetenir:"y = log<sub>a</sub>(x) signifie a<sup>y</sup> = x. Les courbes de a<sup>x</sup> et de log<sub>a</sub>(x) sont symétriques par rapport à la droite y = x : si P(t ; a<sup>t</sup>) est sur l'une, Q(a<sup>t</sup> ; t) est sur l'autre. Le logarithme n'existe que pour x > 0.",
   piege:"Le domaine de log<sub>a</sub> est ]0 ; +∞[ : on ne peut pas prendre le logarithme d'un nombre négatif ou nul. Et log<sub>a</sub>(x) n'est pas 1/a<sup>x</sup> : c'est la réciproque, pas l'inverse.",
   build:function(k,S){
-    var c=M6.canvas(k,.88,340), P=S.draw.palette;
+    var c=S.studioDark(M6.canvas(k,.88,340)), P=S.draw.palette;
     var base=k.select("Base",[["2","a = 2"],["e","a = e (logarithme népérien)"],["10","a = 10 (logarithme décimal)"],["0.5","a = 1/2"]],"2");
     var t=k.slider("Abscisse t de P",-3,3,0.05,1,"",null);
     var fold=0, dir=0, lp=k.loop(function(dt){ fold=M6.clamp(fold+dir*dt*0.8,0,1); if(fold<=0||fold>=1) lp.pause(); k.redraw(); });

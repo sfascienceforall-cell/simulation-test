@@ -177,6 +177,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Cinématique</span><span class="sfa-chip free">Gratuit</span></div><h1>MCUA</h1><p>Mouvement circulaire uniformément accéléré</p></div>
 <section class="sfa-sim">
+<script src="../studio-sombre.js"></script>
 
 <div class="mc-wrap">
   <div class="mc-scene"><canvas id="cv" aria-label="Mobile sur le cercle et ses vecteurs vitesse et accélération"></canvas></div>
@@ -227,8 +228,12 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const gc=document.getElementById('gr'),gx=gc.getContext('2d');
-const RED='#E24B4A',BLUE='#378ADD',BLUE_D='#185fa5',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',DRED='#a32d2d',VIOLET='#7F77DD',
-      UNIT='#8a95a3',GREY='#8a95a3',AX='#d3d9e2',GRID='#e9edf2',INK='#13233a',FONT='Mulish,system-ui,sans-serif';
+let RED='#E24B4A',BLUE='#378ADD',BLUE_D='#185fa5',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',DRED='#a32d2d',VIOLET='#7F77DD',
+      UNIT='#8a95a3',GREY='#8a95a3',AX='#d3d9e2',GRID='#e9edf2',INK='#13233a';const FONT='Mulish,system-ui,sans-serif';
+/* mode studio : palette sombre (fond bleu nuit, traits clairs) sur les deux canevas ; en mode normal, palette claire d'origine */
+const LIGHT={RED,BLUE,BLUE_D,GREEN,GREEN_D,ORANGE,DRED,VIOLET,UNIT,GREY,AX,GRID,INK},SD=window.SFADARK,DK=SD?SD.P:{};let dark=false;const K=(l,d)=>dark?d:l;
+if(SD){SD.canvas(cv);SD.canvas(gc);SD.watch(on=>{dark=on;const D=on?{RED:DK.red,BLUE:DK.blue,BLUE_D:DK.blue,GREEN:DK.green,GREEN_D:'#9be8c8',ORANGE:DK.yellow,DRED:'#ffb0a8',VIOLET:DK.violet,UNIT:DK.muted,GREY:DK.muted,AX:DK.axis,GRID:DK.grid,INK:DK.ink}:LIGHT;
+  ({RED,BLUE,BLUE_D,GREEN,GREEN_D,ORANGE,DRED,VIOLET,UNIT,GREY,AX,GRID,INK}=D);});}
 const TRUN=6, STEP=0.25;                       // durée d'un essai (s simulées), pas à pas
 let mode=0,paused=false,speed=0.25,R=1.1,om0=1.5,al=0.4,t=0,hold=0;
 let showV=true,showA=true,showUn=false,showTr=true,legDirty=true;
@@ -282,7 +287,7 @@ function arrow(g,x,y,vx,vy,col,w,dash){const len=Math.hypot(vx,vy);if(len<2)retu
   g.fillStyle=col;g.save();g.translate(ex,ey);g.rotate(ang);
   g.beginPath();g.moveTo(0,0);g.lineTo(-hs,-hs*0.52);g.lineTo(-hs*0.78,0);g.lineTo(-hs,hs*0.52);g.closePath();g.fill();g.restore();}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
-function halo(g,txt,x,y,col){g.lineJoin='round';g.strokeStyle='rgba(255,255,255,0.96)';g.lineWidth=4.5;g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y);}
+function halo(g,txt,x,y,col){g.lineJoin='round';g.strokeStyle=K('rgba(255,255,255,0.96)',DK.halo);g.lineWidth=4.5;g.strokeText(txt,x,y);g.fillStyle=col;g.fillText(txt,x,y);}
 
 /* placement des étiquettes : candidats autour d'une ancre, on garde celui qui ne touche ni étiquette, ni flèche, ni bord */
 let boxes=[],segs=[];
@@ -318,7 +323,7 @@ function g2Arc(cx,cy,r,a0,a1,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.line
   const n=40;for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,x=cx+r*Math.cos(a),y=cy-r*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
 
 /* ---------- scène : cercle, mobile, vecteurs ---------- */
-function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);boxes=[];segs=[];
+function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}boxes=[];segs=[];
   const cx=W/2,cy=H/2+(W<480?6:4),L=Math.min(W/2-8,H/2-14)/1.2,Rp=L*(0.5+0.4*(R-0.6));run.L=L;run.Rp=Rp;
   // grille (pas de 0,25 m, ou 0,5 m sur petit écran)
   const sc=Rp/R,g=sc*(sc<70?0.5:0.25);ctx.strokeStyle=GRID;ctx.lineWidth=1;ctx.beginPath();
@@ -329,7 +334,7 @@ function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);ctx.fillSt
   ctx.font='700 12px '+FONT;ctx.textAlign='right';halo(ctx,'x',cx+ax-2,cy-7,GREY);ctx.textAlign='left';halo(ctx,'y',cx+7,cy-ay+12,GREY);
   boxes.push({x:cx+ax-12,y:cy-20,w:12,h:14},{x:cx+5,y:cy-ay,w:12,h:14});
   // trajectoire
-  ctx.strokeStyle='rgba(55,138,221,0.10)';ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,Rp,0,7);ctx.stroke();
+  ctx.strokeStyle=K('rgba(55,138,221,0.10)','rgba(106,168,255,0.12)');ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,Rp,0,7);ctx.stroke();
   ctx.strokeStyle=BLUE;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,cy,Rp,0,7);ctx.stroke();
 
   const th=thAt(t),om=omAt(t),a=A(),v=R*om,ac=R*om*om,at=R*a,amag=Math.hypot(ac,at);
@@ -339,10 +344,10 @@ function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);ctx.fillSt
   if(showTr){const s=pathAt(t),n=Math.floor(t/run.dt+1e-9);
     let lx=1e9,ly=1e9;for(let k=n;k>=0;k--){const tk=k*run.dt,back=s-pathAt(tk);if(back>2*Math.PI*0.985)break;
       const tk_=thAt(tk),x=cx+Rp*Math.cos(tk_),y=cy-Rp*Math.sin(tk_),op=1-0.75*back/(2*Math.PI);if(Math.hypot(x-lx,y-ly)<7)continue;lx=x;ly=y;
-      ctx.globalAlpha=op;      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,4.6,0,7);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();ctx.globalAlpha=1;}}
+      ctx.globalAlpha=op;      ctx.fillStyle=K('#fff',DK.bg0);ctx.beginPath();ctx.arc(x,y,4.6,0,7);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();ctx.globalAlpha=1;}}
   // secteur θ (angle balayé, ramené à un tour) + nombre de tours
   const tn=Math.sign(th)*(Math.abs(th)%(2*Math.PI)),rq=Math.max(24,Math.min(34,Rp*0.3));
-  ctx.fillStyle='rgba(127,119,221,0.13)';ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,rq,0,-tn,tn>0);ctx.closePath();ctx.fill();
+  ctx.fillStyle=K('rgba(127,119,221,0.13)','rgba(180,155,255,0.16)');ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,rq,0,-tn,tn>0);ctx.closePath();ctx.fill();
   ctx.strokeStyle=VIOLET;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,rq,0,-tn,tn>0);ctx.stroke();
   // ω et α : flèches courbes à l'extérieur du cercle, juste derrière le mobile
   const rw=Rp+15,ra=Rp+29,spanW=Math.min(1.1,0.25+Math.abs(om)*0.22)*Math.sign(om)*(Math.abs(om)<0.02?0:1);
@@ -357,17 +362,17 @@ function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);ctx.fillSt
   const kV=Math.min(0.6*L/Math.max(R*run.wmax,1e-6),0.6*L/0.5);run.kV=kV;
   const aMaxPx=Math.min(0.58*L,0.8*Rp),kA=Math.min(aMaxPx/run.aRef,aMaxPx/Math.max(amag,1e-9));run.kA=kA;
   const V={x:ut.x*v*kV,y:ut.y*v*kV},AC={x:-un.x*ac*kA,y:-un.y*ac*kA},AT={x:ut.x*at*kA,y:ut.y*at*kA},AA={x:AC.x+AT.x,y:AC.y+AT.y};
-  if(showA&&mode===1&&at!==0&&ac*kA>2){ctx.setLineDash([5,4]);ctx.strokeStyle='#c98f8f';ctx.lineWidth=1.3;ctx.beginPath();
+  if(showA&&mode===1&&at!==0&&ac*kA>2){ctx.setLineDash([5,4]);ctx.strokeStyle=K('#c98f8f','rgba(255,176,168,.6)');ctx.lineWidth=1.3;ctx.beginPath();
     ctx.moveTo(P.x+AC.x,P.y+AC.y);ctx.lineTo(P.x+AA.x,P.y+AA.y);ctx.moveTo(P.x+AT.x,P.y+AT.y);ctx.lineTo(P.x+AA.x,P.y+AA.y);ctx.stroke();ctx.setLineDash([]);
     seg(P.x+AC.x,P.y+AC.y,P.x+AA.x,P.y+AA.y,120);seg(P.x+AT.x,P.y+AT.y,P.x+AA.x,P.y+AA.y,120);}
   if(showA){arrow(ctx,P.x,P.y,AC.x,AC.y,RED,mode===1?2.6:3);vecSeg(P.x,P.y,AC.x,AC.y);
     if(mode===1){arrow(ctx,P.x,P.y,AT.x,AT.y,ORANGE,2.6);vecSeg(P.x,P.y,AT.x,AT.y);arrow(ctx,P.x,P.y,AA.x,AA.y,DRED,3.2);vecSeg(P.x,P.y,AA.x,AA.y);}}
   if(showV){arrow(ctx,P.x,P.y,V.x,V.y,GREEN,3);vecSeg(P.x,P.y,V.x,V.y);}
   // mobile + centre
-  ctx.save();ctx.shadowColor='rgba(19,35,58,0.28)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
-  const gr=ctx.createRadialGradient(P.x-3,P.y-3,1,P.x,P.y,10);gr.addColorStop(0,'#9cc8f2');gr.addColorStop(1,BLUE_D);
+  ctx.save();if(!dark){ctx.shadowColor='rgba(19,35,58,0.28)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;}
+  const gr=ctx.createRadialGradient(P.x-3,P.y-3,1,P.x,P.y,10);gr.addColorStop(0,K('#9cc8f2','#e3efff'));gr.addColorStop(1,K(BLUE_D,'#3f78c8'));
   ctx.fillStyle=gr;ctx.beginPath();ctx.arc(P.x,P.y,9,0,7);ctx.fill();ctx.restore();
-  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y,9,0,7);ctx.stroke();
+  ctx.strokeStyle=K('#fff','rgba(255,255,255,.75)');ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y,9,0,7);ctx.stroke();
   ctx.fillStyle=INK;ctx.beginPath();ctx.arc(cx,cy,3.5,0,7);ctx.fill();
   boxes.push({x:P.x-11,y:P.y-11,w:22,h:22},{x:cx-5,y:cy-5,w:10,h:10},{x:cx-20,y:cy+4,w:16,h:17});
   // t (coin haut droit)
@@ -389,7 +394,7 @@ function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);ctx.fillSt
 /* ---------- graphes θ(t), ω(t), v(t) ---------- */
 function nice(lo,hi,n){if(hi-lo<1e-9){hi=lo+1;lo=lo-1;}const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
   const st=(f<1.5?1:f<3?2:f<7?5:10)*p;return {lo:Math.floor(lo/st+1e-9)*st,hi:Math.ceil(hi/st-1e-9)*st,st};}
-function drawGraphs(){[GW,GH]=fit(gc,gx,360,440);const g=gx;g.clearRect(0,0,GW,GH);g.fillStyle='#fff';g.fillRect(0,0,GW,GH);
+function drawGraphs(){[GW,GH]=fit(gc,gx,360,440);const g=gx;g.clearRect(0,0,GW,GH);if(!dark){g.fillStyle='#fff';g.fillRect(0,0,GW,GH);}
   const ml=46,mr=14,mb=34,top=6,gap=10,pw=GW-ml-mr,a=A();
   const P=[{nm:'θ',u:'rad',col:VIOLET,f:thAt,ann:mode===0?'θ = ω·t  ↔  x = v·t (MRU)':'θ = ω₀t + ½αt²  ↔  x = v₀t + ½at²'},
            {nm:'ω',u:'rad/s',col:GREEN,f:omAt,zero:true,ann:mode===0?'ω constant  ↔  v constante (MRU)':'ω = ω₀ + αt (pente α)  ↔  v = v₀ + at'},
@@ -401,7 +406,7 @@ function drawGraphs(){[GW,GH]=fit(gc,gx,360,440);const g=gx;g.clearRect(0,0,GW,G
   P.forEach((p,i)=>{const hh=head[i];
     g.textAlign='left';g.font='800 13px '+FONT;g.fillStyle=p.col;g.fillText(p.nm,8,y+14);const wn=g.measureText(p.nm).width;
     g.font='600 12px '+FONT;g.fillStyle=GREY;g.fillText(' ('+p.u+')',8+wn,y+14);
-    g.font='600 12px '+FONT;g.fillStyle='#5f6b7a';if(hh>20){g.textAlign='left';g.fillText(p.ann,8,y+30);}else{g.textAlign='right';g.fillText(p.ann,GW-mr,y+14);}
+    g.font='600 12px '+FONT;g.fillStyle=K('#5f6b7a',DK.ink2);if(hh>20){g.textAlign='left';g.fillText(p.ann,8,y+30);}else{g.textAlign='right';g.fillText(p.ann,GW-mr,y+14);}
     const y0=y+hh+7,y1=y0+ph-7;
     // plage verticale
     let lo=Infinity,hi=-Infinity;for(let k=0;k<=60;k++){const v=p.f(TRUN*k/60);lo=Math.min(lo,v);hi=Math.max(hi,v);}
@@ -418,11 +423,11 @@ function drawGraphs(){[GW,GH]=fit(gc,gx,360,440);const g=gx;g.clearRect(0,0,GW,G
     const path=(s0,s1)=>{g.beginPath();const n=90;for(let k=0;k<=n;k++){const s=s0+(s1-s0)*k/n,xx=X(s),yy=Y(p.f(s));k?g.lineTo(xx,yy):g.moveTo(xx,yy);}g.stroke();};
     g.strokeStyle=p.col;g.globalAlpha=0.25;g.lineWidth=2;g.setLineDash([5,5]);path(0,TRUN);g.setLineDash([]);g.globalAlpha=1;
     g.lineWidth=2.8;if(t>0)path(0,t);
-    if(i===0&&showTr){const n=Math.floor(t/run.dt+1e-9);for(let k=0;k<=n;k++){const s=k*run.dt;g.fillStyle='#fff';g.beginPath();g.arc(X(s),Y(p.f(s)),3.8,0,7);g.fill();g.fillStyle=INK;g.beginPath();g.arc(X(s),Y(p.f(s)),2.7,0,7);g.fill();}}
-    g.fillStyle=p.col;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(X(t),Y(p.f(t)),5.5,0,7);g.fill();g.stroke();
+    if(i===0&&showTr){const n=Math.floor(t/run.dt+1e-9);for(let k=0;k<=n;k++){const s=k*run.dt;g.fillStyle=K('#fff',DK.bg0);g.beginPath();g.arc(X(s),Y(p.f(s)),3.8,0,7);g.fill();g.fillStyle=INK;g.beginPath();g.arc(X(s),Y(p.f(s)),2.7,0,7);g.fill();}}
+    g.fillStyle=p.col;g.strokeStyle=K('#fff',DK.bg0);g.lineWidth=2;g.beginPath();g.arc(X(t),Y(p.f(t)),5.5,0,7);g.fill();g.stroke();
     p.y0=y0;p.y1=y1;y=y1+gap;});
   // curseur de temps commun aux trois graphes
-  g.strokeStyle='rgba(19,35,58,0.35)';g.lineWidth=1.2;g.setLineDash([3,4]);g.beginPath();P.forEach(p=>{g.moveTo(X(t),p.y0);g.lineTo(X(t),p.y1);});g.stroke();g.setLineDash([]);
+  g.strokeStyle=K('rgba(19,35,58,0.35)',DK.axis);g.lineWidth=1.2;g.setLineDash([3,4]);g.beginPath();P.forEach(p=>{g.moveTo(X(t),p.y0);g.lineTo(X(t),p.y1);});g.stroke();g.setLineDash([]);
   g.font='700 11px '+FONT;g.fillStyle=GREY;g.textAlign='center';for(let s=0;s<=TRUN;s++)g.fillText(fr(s,0),X(s),P[2].y1+15);
   g.textAlign='right';g.font='700 12px '+FONT;g.fillStyle=INK;g.fillText('t (s)',ml+pw,P[2].y1+30);}
 

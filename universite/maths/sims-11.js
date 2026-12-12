@@ -1122,7 +1122,7 @@ SFA.sim({
   aRetenir: "Une courbe fermée z(t), vue comme un nombre complexe, se décompose en somme de rotations : z(t) ≈ Σ cₖ·e^{2πikt}, où cₖ est le k-ième coefficient de Fourier (calculé ici par transformée de Fourier discrète sur 256 points). Chaque terme est un cercle de rayon |cₖ| qui tourne à la vitesse k. On garde les plus grands rayons en premier ; l'erreur quadratique restante vaut √(Σ des |cₖ|² omis) (égalité de Parseval). Historique : Fourier (1822) ; l'idée d'épicycles remonte à Ptolémée et à l'astronomie grecque.",
   piege: "Les cercles ne sont pas « choisis pour la forme » : ils sont imposés par la formule. Les angles vifs (pointes de l'étoile) exigent beaucoup de cercles (phénomène de Gibbs).",
   build: function(k, S){
-    var c = k.canvas(400), N = 256;
+    var c = k.canvas(400), N = 256; c.cv.classList.add("sfa-studio-dark");   /* mode studio : la scène se fond dans le fond sombre */
     var shape = "coeur", z = epiPrep(epiShape("coeur"), N), cs = epiDFT(z), phase = 0, raw = null;
     var sel = k.select("Figure", [["coeur", "Cœur"], ["etoile", "Étoile à 5 branches"], ["rose", "Rosace à 3 pétales"], ["lemniscate", "Lemniscate de Bernoulli"], ["free", "À main levée (dessine sur la zone)"]], "coeur", function(v){
       shape = v; if (v !== "free"){ z = epiPrep(epiShape(v), N); cs = epiDFT(z); phase = 0; }
@@ -1142,7 +1142,7 @@ SFA.sim({
     });
     function pos(kk, nU, ph){ var x = 0, y = 0; for (var i = 0; i < nU; i++){ var a = TAU * cs[i].k * ph, co = Math.cos(a), si = Math.sin(a); x += cs[i].re * co - cs[i].im * si; y += cs[i].re * si + cs[i].im * co; } return [x, y]; }
     k.draw(function(){
-      var ctx = c.ctx; c.clear(); bgrad(c, "#0f1b2d", "#16264a");
+      var ctx = c.ctx; c.clear(); if (!SFA.studio) bgrad(c, "#0f1b2d", "#16264a");   /* mode studio : déjà sombre, le fond du studio suffit */
       sc = Math.min(c.W, c.H) * 0.4; ox = c.W / 2; oy = c.H / 2;
       var nU = Math.min(K.value, cs.length);
       // figure cible
@@ -1869,7 +1869,7 @@ SFA.sim({
   aRetenir: "T_N(x) = Σ f⁽ᵏ⁾(a)(x − a)ᵏ/k! pour k de 0 à N. Pour sin en a = 0 : x − x³/6 + x⁵/120 − x⁷/5040 + … L'erreur vérifie |f(x) − T_N(x)| ≤ M·|x − a|^(N+1)/(N+1)! où M majore |f^(N+1)| (reste de Lagrange) : pour sin, cos et e^x, elle tend vers 0 pour tout x. Mais pour ln(1 + x) et 1/(1 + x²) la série diverge pour |x| > 1 : le rayon de convergence est 1, même si la fonction 1/(1 + x²) est parfaitement lisse sur ℝ. Brook Taylor (1715) ; Colin Maclaurin pour le cas a = 0.",
   piege: "Un polynôme de Taylor n'est bon que près du centre a, et sa qualité dépend de la fonction : augmenter le degré n'élargit pas toujours l'intervalle où l'approximation est bonne (rayon de convergence).",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.55});
+    var c = k.canvas(0, {ratio: 0.55, studio:true});
     var fn = k.select("Fonction", [["sin", "sin x"], ["cos", "cos x"], ["exp", "eˣ"], ["ln", "ln(1 + x)  (centre 0)"], ["rat", "1/(1 + x²)  (centre 0)"]], "sin");
     var N = k.slider("Degré N du polynôme", 0, 25, 1, 5, "");
     var a = k.slider("Centre a (sin, cos, exp)", -3.14, 3.14, 0.01, 0, "");

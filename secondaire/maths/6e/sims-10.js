@@ -58,7 +58,7 @@ SFA.sim({
   aRetenir:"Pour X de loi N(μ ; σ), la courbe est une cloche symétrique centrée en μ ; σ mesure l'étalement. Règle 68-95-99,7 : P(|X − μ| ≤ σ) ≈ 68,3 % ; ≤ 2σ ≈ 95,4 % ; ≤ 3σ ≈ 99,7 %. On centre-réduit : Z = (X − μ)/σ suit N(0 ; 1), ce qui ramène tout calcul à la table (ou à la calculatrice).",
   piege:"La hauteur de la courbe n'est pas une probabilité : c'est la densité. La probabilité d'une valeur précise est nulle ; seule l'aire sur un intervalle compte. Et si σ double, la cloche s'aplatit mais l'aire totale reste 1.",
   build:function(k,S){
-    var c=M6.canvas(k,.72,340), P=S.draw.palette;
+    var c=S.studioDark(M6.canvas(k,.72,340)), P=S.draw.palette;
     var mu=k.slider("Moyenne μ",-5,5,0.5,0,"",null), sg=k.slider("Écart-type σ",0.5,4,0.1,1.5,"",null);
     var a=k.slider("Borne a",-12,12,0.1,-1.5,"",null), b=k.slider("Borne b",-12,12,0.1,1.5,"",null);
     var seg=k.seg("Raccourci",[[1,"μ ± σ"],[2,"μ ± 2σ"],[3,"μ ± 3σ"]],1,function(m){ a.set(Math.round((mu.value-m*sg.value)*10)/10); b.set(Math.round((mu.value+m*sg.value)*10)/10); });

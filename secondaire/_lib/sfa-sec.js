@@ -70,6 +70,7 @@ Kit.prototype.canvas = function(h, opts){
   };
   o.clear = function(){ o.ctx.clearRect(0, 0, o.W, o.H); };
   o.resize(); this._cv.push(o);
+  if (opts && opts.studio) S.studioDark(o);
   /* position du pointeur en coordonnées CSS */
   o.pointer = function(fn){
     var down = false;
@@ -213,20 +214,23 @@ function rrect(ctx, x, y, w, h, r){
 }
 /* couleur sous un point du canevas (pour le liseré des étiquettes) ; blanc si transparent */
 function bgAt(ctx, x, y){
+  /* palette de nuit (mode studio) : le fond « vide » du canevas est le bleu nuit du studio, pas le blanc */
+  var nb = isNight(ctx), B = nb ? NIGHT.rgb : [255, 255, 255], B0 = "rgb(" + B.join(",") + ")";
   try {
     var m = ctx.getTransform ? ctx.getTransform() : {a:1, d:1, e:0, f:0};
     var px = Math.round(x * m.a + m.e), py = Math.round(y * m.d + m.f);
-    if (px < 0 || py < 0 || px >= ctx.canvas.width || py >= ctx.canvas.height) return "#ffffff";
+    if (px < 0 || py < 0 || px >= ctx.canvas.width || py >= ctx.canvas.height) return B0;
     var d = ctx.getImageData(px, py, 1, 1).data;
-    if (d[3] < 40) return "#ffffff";
-    var a = d[3] / 255;   /* composé sur le blanc du canevas */
-    return "rgb(" + Math.round(d[0] * a + 255 * (1 - a)) + "," + Math.round(d[1] * a + 255 * (1 - a)) + "," + Math.round(d[2] * a + 255 * (1 - a)) + ")";
-  } catch (e){ return "#ffffff"; }
+    if (d[3] < 40) return B0;
+    var a = d[3] / 255;   /* composé sur le fond du canevas */
+    return "rgb(" + Math.round(d[0] * a + B[0] * (1 - a)) + "," + Math.round(d[1] * a + B[1] * (1 - a)) + "," + Math.round(d[2] * a + B[2] * (1 - a)) + ")";
+  } catch (e){ return B0; }
 }
 function lum(col){ var m = /rgb\((\d+),(\d+),(\d+)/.exec(col) || [0, 255, 255, 255]; return (0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3]) / 255; }
 /* texte avec liseré de la couleur du fond : reste lisible par-dessus une grille ou une courbe */
-function haloText(ctx, s, x, y, halo){
-  ctx.save(); ctx.lineJoin = "round"; ctx.lineWidth = 3.5; ctx.strokeStyle = halo; ctx.strokeText(s, x, y); ctx.restore();
+function haloText(ctx, s, x, y, halo, raw){
+  /* raw : couleur lue sur le canevas (bgAt), déjà « de nuit » : on ne la retraduit pas */
+  ctx.save(); ctx.lineJoin = "round"; ctx.lineWidth = 3.5; if (raw) ctx._raw = true; ctx.strokeStyle = halo; ctx._raw = false; ctx.strokeText(s, x, y); ctx.restore();
   ctx.fillText(s, x, y);
 }
 /* couleur + transparence (hex #rgb/#rrggbb ; sinon renvoie la couleur telle quelle) */
@@ -237,6 +241,92 @@ function tint(col, a){
   if (!m) return col;
   return "rgba(" + parseInt(m[1], 16) + "," + parseInt(m[2], 16) + "," + parseInt(m[3], 16) + "," + a + ")";
 }
+/* ---------- palette de nuit du mode studio (12/12/2026) ----------
+   S.studioDark(c) (ou k.canvas(h, {studio:true})) : en mode normal, rien ne change. Quand SFA.studio est vrai, chaque couleur
+   posée sur ce canevas (fillStyle, strokeStyle, dégradés, ombres) est traduite en couleur de nuit : encre → texte clair,
+   bleu/jaune/vert/rouge SFA → teintes éclaircies, gris clairs (grilles, cadres) → traits très discrets, fond blanc → transparent
+   (la scène se fond dans le fond bleu nuit du studio). Le canevas reçoit sfa-studio-dark (comme les surfaces um-c10) ;
+   il est redessiné à chaque événement « sfa-studio ». c.dark() dit si la palette de nuit est active. */
+var NIGHT = {rgb:[13, 20, 33], fill:"#121b2b"};
+var NMAP = {"#1e3f8f":"#6aa8ff", "#1f4b9e":"#6aa8ff", "#2f7fd1":"#6aa8ff", "#1d4ed8":"#6aa8ff", "#2563eb":"#6aa8ff", "#185fa5":"#6aa8ff", "#378add":"#7cb6ff", "#1e40af":"#6aa8ff", "#3b82f6":"#7cb6ff", "#0b3d91":"#6aa8ff",
+  "#f4c542":"#f4c542", "#b45309":"#f4c542", "#c26a0c":"#f4c542", "#d97706":"#f4c542", "#ba7517":"#f4c542", "#f59e0b":"#f4c542", "#e0a800":"#f4c542", "#ca8a04":"#f4c542",
+  "#2e6b55":"#3ecf9a", "#24775a":"#3ecf9a", "#15803d":"#3ecf9a", "#16a34a":"#3ecf9a", "#047857":"#3ecf9a", "#1d4637":"#3ecf9a", "#059669":"#3ecf9a", "#2f9e6e":"#3ecf9a",
+  "#b42318":"#ff7a7a", "#c0321d":"#ff7a7a", "#dc2626":"#ff7a7a", "#b91c1c":"#ff7a7a", "#a32d2d":"#ff7a7a", "#e5484d":"#ff7a7a", "#ef4444":"#ff7a7a",
+  "#0f1b2d":"#e8eef8", "#13233a":"#e8eef8", "#111827":"#e8eef8", "#000000":"#e8eef8", "#1f2937":"#e3e9f3",
+  "#5b21b6":"#b69cff", "#6236c4":"#b69cff", "#7c3aed":"#b69cff", "#6d28d9":"#b69cff",
+  "#0e7490":"#4fd6e8", "#0e7f96":"#4fd6e8", "#0891b2":"#4fd6e8",
+  "#be185d":"#ff8cc6", "#c43a7a":"#ff8cc6", "#db2777":"#ff8cc6", "#e07a1f":"#ffab5e", "#ea580c":"#ffab5e"};
+var NAMED = {white:[255, 255, 255], black:[0, 0, 0], red:[220, 38, 38], green:[22, 163, 74], blue:[37, 99, 235], orange:[234, 88, 12], gold:[244, 197, 66], gray:[128, 128, 128], grey:[128, 128, 128], navy:[15, 27, 45]};
+function isNight(ctx){ return !!(S.studio && ctx && ctx.canvas && ctx.canvas._night); }
+function parseCol(s){
+  s = String(s).trim().toLowerCase(); var m;
+  if (s[0] === "#"){ var h = s.slice(1); if (h.length === 3 || h.length === 4) h = h.split("").map(function(c){ return c + c; }).join("");
+    if (h.length !== 6 && h.length !== 8) return null; var n = parseInt(h.slice(0, 6), 16); return [n >> 16, n >> 8 & 255, n & 255, h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1]; }
+  if ((m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,\/]+([\d.]+%?))?\s*\)$/.exec(s))){ var a = m[4] == null ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]; return [+m[1], +m[2], +m[3], a]; }
+  if ((m = /^hsla?\(\s*([-\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%(?:[\s,\/]+([\d.]+%?))?\s*\)$/.exec(s))){ var rgb = hsl2rgb(((+m[1] % 360) + 360) % 360 / 360, +m[2] / 100, +m[3] / 100); rgb.push(m[4] == null ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4]); return rgb; }
+  if (s === "transparent") return [0, 0, 0, 0];
+  if (NAMED[s]) return NAMED[s].concat([1]);
+  return null;
+}
+function rgb2hsl(r, g, b){ r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+  if (d > 1e-6){ s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function hsl2rgb(h, s, l){ if (s < 1e-6) return [Math.round(l * 255), Math.round(l * 255), Math.round(l * 255)];
+  function f(p, q, t){ if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+  var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [Math.round(f(p, q, h + 1 / 3) * 255), Math.round(f(p, q, h) * 255), Math.round(f(p, q, h - 1 / 3) * 255)]; }
+function hex6(r, g, b){ return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1); }
+var NCACHE = {}, NCOUNT = 0;
+/* kind : "f" (remplissage, texte), "s" (trait), "sh" (ombre) */
+function nightCol(v, kind){
+  var key = kind + v; if (NCACHE[key] !== undefined) return NCACHE[key];
+  var c = parseCol(v), out = v;
+  if (c && c[3] > 0){
+    var a = c[3], hx = hex6(c[0] | 0, c[1] | 0, c[2] | 0), hsl = rgb2hsl(c[0], c[1], c[2]), h = hsl[0], s = hsl[1], l = hsl[2], rgb;
+    var grey = (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) / 255 < 0.12 || s < 0.15;
+    if (kind === "sh"){ rgb = grey || l < 0.45 ? [0, 0, 0] : hsl2rgb(h, Math.max(s, 0.6), Math.max(l, 0.62)); a = grey || l < 0.45 ? Math.min(0.7, a * 1.8) : a; }
+    else if (NMAP[hx]){ var t = parseInt(NMAP[hx].slice(1), 16); rgb = [t >> 16, t >> 8 & 255, t & 255]; }
+    else if (grey){   /* gris : encre → clair ; gris moyen → gris-bleu lisible ; gris clair (grilles, cadres, fonds) → bleu nuit très discret */
+      var L = l < 0.5 ? 0.93 - 0.42 * l : l < 0.82 ? 0.70 - (l - 0.5) * 0.4 : kind === "s" ? 0.16 + (1 - l) * 0.9 : 0.11 + (1 - l) * 0.35;
+      rgb = hsl2rgb(Math.max(Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]), 0) > 6 ? h : 0.6, L < 0.35 ? 0.36 : 0.2, L);
+    }
+    else if (l > 0.86){ rgb = hsl2rgb(h, Math.min(s, 0.55), kind === "s" ? 0.34 : 0.13 + (1 - l) * 0.5); }   /* teinte pâle (fond de zone) → teinte sombre */
+    else { rgb = hsl2rgb(h, Math.min(0.95, Math.max(s, 0.65)), l < 0.62 ? 0.62 + l * 0.1 : Math.min(l, 0.86)); }   /* couleur vive → éclaircie */
+    out = a >= 0.999 ? hex6(rgb[0], rgb[1], rgb[2]) : "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (+a.toFixed(3)) + ")";
+  }
+  if (++NCOUNT > 4000){ NCACHE = {}; NCOUNT = 0; }
+  NCACHE[key] = out; return out;
+}
+function lightCol(v){ if (v && typeof v === "object") return !!v._lt; var c = parseCol(v); if (!c || c[3] < 0.85) return false; var hsl = rgb2hsl(c[0], c[1], c[2]); return hsl[2] > 0.9 && hsl[1] < 0.6; }
+S.night = function(col, kind){ return S.studio ? nightCol(col, kind || "f") : col; };
+/* map (facultatif) : traductions propres à la simulation, prioritaires : {"#b98a5a":"#1a2130", "s:#4b5768":"#8696ad"}
+   (préfixe f: remplissage, s: trait, sh: ombre) ; c.raw(fn) dessine sans traduction. */
+S.studioDark = function(c, map){
+  if (!c) return c; if (map) c.nightMap = map; if (c._nightOn) return c; c._nightOn = true;
+  var ctx = c.ctx, cv = c.cv, P = CanvasRenderingContext2D.prototype; cv._night = true;
+  cv.classList.add("sfa-studio-dark", "sfa-studio-night");
+  function on(){ return S.studio && !ctx._raw; }
+  [["fillStyle", "f"], ["strokeStyle", "s"], ["shadowColor", "sh"]].forEach(function(pk){
+    var d = Object.getOwnPropertyDescriptor(P, pk[0]); if (!d || !d.set) return;
+    Object.defineProperty(ctx, pk[0], {configurable:true, get:function(){ return d.get.call(ctx); },
+      set:function(v){ var n = on(); if (pk[1] === "f") ctx._lt = n && lightCol(v); d.set.call(ctx, n && typeof v === "string" ? own(v, pk[1]) || nightCol(v, pk[1]) : v); }});
+  });
+  function own(v, kd){ var m = c.nightMap; if (!m) return null; var q = String(v).replace(/\s+/g, "").toLowerCase(); return m[kd + ":" + q] || m[q] || null; }
+  ["createLinearGradient", "createRadialGradient", "createConicGradient"].forEach(function(f){
+    var nat = ctx[f]; if (typeof nat !== "function") return;
+    ctx[f] = function(){ var g = nat.apply(ctx, arguments); if (!on()) return g; var add = g.addColorStop; g._lt = true;
+      g.addColorStop = function(o, col){ if (!lightCol(col)) g._lt = false; add.call(g, o, own(col, "f") || nightCol(col, "f")); }; return g; };
+  });
+  /* fond clair qui couvre (presque) tout le canevas : non peint, la scène reste transparente sur le fond du studio */
+  var fr = ctx.fillRect, sv = ctx.save, rs = ctx.restore, stack = [];
+  ctx.fillRect = function(x, y, w, h){
+    if (on() && ctx._lt){ var m = ctx.getTransform(), aw = Math.abs(w * m.a), ah = Math.abs(h * m.d); if (aw * ah >= 0.8 * cv.width * cv.height) return; }
+    return fr.call(ctx, x, y, w, h); };
+  ctx.save = function(){ stack.push(ctx._lt); return sv.call(ctx); };
+  ctx.restore = function(){ if (stack.length) ctx._lt = stack.pop(); return rs.call(ctx); };
+  c.dark = function(){ return !!S.studio; };
+  c.raw = function(fn){ ctx._raw = true; try { fn(); } finally { ctx._raw = false; } };
+  window.addEventListener("sfa-studio", function(){ if (cv.isConnected) c.resize(); });
+  return c;
+};
 S.draw = {
   /* repère : {x0,x1,y0,y1, l,r,t,b, stepX, stepY, xl, yl, grid, equal, hideZero, arrows} → fonctions X(x), Y(y) */
   axes: function(c, opt, opt2){
@@ -305,9 +395,9 @@ S.draw = {
       ctx.textAlign = "right";
       /* axe en bas du cadre et marge suffisante : nom sous les graduations, à l'abri des tracés */
       if (Math.abs(yx - (H - B)) < 1 && B >= 30 && H - yx >= 30){ ctx.textBaseline = "top"; ctx.fillText(opt.xl, W - R, yx + 18); }
-      else { ctx.textBaseline = "bottom"; haloText(ctx, opt.xl, W - R, yx - 5, bgAt(ctx, W - R - 4, yx - 10)); }
+      else { ctx.textBaseline = "bottom"; haloText(ctx, opt.xl, W - R, yx - 5, bgAt(ctx, W - R - 4, yx - 10), true); }
     }
-    if (opt.yl){ ctx.textAlign = "left"; ctx.textBaseline = "top"; haloText(ctx, opt.yl, xy + 7, T, bgAt(ctx, xy + 12, T + 6)); }
+    if (opt.yl){ ctx.textAlign = "left"; ctx.textBaseline = "top"; haloText(ctx, opt.yl, xy + 7, T, bgAt(ctx, xy + 12, T + 6), true); }
     ctx.restore();
     return ax;
   },
@@ -366,7 +456,7 @@ S.draw = {
       ctx.fillStyle = opt.bg; rrect(ctx, bx, by, w, hh, Math.min(6, hh / 2)); ctx.fill();
       ctx.fillStyle = opt.color || "#0f1b2d";
     }
-    if (opt.halo){ haloText(ctx, s, x, y, opt.halo === true ? bgAt(ctx, x, y) : opt.halo); }
+    if (opt.halo){ haloText(ctx, s, x, y, opt.halo === true ? bgAt(ctx, x, y) : opt.halo, opt.halo === true); }
     else ctx.fillText(s, x, y);
     ctx.restore();
   },

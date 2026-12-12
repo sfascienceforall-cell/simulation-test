@@ -11,7 +11,7 @@ function Pane(c, bx, by, bw, bh, rx, ry, o){
   var p = {k:k, cx:cx, cy:cy, bx:bx, by:by, bw:bw, bh:bh}; var sx = o.step || (rx > 12 ? 5 : rx > 6 ? 2 : 1);
   p.X = function(x){ return cx + x * k; }; p.Y = function(y){ return cy - y * k; }; p.ix = function(px){ return (px - cx) / k; }; p.iy = function(py){ return (cy - py) / k; };
   ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
-  if (o.bg !== false){ ctx.fillStyle = o.bg || "#fff"; ctx.fillRect(bx, by, bw, bh); }
+  if (o.bg !== false && !(c.dark && c.dark())){ ctx.fillStyle = o.bg || "#fff"; ctx.fillRect(bx, by, bw, bh); }   /* palette de nuit : panneau transparent */
   ctx.lineWidth = 1; ctx.strokeStyle = "#edf0f4"; ctx.beginPath();
   var x0 = Math.floor(p.ix(bx) / sx) * sx, x1 = Math.ceil(p.ix(bx + bw) / sx) * sx, y0 = Math.floor(p.iy(by + bh) / sx) * sx, y1 = Math.ceil(p.iy(by) / sx) * sx, v;
   if (o.grid !== false){ for (v = x0; v <= x1 + 1e-9; v += sx){ ctx.moveTo(p.X(v), by); ctx.lineTo(p.X(v), by + bh); } for (v = y0; v <= y1 + 1e-9; v += sx){ ctx.moveTo(bx, p.Y(v)); ctx.lineTo(bx + bw, p.Y(v)); } ctx.stroke(); }
@@ -116,7 +116,7 @@ SFA.sim({
   aRetenir:"Une application linéaire est entièrement déterminée par les images de e₁ et e₂ : ce sont les colonnes de A. Le carré unité devient un parallélogramme d'aire |det A|. Si det A = 0, le plan est écrasé sur une droite (ou un point).",
   piege:"« Les droites parallèles restent parallèles » et « l'origine reste fixe » sont vraies pour toute application linéaire ; une translation (x ↦ x + b) n'est donc pas linéaire.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.8}), P = null, ma = k.slider("a (ligne 1, col. 1)", -3, 3, 0.1, 1.5, ""), mb = k.slider("b (ligne 1, col. 2)", -3, 3, 0.1, 0.6, ""), mc = k.slider("c (ligne 2, col. 1)", -3, 3, 0.1, 0.4, ""), md = k.slider("d (ligne 2, col. 2)", -3, 3, 0.1, 1.2, "");
+    var c = k.canvas(0, {ratio:0.8, studio:true}), P = null, ma = k.slider("a (ligne 1, col. 1)", -3, 3, 0.1, 1.5, ""), mb = k.slider("b (ligne 1, col. 2)", -3, 3, 0.1, 0.6, ""), mc = k.slider("c (ligne 2, col. 1)", -3, 3, 0.1, 0.4, ""), md = k.slider("d (ligne 2, col. 2)", -3, 3, 0.1, 1.2, "");
     var tt = k.slider("t : de l'identité (0) à A (1)", 0, 1, 0.01, 1, "");
     var pts = [{x:1.5, y:0.4, lim:3.6}, {x:0.6, y:1.2, lim:3.6}];
     k.select("Transformation type", [["", "— choisir —"], ["id", "Identité"], ["rot", "Rotation de 45°"], ["dil", "Dilatation (×2 sur x, ×½ sur y)"], ["she", "Cisaillement horizontal"], ["proj", "Projection sur l'axe x"], ["ref", "Réflexion d'axe x"], ["sym", "Symétrique [[2 ; 1] ; [1 ; 2]]"], ["rotdil", "Rotation-dilatation (√2 ; 45°)"], ["sing", "Matrice singulière (det = 0)"]], "", function(v){ var p = PRE[v]; if (!p) return; ma.set(p.a); mb.set(p.b); mc.set(p.c); md.set(p.d); tt.set(1); });

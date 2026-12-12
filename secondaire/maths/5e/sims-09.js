@@ -52,7 +52,7 @@ SFA.sim({
   aRetenir:"Deux droites de l'espace sont soit coplanaires (parallèles ou sécantes), soit <b>gauches</b> (aucun plan ne les contient). Deux droites sans point commun ne sont pas forcément parallèles. Les droites sont prolongées à l'infini.",
   piege:"Sur un dessin, deux droites peuvent se croiser sans se couper : seul le raisonnement (ou une rotation) lève le doute. « Pas de point commun » ne veut pas dire « parallèles ».",
   build:function(k, S){
-    var c = k.canvas(440), keys = Object.keys(LN), opts = keys.map(function(q){ return [q, "(" + q + ")"]; });
+    var c = k.canvas(440, {studio:true}), keys = Object.keys(LN), opts = keys.map(function(q){ return [q, "(" + q + ")"]; });
     var pending = false, score = [0, 0], answered = null;
     var s1 = k.select("Droite d₁ (rouge)", opts, "AB", function(){ pending = false; }), s2 = k.select("Droite d₂ (bleue)", opts, "CG", function(){ pending = false; });
     var rt = rotCtl(k, c, {yaw:-30, pitch:25});

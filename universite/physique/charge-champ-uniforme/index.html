@@ -151,6 +151,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Électrostatique</span><span class="sfa-chip free">Gratuit</span></div><h1>Une charge entre deux plaques</h1><p>Champ uniforme E = U/d et trajectoire parabolique</p></div>
 <section class="sfa-sim">
+<script src="../studio-sombre.js"></script>
 
 
 
@@ -209,7 +210,11 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 (()=>{
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',DRED='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',VIOLET='#7F77DD',GREY='#9aa0a6',AX='#c8ccd0';
+let INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',DRED='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',VIOLET='#7F77DD',GREY='#9aa0a6',AX='#c8ccd0';
+/* mode studio : palette sombre (fond bleu nuit, traits clairs) ; en mode normal, palette claire d'origine */
+const LIGHT={INK,BLUE,BLUE_D,RED,DRED,GREEN,GREEN_D,ORANGE,VIOLET,GREY,AX},SD=window.SFADARK,DK=SD?SD.P:{};let dark=false;const K=(l,d)=>dark?d:l;
+if(SD){SD.canvas(cv);SD.watch(on=>{dark=on;const D=on?{INK:DK.ink,BLUE:DK.blue,BLUE_D:DK.blue,RED:DK.red,DRED:DK.red,GREEN:DK.green,GREEN_D:DK.green,ORANGE:DK.yellow,VIOLET:DK.violet,GREY:DK.muted,AX:DK.axis}:LIGHT;
+  ({INK,BLUE,BLUE_D,RED,DRED,GREEN,GREEN_D,ORANGE,VIOLET,GREY,AX}=D);});}
 const FT='Mulish,system-ui,sans-serif',FN='Mulish,system-ui,sans-serif';
 let W=0,H=0,dpr=1;
 const fx=(v,n=2)=>v.toFixed(n).replace('.',',');
@@ -241,7 +246,7 @@ let RECTS=[];
 const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const reserve=(x,y,w,h)=>RECTS.push({x,y,w,h});
 function halo(t,x,y,col,font){ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
+  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=K('rgba(255,255,255,.95)',DK.halo);ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
 function label(t,x,y,col,cands,font){font=font||'700 13px '+FT;ctx.font=font;const w=ctx.measureText(t).width+6,h=17;
   cands=cands||[[w/2+10,0],[-w/2-10,0],[0,-16],[0,16],[w/2+8,-14],[-w/2-8,-14],[w/2+8,14],[-w/2-8,14]];
   let best=null;
@@ -250,7 +255,7 @@ function label(t,x,y,col,cands,font){font=font||'700 13px '+FT;ctx.font=font;con
   if(!best)for(let k=1;k<=8&&!best;k++)for(const s of [-1,1]){const r={x:Math.max(3,Math.min(W-3-w,x-w/2)),y:y-h/2+s*k*17,w,h};
       if(r.y>=3&&r.y+h<=H-3&&!RECTS.some(q=>hit(r,q))){best=r;break;}}
   if(!best)return false;RECTS.push(best);halo(t,best.x+best.w/2,best.y+h/2,col,font);return true;}
-function panel(x,y,w,lines){const h=12+lines.length*19;ctx.fillStyle='rgba(255,255,255,.95)';ctx.strokeStyle='#dfe4ea';ctx.lineWidth=1;
+function panel(x,y,w,lines){const h=12+lines.length*19;ctx.fillStyle=K('rgba(255,255,255,.95)','rgba(11,22,38,.86)');ctx.strokeStyle=K('#dfe4ea',DK.panelLine);ctx.lineWidth=1;
   ctx.beginPath();ctx.roundRect(x,y,w,h,4);ctx.fill();ctx.stroke();reserve(x,y,w,h);ctx.textAlign='left';ctx.textBaseline='middle';
   lines.forEach((l,i)=>{ctx.font=l[2]||'700 13px '+FT;ctx.fillStyle=l[1];ctx.fillText(l[0],x+10,y+15+i*19);});ctx.textBaseline='alphabetic';return h;}
 
@@ -267,7 +272,7 @@ function phys(){const p=P(),d=dcm/100,E=U/d,v0=Math.pow(10,lv);
 
 let G=null,drag=null;
 function draw(dt){
-  syncSize();ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);RECTS=[];
+  syncSize();ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}RECTS=[];
   const Q=phys();
   // ---------- mise à l'échelle (même échelle en x et en y : la parabole est vraie) ----------
   const panW=Math.min(262,W-16),panH=12+5*19,yc=Math.round(Math.max(H*0.56,panH+30+0.04*Math.min(W*0.5/Lp,4400)));
@@ -278,19 +283,20 @@ function draw(dt){
   G={yT,yB,x0,x1,k,yc};
   const S=(x,y)=>[x0+x*k,yc-y*k];
   // ---------- canon à particules ----------
-  ctx.fillStyle='#e9edf2';ctx.strokeStyle=AX;ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x0-34,yc-9,22,18,3);ctx.fill();ctx.stroke();
-  ctx.strokeStyle='#dfe4ea';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x0-12,yc);ctx.lineTo(W-6,yc);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=K('#e9edf2','#2a3b52');ctx.strokeStyle=AX;ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x0-34,yc-9,22,18,3);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=K('#dfe4ea',DK.line);ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x0-12,yc);ctx.lineTo(W-6,yc);ctx.stroke();ctx.setLineDash([]);
   reserve(x0-36,yc-11,26,22);
   // ---------- lignes de champ (densité ∝ E), du + vers le − ----------
   if(Q.E>0){const spc=Math.max(16,Math.min(80,46*Math.sqrt(5000/Q.E)));
     const n=Math.max(1,Math.floor(Lp*k/spc));const off=(Lp*k-n*spc)/2+spc/2;
-    for(let i=0;i<n;i++){const x=x0+off+i*spc;ctx.strokeStyle='rgba(186,117,23,.55)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,yT+th/2+1);ctx.lineTo(x,yB-th/2-1);ctx.stroke();
+    for(let i=0;i<n;i++){const x=x0+off+i*spc;ctx.strokeStyle=K('rgba(186,117,23,.55)','rgba(244,197,66,.5)');ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,yT+th/2+1);ctx.lineTo(x,yB-th/2-1);ctx.stroke();
       const dir=topPlus?1:-1,ym=(topPlus?yB:yT)-dir*(th/2+7);   // pointe contre la plaque −
       ctx.fillStyle=ORANGE;ctx.beginPath();ctx.moveTo(x,ym+dir*5);ctx.lineTo(x-4,ym-dir*4);ctx.lineTo(x+4,ym-dir*4);ctx.closePath();ctx.fill();}
   }
   // ---------- plaques ----------
   [[yT,topPlus],[yB,!topPlus]].forEach(([y,plus],i)=>{
-    ctx.fillStyle=drag===(i?'B':'T')?'#b8c0c8':'#cfd5db';ctx.strokeStyle='#8d9aa8';ctx.lineWidth=1;
+    if(dark){const gp=ctx.createLinearGradient(0,y-th/2,0,y+th/2);gp.addColorStop(0,drag===(i?'B':'T')?'#e6edf7':'#c3cfe0');gp.addColorStop(1,'#6f819e');ctx.fillStyle=gp;ctx.strokeStyle='rgba(255,255,255,.45)';}
+    else ctx.fillStyle=drag===(i?'B':'T')?'#b8c0c8':'#cfd5db',ctx.strokeStyle='#8d9aa8';ctx.lineWidth=1;
     ctx.beginPath();ctx.roundRect(x0,y-th/2,Lp*k,th,2);ctx.fill();ctx.stroke();
     const out=i?1:-1, n=Math.max(3,Math.floor(Lp*k/34));
     ctx.font='700 14px '+FN;ctx.fillStyle=plus?RED:BLUE;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -319,7 +325,7 @@ function draw(dt){
   // points à intervalles réguliers (Δt = t_plaques / 10)
   const dtp=Q.tL/10;
   for(let i=1;i*dtp<=t+1e-15;i++){const [x,y]=pos(i*dtp);const [sx,sy]=S(x,y);
-    ctx.fillStyle='#fff';ctx.strokeStyle=GREY;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,3.6,0,2*Math.PI);ctx.fill();ctx.stroke();}
+    ctx.fillStyle=K('#fff',DK.bg0);ctx.strokeStyle=GREY;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,3.6,0,2*Math.PI);ctx.fill();ctx.stroke();}
   // angle de sortie
   const [xs,ys]=S(Lp,Q.yS);
   if(!Q.hits&&Math.abs(Q.alpha)>0.02&&t>=Q.tL){
@@ -336,7 +342,7 @@ function draw(dt){
   const LF=Math.min(36,hd*0.9);
   if(inside&&Fdir!==0&&!stopped)arrow(sx,sy,0,-Fdir*LF,VIOLET,2.6);
   ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,6,0,2*Math.PI);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='700 10px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.q>0?'+':p.q<0?'−':'0',sx,sy+0.5);
+  ctx.fillStyle=K('#fff',DK.bg0);ctx.font='700 10px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.q>0?'+':p.q<0?'−':'0',sx,sy+0.5);
   if(stopped){ctx.strokeStyle=col;ctx.lineWidth=1.5;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(sx+Math.cos(a)*9,sy+Math.sin(a)*9);ctx.lineTo(sx+Math.cos(a)*14,sy+Math.sin(a)*14);ctx.stroke();}}
   reserve(sx-8,sy-8,16,16);
   // ---------- encadré ----------

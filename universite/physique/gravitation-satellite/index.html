@@ -154,6 +154,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Statique et gravitation</span><span class="sfa-chip free">Gratuit</span></div><h1>Gravitation et satellite</h1><p>La force en 1/r², le poids et le canon de Newton</p></div>
 <section class="sfa-sim">
+<script src="../studio-sombre.js"></script>
 
 
 
@@ -221,7 +222,13 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 (()=>{
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',DRED='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',VIOLET='#7F77DD',GREY='#9aa0a6',AX='#c8ccd0';
+let INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',DRED='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',VIOLET='#7F77DD',GREY='#9aa0a6',AX='#c8ccd0';
+/* mode studio : palette sombre (fond bleu nuit, traits clairs) ; en mode normal, palette claire d'origine */
+const LIGHT={INK,BLUE,BLUE_D,RED,DRED,GREEN,GREEN_D,ORANGE,VIOLET,GREY,AX},SD=window.SFADARK,DK=SD?SD.P:{};let dark=false;const K=(l,d)=>dark?d:l;
+function pal(on){dark=on;const D=on?{INK:DK.ink,BLUE:DK.blue,BLUE_D:DK.blue,RED:DK.red,DRED:DK.red,GREEN:DK.green,GREEN_D:DK.green,ORANGE:DK.yellow,VIOLET:DK.violet,GREY:DK.muted,AX:DK.axis}:LIGHT;
+  ({INK,BLUE,BLUE_D,RED,DRED,GREEN,GREEN_D,ORANGE,VIOLET,GREY,AX}=D);if(typeof COL==='object'){COL.chute=ORANGE;COL.circ=GREEN;COL.ell=VIOLET;COL.lib=INK;}}
+/* Terre : océan bleu nuit et continents verts en studio, bordés d'un liseré clair */
+function earth(x,y,r,hov){if(!dark)return false;const g=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.1,x,y,r);g.addColorStop(0,hov?'#3a6fb8':'#2f5f9e');g.addColorStop(1,'#14284a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();return true;}
 const FT='Mulish,system-ui,sans-serif',FN='Mulish,system-ui,sans-serif';
 let W=0,H=0,dpr=1;
 const fx=(v,n=2)=>v.toFixed(n).replace('.',',');
@@ -247,7 +254,7 @@ let RECTS=[];
 const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 function reserve(x,y,w,h){RECTS.push({x,y,w,h});}
 function halo(t,x,y,col,font,al){ctx.font=font;ctx.textAlign=al||'center';ctx.textBaseline='middle';
-  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
+  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=K('rgba(255,255,255,.95)',DK.halo);ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
 // place une étiquette près de (x,y) : essaie les positions proposées, garde la première libre et dans le cadre
 function label(t,x,y,col,cands,font){font=font||'700 13px '+FT;ctx.font=font;const w=ctx.measureText(t).width+6,h=17;
   cands=cands||[[w/2+10,0],[-w/2-10,0],[0,-16],[0,16],[w/2+8,-14],[-w/2-8,-14],[w/2+8,14],[-w/2-8,14]];
@@ -261,7 +268,7 @@ function label(t,x,y,col,cands,font){font=font||'700 13px '+FT;ctx.font=font;con
   if(!best)return false;
   RECTS.push(best);halo(t,best.x+best.w/2,best.y+h/2,col,font);return true;}
 function panel(x,y,w,lines){ // encadré de lecture ; lines = [[texte, couleur, police]]
-  const h=12+lines.length*19;ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle='#dfe4ea';ctx.lineWidth=1;
+  const h=12+lines.length*19;ctx.fillStyle=K('rgba(255,255,255,.94)','rgba(11,22,38,.86)');ctx.strokeStyle=K('#dfe4ea',DK.panelLine);ctx.lineWidth=1;
   ctx.beginPath();ctx.roundRect(x,y,w,h,4);ctx.fill();ctx.stroke();reserve(x,y,w,h);
   ctx.textAlign='left';ctx.textBaseline='middle';
   lines.forEach((l,i)=>{ctx.font=l[2]||'700 13px '+FT;ctx.fillStyle=l[1];ctx.fillText(l[0],x+10,y+15+i*19);});ctx.textBaseline='alphabetic';return h;}
@@ -270,6 +277,7 @@ function panel(x,y,w,lines){ // encadré de lecture ; lines = [[texte, couleur, 
 // ONGLET 1 : canon de Newton
 // =====================================================================
 const COL={chute:ORANGE,circ:GREEN,ell:VIOLET,lib:INK};
+if(SD){SD.canvas(cv);SD.watch(pal);}
 const shots=[];let vShot=7.9,paused=false,ext=1.5;
 const acc=(x,y)=>{const r2=x*x+y*y,k=-GM/(r2*Math.sqrt(r2));return [k*x,k*y];};
 // trajectoire complète précalculée : RK4 avec pas adapté à la distance (vraie force GMm/r²)
@@ -327,11 +335,11 @@ function drawCanon(dt){
   CX=W/2;CY=H/2+Math.min(W,H)*0.02;SC=Math.min(W,H)/2/(ext*R);
   // Terre
   const Rp=R*SC;
-  ctx.fillStyle='#eef4fa';ctx.beginPath();ctx.arc(CX,CY,Rp,0,2*Math.PI);ctx.fill();
-  ctx.save();ctx.beginPath();ctx.arc(CX,CY,Rp,0,2*Math.PI);ctx.clip();ctx.fillStyle='#dcebd6';
+  if(!earth(CX,CY,Rp)){ctx.fillStyle='#eef4fa';ctx.beginPath();ctx.arc(CX,CY,Rp,0,2*Math.PI);ctx.fill();}
+  ctx.save();ctx.beginPath();ctx.arc(CX,CY,Rp,0,2*Math.PI);ctx.clip();ctx.fillStyle=K('#dcebd6','rgba(62,207,154,.28)');
   [[-.35,.2,.42,.3],[.4,-.25,.35,.42],[-.2,-.55,.3,.2],[.55,.5,.25,.18]].forEach(([a,b,c,d])=>{ctx.beginPath();ctx.ellipse(CX+a*Rp,CY+b*Rp,c*Rp,d*Rp,a,0,2*Math.PI);ctx.fill();});
   ctx.restore();
-  ctx.strokeStyle='#b8c4d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(CX,CY,Rp,0,2*Math.PI);ctx.stroke();
+  ctx.strokeStyle=K('#b8c4d0','rgba(170,205,255,.55)');ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(CX,CY,Rp,0,2*Math.PI);ctx.stroke();
   ctx.fillStyle=GREY;ctx.font='600 12px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';
   if(Rp>40){ctx.fillText('Terre',CX,CY-14);}
   ctx.beginPath();ctx.arc(CX,CY,2.5,0,2*Math.PI);ctx.fill();
@@ -353,7 +361,7 @@ function drawCanon(dt){
   });
   // montagne et canon (dessinés après les trajectoires : le boulet part du sommet)
   const top=scr(0,R+H0),mw=Math.max(0.035,14/Rp);
-  ctx.fillStyle='#c9b99a';ctx.strokeStyle='#9c8a69';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.fillStyle=K('#c9b99a','#b9a782');ctx.strokeStyle=K('#9c8a69','rgba(255,240,210,.6)');ctx.lineWidth=1.2;ctx.beginPath();
   const b1=[CX-Math.sin(mw)*Rp,CY-Math.cos(mw)*Rp],b2=[CX+Math.sin(mw)*Rp,CY-Math.cos(mw)*Rp];
   ctx.moveTo(b1[0],b1[1]);ctx.lineTo(top[0]-2,top[1]+2);ctx.lineTo(top[0]+2,top[1]+2);ctx.lineTo(b2[0],b2[1]);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle=INK;ctx.fillRect(top[0]-7,top[1]-4,12,5);ctx.beginPath();ctx.arc(top[0]-4,top[1]+1,3,0,2*Math.PI);ctx.fill();
@@ -372,7 +380,7 @@ function drawCanon(dt){
       const ux=vx/(vm||1),uy=vy/(vm||1);
       arrow(px,py,ux*Lv,-uy*Lv,RED,2.6);
       arrow(px,py,-x/r*Lf,y/r*Lf,BLUE,2.6);
-      ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5,0,2*Math.PI);ctx.fill();ctx.stroke();
+      ctx.fillStyle=K('#fff','#e6edf7');ctx.strokeStyle=K(INK,DK.bg0);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,5,0,2*Math.PI);ctx.fill();ctx.stroke();
       reserve(px-7,py-7,14,14);
       s._lab={px,py,ux,uy,Lv,Lf,x,y,r,vm,gl};
     } else s._lab=null;
@@ -412,24 +420,24 @@ function drawLoi(){
   const ex=mg+xE*s,ox=mg+(xE+rR)*s;
   LG={mg,s,yc,ex,ox,Wr};
   // axe des centres
-  ctx.strokeStyle='#e3e7ed';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(mg,yc);ctx.lineTo(W-mg,yc);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=K('#e3e7ed',DK.line);ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(mg,yc);ctx.lineTo(W-mg,yc);ctx.stroke();ctx.setLineDash([]);
   // Terre (à l'échelle des distances)
-  ctx.fillStyle=dragL==='E'?'#e2edf8':'#eef4fa';ctx.beginPath();ctx.arc(ex,yc,s,0,2*Math.PI);ctx.fill();
-  ctx.save();ctx.beginPath();ctx.arc(ex,yc,s,0,2*Math.PI);ctx.clip();ctx.fillStyle='#dcebd6';
+  if(!earth(ex,yc,s,dragL==='E')){ctx.fillStyle=dragL==='E'?'#e2edf8':'#eef4fa';ctx.beginPath();ctx.arc(ex,yc,s,0,2*Math.PI);ctx.fill();}
+  ctx.save();ctx.beginPath();ctx.arc(ex,yc,s,0,2*Math.PI);ctx.clip();ctx.fillStyle=K('#dcebd6','rgba(62,207,154,.28)');
   ctx.beginPath();ctx.ellipse(ex-.3*s,yc+.25*s,.4*s,.28*s,.4,0,2*Math.PI);ctx.fill();ctx.beginPath();ctx.ellipse(ex+.35*s,yc-.3*s,.3*s,.35*s,-.3,0,2*Math.PI);ctx.fill();ctx.restore();
-  ctx.strokeStyle='#b8c4d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ex,yc,s,0,2*Math.PI);ctx.stroke();
+  ctx.strokeStyle=K('#b8c4d0','rgba(170,205,255,.55)');ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ex,yc,s,0,2*Math.PI);ctx.stroke();
   // objet m
   const orad=Math.max(7,Math.min(11,4+Math.cbrt(mObj)*0.7));
-  ctx.fillStyle=dragL==='O'?'#c8ccd0':'#dfe3e7';ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(ox,yc,orad,0,2*Math.PI);ctx.fill();ctx.stroke();
-  ctx.fillStyle=INK;ctx.font='700 11px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('m',ox,yc+0.5);
+  ctx.fillStyle=dark?(dragL==='O'?'#c3cfe0':'#9fb0c8'):dragL==='O'?'#c8ccd0':'#dfe3e7';ctx.strokeStyle=K(INK,'rgba(255,255,255,.7)');ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(ox,yc,orad,0,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.fillStyle=K(INK,DK.bg0);ctx.font='700 11px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('m',ox,yc+0.5);ctx.fillStyle=INK;
   ctx.beginPath();ctx.arc(ex,yc,2.5,0,2*Math.PI);ctx.fill();
   // forces : même intensité, sens opposés (action-réaction)
   const r=rR*R,F=GM*mObj/(r*r),F0=GM*mObj/(R*R);
   // près du sol les deux flèches se rejoindraient : on les raccourcit pour qu'elles se touchent pointe à pointe
   const Lmax=Math.min(s*0.85,80),L=Math.min(F/F0*Lmax,(ox-ex-orad-3)/2);
   arrow(ox-orad,yc,-L,0,BLUE,2.8);arrow(ex,yc,L,0,BLUE,2.8);
-  ctx.fillStyle=dragL==='O'?'#c8ccd0':'#dfe3e7';ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(ox,yc,orad,0,2*Math.PI);ctx.fill();ctx.stroke();
-  ctx.fillStyle=INK;ctx.font='700 11px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('m',ox,yc+0.5);
+  ctx.fillStyle=dark?(dragL==='O'?'#c3cfe0':'#9fb0c8'):dragL==='O'?'#c8ccd0':'#dfe3e7';ctx.strokeStyle=K(INK,'rgba(255,255,255,.7)');ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(ox,yc,orad,0,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.fillStyle=K(INK,DK.bg0);ctx.font='700 11px '+FT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('m',ox,yc+0.5);ctx.fillStyle=INK;
   reserve(ox-orad-2,yc-orad-2,2*orad+4,2*orad+4);
   // cote r
   const yd=yc+Math.max(s,orad)+16;
@@ -448,7 +456,7 @@ function drawLoi(){
   for(let k=1;k<=7;k++){ctx.beginPath();ctx.moveTo(X(k),gy1);ctx.lineTo(X(k),gy1+4);ctx.stroke();ctx.fillText(k+(k===1?' R':''),X(k),gy1+6);reserve(X(k)-10,gy1+4,20,14);}
   ctx.textAlign='right';ctx.font='600 12px '+FT;ctx.fillText('r (en rayons terrestres)',gx1,gy1+18);reserve(gx1-150,gy1+16,150,16);
   ctx.textAlign='right';ctx.textBaseline='middle';ctx.font='600 11px '+FN;
-  [[1,'F₀'],[4,'F₀/4'],[9,'F₀/9']].forEach(([d,t])=>{const y=Y(F0/d);ctx.strokeStyle='#eef0f2';ctx.beginPath();ctx.moveTo(gx0,y);ctx.lineTo(gx1,y);ctx.stroke();
+  [[1,'F₀'],[4,'F₀/4'],[9,'F₀/9']].forEach(([d,t])=>{const y=Y(F0/d);ctx.strokeStyle=K('#eef0f2',DK.grid2);ctx.beginPath();ctx.moveTo(gx0,y);ctx.lineTo(gx1,y);ctx.stroke();
     ctx.fillStyle=GREY;ctx.fillText(t,gx0-5,y);});
   ctx.fillStyle=GREY;ctx.textAlign='left';ctx.font='600 12px '+FT;ctx.fillText('F (N)',gx0+6,gy0-6);reserve(gx0+4,gy0-14,40,16);
   // courbe
@@ -514,7 +522,7 @@ setR(2);
 // ---------- boucle ----------
 let tPrev=performance.now();
 function loop(t){const dt=Math.min(0.05,(t-tPrev)/1000);tPrev=t;
-  syncSize();ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);RECTS=[];
+  syncSize();ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}RECTS=[];
   if(tab==='C')drawCanon(dt);else drawLoi();
   requestAnimationFrame(loop);}
 // état d'exemple : une chute, puis l'orbite circulaire en cours

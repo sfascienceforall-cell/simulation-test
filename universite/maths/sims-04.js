@@ -119,7 +119,7 @@ SFA.sim({
   aRetenir: "Si F(x) = ∫<sub>a</sub><sup>x</sup> f(t) dt, alors F′(x) = f(x) : F est une primitive de f. Conséquence : ∫<sub>a</sub><sup>b</sup> f = G(b) − G(a) pour n'importe quelle primitive G. Là où f > 0, F croît ; là où f < 0, F décroît.",
   piege: "Les primitives sont définies à une constante près : F(x) = x³/3 − x + C. Et certaines fonctions continues (e^(−x²)) n'ont pas de primitive exprimable avec les fonctions usuelles, mais F existe quand même.",
   build: function(k, S){
-    var c1 = k.canvas(190), c2 = k.canvas(190), fs = k.select("Fonction", [["cos", "cos x"], ["quad", "x² − 1"], ["gauss", "e^(−x²)"], ["arct", "1/(1 + x²)"]], "cos", function(){ xs.el.max = F2[fs.value].x1; xs.set(Math.min(F2[fs.value].x1 * 0.4, F2[fs.value].x1)); });
+    var c1 = k.canvas(190, {studio:true}), c2 = k.canvas(190, {studio:true}), fs = k.select("Fonction", [["cos", "cos x"], ["quad", "x² − 1"], ["gauss", "e^(−x²)"], ["arct", "1/(1 + x²)"]], "cos", function(){ xs.el.max = F2[fs.value].x1; xs.set(Math.min(F2[fs.value].x1 * 0.4, F2[fs.value].x1)); });
     var xs = k.slider("Position x", 0.05, 2 * PI, 0.01, 1.8, ""); var ro = k.readouts(["Aire F(x) = ∫₀ˣ f", "f(x)", "Pente de F en x", "Primitive"]);
     c1.pointer(function(t, p){ if ((t === "down" || t === "drag") && c1._ax){ xs.set(c1._ax.ix(p.x)); k.redraw(); } });
     k.draw(function(){

@@ -153,6 +153,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Ondes</span><span class="sfa-chip free">Gratuit</span></div><h1>Deux ondes opposées : y = 2A sin(kx) cos(ωt)</h1><p>Les deux ondes et leur somme l’une sous l’autre ou superposées, avec l’enveloppe ±2A sin(kx). Glisse le point P : sur un nœud il ne bouge jamais, sur un ventre il oscille avec l’amplitude 2A.</p></div>
 <section class="sfa-sim">
+<script src="../studio-sombre.js"></script>
 
 <canvas id="cv" style="width:100%;height:70vh;min-height:560px;cursor:default" aria-label="Deux ondes de même amplitude qui vont en sens opposés et leur somme : une onde stationnaire y = 2A sin(kx) cos(ωt), avec ses nœuds et ses ventres"></canvas>
 
@@ -188,17 +189,23 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <script>
 (function(){
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const INK='#2c3440',GREEN='#1D9E75',GREEN_D='#0F6E56',RED='#E24B4A',RED_D='#a32d2d',PUR='#7F77DD',PUR_D='#534AB7',OR='#BA7517',OR_D='#9a5f0f',AX='#c3c9d0',GREY='#8a939c',BLUE_D='#185fa5';
+let INK='#2c3440',GREEN='#1D9E75',GREEN_D='#0F6E56',RED='#E24B4A',RED_D='#a32d2d',PUR='#7F77DD',PUR_D='#534AB7',OR='#BA7517',OR_D='#9a5f0f',AX='#c3c9d0',GREY='#8a939c',BLUE_D='#185fa5';
+/* mode studio : palette sombre (fond bleu nuit, traits clairs) ; en mode normal, palette claire d'origine */
+const LIGHT={INK,GREEN,GREEN_D,RED,RED_D,PUR,PUR_D,OR,OR_D,AX,GREY,BLUE_D},SD=window.SFADARK,DK=SD?SD.P:{};let dark=false;
+function pal(on){dark=on;const D=on?{INK:DK.ink,GREEN:DK.green,GREEN_D:DK.green,RED:DK.red,RED_D:DK.red,PUR:DK.violet,PUR_D:DK.violet,OR:DK.yellow,OR_D:DK.yellow,AX:DK.axis,GREY:DK.muted,BLUE_D:DK.blue}:LIGHT;
+  ({INK,GREEN,GREEN_D,RED,RED_D,PUR,PUR_D,OR,OR_D,AX,GREY,BLUE_D}=D);dirty=true;}
+const K=(l,d)=>dark?d:l;
 const FS='600 12px Mulish,system-ui,sans-serif',FB='800 13.5px Mulish,system-ui,sans-serif',FBIG='800 22px Mulish,system-ui,sans-serif';
 const $=id=>document.getElementById(id),fr=(v,d)=>(Math.abs(v)<5e-10?0:v).toFixed(d).replace('.',',').replace(/^-/,'−');
 let W=0,H=0,dpr=1,noLab=false;
 function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||800,h=Math.round(b.height)||560;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
 function tag(t,x,y,col,font,al){if(noLab)return;ctx.font=font||FS;ctx.textAlign=al||'center';ctx.textBaseline='middle';const w=ctx.measureText(t).width,A=al||'center';const lo=A==='left'?4:A==='right'?w+4:w/2+4,hi=A==='left'?W-w-4:A==='right'?W-4:W-w/2-4;x=Math.max(lo,Math.min(hi,x));y=Math.max(9,Math.min(H-9,y));
-  ctx.lineWidth=3.5;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineJoin='round';ctx.strokeText(t,x,y);ctx.fillStyle=col||INK;ctx.fillText(t,x,y);}
+  ctx.lineWidth=3.5;ctx.strokeStyle=K('rgba(255,255,255,.9)',DK.halo);ctx.lineJoin='round';ctx.strokeText(t,x,y);ctx.fillStyle=col||INK;ctx.fillText(t,x,y);}
 function arrow(x1,y1,x2,y2,col,w){ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w||2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();const a=Math.atan2(y2-y1,x2-x1),h=7+(w||2)*1.4;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-h*Math.cos(a-0.42),y2-h*Math.sin(a-0.42));ctx.lineTo(x2-h*Math.cos(a+0.42),y2-h*Math.sin(a+0.42));ctx.closePath();ctx.fill();}
 
 const XM=3; // longueur de corde montrée (m) ; amplitude A = 1 cm
 let lam=1.2,f=0.35,t=0,run=true,mode='S',env=true,xp=0.45,dirty=true;
+if(SD){SD.canvas(cv);SD.watch(pal);}
 const k=()=>2*Math.PI/lam,w=()=>2*Math.PI*f;
 const y1=(x,tt)=>Math.sin(k()*x-w()*(tt??t)), y2=(x,tt)=>Math.sin(k()*x+w()*(tt??t)), ys=(x,tt)=>y1(x,tt)+y2(x,tt);
 
@@ -209,29 +216,29 @@ function geo(){const narrow=W<640,mL=narrow?40:64,xR=narrow?W-14:W*0.73,px=x=>mL
   const a=mode==='S'?strips[0].h*0.205:strips[0].h*0.19;
   G={narrow,mL,xR,px,strips,a,ix:x=>(x-mL)/(xR-mL)*XM};}
 
-function grid(c,h,label,col){const {mL,xR,px}=G;ctx.fillStyle='#fff';ctx.fillRect(mL-30,c-h/2+3,xR-mL+44,h-6);ctx.strokeStyle='#eceff3';ctx.lineWidth=1;ctx.strokeRect(mL-30,c-h/2+3,xR-mL+44,h-6);
+function grid(c,h,label,col){const {mL,xR,px}=G;ctx.fillStyle=K('#fff',DK.panel);ctx.fillRect(mL-30,c-h/2+3,xR-mL+44,h-6);ctx.strokeStyle=K('#eceff3',DK.panelLine);ctx.lineWidth=1;ctx.strokeRect(mL-30,c-h/2+3,xR-mL+44,h-6);
   ctx.strokeStyle=AX;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(mL,c);ctx.lineTo(xR+6,c);ctx.stroke();
   // repères λ/2
   ctx.fillStyle=GREY;for(let x=0;x<=XM+1e-6;x+=lam/2){ctx.fillRect(px(x)-0.5,c-3,1,6);}
   if(label)tag(label,mL+4,c-h/2+15,col,FB,'left');}
 function plot(fn,c,col,wd,dash,alpha){const {mL,xR,px,a}=G;ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.setLineDash(dash||[]);ctx.globalAlpha=alpha||1;ctx.beginPath();const N=Math.round(xR-mL);for(let i=0;i<=N;i++){const x=XM*i/N,X=px(x),Y=c-a*fn(x);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}
-function envelope(c){const {mL,xR,px,a}=G;if(!env)return;ctx.fillStyle='rgba(127,119,221,.08)';ctx.beginPath();const N=Math.round(xR-mL);for(let i=0;i<=N;i++){const x=XM*i/N;ctx.lineTo(px(x),c-a*2*Math.abs(Math.sin(k()*x)));}for(let i=N;i>=0;i--){const x=XM*i/N;ctx.lineTo(px(x),c+a*2*Math.abs(Math.sin(k()*x)));}ctx.closePath();ctx.fill();
+function envelope(c){const {mL,xR,px,a}=G;if(!env)return;ctx.fillStyle=K('rgba(127,119,221,.08)','rgba(180,155,255,.10)');ctx.beginPath();const N=Math.round(xR-mL);for(let i=0;i<=N;i++){const x=XM*i/N;ctx.lineTo(px(x),c-a*2*Math.abs(Math.sin(k()*x)));}for(let i=N;i>=0;i--){const x=XM*i/N;ctx.lineTo(px(x),c+a*2*Math.abs(Math.sin(k()*x)));}ctx.closePath();ctx.fill();
   plot(x=>2*Math.sin(k()*x),c,PUR,1.5,[5,5],0.7);plot(x=>-2*Math.sin(k()*x),c,PUR,1.5,[5,5],0.7);}
 function nodes(c){const {px,a}=G;for(let n=0;n*lam/2<=XM+1e-6;n++){const X=px(n*lam/2);ctx.fillStyle=OR;ctx.beginPath();ctx.arc(X,c,5,0,7);ctx.fill();tag('N',X,c+2*a+14,OR_D,FB);}
   for(let n=0;(2*n+1)*lam/4<=XM+1e-6;n++){const X=px((2*n+1)*lam/4);tag('V',X,c+2*a+14,PUR_D,FB);}}
-function beads(c){const {px,a}=G;const n=Math.round(XM/0.12);for(let i=0;i<=n;i++){const x=XM*i/n;ctx.fillStyle='#5b6b7d';ctx.beginPath();ctx.arc(px(x),c-a*ys(x),3,0,7);ctx.fill();}}
+function beads(c){const {px,a}=G;const n=Math.round(XM/0.12);for(let i=0;i<=n;i++){const x=XM*i/n;ctx.fillStyle=K('#5b6b7d','#c9d5e6');ctx.beginPath();ctx.arc(px(x),c-a*ys(x),3,0,7);ctx.fill();}}
 function probe(){const {px,strips,a}=G,X=px(xp);const top=strips[0].c-strips[0].h/2+6,bot=strips[strips.length-1].c+strips[strips.length-1].h/2-6;
-  ctx.strokeStyle='rgba(24,95,165,.45)';ctx.setLineDash([4,4]);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X,top);ctx.lineTo(X,bot);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=K('rgba(24,95,165,.45)','rgba(106,168,255,.5)');ctx.setLineDash([4,4]);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X,top);ctx.lineTo(X,bot);ctx.stroke();ctx.setLineDash([]);
   const vals=mode==='S'?[[y1(xp),strips[0].c,INK],[y2(xp),strips[1].c,GREEN],[ys(xp),strips[2].c,RED]]:[[y1(xp),strips[0].c,INK],[y2(xp),strips[0].c,GREEN],[ys(xp),strips[0].c,RED]];
-  vals.forEach(([v,c,col],i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,c-a*v,i===2?7:5,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();});
+  vals.forEach(([v,c,col],i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(X,c-a*v,i===2?7:5,0,7);ctx.fill();ctx.strokeStyle=K('#fff',DK.bg0);ctx.lineWidth=2;ctx.stroke();});
   const sc=mode==='S'?strips[2].c:strips[0].c;ctx.fillStyle=BLUE_D;ctx.beginPath();ctx.moveTo(X,bot+2);ctx.lineTo(X-7,bot+12);ctx.lineTo(X+7,bot+12);ctx.closePath();ctx.fill();tag('P',X,bot+20,BLUE_D,FB);}
 function trace(){ // y du point P en fonction du temps, sur deux périodes
   const {narrow,xR}=G;let x0,y0,w0,h0;if(narrow){x0=12;w0=W-24;y0=H*0.82+18;h0=H*0.18-24;}else{x0=xR+30;w0=W-x0-12;y0=24;h0=H*0.52;}
-  ctx.fillStyle='#f7f9fc';ctx.fillRect(x0,y0,w0,h0);ctx.strokeStyle='#e3e7ec';ctx.strokeRect(x0,y0,w0,h0);
+  ctx.fillStyle=K('#f7f9fc',DK.panel);ctx.fillRect(x0,y0,w0,h0);ctx.strokeStyle=K('#e3e7ec',DK.panelLine);if(dark)ctx.lineWidth=1;ctx.strokeRect(x0,y0,w0,h0);
   tag('Mouvement de P au cours du temps',x0+6,y0-10,BLUE_D,FB,'left');
   const c=y0+h0/2,s=h0*0.2,T=1/f,ax=x0+10,bx=x0+w0-10;ctx.strokeStyle=AX;ctx.beginPath();ctx.moveTo(ax,c);ctx.lineTo(bx,c);ctx.stroke();
   const L=(fn,col,wd)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();for(let i=0;i<=120;i++){const tt=t-2*T+2*T*i/120;const X=ax+(bx-ax)*i/120,Y=c-s*fn(xp,tt);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}ctx.stroke();};
-  L(y1,'rgba(44,52,64,.45)',1.3);L(y2,'rgba(29,158,117,.55)',1.3);L(ys,RED,2.6);
+  L(y1,K('rgba(44,52,64,.45)','rgba(230,237,247,.45)'),1.3);L(y2,K('rgba(29,158,117,.55)','rgba(62,207,154,.6)'),1.3);L(ys,RED,2.6);
   ctx.fillStyle=RED;ctx.beginPath();ctx.arc(bx,c-s*ys(xp),4.5,0,7);ctx.fill();
   tag('maintenant',bx,y0+h0-9,GREY,FS,'right');tag('il y a 2T',ax,y0+h0-9,GREY,FS,'left');
   const amp=2*Math.abs(Math.sin(k()*xp));tag('amplitude de P : 2A·|sin(kx)| = '+fr(amp,2)+' A',x0+6,y0+12,RED_D,FS,'left');
@@ -244,7 +251,7 @@ function draw(){size();geo();ctx.clearRect(0,0,W,H);const {strips,mL,a,px,xR}=G;
     if(!noLab){ctx.font=FBIG;ctx.fillStyle=GREY;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',mL-18,(strips[0].c+strips[1].c)/2);ctx.fillText('=',mL-18,(strips[1].c+strips[2].c)/2);}
     // petites flèches de propagation
     const ar=(c,dir,col)=>{const X=px(XM*0.86);arrow(X-dir*16,c-a*1.55,X+dir*16,c-a*1.55,col,2);};ar(strips[0].c,1,INK);ar(strips[1].c,-1,GREEN);
-  }else{const c=strips[0].c;grid(c,strips[0].h,'y₁ (noir) + y₂ (vert) = y (rouge)',INK);envelope(c);plot(y1,c,INK,2,null,0.75);plot(y2,c,GREEN,2,[8,5],0.85);plot(ys,c,RED,3.6);beads(c);nodes(c);}
+  }else{const c=strips[0].c;grid(c,strips[0].h,dark?'y₁ (blanc) + y₂ (vert) = y (rouge)':'y₁ (noir) + y₂ (vert) = y (rouge)',INK);envelope(c);plot(y1,c,INK,2,null,0.75);plot(y2,c,GREEN,2,[8,5],0.85);plot(ys,c,RED,3.6);beads(c);nodes(c);}
   probe();trace();dirty=false;}
 
 function upd(){const T=1/f,v=lam*f;$('vL').textContent=fr(lam,2)+' m · k = 2π/λ = '+fr(k(),2)+' rad/m';$('vF').textContent=fr(f,2)+' Hz · ω = 2πf = '+fr(w(),2)+' rad/s · T = '+fr(T,2)+' s';

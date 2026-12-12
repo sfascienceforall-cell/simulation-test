@@ -32,7 +32,7 @@ SFA.sim({
   aRetenir:"Le taux d'accroissement (f(a + h) − f(a))/h est la pente de la sécante. Sa limite quand h → 0 est le nombre dérivé f′(a), pente de la tangente : f′(a) = lim (f(a + h) − f(a))/h.",
   piege:"Sécante ≠ tangente : la tangente est la position limite des sécantes. Et le nombre dérivé est la pente de la tangente, pas la valeur f(a).",
   build:function(k, S){
-    var c = k.canvas(430);
+    var c = k.canvas(430, {studio:true});
     var sel = k.select("Fonction", Object.keys(FN).map(function(q){ return [q, FN[q].n]; }), "a", function(){ var d = FN[sel.value]; a.el.min = d.lo; a.el.max = d.hi; a.set(d.a); });
     var a = k.slider("a", -2, 2, 0.1, 1, "");
     var z = k.slider("Rapprochement z (h = 10^−z)", -0.3, 3, 0.1, 0, "");
@@ -73,7 +73,7 @@ SFA.sim({
   aRetenir:"f′(x) est la pente de la tangente en x. Quand la tangente est horizontale, f′ = 0. Quand f monte, f′ > 0 ; quand f descend, f′ < 0. Une pointe comme |x| en 0 : pas de tangente, f′ n'existe pas.",
   piege:"Une fonction continue n'est pas toujours dérivable : |x| est continue en 0 mais n'a pas de tangente (pointe).",
   build:function(k, S){
-    var c1 = k.canvas(250), c2 = k.canvas(220);
+    var c1 = k.canvas(250, {studio:true}), c2 = k.canvas(220, {studio:true});
     var sel = k.select("Fonction", Object.keys(DF).map(function(q){ return [q, DF[q].n]; }), "a", function(){ x.el.min = DF[sel.value].lo || -2.5; x.set(1); });
     var x = k.slider("Abscisse x", -2.5, 2.5, 0.05, 1, "");
     var ro = k.readouts(["f(x)", "f′(x)", "Tangente"]);

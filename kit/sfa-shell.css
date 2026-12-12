@@ -103,3 +103,79 @@ body.sfa-studio .sfa-studio-host>canvas,body.sfa-studio .sfa-studio-host>div>can
 .sfa-studio-bar button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
 body.sfa-studio [data-sfa-studio-ghost]{visibility:hidden!important}
 body.sfa-studio [data-sfa-studio-unit]{visibility:visible!important;z-index:1!important}
+/* bouton « Réglages » de la barre du studio */
+.sfa-studio-bar button.rg{width:auto;padding:0 11px 0 9px;gap:7px;font-size:13px;letter-spacing:.01em}
+.sfa-studio-bar button.rg.on{background:rgba(52,86,140,.95);border-color:rgba(138,180,255,.55);color:#fff}
+/* palette de nuit (S.studioDark) : la scène se fond dans le fond du studio */
+body.sfa-studio .sfa-studio-host canvas.sfa-studio-night{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+
+/* ---------- panneau « Réglages » du mode studio (12/12/2026) : les vrais contrôles, sur fond sombre ---------- */
+.sfa-studio-panel{display:none}
+body.sfa-studio .sfa-studio-host>.sfa-studio-panel.open{display:flex;flex-direction:column;position:fixed;z-index:2147480002;box-sizing:border-box;
+  background:rgba(15,27,45,.92);color:#dfe6f2;border:1px solid rgba(255,255,255,.10);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.45);
+  font:600 13px/1.4 Mulish,system-ui,sans-serif;overflow:hidden;visibility:visible!important;margin:0;padding:0;text-align:left}
+body.sfa-studio .sfa-studio-panel.land{top:56px;right:12px;bottom:auto;max-height:calc(100vh - 68px)}
+body.sfa-studio .sfa-studio-panel.port{left:0;right:0;bottom:0;border-radius:14px 14px 0 0;border-bottom:0}
+.sfa-studio-panel .sfa-sp-h{flex:none;position:relative;display:flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 14px;border-bottom:1px solid rgba(255,255,255,.08);color:#9fb0c8}
+.sfa-studio-panel .sfa-sp-h b{flex:1;font:800 12px/1 Mulish,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#c9d5e6}
+.sfa-studio-panel .sfa-sp-h button{all:unset;cursor:pointer;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#c9d5e6;font:700 14px/1 Mulish,system-ui,sans-serif}
+.sfa-studio-panel .sfa-sp-h button:hover{background:rgba(255,255,255,.08)}
+.sfa-studio-panel .sfa-sp-h button:focus-visible{outline:2px solid #8ab4ff;outline-offset:1px}
+.sfa-studio-panel.land .sfa-sp-fold{display:none!important}
+.sfa-studio-panel.port .sfa-sp-h{cursor:pointer}
+.sfa-studio-panel.port .sfa-sp-h::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,.18)}
+.sfa-studio-panel.fold .sfa-sp-b{display:none}
+.sfa-studio-panel .sfa-sp-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.sfa-studio-panel .sfa-sp-none{margin:4px 0;color:#9fb0c8;font-size:12.5px}
+/* tout ce qu'on y déplace : lisible sur fond sombre (les couleurs claires des pages sont neutralisées) */
+.sfa-studio-panel .sfa-sp-b>*{position:relative!important;inset:auto!important;transform:none!important;margin:0!important;max-width:100%!important;width:auto!important;float:none!important;box-sizing:border-box}
+.sfa-studio-panel .sfa-sp-b *{color:#dfe6f2!important;border-color:rgba(255,255,255,.14)!important;text-shadow:none!important}
+.sfa-studio-panel .sfa-sp-b :is(div,span,p,label,small,b,strong,em,i,section,ul,li,h3,h4,table,tr,td,th,output){background-color:transparent!important;box-shadow:none!important}
+.sfa-studio-panel .sfa-sp-b :is(div,span,p,section){background-image:none!important}
+.sfa-studio-panel .sfa-sp-b :is(small,.pill,.lab,.hint,.sh-soon,.u,label>span,h3,h4){color:#9fb0c8!important}
+.sfa-studio-panel .sfa-sp-b .sh-ctrl>h3{display:none!important}
+.sfa-studio-panel .sfa-sp-b :is(.sh-ctrl,.ctrl){background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important}
+.sfa-studio-panel .sfa-sp-b :is(.row,[class*="-row"]){display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 8px!important;margin:0!important;padding:0!important;width:100%!important;min-width:0!important}
+.sfa-studio-panel .sfa-sp-b .row[style*="display:none"],.sfa-studio-panel .sfa-sp-b .row[style*="display: none"]{display:none!important}
+.sfa-studio-panel .sfa-sp-b :is(.row,[class*="-row"],div):has(>input[type=range]){display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 8px!important;margin:0!important}
+.sfa-studio-panel .sfa-sp-b :is(.row,[class*="-row"],div):has(>input[type=range])>:is(.lab,.pill,label,b,span):first-child:not(:has(input)){flex:1 1 100%!important;min-width:0!important;background:transparent!important;border:0!important;padding:0 2px!important;white-space:normal!important;font:700 12px/1.3 Mulish,system-ui,sans-serif!important;color:#9fb0c8!important}
+.sfa-studio-panel .sfa-sp-b input[type=range]+:is(span,output,b){flex:none;min-width:52px;text-align:center;padding:2px 7px!important;background:rgba(106,168,255,.14)!important;border:1px solid rgba(106,168,255,.28)!important;color:#cfe2ff!important;border-radius:6px!important;font-size:12.5px!important}
+.sfa-studio-panel .sfa-sp-b .pill{min-width:0!important;background:transparent!important;border:0!important;padding:0 2px!important;font:700 12px/1.3 Mulish,system-ui,sans-serif!important}
+.sfa-studio-panel .sfa-sp-b .hint,.sfa-studio-panel .sfa-sp-b .info{font-size:12px!important;line-height:1.45!important}
+.sfa-studio-panel .sfa-sp-b .info{border:1px solid rgba(255,255,255,.08)!important;border-radius:10px!important;padding:8px 10px!important}
+/* boutons, choix, valeurs */
+.sfa-studio-panel .sfa-sp-b button{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.15)!important;color:#e3e9f3!important;box-shadow:none!important;border-radius:8px!important;font-weight:700!important;filter:none!important}
+.sfa-studio-panel .sfa-sp-b button:hover{background:rgba(255,255,255,.12)!important}
+.sfa-studio-panel .sfa-sp-b button:is(.on,.active,.sel,[aria-pressed="true"]){background:#2f5fae!important;border-color:#6aa8ff!important;color:#fff!important}
+.sfa-studio-panel .sfa-sp-b .btn.pri{background:#6aa8ff!important;border-color:#6aa8ff!important;color:#0b1322!important}
+.sfa-studio-panel .sfa-sp-b button:disabled{opacity:.45}
+.sfa-studio-panel .sfa-sp-b :is(.val,output){background:rgba(106,168,255,.14)!important;border:1px solid rgba(106,168,255,.28)!important;color:#cfe2ff!important;border-radius:6px!important}
+.sfa-studio-panel .sfa-sp-b .ctl label output{border:0!important}
+.sfa-studio-panel .sfa-sp-b .ctl label{color:#c9d5e6!important}
+/* listes et champs */
+.sfa-studio-panel .sfa-sp-b :is(select,input[type=text],input[type=number]){background-color:rgba(255,255,255,.06)!important;color:#eef3fa!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:none!important}
+.sfa-studio-panel .sfa-sp-b select{background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9d5e6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center/10px 6px!important}
+.sfa-studio-panel .sfa-sp-b option{color:#0f1b2d!important;background:#fff!important}
+/* curseurs : piste claire discrète, pastille claire cerclée de bleu (moteur commun : remplissage --p) */
+.sfa-studio-panel .sfa-sp-b input[type=range]{-webkit-appearance:none;appearance:none;flex:1 1 140px;min-width:110px;height:24px;margin:0;padding:0;cursor:pointer;border:0!important;accent-color:#6aa8ff;
+  background:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18)) center/100% 4px no-repeat!important}
+.sfa-studio-panel .sfa-sp-b .ctl input[type=range]{--pc:#6aa8ff!important;background:linear-gradient(to right,#6aa8ff var(--p,0%),rgba(255,255,255,.18) var(--p,0%)) center/100% 4px no-repeat!important;width:100%}
+.sfa-studio-panel .sfa-sp-b input[type=range]::-webkit-slider-runnable-track{height:4px;background:transparent!important;border:0}
+.sfa-studio-panel .sfa-sp-b input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#eef3fa!important;border:3px solid #6aa8ff!important;box-shadow:0 1px 6px rgba(0,0,0,.5)!important}
+.sfa-studio-panel .sfa-sp-b input[type=range]::-moz-range-track{height:4px;background:rgba(255,255,255,.18)!important}
+.sfa-studio-panel .sfa-sp-b input[type=range]::-moz-range-progress{height:4px;background:#6aa8ff!important}
+.sfa-studio-panel .sfa-sp-b input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#eef3fa!important;border:3px solid #6aa8ff!important}
+/* interrupteurs */
+.sfa-studio-panel .sfa-sp-b .ctl.tg input[type=checkbox]{background:rgba(255,255,255,.18)!important}
+.sfa-studio-panel .sfa-sp-b .ctl.tg input[type=checkbox]:checked{background:#3f7fdc!important}
+.sfa-studio-panel .sfa-sp-b .ctl.tg input[type=checkbox]::before{background:#eef3fa!important}
+.sfa-studio-panel .sfa-sp-b input[type=checkbox]:not([role=switch]),.sfa-studio-panel .sfa-sp-b input[type=radio]{accent-color:#6aa8ff}
+/* lectures (cartes de valeurs) */
+.sfa-studio-panel .sfa-sp-b .read{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))!important}
+.sfa-studio-panel .sfa-sp-b :is(.ro,[class*="read"]>div){background-color:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:9px!important}
+.sfa-studio-panel .sfa-sp-b .ro b,.sfa-studio-panel .sfa-sp-b [class*="read"]>div>b{color:#f2f6fc!important}
+.sfa-studio-panel .sfa-sp-b .note{background-color:rgba(255,255,255,.05)!important;color:#cfd9e8!important;border-left:3px solid rgba(106,168,255,.6)!important}
+.sfa-studio-panel .sfa-sp-b .note.ok{border-left-color:#3ecf9a!important}
+.sfa-studio-panel .sfa-sp-b .note.warn{border-left-color:#f4c542!important}
+.sfa-studio-panel .sfa-sp-b .note.bad{border-left-color:#ff7a7a!important}
+.sfa-studio-panel .sfa-sp-b :is(a){color:#9cc4ff!important}

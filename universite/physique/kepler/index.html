@@ -153,6 +153,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Statique et gravitation</span><span class="sfa-chip free">Gratuit</span></div><h1>Les lois de Kepler</h1><p>Règle le demi-grand axe et l'excentricité : la planète accélère près du Soleil (aires égales en temps égaux) et sa période suit T² = a³.</p></div>
 <section class="sfa-sim">
+<script src="../studio-sombre.js"></script>
 
 <canvas id="cv" style="width:100%;height:60vh;min-height:520px;cursor:default" aria-label="Une planète sur une orbite elliptique autour du Soleil : aires balayées égales en des temps égaux, et période en fonction du demi-grand axe"></canvas>
 
@@ -187,7 +188,11 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <script>
 (function(){
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED_D='#a32d2d',ORANGE='#BA7517',VIOLET_D='#534AB7',GREY='#9aa0a6',AX='#c8ccd0',GREEN_D='#0F6E56';
+let INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED_D='#a32d2d',ORANGE='#BA7517',VIOLET_D='#534AB7',GREY='#9aa0a6',AX='#c8ccd0',GREEN_D='#0F6E56';
+/* mode studio : palette sombre (fond bleu nuit, traits clairs) ; en mode normal, palette claire d'origine */
+const LIGHT={INK,BLUE,BLUE_D,RED_D,ORANGE,VIOLET_D,GREY,AX,GREEN_D},SD=window.SFADARK,DK=SD?SD.P:{};let dark=false;const K=(l,d)=>dark?d:l;
+if(SD){SD.canvas(cv);SD.watch(on=>{dark=on;const D=on?{INK:DK.ink,BLUE:DK.blue,BLUE_D:DK.blue,RED_D:DK.red,ORANGE:DK.yellow,VIOLET_D:DK.violet,GREY:DK.muted,AX:DK.axis,GREEN_D:DK.green}:LIGHT;
+  ({INK,BLUE,BLUE_D,RED_D,ORANGE,VIOLET_D,GREY,AX,GREEN_D}=D);});}
 const FT='600 13px Mulish,system-ui,sans-serif',FS='600 11px Mulish,system-ui,sans-serif',FB='700 13px Mulish,system-ui,sans-serif';
 const $=id=>document.getElementById(id);
 const fr=(v,d)=>v.toFixed(d).replace('.',',');
@@ -198,40 +203,41 @@ function kepler(Mn){let E=Mn;for(let k=0;k<30;k++)E-=(E-e*Math.sin(E)-Mn)/(1-e*M
 function pos(Mn){const E=kepler(Mn);return [a*(Math.cos(E)-e),a*Math.sqrt(1-e*e)*Math.sin(E)];}   // Soleil à l'origine (foyer)
 let W=0,H=0,dpr=1;
 function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||700,h=Math.round(b.height)||520;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-function tag(t,x,y,col,font,al){ctx.font=font||FT;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
-const COL=['rgba(55,138,221,.28)','rgba(186,117,23,.28)'];
+function tag(t,x,y,col,font,al){ctx.font=font||FT;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=K('rgba(255,255,255,.95)',DK.halo);ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
+const COL=['rgba(55,138,221,.28)','rgba(186,117,23,.28)'],COL_DK=['rgba(106,168,255,.30)','rgba(200,215,240,.08)'];
 let last=performance.now();
 function frame(now){
   size();const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!paused)M=(M+dt*2*Math.PI/6)%(2*Math.PI);          // une orbite en 6 s à l'écran, quelle que soit T
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
   const wide=W>=760,ow=wide?W*0.64:W,oh=wide?H:H*0.62;
   const bw=a*2,bh=2*a*Math.sqrt(1-e*e),sc=Math.min((ow-150)/bw,(oh-80)/bh);
   const cx=ow/2+a*e*sc,cy=oh/2,P=(x,y)=>[cx+x*sc,cy-y*sc];        // centre de l'ellipse au milieu, Soleil décalé
   // secteurs balayés pendant T/12
-  if(showSw){for(let k=0;k<12;k++){ctx.fillStyle=COL[k%2];ctx.beginPath();const s=P(0,0);ctx.moveTo(s[0],s[1]);
+  if(showSw){for(let k=0;k<12;k++){ctx.fillStyle=(dark?COL_DK:COL)[k%2];ctx.beginPath();const s=P(0,0);ctx.moveTo(s[0],s[1]);
     for(let j=0;j<=24;j++){const q=P(...pos(2*Math.PI*(k+j/24)/12));ctx.lineTo(q[0],q[1]);}ctx.closePath();ctx.fill();}}
   // ellipse
   ctx.strokeStyle=AX;ctx.lineWidth=1.5;ctx.beginPath();for(let j=0;j<=200;j++){const q=P(...pos(2*Math.PI*j/200));j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();
   // second foyer, demi-grand axe
   const f2=P(-2*a*e,0);ctx.fillStyle=GREY;ctx.beginPath();ctx.arc(f2[0],f2[1],3,0,7);ctx.fill();tag('second foyer',f2[0],f2[1]+14,GREY,FS);
-  const peri=P(a*(1-e),0),aph=P(-a*(1+e),0);ctx.setLineDash([4,4]);ctx.strokeStyle='#d3d9e2';ctx.beginPath();ctx.moveTo(aph[0],aph[1]);ctx.lineTo(peri[0],peri[1]);ctx.stroke();ctx.setLineDash([]);
+  const peri=P(a*(1-e),0),aph=P(-a*(1+e),0);ctx.setLineDash([4,4]);ctx.strokeStyle=K('#d3d9e2',DK.line);ctx.beginPath();ctx.moveTo(aph[0],aph[1]);ctx.lineTo(peri[0],peri[1]);ctx.stroke();ctx.setLineDash([]);
   tag('périhélie',peri[0],peri[1]-22,INK,FS);tag('aphélie',aph[0],aph[1]+16,INK,FS);
   // Soleil
-  const s=P(0,0),g=ctx.createRadialGradient(s[0],s[1],2,s[0],s[1],18);g.addColorStop(0,'#fff6c8');g.addColorStop(1,'#f4c542');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s[0],s[1],13,0,7);ctx.fill();tag('Soleil',s[0],s[1]+24,ORANGE,FS);
+  const s=P(0,0);if(dark){const gl=ctx.createRadialGradient(s[0],s[1],10,s[0],s[1],34);gl.addColorStop(0,'rgba(244,197,66,.28)');gl.addColorStop(1,'rgba(244,197,66,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(s[0],s[1],34,0,7);ctx.fill();}
+  const g=ctx.createRadialGradient(s[0],s[1],2,s[0],s[1],18);g.addColorStop(0,'#fff6c8');g.addColorStop(1,'#f4c542');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s[0],s[1],13,0,7);ctx.fill();tag('Soleil',s[0],s[1]+24,ORANGE,FS);
   // planète + vecteur vitesse (vis-viva, v ∝ √(2/r − 1/a))
   const [x,y]=pos(M),p=P(x,y),r=Math.hypot(x,y),v=29.78*Math.sqrt(2/r-1/a);
   const E=kepler(M),vx=-Math.sin(E),vy=Math.sqrt(1-e*e)*Math.cos(E),vn=Math.hypot(vx,vy),len=10+2.2*v;
   ctx.strokeStyle=RED_D;ctx.fillStyle=RED_D;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+vx/vn*len,p[1]-vy/vn*len);ctx.stroke();
-  ctx.fillStyle=BLUE_D;ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(83,74,183,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();
+  ctx.fillStyle=BLUE_D;ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();if(dark){ctx.strokeStyle=DK.rim;ctx.lineWidth=1.2;ctx.stroke();}
+  ctx.strokeStyle=K('rgba(83,74,183,.6)','rgba(180,155,255,.65)');ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();
   tag('v = '+fr(v,1)+' km/s',p[0]+vx/vn*len+(vx>0?8:-8),p[1]-vy/vn*len-8,RED_D,FB,vx>0?'left':'right');
   // 3e loi : T² en fonction de a³ (log-log)
   const gx0=wide?ow+40:46,gx1=wide?W-24:W-20,gy0=wide?60:oh+26,gy1=wide?H-60:H-30;
   ctx.strokeStyle=AX;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(gx0,gy0);ctx.lineTo(gx0,gy1);ctx.lineTo(gx1,gy1);ctx.stroke();
   tag('3ᵉ loi : T² = a³ (en années et UA)',(gx0+gx1)/2,gy0-16,INK,FB);
   const lx=v=>gx0+(gx1-gx0)*(Math.log10(v)+1)/4,ly=v=>gy1-(gy1-gy0)*(Math.log10(v)+1.5)/6;  // a de 0,1 à 1000 ; T de 0,03 à 3e4
-  ctx.strokeStyle='rgba(55,138,221,.5)';ctx.beginPath();ctx.moveTo(lx(0.1),ly(Math.pow(0.1,1.5)));ctx.lineTo(lx(100),ly(1000));ctx.stroke();
+  ctx.strokeStyle=K('rgba(55,138,221,.5)','rgba(106,168,255,.55)');ctx.beginPath();ctx.moveTo(lx(0.1),ly(Math.pow(0.1,1.5)));ctx.lineTo(lx(100),ly(1000));ctx.stroke();
   Object.values(PL).forEach(([pa,pe,n])=>{ctx.fillStyle=GREY;ctx.beginPath();ctx.arc(lx(pa),ly(Math.pow(pa,1.5)),3.5,0,7);ctx.fill();tag(n,lx(pa)+6,ly(Math.pow(pa,1.5))+12,GREY,FS,'left');});
   ctx.fillStyle=BLUE_D;ctx.beginPath();ctx.arc(lx(a),ly(T()),6,0,7);ctx.fill();
   tag('a (UA, log)',gx1,gy1+14,GREY,FS,'right');tag('T (années, log)',gx0+4,gy0+8,GREY,FS,'left');

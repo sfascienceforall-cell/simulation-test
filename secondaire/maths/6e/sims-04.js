@@ -7,7 +7,7 @@ SFA.sim({
   aRetenir:"∫<sub>a</sub><sup>b</sup> f(x) dx est la limite des sommes de rectangles quand n → +∞. Elle se calcule par F(b) − F(a) avec F une primitive de f. Pour une fonction croissante, la somme à gauche sous-estime et celle de droite surestime.",
   piege:"« À gauche » ne veut pas dire « trop petit » en général : cela dépend de la monotonie de f (pour une fonction décroissante, c'est l'inverse).",
   build:function(k,S){
-    var c=M6.canvas(k,1.0,400), P=S.draw.palette;
+    var c=S.studioDark(M6.canvas(k,1.0,400)), P=S.draw.palette;
     var D={
       a:{f:function(x){return x*x;},F:function(x){return x*x*x/3;},a:0,b:3,y1:10},
       b:{f:function(x){return Math.exp(x);},F:function(x){return Math.exp(x);},a:0,b:2,y1:8},

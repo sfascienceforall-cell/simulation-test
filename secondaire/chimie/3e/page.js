@@ -2,7 +2,7 @@ SFA.page({
   matiere: "chimie",
   titre: "3e · Physique-chimie · chimie",
   kicker: "Collège · 3e · programme de l'Éducation nationale",
-  intro: "Dix chapitres pour comprendre de quoi la matière est faite et comment elle se transforme : séparer des mélanges, imaginer l'atome, lire le tableau périodique, former des ions, préparer une solution, équilibrer une équation, nommer des composés, expliquer la conductibilité et maîtriser l'acidité. Chaque chapitre propose quatre simulations à manipuler et dix exercices ou QCM corrigés pas à pas, du ★ au ★★★★★.",
+  intro: "Dix chapitres pour comprendre de quoi la matière est faite et comment elle se transforme : séparer des mélanges, imaginer l'atome, lire le tableau périodique, former des ions, préparer une solution, équilibrer une équation, nommer des composés, expliquer la conductivité et maîtriser l'acidité. Chaque chapitre propose quatre simulations à manipuler et dix exercices ou QCM corrigés pas à pas, du ★ au ★★★★★.",
   base: "../../",
   chapitres: [
     {id:"c01", num:1, titre:"Mélanges, corps purs et techniques de séparation",
@@ -29,9 +29,9 @@ SFA.page({
     {id:"c08", num:8, titre:"Formules et nomenclature des corps minéraux",
      resume:"Oxydes, hydroxydes (bases), acides et sels se reconnaissent à leur formule. La formule d'un composé ionique s'obtient en neutralisant les charges de ses ions.",
      attendus:"Écrire et nommer oxydes, bases, acides et sels simples ; déduire la formule d'un composé ionique à partir des charges ; reconnaître les noms usuels courants et les dangers associés."},
-    {id:"c09", num:9, titre:"Dissociation ionique et conductibilité des solutions",
+    {id:"c09", num:9, titre:"Dissociation ionique et conductivité des solutions",
      resume:"Quand un composé ionique se dissout dans l'eau, ses ions se séparent et s'entourent de molécules d'eau. Ce sont ces ions libres qui font passer le courant dans la solution.",
-     attendus:"Écrire une équation de dissociation ; expliquer qu'une solution conduit si elle contient des ions mobiles ; relier conductibilité et concentration ; distinguer électrolyte et non-électrolyte."},
+     attendus:"Écrire une équation de dissociation ; expliquer qu'une solution conduit si elle contient des ions mobiles ; relier conductivité et concentration ; distinguer électrolyte et non-électrolyte."},
     {id:"c10", num:10, titre:"Acides, bases et neutralisation",
      resume:"Une solution acide contient un excès d'ions H⁺, une solution basique un excès d'ions OH⁻. L'échelle de pH et les indicateurs colorés permettent de les repérer ; acide et base se neutralisent en donnant un sel et de l'eau.",
      attendus:"Définir acide et base ; utiliser pH et indicateurs colorés ; écrire une neutralisation simple ; connaître les pictogrammes de sécurité et les précautions de manipulation."}

@@ -538,7 +538,7 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
    "tol": 0.02
   }
  ],
- "Dessaler pour la conductibilité": [
+ "Dessaler pour la conductivité": [
   {
    "q": "(a) Facteur de dilution",
    "v": 100,

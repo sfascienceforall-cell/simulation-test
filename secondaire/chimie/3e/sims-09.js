@@ -1,4 +1,4 @@
-/* Chapitre 9 · Dissociation ionique et conductibilité des solutions */
+/* Chapitre 9 · Dissociation ionique et conductivité des solutions */
 (function(){
 var D = SFA.draw, P = D.palette, T = D.text, F = SFA.fmt;
 function rr(c,x,y,w,h,fill,stroke,lw,r){ var g=c.ctx; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r||6); else g.rect(x,y,w,h); if(fill){g.fillStyle=fill;g.fill();} if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.5;g.stroke();} g.restore(); }
@@ -21,15 +21,15 @@ function sigma(key,c){ var s=CS[key]; return 0.002+s.k*c*(1-0.0135*c); }
 SFA.sim({
   id:"c3-c09-conductimetre", ch:"c09", tag:"Classique",
   titre:"Conductimètre : quels solutés rendent l'eau conductrice ?",
-  resume:"Dissous différentes substances et mesure la conductibilité : seuls les ions libres font passer le courant.",
-  but:"Choisis un soluté et sa concentration. Regarde les ions se déplacer vers les électrodes, la luminosité de la lampe et la conductibilité mesurée. Compare un composé ionique et un composé moléculaire.",
-  aRetenir:"Un courant électrique dans une solution est un déplacement d'ions : les cations vont vers l'électrode négative, les anions vers l'électrode positive. Une solution conduit s'il y a des ions libres : composés ioniques dissous (NaCl, KNO₃…). Le sucre et l'éthanol, formés de molécules, se dissolvent sans former d'ions : la solution ne conduit pas. Plus il y a d'ions (concentration), plus la conductibilité est grande.",
+  resume:"Dissous différentes substances et mesure la conductivité : seuls les ions libres font passer le courant.",
+  but:"Choisis un soluté et sa concentration. Regarde les ions se déplacer vers les électrodes, la luminosité de la lampe et la conductivité mesurée. Compare un composé ionique et un composé moléculaire.",
+  aRetenir:"Un courant électrique dans une solution est un déplacement d'ions : les cations vont vers l'électrode négative, les anions vers l'électrode positive. Une solution conduit s'il y a des ions libres : composés ioniques dissous (NaCl, KNO₃…). Le sucre et l'éthanol, formés de molécules, se dissolvent sans former d'ions : la solution ne conduit pas. Plus il y a d'ions (concentration), plus la conductivité est grande.",
   piege:"« L'eau conduit le courant » est faux pour l'eau pure : c'est l'eau salée qui conduit (ions dissous). Et l'eau du robinet conduit parce qu'elle contient des ions. Valeurs en mS/cm : ordres de grandeur pour des solutions diluées à 25 °C (proportionnelles à la concentration jusqu'à 10 g/L environ, avec un léger tassement).",
   build:function(k,S){
     var c = k.canvas(360);
     var so = k.select("Soluté", Object.keys(CS).map(function(i){return [i,CS[i].n];}), "nacl");
     var cc = k.slider("Concentration", 0, 10, 0.5, 4, "g/L");
-    var ro = k.readouts(["Conductibilité","Ions libres ?","Équation de dissolution"]);
+    var ro = k.readouts(["Conductivité","Ions libres ?","Équation de dissolution"]);
     var nt = k.note("","");
     var R=rng(17), ps=[]; for(var i=0;i<80;i++) ps.push({x:R(),y:R(),vx:(R()-0.5),vy:(R()-0.5),t:i%2});
     var lp = k.loop(function(dt){ var s=CS[so.value], g=cc.value; ps.forEach(function(p){ var drift=s.el?0.13:0; p.vx+=(R()-0.5)*dt*3; p.vy+=(R()-0.5)*dt*3; p.vx=Math.max(-0.12,Math.min(0.12,p.vx)); p.vy=Math.max(-0.12,Math.min(0.12,p.vy));
@@ -53,9 +53,9 @@ SFA.sim({
       for(var i=0;i<n;i++){ var p=ps[i], px=x0+p.x*(x1-x0), py=y0+p.y*(y1-y0);
         if(s.el){ var cat=p.t===0; CH.ball(c,px,py,cat?5:6.6,cat?P.acc:P.green,cat?"+":"−",{size:10,lw:.8}); }
         else { CH.rr(c,px-4,py-4,8,8,"#d8c08e","#b99a5a",1,3); } }
-      D.display(c,F(sg,3)+" mS/cm",W/2,H-24,{w:Math.min(190,W*0.55),h:40,caption:"conductibilité σ",size:15});
+      D.display(c,F(sg,3)+" mS/cm",W/2,H-24,{w:Math.min(190,W*0.55),h:40,caption:"conductivité σ",size:15});
       ro.set(0,F(sg,3)+" mS/cm"); ro.set(1,s.el?"oui : cations + anions":"non : molécules entières"); ro.set(2,s.eq);
-      nt.set(s.el?(conc===0?"Eau pure : presque pas d'ions, la lampe reste éteinte.":"Les cations (bleu) se dirigent vers l'électrode négative, les anions (vert) vers la positive : c'est le courant dans la solution. Concentration × 2 → conductibilité ≈ × 2."):"Pas d'ions libres : les molécules (carrés) restent neutres, aucun courant ne passe. La conductibilité reste celle de l'eau pure (≈ 0,002 mS/cm).", s.el?"ok":"warn");
+      nt.set(s.el?(conc===0?"Eau pure : presque pas d'ions, la lampe reste éteinte.":"Les cations (bleu) se dirigent vers l'électrode négative, les anions (vert) vers la positive : c'est le courant dans la solution. Concentration × 2 → conductivité ≈ × 2."):"Pas d'ions libres : les molécules (carrés) restent neutres, aucun courant ne passe. La conductivité reste celle de l'eau pure (≈ 0,002 mS/cm).", s.el?"ok":"warn");
     });
     lp.play();
   }
@@ -117,13 +117,13 @@ SFA.sim({
   }
 });
 
-/* ---------- 3 · Étalonnage : concentration et conductibilité ---------- */
+/* ---------- 3 · Étalonnage : concentration et conductivité ---------- */
 SFA.sim({
   id:"c3-c09-etalonnage", ch:"c09", tag:"Exploration",
-  titre:"Conductibilité et concentration : retrouver la concentration d'une solution",
+  titre:"Conductivité et concentration : retrouver la concentration d'une solution",
   resume:"Une gamme de béchers d'eau salée de 0 à 10 g/L : la sonde du conductimètre les mesure un à un, chaque mesure place un point, la courbe d'étalonnage se trace, puis on mesure une solution inconnue et on lit sa concentration sur la courbe.",
-  but:"Regarde la sonde mesurer la gamme d'étalonnage : chaque bécher donne un point (c ; σ) sur le tableau. Une fois les six points placés, la courbe d'étalonnage se trace. La sonde plonge ensuite dans la solution inconnue : on part de sa conductibilité sur l'axe vertical, on rejoint la courbe, puis on descend lire la concentration. Attrape la sonde (ou clique sur un bécher) pour mesurer toi-même, et choisis la solution inconnue.",
-  aRetenir:"Pour des solutions diluées, la conductibilité est à peu près proportionnelle à la concentration en ions : si on double la concentration, σ double à peu près, aux faibles concentrations (quelques g/L) ; une dilution par 2 divise σ par 2 environ. Une courbe d'étalonnage, tracée avec des solutions de concentrations connues (la gamme d'étalonnage), permet de retrouver la concentration d'une solution inconnue à partir de sa conductibilité mesurée.",
+  but:"Regarde la sonde mesurer la gamme d'étalonnage : chaque bécher donne un point (c ; σ) sur le tableau. Une fois les six points placés, la courbe d'étalonnage se trace. La sonde plonge ensuite dans la solution inconnue : on part de sa conductivité sur l'axe vertical, on rejoint la courbe, puis on descend lire la concentration. Attrape la sonde (ou clique sur un bécher) pour mesurer toi-même, et choisis la solution inconnue.",
+  aRetenir:"Pour des solutions diluées, la conductivité est à peu près proportionnelle à la concentration en ions : si on double la concentration, σ double à peu près, aux faibles concentrations (quelques g/L) ; une dilution par 2 divise σ par 2 environ. Une courbe d'étalonnage, tracée avec des solutions de concentrations connues (la gamme d'étalonnage), permet de retrouver la concentration d'une solution inconnue à partir de sa conductivité mesurée.",
   piege:"La proportionnalité n'est valable que pour des solutions diluées : à forte concentration, la courbe se tasse (les ions se gênent). Lis toujours sur la courbe tracée avec la gamme, pas sur la droite théorique. La mesure ne vaut qu'à l'intérieur de la gamme : une solution plus concentrée que le dernier étalon doit d'abord être diluée. Les valeurs sont celles d'un modèle d'eau salée à 25 °C (ordre de grandeur), en mS/cm : 1 mS/cm = 0,1 S/m.",
   build:function(k, S){
     var c = k.canvas(520); V3.safe(c.ctx);
@@ -139,7 +139,7 @@ SFA.sim({
     var tourT = k.toggle("Visite automatique de la sonde", true, function(v){ st.auto = v; st.tt = 0; });
     var rd = k.toggle("Montrer la droite de proportionnalité", false);
     k.button("Effacer la courbe", function(){ user(); st.pts = []; st.curve = 0; st.read = 0; });
-    var ro = k.readouts(["Bécher mesuré", "Conductibilité σ", "Concentration lue"]);
+    var ro = k.readouts(["Bécher mesuré", "Conductivité σ", "Concentration lue"]);
     var nt = k.note("", "");
     function sOf(i){ return i < 6 ? sg(STD[i]) : sg(UNK[+un.value][2]); }
     function lay(){
@@ -271,8 +271,8 @@ SFA.sim({
       ro.set(0, st.at < 0 ? "sonde hors de l'eau" : st.at < 6 ? "étalon " + F(STD[st.at], 0) + " g/L" : u[1]);
       ro.set(1, st.at < 0 ? "—" : stable ? fmtS(sOf(st.at)) + " mS/cm" : "mesure…");
       ro.set(2, st.read >= 1 ? "≈ " + cx0.toFixed(1).replace(".", ",") + " g/L" : st.pts.length < 6 ? "courbe : " + st.pts.length + " / 6 points" : "—");
-      if (st.pts.length < 6) nt.set("Gamme d'étalonnage : " + st.pts.length + " point(s) sur 6. Chaque bécher a une concentration connue (0, 2, 4, 6, 8 et 10 g/L de chlorure de sodium) ; la sonde mesure sa conductibilité σ, qui donne un point (c ; σ)." + (st.at >= 0 && st.at < 6 && stable ? " Ici : " + F(STD[st.at], 0) + " g/L → σ = " + fmtS(sOf(st.at)) + " mS/cm." : ""), "");
-      else if (st.read >= 1) nt.set("<b>" + u[1].charAt(0).toUpperCase() + u[1].slice(1) + "</b> : σ = " + fmtS(sx) + " mS/cm. Sur la courbe, cette conductibilité correspond à <b>c ≈ " + cx0.toFixed(1).replace(".", ",") + " g/L</b>" + (u[0] === "serum" ? " : c'est bien la concentration d'un sérum physiologique (9 g/L de chlorure de sodium)." : ".") + " Avec la droite de proportionnalité (2,0 mS/cm par g/L), on aurait lu " + F((sx - .002) / 2, 1) + " g/L : l'écart vient du tassement de la courbe.", "ok");
+      if (st.pts.length < 6) nt.set("Gamme d'étalonnage : " + st.pts.length + " point(s) sur 6. Chaque bécher a une concentration connue (0, 2, 4, 6, 8 et 10 g/L de chlorure de sodium) ; la sonde mesure sa conductivité σ, qui donne un point (c ; σ)." + (st.at >= 0 && st.at < 6 && stable ? " Ici : " + F(STD[st.at], 0) + " g/L → σ = " + fmtS(sOf(st.at)) + " mS/cm." : ""), "");
+      else if (st.read >= 1) nt.set("<b>" + u[1].charAt(0).toUpperCase() + u[1].slice(1) + "</b> : σ = " + fmtS(sx) + " mS/cm. Sur la courbe, cette conductivité correspond à <b>c ≈ " + cx0.toFixed(1).replace(".", ",") + " g/L</b>" + (u[0] === "serum" ? " : c'est bien la concentration d'un sérum physiologique (9 g/L de chlorure de sodium)." : ".") + " Avec la droite de proportionnalité (2,0 mS/cm par g/L), on aurait lu " + F((sx - .002) / 2, 1) + " g/L : l'écart vient du tassement de la courbe.", "ok");
       else nt.set("La courbe d'étalonnage est tracée. Plonge la sonde dans le bécher « inconnue » pour mesurer la solution inconnue, puis lis sa concentration sur la courbe.", "");
     });
     lp.play();
@@ -394,17 +394,17 @@ var EAUX = [
 ];
 SFA.sim({
   id:"c3-c09-eaux", ch:"c09", tag:"Échelle log",
-  titre:"Des eaux très différentes : la conductibilité sur une échelle logarithmique",
-  resume:"Plonge la sonde du conductimètre dans sept eaux, de l'eau distillée à l'eau de mer : 25 000 fois plus de conductibilité. Où se place l'eau de mer diluée ?",
-  but:"Attrape la sonde du conductimètre et plonge-la dans un bécher (ou clique sur un bécher). L'afficheur donne la conductibilité σ et le curseur rouge se place sur la règle logarithmique, où chaque graduation multiplie par 10. Dilue l'eau de mer du dernier bécher pour voir à partir de quel facteur elle ressemble à l'eau du robinet.",
-  aRetenir:"La conductibilité mesure la quantité d'ions dissous : eau distillée ≈ 0,002 mS/cm, eau du robinet ≈ 0,5 mS/cm, eau de mer ≈ 50 mS/cm (soit 5 S/m). Elle dépend aussi de la nature des ions et de la température (on compare à 25 °C). Sur une échelle logarithmique, chaque graduation multiplie par 10. Diluer 100 fois divise σ par environ 100 (modèle proportionnel ; pour une eau aussi concentrée que l'eau de mer, la vraie baisse est un peu moindre) : l'eau de mer diluée 100 fois a une conductibilité proche de celle de l'eau du robinet.",
+  titre:"Des eaux très différentes : la conductivité sur une échelle logarithmique",
+  resume:"Plonge la sonde du conductimètre dans sept eaux, de l'eau distillée à l'eau de mer : 25 000 fois plus de conductivité. Où se place l'eau de mer diluée ?",
+  but:"Attrape la sonde du conductimètre et plonge-la dans un bécher (ou clique sur un bécher). L'afficheur donne la conductivité σ et le curseur rouge se place sur la règle logarithmique, où chaque graduation multiplie par 10. Dilue l'eau de mer du dernier bécher pour voir à partir de quel facteur elle ressemble à l'eau du robinet.",
+  aRetenir:"La conductivité mesure la quantité d'ions dissous : eau distillée ≈ 0,002 mS/cm, eau du robinet ≈ 0,5 mS/cm, eau de mer ≈ 50 mS/cm (soit 5 S/m). Elle dépend aussi de la nature des ions et de la température (on compare à 25 °C). Sur une échelle logarithmique, chaque graduation multiplie par 10. Diluer 100 fois divise σ par environ 100 (modèle proportionnel ; pour une eau aussi concentrée que l'eau de mer, la vraie baisse est un peu moindre) : l'eau de mer diluée 100 fois a une conductivité proche de celle de l'eau du robinet.",
   piege:"Sur une échelle logarithmique, deux repères voisins peuvent représenter des valeurs très différentes (×10 par graduation). Ces valeurs sont des ordres de grandeur : elles varient selon la région et la marque. Une eau « pure » à boire n'existe pas : une eau sans ions n'est pas une eau potable. Les points dans les béchers (autant de cations rouges que d'anions bleus) ne sont pas un comptage : leur nombre croît comme log σ, chaque facteur 10 sur σ ajoutant le même nombre de points.",
   build:function(k, S){
     var c = k.canvas(470); V3.safe(c.ctx);
     adaptH(c, function(w){ return w < 460 ? 590 : 470; });
     var dl = k.slider("Dilution de l'eau de mer", 0, 4, 0.1, 2, "");
     var tourT = k.toggle("Visite automatique de la sonde", true, function(v){ st.auto = v; st.tt = 0; });
-    var ro = k.readouts(["Eau mesurée", "Conductibilité σ", "Comparée à l'eau du robinet"]);
+    var ro = k.readouts(["Eau mesurée", "Conductivité σ", "Comparée à l'eau du robinet"]);
     var nt = k.note("", "");
     var st = {auto:true, tt:2.4, t:0, at:-1, probe:null, from:null, ft:1, carry:false, disp:0.001, target:-1, lastAt:-1, dip:0};
     function sig(i){ return i === 6 ? 50 / Math.pow(10, dl.value) : EAUX[i].s; }

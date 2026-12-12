@@ -34,7 +34,7 @@ Le plus récent est en haut de chaque section.
    domaine démo 1 indice ; perturbation 0,2 → 3 → 30 → 3 % ; mystère, familles, centésimale, eaux, atelier en défilement automatique) ;
    risque : seed de départ 4 ; produit : 4e gène = forme des graines ; atelier : Al³⁺ + SO₄²⁻ ; eaux : dilution ÷ 100 ; trisomie 21 : courbe lissée
    (35 ans → 1 sur 370) ; génome « tout ton corps » = cellules à noyau (≈ 3·10¹², ≈ 40 fois Terre–Soleil).
-   À trancher par Enzo : « conductibilité » (tout le chapitre c09 de chimie 3e, titre compris) → « conductivité » (programme français) ?
+   Fait le 12/12 (décision d'Enzo) : « conductivité » dans tout le chapitre 9 de chimie 3e, titre compris (ids et URL inchangés).
    Titre proposé pour c3-c04-mystere : « Élément mystère : croise les indices pour le reconnaître ».
    **Vague 2 : EN LIGNE le 12/12** pour `refonte-chimie-defis` (6 défis de chimie devenus explorations) et `refonte-bio-b` (7 sims bio 3e/Seconde) ;
    reels de ces 13 simulations à refaire. Science corrigée en route : levures (optimum 35 °C, arrêt à 42 °C), chirurgie (le grêle restant compense,
@@ -49,7 +49,7 @@ Le plus récent est en haut de chaque section.
    c4-c07-burger ; puis le reste des « à refaire » de bio et chimie lycée (122), la physique lycée (47), les maths lycée (45), les anciennes pages chimie (17).
    Leçons de la vague 1 : demander d'emblée le chiffre-clé en grand dans la scène, une démo dès l'ouverture, ≥ 11 px, canevas mobile ≤ 620 px,
    style planche médicale pour le corps humain ; faire tourner chaque page 45 s avant publication (erreurs tardives).
-   **Hors programme français, à trancher par Enzo avant de refaire** : c4-c03-hydrate, c5-c02-energie-liaison (Morse), c5-c06-hess,
+   **Hors programme français : Enzo décide le 12/12 de les GARDER TELLES QUELLES** (ne pas les réorienter) : c4-c03-hydrate, c5-c02-energie-liaison (Morse), c5-c06-hess,
    c6-c06-ion-commun, c6-c06-melange, c6-c06-selective, c6-c08-nernst, c4-c08-mer, b6-c09-competition.
    **Mode studio** (fond sombre, plein cadre, sans réglages, pour filmer des reels type « surface 3D ») : accepté par Enzo le 11/12, à faire
    dans `kit/` (tester les 21 cours), puis palette sombre pour les surfaces de `um-c10`.

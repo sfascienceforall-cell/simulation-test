@@ -121,6 +121,7 @@ function fmtOhm(r){ var X=window.P3A; return X.fx(r, r<0.1?4:r<1?3:r<10?2:r<100?
 SIM("p3-c04-fil", function(k,S){
   var X = window.P3A, C = X.C;
   var c = X.canvas(k, function(w){ return Math.round(w*0.92); }, function(w){ return Math.round(w*1.5); });
+  S.studioDark(c, {"s:#1d2229":"#3a4455", "s:#2a3038":"#76839a"});   /* studio : cordon COM en câble sombre (et non blanc) */
   function user(){ dm.stop(); }
   var m = k.select("Matériau",MATF.map(function(x){return [x[0],x[1]+" (ρ = "+F(x[2],4)+" Ω·mm²/m)"];}),"cuivre",user);
   var L = k.slider("Longueur L",1,20,1,5,"m",user);
@@ -275,6 +276,8 @@ function lampR(U){ return 1.2+10.8*Math.pow(U/6,0.45); }
 SIM("p3-c04-lampe-resistance", function(k,S){
   var X = window.P3A, C = X.C;
   var c = X.canvas(k, function(w){ return Math.round(w*1.04); }, function(w){ return Math.round(w*1.52); });
+  /* studio : écrans des ampèremètres comme les afficheurs (noir-vert), bouton du générateur en métal sombre à repère clair */
+  S.studioDark(c, {"#2a313b":"#3a4658", "#e9f3ea":"#0d1b15", "#15301c":"#a6f0c0", "#6b7584":"#5a687e", "#2e3540":"#283242", "s:#fff":"#e8eef8"});
   function user(){ dm.stop(); }
   var U = k.slider("Tension appliquée",0,6,0.1,3,"V",user);
   var ro = k.readouts(["Résistance fixe 12 Ω : I","Lampe : I","Lampe : U / I"]);

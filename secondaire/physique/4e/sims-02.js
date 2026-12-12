@@ -25,8 +25,12 @@ function tag(c, s, x, y, col, size, align){ TX(c, s, x, y, {size:size || 13, col
 /* flèche de force nette (liseré blanc facultatif quand elle passe sur un objet) */
 function farrow(c, x1, y1, x2, y2, col, w, halo){ if (!(Math.hypot(x2 - x1, y2 - y1) >= 2)) return; w = w || 4; if (halo) D.arrow(c, x1, y1, x2, y2, "rgba(255,255,255,.95)", w + 3); D.arrow(c, x1, y1, x2, y2, col, w); }
 /* fond : style 3 (blanc, quadrillage très léger) ou style 1 (dégradé clair, quadrillage) */
+/* palette de nuit du mode studio (S.studioDark) : dk(c) dit si elle est active ; NC = couleurs de décor posées telles quelles */
+function dk(c){ return !!(c.dark && c.dark()); }
+var NC = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)"};
 function paper(c, labo, step){
   var g = c.ctx, W = c.W, H = c.H, s = step || 28;
+  if (dk(c)){ c.clear(); c.raw(function(){ g.save(); g.strokeStyle = NC.grid; g.lineWidth = 1; g.beginPath(); for (var x = 0.5; x < W; x += s){ g.moveTo(x, 0); g.lineTo(x, H); } for (var y = 0.5; y < H; y += s){ g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore(); }); return; }
   if (labo){ g.fillStyle = lg(g, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e2e7ee"]]); } else g.fillStyle = "#ffffff";
   g.fillRect(0, 0, W, H);
   g.save(); g.strokeStyle = labo ? "rgba(20,40,70,.05)" : "rgba(20,40,70,.04)"; g.lineWidth = 1; g.beginPath();
@@ -35,7 +39,7 @@ function paper(c, labo, step){
   g.stroke(); g.restore();
 }
 /* cartouche blanc arrondi, ombre douce */
-function card(c, x, y, w, h){ D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
+function card(c, x, y, w, h){ if (dk(c)){ var g = c.ctx; c.raw(function(){ g.save(); g.fillStyle = NC.card; rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = NC.edge; g.lineWidth = 1; rr(g, x + 0.5, y + 0.5, w - 1, h - 1, 12); g.stroke(); g.restore(); }); return; } D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
 /* support hachuré (plafond : down = false, hachures au-dessus ; sol : down = true, hachures en dessous) */
 function hatch(c, x0, x1, y, down, off){
   var g = c.ctx, d = down ? 1 : -1, o = ((off || 0) % 14 + 14) % 14;
@@ -85,6 +89,7 @@ SFA.sim({
   piege:"a = 0 ne veut pas dire « à l'arrêt » (c'est un mouvement rectiligne uniforme). Et a < 0 ne veut pas toujours dire « ça ralentit » : si v est aussi négative, le mobile accélère vers l'arrière (il recule de plus en plus vite).",
   build:function(k, S){
     var c = mkc(k, 1.32, 1.64), st = {t:0, auto:true, sc:0, hold:0, play:true, drag:false, tt:0, geo:null};
+    S.studioDark(c, {"#232a35":"#56657c", "#c9d1dc":"#1c2636", "s:#232a35":"#a3b1c6"});   /* palette de nuit en mode studio : roues en métal sombre */
     function user(){ st.auto = false; }
     var v0 = k.slider("Vitesse de départ v₀", -20, 30, 1, 0, "m/s", user);
     var a = k.slider("Accélération a", -6, 6, 0.5, 3, "m/s²", user);
@@ -113,6 +118,7 @@ SFA.sim({
     });
     lp.play();
     k.draw(function(){
+      if (S.studio) c.clear();   /* palette de nuit : le fond clair n'est pas peint, on efface la scène précédente */
       var W = c.W, H = c.H, g = c.ctx, mob = W < 500, A = a.value, V0 = v0.value, T = st.t;
       /* nombres affichés : calculés à l'instant arrondi au dixième, celui qu'on lit (t = 6,2 s → v = 3,0 × 6,2 = 18,6 m/s) */
       var Tq = Math.round(T * 10) / 10;

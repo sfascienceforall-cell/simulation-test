@@ -24,8 +24,12 @@ function tag(c, s, x, y, col, size, align){ TX(c, s, x, y, {size:size || 13, col
 /* flèche de force nette (liseré blanc facultatif quand elle passe sur un objet) */
 function farrow(c, x1, y1, x2, y2, col, w, halo){ if (!(Math.hypot(x2 - x1, y2 - y1) >= 2)) return; w = w || 4; if (halo) D.arrow(c, x1, y1, x2, y2, "rgba(255,255,255,.95)", w + 3); D.arrow(c, x1, y1, x2, y2, col, w); }
 /* fond : style 3 (blanc, quadrillage très léger) ou style 1 (dégradé clair, quadrillage) */
+/* palette de nuit du mode studio (S.studioDark) : dk(c) dit si elle est active ; NC = couleurs de décor posées telles quelles */
+function dk(c){ return !!(c.dark && c.dark()); }
+var NC = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)"};
 function paper(c, labo, step){
   var g = c.ctx, W = c.W, H = c.H, s = step || 28;
+  if (dk(c)){ c.clear(); c.raw(function(){ g.save(); g.strokeStyle = NC.grid; g.lineWidth = 1; g.beginPath(); for (var x = 0.5; x < W; x += s){ g.moveTo(x, 0); g.lineTo(x, H); } for (var y = 0.5; y < H; y += s){ g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore(); }); return; }
   if (labo){ g.fillStyle = lg(g, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e2e7ee"]]); } else g.fillStyle = "#ffffff";
   g.fillRect(0, 0, W, H);
   g.save(); g.strokeStyle = labo ? "rgba(20,40,70,.05)" : "rgba(20,40,70,.04)"; g.lineWidth = 1; g.beginPath();
@@ -34,7 +38,7 @@ function paper(c, labo, step){
   g.stroke(); g.restore();
 }
 /* cartouche blanc arrondi, ombre douce */
-function card(c, x, y, w, h){ D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
+function card(c, x, y, w, h){ if (dk(c)){ var g = c.ctx; c.raw(function(){ g.save(); g.fillStyle = NC.card; rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = NC.edge; g.lineWidth = 1; rr(g, x + 0.5, y + 0.5, w - 1, h - 1, 12); g.stroke(); g.restore(); }); return; } D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
 /* support hachuré (plafond : down = false, hachures au-dessus ; sol : down = true, hachures en dessous) */
 function hatch(c, x0, x1, y, down, off){
   var g = c.ctx, d = down ? 1 : -1, o = ((off || 0) % 14 + 14) % 14;
@@ -101,6 +105,7 @@ var SURF = [["0.03", "Acier sur glace (μ = 0,03)"], ["0.4", "Bois sur bois (μ 
 var SNAME = {"0.03":"acier sur glace · μ = 0,03", "0.4":"bois sur bois · μ = 0,40", "0.8":"caoutchouc sur béton · μ = 0,80"};
 SIM("p3-c08-equilibre-plan", function(k, S){
   var c = mkc(k, 1.0, 1.36);
+  S.studioDark(c, {"#dcb07a":"#8a6844", "#c4955c":"#6e5133", "s:#8a6233":"#c49a66", "s:rgba(138,98,51,.35)":"rgba(214,176,124,.35)", "rgba(15,27,45,.10)":"rgba(0,0,0,.4)"});   /* palette de nuit en mode studio : caisse en bois sombre */
   var st = {auto:true, x:0, v:0, fade:0, fdir:0, run:0, si:0, Fd:250, hold:0, drag:null, t:0, geo:{}};
   function user(){ st.auto = false; }
   function place(){ st.x = 0; st.v = 0; st.run = 0; st.hold = 0; }
@@ -217,6 +222,7 @@ function cart(c, cx, yb, w, ph){
 }
 SIM("p3-c08-colineaires", function(k, S){
   var c = mkc(k, 1.12, 1.6), VMAX = 2;
+  S.studioDark(c, {"#3b4658":"#56657c", "#c9d1dc":"#1c2636", "s:#3b4658":"#a3b1c6", "rgba(15,27,45,.10)":"rgba(0,0,0,.4)"});   /* palette de nuit en mode studio : roues en métal sombre */
   var st = {auto:true, sc:0, t:0, x:0, v:0, hold:0, hist:[[0, 0]], drag:null, geo:{}, tt:0, capped:false, ph:0};
   function user(){ st.auto = false; restart(); }
   var f1 = k.slider("Force F₁ (> 0 : vers la droite)", -40, 40, 5, 30, "N", user);
@@ -295,6 +301,7 @@ SIM("p3-c08-colineaires", function(k, S){
 /* ================= 3 · Le parallélogramme des forces (construction animée) ================= */
 SIM("p3-c08-parallelogramme", function(k, S){
   var c = mkc(k, 1.0, 1.42);
+  S.studioDark(c);   /* palette de nuit en mode studio */
   var SEQ = [60, 90, 120, 180, 0];
   var st = {auto:true, t:0, cons:0, si:0, ph:"cons", pt:0, a0:60, a1:60, drag:null, sc:null, O:null, geo:null, last:""};
   function user(){ st.auto = false; }
@@ -331,6 +338,7 @@ SIM("p3-c08-parallelogramme", function(k, S){
   });
   lp.play();
   k.draw(function(){
+    if (S.studio) c.clear();   /* palette de nuit : le fond clair n'est pas peint, on efface la scène précédente */
     var W = c.W, H = c.H, g = c.ctx, mob = W < 500, A = f1.value, B = f2.value, a = al.value * Math.PI / 180, fs = mob ? 13 : 14;
     var s = Math.sin(a / 2), co = Math.cos(a / 2), d1 = [s, -co], d2 = [-s, -co];
     var Rx = A * d1[0] + B * d2[0], Ry = A * d1[1] + B * d2[1], R = Math.hypot(Rx, Ry);
@@ -386,6 +394,7 @@ SIM("p3-c08-parallelogramme", function(k, S){
 /* ================= 4 · Un objet suspendu à deux fils ================= */
 SIM("p3-c08-deux-fils", function(k, S){
   var c = mkc(k, 1.0, 1.45);
+  S.studioDark(c);   /* palette de nuit en mode studio */
   var st = {auto:true, t:0, ph:0, fall:0, fv:0, brkT:0, drag:false, geo:{}};
   function user(){ st.auto = false; st.fall = 0; st.fv = 0; st.brkT = 0; }
   var m = k.slider("Masse de l'objet", 0.5, 10, 0.5, 3, "kg", user);

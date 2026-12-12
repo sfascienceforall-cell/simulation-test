@@ -108,8 +108,12 @@ function tag(c, s, x, y, col, size, align){ TX(c, s, x, y, {size:size || 13, col
 /* flèche de force nette (liseré blanc facultatif quand elle passe sur un objet) */
 function farrow(c, x1, y1, x2, y2, col, w, halo){ if (!(Math.hypot(x2 - x1, y2 - y1) >= 2)) return; w = w || 4; if (halo) D.arrow(c, x1, y1, x2, y2, "rgba(255,255,255,.95)", w + 3); D.arrow(c, x1, y1, x2, y2, col, w); }
 /* fond : style 3 (blanc, quadrillage très léger) ou style 1 (dégradé clair, quadrillage) */
+/* palette de nuit du mode studio (S.studioDark) : dk(c) dit si elle est active ; NC = couleurs de décor posées telles quelles */
+function dk(c){ return !!(c.dark && c.dark()); }
+var NC = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)"};
 function paper(c, labo, step){
   var g = c.ctx, W = c.W, H = c.H, s = step || 28;
+  if (dk(c)){ c.clear(); c.raw(function(){ g.save(); g.strokeStyle = NC.grid; g.lineWidth = 1; g.beginPath(); for (var x = 0.5; x < W; x += s){ g.moveTo(x, 0); g.lineTo(x, H); } for (var y = 0.5; y < H; y += s){ g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore(); }); return; }
   if (labo){ g.fillStyle = lg(g, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e2e7ee"]]); } else g.fillStyle = "#ffffff";
   g.fillRect(0, 0, W, H);
   g.save(); g.strokeStyle = labo ? "rgba(20,40,70,.05)" : "rgba(20,40,70,.04)"; g.lineWidth = 1; g.beginPath();
@@ -118,7 +122,7 @@ function paper(c, labo, step){
   g.stroke(); g.restore();
 }
 /* cartouche blanc arrondi, ombre douce */
-function card(c, x, y, w, h){ D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
+function card(c, x, y, w, h){ if (dk(c)){ var g = c.ctx; c.raw(function(){ g.save(); g.fillStyle = NC.card; rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = NC.edge; g.lineWidth = 1; rr(g, x + 0.5, y + 0.5, w - 1, h - 1, 12); g.stroke(); g.restore(); }); return; } D.panel(c, x, y, w, h, {fill:"#ffffff", stroke:"rgba(200,208,220,.9)", radius:12}); }
 /* support hachuré (plafond : down = false, hachures au-dessus ; sol : down = true, hachures en dessous) */
 function hatch(c, x0, x1, y, down, off){
   var g = c.ctx, d = down ? 1 : -1, o = ((off || 0) % 14 + 14) % 14;
@@ -174,6 +178,8 @@ function cylinder(c, x, yt, w, h, dense){
 }
 return function(k, S){
   var c = mkc(k, 1.0, 1.45);
+  /* palette de nuit en mode studio : reflets du verre et de l'eau gardés clairs, ombres de contact sombres */
+  S.studioDark(c, {"rgba(255,255,255,.7)":"rgba(255,255,255,.55)", "rgba(255,255,255,0)":"rgba(255,255,255,0)", "rgba(15,27,45,.12)":"rgba(0,0,0,.4)", "rgba(15,27,45,.16)":"rgba(0,0,0,.4)"});
   var st = {auto:true, t:0, ph:0, cyc:0, drag:null, geo:{}};
   function user(){ st.auto = false; }
   var m = k.slider("Masse de l'objet", 50, 1000, 50, 200, "g", user);
@@ -202,6 +208,7 @@ return function(k, S){
   });
   lp.play();
   k.draw(function(){
+    if (S.studio) c.clear();   /* palette de nuit : le fond clair n'est pas peint, on efface la scène précédente */
     var W = c.W, H = c.H, g = c.ctx, mob = W < 500, fs = mob ? 13 : 14;
     var rl = +lq.value, M = m.value, V = v.value, rho = M / V, Pw = M / 1000 * G, fr = im.value / 100;
     var floats = rho < rl - 1e-9, neutral = Math.abs(rho - rl) <= 1e-9, feq = floats ? rho / rl : 1, fa = Math.min(fr, feq), slack = floats && fr > feq + 1e-9;

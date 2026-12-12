@@ -175,6 +175,7 @@ SIM("p3-c07-dessiner-force", function(k,S){
 SIM("p3-c07-ressort", function(k,S){
   var X = window.P3A, C = X.C;
   var c = X.canvas(k, function(w){ return Math.round(w*1.0); }, function(w){ return Math.round(w*1.55); });
+  S.studioDark(c, {"#6f8db3":"#5d6f89", "#3d5f8c":"#344257", "#fff":"#eef3fa"});   /* studio : masses marquées en acier sombre, inscription claire */
   function user(){ dm.stop(); }
   var kk = k.select("Ressort",[["20","Ressort mou : k = 20 N/m"],["40","Ressort moyen : k = 40 N/m"],["80","Ressort raide : k = 80 N/m"]],"40",function(){ user(); });
   var m = k.slider("Masse accrochée",0,600,50,200,"g",user);

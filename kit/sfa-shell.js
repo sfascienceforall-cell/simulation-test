@@ -47,10 +47,12 @@ function tools(host) {
   var t = document.createElement("div"); t.className = "sh-tools";
   t.innerHTML = '<span class="lab">Simulation interactive</span><span class="bt">' +
     '<button type="button" data-a="re" title="Remettre la simulation à zéro">↺<span class="tx"> Recommencer</span></button>' +
-    (document.fullscreenEnabled ? '<button type="button" data-a="fs" title="Afficher la simulation en plein écran">⛶<span class="tx"> Plein écran</span></button>' : "") + "</span>";
+    (document.fullscreenEnabled ? '<button type="button" data-a="fs" title="Afficher la simulation en plein écran">⛶<span class="tx"> Plein écran</span></button>' : "") +
+    '<button type="button" data-a="st" title="Mode studio : la scène seule, en grand, sur fond sombre (pour filmer). Échap pour sortir.">' + ICO_ST + '<span class="tx"> Studio</span></button>' + "</span>";
   t.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.a === "re") location.reload();
+    else if (b.dataset.a === "st") studioEnter();
     else if (document.fullscreenElement) document.exitFullscreen();
     else host.requestFullscreen().catch(function () {});
   });
@@ -59,7 +61,185 @@ function tools(host) {
     setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 60);
   });
   host.insertBefore(t, host.firstChild);
+  studioInit(host);
 }
+
+/* ---------- mode studio (11/12/2026) : la scène seule, le plus grand possible, sur fond sombre, pour filmer les reels ----------
+   Entrée : bouton « Studio » de la barre d'outils, ou ?studio dans l'adresse. Sortie : Échap ou le petit ✕ en haut à droite.
+   Pour les simulations : body.sfa-studio, SFA.studio === true (window.SFASTUDIO.on), et l'événement « sfa-studio »
+   sur window (detail.on) à chaque changement. Rien de tout ceci n'agit tant que le mode n'est pas activé.
+   - pages du moteur commun : la colonne .stage garde une largeur logique L (choisie pour remplir l'écran) et est agrandie
+     par transform ; SFA.studioZoom donne l'agrandissement (le moteur affine ses canevas et corrige la souris) ;
+   - pages de physique : les canevas (ou leur cadre) reçoivent une vraie taille plus grande, à proportions égales,
+     et la page se redessine à son événement resize : la souris reste juste sans rien changer à leur code. */
+var ICO_ST = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="display:block"><rect x="1" y="3.5" width="10" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 7l4-2.2v6.4L11 9z" fill="currentColor"/></svg>';
+var ST = { on: false, host: null, eng: false, units: [], hid: [], gh: [], anc: [], bar: null, busy: false, t: 0 };
+function studioWanted() { return /(^|[?&])studio(=|&|$)/.test(location.search); }
+function studioInit(host) {
+  if (ST.host) return;
+  ST.host = host; ST.eng = !!host.querySelector(".sim-body > .stage");
+  document.addEventListener("keydown", function (ev) { if (ST.on && ev.key === "Escape" && !document.fullscreenElement) { ev.preventDefault(); studioExit(); } });
+  window.addEventListener("resize", function () { if (!ST.on || ST.busy) return; clearTimeout(ST.t); ST.t = setTimeout(studioLayout, 120); });
+  if (studioWanted()) setTimeout(studioEnter, 30);
+}
+function fireResize() { ST.busy = true; try { window.dispatchEvent(new Event("resize")); } catch (e) {} ST.busy = false; }
+function studioUrl(on) {
+  try { var u = new URL(location.href); if (on) { if (!studioWanted()) u.search = (u.search ? u.search + "&" : "?") + "studio"; }
+    else { var q = u.search.replace(/^\?/, "").split("&").filter(function (p) { return p && !/^studio(=|$)/.test(p); }).join("&"); u.search = q ? "?" + q : ""; }
+    if (u.href !== location.href) history.replaceState(history.state, "", u.href); } catch (e) {}
+}
+function studioSignal() {
+  if (window.SFA) { window.SFA.studio = ST.on; if (!ST.on) window.SFA.studioZoom = 0; }
+  try { window.dispatchEvent(new CustomEvent("sfa-studio", { detail: { on: ST.on } })); } catch (e) {}
+}
+function studioBar() {
+  if (ST.bar) return;
+  var b = document.createElement("div"); b.className = "sfa-studio-bar";
+  b.innerHTML = (document.fullscreenEnabled ? '<button type="button" data-a="fs" title="Plein écran">⛶</button>' : "") + '<button type="button" data-a="x" title="Quitter le mode studio (Échap)">✕</button>';
+  b.addEventListener("click", function (e) { var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.a === "x") studioExit();
+    else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
+  document.body.appendChild(b); ST.bar = b;
+  /* bouton discret : visible quelques secondes, puis seulement quand la souris approche du coin haut droit */
+  var hide = 0;
+  function show() { b.classList.add("vis"); clearTimeout(hide); hide = setTimeout(function () { b.classList.remove("vis"); }, 2200); }
+  ST.near = function (ev) { if (ev.clientX > window.innerWidth - 170 && ev.clientY < 110) show(); };   /* souris ou doigt près du coin */
+  document.addEventListener("pointermove", ST.near); document.addEventListener("pointerdown", ST.near); show();
+}
+function studioEnter() {
+  if (ST.on || !ST.host) return;
+  if (document.fullscreenElement === ST.host) { document.exitFullscreen().then(studioEnter, function () {}); return; }
+  ST.on = true; studioUrl(true);
+  document.body.classList.add("sfa-studio"); ST.host.classList.add("sfa-studio-host");
+  /* un ancêtre transformé fausserait position:fixed : on le neutralise le temps du mode studio */
+  for (var a = ST.host.parentElement; a && a !== document.body; a = a.parentElement) {
+    var cs = getComputedStyle(a);
+    if (cs.transform !== "none" || cs.filter !== "none" || /paint|layout|strict|content/.test(cs.contain || "") || cs.willChange.indexOf("transform") >= 0) {
+      ST.anc.push([a, a.getAttribute("style")]); a.style.setProperty("transform", "none", "important"); a.style.setProperty("filter", "none", "important");
+      a.style.setProperty("contain", "none", "important"); a.style.setProperty("will-change", "auto", "important"); a.style.setProperty("animation", "none", "important"); }
+  }
+  studioBar(); studioSignal(); studioLayout();
+}
+function studioExit() {
+  if (!ST.on) return;
+  ST.on = false; studioUrl(false); clearTimeout(ST.t);
+  if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  studioReset();
+  ST.hid.forEach(function (e) { e.removeAttribute("data-sfa-studio-hide"); }); ST.hid = [];
+  ST.anc.forEach(function (p) { if (p[1] == null) p[0].removeAttribute("style"); else p[0].setAttribute("style", p[1]); }); ST.anc = [];
+  document.body.classList.remove("sfa-studio"); ST.host.classList.remove("sfa-studio-host");
+  if (ST.bar) { document.removeEventListener("pointermove", ST.near); document.removeEventListener("pointerdown", ST.near); ST.bar.remove(); ST.bar = null; }
+  studioSignal(); fireResize();
+}
+/* tailles posées par le mode studio : retirées avant chaque nouvelle mesure et à la sortie */
+function studioReset() {
+  if (window.SFA) window.SFA.studioZoom = 0;
+  ST.gh.forEach(function (e) { e.removeAttribute("data-sfa-studio-ghost"); }); ST.gh = [];
+  ST.units.forEach(function (u) { u.el.removeAttribute("data-sfa-studio-unit");
+    Object.keys(u.prev).forEach(function (p) { var v = u.prev[p]; if (v[0]) u.el.style.setProperty(p, v[0], v[1]); else u.el.style.removeProperty(p); });
+    if (u.bare && u.el.getAttribute("style") === "") u.el.removeAttribute("style"); });
+  ST.units = [];
+}
+function studioRoom() {
+  var d = document.documentElement, vw = d.clientWidth || window.innerWidth, vh = d.clientHeight || window.innerHeight, pad = Math.round(Math.max(8, Math.min(vw, vh) * 0.025));
+  return { w: vw - 2 * pad, h: vh - 2 * pad, vw: vw, vh: vh };
+}
+function studioLayout() {
+  if (!ST.on) return;
+  studioReset();
+  if (ST.eng) studioEngine(); else studioPhys();
+}
+/* moteur commun : on cherche la largeur logique L qui remplit le mieux l'écran, puis on agrandit la colonne */
+function studioEngine() {
+  var host = ST.host, body = host.querySelector(".sim-body"), stage = body && body.querySelector(".stage"); if (!stage) return;
+  Array.prototype.forEach.call(host.children, function (e) { if (e !== body) hideEl(e); });
+  Array.prototype.forEach.call(body.children, function (e) { if (e !== stage) hideEl(e); });
+  ST.units = [unit(stage, ["width", "transform"])];
+  var room = studioRoom(), best = null, all = [];
+  [360, 400, 440, 480, 520, 560, 600, 640, 700, 760, 840, 920, 1000, 1100].forEach(function (L) {
+    stage.style.setProperty("width", L + "px", "important"); fireResize();
+    var H = stage.offsetHeight || 1, s = Math.min(room.w / L, room.h / H); all.push({ L: L, H: H, s: s, A: s * s * L * H });
+  });
+  var amax = Math.max.apply(null, all.map(function (o) { return o.A; }));
+  /* à surface égale : de préférence sans réduire (s ≥ 1, textes lisibles), puis la largeur la plus proche de 640 */
+  all.forEach(function (o) { if (o.A < amax * 0.97) return; var g = o.s >= 0.999, bg = best && best.s >= 0.999;
+    if (!best || (g && !bg) || (g === bg && (g ? Math.abs(o.L - 640) < Math.abs(best.L - 640) : o.s > best.s))) best = o; });
+  stage.style.setProperty("width", best.L + "px", "important");
+  if (window.SFA) window.SFA.studioZoom = best.s;
+  fireResize();
+  var H = stage.offsetHeight || best.H, s = Math.min(room.w / best.L, room.h / H);
+  if (window.SFA && Math.abs(s - best.s) > 0.01) { window.SFA.studioZoom = s; fireResize(); }
+  stage.style.setProperty("transform", "translate(-50%,-50%) scale(" + s.toFixed(4) + ")", "important");
+}
+/* pages de physique : la scène = les canevas visibles (ou le cadre qu'ils remplissent), agrandis à proportions égales */
+/* pages de physique : la scène = les canevas visibles (ou le cadre qu'ils remplissent). Chacun est sorti du flux
+   (position:fixed) et agrandi à proportions égales, à la même place relative que dans la page : la disposition
+   (deux canevas côte à côte, l'un sous l'autre…) est gardée, et la page se redessine à la nouvelle taille. */
+function studioPhys() {
+  var host = ST.host, ctl = ".sh-tools,.sh-ctrl,.row,.fml,.info,.legend,.hint";
+  ST.hid.forEach(function (e) { e.removeAttribute("data-sfa-studio-hide"); }); ST.hid = [];
+  document.body.classList.remove("sfa-studio"); host.classList.remove("sfa-studio-host");     /* mesure dans la mise en page normale */
+  var cand = Array.prototype.filter.call(host.querySelectorAll("canvas,svg"), function (c) {
+    var r = c.getBoundingClientRect(); if (r.width < 120 || r.height < 80) return false;
+    for (var p = c.parentElement; p && p !== host; p = p.parentElement) if (p.matches(ctl)) return false;
+    return true;
+  });
+  var units = [];
+  cand.forEach(function (c) {
+    var u = c, r = c.getBoundingClientRect();
+    /* un canevas qui remplit son cadre et le suit quand il grandit (three.js, position:absolute…) : c'est le cadre qu'on agrandit */
+    while (u.parentElement && u.parentElement !== host) {
+      var p = u.parentElement, q = p.getBoundingClientRect(), cs = getComputedStyle(p);
+      var iw = q.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var ih = q.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (!(Math.abs(iw - r.width) < 3 && Math.abs(ih - r.height) < 3)) break;
+      var css = p.getAttribute("style"), h0 = u.getBoundingClientRect().height;
+      p.style.setProperty("height", (q.height + 40) + "px", "important");
+      var grows = u.getBoundingClientRect().height > h0 + 30;
+      if (css == null) p.removeAttribute("style"); else p.setAttribute("style", css);
+      if (!grows) break;
+      u = p; r = q;
+    }
+    if (units.indexOf(u) < 0 && !units.some(function (v) { return v.contains(u); })) units = units.filter(function (v) { return !u.contains(v); }).concat([u]);
+  });
+  var rects = units.map(function (u) { return u.getBoundingClientRect(); });
+  document.body.classList.add("sfa-studio"); host.classList.add("sfa-studio-host");
+  /* ne restent visibles que les canevas de la scène ; leurs cadres intermédiaires deviennent transparents */
+  units.forEach(function (u) {
+    for (var n = u; n !== host && n.parentElement; n = n.parentElement) {
+      Array.prototype.forEach.call(n.parentElement.children, function (e) {
+        if (e === n || e.tagName === "SCRIPT" || e.tagName === "STYLE") return;
+        if (!units.some(function (v) { return e === v || e.contains(v); })) hideEl(e);
+      });
+      if (n !== u && n.parentElement !== host) ghost(n.parentElement);
+      if (n.parentElement === host) break;
+    }
+  });
+  Array.prototype.forEach.call(host.children, function (e) {
+    if (e.tagName === "SCRIPT" || e.tagName === "STYLE") return;
+    if (units.length ? !units.some(function (v) { return e === v || e.contains(v); }) : e.matches(ctl)) hideEl(e);
+    else if (units.indexOf(e) < 0 && units.length) ghost(e);
+  });
+  if (!units.length) return;
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  rects.forEach(function (r) { x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
+  var room = studioRoom(), k = Math.min(room.w / (x1 - x0), room.h / (y1 - y0));
+  var ox = (room.vw - (x1 - x0) * k) / 2, oy = (room.vh - (y1 - y0) * k) / 2;
+  ST.units = units.map(function (u, i) {
+    var r = rects[i];
+    var set = { position: "fixed", left: Math.round(ox + (r.left - x0) * k) + "px", top: Math.round(oy + (r.top - y0) * k) + "px",
+      width: Math.floor(r.width * k) + "px", height: Math.floor(r.height * k) + "px", "max-width": "none", "max-height": "none", "min-width": "0", "min-height": "0", margin: "0", flex: "none", transform: "none" };
+    var o = unit(u, Object.keys(set)); u.setAttribute("data-sfa-studio-unit", "");
+    Object.keys(set).forEach(function (p) { u.style.setProperty(p, set[p], "important"); });
+    return o;
+  });
+  fireResize();
+}
+/* propriétés posées sur un élément : on garde leurs valeurs d'origine pour les rendre telles quelles à la sortie */
+function unit(el, props) { var prev = {}; props.forEach(function (p) { prev[p] = [el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]; }); return { el: el, prev: prev, bare: !el.hasAttribute("style") }; }
+function ghost(e) { if (!e.hasAttribute("data-sfa-studio-ghost")) { e.setAttribute("data-sfa-studio-ghost", ""); ST.gh.push(e); } }
+/* un attribut plutôt qu'une classe : certaines pages réécrivent className (ex. gaz-piston) */
+function hideEl(e) { if (!e.hasAttribute("data-sfa-studio-hide")) { e.setAttribute("data-sfa-studio-hide", ""); ST.hid.push(e); } }
 
 /* coches dans la liste latérale */
 function marks() {
@@ -68,7 +248,7 @@ function marks() {
 
 function keys(prev, next) {
   document.addEventListener("keydown", function (ev) {
-    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || document.fullscreenElement) return;
+    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || document.fullscreenElement || ST.on) return;
     var t = ev.target, tag = t && t.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON" || (t && t.isContentEditable)) return;
     if (ev.key === "ArrowRight" && next) location.href = next;
@@ -139,5 +319,6 @@ function engine(o) {
 }
 
 window.SFASHELL = { engine: engine, visit: visit, seen: seen, load: load, save: save, key: keyOf };
+window.SFASTUDIO = { get on() { return ST.on; }, enter: studioEnter, exit: studioExit, layout: studioLayout };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", phys); else phys();
 })();

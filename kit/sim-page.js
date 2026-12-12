@@ -62,7 +62,7 @@ function start() {
   if (window.SFANAV) window.SFANAV.mount();
   /* flèches du clavier : simulation précédente / suivante (sauf pendant la saisie ou sur un curseur) */
   document.addEventListener("keydown", function (ev) {
-    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || document.body.classList.contains("sfa-studio")) return;   /* pas de changement de page en mode studio */
     var t = ev.target, tag = t && t.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
     if (ev.key === "ArrowRight" && next) location.href = link(next);

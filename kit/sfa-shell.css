@@ -75,3 +75,31 @@ body.sh-phys .sfa-list a.on i{color:var(--acc,#b42318)}
 .sh-fs:fullscreen:has(>canvas,>.sfa-stage)>.sh-ctrl,.sh-fs:fullscreen:has(>canvas,>.sfa-stage)>.fml,.sh-fs:fullscreen:has(>canvas,>.sfa-stage)>.info,.sh-fs:fullscreen:has(>canvas,>.sfa-stage)>.legend,.sh-fs:fullscreen:has(>canvas,>.sfa-stage)>.row,.sh-fs:fullscreen:has(>canvas,>.sfa-stage)>div:not(.sh-tools):not(.sfa-stage){grid-column:2;min-width:0}
 .sh-fs:fullscreen:has(>canvas,>.sfa-stage)>.sh-ctrl .row{flex-wrap:wrap}
 }
+
+/* ---------- mode studio (11/12/2026) : bouton « Studio » ou ?studio ; tout est sous body.sfa-studio ----------
+   La scène seule, le plus grand possible, sur fond sombre ; réglages, textes et barres du site cachés. */
+body.sfa-studio{overflow:hidden!important}
+body.sfa-studio .sfa-studio-host{position:fixed!important;inset:0!important;z-index:2147480000!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  max-width:none!important;width:auto!important;height:auto!important;box-shadow:none!important;overflow:hidden!important;
+  background:radial-gradient(ellipse 80% 70% at 50% 42%,#141c2c 0%,#090d16 58%,#05070b 100%)!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important}
+body.sfa-studio [data-sfa-studio-hide]{display:none!important}
+/* moteur commun : la colonne de la scène, centrée et agrandie par transform (SFA.studioZoom) */
+body.sfa-studio .sfa-studio-host>.sim-body{display:block!important;margin:0!important;position:static!important}
+body.sfa-studio .sfa-studio-host .sim-body>.stage{position:absolute!important;left:50%!important;top:50%!important;transform-origin:50% 50%!important;max-width:none!important;margin:0!important}
+body.sfa-studio .sfa-studio-host .stage canvas{border:0!important;box-shadow:0 18px 50px rgba(0,0,0,.45)!important}
+body.sfa-studio .sfa-studio-host .stage .ctl,body.sfa-studio .sfa-studio-host .stage .btns,body.sfa-studio .sfa-studio-host .stage .read{display:none!important}
+/* une simulation à palette sombre met la classe sfa-studio-dark sur son canevas : il se fond dans le fond */
+body.sfa-studio .sfa-studio-host canvas.sfa-studio-dark{background:transparent!important;box-shadow:none!important;border-radius:0!important}
+/* physique : les cadres de scène perdent leur bordure blanche */
+body.sfa-studio .sfa-studio-host .sfa-stage,body.sfa-studio .sfa-studio-host .t-stage,body.sfa-studio .sfa-studio-host .door-stage{border-color:transparent!important;box-shadow:0 18px 50px rgba(0,0,0,.45)!important}
+body.sfa-studio .sfa-studio-host>canvas,body.sfa-studio .sfa-studio-host>div>canvas{box-shadow:0 18px 50px rgba(0,0,0,.45)}
+/* sortie discrète : invisible à l'image, elle apparaît quand la souris approche du coin haut droit */
+.sfa-studio-bar{position:fixed;top:10px;right:10px;z-index:2147480001;display:flex;gap:6px;opacity:0;transition:opacity .35s;pointer-events:none}
+.sfa-studio-bar.vis,.sfa-studio-bar:focus-within{opacity:.85;pointer-events:auto}
+.sfa-studio-bar button{all:unset;cursor:pointer;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;
+  font:700 15px/1 Mulish,system-ui,sans-serif;color:#dfe6f2;background:rgba(20,28,44,.82);border:1px solid rgba(255,255,255,.16)}
+.sfa-studio-bar button:hover{background:rgba(44,58,86,.95)}
+.sfa-studio-bar button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+body.sfa-studio [data-sfa-studio-ghost]{visibility:hidden!important}
+body.sfa-studio [data-sfa-studio-unit]{visibility:visible!important;z-index:1!important}

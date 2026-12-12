@@ -61,6 +61,8 @@ Kit.prototype.canvas = function(h, opts){
     var w = Math.max(260, cv.parentNode ? cv.parentNode.clientWidth : 600);
     var hh = o.ratio ? Math.round(w * o.ratio) : (h || 360);
     var dpr = window.devicePixelRatio || 1;
+    /* mode studio (kit/sfa-shell.js) : la scène est agrandie de S.studioZoom, on affine d'autant le canevas */
+    if (S.studio && S.studioZoom > 1) dpr = Math.min(dpr * S.studioZoom, 4096 / w, 4096 / hh);
     cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
     cv.style.height = hh + "px";
     o.W = w; o.H = hh; o.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -71,7 +73,9 @@ Kit.prototype.canvas = function(h, opts){
   /* position du pointeur en coordonnées CSS */
   o.pointer = function(fn){
     var down = false;
-    function pos(ev){ var r = cv.getBoundingClientRect(); var t = ev.touches ? ev.touches[0] : ev; return {x:t.clientX - r.left, y:t.clientY - r.top}; }
+    function pos(ev){ var r = cv.getBoundingClientRect(); var t = ev.touches ? ev.touches[0] : ev;
+      if (S.studio && r.width > 0) return {x:(t.clientX - r.left) * o.W / r.width, y:(t.clientY - r.top) * o.H / r.height};   /* scène agrandie en mode studio */
+      return {x:t.clientX - r.left, y:t.clientY - r.top}; }
     cv.addEventListener("pointerdown", function(ev){ down = true; cv.setPointerCapture(ev.pointerId); fn("down", pos(ev)); });
     cv.addEventListener("pointermove", function(ev){ fn(down ? "drag" : "move", pos(ev)); });
     cv.addEventListener("pointerup", function(ev){ down = false; fn("up", pos(ev)); });

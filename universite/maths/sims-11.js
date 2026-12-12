@@ -1382,7 +1382,7 @@ SFA.sim({
       else if (type === "up" && down){ if (moved) renderM(); else { var cc = toC(p); V.cx = cc[0]; V.cy = cc[1]; V.w /= 2; renderM(); } down = null; }
       else if (type === "move"){ hover = toC(p); jc = hover; renderJ(); k.redraw(); }
     });
-    c1.cv.addEventListener("wheel", function(e){ e.preventDefault(); var r = c1.cv.getBoundingClientRect(), cc = toC({x: e.clientX - r.left, y: e.clientY - r.top}), f = e.deltaY < 0 ? 0.7 : 1 / 0.7;
+    c1.cv.addEventListener("wheel", function(e){ e.preventDefault(); var r = c1.cv.getBoundingClientRect(), zs = SFA.studio && r.width ? c1.W / r.width : 1, cc = toC({x: (e.clientX - r.left) * zs, y: (e.clientY - r.top) * zs}), f = e.deltaY < 0 ? 0.7 : 1 / 0.7;
       V.cx = cc[0] + (V.cx - cc[0]) * f; V.cy = cc[1] + (V.cy - cc[1]) * f; V.w = Math.min(4, V.w * f); renderM(); }, {passive: false});
     function go(cx, cy, w){ V.cx = cx; V.cy = cy; V.w = w; renderM(); }
     k.button("Zoom ×2", function(){ V.w /= 2; renderM(); }, true); k.button("Zoom ÷2", function(){ V.w = Math.min(4, V.w * 2); renderM(); }); k.button("Vue d'ensemble", function(){ go(-0.5, 0, 3.4); });

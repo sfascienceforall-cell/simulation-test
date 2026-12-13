@@ -88,45 +88,216 @@ var K = 9.0e9, QE = 1.6e-19, ME = 9.11e-31, MP = 1.67e-27, MA = 6.64e-27, C0 = 3
 SFA.sim({
   id: "p5-c09-equipotentielles", ch: "c09", tag: "Carte",
   titre: "Carte des équipotentielles et travail entre deux points",
-  resume: "Deux charges → potentiel V (couleurs), équipotentielles, et U entre deux points.",
-  but: "Règle les deux charges (en nC). Place le point A et le point B (choisis lequel déplacer, puis touche la carte). Lis les potentiels, la tension U<sub>AB</sub> et le travail pour déplacer une charge de A vers B.",
-  aRetenir: "Potentiel d'une charge : V = k·q/r (en volts ; zéro à l'infini). La tension U<sub>AB</sub> = V<sub>A</sub> − V<sub>B</sub>. Le travail du champ pour une charge q qui va de A à B vaut W = q·U<sub>AB</sub> : il ne dépend pas du chemin. Les équipotentielles sont perpendiculaires aux lignes de champ.",
-  piege: "V = 0 ne veut pas dire E = 0 (entre deux charges opposées, au milieu, V = 0 mais E ≠ 0 : il y vaut 8·k·q/d², dirigé de + vers −). Et le potentiel n'est pas l'énergie potentielle : V = énergie par unité de charge (E<sub>p</sub> = q·V).",
+  resume: "Équipotentielles et lignes de champ de deux charges ou d'un condensateur plan ; une sonde qu'on déplace lit le potentiel, et le travail de A à B se calcule par W = q·U<sub>AB</sub>.",
+  but: "La sonde A se promène sur la carte : le long d'une équipotentielle, son potentiel ne change pas ; quand elle suit une ligne de champ dans le sens du champ, il baisse. Attrape la sonde A ou le point B et place-les où tu veux. Lis V<sub>A</sub>, V<sub>B</sub>, la tension U<sub>AB</sub> et le travail de la force électrique sur une charge q qui va de A à B. Passe ensuite au condensateur plan.",
+  aRetenir: "Une équipotentielle relie les points de même potentiel ; elle est perpendiculaire aux lignes de champ. Le potentiel baisse dans le sens du champ E. U<sub>AB</sub> = V<sub>A</sub> − V<sub>B</sub>, et le travail de la force électrique sur une charge q qui va de A à B vaut W<sub>AB</sub> = q·U<sub>AB</sub> : il ne dépend pas du chemin suivi. Entre les armatures d'un condensateur plan, le champ est uniforme : E = U/d, et les équipotentielles sont des plans parallèles aux armatures, régulièrement espacés.",
+  piege: "V = 0 ne veut pas dire E = 0 : entre deux charges opposées, au milieu, V = 0 mais le champ y est intense, dirigé de + vers −. Le travail est nul le long d'une équipotentielle (la force est perpendiculaire au déplacement), pas forcément ailleurs. Et le potentiel n'est pas l'énergie potentielle : E<sub>p</sub> = q·V.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.62});
-    var q1 = k.slider("Charge q₁ (à gauche)", -5, 5, 0.5, 4, "nC");
-    var q2 = k.slider("Charge q₂ (à droite)", -5, 5, 0.5, -4, "nC");
-    var qt = k.slider("Charge qui se déplace", -5, 5, 0.5, 1, "nC");
-    var who = k.seg("Point à placer", [["A", "A"], ["B", "B"]], "A");
-    var ro = k.readouts(["V en A", "V en B", "U_AB = V_A − V_B", "Travail W = q·U_AB", "Champ E en A"]);
-    var nt = k.note("", ""), f, A = [-0.4, 0.4], B = [0.6, -0.3];
-    function V(x, y){ var s = 0; [[-0.5, q1.value], [0.5, q2.value]].forEach(function(z){ var r = Math.max(Math.hypot(x - z[0], y - 0), 0.03); s += K * z[1] * 1e-9 / r; }); return s; }
-    c.pointer(function(type, p){ if (!f || (type !== "down" && type !== "drag")) return; var P = [P5.clamp(f.ix(p.x), -1.55, 1.55), P5.clamp(f.iy(p.y), -0.95, 0.95)]; if (who.value === "A") A = P; else B = P; k.redraw(); });
-    k.draw(function(){
-      c.clear(); var pal = S.draw.palette, ctx = c.ctx;
-      f = P5.frame(c, {x0: -1.6, x1: 1.6, y0: -1, y1: 1}, {grid: false});
-      var cs = 5, x0 = f.X(-1.6), x1 = f.X(1.6), y0 = f.Y(1), y1 = f.Y(-1), dV = 20, vs = 150;
-      var nx = Math.ceil((x1 - x0) / cs), ny = Math.ceil((y1 - y0) / cs), grid = [];
-      for (var j = 0; j < ny; j++){ var row = []; for (var i = 0; i < nx; i++) row.push(V(f.ix(x0 + (i + 0.5) * cs), f.iy(y0 + (j + 0.5) * cs))); grid.push(row); }
-      for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){
-        var v = grid[j][i], t = Math.tanh(v / vs), a = Math.abs(t) * 0.55;
-        ctx.fillStyle = t > 0 ? "rgba(180,35,24," + a + ")" : "rgba(30,63,143," + a + ")"; ctx.fillRect(x0 + i * cs, y0 + j * cs, cs, cs);
-      }
-      ctx.fillStyle = "rgba(15,27,45,.55)";
-      for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++){
-        var kk = Math.floor(grid[j][i] / dV);
-        if (kk !== Math.floor(grid[j][i + 1] / dV) || kk !== Math.floor(grid[j + 1][i] / dV)) ctx.fillRect(x0 + i * cs + 1, y0 + j * cs + 1, 2, 2);
-      }
-      [[-0.5, q1.value], [0.5, q2.value]].forEach(function(z){ var col = z[1] > 0 ? pal.red : z[1] < 0 ? pal.acc : pal.grey; S.draw.dot(c, f.X(z[0]), f.Y(0), 11, col); S.draw.text(c, z[1] > 0 ? "+" : z[1] < 0 ? "−" : "0", f.X(z[0]), f.Y(0), {color: "#fff", size: 14}); });
-      [[A, "A", pal.ink], [B, "B", pal.violet]].forEach(function(z){ S.draw.dot(c, f.X(z[0][0]), f.Y(z[0][1]), 6, z[2]); S.draw.text(c, z[1], f.X(z[0][0]) + 12, f.Y(z[0][1]) - 12, {size: 14, color: z[2], bg: "rgba(255,255,255,.7)"}); });
-      S.draw.text(c, "rouge : V > 0 · bleu : V < 0 · traits : toutes les " + dV + " V", 10, c.H - 12, {align: "left", size: 12, color: pal.ink, bg: "rgba(255,255,255,.7)"});
-      var VA = V(A[0], A[1]), VB = V(B[0], B[1]), U = VA - VB, h = 0.005, Ex = -(V(A[0] + h, A[1]) - V(A[0] - h, A[1])) / (2 * h), Ey = -(V(A[0], A[1] + h) - V(A[0], A[1] - h)) / (2 * h);
-      var W = qt.value * 1e-9 * U;
-      P5.vec(c, f.X(A[0]), f.Y(A[1]), f.X(A[0]) + Ex / Math.max(Math.hypot(Ex, Ey), 1) * 40, f.Y(A[1]) - Ey / Math.max(Math.hypot(Ex, Ey), 1) * 40, pal.green, "E", {});
-      ro.set(0, S.fmt(VA, 1) + " V"); ro.set(1, S.fmt(VB, 1) + " V"); ro.set(2, S.fmt(U, 1) + " V"); ro.set(3, S.fmt(W * 1e9, 1) + " nJ"); ro.set(4, S.fmt(Math.hypot(Ex, Ey), 0) + " V/m");
-      var near = [A, B].some(function(P){ return [-0.5, 0.5].some(function(xc){ return Math.hypot(P[0] - xc, P[1]) < 0.05; }); });
-      nt.set((near ? "<b>Attention :</b> un point est collé à une charge ponctuelle (r → 0) : V et E y tendent vers l'infini, les valeurs affichées sont limitées à r = 3 cm. Éloigne-le. " : "") + "W = q·U<sub>AB</sub> = " + S.fmt(qt.value, 1) + " nC × " + S.fmt(U, 1) + " V = " + S.fmt(W * 1e9, 1) + " nJ : " + (W > 0 ? "le champ fournit de l'énergie (la charge est accélérée de A vers B)." : W < 0 ? "il faut fournir de l'énergie pour aller de A à B." : "aucun travail."), near ? "warn" : "");
+    var D = LABC, c = k.canvas(470, {studio:true});   /* palette de nuit en mode studio */
+    D.adapt(c, function(w){ return w < 460 ? Math.min(660, Math.round(w * 1.48)) : Math.round(w * 0.94); });
+    var KC = 9.0e9, DCOND = 0.05;
+    function stop(){ demo.stop(); }
+    /* en-tête : 2 lignes + message à droite si tout tient (pire cas mesuré), sinon message en 3e ligne */
+    function hdrThree(ctx, W, bigs, subs, msgs){ if (W < 460) return true; var a = 0, m = 0; bigs.forEach(function(t){ a = Math.max(a, D.tw(ctx, t, 24, 800)); }); subs.forEach(function(t){ a = Math.max(a, D.tw(ctx, t, 13, 600)); }); msgs.forEach(function(t){ m = Math.max(m, D.tw(ctx, t, 15, 800)); }); return 16 + a + 32 + m + 16 > W - 20; }
+    function hdrDraw(ctx, W, three, big, sub, msg, o){ o = o || {};
+      if (!three){ D.head(ctx, 10, 10, W - 20, 60, big, sub, {bs:24, ss:13, c:o.bc, sc:o.sc}); if (msg) D.T(ctx, msg, W - 26, 40, {s:o.ms || 14, w:800, a:"right", c:o.mc || D.BLUE}); return 60; }
+      var mob = W < 460; D.card(ctx, 10, 10, W - 20, 84); D.T(ctx, big, 26, 35, {s:mob ? 22 : 24, w:800, a:"left", c:o.bc || D.INK}); D.T(ctx, sub, 26, 60, {s:mob ? 12 : 13, w:600, a:"left", c:o.sc || D.MUT}); if (msg) D.T(ctx, msg, 26, 80, {s:mob ? 12 : 13, w:800, a:"left", c:o.mc || D.BLUE}); return 84; }
+    var mode = k.select("Situation", [["2q", "Deux charges ponctuelles"], ["cond", "Condensateur plan (d = 5 cm)"]], "2q", function(){ show(); reset(); });
+    var q1 = k.slider("Charge q₁ (à gauche)", -5, 5, 0.5, 4, "nC", stop);
+    var q2 = k.slider("Charge q₂ (à droite)", -5, 5, 0.5, -4, "nC", stop);
+    var uc = k.slider("Tension entre les armatures U", 10, 200, 10, 100, "V", stop);
+    var qt = k.slider("Charge q qui va de A à B", -5, 5, 0.5, 1, "nC", stop);
+    var demo = D.demo(k, function(){ reset(); });
+    var ro = k.readouts(["V en A (sonde)", "V en B", "U<sub>AB</sub> = V<sub>A</sub> − V<sub>B</sub>", "Travail W<sub>AB</sub> = q·U<sub>AB</sub>", "Champ E en A"]);
+    var nt = k.note("", "");
+    function ctlOf(s){ return s.el.closest ? s.el.closest(".ctl") : s.el.parentNode; }
+    function show(){ var two = mode.value !== "cond"; ctlOf(q1).style.display = two ? "" : "none"; ctlOf(q2).style.display = two ? "" : "none"; ctlOf(uc).style.display = two ? "none" : ""; }
+    var st = {T:0, dt:0, drag:null, A:null, B:null, hist:[], off:null, key:"", touched:false}, G = null;
+    function cond(){ return mode.value === "cond"; }
+    /* points de départ (en mètres) */
+    function reset(keep){ st.dt = 0; if (!keep) st.hist = []; if (cond()){ st.A = [-0.017, -0.011]; st.B = [0.016, 0.006]; } else { st.A = [0, 0.62]; st.B = [-0.78, -0.3]; } st.Vt = null; }
+    reset(); show();
+    function chs(){ return [[-0.5, 0, q1.value], [0.5, 0, q2.value]]; }
+    function V(x, y){
+      if (cond()){ var u = D.clamp((x + DCOND / 2) / DCOND, 0, 1); return uc.value * (1 - u); }   /* armature + à gauche (V = U), − à droite (0 V) */
+      var s = 0; chs().forEach(function(z){ if (z[2]) s += KC * z[2] * 1e-9 / Math.max(Math.hypot(x - z[0], y - z[1]), 0.03); }); return s;
+    }
+    function Ef(x, y){
+      if (cond()) return [uc.value / DCOND, 0];
+      var ex = 0, ey = 0; chs().forEach(function(z){ if (!z[2]) return; var dx = x - z[0], dy = y - z[1], r = Math.max(Math.hypot(dx, dy), 0.03), a = KC * z[2] * 1e-9 / (r * r * r); ex += a * dx; ey += a * dy; }); return [ex, ey];
+    }
+    /* pas des équipotentielles : environ k·q/(1,8 m), arrondi à une valeur simple */
+    function step(){ if (cond()) return uc.value / 10; var qm = Math.max(Math.abs(q1.value), Math.abs(q2.value)); if (!qm) return 10; var t = qm * 5, L = [1, 2, 2.5, 5, 10, 15, 20, 25, 50], b = L[0]; L.forEach(function(v){ if (Math.abs(v - t) < Math.abs(b - t)) b = v; }); return b; }
+    function f1(v){ return S.fmt(v, Math.abs(v) < 100 ? 1 : 0); }
+    function inR(p, r){ return r && p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3]; }
+    c.pointer(function(type, p){
+      if (!G) return;
+      var a = G.w2s(st.A), b = G.w2s(st.B), hit = Math.hypot(p.x - a[0], p.y - a[1]) < 22 ? "A" : Math.hypot(p.x - b[0], p.y - b[1]) < 22 ? "B" : null;
+      if (type === "move"){ c.cv.style.cursor = hit ? "grab" : "default"; return; }
+      if (type === "down"){ st.drag = hit; if (hit){ demo.stop(); st.touched = true; } }
+      if ((type === "down" || type === "drag") && st.drag){ var w = G.s2w(p.x, p.y); w[0] = D.clamp(w[0], G.x0, G.x1); w[1] = D.clamp(w[1], G.y0, G.y1); if (st.drag === "A" && Math.hypot(w[0] - st.A[0], w[1] - st.A[1]) > 0.08) st.brk = true; st[st.drag] = w; k.redraw(); }
+      if (type === "up") st.drag = null;
     });
+    /* carte (fond teinté, équipotentielles, lignes de champ) dessinée une fois dans un canevas hors écran */
+    function buildMap(L, dk){
+      var dpr = c.cv.width / c.W, cv = document.createElement("canvas"); cv.width = Math.round(L.fw * dpr); cv.height = Math.round(L.fh * dpr);
+      var g = cv.getContext("2d"); g.scale(dpr, dpr);
+      var dV = step(), cs = 4, nx = Math.ceil(L.fw / cs) + 1, ny = Math.ceil(L.fh / cs) + 1, Vg = [], i, j;
+      var RED = dk ? [255, 122, 122] : [200, 55, 45], BLU = dk ? [106, 168, 255] : [26, 95, 168];
+      for (j = 0; j < ny; j++){ var row = []; for (i = 0; i < nx; i++){ var w = L.s2w(L.fx + i * cs, L.fy + j * cs); row.push(V(w[0], w[1])); } Vg.push(row); }
+      /* fond : teinte douce rouge (V > 0) ou bleue (V < 0) */
+      var Vs = cond() ? uc.value : 5 * dV;
+      var tc = document.createElement("canvas"); tc.width = nx; tc.height = ny; var tg = tc.getContext("2d"), im = tg.createImageData(nx, ny);
+      for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){ var v = Vg[j][i], t = Math.tanh((cond() ? v - uc.value / 2 : v) / Vs), cl = t > 0 ? RED : BLU, o = (j * nx + i) * 4; im.data[o] = cl[0]; im.data[o + 1] = cl[1]; im.data[o + 2] = cl[2]; im.data[o + 3] = Math.round(255 * Math.abs(t) * (dk ? 0.16 : 0.13)); }
+      tg.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(tc, 0, 0, nx * cs, ny * cs);
+      /* équipotentielles : carrés marchants avec interpolation linéaire */
+      var lev = [], n0 = cond() ? 0 : -10, n1 = 10; for (var m = n0; m <= n1; m++) lev.push(m * dV);
+      lev = lev.filter(function(lv){ return cond() || Math.abs(lv) <= 100.001; });
+      lev.forEach(function(lv){
+        if (cond() && (lv <= 0 || lv >= uc.value)) return;
+        var col = Math.abs(lv) < 1e-9 ? (dk ? "rgba(200,210,225,.75)" : "rgba(95,107,122,.85)") : (cond() ? (dk ? "rgba(244,197,66,.95)" : "rgba(180,83,9,.85)") : "rgba(" + (lv > 0 ? RED : BLU).join(",") + ",.9)");
+        g.strokeStyle = col; g.lineWidth = Math.abs(lv) < 1e-9 ? 1.4 : 1.7; g.setLineDash(Math.abs(lv) < 1e-9 ? [5, 4] : []); g.beginPath();
+        for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++){
+          var a = Vg[j][i] - lv, b = Vg[j][i + 1] - lv, cc = Vg[j + 1][i + 1] - lv, d = Vg[j + 1][i] - lv, P = [];
+          if ((a > 0) !== (b > 0)) P.push([i + a / (a - b), j]);
+          if ((b > 0) !== (cc > 0)) P.push([i + 1, j + b / (b - cc)]);
+          if ((d > 0) !== (cc > 0)) P.push([i + d / (d - cc), j + 1]);
+          if ((a > 0) !== (d > 0)) P.push([i, j + a / (a - d)]);
+          if (P.length >= 2){ g.moveTo(P[0][0] * cs, P[0][1] * cs); g.lineTo(P[1][0] * cs, P[1][1] * cs); if (P.length === 4){ g.moveTo(P[2][0] * cs, P[2][1] * cs); g.lineTo(P[3][0] * cs, P[3][1] * cs); } }
+        }
+        g.stroke(); g.setLineDash([]);
+      });
+      /* lignes de champ */
+      var fl = [];
+      if (cond()){ var nl = 7; for (i = 0; i < nl; i++){ var yy = L.y0 + (L.y1 - L.y0) * (i + 0.5) / nl; fl.push([[-DCOND / 2, yy], [DCOND / 2, yy]]); } }
+      else {
+        var C = chs().filter(function(z){ return z[2]; }), r0 = 15 / L.s, ds = 3 / L.s;
+        C.forEach(function(z, ci){ var n = Math.max(2, Math.round(2.4 * Math.abs(z[2]))), o = C[1 - ci], base = o ? Math.atan2(o[1] - z[1], o[0] - z[0]) : 0, sg = z[2] > 0 ? 1 : -1;
+          for (var jj = 0; jj < n; jj++){ var an = base + 2 * Math.PI * (jj + 0.5) / n, x = z[0] + r0 * Math.cos(an), y = z[1] + r0 * Math.sin(an), pts = [[x, y]], hitOpp = false;
+            for (var it = 0; it < 900; it++){ var e = Ef(x, y), en = Math.hypot(e[0], e[1]); if (en < 1e-3) break; x += sg * e[0] / en * ds; y += sg * e[1] / en * ds; pts.push([x, y]);
+              if (x < L.x0 - 0.05 || x > L.x1 + 0.05 || y < L.y0 - 0.05 || y > L.y1 + 0.05) break;
+              var stp = false; C.forEach(function(q){ if (q[2] * sg < 0 && Math.hypot(x - q[0], y - q[1]) < 12 / L.s) stp = true; }); if (stp){ hitOpp = true; break; } }
+            if (sg < 0 && hitOpp) continue; if (sg < 0) pts.reverse(); fl.push(pts); } });
+      }
+      var lc = dk ? "rgba(190,205,225,.55)" : "rgba(60,72,90,.5)";
+      fl.forEach(function(pts){ var sp = pts.map(function(q){ var s2 = L.w2s(q); return [s2[0] - L.fx, s2[1] - L.fy]; });
+        g.strokeStyle = lc; g.lineWidth = 1.1; g.beginPath(); sp.forEach(function(q, ii){ if (ii) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
+        var tot = 0; for (i = 1; i < sp.length; i++) tot += Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]); if (tot < 40) return;
+        var acc = 0; for (i = 1; i < sp.length; i++){ var l = Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]); if (acc + l >= tot * 0.42){ var an2 = Math.atan2(sp[i][1] - sp[i - 1][1], sp[i][0] - sp[i - 1][0]); g.save(); g.translate(sp[i][0], sp[i][1]); g.rotate(an2); g.fillStyle = lc; g.beginPath(); g.moveTo(5, 0); g.lineTo(-4, -3.6); g.lineTo(-4, 3.6); g.closePath(); g.fill(); g.restore(); break; } acc += l; } });
+      /* étiquettes de quelques équipotentielles, le long d'une ligne horizontale */
+      var labs = [], yl = cond() ? L.fy + 46 : L.w2s([0, -0.62])[1];
+      if (yl < L.fy + L.fh - 10){ var jl = Math.round((yl - L.fy) / cs), lastX = -99, done = {};
+        for (i = 0; i < nx - 1; i++){ lev.forEach(function(lv){ if (cond() && (lv <= 0 || lv >= uc.value)) return; var a = Vg[jl] ? Vg[jl][i] - lv : 0, b = Vg[jl] ? Vg[jl][i + 1] - lv : 0; if ((a > 0) !== (b > 0)){ var xx = (i + a / (a - b)) * cs; if (xx - lastX > 40 && xx > 22 && xx < L.fw - 22 && !done[lv]){ labs.push([xx, yl - L.fy, lv]); lastX = xx; done[lv] = 1; } } }); } }
+      return {cv:cv, labs:labs, dV:dV, Vg:Vg, nx:nx, ny:ny, cs:cs};
+    }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, dk = D.dk(ctx), i;
+      c.clear(); D.bg(ctx, W, H, 24);
+      var VA = V(st.A[0], st.A[1]), VB = V(st.B[0], st.B[1]), U = VA - VB, Wab = qt.value * U, eA = Ef(st.A[0], st.A[1]), EA = Math.hypot(eA[0], eA[1]);
+      /* carte du haut */
+      var th = hdrThree(ctx, W, ["V_A = −1500 V"], ["U_{AB} = −1500 V · W_{AB} = q·U_{AB} = −7500 nJ"], ["le long d'une équipotentielle : V constant", "dans le sens de E : V baisse"]);
+      var ch = hdrDraw(ctx, W, th, "V_A = " + f1(VA) + " V", "U_{AB} = " + f1(U) + " V · W_{AB} = q·U_{AB} = " + f1(Wab) + " nJ", st.msg);
+      /* zones */
+      var gh = mob ? 112 : Math.max(96, Math.round(H * 0.2)), fx = 10, fy = 10 + ch + 10, fw = W - 20, fh = H - fy - 20 - gh;
+      D.card(ctx, fx, fy, fw, fh, {fill:"rgba(255,255,255,.92)"});
+      var s, cx = fx + fw / 2, cy = fy + fh / 2;
+      if (cond()) s = Math.min((fw - 120) / DCOND, (fh - 30) / 0.04); else s = Math.min(fw / 2.5, fh / 1.75);
+      function w2s(q){ return [cx + q[0] * s, cy - q[1] * s]; } function s2w(x, y){ return [(x - cx) / s, (cy - y) / s]; }
+      var x0 = cond() ? -DCOND / 2 + 3 / s : -(fw / 2 - 26) / s, x1 = -x0, y0 = -(fh / 2 - (cond() ? 40 : 22)) / s, y1 = -y0;
+      G = {w2s:w2s, s2w:s2w, x0:x0, x1:x1, y0:y0, y1:y1};
+      var L = {fx:fx, fy:fy, fw:fw, fh:fh, s:s, w2s:w2s, s2w:s2w, x0:cond() ? -DCOND / 2 : x0, x1:cond() ? DCOND / 2 : x1, y0:y0, y1:y1};
+      st.A = [D.clamp(st.A[0], x0, x1), D.clamp(st.A[1], y0, y1)]; st.B = [D.clamp(st.B[0], x0, x1), D.clamp(st.B[1], y0, y1)];
+      var key = [mode.value, q1.value, q2.value, uc.value, fw, fh, c.cv.width, dk].join("|");
+      if (st.key !== key){ st.key = key; st.off = buildMap(L, dk); }
+      ctx.save(); if (cond()){ ctx.beginPath(); ctx.rect(fx, fy + 30, fw, fh - 60); } else D.rr(ctx, fx + 1, fy + 1, fw - 2, fh - 2, 11); ctx.clip(); ctx.drawImage(st.off.cv, fx, fy, fw, fh); ctx.restore();
+      var dV = st.off.dV;
+      /* équipotentielle suivie par la sonde (phases « V constant ») : surlignée */
+      if (demo.on && st.eq && st.Vt != null){ var O = st.off, lv0 = st.Vt, segs = []; for (var jj = 0; jj < O.ny - 1; jj++) for (var ii2 = 0; ii2 < O.nx - 1; ii2++){
+          var a0 = O.Vg[jj][ii2] - lv0, b0 = O.Vg[jj][ii2 + 1] - lv0, c0 = O.Vg[jj + 1][ii2 + 1] - lv0, d0 = O.Vg[jj + 1][ii2] - lv0, P = [];
+          if ((a0 > 0) !== (b0 > 0)) P.push([ii2 + a0 / (a0 - b0), jj]); if ((b0 > 0) !== (c0 > 0)) P.push([ii2 + 1, jj + b0 / (b0 - c0)]); if ((d0 > 0) !== (c0 > 0)) P.push([ii2 + d0 / (d0 - c0), jj + 1]); if ((a0 > 0) !== (d0 > 0)) P.push([ii2, jj + a0 / (a0 - d0)]);
+          if (P.length >= 2) segs.push(P); }
+        ctx.save(); ctx.beginPath(); ctx.rect(fx + 1, fy + (cond() ? 30 : 26), fw - 2, fh - (cond() ? 60 : 30)); ctx.clip(); ctx.lineCap = "round";
+        ctx.strokeStyle = D.GREEN; ctx.lineWidth = 2.4; ctx.beginPath(); segs.forEach(function(P){ ctx.moveTo(fx + P[0][0] * O.cs, fy + P[0][1] * O.cs); ctx.lineTo(fx + P[1][0] * O.cs, fy + P[1][1] * O.cs); if (P.length === 4){ ctx.moveTo(fx + P[2][0] * O.cs, fy + P[2][1] * O.cs); ctx.lineTo(fx + P[3][0] * O.cs, fy + P[3][1] * O.cs); } }); ctx.stroke();
+        ctx.restore(); }
+      st.off.labs.forEach(function(l){ D.tag(ctx, (l[2] > 0 ? "+" : "") + S.fmt(l[2], l[2] % 1 ? 1 : 0) + " V", fx + l[0], fy + l[1], {s:11, c:l[2] > 0 ? "#a3271f" : l[2] < 0 ? D.BLUE : D.MUT}); });
+      var a = w2s(st.A), b = w2s(st.B), ta = "A : " + f1(VA) + " V", taw = D.tagW(ctx, ta, {s:12});
+      /* flèche E en A : raccourcie pour rester dans le cadre (pointe et lettre « E ») */
+      var eux = EA > 1e-6 ? eA[0] / EA : 0, euy = EA > 1e-6 ? -eA[1] / EA : 0, eL = 44, inC = function(x, y, m){ return x > fx + m && x < fx + fw - m && y > fy + m && y < fy + fh - m; };
+      while (eL > 16 && !inC(a[0] + eux * (eL + 13), a[1] + euy * (eL + 13), 8)) eL -= 2;
+      /* pastille de A : sous la sonde de préférence, jamais sur la flèche E, la sonde ou la légende */
+      var hang = Math.atan2((a[1] < fy + 66 ? 1 : -1) * 0.68, (a[0] > fx + fw - 66 ? -1 : 1) * 0.73), hux = Math.cos(hang), huy = Math.sin(hang), cands = [[a[0], a[1] + 26], [a[0] - taw / 2 - 14, a[1] + 4], [a[0] + taw / 2 + 14, a[1] + 4], [a[0] - taw / 2 - 10, a[1] - 24], [a[0] + taw / 2 + 10, a[1] - 24], [a[0], a[1] - 30], [a[0], a[1] + 50], [a[0] - taw / 2 - 12, a[1] + 30], [a[0] + taw / 2 + 12, a[1] + 30]], tax = cands[0][0], tay = cands[0][1];
+      function hitR(cx0, cy0){ var hw = taw / 2 + 4, hh2 = 15, j, n = 0; if (!inC(cx0 - hw, cy0 - hh2, 2) || !inC(cx0 + hw, cy0 + hh2, 2)) n += 5; if (cx0 - hw < fx + 220 && cy0 - hh2 < fy + 26) n += 3;
+        for (j = 0; j <= 12; j++){ var t = j / 12, px = a[0] + eux * (eL + 14) * t, py = a[1] + euy * (eL + 14) * t, qx = a[0] + hux * 62 * t, qy = a[1] + huy * 62 * t; if (Math.abs(px - cx0) < hw && Math.abs(py - cy0) < hh2) n++; if (Math.abs(qx - cx0) < hw + 3 && Math.abs(qy - cy0) < hh2 + 3) n++; } return n; }
+      var best = 1e9; for (var ci = 0; ci < cands.length; ci++){ var sc = hitR(cands[ci][0], cands[ci][1]) + ci * 0.01; if (sc < best){ best = sc; tax = cands[ci][0]; tay = cands[ci][1]; } }
+      tax = D.clamp(tax, fx + taw / 2 + 4, fx + fw - taw / 2 - 4); tay = D.clamp(tay, fy + 14, fy + fh - 14);
+      var tb = "B : " + f1(VB) + " V", tbw = D.tagW(ctx, tb, {s:12}), tbx = D.clamp(b[0], fx + tbw / 2 + 4, fx + fw - tbw / 2 - 4), tby = b[1] + (b[1] > fy + fh - 30 ? -20 : 20);
+      function clash(x, y, w){ return [[tax, tay, taw], [tbx, tby, tbw], [a[0], a[1], 16], [b[0], b[1], 16]].some(function(r){ return Math.abs(r[0] - x) < (r[2] + w) / 2 + 2 && Math.abs(r[1] - y) < 22; }); }
+      D.line(ctx, [a, b], "rgba(91,33,182,.55)", 1.6, [5, 4]);
+      /* sources : charges ou armatures */
+      if (cond()){ var xa = w2s([-DCOND / 2, 0])[0], xb = w2s([DCOND / 2, 0])[0], pt = fy + 30, pb = fy + fh - 30;
+        [[xa, D.RED, "+", "V = " + S.fmt(uc.value, 0) + " V"], [xb, D.BLUE, "−", "0 V"]].forEach(function(p, ii){ var px = p[0] - 5 + (ii ? 1 : -1) * 4;
+          ctx.fillStyle = D.lin(ctx, px, 0, px + 10, 0, [[0, "#8f9aa6"], [0.5, "#eef2f6"], [1, "#6d7884"]]); D.rr(ctx, px, pt, 10, pb - pt, 3); ctx.fill();
+          ctx.strokeStyle = p[1]; ctx.lineWidth = 2; D.rr(ctx, px, pt, 10, pb - pt, 3); ctx.stroke();
+          for (var jj = 0; jj < 6; jj++) if (jj !== 2 && jj !== 3) D.T(ctx, p[2], p[0] + (ii ? 1 : -1) * 20, pt + 12 + jj * (pb - pt - 24) / 5, {s:14, w:800, c:p[1]});
+          var tw0 = D.tagW(ctx, p[3], {s:11}); D.tag(ctx, p[3], D.clamp(p[0] + (ii ? 1 : -1) * 24, fx + tw0 / 2 + 3, fx + fw - tw0 / 2 - 3), fy + fh / 2, {s:11, c:p[1]}); });
+        var yd = fy + fh - 13; D.arrow(ctx, (xa + xb) / 2 - 30, yd, xa + 2, yd, D.MUT, 1.2, 6); D.arrow(ctx, (xa + xb) / 2 + 30, yd, xb - 2, yd, D.MUT, 1.2, 6);
+        D.T(ctx, "d = 5 cm", (xa + xb) / 2, yd, {s:11, w:800, c:D.MUT, halo:"#ffffff"});
+      } else chs().forEach(function(z, ii){ var p = w2s(z), col = z[2] > 0 ? D.RED : z[2] < 0 ? D.BLUE : "#8a95a3"; D.shadow(ctx, p[0] + 2, p[1] + 14, 13, 4, 0.2); D.ball(ctx, p[0], p[1], 12, col); D.raw(ctx, function(){ D.T(ctx, z[2] > 0 ? "+" : z[2] < 0 ? "−" : "0", p[0], p[1] + 1, {s:15, w:800, c:"#ffffff"}); });
+        var ql = (ii ? "q₂ = " : "q₁ = ") + S.fmt(z[2], 1) + " nC", qw = D.tagW(ctx, ql, {s:11}), ty = p[1] + 27; if (clash(p[0], ty, qw)) ty = p[1] - 27; if (clash(p[0], ty, qw)) ty = p[1] + 27;
+        D.tag(ctx, (ii ? "q₂ = " : "q₁ = ") + S.fmt(z[2], 1) + " nC", p[0], ty, {s:11, c:z[2] > 0 ? "#a3271f" : z[2] < 0 ? D.BLUE : D.MUT}); });
+      /* segment A → B */
+      /* point B */
+      D.ball(ctx, b[0], b[1], 6.5, "#6236c4");
+      D.tag(ctx, tb, tbx, tby, {s:12, c:"#5b21b6"});
+      /* sonde A : pointe et manche */
+      ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(hang);
+      ctx.fillStyle = D.lin(ctx, 0, -5, 0, 5, [[0, "#3a4656"], [0.5, "#7d8896"], [1, "#222a35"]]); D.rr(ctx, 12, -4.5, 46, 9, 4); ctx.fill();
+      ctx.fillStyle = "#c8372d"; ctx.fillRect(48, -4.5, 6, 9);
+      ctx.fillStyle = "#9aa4b1"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(13, -2.6); ctx.lineTo(13, 2.6); ctx.closePath(); ctx.fill(); ctx.restore();
+      D.ball(ctx, a[0], a[1], 4, D.INK);
+      /* vecteur champ en A (perpendiculaire à l'équipotentielle) */
+      if (EA > 1e-6){ D.arrow(ctx, a[0], a[1], a[0] + eux * eL, a[1] + euy * eL, D.GREEN, 2.8, 10); var elx = a[0] + eux * (eL + 12), ely = a[1] + euy * (eL + 12);
+        if (ely > fy + 10 && ely < fy + fh - 10 && elx > fx + 10 && elx < fx + fw - 10) if (cond() || !chs().some(function(z){ var q = w2s(z); return z[2] && Math.hypot(elx - q[0], ely - q[1]) < 30; })) D.T(ctx, "E", elx, ely, {s:14, w:800, c:D.GREEN, halo:"#ffffff"}); }
+      D.tag(ctx, ta, tax, tay, {s:12, c:D.INK});
+      if (!mob && !demo.on && !st.touched) D.T(ctx, "attrape la sonde A ou le point B", fx + fw - 10, fy + 16, {s:11, w:700, a:"right", c:D.MUT, halo:"#ffffff"});
+      D.T(ctx, "équipotentielles tous les " + S.fmt(dV, dV % 1 ? 1 : 0) + " V", fx + 10, fy + 16, {s:11, w:800, a:"left", c:D.MUT, halo:"#ffffff"});
+      /* graphique : potentiel lu par la sonde au cours du temps */
+      var gx = 10, gy = fy + fh + 10, gw = W - 20;
+      D.card(ctx, gx, gy, gw, gh);
+      var gl = gx + 48, gr2 = gx + gw - 14, gt = gy + 30, gb = gy + gh - 14, vm = Math.abs(VA), span = 10; st.hist.forEach(function(q){ vm = Math.max(vm, Math.abs(q[1])); }); var NV = [20, 40, 60, 80, 100, 150, 200, 300, 500, 1000, 2000]; for (var ni = 0; ni < NV.length && NV[ni] < vm * 1.08; ni++); vm = NV[Math.min(ni, NV.length - 1)];
+      var vmin = cond() ? 0 : -vm, vmax = cond() ? uc.value : vm;
+      function GY(v){ return gb - (D.clamp(v, vmin, vmax) - vmin) / (vmax - vmin) * (gb - gt); }
+      D.T(ctx, "potentiel lu par la sonde A (V)", gx + 12, gy + 15, {s:12, w:800, a:"left", c:D.MUT});
+      ctx.strokeStyle = D.LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gl - 0.5, gt - 4); ctx.lineTo(gl - 0.5, gb); ctx.stroke();
+      [vmin, cond() ? uc.value / 2 : 0, vmax].forEach(function(v){ var y = GY(v); ctx.strokeStyle = "rgba(120,135,160,.18)"; ctx.beginPath(); ctx.moveTo(gl, y + 0.5); ctx.lineTo(gr2, y + 0.5); ctx.stroke(); D.T(ctx, S.fmt(v, 0), gl - 5, y, {s:11, w:700, c:D.MUT, a:"right"}); });
+      var hs = st.hist; if (hs.length > 1){ ctx.save(); ctx.beginPath(); ctx.rect(gl, gt - 3, gr2 - gl, gb - gt + 6); ctx.clip(); ctx.strokeStyle = D.INK; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); hs.forEach(function(q, j){ var x = gr2 - (st.T - q[0]) / span * (gr2 - gl), y = GY(q[1]); if (!j || q[2]) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.stroke(); ctx.restore(); }
+      D.ball(ctx, gr2, GY(VA), 5, D.INK);
+      /* lectures */
+      ro.set(0, f1(VA) + " V"); ro.set(1, f1(VB) + " V"); ro.set(2, f1(U) + " V"); ro.set(3, f1(Wab) + " nJ"); ro.set(4, S.fmt(EA, 0) + " V/m");
+      var near = !cond() && [st.A, st.B].some(function(P){ return chs().some(function(z){ return z[2] && Math.hypot(P[0] - z[0], P[1] - z[1]) < 0.05; }); });
+      nt.set((near ? "<b>Attention :</b> un point est presque sur une charge ponctuelle (r → 0) : V et E y deviennent immenses, les valeurs sont limitées à r = 3 cm. Éloigne-le. " : "") + "W<sub>AB</sub> = q·U<sub>AB</sub> = " + S.fmt(qt.value, 1) + " nC × " + (U < 0 ? "(" + f1(U) + " V)" : f1(U) + " V") + " = " + f1(Wab) + " nJ : " + (Math.abs(Wab) < 0.05 ? "travail quasi nul, A et B sont presque sur la même équipotentielle." : Wab > 0 ? "travail moteur : la force électrique fournit de l'énergie à la charge qui va de A vers B." : "travail résistant, il faut fournir de l'énergie pour amener la charge de A vers B.") + (cond() ? " Champ uniforme : E = U/d = " + S.fmt(uc.value, 0) + " V / 0,05 m = " + S.fmt(uc.value / DCOND, 0) + " V/m." : ""), near ? "warn" : "");
+    }
+    k.draw(render);
+    /* démonstration : la sonde suit une équipotentielle (V constant), puis une ligne de champ (V baisse), puis à nouveau une équipotentielle */
+    function moveEq(dt, sp){ var e = Ef(st.A[0], st.A[1]), en = Math.hypot(e[0], e[1]); if (en < 1e-9) return; if (st.Vt == null) st.Vt = V(st.A[0], st.A[1]);
+      st.A[0] += -e[1] / en * sp * dt; st.A[1] += e[0] / en * sp * dt;
+      for (var it = 0; it < 3; it++){ var e2 = Ef(st.A[0], st.A[1]), n2 = e2[0] * e2[0] + e2[1] * e2[1]; if (n2 < 1e-9) break; var dv = V(st.A[0], st.A[1]) - st.Vt; st.A[0] += dv * e2[0] / n2; st.A[1] += dv * e2[1] / n2; } }
+    function moveE(dt, sp){ var e = Ef(st.A[0], st.A[1]), en = Math.hypot(e[0], e[1]); if (en < 1e-9) return; st.A[0] += e[0] / en * sp * dt; st.A[1] += e[1] / en * sp * dt; st.Vt = null; }
+    var lp = k.loop(function(dt){
+      st.T += dt; dt = Math.min(dt, 0.05);
+      if (demo.on && G){ st.dt += dt; var cyc = st.dt % 12, cd = cond(), sp = cd ? 0.012 : 0.32;
+        if (cyc < dt * 1.5){ reset(true); st.dt = dt; st.brk = true; }
+        if (cyc < 3.5){ st.eq = true; moveEq(dt, cd ? 0.005 : -0.16); st.msg = "le long d'une équipotentielle : V constant"; }
+        else if (cyc < 5.5){ st.eq = false; moveE(dt, cd ? 0.008 : 0.075); st.msg = "dans le sens de E : V baisse"; st.Vt = null; }
+        else if (cyc < 10){ st.eq = true; moveEq(dt, cd ? -0.0045 : 0.25); st.msg = "le long d'une équipotentielle : V constant"; }
+        else { st.msg = ""; st.eq = false; }
+        var near = !cd && chs().some(function(z){ return z[2] && Math.hypot(st.A[0] - z[0], st.A[1] - z[1]) < 0.16; });
+        if (near || st.A[0] < G.x0 || st.A[0] > G.x1 || st.A[1] < G.y0 || st.A[1] > G.y1){ st.A = [D.clamp(st.A[0], G.x0, G.x1), D.clamp(st.A[1], G.y0, G.y1)]; if (near) st.dt = Math.max(st.dt, Math.floor(st.dt / 12) * 12 + 10.5); }
+      } else st.msg = "";
+      st.hist.push([st.T, V(st.A[0], st.A[1]), st.brk]); st.brk = false; while (st.hist.length && st.T - st.hist[0][0] > 10.2) st.hist.shift(); if (st.hist[0][0] > st.T - 10.1) st.hist.unshift([st.T - 10.15, st.hist[0][1]]);
+      render();
+    });
+    lp.play();
   }
 });
 

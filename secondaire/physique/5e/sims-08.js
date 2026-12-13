@@ -21,55 +21,298 @@ function trace(ch, x0, y0, sgn, bnd){
   return pts;
 }
 
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 SFA.sim({
   id: "p5-c08-deux-charges", ch: "c08", tag: "Classique",
   titre: "Deux charges : force de Coulomb et lignes de champ",
-  resume: "Charges et distance → force, attraction ou répulsion, lignes de champ.",
-  but: "Règle les deux charges (positives ou négatives) et leur distance, ou fais glisser la charge de droite. Compare la force quand la distance double. Observe où partent et où arrivent les lignes de champ.",
-  aRetenir: "Loi de Coulomb : F = k·|q₁·q₂|/d² (k ≈ 9,0·10⁹ N·m²/C²). Charges de même signe : répulsion ; de signes contraires : attraction. Les lignes de champ partent des charges + et arrivent sur les charges −, ne se croisent jamais et sont plus serrées là où le champ est plus intense.",
-  piege: "Les lignes de champ ne sont pas des trajectoires : une charge libre qui part du repos suit d'abord une ligne, mais pas ensuite si la ligne est courbe. Et les deux charges subissent des forces de même valeur, même si l'une est plus grande que l'autre.",
+  resume: "Deux charges qu'on déplace à la souris : lignes de champ, forces de Coulomb égales et opposées, et une petite charge test qui suit les lignes.",
+  but: "Attrape une charge et déplace-la : les lignes de champ se redessinent et la distance d change. Regarde la petite charge test (positive) : elle glisse le long d'une ligne de champ, dans le sens du vecteur champ E. Que devient la force quand d double ? Règle aussi le signe et la valeur des charges.",
+  aRetenir: "Loi de Coulomb : F = k·|q₁·q₂|/d² avec k = 9,0·10⁹ N·m²/C². Même signe : répulsion ; signes contraires : attraction. Les deux forces ont toujours la même valeur (F<sub>1/2</sub> = F<sub>2/1</sub>), même si les charges sont différentes. Si d double, F est divisée par 4. Le champ s'exprime en N/C, c'est-à-dire en V/m (1 N/C = 1 V/m, l'unité utilisée avec le potentiel). Les lignes de champ partent des charges + et arrivent sur les charges − ; le vecteur champ E leur est tangent.",
+  piege: "Les lignes de champ ne sont pas des trajectoires : ici la charge test est guidée le long d'une ligne pour montrer la direction de E, mais une charge réellement libre, qui a de l'inertie, s'en écarterait dès que la ligne est courbe. Et la plus grande charge ne subit pas une plus grande force : les deux forces ont la même valeur.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.62});
-    var q1 = k.slider("Charge q₁ (à gauche)", -5, 5, 0.5, 3, "µC");
-    var q2 = k.slider("Charge q₂ (à droite)", -5, 5, 0.5, -3, "µC");
-    var d = k.slider("Distance entre les charges", 0.2, 2, 0.05, 1, "m");
-    var ro = k.readouts(["Force sur chaque charge", "Nature", "F si d double", "F si d/2"]);
-    var nt = k.note("", ""), f;
-    c.pointer(function(type, p){ if (!f || (type !== "down" && type !== "drag")) return; var x = f.ix(p.x); var dd = Math.round((x * 2) * 20) / 20; d.set(P5.clamp(dd, 0.2, 2)); k.redraw(); });
-    k.draw(function(){
-      c.clear();
-      var pal = S.draw.palette, ctx = c.ctx;
-      f = P5.frame(c, {x0: -1.6, x1: 1.6, y0: -1, y1: 1}, {grid: false});
-      var ch = [{x: -d.value / 2, y: 0, q: q1.value * 1e-6}, {x: d.value / 2, y: 0, q: q2.value * 1e-6}].filter(function(z){ return z.q !== 0; });
-      var bnd = {x0: -1.6, x1: 1.6, y0: -1, y1: 1};
-      var pos = ch.filter(function(z){ return z.q > 0; }), src = pos.length ? pos : ch, sg = pos.length ? 1 : -1;
-      var qmax = 0; ch.forEach(function(z){ qmax = Math.max(qmax, Math.abs(z.q)); });
-      ctx.save(); ctx.strokeStyle = "#7d8fb5"; ctx.fillStyle = "#7d8fb5"; ctx.lineWidth = 1.4;
-      src.forEach(function(s){
-        var n = Math.max(4, Math.round(16 * Math.abs(s.q) / qmax));
-        for (var i = 0; i < n; i++){
-          var a = 2 * Math.PI * (i + 0.5) / n, pts = trace(ch, s.x + 0.05 * Math.cos(a), s.y + 0.05 * Math.sin(a), sg, bnd);
-          ctx.beginPath(); pts.forEach(function(p, j){ if (j === 0) ctx.moveTo(f.X(p[0]), f.Y(p[1])); else ctx.lineTo(f.X(p[0]), f.Y(p[1])); }); ctx.stroke();
-          if (pts.length > 8){ var j0 = Math.floor(pts.length / 2), A = pts[j0], B = pts[j0 + 1], ang = Math.atan2(-(B[1] - A[1]), B[0] - A[0]) + (sg < 0 ? Math.PI : 0);
-            var X = f.X(A[0]), Y = f.Y(A[1]); ctx.save(); ctx.translate(X, Y); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -4); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    var D = LABC, c = k.canvas(470, {studio:true});   /* palette de nuit en mode studio */
+    D.adapt(c, function(w){ return w < 460 ? Math.min(640, Math.round(w * 1.42)) : Math.round(w * 0.9); });
+    var KC = 9.0e9;
+    function stop(){ demo.stop(); }
+    /* en-tête : 2 lignes + message à droite si tout tient (pire cas mesuré), sinon message en 3e ligne */
+    function hdrThree(ctx, W, bigs, subs, msgs){ if (W < 460) return true; var a = 0, m = 0; bigs.forEach(function(t){ a = Math.max(a, D.tw(ctx, t, 24, 800)); }); subs.forEach(function(t){ a = Math.max(a, D.tw(ctx, t, 13, 600)); }); msgs.forEach(function(t){ m = Math.max(m, D.tw(ctx, t, 15, 800)); }); return 16 + a + 32 + m + 16 > W - 20; }
+    function hdrDraw(ctx, W, three, big, sub, msg, o){ o = o || {};
+      if (!three){ D.head(ctx, 10, 10, W - 20, 60, big, sub, {bs:24, ss:13, c:o.bc, sc:o.sc}); if (msg) D.T(ctx, msg, W - 26, 40, {s:o.ms || 14, w:800, a:"right", c:o.mc || D.BLUE}); return 60; }
+      var mob = W < 460; D.card(ctx, 10, 10, W - 20, 84); D.T(ctx, big, 26, 35, {s:mob ? 22 : 24, w:800, a:"left", c:o.bc || D.INK}); D.T(ctx, sub, 26, 60, {s:mob ? 12 : 13, w:600, a:"left", c:o.sc || D.MUT}); if (msg) D.T(ctx, msg, 26, 80, {s:mob ? 12 : 13, w:800, a:"left", c:o.mc || D.BLUE}); return 84; }
+    var q1 = k.slider("Charge q₁ (à gauche)", -5, 5, 0.5, 3, "µC", stop);
+    var q2 = k.slider("Charge q₂ (à droite)", -5, 5, 0.5, -3, "µC", stop);
+    var d = k.slider("Distance entre les charges", 0.2, 2, 0.05, 1, "m", function(){ stop(); place(); });
+    var grid = k.toggle("Vecteurs champ sur une grille", false);
+    var demo = D.demo(k, function(){ st.dt = 0; });
+    var ro = k.readouts(["Force sur chaque charge", "Nature", "F si d double", "F si d/2", "Champ E à la charge test"]);
+    var nt = k.note("", "");
+    /* positions en mètres ; P1 à gauche, P2 à droite au départ */
+    var st = {T:0, dt:0, drag:null, P:[[-0.5, 0], [0.5, 0]], tp:null, trail:[], line:0, src:0, age:0, cache:null}, G = null;
+    function place(){ var a = st.P[0], b = st.P[1], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, h = d.value / 2;
+      st.P[0] = [mx - dx / L * h, my - dy / L * h]; st.P[1] = [mx + dx / L * h, my + dy / L * h]; st.cache = null; }
+    function charges(){ return [{x:st.P[0][0], y:st.P[0][1], q:q1.value}, {x:st.P[1][0], y:st.P[1][1], q:q2.value}].filter(function(z){ return z.q !== 0; }); }
+    /* champ en N/C, charges en µC */
+    function Ef(ch, x, y){ var ex = 0, ey = 0; ch.forEach(function(z){ var dx = x - z.x, dy = y - z.y, r2 = dx * dx + dy * dy + 1e-12, r = Math.sqrt(r2), a = KC * z.q * 1e-6 / (r2 * r); ex += a * dx; ey += a * dy; }); return [ex, ey]; }
+    /* écriture scientifique : 8,10·10⁻² ; html : avec <sup> */
+    var SUP = {"-":"⁻", "0":"⁰", "1":"¹", "2":"²", "3":"³", "4":"⁴", "5":"⁵", "6":"⁶", "7":"⁷", "8":"⁸", "9":"⁹"};
+    function sci(x, html){ if (!isFinite(x) || x === 0) return "0"; var e = Math.floor(Math.log10(Math.abs(x)) + 1e-9), m = x / Math.pow(10, e); if (Math.abs(m) >= 9.995){ m /= 10; e++; }
+      if (e >= -1 && e <= 2) return S.fmt(x, 2 - e);
+      var ms = m.toFixed(2).replace(".", ","); if (e === 0) return ms; var es = String(e); return ms + "·10" + (html ? "<sup>" + es.replace("-", "−") + "</sup>" : es.split("").map(function(ch){ return SUP[ch]; }).join("")); }
+    function inR(p, r){ return r && p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3]; }
+    /* ligne de champ (monde) à partir de (x0,y0) ; sg = +1 suit E, −1 remonte E ; s'arrête sur une charge de signe opposé au sens */
+    function trace(ch, x0, y0, sg, B, ds){
+      var pts = [[x0, y0]], x = x0, y = y0, end = null;
+      for (var i = 0; i < 900; i++){
+        var e = Ef(ch, x, y), n = Math.hypot(e[0], e[1]); if (n < 1e-3) break;
+        var mx = x + sg * e[0] / n * ds / 2, my = y + sg * e[1] / n * ds / 2, e2 = Ef(ch, mx, my), n2 = Math.hypot(e2[0], e2[1]); if (n2 < 1e-3) break;
+        x += sg * e2[0] / n2 * ds; y += sg * e2[1] / n2 * ds; pts.push([x, y]);
+        if (x < B[0] || x > B[1] || y < B[2] || y > B[3]){ end = "bord"; break; }
+        for (var j = 0; j < ch.length; j++) if (ch[j].q * sg < 0 && Math.hypot(x - ch[j].x, y - ch[j].y) < B[4]){ end = j; pts.push([ch[j].x, ch[j].y]); break; }
+        if (end !== null) break;
+      }
+      return {pts:pts, end:end};
+    }
+    function lines(L){
+      var key = [q1.value, q2.value, st.P[0][0], st.P[0][1], st.P[1][0], st.P[1][1], L.s, L.bw, L.bh].join("|");
+      if (st.cache && st.cache.key === key) return st.cache;
+      var ch = charges(), B = [-L.bw - 0.05, L.bw + 0.05, -L.bh - 0.05, L.bh + 0.05, 12 / L.s], r0 = 17 / L.s, ds = 3 / L.s, out = [], starts = [];
+      ch.forEach(function(z, i){
+        var n = Math.max(2, Math.round(4 * Math.abs(z.q))), o = ch[1 - i], base = o ? Math.atan2(o.y - z.y, o.x - z.x) : 0, sg = z.q > 0 ? 1 : -1;
+        for (var j = 0; j < n; j++){
+          var a = base + 2 * Math.PI * (j + 0.5) / n, x0 = z.x + r0 * Math.cos(a), y0 = z.y + r0 * Math.sin(a), t = trace(ch, x0, y0, sg, B, ds);
+          if (sg < 0 && typeof t.end === "number") continue;   /* déjà tracée depuis la charge + */
+          if (sg < 0) t.pts.reverse();   /* toujours dans le sens de E */
+          out.push(t.pts); var rel = Math.atan2(Math.sin(a - base), Math.cos(a - base)); starts.push({pts:t.pts, sg:sg, toq:typeof t.end === "number", off:Math.abs(rel) > 0.55});
         }
       });
-      ctx.restore();
-      [[-d.value / 2, q1.value], [d.value / 2, q2.value]].forEach(function(z){
-        var col = z[1] > 0 ? pal.red : z[1] < 0 ? pal.acc : pal.grey;
-        S.draw.dot(c, f.X(z[0]), f.Y(0), 14, col); S.draw.text(c, z[1] > 0 ? "+" : z[1] < 0 ? "−" : "0", f.X(z[0]), f.Y(0), {color: "#fff", size: 16});
-      });
-      var F = K * Math.abs(q1.value * q2.value) * 1e-12 / (d.value * d.value), attr = q1.value * q2.value < 0;
-      if (F > 0){
-        var L = 20 + 60 * Math.min(1, F / 10), s1 = attr ? 1 : -1;
-        P5.vec(c, f.X(-d.value / 2), f.Y(0) + 30, f.X(-d.value / 2) + s1 * L, f.Y(0) + 30, pal.amber, "F", {});
-        P5.vec(c, f.X(d.value / 2), f.Y(0) + 30, f.X(d.value / 2) - s1 * L, f.Y(0) + 30, pal.amber, "F", {});
+      st.cache = {key:key, L:out, starts:starts, ch:ch}; return st.cache;
+    }
+    function spawn(){ var cc = st.cache; st.trail = []; st.age = 0; if (!cc || !cc.starts.length){ st.tp = null; return; }
+      /* on part du début d'une ligne déjà tracée : la charge test suit exactement cette ligne */
+      var pool = cc.starts.filter(function(z){ return z.sg > 0 && z.toq && z.off; }); if (!pool.length) pool = cc.starts.filter(function(z){ return z.sg > 0 && z.toq; }); if (!pool.length) pool = cc.starts.filter(function(z){ return z.sg > 0; }); if (!pool.length) pool = cc.starts; var n = pool.length; st.k = (st.k || 0) + 1; st.line = Math.floor(((st.k * 0.618034 + 0.31) % 1) * n); var s0 = pool[st.line].pts[0]; st.tp = [s0[0], s0[1]]; }
+    c.pointer(function(type, p){
+      if (!G) return;
+      var hit = null, i;
+      if (st.tp){ var t0p = G.w2s(st.tp); if (Math.hypot(p.x - t0p[0], p.y - t0p[1]) < 13) hit = "t"; }
+      for (i = 0; i < 2 && !hit; i++){ var sp = G.w2s(st.P[i]); if (Math.hypot(p.x - sp[0], p.y - sp[1]) < 24) hit = "q" + i; }
+      if (!hit && st.tp){ var tp = G.w2s(st.tp); if (Math.hypot(p.x - tp[0], p.y - tp[1]) < 20) hit = "t"; }
+      if (!hit && inR(p, G.gr)) hit = "g";
+      if (type === "move"){ c.cv.style.cursor = hit === "g" ? "ew-resize" : hit ? "grab" : "default"; return; }
+      if (type === "down"){ st.drag = hit; if (hit) demo.stop(); }
+      if ((type === "down" || type === "drag") && st.drag){
+        if (st.drag === "g"){ d.set(Math.round(D.clamp((p.x - G.gl) / (G.gr2 - G.gl) * 2, 0.2, 2) * 20) / 20); place(); }
+        else {
+          var w = G.s2w(p.x, p.y); w[0] = D.clamp(w[0], -G.bw + 0.12, G.bw - 0.12); w[1] = D.clamp(w[1], -G.bh + 0.12, G.bh - 0.12);
+          if (st.drag === "t"){ st.tp = w; st.trail = []; st.age = 0; }
+          else { var j = st.drag === "q0" ? 0 : 1, o = st.P[1 - j], dx = w[0] - o[0], dy = w[1] - o[1], L = Math.hypot(dx, dy) || 1e-6, dd = D.clamp(L, 0.2, 2);
+            st.P[j] = [o[0] + dx / L * dd, o[1] + dy / L * dd]; d.set(Math.round(dd * 100) / 100); st.cache = null; }
+        }
+        k.redraw();
       }
-      S.draw.text(c, "glisse la charge de droite pour changer d", c.W / 2, c.H - 12, {size: 12, color: pal.grey});
-      ro.set(0, F > 0 ? S.sci(F, 2) + " N" : "0"); ro.set(1, F === 0 ? "—" : attr ? "attraction" : "répulsion");
-      ro.set(2, F > 0 ? S.sci(F / 4, 2) + " N" : "0"); ro.set(3, F > 0 ? S.sci(F * 4, 2) + " N" : "0");
-      nt.set(F === 0 ? "Une des charges est nulle : aucune force, et seul l'autre charge crée un champ." : "F = k·|q₁·q₂|/d² = 9,0·10⁹ × " + S.fmt(Math.abs(q1.value * q2.value), 2) + "·10⁻¹² / " + S.fmt(d.value * d.value, 2) + " = " + S.sci(F, 2) + " N. " + (Math.abs(q1.value) !== Math.abs(q2.value) ? "Les deux charges sont inégales : il part plus de lignes de la plus grande, mais les forces ont la même valeur." : ""), "");
+      if (type === "up") st.drag = null;
     });
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, i;
+      c.clear(); D.bg(ctx, W, H, 24);
+      var a = q1.value, b = q2.value, dd = d.value, F = KC * Math.abs(a * b) * 1e-12 / (dd * dd), attr = a * b < 0;
+      /* carte du haut */
+      var phase = st.ph || "", th = hdrThree(ctx, W, ["F = 9,99·10⁻² N"], ["répulsion · F = k·|q₁·q₂|/d² · d = 0,45 m"], ["d × 2 → F ÷ 4"]);
+      var ch = hdrDraw(ctx, W, th, F > 0 ? "F = " + sci(F) + " N" : "F = 0 N", F > 0 ? (attr ? "attraction" : "répulsion") + " · F = k·|q₁·q₂|/d² · d = " + S.fmt(dd, 2) + " m" : "une charge est nulle : aucune force", phase, {ms:15});
+      /* zones : carte du champ, puis graphique F(d) */
+      var gh = mob ? 138 : Math.max(118, Math.round(H * 0.25)), fx = 10, fy = 10 + ch + 10, fw = W - 20, fh = H - fy - 10 - gh - 10;
+      D.card(ctx, fx, fy, fw, fh, {fill:"rgba(255,255,255,.92)"});
+      var s = Math.min(fw / 3.5, fh / 2.25), cx = fx + fw / 2, cy = fy + fh / 2, bw = (fw / 2 - 6) / s, bh = (fh / 2 - 6) / s;
+      function w2s(q){ return [cx + q[0] * s, cy - q[1] * s]; }
+      G = {w2s:w2s, s2w:function(x, y){ return [(x - cx) / s, (cy - y) / s]; }, bw:bw, bh:bh};
+      /* les charges restent dans le cadre (changement de taille du canevas) */
+      for (i = 0; i < 2; i++){ var P = st.P[i]; if (Math.abs(P[0]) > bw - 0.1 || Math.abs(P[1]) > bh - 0.1){ st.P[i] = [D.clamp(P[0], -bw + 0.1, bw - 0.1), D.clamp(P[1], -bh + 0.1, bh - 0.1)]; st.cache = null; } }
+      var LL = lines({s:s, bw:bw, bh:bh}), chs = LL.ch;
+      ctx.save(); D.rr(ctx, fx + 1, fy + 1, fw - 2, fh - 2, 11); ctx.clip();
+      /* grille de vecteurs champ (facultative) */
+      if (grid.value && chs.length){ var stp = mob ? 34 : 38;
+        for (var gx0 = fx + stp / 2; gx0 < fx + fw; gx0 += stp) for (var gy0 = fy + stp / 2; gy0 < fy + fh; gy0 += stp){
+          var ww = G.s2w(gx0, gy0), near = chs.some(function(z){ return Math.hypot(ww[0] - z.x, ww[1] - z.y) < 22 / s; }); if (near) continue;
+          var e = Ef(chs, ww[0], ww[1]), en = Math.hypot(e[0], e[1]); if (en < 1) continue;
+          var al = D.clamp(0.25 + 0.18 * Math.log10(en / 1e3), 0.2, 0.9), Lg = stp * 0.36;
+          D.arrow(ctx, gx0 - e[0] / en * Lg, gy0 + e[1] / en * Lg, gx0 + e[0] / en * Lg, gy0 - e[1] / en * Lg, "rgba(15,122,92," + al.toFixed(2) + ")", 1.6, 6); } }
+      /* lignes de champ : traits continus, une flèche au milieu */
+      LL.L.forEach(function(pts){
+        if (pts.length < 3) return;
+        var sp = pts.map(w2s); D.line(ctx, sp, "#7d8ba0", 1.4);
+        var tot = 0, seg = []; for (var j = 1; j < sp.length; j++){ var l = Math.hypot(sp[j][0] - sp[j - 1][0], sp[j][1] - sp[j - 1][1]); seg.push(l); tot += l; }
+        if (tot < 40) return;
+        var tgt = tot * 0.5, acc = 0; for (j = 0; j < seg.length; j++){ if (acc + seg[j] >= tgt){ var A = sp[j], Bq = sp[j + 1], an = Math.atan2(Bq[1] - A[1], Bq[0] - A[0]); ctx.save(); ctx.translate(A[0], A[1]); ctx.rotate(an); ctx.fillStyle = "#5f6b7a"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -4.2); ctx.lineTo(-4, 4.2); ctx.closePath(); ctx.fill(); ctx.restore(); break; } acc += seg[j]; }
+      });
+      /* trace de la charge test */
+      if (st.trail.length > 1){ for (i = 1; i < st.trail.length; i++){ var t0 = w2s(st.trail[i - 1]), t1 = w2s(st.trail[i]); ctx.strokeStyle = "rgba(196,176,110," + ((0.12 + 0.45 * i / st.trail.length) * (st.ph ? 0.4 : 1)).toFixed(3) + ")"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(t0[0], t0[1]); ctx.lineTo(t1[0], t1[1]); ctx.stroke(); } ctx.lineCap = "butt"; }
+      ctx.restore();
+      /* forces de Coulomb : même valeur, sens opposés ; longueur ∝ F (référence : F à d = 0,7 m) */
+      var p1 = w2s(st.P[0]), p2 = w2s(st.P[1]), ux = (p2[0] - p1[0]) / (Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1), uy = (p2[1] - p1[1]) / (Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1);
+      var sep = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), rb = D.clamp(sep / 2 - 2, 7, 14);
+      /* forces de Coulomb : longueur proportionnelle à F (30 px pour 0,081 N), F₂/₁ sous l'axe, F₁/₂ au-dessus ; au-delà de 130 px, flèche plafonnée */
+      var unsc = false;
+      if (F > 0){ var ks = s / 118, Lf = 30 * F / 0.081 * ks, sg1 = attr ? 1 : -1, nx = -uy, ny = ux, off = 26;
+        if (ny < 0){ nx = -nx; ny = -ny; }
+        if (Lf > 130 * ks){ Lf = 130 * ks; unsc = true; } if (Lf < 6){ Lf = 6; unsc = true; }
+        [[p1, sg1, "F_{2/1}", p2, 1], [p2, -sg1, "F_{1/2}", p1, -1]].forEach(function(f){ var o2 = off * f[4], x0 = f[0][0] + nx * o2, y0 = f[0][1] + ny * o2, x1 = x0 + ux * f[1] * Lf, y1 = y0 + uy * f[1] * Lf;
+          D.arrow(ctx, x0, y0, x1, y1, D.ORANGE, 3.4, Math.min(11, Lf * 0.9));
+          /* étiquette : au bout le plus éloigné de l'autre charge, un peu plus loin de l'axe */
+          var far = Math.hypot(x0 - f[3][0], y0 - f[3][1]) > Math.hypot(x1 - f[3][0], y1 - f[3][1]) ? [x0, y0] : [x1, y1], away = far[0] === x0 && far[1] === y0 ? -f[1] : f[1];
+          var tx = far[0] + ux * away * 22 + nx * f[4] * 12, ty = far[1] + uy * away * 22 + ny * f[4] * 12;
+          D.T(ctx, f[2], tx, ty + 1, {s:13, w:800, c:"#b45309", halo:"#ffffff"}); }); }
+      /* charge test et vecteur champ */
+      var Et = 0;
+      if (st.tp){ var tp = w2s(st.tp), e2 = Ef(chs, st.tp[0], st.tp[1]); Et = Math.hypot(e2[0], e2[1]);
+        ctx.save(); if (st.ph) ctx.globalAlpha = 0.35;
+        if (Et > 0){ var ex = tp[0] + e2[0] / Et * 46, ey = tp[1] - e2[1] / Et * 46, lx = tp[0] + e2[0] / Et * 60, ly = tp[1] - e2[1] / Et * 60;
+          D.arrow(ctx, tp[0], tp[1], ex, ey, D.GREEN, 2.8, 10);
+          var nearQ = [p1, p2].some(function(q){ return Math.hypot(lx - q[0], ly - q[1]) < 58; });
+          if (!nearQ && lx > fx + 10 && lx < fx + fw - 10 && ly > fy + 10 && ly < fy + fh - 10) D.T(ctx, "E", lx, ly, {s:14, w:800, c:D.GREEN, halo:"#ffffff"}); }
+        D.shadow(ctx, tp[0] + 1, tp[1] + 9, 8, 2.5, 0.2); D.ball(ctx, tp[0], tp[1], 8, "#e8b21e"); D.raw(ctx, function(){ D.T(ctx, "+", tp[0], tp[1] + 0.5, {s:11, w:800, c:"#5a3d00"}); });
+        ctx.restore(); G.tpS = tp; }
+      /* charges : boules en volume */
+      [[st.P[0], a, "q₁"], [st.P[1], b, "q₂"]].forEach(function(z){ var p = w2s(z[0]), col = z[1] > 0 ? D.RED : z[1] < 0 ? D.BLUE : "#8a95a3";
+        D.shadow(ctx, p[0] + 2, p[1] + rb + 2, rb + 1, 4, 0.22); D.ball(ctx, p[0], p[1], rb, col);
+        D.raw(ctx, function(){ D.T(ctx, z[1] > 0 ? "+" : z[1] < 0 ? "−" : "0", p[0], p[1] + 1, {s:17, w:800, c:"#ffffff"}); });
+        var lab = z[2] + " = " + S.fmt(z[1], 1) + " µC", up = z[2] === "q₁", ly = up ? (p[1] - 50 < fy + 12 ? p[1] + 52 : p[1] - 50) : (p[1] + 52 > fy + fh - 10 ? p[1] - 50 : p[1] + 52);
+        D.tag(ctx, lab, D.clamp(p[0], fx + D.tagW(ctx, lab, {s:11}) / 2 + 4, fx + fw - D.tagW(ctx, lab, {s:11}) / 2 - 4), ly, {s:11, c:col === "#8a95a3" ? D.MUT : z[1] > 0 ? "#a3271f" : D.BLUE}); });
+      /* légende de la carte */
+      var lg = "E est tangent aux lignes de champ";
+      D.tag(ctx, st.tp && Et > 0 ? (mob ? "" : "charge test : ") + "E = " + sci(Et) + " N/C" : "pas de champ", fx + 8, fy + 16, {s:11, a:"left", c:D.GREEN, dot:"#e8b21e"});
+      if (!mob) D.T(ctx, lg, fx + fw - 10, fy + fh - 12, {s:11, w:700, a:"right", c:D.MUT});
+      if (unsc) D.T(ctx, "flèches F non à l'échelle", fx + 10, fy + fh - 12, {s:11, w:700, a:"left", c:"#9a5a0e"});
+      if (!demo.on && !st.drag && !st.touched) D.T(ctx, mob ? "attrape une charge" : "attrape une charge ou la charge test", fx + fw - 10, fy + 16, {s:11, w:700, a:"right", c:D.MUT});
+      /* graphique F(d) */
+      var gx = 10, gy = fy + fh + 10, gw = W - 20;
+      D.card(ctx, gx, gy, gw, gh);
+      var gl = gx + 66, gr2 = gx + gw - 18, gt = gy + 32, gb = gy + gh - 24, F1 = KC * Math.abs(a * b) * 1e-12, Fmax = Math.max(F1 * 4.4, F * 1.2);
+      G.gr = [gx, gy, gw, gh]; G.gl = gl; G.gr2 = gr2;
+      function GX(x){ return gl + x / 2 * (gr2 - gl); } function GY(f){ return gb - f / Fmax * (gb - gt); }
+      D.T(ctx, "F (N) selon la distance d (m)", gx + 12, gy + 15, {s:12, w:800, a:"left", c:D.MUT});
+      ctx.strokeStyle = D.LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gl, gb + 0.5); ctx.lineTo(gr2, gb + 0.5); ctx.moveTo(gl - 0.5, gt - 4); ctx.lineTo(gl - 0.5, gb); ctx.stroke();
+      [0, 0.5, 1, 1.5, 2].forEach(function(x){ D.T(ctx, S.fmt(x, x % 1 ? 1 : 0), GX(x), gb + 11, {s:11, w:700, c:D.MUT, a:x === 2 ? "right" : "center"}); });
+      if (F1 > 0){
+        D.T(ctx, sci(Fmax), gl - 5, gt, {s:11, w:700, c:D.MUT, a:"right"}); D.T(ctx, "0", gl - 5, gb, {s:11, w:700, c:D.MUT, a:"right"});
+        ctx.save(); ctx.beginPath(); ctx.rect(gl, gt - 2, gr2 - gl, gb - gt + 2); ctx.clip();
+        var cv = []; for (i = 0; i <= 90; i++){ var x = 0.2 + 1.8 * i / 90; cv.push([GX(x), GY(F1 / (x * x))]); } D.line(ctx, cv, D.ORANGE, 2.4); ctx.restore();
+        if (2 * dd <= 2.001){ D.line(ctx, [[GX(2 * dd), gb], [GX(2 * dd), GY(F / 4)]], "rgba(26,95,168,.55)", 1.2, [3, 3]); D.ball(ctx, GX(2 * dd), GY(F / 4), 4, D.BLUE);
+          D.T(ctx, "2d : F ÷ 4", GX(2 * dd) + (GX(2 * dd) > gr2 - 70 ? -6 : 6), GY(F / 4) - 12, {s:11, w:800, c:D.BLUE, a:GX(2 * dd) > gr2 - 70 ? "right" : "left", halo:"#ffffff"}); }
+        var yF = Math.max(gt, GY(F)); D.line(ctx, [[GX(dd), gb], [GX(dd), yF]], "rgba(224,138,30,.6)", 1.2, [3, 3]); D.grip(ctx, GX(dd), yF, D.ORANGE, 6.5);
+        var dl = "d = " + S.fmt(dd, 2) + " m", dlw = D.tagW(ctx, dl, {s:11}), dlx = D.clamp(GX(dd), gl + dlw / 2, gr2 - dlw / 2), dly = yF - 18 < gy + 26 ? yF + 18 : yF - 18; D.tag(ctx, dl, dlx, dly, {s:11, c:"#9a5a0e"});
+      } else D.T(ctx, "une charge est nulle : F = 0 quelle que soit d", (gl + gr2) / 2, (gt + gb) / 2, {s:12, w:700, c:D.MUT});
+      /* lectures */
+      ro.set(0, F > 0 ? sci(F, true) + " N" : "0 N"); ro.set(1, F === 0 ? "—" : attr ? "attraction" : "répulsion");
+      ro.set(2, F > 0 ? sci(F / 4, true) + " N" : "0 N"); ro.set(3, F > 0 ? sci(F * 4, true) + " N" : "0 N"); ro.set(4, st.tp && Et > 0 ? sci(Et, true) + " N/C" : "—");
+      nt.set(F === 0 ? "Une des charges est nulle : aucune force, et seule l'autre charge crée un champ." : "F = k·|q₁·q₂|/d² = 9,0·10⁹ × " + S.fmt(Math.abs(a * b), 2) + "·10<sup>−12</sup> / " + S.fmt(dd, 2) + "² = " + sci(F, true) + " N, la même sur les deux charges." + (Math.abs(a) !== Math.abs(b) ? " Les charges sont inégales : il part plus de lignes de la plus grande, mais les deux forces ont la même valeur." : ""), "");
+    }
+    k.draw(render);
+    /* démonstration : d = 1 m, puis 2 m (F ÷ 4), puis 0,5 m (F × 4) ; la charge test suit les lignes en continu */
+    function dAt(t){ if (t < 3) return 1; if (t < 5) return D.lerp(1, 2, D.ease((t - 3) / 2)); if (t < 8.5) return 2; if (t < 10.5) return D.lerp(2, 0.5, D.ease((t - 8.5) / 2)); if (t < 14) return 0.5; if (t < 16) return D.lerp(0.5, 1, D.ease((t - 14) / 2)); return 1; }
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt; var cy = st.dt % 17, nv = Math.round(dAt(cy) * 100) / 100;
+        if (Math.abs(nv - d.value) > 1e-9){ d.set(nv); place(); }
+        st.ph = cy >= 5 && cy < 8.5 ? "d × 2 → F ÷ 4" : cy >= 10.5 && cy < 14 ? "d ÷ 2 → F × 4" : ""; }
+      else st.ph = "";
+      if (st.drag && st.drag !== "g") st.touched = true;
+      /* charge test : avance le long de E (vitesse d'affichage constante), repart d'une charge + au bout de la ligne */
+      if (G && st.cache && st.drag !== "t"){
+        var chs = st.cache.ch, sp = 0.85 * Math.min(1, 140 / (G.w2s([1, 0])[0] - G.w2s([0, 0])[0])), n = 6, ok = true;
+        if (!st.tp) spawn();
+        if (st.tp){
+          for (var i = 0; i < n && ok; i++){ var e = Ef(chs, st.tp[0], st.tp[1]), en = Math.hypot(e[0], e[1]); if (en < 1){ ok = false; break; }
+            st.tp[0] += e[0] / en * sp * dt / n; st.tp[1] += e[1] / en * sp * dt / n;
+            if (Math.abs(st.tp[0]) > G.bw + 0.1 || Math.abs(st.tp[1]) > G.bh + 0.1) ok = false;
+            chs.forEach(function(z){ if (z.q < 0 && Math.hypot(st.tp[0] - z.x, st.tp[1] - z.y) < 0.09) ok = false; }); }
+          st.age += dt; st.trail.push([st.tp[0], st.tp[1]]); if (st.trail.length > 70) st.trail.shift();
+          if (!ok || st.age > 14) spawn();
+        }
+      }
+      render();
+    });
+    lp.play();
   }
 });
 

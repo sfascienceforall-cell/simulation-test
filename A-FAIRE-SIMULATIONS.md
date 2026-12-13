@@ -43,6 +43,12 @@ Le plus récent est en haut de chaque section.
    **STYLE, décision d'Enzo du 12/12 à 16 h 32** : désormais surtout style 1 (labo épuré clair, comme gaz-piston / fluides) et style 3
    (schéma 2D plat animé : pendules, chocs, ressorts, ondes). Moins de scènes 3D chargées ; l'existant reste. Voir CLAUDE.md §2 et
    `audit/styles-2026-12-12/`. Les trois lots de la vague 3 sont repassés dans ces styles avant publication.
+   **Bilan au 13/12 9 h 30** : sur les 338 « à refaire » de l'audit, 73 refaites et en ligne (vagues 1 à 4 : bio 21, chimie 13, physique 39),
+   8 en vérification (lot D, physique 3e). Reste ≈ 258 : chimie lycée 65, bio lycée 45, maths lycée 34, chimie BA1 45, maths BA1 26,
+   anciennes pages chimie 17, statistique 11, bio BA1 9, physique BA1 6. Les 703 « à améliorer » ne sont pas encore traitées.
+   **Vague 5 LANCÉE le 13/12 9 h 35** : chimie lycée, 4 lots de 7 (H 3e, I Seconde, J Première, K Terminale), brief /home/claude/briefs/vague5-chimie.md.
+   **Vague 4 : lots E (e5f8276) et F (73d6939) EN LIGNE le 13/12 nuit**, en plus du lot G. Titre de p6-c08-spectre-em : « c = λ·f » alors que la page
+   écrit ν : à trancher par Enzo.
    **Vague 4, lot G EN LIGNE (13/12 nuit, commit 0643888)** : p5-c08-deux-charges, p5-c09-equipotentielles, p5-c10-pile, p5-c10-deux-mailles,
    p5-c10-wheatstone. Changements visibles pour les vidéos : démos qui font varier d, R, E₂, R_v et la sonde ; pile r et R min 0,5 Ω ;
    flèche « sens réel » rouge sur I₂ < 0 ; « microampèremètre à zéro central ». Lots D, E, F en fin de correction.

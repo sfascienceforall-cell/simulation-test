@@ -41,15 +41,92 @@ function drag(c,items,hit,onMove,onEnd){ /* gestion simple d'un glisser : items(
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 var META_PATCH = {};
 function SIM(id,fn){ var m=META[id]; if(!m) throw new Error("meta "+id); m.build=fn; SFA.sim(m); }
+/* ===== EL : composants de circuit du style « labo épuré » (lot D, 13/12/2026), dessinés avec P3A =====
+   Copié à l'identique dans sims-04, sims-05 et sims-06 (chaque fichier est autonome). */
+var EL = (function(){
+  function P(){ return window.P3A; }
+  /* globe d'ampoule à filament : centre (x, y), rayon r, éclat g (0..1) ; broken : filament grillé (coupé, verre terni) */
+  function bulb(ctx,x,y,r,g,broken){ var X=P(), hot=broken?0:X.cl(g,0,1);
+    if (hot>0.04){ var hr=r*(1.3+0.9*hot), hg=ctx.createRadialGradient(x,y,r*0.4,x,y,hr); hg.addColorStop(0,"rgba(255,206,110,"+(0.42*hot+0.06)+")"); hg.addColorStop(1,"rgba(255,206,110,0)"); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(x,y,hr,0,6.283); ctx.fill(); }
+    var nb=r*0.52, by0=y+r*0.82, bh=r*0.5;
+    for (var i=0;i<4;i++){ ctx.fillStyle=X.lg(ctx,x-nb/2,0,x+nb/2,0,[[0,"#8d939b"],[0.45,"#eef1f4"],[1,"#7a8089"]]); X.rr(ctx,x-nb/2-(i%2?0:1.2),by0+i*bh/4,nb+(i%2?0:2.4),bh/4+0.5,2); ctx.fill(); }
+    ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,Math.PI*0.7,Math.PI*2.3); ctx.lineTo(x+nb/2,by0+1); ctx.lineTo(x-nb/2,by0+1); ctx.closePath();
+    var gg=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.05,x,y,r*1.1); gg.addColorStop(0,"rgba(255,255,255,.95)");
+    gg.addColorStop(0.65,broken?"rgba(200,204,210,.6)":hot>0.05?"rgba(255,238,196,"+(0.3+0.6*hot)+")":"rgba(226,234,243,.55)"); gg.addColorStop(1,broken?"rgba(150,156,166,.7)":hot>0.05?"rgba(255,206,130,"+(0.3+0.5*hot)+")":"rgba(180,196,212,.6)");
+    var night=X.dk(ctx)&&hot>0.05;
+    if (night) X.raw(ctx,function(){ var gn=ctx.createRadialGradient(x-r*0.3,y-r*0.3,r*0.05,x,y,r*1.1); gn.addColorStop(0,"rgba(255,255,245,"+(0.45+0.55*hot)+")"); gn.addColorStop(0.6,"rgba(255,240,180,"+(0.25+0.7*hot)+")"); gn.addColorStop(1,"rgba(255,205,110,"+(0.2+0.65*hot)+")"); ctx.fillStyle=gn; ctx.fill(); ctx.strokeStyle="rgba(255,230,170,.7)"; ctx.lineWidth=1.2; ctx.stroke(); });
+    else { ctx.fillStyle=gg; ctx.fill(); ctx.strokeStyle="rgba(90,105,125,.6)"; ctx.lineWidth=1.2; ctx.stroke(); }
+    ctx.restore();
+    var fy=y-r*0.05, fw=r*0.6; ctx.strokeStyle="#6c737d"; ctx.lineWidth=1.1; ctx.beginPath(); ctx.moveTo(x-fw/2,fy); ctx.lineTo(x-nb*0.25,by0); ctx.moveTo(x+fw/2,fy); ctx.lineTo(x+nb*0.25,by0); ctx.stroke();
+    var fc = hot<0.05?"#4a4f57": hot<0.35?"rgb("+Math.round(120+300*hot)+","+Math.round(50+60*hot)+",30)" : "rgb(255,"+Math.round(150+105*Math.min(1,(hot-0.35)/0.65))+","+Math.round(60+170*Math.max(0,(hot-0.5)/0.5))+")";
+    function fil(){ ctx.strokeStyle=night?"rgb(255,"+Math.round(225+30*hot)+","+Math.round(150+100*hot)+")":fc; ctx.lineWidth=night?1.6+0.8*hot:1.6; ctx.beginPath(); var pen=false;
+      for (var j=0;j<=40;j++){ var u=j/40, xx=x-fw/2+fw*u, yy=fy+Math.sin(u*Math.PI*12)*r*0.06; if (broken && u>0.44 && u<0.6){ pen=false; continue; } if (broken && u>=0.6) yy+=r*0.12*(u-0.6)/0.4; pen?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy); pen=true; } ctx.stroke(); }
+    if (night) X.raw(ctx,fil); else fil();
+    ctx.strokeStyle="rgba(255,255,255,.7)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,r*0.76,3.6,4.3); ctx.stroke(); }
+  /* hauteur totale de la lampe au-dessus du fil (pour la mise en page) */
+  function lampH(r){ return Math.max(10,r*0.52)/2+3+r*2.32; }
+  /* lampe sur sa douille : (x, y) = milieu de la douille, posée sur le fil ; o.lift (0..1) : ampoule dévissée ; o.broken : grillée */
+  function lamp(ctx,x,y,r,g,o){ o=o||{}; var X=P(), lift=X.cl(o.lift||0,0,1), sw=r*1.8, shh=Math.max(10,r*0.52);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.18)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1.5;
+    ctx.fillStyle=X.lg(ctx,0,y-shh/2,0,y+shh/2,[[0,"#5d6672"],[1,"#2f353e"]]); X.rr(ctx,x-sw/2,y-shh/2,sw,shh,4); ctx.fill(); ctx.restore();
+    [-1,1].forEach(function(s){ ctx.fillStyle="#c9ced6"; ctx.beginPath(); ctx.arc(x+s*(sw/2-4.5),y,2.4,0,6.283); ctx.fill(); });
+    var nb=r*0.56, top=y-shh/2;
+    ctx.fillStyle=X.lg(ctx,x-nb/2-3,0,x+nb/2+3,0,[[0,"#6b737e"],[0.5,"#a3abb5"],[1,"#5a626c"]]); X.rr(ctx,x-nb/2-3,top-4,nb+6,5,1.5); ctx.fill();
+    /* dévissage : l'ampoule monte en tournant, puis se couche à droite de sa douille */
+    var u1=X.cl(lift/0.35,0,1), u2=X.ease((lift-0.35)/0.65), bx=x+u2*(r*0.9+5), by=top-3-u1*r*0.55*(1-u2)-u2*r*0.45, ang=u2*1.35+Math.sin(u1*Math.PI*3)*0.04*(1-u2);
+    if (lift>0.02 && u2<0.6){ ctx.strokeStyle="rgba(40,50,64,.35)"; ctx.lineWidth=1; for (var i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(x-nb/2,top-4-i*2.2); ctx.lineTo(x+nb/2,top-5-i*2.2); ctx.stroke(); } }
+    ctx.save(); ctx.translate(bx,by); ctx.rotate(ang); ctx.translate(-bx,-by); bulb(ctx,bx,by-r*1.32,r,g,o.broken); ctx.restore(); }
+  /* résistance (corps beige, bagues de couleur) centrée en (x, y), le long de l'axe ang (0 : horizontale) */
+  function resistor(ctx,x,y,len,th,ang,bands){ var X=P(); ctx.save(); ctx.translate(x,y); ctx.rotate(ang||0);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.15)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1; ctx.fillStyle=X.lg(ctx,0,-th/2,0,th/2,[[0,"#f1e2bf"],[0.5,"#e0c891"],[1,"#bc9b60"]]); X.rr(ctx,-len/2,-th/2,len,th,th*0.45); ctx.fill(); ctx.restore();
+    (bands||[["#7b4a20",0.24],["#d1342b",0.38],["#161616",0.52],["#cda434",0.8]]).forEach(function(b){ ctx.fillStyle=b[0]; ctx.fillRect(-len/2+len*b[1]-th*0.13,-th/2+1,th*0.26,th-2); }); ctx.restore(); }
+  /* boîtier d'instrument clair (générateur) : coin (x0, y0), w × h */
+  function box(ctx,x0,y0,w,h){ var X=P(); X.shadow(ctx,x0+w/2,y0+h+3,w*0.5,4,0.18);
+    ctx.fillStyle=X.lg(ctx,0,y0,0,y0+h,[[0,"#f4f6f9"],[1,"#d4dbe3"]]); X.rr(ctx,x0,y0,w,h,9); ctx.fill(); ctx.strokeStyle="#b9c1cc"; ctx.lineWidth=1; ctx.stroke(); }
+  /* borne : + rouge, − noire */
+  function term(ctx,x,y,plus,o){ o=o||{}; var X=P(), col=plus?"#c0321d":"#20252d"; ctx.fillStyle="#2a3038"; ctx.beginPath(); ctx.arc(x,y,6,0,6.283); ctx.fill(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,3.8,0,6.283); ctx.fill();
+    if (o.lab!==false) X.T(ctx,plus?"+":"−",x+(o.dx==null?10:o.dx),y+(o.dy==null?-11:o.dy),{s:14,w:800,c:col}); }
+  /* générateur de tension continue : boîtier, afficheur, bornes + (yP) et − (yM) sur le bord droit ; o.knob : réglage 0..1 */
+  function gen(ctx,x0,y0,w,h,txt,yP,yM,o){ o=o||{}; var X=P(), C=X.C; box(ctx,x0,y0,w,h);
+    X.lcd(ctx,txt,x0+w/2,y0+22,w-14,30,{s:o.s||15}); if (o.cap!==false) X.T(ctx,o.cap||"générateur",x0+w/2,y0-11,{s:13,w:800,c:C.ink2});
+    var kn=null; if (o.knob!=null && h>86){ var kx=x0+w*0.42, ky=(y0+40+y0+h)/2, kr=Math.min(w*0.18,15,(h-48)*0.3);
+      ctx.fillStyle="#cfd5dd"; ctx.beginPath(); ctx.arc(kx,ky,kr*1.2,0,6.283); ctx.fill();
+      var gk=ctx.createRadialGradient(kx-kr*0.3,ky-kr*0.3,1,kx,ky,kr); gk.addColorStop(0,"#6b7584"); gk.addColorStop(1,"#2e3540"); ctx.fillStyle=gk; ctx.beginPath(); ctx.arc(kx,ky,kr,0,6.283); ctx.fill();
+      var an=-2.4+4.8*X.cl(o.knob,0,1); ctx.strokeStyle="#fff"; ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(kx+Math.sin(an)*kr*0.3,ky-Math.cos(an)*kr*0.3); ctx.lineTo(kx+Math.sin(an)*kr*0.85,ky-Math.cos(an)*kr*0.85); ctx.stroke(); kn=[kx,ky,kr]; }
+    term(ctx,x0+w-11,yP,true); term(ctx,x0+w-11,yM,false,{dy:12}); return {p:[x0+w-11,yP], m:[x0+w-11,yM], knob:kn}; }
+  /* générateur compact (afficheur, bornes) centré entre les fils yT (haut) et yB (bas) ; renvoie les chemins des fils vers (xc, yT) et (xc, yB) */
+  function genC(ctx,x0,w,yT,yB,txt,o){ o=o||{}; var X=P(), C=X.C, h=o.h||92, y0=(o.cy!=null?o.cy:(yT+yB)/2)-h/2, xc=x0+w+(o.gap||8);
+    var g=gen(ctx,x0,y0,w,h,txt,y0+50,y0+h-14,{s:o.s,cap:o.cap===undefined?false:o.cap});
+    var up=[g.p,[xc,g.p[1]],[xc,yT]], dn=[[xc,yB],[xc,g.m[1]],g.m];
+    X.wire(ctx,up,C.line,2.4); X.wire(ctx,dn,C.line,2.4); return {xc:xc, up:up, dn:dn, p:g.p, m:g.m}; }
+  /* appareil de mesure branché sur un fil (ampèremètre, voltmètre) : centre (x, y) ; o.sym « A » ou « V », o.cap légende */
+  function meter(ctx,x,y,w,h,txt,o){ o=o||{}; var X=P(), C=X.C; X.shadow(ctx,x,y+h/2+3,w*0.5,4,0.18);
+    ctx.fillStyle=X.lg(ctx,0,y-h/2,0,y+h/2,[[0,"#f4f6f9"],[1,"#d8dee6"]]); X.rr(ctx,x-w/2,y-h/2,w,h,7); ctx.fill(); ctx.strokeStyle=o.bd||"#b9c1cc"; ctx.lineWidth=o.bd?1.6:1; ctx.stroke();
+    var pad=o.sym?h*0.72:7; ctx.fillStyle="#2a313b"; X.rr(ctx,x-w/2+pad,y-h/2+6,w-pad-7,h-12,4); ctx.fill(); ctx.fillStyle=o.scr||"#e9f3ea"; X.rr(ctx,x-w/2+pad+3,y-h/2+9,w-pad-13,h-18,3); ctx.fill();
+    var fs=X.fit(ctx,txt,o.s||15,w-pad-20,600,11,true); ctx.save(); ctx.font="600 "+fs+"px 'JetBrains Mono', ui-monospace, monospace"; ctx.fillStyle=o.tc||"#15301c"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,x+(pad-7)/2,y+1); ctx.restore();
+    if (o.sym){ var sx=x-w/2+pad/2+1, sr=Math.min(h*0.26,10); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(sx,y,sr,0,6.283); ctx.fill(); ctx.strokeStyle=o.symc||C.ink2; ctx.lineWidth=1.6; ctx.stroke(); X.T(ctx,o.sym,sx,y+0.5,{s:11,w:800,c:o.symc||C.ink2}); }
+    if (o.cap) X.T(ctx,o.cap,x,y-h/2-10,{s:11,w:700,c:C.muted}); }
+  /* nœud de connexion */
+  function node(ctx,x,y){ ctx.fillStyle=P().C.line; ctx.beginPath(); ctx.arc(x,y,3.8,0,6.283); ctx.fill(); }
+  /* interrupteur à levier sur socle, centré en (x, y) sur le fil */
+  function sw(ctx,x,y,w,closed){ var X=P(), h=Math.max(10,w*0.26);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.16)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1.5; ctx.fillStyle=X.lg(ctx,0,y-h/2,0,y+h/2,[[0,"#5d6672"],[1,"#2f353e"]]); X.rr(ctx,x-w/2,y-h/2,w,h,4); ctx.fill(); ctx.restore();
+    var a=x-w*0.3, b=x+w*0.3; [a,b].forEach(function(px){ ctx.fillStyle="#c9ced6"; ctx.beginPath(); ctx.arc(px,y-h/2,3,0,6.283); ctx.fill(); });
+    var ang=closed?0:-0.55, L=b-a; ctx.save(); ctx.translate(a,y-h/2); ctx.rotate(ang); ctx.strokeStyle="#b8bec7"; ctx.lineWidth=4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(L,0); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(2,-1); ctx.lineTo(L-2,-1); ctx.stroke(); ctx.fillStyle="#20252d"; X.rr(ctx,L*0.55,-5,L*0.3,6,2); ctx.fill(); ctx.restore(); }
+  /* phase des points de courant : avance de dt × I × v (pixels) */
+  function adv(ph,key,dt,I,v){ ph[key]=(ph[key]||0)+dt*I*(v||70); return ph[key]; }
+  return {genC:genC, bulb:bulb, lamp:lamp, lampH:lampH, resistor:resistor, box:box, term:term, gen:gen, meter:meter, node:node, sw:sw, adv:adv, DOT:"#e9a21b"};
+})();
 
 var META={};
 META["p3-c04-caracteristique"]={
   id:"p3-c04-caracteristique", ch:"c04", tag:"Classique",
   titre:"Caractéristique d'un conducteur ohmique",
-  resume:"Mesure plusieurs points (I, U) : ils s'alignent sur une droite dont la pente est la résistance.",
-  but:"Choisis une résistance, règle la tension, ajoute des points de mesure. Change de résistance et compare les pentes.",
+  resume:"Un générateur réglable, un dipôle, un ampèremètre et un voltmètre : relève les points (I, U) un à un, ils s'alignent sur une droite de pente R.",
+  but:"Le générateur alimente le dipôle ; l'ampèremètre (en série) mesure I, le voltmètre (en dérivation) mesure U. Règle la tension (curseur, bouton du générateur ou glisse sur le graphique), ajoute des points de mesure, puis change de résistance et compare les pentes.",
   aRetenir:"Pour un conducteur ohmique, U = R·I : la caractéristique U = f(I) est une droite passant par l'origine, de pente R (en Ω = V/A). Le rapport U/I est constant, la résistance ne dépend ni de U ni de I.",
-  piege:"Si on double la tension, l'intensité double aussi, mais R reste la même. Une résistance plus grande donne une droite plus raide (pente plus forte), pas plus plate.",};
+  piege:"Si on double la tension, l'intensité double aussi, mais R reste la même. Une résistance plus grande donne une droite plus raide (pente plus forte), pas plus plate. L'ampèremètre se branche en série, le voltmètre en dérivation.",};
 META["p3-c04-fil"]={
   id:"p3-c04-fil", ch:"c04", tag:"Défi",
   titre:"La résistance d'un fil : longueur, section, matériau",
@@ -79,39 +156,105 @@ function shade(hex,k){ var m=/^#(..)(..)(..)$/.exec(hex); if(!m) return hex; var
 
 /* ---------- 1 · Caractéristique d'un conducteur ohmique ---------- */
 SIM("p3-c04-caracteristique", function(k,S){
-  var c = mkc(k,0.9,1.05);
-  var R = k.slider("Résistance du dipôle (ta droite)", 20, 200, 10, 60, "Ω");
-  var U = k.slider("Tension appliquée", 0, 12, 0.5, 6, "V");
-  var pen = k.toggle("Montrer le triangle de pente", false);
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*1.02); }, function(w){ return Math.round(w*1.6); });
+  function user(){ dm.stop(); }
+  var R = k.slider("Résistance du dipôle (ta droite)", 20, 200, 10, 60, "Ω", user);
+  var U = k.slider("Tension appliquée", 0, 12, 0.5, 6, "V", user);
+  var pen = k.toggle("Montrer le triangle de pente", false, user);
   var ro = k.readouts(["Intensité I","Rapport U / I","Pente de la droite"]);
+  var dm = X.demo(k, function(){ pts=[]; mystery=null; st.seq=-1; });
   var nt = k.note("","");
-  var pts = [], cols=[P.acc,P.red,P.green,P.violet,P.amber,P.teal,P.grey,"#8a2a1a"], mystery=null, ax=null;
+  var pts = [], mystery = null, cols=["#1f5fa8","#c8402e","#127a5a","#5b3fb0","#b26a00","#0e7490","#8a2a1a"];
+  var st = {t:0, last:0, ph:{}, ax:null, knob:null, drag:null, seq:-1};
+  dm.onStop = function(){ pts=[]; };
   function Rtrue(){ return mystery ? mystery : R.value; }
-  k.button("Ajouter le point de mesure", function(){ if (U.value>0) pts.push({U:U.value,I:U.value/Rtrue(),R:Rtrue(),m:!!mystery}); }, true);
-  k.button("Effacer les points", function(){ pts=[]; });
-  k.button("Défi : résistance mystère", function(){ mystery=[30,50,70,90,110,130,150,170][Math.floor(Math.random()*8)]; pts=[]; });
-  k.button("Quitter le défi", function(){ mystery=null; pts=[]; });
-  c.pointer(function(t,p){ if((t==="down"||t==="drag")&&ax){ var u=Math.round(clamp(ax.iy(p.y),0,12)*2)/2; U.set(u); k.redraw(); } });
+  function addPt(){ if (U.value>0 && !pts.some(function(p){ return p.R===Rtrue()&&p.U===U.value&&p.m===!!mystery; })) pts.push({U:U.value,I:U.value/Rtrue(),R:Rtrue(),m:!!mystery,t:st.t}); }
+  k.button("Ajouter le point de mesure", function(){ user(); addPt(); }, true);
+  k.button("Effacer les points", function(){ user(); pts=[]; });
+  k.button("Défi : résistance mystère", function(){ user(); mystery=[30,50,70,90,110,130,150,170][Math.floor(Math.random()*8)]; pts=[]; });
+  k.button("Quitter le défi", function(){ user(); mystery=null; pts=[]; });
+  function colR(r){ return cols[(Math.round(r/10)+1)%cols.length]; }
+  /* code couleur de la résistance (2 chiffres, multiplicateur, tolérance or) */
+  var CC=["#161616","#7b4a20","#d1342b","#e8782a","#e8c22a","#2f9a4a","#2a62c8","#7b3fb0","#8a8f98","#f4f4f4"];
+  function bands(r){ var e=Math.floor(Math.log10(r))-1, d=Math.round(r/Math.pow(10,e)), d1=Math.floor(d/10), d2=d%10; return [[CC[d1],0.22],[CC[d2],0.36],[CC[Math.max(0,e)],0.5],["#cda434",0.8]]; }
+  c.pointer(function(ty,p){
+    if (ty==="down"){ st.drag=null; var kn=st.knob; if (kn && Math.hypot(p.x-kn[0],p.y-kn[1])<kn[2]+14){ st.drag={k:1,y:p.y,x:p.x,u:U.value}; user(); return; }
+      var a=st.ax; if (a && p.x>a.L-10 && p.x<a.R+10 && p.y>a.T-10 && p.y<a.B+10){ st.drag={g:1}; user(); } }
+    if ((ty==="down"||ty==="drag") && st.drag){ if (st.drag.g){ var a2=st.ax; U.set(Math.round(X.cl((a2.B-p.y)/(a2.B-a2.T)*12,0,12)*2)/2); }
+      else U.set(Math.round(X.cl(st.drag.u+((st.drag.y-p.y)+(p.x-st.drag.x))/16,0,12)*2)/2); k.redraw(); }
+    if (ty==="up") st.drag=null;
+    if (ty==="move"){ var kn2=st.knob, a3=st.ax, on=(kn2&&Math.hypot(p.x-kn2[0],p.y-kn2[1])<kn2[2]+14)||(a3&&p.x>a3.L&&p.x<a3.R&&p.y>a3.T&&p.y<a3.B); c.cv.style.cursor=on?"pointer":"default"; } });
+  /* démo : deux résistances, la tension monte par pas de 2 V, un point à chaque pas */
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (dm.on){ dm.t+=dt; var T0=dm.t%21, sq=Math.floor(T0/1.5);
+      if (sq!==st.seq){ st.seq=sq; mystery=null; if (sq===0) pts=[];
+        if (sq<=5){ R.set(60); U.set(2*(sq+1)); addPt(); }
+        else if (sq<=11){ R.set(20); U.set(2*(sq-5)); addPt(); } } }
+    k.redraw(); }); lp.play();
   k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c);
-    ax = D.axes(c,{x0:0,x1:0.6,y0:0,y1:12,xl:"I (A)",yl:"U (V)",stepX:0.1,stepY:2,l:46,r:14,t:26,b:38});
-    var r=R.value, rt=Rtrue();
-    D.fn(c,ax,function(i){ return r*i; },mystery?P.violet:P.acc,3);
-    pts.forEach(function(p){ var ci=p.m?P.red:cols[Math.round(p.R/10)%cols.length]; circ(c,ax.X(p.I),ax.Y(p.U),5.5,ci,"#fff",1.6); });
-    var I=U.value/rt, Il=Math.min(0.6,I);
-    var X=ax.X(I), Y=ax.Y(U.value);
-    D.line(c,X,Y,X,ax.Y(0),P.red,1.4,[4,3]); D.line(c,X,Y,ax.X(0),Y,P.red,1.4,[4,3]);
-    circ(c,X,Y,9,"#fff",P.red,3.4); circ(c,X,Y,3,P.red);
-    if (pen.value){ var i1=Math.min(0.3,10.5/r), i0=i1/3, y0=r*i0, y1=r*i1;
-      D.line(c,ax.X(i0),ax.Y(y0),ax.X(i1),ax.Y(y0),P.green,2.4); D.line(c,ax.X(i1),ax.Y(y0),ax.X(i1),ax.Y(y1),P.green,2.4);
-      chip(c,"ΔI = "+F(i1-i0,2)+" A",ax.X((i0+i1)/2),ax.Y(y0)+16,P.green,{size:f-1}); chip(c,"ΔU = "+F(y1-y0,1)+" V",Math.min(W-50,ax.X(i1)+42),ax.Y((y0+y1)/2),P.green,{size:f-1}); }
-    var iL=Math.min(0.55,10.5/r); chip(c,(mystery?"ta droite : ":"")+"R = "+F(r,0)+" Ω",clamp(ax.X(iL)+(W<430?-30:-44),70,W-60),ax.Y(r*iL)-18,mystery?P.violet:P.acc);
-    lcd(c,F(U.value,1)+" V",ax.X(0.27),ax.Y(1.6),84,36,"#13233a","tension"); lcd(c,F(I*1000,0)+" mA",ax.X(0.27)+92,ax.Y(1.6),88,36,"#13233a","intensité");
-    chip(c,"glisse le point",ax.X(0.5),ax.Y(11.3),P.grey,{size:f-1.5});
-    ro.set(0,F(I*1000,0)+" mA"); ro.set(1,U.value>0?(mystery?"?":F(U.value/I,0)+" Ω"):"—"); ro.set(2,F(r,0)+" V/A");
-    if (mystery){ var good=Math.abs(r-mystery)<=mystery*0.05 && pts.length>=2;
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, dtp=st.t-st.last; st.last=st.t;
+    var u=U.value, r=R.value, rt=Rtrue(), I=u/rt;
+    X.labBg(ctx,W,H);
+    var hh=mob?66:70;
+    /* ---- montage : générateur, ampèremètre en série, dipôle, voltmètre en dérivation ---- */
+    var yT=8+hh+(mob?92:96), yB=yT+(mob?66:72), gw=mob?72:88, gx=12, xE=W-16;
+    var g=EL.gen(ctx,gx,yT-50,gw,yB-yT+64,X.fx(u,1)+" V",yT,yB,{s:mob?14:16,knob:u/12});
+    st.knob=g.knob;
+    var aw=mob?92:112, xA=g.p[0]+(mob?24:34)+aw/2, xN1=xA+aw/2+(mob?16:26), xN2=xE-(mob?22:30), xRz=(xN1+xN2)/2, rl=Math.min(mob?52:66,(xN2-xN1)*0.62);
+    var path=[g.p,[xE,yT],[xE,yB],[g.m[0],yB]]; X.wire(ctx,path,C.line,2.4);
+    if (I>0) X.dots(ctx,path,EL.adv(st.ph,"m",dtp,I,260),EL.DOT,16,2.4);
+    EL.meter(ctx,xA,yT,aw,30,X.fx(I*1000,0)+" mA",{sym:"A",s:mob?14:15});
+    EL.resistor(ctx,xRz,yT,rl,mob?16:18,0,mystery?[["#8f969f",0.22],["#8f969f",0.36],["#8f969f",0.5],["#b8bec6",0.8]]:bands(rt)); /* défi : bagues neutres, la valeur ne se lit pas */
+    X.tag(ctx,mystery?"R = ?":"R = "+F(r,0)+" Ω",xRz,yT+26,{s:mob?13:14,w:800,c:mystery?C.violet:colR(r)});
+    /* voltmètre branché aux bornes du dipôle */
+    var vw=Math.max(80,Math.min(mob?92:112,xN2-xN1+40)), vy=yT-(mob?52:56);
+    X.wire(ctx,[[xN1,yT],[xN1,vy],[xRz-vw/2,vy]],C.line,2); X.wire(ctx,[[xN2,yT],[xN2,vy],[xRz+vw/2,vy]],C.line,2);
+    EL.node(ctx,xN1,yT); EL.node(ctx,xN2,yT);
+    EL.meter(ctx,xRz,vy,vw,30,X.fx(u,1)+" V",{sym:"V",s:mob?14:15});
+    X.T(ctx,"ampèremètre",xA,yT-26,{s:mob?12:14,w:800,c:C.ink2}); X.T(ctx,"voltmètre",xRz,vy-26,{s:mob?12:14,w:800,c:C.ink2});
+    /* ---- caractéristique U = f(I) ---- */
+    var gy0=yB+(mob?30:28), gh=H-10-gy0; X.panel(ctx,10,gy0,W-20,gh,""); X.T(ctx,"caractéristique U = f(I)",22,gy0+16,{s:14,w:800,c:C.ink2,a:"left"});
+    var a={L:52,R:W-24,T:gy0+40,B:gy0+gh-28}; st.ax=a;
+    /* axe des intensités adapté à la résistance (fixe pendant la démo) */
+    var need=Math.max(12/Math.min(r,rt),pts.reduce(function(m2,p){ return Math.max(m2,p.I); },0)), XM=dm.on?0.6:[0.1,0.2,0.3,0.6].filter(function(v){ return v>=need-1e-9; })[0]||0.6;
+    var AX={0.1:[0.02,0.02,2],0.2:[0.05,mob?0.1:0.05,2],0.3:[0.05,0.1,1],0.6:[0.1,mob?0.2:0.1,1]}[XM];
+    var G=X.axes(ctx,a,{xmax:XM,ymax:12,xs:AX[0],ys:2,xlab:AX[1],ylab:2,xd:AX[2],yl:"U (V)",xl:"I (A)",ls:mob?12:13});
+    ctx.save(); ctx.beginPath(); ctx.rect(a.L,a.T-4,a.R-a.L,a.B-a.T+4); ctx.clip(); ctx.lineCap="round";
+    var seen={}; pts.forEach(function(p){ if (!p.m && p.R!==r && !seen[p.R]){ seen[p.R]=1; ctx.strokeStyle=colR(p.R); ctx.lineWidth=1.6; ctx.globalAlpha=0.5; ctx.beginPath(); ctx.moveTo(G.X(0),G.Y(0)); ctx.lineTo(G.X(XM),G.Y(XM*p.R)); ctx.stroke(); ctx.globalAlpha=1; } });
+    var lc=mystery?C.violet:colR(r); ctx.strokeStyle=lc; ctx.lineWidth=2.6; ctx.globalAlpha=0.9; ctx.beginPath(); ctx.moveTo(G.X(0),G.Y(0)); ctx.lineTo(G.X(XM),G.Y(XM*r)); ctx.stroke(); ctx.globalAlpha=1;
+    if (pen.value){ var i0=2/r, i1=8/r, y0=2, y1=8; ctx.strokeStyle=C.green; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(G.X(i0),G.Y(y0)); ctx.lineTo(G.X(i1),G.Y(y0)); ctx.lineTo(G.X(i1),G.Y(y1)); ctx.stroke(); }
+    ctx.restore();
+    var avoid=[]; /* étiquettes du triangle de pente : les étiquettes de droite les évitent */
+    if (pen.value){ var j0=2/r, j1=8/r, sI="ΔI = "+X.fx(j1-j0,3)+" A", sU="ΔU = 6,0 V"; X.T(ctx,sI,G.X(j1)+6,G.Y(2)+11,{s:14,w:800,c:C.green,a:"left",halo:true}); X.T(ctx,sU,G.X(j1)+6,G.Y(5),{s:14,w:800,c:C.green,a:"left",halo:true});
+      avoid.push([G.X(j1)+4,G.Y(2)+11-10,X.tw(ctx,sI,14,800)+4,20],[G.X(j1)+4,G.Y(5)-10,X.tw(ctx,sU,14,800)+4,20],[G.X(j1)-3,G.Y(8),6,G.Y(2)-G.Y(8)],[G.X(j0),G.Y(2)-3,G.X(j1)-G.X(j0),6]); }
+    pts.forEach(function(p){ var age=X.cl((st.t-(p.t||0))*3,0,1); X.ball(ctx,G.X(p.I),G.Y(p.U),5*(1+0.6*(1-age)),p.m?C.red:colR(p.R),{stroke:"#fff",lw:1.4,flat:true}); });
+    if (u>0){ var px=G.X(Math.min(XM,I)), py=G.Y(u); ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(38,48,61,.45)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(a.L,py); ctx.lineTo(px,py); ctx.lineTo(px,a.B); ctx.stroke(); ctx.restore(); ctx.strokeStyle=mystery?C.red:lc; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(px,py,7,0,6.283); ctx.stroke(); }
+    /* étiquette au bout de chaque droite */
+    function labEnd(rr,txt,col,sz){ var ie=Math.min(XM,12/rr), xe=G.X(ie), w2=X.tw(ctx,txt,sz,800);
+      /* à droite du bout de la droite s'il y a la place, sinon sous la droite, calé à droite (jamais traversé par la droite) */
+      if (12/rr<=XM && xe+10+w2<=a.R) X.T(ctx,txt,xe+10,a.T+6,{s:sz,w:800,c:col,a:"left",halo:true});
+      else { var x0=Math.min(xe,a.R)-6-w2, yl=G.Y(rr*Math.max(0,Math.min(XM,(x0-a.L)/(a.R-a.L)*XM))), y2=Math.min(a.B-14,yl+sz);
+        /* si la place est prise par une étiquette du triangle de pente, on descend (ou on monte) d'une ligne */
+        function busy(yy){ return avoid.some(function(b){ return x0<b[0]+b[2] && b[0]<x0+w2 && yy-sz/2-2<b[1]+b[3] && b[1]<yy+sz/2+2; }); }
+        if (busy(y2)){ var Uy=10, xr=G.X(Math.min(XM,Uy/rr))-12-sz;
+          /* place libre au-dessus de la droite, à sa gauche (le triangle de pente occupe le dessous) */
+          if (xr-w2>=a.L+6){ X.T(ctx,txt,xr,G.Y(Uy),{s:sz,w:800,c:col,a:"right",halo:true}); return; }
+          for (var tr=1; busy(y2) && tr<8; tr++){ var yd=Math.min(a.B-14,yl+sz+tr*(sz+4)), yu=yl+sz-tr*(sz+4); y2=!busy(yd)?yd:yu; } }
+        X.T(ctx,txt,x0,y2,{s:sz,w:800,c:col,a:"left",halo:true}); } }
+    var done={}; pts.forEach(function(p){ if (!p.m && p.R!==r && !done[p.R]){ done[p.R]=1; labEnd(p.R,F(p.R,0)+" Ω",colR(p.R),mob?12:13); } });
+    labEnd(r,(mystery?"ta droite : ":"")+"R = "+F(r,0)+" Ω",lc,mob?13:15);
+    
+    /* ---- en-tête ---- */
+    var big=mystery?"résistance mystère":"U / I = "+(u>0?F(r,0)+" Ω":"—"), sub;
+    if (mystery) sub="ajoute des points, puis règle R pour que ta droite passe dessus";
+    else if (dm.on) sub=r===60?"R = 60 Ω : un point tous les 2 V, ils s'alignent sur une droite":"R = 20 Ω : droite moins raide, la pente est la résistance";
+    else sub=u>0?"à "+X.fx(u,1)+" V : I = "+X.fx(u,1)+" / "+F(r,0)+" = "+X.fx(I,3)+" A":"tension nulle : aucun courant";
+    X.head(ctx,10,8,W-20,hh,big,sub,{right:["I = "+X.fx(I*1000,0)+" mA",C.ink2],s:mob?22:26,c:mystery?C.violet:lc,rs:mob?14:18,ss:14});
+    ro.set(0,X.fx(I*1000,0)+" mA"); ro.set(1,u>0?(mystery?"?":F(u/I,0)+" Ω"):"—"); ro.set(2,F(r,0)+" V/A");
+    if (mystery){ var good=Math.abs(r-mystery)<=mystery*0.05 && pts.filter(function(p){ return p.m; }).length>=2;
       nt.set(good?"<b>Réussi !</b> Ta droite (R = "+F(r,0)+" Ω) passe par les points : la résistance mystère vaut "+F(mystery,0)+" Ω.":"<b>Défi :</b> ajoute 2 points de mesure (change la tension), puis règle « Résistance » pour que ta droite passe par les points rouges. R = U / I pour chaque point.",good?"ok":"warn"); }
-    else nt.set(pts.length>1?"Tous les points d'une même résistance sont alignés avec l'origine : U/I = "+F(r,0)+" Ω. Les couleurs distinguent les résistances.":"Ajoute plusieurs points avec des tensions différentes, puis change la résistance.","ok");
+    else nt.set(pts.length>1?"Tous les points d'une même résistance sont alignés avec l'origine : U / I = R. Les couleurs distinguent les résistances.":"Ajoute plusieurs points avec des tensions différentes, puis change la résistance.","ok");
   });
 });
 

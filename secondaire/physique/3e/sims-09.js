@@ -51,10 +51,10 @@ var META={};
 META["p3-c09-brique"]={
   id:"p3-c09-brique", ch:"c09", tag:"Classique",
   titre:"Brique sur le sable : force, surface, pression",
-  resume:"Pose une brique sur sa grande ou sa petite face : la force est la même, l'enfoncement non.",
-  but:"Change la face de contact, la masse et le nombre de briques empilées. Compare la force, la surface et la pression, et l'enfoncement dans le sable.",
+  resume:"Trois briques identiques posées sur leurs trois faces dans le sable : même force, surfaces différentes, enfoncements différents.",
+  but:"Les trois briques (20 × 10 × 5 cm) sont posées sur le sable, chacune sur une face différente. Change la masse et le nombre de briques empilées ; clique une brique pour la reposer et la mettre en avant. Compare la force, la surface de contact (dessinée à l'échelle sous chaque bac), la pression et l'enfoncement.",
   aRetenir:"La pression est la force pressante par unité de surface : p = F / S. Avec F en newtons et S en m², p est en pascals (1 Pa = 1 N/m²). À force égale, plus la surface est petite, plus la pression est grande : on s'enfonce avec des talons aiguilles, pas avec des skis.",
-  piege:"Le poids de la brique est le même, quelle que soit la face posée : ce n'est pas la force qui change, mais la surface sur laquelle elle se répartit. 1 cm² = 0,0001 m² (pas 0,01 m²)."};
+  piege:"Le poids de la brique est le même, quelle que soit la face posée : ce n'est pas la force qui change, mais la surface sur laquelle elle se répartit. 1 cm² = 0,0001 m² (pas 0,01 m²). (Enfoncement : modèle qualitatif, presque proportionnel à la pression pour les faibles charges ; dessiné 4 fois plus grand.)"};
 META["p3-c09-liquide"]={
   id:"p3-c09-liquide", ch:"c09", tag:"Interaction",
   titre:"Pression dans un liquide : profondeur et jets",
@@ -80,34 +80,86 @@ function fp(p){ return p>=1e5 ? F(p/1e3,0)+" kPa" : p>=1e3 ? F(p/1e3,2)+" kPa" :
 function sandGrains(c,x0,y0,x1,y1,n,seed){ var g=c.ctx; g.save(); for(var i=0;i<n;i++){ var a=Math.sin(seed*17+i*12.9898)*43758.5453; a-=Math.floor(a); var b=Math.sin(seed*31+i*78.233)*12345.678; b-=Math.floor(b); g.fillStyle=(i%3?"rgba(176,140,80,.35)":"rgba(255,245,220,.5)"); g.fillRect(x0+a*(x1-x0),y0+b*(y1-y0),2,2); } g.restore(); }
 
 /* ---------- 1 · Brique sur le sable ---------- */
-var FACES=[["200","Grande face (20 × 10 cm = 200 cm²)"],["100","Face moyenne (20 × 5 cm = 100 cm²)"],["50","Petite face (10 × 5 cm = 50 cm²)"]];
+var FACES=[["200","Grande face (200 cm²)"],["100","Face moyenne (100 cm²)"],["50","Petite face (50 cm²)"]];
 SIM("p3-c09-brique", function(k,S){
-  var c = mkc(k,1.0,1.15);
-  var face = k.select("Face posée sur le sable",FACES,"200");
-  var mb = k.slider("Masse d'une brique",1,3,0.5,2,"kg");
-  var nb = k.slider("Nombre de briques empilées",1,4,1,1,"");
-  var ro = k.readouts(["Force F = poids","Surface S","Pression (force ÷ surface)","Enfoncement"]);
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*0.9); }, function(w){ return Math.round(w*1.24); });
+  S.studioDark(c, {"#ead9ae":"#bba36e", "#d8c28c":"#a8915f", "#cdb47a":"#9c8657", "#efe2bd":"#d0bb8a", "#e0784e":"#f2925f", "rgba(205,180,122,.35)":"rgba(220,195,140,.3)", "rgba(150,120,60,.35)":"rgba(220,190,130,.25)", "rgba(255,248,225,.55)":"rgba(255,240,200,.18)", "#dd8a66":"#d27a55", "#c96c48":"#bb6340", "#8f3d22":"#6e2e19", "#7a321b":"#5a2513", "#c4603c":"#a9502f", "#a84a2a":"#8a3d21"});
+  function user(){ dm.stop(); }
+  var face = k.select("Face posée sur le sable (mise en avant)",FACES,"200",function(){ user(); });
+  var mb = k.slider("Masse d'une brique",1,3,0.5,2,"kg",user);
+  var nb = k.slider("Nombre de briques empilées",1,4,1,1,"",function(){ user(); drop(); });
+  var ro = k.readouts(["Force F = poids","Surface S","Pression (force ÷ surface)","Enfoncement (modèle)"]);
+  var dm = X.demo(k, function(){ st.seq=-1; });
   var nt = k.note("","");
-  var cur=0, lp=k.loop(function(dt){ var Fn=mb.value*nb.value*G, p=Fn/(+face.value*1e-4), tgt=30*(1-Math.exp(-p/5000)); cur+=(tgt-cur)*Math.min(1,dt*5); k.redraw(); }); lp.play();
-  c.pointer(function(ty,p){ if(ty==="down"){ var order=["200","100","50"], i=order.indexOf(face.value); face.set(order[(i+1)%3]); cur=0; k.redraw(); } });
+  /* trois briques identiques (20 × 10 × 5 cm) : [face, largeur vue de face, profondeur, hauteur] en cm */
+  var BR=[["200",20,10,5],["100",20,5,10],["50",10,5,20]], g=9.8, EX=4;
+  var st = {t:0, y:[0,0,0], vy:[0,0,0], d:[0,0,0], seq:-1, cols:[]};
+  function drop(){ for (var i=0;i<3;i++){ st.y[i]=-60; st.vy[i]=0; st.d[i]=0; } }
+  drop();
+  /* enfoncement (modèle qualitatif) : presque proportionnel à la pression pour les petites charges, puis le sable tassé résiste de plus en plus */
+  function depth(p){ return 40*(1-Math.exp(-p/12000)); }
+  c.pointer(function(ty,p){ if (ty==="down"){ for (var i=0;i<st.cols.length;i++){ var q=st.cols[i]; if (p.x>q[0]&&p.x<q[0]+q[2]&&p.y>q[1]&&p.y<q[1]+q[3]){ user(); face.set(BR[i][0]); st.y[i]=-60; st.vy[i]=0; st.d[i]=0; k.redraw(); return; } } }
+    if (ty==="move"){ var on=st.cols.some(function(q){ return p.x>q[0]&&p.x<q[0]+q[2]&&p.y>q[1]&&p.y<q[1]+q[3]; }); c.cv.style.cursor=on?"pointer":"default"; } });
+  var DS=[[1,"200"],[1,"50"],[2,"50"],[2,"200"]];
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (dm.on){ dm.t+=dt; var sq=Math.floor(dm.t/4.5)%DS.length; if (sq!==st.seq){ var prev=st.seq; st.seq=sq; mb.set(2); face.set(DS[sq][1]); if (prev<0 || DS[sq][0]!==nb.value){ nb.set(DS[sq][0]); drop(); } } }
+    var Fn=mb.value*nb.value*g;
+    for (var i=0;i<3;i++){ if (st.y[i]<0){ st.vy[i]+=900*dt; st.y[i]=Math.min(0,st.y[i]+st.vy[i]*dt); }
+      else { var p=Fn/(BR[i][1]*BR[i][2]*1e-4), tg=depth(p); st.d[i]+=(tg-st.d[i])*Math.min(1,dt*3.5); } }
+    k.redraw(); }); lp.play();
+  /* brique en perspective cavalière : coin avant-bas-gauche (x, y), dimensions en px (w largeur, h hauteur, z profondeur) */
+  function brick(ctx,x,y,w,h,z,hl){ var ox=z*0.42, oy=-z*0.3;
+    ctx.fillStyle=X.lg(ctx,x,y-h+oy,x+ox,y-h,[[0,"#dd8a66"],[1,"#c96c48"]]); ctx.beginPath(); ctx.moveTo(x,y-h); ctx.lineTo(x+ox,y-h+oy); ctx.lineTo(x+w+ox,y-h+oy); ctx.lineTo(x+w,y-h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=X.lg(ctx,x+w,0,x+w+ox,0,[[0,"#8f3d22"],[1,"#7a321b"]]); ctx.beginPath(); ctx.moveTo(x+w,y); ctx.lineTo(x+w+ox,y+oy); ctx.lineTo(x+w+ox,y-h+oy); ctx.lineTo(x+w,y-h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=X.lg(ctx,0,y-h,0,y,[[0,"#c4603c"],[1,"#a84a2a"]]); ctx.fillRect(x,y-h,w,h);
+    ctx.strokeStyle=hl?"#5c2412":"rgba(92,36,18,.75)"; ctx.lineWidth=1; ctx.strokeRect(x+0.5,y-h+0.5,w-1,h-1);
+    ctx.strokeStyle="rgba(255,255,255,.18)"; ctx.beginPath(); ctx.moveTo(x+2,y-h+2); ctx.lineTo(x+w-2,y-h+2); ctx.stroke(); }
+  function grains(ctx,x0,y0,x1,y1,n,seed){ var r=X.rnd(seed); for (var i=0;i<n;i++){ ctx.fillStyle=i%3?"rgba(150,120,60,.35)":"rgba(255,248,225,.55)"; ctx.fillRect(x0+r()*(x1-x0),y0+r()*(y1-y0),1.6,1.6); } }
   k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx, Fn=mb.value*nb.value*G, Sm=+face.value*1e-4, p=Fn/Sm, tgt=30*(1-Math.exp(-p/5000)), dep=cur;
-    var fc=+face.value, gy=H*0.62, cx=W*0.42, u=Math.min(6.5,(gy-70)/((fc===200?5:fc===100?10:20)*nb.value),(W*0.55)/(fc===50?10:20));
-    var bw=(fc===50?10:20)*u, bh=(fc===200?5:fc===100?10:20)*u, dpx=dep*2.2;
-    grad(c,0,gy,W,H-gy,"#ead9ae","#cfb77a"); sandGrains(c,0,gy,W,H,160,2);
-    g.fillStyle="#d3bb84"; g.beginPath(); g.moveTo(cx-bw/2-14,gy); g.quadraticCurveTo(cx-bw/2-2,gy+dpx*0.2,cx-bw/2,gy+dpx); g.lineTo(cx+bw/2,gy+dpx); g.quadraticCurveTo(cx+bw/2+2,gy+dpx*0.2,cx+bw/2+14,gy); g.closePath(); g.fill();
-    for(var i=0;i<nb.value;i++){ var yy=gy+dpx-bh*(i+1); rect(c,cx-bw/2,yy,bw,bh,"#c9552b","#7a2d12",2,3); ln(c,[cx-bw/2+4,yy+bh*0.35],[cx+bw/2-4,yy+bh*0.35],"rgba(255,255,255,.18)",2); }
-    lab(c,F(mb.value*nb.value,1)+" kg",cx,gy+dpx-bh*nb.value/2,"#fff",{size:f,bg:false});
-    /* pression sous la brique : flèches serrées */
-    var na=Math.max(2,Math.round(bw/9)), ap=clamp(p/9000,0.25,1)*28; for(i=0;i<na;i++){ var ax2=cx-bw/2+(i+0.5)*bw/na; D.arrow(c,ax2,gy+dpx+4+ap,ax2,gy+dpx+4,P.red,2); }
-    var topY=gy+dpx-bh*nb.value; var fx=Math.max(48,cx-bw/2-26); fArrow(c,fx,topY-44,fx,topY+4,P.red,"",{}); chip(c,"F = "+F(Fn,0)+" N",fx+8,topY-54,P.red,{size:f-1,align:"left"});
-    D.line(c,6,gy,W-6,gy,"#8a7a4a",1.5,[5,4]);
-    /* règle d'enfoncement */
-    var rx=W-34; ln(c,[rx,gy],[rx,gy+30*2.2],"#6b5a2e",2); for(var d=0;d<=30;d+=10){ ln(c,[rx-6,gy+d*2.2],[rx+6,gy+d*2.2],"#6b5a2e",2); lab(c,d+"",rx+10,gy+d*2.2,"#6b5a2e",{size:f-2.5,align:"left",bg:false}); } circ(c,rx,gy+dpx,5,P.red,"#fff",1.5); chip(c,"mm",rx,gy-12,"#6b5a2e",{size:f-2.5});
-    chip(c,"Enfoncement : "+F(dep,0)+" mm",W/2,H-14,"#6b5a2e",{size:f});
-    chip(c,"clique la brique : change de face",W/2,16,P.grey,{size:f-2});
-    ro.set(0,F(Fn,1)+" N"); ro.set(1,F(Sm*1e4,0)+" cm² = "+F(Sm,4)+" m²"); ro.set(2,fp(p)); ro.set(3,F(tgt,0)+" mm");
-    nt.set("p = "+F(Fn,1)+" N / "+F(Sm,4)+" m² = <b>"+fp(p)+"</b>. "+(fc===200?"Essaie la petite face : même force, surface 4 fois plus petite.":"Par rapport à la grande face (200 cm²), la surface est "+F(200/fc,0)+" fois plus petite : la pression est "+F(200/fc,0)+" fois plus grande. Enfoncement : ordre de grandeur qualitatif."),"ok");
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, N=nb.value, Fn=mb.value*N*g, sel=+face.value;
+    X.labBg(ctx,W,H);
+    var hh=mob?66:70, gap=8, cw=(W-20-2*gap)/3, fpH=mob?118:112, sandH=mob?56:66, yS=H-10-fpH-12-sandH, top=8+hh+(mob?54:58);
+    var u=Math.min((cw-8)/(20+10*0.42), (yS-top)/(20*N+2));
+    st.cols=[]; var pmax=0;
+    BR.forEach(function(b,i){ var x0=10+i*(cw+gap), S2=b[1]*b[2], Sm=S2*1e-4, p=Fn/Sm, isSel=+b[0]===sel; pmax=Math.max(pmax,p);
+      var w=b[1]*u, h=b[3]*u, z=b[2]*u, bx=x0+(cw-w-z*0.42)/2, dpx=st.d[i]*0.1*u*EX, by=yS+dpx+st.y[i];
+      /* bac de sable vu en coupe : surface du dessus, puis la brique, puis la face coupée (on voit la partie enterrée) */
+      var bh=Math.min(5,dpx*0.3+1.5), land=st.y[i]>=0;
+      ctx.fillStyle="#efe2bd"; ctx.beginPath(); ctx.moveTo(x0,yS); ctx.lineTo(x0+10,yS-7); ctx.lineTo(x0+cw-2,yS-7); ctx.lineTo(x0+cw,yS); ctx.closePath(); ctx.fill();
+      X.shadow(ctx,bx+w/2+z*0.2,yS+2,w*0.6,5,land?0.22:0.12);
+      for (var j=0;j<N;j++) brick(ctx,bx,by-j*h,w,h,z,isSel);
+      ctx.save(); ctx.beginPath(); X.rr(ctx,x0,yS,cw,sandH,6); if (land && dpx>0.5) ctx.rect(bx+w,yS,-w,dpx); ctx.clip("evenodd");
+      ctx.fillStyle=X.lg(ctx,0,yS,0,yS+sandH,[[0,"#ead9ae"],[1,"#cdb47a"]]); ctx.fillRect(x0,yS,cw,sandH); grains(ctx,x0+3,yS+3,x0+cw-3,yS+sandH-3,mob?50:80,i+3); ctx.restore();
+      if (land && dpx>0.5){ ctx.fillStyle="rgba(205,180,122,.35)"; ctx.fillRect(bx,yS,w,dpx); ctx.save(); ctx.setLineDash([3,2]); ctx.strokeStyle="rgba(92,36,18,.9)"; ctx.lineWidth=1.2; ctx.strokeRect(bx+0.5,yS+0.5,w-1,dpx-1); ctx.restore();
+        /* bourrelets de sable chassé de chaque côté */
+        ctx.fillStyle="#d8c28c"; [[bx-14,bx],[bx+w,bx+w+14]].forEach(function(q){ ctx.beginPath(); ctx.moveTo(q[0],yS+0.5); ctx.quadraticCurveTo((q[0]+q[1])/2,yS-bh*2,q[1],yS+0.5); ctx.closePath(); ctx.fill(); }); }
+      if (isSel){ ctx.strokeStyle=C.blue; ctx.lineWidth=2.2; X.rr(ctx,x0-1,yS-8,cw+2,sandH+9,7); ctx.stroke(); }
+      /* niveau d'origine du sable (pointillé) et cote de l'enfoncement */
+      ctx.save(); ctx.setLineDash([5,3]); ctx.strokeStyle="rgba(90,65,25,.9)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(x0+4,yS); ctx.lineTo(x0+cw-4,yS); ctx.stroke(); ctx.restore();
+      if (land){ var dmm=st.d[i]; if (dpx>7){ var cx2=bx+Math.min(14,w*0.25); X.arrow(ctx,cx2,yS+dpx/2,cx2,yS+dpx,"#5c2412",1.6); X.arrow(ctx,cx2,yS+dpx/2,cx2,yS,"#5c2412",1.6); }
+        var dtx="≈ "+X.fx(dmm,0)+" mm (modèle)", dsz=mob?13:15; if (X.tw(ctx,dtx,dsz,800)>cw-12) dtx="≈ "+X.fx(dmm,0)+" mm"; if (X.dk(ctx)) X.raw(ctx,function(){ X.T(ctx,dtx,x0+cw/2,yS+sandH-13,{s:mob?13:15,w:800,c:"#2b1c06"}); }); else X.T(ctx,dtx,x0+cw/2,yS+sandH-13,{s:mob?13:15,w:800,c:"#5a3e14"}); }
+      /* force sur le sommet de la pile : même flèche pour les trois */
+      var tyy=by-N*h+z*-0.3, fx=bx+w/2+z*0.21, fl=Math.min(46,10+Fn*0.9);
+      X.arrow(ctx,fx,tyy-fl-4,fx,tyy-3,C.red,3);
+      /* valeur de la force : seulement une fois la pile posée (pendant la chute, elle traverserait l'en-tête), jamais au-dessus de la ligne de note */
+      if ((i===0||!mob) && land) X.T(ctx,"F = "+X.fx(Fn,1)+" N",fx+7,Math.max(8+hh+32,tyy-fl+4),{s:mob?12:14,w:800,c:C.red,a:"left",halo:true});
+      st.cols.push([x0,top-40,cw,H-10-top+40]);
+      /* carte : surface de contact à l'échelle et pression */
+      var fy=H-10-fpH; X.card(ctx,x0,fy,cw,fpH,{bd:isSel?C.blue:null,bw:2});
+      X.T(ctx,b[0]==="200"?"grande face":b[0]==="100"?"face moyenne":"petite face",x0+cw/2,fy+14,{s:mob?12:14,w:800,c:isSel?C.blue:C.ink2});
+      var f=Math.min((cw-24)/20,mob?3.4:4), rw=b[1]*f, rh=b[2]*f, rx=x0+(cw-rw)/2, ry=fy+28+(10*f-rh)/2, a=X.cl(p/12000,0.2,0.9);
+      ctx.save(); ctx.globalAlpha=X.dk(ctx)?Math.max(0.65,a):a; ctx.fillStyle="#e0784e"; ctx.fillRect(rx,ry,rw,rh); ctx.restore(); ctx.strokeStyle="#8f3d22"; ctx.lineWidth=1.2; ctx.strokeRect(rx+0.5,ry+0.5,rw-1,rh-1);
+      X.T(ctx,"S = "+S2+" cm²",x0+cw/2,fy+fpH-36,{s:mob?12:14,w:700,c:C.ink2});
+      var ptx="p = "+X.fx(p,0)+" Pa"; X.T(ctx,ptx,x0+cw/2,fy+fpH-15,{s:X.fit(ctx,ptx,mob?13:15,cw-8,800,11),w:800,c:C.red});
+    });
+    X.T(ctx,"enfoncements dessinés 4 fois plus grands",14,8+hh+16,{s:mob?12:13,w:700,c:C.muted,a:"left"});
+    /* en-tête */
+    var B=BR.filter(function(b){ return +b[0]===sel; })[0], Ss=B[1]*B[2], ps=Fn/(Ss*1e-4), ratio=200/Ss;
+    var sub=Ss===200?"même force sur les 3 faces : plus la surface est petite, plus on s'enfonce":"surface "+F(ratio,0)+" fois plus petite que la grande face : pression "+F(ratio,0)+" fois plus grande";
+    X.head(ctx,10,8,W-20,hh,"p = "+X.fx(ps,0)+" Pa",sub,{right:["F = "+X.fx(Fn,1)+" N",C.red],s:mob?24:28,c:C.ink,rs:mob?14:17});
+    ro.set(0,X.fx(Fn,1)+" N"); ro.set(1,Ss+" cm² = "+X.fx(Ss*1e-4,4)+" m²"); ro.set(2,X.fx(ps,0)+" Pa"); ro.set(3,"≈ "+X.fx(depth(ps),0)+" mm (modèle)");
+    nt.set("p = F / S = "+X.fx(Fn,1)+" N / "+X.fx(Ss*1e-4,4)+" m² = <b>"+X.fx(ps,0)+" Pa</b>. Le poids est le même sur les trois faces (F = m × g = "+X.fx(mb.value*N,1)+" × 9,8) : seule la surface change. "+(Ss===200?"La petite face (50 cm²) donne une pression 4 fois plus grande.":"Par rapport à la grande face (200 cm²), la surface est "+F(ratio,0)+" fois plus petite : la pression est "+F(ratio,0)+" fois plus grande.")+" (Enfoncement : modèle qualitatif.)","ok");
   });
 });
 

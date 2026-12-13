@@ -41,6 +41,83 @@ function rectPath(x0,y0,x1,y1){ return [[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]
 function arrowAt(c,x,y,ang,col,sz){ var g=c.ctx; g.save(); g.translate(x,y); g.rotate(ang); g.fillStyle=col||P.ink; g.beginPath(); g.moveTo(sz||9,0); g.lineTo(-(sz||9)*0.6,-(sz||9)*0.62); g.lineTo(-(sz||9)*0.6,(sz||9)*0.62); g.closePath(); g.fill(); g.restore(); }
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function SIM(id,fn){ var m=META[id]; if(!m) throw new Error("meta "+id); m.build=fn; SFA.sim(m); }
+/* ===== EL : composants de circuit du style « labo épuré » (lot D, 13/12/2026), dessinés avec P3A =====
+   Copié à l'identique dans sims-04, sims-05 et sims-06 (chaque fichier est autonome). */
+var EL = (function(){
+  function P(){ return window.P3A; }
+  /* globe d'ampoule à filament : centre (x, y), rayon r, éclat g (0..1) ; broken : filament grillé (coupé, verre terni) */
+  function bulb(ctx,x,y,r,g,broken){ var X=P(), hot=broken?0:X.cl(g,0,1);
+    if (hot>0.04){ var hr=r*(1.3+0.9*hot), hg=ctx.createRadialGradient(x,y,r*0.4,x,y,hr); hg.addColorStop(0,"rgba(255,206,110,"+(0.42*hot+0.06)+")"); hg.addColorStop(1,"rgba(255,206,110,0)"); ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(x,y,hr,0,6.283); ctx.fill(); }
+    var nb=r*0.52, by0=y+r*0.82, bh=r*0.5;
+    for (var i=0;i<4;i++){ ctx.fillStyle=X.lg(ctx,x-nb/2,0,x+nb/2,0,[[0,"#8d939b"],[0.45,"#eef1f4"],[1,"#7a8089"]]); X.rr(ctx,x-nb/2-(i%2?0:1.2),by0+i*bh/4,nb+(i%2?0:2.4),bh/4+0.5,2); ctx.fill(); }
+    ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,Math.PI*0.7,Math.PI*2.3); ctx.lineTo(x+nb/2,by0+1); ctx.lineTo(x-nb/2,by0+1); ctx.closePath();
+    var gg=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.05,x,y,r*1.1); gg.addColorStop(0,"rgba(255,255,255,.95)");
+    gg.addColorStop(0.65,broken?"rgba(200,204,210,.6)":hot>0.05?"rgba(255,238,196,"+(0.3+0.6*hot)+")":"rgba(226,234,243,.55)"); gg.addColorStop(1,broken?"rgba(150,156,166,.7)":hot>0.05?"rgba(255,206,130,"+(0.3+0.5*hot)+")":"rgba(180,196,212,.6)");
+    var night=X.dk(ctx)&&hot>0.05;
+    if (night) X.raw(ctx,function(){ var gn=ctx.createRadialGradient(x-r*0.3,y-r*0.3,r*0.05,x,y,r*1.1); gn.addColorStop(0,"rgba(255,255,245,"+(0.45+0.55*hot)+")"); gn.addColorStop(0.6,"rgba(255,240,180,"+(0.25+0.7*hot)+")"); gn.addColorStop(1,"rgba(255,205,110,"+(0.2+0.65*hot)+")"); ctx.fillStyle=gn; ctx.fill(); ctx.strokeStyle="rgba(255,230,170,.7)"; ctx.lineWidth=1.2; ctx.stroke(); });
+    else { ctx.fillStyle=gg; ctx.fill(); ctx.strokeStyle="rgba(90,105,125,.6)"; ctx.lineWidth=1.2; ctx.stroke(); }
+    ctx.restore();
+    var fy=y-r*0.05, fw=r*0.6; ctx.strokeStyle="#6c737d"; ctx.lineWidth=1.1; ctx.beginPath(); ctx.moveTo(x-fw/2,fy); ctx.lineTo(x-nb*0.25,by0); ctx.moveTo(x+fw/2,fy); ctx.lineTo(x+nb*0.25,by0); ctx.stroke();
+    var fc = hot<0.05?"#4a4f57": hot<0.35?"rgb("+Math.round(120+300*hot)+","+Math.round(50+60*hot)+",30)" : "rgb(255,"+Math.round(150+105*Math.min(1,(hot-0.35)/0.65))+","+Math.round(60+170*Math.max(0,(hot-0.5)/0.5))+")";
+    function fil(){ ctx.strokeStyle=night?"rgb(255,"+Math.round(225+30*hot)+","+Math.round(150+100*hot)+")":fc; ctx.lineWidth=night?1.6+0.8*hot:1.6; ctx.beginPath(); var pen=false;
+      for (var j=0;j<=40;j++){ var u=j/40, xx=x-fw/2+fw*u, yy=fy+Math.sin(u*Math.PI*12)*r*0.06; if (broken && u>0.44 && u<0.6){ pen=false; continue; } if (broken && u>=0.6) yy+=r*0.12*(u-0.6)/0.4; pen?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy); pen=true; } ctx.stroke(); }
+    if (night) X.raw(ctx,fil); else fil();
+    ctx.strokeStyle="rgba(255,255,255,.7)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,r*0.76,3.6,4.3); ctx.stroke(); }
+  /* hauteur totale de la lampe au-dessus du fil (pour la mise en page) */
+  function lampH(r){ return Math.max(10,r*0.52)/2+3+r*2.32; }
+  /* lampe sur sa douille : (x, y) = milieu de la douille, posée sur le fil ; o.lift (0..1) : ampoule dévissée ; o.broken : grillée */
+  function lamp(ctx,x,y,r,g,o){ o=o||{}; var X=P(), lift=X.cl(o.lift||0,0,1), sw=r*1.8, shh=Math.max(10,r*0.52);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.18)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1.5;
+    ctx.fillStyle=X.lg(ctx,0,y-shh/2,0,y+shh/2,[[0,"#5d6672"],[1,"#2f353e"]]); X.rr(ctx,x-sw/2,y-shh/2,sw,shh,4); ctx.fill(); ctx.restore();
+    [-1,1].forEach(function(s){ ctx.fillStyle="#c9ced6"; ctx.beginPath(); ctx.arc(x+s*(sw/2-4.5),y,2.4,0,6.283); ctx.fill(); });
+    var nb=r*0.56, top=y-shh/2;
+    ctx.fillStyle=X.lg(ctx,x-nb/2-3,0,x+nb/2+3,0,[[0,"#6b737e"],[0.5,"#a3abb5"],[1,"#5a626c"]]); X.rr(ctx,x-nb/2-3,top-4,nb+6,5,1.5); ctx.fill();
+    /* dévissage : l'ampoule monte en tournant, puis se couche à droite de sa douille */
+    var u1=X.cl(lift/0.35,0,1), u2=X.ease((lift-0.35)/0.65), bx=x+u2*(r*0.9+5), by=top-3-u1*r*0.55*(1-u2)-u2*r*0.45, ang=u2*1.35+Math.sin(u1*Math.PI*3)*0.04*(1-u2);
+    if (lift>0.02 && u2<0.6){ ctx.strokeStyle="rgba(40,50,64,.35)"; ctx.lineWidth=1; for (var i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(x-nb/2,top-4-i*2.2); ctx.lineTo(x+nb/2,top-5-i*2.2); ctx.stroke(); } }
+    ctx.save(); ctx.translate(bx,by); ctx.rotate(ang); ctx.translate(-bx,-by); bulb(ctx,bx,by-r*1.32,r,g,o.broken); ctx.restore(); }
+  /* résistance (corps beige, bagues de couleur) centrée en (x, y), le long de l'axe ang (0 : horizontale) */
+  function resistor(ctx,x,y,len,th,ang,bands){ var X=P(); ctx.save(); ctx.translate(x,y); ctx.rotate(ang||0);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.15)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1; ctx.fillStyle=X.lg(ctx,0,-th/2,0,th/2,[[0,"#f1e2bf"],[0.5,"#e0c891"],[1,"#bc9b60"]]); X.rr(ctx,-len/2,-th/2,len,th,th*0.45); ctx.fill(); ctx.restore();
+    (bands||[["#7b4a20",0.24],["#d1342b",0.38],["#161616",0.52],["#cda434",0.8]]).forEach(function(b){ ctx.fillStyle=b[0]; ctx.fillRect(-len/2+len*b[1]-th*0.13,-th/2+1,th*0.26,th-2); }); ctx.restore(); }
+  /* boîtier d'instrument clair (générateur) : coin (x0, y0), w × h */
+  function box(ctx,x0,y0,w,h){ var X=P(); X.shadow(ctx,x0+w/2,y0+h+3,w*0.5,4,0.18);
+    ctx.fillStyle=X.lg(ctx,0,y0,0,y0+h,[[0,"#f4f6f9"],[1,"#d4dbe3"]]); X.rr(ctx,x0,y0,w,h,9); ctx.fill(); ctx.strokeStyle="#b9c1cc"; ctx.lineWidth=1; ctx.stroke(); }
+  /* borne : + rouge, − noire */
+  function term(ctx,x,y,plus,o){ o=o||{}; var X=P(), col=plus?"#c0321d":"#20252d"; ctx.fillStyle="#2a3038"; ctx.beginPath(); ctx.arc(x,y,6,0,6.283); ctx.fill(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,3.8,0,6.283); ctx.fill();
+    if (o.lab!==false) X.T(ctx,plus?"+":"−",x+(o.dx==null?10:o.dx),y+(o.dy==null?-11:o.dy),{s:14,w:800,c:col}); }
+  /* générateur de tension continue : boîtier, afficheur, bornes + (yP) et − (yM) sur le bord droit ; o.knob : réglage 0..1 */
+  function gen(ctx,x0,y0,w,h,txt,yP,yM,o){ o=o||{}; var X=P(), C=X.C; box(ctx,x0,y0,w,h);
+    X.lcd(ctx,txt,x0+w/2,y0+22,w-14,30,{s:o.s||15}); if (o.cap!==false) X.T(ctx,o.cap||"générateur",x0+w/2,y0-11,{s:13,w:800,c:C.ink2});
+    var kn=null; if (o.knob!=null && h>86){ var kx=x0+w*0.42, ky=(y0+40+y0+h)/2, kr=Math.min(w*0.18,15,(h-48)*0.3);
+      ctx.fillStyle="#cfd5dd"; ctx.beginPath(); ctx.arc(kx,ky,kr*1.2,0,6.283); ctx.fill();
+      var gk=ctx.createRadialGradient(kx-kr*0.3,ky-kr*0.3,1,kx,ky,kr); gk.addColorStop(0,"#6b7584"); gk.addColorStop(1,"#2e3540"); ctx.fillStyle=gk; ctx.beginPath(); ctx.arc(kx,ky,kr,0,6.283); ctx.fill();
+      var an=-2.4+4.8*X.cl(o.knob,0,1); ctx.strokeStyle="#fff"; ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(kx+Math.sin(an)*kr*0.3,ky-Math.cos(an)*kr*0.3); ctx.lineTo(kx+Math.sin(an)*kr*0.85,ky-Math.cos(an)*kr*0.85); ctx.stroke(); kn=[kx,ky,kr]; }
+    term(ctx,x0+w-11,yP,true); term(ctx,x0+w-11,yM,false,{dy:12}); return {p:[x0+w-11,yP], m:[x0+w-11,yM], knob:kn}; }
+  /* générateur compact (afficheur, bornes) centré entre les fils yT (haut) et yB (bas) ; renvoie les chemins des fils vers (xc, yT) et (xc, yB) */
+  function genC(ctx,x0,w,yT,yB,txt,o){ o=o||{}; var X=P(), C=X.C, h=o.h||92, y0=(o.cy!=null?o.cy:(yT+yB)/2)-h/2, xc=x0+w+(o.gap||8);
+    var g=gen(ctx,x0,y0,w,h,txt,y0+50,y0+h-14,{s:o.s,cap:o.cap===undefined?false:o.cap});
+    var up=[g.p,[xc,g.p[1]],[xc,yT]], dn=[[xc,yB],[xc,g.m[1]],g.m];
+    X.wire(ctx,up,C.line,2.4); X.wire(ctx,dn,C.line,2.4); return {xc:xc, up:up, dn:dn, p:g.p, m:g.m}; }
+  /* appareil de mesure branché sur un fil (ampèremètre, voltmètre) : centre (x, y) ; o.sym « A » ou « V », o.cap légende */
+  function meter(ctx,x,y,w,h,txt,o){ o=o||{}; var X=P(), C=X.C; X.shadow(ctx,x,y+h/2+3,w*0.5,4,0.18);
+    ctx.fillStyle=X.lg(ctx,0,y-h/2,0,y+h/2,[[0,"#f4f6f9"],[1,"#d8dee6"]]); X.rr(ctx,x-w/2,y-h/2,w,h,7); ctx.fill(); ctx.strokeStyle=o.bd||"#b9c1cc"; ctx.lineWidth=o.bd?1.6:1; ctx.stroke();
+    var pad=o.sym?h*0.72:7; ctx.fillStyle="#2a313b"; X.rr(ctx,x-w/2+pad,y-h/2+6,w-pad-7,h-12,4); ctx.fill(); ctx.fillStyle=o.scr||"#e9f3ea"; X.rr(ctx,x-w/2+pad+3,y-h/2+9,w-pad-13,h-18,3); ctx.fill();
+    var fs=X.fit(ctx,txt,o.s||15,w-pad-20,600,11,true); ctx.save(); ctx.font="600 "+fs+"px 'JetBrains Mono', ui-monospace, monospace"; ctx.fillStyle=o.tc||"#15301c"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,x+(pad-7)/2,y+1); ctx.restore();
+    if (o.sym){ var sx=x-w/2+pad/2+1, sr=Math.min(h*0.26,10); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(sx,y,sr,0,6.283); ctx.fill(); ctx.strokeStyle=o.symc||C.ink2; ctx.lineWidth=1.6; ctx.stroke(); X.T(ctx,o.sym,sx,y+0.5,{s:11,w:800,c:o.symc||C.ink2}); }
+    if (o.cap) X.T(ctx,o.cap,x,y-h/2-10,{s:11,w:700,c:C.muted}); }
+  /* nœud de connexion */
+  function node(ctx,x,y){ ctx.fillStyle=P().C.line; ctx.beginPath(); ctx.arc(x,y,3.8,0,6.283); ctx.fill(); }
+  /* interrupteur à levier sur socle, centré en (x, y) sur le fil */
+  function sw(ctx,x,y,w,closed){ var X=P(), h=Math.max(10,w*0.26);
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.16)"; ctx.shadowBlur=4; ctx.shadowOffsetY=1.5; ctx.fillStyle=X.lg(ctx,0,y-h/2,0,y+h/2,[[0,"#5d6672"],[1,"#2f353e"]]); X.rr(ctx,x-w/2,y-h/2,w,h,4); ctx.fill(); ctx.restore();
+    var a=x-w*0.3, b=x+w*0.3; [a,b].forEach(function(px){ ctx.fillStyle="#c9ced6"; ctx.beginPath(); ctx.arc(px,y-h/2,3,0,6.283); ctx.fill(); });
+    var ang=closed?0:-0.55, L=b-a; ctx.save(); ctx.translate(a,y-h/2); ctx.rotate(ang); ctx.strokeStyle="#b8bec7"; ctx.lineWidth=4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(L,0); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(2,-1); ctx.lineTo(L-2,-1); ctx.stroke(); ctx.fillStyle="#20252d"; X.rr(ctx,L*0.55,-5,L*0.3,6,2); ctx.fill(); ctx.restore(); }
+  /* phase des points de courant : avance de dt × I × v (pixels) */
+  function adv(ph,key,dt,I,v){ ph[key]=(ph[key]||0)+dt*I*(v||70); return ph[key]; }
+  return {genC:genC, bulb:bulb, lamp:lamp, lampH:lampH, resistor:resistor, box:box, term:term, gen:gen, meter:meter, node:node, sw:sw, adv:adv, DOT:"#e9a21b"};
+})();
 /* flèche de force : de (x,y) vers (x2,y2), avec étiquette */
 function fArrow(c,x,y,x2,y2,col,txt,o){ o=o||{}; if(Math.hypot(x2-x,y2-y)<3) return; D.arrow(c,x,y,x2,y2,col,o.w||3.4); if(txt){ var a=Math.atan2(y2-y,x2-x); chip(c,txt,x2+Math.cos(a)*(o.dx==null?16:o.dx),y2+Math.sin(a)*(o.dy==null?12:o.dy),col,{size:o.size}); } }
 function grad(c,x,y,w,h,a,b){ var g=c.ctx, gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,a); gr.addColorStop(1,b); g.fillStyle=gr; g.fillRect(x,y,w,h); }
@@ -58,10 +135,10 @@ META["p3-c06-facture"]={
 META["p3-c06-disjoncteur"]={
   id:"p3-c06-disjoncteur", ch:"c06", tag:"Sécurité",
   titre:"Surcharge d'une prise : le disjoncteur déclenche",
-  resume:"Branche des appareils sur le même circuit : l'intensité totale monte jusqu'au déclenchement.",
-  but:"Allume des appareils sur un même circuit 230 V. Observe l'intensité totale, comparée au calibre du disjoncteur.",
-  aRetenir:"Les appareils d'une maison sont en dérivation sous 230 V : leurs intensités s'additionnent, I = P / U pour chacun. Un circuit protégé par un disjoncteur de 16 A supporte au maximum 230 × 16 = 3 680 W. Au-delà, le disjoncteur coupe pour éviter un échauffement dangereux des fils.",
-  piege:"Une multiprise ne crée pas de puissance : brancher quatre gros appareils sur un seul circuit provoque la même surcharge. Ne jamais remplacer un fusible par un calibre plus grand ou par un fil : les câbles chaufferaient sans protection."};
+  resume:"Branche des appareils sur une multiprise : l'intensité dans le câble monte, et au-delà du calibre le disjoncteur coupe.",
+  but:"Clique un appareil pour brancher ou débrancher sa fiche sur la multiprise (ou utilise les cases). Lis l'intensité dans le câble sur le cadran et compare-la au calibre du disjoncteur. En cas de surcharge, le bilame chauffe et se courbe pendant quelques secondes, puis le levier bascule : débranche un appareil et clique le levier pour réarmer.",
+  aRetenir:"Les appareils branchés sur une multiprise sont en dérivation sous 230 V : leurs intensités s'additionnent, I = P / U pour chacun. Un circuit protégé par un disjoncteur de 16 A supporte au maximum 230 × 16 = 3 680 W. Au-delà, le disjoncteur coupe pour éviter un échauffement dangereux des fils.",
+  piege:"Une multiprise n'augmente pas le courant disponible : sur une multiprise ou sur plusieurs prises d'un même circuit, l'intensité totale est la même. Ne jamais remplacer un fusible par un calibre plus grand ou par un fil : les câbles chaufferaient sans protection. (Temps de coupure accéléré dans la simulation.)"};
 META["p3-c06-joule"]={
   id:"p3-c06-joule", ch:"c06", tag:"Chaleur",
   titre:"L'effet Joule : un fil qui chauffe",
@@ -185,53 +262,109 @@ SIM("p3-c06-facture", function(k,S){
 /* ---------- 2 · Disjoncteur : clique les appareils ---------- */
 var APP2=[["Lampe",60,"#f4c542"],["Téléviseur",120,"#6a7a95"],["Aspirateur",1000,"#2f7fd1"],["Bouilloire",2200,"#c0321d"],["Radiateur",2000,"#e07a1f"],["Four",2500,"#8b5cf6"]];
 SIM("p3-c06-disjoncteur", function(k,S){
-  var c = mkc(k,0.8,1.05);
-  var tg = APP2.map(function(a,i){ return k.toggle(a[0]+" ("+F(a[1],0)+" W)", i<2); });
-  var cal = k.seg("Calibre du disjoncteur", [["10","10 A"],["16","16 A"],["20","20 A"]], "16");
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*1.02); }, function(w){ return Math.round(w*1.5); });
+  S.studioDark(c, {"#5b636e":"#55606f", "#20262d":"#2a313b", "#353c46":"#0d1117", "#e3e7ec":"#2c3646", "#fbfcfd":"#3a4657", "#d5dae1":"#253041", "s:#b3bcc8":"#55657c"});   /* studio : module en plastique sombre, levier gris */
+  function user(){ dm.stop(); }
+  var tg = APP2.map(function(a,i){ return k.toggle(a[0]+" ("+F(a[1],0)+" W)", i<2, function(){ user(); }); });
+  var cal = k.seg("Calibre du disjoncteur", [["10","10 A"],["16","16 A"],["20","20 A"]], "16", user);
   var ro = k.readouts(["Puissance totale","Intensité totale","Seuil de coupure"]);
+  k.button("Réarmer le disjoncteur", function(){ user(); rearm(); }, true);
+  var dm = X.demo(k, function(){ st.seq=-1; st.tripped=false; st.heat=0; });
   var nt = k.note("","");
-  k.button("Réarmer le disjoncteur", function(){ st.tripped=false; st.heat=0; }, true);
-  var st={heat:0,tripped:false}, tiles=[], ph=0;
-  function demand(){ var P=0; APP2.forEach(function(a,i){ if(tg[i].value) P+=a[1]; }); return P; }
-  var lp=k.loop(function(dt){ ph+=dt; var I=demand()/230, C=+cal.value;
-    if(!st.tripped){ if(I>C) st.heat+=dt*Math.min(2.5,(I/C-1)*3+0.15); else st.heat=Math.max(0,st.heat-dt*0.6); if(st.heat>=1){ st.tripped=true; } }
+  var st = {t:0, heat:0, tripped:false, tripI:0, tripC:16, lev:0, needle:0, plug:APP2.map(function(a,i){ return i<2?1:0; }), phc:0, pha:[0,0,0,0,0,0], seq:-1, rows:[], lever:null};
+  function rearm(){ st.tripped=false; st.heat=Math.min(st.heat,0.4); }
+  function demand(){ var P=0; APP2.forEach(function(a,i){ if (tg[i].value) P+=a[1]; }); return P; }
+  function inR(q,p){ return q && p.x>q[0]&&p.x<q[0]+q[2]&&p.y>q[1]&&p.y<q[1]+q[3]; }
+  c.pointer(function(ty,p){
+    if (ty==="down"){ if (inR(st.lever,p)){ user(); rearm(); k.redraw(); return; }
+      for (var i=0;i<st.rows.length;i++) if (inR(st.rows[i],p)){ user(); tg[i].set(!tg[i].value); k.redraw(); return; } }
+    if (ty==="move") c.cv.style.cursor=(inR(st.lever,p)||st.rows.some(function(r){ return inR(r,p); }))?"pointer":"default"; });
+  /* démo : on branche les appareils un à un ; au-delà de 16 A le bilame chauffe (environ 2,5 s) puis le disjoncteur coupe */
+  var PLAN=[[0,[1,1,0,0,0,0]],[2.5,[1,1,1,0,0,0]],[5,[1,1,1,1,0,0]],[7.5,[1,1,1,1,1,0]],[13,[1,1,0,1,0,0]],[14.2,"r"],[17.8,[1,1,0,0,0,0]]];
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (dm.on){ dm.t+=dt; var T0=dm.t%21, sq=-1; PLAN.forEach(function(q,i){ if (T0>=q[0]) sq=i; });
+      if (sq!==st.seq){ st.seq=sq; cal.set("16"); var q=PLAN[sq][1]; if (q==="r") rearm(); else q.forEach(function(v,i){ tg[i].set(!!v); }); if (sq===0){ st.tripped=false; st.heat=0; } } }
+    var I=demand()/230, Cc=+cal.value;
+    if (!st.tripped){ if (I>Cc) st.heat+=dt*Math.min(0.5,0.3+(I/Cc-1)*0.2); else st.heat=Math.max(0,st.heat-dt*0.4); if (st.heat>=1){ st.tripped=true; st.heat=1; st.tripI=I; st.tripC=Cc; } }
+    else st.heat=Math.max(0,st.heat-dt*0.2);
+    st.lev+=X.cl((st.tripped?1:0)-st.lev,-dt*7,dt*7);
+    var Ia=st.tripped?0:I; st.needle+=(Ia-st.needle)*Math.min(1,dt*6);
+    st.phc+=dt*Ia*12; APP2.forEach(function(a,i){ st.plug[i]+=X.cl((tg[i].value?1:0)-st.plug[i],-dt*4,dt*4); st.pha[i]+=dt*(tg[i].value&&!st.tripped?a[1]/230:0)*12; });
     k.redraw(); }); lp.play();
-  c.pointer(function(ty,p){ if(ty!=="down") return; tiles.forEach(function(t,i){ if(p.x>=t[0]&&p.x<=t[0]+t[2]&&p.y>=t[1]&&p.y<=t[1]+t[3]){ tg[i].set(!tg[i].value); if(!tg[i].value||true) st.heat=Math.min(st.heat,0.9); } }); k.redraw(); });
+  /* pictogrammes au trait (dessinés sur 24 unités) */
+  function icon(ctx,i,x,y,s,col){ ctx.save(); ctx.translate(x,y); ctx.scale(s/24,s/24); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.beginPath();
+    if (i===0){ ctx.arc(12,9,6,Math.PI*0.8,Math.PI*2.2); ctx.lineTo(14.5,17); ctx.lineTo(9.5,17); ctx.closePath(); ctx.moveTo(9.5,20); ctx.lineTo(14.5,20); }
+    else if (i===1){ X.rr(ctx,2,4,20,13,2); ctx.moveTo(8,21); ctx.lineTo(16,21); ctx.moveTo(12,17); ctx.lineTo(12,21); }
+    else if (i===2){ ctx.arc(9,16,5,0,6.283); ctx.moveTo(13,13); ctx.lineTo(20,3); ctx.moveTo(4,21); ctx.lineTo(14,21); }
+    else if (i===3){ ctx.moveTo(6,8); ctx.lineTo(17,8); ctx.lineTo(18,21); ctx.lineTo(5,21); ctx.closePath(); ctx.moveTo(17,10); ctx.quadraticCurveTo(22,12,18,17); ctx.moveTo(9,5); ctx.lineTo(14,5); }
+    else if (i===4){ for (var j=0;j<4;j++){ X.rr(ctx,3+j*5,4,4,15,1.5); } ctx.moveTo(4,22); ctx.lineTo(20,22); }
+    else { X.rr(ctx,3,3,18,18,2); ctx.moveTo(6,8); ctx.lineTo(18,8); X.rr(ctx,6,11,12,7,1); }
+    ctx.stroke(); ctx.restore(); }
   k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c), C=+cal.value, Pd=demand(), Ireq=Pd/230, I=st.tripped?0:Ireq;
-    /* tableau électrique */
-    var bw=Math.min(W-20,340), bx=(W-bw)/2, by=10, bh=H*0.4;
-    rect(c,bx,by,bw,bh,"#e9edf3","#9aa7ba",2,12);
-    chip(c,"TABLEAU · "+C+" A",bx+60,by+16,P.grey,{size:f-1});
-    /* levier */
-    var lx=bx+bw*0.2, ly=by+bh*0.42; rect(c,lx-22,ly-24,44,64,"#cfd7e3","#8795ab",1.6,6);
-    var lev=st.tripped?1:Math.min(0.5,st.heat*0.5); rect(c,lx-12,ly-18+lev*34,24,26,st.tripped?P.red:P.green,"#13233a",1.6,5);
-    chip(c,st.tripped?"COUPÉ":"ON",lx,ly+52,st.tripped?P.red:P.green,{size:f});
-    /* cadran d'intensité */
-    var cx=bx+bw*0.64, cy=by+bh*0.72, R=Math.min(bw*0.3,bh*0.55), g=c.ctx, Imax=Math.max(25,C*1.5);
-    g.save(); g.lineWidth=12; g.lineCap="round";
-    function ang(v){ return Math.PI*(1+clamp(v/Imax,0,1)); }
-    g.strokeStyle="#dde3ec"; g.beginPath(); g.arc(cx,cy,R,Math.PI,2*Math.PI); g.stroke();
-    g.strokeStyle=P.green; g.beginPath(); g.arc(cx,cy,R,Math.PI,ang(C*0.8)); g.stroke();
-    g.strokeStyle=P.amber; g.beginPath(); g.arc(cx,cy,R,ang(C*0.8),ang(C)); g.stroke();
-    g.strokeStyle=P.red; g.beginPath(); g.arc(cx,cy,R,ang(C),2*Math.PI); g.stroke(); g.restore();
-    var a=ang(Math.min(Ireq,Imax)); wire(c,[[cx,cy],[cx+Math.cos(a)*(R-6),cy+Math.sin(a)*(R-6)]],P.ink,3.4); circ(c,cx,cy,5,P.ink);
-    lab(c,F(Ireq,1)+" A",cx,cy+18,Ireq>C?P.red:P.ink,{size:f+3});
-    lab(c,"0",cx-R,cy+14,P.grey,{size:f-1}); lab(c,F(Imax,0),cx+R,cy+14,P.grey,{size:f-1});
-    /* barre de chauffe (bilame) */
-    if(Ireq>C&&!st.tripped){ rect(c,bx+10,by+bh-16,bw-20,7,"#fff",null,0,4); rect(c,bx+10,by+bh-16,(bw-20)*Math.min(1,st.heat),7,P.red,null,0,4); }
-    /* appareils : tuiles cliquables */
-    tiles=[]; var cols=3, tw=(W-20)/cols-8, th=Math.min(92,(H-bh-50)/2-8), y0=by+bh+22;
-    lab(c,"Clique un appareil pour le brancher / débrancher",W/2,y0-8,P.grey,{size:f-1});
-    APP2.forEach(function(a,i){ var col=i%cols, row=Math.floor(i/cols), x=10+col*(tw+8)+4, y=y0+6+row*(th+8), on=tg[i].value&&!st.tripped, want=tg[i].value;
-      tiles.push([x,y,tw,th]); rect(c,x,y,tw,th,want?(on?"#fff":"#f6e3df"):"#f1f3f7",want?a[2]:"#c9d1dd",2.2,10);
-      if(on) D.glow(c,x+tw/2,y+th*0.4,th*0.7,a[2],0.35);
-      circ(c,x+tw/2,y+th*0.36,th*0.2,want?a[2]:"#c9d1dd");
-      lab(c,a[0],x+tw/2,y+th*0.68,P.ink,{size:f-1.5,weight:700}); lab(c,F(a[1]/230,1)+" A",x+tw/2,y+th*0.88,want?a[2]:P.grey,{size:f-2}); });
-    ro.set(0,F(Pd,0)+" W"); ro.set(1,F(Ireq,1)+" A"); ro.set(2,F(230*C,0)+" W");
-    if(st.tripped) nt.set("<b>Surcharge :</b> "+F(Ireq,1)+" A &gt; "+C+" A, le bilame a chauffé et le disjoncteur a <b>coupé</b>. Débranche des appareils, puis réarme. (Vrai disjoncteur : de quelques secondes à quelques minutes selon le dépassement.)","warn");
-    else if(Ireq>C) nt.set("<b>Surcharge !</b> "+F(Ireq,1)+" A &gt; "+C+" A : les fils chauffent, le disjoncteur va couper.","warn");
-    else nt.set("I = P / U = "+F(Pd,0)+" W / 230 V = <b>"+F(Ireq,1)+" A</b>, inférieure à "+C+" A : le circuit fonctionne. Les intensités des appareils en dérivation s'additionnent.","ok");
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, Cc=+cal.value, Pd=demand(), Ireq=Pd/230, I=st.tripped?0:Ireq, over=Ireq>Cc, near=Ireq>=0.8*Cc, fs=mob?12:14;
+    var icol=over?C.red:near?"#c76a00":C.ink;
+    X.labBg(ctx,W,H);
+    var hh=mob?66:72, yA=8+hh+12, hA=mob?190:214, tw=Math.round(W*(mob?0.42:0.4)), tx=10;
+    /* ---- tableau : disjoncteur modulaire sur son rail ---- */
+    X.card(ctx,tx,yA,tw,hA); X.T(ctx,"disjoncteur "+Cc+" A",tx+tw/2,yA+17,{s:15,w:800,c:C.ink2});
+    var mw=Math.min(tw*0.62,mob?84:124), mh=hA-52, mx=tx+(tw-mw)/2, my=yA+36;
+    X.rail(ctx,tx+10,tx+tw-10,my+mh*0.42,mob?14:16);
+    X.shadow(ctx,mx+mw/2,my+mh+3,mw*0.55,5,0.22);
+    ctx.fillStyle=X.lg(ctx,mx,0,mx+mw,0,[[0,"#e3e7ec"],[0.5,"#fbfcfd"],[1,"#d5dae1"]]); X.rr(ctx,mx,my,mw,mh,7); ctx.fill(); ctx.strokeStyle="#b3bcc8"; ctx.lineWidth=1.2; ctx.stroke();
+    [my+10].forEach(function(yy){ ctx.fillStyle="#9aa3ae"; ctx.beginPath(); ctx.arc(mx+mw/2,yy,5,0,6.283); ctx.fill(); ctx.strokeStyle="#6d7681"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(mx+mw/2-3,yy); ctx.lineTo(mx+mw/2+3,yy); ctx.stroke(); });
+    /* levier : en haut = en marche, en bas = coupé */
+    var wx=mx+mw*0.24, ww=mw*0.52, wy=my+22, wh=mh*0.44; ctx.fillStyle="#353c46"; X.rr(ctx,wx,wy,ww,wh,5); ctx.fill();
+    var lh=wh*0.5, ly=X.lerp(wy+3,wy+wh-3-lh,st.lev); ctx.fillStyle=X.lg(ctx,0,ly,0,ly+lh,[[0,"#5b636e"],[1,"#20262d"]]); X.rr(ctx,wx+3,ly,ww-6,lh,4); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.25)"; ctx.fillRect(wx+6,ly+3,ww-12,2);
+    X.T(ctx,"I",mx+mw*0.12,wy+9,{s:13,w:800,c:C.ink2}); X.T(ctx,"O",mx+mw*0.12,wy+wh-9,{s:13,w:800,c:C.ink2});
+    ctx.fillStyle=st.tripped?C.red:C.green; X.rr(ctx,mx+mw*0.8,wy+wh/2-7,mw*0.1,14,3); ctx.fill();
+    if (st.tripped && !dm.on){ var pu=0.5+0.5*Math.sin(st.t*4); ctx.strokeStyle="rgba(200,64,46,"+(0.3+0.4*pu)+")"; ctx.lineWidth=2.4; X.rr(ctx,wx-5,wy-5,ww+10,wh+10,8); ctx.stroke(); }
+    st.lever=[mx,wy-8,mw,wh+16];
+    /* bilame : lame qui se courbe et rougit quand elle chauffe */
+    var by=wy+wh+(mob?16:20), bx0=mx+10, bx1=mx+mw-10, ht=X.cl(st.heat,0,1), bc=ht<0.05?"#9aa3ae":"rgb("+Math.round(150+105*ht)+","+Math.round(150-90*ht)+","+Math.round(160-130*ht)+")";
+    ctx.lineCap="round"; ctx.strokeStyle=bc; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(bx0,by); ctx.quadraticCurveTo((bx0+bx1)/2,by-ht*12,bx1,by-ht*16); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(bx0,by-1.5); ctx.quadraticCurveTo((bx0+bx1)/2,by-1.5-ht*12,bx1,by-1.5-ht*16); ctx.stroke();
+    X.T(ctx,"bilame",mx+mw/2,by+14,{s:mob?12:13,w:800,c:ht>0.05?C.red:C.muted});
+    /* ---- cadran de l'intensité ---- */
+    var dx0=tx+tw+10, dw=W-10-dx0; X.card(ctx,dx0,yA,dw,hA); X.T(ctx,"intensité dans le câble",dx0+dw/2,yA+17,{s:mob?13:15,w:800,c:C.ink2});
+    var Imax=Math.max(25,Cc*1.25), R=Math.min(dw/2-(mob?30:40),hA*0.45,hA-(mob?118:114)), cx=dx0+dw/2, cy=yA+hA-(mob?52:58);
+    function ang(v){ return Math.PI*(1+X.cl(v/Imax,0,1)); }
+    ctx.save(); ctx.lineWidth=mob?12:15; ctx.lineCap="butt";
+    [[0,0.8*Cc,"#3a9b6e"],[0.8*Cc,Cc,"#e0a020"],[Cc,Imax,"#c8402e"]].forEach(function(z){ ctx.strokeStyle=z[2]; ctx.beginPath(); ctx.arc(cx,cy,R,ang(z[0]),ang(z[1])); ctx.stroke(); }); ctx.restore();
+    for (var v=0;v<=Imax+1e-9;v+=5){ var a1=ang(v); ctx.strokeStyle=C.line; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(cx+Math.cos(a1)*(R+9),cy+Math.sin(a1)*(R+9)); ctx.lineTo(cx+Math.cos(a1)*(R+14),cy+Math.sin(a1)*(R+14)); ctx.stroke(); X.T(ctx,String(v),cx+Math.cos(a1)*(R+(mob?21:25)),cy+Math.sin(a1)*(R+(mob?21:25)),{s:mob?11:13,w:700,c:C.muted}); }
+    var an=ang(st.needle); ctx.strokeStyle=C.ink; ctx.lineWidth=3.4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(an)*(R-6),cy+Math.sin(an)*(R-6)); ctx.stroke(); ctx.fillStyle=C.ink; ctx.beginPath(); ctx.arc(cx,cy,6,0,6.283); ctx.fill();
+    X.T(ctx,X.fx(I,1)+" A",cx,cy+(mob?24:28),{s:mob?20:24,w:800,c:st.tripped?C.muted:icol});
+    /* ---- appareils et multiprise ---- */
+    var r0=yA+hA+24, rH=(H-10-r0)/6, pw=mob?40:46, px=W-10-pw, cw=px-(mob?36:50)-10;
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.16)"; ctx.shadowBlur=6; ctx.shadowOffsetY=2; ctx.fillStyle=X.lg(ctx,px,0,px+pw,0,[[0,"#f7f8fa"],[1,"#d9dee5"]]); X.rr(ctx,px,r0+4,pw,H-14-r0,8); ctx.fill(); ctx.restore(); ctx.strokeStyle="#b9c1cc"; ctx.lineWidth=1; X.rr(ctx,px,r0+4,pw,H-14-r0,8); ctx.stroke();
+    /* câble arrondi du disjoncteur à la multiprise ; il vire à l'orangé (discret) quand il chauffe trop */
+    var c0=[mx+mw/2,my+mh], c1=[px+pw/2,r0+4], hot=ht, cc=hot>0.05?"rgb("+Math.round(58+132*hot)+","+Math.round(64+50*hot)+","+Math.round(75-25*hot)+")":"#3a414b";
+    var ym=yA+hA+12, cab=[c0,[c0[0],ym],[c1[0],ym],[c1[0],c1[1]+6]];
+    function cpath(dx){ ctx.beginPath(); ctx.moveTo(cab[0][0]+dx,cab[0][1]); ctx.arcTo(cab[1][0]+dx,cab[1][1]+dx,cab[2][0],cab[2][1]+dx,12); ctx.arcTo(cab[2][0]+dx,cab[2][1]+dx,cab[3][0]+dx,cab[3][1],12); ctx.lineTo(cab[3][0]+dx,cab[3][1]); }
+    ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle=cc; ctx.lineWidth=7; cpath(0); ctx.stroke(); ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=1.6; cpath(-1.6); ctx.stroke();
+    if (I>0) X.dots(ctx,cab,st.phc,EL.DOT,16,2.6);
+    st.rows=[];
+    APP2.forEach(function(a,i){ var y=r0+rH*(i+0.5), on=tg[i].value, pwd=on&&!st.tripped, u=X.ease(st.plug[i]), ia=a[1]/230;
+      ctx.fillStyle="#e9ecf0"; ctx.beginPath(); ctx.arc(px+pw/2,y,pw*0.34,0,6.283); ctx.fill(); ctx.strokeStyle="#c3cad4"; ctx.stroke(); ctx.fillStyle="#3a414b"; [-1,1].forEach(function(s){ ctx.beginPath(); ctx.arc(px+pw/2+s*pw*0.13,y,2.2,0,6.283); ctx.fill(); });
+      var fx=X.lerp(10+cw+12,px+pw/2-pw*0.34-8,u);
+      ctx.strokeStyle="#3a414b"; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(10+cw,y); ctx.quadraticCurveTo((10+cw+fx)/2,y+(1-u)*8+3,fx,y); ctx.stroke();
+      ctx.fillStyle=X.lg(ctx,0,y-8,0,y+8,[[0,"#4a525d"],[1,"#262c34"]]); X.rr(ctx,fx-2,y-8,14,16,4); ctx.fill();
+      if (pwd && u>0.98) X.dots(ctx,[[fx,y],[10+cw,y]],st.pha[i],EL.DOT,14,2.2);
+      var chh=Math.min(rH-6,40); X.card(ctx,10,y-chh/2,cw,chh,{bd:"#cfd6df",bw:1,r:9});
+      icon(ctx,i,18,y-15,30,pwd?C.ink2:"#a3abb5");
+      X.T(ctx,a[0],56,y-(mob?0:0),{s:fs,w:800,c:pwd?C.ink:C.muted,a:"left"});
+      if (!mob) X.T(ctx,X.fx(a[1],0)+" W",56+X.tw(ctx,a[0],fs,800)+10,y,{s:13,w:600,c:C.muted,a:"left"});
+      var s2=!on?"débranché":st.tripped?"coupé":X.fx(ia,1)+" A"; X.T(ctx,s2,10+cw-10,y,{s:on&&!st.tripped?(mob?14:16):fs,w:800,c:!on?"#9aa3ae":st.tripped?C.red:ia>=8?"#b8432e":ia>=4?"#c76a00":C.ink2,a:"right"});
+      st.rows.push([10,y-chh/2,cw+40,chh]); });
+    /* ---- en-tête ---- */
+    var big=st.tripped?"disjoncteur déclenché":"I = "+X.fx(Ireq,1)+" A";
+    var sub=st.tripped?"il a coupé à "+X.fx(st.tripI,1)+" A > "+st.tripC+" A"+(dm.on?" : plus de courant":" ; débranche, puis clique le levier"):over?"surcharge : "+X.fx(Ireq,1)+" A > "+Cc+" A, le bilame chauffe":near?"proche du calibre : "+X.fx(Pd,0)+" W / 230 V = "+X.fx(Ireq,1)+" A":"I = P / U = "+X.fx(Pd,0)+" W / 230 V";
+    X.head(ctx,10,8,W-20,hh,big,sub,{right:["calibre "+Cc+" A",over?C.red:C.ink2],s:mob?22:27,c:st.tripped?C.red:icol,rs:mob?15:18,ss:14,subc:over?"#9b2c1e":C.muted});
+    ro.set(0,X.fx(Pd,0)+" W"); ro.set(1,X.fx(Ireq,1)+" A"); ro.set(2,X.fx(230*Cc,0)+" W");
+    if (st.tripped) nt.set("<b>Surcharge :</b> "+X.fx(st.tripI,1)+" A &gt; "+st.tripC+" A, le bilame a chauffé et le disjoncteur a <b>coupé</b>. "+(Ireq>Cc?"Débranche des appareils (il reste "+X.fx(Ireq,1)+" A), puis réarme.":"Il reste "+X.fx(Ireq,1)+" A, sous le calibre : tu peux réarmer.")+" (Temps accéléré : un vrai disjoncteur met de quelques secondes à quelques minutes selon le dépassement.)","warn");
+    else if (over) nt.set("<b>Surcharge !</b> "+X.fx(Ireq,1)+" A &gt; "+Cc+" A : les fils chauffent, le bilame se courbe, le disjoncteur va couper.","warn");
+    else nt.set("I = P / U = "+X.fx(Pd,0)+" W / 230 V = <b>"+X.fx(Ireq,1)+" A</b>, inférieure à "+Cc+" A : le circuit fonctionne. Les appareils sont en dérivation : leurs intensités s'additionnent.","ok");
   });
 });
 

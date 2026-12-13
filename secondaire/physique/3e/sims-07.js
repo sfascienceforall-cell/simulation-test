@@ -51,10 +51,10 @@ var META={};
 META["p3-c07-dynamometre"]={
   id:"p3-c07-dynamometre", ch:"c07", tag:"Classique",
   titre:"Le dynamomètre : le poids change, la masse non",
-  resume:"Accroche une masse et change d'astre : le poids varie, la masse reste la même.",
-  but:"Choisis une masse et un astre. Lis le poids sur le dynamomètre (en N) et compare à la masse (en kg).",
-  aRetenir:"La masse m (en kg) mesure la quantité de matière : elle ne change pas d'un astre à l'autre. Le poids P (en N) est la force d'attraction de l'astre : P = m·g, où g est l'intensité de la pesanteur (en N/kg). Sur la Lune, g est environ 6 fois plus petit que sur Terre.",
-  piege:"Sur la Lune, on ne « perd » pas de masse : on pèse moins. Le poids se mesure avec un dynamomètre (en newtons), la masse avec une balance (en kilogrammes). Le kilogramme n'est pas une unité de poids."};
+  resume:"Accroche des masses au dynamomètre et change d'astre : le ressort s'allonge, le poids suit P = m·g, la masse ne change pas.",
+  but:"Clique une masse pour l'accrocher au dynamomètre de 20 N (ou règle le curseur), clique la charge pour retirer une masse, et choisis un astre dans la liste des poids. Lis le poids sur le dynamomètre (en N) et compare à la masse (en kg) ; le graphique P(m) compare la Terre et l'astre choisi.",
+  aRetenir:"La masse m (en kg) mesure la quantité de matière : elle ne change pas d'un astre à l'autre. Le poids P (en N) est la force d'attraction de l'astre : P = m·g, où g est l'intensité de la pesanteur (en N/kg ; 9,8 N/kg sur Terre). Sur le graphique, P(m) est une droite passant par l'origine, de pente g. Sur la Lune, g est environ 6 fois plus petit que sur Terre.",
+  piege:"Sur la Lune, on ne « perd » pas de masse : on pèse moins. Le poids se mesure avec un dynamomètre (en newtons), la masse avec une balance (en kilogrammes). Le kilogramme n'est pas une unité de poids. (Au-delà de 20 N, la simulation passe au dynamomètre de 50 N.)"};
 META["p3-c07-dessiner-force"]={
   id:"p3-c07-dessiner-force", ch:"c07", tag:"Géométrie",
   titre:"Représente la force : point, direction, sens, valeur",
@@ -78,47 +78,113 @@ META["p3-c07-balance-orbite"]={
   piege:"Dans la station, l'astronaute n'est pas « sans pesanteur » : la Terre l'attire presque autant qu'au sol (g ≈ 8,7 N/kg). Il flotte parce qu'il est en chute libre avec la station, pas parce que l'attraction a disparu."};
 function wrap(c,txt,x,y,maxW,col,size,lh){ var g=c.ctx; g.save(); g.font="700 "+size+"px Mulish, sans-serif"; var words=txt.split(" "),line="",ys=y; var out=[]; words.forEach(function(w){ var t=line?line+" "+w:w; if(g.measureText(t).width>maxW&&line){ out.push(line); line=w; } else line=t; }); out.push(line); g.restore();
   out.forEach(function(l,i){ T(c,l,x,y+i*lh,{size:size,color:col,align:"center"}); }); return out.length*lh; }
-var ASTRES=[["terre","Terre",9.81,"#3b82c4"],["lune","Lune",1.62,"#aeb4bd"],["mars","Mars",3.71,"#c4663a"],["venus","Vénus",8.87,"#d9a441"],["jup","Jupiter",24.79,"#c9a27a"]];
+var ASTRES=[["terre","Terre",9.8,"#2f74b8"],["lune","Lune",1.6,"#8b929c"],["mars","Mars",3.7,"#c4663a"],["venus","Vénus",8.9,"#d29a2e"],["jup","Jupiter",24.8,"#9a6a3e"]];
 function planet(c,x,y,r,col,sel){ var g=c.ctx, gr=g.createRadialGradient(x-r*0.35,y-r*0.35,r*0.1,x,y,r); gr.addColorStop(0,"#fff"); gr.addColorStop(0.25,col); gr.addColorStop(1,"#26364d"); circ(c,x,y,r,gr,sel?P.red:"#26364d",sel?3:1.2); if(sel) D.glow(c,x,y,r*1.9,P.red,0.25); }
 
 /* ---------- 1 · Dynamomètre ---------- */
 SIM("p3-c07-dynamometre", function(k,S){
-  var c = mkc(k,0.95,1.2);
-  var m = k.slider("Masse accrochée",100,2000,50,500,"g");
-  var as = k.select("Astre",ASTRES.map(function(a){return [a[0],a[1]+" (g = "+F(a[2],2)+" N/kg)"];}),"terre");
+  var X = window.P3A, C = X.C;
+  var c = X.canvas(k, function(w){ return Math.round(w*1.1); }, function(w){ return Math.round(w*1.62); });
+  S.studioDark(c, {"#6f8db3":"#5d6f89", "#3d5f8c":"#344257", "#8aa4c6":"#6b809e"});
+  function user(){ dm.stop(); }
+  var m = k.slider("Masse accrochée",100,2000,50,500,"g",user);
+  var as = k.select("Astre",ASTRES.map(function(a){return [a[0],a[1]+" (g = "+F(a[2],1)+" N/kg)"];}),"terre",function(){ user(); });
   var ro = k.readouts(["Masse","Poids (en N)","Rapport au poids sur Terre"]);
+  var dm = X.demo(k, function(){ st.pts=[]; st.seq=-1; });
   var nt = k.note("","");
-  var hitP=[], dragM=false;
-  c.pointer(function(ty,p){ if(ty==="down"){ for(var i=0;i<hitP.length;i++){ var h=hitP[i]; if(Math.hypot(p.x-h[0],p.y-h[1])<h[2]){ as.set(ASTRES[i][0]); k.redraw(); return; } } if(p.x<c.W*0.5) dragM=true; }
-    if((ty==="down"||ty==="drag")&&dragM){ var f=clamp((p.y-c.H*0.45)/(c.H*0.45),0,1); m.set(Math.round((100+f*1900)/50)*50); k.redraw(); } if(ty==="up") dragM=false; });
+  var SET=[1000,500,200,200,100,50], AL=90;   /* AL : longueur de la flèche P quand le poids atteint le calibre du dynamomètre */
+  var st = {t:0, ext:0, v:0, pts:[], seq:-1, tray:[], bars:[], stack:null};
+  dm.onStop = function(){ st.pts=[]; };
+  function comp(v){ var u=[false,false,false,false,false,false], r=v; for (var i=0;i<SET.length;i++){ if (SET[i]<=r){ u[i]=true; r-=SET[i]; } } return u; }
+  function astre(){ return ASTRES.filter(function(a){ return a[0]===as.value; })[0]; }
+  function note(){ var A=astre(), mk=m.value/1000; if (!st.pts.some(function(p){ return p.a===A[0]&&p.m===mk; })) st.pts.push({a:A[0], m:mk, P:mk*A[2], t:st.t}); }
+  /* dynamomètre de 20 N ; on ne passe au 50 N que si le poids dépasse 20 N (Jupiter, grosses masses) */
+  function calib(P){ return P<=20+1e-9?20:50; }
+  function hit(q,p){ return q&&p.x>q[0]&&p.x<q[0]+q[2]&&p.y>q[1]&&p.y<q[1]+q[3]; }
+  c.pointer(function(ty,p){
+    if (ty==="down"){ var i;
+      for (i=0;i<st.bars.length;i++) if (hit(st.bars[i],p)){ user(); as.set(ASTRES[i][0]); note(); k.redraw(); return; }
+      for (i=0;i<st.tray.length;i++) if (hit(st.tray[i],p)){ user(); if (m.value+SET[i]<=2000){ m.set(m.value+SET[i]); note(); } k.redraw(); return; }
+      if (hit(st.stack,p)){ user(); var u=comp(m.value), last=-1; for (var j=SET.length-1;j>=0;j--) if (u[j]){ last=j; break; } if (last>=0 && m.value-SET[last]>=100){ m.set(m.value-SET[last]); note(); } k.redraw(); return; } }
+    if (ty==="move") c.cv.style.cursor=(st.bars.some(function(q){ return hit(q,p); })||st.tray.some(function(q){ return hit(q,p); })||hit(st.stack,p))?"pointer":"default"; });
+  /* démo : on accroche des masses sur Terre, puis la même masse sur chaque astre */
+  var DM=[["terre",100],["terre",200],["terre",500],["terre",1000],["terre",1500],["terre",2000],["terre",500],["lune",500],["mars",500],["venus",500],["jup",500]];
+  var lp = k.loop(function(dt){ st.t+=dt;
+    if (dm.on){ dm.t+=dt; var T0=dm.t%25, sq=T0<12?Math.floor(T0/2):Math.min(10,6+Math.floor((T0-12)/2.6));
+      if (sq!==st.seq){ st.seq=sq; if (sq===0) st.pts=[]; as.set(DM[sq][0]); m.set(DM[sq][1]); note(); } }
+    var A=astre(), P=m.value/1000*A[2], tgt=P/calib(P); var acc=-60*(st.ext-tgt)-9*st.v; st.v+=acc*dt; st.ext+=st.v*dt;
+    k.redraw(); }); lp.play();
+  function mh(g){ return g===1000?30:g===500?21:g===200?13:g===100?9:6; }
+  /* masse marquée cylindrique : haut (x, y), échelle s */
+  function disc(ctx,x,y,g,s,lab){ var h=mh(g)*s, w=(g>=500?36:g>=200?30:26)*s, e=w*0.16;
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.12)"; ctx.shadowBlur=3; ctx.shadowOffsetY=1;
+    ctx.fillStyle=X.lg(ctx,x-w/2,0,x+w/2,0,[[0,"#3d5f8c"],[0.45,"#6f8db3"],[1,"#3d5f8c"]]); ctx.beginPath(); ctx.moveTo(x-w/2,y); ctx.lineTo(x-w/2,y+h); ctx.ellipse(x,y+h,w/2,e,0,Math.PI,0,true); ctx.lineTo(x+w/2,y); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.fillStyle="#8aa4c6"; X.ell(ctx,x,y,w/2,e); ctx.fill();
+    if (lab && g>=1000 && false) X.T(ctx,g>=1000?"1 kg":g+" g",x,y+h/2+1,{s:12,w:800,c:"#fff"}); return y+h; }
   k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx;
-    var A=ASTRES.filter(function(a){return a[0]===as.value;})[0], mk=m.value/1000, Pw=mk*A[2];
-    var cal=[1,2,5,10,20,50].filter(function(v){return v>=Pw*1.05;})[0]||50;
-    var narrow=W<520, x=narrow?W*0.3:W*0.24, top=40, tube=H*0.34, tx0=top+12, tx1=top+tube-12;
-    lab(c,"calibre 0 – "+cal+" N",x,16,P.grey,{size:f-2});
-    /* dynamomètre */
-    rect(c,x-26,top,52,tube,"#fff","#26364d",2.6,10); rect(c,x-26,top,52,tube,null,"#26364d",2.6,10);
-    var step=cal<=2?0.5:cal<=10?1:cal<=20?5:10; if(cal===1) step=0.2;
-    for(var v=0;v<=cal+1e-9;v+=step){ var yy=tx0+(tx1-tx0)*v/cal; ln(c,[x+26,yy],[x+13,yy],P.ink,1.8); lab(c,F(v,step<1?1:0),x+30,yy,P.grey,{size:f-2,align:"left",bg:false}); }
-    var ind=tx0+(tx1-tx0)*Math.min(1,Pw/cal); rect(c,x-26,ind-2.5,52,5,P.red); chip(c,"N",x-40,top+10,P.grey,{size:f-1});
-    /* ressort intérieur + crochet + masse */
-    var s0=top+tube, ext=14+Math.min(1,Pw/cal)*34, s1=s0+ext+16; ln(c,[x,top-14],[x,top],P.ink,3); circ(c,x,top-16,5,"#fff",P.ink,2.2);
-    spring(c,x,s0-6,s1,5,9,"#5d6b82"); ln(c,[x,s1],[x,s1+10],P.ink,2.6);
-    var sz=24+Math.sqrt(mk)*26, my=s1+10; rect(c,x-sz/2,my,sz,sz*0.9,"#b9c3d3","#26364d",2.2,6); lab(c,F(mk,2)+" kg",x,my+sz*0.45,P.ink,{size:f,bg:false});
-    hitP=[]; 
-    /* flèche poids */
-    fArrow(c,x+sz/2+16,my+sz*0.45,x+sz/2+16,my+sz*0.45+Math.min(H*0.2,Pw*3+14),P.red,"P = "+F(Pw,1)+" N",{dx:0,dy:16});
-    chip(c,"tire la masse ↕ · clique un astre →",W*0.5,H-10,P.grey,{size:f-2.5});
-    /* astres */
-    var bx=narrow?W*0.52:W*0.5, bw=W-bx-14, rowH=(H-50)/5;
-    lab(c,"Poids sur chaque astre",bx,16,P.grey,{size:f-2,align:"left"});
-    ASTRES.forEach(function(a,j){ var yy=48+j*rowH+rowH/2, p=mk*a[2], sel=a[0]===as.value, r=Math.min(14,rowH*0.38);
-      planet(c,bx+r,yy,r,a[3],sel); hitP.push([bx+r,yy,r+8]); lab(c,a[1],bx+2*r+8,yy-rowH*0.28,sel?P.red:P.ink,{align:"left",size:f-1.5,bg:false});
-      var x0=bx+2*r+8, ww=(bw-2*r-10), w=ww*Math.min(1,p/50); rect(c,x0,yy-3,ww,12,"#e5eaf2",null,0,6); rect(c,x0,yy-3,Math.max(6,w),12,sel?P.red:"#8fa7d4",null,0,6);
-      lab(c,F(p,1)+" N",x0+Math.max(6,w)+4>x0+ww-40?x0+ww:x0+Math.max(6,w)+5,yy+rowH*0.32,sel?P.red:P.ink,{align:x0+Math.max(6,w)+4>x0+ww-40?"right":"left",size:f-2,bg:false}); });
-    ro.set(0,F(mk,2)+" kg"); ro.set(1,F(Pw,1)+" N"); ro.set(2,F(A[2]/9.81,2)+" ×");
-    nt.set("Masse : "+F(mk,2)+" kg sur tous les astres. Poids : "+F(mk,2)+" × "+F(A[2],2)+" = <b>"+F(Pw,2)+" N</b> sur "+A[1]+".","ok");
+    var ctx=c.ctx, W=c.W, H=c.H, mob=c.mob, A=astre(), mk=m.value/1000, P=mk*A[2], cal=calib(P), used=comp(m.value), fs=mob?12:14;
+    X.labBg(ctx,W,H);
+    var hh=mob?66:72, y0=8+hh+12, dw=Math.round(W*0.42), trayH=mob?80:86, colB=mob?H-10-trayH-6:H-10, ms=mob?1.0:1.4;
+    /* ---- potence et dynamomètre (colonne de gauche) ---- */
+    var dx=10+dw/2; X.rail(ctx,14,10+dw-4,y0,10);
+    var reserve=Math.max(0,(mob?70:AL)-46*ms)+44, capY=y0+10, tubeL=Math.max(80,(colB-y0-14-10-4-91*ms-reserve-6+26)/2), tw=mob?30:40, travel=tubeL-26, ty0=capY+14, ty1=ty0+tubeL;
+    ctx.strokeStyle="#59636f"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(dx,y0+10); ctx.lineTo(dx,capY+2); ctx.stroke();
+    ctx.save(); ctx.shadowColor="rgba(15,27,45,.12)"; ctx.shadowBlur=6; ctx.shadowOffsetY=2; ctx.fillStyle=X.lg(ctx,dx-tw/2,0,dx+tw/2,0,[[0,"rgba(214,226,240,.85)"],[0.35,"rgba(250,252,255,.9)"],[1,"rgba(196,210,228,.85)"]]); X.rr(ctx,dx-tw/2,ty0,tw,tubeL,6); ctx.fill(); ctx.restore();
+    ctx.strokeStyle="rgba(90,105,125,.55)"; ctx.lineWidth=1; X.rr(ctx,dx-tw/2,ty0,tw,tubeL,6); ctx.stroke();
+    ctx.fillStyle=X.lg(ctx,0,capY,0,capY+16,[[0,"#59616d"],[1,"#2e343d"]]); X.rr(ctx,dx-tw/2-3,capY,tw+6,16,3); ctx.fill();
+    X.T(ctx,cal+" N",dx+tw/2+8,capY+8,{s:mob?13:15,w:800,c:cal>20?C.red:C.ink2,a:"left"});
+    var zy=ty0+12, step=cal<=20?1:5, labS=cal<=20?5:10;
+    for (var v=0;v<=cal+1e-9;v+=step){ var yy=zy+travel*v/cal, big=Math.abs(v/labS-Math.round(v/labS))<1e-6; ctx.strokeStyle="#26303d"; ctx.lineWidth=big?1.5:0.8; ctx.beginPath(); ctx.moveTo(dx+tw/2-(big?11:6),yy); ctx.lineTo(dx+tw/2,yy); ctx.stroke(); if (big) X.T(ctx,F(v,0),dx-tw/2-6,yy,{s:mob?12:13,w:700,c:C.ink2,a:"right"}); }
+    X.T(ctx,"N",dx-tw/2-6,ty0+1,{s:12,w:800,c:C.muted,a:"right"});
+    var e=X.cl(st.ext,0,1.05), iy=zy+travel*e;
+    ctx.strokeStyle="#7a8594"; ctx.lineWidth=1.8; ctx.lineJoin="round"; ctx.beginPath(); ctx.moveTo(dx,ty0+1); var ns=14; for (var i=0;i<=ns*2;i++){ var yy2=ty0+3+(iy-4-ty0-3)*i/(ns*2); ctx.lineTo(dx+(i%2?-1:1)*(tw*0.28)*(i>0&&i<ns*2?1:0),yy2); } ctx.lineTo(dx,iy); ctx.stroke();
+    ctx.fillStyle=C.red; X.rr(ctx,dx-tw/2+2,iy-2.5,tw-4,5,2); ctx.fill();
+    var hy=ty1+10+travel*e; ctx.strokeStyle="#59636f"; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(dx,iy); ctx.lineTo(dx,hy); ctx.stroke();
+    ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(dx,hy+6,6,-Math.PI/2,Math.PI*0.9); ctx.stroke();
+    var ysk=hy+12, top=ysk; ctx.strokeStyle="#59636f"; ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(dx,ysk-2); ctx.lineTo(dx,ysk+4); ctx.stroke(); ysk+=4;
+    for (i=0;i<SET.length;i++) if (used[i]) ysk=disc(ctx,dx,ysk,SET[i],ms,true)+1;
+    st.stack=[dx-26,top,52,ysk-top+6];
+    /* poids : flèche rouge proportionnelle (longueur AL quand P atteint le calibre), appliquée au centre de la charge */
+    var gcy=(top+ysk)/2, pl=P/cal*(mob?70:AL);
+    if (pl>2){ X.arrow(ctx,dx,gcy,dx,gcy+pl,"#ffffff",6.4); X.arrow(ctx,dx,gcy,dx,gcy+pl,C.red,3.6); }
+    ctx.fillStyle=C.red; ctx.beginPath(); ctx.arc(dx,gcy,3.2,0,6.283); ctx.fill();
+    var tipY=gcy+pl; if (tipY<ysk+8) X.T(ctx,"P",dx+20*ms+8,gcy,{s:16,w:800,c:C.red,a:"left",halo:true}); else X.T(ctx,"P",dx+10,tipY-6,{s:16,w:800,c:C.red,a:"left",halo:true});
+    /* valeur lue, accrochée à l'index */
+    X.tag(ctx,"≈ "+X.fx(P,1)+" N",dx+tw/2+12,Math.max(iy,capY+34),{s:mob?12:13,w:800,c:C.red,a:"left",bd:"rgba(200,64,46,.5)",to:[dx+tw/2,iy]});
+    /* ---- graphique P(m) : la Terre et l'astre choisi ---- */
+    var gx0=10+dw+8, gw2=W-10-gx0, gy0=y0-6, gh=mob?Math.round((colB-gy0)*0.5):Math.round((H-10-trayH-gy0)*0.52);
+    X.panel(ctx,gx0,gy0,gw2,gh,""); X.T(ctx,"poids P selon la masse m",gx0+12,gy0+16,{s:fs,w:800,c:C.ink2,a:"left"});
+    var Ax={L:gx0+(mob?34:40),R:gx0+gw2-14,T:gy0+40,B:gy0+gh-26}, ym=P>20?50:20;
+    var G=X.axes(ctx,Ax,{xmax:2,ymax:ym,xs:0.5,ys:ym>20?10:5,xlab:1,ylab:ym>20?10:5,xd:0,yl:"P (N)",xl:"m (kg)",ls:mob?12:13});
+    ctx.save(); ctx.beginPath(); ctx.rect(Ax.L,Ax.T-4,Ax.R-Ax.L,Ax.B-Ax.T+4); ctx.clip();
+    var TE=ASTRES[0], lines=A[0]==="terre"?[TE]:[TE,A];
+    lines.forEach(function(a2){ var sel=a2[0]===A[0]; ctx.strokeStyle=a2[3]; ctx.lineWidth=sel?3.2:2; ctx.globalAlpha=sel?1:0.55; ctx.beginPath(); ctx.moveTo(G.X(0),G.Y(0)); ctx.lineTo(G.X(2),G.Y(2*a2[2])); ctx.stroke(); }); ctx.globalAlpha=1;
+    st.pts.forEach(function(p){ if (p.a!=="terre" && p.a!==A[0]) return; var a2=ASTRES.filter(function(q){ return q[0]===p.a; })[0], age=X.cl((st.t-p.t)*3,0,1); X.ball(ctx,G.X(p.m),G.Y(p.P),5*(1+0.6*(1-age)),a2[3],{stroke:"#fff",lw:1.3,flat:true}); });
+    ctx.restore();
+    var px=G.X(mk), py=G.Y(Math.min(ym,P)); ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(38,48,61,.45)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,Ax.B); ctx.moveTo(px,py); ctx.lineTo(Ax.L,py); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle=A[3]; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(px,py,7,0,6.283); ctx.stroke();
+    lines.forEach(function(a2){ var xe=Math.min(2,ym/a2[2]); X.T(ctx,a2[1],G.X(xe)-6,G.Y(xe*a2[2])+(xe<2?10:-12),{s:fs,w:800,c:a2[3],a:"right",halo:true}); });
+    /* ---- poids sur chaque astre (même masse) : barres cliquables ---- */
+    var bx0=gx0, by0=gy0+gh+8, bwid=gw2, bh2=(mob?colB:H-10-trayH-8)-by0; X.panel(ctx,bx0,by0,bwid,bh2,""); X.T(ctx,mob?"poids sur chaque astre":"même masse, poids sur chaque astre",bx0+12,by0+16,{s:mob?12:14,w:800,c:C.ink2,a:"left"});
+    var rh2=(bh2-(mob?32:44))/5, nameW=mob?58:62, valW=mob?46:58, bl=bx0+14+nameW, br=bx0+bwid-10-valW; st.bars=[];
+    ctx.strokeStyle="rgba(95,107,122,.35)"; ctx.lineWidth=1; ctx.setLineDash([2,3]); ctx.beginPath(); [5,10,15,20].forEach(function(v2){ var gx=Math.round(bl+(br-bl)*v2/20)+0.5; ctx.moveTo(gx,by0+30); ctx.lineTo(gx,by0+bh2-6); }); ctx.stroke(); ctx.setLineDash([]);
+    if (!mob){ X.T(ctx,"10",bl+(br-bl)/2,by0+bh2-1,{s:11,w:700,c:C.muted,b:"bottom"}); X.T(ctx,"20 N",br,by0+bh2-1,{s:11,w:700,c:C.muted,b:"bottom"}); }
+    ASTRES.forEach(function(a2,j){ var yy=by0+30+rh2*(j+0.5), sel=a2[0]===A[0], p2=mk*a2[2], wv=(br-bl)*Math.min(1,p2/20);
+      if (sel){ ctx.fillStyle="rgba(31,95,168,.08)"; X.rr(ctx,bx0+4,yy-rh2/2+1,bwid-8,rh2-2,6); ctx.fill(); }
+      X.ball(ctx,bx0+16,yy,mob?6:7,a2[3]); X.T(ctx,a2[1],bx0+27,yy,{s:mob?12:13,w:800,c:sel?C.ink:C.ink2,a:"left"});
+      ctx.fillStyle="#e5eaf2"; X.rr(ctx,bl,yy-5,br-bl,10,5); ctx.fill(); ctx.fillStyle=a2[3]; X.rr(ctx,bl,yy-5,Math.max(6,wv),10,5); ctx.fill();
+      if (p2>20){ ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.4; [-8,-3].forEach(function(d){ ctx.beginPath(); ctx.moveTo(br+d-3,yy+7); ctx.lineTo(br+d+3,yy-7); ctx.stroke(); }); }
+      X.T(ctx,X.fx(p2,p2<10?2:1)+" N",bx0+bwid-10,yy,{s:mob?12:14,w:800,c:sel?C.red:C.ink2,a:"right"}); st.bars.push([bx0,yy-rh2/2,bwid,rh2]); });
+    /* ---- masses disponibles ---- */
+    var tx0=mob?14:gx0+4, tx1=W-14, ty=H-10-14; st.tray=[]; X.rail(ctx,tx0,tx1,ty,7);
+    SET.forEach(function(g,i){ var x=tx0+(tx1-tx0)*(i+0.5)/SET.length, s2=mob?0.72:0.82, h=mh(g)*s2+3; if (used[i]){ ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle="rgba(60,70,85,.35)"; ctx.lineWidth=1; ctx.strokeRect(x-15*s2,ty-h-1,30*s2,h); ctx.restore(); st.tray.push(null); return; }
+      disc(ctx,x,ty-h+2,g,s2,false); X.T(ctx,g>=1000?"1 kg":g+" g",x,ty-h-10,{s:mob?12:13,w:800,c:C.ink2}); st.tray.push([x-22,ty-h-20,44,h+24]); });
+    if (!mob) X.say(ctx,"clique une masse pour l'accrocher",(tx0+tx1)/2,ty-64,{s:mob?12:13,w:700,c:C.muted,max:tx1-tx0});
+    /* ---- en-tête ---- */
+    var Pt=X.fx(P,P<10?2:1), lieu=A[0]==="terre"?"la Terre":A[0]==="lune"?"la Lune":A[1];
+    X.head(ctx,10,8,W-20,hh,"P = "+Pt+" N",(dm.on&&st.seq>=6?"même masse, autre astre : ":"")+"P = m × g = "+X.fx(mk,3)+" × "+F(A[2],1)+" sur "+lieu,{right:["m = "+X.fx(mk,3)+" kg",C.blue],s:mob?24:28,c:C.red,rs:mob?15:18,ss:14});
+    ro.set(0,X.fx(mk,3)+" kg"); ro.set(1,Pt+" N"); ro.set(2,X.fx(A[2]/9.8,2)+" ×");
+    nt.set("Masse : "+X.fx(mk,3)+" kg sur tous les astres. Poids : P = m × g = "+X.fx(mk,3)+" × "+F(A[2],1)+" = <b>"+Pt+" N</b> sur "+lieu+". Le dynamomètre ("+cal+" N) mesure ce poids ; sur le graphique, la pente de chaque droite est g."+(cal>20?" (Au-delà de 20 N, on prend le dynamomètre de 50 N.)":""),"ok");
   });
 });
 

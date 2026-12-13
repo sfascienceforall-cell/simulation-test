@@ -86,63 +86,195 @@ window.LABC = window.LABC || (function(){
 SFA.sim({
   id:"p4-c10-banc-optique", ch:"c10", tag:"Classique",
   titre:"Banc d'optique : l'image par une lentille convergente",
-  resume:"Déplace l'objet et change la focale : image réelle ou virtuelle, renversée ou droite, agrandie ou réduite.",
-  but:"Glisse l'objet (flèche rouge) le long de l'axe, ou utilise les curseurs. Les trois rayons particuliers construisent l'image. Essaie de cacher la moitié de la lentille. (Échelle verticale agrandie 4,5 fois.)",
-  aRetenir:"Trois rayons particuliers : parallèle à l'axe → passe par le foyer image F′ ; passant par le centre → non dévié ; passant par le foyer objet F → ressort parallèle. Relation de conjugaison : 1/f = 1/p + 1/q ; grandissement γ = −q/p. Objet au-delà de F : image réelle renversée ; entre F et la lentille : image virtuelle, droite, agrandie (loupe).",
-  piege:"L'image ne se forme pas « sur la lentille » mais à la distance q. Cacher la moitié de la lentille ne coupe pas la moitié de l'image : l'image reste entière, mais moins lumineuse. Et si on retire l'écran, l'image réelle existe toujours dans l'air (on ne la voit que si on la reçoit sur un écran ou dans l'œil).",
+  resume:"Un vrai banc d'optique : objet lumineux, lentille convergente et écran sur un rail gradué. L'image n'est nette qu'à une seule position de l'écran.",
+  but:"Glisse l'écran le long du rail jusqu'à ce que l'image soit nette (regarde la vignette « sur l'écran »). Glisse aussi l'objet (vers la lentille, ou vers le haut pour l'agrandir) ou change la distance focale. Les trois rayons particuliers construisent l'image B′ du point B. Essaie de cacher la moitié de la lentille. (Échelle verticale agrandie.)",
+  aRetenir:"Trois rayons particuliers issus de B : parallèle à l'axe → ressort en passant par le foyer image F′ ; passant par le centre optique O → non dévié ; passant par le foyer objet F → ressort parallèle à l'axe. Ils se croisent en B′ : c'est là qu'il faut placer l'écran pour une image nette. Grandissement γ = A′B′ / AB (négatif : image renversée). Objet au-delà de F : image réelle et renversée ; objet entre F et la lentille : image virtuelle, droite et agrandie (loupe), qu'on ne peut pas recevoir sur un écran.",
+  piege:"L'image ne se forme pas « sur la lentille » mais en A′B′ : ailleurs, l'écran reçoit une tache floue. Cacher la moitié de la lentille ne coupe pas la moitié de l'image : l'image reste entière, mais moins lumineuse. Et si on retire l'écran, l'image réelle existe toujours dans l'air. (En Première, la position de l'image se calcule avec la relation de conjugaison.)",
   build:function(k,S){
-    var c = PX.canvas(k, 0.62, 0.85), st = {drag:false, hint:true};
-    var f = k.slider("Distance focale f", 5, 30, 1, 12, "cm");
-    var p = k.slider("Distance objet – lentille p", 3, 85, 1, 30, "cm");
-    var h = k.slider("Hauteur de l'objet", 1, 6, 1, 3, "cm");
-    var mk = k.toggle("Cacher la moitié haute de la lentille", false);
-    var ro = k.readouts(["Distance image q", "Grandissement γ", "Nature de l'image", "Vergence C = 1/f", "Luminosité de l'image"]);
+    var D = LABC, c = k.canvas(520, {studio:true});   /* palette de nuit en mode studio */
+    D.adapt(c, function(w){ return w < 460 ? 10 + 62 + 10 + 286 + 10 + 140 + 10 : 10 + 60 + 10 + 340 + 10 + 140 + 10; });
+    function stop(){ demo.stop(); }
+    function fitR(a, as, b, bs2, lab){ var x = c.ctx; return Math.max(D.tw(x, a, as, 800), D.tw(x, b, bs2, 600)) + D.tw(x, lab, 13, 800) + 80 < c.W; }   /* étiquette de droite de l'en-tête : seulement si elle a la place */
+    var f = k.slider("Distance focale f′", 5, 30, 1, 12, "cm", stop);
+    var p = k.slider("Distance objet – lentille", 3, 42, 1, 30, "cm", stop);
+    var h = k.slider("Hauteur de l'objet AB", 1, 4, 0.5, 3, "cm", stop);
+    var sd = k.slider("Position de l'écran (après la lentille)", 2, 54, 0.5, 20, "cm", stop);
+    var mk = k.toggle("Cacher la moitié haute de la lentille", false, stop);
+    var demo = D.demo(k, function(){ st.dt = 0; f.set(12); h.set(3); mk.set(false); });
+    var ro = k.readouts(["Position de l'image OA′", "Grandissement γ", "Nature de l'image", "Sur l'écran", "Vergence C = 1/f′ (vue en Première)"]);
     var nt = k.note("", "");
-    var XR = 90, sx, sy, X, Y, cy;
-    function setup(){ sx = (c.W - 20) / (2 * XR); sy = sx * 4.5; cy = c.H / 2; X = function(x){ return c.W / 2 + x * sx; }; Y = function(y){ return cy - y * sy; }; }
-    c.pointer(function(type, pt){ setup(); if (type === "down"){ st.drag = Math.abs(pt.x - X(-p.value)) < 40; } if ((type === "down" || type === "drag") && st.drag){ st.hint = false; var v = Math.round(-(pt.x - c.W / 2) / sx); v = Math.max(3, Math.min(85, v)); p.set(v); k.redraw(); } if (type === "up") st.drag = false; });
-    k.draw(function(){
-      setup(); var P = SFA.draw.palette, F = f.value, Pp = p.value, H = h.value, ctx = c.ctx, masked = mk.value;
-      var none = Math.abs(Pp - F) < 1e-9, q = none ? Infinity : F * Pp / (Pp - F), gam = none ? NaN : -q / Pp, Hi = gam * H, real = q > 0;
-      var Hl = (c.H / 2 - 8) / sy;
-      c.clear(); PX.bg(c, "#f4f7fb", "#e2e9f3"); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, c.W, c.H); ctx.clip();
-      S.draw.line(c, 0, cy, c.W, cy, "#c9d1dc", 1.5);
-      for (var t = -80; t <= 80; t += 20){ S.draw.line(c, X(t), cy - 4, X(t), cy + 4, "#8a95a3", 1); if (t) P4.label(c, String(t), X(t), cy + 14, "#8a95a3"); }
-      [-F, F].forEach(function(xf, i){ S.draw.dot(c, X(xf), cy, 4, P.violet); P4.label(c, i ? "F′" : "F", X(xf), cy - 12, P.violet); });
-      ctx.fillStyle = "rgba(120,170,230,.28)"; ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0), Y(Hl)); ctx.quadraticCurveTo(X(0) + 13, cy, X(0), Y(-Hl)); ctx.quadraticCurveTo(X(0) - 13, cy, X(0), Y(Hl)); ctx.closePath(); ctx.fill(); ctx.stroke();
-      SFA.draw.arrow(c, X(0), Y(Hl - 2), X(0), Y(Hl), "#13233a", 3); SFA.draw.arrow(c, X(0), Y(-Hl + 2), X(0), Y(-Hl), "#13233a", 3);
-      if (masked){ ctx.fillStyle = "rgba(95,107,122,.35)"; ctx.fillRect(X(0) - 6, Y(Hl), 12, cy - Y(Hl)); }
-      var T = [-Pp, H], rayCol = ["rgba(180,83,9,.95)", "rgba(46,107,85,.95)", "rgba(30,63,143,.95)"];
-      function seg(x1, y1, x2, y2, col, dash, w){ S.draw.line(c, X(x1), Y(y1), X(x2), Y(y2), col, w || 2, dash); }
-      function ext(x1, y1, x2, y2, L){ var dx = x2 - x1, dy = y2 - y1; return [x2 + dx * L, y2 + dy * L]; }
-      function lensRay(yl, col, w){
-        /* rayon issu du sommet de l'objet qui traverse la lentille à la hauteur yl */
-        seg(T[0], T[1], 0, yl, col, null, w);
-        if (none){ var s2 = (yl - T[1]) / (0 - T[0]); seg(0, yl, XR, yl + s2 * XR, col, null, w); }
-        else if (real){ var far = Math.max(1, (XR + 5) / q); seg(0, yl, q * far, yl + (Hi - yl) * far, col, null, w); }
-        else { var dx = 0 - q, dy = yl - Hi; seg(0, yl, dx * 4, yl + dy * 4, col, null, w); seg(0, yl, q, Hi, col, [4, 4], 1.2); }
-      }
-      if (!masked){
-        /* rayon 1 : parallèle puis par F' ; rayon 2 : par le centre ; rayon 3 : par F puis parallèle */
-        seg(T[0], T[1], 0, H, rayCol[0]); seg(0, H, XR, H - H * XR / F, rayCol[0]);
-        if (!real && !none) seg(0, H, q, Hi, rayCol[0], [4, 4], 1.2);
-        var sl2 = H / (-Pp); seg(T[0], T[1], XR, sl2 * XR, rayCol[1]);
-        if (!real && !none) seg(0, 0, q, Hi, rayCol[1], [4, 4], 1.2);
-        if (!none){ var y3 = -H * F / (Pp - F); if (Math.abs(y3) < Hl){ seg(T[0], T[1], 0, y3, rayCol[2]); seg(0, y3, XR, y3, rayCol[2]); if (!real) seg(0, y3, q, Hi, rayCol[2], [4, 4], 1.2); } }
-      } else {
-        [-0.9, -0.65, -0.4, -0.15].forEach(function(r){ lensRay(r * Math.min(Hl, 14), "rgba(30,63,143,.9)", 1.8); });
-        seg(T[0], T[1], 0, 0, "rgba(46,107,85,.95)");
-        if (!none) seg(0, 0, real ? q * Math.max(1, (XR + 5) / q) : q * -4, real ? Hi * Math.max(1, (XR + 5) / q) : Hi * -4, "rgba(46,107,85,.95)", null);
-      }
-      if (!none && real && Math.abs(q) <= XR){ ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.strokeStyle = "#a3adba"; ctx.lineWidth = 1.2; ctx.fillRect(X(q) - 3, Y(Hl * 0.9), 6, 2 * Hl * 0.9 * sy); ctx.strokeRect(X(q) - 3, Y(Hl * 0.9), 6, 2 * Hl * 0.9 * sy); P4.label(c, "écran", X(q), Y(Hl * 0.9) - 10, "#5f6b7a"); }
-      SFA.draw.arrow(c, X(-Pp), Y(0), X(-Pp), Y(H), P.red, 4); PX.grip(c, X(-Pp), Y(H), P.red, st.hint ? "glisse l'objet" : null, 6);
-      if (!none && Math.abs(q) <= XR){ if (real) SFA.draw.arrow(c, X(q), Y(0), X(q), Y(Hi), P.acc, 4); else { ctx.save(); ctx.setLineDash([5, 4]); SFA.draw.arrow(c, X(q), Y(0), X(q), Y(Hi), "rgba(30,63,143,.6)", 3); ctx.restore(); } }
-      ctx.restore();
-      ro.set(0, none ? "à l'infini" : (real ? S.fmt(q, 1) + " cm" : S.fmt(q, 1) + " cm (côté objet)")); ro.set(1, none ? "—" : S.fmt(gam, 2)); ro.set(3, S.fmt(100 / F, 1) + " δ");
-      ro.set(2, none ? "pas d'image (rayons parallèles)" : (real ? "réelle, renversée" : "virtuelle, droite") + (Math.abs(gam) > 1.005 ? ", agrandie" : Math.abs(gam) < 0.995 ? ", réduite" : ", même taille"));
-      ro.set(4, masked ? "50 %" : "100 %");
-      nt.set(none ? "p = f : l'objet est au foyer, les rayons ressortent parallèles : l'image est « à l'infini »." : Math.abs(q) > XR ? "L'image est trop loin pour tenir dans le schéma (q = " + S.fmt(q, 0) + " cm)." : masked ? "Moitié de la lentille cachée : l'image est TOUJOURS complète, mais deux fois moins lumineuse (moins de rayons)." : "1/f = 1/p + 1/q : 1/" + F + " = 1/" + Pp + " + 1/" + S.fmt(q, 1) + (real ? "." : " (q négatif : image virtuelle, située du même côté que l'objet)."), "");
+    var st = {T:0, dt:0, drag:null, hint:true}, G = null;
+    var RL = 90, RMIN = 46, RMAX = 146, LR = 4, DL = 6, C1 = "#b45309", C2 = "#0f7a5c", C3 = "#1a5fa8";
+    /* démo : on cherche la position nette de l'écran, puis on rapproche l'objet, puis on passe en loupe */
+    var TRK = [[0, 30, 20, 3], [1.6, 30, 8, 3], [3.9, 30, 34, 3], [5.9, 30, 20, 3], [8.6, 30, 20, 3], [10.2, 18, 20, 3], [12.4, 18, 36, 3], [15, 18, 36, 3], [16.6, 7, 36, 1.5], [20.6, 7, 36, 1.5], [22.2, 30, 20, 3], [23, 30, 20, 3]];
+    function track(t){ t = t % TRK[TRK.length - 1][0]; for (var i = 1; i < TRK.length; i++) if (t <= TRK[i][0]){ var a = TRK[i - 1], b = TRK[i], u = D.ease((t - a[0]) / (b[0] - a[0])); return [D.lerp(a[1], b[1], u), D.lerp(a[2], b[2], u), D.lerp(a[3], b[3], u)]; } return [30, 20, 3]; }
+    function optics(){ var F = f.value, P = p.value, inf = Math.abs(P - F) < 1e-9, q = inf ? Infinity : F * P / (P - F), g = inf ? NaN : -q / P; return {F:F, P:P, H:h.value, q:q, g:g, inf:inf, real:!inf && q > 0}; }
+    function geom(){
+      var W = c.W, mob = W < 460, ch = mob ? 62 : 60, by = 10 + ch + 10, bh = mob ? 286 : 340, sx = (W - 20 - 32) / (RMAX - RMIN), x0 = 10 + 16;
+      var railY = by + bh - (mob ? 40 : 44), axY0 = by + 30 + (railY - 16 - by - 30) / 2, vs0 = (axY0 - by - 34) / (LR + 0.3);
+      /* échelle verticale adaptée : l'objet et l'image (dans le cadre) tiennent entre le haut de la carte et le banc gradué */
+      var o = optics(), up = Math.max(LR, o.H), dn = LR, cap = 3.2 * LR;
+      if (o.real && RL + o.q <= RMAX) dn = Math.max(dn, Math.min(cap, Math.abs(o.g * o.H)));
+      if (!o.real && !o.inf && RL + o.q >= RMIN) up = Math.max(up, Math.min(cap, o.g * o.H));
+      var top = by + 40, bot = railY - 12, vs = Math.min(vs0, (bot - top) / (up + dn + 0.6)), axY = D.clamp(axY0, top + (up + 0.3) * vs, bot - (dn + 0.3) * vs);
+      return {W:W, H:c.H, mob:mob, ch:ch, by:by, bh:bh, sx:sx, x0:x0, railY:railY, axY:axY, vs:vs, cap:cap, X:function(r){ return x0 + (r - RMIN) * sx; }, Y:function(y){ return axY - y * vs; }};
+    }
+    c.pointer(function(type, pt){
+      if (!G) return;
+      var o = optics(), xo = G.X(RL - o.P), xs = G.X(RL + sd.value);
+      var onO = Math.abs(pt.x - xo) < 18 && pt.y > G.Y(o.H) - 18 && pt.y < G.railY + 10, onS = Math.abs(pt.x - xs) < 18 && pt.y > G.Y(LR) - 10 && pt.y < G.railY + 14;
+      if (type === "move"){ c.cv.style.cursor = onO || onS ? "grab" : "default"; return; }
+      if (type === "down"){ st.drag = onS ? "s" : onO ? "o" : null; if (st.drag){ demo.stop(); st.hint = false; } }
+      if ((type === "down" || type === "drag") && st.drag){
+        var r = (pt.x - G.x0) / G.sx + RMIN;
+        if (st.drag === "o"){ p.set(Math.round(D.clamp(RL - r, 3, 42))); var hy = (G.axY - pt.y) / G.vs; if (pt.y < G.axY - 6) h.set(Math.round(D.clamp(hy, 1, 4) * 2) / 2); }
+        else { var d = Math.round(D.clamp(r - RL, 2, 54) * 2) / 2, o2 = optics(); if (o2.real && Math.abs(d - o2.q) < 0.9) d = Math.round(o2.q * 2) / 2; sd.set(d); }
+        render(); }
+      if (type === "up") st.drag = null;
     });
+    /* lettre F tracée en traits : hauteur hh, centrée sur (x, y) ; inv : renversée (rotation de 180°) */
+    /* flèche lumineuse (l'objet AB) : hauteur hh, centrée sur (x, y) ; inv : renversée */
+    function glyphA(ctx, x, y, hh, inv, col, lw){
+      var sg = inv ? 1 : -1, y0 = y - sg * hh / 2, y1 = y + sg * hh / 2, hs = Math.max(6, hh * 0.22);
+      ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1 - sg * hs * 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - hs * 0.6, y1 - sg * hs); ctx.lineTo(x + hs * 0.6, y1 - sg * hs); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    var hasF = (function(){ try { return "filter" in document.createElement("canvas").getContext("2d"); } catch (e){ return false; } })();
+    function render(){
+      var ctx = c.ctx; G = geom(); var W = G.W, H = G.H, mob = G.mob, X = G.X, Y = G.Y, o = optics(), i, d = sd.value, masked = mk.value;
+      var spot = o.real ? DL * Math.abs(d - o.q) / o.q : NaN, sharp = o.real && spot <= 0.15, Hi = o.real ? o.g * o.H : NaN;
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- le banc ---- */
+      D.card(ctx, 10, G.by, W - 20, G.bh, {fill:"rgba(255,255,255,.9)"});
+      var xL = X(RL), xA = X(RL - o.P), xS = X(RL + d), ax = G.axY;
+      ctx.save(); ctx.beginPath(); ctx.rect(10, G.by, W - 20, G.railY - 3 - G.by); ctx.clip();
+      D.line(ctx, [[X(0) - 8, ax], [X(RMAX) + 8, ax]], "rgba(95,107,122,.5)", 1, [6, 4]);
+      /* foyers */
+      [[-o.F, "F"], [o.F, "F′"]].forEach(function(q){ var xf = X(RL + q[0]); D.ball(ctx, xf, ax, 3.6, "#6236c4"); });
+      /* rayons particuliers depuis B */
+      var Bx = RL - o.P, By = o.H, xEnd = RL + d;   /* l'écran arrête la lumière */
+      function seg(r1, y1, r2, y2, col, w, dash){ D.line(ctx, [[X(r1), Y(y1)], [X(r2), Y(y2)]], col, w || 2, dash); }
+      function out(yl, col){   /* rayon sortant de la lentille à la hauteur yl : vers B′ réel, ou en s'écartant depuis B′ virtuel */
+        if (o.inf){ seg(RL, yl, xEnd, yl - By / o.P * (xEnd - RL), col, 2.2); return; }
+        var slope = (o.g * o.H - yl) / o.q;
+        seg(RL, yl, xEnd, yl + slope * (xEnd - RL), col, 2.2);
+        if (!o.real) seg(RL, yl, RL + o.q, o.g * o.H, col, 1.3, [4, 4]);
+      }
+      var rays = [];
+      if (!masked){
+        rays.push([By, C1]); rays.push([0, C2]);
+        if (!o.inf){ var y3 = -By * o.F / (o.P - o.F); if (Math.abs(y3) <= LR) rays.push([y3, C3]); }
+      } else { rays.push([-0.25 * LR, C3]); rays.push([-0.55 * LR, C3]); rays.push([-0.85 * LR, C3]); rays.push([0, C2]); }
+      rays.forEach(function(r){ seg(Bx, By, RL, r[0], r[1], 2.2); out(r[0], r[1]); });
+      if (masked){ /* rayons arrêtés par le cache */ [0.4, 0.75].forEach(function(u){ seg(Bx, By, RL, u * LR, "rgba(95,107,122,.5)", 1.4, [3, 3]); }); }
+      /* image dans l'air (fantôme) si l'écran n'est pas dessus */
+      var lateB = null;
+      if (o.real && RL + o.q <= RMAX + 4 && Math.abs(Hi) <= G.cap){ ctx.save(); ctx.globalAlpha = sharp ? 0 : 0.45; D.arrow(ctx, X(RL + o.q), ax, X(RL + o.q), Y(Hi), D.RED, 3, 11, [5, 4]); ctx.restore(); if (!sharp) D.T(ctx, "B′", X(RL + o.q) + 9, Y(Hi), {s:12, w:800, c:D.RED, a:"left", halo:"#ffffff"}); }
+      if (!o.real && !o.inf && o.g * o.H <= G.cap && RL + o.q >= RMIN){ ctx.save(); ctx.globalAlpha = 0.55; D.arrow(ctx, X(RL + o.q), ax, X(RL + o.q), Y(o.g * o.H), D.RED, 3, 11, [5, 4]); ctx.restore(); lateB = [X(RL + o.q) - 8, Y(o.g * o.H) + 2]; }
+      /* image hors du cadre : repère au bord */
+      var lateTag = null;
+      var outTxt = null, outX = 0, outA = "left";
+      if (o.real && RL + o.q > RMAX){ outTxt = "image à " + S.fmt(o.q, 0) + " cm →"; outX = W - 18; outA = "right"; }
+      else if (!o.real && !o.inf && RL + o.q < RMIN){ outTxt = "← image virtuelle à " + S.fmt(-o.q, 0) + " cm"; outX = 22; }
+      else if (!o.inf && Math.abs(o.g * o.H) > G.cap){ outTxt = "image plus grande que le cadre"; outX = o.real ? W - 18 : 22; outA = o.real ? "right" : "left"; }
+      if (outTxt) lateTag = [outTxt, outX, o.real ? ax + 40 : G.railY - 24, outA];
+      /* impulsions de lumière le long du rayon par O */
+      var u = (st.T * 0.5) % 1, sl2 = -By / (RL - Bx), xp = Bx + (xEnd - Bx) * u; D.glow(ctx, X(xp), Y(By + sl2 * (xp - Bx)), 8, "#ffd27a", 0.9);
+      ctx.restore();
+      /* rail gradué */
+      var ry = G.railY;
+      ctx.fillStyle = D.lin(ctx, 0, ry, 0, ry + 14, [[0, "#e7ebf0"], [0.45, "#b9c2cc"], [1, "#8792a0"]]); D.rr(ctx, X(RMIN) - 6, ry, X(RMAX) - X(RMIN) + 12, 14, 4); ctx.fill();
+      ctx.strokeStyle = "rgba(19,35,58,.55)"; ctx.lineWidth = 1; ctx.beginPath();
+      for (i = RMIN; i <= RMAX; i += (mob ? 1 : 1)){ var tl = i % 10 === 0 ? 7 : i % 5 === 0 ? 5 : 3; ctx.moveTo(Math.round(X(i)) + 0.5, ry); ctx.lineTo(Math.round(X(i)) + 0.5, ry + tl); } ctx.stroke();
+      for (i = 50; i <= 140; i += (mob ? 20 : 10)) D.T(ctx, String(i), X(i), ry + 23, {s:11, w:700, c:D.MUT});
+      if (!mob) D.T(ctx, "cm", X(RMAX) + 6, ry + 23, {s:11, w:700, c:D.MUT, a:"right"});
+      
+      function rider(x, top){ ctx.fillStyle = D.lin(ctx, x - 2, 0, x + 2, 0, [[0, "#6d7884"], [0.5, "#c9d0d8"], [1, "#5b6570"]]); ctx.fillRect(x - 2, top, 4, ry - top); D.box(ctx, x - 11, ry - 7, 22, 12, "#3a4656", 3); }
+      /* objet lumineux : lanterne + flèche AB */
+      rider(xA, Y(0) + 2);
+      /* boîtier de lampe (aérations, câble) qui éclaire une plaque où est découpée la flèche AB */
+      var lbH = Math.max(40, o.H * G.vs + 16), lbW = mob ? 22 : 28, lbx = Math.max(12, xA - 7 - lbW), lby = ax - o.H * G.vs / 2 - lbH / 2;
+      ctx.fillStyle = D.lin(ctx, lbx + lbW / 2 - 2, 0, lbx + lbW / 2 + 2, 0, [[0, "#6d7884"], [0.5, "#c9d0d8"], [1, "#5b6570"]]); ctx.fillRect(lbx + lbW / 2 - 2, lby + lbH, 4, ry - lby - lbH); D.box(ctx, lbx + lbW / 2 - 11, ry - 7, 22, 12, "#3a4656", 3);
+      D.box(ctx, lbx, lby, lbW, lbH, "#cfd5dd", 6);
+      ctx.strokeStyle = "rgba(19,35,58,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (var vv = 0; vv < 4; vv++){ ctx.moveTo(lbx + 7, lby + 9 + vv * 6); ctx.lineTo(lbx + lbW - 7, lby + 9 + vv * 6); } ctx.stroke();
+      D.glow(ctx, xA - 3, ax - o.H * G.vs / 2, o.H * G.vs * 0.7 + 10, "#ffe9a8", 0.55);
+      ctx.fillStyle = "rgba(255,248,225,.75)"; ctx.fillRect(xA - 4, Y(o.H) - 4, 5, o.H * G.vs + 8); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 1; ctx.strokeRect(xA - 4, Y(o.H) - 4, 5, o.H * G.vs + 8);
+      D.arrow(ctx, xA, ax, xA, Y(o.H), "#e0861a", 4, 12); D.ball(ctx, xA, ax, 3.5, "#e0861a");
+      D.T(ctx, "B", xA + 9, Y(o.H) - 10, {s:12, w:800, c:D.RED, a:"left", halo:"#ffffff"});
+      /* lentille */
+      rider(xL, Y(-LR) + 2);
+      ctx.fillStyle = D.lin(ctx, xL - 9, 0, xL + 9, 0, [[0, "rgba(150,195,235,.55)"], [0.5, "rgba(225,240,252,.85)"], [1, "rgba(130,180,225,.55)"]]); ctx.strokeStyle = "#2c4a6a"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xL, Y(LR)); ctx.quadraticCurveTo(xL + 15, ax, xL, Y(-LR)); ctx.quadraticCurveTo(xL - 15, ax, xL, Y(LR)); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (masked){ ctx.fillStyle = "#3a4656"; D.rr(ctx, xL - 8, Y(LR) - 2, 16, Y(0) - Y(LR) + 2, 3); ctx.fill(); D.T(ctx, "cache", xL - 12, Y(LR * 0.85), {s:11, w:800, c:D.MUT, a:"right", halo:"#ffffff", hw:4}); }
+      /* écran */
+      var sH = LR - 0.4, sHd = Math.max(sH, o.real && RL + o.q <= RMAX ? Math.min(G.cap, Math.abs(Hi)) + 0.5 : 0);
+      rider(xS, Y(-sHd) + 2);
+      ctx.fillStyle = D.lin(ctx, xS - 4, 0, xS + 5, 0, [[0, "#f4f6f8"], [1, "#c3cad3"]]); D.rr(ctx, xS - 3, Y(sH), 7, Y(-sHd) - Y(sH), 2); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.4)"; ctx.lineWidth = 1; ctx.stroke();
+      if (o.real && sharp) D.arrow(ctx, xS - 1, ax, xS - 1, Y(D.clamp(Hi, -sHd + 0.3, sH - 0.3)), D.RED, 4, 11);
+      /* rangée d'étiquettes en haut de la carte : lentille, puis écran (décalé s'il touche) */
+      var lt = "lentille f′ = " + S.fmt(o.F, 0) + " cm", lhw = D.tw(ctx, lt, 11, 800) / 2, lxc = D.clamp(xL, 22 + lhw, W - 22 - lhw), ehw = D.tw(ctx, "écran", 11, 800) / 2, exc = Math.max(xS, lxc + lhw + ehw + 10);
+      if (exc + ehw > W - 18) exc = Math.min(xS, lxc - lhw - ehw - 10);
+      D.T(ctx, lt, lxc, G.by + 16, {s:11, w:800, c:"#2c4a6a", halo:"#ffffff"}); D.T(ctx, "écran", exc, G.by + 16, {s:11, w:800, c:D.INK, halo:"#ffffff"});
+      /* étiquettes sous l'axe, sur deux rangées si elles se touchent */
+      var labs = [[xA, "A", D.RED], [X(RL - o.F), "F", "#6236c4"], [xL, "O", D.INK], [X(RL + o.F), "F′", "#6236c4"]].sort(function(u, v){ return u[0] - v[0]; }), lastX = [-1e9, -1e9];
+      labs.forEach(function(q){ var w2 = D.tw(ctx, q[1], 12, 800) / 2 + 3, row = q[0] - w2 < lastX[0] ? (q[0] - w2 < lastX[1] ? 2 : 1) : 0; if (row === 2) row = 1; var lx2 = q[0] + (row === 0 ? 0 : 0); lastX[row] = q[0] + w2 + 2;
+        D.T(ctx, q[1], lx2 + (q[1] === "O" ? 8 : 0), ax + 14 + row * 15, {s:12, w:800, c:q[2], halo:"rgba(255,255,255,.95)", hw:4}); });
+      if (lateB) D.T(ctx, "B′", lateB[0], lateB[1], {s:12, w:800, c:D.RED, a:"right", halo:"#ffffff", hw:4});
+      if (lateTag) D.tag(ctx, lateTag[0], lateTag[1], lateTag[2], {s:11, c:D.RED, a:lateTag[3]});
+      if (st.hint && !demo.on && !(lateTag && !o.real)) D.tag(ctx, "glisse l'écran", D.clamp(xS, 60, W - 60), G.by + 36, {s:11, c:D.MUT});
+      /* ---- vignette : ce que montre l'écran ---- */
+      var iy = G.by + G.bh + 10, ih = H - iy - 10;
+      D.card(ctx, 10, iy, W - 20, ih);
+      var sw = ih - 24, sxx = 22, syy = iy + 12, VIEW = 6;
+      D.raw(ctx, function(){
+        ctx.save(); D.rr(ctx, sxx, syy, sw, sw, 6); ctx.clip();
+        ctx.fillStyle = D.lin(ctx, 0, syy, 0, syy + sw, [[0, "#3b4350"], [1, "#2a313b"]]); ctx.fillRect(sxx, syy, sw, sw);
+        var pxcm = sw / VIEW, lum = masked ? 0.5 : 1;
+        if (o.real){
+          var gh = Math.abs(Hi) * pxcm, bl = spot * pxcm / 3, a = lum * D.clamp(gh / (gh + 1.2 * bl), 0.3, 1), cx = sxx + sw / 2, cy = syy + sw / 2;
+          var lw = Math.max(2.5, gh * 0.15);
+          if (bl > 0.6){ var Rp = D.clamp((gh + spot * pxcm) / 2, 10, sw * 0.7); ctx.fillStyle = D.rad(ctx, cx, cy, 0, Rp, [[0, "rgba(255,241,194," + (0.42 * lum) + ")"], [0.6, "rgba(255,241,194," + (0.22 * lum) + ")"], [1, "rgba(255,241,194,0)"]]); ctx.fillRect(sxx, syy, sw, sw); }
+          if (bl > 0.6 && hasF){ ctx.filter = "blur(" + Math.min(26, bl).toFixed(1) + "px)"; }
+          ctx.globalAlpha = Math.max(0.12, a); glyphA(ctx, cx, cy, gh, true, "#fff1c2", lw);
+          if (bl > 0.6 && !hasF){ for (var j = 0; j < 10; j++){ var an = j / 10 * 6.2832; ctx.globalAlpha = Math.max(0.05, a) / 4; glyphA(ctx, cx + Math.cos(an) * bl, cy + Math.sin(an) * bl, gh, true, "#fff1c2", lw); } }
+          ctx.filter = "none"; ctx.globalAlpha = 1;
+        } else { ctx.fillStyle = "rgba(255,241,194," + (0.18 * lum) + ")"; ctx.fillRect(sxx, syy, sw, sw); }
+        ctx.restore(); D.rr(ctx, sxx + 0.5, syy + 0.5, sw - 1, sw - 1, 6); ctx.strokeStyle = "rgba(150,165,185,.5)"; ctx.lineWidth = 1; ctx.stroke();
+      });
+      var tx = sxx + sw + 16, l1, l2, l3, col1;
+      if (o.inf){ l1 = "aucune image"; l2 = "objet au foyer F : rayons parallèles"; l3 = "l'écran reçoit une lumière diffuse"; col1 = D.MUT; }
+      else if (!o.real){ l1 = "rien de net"; l2 = "objet entre F et la lentille"; l3 = mob ? "regarde à travers la lentille" : "image virtuelle : regarde à travers la lentille"; col1 = "#a85d00"; }
+      else if (sharp){ l1 = "image nette"; l2 = "renversée, " + (Math.abs(o.g) > 1.005 ? "agrandie" : Math.abs(o.g) < 0.995 ? "réduite" : "même taille") + (masked ? ", moins lumineuse" : ""); l3 = "A′B′ = " + S.fmt(Math.abs(Hi), 1) + " cm · écran à " + S.fmt(d, 1) + " cm"; col1 = D.GREEN; }
+      else { l1 = "image floue"; l2 = "tache de flou de " + S.fmt(spot * 10, 0) + " mm"; l3 = o.q > 70 ? "image nette au-delà du banc" : d < o.q ? "éloigne l'écran de la lentille" : "rapproche l'écran de la lentille"; col1 = D.RED; }
+      D.T(ctx, "sur l'écran", tx, iy + 20, {s:11, w:800, c:D.MUT, a:"left"});
+      D.T(ctx, l1, tx, iy + 44, {s:mob ? 17 : 20, w:800, c:col1, a:"left"});
+      D.T(ctx, l2, tx, iy + 70, {s:mob ? 11 : 12, w:700, c:D.INK, a:"left"});
+      D.T(ctx, l3, tx, iy + 90, {s:mob ? 11 : 12, w:600, c:D.MUT, a:"left"});
+      /* légende des rayons (ordinateur) */
+      if (!mob){ var lx = W - 156, ly = iy + 30; [[C1, "parallèle → par F′"], [C2, "par O : non dévié"], [C3, "par F → parallèle"]].forEach(function(q, j){ D.line(ctx, [[lx, ly + j * 22], [lx + 20, ly + j * 22]], q[0], 2.4); D.T(ctx, q[1], lx + 26, ly + j * 22, {s:11, w:700, c:D.MUT, a:"left"}); }); }
+      /* ---- carte du haut ---- */
+      var big = o.inf ? "image à l'infini" : !o.real ? "image virtuelle (loupe)" : sharp ? "image nette sur l'écran" : "image floue sur l'écran";
+      var small = o.inf ? "OA = −" + S.fmt(o.P, 0) + " cm = −f′ : pas d'image" : "OA = −" + S.fmt(o.P, 0) + " cm · OA′ = " + S.fmt(o.q, 1) + " cm · γ = " + S.fmt(o.g, 2);
+      D.head(ctx, 10, 10, W - 20, G.ch, big, small, {bs:mob ? 19 : 24, ss:mob ? 11.5 : 13, c:o.real && sharp ? D.INK : D.INK});
+      if (!mob && fitR(big, 24, small, 13, "réelle, renversée")) D.T(ctx, o.inf ? "rayons parallèles" : o.real ? "réelle, renversée" : "droite, agrandie", W - 26, 10 + G.ch / 2, {s:13, w:800, a:"right", c:o.real && sharp ? D.GREEN : o.real ? D.MUT : "#a85d00"});
+      ro.set(0, o.inf ? "à l'infini" : S.fmt(o.q, 1) + " cm" + (o.real ? "" : " (du côté de l'objet)"));
+      ro.set(1, o.inf ? "—" : S.fmt(o.g, 2));
+      ro.set(2, o.inf ? "pas d'image (rayons parallèles)" : (o.real ? "réelle, renversée" : "virtuelle, droite") + (Math.abs(o.g) > 1.005 ? ", agrandie" : Math.abs(o.g) < 0.995 ? ", réduite" : ", même taille"));
+      ro.set(3, !o.real ? "rien de net" : sharp ? "nette" + (masked ? " (moins lumineuse)" : "") : "floue (tache " + S.fmt(spot * 10, 0) + " mm)");
+      ro.set(4, S.fmt(100 / o.F, 1) + " δ");
+      nt.set(o.inf ? "Objet au foyer objet F : les rayons ressortent parallèles, ils ne se croisent jamais. Pas d'image sur l'écran."
+        : !o.real ? "L'objet est entre F et la lentille : les rayons ressortent en s'écartant. Leurs prolongements (pointillés) se croisent en une image virtuelle, droite et agrandie, qu'on voit en regardant à travers la lentille : c'est la loupe (vue en Première)."
+        : sharp ? "Les trois rayons se croisent en B′, exactement sur l'écran : image nette, " + (masked ? "entière même avec la moitié de la lentille cachée (moins de lumière seulement)." : "renversée, A′B′ = " + S.fmt(Math.abs(Hi), 1) + " cm pour AB = " + S.fmt(o.H, 1) + " cm (γ = " + S.fmt(o.g, 2) + ").")
+        : "Les rayons se croisent en B′ à " + S.fmt(o.q, 1) + " cm de la lentille, mais l'écran est à " + S.fmt(d, 1) + " cm : chaque point de l'objet donne une tache. " + (o.q > 70 ? "Ici l'image nette est au-delà du bout du banc : éloigne l'objet." : "Déplace l'écran jusqu'à B′."), o.real && !sharp ? "warn" : "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt; var q = track(st.dt); p.set(Math.round(q[0])); sd.set(Math.round(q[1] * 2) / 2); h.set(Math.round(q[2] * 2) / 2); }
+      render();
+    });
+    lp.play();
   }
 });
 
@@ -393,62 +525,157 @@ SFA.sim({
 SFA.sim({
   id:"p4-c10-sthenope-lentille", ch:"c10", tag:"Comparaison",
   titre:"Sténopé ou lentille : netteté et lumière",
-  resume:"Un trou d'épingle est net mais sombre ; une lentille est lumineuse mais n'est nette qu'à la bonne distance.",
-  but:"Règle le diamètre du sténopé, l'ouverture de la lentille (f = 50 mm) et la distance de mise au point, puis déplace l'objet (curseur ou clic sur le graphique). Compare les deux images obtenues sur le capteur.",
-  aRetenir:"Sténopé : un point de l'objet donne une tache de diamètre ≈ celui du trou, à toute distance (netteté partout, mais très peu de lumière). Lentille : un point donne un point sur le capteur, mais seulement pour la distance de mise au point ; ailleurs, tache de flou. Plus l'ouverture est grande, plus il y a de lumière et moins la profondeur de champ est grande.",
-  piege:"Un grand trou de sténopé donne une image floue, pas plus lumineuse « utilement ». Et une lentille grande ouverte n'est nette que dans une plage étroite de distances (faible profondeur de champ). (Optique géométrique : la diffraction est négligée.)",
+  resume:"Deux bancs côte à côte : une bougie, un trou d'épingle (sténopé) ou une lentille, et un écran. Le sténopé est net à toute distance mais sombre ; la lentille est lumineuse mais n'est nette qu'à la bonne distance.",
+  but:"Glisse l'écran (les deux écrans bougent ensemble) ou la bougie, et compare les deux images renversées dans les vignettes du bas. Règle le diamètre du sténopé et l'ouverture de la lentille (distance focale f′ = 10 cm) : regarde la netteté et la luminosité. (Échelle verticale agrandie.)",
+  aRetenir:"Sténopé : la lumière passe en ligne droite par le trou ; chaque point de la bougie donne sur l'écran une petite tache de diamètre « trou × (1 + distance trou–écran / distance bougie–trou) », proche de la taille du trou, quelle que soit la position de l'écran (image nette partout, renversée, mais très peu lumineuse). Lentille : chaque point donne un point, mais seulement si l'écran est à la bonne distance ; ailleurs, une tache floue. Elle capte beaucoup plus de lumière : (ouverture / diamètre du trou)² fois plus.",
+  piege:"Agrandir le trou du sténopé rend l'image plus lumineuse, mais aussi plus floue : les taches grossissent. Et une lentille grande ouverte n'est nette que dans une plage étroite de positions de l'écran. (Optique géométrique : la diffraction par le très petit trou est négligée ; tache jugée nette en dessous de 2 mm.)",
   build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.5, 0.72), g1 = PX.canvas(k, 0.48, 0.66), f = 50, A0 = {};
-    var A = k.slider("Ouverture de la lentille", 2, 25, 1, 12, "mm");
-    var a = k.slider("Diamètre du sténopé", 0.1, 3, 0.1, 1, "mm");
-    var p0 = k.slider("Mise au point de la lentille", 0.5, 10, 0.5, 2, "m");
-    var po = k.slider("Distance de l'objet", 0.3, 10, 0.1, 5, "m");
-    var ro = k.readouts(["Flou du sténopé", "Flou de la lentille", "Lumière lentille / sténopé", "Lentille nette (< 0,15 mm) de… à…"]);
+    var D = LABC, c = k.canvas(520, {studio:true});   /* palette de nuit en mode studio */
+    D.adapt(c, function(w){ return w < 460 ? 10 + 62 + 10 + 2 * 150 + 8 + 10 + 176 + 10 : 10 + 60 + 10 + 2 * 210 + 8 + 10; });
+    function stop(){ demo.stop(); }
+    var A = k.slider("Ouverture de la lentille", 2, 25, 1, 12, "mm", stop);
+    var a = k.slider("Diamètre du sténopé", 0.1, 3, 0.1, 1, "mm", stop);
+    var dd = k.slider("Distance trou (ou lentille) – écran", 5, 30, 0.5, 15, "cm", stop);
+    var po = k.slider("Distance bougie – trou (ou lentille)", 15, 45, 1, 30, "cm", stop);
+    var demo = D.demo(k, function(){ st.dt = 0; A.set(12); po.set(30); });
+    var ro = k.readouts(["Tache du sténopé", "Tache de la lentille", "Lumière lentille / sténopé", "Écran net (lentille) à"]);
     var nt = k.note("", "");
-    g1.pointer(function(type, p){ if (type === "up" || type === "move" || !A0.ax) return; po.set(Math.max(0.3, Math.min(10, Math.round(A0.ax.ix(p.x) * 10) / 10))); k.redraw(); });
-    var hasF = (function(){ try { return "filter" in document.createElement("canvas").getContext("2d"); } catch (e){ return false; } })();
-    var off = document.createElement("canvas");
-    function pattern(w, h){
-      off.width = w; off.height = h; var o = off.getContext("2d");
-      o.fillStyle = "#101826"; o.fillRect(0, 0, w, h);
-      o.fillStyle = "#ffe9a8"; o.font = "800 " + Math.round(h * 0.42) + "px Mulish, Arial, sans-serif"; o.textAlign = "center"; o.textBaseline = "middle"; o.fillText("SFA", w / 2, h * 0.38);
-      o.fillStyle = "#e0562f"; o.fillRect(w * 0.12, h * 0.68, w * 0.18, h * 0.08); o.fillStyle = "#3ec28f"; o.fillRect(w * 0.41, h * 0.68, w * 0.18, h * 0.08); o.fillStyle = "#5aa0ff"; o.fillRect(w * 0.70, h * 0.68, w * 0.18, h * 0.08);
-      o.strokeStyle = "#cfd8e6"; o.lineWidth = 1.5; for (var i = 0; i < 9; i++){ o.beginPath(); o.moveTo(w * (0.12 + i * 0.095), h * 0.84); o.lineTo(w * (0.12 + i * 0.095), h * (i % 2 ? 0.9 : 0.94)); o.stroke(); }
+    var st = {T:0, dt:0, drag:null, hint:true}, G = null, F = 10, HO = 5, NET = 2;
+    /* démo : l'écran se promène (la lentille devient floue, pas le sténopé), puis le trou grossit */
+    var TRK = [[0, 15, 1], [3, 15, 1], [5.4, 30, 1], [8.4, 8, 1], [10.4, 15, 1], [11.4, 15, 1], [13.6, 15, 3], [15.8, 15, 3], [17.8, 15, 0.2], [20.6, 15, 0.2], [21.8, 15, 1], [22.4, 15, 1]];
+    function track(t){ t = t % TRK[TRK.length - 1][0]; for (var i = 1; i < TRK.length; i++) if (t <= TRK[i][0]){ var u = D.ease((t - TRK[i - 1][0]) / (TRK[i][0] - TRK[i - 1][0])); return [D.lerp(TRK[i - 1][1], TRK[i][1], u), D.lerp(TRK[i - 1][2], TRK[i][2], u)]; } return [15, 1]; }
+    function model(){ var P = po.value, d = dd.value, q = F * P / (P - F); return {P:P, d:d, q:q, hi:HO * d / P, sp:a.value * (P + d) / P, sl:A.value * Math.abs(d - q) / q, rel:Math.pow(A.value / a.value, 2)}; }
+    function geom(){
+      var W = c.W, mob = W < 460, ch = mob ? 62 : 60, rh = mob ? 150 : 210, r0 = 10 + ch + 10, ins = mob ? 0 : 168, bw = W - 20 - (mob ? 0 : ins + 10), sx = (bw - 34) / 79, x0 = 10 + 18;
+      return {W:W, H:c.H, mob:mob, ch:ch, rh:rh, ins:ins, bw:bw, rows:[r0, r0 + rh + 8], sx:sx, X:function(x){ return x0 + (x + 47) * sx; }, iy:r0 + 2 * rh + 8 + 10};
     }
-    function blurImg(x, y, w, h, sigma, bright){
-      var ctx = c.ctx; ctx.save(); ctx.beginPath(); PX.rr(ctx, x, y, w, h, 8); ctx.clip();
-      ctx.fillStyle = "#0b111c"; ctx.fillRect(x, y, w, h);
-      pattern(Math.round(w), Math.round(h)); ctx.globalAlpha = bright;
-      if (hasF){ ctx.filter = "blur(" + sigma.toFixed(2) + "px)"; ctx.drawImage(off, x, y, w, h); ctx.filter = "none"; }
-      else { var n = sigma < 0.6 ? 1 : 12; for (var i = 0; i < n; i++){ var an = i / n * 6.2832; ctx.globalAlpha = bright / (n > 1 ? n / 2.2 : 1); ctx.drawImage(off, x + Math.cos(an) * sigma * 1.5, y + Math.sin(an) * sigma * 1.5, w, h); } }
-      ctx.restore(); ctx.save(); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 3; PX.rr(ctx, x, y, w, h, 8); ctx.stroke(); ctx.restore();
-    }
-    k.draw(function(){
-      var d = 1 / (1 / f - 1 / (p0.value * 1000)), Ap = A.value, ap = a.value;
-      var lens = function(pm){ var q = 1 / (1 / f - 1 / (pm * 1000)); return Ap * Math.abs(d - q) / q; };
-      var pin = function(pm){ return ap * (1 + d / (pm * 1000)); };
-      var bp = pin(po.value), bl = lens(po.value), ph = PX.phone(c), pw = (c.W - 36) / 2, phh = Math.min(c.H - 66, pw * 0.72), pxmm = pw / 9;
-      c.clear(); PX.bg(c, "#f4f6fa", "#e6ebf3");
-      var rel = Math.pow(ap / Ap, 2), brP = Math.min(1, 0.2 + 0.8 * Math.pow(Math.min(1, rel), 0.3));
-      [[12, "Sténopé", bp, brP, P.red, "lumière : × " + S.fmt(Math.min(1, rel), 3).replace(/0+$/, "")], [24 + pw, "Lentille", bl, 1, P.acc, "lumière : × 1"]].forEach(function(q, j){
-        var x = j ? 24 + pw : 12;
-        blurImg(x, 28, pw, phh, q[2] * pxmm / 2.4, q[3]);
-        S.draw.label(c, q[1], x + pw / 2, 14, {color:q[4], size:PX.fs(c, 12.5)});
-        var sharp = q[2] <= 0.15;
-        S.draw.label(c, "tache " + S.fmt(q[2], 2) + " mm : " + (sharp ? "net" : q[2] < 0.5 ? "un peu flou" : "flou"), x + pw / 2, 28 + phh + 16, {color:sharp ? P.green : P.red, size:PX.fs(c, 11)});
-        S.draw.label(c, q[5], x + pw / 2, 28 + phh + 36, {color:q[4], size:PX.fs(c, 11)});
-      });
-      var ymax = Math.max(1.6 * ap, 1);
-      g1.clear(); var ax = S.draw.axes(g1, {x0:0.3, x1:10, y0:0, y1:ymax, xl:"distance de l'objet (m)", yl:"flou (mm)", stepX:1}); A0.ax = ax;
-      S.draw.fn(g1, ax, pin, P.red, 3); S.draw.fn(g1, ax, lens, P.acc, 3);
-      S.draw.line(g1, ax.L, ax.Y(0.15), ax.R, ax.Y(0.15), P.green, 1.5, [5, 4]); S.draw.label(g1, "0,15 mm : net", ax.X(3.4), ax.Y(0.15) - 12, {color:P.green, align:"left", size:11});
-      S.draw.label(g1, "sténopé", ax.X(9.8), ax.Y(pin(9.8)) - 12, {color:P.red, align:"right", size:11.5}); S.draw.label(g1, "lentille", ax.X(0.9), ax.Y(Math.min(ymax * 0.9, lens(0.9))) + 14, {color:P.acc, align:"left", size:11.5});
-      S.draw.line(g1, ax.X(po.value), ax.B, ax.X(po.value), ax.T, "#b8c0cc", 1.2, [3, 3]); S.draw.dot(g1, ax.X(po.value), ax.Y(Math.min(ymax, bp)), 5.5, P.red); S.draw.dot(g1, ax.X(po.value), ax.Y(Math.min(ymax, bl)), 5.5, P.acc);
-      S.draw.line(g1, ax.X(p0.value), ax.B, ax.X(p0.value), ax.B - 12, P.acc, 3); S.draw.label(g1, "mise au point", ax.X(p0.value), ax.B - 24, {color:P.acc, size:10.5});
-      var lo = null, hi = null; for (var pm = 0.3; pm <= 10.001; pm += 0.05){ if (lens(pm) <= 0.15){ if (lo === null) lo = pm; hi = pm; } }
-      ro.set(0, S.fmt(bp, 2) + " mm"); ro.set(1, S.fmt(bl, 2) + " mm"); ro.set(2, "× " + S.fmt(Math.pow(Ap / ap, 2), 0)); ro.set(3, lo === null ? "nulle part" : S.fmt(lo, 1) + " m à " + (hi >= 9.95 ? "∞" : S.fmt(hi, 1) + " m"));
-      nt.set("Objet à " + S.fmt(po.value, 1) + " m : sténopé → tache de " + S.fmt(bp, 2) + " mm ; lentille → tache de " + S.fmt(bl, 2) + " mm. La lentille capte " + S.fmt(Math.pow(Ap / ap, 2), 0) + " fois plus de lumière que ce sténopé." + (rel < 0.5 ? " (Image du sténopé éclaircie sur l'écran pour rester visible.)" : ""), "");
+    c.pointer(function(type, pt){
+      if (!G) return;
+      var m = model(), onS = false, onO = false;
+      G.rows.forEach(function(r0){ if (pt.y < r0 || pt.y > r0 + G.rh) return; if (Math.abs(pt.x - G.X(m.d)) < 16) onS = true; else if (Math.abs(pt.x - G.X(-m.P)) < 18) onO = true; });
+      if (type === "move"){ c.cv.style.cursor = onS || onO ? "ew-resize" : "default"; return; }
+      if (type === "down"){ st.drag = onS ? "s" : onO ? "o" : null; if (st.drag){ demo.stop(); st.hint = false; } }
+      if ((type === "down" || type === "drag") && st.drag){
+        var x = (pt.x - G.X(0)) / G.sx;
+        if (st.drag === "s"){ var d = Math.round(D.clamp(x, 5, 30) * 2) / 2, q = F * po.value / (po.value - F); if (Math.abs(d - q) < 0.8) d = Math.round(q * 2) / 2; dd.set(d); }
+        else po.set(Math.round(D.clamp(-x, 15, 45)));
+        render(); }
+      if (type === "up") st.drag = null;
     });
+    /* bougie : corps + flamme ; base en (x, y), hauteur hh (px), renversée si inv */
+    function candle(ctx, x, y, hh, inv, fl){
+      var s = inv ? -1 : 1, bw = Math.max(4, hh * 0.22), hb = hh * 0.68;
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, s);
+      ctx.fillStyle = D.lin(ctx, -bw / 2, 0, bw / 2, 0, [[0, "#e9dcc4"], [0.45, "#fffaf0"], [1, "#d8c7a8"]]); ctx.fillRect(-bw / 2, -hb, bw, hb);
+      ctx.strokeStyle = "#3a3a3a"; ctx.lineWidth = Math.max(1, hh * 0.02); ctx.beginPath(); ctx.moveTo(0, -hb); ctx.lineTo(0, -hb - hh * 0.05); ctx.stroke();
+      var fh = hh * (0.3 + 0.02 * Math.sin(fl * 9)), fw = bw * 0.5;
+      ctx.fillStyle = D.rad(ctx, 0, -hb - fh * 0.35, 1, fh * 0.6, [[0, "#fffbe0"], [0.5, "#ffd34d"], [1, "rgba(255,140,30,.9)"]]);
+      ctx.beginPath(); ctx.moveTo(0, -hb - fh); ctx.quadraticCurveTo(fw * 1.3, -hb - fh * 0.35, 0, -hb - 1); ctx.quadraticCurveTo(-fw * 1.3, -hb - fh * 0.35, 0, -hb - fh); ctx.fill();
+      ctx.restore();
+    }
+    var hasF = (function(){ try { return "filter" in document.createElement("canvas").getContext("2d"); } catch (e){ return false; } })();
+    function render(){
+      var ctx = c.ctx; G = geom(); var W = G.W, H = G.H, mob = G.mob, X = G.X, m = model(), i;
+      c.clear(); D.bg(ctx, W, H, 24);
+      var xd = X(m.d), xo = X(-m.P), x0 = X(0);
+      /* échelle verticale commune aux deux bancs, bornée pour que la lumière arrive toujours sur l'écran dans le cadre */
+      var AXF = mob ? 0.56 : 0.54, ra = a.value / 10, rA = A.value / 10, lowPin = ra / 2 + (HO + ra / 2) / m.P * m.d, lowLens = HO * m.q / m.P * m.d / m.q + rA / 2 * Math.abs(1 - m.d / m.q);
+      var low = Math.max(4.6, lowPin, lowLens), high = Math.max(4.6, HO * 1.38), vs = Math.min(G.rh * 0.42 / HO, (G.rh * (1 - AXF) - 10) / low, (G.rh * AXF - 26) / high);
+      G.rows.forEach(function(r0, j){
+        var pin = j === 0, rh = G.rh, ax = r0 + rh * AXF, Y = function(y){ return ax - y * vs; };
+        D.card(ctx, 10, r0, G.bw, rh, {fill:"rgba(255,255,255,.92)"});
+        ctx.save(); D.rr(ctx, 10, r0, G.bw, rh, 12); ctx.clip();
+        D.line(ctx, [[X(-47), ax], [X(32), ax]], "rgba(95,107,122,.4)", 1, [6, 4]);
+        /* faisceaux : depuis le haut de la flamme (jaune) et le pied de la bougie (orange) */
+        var ap = pin ? a.value / 10 : A.value / 10, srcs = [[HO, "rgba(240,170,20,"], [0.2, "rgba(214,98,40,"]];
+        srcs.forEach(function(sv){
+          var ys = sv[0], yi = -ys * (pin ? m.d / m.P : m.q / m.P), xI = pin ? m.d : m.q;
+          var top = [X(-m.P), Y(ys)], h1 = [x0, Y(ap / 2)], h2 = [x0, Y(-ap / 2)];
+          function onScreen(yl){ if (pin) return yl + (yl - ys) / m.P * m.d; return yl + (yi - yl) / m.q * m.d; }
+          var s1 = [xd, Y(onScreen(ap / 2))], s2 = [xd, Y(onScreen(-ap / 2))];
+          ctx.fillStyle = sv[1] + ".28)"; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(h1[0], h1[1]); ctx.lineTo(h2[0], h2[1]); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sv[1] + ".45)"; ctx.beginPath(); ctx.moveTo(h1[0], h1[1]);
+          if (!pin && m.q < m.d){ var c0 = [X(m.q), Y(yi)]; ctx.lineTo(c0[0], c0[1]); ctx.lineTo(h2[0], h2[1]); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(s2[0], s2[1]); ctx.lineTo(s1[0], s1[1]); }
+          else { ctx.lineTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.lineTo(h2[0], h2[1]); }
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = sv[1] + ".7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(h1[0], h1[1]); ctx.lineTo(s1[0], s1[1]); ctx.moveTo(top[0], top[1]); ctx.lineTo(h2[0], h2[1]); ctx.lineTo(s2[0], s2[1]); ctx.stroke();
+          var chief = [top, [x0, Y(0)], [xd, Y(onScreen(0))]]; D.line(ctx, chief, sv[1] + ".95)", 2); var pu = D.along(chief, (st.T * 0.45 + (sv[0] > 1 ? 0 : 0.5)) % 1); D.glow(ctx, pu[0], pu[1], 7, "#ffd27a", 0.85);
+          /* tache sur l'écran */
+          var ya = Y(onScreen(ap / 2)), yb = Y(onScreen(-ap / 2)); ctx.fillStyle = sv[1] + "1)"; ctx.fillRect(xd - 4, Math.min(ya, yb) - 1, 4, Math.abs(yb - ya) + 2);
+        });
+        /* bougie */
+        candle(ctx, xo, Y(0), HO * vs, false, st.T);
+        ctx.fillStyle = "#8a7a62"; ctx.fillRect(xo - 9, Y(0), 18, 4);
+        /* plaque percée ou lentille avec diaphragme */
+        var ph = 4.6;
+        if (pin){
+          var gap = Math.max(1.2, ap * vs);
+          ctx.fillStyle = D.lin(ctx, x0 - 3, 0, x0 + 3, 0, [[0, "#2a313b"], [0.5, "#4a5462"], [1, "#2a313b"]]);
+          ctx.fillRect(x0 - 3, Y(ph), 6, Y(0) - gap / 2 - Y(ph)); ctx.fillRect(x0 - 3, Y(0) + gap / 2, 6, Y(-ph) - Y(0) - gap / 2);
+        } else {
+          var LRd = 2.2;
+          ctx.fillStyle = D.lin(ctx, x0 - 7, 0, x0 + 7, 0, [[0, "rgba(150,195,235,.55)"], [0.5, "rgba(225,240,252,.9)"], [1, "rgba(130,180,225,.55)"]]); ctx.strokeStyle = "#2c4a6a"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x0, Y(LRd)); ctx.quadraticCurveTo(x0 + 11, ax, x0, Y(-LRd)); ctx.quadraticCurveTo(x0 - 11, ax, x0, Y(LRd)); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#2a313b"; var gp = ap * vs / 2; ctx.fillRect(x0 - 10, Y(ph), 4, Y(0) - gp - Y(ph)); ctx.fillRect(x0 - 10, Y(0) + gp, 4, Y(-ph) - Y(0) - gp);
+          [[-F, "F"], [F, "F′"]].forEach(function(q){ D.ball(ctx, X(q[0]), ax, 3, "#6236c4"); D.T(ctx, q[1], X(q[0]), ax + 11, {s:11, w:800, c:"#6236c4", halo:"#ffffff"}); });
+        }
+        /* écran */
+        ctx.fillStyle = D.lin(ctx, xd - 2, 0, xd + 5, 0, [[0, "#f4f6f8"], [1, "#bcc4ce"]]); ctx.fillRect(xd, Y(ph), 5, Y(-ph) - Y(ph)); ctx.strokeStyle = "rgba(19,35,58,.35)"; ctx.lineWidth = 1; ctx.strokeRect(xd + 0.5, Y(ph), 4, Y(-ph) - Y(ph));
+        ctx.restore();
+        /* titres de ligne */
+        /* titre de ligne : version courte si la pastille n'a pas la place à côté */
+        var tagT = !pin && (pin ? m.sp : m.sl) < 0.05 ? "point net" : "tache " + S.fmt(pin ? m.sp : m.sl, (pin ? m.sp : m.sl) < 10 ? 1 : 0) + " mm", room = G.bw - 30 - D.tagW(ctx, tagT, {s:11}) - 10;
+        var rt = pin ? "sténopé : trou de " + S.fmt(a.value, 1) + " mm" : "lentille f′ = 10 cm, ouverture " + S.fmt(A.value, 0) + " mm";
+        if (D.tw(ctx, rt, 12, 800) > room) rt = pin ? "trou de " + S.fmt(a.value, 1) + " mm" : "lentille, ouverture " + S.fmt(A.value, 0) + " mm";
+        if (D.tw(ctx, rt, 12, 800) > room) rt = pin ? "sténopé" : "lentille";
+        D.T(ctx, rt, 22, r0 + 14, {s:12, w:800, c:pin ? "#8a4a10" : D.BLUE, a:"left"});
+        var spot = pin ? m.sp : m.sl, ok = spot <= NET;
+        D.tag(ctx, !pin && spot < 0.05 ? "point net" : "tache " + S.fmt(spot, spot < 10 ? 1 : 0) + " mm", 10 + G.bw - 8, r0 + 14, {s:11, c:ok ? D.GREEN : D.RED, a:"right"});
+      });
+      if (st.hint && !demo.on) D.tag(ctx, "glisse l'écran ou la bougie", 10 + G.bw / 2, G.rows[1] - 4, {s:11, c:D.MUT});
+      /* ---- vignettes : ce que montrent les deux écrans ---- */
+      var iw = mob ? (W - 30) / 2 : G.ins, ih = mob ? H - G.iy - 10 : G.rh;
+      [0, 1].forEach(function(j){
+        var pin = j === 0, bx = mob ? 10 + j * (iw + 10) : W - 10 - iw, iy = mob ? G.iy : G.rows[j], spot = pin ? m.sp : m.sl, ok = spot <= NET;
+        D.card(ctx, bx, iy, iw, ih);
+        var sq = Math.min(iw - 20, ih - 46), sx0 = bx + (iw - sq) / 2, sy0 = iy + 26, VIEW = 4;
+        D.T(ctx, pin ? "écran du sténopé" : "écran de la lentille", bx + iw / 2, iy + 13, {s:11, w:800, c:pin ? "#8a4a10" : D.BLUE});
+        D.raw(ctx, function(){
+          ctx.save(); D.rr(ctx, sx0, sy0, sq, sq, 6); ctx.clip();
+          ctx.fillStyle = D.lin(ctx, 0, sy0, 0, sy0 + sq, [[0, "#363d48"], [1, "#262c35"]]); ctx.fillRect(sx0, sy0, sq, sq);
+          var pxcm = sq / VIEW, hh = m.hi * pxcm, bl = spot <= NET ? 0 : spot / 10 * pxcm / 4;
+          /* luminosité relative : la plus lumineuse des deux images est à 1 (rapport de lumière (ouverture / trou)²) */
+          var lum = 0.12 + 0.88 * Math.pow(Math.min(1, pin ? 1 / m.rel : m.rel), 0.35);
+          if (!pin && bl < 3) D.glow(ctx, sx0 + sq / 2, sy0 + sq / 2 + hh * 0.3, hh * 0.55, "#ffe6a8", 0.35);
+          if (bl > 2){ var cxp = sx0 + sq / 2, cyp = sy0 + sq / 2, Rp = D.clamp((hh + spot / 10 * pxcm) / 2, 10, sq * 0.7); ctx.fillStyle = D.rad(ctx, cxp, cyp, 0, Rp, [[0, "rgba(255,236,190," + (0.4 * lum) + ")"], [0.6, "rgba(255,236,190," + (0.2 * lum) + ")"], [1, "rgba(255,236,190,0)"]]); ctx.fillRect(sx0, sy0, sq, sq); }
+          ctx.globalAlpha = lum * D.clamp(hh / (hh + 1.5 * bl), 0.3, 1);
+          if (bl > 0.5 && hasF) ctx.filter = "blur(" + Math.min(24, bl).toFixed(1) + "px)";
+          candle(ctx, sx0 + sq / 2, sy0 + sq / 2 - hh / 2, hh, true, st.T);
+          ctx.filter = "none"; ctx.globalAlpha = 1;
+          if (bl > 0.5 && !hasF){ for (var q = 0; q < 8; q++){ var an = q / 8 * 6.2832; ctx.globalAlpha = 0.12 * lum; candle(ctx, sx0 + sq / 2 + Math.cos(an) * bl, sy0 + sq / 2 - hh / 2 + Math.sin(an) * bl, hh, true, st.T); } ctx.globalAlpha = 1; }
+          ctx.restore(); D.rr(ctx, sx0 + 0.5, sy0 + 0.5, sq - 1, sq - 1, 6); ctx.strokeStyle = "rgba(150,165,185,.5)"; ctx.lineWidth = 1; ctx.stroke();
+        });
+        D.T(ctx, (ok ? "nette" : spot < 2 * NET ? "un peu floue" : "floue") + (Math.abs(m.rel - 1) < 0.15 ? " · même lumière" : (pin === (m.rel > 1)) ? (Math.max(m.rel, 1 / m.rel) > 20 ? " · très sombre" : " · plus sombre") : " · plus lumineuse"), bx + iw / 2, iy + ih - 11, {s:11, w:800, c:ok ? D.GREEN : D.RED});
+      });
+      /* ---- carte du haut ---- */
+      var relTxt = S.fmt(m.rel, m.rel < 10 ? 1 : 0);
+      var hb = m.rel >= 1 ? "lentille : × " + relTxt + " de lumière" : "sténopé : × " + S.fmt(1 / m.rel, 1) + " de lumière", hs = "tache : sténopé " + S.fmt(m.sp, 1) + " mm · lentille " + (m.sl < 0.05 ? "point net" : S.fmt(m.sl, 1) + " mm");
+      if (demo.on){ var tph = st.dt % TRK[TRK.length - 1][0];
+        if (tph >= 3 && tph < 11.4){ hb = "sténopé : net partout"; hs = "lentille : nette à un seul endroit"; }
+        else if (tph >= 11.4 && tph < 16.6){ hb = "trou plus grand = plus flou"; hs = "mais plus de lumière sur l'écran"; }
+        else if (tph >= 16.6 && tph < 21.4){ hb = "petit trou = net mais sombre"; hs = "très peu de lumière passe par le trou"; } }
+      D.head(ctx, 10, 10, W - 20, G.ch, hb, hs, {bs:mob ? 20 : 24, ss:mob ? 11.5 : 13});
+      if (!mob && D.tw(ctx, hb, 24, 800) + D.tw(ctx, "image renversée", 13, 800) + 70 < W) D.T(ctx, "image renversée", W - 26, 10 + G.ch / 2, {s:13, w:800, a:"right", c:D.MUT});
+      ro.set(0, S.fmt(m.sp, 2) + " mm"); ro.set(1, S.fmt(m.sl, 2) + " mm"); ro.set(2, "× " + S.fmt(m.rel, m.rel < 10 ? 2 : 0)); ro.set(3, S.fmt(m.q, 1) + " cm");
+      nt.set("Bougie à " + S.fmt(m.P, 0) + " cm, écran à " + S.fmt(m.d, 1) + " cm : image renversée de " + S.fmt(m.hi, 1) + " cm. Sténopé → tache de " + S.fmt(m.sp, 2) + " mm" + (m.sp <= NET ? " (net)" : " (flou)") + " ; lentille → tache de " + S.fmt(m.sl, 2) + " mm" + (m.sl <= NET ? " (net)" : " (flou : l'écran net est à " + S.fmt(m.q, 1) + " cm)") + (m.rel >= 1 ? ". La lentille capte " + relTxt + " fois plus de lumière que ce trou." : ". Ici le trou est plus large que l'ouverture de la lentille : le sténopé capte " + S.fmt(1 / m.rel, 2) + " fois plus de lumière.") + (m.rel > 2 ? " (Image la plus sombre éclaircie à l'écran pour rester visible.)" : ""), "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt; var q = track(st.dt); dd.set(Math.round(q[0] * 2) / 2); a.set(Math.round(q[1] * 10) / 10); }
+      render();
+    });
+    lp.play();
   }
 });
 })();

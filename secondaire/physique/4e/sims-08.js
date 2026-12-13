@@ -182,55 +182,140 @@ SFA.sim({
 SFA.sim({
   id:"p4-c08-image-miroir", ch:"c08", tag:"Construction",
   titre:"L'image d'un objet dans un miroir plan",
-  resume:"Déplace l'objet et l'œil : où se forme l'image ? Le miroir est-il assez grand ?",
-  but:"Glisse le point rouge (objet) et le point bleu (œil) avec la souris ou le doigt. Change la longueur du miroir. Vérifie la position de l'image et si l'œil la voit.",
-  aRetenir:"L'image d'un objet dans un miroir plan est symétrique de l'objet par rapport au miroir : même distance derrière que l'objet devant, même taille. C'est une image VIRTUELLE : les rayons ne s'y croisent pas vraiment, seuls leurs prolongements (pointillés) s'y croisent.",
-  piege:"L'image n'est pas « sur » le miroir ni dans le miroir : elle est symétrique, derrière. On ne pourrait pas la recueillir sur un écran placé là. Et pour la voir, il faut que le rayon réfléchi qui va vers l'œil touche réellement le miroir.",
+  resume:"Un objet AB devant un miroir plan : son image A′B′ est symétrique de AB par rapport au miroir, derrière lui. L'œil la voit grâce aux rayons réfléchis.",
+  but:"Glisse l'objet AB (flèche rouge) et l'œil. Des rayons partent de A et de B, se réfléchissent sur le miroir et entrent dans l'œil : rayon incident en noir, rayon réfléchi en vert pointillé, prolongement en gris. Les prolongements se croisent en A′ et B′. Change la longueur du miroir : l'œil voit-il encore toute l'image ?",
+  aRetenir:"L'image d'un objet dans un miroir plan est symétrique de l'objet par rapport au plan du miroir : même distance derrière le miroir que l'objet devant, même taille, même sens (pas renversée). C'est une image VIRTUELLE : les rayons réfléchis ne s'y croisent pas vraiment, seuls leurs prolongements (en gris) s'y croisent.",
+  piege:"L'image n'est pas « sur » le miroir ni dans le verre : elle est derrière, à la même distance que l'objet devant. On ne pourrait pas la recueillir sur un écran placé là. Et pour voir un point de l'image, il faut que le rayon réfléchi qui va vers l'œil touche réellement le miroir.",
   build:function(k,S){
-    var c = PX.canvas(k, 0.5, 0.78), st = {ox:-2.2, oy:1.0, ex:-3.4, ey:1.6, drag:null, hint:true};
-    var len = k.slider("Longueur du miroir", 0.4, 3.4, 0.1, 2, "m");
-    var ro = k.readouts(["Distance objet – miroir", "Distance image – miroir", "L'œil voit l'image ?"]);
+    var D = LABC, c = k.canvas(380, {studio:true});   /* palette de nuit en mode studio */
+    var XL = 2.5, YT = 3.45, YB = -0.05, HO = 1.0, MC = 1.7;
+    /* ordinateur : hauteur proportionnelle à la largeur (en studio, la page choisit alors une largeur moyenne et agrandit : textes lisibles) */
+    D.adapt(c, function(w){ var sc = (w - 24) / (2 * XL); return w < 460 ? Math.round(10 + 76 + 8 + (YT - YB) * sc + 84) : Math.round(w * 0.86); });
+    function stop(){ demo.stop(); }
+    function fitR(a, as, b, bs2, lab){ var x = c.ctx; return Math.max(D.tw(x, a, as, 800), D.tw(x, b, bs2, 600)) + D.tw(x, lab, 13, 800) + 80 < c.W; }   /* étiquette de droite de l'en-tête : seulement si elle a la place */
+    var len = k.slider("Longueur du miroir", 0.4, 3.4, 0.1, 2, "m", stop);
+    var demo = D.demo(k, function(){ st.T = 0; st.dt = 0; st.ex = -2.4; st.ey = 2.9; st.xo = -2; st.yo = 0.5; len.set(2); });
+    var ro = k.readouts(["Distance objet – miroir", "Distance image – miroir", "Taille de l'objet / de l'image", "L'œil voit l'image ?"]);
     var nt = k.note("", "");
-    var sc, X, Y, ix, iy;
-    function setup(){ sc = Math.min((c.W - 24) / 9, (c.H - 20) / 3.4); X = function(x){ return 12 + (x + 4.5) * sc; }; Y = function(y){ return c.H - 10 - y * sc; }; ix = function(px){ return (px - 12) / sc - 4.5; }; iy = function(py){ return (c.H - 10 - py) / sc; }; }
+    var st = {xo:-2, yo:0.5, ex:-2.4, ey:2.9, T:0, dt:0, drag:null, hint:true, ox:0, oy:0}, V = null;
+    var RAYG = "#0f8a5c", PRO = "rgba(95,107,122,.9)";
+    function view(){
+      var W = c.W, H = c.H, mob = W < 460, ch = mob ? 76 : 60, top = 10 + ch + 8, sc = (W - 24) / (2 * XL); if (!mob) sc = Math.min(sc, (H - top - 62) / (YT - YB));
+      return {W:W, H:H, mob:mob, ch:ch, top:top, sc:sc, X:function(x){ return W / 2 + x * sc; }, Y:function(y){ return top + (YT - y) * sc; },
+        ix:function(px){ return (px - W / 2) / sc; }, iy:function(py){ return YT - (py - top) / sc; }};
+    }
+    function segDist(p, a, b){ var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, u = L2 ? D.clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2, 0, 1) : 0; return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); }
     c.pointer(function(type, p){
-      setup();
-      if (type === "down"){ var dO = Math.hypot(X(st.ox) - p.x, Y(st.oy) - p.y), dE = Math.hypot(X(st.ex) - p.x, Y(st.ey) - p.y); st.drag = dO < 36 && dO <= dE ? "o" : dE < 36 ? "e" : null; if (st.drag) st.hint = false; }
-      if ((type === "down" || type === "drag") && st.drag){ var x = Math.max(st.drag === "o" ? -3.6 : -4.4, Math.min(-0.3, ix(p.x))), y = Math.max(0.1, Math.min(3.2, iy(p.y))); if (st.drag === "o"){ st.ox = x; st.oy = y; } else { st.ex = x; st.ey = y; } k.redraw(); }
+      if (!V) return;
+      var A = [V.X(st.xo), V.Y(st.yo)], B = [V.X(st.xo), V.Y(st.yo + HO)], E = [V.X(st.ex), V.Y(st.ey)];
+      var onO = segDist([p.x, p.y], A, B) < 22, onE = Math.hypot(p.x - E[0], p.y - E[1]) < 26;
+      if (type === "move"){ c.cv.style.cursor = onO || onE ? "grab" : "default"; return; }
+      if (type === "down"){ st.drag = onE ? "e" : onO ? "o" : null; if (st.drag){ demo.stop(); st.hint = false; st.ox = V.ix(p.x) - (st.drag === "o" ? st.xo : st.ex); st.oy = V.iy(p.y) - (st.drag === "o" ? st.yo : st.ey); } }
+      if ((type === "down" || type === "drag") && st.drag){
+        var x = V.ix(p.x) - st.ox, y = V.iy(p.y) - st.oy;
+        if (st.drag === "o"){ st.xo = Math.round(D.clamp(x, -2.3, -0.3) * 20) / 20; st.yo = Math.round(D.clamp(y, 0, 2) * 20) / 20; }
+        else { st.ex = Math.round(D.clamp(x, -2.45, -0.3) * 20) / 20; st.ey = Math.round(D.clamp(y, 0.1, 3.3) * 20) / 20; }
+        render(); }
       if (type === "up") st.drag = null;
     });
-    k.draw(function(){
-      setup(); var P = SFA.draw.palette, ctx = c.ctx, mc = 1.7, half = len.value / 2;
-      c.clear(); PX.bg(c, "#f6f1ea", "#ebe4d9");
-      ctx.fillStyle = PX.lin(c, 0, Y(0), 0, c.H, [[0, "#c9b9a2"], [1, "#b8a78e"]]); ctx.fillRect(0, Y(0), c.W, c.H - Y(0));
-      ctx.fillStyle = "rgba(47,127,209,.10)"; ctx.fillRect(X(0), 0, c.W - X(0), Y(0));
-      S.draw.label(c, "derrière le miroir : monde « virtuel »", X(0) + 8, c.H * 0.1, {color:"#2f7fd1", align:"left", size:PX.fs(c, 11), fill:"rgba(255,255,255,.7)"});
-      ctx.fillStyle = PX.lin(c, X(0) - 7, 0, X(0) + 7, 0, [[0, "#cfe3f2"], [0.5, "#f4fbff"], [1, "#a9c4d8"]]); ctx.fillRect(X(0) - 5, Y(mc + half), 10, len.value * sc);
-      ctx.strokeStyle = "#5a4a38"; ctx.lineWidth = 2.5; ctx.strokeRect(X(0) - 5, Y(mc + half), 10, len.value * sc);
-      S.draw.line(c, X(0), Y(0), X(0), Y(3.4), "#b8a78e", 1, [4, 4]);
-      var O = [st.ox, st.oy], E = [st.ex, st.ey], Im = [-st.ox, st.oy];
-      /* image virtuelle : même objet, estompé, de l'autre côté */
-      ctx.save(); ctx.globalAlpha = 0.4; PX.ball(c, X(Im[0]), Y(Im[1]), 9, P.red); ctx.restore();
-      S.draw.line(c, X(O[0]), Y(O[1]), X(Im[0]), Y(Im[1]), "rgba(180,35,24,.4)", 1, [2, 4]);
-      S.draw.label(c, "image", X(Im[0]), Y(Im[1]) - 20, {color:P.red, size:PX.fs(c, 11.5)});
-      /* rayon vers l'œil */
-      var t = (0 - E[0]) / (Im[0] - E[0]), yh = E[1] + t * (Im[1] - E[1]), sees = Math.abs(yh - mc) <= half;
-      if (sees){
-        S.draw.line(c, X(O[0]), Y(O[1]), X(0), Y(yh), P.amber, 2.5); S.draw.line(c, X(0), Y(yh), X(E[0]), Y(E[1]), P.amber, 2.5);
-        S.draw.line(c, X(0), Y(yh), X(Im[0]), Y(Im[1]), P.amber, 1.5, [4, 4]);
-      } else S.draw.line(c, X(E[0]), Y(E[1]), X(0.0), Y(yh), "#b8c0cc", 1.5, [4, 4]);
-      /* second rayon : touche le miroir 0,6 m plus haut */
-      var yb = O[1] + 0.6, okb = Math.abs(yb - mc) <= half;
-      if (okb){ S.draw.line(c, X(O[0]), Y(O[1]), X(0), Y(yb), P.green, 2); S.draw.line(c, X(0), Y(yb), X(O[0]), Y(yb + 0.6), P.green, 2); S.draw.line(c, X(0), Y(yb), X(Im[0]), Y(Im[1]), P.green, 1.5, [4, 4]); }
-      PX.ball(c, X(O[0]), Y(O[1]), 9, P.red); S.draw.label(c, "objet", X(O[0]), Y(O[1]) + 21, {color:P.red, size:PX.fs(c, 11.5)});
-      /* œil : amande + iris */
-      ctx.save(); ctx.translate(X(E[0]), Y(E[1])); ctx.fillStyle = "#fff"; ctx.strokeStyle = P.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 13, 8, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = P.acc; ctx.beginPath(); ctx.arc(4, 0, 5, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(5.5, -1.5, 1.4, 0, 6.2832); ctx.fill(); ctx.restore();
-      S.draw.label(c, "œil", X(E[0]), Y(E[1]) - 20, {color:P.acc, size:PX.fs(c, 11.5)});
-      if (st.hint) S.draw.label(c, "glisse l'objet et l'œil", c.W / 2, c.H - 12, {color:P.grey, size:11.5});
-      ro.set(0, S.fmt(-O[0], 2) + " m"); ro.set(1, S.fmt(-O[0], 2) + " m (derrière)"); ro.set(2, sees ? "oui" : "non (le rayon manque le miroir)");
-      nt.set(sees ? "Le rayon réfléchi vers l'œil touche le miroir à " + S.fmt(yh, 2) + " m de hauteur : l'œil voit l'image. Les prolongements en pointillés se coupent exactement à l'image." : "Le rayon qui irait de l'image à l'œil traverse le plan du miroir hors du miroir : l'œil ne voit pas l'image. Rallonge le miroir ou déplace l'œil.", sees ? "" : "warn");
+    /* point de réflexion du rayon qui va de l'objet P vers l'œil : intersection de (œil, image P′) avec le plan du miroir */
+    /* démo : objet à 1 m (pause), puis à 2 m (pause), puis le miroir raccourcit : l'œil ne voit plus le haut de l'image */
+    var TRK = [[0, -2, 2], [0.8, -2, 2], [2, -1, 2], [4.2, -1, 2], [5.4, -2, 2], [7.6, -2, 2], [9.4, -2, 0.6], [12.6, -2, 0.6], [13.8, -2, 2], [14.4, -2, 2]];
+    function track(t){ t = t % TRK[TRK.length - 1][0]; for (var i = 1; i < TRK.length; i++) if (t <= TRK[i][0]){ var u = D.ease((t - TRK[i - 1][0]) / (TRK[i][0] - TRK[i - 1][0])); return [D.lerp(TRK[i - 1][1], TRK[i][1], u), D.lerp(TRK[i - 1][2], TRK[i][2], u)]; } return [-2, 2]; }
+    function hitY(Pi){ return st.ey + (0 - st.ex) * (Pi[1] - st.ey) / (Pi[0] - st.ex); }
+    function render(){
+      var ctx = c.ctx; V = view(); var W = V.W, H = V.H, X = V.X, Y = V.Y, sc = V.sc, mob = V.mob, L = len.value, m0 = MC - L / 2, m1 = MC + L / 2, i;
+      c.clear(); D.bg(ctx, W, H, 22);
+      var yTop = Y(YT), yBot = Y(YB);
+      /* côté virtuel : derrière le miroir */
+      ctx.fillStyle = D.lin(ctx, 0, yTop, 0, yBot + 4, [[0, "rgba(26,95,168,.08)"], [0.75, "rgba(26,95,168,.05)"], [1, "rgba(26,95,168,0)"]]); ctx.fillRect(X(0), yTop, W - X(0), yBot + 4 - yTop);
+      D.T(ctx, mob ? "derrière le miroir" : "derrière le miroir : image virtuelle", W - 12, yTop + 12, {s:11, w:700, c:D.BLUE, a:"right"});
+      if (!mob) D.T(ctx, "devant le miroir : monde réel", 12, yTop + 12, {s:11, w:700, c:D.MUT, a:"left"});
+      D.line(ctx, [[X(0), yTop], [X(0), yBot]], "rgba(95,107,122,.45)", 1.2, [4, 5]);
+      var A = [st.xo, st.yo], B = [st.xo, st.yo + HO], A2 = [-st.xo, st.yo], B2 = [-st.xo, st.yo + HO], E = [st.ex, st.ey];
+      /* perpendiculaires objet → image (symétrie) */
+      [[B, B2], [A, A2]].forEach(function(q){ D.line(ctx, [[X(q[0][0]), Y(q[0][1])], [X(q[1][0]), Y(q[1][1])]], "rgba(95,107,122,.42)", 1.2, [2, 4]); });
+      var ra = 7; ctx.strokeStyle = "rgba(95,107,122,.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(0) - ra, Y(B[1])); ctx.lineTo(X(0) - ra, Y(B[1]) - ra); ctx.lineTo(X(0), Y(B[1]) - ra); ctx.stroke();
+      /* champ de vision à travers le miroir : de l'œil vers les deux bords du miroir, prolongé derrière */
+      (function(){ var xe = XL + 0.2, ya1 = st.ey + (m1 - st.ey) * (xe - st.ex) / (0 - st.ex), ya0 = st.ey + (m0 - st.ey) * (xe - st.ex) / (0 - st.ex);
+        ctx.save(); ctx.beginPath(); ctx.rect(X(0), yTop, W - X(0), yBot - yTop); ctx.clip(); ctx.fillStyle = "rgba(15,138,92,.07)"; ctx.beginPath(); ctx.moveTo(X(0), Y(m1)); ctx.lineTo(X(xe), Y(ya1)); ctx.lineTo(X(xe), Y(ya0)); ctx.lineTo(X(0), Y(m0)); ctx.closePath(); ctx.fill(); ctx.restore();
+        D.line(ctx, [[X(st.ex), Y(st.ey)], [X(0), Y(m1)]], "rgba(15,138,92,.22)", 1, [2, 4]); D.line(ctx, [[X(st.ex), Y(st.ey)], [X(0), Y(m0)]], "rgba(15,138,92,.22)", 1, [2, 4]); })();
+      /* image A′B′ en pointillés : en rouge la partie que l'œil voit, en gris la partie qu'il ne voit pas */
+      var tt = -st.ex / (-st.xo - st.ex), ys0 = st.ey + (m0 - st.ey) / tt, ys1 = st.ey + (m1 - st.ey) / tt, vlo = Math.max(A2[1], ys0), vhi = Math.min(B2[1], ys1), topSeen = vhi >= B2[1] - 1e-6;
+      D.line(ctx, [[X(A2[0]), Y(A2[1])], [X(B2[0]), Y(B2[1]) + 10]], "rgba(150,160,175,.8)", 4, [7, 5]);
+      if (vhi > vlo) D.line(ctx, [[X(A2[0]), Y(vlo)], [X(B2[0]), Math.max(Y(vhi), Y(B2[1]) + 10)]], D.rgba(D.RED, 0.75), 4, [7, 5]);
+      ctx.save(); ctx.fillStyle = topSeen ? D.rgba(D.RED, 0.75) : "rgba(150,160,175,.85)"; ctx.beginPath(); ctx.moveTo(X(B2[0]), Y(B2[1])); ctx.lineTo(X(B2[0]) - 6.5, Y(B2[1]) + 13); ctx.lineTo(X(B2[0]) + 6.5, Y(B2[1]) + 13); ctx.closePath(); ctx.fill(); ctx.restore();
+      D.T(ctx, "B′", X(B2[0]) + 10, Y(B2[1]) + 2, {s:13, w:800, c:D.RED, a:"left", halo:"rgba(255,255,255,.9)"});
+      D.T(ctx, "A′", X(A2[0]) + 10, Y(A2[1]), {s:13, w:800, c:D.RED, a:"left", halo:"rgba(255,255,255,.9)"});
+      D.T(ctx, "image", X(A2[0]), Y(B2[1]) - 17, {s:12, w:800, c:D.RED, halo:"rgba(255,255,255,.9)"});
+      /* miroir : face réfléchissante vers l'objet, hachures au dos */
+      var ya = Y(m1), yb = Y(m0);
+      ctx.strokeStyle = "rgba(19,35,58,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (var q = ya + 4; q < yb; q += 8){ ctx.moveTo(X(0) + 3, q); ctx.lineTo(X(0) + 10, q + 6); } ctx.stroke();
+      ctx.lineCap = "round"; ctx.strokeStyle = "#5a6b80"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(X(0), ya); ctx.lineTo(X(0), yb); ctx.stroke();
+      ctx.strokeStyle = "#dfe8f2"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(X(0) - 1.4, ya); ctx.lineTo(X(0) - 1.4, yb); ctx.stroke(); ctx.lineCap = "butt";
+      if (m0 >= 0.4) D.T(ctx, "miroir", X(0), yb + 13, {s:12, w:800, c:"#3a4a5e", halo:"rgba(255,255,255,.9)"}); else if (ya - 11 > V.top + 4) D.T(ctx, "miroir", X(0), ya - 11, {s:12, w:800, c:"#3a4a5e", halo:"rgba(255,255,255,.9)"}); else D.T(ctx, "miroir", X(0) + 14, Y(MC), {s:12, w:800, c:"#3a4a5e", a:"left", halo:"rgba(255,255,255,.9)"});
+      /* rayons : de B et de A vers l'œil */
+      var res = [];
+      function head(x, y, a, col){ ctx.save(); ctx.fillStyle = col; ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-5, -5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      function ray(p, q2, col, w, dash){ D.line(ctx, [p, q2], col, w, dash); var a = Math.atan2(q2[1] - p[1], q2[0] - p[0]); head(p[0] + (q2[0] - p[0]) * 0.55, p[1] + (q2[1] - p[1]) * 0.55, a, col); }
+      [[B, B2], [A, A2]].forEach(function(pp, j){
+        var yh = hitY(pp[1]), ok = yh >= m0 - 1e-9 && yh <= m1 + 1e-9, I = [X(0), Y(yh)], Pp = [X(pp[0][0]), Y(pp[0][1])], Ip = [X(pp[1][0]), Y(pp[1][1])], Es = [X(E[0]), Y(E[1])];
+        var de = Math.hypot(Es[0] - I[0], Es[1] - I[1]) || 1, Ee = [Es[0] + (I[0] - Es[0]) / de * 14, Es[1] + (I[1] - Es[1]) / de * 14];
+        if (ok){
+          D.line(ctx, [I, Ip], PRO, 1.6, [2, 4]);
+          ray(Pp, I, D.INK, 2.2); ray(I, Ee, RAYG, 2.4, [7, 5]);
+          if (j === 0){ var u = (st.T * 0.35) % 1, pts = [Pp, I, Ee], pq = D.along(pts, u); D.glow(ctx, pq[0], pq[1], 9, "#ffd27a", 0.9); }
+        } else if (yh > YB - 2 && yh < YT + 2){
+          D.line(ctx, [Ee, [X(0), Y(D.clamp(yh, YB, YT))]], "rgba(150,160,175,.7)", 1.4, [4, 5]);
+          var xc = X(0), yc = Y(D.clamp(yh, YB, YT)); ctx.strokeStyle = D.RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xc - 5, yc - 5); ctx.lineTo(xc + 5, yc + 5); ctx.moveTo(xc + 5, yc - 5); ctx.lineTo(xc - 5, yc + 5); ctx.stroke();
+        }
+        res.push({ok:ok, y:yh});
+      });
+      /* objet AB */
+      D.arrow(ctx, X(A[0]), Y(A[1]), X(B[0]), Y(B[1]), D.RED, 4.5, 15);
+      D.ball(ctx, X(A[0]), Y(A[1]), 4.5, D.RED);
+      D.T(ctx, "B", X(B[0]) - 10, Y(B[1]) + 2, {s:13, w:800, c:D.RED, a:"right", halo:"rgba(255,255,255,.9)"});
+      D.T(ctx, "A", X(A[0]) - 10, Y(A[1]), {s:13, w:800, c:D.RED, a:"right", halo:"rgba(255,255,255,.9)"});
+      D.T(ctx, "objet", X(A[0]), Y(B[1]) - 17, {s:12, w:800, c:D.RED, halo:"rgba(255,255,255,.9)"});
+      /* œil, tourné vers le miroir */
+      ctx.save(); ctx.translate(X(E[0]), Y(E[1])); ctx.rotate(Math.atan2(Y(MC) - Y(E[1]), X(0) - X(E[0])) * 0.35); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = D.INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(0, -11, 13, 0); ctx.quadraticCurveTo(0, 11, -13, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = D.INK; ctx.beginPath(); ctx.arc(4, 0, 4.6, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(5.4, -1.5, 1.3, 0, 6.2832); ctx.fill(); ctx.restore();
+      D.T(ctx, "œil", X(E[0]), Y(E[1]) - 19 < V.top + 8 ? Y(E[1]) + 19 : Y(E[1]) - 19, {s:12, w:800, c:D.INK, halo:"rgba(255,255,255,.9)"});
+      /* cotes : même distance de part et d'autre */
+      var d = -st.xo, cy = yBot + 14;
+      function cote(x0, x1, txt){ ctx.strokeStyle = "#5f6b7a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.moveTo(x0, cy - 5); ctx.lineTo(x0, cy + 5); ctx.moveTo(x1, cy - 5); ctx.lineTo(x1, cy + 5); ctx.stroke();
+        var mx = (x0 + x1) / 2; ctx.beginPath(); ctx.moveTo(mx - 4, cy + 4); ctx.lineTo(mx, cy - 4); ctx.moveTo(mx, cy + 4); ctx.lineTo(mx + 4, cy - 4); ctx.stroke();
+        var tw2 = D.tw(ctx, txt, 12, 800); if (Math.abs(x1 - x0) > tw2 + 6) D.T(ctx, txt, mx, cy + 15, {s:12, w:800, c:D.INK}); else D.T(ctx, txt, x0 < X(0) - 1 ? x0 - 4 : x1 + 4, cy + 15, {s:12, w:800, c:D.INK, a:x0 < X(0) - 1 ? "right" : "left"}); }
+      var dTxt = S.fmt(d, demo.on ? 1 : 2) + " m";
+      cote(X(-d), X(0), dTxt); cote(X(0), X(d), dTxt);
+      /* légende */
+      var ly = H - (mob ? 32 : 14), lx = 14;
+      function leg(x, y, kind, txt){ D.line(ctx, [[x, y], [x + 20, y]], kind === "inc" ? D.INK : kind === "ref" ? RAYG : PRO, kind === "pro" ? 1.6 : 2.2, kind === "ref" ? [5, 4] : kind === "pro" ? [2, 3] : null);
+        return 24 + D.T(ctx, txt, x + 25, y, {s:11, w:700, c:D.MUT, a:"left"}) + 14; }
+      var x = lx; x += leg(x, ly, "inc", "rayon incident"); x += leg(x, ly, "ref", "rayon réfléchi"); if (mob){ x = lx; ly += 20; } leg(x, ly, "pro", "prolongement (vers l'image)");
+      /* carte du haut */
+      /* ce que l'œil voit vraiment de l'image : la partie [vlo ; vhi] (même calcul que le tracé rouge) */
+      var full = res[0].ok && res[1].ok, nOk = full ? 2 : vhi > vlo + 0.005 ? 1 : 0;
+      var subL = "objet à " + dTxt + " devant · même taille · image virtuelle", subS = "objet à " + dTxt + " devant · même taille", stT0 = nOk === 2 ? "l'œil voit toute l'image" : nOk === 1 ? "l'œil ne voit qu'une partie" : "l'œil ne voit pas l'image", subH = fitR("image à " + dTxt + " derrière", 24, subL, 13, stT0) ? subL : subS;
+      if (!mob) D.head(ctx, 10, 10, W - 20, V.ch, "image à " + dTxt + " derrière", subH, {bs:24, ss:13});
+      var stTxt = nOk === 2 ? "l'œil voit toute l'image" : nOk === 1 ? (mob ? "l'œil ne voit qu'une partie de l'image" : "l'œil ne voit qu'une partie") : "l'œil ne voit pas l'image", stCol = nOk === 2 ? D.GREEN : nOk === 1 ? "#a85d00" : D.RED;
+      if (!mob && fitR("image à " + dTxt + " derrière", 24, subH, 13, stTxt)) D.T(ctx, stTxt, W - 26, 10 + V.ch * (st.hint && !demo.on ? 0.36 : 0.5), {s:13, w:800, a:"right", c:stCol});
+      if (!mob && st.hint && !demo.on) D.T(ctx, "glisse l'objet ou l'œil", W - 26, 10 + V.ch * 0.72, {s:11, w:700, a:"right", c:D.MUT});
+      if (mob){ D.card(ctx, 10, 10, W - 20, V.ch); D.T(ctx, "image à " + dTxt + " derrière", 26, 10 + 20, {s:20, w:800, a:"left"}); D.T(ctx, "objet à " + dTxt + " devant · même taille", 26, 10 + 42, {s:11.5, w:600, a:"left", c:D.MUT}); D.T(ctx, stTxt, 26, 10 + 60, {s:11.5, w:800, a:"left", c:stCol}); }
+      ro.set(0, S.fmt(d, 2) + " m"); ro.set(1, S.fmt(d, 2) + " m (derrière)"); ro.set(2, S.fmt(HO, 1) + " m / " + S.fmt(HO, 1) + " m");
+      ro.set(3, nOk === 2 ? "oui, toute l'image" : nOk === 1 ? "en partie (de " + S.fmt(vlo, 2) + " à " + S.fmt(vhi, 2) + " m de haut)" : "non");
+      nt.set(nOk === 2 ? "Les rayons réfléchis touchent le miroir à " + S.fmt(res[0].y, 2) + " m (venant de B) et " + S.fmt(res[1].y, 2) + " m (venant de A) de hauteur : l'œil voit toute l'image. Leurs prolongements en gris se croisent en B′ et A′, symétriques de B et A : " + dTxt + " de chaque côté."
+        : nOk === 1 ? "L'œil ne voit que la partie de l'image située entre " + S.fmt(vlo, 2) + " et " + S.fmt(vhi, 2) + " m de hauteur (en rouge) : pour les autres points, le rayon qui irait vers l'œil passerait à côté du miroir (zone de vision en vert clair). Rallonge le miroir ou déplace l'œil."
+        : "Les rayons qui iraient de l'image à l'œil passent à côté du miroir : l'œil ne voit pas l'image. L'image existe quand même, derrière le miroir.", nOk === 2 ? "" : "warn");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt; var q = track(st.dt); st.xo = q[0]; st.yo = 0.5; len.set(Math.round(q[1] * 100) / 100); }
+      render();
     });
+    lp.play();
   }
 });
 

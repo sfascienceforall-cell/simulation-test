@@ -1,5 +1,88 @@
 /* Physique 4e · chapitre 4 · Énergie cinétique et potentielle */
 (function(){
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 var G = 9.8;
 var NODES = [[0,30],[28,0],[58,20],[78,4],[100,30]];
 function seg(x){ for (var i = 0; i < NODES.length - 1; i++) if (x <= NODES[i + 1][0]) return i; return NODES.length - 2; }
@@ -184,32 +267,141 @@ SFA.sim({
 SFA.sim({
   id:"p4-c04-ec-vitesse", ch:"c04", tag:"Piège",
   titre:"Doubler la vitesse : l'énergie cinétique ×4",
-  resume:"Compare l'énergie de deux véhicules et la hauteur de chute équivalente.",
-  but:"Glisse les points 1 et 2 sur la courbe pour changer les vitesses. Règle la masse et deux vitesses. Regarde le rapport des énergies et la hauteur d'où il faudrait tomber pour avoir la même énergie.",
+  resume:"Deux voitures de même masse roulent côte à côte, l'une deux fois plus vite : son énergie cinétique est quatre fois plus grande.",
+  but:"Les deux voitures roulent sur deux voies. La courbe E<sub>c</sub>(v) se trace pendant que la voiture 2 accélère, et les barres comparent les énergies. Glisse les points 1 et 2 sur la courbe ou règle la masse et les deux vitesses. Regarde le rapport des énergies et la hauteur d'où il faudrait tomber pour avoir la même énergie.",
   aRetenir:"E<sub>c</sub> = ½·m·v² : proportionnelle à m, mais au CARRÉ de v. Vitesse ×2 → énergie ×4 ; vitesse ×3 → énergie ×9. Une vitesse v équivaut à une chute libre de hauteur h = v²/(2g).",
   piege:"Passer de 50 à 100 km/h ne double pas l'énergie du choc, elle est multipliée par 4. Il faut aussi convertir les km/h en m/s avant de calculer en joules (÷ 3,6).",
   build:function(k,S){
-    var g1 = PX.canvas(k, 0.55, 0.72), b = k.canvas(90), Gq = {};
-    var m = k.slider("Masse du véhicule", 500, 2000, 100, 1000, "kg");
-    var v1 = k.slider("Vitesse 1", 10, 130, 5, 50, "km/h");
-    var v2 = k.slider("Vitesse 2", 10, 130, 5, 100, "km/h");
-    var ro = k.readouts(["Ec à la vitesse 1", "Ec à la vitesse 2", "Rapport Ec2/Ec1", "Chute équivalente (vitesse 2)"]);
+    var D = LABC, c = k.canvas(460, {studio:true}), G = 9.8;   /* palette de nuit en mode studio */
+    D.adapt(c, function(w){ return w < 460 ? 10 + 62 + 10 + 152 + 10 + 212 + 10 + 150 + 10 : 10 + 60 + 10 + 176 + 10 + 236 + 10; });
+    function stop(){ demo.stop(); }
+    function fitR(a, as, b, bs2, lab){ var x = c.ctx; return Math.max(D.tw(x, a, as, 800), D.tw(x, b, bs2, 600)) + D.tw(x, lab, 13, 800) + 80 < c.W; }   /* étiquette de droite de l'en-tête : seulement si elle a la place */
+    var m = k.slider("Masse du véhicule", 500, 2000, 100, 1000, "kg", stop);
+    var v1 = k.slider("Vitesse 1", 10, 130, 5, 50, "km/h", stop);
+    var v2 = k.slider("Vitesse 2", 10, 130, 5, 100, "km/h", stop);
+    var demo = D.demo(k, function(){ st.di = 0; st.dt = 0; st.from = null; v1.set(50); v2.set(50); race(); });
+    var ro = k.readouts(["E<sub>c</sub> à la vitesse 1", "E<sub>c</sub> à la vitesse 2", "Rapport E<sub>c2</sub> / E<sub>c1</sub>", "Chute équivalente (vitesse 2)"]);
     var nt = k.note("", "");
-    g1.pointer(function(type, p){ if (type === "up" || type === "move" || !Gq.ax) return; var vv = Math.max(10, Math.min(130, Math.round(Gq.ax.ix(p.x) / 5) * 5)); if (type === "down" || !Gq.pick) Gq.pick = Math.abs(vv - v1.value) <= Math.abs(vv - v2.value) ? v1 : v2; Gq.pick.set(vv); k.redraw(); });
-    g1.cv.addEventListener("pointerup", function(){ Gq.pick = null; });
-    k.draw(function(){
-      var P = SFA.draw.palette, M = m.value, a = v1.value / 3.6, bb = v2.value / 3.6;
-      var Ec = function(v){ return 0.5 * M * v * v / 1000; };
-      var e1 = Ec(a), e2 = Ec(bb), top = Ec(130 / 3.6) * 1.05;
-      g1.clear(); var ax = S.draw.axes(g1, {x0:0, x1:140, y0:0, y1:top, xl:"v (km/h)", yl:"Ec (kJ)", stepX:20});
-      Gq.ax = ax; S.draw.fn(g1, ax, function(x){ return Ec(x / 3.6); }, P.acc, 3);
-      S.draw.line(g1, ax.X(0), ax.Y(0), ax.X(130), ax.Y(Ec(130 / 3.6) ), "#b8c0cc", 1.5, [5, 4]); P4.label(g1, "(si Ec était proportionnelle à v)", ax.X(95), ax.Y(Ec(95 / 3.6)) + 34, "#8a95a3");
-      [[v1.value, e1, P.green, "1"], [v2.value, e2, P.red, "2"]].forEach(function(q){ S.draw.line(g1, ax.X(q[0]), ax.B, ax.X(q[0]), ax.Y(q[1]), q[2], 1.5, [3, 3]); S.draw.line(g1, ax.L, ax.Y(q[1]), ax.X(q[0]), ax.Y(q[1]), q[2], 1.5, [3, 3]); S.draw.dot(g1, ax.X(q[0]), ax.Y(q[1]), 6, q[2]); P4.label(g1, q[3], ax.X(q[0]) - 10, ax.Y(q[1]) - 10, q[2]); });
-      P4.bars(b, [{n:"Ec 1", v:e1, col:P.green}, {n:"Ec 2", v:e2, col:P.red}], {lo:0, hi:top, unit:"kJ", fmt:function(q){ return S.fmt(q, 0); }});
-      var rat = e2 / e1, hh = bb * bb / (2 * G);
-      ro.set(0, S.fmt(e1, 1) + " kJ"); ro.set(1, S.fmt(e2, 1) + " kJ"); ro.set(2, "× " + S.fmt(rat, 2)); ro.set(3, S.fmt(hh, 1) + " m");
-      nt.set("Rapport des vitesses : " + S.fmt(v2.value / v1.value, 2) + ". Rapport des énergies : " + S.fmt(rat, 2) + " = (" + S.fmt(v2.value / v1.value, 2) + ")². Aucune dépendance en m dans ce rapport.", "");
+    var st = {T:0, x1:0, x2:0, rt:0, hold:0, di:0, dt:0, from:null, drag:null, hint:true}, Gq = null;
+    /* démo : 50/50, puis v2 → 100 (× 4), puis 40/120 (× 9) ; [v1, v2, durée de l'étape] */
+    var SEQ = [[50, 50, 1.8], [50, 100, 4.8], [40, 120, 4.8]], C1 = "#0f7a5c", C2 = "#c8372d";
+    function race(){ st.x1 = 0; st.x2 = 0; st.rt = 0; st.hold = 0; }
+    v1.set(50); v2.set(50);
+    function Ec(v){ return 0.5 * m.value * Math.pow(v / 3.6, 2) / 1000; }   /* kJ, v en km/h */
+    c.pointer(function(type, p){
+      if (!Gq) return;
+      var inG = p.x >= Gq.L - 10 && p.x <= Gq.R + 10 && p.y >= Gq.T - 10 && p.y <= Gq.B + 10;
+      if (type === "move"){ c.cv.style.cursor = inG ? "ew-resize" : "default"; return; }
+      if (type === "down" && inG){ demo.stop(); st.hint = false; var vv = (p.x - Gq.L) / (Gq.R - Gq.L) * 140; st.drag = Math.abs(vv - v1.value) <= Math.abs(vv - v2.value) ? v1 : v2; }
+      if ((type === "down" || type === "drag") && st.drag){ var v = Math.round(D.clamp((p.x - Gq.L) / (Gq.R - Gq.L) * 140, 10, 130) / 5) * 5; st.drag.set(v); render(); }
+      if (type === "up") st.drag = null;
     });
+    /* voiture schématique vue de profil : carrosserie, vitres, roues qui tournent */
+    function car(ctx, x, y, L, col, rot){
+      var h = L * 0.26, wr = L * 0.11;
+      D.shadow(ctx, x, y + 3, L * 0.58, 5, 0.3);
+      ctx.save(); ctx.translate(x, y);
+      ctx.beginPath(); ctx.moveTo(-L / 2, -wr * 0.6); ctx.lineTo(-L / 2, -h * 0.95); ctx.quadraticCurveTo(-L / 2, -h * 1.1, -L * 0.4, -h * 1.12);
+      ctx.lineTo(-L * 0.24, -h * 1.15); ctx.lineTo(-L * 0.1, -h * 1.85); ctx.lineTo(L * 0.18, -h * 1.85); ctx.lineTo(L * 0.32, -h * 1.15); ctx.lineTo(L * 0.44, -h * 1.05);
+      ctx.quadraticCurveTo(L / 2, -h, L / 2, -h * 0.6); ctx.lineTo(L / 2, -wr * 0.6); ctx.closePath();
+      ctx.fillStyle = D.lin(ctx, 0, -h * 1.9, 0, 0, [[0, D.shade(col, 0.35)], [0.5, col], [1, D.shade(col, -0.25)]]); ctx.fill();
+      ctx.strokeStyle = D.shade(col, -0.45); ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = D.lin(ctx, 0, -h * 1.75, 0, -h * 1.15, [[0, "#f2f8fd"], [1, "#b9cfe2"]]); ctx.beginPath(); ctx.moveTo(-L * 0.2, -h * 1.17); ctx.lineTo(-L * 0.085, -h * 1.72); ctx.lineTo(L * 0.02, -h * 1.72); ctx.lineTo(L * 0.02, -h * 1.17); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(L * 0.06, -h * 1.17); ctx.lineTo(L * 0.06, -h * 1.72); ctx.lineTo(L * 0.165, -h * 1.72); ctx.lineTo(L * 0.27, -h * 1.17); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = D.shade(col, -0.35); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L * 0.04, -h * 1.12); ctx.lineTo(L * 0.04, -wr * 0.9); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-L * 0.44, -h * 1.02, L * 0.86, 2);
+      ctx.fillStyle = "#ffe9a8"; ctx.fillRect(L / 2 - 4, -h * 0.9, 3, h * 0.22); ctx.fillStyle = "#c8372d"; ctx.fillRect(-L / 2 + 1, -h * 0.9, 3, h * 0.2);
+      [-L * 0.3, L * 0.3].forEach(function(wx){ ctx.fillStyle = "#232a33"; ctx.beginPath(); ctx.arc(wx, -wr * 0.1, wr, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#aeb8c4"; ctx.beginPath(); ctx.arc(wx, -wr * 0.1, wr * 0.48, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = "#5c6672"; ctx.lineWidth = 1.6; ctx.beginPath(); for (var q = 0; q < 3; q++){ var a = rot + q * 2.094; ctx.moveTo(wx, -wr * 0.1); ctx.lineTo(wx + Math.cos(a) * wr * 0.46, -wr * 0.1 + Math.sin(a) * wr * 0.46); } ctx.stroke(); });
+      ctx.restore();
+    }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 460, i, M = m.value, a = v1.value, b = v2.value, e1 = Ec(a), e2 = Ec(b), rat = e2 / e1, rv = b / a;
+      c.clear(); D.bg(ctx, W, H, 24);
+      var ch = mob ? 62 : 60, ty = 10 + ch + 10, th = mob ? 152 : 176, gx, gy, gw, gh, bx, by, bw, bh;
+      if (mob){ gx = 10; gy = ty + th + 10; gw = W - 20; gh = 212; bx = 10; by = gy + gh + 10; bw = W - 20; bh = H - by - 10; }
+      else { gy = ty + th + 10; gh = H - gy - 10; gx = 10; gw = Math.round((W - 30) * 0.58); bx = gx + gw + 10; by = gy; bw = W - bx - 10; bh = gh; }
+      function E1(x){ return S.fmt(x, 1) + " kJ"; }
+      /* ---- piste : les deux voitures partent ensemble de la gauche ---- */
+      D.card(ctx, 10, ty, W - 20, th);
+      var tgw = D.tagW(ctx, "130 km/h", {s:12}), lx0 = 40, lx1 = W - 26 - tgw, lh = (th - 20) / 2, L = (mob ? 76 : 108) + (mob ? 14 : 22) * (M - 500) / 1500;
+      [[a, st.x1, C1, "1"], [b, st.x2, C2, "2"]].forEach(function(q, j){
+        var y0 = ty + 10 + j * lh, yr = y0 + lh - 10;
+        ctx.fillStyle = D.lin(ctx, 0, y0 + 4, 0, yr + 4, [[0, "#eef1f5"], [1, "#dfe5ec"]]); D.rr(ctx, lx0, y0 + 4, lx1 - lx0, yr - y0 + 2, 6); ctx.fill();
+        ctx.strokeStyle = "rgba(95,107,122,.35)"; ctx.lineWidth = 1; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(lx0 + 6, yr + 2.5); ctx.lineTo(lx1 - 6, yr + 2.5); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(19,35,58,.5)"; ctx.fillRect(lx1 - 10, y0 + 8, 3, yr - y0 - 4);
+        D.ball(ctx, 22, (y0 + yr) / 2 + 2, 11, q[2]); D.T(ctx, q[3], 22, (y0 + yr) / 2 + 2.5, {s:13, w:800, c:"#ffffff"});
+        var xc = lx0 + 8 + L / 2 + q[1] * (lx1 - 16 - L - lx0 - 8), moving = q[1] < 1 && st.hold === 0;
+        if (moving){ var nl = Math.max(1, Math.round(q[0] / 30)); ctx.strokeStyle = D.rgba(q[2], 0.35); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (i = 0; i < nl; i++){ var yy = yr - 10 - i * 7, ll = 8 + q[0] * 0.16, x0l = Math.max(lx0 + 4, xc - L / 2 - 6 - ll); if (xc - L / 2 - 6 > x0l + 2){ ctx.moveTo(xc - L / 2 - 6, yy); ctx.lineTo(x0l, yy); } } ctx.stroke(); ctx.lineCap = "butt"; }
+        car(ctx, xc, yr - 1, L, q[2], q[1] * (lx1 - lx0) / (L * 0.11));
+        D.tag(ctx, S.fmt(q[0], 0) + " km/h", W - 18, (y0 + yr) / 2 + 2, {s:12, c:q[2], a:"right"});
+      });
+      /* ---- courbe E_c(v) ---- */
+      D.card(ctx, gx, gy, gw, gh);
+      var top = Ec(130) * 1.08, Lg = gx + 50, Rg = gx + gw - 16, Tg = gy + 34, Bg = gy + gh - 30;
+      Gq = {L:Lg, R:Rg, T:Tg, B:Bg};
+      function XX(v){ return Lg + v / 140 * (Rg - Lg); } function YY(e){ return Bg - e / top * (Bg - Tg); }
+      D.T(ctx, "énergie cinétique E_c (kJ) selon la vitesse", gx + 12, gy + 15, {s:mob ? 11 : 12, w:800, a:"left", c:D.MUT});
+      ctx.strokeStyle = "rgba(120,135,160,.16)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = 20; i <= 140; i += 20){ ctx.moveTo(Math.round(XX(i)) + 0.5, Tg); ctx.lineTo(Math.round(XX(i)) + 0.5, Bg); } ctx.stroke();
+      ctx.strokeStyle = D.LINE; ctx.beginPath(); ctx.moveTo(Lg, Bg + 0.5); ctx.lineTo(Rg, Bg + 0.5); ctx.moveTo(Lg - 0.5, Tg - 4); ctx.lineTo(Lg - 0.5, Bg); ctx.stroke();
+      for (i = 0; i <= 140; i += (mob ? 40 : 20)) D.T(ctx, String(i), XX(i), Bg + 11, {s:11, w:700, c:D.MUT});
+      D.T(ctx, "v (km/h)", Rg, Bg + 23, {s:11, w:700, c:D.MUT, a:"right"});
+      var stepE = top > 1500 ? 500 : top > 600 ? 200 : 100;
+      for (var e = 0; e <= top; e += stepE) D.T(ctx, S.fmt(e, 0), Lg - 6, YY(e), {s:11, w:700, c:D.MUT, a:"right"});
+      var full = [], done = [], vmax = Math.max(a, b); for (i = 0; i <= 70; i++){ var vv = i * 2; full.push([XX(vv), YY(Ec(vv))]); if (vv <= vmax) done.push([XX(vv), YY(Ec(vv))]); } done.push([XX(vmax), YY(Ec(vmax))]);
+      D.line(ctx, full, "rgba(26,95,168,.25)", 2); D.line(ctx, done, D.BLUE, 3);
+      var vl = Math.min(140, top / e1 * a); D.line(ctx, [[XX(0), YY(0)], [XX(vl), YY(e1 * vl / a)]], "rgba(95,107,122,.75)", 1.4, [5, 4]);
+      /* légende de la droite en pointillés, dans un coin libre du graphique */
+      /* légende courte en haut à gauche : la courbe n'y monte jamais (E_c faible aux petites vitesses) */
+      var lgt = "si proportionnelle à v", lgx = Lg + 10, lgy = Tg + 26; D.line(ctx, [[lgx, lgy], [lgx + 18, lgy]], "rgba(95,107,122,.85)", 1.4, [5, 4]); D.T(ctx, lgt, lgx + 24, lgy, {s:11, w:700, c:D.MUT, a:"left", halo:"#ffffff"});
+      [[a, e1, C1], [b, e2, C2]].forEach(function(q){ D.line(ctx, [[XX(q[0]), Bg], [XX(q[0]), YY(q[1])], [Lg, YY(q[1])]], D.rgba(q[2], 0.6), 1.3, [3, 3]); });
+      /* point 2 d'abord ; si v1 = v2, le point 1 (plus petit) reste visible au centre */
+      var same = Math.abs(a - b) < 2.5;
+      [[b, e2, C2, "2", 7, same ? 12 : -12], [a, e1, C1, "1", same ? 4.5 : 7, -12]].forEach(function(q){ D.grip(ctx, XX(q[0]), YY(q[1]), q[2], q[4]); D.T(ctx, q[3], XX(q[0]) + q[5], YY(q[1]) - 11, {s:12, w:800, c:q[2], halo:"#ffffff"}); });
+      if (Math.abs(rv - 2) < 0.01) D.T(ctx, "v × 2 → E_c × 4", Lg + 10, Tg + 6, {s:13, w:800, a:"left", c:D.BLUE});
+      else if (Math.abs(rv - 3) < 0.01) D.T(ctx, "v × 3 → E_c × 9", Lg + 10, Tg + 6, {s:13, w:800, a:"left", c:D.BLUE});
+      /* ---- comparaison : la grande barre découpée en « parts » de la petite ---- */
+      D.card(ctx, bx, by, bw, bh);
+      D.T(ctx, "comparaison des énergies", bx + 12, by + 15, {s:mob ? 11 : 12, w:800, a:"left", c:D.MUT});
+      var big = Math.max(e1, e2), small = Math.min(e1, e2), nrat = big / small, x0b = bx + 44, x1b = bx + bw - 14, bh2 = mob ? 22 : 30;
+      var rows = mob ? [by + 28, by + 74] : [by + 38, by + 38 + bh2 + 40];
+      [[e1, C1, "1"], [e2, C2, "2"]].forEach(function(q, j){
+        var yy = rows[j], wbar = (x1b - x0b) * q[0] / big;
+        D.ball(ctx, bx + 24, yy + bh2 / 2, 10, q[1]); D.T(ctx, q[2], bx + 24, yy + bh2 / 2 + 0.5, {s:12, w:800, c:"#ffffff"});
+        ctx.fillStyle = "rgba(95,107,122,.1)"; D.rr(ctx, x0b, yy, x1b - x0b, bh2, 5); ctx.fill();
+        ctx.fillStyle = D.lin(ctx, 0, yy, 0, yy + bh2, [[0, D.shade(q[1], 0.15)], [1, D.shade(q[1], -0.12)]]); D.rr(ctx, x0b, yy, Math.max(2, wbar), bh2, 5); ctx.fill();
+        if (q[0] === big && nrat > 1.05 && nrat <= 16){ ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2; ctx.beginPath(); for (var s2 = 1; s2 < nrat - 0.02; s2++){ var xs = x0b + (x1b - x0b) * small * s2 / big; ctx.moveTo(xs, yy + 2); ctx.lineTo(xs, yy + bh2 - 2); } ctx.stroke(); }
+        D.T(ctx, "E_c" + q[2] + " = " + E1(q[0]), x0b, yy + bh2 + 12, {s:12, w:800, c:q[1], a:"left"});
+      });
+      var fv1 = a, fv2 = b; if (demo.on && st.from){ fv1 = SEQ[st.di][0]; fv2 = SEQ[st.di][1]; } var frat = Math.pow(fv2 / fv1, 2);
+      var relTxt = frat >= 1 ? "E_c2 = " + S.fmt(frat, frat < 10 ? 2 : 1) + " × E_c1" : "E_c1 = " + S.fmt(1 / frat, 2) + " × E_c2";
+      var ybig = mob ? by + bh - 13 : rows[1] + bh2 + 50;
+      D.T(ctx, relTxt, x0b, ybig, {s:mob ? 15 : 18, w:800, c:D.INK, a:"left"});
+      if (!mob){ var hh = Math.pow(b / 3.6, 2) / (2 * G); D.T(ctx, "voiture 2 ≈ chute de " + S.fmt(hh, 1) + " m", bx + 12, by + bh - 14, {s:11, w:700, c:D.MUT, a:"left"}); }
+      if (st.hint && !demo.on) D.T(ctx, "glisse les points 1 et 2", Rg - 2, Bg - 10, {s:11, w:700, a:"right", c:D.MUT, halo:"#ffffff"});
+      /* ---- carte du haut : pendant une transition de la démo, elle annonce déjà la valeur d'arrivée ---- */
+      var hv1 = a, hv2 = b; if (demo.on && st.from){ hv1 = SEQ[st.di][0]; hv2 = SEQ[st.di][1]; }
+      var hrat = Math.pow(hv2 / hv1, 2), hrv = hv2 / hv1, hRat = S.fmt(hrat, hrat < 10 ? 2 : 1), hRv = S.fmt(hrv, 2), sqTxt = Math.abs(hrv - Math.round(hrv)) < 1e-9 ? hRv + "²" : "(" + hRv + ")²";
+      D.head(ctx, 10, 10, W - 20, ch, "E_c × " + hRat, (mob ? "v × " + hRv + " → E_c × " + hRat : "v × " + hRv + " → E_c × " + hRat + " = " + sqTxt + "  ·  E_c = ½·m·v²"), {bs:mob ? 22 : 24});
+      if (!mob && fitR("E_c × " + hRat, 24, "v × " + hRv + " → E_c × " + hRat + " = " + sqTxt + "  ·  E_c = ½·m·v²", 13, "même masse : seul v change")) D.T(ctx, "même masse : seul v change", W - 26, 10 + ch / 2, {s:13, w:800, a:"right", c:D.BLUE});
+      var h2 = Math.pow(b / 3.6, 2) / (2 * G);
+      ro.set(0, E1(e1)); ro.set(1, E1(e2)); ro.set(2, "× " + S.fmt(rat, 2)); ro.set(3, S.fmt(h2, 1) + " m");
+      nt.set("v<sub>1</sub> = " + S.fmt(a, 0) + " km/h = " + S.fmt(a / 3.6, 2) + " m/s ; E<sub>c1</sub> = ½ × " + S.fmt(M, 0) + " × " + S.fmt(a / 3.6, 2) + "² = " + S.fmt(Math.round(e1 * 1000), 0).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + " J = " + E1(e1) + ". Rapport des vitesses : " + S.fmt(rv, 2) + " ; rapport des énergies : " + S.fmt(rat, 2) + " = (" + S.fmt(rv, 2) + ")². La masse n'intervient pas dans ce rapport.", "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt;
+      if (demo.on){ st.dt += dt;
+        if (st.dt > SEQ[st.di][2]){ st.dt = 0; st.from = [v1.value, v2.value]; st.di = (st.di + 1) % SEQ.length; race(); }
+        if (st.from){ var u = D.ease(st.dt / 1.4), q = SEQ[st.di]; v1.set(Math.round(D.lerp(st.from[0], q[0], u))); v2.set(Math.round(D.lerp(st.from[1], q[1], u))); if (u >= 1) st.from = null; }
+      }
+      /* course : 100 km/h traverse la piste en 2,2 s ; quand les deux sont arrivées (ou après 7 s), elles repartent ensemble */
+      if (st.hold > 0){ st.hold += dt; if (st.hold > 0.8) race(); }
+      else { st.rt += dt; st.x1 = Math.min(1, st.x1 + v1.value / 100 / 2.2 * dt); st.x2 = Math.min(1, st.x2 + v2.value / 100 / 2.2 * dt); if ((st.x1 >= 1 && st.x2 >= 1) || st.rt > 7) st.hold = 0.001; }
+      render();
+    });
+    lp.play();
   }
 });
 

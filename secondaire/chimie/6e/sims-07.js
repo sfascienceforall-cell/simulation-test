@@ -1,4 +1,87 @@
 /* Chapitre 7 · Oxydoréduction : transferts d'électrons */
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 (function(){
 function wrap(c, S, txt, x, y, maxW, opt){
   var ctx = c.ctx, size = opt.size || 13, words = String(txt).split(" "), line = "", lines = [], i;
@@ -113,65 +196,248 @@ function globale(hi, lo, f1, f2){
   function fmtSide(m){ return Object.keys(m).filter(function(sp){ return m[sp] > 0; }).map(function(sp){ return term(m[sp], sp); }).join(" + "); }
   return fmtSide(left) + " → " + fmtSide(right);
 }
+/* ---------- oxydoréduction : métal dans une solution d'ions, électrons transférés (refonte lot K, 13/12/2026) ---------- */
+var RDX = [
+  {nom:"Zn + Cu²⁺ : lame de zinc dans le sulfate de cuivre", mode:"metal", plate:"zinc", sol:"sulfate de cuivre",
+   red:{s:"Zn", ion:"Zn²⁺", a:"Zn", p:"Zn²⁺", n:2, f:1, E:-0.76, mc:"#9aa6b2", ic:"#c9d0d9", q:"2+"}, ox:{s:"Cu", ion:"Cu²⁺", a:"Cu²⁺", p:"Cu", n:2, f:1, E:0.34, mc:"#c8743a", ic:"#2f7fd1", q:"2+"},
+   c0:[0.16, 0.45, 0.86, 0.72], c1:[0.85, 0.9, 0.95, 0.35],
+   o:["Zn(s) = Zn²⁺(aq) + 2 e⁻", "Zn = Zn²⁺ + 2 e⁻"], r:["Cu²⁺(aq) + 2 e⁻ = Cu(s)", "Cu²⁺ + 2 e⁻ = Cu"], b:["Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)", "Zn + Cu²⁺ → Zn²⁺ + Cu"]},
+  {nom:"Fe + Cu²⁺ : lame de fer dans le sulfate de cuivre", mode:"metal", plate:"fer", sol:"sulfate de cuivre",
+   red:{s:"Fe", ion:"Fe²⁺", a:"Fe", p:"Fe²⁺", n:2, f:1, E:-0.44, mc:"#7c7068", ic:"#8cc084", q:"2+"}, ox:{s:"Cu", ion:"Cu²⁺", a:"Cu²⁺", p:"Cu", n:2, f:1, E:0.34, mc:"#c8743a", ic:"#2f7fd1", q:"2+"},
+   c0:[0.16, 0.45, 0.86, 0.72], c1:[0.7, 0.85, 0.66, 0.45],
+   o:["Fe(s) = Fe²⁺(aq) + 2 e⁻", "Fe = Fe²⁺ + 2 e⁻"], r:["Cu²⁺(aq) + 2 e⁻ = Cu(s)", "Cu²⁺ + 2 e⁻ = Cu"], b:["Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s)", "Fe + Cu²⁺ → Fe²⁺ + Cu"]},
+  {nom:"Al + Cu²⁺ : lame d'aluminium dans le chlorure de cuivre(II)", mode:"metal", plate:"aluminium", sol:"chlorure de cuivre(II)",
+   red:{s:"Al", ion:"Al³⁺", a:"Al", p:"Al³⁺", n:3, f:2, E:-1.66, mc:"#b9c2cc", ic:"#dfe4ea", q:"3+"}, ox:{s:"Cu", ion:"Cu²⁺", a:"Cu²⁺", p:"Cu", n:2, f:3, E:0.34, mc:"#c8743a", ic:"#2f7fd1", q:"2+"},
+   c0:[0.16, 0.45, 0.86, 0.72], c1:[0.85, 0.9, 0.95, 0.35],
+   o:["Al(s) = Al³⁺(aq) + 3 e⁻", "Al = Al³⁺ + 3 e⁻"], r:["Cu²⁺(aq) + 2 e⁻ = Cu(s)", "Cu²⁺ + 2 e⁻ = Cu"], b:["2 Al(s) + 3 Cu²⁺(aq) → 2 Al³⁺(aq) + 3 Cu(s)", "2 Al + 3 Cu²⁺ → 2 Al³⁺ + 3 Cu"]},
+  {nom:"Cu + Ag⁺ : lame de cuivre dans le nitrate d'argent", mode:"metal", plate:"cuivre", sol:"nitrate d'argent",
+   red:{s:"Cu", ion:"Cu²⁺", a:"Cu", p:"Cu²⁺", n:2, f:1, E:0.34, mc:"#c8743a", ic:"#2f7fd1", q:"2+"}, ox:{s:"Ag", ion:"Ag⁺", a:"Ag⁺", p:"Ag", n:1, f:2, E:0.80, mc:"#c3cad3", ic:"#eef1f5", q:"+"},
+   c0:[0.9, 0.93, 0.96, 0.3], c1:[0.22, 0.5, 0.88, 0.62],
+   o:["Cu(s) = Cu²⁺(aq) + 2 e⁻", "Cu = Cu²⁺ + 2 e⁻"], r:["Ag⁺(aq) + e⁻ = Ag(s)", "Ag⁺ + e⁻ = Ag"], b:["Cu(s) + 2 Ag⁺(aq) → Cu²⁺(aq) + 2 Ag(s)", "Cu + 2 Ag⁺ → Cu²⁺ + 2 Ag"]},
+  {nom:"MnO₄⁻ + Fe²⁺ : permanganate versé dans une solution d'ions fer(II)", mode:"sol", sol:"ions fer(II) en milieu acide",
+   red:{s:"Fe²⁺", ion:"Fe³⁺", a:"Fe²⁺", p:"Fe³⁺", n:1, f:5, E:0.77, mc:"#8cc084", ic:"#e0a63a", q:""}, ox:{s:"MnO₄⁻", ion:"Mn²⁺", a:"MnO₄⁻", p:"Mn²⁺", n:5, f:1, E:1.51, mc:"#8e3fa8", ic:"#e8a6c8", q:""},
+   c0:[0.78, 0.9, 0.72, 0.5], c1:[0.96, 0.88, 0.62, 0.5],
+   o:["Fe²⁺(aq) = Fe³⁺(aq) + e⁻", "Fe²⁺ = Fe³⁺ + e⁻"], r:["MnO_4⁻(aq) + 8 H⁺(aq) + 5 e⁻ = Mn²⁺(aq) + 4 H_{2}O(l)", "MnO_4⁻ + 8 H⁺ + 5 e⁻ = Mn²⁺ + 4 H_{2}O"],
+   b:["MnO_4⁻(aq) + 8 H⁺(aq) + 5 Fe²⁺(aq) → Mn²⁺(aq) + 4 H_{2}O(l) + 5 Fe³⁺(aq)", "MnO_4⁻ + 8 H⁺ + 5 Fe²⁺ → Mn²⁺ + 4 H_{2}O + 5 Fe³⁺"]}
+];
+var RDXD = (function(){
+  var X = {};
+  X.shine = function(ctx, D, pts){ if (D.dk(ctx)) D.raw(ctx, function(){ D.line(ctx, pts, "rgba(220,235,255,.16)", 3); }); else D.line(ctx, pts, "rgba(255,255,255,.85)", 3); };
+  X.NC = {"#d63a2f":"#ff6b5e", "#eef1f5":"#e9edf3"};
+  X.atom = function(ctx, D, x, y, r, col){ if (D.dk(ctx)) D.raw(ctx, function(){ D.ball(ctx, x, y, r, X.NC[col] || col); }); else D.ball(ctx, x, y, r, col); };
+  /* équation : les termes « n e⁻ » en orange ; renvoie la largeur */
+  X.eq = function(ctx, D, t, x, y, s, col, a){
+    var parts = String(t).split(/((?:\d+ )?e⁻)/), w = 0; parts.forEach(function(p){ w += D.tw(ctx, p, s, 800); });
+    var x0 = a === "center" ? x - w / 2 : x;
+    parts.forEach(function(p){ if (!p) return; var e = /e⁻$/.test(p); x0 += D.T(ctx, p, x0, y, {s:s, w:800, c:e ? D.ORANGE : col || D.INK, a:"left"}); });
+    return w;
+  };
+  X.eqW = function(ctx, D, t, s){ var w = 0; String(t).split(/((?:\d+ )?e⁻)/).forEach(function(p){ w += D.tw(ctx, p, s, 800); }); return w; };
+  return X;
+})();
 SFA.sim({
-  id: "c6-c07-demi-equations", ch: "c07", tag: "Défi",
+  id: "c6-c07-demi-equations", ch: "c07", tag: "Exploration",
   titre: "Équilibrer une équation d'oxydoréduction",
-  resume: "Choisis deux couples : multiplie les demi-équations pour égaliser les électrons, puis lis l'équation globale.",
-  but: "Choisis les deux couples. Règle les facteurs f₁ et f₂ : les électrons captés (plateau gauche) doivent égaler les électrons cédés (plateau droit). Quand la balance est à l'équilibre, coche « solution » pour vérifier l'équation globale.",
-  aRetenir: "On écrit chaque demi-équation (a Ox + h H⁺ + n e⁻ ⇌ b Red + w H₂O en milieu acide), on multiplie pour avoir le même nombre d'électrons, on additionne, puis on simplifie H⁺ et H₂O. Toujours vérifier : atomes ET charges. Le couple dont E° est le plus élevé fournit l'oxydant qui réagit.",
-  piege: "Équilibrer seulement les atomes ne suffit pas : si les charges totales ne sont pas égales des deux côtés, l'équation est fausse. Ne pas oublier non plus les H⁺ et H₂O en milieu acide. Enfin, une réaction prévue par les potentiels standards est possible, mais pas forcément rapide.",
-  _data: CP, _fn: function(h, l, f1, f2){ return globale(h, l, f1, f2); },
+  resume: "Une lame de zinc plongée dans une solution bleue d'ions cuivre(II) se couvre de cuivre : à l'échelle des entités, chaque atome de zinc cède deux électrons à un ion Cu²⁺. Les demi-équations, multipliées pour égaliser les électrons, donnent l'équation de la réaction.",
+  but: "Regarde la réaction avancer : la lame se couvre de métal (ou le permanganate se décolore) et la solution change de couleur. Dans la loupe, compte les électrons qui passent du réducteur à l'oxydant : il faut autant d'électrons cédés que captés, d'où les facteurs × 2, × 3 ou × 5. Fais avancer ou arrête la réaction à la souris : sors la lame de la solution, ou écarte le compte-gouttes du bécher. Change de réaction pour voir d'autres facteurs.",
+  aRetenir: "Une oxydoréduction est un transfert d'électrons du réducteur d'un couple vers l'oxydant d'un autre couple. Méthode : on écrit chaque demi-équation avec le signe « = » (Ox + n e⁻ = Red, avec H⁺ et H₂O en milieu acide si besoin ; on l'écrit dans le sens où elle se produit), et l'équation de la réaction avec « → », on les multiplie pour que les électrons cédés égalent les électrons captés, on les additionne : les électrons disparaissent de l'équation. On vérifie les éléments ET les charges.",
+  piege: "Les électrons n'apparaissent jamais dans l'équation de la réaction : ils sont tous transférés. Équilibrer seulement les atomes ne suffit pas : les charges doivent être égales des deux côtés (Al + Cu²⁺ → Al³⁺ + Cu est faux). Le réducteur est oxydé (il cède des électrons), l'oxydant est réduit (il les capte). L'aluminium est en pratique protégé par une fine couche d'alumine : on le plonge dans du chlorure de cuivre(II), dont les ions chlorure attaquent cette couche. Pour aller plus loin (hors programme) : la réaction a lieu entre l'oxydant le plus fort (potentiel standard E° le plus grand) et le réducteur le plus fort.",
   build: function(k, S){
-    var c = k.canvas(480), P = S.draw.palette, H = window.C6, ang = 0, tt = 0;
-    var A = k.select("Couple 1", CP.map(function(p, i){ return [i, p.nom + " (" + S.fmt(p.E, 2) + " V)"]; }), 0);
-    var B = k.select("Couple 2", CP.map(function(p, i){ return [i, p.nom + " (" + S.fmt(p.E, 2) + " V)"]; }), 6);
-    var f1 = k.slider("Facteur f₁ (couple qui capte)", 1, 12, 1, 1, "");
-    var f2 = k.slider("Facteur f₂ (couple qui cède)", 1, 12, 1, 1, "");
-    k.button("f₁ + 1", function(){ f1.set(f1.value + 1); }); k.button("f₂ + 1", function(){ f2.set(f2.value + 1); });
-    var sol = k.toggle("Afficher l'équation globale", false);
-    var ro = k.readouts(["Oxydant qui réagit", "ΔE°", "Électrons captés / cédés"]);
-    var nt = k.note("", "ok");
-    var lp = k.loop(function(dt, t){ tt = t; k.redraw(); }); lp.play();
-    function demi(cp, f, red){
-      var l = red ? [[f * cp.a, cp.ox], [f * cp.h, "H⁺"], [f * cp.n, "e⁻"]] : [[f * cp.b, cp.rd], [f * cp.w, "H₂O"]];
-      var r = red ? [[f * cp.b, cp.rd], [f * cp.w, "H₂O"]] : [[f * cp.a, cp.ox], [f * cp.h, "H⁺"], [f * cp.n, "e⁻"]];
-      return side(l) + " → " + side(r);
-    }
-    function tray(cx, y, n, col, lab){
-      var ctx = c.ctx, w = 120; S.draw.line(c, cx - w / 2 + 6, y, cx, y - 46, "#8a95a3", 1.5); S.draw.line(c, cx + w / 2 - 6, y, cx, y - 46, "#8a95a3", 1.5);
-      ctx.save(); ctx.fillStyle = "#e6ebf2"; ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx - w / 2, y); ctx.lineTo(cx + w / 2, y); ctx.quadraticCurveTo(cx + w / 2 - 8, y + 18, cx + w / 2 - 22, y + 18); ctx.lineTo(cx - w / 2 + 22, y + 18); ctx.quadraticCurveTo(cx - w / 2 + 8, y + 18, cx - w / 2, y); ctx.fill(); ctx.stroke(); ctx.restore();
-      var perRow = 8, shown = Math.min(n, 48);
-      for (var i = 0; i < shown; i++){ var rr = Math.floor(i / perRow), cc = i % perRow, px = cx - (Math.min(perRow, shown - rr * perRow) - 1) * 6.5 + cc * 13, py = y - 8 - rr * 12; S.draw.dot(c, px, py, 5.2, col); S.draw.line(c, px - 2.4, py, px + 2.4, py, "#fff", 1.3); }
-      S.draw.text(c, n + " e⁻", cx, y + 36, {size: 14, color: col, weight: 800}); S.draw.text(c, lab, cx, y + 54, {size: 11, color: P.grey});
-    }
-    k.draw(function(){
-      c.clear(); H.bg(c, {top: "#fbfcfd", bottom: "#eef2f7"});
-      var a = CP[A.value], b = CP[B.value], ctx = c.ctx;
-      if (a === b){ S.draw.text(c, "Choisis deux couples différents.", c.W / 2, c.H / 2, {size: 15, color: P.red}); nt.set("Il faut deux couples différents pour une réaction.", "warn"); ro.set(0, "—"); ro.set(1, "—"); ro.set(2, "—"); return; }
-      var hi = a.E > b.E ? a : b, lo = a.E > b.E ? b : a, cap = hi.n * f1.value, ced = lo.n * f2.value, ok = cap === ced;
-      /* demi-équations */
-      S.draw.panel(c, 10, 8, c.W - 20, 118, {shadow: false});
-      var yy = 22; S.draw.text(c, "CAPTE · réduction de " + hi.ox, 20, yy, {size: 11, color: P.acc, weight: 800, align: "left"}); yy += 18;
-      var n1 = H.wrap(c, "× " + f1.value + " :  " + demi(hi, f1.value, true), 20, yy + 2, c.W - 44, {size: 14, math: true, align: "left", color: P.acc});
-      yy += n1 * 18 + 10; S.draw.text(c, "CÈDE · oxydation de " + lo.rd, 20, yy, {size: 11, color: P.amber, weight: 800, align: "left"}); yy += 18;
-      H.wrap(c, "× " + f2.value + " :  " + demi(lo, f2.value, false), 20, yy + 2, c.W - 44, {size: 14, math: true, align: "left", color: P.amber});
-      /* balance */
-      var px = c.W / 2, py = 230, L = Math.min(c.W - 130, 300), target = Math.max(-0.28, Math.min(0.28, 0.035 * (ced - cap)));
-      ang += (target - ang) * 0.14; if (Math.abs(ang - target) < 0.0005) ang = target;
-      S.draw.line(c, px, py, px, py + 100, "#8a95a3", 5); S.draw.rrect(c, px - 34, py + 98, 68, 10, 4); ctx.fillStyle = "#8a95a3"; ctx.fill();
-      var lx = px - Math.cos(ang) * L / 2, ly = py - Math.sin(ang) * L / 2, rx = px + Math.cos(ang) * L / 2, ry = py + Math.sin(ang) * L / 2;
-      S.draw.line(c, lx, ly, rx, ry, ok ? P.green : "#56627a", 6); S.draw.dot(c, px, py, 8, ok ? P.green : "#56627a");
-      tray(lx, ly + 52, cap, P.acc, "captés"); tray(rx, ry + 52, ced, P.amber, "cédés");
-      if (ok) S.draw.glow(c, px, py, 70, P.green, 0.5);
-      S.draw.text(c, ok ? "✔ électrons égaux" : cap > ced ? "trop d'électrons captés → augmente f₂" : "trop d'électrons cédés → augmente f₁", c.W / 2, 372, {size: 13, color: ok ? P.green : P.red, weight: 800});
-      /* équation globale */
-      S.draw.panel(c, 10, 388, c.W - 20, 84, {shadow: false, fill: ok ? "#eef8f2" : "rgba(255,255,255,.96)", stroke: ok ? P.green : "#e3e7ed"});
-      if (ok){ S.draw.text(c, "ÉQUATION GLOBALE", 20, 402, {size: 10, color: P.grey, align: "left", weight: 800}); if (sol.value) H.wrap(c, globale(hi, lo, f1.value, f2.value), c.W / 2, 428, c.W - 40, {size: 14, math: true, color: P.ink}); else S.draw.text(c, "(masquée : coche « Afficher l'équation globale »)", c.W / 2, 432, {size: 12, color: P.grey}); }
-      else S.draw.text(c, "Égalise les électrons pour additionner les deux demi-équations.", c.W / 2, 430, {size: 12.5, color: P.grey, weight: 700});
-      ro.set(0, hi.ox); ro.set(1, S.fmt(hi.E - lo.E, 2) + " V"); ro.set(2, cap + " / " + ced);
-      var Lc = hi.n * lo.n / gcd(hi.n, lo.n);
-      nt.set(ok ? ((f1.value === Lc / hi.n && f2.value === Lc / lo.n) ? "Facteurs minimaux (" + Lc + " électrons échangés)." : "Électrons égaux, mais les facteurs ne sont pas minimaux (le plus petit commun multiple est " + Lc + ").") : "Pas encore : il faut " + hi.n + " × f₁ = " + lo.n + " × f₂.", ok ? "ok" : "warn");
+    var D = LABC, RD = RDXD, c = k.canvas(600, {studio:true});
+    D.adapt(c, function(w){ return w < 520 ? 10 + 64 + 10 + 250 + 10 + 220 + 10 + 112 + 10 : 10 + 64 + 10 + 290 + 10 + 240 + 10 + 112 + 10; });
+    function stop(){ demo.stop(); }
+    var rx = k.select("Réaction", RDX.map(function(r, i){ return [i, r.nom]; }), 0, function(){ stop(); reset(); });
+    var demo = D.demo(k, function(){ reset(); st.lift = 0; });
+    var ro = k.readouts(["Oxydant (réduit)", "Réducteur (oxydé)", "Électrons échangés"]);
+    var nt = k.note("", "");
+    var st = {T:0, cyc:0, cov:0, hold:0, lift:0, px:0.5, drag:null, hint:true, drops:[]}, G = {};
+    function reset(){ st.cyc = 0; st.cov = 0; st.hold = 0; st.drops = []; }
+    function active(){ var r = RDX[+rx.value]; return r.mode === "metal" ? st.lift < 0.35 : st.px > 0.12 && st.px < 0.88; }
+    c.pointer(function(type, pt){
+      var r = RDX[+rx.value], g = G.grab, on = g && pt.x > g.x - 10 && pt.x < g.x + g.w + 10 && pt.y > g.y - 10 && pt.y < g.y + g.h + 10;
+      if (type === "move"){ c.cv.style.cursor = st.drag ? "grabbing" : on ? "grab" : "default"; return; }
+      if (type === "down" && on){ stop(); st.drag = {x:pt.x, y:pt.y, l:st.lift, p:st.px}; st.hint = false; }
+      if (type === "drag" && st.drag){
+        if (r.mode === "metal") st.lift = D.clamp(st.drag.l - (pt.y - st.drag.y) / G.liftR, 0, 1);
+        else st.px = D.clamp(st.drag.p + (pt.x - st.drag.x) / G.pxR, 0, 1);
+        render(); }
+      if (type === "up") st.drag = null;
     });
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 520, dk = D.dk(ctx), i, j, r = RDX[+rx.value], R = r.red, O = r.ox, N = R.n * R.f, act = active();
+      var u = Math.min(st.cyc, 0.9999);   /* phase de l'unique cycle de la boucle */
+      var ph = {app:D.ease(D.clamp(u / 0.2, 0, 1)), tr:D.clamp((u - 0.22) / 0.4, 0, 1), cv:D.ease(D.clamp((u - 0.64) / 0.2, 0, 1))};
+      var nTr = Math.min(N, Math.floor(ph.tr * N + 1e-6));
+      st.cov = act || st.cov > 0 ? D.clamp(st.hold > 0 ? 1 : ph.tr * 0.85 + ph.cv * 0.15, 0, 1) : 0;
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- en-tête ---- */
+      var ch = 64, big = N + " électrons échangés";
+      function fm(t){ return t.replace("MnO₄⁻", "MnO_4⁻"); }
+      var who = (R.f > 1 ? R.f + " " : "") + R.a + " cède" + (R.f > 1 ? "nt " : " ") + N + " e⁻ à " + (O.f > 1 ? O.f + " " : "") + fm(O.a);
+      var small = who + " · oxydant : " + fm(O.a) + ", réducteur : " + R.a;
+      if (D.tw(ctx, small, 13, 600) > W - 50) small = who;
+      D.head(ctx, 10, 10, W - 20, ch, big, small, {bs:mob ? 21 : 25, ss:mob ? 11.5 : 13});
+      var rt = r.mode === "metal" ? "dépôt de " + (O.s === "Ag" ? "argent" : "cuivre") : "décoloration du permanganate";
+      if (D.tw(ctx, big, mob ? 21 : 25, 800) + D.tw(ctx, rt, 13, 800) + 70 < W) D.T(ctx, rt, W - 26, 10 + ch * 0.38, {s:13, w:800, a:"right", c:D.BLUE});
+      /* ---- scène macroscopique ---- */
+      var sy = 10 + ch + 10, sh = mob ? 250 : 290;
+      D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
+      var mw = W - 20, bw = Math.min(250, mw * 0.5), bh = Math.min(bw * 0.78, sh - 84), bx = 10 + mw / 2 - bw / 2, by = sy + sh - 22 - bh;
+      var cc = [0, 1, 2, 3].map(function(q){ return D.lerp(r.c0[q], r.c1[q], st.cov); });
+      var solCol = "rgba(" + Math.round(cc[0] * 255) + "," + Math.round(cc[1] * 255) + "," + Math.round(cc[2] * 255) + "," + cc[3] + ")";
+      var lvl = 0.66, ly = by + bh - bh * lvl; G.ly = ly;
+      /* bécher */
+      D.shadow(ctx, bx + bw / 2, by + bh + 3, bw * 0.55, 5, 0.22);
+      ctx.save(); D.rr(ctx, bx + 1, by, bw - 2, bh - 1, 7); ctx.clip();
+      if (dk) D.raw(ctx, function(){ ctx.fillStyle = "rgba(160,190,230,.06)"; ctx.fillRect(bx, by, bw, bh); }); else { ctx.fillStyle = "rgba(248,251,254,.55)"; ctx.fillRect(bx, by, bw, bh); }
+      ctx.fillStyle = solCol; ctx.fillRect(bx, ly, bw, by + bh - ly); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(bx, ly - 0.5, bw, 1.5);
+      /* gouttes de permanganate qui se décolorent */
+      st.drops.forEach(function(d){ var a = D.clamp(1 - d.t / 0.9, 0, 1); if (d.y > ly && a > 0){ ctx.save(); ctx.globalAlpha = a * 0.75; ctx.fillStyle = "#8e3fa8"; ctx.beginPath(); ctx.ellipse(d.x, d.y, 5 + d.t * 16, 3 + d.t * 10, 0, 0, 6.2832); ctx.fill(); ctx.restore(); } });
+      ctx.restore();
+      var zoomPt;
+      if (r.mode === "metal"){
+        /* lame métallique tenue par une pince ; on la sort en la tirant vers le haut */
+        var pw = Math.max(18, bw * 0.16), plH = bh * 0.92, liftMax = plH * 0.75, plX = bx + bw * 0.42 - pw / 2, plY = by - 26 - st.lift * liftMax; G.liftR = liftMax;
+        var dipBot = plY + plH, depY = plY + plH - ((by - 26 + plH) - ly);
+        D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, plX, 0, plX + pw, 0, [[0, D.shade(R.mc, -0.15)], [0.45, D.shade(R.mc, 0.35)], [1, D.shade(R.mc, -0.25)]]); D.rr(ctx, plX, plY, pw, plH, 2); ctx.fill(); });
+        if (st.cov > 0.02){
+          ctx.save(); var raw0 = ctx._raw; ctx._raw = true; ctx.beginPath(); ctx.rect(plX - 3, depY, pw + 6, plH); ctx.clip();
+          ctx.globalAlpha = Math.min(1, st.cov * 1.6); ctx.fillStyle = D.lin(ctx, plX, 0, plX + pw, 0, [[0, D.shade(O.mc, -0.25)], [0.5, D.shade(O.mc, 0.15)], [1, D.shade(O.mc, -0.3)]]);
+          D.rr(ctx, plX - 1.5, depY, pw + 3, plY + plH - depY + 1.5, 2); ctx.fill();
+          for (i = 0; i < 22; i++){ var gx = plX - 1 + ((i * 37) % 13) / 13 * (pw + 2), gy = depY + ((i * 53) % 29) / 29 * (plY + plH - depY); ctx.fillStyle = D.shade(O.mc, -0.35); ctx.beginPath(); ctx.arc(gx, gy, 1.4 + (i % 3) * 0.5, 0, 6.2832); ctx.fill(); }
+          ctx._raw = raw0; ctx.restore();
+        }
+        ctx.strokeStyle = "rgba(19,35,58,.35)"; ctx.lineWidth = 1; D.rr(ctx, plX, plY, pw, plH, 2); ctx.stroke();
+        /* pince et tige */
+        ctx.fillStyle = D.lin(ctx, 0, plY - 14, 0, plY + 6, [[0, "#9aa3ae"], [1, "#5f6b7a"]]); D.rr(ctx, plX - 4, plY - 12, pw + 8, 16, 3); ctx.fill();
+        ctx.fillStyle = D.lin(ctx, plX + pw / 2 - 2, 0, plX + pw / 2 + 2, 0, [[0, "#7d8796"], [0.5, "#e2e6ec"], [1, "#6c7682"]]); ctx.fillRect(plX + pw / 2 - 2, sy + 8, 4, plY - 12 - sy - 8);
+        G.grab = {x:plX - 4, y:plY - 12, w:pw + 8, h:plH + 12};
+        zoomPt = [plX + pw, Math.min(dipBot - 14, ly + (dipBot - ly) * 0.5)];
+        var plLab = "lame de " + r.plate, labX = plX + pw + 10;
+        if (dipBot > ly + 6) D.T(ctx, plLab, plX - 8, Math.max(sy + 20, plY + 10), {s:11, w:800, c:D.INK, a:"right"});
+        else D.T(ctx, plLab, plX - 8, plY + plH * 0.5, {s:11, w:800, c:D.INK, a:"right"});
+        if (!act) D.tag(ctx, "lame sortie : plus de réaction", bx + bw / 2, by + bh - 16, {s:11, c:D.RED});
+        else if (st.hint) D.T(ctx, "↕ tire la lame", plX + pw + 8, plY - 4, {s:11, w:700, c:D.MUT, a:"left"});
+      } else {
+        /* compte-gouttes de permanganate au-dessus du bécher */
+        var pxr = bw + 60; G.pxR = pxr; var tx = bx - 30 + st.px * pxr, tTop = sy + 12, tBot = by - 6;
+        ctx.fillStyle = D.lin(ctx, 0, tTop, 0, tTop + 26, [[0, "#d0453a"], [1, "#8a2a22"]]); D.rr(ctx, tx - 8, tTop, 16, 26, 7); ctx.fill();
+        ctx.fillStyle = dk ? "rgba(160,190,230,.12)" : "rgba(240,246,252,.9)"; ctx.beginPath(); ctx.moveTo(tx - 5, tTop + 24); ctx.lineTo(tx + 5, tTop + 24); ctx.lineTo(tx + 2, tBot); ctx.lineTo(tx - 2, tBot); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#5b6e86"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = "rgba(142,63,168,.85)"; ctx.beginPath(); ctx.moveTo(tx - 4, tTop + 40); ctx.lineTo(tx + 4, tTop + 40); ctx.lineTo(tx + 1.6, tBot - 1); ctx.lineTo(tx - 1.6, tBot - 1); ctx.closePath(); ctx.fill();
+        st.drops.forEach(function(d){ if (d.y <= ly){ ctx.fillStyle = "#8e3fa8"; ctx.beginPath(); ctx.ellipse(d.x, d.y, 2.6, 3.4, 0, 0, 6.2832); ctx.fill(); } });
+        G.grab = {x:tx - 10, y:tTop, w:20, h:tBot - tTop}; G.drip = [tx, tBot];
+        zoomPt = [bx + bw * 0.7, ly + (by + bh - ly) * 0.5];
+        D.T(ctx, "permanganate", Math.min(tx + 14, 10 + mw - 8 - D.tw(ctx, "permanganate", 11, 800)), tTop + 10, {s:11, w:800, c:"#8e3fa8", a:"left"});
+        if (!act) D.tag(ctx, "hors du bécher : plus de réaction", bx + bw / 2, by + bh - 16, {s:11, c:D.RED});
+        else if (st.hint){ var hn = tx + 14 + D.tw(ctx, "↔ déplace le compte-gouttes", 11, 700) < 10 + mw - 6 ? "↔ déplace le compte-gouttes" : "↔ déplace-le"; D.T(ctx, hn, tx + 14, tTop + 26, {s:11, w:700, c:D.MUT, a:"left"}); }
+      }
+      /* contour du bécher */
+      ctx.beginPath(); ctx.moveTo(bx - 6, by - 3); ctx.quadraticCurveTo(bx, by - 1, bx, by + 6); ctx.lineTo(bx, by + bh - 8); ctx.quadraticCurveTo(bx, by + bh, bx + 8, by + bh); ctx.lineTo(bx + bw - 8, by + bh); ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw, by + bh - 8); ctx.lineTo(bx + bw, by);
+      ctx.strokeStyle = "#5b6e86"; ctx.lineWidth = 2; ctx.stroke(); RD.shine(ctx, D, [[bx + bw - 9, by + 12], [bx + bw - 9, by + bh - 16]]);
+      if (bx + bw + 12 + D.tw(ctx, r.sol, 11, 700) < W - 14) D.T(ctx, r.sol, bx + bw + 12, by + bh - 8, {s:11, w:700, c:D.MUT, a:"left"});
+      else D.T(ctx, r.sol, bx + bw / 2, by + bh + 12 > sy + sh - 4 ? by + bh - 8 : by + bh + 11, {s:11, w:700, c:D.MUT});
+      /* ---- loupe : entités ---- */
+      var zx, zy, zw, zh;
+      zx = 10; zy = sy + sh + 10; zw = W - 20; zh = mob ? 220 : 240; D.card(ctx, zx, zy, zw, zh);
+      D.line(ctx, [[zoomPt[0], zoomPt[1] + 7], [zoomPt[0], r.mode === "sol" ? by + bh : sy + sh - 2]], "rgba(19,35,58,.3)", 1.2, [4, 3]);
+      ctx.save(); ctx.beginPath(); ctx.arc(zoomPt[0], zoomPt[1], 7, 0, 6.2832); ctx.strokeStyle = D.BLUE; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore();
+      D.T(ctx, "à l'échelle des entités", zx + 12, zy + 14, {s:11, w:800, c:D.MUT, a:"left"});
+      var col2 = r.mode === "metal" && zw > 440, ew2 = col2 ? zw * 0.58 : zw;
+      if (!col2) D.T(ctx, "e⁻ transférés : " + (act ? nTr : 0) + " / " + N, zx + zw - 12, zy + 14, {s:11, w:800, c:D.ORANGE, a:"right"});
+      entities(zx, zy + 22, ew2, zh - 22, act);
+      if (col2){
+        var cx3 = zx + ew2 + 6, cw3 = zw - ew2 - 18, ty0 = zy + zh * 0.28, f5 = 14;
+        while (f5 > 11 && Math.max(RD.eqW(ctx, D, r.o[1], f5), RD.eqW(ctx, D, r.r[1], f5)) + 40 > cw3) f5 -= 0.5;
+        D.tag(ctx, "× " + R.f, cx3 + 15, ty0, {s:12, c:D.BLUE}); RD.eq(ctx, D, r.o[1], cx3 + 36, ty0, f5, D.BLUE);
+        D.tag(ctx, "× " + O.f, cx3 + 15, ty0 + 30, {s:12, c:D.RED}); RD.eq(ctx, D, r.r[1], cx3 + 36, ty0 + 30, f5, D.RED);
+        D.T(ctx, "e⁻ transférés", cx3 + cw3 / 2 + 6, ty0 + 68, {s:mob ? 11 : 12.5, w:800, c:D.MUT});
+        D.T(ctx, (act ? nTr : 0) + " / " + N, cx3 + cw3 / 2 + 6, ty0 + 96, {s:mob ? 22 : 26, w:800, c:D.ORANGE});
+      }
+      /* ---- demi-équations ---- */
+      var ey = zy + zh + 10, eh = H - ey - 10; D.card(ctx, 10, ey, W - 20, eh);
+      var lines = [["oxydation", r.o, R.f, D.BLUE, "cédés"], ["réduction", r.r, O.f, D.RED, "captés"]];
+      var x0 = 22, x1 = W - 22, fs0 = 13, pillW = 34;
+      lines.forEach(function(L, q){
+        var yy = ey + 20 + q * 27, avail = x1 - (x0 + pillW + 8), t = L[1][0], fs = fs0, tag = (L[2] * (q ? O.n : R.n)) + " e⁻ " + L[4];
+        var tagW = D.tw(ctx, tag, 11, 800) + 12;
+        while (fs > 11 && RD.eqW(ctx, D, t, fs) > avail - tagW) fs -= 0.5;
+        var showTag = RD.eqW(ctx, D, t, fs) <= avail - tagW;
+        if (!showTag){ fs = fs0; while (fs > 11 && RD.eqW(ctx, D, t, fs) > avail) fs -= 0.5; if (RD.eqW(ctx, D, t, fs) > avail){ t = L[1][1]; fs = fs0; while (fs > 11 && RD.eqW(ctx, D, t, fs) > avail) fs -= 0.5; } }
+        D.tag(ctx, "× " + L[2], x0 + pillW / 2, yy, {s:12, c:L[3]});
+        RD.eq(ctx, D, t, x0 + pillW + 8, yy, fs, L[3]);
+        if (showTag) D.T(ctx, tag, x1, yy, {s:11, w:800, c:D.ORANGE, a:"right"});
+      });
+      var yb = ey + 20 + 2 * 27 + 4; D.line(ctx, [[x0, yb - 15], [x1, yb - 15]], "rgba(19,35,58,.15)", 1);
+      var bt = r.b[0], bfs = 13; while (bfs > 11 && D.tw(ctx, "bilan : " + bt, bfs, 800) > x1 - x0) bfs -= 0.5;
+      if (D.tw(ctx, "bilan : " + bt, bfs, 800) > x1 - x0){ bt = r.b[1]; bfs = 13; while (bfs > 11 && D.tw(ctx, "bilan : " + bt, bfs, 800) > x1 - x0) bfs -= 0.5; }
+      D.T(ctx, "bilan : " + bt, x0, yb + 4, {s:bfs, w:800, c:D.INK, a:"left"});
+      /* lectures */
+      function f2(v){ return (v < 0 ? "−" : "") + Math.abs(v).toFixed(2).replace(".", ","); }
+      ro.set(0, O.a + " → " + O.p); ro.set(1, R.a + " → " + R.p); ro.set(2, "cédés : " + R.f + " × " + R.n + " = " + N + " ; captés : " + O.f + " × " + O.n + " = " + N);
+      nt.set("Électrons cédés : " + R.f + " " + R.a + " × " + R.n + " e⁻ = " + N + " ; électrons captés : " + O.f + " " + O.a + " × " + O.n + " e⁻ = " + N + ". On additionne les demi-équations multipliées : les " + N + " électrons disparaissent du bilan. Charges du bilan : à gauche comme à droite, la somme est la même.", "ok");
+      /* ---- dessin des entités ---- */
+      function ion(x, y, rr, col, ring, q, a){ ctx.save(); ctx.globalAlpha = a == null ? 1 : a; RD.atom(ctx, D, x, y, rr, col); if (ring){ ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rr + 3, 0, 6.2832); ctx.stroke(); } if (q) D.T(ctx, q, x + rr + 7, y - rr - 2, {s:12, w:800, c:D.INK}); ctx.restore(); }
+      function elec(x, y, al){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = al == null ? 1 : al; ctx.fillStyle = dk ? "rgba(255,210,122,.28)" : "rgba(242,182,31,.25)"; ctx.beginPath(); ctx.arc(x, y, 8.5, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = dk ? "#ffd27a" : "#f2b61f"; ctx.strokeStyle = dk ? "#0d1420" : "#7a5a00"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore(); }); }
+      function mix(a, b, t){ var A = D.hex(a), B = D.hex(b); return "#" + [0, 1, 2].map(function(q){ var v = Math.round(A[q] + (B[q] - A[q]) * t); return (v < 16 ? "0" : "") + v.toString(16); }).join(""); }
+      function entities(x, y, w, h, on){
+        var U = on ? ph : {app:0, tr:0, cv:0}, nt2 = on ? nTr : 0, rr = Math.max(9, Math.min(19, h / 10.5, w / 18));
+        if (r.mode === "metal"){
+          var rows = Math.max(4, Math.floor((h - 44) / (2 * rr))), y0 = y + (h - 30 - rows * 2 * rr) / 2 + rr, fx = x + 16 + 3 * rr, mid = Math.floor(rows / 2);
+          function dRow(i2){ return R.f === 1 ? mid : i2 === 0 ? mid - 1 : mid + 1; }
+          function aRow(i2){ return O.f === 1 ? mid : O.f === 2 ? (i2 === 0 ? mid - 1 : mid + 1) : mid - 2 + i2 * 2; }
+          var dIdx = []; for (i = 0; i < R.f; i++) dIdx.push(dRow(i));
+          /* réseau métallique : deux colonnes, la colonne avant porte les atomes qui vont céder des électrons */
+          for (j = 0; j < rows; j++){ ion(fx - 2 * rr, y0 + j * 2 * rr, rr, R.mc); if (dIdx.indexOf(j) < 0) ion(fx, y0 + j * 2 * rr, rr, R.mc); }
+          D.T(ctx, R.s + " (métal)", fx - rr, y + h - 18, {s:11, w:800, c:D.MUT});
+          var aPos = [], dPos = [];
+          for (i = 0; i < O.f; i++){ var sx = x + w - 22 - rr - (i % 2) * rr * 1.2, sy2 = y0 + aRow(i) * 2 * rr + Math.sin(st.T * 1.3 + i) * 3 * (1 - U.app), tx2 = fx + 2 * rr + 2, ty = y0 + aRow(i) * 2 * rr;
+            var px = D.lerp(sx, tx2 + rr * 0.6, U.app), py = D.lerp(sy2, ty, U.app); if (U.cv > 0){ px = D.lerp(tx2 + rr * 0.6, tx2, U.cv); } aPos.push([px, py]); }
+          for (i = 0; i < R.f; i++){ var dy0 = y0 + dIdx[i] * 2 * rr, ddx = fx + U.cv * (w * 0.45) , ddy = dy0 + U.cv * (i ? 1 : -1) * rr * 0.8 - U.cv * rr; dPos.push([ddx, ddy]); }
+          /* oxydants qui arrivent, puis se déposent en métal */
+          aPos.forEach(function(p, i2){ var got = Math.max(0, Math.min(O.n, nt2 - i2 * O.n)); var col = U.cv > 0 ? mix(O.ic, O.mc, U.cv) : O.ic;
+            ion(p[0], p[1], rr, col, U.cv < 0.5 ? D.RED : null, U.cv < 0.5 ? O.q : ""); for (var e2 = 0; e2 < got && U.cv < 0.3; e2++) elec(p[0] - rr * 0.2 + e2 * 7 - (got - 1) * 3.5, p[1] + rr + 5); });
+          /* réducteurs qui cèdent leurs électrons, puis partent en solution */
+          dPos.forEach(function(p, i2){ var col = U.cv > 0 ? mix(R.mc, R.ic, U.cv) : R.mc; ion(p[0], p[1], rr, col, U.cv < 0.5 ? D.BLUE : null, U.cv > 0.5 ? R.q : "");
+            var left = on ? Math.max(0, Math.min(R.n, (i2 + 1) * R.n - nt2 - (U.tr > 0 && U.tr < 1 && Math.floor(U.tr * N) < N && Math.floor(Math.floor(U.tr * N) / R.n) === i2 ? 1 : 0))) : R.n;
+            if (U.cv < 0.05) for (var e4 = 0; e4 < left; e4++) elec(p[0] + rr * 0.55 + (e4 % 2) * 2, p[1] - rr * 0.35 + e4 * 9 - (left - 1) * 4.5); });
+          /* électrons en vol */
+          if (on && U.tr > 0 && U.tr < 1){ var kf = U.tr * N, kk = Math.floor(kf), fr = kf - kk; if (kk < N){ var a0 = dPos[Math.floor(kk / R.n)], a1 = aPos[Math.floor(kk / O.n)], tr; for (tr = 5; tr >= 0; tr--){ var f3 = fr - tr * 0.05; if (f3 < 0) continue; var ex = D.lerp(a0[0], a1[0], f3), ey2 = D.lerp(a0[1], a1[1], f3) - Math.sin(f3 * Math.PI) * rr * 1.6; elec(ex, ey2, tr ? 0.5 - tr * 0.08 : 1); } } }
+          /* étiquettes */
+          var labA = U.cv > 0.5 ? O.s + " déposé" : O.ion, labD = U.cv > 0.5 ? R.ion + " en solution" : "", lp = aPos[aPos.length - 1];
+          D.T(ctx, labA, Math.min(x + w - 10 - D.tw(ctx, labA, 11, 800) / 2, Math.max(lp[0] + 30, fx + 2 * rr + 40)), Math.min(y + h - 6, lp[1] + rr + 16), {s:11, w:800, c:U.cv > 0.5 ? D.shade(O.mc, -0.3) : D.BLUE});
+          if (labD) D.T(ctx, labD, Math.min(x + w - 10 - D.tw(ctx, labD, 11, 800) / 2, Math.max(x + 10 + D.tw(ctx, labD, 11, 800) / 2, dPos[0][0])), Math.min(y + h - 8, dPos[dPos.length - 1][1] + rr + 16), {s:11, w:800, c:D.MUT});
+        } else {
+          /* 5 Fe²⁺ à gauche, MnO₄⁻ et 8 H⁺ à droite */
+          var cx2 = x + w * 0.66, cy2 = y + h * 0.48, fxl = x + 24 + rr, gap = (h - 30) / 5, dl = [];
+          for (i = 0; i < 5; i++){ var yy2 = y + 8 + gap * (i + 0.5) + Math.sin(st.T + i) * 2; dl.push([fxl + Math.sin(st.T * 0.7 + i * 1.3) * 3, yy2]);
+            ion(dl[i][0], dl[i][1], rr * 0.68, U.cv > 0 ? mix(R.mc, R.ic, U.cv) : R.mc, U.cv < 0.5 ? D.BLUE : null, ""); D.T(ctx, U.cv > 0.5 ? "3+" : "2+", dl[i][0] + rr * 0.68 + 7, dl[i][1], {s:11, w:800, c:D.INK, a:"left"}); }
+          D.T(ctx, U.cv > 0.5 ? "5 Fe³⁺" : "5 Fe²⁺", fxl, y + h - 6, {s:11, w:800, c:D.MUT});
+          /* MnO₄⁻ → Mn²⁺ + 4 H₂O */
+          var d0 = rr * 1.5, oxs = [[0, -1], [0.95, 0.35], [-0.95, 0.35], [0, 0.95]];
+          oxs.forEach(function(v, q){ var ox2 = cx2 + v[0] * d0 * (1 + U.cv * 1.2), oy2 = cy2 + v[1] * d0 * (1 + U.cv * 1.2); if (U.cv < 0.5) D.line(ctx, [[cx2, cy2], [ox2, oy2]], dk ? "#8a97aa" : "#7d8796", 2.4);
+            RD.atom(ctx, D, ox2, oy2, rr * 0.62, "#d63a2f");
+            for (var hh = 0; hh < 2; hh++){ var hk = q * 2 + hh, ang = hk / 8 * 6.2832 + st.T * 0.3 * (1 - U.app), hx0 = cx2 + Math.cos(ang) * d0 * 2.4, hy0 = cy2 + Math.sin(ang) * d0 * 2.1, hx1 = ox2 + (hh ? 1 : -1) * rr * 0.6, hy1 = oy2 + rr * 0.45;
+              RD.atom(ctx, D, D.lerp(hx0, hx1, U.cv), D.lerp(hy0, hy1, U.cv), rr * 0.38, "#eef1f5"); if (U.cv < 0.5) D.T(ctx, "+", D.lerp(hx0, hx1, U.cv) + rr * 0.5, D.lerp(hy0, hy1, U.cv) - rr * 0.4, {s:11, w:800, c:D.INK}); } });
+          RD.atom(ctx, D, cx2, cy2, rr * 0.85, U.cv > 0 ? mix(O.mc, O.ic, U.cv) : O.mc);
+          D.T(ctx, U.cv > 0.5 ? "Mn²⁺ + 4 H₂O" : "MnO₄⁻ + 8 H⁺", cx2, y + h - 6, {s:11, w:800, c:D.MUT});
+          if (on && U.tr > 0 && U.tr < 1){ var kf2 = U.tr * 5, k2 = Math.floor(kf2), fr2 = kf2 - k2; if (k2 < 5){ var p0 = dl[k2]; for (var tr2 = 5; tr2 >= 0; tr2--){ var f4 = fr2 - tr2 * 0.05; if (f4 < 0) continue; elec(D.lerp(p0[0], cx2, f4), D.lerp(p0[1], cy2, f4) - Math.sin(f4 * Math.PI) * 14, tr2 ? 0.5 - tr2 * 0.08 : 1); } } }
+          for (var e3 = 0; e3 < nt2 && U.cv < 0.3; e3++) elec(cx2 - 14 + e3 * 7, cy2 - d0 - rr * 0.9 - 8);
+        }
+      }
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt; var r = RDX[+rx.value], act = active();
+      if (act){
+        if (st.hold > 0){ st.hold += dt; if (st.hold > 2.5){ if (demo.on){ rx.set((+rx.value + 1) % RDX.length); } reset(); } }
+        else { st.cyc = Math.min(1, st.cyc + dt / 6.5); if (st.cyc >= 1) st.hold = 0.001; } }
+      if (r.mode === "sol" && act && G.drip && st.hold === 0){ st.dripT = (st.dripT || 0) + dt; if (st.dripT > 0.7){ st.dripT = 0; st.drops.push({x:G.drip[0], y:G.drip[1], v:0, t:0}); } }
+      st.drops.forEach(function(d){ d.v += 600 * dt; d.y += d.v * dt; if (d.y > (G.ly || 1e9)) d.t += dt; });
+      st.drops = st.drops.filter(function(d){ return d.t < 1; });
+      render();
+    });
+    lp.play();
   }
 });
 

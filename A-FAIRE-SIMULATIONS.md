@@ -155,3 +155,22 @@ Le plus récent est en haut de chaque section.
   - refonte des 45 simulations des reels : 18 refaites, 26 améliorées, plus le tube à vide ;
   - nouveaux chapitres BA1 « Rappels de trigonométrie », « Projections dans les axes » et « Quantité de mouvement » ;
   - accueil des 21 cours au design de la page de garde de physique.
+
+### 13/12, 13 h 50 : publication
+- En ligne : **physique 3e, lot D** (8, commit 81ba57f) → la physique lycée est complète (47).
+- En ligne : **chimie Terminale, lot K** (7, commit 4ccd71f).
+- Total refait en ligne : **88**.
+- Vidéos à refaire :
+  - p3-c05-panne (mise en page et démo) ;
+  - c6-c01-reconnaitre (8 familles au lieu de 6) ;
+  - c6-c07-demi-equations (Al dans CuCl₂, une réaction par boucle) ;
+  - c6-c09-eau (éprouvettes de 12 mL).
+- Encore en cours : chimie H, I, J, O ; bio L, M, N, P ; maths Q, R, S, T, U.
+- Hors lot, à traiter :
+  - tags « Défi » encore présents en chimie Terminale (c6-c02-deplacer, c6-c02-aromes, c6-c05-indicateur, c6-c07-nombre-oxydation) ;
+  - titre du chapitre 4 qui affiche « K<sub>a</sub> » brut ;
+  - ρ encore utilisé dans c3-c06-balance ;
+  - chapitre 3e « concentration massique ».
+- À décider par Enzo :
+  - notions de Première (avancement, M) présentes dans la chimie de Seconde ;
+  - isotopes (hors programme de 3e).

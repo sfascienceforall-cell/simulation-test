@@ -43,6 +43,9 @@ Le plus récent est en haut de chaque section.
    **STYLE, décision d'Enzo du 12/12 à 16 h 32** : désormais surtout style 1 (labo épuré clair, comme gaz-piston / fluides) et style 3
    (schéma 2D plat animé : pendules, chocs, ressorts, ondes). Moins de scènes 3D chargées ; l'existant reste. Voir CLAUDE.md §2 et
    `audit/styles-2026-12-12/`. Les trois lots de la vague 3 sont repassés dans ces styles avant publication.
+   **Vague 4, lot G EN LIGNE (13/12 nuit, commit 0643888)** : p5-c08-deux-charges, p5-c09-equipotentielles, p5-c10-pile, p5-c10-deux-mailles,
+   p5-c10-wheatstone. Changements visibles pour les vidéos : démos qui font varier d, R, E₂, R_v et la sonde ; pile r et R min 0,5 Ω ;
+   flèche « sens réel » rouge sur I₂ < 0 ; « microampèremètre à zéro central ». Lots D, E, F en fin de correction.
    **Vague 4 LANCÉE le 13/12 à 0 h 35** : les 26 dernières « à refaire » de physique lycée, styles 1/3 + thème sombre studio, brief commun
    /home/claude/briefs/vague4-commun.md. Lots D (3e, 8), E (Seconde 4 + Terminale 3), F (Première mécanique, 6), G (Première électricité, 5).
    **Vague 3 EN LIGNE le 12/12 vers 19 h 45 (commit d7cb165)** : les 21 simulations de physique lycée, styles 1 et 3, après 2 commentateurs,

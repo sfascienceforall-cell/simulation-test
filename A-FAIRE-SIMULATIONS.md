@@ -191,3 +191,23 @@ Le plus récent est en haut de chaque section.
   quotient, haber, nomenclature) et en chimie Seconde (c4-c04-airbag, c4-c06-methane, c4-c06-fuite, sims-08, sims-09, sims-10).
 - À décider par Enzo : le lycée français note l'avancement x (le cours de Seconde utilise ξ) et n'utilise pas ΔH (le cours de Première l'utilise partout) ;
   avancement, n = m/M et V_m sont au programme de Première alors qu'ils sont dans le cours de Seconde.
+
+### 25/12, 23 h 45 : fin de la vague 6, reprise demain matin
+- **En ligne ce soir : les 28 simulations de la vague 6** (total refait : 116).
+  - 3e, lot H (7) : c3-c01-courbe-chauffe, c3-c03-balance, c3-c04-tableau, c3-c05-molecule, c3-c06-dilution, c3-c07-equilibrage, c3-c07-magnesium.
+  - Seconde, lot I (7) : c4-c02-echelle, c4-c02-oleique, c4-c03-calculateur, c4-c05-avancement, c4-c05-lavoisier, c4-c05-niveaux, c4-c06-chaux.
+  - Première, lot J (7) : voir plus haut.
+  - Terminale, lot K2 (7) : c6-c01-ebullition, c6-c02-aromes, c6-c04-calcul-ph, c6-c04-predominance, c6-c05-sels, c6-c07-nombre-oxydation, c6-c08-echelle.
+- Contrôles : 2 commentateurs, relecteur scientifique, vérificateur. Les défauts bloquants des lots H, I et K2 ont été corrigés puis recontrôlés
+  par le chef sur captures (pas par un second passage du vérificateur) ; `test_sims` et `check-course` : 0 problème sur les 4 cours.
+- Contenu changé en plus : 3e, chapitres 6 et 9, concentration massique notée C_m au lieu de ρ (théorie, exercices, QCM) ; Terminale, chapitre 4,
+  « taux d'avancement final τ » au lieu de « taux de dissociation α » ; « Défi » retiré de toute la chimie Terminale, de c4-c02-souffle,
+  c4-c06-methane, c4-c06-fuite et c5-c05-melange.
+- Titres changés (id et URL identiques) : c6-c07-nombre-oxydation, c6-c08-echelle.
+- **Vidéos à refaire** : toutes celles qui montrent une de ces 28 simulations. Valeurs changées : Lavoisier (flacon fermé par défaut, masse brute
+  152,50 g au lieu de 2,50 g), oléique (diamètre 16,7 cm, N_A 4,95·10²³), courbe de chauffe (eau salée : 101,8 à 108,7 °C ; eau + éthanol dès 82 °C),
+  magnésium en enceinte fermée (balance tarée : 3,00 g), dilution (pipettes et fioles jaugées au lieu de curseurs libres), balance (chlore 75,8 %).
+- **À reprendre demain** : université, lot PA (physique BA1, 6 pages : analyse-dimensionnelle, projections-axes, vecteurs, venturi-aspiration, Doppler,
+  tube-en-u). Version 1 écrite dans ../sim-v7-PA (branche locale v7-unif-PA, pas poussée), captures /home/claude/vague7/PA/v1 ; elle n'est passée devant
+  aucun contrôle. Ensuite chimie BA1 par chapitres (1-2, 3-4, 5, 6, 7-8, 9, 10), maths, statistique, biologie.
+- Petits défauts notés, non bloquants : ébullition Terminale (un trait du thermomètre passe sur « alcool »), sonde devant « 1266 mL » (Q = m·c·ΔT, 420 px).

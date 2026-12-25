@@ -1,4 +1,87 @@
 /* Chapitre 4 · Tableau périodique : métaux et non-métaux */
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 (function(){
 var D = SFA.draw, P = D.palette, T = D.text, F = SFA.fmt;
 function rr(c,x,y,w,h,fill,stroke,lw,r){ var g=c.ctx; g.save(); g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r||6); else g.rect(x,y,w,h); if(fill){g.fillStyle=fill;g.fill();} if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.5;g.stroke();} g.restore(); }
@@ -33,58 +116,165 @@ var TREND = {
   val:"Le nombre d'électrons de valence est égal au numéro du groupe pour les groupes 1 et 2, puis au numéro du groupe moins 10 pour les groupes 13 à 18 (He : 2). Pour les métaux de transition, il n'y a pas de règle simple à ce niveau.",
   en:"L'électronégativité augmente de gauche à droite dans une période et de bas en haut dans un groupe : le fluor est le plus électronégatif. Les gaz nobles n'ont pas de valeur (grisés).",
   ray:"Le rayon atomique diminue de gauche à droite dans une période et augmente de haut en bas dans un groupe (valeurs approximatives, méthodes de mesure différentes pour les gaz nobles).",
-  mas:"La masse atomique augmente avec Z (tableau classé par numéro atomique, pas par masse : le tableau complet a de rares inversions, comme Ar et K)."
+  mas:"La masse atomique augmente presque toujours avec Z (exceptions visibles ici : Ar/K, Co/Ni) : le tableau est classé par numéro atomique, pas par masse."
 };
 SFA.sim({
   id:"c3-c04-tableau", ch:"c04", tag:"Classique",
   titre:"Tableau périodique interactif : colorie par propriété",
-  resume:"Colorie les 36 premiers éléments selon la famille, l'état, l'électronégativité, le rayon… et repère les tendances.",
-  but:"Choisis une propriété à colorier, puis clique sur un élément (ou utilise le curseur). Repère les tendances le long d'une période et dans un groupe.",
+  resume:"Colorie les 36 premiers éléments selon la famille, l'état, l'électronégativité, le rayon… La loupe agrandit la zone touchée : numéro atomique, symbole, nom et valeur.",
+  but:"Choisis une propriété à colorier, puis touche un élément dans le petit tableau ou dans la loupe (ou utilise le curseur). La loupe montre la zone de l'élément et la fiche du haut donne Z, le symbole, le nom et la valeur. En mode « famille », toute la colonne de l'élément est surlignée. Repère les tendances le long d'une période et dans un groupe.",
   aRetenir:"Le tableau classe les éléments par numéro atomique Z croissant. Les colonnes (groupes) rassemblent des éléments de propriétés voisines et de même nombre d'électrons de valence ; les lignes (périodes) correspondent au remplissage des couches. Les métaux sont à gauche, les non-métaux à droite.",
-  piege:"Le tableau n'est pas un classement par masse (c'est par Z). Ne confonds pas période (ligne) et groupe (colonne). Seuls les 36 premiers éléments sont représentés ici.",
+  piege:"Le tableau n'est pas un classement par masse (c'est par Z). Ne confonds pas période (ligne) et groupe (colonne). Seuls les 36 premiers éléments sont représentés ici. La loupe saute les métaux de transition (groupes 3 à 12) quand l'élément choisi n'en est pas un.",
   build:function(k,S){
-    var c = k.canvas(0,{ratio:0.62});
-    var pr = k.select("Colorier selon", Object.keys(PROP).map(function(i){return [i,PROP[i]];}), "cat");
-    var zs = k.slider("Élément choisi (Z)", 1, 36, 1, 11, "");
-    var ro = k.readouts(["Élément","Période · groupe","Famille","Type","Valence","État (20 °C)"]);
-    var nt = k.note("","");
-    function geom(){ var W=c.W, cs=Math.min((W-12)/18,46); return {cs:cs, x0:(W-18*cs)/2, y0:8}; }
-    c.pointer(function(type,pt){ if(type==="up"||type==="move") return; var g=geom(), col=Math.floor((pt.x-g.x0)/g.cs)+1, row=Math.floor((pt.y-g.y0)/g.cs)+1;
-      for(var z=1;z<=36;z++){ if(E[z][8]===col&&E[z][7]===row){ zs.set(z); k.redraw(); } } });
-    k.draw(function(){
-      c.clear(); var g=geom(), cs=g.cs, W=c.W, p=pr.value, Z=zs.value, ctx=c.ctx;
-      function range(idx){ var mn=1e9,mx=-1e9; for(var z=1;z<=36;z++){ var v=E[z][idx]; if(v!==null){ mn=Math.min(mn,v); mx=Math.max(mx,v);} } return [mn,mx]; }
-      var rg = p==="en"?range(3):(p==="ray"?range(4):(p==="mas"?range(2):[1,8]));
-      for(var z=1;z<=36;z++){ var e=E[z], x=g.x0+(e[8]-1)*cs, y=g.y0+(e[7]-1)*cs, fill, dark=false;
-        if(p==="cat") fill=CAT[e[6]][1];
-        else if(p==="met"){ var mt=metalType(z); fill=mt==="Métal"?"#8ab6d6":(mt==="Métalloïde"?"#d4a5c9":"#e9d985"); }
-        else if(p==="etat") fill=STATE[e[5]][1];
-        else { var v = p==="val"?valence(z):(p==="en"?e[3]:(p==="ray"?e[4]:e[2]));
-          if(v===null||v===undefined) fill="#e6e9ee"; else { var t=(v-rg[0])/(rg[1]-rg[0]); fill=seqColor(t); dark=t>0.55; } }
-        ctx.fillStyle=fill; ctx.fillRect(x+1,y+1,cs-2,cs-2);
-        T(c,e[0],x+cs/2,y+cs/2,{size:Math.min(15,cs*0.5),color:dark?"#fff":"#0f1b2d"});
-        if(z===Z){ ctx.strokeStyle=P.red; ctx.lineWidth=2.5; ctx.strokeRect(x+1.5,y+1.5,cs-3,cs-3); } }
-      /* fiche de l'élément choisi, dans le vide du tableau */
-      var eZ=E[Z], kx=g.x0+2.2*cs, kw=9.6*cs, ky=g.y0+0.1*cs, kh=3*cs-4, big=Math.min(kh*0.62,40);
-      D.panel(c,kx,ky,kw,kh,{shadow:false,fill:"#fff",stroke:CAT[eZ[6]][1]});
-      ctx.fillStyle=CAT[eZ[6]][1]; ctx.fillRect(kx+1,ky+10,4,kh-20);
-      T(c,eZ[0],kx+kw*0.22,ky+kh*0.5,{size:big,color:P.mat,math:true});
-      T(c,String(Z),kx+10,ky+11,{size:11,color:P.grey,align:"left"});
-      T(c,eZ[1],kx+kw*0.42,ky+kh*0.3,{size:Math.max(11,Math.min(16,cs*0.5)),color:P.ink,align:"left"});
-      T(c,F(eZ[2],2)+" u",kx+kw*0.42,ky+kh*0.56,{size:Math.max(11,cs*0.45),color:P.grey,align:"left"});
-      T(c,(cs<26?"P":"période ")+eZ[7]+" · "+(cs<26?"G":"groupe ")+eZ[8],kx+kw*0.42,ky+kh*0.8,{size:Math.max(10,Math.min(13,cs*0.42)),color:P.grey,align:"left"});
-      // légende
-      var ly=g.y0+4*cs+14;
-      if(p==="cat"||p==="met"||p==="etat"){ var items = p==="cat"?Object.keys(CAT).map(function(i){return CAT[i];}):(p==="met"?[["Métal","#8ab6d6"],["Métalloïde","#d4a5c9"],["Non-métal","#e9d985"]]:Object.keys(STATE).map(function(i){return STATE[i];}));
-        var lx=g.x0, yy=ly; ctx.font="600 12px Mulish, system-ui"; ctx.textAlign="left"; ctx.textBaseline="middle";
-        items.forEach(function(it){ var w=ctx.measureText(it[0]).width+26; if(lx+w>W-6){lx=g.x0;yy+=20;} ctx.fillStyle=it[1]; ctx.fillRect(lx,yy-6,12,12); ctx.fillStyle="#0f1b2d"; ctx.fillText(it[0],lx+17,yy); lx+=w+8; }); }
-      else { var bw=Math.min(260,W-40); for(var i=0;i<bw;i++){ ctx.fillStyle=seqColor(i/bw); ctx.fillRect(g.x0+i,ly-6,1,12); }
-        var lo=rg[0], hi=rg[1]; T(c,F(lo,p==="en"?2:(p==="mas"?0:0)),g.x0,ly+16,{size:12,color:P.grey,align:"left"}); T(c,F(hi,p==="en"?2:0),g.x0+bw,ly+16,{size:12,color:P.grey,align:"right"}); T(c,"gris : pas de valeur",g.x0+bw/2,ly+16,{size:12,color:P.grey}); }
-      var e=E[Z];
-      ro.set(0,e[0]+" · "+e[1]+" (Z = "+Z+")"); ro.set(1,"période "+e[7]+" · groupe "+e[8]); ro.set(2,CAT[e[6]][0]); ro.set(3,metalType(Z));
-      var v=valence(Z); ro.set(4,v===null?"variable":String(v)); ro.set(5,STATE[e[5]][0]);
-      nt.set("<b>Tendance :</b> "+TREND[p]+(p==="en"?"  <b>"+e[1]+"</b> : "+(e[3]===null?"pas de valeur (gaz noble)":F(e[3],2))+".":"")+(p==="ray"?"  <b>"+e[1]+"</b> : ≈ "+e[4]+" pm.":"")+(p==="mas"?"  <b>"+e[1]+"</b> : "+F(e[2],2)+" u.":""),"");
+    var D = LABC, c = k.canvas(560, {studio:true});
+    function dims(w){ var wide = w >= 440, hh = wide ? 86 : 80, cs = (w - 40) / 18, oh = 4 * cs + 16, zh = 4 * (wide ? 56 : 58) + 28, leg = wide ? 62 : 78; return {hh:hh, cs:cs, oh:oh, zh:zh, leg:leg, H:10 + hh + 8 + 36 + 8 + oh + 8 + zh + 8 + leg + 10}; }
+    D.adapt(c, function(w){ return Math.round(dims(w).H); });
+    var MAIN = [1, 2, 13, 14, 15, 16, 17, 18], TRANS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    var st = {T:0, dt:0, di:0, drag:false, win:null, prev:null, fade:1, lh:null}, G = {};
+    function stop(){ demo.stop(); }
+    var pr = k.select("Colorier selon", Object.keys(PROP).map(function(i){ return [i, PROP[i]]; }), "cat", function(){ stop(); });
+    var zs = k.slider("Élément choisi (Z)", 1, 36, 1, 11, "", function(){ stop(); });
+    var demo = D.demo(k, function(){ st.dt = 0; st.di = 0; });
+    var ro = k.readouts(["Élément", "Période · groupe", "Famille", "Type", "Électrons de valence", "État (20 °C)"]);
+    var nt = k.note("", "");
+    /* démonstration : une propriété, un chemin d'éléments (≥ 1,6 s par élément) */
+    var DEMO = [["cat", [3, 11, 19, 9, 17, 35]], ["met", [11, 12, 13, 14, 15, 16, 17]], ["etat", [1, 6, 8, 35, 26, 18]], ["ray", [3, 11, 19, 20, 32, 35]]], STEP = 1.6;
+    var TR = {cat:"Une famille = une colonne", met:"Métaux à gauche, non-métaux à droite", etat:"À 20 °C : un seul liquide ici, le brome", val:"Électrons de valence ↔ n° du groupe", en:"Électronégativité : grandit vers F ↗", ray:"Rayon : grandit vers le bas ↓ et à gauche ←", mas:"La masse augmente presque toujours avec Z"};
+    function rng(idx){ var mn = 1e9, mx = -1e9; for (var z = 1; z <= 36; z++){ var v = E[z][idx]; if (v !== null){ mn = Math.min(mn, v); mx = Math.max(mx, v); } } return [mn, mx]; }
+    function value(z, p){ return p === "val" ? valence(z) : p === "en" ? E[z][3] : p === "ray" ? E[z][4] : p === "mas" ? E[z][2] : null; }
+    function fill(z, p){ var e = E[z];
+      if (p === "cat") return CAT[e[6]][1];
+      if (p === "met"){ var mt = metalType(z); return mt === "Métal" ? "#8ab6d6" : mt === "Métalloïde" ? "#d4a5c9" : "#e9d985"; }
+      if (p === "etat") return STATE[e[5]][1];
+      var v = value(z, p), rg = p === "en" ? rng(3) : p === "ray" ? rng(4) : p === "mas" ? rng(2) : [1, 8];
+      if (v === null || v === undefined) return "#e6e9ee";
+      return seqColor((v - rg[0]) / (rg[1] - rg[0])); }
+    function f2(v){ return v.toFixed(2).replace(".", ","); }
+    function lumi(col){ var h = D.hex(col); return (0.299 * h[0] + 0.587 * h[1] + 0.114 * h[2]) / 255; }
+    function txtVal(z, p){ var e = E[z], v;
+      if (p === "cat") return CAT[e[6]][0]; if (p === "met") return metalType(z); if (p === "etat") return STATE[e[5]][0];
+      if (p === "val"){ v = valence(z); return v === null ? "variable" : String(v); }
+      if (p === "en") return e[3] === null ? "pas de valeur" : f2(e[3]);
+      if (p === "ray") return "≈ " + e[4] + " pm"; return f2(e[2]) + " u"; }
+    function short(z, p){ var e = E[z], v;
+      if (p === "en") return e[3] === null ? "—" : f2(e[3]); if (p === "ray") return String(e[4]); if (p === "mas") return e[2].toFixed(1).replace(".", ",");
+      if (p === "val"){ v = valence(z); return v === null ? "—" : String(v); } return ""; }
+    function at(col, row){ for (var z = 1; z <= 36; z++) if (E[z][8] === col && E[z][7] === row) return z; return 0; }
+    /* fenêtre de la loupe : colonnes entières, groupes 1-2 et 13-18 (ou métaux de transition) */
+    function windowFor(Z, ncol){ var g = E[Z][8], tr = g >= 3 && g <= 12, L = tr ? TRANS : MAIN, idx = L.indexOf(g), s = D.clamp(Math.round(idx - (ncol - 1) / 2), 0, L.length - ncol); return {tr:tr, cols:L.slice(s, s + ncol), key:(tr ? "t" : "m") + s}; }
+    function pick(pt){ var z = 0;
+      if (G.ov && pt.x >= G.ov.x && pt.x <= G.ov.x + 18 * G.ov.cs && pt.y >= G.ov.y && pt.y <= G.ov.y + 4 * G.ov.cs) z = at(Math.floor((pt.x - G.ov.x) / G.ov.cs) + 1, Math.floor((pt.y - G.ov.y) / G.ov.cs) + 1);
+      else if (G.zm && pt.x >= G.zm.x && pt.x <= G.zm.x + G.zm.w && pt.y >= G.zm.y && pt.y <= G.zm.y + G.zm.h){ var ci = Math.floor((pt.x - G.zm.x) / G.zm.cw), col = G.zm.cols[ci];
+        if (col){ if (G.zm.tr) z = at(col, 4); else z = at(col, Math.floor((pt.y - G.zm.y) / G.zm.ch) + 1); } }
+      return z; }
+    c.pointer(function(type, pt){
+      if (type === "move"){ c.cv.style.cursor = pick(pt) ? "pointer" : "default"; return; }
+      if (type === "down"){ var z = pick(pt); if (z){ stop(); zs.set(z); st.drag = true; render(); } }
+      if (type === "drag" && st.drag){ var z2 = pick(pt); if (z2 && z2 !== zs.value){ zs.set(z2); render(); } }
+      if (type === "up") st.drag = false;
     });
+    /* rangées de la même famille dans la colonne de l'élément (Li-Na-K sans H, F-Cl-Br…) */
+    function famRows(Z){ var g = E[Z][8], ct = E[Z][6], r0 = E[Z][7], r1 = r0; while (r0 > 1 && at(g, r0 - 1) && E[at(g, r0 - 1)][6] === ct) r0--; while (r1 < 4 && at(g, r1 + 1) && E[at(g, r1 + 1)][6] === ct) r1++; return [r0, r1]; }
+    function famFrame(ctx, x, y, w, h, r, col){ D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = D.shade(col, -0.28); ctx.lineWidth = 2.6; D.rr(ctx, x, y, w, h, r); ctx.stroke(); ctx.restore(); }); }
+    function selMark(ctx, x, y, w, h, r, dk, lw){ D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = dk ? "#ffffff" : "#13233a"; ctx.lineWidth = lw || 2.6; D.rr(ctx, x, y, w, h, r); ctx.stroke(); ctx.restore(); }); }
+    function legendRows(ctx, p, W){ if (!(p === "cat" || p === "met" || p === "etat")) return 1; var items = p === "cat" ? Object.keys(CAT).map(function(q){ return CAT[q]; }) : [1, 2, 3], lx = 22, rows = 1;
+      if (p !== "cat") return 1; items.forEach(function(it){ var w = D.tw(ctx, it[0], 11.5, 700) + 22; if (lx + w > W - 16){ lx = 22; rows++; } lx += w + 8; }); return rows; }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 440, dk = D.dk(ctx), p = pr.value, Z = Math.round(zs.value), e = E[Z], i, z, dm = dims(W);
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- fiche de l'élément choisi ---- */
+      var hh = dm.hh, tile = wide ? 70 : 64, tx = 22, ty = 10 + (hh - tile) / 2, fc = fill(Z, p);
+      D.card(ctx, 10, 10, W - 20, hh);
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.18)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.rr(ctx, tx, ty, tile, tile, 8); ctx.fillStyle = fc; ctx.fill(); ctx.restore(); });
+      selMark(ctx, tx + 0.75, ty + 0.75, tile - 1.5, tile - 1.5, 8, dk, 1.5);
+      var tcol = lumi(fc) < 0.5 ? "#ffffff" : "#13233a";
+      D.raw(ctx, function(){ D.T(ctx, String(Z), tx + 7, ty + 11, {s:12, w:800, c:tcol, a:"left"}); D.T(ctx, e[0], tx + tile / 2, ty + tile * 0.56, {s:wide ? 31 : 28, w:800, c:tcol}); });
+      var nx = tx + tile + 14, ns = wide ? 24 : 20, s2 = wide ? 14 : 12;
+      D.T(ctx, e[1], nx, 10 + hh * 0.27, {s:ns, w:800, c:D.INK, a:"left"});
+      D.T(ctx, "Z = " + Z + " · période " + e[7] + " · groupe " + e[8], nx, 10 + hh * 0.55, {s:s2, w:700, c:D.MUT, a:"left"});
+      var pv = PROP[p].replace(/ \(.*\)/, "") + " : " + txtVal(Z, p), ps = s2;
+      while (ps > 11 && D.tw(ctx, pv, ps, 800) > W - 20 - nx) ps -= 0.5;
+      D.T(ctx, pv, nx, 10 + hh * 0.8, {s:ps, w:800, c:D.BLUE, a:"left"});
+      var ms = f2(e[2]) + " u"; if (D.tw(ctx, e[1], ns, 800) + D.tw(ctx, ms, 13, 800) + nx + 30 < W) D.T(ctx, ms, W - 24, 10 + hh * 0.27, {s:13, w:800, c:D.MUT, a:"right"});
+      /* ---- petit tableau complet, avec la phrase de la phase en titre ---- */
+      var oy = 10 + hh + 8, cs = dm.cs, oh = dm.oh + 28, trt = TR[p], trs = wide ? 17 : 16; D.card(ctx, 10, oy, W - 20, oh);
+      while (trs > 13 && D.tw(ctx, trt, trs, 800) > W - 48) trs -= 0.5;
+      D.T(ctx, trt, W / 2, oy + 16, {s:trs, w:800, c:D.INK});
+      var ox = 20, oyy = oy + 32; G.ov = {x:ox, y:oyy, cs:cs};
+      var fr0 = famRows(Z), fcol = CAT[e[6]][1];
+      var ncol = W < 440 ? 4 : W < 520 ? 5 : 6, win = windowFor(Z, ncol);
+      D.raw(ctx, function(){ for (z = 1; z <= 36; z++){ var ee = E[z], x = ox + (ee[8] - 1) * cs, y = oyy + (ee[7] - 1) * cs, fz = fill(z, p);
+        ctx.fillStyle = fz; D.rr(ctx, x + 1, y + 1, cs - 2, cs - 2, Math.min(3, cs * 0.14)); ctx.fill();
+        if (cs >= 23) D.T(ctx, ee[0], x + cs / 2, y + cs / 2 + 0.5, {s:Math.max(11, Math.min(13, cs * 0.44)), w:800, c:lumi(fz) < 0.5 ? "#ffffff" : "#13233a"}); } });
+      /* cadre de la loupe (gris discret), par blocs de colonnes contiguës */
+      var runs = [], cur = null; win.cols.forEach(function(g){ if (cur && g === cur[1] + 1) cur[1] = g; else { cur = [g, g]; runs.push(cur); } });
+      if (p === "cat") famFrame(ctx, ox + (e[8] - 1) * cs - 1.5, oyy + (fr0[0] - 1) * cs - 1.5, cs + 3, (fr0[1] - fr0[0] + 1) * cs + 3, 4, fcol);   /* phase famille : un seul cadre */
+      else { runs.forEach(function(rn){ ctx.save(); ctx.strokeStyle = dk ? "rgba(220,230,245,.45)" : "rgba(19,35,58,.35)"; ctx.lineWidth = 1.5; D.rr(ctx, ox + (rn[0] - 1) * cs - 1.5, oyy - 1.5, (rn[1] - rn[0] + 1) * cs + 3, 4 * cs + 3, 4); ctx.stroke(); ctx.restore(); });
+        selMark(ctx, ox + (e[8] - 1) * cs + 0.5, oyy + (e[7] - 1) * cs + 0.5, cs - 1, cs - 1, 3, dk); }
+      /* ---- légende (hauteur selon le nombre d'entrées) et loupe ---- */
+      var rows = legendRows(ctx, p, W), legH = p === "cat" || p === "met" || p === "etat" ? 14 + rows * 19 : 44;
+      if (st.lh === null) st.lh = legH; var lh = st.lh;
+      var zy = oy + oh + 8, zh = H - 10 - lh - 8 - zy; D.card(ctx, 10, zy, W - 20, zh);
+      var zx = 20, zyy = zy + 24, zcw = (W - 40) / ncol, zch = (zh - 32) / 4;
+      if (st.win !== win.key){ st.prev = st.win ? G.lastWin : null; st.win = win.key; st.fade = st.prev ? 0 : 1; }
+      G.lastWin = win;
+      G.zm = {x:zx, y:zyy, w:W - 40, h:4 * zch, cw:zcw, ch:zch, cols:win.cols, tr:win.tr};
+      D.T(ctx, win.tr ? "loupe : métaux de transition (période 4)" : "loupe", zx, zy + 13, {s:11.5, w:800, c:D.MUT, a:"left"});
+      function drawWin(w, alpha){
+        ctx.save(); ctx.globalAlpha = alpha;
+        w.cols.forEach(function(col, ci){ var cx = zx + ci * zcw;
+          if (!w.tr && ci > 0 && w.cols[ci - 1] === 2 && col === 13){ D.line(ctx, [[cx, zyy - 4], [cx, zyy + 4 * zch + 2]], "rgba(19,35,58,.35)", 1.2, [3, 3]); D.tag(ctx, "⋯ 3 à 12 ⋯", cx, zyy - 9, {s:11, c:D.MUT}); }
+          var rowsW = w.tr ? [4] : [1, 2, 3, 4];
+          rowsW.forEach(function(row, ri){ var ch2 = w.tr ? Math.min(zch * 1.6, 4 * zch) : zch, cy = w.tr ? zyy + (4 * zch - ch2) / 2 : zyy + (row - 1) * zch, zz = at(col, row);
+            if (!zz){ ctx.save(); ctx.strokeStyle = "rgba(19,35,58,.06)"; ctx.setLineDash([3, 4]); D.rr(ctx, cx + 3, cy + 3, zcw - 6, ch2 - 6, 6); ctx.stroke(); ctx.restore(); return; }
+            var ez = E[zz], fz2 = fill(zz, p), sel = zz === Z, tc = lumi(fz2) < 0.5 ? "#ffffff" : "#13233a";
+            D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, cy + 2, 0, cy + ch2 - 2, [[0, D.shade(fz2, 0.04)], [1, fz2]]); D.rr(ctx, cx + 2, cy + 2, zcw - 4, ch2 - 4, 6); ctx.fill();
+              D.T(ctx, String(zz), cx + 8, cy + 12, {s:11, w:800, c:tc, a:"left"});
+              var sv = short(zz, p); if (sv) D.T(ctx, sv, cx + zcw - 7, cy + 12, {s:11, w:700, c:tc, a:"right"});
+              D.T(ctx, ez[0], cx + zcw / 2, cy + ch2 * 0.5, {s:wide ? 21 : 20, w:800, c:tc});
+              var nm = ez[1], nfs = 11.5; while (nfs > 11 && D.tw(ctx, nm, nfs, 700) > zcw - 8) nfs -= 0.5;
+              if (D.tw(ctx, nm, nfs, 700) <= zcw - 6) D.T(ctx, nm, cx + zcw / 2, cy + ch2 - 11, {s:nfs, w:700, c:tc}); });
+            if (sel) selMark(ctx, cx + 2, cy + 2, zcw - 4, ch2 - 4, 6, dk); });
+          if (p === "cat" && col === e[8] && !w.tr) famFrame(ctx, cx, zyy + (fr0[0] - 1) * zch, zcw, (fr0[1] - fr0[0] + 1) * zch, 8, fcol); });
+        ctx.restore(); }
+      ctx.save(); ctx.beginPath(); ctx.rect(zx - 4, zyy - 20, W - 32, 4 * zch + 24); ctx.clip();
+      if (st.prev && st.fade < 1) drawWin(st.prev, 1 - st.fade);
+      drawWin(win, st.fade);
+      ctx.restore();
+      /* fondu de 16 px aux bords quand la loupe ne montre pas tout */
+      var L0 = win.tr ? TRANS : MAIN, moreL = L0.indexOf(win.cols[0]) > 0, moreR = L0.indexOf(win.cols[win.cols.length - 1]) < L0.length - 1, cardC = dk ? "rgba(22,36,58," : "rgba(255,255,255,";
+      D.raw(ctx, function(){ if (moreL){ ctx.fillStyle = D.lin(ctx, 10, 0, 26, 0, [[0, cardC + "1)"], [1, cardC + "0)"]]); ctx.fillRect(11, zyy - 2, 16, 4 * zch + 4); }
+        if (moreR){ ctx.fillStyle = D.lin(ctx, W - 26, 0, W - 10, 0, [[0, cardC + "0)"], [1, cardC + "1)"]]); ctx.fillRect(W - 27, zyy - 2, 16, 4 * zch + 4); } });
+      /* ---- légende ---- */
+      var ly = H - 10 - lh; D.card(ctx, 10, ly, W - 20, lh);
+      if (p === "cat" || p === "met" || p === "etat"){
+        var items = p === "cat" ? Object.keys(CAT).map(function(q){ return CAT[q]; }) : p === "met" ? [["Métal", "#8ab6d6"], ["Métalloïde", "#d4a5c9"], ["Non-métal", "#e9d985"]] : Object.keys(STATE).map(function(q){ return STATE[q]; });
+        var lx = 22, yy = ly + 16, ls = 11.5;
+        if (p !== "cat"){ var tot = 0; items.forEach(function(it){ tot += D.tw(ctx, it[0], ls, 700) + 30; }); lx = Math.max(22, W / 2 - tot / 2); }
+        items.forEach(function(it){ var w = D.tw(ctx, it[0], ls, 700) + 22; if (lx + w > W - 16){ lx = 22; yy += 19; } D.raw(ctx, function(){ ctx.fillStyle = it[1]; D.rr(ctx, lx, yy - 6, 12, 12, 3); ctx.fill(); }); D.T(ctx, it[0], lx + 16, yy, {s:ls, w:700, c:D.INK, a:"left"}); lx += w + 8; });
+      } else {
+        var rg = p === "en" ? rng(3) : p === "ray" ? rng(4) : p === "mas" ? rng(2) : [1, 8], bw = Math.min(260, W - 60), bx = (W - bw) / 2, byy = ly + 14;
+        D.raw(ctx, function(){ for (i = 0; i < bw; i++){ ctx.fillStyle = seqColor(i / bw); ctx.fillRect(bx + i, byy - 5, 1.2, 10); } });
+        var dec = p === "en" ? 2 : 0; D.T(ctx, p === "en" ? f2(rg[0]) : F(rg[0], dec), bx, byy + 17, {s:11, w:700, c:D.MUT, a:"left"}); D.T(ctx, p === "en" ? f2(rg[1]) : F(rg[1], dec), bx + bw, byy + 17, {s:11, w:700, c:D.MUT, a:"right"});
+        D.T(ctx, p === "val" ? "variable : gris" : p === "en" ? "gaz nobles : gris" : PROP[p], bx + bw / 2, byy + 17, {s:11, w:700, c:D.MUT});
+        var vz = value(Z, p); if (vz !== null && vz !== undefined){ var mx = bx + bw * (vz - rg[0]) / (rg[1] - rg[0]); ctx.fillStyle = D.INK; ctx.beginPath(); ctx.moveTo(mx, byy - 6); ctx.lineTo(mx - 5, byy - 12); ctx.lineTo(mx + 5, byy - 12); ctx.closePath(); ctx.fill(); }
+      }
+      st.lhT = legH;
+      /* ---- lectures ---- */
+      ro.set(0, e[0] + " · " + e[1] + " (Z = " + Z + ")"); ro.set(1, "période " + e[7] + " · groupe " + e[8]); ro.set(2, CAT[e[6]][0]); ro.set(3, metalType(Z));
+      var v = valence(Z); ro.set(4, v === null ? "variable" : String(v)); ro.set(5, STATE[e[5]][0]);
+      nt.set("<b>Tendance :</b> " + TREND[p] + (p === "en" ? "  <b>" + e[1] + "</b> : " + (e[3] === null ? "pas de valeur (gaz noble)" : f2(e[3])) + "." : "") + (p === "ray" ? "  <b>" + e[1] + "</b> : ≈ " + e[4] + " pm." : "") + (p === "mas" ? "  <b>" + e[1] + "</b> : " + f2(e[2]) + " u." : ""), "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){ st.T += dt; st.fade = Math.min(1, st.fade + dt / 0.35);
+      if (st.lhT != null){ st.lh += (st.lhT - st.lh) * Math.min(1, dt * 8); if (Math.abs(st.lh - st.lhT) < 0.3) st.lh = st.lhT; }
+      if (demo.on){ st.dt += dt; var seq = DEMO[st.di % DEMO.length];
+        if (pr.value !== seq[0]) pr.set(seq[0]);
+        var j = st.dt < 0.3 ? -1 : Math.min(seq[1].length - 1, Math.floor((st.dt - 0.3) / STEP));
+        if (j >= 0 && Math.round(zs.value) !== seq[1][j]) zs.set(seq[1][j]);
+        if (st.dt > 0.3 + seq[1].length * STEP + 0.8){ st.dt = 0.3; st.di++; } }
+      render(); });
+    lp.play();
   }
 });
 

@@ -58,10 +58,10 @@ SFA.exos("c05", [
 SFA.exos("c06", [
  {t:"5 g dans 250 mL (QCM)", s:2, enonce:"On dissout 5 g de sucre dans de l’eau pour obtenir 250 mL de solution. Quelle est sa concentration massique ?", choix:["0,02 g/L","1,25 g/L","20 g/L","1 250 g/L"], bonne:2,
   pourquoi:{0:"Le volume n’a pas été converti en litres : 5 ÷ 250 donne des g/mL, pas des g/L.",1:"On a multiplié la masse par le volume (5 × 0,250) au lieu de diviser.",3:"On a multiplié la masse par le volume en mL (5 × 250)."},
-  corrige:"V = 250 mL = 0,250 L. ρ = m ÷ V = 5 ÷ 0,250 = <b>20 g/L</b>. Contrôle : 20 g/L × 0,250 L = 5 g ✓."},
+  corrige:"V = 250 mL = 0,250 L. C<sub>m</sub> = m ÷ V = 5 ÷ 0,250 = <b>20 g/L</b>. Contrôle : 20 g/L × 0,250 L = 5 g ✓."},
  {t:"Volume à prélever (QCM)", s:3, enonce:"On dispose d’une solution mère à 80 g/L. On veut préparer 500 mL de solution à 4 g/L. Quel volume de solution mère faut-il prélever ?", choix:["25 mL","475 mL","20 mL","10 000 mL"], bonne:0,
-  pourquoi:{1:"475 mL est le volume d’eau à ajouter, pas le volume de solution mère à prélever.",2:"20 est le facteur de dilution (80 ÷ 4), pas un volume.",3:"La formule est inversée : ρ₁ × V₂ ÷ ρ₂ au lieu de ρ₂ × V₂ ÷ ρ₁."},
-  corrige:"La masse de soluté se conserve : ρ₁ × V₁ = ρ₂ × V₂, donc V₁ = 4 × 500 ÷ 80 = <b>25 mL</b>. Contrôle : facteur de dilution F = 500 ÷ 25 = 20 = 80 ÷ 4 ✓."},
+  pourquoi:{1:"475 mL est le volume d’eau à ajouter, pas le volume de solution mère à prélever.",2:"20 est le facteur de dilution (80 ÷ 4), pas un volume.",3:"La formule est inversée : C<sub>m,1</sub> × V₂ ÷ C<sub>m,2</sub> au lieu de C<sub>m,2</sub> × V₂ ÷ C<sub>m,1</sub>."},
+  corrige:"La masse de soluté se conserve : C<sub>m,1</sub> × V₁ = C<sub>m,2</sub> × V₂, donc V₁ = 4 × 500 ÷ 80 = <b>25 mL</b>. Contrôle : facteur de dilution F = 500 ÷ 25 = 20 = 80 ÷ 4 ✓."},
  {t:"Cristaux au refroidissement (QCM)", s:4, enonce:"La solubilité d’un sel vaut 64 g pour 100 g d’eau à 40 °C et 21 g pour 100 g d’eau à 10 °C. On refroidit de 40 °C à 10 °C une solution saturée préparée avec 200 g d’eau. Quelle masse de cristaux se dépose ?", choix:["43 g","86 g","128 g","42 g"], bonne:1,
   pourquoi:{0:"C’est le calcul pour 100 g d’eau : il y a ici 200 g d’eau, il faut multiplier par 2.",2:"128 g est la masse dissoute à 40 °C : une partie reste dissoute à 10 °C.",3:"42 g est la masse qui reste dissoute à 10 °C, pas celle qui se dépose."},
   corrige:"À 40 °C : 2 × 64 = 128 g dissous. À 10 °C, il ne peut en rester que 2 × 21 = 42 g. Il se dépose 128 − 42 = <b>86 g</b> de cristaux. Contrôle : 86 + 42 = 128 g, la masse de sel se conserve ✓."}

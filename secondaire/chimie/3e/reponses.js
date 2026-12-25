@@ -298,7 +298,7 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
  ],
  "Calculer une concentration massique": [
   {
-   "q": "ρ",
+   "q": "Cₘ",
    "v": 40,
    "u": "g/L",
    "tol": 0.01,
@@ -520,7 +520,7 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
  ],
  "Courbe d'étalonnage": [
   {
-   "q": "(a) σ ÷ c",
+   "q": "(a) σ ÷ Cₘ",
    "v": 1.9,
    "u": "",
    "tol": 0.03

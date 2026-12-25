@@ -48,7 +48,7 @@ SFA.theo("c09", {
  '<div class="tcard"><b class="h">Qui transporte le courant ?</b><p>Dans un fil métallique, ce sont les <b>électrons</b> libres. Dans une solution, ce sont les <b>ions</b> mobiles : les cations (+) vont vers l\'électrode négative, les anions (−) vers l\'électrode positive. Pas d\'ions libres, pas de courant : l\'eau distillée et l\'eau sucrée (molécules neutres) ne conduisent pas, l\'eau salée conduit.</p></div>' +
  '<div class="tcard"><b class="h">Dissociation d\'un composé ionique dans l\'eau</b><p>Le cristal ionique est formé d\'ions serrés par attraction électrique. Dans l\'eau, les molécules d\'eau (polaires : O légèrement − et H légèrement +) s\'orientent : l\'O vers les cations, les H vers les anions. Elles arrachent les ions un à un et les entourent (<b>hydratation</b>). Les ions sont alors libres.</p><p>Équations (atomes et charges se conservent) : <code>NaCl → Na⁺ + Cl⁻</code> ; <code>CaCl₂ → Ca²⁺ + 2 Cl⁻</code> (3 ions) ; <code>Al₂(SO₄)₃ → 2 Al³⁺ + 3 SO₄²⁻</code> (5 ions).</p></div>' +
  '<div class="tcard"><b class="h">Électrolytes et non-électrolytes</b><p>Un <b>électrolyte</b> donne des ions en solution (sels, bases fortes comme NaOH, acides) : la solution conduit. Un <b>non-électrolyte</b> reste en molécules neutres (sucre, éthanol) : pas de conduction. L\'eau pure est faite de molécules H₂O neutres et ne contient presque pas d\'ions : elle conduit très mal. L\'eau du robinet conduit un peu : elle contient des ions dissous (Ca²⁺, Mg²⁺, HCO₃⁻, Cl⁻…).</p></div>' +
- '<div class="tcard"><b class="h">Conductivité et concentration</b><p>La conductivité σ (en mS/cm, mesurée au conductimètre) augmente avec le <b>nombre d\'ions</b> par litre : pour une solution diluée, σ est <b>proportionnelle</b> à la concentration (σ = k × ρ). On trace une <b>courbe d\'étalonnage</b> σ en fonction de ρ avec des solutions connues, puis on lit la concentration d\'un échantillon.</p><p>Exemples : diluer 50 mL à 100 mL divise σ par 2 (4 → 2 mS/cm). Eau de mer 50 mS/cm → 0,5 mS/cm : dilution × 100, soit 5 mL complétés à 500 mL. À même concentration massique, un composé qui libère plus d\'ions par gramme conduit mieux (à 5 g/L : NaCl, 0,171 mol d\'ions/L, conduit mieux que KNO₃, 0,099 mol d\'ions/L).</p></div>'
+ '<div class="tcard"><b class="h">Conductivité et concentration</b><p>La conductivité σ (en mS/cm, mesurée au conductimètre) augmente avec le <b>nombre d\'ions</b> par litre : pour une solution diluée, σ est <b>proportionnelle</b> à la concentration (σ = k × C<sub>m</sub>). On trace une <b>courbe d\'étalonnage</b> σ en fonction de C<sub>m</sub> avec des solutions connues, puis on lit la concentration d\'un échantillon.</p><p>Exemples : diluer 50 mL à 100 mL divise σ par 2 (4 → 2 mS/cm). Eau de mer 50 mS/cm → 0,5 mS/cm : dilution × 100, soit 5 mL complétés à 500 mL. À même concentration massique, un composé qui libère plus d\'ions par gramme conduit mieux (à 5 g/L : NaCl, 0,171 mol d\'ions/L, conduit mieux que KNO₃, 0,099 mol d\'ions/L).</p></div>'
 });
 SFA.figs("c09", [
  // 0 pourquoi l'eau salée conduit
@@ -94,15 +94,15 @@ SFA.figs("c09", [
  // 5 courbe d'étalonnage
  F(function(p){
   var X=function(c){return 60+c*42;},Y=function(s){return 240-s*13;};
-  LN(60,240,440,240,AX,1.6);LN(60,240,60,22,AX,1.6);TB('ρ (g/L)',440,276,GREY,13,'right');TB('σ (mS/cm)',66,20,GREY,13,'left');
+  LN(60,240,440,240,AX,1.6);LN(60,240,60,22,AX,1.6);TB('Cₘ (g/L)',440,276,GREY,13,'right');TB('σ (mS/cm)',66,20,GREY,13,'left');
   for(var c=0;c<=8;c+=2){LN(X(c),240,X(c),245,GREY,1);TB(String(c),X(c),258,GREY,12);}
   [0,5,10,15].forEach(function(s){LN(55,Y(s),60,Y(s),GREY,1);TB(String(s),52,Y(s)+4,GREY,12,'right');});
   var P=[[0,0],[2,3.9],[4,7.6],[6,11],[8,14.3]];ctx.strokeStyle=BLUE;ctx.lineWidth=2.6;ctx.beginPath();P.forEach(function(q,i){i?ctx.lineTo(X(q[0]),Y(q[1])):ctx.moveTo(X(q[0]),Y(q[1]));});ctx.stroke();
   P.forEach(function(q){DOT(X(q[0]),Y(q[1]),5,BLUE_D);});
-  TB('σ ÷ ρ ≈ 1,8 à 1,95 : presque constant',80,40,INK,14,'left');
+  TB('σ ÷ Cₘ ≈ 1,8 à 1,95 : presque constant',80,40,INK,14,'left');
   if(p>0){ga(sg(p,0,.4));LN(60,Y(9.3),X(5),Y(9.3),RED,2,[4,3]);TB('9,3',52,Y(9.3)-6,DRED,14,'right');g1();
    ga(sg(p,.4,.8));LN(X(5),Y(9.3),X(5),240,RED,2,[4,3]);DOT(X(5),Y(9.3),6,RED);g1();
-   ga(sg(p,.6,1));box(300,150,146,74,DRED,'#fcebeb',10);TB('ρ ≈ 5,0 g/L',373,178,DRED,18);TB('250 mL → 1,25 g',373,206,INK,14);g1();}
+   ga(sg(p,.6,1));box(300,150,146,74,DRED,'#fcebeb',10);TB('Cₘ ≈ 5,0 g/L',373,178,DRED,18);TB('250 mL → 1,25 g',373,206,INK,14);g1();}
   else TB('échantillon : 9,3 mS/cm',300,205,GREY,14);
  }),
  // 6 eau du robinet

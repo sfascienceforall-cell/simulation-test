@@ -22,7 +22,7 @@ function scale(x,y,w,val,col){ctx.fillStyle='#e9ecef';ctx.strokeStyle=INK;ctx.li
 function pt(x,y,c,r){DOT(x,y,r||5,c);}
 SFA.theo("c06", {
  icon: function () {
-  TB('ρ = m / V',W*.5,H*.4,BLUE_D,36);TB('g/L · dilution',W*.5,H*.62,ORANGE,20);
+  TB('Cₘ = m / V',W*.5,H*.4,BLUE_D,36);TB('g/L · dilution',W*.5,H*.62,ORANGE,20);
   var x=W*.5-30;fiole(W*.5,H*.7,H*.25,.6,'#cfe6f8');
  },
  anim: function (t) {
@@ -39,16 +39,18 @@ SFA.theo("c06", {
   var gx=W*.52,gy=H*.82,gw=W*.4,gh=Math.min(26,H*.1);
   ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(gx,gy,gw,gh);ctx.fillStyle=BLUE;ctx.fillRect(gx,gy,gw*d/500,gh);
   var sx=gx+gw*S/500;LN(sx,gy-8,sx,gy+gh+8,RED,2.4,[4,3]);TB('solubilité 360 g/L',sx,gy-14,DRED,13);
-  TB('m ajoutée = '+Math.round(m)+' g',gx,H*.22,INK,18,'left');
-  TB('ρ dissous = '+Math.round(d)+' g/L',gx,H*.36,BLUE_D,20,'left');
-  if(m>S){TB('solution saturée',gx,H*.5,DRED,18,'left');TB('excès non dissous : '+Math.round(ex)+' g',gx,H*.6,DRED,15,'left');}
-  else TB('solution non saturée',gx,H*.5,DGREEN,17,'left');
+  // textes à droite du bécher : la taille se réduit pour tenir dans la largeur (téléphone) ; modèle = texte le plus long possible
+  function TG(txt,y,c,s,mod){ctx.font='600 '+s+'px system-ui';while(s>12&&ctx.measureText(mod||txt).width>W-gx-8){s-=.5;ctx.font='600 '+s+'px system-ui';}TB(txt,gx,y,c,s,'left');}
+  TG('m ajoutée = '+Math.round(m)+' g',H*.22,INK,18,'m ajoutée = 500 g');
+  TG('Cₘ = '+Math.round(d)+' g/L',H*.36,BLUE_D,20,'Cₘ = 360 g/L');
+  if(m>S){TG('solution saturée',H*.5,DRED,18);TG(W<520?'non dissous : '+Math.round(ex)+' g':'excès non dissous : '+Math.round(ex)+' g',H*.6,DRED,15,W<520?'non dissous : 140 g':'excès non dissous : 140 g');}
+  else TG('solution non saturée',H*.5,DGREEN,17);
  },
  th:
  '<div class="tcard"><b class="h">Solvant, soluté, solution</b><p>Le <b>soluté</b> est la substance dissoute (sucre, sel), le <b>solvant</b> le liquide qui dissout (souvent l\'eau), la <b>solution</b> l\'ensemble. Dissoudre n\'est pas faire disparaître : les particules du soluté sont séparées et dispersées entre celles du solvant. La <b>masse se conserve</b> : <code>m(solution) = m(solvant) + m(soluté)</code> (200 g d\'eau + 30 g de sucre = 230 g). Le volume, lui, n\'est pas exactement additif.</p></div>' +
- '<div class="tcard"><b class="h">Concentration massique</b><p><code>ρ = m ÷ V</code> en g/L : masse de soluté par litre de <b>solution</b>. On en déduit <code>m = ρ × V</code> et <code>V = m ÷ ρ</code>.</p><p><b style="color:#a32d2d">Piège :</b> convertir le volume en <b>litres</b> avant de calculer (250 mL = 0,250 L ; 1 L = 1 000 mL).</p><p>Exemples : 20 g dans 0,50 L → ρ = 40 g/L. Sérum physiologique à 9 g/L, 250 mL : m = 9 × 0,250 = 2,25 g. 6 g à 30 g/L : V = 6 ÷ 30 = 0,20 L = 200 mL.</p></div>' +
+ '<div class="tcard"><b class="h">Concentration massique</b><p><code>C<sub>m</sub> = m ÷ V</code> en g/L : masse de soluté par litre de <b>solution</b>. On en déduit <code>m = C<sub>m</sub> × V</code> et <code>V = m ÷ C<sub>m</sub></code>.</p><p><b style="color:#a32d2d">Piège :</b> convertir le volume en <b>litres</b> avant de calculer (250 mL = 0,250 L ; 1 L = 1 000 mL).</p><p>Exemples : 20 g dans 0,50 L → C<sub>m</sub> = 40 g/L. Sérum physiologique à 9 g/L, 250 mL : m = 9 × 0,250 = 2,25 g. 6 g à 30 g/L : V = 6 ÷ 30 = 0,20 L = 200 mL.</p></div>' +
  '<div class="tcard"><b class="h">Solubilité et saturation</b><p>La <b>solubilité</b> est la masse maximale de soluté qu\'on peut dissoudre dans un volume (ou une masse) de solvant, à une température donnée. Au-delà, la solution est <b>saturée</b> : l\'excès reste solide au fond. En général la solubilité des solides <b>augmente avec la température</b> : refroidir une solution saturée fait déposer des cristaux.</p><p>Exemple : nitrate de potassium : 32 g pour 100 g d\'eau à 20 °C, 110 g à 60 °C. Dans 250 g d\'eau à 60 °C : 2,5 × 110 = 275 g au maximum. 100 g dans 100 g d\'eau à 60 °C : non saturée ; refroidie à 20 °C : 100 − 32 = 68 g de cristaux.</p></div>' +
- '<div class="tcard"><b class="h">Dilution et mélange</b><p>Diluer = ajouter du solvant : la <b>masse de soluté ne change pas</b>, le volume augmente : <code>ρ₁ × V₁ = ρ₂ × V₂</code>. Facteur de dilution : <code>F = V₂ ÷ V₁ = ρ₁ ÷ ρ₂</code>. On prélève V₁ à la pipette, on le met dans une fiole jaugée de volume V₂ et on complète avec de l\'eau jusqu\'au trait.</p><p>Exemple : 50 mL de sirop à 600 g/L complétés à 500 mL : m = 600 × 0,050 = 30 g ; ρ₂ = 30 ÷ 0,500 = 60 g/L ; F = 10.</p><p>Mélange de deux solutions : on additionne masses et volumes : ρ = (ρ₁V₁ + ρ₂V₂) ÷ (V₁ + V₂), ce n\'est pas la moyenne simple des concentrations (100 mL à 20 g/L + 300 mL à 40 g/L : (2 + 12) ÷ 0,4 = 35 g/L).</p></div>'
+ '<div class="tcard"><b class="h">Dilution et mélange</b><p>Diluer = ajouter du solvant : la <b>masse de soluté ne change pas</b>, le volume augmente : <code>C<sub>m,1</sub> × V₁ = C<sub>m,2</sub> × V₂</code>. Facteur de dilution : <code>F = V₂ ÷ V₁ = C<sub>m,1</sub> ÷ C<sub>m,2</sub></code>. On prélève V₁ à la pipette, on le met dans une fiole jaugée de volume V₂ et on complète avec de l\'eau jusqu\'au trait.</p><p>Exemple : 50 mL de sirop à 600 g/L complétés à 500 mL : m = 600 × 0,050 = 30 g ; C<sub>m,2</sub> = 30 ÷ 0,500 = 60 g/L ; F = 10.</p><p>Mélange de deux solutions : on additionne masses et volumes : C<sub>m</sub> = (C<sub>m,1</sub>V₁ + C<sub>m,2</sub>V₂) ÷ (V₁ + V₂), ce n\'est pas la moyenne simple des concentrations (100 mL à 20 g/L + 300 mL à 40 g/L : (2 + 12) ÷ 0,4 = 35 g/L).</p></div>'
 });
 
 SFA.figs("c06", [
@@ -56,9 +58,9 @@ SFA.figs("c06", [
  F(function(p){
   fiole(120,40,190,.7,'#e7eef6','');TB('0,50 L',120,250,INK,15);
   for(var i=0;i<4;i++)sugar(20+i*13,60+(i%2)*12,11);TB('20 g de sel',44,100,INK,14);A(60,125,30,25,GREY,'',2);
-  TB('ρ = m ÷ V',330,80,BLUE_D,20);
+  TB('Cₘ = m ÷ V',330,80,BLUE_D,20);
   if(p>0){ga(sg(p,0,.4));TB('= 20 g ÷ 0,50 L',330,120,INK,18);g1();ga(sg(p,.4,1));box(250,140,160,56,DRED,'#fcebeb',12);TB('40 g/L',330,180,DRED,28);g1();}
-  else TB('ρ = ?',330,130,GREY,28);
+  else TB('Cₘ = ?',330,130,GREY,28);
  }),
  // 1 solvant ou soluté
  F(function(p){
@@ -74,7 +76,7 @@ SFA.figs("c06", [
   TB('9 g/L',110,16,BLUE_D,16);
   ctx.fillStyle='#bbb';ctx.fillRect(230,180,190,14);scale(240,150,170,p>0?'2,25 g':'0,00 g');
   ctx.fillStyle='#fff';ctx.fillRect(300,134,60,14);ctx.strokeStyle=GREY;ctx.strokeRect(300,134,60,14);
-  if(p>0){ga(sg(p,0,.5));TB('m = ρ × V',330,60,INK,18);TB('= 9 × 0,250',330,86,INK,18);TB('= 2,25 g',330,116,DRED,22);g1();}
+  if(p>0){ga(sg(p,0,.5));TB('m = Cₘ × V',330,60,INK,18);TB('= 9 × 0,250',330,86,INK,18);TB('= 2,25 g',330,116,DRED,22);g1();}
   else TB('masse à peser ?',330,80,GREY,18);
  }),
  // 3 volume
@@ -83,7 +85,7 @@ SFA.figs("c06", [
   A(110,100,60,0,GREY,'',2.4);
   fiole(250,40,190,p>0?.62:.4,'#e7eef6','');if(p>0){TB('200 mL',250,250,DRED,20);}else TB('? mL',250,250,GREY,20);
   TB('30 g/L',250,26,BLUE_D,16);
-  if(p>0){ga(sg(p,0,.5));box(330,70,120,80,DRED,'#fcebeb',10);TB('V = m ÷ ρ',390,98,INK,16);TB('6 ÷ 30 = 0,20 L',390,122,INK,15);TB('= 200 mL',390,144,DRED,18);g1();}
+  if(p>0){ga(sg(p,0,.5));box(330,70,120,80,DRED,'#fcebeb',10);TB('V = m ÷ Cₘ',390,98,INK,16);TB('6 ÷ 30 = 0,20 L',390,122,INK,15);TB('= 200 mL',390,144,DRED,18);g1();}
  }),
  // 4 sucre a-t-il disparu
  F(function(p){
@@ -114,7 +116,7 @@ SFA.figs("c06", [
   for(var j=0;j<14;j++)sugar(66+(j%7)*18,194-Math.floor(j/7)*11,10);
   TB('1 L d\'eau + 500 g de sel',130,236,INK,14);
   TB('solubilité : 360 g/L',330,70,BLUE_D,16);
-  if(p>0){ga(sg(p,0,.5));box(250,90,190,50,DGREEN,'#e3f5ee',10);TB('360 g dissous',345,112,INK,16);TB('ρ = 360 g/L (saturée)',345,132,DGREEN,14);g1();
+  if(p>0){ga(sg(p,0,.5));box(250,90,190,50,DGREEN,'#e3f5ee',10);TB('360 g dissous',345,112,INK,16);TB('Cₘ = 360 g/L (saturée)',345,132,DGREEN,14);g1();
    ga(sg(p,.4,1));box(250,152,190,50,DRED,'#fcebeb',10);TB('500 − 360 = 140 g',345,174,INK,16);TB('restent au fond',345,194,DRED,14);g1();}
   else TB('que se passe-t-il ?',345,130,GREY,18);
  }),
@@ -123,7 +125,7 @@ SFA.figs("c06", [
   fiole(90,60,150,.3,'#f6d9a4','');TB('sirop 600 g/L',90,236,INK,13);TB('50 mL',90,254,DRED,14);
   A(140,130,60,0,GREY,'',3);
   fiole(270,40,190,.85,'#fbecc9','');TB('500 mL',270,250,INK,14);
-  if(p>0){ga(sg(p,0,.4));TB('m = 600 × 0,050 = 30 g',380,70,INK,13,'center');g1();ga(sg(p,.3,.7));TB('ρ = 30 ÷ 0,500',380,110,INK,15);TB('= 60 g/L',380,134,DRED,20);g1();ga(sg(p,.6,1));box(330,150,120,40,DGREEN,'#e3f5ee',10);TB('dilué 10 fois',390,176,DGREEN,16);g1();}
+  if(p>0){ga(sg(p,0,.4));TB('m = 600 × 0,050 = 30 g',380,70,INK,13,'center');g1();ga(sg(p,.3,.7));TB('Cₘ = 30 ÷ 0,500',380,110,INK,15);TB('= 60 g/L',380,134,DRED,20);g1();ga(sg(p,.6,1));box(330,150,120,40,DGREEN,'#e3f5ee',10);TB('dilué 10 fois',390,176,DGREEN,16);g1();}
   else TB('+ eau jusqu\'au trait',380,130,GREY,14);
  }),
  // 8 mélange
@@ -133,7 +135,7 @@ SFA.figs("c06", [
   glass(272,70,86,110,.9,'#f3d391');TB('400 mL',315,208,INK,13);
   if(p>0){ga(sg(p,0,.5));TB('2 + 12 = 14 g',400,100,INK,14);TB('14 ÷ 0,400',400,124,INK,14);g1();ga(sg(p,.4,1));box(370,140,86,56,DRED,'#fcebeb',10);TB('35 g/L',413,178,DRED,20);g1();
    ga(sg(p,.5,1));tag('pas la moyenne (30 g/L)',230,258,DGREEN,13);g1();}
-  else TB('ρ finale ?',400,130,GREY,18);
+  else TB('Cₘ finale ?',400,130,GREY,18);
  }),
  // 9 solution bleue
  F(function(p){

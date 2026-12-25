@@ -115,7 +115,7 @@ SFA.sim({
 /* ---------- dosage du vinaigre ---------- */
 var VIN = [6.0, 8.0, 5.0, 7.0, 4.5, 9.0];
 SFA.sim({
-  id: "c6-c10-vinaigre", ch: "c10", tag: "Défi",
+  id: "c6-c10-vinaigre", ch: "c10", tag: "Dans la vraie vie",
   titre: "Doser un vinaigre : trouve le virage de la phénolphtaléine",
   resume: "Verse la soude goutte à goutte, repère l'apparition du rose et déduis le degré du vinaigre.",
   but: "On dose 20,0 mL de vinaigre dilué 10 fois par NaOH à 0,100 mol/L. Verse la soude avec le curseur, les boutons de la burette ou en faisant glisser le point sur la courbe, jusqu'au rose persistant, puis lis le degré calculé. Révèle la valeur de l'étiquette pour comparer.",

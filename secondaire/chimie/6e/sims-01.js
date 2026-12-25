@@ -667,47 +667,364 @@ SFA.sim({
   }
 });
 
-/* ---------- températures d'ébullition ---------- */
+/* ---------- températures d'ébullition : molécules, interactions et thermomètre (refonte lot K2, v2 25/12/2026) ---------- */
 var TEB = {
   alcane: [-162, -89, -42, -1, 36, 69, 98, 126],
   ald: [-19, 20, 48, 75, 103, 131, 153, 171],
   alcool: [65, 78, 97, 118, 138, 157, 176, 195],
   acide: [101, 118, 141, 164, 186, 205, 223, 239]
 };
+var EBK = ["alcane", "ald", "alcool", "acide"];
+var EBF = {
+  alcane:{lab:"alcane", up:"ALCANE", col:"#5f6b7a", it:"van der Waals seules"},
+  ald:{lab:"aldéhyde", up:"ALDÉHYDE", col:"#b45309", it:"C=O polaire, pas de liaison H"},
+  alcool:{lab:"alcool", up:"ALCOOL", col:"#1a5fa8", it:"liaisons hydrogène"},
+  acide:{lab:"acide", up:"ACIDE", col:"#0f7a5c", it:"2 liaisons H par paire"}
+};
+function ebName(f, n){ var r = RAC[n] || ""; if (n === 8) r = "oct"; return f === "alcane" ? r + "ane" : f === "ald" ? r + "anal" : f === "alcool" ? (n <= 2 ? r + "anol" : r + "an-1-ol") : "acide " + r + "anoïque"; }
+function ebMM(f, n){ return f === "alcane" ? 14 * n + 2 : f === "ald" ? 14 * n + 16 : f === "alcool" ? 14 * n + 18 : 14 * n + 32; }
+function ebBrute(f, n){ var H = f === "alcane" || f === "alcool" ? 2 * n + 2 : 2 * n, O = f === "alcane" ? 0 : f === "acide" ? 2 : 1; return "C" + (n > 1 ? "_{" + n + "}" : "") + "H_{" + H + "}" + (O ? "O" + (O > 1 ? "_{2}" : "") : ""); }
+/* une molécule à chaîne linéaire dans le plan xy : C1 à l'origine, chaîne vers +x, groupe sur C1 du côté −x */
+function ebMol(f, n){
+  var M3 = window.MOL3, A = [], B = [], dx = 1.258, dy = 0.888, k, g = {};
+  function at(el, p){ A.push({el:el, p:p}); return A.length - 1; }
+  function bd(i, j, o){ B.push({i:i, j:j, o:o || 1}); }
+  function r2(v, a){ return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]]; }
+  var P = [];
+  for (k = 0; k <= n + 1; k++) P.push([(k - 1) * dx, (k % 2 ? 0 : dy), 0]);
+  var cI = [null]; for (k = 1; k <= n; k++) cI.push(at("C", P[k]));
+  for (k = 1; k < n; k++) bd(cI[k], cI[k + 1]);
+  g.C1 = cI[1];
+  for (k = 1; k <= n; k++){
+    var e1 = M3.nrm(M3.sub(P[k - 1], P[k])), e2 = M3.nrm(M3.sub(P[k + 1], P[k])), tt = M3.tet2(e1, e2), slots = [];
+    if (k === 1 && (f === "ald" || f === "acide")){
+      var dO = r2(e2, 2.094), dX = r2(e2, -2.094);
+      g.O = at("O", M3.add(P[1], M3.mul(dO, 1.22))); bd(cI[1], g.O, 2);
+      if (f === "ald"){ var hc = at("H", M3.add(P[1], M3.mul(dX, 1.10))); bd(cI[1], hc); }
+      else { var o2 = M3.add(P[1], M3.mul(dX, 1.34)); g.O2 = at("O", o2); bd(cI[1], g.O2);
+        var u2 = M3.nrm(M3.sub(P[1], o2)), ha = r2(u2, 1.868), hb = r2(u2, -1.868), hd2 = ha[0] < hb[0] ? ha : hb; g.H = at("H", M3.add(o2, M3.mul(hd2, 0.96))); bd(g.O2, g.H); }
+      if (n === 1){ var h1 = at("H", M3.add(P[1], M3.mul(e2, 1.09))); bd(cI[1], h1); }
+      continue;
+    }
+    if (k === 1 && f === "alcool"){
+      var op = M3.add(P[1], M3.mul(e1, 1.43)); g.O = at("O", op); bd(cI[1], g.O);
+      var u = M3.nrm(M3.sub(P[1], op)), h_a = r2(u, 1.885), h_b = r2(u, -1.885), hd = h_a[1] < h_b[1] ? h_a : h_b; g.H = at("H", M3.add(op, M3.mul(hd, 0.96))); bd(g.O, g.H);
+    } else if (k === 1) slots.push(e1);
+    if (k === n) slots.push(e2);
+    slots = slots.concat(tt);
+    slots.forEach(function(s){ var h = at("H", M3.add(P[k], M3.mul(s, 1.09))); bd(cI[k], h); });
+  }
+  g.mid = cI[Math.max(1, Math.ceil(n / 2))]; g.end = cI[n];
+  return {atoms:A, bonds:B, g:g};
+}
+/* liquide : 6 molécules sur deux colonnes, têtes face à face ; la colonne gauche est la molécule tournée de 180° autour d'un centre
+   choisi pour que les groupes forment des liaisons H (alcool, acide) sans qu'aucun atome n'en chevauche un autre. */
+var EBC = {};
+function ebLayout(f, n){
+  var key = f + n; if (EBC[key]) return EBC[key];
+  var m = ebMol(f, n), A = m.atoms.slice(), NA = A.length, rows = [1, 0, -1], i, j;
+  var minx = 1e9; A.forEach(function(a){ minx = Math.min(minx, a.p[0]); });
+  function dist(p, q){ return Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2])); }
+  /* espacement des rangées : le plus petit sans chevauchement entre une molécule et sa voisine du dessous */
+  function clashFree(P, Q){ for (var i2 = 0; i2 < P.length; i2++) for (var j2 = 0; j2 < Q.length; j2++){ var d = dist(P[i2].p, Q[j2].p), hh = P[i2].el === "H" && Q[j2].el === "H", lim = hh ? 2.0 : P[i2].el === "H" || Q[j2].el === "H" ? 2.4 : 3.3; if (d < lim) return false; } return true; }
+  function minS(U, sx){ for (var s0 = 3.0; s0 < 8; s0 += 0.1){ var V = U.map(function(t){ return {el:t.el, p:[t.p[0] + sx, t.p[1] - s0, t.p[2]]}; }), V2 = U.map(function(t){ return {el:t.el, p:[t.p[0] - sx, t.p[1] - s0, t.p[2]]}; }); if (clashFree(U, V) && clashFree(U, V2)) return s0; } return 8; }
+  var XS = [0, 0, 0], s, best;
+  if (f === "acide"){
+    /* dimère cyclique : le O= de la molécule gauche à 1,62 Å du H de la droite, dans le prolongement de O–H */
+    var pH = A[m.g.H].p, pO2 = A[m.g.O2].p, pO = A[m.g.O].p, dh = [pH[0] - pO2[0], pH[1] - pO2[1]], dl = Math.hypot(dh[0], dh[1]), tgt = [pH[0] + dh[0] / dl * 1.62, pH[1] + dh[1] / dl * 1.62];
+    var ccx = (tgt[0] + pO[0]) / 2, ccy = (tgt[1] + pO[1]) / 2;
+    /* le dimère est tourné pour que son grand axe (bout de chaîne gauche → bout de chaîne droit) soit horizontal : rangées plus serrées */
+    var pe = A[m.g.end].p, axx = pe[0] - (2 * ccx - pe[0]), axy = pe[1] - (2 * ccy - pe[1]), rotA = -Math.atan2(axy, axx), cr = Math.cos(rotA), sr = Math.sin(rotA);
+    A = A.map(function(t){ var x0 = t.p[0] - ccx, y0 = t.p[1] - ccy; return {el:t.el, p:[ccx + x0 * cr - y0 * sr, ccy + x0 * sr + y0 * cr, t.p[2]]}; });
+    minx = 1e9; A.forEach(function(t){ minx = Math.min(minx, t.p[0]); });
+    var U = A.map(function(t){ return {el:t.el, p:[2 * ccx - t.p[0], 2 * ccy - t.p[1], t.p[2]]}; }).concat(A.map(function(t){ return {el:t.el, p:t.p.slice()}; }));
+    var bs = null; [0, 1, 2, 3, 4, 5].forEach(function(sx){ var s1 = minS(U, sx), cost = 2 * s1 + sx * 0.35; if (!bs || cost < bs.c) bs = {c:cost, s:s1, sx:sx}; });
+    s = bs.s + 0.45; XS = [-bs.sx / 2, bs.sx / 2, -bs.sx / 2]; best = {cx:ccx, cy:ccy, hb:6};
+  } else s = minS(A.map(function(t){ return {el:t.el, p:t.p}; }), 0) + (f === "alcool" ? 0.45 : 0.5);
+  function place(cx, cy){ var out = []; rows.forEach(function(r, ri){ out.push(A.map(function(a){ return [2 * cx - a.p[0] + XS[ri], 2 * cy - a.p[1] + r * s, a.p[2]]; })); out.push(A.map(function(a){ return [a.p[0] + XS[ri], a.p[1] + r * s, a.p[2]]; })); }); return out; }
+  var Hb = f === "alcool" || f === "acide", SUB = []; for (i = 0; i < NA; i++) if (A[i].p[0] < minx + 5) SUB.push(i);
+  if (!best) for (var cx = minx - 3.2; cx <= minx - 0.4; cx += 0.2) for (var cy = -2.2; cy <= 2.21; cy += 0.2){
+    var P = place(cx, cy), sc = 0, hb = 0;
+    for (var a = 0; a < 6; a += 2) for (var b = 1; b < 6; b += 2){ if (Math.abs((a >> 1) - (b >> 1)) > 1) continue;
+      for (var i3 = 0; i3 < SUB.length; i3++) for (var j3 = 0; j3 < SUB.length; j3++){ i = SUB[i3]; j = SUB[j3]; var d2 = dist(P[a][i], P[b][j]), ei = A[i].el, ej = A[j].el;
+        var isHB = Hb && ((i === m.g.H && (j === m.g.O)) || (j === m.g.H && i === m.g.O));
+        if (isHB){ if (d2 >= 1.55 && d2 <= 2.3) hb++; else if (d2 < 1.55) sc += (1.55 - d2) * 40; continue; }
+        var lim2 = ei === "H" && ej === "H" ? 2.0 : ei === "H" || ej === "H" ? 2.4 : 3.1; if (d2 < lim2) sc += (lim2 - d2) * 30; } }
+    if (f === "ald"){ for (a = 0; a < 6; a += 2) for (b = 1; b < 6; b += 2){ var dd = Math.min(dist(P[a][m.g.O], P[b][m.g.C1]), dist(P[b][m.g.O], P[a][m.g.C1])); if (dd < 4.2) sc -= 1.5; } }
+    sc += -hb * 8 + (minx - cx) * 2.2 + Math.abs(cy) * 0.3;
+    if (!best || sc < best.s) best = {s:sc, cx:cx, cy:cy, hb:hb}; }
+  var P0 = place(best.cx, best.cy), mols = [], links = [];
+  /* centrage de l'amas */
+  var cg = [0, 0, 0], nh = 0; P0.forEach(function(pp){ pp.forEach(function(p, ai){ if (A[ai].el !== "H"){ cg[0] += p[0]; cg[1] += p[1]; nh++; } }); }); cg = [cg[0] / nh, cg[1] / nh, 0];
+  var bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+  P0.forEach(function(pp, mi){ var atoms = pp.map(function(p, ai){ var q = [p[0] - cg[0], p[1] - cg[1], p[2]]; bx0 = Math.min(bx0, q[0] - 0.4); bx1 = Math.max(bx1, q[0] + 0.4); by0 = Math.min(by0, q[1] - 0.4); by1 = Math.max(by1, q[1] + 0.4); return {el:A[ai].el, p:q}; });
+    var c = [0, 0, 0], k2 = 0; atoms.forEach(function(t){ if (t.el !== "H"){ c[0] += t.p[0]; c[1] += t.p[1]; c[2] += t.p[2]; k2++; } }); c = c.map(function(v){ return v / k2; });
+    mols.push({atoms:atoms, c:c, col:mi % 2, row:mi >> 1}); });
+  /* liens : liaisons H (une seule par paire de molécules pour l'alcool), dipôles C=O, van der Waals */
+  var seen = {};
+  for (var a2 = 0; a2 < 6; a2++) for (var b2 = 0; b2 < 6; b2++){ if (a2 === b2) continue;
+    if (Hb){ var dh = dist(mols[a2].atoms[m.g.H].p, mols[b2].atoms[m.g.O].p), pk = Math.min(a2, b2) + "_" + Math.max(a2, b2); if (dh < 2.5 && (f === "acide" || !seen[pk])){ seen[pk] = 1; links.push({a:[a2, m.g.H], b:[b2, m.g.O], k:"H"}); } }
+    if (f === "ald" && a2 % 2 !== b2 % 2 && Math.abs((a2 >> 1) - (b2 >> 1)) <= 1){ var dd2 = dist(mols[a2].atoms[m.g.O].p, mols[b2].atoms[m.g.C1].p); if (dd2 < 4.4) links.push({a:[a2, m.g.O], b:[b2, m.g.C1], k:"D"}); } }
+  for (i = 0; i < 6; i++){ if ((i >> 1) < 2) links.push({a:[i, m.g.mid], b:[i + 2, m.g.mid], k:"V"}); }
+  if (f === "alcane") for (i = 0; i < 6; i += 2) links.push({a:[i, m.g.C1], b:[i + 1, m.g.C1], k:"V"});
+  /* désordre du liquide : petite rotation (±15°) et décalage (±0,35 Å) par molécule, réduits tant qu'un contact est trop court ou qu'une liaison H casse */
+  function rh(q, r){ var x = Math.sin((q + 1) * 91.7 + r * 47.3 + n * 13.1 + f.length * 7.7) * 43758.5453; return x - Math.floor(x); }
+  var base0 = mols.map(function(mo){ return mo.atoms.map(function(t){ return t.p.slice(); }); });
+  /* unité de désordre : la molécule, ou la rangée (paire liée par liaisons H) pour l'alcool et l'acide */
+  function unitOf(mi){ return Hb ? mi >> 1 : mi; }
+  function unitC(u){ var cc = [0, 0], k4 = 0; mols.forEach(function(mo, mi){ if (unitOf(mi) === u){ cc[0] += mo.c[0]; cc[1] += mo.c[1]; k4++; } }); return [cc[0] / k4, cc[1] / k4]; }
+  function disTh(mi, kf){ var u = unitOf(mi); return (rh(u, 1) * 2 - 1) * (Hb ? 0.12 : 0.26) * kf; }
+  function disorder(kf){ return mols.map(function(mo, mi){ var u = unitOf(mi), th = disTh(mi, kf), dx = (rh(u, 2) * 2 - 1) * 0.35 * kf, dy = (rh(u, 3) * 2 - 1) * 0.35 * kf, c = unitC(u), ct = Math.cos(th), sn = Math.sin(th);
+    return base0[mi].map(function(p){ var x0 = p[0] - c[0], y0 = p[1] - c[1]; return [c[0] + x0 * ct - y0 * sn + dx, c[1] + x0 * sn + y0 * ct + dy, p[2]]; }); }); }
+  function okDis(P){ for (var a3 = 0; a3 < 6; a3++) for (var b3 = a3 + 1; b3 < 6; b3++) for (var i3 = 0; i3 < NA; i3++) for (var j3 = 0; j3 < NA; j3++){ var d3 = dist(P[a3][i3], P[b3][j3]), e1 = A[i3].el, e2 = A[j3].el, hb3 = Hb && ((i3 === m.g.H && j3 === m.g.O) || (j3 === m.g.H && i3 === m.g.O));
+      if (hb3){ if (d3 < 1.5) return false; continue; } var lim3 = e1 === "H" && e2 === "H" ? 1.85 : e1 === "H" || e2 === "H" ? 2.25 : Hb && e1 === "O" && e2 === "O" ? 2.4 : 2.95; if (d3 < lim3) return false; }
+    return links.every(function(Lk){ return Lk.k !== "H" || dist(P[Lk.a[0]][Lk.a[1]], P[Lk.b[0]][Lk.b[1]]) < 2.6; }); }
+  [1, 0.7, 0.45, 0.25, 0].some(function(kf){ var P = disorder(kf); if (kf === 0 || okDis(P)){ mols.forEach(function(mo, mi){ mo.cb = mo.c.slice(); mo.dth = disTh(mi, kf); mo.kf = kf; mo.atoms.forEach(function(t, ai){ t.p = P[mi][ai]; }); var cc = [0, 0, 0], k3 = 0; mo.atoms.forEach(function(t){ if (t.el !== "H"){ cc[0] += t.p[0]; cc[1] += t.p[1]; cc[2] += t.p[2]; k3++; } }); mo.c = cc.map(function(v){ return v / k3; }); }); return true; } return false; });
+  /* gélule englobante d'une molécule (pour le gaz) : demi-longueur et rayon autour de l'axe de la chaîne */
+  var hx = 0, hy = 0, rr = 0, c0 = mols[1].cb; base0[1].forEach(function(p){ hx = Math.max(hx, Math.abs(p[0] - c0[0]) + 0.4); hy = Math.max(hy, Math.abs(p[1] - c0[1]) + 0.4); rr = Math.max(rr, Math.hypot(p[1] - c0[1], p[2] - c0[2]) + 0.4); });
+  mols.forEach(function(mo, mi){ mo.tpl = base0[mi].map(function(p){ return [p[0] - mo.cb[0], p[1] - mo.cb[1], p[2] - mo.cb[2]]; }); });
+  var L = {mols:mols, bonds:m.bonds, links:links, g:m.g, w:bx1 - bx0, h:by1 - by0, hx:hx, hy:hy, ca:Math.max(0, hx - rr), cr:rr, hb:best.hb};
+  EBC[key] = L; return L;
+}
 SFA.sim({
-  id: "c6-c01-ebullition", ch: "c01", tag: "Graphes",
+  id: "c6-c01-ebullition", ch: "c01", tag: "Classique",
   titre: "Températures d'ébullition : l'effet de la liaison hydrogène",
-  resume: "Compare alcanes, aldéhydes, alcools et acides de même chaîne et vois l'état physique à la température choisie.",
-  but: "Fais varier le nombre de carbones : à chaîne égale, qui bout le plus haut ? Règle ensuite une température pour savoir qui est gazeux ou liquide.",
-  aRetenir: "À même longueur de chaîne : alcane < aldéhyde < alcool < acide. Les alcools et les acides forment des liaisons hydrogène entre molécules (–OH), ce qui demande plus d'énergie pour les séparer. Dans une famille, la T d'ébullition augmente avec la longueur de la chaîne.",
-  piege: "Ce n'est pas la masse molaire seule qui décide : l'éthanol (46 g/mol) bout à 78 °C alors que le propane (44 g/mol) bout à −42 °C. Valeurs arrondies au degré, à pression atmosphérique, pour les composés à chaîne linéaire.",
+  resume: "Alcanes, aldéhydes, alcools et acides de même chaîne : vois les molécules et leurs interactions, et qui est liquide ou gazeux à la température choisie.",
+  but: "Regarde les molécules de chaque famille et les interactions qui les tiennent ensemble (pointillés). Fais glisser le repère du thermomètre (ou le curseur) : à la température d'ébullition, le corps bout : des interactions se rompent, liquide et gaz coexistent. Au-dessus, toutes les molécules sont séparées : le corps est gazeux. Change le nombre de carbones, touche une famille pour la voir, fais tourner les molécules à la souris.",
+  aRetenir: "À même longueur de chaîne : alcane < aldéhyde < alcool < acide carboxylique. Entre les molécules d'alcane, seules agissent des interactions de van der Waals, faibles. Le groupe C=O de l'aldéhyde est polaire : ces interactions sont plus fortes. Les alcools forment des liaisons hydrogène entre leurs groupes –OH, et les acides deux liaisons hydrogène par paire de molécules : il faut plus d'énergie pour séparer les molécules, la température d'ébullition est plus haute. Dans une famille, elle augmente avec la longueur de la chaîne (plus de contacts entre chaînes).",
+  piege: "Ce n'est pas la masse molaire seule qui décide : l'éthanol (46 g/mol) bout à 78 °C alors que le propane (44 g/mol) bout à −42 °C. Un aldéhyde n'a pas de liaison hydrogène entre ses molécules : son atome H n'est pas lié à un O. Valeurs arrondies au degré, à pression atmosphérique, pour les composés à chaîne linéaire ; la disposition des six molécules est un modèle simplifié. La fusion n'est pas calculée : sous 20 °C, certains de ces corps sont solides (l'acide éthanoïque fond vers 17 °C), la simulation écrit alors « liquide ou solide ».",
   build: function(k, S){
-    var c = k.canvas(340), P = S.draw.palette;
-    var n = k.slider("Carbones dans la chaîne", 1, 8, 1, 3, "");
-    var T = k.slider("Température du laboratoire", 20, 250, 5, 25, "°C");
-    var tg = {alcane: k.toggle("Alcane", true), ald: k.toggle("Aldéhyde", true), alcool: k.toggle("Alcool", true), acide: k.toggle("Acide carboxylique", true)};
+    var D = LABC, M3 = MOL3, c = k.canvas(580, {studio:true});
+    c.nightMap = {"rgba(200,210,230,.6)":"rgba(200,210,230,.6)", "rgba(200,210,230,.7)":"rgba(200,210,230,.7)", "#7fb2ff":"#7fb2ff", "#ffb35c":"#ffb35c"};   /* couleurs de nuit déjà choisies ici : ne pas les traduire une seconde fois */
+    D.adapt(c, function(w){ return w < 520 ? 10 + 64 + 10 + 400 + 10 + 112 + 10 : 10 + 64 + 10 + 350 + 10 + 112 + 10 + 64 + 10; });
+    function stop(){ demo.stop(); }
+    var fm = k.seg("Famille", [["alcane", "Alcane"], ["ald", "Aldéhyde"], ["alcool", "Alcool"], ["acide", "Acide"]], "alcool", stop);
+    var nn = k.slider("Carbones dans la chaîne", 1, 8, 1, 3, "", stop);
+    var T = k.slider("Température", -180, 250, 1, 25, "°C", stop);
+    var demo = D.demo(k, function(){ st.dt = 0; });
     var ro = k.readouts(["Alcane", "Aldéhyde", "Alcool", "Acide"]);
-    var cols = {alcane: P.grey, ald: P.amber, alcool: P.acc, acide: P.red}, lab = {alcane: "Alcane", ald: "Aldéhyde", alcool: "Alcool", acide: "Acide"};
-    k.draw(function(){
-      c.clear();
-      var ax = S.draw.axes(c, {x0: 0.5, x1: 8.5, y0: -180, y1: 260, stepX: 1, stepY: 50, xl: "n (carbones)", yl: "T éb (°C)"});
-      S.draw.line(c, ax.L, ax.Y(T.value), ax.R, ax.Y(T.value), P.green, 1.6, [6, 4]);
-      S.draw.text(c, "T lab = " + T.value + " °C", ax.L + 6, ax.Y(T.value) - 9, {size: 12, color: P.green, align: "left"});
-      var key, i, ctx = c.ctx;
-      for (key in TEB){
-        if (!tg[key].value) continue;
-        ctx.save(); ctx.strokeStyle = cols[key]; ctx.lineWidth = 2.2; ctx.beginPath();
-        for (i = 0; i < 8; i++){ if (i === 0) ctx.moveTo(ax.X(i + 1), ax.Y(TEB[key][i])); else ctx.lineTo(ax.X(i + 1), ax.Y(TEB[key][i])); }
-        ctx.stroke(); ctx.restore();
-        for (i = 0; i < 8; i++) S.draw.dot(c, ax.X(i + 1), ax.Y(TEB[key][i]), i + 1 === n.value ? 6 : 3, cols[key]);
+    var nt = k.note("", "");
+    /* state : liq (liquide), boil (les interactions se rompent), gas (vol libre), cond (les molécules se regroupent), mix (T = Téb : places 0 et 1 en gaz, 2 à 5 liquides) */
+    var st = {T:0, dt:0, eqT:0, part:false, v:{a:-0.3, b:0.25}, ph:0, drag:null, idle:9, key:"", L:null, state:"gas", br:1, zf:1, mz:1, stack:false, u:0, gt:9, B:[], mk:null, hint:true}, G = {}, SCN = {};
+    c.pointer(function(type, pt){
+      var onT = G.tx != null && pt.y > G.ly0 && pt.y < G.ly1 && Math.abs(pt.x - G.tx) < 16;
+      var chip = G.chips && G.chips.filter(function(q){ return pt.x > q.x && pt.x < q.x + q.w && pt.y > q.y && pt.y < q.y + q.h; })[0];
+      if (type === "move"){ c.cv.style.cursor = st.drag ? (st.drag.t ? "ew-resize" : "grabbing") : onT ? "ew-resize" : chip ? "pointer" : (pt.y > G.my && pt.y < G.my + G.mh ? "grab" : "default"); return; }
+      if (type === "down"){
+        if (chip){ stop(); fm.set(chip.k); render(); return; }
+        if (onT){ stop(); st.drag = {t:true}; return; }
+        if (pt.y > G.my && pt.y < G.my + G.mh){ stop(); st.drag = {x:pt.x, y:pt.y}; st.hint = false; }
       }
-      var idx = 0;
-      for (key in TEB){
-        var v = TEB[key][n.value - 1], gaz = T.value >= v;
-        ro.set(idx++, tg[key].value ? S.fmt(v, 0) + " °C · " + (gaz ? "gaz" : "liquide") : "—");
+      if (type === "drag" && st.drag){
+        if (st.drag.t){ T.set(Math.round(D.clamp(G.ix(pt.x), -180, 250))); render(); return; }
+        st.v.a += (pt.x - st.drag.x) * 0.012; st.v.b = D.clamp(st.v.b + (pt.y - st.drag.y) * 0.012, -1.2, 1.2); st.drag.x = pt.x; st.drag.y = pt.y; st.idle = 0; render();
       }
-      S.draw.line(c, ax.X(n.value), ax.T, ax.X(n.value), ax.B, P.light, 1.2, [3, 3]);
+      if (type === "up") st.drag = null;
     });
+    function rnd(i, j){ var x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); }
+    /* même échelle pour les quatre familles d'une longueur de chaîne donnée */
+    function scaleFor(n, W, mh){ var key = n + "_" + W + "_" + mh; if (SCN[key]) return SCN[key]; var w = 0, h = 0; EBK.forEach(function(f){ var L = ebLayout(f, n); w = Math.max(w, L.w); h = Math.max(h, L.h); });
+      return (SCN[key] = Math.min((W - 56) / w, (mh - 76) / h, 40)); }
+    /* Toutes les positions sont celles de l'écran (x, y en Å, z vers l'élève), après rotation de la vue : l'amas du liquide tourne d'un bloc,
+       les molécules du gaz tournent chacune sur elle-même ; les bords du cadre restent donc de vrais bords. */
+    function vw3(p){ return M3.rot(p, st.v.a, st.v.b); }
+    /* demi-axe d'une molécule inclinée de th, vu à l'écran */
+    function axis(L, th){ return vw3([Math.cos(th) * L.ca, Math.sin(th) * L.ca, 0]); }
+    var PK = 0.35;   /* perspective adoucie : avec celle de MOL3 (4 % par Å), le bout proche d'une chaîne de 8 C sortait du cadre */
+    /* position de repos d'une molécule du liquide (léger frémissement lent) ; stretch : écartement pendant la rupture */
+    function slotPose(L, s, stretch){ var mo = L.mols[s], k0 = stretch || 0, p = vw3([mo.c[0] + Math.sin(st.T * 0.9 + s * 1.7) * 0.07 + Math.sign(mo.c[0]) * k0, mo.c[1] * (1 + 0.08 * k0) + Math.cos(st.T * 0.8 + s * 2.3) * 0.07, mo.c[2]]);
+      return {x:p[0], y:p[1], z:p[2], th:(mo.dth || 0) + Math.sin(st.T * 0.7 + s * 1.1) * 0.025, ph:0}; }
+    function normA(a){ while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; }
+    /* changer de modèle de molécule (colonne gauche = droite tournée de 180°) sans changer l'image : th + π, ph → −ph */
+    function retarget(b, s){ if ((b.s % 2) !== (s % 2)){ b.th += Math.PI; b.ph = -b.ph; } b.s = s; }
+    /* gaz : les molécules partent du liquide, vers l'extérieur */
+    function gasFromLiquid(L){ st.B = L.mols.map(function(mo, i){ var p = slotPose(L, i), dx = p.x, dy = p.y, dl = Math.hypot(dx, dy) || 1, a = Math.atan2(dy / dl, dx / dl) + (rnd(i, 4) - 0.5) * 0.9, sp = 7 + rnd(i, 5) * 3;
+      return {s:i, x:p.x * 1.15, y:p.y * 1.15, z:p.z, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, th:p.th, w:(rnd(i, 6) - 0.5) * 1.6, ph:0, wp:(rnd(i, 7) - 0.5) * 2.4}; }); st.gt = 0; }
+    function gasSpread(L){ var bx = G.box; st.B = L.mols.map(function(mo, i){ var gx = i % 2, gy = Math.floor(i / 2), a = rnd(i, 8) * 6.2832, sp = 7 + rnd(i, 5) * 3;
+      return {s:i, x:bx ? bx[0] + (bx[1] - bx[0]) * (0.27 + 0.46 * gx) : 0, y:bx ? bx[3] - (bx[3] - bx[2]) * (0.18 + 0.32 * gy) : 0, z:0, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, th:(rnd(i, 9) - 0.5) * 1.2, w:(rnd(i, 6) - 0.5) * 1.6, ph:rnd(i, 10) * 6, wp:(rnd(i, 7) - 0.5) * 2.4}; }); st.gt = 9; }
+    /* condensation : chaque molécule rejoint la place libre la plus proche (6 ! = 720 permutations) */
+    function condStart(L){ var best = null, perm = [0, 1, 2, 3, 4, 5], P = st.B, SP = perm.map(function(s){ return slotPose(L, s); });
+      function cost(pm){ var cst = 0; for (var i = 0; i < 6; i++){ var b = P[i], s = pm[i], p = SP[s], dth = normA(b.th + ((b.s % 2) !== (s % 2) ? Math.PI : 0)); cst += Math.hypot(b.x - p.x, b.y - p.y) + 2 * Math.abs(dth); } return cst; }
+      (function per(k2){ if (k2 === 6){ var cs = cost(perm); if (!best || cs < best.c) best = {c:cs, p:perm.slice()}; return; } for (var i = k2; i < 6; i++){ var t = perm[k2]; perm[k2] = perm[i]; perm[i] = t; per(k2 + 1); t = perm[k2]; perm[k2] = perm[i]; perm[i] = t; } })(0);
+      P.forEach(function(b, i){ retarget(b, best.p[i]); b.th = normA(b.th); b.ph = normA(b.ph); b.x0 = b.x; b.y0 = b.y; b.z0 = b.z || 0; b.th0 = b.th; b.ph0 = b.ph; }); st.u = 0; }
+    /* segment–segment le plus proche (2D) */
+    function segSeg(p1, q1, p2, q2){ var d1 = [q1[0] - p1[0], q1[1] - p1[1]], d2 = [q2[0] - p2[0], q2[1] - p2[1]], r = [p1[0] - p2[0], p1[1] - p2[1]], a = d1[0] * d1[0] + d1[1] * d1[1], e = d2[0] * d2[0] + d2[1] * d2[1], f = d2[0] * r[0] + d2[1] * r[1], s, t;
+      if (a < 1e-9 && e < 1e-9){ s = 0; t = 0; } else if (a < 1e-9){ s = 0; t = D.clamp(f / e, 0, 1); } else { var cc = d1[0] * r[0] + d1[1] * r[1]; if (e < 1e-9){ t = 0; s = D.clamp(-cc / a, 0, 1); } else { var b = d1[0] * d2[0] + d1[1] * d2[1], den = a * e - b * b; s = den > 1e-9 ? D.clamp((b * f - cc * e) / den, 0, 1) : 0; t = (b * s + f) / e; if (t < 0){ t = 0; s = D.clamp(-cc / a, 0, 1); } else if (t > 1){ t = 1; s = D.clamp((b - cc) / a, 0, 1); } } }
+      return [[p1[0] + d1[0] * s, p1[1] + d1[1] * s], [p2[0] + d2[0] * t, p2[1] + d2[1] * t]]; }
+    function physics(dt){
+      var L = st.L, bx = G.box; if (!L || !bx || !st.B.length) return;
+      var ha = L.ca, rr = L.cr, gap = 1.0, ramp = D.clamp(st.gt / 0.8, 0, 1), it, i, j;
+      st.B.forEach(function(b){ b.x += b.vx * dt; b.y += b.vy * dt; b.z = (b.z || 0) * Math.exp(-3 * dt); b.th += b.w * dt; b.ph += b.wp * dt; });
+      for (it = 0; it < 3; it++){
+        for (i = 0; i < 6; i++) for (j = i + 1; j < 6; j++){ var A = st.B[i], B = st.B[j], ua = axis(L, A.th), ub = axis(L, B.th);
+          var cp = segSeg([A.x - ua[0], A.y - ua[1]], [A.x + ua[0], A.y + ua[1]], [B.x - ub[0], B.y - ub[1]], [B.x + ub[0], B.y + ub[1]]), dx = cp[0][0] - cp[1][0], dy = cp[0][1] - cp[1][1], d = Math.hypot(dx, dy), mD = (2 * rr + gap) * ramp;
+          if (d < mD){ var nx = d > 1e-6 ? dx / d : 1, ny = d > 1e-6 ? dy / d : 0, push = Math.min(0.6, (mD - d) / 2); A.x += nx * push; A.y += ny * push; B.x -= nx * push; B.y -= ny * push;
+            var rv = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny; if (rv < 0){ A.vx -= rv * nx; A.vy -= rv * ny; B.vx += rv * nx; B.vy += rv * ny; A.w = -A.w; B.w = -B.w; } } }
+        st.B.forEach(function(b){ var u3 = axis(L, b.th), ex = Math.abs(u3[0]) + rr, ey = Math.abs(u3[1]) + rr, q3 = 1 / (1 + 0.016 * (Math.abs(u3[2]) + Math.abs(b.z)));   /* q3 : marge de perspective */
+          if (b.x - ex < bx[0] * q3){ b.x = bx[0] * q3 + ex; b.vx = Math.abs(b.vx); b.w = -b.w * 0.9; } if (b.x + ex > bx[1] * q3){ b.x = bx[1] * q3 - ex; b.vx = -Math.abs(b.vx); b.w = -b.w * 0.9; }
+          if (b.y - ey < bx[2] * q3){ b.y = bx[2] * q3 + ey; b.vy = Math.abs(b.vy); b.w = -b.w * 0.9; } if (b.y + ey > bx[3] * q3){ b.y = bx[3] * q3 - ey; b.vy = -Math.abs(b.vy); b.w = -b.w * 0.9; } });
+      }
+      /* vitesse entretenue (agitation thermique) */
+      st.B.forEach(function(b){ var sp = Math.hypot(b.vx, b.vy) || 1, tg = 8; b.vx *= 1 + (tg / sp - 1) * Math.min(1, dt * 0.8); b.vy *= 1 + (tg / sp - 1) * Math.min(1, dt * 0.8); b.w = D.clamp(b.w, -1.2, 1.2); });
+    }
+    /* pose courante écrite dans st.B (avant de changer d'état pendant un regroupement) */
+    function settle(L){ var e = D.ease(st.u); st.B.forEach(function(b){ if (st.state === "mix" && b.s < 2) return; var tp = slotPose(L, b.s); b.x = D.lerp(b.x0, tp.x, e); b.y = D.lerp(b.y0, tp.y, e); b.z = D.lerp(b.z0 || 0, tp.z, e); b.th = D.lerp(b.th0, tp.th, e); b.ph = D.lerp(b.ph0, 0, e); }); }
+    /* T = Téb : place nécessaire aux deux molécules qui volent, côte à côte ou l'une au-dessus de l'autre ; z : recul de la vue si le cadre est trop étroit */
+    function mixFit(L, sc0, W, mh){ var top = 0, s; for (s = 2; s < 6; s++) top = Math.max(top, L.mols[s].c[1]); top += L.hy + 1;
+      var sA = 0.94 * (W - 52) / (4 * (L.ca + L.cr) + 0.6), sB = 0.94 * (mh / 2 - 42) / (top + 4 * L.cr + 1.2); return {z:Math.min(1, Math.max(sA, sB) / sc0), stack:sA < sc0 && sB > sA}; }
+    /* T = Téb : les deux molécules du haut volent au-dessus du liquide, presque à plat, sans se toucher */
+    function physMix(dt){ var L = st.L, bx = G.box, yL = -1e9, s, F = st.B.filter(function(b){ return b.s < 2; }); if (!L || !bx || F.length < 2) return;
+      for (s = 2; s < 6; s++) yL = Math.max(yL, slotPose(L, s).y); yL += L.hy + Math.abs(axis(L, 0)[1]) + 0.4;
+      var room = (bx[3] * 0.96 - yL) / 2, tMax = 0.6; while (tMax > 0.04 && Math.max(Math.abs(axis(L, tMax)[1]), Math.abs(axis(L, -tMax)[1])) + L.cr > room) tMax -= 0.04;
+      F.forEach(function(b){ var m = Math.round(b.th / Math.PI) * Math.PI, d = b.th - m; if (Math.abs(d) > tMax) b.th -= Math.sign(d) * Math.min(Math.abs(d) - tMax, 3 * dt); else { b.th += b.w * 0.4 * dt; if (Math.abs(b.th - m) > tMax) b.w = -Math.sign(d) * Math.abs(b.w); }
+        b.x += b.vx * 0.6 * dt; b.y += b.vy * 0.4 * dt; b.z = (b.z || 0) * Math.exp(-3 * dt); b.ph += b.wp * dt; });
+      /* un couloir pour chacune : côte à côte si le cadre est assez large, sinon l'une au-dessus de l'autre (choix qui ne dépend pas de la vue) */
+      var A = F[0], B = F[1], stack = st.stack, up = A.y >= B.y ? A : B, lf = A.x <= B.x ? A : B;
+      F.forEach(function(b){ var u3 = axis(L, b.th), q3 = 1 / (1 + 0.016 * Math.abs(u3[2])), hx = Math.abs(u3[0]) + L.cr, hy = Math.abs(u3[1]) + L.cr, top = bx[3] * q3, mid = (yL + top) / 2;
+        var hi = (stack && b !== up ? mid : top) - hy, lo = (stack && b === up ? mid : yL) + hy, xl = (!stack && b !== lf ? 0.3 : bx[0] * q3) + hx, xr = (!stack && b === lf ? -0.3 : bx[1] * q3) - hx; if (lo > hi) lo = hi = (lo + hi) / 2; if (xl > xr) xl = xr = (xl + xr) / 2;
+        if (b.x < xl){ b.x += Math.min(xl - b.x, 10 * dt); b.vx = Math.abs(b.vx); } else if (b.x > xr){ b.x -= Math.min(b.x - xr, 10 * dt); b.vx = -Math.abs(b.vx); }
+        if (b.y < lo){ b.y += Math.min(lo - b.y, 10 * dt); b.vy = Math.abs(b.vy); } else if (b.y > hi){ b.y -= Math.min(b.y - hi, 10 * dt); b.vy = -Math.abs(b.vy); } }); }
+    /* état d'un corps de température d'ébullition v à la température t */
+    function phase(v, t){ return t < v ? (t < 20 ? "liquide ou solide" : "liquide") : t === v ? "bout (liquide + gaz)" : "gaz"; }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 520, dk = D.dk(ctx), i, j;
+      var f = fm.value, n = nn.value, F = EBF[f], Tl = T.value, te = TEB[f][n - 1], wantGas = Tl > te, atEb = Tl === te;
+      var key = f + n; if (key !== st.key){ st.key = key; st.L = ebLayout(f, n); }
+      var L = st.L;
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- en-tête ---- */
+      var ch = 64, big = F.up + " · T_{éb} = " + S.fmt(te, 0) + " °C", nm = ebName(f, n);
+      var small = nm + " · " + ebBrute(f, n) + " · M = " + ebMM(f, n) + " g/mol";
+      var bs = mob ? 22 : 25; while (bs > 16 && D.tw(ctx, big, bs, 800) > W - 50) bs -= 1;
+      D.head(ctx, 10, 10, W - 20, ch, big, small, {bs:bs, ss:14, c:dk ? null : F.col});
+      /* ---- molécules ---- */
+      var my = 10 + ch + 10, mh = mob ? 400 : 350; G.my = my; G.mh = mh;
+      D.card(ctx, 10, my, W - 20, mh, {fill:"rgba(255,255,255,.92)"});
+      var sc0 = scaleFor(n, W, mh), mf = mixFit(L, sc0, W, mh), mz = st.state === "mix" ? mf.z : 1; st.stack = mf.stack; st.mz += (mz - st.mz) * 0.08;
+      var sc = sc0 * st.zf * st.mz, cx = W / 2, cy = my + mh / 2 + 2;
+      G.box = [-(W / 2 - 26) / sc, (W / 2 - 26) / sc, (cy - (my + mh - 34)) / sc, (cy - (my + 44)) / sc];
+      if (!st.B.length) gasSpread(L);
+      var A2 = [], B2 = [], base = [], liqDraw = st.state === "liq" || st.state === "boil";
+      for (var mi = 0; mi < 6; mi++){
+        var pose, tplS, bm = st.B[mi];
+        if (liqDraw){ pose = slotPose(L, mi, st.part && mi > 1 ? 0 : st.br * 0.35); tplS = mi; }
+        else if (st.state === "cond" || (st.state === "mix" && bm.s > 1)){ var b = bm, tp = slotPose(L, b.s), e = D.ease(st.u); pose = {x:D.lerp(b.x0, tp.x, e), y:D.lerp(b.y0, tp.y, e), z:D.lerp(b.z0 || 0, tp.z, e), th:D.lerp(b.th0, tp.th, e), ph:D.lerp(b.ph0, 0, e)}; tplS = b.s; }
+        else { var b2 = st.B[mi]; pose = {x:b2.x, y:b2.y, z:b2.z || 0, th:b2.th, ph:b2.ph}; tplS = b2.s; }
+        var tpl = L.mols[tplS].tpl, ca = Math.cos(pose.th), sa = Math.sin(pose.th), cs = Math.cos(pose.ph), ss = Math.sin(pose.ph);
+        base.push(A2.length);
+        tpl.forEach(function(r, ai){ var y1 = r[1] * cs - r[2] * ss, z1 = r[1] * ss + r[2] * cs, x2 = r[0] * ca - y1 * sa, y2 = r[0] * sa + y1 * ca; var q2 = vw3([x2, y2, z1]); A2.push({el:L.mols[0].atoms[ai].el, p:[pose.x + q2[0], pose.y + q2[1], (pose.z + q2[2]) * PK]}); });
+        L.bonds.forEach(function(bd){ B2.push({i:bd.i + base[mi], j:bd.j + base[mi], o:bd.o}); });
+      }
+      var pr;
+      ctx.save(); ctx.beginPath(); ctx.rect(10, my, W - 20, mh); ctx.clip();
+      D.raw(ctx, function(){ pr = M3.draw(ctx, A2, B2, {a:0, b:0}, {sc:sc, cx:cx, cy:cy, night:dk}); });
+      /* si l'élève tourne l'amas au point de le faire sortir du cadre, on recule un peu */
+      var nd = 0; pr.forEach(function(o){ nd = Math.max(nd, (Math.abs(o.x - cx) + o.r) / (W / 2 - 16), (o.y > cy ? (o.y - cy + o.r) / (my + mh - 32 - cy) : (cy - o.y + o.r) / (cy - my - 40))); }); st.zf += (Math.min(1, st.zf / Math.max(0.2, nd)) - st.zf) * 0.3;
+      /* interactions : elles s'étirent et s'effacent en 0,4 s à l'ébullition (liens entre places du liquide) */
+      var isMix = st.state === "mix", inv = [0, 1, 2, 3, 4, 5]; if (isMix) st.B.forEach(function(b3, q3){ inv[b3.s] = q3; });
+      function laS(s1, s2){ var low = s1 > 1 && s2 > 1; return isMix ? (low ? D.clamp((st.u - 0.75) / 0.25, 0, 1) : 0) : !liqDraw ? 0 : st.part && low ? 1 : 1 - st.br; }
+      L.links.forEach(function(Lk){ var la = laS(Lk.a[0], Lk.b[0]); if (la <= 0.02) return;
+        var p = pr[base[inv[Lk.a[0]]] + Lk.a[1]], q = pr[base[inv[Lk.b[0]]] + Lk.b[1]]; if (!p || !q) return;
+        var dxl = q.x - p.x, dyl = q.y - p.y, l = Math.hypot(dxl, dyl) || 1, ux = dxl / l, uy = dyl / l, r0 = p.r + 2, r1 = q.r + 2;
+        if (l < r0 + r1 + 3) return;
+        var x0 = p.x + ux * r0, y0 = p.y + uy * r0, x1 = q.x - ux * r1, y1 = q.y - uy * r1;
+        ctx.save(); ctx.globalAlpha = la * (Lk.k === "V" ? 0.8 : 1);
+        if (Lk.k === "H") D.line(ctx, [[x0, y0], [x1, y1]], dk ? "#7fb2ff" : "#1a5fa8", 3, [5, 4]);
+        else if (Lk.k === "D") D.line(ctx, [[x0, y0], [x1, y1]], dk ? "#ffb35c" : "#d97706", 2.4, [2, 4]);
+        else D.line(ctx, [[x0, y0], [x1, y1]], dk ? "rgba(200,210,230,.6)" : "rgba(95,107,122,.65)", 1.6, [1.5, 4]);
+        ctx.restore();
+      });
+      if (f === "ald"){ var hl = dk ? null : "rgba(255,255,255,.95)";
+        L.mols.forEach(function(mo, k2){ var la = laS(k2, k2); if (la <= 0.3) return; var po = pr[base[inv[k2]] + L.g.O], pc = pr[base[inv[k2]] + L.g.C1]; ctx.save(); ctx.globalAlpha = la;
+          D.T(ctx, "δ−", po.x + (mo.col ? -1 : 1) * (po.r + 9), po.y - po.r * 0.5, {s:12, w:800, c:D.RED, halo:hl, hw:3}); D.T(ctx, "δ+", pc.x, pc.y - pc.r - 9, {s:12, w:800, c:D.BLUE, halo:hl, hw:3}); ctx.restore(); }); }
+      ctx.restore();
+      /* badge d'état : mot et inégalité recalculés à chaque image depuis T et Téb */
+      var word = atEb ? "BOUT (LIQUIDE + GAZ)" : wantGas ? (st.state === "gas" ? "GAZEUX" : "BOUT") : (st.state === "liq" && st.br < 0.02 ? (Tl < 20 ? "LIQUIDE OU SOLIDE" : "LIQUIDE") : "SE CONDENSE"), scol = wantGas || atEb ? D.ORANGE : D.BLUE, bw2 = D.tagW(ctx, word, {s:14});
+      D.tag(ctx, word, 22 + bw2 / 2, my + 22, {s:14, c:scol, stroke:scol});
+      var iq = atEb ? S.fmt(Tl, 0) + " °C = T_{éb}" : S.fmt(Tl, 0) + " °C " + (wantGas ? ">" : "<") + " T_{éb} = " + S.fmt(te, 0) + " °C", iqs = 13; while (iqs > 11 && 30 + bw2 + D.tw(ctx, iq, iqs, 700) > W - 18) iqs -= 0.5;
+      D.T(ctx, iq, 30 + bw2, my + 22, {s:iqs, w:700, c:D.MUT, a:"left"});
+      if (st.hint && !mob && 30 + bw2 + D.tw(ctx, iq, iqs, 700) + 100 < W - 24) D.T(ctx, "↻ fais tourner", W - 24, my + 22, {s:11, w:700, c:D.MUT, a:"right"});
+      /* légende des pointillés */
+      var lgY = my + mh - 16, items = [["V", "van der Waals"]];
+      if (f === "alcool" || f === "acide") items.unshift(["H", f === "acide" ? "2 liaisons H par paire" : "liaison hydrogène"]);
+      if (f === "ald") items.unshift(["D", "attraction entre C=O polaires"]);
+      var lgW, lfs = 14.5; do { lfs -= 0.5; lgW = 16 * (items.length - 1); items.forEach(function(it){ lgW += 26 + D.tw(ctx, it[1], lfs, 800); }); } while (lgW > W - 48 && lfs > 11);
+      var lx = W / 2 - lgW / 2;
+      ctx.save(); ctx.globalAlpha = isMix || (liqDraw && st.part) ? 1 : liqDraw ? 0.4 + 0.6 * (1 - st.br) : 0.35;
+      items.forEach(function(it){ if (it[0] === "H") D.line(ctx, [[lx, lgY], [lx + 20, lgY]], dk ? "#7fb2ff" : "#1a5fa8", 3, [5, 4]); else if (it[0] === "D") D.line(ctx, [[lx, lgY], [lx + 20, lgY]], dk ? "#ffb35c" : "#d97706", 2.4, [2, 4]); else D.line(ctx, [[lx, lgY], [lx + 20, lgY]], dk ? "rgba(200,210,230,.7)" : "rgba(95,107,122,.75)", 1.6, [1.5, 4]);
+        lx += 26; lx += D.T(ctx, it[1], lx, lgY, {s:lfs, w:800, c:it[0] === "H" ? D.BLUE : it[0] === "D" ? "#b45309" : D.MUT, a:"left"}) + 16; });
+      ctx.restore();
+      /* ---- thermomètre ---- */
+      var ly = my + mh + 10, lh = 112; D.card(ctx, 10, ly, W - 20, lh);
+      var L0 = 30, R0 = W - 26, Tmin = -180, Tmax = 260, ay = ly + 72;
+      function X(t){ return L0 + (t - Tmin) / (Tmax - Tmin) * (R0 - L0); }
+      G.ix = function(x){ return Tmin + (x - L0) / (R0 - L0) * (Tmax - Tmin); }; G.ly0 = ly + 4; G.ly1 = ly + lh - 4;
+      D.T(ctx, "T = " + S.fmt(Tl, 0) + " °C", 22, ly + 14, {s:14, w:800, c:D.RED, a:"left"});
+      /* légende : point plein = liquide à cette température, creux = gaz */
+      var lgx = W - 22 - D.tw(ctx, "gaz", 12, 700); D.T(ctx, "gaz", lgx, ly + 14, {s:12, w:700, c:D.MUT, a:"left"});
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#c9d3df" : "#5f6b7a"; ctx.lineWidth = 2; ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.beginPath(); ctx.arc(lgx - 9, ly + 14, 4.5, 0, 6.2832); ctx.fill(); ctx.stroke(); });
+      var lqw = Tl < 20 ? "liquide ou solide" : "liquide", lqx = lgx - 22 - D.tw(ctx, lqw, 12, 700); D.T(ctx, lqw, lqx, ly + 14, {s:12, w:700, c:D.MUT, a:"left"});
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "#c9d3df" : "#5f6b7a"; ctx.beginPath(); ctx.arc(lqx - 9, ly + 14, 4.5, 0, 6.2832); ctx.fill(); });
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, L0, 0, R0, 0, [[0, dk ? "#2b5f9e" : "#cfe1f6"], [0.45, dk ? "#3d4a5e" : "#eef1f5"], [1, dk ? "#9e4a2b" : "#f8dccb"]]); D.rr(ctx, L0 - 6, ay - 5, R0 - L0 + 12, 10, 5); ctx.fill(); });
+      for (var tk = -150; tk <= 250; tk += 50){ D.line(ctx, [[X(tk), ay + 6], [X(tk), ay + (tk % 100 ? 9 : 12)]], dk ? "#8a97aa" : "#8a95a3", 1.2); if (tk % 100 === 0) D.T(ctx, (tk < 0 ? "−" : "") + Math.abs(tk), X(tk), ay + 23, {s:11, w:600, c:D.MUT}); }
+      D.T(ctx, "°C", R0 + 4, ay + 23, {s:11, w:600, c:D.MUT, a:"right"});
+      /* étiquettes sur deux rangées fixes (alcane et alcool en bas, aldéhyde et acide en haut), écartées d'au moins 8 px */
+      G.chips = []; var mks = EBK.map(function(kk, q){ var t0 = st.mk ? st.mk[kk] : TEB[kk][n - 1], lab = EBF[kk].lab + " " + S.fmt(TEB[kk][n - 1], 0) + (mob ? "" : " °C"); return {k:kk, t:t0, row:q % 2 ? 0 : 1, lab:lab, w:D.tw(ctx, lab, 14, 800)}; });
+      [0, 1].forEach(function(r){ var rowM = mks.filter(function(q){ return q.row === r; }); rowM.forEach(function(q){ q.lx = D.clamp(X(q.t), 14 + q.w / 2, W - 14 - q.w / 2); });
+        if (rowM.length === 2){ var a3 = rowM[0], b3 = rowM[1], need = a3.w / 2 + b3.w / 2 + 8 - (b3.lx - a3.lx); if (need > 0){ a3.lx -= need / 2; b3.lx += need / 2; if (a3.lx < 14 + a3.w / 2){ b3.lx += 14 + a3.w / 2 - a3.lx; a3.lx = 14 + a3.w / 2; } if (b3.lx > W - 14 - b3.w / 2){ a3.lx -= b3.lx - (W - 14 - b3.w / 2); b3.lx = W - 14 - b3.w / 2; } } } });
+      mks.forEach(function(mk){ var Fk = EBF[mk.k], x = X(mk.t), sel = mk.k === f, yl = ly + 32 + mk.row * 18, lq = TEB[mk.k][n - 1] > Tl;
+        D.line(ctx, [[x, ay - 6], [x, yl + 7], [mk.lx, yl + 7]].filter(function(p0, q0){ return q0 < 2 || Math.abs(mk.lx - x) > 2; }), Fk.col, 1, sel ? null : [2, 2]);
+        D.raw(ctx, function(){ var cc = dk ? D.nhex(Fk.col) : Fk.col; ctx.beginPath(); ctx.arc(x, ay, sel ? 6.5 : 5, 0, 6.2832); if (lq){ ctx.fillStyle = cc; ctx.fill(); ctx.strokeStyle = dk ? "#0b1422" : "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke(); } else { ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fill(); ctx.strokeStyle = cc; ctx.lineWidth = 2.4; ctx.stroke(); } });
+        D.T(ctx, mk.lab, mk.lx, yl, {s:14, w:sel ? 800 : 700, c:Fk.col}); G.chips.push({x:mk.lx - mk.w / 2 - 4, y:yl - 9, w:mk.w + 8, h:18, k:mk.k}); });
+      var tx2 = X(Tl); G.tx = tx2;
+      D.line(ctx, [[tx2, ay - 10], [tx2, ay + 10]], D.RED, 2.6);
+      D.grip(ctx, tx2, ay, D.RED, 7);
+      /* ---- familles (à toucher), sur ordinateur ---- */
+      var cy0 = ly + lh + 10, chh = H - cy0 - 10;
+      if (!mob){ var cw = (W - 20 - 24) / 4;
+        EBK.forEach(function(kk, q){ var Fk = EBF[kk], x = 10 + q * (cw + 8), y = cy0, on = kk === f, tq = TEB[kk][n - 1];
+          D.card(ctx, x, y, cw, chh, on && !dk ? {fill:D.rgba(Fk.col, 0.08)} : {});
+          if (on) D.raw(ctx, function(){ D.rr(ctx, x + 1, y + 1, cw - 2, chh - 2, 11); ctx.strokeStyle = dk ? D.nhex(Fk.col) : Fk.col; ctx.lineWidth = 2; ctx.stroke(); });
+          var ct = Fk.lab + " · " + S.fmt(tq, 0) + " °C", cts = 13; while (cts > 11 && D.tw(ctx, ct, cts, 800) > cw - 24) cts -= 0.5; D.T(ctx, ct, x + 12, y + chh * 0.36, {s:cts, w:800, c:Fk.col, a:"left"});
+          var sub = Fk.it; if (D.tw(ctx, sub, 11, 700) > cw - 22) sub = kk === "ald" ? "pas de liaison H" : kk === "acide" ? "2 liaisons H" : kk === "alcane" ? "van der Waals" : sub;
+          D.T(ctx, sub, x + 12, y + chh * 0.7, {s:11, w:700, c:D.MUT, a:"left"});
+          G.chips.push({x:x, y:y, w:cw, h:chh, k:kk}); }); }
+      /* ---- lectures ---- */
+      EBK.forEach(function(kk, q){ var v = TEB[kk][n - 1]; ro.set(q, S.fmt(v, 0) + " °C · " + phase(v, Tl)); });
+      var ord = EBK.map(function(kk){ return ebName(kk, n) + " " + S.fmt(TEB[kk][n - 1], 0) + " °C"; }).join(" < ");
+      var why = f === "alcane" ? "Entre les chaînes d'alcane, seules des interactions de van der Waals, faibles : il faut peu d'énergie pour séparer les molécules." :
+        f === "ald" ? "Le groupe C=O est polaire (δ+ sur C, δ− sur O) : les interactions de van der Waals sont plus fortes que pour l'alcane, mais il n'y a pas de liaison hydrogène (le H n'est pas lié à un O)." :
+        f === "alcool" ? "Le H du groupe –OH, lié à un atome très électronégatif, forme une liaison hydrogène avec l'O d'une molécule voisine : les molécules se séparent plus difficilement." :
+        "Deux molécules d'acide s'associent par deux liaisons hydrogène (O–H···O=C) : c'est la famille qui bout le plus haut.";
+      nt.set("À " + n + " carbone" + (n > 1 ? "s" : "") + " : " + ord + ". " + why, "");
+    }
+    fm.set("alcane");
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      dt = Math.min(dt, 0.05); st.T += dt; st.idle += dt;
+      if (!st.drag && st.idle > 2.5){ st.ph += dt * 0.4; st.v.a += (-0.3 + 0.4 * Math.sin(st.ph) - st.v.a) * Math.min(1, dt * 1.5); st.v.b += (0.25 - st.v.b) * Math.min(1, dt); }
+      if (demo.on){ st.dt += dt; var cyc = st.dt % 40;
+        if (cyc < 16){ var fam = EBK[Math.floor(cyc / 4)]; if (fm.value !== fam) fm.set(fam); if (nn.value !== 3) nn.set(3); if (T.value !== 25) T.set(25); }
+        else if (cyc < 27){ if (fm.value !== "alcool") fm.set("alcool"); if (nn.value !== 3) nn.set(3); var u = D.clamp((cyc - 16.5) / 6, 0, 1); T.set(Math.round(25 + 135 * D.ease(u) - (cyc > 24.5 ? 135 * D.ease(D.clamp((cyc - 24.5) / 2.3, 0, 1)) : 0))); }
+        else { if (fm.value !== "alcane") fm.set("alcane"); if (T.value !== 25) T.set(25); var n2 = Math.min(8, 1 + Math.floor((cyc - 27) / 1.5)); if (nn.value !== n2) nn.set(n2); } }
+      var nv = nn.value; if (!st.mk){ st.mk = {}; EBK.forEach(function(kk){ st.mk[kk] = TEB[kk][nv - 1]; }); }
+      EBK.forEach(function(kk){ st.mk[kk] += (TEB[kk][nv - 1] - st.mk[kk]) * Math.min(1, dt * 6); });
+      var key = fm.value + nv; if (key !== st.key){ st.key = key; st.L = ebLayout(fm.value, nv); }
+      var te1 = TEB[fm.value][nv - 1], wantGas = T.value > te1, wantLiq = T.value < te1; st.eqT = wantGas || wantLiq ? 0 : st.eqT + dt;
+      var mix = st.eqT > 0.15;   /* T = Téb maintenue : un simple passage du curseur ou de la démo ne compte pas */
+      function toGas(){ settle(st.L); st.gt = 0.4; st.state = "gas"; }
+      function toCond(){ condStart(st.L); st.state = "cond"; }
+      if (st.state === "liq"){ st.br = Math.max(0, st.br - dt / 0.4); if (wantGas || mix) st.state = "boil"; st.part = mix; }
+      else if (st.state === "boil"){ if (wantLiq) st.state = "liq"; else { st.part = !wantGas && st.part; st.br = Math.min(1, st.br + dt / 0.4);
+          if (st.br >= 1){ gasFromLiquid(st.L); if (st.part){ st.B.forEach(function(b){ var tp = slotPose(st.L, b.s); b.x0 = tp.x; b.y0 = tp.y; b.z0 = tp.z; b.th0 = tp.th; b.ph0 = 0; }); st.u = 1; st.state = "mix"; st.part = false; } else st.state = "gas"; } } }
+      else if (st.state === "gas"){ st.gt += dt; physics(dt); if (wantLiq) toCond(); else if (mix){ condStart(st.L); st.state = "mix"; } }
+      else if (st.state === "cond"){ st.u = Math.min(1, st.u + dt / 0.9);
+        if (wantGas) toGas(); else if (mix){ settle(st.L); condStart(st.L); st.state = "mix"; }
+        else if (st.u >= 1){ st.state = "liq"; st.br = 1; } }
+      else if (st.state === "mix"){ st.u = Math.min(1, st.u + dt / 0.9); physMix(dt); if (wantGas) toGas(); else if (wantLiq){ settle(st.L); toCond(); } }
+      render();
+    });
+    lp.play();
   }
 });
 

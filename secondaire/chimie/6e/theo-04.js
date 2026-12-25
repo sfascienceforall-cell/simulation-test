@@ -41,12 +41,12 @@ SFA.theo("c04", {
   th: '<div class="tcard"><b class="h">Couples acide/base et pH</b><p>Selon Brønsted, un <b>acide</b> cède un proton H<sup>+</sup>, une <b>base</b> le capte. Un couple s\'écrit acide/base : CH<sub>3</sub>COOH/CH<sub>3</sub>COO<sup>−</sup>, NH<sub>4</sub><sup>+</sup>/NH<sub>3</sub>. Une réaction acide-base est un <b>transfert de H<sup>+</sup></b> entre l\'acide d\'un couple et la base de l\'autre. L\'eau est amphotère : H<sub>3</sub>O<sup>+</sup>/H<sub>2</sub>O et H<sub>2</sub>O/OH<sup>−</sup>.</p>' +
     '<p>2 H<sub>2</sub>O ⇌ H<sub>3</sub>O<sup>+</sup> + OH<sup>−</sup>, K<sub>e</sub> = [H<sub>3</sub>O<sup>+</sup>][OH<sup>−</sup>] = 1,0·10<sup>−14</sup> à 25 °C. <b>pH = −log[H<sub>3</sub>O<sup>+</sup>]</b>, donc [H<sub>3</sub>O<sup>+</sup>] = 10<sup>−pH</sup> ; pH + pOH = 14. Une unité de pH = facteur 10 sur la concentration.</p></div>' +
     '<div class="tcard"><b class="h">Acides et bases forts ou faibles</b><p><b>Fort</b> : réaction totale avec l\'eau (HCl, HNO<sub>3</sub>, NaOH). Acide fort : pH = −log c. Base forte : pOH = −log c, pH = 14 − pOH.</p>' +
-    '<p><b>Faible</b> : réaction limitée. K<sub>a</sub> = [A<sup>−</sup>][H<sub>3</sub>O<sup>+</sup>]/[HA], pK<sub>a</sub> = −log K<sub>a</sub>. Plus K<sub>a</sub> est grand (pK<sub>a</sub> petit), plus l\'acide est fort. Pour un acide faible peu dissocié : <b>pH = ½(pK<sub>a</sub> − log c)</b>. Taux de dissociation α = [A<sup>−</sup>]/c ; la formule exige α &lt; 5 % ; α augmente quand on dilue.</p>' +
+    '<p><b>Faible</b> : réaction limitée. K<sub>a</sub> = [A<sup>−</sup>][H<sub>3</sub>O<sup>+</sup>]/[HA], pK<sub>a</sub> = −log K<sub>a</sub>. Plus K<sub>a</sub> est grand (pK<sub>a</sub> petit), plus l\'acide est fort. Pour un acide faible peu dissocié : <b>pH = ½(pK<sub>a</sub> − log c)</b>. Taux d\'avancement final τ = x<sub>f</sub>/x<sub>max</sub> = [A<sup>−</sup>]/c ; la formule exige τ &lt; 5 % ; τ augmente quand on dilue.</p>' +
     '<p>La <b>force</b> (K<sub>a</sub>) ne dépend pas de la concentration : 0,10 mol/L de HCl (pH 1,0) et 0,10 mol/L de CH<sub>3</sub>COOH (pH 2,9) n\'ont pas le même pH.</p></div>' +
     '<div class="tcard"><b class="h">Prévoir une réaction, diagramme de prédominance</b><p>Pour A<sub>1</sub>H + A<sub>2</sub><sup>−</sup> ⇌ A<sub>1</sub><sup>−</sup> + A<sub>2</sub>H : <b>K = 10<sup>pK<sub>a2</sub> − pK<sub>a1</sub></sup></b>. Elle est favorisée quand l\'acide le plus fort (pK<sub>a</sub> le plus petit) réagit avec la base la plus forte (règle du gamma).</p>' +
     '<p>Diagramme : pH &lt; pK<sub>a</sub> → la forme acide prédomine ; pH &gt; pK<sub>a</sub> → la forme basique prédomine ; pH = pK<sub>a</sub> → [A<sup>−</sup>] = [HA]. Pour NH<sub>4</sub><sup>+</sup>/NH<sub>3</sub> (9,25), dans le sang (7,4) c\'est NH<sub>4</sub><sup>+</sup> qui domine.</p></div>' +
-    '<div class="tcard"><b class="h">Méthode et exemple chiffré</b><p>1) Fort ou faible ? 2) Formule adaptée. 3) Vérifier α &lt; 5 %, sinon résoudre h² + K<sub>a</sub>h − K<sub>a</sub>c = 0.</p>' +
-    '<p>CH<sub>3</sub>COOH 0,10 mol/L (pK<sub>a</sub> = 4,76) : pH = ½(4,76 + 1,00) = 2,88 ; h = 1,3·10<sup>−3</sup> mol/L ; α = 1,3 %.</p>' +
+    '<div class="tcard"><b class="h">Méthode et exemple chiffré</b><p>1) Fort ou faible ? 2) Formule adaptée. 3) Vérifier τ &lt; 5 %, sinon résoudre h² + K<sub>a</sub>h − K<sub>a</sub>c = 0.</p>' +
+    '<p>CH<sub>3</sub>COOH 0,10 mol/L (pK<sub>a</sub> = 4,76) : pH = ½(4,76 + 1,00) = 2,88 ; h = 1,3·10<sup>−3</sup> mol/L ; τ = 1,3 %.</p>' +
     '<p><b>Pièges :</b> « faible » ne veut pas dire « dilué » ; ne pas appliquer pH = −log c à un acide faible ; Ba(OH)<sub>2</sub> libère 2 OH<sup>−</sup> ; à forte dilution (&lt; 10<sup>−6</sup> mol/L) l\'eau compte.</p></div>'
 });
 
@@ -99,7 +99,7 @@ SFA.figs("c04", [
     TB('CH₃COOH 0,10 mol/L · pKₐ 4,76', W * .5, 24, BLUE_D, 14);
     for (var i = 0; i < 100; i++) { var cx = 150 + (i % 20) * 8.6, cy = 150 + Math.floor(i / 20) * 14, dis = (i === 7); DOT(cx, cy, dis && p > 0 ? 5 : 3.6, dis && p > 0 ? RED : '#c3c8ce', true); }
     TB('100 molécules', 66, 168, GREY, 13); TB('(1 dissociée)', 66, 186, p > 0 ? RED : GREY, 13);
-    if (p > 0) { k4_mark(x0, x1, y, hh, 2.88, INK, '', false); ctx.globalAlpha = p; TB('pH = ½ (4,76 + 1,00) = 2,88', W * .5, 246, DGREEN, 17); TB('α ≈ 1,3 %', 360, 150, RED, 15); ctx.globalAlpha = 1; }
+    if (p > 0) { k4_mark(x0, x1, y, hh, 2.88, INK, '', false); ctx.globalAlpha = p; TB('pH = ½ (4,76 + 1,00) = 2,88', W * .5, 246, DGREEN, 17); TB('τ ≈ 1,3 %', 360, 150, RED, 15); ctx.globalAlpha = 1; }
     else TB('pH = ?', W * .5, 246, GREY, 18);
   },
   /* 6 même concentration */
@@ -139,7 +139,7 @@ SFA.figs("c04", [
     LN(gx, gb, gx + gw, gb, AX, 1.5); LN(gx, gb, gx, gb - gh - 6, AX, 1.5);
     for (var v = 2; v <= 6; v++) { TB('' + v, X(v), gb + 16, GREY, 12); } for (v = 3; v <= 6; v++) TB('' + v, gx - 10, Y(v) + 4, GREY, 12);
     TB('−log c', gx + gw - 20, gb + 34, GREY, 13); TB('pH', gx - 4, gb - gh - 14, GREY, 13);
-    ctx.fillStyle = 'rgba(226,75,74,.07)'; ctx.fillRect(X(2.16), gb - gh, X(6) - X(2.16), gh); TB('α > 5 %', X(4.1), gb - gh + 18, DRED, 13);
+    ctx.fillStyle = 'rgba(226,75,74,.07)'; ctx.fillRect(X(2.16), gb - gh, X(6) - X(2.16), gh); TB('τ > 5 %', X(4.1), gb - gh + 18, DRED, 13);
     var Ka = 1.74e-5;
     ctx.strokeStyle = GREY; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(X(2), Y(.5 * (4.76 + 2))); ctx.lineTo(X(6), Y(.5 * (4.76 + 6))); ctx.stroke(); ctx.setLineDash([]);
     TB('formule approchée', X(5.2), Y(4.3), GREY, 13);
@@ -159,7 +159,7 @@ SFA.figs("c04", [
     TB('pH 2,90 · c = 0,100 mol/L', W * .5, 24, BLUE_D, 14);
     if (p > 0) {
       var xc = x0 + (x1 - x0) * (4.79 - 3) / 2; ctx.globalAlpha = p; LN(xc, y - 14, xc, y + 40, DGREEN, 3); TB('pKₐ ≈ 4,79', xc - 4, y + 60, DGREEN, 16);
-      TB('h = 1,26·10⁻³ ; α = 1,3 % ; Kₐ ≈ 1,6·10⁻⁵', W * .5, 232, INK, 14); TB('→ acide éthanoïque', W * .5, 258, DGREEN, 16); ctx.globalAlpha = 1;
+      TB('h = 1,26·10⁻³ ; τ = 1,3 % ; Kₐ ≈ 1,6·10⁻⁵', W * .5, 232, INK, 14); TB('→ acide éthanoïque', W * .5, 258, DGREEN, 16); ctx.globalAlpha = 1;
     } else TB('pKₐ = ?', W * .5, 232, GREY, 18);
   }
 ]);

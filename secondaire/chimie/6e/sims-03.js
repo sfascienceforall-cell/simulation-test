@@ -487,7 +487,7 @@ SFA.sim({
   id: "c6-c03-tri", ch: "c03", tag: "Original",
   titre: "Trier les plastiques par flottaison",
   resume: "Règle la masse volumique du liquide et vois quels plastiques flottent ou coulent. Peux-tu séparer le PET du PVC ?",
-  but: "Fais varier la masse volumique du liquide (curseur, boutons, ou en faisant glisser le repère sur la règle de droite). Un plastique flotte si sa masse volumique est inférieure à celle du liquide. Défi : sépare le PEHD du PS, puis tente de séparer le PET du PVC.",
+  but: "Fais varier la masse volumique du liquide (curseur, boutons, ou en faisant glisser le repère sur la règle de droite). Un plastique flotte si sa masse volumique est inférieure à celle du liquide. Sépare d'abord le PEHD du PS, puis essaie avec le PET et le PVC.",
   aRetenir: "Flottaison : ρ(plastique) < ρ(liquide) → ça flotte. Dans l'eau (1,00 g/cm³), PE et PP flottent ; PET, PVC et PS (compact) coulent. En ajustant la masse volumique du liquide (eau salée…), on sépare des plastiques de densités différentes.",
   piege: "Le PET et le PVC ont pratiquement la même masse volumique (≈ 1,38 g/cm³) : on ne peut pas les séparer par flottaison. Or un peu de PVC mélangé au PET abîme le recyclage : les centres de tri utilisent donc d'autres méthodes (détecteurs optiques). Valeurs typiques arrondies : elles varient avec les additifs et la forme.",
   build: function(k, S){

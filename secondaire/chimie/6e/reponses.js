@@ -239,7 +239,7 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
    "tol": 0.005
   },
   {
-   "q": "a) Taux de dissociation",
+   "q": "a) Taux d'avancement final τ",
    "v": 4.2,
    "u": "%",
    "tol": 0.04
@@ -247,7 +247,7 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
  ],
  "Retrouver un pKa": [
   {
-   "q": "Taux de dissociation",
+   "q": "Taux d'avancement final τ",
    "v": 1.3,
    "u": "%",
    "tol": 0.04

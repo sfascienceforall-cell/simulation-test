@@ -82,6 +82,63 @@ window.LABC = window.LABC || (function(){
   X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
   return X;
 })();
+/* MOL3 : molécules en boules et bâtons, 3D faite à la main sur un canevas 2D (lot refonte-chim-k, 13/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.MOL3 = window.MOL3 || (function(){
+  var M = {};
+  M.COL = {C:"#3b4452", H:"#eef1f5", O:"#d63a2f", N:"#2f5fd0", Cl:"#2fa84f", F:"#7cc95a", Na:"#8a5cd6", S:"#d9b92b"};
+  M.NCOL = {C:"#7d889a", H:"#e9edf3", O:"#ff6b5e", N:"#6f9bff", Cl:"#4fd07a", F:"#9be27c", Na:"#b69cff", S:"#f0d45a"};   /* teintes du mode studio */
+  M.RAD = {C:0.38, H:0.24, O:0.40, N:0.38, Cl:0.56, F:0.36, Na:0.5, S:0.5};
+  M.add = function(a, b){ return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; };
+  M.sub = function(a, b){ return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; };
+  M.mul = function(a, s){ return [a[0] * s, a[1] * s, a[2] * s]; };
+  M.dot = function(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+  M.cross = function(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+  M.len = function(a){ return Math.sqrt(M.dot(a, a)); };
+  M.nrm = function(a){ var l = M.len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  M.lerp = function(a, b, u){ return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
+  /* rotation de la vue : a autour de l'axe vertical, b autour de l'axe horizontal ; perspective légère */
+  M.rot = function(p, a, b){ var x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a), y = p[1]; return [x, y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]; };
+  M.proj = function(p, v, sc, cx, cy){ var r = M.rot(p, v.a, v.b), s = 1 / (1 - r[2] * 0.04); return {x:cx + r[0] * sc * s, y:cy - r[1] * sc * s, z:r[2], s:s}; };
+  function shade(h, f){ var n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255]; return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; }
+  M.shade = shade;
+  /* atomes {el, p:[x,y,z], hl (couleur d'anneau), a (opacité), r (rayon imposé, Å)} ; liaisons {i, j, o (ordre), a} ; o : {sc, cx, cy, night, bond} */
+  M.draw = function(ctx, atoms, bonds, v, o){
+    var sc = o.sc, pr = atoms.map(function(at){ return M.proj(at.p, v, sc, o.cx, o.cy); }), items = [], night = !!o.night, BC = night ? "#8a97aa" : (o.bond || "#7d8796");
+    bonds.forEach(function(b){
+      var p = pr[b.i], q = pr[b.j]; if (!p || !q) return;
+      items.push({z:Math.min(p.z, q.z) - 0.05, f:function(){
+        var dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, ox = -dy / l, oy = dx / l, w = Math.max(2, sc * 0.11), offs = b.o === 2 ? [-w * 0.85, w * 0.85] : b.o === 3 ? [-w * 1.4, 0, w * 1.4] : [0];
+        ctx.save(); ctx.globalAlpha = (b.a == null ? 1 : b.a) * (o.alpha == null ? 1 : o.alpha); ctx.lineCap = "round";
+        offs.forEach(function(of){
+          var lw = b.o > 1 ? w * 0.62 : w;
+          ctx.strokeStyle = night ? "#2a3446" : "rgba(40,48,60,.55)"; ctx.lineWidth = lw + 1.6; ctx.beginPath(); ctx.moveTo(p.x + ox * of, p.y + oy * of); ctx.lineTo(q.x + ox * of, q.y + oy * of); ctx.stroke();
+          ctx.strokeStyle = b.col || BC; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(p.x + ox * of, p.y + oy * of); ctx.lineTo(q.x + ox * of, q.y + oy * of); ctx.stroke();
+        });
+        ctx.restore(); }});
+    });
+    atoms.forEach(function(at, i){
+      var p = pr[i]; at._r = Math.max(at.el === "H" ? 3.2 : 5, (at.r || M.RAD[at.el] || 0.4) * sc * 0.9 * p.s); p.r = at._r;
+      items.push({z:p.z, f:function(){
+        var r = at._r, col = (night ? M.NCOL : M.COL)[at.el] || at.col || "#888888";
+        ctx.save(); ctx.globalAlpha = (at.a == null ? 1 : at.a) * (o.alpha == null ? 1 : o.alpha);
+        var g = ctx.createRadialGradient(p.x - r * 0.38, p.y - r * 0.42, r * 0.06, p.x, p.y, r * 1.04);
+        g.addColorStop(0, shade(col, 0.7)); g.addColorStop(0.45, col); g.addColorStop(1, shade(col, -0.5));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = night ? "rgba(0,0,0,.35)" : "rgba(20,28,40,.28)"; ctx.lineWidth = 1; ctx.stroke();
+        if (at.hl){ ctx.globalAlpha = 1; ctx.strokeStyle = at.hl; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(p.x, p.y, r + 3.5, 0, 6.2832); ctx.stroke(); }
+        if (at.lab){ ctx.globalAlpha = 1; ctx.fillStyle = at.el === "H" ? "#1c2533" : "#ffffff"; ctx.font = "800 " + Math.round(Math.max(11, Math.min(15, r * 0.8))) + "px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(at.lab, p.x, p.y + 0.5); }
+        ctx.restore(); }});
+    });
+    items.sort(function(a, b){ return a.z - b.z; }).forEach(function(it){ it.f(); });
+    return pr;
+  };
+  /* rayon englobant (Å) autour de l'origine */
+  M.extent = function(atoms){ var r = 0; atoms.forEach(function(at){ r = Math.max(r, M.len(at.p) + (M.RAD[at.el] || 0.4)); }); return r; };
+  M.center = function(atoms){ var c = [0, 0, 0], n = 0; atoms.forEach(function(at){ if (at.el !== "H"){ c = M.add(c, at.p); n++; } }); c = M.mul(c, 1 / Math.max(1, n)); atoms.forEach(function(at){ at.p = M.sub(at.p, c); }); return atoms; };
+  /* directions tétraédriques : deux liaisons e1, e2 déjà posées → deux directions libres (au-dessus / au-dessous du plan) */
+  M.tet2 = function(e1, e2){ var b = M.nrm(M.mul(M.add(e1, e2), -1)), n = M.nrm(M.cross(e1, e2)), h = 54.75 * Math.PI / 180; return [M.add(M.mul(b, Math.cos(h)), M.mul(n, Math.sin(h))), M.add(M.mul(b, Math.cos(h)), M.mul(n, -Math.sin(h)))]; };
+  return M;
+})();
 (function(){
 function wrap(c, S, txt, x, y, maxW, opt){
   var ctx = c.ctx, size = opt.size || 13, words = String(txt).split(" "), line = "", lines = [], i;
@@ -460,64 +517,195 @@ var ESP = [
   {f: "CH₃COOH (acide éthanoïque)", q: 0, at: [["C", 2, null], ["H", 4, 1], ["O", 2, -2]], rep: 0, moy: true},
   {f: "Cl₂", q: 0, at: [["Cl", 2, null]], rep: 0}
 ];
+/* structures 3D des espèces (boules et bâtons, moteur MOL3) : distances en Å, géométries simplifiées */
+var NOXG = (function(){
+  var X = {}, SQ = 1 / Math.sqrt(3), T = [[SQ, SQ, SQ], [SQ, -SQ, -SQ], [-SQ, SQ, -SQ], [-SQ, -SQ, SQ]];
+  function M(){ return window.MOL3; }
+  function add(a, b){ return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; } function mul(a, s){ return [a[0] * s, a[1] * s, a[2] * s]; } function sub(a, b){ return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function nrm(a){ var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } function cross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function tet3(u){ var e1 = nrm(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), e2 = cross(u, e1), out = [];
+    [0, 2.094, 4.189].forEach(function(ph){ out.push(add(mul(u, -1 / 3), mul(add(mul(e1, Math.cos(ph)), mul(e2, Math.sin(ph))), Math.sqrt(8) / 3))); }); return out; }
+  function rotA(v, k, a){ var c = Math.cos(a), s = Math.sin(a), kv = cross(k, v), kd = k[0] * v[0] + k[1] * v[1] + k[2] * v[2]; return add(add(mul(v, c), mul(kv, s)), mul(k, kd * (1 - c))); }
+  var COL = {Mn:"#8e3fa8", Cr:"#2f9aa0", Fe:"#b06a3a"}, RAD = {Mn:0.5, Cr:0.5, Fe:0.46};
+  function mk(){ var A = [], B = []; return {A:A, B:B, at:function(el, p){ A.push({el:el, p:p, col:COL[el], r:RAD[el]}); return A.length - 1; }, bd:function(i, j, o, a){ B.push({i:i, j:j, o:o || 1, a:a}); }}; }
+  function fin(m){ var c = [0, 0, 0], n = 0; m.A.forEach(function(a){ if (a.el !== "H"){ c = add(c, a.p); n++; } }); c = mul(c, 1 / Math.max(1, n)); m.A.forEach(function(a){ a.p = sub(a.p, c); }); return {atoms:m.A, bonds:m.B}; }
+  function oxoTet(el, d){ var m = mk(), c0 = m.at(el, [0, 0, 0]); T.forEach(function(t, i){ var o = m.at("O", mul(t, d)); m.bd(c0, o, i < 3 ? 2 : 1); }); return fin(m); }
+  function chainC2(kind){ /* éthanol, éthanal, acide éthanoïque */
+    var m = mk(), c1 = m.at("C", [0, 0, 0]), u = [1, 0, 0], p2 = mul(u, 1.52), c2 = m.at("C", p2); m.bd(c1, c2);
+    tet3(u).forEach(function(t){ var h = m.at("H", mul(t, 1.09)); m.bd(c1, h); });
+    var back = nrm(sub([0, 0, 0], p2));
+    if (kind === "ol"){ var d = tet3(back), o = m.at("O", add(p2, mul(d[0], 1.43))); m.bd(c2, o); [d[1], d[2]].forEach(function(t){ var h = m.at("H", add(p2, mul(t, 1.09))); m.bd(c2, h); });
+      var op = m.A[o].p, wv = nrm(sub(p2, op)), c1d = rotA(wv, [0, 0, 1], 1.91), c2d = rotA(wv, [0, 0, 1], -1.91), dh = Math.hypot.apply(null, add(op, c1d)) > Math.hypot.apply(null, add(op, c2d)) ? c1d : c2d, ho = m.at("H", add(op, mul(dh, 0.96))); m.bd(o, ho); }
+    else { var n = [0, 0, 1], dO = rotA(back, n, 2.094), dX = rotA(back, n, -2.094), o1 = m.at("O", add(p2, mul(dO, 1.21))); m.bd(c2, o1, 2);
+      if (kind === "al"){ var h2 = m.at("H", add(p2, mul(dX, 1.10))); m.bd(c2, h2); }
+      else { var op2 = add(p2, mul(dX, 1.34)), o2 = m.at("O", op2); m.bd(c2, o2); var dh2 = rotA(nrm(sub(p2, op2)), n, -1.85), h3 = m.at("H", add(op2, mul(dh2, 0.97))); m.bd(o2, h3); } }
+    return fin(m); }
+  X.build = function(f){
+    var m, i;
+    if (f === "MnO₄⁻") return oxoTet("Mn", 1.6);
+    if (f === "ClO₄⁻") return oxoTet("Cl", 1.45);
+    if (f === "Cr₂O₇²⁻"){ m = mk(); var ob = m.at("O", [0, 0, 0]); [[-1.59, -0.81, 0], [1.59, -0.81, 0]].forEach(function(p){ var cr = m.at("Cr", p); m.bd(cr, ob); tet3(nrm(sub([0, 0, 0], p))).forEach(function(d, j){ var o = m.at("O", add(p, mul(d, 1.62))); m.bd(cr, o, j < 2 ? 2 : 1); }); }); return fin(m); }
+    if (f === "H₂SO₄"){ m = mk(); var s0 = m.at("S", [0, 0, 0]); T.forEach(function(t, j){ var o = m.at("O", mul(t, j < 2 ? 1.43 : 1.57)); m.bd(s0, o, j < 2 ? 2 : 1); if (j >= 2){ var op = mul(t, 1.57), h = m.at("H", add(op, mul(tet3(nrm(mul(t, -1)))[0], 0.97))); m.bd(o, h); } }); return fin(m); }
+    if (f === "HNO₃"){ m = mk(); var n0 = m.at("N", [0, 0, 0]), o1 = m.at("O", [0, 1.21, 0]), o2 = m.at("O", [1.21 * Math.cos(3.665), 1.21 * Math.sin(3.665), 0]), p3 = [1.40 * Math.cos(-0.524), 1.40 * Math.sin(-0.524), 0], o3 = m.at("O", p3), h = m.at("H", add(p3, [0.97 * Math.cos(0.84), 0.97 * Math.sin(0.84), 0]));
+      m.bd(n0, o1, 2); m.bd(n0, o2); m.bd(n0, o3); m.bd(o3, h); return fin(m); }
+    if (f === "NH₃"){ m = mk(); var nn = m.at("N", [0, 0, 0]); [T[1], T[2], T[3]].forEach(function(t){ var h = m.at("H", mul(t, 1.01)); m.bd(nn, h); }); return fin(m); }
+    if (f === "CO₂"){ m = mk(); var cc = m.at("C", [0, 0, 0]); [-1, 1].forEach(function(sg){ var o = m.at("O", [sg * 1.16, 0, 0]); m.bd(cc, o, 2); }); return fin(m); }
+    if (f === "CH₄"){ m = mk(); var c4 = m.at("C", [0, 0, 0]); T.forEach(function(t){ var h = m.at("H", mul(t, 1.09)); m.bd(c4, h); }); return fin(m); }
+    if (f === "Fe₂O₃"){ m = mk(); var f1 = m.at("Fe", [-1.05, 0, 0]), f2 = m.at("Fe", [1.05, 0, 0]); [[0, 1.3, 0.35], [0, -1.3, 0.35], [0, 0, -1.35]].forEach(function(p){ var o = m.at("O", p); m.bd(f1, o, 1, 0.35); m.bd(f2, o, 1, 0.35); }); return fin(m); }
+    if (f === "H₂O₂"){ m = mk(); var a1 = m.at("O", [-0.735, 0, 0]), a2 = m.at("O", [0.735, 0, 0]), h1 = m.at("H", add([-0.735, 0, 0], mul([-0.087, 0.996, 0], 0.97))), h2 = m.at("H", add([0.735, 0, 0], mul([0.087, 0.996 * Math.cos(1.94), 0.996 * Math.sin(1.94)], 0.97)));
+      m.bd(a1, a2); m.bd(a1, h1); m.bd(a2, h2); return fin(m); }
+    if (f === "NaH"){ m = mk(); var na = m.at("Na", [-1.0, 0, 0]), hh = m.at("H", [1.0, 0, 0]); m.A[hh].r = 0.36; m.bd(na, hh, 1, 0.35); return fin(m); }
+    if (f === "S₄O₆²⁻"){ m = mk(); var P2 = [-1.025, 0, 0], P3 = [1.025, 0, 0], P1 = add(P2, mul([-0.242, 0.97, 0], 2.05)), P4 = add(P3, mul(nrm([0.242, -0.75, 0.62]), 2.05));
+      var s1 = m.at("S", P1), s2 = m.at("S", P2), s3 = m.at("S", P3), s4 = m.at("S", P4); m.bd(s1, s2); m.bd(s2, s3); m.bd(s3, s4);
+      [[s1, P1, P2], [s4, P4, P3]].forEach(function(q){ tet3(nrm(sub(q[2], q[1]))).forEach(function(d, j){ var o = m.at("O", add(q[1], mul(d, 1.45))); m.bd(q[0], o, j < 2 ? 2 : 1); }); }); return fin(m); }
+    if (f === "CH₃CH₂OH (éthanol)") return chainC2("ol");
+    if (f === "CH₃CHO (éthanal)") return chainC2("al");
+    if (f === "CH₃COOH (acide éthanoïque)") return chainC2("oic");
+    if (f === "Cl₂"){ m = mk(); var l1 = m.at("Cl", [-1.0, 0, 0]), l2 = m.at("Cl", [1.0, 0, 0]); m.bd(l1, l2); return fin(m); }
+    return fin(mk());
+  };
+  return X;
+})();
 SFA.sim({
-  id: "c6-c07-nombre-oxydation", ch: "c07", tag: "Défi",
-  titre: "Trouve le nombre d'oxydation",
-  resume: "Règle le n.o. de l'atome inconnu jusqu'à ce que la somme des n.o. égale la charge de l'espèce.",
-  but: "Choisis une espèce, puis règle le n.o. de l'atome marqué « ? » (curseur, boutons ou clic sur la boule dorée : moitié haute = +1, moitié basse = −1). Quand la somme est égale à la charge, la balance se met à l'équilibre. Essaie les carbones de l'éthanol, de l'éthanal et de l'acide éthanoïque.",
-  aRetenir: "Règles : somme des n.o. = charge de l'espèce ; O = −2 (sauf peroxydes : −1) ; H = +1 (sauf hydrures : −1) ; corps simple : 0. Une oxydation fait augmenter le n.o., une réduction le fait diminuer. Pour la série éthanol → éthanal → acide éthanoïque, le n.o. moyen du carbone passe de −2 à −1 puis à 0 : deux oxydations successives (2 électrons cédés par molécule à chaque étape).",
-  piege: "Le n.o. n'est pas la charge réelle : dans CO₂, le carbone n'a pas une charge de +4. Un n.o. moyen peut être fractionnaire (S₄O₆²⁻ : +2,5) ; il décrit alors une moyenne sur les atomes équivalents.",
+  id: "c6-c07-nombre-oxydation", ch: "c07", tag: "Classique",
+  titre: "Trouver un nombre d'oxydation : la somme égale la charge",
+  resume: "L'espèce en 3D, les nombres d'oxydation connus et une balance : le n.o. inconnu change jusqu'à ce que la somme des n.o. égale la charge de l'espèce.",
+  but: "Fais tourner l'espèce à la souris. Le n.o. de l'atome cerclé change pas à pas ; la balance compare la somme des n.o. (à gauche) à la charge de l'espèce (à droite) et se met à l'équilibre quand elles sont égales : l'équation donne alors la valeur. Règle-le toi-même : clique sur la moitié haute de l'atome cerclé (+1) ou basse (−1), ou utilise le curseur. Regarde la série éthanol → éthanal → acide éthanoïque.",
+  aRetenir: "Règles : somme des n.o. = charge de l'espèce ; O = −2 (sauf peroxydes : −1) ; H = +1 (sauf hydrures métalliques : −1) ; corps simple : 0. Une oxydation fait augmenter le n.o., une réduction le fait diminuer. Pour la série éthanol → éthanal → acide éthanoïque, le n.o. moyen du carbone passe de −2 à −1 puis à 0 : deux oxydations successives.",
+  piege: "Le n.o. n'est pas la charge réelle : dans CO₂, le carbone n'a pas une charge de +4. Un n.o. moyen peut être fractionnaire (S₄O₆²⁻ : +2,5) ; il décrit alors une moyenne sur les atomes du même élément. Fe₂O₃ et NaH sont des solides ioniques : on en montre un motif. Notion utile pour équilibrer les équations ; elle n'est pas au programme de Terminale en France.",
   build: function(k, S){
-    var c = k.canvas(420), P = S.draw.palette, H = window.C6, tt = 0;
-    var es = k.select("Espèce", ESP.map(function(e, i){ return [i, e.f]; }), 0);
-    var g = k.slider("n.o. de l'atome « ? »", -4, 8, 0.5, 0, "");
-    k.button("n.o. −1", function(){ g.set(g.value - 1); }); k.button("n.o. +1", function(){ g.set(g.value + 1); });
-    var ro = k.readouts(["Σ des n.o.", "Charge de l'espèce", "Verdict"]);
-    var nt = k.note("", "ok");
-    var lp = k.loop(function(dt, t){ tt = t; k.redraw(); }); lp.play();
-    var geo = {};
-    c.pointer(function(type, p){ if (type !== "down" || !geo.ux) return; if (Math.hypot(p.x - geo.ux, p.y - geo.uy) < 32){ g.set(g.value + (p.y < geo.uy ? 1 : -1)); k.redraw(); } });
-    var EN = {Mn: "Mn", Cr: "Cr", Cl: "Cl"};
-    var COLS = {O: "#d9382b", H: "#f4f6fa", N: "#3b6fd6", C: "#4a5568", S: "#d9b92b", Cl: "#3aa860", Na: "#8a5cd6", Mn: "#8e3fa8", Cr: "#2f9aa0", Fe: "#b06a3a"};
-    function sg(v){ return (v > 0 ? "+" : v < 0 ? "−" : "") + S.fmt(Math.abs(v), 1); }
-    k.draw(function(){
-      c.clear(); H.bg(c, {top: "#fbfcfd", bottom: "#eef2f7"});
-      var e = ESP[es.value], ctx = c.ctx, i, j, tot = 0, ok;
-      var nG = e.at.length, cw = (c.W - 24) / nG, y0 = 150;
-      S.draw.text(c, e.f, c.W / 2, 26, {size: 20, math: true, color: P.ink});
-      for (i = 0; i < nG; i++){
-        var a = e.at[i], unk = a[2] === null, no = unk ? g.value : a[2], cx = 12 + cw * (i + 0.5), cnt = a[1], r = unk ? 24 : (a[0] === "H" ? 14 : 19);
-        tot += cnt * no;
-        /* grappe d'atomes identiques */
-        var perRow = cnt > 4 ? 3 : 2, rows = Math.ceil(cnt / perRow), gapx = r * 2 + 4, gapy = r * 1.85;
-        if (unk) cnt = Math.max(1, cnt);
-        for (j = 0; j < cnt; j++){
-          var rr = Math.floor(j / perRow), cc2 = j % perRow, inRow = Math.min(perRow, cnt - rr * perRow);
-          var bx = cx + (cc2 - (inRow - 1) / 2) * gapx, by = y0 + (rr - (rows - 1) / 2) * gapy;
-          if (unk){ S.draw.glow(c, bx, by, 44 + 5 * Math.sin(tt * 4), "#f4c542", 0.6); geo.ux = bx; geo.uy = by; }
-          H.ball(c, bx, by, r, COLS[a[0]] || "#8a95a3", a[0], {size: r * 0.85, color: a[0] === "H" ? P.ink : "#fff"});
-        }
-        /* pastille n.o. au-dessus */
-        var py = y0 - rows * gapy / 2 - 30, col = no > 0 ? P.red : no < 0 ? P.acc : P.grey;
-        ctx.save(); S.draw.rrect(c, cx - 30, py - 14, 60, 28, 14); ctx.fillStyle = unk ? "#fff6d6" : "#fff"; ctx.fill(); ctx.strokeStyle = unk ? P.amber : col; ctx.lineWidth = unk ? 2.4 : 1.6; ctx.stroke(); ctx.restore();
-        S.draw.text(c, unk ? "?  " + sg(no) : sg(no), cx, py, {size: 15, color: col, weight: 800});
-        /* sous-total */
-        var sy = y0 + rows * gapy / 2 + 26;
-        S.draw.text(c, "× " + a[1] + " = " + sg(a[1] * no), cx, sy, {size: 13, color: P.ink, weight: 700});
-      }
-      /* balance : droite graduée de la somme */
-      var lo = -12, hi = 16, rx0 = 30, rx1 = c.W - 30, ry = 300, X = function(v){ return rx0 + (rx1 - rx0) * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo); };
-      ok = Math.abs(tot - e.q) < 1e-9;
-      ctx.save(); S.draw.rrect(c, rx0, ry - 5, rx1 - rx0, 10, 5); ctx.fillStyle = "#dfe5ee"; ctx.fill(); ctx.restore();
-      for (i = lo; i <= hi; i += 4){ S.draw.line(c, X(i), ry + 7, X(i), ry + 12, P.grey, 1.4); S.draw.text(c, i > 0 ? "+" + i : i === 0 ? "0" : "−" + Math.abs(i), X(i), ry + 24, {size: 10.5, color: P.grey}); }
-      S.draw.line(c, X(e.q), ry - 16, X(e.q), ry + 6, P.green, 3); S.draw.label(c, "charge " + sg(e.q).replace(/^\+?0,0$/, "0"), X(e.q), ry - 28, {color: P.green, size: 11});
-      var sx = X(tot); S.draw.dot(c, sx, ry, 10, ok ? P.green : "#fff"); S.draw.dot(c, sx, ry, 6.5, ok ? "#fff" : P.red);
-      if (!ok) S.draw.line(c, sx, ry, X(e.q), ry, "rgba(192,50,29,.35)", 4);
-      S.draw.text(c, "Σ = " + sg(tot), sx, ry + 44, {size: 14, color: ok ? P.green : P.red, weight: 800});
-      S.draw.text(c, ok ? "✔ équilibre : Σ = charge" : tot < e.q ? "trop bas : augmente le n.o." : "trop haut : diminue le n.o.", c.W / 2, 386, {size: 13, color: ok ? P.green : P.amber, weight: 800});
-      ro.set(0, S.fmt(tot, 1)); ro.set(1, S.fmt(e.q, 0)); ro.set(2, ok ? "juste" : (tot < e.q ? "trop bas" : "trop haut"));
-      nt.set(ok ? "Juste : le n.o. de « ? » vaut " + (e.rep > 0 ? "+" : "") + S.fmt(e.rep, 1) + (e.moy ? " (n.o. moyen)." : ".") : "Ajuste le curseur : la somme doit valoir " + S.fmt(e.q, 0) + ".", ok ? "ok" : "warn");
+    var D = LABC, M3 = MOL3, c = k.canvas(574, {studio:true});
+    c.nightMap = {"#e8eef8":"#e8eef8"};   /* couleurs de nuit déjà choisies ici : ne pas les traduire une seconde fois */
+    D.adapt(c, function(w){ return 10 + 64 + 10 + 330 + 10 + 170 + 10; });
+    function stop(){ demo.stop(); }
+    var es = k.select("Espèce", ESP.map(function(e, i){ return [i, e.f]; }), 0, function(){ stop(); g.set(0); });
+    var g = k.slider("n.o. de l'atome cerclé", -4, 8, 0.5, 0, "", stop);
+    k.button("n.o. −1", function(){ stop(); g.set(g.value - 1); render(); }); k.button("n.o. +1", function(){ stop(); g.set(g.value + 1); render(); });
+    var demo = D.demo(k, function(){ st.di = 0; es.set(NDEMO[0]); g.set(0); st.hold = 0; });
+    var ro = k.readouts(["Σ des n.o.", "Charge de l'espèce", "Équilibre"]);
+    var nt = k.note("", "");
+    var NDEMO = [0, 12, 13, 14, 2, 1, 5, 6, 7, 9, 3, 4, 8, 10, 11, 15];
+    var st = {T:0, step:0, hold:0, di:0, th:0, v:{a:-0.5, b:0.35}, ph:0, drag:null, idle:9, key:-1, mol:null, hint:true}, G = {};
+    function sg(v){ return v === 0 ? "0" : (v > 0 ? "+" : "−") + S.fmt(Math.abs(v), 1); }
+    function par(v){ return v === 0 ? "0" : "(" + sg(v) + ")"; }
+    c.pointer(function(type, pt){
+      var u = G.u, on = u && Math.hypot(pt.x - u[0], pt.y - u[1]) < u[2] + 10;
+      if (type === "move"){ c.cv.style.cursor = st.drag ? "grabbing" : on ? "pointer" : (pt.y > G.my && pt.y < G.my + G.mh ? "grab" : "default"); return; }
+      if (type === "down"){ if (on){ stop(); st.hint = false; g.set(g.value + (pt.y < u[1] ? 1 : -1)); render(); return; }
+        if (pt.y > G.my && pt.y < G.my + G.mh){ stop(); st.drag = {x:pt.x, y:pt.y}; } }
+      if (type === "drag" && st.drag){ st.v.a += (pt.x - st.drag.x) * 0.012; st.v.b = D.clamp(st.v.b + (pt.y - st.drag.y) * 0.012, -1.3, 1.3); st.drag.x = pt.x; st.drag.y = pt.y; st.idle = 0; render(); }
+      if (type === "up") st.drag = null;
     });
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 520, dk = D.dk(ctx), i, ei = +es.value, e = ESP[ei], x = g.value;
+      if (st.key !== ei){ st.key = ei; st.mol = NOXG.build(e.f); var chain = /CH₃/.test(e.f); st.v0 = chain ? {a:0.5, b:-0.3, amp:0.16} : {a:e.f === "NaH" ? 2.64 : -0.5, b:0.35, amp:0.45};
+        /* encombrement projeté sur les vues de la démo : la molécule remplit le panneau, quelle que soit sa forme */
+        var mx = 0.5, my2 = 0.5; [-1, 0, 1].forEach(function(sg2){ st.mol.atoms.forEach(function(a3){ var r3 = M3.rot(a3.p, st.v0.a + sg2 * st.v0.amp, st.v0.b), rad = (a3.r || M3.RAD[a3.el] || 0.4) * 0.9; mx = Math.max(mx, Math.abs(r3[0]) + rad); my2 = Math.max(my2, Math.abs(r3[1]) + rad); }); });
+        st.ext2 = [mx * 1.05, my2 * 1.05]; if (!st.drag){ st.v.a = st.v0.a; st.v.b = st.v0.b; st.ph = 0; } }
+      var tot = 0, known = 0, unk = null; e.at.forEach(function(a){ if (a[2] === null){ unk = a; tot += a[1] * x; } else { tot += a[1] * a[2]; known += a[1] * a[2]; } });
+      var ok = Math.abs(tot - e.q) < 1e-9, nm = e.f.split(" (")[0];
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- en-tête ---- */
+      var ch = 64, big = "n.o.(" + unk[0] + ") = " + (ok ? sg(x) : "?"), small = nm + " · charge de l'espèce : " + sg(e.q) + (e.moy ? " · n.o. moyen" : "");
+      D.head(ctx, 10, 10, W - 20, ch, big, small, {bs:mob ? 23 : 26, ss:14, c:ok ? D.GREEN : null});
+      var rt = ok ? "Σ = charge = " + sg(e.q) : "Σ = " + sg(tot) + (tot < e.q ? " < " : " > ") + sg(e.q);
+      D.tag(ctx, rt, W - 24 - D.tagW(ctx, rt, {s:14}) / 2, 10 + ch * 0.36, {s:14, c:ok ? D.GREEN : D.ORANGE});
+      /* ---- espèce en 3D ---- */
+      var my = 10 + ch + 10, mh = 330, mol = st.mol; G.my = my; G.mh = mh - 70;
+      D.card(ctx, 10, my, W - 20, mh, {fill:"rgba(255,255,255,.92)"});
+      var ext = M3.extent(mol.atoms), mzh = mh - 86, PW = mob ? 82 : 120, ex2 = st.ext2 || [ext, ext], sc = Math.min((W - 20 - 2 * PW - 16) / (2 * ex2[0]), (mzh - 30) / (2 * ex2[1]), 80), cx = W / 2, cy = my + 18 + mzh / 2;
+      var A2 = mol.atoms.map(function(a){ return {el:a.el, p:a.p, col:a.col, r:a.r, lab:a.el === "H" ? null : a.el}; }), pr;
+      ctx.save(); ctx.beginPath(); ctx.rect(10, my, W - 20, mzh + 18); ctx.clip();
+      D.raw(ctx, function(){ pr = M3.draw(ctx, A2, mol.bonds, st.v, {sc:sc, cx:cx, cy:cy, night:dk}); });
+      ctx.restore();
+      /* atomes de n.o. inconnu : filet fin à 8 px ; une étiquette par élément */
+      var uIdx = [], kn = {}; A2.forEach(function(a, ai){ if (a.el === unk[0]) uIdx.push(ai); else if (!kn[a.el] || pr[ai].x > pr[kn[a.el]].x) kn[a.el] = ai; });
+      var UC = ok ? D.GREEN : "#b07800";
+      var RC = ok ? (dk ? "#4fd0a0" : "#0f7a5c") : (dk ? "#f0c060" : "#b07800");
+      var bonded2 = uIdx.length === 2 && mol.bonds.some(function(b){ return (b.i === uIdx[0] && b.j === uIdx[1]) || (b.i === uIdx[1] && b.j === uIdx[0]); });
+      if (bonded2){ var q1 = pr[uIdx[0]], q2 = pr[uIdx[1]], Rr = Math.max(q1.r, q2.r) + 8, Lr = Math.hypot(q2.x - q1.x, q2.y - q1.y), an = Math.atan2(q2.y - q1.y, q2.x - q1.x);
+        D.raw(ctx, function(){ ctx.save(); ctx.translate((q1.x + q2.x) / 2, (q1.y + q2.y) / 2); ctx.rotate(an); ctx.strokeStyle = RC; ctx.lineWidth = 1; D.rr(ctx, -Lr / 2 - Rr, -Rr, Lr + 2 * Rr, 2 * Rr, Rr); ctx.stroke(); ctx.restore(); }); }
+      else uIdx.forEach(function(ai){ var q = pr[ai]; D.raw(ctx, function(){ ctx.strokeStyle = RC; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + 8, 0, 6.2832); ctx.stroke(); }); });
+      var u0 = uIdx.slice().sort(function(a, b){ return pr[a].y - pr[b].y; })[0], qu = pr[u0]; G.u = [qu.x, qu.y, qu.r + 8];
+      /* pastilles fixées à l'écran : atome cherché à gauche, éléments connus à droite, rangés selon la hauteur de l'atome visé.
+         Hauteur de la pastille et atome visé sont cherchés une fois par espèce, sur toute la rotation de la démo, pour que le trait
+         ne traverse aucun autre atome ; si l'élève tourne la molécule et qu'un trait en rencontre un, on cherche de nouveau. */
+      var PS = [{el:unk[0], left:true, txt:(uIdx.length > 1 && !mob ? unk[0] + " : " : "") + "x = " + sg(x), col:UC, big:true}];
+      Object.keys(kn).forEach(function(el){ var v = e.at.filter(function(z){ return z[0] === el; })[0][2]; PS.push({el:el, left:false, txt:el + (mob ? " " : " : ") + sg(v), col:v > 0 ? D.RED : v < 0 ? D.BLUE : D.MUT}); });
+      PS.forEach(function(q){ q.s = mob ? (q.big ? 14 : 13) : (q.big ? 15 : 14); q.w = D.tw(ctx, q.txt, q.s, 800) + 16; q.x = q.left ? 18 + q.w : W - 18 - q.w; });
+      function posAt(va, vb){ return A2.map(function(a3){ var o = M3.proj(a3.p, {a:va, b:vb}, sc, cx, cy); return {x:o.x, y:o.y, r:Math.max(a3.el === "H" ? 3.2 : 5, (a3.r || M3.RAD[a3.el] || 0.4) * sc * 0.9 * o.s)}; }); }
+      /* bout du trait : bord de l'atome (+ 2 px), ou filet de l'atome cherché */
+      function endOf(P, ai, x0, y0, left){ var q = P[ai], dx = x0 - q.x, dy = y0 - q.y, l = Math.hypot(dx, dy) || 1, d = q.r + (left ? 8 : 2);
+        if (left && bonded2){ var o = P[uIdx[0] === ai ? uIdx[1] : uIdx[0]], R2 = Math.max(q.r, o.r) + 8, ex3 = q.x - o.x, ey3 = q.y - o.y, el3 = Math.hypot(ex3, ey3) || 1, along = (dx * ex3 + dy * ey3) / (l * el3); d = along >= 0 ? R2 : Math.min(R2 / Math.max(0.05, Math.sqrt(1 - along * along)), l); }
+        return [q.x + dx / l * d, q.y + dy / l * d]; }
+      /* nombre d'atomes rencontrés par le trait (3 px de marge) */
+      function hits(P, ai, x0, y0, left){ var E = endOf(P, ai, x0, y0, left), ux = E[0] - x0, uy = E[1] - y0, L2 = ux * ux + uy * uy || 1, k3 = 0;
+        P.forEach(function(q, bi){ if (bi === ai || (left && bonded2 && uIdx.indexOf(bi) >= 0)) return; var u = D.clamp(((q.x - x0) * ux + (q.y - y0) * uy) / L2, 0, 1); if (Math.hypot(x0 + ux * u - q.x, y0 + uy * u - q.y) < q.r + 3) k3++; }); return k3; }
+      function search(views){ var Ps = views.map(function(v){ return posAt(v[0], v[1]); }), nV = Ps.length, y0 = my + 44, y1 = my + mzh + 2, out = [];
+        var opts = PS.map(function(q){ var o = []; A2.forEach(function(a3, ai){ if (a3.el !== q.el) return; var my3 = 0; Ps.forEach(function(P){ my3 += P[ai].y / nV; });
+          for (var g3 = 0; g3 <= 12; g3++){ var yy = y0 + (y1 - y0) * g3 / 12, k4 = 0, len = 0; Ps.forEach(function(P){ k4 += hits(P, ai, q.x, yy, q.left); len += Math.hypot(P[ai].x - q.x, P[ai].y - yy) / nV; }); o.push({ai:ai, y:yy, ym:my3, c:k4 * 1000 + len + 0.6 * Math.abs(yy - my3) + 0.15 * Math.abs(yy - cy)}); } }); return o.sort(function(a4, b4){ return a4.c - b4.c; }); });
+        out.push(opts[0][0]);
+        if (opts.length === 2) out.push(opts[1][0]);
+        if (opts.length === 3){ var best = null; opts[1].slice(0, 60).forEach(function(p1){ opts[2].slice(0, 60).forEach(function(p2){ if (Math.abs(p1.y - p2.y) < 32 || (p1.y - p2.y) * (p1.ym - p2.ym) < 0) return;
+            var c3 = p1.c + p2.c + (Math.abs(p1.ym - p2.ym) < 14 ? 40 : 0); if (!best || c3 < best.c) best = {c:c3, a:p1, b:p2}; }); }); if (best) out.push(best.a, best.b); else out.push(opts[1][0], opts[2][0]); }
+        return out; }
+      var pk3 = ei + "_" + W + "_" + mzh;
+      if (st.pk3 !== pk3 || (st.man && !st.drag && st.idle > 6)){ var neu = st.pk3 !== pk3; st.pk3 = pk3; st.man = false; var vs = []; for (i = -3; i <= 3; i++) vs.push([st.v0.a + st.v0.amp * i / 3, st.v0.b]); st.pl = search(vs); if (neu || !st.py) st.py = st.pl.map(function(q){ return q.y; }); }
+      else if (st.drag || st.idle < 6){ var P0 = posAt(st.v.a, st.v.b), bad = st.pl.some(function(q, qi){ return hits(P0, q.ai, PS[qi].x, q.y, PS[qi].left) > 0; }) || (st.pl.length === 3 && (st.pl[1].y - st.pl[2].y) * (P0[st.pl[1].ai].y - P0[st.pl[2].ai].y) < 0); if (bad){ st.pl = search([[st.v.a, st.v.b]]); st.man = true; } }
+      PS.forEach(function(q, qi){ var pl = st.pl[qi]; st.py[qi] += (pl.y - st.py[qi]) * 0.2; var yy = Math.abs(pl.y - st.py[qi]) < 0.5 ? pl.y : st.py[qi], hh = q.s + 9, tx = q.left ? 18 : W - 18 - q.w, E = endOf(pr, pl.ai, q.x, yy, q.left);
+        D.line(ctx, [[q.x, yy], E], q.col, 1);
+        D.raw(ctx, function(){ D.rr(ctx, tx, yy - hh / 2, q.w, hh, hh / 2); ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? D.nhex(q.col) : q.col; ctx.lineWidth = 1; ctx.stroke(); });
+        D.T(ctx, q.txt, tx + q.w / 2, yy + 0.5, {s:q.s, w:800, c:q.col}); });
+      if (st.hint) D.T(ctx, mob ? "↻ fais-la tourner" : "↻ fais tourner · clic sur l'atome cerclé : +1 en haut, −1 en bas", W - 24, my + 14, {s:11, w:700, c:D.MUT, a:"right"});
+      /* équation, au bas du panneau */
+      var ey = my + mzh + 22; D.line(ctx, [[24, ey - 4], [W - 24, ey - 4]], dk ? "rgba(150,180,230,.2)" : "rgba(19,35,58,.1)", 1);
+      var terms = e.at.map(function(a){ return a[2] === null ? (a[1] > 1 ? a[1] + " x" : "x") : (a[1] > 1 ? a[1] + " × " : "") + par(a[2]); });
+      var eq = terms.join(" + ") + " = " + sg(e.q), efs = mob ? 16 : 18; while (efs > 12 && D.tw(ctx, eq, efs, 800) > W - 50) efs -= 0.5;
+      D.T(ctx, eq, W / 2, ey + 16, {s:efs, w:800, c:D.INK});
+      var sol = unk[1] === 1 ? "x = " + sg(e.q) + " − " + par(known) + " = " + sg(e.rep) : "x = (" + sg(e.q) + " − " + par(known) + ") / " + unk[1] + " = " + sg(e.rep) + (e.moy ? " (moyen)" : "");
+      var sfs = mob ? 16 : 17; while (sfs > 12 && D.tw(ctx, sol, sfs, 800) > W - 50) sfs -= 0.5;
+      ctx.save(); ctx.globalAlpha = ok ? 1 : 0.3; D.T(ctx, ok ? sol : "x = ?", W / 2, ey + 42, {s:sfs, w:800, c:ok ? D.GREEN : D.MUT}); ctx.restore();
+      /* ---- balance ---- */
+      var by0 = my + mh + 10, bh0 = H - by0 - 10; D.card(ctx, 10, by0, W - 20, bh0, {fill:"rgba(255,255,255,.92)"});
+      var fx = W / 2, fy = by0 + 40, arm = Math.min(150, (W - 20) * 0.31), th = st.th, ca = Math.cos(th), sa = Math.sin(th);
+      var Lx = fx - arm * ca, Ly = fy + arm * sa, Rx = fx + arm * ca, Ry = fy - arm * sa;
+      D.shadow(ctx, fx, by0 + bh0 - 9, 46, 4, 0.18);
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, fx - 6, 0, fx + 6, 0, dk ? [[0, "#2c3849"], [0.5, "#5d6b80"], [1, "#19212e"]] : [[0, "#9aa3ae"], [0.5, "#e2e6ec"], [1, "#7d8796"]]); ctx.fillRect(fx - 4, fy, 8, by0 + bh0 - 18 - fy);
+        ctx.fillStyle = D.lin(ctx, 0, by0 + bh0 - 22, 0, by0 + bh0 - 12, dk ? [[0, "#3a4658"], [1, "#19212e"]] : [[0, "#d5dbe3"], [1, "#9aa3ae"]]); D.rr(ctx, fx - 40, by0 + bh0 - 22, 80, 10, 4); ctx.fill();
+        ctx.strokeStyle = dk ? "#8a97aa" : "#8a95a3"; ctx.lineWidth = 1.2; for (var q2 = -3; q2 <= 3; q2++){ var an = q2 * 0.08; ctx.beginPath(); ctx.moveTo(fx + Math.sin(an) * 22, fy - Math.cos(an) * 22); ctx.lineTo(fx + Math.sin(an) * (q2 ? 27 : 30), fy - Math.cos(an) * (q2 ? 27 : 30)); ctx.stroke(); } });
+      D.line(ctx, [[fx, fy], [fx - Math.sin(th) * 22, fy - Math.cos(th) * 22]], ok ? D.GREEN : D.ORANGE, 2.2);
+      D.raw(ctx, function(){ ctx.save(); ctx.translate(fx, fy); ctx.rotate(-th); ctx.fillStyle = D.lin(ctx, 0, -5, 0, 5, dk ? [[0, "#5d6b80"], [1, "#2c3849"]] : [[0, "#e9edf2"], [1, "#8a95a3"]]); D.rr(ctx, -arm - 6, -4, 2 * arm + 12, 8, 4); ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.3)" : "rgba(19,35,58,.3)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+        ctx.fillStyle = dk ? "#e8eef8" : "#13233a"; ctx.beginPath(); ctx.moveTo(fx, fy - 7); ctx.lineTo(fx - 7, fy + 6); ctx.lineTo(fx + 7, fy + 6); ctx.closePath(); ctx.fill(); });
+      /* plateaux : cordons longs, masse métallique gravée posée sur le plateau */
+      function pan(px, py, lab, val, col){ var pw = Math.min(110, arm * 0.9), drop = 62, ty = py + drop;
+        D.line(ctx, [[px, py], [px - pw / 2 + 6, ty]], dk ? "#8a97aa" : "#8a95a3", 1); D.line(ctx, [[px, py], [px + pw / 2 - 6, ty]], dk ? "#8a97aa" : "#8a95a3", 1);
+        var mw = Math.max(54, D.tw(ctx, val, 17, 800) + 22), mhh = 26;
+        D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, px - mw / 2, 0, px + mw / 2, 0, dk ? [[0, "#3a4658"], [0.5, "#7d889a"], [1, "#2c3849"]] : [[0, "#9aa3ae"], [0.45, "#eef1f5"], [1, "#7d8796"]]);
+          ctx.beginPath(); ctx.moveTo(px - mw / 2 + 5, ty - mhh); ctx.lineTo(px + mw / 2 - 5, ty - mhh); ctx.lineTo(px + mw / 2, ty - 1); ctx.lineTo(px - mw / 2, ty - 1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = dk ? "rgba(0,0,0,.4)" : "rgba(19,35,58,.3)"; ctx.lineWidth = 1; ctx.stroke(); });
+        D.T(ctx, val, px, ty - mhh / 2 - 0.5, {s:17, w:800, c:col});
+        D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, ty, 0, ty + 7, dk ? [[0, "#5d6b80"], [1, "#2c3849"]] : [[0, "#e9edf2"], [1, "#9aa3ae"]]); ctx.beginPath(); ctx.moveTo(px - pw / 2, ty); ctx.lineTo(px + pw / 2, ty); ctx.quadraticCurveTo(px + pw / 2 - 6, ty + 8, px + pw / 2 - 14, ty + 8); ctx.lineTo(px - pw / 2 + 14, ty + 8); ctx.quadraticCurveTo(px - pw / 2 + 6, ty + 8, px - pw / 2, ty); ctx.fill(); });
+        D.T(ctx, lab, px, ty + 21, {s:mob ? 12 : 13, w:800, c:D.MUT}); }
+      pan(Lx, Ly, "somme des n.o.", sg(tot), ok ? D.GREEN : D.ORANGE);
+      pan(Rx, Ry, "charge de l'espèce", sg(e.q), D.INK);
+      /* ---- lectures ---- */
+      ro.set(0, S.fmt(tot, 1)); ro.set(1, S.fmt(e.q, 0)); ro.set(2, ok ? "oui : Σ = charge" : tot < e.q ? "non : Σ trop basse, augmente le n.o." : "non : Σ trop haute, diminue le n.o.");
+      nt.set(ok ? "Σ des n.o. = charge (" + sg(e.q) + ") : le n.o. de " + unk[0] + " dans " + nm + " vaut " + sg(e.rep) + (e.moy ? " (n.o. moyen sur les " + unk[1] + " atomes)." : ".") : "Équation : " + eq + ". Il faut " + (unk[1] > 1 ? unk[1] + " x" : "x") + " = " + sg(e.q) + " − " + par(known) + ".", ok ? "ok" : "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(dt){
+      st.T += dt; st.idle += dt;
+      if (!st.drag && st.idle > 2.5){ var v0 = st.v0 || {a:-0.5, b:0.35, amp:0.45}; st.ph += dt * 0.4; st.v.a += (v0.a + v0.amp * Math.sin(st.ph) - st.v.a) * Math.min(1, dt * 1.5); st.v.b += (v0.b - st.v.b) * Math.min(1, dt); }
+      var e = ESP[+es.value], tot = 0; e.at.forEach(function(a){ tot += a[1] * (a[2] === null ? g.value : a[2]); });
+      var ok = Math.abs(tot - e.q) < 1e-9;
+      if (demo.on){
+        if (ok){ st.hold += dt; if (st.hold > 5.2){ st.hold = 0; st.di = (st.di + 1) % NDEMO.length; es.set(NDEMO[st.di]); g.set(0); } }
+        else { st.step += dt; if (st.step > 0.5){ st.step = 0; var d = e.rep - g.value; g.set(g.value + (Math.abs(d) >= 1 ? Math.sign(d) : d)); } }
+      }
+      var tg = D.clamp((tot - e.q) * 0.035, -0.2, 0.2);
+      st.th += (tg - st.th) * Math.min(1, dt * 4);
+      render();
+    });
+    lp.play();
   }
 });
 

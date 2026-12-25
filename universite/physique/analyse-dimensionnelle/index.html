@@ -172,6 +172,10 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 .dm-dim{border-radius:10px;padding:6px 10px;font:800 14px var(--f-ui,Mulish,system-ui,sans-serif);background:#fdeceb;color:#a32d2d;border:1px solid #f1c2c0}
 .dm-dim.ok{background:#e3f5ee;color:#0F6E56;border-color:#a8dcc6}
 .dm-dim small{display:block;font:700 10px var(--f-ui,Mulish,system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.dm-exos{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;padding:14px 18px;border-radius:12px;background:#0f1b2d;color:#d6deea;text-decoration:none;font:600 13px/1.45 var(--f-ui,Mulish,system-ui,sans-serif)}
+.dm-exos b{display:block;color:#fff;font-size:16px}
+.dm-exos i{font:800 22px var(--f-ui,Mulish,system-ui,sans-serif);color:#f3c33c}
+.dm-exos:hover{background:#185fa5}
 .dm-verdict{font:800 15px var(--f-ui,Mulish,system-ui,sans-serif)}
 </style>
 
@@ -195,6 +199,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 
 <div class="fml" id="fml"></div>
 <div class="info" id="info"></div>
+<a class="dm-exos" href="../exercices/#c=1&amp;e=32"><span><b>À toi de jouer : 10 exercices corrigés</b>Freinage, viscosité, éolienne, artère bouchée, explosion d'une étoile…</span><i aria-hidden="true">→</i></a>
 
 <script>
 (function(){

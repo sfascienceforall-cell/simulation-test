@@ -1,46 +1,243 @@
 /* Chapitre 5 · Chaleur, température et effet thermique */
+/* LABC : aides de dessin du style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
 C5.MAT = {
   eau: {n: "Eau (liquide)", c: 4.18, lim: 100, limTxt: "elle bout"}, eth: {n: "Éthanol", c: 2.44, lim: 78, limTxt: "il bout"},
   al: {n: "Aluminium", c: 0.90, lim: 660, limTxt: "il fond"}, fe: {n: "Fer", c: 0.45, lim: 1538, limTxt: "il fond"},
   cu: {n: "Cuivre", c: 0.385, lim: 1085, limTxt: "il fond"}, pb: {n: "Plomb", c: 0.129, lim: 327, limTxt: "il fond"}
 };
 
+/* ---------- Q = m·c·ΔT : on chauffe sur une plaque, le thermomètre monte, le graphe se trace (refonte lot J, 25/12/2026 : labo épuré) ---------- */
 SFA.sim({
   id: "c5-c05-q-mc-dt", ch: "c05", tag: "Classique",
   titre: "Q = m · c · ΔT : combien d'énergie pour chauffer ?",
-  resume: "Matériau, masse, énergie fournie → échauffement, et comparaison des six matériaux.",
-  but: "Choisis un matériau, une masse et une énergie fournie. Lis ΔT, puis regarde ce que les autres matériaux feraient avec la même énergie. Relève le défi : amène 200 g d'eau de 20 °C à 70 °C.",
-  aRetenir: "Q = m·c·ΔT (Q en J, m en g, c en J/(g·K), ΔT en K ou °C). Plus la chaleur massique c est grande, plus il faut d'énergie pour la même masse et le même ΔT : l'eau (4,18) chauffe lentement, les métaux (0,1 à 0,9) chauffent vite.",
-  piege: "Chaleur et température sont deux grandeurs différentes : Q (en joules) est une énergie échangée, T (en °C) mesure l'agitation. Et la formule ne vaut que tant qu'il n'y a pas de changement d'état : au-delà de la limite (ébullition, fusion), le modèle ne s'applique plus. c(eau) arrondie à 4,18 J/(g·K).",
+  resume: "Une plaque chauffante fournit l'énergie Q à de l'eau, de l'éthanol ou un bloc de métal : le thermomètre monte de ΔT = Q / (m·c), et la droite T(Q) se trace à côté de celles des autres matériaux.",
+  but: "Regarde la plaque fournir l'énergie Q : le thermomètre monte et la droite T(Q) se trace. Change le matériau, la masse ou l'énergie, et compare les pentes : l'eau chauffe lentement, les métaux très vite. Glisse sur le graphe pour choisir Q, clique sur la plaque pour recommencer la chauffe.",
+  aRetenir: "Q = m·c·ΔT (Q en J, m en g, c en J/(g·K), ΔT en K ou en °C : un écart de 1 K vaut un écart de 1 °C). Plus la capacité thermique massique c est grande, plus il faut d'énergie pour la même masse et le même ΔT : l'eau (4,18 J/(g·K)) chauffe lentement, les métaux (0,1 à 0,9 J/(g·K)) chauffent vite. Sur le graphe T(Q), la pente vaut 1/(m·c).",
+  piege: "Chaleur et température sont deux grandeurs différentes : Q (en joules) est une énergie échangée, T (en °C) mesure l'agitation des particules. La formule ne vaut que tant qu'il n'y a pas de changement d'état : à l'ébullition ou à la fusion, la température reste constante pendant que l'énergie sert à changer d'état. On suppose que toute l'énergie de la plaque va dans l'échantillon (pas de pertes). c(eau) arrondie à 4,18 J/(g·K).",
   build: function(k, S){
-    var pal = S.draw.palette, MAT = C5.MAT, keys = Object.keys(MAT);
-    var c = k.canvas(250);
-    var mat = k.select("Matériau", keys.map(function(x){ return [x, MAT[x].n + " (c = " + S.fmt(MAT[x].c, 3) + ")"]; }), "eau");
-    var m = k.slider("Masse m", 10, 1000, 10, 200, "g");
-    var Q = k.slider("Énergie fournie Q", 0, 100, 0.5, 20, "kJ");
-    var T0 = k.slider("Température initiale", 0, 40, 1, 20, "°C");
-    k.button("Défi : 200 g d'eau de 20 °C à 70 °C", function(){ mat.set("eau"); m.set(200); T0.set(20); Q.set(10); defi = true; }, true);
-    var defi = false;
+    var D = LABC, MAT = C5.MAT, keys = Object.keys(MAT), c = k.canvas(620, {studio:true});
+    D.adapt(c, function(w){ return w < 420 ? 610 : 620; });
+    var RHO = {eau:1.00, eth:0.79, al:2.70, fe:7.87, cu:8.96, pb:11.3}, LIQ = {eau:1, eth:1};
+    var MCOL = {al:"#b9c2cc", fe:"#7c7f86", cu:"#c8743a", pb:"#6f7682"};
+    var mat = k.select("Matériau", keys.map(function(x){ return [x, MAT[x].n + " (c = " + S.fmt(MAT[x].c, 3) + " J/(g·K))"]; }), "eau", function(){ demo.stop(); heat(); });
+    var m = k.slider("Masse m", 10, 1000, 10, 200, "g", function(){ demo.stop(); heat(); });
+    var Q = k.slider("Énergie fournie Q", 0, 100, 0.5, 20, "kJ", function(){ demo.stop(); st.q = Math.min(Q.value, qLim(mat.value)); st.hold = 0; });
+    var T0 = k.slider("Température initiale", 0, 40, 1, 20, "°C", function(){ demo.stop(); heat(); });
+    var demo = D.demo(k, function(){ st.di = 0; mat.set(SEQ[0]); m.set(200); Q.set(20); T0.set(20); heat(); });
     var ro = k.readouts(["Capacité thermique m·c", "Échauffement ΔT", "Température finale"]);
     var nt = k.note("", "");
-    k.draw(function(){
-      var mt = MAT[mat.value], mc = m.value * mt.c, dT = Q.value * 1000 / mc, Tf = T0.value + dT; c.clear();
-      var x0 = 130, W = c.W - x0 - 14, rowH = (c.H - 30) / keys.length, mx = 0;
-      keys.forEach(function(q){ var d = Q.value * 1000 / (m.value * MAT[q].c); mx = Math.max(mx, Math.min(d, MAT[q].lim - T0.value)); });
-      mx = Math.max(mx, 10);
-      S.draw.text(c, "ΔT avec la même masse et la même énergie (K)", 6, 10, {size: 12, align: "left", color: pal.grey});
-      keys.forEach(function(q, i){
-        var d = Q.value * 1000 / (m.value * MAT[q].c), lim = MAT[q].lim - T0.value, over = d > lim, y = 30 + i * rowH + rowH / 2, w = Math.min(d, lim) / mx * W;
-        S.draw.text(c, MAT[q].n.replace(" (liquide)", ""), 6, y, {size: 12, align: "left", color: q === mat.value ? pal.ink : pal.grey, weight: q === mat.value ? 800 : 600});
-        c.ctx.fillStyle = over ? pal.red : (q === mat.value ? pal.acc : "#a9b8d8"); c.ctx.fillRect(x0, y - rowH * 0.3, Math.max(1, w), rowH * 0.6);
-        if (over) S.draw.text(c, "limite (" + MAT[q].lim + " °C)", x0 + Math.max(1, w) - 5, y, {size: 11.5, align: "right", color: "#ffffff"}); else S.draw.text(c, S.fmt(d, 1), x0 + Math.max(1, w) + 4, y, {size: 12, align: "left", color: pal.ink});
-      });
-      var over2 = Tf > mt.lim;
-      ro.set(0, S.fmt(mc, 1) + " J/K"); ro.set(1, S.fmt(dT, over2 ? 0 : 1) + " K" + (over2 ? " (non valide)" : "")); ro.set(2, over2 ? "> " + mt.lim + " °C" : S.fmt(Tf, 1) + " °C");
-      if (over2) nt.set("À " + mt.lim + " °C " + mt.limTxt + " : au-delà, Q = m·c·ΔT ne décrit plus l'échauffement (il faut ajouter l'énergie de changement d'état). Réduis Q ou augmente la masse.", "warn");
-      else if (defi){ var ok = Math.abs(Tf - 70) <= 1 && mat.value === "eau" && m.value === 200; nt.set(ok ? "Réussi : Q = 200 × 4,18 × 50 ≈ 41,8 kJ." : "Défi : place Q pour que la température finale soit 70 °C (±1). Pense à Q = m·c·ΔT.", ok ? "ok" : ""); }
-      else nt.set("ΔT = Q / (m·c). Pour doubler l'échauffement, double Q ou divise m ou c par 2.", "");
+    var SEQ = ["eau", "eth", "al", "cu", "pb"], st = {q:0, hold:0, T:0, di:0, drag:false}, G = {};
+    var rt = (function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; })();
+    function heat(){ st.q = 0; st.hold = 0; }
+    function f1(v){ return (v < 0 ? "−" : "") + Math.abs(v).toFixed(1).replace(".", ","); }
+    function th(v){ return S.fmt(v, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+    /* fin de l'axe Q : fixe pendant un geste ; sinon elle ne change que si Q en sort ou devient trop petit */
+    var QM = [10, 15, 20, 30, 50, 75, 100, 150];
+    function axisQ(){ if (demo.on) st.qm = 30; else if (!st.drag && (!st.qm || Q.value > 0.8 * st.qm || Q.value < 0.25 * st.qm)){ st.qm = QM[QM.length - 1]; for (var a = 0; a < QM.length; a++) if (QM[a] >= Q.value * 1.45){ st.qm = QM[a]; break; } } return st.qm; }
+    function nice(v){ var e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
+    /* énergie au début du changement d'état (ébullition ou fusion) : la chauffe s'arrête là */
+    function qLim(key){ return Math.max(0, (MAT[key].lim - T0.value) * m.value * MAT[key].c / 1000); }
+    function temp(key, q){ return Math.min(T0.value + q * 1000 / (m.value * MAT[key].c), MAT[key].lim); }
+    c.pointer(function(type, p){
+      var gr = G.gr, onG = gr && p.x > gr.l - 10 && p.x < gr.r + 10 && p.y > gr.t - 10 && p.y < gr.b + 12, onP = G.plate && p.x > G.plate.x && p.x < G.plate.x + G.plate.w && p.y > G.plate.y && p.y < G.plate.y + G.plate.h;
+      if (type === "move"){ c.cv.style.cursor = onG || st.drag ? "ew-resize" : onP ? "pointer" : "default"; return; }
+      if (type === "down" && onP){ demo.stop(); heat(); return; }
+      if (type === "down" && onG){ st.qm = gr.qmax; demo.stop(); st.drag = true; }   /* l'axe Q reste figé pendant tout le geste */
+      if ((type === "down" || type === "drag") && st.drag){ var v = D.clamp(gr.qx(p.x), 0, 100); v = Math.round(v * 2) / 2; Q.set(v); st.q = Math.min(v, qLim(mat.value)); st.hold = 0; render(); }
+      if (type === "up") st.drag = false;
     });
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 420, dk = D.dk(ctx), key = mat.value, M = MAT[key], mc = m.value * M.c, i;
+      var qL = qLim(key), capped = Q.value > qL + 1e-9, qEnd = Math.min(Q.value, qL), q = Math.min(st.q, qEnd), Tn = temp(key, q), heating = st.q < qEnd - 1e-9, atLim = capped && !heating;
+      var dTn = Tn - T0.value, dTend = temp(key, qEnd) - T0.value;
+      var nm = M.n.replace(" (liquide)", "").toLowerCase(), art = key === "eau" ? "d'eau" : key === "eth" ? "d'éthanol" : key === "al" ? "d'aluminium" : "de " + nm;
+      var verb = key === "eau" ? "l'eau bout" : key === "eth" ? "l'éthanol bout" : (key === "al" ? "l'" : "le ") + nm + " fond";
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- en-tête : Q et ΔT montent avec la plaque et le thermomètre ---- */
+      var hh = 72; D.card(ctx, 10, 10, W - 20, hh);
+      var big = "Q = " + f1(q) + " kJ", bs = mob ? 25 : 29; D.T(ctx, big, 26, 10 + hh * 0.4, {s:bs, w:800, a:"left"});
+      D.T(ctx, "ΔT = " + f1(dTn) + " °C", W - 26, 10 + hh * 0.4, {s:mob ? 18 : 21, w:800, a:"right", c:D.ORANGE});
+      var small = atLim ? verb + " à " + M.lim + " °C : la formule ne s'applique plus" : m.value + " g " + art + " · ΔT = Q / (m·c) = " + th(q * 1000) + " / (" + m.value + " × " + S.fmt(M.c, 3) + ")";
+      var ss = mob ? 12 : 13; while (ss > 11 && D.tw(ctx, small, ss, 600) > W - 50) ss -= 0.5; if (D.tw(ctx, small, ss, 600) > W - 50) small = atLim ? verb + " : formule non applicable" : m.value + " g " + art + " · c = " + S.fmt(M.c, 3) + " J/(g·K)";
+      D.T(ctx, small, 26, 10 + hh * 0.77, {s:ss, w:600, a:"left", c:atLim ? D.RED : D.MUT});
+      /* ---- montage ---- */
+      var sy0 = 10 + hh + 10, sh = 320, cx0 = 10, cw = W - 20; D.card(ctx, cx0, sy0, cw, sh, {fill:"rgba(255,255,255,.9)"});
+      var benchY = sy0 + sh - 20;
+      ctx.fillStyle = dk ? "rgba(140,160,190,.12)" : D.lin(ctx, 0, benchY, 0, sy0 + sh, [[0, "#dfe4ea"], [1, "#eef1f5"]]); ctx.fillRect(cx0 + 1, benchY, cw - 2, sy0 + sh - benchY - 1);
+      /* plaque chauffante : elle rougit quand elle chauffe */
+      var pw = Math.min(220, cw * 0.56), ph = 60, px = cx0 + cw * 0.05, py = benchY - ph; G.plate = {x:px, y:py - 14, w:pw, h:ph + 14};
+      D.shadow(ctx, px + pw / 2, benchY + 2, pw * 0.55, 5, 0.25);
+      D.box(ctx, px, py, pw, ph, "#e9edf2", 8);
+      var glow = heating ? 0.75 + 0.2 * Math.sin(st.T * 5) : Math.max(0, 0.75 - st.hold * 0.5);
+      ctx.fillStyle = D.lin(ctx, 0, py - 11, 0, py, [[0, "#3a3f47"], [1, "#22262c"]]); D.rr(ctx, px + 10, py - 11, pw - 20, 13, 3); ctx.fill();
+      if (glow > 0) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = glow; ctx.fillStyle = D.lin(ctx, px + 10, 0, px + pw - 10, 0, [[0, "rgba(200,40,20,.35)"], [0.5, "rgba(255,70,30,1)"], [1, "rgba(200,40,20,.35)"]]); D.rr(ctx, px + 12, py - 10, pw - 24, 10, 3); ctx.fill();
+        ctx.shadowColor = "rgba(255,70,30,.8)"; ctx.shadowBlur = 12; ctx.fillStyle = "rgba(255,120,60,.5)"; ctx.fillRect(px + 20, py - 9, pw - 40, 3); ctx.restore(); });
+      D.lcd(ctx, px + 12, py + 12, pw * 0.56, 26, "Q = " + f1(q) + " kJ", mob ? 12.5 : 14);
+      var kx = px + pw - 26, ky = py + 25; D.ball(ctx, kx, ky, 12, "#cfd5dd"); ctx.save(); ctx.strokeStyle = "#3a3f47"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + Math.cos(-2.2 + 2.6 * Q.value / 100) * 9, ky + Math.sin(-2.2 + 2.6 * Q.value / 100) * 9); ctx.stroke(); ctx.restore();
+      D.ball(ctx, px + 18, py + ph - 12, 4, heating ? "#ff5a2a" : "#9aa3ae");
+      D.T(ctx, heating ? "chauffe…" : atLim ? "chauffe coupée" : "clique : on rechauffe", px + 28, py + ph - 12, {s:11, w:700, a:"left", c:heating ? D.RED : D.MUT});
+      /* échantillon */
+      var sx = px + pw / 2, top, probeX, probeY;
+      if (LIQ[key]){
+        var vol = m.value / RHO[key], cap = vol <= 400 ? 400 : vol <= 1000 ? 1000 : 2000, bw2 = Math.min(176, pw * 0.82) - (mob && cap > 400 ? 14 : 0), bh2 = Math.min(206, sh - ph - 46), bx = sx - bw2 / 2, by = py - 11 - bh2, lvl = D.clamp(vol / cap, 0.03, 1) * 0.86, ly = by + bh2 - bh2 * lvl;
+        var hot = D.clamp((Tn - 15) / 85, 0, 1), lc = key === "eau" ? "rgba(" + Math.round(165 + 60 * hot) + "," + Math.round(205 - 30 * hot) + "," + Math.round(240 - 70 * hot) + ",.55)" : "rgba(235,225,180,.55)";
+        ctx.save(); D.rr(ctx, bx + 1, by, bw2 - 2, bh2 - 1, 6); ctx.clip(); ctx.fillStyle = dk ? "rgba(160,190,230,.06)" : "rgba(248,251,254,.6)"; ctx.fillRect(bx, by, bw2, bh2);
+        ctx.fillStyle = lc; ctx.fillRect(bx, ly, bw2, by + bh2 - ly); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(bx, ly - 0.5, bw2, 1.5);
+        /* courants de convection : le liquide chaud monte au centre, redescend sur les bords */
+        if (heating || glow > 0.05){ var lh = by + bh2 - ly, ca = Math.min(1, glow + 0.2);
+          [-1, 1].forEach(function(sd){ var cx2 = sx + sd * bw2 * 0.22, rxx = bw2 * 0.17, ryy = Math.max(8, lh * 0.32), cy2 = ly + lh * 0.55;
+            for (var pq = 0; pq < 3; pq++){ var aa = st.T * 1.6 * sd + pq * 2.094, axp = cx2 + Math.cos(aa) * rxx, ayp = cy2 + Math.sin(aa) * ryy; ctx.save(); ctx.globalAlpha = 0.85 * ca; D.ball(ctx, axp, ayp, 3, dk ? "#ffb38a" : "#e0602a"); ctx.restore(); } }); }
+        if (atLim && key === "eau" || atLim && key === "eth") for (i = 0; i < 14; i++){ var bu = (st.T * 0.9 + i * 0.137) % 1, bxx = bx + 10 + ((i * 37) % 97) / 97 * (bw2 - 20), byy = by + bh2 - 6 - bu * (by + bh2 - ly - 8); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bxx, byy, 2 + bu * 3, 0, 6.2832); ctx.stroke(); }
+        ctx.restore();
+        ctx.beginPath(); ctx.moveTo(bx - 5, by - 2); ctx.quadraticCurveTo(bx, by, bx, by + 6); ctx.lineTo(bx, by + bh2 - 7); ctx.quadraticCurveTo(bx, by + bh2, bx + 7, by + bh2); ctx.lineTo(bx + bw2 - 7, by + bh2); ctx.quadraticCurveTo(bx + bw2, by + bh2, bx + bw2, by + bh2 - 7); ctx.lineTo(bx + bw2, by); ctx.strokeStyle = "#5b6e86"; ctx.lineWidth = 2; ctx.stroke();
+        D.line(ctx, [[bx + bw2 - 8, by + 10], [bx + bw2 - 8, by + bh2 - 14]], dk ? "rgba(220,235,255,.16)" : "rgba(255,255,255,.9)", 3);
+        for (i = 1; i <= 4; i++){ var gy = by + bh2 - bh2 * 0.86 * i / 4; D.line(ctx, [[bx + 4, gy], [bx + (i % 4 ? 12 : 18), gy]], "rgba(91,110,134,.6)", 1); D.T(ctx, String(cap * i / 4), bx - 7, gy, {s:11, w:700, a:"right", c:D.MUT}); }
+        D.T(ctx, "mL", bx - 7, by + bh2 - bh2 * 0.86 - 15, {s:11, w:700, a:"right", c:D.MUT});
+        D.T(ctx, (key === "eau" ? "eau" : "éthanol") + " · " + S.fmt(vol, 0) + " mL", bx + 22, Math.min(by + bh2 - 12, ly + 15), {s:12, w:800, a:"left", c:D.INK});
+        top = ly; probeX = sx + bw2 * 0.33; probeY = by + bh2 - 12;
+      } else {
+        var vol2 = m.value / RHO[key], side = D.clamp(Math.cbrt(vol2) * 21, 26, 140), bw3 = side * 1.25, bh3 = side, bx3 = sx - bw3 / 2, by3 = py - 11 - bh3, col = MCOL[key], melt = atLim ? 1 : 0;
+        D.shadow(ctx, sx, py - 10, bw3 * 0.55, 4, 0.25);
+        /* un métal ne rougeoie qu'au-dessus de ≈ 525 °C */
+        if (Tn > 525 && !dk) D.glow(ctx, sx, by3 + bh3 / 2, side * 1.1, "#ff7a3a", D.clamp((Tn - 525) / 600, 0, 0.6));
+        D.raw(ctx, function(){ var cn = dk ? D.nhex(col) : col; ctx.fillStyle = D.lin(ctx, bx3, 0, bx3 + bw3, 0, [[0, D.shade(cn, -0.25)], [0.4, D.shade(cn, 0.35)], [1, D.shade(cn, -0.35)]]); D.rr(ctx, bx3, by3 + melt * bh3 * 0.2, bw3, bh3 * (1 - melt * 0.2), 4); ctx.fill();
+          ctx.fillStyle = D.shade(cn, 0.45); D.rr(ctx, bx3, by3 + melt * bh3 * 0.2, bw3, Math.min(8, bh3 * 0.2), 4); ctx.fill();
+          if (melt){ ctx.fillStyle = D.lin(ctx, 0, py - 16, 0, py - 10, [[0, D.shade(cn, 0.2)], [1, D.shade(cn, -0.2)]]); ctx.beginPath(); ctx.ellipse(sx, py - 12, bw3 * 0.75, 5, 0, 0, 6.2832); ctx.fill(); } });
+        ctx.strokeStyle = "rgba(19,35,58,.35)"; ctx.lineWidth = 1; D.rr(ctx, bx3, by3 + melt * bh3 * 0.2, bw3, bh3 * (1 - melt * 0.2), 4); ctx.stroke();
+        top = by3 + melt * bh3 * 0.2; probeX = sx + bw3 * 0.15; probeY = top + Math.min(bh3 * 0.5, 30);
+        var blab = "bloc " + art + " · " + S.fmt(vol2, 1) + " cm³";
+        if (bx3 - 12 - D.tw(ctx, blab, 12, 800) > cx0 + 8) D.T(ctx, blab, bx3 - 10, by3 + bh3 * 0.45, {s:12, w:800, a:"right", c:D.MUT});
+        else { D.T(ctx, "bloc " + art, probeX - 10, Math.max(sy0 + 40, by3 - 30), {s:12, w:800, a:"right", c:D.MUT}); D.T(ctx, S.fmt(vol2, 1) + " cm³", probeX - 10, Math.max(sy0 + 55, by3 - 15), {s:12, w:700, a:"right", c:D.MUT}); }
+      }
+      if (atLim) D.tag(ctx, verb + " : la formule ne s'applique plus", Math.min(Math.max(sx, cx0 + 14 + D.tagW(ctx, verb + " : la formule ne s'applique plus", {s:13}) / 2), cx0 + cw - 14 - D.tagW(ctx, verb + " : la formule ne s'applique plus", {s:13}) / 2), sy0 + 18, {s:13, c:D.RED});
+      /* thermomètre numérique, à mi-hauteur, et sa sonde */
+      var tw = mob ? 108 : 128, th2 = 74, tx = cx0 + cw - tw - 12, ty = sy0 + sh * 0.42 - th2 / 2;
+      D.box(ctx, tx, ty, tw, th2, "#e9edf2", 10);
+      D.lcd(ctx, tx + 10, ty + 10, tw - 20, 34, f1(Tn) + " °C", mob ? 17 : 20);
+      D.T(ctx, "thermomètre", tx + tw / 2, ty + th2 - 13, {s:11, w:700, c:D.MUT});
+      ctx.save(); ctx.strokeStyle = dk ? "#8a97aa" : "#3a3f47"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(tx, ty + th2 * 0.6); ctx.bezierCurveTo(tx - 40, ty + th2 * 0.6, probeX, Math.min(top - 46, ty + th2 * 0.6), probeX, top - 26); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = D.lin(ctx, probeX - 3, 0, probeX + 3, 0, [[0, "#7d8796"], [0.5, "#e2e6ec"], [1, "#6c7682"]]); ctx.fillRect(probeX - 2.5, top - 28, 5, probeY - top + 28); D.ball(ctx, probeX, probeY, 3.5, "#8a939e");
+      /* ---- graphe T(Q) : une droite par matériau, nommée à son bout avec son ΔT ---- */
+      var gy0 = sy0 + sh + 10, gh = H - gy0 - 10; D.card(ctx, cx0, gy0, cw, gh);
+      var gl = cx0 + 46, gr2 = cx0 + cw - 14, gt = gy0 + 30, gb = gy0 + gh - 32;
+      var ends = keys.map(function(k2){ var M2 = MAT[k2], q2 = Math.min(Q.value, (M2.lim - T0.value) * m.value * M2.c / 1000); return {k:k2, q:Math.max(0, q2), T:Math.min(M2.lim, T0.value + Math.max(0, q2) * 1000 / (m.value * M2.c)), lim:Q.value > q2 + 1e-9, n:M2.n.replace(" (liquide)", "")}; });
+      var qmax = axisQ(), ymin = T0.value, ymax = demo.on ? 350 : Math.max(T0.value + 20, nice(Math.max.apply(null, ends.map(function(e2){ return e2.T; })) - ymin) + ymin);
+      if (demo.on) ymin = 20;
+      function X(v){ return gl + v / qmax * (gr2 - gl); } function Y(v){ return gb - (v - ymin) / (ymax - ymin) * (gb - gt); }
+      G.gr = {l:gl, r:gr2, t:gt, b:gb, qmax:qmax, qx:function(px2){ return (px2 - gl) / (gr2 - gl) * qmax; }};
+      D.T(ctx, "T (°C)", cx0 + 14, gy0 + 13, {s:11, w:800, a:"left", c:D.INK}); D.T(ctx, "Q (kJ)", gr2, gb + 24, {s:11, w:800, a:"right", c:D.INK});
+      D.T(ctx, mob ? "↔ glisse pour choisir Q" : "↔ glisse sur le graphe pour choisir Q", cx0 + cw - 14, gy0 + 13, {s:11, w:700, a:"right", c:D.MUT});
+      var stepY = nice((ymax - ymin) / 5), stepX = nice(qmax / 5); D.T(ctx, S.fmt(ymin, 0), gl - 6, Y(ymin), {s:11, w:700, a:"right", c:D.MUT});
+      for (var v = Math.ceil((ymin + stepY * 0.5) / stepY) * stepY; v <= ymax + 1e-6; v += stepY){ D.line(ctx, [[gl, Y(v)], [gr2, Y(v)]], "rgba(19,35,58,.07)", 1); D.T(ctx, S.fmt(v, 0), gl - 6, Y(v), {s:11, w:700, a:"right", c:D.MUT}); }
+      for (var v2 = 0; v2 <= qmax + 1e-6; v2 += stepX){ if (v2 < qmax - stepX * 0.4) D.T(ctx, S.fmt(v2, 0), X(v2), gb + 12, {s:11, w:700, c:D.MUT}); }
+      D.line(ctx, [[gl, gt], [gl, gb], [gr2, gb]], "rgba(19,35,58,.35)", 1.2);
+      ctx.save(); ctx.beginPath(); ctx.rect(gl, gt - 4, gr2 - gl, gb - gt + 4); ctx.clip();
+      ends.forEach(function(e2){ var on = e2.k === key; ctx.save(); ctx.globalAlpha = on ? 0.3 : 0.55; D.line(ctx, [[X(0), Y(T0.value)], [X(e2.q), Y(e2.T)]], on ? D.RED : LIQ[e2.k] ? "#6f9bd0" : "#9aa3ae", on ? 3 : 1.6, on ? null : [5, 4]); ctx.restore(); });
+      D.line(ctx, [[X(0), Y(T0.value)], [X(q), Y(Tn)]], D.RED, 3.2);
+      ctx.restore();
+      /* étiquettes au bout des droites, écartées pour ne pas se chevaucher */
+      var labs = ends.map(function(e2){ return {k:e2.k, x:X(e2.q), y:Y(e2.T), t:e2.n + (e2.lim ? (LIQ[e2.k] ? " : ébullition à " : " : fusion à ") + MAT[e2.k].lim + " °C" : " : +" + S.fmt(e2.T - T0.value, 0) + " °C")}; }).sort(function(a2, b2){ return b2.y - a2.y; }), lastY = 1e9;
+      labs.forEach(function(L2){ L2.ly = Math.min(L2.y, lastY - 13); lastY = L2.ly; });
+      var over = labs.length ? gt - 6 - labs[labs.length - 1].ly : 0; if (over > 0) labs.forEach(function(L2){ L2.ly += over; });
+      labs.forEach(function(L2){ var on = L2.k === key, w2 = D.tw(ctx, L2.t, on ? 12 : 11, 800), xl = Math.min(L2.x + 8, gr2 - w2); if (on && xl < L2.x + 8 && L2.x - 10 - w2 > gl + 4){ xl = L2.x - 10 - w2; L2.ly = L2.y - 2; }
+        if (Math.abs(L2.ly - L2.y) > 2) D.line(ctx, [[L2.x + 2, L2.y], [xl - 2, L2.ly]], "rgba(95,107,122,.45)", 1);
+        D.T(ctx, L2.t, xl, L2.ly, {s:on ? 12 : 11, w:800, a:"left", c:on ? D.RED : D.MUT, halo:dk ? null : "rgba(255,255,255,.92)"}); });
+      D.ball(ctx, X(q), Y(Tn), 5.5, D.RED);
+      /* lectures */
+      ro.set(0, S.fmt(mc, 1) + " J/K"); ro.set(1, capped ? f1(dTend) + " K, puis " + (LIQ[key] ? "ébullition" : "fusion") : f1(dTend) + " K"); ro.set(2, capped ? M.lim + " °C (" + (LIQ[key] ? "ébullition" : "fusion") + ")" : f1(T0.value + dTend) + " °C");
+      if (capped) nt.set(verb.charAt(0).toUpperCase() + verb.slice(1) + " à " + M.lim + " °C, atteint avec Q = " + f1(qL) + " kJ : la chauffe s'arrête là. Au-delà, l'énergie sert au changement d'état et la température reste constante : Q = m·c·ΔT ne s'applique plus.", "warn");
+      else nt.set("ΔT = Q / (m·c) = " + th(Q.value * 1000) + " J / " + S.fmt(mc, 1) + " J/K = " + f1(dTend) + " K, donc T = " + S.fmt(T0.value, 0) + " + " + f1(dTend) + " = " + f1(T0.value + dTend) + " °C. Pour doubler l'échauffement, double Q ou divise m (ou c) par 2.", "");
+    }
+    k.draw(render);
+    var lp = k.loop(function(){
+      var dt = rt(); st.T += dt; var qe = Math.min(Q.value, qLim(mat.value));
+      if (st.q < qe) st.q = Math.min(qe, st.q + Math.max(Q.value, 1) * dt / 3);
+      else { st.hold += dt; if (demo.on && st.hold > 2.4){ st.di = (st.di + 1) % SEQ.length; mat.set(SEQ[st.di]); heat(); } }
+      render();
+    });
+    heat(); lp.play();
   }
 });
 
@@ -89,7 +286,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "c5-c05-melange", ch: "c05", tag: "Défi",
+  id: "c5-c05-melange", ch: "c05", tag: "Expérience virtuelle",
   titre: "Plonger un bloc chaud dans l'eau : température d'équilibre et métal mystère",
   resume: "Tf à partir des masses et températures ; ou retrouve c d'un métal inconnu.",
   but: "Règle le bloc et l'eau puis plonge le bloc : les deux températures convergent vers Tf. Les énergies perdue et gagnée sont égales. En mode mystère, déduis c et identifie le métal.",
@@ -129,7 +326,7 @@ SFA.sim({
       var known = mode.value === "lib" || verdict;
       ro.set(0, S.fmt(Tf, 1) + " °C"); ro.set(1, S.fmt(Qp, 0) + " J"); ro.set(2, S.fmt(Qg, 0) + " J");
       ro.set(3, mode.value === "mys" && !verdict ? "à calculer" : S.fmt(c1, 3) + " J/(g·K)");
-      if (mode.value === "mys") nt.set(verdict === "ok" ? "Bravo : c'est " + MAT[mys].n + " (c = " + MAT[mys].c + "). Formule : c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f))." : verdict === "warn" ? "Pas celui-là : recalcule c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f)) avec T_f lu sur le graphe, et compare au tableau." : "Mesure T_f (ligne verte), calcule c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f)), puis choisis le métal.", verdict === "ok" ? "ok" : "");
+      if (mode.value === "mys") nt.set(verdict === "ok" ? "Oui, c'est bien " + MAT[mys].n + " (c = " + String(MAT[mys].c).replace(".", ",") + "). Formule : c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f))." : verdict === "warn" ? "Pas celui-là : recalcule c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f)) avec T_f lu sur le graphe, et compare au tableau." : "Mesure T_f (ligne verte), calcule c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f)), puis choisis le métal.", verdict === "ok" ? "ok" : "");
       else nt.set(key === "eau" ? "Eau chaude + eau froide : T_f = (m₁T₁ + m₂T₂)/(m₁ + m₂)." : "Les énergies perdue et gagnée sont égales (modèle sans pertes).", "");
     });
   }

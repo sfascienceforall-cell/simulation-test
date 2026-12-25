@@ -175,3 +175,19 @@ Le plus récent est en haut de chaque section.
 - À décider par Enzo :
   - notions de Première (avancement, M) présentes dans la chimie de Seconde ;
   - isotopes (hors programme de 3e).
+
+### 25/12 : vague 6 (chimie lycée) et priorité à l'université
+- **Priorité d'Enzo (25/12, 22 h 15)** : « target vraiment la partie unif ». Après la vague 6, on passe aux « à refaire » de BA1 :
+  physique 6, chimie 45, maths 26, statistique 11, biologie 9. Brief : /home/claude/briefs/vague7-unif.md (vague 7). Lot PA (physique) lancé.
+- Les lots en cours le 13/12 (chimie H, I, J, O ; bio ; maths) ont été perdus avec la machine : la vague 6 refait 28 simulations de chimie lycée.
+- **En ligne : Première, lot J (7)** : c5-c01-remplissage, c5-c01-lewis, c5-c01-spectre, c5-c03-solides, c5-c04-ebullition, c5-c05-q-mc-dt,
+  c5-c06-calorimetre. 3 à 5 versions, 2 commentateurs, relecteur scientifique et vérificateur « publiable ».
+- **Vidéos à refaire** si elles montrent ces simulations : remplissage (s'ouvre sur Z = 1 et compte, au lieu de O fixe), Lewis (s'ouvre sur H₂O au lieu
+  de l'atome O), spectre (nᵢ de 2 à 6 au lieu de 7), calorimètre (NaOH : ΔT lu 4,55 K, corrigé 4,95 K, ΔH −43,4 kJ/mol ; l'ancien calcul ajoutait
+  1,6 % d'énergie), et toutes les autres (nouvelle scène, démo dès l'ouverture).
+- Titres des chapitres 4 et 6 de chimie Terminale : Kₐ et Kₛ au lieu du code brut (commit 8f2d3c5).
+- Reportées après l'université : 29 chimie lycée (3e 3, Seconde 9, Première 10, Terminale 7), puis bio et maths lycée.
+- À traiter hors lot (règle 7) : « Défi » / « Bravo » encore en chimie Première (flamme, delta-en, octet, vsepr, effervescent, horloge-iode,
+  quotient, haber, nomenclature) et en chimie Seconde (c4-c04-airbag, c4-c06-methane, c4-c06-fuite, sims-08, sims-09, sims-10).
+- À décider par Enzo : le lycée français note l'avancement x (le cours de Seconde utilise ξ) et n'utilise pas ΔH (le cours de Première l'utilise partout) ;
+  avancement, n = m/M et V_m sont au programme de Première alors qu'ils sont dans le cours de Seconde.

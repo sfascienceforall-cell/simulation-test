@@ -1253,20 +1253,20 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
   },
   {
    "q": "E_K pour 7,5 mmol/L",
-   "v": -78.1,
+   "v": -78.2,
    "u": "mV",
    "tol": 0.01,
    "p": {
-    "78.1": "signe"
+    "78.2": "signe"
    }
   },
   {
    "q": "Repos (Goldman) pour 4,5 mmol/L",
-   "v": -73.5,
+   "v": -73.6,
    "u": "mV",
    "tol": 0.015,
    "p": {
-    "73.5": "signe"
+    "73.6": "signe"
    }
   }
  ],

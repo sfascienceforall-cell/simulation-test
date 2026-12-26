@@ -134,7 +134,7 @@ window.UCD = window.UCD || (function(){
   function radic(t){ t = String(t); var i = t.indexOf("√("), j, d = 0; if (i < 0) return null; for (j = i + 1; j < t.length; j++){ if (t[j] === "(") d++; else if (t[j] === ")" && --d === 0) break; } return [t.slice(0, i), t.slice(i + 2, j), t.slice(j + 1)]; }
   D.tw = function(ctx, t, s, w){ var q = radic(t); if (q) return D.tw(ctx, q[0], s, w) + D.tw(ctx, q[1], s, w) + D.tw(ctx, q[2], s, w) + s * 0.76; var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = D.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width; }); ctx.font = f0; return v; };
   D.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = D.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2, q = radic(t);
-    if (q){ var oo = Object.assign({}, o, {a:"left"}), xr = x0 + D.T(ctx, q[0], x0, y, oo), wi = D.T(ctx, q[1], xr + s * 0.62, y, oo), ht = y - s * (/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]|\^\{/.test(q[1]) ? 0.74 : 0.58); D.T(ctx, q[2], xr + wi + s * 0.76, y, oo);
+    if (q){ var oo = Object.assign({}, o, {a:"left"}), xr = x0 + D.T(ctx, q[0], x0, y, oo), wi = D.T(ctx, q[1], xr + s * 0.62, y, oo), ht = y - s * (/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]|\^\{/.test(q[1]) ? 0.8 : 0.58); D.T(ctx, q[2], xr + wi + s * 0.76, y, oo);
       ctx.save(); ctx.strokeStyle = o.c || D.INK; ctx.lineWidth = Math.max(1.2, s * 0.1); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xr + s * 0.06, y + s * 0.06); ctx.lineTo(xr + s * 0.17, y - s * 0.02); ctx.lineTo(xr + s * 0.33, y + s * 0.42); ctx.lineTo(xr + s * 0.56, ht); ctx.lineTo(xr + s * 0.7 + wi, ht); ctx.stroke(); ctx.restore(); return tw; }
     ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle"; ctx.lineJoin = "round";
     function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = D.font(s * KS[p[1]], w); if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width; }); }
@@ -179,6 +179,13 @@ window.UCD = window.UCD || (function(){
   X.inDisk = function(x, y, r){ return function(e){ for (var k = 0; k < 2; k++) e.c.forEach(function(z){ var dx = e.x + z[0] - x, dy = e.y + z[1] - y, d = Math.hypot(dx, dy), o = d + z[2] - r; if (o > 0){ e.x -= dx / d * o; e.y -= dy / d * o; } }); }; };
   X.inRect = function(x0, y0, x1, y1){ return function(e){ var a = 0, b = 0, c = 0, d = 0; e.c.forEach(function(z){ a = Math.max(a, x0 - (e.x + z[0] - z[2])); b = Math.max(b, e.x + z[0] + z[2] - x1); c = Math.max(c, y0 - (e.y + z[1] - z[2])); d = Math.max(d, e.y + z[1] + z[2] - y1); }); e.x += a - b; e.y += c - d; }; };
   X.halo = function(ctx){ return D.dk(ctx) ? D.N.card : "rgba(255,255,255,.95)"; };   /* liseré à la couleur de la carte, clair ou nuit */
+  /* téléphone étroit : sous 335 px, on dessine pour une largeur de 335 px et on réduit l'ensemble (hauteur et position du doigt comprises) */
+  X.phone = function(k, c, h){ var LW = 335, rs = c.resize, pt = c.pointer; c.k = 1;
+    c.resize = function(){ var f = k._draw, z; k._draw = null; rs(); c.k = 1; if (c.W < LW){ c.k = c.W / LW; z = c.cv.width / LW; c.W = LW; c.H = h; c.ctx.setTransform(z, 0, 0, z, 0, 0); } k._draw = f; if (f) f(); };
+    c.pointer = function(fn){ pt(function(t, p){ fn(t, c.k === 1 || SFA.studio ? p : {x:p.x / c.k, y:p.y / c.k}); }); };   /* en studio, le kit rend déjà des positions dans le repère du dessin */
+    D.adapt(c, function(w){ return w < LW ? Math.round(h * w / LW) : h; }); };
+  /* place du téléphone : 0 à 366 px de canevas (écran de 420 px), 1 à 335 px (écran de 390 px et moins) */
+  X.nar = function(W){ return D.clamp((366 - W) / 31, 0, 1); };
   /* bandeau du haut : grande valeur (segments colorés), phrase (de la plus longue à la plus courte), pastille à droite ; renvoie le y suivant */
   X.head = function(ctx, W, big, small, chip, o){ o = o || {};
     var mob = W < 420, hh = 72, s = mob ? 23 : 27; if (typeof big === "string") big = [[big]];
@@ -191,8 +198,8 @@ window.UCD = window.UCD || (function(){
     D.T(ctx, t, 24, 10 + hh * 0.76, {s:ss, w:sw, a:"left", c:o.sc || D.MUT});
     return 10 + hh + 8;
   };
-  /* titre d'étape en haut d'une scène (deux lignes au plus) */
-  X.step = function(ctx, t, x, y, mw, c, s){ s = s || 16; while (s > 14 && D.tw(ctx, t, s, 800) > mw) s -= 0.5; var L = [t];
+  /* titre d'étape en haut d'une scène (t : texte, ou variantes de la plus longue à la plus courte ; deux lignes au plus) */
+  X.step = function(ctx, t, x, y, mw, c, s){ s = s || 16; if (Array.isArray(t)) t = X.pick(ctx, t, Math.min(s, 14), 800, mw); while (s > 14 && D.tw(ctx, t, s, 800) > mw) s -= 0.5; var L = [t];
     if (D.tw(ctx, t, s, 800) > mw){ var w = t.split(" "), l = ""; while (w.length > 1 && D.tw(ctx, (l + " " + w[0]).trim(), s, 800) <= mw) l = (l + " " + w.shift()).trim(); L = [l, w.join(" ")]; }
     L.forEach(function(q, j){ D.T(ctx, q, x, y + j * (s + 4), {s:s, w:800, a:"left", c:c || D.INK, halo:X.halo(ctx), hw:5}); }); return y + (L.length - 1) * (s + 4) + s / 2; };
   /* ---- verrerie ---- */
@@ -247,7 +254,7 @@ window.UCD = window.UCD || (function(){
     a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
     ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; ctx.lineWidth = 1;
     D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; (o.xt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(a.X(t[0]), T); ctx.lineTo(a.X(t[0]), B); ctx.stroke(); }); (o.yt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(L, a.Y(t[0])); ctx.lineTo(R, a.Y(t[0])); ctx.stroke(); }); });
-    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 12, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 7, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
+    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 12, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
     D.line(ctx, [[L, T - 5], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4);
     if (o.yl) D.T(ctx, o.yl, o.ylx == null ? L - 26 : o.ylx, T - 16, {s:13, w:800, c:D.INK, a:"left"}); if (o.xl) D.T(ctx, o.xl, R, B + 27, {s:13, w:800, c:D.INK, a:"right"});
     return a; };
@@ -320,7 +327,7 @@ SFA.sim({
   aRetenir:"pH = −log₁₀[H₃O⁺] ; à 25 °C, pH + pOH = 14,00 (pK<sub>w</sub> = 14,00) ; solution acide si pH < 7, neutre si pH = 7, basique si pH > 7. L'échelle est <b>logarithmique</b> : une unité de pH = un facteur 10 sur [H₃O⁺] ; 3 unités = un facteur 1\u202f000.",
   piege:"La neutralité est à pH = 7 seulement à 25 °C : à 37 °C, pK<sub>w</sub> ≈ 13,6 et l'eau pure a un pH ≈ 6,8. Le sang (pH 7,4) est basique dans les deux cas : à 37 °C, son pH dépasse la neutralité de 0,6 unité. Les pH du quotidien sont des ordres de grandeur, ils varient selon la marque et la composition.",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var SH = []; PROD.forEach(function(p, i){ if (p.e) SH.push(i); });
     var ps = k.slider("pH", 0, 14, 0.05, 2.2, "", function(){ stop(); if (st.sel === 12) froid(); st.sel = null; st.v = ps.value; st.cmp = false; });
     var ga = k.select("Produit A", PROD.map(function(p, i){ return [i, p.n]; }), 2, function(){ stop(); st.cmp = true; go(+ga.value); });
@@ -328,7 +335,7 @@ SFA.sim({
     k.button("Comparer A et B", function(){ stop(); st.cmp = true; go(+ga.value); }, true);
     var tg = k.seg("Température", [["25", "25 °C (pK<sub>w</sub> = 14,00)"], ["37", "37 °C (pK<sub>w</sub> ≈ 13,6)"]], "25", function(){ stop(); st.auto = false; if (st.sel === 11) ps.set(phOf(11)); });
     var demo = D.demo(k, function(){ st.t = 0; st.ph = -1; });
-    var ro = k.readouts(["[H₃O⁺]", "[OH⁻]", "pOH", "Nature", "A comparé à B"]);
+    var ro = k.readouts(["[H₃O⁺]", "[OH⁻]", "pOH", "Nature", "Par rapport à l’eau pure", "A comparé à B"]);
     var nt = k.note("", "ok");
     var st = {t:0, T:0, auto:false, sel:2, v:5, cmp:true, sw:1, drag:false, ph:-1, et:null, hov:-1}, G = {ic:[]}, tick = X.clock();
     function stop(){ demo.stop(); st.et = null; }
@@ -361,14 +368,15 @@ SFA.sim({
       var nd = stable ? X.fit(function(q){ return X.sci(X.rd(h, q) * X.rd(oh, q), 2) === X.sci(Math.pow(10, -pkw), 2); }, 2, 5) : 2;
       c.clear(); D.bg(ctx, W, H, 24);
       function sh1(q){ return q.s || q.n; } function low(q){ var s = sh1(q); return s.charAt(0).toLowerCase() + s.slice(1); }
+      function court(q){ return q.a.replace(/ (dilué|savonneuse)$/, function(m, z){ return z === "dilué" ? "" : m; }); }
       function cpH(v){ return Math.abs(v - neu) < 0.026 ? D.GREEN : v < neu ? CH : CO; }
       /* voisins sur l'échelle, quand on règle le pH à la main */
       var lo = -1, hi = -1; if (!p && !cmp){ PROD.forEach(function(q, j){ if (phOf(j) <= ph + 0.001) lo = j; else if (hi < 0) hi = j; }); }
       var pile = lo >= 0 && Math.abs(phOf(lo) - ph) < 0.026; if (pile) hi = -1;
       var ex = st.sel === 11, pt = X.fx(ph, p && !(ex && pkw === 14) ? 1 : 2), ptm = set ? pt : X.fx(st.v, 2), big, small, chip = null, hiP = dd > 0 ? A : B, loP = dd > 0 ? B : A;
       if (cmp){ var v1 = X.fx(ph, 1); big = et === 0 ? "Citron ou café ?" : et === 1 ? "[H₃O⁺] × 10" : et === 2 ? "[H₃O⁺] × 100" : et === 3 ? "[H₃O⁺] × 10^{2,8}" : fois(fac) + " fois plus de H₃O⁺";
-        small = et === 0 ? ["Combien de fois plus de H₃O⁺ dans le citron ?"] : et === 1 ? ["pH 4 : une unité de moins que le café"] : et === 2 ? ["pH 3 : deux unités de moins que le café"] : et === 3 ? ["pH 2,2 : on arrive au citron"] : ["dans " + hiP.a + " que dans " + loP.a + (pkw < 14 && !noOH ? " (calcul à 37 °C)" : "")]; }
-      else { big = "pH " + (p && !ex ? "≈ " : "= ") + pt; chip = {t:nat, c:cn}; small = p ? [st.sel === 12 ? "Sang, à " + tg.value + " °C (neutre : pH " + X.fx(neu, 1) + ") : solution " + nat : sh1(p) + (pkw < 14 ? ", calcul à 37 °C" : "") + " : solution " + nat] : st.cmp ? ["A et B ont le même pH"] : [pile ? "comme " + PROD[lo].a + " (" + X.fx(phOf(lo), 1) + ")" : lo >= 0 && hi >= 0 ? "entre " + PROD[lo].a + " (" + X.fx(phOf(lo), 1) + ") et " + PROD[hi].a + " (" + X.fx(phOf(hi), 1) + ")" : hi < 0 ? "au moins aussi basique que la soude à 0,1 mol/L" : "très acide"]; }
+        small = et === 0 ? ["Combien de fois plus de H₃O⁺ dans le citron ?"] : et === 1 ? ["pH 4 : une unité de moins que le café"] : et === 2 ? ["pH 3 : deux unités de moins que le café"] : et === 3 ? ["pH 2,2 : on arrive au citron"] : (function(t37){ var c1 = court(hiP), c2 = court(loP); return ["dans " + hiP.a + " que dans " + loP.a + (t37 ? " (calcul à 37 °C)" : ""), "dans " + c1 + " que dans " + c2 + (t37 ? " (37 °C)" : ""), (hiP === A ? "dans A que dans B" : "dans B que dans A") + (t37 ? " (calcul à 37 °C)" : "")]; })(pkw < 14 && !noOH); }
+      else { big = "pH " + (p && !ex ? "≈ " : "= ") + pt; chip = {t:nat, c:cn}; small = p ? [st.sel === 12 ? "Sang, à " + tg.value + " °C (neutre : pH " + X.fx(neu, 1) + ") : solution " + nat : sh1(p) + (pkw < 14 ? ", calcul à 37 °C" : "") + " : solution " + nat].concat(st.sel === 12 ? ["Sang, à " + tg.value + " °C (neutre : " + X.fx(neu, 1) + ") : " + nat] : [sh1(p) + (pkw < 14 ? ", à 37 °C" : "") + " : " + nat, sh1(p) + " : " + nat]) : st.cmp ? ["A et B ont le même pH"] : [pile ? "comme " + PROD[lo].a + " (" + X.fx(phOf(lo), 1) + ")" : lo >= 0 && hi >= 0 ? "entre " + PROD[lo].a + " (" + X.fx(phOf(lo), 1) + ") et " + PROD[hi].a + " (" + X.fx(phOf(hi), 1) + ")" : hi < 0 ? "au moins aussi basique que la soude à 0,1 mol/L" : "très acide"].concat(!pile && lo >= 0 && hi >= 0 ? ["entre " + court(PROD[lo]) + " (" + X.fx(phOf(lo), 1) + ") et " + court(PROD[hi]) + " (" + X.fx(phOf(hi), 1) + ")", "entre " + PROD[lo].f + " (" + X.fx(phOf(lo), 1) + ") et " + PROD[hi].f + " (" + X.fx(phOf(hi), 1) + ")"] : ["plus basique que la soude à 0,1 mol/L"]); }
       var y = X.head(ctx, W, [[big, et === 4 ? CH : D.INK]], small, chip, {sw:800, sc:D.INK, ss:mob ? 14 : 16});
       /* ---- scène ---- */
       var sh = 212; D.card(ctx, 10, y, W - 20, sh, {fill:"rgba(255,255,255,.92)"});
@@ -376,8 +384,8 @@ SFA.sim({
       if (cmp){   /* A et B, chaque pH sous son objet */
         [[A, W * 0.28, pA, "A"], [B, W * 0.72, pB, "B"]].forEach(function(q){ var nm = (demo.on ? "" : q[3] + " · ") + sh1(q[0]); produit(ctx, q[0], q[1], bench, mob ? 1.12 : 1.3); D.T(ctx, nm, q[1], bench + 20, {s:X.fit2(ctx, nm, W * 0.42, 15), w:800}); D.T(ctx, "pH " + X.fx(q[2], 1), q[1], bench + 43, {s:20, w:800, c:cpH(q[2])}); }); }
       else {
-        var bw = mob ? 86 : 118, bh = mob ? 92 : 104, bx = mob ? 128 : 172, by = bench - bh, px = mob ? 70 : 92, lift = p ? (1 - sw) * 10 : 0, hp = p ? ({vinaigre:114, ammoniaque:112, javel:114, sang:108, lait:106, flacon:104, estomac:104, cafe:104}[p.d] || 90) : 90, xe = bx + bw * 0.62, mw = mob ? 104 : 138, mx = W - 10 - mw - (mob ? 8 : 16), my = y + 22, mh = 72, liq = p ? p.c : "#d6e6f4";
-        if (p){ ctx.save(); ctx.globalAlpha = sw; produit(ctx, p, px + (1 - sw) * -26, bench, Math.min(mob ? 1.02 : 1.3, 136 / hp)); ctx.restore(); D.T(ctx, sh1(p), Math.max(px, 24 + Math.min(W * 0.2, D.tw(ctx, sh1(p), 15, 800) / 2)), bench + 21, {s:X.fit2(ctx, sh1(p), W * 0.4, 15), w:800}); }
+        var nz0 = X.nar(W), bw = mob ? 86 - 10 * nz0 : 118, bh = mob ? 92 : 104, bx = mob ? 128 - 8 * nz0 : 172, by = bench - bh, px = mob ? 70 - 5 * nz0 : 92, lift = p ? (1 - sw) * 10 : 0, hp = p ? ({vinaigre:114, ammoniaque:112, javel:114, sang:108, lait:106, flacon:104, estomac:104, cafe:104}[p.d] || 90) : 90, xe = bx + bw * 0.62, mw = mob ? 104 : 138, mx = W - 10 - mw - (mob ? 8 : 16), my = y + 22, mh = 72, liq = p ? p.c : "#d6e6f4";
+        if (p){ ctx.save(); ctx.globalAlpha = sw; produit(ctx, p, px + (1 - sw) * -26, bench, Math.min(mob ? 1.02 - 0.1 * nz0 : 1.3, 136 / hp)); ctx.restore(); D.T(ctx, sh1(p), Math.max(px, 24 + Math.min(W * 0.2, D.tw(ctx, sh1(p), 15, 800) / 2)), bench + 21, {s:X.fit2(ctx, sh1(p), W * 0.4, 15), w:800}); }
         else [lo, hi].forEach(function(q, j){ if (q < 0) return; var xx = px + (hi < 0 ? 0 : j ? 1 : -1) * (mob ? 25 : 36), s2 = (mob ? 0.46 : 0.62) * (hi < 0 ? 1.4 : 1); produit(ctx, PROD[q], xx, bench, s2, true); D.T(ctx, X.fx(phOf(q), 1), xx, bench + 18, {s:14, w:800, c:cpH(phOf(q))}); });
         D.shadow(ctx, bx + bw / 2, bench + 3, bw * 0.55, 5, 0.2);
         D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#5d6b80" : "#2b333d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xe, by - 26 - lift); ctx.bezierCurveTo(xe, by - 52 - lift, mx - 22, my + 40, mx, my + 40); ctx.stroke(); });
@@ -422,7 +430,7 @@ SFA.sim({
       VAL.forEach(function(v){ if (cmp) D.raw(ctx, function(){ ctx.fillStyle = B.c; ctx.beginPath(); ctx.arc(xB, v.yy, 6, 0, 6.2832); ctx.fill(); ctx.strokeStyle = dk ? "#dfe8f5" : "#13233a"; ctx.lineWidth = 2; ctx.stroke(); }); X.dot(ctx, xc, v.yy, v.c, 6); D.T(ctx, v.t, v.x, v.y, {s:v.s, w:800, c:v.c, a:"left", halo:X.halo(ctx), hw:6}); });
       G.sc = [gL - 6, yb - 14, gR + 6, yo + 8];
       /* ---- lectures ---- */
-      ro.set(0, X.htm(X.sci(h, nd)) + " mol/L"); ro.set(1, noOH ? "—" : X.htm(X.sci(oh, nd)) + " mol/L"); ro.set(2, noOH ? "—" : X.fx(pkw - ph, 2)); ro.set(3, nat); ro.set(4, demo.on && et !== 4 ? "—" : Math.abs(dd) < 0.05 ? "même pH" : (dd > 0 ? "A est " : "B est ") + X.htm(fois(fac)) + " fois plus acide");
+      ro.set(0, X.htm(X.sci(h, nd)) + " mol/L"); ro.set(1, noOH ? "—" : X.htm(X.sci(oh, nd)) + " mol/L"); ro.set(2, noOH ? "—" : X.fx(pkw - ph, 2)); ro.set(3, nat); ro.set(4, noOH ? "—" : nat === "neutre" ? "neutre comme elle" : X.htm(fois(Math.pow(10, Math.abs(ph - neu)))) + " fois plus " + nat); ro.set(5, demo.on && et !== 4 ? "—" : Math.abs(dd) < 0.05 ? "même pH" : (dd > 0 ? "A est " : "B est ") + X.htm(fois(fac)) + " fois plus acide");
       nt.set(demo.on && et !== 4 ? "K<sub>w</sub> = [H₃O⁺][OH⁻] = " + X.htm(X.sci(Math.pow(10, -pkw), 2)) + " à " + tg.value + " °C : quand [H₃O⁺] est multipliée par 10, [OH⁻] est divisée par 10." : "A : " + A.n + " (pH ≈ " + X.fx(pA, 1) + ") ; B : " + B.n + " (pH ≈ " + X.fx(pB, 1) + "). ΔpH = " + X.fx(Math.abs(dd), 1) + " : [H₃O⁺] diffère d'un facteur 10<sup>" + X.fx(Math.abs(dd), 1) + "</sup> ≈ " + X.htm(fois(fac)) + "." + (noOH ? " [OH⁻] n’est pas comparée : le sang est à 37 °C, l’autre produit à 25 °C environ, et K<sub>w</sub> n’y a pas la même valeur." : " K<sub>w</sub> = [H₃O⁺][OH⁻] = " + X.htm(X.sci(Math.pow(10, -pkw), 2)) + " à " + tg.value + " °C" + (tg.value === "37" ? ", neutralité à pH ≈ 6,8." : ".")) + " Les pH des produits sont des valeurs typiques, à 25 °C environ, sauf le sang (37 °C).", "ok");
     }
     k.draw(render);
@@ -476,18 +484,18 @@ SFA.sim({
   aRetenir:"Acide fort : pH = −log c (la dissociation est totale) ; diluer 10 fois augmente le pH de 1. Acide faible : pH ≈ ½(pK<sub>a</sub> − log c) si α reste petit ; diluer 10 fois augmente le pH d'environ 0,5 seulement, et le degré de dissociation α augmente (loi de dilution d'Ostwald). Aux concentrations très faibles (≲ 10<sup>−6</sup> mol/L), l'autoprotolyse de l'eau impose pH → 7.",
   piege:"Un acide faible plus dilué est plus dissocié (α augmente), et pourtant son pH monte : il y a plus d’ions par molécule apportée, mais moins d’ions H₃O⁺ par litre. Et un acide fort à 10<sup>−8</sup> mol/L n'a pas un pH de 8 : l'eau fournit déjà des ions H₃O⁺, le pH reste inférieur à 7 (≈ 6,98).",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var ac = k.select("Acide faible", Object.keys(ACIDS).map(function(q){ return [q, ACIDS[q].n]; }), "ac", stop);
     var lc = k.slider("log₁₀ de la concentration initiale", -6, 0, 0.1, -1, "", stop);
     var df = k.slider("Dilution : facteur 10<sup>x</sup>", 0, 4, 0.1, 0, "", stop);
-    k.button("Diluer 10 fois", function(){ var a = st.an; stop(); if (a) df.set(st.to); if (df.value > 3.95) return; dilue(); }, true);
+    var bd = k.button("Diluer 10 fois", function(){ var a = st.an; stop(); if (a) df.set(st.to); if (df.value > 3.0001) return; dilue(); }, true);
     k.button("Remettre à zéro", function(){ stop(); df.set(0); }, false);
     var demo = D.demo(k, function(){ st.t = 0; st.an = null; });
     var ro = k.readouts(["Concentration c", "pH de l’acide faible", "[H₃O⁺] (acide faible)", "Degré de dissociation α", "pH de HCl", "Formule ½(pK<sub>a</sub> − log c)"]);
     var nt = k.note("", "ok");
     var st = {t:0, T:0, msg:null, an:null, from:0, to:0, drag:false, last:null, dt:0, ev:{}}, G = {}, tick = X.clock(), DA = 3.0;
     function stop(){ demo.stop(); st.msg = null; st.an = null; st.last = null; }
-    function dilue(){ st.from = df.value; st.to = Math.min(4, Math.round((df.value + 1) * 10) / 10); st.an = 0; st.last = null; }
+    function dilue(){ st.from = df.value; st.to = Math.round((df.value + 1) * 10) / 10; st.an = 0; st.last = null; }
     c.pointer(function(type, p){ var on = X.inBox(G.plot, p, 10); if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
       if (type === "down" && on){ stop(); st.drag = true; } if (st.drag && type !== "up"){ df.set(Math.round(D.clamp(G.ax.ix(p.x) + lc.value, 0, 4) * 10) / 10); render(); } if (type === "up") st.drag = false; });
     /* places dans la loupe et ordre de dissociation */
@@ -525,7 +533,7 @@ SFA.sim({
           if (an > 0.5 && an < 0.88){ var jx = D.lerp(-60, 0, D.ease(X.u(an, 0.5, 0.54))) - (an > 0.85 ? 60 * X.u(an, 0.85, 0.88) : 0); D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#a8b8cc" : "#7d8ea4"; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx - 70 + jx, topF - 14); ctx.lineTo(fx - 14 + jx, topF - 14); ctx.quadraticCurveTo(fx - 4 + jx, topF - 14, fx - 3 + jx, topF - 6); ctx.stroke(); if (fil > 0 && fil < 1){ ctx.strokeStyle = dk ? "rgba(150,195,245,.85)" : "rgba(100,165,225,.9)"; ctx.lineWidth = 2.2; ctx.beginPath(); /* le filet longe la paroi gauche du col puis du ballon, à côté de l'inscription */ var xj = fx - fo.nw / 2 + 2.4, rj = r - 2.6, yc = fo.cy - Math.sqrt(rj * rj - (fx - xj) * (fx - xj)); ctx.moveTo(fx - 3, topF - 5); ctx.lineTo(xj, topF + 6); if (fo.yl < yc + 2) ctx.lineTo(xj, fo.yl); else { ctx.lineTo(xj, yc); ctx.arc(fx, fo.cy, rj, -Math.PI / 2 - Math.asin((fx - xj) / rj), Math.PI - Math.asin(D.clamp((fo.yl - fo.cy) / rj, -0.97, 0.88)), true); } ctx.stroke(); } }); if (fil > 0 && fil < 1) D.T(ctx, "eau", fx + 15, topF - 8, {s:13, w:800, c:CE, a:"left"}); } }
         ctx.restore();
         /* loupe : 100 molécules apportées */
-        var lr = mob ? 57 : 64, lx = (mob ? 151 : 196) + ox, ly = ry + 8 + lr, nd = s.al * 100, zz = lr / 62;
+        var lr = mob ? Math.min(57, (W - 234) / 2) : 64, lx = (mob ? 94 + lr : 196) + ox, ly = ry + 8 + lr, nd = s.al * 100, zz = lr / 62;
         X.lens(ctx, lx, ly, lr, function(){ for (i = 0; i < 100; i++){ var e = nd > 99.9 || ORD[i] < Math.round(nd) ? 1 : 0, A = SP[i][0], B = SP[i][1], wx = Math.sin(st.T * 1.2 + i * 1.7) * 0.35, wy = Math.cos(st.T + i * 2.3) * 0.35, id = row * 100 + i; st.ev[id] = an != null || st.dt > 0 ? D.clamp((st.ev[id] == null ? e : st.ev[id]) + (e ? 1 : -1) * st.dt / 0.5, 0, 1) : e; e = D.ease(st.ev[id]);
           var mx = (A[0] + B[0]) / 2, my2 = (A[1] + B[1]) / 2, P = function(q){ return [lx + (D.lerp(mx, q[0], e) + wx) * zz, ly + (D.lerp(my2, q[1], e) + wy) * zz]; }, a0 = i * 1.3;
           if (e < 0.4){ var px = lx + (mx + wx) * zz, py = ly + (my2 + wy) * zz; boule(ctx, px, py, 3 * zz, "#9aa6b5"); boule(ctx, px + Math.cos(a0) * 2.4 * zz, py + Math.sin(a0) * 2.4 * zz, 1.4 * zz, "#eef1f5"); }
@@ -553,6 +561,8 @@ SFA.sim({
       ro.set(0, X.htm(X.sg(cc, 2)) + " mol/L"); ro.set(1, X.fx(w.ph, 2)); ro.set(2, X.htm(X.sci(w.h, 2)) + " mol/L"); ro.set(3, X.htm(pct(w.al))); ro.set(4, X.fx(f.ph, 2)); ro.set(5, X.fx(ap, 2));
       var ms = "Acide fort : pH = −log c tant que l’autoprotolyse de l’eau est négligeable. Acide faible : la formule ½(pK<sub>a</sub> − log c) donne " + X.fx(ap, 2) + ", " + (okA ? "elle est valable ici (α &lt; 5 %)" : "elle n’est plus valable ici (" + (w.al >= 0.05 ? "α ≥ 5 %" : "l’eau n’est plus négligeable") + ")") + " ; le pH exact vaut " + X.fx(w.ph, 2) + ".", w2 = [];
       if (cc < 1e-6) w2.push("c &lt; 10<sup>−6</sup> mol/L : les ions H₃O⁺ de l’eau ne sont plus négligeables, le pH tend vers 7."); if (cc > 0.5) w2.push("Au-dessus de 0,5 mol/L environ, les activités s’écartent des concentrations : pH réel un peu différent.");
+      /* « 10 mL complétés à 100 mL » = exactement 10 fois : le bouton s'arrête quand la borne (10 000 fois) est à moins d'un facteur 10 */
+      var fin = !demo.on && (an == null ? df.value : st.to) > 3.0001; if (bd.disabled !== fin){ bd.disabled = fin; bd.style.opacity = fin ? "0.45" : ""; bd.style.cursor = fin ? "default" : ""; bd.title = fin ? "La simulation va jusqu’à 10 000 fois : une dilution de plus dépasserait cette limite." : ""; }
       nt.set(ms + (w2.length ? "<br>" + w2.join(" ") : ""), w2.length || !okA ? "warn" : "ok");
     }
     k.draw(render);

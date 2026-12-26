@@ -134,7 +134,7 @@ window.UCD = window.UCD || (function(){
   function radic(t){ t = String(t); var i = t.indexOf("√("), j, d = 0; if (i < 0) return null; for (j = i + 1; j < t.length; j++){ if (t[j] === "(") d++; else if (t[j] === ")" && --d === 0) break; } return [t.slice(0, i), t.slice(i + 2, j), t.slice(j + 1)]; }
   D.tw = function(ctx, t, s, w){ var q = radic(t); if (q) return D.tw(ctx, q[0], s, w) + D.tw(ctx, q[1], s, w) + D.tw(ctx, q[2], s, w) + s * 0.76; var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = D.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width; }); ctx.font = f0; return v; };
   D.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = D.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2, q = radic(t);
-    if (q){ var oo = Object.assign({}, o, {a:"left"}), xr = x0 + D.T(ctx, q[0], x0, y, oo), wi = D.T(ctx, q[1], xr + s * 0.62, y, oo), ht = y - s * (/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]|\^\{/.test(q[1]) ? 0.74 : 0.58); D.T(ctx, q[2], xr + wi + s * 0.76, y, oo);
+    if (q){ var oo = Object.assign({}, o, {a:"left"}), xr = x0 + D.T(ctx, q[0], x0, y, oo), wi = D.T(ctx, q[1], xr + s * 0.62, y, oo), ht = y - s * (/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]|\^\{/.test(q[1]) ? 0.8 : 0.58); D.T(ctx, q[2], xr + wi + s * 0.76, y, oo);
       ctx.save(); ctx.strokeStyle = o.c || D.INK; ctx.lineWidth = Math.max(1.2, s * 0.1); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xr + s * 0.06, y + s * 0.06); ctx.lineTo(xr + s * 0.17, y - s * 0.02); ctx.lineTo(xr + s * 0.33, y + s * 0.42); ctx.lineTo(xr + s * 0.56, ht); ctx.lineTo(xr + s * 0.7 + wi, ht); ctx.stroke(); ctx.restore(); return tw; }
     ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle"; ctx.lineJoin = "round";
     function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = D.font(s * KS[p[1]], w); if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width; }); }
@@ -179,6 +179,13 @@ window.UCD = window.UCD || (function(){
   X.inDisk = function(x, y, r){ return function(e){ for (var k = 0; k < 2; k++) e.c.forEach(function(z){ var dx = e.x + z[0] - x, dy = e.y + z[1] - y, d = Math.hypot(dx, dy), o = d + z[2] - r; if (o > 0){ e.x -= dx / d * o; e.y -= dy / d * o; } }); }; };
   X.inRect = function(x0, y0, x1, y1){ return function(e){ var a = 0, b = 0, c = 0, d = 0; e.c.forEach(function(z){ a = Math.max(a, x0 - (e.x + z[0] - z[2])); b = Math.max(b, e.x + z[0] + z[2] - x1); c = Math.max(c, y0 - (e.y + z[1] - z[2])); d = Math.max(d, e.y + z[1] + z[2] - y1); }); e.x += a - b; e.y += c - d; }; };
   X.halo = function(ctx){ return D.dk(ctx) ? D.N.card : "rgba(255,255,255,.95)"; };   /* liseré à la couleur de la carte, clair ou nuit */
+  /* téléphone étroit : sous 335 px, on dessine pour une largeur de 335 px et on réduit l'ensemble (hauteur et position du doigt comprises) */
+  X.phone = function(k, c, h){ var LW = 335, rs = c.resize, pt = c.pointer; c.k = 1;
+    c.resize = function(){ var f = k._draw, z; k._draw = null; rs(); c.k = 1; if (c.W < LW){ c.k = c.W / LW; z = c.cv.width / LW; c.W = LW; c.H = h; c.ctx.setTransform(z, 0, 0, z, 0, 0); } k._draw = f; if (f) f(); };
+    c.pointer = function(fn){ pt(function(t, p){ fn(t, c.k === 1 || SFA.studio ? p : {x:p.x / c.k, y:p.y / c.k}); }); };   /* en studio, le kit rend déjà des positions dans le repère du dessin */
+    D.adapt(c, function(w){ return w < LW ? Math.round(h * w / LW) : h; }); };
+  /* place du téléphone : 0 à 366 px de canevas (écran de 420 px), 1 à 335 px (écran de 390 px et moins) */
+  X.nar = function(W){ return D.clamp((366 - W) / 31, 0, 1); };
   /* bandeau du haut : grande valeur (segments colorés), phrase (de la plus longue à la plus courte), pastille à droite ; renvoie le y suivant */
   X.head = function(ctx, W, big, small, chip, o){ o = o || {};
     var mob = W < 420, hh = 72, s = mob ? 23 : 27; if (typeof big === "string") big = [[big]];
@@ -191,8 +198,8 @@ window.UCD = window.UCD || (function(){
     D.T(ctx, t, 24, 10 + hh * 0.76, {s:ss, w:sw, a:"left", c:o.sc || D.MUT});
     return 10 + hh + 8;
   };
-  /* titre d'étape en haut d'une scène (deux lignes au plus) */
-  X.step = function(ctx, t, x, y, mw, c, s){ s = s || 16; while (s > 14 && D.tw(ctx, t, s, 800) > mw) s -= 0.5; var L = [t];
+  /* titre d'étape en haut d'une scène (t : texte, ou variantes de la plus longue à la plus courte ; deux lignes au plus) */
+  X.step = function(ctx, t, x, y, mw, c, s){ s = s || 16; if (Array.isArray(t)) t = X.pick(ctx, t, Math.min(s, 14), 800, mw); while (s > 14 && D.tw(ctx, t, s, 800) > mw) s -= 0.5; var L = [t];
     if (D.tw(ctx, t, s, 800) > mw){ var w = t.split(" "), l = ""; while (w.length > 1 && D.tw(ctx, (l + " " + w[0]).trim(), s, 800) <= mw) l = (l + " " + w.shift()).trim(); L = [l, w.join(" ")]; }
     L.forEach(function(q, j){ D.T(ctx, q, x, y + j * (s + 4), {s:s, w:800, a:"left", c:c || D.INK, halo:X.halo(ctx), hw:5}); }); return y + (L.length - 1) * (s + 4) + s / 2; };
   /* ---- verrerie ---- */
@@ -247,7 +254,7 @@ window.UCD = window.UCD || (function(){
     a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
     ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; ctx.lineWidth = 1;
     D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; (o.xt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(a.X(t[0]), T); ctx.lineTo(a.X(t[0]), B); ctx.stroke(); }); (o.yt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(L, a.Y(t[0])); ctx.lineTo(R, a.Y(t[0])); ctx.stroke(); }); });
-    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 12, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 7, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
+    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 12, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
     D.line(ctx, [[L, T - 5], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4);
     if (o.yl) D.T(ctx, o.yl, o.ylx == null ? L - 26 : o.ylx, T - 16, {s:13, w:800, c:D.INK, a:"left"}); if (o.xl) D.T(ctx, o.xl, R, B + 27, {s:13, w:800, c:D.INK, a:"right"});
     return a; };
@@ -344,7 +351,7 @@ SFA.sim({
   aRetenir:"Après mélange, chaque quantité d’ions se retrouve dans le volume total : on recalcule les concentrations. Il y a précipitation si Q = [M]<sup>a</sup>[X]<sup>b</sup> &gt; K<sub>s</sub> ; à l’équilibre, Q est retombé exactement à K<sub>s</sub>.",
   piege:"Erreur classique : comparer Q à K<sub>s</sub> avec les concentrations AVANT mélange (il faut tenir compte de la dilution). Ne pas oublier non plus que, pour CaF₂, PbI₂ ou Mg(OH)₂, la concentration de l’anion est élevée au carré.",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var sel = k.select("Sel peu soluble", [["AgCl", "AgCl"], ["BaSO4", "BaSO₄"], ["CaF2", "CaF₂"], ["PbI2", "PbI₂"], ["MgOH2", "Mg(OH)₂"]], "PbI2", man);
     var p1 = k.slider("log₁₀ c(cation) avant mélange", -5, -1, 0.1, -2, "", man);
     var p2 = k.slider("log₁₀ c(anion) avant mélange", -5, -1, 0.1, -2, "", man);
@@ -382,9 +389,9 @@ SFA.sim({
       var mgv = end ? mg : eq(s, cA * V1 / vol, cB * v * V2 / vol) * vol * s.M, trouble = mgv > 0 ? D.clamp((Math.log10(Math.max(mgv, 1e-4)) + 2.6) / 4.4, 0.1, 1) * (1 - set) : 0;
       var CC = dk ? "#7fb2ff" : "#1a5fa8", CX = dk ? "#ffb35c" : "#c26a0c", RED = D.RED;
       c.clear(); D.bg(ctx, W, H, 24);
-      var ks2 = X.sci(s.Ks, 2), q2 = X.sci(QF, 2), fD = X.rd(X.rd(QF, 2) / s.Ks, 2), qt = Q <= 0 ? "0" : eg ? ks2 : X.sci(Q, 2), kst = s.n + " : K_s = " + ks2;
+      var ks2 = X.sci(s.Ks, 2), rap = QF / s.Ks, nf = rap < 10 ? 2 : rap < 1000 ? Math.floor(Math.log10(rap)) + 1 : 2, fD = X.rd(rap, nf), nq = X.fit(function(q){ return X.rd(X.rd(QF, q) / s.Ks, nf) === fD; }, 2, 5), q2 = X.sci(QF, prec ? nq : 2), qt = Q <= 0 ? "0" : eg ? ks2 : X.sci(Q, 2), kst = s.n + " : K_s = " + ks2, ftx = fD < 1000 ? X.fx(fD, rap < 10 ? 1 : 0) : X.fois(fD);   /* rapport calculé avant arrondi ; Q s'écrit avec assez de chiffres pour le redonner */
       var sy = X.head(ctx, W, eg ? [["Q = K_s = " + ks2, D.GREEN]] : [["Q = " + qt, D.INK], [over ? " > K_s" : " < K_s", over ? RED : D.GREEN]],
-        depot ? ["juste après mélange : " + q2 + ", " + X.fois(fD) + " fois K_s"] : end && prec ? (set > 0 ? [kst + " · le solide se forme, Q diminue", kst + " · Q diminue"] : [kst + " · Q vaut " + X.fois(fD) + " fois K_s", kst]) : end && pass ? [kst + " · Q l'a dépassé un moment", kst] : v > 0 && !end ? [kst + " · Q change pendant qu'on verse", kst] : [kst],
+        depot ? ["juste après mélange : " + q2 + ", " + ftx + " fois K_s"] : end && prec ? (set > 0 ? [kst + " · le solide se forme, Q diminue", kst + " · Q diminue"] : [kst + " · Q vaut " + ftx + " fois K_s", kst]) : end && pass ? [kst + " · Q l'a dépassé un moment", kst] : v > 0 && !end ? [kst + " · Q change pendant qu'on verse", kst] : [kst],
         depot ? {t:"solide : " + mgTxt(mg), c:RED} : end && !prec ? {t:"limpide", c:D.GREEN} : null);
       /* ---- scène : deux béchers de même contenance ---- */
       var sh = 370; D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
@@ -394,7 +401,7 @@ SFA.sim({
       var px0 = xL + bw, px1 = bx + 18, up = r < TL[3] ? X.u(r, TL[0], TL[1]) : 1 - X.u(r, TL[3] + 0.1, TL[4]), rem = f0 * (1 - v), aB = angBec(bw, bh, Math.max(0.004, rem));
       var back = r >= TL[3], tilt = aB * D.ease(back ? X.u(up, 0, 0.8) : X.u(up, 0.3, 1)), px = D.lerp(px0, px1, D.ease(X.u(up, 0.2, 1))), py = back ? by - 6 - 0.5 * bw * (1 - Math.sin(Math.min(tilt, Math.PI / 2))) : by - 16 * D.ease(up) - 46 * Math.sin(Math.PI * D.ease(up)) + 10 * D.ease(X.u(v, 0.55, 1));   /* le bécher descend en se vidant : vide et couché, il reste sous le titre */
       /* cadrage : au repos, les deux béchers en gros ; pendant le versement, le plan s'élargit ; le mélange fait, le receveur seul, agrandi au centre */
-      var z0 = mob ? 1.28 : 1.34, zi = 1 - D.ease(X.u(up, 0, 0.4)), zf = r < TL[3] ? 0 : D.ease(X.u(r, TL[3] + 0.3, TL[4])), z1 = r < TL[3] ? D.lerp(1, z0, zi) : D.lerp(1, 1.72, zf), ax = r < TL[3] ? bx + bw - bw * z1 / 2 : D.lerp(bx + bw / 2, W / 2, zf), fade = r < TL[3] ? 1 : 1 - X.u(r, TL[3] + 0.35, TL[4] - 0.2);
+      var z0 = mob ? Math.min(1.28, (W - 62) / (2 * bw)) : 1.34, zi = 1 - D.ease(X.u(up, 0, 0.4)), zf = r < TL[3] ? 0 : D.ease(X.u(r, TL[3] + 0.3, TL[4])), z1 = r < TL[3] ? D.lerp(1, z0, zi) : D.lerp(1, 1.72, zf), ax = r < TL[3] ? bx + bw - bw * z1 / 2 : D.lerp(bx + bw / 2, W / 2, zf), fade = r < TL[3] ? 1 : 1 - X.u(r, TL[3] + 0.35, TL[4] - 0.2);
       function zx(q){ return ax + (q - bx - bw / 2) * z1; } function zy(q){ return bench + (q - bench) * z1; }
       X.bench(ctx, 22, W - 22, bench + 1); D.shadow(ctx, ax, bench + 3, bw * 0.6 * z1, 6, 0.2); if (r < TL[3]) D.shadow(ctx, xL + bw * z0 / 2, bench + 3, bw * 0.6 * z0, 6, 0.2 * (1 - X.u(up, 0, 0.3)));
       /* bécher receveur : solution du cation, puis mélange */
@@ -421,7 +428,7 @@ SFA.sim({
       if (v <= 0 && up < 0.12){ ctx.save(); ctx.globalAlpha = 1 - up / 0.12; D.T(ctx, (mob ? "" : s.src2 + " : ") + s.an, xL + bw * z0 / 2, bench + 17, {s:14, w:800, c:CX}); D.T(ctx, X.fx(V2, 0) + " mL", xL + bw * z1 - 12, Math.max(zy(by) + 13, bench - (bh - 4) * f0 * z1 - 13), {s:15, w:800, c:D.INK, a:"right", halo:X.halo(ctx)}); ctx.restore(); }
       /* ---- calcul ---- */
       var gy = sy + sh + 8, gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh);
-      var n = X.fit(function(q){ return X.sci(Math.pow(X.rd(fM, q), s.a) * Math.pow(X.rd(fX, q), s.b), 2) === X.sci(QF, 2); }, 2, 6), fs = mob ? 13 : 15, L1, L2, L3, L4 = null, sc = X.sg;
+      var n = X.fit(function(q){ return X.sci(Math.pow(X.rd(fM, q), s.a) * Math.pow(X.rd(fX, q), s.b), prec ? nq : 2) === q2; }, 2, 7), fs = mob ? 13 : 15, L1, L2, L3, L4 = null, sc = X.sg;
       if (end){ L1 = [["[" + s.cat + "] = " + sc(cA, 2) + " × " + V1 + " ÷ " + V + " = "], [sc(fM, n), CC], [mob ? "" : " mol/L", CC]]; L2 = [["[" + s.an + "] = " + sc(cB, 2) + " × " + V2 + " ÷ " + V + " = "], [sc(fX, n), CX], [mob ? "" : " mol/L", CX]];
         var sy2 = "[" + s.cat + "][" + s.an + "]" + (s.b > 1 ? "²" : ""), op = sc(fM, n) + " × " + (s.b > 1 ? "(" + sc(fX, n) + ")²" : sc(fX, n)), rs = [[q2, prec ? RED : D.GREEN], [prec ? " > K_s" : " < K_s", prec ? RED : D.GREEN]];
         if (mob){ L3 = [["Au mélange : ", D.MUT], ["Q = " + sy2]]; L4 = [["= " + op + " = "]].concat(rs); } else L3 = [["Au mélange : ", D.MUT], ["Q = " + sy2 + " = " + op + " = "]].concat(rs); }
@@ -468,7 +475,7 @@ SFA.sim({
   aRetenir:"On néglige x devant c₀ seulement si x/c₀ &lt; 5 %. K<sub>p</sub> = K<sub>c</sub>·(RT)<sup>Δn</sup> avec R = 0,0821 L·atm/(mol·K) quand K<sub>c</sub> est en mol/L et K<sub>p</sub> en atm.",
   piege:"Approximer quand K<sub>c</sub> est grande ou c₀ petite : l’erreur devient énorme (x ne peut pas dépasser c₀). Oublier le facteur 2 de « 2x » dans K<sub>c</sub> = (2x)²/(c₀ − x).",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var ty = k.seg("Équilibre (gaz)", [["A2B", "A ⇌ 2 B"], ["ABC", "A ⇌ B + C"]], "A2B", man);
     var lc = k.slider("log₁₀ c₀ (mol/L)", -3, 0.5, 0.1, -1, "", man);
     var lk = k.slider("log₁₀ K<sub>c</sub>", -6, 1, 0.1, -3, "", man);
@@ -511,7 +518,7 @@ SFA.sim({
       var sh = 262; D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
       var msg = st.msg || (r < TL.r0 ? "On part de A seul : Q = 0" : !eqd ? "Q < K_c : A se transforme" : "Q = K_c : équilibre atteint");
       X.step(ctx, msg, 24, sy + 21, W - 46, eqd ? D.GREEN : D.INK, mob ? 15 : 17);
-      var vx = 24, vy = sy + 42, vw = mob ? 206 : D.clamp(W - 180, 292, 470), vh = sh - 42 - 46, fl = 12;
+      var vx = 24, vy = sy + 42, vw = mob ? Math.min(206, W - 136) : D.clamp(W - 180, 292, 470), vh = sh - 42 - 46, fl = 12;
       D.shadow(ctx, vx + vw / 2, vy + vh + 5, vw * 0.5, 6, 0.2);
       D.raw(ctx, function(){ D.rr(ctx, vx + 4, vy + 5, vw - 8, vh - 10, 10); ctx.fillStyle = D.lin(ctx, 0, vy, 0, vy + vh, dk ? [[0, "rgba(160,190,230,.20)"], [0.18, "rgba(160,190,230,.07)"], [0.8, "rgba(160,190,230,.07)"], [1, "rgba(160,190,230,.18)"]] : [[0, "#d5e2ef"], [0.18, "#f2f7fc"], [0.8, "#f2f7fc"], [1, "#d5e2ef"]]); ctx.fill(); ctx.strokeStyle = dk ? "#8a97aa" : "#5b6e86"; ctx.lineWidth = 2; ctx.stroke(); });
       /* 40 molécules A au départ ; celles qui ont réagi montrent leurs deux entités séparées ; à l'équilibre, elles se relaient */
@@ -598,7 +605,7 @@ SFA.sim({
   aRetenir:"Si l’anion est une base (OH⁻, CO₃²⁻, C₂O₄²⁻…), un acide le consomme et déplace l’équilibre de dissolution : la solubilité augmente quand le pH diminue. Cl⁻, base conjuguée d’un acide fort, ne capte pas H⁺ : la solubilité d’AgCl ne dépend pas du pH.",
   piege:"Modèle simplifié : pH imposé (solution tamponnée), solution diluée, activités égales aux concentrations, pas de complexes ; pour CaCO₃, le CO₂ dissous n’est pas supposé s’échapper.",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var sel = k.select("Sel", [["MgOH2", "Mg(OH)₂"], ["CaCO3", "CaCO₃"], ["CaC2O4", "CaC₂O₄ (oxalate de calcium)"], ["AgCl", "AgCl (témoin)"]], "CaC2O4", function(v){ stop(); ph.set(SPH[v].p0); });
     var ph = k.slider("pH imposé", 0, 14, 0.05, 7, "", stop);
     var demo = D.demo(k, function(){ st.t = 0; });
@@ -625,12 +632,12 @@ SFA.sim({
       var sy = X.head(ctx, W, [["s " + (big1 ? "> 1" : "= " + X.sg(s, 2)) + " mol/L", dis ? D.GREEN : D.INK]], [sub + sub2, "à pH " + X.fx(p, np) + sub2, sub], {t:dis ? "tout est dissous" : "solide : " + X.fx(mr, 0) + " mg", c:dis ? D.GREEN : D.ORANGE});
       /* ---- scène ---- */
       var sh = 304; D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
-      var bench = sy + sh - 38, bw = mob ? 150 : 200, bh = 152, ox = Math.max(0, (W - 472) / 2) * 0.55, bx = (mob ? 22 : 30) + ox, by = bench - bh, bcx = bx + bw / 2;
+      var bench = sy + sh - 38, nz0 = X.nar(W), bw = mob ? 150 - 10 * nz0 : 200, bh = 152, ox = Math.max(0, (W - 472) / 2) * 0.55, bx = (mob ? 22 : 30) + ox, by = bench - bh, bcx = bx + bw / 2;
       var acid = p < d.p0 - 0.024, basic = p > d.p0 + 0.024, msg = st.msg || (dis ? "Tout est dissous à pH " + X.fx(p, np) : d.k === "Cl" ? (acid ? "Cl⁻ ne capte pas H⁺ : AgCl reste au fond" : "AgCl : le pH ne change rien") : f > 0.12 ? "H⁺ capte " + d.an + " : le solide se dissout" : acid ? "À pH " + X.fx(p, np) + ", le solide tient encore" : basic && d.K1 ? "En milieu basique, " + d.n + " reste au fond" : d.n + " reste au fond");
       X.step(ctx, msg, 24, sy + 21, W - 46, dis ? D.GREEN : D.INK, mob ? 15 : 17);
       var acol = st.dir < 0 ? (dk ? "#ff8a7e" : "#c8372d") : (dk ? "#8fb6ff" : "#1a5fa8"), bx1 = bx + bw * (mob ? 0.29 : 0.26), btop = sy + 40, btip = by - 2, pour = st.mv > 0;
       X.burette(ctx, bx1, btop, btip, 0.35 + 0.5 * D.clamp(p / d.p0, 0, 1), D.rgba(acol, dk ? 0.5 : 0.35), pour);
-      var mw = mob ? 96 : 112, mx = bx + bw * (mob ? 0.42 : 0.42), my = sy + 38, mh = 62, ex = bx + bw * 0.8, dy1 = by + bh - 60;
+      var mw = mob ? 96 - 6 * nz0 : 112, mx = bx + bw * (mob ? 0.42 : 0.42), my = sy + 38, mh = 62, ex = bx + bw * 0.8, dy1 = by + bh - 60;
       D.shadow(ctx, bcx, bench + 3, bw * 0.55, 6, 0.2); X.bench(ctx, 22, W - 22, bench + 1);
       var ly = BKV.draw(ctx, D, bx, by, bw, bh, 0.72, X.LIQ(dk), {shadow:false, behind:function(yl){ X.electrode(ctx, ex, by - 10, yl, dy1); }, inside:function(yl){
         if (!dis) D.raw(ctx, function(){ ctx.fillStyle = D.rgba(d.sol, pour && f > 0.06 ? 0.2 : 0); ctx.fillRect(bx, yl, bw, by + bh - yl); });
@@ -644,13 +651,13 @@ SFA.sim({
       D.T(ctx, dis ? "limpide" : d.n + "(s)", bx + bw * 0.38, ly + 17, {s:15, w:800, c:D.INK, halo:X.halo(ctx), hw:5});
       D.T(ctx, "1,0 L", bx + bw * 0.5, by + 14, {s:12, w:700, c:D.MUT});
       /* loupe */
-      var lr = mob ? 74 : 84, lx = W - 10 - (mob ? 8 : 16) - lr - ox, lyC = sy + 42 + lr, NP = 6, nH = function(j){ if (d.k === "Cl") return 0; if (d.k === "OH") return p < 10.35 ? 1 : 0; var q = (j + 0.5) / NP; return q < al[2] ? 2 : q < al[2] + al[1] ? 1 : 0; }, fr = acid ? Math.round(D.clamp(2 + (d.p0 - p) * 0.5, 2, 5)) : 0;
+      var lr = mob ? 74 - 6 * nz0 : 84, lx = W - 10 - (mob ? 8 : 16) - lr - ox, lyC = sy + 42 + lr, NP = 6, nH = function(j){ if (d.k === "Cl") return 0; if (d.k === "OH") return p < 10.35 ? 1 : 0; var q = (j + 0.5) / NP; return q < al[2] ? 2 : q < al[2] + al[1] ? 1 : 0; }, fr = acid ? Math.round(D.clamp(2 + (d.p0 - p) * 0.5, 2, 5)) : 0;
       X.lens(ctx, lx, lyC, lr, function(){ surface(ctx, lx, lyC, lr, f, st.T, {cat:d.cc, ct:d.ct, mode:"ac", k:d.k, nh:nH, free:fr, mem:st.mem, st:st}); }, [bx + bw * 0.70, by + bh - (mob ? 46 : 34)], bx + bw);
       /* légende : seulement ce que la loupe montre à ce pH */
       var vu = [0, 0, 0], nd = 0; for (i = 0; i < NP; i++) if (NP * f - i - 0.1 > 0){ vu[nH(i)] = 1; nd++; } if (nd < NP) vu[0] = 1;
       var r8 = d.k === "Cl" ? 7.5 : d.k === "OH" ? 7.5 : mob ? 7.6 : 8.5, LG = [[d.cat, [[0, 0, 7, d.cc, d.ct, 11]], 8]]; if (fr) LG.push(["H⁺", hpP(5.5), 7]);
       if (vu[0]) LG.push([d.an, anionP(d.k, r8, 0), d.k === "Cl" ? 8 : d.k === "OH" ? 9 : mob ? 9.5 : 11]); if (vu[1]) LG.push([d.hb, anionP(d.k, r8, 1), d.k === "OH" ? 9 : mob ? 11.5 : 13]); if (vu[2]) LG.push([d.h2, anionP(d.k, r8, 2), 14]);
-      legende(ctx, LG, lx, lyC + lr + (mob ? 25 : 18), 2 * lr + (mob ? 6 : 10), mob ? 19 : 20, mob, mob ? 2 * lr - 6 : 0);
+      legende(ctx, LG, mob ? (bx + bw + W - 8) / 2 : lx, lyC + lr + (mob ? 25 : 18), mob ? W - bx - bw - 22 : 2 * lr + 10, mob ? 19 : 20, mob, mob ? 2 * lr - 6 : 0);
       var eq = d.k === "Cl" ? "AgCl(s) ⇌ Ag⁺ + Cl⁻" : d.k === "OH" ? (p < 10.35 ? "Mg(OH)₂(s) + 2 H⁺ ⇌ Mg²⁺ + 2 H₂O" : "Mg(OH)₂(s) ⇌ Mg²⁺ + 2 OH⁻") : p > -Math.log10(d.K2) ? d.n + "(s) ⇌ Ca²⁺ + " + d.an : p > -Math.log10(d.K1) ? d.n + "(s) + H⁺ ⇌ Ca²⁺ + " + d.hb : d.k === "CO3" ? "CaCO₃(s) + 2 H⁺ ⇌ Ca²⁺ + CO₂ + H₂O" : d.n + "(s) + 2 H⁺ ⇌ Ca²⁺ + " + d.h2;
       D.T(ctx, eq, W / 2, sy + sh - 17, {s:mob ? 14 : 16, w:800, c:D.INK});
       /* ---- formule et graphe ---- */
@@ -689,7 +696,7 @@ SFA.sim({
   aRetenir:"ln K = −ΔH°/(RT) + ΔS°/R, soit ln(K₂/K₁) = −(ΔH°/R)(1/T₂ − 1/T₁). ΔG° = −RT ln K. Chauffer favorise le sens endothermique (Le Chatelier).",
   piege:"ΔH° est en kJ/mol, R en J/(mol·K) : convertir. Utiliser des kelvins. Au premier instant, changer T ne modifie pas les concentrations, donc pas Q<sub>c</sub> : c’est K qui change, puis le système évolue jusqu’à ce que Q rejoigne la nouvelle valeur de K (un ajout de réactif, lui, change Q sans changer K).",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var R = 8.314, SY = {endo:[57.2, 175.8], exo:[-57.2, -175.8], libre:[-50, -150]};
     var sys = k.select("Réaction", [["endo", "N₂O₄ ⇌ 2 NO₂"], ["exo", "2 NO₂ ⇌ N₂O₄"], ["libre", "A ⇌ B, ΔH° et ΔS° au choix"]], "endo", function(v){ stop(); dh.set(SY[v][0]); ds.set(SY[v][1]); });
     var T = k.slider("Température du bain", 273, 373, 1, 298, "K", stop);
@@ -708,7 +715,7 @@ SFA.sim({
     var TD = 31.5;
     function drive(t){ var a = t < 17.5; if (sys.value !== (a ? "endo" : "exo")){ sys.set(a ? "endo" : "exo"); } dh.set(SY[sys.value][0]); ds.set(SY[sys.value][1]);
       var q = a ? 273 + 100 * X.u(t, 2.6, 9.6) : 373 - 100 * X.u(t, 20.3, 25.3); T.set(q); st.lo = a ? 273 : q; st.hi = a ? q : 373; st.slope = a ? X.u(t, 11, 11.6) : X.u(t, 26, 26.6); st.rev = a ? X.u(t, 9.7, 10) : X.u(t, 25.4, 25.7);
-      st.msg = a ? (t < 2.6 ? "On chauffe : K augmente ou diminue ?" : t < 9.6 ? "On chauffe : le ballon brunit" : "K augmente avec T : réaction endothermique") : t < 20.3 ? "Et la réaction inverse, si on refroidit ?" : t < 25.3 ? "On refroidit : le ballon pâlit" : "On refroidit et K augmente : exothermique"; }
+      st.msg = a ? (t < 2.6 ? "On chauffe : K augmente ou diminue ?" : t < 9.6 ? "On chauffe : le ballon brunit" : ["K augmente avec T : réaction endothermique", "K augmente avec T : endothermique"]) : t < 20.3 ? "Et la réaction inverse, si on refroidit ?" : t < 25.3 ? "On refroidit : le ballon pâlit" : "On refroidit et K augmente : exothermique"; }
     function render(){
       var ctx = c.ctx, W = c.W, H = c.H, mob = W < 420, dk = D.dk(ctx), t = Math.round(T.value), tr = T.value, H0 = dh.value, S0 = ds.value, L = lnK(t), K = Math.exp(L), gaz = sys.value !== "libre", i;
       var Kd = Math.exp(sys.value === "exo" ? -L : L), Kc = Kd / (0.08314 * t), c0 = 0.010, al = gaz ? 2 * Kc / (Kc + Math.sqrt(Kc * Kc + 16 * Kc * c0)) : K / (1 + K); if (!isFinite(al)) al = 1;   /* 4α²c₀/(1 − α) = Kc */
@@ -742,7 +749,7 @@ SFA.sim({
         if (tr > 345){ var bi = X.u(tr, 345, 370); for (i = 0; i < 26; i++){ if (X.hs(i, 9) > 0.25 + bi) continue; var bu = (st.T * (0.45 + 0.3 * X.hs(i, 7)) + X.hs(i, 8)) % 1, bxp = tx + 12 + X.hs(i, 6) * (tw - 24), byp = ty + th - 6 - bu * (th - 24); if (Math.hypot(bxp - fx, byp - fy) < fr + 5) continue; ctx.strokeStyle = dk ? "rgba(220,235,255,.6)" : "rgba(255,255,255,.95)"; ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bxp, byp, 1.6 + 2.4 * bu, 0, 6.2832); ctx.fill(); ctx.stroke(); } }
         ctx.strokeStyle = dk ? "#8a97aa" : "#5b6e86"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, ty + th - 7); ctx.quadraticCurveTo(tx, ty + th, tx + 7, ty + th); ctx.lineTo(tx + tw - 7, ty + th); ctx.quadraticCurveTo(tx + tw, ty + th, tx + tw, ty + th - 7); ctx.lineTo(tx + tw, ty); ctx.stroke(); });
       /* loupe : 8 molécules N₂O₄ ; une fraction α est rompue en deux NO₂ bien séparés (liaison N–N dessinée tant qu'elle tient) */
-      var lr = mob ? 62 : 72, lx = W - 10 - (mob ? 8 : 18) - lr - ox, ly = sy + 46 + lr, q1 = lr * 0.056, rN = q1 * 2.7, dN = q1 * 3.6;
+      var nz0 = X.nar(W), lr = mob ? 62 - 8 * nz0 : 72, lx = W - 10 - (mob ? 8 : 18) - lr - ox, ly = sy + 46 + lr, q1 = lr * 0.056, rN = q1 * 2.7, dN = q1 * 3.6;
       function no2(x, y, a, b){ if (b > 0.02) D.raw(ctx, function(){ ctx.fillStyle = "rgba(178,88,24," + (0.42 * b).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(x, y, rN + 1, 0, 6.2832); ctx.fill(); }); [-1, 1].forEach(function(z){ boule(ctx, x + Math.cos(a + z * 1.12) * q1 * 1.75, y + Math.sin(a + z * 1.12) * q1 * 1.75, q1 * 0.95, EC.O); }); boule(ctx, x, y, q1, EC.N); }
       X.lens(ctx, lx, ly, lr, function(){
         var P8 = [[-0.34, -0.64], [0.34, -0.64], [-0.47, -0.21], [0.47, -0.21], [-0.47, 0.21], [0.47, 0.21], [-0.34, 0.64], [0.34, 0.64]], ord = [2, 5, 0, 7, 3, 4, 1, 6], M = st.mem, M2 = {}, E = [], kr = 1 - Math.exp(-6 * st.dt);
@@ -755,11 +762,11 @@ SFA.sim({
         X.sep(E, 4, 30, X.inDisk(lx, ly, lr - 3));
         E.forEach(function(e){ M2[e.id] = [e.x, e.y]; if (e.k === 3) boule(ctx, e.x, e.y, lr * 0.105, e.col); else if (e.k === 2) no2(e.x, e.y, e.a, e.b); else { D.raw(ctx, function(){ ctx.lineCap = "round"; [[5, "#22344f"], [3, "#8fa6c8"]].forEach(function(z){ ctx.strokeStyle = z[1]; ctx.lineWidth = z[0] * lr / 72; ctx.globalAlpha = 1 - 2 * e.b; ctx.beginPath(); ctx.moveTo(e.x + e.c[0][0], e.y + e.c[0][1]); ctx.lineTo(e.x + e.c[1][0], e.y + e.c[1][1]); ctx.stroke(); }); ctx.globalAlpha = 1; }); no2(e.x + e.c[0][0], e.y + e.c[0][1], Math.PI + e.a, e.b); no2(e.x + e.c[1][0], e.y + e.c[1][1], e.a, e.b); } }); st.mem = M2; st.E = E;
       }, [fx + fr * 0.5, fy - fr * 0.2], [fx, fy, fr]);
-      var cy = ly + lr + 16;
+      var cy = ly + lr + 16, duo = W < 362;   /* téléphone étroit : légende sur deux lignes, à droite de la plaque */
       var a1 = gaz ? "N₂O₄ dissocié" : "part de B", a2 = al > 0.9995 ? "≈ 100 %" : al < 0.0005 ? "≈ 0 %" : X.sg(al * 100, 2) + " %";
       D.T(ctx, a1, lx, cy, {s:14, w:700, c:D.MUT}); D.T(ctx, a2, lx, cy + 22, {s:20, w:800, c:gaz ? (dk ? "#f0a060" : "#9a4a12") : D.ORANGE});
-      if (gaz){ var ly3 = cy + 48, e1 = lx - (mob ? 65 : 64), e2 = lx + (mob ? 9 : 14); D.line(ctx, [[e1 + 4, ly3], [e1 + 16, ly3]], dk ? "#c5d2e6" : "#4a5f80", 3); [-1, 1].forEach(function(sd){ [-1, 1].forEach(function(b){ boule(ctx, e1 + 10 + sd * 10, ly3 + b * 5.5, 3.6, EC.O); }); boule(ctx, e1 + 10 + sd * 6.5, ly3, 3.8, EC.N); }); D.T(ctx, "N₂O₄", e1 + 27, ly3, {s:13, w:700, a:"left"});
-        D.raw(ctx, function(){ ctx.fillStyle = "rgba(178,88,24,.42)"; ctx.beginPath(); ctx.arc(e2 + 9, ly3, 10.5, 0, 6.2832); ctx.fill(); }); boule(ctx, e2 + 3, ly3 + 4, 3.6, EC.O); boule(ctx, e2 + 15, ly3 + 4, 3.6, EC.O); boule(ctx, e2 + 9, ly3 - 1.5, 3.8, EC.N); D.T(ctx, "NO₂", e2 + 23, ly3, {s:13, w:700, a:"left"}); }
+      if (gaz){ var ly3 = cy + (duo ? 47 : 48), e1 = duo ? lx - 32 : lx - (mob ? 65 : 64), e2 = duo ? lx - 31 : lx + (mob ? 9 : 14); D.line(ctx, [[e1 + 4, ly3], [e1 + 16, ly3]], dk ? "#c5d2e6" : "#4a5f80", 3); [-1, 1].forEach(function(sd){ [-1, 1].forEach(function(b){ boule(ctx, e1 + 10 + sd * 10, ly3 + b * 5.5, 3.6, EC.O); }); boule(ctx, e1 + 10 + sd * 6.5, ly3, 3.8, EC.N); }); D.T(ctx, "N₂O₄", e1 + 27, ly3, {s:13, w:700, a:"left"}); if (duo) ly3 += 23;
+        D.raw(ctx, function(){ ctx.fillStyle = "rgba(178,88,24,.42)"; ctx.beginPath(); ctx.arc(e2 + 9, ly3, 10.5, 0, 6.2832); ctx.fill(); }); boule(ctx, e2 + 3, ly3 + 4, 3.6, EC.O); boule(ctx, e2 + 15, ly3 + 4, 3.6, EC.O); boule(ctx, e2 + 9, ly3 - 1.5, 3.8, EC.N); D.T(ctx, "NO₂", e2 + (duo ? 26 : 23), ly3, {s:13, w:700, a:"left"}); }
       else { boule(ctx, lx - 40, cy + 48, 6, "#2f6fc4"); D.T(ctx, "A", lx - 30, cy + 48, {s:14, w:800, a:"left"}); boule(ctx, lx + 18, cy + 48, 6, "#e0862a"); D.T(ctx, "B", lx + 28, cy + 48, {s:14, w:800, a:"left"}); }
       /* ---- graphe ln K = f(1/T) ---- */
       var gy = sy + sh + 8, gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh); var Lm = Math.max(Math.abs(lnK(273)), Math.abs(lnK(373))), ym = gaz ? 6 : [6, 10, 20, 40, 90].filter(function(v){ return v >= Lm; })[0] || 90, ys = {6:2, 10:5, 20:10, 40:20, 90:45}[ym], yt = []; for (i = -ym; i <= ym; i += ys) yt.push(i);
@@ -776,10 +783,10 @@ SFA.sim({
       /* lecture de la pente : Δ(ln K) et Δ(1/T) sur le triangle, puis ΔH° ; assez de chiffres pour que chaque opération redonne son résultat */
       var pe = -H0 * 1000 / R, n = X.fit(function(q){ return (Math.abs(X.rd(pe, q)) * R / 1000).toFixed(1) === Math.abs(H0).toFixed(1); }, 3, 7), fs = mob ? 13.5 : 16, pT = H0 === 0 ? "0" : X.sci(pe, n), dl = pe * 7e-4, nl = X.fit(function(q){ return X.rd(X.rd(dl, q) / 7e-4, n) === X.rd(pe, n); }, 3, 8);
       if (st.slope > 0 && H0 !== 0){ var tA = a.Y(f(2.9)), tB = a.Y(f(3.6)), sg = tB > tA ? 1 : -1, txA = a.X(2.9), tm = (tA + tB) / 2;   /* Δ(ln K) contre le trait vertical, Δ(1/T) contre le trait horizontal, hors du triangle : la courbe et ses points restent dégagés */
-        if (Math.abs(tB - tA) > 34 && tB > a.T + 19 && tB < a.B - 19 && tA > a.T - 2 && tA < a.B + 2){ ctx.save(); ctx.globalAlpha = st.slope; D.T(ctx, "Δ(ln K)", txA - 7, tm - 8, {s:13.5, w:800, a:"right", halo:X.halo(ctx), c:col}); D.T(ctx, "= " + X.sg(dl, nl), txA - 7, tm + 9, {s:13.5, w:800, a:"right", halo:X.halo(ctx), c:col}); D.T(ctx, "Δ(1/T) = 7,0·10⁻⁴ K⁻¹", txA + 4, tB + sg * 12, {s:13.5, w:800, a:"left", halo:X.halo(ctx)}); ctx.restore(); } }
+        if (Math.abs(tB - tA) > 34 && tB > a.T + 19 && tB < a.B - 19 && tA > a.T - 2 && tA < a.B + 2){ ctx.save(); ctx.globalAlpha = st.slope; D.T(ctx, "Δ(ln K)", txA - 7, tm - 8, {s:13.5 - 0.5 * nz0, w:800, a:"right", halo:X.halo(ctx), c:col}); D.T(ctx, "= " + X.sg(dl, nl), txA - 7, tm + 9, {s:13.5 - 0.5 * nz0, w:800, a:"right", halo:X.halo(ctx), c:col}); D.T(ctx, "Δ(1/T) = 7,0·10⁻⁴ K⁻¹", txA + 4, tB + sg * 12, {s:13.5, w:800, a:"left", halo:X.halo(ctx)}); ctx.restore(); } }
       ctx.save(); ctx.globalAlpha = st.slope;
       if (st.slope > 0){ X.seg(ctx, [["pente = −ΔH°\u202f/R = "], [pT + " K", col]], 24, gy + gh - 37, fs, "left");
-        var L2 = [[H0 === 0 ? "ΔH° = 0 : K ne dépend pas de T" : "ΔH° = " + (pe < 0 ? "" : "−") + (pe < 0 ? X.sci(-pe, n) : X.sci(pe, n)) + " × 8,314 = " + (H0 < 0 ? "−" : "") + X.sci(Math.abs(H0) * 1000, String(Math.round(Math.abs(H0) * 10)).length) + " J/mol = "], [H0 === 0 ? "" : sgn(H0, 1) + " kJ/mol", col]], z = fs; while (z > 11 && X.segW(ctx, L2, z) > W - 48) z -= 0.5; X.seg(ctx, L2, 24, gy + gh - 15, z, "left"); }
+        var L2 = [[H0 === 0 ? "ΔH° = 0 : K ne dépend pas de T" : "ΔH° = " + (pe < 0 ? "" : "−") + (pe < 0 ? X.sci(-pe, n) : X.sci(pe, n)) + " × 8,314 = " + (H0 < 0 ? "−" : "") + X.sci(Math.abs(H0) * 1000, String(Math.round(Math.abs(H0) * 10)).length) + " J/mol = "], [H0 === 0 ? "" : sgn(H0, 1) + " kJ/mol", col]], z = fs; if (H0 !== 0 && X.segW(ctx, L2, 11.5) > W - 50) L2 = [["ΔH° = " + (pe < 0 ? X.sci(-pe, n) : "−" + X.sci(pe, n)) + " × 8,314 J/mol = "], L2[1]]; while (z > 11 && X.segW(ctx, L2, z) > W - 50) z -= 0.5; X.seg(ctx, L2, 24, gy + gh - 15, z, "left"); }
       ctx.restore(); if (st.slope <= 0) D.T(ctx, "ln K = −ΔH°\u202f/(RT) + ΔS°\u202f/R", 24, gy + gh - 26, {s:fs, w:800, c:D.MUT, a:"left"});
       /* ---- lectures ---- */
       ro.set(0, X.htm(kT)); ro.set(1, sgn(dG, 1) + " kJ/mol"); ro.set(2, X.htm(X.sg(Math.exp(lnK(298)), 2))); ro.set(3, st.slope > 0 ? X.htm(pT) + " K" : "—");
@@ -807,7 +814,7 @@ SFA.sim({
   aRetenir:"AgX(s) + 2 NH₃ ⇌ [Ag(NH₃)₂]⁺ + X⁻ a pour constante K = K<sub>s</sub>·K<sub>f</sub>. Plus K<sub>s</sub> est petit, plus il faut de ligand (ou un ligand plus fort).",
   piege:"La solubilité totale est [Ag⁺] + [Ag(NH₃)₂⁺], pas seulement [Ag⁺]. L’ammoniac libre est inférieur à la concentration introduite : 2 NH₃ sont pris par complexe.",
   build:function(k, S){
-    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var c = k.canvas(620, {studio:true}); X.phone(k, c, 620);
     var sel = k.seg("Halogénure d’argent", [["AgCl", "AgCl"], ["AgBr", "AgBr"], ["AgI", "AgI"]], "AgCl", stop);
     var C = k.slider("c(NH₃) introduite", 0, 6, 0.05, 1, "mol/L", stop);
     var demo = D.demo(k, function(){ st.t = 0; });
@@ -834,7 +841,7 @@ SFA.sim({
       var sy = X.head(ctx, W, [["s = " + X.sg(r.s, 3) + " mol/L", dis ? D.GREEN : D.INK]], cn <= 0 ? ["solubilité " + h.d + " dans l'eau pure"] : dis ? ["solubilité " + h.d + " : ≈ " + X.fois(ratio) + " fois celle dans l'eau pure", "≈ " + X.fois(ratio) + " fois plus que dans l'eau pure"] : [X.sg(100 * f, 2) + " % du solide dissous, avec " + X.fx(cn, nC) + " mol/L de NH₃", X.sg(100 * f, 2) + " % du solide dissous"], {t:dis ? "tout est dissous" : "solide : " + X.fx(mr, 2) + " g", c:dis ? D.GREEN : D.ORANGE});
       /* ---- scène ---- */
       var sh = 304; D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
-      var bench = sy + sh - 38, bw = mob ? 146 : 194, bh = 152, ox = Math.max(0, (W - 472) / 2) * 0.55, bx = (mob ? 22 : 30) + ox, by = bench - bh, bcx = bx + bw / 2;
+      var bench = sy + sh - 38, nz0 = X.nar(W), bw = mob ? 146 - 8 * nz0 : 194, bh = 152, ox = Math.max(0, (W - 472) / 2) * 0.55, bx = (mob ? 22 : 30) + ox, by = bench - bh, bcx = bx + bw / 2;
       var msg = st.msg || (cn <= 0 ? h.n + " dans l'eau pure : à peine soluble" : dis ? "Tout est dissous : solution limpide" : f < 0.03 ? h.n + " reste au fond, même à " + X.fx(cn, nC) + " mol/L" : f < 0.2 && cn > 3 ? "Une partie seulement se dissout" : "NH₃ capte Ag⁺ : le solide se dissout");
       if (demo.on && !st.msg && h.k === "I" && cn < 5.9) msg = "On verse NH₃ sur AgI…";
       X.step(ctx, msg, 24, sy + 21, W - 46, dis ? D.GREEN : D.INK, mob ? 15 : 17);
@@ -854,11 +861,11 @@ SFA.sim({
       D.T(ctx, dis ? "limpide" : h.n + "(s)", bcx, ly + 17, {s:15, w:800, c:D.INK, halo:X.halo(ctx), hw:5});
       D.T(ctx, "100 mL", bx + bw - 10, by + 13, {s:12, w:700, c:D.MUT, a:"right"});
       /* loupe */
-      var lr = mob ? 74 : 86, lx = W - 10 - (mob ? 9 : 16) - lr - ox, lyC = sy + 46 + lr;
+      var lr = mob ? 74 - 6 * nz0 : 86, lx = W - 10 - (mob ? 9 : 16) - lr - ox, lyC = sy + 46 + lr;
       X.lens(ctx, lx, lyC, lr, function(){ surface(ctx, lx, lyC, lr, f, st.T, {cat:EC.Ag, mode:"lig", k:h.k, free:cn <= 0 ? 0 : Math.min(6, 2 + Math.round(cn)), mem:st.mem, st:st}); }, [bx + bw * 0.74, by + bh - 6 - D.lerp(mob ? 30 : 9, 43, Math.pow(1 - f, 0.8))], bx + bw);   /* la visée descend avec la surface du tas */
       /* légende de la loupe */
       var cx3 = nh3P(-12, 0, 5, 0).concat(nh3P(12, 0, 5, Math.PI), [[0, 0, 6.5, EC.Ag, "+", 11]]);
-      legende(ctx, [["Ag⁺", [[0, 0, 6.5, EC.Ag, "+", 11]], 7], [h.x, anionP(h.k, 7.5, 0), 8], ["NH₃", nh3P(0, 0, 5, Math.PI / 2), 8], ["[Ag(NH₃)₂]⁺", cx3, 22]], lx, lyC + lr + (mob ? 30 : 25), 2 * lr + 8, mob ? 20 : 21, mob, mob ? 2 * lr - 2 : 0);
+      legende(ctx, [["Ag⁺", [[0, 0, 6.5, EC.Ag, "+", 11]], 7], [h.x, anionP(h.k, 7.5, 0), 8], ["NH₃", nh3P(0, 0, 5, Math.PI / 2), 8], ["[Ag(NH₃)₂]⁺", cx3, 22]].slice(0, cn > 0 ? 4 : 2), lx, lyC + lr + (mob ? 30 : 25), 2 * lr + 8, mob ? 20 : 21, mob, mob ? 2 * lr - 2 : 0);
       D.T(ctx, h.n + "(s) + 2 NH₃ ⇌ [Ag(NH₃)₂]⁺ + " + h.x, W / 2, sy + sh - 17, {s:mob ? 14 : 16, w:800, c:D.INK});
       /* ---- constante et graphe ---- */
       var gy = sy + sh + 8, gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh);

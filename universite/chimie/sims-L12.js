@@ -254,7 +254,7 @@ window.UCD = window.UCD || (function(){
     a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
     ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; ctx.lineWidth = 1;
     D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; (o.xt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(a.X(t[0]), T); ctx.lineTo(a.X(t[0]), B); ctx.stroke(); }); (o.yt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(L, a.Y(t[0])); ctx.lineTo(R, a.Y(t[0])); ctx.stroke(); }); });
-    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 12, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
+    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 13.5, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
     D.line(ctx, [[L, T - 5], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4);
     if (o.yl) D.T(ctx, o.yl, o.ylx == null ? L - 26 : o.ylx, T - 16, {s:13, w:800, c:D.INK, a:"left"}); if (o.xl) D.T(ctx, o.xl, R, B + 27, {s:13, w:800, c:D.INK, a:"right"});
     return a; };
@@ -413,10 +413,10 @@ SFA.sim({
       if (!CT) NM.forEach(function(q){ D.T(ctx, q[0], q[1], gy + 13, {s:nz, w:800, c:q[3] ? D.INK : D.MUT}); }); if (!CT && !NM.length) D.T(ctx, "Clique un flacon", W / 2, gy + 13, {s:13, w:700, c:D.MUT});
       for (i = 0; i <= 14; i++) D.T(ctx, String(i), X0(i), yb + 23, {s:mob ? 12 : 13, w:700, c:D.MUT});
       /* les trois domaines, écrits dans la barre, hors du curseur */
-      D.raw(ctx, function(){ function dom(t, P, c1){ for (var j = 0; j < P.length; j++) if (Math.abs(X0(P[j]) - xc) > D.tw(ctx, t, 13, 800) / 2 + 10 || j === P.length - 1){ D.T(ctx, t, X0(P[j]), yb + 0.5, {s:13, w:800, c:c1}); return; } } dom("acide", mob ? [1.2, 3.6] : [1, 3.2], "#ffffff"); dom("basique", mob ? [12.5, 10] : [12.9, 10.9], "#ffffff"); if (Math.abs(X0(neu) - xc) > 34) D.T(ctx, "neutre", X0(neu), yb + 0.5, {s:13, w:800, c:"#13233a"}); });
+      D.raw(ctx, function(){ /* première place où le curseur ne couvre pas le mot, à défaut la plus éloignée */ function dom(t, P, c1){ var b = null, bd = -1e9; P.some(function(q){ var z = q[1] || 13, d = Math.abs(X0(q[0] || q) - xc) - D.tw(ctx, t, z, 800) / 2 - 8; if (d > bd){ bd = d; b = [q[0] || q, z]; } return d >= 0; }); D.T(ctx, t, X0(b[0]), yb + 0.5, {s:b[1], w:800, c:c1}); } dom("acide", mob ? [1.2, 3.6, 4] : [1, 3.2], "#ffffff"); dom("basique", mob ? [12.5, 10, [12.6, 12], [9.4, 12]] : [12.9, 10.9], "#ffffff"); if (Math.abs(X0(neu) - xc) > 34) D.T(ctx, "neutre", X0(neu), yb + 0.5, {s:13, w:800, c:"#13233a"}); });
       /* lignes [H₃O⁺] et [OH⁻] */
       [[yh, CH, function(e){ return -e; }], [yo, CO, function(e){ return pkw + e; }]].slice(0, noOH ? 1 : 2).forEach(function(q){ var yy = q[0]; D.line(ctx, [[gL, yy], [gR, yy]], q[1], 2);
-        for (var e = 0; e >= -14; e--){ var xx = X0(q[2](e)); if (xx < gL - 1 || xx > gR + 1) continue; D.line(ctx, [[xx, yy - 4], [xx, yy + 4]], q[1], 1.4); if (e % 2 === 0 && xx < W - 22 && xx > 22) D.T(ctx, e ? "10" + X.sup(e) : "1", xx, yy + 16, {s:12, w:600, c:D.MUT}); } });
+        for (var e = 0; e >= -14; e--){ var xx = X0(q[2](e)); if (xx < gL - 1 || xx > gR + 1) continue; D.line(ctx, [[xx, yy - 4], [xx, yy + 4]], q[1], 1.4); if (e % 2 === 0 && xx < W - 22 && xx > 22) D.T(ctx, e ? "10" + X.sup(e) : "1", xx, yy + 17.5, {s:12, w:600, c:D.MUT}); } });
       /* valeurs : corps fixe, placées dans l'intervalle libre le plus large */
       var xB = X0(pB), VAL = [[yh, CH, "[H₃O⁺] = ", h], [yo, CO, "[OH⁻] = ", oh]].map(function(q){ var tx = q[2] + X.sci(q[3], nd) + " mol/L", z = mob ? 15 : 18, wt = D.tw(ctx, tx, z, 800), xs = (cmp ? [Math.min(xc, xB), Math.max(xc, xB)] : [xc]), P = [[20, xs[0] - 13]].concat(xs.length > 1 ? [[xs[0] + 13, xs[1] - 13]] : [], [[xs[xs.length - 1] + 13, W - 20]]), b = P[0]; if (cmp && demo.on) b = P[2]; else P.forEach(function(v){ if (v[1] - v[0] > b[1] - b[0]) b = v; });
         var x1 = b[0] <= 20 ? b[1] - wt : b[0]; if (b[0] > 20 && b[1] < W - 20) x1 = (b[0] + b[1] - wt) / 2; x1 = D.clamp(x1, 20, W - 20 - wt); return {y:q[0] - 21, x:x1, w:wt, s:z, t:tx, c:q[1], yy:q[0]}; });
@@ -538,7 +538,7 @@ SFA.sim({
           var mx = (A[0] + B[0]) / 2, my2 = (A[1] + B[1]) / 2, P = function(q){ return [lx + (D.lerp(mx, q[0], e) + wx) * zz, ly + (D.lerp(my2, q[1], e) + wy) * zz]; }, a0 = i * 1.3;
           if (e < 0.4){ var px = lx + (mx + wx) * zz, py = ly + (my2 + wy) * zz; boule(ctx, px, py, 3 * zz, "#9aa6b5"); boule(ctx, px + Math.cos(a0) * 2.4 * zz, py + Math.sin(a0) * 2.4 * zz, 1.4 * zz, "#eef1f5"); }
           else { var p1 = P(A), p2 = P(B); boule(ctx, p1[0], p1[1], 2.45 * zz, "#2f6fc4"); boule(ctx, p2[0], p2[1], 2.45 * zz, "#d63a2f"); } } }, null);
-        var cxT = mob ? (fx + r + 14 + W - 22) / 2 : 222 + ox; ["100 molécules d'acide suivies,", cap2].forEach(function(l, q2){ D.T(ctx, l, cxT, ry + 8 + 2 * lr + (mob ? 26 : 14) + q2 * 16, {s:13, w:700, c:q2 ? D.INK : D.MUT}); });
+        var cxT = mob ? (fx + r + 14 + W - 22) / 2 : 222 + ox; ["100 molécules d'acide suivies,", cap2].forEach(function(l, q2){ D.T(ctx, l, cxT, ry + (mob ? 148 : 8 + 2 * lr + 14) + q2 * 16, {s:13, w:700, c:q2 ? D.INK : D.MUT}); });
         /* colonne de droite : nom, pH-mètre, α */
         var x0 = lx + lr + (mob ? 10 : 18), mw = W - 10 - (mob ? 10 : 20) - x0, nm = mob ? q[2] : q[2] + ", " + q[3], ns = 15; while (ns > 11 && D.tw(ctx, nm, ns, 800) > mw) ns -= 0.5;
         D.T(ctx, nm, x0, ry + 17, {s:ns, w:800, c:col, a:"left"}); if (mob) D.T(ctx, q[3], x0, ry + 33, {s:13, w:700, c:D.MUT, a:"left"});

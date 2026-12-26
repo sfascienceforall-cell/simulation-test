@@ -639,8 +639,8 @@ SFA.sim({
       function libre(){ var us = {}; L.forEach(function(d){ if (d.s < 2) us[d.p] = 1; }); for (var j = 0; j < PLACES.length; j++) if (!us[j]) return j; return 0; }
       if (Math.abs(h - st.hh) > tau.value * 0.75 + 0.01 || h < st.hh || st.dt === 0 || !st.play && !demo.on){ L.length = 0; for (i = 0; i < want; i++) L.push({p:i, s:1, u:1}); act = L.slice(); } st.hh = h;
       var um = 0.056; L.forEach(function(d){ if (d.s === 0) um = Math.min(um, d.u); }); for (i = act.length; i < want; i++){ um -= 0.056; L.push({p:libre(), s:0, u:um}); }
-      if (act.length > want){ for (i = act.length; i > want; i--){ var cand = L.filter(function(d){ return d.s === 1; }), d0 = cand[Math.floor(X.hs(st.id++, 11) * cand.length)] || L.filter(function(d){ return d.s < 2; })[0]; if (d0){ var ue = 0.09; L.forEach(function(d){ if (d.s === 2) ue = Math.min(ue, d.u); }); d0.s = 2; d0.u = Math.min(0, ue - 0.09); } } }
-      var sxE = bx - 26.5 * z - 7, syE = by + 60 * z, vit = Math.max(1, 1.9 / M.cy);
+      if (act.length > want){ for (i = act.length; i > want; i--){ var cand = L.filter(function(d){ return d.s === 1; }), d0 = cand[Math.floor(X.hs(st.id++, 11) * cand.length)] || L.filter(function(d){ return d.s < 2; })[0]; if (d0){ var ue = 0.045; L.forEach(function(d){ if (d.s === 2) ue = Math.min(ue, d.u); }); d0.s = 2; d0.u = Math.min(0, ue - 0.045); } } }
+      var sxE = bx - 26.5 * z - 7, syE = by + 60 * z, vit = Math.max(1, 1.9 / M.cy) * (demo.on && ch ? 1.35 : 1);
       st.X = L.filter(function(d){ d.u += st.dt * vit / (d.s === 0 ? 0.75 : 0.95); if (d.s === 0 && d.u >= 1) d.s = 1; return !(d.s === 2 && d.u >= 1); });
       st.X.forEach(function(d){ var g = PLACES[d.p], P = PX(g), wx = Math.sin(st.T * 1.2 + d.p * 2.1) * 1.8, wy = Math.cos(st.T + d.p * 1.7) * 1.8, a = 1, Q;
         if (d.s === 0){ if (d.u < 0) return; Q = [[sxE, syE], PX([-26, 60]), PX([-23.5, 46]), PX([-18, 36.5]), PX([-4, 36]), [P[0] + wx, P[1] + wy]]; Q = D.along(Q, Math.min(0.999, d.u)); }
@@ -767,7 +767,7 @@ SFA.sim({
         if (e.I){ u = Math.min(1, (e.ph - th - li / 2) * Tp / 0.3); hexa(ctx, D.lerp(w0[0] + 4, sx, D.ease(u)), D.lerp(w0[1], sY, D.ease(u)), rs, CI, Math.min(1, 0.3 + u), true); }
         if (e.A) tri(ctx, e.x + Rr * 0.93, e.y + Rr * 0.22, rs * 0.9);
         /* substrat qui arrive, produit qui repart */
-        if (e.tb < 0.5){ u = 1 - e.tb / 0.5; var p0 = e.sl != null ? wp(e.sl) : [w0[0] + Rr * 0.12, w0[1] - 3], ap = e.sl != null ? 1 : Math.min(1, u * 3); if (!e.S || th > 0.9){ var Q = u < 0.75 ? [D.lerp(p0[0], w0[0], D.ease(u / 0.75)), D.lerp(p0[1], w0[1], D.ease(u / 0.75))] : [D.lerp(w0[0], sx, (u - 0.75) / 0.25), D.lerp(w0[1], sY, (u - 0.75) / 0.25)]; if (!(e.S && u > 0.75)) hexa(ctx, Q[0], Q[1], rs, CS, ap); } }
+        if (e.tb < 0.5 && !(io > 0 && (e.I || e.S))){ u = 1 - e.tb / 0.5; var p0 = e.sl != null ? wp(e.sl) : [w0[0] + Rr * 0.12, w0[1] - 3], ap = e.sl != null ? 1 : Math.min(1, u * 3); if (!e.S || th > 0.9){ var Q = u < 0.75 ? [D.lerp(p0[0], w0[0], D.ease(u / 0.75)), D.lerp(p0[1], w0[1], D.ease(u / 0.75))] : [D.lerp(w0[0], sx, (u - 0.75) / 0.25), D.lerp(w0[1], sY, (u - 0.75) / 0.25)]; if (!(e.S && u > 0.75)) hexa(ctx, Q[0], Q[1], rs, CS, ap); } }
         var ts = e.S ? 9 : e.ts; if (ts < 0.9){ u = ts / 0.9; var uo = 1 - Math.pow(1 - u, 2.4); hexa(ctx, sx - Rr * 0.78 * uo, sY - Rr * 1.2 * uo, rs, e.Ar ? CS : CP, 1 - Math.pow(u, 3)); } });
       /* légende */
       var ly = sy + sh - 16, lx = 24, fz = sm ? 11.5 : mob ? 12.5 : 14, LG = sm && I0 ? [["enzyme", 0], ["S", 1], ["P", 2], ["inhibiteur I", 3]] : [["enzyme", 0], ["substrat S", 1], ["produit P", 2]]; if (I0 && !sm) LG.push(["inhibiteur I", 3]); var tw = LG.reduce(function(m, g){ return m + D.tw(ctx, g[0], fz, 700) + 20; }, 0), gp = Math.max(4, Math.min(24, (W - 48 - tw) / Math.max(1, LG.length - 1)));

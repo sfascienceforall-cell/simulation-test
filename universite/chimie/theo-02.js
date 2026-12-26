@@ -118,6 +118,6 @@ SFA.figs("c02",[
  function(p){var y=H*.5,q=uh_e(p,0,.6),x=[W*.26,W*.44,W*.62,W*.82];uh_bd(x[0],y+10,x[1],y-16,2,INK,2.6);uh_bd(x[1],y-16,x[2],y+10,1,INK,2.8);uh_bd(x[2],y+10,x[2],y-48,2,INK,2.6);uh_bd(x[2],y+10,x[3],y-16,1,INK,2.8);
   uh_atom(x[0],y+10,'CH₂',GREEN,17);uh_atom(x[1],y-16,'CH',INK,15);uh_atom(x[2],y+10,'C',INK,14);uh_atom(x[2],y-58,'O',RED,14);uh_atom(x[3],y-16,'NH₂',BLUE_D,17);
   [x[0],x[1],x[2],x[3]].forEach(function(xx,i){uh_al(.9);TB('sp²',xx,y+60,GREY,14);ctx.globalAlpha=1;});
-  if(q>0){uh_al(q);uh_tag('δ+',x[0],y-40,DRED,18);TB('RS⁻',W*.05,y+66,DRED,16,'left');A(W*.1,y+52,x[0]-W*.1-22,-34,DRED,'',2.6);TB('thiol de cystéine',W*.05,y+88,DRED,13,'left');ctx.globalAlpha=1;}
+  if(q>0){uh_al(q);uh_tag('δ+',x[0],y-40,BLUE_D,18);TB('RS⁻',W*.05,y+66,DRED,16,'left');A(W*.1,y+52,x[0]-W*.1-22,-34,DRED,'',2.6);TB('thiol de cystéine',W*.05,y+88,DRED,13,'left');ctx.globalAlpha=1;}
   TB('CH₂=CH–C(=O)–NH₂',W*.5,H*.14,BLUE_D,18);uh_al(q);TB('9 σ + 2 π · tout plan',W*.5,H*.93,ORANGE,16);ctx.globalAlpha=1;}
 ]);

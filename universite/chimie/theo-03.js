@@ -49,14 +49,14 @@ SFA.figs("c03",[
   
   uh_al(q);TB('≈ 92°',cx,cy+80,DRED,19);TB('AX₂E₂',W*.82,H*.3,BLUE_D,28);TB('coudée',W*.82,H*.46,INK,18);TB('4 domaines : 2 liaisons',W*.82,H*.62,GREY,13);TB('+ 2 doublets libres',W*.82,H*.72,GREY,13);ctx.globalAlpha=1;TB('H₂S',W*.1,H*.14,BLUE_D,22);},
  /* 1 NH4+ / BF4- */
- function(p){var q=uh_e(p,0,.6);[[W*.27,'N','H','NH₄⁺',BLUE_D,'+1'],[W*.73,'B','F','BF₄⁻',GREEN,'−1']].forEach(function(o,i){c3_sh(o[0],H*.46,62,[45,135,225,315],[],o[1],o[2],i?13:12);TB(o[3],o[0],H*.1+4,o[4],20);uh_al(q);tag('FC = '+o[5],o[0],H*.9,i?DGREEN:DRED,20);ctx.globalAlpha=1;});
+ function(p){var q=uh_e(p,0,.6);[[W*.27,'N','H','NH₄⁺',BLUE_D,'+1'],[W*.73,'B','F','BF₄⁻',GREEN,'−1']].forEach(function(o,i){c3_sh(o[0],H*.46,62,[45,135,225,315],[],o[1],o[2],i?13:12);TB(o[3],o[0],H*.1+4,o[4],20);uh_al(q);tag('FC = '+o[5],o[0],H*.9,i?DRED:BLUE_D,20);ctx.globalAlpha=1;});
   uh_al(q);TB('5 − 0 − 4',W*.27,H*.8,GREY,14);TB('3 − 0 − 4',W*.73,H*.8,GREY,14);ctx.globalAlpha=1;},
  /* 2 NH3 */
  function(p){var cx=W*.4,cy=H*.5,q=uh_e(p,0,.6);uh_atom(cx,cy,'N',BLUE_D,18);[[-70,56],[-10,64],[66,50]].forEach(function(h){LN(cx,cy,cx+h[0],cy+h[1],INK,3);uh_atom(cx+h[0],cy+h[1],'H',GREY,13);});
   c2lp(cx,cy);function c2lp(x,y){ctx.save();ctx.beginPath();ctx.ellipse(x,y-40,13,24,0,0,7);ctx.fillStyle='#e6f1fb';ctx.fill();ctx.strokeStyle=BLUE;ctx.lineWidth=2;ctx.stroke();ctx.restore();DOT(x-4,y-44,2.6,BLUE);DOT(x+4,y-44,2.6,BLUE);}
   uh_al(q);TB('AX₃E',W*.8,H*.3,BLUE_D,28);TB('pyramidale',W*.8,H*.47,INK,19);TB('≈ 107°',W*.8,H*.63,DRED,19);ctx.globalAlpha=1;TB('NH₃',W*.1,H*.14,BLUE_D,22);},
  /* 3 HCl */
- function(p){var cy=H*.46,q=uh_e(p,0,.6),x1=W*.25,x2=W*.62;LN(x1,cy,x2,cy,INK,4);uh_atom(x1,cy,'H',GREY,20);uh_atom(x2,cy,'Cl',GREEN,24);TB('δ+',x1,cy-32,DRED,18);TB('δ−',x2,cy-38,BLUE_D,18);A(x1,cy+54,x2-x1,0,ORANGE,'',3.6);TB('μ = 1,11 D · d = 127,4 pm',W*.43,cy+84,INK,15);
+ function(p){var cy=H*.46,q=uh_e(p,0,.6),x1=W*.25,x2=W*.62;LN(x1,cy,x2,cy,INK,4);uh_atom(x1,cy,'H',GREY,20);uh_atom(x2,cy,'Cl',GREEN,24);TB('δ+',x1,cy-32,BLUE_D,18);TB('δ−',x2,cy-38,DRED,18);A(x1,cy+54,x2-x1,0,ORANGE,'',3.6);TB('μ = 1,11 D · d = 127,4 pm',W*.43,cy+84,INK,15);
   uh_al(q);uh_rr(W*.08,H*.8,W*.84,36,'#fff7ea',ORANGE,2);TB('δ = μ/(e·d) = 0,18 → 18 % ionique (Pauling 21 %)',W*.5,H*.8+24,ORANGE,15);ctx.globalAlpha=1;},
  /* 4 polaire/apolaire */
  function(p){var q=uh_e(p,0,.6),Ls=30,xs=[W*.1,W*.3,W*.5,W*.7,W*.9],y=H*.42,names=['CO₂','SO₂','SF₄','XeF₄','BF₃'],pol=[0,1,1,0,0];

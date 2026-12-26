@@ -3,6 +3,16 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
+## REPRENDRE ICI (arrêt du 26/12/2026, 18 h 30, demandé par Enzo)
+
+- **Tout l'état est écrit** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md` si la machine existe encore),
+  et `ETAT.md` dans `/home/claude/vague7/<lot>/` pour chaque lot. Ne rien rechercher à nouveau.
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 19 en ligne sur 45. Total refait : 141.
+- **À finir, dans cet ordre** : CD (ch. 6 + L12, 7 simulations, environ 1 h de contrôles) ; CF (ch. 8, 4, passer le vérificateur) ;
+  CE (ch. 7 + cryoscopie, 5, faire juger la version 2) ; CG (ch. 9, 5, finir la version 1) ; CH (ch. 10, 5, pas commencé, consigne prête).
+- **Code sauvegardé sur GitHub** : branches `v7-unif-CD`, `v7-unif-CE`, `v7-unif-CF`, `v7-unif-CG` ; sources et outils dans `sauvegarde-v7`
+  (à ne jamais fusionner dans `main` ; les cinq branches sont à supprimer quand la chimie BA1 sera en ligne).
+
 ## 1. Décisions d'Enzo en attente (ne rien changer avant sa réponse)
 
 - **Maths (26/11)** : noms des nouveaux chapitres c12 « Fondements : ensembles, preuves, nombres réels » et c13 « Suites et séries » ; titre de `ma-integrale-impropre` (proposé : « Une surface infinie peut avoir une aire finie »).
@@ -245,3 +255,15 @@ Le plus récent est en haut de chaque section.
   ²⁰¹Tl, ¹³¹I et ¹⁷⁷Lu en jours), éthanamide (poids 0,75 au lieu de 0,65), C≡O proposé (113 pm, 1 072 kJ/mol), ⁴He (E_L = 28,296 MeV).
 - **Règle ajoutée pour les lots suivants** : contrôle automatique des textes à 360, 375, 390 et 393 px dès la version 1 (premier motif de refus au contrôle final).
 - Hors lot (règle 7) : « Mode défi » encore dans `universite/chimie/sims-L15.js`.
+
+### 26/12, 18 h 30 : chimie BA1, chapitres 3 et 4 en ligne, puis arrêt
+- **En ligne : lot CB (7)** : uc-c03-charge-formelle, uc-c03-moment-dipolaire, uc-c03-pourcentage-ionique, uc-c04-clausius-clapeyron, uc-c04-forces-ebullition,
+  uc-c04-tension-superficielle, uc-c04-types-solides. Et uc-c03-vsepr-3d : « Mode défi » retiré (règle 7), le reste inchangé.
+- Contrôles : quatre versions, 2 commentateurs, relecteur scientifique. Le vérificateur avait refusé 6 pages sur 8 (version 3) : liaison hydrogène fausse dans la loupe
+  de l'ébullition (O–H···H–O) et textes recouverts à 390 et 360 px. Corrigé en version 4 et recontrôlé par balayage (0 défaut à 360, 375, 390 et 393 px), par calcul
+  (liaisons hydrogène sur tout le cycle ; 9 910 opérations, 0 fausse) et par le chef sur captures. **Le vérificateur n'est pas repassé sur la version 4.**
+  `test_sims` : cours de chimie entier, 140 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces simulations. À l'ouverture : charge formelle sur SO₄²⁻ sans liaison double (avant : 2) ; % ionique sur H₂, curseur Δχ au lieu du
+  pourcentage supposé ; Clapeyron à 20 °C et 101,3 kPa (avant : 60 °C), T jusqu'à 133 °C pour l'eau et P_ext jusqu'à 300 kPa ; tension : r de 0,1 à 2 mm ; solides : NaCl en premier.
+- Couleurs du cours de chimie BA1 : + et δ+ en bleu, − et δ− en rouge, dans les simulations et dans la théorie des chapitres 2 et 3 (reste le chapitre 9, `theo-09.js` l. 40).
+- Limite connue : le cristal de sucre est un modèle simplifié (c'est écrit dans la page).

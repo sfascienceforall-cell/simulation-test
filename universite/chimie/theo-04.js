@@ -50,10 +50,12 @@ SFA.figs("c04",[
    if(k===1){var a=P(.5,.5,.5);DOT(a[0],a[1],7,RED);}if(k===2){[[.5,.5,0],[.5,.5,1],[.5,0,.5],[.5,1,.5],[0,.5,.5],[1,.5,.5]].forEach(function(v){var a=P(v[0],v[1],v[2]);DOT(a[0],a[1],6,GREEN);});}
    TB(names[k],x+s*.7,H*.12,BLUE_D,12);uh_al(q);TB(res[k],x+s*.6,y+36,DRED,13);TB(['1 atome','2 atomes','4 atomes'][k],x+s*.6,y+56,DRED,16);ctx.globalAlpha=1;});},
  /* 2 hydrures */
- function(p){var q=uh_e(p,0,.6),m=uh_ax(60,H-48,W-100,H-90,1.5,5.5,180,400,'période du chalcogène','T éb (K)');var d=[[2,373,'H₂O',BLUE],[3,213,'H₂S',GREY],[4,231.6,'H₂Se',GREY],[5,271,'H₂Te',GREY]];
-  [3,4,5].forEach(function(k,i){LN(m.X(d[i+1][0]),m.Y(d[i+1][1]),m.X(d[i+1][0]),m.Y(d[i+1][1]),GREY);if(i)LN(m.X(d[i][0]),m.Y(d[i][1]),m.X(d[i+1][0]),m.Y(d[i+1][1]),GREY,2);});
-  d.forEach(function(v){var x=m.X(v[0]),y=m.Y(v[1]);if(v[0]===2){uh_al(.35+.65*q);}DOT(x,y,7,v[3]===BLUE?ORANGE:BLUE);TB(v[2],x,y-14,INK,14);TB(Math.round(v[1])+' K',x,y+22,GREY,12);ctx.globalAlpha=1;});
-  uh_al(q);uh_tag('liaison hydrogène : +100 K',W*.55,H*.2,DRED,15);ctx.globalAlpha=1;},
+ function(p){var q=uh_e(p,0,.6),m=uh_ax(60,H-48,W-100,H-90,1.5,5.5,130,400,'période du chalcogène','T éb (K)');var d=[[2,373,'H₂O',BLUE],[3,213,'H₂S',GREY],[4,231.6,'H₂Se',GREY],[5,271,'H₂Te',GREY]];
+  /* sans liaison hydrogène, l'eau suivrait la famille : environ 180 K */
+  uh_al(q);LN(m.X(2),m.Y(180),m.X(3),m.Y(213),GREY,2,[5,5]);DOT(m.X(2),m.Y(180),7,GREY);DOT(m.X(2),m.Y(180),4.6,'#fff');TB('≈ 180 K attendus',m.X(2)-6,m.Y(180)+24,GREY,12,'left');ctx.globalAlpha=1;
+  [3,4,5].forEach(function(k,i){if(i)LN(m.X(d[i][0]),m.Y(d[i][1]),m.X(d[i+1][0]),m.Y(d[i+1][1]),GREY,2);});
+  uh_al(q);LN(m.X(2),m.Y(180)-9,m.X(2),m.Y(373)+30,DRED,2.6);LN(m.X(2)-5,m.Y(373)+38,m.X(2),m.Y(373)+29,DRED,2.6);LN(m.X(2)+5,m.Y(373)+38,m.X(2),m.Y(373)+29,DRED,2.6);TB('+193 K',m.X(2)+16,m.Y(318),DRED,17,'left');TB('liaisons hydrogène',m.X(2)+16,m.Y(318)+20,DRED,13,'left');ctx.globalAlpha=1;
+  d.forEach(function(v){var x=m.X(v[0]),y=m.Y(v[1]);if(v[0]===2){uh_al(.35+.65*q);}DOT(x,y,7,v[3]===BLUE?ORANGE:BLUE);TB(v[2],x,y-14,INK,14);TB(Math.round(v[1])+' K',x,y+22,GREY,12);ctx.globalAlpha=1;});},
  /* 3 pression de vapeur */
  function(p){var q=uh_e(p,0,.6),m=uh_ax(60,H-48,W-100,H-90,300,390,0,150,'T (K)','P (kPa)');uh_fn(m,c4_P,300,390,BLUE,3);[300,330,360,390].forEach(function(v){TB(v,m.X(v),H-32,GREY,11);});
   LN(m.X(300),m.Y(101.325),m.X(373.15),m.Y(101.325),GREY,1.2,[4,4]);DOT(m.X(373.15),m.Y(101.325),6,BLUE);TB('101,3 kPa · 100 °C',m.X(300)+6,m.Y(101.325)-8,GREY,13,'left');

@@ -494,8 +494,8 @@ SFA.sim({
       var xa = Math.sqrt(K * c0 / m), nb = A2 ? 2 : 1, frac = x / c0;
       /* chiffres de [A] = c₀ − x : pas plus que la soustraction n'en garde */
       function nA(q){ var a = X.rd(x, q), e = X.rd(c0 - a, 9); return e > 0 ? D.clamp(X.ex(e) - X.ex(a) + q, 0, q) : 0; }
-      /* 3 ou 4 chiffres sur x et sur x approché ; l'écart, à 1 chiffre, est celui des deux nombres affichés, et 3 chiffres ne suffisent que s'il coïncide avec l'écart exact */
-      var ec = (xa / x - 1) * 100; function e1(g){ return g < 0.095 ? 0 : X.rd(g, 1); } function ecT(g){ g = e1(g); return g === 0 ? (ec < 0.095 ? "< 0,1 %" : "≈ 0,1 %") : "+" + (g >= 10 ? X.th(g) : X.fx(g, g < 1 ? 1 : 0)) + " %"; }
+      /* 3 ou 4 chiffres sur x et sur x approché ; l'écart, à 2 chiffres (1 sous 1 %), est celui des deux nombres affichés, et 3 chiffres ne suffisent que s'il coïncide avec l'écart exact */
+      var ec = (xa / x - 1) * 100; function e1(g){ return g < 0.095 ? 0 : X.rd(g, g < 0.95 ? 1 : 2); } function ecT(g){ g = e1(g); return g === 0 ? (ec < 0.095 ? "< 0,1 %" : "≈ 0,1 %") : "+" + (g >= 10 ? X.th(g) : X.fx(g, 1)) + " %"; }
       function gq(q){ return (X.rd(xa, q) / X.rd(x, q) - 1) * 100; }
       function bonK(q){ var a = X.rd(x, q), b = X.rd(nb * a, q), z = nA(q); for (; z > 0; z--) if (X.rd(c0 - a, z) === X.rd(c0 - x, z) && X.sci(b * b / X.rd(c0 - a, z), 2) === X.sci(K, 2)) return z; return 0; }   /* nombre de chiffres de [A] pour lequel l'opération écrite redonne K_c */
       n = bonK(3) && (xa >= c0 || e1(gq(3)) === e1(ec)) ? 3 : bonK(4) ? 4 : bonK(3) ? 3 : 4;

@@ -211,3 +211,16 @@ Le plus récent est en haut de chaque section.
   tube-en-u). Version 1 écrite dans ../sim-v7-PA (branche locale v7-unif-PA, pas poussée), captures /home/claude/vague7/PA/v1 ; elle n'est passée devant
   aucun contrôle. Ensuite chimie BA1 par chapitres (1-2, 3-4, 5, 6, 7-8, 9, 10), maths, statistique, biologie.
 - Petits défauts notés, non bloquants : ébullition Terminale (un trait du thermomètre passe sur « alcool »), sonde devant « 1266 mL » (Q = m·c·ΔT, 420 px).
+
+### 26/12 : vague 7 (université), lot physique en ligne
+- **En ligne : physique BA1, lot PA (6)** : analyse-dimensionnelle, projections-axes, vecteurs, venturi-aspiration, Doppler, tube-en-u.
+  Trois versions, 2 commentateurs, relecteur scientifique, vérificateur (5 pages « publiables », analyse-dimensionnelle refusée : dimensions
+  cachées sous 420 px). Le chef a corrigé ce défaut et trois petits, puis les a recontrôlés sur captures à 360, 390, 420, 538 et 1280 px
+  (pas de second passage du vérificateur). `test_sims` : 6 pages, 0 problème. Il ne reste aucune simulation « à refaire » en physique BA1. Total refait : 122.
+- **Vidéos à refaire** si elles montrent : analyse-dimensionnelle (démo à l'ouverture, exposants α β γ), projections-axes (s'ouvre sur le plan incliné,
+  40 kg et 25°, au lieu des axes libres, 60 N et 35°), vecteurs (produit scalaire depuis 0°, 3D limitée à ± 3), venturi (l'air part de 0),
+  Doppler (la source roule : v_s = 170 m/s, v = 340 m/s, f = 500 Hz ; micro et son ajoutés), tube-en-u (liquides et nombres nouveaux).
+- **Question pour Enzo** : d'où vient la photo des exercices 3 et 4 (tube en U, et `deux-cubes-immerges`, « Exercice 4 ») ? Si c'est un examen ou une
+  feuille de TP, règle 3 : tube-en-u a déjà des nombres écrits par SFA, `deux-cubes-immerges` serait à réécrire.
+- En cours, pas en ligne : chimie BA1 ch. 1-2 (CA), 3-4 (CB), 5 + L01 + L06 (CC), 6 + L12 (CD). Ensuite ch. 7 + L08, 8, 9, 10, puis maths, statistique, biologie.
+- Hors lot, à corriger : chimie Première, `exos-08.js` l. 41 (K ≈ 220 à 25 °C) ne s'accorde pas avec `exos-09.js` l. 55 (K_p = 0,148 bar, soit K ≈ 168).

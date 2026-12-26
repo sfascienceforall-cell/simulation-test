@@ -153,144 +153,357 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-grid"><main style="min-width:0">
 <div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Projections</span><span class="sfa-chip free">Gratuit</span></div><h1>Projeter une force sur deux axes</h1><p>Une force oblique se remplace par deux forces le long des axes. Tourne les axes, incline le plan ou tire la luge : les composantes suivent cos et sin de l’angle avec l’axe.</p></div>
 <section class="sfa-sim">
-
-<canvas id="cv" style="width:100%;height:62vh;min-height:500px;cursor:default" aria-label="Décomposer une force en deux composantes selon deux axes : axes libres, plan incliné, luge tirée par une corde"></canvas>
-
-<div class="fml" id="fml">Projeter, c’est remplacer une force par deux forces le long des axes, qui ont le même effet. Si α est l’angle entre la force et l’axe x : <b style="color:#185fa5">F<sub>x</sub> = F·cos α</b> et <b style="color:#a32d2d">F<sub>y</sub> = F·sin α</b>, avec le signe donné par le sens des axes. Le cos va toujours avec le côté <b>adjacent</b> à l’angle.</div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Une caisse posée sur un plan incliné : son poids est décomposé selon deux axes que l’on peut faire tourner. Deux autres situations : une force tirée sur un anneau avec des axes libres, et une luge tirée par une corde."></canvas>
 
 <div class="row">
   <span class="pill">Situation</span>
-  <button class="btn on" id="m1">Axes libres</button>
-  <button class="btn" id="m2">Plan incliné</button>
+  <button class="btn on" id="m2">Plan incliné</button>
+  <button class="btn" id="m1">Axes libres</button>
   <button class="btn" id="m3">Luge tirée par une corde</button>
+</div>
+<div class="row">
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="bAl">Aligner les axes sur la pente</button>
   <button class="btn" id="lab">Masquer les écritures</button>
 </div>
-<div class="row" id="rF">
-  <span class="pill" style="min-width:160px;color:#a32d2d" id="pF">F &nbsp;intensité</span>
-  <input type="range" id="sF" min="10" max="100" step="1" value="60" style="accent-color:#E24B4A;">
-  <span class="val" id="vF" style="color:#a32d2d"></span>
+<div class="row sl" id="rF">
+  <span class="pill" id="pF">m, &nbsp;masse de la caisse</span>
+  <input type="range" id="sF" min="5" max="80" step="1" value="40" style="accent-color:#13233a;">
+  <span class="val" id="vF"></span>
 </div>
-<div class="row" id="rA">
-  <span class="pill" style="min-width:160px;color:#9a5f0f" id="pA">α &nbsp;angle avec l’axe x</span>
-  <input type="range" id="sA" min="-180" max="180" step="1" value="35" style="accent-color:#BA7517;">
+<div class="row sl" id="rA">
+  <span class="pill" style="color:#9a5f0f" id="pA">β, &nbsp;angle du plan</span>
+  <input type="range" id="sA" min="5" max="60" step="1" value="25" style="accent-color:#BA7517;">
   <span class="val" id="vA" style="color:#9a5f0f"></span>
 </div>
-<div class="row" id="rR">
-  <span class="pill" style="min-width:160px;color:#534AB7" id="pR">axes tournés de</span>
-  <input type="range" id="sR" min="0" max="60" step="1" value="0" style="accent-color:#534AB7;">
+<div class="row sl" id="rR">
+  <span class="pill" style="color:#534AB7" id="pR">axes tournés de</span>
+  <input type="range" id="sR" min="0" max="60" step="1" value="25" style="accent-color:#534AB7;">
   <span class="val" id="vR" style="color:#534AB7"></span>
 </div>
-<div class="row"><span class="hint" id="hint">Astuce : attrape la pointe de la flèche rouge pour changer la force.</span></div>
+<div class="row"><span class="hint" id="hint"></span></div>
 
+<div class="fml" id="fml">Projeter, c’est remplacer une force par deux forces le long des axes, qui ont le même effet. Si α est l’angle entre la force et l’axe x : <b style="color:#185fa5">F<sub>x</sub> = F·cos α</b> et <b style="color:#a32d2d">F<sub>y</sub> = F·sin α</b>, avec le signe donné par le sens des axes. Le cos va toujours avec le côté <b>adjacent</b> à l’angle.</div>
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const INK='#2c3440',BLUE_D='#185fa5',RED='#E24B4A',RED_D='#a32d2d',OR='#BA7517',OR_D='#9a5f0f',VIO='#534AB7',GREY='#8a939c',AX='#c3c9d0';
-const FS='600 12px Mulish,system-ui,sans-serif',FB='800 14px Mulish,system-ui,sans-serif';
-const $=id=>document.getElementById(id),fr=(v,d)=>(Math.abs(v)<5e-10?0:v).toFixed(d).replace('.',',').replace(/^-/,'−'),D=Math.PI/180;
-let mode=1,F=60,al=35,rot=0,beta=25,m=40,noLab=false,drag=false,tip=null;
-let W=0,H=0,dpr=1;
-function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||800,h=Math.round(b.height)||500;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-function tag(t,x,y,col,font,al2){if(noLab)return;ctx.font=font||FS;ctx.textAlign=al2||'center';ctx.textBaseline='middle';{const w=ctx.measureText(t).width,A=al2||'center';const lo=A==='left'?4:A==='right'?w+4:w/2+4,hi=A==='left'?W-w-4:A==='right'?W-4:W-w/2-4;x=Math.max(lo,Math.min(hi,x));y=Math.max(9,Math.min(H-9,y));}ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
-function line(x1,y1,x2,y2,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);}
-function arrow(x1,y1,x2,y2,col,w){const L=Math.hypot(x2-x1,y2-y1);if(L<4)return;const a=Math.atan2(y2-y1,x2-x1),hl=Math.min(16,6+w*2.6);
-  line(x1,y1,x2-Math.cos(a)*hl*0.8,y2-Math.sin(a)*hl*0.8,col,w);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hl*Math.cos(a-0.38),y2-hl*Math.sin(a-0.38));ctx.lineTo(x2-hl*Math.cos(a+0.38),y2-hl*Math.sin(a+0.38));ctx.closePath();ctx.fill();}
-function arc(x,y,r,a0,a1,col,fill){/* angles mathématiques (y vers le haut) */ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.stroke();}
-/* décomposition générique : force (intensité Fm, direction phi) sur des axes (ux, uy) tournés de psi ; échelle k px/N */
-function decompose(O,Fm,phi,psi,k,labels,showAngle){
-  const ux={x:Math.cos(psi),y:Math.sin(psi)},uy={x:-Math.sin(psi),y:Math.cos(psi)},f={x:Fm*Math.cos(phi),y:Fm*Math.sin(phi)};
-  const fx=f.x*ux.x+f.y*ux.y,fy=f.x*uy.x+f.y*uy.y,S=v=>({x:O.x+v.x*k,y:O.y-v.y*k});
-  const A=S({x:fx*ux.x,y:fx*ux.y}),B=S({x:fy*uy.x,y:fy*uy.y}),T=S(f);
-  line(A.x,A.y,T.x,T.y,BLUE_D,1.3,[5,4]);line(B.x,B.y,T.x,T.y,RED_D,1.3,[5,4]);
-  arrow(O.x,O.y,A.x,A.y,BLUE_D,4);arrow(O.x,O.y,B.x,B.y,RED_D,4);arrow(O.x,O.y,T.x,T.y,INK,4.5);
-  if(showAngle){let da=phi-psi;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;arc(O.x,O.y,40,psi,psi+da,OR,'rgba(186,117,23,.16)');tag(labels.ang+' = '+Math.round(Math.abs(da)/D)+'°',O.x+56*Math.cos(psi+da/2),O.y-56*Math.sin(psi+da/2),OR_D,FB);}
-  tag(labels.x+' = '+fr(fx,1)+' N',(O.x+A.x)/2+uy.x*0+(fy>=0?0:0),(O.y+A.y)/2+(fy>=0?16:-16),BLUE_D,FB);
-  tag(labels.y+' = '+fr(fy,1)+' N',(O.x+B.x)/2+(fx>=0?-12:12),(O.y+B.y)/2,RED_D,FB,fx>=0?'right':'left');
-  tag(labels.f+' = '+fr(Fm,0)+' N',T.x+14,T.y-10,INK,FB,'left');
-  return{fx,fy,T};}
-function axes(O,psi,len,nx,ny){const ux={x:Math.cos(psi),y:Math.sin(psi)},uy={x:-Math.sin(psi),y:Math.cos(psi)};
-  arrow(O.x-ux.x*len*0.75,O.y+ux.y*len*0.75,O.x+ux.x*len,O.y-ux.y*len,VIO,1.6);arrow(O.x-uy.x*len*0.75,O.y+uy.y*len*0.75,O.x+uy.x*len,O.y-uy.y*len,VIO,1.6);
-  tag(nx,O.x+ux.x*(len+14),O.y-ux.y*(len+14),VIO,FB);tag(ny,O.x+uy.x*(len+14),O.y-uy.y*(len+14),VIO,FB);}
-function grid(){ctx.strokeStyle='#f0f2f5';ctx.lineWidth=1;for(let x=0;x<W;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
-/* ---------- situation 1 : axes libres ---------- */
-function m1(){grid();const O={x:W*0.46,y:H*0.56},k=Math.min(W,H)*0.0042,len=Math.min(W,H)*0.42;axes(O,rot*D,len,'x','y');
-  const r=decompose(O,F,al*D,rot*D,k,{x:'Fx',y:'Fy',f:'F',ang:'α'},true);tip=r.T;
-  ctx.fillStyle=RED;ctx.beginPath();ctx.arc(r.T.x,r.T.y,8,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
-  return r;}
-/* ---------- situation 2 : plan incliné ---------- */
-function crate(x,y,s,ang){ctx.save();ctx.translate(x,y);ctx.rotate(-ang);ctx.fillStyle='#c98f4f';ctx.strokeStyle='#7a4b1e';ctx.lineWidth=2;ctx.fillRect(-s/2,-s,s,s);ctx.strokeRect(-s/2,-s,s,s);
-  ctx.strokeStyle='#9a6431';ctx.lineWidth=1.5;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(-s/2,-s*i/4);ctx.lineTo(s/2,-s*i/4);ctx.stroke();}ctx.strokeStyle='#7a4b1e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-s/2+3,-3);ctx.lineTo(s/2-3,-s+3);ctx.stroke();ctx.restore();}
-function m2(){const b=beta*D,x0=W*0.08,x1=W*0.86,yb=H*0.88,ht=Math.min((x1-x0)*Math.tan(b),H*0.78);const xs=x1-ht/Math.tan(b);
-  ctx.fillStyle='#eef5fb';ctx.fillRect(0,0,W,H);ctx.fillStyle='#d9cdb6';ctx.fillRect(0,yb,W,H-yb);
-  ctx.fillStyle='#b9c4cf';ctx.beginPath();ctx.moveTo(xs,yb);ctx.lineTo(x1,yb);ctx.lineTo(x1,yb-ht);ctx.closePath();ctx.fill();ctx.strokeStyle='#5b6b7d';ctx.lineWidth=2;ctx.stroke();
-  // angle du plan à la base
-  arc(xs,yb,46,0,b,OR,'rgba(186,117,23,.2)');tag('β = '+beta+'°',xs+62,yb-14,OR_D,FB,'left');
-  // caisse au milieu de la pente (montante vers la droite)
-  const d=0.45*ht/Math.sin(b),cx=xs+d*Math.cos(b),cy=yb-d*Math.sin(b),s=Math.min(W,H)*0.13;crate(cx,cy,s,b);
-  const G={x:cx-Math.sin(b)*s/2,y:cy-Math.cos(b)*s/2};
-  // axes inclinés : x vers le haut de la pente, y perpendiculaire au plan vers l’extérieur
-  const psi=b,P=m*9.81,k=Math.min(W,H)*0.33/P;
-  axes(G,psi,Math.min(W,H)*0.36,'x (le long du plan)','y (⊥ au plan)');
-  const r=decompose(G,P,-Math.PI/2,psi,k,{x:'P∥',y:'P⊥',f:'P',ang:'angle'},false);
-  // angle entre P et l’axe −y = β
-  arc(G.x,G.y,48,-Math.PI/2,-Math.PI/2+b,OR,'rgba(186,117,23,.2)');tag('β',G.x+62*Math.cos(-Math.PI/2+b/2),G.y-62*Math.sin(-Math.PI/2+b/2),OR_D,FB);
-  return{fx:r.fx,fy:r.fy,P};}
-/* ---------- situation 3 : luge ---------- */
-function sled(x,y,w){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#8a1f1f';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(w/2-10,0);ctx.quadraticCurveTo(w/2+8,0,w/2+6,-16);ctx.stroke();
-  ctx.lineWidth=3;[-0.3,0.25].forEach(f=>{ctx.beginPath();ctx.moveTo(w*f,0);ctx.lineTo(w*f,-14);ctx.stroke();});ctx.fillStyle='#c0392b';ctx.fillRect(-w/2,-24,w-6,10);
-  const u=w/170;ctx.lineCap='round';ctx.lineJoin='round';
-  // jambes tendues vers l’avant (pantalon), bottes
-  ctx.strokeStyle='#34495e';ctx.lineWidth=13*u;ctx.beginPath();ctx.moveTo(-20*u,-30*u);ctx.lineTo(40*u,-30*u);ctx.lineTo(52*u,-34*u);ctx.stroke();
-  ctx.fillStyle='#5d4037';ctx.beginPath();ctx.ellipse(58*u,-36*u,9*u,7*u,-0.3,0,7);ctx.fill();
-  // tronc (anorak) légèrement penché vers l’arrière
-  ctx.fillStyle='#2f6fb0';ctx.beginPath();ctx.moveTo(-38*u,-26*u);ctx.lineTo(-6*u,-26*u);ctx.lineTo(-12*u,-74*u);ctx.quadraticCurveTo(-30*u,-84*u,-44*u,-70*u);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='#245a91';ctx.lineWidth=2*u;ctx.beginPath();ctx.moveTo(-26*u,-30*u);ctx.lineTo(-29*u,-70*u);ctx.stroke();
-  // bras qui tiennent la luge
-  ctx.strokeStyle='#2f6fb0';ctx.lineWidth=10*u;ctx.beginPath();ctx.moveTo(-18*u,-66*u);ctx.lineTo(6*u,-44*u);ctx.lineTo(18*u,-24*u);ctx.stroke();
-  ctx.fillStyle='#f1c9a5';ctx.beginPath();ctx.arc(19*u,-22*u,5*u,0,7);ctx.fill();
-  // tête, écharpe, bonnet à pompon
-  ctx.fillStyle='#f1c9a5';ctx.beginPath();ctx.arc(-24*u,-94*u,15*u,0,7);ctx.fill();
-  ctx.fillStyle='#e74c3c';ctx.fillRect(-38*u,-81*u,28*u,7*u);
-  ctx.beginPath();ctx.arc(-24*u,-98*u,15.5*u,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-40*u,-99*u,32*u,5*u);ctx.beginPath();ctx.arc(-24*u,-116*u,5*u,0,7);ctx.fill();
-  ctx.fillStyle='#2c3440';ctx.beginPath();ctx.arc(-17*u,-93*u,1.8*u,0,7);ctx.fill();ctx.strokeStyle='#b5651d';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.arc(-18*u,-88*u,4*u,0.2,1.2);ctx.stroke();
-  ctx.restore();ctx.lineCap='butt';}
-function m3(){const yb=H*0.74;ctx.fillStyle='#e9f1f8';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fbfdff';ctx.beginPath();ctx.moveTo(0,yb);for(let x=0;x<=W;x+=40)ctx.lineTo(x,yb+4*Math.sin(x/70));ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();ctx.strokeStyle='#c9d6e3';ctx.lineWidth=1.5;ctx.stroke();
-  const sx=W*0.3,w=Math.min(W*0.2,170);sled(sx,yb-6,w);const O={x:sx+w/2+6,y:yb-22};
-  const a=Math.max(0,Math.min(80,al))*D,k=Math.min(W,H)*0.006;
-  line(O.x,O.y,O.x+Math.cos(a)*W*0.6,O.y-Math.sin(a)*W*0.6,'#6b5b45',2);
-  axes(O,0,Math.max(Math.min(W,H)*0.3,F*Math.cos(Math.max(0,Math.min(80,al))*D)*Math.min(W,H)*0.006+60),'x (avance)','y (vertical)');
-  const r=decompose(O,F,a,0,k,{x:'Tx',y:'Ty',f:'T',ang:'α'},true);tip=r.T;
-  ctx.fillStyle=RED;ctx.beginPath();ctx.arc(r.T.x,r.T.y,8,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
-  return r;}
-let R={};
-function frame(){size();ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);R=mode===1?m1():mode===2?m2():m3();info();requestAnimationFrame(frame);}
-function info(){let h;
-  if(mode===1){const da=al-rot;h='Angle entre F et l’axe x : α = '+fr(al,0)+'° − '+fr(rot,0)+'° = <b>'+fr(da,0)+'°</b> ⇒ <b style="color:#185fa5">Fx = F·cos α = '+F+' × cos '+fr(da,0)+'° = '+fr(R.fx,1)+' N</b> · <b style="color:#a32d2d">Fy = F·sin α = '+fr(R.fy,1)+' N</b>. Vérification : Fx² + Fy² = '+fr(R.fx*R.fx+R.fy*R.fy,0)+' = F² = '+F*F+'.'+(rot?'<br>Les axes ont tourné : la force n’a pas changé, mais ses composantes oui. On choisit les axes qui simplifient le problème.':'');}
-  else if(mode===2){h='Poids P = m·g = '+m+' × 9,81 = <b>'+fr(R.P,0)+' N</b>, vertical. L’angle entre P et l’axe y (perpendiculaire au plan) vaut <b>β = '+beta+'°</b>, l’angle du plan (côtés perpendiculaires deux à deux). Donc <b style="color:#185fa5">P∥ = P·sin β = '+fr(R.P*Math.sin(beta*D),0)+' N</b> vers le bas de la pente et <b style="color:#a32d2d">P⊥ = P·cos β = '+fr(R.P*Math.cos(beta*D),0)+' N</b> qui presse sur le plan (la réaction normale vaut N = P·cos β). Sur les axes dessinés (x vers le haut de la pente, y vers l’extérieur), ces composantes valent '+fr(R.fx,0)+' N et '+fr(R.fy,0)+' N : le signe − dit qu’elles vont contre les axes. <br>Piège : ici le <b>sin</b> va avec l’axe x, parce que l’angle β est mesuré à partir de l’axe y.';}
-  else{const a=Math.max(0,Math.min(80,al)),P=m*9.81,ty=F*Math.sin(a*D);h='<b style="color:#185fa5">Tx = T·cos α = '+fr(F*Math.cos(a*D),1)+' N</b> fait avancer la luge · <b style="color:#a32d2d">Ty = T·sin α = '+fr(ty,1)+' N</b> la soulève un peu : la neige ne porte plus que N = m·g − T·sin α = '+fr(P,0)+' − '+fr(ty,0)+' = <b>'+fr(P-ty,0)+' N</b>, donc moins de frottement. Tirer vers le haut aide, mais une corde trop redressée fait perdre de l’avance (Tx diminue).';}
-  $('info').innerHTML=h;}
-function setMode(k){mode=k;['m1','m2','m3'].forEach((id,i)=>$(id).classList.toggle('on',i+1===k));
-  $('rR').style.display=k===1?'':'none';
-  if(k===2){$('pF').innerHTML='m &nbsp;masse de la caisse';$('sF').min=5;$('sF').max=80;$('sF').value=m;$('pA').innerHTML='β &nbsp;angle du plan';$('sA').min=5;$('sA').max=60;$('sA').value=beta;$('hint').textContent='Fais varier β : P∥ grandit, P⊥ diminue. À 0°, tout le poids presse sur le sol.';}
-  else{$('pF').innerHTML=k===3?'T &nbsp;traction de la corde':'F &nbsp;intensité';$('sF').min=10;$('sF').max=100;$('sF').value=F;$('pA').innerHTML=k===3?'α &nbsp;angle de la corde':'α &nbsp;angle avec l’horizontale';$('sA').min=k===3?0:-180;$('sA').max=k===3?80:180;if(k===3)al=Math.max(0,Math.min(80,al));$('sA').value=al;$('hint').textContent='Astuce : attrape la pointe de la flèche rouge pour changer la force.';}
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const g=9.81;
+/* réglages : axes libres (F, al, rot) ; plan incliné (m, beta, psi = angle dont les axes ont tourné) ; luge (Tc, ac) */
+const DEF={F:60,al:35,rot:0,m:40,beta:25,psi:25,Tc:60,ac:35};
+let BX=null,mode=2,s=Object.assign({},DEF),noLab=false,clock=0,G={},glisse=1,defile=0;
+/* luge : glisse-t-elle ? une seule règle, avec les nombres écrits dans le texte (m = 40 kg, μ = 0,10) */
+function luge(){const a=Math.round(s.ac)*DEG,T_=Math.round(s.Tc),tx=rd(T_*Math.cos(a),2),ty=rd(T_*Math.sin(a),2),N=rd(40*g-ty,2),f=rd(.1*N,2);return{tx,ty,N,f,ok:tx>f};}
+const wrap=a=>{while(a>180)a-=360;while(a<=-180)a+=360;return a;};
+design=w=>w<440?600:w<640?620:610;
+
+/* composantes d'une force de norme N et de direction phi sur des axes tournés de psi (angles en degrés) */
+const comp=(N,phi,psi)=>({x:N*Math.cos((phi-psi)*DEG),y:N*Math.sin((phi-psi)*DEG)});
+const aligned=()=>mode===2&&Math.abs(s.psi-s.beta)<.05;
+
+/* force O→T, composantes le long des axes, projetantes en pointillé, angle droit marqué */
+function decompose(O,N,phi,psi,k,L,o){o=o||{};
+  const c=comp(N,phi,psi),num=comp(N,Math.round(phi),Math.round(psi)),ux=[Math.cos(psi*DEG),-Math.sin(psi*DEG)],uy=[-Math.sin(psi*DEG),-Math.cos(psi*DEG)];
+  const A=[O[0]+c.x*k*ux[0],O[1]+c.x*k*ux[1]],B=[O[0]+c.y*k*uy[0],O[1]+c.y*k*uy[1]],E=[O[0]+N*k*Math.cos(phi*DEG),O[1]-N*k*Math.sin(phi*DEG)];
+  ctx.save();ctx.fillStyle=C.dk?'rgba(150,180,230,.07)':'rgba(26,95,168,.05)';ctx.beginPath();ctx.moveTo(...O);ctx.lineTo(...A);ctx.lineTo(...E);ctx.lineTo(...B);ctx.closePath();ctx.fill();ctx.restore();
+  line([A,E],C.blue,1.6,[5,5]);line([B,E],C.red,1.6,[5,5]);
+  if(Math.abs(c.x)*k>16&&Math.abs(c.y)*k>16){const q=8,sx=Math.sign(c.x),sy=Math.sign(c.y);[A,B].forEach((Q,i)=>{const e1=i?[ux[0]*sx,ux[1]*sx]:[uy[0]*sy,uy[1]*sy],e2=i?[-uy[0]*sy,-uy[1]*sy]:[-ux[0]*sx,-ux[1]*sx];line([[Q[0]+e1[0]*q,Q[1]+e1[1]*q],[Q[0]+(e1[0]+e2[0])*q,Q[1]+(e1[1]+e2[1])*q],[Q[0]+e2[0]*q,Q[1]+e2[1]*q]],i?C.red:C.blue,1.2);});}
+  /* une composante presque confondue avec la force est dessinée plus large, dessous : elle reste visible */
+  const wx=5+8*(1-clamp(Math.abs(c.y)*k/12,0,1)),wy=5+8*(1-clamp(Math.abs(c.x)*k/12,0,1));arrow(O[0],O[1],A[0],A[1],C.blue,wx,17.5+(wx-5)*1.9);arrow(O[0],O[1],B[0],B[1],C.red,wy,17.5+(wy-5)*1.9);arrow(O[0],O[1],E[0],E[1],C.ink,5.5);
+  LAB.seg(O[0],O[1],A[0],A[1]);LAB.seg(O[0],O[1],B[0],B[1]);LAB.seg(O[0],O[1],E[0],E[1],1.4);LAB.seg(A[0],A[1],E[0],E[1],.6);LAB.seg(B[0],B[1],E[0],E[1],.6);
+  return{c:num,A,B,E,ux,uy,g:c};}
+function axes(O,psi,lx,ly,nx,ny){const ux=[Math.cos(psi*DEG),-Math.sin(psi*DEG)],uy=[-Math.sin(psi*DEG),-Math.cos(psi*DEG)],X=[O[0]+ux[0]*lx,O[1]+ux[1]*lx],Y=[O[0]+uy[0]*ly,O[1]+uy[1]*ly];
+  const X0=[O[0]-ux[0]*lx*.8,O[1]-ux[1]*lx*.8],Y0=[O[0]-uy[0]*ly*.9,O[1]-uy[1]*ly*.9];
+  ctx.save();rr(BX.x+1,BX.y+1,BX.w-2,BX.h-2,11);ctx.clip();arrow(X0[0],X0[1],X[0],X[1],C.violet,1.8,10);arrow(Y0[0],Y0[1],Y[0],Y[1],C.violet,1.8,10);ctx.restore();LAB.seg(X0[0],X0[1],X[0],X[1],.5);LAB.seg(Y0[0],Y0[1],Y[0],Y[1],.5);return{X,Y,ux,uy};}
+const axLab=(A,nx,ny)=>{LAB.put('ax',nx,[[A.X[0]+A.ux[0]*20,A.X[1]+A.ux[1]*20,'center'],[A.X[0]+A.uy[0]*18,A.X[1]+A.uy[1]*18,'center']],{c:C.violet,s:16});LAB.put('ay',ny,[[A.Y[0]+A.uy[0]*14,A.Y[1]+A.uy[1]*14,'center'],[A.Y[0]+A.ux[0]*16,A.Y[1]+A.ux[1]*16,'center']],{c:C.violet,s:16});};
+/* places possibles autour du milieu d'une flèche P→Q */
+function around(P,Q,d){const mx=(P[0]+Q[0])/2,my=(P[1]+Q[1])/2,L=Math.hypot(Q[0]-P[0],Q[1]-P[1])||1,nx=-(Q[1]-P[1])/L,ny=(Q[0]-P[0])/L,ex=(Q[0]-P[0])/L,ey=(Q[1]-P[1])/L,o=[];
+  [[nx,ny],[-nx,-ny]].forEach(n=>{const al=n[0]>.35?'left':n[0]<-.35?'right':'center';o.push([mx+n[0]*d,my+n[1]*(d+4),al]);o.push([mx+ex*L*.3+n[0]*d,my+ey*L*.3+n[1]*(d+4),al]);});
+  o.push([Q[0]+ex*14,Q[1]+ey*14,ex>.35?'left':ex<-.35?'right':'center']);return o;}
+
+/* places à côté de la flèche O→Q, du côté opposé à la pointe E de la force : l'étiquette ne tombe jamais sur la force */
+function loin(O,Q,E,d){const L=Math.hypot(Q[0]-O[0],Q[1]-O[1])||1,ex=(Q[0]-O[0])/L,ey=(Q[1]-O[1])/L,k=ex*(E[1]-O[1])-ey*(E[0]-O[0]),sg=k>-1e-6?1:-1,nx=ey*sg,ny=-ex*sg,al=nx>.35?'left':nx<-.35?'right':'center';
+  return[.55,.75,.4,.9].map(f=>[O[0]+ex*L*f+nx*d,O[1]+ey*L*f+ny*(d+4),al]).concat([[Q[0]+ex*14+nx*8,Q[1]+ey*14,al]]);}
+/* ---------- plan incliné ---------- */
+/* masse écrite sur la caisse, par-dessus les axes */
+function masse(x,y,z,a,m){if(noLab)return;ctx.save();ctx.translate(x,y);ctx.rotate(-a);const t=fr(m,0)+' kg',f=clamp(z*.14,11,14);if(tw(t,f,800)<z*.46)T(t,z*.235,-z*.86,{s:f,w:800,c:'#4a2c0c',halo:'rgba(222,178,124,.95)'});else T(t,z*.5+7,-z*.88,{s:12.5,w:800,a:'left',halo:true});ctx.restore();}
+function crate(x,y,z,a){ctx.save();ctx.translate(x,y);ctx.rotate(-a);if(!C.dk){ctx.shadowColor='rgba(15,27,45,.25)';ctx.shadowBlur=8*ZOOM;ctx.shadowOffsetY=3*ZOOM;}
+  ctx.fillStyle=lin(-z/2,-z,z/2,0,[[0,'#e3b985'],[1,'#c08a4e']]);rr(-z/2,-z,z,z,4);ctx.fill();ctx.shadowColor='transparent';
+  ctx.strokeStyle='rgba(110,70,30,.35)';ctx.lineWidth=1.2;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(-z/2+z*.1,-z*i/4);ctx.lineTo(z/2-z*.1,-z*i/4);ctx.stroke();}
+  ctx.save();rr(-z/2,-z,z,z,4);ctx.clip();ctx.fillStyle='rgba(150,100,50,.55)';ctx.fillRect(-z/2,-z,z*.1,z);ctx.fillRect(z/2-z*.1,-z,z*.1,z);ctx.restore();ctx.strokeStyle='#8a5a2a';ctx.lineWidth=1.6;rr(-z/2+.8,-z+.8,z-1.6,z-1.6,4);ctx.stroke();ctx.restore();}
+function sceneSlope(B){
+  const b=s.beta*DEG,u=(s.beta-5)/55,wide=B.w>640,P=s.m*g;
+  const yb=B.y+B.h-(B.w<380?112:126),d=lerp(wide?330:B.w*.52,wide?138:B.w*.33,u),xs=B.x+lerp(wide?110:24,wide?290:B.w*.31,u),q0=wide?1.14:B.w<380?.95:1.12,z=76*q0*Math.pow(s.m/40,1/3);
+  /* sol, puis plan */
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();ctx.fillStyle=C.ground;ctx.fillRect(B.x,yb,B.w,B.y+B.h-yb);ctx.fillStyle=C.line;ctx.fillRect(B.x,yb,B.w,2);
+  const len=Math.min((B.x+B.w-16-xs)/Math.cos(b),d+(wide?250:125),(yb-B.y-24)/Math.sin(b)),xt=xs+len*Math.cos(b),yt=yb-len*Math.sin(b);
+  ctx.beginPath();ctx.moveTo(xs,yb);ctx.lineTo(xt,yb);ctx.lineTo(xt,yt);ctx.closePath();ctx.fillStyle=C.dk?lin(0,yt,0,yb,[[0,'#3b4d69'],[1,'#2a3a54']]):lin(0,yt,0,yb,[[0,'#dbe3ec'],[1,'#c4cfdb']]);ctx.fill();
+  line([[xs,yb],[xt,yt]],C.dk?'#8ba3c4':'#6b7f95',3.5);line([[xt,yt],[xt,yb]],C.line,1.6);ctx.restore();
+  const cx=xs+d*Math.cos(b),cy=yb-d*Math.sin(b);crate(cx,cy,z,b);
+  const O=[cx-Math.sin(b)*z/2,cy-Math.cos(b)*z/2],Lp=Math.min(158*q0*Math.pow(s.m/40,s.m>40?.22:.42),B.y+B.h-50-O[1]),k=Lp/P;
+  const cp=Math.max(.05,Math.cos(s.psi*DEG)),sp=Math.max(.05,Math.sin(s.psi*DEG)),lx=Math.min(162*q0,(B.x+B.w-36-O[0])/cp,(O[1]-B.y-34)/sp),ly=Math.min(122*q0,(O[1]-B.y-30)/cp,(O[0]-B.x-30)/sp),ax=axes(O,s.psi,lx,ly);
+  const R=decompose(O,P,-90,s.psi,k);
+  masse(cx,cy,z,b,s.m);
+  /* l'angle du plan, et le même entre P et l'axe perpendiculaire */
+  const al=aligned(),pu=al&&demo.on?.5+.5*Math.sin(clock*5):0,hl=st.hi;
+  arc(xs,yb,wide?58:46,0,b,C.orange,rgba(C.orange,.16+.25*hl*pu),2+1.4*hl*pu);
+  if(s.psi>1.5)arc(O[0],O[1],Math.min(48,Lp*.55),-Math.PI/2,-Math.PI/2+s.psi*DEG,al?C.orange:C.violet,rgba(al?C.orange:C.violet,.18+.25*hl*pu),2+1.4*hl*pu);
+  ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(O[0],O[1],4,0,TAU);ctx.fill();
+  G={kind:'slope',O,X:ax.X,top:[xt,yt],foot:[xs,yb],lx:Math.hypot(ax.X[0]-O[0],ax.X[1]-O[1])};
+  grip(ax.X[0],ax.X[1],C.violet);grip(xt,yt,C.orange);
+  LAB.seg(xs,yb,xt,yt,.7);LAB.block(cx-Math.sin(b)*z/2-z*.4,O[1]-z*.4,O[0]+z*.4,O[1]+z*.4);LAB.block(ax.X[0]-9,ax.X[1]-9,ax.X[0]+9,ax.X[1]+9);LAB.block(xt-9,yt-9,xt+9,yt+9);
+  if(noLab)return R;
+  const ns=B.w<380?12:14,y2=B.y+B.h-(s.m===40?17:33);T('seul le poids est dessiné ; la caisse est retenue',B.x+B.w/2,y2,{s:fit('seul le poids est dessiné ; la caisse est retenue',ns,700,B.w-24),w:700,c:C.mut});if(s.m!==40)T('flèches : échelle adaptée à la masse',B.x+B.w/2,y2+17,{s:ns-1,w:700,c:C.mut});LAB.block(B.x,y2-9,B.x+B.w,B.y+B.h);
+  axLab(ax,'x','y');
+  LAB.put('P','P̄',[[R.E[0]+10,R.E[1]-2,'left'],[R.E[0]-10,R.E[1]-2,'right'],[R.E[0],R.E[1]+14,'center']],{s:18});
+  const nx=al?'P_{∥}':'P_{x}',ny=al?'P_{⊥}':'P_{y}';
+  if(Math.abs(R.g.x)*k>9)LAB.put('Px',nx,loin(O,R.A,R.E,14),{c:C.blue,s:18});
+  if(Math.abs(R.g.y)*k>9)LAB.put('Py',ny,loin(O,R.B,R.E,14),{c:C.red,s:18});
+  const r0=wide?82:66;LAB.put('b1','β = '+fr(s.beta,0)+'°',[[xs+6,yb+17,'left'],[xs+r0*Math.cos(b/2),yb-Math.max(12,r0*Math.sin(b/2)),'left'],[xs-8,yb-13,'right']],{c:C.orange,s:16});
+  if(s.psi>6&&al){const a=(-90+s.psi/2)*DEG,rr0=Math.min(48,Lp*.55)+14;LAB.put('b2','β',[[O[0]+rr0*Math.cos(a),O[1]-rr0*Math.sin(a),'center'],[O[0]+(rr0+12)*Math.cos(a),O[1]-(rr0+12)*Math.sin(a),'center'],[O[0]-10,O[1]+rr0,'right']],{c:C.orange,s:16});}
+  return R;}
+/* ---------- axes libres : un anneau tiré par un câble ---------- */
+function sceneFree(B){
+  const O=[B.x+B.w*.46,B.y+B.h*.56],k=Math.min(B.w,B.h)*.0043,len=Math.min(B.w,B.h)*.44;
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();for(let x=O[0]%26;x<W;x+=26){ctx.moveTo(x,B.y);ctx.lineTo(x,B.y+B.h);}for(let y=B.y+(O[1]-B.y)%26;y<B.y+B.h;y+=26){ctx.moveTo(B.x,y);ctx.lineTo(B.x+B.w,y);}ctx.stroke();
+  const f=[Math.cos(s.al*DEG),-Math.sin(s.al*DEG)];line([[O[0]+f[0]*16,O[1]+f[1]*16],[O[0]+f[0]*900,O[1]+f[1]*900]],C.dk?'#7488a6':'#aab4c1',2.4);ctx.restore();
+  /* socle rond et anneau d'acier */
+  shadow(O[0]+3,O[1]+5,32,30,.22);ctx.fillStyle=rad(O[0]-8,O[1]-9,2,30,[[0,C.metal0],[1,C.metal1]]);ctx.beginPath();ctx.arc(O[0],O[1],25,0,TAU);ctx.fill();ctx.strokeStyle=C.line;ctx.lineWidth=1.2;ctx.stroke();
+  ctx.strokeStyle=C.dk?'#c9d6ea':'#6f7d8d';ctx.lineWidth=5;ctx.beginPath();ctx.arc(O[0],O[1],13,0,TAU);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(O[0],O[1],13.5,Math.PI*1.05,Math.PI*1.7);ctx.stroke();
+  const ax=axes(O,s.rot,len,len);const R=decompose(O,s.F,s.al,s.rot,k);
+  const da=wrap(s.al-s.rot),ra=Math.min(46,Math.max(26,s.F*k*.42));arc(O[0],O[1],ra,s.rot*DEG,(s.rot+da)*DEG,C.orange,rgba(C.orange,.16));LAB.arc(O[0],O[1],ra,s.rot*DEG,(s.rot+da)*DEG);
+  G={kind:'free',O,k,E:R.E,X:ax.X,lx:len};grip(R.E[0],R.E[1],C.ink);grip(ax.X[0],ax.X[1],C.violet);
+  LAB.block(R.E[0]-9,R.E[1]-9,R.E[0]+9,R.E[1]+9);LAB.block(ax.X[0]-9,ax.X[1]-9,ax.X[0]+9,ax.X[1]+9);LAB.block(O[0]-15,O[1]-15,O[0]+15,O[1]+15);
+  if(noLab)return R;axLab(ax,'x','y');
+  const e=[Math.cos(s.al*DEG),-Math.sin(s.al*DEG)];LAB.put('F','F̄',[[R.E[0]+e[0]*24,R.E[1]+e[1]*20,'center'],[R.E[0]-e[1]*20,R.E[1]+e[0]*20,'center'],[R.E[0]+e[1]*20,R.E[1]-e[0]*20,'center']],{s:18});
+  if(Math.abs(R.c.x)*k>9)LAB.put('Fx','F_{x}',around(O,R.A,16),{c:C.blue,s:18});if(Math.abs(R.c.y)*k>9)LAB.put('Fy','F_{y}',around(O,R.B,16),{c:C.red,s:18});
+  if(Math.abs(da)>5){const am=(s.rot+da/2)*DEG,r1=ra+17;LAB.put('al','α',[[O[0]+r1*Math.cos(am),O[1]-r1*Math.sin(am),'center'],[O[0]+(r1+12)*Math.cos(am),O[1]-(r1+12)*Math.sin(am),'center'],[O[0]+r1*Math.cos(am+.3),O[1]-r1*Math.sin(am+.3),'center'],[O[0]+r1*Math.cos(am-.3),O[1]-r1*Math.sin(am-.3),'center']],{c:C.orange,s:17});}
+  return R;}
+/* ---------- luge chargée, tirée par une corde ---------- */
+function sceneSled(B){
+  const yb=B.y+B.h*.76,w=Math.min(B.w*.36,210),sx=B.x+18+w/2,O=[sx+w/2+6,yb-24],k=Math.min((B.x+B.w-44-O[0])/108,(O[1]-B.y-46)/100),a=s.ac;
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();
+  ctx.fillStyle=C.dk?lin(0,B.y,0,yb,[[0,'#16243a'],[1,'#1d2f4b']]):lin(0,B.y,0,yb,[[0,'#ffffff'],[1,'#e8f0f8']]);ctx.fillRect(B.x,B.y,B.w,yb-B.y);
+  ctx.fillStyle=C.dk?lin(0,yb,0,B.y+B.h,[[0,'#40557a'],[1,'#2a3b58']]):lin(0,yb,0,B.y+B.h,[[0,'#f9fcff'],[1,'#dbe6f1']]);ctx.fillRect(B.x,yb,B.w,B.y+B.h-yb);ctx.fillStyle=C.dk?'#8fa9cf':'#b9cadc';ctx.fillRect(B.x,yb-1,B.w,2);
+  /* traces et repères de neige qui défilent : la luge avance */
+  const off=defile%62;ctx.strokeStyle=C.dk?'rgba(190,210,240,.35)':'rgba(120,150,185,.45)';ctx.lineWidth=2;ctx.lineCap='round';for(let i=-1;i<B.w/62+1;i++){const x=B.x+i*62-off;ctx.beginPath();ctx.moveTo(x+20,yb+14);ctx.lineTo(x+38,yb+14);ctx.moveTo(x+48,yb+30);ctx.lineTo(x+60,yb+30);ctx.stroke();}
+  line([[B.x,yb+4],[sx+w*.3,yb+4]],C.dk?'rgba(190,210,240,.35)':'rgba(120,150,185,.5)',2);ctx.restore();
+  /* luge en bois : patins, montants, lattes ; sac arrimé */
+  shadow(sx,yb+3,w*.55,7,.25);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  const wood=['#d9a566','#a8743a'];ctx.strokeStyle=wood[1];ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx-w/2,yb-3);ctx.lineTo(sx+w/2-16,yb-3);ctx.quadraticCurveTo(sx+w/2+6,yb-3,sx+w/2+5,yb-23);ctx.stroke();
+  ctx.lineWidth=4;[-.34,0,.28].forEach(f=>{ctx.beginPath();ctx.moveTo(sx+w*f,yb-4);ctx.lineTo(sx+w*f,yb-20);ctx.stroke();});
+  ctx.fillStyle=lin(0,yb-28,0,yb-19,[[0,wood[0]],[1,wood[1]]]);rr(sx-w/2+2,yb-28,w-4,9,3);ctx.fill();
+  const bx=sx-w*.42,bw=w*.72,bh=Math.min(62,w*.36),by=yb-28-bh;ctx.fillStyle=lin(bx,by,bx+bw,by+bh,[[0,'#6f93b8'],[1,'#3f6288']]);rr(bx,by,bw,bh,12);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx+12,by+5);ctx.lineTo(bx+bw-14,by+5);ctx.stroke();
+  ctx.strokeStyle='#2d3f55';ctx.lineWidth=3.5;[.28,.72].forEach(f=>{ctx.beginPath();ctx.moveTo(bx+bw*f,by+1);ctx.lineTo(bx+bw*f,yb-27);ctx.stroke();});ctx.restore();
+  if(!noLab)T('40 kg',bx+bw/2,by+bh/2+1,{s:14,w:800,c:'#ffffff'});
+  const R0=[O[0]+Math.cos(a*DEG)*900,O[1]-Math.sin(a*DEG)*900];ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();line([O,R0],C.dk?'#a58a63':'#b99c74',2.6);ctx.restore();
+  const ax=axes(O,0,Math.max(100,Math.min(s.Tc*k+26,B.x+B.w-22-O[0])),Math.max(70,Math.min(s.Tc*k*Math.sin(a*DEG)+34,O[1]-B.y-32)));
+  const R=decompose(O,s.Tc,a,0,k),ra=Math.min(50,Math.max(26,s.Tc*k*.4));if(a>1){arc(O[0],O[1],ra,0,a*DEG,C.orange,rgba(C.orange,.16));LAB.arc(O[0],O[1],ra,0,a*DEG);}
+  G={kind:'sled',O,k,E:R.E};grip(R.E[0],R.E[1],C.ink);LAB.block(R.E[0]-9,R.E[1]-9,R.E[0]+9,R.E[1]+9);LAB.block(bx,by,bx+bw,yb);
+  if(noLab)return R;axLab(ax,'x','y');
+  LAB.put('T','T̄',[[R.E[0],R.E[1]-20,'center'],[R.E[0]+18,R.E[1]-10,'left'],[R.E[0]-16,R.E[1]-12,'right']],{s:18});
+  if(R.c.x*k>9)LAB.put('Tx','T_{x}',[[(O[0]+R.A[0])/2,O[1]+18,'center']].concat(around(O,R.A,16)),{c:C.blue,s:18});if(R.c.y*k>9)LAB.put('Ty','T_{y}',[[O[0]-14,(O[1]+R.B[1])/2,'right']].concat(around(O,R.B,16)),{c:C.red,s:18});
+  if(a>7){const am=a/2*DEG,r1=ra+16;LAB.put('al','α',[[O[0]+r1*Math.cos(am),O[1]-r1*Math.sin(am),'center'],[O[0]+(r1+14)*Math.cos(am),O[1]-(r1+14)*Math.sin(am),'center']],{c:C.orange,s:17});}
+  return R;}
+
+/* ---------- barres : la part de la force portée par chaque axe ---------- */
+function bars(x,y,w,h,rows,ref){card(x,y,w,h);const mob=w<400,rh=(h-14)/2;
+  rows.forEach((r,i)=>{const cy=y+8+rh*(i+.5),bmax=mob?w*.2:w*.26,fs=fit(r.t,mob?14:16,800,w-40-bmax,11),bw=Math.min(bmax,w-40-Math.max(...rows.map(q=>tw(q.t,fit(q.t,mob?14:16,800,w-40-bmax,11),800)))),bx=x+w-14-bw;T(r.t,x+14,cy,{s:fs,w:800,c:r.c,a:'left'});
+    rr(bx,cy-6,bw,12,6);ctx.fillStyle=C.soft;ctx.fill();const v=clamp(Math.abs(r.v)/ref,0,1)*bw;if(v>2){rr(bx,cy-6,v,12,6);ctx.fillStyle=r.c;ctx.fill();}});}
+function draw(){
+  const hb=84,B={x:10,y:86,w:W-20,h:H-86-10-hb-10},wide=W>640;BX=B;card(B.x,B.y,B.w,B.h);LAB.reset([B.x+8,B.y+8,B.x+B.w-8,B.y+B.h-6]);
+  const R=mode===1?sceneFree(B):mode===2?sceneSlope(B):sceneSled(B),nb=v=>(mode===2?fr(v,0):fz(v,1))+' N',yb=H-10-hb;let rows,big,small,pl,pc=C.orange;
+  if(mode===2){const P=rd(s.m*g,2),al=aligned(),e=fr(al?s.beta:s.psi,0)+'°',px=R.c.x,py=R.c.y,n1=al?'P_{∥}':'|P_{x}|',n2=al?'P_{⊥}':'|P_{y}|',an=al?'β':e;
+    /* en grand, les intensités (toujours positives) ; les composantes signées, sur les axes dessinés, sont dans la phrase */
+    big=[[n1+' = '+nb(Math.abs(px)),C.blue],[n2+' = '+nb(Math.abs(py)),C.red]];small='sur les axes dessinés : P_{x} = '+nb(px)+' et P_{y} = '+nb(py);pl=al?'β = '+e:'axes à '+e;if(!al)pc=C.violet;
+    rows=[{t:n1+' = P·sin '+an+' = '+fr(P,2)+' × sin '+e+' = '+nb(Math.abs(px)),c:C.blue,v:px},{t:n2+' = P·cos '+an+' = '+fr(P,2)+' × cos '+e+' = '+nb(Math.abs(py)),c:C.red,v:py}];
+    bars(10,yb,W-20,hb,rows,P);}
+  else if(mode===1){const da=wrap(Math.round(s.al)-Math.round(s.rot)),e=fr(da,0)+'°',pe=da<0?'('+e+')':e;big=[['F_{x} = '+nb(R.c.x),C.blue],['F_{y} = '+nb(R.c.y),C.red]];
+    small='F = '+fr(s.F,0)+' N'+(s.rot>.5?' · axes tournés de '+fr(s.rot,0)+'°':' · axes horizontal et vertical');pl='α = '+e;
+    rows=[{t:'F_{x} = F·cos α = '+fr(s.F,0)+' × cos '+pe+' = '+nb(R.c.x),c:C.blue,v:R.c.x},{t:'F_{y} = F·sin α = '+fr(s.F,0)+' × sin '+pe+' = '+nb(R.c.y),c:C.red,v:R.c.y}];bars(10,yb,W-20,hb,rows,s.F);}
+  else{const e=fr(s.ac,0)+'°';big=[['T_{x} = '+nb(R.c.x),C.blue],['T_{y} = '+nb(R.c.y),C.red]];small='T = '+fr(s.Tc,0)+' N · '+(luge().ok?'T_{x} fait avancer, T_{y} soulève':'T_{x} trop petite : la luge reste sur place');pl='α = '+e;
+    rows=[{t:'T_{x} = T·cos α = '+fr(s.Tc,0)+' × cos '+e+' = '+nb(R.c.x),c:C.blue,v:R.c.x},{t:'T_{y} = T·sin α = '+fr(s.Tc,0)+' × sin '+e+' = '+nb(R.c.y),c:C.red,v:R.c.y}];bars(10,yb,W-20,hb,rows,s.Tc);}
+  head(big,small,pl,pc);info(R);
+}
+function info(R){let h;const r=v=>fr(v,0);
+  if(mode===1){const d0=Math.round(s.al)-Math.round(s.rot),da=wrap(d0);h='Angle entre F̄ et l’axe x : α = '+r(s.al)+'° − '+r(s.rot)+'° = '+(d0===da?'<b>'+r(da)+'°</b>':r(d0)+'°, soit <b>'+r(da)+'°</b>')+' ⇒ <b style="color:#185fa5">F<sub>x</sub> = '+fz(R.c.x,1)+' N</b> et <b style="color:#a32d2d">F<sub>y</sub> = '+fz(R.c.y,1)+' N</b>. Vérification : F<sub>x</sub>² + F<sub>y</sub>² redonne F², aux arrondis près.'+(s.rot>.5?'<br>Les axes ont tourné : la force n’a pas changé, mais ses composantes oui. On choisit les axes qui simplifient le problème.':'');}
+  else if(mode===2){const P=rd(s.m*g,2);h='Poids P = m·g = '+r(s.m)+' × 9,81 = <b>'+fr(P,2)+' N</b>, vertical. '+(aligned()?'L’angle entre P̄ et l’axe y (perpendiculaire au plan) vaut <b>β = '+r(s.beta)+'°</b>, l’angle du plan (côtés perpendiculaires deux à deux). Donc <b style="color:#185fa5">P<sub>∥</sub> = P·sin β = '+r(P*Math.sin(Math.round(s.beta)*DEG))+' N</b> vers le bas de la pente et <b style="color:#a32d2d">P<sub>⊥</sub> = P·cos β = '+r(P*Math.cos(Math.round(s.beta)*DEG))+' N</b> qui presse sur le plan (si rien d’autre n’appuie sur la caisse, la réaction normale vaut N = P·cos β). Sur les axes dessinés (x vers le haut de la pente, y vers l’extérieur), ces composantes valent '+r(R.c.x)+' N et '+r(R.c.y)+' N : le signe − dit qu’elles vont contre les axes.<br>Piège : ici le <b>sin</b> va avec l’axe x, parce que l’angle β est mesuré à partir de l’axe y.':'Tes axes sont tournés de '+r(s.psi)+'°, la pente de '+r(s.beta)+'° : les composantes P<sub>x</sub> = '+r(R.c.x)+' N et P<sub>y</sub> = '+r(R.c.y)+' N sont justes, mais aucune des deux ne va le long de la pente. Tourne l’axe x jusqu’à la pente : la caisse ne peut bouger que dans cette direction.')+' La réaction du plan et le frottement ne sont pas dessinés ; ici, la caisse est retenue.';}
+  else{const{tx,ty,N:Nn,f,ok}=luge(),P=40*g;h='<b style="color:#185fa5">T<sub>x</sub> = T·cos α = '+fz(tx,2)+' N</b> tire la luge vers l’avant · <b style="color:#a32d2d">T<sub>y</sub> = T·sin α = '+fz(ty,2)+' N</b> la soulève un peu : la neige ne porte plus que N = m·g − T·sin α = '+fr(P,2)+' − '+fr(ty,2)+' = <b>'+fr(Nn,2)+' N</b> (m = 40 kg), donc moins de frottement. Si μ = 0,10 sur cette neige, le frottement vaut au plus μ·N = 0,10 × '+fr(Nn,2)+' = '+fr(f,2)+' N : '+(ok?'T<sub>x</sub> le dépasse, la luge glisse.':'T<sub>x</sub> ne suffit pas, la luge reste sur place.')+' Tirer un peu vers le haut aide, mais une corde trop redressée fait perdre de la traction (T<sub>x</sub> diminue).';}
+  setHTML($('info'),h);}
+
+/* ---------- démonstrations ---------- */
+const st={hi:0};
+const key=(t,K)=>{for(let i=1;i<K.length;i++)if(t<K[i][0])return lerp(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1];};
+function tick(dt){clock+=dt;st.hi=0;
+  /* la neige ne défile que si la luge glisse */
+  if(mode===3){glisse+=((luge().ok?1:0)-glisse)*Math.min(1,dt*4);defile+=44*glisse*dt;}
+  if(!demo.on)return;const t=demo.t;
+  if(mode===2){const u=t%25;s.m=40;s.beta=key(u,[[0,25],[8.6,25],[12.6,50],[14,50],[18,10],[19.4,10],[22,25],[25,25]]);
+    s.psi=u<4.2?key(u,[[0,0],[.3,0],[3.9,25],[4.2,25]]):u>24?25*(1-ease(u-24)):s.beta;if(Math.abs(s.psi-s.beta)<.3)s.psi=s.beta;st.hi=seg(u,4.6,5)*(1-seg(u,8,8.5));}
+  else if(mode===1){const u=t%22;s.F=60;s.al=key(u,[[0,35],[.2,35],[4,75],[8,130],[12,35],[22,35]]);s.rot=key(u,[[0,0],[13,0],[17,35],[19,35],[21.5,0]]);}
+  else{const u=t%16;s.Tc=60;s.ac=key(u,[[0,35],[.2,35],[4,10],[5,10],[10,75],[11,75],[14,35],[16,35]]);}
   sync();}
-function sync(){if(mode===2){m=+$('sF').value;beta=+$('sA').value;$('vF').textContent=m+' kg';$('vA').textContent=beta+'°';}
-  else{F=+$('sF').value;al=+$('sA').value;$('vF').textContent=F+' N';$('vA').textContent=al+'°';}rot=+$('sR').value;$('vR').textContent=rot+'°';}
-['sF','sA','sR'].forEach(id=>$(id).addEventListener('input',sync));
-$('m1').onclick=()=>setMode(1);$('m2').onclick=()=>setMode(2);$('m3').onclick=()=>setMode(3);
+function sync(){const F=$('sF'),A=$('sA'),R=$('sR');
+  if(mode===2){F.value=s.m;A.value=s.beta;$('vF').textContent=fr(s.m,0)+' kg';$('vA').textContent=fr(s.beta,0)+'°';R.value=s.psi;$('vR').textContent=fr(s.psi,0)+'°';}
+  else if(mode===1){F.value=s.F;A.value=s.al;$('vF').textContent=fr(s.F,0)+' N';$('vA').textContent=fr(s.al,0)+'°';R.value=s.rot;$('vR').textContent=fr(s.rot,0)+'°';}
+  else{F.value=s.Tc;A.value=s.ac;$('vF').textContent=fr(s.Tc,0)+' N';$('vA').textContent=fr(s.ac,0)+'°';}}
+function setMode(k){mode=k;LAB.last={};['m1','m2','m3'].forEach((id,i)=>$(id).classList.toggle('on',i+1===k));$('rR').style.display=k===3?'none':'';$('bAl').style.display=k===2?'':'none';
+  const F=$('sF'),A=$('sA');
+  if(k===2){$('pF').innerHTML='m, &nbsp;masse de la caisse';F.min=5;F.max=80;$('pA').innerHTML='β, &nbsp;angle du plan';A.min=5;A.max=60;$('hint').textContent='Attrape la pointe de l’axe x (violet) pour tourner les axes, ou le haut de la pente (orange) pour l’incliner. À 0°, tout le poids presserait sur le sol.';}
+  else{$('pF').innerHTML=k===3?'T, &nbsp;traction de la corde':'F, &nbsp;intensité';F.min=20;F.max=100;$('pA').innerHTML=k===3?'α, &nbsp;angle de la corde':'angle avec l’horizontale';A.min=k===3?0:-180;A.max=k===3?80:180;$('hint').textContent=k===3?'Attrape la pointe de T̄ pour changer la traction et l’angle de la corde.':'Attrape la pointe de F̄ pour changer la force, et la pointe de l’axe x pour tourner les axes.';}
+  sync();}
+/* une action de l'élève arrête la démo et repart de valeurs entières */
+function stop(){if(demo.on){const al=mode===2&&Math.abs(s.psi-s.beta)<.6;Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));if(al)s.psi=s.beta;}demo.stop();}
+$('sF').addEventListener('input',e=>{const v=+e.target.value;stop();s[mode===2?'m':mode===1?'F':'Tc']=v;sync();});
+$('sA').addEventListener('input',e=>{const v=+e.target.value,al=mode===2&&Math.abs(s.psi-s.beta)<.6;stop();if(mode===2){s.beta=v;if(al)s.psi=v;}else s[mode===1?'al':'ac']=v;sync();});
+$('sR').addEventListener('input',e=>{const v=+e.target.value;stop();s[mode===2?'psi':'rot']=v;sync();});
+$('bAl').onclick=()=>{stop();s.psi=s.beta;sync();};
+const start=k=>{s=Object.assign({},DEF);setMode(k);demo.start();};
+$('m1').onclick=()=>start(1);$('m2').onclick=()=>start(2);$('m3').onclick=()=>start(3);$('bDemo').onclick=()=>start(mode);
 $('lab').onclick=()=>{noLab=!noLab;$('lab').textContent=noLab?'Afficher les écritures':'Masquer les écritures';$('lab').classList.toggle('on',noLab);};
-const pos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top};};
-function origin(){if(mode===1)return{x:W*0.46,y:H*0.56,k:Math.min(W,H)*0.0042};const yb=H*0.74,w=Math.min(W*0.2,170);return{x:W*0.3+w/2+6,y:yb-22,k:Math.min(W,H)*0.006};}
-cv.addEventListener('pointerdown',e=>{const p=pos(e);if(mode!==2&&tip&&Math.hypot(p.x-tip.x,p.y-tip.y)<22){drag=true;cv.setPointerCapture(e.pointerId);}});
-cv.addEventListener('pointermove',e=>{const p=pos(e);if(drag){const o=origin(),dx=(p.x-o.x)/o.k,dy=-(p.y-o.y)/o.k;let a=Math.round(Math.atan2(dy,dx)/D),f=Math.round(Math.hypot(dx,dy));
-    if(mode===3)a=Math.max(0,Math.min(80,a));F=Math.max(10,Math.min(100,f));al=a;$('sF').value=F;$('sA').value=al;sync();}
-  else cv.style.cursor=(mode!==2&&tip&&Math.hypot(p.x-tip.x,p.y-tip.y)<22)?'grab':'default';});
-cv.addEventListener('pointerup',()=>drag=false);
-setMode(1);
-window.__proj={mode:setMode,get:()=>({mode,F,al,rot,beta,m,R})};
-requestAnimationFrame(frame);
+/* poignées */
+const angOf=(p,O)=>Math.atan2(O[1]-p.y,p.x-O[0])/DEG;
+pointer((p,touch)=>{const r=touch?26:18;if(!G.O)return null;
+  if(G.kind!=='slope'&&near(p,G.E[0],G.E[1],r))return{down:stop,move(q){const a=Math.round(angOf(q,G.O)),f=Math.round(Math.hypot(q.x-G.O[0],q.y-G.O[1])/G.k);if(mode===3){s.ac=clamp(a,0,80);s.Tc=clamp(f,20,100);}else{s.al=a;s.F=clamp(f,20,100);}sync();}};
+  if(G.X&&near(p,G.X[0],G.X[1],r))return{down:stop,move(q){let a=clamp(Math.round(angOf(q,G.O)),0,60);if(mode===2){if(Math.abs(a-s.beta)<=2)a=s.beta;s.psi=a;}else s.rot=a;sync();}};
+  if(G.kind==='slope'&&near(p,G.top[0],G.top[1],r))return{down:stop,move(q){const al=aligned(),v=clamp(Math.round(angOf(q,G.foot)),5,60);s.beta=v;if(al)s.psi=v;sync();}};
+  return null;});
+setMode(2);window.__proj={mode:start,get:()=>({mode,s:Object.assign({},s)}),set:o=>{demo.stop();Object.assign(s,o);sync();}};
+run(tick,draw);
 })();
 </script>
 </section></main>

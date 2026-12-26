@@ -123,13 +123,29 @@ window.BKV = window.BKV || (function(){
 })();
 /* UCD : aides du lot « équilibres et pH » (26/12/2026) : nombres, bandeau, verrerie, précipité, loupe, graphe ; même bloc dans chaque fichier, le premier chargé sert */
 window.UCD = window.UCD || (function(){
-  var X = {}, D = window.LABC;
+  var X = {}, D = X.D = Object.create(window.LABC);
+  /* textes : indices et exposants dessinés avec les vrais chiffres de la police, surélevés ou abaissés (« 10⁻³ », « SO₄²⁻ », « U_s », « R_{ch} », « 10^{2,8} ») ; les caractères Unicode ⁰⁴⁻ viennent d'une autre police et s'alignent mal */
+  var UP = "⁰¹²³⁴⁵⁶⁷⁸⁹", DN = "₀₁₂₃₄₅₆₇₈₉", KS = [1, 0.72, 0.74], KY = [0, 0.27, -0.36], PC = {};
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)|\^\{([^}]*)\}|([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)|([₀₁₂₃₄₅₆₇₈₉]+)/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]);
+      out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 1] : m[3] != null ? [m[3], 2] : m[4] != null ? [m[4].replace(/./g, function(c){ return c === "⁻" ? "−" : c === "⁺" ? "+" : UP.indexOf(c); }), 2] : [m[5].replace(/./g, function(c){ return DN.indexOf(c); }), 1]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (Object.keys(PC).length > 3000) PC = {}; return (PC[t] = out); }
+  D.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = D.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width; }); ctx.font = f0; return v; };
+  D.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = D.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = D.font(s * KS[p[1]], w); if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width; }); }
+    if (o.halo) D.raw(ctx, function(){ ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; pass(1); }); ctx.fillStyle = o.c || D.INK; pass(0); ctx.restore(); return tw; };
+  D.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, w = D.tagW(ctx, t, o), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, nk = D.dk(ctx) && !o.bg;
+    D.raw(ctx, function(){ D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = nk ? D.N.tag : o.bg || "rgba(255,255,255,.94)"; ctx.fill(); }); ctx.strokeStyle = nk && !o.stroke ? D.N.edge : o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke();
+    D.T(ctx, t, x0 + 7, y + 0.5, {s:s, w:o.w || 800, c:o.c || D.INK, a:"left"}); return w; };
+  D.tagW = function(ctx, t, o){ o = o || {}; return D.tw(ctx, t, o.s || 12, o.w || 800) + 14; };
   /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
   X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
   X.u = function(t, a, b){ return D.clamp((t - a) / (b - a), 0, 1); };
   X.hs = function(i, s){ var x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
   /* ---- nombres : d décimales (zéros gardés), n chiffres significatifs, puissances de dix ---- */
   X.fx = function(v, d){ var s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? "−" : "") + s.replace(".", ","); };
+  X.th = function(n){ return String(n).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };   /* 1 000 : espace fine */
   X.sup = function(n){ return String(n).replace("-", "⁻").replace(/\d/g, function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]; }); };
   X.rd = function(x, n){ return x === 0 ? 0 : +Number(x).toPrecision(n); };   /* valeur arrondie telle qu'affichée */
   X.ex = function(x){ return +Number(x).toExponential(12).split("e")[1]; };
@@ -137,8 +153,8 @@ window.UCD = window.UCD || (function(){
   /* n chiffres significatifs : écriture décimale entre 0,01 et 10ⁿ, sinon puissance de dix */
   X.sg = function(x, n){ if (x === 0) return "0"; var r = X.rd(x, n), e = +Math.abs(r).toExponential().split("e")[1]; return e >= -2 && e < n ? X.fx(r, n - 1 - e) : X.sci(r, n); };
   /* rapport en clair : « 630 », « 4 300 », puis puissance de dix */
-  X.fois = function(f){ return f < 9950 ? String(+f.toPrecision(2)).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") : X.sci(f, 2); };
-  X.htm = function(s){ return String(s).replace(/·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function(m, q){ return "·10<sup>" + q.replace(/⁻/g, "−").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(d); }) + "</sup>"; }); };
+  X.fois = function(f){ return f < 9950 ? X.th(+f.toPrecision(2)) : X.sci(f, 2); };
+  X.htm = function(s){ return String(s).replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function(m, q){ return "10<sup>" + q.replace(/⁻/g, "−").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(d); }) + "</sup>"; }); };
   /* plus petit nombre de chiffres (n0 à n1) pour lequel ok(n) est vrai : l'opération écrite redonne le résultat écrit */
   X.fit = function(ok, n0, n1){ for (var n = n0; n <= n1; n++) if (ok(n)) return n; return n1; };
   /* ---- textes ---- */
@@ -146,10 +162,19 @@ window.UCD = window.UCD || (function(){
   X.fit2 = function(ctx, t, w, s){ while (s > 11 && D.tw(ctx, t, s, 800) > w) s -= 0.5; return s; };   /* corps qui tient dans la largeur */
   X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += D.tw(ctx, p[0], s, w || 800); }); return v; };
   X.seg = function(ctx, P, x, y, s, a, halo){ var w = X.segW(ctx, P, s), x0 = a === "right" ? x - w : a === "center" ? x - w / 2 : x; P.forEach(function(p){ x0 += D.T(ctx, p[0], x0, y, {s:s, w:800, a:"left", c:p[1] || D.INK, halo:halo, hw:4.5}); }); return w; };
-  /* texte avec exposant dessiné : P = [[texte, couleur, 1 si exposant], …] ; renvoie la largeur */
-  X.mixW = function(ctx, P, s){ var v = 0; P.forEach(function(p){ v += D.tw(ctx, p[0], p[2] ? s * 0.76 : s, 800); }); return v; };
-  X.mix = function(ctx, P, x, y, s, a, halo){ var w = X.mixW(ctx, P, s), x0 = a === "right" ? x - w : a === "center" ? x - w / 2 : x; P.forEach(function(p){ x0 += D.T(ctx, p[0], x0, p[2] ? y - s * 0.36 : y, {s:p[2] ? s * 0.76 : s, w:800, a:"left", c:p[1] || D.INK, halo:halo, hw:4.5}); }); return w; };
-  X.halo = function(ctx){ return D.dk(ctx) ? null : "rgba(255,255,255,.95)"; };
+  /* écarte des entités pour qu'aucune n'en touche une autre : E = [{x, y, c:[[dx, dy, r, …], …] (disques), m (mobilité, 0 = fixe), g (groupe : pas de répulsion entre soi)}], gap = écart minimal, box(e) ramène dans le cadre */
+  X.sep = function(E, gap, n, box){ var i, j, it, mv, a, b, p, q, P, best, nx, ny, d, ux, uy, wa;
+    E.forEach(function(e){ e.R = 0; e.c.forEach(function(z){ e.R = Math.max(e.R, Math.hypot(z[0], z[1]) + z[2]); }); });
+    for (it = 0; it < n; it++){ mv = 0;
+      for (i = 0; i < E.length; i++) for (j = i + 1; j < E.length; j++){ a = E[i]; b = E[j]; if ((!a.m && !b.m) || (a.g != null && a.g === b.g)) continue; ux = b.x - a.x; uy = b.y - a.y; d = a.R + b.R + gap; if (ux > d || ux < -d || uy > d || uy < -d) continue;
+        best = 0; for (p = 0; p < a.c.length; p++) for (q = 0; q < b.c.length; q++){ P = b.c[q]; var ex = ux + P[0] - a.c[p][0], ey = uy + P[1] - a.c[p][1], dd = Math.sqrt(ex * ex + ey * ey), pen = a.c[p][2] + P[2] + gap - dd; if (pen > best){ best = pen; if (dd < 1e-3){ ex = Math.cos(i + 2 * j); ey = Math.sin(i + 2 * j); dd = 1; } nx = ex / dd; ny = ey / dd; } }
+        if (best > 0){ mv = Math.max(mv, best); wa = a.m / (a.m + b.m); a.x -= nx * best * wa; a.y -= ny * best * wa; b.x += nx * best * (1 - wa); b.y += ny * best * (1 - wa); } }
+      if (box) E.forEach(function(e){ if (e.m) box(e); });
+      if (mv < 0.04) break; }
+    return E; };
+  X.inDisk = function(x, y, r){ return function(e){ for (var k = 0; k < 2; k++) e.c.forEach(function(z){ var dx = e.x + z[0] - x, dy = e.y + z[1] - y, d = Math.hypot(dx, dy), o = d + z[2] - r; if (o > 0){ e.x -= dx / d * o; e.y -= dy / d * o; } }); }; };
+  X.inRect = function(x0, y0, x1, y1){ return function(e){ var a = 0, b = 0, c = 0, d = 0; e.c.forEach(function(z){ a = Math.max(a, x0 - (e.x + z[0] - z[2])); b = Math.max(b, e.x + z[0] + z[2] - x1); c = Math.max(c, y0 - (e.y + z[1] - z[2])); d = Math.max(d, e.y + z[1] + z[2] - y1); }); e.x += a - b; e.y += c - d; }; };
+  X.halo = function(ctx){ return D.dk(ctx) ? D.N.card : "rgba(255,255,255,.95)"; };   /* liseré à la couleur de la carte, clair ou nuit */
   /* bandeau du haut : grande valeur (segments colorés), phrase (de la plus longue à la plus courte), pastille à droite ; renvoie le y suivant */
   X.head = function(ctx, W, big, small, chip, o){ o = o || {};
     var mob = W < 420, hh = 72, s = mob ? 23 : 27; if (typeof big === "string") big = [[big]];
@@ -203,9 +228,12 @@ window.UCD = window.UCD || (function(){
   X.meter = function(ctx, x, y, w, h, val, T, name){ D.box(ctx, x, y, w, h, "#e6eaf0", 10); D.T(ctx, name || "pH-mètre", x + 11, y + 13, {s:12, w:800, c:D.MUT, a:"left"});
     D.raw(ctx, function(){ ctx.fillStyle = "#3ccf6e"; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(T * 3); ctx.beginPath(); ctx.arc(x + w - 13, y + 13, 3.5, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; });
     var s = Math.min(34, h * 0.42); while (s > 16 && D.tw(ctx, val, s, 800) > w - 38) s -= 1; D.lcd(ctx, x + 9, y + 24, w - 18, h - 33, val, s); };
-  /* loupe : disque clair cerclé, dessin fn découpé dedans */
-  X.lens = function(ctx, x, y, r, fn, from){ var dk = D.dk(ctx);
-    if (from){ var a = Math.atan2(from[1] - y, from[0] - x); [-0.55, 0.55].forEach(function(q){ D.line(ctx, [[x + r * Math.cos(a + q * 1.6), y + r * Math.sin(a + q * 1.6)], from], dk ? "rgba(200,215,235,.35)" : "rgba(19,35,58,.28)", 1.2, [4, 3]); }); D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(200,215,235,.6)" : "rgba(19,35,58,.55)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(from[0], from[1], 5, 0, 6.2832); ctx.stroke(); }); }
+  /* loupe : disque clair cerclé, dessin fn découpé dedans ; pointillés tangents vers le point observé « from », arrêtés au bord du récipient (stop = x de la paroi, ou [cx, cy, r] pour un ballon) */
+  X.lens = function(ctx, x, y, r, fn, from, stop){ var dk = D.dk(ctx);
+    if (from){ var dx = from[0] - x, dy = from[1] - y, L = Math.hypot(dx, dy), a = Math.atan2(dy, dx), b = Math.acos(Math.min(1, r / L));
+      [-1, 1].forEach(function(s){ var px = x + r * Math.cos(a + s * b), py = y + r * Math.sin(a + s * b), u = 1; if (stop && stop.length){ for (u = 0; u < 1; u += 0.01) if (Math.hypot(D.lerp(px, from[0], u) - stop[0], D.lerp(py, from[1], u) - stop[1]) < stop[2]) break; } else if (stop != null) u = D.clamp((stop - px) / (from[0] - px), 0, 1);
+        D.line(ctx, [[px, py], [D.lerp(px, from[0], u), D.lerp(py, from[1], u)]], dk ? "rgba(200,215,235,.45)" : "rgba(19,35,58,.38)", 1.3, [4, 4]); });
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(200,215,235,.75)" : "rgba(19,35,58,.7)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(from[0], from[1], 5.5, 0, 6.2832); ctx.stroke(); }); }
     ctx.save(); D.raw(ctx, function(){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; ctx.fillStyle = dk ? "#1b3350" : "#e3effa"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }); ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 1, 0, 6.2832); ctx.clip(); fn(); ctx.restore();
     D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#8a97aa" : "#5b6e86"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); }); };
@@ -219,7 +247,7 @@ window.UCD = window.UCD || (function(){
     D.line(ctx, [[L, T - 5], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4);
     if (o.yl) D.T(ctx, o.yl, o.ylx == null ? L - 26 : o.ylx, T - 16, {s:13, w:800, c:D.INK, a:"left"}); if (o.xl) D.T(ctx, o.xl, R, B + 27, {s:13, w:800, c:D.INK, a:"right"});
     return a; };
-  X.clipFn = function(ctx, a, fn){ ctx.save(); ctx.beginPath(); ctx.rect(a.L, a.T - 4, a.R - a.L + 4, a.B - a.T + 8); ctx.clip(); fn(); ctx.restore(); };
+  X.clipFn = function(ctx, a, fn){ ctx.save(); ctx.beginPath(); ctx.rect(a.L, a.T, a.R - a.L + 1, a.B - a.T + 3); ctx.clip(); fn(); ctx.restore(); };
   X.pts = function(a, f, x0, x1, n){ var P = []; for (var i = 0; i <= n; i++){ var x = x0 + (x1 - x0) * i / n; P.push([a.X(x), a.Y(f(x))]); } return P; };
   /* point du graphe : cercle blanc cerclé */
   X.dot = function(ctx, x, y, col, r){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.fill(); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
@@ -227,31 +255,31 @@ window.UCD = window.UCD || (function(){
   return X;
 })();
 (function(){
-var D = window.LABC, X = window.UCD, KW = 1.0e-14;
+var X = window.UCD, D = X.D, KW = 1.0e-14;
 function boule(ctx, x, y, r, col, t, ts, tc){ D.raw(ctx, function(){ D.ball(ctx, x, y, r, col); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); if (t) D.T(ctx, t, x, y + 0.5, {s:ts || 11, w:800, c:tc || "#ffffff"}); }); }
 
-/* produits du quotidien : pH typique (ordres de grandeur, ils varient avec la composition) ; c = teinte de l'échantillon, d = dessin, e = place sur l'étagère */
+/* produits du quotidien : pH typique (ordres de grandeur, ils varient avec la composition) ; c = teinte de l'échantillon, a = nom avec article, d = dessin, e = place sur l'étagère */
 var PROD = [
-  {n:"Acide de batterie, dilué à 1 mol/L", s:"Acide de batterie", ph:0.0, c:"#dfe9f2", d:"batterie", e:1},
-  {n:"Suc gastrique", ph:1.5, c:"#eef0d6", d:"estomac", e:1},
-  {n:"Jus de citron", ph:2.2, c:"#f6ec9a", d:"citron", e:1},
-  {n:"Cola", ph:2.5, c:"#6b3a1e", d:"verre", dc:"#5a2c14"},
-  {n:"Vinaigre", ph:2.8, c:"#e9cf96", d:"vinaigre", e:1},
-  {n:"Jus d'orange", ph:3.6, c:"#f7b444", d:"verre", dc:"#f39a1f"},
-  {n:"Tomate", ph:4.4, c:"#e5745c", d:"tomate"},
-  {n:"Café noir", ph:5.0, c:"#5b3a26", d:"cafe", e:1},
-  {n:"Pluie (CO₂ dissous)", s:"Eau de pluie", ph:5.6, c:"#cfe2f2", d:"pluie"},
-  {n:"Lait", ph:6.6, c:"#fbfaf4", d:"lait", e:1},
-  {n:"Salive", ph:6.8, c:"#e4eef5", d:"flacon", dt:"salive"},
-  {n:"Eau pure", ph:7.0, c:"#cde3f5", d:"verre", dc:"#bcdcf4", e:1},
-  {n:"Sang", ph:7.4, c:"#b3261e", d:"sang", e:1},
-  {n:"Eau de mer", ph:8.1, c:"#a9d8dd", d:"mer", e:1},
-  {n:"Bicarbonate (0,1 mol/L)", s:"Bicarbonate", ph:8.3, c:"#e3edf4", d:"flacon", dt:"NaHCO₃"},
-  {n:"Savon", s:"Eau savonneuse", ph:9.5, c:"#dfe3ee", d:"savon", e:1},
-  {n:"Lait de magnésie", ph:10.5, c:"#f4f6f8", d:"flacon", dt:"Mg(OH)₂"},
-  {n:"Ammoniaque ménagère", s:"Ammoniaque", ph:11.5, c:"#dcebf2", d:"ammoniaque", e:1},
-  {n:"Eau de Javel", ph:12.5, c:"#e8edb4", d:"javel", e:1},
-  {n:"Soude (0,1 mol/L)", s:"Soude 0,1 mol/L", ph:13.0, c:"#dce8f3", d:"flacon", dt:"NaOH"}
+  {n:"Acide de batterie dilué (1 mol/L)", a:"l'acide de batterie dilué", s:"Acide de batterie dilué", ph:0.0, c:"#dfe9f2", d:"batterie", e:1},
+  {n:"Suc gastrique", a:"le suc gastrique", ph:1.5, c:"#eef0d6", d:"estomac", e:1},
+  {n:"Jus de citron", a:"le citron", ph:2.2, c:"#f6ec9a", d:"citron", e:1},
+  {n:"Cola", a:"le cola", ph:2.5, c:"#6b3a1e", d:"verre", dc:"#5a2c14"},
+  {n:"Vinaigre", a:"le vinaigre", ph:2.8, c:"#e9cf96", d:"vinaigre", e:1},
+  {n:"Jus d'orange", a:"le jus d'orange", ph:3.6, c:"#f7b444", d:"verre", dc:"#f39a1f"},
+  {n:"Tomate", a:"la tomate", ph:4.4, c:"#e5745c", d:"tomate"},
+  {n:"Café noir", a:"le café", ph:5.0, c:"#5b3a26", d:"cafe", e:1},
+  {n:"Pluie (CO₂ dissous)", a:"l'eau de pluie", s:"Eau de pluie", ph:5.6, c:"#cfe2f2", d:"pluie"},
+  {n:"Lait", a:"le lait", ph:6.6, c:"#fbfaf4", d:"lait", e:1},
+  {n:"Salive", a:"la salive", ph:6.8, c:"#e4eef5", d:"flacon", dt:"salive"},
+  {n:"Eau pure", a:"l'eau pure", ph:7.0, c:"#cde3f5", d:"verre", dc:"#bcdcf4", e:1},
+  {n:"Sang", a:"le sang", ph:7.4, c:"#b3261e", d:"sang", e:1},
+  {n:"Eau de mer", a:"l'eau de mer", ph:8.1, c:"#a9d8dd", d:"mer", e:1},
+  {n:"Bicarbonate (0,1 mol/L)", a:"le bicarbonate", s:"Bicarbonate", ph:8.3, c:"#e3edf4", d:"flacon", dt:"NaHCO₃"},
+  {n:"Savon", a:"l'eau savonneuse", s:"Eau savonneuse", ph:9.5, c:"#dfe3ee", d:"savon", e:1},
+  {n:"Lait de magnésie", a:"le lait de magnésie", ph:10.5, c:"#f4f6f8", d:"flacon", dt:"Mg(OH)₂"},
+  {n:"Ammoniaque ménagère", a:"l'ammoniaque", s:"Ammoniaque", ph:11.5, c:"#dcebf2", d:"ammoniaque", e:1},
+  {n:"Eau de Javel", a:"l'eau de Javel", ph:12.5, c:"#e8edb4", d:"javel", e:1},
+  {n:"Soude (0,1 mol/L)", a:"la soude", s:"Soude 0,1 mol/L", ph:13.0, c:"#dce8f3", d:"flacon", dt:"NaOH"}
 ];
 /* dessin d'un produit : base au milieu en (x, yb), hauteur ≈ 110·s ; couleurs propres (hors palette de nuit) */
 function produit(ctx, p, x, yb, s, mini){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, yb); ctx.scale(s, s); ctx.lineJoin = "round"; ctx.lineCap = "round"; var L = function(x0, x1, a, b, c){ return D.lin(ctx, x0, 0, x1, 0, [[0, a], [0.45, b], [1, c]]); }, ol = "rgba(40,55,80,.55)", lw = mini ? 2.6 : 1.4, K = p.d; ctx.strokeStyle = ol; ctx.lineWidth = lw;
@@ -275,101 +303,119 @@ function produit(ctx, p, x, yb, s, mini){ D.raw(ctx, function(){ ctx.save(); ctx
   else { ctx.beginPath(); ctx.moveTo(-10, -88); ctx.lineTo(-10, -76); ctx.quadraticCurveTo(-28, -70, -28, -56); ctx.lineTo(-28, -6); ctx.quadraticCurveTo(-28, 0, -22, 0); ctx.lineTo(22, 0); ctx.quadraticCurveTo(28, 0, 28, -6); ctx.lineTo(28, -56); ctx.quadraticCurveTo(28, -70, 10, -76); ctx.lineTo(10, -88); ctx.closePath(); FS(L(-28, 28, D.shade(p.c, -0.12), D.shade(p.c, 0.3), D.shade(p.c, -0.18))); D.rr(ctx, -14, -104, 28, 19, 4); FS("#3c4652"); lab(p.dt, -34, 54, 28, "#ffffff", "#13233a", D.tw(ctx, p.dt, 13, 800) > 50 ? 12 : 13); }
   ctx.restore(); }); }
 
+/* flacon de l'étagère : le même pour tous, à la couleur du produit ; base au milieu en (x, yb), hauteur h */
+function flacon(ctx, x, yb, h, col, w){ D.raw(ctx, function(){ var dk = D.dk(ctx), hw = w / 2, yn = yb - h + 7, ys = yn + 6; function body(){ ctx.beginPath(); ctx.moveTo(x - hw * 0.42, yn); ctx.lineTo(x - hw * 0.42, ys - 1); ctx.quadraticCurveTo(x - hw, ys + 1, x - hw, ys + 7); ctx.lineTo(x - hw, yb - 3); ctx.quadraticCurveTo(x - hw, yb, x - hw + 3, yb); ctx.lineTo(x + hw - 3, yb); ctx.quadraticCurveTo(x + hw, yb, x + hw, yb - 3); ctx.lineTo(x + hw, ys + 7); ctx.quadraticCurveTo(x + hw, ys + 1, x + hw * 0.42, ys - 1); ctx.lineTo(x + hw * 0.42, yn); ctx.closePath(); }
+  body(); ctx.fillStyle = dk ? "#dfe8f3" : "#f7fafd"; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = D.lin(ctx, x - hw, 0, x + hw, 0, [[0, D.shade(col, -0.14)], [0.4, D.shade(col, 0.12)], [1, D.shade(col, -0.2)]]); ctx.fillRect(x - hw, ys + 5, w, h); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x - hw, ys + 4.4, w, 1.2); ctx.fillRect(x - hw + 2.6, ys + 7, 1.8, yb - ys - 12); ctx.restore();
+  body(); ctx.strokeStyle = dk ? "#c5d2e6" : "#5b6e86"; ctx.lineWidth = 1.3; ctx.stroke(); ctx.fillStyle = D.lin(ctx, x - hw * 0.6, 0, x + hw * 0.6, 0, [[0, "#3c4652"], [0.5, "#7d8796"], [1, "#2e3640"]]); D.rr(ctx, x - hw * 0.6, yb - h, hw * 1.2, 8, 2); ctx.fill(); }); }
+
 /* ---------- 1. L'échelle de pH : pH-mètre dans de vrais produits, trois échelles alignées ---------- */
 SFA.sim({
   id:"uc-L12-echelle-ph", ch:"L12", tag:"Acides et bases",
   titre:"L'échelle de pH et les produits du quotidien",
   resume:"Plonge le pH-mètre dans du jus de citron, du sang, de l'eau de Javel : chaque unité de pH vaut un facteur 10 sur [H₃O⁺].",
-  but:"Clique un produit de l’étagère : le pH-mètre plonge dedans. Sous l’échelle de pH, les échelles de [H₃O⁺] et de [OH⁻] sont alignées : glisse le curseur et compte les puissances de dix. Choisis ensuite deux produits, A et B, pour comparer leur acidité : l'écart de pH se traduit en facteur 10<sup>ΔpH</sup>.",
-  aRetenir:"pH = −log₁₀[H₃O⁺] ; à 25 °C, pH + pOH = 14,00 (pK<sub>w</sub> = 14,00) ; solution acide si pH < 7, neutre si pH = 7, basique si pH > 7. L'échelle est <b>logarithmique</b> : une unité de pH = un facteur 10 sur [H₃O⁺] ; 3 unités = un facteur 1000.",
+  but:"Clique un flacon de l’étagère : le pH-mètre plonge dans le produit et un fil montre sa place sur l’échelle. Dessous, les échelles de [H₃O⁺] et de [OH⁻] sont alignées : glisse le curseur et compte les puissances de dix. Choisis ensuite deux produits, A et B, pour comparer leur acidité : l'écart de pH se traduit en facteur 10<sup>ΔpH</sup>.",
+  aRetenir:"pH = −log₁₀[H₃O⁺] ; à 25 °C, pH + pOH = 14,00 (pK<sub>w</sub> = 14,00) ; solution acide si pH < 7, neutre si pH = 7, basique si pH > 7. L'échelle est <b>logarithmique</b> : une unité de pH = un facteur 10 sur [H₃O⁺] ; 3 unités = un facteur 1\u202f000.",
   piege:"La neutralité est à pH = 7 seulement à 25 °C : à 37 °C, pK<sub>w</sub> ≈ 13,6 et l'eau pure a un pH ≈ 6,8. Le sang (pH 7,4) est basique dans les deux cas : à 37 °C, son pH dépasse la neutralité de 0,6 unité. Les pH du quotidien sont des ordres de grandeur, ils varient selon la marque et la composition.",
   build:function(k, S){
     var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
     var SH = []; PROD.forEach(function(p, i){ if (p.e) SH.push(i); });
-    var ps = k.slider("pH", 0, 14, 0.05, 7, "", function(){ stop(); st.sel = null; st.v = ps.value; st.cmp = false; });
-    var ga = k.select("Produit A", PROD.map(function(p, i){ return [i, p.n]; }), 2, function(){ stop(); go(+ga.value); st.cmp = true; });
-    var gb = k.select("Produit B", PROD.map(function(p, i){ return [i, p.n]; }), 7, function(){ stop(); go(+ga.value); st.cmp = true; });
-    k.button("Comparer A et B", function(){ stop(); go(+ga.value); st.cmp = true; }, true);
+    var ps = k.slider("pH", 0, 14, 0.05, 2.2, "", function(){ stop(); if (st.sel === 12) froid(); st.sel = null; st.v = ps.value; st.cmp = false; });
+    var ga = k.select("Produit A", PROD.map(function(p, i){ return [i, p.n]; }), 2, function(){ stop(); st.cmp = true; go(+ga.value); });
+    var gb = k.select("Produit B", PROD.map(function(p, i){ return [i, p.n]; }), 7, function(){ stop(); st.cmp = true; go(+ga.value); });
+    k.button("Comparer A et B", function(){ stop(); st.cmp = true; go(+ga.value); }, true);
     var tg = k.seg("Température", [["25", "25 °C (pK<sub>w</sub> = 14,00)"], ["37", "37 °C (pK<sub>w</sub> ≈ 13,6)"]], "25", function(){ stop(); if (st.sel === 11) ps.set(phOf(11)); });
     var demo = D.demo(k, function(){ st.t = 0; st.ph = -1; });
     var ro = k.readouts(["[H₃O⁺]", "[OH⁻]", "pOH", "Nature", "A comparé à B"]);
     var nt = k.note("", "ok");
-    var st = {t:0, T:0, msg:null, sel:11, v:7, cmp:false, sw:1, prev:null, drag:false, ph:-1, fac:null}, G = {ic:[]}, tick = X.clock();
-    function stop(){ demo.stop(); st.msg = null; st.fac = null; }
+    var st = {t:0, T:0, sel:2, v:5, cmp:true, sw:1, drag:false, ph:-1, et:null, hov:-1}, G = {ic:[]}, tick = X.clock();
+    function stop(){ demo.stop(); st.et = null; }
+    function froid(){ if (tg.value !== "25") tg.set("25"); }   /* le sang se mesure à 37 °C, les autres produits à 25 °C environ */
     function phOf(i){ return +i === 11 && tg.value === "37" ? 6.8 : PROD[i].ph; }
-    function go(i){ if (st.sel !== i){ st.prev = st.sel; st.sel = i; st.sw = 0; } ps.set(phOf(i)); S.fillRange(ps.el); }
+    function go(i){ if (i === 12 && !st.cmp) tg.set("37"); else if (st.sel === 12) froid(); if (st.sel !== i){ st.sel = i; st.sw = 0; } ps.set(phOf(i)); S.fillRange(ps.el); }
     c.pointer(function(type, p){
       var on = X.inBox(G.sc, p, 8), hit = -1; G.ic.forEach(function(q){ if (X.inBox(q[1], p, 0)) hit = q[0]; });
       if (type === "move"){ c.cv.style.cursor = hit >= 0 ? "pointer" : on ? "ew-resize" : "default"; st.hov = hit; return; }
       if (type === "down" && hit >= 0){ stop(); st.cmp = false; go(hit); return; }
-      if (type === "down" && on){ stop(); st.drag = true; st.cmp = false; st.sel = null; }
+      if (type === "down" && on){ stop(); if (st.sel === 12) froid(); st.drag = true; st.cmp = false; st.sel = null; }
       if (st.drag && type !== "up"){ ps.set(Math.round(D.clamp((p.x - G.x0) / (G.x1 - G.x0) * 14, 0, 14) * 20) / 20); st.v = ps.value; render(); }
       if (type === "up") st.drag = false;
     });
     var fois = X.fois;
     /* teinte sobre de l'échelle : rouge → neutre → bleu */
     var SC = [[0, "#c8372d"], [0.25, "#e58a5e"], [0.42, "#f0d9b0"], [0.5, "#dfe9df"], [0.58, "#b9dbe0"], [0.75, "#5b97cf"], [1, "#2b3f8f"]];
-    /* démo : 7 → 6 → 5 → 4, puis quatre produits, puis citron et café comparés */
-    var TD = 33.6, TOUR = [[13.4, 2], [16.2, 12], [18.8, 13], [21.4, 18]];
-    function drive(t){ if (tg.value !== "25") tg.set("25"); var i;
-      if (t < 13.4){ if (st.ph === -1) st.sw = 0; else if (t > 2.6) st.sw = 1; st.sel = t < 2.6 ? 11 : null; st.cmp = false; var n = t < 2.6 ? 0 : t < 5.2 ? X.u(t, 2.6, 3.4) : t < 7.6 ? 1 + X.u(t, 5.2, 6) : 2 + X.u(t, 7.6, 8.4); n = Math.floor(n) + D.ease(n - Math.floor(n)); ps.set(7 - n); st.v = 7 - n; st.fac = t < 3.4 || (t >= 5.2 && t < 6) || (t >= 7.6 && t < 8.4) ? null : t < 5.2 ? 1 : t < 7.6 ? 2 : 3; st.msg = t < 2.6 ? "Le pH baisse de 1 : que devient [H₃O⁺] ?" : t < 8.4 ? "Une unité de pH de moins : [H₃O⁺] × 10" : "3 unités de pH = un facteur 1000"; st.ph = 0; }
-      else if (t < 24.2){ st.fac = null; st.cmp = false; for (i = TOUR.length - 1; i >= 0; i--) if (t >= TOUR[i][0]) break; if (st.ph !== i + 1){ st.ph = i + 1; go(TOUR[i][1]); } st.msg = null; }
-      else { if (st.ph !== 9){ st.ph = 9; ga.set(2); gb.set(7); go(2); } st.cmp = t > 26.8; st.msg = t < 26.8 ? "Citron ou café : combien de fois plus acide ?" : null; } }
+    /* démo : citron ou café ? on part du café (pH 5) et on descend jusqu'au citron, puis trois produits ; st.et = étape (0 question, 1 : × 10, 2 : × 100, 3 : arrivée, 4 : réponse) */
+    var TD = 22.4, TOUR = [[14.2, 12], [17, 13], [19.6, 18]];
+    function drive(t){ var i;
+      if (t < TOUR[0][0]){ if (st.ph !== 0){ st.ph = 0; froid(); ga.set(2); gb.set(7); st.sel = 2; st.cmp = true; st.sw = 1; } st.v = 5 - D.ease(X.u(t, 2.4, 3.2)) - D.ease(X.u(t, 5, 5.8)) - 0.8 * D.ease(X.u(t, 7.6, 8.4)); ps.set(st.v); st.et = t < 3.2 ? 0 : t < 5.8 ? 1 : t < 8.4 ? 2 : t < 10.2 ? 3 : 4; }
+      else { st.et = null; st.cmp = false; for (i = TOUR.length - 1; i >= 0; i--) if (t >= TOUR[i][0]) break; if (st.ph !== i + 1){ st.ph = i + 1; go(TOUR[i][1]); } } }
     function render(){
-      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 420, dk = D.dk(ctx), pkw = tg.value === "25" ? 14 : 13.6, neu = pkw / 2, ph = st.v, set = Math.abs(ph - ps.value) < 0.004, i;
-      var p = st.sel == null ? null : PROD[st.sel], CH = dk ? "#ff8a7e" : "#c8372d", CO = dk ? "#7fb2ff" : "#1a5fa8", h = Math.pow(10, -ph), oh = Math.pow(10, ph - pkw);
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 420, dk = D.dk(ctx), pkw = tg.value === "25" ? 14 : 13.6, neu = pkw / 2, ph = st.v, i;
+      var p = st.sel == null ? null : PROD[st.sel], CH = dk ? "#ff8a7e" : "#c8372d", CO = dk ? "#7fb2ff" : "#1a5fa8", h = Math.pow(10, -ph), oh = Math.pow(10, ph - pkw), stable = Math.abs(ph * 20 - Math.round(ph * 20)) < 1e-6, set = Math.abs(ph - ps.value) < 0.004;
       var nat = Math.abs(ph - neu) < 0.026 ? "neutre" : ph < neu ? "acide" : "basique", cn = nat === "acide" ? CH : nat === "basique" ? CO : D.GREEN;
-      var nd = X.fit(function(q){ return X.sci(X.rd(h, q) * X.rd(oh, q), 2) === X.sci(Math.pow(10, -pkw), 2); }, 2, 5);
+      var nd = stable ? X.fit(function(q){ return X.sci(X.rd(h, q) * X.rd(oh, q), 2) === X.sci(Math.pow(10, -pkw), 2); }, 2, 5) : 2;
       c.clear(); D.bg(ctx, W, H, 24);
-      var nm = p ? (p.s || p.n) : "Solution", ex = st.sel === 11 && set, pt = X.fx(ph, p && set && !(ex && pkw === 14) ? 1 : 2), A = PROD[+ga.value], B = PROD[+gb.value], pA = phOf(+ga.value), pB = phOf(+gb.value), dd = X.rd(pB - pA, 6), fac = Math.pow(10, Math.abs(dd));
-      var msg = st.msg || (st.cmp ? (Math.abs(dd) < 0.05 ? "A et B ont le même pH" : (dd > 0 ? A : B).n.replace(/ \(.*\)|, dilué.*/, "") + " : " + fois(fac) + " fois plus de H₃O⁺") : p ? nm + " : solution " + (nat === "neutre" ? "neutre" : nat) : "[H₃O⁺] change d'un facteur 10 par unité");
+      var iA = +ga.value, iB = +gb.value, A = PROD[iA], B = PROD[iB], pA = phOf(iA), pB = phOf(iB), dd = X.rd(pB - pA, 6), fac = Math.pow(10, Math.abs(dd)), cmp = st.cmp && Math.abs(dd) > 0.04, et = cmp ? (st.et == null ? 4 : st.et) : null;
+      function sh1(q){ return q.s || q.n; } function low(q){ var s = sh1(q); return s.charAt(0).toLowerCase() + s.slice(1); }
       function cpH(v){ return Math.abs(v - neu) < 0.026 ? D.GREEN : v < neu ? CH : CO; }
-      var cmpH = st.cmp && Math.abs(dd) > 0.04, y = X.head(ctx, W, cmpH ? [["A : "], ["pH " + X.fx(pA, 1), cpH(pA)], [" · B : "], ["pH " + X.fx(pB, 1), cpH(pB)]] : [["pH " + (p && !ex ? "≈ " : "= ") + pt]], [msg], cmpH ? null : {t:nat, c:cn}, {sw:800, sc:D.INK, ss:mob ? 14 : 16});
-      /* ---- scène : produit, échantillon et pH-mètre, étagère ---- */
-      var sh = 246; D.card(ctx, 10, y, W - 20, sh, {fill:"rgba(255,255,255,.92)"});
-      var bench = y + 168, sw = D.ease(st.sw), bw = mob ? 92 : 122, bh = mob ? 92 : 104, bx = mob ? 123 : 162, by = bench - bh, px = mob ? 67 : 84; X.bench(ctx, 20, W - 20, bench + 1);
-      var cmp2 = st.cmp && Math.abs(dd) > 0.04;
-      if (cmp2){   /* A et B côte à côte, puis le facteur */
-        var pxb = mob ? 176 : 222, sA = mob ? 0.92 : 1.12; [[A, px, "A", pA], [B, pxb, "B", pB]].forEach(function(q){ produit(ctx, q[0], q[1], bench, sA); X.seg(ctx, [[q[2] + " : ", D.INK], ["pH " + X.fx(q[3], 1), cpH(q[3])]], q[1], y + 24, mob ? 15 : 18, "center"); });
-        var rx = W - 10 - (mob ? 67 : 88), ft = fois(fac) + " fois", fz = X.fit2(ctx, ft, mob ? 108 : 156, 32); D.T(ctx, ft, rx, y + 78, {s:fz, w:800, c:CH}); D.T(ctx, "plus de H₃O⁺", rx, y + 107, {s:mob ? 14 : 16, w:700}); D.T(ctx, "dans " + (dd > 0 ? "A que dans B" : "B que dans A"), rx, y + 127, {s:mob ? 12.5 : 16, w:700}); }
+      /* voisins sur l'échelle, quand on règle le pH à la main */
+      var lo = -1, hi = -1; if (!p && !cmp){ PROD.forEach(function(q, j){ if (phOf(j) <= ph + 0.001) lo = j; else if (hi < 0) hi = j; }); }
+      var pile = lo >= 0 && Math.abs(phOf(lo) - ph) < 0.026; if (pile) hi = -1;
+      var ex = st.sel === 11 && set, pt = X.fx(ph, p && set && !(ex && pkw === 14) ? 1 : 2), big, small, chip = null, hiP = dd > 0 ? A : B, loP = dd > 0 ? B : A;
+      if (cmp){ var v1 = X.fx(ph, 1); big = et === 0 ? "Citron ou café ?" : et === 1 ? "[H₃O⁺] × 10" : et === 2 ? "[H₃O⁺] × 100" : et === 3 ? "[H₃O⁺] × 10^{2,8}" : fois(fac) + " fois plus de H₃O⁺";
+        small = et === 0 ? ["Combien de fois plus de H₃O⁺ dans le citron ?"] : et === 1 ? ["pH 4 : une unité de moins que le café"] : et === 2 ? ["pH 3 : deux unités de moins que le café"] : et === 3 ? ["pH 2,2 : on arrive au citron"] : ["dans " + hiP.a + " que dans " + loP.a]; }
+      else { big = "pH " + (p && !ex ? "≈ " : "= ") + pt; chip = {t:nat, c:cn}; small = p ? [sh1(p) + (st.sel === 12 && pkw < 14 ? ", à 37 °C" : "") + " : solution " + nat] : st.cmp ? ["A et B ont le même pH"] : [pile ? "comme " + PROD[lo].a + " (" + X.fx(phOf(lo), 1) + ")" : lo >= 0 && hi >= 0 ? "entre " + PROD[lo].a + " (" + X.fx(phOf(lo), 1) + ") et " + PROD[hi].a + " (" + X.fx(phOf(hi), 1) + ")" : hi < 0 ? "au moins aussi basique que la soude à 0,1 mol/L" : "très acide"]; }
+      var y = X.head(ctx, W, [[big, et === 4 ? CH : D.INK]], small, chip, {sw:800, sc:D.INK, ss:mob ? 14 : 16});
+      /* ---- scène ---- */
+      var sh = 212; D.card(ctx, 10, y, W - 20, sh, {fill:"rgba(255,255,255,.92)"});
+      var bench = y + 152, sw = D.ease(st.sw); X.bench(ctx, 20, W - 20, bench + 1);
+      if (cmp){   /* A et B, chaque pH sous son objet */
+        [[A, W * 0.28, pA, "A"], [B, W * 0.72, pB, "B"]].forEach(function(q){ var nm = (demo.on ? "" : q[3] + " · ") + sh1(q[0]); produit(ctx, q[0], q[1], bench, mob ? 1.12 : 1.3); D.T(ctx, nm, q[1], bench + 20, {s:X.fit2(ctx, nm, W * 0.42, 15), w:800}); D.T(ctx, "pH " + X.fx(q[2], 1), q[1], bench + 43, {s:20, w:800, c:cpH(q[2])}); }); }
       else {
-      ctx.save(); ctx.globalAlpha = sw; if (p) produit(ctx, p, px + (1 - sw) * -26, bench, mob ? 1.02 : 1.24); else produit(ctx, {d:"flacon", c:"#dce8f3", dt:"solution"}, px, bench, mob ? 1.02 : 1.2); ctx.restore();
-      var lift = (1 - sw) * 40, ex = bx + bw * 0.62, mx = W - 10 - (mob ? 104 : 142) - (mob ? 8 : 16), mw = mob ? 104 : 142, my = y + 24, mh = 72, liq = p ? p.c : "#d6e6f4";
-      D.shadow(ctx, bx + bw / 2, bench + 3, bw * 0.55, 5, 0.2);
-      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#5d6b80" : "#2b333d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex, by - 26 - lift); ctx.bezierCurveTo(ex, by - 58 - lift, mx - 22, my + 40, mx, my + 40); ctx.stroke(); });
-      BKV.draw(ctx, D, bx, by, bw, bh, 0.66, D.rgba(liq, dk ? 0.85 : 0.92), {shadow:false, behind:function(yl){ X.electrode(ctx, ex, by - 28 - lift, yl, by + bh - 20 - lift); }});
-      X.meter(ctx, mx, my, mw, mh, pt, st.T);
-      D.T(ctx, nm, mx + mw / 2, my + mh + 20, {s:X.fit2(ctx, nm, mw + 6, 16), w:800, c:D.INK}); if (p) D.T(ctx, st.sel === 11 ? "à " + tg.value + " °C" : "pH typique", mx + mw / 2, my + mh + 40, {s:13, w:600, c:D.MUT});
+        var bw = mob ? 86 : 118, bh = mob ? 92 : 104, bx = mob ? 128 : 172, by = bench - bh, px = mob ? 70 : 92, lift = p ? (1 - sw) * 40 : 0, xe = bx + bw * 0.62, mw = mob ? 104 : 138, mx = W - 10 - mw - (mob ? 8 : 16), my = y + 22, mh = 72, liq = p ? p.c : "#d6e6f4";
+        if (p){ ctx.save(); ctx.globalAlpha = sw; produit(ctx, p, px + (1 - sw) * -26, bench, mob ? 1.02 : 1.3); ctx.restore(); D.T(ctx, sh1(p), Math.max(px, 24 + Math.min(W * 0.2, D.tw(ctx, sh1(p), 15, 800) / 2)), bench + 21, {s:X.fit2(ctx, sh1(p), W * 0.4, 15), w:800}); }
+        else [lo, hi].forEach(function(q, j){ if (q < 0) return; var xx = px + (hi < 0 ? 0 : j ? 1 : -1) * (mob ? 25 : 36), s2 = (mob ? 0.46 : 0.62) * (hi < 0 ? 1.4 : 1); produit(ctx, PROD[q], xx, bench, s2, true); D.T(ctx, X.fx(phOf(q), 1), xx, bench + 18, {s:14, w:800, c:cpH(phOf(q))}); });
+        D.shadow(ctx, bx + bw / 2, bench + 3, bw * 0.55, 5, 0.2);
+        D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#5d6b80" : "#2b333d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xe, by - 26 - lift); ctx.bezierCurveTo(xe, by - 52 - lift, mx - 22, my + 40, mx, my + 40); ctx.stroke(); });
+        BKV.draw(ctx, D, bx, by, bw, bh, 0.66, D.rgba(liq, dk ? 0.85 : 0.92), {shadow:false, behind:function(yl){ X.electrode(ctx, xe, by - 28 - lift, yl, by + bh - 20 - lift); }});
+        X.meter(ctx, mx, my, mw, mh, pt, st.T);
+        D.T(ctx, p ? (st.sel === 12 ? "pH typique, à 37 °C" : st.sel === 11 ? "à " + tg.value + " °C" : mob ? "pH typique" : "pH typique, 25 °C") : "pH réglé à la main", mx + mw / 2, my + mh + 20, {s:X.fit2(ctx, "pH typique, à 37 °C", mw + 8, 13), w:600, c:D.MUT});
       }
-      /* étagère */
-      var n = SH.length, x0 = 18, cw = (W - 36) / n, sy = y + sh - 12, ih = 0.40; G.ic = [];
-      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, sy, 0, sy + 6, dk ? [[0, "#3a4860"], [1, "#253149"]] : [[0, "#d9dfe7"], [1, "#b4bfcc"]]); D.rr(ctx, 16, sy, W - 32, 6, 3); ctx.fill(); });
-      SH.forEach(function(q, j){ var cx = x0 + (j + 0.5) * cw, on = cmp2 ? q === +ga.value || q === +gb.value : q === st.sel, sc = mob ? 0.25 : 0.34; if (on || q === st.hov) D.raw(ctx, function(){ D.rr(ctx, cx - cw / 2 + 1, sy - 48, cw - 2, 48, 6); ctx.fillStyle = on ? (dk ? "rgba(120,170,255,.25)" : "#dbe9f8") : (dk ? "rgba(120,170,255,.12)" : "#eef3f9"); ctx.fill(); if (on){ ctx.strokeStyle = dk ? "#7fb2ff" : "#1a5fa8"; ctx.lineWidth = 1.6; ctx.stroke(); } }); produit(ctx, PROD[q], cx, sy - 1, sc, true); G.ic.push([q, [cx - cw / 2, sy - 50, cx + cw / 2, sy + 6]]); });
-      /* ---- trois échelles alignées ---- */
+      /* ---- étagère, puis trois échelles alignées ---- */
       var gy = y + sh + 8, gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh);
       var gL = 32, gR = W - 32, X0 = function(v){ return gL + v / 14 * (gR - gL); }; G.x0 = gL; G.x1 = gR;
-      var yb = gy + 62, yh = gy + 142, yo = gy + 222; G.sc = [gL - 6, yb - 22, gR + 6, yo + 8]; var xc = X0(ph);
+      var ys = gy + 68, yb = gy + 122, yh = gy + 202, yo = gy + 264, xc = X0(ph), sel = cmp ? [iA, iB] : st.sel == null ? [] : [st.sel], L = SH.slice(); sel.forEach(function(q){ if (L.indexOf(q) < 0) L.push(q); }); L.sort(function(a, b){ return a - b; });
+      var n = L.length, x0 = 18, cw = (W - 36) / n, fw = Math.min(24, cw - 6), fh = 40; G.ic = [];
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, ys, 0, ys + 5, dk ? [[0, "#4a5a76"], [1, "#2c3a54"]] : [[0, "#d9dfe7"], [1, "#b4bfcc"]]); D.rr(ctx, 16, ys, W - 32, 5, 2.5); ctx.fill(); });
       D.raw(ctx, function(){ D.rr(ctx, gL, yb - 11, gR - gL, 22, 5); ctx.fillStyle = D.lin(ctx, gL, 0, gR, 0, dk ? SC.map(function(q){ return [q[0], D.shade(q[1], -0.25)]; }) : SC); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.25)"; ctx.lineWidth = 1; ctx.stroke(); });
-      for (i = 0; i <= 14; i++) D.T(ctx, String(i), X0(i), yb + 22, {s:mob ? 12 : 13, w:700, c:D.MUT});
-      D.line(ctx, [[X0(neu), yb - 11], [X0(neu), yb + 11]], "#13233a", 1.4, [3, 3]);
+      /* un repère par produit ; un fil relie le flacon choisi à sa place */
+      var NM = [];
+      L.forEach(function(q, j){ var cx = x0 + (j + 0.5) * cw, on = sel.indexOf(q) >= 0, xm = X0(phOf(q)); G.ic.push([q, [cx - cw / 2, ys - 50, cx + cw / 2, ys + 6]]);
+        if (on) D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#dfe8f5" : "#13233a"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(cx, ys + 5); ctx.bezierCurveTo(cx, ys + 22, xm, ys + 14, xm, yb - 20); ctx.stroke(); });
+        flacon(ctx, cx, ys - (on ? 2 : 0), fh, PROD[q].c, fw); if (on || q === st.hov){ D.raw(ctx, function(){ D.rr(ctx, cx - fw / 2 - 3, ys - fh - 5, fw + 6, fh + 5, 6); ctx.strokeStyle = on ? (dk ? "#7fb2ff" : "#1a5fa8") : (dk ? "rgba(150,180,230,.6)" : "rgba(26,95,168,.4)"); ctx.lineWidth = on ? 2 : 1.4; ctx.stroke(); }); NM.push([sh1(PROD[q]), cx, on]); } });
+      L.forEach(function(q){ var on = sel.indexOf(q) >= 0, xm = X0(phOf(q)); D.raw(ctx, function(){ var r = on ? 5.5 : 3.8; ctx.fillStyle = PROD[q].c; ctx.beginPath(); ctx.moveTo(xm, yb - 11); ctx.lineTo(xm - r, yb - 11 - r * 1.7); ctx.lineTo(xm + r, yb - 11 - r * 1.7); ctx.closePath(); ctx.fill(); ctx.strokeStyle = dk ? "#dfe8f5" : "#13233a"; ctx.lineWidth = on ? 1.6 : 1; ctx.lineJoin = "round"; ctx.stroke(); }); });
+      /* noms des flacons choisis, écartés s'ils se gênent */
+      var nz = 14; NM = NM.slice(0, 2).map(function(q){ var w = D.tw(ctx, q[0], nz, 800); return [q[0], D.clamp(q[1], 22 + w / 2, W - 22 - w / 2), w, q[2]]; }); if (NM.length === 2){ var ov = (NM[0][2] + NM[1][2]) / 2 + 12 - (NM[1][1] - NM[0][1]); if (ov > 0){ NM[0][1] = Math.max(22 + NM[0][2] / 2, NM[0][1] - ov / 2); NM[1][1] = Math.max(NM[0][1] + (NM[0][2] + NM[1][2]) / 2 + 12, NM[1][1] + ov / 2); var ex2 = NM[1][1] + NM[1][2] / 2 - (W - 22); if (ex2 > 0){ NM[1][1] -= ex2; NM[0][1] = Math.min(NM[0][1], NM[1][1] - (NM[0][2] + NM[1][2]) / 2 - 12); } } }
+      NM.forEach(function(q){ D.T(ctx, q[0], q[1], gy + 13, {s:nz, w:800, c:q[3] ? D.INK : D.MUT}); }); if (!NM.length) D.T(ctx, "Clique un flacon", W / 2, gy + 13, {s:13, w:700, c:D.MUT});
+      for (i = 0; i <= 14; i++) D.T(ctx, String(i), X0(i), yb + 23, {s:mob ? 12 : 13, w:700, c:D.MUT});
+      /* les trois domaines, écrits dans la barre, hors du curseur */
+      D.raw(ctx, function(){ function dom(t, P, c1){ for (var j = 0; j < P.length; j++) if (Math.abs(X0(P[j]) - xc) > D.tw(ctx, t, 13, 800) / 2 + 10 || j === P.length - 1){ D.T(ctx, t, X0(P[j]), yb + 0.5, {s:13, w:800, c:c1}); return; } } dom("acide", mob ? [1.2, 3.6] : [1, 3.2], "#ffffff"); dom("basique", mob ? [12.5, 10] : [12.9, 10.9], "#ffffff"); if (Math.abs(X0(neu) - xc) > 34) D.T(ctx, "neutre", X0(neu), yb + 0.5, {s:13, w:800, c:"#13233a"}); });
       /* lignes [H₃O⁺] et [OH⁻] */
-      [[yh, CH, "[H₃O⁺]", h, function(e){ return -e; }, 0], [yo, CO, "[OH⁻]", oh, function(e){ return pkw + e; }, 1]].forEach(function(q){ var yy = q[0]; D.line(ctx, [[gL, yy], [gR, yy]], q[1], 2);
-        for (var e = 0; e >= -14; e--){ var xx = X0(q[4](e)); if (xx < gL - 1 || xx > gR + 1) continue; D.line(ctx, [[xx, yy - 4], [xx, yy + 4]], q[1], 1.4); if (e % 2 === 0 && xx < W - 22 && xx > 22) D.T(ctx, e ? "10" + X.sup(e) : "1", xx, yy + 15, {s:12, w:600, c:D.MUT}); } });
-      /* valeurs en grand, au-dessus de leur ligne, du côté libre */
-      var VAL = [[yh, CH, "[H₃O⁺] = ", h], [yo, CO, "[OH⁻] = ", oh]].map(function(q){ var tx = q[2] + X.sci(q[3], nd) + " mol/L", left = ph > 7.05, free = left ? xc - 12 - 20 : W - 20 - xc - 12, z = X.fit2(ctx, tx, free, mob ? 18 : 21); z = Math.max(z, mob ? 14.5 : 17); var wt = D.tw(ctx, tx, z, 800), xx = left ? Math.max(xc - 12, 20 + wt) : Math.min(xc + 12, W - 20 - wt); return {y:q[0] - 24, x:xx, s:z, t:tx, c:q[1], l:left, on:left ? xx > xc - 5 : xx < xc + 5, yy:q[0]}; });
-      /* curseur commun, interrompu sur les graduations et les valeurs */
-      D.raw(ctx, function(){ VAL.forEach(function(v, j){ var top0 = j ? yh + 26 : yb + 32, cl = dk ? "rgba(230,238,250,.75)" : "rgba(19,35,58,.65)"; if (v.on){ D.line(ctx, [[xc, top0], [xc, v.y - v.s * 0.62]], cl, 1.8); D.line(ctx, [[xc, v.y + v.s * 0.62], [xc, v.yy]], cl, 1.8); } else D.line(ctx, [[xc, top0], [xc, v.yy]], cl, 1.8); }); });
-      function pont(v0, v1, l0, l1, d10){ var xa = X0(v0), xb = X0(v1), mn = Math.min(xa, xb), mx2 = Math.max(xa, xb); D.line(ctx, [[xa, yb - 13], [xa, yb - 23], [xb, yb - 23], [xb, yb - 13]], D.INK, 2);
-        if (l0) [[xa, l0], [xb, l1]].forEach(function(q){ D.T(ctx, q[1], q[0] + (q[0] <= mn + 0.1 ? -10 : 10), yb - 24, {s:14, w:800}); });
-        var en = Math.abs(d10 - Math.round(d10)) < 0.001, P = [[X.fx(d10, en ? 0 : 1) + " unité" + (d10 >= 1.95 ? "s" : "") + " de pH → × 10"], [X.fx(d10, en ? 0 : 1), null, 1], [" = "], [fois(Math.pow(10, d10)), CH]], z = mob ? 15 : 17, wx = X.mixW(ctx, P, z) / 2; X.mix(ctx, P, D.clamp((xa + xb) / 2, 24 + wx, W - 24 - wx), yb - 41, z, "center"); }
-      if (st.fac != null) pont(7, ph, null, null, st.fac);
-      else if (cmp2) pont(pA, pB, "A", "B", Math.abs(dd));
-      else { D.T(ctx, "acide", gL, yb - 24, {s:15, w:800, c:CH, a:"left"}); D.T(ctx, "basique", gR, yb - 24, {s:15, w:800, c:CO, a:"right"}); var xn = X0(neu); if (Math.abs(xc - xn) > (mob ? 32 : 46)) D.T(ctx, mob ? "neutre" : "neutre " + X.fx(neu, 1), xn, yb - 24, {s:14, w:800, c:D.GREEN}); }
+      [[yh, CH, function(e){ return -e; }], [yo, CO, function(e){ return pkw + e; }]].forEach(function(q){ var yy = q[0]; D.line(ctx, [[gL, yy], [gR, yy]], q[1], 2);
+        for (var e = 0; e >= -14; e--){ var xx = X0(q[2](e)); if (xx < gL - 1 || xx > gR + 1) continue; D.line(ctx, [[xx, yy - 4], [xx, yy + 4]], q[1], 1.4); if (e % 2 === 0 && xx < W - 22 && xx > 22) D.T(ctx, e ? "10" + X.sup(e) : "1", xx, yy + 16, {s:12, w:600, c:D.MUT}); } });
+      /* valeurs : corps fixe, placées dans l'intervalle libre le plus large */
+      var xB = X0(pB), VAL = [[yh, CH, "[H₃O⁺] = ", h], [yo, CO, "[OH⁻] = ", oh]].map(function(q){ var tx = q[2] + X.sci(q[3], nd) + " mol/L", z = mob ? 15 : 18, wt = D.tw(ctx, tx, z, 800), xs = (cmp ? [Math.min(xc, xB), Math.max(xc, xB)] : [xc]), P = [[20, xs[0] - 13]].concat(xs.length > 1 ? [[xs[0] + 13, xs[1] - 13]] : [], [[xs[xs.length - 1] + 13, W - 20]]), b = P[0]; if (cmp && demo.on) b = P[2]; else P.forEach(function(v){ if (v[1] - v[0] > b[1] - b[0]) b = v; });
+        var x1 = b[0] <= 20 ? b[1] - wt : b[0]; if (b[0] > 20 && b[1] < W - 20) x1 = (b[0] + b[1] - wt) / 2; x1 = D.clamp(x1, 20, W - 20 - wt); return {y:q[0] - 21, x:x1, w:wt, s:z, t:tx, c:q[1], yy:q[0]}; });
+      function cur(x, col, lw, dash){ VAL.forEach(function(v, j){ var top0 = j ? yh + 26 : yb + 33, on = x > v.x - 5 && x < v.x + v.w + 5; if (on){ D.line(ctx, [[x, top0], [x, v.y - v.s * 0.62]], col, lw, dash); D.line(ctx, [[x, v.y + v.s * 0.62], [x, v.yy]], col, lw, dash); } else D.line(ctx, [[x, top0], [x, v.yy]], col, lw, dash); }); }
+      D.raw(ctx, function(){ if (cmp) cur(xB, dk ? "rgba(230,238,250,.55)" : "rgba(19,35,58,.45)", 1.5, [4, 4]); cur(xc, dk ? "rgba(230,238,250,.75)" : "rgba(19,35,58,.65)", 1.8); });
+      if (cmp && Math.abs(xc - xB) > 1){ var du = Math.abs(pB - ph), en = Math.abs(du - Math.round(du)) < 0.02, tu = X.fx(du, en ? 0 : 1) + " unité" + (du >= 1.95 ? "s" : "") + (Math.abs(xc - xB) > 130 ? " de pH" : ""), xa = Math.min(xc, xB), xb = Math.max(xc, xB);
+        if (xb - xa > 24){ D.line(ctx, [[xa, yb - 22], [xa, yb - 27], [xb, yb - 27], [xb, yb - 22]], D.INK, 1.8); var uz = mob ? 13 : 14, uw = D.tw(ctx, tu, uz, 800) / 2, uc = xb - xa > 2 * uw + 44 ? (xa + xb) / 2 : xc < xB ? xb - 7 - uw : xa + 7 + uw; if (et !== 0) D.T(ctx, tu, D.clamp(uc, 22 + uw, W - 22 - uw), yb - 37, {s:uz, w:800, halo:X.halo(ctx), hw:6}); }
+        VAL.forEach(function(v){ if (Math.abs(xc - xB) > 20) D.arrow(ctx, xB + (xc < xB ? -8 : 8), v.yy, xc + (xc < xB ? 8 : -8), v.yy, v.c, 4.5, 11); }); }
       D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 5; ctx.fillStyle = "#ffffff"; D.rr(ctx, xc - 5.5, yb - 15, 11, 30, 4); ctx.fill(); ctx.restore(); D.rr(ctx, xc - 5.5, yb - 15, 11, 30, 4); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2; ctx.stroke(); });
-      VAL.forEach(function(v){ X.dot(ctx, xc, v.yy, v.c, 6); D.T(ctx, v.t, v.x, v.y, {s:v.s, w:800, c:v.c, a:v.l ? "right" : "left", halo:X.halo(ctx), hw:6}); });
+      VAL.forEach(function(v){ if (cmp) D.raw(ctx, function(){ ctx.fillStyle = B.c; ctx.beginPath(); ctx.arc(xB, v.yy, 6, 0, 6.2832); ctx.fill(); ctx.strokeStyle = dk ? "#dfe8f5" : "#13233a"; ctx.lineWidth = 2; ctx.stroke(); }); X.dot(ctx, xc, v.yy, v.c, 6); D.T(ctx, v.t, v.x, v.y, {s:v.s, w:800, c:v.c, a:"left", halo:X.halo(ctx), hw:6}); });
+      G.sc = [gL - 6, yb - 14, gR + 6, yo + 8];
       /* ---- lectures ---- */
-      ro.set(0, X.htm(X.sci(h, nd)) + " mol/L"); ro.set(1, X.htm(X.sci(oh, nd)) + " mol/L"); ro.set(2, X.fx(pkw - ph, 2)); ro.set(3, nat); ro.set(4, demo.on && !st.cmp ? "—" : Math.abs(dd) < 0.05 ? "même pH" : (dd > 0 ? "A est " : "B est ") + X.htm(fois(fac)) + " fois plus acide");
-      nt.set(demo.on && !st.cmp ? "K<sub>w</sub> = [H₃O⁺][OH⁻] = 1,0·10<sup>−14</sup> à 25 °C : quand [H₃O⁺] est multipliée par 10, [OH⁻] est divisée par 10." : "A : " + A.n + " (pH ≈ " + X.fx(pA, 1) + ") ; B : " + B.n + " (pH ≈ " + X.fx(pB, 1) + "). ΔpH = " + X.fx(Math.abs(dd), 1) + " : [H₃O⁺] diffère d'un facteur 10<sup>" + X.fx(Math.abs(dd), 1) + "</sup> ≈ " + X.htm(fois(fac)) + ". K<sub>w</sub> = [H₃O⁺][OH⁻] = " + X.htm(X.sci(Math.pow(10, -pkw), 2)) + " à " + tg.value + " °C" + (tg.value === "37" ? ", neutralité à pH ≈ 6,8." : ".") + " Les pH des produits sont des valeurs typiques, mesurées à 25 °C environ.", "ok");
+      ro.set(0, X.htm(X.sci(h, nd)) + " mol/L"); ro.set(1, X.htm(X.sci(oh, nd)) + " mol/L"); ro.set(2, X.fx(pkw - ph, 2)); ro.set(3, nat); ro.set(4, demo.on && et !== 4 ? "—" : Math.abs(dd) < 0.05 ? "même pH" : (dd > 0 ? "A est " : "B est ") + X.htm(fois(fac)) + " fois plus acide");
+      nt.set(demo.on && et !== 4 ? "K<sub>w</sub> = [H₃O⁺][OH⁻] = " + X.htm(X.sci(Math.pow(10, -pkw), 2)) + " à " + tg.value + " °C : quand [H₃O⁺] est multipliée par 10, [OH⁻] est divisée par 10." : "A : " + A.n + " (pH ≈ " + X.fx(pA, 1) + ") ; B : " + B.n + " (pH ≈ " + X.fx(pB, 1) + "). ΔpH = " + X.fx(Math.abs(dd), 1) + " : [H₃O⁺] diffère d'un facteur 10<sup>" + X.fx(Math.abs(dd), 1) + "</sup> ≈ " + X.htm(fois(fac)) + ". K<sub>w</sub> = [H₃O⁺][OH⁻] = " + X.htm(X.sci(Math.pow(10, -pkw), 2)) + " à " + tg.value + " °C" + (tg.value === "37" ? ", neutralité à pH ≈ 6,8." : ".") + " Les pH des produits sont des valeurs typiques, à 25 °C environ, sauf le sang (37 °C).", "ok");
     }
     k.draw(render);
     k.loop(function(){ var dt = tick(); st.T += dt; st.sw = Math.min(1, st.sw + dt / 0.55); if (demo.on){ st.t += dt; if (st.t > TD){ st.t = 0; st.ph = -1; } drive(st.t); }
@@ -397,16 +443,30 @@ function fiole(ctx, x, yb, r, nl, f, al, stop){ if (al <= 0.01) return; var dk =
     if (stop){ ctx.fillStyle = D.lin(ctx, x - nw / 2, 0, x + nw / 2, 0, [[0, "#6c93c4"], [0.5, "#a9c4e6"], [1, "#5277a6"]]); D.rr(ctx, x - nw / 2 - 2, top - 9, nw + 4, 12, 3); ctx.fill(); } });
   D.line(ctx, [[x - nw / 2 - 2, yG], [x + nw / 2 + 2, yG]], D.RED, 1.8); D.raw(ctx, function(){ D.T(ctx, "100 mL", x, cy + r * 0.32, {s:Math.max(11, Math.min(13, r * 0.38)), w:800, c:dk ? "#eef4ff" : "#2c4a70"}); });
   ctx.restore(); return {top:top, yG:yG, yl:yl, nw:nw, cy:cy}; }
-/* pipette jaugée de 10 mL, pointe en (x, y1), longueur L, remplissage f */
-function pipette(ctx, x, y1, L, f){ var dk = D.dk(ctx), y0 = y1 - L, yb0 = y0 + L * 0.34, yb1 = y0 + L * 0.64, bw = 5.5; function path(){ ctx.beginPath(); ctx.moveTo(x - 1.2, y1); ctx.lineTo(x - 2, yb1 + 3); ctx.quadraticCurveTo(x - bw, yb1, x - bw, (yb0 + yb1) / 2); ctx.quadraticCurveTo(x - bw, yb0, x - 2, yb0 - 3); ctx.lineTo(x - 2, y0 + 12); ctx.lineTo(x + 2, y0 + 12); ctx.lineTo(x + 2, yb0 - 3); ctx.quadraticCurveTo(x + bw, yb0, x + bw, (yb0 + yb1) / 2); ctx.quadraticCurveTo(x + bw, yb1, x + 2, yb1 + 3); ctx.lineTo(x + 1.2, y1); ctx.closePath(); }
-  D.raw(ctx, function(){ path(); ctx.fillStyle = dk ? "#22324a" : "#f7fafd"; ctx.fill(); if (f > 0.01){ ctx.save(); ctx.clip(); ctx.fillStyle = dk ? "#5d94d8" : "#7fb3e2"; var yl = D.lerp(y1, y0 + L * 0.24, f); ctx.fillRect(x - 8, yl, 16, y1 - yl + 1); ctx.restore(); path(); } ctx.strokeStyle = dk ? "#9fb0c8" : "#5b6e86"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.fillStyle = D.lin(ctx, x - 6, 0, x + 6, 0, [[0, "#9b2b22"], [0.45, "#e05a4c"], [1, "#8a2520"]]); D.rr(ctx, x - 5.5, y0, 11, 15, 4); ctx.fill(); }); }
+/* pipette jaugée de 10 mL : longue tige fine, renflement au milieu, poire grise ; pointe en (x, y1), longueur L (poire comprise), remplissage f */
+function pipette(ctx, x, y1, L, f, yMin){ var dk = D.dk(ctx), yp = y1 - L, ys = yp + 20, yb0 = y1 - L * 0.56, yb1 = y1 - L * 0.30, bw = 5.6, s = 1.7;
+  function path(){ ctx.beginPath(); ctx.moveTo(x - 0.9, y1); ctx.lineTo(x - s, y1 - 9); ctx.lineTo(x - s, yb1 + 4); ctx.quadraticCurveTo(x - bw, yb1, x - bw, yb1 - 5); ctx.lineTo(x - bw, yb0 + 5); ctx.quadraticCurveTo(x - bw, yb0, x - s, yb0 - 4); ctx.lineTo(x - s, ys - 2); ctx.lineTo(x + s, ys - 2); ctx.lineTo(x + s, yb0 - 4); ctx.quadraticCurveTo(x + bw, yb0, x + bw, yb0 + 5); ctx.lineTo(x + bw, yb1 - 5); ctx.quadraticCurveTo(x + bw, yb1, x + s, yb1 + 4); ctx.lineTo(x + s, y1 - 9); ctx.lineTo(x + 0.9, y1); ctx.closePath(); }
+  D.raw(ctx, function(){ path(); ctx.fillStyle = dk ? "#22324a" : "#f7fafd"; ctx.fill(); var yj = yb0 - 9; if (f > 0.01){ ctx.save(); ctx.clip(); ctx.fillStyle = dk ? "#5d94d8" : "#7fb3e2"; var yl = D.lerp(y1, yj, f); ctx.fillRect(x - 8, yl, 16, y1 - yl + 1); ctx.restore(); path(); }
+    ctx.strokeStyle = dk ? "#9fb0c8" : "#5b6e86"; ctx.lineWidth = 1.3; ctx.stroke(); ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 3.4, yj); ctx.lineTo(x + 3.4, yj); ctx.stroke();
+    ctx.fillStyle = D.rad(ctx, x - 2.5, yp + 6, 1, 12, [[0, "#b9c2cd"], [0.5, "#7f8a98"], [1, "#4a5462"]]); ctx.beginPath(); ctx.moveTo(x - 2.4, ys + 1); ctx.quadraticCurveTo(x - 8, yp + 13, x - 6.6, yp + 6); ctx.quadraticCurveTo(x - 4, yp, x, yp); ctx.quadraticCurveTo(x + 4, yp, x + 6.6, yp + 6); ctx.quadraticCurveTo(x + 8, yp + 13, x + 2.4, ys + 1); ctx.closePath(); ctx.fill(); });
+  if ((yb0 + yb1) / 2 > yMin) D.T(ctx, "10 mL", x + bw + 4, (yb0 + yb1) / 2, {s:11.5, w:800, a:"left", c:D.INK, halo:X.halo(ctx)}); }
+/* 100 molécules suivies : 200 places d'ions réparties sur le disque (spirale), appariées par voisinage, puis écartées pour qu'aucune bille n'en touche une autre ; rayon de référence 62 */
+function places(){ var P = [], Q = [], L = [], i, j, k, a, b, it, mv, R = 62 - 2.6; function d(i, j){ return Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); } function mvp(i, x, y){ P[i][0] += x; P[i][1] += y; }
+  for (i = 0; i < 200; i++){ k = Math.sqrt((i + 0.5) / 200) * R; P.push([k * Math.cos(i * 2.399963), k * Math.sin(i * 2.399963)]); L.push(i); }
+  while (L.length){ i = L.pop(); b = 0; for (k = 1; k < L.length; k++) if (d(i, L[k]) < d(i, L[b])) b = k; Q.push([i, L.splice(b, 1)[0]]); }
+  for (it = 0; it < 30; it++){ mv = 0; for (a = 0; a < 100; a++) for (b = a + 1; b < 100; b++){ var p = Q[a][0], q = Q[a][1], r = Q[b][0], s = Q[b][1], c = d(p, q) * d(p, q) + d(r, s) * d(r, s) - 1e-9; if (d(p, r) * d(p, r) + d(q, s) * d(q, s) < c){ Q[a] = [p, r]; Q[b] = [q, s]; mv = 1; } else if (d(p, s) * d(p, s) + d(q, r) * d(q, r) < c){ Q[a] = [p, s]; Q[b] = [q, r]; mv = 1; } } if (!mv) break; }
+  for (it = 0; it < 60; it++){ mv = 0; for (i = 0; i < 200; i++) for (j = i + 1; j < 200; j++){ var dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], h = Math.hypot(dx, dy), o = 6.9 - h; if (o > 0){ mv = Math.max(mv, o); mvp(i, -dx / h * o / 2, -dy / h * o / 2); mvp(j, dx / h * o / 2, dy / h * o / 2); } }
+    Q.forEach(function(z){ var h0 = d(z[0], z[1]), o0 = h0 - 7.4, ux = (P[z[1]][0] - P[z[0]][0]) / h0, uy = (P[z[1]][1] - P[z[0]][1]) / h0; if (o0 > 0){ mvp(z[0], ux * o0 / 4, uy * o0 / 4); mvp(z[1], -ux * o0 / 4, -uy * o0 / 4); }
+      for (i = 0; i < 200; i++){ if (i === z[0] || i === z[1]) continue; var ex = P[i][0] - (P[z[0]][0] + P[z[1]][0]) / 2, ey = P[i][1] - (P[z[0]][1] + P[z[1]][1]) / 2, g = Math.hypot(ex, ey), w = 6.7 - g; if (w > 0){ mv = Math.max(mv, w); mvp(i, ex / g * w * 0.6, ey / g * w * 0.6); mvp(z[0], -ex / g * w * 0.4, -ey / g * w * 0.4); mvp(z[1], -ex / g * w * 0.4, -ey / g * w * 0.4); } } });
+    P.forEach(function(z){ var g = Math.hypot(z[0], z[1]); if (g > R){ z[0] *= R / g; z[1] *= R / g; } }); if (mv < 0.05) break; }
+  return Q.map(function(z, n){ return n % 2 ? [P[z[0]], P[z[1]]] : [P[z[1]], P[z[0]]]; }).sort(function(u, v){ return Math.hypot(u[0][0], u[0][1]) - Math.hypot(v[0][0], v[0][1]); }); }
 SFA.sim({
   id:"uc-L12-dilution-particules", ch:"L12", tag:"Acides et bases",
   titre:"Dilution et pH : acide fort et acide faible en particules",
   resume:"Un acide fort et un acide faible dilués côte à côte : combien de molécules sur 100 sont dissociées ? Regarde le pH et le degré α changer.",
   but:"Deux fioles, même concentration : HCl, acide fort, et un acide faible. À chaque dilution, on prélève 10 mL et on complète à 100 mL avec de l’eau. La loupe suit toujours 100 molécules d’acide apportées : grises, elles sont intactes (HA) ; rouge + bleu, elles ont donné H₃O⁺ + A⁻. Le pH affiché est exact (autoprotolyse comprise). Tu peux aussi glisser le point du graphe.",
-  aRetenir:"Acide fort : pH = −log c (la dissociation est totale) ; diluer 10 fois augmente le pH de 1. Acide faible : pH ≈ ½(pK<sub>a</sub> − log c) si α reste petit ; diluer 10 fois augmente le pH d'environ 0,5 seulement, et le degré de dissociation α augmente (loi de dilution d'Ostwald). Aux concentrations très faibles (≲ 10⁻⁶ mol/L), l'autoprotolyse de l'eau impose pH → 7.",
-  piege:"Un acide faible plus dilué est plus dissocié (α augmente), et pourtant son pH monte : il y a plus d’ions par molécule apportée, mais moins d’ions H₃O⁺ par litre. Et un acide fort à 10⁻⁸ mol/L n'a pas un pH de 8 : l'eau fournit déjà des ions H₃O⁺, le pH reste inférieur à 7 (≈ 6,98).",
+  aRetenir:"Acide fort : pH = −log c (la dissociation est totale) ; diluer 10 fois augmente le pH de 1. Acide faible : pH ≈ ½(pK<sub>a</sub> − log c) si α reste petit ; diluer 10 fois augmente le pH d'environ 0,5 seulement, et le degré de dissociation α augmente (loi de dilution d'Ostwald). Aux concentrations très faibles (≲ 10<sup>−6</sup> mol/L), l'autoprotolyse de l'eau impose pH → 7.",
+  piege:"Un acide faible plus dilué est plus dissocié (α augmente), et pourtant son pH monte : il y a plus d’ions par molécule apportée, mais moins d’ions H₃O⁺ par litre. Et un acide fort à 10<sup>−8</sup> mol/L n'a pas un pH de 8 : l'eau fournit déjà des ions H₃O⁺, le pH reste inférieur à 7 (≈ 6,98).",
   build:function(k, S){
     var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
     var ac = k.select("Acide faible", Object.keys(ACIDS).map(function(q){ return [q, ACIDS[q].n]; }), "ac", stop);
@@ -417,13 +477,13 @@ SFA.sim({
     var demo = D.demo(k, function(){ st.t = 0; st.an = null; });
     var ro = k.readouts(["Concentration c", "pH de l’acide faible", "[H₃O⁺] (acide faible)", "Degré de dissociation α", "pH de HCl", "Formule ½(pK<sub>a</sub> − log c)"]);
     var nt = k.note("", "ok");
-    var st = {t:0, T:0, msg:null, an:null, from:0, to:0, drag:false, last:null, demoN:0}, G = {}, tick = X.clock(), DA = 3.0;
+    var st = {t:0, T:0, msg:null, an:null, from:0, to:0, drag:false, last:null, dt:0, ev:{}}, G = {}, tick = X.clock(), DA = 3.0;
     function stop(){ demo.stop(); st.msg = null; st.an = null; st.last = null; }
     function dilue(){ st.from = df.value; st.to = Math.min(4, Math.round((df.value + 1) * 10) / 10); st.an = 0; st.last = null; }
     c.pointer(function(type, p){ var on = X.inBox(G.plot, p, 10); if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
       if (type === "down" && on){ stop(); st.drag = true; } if (st.drag && type !== "up"){ df.set(Math.round(D.clamp(G.ax.ix(p.x) + lc.value, 0, 4) * 10) / 10); render(); } if (type === "up") st.drag = false; });
-    /* 100 places dans la loupe (spirale régulière) et ordre de dissociation */
-    var SP = [], ORD = []; (function(){ for (var i = 0; i < 100; i++){ var r = Math.sqrt((i + 0.5) / 100) * 0.92, a = i * 2.399963; SP.push([r * Math.cos(a), r * Math.sin(a)]); ORD.push((i * 37 + 13) % 100); } })();
+    /* places dans la loupe et ordre de dissociation */
+    var SP = places(), ORD = []; (function(){ for (var i = 0; i < 100; i++) ORD.push((i * 37 + 13) % 100); })();
     function sol(Ka, cc){ var h = solveH(Ka, cc); return {h:h, ph:-Math.log10(h), al:Ka / (Ka + h)}; }
     function pct(a){ var v = a * 100; return v >= 100 ? "100 %" : v >= 99.5 ? "≈ 100 %" : X.sg(v, 2) + " %"; }
     var TD = 24.8;
@@ -435,55 +495,60 @@ SFA.sim({
       /* pendant une dilution : volume dans la nouvelle fiole de 10 à 100 mL */
       var fil = an == null ? 1 : D.ease(X.u(an, 0.52, 0.85)), dv = an == null ? df.value : st.from + (st.to - st.from) * Math.log10(1 + 9 * fil), cc = c0 / Math.pow(10, dv);
       var Ka = Math.pow(10, -a.pKa), w = sol(Ka, cc), f = sol(1e6, cc), w0 = sol(Ka, c0 / Math.pow(10, st.from)), f0 = sol(1e6, c0 / Math.pow(10, st.from)); f.al = 1;
-      var CS = dk ? "#ff8a7e" : "#c8372d", CWk = dk ? "#7fb2ff" : "#1a5fa8";
+      var CS = dk ? "#c9a0f2" : "#7b3fa8", CWk = dk ? "#4fd0a0" : "#0f7a5c", CH = dk ? "#ff8a7e" : "#c8372d", CE = dk ? "#7fb2ff" : "#1a5fa8";   /* violet = acide fort, vert = acide faible ; rouge, bleu et gris sont réservés aux espèces */
       c.clear(); D.bg(ctx, W, H, 24);
       function dph(x, y){ var d = X.rd(+x.ph.toFixed(2) - +y.ph.toFixed(2), 6); return (d >= 0 ? "+" : "") + X.fx(d, 2); }
-      var msg = st.msg || (an != null ? "10 mL prélevés, complétés à 100 mL" : st.last ? "Dilué 10 fois : pH " + dph(f, f0) + " (fort), " + dph(w, w0) + " (faible)" : dv > 0.01 ? "Même dilution, deux acides" : "Même concentration, deux pH différents");
-      var fac = Math.pow(10, dv), y = X.head(ctx, W, [["c = " + X.sg(cc, 2) + " mol/L"]], [msg], dv > 0.01 ? {t:"dilué " + (fac < 9.95 ? X.fx(fac, 1) : Math.abs(dv - Math.round(dv)) < 0.001 ? String(Math.round(fac)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") : X.sg(fac, 2)) + " fois", c:D.GREEN} : null, {sw:800, sc:D.INK, ss:mob ? 14 : 16});
+      var msg = st.msg || (an != null ? "10 mL prélevés, complétés à 100 mL" : st.last ? "Par dilution : pH " + dph(f, f0) + " (acide fort), " + dph(w, w0) + " (faible)" : dv > 0.01 ? "Même dilution, deux acides" : "Même concentration, deux pH différents");
+      var fac = Math.pow(10, dv), ent = function(v){ return Math.abs(v - Math.round(v)) < 0.001; }, fTx = function(q){ return ent(Math.log10(q)) ? X.th(Math.round(q)) : X.th(+q.toPrecision(2)); }, step = an != null ? st.to : st.last ? st.last[1] : null;
+      var y = X.head(ctx, W, [["c = " + X.sg(cc, 2) + " mol/L"]], [msg, msg.replace("Par dilution : pH ", "Par dilution : ")], step != null ? (ent(step) ? {t:"dilution n° " + Math.round(step), c:D.ORANGE} : null) : dv > 0.01 ? {t:"dilué " + fTx(fac) + " fois", c:D.ORANGE} : null, {sw:800, sc:D.INK, ss:mob ? 14 : 16});
+      /* ce que suit la loupe : toujours 100 molécules d'acide, dans un volume de plus en plus grand */
+      var cap2 = an != null && fil > 0 && fil < 1 ? "dans un volume qui augmente" : (function(q){ return q < 1.02 ? "dans le volume de départ" : "dans un volume " + fTx(q) + " fois plus grand"; })(an != null && fil <= 0 ? Math.pow(10, st.from) : an != null ? Math.pow(10, st.to) : fac);
       /* ---- deux rangées : acide fort, acide faible ---- */
-      var rh = 160; [[f, f0, "HCl", "acide fort", CS, "Cl⁻"], [w, w0, a.f, "acide faible", CWk, a.A]].forEach(function(q, row){
-        var ry = y + row * (rh + 8), s = q[0], col = q[4]; D.card(ctx, 10, ry, W - 20, rh, {fill:"rgba(255,255,255,.92)"});
-        var r = mob ? 27 : 32, nl = 40, fx = mob ? 52 : 74, yb = ry + rh - 12, Lp = 46; X.bench(ctx, 20, fx + r + 14, yb + 1);
+      var rh = 178; [[f, f0, "HCl", "acide fort", CS, "Cl⁻"], [w, w0, a.f, "acide faible", CWk, a.A]].forEach(function(q, row){
+        var ry = y + row * (rh + 7), s = q[0], col = q[4]; D.card(ctx, 10, ry, W - 20, rh, {fill:"rgba(255,255,255,.92)"});
+        var ox = Math.max(0, (W - 472) / 2) * 0.8, r = mob ? 26 : 30, nl = 38, fx = (mob ? 45 : 64) + ox, yb = ry + rh - 13, Lp = 98; X.bench(ctx, fx - r * 1.4, fx + r * 0.7, yb + 1);
         ctx.save(); D.rr(ctx, 11, ry + 1, W - 22, rh - 2, 11); ctx.clip();
         if (an == null) fiole(ctx, fx, yb, r, nl, 1, 1, false);
-        else { var out = D.ease(X.u(an, 0.24, 0.42)), inn = D.ease(X.u(an, 0.34, 0.45)), g1 = out < 1 ? fiole(ctx, fx - out * 100, yb, r, nl, an > 0.14 ? 0.9 : 1, 1 - out, false) : null, topF = yb - r * 0.92 - r * Math.cos(Math.asin(0.21)) - nl;
-          var tip = an < 0.1 ? D.lerp(topF - 6, yb - r * 0.9, D.ease(X.u(an, 0, 0.1))) : an < 0.24 ? D.lerp(yb - r * 0.9, topF - 4, D.ease(X.u(an, 0.16, 0.24))) : an < 0.5 ? D.lerp(topF - 4, topF + nl * 0.72, D.ease(X.u(an, 0.40, 0.45))) : D.lerp(topF + nl * 0.72, topF - 80, D.ease(X.u(an, 0.5, 0.56))), pf = an < 0.16 ? X.u(an, 0.09, 0.15) : 1 - X.u(an, 0.45, 0.51);
+        else { var out = D.ease(X.u(an, 0.24, 0.42)), inn = D.ease(X.u(an, 0.34, 0.45)), g1 = out < 1 ? fiole(ctx, fx - out * 110, yb, r, nl, an > 0.14 ? 0.9 : 1, 1 - out, false) : null, topF = yb - r * 0.92 - r * Math.cos(Math.asin(0.21)) - nl;
+          var tip = an < 0.1 ? D.lerp(topF - 6, yb - r * 0.9, D.ease(X.u(an, 0, 0.1))) : an < 0.24 ? D.lerp(yb - r * 0.9, topF - 4, D.ease(X.u(an, 0.16, 0.24))) : an < 0.5 ? D.lerp(topF - 4, topF + nl * 0.72, D.ease(X.u(an, 0.40, 0.45))) : D.lerp(topF + nl * 0.72, topF - 110, D.ease(X.u(an, 0.5, 0.57))), pf = an < 0.16 ? X.u(an, 0.09, 0.15) : 1 - X.u(an, 0.45, 0.51);
           if (inn > 0) fiole(ctx, fx, yb, r, nl, 0.1 * X.u(an, 0.45, 0.51) + 0.9 * fil, inn, an > 0.88);
-          if (an < 0.56) pipette(ctx, fx, tip, Lp, pf);
+          if (an < 0.57) pipette(ctx, fx, tip, Lp, pf, ry + 13);
           /* jet d'eau distillée */
-          if (an > 0.5 && an < 0.88){ var jx = D.lerp(-60, 0, D.ease(X.u(an, 0.5, 0.54))) - (an > 0.85 ? 60 * X.u(an, 0.85, 0.88) : 0); D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#a8b8cc" : "#7d8ea4"; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx - 70 + jx, topF - 14); ctx.lineTo(fx - 14 + jx, topF - 14); ctx.quadraticCurveTo(fx - 4 + jx, topF - 14, fx - 3 + jx, topF - 6); ctx.stroke(); if (fil > 0 && fil < 1){ ctx.strokeStyle = dk ? "rgba(150,195,245,.85)" : "rgba(100,165,225,.9)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(fx - 3, topF - 5); ctx.quadraticCurveTo(fx, topF, fx, topF + 8); ctx.lineTo(fx, yb - r * 1.7 * Math.min(0.97, fil + 0.1)); ctx.stroke(); } }); if (fil > 0 && fil < 1) D.T(ctx, "eau", fx + 15, topF - 8, {s:13, w:800, c:CWk, a:"left"}); } }
+          if (an > 0.5 && an < 0.88){ var jx = D.lerp(-60, 0, D.ease(X.u(an, 0.5, 0.54))) - (an > 0.85 ? 60 * X.u(an, 0.85, 0.88) : 0); D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#a8b8cc" : "#7d8ea4"; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(fx - 70 + jx, topF - 14); ctx.lineTo(fx - 14 + jx, topF - 14); ctx.quadraticCurveTo(fx - 4 + jx, topF - 14, fx - 3 + jx, topF - 6); ctx.stroke(); if (fil > 0 && fil < 1){ ctx.strokeStyle = dk ? "rgba(150,195,245,.85)" : "rgba(100,165,225,.9)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(fx - 3, topF - 5); ctx.quadraticCurveTo(fx, topF, fx, topF + 8); ctx.lineTo(fx, yb - r * 1.7 * Math.min(0.97, fil + 0.1)); ctx.stroke(); } }); if (fil > 0 && fil < 1) D.T(ctx, "eau", fx + 15, topF - 8, {s:13, w:800, c:CE, a:"left"}); } }
         ctx.restore();
         /* loupe : 100 molécules apportées */
-        var lr = mob ? 62 : 70, lx = mob ? 158 : 208, ly = ry + rh / 2, nd = s.al * 100, eb = mob ? 3.5 : 4.1;
-        X.lens(ctx, lx, ly, lr, function(){ for (i = 0; i < 100; i++){ var e = D.clamp(nd - ORD[i] + (nd > 99.9 ? 1 : 0.5 - 0.5), 0, 1); if (nd - Math.floor(nd) < 1 && ORD[i] === Math.floor(nd) && nd < 99.9) e = nd - Math.floor(nd) >= 0.5 ? 1 : 0; e = D.ease(e);
-          var px = lx + SP[i][0] * lr * 0.985 + Math.sin(st.T * 1.2 + i * 1.7) * 0.9, py = ly + SP[i][1] * lr * 0.985 + Math.cos(st.T + i * 2.3) * 0.9, aa = i * 1.3, dx = Math.cos(aa) * eb * 0.95, dy = Math.sin(aa) * eb * 0.95;
-          if (e < 0.5){ boule(ctx, px, py, eb, "#9aa6b5"); boule(ctx, px + dx * 0.8, py + dy * 0.8, eb * 0.45, "#eef1f5"); } else { boule(ctx, px - dx, py - dy, eb * 0.82, "#2f6fc4"); boule(ctx, px + dx, py + dy, eb * 0.82, "#d63a2f"); } } }, null);
+        var lr = mob ? 57 : 64, lx = (mob ? 151 : 196) + ox, ly = ry + 8 + lr, nd = s.al * 100, zz = lr / 62;
+        X.lens(ctx, lx, ly, lr, function(){ for (i = 0; i < 100; i++){ var e = nd > 99.9 || ORD[i] < Math.round(nd) ? 1 : 0, A = SP[i][0], B = SP[i][1], wx = Math.sin(st.T * 1.2 + i * 1.7) * 0.35, wy = Math.cos(st.T + i * 2.3) * 0.35, id = row * 100 + i; st.ev[id] = an != null || st.dt > 0 ? D.clamp((st.ev[id] == null ? e : st.ev[id]) + (e ? 1 : -1) * st.dt / 0.5, 0, 1) : e; e = D.ease(st.ev[id]);
+          var mx = (A[0] + B[0]) / 2, my2 = (A[1] + B[1]) / 2, P = function(q){ return [lx + (D.lerp(mx, q[0], e) + wx) * zz, ly + (D.lerp(my2, q[1], e) + wy) * zz]; }, a0 = i * 1.3;
+          if (e < 0.4){ var px = lx + (mx + wx) * zz, py = ly + (my2 + wy) * zz; boule(ctx, px, py, 3 * zz, "#9aa6b5"); boule(ctx, px + Math.cos(a0) * 2.4 * zz, py + Math.sin(a0) * 2.4 * zz, 1.4 * zz, "#eef1f5"); }
+          else { var p1 = P(A), p2 = P(B); boule(ctx, p1[0], p1[1], 2.45 * zz, "#2f6fc4"); boule(ctx, p2[0], p2[1], 2.45 * zz, "#d63a2f"); } } }, null);
+        var cxT = (mob ? 186 : 212) + ox; ["100 molécules d'acide suivies,", cap2].forEach(function(l, q2){ D.T(ctx, l, cxT, ry + 8 + 2 * lr + (mob ? 26 : 14) + q2 * 16, {s:13, w:700, c:q2 ? D.INK : D.MUT}); });
         /* colonne de droite : nom, pH-mètre, α */
         var x0 = lx + lr + (mob ? 10 : 18), mw = W - 10 - (mob ? 10 : 20) - x0, nm = mob ? q[2] : q[2] + ", " + q[3], ns = 15; while (ns > 11 && D.tw(ctx, nm, ns, 800) > mw) ns -= 0.5;
-        D.T(ctx, nm, x0, ry + 18, {s:ns, w:800, c:col, a:"left"}); if (mob) D.T(ctx, q[3], x0, ry + 35, {s:13, w:700, c:D.MUT, a:"left"});
-        var my = ry + (mob ? 45 : 32), mww = Math.min(mw, 150); X.meter(ctx, x0, my, mww, 60, X.fx(s.ph, 2), st.T, mob && st.last ? "pH" : null);
-        var aw = D.T(ctx, "α = " + pct(s.al), x0, my + 79, {s:X.fit2(ctx, "α = " + pct(s.al), mob ? mw - 4 : 118, mob ? 17 : 20), w:800, c:col, a:"left"}); if (!mob && x0 + aw + 8 + D.tw(ctx, "dissocié", 13, 700) < W - 18) D.T(ctx, "dissocié", x0 + aw + 8, my + 81, {s:13, w:700, c:D.MUT, a:"left"});
+        D.T(ctx, nm, x0, ry + 17, {s:ns, w:800, c:col, a:"left"}); if (mob) D.T(ctx, q[3], x0, ry + 33, {s:13, w:700, c:D.MUT, a:"left"});
+        var my = ry + (mob ? 42 : 29), mww = Math.min(mw, 150); X.meter(ctx, x0, my, mww, 58, X.fx(s.ph, 2), st.T, mob && st.last ? "pH" : null);
+        var aw = D.T(ctx, "α = " + pct(s.al), x0, my + (mob ? 72 : 75), {s:X.fit2(ctx, "α = " + pct(s.al), mob ? mw - 4 : 118, mob ? 17 : 20), w:800, c:col, a:"left"}); if (!mob && x0 + aw + 8 + D.tw(ctx, "dissocié", 13, 700) < W - 18) D.T(ctx, "dissocié", x0 + aw + 8, my + 77, {s:13, w:700, c:D.MUT, a:"left"});
         var LG = row ? [["#9aa6b5", "HA"], ["#2f6fc4", "A⁻"], ["#d63a2f", "H₃O⁺"]] : [["#2f6fc4", "Cl⁻"], ["#d63a2f", "H₃O⁺"]], xl = x0 + 5, zl = mob ? 12 : 14; if (row && a.A === "NH₃"){ LG[0][1] = "NH₄⁺"; LG[1][1] = "NH₃"; if (mob) LG.pop(); }
-        LG.forEach(function(g2, j){ boule(ctx, xl, my + (mob ? 101 : 105), 5, g2[0]); if (g2[1] === "HA" || g2[1] === "NH₄⁺") boule(ctx, xl + 4, my + (mob ? 98 : 102), 2.3, "#eef1f5"); xl += 9 + D.T(ctx, g2[1], xl + 9, my + (mob ? 101 : 105), {s:zl, w:700, a:"left"}) + (mob ? 9 : 15); });
-        if (st.last) D.raw(ctx, function(){ var tx = dph(s, q[1]), tw = D.tw(ctx, tx, 14, 800) + 12; D.rr(ctx, x0 + mww - tw - 8, my + 4, tw, 19, 9.5); ctx.fillStyle = row ? "#1a5fa8" : "#c8372d"; ctx.fill(); D.T(ctx, tx, x0 + mww - 8 - tw / 2, my + 14, {s:14, w:800, c:"#ffffff"}); }); });
+        LG.forEach(function(g2, j){ boule(ctx, xl, my + (mob ? 91 : 98), 5, g2[0]); if (g2[1] === "HA" || g2[1] === "NH₄⁺") boule(ctx, xl + 4, my + (mob ? 88 : 95), 2.3, "#eef1f5"); xl += 9 + D.T(ctx, g2[1], xl + 9, my + (mob ? 91 : 98), {s:zl, w:700, a:"left"}) + (mob ? 9 : 15); });
+        if (st.last) D.raw(ctx, function(){ var tx = dph(s, q[1]), tw = D.tw(ctx, tx, 14, 800) + 12; D.rr(ctx, x0 + mww - tw - 8, my + 4, tw, 19, 9.5); ctx.fillStyle = row ? "#0f7a5c" : "#7b3fa8"; ctx.fill(); D.T(ctx, tx, x0 + mww - 8 - tw / 2, my + 14, {s:14, w:800, c:"#ffffff"}); }); });
       /* ---- courbe pH = f(c) ---- */
-      var gy = y + 2 * (rh + 8), gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh);
-      var g = X.plot(ctx, {L:44, R:W - 28, T:gy + 32, B:gy + gh - 36, x0:0, x1:10, y0:0, y1:8, xt:[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(v){ return [v, v % 2 ? null : v ? "10" + X.sup(-v) : "1"]; }), yt:[0, 2, 4, 6, 8].map(function(v){ return [v, String(v)]; }), yl:"pH", ylx:22, xl:"c (mol/L)"}); G.ax = g; G.plot = [g.L, g.T, g.R, g.B];
+      var gy = y + 2 * (rh + 7) + 1, gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh);
+      var g = X.plot(ctx, {L:44, R:W - 40, T:gy + 30, B:gy + gh - 35, x0:0, x1:10, y0:0, y1:8, xt:[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(v){ return [v, v % 2 ? null : v ? "10" + X.sup(-v) : "1"]; }), yt:[0, 2, 4, 6, 8].map(function(v){ return [v, String(v)]; }), yl:"pH", ylx:22, xl:"c (mol/L)"}); G.ax = g; G.plot = [g.L, g.T, g.R, g.B];
       D.line(ctx, [[g.L, g.Y(7)], [g.R, g.Y(7)]], dk ? "rgba(200,210,230,.5)" : "rgba(19,35,58,.4)", 1.2, [4, 4]); D.T(ctx, "eau pure : pH 7", g.L + 6, g.Y(7) - 9, {s:12, w:700, c:D.MUT, a:"left", halo:X.halo(ctx)});
       var p0 = -lc.value, p1 = p0 + dv, FF = function(v){ return -Math.log10(solveH(1e6, Math.pow(10, -v))); }, FW = function(v){ return -Math.log10(solveH(Ka, Math.pow(10, -v))); };
       if (!st.cv || st.cv.k !== ac.value + W){ st.cv = {k:ac.value + W, a:X.pts(g, FF, 0, 10, 70), b:X.pts(g, FW, 0, 10, 70), d:X.pts(g, function(v){ return Math.min(8, 0.5 * (a.pKa + v)); }, 0, Math.min(10, 16 - a.pKa), 2)}; }
-      X.clipFn(ctx, g, function(){ D.line(ctx, st.cv.d, D.ORANGE, 1.6, [2, 4]); D.line(ctx, st.cv.a, D.rgba(CS, 0.38), 2); D.line(ctx, st.cv.b, D.rgba(CWk, 0.38), 2); if (p1 - p0 > 0.01){ D.line(ctx, X.pts(g, FF, p0, p1, 24), CS, 3.6); D.line(ctx, X.pts(g, FW, p0, p1, 24), CWk, 3.6); } });
-      [[CS, "HCl", 0], [CWk, a.f, 0], [D.ORANGE, "½(pK_a − log c)", 1]].forEach(function(q, j){ var lx2 = g.X(mob ? 5.6 : 6.6), yy = g.Y(4.3) + j * 17; D.line(ctx, [[lx2, yy], [lx2 + 20, yy]], q[0], q[2] ? 1.8 : 3, q[2] ? [2, 4] : null); D.T(ctx, q[1], lx2 + 27, yy, {s:13, w:800, c:q[0], a:"left", halo:X.halo(ctx)}); });
+      X.clipFn(ctx, g, function(){ if (!demo.on) D.line(ctx, st.cv.d, D.ORANGE, 1.6, [2, 4]); D.line(ctx, st.cv.a, D.rgba(CS, 0.38), 2); D.line(ctx, st.cv.b, D.rgba(CWk, 0.38), 2); if (p1 - p0 > 0.01){ D.line(ctx, X.pts(g, FF, p0, p1, 24), CS, 3.6); D.line(ctx, X.pts(g, FW, p0, p1, 24), CWk, 3.6); } });
+      [[CS, "HCl", 0], [CWk, a.f, 0], [D.ORANGE, "½(pK_a − log c)", 1]].slice(0, demo.on ? 2 : 3).forEach(function(q, j){ var lx2 = g.X(mob ? 5.6 : 6.6), yy = g.Y(4.6) + j * 16; D.line(ctx, [[lx2, yy], [lx2 + 20, yy]], q[0], q[2] ? 1.8 : 3, q[2] ? [2, 4] : null); D.T(ctx, q[1], lx2 + 27, yy, {s:13, w:800, c:q[0], a:"left", halo:X.halo(ctx)}); });
       X.dot(ctx, g.X(p1), g.Y(f.ph), CS); X.dot(ctx, g.X(p1), g.Y(w.ph), CWk);
       /* ---- lectures ---- */
       var ap = 0.5 * (a.pKa - Math.log10(cc)), okA = w.al < 0.05 && cc > 1e-6 && w.ph < 6.5;
       ro.set(0, X.htm(X.sg(cc, 2)) + " mol/L"); ro.set(1, X.fx(w.ph, 2)); ro.set(2, X.htm(X.sci(w.h, 2)) + " mol/L"); ro.set(3, X.htm(pct(w.al))); ro.set(4, X.fx(f.ph, 2)); ro.set(5, X.fx(ap, 2));
       var ms = "Acide fort : pH = −log c tant que l’autoprotolyse de l’eau est négligeable. Acide faible : la formule ½(pK<sub>a</sub> − log c) donne " + X.fx(ap, 2) + ", " + (okA ? "elle est valable ici (α &lt; 5 %)" : "elle n’est plus valable ici (" + (w.al >= 0.05 ? "α ≥ 5 %" : "l’eau n’est plus négligeable") + ")") + " ; le pH exact vaut " + X.fx(w.ph, 2) + ".", w2 = [];
-      if (cc < 1e-6) w2.push("c &lt; 10⁻⁶ mol/L : les ions H₃O⁺ de l’eau ne sont plus négligeables, le pH tend vers 7."); if (cc > 0.5) w2.push("Au-dessus de 0,5 mol/L environ, les activités s’écartent des concentrations : pH réel un peu différent.");
+      if (cc < 1e-6) w2.push("c &lt; 10<sup>−6</sup> mol/L : les ions H₃O⁺ de l’eau ne sont plus négligeables, le pH tend vers 7."); if (cc > 0.5) w2.push("Au-dessus de 0,5 mol/L environ, les activités s’écartent des concentrations : pH réel un peu différent.");
       nt.set(ms + (w2.length ? "<br>" + w2.join(" ") : ""), w2.length || !okA ? "warn" : "ok");
     }
     k.draw(render);
-    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ st.t += dt; if (st.t > TD) st.t = 0; drive(st.t); } else if (st.an != null){ st.an += dt / DA; if (st.an >= 1){ df.set(st.to); st.last = Math.abs(st.to - st.from - 1) < 0.01 ? [st.from, st.to] : null; st.an = null; S.fillRange(df.el); } } render(); }).play();
+    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt; if (demo.on){ st.t += dt; if (st.t > TD) st.t = 0; drive(st.t); } else if (st.an != null){ st.an += dt / DA; if (st.an >= 1){ df.set(st.to); st.last = Math.abs(st.to - st.from - 1) < 0.01 ? [st.from, st.to] : null; st.an = null; S.fillRange(df.el); } } render(); }).play();
   }
 });
 

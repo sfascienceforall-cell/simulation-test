@@ -235,3 +235,13 @@ Le plus récent est en haut de chaque section.
 - Petits défauts notés : deltag-k : pendant ~1 s de la démo de l'eau, « 100 % évaporée » alors qu'il reste du liquide dessiné ; maxwell à 360-390 px avec H₂ vers
   1000 K : « 300 K » touche « v_q » ; couplage-atp : si A → B est déjà favorable, la note dit quand même que l'ATP apporte l'énergie qui manque.
 - Hors lot, à corriger : chimie Première, `theo-07.js` l. 114 (courbe de Maxwell-Boltzmann : le pic chaud est plus haut que le froid, c'est l'inverse).
+
+### 26/12, 18 h : chimie BA1, chapitres 1 et 2 en ligne
+- **En ligne : lot CA (6)** : uc-c01-defaut-masse, uc-c01-equation-nucleaire, uc-c01-radiopharma, uc-c02-mesomerie, uc-c02-om-diatomiques,
+  uc-c02-ordre-longueur-energie. Quatre versions, 2 commentateurs (8 à 9), relecteur scientifique, vérificateur : valeurs, gestes et 420 à 1280 px bons,
+  mais textes coupés ou recouverts à 390 et 360 px. Corrigé (7 124 images balayées à 360, 375, 390 et 393 px, 0 défaut), puis revu par le chef sur captures ;
+  pas de second passage du vérificateur. `test_sims` : 12 pages du chapitre et voisines, 0 problème (cours entier testé sur la version 3). Total refait : 134.
+- **Vidéos à refaire** si elles montrent ces six simulations. Valeurs changées : radiotraceurs (temps à partir de 0 au lieu de 12 h ; ¹²³I 13,2 h, ²⁰¹Tl 3,04 j ;
+  ²⁰¹Tl, ¹³¹I et ¹⁷⁷Lu en jours), éthanamide (poids 0,75 au lieu de 0,65), C≡O proposé (113 pm, 1 072 kJ/mol), ⁴He (E_L = 28,296 MeV).
+- **Règle ajoutée pour les lots suivants** : contrôle automatique des textes à 360, 375, 390 et 393 px dès la version 1 (premier motif de refus au contrôle final).
+- Hors lot (règle 7) : « Mode défi » encore dans `universite/chimie/sims-L15.js`.

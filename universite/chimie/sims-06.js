@@ -381,8 +381,10 @@ SFA.sim({
       if (over && set > 0.3){ var bk = D.lerp(xq, X0(lk), D.ease((set - 0.3) / 0.7)); if (xq - bk > 14) D.arrow(ctx, xq - 9, gb, bk + 2, gb, RED, 2.2, 9); }
       X.dot(ctx, xq, gb, over ? RED : D.GREEN, 7.5); D.T(ctx, "Q", D.clamp(xq, gL + 4, gR - 4), gb - 20, {s:16, w:800, c:over ? RED : D.GREEN, halo:X.halo(ctx)});
       /* ---- lectures ---- */
-      ro.set(0, X.htm(X.sg(fM, 2)) + " mol/L"); ro.set(1, X.htm(X.sg(fX, 2)) + " mol/L"); ro.set(2, X.htm(X.sci(QF, 2))); ro.set(3, X.htm(X.sci(s.Ks, 2))); ro.set(4, x > 0 ? X.htm(mgTxt(mg)) : "aucun");
-      if (x > 0) nt.set("Q &gt; K<sub>s</sub> : " + s.n + " précipite. À l’équilibre il reste [" + s.cat + "] = " + X.htm(X.sg(fM - s.a * x, 2)) + " mol/L et [" + s.an + "] = " + X.htm(X.sg(fX - s.b * x, 2)) + " mol/L : le produit " + (s.b > 1 ? "[" + s.cat + "][" + s.an + "]²" : "[" + s.cat + "][" + s.an + "]") + " vaut de nouveau K<sub>s</sub>. L’épaisseur du dépôt n’est pas à l’échelle.", "warn");
+      /* pas en avance sur l'image : le résultat s'écrit une fois le mélange fini, la masse une fois le dépôt formé */
+      ro.set(0, end ? X.htm(X.sg(fM, 2)) + " mol/L" : "—"); ro.set(1, end ? X.htm(X.sg(fX, 2)) + " mol/L" : "—"); ro.set(2, X.htm(qt)); ro.set(3, X.htm(X.sci(s.Ks, 2))); ro.set(4, !end || (x > 0 && set < 0.98) ? "—" : x > 0 ? X.htm(mgTxt(mg)) : "aucun");
+      if (!end || (x > 0 && set < 0.98)) nt.set(over ? "Q dépasse K<sub>s</sub> : le précipité se forme." : "Pendant qu’on verse, Q change : compare-le à K<sub>s</sub>.", "");
+      else if (x > 0) nt.set("Q &gt; K<sub>s</sub> : " + s.n + " précipite. À l’équilibre il reste [" + s.cat + "] = " + X.htm(X.sg(fM - s.a * x, 2)) + " mol/L et [" + s.an + "] = " + X.htm(X.sg(fX - s.b * x, 2)) + " mol/L : le produit " + (s.b > 1 ? "[" + s.cat + "][" + s.an + "]²" : "[" + s.cat + "][" + s.an + "]") + " vaut de nouveau K<sub>s</sub>. L’épaisseur du dépôt n’est pas à l’échelle.", "warn");
       else nt.set(QF > 0.5 * s.Ks ? "Q &lt; K<sub>s</sub>, mais proche : solution limpide, presque saturée." : "Q &lt; K<sub>s</sub> : la solution reste limpide, rien ne précipite.", "ok");
     }
     k.draw(render);
@@ -482,8 +484,9 @@ SFA.sim({
         var yA = g.Y(1 - frac * pr), yB = g.Y(Math.min(ym, nb * frac * pr)), xe = g.X(u); if (Math.abs(yA - yB) < 17){ var md = (yA + yB) / 2, sg = yA <= yB ? 1 : -1; yA = md - 8.5 * sg; yB = md + 8.5 * sg; }
         D.T(ctx, "[A]", xe + 11, yA, {s:14, w:800, c:CA, a:"left", halo:X.halo(ctx)}); D.T(ctx, A2 ? "[B]" : "[B]=[C]", xe + 11, Math.min(yB, g.B - 8), {s:A2 ? 14 : 12, w:800, c:CB, a:"left", halo:X.halo(ctx)}); }
       /* ---- lectures ---- */
-      ro.set(0, X.htm(sx) + " mol/L"); ro.set(1, X.htm(X.sg(xad, 3)) + " mol/L"); ro.set(2, ecT(ec)); ro.set(3, pc(frac) + " %"); ro.set(4, X.htm(X.sg(Kp, 2)));
-      nt.set((ok5 ? "x/c₀ &lt; 5 % : l’approximation c₀ − x ≈ c₀ est valable (" + (A2 ? "x ≈ ½√(K<sub>c</sub>·c₀)" : "x ≈ √(K<sub>c</sub>·c₀)") + ")." : "x/c₀ ≥ 5 % : l’approximation n’est plus valable, on résout l’équation du second degré " + (A2 ? "4x² + K<sub>c</sub>·x − K<sub>c</sub>·c₀ = 0" : "x² + K<sub>c</sub>·x − K<sub>c</sub>·c₀ = 0") + "." + (frac > 0.9 ? " La réaction est presque totale." : "")) + " Le réacteur montre 40 molécules A au départ (Δn = 1 pour ces deux équilibres). K<sub>c</sub> et T se règlent séparément ici ; en réalité, K<sub>c</sub> dépend de T.", ok5 ? "ok" : "warn");
+      ro.set(0, r >= TL.x ? X.htm(sx) + " mol/L" : "—"); ro.set(1, r >= TL.l2 ? X.htm(X.sg(xad, 3)) + " mol/L" : "—"); ro.set(2, r >= TL.l4 ? ecT(ec) : "—"); ro.set(3, r >= TL.l4 ? pc(frac) + " %" : "—"); ro.set(4, r >= TL.kp ? X.htm(X.sg(Kp, 2)) : "—");
+      if (r < TL.l4) nt.set(eqd ? "À l’équilibre, Q = K<sub>c</sub>. On peut calculer x, puis comparer x à c₀." : "Q &lt; K<sub>c</sub> : A se transforme. Le tableau donne les concentrations en fonction de x.", "");
+      else nt.set((ok5 ? "x/c₀ &lt; 5 % : l’approximation c₀ − x ≈ c₀ est valable (" + (A2 ? "x ≈ ½√(K<sub>c</sub>·c₀)" : "x ≈ √(K<sub>c</sub>·c₀)") + ")." : "x/c₀ ≥ 5 % : l’approximation n’est plus valable, on résout l’équation du second degré " + (A2 ? "4x² + K<sub>c</sub>·x − K<sub>c</sub>·c₀ = 0" : "x² + K<sub>c</sub>·x − K<sub>c</sub>·c₀ = 0") + "." + (frac > 0.9 ? " La réaction est presque totale." : "")) + " Le réacteur montre 40 molécules A au départ (Δn = 1 pour ces deux équilibres). K<sub>c</sub> et T se règlent séparément ici ; en réalité, K<sub>c</sub> dépend de T.", ok5 ? "ok" : "warn");
     }
     k.draw(render);
     var CF = [[-1, -3], [-1, -1]], Q0 = [2.6, 2.8], DUR = [20, 17.5];
@@ -686,8 +689,8 @@ SFA.sim({
         var L2 = [[H0 === 0 ? "ΔH° = 0 : K ne dépend pas de T" : "ΔH° = " + (pe < 0 ? "" : "−") + (pe < 0 ? X.sci(-pe, n) : X.sci(pe, n)) + " × 8,314 = " + (H0 < 0 ? "−" : "") + X.sci(Math.abs(H0) * 1000, String(Math.round(Math.abs(H0) * 10)).length) + " J/mol = "], [H0 === 0 ? "" : sgn(H0, 1) + " kJ/mol", col]], z = fs; while (z > 11 && X.segW(ctx, L2, z) > W - 48) z -= 0.5; X.seg(ctx, L2, 24, gy + gh - 15, z, "left"); }
       ctx.restore(); if (st.slope <= 0) D.T(ctx, "ln K = −ΔH°/(RT) + ΔS°/R", 24, gy + gh - 26, {s:fs, w:800, c:D.MUT, a:"left"});
       /* ---- lectures ---- */
-      ro.set(0, X.htm(kT)); ro.set(1, sgn(dG, 1) + " kJ/mol"); ro.set(2, X.htm(X.sg(Math.exp(lnK(298)), 2))); ro.set(3, X.htm(pT) + " K");
-      nt.set((H0 > 0 ? "ΔH° &gt; 0 (endothermique) : K augmente quand T augmente." : H0 < 0 ? "ΔH° &lt; 0 (exothermique) : K diminue quand T augmente." : "ΔH° = 0 : K ne dépend pas de T.") + (gaz ? " Données pour N₂O₄ ⇌ 2 NO₂ : ΔH° = +57,2 kJ/mol et ΔS° = +175,8 J/(mol·K), supposés constants (p° = 1 bar) ; ballon fermé de volume constant, 0,010 mol/L de N₂O₄ au départ. Pour la réaction inverse, les signes changent et K devient 1/K." : " La couleur du ballon suit la part de B, K/(1 + K)."), "");
+      ro.set(0, X.htm(kT)); ro.set(1, sgn(dG, 1) + " kJ/mol"); ro.set(2, X.htm(X.sg(Math.exp(lnK(298)), 2))); ro.set(3, st.slope > 0 ? X.htm(pT) + " K" : "—");
+      nt.set((st.rev < 0.5 ? "Suis K et la couleur du ballon quand la température change." : H0 > 0 ? "ΔH° &gt; 0 (endothermique) : K augmente quand T augmente." : H0 < 0 ? "ΔH° &lt; 0 (exothermique) : K diminue quand T augmente." : "ΔH° = 0 : K ne dépend pas de T.") + (gaz ? " Données pour N₂O₄ ⇌ 2 NO₂ : ΔH° = +57,2 kJ/mol et ΔS° = +175,8 J/(mol·K), supposés constants (p° = 1 bar) ; ballon fermé de volume constant, 0,010 mol/L de N₂O₄ au départ. Pour la réaction inverse, les signes changent et K devient 1/K." : " La couleur du ballon suit la part de B, K/(1 + K)."), "");
     }
     k.draw(render); stop(); demo.on = true;
     k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ st.t += dt; if (st.t > TD) st.t = 0; drive(st.t); } render(); }).play();
@@ -743,7 +746,7 @@ SFA.sim({
       if (demo.on && !st.msg && h.k === "I" && cn < 5.9) msg = "On verse NH₃ sur AgI…";
       X.step(ctx, msg, 24, sy + 21, W - 46, dis ? D.GREEN : D.INK, mob ? 15 : 17);
       var liq = X.LIQ(dk), ly0 = by + bh - (bh - 4) * 0.72, bx1 = bcx - (mob ? 6 : 12), btop = sy + 40, btip = by - 4;
-      X.burette(ctx, bx1, btop, btip, 0.95 - 0.8 * cn / 6, dk ? "rgba(120,160,255,.55)" : "rgba(90,130,225,.45)", st.pour > 0); G.bur = [bx1 - 14, btop, bx1 + 14, btip + 4];
+      X.burette(ctx, bx1, btop, btip, 0.95 - 0.8 * cn / 6, dk ? "rgba(120,160,255,.55)" : "rgba(90,130,225,.45)", st.pour > 0); G.bur = [bx1 - 34, btop, bx1 + 92, btip + 4];
       D.T(ctx, "NH₃", bx1 - 16, btop + 14, {s:15, w:800, c:dk ? "#8fb6ff" : "#2f5fd0", a:"right"}); D.T(ctx, X.fx(cn, cn < 9.95 && Math.abs(cn * 10 - Math.round(cn * 10)) > 1e-6 ? 2 : 1) + " mol/L", bx1 + 16, btop + 14, {s:14, w:800, c:dk ? "#8fb6ff" : "#2f5fd0", a:"left", halo:X.halo(ctx)});
       if (st.hint && !demo.on && !st.drag) D.T(ctx, "maintiens ici", bx1 + 16, btop + 32, {s:12, w:700, c:D.MUT, a:"left"});
       D.shadow(ctx, bcx, bench + 3, bw * 0.55, 6, 0.2); X.bench(ctx, 22, W - 22, bench + 1);

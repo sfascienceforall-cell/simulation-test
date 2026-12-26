@@ -1,0 +1,36 @@
+420  uc-c06-complexation erreurs [] [] []
+420  uc-c06-ice-kc-kp erreurs [] [] []
+420  uc-c06-precipitation erreurs [] [] []
+420  uc-c06-solubilite-ph erreurs [] [] []
+420  uc-c06-vant-hoff erreurs [] [] []
+420  uc-L12-dilution-particules erreurs [] [] []
+     8 × 3.5 s touche le bord de la carte « 100 mL » x 6-45 sur 366
+     4 × 11.9 s hors cadre « 100 mL » x -52--13 y 235-244
+420  uc-L12-echelle-ph erreurs [] [] []
+538  uc-c06-complexation erreurs [] [] []
+538  uc-c06-ice-kc-kp erreurs [] [] []
+538  uc-c06-precipitation erreurs [] [] []
+538  uc-c06-solubilite-ph erreurs [] [] []
+538  uc-c06-vant-hoff erreurs [] [] []
+538  uc-L12-dilution-particules erreurs [] [] []
+     4 × 11.9 s hors cadre « 100 mL » x -34-7 y 231-241
+     4 × 11.9 s touche le bord de la carte « 100 mL » x -34-7 sur 472
+538  uc-L12-echelle-ph erreurs [] [] []
+1280  uc-c06-complexation erreurs [] [] []
+1280  uc-c06-ice-kc-kp erreurs [] [] []
+1280  uc-c06-precipitation erreurs [] [] []
+1280  uc-c06-solubilite-ph erreurs [] [] []
+1280  uc-c06-vant-hoff erreurs [] [] []
+1280  uc-L12-dilution-particules erreurs [] [] []
+     4 × 11.9 s hors cadre « 100 mL » x -6-35 y 231-241
+     4 × 11.9 s touche le bord de la carte « 100 mL » x -6-35 sur 542
+1280  uc-L12-echelle-ph erreurs [] [] []
+538 studio uc-c06-complexation erreurs [] [] []
+538 studio uc-c06-ice-kc-kp erreurs [] [] []
+538 studio uc-c06-precipitation erreurs [] [] []
+538 studio uc-c06-solubilite-ph erreurs [] [] []
+538 studio uc-c06-vant-hoff erreurs [] [] []
+538 studio uc-L12-dilution-particules erreurs [] [] []
+     8 × 3.5 s touche le bord de la carte « 100 mL » x 6-45 sur 360
+     4 × 11.9 s hors cadre « 100 mL » x -52--13 y 235-244
+538 studio uc-L12-echelle-ph erreurs [] [] []

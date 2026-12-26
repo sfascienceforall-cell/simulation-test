@@ -1,0 +1,5 @@
+const fs=require('fs');eval(fs.readFileSync('/home/claude/vague7/CG/src/mol.js','utf8')+';global.M=M');eval(fs.readFileSync('/home/claude/vague7/CG/src/rx.js','utf8'));
+const dih=(P,a,b,c,d)=>{const b1=M.sub(P[b],P[a]),b2=M.sub(P[c],P[b]),b3=M.sub(P[d],P[c]),n1=M.cross(b1,b2),n2=M.cross(b2,b3);return Math.atan2(M.dot(M.cross(n1,n2),M.nrm(b2)),M.dot(n1,n2))*180/Math.PI};
+for(const [id,r,x] of [['cb2','br2',1],['tb2','br2',1],['ch','br2',1],['ch','br2',0],['cb2','oso4',1],['tb2','oso4',1],['ch','oso4',1],['mch','br2',1],['mch','bh3',0],['mch','hg',1],['pr','br2',1]]){const q=M.R[r](id,x);const F=q.F[q.F.length-1];const X=q.El,N=q.Nu;
+ const get=c=>M.nb(F,c).filter(j=>['Br','O','Hg','B'].includes(q.e[j]))[0];const a=get(0),b=get(1);const m=[0,1].map(c=>M.nb(F,c).filter(j=>j>1&&q.e[j]=='C')[0]);
+ console.log(id,r,x,'dièdre X-C-C-X',a!=null&&b!=null?dih(F.P,a,0,1,b).toFixed(0):'-','C-C-C-C',m[0]!=null&&m[1]!=null?dih(F.P,m[0],0,1,m[1]).toFixed(0):'-',F.ring?F.ring.map((v,i)=>dih(F.P,F.ring[i],F.ring[(i+1)%6],F.ring[(i+2)%6],F.ring[(i+3)%6]).toFixed(0)).join(' '):'')}

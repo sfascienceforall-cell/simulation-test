@@ -1,0 +1,5 @@
+dosage 342 réglages {'[Fe²⁺]₀': 342, 'E voltmètre/lecture': 342, 'n (note)': 342} | écarts 0 []
+pile 720 états {'E': 548, 'pente': 548, 'ΔG': 668, 'E titre/calcul': 548, 'E lecture/calcul': 548, 'E voltmètre': 548, 'ΔG pastille/calcul': 548, 'ΔG lecture': 548, '% réagi': 137, 'perdu': 137, 'log K': 120} | écarts 0 []
+   Cu/Ag : ['log K = (n·E°)\u202f/\u202f0,0592 = (2 × 0,46)\u202f/\u202f0,0592 = 15,5'] ['0,46 V', '10^{15,5} (= K)', '0,000 V', '0 kJ/mol', '15,5']
+membrane 64 états {'Nernst': 32, 'V titre/voltmètre': 64, 'V titre/courbe': 64, 'V lecture': 64, 'Goldman (note)': 32} | écarts 0 []
+TOTAL 0

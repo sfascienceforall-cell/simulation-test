@@ -1,0 +1,35 @@
+== uc-c08-dosage-redox 360px : [('seg', 'Titrant'), ('range', '[Fe²⁺] dans la prise (à retrouver)'), ('range', 'Volume de la prise'), ('range', 'Volume de titrant versé')] ['Ouvrir / fermer le robinet', '+ 1 goutte (0,05 mL)', 'Vider et recommencer', '▶ Relancer la démo']
+    démo arrêtée ← Titrant 
+       Titrant = 0 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       Titrant = 1 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+    démo arrêtée ← [Fe²⁺] dans la prise (à retrouver) 
+       [Fe²⁺] dans la prise (à retrouver) = 0.02 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       [Fe²⁺] dans la prise (à retrouver) = 0.2 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+    démo arrêtée ← Volume de la prise 
+       Volume de la prise = 10 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       Volume de la prise = 50 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+    démo arrêtée ← Volume de titrant versé 
+       Volume de titrant versé = 0 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       Volume de titrant versé = 30 → Équivalence Véq = 20,00 mL | E à ce volume = 1,506 V | [Fe²⁺] déduite (Véq) = 0,100 mol/L
+   erreurs [] NaN [] bad [] (41s)
+== uc-c08-potentiel-membrane 360px : [('range', '[K⁺] extracellulaire'), ('range', 'Température'), ('range', 'P(Na⁺) relative à P(K⁺) = 1'), ('range', 'P(Cl⁻) relative à P(K⁺) = 1')] ['K⁺ seul (Nernst)', 'K⁺, Na⁺ et Cl⁻ (Goldman)', 'Tout fermer, V = 0', '▶ Relancer la démo']
+    démo arrêtée ← [K⁺] extracellulaire 
+       [K⁺] extracellulaire = 1 → EK = −132,0 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −82,7 mV
+       [K⁺] extracellulaire = 20 → EK = −52,0 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −51,5 mV
+    démo arrêtée ← Température 
+       Température = 290 → EK = −85,9 mV | ENa = +62,3 mV | ECl = −82,8 mV | ECa = +124 mV | Potentiel de membrane V = −68,8 mV
+       Température = 315 → EK = −93,3 mV | ENa = +67,6 mV | ECl = −90,0 mV | ECa = +134 mV | Potentiel de membrane V = −74,7 mV
+    démo arrêtée ← P(Na⁺) relative à P(K⁺) = 1 
+       P(Na⁺) relative à P(K⁺) = 1 = 0.01 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −85,4 mV
+       P(Na⁺) relative à P(K⁺) = 1 = 1 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −7,7 mV
+    démo arrêtée ← P(Cl⁻) relative à P(K⁺) = 1 
+       P(Cl⁻) relative à P(K⁺) = 1 = 0 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −69,8 mV
+       P(Cl⁻) relative à P(K⁺) = 1 = 1 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −76,5 mV
+   erreurs [] NaN [] bad [] (57s)
+     6 × | [K⁺] extracellulaire=1 t= 900 | chevauche « − » / « + » (2×2) à x=24, y=189
+     2 × | [K⁺] extracellulaire=20 t= 200 | chevauche « + » / « + » (4×5) à x=110, y=186
+     1 × | [K⁺] extracellulaire=20 t= 5000 | touche le bord de la carte « + » x 9-16 sur 306
+     1 × | Température=290 t= 5000 | touche le bord de la carte « + » x 8-15 sur 306
+     1 × | P(Cl⁻) relative à P(K⁺) = 1=0 t= 5000 | touche le bord de la carte « + » x 6-13 sur 306
+     1 × | P(Cl⁻) relative à P(K⁺) = 1=1 t= 900 | chevauche « + » / « − » (2×3) à x=181, y=191
+     1 × | bouton ▶ Relancer la démo t= 16000 | touche le bord de la carte « + » x 11-19 sur 306

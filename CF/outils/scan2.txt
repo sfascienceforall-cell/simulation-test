@@ -1,0 +1,97 @@
+360  uc-c08-equilibrage-redox erreurs [] [] []
+360  uc-c08-nernst-deltag erreurs [] [] []
+360  uc-c08-dosage-redox erreurs [] [] []
+360  uc-c08-potentiel-membrane erreurs [] [] []
+     5 × 4.7 s chevauche « + » / « perméabilité P = 1 » (7×7) à x=94, y=308
+     34 × 13.9 s chevauche « K » / « K » (9×9) à x=79, y=100
+     1 × 13.9 s chevauche «  5,1 » / «  5,1 » (22×11) à x=93, y=100
+     3 × 14.3 s chevauche « − » / « canal Cl » (3×3) à x=262, y=289
+     1 × 14.3 s chevauche «  6,6 » / «  6,6 » (22×11) à x=93, y=100
+     1 × 14.7 s chevauche «  8,2 » / «  8,2 » (22×11) à x=93, y=100
+     27 × 15.1 s chevauche «  9 » / «  9 » (11×10) à x=93, y=100
+     1 × 27.1 s chevauche « + » / « fermé » (7×7) à x=151, y=307
+     1 × 34.3 s chevauche «  4,8 » / «  4,8 » (22×11) à x=93, y=100
+     1 × 34.7 s chevauche «  6,2 » / «  6,2 » (22×11) à x=93, y=100
+     1 × 35.1 s chevauche «  7,8 » / «  7,8 » (22×11) à x=93, y=100
+     1 × 35.5 s chevauche «  8,9 » / «  8,9 » (22×11) à x=93, y=100
+     1 × 38.7 s chevauche « + » / « canal Na » (7×4) à x=129, y=289
+390  uc-c08-equilibrage-redox erreurs [] [] []
+390  uc-c08-nernst-deltag erreurs [] [] []
+390  uc-c08-dosage-redox erreurs [] [] []
+390  uc-c08-potentiel-membrane erreurs [] [] []
+     5 × 5.5 s chevauche « + » / « perméabilité P = 1 » (7×3) à x=89, y=306
+     2 × 8.3 s chevauche « + » / « P = 0,04 » (5×4) à x=145, y=314
+     34 × 13.9 s chevauche « K » / « K » (9×9) à x=79, y=100
+     1 × 13.9 s chevauche «  5,1 » / «  5,1 » (22×11) à x=93, y=100
+     3 × 14.3 s chevauche « − » / « canal Cl » (3×3) à x=285, y=289
+     1 × 14.3 s chevauche «  6,6 » / «  6,6 » (22×11) à x=93, y=100
+     1 × 14.7 s chevauche «  8,2 » / «  8,2 » (22×11) à x=93, y=100
+     27 × 15.1 s chevauche «  9 » / «  9 » (11×10) à x=93, y=100
+     1 × 34.3 s chevauche «  4,8 » / «  4,8 » (22×11) à x=93, y=100
+     1 × 34.7 s chevauche «  6,2 » / «  6,2 » (22×11) à x=93, y=100
+     1 × 35.1 s chevauche «  7,8 » / «  7,8 » (22×11) à x=93, y=100
+     1 × 35.5 s chevauche «  8,9 » / «  8,9 » (22×11) à x=93, y=100
+420  uc-c08-equilibrage-redox erreurs [] [] []
+420  uc-c08-nernst-deltag erreurs [] [] []
+420  uc-c08-dosage-redox erreurs [] [] []
+420  uc-c08-potentiel-membrane erreurs [] [] []
+     11 × 1.5 s chevauche « + » / « perméabilité P = 1 » (7×2) à x=92, y=306
+     34 × 13.9 s chevauche « K » / « K » (9×9) à x=79, y=100
+     1 × 13.9 s chevauche «  5,1 » / «  5,1 » (22×11) à x=93, y=100
+     4 × 14.3 s chevauche « − » / « canal Cl » (4×3) à x=262, y=289
+     1 × 14.3 s chevauche «  6,6 » / «  6,6 » (22×11) à x=93, y=100
+     1 × 14.7 s chevauche «  8,2 » / «  8,2 » (22×11) à x=93, y=100
+     27 × 15.1 s chevauche «  9 » / «  9 » (11×10) à x=93, y=100
+     1 × 34.3 s chevauche «  4,8 » / «  4,8 » (22×11) à x=93, y=100
+     1 × 34.7 s chevauche «  6,2 » / «  6,2 » (22×11) à x=93, y=100
+     1 × 35.1 s chevauche «  7,8 » / «  7,8 » (22×11) à x=93, y=100
+     1 × 35.5 s chevauche «  8,9 » / «  8,9 » (22×11) à x=93, y=100
+538  uc-c08-equilibrage-redox erreurs [] [] []
+538  uc-c08-nernst-deltag erreurs [] [] []
+538  uc-c08-dosage-redox erreurs [] [] []
+538  uc-c08-potentiel-membrane erreurs [] [] []
+     5 × 5.5 s chevauche « + » / « perméabilité P = 1 » (7×7) à x=135, y=305
+     34 × 13.9 s chevauche « K » / « K » (10×10) à x=86, y=99
+     1 × 13.9 s chevauche «  5,1 » / «  5,1 » (24×13) à x=102, y=99
+     4 × 14.3 s chevauche « − » / « canal Cl » (7×3) à x=383, y=290
+     1 × 14.3 s chevauche «  6,6 » / «  6,6 » (24×14) à x=102, y=98
+     1 × 14.7 s chevauche «  8,2 » / «  8,2 » (24×14) à x=102, y=98
+     27 × 15.1 s chevauche «  9 » / «  9 » (12×12) à x=102, y=98
+     1 × 34.3 s chevauche «  4,8 » / «  4,8 » (24×14) à x=102, y=98
+     1 × 34.7 s chevauche «  6,2 » / «  6,2 » (24×14) à x=102, y=98
+     1 × 35.1 s chevauche «  7,8 » / «  7,8 » (24×14) à x=102, y=98
+     1 × 35.5 s chevauche «  8,9 » / «  8,9 » (24×14) à x=102, y=98
+1280  uc-c08-equilibrage-redox erreurs [] [] []
+1280  uc-c08-nernst-deltag erreurs [] [] []
+1280  uc-c08-dosage-redox erreurs [] [] []
+1280  uc-c08-potentiel-membrane erreurs [] [] []
+     34 × 13.9 s chevauche « K » / « K » (10×10) à x=86, y=99
+     1 × 13.9 s chevauche «  5,1 » / «  5,1 » (24×13) à x=102, y=99
+     4 × 14.3 s chevauche « − » / « canal Cl » (7×3) à x=440, y=290
+     1 × 14.3 s chevauche «  6,6 » / «  6,6 » (24×14) à x=102, y=98
+     1 × 14.7 s chevauche «  8,2 » / «  8,2 » (24×14) à x=102, y=98
+     27 × 15.1 s chevauche «  9 » / «  9 » (12×12) à x=102, y=98
+     1 × 27.1 s chevauche « + » / « perméabilité P = 1 » (6×7) à x=162, y=310
+     1 × 34.3 s chevauche «  4,8 » / «  4,8 » (24×14) à x=102, y=98
+     1 × 34.7 s chevauche «  6,2 » / «  6,2 » (24×14) à x=102, y=98
+     1 × 35.1 s chevauche «  7,8 » / «  7,8 » (24×14) à x=102, y=98
+     1 × 35.5 s chevauche «  8,9 » / «  8,9 » (24×14) à x=102, y=98
+538 studio uc-c08-equilibrage-redox erreurs [] [] []
+538 studio uc-c08-nernst-deltag erreurs [] [] []
+538 studio uc-c08-dosage-redox erreurs [] [] []
+538 studio uc-c08-potentiel-membrane erreurs [] [] []
+     7 × 8.3 s chevauche « + » / « perméabilité P = 1 » (7×7) à x=113, y=307
+     34 × 13.9 s chevauche « K » / « K » (9×9) à x=79, y=100
+     1 × 13.9 s chevauche «  5,1 » / «  5,1 » (22×11) à x=93, y=100
+     1 × 14.3 s chevauche «  6,6 » / «  6,6 » (22×11) à x=93, y=100
+     1 × 14.7 s chevauche «  8,2 » / «  8,2 » (22×11) à x=93, y=100
+     27 × 15.1 s chevauche «  9 » / «  9 » (11×10) à x=93, y=100
+     1 × 34.3 s chevauche «  4,8 » / «  4,8 » (22×11) à x=93, y=100
+     1 × 34.7 s chevauche «  6,2 » / «  6,2 » (22×11) à x=93, y=100
+     1 × 35.1 s chevauche «  7,8 » / «  7,8 » (22×11) à x=93, y=100
+     1 × 35.5 s chevauche «  8,9 » / «  8,9 » (22×11) à x=93, y=100
+     2 × 36.3 s chevauche « − » / « canal Cl » (7×3) à x=293, y=290
+
+real	7m41.953s
+user	0m31.028s
+sys	0m2.304s

@@ -1,0 +1,19 @@
+== uc-c08-potentiel-membrane 420px : [('range', '[K⁺] extracellulaire'), ('range', 'Température'), ('range', 'P(Na⁺) relative à P(K⁺) = 1'), ('range', 'P(Cl⁻) relative à P(K⁺) = 1')] ['K⁺ seul (Nernst)', 'K⁺, Na⁺ et Cl⁻ (Goldman)', 'Tout fermer, V = 0', '▶ Relancer la démo']
+    démo arrêtée ← [K⁺] extracellulaire 
+       [K⁺] extracellulaire = 1 → EK = −132,0 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = 0,0 mV
+       [K⁺] extracellulaire = 20 → EK = −52,0 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = 0,0 mV
+    démo arrêtée ← Température 
+       Température = 290 → EK = −85,9 mV | ENa = +62,3 mV | ECl = −82,8 mV | ECa = +124 mV | Potentiel de membrane V = 0,0 mV
+       Température = 315 → EK = −93,3 mV | ENa = +67,6 mV | ECl = −90,0 mV | ECa = +134 mV | Potentiel de membrane V = 0,0 mV
+    démo arrêtée ← P(Na⁺) relative à P(K⁺) = 1 
+       P(Na⁺) relative à P(K⁺) = 1 = 0.01 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = +66,6 mV
+       P(Na⁺) relative à P(K⁺) = 1 = 1 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = +66,6 mV
+    démo arrêtée ← P(Cl⁻) relative à P(K⁺) = 1 
+       P(Cl⁻) relative à P(K⁺) = 1 = 0 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −88,5 mV
+       P(Cl⁻) relative à P(K⁺) = 1 = 1 → EK = −91,8 mV | ENa = +66,6 mV | ECl = −88,5 mV | ECa = +132 mV | Potentiel de membrane V = −88,5 mV
+   erreurs [] NaN [] bad [] (58s)
+     2 × | P(Na⁺) relative à P(K⁺) = 1=1 t= 2200 | chevauche « − » / « + » (2×3) à x=134, y=188
+     2 × | P(Na⁺) relative à P(K⁺) = 1=1 t= 5000 | chevauche « + » / « + » (4×3) à x=216, y=190
+     2 × | P(Cl⁻) relative à P(K⁺) = 1=1 t= 2200 | chevauche « − » / « canal Cl » (7×3) à x=294, y=292
+     1 × | P(Na⁺) relative à P(K⁺) = 1=1 t= 900 | chevauche « + » / « P = 1,00 » (7×3) à x=161, y=315
+     1 × | P(Na⁺) relative à P(K⁺) = 1=1 t= 2200 | chevauche « + » / « canal Na » (7×7) à x=166, y=290

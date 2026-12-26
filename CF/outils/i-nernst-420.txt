@@ -1,0 +1,29 @@
+== uc-c08-nernst-deltag 420px : [('select', 'Demi-pile de gauche (anode : oxydation)'), ('select', 'Demi-pile de droite (cathode : réduction)'), ('range', 'log₁₀ [ion de l’anode] au départ'), ('range', 'log₁₀ [ion de la cathode] au départ'), ('range', 'Usure de la pile (0 : neuve, 100 : équilibre)'), ('range', 'Température')] ['Laisser débiter ▶', 'Pile neuve', '▶ Relancer la démo']
+    démo arrêtée ← Demi-pile de gauche (anode : oxydation) 
+       Demi-pile de gauche (anode : oxydation) = Zn → E° de la pile = 1,10 V | Q = 1,0 | E = 1,100 V | ΔG = −212 kJ/mol | log K = 37,2
+       Demi-pile de gauche (anode : oxydation) = Fe → E° de la pile = 0,78 V | Q = 1,0 | E = 0,780 V | ΔG = −151 kJ/mol | log K = 26,4
+       Demi-pile de gauche (anode : oxydation) = Ni → E° de la pile = 0,60 V | Q = 1,0 | E = 0,600 V | ΔG = −116 kJ/mol | log K = 20,3
+       Demi-pile de gauche (anode : oxydation) = Pb → E° de la pile = 0,47 V | Q = 1,0 | E = 0,470 V | ΔG = −90,7 kJ/mol | log K = 15,9
+       Demi-pile de gauche (anode : oxydation) = Cu → E° de la pile = 0,00 V | Q = 1,0 | E = 0,000 V | ΔG = 0 kJ/mol | log K = 0,0
+       Demi-pile de gauche (anode : oxydation) = Ag → E° de la pile = −0,46 V | Q = 1,0 | E = −0,460 V | ΔG = 88,8 kJ/mol | log K = −15,6
+    démo arrêtée ← Demi-pile de droite (cathode : réduction) 
+       Demi-pile de droite (cathode : réduction) = Zn → E° de la pile = 0,00 V | Q = 1,0 | E = 0,000 V | ΔG = 0 kJ/mol | log K = 0,0
+       Demi-pile de droite (cathode : réduction) = Fe → E° de la pile = 0,32 V | Q = 1,0 | E = 0,320 V | ΔG = −61,8 kJ/mol | log K = 10,8
+       Demi-pile de droite (cathode : réduction) = Ni → E° de la pile = 0,50 V | Q = 1,0 | E = 0,500 V | ΔG = −96,5 kJ/mol | log K = 16,9
+       Demi-pile de droite (cathode : réduction) = Pb → E° de la pile = 0,63 V | Q = 1,0 | E = 0,630 V | ΔG = −122 kJ/mol | log K = 21,3
+       Demi-pile de droite (cathode : réduction) = Cu → E° de la pile = 1,10 V | Q = 1,0 | E = 1,100 V | ΔG = −212 kJ/mol | log K = 37,2
+       Demi-pile de droite (cathode : réduction) = Ag → E° de la pile = 1,56 V | Q = 1,0 | E = 1,560 V | ΔG = −301 kJ/mol | log K = 52,7
+    démo arrêtée ← log₁₀ [ion de l’anode] au départ 
+       log₁₀ [ion de l’anode] au départ = -4 → E° de la pile = 1,10 V | Q = 1,0·10−4 | E = 1,218 V | ΔG = −235 kJ/mol | log K = 37,2
+       log₁₀ [ion de l’anode] au départ = 0.5 → E° de la pile = 1,10 V | Q = 3,2 | E = 1,085 V | ΔG = −209 kJ/mol | log K = 37,2
+    démo arrêtée ← log₁₀ [ion de la cathode] au départ 
+       log₁₀ [ion de la cathode] au départ = -4 → E° de la pile = 1,10 V | Q = 1,0·104 | E = 0,982 V | ΔG = −189 kJ/mol | log K = 37,2
+       log₁₀ [ion de la cathode] au départ = 0.5 → E° de la pile = 1,10 V | Q = 0,32 | E = 1,115 V | ΔG = −215 kJ/mol | log K = 37,2
+    démo arrêtée ← Usure de la pile (0 : neuve, 100 : équilibre) 
+       Usure de la pile (0 : neuve, 100 : équilibre) = 0 → E° de la pile = 1,10 V | Q = 1,0 | E = 1,100 V | ΔG = −212 kJ/mol | log K = 37,2
+       Usure de la pile (0 : neuve, 100 : équilibre) = 100 → E° de la pile = 1,10 V | Q = 1,5·1037 | E = 0,000 V | ΔG = 0 kJ/mol | log K = 37,2
+    démo arrêtée ← Température 
+       Température = 0 → E° de la pile = 1,10 V | Q = 1,0 | E = 1,100 V | ΔG = −212 kJ/mol | log K = 40,6
+       Température = 60 → E° de la pile = 1,10 V | Q = 1,0 | E = 1,100 V | ΔG = −212 kJ/mol | log K = 33,3
+   erreurs [] NaN [] bad [] (35s)
+     2 × | bouton Laisser débiter ▶ t= 900 | chevauche « 2+ » / « 2+ » (7×7) à x=47, y=279

@@ -1,0 +1,15 @@
+538 uc-c09-addition-electrophile 216 images, erreurs [] [] [] → 0 défauts
+538 uc-c09-stabilite-hydrogenation 24 images, erreurs [] [] [] → 0 défauts
+538 uc-c09-stereochimie-addition 66 images, erreurs [] [] [] → 0 défauts
+538 uc-c09-entraineur-additions 490 images, erreurs [] [] [] → 0 défauts
+538 uc-c09-indice-iode 80 images, erreurs [] [] [] → 0 défauts
+1280 uc-c09-addition-electrophile 216 images, erreurs [] [] [] → 0 défauts
+1280 uc-c09-stabilite-hydrogenation 24 images, erreurs [] [] [] → 0 défauts
+1280 uc-c09-stereochimie-addition 66 images, erreurs [] [] [] → 0 défauts
+1280 uc-c09-entraineur-additions 490 images, erreurs [] [] [] → 0 défauts
+1280 uc-c09-indice-iode 80 images, erreurs [] [] [] → 0 défauts
+538s uc-c09-addition-electrophile 216 images, erreurs [] [] [] → 0 défauts
+538s uc-c09-stabilite-hydrogenation 24 images, erreurs [] [] [] → 0 défauts
+538s uc-c09-stereochimie-addition 66 images, erreurs [] [] [] → 0 défauts
+538s uc-c09-entraineur-additions 490 images, erreurs [] [] [] → 0 défauts
+538s uc-c09-indice-iode 80 images, erreurs [] [] [] → 0 défauts

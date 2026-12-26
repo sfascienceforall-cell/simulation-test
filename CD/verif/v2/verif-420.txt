@@ -1,0 +1,18 @@
+complex contrôles 761 défauts 0 erreurs JS []
+Traceback (most recent call last):
+  File "/home/claude/vague7/CD/outils/verif2.py", line 185, in <module>
+    bad.clear(); cnt[0]=0; p=F[k](br,W); print(k,'contrôles',cnt[0],'défauts',len(bad),'erreurs JS',p.er[:2],flush=True)
+                             ~~~~^^^^^^
+  File "/home/claude/vague7/CD/outils/verif2.py", line 89, in ice
+    chk(ok(f(I[0])+f(C[0]),E[0],0.51) ,*inf,'I+C=E (A)',I[0],C[0],E[0]); chk(f(C[1])==f(E[1]),*inf,'B',C,E); chk(ok(nb*f(xs),E[1]) ,*inf,'2x',xs,E[1]); chk(ok(c0-x,E[0]),*inf,'E A',c0-x,E[0])
+                   ~^^^^^^
+  File "/home/claude/vague7/CD/outils/verif2.py", line 11, in f
+    m=re.match(r'^(-?[\d.]+)(?:·10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+))?$',s); return float(m[1])*10**(int(unsup(m[2])) if m[2] else 0)
+                                                                        ~^^^
+TypeError: 'NoneType' object is not subscriptable
+ice contrôles 15814 défauts 0 erreurs JS []
+precip contrôles 3079 défauts 0 erreurs JS []
+solph contrôles 5779 défauts 0 erreurs JS []
+vh contrôles 2530 défauts 0 erreurs JS []
+dil contrôles 3012 défauts 0 erreurs JS []
+ech contrôles 3486 défauts 0 erreurs JS []

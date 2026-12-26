@@ -1,0 +1,30 @@
+== équilibrage
+   fe MnO₄⁻ + 5 Fe²⁺ + 8 H⁺ → Mn²⁺ + 5 Fe³⁺ + 4 H₂O | dimension du noyau 1 | OK
+    électrons 5.0 attendu 5
+     ['Mn 1 = 1', 'Fe 5 = 5', 'O 4 = 4', 'H 8 = 8', 'charge +17 = +17']
+   cr Cr₂O₇²⁻ + 6 Fe²⁺ + 14 H⁺ → 2 Cr³⁺ + 6 Fe³⁺ + 7 H₂O | dimension du noyau 1 | OK
+    électrons 6.0 attendu 6
+     ['Cr 2 = 2', 'Fe 6 = 6', 'O 7 = 7', 'H 14 = 14', 'charge +24 = +24']
+   h2o2 2 MnO₄⁻ + 5 H₂O₂ + 6 H⁺ → 2 Mn²⁺ + 5 O₂ + 8 H₂O | dimension du noyau 2 | OK
+    électrons 10.0 attendu 10
+     ['Mn 2 = 2', 'O 18 = 18', 'H 16 = 16', 'charge +4 = +4']
+   i 2 MnO₄⁻ + 6 I⁻ + 4 H₂O → 2 MnO₂ + 3 I₂ + 8 OH⁻ | dimension du noyau 1 | OK
+    électrons 6.0 attendu 6
+     ['Mn 2 = 2', 'I 6 = 6', 'O 12 = 12', 'H 8 = 8', 'charge −8 = −8']
+   cl Cl₂ + 2 OH⁻ → Cl⁻ + ClO⁻ + H₂O | dimension du noyau 1 | OK
+    électrons 1.0 attendu 1
+     ['Cl 2 = 2', 'O 2 = 2', 'H 2 = 2', 'charge −2 = −2']
+== pile
+   Zn Cu 0 0 25 | E0 1,10 V logK 37,2 | calcul 1.1 37.19
+   Zn Cu 0 -2 25 | E0 1,10 V logK 37,2 | calcul 1.1 37.19
+   Ni Ag -2 -1 25 | E0 1,06 V logK 35,8 | calcul 1.06 35.84
+   Zn Cu -1 0 25 | E0 1,10 V logK 37,2 | calcul 1.1 37.19
+   Cu Cu -2 0 25 | E0 0,00 V logK 0,0 | calcul 0.0 0.0
+   Ag Zn -1 -0.5 25 | E0 −1,56 V logK −52,7 | calcul -1.56 -52.74
+   Pb Ni 0 0 40 | E0 −0,13 V logK −4,2 | calcul -0.13 -4.18
+   Fe Pb 0.5 -4 0 | E0 0,31 V logK 11,4 | calcul 0.31 11.44
+   Ag Ag -3 0.5 60 | E0 0,00 V logK 0,0 | calcul 0.0 0.0
+   Zn Ag -4 0.5 60 | E0 1,56 V logK 47,2 | calcul 1.56 47.2
+   états contrôlés 50
+erreurs JS []
+ÉCARTS : 0

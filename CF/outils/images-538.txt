@@ -1,0 +1,5 @@
+538 equilibrage-redox 2520 images | contrôles : {'pastille': 13376, 'n × e⁻': 193} | écarts 0 []
+538 nernst-deltag 1680 images | contrôles : {'E': 1014, 'pente': 1014, 'ΔG': 1266, 'E titre/calcul': 1014, 'E lecture/calcul': 1014, 'E voltmètre': 1014, 'ΔG pastille/calcul': 1014, 'ΔG lecture': 1014, '% réagi': 177, 'perdu': 177, 'log K': 252, 'E°': 96} | écarts 0 []
+538 dosage-redox 2460 images | contrôles : {'E pastille/voltmètre': 1381, 'E voltmètre/lecture': 2458, 'il reste du Fe²⁺': 864, '[Fe²⁺]₀': 793} | écarts 0 []
+538 potentiel-membrane 1260 images | contrôles : {'V titre/voltmètre': 1260, 'V titre/courbe': 1260, 'V lecture': 1260, 'Nernst': 223, 'Goldman (note)': 774, 'hyperkaliémie': 292, 'hyper départ': 292} | écarts 0 []
+TOTAL ÉCARTS 0

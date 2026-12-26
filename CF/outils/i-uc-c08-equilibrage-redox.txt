@@ -1,0 +1,13 @@
+== uc-c08-equilibrage-redox 420px : [('select', 'Réaction'), ('range', 'Étape')] ['Étape suivante ▶', 'Recommencer', '▶ Relancer la démo']
+    démo arrêtée ← Réaction 
+       Réaction = fe → Atomes = à équilibrer | Charges = à équilibrer | Électrons échangés = —
+       Réaction = cr → Atomes = à équilibrer | Charges = à équilibrer | Électrons échangés = —
+       Réaction = h2o2 → Atomes = à équilibrer | Charges = à équilibrer | Électrons échangés = —
+       Réaction = i → Atomes = à équilibrer | Charges = à équilibrer | Électrons échangés = —
+       Réaction = cl → Atomes = à équilibrer | Charges = à équilibrer | Électrons échangés = —
+    démo arrêtée ← Étape 
+       Étape = 1 → Atomes = à équilibrer | Charges = à équilibrer | Électrons échangés = —
+       Étape = 6 → Atomes = équilibrés | Charges = équilibrées | Électrons échangés = 5 e⁻
+   erreurs [] NaN [] bad [] (25s)
+     2 × | Étape=6 t= 2200 | chevauche « O 4 = 4 » / « + » (7×3) à x=115, y=308
+     1 × | Étape=6 t= 2200 | chevauche « H 8 = 8 » / « 2+ » (8×8) à x=212, y=300

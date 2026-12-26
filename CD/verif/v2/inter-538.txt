@@ -1,0 +1,132 @@
+== uc-c06-complexation 538px : [('seg', 'Halogénure d’argent'), ('range', 'c(NH₃) introduite')] ['▶ Relancer la démo']
+    démo arrêtée ← Halogénure d’argent 
+       Halogénure d’argent = 0 → Solubilité s = 1,34·10−5 mol/L | Rapport à l’eau pure = 1 | [Ag⁺] libre = 1,3·10−5 mol/L | [Ag(NH₃)₂⁺] = 0 mol/L | Solide restant = 1,43 g sur 1,43 g
+       Halogénure d’argent = 1 → Solubilité s = 7,07·10−7 mol/L | Rapport à l’eau pure = 1 | [Ag⁺] libre = 7,1·10−7 mol/L | [Ag(NH₃)₂⁺] = 0 mol/L | Solide restant = 1,88 g sur 1,88 g
+       Halogénure d’argent = 2 → Solubilité s = 9,22·10−9 mol/L | Rapport à l’eau pure = 1 | [Ag⁺] libre = 9,2·10−9 mol/L | [Ag(NH₃)₂⁺] = 0 mol/L | Solide restant = 2,35 g sur 2,35 g
+    démo arrêtée ← c(NH₃) introduite 
+       c(NH₃) introduite = 0 → Solubilité s = 1,34·10−5 mol/L | Rapport à l’eau pure = 1 | [Ag⁺] libre = 1,3·10−5 mol/L | [Ag(NH₃)₂⁺] = 0 mol/L | Solide restant = 1,43 g sur 1,43 g
+       c(NH₃) introduite = 6 → Solubilité s = 0,299 mol/L | Rapport à l’eau pure = ≈ 2,2·104 | [Ag⁺] libre = 1,7·10−10 mol/L | [Ag(NH₃)₂⁺] = 0,100 mol/L | Solide restant = 0,00 g sur 1,43 g
+   erreurs [] NaN [] bad [] (6s)
+== uc-c06-ice-kc-kp 538px : [('seg', 'Équilibre (gaz)'), ('range', 'log₁₀ c₀ (mol/L)'), ('range', 'log₁₀ Kc'), ('range', 'Température (pour Kp)')] ['Refaire la réaction', '▶ Relancer la démo']
+    démo arrêtée ← Équilibre (gaz) 
+       Équilibre (gaz) = 0 → x exact = 4,88·10−3 mol/L | x approché = 5,00·10−3 mol/L | Écart = +2,5 % | x / c₀ = 4,9 % | Kp (atm) = 0,024
+       Équilibre (gaz) = 1 → x exact = 9,512·10−3 mol/L | x approché = 0,01000 mol/L | Écart = +5,1 % | x / c₀ = 9,5 % | Kp (atm) = 0,024
+    démo arrêtée ← log₁₀ c₀ (mol/L) 
+       log₁₀ c₀ (mol/L) = -3 → x exact = 3,90·10−4 mol/L | x approché = 5,00·10−4 mol/L | Écart = +28 % | x / c₀ = 39 % | Kp (atm) = 0,024
+       log₁₀ c₀ (mol/L) = 0.5 → x exact = 0,028160 mol/L | x approché = 0,028284 mol/L | Écart = +0,44 % | x / c₀ = 0,88 % | Kp (atm) = 0,024
+    démo arrêtée ← log₁₀ Kc 
+       log₁₀ Kc = -6 → x exact = 1,58·10−4 mol/L | x approché = 1,58·10−4 mol/L | Écart = < 0,1 % | x / c₀ = 0,16 % | Kp (atm) = 2,4·10−5
+       log₁₀ Kc = 1 → x exact = 0,0963 mol/L | x approché = 0,500 mol/L | Écart = +420 % | x / c₀ = 96 % | Kp (atm) = 2,4·102
+    démo arrêtée ← Température (pour Kp) 
+       Température (pour Kp) = 250 → x exact = 4,88·10−3 mol/L | x approché = 5,00·10−3 mol/L | Écart = +2,5 % | x / c₀ = 4,9 % | Kp (atm) = 0,021
+       Température (pour Kp) = 600 → x exact = 4,88·10−3 mol/L | x approché = 5,00·10−3 mol/L | Écart = +2,5 % | x / c₀ = 4,9 % | Kp (atm) = 0,049
+   erreurs [] NaN [] bad [] (8s)
+== uc-c06-precipitation 538px : [('select', 'Sel peu soluble'), ('range', 'log₁₀ c(cation) avant mélange'), ('range', 'log₁₀ c(anion) avant mélange'), ('range', 'Volume solution du cation'), ('range', 'Volume solution de l’anion')] ['Refaire le mélange', '▶ Relancer la démo']
+    démo arrêtée ← Sel peu soluble 
+       Sel peu soluble = AgCl → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = Ks = 1,8·10−10 | Ks = 1,8·10−10 | Solide formé = 71,5 mg
+       Sel peu soluble = BaSO4 → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = Ks = 1,1·10−10 | Ks = 1,1·10−10 | Solide formé = 116 mg
+       Sel peu soluble = CaF2 → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = Ks = 3,9·10−11 | Ks = 3,9·10−11 | Solide formé = 19,0 mg
+       Sel peu soluble = PbI2 → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 75,9 mg
+       Sel peu soluble = MgOH2 → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = Ks = 5,6·10−12 | Ks = 5,6·10−12 | Solide formé = 14,4 mg
+    démo arrêtée ← log₁₀ c(cation) avant mélange 
+       log₁₀ c(cation) avant mélange = -5 → [cation] juste après mélange = 5,0·10−6 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = 1,3·10−10 | Ks = 9,8·10−9 | Solide formé = aucun
+       log₁₀ c(cation) avant mélange = -1 → [cation] juste après mélange = 0,050 mol/L | [anion] juste après mélange = 5,0·10−3 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 105 mg
+    démo arrêtée ← log₁₀ c(anion) avant mélange 
+       log₁₀ c(anion) avant mélange = -5 → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 5,0·10−6 mol/L | Q = 1,3·10−13 | Ks = 9,8·10−9 | Solide formé = aucun
+       log₁₀ c(anion) avant mélange = -1 → [cation] juste après mélange = 5,0·10−3 mol/L | [anion] juste après mélange = 0,050 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 230 mg
+    démo arrêtée ← Volume solution du cation 
+       Volume solution du cation = 10 → [cation] juste après mélange = 1,7·10−3 mol/L | [anion] juste après mélange = 8,3·10−3 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 37,5 mg
+       Volume solution du cation = 200 → [cation] juste après mélange = 8,0·10−3 mol/L | [anion] juste après mélange = 2,0·10−3 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 49,7 mg
+    démo arrêtée ← Volume solution de l’anion 
+       Volume solution de l’anion = 10 → [cation] juste après mélange = 8,3·10−3 mol/L | [anion] juste après mélange = 1,7·10−3 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 7,79 mg
+       Volume solution de l’anion = 200 → [cation] juste après mélange = 2,0·10−3 mol/L | [anion] juste après mélange = 8,0·10−3 mol/L | Q = Ks = 9,8·10−9 | Ks = 9,8·10−9 | Solide formé = 182 mg
+   erreurs [] NaN [] bad [] (11s)
+== uc-c06-solubilite-ph 538px : [('select', 'Sel'), ('range', 'pH imposé')] ['▶ Relancer la démo']
+    démo arrêtée ← Sel 
+       Sel = MgOH2 → Solubilité s = 5,6·10−6 mol/L | En g/L = 3,3·10−4 g/L | Rapport au pH de départ = départ : pH 11 | Solide restant = 58 mg sur 58 mg
+       Sel = CaCO3 → Solubilité s = 1,2·10−4 mol/L | En g/L = 0,012 g/L | Rapport au pH de départ = départ : pH 10 | Solide restant = 88 mg sur 100 mg
+       Sel = CaC2O4 → Solubilité s = 4,8·10−5 mol/L | En g/L = 7,0·10−3 g/L | Rapport au pH de départ = départ : pH 7 | Solide restant = 139 mg sur 146 mg
+       Sel = AgCl → Solubilité s = 1,3·10−5 mol/L | En g/L = 1,9·10−3 g/L | Rapport au pH de départ = départ : pH 7 | Solide restant = 141 mg sur 143 mg
+    démo arrêtée ← pH imposé 
+       pH imposé = 0 → Solubilité s = 0,028 mol/L | En g/L = 4,1 g/L | Rapport au pH de départ = × 590 | Solide restant = 0 mg
+       pH imposé = 14 → Solubilité s = 4,8·10−5 mol/L | En g/L = 7,0·10−3 g/L | Rapport au pH de départ = presque la même | Solide restant = 139 mg sur 146 mg
+   erreurs [] NaN [] bad [] (6s)
+== uc-c06-vant-hoff 538px : [('select', 'Réaction'), ('range', 'Température du bain'), ('range', 'ΔH°'), ('range', 'ΔS°')] ['▶ Relancer la démo']
+    démo arrêtée ← Réaction 
+       Réaction = endo → K à cette température = 0,017 | ΔG° = +9,2 kJ/mol | K à 298 K = 0,14 | Pente −ΔH°/R = −6,88·103 K
+       Réaction = exo → K à cette température = 58 | ΔG° = −9,2 kJ/mol | K à 298 K = 7,0 | Pente −ΔH°/R = 6,88·103 K
+       Réaction = libre → K à cette température = 54 | ΔG° = −9,0 kJ/mol | K à 298 K = 8,5 | Pente −ΔH°/R = 6,01·103 K
+    démo arrêtée ← Température du bain 
+       Température du bain = 273 → K à cette température = 0,017 | ΔG° = +9,2 kJ/mol | K à 298 K = 0,14 | Pente −ΔH°/R = −6,88·103 K
+       Température du bain = 373 → K à cette température = 15 | ΔG° = −8,4 kJ/mol | K à 298 K = 0,14 | Pente −ΔH°/R = −6,88·103 K
+    démo arrêtée ← ΔH° 
+       ΔH° = -100 → K à cette température = 2·1028 | ΔG° = −148,0 kJ/mol | K à 298 K = 5,2·1026 | Pente −ΔH°/R = 1,203·104 K
+       ΔH° = 100 → K à cette température = 1,1·10−10 | ΔG° = +52,0 kJ/mol | K à 298 K = 4,5·10−9 | Pente −ΔH°/R = −1,203·104 K
+    démo arrêtée ← ΔS° 
+       ΔS° = -300 → K à cette température = 2·10−27 | ΔG° = +139,1 kJ/mol | K à 298 K = 2,0·10−26 | Pente −ΔH°/R = −6,88·103 K
+       ΔS° = 300 → K à cette température = 5,3·104 | ΔG° = −24,7 kJ/mol | K à 298 K = 4,4·105 | Pente −ΔH°/R = −6,88·103 K
+   erreurs [] NaN [] bad [] (7s)
+== uc-L12-dilution-particules 538px : [('select', 'Acide faible'), ('range', 'log₁₀ de la concentration initiale'), ('range', 'Dilution : facteur 10x')] ['Diluer 10 fois', 'Remettre à zéro', '▶ Relancer la démo']
+    démo arrêtée ← Acide faible 
+       Acide faible = hf → Concentration c = 0,10 mol/L | pH de l’acide faible = 2,10 | [H₃O⁺] (acide faible) = 7,9·10−3 mol/L | Degré de dissociation α = 7,9 % | pH de HCl = 1,00 | Formule ½(pKa − log c) = 2,08
+       Acide faible = hcooh → Concentration c = 0,10 mol/L | pH de l’acide faible = 2,38 | [H₃O⁺] (acide faible) = 4,1·10−3 mol/L | Degré de dissociation α = 4,1 % | pH de HCl = 1,00 | Formule ½(pKa − log c) = 2,38
+       Acide faible = benz → Concentration c = 0,10 mol/L | pH de l’acide faible = 2,61 | [H₃O⁺] (acide faible) = 2,5·10−3 mol/L | Degré de dissociation α = 2,5 % | pH de HCl = 1,00 | Formule ½(pKa − log c) = 2,60
+       Acide faible = ac → Concentration c = 0,10 mol/L | pH de l’acide faible = 2,88 | [H₃O⁺] (acide faible) = 1,3·10−3 mol/L | Degré de dissociation α = 1,3 % | pH de HCl = 1,00 | Formule ½(pKa − log c) = 2,88
+       Acide faible = nh4 → Concentration c = 0,10 mol/L | pH de l’acide faible = 5,12 | [H₃O⁺] (acide faible) = 7,5·10−6 mol/L | Degré de dissociation α = 7,5·10−3 % | pH de HCl = 1,00 | Formule ½(pKa − log c) = 5,13
+    démo arrêtée ← log₁₀ de la concentration initiale 
+       log₁₀ de la concentration initiale = -6 → Concentration c = 1,0·10−6 mol/L | pH de l’acide faible = 6,02 | [H₃O⁺] (acide faible) = 9,6·10−7 mol/L | Degré de dissociation α = 95 % | pH de HCl = 6,00 | Formule ½(pKa − log c) = 5,38
+       log₁₀ de la concentration initiale = 0 → Concentration c = 1,0 mol/L | pH de l’acide faible = 2,38 | [H₃O⁺] (acide faible) = 4,2·10−3 mol/L | Degré de dissociation α = 0,42 % | pH de HCl = 0,00 | Formule ½(pKa − log c) = 2,38
+    démo arrêtée ← Dilution : facteur 10x 
+       Dilution : facteur 10x = 0 → Concentration c = 0,10 mol/L | pH de l’acide faible = 2,88 | [H₃O⁺] (acide faible) = 1,3·10−3 mol/L | Degré de dissociation α = 1,3 % | pH de HCl = 1,00 | Formule ½(pKa − log c) = 2,88
+       Dilution : facteur 10x = 4 → Concentration c = 1,0·10−5 mol/L | pH de l’acide faible = 5,15 | [H₃O⁺] (acide faible) = 7,1·10−6 mol/L | Degré de dissociation α = 71 % | pH de HCl = 5,00 | Formule ½(pKa − log c) = 4,88
+   erreurs [] NaN [] bad [] (12s)
+== uc-L12-echelle-ph 538px : [('range', 'pH'), ('select', 'Produit A'), ('select', 'Produit B'), ('seg', 'Température')] ['Comparer A et B', '▶ Relancer la démo']
+    démo arrêtée ← pH 
+       pH = 0 → [H₃O⁺] = 1,0 mol/L | [OH⁻] = 1,0·10−14 mol/L | pOH = 14,00 | Nature = acide | A comparé à B = A est 630 fois plus acide
+       pH = 14 → [H₃O⁺] = 1,0·10−14 mol/L | [OH⁻] = 1,0 mol/L | pOH = 0,00 | Nature = basique | A comparé à B = A est 630 fois plus acide
+    démo arrêtée ← Produit A 
+       Produit A = 0 → [H₃O⁺] = 1,0 mol/L | [OH⁻] = 1,0·10−14 mol/L | pOH = 14,00 | Nature = acide | A comparé à B = A est 1,0·105 fois plus acide
+       Produit A = 1 → [H₃O⁺] = 3,2·10−2 mol/L | [OH⁻] = 3,2·10−13 mol/L | pOH = 12,50 | Nature = acide | A comparé à B = A est 3 200 fois plus acide
+       Produit A = 2 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 630 fois plus acide
+       Produit A = 3 → [H₃O⁺] = 3,2·10−3 mol/L | [OH⁻] = 3,2·10−12 mol/L | pOH = 11,50 | Nature = acide | A comparé à B = A est 320 fois plus acide
+       Produit A = 4 → [H₃O⁺] = 1,6·10−3 mol/L | [OH⁻] = 6,3·10−12 mol/L | pOH = 11,20 | Nature = acide | A comparé à B = A est 160 fois plus acide
+       Produit A = 5 → [H₃O⁺] = 2,5·10−4 mol/L | [OH⁻] = 4,0·10−11 mol/L | pOH = 10,40 | Nature = acide | A comparé à B = A est 25 fois plus acide
+       Produit A = 6 → [H₃O⁺] = 4,0·10−5 mol/L | [OH⁻] = 2,5·10−10 mol/L | pOH = 9,60 | Nature = acide | A comparé à B = A est 4 fois plus acide
+       Produit A = 7 → [H₃O⁺] = 1,0·10−5 mol/L | [OH⁻] = 1,0·10−9 mol/L | pOH = 9,00 | Nature = acide | A comparé à B = même pH
+       Produit A = 8 → [H₃O⁺] = 2,5·10−6 mol/L | [OH⁻] = 4,0·10−9 mol/L | pOH = 8,40 | Nature = acide | A comparé à B = B est 4 fois plus acide
+       Produit A = 9 → [H₃O⁺] = 2,5·10−7 mol/L | [OH⁻] = 4,0·10−8 mol/L | pOH = 7,40 | Nature = acide | A comparé à B = B est 40 fois plus acide
+       Produit A = 10 → [H₃O⁺] = 1,6·10−7 mol/L | [OH⁻] = 6,3·10−8 mol/L | pOH = 7,20 | Nature = acide | A comparé à B = B est 63 fois plus acide
+       Produit A = 11 → [H₃O⁺] = 1,0·10−7 mol/L | [OH⁻] = 1,0·10−7 mol/L | pOH = 7,00 | Nature = neutre | A comparé à B = B est 100 fois plus acide
+       Produit A = 12 → [H₃O⁺] = 4,0·10−8 mol/L | [OH⁻] = 2,5·10−7 mol/L | pOH = 6,60 | Nature = basique | A comparé à B = B est 250 fois plus acide
+       Produit A = 13 → [H₃O⁺] = 7,9·10−9 mol/L | [OH⁻] = 1,3·10−6 mol/L | pOH = 5,90 | Nature = basique | A comparé à B = B est 1 300 fois plus acide
+       Produit A = 14 → [H₃O⁺] = 5,0·10−9 mol/L | [OH⁻] = 2,0·10−6 mol/L | pOH = 5,70 | Nature = basique | A comparé à B = B est 2 000 fois plus acide
+       Produit A = 15 → [H₃O⁺] = 3,2·10−10 mol/L | [OH⁻] = 3,2·10−5 mol/L | pOH = 4,50 | Nature = basique | A comparé à B = B est 3,2·104 fois plus acide
+       Produit A = 16 → [H₃O⁺] = 3,2·10−11 mol/L | [OH⁻] = 3,2·10−4 mol/L | pOH = 3,50 | Nature = basique | A comparé à B = B est 3,2·105 fois plus acide
+       Produit A = 17 → [H₃O⁺] = 3,2·10−12 mol/L | [OH⁻] = 3,2·10−3 mol/L | pOH = 2,50 | Nature = basique | A comparé à B = B est 3,2·106 fois plus acide
+       Produit A = 18 → [H₃O⁺] = 3,2·10−13 mol/L | [OH⁻] = 3,2·10−2 mol/L | pOH = 1,50 | Nature = basique | A comparé à B = B est 3,2·107 fois plus acide
+       Produit A = 19 → [H₃O⁺] = 1,0·10−13 mol/L | [OH⁻] = 1,0·10−1 mol/L | pOH = 1,00 | Nature = basique | A comparé à B = B est 1,0·108 fois plus acide
+    démo arrêtée ← Produit B 
+       Produit B = 0 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = B est 160 fois plus acide
+       Produit B = 1 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = B est 5 fois plus acide
+       Produit B = 2 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = même pH
+       Produit B = 3 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2 fois plus acide
+       Produit B = 4 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 4 fois plus acide
+       Produit B = 5 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 25 fois plus acide
+       Produit B = 6 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 160 fois plus acide
+       Produit B = 7 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 630 fois plus acide
+       Produit B = 8 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2 500 fois plus acide
+       Produit B = 9 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2,5·104 fois plus acide
+       Produit B = 10 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 4,0·104 fois plus acide
+       Produit B = 11 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 6,3·104 fois plus acide
+       Produit B = 12 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 1,6·105 fois plus acide
+       Produit B = 13 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 7,9·105 fois plus acide
+       Produit B = 14 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 1,3·106 fois plus acide
+       Produit B = 15 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2,0·107 fois plus acide
+       Produit B = 16 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2,0·108 fois plus acide
+       Produit B = 17 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2,0·109 fois plus acide
+       Produit B = 18 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 2,0·1010 fois plus acide
+       Produit B = 19 → [H₃O⁺] = 6,3·10−3 mol/L | [OH⁻] = 1,6·10−12 mol/L | pOH = 11,80 | Nature = acide | A comparé à B = A est 6,3·1010 fois plus acide
+    démo arrêtée ← Température 
+       Température = 0 → [H₃O⁺] = 1,0·10−5 mol/L | [OH⁻] = 1,0·10−9 mol/L | pOH = 9,00 | Nature = acide | A comparé à B = A est 630 fois plus acide
+       Température = 1 → [H₃O⁺] = 1,0·10−5 mol/L | [OH⁻] = 2,5·10−9 mol/L | pOH = 8,60 | Nature = acide | A comparé à B = A est 630 fois plus acide
+   erreurs [] NaN [] bad [] (25s)

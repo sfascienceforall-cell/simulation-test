@@ -1,0 +1,2 @@
+== 390 uc-c06-solubilite-ph : 340 images, 0 défauts, erreurs ['console warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read'] (39 s)
+TOTAL 0

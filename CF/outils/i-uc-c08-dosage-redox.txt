@@ -1,0 +1,14 @@
+== uc-c08-dosage-redox 420px : [('seg', 'Titrant'), ('range', '[Fe²⁺] dans la prise (à retrouver)'), ('range', 'Volume de la prise'), ('range', 'Volume de titrant versé')] ['Ouvrir / fermer le robinet', '+ 1 goutte (0,05 mL)', 'Vider et recommencer', '▶ Relancer la démo']
+    démo arrêtée ← Titrant 
+       Titrant = 0 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       Titrant = 1 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+    démo arrêtée ← [Fe²⁺] dans la prise (à retrouver) 
+       [Fe²⁺] dans la prise (à retrouver) = 0.02 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       [Fe²⁺] dans la prise (à retrouver) = 0.2 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+    démo arrêtée ← Volume de la prise 
+       Volume de la prise = 10 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       Volume de la prise = 50 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+    démo arrêtée ← Volume de titrant versé 
+       Volume de titrant versé = 0 → Équivalence Véq = — | E à ce volume = — | [Fe²⁺] déduite (Véq) = —
+       Volume de titrant versé = 30 → Équivalence Véq = 20,00 mL | E à ce volume = 1,506 V | [Fe²⁺] déduite (Véq) = 0,100 mol/L
+   erreurs [] NaN [] bad [] (40s)

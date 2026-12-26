@@ -1,0 +1,35 @@
+420  uc-c08-equilibrage-redox erreurs [] [] []
+     2 × 31.9 s chevauche « charge −8 = −8 » / « − » (7×3) à x=300, y=301
+420  uc-c08-nernst-deltag erreurs [] [] []
+420  uc-c08-dosage-redox erreurs [] [] []
+420  uc-c08-potentiel-membrane erreurs [] [] []
+     1 × 8.7 s chevauche « − » / « + » (4×3) à x=27, y=187
+     5 × 9.9 s chevauche « + » / « + » (4×4) à x=118, y=185
+     2 × 14.7 s chevauche « − » / « canal Cl » (7×3) à x=268, y=289
+538  uc-c08-equilibrage-redox erreurs [] [] []
+     1 × 31.9 s chevauche « charge −8 = −8 » / « − » (7×3) à x=384, y=300
+538  uc-c08-nernst-deltag erreurs [] [] []
+538  uc-c08-dosage-redox erreurs [] [] []
+538  uc-c08-potentiel-membrane erreurs [] [] []
+     6 × 12.7 s chevauche « + » / « + » (2×3) à x=150, y=303
+     2 × 13.9 s chevauche « + » / « − » (2×3) à x=321, y=163
+     2 × 14.7 s chevauche « − » / « canal Cl » (7×3) à x=355, y=290
+1280  uc-c08-equilibrage-redox erreurs [] [] []
+1280  uc-c08-nernst-deltag erreurs [] [] []
+1280  uc-c08-dosage-redox erreurs [] [] []
+1280  uc-c08-potentiel-membrane erreurs [] [] []
+     3 × 8.7 s chevauche « + » / « + » (2×5) à x=142, y=188
+538 studio uc-c08-equilibrage-redox erreurs [] [] []
+     2 × 31.9 s chevauche « charge −8 = −8 » / « − » (7×3) à x=295, y=302
+538 studio uc-c08-nernst-deltag erreurs [] [] []
+538 studio uc-c08-dosage-redox erreurs [] [] []
+538 studio uc-c08-potentiel-membrane erreurs [] [] []
+     2 × 2.3 s chevauche « + » / « canal K » (4×6) à x=48, y=294
+     3 × 3.1 s chevauche « + » / « + » (2×3) à x=113, y=188
+     1 × 13.1 s chevauche « − » / « + » (6×2) à x=25, y=189
+     1 × 13.9 s chevauche « + » / « − » (5×3) à x=212, y=188
+     2 × 14.7 s chevauche « − » / « canal Cl » (7×3) à x=267, y=290
+
+real	5m18.230s
+user	0m16.781s
+sys	0m1.585s

@@ -1,0 +1,1 @@
+== 420 uc-c06-complexation : 139 images, 0 défauts, erreurs ['console warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read'] (8 s)

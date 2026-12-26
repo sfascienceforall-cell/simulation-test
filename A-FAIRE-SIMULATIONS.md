@@ -224,3 +224,14 @@ Le plus récent est en haut de chaque section.
   feuille de TP, règle 3 : tube-en-u a déjà des nombres écrits par SFA, `deux-cubes-immerges` serait à réécrire.
 - En cours, pas en ligne : chimie BA1 ch. 1-2 (CA), 3-4 (CB), 5 + L01 + L06 (CC), 6 + L12 (CD). Ensuite ch. 7 + L08, 8, 9, 10, puis maths, statistique, biologie.
 - Hors lot, à corriger : chimie Première, `exos-08.js` l. 41 (K ≈ 220 à 25 °C) ne s'accorde pas avec `exos-09.js` l. 55 (K_p = 0,148 bar, soit K ≈ 168).
+
+### 26/12, 16 h : chimie BA1, chapitre 5 en ligne
+- **En ligne : lot CC (6)** : uc-c05-born-haber, uc-c05-couplage-atp, uc-c05-deltag-k, uc-c05-energies-liaison, uc-L01-equilibrer, uc-L06-maxwell-boltzmann.
+  Trois versions, 2 commentateurs (8,5 à 9,5), relecteur scientifique, vérificateur : 5 « publiables », energies-liaison refusée (la prochaine liaison
+  ne répondait pas au clic). Corrigé par le chef et retesté au clic sur H₂ + Cl₂ et CH₄ ; pas de second passage du vérificateur.
+  `test_sims` : cours de chimie entier, 140 pages, 0 problème. Total refait : 128.
+- **Vidéos à refaire** si elles montrent ces six simulations. Ce qui change à l'ouverture : équilibrage sur le propane (avant : l'eau) ; ΔG et K à 300 K, à l'équilibre ;
+  Maxwell-Boltzmann sans second gaz ni seuil ; couplage ATP : ΔG°′ = +13,8 kJ/mol, bilan −37,6 ; KF : ΔfH° = −567,3 au lieu de −568,6 kJ/mol (U = 826,5).
+- Petits défauts notés : deltag-k : pendant ~1 s de la démo de l'eau, « 100 % évaporée » alors qu'il reste du liquide dessiné ; maxwell à 360-390 px avec H₂ vers
+  1000 K : « 300 K » touche « v_q » ; couplage-atp : si A → B est déjà favorable, la note dit quand même que l'ATP apporte l'énergie qui manque.
+- Hors lot, à corriger : chimie Première, `theo-07.js` l. 114 (courbe de Maxwell-Boltzmann : le pic chaud est plus haut que le froid, c'est l'inverse).

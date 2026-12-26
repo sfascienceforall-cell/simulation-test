@@ -310,11 +310,11 @@ SFA.sim({
     /* teinte sobre de l'échelle : rouge → neutre → bleu */
     var SC = [[0, "#c8372d"], [0.25, "#e58a5e"], [0.42, "#f0d9b0"], [0.5, "#dfe9df"], [0.58, "#b9dbe0"], [0.75, "#5b97cf"], [1, "#2b3f8f"]];
     /* démo : 7 → 6 → 5 → 4, puis quatre produits, puis citron et café comparés */
-    var TD = 31, TOUR = [[10.6, 2], [13.4, 12], [16, 13], [18.6, 18]];
+    var TD = 33.6, TOUR = [[13.4, 2], [16.2, 12], [18.8, 13], [21.4, 18]];
     function drive(t){ if (tg.value !== "25") tg.set("25"); var i;
-      if (t < 10.6){ st.sel = t < 2.6 ? 11 : null; st.cmp = false; st.sw = 1; var n = t < 2.6 ? 0 : t < 4.6 ? X.u(t, 2.6, 3.4) : t < 6.6 ? 1 + X.u(t, 4.6, 5.4) : 2 + X.u(t, 6.6, 7.4); n = Math.floor(n) + D.ease(n - Math.floor(n)); ps.set(7 - n); st.v = 7 - n; st.fac = t < 3.4 || (t >= 4.6 && t < 5.4) || (t >= 6.6 && t < 7.4) ? null : t < 4.6 ? 1 : t < 6.6 ? 2 : 3; st.msg = t < 2.6 ? "Le pH baisse de 1 : que devient [H₃O⁺] ?" : t < 7.4 ? "Une unité de pH de moins : [H₃O⁺] × 10" : "3 unités de pH = un facteur 1000"; st.ph = 0; }
-      else if (t < 21.4){ st.fac = null; st.cmp = false; for (i = TOUR.length - 1; i >= 0; i--) if (t >= TOUR[i][0]) break; if (st.ph !== i + 1){ st.ph = i + 1; go(TOUR[i][1]); } st.msg = null; }
-      else { if (st.ph !== 9){ st.ph = 9; ga.set(2); gb.set(7); go(2); } st.cmp = t > 24; if (t > 24 && st.ph2 !== 1){ st.ph2 = 1; } st.msg = t < 24 ? "Citron ou café : combien de fois plus acide ?" : null; } }
+      if (t < 13.4){ if (st.ph === -1) st.sw = 0; else if (t > 2.6) st.sw = 1; st.sel = t < 2.6 ? 11 : null; st.cmp = false; var n = t < 2.6 ? 0 : t < 5.2 ? X.u(t, 2.6, 3.4) : t < 7.6 ? 1 + X.u(t, 5.2, 6) : 2 + X.u(t, 7.6, 8.4); n = Math.floor(n) + D.ease(n - Math.floor(n)); ps.set(7 - n); st.v = 7 - n; st.fac = t < 3.4 || (t >= 5.2 && t < 6) || (t >= 7.6 && t < 8.4) ? null : t < 5.2 ? 1 : t < 7.6 ? 2 : 3; st.msg = t < 2.6 ? "Le pH baisse de 1 : que devient [H₃O⁺] ?" : t < 8.4 ? "Une unité de pH de moins : [H₃O⁺] × 10" : "3 unités de pH = un facteur 1000"; st.ph = 0; }
+      else if (t < 24.2){ st.fac = null; st.cmp = false; for (i = TOUR.length - 1; i >= 0; i--) if (t >= TOUR[i][0]) break; if (st.ph !== i + 1){ st.ph = i + 1; go(TOUR[i][1]); } st.msg = null; }
+      else { if (st.ph !== 9){ st.ph = 9; ga.set(2); gb.set(7); go(2); } st.cmp = t > 26.8; st.msg = t < 26.8 ? "Citron ou café : combien de fois plus acide ?" : null; } }
     function render(){
       var ctx = c.ctx, W = c.W, H = c.H, mob = W < 420, dk = D.dk(ctx), pkw = tg.value === "25" ? 14 : 13.6, neu = pkw / 2, ph = st.v, set = Math.abs(ph - ps.value) < 0.004, i;
       var p = st.sel == null ? null : PROD[st.sel], CH = dk ? "#ff8a7e" : "#c8372d", CO = dk ? "#7fb2ff" : "#1a5fa8", h = Math.pow(10, -ph), oh = Math.pow(10, ph - pkw);
@@ -425,9 +425,9 @@ SFA.sim({
     /* 100 places dans la loupe (spirale régulière) et ordre de dissociation */
     var SP = [], ORD = []; (function(){ for (var i = 0; i < 100; i++){ var r = Math.sqrt((i + 0.5) / 100) * 0.92, a = i * 2.399963; SP.push([r * Math.cos(a), r * Math.sin(a)]); ORD.push((i * 37 + 13) % 100); } })();
     function sol(Ka, cc){ var h = solveH(Ka, cc); return {h:h, ph:-Math.log10(h), al:Ka / (Ka + h)}; }
-    function pct(a){ var v = a * 100; return v > 99.95 ? "100 %" : v < 0.005 ? "< 0,01 %" : X.sg(v, v < 10 ? 2 : 2) + " %"; }
-    var TD = 22;
-    function drive(t){ if (ac.value !== "ac") ac.set("ac"); if (lc.value !== -1) lc.set(-1); var S0 = [2.6, 8.2, 13.6], i, n = -1; for (i = 0; i < 3; i++) if (t >= S0[i]) n = i;
+    function pct(a){ var v = a * 100; return v >= 100 ? "100 %" : v >= 99.5 ? "≈ 100 %" : X.sg(v, 2) + " %"; }
+    var TD = 24.8;
+    function drive(t){ if (ac.value !== "ac") ac.set("ac"); if (lc.value !== -1) lc.set(-1); var S0 = [2.6, 10.8, 15.6], i, n = -1; for (i = 0; i < 3; i++) if (t >= S0[i]) n = i;
       if (n < 0){ df.set(0); st.an = null; st.last = null; st.msg = "On dilue 10 fois : que devient le pH ?"; return; }
       var u = (t - S0[n]) / DA; st.from = n; st.to = n + 1; if (u < 1){ st.an = u; st.last = null; st.msg = n ? "On dilue encore 10 fois" : "10 mL prélevés, complétés à 100 mL"; } else { st.an = null; df.set(n + 1); st.last = [n, n + 1]; st.msg = n === 2 ? "Plus on dilue, plus l’acide faible se dissocie" : null; } }
     function render(){
@@ -477,7 +477,7 @@ SFA.sim({
       X.dot(ctx, g.X(p1), g.Y(f.ph), CS); X.dot(ctx, g.X(p1), g.Y(w.ph), CWk);
       /* ---- lectures ---- */
       var ap = 0.5 * (a.pKa - Math.log10(cc)), okA = w.al < 0.05 && cc > 1e-6 && w.ph < 6.5;
-      ro.set(0, X.htm(X.sg(cc, 2)) + " mol/L"); ro.set(1, X.fx(w.ph, 2)); ro.set(2, X.htm(X.sci(w.h, 2)) + " mol/L"); ro.set(3, pct(w.al)); ro.set(4, X.fx(f.ph, 2)); ro.set(5, X.fx(ap, 2));
+      ro.set(0, X.htm(X.sg(cc, 2)) + " mol/L"); ro.set(1, X.fx(w.ph, 2)); ro.set(2, X.htm(X.sci(w.h, 2)) + " mol/L"); ro.set(3, X.htm(pct(w.al))); ro.set(4, X.fx(f.ph, 2)); ro.set(5, X.fx(ap, 2));
       var ms = "Acide fort : pH = −log c tant que l’autoprotolyse de l’eau est négligeable. Acide faible : la formule ½(pK<sub>a</sub> − log c) donne " + X.fx(ap, 2) + ", " + (okA ? "elle est valable ici (α &lt; 5 %)" : "elle n’est plus valable ici (" + (w.al >= 0.05 ? "α ≥ 5 %" : "l’eau n’est plus négligeable") + ")") + " ; le pH exact vaut " + X.fx(w.ph, 2) + ".", w2 = [];
       if (cc < 1e-6) w2.push("c &lt; 10⁻⁶ mol/L : les ions H₃O⁺ de l’eau ne sont plus négligeables, le pH tend vers 7."); if (cc > 0.5) w2.push("Au-dessus de 0,5 mol/L environ, les activités s’écartent des concentrations : pH réel un peu différent.");
       nt.set(ms + (w2.length ? "<br>" + w2.join(" ") : ""), w2.length || !okA ? "warn" : "ok");

@@ -636,7 +636,7 @@ SFA.sim({
       c.clear(); D.bg(ctx, W, H, 24);
       var np = demo.on || Math.abs(p * 10 - Math.round(p * 10)) > 1e-6 ? 2 : 1, at0 = Math.abs(p - d.p0) < 0.025, rtxt = d.k === "Cl" ? "la même qu'à pH 7" : same ? (at0 ? "" : "presque comme à pH " + d.p0) : (rt >= 1 ? X.fois(rt) + " fois plus soluble qu'à pH " + d.p0 : X.fois(1 / rt) + " fois moins soluble qu'à pH " + d.p0);
       var sub = "solubilité " + d.d + " à pH " + X.fx(p, np), sub2 = at0 || big1 ? "" : " · " + rtxt;
-      var sy = X.head(ctx, W, [["s " + (big1 ? "> 1" : "= " + X.sg(s, 2)) + " mol/L", dis ? D.GREEN : D.INK]], [sub + sub2, "à pH " + X.fx(p, np) + sub2, sub], {t:dis ? "tout est dissous" : "solide : " + X.fx(mr, 0) + " mg", c:dis ? D.GREEN : D.ORANGE});
+      var sy = X.head(ctx, W, [["s " + (big1 ? "> 1" : "= " + X.sg(s, 2)) + " mol/L", dis ? D.GREEN : D.INK]], [sub + sub2, "à pH " + X.fx(p, np) + sub2].concat(sub2 ? [rtxt] : [sub]), {t:dis ? "tout est dissous" : "solide : " + X.fx(mr, 0) + " mg", c:dis ? D.GREEN : D.ORANGE});
       /* ---- scène ---- */
       var sh = 304; D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
       var bench = sy + sh - 38, nz0 = X.nar(W), bw = mob ? 150 - 10 * nz0 : 200, bh = 152, ox = Math.max(0, (W - 472) / 2) * 0.55, bx = (mob ? 22 : 30) + ox, by = bench - bh, bcx = bx + bw / 2;

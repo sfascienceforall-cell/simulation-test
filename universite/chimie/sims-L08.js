@@ -1,4 +1,192 @@
 /* Chimie BA1 · L08 · Solutions et propriétés colligatives — simulations SFA originales */
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
+/* UCE : aides du lot « cinétique et cryoscopie » (26/12/2026) : nombres, bandeau, instruments, graphe ; même bloc dans chaque fichier, le premier chargé sert */
+window.UCE = window.UCE || (function(){
+  var X = {}, D = X.D = Object.create(window.LABC);
+  /* textes : indices et exposants dessinés avec les vrais chiffres de la police, surélevés ou abaissés (« 10⁻³ », « SO₄²⁻ », « U_s », « R_{ch} », « 10^{2,8} ») ; les caractères Unicode ⁰⁴⁻ viennent d'une autre police et s'alignent mal */
+  var UP = "⁰¹²³⁴⁵⁶⁷⁸⁹", DN = "₀₁₂₃₄₅₆₇₈₉", KS = [1, 0.72, 0.74], KY = [0, 0.27, -0.36], PC = {};
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)|\^\{([^}]*)\}|([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)|([₀₁₂₃₄₅₆₇₈₉]+)/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]);
+      out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 1] : m[3] != null ? [m[3], 2] : m[4] != null ? [m[4].replace(/./g, function(c){ return c === "⁻" ? "−" : c === "⁺" ? "+" : UP.indexOf(c); }), 2] : [m[5].replace(/./g, function(c){ return DN.indexOf(c); }), 1]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (Object.keys(PC).length > 3000) PC = {}; return (PC[t] = out); }
+  D.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = D.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width; }); ctx.font = f0; return v; };
+  D.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = D.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = D.font(s * KS[p[1]], w); if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width; }); }
+    if (o.halo) D.raw(ctx, function(){ ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; pass(1); }); ctx.fillStyle = o.c || D.INK; pass(0); ctx.restore(); return tw; };
+  D.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, w = D.tagW(ctx, t, o), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, nk = D.dk(ctx) && !o.bg;
+    D.raw(ctx, function(){ D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = nk ? D.N.tag : o.bg || "rgba(255,255,255,.94)"; ctx.fill(); }); ctx.strokeStyle = nk && !o.stroke ? D.N.edge : o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke();
+    D.T(ctx, t, x0 + 7, y + 0.5, {s:s, w:o.w || 800, c:o.c || D.INK, a:"left"}); return w; };
+  D.tagW = function(ctx, t, o){ o = o || {}; return D.tw(ctx, t, o.s || 12, o.w || 800) + 14; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  X.u = function(t, a, b){ return D.clamp((t - a) / (b - a), 0, 1); };
+  X.hs = function(i, s){ var x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+  /* ---- nombres : d décimales (zéros gardés), n chiffres significatifs, puissances de dix ---- */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? "−" : "") + s.replace(".", ","); };
+  X.th = function(n){ return String(n).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };   /* 1 000 : espace fine */
+  X.sup = function(n){ return String(n).replace("-", "⁻").replace(/\d/g, function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]; }); };
+  X.rd = function(x, n){ return x === 0 ? 0 : +Number(x).toPrecision(n); };   /* valeur arrondie telle qu'affichée */
+  X.ex = function(x){ return +Number(x).toExponential(12).split("e")[1]; };
+  X.sci = function(x, n){ var p = Number(x).toExponential(n - 1).split("e"); return (p[0].charAt(0) === "-" ? "−" : "") + p[0].replace("-", "").replace(".", ",") + (+p[1] === 0 ? "" : "·10" + X.sup(+p[1])); };
+  /* n chiffres significatifs : écriture décimale entre 0,01 et 10ⁿ, sinon puissance de dix */
+  X.sg = function(x, n){ if (x === 0) return "0"; var r = X.rd(x, n), e = +Math.abs(r).toExponential().split("e")[1]; return e >= -2 && e < n ? X.fx(r, n - 1 - e) : X.sci(r, n); };
+  /* rapport en clair : « 630 », « 4 300 », puis puissance de dix */
+  X.fois = function(f){ return f < 9950 ? X.th(+f.toPrecision(2)) : X.sci(f, 2); };
+  X.htm = function(s){ return String(s).replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function(m, q){ return "10<sup>" + q.replace(/⁻/g, "−").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(d); }) + "</sup>"; }); };
+  /* plus petit nombre de chiffres (n0 à n1) pour lequel ok(n) est vrai : l'opération écrite redonne le résultat écrit */
+  X.fit = function(ok, n0, n1){ for (var n = n0; n <= n1; n++) if (ok(n)) return n; return n1; };
+  /* ---- textes ---- */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (D.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  X.fit2 = function(ctx, t, w, s){ while (s > 11 && D.tw(ctx, t, s, 800) > w) s -= 0.5; return s; };   /* corps qui tient dans la largeur */
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += D.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, halo){ var w = X.segW(ctx, P, s), x0 = a === "right" ? x - w : a === "center" ? x - w / 2 : x; P.forEach(function(p){ x0 += D.T(ctx, p[0], x0, y, {s:s, w:800, a:"left", c:p[1] || D.INK, halo:halo, hw:4.5}); }); return w; };
+  /* écarte des entités pour qu'aucune n'en touche une autre : E = [{x, y, c:[[dx, dy, r, …], …] (disques), m (mobilité, 0 = fixe), g (groupe : pas de répulsion entre soi)}], gap = écart minimal, box(e) ramène dans le cadre */
+  X.sep = function(E, gap, n, box){ var i, j, it, mv, a, b, p, q, P, best, nx, ny, d, ux, uy, wa;
+    E.forEach(function(e){ e.R = 0; e.c.forEach(function(z){ e.R = Math.max(e.R, Math.hypot(z[0], z[1]) + z[2]); }); });
+    for (it = 0; it < n; it++){ mv = 0;
+      for (i = 0; i < E.length; i++) for (j = i + 1; j < E.length; j++){ a = E[i]; b = E[j]; if ((!a.m && !b.m) || (a.g != null && a.g === b.g)) continue; ux = b.x - a.x; uy = b.y - a.y; d = a.R + b.R + gap; if (ux > d || ux < -d || uy > d || uy < -d) continue;
+        best = 0; for (p = 0; p < a.c.length; p++) for (q = 0; q < b.c.length; q++){ P = b.c[q]; var ex = ux + P[0] - a.c[p][0], ey = uy + P[1] - a.c[p][1], dd = Math.sqrt(ex * ex + ey * ey), pen = a.c[p][2] + P[2] + gap - dd; if (pen > best){ best = pen; if (dd < 1e-3){ ex = Math.cos(i + 2 * j); ey = Math.sin(i + 2 * j); dd = 1; } nx = ex / dd; ny = ey / dd; } }
+        if (best > 0){ mv = Math.max(mv, best); wa = a.m / (a.m + b.m); a.x -= nx * best * wa; a.y -= ny * best * wa; b.x += nx * best * (1 - wa); b.y += ny * best * (1 - wa); } }
+      if (box) E.forEach(function(e){ if (e.m) box(e); });
+      if (mv < 0.04) break; }
+    return E; };
+  X.inDisk = function(x, y, r){ return function(e){ for (var k = 0; k < 2; k++) e.c.forEach(function(z){ var dx = e.x + z[0] - x, dy = e.y + z[1] - y, d = Math.hypot(dx, dy), o = d + z[2] - r; if (o > 0){ e.x -= dx / d * o; e.y -= dy / d * o; } }); }; };
+  X.inRect = function(x0, y0, x1, y1){ return function(e){ var a = 0, b = 0, c = 0, d = 0; e.c.forEach(function(z){ a = Math.max(a, x0 - (e.x + z[0] - z[2])); b = Math.max(b, e.x + z[0] + z[2] - x1); c = Math.max(c, y0 - (e.y + z[1] - z[2])); d = Math.max(d, e.y + z[1] + z[2] - y1); }); e.x += a - b; e.y += c - d; }; };
+  X.halo = function(ctx){ return D.dk(ctx) ? D.N.card : "rgba(255,255,255,.95)"; };   /* liseré à la couleur de la carte, clair ou nuit */
+  /* bandeau du haut : grande valeur (segments colorés), phrase (de la plus longue à la plus courte), pastille à droite ; renvoie le y suivant */
+  X.head = function(ctx, W, big, small, chip, o){ o = o || {};
+    var mob = W < 420, hh = 72, s = mob ? 23 : 27; if (typeof big === "string") big = [[big]];
+    D.card(ctx, 10, 10, W - 20, hh);
+    var cs = mob ? 12 : 13, cw = chip && chip.t ? D.tagW(ctx, chip.t, {s:cs}) + 10 : 0;
+    while (s > 19 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5;
+    var bw = X.seg(ctx, big, 24, 10 + hh * 0.38, s, "left");
+    if (cw && 24 + bw + cw < W - 18) D.tag(ctx, chip.t, W - 22, 10 + hh * 0.38, {s:cs, a:"right", c:chip.c, stroke:chip.c});
+    var ss = mob ? 13 : 14, sw = o.sw || 600; if (o.ss) ss = o.ss; var t = X.pick(ctx, small, ss, sw, W - 46); while (ss > 11 && D.tw(ctx, t, ss, sw) > W - 46) ss -= 0.5;
+    D.T(ctx, t, 24, 10 + hh * 0.76, {s:ss, w:sw, a:"left", c:o.sc || D.MUT});
+    return 10 + hh + 8;
+  };
+  /* titre d'étape en haut d'une scène (deux lignes au plus) */
+  X.step = function(ctx, t, x, y, mw, c, s){ s = s || 16; while (s > 14 && D.tw(ctx, t, s, 800) > mw) s -= 0.5; var L = [t];
+    if (D.tw(ctx, t, s, 800) > mw){ var w = t.split(" "), l = ""; while (w.length > 1 && D.tw(ctx, (l + " " + w[0]).trim(), s, 800) <= mw) l = (l + " " + w.shift()).trim(); L = [l, w.join(" ")]; }
+    L.forEach(function(q, j){ D.T(ctx, q, x, y + j * (s + 4), {s:s, w:800, a:"left", c:c || D.INK, halo:X.halo(ctx), hw:5}); }); return y + (L.length - 1) * (s + 4) + s / 2; };
+  /* ---- verrerie ---- */
+  X.LIQ = function(dk, a){ a = a == null ? 1 : a; return dk ? "rgba(90,140,200," + (0.30 * a).toFixed(3) + ")" : "rgba(196,221,243," + (0.75 * a).toFixed(3) + ")"; };
+  X.bench = function(ctx, x0, x1, y){ D.line(ctx, [[x0, y], [x1, y]], D.dk(ctx) ? "rgba(150,180,230,.3)" : "rgba(19,35,58,.18)", 1.5); };
+  /* graphe dans une carte : quadrillage léger, axes, graduations [[v, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var dk = D.dk(ctx), L = o.L, R = o.R, T = o.T, B = o.B, a = {L:L, R:R, T:T, B:B};
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); };
+    a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; ctx.lineWidth = 1;
+    D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; (o.xt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(a.X(t[0]), T); ctx.lineTo(a.X(t[0]), B); ctx.stroke(); }); (o.yt || []).forEach(function(t){ ctx.beginPath(); ctx.moveTo(L, a.Y(t[0])); ctx.lineTo(R, a.Y(t[0])); ctx.stroke(); }); });
+    (o.xt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], a.X(t[0]), B + 12, {s:12, w:600, c:D.MUT}); }); (o.yt || []).forEach(function(t){ if (t[1] != null) D.T(ctx, t[1], L - 7, a.Y(t[0]), {s:12, w:600, c:D.MUT, a:"right"}); });
+    D.line(ctx, [[L, T - 5], [L, B], [R, B]], "#5f6b7a", 1.4);
+    if (o.yl) D.T(ctx, o.yl, o.ylx == null ? L - 26 : o.ylx, T - 16, {s:13, w:800, c:D.INK, a:"left"}); if (o.xl) D.T(ctx, o.xl, R, B + 27, {s:13, w:800, c:D.INK, a:"right"});
+    return a; };
+  X.clipFn = function(ctx, a, fn){ ctx.save(); ctx.beginPath(); ctx.rect(a.L, a.T, a.R - a.L + 1, a.B - a.T + 3); ctx.clip(); fn(); ctx.restore(); };
+  X.pts = function(a, f, x0, x1, n){ var P = []; for (var i = 0; i <= n; i++){ var x = x0 + (x1 - x0) * i / n; P.push([a.X(x), a.Y(f(x))]); } return P; };
+  /* point du graphe : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.fill(); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* boule cerclée, avec un signe au centre */
+  X.ball = function(ctx, x, y, r, col, t, ts, tc){ D.raw(ctx, function(){ D.ball(ctx, x, y, r, col); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); if (t) D.T(ctx, t, x, y + 0.5, {s:ts || 11, w:800, c:tc || "#ffffff"}); }); };
+  /* chronomètre : couronne, trotteuse à la fraction f du tour */
+  X.chrono = function(ctx, x, y, r, f){ var dk = D.dk(ctx); D.raw(ctx, function(){
+    ctx.fillStyle = D.lin(ctx, x - 4, 0, x + 4, 0, [[0, "#6d7a8c"], [0.5, "#c3ccd8"], [1, "#5c6878"]]); D.rr(ctx, x - 3.5, y - r - 8, 7, 9, 2); ctx.fill(); D.rr(ctx, x - 7, y - r - 11, 14, 5, 2.5); ctx.fill();
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = D.lin(ctx, x - r, y - r, x + r, y + r, [[0, "#e8edf3"], [1, "#8d99a9"]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+    ctx.fillStyle = dk ? "#101b2c" : "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r - 4, 0, 6.2832); ctx.fill();
+    var R = r - 4, a = f * 6.2832 - 1.5708; ctx.fillStyle = dk ? "rgba(255,170,90,.22)" : "rgba(224,138,30,.18)"; if (f > 0){ ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, R - 1, -1.5708, a); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = dk ? "#9fb0c8" : "#5b6e86"; ctx.lineWidth = 1.3; for (var i = 0; i < 12; i++){ var b = i * 0.5236, q = i % 3 ? 3 : 5; ctx.beginPath(); ctx.moveTo(x + Math.cos(b) * (R - 1.5), y + Math.sin(b) * (R - 1.5)); ctx.lineTo(x + Math.cos(b) * (R - 1.5 - q), y + Math.sin(b) * (R - 1.5 - q)); ctx.stroke(); }
+    ctx.strokeStyle = "#e0602a"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 4, y - Math.sin(a) * 4); ctx.lineTo(x + Math.cos(a) * (R - 5), y + Math.sin(a) * (R - 5)); ctx.stroke(); ctx.fillStyle = dk ? "#dfe8f5" : "#13233a"; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.2832); ctx.fill(); }); };
+  /* lignes de calcul : chaque ligne = segments [texte, couleur], corps réduit s'il le faut */
+  X.lines = function(ctx, L, x, y, dy, mw, s, a){ L.forEach(function(q, j){ if (!q) return; var z = s; while (z > 11 && X.segW(ctx, q, z) > mw) z -= 0.5; X.seg(ctx, q, x, y + j * dy, z, a || "left"); }); };
+  /* graduations « rondes » : pas 1, 2 ou 5 × 10ⁿ, n intervalles au plus */
+  X.step125 = function(span, n){ var r = span / n, p = Math.pow(10, Math.floor(Math.log(r) / Math.LN10 + 1e-9)), m = r / p; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * p; };
+  X.ticks = function(a, b, n, one){ var s = X.step125(b - a, n), d = Math.max(0, -Math.floor(Math.log(s) / Math.LN10 + 1e-9)), T = [], v; for (v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-6; v += s) T.push([v, X.fx(+v.toFixed(d), d)]); return T; };
+  X.inBox = function(R, p, m){ m = m || 0; return R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  return X;
+})();
 (function(){
 var R = 8.314, RHO = 997, G = 9.81;
 function nice(x){ var p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
@@ -156,131 +344,124 @@ SFA.sim({
   }
 });
 
-/* ---------- 2. Cryoscopie : la courbe de refroidissement ---------- */
+/* ---------- 2. Cryoscopie : deux tubes dans un bain froid, la courbe se trace ---------- */
+var X = window.UCE, D = X.D;
 var SLV = {
-  eau:{n:"eau", Tf:0, Kf:1.86, Teb:100, Keb:0.512, Cp:4.18, L:334, Cps:2.09},
-  benz:{n:"benzène", Tf:5.5, Kf:5.12, Teb:80.1, Keb:2.53, Cp:1.74, L:127, Cps:1.5},
-  acet:{n:"acide acétique", Tf:16.6, Kf:3.90, Teb:118.1, Keb:3.07, Cp:2.05, L:195, Cps:1.9}
+  eau:{n:"eau", p:"eau pure", s:"eau", Tf:0, Kf:1.86, Teb:100, Keb:0.512, Cp:4.18, L:334, sol:["glu", "sac", "eg", "ure", "nacl", "cacl2"], haut:true},
+  benz:{n:"benzène", p:"benzène pur", s:"benzène", Tf:5.5, Kf:5.12, Teb:80.1, Keb:2.53, Cp:1.74, L:127, sol:["naph", "biph"]},
+  acet:{n:"acide acétique", p:"acide acétique pur", s:"ac. acétique", Tf:16.6, Kf:3.90, Teb:118.1, Keb:3.07, Cp:2.05, L:195, sol:["naph", "biph"]}
 };
 var CRY = {
-  glu:{n:"glucose (i = 1)", i:1, M:180.16}, sac:{n:"saccharose (i = 1)", i:1, M:342.30}, eg:{n:"éthylène glycol (i = 1, antigel)", i:1, M:62.07},
-  ure:{n:"urée (i = 1)", i:1, M:60.06}, nacl:{n:"NaCl (i = 2)", i:2, M:58.44}, cacl2:{n:"CaCl₂ (i = 3)", i:3, M:110.98}
+  glu:{n:"glucose (i = 1)", s:"glucose", i:1, M:180.16, e:[["glucose", "#c9822b", 1]]}, sac:{n:"saccharose (i = 1)", s:"saccharose", i:1, M:342.30, e:[["saccharose", "#c0392b", 1]]}, eg:{n:"éthylène glycol (i = 1, antigel)", s:"glycol", i:1, M:62.07, e:[["éthylène glycol", "#2f95a5", 1]]},
+  ure:{n:"urée (i = 1)", s:"urée", i:1, M:60.06, e:[["urée", "#7b5cb8", 1]]}, nacl:{n:"NaCl (i = 2)", s:"NaCl", i:2, M:58.44, e:[["Na⁺", "#8e5bd0", 1], ["Cl⁻", "#2f9e63", 1]]}, cacl2:{n:"CaCl₂ (i = 3)", s:"CaCl₂", i:3, M:110.98, e:[["Ca²⁺", "#e0862a", 1], ["Cl⁻", "#2f9e63", 2]]},
+  naph:{n:"naphtalène (i = 1)", s:"naphtalène", i:1, M:128.17, e:[["naphtalène", "#6a7f3a", 1]]}, biph:{n:"biphényle (i = 1)", s:"biphényle", i:1, M:154.21, e:[["biphényle", "#b0567a", 1]]}
 };
-function cooling(sv, dTf, Tend, Tb, pure){
-  /* bilan d'énergie : 100 g de solvant, flux h·(T − T_bain) ; la solution gèle en se concentrant : T_f(x) = T_f° − ΔT_f/(1 − x) */
-  var m = 100, h = m * sv.Cp / 240, dt = 1, t = 0, T = sv.Tf + 14, x = 0, ph = "liq", out = {t:[0], T:[T], x:[0]}, xmax = pure ? 1 : 0.85;
-  while (t < 20000 && T > Tend){
-    if (ph === "liq"){ T += -h * (T - Tb) / (m * sv.Cp) * dt; if (T <= sv.Tf - (pure ? 0 : dTf)){ T = sv.Tf - (pure ? 0 : dTf); ph = "frz"; out.first = t; } }
-    else if (ph === "frz"){
-      var Tf = sv.Tf - (pure ? 0 : dTf / (1 - x)); T = Tf;
-      x += h * (T - Tb) / (m * sv.L) * dt;
-      if (x >= xmax){ x = xmax; ph = "sol"; out.endFrz = t; }
-    } else { T += -h * (T - Tb) / (m * sv.Cps) * dt; }
-    t += dt;
-    if (Math.round(t) % 3 === 0){ out.t.push(t); out.T.push(T); out.x.push(x); }
-  }
-  return out;
+/* bilan d'énergie, par kg de solvant : refroidissement en (T − T_bain) (constante de temps 240 s pour le liquide) ; pendant la congélation, la chaleur retirée fige le solvant pur et la solution se concentre : T = T_f − ΔT_f/(1 − x). On s'arrête à x = 35 % de solvant solide dans la solution. */
+var TAU = 240, DT0 = 6, XF = 0.35;
+function refroidir(sv, dTf, Tb){
+  var T0 = sv.Tf + DT0, tA = TAU * Math.log((T0 - Tb) / (sv.Tf - Tb)), tB = TAU * Math.log((T0 - Tb) / (sv.Tf - dTf - Tb)), r = sv.Cp / (TAU * sv.L), N = 400, h = XF / N, tt = [tB], i, t = tB;
+  function g(x){ return 1 / (r * (sv.Tf - dTf / (1 - x) - Tb)); }   /* dt/dx */
+  for (i = 0; i < N; i++){ t += h * (g(i * h) + 4 * g((i + 0.5) * h) + g((i + 1) * h)) / 6; tt.push(t); }
+  function liq(t){ return Tb + (T0 - Tb) * Math.exp(-t / TAU); }
+  function xs(t){ if (t <= tB) return 0; if (t >= tt[N]) return XF; var a = 0, b = N, m; while (b - a > 1){ m = (a + b) >> 1; if (tt[m] > t) b = m; else a = m; } return h * (a + (t - tt[a]) / (tt[b] - tt[a])); }
+  return {tA:tA, tB:tB, tE:tt[N], Tp:function(t){ return t <= tA ? liq(t) : sv.Tf; }, xp:function(t){ return t <= tA ? 0 : Math.min(1, r * (sv.Tf - Tb) * (t - tA)); }, Ts:function(t){ return t <= tB ? liq(t) : sv.Tf - dTf / (1 - xs(t)); }, xs:xs};
 }
 SFA.sim({
   id:"uc-L08-cryoscopie", ch:"L08", tag:"Colligatives",
   titre:"Cryoscopie : la courbe de refroidissement",
-  resume:"Refroidis un solvant pur puis une solution : le palier de congélation baisse de ΔT<sub>f</sub> = i·K<sub>f</sub>·b et s'incline.",
-  but:"Choisis un solvant, un soluté et une molalité. La courbe grise est celle du solvant pur (palier horizontal), la bleue celle de la solution. Fais avancer le temps : la glace se forme, la solution se concentre, et son point de congélation continue de descendre. Lis ΔT<sub>f</sub> au début du palier.",
-  aRetenir:"ΔT<sub>f</sub> = i·K<sub>f</sub>·b avec b la molalité (mol de soluté par kg de <b>solvant</b>) et K<sub>f</sub> une constante du solvant (eau : 1,86 K·kg·mol⁻¹). Elle ne dépend que du nombre de particules dissoutes, pas de leur nature. Même loi pour l'élévation ébullioscopique : ΔT<sub>eb</sub> = i·K<sub>eb</sub>·b (eau : 0,512 K·kg·mol⁻¹).",
-  piege:"La molalité se rapporte à la masse de solvant (en kg), pas au volume de solution. Et il faut compter les particules : NaCl donne i = 2, CaCl₂ i = 3 (dissociation totale idéale). Si on prend i = 1 pour NaCl, on trouve une masse molaire apparente moitié de la vraie.",
+  resume:"Deux tubes dans un bain froid : le solvant pur gèle d’abord, la solution plus tard. Mesure ΔT<sub>f</sub> = i·K<sub>f</sub>·b.",
+  but:"Le tube de gauche contient le solvant pur, celui de droite la solution. Suis les deux thermomètres : les cristaux apparaissent plus bas dans la solution, de ΔT<sub>f</sub>. Ce sont des cristaux de solvant pur : la solution qui reste se concentre, et sa température continue de descendre. Change le soluté et la molalité, ou glisse sur la courbe.",
+  aRetenir:"ΔT<sub>f</sub> = i·K<sub>f</sub>·b avec b la molalité (mol de soluté par kg de <b>solvant</b>) et K<sub>f</sub> une constante du solvant (eau : 1,86 K·kg·mol<sup>−1</sup>). Elle ne dépend que du nombre de particules dissoutes, pas de leur nature. Même loi pour l’élévation ébullioscopique : ΔT<sub>eb</sub> = i·K<sub>eb</sub>·b (eau : 0,512 K·kg·mol<sup>−1</sup>).",
+  piege:"La molalité se rapporte à la masse de solvant (en kg), pas au volume de solution. Et il faut compter les particules : NaCl donne i = 2, CaCl₂ i = 3 (dissociation totale idéale). Si on prend i = 1 pour NaCl, on trouve une masse molaire apparente égale à la moitié de la vraie.",
   build:function(k, S){
-    var c = k.canvas(300), c2 = k.canvas(150);
-    var P = S.draw.palette;
-    var sl = k.select("Solvant", Object.keys(SLV).map(function(q){ return [q, SLV[q].n]; }), "eau");
-    var so = k.select("Soluté", Object.keys(CRY).map(function(q){ return [q, CRY[q].n]; }), "nacl");
-    var bS = k.slider("Molalité b", 0, 2, 0.05, 0.5, "mol/kg");
-    var tS = k.slider("Temps écoulé", 0, 100, 1, 0, "%");
-    var playing = false, tm = null;
-    k.button("Lecture ▶ / pause", function(){ if (tS.value >= 100) tS.set(0); playing = !playing; if (playing) lp.play(); else lp.pause(); }, true);
-    var ro = k.readouts(["ΔT<sub>f</sub> = i·K<sub>f</sub>·b", "Début de congélation (solution)", "Soluté pour 100 g de solvant", "Masse molaire apparente (si i = 1)", "ΔT<sub>eb</sub> = i·K<sub>eb</sub>·b", "Ébullition de la solution"]);
+    var c = k.canvas(620, {studio:true}); D.adapt(c, function(){ return 620; });
+    var sl = k.select("Solvant", Object.keys(SLV).map(function(q){ return [q, SLV[q].n]; }), "eau", function(){ accorde(); neuf(); });
+    var so = k.select("Soluté", Object.keys(CRY).map(function(q){ return [q, CRY[q].n]; }), "nacl", neuf);
+    var bS = k.slider("Molalité b", 0, 2, 0.05, 0.5, "mol/kg", neuf);
+    var tS = k.slider("Temps écoulé", 0, 100, 1, 0, "%", function(){ demo.stop(); st.play = false; st.mot = null; });
+    k.button("Lecture ▶ / pause", function(){ demo.stop(); st.mot = null; if (tS.value >= 100){ tS.set(0); st.play = true; } else st.play = !st.play; st.w = inv(tS.value); }, true);
+    var demo = D.demo(k, function(){ st.t = 0; st.cfg = -1; });
+    var ro = k.readouts(["ΔT<sub>f</sub> = i·K<sub>f</sub>·b", "Début de congélation (solution)", "Soluté pour 100 g de solvant", "Masse molaire trouvée si on prend i = 1", "ΔT<sub>eb</sub> = i·K<sub>eb</sub>·b", "Ébullition de la solution"]);
     var nt = k.note("", "ok");
-    var lp = k.loop(function(dt){ if (!playing) return; var v = tS.value + dt * 100 / 14; if (v >= 100){ v = 100; playing = false; lp.pause(); } tS.set(v); k.redraw(); });
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, sv = SLV[sl.value], sx = CRY[so.value], b = bS.value, dTf = sx.i * sv.Kf * b;
-      c.clear(); c2.clear();
-      var Tend = sv.Tf - Math.max(15, dTf * 1.2 + 8), Tb = Tend - 12;
-      var cp = cooling(sv, 0, Tend, Tb, true), cs = cooling(sv, dTf, Tend, Tb, false);
-      var tmax = Math.max(cp.t[cp.t.length - 1], cs.t[cs.t.length - 1]);
-      var L = 50, Rr = 14, Tp = 22, Bt = 30, ax = {L:L, R:c.W - Rr, T:Tp, B:c.H - Bt};
-      ax.X = function(x){ return L + x / (tmax / 60) * (ax.R - ax.L); };
-      var y0 = Tend, y1 = sv.Tf + 15;
-      ax.Y = function(y){ return ax.B - (y - y0) / (y1 - y0) * (ax.B - ax.T); };
-      ctx.save(); ctx.font = "600 11px Mulish, system-ui, sans-serif"; ctx.fillStyle = "#5f6b7a"; ctx.strokeStyle = "#edf0f4"; ctx.lineWidth = 1;
-      var sy = nice(y1 - y0), stY = (y1 - y0) / 6, stp = stY < 2 ? 1 : stY < 3.5 ? 2 : stY < 7 ? 5 : 10;
-      ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      for (var gy = Math.ceil(y0 / stp) * stp; gy <= y1; gy += stp){ ctx.beginPath(); ctx.moveTo(ax.L, ax.Y(gy)); ctx.lineTo(ax.R, ax.Y(gy)); ctx.stroke(); ctx.fillText(S.fmt(gy, 0), ax.L - 6, ax.Y(gy)); }
-      ctx.textAlign = "center"; ctx.textBaseline = "top";
-      var stx = tmax / 60 < 12 ? 2 : tmax / 60 < 30 ? 5 : 10;
-      for (var gx = 0; gx <= tmax / 60; gx += stx){ ctx.beginPath(); ctx.moveTo(ax.X(gx), ax.T); ctx.lineTo(ax.X(gx), ax.B); ctx.stroke(); ctx.fillText(S.fmt(gx, 0), ax.X(gx), ax.B + 5); }
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ax.L, ax.T); ctx.lineTo(ax.L, ax.B); ctx.lineTo(ax.R, ax.B); ctx.stroke();
-      ctx.restore();
-      S.draw.text(c, "T (°C)", ax.L, 9, {size:11.5, color:"#2c3a4e", align:"left"});
-      S.draw.text(c, "t (min)", ax.R, ax.B + 17, {size:11.5, color:"#2c3a4e", align:"right"});
-      var tcur = tS.value / 100 * tmax;
-      function trace(cv, col, w, dash, upto){
-        ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T, ax.R - ax.L, ax.B - ax.T); ctx.clip(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash);
-        ctx.beginPath(); var started = false;
-        for (var i = 0; i < cv.t.length; i++){ if (cv.t[i] > upto) break; var X = ax.X(cv.t[i] / 60), Y = ax.Y(cv.T[i]); if (!started){ ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y); }
-        ctx.stroke(); ctx.restore();
-      }
-      /* repères de température de congélation */
-      S.draw.line(c, ax.L, ax.Y(sv.Tf), ax.R, ax.Y(sv.Tf), "#b6bfcc", 1.2, [3, 4]);
-      if (dTf > 0.005){
-        S.draw.line(c, ax.L, ax.Y(sv.Tf - dTf), ax.R, ax.Y(sv.Tf - dTf), "rgba(30,63,143,.45)", 1.2, [3, 4]);
-        S.draw.arrow(c, ax.X(tmax / 60 * 0.9), ax.Y(sv.Tf), ax.X(tmax / 60 * 0.9), ax.Y(sv.Tf - dTf), P.red, 2);
-        S.draw.text(c, "ΔTf = " + S.fmt(dTf, 2) + " K", ax.X(tmax / 60 * 0.9) - 6, (ax.Y(sv.Tf) + ax.Y(sv.Tf - dTf)) / 2, {size:10.5, color:P.red, align:"right", bg:"rgba(255,255,255,.85)"});
-      }
-      trace(cp, "#b4bdc9", 3.2, null, tmax);
-      trace(cs, P.acc, 3, null, tcur);
-      /* point courant */
-      var idx = 0; while (idx < cs.t.length - 1 && cs.t[idx] < tcur) idx++;
-      var Tcur = cs.T[Math.min(idx, cs.T.length - 1)], xcur = cs.x[Math.min(idx, cs.x.length - 1)];
-      S.draw.dot(c, ax.X(tcur / 60), ax.Y(Tcur), 6, P.red);
-      S.draw.text(c, "solvant pur (gris)", ax.R - 6, ax.T + 10, {size:11, color:"#7b8696", align:"right"});
-      S.draw.text(c, "solution (bleu)", ax.R - 6, ax.T + 26, {size:11, color:P.acc, align:"right"});
-      /* bécher : glace et solution qui se concentre */
-      var cx0 = 40, bw = 110, bt = 14, bb = c2.H - 22, bh = bb - bt;
-      var c2x = c2.ctx;
-      c2x.strokeStyle = "#8a95a3"; c2x.lineWidth = 3; c2x.beginPath(); c2x.moveTo(cx0, bt); c2x.lineTo(cx0, bb); c2x.lineTo(cx0 + bw, bb); c2x.lineTo(cx0 + bw, bt); c2x.stroke();
-      var liqH = bh * 0.8 * (1 - 0.0 * xcur), iceH = liqH * xcur;
-      c2x.fillStyle = "rgba(90,169,201,.28)"; c2x.fillRect(cx0 + 2, bb - liqH, bw - 4, liqH - iceH * 0.0);
-      /* glace : cristaux qui s'empilent depuis le fond */
-      c2x.fillStyle = "rgba(235,245,252,.95)"; c2x.strokeStyle = "#9fc3d8"; c2x.lineWidth = 1;
-      var nIce = Math.round(xcur * 70);
-      for (var q = 0; q < nIce; q++){ var col = q % 7, row = Math.floor(q / 7); var ix = cx0 + 6 + col * 15 + (row % 2) * 7, iy = bb - 8 - row * 11; c2x.beginPath(); c2x.rect(ix, iy, 12, 9); c2x.fill(); c2x.stroke(); }
-      /* particules de soluté : leur nombre est fixe, elles restent dans le liquide restant */
-      var nSol = Math.round(Math.min(1, b / 2) * 22 * sx.i);
-      var liqTopY = bb - liqH, liqBotY = bb - Math.min(liqH, iceH * 1.0 + 0) - 4;
-      for (var j = 0; j < nSol; j++){
-        var px = cx0 + 8 + rnd(j * 3.1) * (bw - 16), py = liqTopY + 6 + rnd(j * 7.7 + 2) * Math.max(6, (liqH - iceH) - 12);
-        ball(c2x, px, py, 3.3, j % 2 && sx.i > 1 ? "#2e8b57" : "#d08a3c", 1);
-      }
-      /* thermomètre */
-      var tx = cx0 + bw + 46, ty0 = 14, ty1 = c2.H - 24;
-      c2x.fillStyle = "#eef2f7"; c2x.fillRect(tx - 5, ty0, 10, ty1 - ty0);
-      var Tlo = Tend, Thi = sv.Tf + 15, fr = Math.max(0, Math.min(1, (Tcur - Tlo) / (Thi - Tlo)));
-      c2x.fillStyle = P.red; c2x.fillRect(tx - 5, ty1 - (ty1 - ty0) * fr, 10, (ty1 - ty0) * fr);
-      S.draw.text(c2, S.fmt(Tcur, 1) + " °C", tx + 12, ty1 - (ty1 - ty0) * fr, {size:12, color:P.red, align:"left"});
-      S.draw.text(c2, "glace formée : " + S.fmt(xcur * 100, 0) + " % de la masse", cx0 + bw / 2, c2.H - 8, {size:10.5, color:P.grey});
-      S.draw.text(c2, "t = " + S.fmt(tcur / 60, 1) + " min", c2.W - 10, 28, {size:11.5, color:P.ink, align:"right"});
-      var phase = xcur <= 0.0001 ? (Tcur > sv.Tf - dTf + 0.01 ? "liquide qui refroidit" : "début de congélation") : xcur < 0.84 ? "congélation en cours" : "presque tout est solide";
-      S.draw.text(c2, phase, c2.W - 10, 48, {size:10.5, color:P.grey, align:"right"});
-      /* lectures */
-      var m2 = b * sx.M;   /* g de soluté par kg de solvant */
-      ro.set(0, S.fmt(dTf, 2) + " K");
-      ro.set(1, S.fmt(sv.Tf - dTf, 2) + " °C (pur : " + S.fmt(sv.Tf, 1) + " °C)");
-      ro.set(2, S.fmt(m2 / 10, 2) + " g");
-      ro.set(3, dTf > 0 ? S.fmt(sv.Kf * m2 / 1000 / (dTf) * 1000 / 1000 * 1, 1).replace(/.*/, S.fmt(sv.Kf * (m2 / 1000) / dTf, 1)) + " g/mol (réelle : " + S.fmt(sx.M, 1) + ")" : "—");
-      var dTeb = sx.i * sv.Keb * b;
-      ro.set(4, S.fmt(dTeb, 3) + " K"); ro.set(5, S.fmt(sv.Teb + dTeb, 2) + " °C (pur : " + S.fmt(sv.Teb, 1) + " °C)");
-      var warn = (b > 1 && sx.i > 1) || b > 1.5 ? " Au-delà d'environ 1 mol/kg (surtout pour un électrolyte), la solution n'est plus idéale : l'écart à la loi devient notable." : "";
-      nt.set("ΔT<sub>f</sub> = " + sx.i + " × " + S.fmt(sv.Kf, 2) + " × " + S.fmt(b, 2) + " = <b>" + S.fmt(dTf, 2) + " K</b>. Modèle simplifié : solution idéale, pas de surfusion, un seul solvant qui cristallise ; en réalité la solution se fige au point eutectique (l'eau salée à −21 °C environ)." + (sx.i > 1 && b > 0 ? " Avec i = 1 on déduirait une masse molaire " + S.fmt(sx.i, 0) + " fois trop faible : il faut compter les ions." : "") + warn, warn ? "warn" : "ok");
-    });
+    var st = {t:0, T:0, w:0, cfg:-1, play:false, mot:null, drag:false, mem:{}, dt:0}, G = {}, tick = X.clock(), MC = {k:""};
+    /* solutés compatibles avec le solvant : les autres sont grisés dans la liste */
+    function accorde(){ var ok = SLV[sl.value].sol; Array.prototype.forEach.call(so.el.options, function(o){ o.disabled = ok.indexOf(o.value) < 0; }); if (ok.indexOf(so.value) < 0) so.set(ok[0]); }
+    function neuf(){ demo.stop(); st.mot = null; st.mem = {}; st.play = false; tS.set(100); }
+    function mod(){ var key = sl.value + so.value + bS.value; if (MC.k === key) return MC; var sv = SLV[sl.value], sx = CRY[so.value], dT = sx.i * sv.Kf * bS.value, Tb = 5 * Math.floor((sv.Tf - Math.max(20, 1.54 * dT + 10)) / 5); MC = refroidir(sv, dT, Tb); MC.k = key; MC.Tb = Tb; MC.dT = dT; return MC; }
+    /* film : descente en 2,1 s, premiers cristaux de la solution à 3,4 s, court arrêt pour lire ΔT_f, puis congélation jusqu'à 11,5 s */
+    function film(w){ var M = mod(), P = [[0, 0], [2.1, M.tA], [3.4, M.tB + 1e-6], [4.6, M.tB + 0.015 * (M.tE - M.tB)], [11.5, M.tE]], i; if (w >= 11.5) return 100; for (i = 1; i < 5; i++) if (w <= P[i][0]) return 100 * D.lerp(P[i - 1][1], P[i][1], (w - P[i - 1][0]) / (P[i][0] - P[i - 1][0])) / M.tE; return 100; }
+    function inv(v){ var a = 0, b = 11.5, m, i; for (i = 0; i < 24; i++){ m = (a + b) / 2; if (film(m) < v) a = m; else b = m; } return b; }
+    c.pointer(function(type, p){ var on = X.inBox(G.plot, p, 8); if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; } if (type === "down" && on){ demo.stop(); st.mot = null; st.play = false; st.drag = true; } if (st.drag && type !== "up"){ tS.set(D.clamp(G.ax.ix(p.x) * 60 / mod().tE * 100, 0, 100)); render(); } if (type === "up") st.drag = false; });
+    function cristal(ctx, x, y, r, s, dk){ if (r < 1) return; ctx.beginPath(); for (var i = 0; i < 6; i++){ var g = s * 6.28 + i * 1.0472, q = r * (0.84 + 0.22 * X.hs(i + 1, s * 100)); ctx[i ? "lineTo" : "moveTo"](x + Math.cos(g) * q, y + Math.sin(g) * q); } ctx.closePath(); ctx.fillStyle = D.lin(ctx, x - r, y - r, x + r, y + r, dk ? [[0, "#dcebfa"], [1, "#7fa6cf"]] : [[0, "#ffffff"], [0.55, "#f3f9ff"], [1, "#b4d3ef"]]); ctx.fill(); ctx.strokeStyle = dk ? "#4d6f99" : "#5f97cb"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.moveTo(x - r * 0.45, y - r * 0.1); ctx.lineTo(x + r * 0.2, y - r * 0.45); ctx.stroke(); }
+    function render(){
+      var ctx = c.ctx, W = c.W, H = c.H, mob = W < 420, sm = W < 330, dk = D.dk(ctx), sv = SLV[sl.value], sx = CRY[so.value], b = bS.value, M = mod(), dT = M.dT, t = tS.value / 100 * M.tE, Tp = M.Tp(t), Ts = M.Ts(t), xp = M.xp(t), xs = M.xs(t), pr = t >= M.tA, ps = t >= M.tB - 1e-6 && b > 0, i, nul = b < 0.001, Tfs = sv.Tf - dT;
+      var CPu = "#5f6b7a", CSo = dk ? "#7fb2ff" : "#1a5fa8", CR = dk ? "#ff8a7e" : "#c8372d";
+      function dg(v){ return X.fx(v, 2); } function net(v, d){ return X.fx(v, d).replace(/,0+$/, "").replace(/(,\d*[1-9])0+$/, "$1"); }
+      c.clear(); D.bg(ctx, W, H, 24);
+      /* ---- bandeau ---- */
+      var eau = sl.value === "eau", nom = eau ? (nul ? "eau pure" : so.value === "nacl" ? "eau salée" : "eau + " + sx.s) : sv.s + " + " + sx.s, big, small, chip = null;
+      if (nul){ big = [["ΔT_{f} = 0"]]; small = ["pas de soluté : les deux tubes gèlent à " + net(sv.Tf, 1) + " °C"]; }
+      else if (ps){ big = [["ΔT_{f} = " + dg(dT) + " K", CR]]; small = ["la solution gèle à " + dg(Tfs) + " °C, le solvant pur à " + net(sv.Tf, 1) + " °C", "gèle à " + dg(Tfs) + " °C, pas à " + net(sv.Tf, 1) + " °C"]; chip = {t:"i = " + sx.i, c:CSo}; }
+      else if (pr){ big = [[sv.p.charAt(0).toUpperCase() + sv.p.slice(1) + " : gèle à " + net(sv.Tf, 1) + " °C"]]; small = ["", "la solution est encore liquide"]; small[0] = "la solution est à " + dg(Ts) + " °C et reste liquide"; }
+      else { big = [[eau ? "Eau pure ou " + nom + " ?" : "Pur ou en solution ?"]]; small = ["laquelle gèle en premier, et à quelle température ?", "lequel des deux gèle en premier ?"]; if (!eau) small[0] = "lequel gèle en premier, et à quelle température ?"; }
+      var sy = X.head(ctx, W, big, small, chip);
+      /* ---- scène : bain froid, deux tubes, deux sondes ---- */
+      var sh = 262; D.card(ctx, 10, sy, W - 20, sh, {fill:"rgba(255,255,255,.9)"});
+      var msg = st.mot || (nul ? ["Deux tubes identiques : même palier"] : !pr ? ["Les deux tubes refroidissent dans le bain", "Les deux tubes refroidissent"] : !ps ? [(eau ? "L’eau pure gèle" : "Le solvant pur gèle") + " : palier à " + net(sv.Tf, 1) + " °C", "Le solvant pur gèle"] : xs < 0.05 ? ["Premiers cristaux dans la solution"] : ["Les cristaux sont purs : la solution se concentre", "La solution se concentre"]);
+      X.step(ctx, X.pick(ctx, msg, mob ? 15 : 17, 800, W - 46), 24, sy + 20, W - 46, D.INK, mob ? 15 : 17);
+      var bx = 24, bw = W - 48, bT = sy + 92, bB = sy + sh - 34, tw = sm ? 66 : mob ? 78 : Math.min(108, W * 0.215), cxs = [W * (sm ? 0.29 : 0.28), W * (sm ? 0.71 : 0.72)], tT = sy + 66, tB = bB - 9, rb = tw / 2, lv = tT + 30;
+      D.shadow(ctx, W / 2, bB + 5, bw * 0.52, 6, 0.2);
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, bT, 0, bB, dk ? [[0, "rgba(70,120,190,.34)"], [1, "rgba(40,80,150,.5)"]] : [[0, "#cfe2f4"], [1, "#a9c9e8"]]); D.rr(ctx, bx, bT + 10, bw, bB - bT - 10, 8); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(bx + 1, bT + 10, bw - 2, 1.6);
+        /* brume froide au-dessus du bain */
+        for (i = 0; i < 9; i++){ var fx2 = bx + 16 + ((i * 0.117 + st.T * 0.012 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * (bw - 32); ctx.fillStyle = D.rad(ctx, fx2, bT + 9, 0, 24, [[0, dk ? "rgba(190,215,245,.12)" : "rgba(255,255,255,.8)"], [1, "rgba(255,255,255,0)"]]); ctx.save(); ctx.translate(0, (bT + 9) * 0.68); ctx.scale(1, 0.32); ctx.beginPath(); ctx.arc(fx2, bT + 9, 24, 0, 6.2832); ctx.fill(); ctx.restore(); } });
+      function tube(x){ ctx.beginPath(); ctx.moveTo(x - rb, tT); ctx.lineTo(x - rb, tB - rb * 0.8); ctx.bezierCurveTo(x - rb, tB, x - rb * 0.55, tB, x, tB); ctx.bezierCurveTo(x + rb * 0.55, tB, x + rb, tB, x + rb, tB - rb * 0.8); ctx.lineTo(x + rb, tT); }
+      function demiL(y){ var d = y - (tB - rb * 0.8); return d <= 0 ? rb : rb * Math.sqrt(Math.max(0, 1 - Math.pow(d / (rb * 0.86), 2.4))); }   /* demi-largeur intérieure à la hauteur y */
+      [0, 1].forEach(function(z){ var x = cxs[z], f = z ? xs : xp, hl = tB - lv, T = z ? Ts : Tp;
+        D.raw(ctx, function(){ ctx.save(); tube(x); ctx.closePath(); ctx.fillStyle = dk ? "#1d2c44" : "#f5f9fd"; ctx.fill(); ctx.clip(); ctx.fillStyle = dk ? "rgba(90,150,215,.38)" : "#d3e7f7"; ctx.fillRect(x - rb, lv, tw, hl); ctx.fillStyle = "rgba(255,255,255," + (dk ? 0.35 : 0.9) + ")"; ctx.fillRect(x - rb, lv - 0.5, tw, 1.6);
+          /* cristaux de solvant pur : la glace flotte, le benzène et l'acide acétique solides coulent */
+          var d = sm ? 11.5 : 13.5, nr = Math.ceil(hl / (d * 0.88)), L = [], rr, cc; for (rr = 0; rr < nr; rr++){ var y = sv.haut ? lv + d * 0.52 + rr * d * 0.88 : tB - d * 0.55 - rr * d * 0.88; if (y > tB - 3 || y < lv + 4) continue; var hw = demiL(y) - d * 0.42, n = Math.max(1, Math.floor(2 * hw / d)); for (cc = 0; cc < n; cc++) L.push([x - hw + (cc + 0.5) * 2 * hw / n + (rr % 2 ? 1 : -1) * d * 0.12, y, rr + 0.9 * X.hs(cc + 3 * z, rr + 5)]); }
+          L.sort(function(a, q){ return a[2] - q[2]; }); var nb = f * L.length; for (i = 0; i < L.length && i < nb; i++) cristal(ctx, L[i][0], L[i][1], d * 0.60 * Math.min(1, D.ease((nb - i) / 1.6) + (f > 0 && i < 2 ? 0.35 : 0)), X.hs(i, 31 + z), dk); G["n" + z] = [L.length, nb];
+          ctx.restore(); });
+        /* soluté : reste dans le liquide, dont la hauteur diminue */
+        if (z && !nul){ var y0 = sv.haut ? lv + f * hl * 1.04 + 5 : lv + 6, y1 = sv.haut ? tB - 5 : tB - f * hl * 1.1 - 6, u = Math.max(1, Math.round(10 * b)), E = [], re = sm ? 3.4 : mob ? 3.8 : 4.5, mem = st.mem, M2 = {}, kr = 1 - Math.exp(-8 * st.dt), id = 0; if (u * sx.i > 36) re = Math.min(re, 3.7); if (f <= 0) y0 = lv + 6;
+          var MX = [], nT = u * sx.i; sx.e.forEach(function(e, w){ for (i = 0; i < u * e[2]; i++) MX.push([(i + 0.5 - 0.2 * w) / (u * e[2]), e[1]]); }); MX.sort(function(p, q){ return p[0] - q[0]; });   /* espèces mélangées de haut en bas */
+          MX.forEach(function(e){ var h1 = (0.5 + 0.618034 * id) % 1, h2 = (id + 0.5) / nT, yy = D.lerp(y0 + re, y1 - re, h2) + Math.sin(st.T * 1.1 + id * 2.1) * 2.4, hw = demiL(yy) - re - 4, xx = x + (h1 - 0.5) * 2 * hw + Math.cos(st.T * 0.9 + id * 1.7) * 2.4, m0 = mem[id]; if (m0){ xx = D.lerp(m0[0], xx, kr); yy = D.lerp(m0[1], yy, kr); } E.push({x:xx, y:yy, m:1, id:id, col:e[1], c:[[0, 0, re]]}); id++; });
+          X.sep(E, 2, 14, function(e){ e.y = D.clamp(e.y, Math.min(y0 + re, y1 - re), y1 - re); var hw = Math.max(1, demiL(e.y) - re - 4); e.x = D.clamp(e.x, x - hw, x + hw); }); E.forEach(function(e){ M2[e.id] = [e.x, e.y]; X.ball(ctx, e.x, e.y, re, e.col); }); st.mem = M2; }
+        /* sonde, verre */
+        D.raw(ctx, function(){ var yp = D.lerp(lv, tB, 0.62); ctx.fillStyle = D.lin(ctx, x - 3, 0, x + 3, 0, [[0, "#8d99a9"], [0.45, "#f1f5f9"], [1, "#6d7a8c"]]); D.rr(ctx, x - 2.6, sy + 58, 5.2, yp - sy - 58, 2.6); ctx.fill();
+          ctx.save(); tube(x); ctx.closePath(); ctx.clip(); ctx.fillStyle = D.lin(ctx, x - rb, 0, x + rb, 0, [[0, "rgba(255,255,255," + (dk ? 0.14 : 0.55) + ")"], [0.14, "rgba(255,255,255," + (dk ? 0.05 : 0.2) + ")"], [0.3, "rgba(255,255,255,0)"], [0.85, "rgba(20,50,90,0)"], [1, "rgba(20,50,90,.16)"]]); ctx.fillRect(x - rb, tT, tw, tB - tT); ctx.restore();
+          tube(x); ctx.strokeStyle = dk ? "#9fb0c8" : "#5b6e86"; ctx.lineWidth = 2.2; ctx.stroke(); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - rb - 4, tT); ctx.lineTo(x - rb, tT); ctx.moveTo(x + rb, tT); ctx.lineTo(x + rb + 4, tT); ctx.lineWidth = 3; ctx.stroke(); });
+        var lw = sm ? 80 : 98; D.box(ctx, x - lw / 2 - 5, sy + 33, lw + 10, 29, "#dfe5ec", 6); D.lcd(ctx, x - lw / 2, sy + 37, lw, 21, dg(T) + " °C", sm ? 13.5 : 15.5, z && ps && xs < 0.05 ? "#ffd27a" : null); });
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#8a97aa" : "#5b6e86"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(bx, bT); ctx.lineTo(bx, bB - 7); ctx.quadraticCurveTo(bx, bB, bx + 7, bB); ctx.lineTo(bx + bw - 7, bB); ctx.quadraticCurveTo(bx + bw, bB, bx + bw, bB - 7); ctx.lineTo(bx + bw, bT); ctx.stroke(); });
+      var yb = sv.haut ? bB - 58 : bT + 34; D.T(ctx, "bain", W / 2, yb, {s:mob ? 13 : 14, w:700}); D.T(ctx, X.fx(M.Tb, 0) + " °C", W / 2, yb + 20, {s:mob ? 14 : 16, w:800});
+      if (ps || pr){ var yc = sv.haut ? lv + 18 : tB - 24, lab = sv.haut && eau ? "glace" : "cristaux"; if (xp > 0.02) D.T(ctx, lab, W / 2, yc, {s:mob ? 12.5 : 14, w:800, c:"#3d6a96"}); if (xp > 0.02) [-1, 1].forEach(function(g){ if (g > 0 && xs < 0.03) return; var hw = D.tw(ctx, lab, mob ? 12.5 : 14, 800) / 2 + 5; D.line(ctx, [[W / 2 + g * hw, yc], [cxs[g > 0 ? 1 : 0] - g * (rb - 7), yc]], "rgba(61,106,150,.65)", 1.4); }); }
+      /* étiquettes sous le bain */
+      var ly = sy + sh - 15, fz = mob ? 13 : 15; D.T(ctx, sv.p, cxs[0], ly, {s:X.fit2(ctx, sv.p, W * 0.4, fz), w:800, c:CPu});
+      var LG = nul ? [] : sx.e, lt = nul ? sv.p : LG.length > 1 ? sv.s + " + " : sv.s + " + ", wt = D.tw(ctx, lt, fz, 800), wl = LG.reduce(function(m, e){ return m + D.tw(ctx, e[0], fz, 800) + 17; }, 0), kz = 1; while (kz > 0.72 && (wt + wl) * kz > W * 0.46) kz -= 0.03; fz = Math.max(11, fz * kz); wt = D.tw(ctx, lt, fz, 800); wl = LG.reduce(function(m, e){ return m + D.tw(ctx, e[0], fz, 800) + 17; }, 0);
+      var x0 = Math.min(cxs[1] - (wt + wl) / 2, W - 20 - wt - wl); D.T(ctx, lt, x0, ly, {s:fz, w:800, c:CSo, a:"left"}); x0 += wt; LG.forEach(function(e){ X.ball(ctx, x0 + 6, ly, 4.6, e[1]); D.T(ctx, e[0], x0 + 13, ly, {s:fz, w:800, c:CSo, a:"left"}); x0 += D.tw(ctx, e[0], fz, 800) + 17; });
+      /* ---- courbe T(t) ---- */
+      var gy = sy + sh + 8, gh = H - gy - 10; D.card(ctx, 10, gy, W - 20, gh); var lo = sv.Tf - Math.max(4.2, 2.15 * dT), hi = sv.Tf + DT0 + 0.5, a = X.plot(ctx, {L:48, R:W - 28, T:gy + 32, B:gy + gh - 82, x0:0, x1:M.tE / 60, y0:lo, y1:hi, xt:X.ticks(0, M.tE / 60, mob ? 5 : 8), yt:X.ticks(lo, hi, 6), yl:"T (°C)", ylx:22, xl:"t (min)"}); G.ax = a; G.plot = [a.L, a.T, a.R, a.B];
+      function P(f, t1, n){ var L = []; for (i = 0; i <= n; i++){ var tt = t1 * i / n; L.push([a.X(tt / 60), a.Y(f(tt))]); } return L; }
+      var yA = a.Y(sv.Tf), yB = a.Y(Tfs), xB = a.X(M.tB / 60);
+      X.clipFn(ctx, a, function(){ if (pr) D.line(ctx, [[a.L, yA], [a.R, yA]], D.rgba("#5f6b7a", 0.55), 1.2, [3, 4]); if (ps) D.line(ctx, [[a.L, yB], [a.R, yB]], D.rgba("#1a5fa8", 0.6), 1.2, [3, 4]); D.line(ctx, P(M.Tp, t, 160), CPu, 3); if (!nul) D.line(ctx, P(M.Ts, t, 160), CSo, 3.2); });
+      if (pr) X.dot(ctx, a.X(t / 60), a.Y(Tp), CPu, 5.5); X.dot(ctx, a.X(t / 60), a.Y(Ts), nul ? CPu : CSo, 6.5);
+      if (pr) D.T(ctx, sv.p, a.X(M.tE / 60 * 0.8), yA - 12, {s:13.5, w:800, c:CPu, a:"center", halo:X.halo(ctx), hw:4.5}); if (ps){ var yS = a.Y(M.Ts(M.tE * 0.86)); D.T(ctx, "solution", a.X(M.tE / 60 * 0.8), Math.min(a.B - 8, yS + 13), {s:13.5, w:800, c:CSo, a:"center", halo:X.halo(ctx), hw:4.5}); }
+      if (ps && dT > 0.02){ var xq = Math.min(xB + 16, a.R - 90); if (yB - yA > 14){ D.arrow(ctx, xq, yA + 2, xq, yB - 1, CR, 2.2, 7); D.arrow(ctx, xq, yB - 2, xq, yA + 1, CR, 2.2, 7); } var mid = yB - yA > 21; D.T(ctx, "ΔT_{f} = " + dg(dT) + " K", xq + 9, mid ? (yA + yB) / 2 : Math.min(a.B - 9, yB + 16), {s:14, w:800, c:CR, a:"left", halo:X.halo(ctx), hw:5}); }
+      /* calculs */
+      var LL; if (nul) LL = [[["b = 0 : ΔT_{f} = 0 K", D.MUT]], [["ajoute du soluté pour abaisser le point de congélation", D.MUT]]]; else if (!ps) LL = [[["ΔT_{f} = i·K_{f}·b", D.MUT]], [["i : particules par formule ; K_{f} : solvant ; b : molalité", D.MUT]]];
+      else LL = [[["ΔT_{f} = i·K_{f}·b = " + sx.i + " × " + dg(sv.Kf) + " × " + dg(b) + " = "], [dg(dT) + " K", CR]], st.mot2 && xs < 0.2 ? [[st.mot2, CSo]] : xs < 0.05 ? [["T_{f} = " + net(sv.Tf, 1) + " − " + dg(dT) + " = " + dg(Tfs) + " °C au premier cristal", CSo]] : [[(mob ? "solution restante : b = " : Math.round(xs * 100) + " % du solvant gelé : b vaut ") + X.sg(b / (1 - xs), 2) + " mol/kg" + (mob ? ", T = " : ", la solution est à ") + dg(Ts) + " °C", CSo]]];
+      X.lines(ctx, LL, 24, gy + gh - 36, 22, W - 48, mob ? 14 : 15.5);
+      /* ---- lectures ---- */
+      var m1 = b * sx.M / 10, dE = sx.i * sv.Keb * b; ro.set(0, dg(dT) + " K"); ro.set(1, dg(Tfs) + " °C (pur : " + net(sv.Tf, 1) + " °C)"); ro.set(2, X.fx(m1, 2) + " g"); ro.set(3, nul ? "—" : X.fx(sx.M / sx.i, 1) + " g/mol (réelle : " + X.fx(sx.M, 1) + ")"); ro.set(4, X.fx(dE, 3) + " K"); ro.set(5, X.fx(sv.Teb + dE, 2) + " °C (pur : " + net(sv.Teb, 1) + " °C)");
+      var wa = (b > 1 && sx.i > 1) || b > 1.5 ? " Au-delà d’environ 1 mol/kg (surtout pour un électrolyte), la solution n’est plus idéale : l’écart à la loi devient notable." : "";
+      nt.set("Modèle simplifié : solution idéale, pas de surfusion, seul le solvant cristallise, et on s’arrête à 35 % de solvant gelé dans la solution." + (eau ? " En réalité, l’eau salée finit par se figer entièrement vers −21 °C (point eutectique)." : "") + (sx.i > 1 && !nul ? " Avec i = 1, on déduirait une masse molaire " + sx.i + " fois trop faible : il faut compter les ions." : "") + " Dans le tube : une entité dissoute dessinée pour 0,1 mol/kg de chaque." + wa, wa ? "warn" : "ok");
+    }
+    accorde(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt;
+      if (demo.on){ st.t += dt; if (st.t > 27.5) st.t = 0; var u = st.t, q = u < 14 ? 0 : 1, w = Math.max(0, u - (q ? 14.8 : 0.25)); if (st.cfg !== q){ st.cfg = q; sl.set("eau"); accorde(); so.set(q ? "glu" : "nacl"); bS.set(0.5); st.mem = {}; } tS.set(film(w)); st.mot = q ? (w < 2.1 ? ["Même molalité, mais du glucose : i = 1"] : w < 3.4 ? ["Le glucose abaissera-t-il autant T_{f} ?", "Et T_{f} avec du glucose ?"] : w < 7.5 ? ["Deux fois moins de particules : ΔT_{f} ÷ 2", "2 fois moins de particules : ÷ 2"] : null) : null; st.mot2 = q ? "NaCl : i = 2, ΔT_{f} = 1,86 K ; glucose : i = 1, la moitié" : null; }
+      else { st.mot2 = null; if (st.play){ st.w += dt; tS.set(film(st.w)); if (tS.value >= 100) st.play = false; } }
+      render(); }).play();
   }
 });
+
 })();

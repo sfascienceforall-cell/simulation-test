@@ -1,3 +1,255 @@
+/* aides de dessin (vague 7) */
+/* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
+window.LABC = window.LABC || (function(){
+  var F = "Mulish, system-ui, sans-serif", X = {};
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.LINE = "#c9d1dc"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + F; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  /* hauteur du canevas selon sa largeur */
+  X.adapt = function(c, f){ Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return f(w) / w; }}); c.resize(); };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m0 = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m0) return [+m0[1], +m0[2], +m0[3]]; h = String(h); if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.hex = hex;
+  /* palette de nuit du mode studio (k.canvas(h, {studio:true})) : X.dk(ctx) dit si elle est active ; X.raw(ctx, fn) dessine
+     sans traduction automatique, pour les couleurs de décor choisies ici (cartes bleu nuit, métal sombre, écrans, ombres) */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)", m0:"#2c3849", m1:"#19212e", scr:"#0d1b15", txt:"#a6f0c0"};
+  X.nhex = function(col){ var v = SFA.night(col, "f"), m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); return m ? "#" + ((1 << 24) + (+m[1] << 16) + (+m[2] << 8) + +m[3]).toString(16).slice(1) : v; };
+  X.shade = function(h, f){ var c = hex(h); return "rgb(" + c.map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  X.rgba = function(h, a){ var c = hex(h); return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; };
+  X.rgb = function(v){ return "rgb(" + v.map(function(x){ return Math.round(255 * X.clamp(x, 0, 1)); }).join(",") + ")"; };
+  /* fond clair du labo : dégradé très doux et quadrillage léger */
+  X.bg = function(ctx, W, H, grid){
+    if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); if (grid !== false) X.raw(ctx, function(){ ctx.strokeStyle = X.N.grid; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); }); return; }
+    ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H);
+    if (grid !== false){ ctx.strokeStyle = "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); var s = grid || 24, i; for (i = s; i < W; i += s){ ctx.moveTo(Math.round(i) + 0.5, 0); ctx.lineTo(Math.round(i) + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, Math.round(i) + 0.5); ctx.lineTo(W, Math.round(i) + 0.5); } ctx.stroke(); } };
+  /* fond blanc uni du schéma */
+  X.paper = function(ctx, W, H){ if (X.dk(ctx)){ ctx.clearRect(0, 0, W, H); return; } ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); };
+  /* ombre portée douce, elliptique */
+  X.shadow = function(ctx, x, y, rx, ry, a){ if (rx <= 0 || ry <= 0) return; if (X.dk(ctx) && !ctx._raw){ X.raw(ctx, function(){ X.shadow(ctx, x, y, rx, ry, Math.min(0.6, (a == null ? 0.25 : a) * 2.2)); }); return; } ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = X.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (a == null ? 0.25 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.glow = function(ctx, x, y, r, col, a){ if (r <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = X.rad(ctx, x, y, 0, r, [[0, col], [1, X.rgba(col.charAt(0) === "#" ? col : "#ffffff", 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); };
+  X.ball = function(ctx, x, y, r, col){ if (r <= 0) return; if (X.dk(ctx) && !ctx._raw){ var cn = X.nhex(col); X.raw(ctx, function(){ X.ball(ctx, x, y, r, cn); }); return; } ctx.fillStyle = X.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.05, [[0, X.shade(col, 0.5)], [0.4, col], [1, X.shade(col, -0.45)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* boîtier d'instrument : face légèrement bombée, ombre portée */
+  X.box = function(ctx, x, y, w, h, col, r){
+    /* studio : métal sombre (boîtier gris) ou teinte de nuit assombrie (boîtier coloré), liseré fin */
+    if (X.dk(ctx)){ var c0 = hex(col), gr = Math.max(c0[0], c0[1], c0[2]) - Math.min(c0[0], c0[1], c0[2]) < 40, cn = gr ? null : X.nhex(col);
+      X.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = gr ? X.lin(ctx, x, y, x, y + h, [[0, X.N.m0], [1, X.N.m1]]) : X.lin(ctx, x, y, x, y + h, [[0, X.shade(cn, -0.25)], [1, X.shade(cn, -0.5)]]); ctx.fill(); ctx.restore();
+        X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; X.rr(ctx, x, y, w, h, r == null ? 8 : r); ctx.fillStyle = X.lin(ctx, x, y, x, y + h, [[0, X.shade(col, 0.18)], [1, X.shade(col, -0.12)]]); ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r == null ? 8 : r); ctx.strokeStyle = "rgba(15,27,45,.18)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* écran d'afficheur */
+  X.lcd = function(ctx, x, y, w, h, txt, s, col){
+    if (X.dk(ctx)){ var tc = col ? SFA.night(col, "f") : X.N.txt; X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.N.scr; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:tc, a:"right"}); }); return; }
+    X.rr(ctx, x, y, w, h, 4); ctx.fillStyle = X.lin(ctx, 0, y, 0, y + h, [[0, "#1d2a24"], [1, "#26352d"]]); ctx.fill(); X.T(ctx, txt, x + w - 8, y + h / 2 + 1, {s:s, w:800, c:col || "#9ff0b8", a:"right"}); };
+  /* texte avec indices : « U_s », « R_{ch} » */
+  function parts(t){ var out = [], re = /_\{([^}]*)\}|_([A-Za-z0-9]+)/g, m, last = 0; t = String(t); while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push([m[1] != null ? m[1] : m[2], 1]); last = re.lastIndex; } if (last < t.length) out.push([t.slice(last), 0]); return out; }
+  X.tw = function(ctx, t, s, w){ ctx.save(); var v = 0; parts(t).forEach(function(p){ ctx.font = X.font(p[1] ? s * 0.72 : s, w); v += ctx.measureText(p[0]).width; }); ctx.restore(); return v; };
+  /* texte : o = {s, w, c, a (align), b (baseline), halo} */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.b || "middle";
+    P.forEach(function(p){ var ss = p[1] ? s * 0.72 : s, yy = y + (p[1] ? s * 0.28 : 0); ctx.font = X.font(ss, w);
+      if (o.halo){ ctx.lineJoin = "round"; ctx.lineWidth = o.hw || 3.5; ctx.strokeStyle = o.halo; ctx.strokeText(p[0], x0, yy); }
+      ctx.fillStyle = o.c || X.INK; ctx.fillText(p[0], x0, yy); x0 += ctx.measureText(p[0]).width; });
+    ctx.restore(); return tw; };
+  /* carte blanche ombrée */
+  X.card = function(ctx, x, y, w, h, o){ o = o || {};
+    /* studio : carte bleu nuit un peu plus claire que le fond, liseré fin, sans ombre */
+    if (X.dk(ctx) && (!o.fill || /^#f{3}(f{3})?$|^rgba?\(255, ?255, ?255/i.test(o.fill))){ X.raw(ctx, function(){ X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = X.N.card; ctx.fill(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); }); return; }
+    ctx.save(); ctx.shadowColor = "rgba(15,27,45," + (o.sh == null ? 0.12 : o.sh) + ")"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; X.rr(ctx, x, y, w, h, o.r || 12); ctx.fillStyle = o.fill || "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, o.r || 12); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); };
+  /* étiquette en pastille ; renvoie sa largeur. o = {s, w, c, bg, a, dot} */
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12, tw = X.tw(ctx, t, s, o.w || 800), pad = 7, dw = o.dot ? 13 : 0, w = tw + pad * 2 + dw, h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2;
+    if (X.dk(ctx) && !o.bg) X.raw(ctx, function(){ ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = X.N.tag; ctx.fill(); ctx.strokeStyle = X.N.edge; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); });
+    else { ctx.save(); X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || "rgba(255,255,255,.94)"; ctx.fill(); ctx.strokeStyle = o.stroke || "rgba(15,27,45,.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
+    if (o.dot){ ctx.fillStyle = o.dot; ctx.beginPath(); ctx.arc(x0 + pad + 4, y, 4, 0, 6.2832); ctx.fill(); }
+    X.T(ctx, t, x0 + pad + dw, y + 0.5, {s:s, w:o.w || 800, c:o.c || X.INK, a:"left"}); return w; };
+  X.tagW = function(ctx, t, o){ o = o || {}; return X.tw(ctx, t, o.s || 12, o.w || 800) + 14 + (o.dot ? 13 : 0); };
+  /* flèche : trait + pointe pleine */
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, hs, dash){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return; hs = Math.min(hs || 9, L * 0.6); ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w || 2; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hs * 0.8, y1 - Math.sin(a) * hs * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.4) * hs, y1 - Math.sin(a - 0.4) * hs); ctx.lineTo(x1 - Math.cos(a + 0.4) * hs, y1 - Math.sin(a + 0.4) * hs); ctx.closePath(); ctx.fill(); ctx.restore(); };
+  X.line = function(ctx, pts, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  /* point sur une polyligne, à la fraction f de sa longueur */
+  X.along = function(pts, f){ var L = 0, seg = [], i; for (i = 1; i < pts.length; i++){ var l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; } var d = ((f % 1) + 1) % 1 * L; for (i = 0; i < seg.length; i++){ if (d <= seg[i]){ var u = seg[i] ? d / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } d -= seg[i]; } return pts[pts.length - 1]; };
+  /* poignée à attraper (cercle blanc cerclé) */
+  X.grip = function(ctx, x, y, col, r){ r = r || 7; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); };
+  /* titre de la carte du haut : grande valeur + phrase sobre en minuscules */
+  X.head = function(ctx, x, y, w, h, big, small, o){ o = o || {}; X.card(ctx, x, y, w, h); var bs = o.bs || 24; X.T(ctx, big, x + 16, y + (small ? h * 0.38 : h / 2), {s:bs, w:800, a:"left", c:o.c || X.INK}); if (small) X.T(ctx, small, x + 16, y + h * 0.74, {s:o.ss || 13, w:600, a:"left", c:o.sc || X.MUT}); };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
+  return X;
+})();
+/* MC69 : aides de dessin des chapitres 6, 8 et 9 de maths BA1 (vague 7, 28/12/2026) : textes avec vrais exposants, formules (fractions, racines, matrices), repère à échelle égale, étiquettes qui évitent les traits, démo ; même bloc dans les trois fichiers, le premier chargé sert */
+window.MC69 = window.MC69 || (function(){
+  var M = {}, D = M.D = Object.create(window.LABC), PI = Math.PI, MIN = 12.5;
+  M.BL = "#1f4b9e"; M.GR = "#24775a"; M.RD = "#c0321d"; M.AM = "#b45309"; M.VI = "#6236c4"; M.INK = D.INK; M.MUT = D.MUT;
+  /* ---- textes : « x^{10} », « f_{0} », « eˣ » et « 10⁻³ » : exposants et indices dessinés avec les vrais chiffres de la police ---- */
+  var UP = "⁰¹²³⁴⁵⁶⁷⁸⁹", DN = "₀₁₂₃₄₅₆₇₈₉", KS = [1, 0.72, 0.72], KY = [0, 0.27, -0.38], PC = {}, NC = 0;
+  function up(s){ return s.replace(/./g, function(c){ return c === "⁻" ? "−" : c === "⁺" ? "+" : c === "ˣ" ? "x" : c === "ⁿ" ? "n" : UP.indexOf(c); }); }
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ˣⁿ]+)|([₀₁₂₃₄₅₆₇₈₉]+)/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : m[3] != null ? [up(m[3]), 2] : [m[4].replace(/./g, function(c){ return DN.indexOf(c); }), 1]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++NC > 4000){ PC = {}; NC = 0; } return (PC[t] = out); }
+  D.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = D.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] ? s * 0.03 : 0); }); ctx.font = f0; return v; };
+  D.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 14, w = o.w || 700, P = parts(t), tw = D.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = D.font(s * KS[p[1]], w); if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] ? s * 0.03 : 0); }); }
+    if (o.halo) D.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo; pass(1); }); if (o.raw) D.raw(ctx, function(){ ctx.fillStyle = o.c; pass(0); }); else { ctx.fillStyle = o.c || D.INK; pass(0); } ctx.restore(); return tw; };
+  D.tagW = function(ctx, t, o){ o = o || {}; return D.tw(ctx, t, o.s || 13, o.w || 800) + 16; };
+  D.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = D.tagW(ctx, t, o), h = s + 10, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, nk = D.dk(ctx) && !o.bg;
+    D.raw(ctx, function(){ D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = nk ? D.N.tag : o.bg || "rgba(255,255,255,.95)"; ctx.fill(); }); ctx.strokeStyle = nk && !o.stroke ? D.N.edge : o.stroke || "rgba(15,27,45,.14)"; ctx.lineWidth = 1.2; D.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke();
+    D.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:o.w || 800, c:o.c || D.INK, a:"left"}); return w; };
+  M.halo = function(ctx){ return D.dk(ctx) ? D.N.card : "#ffffff"; };
+  M.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (D.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte qui choisit sa version courte d'après la largeur mesurée, puis rétrécit ; renvoie sa largeur */
+  M.txt = function(ctx, L, x, y, s, mw, o){ o = o || {}; var w = o.w || 800, t = M.pick(ctx, L, Math.max(MIN, s - 1.5), w, mw); while (s > MIN && D.tw(ctx, t, s, w) > mw) s -= 0.5; return D.T(ctx, t, x, y, {s:s, w:w, c:o.c, a:o.a, halo:o.halo, hw:o.hw}); };
+  /* ---- formules : liste de « texte », {t, c} texte coloré, {n, d} fraction, {r, i} racine, {l} limite, {hl, c} encadré teinté ---- */
+  function arr(L){ return Array.isArray(L) ? L : [L]; }
+  function atom(ctx, it, s, w){
+    if (typeof it === "string") it = {t:it};
+    if (it.t != null){ var q = it.k ? s * it.k : s, tw = D.tw(ctx, it.t, q, w); return {w:tw, u:q * (/\^\{|[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]/.test(it.t) ? 0.72 : 0.5), d:q * 0.42, f:function(x, y, c, h){ D.T(ctx, it.t, x, y, {s:q, w:w, a:"left", c:it.c || c, halo:h}); }}; }
+    if (it.n){ var ss = Math.max(MIN, s * 0.8), A = M.lay(ctx, it.n, ss, w), B = M.lay(ctx, it.d, ss, w), W = Math.max(A.w, B.w) + s * 0.3, g = s * 0.14;
+      return {w:W + s * 0.12, u:A.u + A.d + g, d:B.u + B.d + g, f:function(x, y, c, h){ A.f(x + s * 0.06 + (W - A.w) / 2, y - g - A.d, it.c || c, h); B.f(x + s * 0.06 + (W - B.w) / 2, y + g + B.u, it.c || c, h); if (h) D.raw(ctx, function(){ D.line(ctx, [[x + s * 0.06, y], [x + s * 0.06 + W, y]], h, 5); }); D.line(ctx, [[x + s * 0.06, y], [x + s * 0.06 + W, y]], it.c || c || D.INK, Math.max(1.4, s * 0.075)); }}; }
+    if (it.r){ var R = M.lay(ctx, it.r, s, w), k = s * 0.5 + (it.i ? s * 0.12 : 0), tp = R.u + s * 0.1; return {w:k + R.w + s * 0.12, u:tp + s * 0.05, d:Math.max(R.d, s * 0.4), f:function(x, y, c, h){ var P = [[x + k - s * 0.46, y + s * 0.08], [x + k - s * 0.34, y - s * 0.02], [x + k - s * 0.2, y + s * 0.42], [x + k - s * 0.02, y - tp], [x + k + R.w + s * 0.08, y - tp]]; if (h) D.raw(ctx, function(){ D.line(ctx, P, h, 5); }); R.f(x + k + s * 0.02, y, it.c || c, h); D.line(ctx, P, it.c || c || D.INK, Math.max(1.4, s * 0.075)); if (it.i) D.T(ctx, it.i, x + s * 0.02, y - s * 0.3, {s:s * 0.58, w:w, a:"left", c:it.c || c}); }}; }
+    if (it.l){ var sl = Math.max(MIN, s * 0.6), a = D.tw(ctx, "lim", s, w), b = D.tw(ctx, it.l, sl, w), z = Math.max(a, b); return {w:z + s * 0.3, u:s * 0.5, d:s * 0.42 + sl * 0.95, f:function(x, y, c, h){ D.T(ctx, "lim", x + z / 2, y, {s:s, w:w, c:it.c || c, halo:h}); D.T(ctx, it.l, x + z / 2, y + s * 0.42 + sl * 0.45, {s:sl, w:w, c:it.c || c, halo:h}); }}; }
+    /* intégrale dessinée : {I:1, a:"a", b:"b"} (bornes facultatives) */
+    if (it.I){ var sb = Math.max(12, s * 0.62), wb = Math.max(it.a != null ? D.tw(ctx, it.a, sb, w) : 0, it.b != null ? D.tw(ctx, it.b, sb, w) + s * 0.16 : 0), bn = it.a != null || it.b != null; return {w:s * 0.62 + wb + s * 0.12, u:s * (bn ? 0.92 : 0.8), d:s * (bn ? 0.92 : 0.8), f:function(x, y, c, h){ var X0 = x + s * 0.3, z = s * 0.82; function tr(col, lw){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X0 + s * 0.3, y - z * 0.86); ctx.bezierCurveTo(X0 + s * 0.24, y - z * 1.06, X0 + s * 0.08, y - z * 1.02, X0 + s * 0.05, y - z * 0.6); ctx.lineTo(X0 - s * 0.05, y + z * 0.6); ctx.bezierCurveTo(X0 - s * 0.08, y + z * 1.02, X0 - s * 0.24, y + z * 1.06, X0 - s * 0.3, y + z * 0.86); ctx.stroke(); ctx.restore(); }
+      if (h) D.raw(ctx, function(){ tr(h, 6); }); tr(it.c || c || D.INK, Math.max(1.6, s * 0.1)); if (it.b != null) D.T(ctx, it.b, x + s * 0.66, y - s * 0.62, {s:sb, w:w, a:"left", c:it.bc || it.c || c, halo:h}); if (it.a != null) D.T(ctx, it.a, x + s * 0.48, y + s * 0.66, {s:sb, w:w, a:"left", c:it.ac || it.c || c, halo:h}); }}; }
+    if (it.hl){ var H = M.lay(ctx, it.hl, s, w), p = s * 0.13; return {w:H.w + 2 * p, u:H.u + 3, d:H.d + 3, f:function(x, y, c){ var on = it.on; if (on){ D.raw(ctx, function(){ D.rr(ctx, x, y - s * 0.66, H.w + 2 * p, s * 1.3, 5); ctx.fillStyle = D.rgba(it.c, D.dk(ctx) ? 0.55 : 0.16); ctx.fill(); }); ctx.strokeStyle = it.c; ctx.lineWidth = 1.6; D.rr(ctx, x, y - s * 0.66, H.w + 2 * p, s * 1.3, 5); ctx.stroke(); } H.f(x + p, y, D.dk(ctx) && on ? "#0f1b2d" : it.c); }}; }
+    /* matrice entre crochets : {m:[[…],[…]], sep: colonne avant laquelle on trace la barre du système augmenté} */
+    if (it.m){ var Q = it.m.map(function(r){ return r.map(function(z){ return M.lay(ctx, z, s, w); }); }), n = Q[0].length, cw = [], rh = 0, gp = it.g || s * 0.62, br = s * 0.26, pd = s * 0.24, i, j, WT = 0;
+      for (j = 0; j < n; j++){ cw[j] = it.cw || 0; for (i = 0; i < Q.length; i++){ cw[j] = Math.max(cw[j], Q[i][j].w); rh = Math.max(rh, Q[i][j].u + Q[i][j].d + s * 0.26); } WT += cw[j] + (j ? gp : 0) + (it.sep === j ? s * 0.4 : 0); } var HT = rh * Q.length;
+      return {w:WT + 2 * (br + pd) + s * 0.08, u:HT / 2 + 1, d:HT / 2 + 1, f:function(x, y, c, h){ var cl = it.c || c || D.INK, T = y - HT / 2, B = y + HT / 2, x0 = x + s * 0.04, x1 = x0 + WT + 2 * (br + pd), lw = Math.max(1.5, s * 0.1);
+        D.line(ctx, [[x0 + br, T], [x0, T], [x0, B], [x0 + br, B]], cl, lw); D.line(ctx, [[x1 - br, T], [x1, T], [x1, B], [x1 - br, B]], cl, lw); var X = x0 + br + pd; for (j = 0; j < n; j++){ if (j) X += gp; if (it.sep === j){ X += s * 0.4; D.line(ctx, [[X - (gp + s * 0.4) / 2, T + 2], [X - (gp + s * 0.4) / 2, B - 2]], D.MUT, 1.2); } for (i = 0; i < Q.length; i++){ var q = Q[i][j]; q.f(X + (cw[j] - q.w) / 2, T + rh * (i + 0.5) + (q.u - q.d) / 2, cl, h); } X += cw[j]; } }}; }
+    /* lettre surmontée d'une barre (conjugué) */
+    if (it.b){ var zb = M.lay(ctx, it.b, s, w); return {w:zb.w, u:s * 0.62, d:zb.d, f:function(x, y, c, h){ zb.f(x, y, it.c || c, h); D.line(ctx, [[x + s * 0.06, y - s * 0.45], [x + zb.w - s * 0.06, y - s * 0.45]], it.c || c || D.INK, Math.max(1.4, s * 0.085)); }}; }
+    return {w:0, u:0, d:0, f:function(){}};
+  }
+  M.lay = function(ctx, L, s, w){ w = w || 800; var A = arr(L).map(function(it){ return atom(ctx, it, s, w); }), o = {w:0, u:0, d:0}; A.forEach(function(a){ o.w += a.w; o.u = Math.max(o.u, a.u); o.d = Math.max(o.d, a.d); }); o.f = function(x, y, c, h){ A.forEach(function(a){ a.f(x, y, c, h); x += a.w; }); }; return o; };
+  /* o = {a, c, mw largeur maximale, halo, w} ; renvoie la mise en page (w, u, d) */
+  M.F = function(ctx, L, x, y, s, o){ o = o || {}; var q = M.lay(ctx, L, s, o.w); while (o.mw && s > MIN && q.w > o.mw){ s -= 0.5; q = M.lay(ctx, L, s, o.w); } q.f(o.a === "left" ? x : o.a === "right" ? x - q.w : x - q.w / 2, y, o.c || D.INK, o.halo); q.s = s; return q; };
+  /* ---- nombres ---- */
+  M.nf = function(v, d){ var s = Math.abs(v).toFixed(d); return (v < 0 && +s !== 0 ? "−" : "") + s.replace(".", ","); };
+  M.n = function(v, d){ var s = M.nf(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };   /* sans zéros inutiles */
+  M.ex = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9; };   /* l'écriture à d décimales est-elle exacte ? */
+  M.eq = function(v, d){ return M.ex(v, d) ? "=" : "≈"; };
+  M.th = function(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };
+  M.sup = function(n){ return "^{" + String(n).replace("-", "−") + "}"; };
+  M.sci = function(x, n){ if (!x) return "0"; var p = Number(x).toExponential(n - 1).split("e"), m = p[0].replace("-", "").replace(".", ","); return (x < 0 ? "−" : "") + (+p[1] === 0 ? m : m + "·10" + M.sup(+p[1])); };
+  /* n chiffres significatifs : écriture décimale tant qu'elle reste lisible, puissance de dix sinon */
+  M.sg = function(x, n, lo, hi){ if (!x) return "0"; var r = +Number(x).toPrecision(n), e = Math.floor(Math.log10(Math.abs(r)) + 1e-12); if (e < (lo == null ? -3 : lo) || e > (hi == null ? 5 : hi)) return M.sci(x, n); return e >= 4 ? M.th(r) : M.nf(r, Math.max(0, n - 1 - e)); };
+  M.htm = function(s){ return String(s).replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^}]*)\}/g, "<sub>$1</sub>"); };
+  M.sgn = function(v, d){ return v < 0 ? " − " + M.n(-v, d) : " + " + M.n(v, d); };
+  /* ---- temps ---- */
+  M.u = function(t, a, b){ return D.clamp((t - a) / (b - a), 0, 1); };
+  M.e = function(t, a, b){ return D.ease(M.u(t, a, b)); };
+  M.keys = function(t, K){ for (var i = 1; i < K.length; i++) if (t < K[i][0]) return D.lerp(K[i - 1][1], K[i][1], D.ease((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; };
+  M.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démo automatique : A = [{d: durée, f: function(t){ règle tout l'état d'après t }}, …], en boucle ; toute action de l'élève appelle stop() */
+  M.demo = function(k, A, start){ var d = {on:true, i:0, t:0}; d.stop = function(){ d.on = false; };
+    d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.i = 0; d.t = 0; if (start) start(); A[0].f(0); });
+    d.step = function(dt){ if (!d.on) return; d.t += dt; if (d.t > A[d.i].d){ d.i = (d.i + 1) % A.length; d.t = 0; if (start) start(); } A[d.i].f(d.t); }; return d; };
+  M.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  /* ---- canevas : sous 340 px, dessiné pour 340 px puis réduit (souris comprise) ---- */
+  M.stage = function(k, H){ var c = k.canvas(H, {studio:true}); D.adapt(c, function(w){ return Math.round(H * Math.min(1, w / 340)); }); function s(){ return Math.min(1, c.W / 340); }
+    c.go = function(fn){ var q = s(), ctx = c.ctx; c.clear(); ctx.save(); ctx.scale(q, q); D.bg(ctx, c.W / q, H, 24); fn(ctx, c.W / q, H); ctx.restore(); };
+    c.ptr = function(fn){ c.pointer(function(t, p){ var q = s(); fn(t, {x:p.x / q, y:p.y / q}); }); }; return c; };
+  /* bandeau du haut : grande réponse (formule), phrase, pastille ; renvoie le y suivant. big ou {alt:[…]} de la plus longue à la plus courte */
+  M.head = function(ctx, W, big, small, chip, o){ o = o || {}; var hh = 74, fr = (big && big.alt ? big.alt[0] : big).some(function(z){ return z && (z.n || z.I); }), s0 = fr ? 22 : W < 420 ? 23 : 27, cs = W < 420 ? 12.5 : 13.5, cw = chip ? D.tagW(ctx, chip.t, {s:cs}) + 10 : 0, B = big && big.alt ? big.alt : [big], q, s, i;
+    D.card(ctx, 10, 10, W - 20, hh);
+    for (i = 0; i < B.length; i++){ s = s0; q = M.lay(ctx, B[i], s); while (s > 19 && q.w + cw > W - 46){ s -= 0.5; q = M.lay(ctx, B[i], s); } if (q.w + cw <= W - 46) break; }
+    if (q.w + cw > W - 46){ cw = 0; s = s0; while (s > 15 && q.w > W - 46){ s -= 0.5; q = M.lay(ctx, B[B.length - 1], s); } }
+    q.f(23, 10 + hh * 0.37, o.c || D.INK); if (cw) D.tag(ctx, chip.t, W - 21, 10 + hh * 0.35, {s:cs, a:"right", c:chip.c, stroke:chip.c});
+    M.txt(ctx, small, 23, 10 + hh * 0.77, W < 420 ? 14 : 15.5, W - 46, {a:"left", w:700, c:o.sc || D.INK}); return 10 + hh + 8; };
+  M.dotline = function(ctx, x0, y0, x1, y1, col, w, dash){ D.line(ctx, [[x0, y0], [x1, y1]], col, w || 1.6, dash || [5, 4]); };
+  /* ---- repère : graduations hors du cadre (jamais sous une courbe), axes par l'origine s'ils sont visibles ---- */
+  M.step = function(r){ var d = Math.pow(10, Math.floor(Math.log10(r) + 1e-9)), m = r / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  M.ticks = function(a, b, st){ var T = [], i = Math.ceil(a / st - 1e-6), n = 0; for (; i * st <= b + st * 1e-6 && n < 400; i++, n++) T.push(i ? +(i * st).toPrecision(12) : 0); return T; };
+  M.tk = function(v, d){ return !v ? "0" : Math.abs(v) >= 1000 ? (v < 0 ? "−" : "") + M.th(Math.abs(v)) : M.nf(v, d); };
+  M.dec = function(st){ return Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); };
+  M.axes = function(ctx, o){ var dk = D.dk(ctx), L = o.L, R = o.R, T = o.T, B = o.B, a = {L:L, R:R, T:T, B:B, x0:o.x0, x1:o.x1, y0:o.y0, y1:o.y1}, s = o.s || 13;
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    var sx = o.sx || M.step((o.x1 - o.x0) * (o.px || 44) / (R - L)), sy = o.sy || M.step((o.y1 - o.y0) * (o.py || 40) / (B - T)), xt = o.xt || M.ticks(o.x0, o.x1, sx).map(function(v){ return [v, M.tk(v, M.dec(sx))]; }), yt = o.yt || M.ticks(o.y0, o.y1, sy).map(function(v){ return [v, M.tk(v, M.dec(sy))]; });
+    D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(13,20,33,.35)" : "#fbfcfe"; ctx.fillRect(L, T, R - L, B - T); ctx.strokeStyle = dk ? "rgba(130,160,210,.15)" : "rgba(19,35,58,.075)"; ctx.lineWidth = 1; ctx.beginPath(); xt.forEach(function(t){ var p = Math.round(a.X(t[0])) + 0.5; ctx.moveTo(p, T); ctx.lineTo(p, B); }); yt.forEach(function(t){ var p = Math.round(a.Y(t[0])) + 0.5; ctx.moveTo(L, p); ctx.lineTo(R, p); }); ctx.stroke();
+      ctx.strokeStyle = dk ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.18)"; ctx.strokeRect(L + 0.5, T + 0.5, R - L - 1, B - T - 1); });
+    var ax = dk ? "#8a97aa" : "#7a8696"; D.raw(ctx, function(){ if (o.y0 < 0 && o.y1 > 0) D.line(ctx, [[L, a.Y(0)], [R, a.Y(0)]], ax, 1.6); var zx = o.zx || 0; if (o.x0 < zx && o.x1 > zx) D.line(ctx, [[a.X(zx), T], [a.X(zx), B]], ax, 1.6); });
+    /* étiquettes : on en saute si elles se touchent, en gardant le zéro */
+    var xe = o.xl ? R + 4 - D.tw(ctx, o.xl, s + 1, 800) - 6 : R + 14, last = -1e9, wm = 0; xt.forEach(function(t){ wm = Math.max(wm, D.tw(ctx, t[1] || "", s, 600)); }); var gp = xt.length > 1 ? a.X(xt[1][0]) - a.X(xt[0][0]) : 1e9, ke = o.ke || Math.max(1, Math.ceil((wm + 9) / gp)), i0 = 0; xt.forEach(function(t, i){ if (t[0] === 0) i0 = i; });
+    if (o.nx !== false) xt.forEach(function(t, i){ if (!t[1] || (i - i0) % ke) return; var w = D.tw(ctx, t[1], s, 600), x = a.X(t[0]); if (x - w / 2 < last + 6 || x + w / 2 > xe || x - w / 2 < 12) return; last = x + w / 2; D.T(ctx, t[1], x, B + 13, {s:s, w:600, c:t[2] || D.MUT}); });
+    if (o.xl) D.T(ctx, o.xl, R + 4, B + 13, {s:s + 1, w:800, c:o.xc || D.INK, a:"right"});
+    var ly = 1e9, ky = 1; if (o.ny !== false) yt.forEach(function(t){ if (!t[1]) return; var y = a.Y(t[0]); if (y > ly - s - 3 || (o.yl && y < T + 20)) return; ly = y; D.T(ctx, t[1], L - 6, y, {s:s, w:600, c:t[2] || D.MUT, a:"right"}); });
+    if (o.yl) D.T(ctx, o.yl, L - 6, T + 6, {s:s + 1, w:800, c:o.yc || D.INK, a:"right"}); return a; };
+  M.clip = function(ctx, a, fn){ ctx.save(); ctx.beginPath(); ctx.rect(a.L, a.T, a.R - a.L, a.B - a.T); ctx.clip(); fn(); ctx.restore(); };
+  /* courbe y = f(x) sur des morceaux [[x0, x1], …] (un par intervalle de définition) ; mp(x, y) → point à dessiner, pour les transformations */
+  M.curve = function(ctx, a, f, P, col, w, o){ o = o || {}; var H = a.B - a.T, n0 = o.n || Math.max(200, Math.round((a.R - a.L) * 1.3)); M.clip(ctx, a, function(){ ctx.strokeStyle = col; ctx.lineWidth = w || 3; ctx.lineJoin = "round"; ctx.lineCap = o.dash ? "butt" : "round"; if (o.dash) ctx.setLineDash(o.dash); if (o.al != null) ctx.globalAlpha *= o.al;
+      P.forEach(function(q){ if (!(q[1] > q[0])) return; var st = false, i, x, y, z; ctx.beginPath(); for (i = 0; i <= n0; i++){ x = q[0] + (q[1] - q[0]) * i / n0; y = f(x); if (!isFinite(y)){ st = false; continue; } z = o.mp ? o.mp(x, y) : [x, y]; var px = a.X(z[0]), py = D.clamp(a.Y(z[1]), a.T - 3 * H, a.B + 3 * H); if (st) ctx.lineTo(px, py); else ctx.moveTo(px, py); st = true; } ctx.stroke(); }); }); };
+  M.dot = function(ctx, x, y, col, r){ r = r || 6.5; D.raw(ctx, function(){ ctx.fillStyle = D.dk(ctx) ? "#0d1421" : "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r + 2.4, 0, 7); ctx.fill(); }); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  M.hole = function(ctx, x, y, col, r){ r = r || 6; D.raw(ctx, function(){ ctx.fillStyle = M.halo(ctx); ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 7); ctx.fill(); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); };
+  /* poignée à attraper : point plein, anneau qui respire et flèches (h, v ou les deux) */
+  M.grab = function(ctx, x, y, col, T, ax){ var r = 8, i, A = ax === "h" ? [0, PI] : ax === "v" ? [-PI / 2, PI / 2] : ax === "2" ? [0, PI / 2, PI, -PI / 2] : []; ctx.save(); ctx.globalAlpha *= 0.28 + 0.14 * Math.sin((T || 0) * 3); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r + 7, 0, 7); ctx.fill(); ctx.restore();
+    A.forEach(function(g){ var q = r + 12, c = Math.cos(g), s = Math.sin(g); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + c * (q + 6), y + s * (q + 6)); ctx.lineTo(x + c * q - s * 5, y + s * q + c * 5); ctx.lineTo(x + c * q + s * 5, y + s * q - c * 5); ctx.closePath(); ctx.fill(); }); M.dot(ctx, x, y, col, r); };
+  /* jeton : pastille pleine avec une valeur */
+  M.pillW = function(ctx, t, s){ return Math.max((s || 15) * 2, D.tw(ctx, t, s || 15, 800) + 18); };
+  M.pill = function(ctx, t, x, y, col, s, al){ s = s || 15; var w = M.pillW(ctx, t, s), h = s * 1.85, dk = D.dk(ctx), q = dk ? D.nhex(col) : col; if (al != null && al <= 0.01) return w; ctx.save(); if (al != null) ctx.globalAlpha *= al; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; D.rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = D.lin(ctx, 0, y - h / 2, 0, y + h / 2, [[0, D.shade(q, 0.18)], [1, D.shade(q, -0.08)]]); ctx.fill(); ctx.restore(); }); D.T(ctx, t, x, y + 0.5, {s:s, w:800, c:dk ? "#0d1421" : "#ffffff", raw:true}); ctx.restore(); return w; };
+  /* coche ou croix dessinées */
+  M.mark = function(ctx, x, y, r, ok, col){ col = col || (ok ? M.GR : M.RD); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); D.raw(ctx, function(){ var c = D.dk(ctx) ? "#0d1421" : "#ffffff"; if (ok) D.line(ctx, [[x - r * 0.45, y + r * 0.02], [x - r * 0.12, y + r * 0.38], [x + r * 0.48, y - r * 0.34]], c, r * 0.24); else { D.line(ctx, [[x - r * 0.36, y - r * 0.36], [x + r * 0.36, y + r * 0.36]], c, r * 0.24); D.line(ctx, [[x + r * 0.36, y - r * 0.36], [x - r * 0.36, y + r * 0.36]], c, r * 0.24); } }); };
+  /* poignée dont l’anneau et les flèches restent dans le cadre du repère */
+  M.grabIn = function(ctx, a, x, y, col, T, ax){ if (x < a.L - 1 || x > a.R + 1 || y < a.T - 1 || y > a.B + 1) return; ctx.save(); ctx.beginPath(); ctx.rect(a.L, a.T, a.R - a.L, a.B - a.T); ctx.clip(); M.grab(ctx, x, y, col, T, ax); ctx.restore(); M.dot(ctx, x, y, col, 8); };
+  /* aire entre y = f(x) et y = g(x) (0 par défaut), de x0 à x1 */
+  M.area = function(ctx, a, f, g, x0, x1, fill, n){ if (!(x1 > x0)) return; n = n || Math.max(24, Math.round((a.X(x1) - a.X(x0)) / 2)); var i, x, H = a.B - a.T; function py(v){ return D.clamp(a.Y(v), a.T - 2 * H, a.B + 2 * H); } M.clip(ctx, a, function(){ ctx.fillStyle = fill; ctx.beginPath(); for (i = 0; i <= n; i++){ x = x0 + (x1 - x0) * i / n; ctx.lineTo(a.X(x), py(f(x))); } for (i = n; i >= 0; i--){ x = x0 + (x1 - x0) * i / n; ctx.lineTo(a.X(x), g ? py(g(x)) : a.Y(0)); } ctx.closePath(); ctx.fill(); }); };
+  /* arrondis « vers zéro » : une borne annoncée est vraiment tenue */
+  M.fl = function(v, d){ var q = Math.pow(10, d); return (v < 0 ? -1 : 1) * Math.floor(Math.abs(v) * q + 1e-9) / q; };
+  M.dans = function(a, x, y){ return x > a.L - 2 && x < a.R + 2 && y > a.T - 2 && y < a.B + 2; };   /* point du repère encore visible */
+  M.near = function(p, x, y, r){ return Math.hypot(p.x - x, p.y - y) < (r || 24); };
+  M.inBox = function(p, b, m){ m = m || 0; return !!b && p.x >= b[0] - m && p.x <= b[2] + m && p.y >= b[1] - m && p.y <= b[3] + m; };
+  M.show = function(o, on){ var e = o && (o.el || o); while (e && !(e.classList && e.classList.contains("ctl"))) e = e.parentNode; if (e){ var v = on ? "" : "none"; if (e.style.display !== v) e.style.display = v; } };
+  M.last = function(k){ return k.ctrl.lastElementChild; };
+  /* ---- lot MC ---- */
+  /* formule : la plus longue version qui tient dans mw, puis réduction */
+  M.FA = function(ctx, A, x, y, s, o){ o = o || {}; for (var i = 0; i < A.length; i++) if (!o.mw || M.lay(ctx, A[i], i === A.length - 1 ? s : Math.max(MIN + 0.5, s - 2.5), o.w).w <= o.mw) break; return M.F(ctx, A[Math.min(i, A.length - 1)], x, y, s, o); };
+  /* repère à échelle égale : centre (cx ; cy) et u pixels par unité */
+  M.plane = function(ctx, o){ var hw = (o.R - o.L) / 2 / o.u, hh = (o.B - o.T) / 2 / o.u, s = o.st || (o.u >= 15 && o.u <= 75 ? 1 : M.step(16 / o.u)), q = {L:o.L, R:o.R, T:o.T, B:o.B, x0:o.cx - hw, x1:o.cx + hw, y0:o.cy - hh, y1:o.cy + hh, sx:s, sy:s, xl:o.xl, yl:o.yl, nx:o.nx, ny:o.ny, s:o.s}, a; if (o.pos){ var pf = function(v){ return v >= 0; }, pm = function(v){ return [v, M.tk(v, M.dec(s))]; }; q.xt = M.ticks(q.x0, q.x1, s).filter(pf).map(pm); q.yt = M.ticks(q.y0, q.y1, s).filter(pf).map(pm); } a = M.axes(ctx, q); a.u = o.u; return a; };
+  /* vue qui rejoint doucement sa cible {cx, cy, u} */
+  M.vue = function(st, g, dt, figee){ var v = st.v; if (!v){ st.v = {cx:g.cx, cy:g.cy, u:g.u}; return st.v; } if (figee) return v; var q = 1 - Math.exp(-(dt || 0.02) * 5); v.cx += (g.cx - v.cx) * q; v.cy += (g.cy - v.cy) * q; v.u *= Math.pow(g.u / v.u, q); if (Math.abs(g.u / v.u - 1) < 0.002){ v.u = g.u; v.cx = g.cx; v.cy = g.cy; } return v; };
+  M.poly = function(ctx, P, fill, stroke, w, dash){ ctx.save(); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); if (fill){ ctx.fillStyle = fill; ctx.fill(); } if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; if (dash) ctx.setLineDash(dash); ctx.stroke(); } ctx.restore(); };
+  /* arc d'angle a0 → a1 (radians, sens trigonométrique), pointe à l'arrivée */
+  M.arc = function(ctx, x, y, r, a0, a1, col, w, tip, dash){ if (Math.abs(a1 - a0) < 0.004 || r < 2) return; var z = tip ? Math.min(Math.abs(a1 - a0) * 0.7, 9 / r) * (a1 > a0 ? 1 : -1) : 0; ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(x, y, r, -a0, -(a1 - z), a1 > a0); ctx.stroke(); ctx.restore();
+    if (tip){ var h = Math.min(11, r * Math.abs(a1 - a0)), sg = a1 > a0 ? 1 : -1, px = x + r * Math.cos(a1), py = y - r * Math.sin(a1), b = a1 - sg * h / r, qx = x + r * Math.cos(b), qy = y - r * Math.sin(b), nx = Math.cos(b), ny = -Math.sin(b); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx + nx * h * 0.5, qy + ny * h * 0.5); ctx.lineTo(qx - nx * h * 0.5, qy - ny * h * 0.5); ctx.closePath(); ctx.fill(); } };
+  /* vecteur dont la pointe s'arrête au bord d'un point de rayon e */
+  M.vec = function(ctx, x0, y0, x1, y1, col, w, hs, e){ var L = Math.hypot(x1 - x0, y1 - y0), q = L > (e || 0) + 4 ? 1 - (e || 0) / L : 0; if (q > 0) D.arrow(ctx, x0, y0, x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, col, w || 3, hs || 12); };
+  M.ring = function(ctx, x, y, r, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 1.6; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  /* emplacement encore vide */
+  M.vide = function(ctx, x, y, w, h){ D.raw(ctx, function(){ D.rr(ctx, x, y - h / 2, w, h, Math.min(5, h / 2)); ctx.fillStyle = D.dk(ctx) ? "rgba(150,180,230,.10)" : "rgba(19,35,58,.06)"; ctx.fill(); }); };
+  M.bande = function(ctx, x, y, w, h, col, a){ D.raw(ctx, function(){ D.rr(ctx, x, y, w, h, 7); ctx.fillStyle = col ? D.rgba(D.dk(ctx) ? D.nhex(col) : col, a || (D.dk(ctx) ? 0.2 : 0.1)) : D.dk(ctx) ? "rgba(150,180,230,.07)" : "rgba(19,35,58,.035)"; ctx.fill(); }); };
+  /* étiquettes : on déclare les traits (seg, poly) et les objets (box), puis put() cherche autour du point la place la plus libre ; mem garde la place d'une image à l'autre */
+  M.placer = function(){ var P = {S:[], B:[], mem:{}, a:null};
+    P.start = function(a){ P.S = []; P.B = []; P.a = a; if (a && a.X){ if (a.y0 < 0 && a.y1 > 0) P.seg(a.L, a.Y(0), a.R, a.Y(0), 0.6); if (a.x0 < 0 && a.x1 > 0) P.seg(a.X(0), a.T, a.X(0), a.B, 0.6); } };
+    P.seg = function(x0, y0, x1, y1, w){ P.S.push([x0, y0, x1, y1, w || 1]); }; P.line = function(L, w){ for (var i = 1; i < L.length; i++) P.seg(L[i - 1][0], L[i - 1][1], L[i][0], L[i][1], w); };
+    P.box = function(x0, y0, x1, y1){ P.B.push([x0, y0, x1, y1]); }; P.disc = function(x, y, r){ P.box(x - r, y - r, x + r, y + r); };
+    /* poignée : le point et ses flèches */
+    P.grab = function(x, y, ax){ P.disc(x, y, 12); if (ax === "h" || ax === "2"){ P.disc(x - 23, y, 5); P.disc(x + 23, y, 5); } if (ax === "v" || ax === "2"){ P.disc(x, y - 23, 5); P.disc(x, y + 23, 5); } };
+    function cut(s, R){ var x0 = s[0], y0 = s[1], dx = s[2] - x0, dy = s[3] - y0, t0 = 0, t1 = 1, E = [[-dx, x0 - R[0]], [dx, R[2] - x0], [-dy, y0 - R[1]], [dy, R[3] - y0]], i, r; for (i = 0; i < 4; i++){ if (Math.abs(E[i][0]) < 1e-9){ if (E[i][1] < 0) return 0; } else { r = E[i][1] / E[i][0]; if (E[i][0] < 0){ if (r > t1) return 0; if (r > t0) t0 = r; } else { if (r < t0) return 0; if (r < t1) t1 = r; } } } return Math.max(1, (t1 - t0) * Math.hypot(dx, dy)); }
+    function cost(R, F){ var v = 0, a = F || P.a, o = Math.max(0, a.L + 3 - R[0]) + Math.max(0, R[2] - a.R + 3) + Math.max(0, a.T + 3 - R[1]) + Math.max(0, R[3] - a.B + 3); if (o > 0) v += 60 + 5 * o; P.S.forEach(function(s){ var q = cut(s, [R[0] - 3, R[1] - 2, R[2] + 3, R[3] + 2]); if (q) v += s[4] * (9 + 0.35 * Math.min(60, q)); }); P.B.forEach(function(b){ var ox = Math.min(R[2] + 5, b[2]) - Math.max(R[0] - 5, b[0]), oy = Math.min(R[3] + 3, b[3]) - Math.max(R[1] - 3, b[1]); if (ox > 0 && oy > 0) v += 25 + Math.min(ox, oy); }); return v; }
+    /* o = {s, c, r distance minimale, g angle préféré (radians, repère mathématique), f cadre {L, R, T, B}, al} */
+    P.put = function(ctx, id, t, x, y, o){ o = o || {}; var fr = o.f || P.a; if (!(x > fr.L - 24 && x < fr.R + 24 && y > fr.T - 24 && y < fr.B + 24)) return; var s = o.s || 15, w = D.tw(ctx, t, s, 800) / 2 + (o.tag ? 8 : 0), h = s * 0.5 + (o.tag ? 5 : 0), r0 = o.r || 11, g = o.g == null ? PI / 4 : o.g, best = null, bv = Infinity, i, j, m = P.mem[id];
+      function at(an, r){ var ca = Math.cos(an), sa = -Math.sin(an), q = Math.min(Math.abs(ca) > 1e-6 ? w / Math.abs(ca) : 1e9, Math.abs(sa) > 1e-6 ? h / Math.abs(sa) : 1e9); return [ca * (r + q), sa * (r + q)]; }
+      function val(d, an, r){ return cost([x + d[0] - w, y + d[1] - h, x + d[0] + w, y + d[1] + h], o.f) + 4 * (1 - Math.cos(an - g)) + 0.2 * (r - r0); }
+      for (j = 0; j < 6; j++) for (i = 0; i < 24; i++){ var an = g + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * PI / 12, r = r0 + j * 7, d = at(an, r), v = val(d, an, r); if (v < bv - 1e-9){ bv = v; best = [an, r, d]; } }
+      if (o.max != null && bv > o.max) return; if (m && m.fr > performance.now() - 400){ var dm = at(m.an, m.r); if (val(dm, m.an, m.r) <= bv + 1.6) best = [m.an, m.r, dm]; var vt = cost([x + m.x - w, y + m.y - h, x + m.x + w, y + m.y + h], o.f) > 7 ? 0.6 : 0.3; m.x += (best[2][0] - m.x) * vt; m.y += (best[2][1] - m.y) * vt; if (Math.hypot(best[2][0] - m.x, best[2][1] - m.y) < 0.7){ m.x = best[2][0]; m.y = best[2][1]; } } else m = P.mem[id] = {x:best[2][0], y:best[2][1]};
+      m.an = best[0]; m.r = best[1]; m.fr = performance.now(); ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; if (o.tag) D.tag(ctx, t, x + m.x, y + m.y, {s:s, c:o.c}); else D.T(ctx, t, x + m.x, y + m.y, {s:s, w:800, c:o.c, halo:M.halo(ctx), hw:4}); ctx.restore(); P.box(x + m.x - w, y + m.y - h, x + m.x + w, y + m.y + h); };
+    return P; };
+  /* droite a·x + b·y = c dans le repère r : ses deux extrémités dans le cadre, ou null */
+  M.dte = function(r, a, b, c){ var P = [], e = 1e-9; function add(x, y){ if (x < r.x0 - e || x > r.x1 + e || y < r.y0 - e || y > r.y1 + e) return; if (P.every(function(q){ return Math.hypot(q[0] - x, q[1] - y) > 1e-7 * (r.x1 - r.x0); })) P.push([x, y]); } if (Math.abs(b) > 1e-12){ add(r.x0, (c - a * r.x0) / b); add(r.x1, (c - a * r.x1) / b); } if (Math.abs(a) > 1e-12){ add((c - b * r.y0) / a, r.y0); add((c - b * r.y1) / a, r.y1); } return P.length < 2 ? null : [[r.X(P[0][0]), r.Y(P[0][1])], [r.X(P[1][0]), r.Y(P[1][1])]]; };
+  /* complexe a + bi écrit sans zéros inutiles ; d décimales */
+  M.cx = function(a, b, d){ var A = M.n(a, d), B = M.n(Math.abs(b), d), i = B === "1" ? "i" : B + "i"; if (B === "0") return A; if (A === "0") return (b < 0 ? "−" : "") + i; return A + (b < 0 ? " − " : " + ") + i; };
+  M.par = function(v, d){ var s = M.n(v, d); return s.charAt(0) === "−" ? "(" + s + ")" : s; };   /* négatif entre parenthèses */
+  /* « x + 2y − z = 3 » ; coefficients déjà écrits */
+  M.lin = function(C, N, rhs){ var s = ""; C.forEach(function(q, i){ if (q === "0") return; var neg = q.charAt(0) === "−", v = neg ? q.slice(1) : q; if (v === "1") v = ""; else if (v.indexOf("/") > 0) v = "(" + v + ")"; s += (s ? (neg ? " − " : " + ") : neg ? "−" : "") + v + N[i]; }); return (s || "0") + " = " + rhs; };
+  M.range = function(s, a, b){ s.el.min = a; s.el.max = b; if (s.value < a || s.value > b) s.set(D.clamp(s.value, a, b)); else s.set(s.value); };
+  return M;
+})();
 /* Mathématiques BA1 · outils communs des simulations (2D, 3D tournable, glisser-déposer) */
 (function(){
 var D = SFA.draw, F = SFA.fmt;
@@ -126,98 +378,199 @@ var PRE = {
   e:[[1, 1, 1, 10], [2, 1, 4, 19], [0, 2, 3, 16]]
 };
 
-/* ---------- 1. système 2×2 : lignes et colonnes ---------- */
+(function(){
+"use strict";
+var M = window.MC69, D = M.D;
+/* ---------- 1. système 2 × 2 (refonte vague 7, 28/12/2026) : en haut les deux droites (lignes), en bas les colonnes : D est l'aire du parallélogramme (u ; v), Cramer se lit sur les aires ---------- */
 SFA.sim({
   id:"um-c08-systeme-2x2", ch:"c08", titre:"Un système 2 × 2 vu en lignes et en colonnes", tag:"Systèmes linéaires",
-  resume:"Deux droites qui se coupent, ou deux vecteurs colonnes qui se combinent : une même solution, deux regards.",
-  but:"Règle les coefficients de a₁x + b₁y = c₁ et a₂x + b₂y = c₂. Vue « Lignes » : chaque équation est une droite, la solution est leur intersection. Vue « Colonnes » : on cherche x et y tels que x·(a₁ ; a₂) + y·(b₁ ; b₂) = (c₁ ; c₂). Glisse le point rouge (vue Lignes) ou la pointe verte de b (vue Colonnes) pour changer le second membre. Rends les droites parallèles : le déterminant s'annule.",
-  aRetenir:"det = a₁b₂ − a₂b₁. Si det ≠ 0 : solution unique x = (c₁b₂ − c₂b₁)/det, y = (a₁c₂ − a₂c₁)/det. Si det = 0 : aucune solution (droites parallèles) ou une infinité (droites confondues).",
-  piege:"det = 0 ne veut pas dire « pas de solution » : si les deux équations sont proportionnelles, il y en a une infinité.",
+  resume:"Deux droites qui se coupent, deviennent parallèles ou se confondent ; en dessous, le déterminant est l'aire d'un parallélogramme, et la solution se lit en comparant des aires.",
+  but:"En haut, glisse le point d'intersection ou change les coefficients : chaque équation est une droite. En bas, les colonnes u = (a₁ ; a₂) et v = (b₁ ; b₂) forment un parallélogramme d'aire |D| ; on cherche combien de fois u et v il faut pour arriver en c = (c₁ ; c₂). Rends ensuite les droites parallèles : l'aire tombe à zéro.",
+  aRetenir:"D = a₁b₂ − a₂b₁. Si D ≠ 0 : une seule solution, x = D<sub>x</sub>/D et y = D<sub>y</sub>/D (Cramer), avec D<sub>x</sub> = c₁b₂ − c₂b₁ et D<sub>y</sub> = a₁c₂ − a₂c₁. Si D = 0 : aucune solution (droites parallèles distinctes) ou une infinité (droites confondues).",
+  piege:"D = 0 ne veut pas dire « pas de solution » : si les deux équations sont proportionnelles, second membre compris, il y en a une infinité.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.62}), PN; U.autoRatio(c, 0.62, 1.0);
-    var vw = k.seg("Vue", [["l", "Lignes (droites)"], ["c", "Colonnes (combinaison)"]], "l");
-    var a1 = k.slider("a₁", -4, 4, 0.5, 1, ""), b1 = k.slider("b₁", -4, 4, 0.5, 2, ""), c1 = k.slider("c₁", -8, 8, 0.5, 5, "");
-    var a2 = k.slider("a₂", -4, 4, 0.5, 3, ""), b2 = k.slider("b₂", -4, 4, 0.5, -1, ""), c2 = k.slider("c₂", -8, 8, 0.5, 1, "");
-    k.button("Rendre parallèles (det = 0)", function(){ a2.set(a1.value * 2); b2.set(b1.value * 2); if (Math.abs(a1.value) > 2 || Math.abs(b1.value) > 2){ a2.set(a1.value); b2.set(b1.value); } }, true);
-    var ro = k.readouts(["Déterminant", "x", "y", "Cas"]); var nt = k.note("", "ok"), grab = 0, SOL = null, BH = null;
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){
-      if (!PN) return; function sn(x){ return Math.round(x * 2) / 2; }
-      if (t === "down"){ grab = 0; if (vw.value === "l" && SOL && Math.hypot(PN.X(SOL[0]) - p.x, PN.Y(SOL[1]) - p.y) < 24) grab = 1; else if (vw.value === "c" && BH && Math.hypot(PN.X(BH[0]) - p.x, PN.Y(BH[1]) - p.y) < 24) grab = 2; }
-      else if (t === "drag" && grab){
-        if (grab === 1){ var X0 = PN.ix(p.x), Y0 = PN.iy(p.y); c1.set(sn(a1.value * X0 + b1.value * Y0)); c2.set(sn(a2.value * X0 + b2.value * Y0)); }
-        else { c1.set(sn(PN.ix(p.x))); c2.set(sn(PN.iy(p.y))); }
-        k.redraw(); }
-      else if (t === "up") grab = 0;
-    });
-    function line(P, a, b, cc, col){ var ctx = c.ctx; ctx.save(); ctx.beginPath(); ctx.rect(P.bx, P.by, P.bw, P.bh); ctx.clip(); ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath(); if (Math.abs(b) > 1e-9){ ctx.moveTo(P.X(-9), P.Y((cc + 9 * a) / b)); ctx.lineTo(P.X(9), P.Y((cc - 9 * a) / b)); } else if (Math.abs(a) > 1e-9){ ctx.moveTo(P.X(cc / a), P.Y(-9)); ctx.lineTo(P.X(cc / a), P.Y(9)); } ctx.stroke(); ctx.restore(); }
-    k.draw(function(){
-      c.clear(); var A1 = a1.value, B1 = b1.value, C1 = c1.value, A2 = a2.value, B2 = b2.value, C2 = c2.value, det = A1 * B2 - A2 * B1, X = null, Y = null, kind;
-      if (Math.abs(det) > 1e-9){ X = (C1 * B2 - C2 * B1) / det; Y = (A1 * C2 - A2 * C1) / det; kind = "u"; }
-      else { var allz = A1 === 0 && B1 === 0 && A2 === 0 && B2 === 0; var cons = allz ? (C1 === 0 && C2 === 0) : (A1 * C2 - A2 * C1 === 0 && B1 * C2 - B2 * C1 === 0 && !((A1 === 0 && B1 === 0 && C1 !== 0) || (A2 === 0 && B2 === 0 && C2 !== 0))); kind = cons ? "i" : "n"; }
-      if (vw.value === "l"){
-        PN = U.Pane(c, 0, 0, c.W, c.H, 7.5, 5.4, {xl:"x", yl:"y"}); line(PN, A1, B1, C1, C.blue); line(PN, A2, B2, C2, C.violet);
-        S.draw.text(c, "(1) " + fx(A1, 1) + "x + " + fx(B1, 1) + "y = " + fx(C1, 1), 14, 18, {size:12, color:C.blue, align:"left"}); S.draw.text(c, "(2) " + fx(A2, 1) + "x + " + fx(B2, 1) + "y = " + fx(C2, 1), 14, 38, {size:12, color:C.violet, align:"left"});
-        SOL = kind === "u" ? [X, Y] : null; BH = null; if (kind === "u"){ U.pt(c, PN, X, Y, C.red, "(" + fx(X, 2) + " ; " + fx(Y, 2) + ")", 8, 12, -14); }
-      } else {
-        PN = U.Pane(c, 0, 0, c.W, c.H, 9.5, 6.9, {xl:"", yl:""});
-        U.vec(c, PN, 0, 0, A1, A2, C.blue, 2.8, "colonne 1"); U.vec(c, PN, 0, 0, B1, B2, C.violet, 2.8, "colonne 2"); U.vec(c, PN, 0, 0, C1, C2, C.green, 3.2, "b"); BH = [C1, C2]; SOL = null; PN.clip(); c.ctx.save(); c.ctx.strokeStyle = C.green; c.ctx.globalAlpha = .6; c.ctx.setLineDash([3, 3]); c.ctx.beginPath(); c.ctx.arc(PN.X(C1), PN.Y(C2), 12, 0, 7); c.ctx.stroke(); c.ctx.restore(); PN.unclip();
-        if (kind === "u"){ U.vec(c, PN, 0, 0, X * A1, X * A2, "rgba(30,63,143,.55)", 2); U.vec(c, PN, X * A1, X * A2, X * A1 + Y * B1, X * A2 + Y * B2, "rgba(91,33,182,.55)", 2); U.seg(c, PN, 0, 0, Y * B1, Y * B2, "rgba(91,33,182,.3)", 1.2, [4, 3]); U.seg(c, PN, Y * B1, Y * B2, X * A1 + Y * B1, X * A2 + Y * B2, "rgba(30,63,143,.3)", 1.2, [4, 3]); }
-        S.draw.text(c, kind === "u" ? "b = " + fx(X, 2) + "·col 1 + " + fx(Y, 2) + "·col 2" : "colonnes alignées (det = 0)", 14, 18, {size:12, color:C.green, align:"left"});
-      }
-      ro.set(0, fx(det, 3)); ro.set(1, kind === "u" ? fx(X, 3) : "—"); ro.set(2, kind === "u" ? fx(Y, 3) : "—"); ro.set(3, kind === "u" ? "solution unique" : kind === "i" ? "infinité de solutions" : "aucune solution");
-      nt.set(kind === "u" ? "det ≠ 0 : les deux droites se coupent en un seul point ; les colonnes ne sont pas alignées et peuvent atteindre n'importe quel b." : kind === "i" ? "det = 0 et équations compatibles : les deux droites sont confondues, toute la droite est solution." : "det = 0 et équations incompatibles : droites parallèles distinctes, b n'est pas dans la droite engendrée par les colonnes.", kind === "u" ? "ok" : "warn");
-    });
+    var H = 620, c = M.stage(k, H), st = {T:0, hd:null, drag:null, tr:[1, 1], pt:1, vu:3, ph:0, ta:0, va:null, vb:null}, G = {}, tick = M.clock(), L1 = M.placer(), L2 = M.placer(), CU = M.BL, CV = M.VI, CC = M.AM;
+    var S6 = [["a₁", 2, 6], ["b₁", 1, 6], ["c₁", 5, 10], ["a₂", 1, 6], ["b₂", 2, 6], ["c₂", 4, 10]].map(function(q){ return k.slider(q[0], -q[2], q[2], 0.5, q[1], "", stop); });
+    k.button("Droites parallèles", function(){ stop(); para(false); }); k.button("Droites confondues", function(){ stop(); para(true); });
+    k.button("Voir Cramer sur les aires", function(){ stop(); if (Math.abs(val()[0] * val()[4] - val()[1] * val()[3]) < 1e-9) pose([2, 1, 5, 1, 2, 4]); st.ta = 0.001; }, true);
+    var demo = M.demo(k, [{d:28.4, f:acte}], function(){ st.ta = 0; });
+    var ro = k.readouts(["D = a₁b₂ − a₂b₁", "D<sub>x</sub> = c₁b₂ − c₂b₁", "D<sub>y</sub> = a₁c₂ − a₂c₁", "x", "y", "Solutions"]), note = M.note(k);
+    function stop(){ if (demo.on){ demo.stop(); st.hd = null; } st.tr = [1, 1]; st.pt = 1; st.vu = 3; st.ph = 0; st.ta = 0; }
+    function val(){ return S6.map(function(s){ return s.value; }); } function pose(V){ V.forEach(function(v, i){ S6[i].set(v); }); } function r1(v){ return Math.round(v * 10) / 10; } function r5(v){ return Math.round(v * 2) / 2; }
+    function para(conf){ var v = val(), a = v[0], b = v[1], q = v[2], m = Math.max(Math.abs(a), Math.abs(b)) <= 3 && Math.abs(q) <= 5 ? 2 : 1; if (a === 0 && b === 0){ a = 2; b = 1; q = 5; m = 2; } pose([a, b, q, a * m, b * m, conf ? q * m : q * m > 2 ? q * m - 6 : q * m + 6]); }
+    /* ph : 0 rien, 1 à 2 aire (c ; v) qui glisse, 2 à 3 aire (u ; c) qui glisse */
+    function acte(t){ var a2 = r1(M.keys(t, [[0, 1], [15.4, 1], [18.4, 4]])), c2 = r1(M.keys(t, [[0, 4], [21.8, 4], [24, 10]])); pose([2, 1, 5, a2, 2, c2]); st.tr = [M.e(t, 0.05, 1), M.e(t, 0.8, 1.8)]; st.pt = M.u(t, 2.1, 2.4); st.vu = t < 5 ? 0 : t < 7.9 ? 1 : t < 10.2 ? 1.5 : t < 11.6 ? 2 : t < 13.8 ? 2.5 : 3; st.ph = t < 7.9 ? 0 : t < 11.5 ? 1 + M.e(t, 8.6, 10.1) : t < 15.3 ? 2.0001 + M.e(t, 12.2, 13.7) : 0;
+      st.hd = t < 2.1 ? [["Où se croisent-elles ?"], ["chaque équation est une droite"]] : t < 4.9 ? [["x = ", {t:"2", c:CU}, " et y = ", {t:"1", c:CV}], ["un seul point sur les deux droites : une seule solution", "un seul point commun : une solution"]] : t < 7.9 ? [["D = 2·2 − 1·1 = ", {t:"3", c:M.INK}], ["c’est l’aire construite sur les colonnes u et v"]] :
+        t < 10.2 ? [["Combien de fois u ?"], ["on remplace u par c : le parallélogramme a pour aire 6", "on remplace u par c : aire 6"]] : t < 11.6 ? [["x = 6/3 = ", {t:"2", c:CU}], ["même aire que 2 parallélogrammes (u ; v)"], {t:"Cramer", c:CU}] : t < 13.8 ? [["Combien de fois v ?"], ["on remplace v par c : le parallélogramme a pour aire 3", "on remplace v par c : aire 3"]] : t < 15.4 ? [["y = 3/3 = ", {t:"1", c:CV}], ["même aire qu’un parallélogramme (u ; v)"], {t:"Cramer", c:CV}] :
+        t < 18.4 ? [["La droite 2 pivote"], ["a₂ augmente : l’aire D diminue, le point s’éloigne", "D diminue, le point s’éloigne"], {t:"D = " + M.n(4 - a2, 1), c:M.INK}] : t < 21.8 ? [["D = 0 : ", {t:"aucune solution", c:M.RD}], ["droites parallèles ; u et v sont alignés, c est ailleurs", "droites parallèles, aire nulle"]] : t < 24.1 ? [["Et si on déplace la droite 2 ?"], ["c₂ passe de 4 à 10, D reste nul"]] : [["D = 0 : ", {t:"une infinité", c:M.GR}], ["droites confondues : chaque point est solution"]]; }
+    c.ptr(function(t, p){ var A = G.A, B = G.B; if (!A) return;
+      if (st.drag){ if (t === "up"){ st.drag = null; return; } if (t !== "drag") return; var x = B.ix(p.x), y = B.iy(p.y), v = val();
+        if (st.drag === "s"){ x = r5(A.ix(p.x)); y = r5(A.iy(p.y)); S6[2].set(r5(v[0] * x + v[1] * y)); S6[5].set(r5(v[3] * x + v[4] * y)); } else { var i = st.drag === "u" ? 0 : st.drag === "v" ? 1 : 2; S6[i].set(r5(x)); S6[i + 3].set(r5(y)); } k.redraw(); return; }
+      var L = [["s", G.s], ["c", G.c], ["u", G.u], ["v", G.v]].filter(function(z){ return z[1]; }).map(function(z){ return [z[0], Math.hypot(z[1][0] - p.x, z[1][1] - p.y)]; }).sort(function(a, b){ return a[1] - b[1]; }), hit = L.length && L[0][1] < 28 ? L[0][0] : null; if (t === "move") c.cv.style.cursor = hit ? "grab" : "default"; if (t === "down" && hit){ stop(); st.drag = hit; } });
+    function eqn(a, b, q){ return M.lin([M.n(a, 1), M.n(b, 1)], ["x", "y"], M.n(q, 1)); }
+    function render(ctx, W){
+      var V = val(), a1 = V[0], b1 = V[1], c1 = V[2], a2 = V[3], b2 = V[4], c2 = V[5], De = a1 * b2 - a2 * b1, Dx = c1 * b2 - c2 * b1, Dy = a1 * c2 - a2 * c1, nul = Math.abs(De) < 1e-9, dk = D.dk(ctx), hd = st.hd, i, dt = st.dt || 0.02;
+      var z1 = a1 === 0 && b1 === 0, z2 = a2 === 0 && b2 === 0, inc = nul && (z1 && c1 !== 0 || z2 && c2 !== 0 || Math.abs(Dx) > 1e-9 || Math.abs(Dy) > 1e-9), x = nul ? 0 : Dx / De, y = nul ? 0 : Dy / De, ex = M.ex(x, 2), ey = M.ex(y, 2), par = function(v){ return M.par(v, 1); };
+      var ta = st.ta; if (!demo.on && ta > 0){ st.ph = ta < 3 ? 1 + M.e(ta, 0.9, 2.4) : 2.0001 + M.e(ta, 4.5, 6); st.vu = ta < 2.4 ? 1.5 : ta < 3 ? 2 : ta < 6 ? 2.5 : 3; if (ta > 8.2){ st.ta = 0; st.ph = 0; st.vu = 3; } }
+      if (!hd){ if (!nul && st.ph) hd = st.ph <= 2 ? [["D_{x} = " + M.n(Dx, 2), ", D = " + M.n(De, 2)], ["c glisse le long de v : l’aire ne change pas"], {t:"x = D_{x}/D", c:CU}] : [["D_{y} = " + M.n(Dy, 2), ", D = " + M.n(De, 2)], ["c glisse le long de u : l’aire ne change pas"], {t:"y = D_{y}/D", c:CV}];
+        else if (!nul) hd = [["x " + (ex ? "= " : "≈ "), {t:M.n(x, 2), c:CU}, " et y " + (ey ? "= " : "≈ "), {t:M.n(y, 2), c:CV}], ["D ≠ 0 : les droites se coupent en un seul point"], {t:"D = " + M.n(De, 2), c:M.INK}];
+        else if (inc) hd = [["D = 0 : ", {t:"aucune solution", c:M.RD}], [z1 || z2 ? "une équation dit 0 = " + M.n(z1 && c1 !== 0 ? c1 : c2, 1) + " : c’est impossible" : "droites parallèles distinctes : aucun point commun"]]; else hd = [["D = 0 : ", {t:"une infinité", c:M.GR}], [z1 && z2 ? "0 = 0 : tous les points du plan conviennent" : z1 || z2 ? "une équation dit 0 = 0 : il reste une seule droite" : "droites confondues : chaque point est solution"]]; }
+      var y0 = M.head(ctx, W, hd[0], hd[1], hd[2]), yb = 346; D.card(ctx, 10, y0, W - 20, yb - y0);
+      /* ---- les droites ---- */
+      var L = 40, R = W - 22, T = y0 + 32, B = yb - 24, g = {cx:2, cy:1.4, u:Math.min((B - T) / 6.4, (R - L) / 9)}; if (!nul && Math.abs(x) <= 9 && Math.abs(y) <= 9 && !demo.on){ var hx = Math.max(3.4, Math.abs(x) + 1.6), hy = Math.max(3.2, Math.abs(y) + 1.4); g = {cx:0, cy:0, u:Math.min((B - T) / 2 / hy, (R - L) / 2 / hx)}; if (x > -1 && y > -1 && x < 6 && y < 4.4) g = {cx:Math.max(2, x), cy:Math.max(1.4, y - 0.6), u:Math.min((B - T) / 6.4, (R - L) / 9)}; }
+      var sv = {v:st.va}, v = M.vue(sv, g, dt, !!st.drag); st.va = sv.v; M.txt(ctx, [eqn(a1, b1, c1)], 24, y0 + 17, 16.5, W / 2 - 34, {a:"left", c:CU}); M.txt(ctx, [eqn(a2, b2, c2)], W - 24, y0 + 17, 16.5, W / 2 - 34, {a:"right", c:M.RD});
+      var A = G.A = M.plane(ctx, {L:L, R:R, T:T, B:B, cx:v.cx, cy:v.cy, u:v.u, xl:"x", yl:"y"}); L1.start(A); G.s = null;
+      [[a1, b1, c1, CU, 0], [a2, b2, c2, M.RD, 1]].forEach(function(d){ var P = M.dte(A, d[0], d[1], d[2]), q = st.tr[d[4]]; if (!P || q <= 0) return; var c0 = nul && !inc && d[4] && !z1; M.clip(ctx, A, function(){ D.line(ctx, [P[0], [P[0][0] + (P[1][0] - P[0][0]) * q, P[0][1] + (P[1][1] - P[0][1]) * q]], d[3], c0 ? 3 : 4, c0 ? [12, 12] : null); }); L1.seg(P[0][0], P[0][1], P[1][0], P[1][1], 1.5); });
+      if (!nul && st.pt > 0){ var X = A.X(x), Y = A.Y(y); if (X > L && X < R && Y > T && Y < B){ if (st.tr[1] >= 1){ [[X, A.Y(0), CV], [A.X(0), Y, CU]].forEach(function(q){ M.clip(ctx, A, function(){ M.dotline(ctx, X, Y, q[0], q[1], D.MUT, 1.4, [4, 4]); }); L1.seg(X, Y, q[0], q[1], 0.6); }); } ctx.save(); ctx.globalAlpha = st.pt; if (demo.on) M.dot(ctx, X, Y, M.INK, 7.5); else M.grabIn(ctx, A, X, Y, M.INK, st.T, "2"); ctx.restore(); if (demo.on) L1.disc(X, Y, 11); else L1.grab(X, Y, "2"); G.s = [X, Y]; L1.put(ctx, "s", "(" + M.n(x, 2) + " ; " + M.n(y, 2) + ")", X, Y, {s:17, g:0.2, r:15}); }
+        else { var dx = D.clamp(X, L + 16, R - 16), dy = D.clamp(Y, T + 16, B - 16), an = Math.atan2(Y - dy, X - dx); if (X !== dx || Y !== dy){ ctx.fillStyle = D.INK; ctx.beginPath(); ctx.moveTo(dx + 12 * Math.cos(an), dy + 12 * Math.sin(an)); ctx.lineTo(dx + 12 * Math.cos(an + 2.5), dy + 12 * Math.sin(an + 2.5)); ctx.lineTo(dx + 12 * Math.cos(an - 2.5), dy + 12 * Math.sin(an - 2.5)); ctx.closePath(); ctx.fill(); } } }
+      /* ---- les colonnes et les aires ---- */
+      var yc = yb + 8, hc = H - 10 - yc; D.card(ctx, 10, yc, W - 20, hc); var tw = W < 420 ? 128 : 176, L0 = 43, Rr = W - 22 - tw, Tb = yc + 12, Bb = yc + hc - 24, ptx = [[0, 0], [a1, a2], [b1, b2], [c1, c2], [a1 + b1, a2 + b2]]; if (st.ph) ptx.push([c1 + b1, c2 + b2], [c1 + a1, c2 + a2], [x * a1 + b1, x * a2 + b2], [y * b1 + a1, y * b2 + a2]); var mnx = 0, mxx = 0, mny = 0, mxy = 0; ptx.forEach(function(q){ mnx = Math.min(mnx, q[0]); mxx = Math.max(mxx, q[0]); mny = Math.min(mny, q[1]); mxy = Math.max(mxy, q[1]); });
+      if (demo.on){ mnx = 0; mny = 0; mxx = 6; mxy = nul || a2 > 3.2 ? 10 : 6.1; } var ub = Math.min((Rr - L0) / (mxx - mnx + 1.2), (Bb - Tb) / (mxy - mny + 1.1)), gb = {cx:(mnx + mxx) / 2, cy:(mny + mxy) / 2, u:Math.min(60, ub)}; sv = {v:st.vb}; v = M.vue(sv, gb, dt, !!st.drag); st.vb = sv.v;
+      var Bp = G.B = M.plane(ctx, {L:L0, R:Rr, T:Tb, B:Bb, cx:v.cx, cy:v.cy, u:v.u}), P = function(p, q){ return [Bp.X(p), Bp.Y(q)]; }, O = P(0, 0); L2.start(Bp);
+      function pg(p, q, r, s, f, col, al, d){ M.clip(ctx, Bp, function(){ M.poly(ctx, [O, P(p, q), P(p + r, q + s), P(r, s)], D.rgba(dk ? D.nhex(f) : f, al), col, 1.8, d); }); L2.line([P(p, q), P(p + r, q + s), P(r, s)], 0.8); }
+      var ph = st.ph, sx, sy, n;
+      if (!ph) pg(a1, a2, b1, b2, M.INK, D.MUT, dk ? 0.22 : 0.13);
+      else if (ph <= 2){ /* (c ; v) : c glisse le long de v jusqu'à x·u */ var f = ph - 1; sx = c1 - f * y * b1; sy = c2 - f * y * b2; if (f > 0.98) for (i = 1; i < Math.abs(x) - 0.01 && i < 9; i++){ n = x > 0 ? i : -i; M.clip(ctx, Bp, function(){ D.line(ctx, [P(n * a1, n * a2), P(n * a1 + b1, n * a2 + b2)], CU, 1.6, [5, 4]); }); } pg(sx, sy, b1, b2, CU, CU, dk ? 0.3 : 0.2); M.dotline(ctx, Bp.X(c1), Bp.Y(c2), Bp.X(sx), Bp.Y(sy), CC, 1.6); }
+      else { f = ph - 2.0001; sx = c1 - f * x * a1; sy = c2 - f * x * a2; if (f > 0.98) for (i = 1; i < Math.abs(y) - 0.01 && i < 9; i++){ n = y > 0 ? i : -i; M.clip(ctx, Bp, function(){ D.line(ctx, [P(n * b1, n * b2), P(n * b1 + a1, n * b2 + a2)], CV, 1.6, [5, 4]); }); } pg(a1, a2, sx, sy, CV, CV, dk ? 0.3 : 0.2); M.dotline(ctx, Bp.X(c1), Bp.Y(c2), Bp.X(sx), Bp.Y(sy), CC, 1.6); }
+      if (nul && !(z1 && z2)){ var du = Math.abs(a1) + Math.abs(a2) > 0 ? [a1, a2] : [b1, b2], Q = M.dte(Bp, du[1], -du[0], 0); if (Q && (du[0] || du[1])) M.dotline(ctx, Q[0][0], Q[0][1], Q[1][0], Q[1][1], D.MUT, 1.6); }
+      M.clip(ctx, Bp, function(){ M.vec(ctx, O[0], O[1], Bp.X(c1), Bp.Y(c2), CC, 3.4, 12, demo.on ? 0 : 4); M.vec(ctx, O[0], O[1], Bp.X(a1), Bp.Y(a2), CU, 4, 13, demo.on ? 0 : 4); M.vec(ctx, O[0], O[1], Bp.X(b1), Bp.Y(b2), CV, 4, 13, demo.on ? 0 : 4); }); [[a1, a2], [b1, b2], [c1, c2]].forEach(function(q){ L2.seg(O[0], O[1], Bp.X(q[0]), Bp.Y(q[1])); });
+      G.u = P(a1, a2); G.v = P(b1, b2); G.c = P(c1, c2); [["u", G.u, CU, a1, a2], ["v", G.v, CV, b1, b2], ["c", G.c, CC, c1, c2]].forEach(function(q){ if (!demo.on && M.dans(Bp, q[1][0], q[1][1])) M.dot(ctx, q[1][0], q[1][1], q[2], 5.5); L2.disc(q[1][0], q[1][1], 7); }); [["u", G.u, CU, a1, a2], ["v", G.v, CV, b1, b2], ["c", G.c, CC, c1, c2]].forEach(function(q){ if (q[3] || q[4]) L2.put(ctx, q[0], q[0], q[1][0], q[1][1], {s:18, c:q[2], g:Math.atan2(q[4], q[3]), r:10}); });
+      /* ---- calculs, au fur et à mesure ---- */
+      var tx = Rr + 16, tl = W - 24 - tx, lh = (hc - 34) / 3, vu = st.vu;
+      function bloc(j, on, l1, l2, col){ var y1 = yc + 16 + lh * j; M.bande(ctx, tx - 6, y1 - 6, tl + 12, lh - 6, on ? col : null); if (!on){ M.vide(ctx, tx + 2, y1 + lh * 0.24, tl * 0.8, 10); M.vide(ctx, tx + 2, y1 + lh * 0.58, tl * 0.5, 10); return; } M.FA(ctx, l1, tx + 2, y1 + lh * 0.17, 15, {a:"left", mw:tl - 2, c:D.INK}); if (on === 1) M.vide(ctx, tx + 2, y1 + lh * 0.58, tl * 0.5, 10); else M.FA(ctx, l2, tx + 2, y1 + lh * 0.57, 18, {a:"left", mw:tl - 2, c:col}); }
+      function pr(a, b, q, d){ return M.par(a, 1) + "·" + par(b) + " − " + par(q) + "·" + par(d); } var d2 = function(v){ return M.n(v, 2); };
+      bloc(0, vu >= 1 ? 2 : 0, [["aire (u ; v), signée"], ["aire (u ; v)"]], [["D = " + pr(a1, b2, a2, b1) + " = ", {t:d2(De), c:D.INK}], ["D = ", {t:d2(De), c:D.INK}]], M.INK);
+      bloc(1, vu >= 2 ? 2 : vu >= 1.5 ? 1 : 0, [["D_{x} = aire (c ; v) = " + d2(Dx)], ["D_{x} = " + d2(Dx)]], nul ? [["x : pas de quotient"], ["pas de x"]] : [["x = ", {n:[d2(Dx)], d:[d2(De)]}, (ex ? " = " : " ≈ ") + M.n(x, 2)]], CU);
+      bloc(2, vu >= 3 ? 2 : vu >= 2.5 ? 1 : 0, [["D_{y} = aire (u ; c) = " + d2(Dy)], ["D_{y} = " + d2(Dy)]], nul ? [["y : pas de quotient"], ["pas de y"]] : [["y = ", {n:[d2(Dy)], d:[d2(De)]}, (ey ? " = " : " ≈ ") + M.n(y, 2)]], CV);
+      function rf(v, q){ return nul ? "—" : (M.ex(v, 3) ? "" : "≈ ") + M.n(v, 3); }
+      ro.set(0, d2(De)); ro.set(1, d2(Dx)); ro.set(2, d2(Dy)); ro.set(3, rf(x)); ro.set(4, rf(y)); ro.set(5, !nul ? "une seule" : inc ? "aucune" : "une infinité");
+      note(!nul ? "Quand c glisse parallèlement à v, le parallélogramme (c ; v) garde sa base et sa hauteur, donc son aire. Il devient (x·u ; v), dont l'aire signée vaut x·D : voilà pourquoi x = D<sub>x</sub>/D." : inc ? "D = 0 : u et v sont alignés. Leurs combinaisons restent sur une droite, et c n'y est pas." : "D = 0, D<sub>x</sub> = 0 et D<sub>y</sub> = 0 : c est sur la droite de u et v, on l'atteint d'une infinité de façons.", nul ? "warn" : "");
+    }
+    function paint(){ c.go(render); } k.draw(paint);
+    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt; demo.step(dt); if (st.ta > 0) st.ta += dt; paint(); }).play();
   }
 });
+})();
 
-/* ---------- 2. Gauss pas à pas ---------- */
+(function(){
+"use strict";
+var M = window.MC69, D = M.D;
+/* ---------- 2. élimination de Gauss (refonte vague 7, 28/12/2026) : chaque opération sur les lignes se voit sur la matrice et sur les droites ou les plans, qui pivotent autour des mêmes solutions ---------- */
 SFA.sim({
   id:"um-c08-gauss-pas-a-pas", ch:"c08", titre:"L'élimination de Gauss pas à pas", tag:"Systèmes linéaires",
-  resume:"Choisis un système 3 × 3 et déroule l'algorithme : pivots, opérations sur les lignes, lecture de la solution.",
-  but:"Clique sur « Étape suivante » pour voir chaque opération sur les lignes (la ligne modifiée est surlignée, le pivot encadré). Compare les cinq systèmes : solution unique, pivot nul à échanger, infinité de solutions, aucune solution, et un problème de mélange. Le bouton « Aléatoire » génère un système avec solution entière.",
-  aRetenir:"Trois opérations sur les lignes ne changent pas l'ensemble des solutions : échanger deux lignes, multiplier une ligne par un réel non nul, ajouter à une ligne un multiple d'une autre. Rang = nombre de pivots ; rang = nombre d'inconnues ⇒ solution unique.",
-  piege:"Une ligne [0 0 0 | b] avec b ≠ 0 signale un système impossible ; une ligne nulle [0 0 0 | 0] signale un paramètre libre (infinité de solutions), pas une erreur.",
+  resume:"À chaque opération sur les lignes, une droite (ou un plan) pivote sans quitter la solution commune, jusqu'à être parallèle aux axes : la solution se lit alors directement.",
+  but:"Choisis un système et avance pas à pas. À gauche, la matrice augmentée, avec le pivot encadré ; à droite, les équations ; en dessous, les droites (2 inconnues) ou les plans (3 inconnues, à faire tourner à la souris). Compare une solution unique, aucune solution et une infinité de solutions.",
+  aRetenir:"Trois opérations ne changent pas l'ensemble des solutions : échanger deux lignes, multiplier une ligne par un réel non nul, ajouter à une ligne un multiple d'une autre. Le rang est le nombre de pivots. Système compatible et rang égal au nombre d'inconnues : une seule solution.",
+  piege:"Une ligne 0 = c avec c ≠ 0 annonce un système impossible. Une ligne 0 = 0 n'est pas une erreur : elle n'apporte rien ; s'il reste moins de pivots que d'inconnues, il y a une infinité de solutions.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.62}), D = S.draw, step = 0, G = null, seed = 7, M0 = PRE.a;
-    function load(key){ if (key === "r"){ var r = U.rng(seed++), R = function(a, b){ return Math.floor(r() * (b - a + 1)) + a; }, ok = false, A, sol; while (!ok){ A = []; for (var i = 0; i < 3; i++){ A.push([R(-3, 3), R(-3, 3), R(-3, 3)]); } var d = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]); ok = d !== 0; } sol = [R(-3, 3), R(-3, 3), R(-3, 3)]; M0 = A.map(function(row){ return row.concat([row[0] * sol[0] + row[1] * sol[1] + row[2] * sol[2]]); }); } else M0 = PRE[key]; G = gaussSteps(M0.map(function(row){ return row.map(function(x){ return [x, 1]; }); })); step = 0; }
-    var sel = k.select("Système", [["a", "Solution unique"], ["b", "Pivot nul à échanger"], ["c", "Infinité de solutions"], ["d", "Aucune solution"], ["e", "Mélange de solutions (labo)"], ["r", "Aléatoire"]], "a", function(v){ load(v); });
-    k.button("◀ Étape précédente", function(){ if (step > 0) step--; });
-    k.button("Étape suivante ▶", function(){ if (step < G.steps.length - 1) step++; }, true);
-    k.button("↺ Recommencer", function(){ step = 0; });
-    k.button("⏩ Tout résoudre", function(){ step = G.steps.length - 1; });
-    k.button("🎲 Nouveau système aléatoire", function(){ sel.set("r"); load("r"); });
-    var nt = k.note("", "ok"); load("a"); step = Math.min(2, G.steps.length - 1); U.autoRatio(c, 0.62, 0.8);
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, st = G.steps[step], M = st.M, n = M.length, narrow = W < 560, RC = [C.blue, C.violet, C.teal];
-      var cw = narrow ? Math.min(62, (W - 60) / 4.4) : Math.min(68, (W * 0.5) / 4.6), rh = narrow ? 44 : 50, mw = 4 * cw, x0 = narrow ? Math.max(30, (W - mw) / 2 - 6) : 34, y0 = narrow ? 40 : 52, fs0 = Math.round(Math.min(22, cw * 0.34));
-      D.panel(c, x0 - 22, y0 - 34, mw + 62, n * rh + 52, {fill:"#fbfcfe", shadow:false});
-      ctx.save(); ctx.font = "700 11px Mulish, system-ui"; ctx.fillStyle = C.grey; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ["x", "y", "z", "b"].forEach(function(h, j){ ctx.fillText(h, x0 + j * cw + cw / 2 + (j === 3 ? 6 : 0), y0 - 14); });
-      for (var i = 0; i < n; i++){
-        var hot = st.hi && st.hi.indexOf(i) >= 0;
-        ctx.fillStyle = hot ? "rgba(244,197,66,.38)" : D.tint(RC[i % 3], 0.07); D.rrect(c, x0 - 6, y0 + i * rh + 2, mw + 12, rh - 4, 8); ctx.fill();
-        ctx.fillStyle = RC[i % 3]; ctx.fillRect(x0 - 6, y0 + i * rh + 8, 3, rh - 16);
-        for (var j = 0; j <= 3; j++){
-          if (st.pv && st.pv[0] === i && st.pv[1] === j){ ctx.strokeStyle = C.red; ctx.lineWidth = 2.4; D.rrect(c, x0 + j * cw + 3, y0 + i * rh + 5, cw - 6, rh - 10, 7); ctx.stroke(); }
-          ctx.fillStyle = j === 3 ? C.green : C.ink; ctx.font = "700 " + fs0 + "px 'JetBrains Mono', monospace"; ctx.fillText(fs(M[i][j]), x0 + j * cw + cw / 2 + (j === 3 ? 6 : 0), y0 + i * rh + rh / 2);
-        }
-        ctx.fillStyle = RC[i % 3]; ctx.font = "800 11px Mulish, system-ui"; ctx.textAlign = "left"; ctx.fillText("L" + (i + 1), x0 + mw + 12, y0 + i * rh + rh / 2); ctx.textAlign = "center";
+    var H = 620, c = M.stage(k, H), st = {T:0, hd:null, drag:null, i:0, q:1, az:0.62, el:0.42, cible:null, vu:null, av:null, fin:0}, G = {}, tick = M.clock(), LB = M.placer(), CL = [M.BL, M.RD, M.GR], NX = ["x", "y", "z"], graine = 5;
+    /* fractions exactes [numérateur, dénominateur] */
+    function pg(a, b){ a = Math.abs(a); b = Math.abs(b); while (b){ var t = a % b; a = b; b = t; } return a || 1; } function fr(n, d){ if (d < 0){ n = -n; d = -d; } var g = pg(n, d); return [n / g, d / g]; } function moins(a, b){ return fr(a[0] * b[1] - b[0] * a[1], a[1] * b[1]); } function fois(a, b){ return fr(a[0] * b[0], a[1] * b[1]); } function div(a, b){ return fr(a[0] * b[1], a[1] * b[0]); }
+    function fs(a){ return (a[0] < 0 ? "−" : "") + Math.abs(a[0]) + (a[1] === 1 ? "" : "/" + a[1]); } function vf(a){ return a[0] / a[1]; } function cp(A){ return A.map(function(r){ return r.slice(); }); }
+    var SY = {
+      a2:{o:"2 inconnues : une solution", m:[[1, 2, 8], [3, -1, 3]], b:[-2.6, 7.6, -0.6, 5.6]}, n2:{o:"2 inconnues : aucune solution", m:[[1, 2, 8], [2, 4, 4]], b:[-2.6, 7.6, -0.9, 5.3]}, i2:{o:"2 inconnues : une infinité", m:[[1, 2, 8], [2, 4, 16]], b:[-2.6, 7.6, -0.6, 5.6]},
+      a3:{o:"3 inconnues : une solution", m:[[1, 1, 1, 6], [1, 2, 1, 8], [1, 1, 2, 9]]}, f3:{o:"3 inconnues : avec des fractions", m:[[1, 1, 1, 6], [2, -1, 1, 3], [1, 2, -1, 2]]}, e3:{o:"3 inconnues : pivot nul, on échange", m:[[0, 2, 1, 7], [1, 1, -1, 0], [2, -1, 1, 3]]},
+      i3:{o:"3 inconnues : une infinité", m:[[1, 1, 1, 3], [1, -1, 1, 1], [2, 0, 2, 4]], ce:[1, 1, 1]}, n3:{o:"3 inconnues : aucune solution", m:[[1, 1, 1, 3], [1, -1, 1, 1], [2, 0, 2, 5]], ce:[1, 1, 1]}, l3:{o:"mélange de trois solutions (labo)", m:[[1, 1, 1, 10], [2, 1, 4, 19], [0, 2, 3, 16]]}, r3:{o:"3 inconnues : au hasard", m:null}
+    };
+    var ss = k.select("Système", Object.keys(SY).map(function(q){ return [q, SY[q].o]; }), "a2", function(v){ stop(); if (v === "r3") hasard(); charge(v); });
+    k.button("Étape suivante ▶", function(){ stop(); if (st.q < 1) st.q = 1; else if (st.i < E.pas.length - 1){ st.i++; st.q = 0; } }, true); k.button("◀ Étape précédente", function(){ stop(); if (st.i > 0) st.i--; st.q = 1; });
+    k.button("Tout dérouler", function(){ stop(); if (st.i >= E.pas.length - 1){ st.i = 0; } st.q = 1; st.auto = 0.01; }); k.button("Recommencer", function(){ stop(); st.i = 0; st.q = 1; }); k.button("Système au hasard", function(){ stop(); ss.set("r3"); hasard(); charge("r3"); });
+    var demo = M.demo(k, [{d:31.6, f:acte}], function(){ st.auto = 0; });
+    var ro = k.readouts(["Étape", "Pivots trouvés", "Solution"]), note = M.note(k), E;
+    function stop(){ st.auto = 0; if (demo.on){ demo.stop(); st.hd = null; } }
+    function hasard(){ var s = graine++ * 7919, R = function(a, b){ s = (s * 1103515245 + 12345) % 2147483648; return a + Math.floor(s / 2147483648 * (b - a + 1)); }, A, d, x, g = 0; do { A = [0, 1, 2].map(function(){ return [R(-2, 3), R(-2, 3), R(-2, 3)]; }); d = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]); } while ((d === 0 || Math.abs(d) > 7) && ++g < 500); x = [R(0, 4), R(0, 4), R(0, 4)]; if (!d) A = [[1, 1, 0], [0, 1, 1], [1, 0, 1]]; SY.r3.m = A.map(function(r){ return r.concat([r[0] * x[0] + r[1] * x[1] + r[2] * x[2]]); }); }
+    /* toutes les étapes : descente (forme échelonnée), lecture du rang, puis remontée ; t = type, i = ligne changée, p = ligne du pivot */
+    function resout(m){ var A = m.map(function(r){ return r.map(function(v){ return [v, 1]; }); }), n = A.length, nc = A[0].length - 1, pas = [{A:cp(A), t:"d", piv:[]}], piv = [], r = 0, j, i, tmp, f;
+      function L(q){ return "L_{" + (q + 1) + "}"; } function ajoute(o){ o.A = cp(A); o.piv = piv.slice(); pas.push(o); }
+      function nul(q){ return A[q].slice(0, nc).every(function(z){ return z[0] === 0; }); }
+      function elim(q, p, j){ var f = div(A[q][j], A[p][j]); if (f[0] === 0) return; var av = A[q].slice(); A[q] = A[q].map(function(z, w){ return moins(z, fois(f, A[p][w])); }); var g = Math.abs(f[0]) + (f[1] === 1 ? "" : "/" + f[1]); ajoute({t:"e", i:q, p:p, j:j, f:f, av:av, op:L(q) + " ← " + L(q) + (f[0] < 0 ? " + " : " − ") + (g === "1" ? "" : (f[1] === 1 ? g : "(" + g + ")") + "·") + L(p)}); }
+      function norme(p, j){ var v = A[p][j]; if (v[0] === v[1]) return; var av = A[p].slice(); A[p] = A[p].map(function(z){ return div(z, v); }); ajoute({t:"n", i:p, p:p, j:j, av:av, v:v, op:L(p) + " ← " + L(p) + " ÷ " + (v[0] < 0 || v[1] !== 1 ? "(" + fs(v) + ")" : fs(v))}); }
+      for (j = 0; j < nc && r < n; j++){ for (i = r; i < n && A[i][j][0] === 0; i++); if (i === n) continue; piv.push([r, j]); if (i !== r){ tmp = A[i]; A[i] = A[r]; A[r] = tmp; ajoute({t:"s", i:r, p:i, j:j, op:L(r) + " ↔ " + L(i)}); } for (i = r + 1; i < n; i++) elim(i, r, j); r++; }
+      var bad = -1; for (i = 0; i < n; i++) if (nul(i) && A[i][nc][0] !== 0) bad = i;
+      if (bad < 0) for (f = piv.length - 1; f >= 0; f--){ norme(piv[f][0], piv[f][1]); for (i = piv[f][0] - 1; i >= 0; i--) elim(i, piv[f][0], piv[f][1]); }
+      var R = {pas:pas, n:n, nc:nc, rang:piv.length, bad:bad, A:A, sol:null}; if (bad < 0 && piv.length === nc) R.sol = piv.map(function(q){ return A[q[0]][nc]; });
+      R.txt = R.sol ? R.sol.map(function(v, q){ return NX[q] + " = " + fs(v); }) : null; if (bad < 0 && !R.sol){ var lib = [], P = piv.map(function(q){ return q[1]; }), tn = ["t", "s"]; for (j = 0; j < nc; j++) if (P.indexOf(j) < 0) lib.push(j); R.txt = []; for (j = 0; j < nc; j++){ i = P.indexOf(j); if (i < 0){ R.txt.push(NX[j] + " = " + tn[lib.indexOf(j)]); continue; } var s0 = A[i][nc], s = s0[0] === 0 ? "" : fs(s0); lib.forEach(function(l, w){ var v = A[i][l]; if (v[0] === 0) return; var g = Math.abs(v[0]) + (v[1] === 1 ? "" : "/" + v[1]), sg = v[0] > 0 ? "−" : "+"; s += s ? " " + sg + " " : sg === "−" ? "−" : ""; s += (g === "1" ? "" : g) + tn[w]; }); R.txt.push(NX[j] + " = " + (s || "0")); } } return R; }
+    function charge(v){ E = resout(SY[v].m); st.cle = v; st.i = 0; st.q = 1; st.vu = null; if (E.nc === 3){ var q = E.sol ? E.sol.map(vf) : SY[v].ce || [1, 1, 1]; st.ct = q; } }
+    charge("a2"); SY.r3.m = SY.l3.m;
+    function pose(v, i, q){ if (st.cle !== v){ ss.set(v); charge(v); } st.i = Math.min(i, E.pas.length - 1); st.q = q; }
+    /* démo : deux droites, trois plans, puis les deux cas particuliers */
+    function suite(t, v, d){ var n = E && st.cle === v ? E.pas.length - 1 : 0, i = Math.min(n, 1 + Math.floor(t / d)); pose(v, i, M.u(t - (i - 1) * d, 0.45, d - 0.55)); }
+    function acte(t){ st.hd = null;
+      if (t < 1.5){ pose("a2", 0, 1); st.hd = [["Où est la solution ?"], ["on remplace une ligne par une plus simple, sans la perdre", "on simplifie, sans perdre la solution"]]; }
+      else if (t < 9){ pose("a2", 0, 1); suite(t - 1.5, "a2", 2.5); }
+      else if (t < 11.2){ pose("a2", 9, 1); st.hd = [["x = ", {t:"2", c:CL[0]}, ", y = ", {t:"3", c:CL[1]}], ["les deux droites sont parallèles aux axes : on lit la solution", "droites parallèles aux axes : on lit"]]; }
+      else if (t < 12.7){ pose("a3", 0, 1); st.hd = [["Et avec trois plans ?"], ["une équation à trois inconnues est un plan"]]; }
+      else if (t < 20.7){ pose("a3", 0, 1); suite(t - 12.7, "a3", 2); }
+      else if (t < 23){ pose("a3", 9, 1); st.hd = [["x = ", {t:"1", c:CL[0]}, ", y = ", {t:"2", c:CL[1]}, ", z = ", {t:"3", c:CL[2]}], ["chaque plan est devenu parallèle à deux axes : on lit", "on lit la solution, plan par plan"]]; }
+      else if (t < 24.4){ pose("n2", 0, 1); st.hd = [["Et si ça bloque ?"], ["deux droites parallèles"]]; }
+      else if (t < 26.2){ pose("n2", 0, 1); suite(t - 24.4, "n2", 1.8); }
+      else if (t < 28){ pose("n2", 9, 1); st.hd = [["0 = −12 : ", {t:"aucune solution", c:M.RD}], ["une ligne impossible : le système est incompatible"]]; }
+      else if (t < 29.8){ pose("i2", 0, 1); suite(t - 28, "i2", 1.8); }
+      else { pose("i2", 9, 1); st.hd = [["0 = 0 : ", {t:"une infinité", c:M.GR}], ["la ligne 2 n’apporte rien : toute la droite est solution", "toute la droite est solution"]]; }
+      if (t > 11 && t < 23) st.az = 0.62 + 0.42 * Math.sin((t - 11) * 0.45); }
+    c.ptr(function(t, p){ var b = G.sc; if (!b) return; var hit = E.nc === 3 && M.inBox(p, b); if (t === "move") c.cv.style.cursor = hit ? "grab" : "default"; if (t === "down" && hit){ stop(); st.drag = p; } if (t === "up") st.drag = null; if (t === "drag" && st.drag){ st.az -= (p.x - st.drag.x) * 0.01; st.el = D.clamp(st.el + (p.y - st.drag.y) * 0.01, -1.4, 1.4); st.drag = p; k.redraw(); } });
+    function eqn(r){ var n = r.length - 1; return M.lin(r.slice(0, n).map(fs), NX, fs(r[n])); }
+    function render(ctx, W){
+      var ps = E.pas[st.i], pr = E.pas[Math.max(0, st.i - 1)], q = st.i ? st.q : 1, fin = st.i === E.pas.length - 1 && q >= 1, dk = D.dk(ctx), n = E.n, nc = E.nc, hd = st.hd, i, j, chg = st.i && q < 1, neuf = q >= 0.5, A = neuf ? ps.A : pr.A, qe = D.ease(D.clamp(q, 0, 1)), obj = nc === 2 ? "la droite " : "le plan ";
+      if (!hd){
+        if (!st.i) hd = [[nc === 2 ? "2 équations, 2 inconnues" : "3 équations, 3 inconnues"], ["la matrice augmentée contient tous les coefficients", "tout est dans la matrice augmentée"], {t:"départ", c:D.MUT}];
+        else if (fin && E.bad >= 0) hd = [["0 = " + fs(E.A[E.bad][nc]) + " : ", {t:"aucune solution", c:M.RD}], ["une ligne impossible : le système est incompatible"]];
+        else if (fin && E.sol) hd = [E.sol.reduce(function(a, v, w){ return a.concat([(w ? ", " : "") + NX[w] + " = ", {t:fs(v), c:CL[w]}]); }, []), [n + " pivots pour " + nc + " inconnues : une seule solution"], {t:"rang " + E.rang, c:M.GR}];
+        else if (fin) hd = [[{t:"Une infinité", c:M.GR}, " de solutions"], [E.txt.join(" ; ") + ", t réel" + (nc - E.rang > 1 ? " et s réel" : "")], {t:"rang " + E.rang, c:M.GR}];
+        else { var nl = ps.t === "e" && ps.A[ps.i].slice(0, nc).every(function(z){ return z[0] === 0; }), sm = ps.t === "s" ? ["pivot nul : on échange deux lignes, rien ne bouge", "pivot nul : on échange deux lignes"] : ps.t === "n" ? ["même " + (nc === 2 ? "droite" : "plan") + ", équation plus simple : le pivot vaut 1", "même " + (nc === 2 ? "droite" : "plan") + ", équation plus simple"] : nl ? [ps.A[ps.i][nc][0] === 0 ? "la ligne " + (ps.i + 1) + " s’efface : elle répétait les autres" : "la ligne " + (ps.i + 1) + " devient impossible"] : [obj + (ps.i + 1) + " pivote autour " + (nc === 2 ? "du point commun" : "d’une droite commune"), obj + (ps.i + 1) + " pivote"]; hd = [[ps.op], sm, {t:"étape " + st.i + "/" + (E.pas.length - 1), c:D.MUT}]; } }
+      var y0 = M.head(ctx, W, hd[0], hd[1], hd[2]);
+      /* ---- matrice augmentée, pivot encadré, équations ---- */
+      var rh = n === 2 ? 38 : 33, hm = n * rh + 70, xm = 24; D.card(ctx, 10, y0, W - 20, hm); var mw = nc === 2 ? Math.min(210, W * 0.44) : Math.min(240, W * 0.53), cw = (mw - 40) / (nc + 1), xc = xm + 38, X = function(w){ return xc + cw * (w + 0.5) + (w === nc ? 6 : 0); }, yT = y0 + 26, ex = xc + cw * (nc + 1) + 22;
+      for (j = 0; j < nc; j++) D.T(ctx, NX[j], X(j), y0 + 14, {s:14, w:800, c:D.MUT}); D.T(ctx, "=", X(nc) - cw * 0.5 - 3, y0 + 14, {s:14, w:800, c:D.MUT}); if (W >= 420) D.T(ctx, "équations", ex, y0 + 14, {s:13.5, w:700, c:D.MUT, a:"left"});
+      for (i = 0; i < n; i++){ var y = yT + rh * (i + 0.5), ch = st.i && (ps.i === i || ps.t === "s" && ps.p === i), al = ch && q < 1 ? D.clamp(Math.abs(q - 0.5) * 6, 0.05, 1) : 1; M.bande(ctx, xm - 6, y - rh / 2 + 2, W - 36, rh - 4, ch ? CL[i] : null, ch ? (dk ? 0.24 : 0.13) : null); D.T(ctx, "L_{" + (i + 1) + "}", xm + 4, y, {s:16, w:800, c:CL[i], a:"left"});
+        var nz = A[i].slice(0, nc).every(function(z){ return z[0] === 0; }); ctx.save(); ctx.globalAlpha *= al; for (j = 0; j <= nc; j++){ var s = fs(A[i][j]), z0 = A[i][j][0] === 0; M.txt(ctx, [s], X(j), y, 18, cw - 9, {c:nz ? (A[i][nc][0] === 0 ? D.MUT : M.RD) : z0 && j < nc ? D.MUT : D.INK}); }
+        M.txt(ctx, [eqn(A[i])], ex, y, W < 420 ? 15 : 17, W - 22 - ex, {a:"left", c:nz && A[i][nc][0] !== 0 ? M.RD : nz ? D.MUT : CL[i]}); ctx.restore(); }
+      var yB = yT + rh * n, x0 = xc - 3, x1 = X(nc) + cw / 2 + 3; D.line(ctx, [[x0 + 5, yT + 1], [x0, yT + 1], [x0, yB - 1], [x0 + 5, yB - 1]], D.INK, 2); D.line(ctx, [[x1 - 5, yT + 1], [x1, yT + 1], [x1, yB - 1], [x1 - 5, yB - 1]], D.INK, 2); D.line(ctx, [[X(nc) - cw / 2 - 3, yT + 3], [X(nc) - cw / 2 - 3, yB - 3]], D.MUT, 1.3, [4, 4]);
+      (ps.piv || []).forEach(function(z, w){ var cur = st.i && !fin && ps.t !== "d" && ps.j === z[1] && ps.p === z[0] || (ps.t === "s" && w === ps.piv.length - 1), px = X(z[1]), py = yT + rh * (z[0] + 0.5), bw = D.clamp(D.tw(ctx, fs(A[z[0]][z[1]]), 18, 800) + 12, 30, Math.max(cw - 2, 30)); ctx.save(); ctx.strokeStyle = cur ? M.AM : D.MUT; ctx.globalAlpha *= cur ? 1 : 0.55; ctx.lineWidth = cur ? 2.8 : 1.6; D.rr(ctx, px - bw / 2, py - rh / 2 + 4, bw, rh - 8, 6); ctx.stroke(); ctx.restore(); });
+      /* calcul écrit de la nouvelle ligne */
+      var yo = yB + 22, li = function(r){ return "[" + r.slice(0, nc).map(fs).join("  ") + " | " + fs(r[nc]) + "]"; }, Lt;
+      if (!st.i) Lt = [["but : des zéros sous les pivots, puis au-dessus", "but : des zéros autour des pivots"]]; else if (ps.t === "e"){ var g = fs(fr(Math.abs(ps.f[0]), ps.f[1])), sg = ps.f[0] < 0 ? " + " : " − "; Lt = [[li(ps.av), {t:sg + (g === "1" ? "" : (g.indexOf("/") > 0 ? "(" + g + ")" : g) + "·") + li(ps.A[ps.p]), c:CL[ps.p]}, " = ", neuf ? {t:li(ps.A[ps.i]), c:CL[ps.i]} : "?"]]; } else if (ps.t === "n") Lt = [[li(ps.av) + " ÷ " + (ps.v[0] < 0 || ps.v[1] !== 1 ? "(" + fs(ps.v) + ")" : fs(ps.v)) + " = ", neuf ? {t:li(ps.A[ps.i]), c:CL[ps.i]} : "?"]]; else Lt = [["le pivot doit être non nul : on prend la ligne " + (ps.p + 1), "pivot nul : on prend la ligne " + (ps.p + 1)]];
+      if (typeof Lt[0][0] === "string" && Lt[0].length === 2 && !st.i || ps.t === "s") M.txt(ctx, Lt[0], W / 2, yo, 15, W - 46, {c:D.MUT}); else { var qF = M.lay(ctx, Lt[0], 12.5).w > W - 44 ? [Lt[0].slice(-1)[0] === "?" ? "nouvelle ligne : ?" : "nouvelle ligne : ", neuf ? {t:li(ps.A[ps.i]), c:CL[ps.i]} : ""] : Lt[0]; M.F(ctx, qF, W / 2, yo, 16, {mw:W - 44}); }
+      /* ---- droites ou plans ---- */
+      var ys = y0 + hm + 8, hs = H - 10 - ys; D.card(ctx, 10, ys, W - 20, hs); G.sc = [10, ys, W - 10, ys + hs];
+      /* objets en cours de mouvement : combinaison (1 − q)·ancienne + q·nouvelle ; toutes ces droites passent par la solution */
+      function rang(i){ var B = ps.A[i].map(vf), P = pr.A[i].map(vf); if (!chg || ps.t === "n" || i !== ps.i) return ps.t === "s" && chg ? P : B; if (ps.t === "s") return P; return P.map(function(v, w){ return v + (B[w] - v) * qe; }); }
+      var O = []; for (i = 0; i < n; i++) O.push(rang(i)); var sol = E.sol ? E.sol.map(vf) : null, swap = ps.t === "s" && chg && !neuf; function coul(i){ return swap && i === ps.i ? CL[ps.p] : swap && i === ps.p ? CL[ps.i] : CL[i]; }
+      if (ps.t === "s" && !chg) O = ps.A.map(function(r){ return r.map(vf); }); else if (ps.t === "s"){ O = pr.A.map(function(r){ return r.map(vf); }); }
+      if (nc === 2){ var bx = SY[st.cle].b || [-3, 8, -1, 6], L = 42, R = W - 24, T = ys + 12, B = ys + hs - 26, u = Math.min((B - T) / (bx[3] - bx[2]), (R - L) / Math.min(bx[1] - bx[0], 9)), a = M.plane(ctx, {L:L, R:R, T:T, B:B, cx:(bx[0] + bx[1]) / 2, cy:(bx[2] + bx[3]) / 2, u:u, xl:"x", yl:"y"}); LB.start(a);
+        if (st.i && ps.t === "e") { var Pv = pr.A[ps.i].map(vf), F = M.dte(a, Pv[0], Pv[1], Pv[2]); if (F) M.clip(ctx, a, function(){ ctx.save(); ctx.globalAlpha *= 0.3; D.line(ctx, F, CL[ps.i], 2.4, [7, 6]); ctx.restore(); }); }
+        var conf = O.length === 2 && Math.abs(O[0][0] * O[1][1] - O[0][1] * O[1][0]) < 1e-9 && Math.abs(O[0][0] * O[1][2] - O[0][2] * O[1][0]) < 1e-9; O.forEach(function(o, i){ var F = M.dte(a, o[0], o[1], o[2]); if (!F || Math.abs(o[0]) + Math.abs(o[1]) < 1e-6) return; M.clip(ctx, a, function(){ ctx.save(); if (conf && i && chg) ctx.globalAlpha *= 1 - qe; D.line(ctx, F, coul(i), 4.5, conf && i ? [13, 13] : null); ctx.restore(); }); LB.seg(F[0][0], F[0][1], F[1][0], F[1][1], 1.5); });
+        if (sol){ var sx = a.X(sol[0]), sy = a.Y(sol[1]); if (fin) [[sx, a.Y(0)], [a.X(0), sy]].forEach(function(z){ M.dotline(ctx, sx, sy, z[0], z[1], D.INK, 1.5); }); M.dot(ctx, sx, sy, D.INK, 8); LB.disc(sx, sy, 10); LB.put(ctx, "s", fin ? "(" + fs(E.sol[0]) + " ; " + fs(E.sol[1]) + ")" : "solution ?", sx, sy, {s:17, g:0.5, r:15}); }
+        if (fin && E.bad < 0 && !sol && E.rang === 1){ var bA = E.A[0].map(vf), n2 = bA[0] * bA[0] + bA[1] * bA[1], xm0 = (a.x0 + a.x1) / 2, tt = 2.6 * Math.sin(st.T * 0.9), pt0 = [xm0 + tt * -bA[1] / Math.sqrt(n2), 0]; if (Math.abs(bA[1]) > 1e-9){ pt0[1] = (bA[2] - bA[0] * pt0[0]) / bA[1]; } else { pt0 = [bA[2] / bA[0], (a.y0 + a.y1) / 2 + tt]; } M.dot(ctx, a.X(pt0[0]), a.Y(pt0[1]), M.GR, 8); LB.disc(a.X(pt0[0]), a.Y(pt0[1]), 10); LB.put(ctx, "inf", "(" + E.txt.map(function(z){ return z.slice(4); }).join(" ; ") + ")", a.X(pt0[0]), a.Y(pt0[1]), {s:17, c:M.GR, g:0.9, r:14}); }
+        O.forEach(function(o, i){ var F = M.dte(a, o[0], o[1], o[2]); if (!F || conf && i || Math.abs(o[0]) + Math.abs(o[1]) < 1e-6) return; var w = Math.abs(F[1][0] - F[0][0]) > Math.abs(F[1][1] - F[0][1]) ? (sol && Math.abs(a.ix(F[0][0] + (F[1][0] - F[0][0]) * 0.86) - sol[0]) < 1 ? 0.14 : 0.86) : 0.12; if (F[1][1] > F[0][1] && Math.abs(F[1][0] - F[0][0]) <= Math.abs(F[1][1] - F[0][1])) w = 0.12; LB.put(ctx, "L" + i, "L_{" + ((swap ? (i === ps.i ? ps.p : i === ps.p ? ps.i : i) : i) + 1) + "}", F[0][0] + (F[1][0] - F[0][0]) * w, F[0][1] + (F[1][1] - F[0][1]) * w, {s:17, c:coul(i), g:Math.PI / 2, r:7}); }); }
+      else { /* trois plans dans un cube centré sur la solution, vus en perspective parallèle ; chaque plan est découpé par les autres, les morceaux sont dessinés du fond vers l'avant */
+        var h = 3, ct = st.ct, r = Math.min((hs - 36) / 2 / (h * 1.5), (W - 60) / 2 / (h * 1.5)), cx = W / 2, cy = ys + hs / 2 + 4, ca = Math.cos(st.az), sa = Math.sin(st.az), ce = Math.cos(st.el), se = Math.sin(st.el);
+        function pj(v){ var x = v[0] - ct[0], y = v[1] - ct[1], z = v[2] - ct[2], X = x * ca - y * sa, Y = x * sa + y * ca; return [cx + X * r, cy - (z * ce + Y * se) * r, Y * ce - z * se]; }
+        var lo = ct.map(function(v){ return v - h; }), hi = ct.map(function(v){ return v + h; }), CO = [], q1, q2, q3; for (q1 = 0; q1 < 8; q1++) CO.push([q1 & 1 ? hi[0] : lo[0], q1 & 2 ? hi[1] : lo[1], q1 & 4 ? hi[2] : lo[2]]);
+        var AR = []; for (q1 = 0; q1 < 8; q1++) for (q2 = 0; q2 < 3; q2++) if (!(q1 & 1 << q2)) AR.push([q1, q1 | 1 << q2, q2]);
+        var ar = D.rgba(dk ? "#8a97aa" : "#5f6b7a", 0.5); AR.forEach(function(e){ var a = pj(CO[e[0]]), b = pj(CO[e[1]]); D.line(ctx, [a, b], ar, 1.1); });
+        function coupe(o){ var P = []; AR.forEach(function(e){ var a = CO[e[0]], b = CO[e[1]], fa = o[0] * a[0] + o[1] * a[1] + o[2] * a[2] - o[3], fb = o[0] * b[0] + o[1] * b[1] + o[2] * b[2] - o[3]; if (fa * fb > 0 || fa === fb) return; var t = fa / (fa - fb), p = [0, 1, 2].map(function(w){ return a[w] + (b[w] - a[w]) * t; }); if (P.every(function(z){ return Math.abs(z[0] - p[0]) + Math.abs(z[1] - p[1]) + Math.abs(z[2] - p[2]) > 1e-6; })) P.push(p); }); if (P.length < 3) return []; var m = [0, 1, 2].map(function(w){ return P.reduce(function(s, z){ return s + z[w]; }, 0) / P.length; }), N = Math.hypot(o[0], o[1], o[2]), nn = [o[0] / N, o[1] / N, o[2] / N], e1 = [P[0][0] - m[0], P[0][1] - m[1], P[0][2] - m[2]], l = Math.hypot(e1[0], e1[1], e1[2]); e1 = e1.map(function(v){ return v / l; }); var e2 = [nn[1] * e1[2] - nn[2] * e1[1], nn[2] * e1[0] - nn[0] * e1[2], nn[0] * e1[1] - nn[1] * e1[0]]; function an(z){ var d = [z[0] - m[0], z[1] - m[1], z[2] - m[2]]; return Math.atan2(d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2], d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2]); } return P.sort(function(a, b){ return an(a) - an(b); }); }
+        function tranche(P, o){ var a = [], b = [], F = P.map(function(z){ return o[0] * z[0] + o[1] * z[1] + o[2] * z[2] - o[3]; }), i; for (i = 0; i < P.length; i++){ var w = (i + 1) % P.length, fa = F[i], fb = F[w]; if (fa >= -1e-7) a.push(P[i]); if (fa <= 1e-7) b.push(P[i]); if (fa > 1e-7 && fb < -1e-7 || fa < -1e-7 && fb > 1e-7){ var t = fa / (fa - fb), p = [0, 1, 2].map(function(v){ return P[i][v] + (P[w][v] - P[i][v]) * t; }); a.push(p); b.push(p); } } return [a, b].filter(function(z){ return z.length > 2; }); }
+        var MO = [], VV = O.map(function(o){ return Math.hypot(o[0], o[1], o[2]) > 1e-6; }), IR = []; O.forEach(function(o, i){ if (!VV[i]) return; var P = coupe(o), L = P.length ? [P] : []; O.forEach(function(p, w){ if (w === i || !VV[w]) return; var M2 = []; L.forEach(function(z){ M2 = M2.concat(tranche(z, p)); }); L = M2; }); var nm = Math.hypot(o[0], o[1], o[2]), lu = Math.abs((o[0] * 0.35 + o[1] * -0.45 + o[2] * 0.82) / nm), dbl = false; O.forEach(function(p, w){ if (w < i && VV[w] && Math.abs(Math.abs(o[0] * p[0] + o[1] * p[1] + o[2] * p[2]) / nm / Math.hypot(p[0], p[1], p[2]) - 1) < 1e-9 && Math.abs(o[3] / nm * Math.sign(o[0] * p[0] + o[1] * p[1] + o[2] * p[2]) - p[3] / Math.hypot(p[0], p[1], p[2])) < 1e-9) dbl = true; });
+          var nuls = chg && ps.i === i && ps.A[i].slice(0, 3).every(function(z){ return z[0] === 0; }), al = nuls ? 1 - qe : 1; if (dbl) al *= 0.35; L.forEach(function(z){ var Q = z.map(pj); MO.push({Q:Q, d:Q.reduce(function(s, v){ return s + v[2]; }, 0) / Q.length + (dbl ? -0.01 : 0), c:coul(i), lu:lu, al:al}); }); if (P.length) IR.push([P.map(pj), coul(i), al]); });
+        MO.sort(function(a, b){ return b.d - a.d; }); MO.forEach(function(m){ ctx.save(); ctx.globalAlpha *= m.al * (dk ? 0.62 : 0.6); var b = dk ? D.nhex(m.c) : m.c; D.raw(ctx, function(){ M.poly(ctx, m.Q, D.shade(b, dk ? -0.25 + 0.2 * m.lu : 0.62 - 0.42 * m.lu)); }); ctx.restore(); }); IR.forEach(function(z){ ctx.save(); ctx.globalAlpha *= z[2]; M.poly(ctx, z[0], null, z[1], 2); ctx.restore(); });
+        /* droites communes à deux plans */
+        G.mz = null; LB.start({L:16, R:W - 16, T:ys + 6, B:ys + hs - 6}); IR.forEach(function(z){ LB.line(z[0].concat([z[0][0]]), 0.8); }); for (q1 = 0; q1 < n; q1++) for (q2 = q1 + 1; q2 < n; q2++){ if (!VV[q1] || !VV[q2]) continue; var a1 = O[q1], b1 = O[q2], v = [a1[1] * b1[2] - a1[2] * b1[1], a1[2] * b1[0] - a1[0] * b1[2], a1[0] * b1[1] - a1[1] * b1[0]], v2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; if (v2 < 1e-9) continue; var p0 = [0, 1, 2].map(function(w){ var f = function(x){ return [x[1] * v[2] - x[2] * v[1], x[2] * v[0] - x[0] * v[2], x[0] * v[1] - x[1] * v[0]]; }; return (a1[3] * f(b1)[w] - b1[3] * f(a1)[w]) / v2; }), t0 = -1e9, t1 = 1e9; for (q3 = 0; q3 < 3; q3++){ if (Math.abs(v[q3]) < 1e-9){ if (p0[q3] < lo[q3] - 1e-9 || p0[q3] > hi[q3] + 1e-9) t1 = -1e9; continue; } var ta = (lo[q3] - p0[q3]) / v[q3], tb = (hi[q3] - p0[q3]) / v[q3]; t0 = Math.max(t0, Math.min(ta, tb)); t1 = Math.min(t1, Math.max(ta, tb)); } if (t1 <= t0) continue; var e0 = pj([0, 1, 2].map(function(w){ return p0[w] + v[w] * t0; })), e1 = pj([0, 1, 2].map(function(w){ return p0[w] + v[w] * t1; })), com = E.bad < 0 && !sol; D.line(ctx, [e0, e1], com && (fin || VV.filter(Boolean).length > 1) ? D.INK : D.rgba(dk ? "#e8eef8" : "#13233a", 0.55), com ? 4 : 1.8, com ? null : [6, 4]); LB.seg(e0[0], e0[1], e1[0], e1[1]); if (com && fin && E.rang === 2){ var fz = 0.5 + 0.36 * Math.sin(st.T * 0.9), mz = [e0[0] + (e1[0] - e0[0]) * fz, e0[1] + (e1[1] - e0[1]) * fz]; G.mz = mz; } }
+        /* axes gradués sur trois arêtes du cube */
+        AR.forEach(function(e){ var a = pj(CO[e[0]]), b = pj(CO[e[1]]); LB.seg(a[0], a[1], b[0], b[1], 0.4); });
+        for (j = 0; j < 3; j++){ var best = null; AR.forEach(function(e){ if (e[2] !== j) return; var a = pj(CO[e[0]]), b = pj(CO[e[1]]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, s = j === 2 ? -mx : my + (j ? 0.01 * mx : 0); if (!best || s > best.s) best = {s:s, e:e, a:a, b:b}; }); var base = CO[best.e[0]], out = [(best.a[0] + best.b[0]) / 2 - cx, (best.a[1] + best.b[1]) / 2 - cy], ol = Math.hypot(out[0], out[1]) || 1; out = [out[0] / ol, out[1] / ol]; var ec = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]) / (2 * h), ps2 = Math.max(1, Math.ceil(13 / Math.max(1, ec))); for (var g1 = Math.ceil(lo[j] + 0.4); g1 <= hi[j] - 0.4; g1++){ var pt = base.slice(); pt[j] = g1; var pp = pj(pt), sel = fin && sol && Math.abs(sol[j] - g1) < 1e-9; D.line(ctx, [[pp[0], pp[1]], [pp[0] + out[0] * 5, pp[1] + out[1] * 5]], D.MUT, 1.3); if (!sel){ if ((g1 - ct[j]) % ps2 === 0 && !(fin && sol && Math.abs(sol[j] - g1) * ec < 21)) D.T(ctx, (g1 < 0 ? "−" : "") + Math.abs(g1), pp[0] + out[0] * 14, pp[1] + out[1] * 14, {s:13, w:600, c:D.MUT}); } else { D.raw(ctx, function(){ ctx.fillStyle = dk ? D.nhex(CL[j]) : CL[j]; ctx.beginPath(); ctx.arc(pp[0] + out[0] * 14, pp[1] + out[1] * 14, 10, 0, 7); ctx.fill(); }); D.T(ctx, (g1 < 0 ? "−" : "") + Math.abs(g1), pp[0] + out[0] * 14, pp[1] + out[1] * 14, {s:14, w:800, c:dk ? "#0d1421" : "#ffffff", raw:true}); } }
+          var en = [pj([0, 1, 2].map(function(w){ return w === j ? hi[j] : base[w]; }))][0]; var sn = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]) || 1, up = CO[best.e[1]][j] > CO[best.e[0]][j] ? 1 : -1; D.T(ctx, NX[j], en[0] + out[0] * 14 + up * 8 * (best.b[0] - best.a[0]) / sn, en[1] + out[1] * 14 + up * 8 * (best.b[1] - best.a[1]) / sn, {s:16, w:800, c:CL[j]}); }
+        if (G.mz){ M.dot(ctx, G.mz[0], G.mz[1], M.GR, 8); LB.disc(G.mz[0], G.mz[1], 10); LB.put(ctx, "inf3", "(" + E.txt.map(function(z){ return z.slice(4); }).join(" ; ") + ")", G.mz[0], G.mz[1], {s:15.5, c:M.GR, g:0.9, r:15, tag:1}); }
+        if (sol){ var pS = pj(sol); M.dot(ctx, pS[0], pS[1], D.INK, 8); LB.disc(pS[0], pS[1], 10); LB.put(ctx, "s3", fin ? "(" + E.sol.map(fs).join(" ; ") + ")" : "solution ?", pS[0], pS[1], {s:16, g:0.9, r:16, tag:1}); }
       }
-      ctx.strokeStyle = C.grey; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x0 + 3 * cw + 2, y0 + 2); ctx.lineTo(x0 + 3 * cw + 2, y0 + n * rh - 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-      /* texte de l'étape + journal */
-      var tx = narrow ? 16 : x0 + mw + 62, ty = narrow ? y0 + n * rh + 30 : 34, maxw = W - tx - 14;
-      D.label(c, "Étape " + step + " / " + (G.steps.length - 1), tx, ty, {color:C.blue, align:"left", base:"top"});
-      function wrap(txt, x, y, size, col, lh, w){ var words = txt.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").split(" "), line = "", yy = y; ctx.save(); ctx.font = "700 " + size + "px Mulish, system-ui"; words.forEach(function(wd){ var t = line ? line + " " + wd : wd; if (ctx.measureText(t).width > w && line){ D.text(c, line, x, yy, {size:size, color:col, align:"left", base:"top"}); yy += lh; line = wd; } else line = t; }); if (line){ D.text(c, line, x, yy, {size:size, color:col, align:"left", base:"top"}); yy += lh; } ctx.restore(); return yy; }
-      var yy = wrap(st.text, tx, ty + 28, 13.5, C.ink, 19, maxw) + 8;
-      var from = Math.max(1, step - 3);
-      for (var q = step - 1; q >= from && yy < H - 26; q--){ yy = wrap("Étape " + q + " : " + G.steps[q].text, tx, yy, 11.5, "#8a95a3", 15, maxw) + 3; }
-      /* progression */
-      var N = G.steps.length, pw = Math.min(18, (W - 40) / N); for (q = 0; q < N; q++){ ctx.fillStyle = q <= step ? C.blue : "#d5dbe4"; D.rrect(c, 16 + q * (pw + 3), H - 14, pw, 5, 2.5); ctx.fill(); }
-      if (st.res) nt.set(st.res.text, st.res.kind === "none" ? "bad" : st.res.kind === "inf" ? "warn" : "ok"); else nt.set("Rang provisoire : continue les étapes pour atteindre la forme réduite.", "ok");
-    });
+      ro.set(0, st.i + " / " + (E.pas.length - 1)); ro.set(1, String((ps.piv || []).length)); ro.set(2, fin ? (E.bad >= 0 ? "aucune" : E.txt.join(" ; ")) : "?");
+      note(fin ? (E.bad >= 0 ? "Le membre de gauche est nul, celui de droite vaut " + fs(E.A[E.bad][nc]) + " : aucune valeur des inconnues ne convient." : E.sol ? "Rang " + E.rang + " = nombre d'inconnues. Vérifie en remplaçant dans les équations de départ." : "Rang " + E.rang + " < " + nc + " inconnues : il reste " + (nc - E.rang) + " paramètre" + (nc - E.rang > 1 ? "s" : "") + " libre" + (nc - E.rang > 1 ? "s" : "") + ".") : ps.t === "e" ? "Un point qui vérifie les deux anciennes lignes vérifie aussi la nouvelle, et inversement : l'ensemble des solutions ne change pas." : ps.t === "n" ? "Diviser une équation par un nombre non nul ne change pas " + (nc === 2 ? "la droite" : "le plan") + " qu'elle décrit." : ps.t === "s" ? "Échanger deux lignes, c'est écrire les mêmes équations dans un autre ordre." : "Avance pas à pas : à chaque étape, une seule ligne change.", fin && E.bad >= 0 ? "warn" : fin ? "ok" : "");
+    }
+    function paint(){ c.go(render); } k.draw(paint);
+    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt; demo.step(dt); if (!demo.on){ if (st.q < 1) st.q = Math.min(1, st.q + dt / 1.3); if (st.auto > 0){ st.auto += dt; if (st.auto > 2.1 || st.i === 0){ if (st.i < E.pas.length - 1){ st.i++; st.q = 0; st.auto = 0.01; } else st.auto = 0; } } } paint(); }).play();
   }
 });
+})();
 
 /* ---------- 3. déterminant et volume ---------- */
 SFA.sim({
@@ -376,51 +729,78 @@ SFA.sim({
   }
 });
 
-/* ---------- 5. inverse et résolution Ax = b ---------- */
+(function(){
+"use strict";
+var M = window.MC69, D = M.D;
+/* ---------- 5. inverse et résolution Ax = b (refonte vague 7, 28/12/2026) : A déforme le plan, A⁻¹ le remet en place et ramène b sur x ; si det A = 0, le plan s'écrase et rien ne revient ---------- */
 SFA.sim({
   id:"um-c08-inverse-resolution", ch:"c08", titre:"Inverse d'une matrice : défaire la transformation pour résoudre Ax = b", tag:"Déterminant et inverse",
-  resume:"Déplace x à gauche : b = Ax apparaît à droite. Déplace b : l'inverse retrouve x. Quand det = 0, la grille s'écrase et l'inverse n'existe plus.",
-  but:"Règle la matrice A = [a b ; c d]. À gauche (espace de départ) glisse le point bleu x ; à droite (espace d'arrivée) on voit b = Ax sur la grille déformée. Glisse aussi le point rouge b pour résoudre Ax = b : x = A⁻¹b. Amène det vers 0 : la grille s'aplatit sur une droite.",
-  aRetenir:"A⁻¹ = (1/det)·[d −b ; −c a] pour une 2 × 2, et Ax = b ⇒ x = A⁻¹b. A est inversible ⇔ det A ≠ 0 ⇔ la transformation est bijective. L'aire est multipliée par |det A|.",
-  piege:"A⁻¹ n'est pas la matrice des inverses des coefficients : [a b ; c d]⁻¹ ≠ [1/a 1/b ; 1/c 1/d].",
+  resume:"A déforme tout le plan. Pour trouver quel point arrive en b, on remet le plan en place : b revient sur x = A⁻¹b. Si det A = 0, le plan s'écrase sur une droite et on ne peut plus revenir.",
+  but:"Applique A, puis A⁻¹, ou fais avancer la déformation à la main avec le curseur. Glisse le point : au départ c'est x, à l'arrivée c'est b = Ax. Choisis ensuite une matrice de déterminant nul : plusieurs points tombent au même endroit, et l'inverse n'existe plus.",
+  aRetenir:"A est inversible ⇔ det A ≠ 0. Alors Ax = b a une seule solution, x = A⁻¹b. Pour A = [[a ; b] ; [c ; d]] : A⁻¹ = (1/det A)·[[d ; −b] ; [−c ; a]], avec det A = ad − bc. L'aire de toute figure est multipliée par |det A|.",
+  piege:"A⁻¹ ne s'obtient pas en inversant chaque coefficient. Et si det A = 0, Ax = b n'a pas « x = b/0 » : il a soit aucune solution, soit une infinité.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.52}), PL, PR, X = {x:1, y:1}, Bv = {x:3, y:4}, cur = 0, D = S.draw;
-    U.autoRatio(c, 0.55, 1.45, 440);
-    var TG = [[4, 3], [-3, 2], [5, -2], [-2, -4]], ti = 0;
-    var sa = k.slider("a", -3, 3, 0.1, 2, "", function(){ sync(); }), sb = k.slider("b", -3, 3, 0.1, 1, "", function(){ sync(); }), sc = k.slider("c", -3, 3, 0.1, 1, "", function(){ sync(); }), sd = k.slider("d", -3, 3, 0.1, 3, "", function(){ sync(); });
-    var df = k.toggle("Défi : amène b sur la cible ◎ (en glissant x ou b)", false);
-    k.button("Nouvelle cible", function(){ ti = (ti + 1) % TG.length; df.set(true); });
-    var ro = k.readouts(["det A", "A⁻¹", "x", "b = Ax"]); var nt = k.note("", "ok");
-    function sync(){ Bv.x = sa.value * X.x + sb.value * X.y; Bv.y = sc.value * X.x + sd.value * X.y; }
-    function inv(){ var det = sa.value * sd.value - sb.value * sc.value; return Math.abs(det) < 0.02 ? null : [[sd.value / det, -sb.value / det], [-sc.value / det, sa.value / det]]; }
-    sync();
-    function layout(){ var W = c.W, H = c.H, st = W < 440, gap = 8;
-      if (st){ var h = (H - gap) / 2; PL = U.Pane(c, 0, 0, W, h, 5, 5, {xl:"x₁", yl:"x₂", step:1}); PR = U.Pane(c, 0, h + gap, W, h, 9, 9, {xl:"b₁", yl:"b₂", step:3}); }
-      else { var w = (W - gap) / 2; PL = U.Pane(c, 0, 0, w, H, 5, 5, {xl:"x₁", yl:"x₂", step:1}); PR = U.Pane(c, w + gap, 0, w, H, 9, 9, {xl:"b₁", yl:"b₂", step:3}); } }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, a = sa.value, b = sb.value, cc = sc.value, d = sd.value, det = a * d - b * cc, g;
-      layout();
-      PL.clip(); for (g = -6; g <= 6; g++){ ctx.lineWidth = 1; ctx.strokeStyle = g === 0 ? "#8a95a3" : "rgba(31,75,158,.22)"; ctx.beginPath(); ctx.moveTo(PL.X(g), PL.Y(-6)); ctx.lineTo(PL.X(g), PL.Y(6)); ctx.stroke(); ctx.strokeStyle = g === 0 ? "#8a95a3" : "rgba(192,50,29,.2)"; ctx.beginPath(); ctx.moveTo(PL.X(-6), PL.Y(g)); ctx.lineTo(PL.X(6), PL.Y(g)); ctx.stroke(); } PL.unclip();
-      PR.clip(); for (g = -12; g <= 12; g++){ ctx.lineWidth = 1; ctx.strokeStyle = "rgba(31,75,158,.4)"; ctx.beginPath(); ctx.moveTo(PR.X(a * g + b * -12), PR.Y(cc * g + d * -12)); ctx.lineTo(PR.X(a * g + b * 12), PR.Y(cc * g + d * 12)); ctx.stroke(); ctx.strokeStyle = "rgba(192,50,29,.35)"; ctx.beginPath(); ctx.moveTo(PR.X(a * -12 + b * g), PR.Y(cc * -12 + d * g)); ctx.lineTo(PR.X(a * 12 + b * g), PR.Y(cc * 12 + d * g)); ctx.stroke(); }
-      ctx.fillStyle = "rgba(244,197,66,.28)"; ctx.beginPath(); ctx.moveTo(PR.X(0), PR.Y(0)); ctx.lineTo(PR.X(a), PR.Y(cc)); ctx.lineTo(PR.X(a + b), PR.Y(cc + d)); ctx.lineTo(PR.X(b), PR.Y(d)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(194,106,12,.8)"; ctx.lineWidth = 1.6; ctx.stroke();
-      U.vec(c, PR, 0, 0, a, cc, C.blue, 2.6, ""); U.vec(c, PR, 0, 0, b, d, C.red, 2.6, ""); PR.unclip();
-      PL.clip(); ctx.fillStyle = "rgba(244,197,66,.3)"; ctx.fillRect(PL.X(0), PL.Y(1), PL.k, PL.k); U.vec(c, PL, 0, 0, 1, 0, C.blue, 2.4, ""); U.vec(c, PL, 0, 0, 0, 1, C.red, 2.4, ""); PL.unclip();
-      var Ai = inv(), hit = false, T = TG[ti];
-      if (df.value){ var tx = PR.X(T[0]), ty = PR.Y(T[1]); hit = Math.hypot(Bv.x - T[0], Bv.y - T[1]) < 0.3; ctx.save(); ctx.strokeStyle = hit ? C.green : C.amber; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(tx, ty, 11, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(tx, ty, 4, 0, 7); ctx.stroke(); ctx.restore();
-        if (Ai && hit){ var sx = Ai[0][0] * T[0] + Ai[0][1] * T[1], sy = Ai[1][0] * T[0] + Ai[1][1] * T[1]; ctx.save(); PL.clip(); ctx.strokeStyle = C.green; ctx.setLineDash([4, 3]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(PL.X(sx), PL.Y(sy), 10, 0, 7); ctx.stroke(); PL.unclip(); ctx.restore(); } }
-      U.pt(c, PL, X.x, X.y, C.blue, "x", 7, 13, -13); U.pt(c, PR, Bv.x, Bv.y, C.red, "b", 7, 13, -13);
-      D.label(c, "Départ : x", PL.bx + 8, PL.by + 8, {color:C.blue, align:"left", base:"top"}); D.label(c, "Arrivée : b = Ax", PR.bx + 8, PR.by + 8, {color:C.red, align:"left", base:"top"});
-      D.label(c, "aire du carré = " + fx(Math.abs(det), 2), PR.bx + PR.bw - 8, PR.by + PR.bh - 22, {color:C.amber, align:"right", base:"top", size:11});
-      ro.set(0, fx(det, 3)); ro.set(1, Ai ? ms(Ai, 3) : "n'existe pas"); ro.set(2, "(" + fx(X.x, 2) + " ; " + fx(X.y, 2) + ")"); ro.set(3, "(" + fx(Bv.x, 2) + " ; " + fx(Bv.y, 2) + ")");
-      if (df.value) nt.set(hit ? (Ai ? "Cible atteinte : x = A⁻¹·(" + T[0] + " ; " + T[1] + ") = (" + fx(Ai[0][0] * T[0] + Ai[0][1] * T[1], 2) + " ; " + fx(Ai[1][0] * T[0] + Ai[1][1] * T[1], 2) + "), c'est le cercle vert à gauche." : "Cible atteinte, mais A n'est pas inversible : plusieurs x conviennent.") : Ai ? "Cible " + "(" + T[0] + " ; " + T[1] + ") : glisse x (ou b) jusqu'à ◎. Un seul x convient, car A est inversible." : "det ≈ 0 : la grille est écrasée, la cible n'est atteignable que si elle est sur la droite image.", hit ? "ok" : "warn");
-      else nt.set(Ai ? "A est inversible : l'aire du carré unité devient |det| = " + fx(Math.abs(det), 2) + ". Pour chaque b il y a exactement un x." : "det ≈ 0 : la grille est écrasée sur une droite (ou un point). A n'est pas inversible : certains b n'ont aucun antécédent, d'autres en ont une infinité.", Ai ? "ok" : "warn");
-    });
-    c.pointer(function(t, p){
-      if (t === "down"){ cur = 0; var dl = Math.hypot(PL.X(X.x) - p.x, PL.Y(X.y) - p.y), dr = Math.hypot(PR.X(Bv.x) - p.x, PR.Y(Bv.y) - p.y); if (dl < 26 && dl <= dr) cur = 1; else if (dr < 26) cur = 2; }
-      else if (t === "drag" && cur){ if (cur === 1){ X.x = Math.max(-5, Math.min(5, Math.round(PL.ix(p.x) * 4) / 4)); X.y = Math.max(-5, Math.min(5, Math.round(PL.iy(p.y) * 4) / 4)); sync(); } else { var Ai = inv(); if (Ai){ var bx = Math.max(-9, Math.min(9, PR.ix(p.x))), by = Math.max(-9, Math.min(9, PR.iy(p.y))); X.x = Math.max(-5, Math.min(5, Ai[0][0] * bx + Ai[0][1] * by)); X.y = Math.max(-5, Math.min(5, Ai[1][0] * bx + Ai[1][1] * by)); sync(); } } k.redraw(); }
-      else if (t === "up") cur = 0; });
-    c.cv.style.touchAction = "none";
+    var H = 620, c = M.stage(k, H), st = {T:0, hd:null, drag:null, dir:0, tri:0, but:null, essai:0, x:[2, 1], v:null, no:0}, G = {}, tick = M.clock(), LB = M.placer(), CX = M.BL, CB = M.RD, AR = "#d9a300";
+    var EXO = {def:[2, 1, 1, 3], cis:[1, 1, 0, 1], rot:[0, -1, 1, 0], neg:[1, 2, 2, 1], nul:[2, 1, 2, 1], nu2:[1, 2, 0.5, 1]};
+    var se = k.select("Matrice A", [["def", "[[2 ; 1] ; [1 ; 3]], det = 5"], ["cis", "cisaillement, det = 1"], ["rot", "quart de tour, det = 1"], ["neg", "avec retournement, det = −3"], ["nul", "[[2 ; 1] ; [2 ; 1]], det = 0"], ["nu2", "[[1 ; 2] ; [0,5 ; 1]], det = 0"], ["l", "autre : règle a, b, c, d"]], "def", function(v){ stop(); if (EXO[v]) pose(EXO[v]); s0(); });
+    var sA = [["a", 2], ["b", 1], ["c", 1], ["d", 3]].map(function(q){ return k.slider(q[0], -3, 3, 0.5, q[1], "", function(){ stop(); nom(); }); });
+    var ss = k.slider("Déformation : 0 = départ, 1 = après A", 0, 1, 0.01, 0, "", function(){ stop(); });
+    k.button("Appliquer A", function(){ stop(); ss.set(0); st.dir = 1; }, true); k.button("Appliquer A⁻¹", function(){ stop(); ss.set(1); if (Math.abs(det()) < 1e-9){ st.no = 0.01; } else st.dir = -1; });
+    var demo = M.demo(k, [{d:30, f:acte}], function(){ st.dir = 0; st.but = null; });
+    k.button("Défi : vise b", function(){ stop(); var L = [[4, 3], [-3, 1], [5, 0], [-1, 2], [-2, -6]]; st.ib = ((st.ib == null ? -1 : st.ib) + 1) % L.length; pose(EXO.def); se.set("def"); st.but = L[st.ib]; st.x = [1, 1]; st.essai = 0; ss.set(0); });
+    var ro = k.readouts(["det A", "A<sup>−1</sup>", "x", "b = Ax"]), note = M.note(k);
+    function stop(){ st.dir = 0; st.no = 0; if (demo.on){ demo.stop(); st.hd = null; st.tri = 0; } if (st.but && st.essai) st.essai = 0; }
+    function s0(){ st.but = null; ss.set(0); st.dir = 1; }
+    function val(){ return sA.map(function(s){ return s.value; }); } function pose(m){ m.forEach(function(v, i){ sA[i].set(v); }); } function det(){ var m = val(); return m[0] * m[3] - m[1] * m[2]; }
+    function nom(){ var m = val(), f = "l"; Object.keys(EXO).forEach(function(q){ if (EXO[q].every(function(v, i){ return v === m[i]; })) f = q; }); se.set(f); st.but = null; }
+    /* matrice intermédiaire : pour det > 0, rotation progressive puis étirement (décomposition polaire) ; sinon, passage en ligne droite */
+    function inter(m, s){ var d = m[0] * m[3] - m[1] * m[2]; if (d > 1e-9){ var t = Math.atan2(m[2] - m[1], m[0] + m[3]), C = Math.cos(t), Z = Math.sin(t), p = [C * m[0] + Z * m[2], C * m[1] + Z * m[3], -Z * m[0] + C * m[2], -Z * m[1] + C * m[3]], q = [1 + s * (p[0] - 1), s * p[1], s * p[2], 1 + s * (p[3] - 1)]; C = Math.cos(t * s); Z = Math.sin(t * s); return [C * q[0] - Z * q[2], C * q[1] - Z * q[3], Z * q[0] + C * q[2], Z * q[1] + C * q[3]]; } return [1 + s * (m[0] - 1), s * m[1], s * m[2], 1 + s * (m[3] - 1)]; }
+    function app(m, p){ return [m[0] * p[0] + m[1] * p[1], m[2] * p[0] + m[3] * p[1]]; }
+    var NOYAU = [[0, 5], [1, 3], [2, 1], [3, -1]];
+    function acte(t){ st.x = [2, 1]; st.tri = 0; st.but = null; st.cache = false; st.eq = 0;
+      if (t < 17.6){ se.set("def"); pose(EXO.def); ss.set(t < 5 ? M.e(t, 0.2, 3) : t < 12.6 ? 1 - M.e(t, 5.6, 8.2) : M.e(t, 12.8, 14.8)); st.cache = t < 8.2; st.eq = t < 5 ? 0 : t < 8.6 ? 1 : 2;
+        st.hd = t < 5 ? [["Quel point arrive en ", {t:"b", c:CB}, " ?"], ["A déforme tout le plan ; on ne connaît que b = (5 ; 5)", "on ne connaît que b = (5 ; 5)"]] : t < 8.4 ? [["On remet le plan en place"], ["A⁻¹ défait ce que A a fait, et ramène b"], {t:"A⁻¹", c:CX}] : t < 12.6 ? [["x = A⁻¹b = ", {t:"(2 ; 1)", c:CX}], ["la seule solution de Ax = b"], null] : t < 15 ? [["Vérifions : on applique A"], ["le point (2 ; 1) repart avec tout le plan"]] : [["A·", {t:"(2 ; 1)", c:CX}, " = ", {t:"(5 ; 5)", c:CB}], ["le carré d’aire 1 est devenu un parallélogramme d’aire 5", "aires multipliées par |det A| = 5"], {t:"det A = 5", c:M.AM}]; }
+      else { se.set("nul"); pose(EXO.nul); st.tri = 1; ss.set(M.e(t, 19.4, 22)); st.eq = t < 25.2 ? 0 : 2; st.no = t > 25.2 && t < 27.4 ? t - 25.2 : 0;
+        st.hd = t < 19.4 ? [["Et si ", {t:"det A = 0", c:M.AM}, " ?"], ["autre matrice, quatre points de départ"]] : t < 22.2 ? [["Le plan ", {t:"s’écrase", c:M.AM}], ["tout le plan arrive sur une seule droite"]] : t < 25.2 ? [["Tous en ", {t:"(5 ; 5)", c:CB}, " !"], ["quatre départs différents, une seule arrivée"]] : [[{t:"Pas de retour", c:M.RD}, " possible"], ["d’où venait (5 ; 5) ? on ne peut plus le savoir : A⁻¹ n’existe pas", "A⁻¹ n’existe pas"], {t:"det A = 0", c:M.AM}]; } }
+    c.ptr(function(t, p){ var A = G.A; if (!A) return; var hit = G.p && M.near(p, G.p[0], G.p[1], 30); if (t === "move") c.cv.style.cursor = hit ? "grab" : "default"; if (t === "down" && hit){ stop(); st.drag = true; } if (t === "up") st.drag = null;
+      if (t === "drag" && st.drag){ var m = inter(val(), ss.value), d = m[0] * m[3] - m[1] * m[2], x = A.ix(p.x), y = A.iy(p.y), q; if (Math.abs(d) < 0.02){ var n = m[0] * m[0] + m[2] * m[2]; if (n < 1e-6) return; q = [(m[0] * x + m[2] * y - (m[0] * m[1] + m[2] * m[3]) * st.x[1]) / n, st.x[1]]; } else q = [(m[3] * x - m[1] * y) / d, (m[0] * y - m[2] * x) / d]; var e = ss.value > 0.5 && Math.abs(det()) > 1e-9 ? 4 : 2; st.x = [D.clamp(Math.round(q[0] * e) / e, -5, 5), D.clamp(Math.round(q[1] * e) / e, -5, 5)]; k.redraw(); } });
+    function render(ctx, W){
+      var m = val(), s = ss.value, d = m[0] * m[3] - m[1] * m[2], nul = Math.abs(d) < 1e-9, N = inter(m, s), dk = D.dk(ctx), hd = st.hd, x = st.x, b = app(m, x), P = app(N, x), i, j, ds = N[0] * N[3] - N[1] * N[2], bt = st.but, sx = "(" + M.n(x[0], 2) + " ; " + M.n(x[1], 2) + ")", sb = "(" + M.n(b[0], 2) + " ; " + M.n(b[1], 2) + ")", rgz = m.every(function(v){ return v === 0; });
+      if (!hd){
+        if (bt) hd = st.essai === 2 ? (Math.hypot(b[0] - bt[0], b[1] - bt[1]) < 0.02 ? [[{t:"Réussi : ", c:M.GR}, "x = " + sx], ["A envoie x exactement en b = (" + M.n(bt[0], 1) + " ; " + M.n(bt[1], 1) + ")"], {t:"x = A⁻¹b", c:M.GR}] : [["Manqué : arrivée en " + sb], ["il fallait b = (" + M.n(bt[0], 1) + " ; " + M.n(bt[1], 1) + ") : déplace x et recommence"], {t:"essaie encore", c:M.AM}]) : [["Défi : place x, puis applique A"], ["A doit envoyer x en b = (" + M.n(bt[0], 1) + " ; " + M.n(bt[1], 1) + ")"], {t:"b = ◎", c:CB}];
+        else if (st.no) hd = [[{t:"Pas de retour", c:M.RD}, " possible"], ["le plan est écrasé : A⁻¹ n’existe pas"], {t:"det A = 0", c:M.AM}];
+        else if (s < 0.005) hd = [["Au départ : x = ", {t:sx, c:CX}], ["applique A pour voir où il arrive"], {t:"det A = " + M.n(d, 2), c:M.AM}];
+        else if (s > 0.995) hd = [["b = Ax = ", {t:sb, c:CB}], nul ? [rgz ? "tout le plan tombe sur 0" : "det A = 0 : tout le plan arrive sur une droite"] : ["le carré d’aire 1 a maintenant l’aire |det A| = " + M.n(Math.abs(d), 2), "aires multipliées par " + M.n(Math.abs(d), 2)], {t:"det A = " + M.n(d, 2), c:M.AM}];
+        else hd = [[st.dir < 0 ? "A⁻¹ remet le plan en place" : "A déforme tout le plan"], ["les droites restent des droites, l’origine ne bouge pas", "l’origine ne bouge pas"]]; }
+      var y0 = M.head(ctx, W, hd[0], hd[1], hd[2] || null), yb = 448; D.card(ctx, 10, y0, W - 20, yb - y0);
+      var L = 40, R = W - 22, T = y0 + 12, B = yb - 26, pts = [[0, 0], [1, 1], x, b, [m[0], m[2]], [m[1], m[3]], [m[0] + m[1], m[2] + m[3]]]; for (i = 1; i < 6; i++) pts.push(app(inter(m, i / 6), x)); if (bt) pts.push([5.5, 4], [-3, -6]); if (demo.on) pts = [[-1.4, -1.6], [5.6, 5.4]]; var mm = [0, 0, 0, 0]; pts.forEach(function(q){ mm = [Math.min(mm[0], q[0]), Math.min(mm[1], q[1]), Math.max(mm[2], q[0]), Math.max(mm[3], q[1])]; });
+      var v = M.vue(st, {cx:(mm[0] + mm[2]) / 2, cy:(mm[1] + mm[3]) / 2, u:D.clamp(Math.min((B - T) / (mm[3] - mm[1] + 1.4), (R - L) / (mm[2] - mm[0] + 1.6)), 8, 52)}, st.dt, !!st.drag), A = G.A = M.plane(ctx, {L:L, R:R, T:T, B:B, cx:v.cx, cy:v.cy, u:v.u}); LB.start(A);
+      function pj(q){ var z = app(N, q); return [A.X(z[0]), A.Y(z[1])]; }
+      /* le plan : un damier qui se déforme */
+      var K = 8, c1 = dk ? "rgba(106,168,255,.30)" : "rgba(31,75,158,.17)", c2 = dk ? "rgba(106,168,255,.10)" : "rgba(31,75,158,.05)"; M.clip(ctx, A, function(){ D.raw(ctx, function(){ for (i = -K; i < K; i++) for (j = -K; j < K; j++) M.poly(ctx, [pj([i, j]), pj([i + 1, j]), pj([i + 1, j + 1]), pj([i, j + 1])], (i + j) % 2 ? c1 : c2); ctx.strokeStyle = dk ? "rgba(106,168,255,.55)" : "rgba(31,75,158,.42)"; ctx.lineWidth = 1.1; ctx.beginPath(); for (i = -K; i <= K; i++){ var e = pj([i, -K]), f = pj([i, K]); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); e = pj([-K, i]); f = pj([K, i]); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); } ctx.stroke(); });
+        M.poly(ctx, [pj([0, 0]), pj([1, 0]), pj([1, 1]), pj([0, 1])], "rgba(244,197,66,.62)", M.AM, 2.2); });
+      var O = pj([0, 0]), E1 = pj([1, 0]), E2 = pj([0, 1]); M.clip(ctx, A, function(){ M.vec(ctx, O[0], O[1], E1[0], E1[1], D.INK, 3, 10); M.vec(ctx, O[0], O[1], E2[0], E2[1], D.INK, 3, 10); }); LB.seg(O[0], O[1], E1[0], E1[1]); LB.seg(O[0], O[1], E2[0], E2[1]);
+      /* image écrasée : toute la droite */
+      if (nul && s > 0.995 && !rgz){ var dv = Math.abs(m[0]) + Math.abs(m[2]) > 0 ? [m[0], m[2]] : [m[1], m[3]], F = M.dte(A, dv[1], -dv[0], 0); if (F){ D.line(ctx, F, M.AM, 5); LB.seg(F[0][0], F[0][1], F[1][0], F[1][1], 1.5); M.txt(ctx, [""], 0, 0, 13, 10); } }
+      if (bt){ var bx = A.X(bt[0]), by = A.Y(bt[1]); M.ring(ctx, bx, by, 13, CB, 2.6); M.dot(ctx, bx, by, CB, 4); LB.disc(bx, by, 14); LB.put(ctx, "but", "b", bx, by, {s:18, c:CB, g:0.7, r:16}); }
+      /* points */
+      G.p = null; if (st.tri){ NOYAU.forEach(function(q, w){ var z = pj(q), al = 1; if (z[0] < L || z[0] > R || z[1] < T || z[1] > B) return; if (s > 0.02) M.clip(ctx, A, function(){ D.line(ctx, [[A.X(q[0]), A.Y(q[1])], z], D.rgba(dk ? "#6aa8ff" : CX, 0.45), 1.6, [4, 4]); }); if (s > 0.02) M.ring(ctx, A.X(q[0]), A.Y(q[1]), 6, CX, 1.8, [3, 3]); LB.disc(z[0], z[1], 9); }); NOYAU.forEach(function(q, w){ var z = pj(q); M.dot(ctx, z[0], z[1], s > 0.995 ? CB : CX, 8); if (s < 0.4) LB.put(ctx, "k" + w, "(" + M.n(q[0], 0) + " ; " + M.n(q[1], 0) + ")", A.X(q[0]), A.Y(q[1]), {s:15, c:CX, g:0.3, r:12}); }); if (s > 0.995) LB.put(ctx, "kb", "(5 ; 5)", A.X(5), A.Y(5), {s:17, c:CB, g:-0.9, r:14}); }
+      else { var Q = [A.X(P[0]), A.Y(P[1])], X0 = [A.X(x[0]), A.Y(x[1])], B0 = [A.X(b[0]), A.Y(b[1])], cx = s < 0.005 ? CX : s > 0.995 ? CB : M.VI, tr = [], cache = demo.on && st.cache, secret = bt && st.essai !== 2; if ((!cache || st.eq) && !secret){ for (i = 0; i <= 30; i++){ var z = app(inter(m, i / 30), x); if (cache && i / 30 < s) continue; tr.push([A.X(z[0]), A.Y(z[1])]); } M.clip(ctx, A, function(){ D.line(ctx, tr, cx, 1.8, [5, 5]); }); LB.line(tr, 0.8); }
+        if (cache && s < 0.97 && !st.eq){ /* au premier passage, seul b est connu */ M.dot(ctx, B0[0], B0[1], CB, 8); LB.disc(B0[0], B0[1], 10); LB.put(ctx, "b", "b", B0[0], B0[1], {s:19, c:CB, g:0.7, r:12}); }
+        else { if (s > 0.02 && !cache && M.dans(A, X0[0], X0[1])) M.ring(ctx, X0[0], X0[1], 7, CX, 2, [3, 3]); if (s < 0.98 && !secret && M.dans(A, B0[0], B0[1])) M.ring(ctx, B0[0], B0[1], 7, CB, 2, [3, 3]); LB.disc(X0[0], X0[1], 9); LB.disc(B0[0], B0[1], 9); if (demo.on) M.dot(ctx, Q[0], Q[1], cx, 8); else M.grabIn(ctx, A, Q[0], Q[1], cx, st.T, "2"); G.p = Q; if (demo.on) LB.disc(Q[0], Q[1], 11); else LB.grab(Q[0], Q[1], "2");
+          if (!cache && (s < 0.05 || Math.hypot(Q[0] - X0[0], Q[1] - X0[1]) > 40)) LB.put(ctx, "x", s < 0.005 ? "x = " + sx : "x", X0[0], X0[1], {s:18, c:CX, g:-0.6, r:15}); if (!bt && (s > 0.95 || Math.hypot(Q[0] - B0[0], Q[1] - B0[1]) > 40)) LB.put(ctx, "b", s > 0.995 ? "b = " + sb : "b", B0[0], B0[1], {s:18, c:CB, g:0.7, r:15}); } }
+      if (st.no && st.no < 2.2){ var no = Math.min(1, st.no * 2); ctx.save(); ctx.globalAlpha *= no * 0.9; M.mark(ctx, R - 28, B - 28, 17, false); ctx.restore(); }
+      /* ---- le calcul matriciel ---- */
+      var yc = yb + 8, hc = H - 10 - yc; D.card(ctx, 10, yc, W - 20, hc); var tri0 = !!st.tri, fz = 17, ya = yc + hc * 0.27, yi = yc + hc * 0.74, n1 = function(q){ return M.n(q, 2); }, mA = {m:[[n1(m[0]), n1(m[1])], [n1(m[2]), n1(m[3])]]}, vx = {m:[[n1(x[0])], [n1(x[1])]], c:CX}, vb = {m:[[n1(b[0])], [n1(b[1])]], c:CB}, cach = bt && st.essai !== 2, eq = demo.on ? st.eq : 2, on1 = demo.on ? !tri0 && (eq === 0 || eq === 2 && s > 0.02) || tri0 && eq === 0 : s > 0.5, tri = tri0; M.bande(ctx, 16, yc + 6, W - 32, hc / 2 - 9, on1 ? CB : null); M.bande(ctx, 16, yc + hc / 2 + 3, W - 32, hc / 2 - 9, nul && eq >= 1 ? M.RD : !on1 && !nul ? CX : null);
+      if (tri) M.FA(ctx, [["A = ", mA, "   det A = 2·1 − 1·2 = ", {t:"0", c:M.AM}], ["A = ", mA, "  det A = ", {t:"0", c:M.AM}]], W / 2, ya, fz, {mw:W - 50}); else if (cach) M.FA(ctx, [["Ax = ", mA, " ", vx, " = ", {m:[["?"], ["?"]], c:CB}]], W / 2, ya, fz, {mw:W - 50}); else M.FA(ctx, eq < 2 && demo.on ? [["Ax = b :  ", mA, " ", {m:[["?"], ["?"]], c:CX}, " = ", vb]] : [["Ax = b :  ", mA, " ", vx, " = ", vb], [mA, " ", vx, " = ", vb]], W / 2, ya, fz, {mw:W - 50});
+      var iD = {m:[[n1(m[3]), n1(-m[1])], [n1(-m[2]), n1(m[0])]]}, ds2 = M.n(d, 2), pre = [{n:["1"], d:[ds2]}, " "]; if (d === 1) pre = [];
+      if (nul && eq >= 1) M.FA(ctx, [[{t:"A⁻¹ = ", c:M.RD}, {n:["1"], d:["0"], c:M.RD}, " … : ", {t:"impossible, A⁻¹ n’existe pas", c:M.RD}], [{t:"1/0 : A⁻¹ n’existe pas", c:M.RD}]], W / 2, yi, fz, {mw:W - 50}); else if (cach) { D.T(ctx, "x = A⁻¹b", 30, yi, {s:16, w:800, c:D.MUT, a:"left"}); M.vide(ctx, 122, yi, W * 0.45, 12); } else if (eq < 1) { D.T(ctx, tri ? "A⁻¹ = ?" : "x = A⁻¹b", 30, yi, {s:16, w:800, c:D.MUT, a:"left"}); M.vide(ctx, 122, yi, W * 0.45, 12); } else M.FA(ctx, [["x = A⁻¹b = "].concat(pre, [iD, " ", vb, " = ", eq < 2 ? "?" : vx]), ["x = "].concat(pre, [iD, " ", vb, " = ", eq < 2 ? "?" : vx])], W / 2, yi, fz, {mw:W - 50});
+      ro.set(0, ds2); ro.set(1, cach ? "?" : nul ? "n’existe pas" : function(){ var I = [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d], ex = I.every(function(z){ return M.ex(z, 3); }); return (ex ? "" : "≈ ") + "[[" + M.n(I[0], 3) + " ; " + M.n(I[1], 3) + "] ; [" + M.n(I[2], 3) + " ; " + M.n(I[3], 3) + "]]"; }()); ro.set(2, demo.on && st.cache ? "?" : tri ? "plusieurs" : sx); ro.set(3, cach ? "?" : tri ? "(5 ; 5)" : sb);
+      note(nul ? "det A = 0 : les deux colonnes de A sont " + (rgz ? "nulles" : "alignées") + ". " + (rgz ? "Tout le plan tombe sur l'origine." : "Un b situé hors de la droite image n'a aucun antécédent ; un b sur cette droite en a une infinité.") : (d < 0 ? "det A < 0 : le plan est aussi retourné, comme vu dans un miroir. " : "") + "Chaque b a exactement un antécédent : x = A⁻¹b. A⁻¹ multiplie les aires par 1/|det A| = " + (M.ex(1 / Math.abs(d), 3) ? "" : "environ ") + M.n(1 / Math.abs(d), 3) + ".", nul ? "warn" : "");
+    }
+    function paint(){ c.go(render); } k.draw(paint);
+    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt; demo.step(dt); if (!demo.on){ if (st.no){ st.no += dt; if (st.no > 4) st.no = 0; } if (st.dir){ st.av = (st.av == null || Math.abs(D.ease(st.av) - ss.value) > 0.02 ? (st.dir > 0 ? 0 : 1) : st.av) + st.dir * dt / 2.2; st.av = D.clamp(st.av, 0, 1); ss.set(D.ease(st.av)); if (st.av === (st.dir > 0 ? 1 : 0)){ if (st.but && st.dir > 0) st.essai = 2; st.dir = 0; st.av = null; } } } paint(); }).play();
   }
 });
-
+})();
 })();

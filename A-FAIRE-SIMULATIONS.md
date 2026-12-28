@@ -3,16 +3,15 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (28/12/2026, 16 h 40)
+## REPRENDRE ICI (28/12/2026, 19 h)
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 40 en ligne sur 45. Total refait : 162.
-- **À finir** : CH (ch. 10, 5 : version 2 jugée « prête » pour 3, deux retouches à faire sur estérification et carbonyles) ; maths BA1 : MA (ch. 1-2, 7) et MB (ch. 3-5, 7) :
-  version 1 relue, remarques dans `/home/claude/vague7/<lot>/REMARQUES-v1.md`, version 2 à faire ; MD (ch. 11, 4) : version 2 en relecture ; MC (ch. 6, 8, 9 : 8) en écriture.
-  Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : les 45 du cours sont en ligne. Total refait : 167.
+- **À finir** : maths BA1 : MD (ch. 11, 4) prêt à publier ; MA (ch. 1-2, 7) et MB (ch. 3-5, 7) : version 2 relue, finitions ; MC (ch. 6, 8, 9 : 8) : version 2 en cours
+  (remarques dans `/home/claude/vague7/<lot>/REMARQUES-*.md`). Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
 - **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7`
-  (à ne jamais fusionner dans `main` ; à supprimer quand la chimie BA1 sera en ligne).
+  (à ne jamais fusionner dans `main` ; à supprimer quand les maths BA1 seront en ligne).
 
 ## 1. Décisions d'Enzo en attente (ne rien changer avant sa réponse)
 
@@ -310,3 +309,13 @@ Le plus récent est en haut de chaque section.
 - **Vidéos à refaire** si elles montrent ces cinq simulations. À l'ouverture : exploration sur propène + H₂O/H⁺ (avant : propène + HBr) ; indice d'iode sur l'huile d'olive, 82,7 ;
   Br₂, HBr + peroxydes et H₂ ont quitté la première simulation pour l'exploration ; stéréochimie : parts exactes (plus de tirage au hasard) ; hydrogénation : cyclohexa-1,4-diène retiré.
 - **Théorie du chapitre 9** : charges δ+ et Br⁺ en bleu, δ− et Br⁻ en rouge (convention du cours) ; chaîne oléique dessinée cis. Exercices : « Données de l'énoncé » → « Données ».
+
+### 28/12, 19 h : chimie BA1, chapitre 10 en ligne (fin des « à refaire » du cours)
+- **En ligne : lot CH (5)** : uc-c10-alcools-reactivite, uc-c10-acidite-carboxylique, uc-c10-esterification-equilibre, uc-c10-reactivite-carbonyles, uc-c10-liaison-peptidique.
+  Trois versions, 2 commentateurs, relecteur scientifique, vérificateur : 3 « publiables », 2 refusées (acidité et peptide : lecture bloquée après un curseur), corrigées ensuite
+  par le chef et retestées à 360 et 538 px. `test_sims` : cours entier, 140 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces cinq simulations. Seul réglage par défaut changé : alcools avec CrO₃/H₂SO₄ (avant : PCC), donc l'éthanol va jusqu'à l'acide éthanoïque.
+  À l'ouverture : acidité sur la molécule qui cède H⁺ (la courbe de pH vient à 21 s) ; estérification sur le mécanisme, puis le graphe selon le temps ;
+  carbonyles : profil d'énergie au lieu des barres ; peptide : condensation Gly + Ala, puis rotation autour de C–N.
+- **Théorie et exercices du chapitre 10** : M(H₂O) = 18,02 ; pKa 4,05 (3-chlorobutanoïque) et 2,86 (2-chlorobutanoïque) ; SN1, SN2 et E2 précisés pour les alcools.
+- Petits défauts notés : saponification : le graphe reste « selon le temps » ; quelques dipeptides (Asp-Ala, Ser-Val…) où un C est caché un instant ; `qcm-plus.js` l. 140-142 : 18,015.

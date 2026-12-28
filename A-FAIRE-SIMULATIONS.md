@@ -3,14 +3,14 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (28/12/2026, 13 h 40)
+## REPRENDRE ICI (28/12/2026, 15 h)
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 30 en ligne sur 45. Total refait : 152.
-- **À finir** : CE (ch. 7 + cryoscopie, 5, finitions puis vérificateur) ; CG (ch. 9, 5, version 1 relue, version 2 à faire) ; CH (ch. 10, 5, en écriture).
-  Puis 17 anciennes pages `chimie/<id>/`, maths BA1 (26), statistique (11), biologie (9).
-- **Code sauvegardé sur GitHub** : branches `v7-unif-CE`, `v7-unif-CG` ; sources et outils dans `sauvegarde-v7`
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 35 en ligne sur 45. Total refait : 157.
+- **À finir** : CG (ch. 9, 5, version 2 en cours) ; CH (ch. 10, 5, version 2 en cours) ; maths BA1 : MA (ch. 1-2, 7), MB (ch. 3-5, 7) et MD (ch. 11, 4) en écriture,
+  MC (ch. 6, 8, 9 : 8 simulations) à lancer. Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
+- **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7`
   (à ne jamais fusionner dans `main` ; à supprimer quand la chimie BA1 sera en ligne).
 
 ## 1. Décisions d'Enzo en attente (ne rien changer avant sa réponse)
@@ -288,3 +288,14 @@ Le plus récent est en haut de chaque section.
 - **Théorie, exercices et QCM du chapitre 8** : RT/F = 26,71 mV à 310 K partout, donc −78,2, −73,6 et +66,6 mV (avant : −78,1, −73,5 et +66,5 ; ces réponses restent acceptées).
 - Petits défauts notés : quelques messages de moins d'une seconde (dosage, équilibrage) ; orange de Na⁺ peu contrasté ; pile à 360 px : une concentration perd son unité ;
   page du QCM du chapitre 8 : le titre passe sur la formule de l'image d'en-tête (ancien).
+
+### 28/12, 15 h : chimie BA1, chapitre 7 et cryoscopie en ligne
+- **En ligne : lot CE (5)** : uc-c07-vitesses-initiales, uc-c07-arrhenius-lineaire, uc-c07-pharmacocinetique, uc-c07-michaelis-menten, uc-L08-cryoscopie. Trois versions,
+  2 commentateurs, relecteur scientifique, vérificateur : 4 « publiables », 1 refusée (pharmacocinétique : trop de billes dans le corps pour la concentration affichée),
+  corrigée ensuite par le chef et revue sur captures : les billes déjà éliminées sont creuses. `test_sims` : cours entier, 140 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces cinq simulations. Réglages changés : vitesses initiales : réactions I à IV (avant : A à D), autres concentrations et autres k ;
+  Arrhenius : T₂ = 323 K (avant : 310), T de 275 à 365 K, catalyseur −15 kJ/mol (avant : −30) ; pharmacocinétique : 750 u et 60 L (avant : 500 mg et 40 L ; même courbe,
+  médicament imaginaire) ; Michaelis : V_max avant K_m ; cryoscopie : départ à +3 °C, molalité limitée à 1 mol/kg (benzène) et 0,45 (acide acétique).
+- **Théorie du chapitre 7** (l. 25-30) : courbe et rapports de vitesse accordés à la simulation d'Arrhenius.
+- Petits défauts notés : Michaelis : le point cache l'indice de V_max entre 21 et 29 mmol/L avec un petit K_m ; pharmacocinétique : message en retard quand t½ = 24 h et τ = 8 h ;
+  théorie du chapitre 7 à 420 px : deux textes coupés à droite (ancien).

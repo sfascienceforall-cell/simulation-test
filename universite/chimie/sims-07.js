@@ -570,7 +570,7 @@ SFA.sim({
       /* pente, puis Ea : les nombres écrits redonnent le résultat écrit */
       var sl = -E(b) * 1000 / R, dL = lnk(TT[hot], b) - lnk(TT[cold], b), dT = 1 / TT[hot] - 1 / TT[cold], n = X.fit(function(q){ var v = Math.abs(X.rd(sl, q)) * R; return Math.round(v / 1000) === E(b) && X.sci(v, 3) === X.sci(E(b) * 1000, 3); }, 3, 6), nl = X.fit(function(q){ return !same && X.rd(X.rd(dL, q) / X.rd(dT, q), n) === X.rd(sl, n); }, 3, 7), mw = W - 48, fs = mob ? 14 : 15.5, LL = [null, null];
       if (same) LL[0] = {a:[[["Deux points confondus : il faut deux températures", D.MUT]], [["il faut deux températures différentes", D.MUT]]]};
-      else { var pq = X.sg(dL, nl) + " ÷ (" + X.sci(dT, nl) + ") = ", pf = [X.sci(sl, n) + " K", CL], ej = X.sci(-sl, n) + " × 8,314 = "; if (pe) LL[0] = {a:[[["pente = Δ(ln k) ÷ Δ(1/T) = " + pq], pf], [["pente = " + pq], pf], [[pq], pf]]}; if (fin) LL[1] = {a:[[["E_{a} = " + ej + X.sci(E(b) * 1000, 3) + " J/mol = "], [E(b) + " kJ/mol", CL]], [["E_{a} = " + ej], [X.sci(E(b) * 1000, 3) + " J/mol", CL]]]}; if (!pe) LL[0] = {a:[[["ln k = ln A − (E_{a}/R) × 1/T : pente = −E_{a}/R", D.MUT]], [["pente = −E_{a}/R", D.MUT]]]}; }
+      else { var pq = X.sg(dL, nl) + " ÷ (" + X.sci(dT, nl) + ") = ", pf = [X.sci(sl, n) + " K", CL], ej = X.sci(-sl, n) + " × 8,314 = "; if (pe) LL[0] = {mi:12, a:[[["pente = Δ(ln k) ÷ Δ(1/T) = " + pq], pf], [["pente = " + pq], pf], [[pq], pf]]}; if (fin) LL[1] = {a:[[["E_{a} = " + ej + X.sci(E(b) * 1000, 3) + " J/mol = "], [E(b) + " kJ/mol", CL]], [["E_{a} = " + ej], [X.sci(E(b) * 1000, 3) + " J/mol", CL]]]}; if (!pe) LL[0] = {a:[[["ln k = ln A − (E_{a}/R) × 1/T : pente = −E_{a}/R", D.MUT]], [["pente = −E_{a}/R", D.MUT]]]}; }
       X.lines(ctx, LL, 24, gy + gh - 36, 22, mw, fs);
       /* ---- lectures ---- */
       function rs(v){ return X.htm(X.sg(v, 3)) + " s<sup>−1</sup>"; }
@@ -581,7 +581,7 @@ SFA.sim({
     k.draw(render);
     var T0 = 0.35, TC = 11.4;
     k.loop(function(){ var dt = tick(); st.T += dt;
-      if (demo.on){ st.t += dt; if (st.t > 23.6){ st.t = 0; st.F = true; } var t = st.t; ea.set(60); la.set(10); t1.set(298); t2.set(323); if (t < TC){ cat.set(false); st.avant = false; st.r = Math.max(0, t - T0); } else { st.avant = t < TC + 1.5; st.chute = X.u(t, TC + 0.3, TC + 1.4); cat.set(!st.avant); st.r = Math.max(0, t - TC - 1.5); } }
+      if (demo.on){ if (!st.t) st.F = true; st.t += dt; if (st.t > 23.6){ st.t = 0; st.F = true; } var t = st.t; ea.set(60); la.set(10); t1.set(298); t2.set(323); if (t < TC){ cat.set(false); st.avant = false; st.r = Math.max(0, t - T0); } else { st.avant = t < TC + 1.5; st.chute = X.u(t, TC + 0.3, TC + 1.4); cat.set(!st.avant); st.r = Math.max(0, t - TC - 1.5); } }
       else if (!st.drag) st.r += dt;
       render(); }).play();
   }
@@ -694,8 +694,8 @@ SFA.sim({
       D.line(ctx, [[gx - 5, yc], [gx + gw + 5, yc]], BL, 2.6);
       var tx = gx + gw + (sm ? 8 : 12), fz = sm ? 12 : mob ? 13 : 15, mw = W - 18 - tx, a1 = Math.max(gT + 7, Math.min((gT + yh) / 2, yh - 9)), a3 = Math.min(gB - 6, Math.max((yl + gB) / 2, yl + 9)), a2 = (yh + yl) / 2; if (a2 - a1 < 17) a2 = a1 + 17; if (a3 - a2 < 17) a3 = a2 + 17; a3 = Math.min(gB - 6, a3); a2 = Math.min(a2, a3 - 17); a1 = Math.min(a1, a2 - 17);
       [["toxique", a1, RE, 2], ["efficace", a2, GR, 1], [mw < 74 ? "faible" : "trop faible", a3, AM, 0]].forEach(function(q){ var on = et === q[3] && (n || inj > 0.6); D.T(ctx, q[0], tx, q[1], {s:X.fit2(ctx, q[0], mw, fz), w:on ? 800 : 600, c:on ? q[2] : D.MUT, a:"left"}); });
-      var fb = mob ? 13 : 14, qt = "● = " + X.th(q0) + " u de X", qx = Math.min(gx - 4, W - 24 - D.tw(ctx, qt, fb, 700)); D.T(ctx, qt, qx, sy + sh - 14, {s:fb, w:700, c:BL, a:"left"});
-      var et2 = " t_{½} = " + X.fx(th.value, th.value % 1 ? 1 : 0) + " h"; D.T(ctx, X.pick(ctx, ["élimination :" + et2, "élim. :" + et2], fb, 700, qx - lx - 10), lx, sy + sh - 14, {s:fb, w:700, c:D.MUT, a:"left"});
+      var fb = mob ? 13 : 14, qt = "● = " + X.th(q0) + " u de X", qx = Math.min(gx - 4, W - 24 - D.tw(ctx, qt, fb, 700)); D.T(ctx, qt, qx, sy + sh - 12, {s:fb, w:700, c:BL, a:"left"});
+      var et2 = " t_{½} = " + X.fx(th.value, th.value % 1 ? 1 : 0) + " h"; D.T(ctx, X.pick(ctx, ["élimination :" + et2, "élim. :" + et2], fb, 700, qx - lx - 10), lx, sy + sh - 12, {s:fb, w:700, c:D.MUT, a:"left"});
       /* ---- courbe C(t) ---- */
       var gy = sy + sh + 8, gh = H - gy - 10, AV = ["X imaginaire, u = unité arbitraire : calcul, pas un conseil médical"]; if (D.tw(ctx, AV[0], 14, 600) > W - 44) AV = ["X imaginaire, u = unité arbitraire :", "calcul, pas un conseil médical"]; var na = AV.length, yl2 = gy + gh - 20 - 17 * na; D.card(ctx, 10, gy, W - 20, gh);
       AV.forEach(function(t, j){ D.T(ctx, t, 24, gy + gh - 13 - 17 * (na - 1 - j), {s:14, w:600, c:D.MUT, a:"left"}); }); D.line(ctx, [[24, gy + gh - 7 - 17 * na], [W - 24, gy + gh - 7 - 17 * na]], dk ? "rgba(150,180,230,.22)" : "rgba(19,35,58,.12)", 1);
@@ -819,7 +819,7 @@ SFA.sim({
         if (e.A) tri(ctx, e.x + Rr * 0.93, e.y + Rr * 0.22, rs * 0.9);
         /* substrat qui arrive, produit qui repart */
         if (e.tb < 0.5){ u = 1 - e.tb / 0.5; var p0 = e.sl != null ? wp(e.sl) : [w0[0] + Rr * 0.12, w0[1] - 3], ap = e.sl != null ? 1 : Math.min(1, u * 3), Q = u < 0.76 ? [D.lerp(p0[0], w0[0], D.ease(u / 0.76)), D.lerp(p0[1], w0[1], D.ease(u / 0.76))] : [D.lerp(w0[0], sx, (u - 0.76) / 0.24), D.lerp(w0[1], sY, (u - 0.76) / 0.24)]; hexa(ctx, Q[0], Q[1], rs, CS, ap); }
-        if (sort){ u = tx / 1.05; var uo = 1 - Math.pow(1 - u, 2.6); hexa(ctx, sx - Rr * 0.8 * uo, sY - Rr * 1.22 * uo, rs, (e.S ? e.A : e.Ar) ? CS : CP, 1 - Math.pow(u, 3)); } });
+        if (sort){ u = tx / 1.05; var uo = 1 - Math.pow(1 - u, 2.6); hexa(ctx, sx - Rr * 0.8 * uo, sY - Rr * 1.22 * uo, rs, (e.S ? e.A : e.Ar) ? CS : CP, (1 - Math.pow(u, 3)) * (e.I ? D.clamp(1 - e.ti / 0.25, 0, 1) : 1)); } });
       /* légende */
       var ly = sy + sh - 16, lx = 24, fz = mob ? 12.5 : 14, LS = I0 ? [["enzyme", "substrat S", "produit P", "inhibiteur I"], ["enzyme", "S", "P", "inhibiteur I"], ["enz.", "S", "P", "inhib. I"]] : [["enzyme", "substrat S", "produit P"]], tw = 0, LG = null;
       LS.some(function(g){ LG = g; tw = g.reduce(function(m, q){ return m + D.tw(ctx, q, fz, 700) + 20; }, 0); return tw + 9 * (g.length - 1) <= W - 50; });   /* libellés complets s’ils tiennent à la largeur mesurée */
@@ -867,7 +867,7 @@ SFA.sim({
       else if (t < 27){ x = 30; m = ["Non compétitif : I se fixe ailleurs et bloque", "Non compétitif : I se fixe ailleurs"]; }
       else { x = 2; m = ["En double inverse : des droites"]; }
       s.set(x); st.msg = m; }
-    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt; if (demo.on){ st.t += dt; if (st.t > TD){ st.t = 0; st.F0 = true; } drive(st.t); } else { st.km = 1; st.sat = 1; } render(); st.dt = 0; }).play();
+    k.loop(function(){ var dt = tick(); st.dt = Math.min(dt, 0.1); st.T += dt; if (demo.on){ if (!st.t) st.F0 = true; st.t += dt; if (st.t > TD){ st.t = 0; st.F0 = true; } drive(st.t); } else { st.km = 1; st.sat = 1; } render(); st.dt = 0; }).play();
   }
 });
 

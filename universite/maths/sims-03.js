@@ -150,7 +150,7 @@ window.MB35 = window.MB35 || (function(){
     c.go = function(fn){ var q = s(), ctx = c.ctx; c.clear(); ctx.save(); ctx.scale(q, q); D.bg(ctx, c.W / q, H, 24); fn(ctx, c.W / q, H); ctx.restore(); };
     c.ptr = function(fn){ c.pointer(function(t, p){ var q = s(); fn(t, {x:p.x / q, y:p.y / q}); }); }; return c; };
   /* bandeau du haut : grande réponse (formule), phrase, pastille ; renvoie le y suivant. big ou {alt:[…]} de la plus longue à la plus courte */
-  M.head = function(ctx, W, big, small, chip, o){ o = o || {}; var hh = 74, fr = (big && big.alt ? big.alt[0] : big).some(function(z){ return z && z.n; }), s0 = fr ? 22 : W < 420 ? 23 : 27, cs = W < 420 ? 12.5 : 13.5, cw = chip ? D.tagW(ctx, chip.t, {s:cs}) + 10 : 0, B = big && big.alt ? big.alt : [big], q, s, i;
+  M.head = function(ctx, W, big, small, chip, o){ o = o || {}; var hh = 74, fr = (big && big.alt ? big.alt[0] : big).some(function(z){ return z && (z.n || z.I); }), s0 = fr ? 22 : W < 420 ? 23 : 27, cs = W < 420 ? 12.5 : 13.5, cw = chip ? D.tagW(ctx, chip.t, {s:cs}) + 10 : 0, B = big && big.alt ? big.alt : [big], q, s, i;
     D.card(ctx, 10, 10, W - 20, hh);
     for (i = 0; i < B.length; i++){ s = s0; q = M.lay(ctx, B[i], s); while (s > 19 && q.w + cw > W - 46){ s -= 0.5; q = M.lay(ctx, B[i], s); } if (q.w + cw <= W - 46) break; }
     if (q.w + cw > W - 46){ cw = 0; s = s0; while (s > 15 && q.w > W - 46){ s -= 0.5; q = M.lay(ctx, B[B.length - 1], s); } }
@@ -327,7 +327,7 @@ SFA.sim({
       /* points et étiquettes */
       G.A = [XA, YA]; G.B = G.C = null; P.forEach(function(q){ var X = a.X(q.x), Y = a.Y(q.y); G[q.s > 0 ? "B" : "C"] = [X, Y]; if (demo.on || st.run) M.dot(ctx, X, Y, q.c, 7.5); else M.grab(ctx, X, Y, q.c, st.T, "h"); });
       if (demo.on || P.some(function(q){ return Math.abs(a.X(q.x) - XA) < 40; })) M.dot(ctx, XA, YA, M.RD, 7.5); else M.grab(ctx, XA, YA, M.RD, st.T, "h");
-      var up = P.some(function(q){ return q.m < 0; }); P.forEach(function(q){ var X = a.X(q.x), Y = a.Y(q.y); if (Math.hypot(X - XA, Y - YA) > 40) D.T(ctx, q.n, X + (q.m * q.s > 0 && q.s > 0 ? -20 : q.s > 0 ? 18 : q.m > 0 ? -18 : 20), Y + (Y < a.T + 24 ? 12 : -14), {s:17, w:800, c:q.c, halo:HL, hw:5});
+      var up = P.some(function(q){ return q.m < 0; }); P.forEach(function(q){ var X = a.X(q.x), Y = a.Y(q.y); if (Math.hypot(X - XA, Y - YA) > 40) D.T(ctx, q.n, X + (P.length === 2 ? 21 * q.s : q.m * q.s > 0 && q.s > 0 ? -20 : q.s > 0 ? 18 : q.m > 0 ? -18 : 20), Y + (Y < a.T + 24 ? 12 : -14), {s:17, w:800, c:q.c, halo:HL, hw:5});
         if (Math.abs(X - XA) > 52){ var dn = (q.y - fa) >= 0 ? 1 : -1; D.T(ctx, "Δx", (X + XA) / 2, YA + 14 * dn, {s:15, w:800, c:q.c, halo:HL, hw:5}); } if (Math.abs(Y - YA) > 34){ var ex = X + 17 * q.s; if (ex < a.R - 8 && ex > a.L + 8) D.T(ctx, "Δy", ex, (Y + YA) / 2, {s:15, w:800, c:q.c, halo:HL, hw:5}); } });
       D.T(ctx, "A", XA + (P.length === 2 || (P[0] && P[0].m * P[0].s < 0 && P[0].s > 0) ? 0 : (P[0] && P[0].s < 0 ? 21 : -21)), YA + (P.length === 2 ? 28 : -2 - (P[0] && P[0].s < 0 ? -14 : 14)), {s:17, w:800, c:M.RD, halo:HL, hw:5});
       /* ---- tableau : la pente pour h de plus en plus petit ---- */
@@ -589,7 +589,7 @@ SFA.sim({
       /* ---- le rebond ---- */
       var idle = [E.w[0] - z.x, E.w[1] - z.x, E.w[2], E.w[3]], w1 = fen(E, L, n), w0 = n ? decale(fen(E, L, n - 1), -L[n - 1].dx) : idle, w = melange(w0, w1, D.ease(ph / 0.22)), wd = w[1] - w[0], T0 = y0 + 14, B0 = y0 + hg - 30, st0 = M.step(wd * 72 / (W - 68)), tk = [];
       if (wd > 2e-3) M.ticks(w[0] + z.x, w[1] + z.x, st0).forEach(function(v){ tk.push([v - z.x, M.tk(v, M.dec(st0))]); }); else for (i = 1; i < 6; i++) tk.push([w[0] + wd * i / 6, ""]);
-      var a = G.a = M.axes(ctx, {L:44, R:W - 24, T:T0, B:B0, x0:w[0], x1:w[1], y0:w[2], y1:w[3], xt:tk, xl:"x", yl:"y", zx:-z.x, ny:w[3] - w[2] > 0.1 && w[3] - w[2] < 2e4, px:60, py:44}), Y00 = a.Y(0), fin = wd < 1e-4 * (E.w[1] - E.w[0]);
+      var a = G.a = M.axes(ctx, {L:46, R:W - 24, T:T0, B:B0, x0:w[0], x1:w[1], y0:w[2], y1:w[3], xt:tk, xl:"x", yl:"y", zx:-z.x, ny:w[3] - w[2] > 0.1 && w[3] - w[2] < 2e4, px:60, py:44}), Y00 = a.Y(0), fin = wd < 1e-4 * (E.w[1] - E.w[0]);
       var g = fin ? function(u){ return z.f + z.d * u + E.s(z.x) / 2 * u * u; } : function(u){ return E.f(z.x + u); };
       /* pas précédents, en pâle */
       var off = 0; for (i = n - 1; i >= 0; i--){ off -= L[i].dx; if (Math.abs(off) > 50 * wd) break; var XA = a.X(off), YA = a.Y(L[i].f), XB = a.X(off + L[i].dx); M.clip(ctx, a, function(){ ctx.save(); ctx.globalAlpha *= i === n - 1 ? 0.55 : 0.28; D.line(ctx, [[XA, Y00], [XA, YA]], M.VI, 1.6, [4, 4]); D.line(ctx, [[XA, YA], [XB, Y00]], M.AM, 2.2); ctx.restore(); }); }

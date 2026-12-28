@@ -349,7 +349,7 @@ SFA.sim({
       else if (L === 0){ if (uI >= 1) D.eq(ctx, ["p_{6} = 6 × ", {f: ["1", "2"]}, " = 3"], 24, ye, {s: es, a: "left", c: cI}); if (uC >= 1) D.eq(ctx, ["P_{6} = 2", {q: ["3"]}, " ≈ 3,46410"], W - 24, ye, {s: es, a: "right", c: cC}); }
       else { var q1 = ["P_{" + n + "} = ", {f: ["2·p_{" + pr + "}·P_{" + pr + "}", "p_{" + pr + "} + P_{" + pr + "}"]}], q2 = ["p_{" + n + "} = ", {q: ["p_{" + pr + "}·P_{" + n + "}"]}]; D.eq(ctx, q1, 24, ye, {s: es, a: "left", c: cC, mx: (W - 60) * 0.55}); D.eq(ctx, q2, W - 24, ye, {s: es, a: "right", c: cI, mx: (W - 60) * 0.42}); }
       V.end();
-      ro.set(0, esc ? "—" : ecr(pn, L)); ro.set(1, esc ? "—" : ecr(Pn, L)); ro.set(2, esc ? "—" : D.fx(Pn - pn, d)); ro.set(3, "3,141593");
+      ro.set(0, esc || dm && uI < 1 ? "—" : ecr(pn, L)); ro.set(1, esc || dm && uC < 1 ? "—" : ecr(Pn, L)); ro.set(2, esc || dm && !done ? "—" : D.fx(Pn - pn, d)); ro.set(3, "3,141593");
       var kn = esc + "|" + L; if (st.kn !== kn){ st.kn = kn; if (esc) nt.set("Escalier, étape " + (L + 1) + " : longueur exactement 4. La distance au cercle tend vers 0, mais la longueur, elle, ne tend pas vers π : une limite de courbes ne donne pas toujours la limite des longueurs.", "warn"); else { var rw = ""; for (i = 0; i <= L; i++) rw += "<tr" + (i === L ? " style='font-weight:800'" : "") + "><td>" + NS[i] + "</td><td align=right>" + ecr(PP[i][0], i) + "</td><td align=right>" + ecr(PP[i][1], i) + "</td><td align=right>" + D.fx(PP[i][1] - PP[i][0], deci(i)) + "</td></tr>"; nt.set("Récurrence d'Archimède, sans trigonométrie :<table style='width:100%;border-collapse:collapse;font-size:13px'><tr><th align=left>n</th><th align=right>inscrit</th><th align=right>circonscrit</th><th align=right>écart</th></tr>" + rw + "</table>", ""); } }
     }
     drive(0); k.draw(function(){ st.wake = 7; render(); });
@@ -1894,7 +1894,7 @@ SFA.sim({
     k.button("Rejouer l'année ▶", function(){ stop(); st.tau = 0; st.run = true; }, true);
     var demo = D.demo(k, function(){ st.tau = 0; st.run = false; });
     var ro = k.readouts(["Capital final pour 1 €", "Limite e<sup>r·t</sup>", "Écart à la limite", "Intérêts des intérêts", "Pour 1 000 € au départ"]);
-    k.note("Expérience de pensée, purement mathématique : aucun compte ne rapporte 100 % par an. <b style='color:#1a5fa8'>Bleu</b> : l'euro de départ. <b style='color:#0f7a5c'>Vert</b> : les intérêts de cet euro, r·t, les mêmes quel que soit n. <b style='color:#a85a00'>Orange</b> : les intérêts des intérêts, la seule part qui change avec n.", "");
+    k.note("Expérience de pensée, purement mathématique : un taux de 100 % par an n'a rien de réaliste, il donne seulement des nombres simples. <b style='color:#1a5fa8'>Bleu</b> : l'euro de départ. <b style='color:#0f7a5c'>Vert</b> : les intérêts de cet euro, r·t, les mêmes quel que soit n. <b style='color:#a85a00'>Orange</b> : les intérêts des intérêts, la seule part qui change avec n.", "");
     var st = {tau: 0, run: false, lv: [1, 0, 0], z: 0, zt: 0, drag: false, vus: 0};
     function stop(){ demo.stop(); st.run = false; } function plein(){ stop(); st.tau = dd.value; var n = +nn.value, C = cap(rr.value, n, st.tau), a = rr.value * st.tau; st.lv = [1, a, Math.max(0, C - 1 - a)]; }
     /* démo : [n, début, durée de l'année en secondes] ; ensuite on lit le résultat */
@@ -1920,7 +1920,7 @@ SFA.sim({
     function tranche(ctx, x, w, yb, yt, col){ var cn = D.nt(ctx, col), e = w * 0.13; if (yb - yt < 0.3) return; D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, D.shade(cn, -0.12)], [0.3, D.shade(cn, 0.28)], [0.6, cn], [1, D.shade(cn, -0.28)]]); ctx.beginPath(); ctx.moveTo(x - w / 2, yt); ctx.lineTo(x - w / 2, yb); ctx.ellipse(x, yb, w / 2, e, 0, Math.PI, 0, true); ctx.lineTo(x + w / 2, yt); ctx.ellipse(x, yt, w / 2, e, 0, 0, Math.PI, false); ctx.closePath(); ctx.fill();
         ctx.fillStyle = D.shade(cn, 0.42); ctx.beginPath(); ctx.ellipse(x, yt, w / 2, e, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = D.shade(cn, 0.1); ctx.lineWidth = 0.8; ctx.stroke(); }); }
     function render(){
-      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), n = +nn.value, r = rr.value, T = dd.value, E = Math.exp(r * T), inf = n >= INF, tau = st.tau, C = cap(r, n, tau), fin = tau >= T - 1e-9, vf = cap(r, n, T), w = ecrit(E, vf), unit = Math.abs(r - 1) < 1e-9 && T === 1, i, act2 = demo.on && demo.t >= T2 && demo.t < T3, act3 = demo.on && demo.t >= T3;
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), n = +nn.value, r = rr.value, T = dd.value, E = Math.exp(r * T), inf = n >= INF, tau = st.tau, C = cap(r, n, tau), fin = tau >= T - 1e-9, vf = cap(r, n, T), w = ecrit(E, vf), unit = Math.abs(r - 1) < 1e-9 && T === 1, i, dmo = demo.on, act2 = demo.on && demo.t >= T2 && demo.t < T3, act3 = demo.on && demo.t >= T3;
       var kd = inf ? tau : Math.floor(n * tau + 1e-9) / n, a1 = r * kd, a2 = Math.max(0, C - 1 - a1), dF = function(v){ return D.fx(v, 3); }, rv = !demo.on || demo.t > ET[5][1] + 0.95;   /* rv : la limite a déjà été montrée */
       /* ---- bandeau ---- */
       var big, sm, sup = unit && !act3 ? "" : "^{" + net(D.fx(r * T, 2), 1, 0) + "}";
@@ -1975,6 +1975,7 @@ SFA.sim({
       /* sans loupe : ce que gagne chaque passage au n suivant, de moins en moins */
       else for (i = 1; i < 5; i++){ var qa = lst.filter(function(q){ return q.n === NS[i - 1]; })[0], qb = lst.filter(function(q){ return q.n === NS[i]; })[0]; if (!qa || !qb || (cur && rv && x1 - cur.x > 24 && qb.x > cur.x)) continue; var dv = "+ " + D.fx(cap(r, NS[i], T) - cap(r, NS[i - 1], T), 3), xm2 = (qa.x + qb.x) / 2, hy = Math.min(26, (qb.x - qa.x) * 0.4), ab = Math.atan2(hy * 1.6, (qb.x - qa.x) / 2); ctx.strokeStyle = D.rgba(D.GREEN, 0.9); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(qa.x + 2, ya2 - 9); ctx.quadraticCurveTo(xm2, ya2 - 9 - hy * 1.7, qb.x - 2, ya2 - 9); ctx.stroke(); D.line(ctx, [[qb.x - 2 - 7 * Math.cos(ab - 0.5), ya2 - 9 - 7 * Math.sin(ab - 0.5)], [qb.x - 2, ya2 - 9], [qb.x - 2 - 7 * Math.cos(ab + 0.5), ya2 - 9 - 7 * Math.sin(ab + 0.5)]], D.GREEN, 1.8); if (qb.x - qa.x > D.tw(ctx, dv, 12.5, 800) - 6) D.T(ctx, dv, Math.min(xm2, (rv ? x1 : W - 22) - D.tw(ctx, dv, 12.5, 800) / 2 - 4), ya2 - 18 - hy * 0.85, {s: 12.5, w: 800, c: D.GREEN, halo: true}); }
       V.end();
+      if (dmo && !(fin && rv)){ ro.set(0, fin ? D.fx(vf, 4) + " €" : "—"); ro.set(1, rv ? D.fx(E, 4) : "—"); ro.set(2, "—"); ro.set(3, fin ? D.fx(Math.abs(a2), 4) + " €" : "—"); ro.set(4, fin ? D.fx(vf * 1000, 2) + " €" : "—"); return; }   /* démo : pas de résultat avant l'image */
       ro.set(0, D.fx(vf, Math.max(4, w.d)) + " €"); ro.set(1, D.fx(E, Math.max(4, w.d))); ro.set(2, inf ? "0" : w.g.replace(/\^\{([^}]*)\}/, "<sup>$1</sup>")); ro.set(3, (n === 1 && T === 1 ? "0" : D.fx(vf - 1 - r * T, 4)) + " €"); ro.set(4, D.fx(vf * 1000, 2) + " €");
     }
     drive(0); st.z = 0; k.draw(function(){ st.wake = 7; render(); });

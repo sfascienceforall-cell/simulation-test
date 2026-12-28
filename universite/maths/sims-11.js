@@ -265,7 +265,7 @@ SFA.sim({
   titre: "Archimède encadre π avec des polygones",
   resume: "Un polygone à l'intérieur, un polygone à l'extérieur : en doublant les côtés, de 6 à 96, les deux périmètres se resserrent sur celui du cercle et coincent π.",
   but: "Regarde les côtés se dérouler sur la règle, puis le nombre de côtés doubler : le périmètre du polygone inscrit monte, celui du circonscrit descend, et π reste entre les deux. Glisse sur la figure pour doubler les côtés, glisse sur la règle pour dérouler les périmètres.",
-  aRetenir: "Le périmètre d'un cercle de diamètre 1 vaut π. Le polygone régulier inscrit à n côtés a pour périmètre pₙ = n·sin(π/n), le circonscrit Pₙ = n·tan(π/n), et pₙ &lt; π &lt; Pₙ. On double les côtés sans trigonométrie : P₂ₙ = 2pₙPₙ/(pₙ + Pₙ) (moyenne harmonique), puis p₂ₙ = √(pₙP₂ₙ) (moyenne géométrique), à partir de p₆ = 3 et P₆ = 2√3. Archimède de Syracuse (vers 250 av. J.-C.) va jusqu'à 96 côtés ; en arrondissant toujours du bon côté, il démontre 223/71 &lt; π &lt; 22/7, soit 3,1408 &lt; π &lt; 3,1429. La méthode reste la référence en Europe jusqu'au XVIIᵉ siècle.",
+  aRetenir: "Le périmètre d'un cercle de diamètre 1 vaut π. Le polygone régulier inscrit à n côtés a pour périmètre p<sub>n</sub> = n·sin(π/n), le circonscrit P<sub>n</sub> = n·tan(π/n), et p<sub>n</sub> &lt; π &lt; P<sub>n</sub>. On double les côtés sans trigonométrie : P<sub>2n</sub> = 2p<sub>n</sub>P<sub>n</sub>/(p<sub>n</sub> + P<sub>n</sub>) (moyenne harmonique), puis p<sub>2n</sub> = √(p<sub>n</sub>P<sub>2n</sub>) (moyenne géométrique), à partir de p<sub>6</sub> = 3 et P<sub>6</sub> = 2√3. Archimède de Syracuse (vers 250 av. J.-C.) va jusqu'à 96 côtés ; en arrondissant toujours du bon côté, il démontre 223/71 &lt; π &lt; 22/7, soit 3,1408 &lt; π &lt; 3,1429. La méthode reste la référence en Europe jusqu'au XVII<sup>e</sup> siècle.",
   piege: "Ce n'est pas une mesure de π : c'est un encadrement démontré. Chaque doublement divise l'écart par 4 environ, soit 0,6 chiffre exact de plus. Et « la ligne se rapproche du cercle, donc sa longueur se rapproche de π » est faux : l'escalier obtenu en repliant les coins d'un carré se colle au cercle, mais sa longueur reste 4. Avec les polygones, la conclusion tient parce que le cercle est pris entre deux lignes convexes.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), G = {}, tick = D.clock();
@@ -273,7 +273,7 @@ SFA.sim({
     var us = k.slider("Côtés déroulés sur la règle", 0, 100, 1, 0, "%", function(v){ stop(); us.set(v); });
     k.button("Doubler les côtés ▶", function(){ stop(); if (us.value < 100) us.set(100); sg.set((sg.value + 1) % 8); if (!sg.value) st.lv = 0; }, true);
     var demo = D.demo(k, function(){ drive(0); });
-    var ro = k.readouts(["Périmètre inscrit pₙ", "Périmètre circonscrit Pₙ", "Écart Pₙ − pₙ", "π (pour comparer)"]), nt = k.note("", "");
+    var ro = k.readouts(["Périmètre inscrit p<sub>n</sub>", "Périmètre circonscrit P<sub>n</sub>", "Écart P<sub>n</sub> − p<sub>n</sub>", "π (pour comparer)"]), nt = k.note("", "");
     var st = {lv: 0, z: 0, uI: 0, uC: 0, ap: 0, drag: null, fa: 1};
     function stop(){ if (demo.on){ demo.stop(); st.ap = 1; st.fa = 1; if (mo.value === "poly"){ us.set(st.uC >= 1 || st.lv > 0 ? 100 : Math.round(100 * (st.uI + st.uC) / 2)); st.uI = st.uC = us.value / 100; } } }
     var TI = 1.1, TC = 3.35, TZ = 4.6, T1 = 5.3, DT = 1.7, TE = 15.6, TF = 25.4;
@@ -1173,7 +1173,7 @@ SFA.sim({
   resume: "Les gens entrent un par un, le calendrier se remplit, les paires se multiplient : dès 23 personnes, il y a plus d'une chance sur deux que deux d'entre elles fêtent leur anniversaire le même jour.",
   but: "Laisse entrer les gens et regarde les paires se multiplier. Glisse sur la courbe pour changer le nombre de personnes, clique un jour du calendrier pour faire entrer quelqu'un né ce jour-là, puis tire 1 000 salles au hasard et compare la fréquence observée à la probabilité exacte.",
   aRetenir: "On passe par l'événement contraire. P(toutes les dates différentes) = (365/365)·(364/365)·…·((365 − n + 1)/365), donc P(au moins deux dates identiques) = 1 − ce produit : 50,7 % pour n = 23, 70,6 % pour n = 30 et 99,0 % pour n = 57. Un groupe de 23 personnes contient 23 × 22/2 = 253 paires : voilà pourquoi le résultat n'est pas si surprenant. Hypothèses : 365 dates équiprobables et indépendantes, 29 février ignoré. La certitude n'arrive qu'à 366 personnes (principe des tiroirs). Problème souvent attribué à Richard von Mises (1939).",
-  piege: "La question n'est pas « quelqu'un a-t-il le même anniversaire que MOI ? ». Là, seules les paires qui te contiennent comptent : avec 22 autres personnes, 1 − (364/365)²² ≈ 5,9 %, et il faut 253 autres personnes pour dépasser 50 %. Ici, on cherche n'importe quelle paire. Autre erreur : additionner 253 × 1/365 ≈ 69 % ; les coïncidences peuvent se produire ensemble, leurs probabilités ne s'ajoutent pas.",
+  piege: "La question n'est pas « quelqu'un a-t-il le même anniversaire que MOI ? ». Là, seules les paires qui te contiennent comptent : avec 22 autres personnes, 1 − (364/365)<sup>22</sup> ≈ 5,9 %, et il faut 253 autres personnes pour dépasser 50 %. Ici, on cherche n'importe quelle paire. Autre erreur : additionner 253 × 1/365 ≈ 69 % ; les coïncidences peuvent se produire ensemble, leurs probabilités ne s'ajoutent pas.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), G = {cells: null, ppl: []}, tick = D.clock();
     var nn = k.slider("Nombre de personnes n", 2, NM, 1, 23, "", stop);
@@ -1183,9 +1183,9 @@ SFA.sim({
     var demo = D.demo(k, function(){ st.lp = 0; prep(); });
     var ro = k.readouts(["Paires comparées", "Probabilité exacte", "Dates partagées dans la salle", "Observé sur 1 000 salles", "Cumul de tes tirages"]);
     k.note("Chaque case remplie du calendrier est la date d'une personne ; clique une personne pour lire la sienne. <b style='color:#a85a00'>En orange</b> : une date partagée. Dans la vue « 1 000 salles », chaque case est une salle entière : elle s'allume quand deux personnes, parmi les n premières entrées, ont la même date ; clique une case pour voir ses dates dans le calendrier.", "");
-    var st = {D: [], v: [], f: [], nb: 0, mos: 0, mv: 0, RT: [], RM: [], RD: [], rn: 0, rs: -1, cu: [0], ha: zer(), hm: zer(), lp: 0, sel: -1, drag: false, vit: 1};
+    var st = {D: [], v: [], f: [], mos: 0, mv: 0, RT: [], RM: [], RD: [], rn: 0, rs: -1, cu: [0], ha: zer(), hm: zer(), lp: 0, sel: -1, drag: false};
     function zer(){ var a = []; for (var i = 0; i <= NM + 1; i++) a.push(0); return a; }
-    function stop(){ demo.stop(); st.sel = -1; st.vit = 1; }
+    function stop(){ demo.stop(); st.sel = -1; }
     function neuve(seed){ st.D = salle(mhRng(seed)); st.v = st.D.map(function(){ return 0; }); st.f = st.D.map(function(){ return 9; }); st.sel = -1; }
     function lot(seed){ var r = mhRng(seed); st.RT = []; st.RM = []; st.RD = []; st.rs = -1; for (var i = 0; i < 1000; i++){ var a = salle(r), q = rangs(a); st.RD.push(a); st.RT.push(q[0]); st.RM.push(q[1]); } }
     /* ---- démo : heures d'arrivée des 23 personnes (pause après la première coïncidence), puis 1 000 salles, n qui monte, et « la même date que toi » ---- */
@@ -1206,11 +1206,13 @@ SFA.sim({
         else if (dd !== null){ stop(); st.mos = 0; var n = Math.min(NM - 1, nn.value); st.D.splice(n, 0, dd); st.D.pop(); st.v.splice(n, 0, 0); st.v.pop(); st.f.splice(n, 0, 9); st.f.pop(); nn.set(n + 1); } }
       if (st.drag && type !== "up") nn.set(Math.round(D.clamp(G.ax.ix(p.x), 2, NM)));
       if (type === "up") st.drag = false; });
+    /* nombre de personnes déjà arrivées à leur place */
+    function presents(){ var g = 0; while (g < NM && st.v[g] >= 0.95) g++; return g; }
     /* silhouette sobre : tête et épaules ; r = rayon de la tête */
     function perso(ctx, x, y, r, col){ var cn = D.nt(ctx, col), cd = D.dk(ctx) ? D.N.card : "#ffffff"; D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
         ctx.lineJoin = "round"; ctx.strokeStyle = cd; ctx.lineWidth = 2.4; ctx.stroke(); ctx.fillStyle = D.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, D.shade(cn, 0.12)], [1, D.shade(cn, -0.14)]]); ctx.fill(); D.disc(ctx, x, y, r + 1.2, cd); D.disc(ctx, x, y, r, D.shade(cn, 0.2)); }); }
     function render(){
-      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), me = qu.value === "me", i, j, n = st.nb, P = me ? PM : PA, col = me ? D.GREEN : D.BLUE, mos = st.mv > 0.5, nl = mos ? nn.value : n, p = P[nl], R = me ? st.RM : st.RT, lit = 0, rn = st.rn;
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), me = qu.value === "me", i, j, n = presents(), P = me ? PM : PA, col = me ? D.GREEN : D.BLUE, mos = st.mv > 0.5, nl = mos ? nn.value : n, p = P[nl], R = me ? st.RM : st.RT, lit = 0, rn = st.rn;
       for (i = 0; i < rn; i++) if (R[i] <= nl) lit++;
       /* dates partagées parmi les n présents (vue « 1 000 salles » : dans la salle désignée, sinon la dernière tirée) */
       var sr = mos && rn ? (st.rs >= 0 && st.rs < rn ? st.rs : rn - 1) : -1, DD = sr >= 0 ? st.RD[sr] : st.D, nd = sr >= 0 ? nl : n; if (sr >= 0) n = nl;
@@ -1278,13 +1280,13 @@ SFA.sim({
       var tc = 0; for (i = 0; i <= nl; i++) tc += (me ? st.hm : st.ha)[i]; ro.set(4, st.cu[0] ? D.fx(st.cu[0], 0) + " salles : " + D.pc(tc / st.cu[0], 1) : "—");
     }
     prep(); drive(0); k.draw(function(){ st.wake = 7; render(); });
-    k.loop(function(){ var dt = tick(), i, go = 0;
+    k.loop(function(){ var dt = tick(), i;
       if (demo.on){ demo.t += dt; if (drive(demo.t)){ demo.t = 0; st.lp++; prep(); drive(0); } } else { st.want = nn.value; if (st.mos && st.rn < 1000) st.rn = Math.min(1000, st.rn + Math.ceil(dt * 420)); }
       st.mv = D.clamp(st.mv + (st.mos ? 1 : -1) * dt / 0.5, 0, 1);
       /* les gens entrent l'un après l'autre (plus vite s'il en reste beaucoup), ou ressortent */
       var late = 0; for (i = 0; i < NM; i++) if (i < st.want && st.v[i] < 0.5) late++; var gap = demo.on ? 0 : late > 10 ? 0.1 : 0.4, sp = dt / 0.42;
       for (i = 0; i < NM; i++){ if (i < st.want){ if (st.v[i] < 1 && (i === 0 || st.v[i - 1] >= gap)){ if (st.v[i] < 0.55 && st.v[i] + sp >= 0.55) st.f[i] = 0; st.v[i] = Math.min(1, st.v[i] + sp); } } else if (st.v[i] > 0) st.v[i] = Math.max(0, st.v[i] - sp * 1.6); st.f[i] += dt; }
-      while (go < NM && st.v[go] >= 0.95) go++; st.nb = go; if (demo.on || (st.wake -= dt) > 0) render(); }).play();   /* au repos, plus de dessin inutile */
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();   /* au repos, plus de dessin inutile */
   }
 });
 })();
@@ -1734,6 +1736,7 @@ SFA.sim({
       else if (info === "eul" || info === "sait"){ var ko = dm && info === "eul" && t >= TX && t < TZ; big = ko ? [["1\u202f681 = 41 × 41", D.RED]] : dm && t >= TX || !dm ? [["n² + n + 41", D.OTX]] : [[D.fx(nv, 0), D.OTX], [" est premier", D.INK]];
         sm = ko ? ["n = 40 : premier échec après 40 nombres premiers de suite", "n = 40 : premier échec, après 40 réussites"] : dm && t < TX ? ["n² + n + 41 pour n = " + ne + " : " + (ne + 1) + (ne ? " premiers de suite" : " premier"), "n² + n + 41, n = " + ne] : info === "sait" ? ["ce qu'on sait démontrer, et ce qu'on ne sait pas"] : ["premier pour n = 0 à 39, puis il y a des trous", "premier de n = 0 à n = 39"]; }
       else if (info === "cmp" && petit){ big = "Carré trop petit"; sm = ["choisis au moins 41 cases de côté pour comparer", "prends au moins 41 cases de côté"]; }
+      else if (info === "cmp" && dm && t < TD + 1.3){ big = "Et au hasard ?"; sm = ["même spirale, même densité de cases allumées", "même spirale, même densité"]; }
       else if (info === "cmp"){ var R = cm.value === "imp" ? ST.I : ST.A; big = [[pct(ST.M[0]), D.BLUE], [" contre ", D.INK], [pct(R), VIO]]; sm = cm.value === "imp" ? ["hasard parmi les impairs : des alignements, plus pauvres", "hasard parmi les impairs : déjà des lignes", "hasard parmi les impairs"] : ["au hasard, même densité : les diagonales riches s'effacent", "au hasard, même densité : plus de ligne"]; }
       else if (info === "diag"){ big = [["Des diagonales !", D.OTX]]; sm = [ST.M[0].k + " premiers sur " + ST.M[0].n + " cases : " + pct(ST.M[0]) + ", contre " + D.pc(np / cnt) + " en moyenne", pct(ST.M[0]) + " de premiers, contre " + D.pc(np / cnt)]; }
       else { big = [[D.fx(np, 0) + " premiers", D.BLUE]]; sm = !dm && petit ? ["recule : les diagonales n'apparaissent qu'à grande échelle", "recule pour voir les diagonales"] : [dm && t > TC - 1 || !dm ? "ils semblent s'aligner sur des diagonales" : "sur les " + D.fx(cnt, 0) + " entiers déjà écrits", "ils semblent s'aligner"]; if (a !== 1) sm = ["entiers de " + a + " à " + D.fx(a + cnt - 1, 0)]; chip = {t: D.pc(np / Math.max(1, cnt)), c: D.MUT}; }
@@ -1766,7 +1769,7 @@ SFA.sim({
       function lignes(L){ var p = Math.min(30, (hi - 14) / L.length), yy = yi + hi / 2 - p * (L.length - 1) / 2; L.forEach(function(z, j){ D.fit(ctx, z[0], xl, yy + j * p, wl, {s: 14.5, w: z[2] || 700, c: z[1] || D.INK, a: "left"}); }); }
       if (info === "def"){ var Nb = a + (dm ? cnt : Math.min(cnt, full)) - 1; lignes([[["entiers de " + a + " à " + D.fx(Nb, 0) + " : " + D.fx(np, 0) + " premiers, soit " + D.pc(np / Math.max(1, cnt)), D.fx(cnt, 0) + " entiers, " + D.fx(np, 0) + " premiers : " + D.pc(np / Math.max(1, cnt))], D.BLUE, 800], [["ils se raréfient : densité voisine de 1/ln N, " + (Nb > 20 ? D.pc(1 / Math.log(Nb)) + " au bord" : "N grand"), "densité au bord : 1/ln N" + (Nb > 20 ? " ≈ " + D.pc(1 / Math.log(Nb)) : "")]], [[dm ? "chaque case bleue est un nombre premier" : "clique une case : son nombre et sa diagonale"], D.MUT]]); }
       if (info === "sel"){ lignes([[["place dans la spirale : case n° " + D.fx(st.sel + 1, 0) + " (centre : " + a + ")", "case n° " + D.fx(st.sel + 1, 0) + " de la spirale"]], [["en orange, la plus riche de ses deux diagonales : " + pct(sd), "la plus riche de ses diagonales : " + pct(sd)], D.OTX, 800], [["moyenne du carré affiché : " + D.pc(ST.p / full), "moyenne du carré : " + D.pc(ST.p / full)], D.MUT]]); }
-      if (info === "cmp" && petit) lignes([[["sur un petit carré, une diagonale a trop peu de cases", "trop peu de cases par diagonale"]], [["agrandis le carré avec le curseur"], D.MUT]]); else if (info === "diag" || info === "cmp"){ var Bz = [["premiers", ST.M[0], D.BLUE], ["au hasard", ST.A, VIO], ["hasard, impairs", ST.I, "#9a7fd8"]]; if (info === "diag") Bz = Bz.slice(0, 1).concat([["moyenne", {k: ST.p, n: full}, D.MUT]]); else if (dm && cm.value === "alea") Bz.pop();
+      if (info === "cmp" && petit) lignes([[["sur un petit carré, une diagonale a trop peu de cases", "trop peu de cases par diagonale"]], [["agrandis le carré avec le curseur"], D.MUT]]); else if (info === "diag" || info === "cmp"){ var Bz = [["premiers", ST.M[0], D.BLUE], ["au hasard", ST.A, VIO], ["hasard, impairs", ST.I, "#9a7fd8"]]; if (info === "diag") Bz = Bz.slice(0, 1).concat([["moyenne", {k: ST.p, n: full}, D.MUT]]); else if (dm && cm.value === "alea") Bz.length = t < TD + 1.3 ? 1 : 2;
         D.fit(ctx, ["cases allumées sur la diagonale la plus riche", "diagonale la plus riche : cases allumées"], xl, yi + 17, wl, {s: 13.5, w: 800, a: "left"}); var bh = Math.min(hi > 130 ? 40 : 26, (hi - 34) / Bz.length), xb = xl + 112; Bz.forEach(function(z, j){ var yy = yi + 32 + bh * (j + 0.5), fr = z[1].k / z[1].n, wm = (W - 72 - xb) * fr / 0.6; D.T(ctx, z[0], xl, yy, {s: 13, w: 700, a: "left", c: z[2]}); ctx.fillStyle = z[2]; D.rr(ctx, xb, yy - bh * 0.3, Math.max(3, Math.min(W - 72 - xb, wm)), bh * 0.6, 3); ctx.fill(); D.T(ctx, D.fx(100 * fr, 0) + "\u00a0%", xb + Math.min(W - 72 - xb, wm) + 7, yy + 0.5, {s: 13.5, w: 800, a: "left", c: z[2]}); }); }
       if (info === "eul"){ var N1 = D.clamp(ne, 0, 100), ok = 0, wb = wl / 101; for (i = 0; i <= N1; i++) if (PR[i * i + i + 41]) ok++; D.fit(ctx, [ok + " nombres premiers pour n = 0 à " + N1, ok + " premiers pour n = 0 à " + N1], xl, yi + 20, wl, {s: 14.5, w: 800, c: D.OTX, a: "left"});
         D.raw(ctx, function(){ for (i = 0; i <= 100; i++){ var pr = PR[i * i + i + 41]; ctx.fillStyle = i > N1 ? (dk ? "#22344f" : "#e3e9f1") : pr ? cO : cR; ctx.fillRect(xl + i * wb + 0.4, yi + 36 + (i > N1 || pr ? 0 : -3), wb - 0.8, i > N1 || pr ? 20 : 26); } }); [0, 20, 40, 60, 80, 100].forEach(function(z){ D.T(ctx, z ? z : "n = 0", xl + (z + 0.5) * wb, yi + 70, {s: 12.5, w: 700, c: D.MUT, a: z ? z === 100 ? "right" : "center" : "left"}); });
@@ -1882,15 +1885,15 @@ SFA.sim({
   titre: "Le nombre e : des intérêts composés au nombre d'Euler",
   resume: "1 € à 100 % par an : ajoute les intérêts une fois, 12 fois, 365 fois, puis à chaque instant. Le total monte, mais il ne dépasse jamais e = 2,71828…",
   but: "Choisis combien de fois par an les intérêts sont ajoutés et regarde l'année se dérouler : la colonne monte par paliers en même temps que la courbe. Glisse sur la courbe pour remonter le temps, clique un point de la loupe pour changer n, puis essaie un autre taux ou une autre durée.",
-  aRetenir: "Si l'on partage l'année en n périodes, 1 € placé au taux r devient (1 + r/n)ⁿ après un an. Pour r = 1 : 2 ; 2,25 ; 2,441 ; 2,613 ; 2,71457 pour n = 1, 2, 4, 12, 365. Cette suite est croissante et majorée par e, car ln(1 + 1/n) &lt; 1/n ; elle tend vers e = 2,718281828459… et l'écart vaut environ e/(2n) : dix fois plus de périodes, dix fois moins d'écart. Pour un taux r et une durée t : (1 + r/n)ⁿᵗ → e^{rt}, la solution de C′ = r·C avec C(0) = 1. Jacques Bernoulli rencontre cette limite en 1683 en étudiant les intérêts composés ; Euler lui donne la lettre e vers 1727-1736.",
-  piege: "« 1 + 1/n tend vers 1, donc (1 + 1/n)ⁿ tend vers 1 » : faux, l'exposant tend en même temps vers l'infini, et 1^∞ est une forme indéterminée. « Plus souvent, donc sans limite » : faux aussi, chaque ajout supplémentaire rapporte de moins en moins ; de « chaque jour » à « chaque seconde », 1 € ne gagne que 0,0037 €.",
+  aRetenir: "Si l'on partage l'année en n périodes, 1 € placé au taux r devient (1 + r/n)<sup>n</sup> après un an. Pour r = 1 : 2 ; 2,25 ; 2,441 ; 2,613 ; 2,71457 pour n = 1, 2, 4, 12, 365. Cette suite est croissante et majorée par e, car ln(1 + 1/n) &lt; 1/n ; elle tend vers e = 2,718281828459… et l'écart vaut environ e/(2n) : dix fois plus de périodes, dix fois moins d'écart. Pour un taux r et une durée t : (1 + r/n)<sup>nt</sup> → e<sup>rt</sup>, la solution de C′ = r·C avec C(0) = 1. Jacques Bernoulli rencontre cette limite en 1683 en étudiant les intérêts composés ; Euler lui donne la lettre e vers 1727-1736.",
+  piege: "« 1 + 1/n tend vers 1, donc (1 + 1/n)<sup>n</sup> tend vers 1 » : faux, l'exposant tend en même temps vers l'infini, et 1<sup>∞</sup> est une forme indéterminée. « Plus souvent, donc sans limite » : faux aussi, chaque ajout supplémentaire rapporte de moins en moins ; de « chaque jour » à « chaque seconde », 1 € ne gagne que 0,0037 €.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), G = {}, tick = D.clock();
     var nn = k.seg("Intérêts ajoutés", [[1, "1 fois par an"], [2, "2 fois"], [4, "4 fois"], [12, "12 (mois)"], [365, "365 (jours)"], [8760, "8 760 (heures)"], [31536000, "31 536 000 (secondes)"], [INF, "à chaque instant"]], 1, function(){ stop(); st.tau = 0; st.run = true; });
     var rr = k.slider("Taux annuel r (1 = 100 %)", 0.1, 1, 0.05, 1, "", plein), dd = k.slider("Durée t", 1, 5, 1, 1, "an(s)", plein);
     k.button("Rejouer l'année ▶", function(){ stop(); st.tau = 0; st.run = true; }, true);
     var demo = D.demo(k, function(){ st.tau = 0; st.run = false; });
-    var ro = k.readouts(["Capital final pour 1 €", "Limite e^(r·t)", "Écart à la limite", "Intérêts des intérêts", "Pour 1 000 € au départ"]);
+    var ro = k.readouts(["Capital final pour 1 €", "Limite e<sup>r·t</sup>", "Écart à la limite", "Intérêts des intérêts", "Pour 1 000 € au départ"]);
     k.note("Expérience de pensée, purement mathématique : aucun compte ne rapporte 100 % par an. <b style='color:#1a5fa8'>Bleu</b> : l'euro de départ. <b style='color:#0f7a5c'>Vert</b> : les intérêts de cet euro, r·t, les mêmes quel que soit n. <b style='color:#a85a00'>Orange</b> : les intérêts des intérêts, la seule part qui change avec n.", "");
     var st = {tau: 0, run: false, lv: [1, 0, 0], z: 0, zt: 0, drag: false, vus: 0};
     function stop(){ demo.stop(); st.run = false; } function plein(){ stop(); st.tau = dd.value; var n = +nn.value, C = cap(rr.value, n, st.tau), a = rr.value * st.tau; st.lv = [1, a, Math.max(0, C - 1 - a)]; }
@@ -1903,7 +1906,7 @@ SFA.sim({
       nn.set(n); dd.set(1); return t > TF; }
     /* log10 du grossissement qui place l'écart de n sur 40 % de la loupe */
     function autoZ(n){ var r = rr.value, T = dd.value, E = Math.exp(r * T), g = E - cap(r, n, T), g1 = E - cap(r, 1, T); return n >= INF ? 0 : Math.max(0, Math.log10(0.4 * g1 / g)); }
-    c.pointer(function(type, q){ if (type !== "move") st.wake = 7; var p = V.pt(q), g = D.inBox(G.plot, p, 6), h = null; (G.pts || []).forEach(function(z){ if (Math.abs(p.x - z[0]) < 16 && Math.abs(p.y - z[1]) < 34) h = z[2]; });
+    c.pointer(function(type, q){ if (type !== "move") st.wake = 7; var p = V.pt(q), g = D.inBox(G.plot, p, 6), h = null, dm = 16; (G.pts || []).forEach(function(z){ var e = Math.abs(p.x - z[0]); if (e < dm - 1e-6 && Math.abs(p.y - z[1]) < 34){ dm = e; h = z[2]; } });
       if (type === "move"){ c.cv.style.cursor = g ? "ew-resize" : h ? "pointer" : "default"; return; }
       if (type === "down"){ if (g){ stop(); st.drag = true; } else if (h){ stop(); nn.set(h); st.tau = 0; st.run = true; } }
       if (st.drag && type !== "up") st.tau = D.clamp(G.ax.ix(p.x), 0, dd.value);

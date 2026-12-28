@@ -1152,7 +1152,7 @@ window.SFA_NUM = Object.assign(window.SFA_NUM || {}, {
    }
   }
  ],
- "Archimède : du hexagone au 24-gone": [
+ "Archimède : de l'hexagone au polygone à 24 côtés": [
   {
    "q": "24 côtés : borne inférieure",
    "v": 3.1326,

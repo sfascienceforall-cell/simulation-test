@@ -20,7 +20,7 @@ SFA.exos("c11", [
    pourquoi:{0:"La case centrale n'est pas la moitié de l'effectif : la loi binomiale se répartit sur 11 cases.",2:"Les 11 cases ne sont pas équiprobables : les cases du centre reçoivent plus de billes que celles des bords.",3:"126/1024 = C(9 ; 4)/2¹⁰ : mauvais coefficient binomial."},
    corrige:"Le nombre de passages à droite suit B(10 ; 1/2). P(X = 5) = C(10 ; 5)/2¹⁰ = 252/1024 ≈ 0,246. La case centrale reçoit environ une bille sur quatre ; la moyenne est np = 5 et l'écart-type √(np(1 − p)) = √2,5 ≈ 1,58."},
 
-  {t:"Archimède : du hexagone au 24-gone", s:2, enonce:"Pour un cercle de diamètre 1, l'hexagone inscrit a un demi-périmètre p₆ = 3 et le circonscrit P₆ = 2√3 ≈ 3,4641. Avec les formules d'Archimède P₂ₙ = 2pₙPₙ/(pₙ + Pₙ) et p₂ₙ = √(pₙP₂ₙ), donne un encadrement de π avec 12 puis 24 côtés.",
+  {t:"Archimède : de l'hexagone au polygone à 24 côtés", s:2, enonce:"Pour un cercle de diamètre 1, l'hexagone inscrit a pour périmètre p₆ = 3 et l'hexagone circonscrit P₆ = 2√3 ≈ 3,4641. Avec les formules d'Archimède P₂ₙ = 2pₙPₙ/(pₙ + Pₙ) et p₂ₙ = √(pₙP₂ₙ), donne un encadrement de π avec 12 puis 24 côtés.",
    indice:"Calcule d'abord P₁₂ par la moyenne harmonique, puis p₁₂ par la moyenne géométrique ; recommence.",
    corrige:"<ol><li>P₁₂ = 2 × 3 × 3,4641 / (3 + 3,4641) = 20,7846/6,4641 ≈ 3,2154.</li><li>p₁₂ = √(3 × 3,2154) = √9,6462 ≈ 3,1058, d'où 3,1058 &lt; π &lt; 3,2154.</li><li>P₂₄ = 2 × 3,1058 × 3,2154 / (3,1058 + 3,2154) ≈ 19,9727/6,3212 ≈ 3,1597.</li><li>p₂₄ = √(3,1058 × 3,1597) ≈ 3,1326.</li></ol>", reponse:"12 côtés : 3,1058 < π < 3,2154 ; 24 côtés : 3,1326 < π < 3,1597"},
 

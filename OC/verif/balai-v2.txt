@@ -1,0 +1,64 @@
+538 configuration-electronique 111 images, erreurs [] [] [] → 0 défauts
+538 tendances-periodiques 149 images, erreurs [] [] [] → 0 défauts
+538 nomenclature-organique 136 images, erreurs [] [] [] → 3 défauts
+     1 × démo 13.3s « éthyl » 53,24 0.1
+     1 × démo 13.3s « pent » 253,27 0.12
+     1 × ['cach'] 12.4s chevauche « 2 » / « méthyl » (11×3) à x=159, y=176
+538 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+360 configuration-electronique 111 images, erreurs [] [] [] → 0 défauts
+360 tendances-periodiques 149 images, erreurs [] [] [] → 0 défauts
+360 nomenclature-organique 136 images, erreurs [] [] [] → 4 défauts
+     1 × démo 13.3s « éthyl » 43,23 0.11
+     1 × démo 13.3s « pent » 189,25 0.15
+     1 × démo 28.8s chevauche « 5 » / « 4- » (9×4) à x=62, y=174
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (9×2) à x=68, y=160
+360 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+390 configuration-electronique 111 images, erreurs [] [] [] → 0 défauts
+390 tendances-periodiques 149 images, erreurs [] [] [] → 0 défauts
+390 nomenclature-organique 136 images, erreurs [] [] [] → 4 défauts
+     1 × démo 13.3s « éthyl » 47,26 0.12
+     1 × démo 13.3s « pent » 208,28 0.15
+     1 × démo 28.8s chevauche « 5 » / « 4- » (10×4) à x=69, y=192
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (10×2) à x=75, y=176
+390 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+1280 configuration-electronique 111 images, erreurs [] [] [] → 0 défauts
+1280 tendances-periodiques 149 images, erreurs [] [] [] → 0 défauts
+1280 nomenclature-organique 136 images, erreurs [] [] [] → 2 défauts
+     1 × démo 13.3s « éthyl » 53,24 0.1
+     1 × démo 13.3s « pent » 253,27 0.12
+1280 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+420 configuration-electronique 111 images, erreurs [] [] [] → 0 défauts
+420 tendances-periodiques 149 images, erreurs [] [] [] → 0 défauts
+420 nomenclature-organique 136 images, erreurs [] [] [] → 5 défauts
+     1 × démo 13.3s « éthyl » 48,26 0.13
+     1 × démo 13.3s « pent » 212,28 0.14
+     1 × démo 28.8s chevauche « 5 » / « 4- » (11×9) à x=74, y=193
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (11×8) à x=80, y=176
+     1 × ['cach'] 12.4s chevauche « 2 » / « méthyl » (11×8) à x=121, y=179
+420 isomerie-constitution 70 images, erreurs [] [] [] → 1 défauts
+     70 × démo 0.8s chevauche « température d’ébullition (°C) » / « 2 isomères de constitution » (27×11) à x=159, y=397
+538s configuration-electronique 111 images, erreurs [] [] [] → 0 défauts
+538s tendances-periodiques 149 images, erreurs [] [] [] → 0 défauts
+538s nomenclature-organique 136 images, erreurs [] [] [] → 5 défauts
+     1 × démo 13.3s « éthyl » 68,37 0.1
+     1 × démo 13.3s « pent » 302,40 0.13
+     1 × démo 28.8s chevauche « 5 » / « 4- » (11×10) à x=74, y=193
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (11×9) à x=81, y=176
+     1 × ['cach'] 12.4s chevauche « 2 » / « méthyl » (11×8) à x=121, y=179
+538s isomerie-constitution 70 images, erreurs [] [] [] → 1 défauts
+     70 × démo 0.8s chevauche « température d’ébullition (°C) » / « 2 isomères de constitution » (25×11) à x=161, y=397
+375 configuration-electronique 57 images, erreurs [] [] [] → 0 défauts
+375 tendances-periodiques 59 images, erreurs [] [] [] → 0 défauts
+375 nomenclature-organique 64 images, erreurs [] [] [] → 3 défauts
+     1 × démo 13.3s « éthyl » 45,25 0.12
+     1 × démo 13.3s « pent » 198,26 0.15
+     1 × démo 28.8s chevauche « 5 » / « 4- » (10×4) à x=66, y=183
+375 isomerie-constitution 58 images, erreurs [] [] [] → 0 défauts
+393 configuration-electronique 57 images, erreurs [] [] [] → 0 défauts
+393 tendances-periodiques 59 images, erreurs [] [] [] → 0 défauts
+393 nomenclature-organique 64 images, erreurs [] [] [] → 3 défauts
+     1 × démo 13.3s « éthyl » 47,26 0.12
+     1 × démo 13.3s « pent » 210,28 0.14
+     1 × démo 28.8s chevauche « 5 » / « 4- » (10×4) à x=69, y=193
+393 isomerie-constitution 58 images, erreurs [] [] [] → 0 défauts
+FINI

@@ -1,0 +1,17 @@
+420 nomenclature-organique 136 images, erreurs [] [] [] → 3 défauts
+     1 × démo 28.8s chevauche « 5 » / « 4- » (11×9) à x=74, y=193
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (11×8) à x=80, y=176
+     1 × ['cach'] 12.4s chevauche « 2 » / « méthyl » (11×8) à x=121, y=179
+420 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+538s nomenclature-organique 136 images, erreurs [] [] [] → 3 défauts
+     1 × démo 28.8s chevauche « 5 » / « 4- » (11×10) à x=74, y=193
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (11×9) à x=81, y=176
+     1 × ['cach'] 12.4s chevauche « 2 » / « méthyl » (11×8) à x=121, y=179
+538s isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+390 nomenclature-organique 136 images, erreurs [] [] [] → 2 défauts
+     1 × démo 28.8s chevauche « 5 » / « 4- » (10×4) à x=69, y=192
+     1 × ['one'] 12.4s chevauche « 5 » / « hydroxy » (10×2) à x=75, y=176
+390 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+538 nomenclature-organique 136 images, erreurs [] [] [] → 1 défauts
+     1 × ['cach'] 12.4s chevauche « 2 » / « méthyl » (11×3) à x=159, y=176
+538 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts

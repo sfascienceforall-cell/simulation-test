@@ -1,0 +1,21 @@
+390 cinetique 373 images, erreurs [] [] [] → 0 défauts
+390 thermochimie 171 images, erreurs [] [] [] → 0 défauts
+390 proprietes-colligatives 168 images, erreurs [] [] [] → 0 défauts
+390 diagramme-phases 630 images, erreurs [] [] [] → 3 défauts
+     237 × démo 0.8s touche le bord de la carte « 0,0001 » x 12-50 sur 328
+     3 × ['e1'] curseurs (-40, -4) 0.6s « 0,0001 » 12,541 0.07
+     3 × ['e1'] curseurs (-40, -4) 0.6s « −40 » 51,557 0.26
+538 cinetique 373 images, erreurs [] [] [] → 0 défauts
+538 thermochimie 171 images, erreurs [] [] [] → 0 défauts
+538 proprietes-colligatives 168 images, erreurs [] [] [] → 0 défauts
+538 diagramme-phases 630 images, erreurs [] [] [] → 2 défauts
+     3 × ['e1'] curseurs (-40, -4) 0.6s « 0,0001 » 13,553 0.07
+     3 × ['e1'] curseurs (-40, -4) 0.6s « −40 » 53,569 0.22
+538s cinetique 373 images, erreurs [] [] [] → 0 défauts
+538s thermochimie 171 images, erreurs [] [] [] → 2 défauts
+     41 × démo 23.3s chevauche « 1 110 K » / « ΔG° < 0 : → produits » (17×12) à x=183, y=515
+     41 × démo 23.3s « 1 110 K » 260,732 0.24
+538s proprietes-colligatives 168 images, erreurs [] [] [] → 0 défauts
+538s diagramme-phases 630 images, erreurs [] [] [] → 2 défauts
+     3 × ['e1'] curseurs (-40, -4) 0.6s « −40 » 74,809 0.18
+     1 × ['e3'] curseurs (-40, -4) 0.6s « 0,0001 » 17,786 0.06

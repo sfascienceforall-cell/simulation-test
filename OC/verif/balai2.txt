@@ -1,0 +1,64 @@
+1280 configuration-electronique 111 images, erreurs [] [] [] → 2 défauts
+     1 × démo 10.8s « période 3, groupe 18 » 22,424 0.07
+     1 × [0] 2.6s « bloc d » 194,498 0.32
+1280 tendances-periodiques 147 images, erreurs [] [] [] → 2 défauts
+     2 × ['i2'] 1.4s chevauche « e » / « e » (8×3) à x=224, y=168
+     2 × ['i2'] 1.4s « e » 224,162 0.35
+1280 nomenclature-organique 133 images, erreurs [] [] [] → 9 défauts
+     1 × démo 12.3s chevauche « pent » / « méthyl » (6×21) à x=253, y=32
+     1 × démo 12.3s « pent » 253,27 0.09
+     1 × démo 27.8s chevauche « 5 » / « hydroxy » (11×15) à x=117, y=180
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « 4- » (28×13) à x=32, y=59
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « hydroxy » (104×15) à x=60, y=59
+     1 × ['one'] 12.4s « hydroxy : un préfixe, devant la chaîne » 24,59 0.35
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « 3- » (28×15) à x=41, y=59
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « méthyl » (88×15) à x=70, y=59
+     1 × ['cach'] 12.4s « méthyl : un préfixe, devant la chaîne » 24,59 0.33
+1280 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+420 configuration-electronique 111 images, erreurs [] [] [] → 4 défauts
+     2 × [1] 2.6s « bloc p » 181,499 0.22
+     1 × démo 10.8s « période 3, groupe 18 » 22,424 0.08
+     1 × démo 22.3s « 26 » 145,581 0.06
+     1 × [0] 2.6s « bloc d » 124,499 0.36
+420 tendances-periodiques 147 images, erreurs [] [] [] → 0 défauts
+420 nomenclature-organique 133 images, erreurs [] [] [] → 8 défauts
+     1 × démo 12.3s chevauche « pent » / « méthyl » (3×16) à x=212, y=33
+     1 × démo 12.3s « pent » 212,28 0.08
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « 4- » (23×9) à x=27, y=60
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « hydroxy » (87×13) à x=51, y=60
+     1 × ['one'] 12.4s « hydroxy : un préfixe, devant la chaîne » 24,60 0.29
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « 3- » (23×10) à x=34, y=60
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « méthyl » (74×13) à x=57, y=60
+     1 × ['cach'] 12.4s « méthyl : un préfixe, devant la chaîne » 24,60 0.28
+420 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+538s configuration-electronique 111 images, erreurs [] [] [] → 4 défauts
+     2 × [1] 2.6s « bloc p » 259,710 0.26
+     1 × démo 10.8s « période 3, groupe 18 » 31,603 0.09
+     1 × démo 22.3s « 26 » 208,826 0.07
+     1 × [0] 2.6s « bloc d » 178,710 0.35
+538s tendances-periodiques 147 images, erreurs [] [] [] → 0 défauts
+538s nomenclature-organique 133 images, erreurs [] [] [] → 8 défauts
+     1 × démo 12.3s chevauche « pent » / « méthyl » (3×16) à x=212, y=33
+     1 × démo 12.3s « pent » 302,40 0.06
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « 4- » (23×9) à x=27, y=60
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « hydroxy » (87×13) à x=51, y=60
+     1 × ['one'] 12.4s « hydroxy : un préfixe, devant la chaîne » 34,85 0.29
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « 3- » (23×10) à x=34, y=60
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « méthyl » (74×13) à x=57, y=60
+     1 × ['cach'] 12.4s « méthyl : un préfixe, devant la chaîne » 34,85 0.27
+538s isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts
+390 configuration-electronique 111 images, erreurs [] [] [] → 3 défauts
+     4 × [1] 2.6s « bloc p » 164,488 0.23
+     1 × démo 10.8s « période 3, groupe 18 » 22,415 0.07
+     1 × [0] 2.6s « bloc d » 113,488 0.37
+390 tendances-periodiques 147 images, erreurs [] [] [] → 0 défauts
+390 nomenclature-organique 133 images, erreurs [] [] [] → 8 défauts
+     1 × démo 12.3s chevauche « pent » / « méthyl » (2×16) à x=208, y=33
+     1 × démo 12.3s « pent » 208,28 0.06
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « 4- » (23×9) à x=26, y=59
+     1 × ['one'] 12.4s chevauche « hydroxy : un préfixe, devant la chaîne » / « hydroxy » (85×13) à x=49, y=59
+     1 × ['one'] 12.4s « hydroxy : un préfixe, devant la chaîne » 23,59 0.28
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « 3- » (23×10) à x=32, y=59
+     1 × ['cach'] 12.4s chevauche « méthyl : un préfixe, devant la chaîne » / « méthyl » (72×13) à x=55, y=59
+     1 × ['cach'] 12.4s « méthyl : un préfixe, devant la chaîne » 23,59 0.25
+390 isomerie-constitution 70 images, erreurs [] [] [] → 0 défauts

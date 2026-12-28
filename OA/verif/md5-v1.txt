@@ -1,0 +1,12 @@
+7b64dde3c20df389a993248d0e7b59b8  chimie/ph-metre/index.html
+eca5a4adfa63968808e2450d27723464  chimie/ph-metre/scene.js
+beafaa3427e44795611f6393aa8d8988  chimie/predominance-pi/index.html
+94063f80ce0a02c3e2836ed5da39989e  chimie/predominance-pi/scene.js
+7e8e997ab22ba4fb9ed8622e9815416d  chimie/stoechiometrie-labo/index.html
+512afde12d531d611477b876246645ea  chimie/stoechiometrie-labo/scene.js
+7bf1a8a159caa29470038ddbee459aa6  chimie/le-chatelier/index.html
+406938e19211364676d181937c0d0cc2  chimie/le-chatelier/scene.js
+a21287cc6a486e53d4d6add8f2c6a761  chimie/thumbs/ph-metre.jpg
+990b107c955b76661879bd4b0dabd221  chimie/thumbs/predominance-pi.jpg
+6399049d722f4276f47f9c01e32df374  chimie/thumbs/stoechiometrie-labo.jpg
+0792f4ecbbeed0e71e184962f8643df7  chimie/thumbs/le-chatelier.jpg

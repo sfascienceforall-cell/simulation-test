@@ -1,0 +1,154 @@
+== configuration-electronique
+   A   0.3 →   1.4  ( 1.1 s) Où va chaque électron ? 
+   A   1.4 →   1.8  ( 0.4 s) Hélium, He : 1s1   <<< COURT
+   A   1.8 →   3.4  ( 1.6 s) Hélium, He : 1s2 
+   A   3.4 →   3.7  ( 0.3 s) Lithium, Li : 1s2   <<< COURT
+   A   3.7 →   3.8  ( 0.0 s) Béryllium, Be : 1s2   <<< COURT
+   A   3.8 →   4.1  ( 0.3 s) Béryllium, Be : [He] 2s1   <<< COURT
+   A   4.1 →   4.1  ( 0.0 s) Bore, B : [He] 2s1   <<< COURT
+   A   4.2 →   4.5  ( 0.3 s) Bore, B : [He] 2s2   <<< COURT
+   A   4.5 →   4.8  ( 0.3 s) Bore, B : [He] 2s2 2p1   <<< COURT
+   A   4.8 →   5.2  ( 0.4 s) Carbone, C : [He] 2s2 2p1   <<< COURT
+   A   5.3 →   5.4  ( 0.2 s) Carbone, C : [He] 2s2 2p2   <<< COURT
+   A   5.4 →   5.8  ( 0.4 s) Azote, N : [He] 2s2 2p2   <<< COURT
+   A   5.9 →   7.4  ( 1.6 s) Azote, N : [He] 2s2 2p3 
+   A   7.4 →   7.8  ( 0.4 s) Oxygène, O : [He] 2s2 2p3   <<< COURT
+   A   7.9 →   9.1  ( 1.3 s) Oxygène, O : [He] 2s2 2p4 
+   A   9.2 →   9.3  ( 0.1 s) Fluor, F : [He] 2s2 2p4   <<< COURT
+   A   9.3 →   9.4  ( 0.1 s) Néon, Ne : [He] 2s2 2p4   <<< COURT
+   A   9.4 →   9.6  ( 0.1 s) Sodium, Na : [He] 2s2 2p4   <<< COURT
+   A   9.6 →   9.7  ( 0.1 s) Magnésium, Mg : [He] 2s2 2p5   <<< COURT
+   A   9.7 →   9.8  ( 0.1 s) Aluminium, Al : [He] 2s2 2p6   <<< COURT
+   A   9.9 →  10.0  ( 0.1 s) Silicium, Si : [Ne] 3s1   <<< COURT
+   A  10.0 →  10.1  ( 0.1 s) Phosphore, P : [Ne] 3s2   <<< COURT
+   A  10.1 →  10.3  ( 0.1 s) Soufre, S : [Ne] 3s2 3p1   <<< COURT
+   A  10.3 →  10.4  ( 0.1 s) Chlore, Cl : [Ne] 3s2 3p2   <<< COURT
+   A  10.4 →  10.5  ( 0.1 s) Argon, Ar : [Ne] 3s2 3p3   <<< COURT
+   A  10.6 →  10.6  ( 0.1 s) Argon, Ar : [Ne] 3s2 3p4   <<< COURT
+   A  10.7 →  10.7  ( 0.0 s) Potassium, K : [Ne] 3s2 3p4   <<< COURT
+   A  10.7 →  10.8  ( 0.1 s) Potassium, K : [Ne] 3s2 3p5   <<< COURT
+   A  10.8 →  11.0  ( 0.2 s) Potassium, K : [Ne] 3s2 3p6   <<< COURT
+   A  11.1 →  11.1  ( 0.0 s) Calcium, Ca : [Ne] 3s2 3p6   <<< COURT
+   A  11.1 →  11.5  ( 0.4 s) Calcium, Ca : [Ar] 4s1   <<< COURT
+   A  11.5 →  13.0  ( 1.6 s) Calcium, Ca : [Ar] 4s2 
+   A  13.1 →  13.3  ( 0.3 s) Scandium, Sc : [Ar] 4s2   <<< COURT
+   A  13.4 →  13.5  ( 0.1 s) Titane, Ti : [Ar] 4s2   <<< COURT
+   A  13.5 →  13.6  ( 0.2 s) Titane, Ti : [Ar] 4s2 3d1   <<< COURT
+   A  13.7 →  13.8  ( 0.1 s) Vanadium, V : [Ar] 4s2 3d1   <<< COURT
+   A  13.8 →  14.1  ( 0.3 s) Vanadium, V : [Ar] 4s2 3d2   <<< COURT
+   A  14.1 →  14.2  ( 0.2 s) Vanadium, V : [Ar] 4s2 3d3   <<< COURT
+   A  14.3 →  15.4  ( 1.1 s) Cr : [Ar] 4s2 3d4 ? 
+   A  15.4 →  16.1  ( 0.7 s) Chrome, Cr : [Ar] 4s1 3d4   <<< COURT
+   A  16.2 →  17.9  ( 1.7 s) Chrome, Cr : [Ar] 4s1 3d5 
+   A  17.9 →  18.2  ( 0.3 s) Manganèse, Mn : [Ar] 4s1 3d5   <<< COURT
+   A  18.2 →  18.3  ( 0.1 s) Fer, Fe : [Ar] 4s1 3d5   <<< COURT
+   A  18.3 →  18.6  ( 0.3 s) Fer, Fe : [Ar] 4s2 3d5   <<< COURT
+   A  18.6 →  19.9  ( 1.3 s) Fer, Fe : [Ar] 4s2 3d6 
+   A  19.9 →  20.3  ( 0.4 s) Fer, Fe2+ : [Ar] 4s1 3d6   <<< COURT
+   A  20.4 →  22.2  ( 1.9 s) Fer, Fe2+ : [Ar] 3d6 
+   A  22.3 →  22.6  ( 0.4 s) Fer, Fe : [Ar] 3d6   <<< COURT
+   A  22.7 →  22.7  ( 0.1 s) Fer, Fe : [Ar] 4s1 3d6   <<< COURT
+   A  22.8 →  22.8  ( 0.0 s) Cobalt, Co : [Ar] 4s1 3d6   <<< COURT
+   A  22.8 →  23.0  ( 0.3 s) Cobalt, Co : [Ar] 4s2 3d6   <<< COURT
+   A  23.1 →  23.2  ( 0.1 s) Nickel, Ni : [Ar] 4s2 3d6   <<< COURT
+   A  23.2 →  23.5  ( 0.3 s) Nickel, Ni : [Ar] 4s2 3d7   <<< COURT
+   A  23.5 →  23.6  ( 0.2 s) Nickel, Ni : [Ar] 4s2 3d8   <<< COURT
+   A  23.7 →  24.8  ( 1.1 s) Cu : [Ar] 4s2 3d9 ? 
+   A  24.8 →  25.5  ( 0.7 s) Cuivre, Cu : [Ar] 4s1 3d9   <<< COURT
+   A  25.6 →  27.2  ( 1.7 s) Cuivre, Cu : [Ar] 4s1 3d10 
+   A  27.3 →  28.6  ( 1.3 s) Où va chaque électron ? 
+   A  28.6 →  29.0  ( 0.4 s) Hélium, He : 1s1   <<< COURT
+   scène :
+== tendances-periodiques
+   A   0.3 →   1.5  ( 1.2 s) Plus d’électrons, mais plus petit ? 
+   A   1.5 →   2.5  ( 1.0 s) Sodium, Na : 166 pm   <<< COURT
+   A   2.5 →   3.5  ( 1.0 s) Magnésium, Mg : 141 pm   <<< COURT
+   A   3.5 →   4.5  ( 1.0 s) Aluminium, Al : 121 pm   <<< COURT
+   A   4.5 →   5.5  ( 1.0 s) Silicium, Si : 111 pm   <<< COURT
+   A   5.5 →   6.5  ( 1.0 s) Phosphore, P : 107 pm   <<< COURT
+   A   6.5 →   7.5  ( 1.0 s) Soufre, S : 105 pm   <<< COURT
+   A   7.5 →   8.5  ( 1.0 s) Chlore, Cl : 102 pm   <<< COURT
+   A   8.6 →  10.6  ( 2.1 s) Vers la droite : plus petit 
+   A  10.7 →  11.7  ( 1.1 s) Lithium, Li : 128 pm 
+   A  11.8 →  12.8  ( 1.1 s) Sodium, Na : 166 pm 
+   A  12.9 →  13.9  ( 1.1 s) Potassium, K : 203 pm 
+   A  14.0 →  15.0  ( 1.1 s) Rubidium, Rb : 220 pm 
+   A  15.1 →  17.0  ( 2.0 s) Vers le bas : plus gros 
+   A  17.1 →  20.4  ( 3.4 s) Fluor : 3,98, le plus électronégatif 
+   A  20.5 →  21.4  ( 1.0 s) Na cède un électron   <<< COURT
+   A  21.5 →  24.1  ( 2.7 s) Na+ : 102 pm, plus petit 
+   A  24.1 →  27.6  ( 3.4 s) Cl− : 181 pm, plus grand 
+   A  27.6 →  29.1  ( 1.5 s) Plus d’électrons, mais plus petit ? 
+   B  20.5 →  21.4  ( 1.0 s) à la même échelle : Na et Cl   <<< COURT
+   scène :
+       20.4 →  22.6  (2.15 s) Na : 166 pm 
+       20.4 →  25.4  (4.95 s) Cl : 102 pm 
+       22.6 →  27.6  (5.00 s) Na : 102 pm 
+       25.4 →  27.6  (2.20 s) Cl : 181 pm 
+== nomenclature-organique
+   A   0.3 →   1.4  ( 1.0 s) Comment s’appelle-t-elle ? 
+   A   1.4 →   2.5  ( 1.1 s)  
+   A   2.5 →  10.8  ( 8.3 s) pentane 
+   A  10.8 →  10.9  ( 0.1 s) pentane3-éthyl   <<< COURT
+   A  10.9 →  12.3  ( 1.4 s) 3-éthylpentane 
+   A  12.3 →  12.4  ( 0.1 s) 3-éthylpentane-2-méthyl   <<< COURT
+   A  12.5 →  15.5  ( 3.0 s) 3-éthyl-2-méthylpentane 
+   A  15.5 →  16.5  ( 1.0 s) Comment s’appelle-t-elle ?   <<< COURT
+   A  16.5 →  17.0  ( 0.5 s)    <<< COURT
+   A  17.0 →  19.6  ( 2.6 s) one 
+   A  19.7 →  25.9  ( 6.2 s) pentanone 
+   A  25.9 →  28.0  ( 2.1 s) pentan-2-one 
+   A  28.0 →  28.0  ( 0.0 s) pentan-2-one4-hydroxy   <<< COURT
+   A  28.0 →  31.1  ( 3.0 s) 4-hydroxypentan-2-one 
+   B  10.0 →  10.7  ( 0.8 s) éthyl d’abord : ordre alphabétique   <<< COURT
+   B  10.7 →  10.7  ( 0.0 s) éthyl d’abord : ordre alphabétique3-   <<< COURT
+   B  10.8 →  10.8  ( 0.1 s) éthyl d’abord : ordre alphabétique3-éthyl   <<< COURT
+   B  10.8 →  11.5  ( 0.7 s) éthyl d’abord : ordre alphabétique   <<< COURT
+   B  11.5 →  12.1  ( 0.6 s) puis méthyl   <<< COURT
+   B  12.2 →  12.2  ( 0.0 s) puis méthyl-2-   <<< COURT
+   B  12.2 →  12.3  ( 0.1 s) puis méthyl-2-méthyl   <<< COURT
+   B  12.3 →  13.0  ( 0.7 s) puis méthyl   <<< COURT
+   B  15.5 →  16.5  ( 1.0 s) et si elle porte deux fonctions ?   <<< COURT
+   B  27.1 →  27.9  ( 0.8 s) hydroxy : un préfixe, devant la chaîne   <<< COURT
+   B  27.9 →  27.9  ( 0.0 s) hydroxy : un préfixe, devant la chaîne4-   <<< COURT
+   B  27.9 →  28.0  ( 0.1 s) hydroxy : un préfixe, devant la chaîne4-hydroxy   <<< COURT
+   B  28.0 →  28.6  ( 0.6 s) hydroxy : un préfixe, devant la chaîne   <<< COURT
+   scène :
+        1.7 →   1.9  (0.20 s) # carbone   <<< COURT
+        1.9 →   3.6  (1.75 s) # carbones 
+        3.6 →  10.2  (6.55 s) éthyl 
+        3.6 →  11.7  (8.10 s) méthyl 
+       10.2 →  10.7  (0.48 s) #-éthyl   <<< COURT
+       10.5 →  10.5  (0.02 s) #-éthyl#   <<< COURT
+       10.9 →  15.5  (4.60 s) éthyl 
+       11.7 →  12.1  (0.32 s) #-méthyl   <<< COURT
+       12.4 →  15.5  (3.05 s) méthyl 
+       16.7 →  31.1  (14.40 s) cétone 
+       17.2 →  18.5  (1.30 s) alcool 
+       18.8 →  19.0  (0.20 s) # carbone   <<< COURT
+       19.0 →  20.8  (1.75 s) # carbones 
+       20.8 →  27.3  (6.55 s) hydroxy 
+       27.3 →  27.8  (0.50 s) #-hydroxy   <<< COURT
+       27.6 →  27.7  (0.02 s) #hydroxy   <<< COURT
+       28.0 →  31.1  (3.05 s) hydroxy 
+== isomerie-constitution
+   A   0.3 →   2.2  ( 1.9 s) C4H10 : quelle molécule ? 
+   A   2.2 →   4.0  ( 1.8 s) Butane : −0,5 °C 
+   A   4.0 →   6.3  ( 2.3 s) Isomère de chaîne 
+   A   6.3 →   8.5  ( 2.1 s) 2-méthylpropane : −11,7 °C 
+   A   8.5 →  11.2  ( 2.7 s) Et avec un O : C4H10O ? 
+   A  11.2 →  13.0  ( 1.8 s) Butan-1-ol : 117,7 °C 
+   A  13.0 →  15.3  ( 2.3 s) Isomère de position 
+   A  15.3 →  17.4  ( 2.1 s) Butan-2-ol : 99,5 °C 
+   A  17.4 →  19.7  ( 2.3 s) Isomère de chaîne 
+   A  19.7 →  21.8  ( 2.1 s) 2-méthylpropan-2-ol : 82,4 °C 
+   A  21.8 →  24.1  ( 2.3 s) Isomère de fonction 
+   A  24.1 →  26.4  ( 2.3 s) Éthoxyéthane : 34,5 °C 
+   A  26.4 →  28.7  ( 2.3 s) Même formule, 83 °C d’écart 
+   scène :
+        0.3 →   8.5  (8.18 s) C#H# 
+        4.0 →   8.5  (4.45 s) isomère de chaîne 
+        8.5 →  28.7  (20.25 s) C#H#O 
+       13.0 →  17.4  (4.40 s) isomère de position 
+       17.4 →  21.8  (4.38 s) isomère de chaîne 
+       21.8 →  26.4  (4.60 s) isomère de fonction 

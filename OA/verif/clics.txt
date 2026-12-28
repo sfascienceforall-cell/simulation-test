@@ -1,0 +1,83 @@
+===== 360
+   ok  toucher le bécher 0
+   ok  toucher le bécher 1
+   ok  toucher le bécher 2
+   ok  toucher le bécher 3
+   ok  glisser la sonde vers le tampon 7,00
+   ok  message « sonde non rincée »
+   ok  bouton CAL du boîtier
+   ok  CAL hors tampon : refus expliqué
+      pH affiché : 3,57 ?1 tampon sur 2CH3COOH 0,010 mol/L, un seul tamponCAL : seulement dans un tamponpHtension Ustable3,57+182,9 mVCALtamponpH 
+   ok  effacer
+   ok  relancer la démo
+   erreurs []
+   ok  glisser le graphe à pH 3
+   ok  glisser le graphe à pH 8
+   ok  glisser le graphe à pH 12.5
+   ok  tourner la molécule
+   ok  aller au pI
+   ok  relancer la démo
+   erreurs []
+   ok  étape 1
+   ok  étape 2
+   ok  étape 3
+   ok  étape 4
+   ok  étape 5
+   ok  étape 6
+   ok  revoir la pesée : la masse monte de nouveau
+   ok  glisser la burette 30 → 42.5
+   ok  pause
+   ok  lecture
+   ok  relancer la démo
+   erreurs []
+   ok  pousser le piston : V = 25
+   ok  Q < K juste après
+   ok  retour à Q = K
+   ok  chauffer : Q > K
+   ok  K = 7,31 à 348 K
+   ok  revenir au départ
+   ok  comprimer
+   ok  relancer la démo
+   erreurs []
+===== 538
+   ok  toucher le bécher 0
+   ok  toucher le bécher 1
+   ok  toucher le bécher 2
+   ok  toucher le bécher 3
+   ok  glisser la sonde vers le tampon 7,00
+   ok  message « sonde non rincée »
+   ok  bouton CAL du boîtier
+   ok  CAL hors tampon : refus expliqué
+      pH affiché : 3,57 ?1 tampon sur 2CH3COOH 0,010 mol/L : un seul tampon, pente supposéeCAL ne sert que dans un tampon : son pH est connupHtens
+   ok  effacer
+   ok  relancer la démo
+   erreurs []
+   ok  glisser le graphe à pH 3
+   ok  glisser le graphe à pH 8
+   ok  glisser le graphe à pH 12.5
+   ok  tourner la molécule
+   ok  aller au pI
+   ok  relancer la démo
+   erreurs []
+   ok  étape 1
+   ok  étape 2
+   ok  étape 3
+   ok  étape 4
+   ok  étape 5
+   ok  étape 6
+   ok  revoir la pesée : la masse monte de nouveau
+   ok  glisser la burette 30 → 44
+   ok  pause
+   ok  lecture
+   ok  relancer la démo
+   erreurs []
+   ok  pousser le piston : V = 25
+   ok  Q < K juste après
+   ok  retour à Q = K
+   ok  chauffer : Q > K
+   ok  K = 7,31 à 348 K
+   ok  revenir au départ
+   ok  comprimer
+   ok  relancer la démo
+   erreurs []
+70 sur 70

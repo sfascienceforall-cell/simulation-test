@@ -1,0 +1,8 @@
+390 configuration-electronique 71 phrases, plus petites : ('4s avant 3d : 4 + 0 < 3 + 2 (règle de Klechkowski)', 12.0)
+390 tendances-periodiques 24 phrases, plus petites : ('l’électron externe est plus loin, il est moins retenu', 12.0)
+390 nomenclature-organique 35 phrases, plus petites : ('pas de fonction : le nom finira par -ane', 12.2)
+390 isomerie-constitution 14 phrases, plus petites : ('un CH', 12.2)
+360 configuration-electronique 58 phrases, plus petites : ('un électron de plus à chaque case', 12.0)
+360 tendances-periodiques 24 phrases, plus petites : ('sodium : 11 électrons ; chlore : 17 électrons', 12.0)
+360 nomenclature-organique 35 phrases, plus petites : ('pas de fonction : le nom finira par -ane', 12.0)
+360 isomerie-constitution 13 phrases, plus petites : ('4 carbones, 10 hydrogènes', 12.0)

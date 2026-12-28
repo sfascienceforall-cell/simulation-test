@@ -1,0 +1,12 @@
+cinetique 114 valeurs, erreurs []
+thermochimie 148 valeurs, erreurs []
+proprietes-colligatives 78 valeurs, erreurs []
+   e1 ['0 °C : fusion', '100 °C : ébullition']
+   e2 ['−20,2 °C : sublimation']
+   e3 ['267 atm : fusion']
+   c1 ['−78,5 °C : sublimation']
+   c2 ['−56,5 °C : fusion', '−39,6 °C : ébullition']
+   c3 ['56,9 atm : liquéfaction']
+   c4 []
+diagramme-phases 189 valeurs, erreurs []
+529 valeurs, 0 écarts

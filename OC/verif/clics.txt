@@ -1,0 +1,67 @@
+===== 360
+KO case 13 Al : [Ne] 3s2 3p1 [Ne] 3s2 3p1 | 1 | période 3, groupe 13
+KO case 15 P : [Ne] 3s2 3p3 [Ne] 3s2 3p3 | 3 | période 3, groupe 15
+KO case 21 Sc : [Ar] 4s2 3d1 [Ar] 4s2 3d1 | 1 | période 4, groupe 3
+KO case 23 V : [Ar] 4s2 3d3 [Ar] 4s2 3d3 | 3 | période 4, groupe 5
+KO case 25 Mn : [Ar] 4s2 3d5 [Ar] 4s2 3d5 | 5 | période 4, groupe 7
+KO case 31 Ga : [Ar] 4s2 3d10 4p1 [Ar] 4s2 3d10 4p1 | 1 | période 4, groupe 13
+KO case 32 Ge : [Ar] 4s2 3d10 4p2 [Ar] 4s2 3d10 4p2 | 2 | période 4, groupe 14
+KO case 33 As : [Ar] 4s2 3d10 4p3 [Ar] 4s2 3d10 4p3 | 3 | période 4, groupe 15
+KO case 34 Se : [Ar] 4s2 3d10 4p4 [Ar] 4s2 3d10 4p4 | 2 | période 4, groupe 16
+KO case 35 Br : [Ar] 4s2 3d10 4p5 [Ar] 4s2 3d10 4p5 | 1 | période 4, groupe 17
+KO case 36 Kr : [Ar] 4s2 3d10 4p6 [Ar] 4s2 3d10 4p6 | 0 | période 4, groupe 18
+cases du tableau 36 dernier Kr : [Ar] 4s2 3d10 4p6 | [Ar] 4s2 3d10 4p6 | 0 | période 4, groupe 18
+ions du fer ['Fer, Fe : [Ar] 4s2 3d6 | [Ar] 4s2 3d6 | 4 | période 4, groupe 8', 'Fer, Fe2+ : [Ar] 3d6 | [Ar] 3d6 | 4 | période 4, groupe 8', 'Fer, Fe3+ : [Ar] 3d5 | [Ar] 3d5 | 5 | période 4, groupe 8']
+glissé jusqu’à Zn → Zinc, Zn : [Ar] 4s2 3d10
+cases quantiques touchées (points) 114
+relancer → Hélium, He : 1s2 Pause/▶ Relancer la démo
+pause tient True Lecture/▶ Relancer la démo
+lecture → Oxygène, O : [He] 2s2 2p4
+atomes touchés 28 ['Aluminium, Al : 121 pm', 'Antimoine, Sb : 139 pm', 'Arsenic, As : 119 pm', 'Azote, N : 71 pm', 'Bore, B : 84 pm', 'Brome, Br : 120 pm', 'Béryllium, Be : 96 pm', 'Calcium, Ca : 176 pm', 'Carbone, C : 76 pm', 'Chlore, Cl : 102 pm', 'Fluor, F : 57 pm', 'Gallium, Ga : 122 pm', 'Germanium, Ge : 120 pm', 'Indium, In : 142 pm', 'Iode, I : 139 pm', 'Lithium, Li : 128 pm', 'Magnésium, Mg : 141 pm', 'Oxygène, O : 66 pm', 'Phosphore, P : 107 pm', 'Plus petit avec 17 e− ?', 'Potassium, K : 203 pm', 'Rubidium, Rb : 220 pm', 'Silicium, Si : 111 pm', 'Sodium, Na : 166 pm', 'Soufre, 
+relancer → Silicium, Si : 111 pm Pause/▶ Relancer la démo
+sens 1 → pentane ['1', '2', '3', '4', '5', '4', '3', '3', '2']
+sens 2 → ['5', '4', '3', '2', '1', '4', '3', '3', '2']
+Lecture/▶ Relancer la démo
+lecture → 3-éthyl-2-méthylpentane 3-éthyl-2-méthylpentane | 5 C : pent- | 2 ; 3
+relancer (2e molécule) → pentanone
+ligne 2 → 2-méthylpropane : −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+clic pendant une transition → 2-méthylpropane : −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+relancer → Butan-1-ol : 117,7 °C
+configuration-electronique curseur 45 → Kr : [Ne] 3s2 3p6 … Pause/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+tendances-periodiques curseur 45 → Sodium, Na : 166 pm Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+nomenclature-organique curseur 45 → pentane Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+isomerie-constitution curseur 45 → Butane : −0,5 °C Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+erreurs []
+===== 538
+KO case 32 Ge : [Ar] 4s2 3d10 4p2 [Ar] 4s2 3d10 4p2 | 2 | période 4, groupe 14
+cases du tableau 36 dernier Krypton, Kr : [Ar] 4s2 3d10 4p6 | [Ar] 4s2 3d10 4p6 | 0 | période 4, groupe 18
+ions du fer ['Fer, Fe : [Ar] 4s2 3d6 | [Ar] 4s2 3d6 | 4 | période 4, groupe 8', 'Fer, Fe2+ : [Ar] 3d6 | [Ar] 3d6 | 4 | période 4, groupe 8', 'Fer, Fe3+ : [Ar] 3d5 | [Ar] 3d5 | 5 | période 4, groupe 8']
+glissé jusqu’à Zn → Zinc, Zn : [Ar] 4s2 3d10
+cases quantiques touchées (points) 787
+relancer → Hélium, He : 1s2 Pause/▶ Relancer la démo
+pause tient True Lecture/▶ Relancer la démo
+lecture → Oxygène, O : [He] 2s2 2p4
+atomes touchés 28 ['Aluminium, Al : 121 pm', 'Antimoine, Sb : 139 pm', 'Arsenic, As : 119 pm', 'Azote, N : 71 pm', 'Bore, B : 84 pm', 'Brome, Br : 120 pm', 'Béryllium, Be : 96 pm', 'Calcium, Ca : 176 pm', 'Carbone, C : 76 pm', 'Chlore, Cl : 102 pm', 'Fluor, F : 57 pm', 'Gallium, Ga : 122 pm', 'Germanium, Ge : 120 pm', 'Indium, In : 142 pm', 'Iode, I : 139 pm', 'Lithium, Li : 128 pm', 'Magnésium, Mg : 141 pm', 'Oxygène, O : 66 pm', 'Phosphore, P : 107 pm', 'Plus d’électrons, mais plus petit ?', 'Potassium, K : 203 pm', 'Rubidium, Rb : 220 pm', 'Silicium, Si : 111 pm', 'Sodium, Na : 166 p
+relancer → Silicium, Si : 111 pm Pause/▶ Relancer la démo
+sens 1 → pentane ['1', '2', '3', '4', '5', '4', '3', '3', '2']
+sens 2 → ['5', '4', '3', '2', '1', '4', '3', '3', '2']
+Lecture/▶ Relancer la démo
+lecture → 3-éthyl-2-méthylpentane 3-éthyl-2-méthylpentane | 5 C : pent- | 2 ; 3
+relancer (2e molécule) → pentanone
+ligne 2 → 2-méthylpropane : −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+clic pendant une transition → 2-méthylpropane : −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+relancer → Butan-1-ol : 117,7 °C
+configuration-electronique curseur 45 → Krypton, Kr : [Ne] 3s2 3p6 … Pause/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+tendances-periodiques curseur 45 → Sodium, Na : 166 pm Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+nomenclature-organique curseur 45 → pentane Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+isomerie-constitution curseur 45 → Butane : −0,5 °C Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+erreurs []
+KO 12

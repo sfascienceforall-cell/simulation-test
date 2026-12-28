@@ -1,0 +1,18 @@
+360 cinetique 61 images, erreurs [] [] [] → 0 défauts
+360 thermochimie 63 images, erreurs [] [] [] → 0 défauts
+360 proprietes-colligatives 53 images, erreurs [] [] [] → 0 défauts
+360 diagramme-phases 54 images, erreurs [] [] [] → 1 défauts
+     21 × démo 0.8s touche le bord de la carte « 0,0001 » x 10-45 sur 298
+375 cinetique 61 images, erreurs [] [] [] → 0 défauts
+375 thermochimie 63 images, erreurs [] [] [] → 0 défauts
+375 proprietes-colligatives 53 images, erreurs [] [] [] → 0 défauts
+375 diagramme-phases 54 images, erreurs [] [] [] → 1 défauts
+     21 × démo 0.8s touche le bord de la carte « 0,0001 » x 11-48 sur 313
+393 cinetique 61 images, erreurs [] [] [] → 0 défauts
+393 thermochimie 63 images, erreurs [] [] [] → 0 défauts
+393 proprietes-colligatives 53 images, erreurs [] [] [] → 0 défauts
+393 diagramme-phases 54 images, erreurs [] [] [] → 0 défauts
+420 cinetique 61 images, erreurs [] [] [] → 0 défauts
+420 thermochimie 63 images, erreurs [] [] [] → 0 défauts
+420 proprietes-colligatives 53 images, erreurs [] [] [] → 0 défauts
+420 diagramme-phases 54 images, erreurs [] [] [] → 0 défauts

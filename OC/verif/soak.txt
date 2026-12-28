@@ -1,0 +1,13 @@
+420 configuration-electronique gestes 74 déborde 0 erreurs [] 
+420 tendances-periodiques gestes 81 déborde 0 erreurs [] 
+420 nomenclature-organique gestes 95 déborde 0 erreurs [] 
+420 isomerie-constitution gestes 94 déborde 0 erreurs [] 
+538 configuration-electronique gestes 94 déborde 0 erreurs [] 
+538 tendances-periodiques gestes 85 déborde 0 erreurs [] 
+538 nomenclature-organique gestes 98 déborde 0 erreurs [] 
+538 isomerie-constitution gestes 107 déborde 0 erreurs [] 
+1280 configuration-electronique gestes 98 déborde 0 erreurs [] 
+1280 tendances-periodiques gestes 91 déborde 0 erreurs [] 
+1280 nomenclature-organique gestes 108 déborde 0 erreurs [] 
+1280 isomerie-constitution gestes 103 déborde 0 erreurs [] 
+FINI

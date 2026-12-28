@@ -1,0 +1,149 @@
+== cinetique
+   A   0.3 →   1.5  ( 1.2 s) Quel est l’ordre ? 
+   A   1.6 →   5.9  ( 4.3 s) On mesure [A] toutes les # s 
+   A   5.9 →   7.6  ( 1.6 s) [A] : une courbe 
+   A   7.6 →   9.3  ( 1.7 s) #/[A] : une courbe 
+   A   9.3 →  11.4  ( 2.1 s) ln[A] est une droite : ordre # 
+   A  11.5 →  14.1  ( 2.7 s) k = # s# 
+   A  14.2 →  15.2  ( 1.1 s) [A] divisée par # : quand ? 
+   A  15.3 →  17.4  ( 2.2 s) t½ = # s 
+   A  17.5 →  18.5  ( 1.1 s) t½ = # s, toujours la même 
+   A  18.6 →  22.1  ( 3.6 s) Ordre # : et la demi-vie ? 
+   A  22.2 →  23.7  ( 1.6 s) Ordre # : # s, # s, # s 
+   A  23.8 →  26.9  ( 3.2 s) Ordre # : et la demi-vie ? 
+   A  27.0 →  28.5  ( 1.6 s) Ordre # : # s, # s, # s 
+   A  28.6 →  31.4  ( 2.8 s) Une droite donne l’ordre 
+   A  31.4 →  32.9  ( 1.4 s) Quel est l’ordre ? 
+   scène :
+        0.3 →   7.6  (7.35 s) [A]en mol/L 
+        7.6 →   7.7  (0.05 s) en mol/L   <<< COURT
+        7.6 →   7.7  (0.05 s) en L/mol   <<< COURT
+        7.7 →   9.3  (1.65 s) #/[A]en L/mol 
+        9.3 →   9.4  (0.05 s) en L/mol   <<< COURT
+       14.2 →  14.3  (0.10 s) en mol/L   <<< COURT
+       14.3 →  28.5  (14.25 s) [A]en mol/L 
+       31.4 →  31.5  (0.10 s) #/[A]en L/mol   <<< COURT
+== thermochimie
+   A   0.3 →   1.4  ( 1.1 s) Brûler CH# : quelle chaleur ? 
+   A   1.5 →   3.7  ( 2.2 s) Premier chemin : directement 
+   A   3.7 →   5.3  ( 1.5 s) Chemin direct : # kJ 
+   A   5.3 →   7.3  ( 1.9 s) On défait CH# en C + # H# 
+   A   7.3 →   9.5  ( 2.2 s) C + O# → CO# 
+   A   9.6 →  11.7  ( 2.2 s) # H# + O# → # H#O 
+   A  11.8 →  14.7  ( 3.0 s) Même somme : # kJ 
+   A  14.8 →  16.2  ( 1.5 s) Chauffer du calcaire ? 
+   A  16.3 →  22.9  ( 6.7 s) ΔG° = # kJ à # K 
+   A  23.0 →  25.3  ( 2.4 s) ΔG° = # à # K 
+   A  25.4 →  29.4  ( 4.0 s) CO# s’échappe : ΔG° < # 
+   A  29.4 →  30.8  ( 1.4 s) Brûler CH# : quelle chaleur ? 
+   A  30.8 →  33.1  ( 2.3 s) Premier chemin : directement 
+   scène :
+        0.3 →   1.7  (1.35 s) CH# + # O# 
+        0.3 →  14.7  (14.40 s) départ 
+        1.7 →   1.7  (0.05 s) CH + # O   <<< COURT
+        1.7 →   1.8  (0.10 s) CH# + # O#   <<< COURT
+        1.8 →   2.1  (0.25 s) CH + # O   <<< COURT
+        2.1 →   2.5  (0.45 s) CH# + # O#   <<< COURT
+        2.2 →   2.4  (0.25 s) CH + # O   <<< COURT
+        2.5 →   2.5  (0.05 s) CO + # HO   <<< COURT
+        2.5 →   2.9  (0.40 s) CO# + # H#O   <<< COURT
+        2.6 →   2.8  (0.15 s) CO + # HO   <<< COURT
+        2.9 →   3.1  (0.20 s) CO + # HO   <<< COURT
+        3.1 →   3.3  (0.20 s) CO# + # H#O   <<< COURT
+        3.2 →  14.7  (11.45 s) CO + # HO 
+        5.4 →   5.6  (0.20 s) CH# + # O#   <<< COURT
+        5.6 →   5.8  (0.20 s) CH + # O   <<< COURT
+        5.8 →   6.0  (0.20 s) CH# + # O#   <<< COURT
+        6.0 →   6.2  (0.15 s) CH + # O   <<< COURT
+        6.2 →   6.4  (0.20 s) C + # H# + # O#   <<< COURT
+        6.4 →   6.5  (0.15 s) C + # H + # O   <<< COURT
+        6.5 →   6.8  (0.30 s) C + # H# + # O#   <<< COURT
+        6.8 →   7.5  (0.65 s) C + # H + # O   <<< COURT
+        7.5 →   7.9  (0.40 s) C + # H# + # O#   <<< COURT
+        7.6 →   7.8  (0.15 s) C + # H + # O   <<< COURT
+        7.9 →   8.0  (0.10 s) C + # H + # O   <<< COURT
+        8.0 →   8.1  (0.15 s) C + # H# + # O#   <<< COURT
+        8.1 →   8.2  (0.05 s) C + # H + # O+#   <<< COURT
+        8.2 →   8.2  (0.05 s) CO + # H + O   <<< COURT
+        8.2 →   8.4  (0.20 s) CO# + # H# + O#   <<< COURT
+        8.4 →   8.5  (0.05 s) CO + # H + O   <<< COURT
+        8.5 →   8.6  (0.10 s) CO# + # H# + O#   <<< COURT
+        8.6 →   8.6  (0.05 s) CO + # H + O   <<< COURT
+        8.6 →   8.7  (0.05 s) CO# + # H# + O#   <<< COURT
+        8.7 →   8.7  (0.05 s) CO + # H + O   <<< COURT
+        8.7 →   8.8  (0.10 s) CO# + # H# + O#   <<< COURT
+        8.8 →   9.7  (0.85 s) CO + # H + O   <<< COURT
+        9.7 →   9.8  (0.10 s) CO# + # H# + O#   <<< COURT
+        9.8 →   9.9  (0.05 s) CO + # H + O   <<< COURT
+        9.9 →   9.9  (0.05 s) CO# + # H# + O#   <<< COURT
+        9.9 →  10.3  (0.35 s) CO + # H + O   <<< COURT
+       10.3 →  10.4  (0.15 s) CO# + # H# + O#   <<< COURT
+       10.5 →  10.7  (0.20 s) CO# + # H#O   <<< COURT
+       10.8 →  11.0  (0.15 s) CO# + # H#O   <<< COURT
+       11.0 →  11.1  (0.05 s) CO# + # H#O   <<< COURT
+       14.7 →  29.4  (14.65 s) ΔG° (kJ) 
+       14.7 →  29.4  (14.65 s) ΔG° > # : ← réactifs 
+       29.4 →  31.0  (1.65 s) CH# + # O# 
+       31.0 →  31.1  (0.05 s) CH + # O   <<< COURT
+       31.1 →  31.1  (0.05 s) CH# + # O#   <<< COURT
+       31.1 →  31.2  (0.10 s) CH + # O   <<< COURT
+       31.2 →  31.4  (0.20 s) CH# + # O#   <<< COURT
+       31.4 →  31.5  (0.10 s) CH + # O   <<< COURT
+       31.5 →  31.6  (0.10 s) CH# + # O#   <<< COURT
+       31.6 →  31.7  (0.05 s) CH + # O   <<< COURT
+       31.7 →  31.7  (0.05 s) CH# + # O#   <<< COURT
+       31.7 →  31.8  (0.05 s) CH + # O   <<< COURT
+       31.8 →  31.8  (0.05 s) CH# + # O#   <<< COURT
+       31.8 →  31.9  (0.05 s) CH + # O   <<< COURT
+       31.9 →  31.9  (0.05 s) CO# + # H#O   <<< COURT
+       31.9 →  32.0  (0.05 s) CO + # HO   <<< COURT
+       32.0 →  32.2  (0.20 s) CO# + # H#O   <<< COURT
+       32.1 →  32.3  (0.20 s) CO + # HO   <<< COURT
+       32.3 →  32.7  (0.40 s) CO# + # H#O   <<< COURT
+== proprietes-colligatives
+   A   0.3 →   1.5  ( 1.2 s) Globule dans l’eau salée ? 
+   A   1.6 →   4.2  ( 2.6 s) Isotonique : il garde sa forme 
+   A   4.2 →   6.5  ( 2.2 s) Hypotonique : l’eau entre 
+   A   6.5 →   8.7  ( 2.2 s) Il gonfle : presque une sphère 
+   A   8.7 →  11.1  ( 2.4 s) Il éclate : hémolyse 
+   A  11.2 →  13.7  ( 2.6 s) Hypertonique : l’eau sort 
+   A  13.8 →  16.4  ( 2.7 s) Il se vide et se plisse 
+   A  16.5 →  18.1  ( 1.7 s) Et # mol/L d’urée ? 
+   A  18.2 →  20.4  ( 2.3 s) L’urée traverse la membrane 
+   A  20.5 →  22.7  ( 2.3 s) L’eau suit : il gonfle 
+   A  22.8 →  26.0  ( 3.2 s) Hypotonique quand même 
+   scène :
+        0.3 →  16.4  (16.10 s) NaCl # mol/L 
+       16.4 →  26.0  (9.55 s) urée 
+       16.4 →  26.0  (9.55 s) urée # mol/L 
+== diagramme-phases
+   A   0.3 →   1.5  ( 1.2 s) On chauffe de la glace 
+   A   1.6 →   3.8  ( 2.2 s) # °C : la glace fond 
+   A   3.8 →   5.6  ( 1.7 s) Liquide : T remonte 
+   A   5.6 →   8.0  ( 2.3 s) # °C : l’eau bout 
+   A   8.0 →   9.3  ( 1.3 s) Gaz : T remonte 
+   A   9.3 →  10.7  ( 1.4 s) Même chose avec du CO# ? 
+   A  10.8 →  13.2  ( 2.5 s) # °C : il se sublime 
+   A  13.3 →  15.8  ( 2.6 s) Point triple : trois phases 
+   A  15.9 →  19.2  ( 3.4 s) On chauffe, piston bloqué 
+   A  19.3 →  22.4  ( 3.2 s) ρ liquide et ρ gaz se rejoignent 
+   A  22.5 →  26.1  ( 3.6 s) # °C : plus de limite 
+   scène :
+        0.3 →   1.8  (1.45 s) solide 
+        0.3 →  13.2  (12.90 s) chauffage 
+        1.5 →   3.8  (2.30 s) liquide : # % 
+        1.8 →   3.4  (1.65 s) solide + liquide 
+        3.4 →   5.8  (2.45 s) liquide 
+        5.6 →   8.0  (2.40 s) gaz : # % 
+        5.8 →   7.6  (1.75 s) liquide + gaz 
+        9.3 →  11.0  (1.70 s) solide 
+        9.3 →  26.1  (16.75 s) SOLIDE 
+       10.7 →  13.2  (2.50 s) gaz : # % 
+       11.0 →  12.8  (1.80 s) solide + gaz 
+       13.2 →  15.8  (2.60 s) plaque 
+       13.2 →  15.8  (2.60 s) solide, liquide, gaz 
+       15.8 →  22.2  (6.40 s) liquide # fois 
+       15.8 →  22.2  (6.40 s) plus dense 
+       15.8 →  22.4  (6.60 s) liquide + gaz 
+       22.4 →  26.1  (3.65 s) supercritique 
+       22.4 →  26.1  (3.65 s) volume bloqué 

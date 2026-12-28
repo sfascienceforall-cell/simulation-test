@@ -1,0 +1,17 @@
+375 configuration-electronique 57 images, erreurs [] [] [] → 1 défauts
+     1 × démo 10.8s « période 3, groupe 18 » 21,396 0.08
+375 tendances-periodiques 57 images, erreurs [] [] [] → 0 défauts
+375 nomenclature-organique 61 images, erreurs [] [] [] → 2 défauts
+     1 × démo 12.3s chevauche « pent » / « méthyl » (2×15) à x=198, y=31
+     1 × démo 12.3s « pent » 198,26 0.06
+375 isomerie-constitution 58 images, erreurs [] [] [] → 0 défauts
+393 configuration-electronique 57 images, erreurs [] [] [] → 3 défauts
+     2 × démo 20.3s chevauche « e » / « e » (8×9) à x=74, y=145
+     2 × démo 20.3s « e » 74,145 0.69
+     2 × démo 20.3s « − » 82,143 0.86
+393 tendances-periodiques 57 images, erreurs [] [] [] → 0 défauts
+393 nomenclature-organique 61 images, erreurs [] [] [] → 2 défauts
+     1 × démo 12.3s chevauche « pent » / « méthyl » (2×16) à x=210, y=33
+     1 × démo 12.3s « pent » 210,28 0.06
+393 isomerie-constitution 58 images, erreurs [] [] [] → 0 défauts
+FINI

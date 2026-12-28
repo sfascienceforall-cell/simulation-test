@@ -1,0 +1,4 @@
+cinetique erreurs []
+thermochimie erreurs []
+proprietes-colligatives erreurs []
+diagramme-phases erreurs []

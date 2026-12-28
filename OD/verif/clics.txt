@@ -1,0 +1,161 @@
+===== 360
+   ok  toucher ln[A] : ln[A] est une droite : ordre 1t = 14,0 s
+   ok  toucher 1/[A] : 1/[A] : une courbet = 14,0 s : [A] = 0,2
+   ok  toucher [A] : [A] : une courbet = 14,0 s : [A] = 0,247
+   ok  glisser sur le graphe : bet = 23,2 s : [A] = 0,0983 mol/Ltemps23,2 s[A
+   ok  choisir l’ordre 0
+   ok  la règle trouve l’ordre 0
+   ok  choisir l’ordre 2
+   ok  la règle trouve l’ordre 2
+   ok  choisir l’ordre 1
+   ok  la règle trouve l’ordre 1
+   ok  k = 0,30
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+   ok  glisser la cabine 1 : Chemin direct : −890,3 kJmesur
+   ok  glisser la cabine 2 : C + O2 → CO2étape 2 sur 3 : −393,5 kJHdépartarrivéeCO2 + 2 H
+   ok  cabine 2 jusqu’en bas
+   ok  réaction co
+   ok  réaction ch
+   ok  réaction so
+   ok  réaction me
+   ok  réaction ca
+   ok  réaction nh
+   ok  réaction ho
+   ok  réaction oz
+   ok  réaction gl
+   ok  glisser sur le graphe : 1433.0 K
+   ok  retour sous 1 110 K : ΔG° = +97,0 kJ à 506 KΔH
+   ok  curseur T depuis Hess : passe à ΔG°
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+   ok  glisser le repère à 0.1 : Hypotonique : l’eau entreN
+   ok  glisser le repère à 0.3 : Isotonique : il garde sa f
+   ok  glisser le repère à 0.6 : Hypertonique : il se pliss
+   ok  bouton Eau pure
+   ok  bouton NaCl 0,9
+   ok  bouton Urée
+   ok  soluté glucose
+   ok  soluté CaCl2
+   ok  soluté KBr
+   ok  soluté uree
+   ok  soluté NaCl
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+   ok  glisser le point : Solide−13,2 °C, 4,15 a
+   ok  glisser le point : Liquide39,0 °C, 21,9 a
+   ok  glisser le point : Gaz326,5 °C, 0,00235 a
+   ok  glisser le point : Fluide supercritique42
+   ok  parcours e1
+   ok  parcours e2
+   ok  parcours e3
+   ok  parcours c1
+   ok  parcours c2
+   ok  parcours c3
+   ok  parcours c4
+   ok  parcours c5
+   ok  pousser le piston : log P 0 → 1.44
+   ok  Chauffer : -76.5 → -56.5
+   ok  Refroidir : -76.5 → -120
+   ok  Comprimer : 1.0 → 3
+   ok  Détendre : 1.0 → 0.07
+   ok  curseurs T et P
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+===== 538
+   ok  toucher ln[A] : ln[A] est une droite : ordre 1t = 14,0 s
+   ok  toucher 1/[A] : 1/[A] : une courbet = 14,0 s : [A] = 0,2
+   ok  toucher [A] : [A] : une courbet = 14,0 s : [A] = 0,247
+   ok  glisser sur le graphe : bet = 13,8 s : [A] = 0,251 mol/Ltemps13,8 s[A]
+   ok  choisir l’ordre 0
+   ok  la règle trouve l’ordre 0
+   ok  choisir l’ordre 2
+   ok  la règle trouve l’ordre 2
+   ok  choisir l’ordre 1
+   ok  la règle trouve l’ordre 1
+   ok  k = 0,30
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+   ok  glisser la cabine 1 : Chemin direct : −890,3 kJCH4 +
+   ok  glisser la cabine 2 : C + O2 → CO2étape 2 sur 3 : −393,5 kJH (kJ)−800−600−400−2000
+   ok  cabine 2 jusqu’en bas
+   ok  réaction co
+   ok  réaction ch
+   ok  réaction so
+   ok  réaction me
+   ok  réaction ca
+   ok  réaction nh
+   ok  réaction ho
+   ok  réaction oz
+   ok  réaction gl
+   ok  glisser sur le graphe : 1457.0 K
+   ok  retour sous 1 110 K : ΔG° = +108,8 kJ à 433 KΔ
+   ok  curseur T depuis Hess : passe à ΔG°
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+   ok  glisser le repère à 0.1 : Hypotonique : l’eau entreN
+   ok  glisser le repère à 0.3 : Isotonique : il garde sa f
+   ok  glisser le repère à 0.6 : Hypertonique : il se pliss
+   ok  bouton Eau pure
+   ok  bouton NaCl 0,9
+   ok  bouton Urée
+   ok  soluté glucose
+   ok  soluté CaCl2
+   ok  soluté KBr
+   ok  soluté uree
+   ok  soluté NaCl
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+   ok  glisser le point : Solide−18,8 °C, 4,15 a
+   ok  glisser le point : Liquide41,9 °C, 21,9 a
+   ok  glisser le point : Gaz328,5 °C, 0,00235 a
+   ok  glisser le point : Fluide supercritique42
+   ok  parcours e1
+   ok  parcours e2
+   ok  parcours e3
+   ok  parcours c1
+   ok  parcours c2
+   ok  parcours c3
+   ok  parcours c4
+   ok  parcours c5
+   ok  pousser le piston : log P 0 → 1.44
+   ok  Chauffer : -76.5 → -56.5
+   ok  Refroidir : -76.5 → -120
+   ok  Comprimer : 1.0 → 3
+   ok  Détendre : 1.0 → 0.07
+   ok  curseurs T et P
+   ok  pause
+   ok  lecture
+   ok  curseur d’avancement : 5 images différentes
+   ok  lecture après la fin : repart du début
+   ok  relancer la démo
+   erreurs []
+150 sur 150

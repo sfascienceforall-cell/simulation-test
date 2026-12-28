@@ -1,0 +1,56 @@
+===== 360
+cases du tableau 36 dernier Kr : [Ar] 4s2 3d10 4p6 | [Ar] 4s2 3d10 4p6 | 0 | période 4, groupe 18
+ions du fer ['Fe : [Ar] 4s2 3d6 | [Ar] 4s2 3d6 | 4 | période 4, groupe 8', 'Fe2+ : [Ar] 3d6 | [Ar] 3d6 | 4 | période 4, groupe 8', 'Fe3+ : [Ar] 3d5 | [Ar] 3d5 | 5 | période 4, groupe 8']
+glissé jusqu’à Zn → Zn : [Ar] 4s2 3d10
+cases quantiques touchées (points) 114
+relancer → He : 1s2 Pause/▶ Relancer la démo
+pause tient True Lecture/▶ Relancer la démo
+lecture → O : [He] 2s2 2p4
+atomes touchés 28 ['Al : rayon 121 pm', 'As : rayon 119 pm', 'B : rayon 84 pm', 'Be : rayon 96 pm', 'Br : rayon 120 pm', 'C : rayon 76 pm', 'Ca : rayon 176 pm', 'Cl : rayon 102 pm', 'Cl plus petit que Na ?', 'F : rayon 57 pm', 'Ga : rayon 122 pm', 'Ge : rayon 120 pm', 'I : rayon 139 pm', 'In : rayon 142 pm', 'K : rayon 203 pm', 'Li : rayon 128 pm', 'Mg : rayon 141 pm', 'N : rayon 71 pm', 'Na : rayon 166 pm', 'O : rayon 66 pm', 'P : rayon 107 pm', 'Rb : rayon 220 pm', 'S : rayon 105 pm', 'Sb : rayon 139 pm', 'Se : rayon 120 pm', 'Si : rayon 111 pm', 'Sn : rayon 139 pm', 'Sr : rayon 195 pm', 'Te : rayon 138 pm']
+relancer → Si : rayon 111 pm Pause/▶ Relancer la démo
+sens 1 → pentane ['1', '2', '3', '4', '5', '4', '3', '3', '2']
+sens 2 → ['5', '4', '3', '2', '1', '4', '3', '3', '2']
+Lecture/▶ Relancer la démo
+lecture → 3-éthyl-2-méthylpentane 3-éthyl-2-méthylpentane | 5 C : pent- | 2 ; 3
+relancer (2e molécule) → one
+ligne 2 → 2-méthylpropane : −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+clic pendant une transition → 2-méthylpropane : −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+relancer → Butan-1-ol : 117,7 °C
+configuration-electronique curseur 45 → Kr : [Ne] 3s2 3p6 … Pause/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+tendances-periodiques curseur 45 → Na : rayon 166 pm Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+nomenclature-organique curseur 45 → pentane Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+isomerie-constitution curseur 45 → Butane : bout à −0,5 °C Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+erreurs []
+===== 538
+cases du tableau 36 dernier Krypton, Kr : [Ar] 4s2 3d10 4p6 | [Ar] 4s2 3d10 4p6 | 0 | période 4, groupe 18
+ions du fer ['Fer, Fe : [Ar] 4s2 3d6 | [Ar] 4s2 3d6 | 4 | période 4, groupe 8', 'Fer, Fe2+ : [Ar] 3d6 | [Ar] 3d6 | 4 | période 4, groupe 8', 'Fer, Fe3+ : [Ar] 3d5 | [Ar] 3d5 | 5 | période 4, groupe 8']
+glissé jusqu’à Zn → Zinc, Zn : [Ar] 4s2 3d10
+cases quantiques touchées (points) 787
+relancer → Hélium, He : 1s2 Pause/▶ Relancer la démo
+pause tient True Lecture/▶ Relancer la démo
+lecture → Oxygène, O : [He] 2s2 2p4
+atomes touchés 28 ['Aluminium, Al : rayon 121 pm', 'Antimoine, Sb : rayon 139 pm', 'Arsenic, As : rayon 119 pm', 'Azote, N : rayon 71 pm', 'Bore, B : rayon 84 pm', 'Brome, Br : rayon 120 pm', 'Béryllium, Be : rayon 96 pm', 'Calcium, Ca : rayon 176 pm', 'Carbone, C : rayon 76 pm', 'Chlore, Cl : rayon 102 pm', 'Fluor, F : rayon 57 pm', 'Gallium, Ga : rayon 122 pm', 'Germanium, Ge : rayon 120 pm', 'Indium, In : rayon 142 pm', 'Iode, I : rayon 139 pm', 'Lithium, Li : rayon 128 pm', 'Magnésium, Mg : rayon 141 pm', 'Oxygène, O : rayon 66 pm', 'Phosphore, P : rayon 107 pm', 'Plus d’électrons, mais plus petit ?', 'Potassium, K : rayon 203 pm', 'Rubidium, Rb : rayon 220 pm', 'Silicium, Si : ra
+relancer → Silicium, Si : rayon 111 pm Pause/▶ Relancer la démo
+sens 1 → pentane ['1', '2', '3', '4', '5', '4', '3', '3', '2']
+sens 2 → ['5', '4', '3', '2', '1', '4', '3', '3', '2']
+Lecture/▶ Relancer la démo
+lecture → 3-éthyl-2-méthylpentane 3-éthyl-2-méthylpentane | 5 C : pent- | 2 ; 3
+relancer (2e molécule) → one
+ligne 2 → 2-méthylpropane : bout à −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+clic pendant une transition → 2-méthylpropane : bout à −11,7 °C 2-méthylpropane | −11,7 °C | isomère de chaîne
+relancer → Butan-1-ol : bout à 117,7 °C
+configuration-electronique curseur 45 → Krypton, Kr : [Ne] 3s2 3p6 … Pause/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+tendances-periodiques curseur 45 → Sodium, Na : rayon 166 pm Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+nomenclature-organique curseur 45 → pentane Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+isomerie-constitution curseur 45 → Butane : bout à −0,5 °C Lecture/▶ Relancer la démo
+   lecture → Pause/▶ Relancer la démo
+erreurs []
+KO 0
+FINI

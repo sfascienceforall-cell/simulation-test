@@ -1,0 +1,17 @@
+pente de Nernst à 25 °C : 59.159 mV ; pH à 0,010 mol/L : {'ac': 3.389, 'hcl': 2.0, 'nh4': 5.625, 'bic': 8.335, 'nh3': 10.616}
+outil de la page : [3.389, 2.0, 5.625, 8.335, 10.616]
+ac pH vrai 3.389 U 182.94 mV ; non étalonné 3,91
+hcl pH vrai 2.0 U 261.0 mV ; non étalonné 2,59
+nh4 pH vrai 5.625 U 57.29 mV ; non étalonné 6,03
+bic pH vrai 8.335 U -95.05 mV ; non étalonné 8,61
+nh3 pH vrai 10.616 U -223.21 mV ; non étalonné 10,77
+facteur sur [H3O+] : 3,3 exact 3.301
+gly pI (racine de la charge moyenne) : 5.97
+ala pI (racine de la charge moyenne) : 6.11
+asp pI (racine de la charge moyenne) : 2.765
+lys pI (racine de la charge moyenne) : 9.74
+masses molaires (IUPAC) : Na2SO4 142.036  BaSO4 233.383
+grille précipitation : 240 réglages
+K(298) = 172.75  K(348) = 7.316  K(373) = 2.084  ; Kc de la dissociation à 298 K : 5.79e-03 (cours : 5,8·10⁻³)
+juste après la compression : Q = 86,4 < K = 173 ; attendu K/2 = 86.38
+1696 valeurs vérifiées, 0 écart(s)

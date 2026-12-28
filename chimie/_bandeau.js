@@ -34,7 +34,8 @@
       '<a class="sp-go ex" href="' + chap + '&v=list"><small>S\'entraîner</small><b>Exercices du chapitre ★ → ★★★★★</b></a>' +
       (next ? '<a class="sp-go nx" href="' + href(next) + '" rel="next"><small>Simulation suivante →</small><b>' + esc(next.t) + "</b></a>"
             : nc ? '<a class="sp-go nx" href="' + BASE + "#c=" + (ci + 1) + '"><small>Chapitre suivant →</small><b>' + esc(nc.t) + "</b></a>" : "");
-    host.parentNode.insertBefore(nx, host.nextSibling);
+    var fin = document.getElementById("scene") ? [].slice.call(document.querySelectorAll("main .sfa-sim")).pop() : host;   /* scène en tête : la suite du parcours vient après les outils */
+    fin.parentNode.insertBefore(nx, fin.nextSibling);
     if (prev) { var pv = document.createElement("a"); pv.className = "sp-prev"; pv.rel = "prev"; pv.href = href(prev); pv.textContent = "← " + prev.t; nx.parentNode.insertBefore(pv, nx.nextSibling); }
   }
   document.addEventListener("keydown", function (ev) {

@@ -244,7 +244,7 @@ SFA.sim({
     function vue(E){ var e = es.value, b = E.saut ? 0 : best(), d = ds.value; return {hx:D.clamp(Math.max(3.1 * b, 1.55 * d), 0.0015, 2.6), hy:E.saut ? 2.3 : 2.7 * e, yc:E.saut ? 0.15 : E.L}; }
     function render(ctx, W){
       var E = EP[fs.value], e = es.value, d = ds.value, dm = best(), ok = d <= dm + 1e-9, HL = M.halo(ctx), dk = D.dk(ctx), a0 = E.a, L0 = E.L, V = vue(E), i, bad = ok ? null : pire(E, d), de = 2, dd = d < 0.0995 ? 3 : 2, hd = st.hd, te = M.n(e, de), td = M.n(d, 3), done = st.done;
-      if (!st.v) st.v = V; if (!st.drag){ var q = Math.min(1, st.dt * 5); ["hx", "hy"].forEach(function(z){ st.v[z] = Math.exp(D.lerp(Math.log(st.v[z]), Math.log(V[z]), q)); }); st.v.yc = V.yc; } V = st.v;
+      if (!st.v) st.v = V; if (!st.drag){ var q = Math.min(1, st.dt * 9); ["hx", "hy"].forEach(function(z){ st.v[z] = Math.exp(D.lerp(Math.log(st.v[z]), Math.log(V[z]), q)); }); st.v.yc = V.yc; } V = st.v;
       if (!hd) hd = !done ? [["On teste δ = ", {t:td, c:M.BL}], ["chaque x à moins de " + td + " de " + a0 + ", sauf " + a0, "tous les x de la bande"]] : ok ? [[{t:"δ = " + td + " convient", c:M.GR}], ["si 0 < |x − " + a0 + "| < " + td + ", alors |f(x) − " + L0 + "| < " + te, "tous les f(x) à moins de " + te + " de " + L0]].map(function(z, j){ return j && a0 === 0 ? z.map(function(w){ return w.replace("|x − 0|", "|x|").replace("|f(x) − 0|", "|f(x)|"); }) : z; })
         : [E.saut ? [{t:"δ = " + td + " : échec", c:M.RD}] : [{t:"δ = " + td + " : trop grand", c:M.RD}], bad ? ["x = " + M.nf(bad[0], bad[1]) + " donne f(x) " + M.eq(E.f(bad[0]), bad[1] + 1) + " " + M.n(E.f(bad[0]), bad[1] + 1) + " : trop loin de " + L0, "f(" + M.nf(bad[0], bad[1]) + ") " + M.eq(E.f(bad[0]), bad[1] + 1) + " " + M.n(E.f(bad[0]), bad[1] + 1) + " : trop loin"] : ["près du bord, f(x) sort de la bande"]];
       var y0 = M.head(ctx, W, hd[0], hd[1], hd[2]);
@@ -391,7 +391,7 @@ SFA.sim({
     function nom(n){ return n === 1 ? "x" : n === 0.5 ? "√x" : "x^{" + M.n(n, 2) + "}"; }
     function pose(d, n, v, x){ if (du.value !== d) du.set(d); ns.set(n); if (vu.value !== v) vu.set(v); if (d === "exp"){ xs.el.max = fen(); xs.set(x); } else ls.set(x); }
     /* valeur donnée par son log₁₀ */
-    function ecr(l, s){ s = s || 2; if (l === -Infinity) return "0"; if (l < 3.999){ var v = Math.pow(10, l); return v >= 100 ? M.th(v) : v >= 10 ? M.n(v, 1) : v >= 0.095 ? M.n(v, 2) : M.sg(v, 2); } var e = Math.floor(l + 1e-9), m = +Math.pow(10, l - e).toPrecision(s); if (m >= 10){ m /= 10; e++; } if (l < 5.999) return M.th(+(m * Math.pow(10, e)).toPrecision(s)); return (m === 1 && l > 20 ? "" : M.n(m, 1) + "·") + "10^{" + (e > 9999 ? M.th(e) : e) + "}"; }
+    function ecr(l, s){ s = s || 2; if (l === -Infinity) return "0"; if (l < 3.999){ var v = Math.pow(10, l); return v >= 100 ? M.th(v) : v >= 10 ? M.n(v, 1) : v >= 0.095 ? M.n(v, 2) : M.sg(v, 2); } var e = Math.floor(l + 1e-9), m = +Math.pow(10, l - e).toPrecision(s); if (m >= 10){ m /= 10; e++; } if (l < 5.999) return M.th(+(m * Math.pow(10, e)).toPrecision(s)); return (Math.abs(l - Math.round(l)) < 1e-9 ? "" : M.nf(m, 1) + "·") + "10^{" + (e > 9999 ? M.th(e) : e) + "}"; }
     function qt(v){ return v < 1e-300 ? "0" : M.sg(v, 3, -4); }
     function fois(l){ var f = Math.pow(10, l); return l < 0.996 ? M.nf(+f.toPrecision(2), 1) : l < 5.99 ? M.th(+f.toPrecision(2)) : ecr(l); }
     /* ---- démo : x¹⁰ contre eˣ ; le quotient x³/eˣ ; ln x contre √x ---- */

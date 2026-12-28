@@ -357,9 +357,11 @@ SFA.sim({
       for (var q = xL + 24 + fl; q < xR - 20; q += 26) if (Math.abs(q - cx) > bw / 2 + 4) chev(q, yA, 1); if (!plus) for (q = xR - 24 - fl; q > xL + 20; q -= 26) if (Math.abs(q - cx) > bw / 2 + 4) chev(q, yB, -1);
       /* jeton aller, jeton retour */
       var U = st.up, V = st.dn, xe = xL + (xR - xL) * D.ease(U), xb = xR - (xR - xL) * D.ease(V), ink = M.INK, go = U > 0.001 && (U < 1 || V <= 0.001);
-      function ded(x){ return Math.abs(x - cx) < bw / 2 - 12; } if (go){ if (!ded(xe)) M.pill(ctx, xe < cx ? xt : yt, xe, yA, xe < cx ? ink : M.AM, 16); } else M.pill(ctx, xt, xL, yA, ink, 16, 0.35);
-      if (V > 0.001 && !(plus && xb < cx) && !ded(xb)) M.pill(ctx, xb > cx ? yt : xt, xb, yB, xb > cx ? M.AM : ink, 16);
-      if (V > 0.001 && plus && xb < cx && !ded(xb)){ var sp = Math.max(46, M.pillW(ctx, M.n(ant[1], 2), 16) + 6); M.pill(ctx, M.n(ant[0], 2), xb, yB, M.RD, 16); M.pill(ctx, M.n(ant[1], 2), xb, D.lerp(yB, yB - 38, D.ease(M.u(V, 0.5, 0.66))), M.RD, 16); }
+      /* le jeton s'efface en entrant dans une machine */
+      function fond(t, x){ var w = M.pillW(ctx, t, 16) / 2; return D.clamp((Math.abs(x - cx) - bw / 2 + 2) / w, 0, 1); }
+      if (go){ var tg = xe < cx ? xt : yt; M.pill(ctx, tg, xe, yA, xe < cx ? ink : M.AM, 16, fond(tg, xe)); } else M.pill(ctx, xt, xL, yA, ink, 16, 0.35);
+      if (V > 0.001 && !(plus && xb < cx)){ var tr = xb > cx ? yt : xt; M.pill(ctx, tr, xb, yB, xb > cx ? M.AM : ink, 16, fond(tr, xb)); }
+      if (V > 0.001 && plus && xb < cx){ var t0 = M.n(ant[0], 2), t1 = M.n(ant[1], 2), al = Math.min(fond(t0, xb), fond(t1, xb)); M.pill(ctx, t0, xb, yB, M.RD, 16, al); M.pill(ctx, t1, xb, D.lerp(yB, yB - 38, D.ease(M.u(V, 0.5, 0.66))), M.RD, 16, al); }
       function boite(y, L, col, sub, bad){ D.box(ctx, cx - bw / 2, y - bh / 2, bw, bh, "#eef2f7", 11); ctx.strokeStyle = col; ctx.lineWidth = 2.4; D.rr(ctx, cx - bw / 2 + 1, y - bh / 2 + 1, bw - 2, bh - 2, 10); if (bad) ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); M.F(ctx, L, cx, y + 1, 18, {c:col, mw:bw - 16}); }
       boite(yA, ["f(x) = "].concat(F1.nf), M.BL); if (plus || (demo.on && st.ov && "ab".indexOf(st.ov) >= 0 && fs.value === "sq")) boite(yB, [st.ov === "a" ? "retour ?" : "f^{−1} ?"], M.RD, null, true); else if (many) boite(yB, ["f^{−1} ?"], M.RD, null, true); else boite(yB, ["f^{−1}(y) = "].concat(F1.ng("y")), M.GR);
       if ((!F1.inj || F1.rt) && !(plus && V > 0.5 && V < 0.9 && W < 460)){ var tx = res ? F1.rt : F1.inf || fs.value === "sq" ? "x réel quelconque" : ""; M.txt(ctx, tx, cx, (yA + yB) / 2 + 0.5, 13.5, xR - xL - 40, {c:res ? M.GR : M.RD, w:800}); }

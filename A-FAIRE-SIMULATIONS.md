@@ -3,17 +3,17 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (28/12/2026, 21 h)
+## REPRENDRE ICI (28/12/2026, 23 h, en pause à la demande d'Enzo)
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 et chimie BA1 (cours) terminées ; maths BA1 : 18 en ligne sur 26. Total refait : 185.
-- **À finir** : MC (maths ch. 6, 8, 9 : 8), version 2 en relecture ; 17 anciennes pages `chimie/<id>/`, une scène animée neuve en tête et leurs outils gardés dessous :
-  OA (ph-metre, predominance-pi, stoechiometrie-labo, le-chatelier), OB (aromaticite, effets-electroniques, conformations, substitution-elimination, carbonyles-derives) et
-  OC (configuration-electronique, tendances-periodiques, nomenclature-organique, isomerie-constitution) en écriture ; OD (cinetique, thermochimie, proprietes-colligatives,
-  diagramme-phases) à lancer. Puis statistique (11), biologie (9).
-- **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7`
-  (à ne jamais fusionner dans `main` ; à supprimer quand les maths BA1 seront en ligne).
+- **Priorité** : université, simulations « à refaire ». Physique BA1, chimie BA1 (cours) et maths BA1 terminées. Total refait : 193. Il en reste 37.
+- **À finir** : 17 anciennes pages `chimie/<id>/`, une scène animée neuve en tête et leurs outils gardés dessous :
+  OC (configuration-electronique, tendances-periodiques, nomenclature-organique, isomerie-constitution) : version 2 jugée prête par le spectateur et le relecteur, reste
+  le directeur artistique, deux majuscules et le vérificateur ; OA (ph-metre, predominance-pi, stoechiometrie-labo, le-chatelier) : version 2 faite, à relire ;
+  OB (aromaticite, effets-electroniques, conformations, substitution-elimination, carbonyles-derives) : version 2 commencée ;
+  OD (cinetique, thermochimie, proprietes-colligatives, diagramme-phases) : version 1 faite, à relire. Puis statistique (11), biologie (9), pas commencées.
+- **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7` (à ne jamais fusionner dans `main`).
 
 ## 1. Décisions d'Enzo en attente (ne rien changer avant sa réponse)
 
@@ -347,3 +347,14 @@ Le plus récent est en haut de chaque section.
   ch. 5 (pulsation, et non fréquence) ; exercice du ch. 3 : majoration de l'erreur (série alternée).
 - Petits défauts notés : f, f′, f″ : le cercle de courbure en option coupe des étiquettes ; relaxation à 100 °C : le nombre touche le bord de l'afficheur ;
   valeurs intermédiaires à n = 20 : plus de graduation sur l'axe des heures.
+
+### 28/12, 23 h : maths BA1, chapitres 6, 8 et 9, 8 simulations en ligne (maths BA1 terminées)
+- **En ligne : lot MC (8)** : um-c06-equation-second-degre, um-c06-multiplication-rotation, um-c06-plan-complexe, um-c08-gauss-pas-a-pas, um-c08-inverse-resolution,
+  um-c08-systeme-2x2, um-c09-polynome-caracteristique, um-c09-puissances-diagonalisation. Trois versions, 2 commentateurs, relecteur scientifique, vérificateur :
+  6 « publiables », 2 refusées pour une ligne chacune (système 2 × 2, polynôme), corrigées ensuite par le chef et revues sur captures. `test_sims` : 83 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces simulations : elles s'ouvrent toutes sur une démo en boucle. Réglages d'ouverture changés : second degré : c de −5 à 13
+  (avant : z² − 4z + 13, curseur limité à 12) ; plan complexe : 4 + 3i puis −4 + 3i (avant : 3 + 2i) ; multiplication : (3 + i)·i, (2 + i)(1 + i), (1 + i)⁴ ;
+  Gauss : x + 2y = 8 et 3x − y = 3, puis trois plans, puis un système impossible (avant : 3 inconnues) ; système 2 × 2 : 2x − y = 3 et x + y = 3 ;
+  inverse : A = [2 −1 ; −1 3], b = (5 ; 5) ; polynôme : [2 1 ; 1 2] puis un quart de tour ; puissances : clients [0,7 0,2 ; 0,3 0,8], x₀ = (320 ; 0).
+- **Théorie et exercices corrigés** : ch. 6 (argument défini pour z ≠ 0, e^(−4π/3) ≈ 0,0152), ch. 8 (rang), ch. 9 (Leslie, facteur de croissance et taux distingués).
+- Petits défauts notés : système 2 × 2 : droites presque parallèles hors du cadre ; une dizaine de figures de théorie et d'exercices (ch. 6, 8, 9) coupées à 390 px (anciennes).

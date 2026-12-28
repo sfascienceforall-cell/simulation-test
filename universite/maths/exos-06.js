@@ -26,7 +26,7 @@ SFA.exos("c06", [
 
   {t:"Oscillation amortie", s:3, enonce:"Un tissu élastique amorti obéit à x″ + 4x′ + 13x = 0. Son équation caractéristique est r² + 4r + 13 = 0. Résous-la dans ℂ, écris la forme réelle des solutions x(t) = e<sup>αt</sup>(A cos ωt + B sin ωt), puis donne la pseudo-période T = 2π/ω et le facteur par lequel l'amplitude est multipliée à chaque pseudo-période.",
    indice:"Δ = 16 − 52 &lt; 0. Les racines sont α ± iω avec α la partie réelle.",
-   corrige:"<ol><li>Δ = 4² − 4·1·13 = 16 − 52 = −36 = (6i)².</li><li>r = (−4 ± 6i)/2 = −2 ± 3i.</li><li>Donc α = −2 et ω = 3 : x(t) = e<sup>−2t</sup>(A cos 3t + B sin 3t).</li><li>Pseudo-période : T = 2π/3 ≈ 2,09 s.</li><li>Facteur d'amortissement sur une pseudo-période : e<sup>−2T</sup> = e<sup>−4π/3</sup> ≈ 0,0151 (l'amplitude est divisée par environ 66).</li></ol>", reponse:"r = −2 ± 3i ; T = 2π/3 ≈ 2,09 s ; facteur ≈ 0,015"},
+   corrige:"<ol><li>Δ = 4² − 4·1·13 = 16 − 52 = −36 = (6i)².</li><li>r = (−4 ± 6i)/2 = −2 ± 3i.</li><li>Donc α = −2 et ω = 3 : x(t) = e<sup>−2t</sup>(A cos 3t + B sin 3t).</li><li>Pseudo-période : T = 2π/3 ≈ 2,09 s.</li><li>Facteur d'amortissement sur une pseudo-période : e<sup>−2T</sup> = e<sup>−4π/3</sup> ≈ 0,0152 (l'amplitude est divisée par environ 66).</li></ol>", reponse:"r = −2 ± 3i ; T = 2π/3 ≈ 2,09 s ; facteur ≈ 0,015"},
 
   {t:"Puissance par la formule de Moivre", s:3, enonce:"Calcule (1 + i)<sup>10</sup> sans développer.",
    indice:"Passe en forme trigonométrique : |1 + i| = √2 et arg = π/4.",

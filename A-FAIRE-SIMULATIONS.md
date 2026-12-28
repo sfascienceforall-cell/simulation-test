@@ -3,14 +3,14 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (28/12/2026, 13 h)
+## REPRENDRE ICI (28/12/2026, 13 h 40)
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 26 en ligne sur 45. Total refait : 148.
-- **À finir** : CF (ch. 8, 4, au vérificateur) ; CE (ch. 7 + cryoscopie, 5, version 2 relue) ; CG (ch. 9, 5, version 1) ; CH (ch. 10, 5, en écriture).
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 30 en ligne sur 45. Total refait : 152.
+- **À finir** : CE (ch. 7 + cryoscopie, 5, finitions puis vérificateur) ; CG (ch. 9, 5, version 1 relue, version 2 à faire) ; CH (ch. 10, 5, en écriture).
   Puis 17 anciennes pages `chimie/<id>/`, maths BA1 (26), statistique (11), biologie (9).
-- **Code sauvegardé sur GitHub** : branches `v7-unif-CE`, `v7-unif-CF`, `v7-unif-CG` ; sources et outils dans `sauvegarde-v7`
+- **Code sauvegardé sur GitHub** : branches `v7-unif-CE`, `v7-unif-CG` ; sources et outils dans `sauvegarde-v7`
   (à ne jamais fusionner dans `main` ; à supprimer quand la chimie BA1 sera en ligne).
 
 ## 1. Décisions d'Enzo en attente (ne rien changer avant sa réponse)
@@ -278,3 +278,13 @@ Le plus récent est en haut de chaque section.
   tableau ICE : c₀ à partir de 10⁻³ et K_c à partir de 10⁻⁶ ; solubilité : la burette verse HNO₃ (HCl apportait un ion commun à AgCl).
 - **Théorie et exercices du chapitre 6** : K_c = 4,6·10⁻³ de N₂O₄ donné « à 295 K (22 °C) » ; [N₂O₄] = 0,0157 au lieu de 0,0158.
 - L'exemple de NH₃ à 700 K de la théorie ne peut plus se régler dans la simulation de Van 't Hoff.
+
+### 28/12, 13 h 40 : chimie BA1, chapitre 8 en ligne
+- **En ligne : lot CF (4)** : uc-c08-equilibrage-redox, uc-c08-nernst-deltag, uc-c08-dosage-redox, uc-c08-potentiel-membrane. Trois versions, 2 commentateurs, relecteur
+  scientifique, vérificateur : les quatre « publiables ». Deux petites corrections du chef ensuite, revues sur captures (membrane : « perméabilité » sur le seul canal K⁺ ;
+  « bien plus près de E_K » seulement quand c'est vrai). `test_sims` : cours entier, 140 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces quatre simulations. À l'ouverture : pile avec [Zn²⁺] = 1 mol/L, donc E = 1,10 V (avant : 0,1 mol/L et 1,13 V), température en °C ;
+  dosage à 0 mL versé (avant : 10 mL) ; membrane avec tous les canaux fermés, V = 0.
+- **Théorie, exercices et QCM du chapitre 8** : RT/F = 26,71 mV à 310 K partout, donc −78,2, −73,6 et +66,6 mV (avant : −78,1, −73,5 et +66,5 ; ces réponses restent acceptées).
+- Petits défauts notés : quelques messages de moins d'une seconde (dosage, équilibrage) ; orange de Na⁺ peu contrasté ; pile à 360 px : une concentration perd son unité ;
+  page du QCM du chapitre 8 : le titre passe sur la formule de l'image d'en-tête (ancien).

@@ -37,7 +37,7 @@ function c9_steps(q,rows,labs){var n=rows.length,h=44,gap=(H-n*h)/(n+.3);rows.fo
 SFA.figs("c09",[
  /* 0 Markovnikov */
  function(p){var q=uh_e(p,0,.7);c9_alk(95,125,BLUE_D);TB('HBr',W*.5,102,ORANGE,18);A(190,125,90,0,ORANGE,'',3);
-  TB('δ+',95,100,DRED,14);TB('δ−',160,100,BLUE_D,14);TB('2-méthylpropène',95,215,GREY,13);
+  TB('δ+',95,100,BLUE_D,14);TB('δ−',160,100,DRED,14);TB('2-méthylpropène',95,215,GREY,13);
   if(q>0){uh_al(q);var cx=360,cy=125;LN(cx,cy,cx-50,cy,INK,2.4);LN(cx,cy,cx+50,cy,INK,2.4);LN(cx,cy,cx,cy-45,INK,2.4);LN(cx,cy,cx,cy+45,INK,2.4);c9_at('CH₃',cx-62,cy+6,INK,16);c9_at('CH₃',cx+62,cy+6,INK,16);c9_at('CH₃',cx,cy-48,INK,16);c9_at('Br',cx,cy+60,DRED,20);
    uh_tag('Br sur le C le plus substitué',W*.5,248,DRED,14);TB('2-bromo-2-méthylpropane',cx,215,GREY,13);ctx.globalAlpha=1;}
   else TB('?',360,135,GREY,34);},
@@ -60,15 +60,19 @@ SFA.figs("c09",[
   TB('(a) Markovnikov',238+106,22,DGREEN,13);TB('(b) radicalaire',344,184,DRED,13);},
  /* 5 bromation cis */
  function(p){var q=uh_e(p,0,.7);LN(60,150,110,150,INK,2.4);c9_dbl(60,150,110,150,BLUE_D);LN(60,150,48,108,INK,2.4);LN(110,150,122,108,INK,2.4);c9_at('CH₃',48,98,INK,15);c9_at('CH₃',124,98,INK,15);TB('cis-but-2-ène',85,206,GREY,13);TB('Br₂',160,124,ORANGE,16);A(135,140,50,0,ORANGE,'',2.6);
-  if(q>0){uh_al(q);LN(205,150,255,150,INK,2.4);LN(205,150,193,108,INK,2.4);LN(255,150,267,108,INK,2.4);c9_at('CH₃',193,98,INK,15);c9_at('CH₃',269,98,INK,15);LN(205,150,230,184,INK,2.2);LN(255,150,230,184,INK,2.2);c9_at('Br⁺',230,196,DRED,17);TB('ion bromonium',230,226,GREY,13);
-   A(300,70,-30,60,BLUE,'',2.6);c9_at('Br⁻',312,62,BLUE_D,17);TB('attaque anti',322,100,DGREEN,13,'left');uh_rr(318,150,132,66,'#fff',GREEN,2.4);TB('(2R,3R)',384,176,DGREEN,16);TB('+ (2S,3S)',384,198,DGREEN,16);TB('racémique',384,236,GREY,13);ctx.globalAlpha=1;}
+  if(q>0){uh_al(q);LN(205,150,255,150,INK,2.4);LN(205,150,193,108,INK,2.4);LN(255,150,267,108,INK,2.4);c9_at('CH₃',193,98,INK,15);c9_at('CH₃',269,98,INK,15);LN(205,150,230,184,INK,2.2);LN(255,150,230,184,INK,2.2);c9_at('Br⁺',230,196,BLUE_D,17);TB('ion bromonium',230,226,GREY,13);
+   A(300,70,-30,60,BLUE,'',2.6);c9_at('Br⁻',312,62,DRED,17);TB('attaque anti',322,100,DGREEN,13,'left');uh_rr(318,150,132,66,'#fff',GREEN,2.4);TB('(2R,3R)',384,176,DGREEN,16);TB('+ (2S,3S)',384,198,DGREEN,16);TB('racémique',384,236,GREY,13);ctx.globalAlpha=1;}
   else TB('?',384,190,GREY,34);},
  /* 6 indice d'iode */
- function(p){var q=uh_e(p,0,.7),y=96;ctx.strokeStyle=INK;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(26,y);for(var i=1;i<=14;i++)ctx.lineTo(26+i*28,y+(i%2?-18:18)*(i%2?1:1));ctx.stroke();
-  [[3,'#7f1fa0'],[6,'#7f1fa0'],[9,'#7f1fa0']].forEach(function(r){var x1=26+r[0]*28,x2=26+(r[0]+1)*28;c9_dbl(x1,y+(r[0]%2?-18:18),x2,y+((r[0]+1)%2?-18:18),BLUE_D);if(q>0){uh_al(q);uh_atom(x1,y+(r[0]%2?-18:18)+(r[0]%2?-28:28),'I',r[1],12);uh_atom(x2,y+((r[0]+1)%2?-18:18)+((r[0]+1)%2?-28:28),'I',r[1],12);ctx.globalAlpha=1;}});
-  TB('chaîne d’acide gras (3 C=C)',W*.5,20,GREY,13);
+ function(p){var q=uh_e(p,0,.7),cx=W*.5,yb=108,L=22;
+  /* chaîne oléique C18:1 : C9=C10 cis, angles de 120° ; les deux bras partent du même côté, d'où le coude */
+  function bras(sg){var px=cx+sg*L*.6,py=yb,o=[[px,py]];for(var i=1;i<9;i++){var a=(i%2?60:0)*D2R;px+=sg*L*Math.cos(a);py-=L*Math.sin(a);o.push([px,py]);}return o;}
+  var G=bras(-1),R=bras(1),A0=G[0],B0=R[0];[G,R].forEach(function(b){ctx.strokeStyle=INK;ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.beginPath();b.forEach(function(v,k){if(k)ctx.lineTo(v[0],v[1]);else ctx.moveTo(v[0],v[1]);});ctx.stroke();});
+  LN(A0[0],A0[1],B0[0],B0[1],q>.5?INK:BLUE_D,2.4);if(q<1){uh_al(1-q);LN(A0[0]+3,A0[1]-5.2,B0[0]-3,B0[1]-5.2,BLUE_D,2.4);ctx.globalAlpha=1;}
+  if(q>0){uh_al(q);LN(A0[0],yb,A0[0]-5,yb+14,INK,2.2);LN(B0[0],yb,B0[0]+5,yb+14,INK,2.2);uh_atom(A0[0]-8,yb+24,'I','#7f1fa0',11);uh_atom(B0[0]+8,yb+24,'I','#7f1fa0',11);ctx.globalAlpha=1;}else TB('C=C cis',cx,yb+20,BLUE_D,13);
+  TB('chaîne oléique (1 C=C)',W*.5,20,GREY,13);
   uh_rr(40,156,170,40,'#fff',ORANGE,2);TB('huile : 2,50 g',125,182,INK,16);uh_rr(250,156,170,40,'#f4eafa','#7f1fa0',2);TB('I₂ fixé : 2,05 g',335,182,'#6a1b8a',16);
-  TB('IV = 100 × m(I₂) / m(huile)',W*.5,222,GREY,14);uh_al(q);uh_tag('IV = 100 × 2,05/2,50 = 82  ;  ≈ 2,8 C=C par molécule',W*.5,256,DRED,15);ctx.globalAlpha=1;},
+  TB('IV = 100 × m(I₂) / m(huile)',W*.5,222,GREY,14);uh_al(q);uh_tag('IV = 82  ;  trois chaînes par triglycéride : ≈ 2,8 C=C',W*.5,256,DRED,14);ctx.globalAlpha=1;},
  /* 7 transposition */
  function(p){var q=uh_e(p,0,.8);c9_steps(q,[['CH₂=CH–C(CH₃)₃  +  HCl','3,3-diméthylbut-1-ène',BLUE],['CH₃–C⁺H–C(CH₃)₃','cation secondaire (moins stable)',ORA2],['(CH₃)₂C⁺–CH(CH₃)₂','cation tertiaire : un CH₃ a glissé',GREEN],['(CH₃)₂CCl–CH(CH₃)₂','2-chloro-2,3-diméthylbutane',VIOLET]],['H⁺ se fixe sur CH₂','migration 1,2 de CH₃','Cl⁻ attaque le C⁺']);},
  /* 8 hydroboration */

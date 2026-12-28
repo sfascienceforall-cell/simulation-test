@@ -3,13 +3,14 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (28/12/2026, 15 h)
+## REPRENDRE ICI (28/12/2026, 16 h 40)
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 35 en ligne sur 45. Total refait : 157.
-- **À finir** : CG (ch. 9, 5, version 2 en cours) ; CH (ch. 10, 5, version 2 en cours) ; maths BA1 : MA (ch. 1-2, 7), MB (ch. 3-5, 7) et MD (ch. 11, 4) en écriture,
-  MC (ch. 6, 8, 9 : 8 simulations) à lancer. Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 40 en ligne sur 45. Total refait : 162.
+- **À finir** : CH (ch. 10, 5 : version 2 jugée « prête » pour 3, deux retouches à faire sur estérification et carbonyles) ; maths BA1 : MA (ch. 1-2, 7) et MB (ch. 3-5, 7) :
+  version 1 relue, remarques dans `/home/claude/vague7/<lot>/REMARQUES-v1.md`, version 2 à faire ; MD (ch. 11, 4) : version 2 en relecture ; MC (ch. 6, 8, 9 : 8) en écriture.
+  Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
 - **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7`
   (à ne jamais fusionner dans `main` ; à supprimer quand la chimie BA1 sera en ligne).
 
@@ -299,3 +300,13 @@ Le plus récent est en haut de chaque section.
 - **Théorie du chapitre 7** (l. 25-30) : courbe et rapports de vitesse accordés à la simulation d'Arrhenius.
 - Petits défauts notés : Michaelis : le point cache l'indice de V_max entre 21 et 29 mmol/L avec un petit K_m ; pharmacocinétique : message en retard quand t½ = 24 h et τ = 8 h ;
   théorie du chapitre 7 à 420 px : deux textes coupés à droite (ancien).
+
+### 28/12, 16 h 40 : chimie BA1, chapitre 9 en ligne
+- **En ligne : lot CG (5)** : uc-c09-addition-electrophile, uc-c09-stabilite-hydrogenation, uc-c09-stereochimie-addition, uc-c09-entraineur-additions, uc-c09-indice-iode.
+  Deux versions, 2 commentateurs, relecteur scientifique, vérificateur : 4 « publiables », 1 refusée (exploration : nom recouvert, Br· caché, deux messages trop courts, bouton Pause),
+  corrigée ensuite par le chef et revue à 360, 390 et 538 px. `test_sims` : cours entier, 140 pages, 0 problème.
+- **Titre changé** : uc-c09-entraineur-additions devient « Explorer les additions : prévois le produit, puis regarde » (avant : « Entraîneur : prédire le produit (10 questions) »).
+  L'identifiant et le lien ne changent pas. Le quiz A/B/C/D a disparu : l'élève touche sa prévision, puis regarde la réaction en 3D.
+- **Vidéos à refaire** si elles montrent ces cinq simulations. À l'ouverture : exploration sur propène + H₂O/H⁺ (avant : propène + HBr) ; indice d'iode sur l'huile d'olive, 82,7 ;
+  Br₂, HBr + peroxydes et H₂ ont quitté la première simulation pour l'exploration ; stéréochimie : parts exactes (plus de tirage au hasard) ; hydrogénation : cyclohexa-1,4-diène retiré.
+- **Théorie du chapitre 9** : charges δ+ et Br⁺ en bleu, δ− et Br⁻ en rouge (convention du cours) ; chaîne oléique dessinée cis. Exercices : « Données de l'énoncé » → « Données ».

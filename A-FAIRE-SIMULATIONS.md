@@ -7,8 +7,8 @@ Le plus récent est en haut de chaque section.
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : les 45 du cours sont en ligne. Total refait : 167.
-- **À finir** : maths BA1 : MD (ch. 11, 4) prêt à publier ; MA (ch. 1-2, 7) et MB (ch. 3-5, 7) : version 2 relue, finitions ; MC (ch. 6, 8, 9 : 8) : version 2 en cours
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : les 45 du cours sont en ligne. maths BA1 : 4 en ligne sur 26. Total refait : 171.
+- **À finir** : maths BA1 : MA (ch. 1-2, 7) et MB (ch. 3-5, 7) : version 2 relue et « prête », finitions en cours ; MC (ch. 6, 8, 9 : 8) : version 2 en cours
   (remarques dans `/home/claude/vague7/<lot>/REMARQUES-*.md`). Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
 - **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7`
   (à ne jamais fusionner dans `main` ; à supprimer quand les maths BA1 seront en ligne).
@@ -319,3 +319,13 @@ Le plus récent est en haut de chaque section.
   carbonyles : profil d'énergie au lieu des barres ; peptide : condensation Gly + Ala, puis rotation autour de C–N.
 - **Théorie et exercices du chapitre 10** : M(H₂O) = 18,02 ; pKa 4,05 (3-chlorobutanoïque) et 2,86 (2-chlorobutanoïque) ; SN1, SN2 et E2 précisés pour les alcools.
 - Petits défauts notés : saponification : le graphe reste « selon le temps » ; quelques dipeptides (Asp-Ala, Ser-Val…) où un C est caché un instant ; `qcm-plus.js` l. 140-142 : 18,015.
+
+### 28/12, 19 h : maths BA1, chapitre 11, quatre simulations en ligne
+- **En ligne : lot MD (4)** : um-c11-anniversaires, um-c11-e-interets, um-c11-ulam, um-c11-archimede. Trois versions, 2 commentateurs, relecteur scientifique,
+  vérificateur : les 4 « publiables ». `test_sims` : cours entier, 83 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces quatre simulations : elles s'ouvrent maintenant sur une démo. Anniversaires : la salle se remplit depuis 1 personne (avant : n = 23),
+  curseur jusqu'à 60 (avant : 100), tirages de 1 000 salles ; nombre e : 1 € sur un an, n = 1 (avant : 1 000 €, n = 12, 5 ans) ;
+  Ulam : la spirale part de 1 (avant : carré complet de 101) ; Archimède : toujours 6 côtés, avec règle, loupe et escalier « π = 4 ? ».
+- **Erreur corrigée** dans la théorie et l'exercice : c'est le périmètre (et non le demi-périmètre) d'un cercle de diamètre 1 qui vaut π. L'exercice s'appelle maintenant
+  « Archimède : de l'hexagone au polygone à 24 côtés » : la progression étant rangée par titre, un élève qui l'avait déjà réussi le verra « non fait ».
+- Petits défauts notés : anniversaires : le cumul s'affiche avant la fin du remplissage ; nombre e à 360 px : étiquette « intérêts des intérêts » absente à la limite.

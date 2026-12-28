@@ -269,16 +269,16 @@ SFA.sim({
   piege: "Ce n'est pas une mesure de π : c'est un encadrement démontré. Chaque doublement divise l'écart par 4 environ, soit 0,6 chiffre exact de plus. Et « la ligne se rapproche du cercle, donc sa longueur se rapproche de π » est faux : l'escalier obtenu en repliant les coins d'un carré se colle au cercle, mais sa longueur reste 4. Avec les polygones, la conclusion tient parce que le cercle est pris entre deux lignes convexes.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), G = {}, tick = D.clock();
-    var sg = k.seg("Nombre de côtés", NS.map(function(n, i){ return [i, String(n)]; }), 0, stop), mo = k.seg("Ligne autour du cercle", [["poly", "deux polygones"], ["esc", "un escalier (π = 4 ?)"]], "poly", function(){ stop(); st.lv = 0; sg.set(0); st.anim = true; });
-    var us = k.slider("Côtés déroulés sur la règle", 0, 100, 1, 0, "%", stop);
+    var sg = k.seg("Nombre de côtés", NS.map(function(n, i){ return [i, String(n)]; }), 0, function(){ stop(); us.set(100); }), mo = k.seg("Ligne autour du cercle", [["poly", "deux polygones"], ["esc", "un escalier (π = 4 ?)"]], "poly", function(){ stop(); st.lv = 0; sg.set(0); us.set(100); });
+    var us = k.slider("Côtés déroulés sur la règle", 0, 100, 1, 0, "%", function(v){ stop(); us.set(v); });
     k.button("Doubler les côtés ▶", function(){ stop(); if (us.value < 100) us.set(100); sg.set((sg.value + 1) % 8); if (!sg.value) st.lv = 0; }, true);
     var demo = D.demo(k, function(){ drive(0); });
     var ro = k.readouts(["Périmètre inscrit pₙ", "Périmètre circonscrit Pₙ", "Écart Pₙ − pₙ", "π (pour comparer)"]), nt = k.note("", "");
-    var st = {lv: 0, z: 0, uI: 0, uC: 0, ap: 0, drag: null, fa: 1, anim: false};
+    var st = {lv: 0, z: 0, uI: 0, uC: 0, ap: 0, drag: null, fa: 1};
     function stop(){ if (demo.on){ demo.stop(); st.ap = 1; st.fa = 1; if (mo.value === "poly"){ us.set(st.uC >= 1 || st.lv > 0 ? 100 : Math.round(100 * (st.uI + st.uC) / 2)); st.uI = st.uC = us.value / 100; } } }
-    var TI = 1.2, TC = 2.7, TZ = 4.2, T1 = 4.8, DT = 1.75, TE = 15.2, TF = 25;
+    var TI = 1.1, TC = 3.35, TZ = 4.6, T1 = 5.3, DT = 1.7, TE = 15.6, TF = 25.4;
     function drive(t){ var i, L; st.ap = D.u(t, 0, 1); st.fa = t < TE ? 1 : D.u(t, TE, TE + 0.4);
-      if (t < TE){ mo.set("poly"); st.uI = D.u(t, TI, TI + 1.35); st.uC = D.u(t, TC, TC + 1.35); st.z = D.ease(D.u(t, TZ, TZ + 0.7)); L = 0; for (i = 0; i < 4; i++) L += D.u(t, T1 + i * DT, T1 + i * DT + 1); st.lv = L; }
+      if (t < TE){ mo.set("poly"); st.uI = D.u(t, TI, TI + 1.2); st.uC = D.u(t, TC, TC + 1.2); st.z = D.ease(D.u(t, TZ, TZ + 0.7)); L = 0; for (i = 0; i < 4; i++) L += D.u(t, T1 + i * DT, T1 + i * DT + 1); st.lv = L; }
       else { mo.set("esc"); st.z = 0; st.uI = st.uC = 1; L = 0; for (i = 0; i < 5; i++) L += D.u(t, TE + 1.5 + i * 0.85, TE + 2.1 + i * 0.85); st.lv = L; }
       us.set(Math.round(50 * (st.uI + st.uC))); sg.set(Math.floor(st.lv + 1e-6)); return t > TF; }
     c.pointer(function(type, q){ if (type !== "move") st.wake = 7; var p = V.pt(q), a = D.inBox(G.fig, p), b = D.inBox(G.reg, p) && mo.value === "poly";
@@ -1219,6 +1219,7 @@ SFA.sim({
       /* ---- bandeau ---- */
       var tq = demo.on && demo.t < 1.5, big, sm, chip = null, pairs = me ? nl - 1 : nl * (nl - 1) / 2;
       if (tq){ big = "Combien de personnes ?"; sm = ["pour 1 chance sur 2 que deux soient nées le même jour", "pour 1 chance sur 2 d'une date commune"]; }
+      else if (mos && (rn < 30 || demo.on && demo.t < TL.m + 1.5)){ big = "1 000 salles au hasard"; sm = ["dans combien deux personnes ont-elles la même date ?", "combien ont une date commune ?"]; if (me) sm = ["dans combien quelqu'un a-t-il la même date que toi ?", "combien ont ta date ?"]; }
       else if (mos){ big = [[D.pc(rn ? lit / rn : 0, 1), D.OTX], [mob ? " observé" : " des salles", D.INK]]; sm = [D.fx(rn, 0) + " salles de " + nl + " personnes ; probabilité exacte : " + D.pc(p), D.fx(rn, 0) + " salles de " + nl + " ; théorie : " + D.pc(p)]; chip = {t: D.fx(lit, 0) + " sur " + D.fx(rn, 0), c: D.OTX}; }
       else { big = [[n + (n > 1 ? " personnes : " : " personne : "), D.INK], [n > 1 ? D.pc(p) : "0 %", col]];
         sm = me ? ["né le même jour que toi : seulement " + pairs + " comparaison" + (pairs > 1 ? "s" : ""), "même date que toi : " + pairs + " comparaison" + (pairs > 1 ? "s" : "")]
@@ -1711,7 +1712,7 @@ SFA.sim({
     function drive(t){ var e, f; st.sel = -1; st.rol = 1; st.cx = st.cy = 0; st.hi = 0; st.ne = -1; ce.set(t < TE ? 1 : 41); masques(); cm.set(t >= TD && t < TE ? (t < TI ? "alea" : "imp") : "non"); eu.set(t >= TE); st.div = t < TD ? 1 : t < TE ? D.lerp(1, 0.5, D.ease(D.u(t, TD + 0.1, TD + 1.5))) : 1;
       if (t < TB){ st.side = 7; f = t / TB; st.cnt = 1 + 48 * Math.pow(f, 1.35); st.info = "def"; }
       else if (t < TE){ st.side = 7 * Math.pow(101 / 7, D.ease(D.u(t, TB + 0.2, TC))); st.cnt = st.side * st.side; st.hi = D.u(t, TH, TH + 0.5) * (1 - D.u(t, TD - 0.3, TD)); st.info = t < TH ? "def" : t < TD ? "diag" : "cmp"; }
-      else { e = t < TX ? 39 * Math.pow(D.u(t, TE + 0.5, TX - 0.5), 1.5) : t < TZ ? 40 : D.lerp(41, 100, D.ease(D.u(t, TZ, TZ + 1.6))); st.ne = Math.floor(e + 1e-6); st.side = D.lerp(Math.max(9, e + 6), 101, t < TZ ? 0 : D.ease(D.u(t, TZ, TZ + 1.6))); st.cnt = Math.pow(Math.min(101, 2 * Math.ceil((st.side + 1) / 2) + 1), 2); st.info = t < TF ? "eul" : "sait"; }
+      else { e = t < TX ? 39 * Math.pow(D.u(t, TE + 0.8, TX - 0.5), 1.5) : t < TZ ? 40 : D.lerp(41, 100, D.ease(D.u(t, TZ, TZ + 1.6))); st.ne = Math.floor(e + 1e-6); st.side = D.lerp(Math.max(9, e + 6), 101, t < TZ ? 0 : D.ease(D.u(t, TZ, TZ + 1.6))); st.cnt = Math.pow(Math.min(101, 2 * Math.ceil((st.side + 1) / 2) + 1), 2); st.info = t < TF ? "eul" : "sait"; }
       sl.set(Math.round((st.side - 1) / 2) * 2 + 1); return t > TG; }
     c.pointer(function(type, q){ if (type !== "move") st.wake = 7; var p = V.pt(q), inn = D.inBox(G.q, p), i = -1, s = G.s, nd = inn && cm.value !== "non" && Math.abs(p.x - G.xd) < 16;
       if (inn){ var gx = Math.floor((p.x - G.ox) / s + 0.5), gy = Math.floor((p.y - G.oy) / s + 0.5); if (Math.abs(gx) <= HF && Math.abs(gy) <= HF){ i = IX[(gy + HF) * SM + gx + HF]; if (i >= st.cnt) i = -1; } }
@@ -1893,12 +1894,12 @@ SFA.sim({
     k.note("Expérience de pensée, purement mathématique : aucun compte ne rapporte 100 % par an. <b style='color:#1a5fa8'>Bleu</b> : l'euro de départ. <b style='color:#0f7a5c'>Vert</b> : les intérêts de cet euro, r·t, les mêmes quel que soit n. <b style='color:#a85a00'>Orange</b> : les intérêts des intérêts, la seule part qui change avec n.", "");
     var st = {tau: 0, run: false, lv: [1, 0, 0], z: 0, zt: 0, drag: false, vus: 0};
     function stop(){ demo.stop(); st.run = false; } function plein(){ stop(); st.tau = dd.value; var n = +nn.value, C = cap(rr.value, n, st.tau), a = rr.value * st.tau; st.lv = [1, a, Math.max(0, C - 1 - a)]; }
-    /* démo : [n, début] ; l'année dure 1 s, puis on lit le résultat */
-    var ET = [[1, 0.2], [2, 2.2], [4, 4.1], [12, 6.0], [365, 7.9], [INF, 9.8]], T2 = 13, T3 = 22, TF = 27.4;
+    /* démo : [n, début, durée de l'année en secondes] ; ensuite on lit le résultat */
+    var ET = [[1, 0.2, 1.2], [2, 2.6, 1], [4, 4.6, 1], [12, 6.6, 1], [365, 8.6, 1], [INF, 10.6, 1]], T2 = 14, T3 = 23.2, TF = 28.4;
     function drive(t){ var i = 0, n; st.zt = 0;
-      if (t < T2){ while (i < 5 && t >= ET[i + 1][1]) i++; n = ET[i][0]; st.tau = D.u(t, ET[i][1], ET[i][1] + 1); st.vus = i; rr.set(1); }
+      if (t < T2){ while (i < 5 && t >= ET[i + 1][1]) i++; n = ET[i][0]; st.tau = D.u(t, ET[i][1], ET[i][1] + ET[i][2]); st.vus = i; rr.set(1); }
       else if (t < T3){ i = t < T2 + 3.2 ? 4 : t < T2 + 5.9 ? 5 : 6; n = NS[i]; st.tau = 1; st.vus = i; st.zt = autoZ(n); rr.set(1); }
-      else { n = INF; st.tau = 1; st.vus = 6; rr.set(D.lerp(1, 0.5, D.ease(D.u(t, T3 + 0.5, T3 + 2.3)))); }
+      else { n = INF; st.tau = 1; st.vus = 6; rr.set(D.lerp(1, 0.5, D.ease(D.u(t, T3 + 0.4, T3 + 2.2)))); }
       nn.set(n); dd.set(1); return t > TF; }
     /* log10 du grossissement qui place l'écart de n sur 40 % de la loupe */
     function autoZ(n){ var r = rr.value, T = dd.value, E = Math.exp(r * T), g = E - cap(r, n, T), g1 = E - cap(r, 1, T); return n >= INF ? 0 : Math.max(0, Math.log10(0.4 * g1 / g)); }
@@ -1917,12 +1918,12 @@ SFA.sim({
         ctx.fillStyle = D.shade(cn, 0.42); ctx.beginPath(); ctx.ellipse(x, yt, w / 2, e, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = D.shade(cn, 0.1); ctx.lineWidth = 0.8; ctx.stroke(); }); }
     function render(){
       var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), n = +nn.value, r = rr.value, T = dd.value, E = Math.exp(r * T), inf = n >= INF, tau = st.tau, C = cap(r, n, tau), fin = tau >= T - 1e-9, vf = cap(r, n, T), w = ecrit(E, vf), unit = Math.abs(r - 1) < 1e-9 && T === 1, i, act2 = demo.on && demo.t >= T2 && demo.t < T3, act3 = demo.on && demo.t >= T3;
-      var kd = inf ? tau : Math.floor(n * tau + 1e-9) / n, a1 = r * kd, a2 = Math.max(0, C - 1 - a1), dF = function(v){ return D.fx(v, 3); }, rv = !demo.on || demo.t > ET[5][1] + 0.9;   /* rv : la limite a déjà été montrée */
+      var kd = inf ? tau : Math.floor(n * tau + 1e-9) / n, a1 = r * kd, a2 = Math.max(0, C - 1 - a1), dF = function(v){ return D.fx(v, 3); }, rv = !demo.on || demo.t > ET[5][1] + 0.95;   /* rv : la limite a déjà été montrée */
       /* ---- bandeau ---- */
-      var big, sm, sup = unit ? "" : "^{" + net(D.fx(r * T, 2), 1, 0) + "}";
+      var big, sm, sup = unit && !act3 ? "" : "^{" + net(D.fx(r * T, 2), 1, 0) + "}";
       if (demo.on && demo.t < 1.5){ big = "1 € à 100 % par an"; sm = ["et si on ajoute les intérêts plus souvent ?", "et si on les ajoute plus souvent ?"]; }
       else if (act2){ big = [[w.v, D.INK], [" < e", D.RED]]; sm = [NOM[n] + " : il manque encore " + w.g, NOM[n] + " : écart " + w.g]; }
-      else if (inf && fin){ big = unit ? [["e", D.RED], [" = 2,71828…", D.INK]] : [["e" + sup, D.RED], [" ≈ " + D.fx(E, E < 100 ? 4 : 2), D.INK]]; sm = act3 ? ["à " + Math.round(r * 100) + " % par an, la limite devient e^{r}", "taux de " + Math.round(r * 100) + " % : la limite est e^{r}"] : unit ? ["1 + 1 + 0,718 d'intérêts des intérêts : jamais plus", "1 + 1 + 0,718 : jamais plus"] : ["ajouts à chaque instant : la limite"]; }
+      else if (inf && fin){ big = unit && !act3 ? [["e", D.RED], [" = 2,71828…", D.INK]] : [["e" + sup, D.RED], [" ≈ " + D.fx(E, E < 100 ? 4 : 2), D.INK]]; sm = act3 ? ["à " + Math.round(r * 100) + " % par an, la limite devient e^{r}", "taux de " + Math.round(r * 100) + " % : la limite est e^{r}"] : unit ? ["1 + 1 + 0,718 d'intérêts des intérêts : jamais plus", "1 + 1 + 0,718 : jamais plus"] : ["ajouts à chaque instant : la limite"]; }
       else { big = [["1 € → ", D.MUT], [(fin ? w.v : dF(C)) + " €", D.INK]]; sm = [(inf ? "intérêts ajoutés à chaque instant" : "intérêts ajoutés " + NOM[n]) + (fin && a2 > 0.0005 ? " : + " + D.fx(a2, 3) + " grâce aux intérêts des intérêts" : ""), (inf ? "à chaque instant" : NOM[n]) + (fin && a2 > 0.0005 ? " : + " + D.fx(a2, 3) + " d'intérêts sur intérêts" : ""), inf ? "à chaque instant" : "intérêts ajoutés " + NOM[n]]; }
       D.head(ctx, W, big, sm, inf ? {t: "en continu", c: D.INK} : {t: "n = " + D.fx(n, 0), c: D.INK});
       /* ---- colonne et courbe, même échelle verticale ---- */

@@ -109,7 +109,7 @@ window.MA12 = window.MA12 || (function(){
   function arr(L){ return Array.isArray(L) ? L : [L]; }
   function atom(ctx, it, s, w){
     if (typeof it === "string") it = {t:it};
-    if (it.t != null){ var q = it.k ? s * it.k : s, tw = D.tw(ctx, it.t, q, w); return {w:tw, u:q * 0.5, d:q * 0.42, f:function(x, y, c, h){ D.T(ctx, it.t, x, y, {s:q, w:w, a:"left", c:it.c || c, halo:h}); }}; }
+    if (it.t != null){ var q = it.k ? s * it.k : s, tw = D.tw(ctx, it.t, q, w); return {w:tw, u:q * (/\^\{|[⁰¹²³⁴⁵⁶⁷⁸⁹ˣ]/.test(it.t) ? 0.62 : 0.5), d:q * 0.42, f:function(x, y, c, h){ D.T(ctx, it.t, x, y, {s:q, w:w, a:"left", c:it.c || c, halo:h}); }}; }
     if (it.n){ var ss = Math.max(MIN, s * 0.8), A = M.lay(ctx, it.n, ss, w), B = M.lay(ctx, it.d, ss, w), W = Math.max(A.w, B.w) + s * 0.3, g = s * 0.14;
       return {w:W + s * 0.12, u:A.u + A.d + g, d:B.u + B.d + g, f:function(x, y, c, h){ A.f(x + s * 0.06 + (W - A.w) / 2, y - g - A.d, it.c || c, h); B.f(x + s * 0.06 + (W - B.w) / 2, y + g + B.u, it.c || c, h); if (h) D.raw(ctx, function(){ D.line(ctx, [[x + s * 0.06, y], [x + s * 0.06 + W, y]], h, 5); }); D.line(ctx, [[x + s * 0.06, y], [x + s * 0.06 + W, y]], it.c || c || D.INK, Math.max(1.4, s * 0.075)); }}; }
     if (it.r){ var R = M.lay(ctx, it.r, s, w), k = s * 0.5 + (it.i ? s * 0.12 : 0), tp = R.u + s * 0.1; return {w:k + R.w + s * 0.12, u:tp + s * 0.05, d:Math.max(R.d, s * 0.4), f:function(x, y, c, h){ var P = [[x + k - s * 0.46, y + s * 0.08], [x + k - s * 0.34, y - s * 0.02], [x + k - s * 0.2, y + s * 0.42], [x + k - s * 0.02, y - tp], [x + k + R.w + s * 0.08, y - tp]]; if (h) D.raw(ctx, function(){ D.line(ctx, P, h, 5); }); R.f(x + k + s * 0.02, y, it.c || c, h); D.line(ctx, P, it.c || c || D.INK, Math.max(1.4, s * 0.075)); if (it.i) D.T(ctx, it.i, x + s * 0.02, y - s * 0.3, {s:s * 0.58, w:w, a:"left", c:it.c || c}); }}; }
@@ -166,7 +166,7 @@ window.MA12 = window.MA12 || (function(){
       ctx.strokeStyle = dk ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.18)"; ctx.strokeRect(L + 0.5, T + 0.5, R - L - 1, B - T - 1); });
     var ax = dk ? "#8a97aa" : "#7a8696"; D.raw(ctx, function(){ if (o.y0 < 0 && o.y1 > 0) D.line(ctx, [[L, a.Y(0)], [R, a.Y(0)]], ax, 1.6); if (o.x0 < 0 && o.x1 > 0) D.line(ctx, [[a.X(0), T], [a.X(0), B]], ax, 1.6); });
     /* étiquettes : on en saute si elles se touchent, en gardant le zéro */
-    var xe = o.xl ? R + 4 - D.tw(ctx, o.xl, s + 1, 800) - 6 : R + 14, last = -1e9, wm = 0; xt.forEach(function(t){ wm = Math.max(wm, D.tw(ctx, t[1] || "", s, 600)); }); var gp = xt.length > 1 ? a.X(xt[1][0]) - a.X(xt[0][0]) : 1e9, ke = Math.max(1, Math.ceil((wm + 9) / gp)), i0 = 0; xt.forEach(function(t, i){ if (t[0] === 0) i0 = i; });
+    var xe = o.xl ? R + 4 - D.tw(ctx, o.xl, s + 1, 800) - 6 : R + 10, last = -1e9, wm = 0; xt.forEach(function(t){ wm = Math.max(wm, D.tw(ctx, t[1] || "", s, 600)); }); var gp = xt.length > 1 ? a.X(xt[1][0]) - a.X(xt[0][0]) : 1e9, ke = Math.max(1, Math.ceil((wm + 9) / gp)), i0 = 0; xt.forEach(function(t, i){ if (t[0] === 0) i0 = i; });
     if (o.nx !== false) xt.forEach(function(t, i){ if (!t[1] || (i - i0) % ke) return; var w = D.tw(ctx, t[1], s, 600), x = a.X(t[0]); if (x - w / 2 < last + 6 || x + w / 2 > xe || x - w / 2 < 12) return; last = x + w / 2; D.T(ctx, t[1], x, B + 13, {s:s, w:600, c:t[2] || D.MUT}); });
     if (o.xl) D.T(ctx, o.xl, R + 4, B + 13, {s:s + 1, w:800, c:o.xc || D.INK, a:"right"});
     var ly = 1e9, ky = 1; if (o.ny !== false) yt.forEach(function(t){ if (!t[1]) return; var y = a.Y(t[0]); if (y > ly - s - 3 || (o.yl && y < T + 21)) return; ly = y; D.T(ctx, t[1], L - 6, y, {s:s, w:600, c:t[2] || D.MUT, a:"right"}); });
@@ -331,7 +331,7 @@ SFA.sim({
     function neuf(v){ var F1 = RC[v]; rs.set(true); mi.set(true); if (st.th < 0.5) st.th = 0; M.range(xs, rs.value && F1.ra != null ? F1.ra : F1.a, rs.value && F1.rb != null ? F1.rb : F1.b); xs.set(F1.x); st.cy = 0; }
     function cas(v, r, m, x){ if (fs.value !== v){ fs.set(v); } var F1 = RC[v]; rs.set(r); mi.set(m > 0.5); st.r = null; xs.el.min = r && F1.ra != null ? F1.ra : F1.a; xs.el.max = r && F1.rb != null ? F1.rb : F1.b; xs.set(x); st.th = m; }
     /* ---- démo : x² (deux entrées, même sortie : pas de retour ; on restreint ; on bascule), puis eˣ ---- */
-    function acte1(t){ var x = t < 2.5 ? 2 : t < 6.6 ? -2 : t < 13 ? 2 : M.keys(t, [[13, 2], [14.3, 0.7], [15.8, 1.7]]); x = Math.round(x * 20) / 20;
+    function acte1(t){ var x = t < 2.5 ? 2 : t < 6.6 ? -2 : t < 13 ? 2 : M.keys(t, [[13, 2], [14.3, 0.7], [15.8, 1.7]]); x = Math.round(x * 10) / 10;
       cas("sq", t > 6.6, M.u(t, 8.2, 10.4), x); st.r = M.u(t, 6.6, 7.6);
       st.up = t < 2.5 ? M.u(t, 0.1, 2.1) : t < 4.7 ? M.u(t, 2.6, 4.4) : 1; st.dn = t < 4.7 ? 0 : t < 6.6 ? M.u(t, 4.7, 6) : t < 10.5 ? 0 : M.u(t, 10.5, 12.2); st.ov = t < 2.5 ? "a" : t < 6.6 ? "b" : t < 10.5 ? "c" : null;
       st.hd = t < 2.5 ? [["x^{2} = 4 : que vaut x ?"], ["la machine f élève au carré", "f élève au carré"]] : t < 4.7 ? [["(−2)^{2} = 4 aussi"], ["deux entrées différentes, la même sortie"]] : t < 6.6 ? [[{t:"4 → 2 ou −2 ?", c:M.RD}], ["impossible de revenir : f n’est pas injective", "f n’est pas injective : pas de retour"], {t:"pas de réciproque", c:M.RD}]

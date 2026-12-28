@@ -3,13 +3,15 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (28/12/2026, 19 h)
+## REPRENDRE ICI (28/12/2026, 21 h)
 
 - **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
   `/home/claude/vague7/<lot>/` pour chaque lot.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : les 45 du cours sont en ligne. maths BA1 : 4 en ligne sur 26. Total refait : 171.
-- **À finir** : maths BA1 : MA (ch. 1-2, 7) et MB (ch. 3-5, 7) : version 2 relue et « prête », finitions en cours ; MC (ch. 6, 8, 9 : 8) : version 2 en cours
-  (remarques dans `/home/claude/vague7/<lot>/REMARQUES-*.md`). Puis 17 anciennes pages `chimie/<id>/`, statistique (11), biologie (9).
+- **Priorité** : université, simulations « à refaire ». Physique BA1 et chimie BA1 (cours) terminées ; maths BA1 : 18 en ligne sur 26. Total refait : 185.
+- **À finir** : MC (maths ch. 6, 8, 9 : 8), version 2 en relecture ; 17 anciennes pages `chimie/<id>/`, une scène animée neuve en tête et leurs outils gardés dessous :
+  OA (ph-metre, predominance-pi, stoechiometrie-labo, le-chatelier), OB (aromaticite, effets-electroniques, conformations, substitution-elimination, carbonyles-derives) et
+  OC (configuration-electronique, tendances-periodiques, nomenclature-organique, isomerie-constitution) en écriture ; OD (cinetique, thermochimie, proprietes-colligatives,
+  diagramme-phases) à lancer. Puis statistique (11), biologie (9).
 - **Code sauvegardé sur GitHub** : branches `v7-unif-…` ; sources et outils dans `sauvegarde-v7`
   (à ne jamais fusionner dans `main` ; à supprimer quand les maths BA1 seront en ligne).
 
@@ -329,3 +331,19 @@ Le plus récent est en haut de chaque section.
 - **Erreur corrigée** dans la théorie et l'exercice : c'est le périmètre (et non le demi-périmètre) d'un cercle de diamètre 1 qui vaut π. L'exercice s'appelle maintenant
   « Archimède : de l'hexagone au polygone à 24 côtés » : la progression étant rangée par titre, un élève qui l'avait déjà réussi le verra « non fait ».
 - Petits défauts notés : anniversaires : le cumul s'affiche avant la fin du remplissage ; nombre e à 360 px : étiquette « intérêts des intérêts » absente à la limite.
+
+### 28/12, 21 h : maths BA1, chapitres 1 à 5, 14 simulations en ligne
+- **En ligne : lots MA (7) et MB (7)** : um-c01-reciproque, um-c01-transformations, um-c02-approche-continuite, um-c02-asymptotes, um-c02-croissances-comparees,
+  um-c02-epsilon-delta, um-c02-valeurs-intermediaires ; um-c03-tangente-secante, um-c03-f-fprime, um-c03-newton, um-c03-taylor, um-c04-theoreme-fondamental,
+  um-c04-aire-entre-courbes, um-c05-relaxation. Trois versions, 2 commentateurs, relecteur scientifique, vérificateur : 11 « publiables », 3 refusées pour une ligne chacune
+  (approche, Taylor, aire), corrigées ensuite par le chef et revues sur captures. `test_sims` : cours entier, 83 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces simulations : elles s'ouvrent toutes sur une démo en boucle (24 à 32 s). Réglages d'ouverture changés :
+  réciproque : x² sans restriction, x = 2 ; transformations : x(3 − x)² (avant : x²) ; approche : f(2) non définie au départ ; asymptotes : (x² + 5)/(x − 1), pied à coulisse ;
+  croissances : x¹⁰ contre eˣ (avant : x⁵) ; epsilon-delta : (x³ − x²)/(x − 1) en 1 ; valeurs intermédiaires : température d'un matin (avant : cos x − x) ;
+  tangente : écart |h| = 10⁻ᵉ ; f et f′ : x³ ajoutée ; Newton : x₀ de 0,3 à 3 ; Taylor : départ à T₁ ; théorème fondamental : cuve et tranche Δx ;
+  aire : f et g échangées, donc l'intégrale vaut +4,5 (avant : −4,5) ; relaxation : café avec τ = 20 min (avant : k = −0,3).
+- **Défis retirés** : Newton et aire entre courbes. Ils restent dans transformations et asymptotes.
+- **Théorie** : ch. 1 (injective, et non « strictement monotone »), ch. 2 (« quand x → 0 » pour les limites remarquables, 0⁰ et ∞⁰ indéterminées, conditions sur m et p), ch. 4 (f continue),
+  ch. 5 (pulsation, et non fréquence) ; exercice du ch. 3 : majoration de l'erreur (série alternée).
+- Petits défauts notés : f, f′, f″ : le cercle de courbure en option coupe des étiquettes ; relaxation à 100 °C : le nombre touche le bord de l'afficheur ;
+  valeurs intermédiaires à n = 20 : plus de graduation sur l'axe des heures.

@@ -50,7 +50,7 @@ SFA.exos("c03", [
 
   {t:"Taylor et ln(1 + x)", s:4, enonce:"(a) Écris le polynôme de Taylor d'ordre 3 de ln(1 + x) en 0 et utilise-le pour approcher ln(1,1). (b) Majore l'erreur commise. (c) Calcule lim<sub>x→0</sub> (ln(1 + x) − x)/x².",
    indice:"f′ = 1/(1 + x), f″ = −1/(1 + x)², f‴ = 2/(1 + x)³.",
-   corrige:"<ol><li>(a) f(0) = 0, f′(0) = 1, f″(0) = −1, f‴(0) = 2. T₃(x) = x − x²/2 + x³/3. Pour x = 0,1 : 0,1 − 0,005 + 0,000333 ≈ 0,095333.</li><li>(b) Le terme suivant vaut −x⁴/4 = −2,5·10⁻⁵ : l'erreur est de cet ordre. Valeur exacte ln(1,1) ≈ 0,095310 : erreur réelle 2,3·10⁻⁵. ✓</li><li>(c) ln(1 + x) − x ≈ −x²/2 + x³/3, donc le quotient tend vers −1/2.</li></ol>", reponse:"T₃(0,1) ≈ 0,09533 (erreur ≈ 2,5·10⁻⁵) ; limite −1/2"},
+   corrige:"<ol><li>(a) f(0) = 0, f′(0) = 1, f″(0) = −1, f‴(0) = 2. T₃(x) = x − x²/2 + x³/3. Pour x = 0,1 : 0,1 − 0,005 + 0,000333 ≈ 0,095333.</li><li>(b) Le terme suivant vaut −x⁴/4 = −2,5·10⁻⁵ : série alternée à termes décroissants, donc erreur ≤ 2,5·10⁻⁵ en valeur absolue. Valeur exacte ln(1,1) ≈ 0,095310 : erreur réelle 2,3·10⁻⁵. ✓</li><li>(c) ln(1 + x) − x ≈ −x²/2 + x³/3, donc le quotient tend vers −1/2.</li></ol>", reponse:"T₃(0,1) ≈ 0,09533 (erreur ≤ 2,5·10⁻⁵) ; limite −1/2"},
 
   {t:"Taux liés : une bulle qui grandit", s:5, enonce:"Une bulle sphérique de gaz se gonfle à un débit constant de 100 cm³/s. À quelle vitesse son rayon augmente-t-il quand r = 5 cm ?",
    choix:["4/π ≈ 1,27 cm/s","≈ 1,59 cm/s","≈ 3,14 cm/s","1/π ≈ 0,32 cm/s"], bonne:3,

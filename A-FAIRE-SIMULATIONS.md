@@ -3,15 +3,15 @@
 Tenu à jour par le chef des simulations. Mets à jour ce fichier à chaque publication.
 Le plus récent est en haut de chaque section.
 
-## REPRENDRE ICI (arrêt du 26/12/2026, 18 h 30, demandé par Enzo)
+## REPRENDRE ICI (28/12/2026, 13 h)
 
-- **Tout l'état est écrit** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md` si la machine existe encore),
-  et `ETAT.md` dans `/home/claude/vague7/<lot>/` pour chaque lot. Ne rien rechercher à nouveau.
-- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 19 en ligne sur 45. Total refait : 141.
-- **À finir, dans cet ordre** : CD (ch. 6 + L12, 7 simulations, environ 1 h de contrôles) ; CF (ch. 8, 4, passer le vérificateur) ;
-  CE (ch. 7 + cryoscopie, 5, faire juger la version 2) ; CG (ch. 9, 5, finir la version 1) ; CH (ch. 10, 5, pas commencé, consigne prête).
-- **Code sauvegardé sur GitHub** : branches `v7-unif-CD`, `v7-unif-CE`, `v7-unif-CF`, `v7-unif-CG` ; sources et outils dans `sauvegarde-v7`
-  (à ne jamais fusionner dans `main` ; les cinq branches sont à supprimer quand la chimie BA1 sera en ligne).
+- **État détaillé** : document `claude/reprise-simulations-universite.md` du projet SFA (copie : `/home/claude/vague7/REPRISE.md`), et `ETAT.md` dans
+  `/home/claude/vague7/<lot>/` pour chaque lot.
+- **Priorité** : université, simulations « à refaire ». Physique BA1 terminée ; chimie BA1 : 26 en ligne sur 45. Total refait : 148.
+- **À finir** : CF (ch. 8, 4, au vérificateur) ; CE (ch. 7 + cryoscopie, 5, version 2 relue) ; CG (ch. 9, 5, version 1) ; CH (ch. 10, 5, en écriture).
+  Puis 17 anciennes pages `chimie/<id>/`, maths BA1 (26), statistique (11), biologie (9).
+- **Code sauvegardé sur GitHub** : branches `v7-unif-CE`, `v7-unif-CF`, `v7-unif-CG` ; sources et outils dans `sauvegarde-v7`
+  (à ne jamais fusionner dans `main` ; à supprimer quand la chimie BA1 sera en ligne).
 
 ## 1. Décisions d'Enzo en attente (ne rien changer avant sa réponse)
 
@@ -267,3 +267,14 @@ Le plus récent est en haut de chaque section.
   pourcentage supposé ; Clapeyron à 20 °C et 101,3 kPa (avant : 60 °C), T jusqu'à 133 °C pour l'eau et P_ext jusqu'à 300 kPa ; tension : r de 0,1 à 2 mm ; solides : NaCl en premier.
 - Couleurs du cours de chimie BA1 : + et δ+ en bleu, − et δ− en rouge, dans les simulations et dans la théorie des chapitres 2 et 3 (reste le chapitre 9, `theo-09.js` l. 40).
 - Limite connue : le cristal de sucre est un modèle simplifié (c'est écrit dans la page).
+
+### 28/12, 13 h : chimie BA1, chapitre 6 en ligne
+- **En ligne : lot CD (7)** : uc-c06-complexation, uc-c06-ice-kc-kp, uc-c06-precipitation, uc-c06-solubilite-ph, uc-c06-vant-hoff, uc-L12-dilution-particules,
+  uc-L12-echelle-ph. Quatre versions, 2 commentateurs (8 à 9), relecteur scientifique. Vérificateur (version 3) : aucune erreur de calcul, mais 6 pages refusées pour des
+  textes coupés ou recouverts sur téléphone étroit ; corrigé en version 4, balayé à 360, 375, 390, 393 et 420 px (0 défaut) et revu par le chef sur captures ;
+  pas de second passage du vérificateur. `test_sims` : cours de chimie entier, 140 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces sept simulations. À l'ouverture : précipitation sur PbI₂ à 0,010 mol/L (avant : BaSO₄ à 0,0010) ; Van 't Hoff sur N₂O₄ ⇌ 2 NO₂
+  (ΔH° = +57,2 kJ/mol, avant : −90), T de 273 à 373 K (avant : 250 à 1000) ; échelle de pH sur citron et café (avant : pH 7 et sang) ; dilution : 100 molécules suivies (avant : 1000) ;
+  tableau ICE : c₀ à partir de 10⁻³ et K_c à partir de 10⁻⁶ ; solubilité : la burette verse HNO₃ (HCl apportait un ion commun à AgCl).
+- **Théorie et exercices du chapitre 6** : K_c = 4,6·10⁻³ de N₂O₄ donné « à 295 K (22 °C) » ; [N₂O₄] = 0,0157 au lieu de 0,0158.
+- L'exemple de NH₃ à 700 K de la théorie ne peut plus se régler dans la simulation de Van 't Hoff.

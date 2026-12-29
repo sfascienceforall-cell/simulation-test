@@ -7,7 +7,7 @@
 <meta name="description" content="Simulation SFA : osmolarité, pression osmotique, tonicité et globule rouge, cryoscopie, ébullioscopie, loi de Henry et plongée.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style id="od-local">#scene .note{background:var(--sel);border:0;border-left:4px solid var(--acc);color:var(--ink2);font-size:.83rem;margin:0}#scene .note.ok{background:var(--okbg);border-left-color:var(--ok);color:#1d4637}#scene .note.warn{background:var(--warnbg);border-left-color:var(--warn);color:#5a3d00}section.card{cursor:auto;display:block}section.card:hover{transform:none;border-color:var(--line)}section.card.keep,section.card.keep:hover{border-left-color:var(--green)}section.card.trap,section.card.trap:hover{border-left-color:#E24B4A}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style id="sfa-chim">
 *{box-sizing:border-box;margin:0;padding:0}
@@ -168,7 +168,9 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../">Chimie générale</a>›<b>Osmose, cryoscopie et loi de Henry</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Solutions</span><span class="sfa-chip free">Gratuit</span></div><h1>Osmose, cryoscopie et loi de Henry</h1><p>Les propriétés qui ne dépendent que du nombre de particules dissoutes : pression osmotique, abaissement du point de congélation, gaz dissous.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Solutions</span><span class="sfa-chip free">Gratuit</span></div><h1>Osmose, cryoscopie et loi de Henry</h1><p>Plonge un globule rouge dans trois solutions : il garde sa forme, éclate ou se plisse. Plus bas, les propriétés qui ne dépendent que du nombre de particules dissoutes : pression osmotique, abaissement du point de congélation, gaz dissous.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : osmose, cryoscopie, ébullioscopie et loi de Henry</h2>
 <section class="sfa-sim">
 
 <div class="tabs" data-tabs="main" role="tablist">
@@ -503,5 +505,5 @@ window.__sim={O,TQ,DV,HC,calcO,calcT,calcD,KH,setRange,consts:{OSM_CELL,KH_N2_37
   <div class="sfa-promo"><small>Envie d'aller plus loin ?</small><b>La prépa concours médecine SFA : le cours complet, les exercices type examen corrigés et le suivi.</b><a href="https://sciencesforall.be/concours">Voir la prépa concours médecine</a></div>
 </aside></div></div>
 <footer class="sfa-foot">Science For All · simulations interactives de chimie</footer>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="proprietes-colligatives";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

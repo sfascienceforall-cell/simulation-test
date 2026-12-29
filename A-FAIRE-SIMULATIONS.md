@@ -377,3 +377,9 @@ Le plus récent est en haut de chaque section.
 - **Textes corrigés dans les anciens outils** : SN/E sur carbone secondaire : excès d'inversion (avant : « mélange racémique ») ; aromaticité : ce sont les orbitales p, et non les doubles
   liaisons, qui cessent d'être parallèles ; énergies de Newman avec « ≈ » ; hémiaminal (carbinolamine) ; charges : + en bleu, − en rouge partout. Chimie BA1, chapitre 10 : pKa de HCN = 9,31.
 - Petits défauts notés : E2 du tertiaire : Br⁻ finit à 2 px d'un H ; éthanal + méthanol : « H⁺ passe de O à O » (mieux : « d'un O à l'autre »).
+
+### 29/12, 17 h : anciennes pages de chimie, énergie et solutions, 3 pages avec une scène animée en tête
+- **En ligne : lot OD, 3 pages sur 4** : cinetique, thermochimie, proprietes-colligatives (deux versions, 2 commentateurs, relecteur scientifique, vérificateur : « publiables »).
+  La quatrième, diagramme-phases, est refusée au contrôle final (réglage libre : équilibres annoncés à côté des courbes) : en correction.
+- **Vidéos à refaire** si elles montrent le haut de ces pages : elles s'ouvrent sur une démo en boucle (26 à 31 s). Aucun réglage par défaut changé.
+- Cartes « Ce qu'il faut retenir » et « Pièges » de proprietes-colligatives et stoechiometrie-labo : elles ne réagissent plus au survol comme des boutons.

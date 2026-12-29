@@ -7,7 +7,7 @@
 <meta name="description" content="Construis un cycle de Hess, calcule ΔH à partir des enthalpies de formation, trouve quand une réaction devient spontanée et mesure une chaleur au calorimètre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -188,8 +188,10 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#equilibres-energie">Équilibres et énergie</a>›<b>Thermochimie : enthalpie, entropie, spontanéité</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Équilibres et énergie</span><span class="sfa-chip free">Gratuit</span></div><h1>Thermochimie : enthalpie, entropie, spontanéité</h1><p>Construis un cycle de Hess, calcule ΔH à partir des enthalpies de formation, trouve quand une réaction devient spontanée et mesure une chaleur au calorimètre.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Équilibres et énergie</span><span class="sfa-chip free">Gratuit</span></div><h1>Thermochimie : enthalpie, entropie, spontanéité</h1><p>Suis deux chemins entre le même départ et la même arrivée, puis chauffe du calcaire jusqu'à ce que ΔG° change de signe. Plus bas, construis un cycle de Hess, calcule ΔH à partir des enthalpies de formation, trouve quand une réaction devient spontanée et mesure une chaleur au calorimètre.</p></div>
 
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : cycles de Hess, enthalpies de formation, ΔG et calorimétrie</h2>
 <section class="sfa-sim">
 <div class="row"><span class="pill">Mode</span><div class="seg" id="sMode">
   <button class="btn on" data-k="hess">Loi de Hess</button><button class="btn" data-k="form">Enthalpies de formation</button>
@@ -634,5 +636,5 @@ window.__sim={set(o){if(o.mode){mode=o.mode;selectSeg('sMode',mode);}
 
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="thermochimie";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

@@ -7,7 +7,7 @@
 <meta name="description" content="Choisis l'ordre et k : trois graphes, une seule droite. Puis la température, l'énergie d'activation, le catalyseur, les collisions et la demi-vie d'un médicament.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -180,8 +180,10 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#equilibres-energie">Équilibres et énergie</a>›<b>Cinétique chimique</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Équilibres et énergie</span><span class="sfa-chip free">Gratuit</span></div><h1>Cinétique chimique</h1><p>Choisis l'ordre et k : trois graphes, une seule droite. Puis la température, l'énergie d'activation, le catalyseur, les collisions et la demi-vie d'un médicament.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Équilibres et énergie</span><span class="sfa-chip free">Gratuit</span></div><h1>Cinétique chimique</h1><p>Regarde A se transformer et trouve l'ordre avec une règle posée sur trois graphes. Plus bas, choisis l'ordre et k : trois graphes, une seule droite. Puis la température, l'énergie d'activation, le catalyseur, les collisions et la demi-vie d'un médicament.</p></div>
 
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : ordres, Arrhenius, collisions, demi-vies</h2>
 <section class="sfa-sim">
 <div class="row"><span class="pill">Mode</span><div class="seg" id="sMode">
   <button class="btn on" data-k="ord">Ordres et demi-vie</button><button class="btn" data-k="find">Trouve l'ordre</button>
@@ -692,5 +694,5 @@ window.__sim={set(o){if(o.mode){mode=o.mode;selectSeg('sMode',mode);}
 
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="cinetique";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

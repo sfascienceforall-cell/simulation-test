@@ -408,3 +408,13 @@ Le plus récent est en haut de chaque section.
 - Les tirages des démos sont fixes et annoncés comme tels, favorables compris (droite de Henry, Student).
 - Petits défauts notés : biais : « −0,0 pt », « 1201 sondages » sans espace ; régression : « Remesurer » montre la 2e valeur du patient cerclé avant la fin de la chute ;
   Fisher : cliquer un patient vers 10 à 12 s modifie le tableau observé ; apparié : un rond tiré tout en haut passe sous son étiquette.
+
+### 29/12, 19 h 45 : biologie BA1, chapitres 8 et 9, 4 simulations en ligne
+- **En ligne : lot BB (4)** : ub-c08-gametogenese-embryon, ub-c08-caryotype, ub-c09-liaison-trois-points, ub-c09-risque-heredite. Deux versions, 2 commentateurs, relecteur
+  scientifique, vérificateur : 1 « publiable », 3 refusées pour des points courts (nombre de cellules et de globules au curseur, arrondis de la carte mystère, défi 1 qui refusait
+  une bonne réponse, titre en retard sur la naissance), corrigées ensuite (1 383 contrôles par largeur, 2 367 cartes, 0 écart) et revues par le chef sur captures.
+  `test_sims` : cours entier, 58 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces quatre simulations : elles s'ouvrent toutes sur une démo en boucle (31 à 32 s). Réglages d'ouverture inchangés. Disparaissent :
+  caryotype : les deux zygotes X et Y côte à côte (on choisit le spermatozoïde) ; trois points : les barres d'effectifs théoriques (un vrai tirage, l'effectif moyen en trait orange).
+- **Corrigé par rapport à l'ancienne page** : l'ovocyte attend petit (environ 35 µm), puis grossit avant l'ovulation ; blastocyste à J5–J6, une soixantaine de cellules à J5.
+- Petits défauts notés : à 390 px, quatre cellules à J2 dont une cachée derrière ; caryotype à 360 px : l'anneau de la cellule choisie est à 4 px du bord.

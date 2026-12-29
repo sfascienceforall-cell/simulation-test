@@ -6,7 +6,7 @@ with sync_playwright() as p:
     br=p.chromium.launch()
     ETATS={'cinetique':['','#sMode [data-k=find]','#sMode [data-k=arr]','#sMode [data-k=med]'],'thermochimie':['','#sMode [data-k=form]','#sMode [data-k=gibbs]','#sMode [data-k=calo]'],'proprietes-colligatives':['','[data-tab=pT]','[data-tab=pH]'],'diagramme-phases':['','#sSub [data-k=co2]','#sTab [data-k=heat]','#sTab [data-k=vap]']}
     for sid,cl in [(i,c) for i in IDS for c in ETATS[i]]:
-        orig=subprocess.run(['git','-C',R,'show',f'HEAD:chimie/{sid}/index.html'],capture_output=True,text=True).stdout
+        orig=subprocess.run(['git','-C',R,'show',f'2a76061:chimie/{sid}/index.html'],capture_output=True,text=True).stdout
         for w in (1280,390):
             F=[]
             for k in ('avant','apres'):

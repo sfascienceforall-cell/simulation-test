@@ -1,7 +1,7 @@
 """vignettes 640 × 400 au moment clé de chaque démo (canevas DPR 2, page de 800 px, scène entière sans le bandeau) : id → (instant s, haut, hauteur du recadrage en px)"""
 from lib import *
 from PIL import Image
-T={'cinetique':(11,88,514),'thermochimie':(13,88,514),'proprietes-colligatives':(7.6,88,308),'diagramme-phases':(7,88,514)}
+T={'cinetique':(11,88,514),'thermochimie':(13,88,514),'proprietes-colligatives':(7.6,88,296),'diagramme-phases':(7,88,514)}
 R='/home/claude/sim-v7-OD/chimie/thumbs/'
 with sync_playwright() as p:
     br=p.chromium.launch(); L=[]

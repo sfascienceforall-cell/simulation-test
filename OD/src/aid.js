@@ -61,7 +61,7 @@ var X = (function(){
     while (s > (o.mn || 15) && X.segW(ctx, big, s) + cw > W - 48) s -= 0.5;
     var bw = X.seg(ctx, big, 24, 10 + hh * 0.38, s, "left");
     if (cw && 24 + bw + cw < W - 18) D.tag(ctx, chip.t, W - 22, 10 + hh * 0.38, {s:cs, a:"right", c:chip.c, stroke:chip.c});
-    var ss = mob ? 13 : 14, sw = o.sw || 600; if (o.ss) ss = o.ss; var t = X.pick(ctx, small, o.fx ? ss : Math.max(X.mn, ss - 2), sw, W - 46); while (ss > X.mn && D.tw(ctx, t, ss, sw) > W - 46) ss = Math.max(X.mn, ss - 0.5);
+    var m12 = X.mn * 12 / 11, ss = Math.max(m12, mob ? 13 : 14), sw = o.sw || 600; if (o.ss) ss = o.ss; var t = X.pick(ctx, small, o.fx ? ss : Math.max(m12, ss - 2), sw, W - 46);   /* version choisie pour rester à 12 px au moins à l'écran */ while (ss > m12 && D.tw(ctx, t, ss, sw) > W - 46) ss = Math.max(m12, ss - 0.5); while (ss > X.mn && D.tw(ctx, t, ss, sw) > W - 46) ss = Math.max(X.mn, ss - 0.5);
     D.T(ctx, t, 24, 10 + hh * 0.76, {s:ss, w:sw, a:"left", c:o.sc || D.MUT});
     return 10 + hh + 8;
   };

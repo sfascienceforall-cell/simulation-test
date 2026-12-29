@@ -1,7 +1,7 @@
 """vignettes 640 × 400 au moment clé de chaque scène (canevas DPR 2, page de 1280 px)"""
 from lib import *
 from PIL import Image
-T={'aromaticite':13.0,'effets-electroniques':8.3,'conformations':3.2,'substitution-elimination':4.3,'carbonyles-derives':5.6}
+T={'aromaticite':13.0,'effets-electroniques':12.0,'conformations':8.0,'substitution-elimination':4.3,'carbonyles-derives':4.6}
 R='/home/claude/sim-v7-OB/chimie/thumbs/'
 with sync_playwright() as p:
     br=p.chromium.launch(); L=[]

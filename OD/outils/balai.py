@@ -7,10 +7,10 @@ P.fillText=function(t,x,y){const r=ft.apply(this,arguments);if(__C.on&&this.canv
 SHOT=r"""()=>{__C.L=[];__C.on=true;__S.step(1);__C.on=false;const o=[];for(const[t,X,Y,W,H,d,c]of __C.L){const e=c.getImageData(X,Y,W,H).data;let n=0;for(let i=0;i<e.length;i+=4)if(Math.abs(d[i]-e[i])+Math.abs(d[i+1]-e[i+1])+Math.abs(d[i+2]-e[i+2])>60)n++;const f=n/(W*H);if(f>.06)o.push([t,X,Y,+f.toFixed(2)])}return o}"""
 SET="""([i,v])=>{const c=document.querySelectorAll('.simhost .ctl')[i],e=c.querySelector('input,select');if(e){e.value=v;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))}else c.querySelectorAll('.seg button')[+v].click()}"""
 LET=r'(H|O|C|N|S|Ca|H⁺|\+|−)'
-DUR={'cinetique':30.6,'thermochimie':31.4,'proprietes-colligatives':26.6,'diagramme-phases':27.2}
-TS={'cinetique':(2,7.5,9.4,11.4,13.4,15,16.5,19),'thermochimie':(1,3,4.6,6.5,8.8,11,13.5),'proprietes-colligatives':(.6,1.5,3,5,6.5),'diagramme-phases':(1,2.2,3.4,4.6,6,7.4,8.6,10)}
+DUR={'cinetique':31.4,'thermochimie':28.2,'proprietes-colligatives':26.4,'diagramme-phases':28}
+TS={'cinetique':(2,7.5,9.4,11.4,13.4,15,16.5,18.7),'thermochimie':(1,3,4.6,6.5,8.8,11,13.5),'proprietes-colligatives':(.6,1.5,3,5,6.5),'diagramme-phases':(1,2.2,3.4,4.6,6,7.4,8.6,10)}
 FR={'cinetique':(.17,.6),'thermochimie':(.25,.5,.75),'proprietes-colligatives':(.12,.25,.375,.6),'diagramme-phases':(.12,.25,.4,.55,.7,.85)}
-FIN={'cinetique':(7.5,9.4,11.4,13.4,16.5,19),'thermochimie':(.3,),'proprietes-colligatives':(.7,3,6),'diagramme-phases':(.6,)}
+FIN={'cinetique':(7.5,9.4,11.4,13.4,16.5,18.7),'thermochimie':(.3,),'proprietes-colligatives':(.7,3,6),'diagramme-phases':(.6,)}
 CH="""i=>{const c=document.querySelector('.simhost canvas'),r=c.getBoundingClientRect(),W=Math.max(335,c.offsetWidth),z=c.offsetWidth<335?c.offsetWidth/335:1;const x=(22+(i+.5)*(W-44)/6)*z,y=(90+21)*z;for(const t of ['pointerdown','pointerup'])c.dispatchEvent(new PointerEvent(t,{clientX:r.left+x,clientY:r.top+y,pointerId:1,bubbles:true}))}"""
 WS=sys.argv[1].split(','); ids=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2] else IDS; mode=sys.argv[3] if len(sys.argv)>3 else 'tout'
 with sync_playwright() as p:
@@ -26,6 +26,8 @@ with sync_playwright() as p:
                     if re.search('« '+LET+' » / « '+LET+' »',x): continue
                     if x.startswith('touche') and re.search('« '+LET+' »',x): continue
                     vus.setdefault(re.sub(r'\d+(,\d+)?','#',re.sub(r' (à )?x=?.*','',re.sub(r'\(\d+×\d+\)','',x))),[]).append((lab,x))
+                for t in s['texts']:
+                    if t['a']>.3 and 48<t['ym']<84 and t['fs']<11.95 and len(t['t'])>2 and t['fs']>9.5: vus.setdefault('sous-titre petit',[]).append((lab,f"{t['fs']:.1f}px « {t['t'][:60]} »"))
                 for x,X_,Y_,f in pg.evaluate(SHOT):
                     if re.fullmatch(LET,x): continue
                     vus.setdefault('recouvert '+re.sub(r'\d+(,\d+)?','#',x),[]).append((lab,f'« {x} » {X_},{Y_} {f}'))

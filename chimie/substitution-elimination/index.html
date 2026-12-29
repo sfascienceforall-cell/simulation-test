@@ -147,7 +147,7 @@ setInterval(all,150);
 .tree b{display:block}.tree .ans{display:inline-block;font:800 12.5px var(--f-ui);background:var(--chip);color:var(--chip-ink);border-radius:6px;padding:1px 8px;margin:3px 0}
 .tree span.w{display:block;color:var(--ink2);font-size:13.5px}
 .tree li.end::before{content:"→";background:var(--green)}
-#scene,#prof{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:pan-y}
+#sceneMeca,#prof{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:pan-y}
 #cap{font:700 13.5px/1.45 var(--f-ui);color:var(--ink);min-height:40px;margin:6px 2px}
 .prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .prod{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
@@ -162,7 +162,7 @@ setInterval(all,150);
 .slim input[type=range]{flex:1;min-width:140px}
 .legend2{font:600 12px var(--f-ui);color:var(--muted);margin-top:4px}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -171,7 +171,9 @@ setInterval(all,150);
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#organique">Chimie organique</a>›<b>SN1, SN2, E1, E2</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Réactivité organique</span><span class="sfa-chip free">Gratuit</span></div><h1>SN1, SN2, E1, E2</h1><p>Choisis un bromoalcane, un réactif, un solvant et une température : la page prédit le mécanisme majoritaire, explique pourquoi, puis l'anime pas à pas.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Réactivité organique</span><span class="sfa-chip free">Gratuit</span></div><h1>SN1, SN2, E1, E2</h1><p>Dans la scène, quatre réactions en 3D : la barrière la plus basse décide entre SN2, SN1, E2 et E1. Choisis un bromoalcane, un réactif, un solvant et une température : la page prédit le mécanisme majoritaire, explique pourquoi, puis l'anime pas à pas.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : prédis le mécanisme, puis suis-le pas à pas</h2>
 <section class="sfa-sim">
   <div class="grp" id="gS"><span class="lab">Substrat</span></div>
   <div class="grp" id="gN"><span class="lab">Réactif</span></div>
@@ -185,7 +187,7 @@ setInterval(all,150);
   <div class="box"><h3>Le mécanisme, pas à pas</h3>
     <div class="grp" id="gM"><span class="lab">Animer</span></div>
     <div class="grp" id="gP"></div>
-    <svg id="scene" viewBox="0 0 640 360" role="img" aria-label="Animation du mécanisme"></svg>
+    <svg id="sceneMeca" viewBox="0 0 640 360" role="img" aria-label="Animation du mécanisme"></svg>
     <div id="cap" aria-live="polite"></div>
     <div class="slim"><button class="btn" id="bPlay">Lecture</button><button class="btn" id="bNext">Étape suivante</button><button class="btn" id="bReset">Revenir au début</button>
       <input type="range" id="prog" min="0" max="200" value="0" step="1" aria-label="Avancement de la réaction" style="accent-color:#2e6b55"></div>
@@ -205,7 +207,7 @@ setInterval(all,150);
 
 <div class="sfa-card keep"><h2>Ce qu'il faut retenir</h2><ul>
   <li><b>SN2</b> : une seule étape. Le nucléophile attaque du côté opposé au groupe partant, en passant par un état de transition à cinq groupes autour du carbone. La configuration s'inverse (inversion de Walden). v = k·[RX]·[Nu].</li>
-  <li><b>SN1</b> : deux étapes. L'étape lente forme un carbocation plan (intermédiaire) ; le nucléophile l'attaque sur ses deux faces. Si le carbone est stéréogène, on obtient un mélange racémique. v = k·[RX].</li>
+  <li><b>SN1</b> : deux étapes. L'étape lente forme un carbocation plan (intermédiaire) ; le nucléophile l'attaque sur ses deux faces. Si le carbone est stéréogène, on obtient un mélange des deux énantiomères, racémique en théorie ; sur un carbone secondaire, l'inversion l'emporte. v = k·[RX].</li>
   <li><b>E2</b> : une seule étape, avec une base forte ; le H arraché et le groupe partant sont anti-périplanaires. v = k·[RX]·[B]. <b>E1</b> : passe par le même carbocation que la SN1 ; v = k·[RX].</li>
   <li>Méthyle : SN2 seulement (pas de carbone β). Primaire : SN2 (E2 si la base est encombrée). Tertiaire : jamais de SN2 ; E2 avec une base forte, SN1 et E1 sinon. Secondaire : cas limite, le réactif et le solvant tranchent.</li>
   <li>Règle de Zaïtsev : l'alcène le plus substitué, le plus stable, est majoritaire. Une base encombrée donne surtout l'alcène le moins substitué (produit de Hofmann). Chauffer favorise l'élimination.</li>
@@ -214,7 +216,7 @@ setInterval(all,150);
 <div class="sfa-card trap"><h2>Pièges classiques</h2><ul>
   <li>Passer de (R) à (S) ne prouve pas une inversion : le descripteur dépend des priorités CIP. Ici, les deux coïncident parce que le nucléophile reprend la priorité 1 qu'avait Br.</li>
   <li>Un solvant protique ne favorise pas la SN2 : ses liaisons hydrogène entourent le nucléophile anionique et le ralentissent. Il favorise SN1 et E1 en stabilisant le carbocation et l'ion bromure.</li>
-  <li>La racémisation de la SN1 n'existe que si le carbone qui porte le groupe partant est stéréogène. En pratique, on observe souvent un léger excès du produit d'inversion.</li>
+  <li>La racémisation de la SN1 n'existe que si le carbone qui porte le groupe partant est stéréogène. En pratique, on observe souvent un excès du produit d'inversion, plus net sur un carbone secondaire.</li>
   <li>Un intermédiaire (carbocation) est un creux du profil énergétique ; un état de transition est un sommet. Un carbocation peut se réarranger (transposition) vers un carbocation plus stable. Avec le 2-bromopentane, un déplacement d'hydrure peut donner l'autre carbocation secondaire (pentan-3-yle), aussi stable : produits minoritaires, non montrés ici.</li>
 </ul></div>
 
@@ -329,7 +331,7 @@ function prodList(s,n,R){const L=[],N=NU[n];const X=N.X;
   const sub=(mech,role)=>{const P=SUBST[s][X];if(!P)return;
     if(!SUB[s].chiral){L.push({nom:P[0],old:P[1],smi:[P[2]],role,mech,note:mech==='SN1'&&s==='T'?'Le carbone qui porte le nouveau groupe n\'est pas stéréogène : un seul produit.':''});return;}
     if(mech==='SN2')L.push({nom:'(S)-'+P[0],old:'(S)-'+P[1],smi:[stereoSmi(P[2],'S')],role,mech,note:'Inversion de Walden : le substrat (R) donne le produit (S).'});
-    else if(mech==='SN1')L.push({nom:'(R)- et (S)-'+P[0]+', mélange racémique',old:P[1],smi:[stereoSmi(P[2],'R'),stereoSmi(P[2],'S')],role,mech,racemic:true,note:'Carbocation plan attaqué sur ses deux faces : mélange (R) et (S), proche de 50/50 (souvent un léger excès d\'inversion).'});
+    else if(mech==='SN1')L.push({nom:'(R)- et (S)-'+P[0]+(s==='S'?', (S) en excès':', mélange racémique'),old:P[1],smi:[stereoSmi(P[2],'R'),stereoSmi(P[2],'S')],role,mech,racemic:true,note:s==='S'?'Carbocation attaqué sur ses deux faces : mélange (R) et (S), avec un excès d\'inversion (le solvant aide au départ de Br, à l\'opposé).':'Carbocation plan attaqué sur ses deux faces : mélange (R) et (S), proche de 50/50 (souvent un léger excès d\'inversion).'});
     else if(mech==='SN1+SN2')L.push({nom:P[0]+', (S) en excès',old:P[1],smi:[stereoSmi(P[2],'S'),stereoSmi(P[2],'R')],role,mech,note:'SN2 (inversion) et SN1 (racémisation) en concurrence : mélange des deux énantiomères, enrichi en (S).'});};
   const eli=(mech,role)=>{const path=(mech==='E2'&&R.path==='H'&&EPATH[s].H)?'H':'Z';const ks=EPATH[s][path];
     ks.forEach((k,i)=>{const A=ALK[k];L.push({nom:A[0],old:A[1],smi:[A[2]],role:i===0?role:'minoritaire',mech,note:i===0?(ks.length>1?(path==='H'?(s==='S'?'Alcène le moins substitué (Hofmann), à peine majoritaire : mélange en proportions voisines avec les pent-2-ènes.':'Alcène le moins substitué (Hofmann).'):'Alcène le plus substitué (Zaïtsev).'+(s==='S'?' Le stéréoisomère (E) domine le (Z).':'')):''):''});});};
@@ -404,8 +406,8 @@ function sceneSN1(s,n,face){const S=SUB[s],info={C:{el:'C',lab:'C',r:.34},Br:{el
     arrows:[{from:{lp:['N0',0]},to:{atom:'C'},bend:0.4}],cap:'Intermédiaire : carbocation plan (carbone sp², orbitale p vide perpendiculaire au plan). Étape 2 (rapide) : le nucléophile peut l\'attaquer par l\'une ou l\'autre face. Ici : '+(face==='opp'?'la face opposée à Br.':'la face par où Br est parti.'),E:0.62});
   K.push({at:Object.assign({C:at([0,0,0],{dl:'δ+'}),Br:at(add(brOff,[0.9,0,0]),{ch:'−'})},grp(-sg*0.12),nu(sg*2.2,{dl:'δ'+(N.neutral?'+':'−')})),bonds:[['N0','C','p']].concat(nuBonds(n)),ts:true,cap:'État de transition de l\'étape 2.',E:0.74});
   K.push({at:Object.assign({C:at([0,0,0]),Br:at(add(brOff,[0.9,0,0]),{ch:'−'})},grp(-sg/3),nu(sg*1.45,N.neutral?{ch:'+'}:{})),bonds:[['N0','C',1]].concat(nuBonds(n)),
-    cap:(face==='opp'?'Attaque par la face opposée : configuration inversée.':'Attaque par la même face : configuration conservée.')+(S.chiral?' Les deux faces sont attaquées aussi souvent : mélange racémique.':' Ici, le carbone n\'est pas stéréogène : les deux faces donnent la même molécule.')+(N.neutral?' L\'oxygène chargé + doit encore perdre un H⁺.':''),E:N.neutral?0.2:-0.3});
-  if(N.neutral)deprot(K,n,info,'N0','N1',-0.3);
+    cap:(face==='opp'?'Attaque par la face opposée : configuration inversée.':'Attaque par la même face : configuration conservée.')+(s==='S'?' Sur ce carbone secondaire, la face opposée à Br est attaquée plus souvent : mélange (R) et (S), avec un excès d\'inversion.':S.chiral?' Les deux faces sont attaquées presque aussi souvent : mélange proche du racémique.':' Ici, le carbone n\'est pas stéréogène : les deux faces donnent la même molécule.')+(N.neutral?' L\'oxygène chargé + doit encore perdre un H⁺.':''),E:N.neutral?0.2:-0.3});
+  if(N.neutral){const face1=K[K.length-1].cap;deprot(K,n,info,'N0','N1',-0.3);K[K.length-3].cap=face1+' Une molécule d\'eau du solvant l\'arrache.';}  /* deprot remplace la dernière image : on garde la phrase sur les deux faces */
   return {info,K};}
 
 /* --- éliminations : repère commun --- */
@@ -473,7 +475,7 @@ function stateAt(sc,u){const K=sc.K,n=K.length-1;u=Math.max(0,Math.min(n,u));con
     if(qa&&qb)bonds.push([qa[0],qa[1],f<.5?qa[2]:qb[2],1]);else if(qa)bonds.push([qa[0],qa[1],qa[2],1-e]);else bonds.push([qb[0],qb[1],qb[2],e]);});
   const arrows=(f<0.2&&A.arrows)?A.arrows.map(r=>Object.assign({},r,{op:1-f/0.2})):[];
   return {atoms,bonds,arrows,ts:near.ts&&(f<0.12||f>0.88),cap:(f<0.5?A:B).cap,i,f};}
-function drawScene(){const sc=st.scene;const svg=$('scene');
+function drawScene(){const sc=st.scene;const svg=$('sceneMeca');
   if(!sc){svg.innerHTML=`<text x="320" y="180" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="16" fill="#5f6b7a">Pas de mécanisme à animer : pratiquement pas de réaction.</text>`;$('cap').textContent='';return;}
   const S=stateAt(sc,st.u);const P={};let g='';
   for(const id in S.atoms){const a=S.atoms[id];const q=proj(a.p);P[id]={x:q[0],y:q[1],z:q[2],k:q[3],r:sc.info[id].r*60*q[3],a};}
@@ -504,7 +506,7 @@ function atomSvg(id,A,inf){const c=COL[inf.el],r=A.r,op=A.a.op.toFixed(2);const 
   const fs=Math.max(10,Math.min(15,r*(inf.lab.length>3?0.62:0.9)));const tc=inf.el==='H'?INK:'#fff';
   s+=`<text x="${A.x.toFixed(1)}" y="${(A.y+fs*0.36).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="${fs.toFixed(1)}" fill="${tc}" opacity="${op}">${inf.lab}</text>`;
   if(A.a.op>0.5){(A.a.lp||[]).forEach(d=>{const q=lpPos(A,d);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.4" fill="${INK}"/><circle cx="${q[2].toFixed(1)}" cy="${q[3].toFixed(1)}" r="2.4" fill="${INK}"/>`;});
-    if(A.a.ch){const cx=A.x+r*0.78,cy=A.y-r*0.78,cc=A.a.ch==='+'?'#a32d2d':'#185fa5';s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8" fill="#fff" stroke="${cc}" stroke-width="1.5"/><text x="${cx.toFixed(1)}" y="${(cy+4.3).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="13" fill="${cc}">${A.a.ch==='+'?'+':'−'}</text>`;}
+    if(A.a.ch){const cx=A.x+r*0.78,cy=A.y-r*0.78,cc=A.a.ch==='+'?'#185fa5':'#a32d2d';s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8" fill="#fff" stroke="${cc}" stroke-width="1.5"/><text x="${cx.toFixed(1)}" y="${(cy+4.3).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="13" fill="${cc}">${A.a.ch==='+'?'+':'−'}</text>`;}
     if(A.a.dl){s+=`<text x="${(A.x).toFixed(1)}" y="${(A.y-r-6).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="13" fill="#7a5b00">${A.a.dl}</text>`;}}
   return s;}
 function lpPos(A,d){const o=proj(add(A.a.p,sc(d,0)));const t=proj(add(A.a.p,sc(d,1)));let vx=t[0]-o[0],vy=t[1]-o[1];const L=Math.hypot(vx,vy);
@@ -593,8 +595,8 @@ function renderOpts(){const el=$('gP');let h='';const s=st.s;
 function newScene(){st.scene=buildScene();st.u=0;st.anim=null;renderOpts();
   document.querySelectorAll('#gM button').forEach(b=>b.classList.toggle('on',b.dataset.k===st.mech));
   const n=st.scene?st.scene.K.length-1:1;$('prog').max=n*100;$('prog').value=0;
-  $('scene').innerHTML='';fitView();drawAll();}
-function drawAll(){const pre=defs();drawScene();$('scene').innerHTML=pre+$('scene').innerHTML;drawProfile();$('prog').value=Math.round(st.u*100);
+  $('sceneMeca').innerHTML='';fitView();drawAll();}
+function drawAll(){const pre=defs();drawScene();$('sceneMeca').innerHTML=pre+$('sceneMeca').innerHTML;drawProfile();$('prog').value=Math.round(st.u*100);
   const n=st.scene?st.scene.K.length-1:0;$('bNext').disabled=!st.scene||st.u>=n-1e-6;}
 function animTo(target,chain){st.anim={from:st.u,to:target,t0:performance.now(),chain};}
 function tick(now){if(st.anim){const a=st.anim,dur=1100*Math.abs(a.to-a.from)||1;const p=Math.min(1,(now-a.t0)/dur);st.u=a.from+(a.to-a.from)*p;
@@ -612,11 +614,11 @@ $('bRX').onclick=()=>{st.fRX=st.fRX===1?2:1;renderLaw();};
 $('bNu').onclick=()=>{st.fNu=st.fNu===1?2:1;renderLaw();};
 $('bLawR').onclick=()=>{st.fRX=1;st.fNu=1;renderLaw();};
 /* rotation à la souris ou au doigt (glisser horizontalement) */
-(()=>{const sv=$('scene');let x0=null,y0=0,yaw0=0;
+(()=>{const sv=$('sceneMeca');let x0=null,y0=0,yaw0=0;
   sv.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;yaw0=st.yaw;});
   sv.addEventListener('pointermove',e=>{if(x0===null)return;const dx=e.clientX-x0;if(Math.abs(dx)<4)return;st.yaw=Math.max(-180,Math.min(180,yaw0+dx*0.6));$('yaw').value=Math.round(st.yaw);drawAll();});
   addEventListener('pointerup',()=>x0=null);addEventListener('pointercancel',()=>x0=null);})();
-function fitView(){const w=$('scene').getBoundingClientRect().width,isE=st.mech==='E1'||st.mech==='E2';VB=w&&w<520?[0,0,420,isE?470:380]:[0,0,640,isE?430:340];$('scene').setAttribute('viewBox',VB.join(' '));if(st.scene)drawAll();}
+function fitView(){const w=$('sceneMeca').getBoundingClientRect().width,isE=st.mech==='E1'||st.mech==='E2';VB=w&&w<520?[0,0,420,isE?470:380]:[0,0,640,isE?430:340];$('sceneMeca').setAttribute('viewBox',VB.join(' '));if(st.scene)drawAll();}
 addEventListener('resize',fitView);
 renderAll();fitView();requestAnimationFrame(tick);
 
@@ -630,5 +632,5 @@ window.__sne={SUB,NU,ALK,EPATH,predict,prodList,byproducts,
   combos:()=>{const o=[];for(const s in SUB)for(const n in NU)for(const sv of (NU[n].neutral?['pro']:['pro','apro']))for(const T of ['amb','chaud'])o.push([s,n,sv,T]);return o;}};
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="substitution-elimination";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

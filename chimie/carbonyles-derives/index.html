@@ -157,7 +157,7 @@ table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:upper
 .tag{display:inline-block;font:800 12px var(--f-ui);padding:3px 9px;border-radius:999px;margin:2px 4px 2px 0}
 .t-ok{background:#dff3ea;color:#0F6E56}.t-no{background:#fde6e3;color:#a32d2d}.t-op{background:#e9effb;color:#24428a}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -166,7 +166,9 @@ table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:upper
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#organique">Chimie organique</a>›<b>Aldéhydes, cétones et dérivés d'acides</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Réactivité organique</span><span class="sfa-chip free">Gratuit</span></div><h1>Aldéhydes, cétones et dérivés d'acides</h1><p>Le carbone du groupe C=O attire les nucléophiles. Suis les flèches, étape par étape : addition sur les aldéhydes et les cétones, addition-élimination sur les dérivés d'acides, oxydation des alcools.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Réactivité organique</span><span class="sfa-chip free">Gratuit</span></div><h1>Aldéhydes, cétones et dérivés d'acides</h1><p>Dans la scène, un aldéhyde et un chlorure d'acyle subissent la même attaque, mais un seul perd un groupe. Le carbone du groupe C=O attire les nucléophiles. Suis les flèches, étape par étape : addition sur les aldéhydes et les cétones, addition-élimination sur les dérivés d'acides, oxydation des alcools.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : mécanismes pas à pas, dérivés d’acides, oxydation des alcools</h2>
 <section class="sfa-sim">
   <div class="tabs" role="tablist" data-tabs="main">
     <button class="btn on" data-tab="a" role="tab">Addition nucléophile</button>
@@ -279,7 +281,7 @@ function draw(spec,o){o=o||{};const P={};
     const r0=rad(a)||5;
     (a.lpA||[]).forEach(an=>{const r=r0+4,cx=a.x+r*Math.cos(an*D),cy=a.y+r*Math.sin(an*D),px=-Math.sin(an*D)*2.9,py=Math.cos(an*D)*2.9;
       g+=`<circle cx="${(cx+px).toFixed(1)}" cy="${(cy+py).toFixed(1)}" r="1.9" fill="${INK}"/><circle cx="${(cx-px).toFixed(1)}" cy="${(cy-py).toFixed(1)}" r="1.9" fill="${INK}"/>`;});
-    if(a.ch){const an=a.chA*D,r=r0+13,cx=a.x+r*Math.cos(an),cy=a.y+r*Math.sin(an);const c=a.ch==='+'?'#a32d2d':'#185fa5';
+    if(a.ch){const an=a.chA*D,r=r0+13,cx=a.x+r*Math.cos(an),cy=a.y+r*Math.sin(an);const c=a.ch==='+'?'#185fa5':'#a32d2d';
       g+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#fff" stroke="${c}" stroke-width="1.4"/><text x="${cx.toFixed(1)}" y="${(cy+4.2).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="12" fill="${c}">${a.ch==='+'?'+':'−'}</text>`;}}
   for(const ar of spec.arrows||[]){
     let S;if(ar.from.lp){const A=P[ar.from.lp],T=target(P,ar.to);const want=Math.atan2(T[1]-A.y,T[0]-A.x)/D;
@@ -374,7 +376,7 @@ hydrure:mech({nom:'Réduction par un hydrure',
 imine:mech({nom:'Imine (amine primaire)',
  eq:'propanone (acétone) + méthanamine (méthylamine) ⇌ N-méthylpropan-2-imine + eau',cond:'Milieu légèrement acide (H⁺ catalyseur) ; amine primaire R–NH₂.',
  R:[['propanone (acétone)','CC(C)=O'],['méthanamine (méthylamine)','CN']],Pr:[['N-méthylpropan-2-imine','CN=C(C)C'],['eau','O']],
- mid:[['2-(méthylamino)propan-2-ol (carbinolamine)','CNC(C)(C)O']],
+ mid:[['2-(méthylamino)propan-2-ol, un hémiaminal (carbinolamine)','CNC(C)(C)O']],
  info:'<p>Il faut peu d\'acide : assez pour protoner le OH de l\'intermédiaire, mais pas trop, sinon l\'amine est entièrement protonée (R–NH₃⁺) et n\'a plus de doublet pour attaquer.</p><p>Le produit contient C=N : l\'oxygène du carbonyle part sous forme d\'eau. En biochimie, ces imines s\'appellent aussi bases de Schiff.</p><p>Avec une amine secondaire, on n\'obtient pas d\'imine (pas assez de H sur N).</p>',
  lab:{C:'C',O:'O',M1:'H₃C',M2:'CH₃',N:'N',Mn:'CH₃',Hn1:'H',Hn2:'H',P:'H'},
  f:[{p:{C:[170,140],O:[170,72],M1:[110,175],M2:[230,175],N:[310,135],Mn:[366,135],Hn1:[330,97],Hn2:[330,173],P:[92,48]},n:{O:2,N:1},c:{P:'+'},b:'C=O C-M1 C-M2 N-Mn N-Hn1 N-Hn2',a:[A('N:','C',0.4),A('C-O','O',-0.9)],
@@ -382,7 +384,7 @@ imine:mech({nom:'Imine (amine primaire)',
     {p:{N:[245,128],Mn:[296,146],Hn1:[256,86],Hn2:[268,172],M1:[110,165],M2:[185,200]},n:{O:3,N:0},c:{O:'−',N:'+',P:'+'},b:'C-O C-M1 C-M2 C-N N-Mn N-Hn1 N-Hn2',a:[A('O:','Hn1',-0.4),A('N-Hn1','N',0.9)],
      cap:'Intermédiaire tétraédrique',t:'Un H⁺ passe de l\'azote (charge +) à l\'oxygène (charge −), par l\'intermédiaire du solvant.'},
     {p:{Hn1:[218,44]},n:{O:2,N:1},c:{P:'+'},b:'C-O C-M1 C-M2 C-N N-Mn O-Hn1 N-Hn2',a:[A('O:','P',0.5)],
-     cap:'Carbinolamine : 2-(méthylamino)propan-2-ol',t:'Intermédiaire neutre (OH et NH sur le même carbone). Le groupe OH capte H⁺ pour devenir un bon groupe partant.'},
+     cap:'Hémiaminal (carbinolamine) : 2-(méthylamino)propan-2-ol',t:'Intermédiaire neutre (OH et NH sur le même carbone). Le groupe OH capte H⁺ pour devenir un bon groupe partant.'},
     {p:{P:[128,42]},n:{O:1},c:{O:'+'},b:'C-O C-M1 C-M2 C-N N-Mn O-Hn1 O-P N-Hn2',a:[A('N:','N-C',0.9),A('C-O','O',-0.8)],
      cap:'OH protoné',t:'Le doublet de l\'azote pousse et forme C=N ; l\'eau part avec le doublet de la liaison C–O.'},
     {p:{C:[170,146],M1:[115,116],M2:[115,180],N:[242,146],Mn:[288,176],Hn2:[282,108],O:[160,52],Hn1:[200,34],P:[120,36]},n:{O:2,N:0},c:{N:'+'},b:'C=N C-M1 C-M2 N-Mn N-Hn2 O-Hn1 O-P',a:[A('N-Hn2','N',0.8)],
@@ -584,5 +586,5 @@ window.__cd={
   tab:t=>document.querySelector(`[data-tab="${t}"]`).click()};
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="carbonyles-derives";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

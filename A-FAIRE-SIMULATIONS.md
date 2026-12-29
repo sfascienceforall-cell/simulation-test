@@ -368,3 +368,12 @@ Le plus récent est en haut de chaque section.
 - Textes corrigés dans les anciens outils : « octet externe s² p⁶ » (configuration) ; tableau d'équilibre en liste sous 570 px (le-chatelier).
 - Petits défauts notés : quelques électrons croisent brièvement la ligne « Élément : période, groupe » ; nomenclature : un morceau de nom en vol croise un numéro (0,2 s) ;
   pH-mètre à 390 px avec NH₄Cl : « −20,0 » posé sur le pointillé. Onze autres anciennes pages ont sans doute la barre « Réglages » blanche en studio (à vérifier).
+
+### 29/12, 17 h : anciennes pages de chimie organique, 5 pages avec une scène animée en tête
+- **En ligne : lot OB (5)** : aromaticite, effets-electroniques, conformations, substitution-elimination, carbonyles-derives. Deux versions, 2 commentateurs, relecteur scientifique,
+  vérificateur : 1 « publiable », 4 refusées pour des points courts (nombre d'électrons π en avance, atomes coupés quand on tourne la molécule, couleurs d'un ancien outil écrasées,
+  « à chaud » contre « à 25 °C », Cl⁻ posé sur un CH₃), corrigées ensuite et revues par le chef sur captures. `test_sims` : 22 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent le haut de ces pages : elles s'ouvrent sur une démo en boucle (26 à 32 s). Aucun réglage par défaut changé.
+- **Textes corrigés dans les anciens outils** : SN/E sur carbone secondaire : excès d'inversion (avant : « mélange racémique ») ; aromaticité : ce sont les orbitales p, et non les doubles
+  liaisons, qui cessent d'être parallèles ; énergies de Newman avec « ≈ » ; hémiaminal (carbinolamine) ; charges : + en bleu, − en rouge partout. Chimie BA1, chapitre 10 : pKa de HCN = 9,31.
+- Petits défauts notés : E2 du tertiaire : Br⁻ finit à 2 px d'un H ; éthanal + méthanol : « H⁺ passe de O à O » (mieux : « d'un O à l'autre »).

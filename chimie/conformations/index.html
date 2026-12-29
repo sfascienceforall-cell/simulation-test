@@ -148,7 +148,7 @@ canvas.cv{display:block;width:100%;touch-action:none;user-select:none;-webkit-us
 .sep{height:1px;background:var(--line);margin:22px 0 16px}
 .tagax{color:#c0392b;font-weight:800}.tageq{color:#1f5fbf;font-weight:800}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -157,7 +157,9 @@ canvas.cv{display:block;width:100%;touch-action:none;user-select:none;-webkit-us
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#organique">Chimie organique</a>›<b>Newman et chaise</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Conformations</span><span class="sfa-chip free">Gratuit</span></div><h1>Newman et chaise</h1><p>Tourne autour d'une liaison simple et regarde l'énergie monter et descendre ; bascule une chaise et vois ce qui change, et ce qui ne change pas.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Conformations</span><span class="sfa-chip free">Gratuit</span></div><h1>Newman et chaise</h1><p>Dans la scène, le butane tourne en 3D avec sa projection de Newman, puis la chaise du cyclohexane bascule. Tourne autour d'une liaison simple et regarde l'énergie monter et descendre ; bascule une chaise et vois ce qui change, et ce qui ne change pas.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : projection de Newman et chaises substituées</h2>
 <section class="sfa-sim">
   <div class="part">A. Projection de Newman<small>rotation autour de la liaison C–C</small></div>
   <div class="ctl"><span class="lab">Molécule</span><button class="btn on" data-m="ethane">Éthane</button><button class="btn" data-m="butane">Butane (liaison C2–C3)</button></div>
@@ -286,7 +288,7 @@ function drawEnergy(){const {c,W,H}=fit(en);c.clearRect(0,0,W,H);
   const e=E(mA,th);c.fillStyle=OR;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(X(th),Y(e),6.5,0,7);c.fill();c.stroke();
   c.strokeStyle=OR;c.setLineDash([3,3]);c.lineWidth=1;c.beginPath();c.moveTo(X(th),Y(e));c.lineTo(X(th),H-mB);c.stroke();c.setLineDash([]);}
 function panelA(){const e=E(mA,th),n=confName(mA,th);let h=`<h3>Conformation à θ = ${Math.round(th)}°</h3><div class="verdict">${n.n}</div><p>${n.d}.</p>`;
-  h+=`<p>Énergie potentielle relative : <b>${fr(e,1)} kJ/mol</b></p>`;
+  h+=`<p>Énergie potentielle relative : <b>${[0,3.8,12].some(v=>Math.abs(e-v)<1e-6)?'':'≈ '}${fr(e,1).replace(/,0$/,'')} kJ/mol</b></p>`;
   if(mA==='ethane')h+=`<p>Décalée : 0 kJ/mol. Éclipsée : 12 kJ/mol, pour 3 paires H/H en face l'une de l'autre, soit environ 4 kJ/mol chacune. Cette barrière est franchie des milliards de fois par seconde à température ambiante.</p>`;
   else h+=`<ul><li>Anti (180°) : 0 kJ/mol, la plus stable.</li><li>Gauche (60° et 300°) : 3,8 kJ/mol.</li><li>Éclipsée CH₃/H (120° et 240°) : environ ${fr(KEY.butane[2],0)} kJ/mol.</li><li>Éclipsée CH₃/CH₃ (0°) : environ 19 kJ/mol.</li></ul>`;
   h+=`<p class="hint">Toutes ces formes sont des conformères d'une même molécule : elles passent de l'une à l'autre sans rompre de liaison et ne sont pas isolables.</p>`;$('pA').innerHTML=h;}
@@ -391,5 +393,5 @@ window.__conf={E,confName,setA:(m,t)=>{mA=m;th=t;document.querySelectorAll('[dat
 updA();setB();requestAnimationFrame(loop);
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="conformations";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

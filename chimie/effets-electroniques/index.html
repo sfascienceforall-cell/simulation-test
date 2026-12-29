@@ -143,16 +143,18 @@ setInterval(all,150);
 .axis{display:flex;justify-content:space-between;font:700 11.5px var(--f-ui);color:var(--muted)}
 .tag{display:inline-block;font:800 12px var(--f-ui);padding:3px 9px;border-radius:999px;margin:2px 4px 2px 0}
 .t-act{background:#dff3ea;color:#0F6E56}.t-des{background:#fde6e3;color:#a32d2d}.t-op{background:#e9effb;color:#24428a}.t-m{background:#f6ecd9;color:#7a5b00}
+/* la feuille de la scène (sfa-sec.css) a aussi une classe .tag : on garde l'aspect des pastilles de cet outil */
+.sfa-sim .tag{text-transform:none;letter-spacing:normal}.sfa-sim .tag.t-act{color:#0F6E56}.sfa-sim .tag.t-des{color:#a32d2d}.sfa-sim .tag.t-op{color:#24428a}.sfa-sim .tag.t-m{color:#7a5b00}
 .sig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:560px){.sig{grid-template-columns:minmax(0,1fr)}}
 .sig>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center;font-size:13px}
 .sig>div b{display:block;font:800 13px var(--f-ui)}
 .sig svg{max-width:100%;height:auto;display:block;margin:0 auto}
-#scene{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+#sceneMeca{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
 .legend2{font:600 12px var(--f-ui);color:var(--muted);margin-top:4px}
 .panel{display:none}.panel.on{display:block}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -161,7 +163,9 @@ setInterval(all,150);
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#organique">Chimie organique</a>›<b>Effets électroniques en organique</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Réactivité organique</span><span class="sfa-chip free">Gratuit</span></div><h1>Effets électroniques en organique</h1><p>Effet inductif et mésomérie : deux idées qui expliquent la stabilité des carbocations, la règle de Markovnikov, l'orientation sur le benzène et l'acidité.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Réactivité organique</span><span class="sfa-chip free">Gratuit</span></div><h1>Effets électroniques en organique</h1><p>Dans la scène, l'effet inductif s'éteint, l'effet mésomère va jusqu'au bout et chaque CH₃ stabilise un carbocation. Effet inductif et mésomérie : deux idées qui expliquent la stabilité des carbocations, la règle de Markovnikov, l'orientation sur le benzène et l'acidité.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : carbocations, Markovnikov, benzène substitué, acidité</h2>
 <section class="sfa-sim">
   <div class="tabs" role="tablist">
     <button class="btn on" data-tab="a" role="tab">Carbocations</button>
@@ -183,7 +187,7 @@ setInterval(all,150);
   <div class="panel" id="pb">
     <div class="ctl"><span class="lab">Alcène</span><button class="btn on" data-al="propene">Propène</button><button class="btn" data-al="methylpropene">2-Méthylpropène</button>
       <span class="lab" style="margin-left:8px">Voie</span><button class="btn on" data-way="maj">Carbocation le plus stable</button><button class="btn" data-way="min">Voie défavorisée</button></div>
-    <svg id="scene" viewBox="70 12 450 236" role="img" aria-label="Mécanisme d'addition de HBr"></svg>
+    <svg id="sceneMeca" viewBox="70 12 450 236" role="img" aria-label="Mécanisme d'addition de HBr"></svg>
     <div class="ctl"><button class="btn" id="st1">Étape 1 : H⁺ se fixe</button><button class="btn" id="st2">Étape 2 : Br⁻ se fixe</button><button class="btn" id="stR">Rejouer depuis le début</button></div>
     <div class="box" id="ib"></div>
   </div>
@@ -263,7 +267,7 @@ function draw(spec,o){o=o||{};const s=o.s||34;const P={};
     const r0=rad(a)||5;
     (a.lp||[]).forEach(an=>{const r=r0+5,cx=a.x+r*Math.cos(an*D),cy=a.y+r*Math.sin(an*D),px=-Math.sin(an*D)*2.9,py=Math.cos(an*D)*2.9;
       g+=`<circle cx="${(cx+px).toFixed(1)}" cy="${(cy+py).toFixed(1)}" r="1.9" fill="${INK}" opacity="${op}"/><circle cx="${(cx-px).toFixed(1)}" cy="${(cy-py).toFixed(1)}" r="1.9" fill="${INK}" opacity="${op}"/>`;});
-    if(a.ch){const an=(a.chA==null?-45:a.chA)*D,r=r0+(a.lab?9:10),cx=a.x+r*Math.cos(an),cy=a.y+r*Math.sin(an);const c=a.chCol||(a.ch==='+'?'#a32d2d':'#185fa5');
+    if(a.ch){const an=(a.chA==null?-45:a.chA)*D,r=r0+(a.lab?9:10),cx=a.x+r*Math.cos(an),cy=a.y+r*Math.sin(an);const c=a.chCol||(a.ch==='+'?'#185fa5':'#a32d2d');
       g+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#fff" stroke="${c}" stroke-width="1.4" opacity="${op}"/><text x="${cx.toFixed(1)}" y="${(cy+4.2).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="12" fill="${c}" opacity="${op}">${a.ch==='+'?'+':'−'}</text>`;}}
   (spec.extra||[]).forEach(f=>g+=f(P,s));
   for(const ar of spec.arrows||[]){const op=ar.op==null?1:ar.op;
@@ -333,7 +337,7 @@ function sigma(sub,k,eff){const r=ring([],{});const cs=[k%6+1,(k+2)%6+1,(k+4)%6+
   r.extra=[(P,s)=>{const a0=VA(k%6+1),a1=VA((k+4)%6+1);let d='';const R=0.6*s;let sweep=((a1-a0)%360+360)%360;
       for(let i=0;i<=30;i++){const t=(a0+sweep*i/30)*D;d+=(i?'L':'M')+(R*Math.cos(t)).toFixed(1)+' '+(R*Math.sin(t)).toFixed(1);}
       let o=`<path d="${d}" fill="none" stroke="#13233a" stroke-width="1.6" stroke-dasharray="4 3"/>`;
-      cs.forEach(c=>{const v=RV(c),x=v.x*0.6*s,y=v.y*0.6*s;const isC1=c===1;const col=isC1?(eff>0?'#0F6E56':eff<0?'#a32d2d':'#5f6b7a'):'#a32d2d';
+      cs.forEach(c=>{const v=RV(c),x=v.x*0.6*s,y=v.y*0.6*s;const isC1=c===1;const col=isC1?(eff>0?'#0F6E56':eff<0?'#a32d2d':'#5f6b7a'):'#185fa5';
         o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isC1?7.5:6}" fill="${isC1&&eff?(eff>0?'#dff3ea':'#fde6e3'):'#fff'}" stroke="${col}" stroke-width="${isC1?2:1.2}"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="${isC1?12:10.5}" fill="${col}">+</text>`;});
       return o;}];
   r.arrows=[];return {r,c1:cs.includes(1)};}
@@ -408,7 +412,7 @@ function drawScene(){const p=tr?Math.min(1,(performance.now()-tr.t0)/1300):0;con
   const spec=sceneSpec(stage,tr?e:0);const r=draw(spec,{s:1,inner:true,vb:[70,12,450,236]});
   const sc=SC[alSel],K=sc[way];let cap=['Réactifs : alcène + H–Br','Carbocation '+K.cat+' + Br⁻','Produit : '+K.prod][stage];
   if(tr)cap=stage===0?'Étape 1 (lente) : la liaison π capte H⁺, Br part avec le doublet':'Étape 2 (rapide) : Br⁻ donne un doublet au carbocation';
-  $('scene').innerHTML=r.g+`<text x="295" y="236" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="14" fill="#13233a">${cap}</text>`;
+  $('sceneMeca').innerHTML=r.g+`<text x="295" y="236" text-anchor="middle" font-family="Mulish,sans-serif" font-weight="800" font-size="14" fill="#13233a">${cap}</text>`;
   if(tr&&p>=1){stage=tr.to;tr=null;renderB();}}
 function renderB(){const sc=SC[alSel];const M=sc.maj,m=sc.min,K=sc[way];
   document.querySelectorAll('[data-al]').forEach(b=>b.classList.toggle('on',b.dataset.al===alSel));
@@ -524,5 +528,5 @@ window.__eff={SUB,ACIDS,CAT,
   text:id=>$(id).textContent};
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="effets-electroniques";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

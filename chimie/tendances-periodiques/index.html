@@ -6,7 +6,7 @@
 <title>Tendances du tableau périodique · SFA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style id="oc-local">:where(.sfa-sim:not(#scene)) .note{background:none;border-left:0;border-radius:0;padding:0}#scene .note{font:600 .85rem/1.5 var(--f-ui);color:var(--ink2);margin-top:0}#scene .note.ok{color:#1d4637}#scene .note.warn{color:#5a3d00}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -172,7 +172,7 @@ document.querySelectorAll('div').forEach(d=>{if(d.classList.length)return;const 
   if(/border-radius:(1[6-9]|20)px/.test(s)&&/monospace/.test(s))d.classList.add(d.id==='fml'?'fml':'info');
   else if(d.querySelector(':scope>canvas')&&/border-radius:1[0-4]px/.test(s))d.classList.add('sfa-stage');});
 const tag=b=>{const s=st(b);b.classList.toggle('on',/#185fa5|rgb\(24,95,165\)/.test(s)&&!/#fff[;f]|#ffffff|rgb\(255,255,255\)/.test(s.match(/background:[^;]+/)?.[0]||''));};
-document.querySelectorAll('button:not(.btn)').forEach(b=>{b.classList.add('btn','sfa-n');tag(b);});
+document.querySelectorAll('button:not(.btn)').forEach(b=>{if(b.closest('.sfa-studio-bar'))return;b.classList.add('btn','sfa-n');tag(b);});
 new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classList.contains('sfa-n'))tag(m.target);}))
   .observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
 });
@@ -184,7 +184,9 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#atome">Atome et liaison chimique</a>›<b>Tendances du tableau périodique</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie générale · Atome et liaison</span><span class="sfa-chip free">Gratuit</span></div><h1>Tendances du tableau périodique</h1><p>Colore le tableau selon le rayon, l'énergie d'ionisation ou l'électronégativité, et comprends d'où viennent les tendances.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie générale · Atome et liaison</span><span class="sfa-chip free">Gratuit</span></div><h1>Tendances du tableau périodique</h1><p>Colore le tableau selon le rayon, l'énergie d'ionisation ou l'électronégativité, et comprends d'où viennent les tendances. En tête, une animation : 28 atomes à la même échelle, puis deux atomes qui deviennent des ions.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Compare toi-même : le tableau complet et le comparateur</h2>
 <section class="sfa-sim">
 <div class="tabs" role="tablist">
   <button class="btn on" id="tabT" role="tab" aria-selected="true">Tableau et tendances</button>
@@ -423,5 +425,5 @@ buildTable();cmpSelects();paint();
   <div class="sfa-promo"><small>Envie d'aller plus loin ?</small><b>La prépa concours médecine SFA : le cours complet, les exercices type examen corrigés et le suivi.</b><a href="https://sciencesforall.be/concours">Voir la prépa concours médecine</a></div>
 </aside></div></div>
 <footer class="sfa-foot">Science For All · simulations interactives de chimie</footer>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="tendances-periodiques";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

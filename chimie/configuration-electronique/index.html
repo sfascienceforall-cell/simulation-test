@@ -6,7 +6,7 @@
 <title>Configuration électronique et nombres quantiques · SFA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style id="oc-local">:where(.sfa-sim:not(#scene)) .note{background:none;border-left:0;border-radius:0;padding:0}#scene .note{font:600 .85rem/1.5 var(--f-ui);color:var(--ink2);margin-top:0}#scene .note.ok{color:#1d4637}#scene .note.warn{color:#5a3d00}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -171,7 +171,7 @@ document.querySelectorAll('div').forEach(d=>{if(d.classList.length)return;const 
   if(/border-radius:(1[6-9]|20)px/.test(s)&&/monospace/.test(s))d.classList.add(d.id==='fml'?'fml':'info');
   else if(d.querySelector(':scope>canvas')&&/border-radius:1[0-4]px/.test(s))d.classList.add('sfa-stage');});
 const tag=b=>{const s=st(b);b.classList.toggle('on',/#185fa5|rgb\(24,95,165\)/.test(s)&&!/#fff[;f]|#ffffff|rgb\(255,255,255\)/.test(s.match(/background:[^;]+/)?.[0]||''));};
-document.querySelectorAll('button:not(.btn)').forEach(b=>{b.classList.add('btn','sfa-n');tag(b);});
+document.querySelectorAll('button:not(.btn)').forEach(b=>{if(b.closest('.sfa-studio-bar'))return;b.classList.add('btn','sfa-n');tag(b);});
 new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classList.contains('sfa-n'))tag(m.target);}))
   .observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
 });
@@ -183,7 +183,9 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#atome">Atome et liaison chimique</a>›<b>Configuration électronique et nombres quantiques</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie générale · Atome et liaison</span><span class="sfa-chip free">Gratuit</span></div><h1>Configuration électronique et nombres quantiques</h1><p>Remplis les cases quantiques électron par électron : Klechkowski, Pauli et Hund, puis les ions et les exceptions.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie générale · Atome et liaison</span><span class="sfa-chip free">Gratuit</span></div><h1>Configuration électronique et nombres quantiques</h1><p>Remplis les cases quantiques électron par électron : Klechkowski, Pauli et Hund, puis les ions et les exceptions. En tête, une animation : chaque électron quitte sa case du tableau périodique et rejoint sa sous-couche.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : tous les éléments jusqu’à Z = 86, atomes et ions</h2>
 <section class="sfa-sim">
 <div class="tabs" role="tablist">
   <button class="btn on" id="tabC" role="tab" aria-selected="true">Configuration</button>
@@ -377,7 +379,7 @@ function render(){const c=stateAt(step),last=step?ev[step-1]:null;
     f+='<br><span style="font-size:.88rem;font-weight:600">'+(prog?(Z===24||Z===42?'Une sous-couche d demi-remplie (d⁵) avec ns¹ est plus stable que d⁴ ns².':'Une sous-couche d pleine (d¹⁰) avec ns¹ est plus stable que d⁹ ns².')+' (explication usuelle, simplifiée). Exception à connaître.'
       :'La configuration mesurée (spectroscopie) diffère de celle de Klechkowski. Ce cas n\'est pas dans la liste habituelle (Cr, Cu, Mo, Ag, Au) et ne s\'explique pas par une règle simple : en examen, vérifie ce qu\'attend ton énoncé.')+'</span>';}
   if(q>0&&position(Z).bloc==='d'){f+=`<br><span style="font-size:.88rem;font-weight:600">Cation d'un élément du bloc d : les électrons ${position(Z).per}s partent avant les ${position(Z).per-1}d.</span>`;}
-  for(const [g,s] of GAS)if(N===g&&Object.entries(klech(g)).every(([k,v])=>fc[k]===v))f+=`<br><span style="font-size:.88rem;font-weight:600">${N} électrons en configuration de gaz noble : ${q?nm+' est isoélectronique de '+s+' ('+NOM[SYM.indexOf(s)]+')':'couche externe complète'}.</span>`;
+  for(const [g,s] of GAS)if(N===g&&Object.entries(klech(g)).every(([k,v])=>fc[k]===v))f+=`<br><span style="font-size:.88rem;font-weight:600">${N} électrons en configuration de gaz noble : ${q?nm+' est isoélectronique de '+s+' ('+NOM[SYM.indexOf(s)]+')':N===2?'couche n = 1 pleine':'octet externe s² p⁶'}.</span>`;
   setH('fml',f);
   const p=position(Z),K=real(Z);let val;
   if(p.bloc==='s'||p.bloc==='p'){const a=K[p.per+'s']||0,b=K[p.per+'p']||0;val=`${a+b} (${p.per}s${sup(a)}${b?' '+p.per+'p'+sup(b):''})`;}
@@ -449,5 +451,5 @@ setZ(26,0);
   <div class="sfa-promo"><small>Envie d'aller plus loin ?</small><b>La prépa concours médecine SFA : le cours complet, les exercices type examen corrigés et le suivi.</b><a href="https://sciencesforall.be/concours">Voir la prépa concours médecine</a></div>
 </aside></div></div>
 <footer class="sfa-foot">Science For All · simulations interactives de chimie</footer>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="configuration-electronique";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

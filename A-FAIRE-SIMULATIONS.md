@@ -358,3 +358,13 @@ Le plus récent est en haut de chaque section.
   inverse : A = [2 −1 ; −1 3], b = (5 ; 5) ; polynôme : [2 1 ; 1 2] puis un quart de tour ; puissances : clients [0,7 0,2 ; 0,3 0,8], x₀ = (320 ; 0).
 - **Théorie et exercices corrigés** : ch. 6 (argument défini pour z ≠ 0, e^(−4π/3) ≈ 0,0152), ch. 8 (rang), ch. 9 (Leslie, facteur de croissance et taux distingués).
 - Petits défauts notés : système 2 × 2 : droites presque parallèles hors du cadre ; une dizaine de figures de théorie et d'exercices (ch. 6, 8, 9) coupées à 390 px (anciennes).
+
+### 29/12, 14 h : anciennes pages de chimie, 8 pages avec une scène animée en tête
+- **En ligne : lots OC (4) et OA (4)** : configuration-electronique, tendances-periodiques, nomenclature-organique, isomerie-constitution ; ph-metre, predominance-pi,
+  stoechiometrie-labo, le-chatelier. Deux versions, 2 commentateurs, relecteur scientifique, vérificateur : 5 « publiables », 3 refusées pour un point chacune (indice m_ℓ,
+  sens de numérotation perdant, étalonnage du pH-mètre avec un seul tampon), corrigées ensuite et revues par le chef sur captures. `test_sims` : 22 pages, 0 problème.
+- **Rien de supprimé** : la page garde son adresse, son titre, ses outils et ses cartes ; la scène neuve est au-dessus. « Recommencer », « Plein écran » et « Studio » agissent maintenant sur la scène.
+- **Vidéos à refaire** si elles montrent le haut de ces huit pages : elles s'ouvrent toutes sur une démo en boucle (24 à 33 s). Les réglages par défaut des anciens outils n'ont pas changé.
+- Textes corrigés dans les anciens outils : « octet externe s² p⁶ » (configuration) ; tableau d'équilibre en liste sous 570 px (le-chatelier).
+- Petits défauts notés : quelques électrons croisent brièvement la ligne « Élément : période, groupe » ; nomenclature : un morceau de nom en vol croise un numéro (0,2 s) ;
+  pH-mètre à 390 px avec NH₄Cl : « −20,0 » posé sur le pointillé. Onze autres anciennes pages ont sans doute la barre « Réglages » blanche en studio (à vérifier).

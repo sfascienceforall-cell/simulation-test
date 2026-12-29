@@ -172,7 +172,7 @@ setInterval(all,150);
 .selinfo{font:700 13px var(--f-ui);color:var(--ink2)}
 .namebox .ret{color:var(--ink2);font-weight:700}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style id="oc-local">#scene .stage{border:0;border-radius:0;background:none;padding:0;min-height:0;overflow:visible;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px}#scene .ctl{display:block;margin:0}:where(.sfa-sim:not(#scene)) .ctl select{width:auto;margin-top:0;-webkit-appearance:auto;appearance:auto;padding:6px 8px!important;font:600 .86rem var(--f-ui)!important;border-radius:7px!important;background:var(--paper)!important;box-shadow:none}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -181,7 +181,9 @@ setInterval(all,150);
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#organique">Chimie organique</a>›<b>Nommer une molécule organique</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Nomenclature</span><span class="sfa-chip free">Gratuit</span></div><h1>Nommer une molécule organique</h1><p>Construis ta molécule carbone par carbone et regarde son nom IUPAC se construire, étape par étape.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Nomenclature</span><span class="sfa-chip free">Gratuit</span></div><h1>Nommer une molécule organique</h1><p>Construis ta molécule carbone par carbone et regarde son nom IUPAC se construire, étape par étape. En tête, une animation : une molécule en 3D reçoit son nom, morceau par morceau.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Construis ta molécule et nomme-la</h2>
 <section class="sfa-sim">
   <div class="tabs" role="tablist" aria-label="Mode">
     <button class="btn on" data-mode="build" role="tab">Construire et nommer</button>
@@ -1118,5 +1120,5 @@ window.__nom={set:o=>{st=Object.assign({sel:0},JSON.parse(JSON.stringify(o)));$(
   quiz:QUIZ,qShow:i=>{qShow(i);return qOpts.slice();},qAnswer:k=>qAnswer(k,qCur),examples:EXAMPLES};
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="nomenclature-organique";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

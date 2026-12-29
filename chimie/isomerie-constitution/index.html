@@ -184,7 +184,7 @@ setInterval(all,150);
 .findrow input{flex:1 1 200px;min-width:0;font:600 .95rem var(--f-ui);border:1px solid var(--line2);border-radius:8px;padding:8px 10px}
 .rel{margin-top:10px}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style id="oc-local">#scene .stage{border:0;border-radius:0;background:none;padding:0;min-height:0;overflow:visible;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px}#scene .ctl{display:block;margin:0}:where(.sfa-sim:not(#scene)) .card{border:2px solid var(--line);border-radius:10px;padding:6px;align-items:center;gap:4px;justify-content:center;transition:none}:where(.sfa-sim:not(#scene)) .card:hover{transform:none}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -193,7 +193,9 @@ setInterval(all,150);
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#organique">Chimie organique</a>›<b>Isomères de constitution</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Isomérie</span><span class="sfa-chip free">Gratuit</span></div><h1>Isomères de constitution</h1><p>Une formule brute, plusieurs molécules : calcule le degré d'insaturation, cherche les isomères toi-même, puis compare-les.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Isomérie</span><span class="sfa-chip free">Gratuit</span></div><h1>Isomères de constitution</h1><p>Une formule brute, plusieurs molécules : calcule le degré d'insaturation, cherche les isomères toi-même, puis compare-les. En tête, une animation : les mêmes atomes se réassemblent en 3D, d'un isomère à l'autre.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Cherche les isomères : 16 formules brutes</h2>
 <section class="sfa-sim">
   <div class="lab2" style="margin-top:0">Formule brute</div>
   <div class="fchips" id="fchips"></div>
@@ -1034,5 +1036,5 @@ window.__iso={DATA,load,mols:()=>mols.map(m=>({s:m.s,name:m.name,ret:m.ret,olds:
   guess:t=>{$('guess').value=t;tryName();return found.size;},pick,relText:()=>$('rel').innerText,di:()=>+$('diVal').textContent};
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="isomerie-constitution";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

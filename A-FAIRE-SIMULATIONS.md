@@ -398,3 +398,13 @@ Le plus récent est en haut de chaque section.
   (eau à 1 atm : liquide à 99,5 °C, équilibre à 100 °C, gaz à 100,5 °C) ; 4 085 contrôles, 0 écart ; revu par le chef sur captures. Boucle de 27,7 s.
 - Retouches dans cinetique (arrondi 0,0438) et thermochimie (nombre blanc rogné sur la barre TΔS°).
 - À savoir : dans l'ancien outil du bas (déjà en ligne avant), la courbe solide-gaz de l'eau arrive presque à plat au point triple ; la scène du haut montre la bonne forme.
+
+### 29/12, 17 h 45 : statistique BA1, chapitres 4 à 10, 6 simulations en ligne (fin des « à refaire » du cours)
+- **En ligne : lot SB (6)** : us-c04-log-qq, us-c05-regression-moyenne, us-c05-biais-selection, us-c08-student-apparie, us-c09-fisher-effectifs-faibles,
+  us-c10-correlation-contre-causalite. Deux versions, 2 commentateurs, relecteur scientifique, vérificateur : les 6 « publiables ». `test_sims` : cours entier, 48 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces simulations : elles s'ouvrent toutes sur une démo en boucle (26 à 32 s). Réglages d'ouverture changés :
+  log-qq : 24 patients (avant : 300 ; 240 en option) ; régression : 100 patients en mmHg entiers (avant : 300) ; biais : l'ouverture montre le sondage devant la salle de sport
+  (avant : le tirage au sort) ; café : tabac à trois niveaux, X en tasses par jour. Student apparié et Fisher : mêmes valeurs.
+- Les tirages des démos sont fixes et annoncés comme tels, favorables compris (droite de Henry, Student).
+- Petits défauts notés : biais : « −0,0 pt », « 1201 sondages » sans espace ; régression : « Remesurer » montre la 2e valeur du patient cerclé avant la fin de la chute ;
+  Fisher : cliquer un patient vers 10 à 12 s modifie le tableau observé ; apparié : un rond tiré tout en haut passe sous son étiquette.

@@ -418,3 +418,14 @@ Le plus récent est en haut de chaque section.
   caryotype : les deux zygotes X et Y côte à côte (on choisit le spermatozoïde) ; trois points : les barres d'effectifs théoriques (un vrai tirage, l'effectif moyen en trait orange).
 - **Corrigé par rapport à l'ancienne page** : l'ovocyte attend petit (environ 35 µm), puis grossit avant l'ovulation ; blastocyste à J5–J6, une soixantaine de cellules à J5.
 - Petits défauts notés : à 390 px, quatre cellules à J2 dont une cachée derrière ; caryotype à 360 px : l'anneau de la cellule choisie est à 4 px du bord.
+
+### 29/12, 20 h 20 : biologie BA1, chapitres 1, 2, 5 et 7, 5 simulations en ligne : FIN DE LA VAGUE 7
+- **En ligne : lot BA (5)** : ub-c01-condensation, ub-c02-surface-volume, ub-c05-couplage-atp, ub-c07-maturation-arn, ub-c07-pcr-gel. Deux versions, 2 commentateurs, relecteur
+  scientifique, vérificateur : 4 « publiables », condensation refusée (anneau coupé : liaison étirée à travers le cadre), corrigée ensuite (5,5 millions de contrôles, 0 écart) et
+  revue par le chef sur captures. `test_sims` : cours entier, 58 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces cinq simulations : elles s'ouvrent toutes sur une démo en boucle (27 à 31 s). Réglages changés :
+  couplage : ΔG°′ = 14,2 kJ/mol à l'ouverture (avant : 20), le profil d'énergie à billes et le second défi ont disparu ; PCR : à 30 cycles, 7,9·10¹¹ copies (avant : 6,6·10¹¹),
+  une bande se voit à partir de 5 ng (avant : 10¹⁰ copies).
+- **Bilan de la vague 7** : les 230 simulations « à refaire » de l'audit du 11/12 traitées à ce jour sont en ligne ; toutes celles de l'université sont faites
+  (physique 6, chimie 45 + 17 anciennes pages, maths 26, statistique 11, biologie 9). Restent les « à améliorer » (253 à l'université) et le lycée (29 « à refaire » en chimie, biologie, maths).
+- **Consigne d'Enzo (29/12, 15 h 22) : s'arrêter ici.** Ne rien enchaîner sans nouvelle demande.

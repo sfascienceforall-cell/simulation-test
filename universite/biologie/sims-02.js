@@ -97,68 +97,136 @@ SFA.sim({
   }
 });
 
+/* refonte vague 7 (29/12/2026) : la cellule coupée en deux grandit à l'échelle ; le soluté diffuse vraiment dedans (solution exacte de la sphère), seul puis dans 64 petites cellules de même volume */
+(function(){
+var D = BIOX, PI = Math.PI, FR = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 10, 15, 20, 30, 40, 60], MARK = [[1, "bactérie"], [12, "hépatocyte"], [60, "ovocyte"]];
+/* concentration relative à la distance x·a du centre d'une sphère de rayon a plongée dans un milieu constant ; tau = D·t/a² */
+function conc(x, tau){ if (tau <= 0) return x >= 1 ? 1 : 0; if (tau < 0.012){ var z = (1 - x) / (2 * Math.sqrt(tau)); return Math.min(1, erfc(z) / Math.max(x, 0.02)); } var s = 0, n, e; for (n = 1; n < 40; n++){ e = Math.exp(-n * n * PI * PI * tau); if (e < 1e-7) break; s += (n % 2 ? -1 : 1) * e * (x < 1e-3 ? 1 : Math.sin(n * PI * x) / (n * PI * x)); } return D.clamp(1 + 2 * s, 0, 1); }
+function erfc(z){ var t = 1 / (1 + 0.3275911 * z); return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z); }
+function mel(a, b, u){ var p = a, q = b; return "rgb(" + [0, 1, 2].map(function(i){ return Math.round(p[i] + (q[i] - p[i]) * u); }).join(",") + ")"; }
+var VID = [238, 243, 248], PLEIN = [38, 132, 190];
 SFA.sim({
   id:"ub-c02-surface-volume", ch:"c02", tag:"Taille cellulaire",
   titre:"Rapport surface/volume : pourquoi les cellules sont petites",
-  resume:"S/V = 3/r pour une sphère ; microvillosités ; temps de diffusion jusqu'au centre.",
-  but:"Glisse le bord de la cellule (ou le curseur), puis fais varier le facteur de microvillosités et le coefficient de diffusion. Compare la sphère au cube de même volume et lis le temps de diffusion.",
+  resume:"Une cellule grandit : son volume augmente plus vite que sa surface, et son centre se retrouve loin de tout. Découpe-la en 64 : même volume, mais tout est servi.",
+  but:"Tire le bord de la cellule (ou le curseur) pour la faire grandir, découpe-la en 8 ou en 64 petites cellules de même volume total, ajoute des microvillosités. Clique dans la cellule pour relancer la diffusion et compare les temps.",
   aRetenir:"Sphère : S = 4πr², V = 4/3·πr³, S/V = 3/r. Doubler r divise S/V par 2 mais multiplie le temps de diffusion par 4 (t ≈ r²/6D). À volume donné, la sphère a la plus petite surface ; les microvillosités multiplient la surface d'échange sans changer beaucoup le volume.",
   piege:"Une grande cellule n'est pas « impossible » : elle compense (cytoplasme en mouvement, multinucléation, forme aplatie ou allongée, repliements membranaires).",
-  build:function(k,S){
-    var P=S.draw.palette, c=k.canvas(470);
-    var r=k.slider("Rayon de la cellule sphérique",0.5,60,0.5,10,"µm");
-    var mv=k.slider("Facteur de microvillosités (surface ×)",1,30,1,1,"");
-    var D=k.slider("Coefficient de diffusion D",10,1000,10,100,"µm²/s");
-    var ro=k.readouts(["Surface S","Volume V","S/V sphère","S/V cube de même volume","Temps de diffusion t = r²/6D"]);
-    var nt=k.note("",""), B=S.bio, tt=0, dots=[], dragging=false, lay={};
-
-    var stackedFlag=false;
-    function geom(){ var W=c.W,H=c.H; stackedFlag=W<620; lay=stackedFlag?{cx:W/2,cy:H*.3,Rmax:Math.min(H*.19,W*.3),gx:W*.13,gy:H*.6,gw:W*.8,gh:H*.27}:{cx:W*.24,cy:H*.5,Rmax:Math.min(H*.4,W*.19),gx:W*.52,gy:H*.1,gw:W*.43,gh:H*.7}; }
-    function rpx(r){ return 10+(lay.Rmax-10)*Math.sqrt(r/60); }
-    c.pointer(function(t,p){ geom(); if(t==="down"){ dragging=Math.hypot(p.x-lay.cx,p.y-lay.cy)<lay.Rmax+26; }
-      if((t==="drag"||t==="down")&&dragging){ var d=Math.hypot(p.x-lay.cx,p.y-lay.cy), q=Math.max(0,(d-10)/(lay.Rmax-10)); r.set(Math.round(Math.max(.5,Math.min(60,60*q*q))*2)/2); k.redraw(); }
-      if(t==="up") dragging=false; });
-    function gx(x){ return lay.gx+x/60*lay.gw; } function gy(y){ return lay.gy+lay.gh-y/6*lay.gh; }
-    function frame(dt){
-      geom(); var ctx=c.ctx, rv=r.value, mvv=mv.value, Dv=D.value; c.clear(); B.bg(c,"#fbfdff","#edf4fa");
-      var S0=4*Math.PI*rv*rv, V=4/3*Math.PI*Math.pow(rv,3), a=Math.pow(V,1/3), Sc=6*a*a, sv=3/rv*mvv;
-      var tdif=rv*rv/(6*Dv), Tshow=Math.max(tdif*1.25,1e-6);
-      tt+=dt*Tshow/3.2; if(tt>Tshow*1.5) tt=0;
-      var R=rpx(rv), cx=lay.cx, cy=lay.cy;
-      /* cellule */
-      var g=ctx.createRadialGradient(cx,cy,0,cx,cy,R); var lam=Math.sqrt(6*Dv*tt), f=Math.min(1,lam/rv);
-      g.addColorStop(0,"rgba(36,119,90,"+(.08+.5*Math.max(0,(f-.55)/.45))+")"); g.addColorStop(1,"rgba(36,119,90,.45)");
-      ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.fillStyle=g; ctx.fill(); ctx.restore();
-      if(mvv>1){ var nv=Math.min(48,6+mvv*1.6); ctx.strokeStyle="#c7a96b"; ctx.lineWidth=2; ctx.beginPath(); for(var q=0;q<nv;q++){ var an=q*6.2832/nv, L=3+Math.min(14,mvv*.5); ctx.moveTo(cx+R*Math.cos(an),cy+R*Math.sin(an)); ctx.lineTo(cx+(R+L)*Math.cos(an),cy+(R+L)*Math.sin(an)); } ctx.stroke(); }
-      ctx.lineWidth=3; ctx.strokeStyle="#c7a96b"; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke();
-      B.ball(c,cx,cy,Math.max(3,R*.16),P.violet);
-      /* front de diffusion */
-      ctx.save(); ctx.setLineDash([4,3]); ctx.strokeStyle=P.teal; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(cx,cy,Math.max(0,R*(1-Math.min(1,lam/rv))),0,7); ctx.stroke(); ctx.restore();
-      /* particules qui entrent */
-      if(dots.length<40&&Math.random()<.6){ var an2=Math.random()*6.2832; dots.push({a:an2,u:1,s:.35+Math.random()*.3}); }
-      dots.forEach(function(d){ d.u-=dt*d.s*Math.min(1.5,.35/Math.max(.05,Math.min(1,tdif/1.5)+.05)); d.a+=(Math.random()-.5)*.2; });
-      dots=dots.filter(function(d){ return d.u>.05; });
-      dots.forEach(function(d){ B.ball(c,cx+R*d.u*Math.cos(d.a),cy+R*d.u*Math.sin(d.a),2.6,P.green); });
-      S.draw.label(c,"2r = "+S.fmt(2*rv,1)+" µm",cx,cy+R+(mvv>1?26:16),{color:P.grey,size:11});
-            var done=lam>=rv; S.draw.label(c,done?"centre atteint":"front de diffusion √(6Dt) = "+S.fmt(lam,1)+" µm",cx,stackedFlag?14:c.H-16,{color:done?P.green:P.teal,size:11});
-      /* graphe S/V */
-      var gl=lay; S.draw.panel(c,gl.gx-34,gl.gy-12,gl.gw+46,gl.gh+46,{shadow:false});
-      ctx.save(); ctx.strokeStyle="#eef1f5"; ctx.lineWidth=1; ctx.beginPath(); for(var xx=0;xx<=60;xx+=10){ ctx.moveTo(gx(xx),gl.gy); ctx.lineTo(gx(xx),gl.gy+gl.gh);} for(var yy=0;yy<=6;yy++){ ctx.moveTo(gl.gx,gy(yy)); ctx.lineTo(gl.gx+gl.gw,gy(yy)); } ctx.stroke(); ctx.restore();
-      ctx.strokeStyle="#a3adba"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(gl.gx,gl.gy); ctx.lineTo(gl.gx,gl.gy+gl.gh); ctx.lineTo(gl.gx+gl.gw,gl.gy+gl.gh); ctx.stroke();
-      for(xx=0;xx<=60;xx+=20) S.draw.text(c,xx,gx(xx),gl.gy+gl.gh+11,{size:10,color:P.grey}); for(yy=0;yy<=6;yy+=2) S.draw.text(c,yy,gl.gx-9,gy(yy),{size:10,color:P.grey});
-      S.draw.text(c,"rayon (µm)",gl.gx+gl.gw/2,gl.gy+gl.gh+25,{size:10.5,color:P.ink}); S.draw.text(c,"S/V (µm⁻¹)",gl.gx+2,gl.gy-1,{size:10.5,color:P.ink,align:"left"});
-      function curve(m,col,dash){ ctx.save(); ctx.beginPath(); ctx.rect(gl.gx,gl.gy-2,gl.gw,gl.gh+4); ctx.clip(); ctx.strokeStyle=col; ctx.lineWidth=2.4; ctx.setLineDash(dash||[]); ctx.beginPath(); for(var x=.5;x<=60;x+=.5){ var y=3/x*m; x===.5?ctx.moveTo(gx(x),gy(y)):ctx.lineTo(gx(x),gy(y)); } ctx.stroke(); ctx.restore(); }
-      curve(1,P.acc); if(mvv>1) curve(mvv,P.green,[5,4]);
-      [[1,"bactérie"],[12,"hépatocyte"],[60,"ovocyte"]].forEach(function(t){ ctx.save(); ctx.strokeStyle="#c8d1de"; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(gx(t[0]),gl.gy); ctx.lineTo(gx(t[0]),gl.gy+gl.gh); ctx.stroke(); ctx.restore(); S.draw.text(c,t[1],Math.min(gx(t[0])+3,gl.gx+gl.gw-3),gl.gy+10,{size:9.5,color:P.grey,align:t[0]>50?"right":"left"}); });
-      S.draw.dot(c,gx(rv),gy(Math.min(sv,6)),6,P.red); S.draw.label(c,"S/V = "+S.fmt(sv,2),Math.min(gx(rv)+8,gl.gx+gl.gw-44),Math.max(gl.gy+26,gy(Math.min(sv,6))-14),{color:P.red,align:"left"});
-      function dd(x){return x<10?2:x<100?1:0;} ro.set(0,S.fmt(S0*mvv,dd(S0*mvv))+" µm²"); ro.set(1,S.fmt(V,dd(V))+" µm³"); ro.set(2,S.fmt(sv,3)+" µm⁻¹"); ro.set(3,S.fmt(Sc/V*mvv,3)+" µm⁻¹");
-      ro.set(4,tdif<1?S.fmt(tdif*1000,1)+" ms":S.fmt(tdif,2)+" s");
-      nt.set("Courbe bleue : sphère ; tirets verts : avec microvillosités (×"+S.fmt(mvv,0)+"). Le cube de même volume expose "+S.fmt((Sc/S0-1)*100,1)+" % de surface en plus que la sphère. Le front de diffusion (cercle bleu-vert) avance en √(6Dt) : doubler r demande quatre fois plus de temps."+(sv>6?" Le point rouge est collé en haut du graphique : S/V = "+S.fmt(sv,1)+" µm⁻¹ dépasse l'échelle.":""),"ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(620, {studio:true}), V = D.view(c, 620), tick = D.clock(), GE = {}, st = {T: 0, t: 0, F: 20, z: 20, y1: 0.9, n: 1, un: 1, u2: 0, drag: null, tr: []};
+    var r = k.slider("Rayon de la cellule sphérique", 0.5, 60, 0.5, 10, "µm", function(){ stop(); st.t = 0; });
+    var np = k.seg("Même volume total, en", [[1, "1 cellule"], [8, "8 cellules"], [64, "64 cellules"]], 1, function(){ stop(); st.t = 0; });
+    var mv = k.slider("Facteur de microvillosités (surface ×)", 1, 30, 1, 1, "", function(){ stop(); });
+    var Df = k.slider("Coefficient de diffusion D", 10, 1000, 10, 100, "µm²/s", function(){ stop(); st.t = 0; });
+    var gr = k.seg("Graphique", [["sv", "S/V selon le rayon"], ["t", "Concentration au centre"]], "sv", function(){ stop(); });
+    k.button("Rejouer la diffusion", function(){ stop(); st.t = 0; gr.set("t"); }, true);
+    var demo = D.demo(k, prep), ro = k.readouts(["Surface S (totale)", "Volume V (total)", "S/V", "S/V du cube de même volume", "Temps de diffusion t = r²/6D"]), nt = D.note(k);
+    function stop(){ st.drag = null; if (demo.on){ demo.stop(); st.duo = 0; st.F = cadre(r.value); } }
+    function cadre(v){ for (var i = 0; i < FR.length; i++) if (v <= FR[i] * 1.0001) return FR[i]; return 60; }
+    function prep(){ r.set(5); np.set(1); mv.set(1); Df.set(100); gr.set("sv"); st.F = st.z = 20; st.t = 0; st.tr = []; st.un = 1; st.n = 1; st.u2 = 0; st.y1 = 0.9; drive(0); }
+    /* ---- démo : la taille, le temps, le découpage, les replis ---- */
+    var TA = 4.5, TB = 7.2, TP = 9.6, TG = 13.4, TC = 16.2, TQ = 19.7, TD = 22.5, TR = 25, TF = 28.6;
+    function drive(t){
+      if (t < TB){ np.set(1); mv.set(1); gr.set("sv"); r.set(t < TA ? Math.min(19.9, Math.floor(10 * D.lerp(5, 20, D.e(t, 0.7, TA)) + 1e-9) / 10) : 20); st.t = 0; st.duo = 0; st.F = 20; }
+      else if (t < TC){ np.set(1); gr.set("t"); r.set(20); st.duo = Math.min(D.e(t, TB, TB + 0.6), 1 - D.e(t, TC - 0.4, TC)); st.t = t < TP ? D.lerp(0, 1 / 24, D.u(t, 7.7, TP)) : D.lerp(1 / 24, 2 / 3, D.keys(t, [[11.3, 0], [12.2, 0.2], [TG, 1]])); }
+      else if (t < TD){ np.set(64); gr.set("sv"); r.set(20); st.duo = 0; st.t = D.lerp(0, 1 / 24, D.u(t, 18.2, TQ)); }
+      else { np.set(1); gr.set("sv"); r.set(10); st.F = 10; st.duo = 0; mv.set(1 + Math.floor(19 * D.e(t, 23.4, TR) + 1e-9)); st.t = 0.0001 + D.lerp(0, 0.4, D.u(t, TR, 28.4)); }
+      return t > TF; }
+    function temps(rs){ return rs * rs / (6 * Df.value); }
+    function dms(v){ return v < 0.00000995 ? 4 : v < 0.0000995 ? 3 : 2; }
+    function ms(v){ return v < 0.000995 ? D.fx(v * 1000, dms(v)) + " ms" : v < 0.00995 ? D.fx(v * 1000, 1) + " ms" : v < 0.9995 ? D.fx(v * 1000, 0) + " ms" : D.fx(v, 2) + " s"; }
+    D.ptr(c, V, function(ty, p){ var g = GE.g, onE = false, inC = false, inG = D.inBox(GE.plot, p, 4); if (g && np.value == 1){ var d = Math.hypot(p.x - g.x, p.y - g.y); onE = Math.abs(d - g.R) < 15; inC = d < g.R; }
+      if (ty === "move"){ c.cv.style.cursor = onE ? "ew-resize" : inC ? "pointer" : inG ? "ew-resize" : "default"; return; }
+      if (ty === "down"){ if (onE){ stop(); st.drag = {k: "r", d: Math.hypot(p.x - g.x, p.y - g.y) - g.R}; } else if (inG){ stop(); st.drag = {k: "g"}; } else if (D.inBox(GE.sc, p)){ stop(); st.t = 0; } }
+      if (ty !== "up" && st.drag){ if (st.drag.k === "r"){ var v = (Math.hypot(p.x - g.x, p.y - g.y) - st.drag.d) / g.s; r.set(Math.round(D.clamp(v, 0.5, Math.min(60, st.F * 1.15)) * 2) / 2); st.t = 0; } else if (gr.value === "sv") r.set(Math.round(D.clamp(GE.ax.ix(p.x), 0.5, Math.min(60, GE.ax.ix(GE.ax.R))) * 2) / 2); else st.t = Math.max(0, GE.ax.ix(p.x)); }
+      if (ty === "up"){ st.drag = null; } });
+    /* ---- une cellule coupée en deux : dôme extérieur en bas, face de coupe tournée vers nous ---- */
+    var TI = 0.88, MI = [[0.52, -0.5, 0.5], [-0.6, 0.32, 1.2], [0.3, 0.6, 2.4], [-0.35, -0.66, 0.2], [0.72, -0.26, 1.7], [-0.72, -0.2, 0.9], [0.05, 0.78, 0.1], [0.2, -0.78, 2.9], [-0.42, 0.68, 2.1], [0.6, 0.56, 0.8], [-0.08, -0.6, 1.4], [-0.8, 0.02, 2.2]];
+    function cellule(ctx, x, y, R, rs, tau, o){ var i, a, dk = D.dk(ctx), m0 = dk ? "#a9793c" : "#d9b06a", px = R / rs; o = o || {};
+      if (o.mv > 1) villi(ctx, x, y, R, px, o.mv, m0);
+      /* dôme */
+      ctx.beginPath(); ctx.arc(x, y, R, 0, PI); ctx.ellipse(x, y, R, R * TI, 0, PI, 2 * PI); ctx.closePath(); ctx.fillStyle = D.rad(ctx, x - R * 0.3, y + R * 0.2, R * 0.2, R * 1.15, [[0, D.shade(m0, 0.35)], [0.6, m0], [1, D.shade(m0, -0.38)]]); ctx.fill();
+      /* face de coupe */
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, TI); var ri = Math.max(0.3, R - Math.max(1.6, R * 0.028)), G = ctx.createRadialGradient(0, 0, 0, 0, 0, ri), ns = o.ns || 14; for (i = 0; i <= ns; i++) G.addColorStop(i / ns, mel(VID, PLEIN, 0.94 * conc(i / ns, tau))); D.disc(ctx, 0, 0, R, D.shade(m0, 0.52)); D.disc(ctx, 0, 0, ri + Math.max(0.5, R * 0.006), D.shade(m0, -0.25)); D.disc(ctx, 0, 0, ri, G);
+      if (!o.petit){ if (rs >= 2.6){ /* noyau : environ 6 µm, moins dans une petite cellule */ var rn = Math.min(3, rs * 0.42) * px, nx = -rs * 0.12 * px, ny = -rs * 0.06 * px, nl = Math.min(12, Math.round(3 + rs * 0.55)); ctx.save(); ctx.globalAlpha *= 0.92; ctx.fillStyle = D.rad(ctx, nx - rn * 0.3, ny - rn * 0.3, rn * 0.1, rn, [[0, "#b9a5de"], [0.75, "#8d74c0"], [1, "#6a50a4"]]); ctx.beginPath(); ctx.arc(nx, ny, rn, 0, 7); ctx.fill(); ctx.strokeStyle = "#54408a"; ctx.lineWidth = Math.max(1, 0.12 * px); ctx.stroke(); D.disc(ctx, nx + rn * 0.28, ny + rn * 0.2, rn * 0.24, "#54408a"); ctx.restore();
+          for (i = 0; i < nl; i++){ var q = MI[i], w = Math.min(1.3 * px, R * 0.17), h = w * 0.42, qx = q[0] * R * 0.97, qy = q[1] * R * 0.97; ctx.save(); ctx.translate(qx, qy); ctx.rotate(q[2] + 0.12 * Math.sin(st.T * 0.8 + i)); ctx.fillStyle = "#c4573f"; D.rr(ctx, -w / 2 - 0.5, -h / 2 - 0.5, w + 1, h + 1, h / 2); ctx.fill(); if (h > 3.4){ ctx.fillStyle = "#f0b39e"; D.rr(ctx, -w / 2 + 1, -h / 2 + 1, w - 2, h - 2, h / 2); ctx.fill(); ctx.strokeStyle = "#c4573f"; ctx.lineWidth = Math.max(0.8, h * 0.1); ctx.beginPath(); for (a = 1; a < 5; a++){ var X = -w / 2 + w * a / 5; ctx.moveTo(X, (a % 2 ? -1 : 1) * (h / 2 - 1)); ctx.lineTo(X, (a % 2 ? 1 : -1) * h * 0.08); } ctx.stroke(); } ctx.restore(); } }
+        else { /* bactérie : ADN replié sans noyau, ribosomes */ ctx.strokeStyle = "#6a50a4"; ctx.lineWidth = Math.max(1.2, R * 0.022); ctx.beginPath(); for (i = 0; i <= 90; i++){ a = i / 90 * 2 * PI; var ra = R * (0.3 + 0.14 * Math.sin(5 * a + 0.4) + 0.05 * Math.sin(11 * a)); ctx.lineTo(ra * Math.cos(a) * 1.15, ra * Math.sin(a)); } ctx.stroke(); for (i = 0; i < 46; i++){ a = i * 2.39996; var rb = R * (0.5 + 0.42 * Math.sqrt((i + 0.5) / 46)); D.disc(ctx, rb * Math.cos(a), rb * Math.sin(a), Math.max(1, Math.min(3, 0.0125 * px)), "#7b6a52"); } } }
+      ctx.restore(); }
+    /* microvillosités : 1 µm de long, 0,1 µm de diamètre, d'autant plus serrées que la surface augmente */
+    function villi(ctx, x, y, R, px, f, col){ var L = D.clamp(px, 3, 16), es = Math.max(2.3, px / Math.sqrt((f - 1) / 0.314)), n = Math.round(2 * PI * R / es), i, a, C, N; ctx.save(); ctx.lineCap = "round"; [[D.shade(col, -0.3), Math.max(1.5, 0.14 * px)], [D.shade(col, 0.25), Math.max(0.8, 0.07 * px)]].forEach(function(z){ ctx.strokeStyle = z[0]; ctx.lineWidth = z[1]; ctx.beginPath(); for (i = 0; i < n; i++){ a = i / n * 2 * PI; C = Math.cos(a); N = Math.sin(a) * (Math.sin(a) < 0 ? TI : 1); ctx.moveTo(x + C * (R - 1), y + N * (R - 1)); ctx.lineTo(x + C * (R + L), y + N * (R + L)); } ctx.stroke(); }); ctx.restore(); }
+    /* molécules du soluté dehors : elles dérivent ; à l'intérieur, c'est la couleur qui compte */
+var HZ = D.rng(77), PZ = []; for (var iz = 0; iz < 95; iz++) PZ.push([HZ(), HZ(), HZ(), HZ()]);
+    function solute(ctx, x0, y0, w, h, F, B){ PZ.forEach(function(q, i){ var T = st.T * 0.55, x = x0 + 5 + ((q[0] + 0.05 * Math.sin(T * (1 + q[2]) + i) + 0.02 * Math.sin(T * 2.7 + i * 3) + 1) % 1) * (w - 10), y = y0 + 5 + ((q[1] + 0.06 * Math.cos(T * (1.2 + q[3]) + i * 2) + 0.02 * Math.sin(T * 3.1 + i) + 1) % 1) * (h - 10); if (F.some(function(z){ return Math.hypot(x - z[0], y - z[1]) < z[2] + 4; }) || B.some(function(b){ return x > b[0] - 5 && x < b[2] + 5 && y > b[1] - 5 && y < b[3] + 5; })) return; D.ball(ctx, x, y, 3.1, "#2684be", 1); }); }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), n = +np.value, t = demo.on ? demo.t : -1, R0 = r.value, rs = R0 / Math.cbrt(n), f = mv.value, S1 = n * 4 * PI * rs * rs * f, Vo = 4 / 3 * PI * R0 * R0 * R0, sv = 3 / rs * f, td = temps(rs), i, big, sm, ha = D.halo(ctx);
+      if (!st.drag && !demo.on) st.F = n > 1 ? R0 : cadre(R0); var e = 1 - Math.exp(-dt / 0.22); st.z = dt ? Math.exp(D.lerp(Math.log(st.z), Math.log(st.F), e)) : st.z; if (n === 1 && !demo.on) st.z = Math.max(st.z, R0 / 1.12); st.u2 = D.clamp(st.u2 + (n > 1 ? dt : -dt) / 0.9, 0, 1); if (n > 1) st.n = n; if (st.un !== n){ st.un = n; }
+      if (!demo.on){ st.t += dt * td * 0.42; if (st.t > td * 2.6 && !st.drag) st.t = 0; }
+      /* ---- bandeau ---- */
+      if (demo.on){ var H = D.at(t, [[0, "Pourquoi des cellules si petites ?", ["la plupart mesurent de 1 à 100 µm"]], [1.6, "La cellule grandit : r × 4", ["de 5 à 20 µm de rayon"]], [TA, "Surface × 16, volume × 64", ["S/V tombe de 0,60 à 0,15 µm^{−1}"], "R"], [TB, "Le centre est-il servi ?", ["une petite molécule entre par diffusion", "un soluté entre par diffusion"]], [TP, "Petite cellule : 42 ms", ["r = 5 µm : son centre est à 62 % du dehors"], "G"], [11.3, "La grande attend encore", ["même molécule, mais 4 fois plus loin"]], [TG, "Grande cellule : 667 ms", ["rayon × 4 : temps × 16 (t = r²/6D)"], "R"], [TC, "On la découpe en 64", ["même volume total, r = 5 µm chacune"]], [TQ, "Surface × 4, centre en 42 ms", ["S/V remonte de 0,15 à 0,60 µm^{−1}"], "G"], [TD, "Une autre cellule, r = 10 µm", ["sa membrane se plisse : microvillosités de 1 µm"]], [TR, "Surface × 20, presque même volume", ["S/V : 0,30 → 6,0 µm^{−1} si toute la surface est plissée", "S/V : de 0,30 à 6,0 µm^{−1}"], "G"]]);
+        big = [[H[1], H[3] === "G" ? D.GREEN : H[3] === "R" ? D.RED : D.INK]]; sm = H[2]; }
+      else { big = [["S/V = " + D.sg(sv, 2) + " µm^{−1}", D.BLUE]]; sm = [(n > 1 ? n + " cellules de rayon " : "r = ") + D.tr(rs, 3) + " µm" + (f > 1 ? ", surface × " + f : "") + " : centre à 62 % en " + ms(td), (n > 1 ? n + " × r = " : "r = ") + D.tr(rs, 3) + " µm : centre en " + ms(td)]; }
+      D.head(ctx, W, big, sm, null);
+      /* ---- scène ---- */
+      var X0 = 10, w = W - 20, Y1 = 90, H1 = 322, Y2 = 420, H2 = 190; D.card(ctx, X0, Y1, w, H1); D.card(ctx, X0, Y2, w, H2); GE.sc = [X0, Y1, X0 + w, Y1 + H1];
+      var u2 = D.ease(st.u2), duo = st.duo || 0, Rm = Math.min(116, w * 0.36) * (1 - (mob ? 0.2 : 0.13) * u2) * (1 - (mob ? 0.17 : 0) * duo), s = Rm / st.z, cx = W / 2 - duo * (mob ? 52 : 66), cy = Y1 + H1 / 2 + 2 + (mob ? 12 : 0) * u2, Rp = R0 * s, FX = [];
+      GE.g = {x: cx, y: cy, R: Rp, s: s};
+      if (duo > 0.01){ var xd = D.lerp(W + 50, W - 30 - 5 * s * 1.25, duo), yd = cy + 34; FX.push([xd, yd, 5 * s]); }
+      if (u2 < 1) FX.push([cx, cy, Rp + (f > 1 ? D.clamp(s, 3, 16) : 0)]);
+      var P3 = []; if (u2 > 0){ var m = Math.round(Math.cbrt(st.n)), rq = R0 / m, ec = 2 * rq * 1.06, ya = 0.33 + 0.12 * Math.sin(st.T * 0.45), a, b; for (i = 0; i < st.n; i++){ var v = [(i % m - (m - 1) / 2) * ec, (Math.floor(i / m) % m - (m - 1) / 2) * ec, (Math.floor(i / m / m) - (m - 1) / 2) * ec]; v = D.rx(D.ry(v, ya), 0.22); var pf = 1 / (1 - v[2] / (R0 * 11)); P3.push([cx + v[0] * u2 * s * pf, cy + v[1] * u2 * s * pf, v[2], rq * s * pf]); } P3.sort(function(p, q){ return p[2] - q[2]; }); P3.forEach(function(q){ FX.push([q[0], q[1], q[3]]); }); }
+      D.clip(ctx, X0 + 1, Y1 + 1, w - 2, H1 - 2, 12, function(){ D.raw(ctx, function(){ ctx.fillStyle = dk ? "#13263a" : "#f3f8fc"; ctx.fillRect(X0, Y1, w, H1); solute(ctx, X0, Y1, w, H1, FX, [[X0, Y1, X0 + w, Y1 + 32], [X0, Y1 + 30, X0 + 78, Y1 + 56], [X0 + w - 90, Y1 + 30, X0 + w, Y1 + 56], [X0, Y1 + H1 - 40, X0 + 110, Y1 + H1], [X0 + w - 120, Y1 + H1 - 40, X0 + w, Y1 + H1]].concat(duo > 0.3 ? [[cx - 42, cy - Rp * TI - 24, cx + 42, cy - Rp * TI], [xd - 40, yd - 5 * s - 24, xd + 40, yd]] : u2 < 0.02 ? [[cx + Rp, cy - 12, cx + Rp + 105, cy + 12], [cx - 46, cy - Rp * TI - 42, cx + 46, cy - Rp * TI]] : []));
+        if (u2 < 1){ ctx.save(); ctx.globalAlpha *= 1 - D.u(u2, 0.3, 0.62); D.shadow2(ctx, cx, cy + Rp * 1.02, Rp * 0.8, 9); cellule(ctx, cx, cy, Rp, R0, Df.value * st.t / (R0 * R0), {mv: f}); ctx.restore(); }
+        if (duo > 0.01) cellule(ctx, xd, yd, 5 * s, 5, Df.value * st.t / 25, {});
+        if (u2 > 0){ var tp2 = Df.value * st.t / (rq * rq), al = D.u(u2, 0.3, 0.62); P3.forEach(function(q){ ctx.save(); ctx.globalAlpha *= al; cellule(ctx, q[0], q[1], q[3], rq, tp2, {petit: st.n > 8, ns: st.n > 8 ? 7 : 12, mv: f}); if (st.n > 8 && rq >= 1.5){ D.ball(ctx, q[0] - q[3] * 0.1, q[1] - q[3] * 0.06, q[3] * 0.36, "#8d74c0"); } var om = D.clamp(0.16 - 0.2 * q[2] / R0 * 0.8, 0, 0.36); if (om > 0.02){ ctx.globalAlpha *= om; D.disc(ctx, q[0], q[1], q[3], dk ? "#0d1421" : "#dfe8f1"); } ctx.restore(); }); }
+        /* rayon et poignée */
+        if (u2 < 0.02 && !duo){ var ga = 0.32 + 0.16 * Math.sin(st.T * 3); D.line(ctx, [[cx, cy], [cx + Rp, cy]], "#13233a", 1.8, [5, 3]); ctx.save(); ctx.globalAlpha *= demo.on ? 0 : ga; D.disc(ctx, cx + Rp, cy, 14, "#e08a1e"); ctx.restore(); if (!demo.on) D.dot(ctx, cx + Rp, cy, "#c06f10", 7); } }); });
+      /* textes de la scène : bandes libres en haut et en bas */
+      var ps = mob ? 13.5 : 15, cS = D.GREEN, dcm = function(x){ return x < 9.995 ? 2 : x < 999.5 ? 0 : 0; }, m0 = demo.on && t < TB;
+      var tait = demo.on && t >= TC && t < TQ; D.T(ctx, tait ? "S = ?" : "S = " + D.fx(S1, dcm(S1)) + " µm²", 24, Y1 + 19, {s: ps, w: 800, c: cS, a: "left", halo: ha}); D.T(ctx, "V = " + D.fx(Vo, dcm(Vo)) + " µm³", W - 24, Y1 + 19, {s: ps, w: 800, c: D.OTX, a: "right", halo: ha});
+      if (demo.on && t >= TA && t < TB){ D.tag(ctx, "× 16", 24, Y1 + 42, {s: ps, a: "left", c: cS}); D.tag(ctx, "× 64", W - 24, Y1 + 42, {s: ps, a: "right", c: D.OTX}); }
+      if (demo.on && t >= TQ && t < TD){ D.tag(ctx, "× 4", 24, Y1 + 42, {s: ps, a: "left", c: cS}); D.tag(ctx, "inchangé", W - 24, Y1 + 42, {s: ps, a: "right", c: D.OTX}); }
+      if (demo.on && t >= TR){ D.tag(ctx, "× 20", 24, Y1 + 42, {s: ps, a: "left", c: cS}); }
+      /* barre d'échelle */
+      var bL = D.nice(58 / s), bp = bL * s; if (bp > 84){ bL /= 2; bp /= 2; } D.line(ctx, [[24, Y1 + H1 - 14], [24 + bp, Y1 + H1 - 14]], D.INK, 3); D.T(ctx, D.sg(bL, bL === 0.25 || bL === 2.5 || bL === 25 ? 2 : 1) + " µm", 24, Y1 + H1 - 28, {s: 13.5, w: 700, a: "left", halo: ha});
+      var tr0 = "r = " + D.tr(R0, 1) + " µm", wr = D.tw(ctx, tr0, ps, 800), haut = demo.on && t < TB || !(wr < 0.72 * Rp) && cx + Rp + 34 + wr > W - 16, din = !haut && wr < 0.72 * Rp;
+      if (duo > 0.93){ D.T(ctx, "r = 20 µm", cx, cy - Rp * TI - 13, {s: ps, w: 800, halo: ha}); D.T(ctx, "r = 5 µm", xd, yd - 5 * s - 13, {s: ps, w: 800, halo: ha}); }
+      else if (u2 < 0.02 && !(duo > 0.02)) (din ? D.raw : function(c0, fn){ fn(); })(ctx, function(){ D.T(ctx, tr0, haut ? cx : din ? cx + Rp * 0.6 : cx + Rp + 18 + (f > 1 ? 12 : 0), haut ? cy - Rp * TI - 13 - (f > 1 ? D.clamp(s, 3, 16) : 0) : din ? cy + 16 : cy, {s: ps, w: 800, a: haut || din ? "center" : "left", halo: din ? "#ffffff" : ha, c: din ? "#13233a" : D.INK}) });
+      if (!demo.on || t >= TB && t < TD && !(t >= TC && t < 18.2)){ var lt = demo.on || st.t < 1 ? D.fx(st.t * 1000, !demo.on && td < 0.000995 ? dms(td) : st.t < 0.00995 ? 1 : 0) + " ms" : D.fx(st.t, 2) + " s"; chrono(ctx, W - 24, Y1 + H1 - 21, lt, ps); }
+      /* ---- graphique ---- */
+      if (gr.value === "sv") gSV(ctx, W, Y2, H2, mob, dt, tait ? 3 / R0 : sv, tait ? R0 : rs, f, tait ? 1 : n); else gT(ctx, W, Y2, H2, mob, rs, td, n);
+      V.end();
+      ro.set(0, tait ? "?" : D.fx(S1, dcm(S1)) + " µm²"); ro.set(1, D.fx(Vo, dcm(Vo)) + " µm³"); ro.set(2, tait ? "?" : D.sg(sv, 3) + " µm⁻¹"); ro.set(3, D.sg(6 / Math.cbrt(Vo), 3) + " µm⁻¹"); ro.set(4, tait ? "?" : ms(td));
+      nt("Le bleu montre la concentration du soluté, calculée dans une sphère dont le bord reste à la concentration du dehors ; la membrane ne freine pas et la cellule ne consomme rien. À t = r²/6D, le centre est à 62 % de la concentration du dehors : on le dit « servi ». La cellule est à l'échelle de la barre ; noyau d'environ 6 µm. À volume égal, un cube a 24 % de surface en plus qu'une sphère." + (n > 1 ? " On suppose que le liquide circule entre les petites cellules." : "") + (rs < 0.2 ? " <b>Ces cellules seraient à la limite des plus petites bactéries connues.</b>" : ""), ""); }
+    D.shadow2 = D.shadow2 || function(ctx, x, y, a, b){ ctx.save(); ctx.translate(x, y); ctx.scale(1, b / a); ctx.fillStyle = D.rad(ctx, 0, 0, 0, a, [[0, "rgba(15,27,45,.28)"], [1, "rgba(15,27,45,0)"]]); ctx.beginPath(); ctx.arc(0, 0, a, 0, 7); ctx.fill(); ctx.restore(); };
+    function chrono(ctx, x, y, t, s){ var w = D.tw(ctx, t, s, 800) + 34; D.raw(ctx, function(){ D.rr(ctx, x - w, y - 13, w, 26, 7); ctx.fillStyle = "#1c2b26"; ctx.fill(); ctx.strokeStyle = "#8ff0b4"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x - w + 14, y + 0.5, 5.6, 0, 7); ctx.moveTo(x - w + 14, y + 0.5); ctx.lineTo(x - w + 14, y - 3); ctx.stroke(); D.T(ctx, t, x - 8, y + 0.5, {s: s, w: 800, c: "#a6f0c0", a: "right"}); }); }
+    /* S/V selon r */
+    function gSV(ctx, W, Y, H, mob, dt, sv, rs, f, n){ var x1 = st.F * 1.5 > 60 ? 66 : st.F * 1.5, yb = Math.max(18 / st.F, sv > 18 / st.F ? sv * 1.2 : 0); if (!st.drag) st.y1 = dt ? Math.exp(D.lerp(Math.log(st.y1), Math.log(yb), 1 - Math.exp(-dt / 0.2)))  : st.y1; if (sv > st.y1 / 1.15 && !st.drag) st.y1 = sv * 1.15; st.x1 = st.x1 == null || !dt ? x1 : Math.exp(D.lerp(Math.log(st.x1), Math.log(x1), 1 - Math.exp(-dt / 0.2)));
+      var y1 = st.y1, sx = D.nice(st.x1 / 4.2), sy = D.nice(y1 / 3.4), xt = [], yt = [], i, v, lim = 1 - 64 / (W - 100), d1 = Math.max(0, -Math.floor(Math.log10(sx) + 1e-9)), d2 = Math.max(0, -Math.floor(Math.log10(sy) + 1e-9)); for (i = 0; i * sx <= st.x1 * 1.0001; i++) xt.push([i * sx, i * sx > st.x1 * lim ? null : i ? D.fx(i * sx, d1) : "0"]); for (i = 0; i * sy <= y1 * 1.0001; i++) yt.push([i * sy, i ? D.fx(i * sy, d2) : "0"]);
+      var L = 24 + Math.max(34, D.tw(ctx, yt[yt.length - 1][1], 12.2, 600) + 14), a = D.plot(ctx, {L: L, R: W - 26, T: Y + 34, B: Y + H - 26, x0: 0, x1: st.x1, y0: 0, y1: y1, xt: xt, yt: yt}), ha = D.halo(ctx), P = [], Q = [], x; GE.ax = a; GE.plot = [a.L, a.T, a.R, a.B];
+      D.T(ctx, "S/V (µm^{−1})", 24, Y + 17, {s: 14, w: 800, a: "left"}); D.T(ctx, "r (µm)", a.R, a.B + 12, {s: 13.5, w: 800, a: "right"});
+      function cv(m, lim){ var P = []; for (i = 0; i <= 160; i++){ x = 3 * m / y1 + (st.x1 - 3 * m / y1) * i / 160; if (x > lim) break; P.push([a.X(x), a.Y(3 * m / x)]); } return P; }
+      D.line(ctx, cv(1, 1e9), D.BLUE, 2.6); if (f > 1) D.line(ctx, cv(f, 1e9), D.GREEN, 2.6);
+      /* étiquettes : première place libre, loin des courbes et du point */
+      var X = a.X(rs), Yp = a.Y(sv), OB = [[X - 9, Yp - 9, X + 9, Yp + 9]]; [1, f].forEach(function(m){ cv(m, 1e9).forEach(function(q){ OB.push([q[0] - 2, q[1] - 2, q[0] + 2, q[1] + 2]); }); });
+      function pose(t, C, o){ var L = D.tw(ctx, t, o.s, 800), b0 = null, bc = 1e9; C.forEach(function(q, i){ var x0 = q[2] === "right" ? q[0] - L : q[0], b = [x0 - 3, q[1] - o.s * 0.55, x0 + L + 3, q[1] + o.s * 0.5], c = i * 0.2; if (b[0] < a.L + 2 || b[2] > a.R + 2 || b[1] < a.T - 4 || b[3] > a.B - 2) c += 1000; OB.forEach(function(z){ if (Math.min(b[2], z[2]) > Math.max(b[0], z[0]) && Math.min(b[3], z[3]) > Math.max(b[1], z[1])) c += z[4] ? 300 : 4; }); if (c < bc){ bc = c; b0 = [q, b]; } }); b0[1].push(1); OB.push(b0[1]); D.T(ctx, t, b0[0][0], b0[0][1], {s: o.s, w: 800, c: o.c, a: b0[0][2], halo: ha}); }
+      MARK.forEach(function(q){ if (q[0] < st.x1 * 0.93 && q[0] > st.x1 * 0.045) D.line(ctx, [[a.X(q[0]), a.B], [a.X(q[0]), a.T + 6]], "#aab6c6", 1.2, [3, 4]); });
+      if (n > 1){ var rb = r.value; if (rb <= st.x1){ D.line(ctx, [[a.X(rb), a.Y(3 / rb)], [a.X(rs), a.Y(sv)]], D.MUT, 1.4, [4, 4]); D.disc(ctx, a.X(rb), a.Y(Math.min(y1, 3 / rb)), 4, D.MUT); } }
+      D.dot(ctx, X, Yp, D.RED, 6.5); pose(D.sg(sv, 2), [[X + 12, Yp - 14, "left"], [X + 14, Yp, "left"], [X - 12, Yp + 15, "right"], [X + 12, Yp + 17, "left"], [X - 13, Yp, "right"], [X - 12, Yp - 15, "right"], [X + 14, Yp - 26, "left"]], {s: 15, c: D.RED});
+      MARK.forEach(function(q){ if (q[0] < st.x1 * 0.93 && q[0] > st.x1 * 0.045){ var x = a.X(q[0]), C = []; [a.T + 10, a.T + 30, a.T + 52, a.T + 74, a.B - 14].forEach(function(y){ C.push([x + 6, y, "left"], [x - 6, y, "right"]); }); pose(q[1], C, {s: 13, c: D.MUT}); } });
+      if (f > 1) D.T(ctx, "surface × " + f, a.R, Y + 17, {s: 13.5, w: 800, a: "right", c: D.GREEN}); else D.T(ctx, "S/V = 3/r", a.R, Y + 17, {s: 13.5, w: 800, a: "right", c: D.BLUE}); }
+    /* concentration au centre selon t */
+    function gT(ctx, W, Y, H, mob, rs, td, n){ var duo = demo.on, tm = duo ? 0.8 : td * 2.6, ud = tm > 1 ? 1 : 1000, sx = D.nice(tm * ud / 4.4), xt = [], i, lim = 1 - 60 / (W - 96), dx = Math.max(0, -Math.floor(Math.log10(sx) + 1e-9)); for (i = 0; i * sx <= tm * ud * 1.0001; i++) xt.push([i * sx / ud, i * sx > tm * ud * lim ? null : i ? D.fx(i * sx, dx) : "0"]);
+      var a = D.plot(ctx, {L: 70, R: W - 26, T: Y + 34, B: Y + H - 26, x0: 0, x1: tm, y0: 0, y1: 1.08, xt: xt, yt: [[0, "0 %"], [0.5, "50 %"], [1, "100 %"]]}), ha = D.halo(ctx); GE.ax = a; GE.plot = [a.L, a.T, a.R, a.B];
+      D.T(ctx, mob ? "concentration au centre" : "concentration au centre (% du dehors)", 24, Y + 17, {s: 14, w: 800, a: "left"}); D.T(ctx, ud === 1 ? "t (s)" : "t (ms)", a.R, a.B + 12, {s: 13.5, w: 800, a: "right"});
+      function cb(ra, col, lim){ var P = [], i, x; for (i = 0; i <= 150; i++){ x = tm * i / 150; if (x > lim) x = lim; P.push([a.X(x), a.Y(conc(0, Df.value * x / (ra * ra)))]); if (x >= lim) break; } D.line(ctx, P, col, 2.8); return P[P.length - 1]; }
+      D.line(ctx, [[a.L, a.Y(0.617)], [a.R, a.Y(0.617)]], "#8a97aa", 1.5, [4, 4]); var t62 = mob ? "servi : 62 %" : "centre servi : 62 %";
+      if (duo){ var p1 = cb(5, D.GREEN, st.t), p2 = cb(20, D.RED, st.t); [[5, D.GREEN, "42 ms"], [20, D.RED, "667 ms"]].forEach(function(q){ var tq = q[0] * q[0] / 600; if (st.t >= tq * 0.999){ var X = a.X(tq); D.line(ctx, [[X, a.B], [X, a.Y(0.617)]], q[1], 1.4, [3, 3]); D.disc(ctx, X, a.Y(0.617), 4, q[1]); D.T(ctx, q[2], X + (q[0] === 5 ? 9 : -9), a.Y(0.617) + (q[0] === 5 ? 15 : -13), {s: 14, w: 800, c: q[1], a: q[0] === 5 ? "left" : "right", halo: ha}); } }); if (a.X(st.t) > a.L + 13){ D.dot(ctx, p1[0], p1[1], D.GREEN, 5.5); D.dot(ctx, p2[0], p2[1], D.RED, 5.5); } D.T(ctx, t62, a.X(0.085), a.Y(0.617) - 11, {s: 13.5, w: 800, c: D.INK, a: "left", halo: ha}); if (st.t > 0.1) D.T(ctx, "r = 5 µm", a.X(0.2), a.Y(1) + 15, {s: 14, w: 800, c: D.GREEN, a: "left", halo: ha}); if (st.t > 0.3) D.T(ctx, "r = 20 µm", a.X(2 / 3) - 7, a.B - 11, {s: 14, w: 800, c: D.RED, a: "right", halo: ha}); }
+      else { var PO = D.poser(ctx, [a.L, a.T - 8, a.R + 2, a.B]), p = cb(rs, D.BLUE, Math.min(st.t, tm)), X = a.X(td), F = [], i; ctx.save(); ctx.globalAlpha *= 0.28; cb(rs, D.BLUE, 1e9); ctx.restore(); for (i = 0; i <= 60; i++) F.push([a.X(tm * i / 60), a.Y(conc(0, Df.value * tm * i / 60 / (rs * rs)))]); PO.line(F, 3); PO.dot(p[0], p[1], 9); PO.line([[X, a.B], [X, a.Y(0.617)]], 3); if (n > 1){ ctx.save(); ctx.globalAlpha *= 0.7; cb(r.value, D.MUT, 1e9); ctx.restore(); F = []; for (i = 0; i <= 40; i++) F.push([a.X(tm * i / 40), a.Y(conc(0, Df.value * tm * i / 40 / (r.value * r.value)))]); PO.line(F, 2.5); }
+        D.line(ctx, [[X, a.B], [X, a.Y(0.617)]], D.BLUE, 1.4, [3, 3]); D.disc(ctx, X, a.Y(0.617), 4, D.BLUE); if (p[0] > a.L + 13) D.dot(ctx, p[0], p[1], D.BLUE, 6); PO.line([[a.L, a.Y(0.617)], [a.R, a.Y(0.617)]], 2); PO.put("r²/6D = " + ms(td), [[X + 11, a.Y(0.617) + 16], [X + 11, a.Y(0.617) + 28]], {s: 14, c: D.BLUE}); PO.put(t62, [[a.R - 4, a.Y(0.617) - 10, "right"], [a.R - 4, a.Y(0.617) + 12, "right"], [a.R - 4, a.Y(0.617) + 26, "right"], [a.R - 4, a.Y(0.32), "right"]], {s: 13.5, c: D.INK}); if (n > 1) PO.put(mob ? "1 cellule" : "une seule cellule", (function(){ var yc = a.Y(conc(0, Df.value * tm / (r.value * r.value))), C = []; [[-10, a.R - 4], [-14, a.R - 4], [-18, a.R - 4], [12, a.R - 4], [16, a.R - 4], [-22, a.R - 4], [-10, a.R - 30], [-16, a.R - 30], [-30, a.R - 4]].forEach(function(q){ C.push([q[1], Math.min(yc, a.B) + q[0], "right"]); }); C.push([X + 8, a.B - 13], [X + 8, a.B - 17], [X + 20, a.B - 17]); return C; })(), {s: 13, c: D.MUT}); } }
+    prep(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (drive(demo.t)){ demo.t = 0; prep(); } } render(dt); }).play();
   }
 });
+})();
 
 SFA.sim({
   id:"ub-c02-centrifugation", ch:"c02", tag:"Technique · fractionnement",

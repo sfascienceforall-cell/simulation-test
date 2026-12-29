@@ -234,70 +234,110 @@ SFA.sim({
   }
 });
 
+/* molécules (Å) produites par verif/geo5.py : x, y, z, rayon, groupe */
+var MOL5 = {"atp":[[-8.11,-0.63,0.47,1.65,"A"],[-7.09,0.3,0.29,1.75,"A"],[-7.36,1.6,0.56,1.65,"A"],[-6.37,2.51,0.4,1.75,"A"],[-5.1,2.3,-0.02,1.65,"A"],[-4.9,1.0,-0.29,1.75,"A"],[-5.81,-0.04,-0.17,1.75,"A"],[-5.23,-1.23,-0.55,1.65,"A"],[-4.0,-0.92,-0.89,1.75,"A"],[-3.75,0.41,-0.74,1.65,"A"],[-2.52,1.13,-0.99,1.75,"R"],[-1.57,0.26,-1.66,1.6,"R"],[-0.32,0.38,-0.96,1.75,"R"],[0.53,-0.87,-1.12,1.75,"R"],[1.83,-0.63,-0.6,1.6,"R"],[2.36,-1.55,0.6,1.95,"1"],[2.34,-3.02,0.32,1.6,"1"],[1.4,-1.12,1.8,1.6,"1"],[3.76,-0.93,1.03,1.6,"1"],[5.0,-0.84,0.06,1.95,"2"],[5.26,-1.99,-0.87,1.6,"2"],[4.81,0.56,-0.69,1.6,"2"],[6.23,-0.54,1.02,1.6,"2"],[7.71,-0.63,0.47,1.95,"3"],[8.79,-0.14,1.38,1.6,"3"],[7.9,-2.12,-0.07,1.6,"3"],[7.68,0.21,-0.9,1.6,"3"],[-0.71,0.68,0.48,1.75,"R"],[0.36,1.22,1.25,1.6,"R"],[-1.85,1.66,0.29,1.75,"R"],[-1.29,2.97,0.11,1.6,"R"]],"glu":[[-0.36,-1.43,0.36,1.65,"g"],[-0.84,-0.0,0.4,1.75,"g"],[-0.03,0.85,-0.58,1.75,"g"],[1.39,1.18,-0.1,1.75,"g"],[2.41,0.05,0.01,1.75,"g"],[1.95,-1.11,-0.24,1.6,"c"],[3.56,0.38,0.37,1.6,"c"],[-2.36,0.05,0.01,1.75,"g"],[-2.76,-1.08,-0.44,1.6,"g"],[-2.97,1.12,0.21,1.6,"g"]],"gln":[[-1.07,-1.86,0.14,1.65,"g"],[-1.12,-0.39,0.51,1.75,"g"],[0.13,0.31,-0.01,1.75,"g"],[1.39,-0.1,0.75,1.75,"g"],[2.62,0.22,-0.06,1.75,"g"],[3.27,-0.65,-0.63,1.6,"c"],[2.96,1.53,-0.13,1.65,"n"],[-2.43,0.22,-0.06,1.75,"g"],[-3.17,-0.73,-0.5,1.6,"g"],[-2.57,1.46,-0.01,1.6,"g"]]};
+/* refonte vague 7 (29/12/2026) : une enzyme dans le cytosol, molécules à la même échelle ; seule, la réaction n'avance pas ; avec l'ATP, elle passe, tant que la cellule garde beaucoup d'ATP pour peu d'ADP */
+(function(){
+var D = BIOX, RT = 8.314462618 * 310.15 / 1000, G0 = -30.5, LN = Math.LN10 * RT, CG = {A: "#4a72b5", R: "#8fa0b6", "1": "#efb04a", "2": "#e6952b", "3": "#dc7a12", g: "#4f9a62", c: "#357f4b", n: "#3a67c9", V: "#9366c2", W: "#ab9cc4"};
 SFA.sim({
   id:"ub-c05-couplage-atp", ch:"c05", tag:"Énergétique · ΔG",
   titre:"ATP et couplage : ΔG réel de l'hydrolyse et réactions défavorables",
-  resume:"ΔG = ΔG°′ + RT·ln Q : une bille qui doit monter une pente. Seule, la réaction défavorable retombe ; couplée à l'hydrolyse de l'ATP (bien plus que −30,5 kJ/mol dans la cellule), elle passe.",
-  but:"Règle [ATP], [ADP] et [Pi] (ou glisse le point du graphique) et le ΔG°′ de la réaction R → P. Sur le profil d'énergie, la bille du chemin couplé franchit l'obstacle si le ΔG total est négatif ; compare avec la réaction seule.",
-  aRetenir:"ΔG = ΔG°′ + RT·ln([ADP][Pi]/[ATP]) (concentrations en mol/L, 37 °C : RT = 2,58 kJ/mol). Dans la cellule, [ATP] ≫ [ADP] : ΔG ≈ −50 à −60 kJ/mol. Une réaction défavorable (ΔG°′ > 0) couplée à l'hydrolyse atteint [P]/[R] = exp[−(ΔG°′ + ΔG<sub>ATP</sub>)/RT], bien supérieur à exp(−ΔG°′/RT). Pont : chimie ch. 9 (ΔG, K).",
-  piege:"ΔG°′ (conditions standard) ≠ ΔG (conditions cellulaires). Une réaction est spontanée si ΔG < 0, pas si ΔG°′ < 0. L'ATP ne « contient » pas d'énergie dans une liaison : l'énergie vient du déplacement de l'équilibre.",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(600);
-    var at=k.slider("[ATP]",0.5,10,0.1,5,"mmol/L");
-    var ad=k.slider("[ADP]",0.01,5,0.01,0.5,"mmol/L");
-    var pi=k.slider("[Pi]",1,10,0.5,5,"mmol/L");
-    var g0=k.slider("ΔG°′ de la réaction défavorable R → P",0,60,0.5,20,"kJ/mol");
-    var ro=k.readouts(["ΔG de l'hydrolyse de l'ATP","ATP / ADP","ΔG couplé ([P]/[R] = 1)","log₁₀([P]/[R]) à l'équilibre : seul / couplé"]);
-    var nt=k.note("","");
-    var RT=8.314*310.15/1000, G0=-30.5, LN=Math.LN10*RT, t=0, ax=null, drag=false, ballC=0, ballU=0;
-    function dg(a,d,p){ return G0+RT*Math.log(d*1e-3*p*1e-3/(a*1e-3)); }
-    var df=B.defi(k,function(n){ if(n%2===0){ var X=[45,48,52,55][Math.floor(Math.random()*4)]; g0.set(X); return {id:0,X:X,txt:"ΔG°′ = +"+X+" kJ/mol : trouve le rapport ATP/ADP minimal qui rend le couplage spontané (ΔG entre −1 et 0)"}; }
-        g0.set(20); return {id:1,txt:"ΔG°′ = +20 kJ/mol : obtiens [P]/[R] ≥ 10⁶ à l'équilibre grâce au couplage"}; },
-      function(d){ var g=dg(at.value,ad.value,pi.value), tot=g0.value+g;
-        if(d.id===0) return {ok:g0.value===d.X&&tot<=0&&tot>=-1}; return {ok:g0.value===20&&-tot/LN>=6}; });
-    c.pointer(function(tp,p){ if(!ax) return; if(tp==="down") drag=ax.has(p,8);
-      if((tp==="down"||tp==="drag")&&drag){ var x=Math.max(-1,Math.min(3,ax.ix(p.x))), a=ad.value*Math.pow(10,x); if(a>10){ a=10; } if(a<0.5){ a=0.5; } at.set(Math.round(a*10)/10); if(ad.value*Math.pow(10,x)>10){ ad.set(Math.max(0.01,Math.round(10/Math.pow(10,x)*100)/100)); } k.redraw(); } if(tp==="up") drag=false; });
-    function atp(c2,x,y,n,s){ var ctx=c.ctx; B.ball(c,x,y,6*s,"#3c6fc4",{text:"A",size:7*s}); for(var i=0;i<n;i++) B.ball(c,x+(10+i*8)*s,y,4*s,P.amber); }
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.52), D=L.d, g=dg(at.value,ad.value,pi.value), tot=g0.value+g, u=-g0.value/LN, cp=-tot/LN;
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+44;
-      /* réservoir cellulaire : ATP, ADP, Pi */
-      var pw=Math.min(150,D.w*.32), px=D.x+10, py=top, ph=D.h-60;
-      S.draw.panel(c,px,py,pw,ph,{title:"cytosol"});
-      var nA=Math.max(1,Math.round(at.value/10*12)), nD=Math.max(0,Math.round(ad.value/5*8)), nP=Math.round(pi.value/10*8), row=0, s=Math.min(1,pw/150);
-      for(var i=0;i<nA;i++){ atp(c,px+12+(i%2)*(pw/2),py+30+Math.floor(i/2)*15,3,s*.9); } row=Math.ceil(nA/2);
-      for(var j=0;j<nD;j++){ atp(c,px+12+(j%2)*(pw/2),py+34+(row+Math.floor(j/2))*15,2,s*.9); } row+=Math.ceil(nD/2);
-      for(var q=0;q<nP;q++) B.ball(c,px+14+q*(pw-24)/Math.max(1,nP),py+40+row*15,4*s,"#e0a24a",{text:"P",size:5});
-      S.draw.text(c,"ATP/ADP = "+S.fmt(at.value/ad.value,at.value/ad.value<10?1:0),px+pw/2,py+ph-12,{size:10.5,color:P.ink});
-      /* profils d'énergie */
-      var ex0=px+pw+24, ex1=D.x+D.w-14, ey0=top+10, ey1=D.y+D.h-30, Gmin=-70, Gmax=70, Y=function(v){ return ey0+(Gmax-v)/(Gmax-Gmin)*(ey1-ey0); };
-      S.draw.line(c,ex0-6,ey0,ex0-6,ey1,"#a3adba",1.2); S.draw.text(c,"G (kJ/mol)",ex0-2,ey0-8,{size:9.5,color:P.grey,align:"left"});
-      [-60,-30,0,30,60].forEach(function(v){ S.draw.text(c,(v>0?"+":"")+v,ex0-10,Y(v),{size:8.5,color:P.grey,align:"right"}); S.draw.line(c,ex0-6,Y(v),ex1,Y(v),"#eef1f5",1); });
-      function path(dG,col,dash){ var pts=[], n=40; for(var i=0;i<=n;i++){ var u2=i/n, base=dG*(u2<.3?0:u2>.7?1:(u2-.3)/.4), bump=12*Math.exp(-Math.pow((u2-.5)/.12,2)); pts.push([ex0+u2*(ex1-ex0),Y(Math.max(Gmin,Math.min(Gmax,base+bump)))]); }
-        ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=3; ctx.setLineDash(dash||[]); ctx.beginPath(); pts.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); }); ctx.stroke(); ctx.restore(); return pts; }
-      var p1=path(g0.value,"#9aa6b6",[6,4]), p2=path(tot,tot<0?P.green:P.red);
-      /* billes : avancent si le ΔG du chemin est négatif, retombent sinon */
-      function roll(pts,dG,ph){ var cyc=(t*.35+ph)%1, uu=dG<0?cyc:(cyc<.5?cyc*1.1:(1-cyc)*1.1), i=Math.min(pts.length-1,Math.round(uu*(pts.length-1))); return pts[i]; }
-      var b1=roll(p1,g0.value,0), b2=roll(p2,tot,.4); B.ball(c,b1[0],b1[1]-7,6.5,"#9aa6b6"); B.ball(c,b2[0],b2[1]-7,7,tot<0?P.green:P.red);
-      S.draw.text(c,"R",ex0+8,Y(0)+12,{size:10,color:P.ink}); S.draw.text(c,"P seul",ex1-4,Y(Math.min(Gmax,g0.value))-10,{size:9.5,color:P.grey,align:"right",halo:true});
-      S.draw.text(c,"P + ADP + Pi",ex1-4,Y(Math.max(Gmin,Math.min(Gmax,tot)))+(tot<0?12:-10),{size:9.5,color:tot<0?P.green:P.red,align:"right",halo:true});
-      S.draw.label(c,"seule : ΔG = +"+S.fmt(g0.value,1),ex0+(ex1-ex0)*.5,ey1+12,{color:P.grey,size:9.5});
-      S.draw.label(c,"couplée : ΔG = "+(tot>0?"+":"")+S.fmt(tot,1),ex0+(ex1-ex0)*.5,ey0+4,{color:tot<0?P.green:P.red,size:10});
-      /* ΔG de l'hydrolyse en fonction de log(ATP/ADP) */
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:44,x0:-1,x1:3,y0:-75,y1:-20,stepX:1,stepY:10,xl:"log₁₀([ATP]/[ADP])",yl:"ΔG hydrolyse (kJ/mol)"});
-      S.draw.fn(c,ax,function(x){ return G0+RT*Math.log(pi.value*1e-3/Math.pow(10,x)); },P.acc,2.6);
-      S.draw.line(c,ax.L,ax.Y(G0),ax.R,ax.Y(G0),P.grey,1.2,[5,4]); S.draw.text(c,"ΔG°′ = −30,5",ax.L+6,ax.Y(G0)-8,{size:9.5,color:P.grey,align:"left",halo:true});
-      if(-g0.value>=-75&&-g0.value<=-20){ S.draw.line(c,ax.L,ax.Y(-g0.value),ax.R,ax.Y(-g0.value),P.red,1.2,[3,3]); S.draw.text(c,"− ΔG°′(R→P) : seuil du couplage",ax.R-4,ax.Y(-g0.value)+10,{size:9.5,color:P.red,align:"right",halo:true}); }
-      var lx=Math.log10(at.value/ad.value); S.draw.dot(c,ax.cx(lx),ax.cy(g),8,P.red);
-      var d=df.banner(c,13);
-      ro.set(0,S.fmt(g,1)+" kJ/mol"); ro.set(1,S.fmt(at.value/ad.value,1)); ro.set(2,(tot>0?"+":"")+S.fmt(tot,1)+" kJ/mol"); ro.set(3,S.fmt(u,2)+" / "+S.fmt(cp,2));
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+"Point du graphique : ΔG réel de l'hydrolyse à [Pi] = "+S.fmt(pi.value,1)+" mmol/L ; le couplage est spontané (à [P]/[R] = 1) quand il passe sous la ligne rouge. Modèle : R + ATP + H₂O → P + ADP + Pi ; ΔG°′ = −30,5 kJ/mol à pH 7 avec Mg²⁺ ; seul l'équilibre thermodynamique est calculé (rien sur la vitesse).",d&&d.ok?"ok":"ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+  resume:"Une enzyme fabrique de la glutamine : seule, la réaction a ΔG > 0 et n'avance pas ; couplée à l'ATP (−50 kJ/mol dans la cellule, bien plus que −30,5), elle passe. Si le rapport ATP/ADP s'effondre, elle s'arrête.",
+  but:"Regarde l'enzyme avec puis sans ATP. Fais glisser le point du graphique pour changer le rapport ATP/ADP de la cellule, clique l'enzyme pour la voir de près, règle [Pi] et le ΔG°′ de la réaction réactif → produit : à partir de quel rapport le couplage ne suffit-il plus ?",
+  aRetenir:"ΔG = ΔG°′ + RT·ln([ADP][Pi]/[ATP]) (concentrations en mol/L, 37 °C : RT = 2,58 kJ/mol). Dans la cellule, [ATP] ≫ [ADP] : ΔG ≈ −50 à −60 kJ/mol. Une réaction défavorable (ΔG°′ > 0) couplée à l'hydrolyse atteint [produit]/[réactif] = exp[−(ΔG°′ + ΔG<sub>ATP</sub>)/RT], bien supérieur à exp(−ΔG°′/RT). Pont : chimie ch. 9 (ΔG, K).",
+  piege:"ΔG°′ (conditions standard) ≠ ΔG (conditions cellulaires). Une réaction est spontanée si ΔG < 0, pas si ΔG°′ < 0. L'ATP ne « contient » pas d'énergie dans une liaison : l'énergie vient de l'écart à l'équilibre, que la cellule entretient.",
+  build:function(k, S){
+    var c = k.canvas(620, {studio:true}), V = D.view(c, 620), tick = D.clock(), GE = {}, MEM = {}, st = {T: 0, ph: 0, ty: "seul", zf: 0, zg: 0, na: 10, nd: 1, np: 10, drag: 0, goal: null, vs: 1, va: 1, vc: 1};
+    var cp = k.toggle("Coupler à l'hydrolyse de l'ATP", true, stop);
+    var at = k.slider("[ATP]", 0.5, 10, 0.1, 5, "mmol/L", regle), ad = k.slider("[ADP]", 0.01, 5, 0.01, 0.5, "mmol/L", regle), pi = k.slider("[Pi]", 1, 10, 0.5, 5, "mmol/L", regle);
+    var g0 = k.slider("ΔG°′ de la réaction seule (réactif → produit)", 0, 60, 0.1, 14.2, "kJ/mol", regle);
+    k.button("Défi : le rapport minimal", function(){ stop(); st.goal = [45, 48, 52, 55][Math.floor(Math.random() * 4)]; g0.set(st.goal); cp.set(true); pi.set(5); at.set(5); ad.set(0.5); }, true);
+    var demo = D.demo(k, prep), ro = k.readouts(["ΔG de l'hydrolyse de l'ATP", "ATP / ADP", "ΔG de la réaction couplée", "log₁₀([produit]/[réactif]) à l'équilibre : seule / couplée"]), nt = D.note(k);
+    function regle(){ var d = demo.on; stop(); if (d) cp.set(true); }
+    function stop(){ if (demo.on){ demo.stop(); st.vs = st.va = st.vc = 1; } st.drag = 0; if (st.goal !== null && Math.abs(g0.value - st.goal) > 0.04) st.goal = null; }
+    function dg(){ return G0 + RT * Math.log(ad.value * 1e-3 * pi.value * 1e-3 / (at.value * 1e-3)); }
+    function sg(v){ return (v > 0.0499 ? "+" : "") + D.fx(v, 1); }
+    function sg0(){ return (g0.value > 0 ? "+" : "") + D.tr(g0.value, 1); }
+    function prep(){ cp.set(false); at.set(5); ad.set(0.5); pi.set(5); g0.set(14.2); st.goal = null; st.ph = 0; st.ty = "seul"; st.na = 10; st.nd = 1; st.np = 10; drive(0, 0); }
+    /* ---- démo ---- */
+    var T1 = 1.8, T2 = 6.2, T3 = 10.2, T4 = 13.4, TM = 15.9, T5 = 18.4, T6 = 22.4, TN = T6 + 1.75, T7 = 26.4, TR = T7 + 1.38, TF = 30.6, CY = [[T2, 4.9, "oui"], [11.1, 3.7, "oui"], [14.8, 3.55, "oui"], [19.3, 3.1, "oui"], [T6, 4, "non"], [T7, 4.2, "oui"]];
+    function ratio(v){ var a = Math.pow(10, v), A = 5.5 * a / (1 + a); at.set(Math.round(A * 10) / 10); ad.set(Math.round((5.5 - Math.round(A * 10) / 10) * 100) / 100); }
+    function drive(t){ st.vs = D.e(t, T1, T1 + 0.8); st.va = D.e(t, T3 - 1.5, T3); st.zg = 0; st.zf = D.e(t, T2 + 0.1, T2 + 1) - D.e(t, T3, T3 + 0.8) + 0.62 * (D.e(t, TN - 0.1, TN + 0.7) - D.e(t, TF - 0.8, TF - 0.1)); st.vc = D.e(t, T4 + 0.3, T4 + 2); cp.set(t >= T2);
+      g0.set(Math.round(D.lerp(14.2, 45, D.e(t, T5 + 0.05, T5 + 0.75)) * 10) / 10); ratio(1 - 2 * D.e(t, T6 + 0.2, T6 + 1.9) + 2 * D.e(t, T7 + 0.1, T7 + 1.5));
+      if (t < T2){ st.ph = (t + 0.45) / 3.325 % 1; st.ty = "seul"; } else { var C = D.at(t, CY); st.ph = Math.min(0.9999, (t - C[0]) / C[1]); st.ty = C[2]; }
+      return t > TF; }
+    D.ptr(c, V, function(ty, p){ var on = D.inBox(GE.plot, p, 6); var oe = D.inBox(st.zg ? GE.sc : GE.enz, p); if (ty === "move"){ c.cv.style.cursor = on ? "ew-resize" : oe ? (st.zg ? "zoom-out" : "zoom-in") : "default"; return; } if (ty === "down" && on){ regle(); st.drag = 1; } else if (ty === "down" && oe){ regle(); st.zg = st.zg ? 0 : 1; }
+      if (st.drag && ty !== "up"){ var x = D.clamp(GE.ax.ix(p.x), -1, 3), s = D.clamp(at.value + ad.value, 0.6, 10), a = Math.pow(10, x), A = D.clamp(s * a / (1 + a), 0.5, 10), B = D.clamp(A / a, 0.01, 5); A = D.clamp(B * a, 0.5, 10); at.set(Math.round(A * 10) / 10); ad.set(Math.max(0.01, Math.round(at.value / a * 100) / 100)); if (st.goal !== null && Math.abs(g0.value - st.goal) > 0.04) st.goal = null; }
+      if (ty === "up") st.drag = 0; });
+    /* ---- molécules en volume : images préparées, tournées dans le plan ---- */
+    function mol(ctx, nm, x, y, e, an, al, tour){ var L = nm === "adp" ? MOL5.atp.filter(function(a){ return a[4] !== "3"; }).map(function(a){ return a[4] === "A" ? [a[0], a[1], a[2], a[3], "V"] : a[4] === "R" ? [a[0], a[1], a[2], a[3], "W"] : a; }) : nm === "pi" ? MOL5.atp.filter(function(a){ return a[4] === "3"; }) : nm === "nh4" ? [[0, 0, 0, 1.9, "n"]] : MOL5[nm], cx = nm === "pi" ? ctr(L) : [0, 0, 0], q = Math.round((tour || 0) * 8) % 8, r = nm === "pi" || nm === "nh4" ? 4 : nm === "glu" || nm === "gln" ? 8 : 14, w = 2 * r * e + 4; if (al <= 0.01) return; ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(an);
+      var im = D.surf(ctx, nm + q + "e" + Math.round(e * 10), L.map(function(a){ var v = D.rx([a[0] - cx[0], a[1] - cx[1], a[2] - cx[2]], q * Math.PI / 4); return [v[0] * e, v[1] * e, v[2] * e, a[3] * e, CG[a[4]]]; }), w, w, {edge: 3.4 * e / 2.6, prof: 20, sc: QS}); ctx.drawImage(im, -w / 2, -w / 2, w, w); ctx.restore(); }
+    function ctr(L){ var s = [0, 0, 0]; L.forEach(function(a){ s[0] += a[0] / L.length; s[1] += a[1] / L.length; s[2] += a[2] / L.length; }); return s; }
+    /* enzyme : réunion de billes de la taille d'un acide aminé, avec une poche ; le volet se referme sur les substrats */
+    var QS = 2, ENZ = null, VOL = null; function enzyme(){ if (ENZ) return; var h = D.rng(4242), i, a, b, r, col = ["#b7c8dc", "#adc0d8", "#c1cfe0", "#b2c4d8"]; ENZ = []; VOL = [];
+      for (i = 0; i < 520; i++){ a = h() * 6.2832; b = Math.acos(2 * h() - 1); r = 0.72 + 0.28 * Math.cbrt(h()); var x = 29 * r * Math.sin(b) * Math.cos(a), y = 25 * r * Math.sin(b) * Math.sin(a) + 1.5, z = 19 * r * Math.cos(b) - 6; if (Math.pow((x - 1) / 20, 2) + Math.pow((y - 2) / 9.5, 2) < 1 && z > -10) continue; ENZ.push([x, y, z, 3.4 + 0.9 * h(), col[i % 4]]); }
+      for (i = 0; i < 60; i++) ENZ.push([1 + (h() - 0.5) * 42, 2 + (h() - 0.5) * 20, -17 - 3 * h(), 3.8, "#8ea3c0"]);
+      for (i = 0; i < 130; i++){ a = h() * 6.2832; b = Math.acos(2 * h() - 1); r = Math.cbrt(h()); VOL.push([21 * r * Math.sin(b) * Math.cos(a) + 1, 7.5 * r * Math.sin(b) * Math.sin(a) - 14, 8 * r * Math.cos(b) + 14, 3.3 + 0.8 * h(), i % 2 ? "#97b0d0" : "#8ca7ca"]); } }
+    function bloc(ctx, nm, L, x, y, e, al){ var w = 72 * e, h = 64 * e; ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; ctx.drawImage(D.surf(ctx, nm + Math.round(e * 10), L.map(function(b){ return [b[0] * e, b[1] * e, b[2] * e, b[3] * e, b[4]]; }), w, h, {edge: 2.2 * e, prof: 26 * e, sc: QS}), x - w / 2, y - h / 2, w, h); ctx.restore(); }
+    /* places du cytosol : chacune la plus loin possible des précédentes, hors de l'enzyme */
+    var PL = {}; function places(w, h, ex, ey, rx, ry){ var ke = [w, h].map(Math.round).join(); if (PL[ke]) return PL[ke]; var r = D.rng(99), P = [], i, j, q, d, b, bd; for (i = 0; i < 62; i++){ b = null; bd = -1; for (j = 0; j < 70; j++){ q = [30 + r() * (w - 60), 18 + r() * (h - 36)]; if (Math.pow((q[0] - ex) / (rx + 24), 2) + Math.pow((q[1] - ey) / (ry + 14), 2) < 1) continue; d = Math.min(Math.min(q[0], w - q[0]) * 0.9, 1e9); P.forEach(function(p){ d = Math.min(d, Math.hypot((q[0] - p[0]) * 0.5, q[1] - p[1])); }); if (d > bd){ bd = d; b = q; } } P.push([b[0], b[1], r(), r(), r()]); } return (PL[ke] = P); }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), t = demo.on ? demo.t : -1, g = dg(), tot = g0.value + g, on = cp.value, ra = at.value / ad.value, vrai = Math.abs(g0.value - 14.2) < 0.04, i, big, sm, chip = null, ha = D.halo(ctx), LG = Math.log10(ra);
+      if (!demo.on){ st.ph += dt / (on ? 4 : 3.3); var but = !on ? "seul" : tot < -0.05 ? "oui" : "non"; if (st.ph >= 1){ st.ph = st.ph % 1; st.ty = but; } if (st.ty !== but){ if (st.ty === "seul" || but === "seul" || st.ph > 0.29) st.ph = 0; st.ty = but; } st.zf += D.clamp((st.zg || 0) - st.zf, -dt / 0.6, dt / 0.6); }   /* un réglage change le sort de la réaction : l'enzyme repart tout de suite à zéro */
+      /* ---- bandeau ---- */
+      var eq0 = Math.abs(tot) < 0.05;
+      if (demo.on){ var H = D.at(t, [[0, "Fabriquer de la glutamine", ["glutamate + NH_{4}^{+} : la réaction avance-t-elle seule ?", "glutamate + NH_{4}^{+} : avance-t-elle seule ?"]], [T1, "Seule : ΔG = +14,2 kJ/mol", ["ΔG > 0 : elle n'avance pas dans ce sens"], "R"], [T2, "La même, couplée à l'ATP", ["un phosphate passe de l'ATP au glutamate"]], [T3, "ΔG = −35,9 kJ/mol", ["+14,2 − 50,1 = −35,9 : elle avance"], "G"], [T4, "Pourquoi −50,1 et pas −30,5 ?", ["−30,5 : conditions standard, chaque soluté à 1 mol/L", "−30,5 : conditions standard"]], [TM, "10 ATP pour 1 ADP : −50,1", ["la cellule reste loin de l'équilibre"], "O"], [T5, "Une réaction plus coûteuse", ["ΔG°′ = +45 kJ/mol : l'ATP suffit-il encore ?"]], [T5 + 2, "ΔG = −5,1 : ça passe encore", ["+45 − 50,1 = −5,1 kJ/mol"], "G"], [T6, "L'ATP s'épuise…", ["presque tout l'ATP devient de l'ADP"]], [TN, "ΔG = +6,8 : elle s'arrête", ["ATP/ADP = 0,1 : l'ATP ne donne plus que −38,2", "ATP/ADP = 0,1 : plus assez d'énergie"], "R"], [T7, "On recharge l'ATP…", ["les mitochondries refont l'ATP à partir de l'ADP", "les mitochondries refont l'ATP"]], [TR, "ATP/ADP = 10 : elle repart", ["c'est ce rapport (et Pi) qui décide, pas l'ATP seul", "ce rapport (et Pi) décide, pas l'ATP seul"], "G"]]);
+        big = [[H[1], H[3] === "G" ? D.GREEN : H[3] === "R" ? D.RED : H[3] === "O" ? D.OTX : D.INK]]; sm = H[2]; }
+      else if (st.goal !== null && on){ var ok = tot <= 0 && tot >= -1; big = ok ? [["Réussi : ATP/ADP = " + D.sg(ra, 2), D.GREEN]] : [["Trouve le rapport minimal", D.OTX]]; sm = ok ? [eq0 ? "ΔG = 0 : à l'équilibre" : "ΔG = " + sg(tot) + " kJ/mol : juste assez pour avancer"] : [(tot > 0 ? "ΔG = " + sg(tot) + " : pas assez, " : "ΔG = " + sg(tot) + " : plus qu'il ne faut, ") + "vise entre −1 et 0", "ΔG = " + sg(tot) + ", vise entre −1 et 0"]; chip = {t: "défi", c: ok ? D.GREEN : D.OTX}; }
+      else if (!on){ big = [["Seule : ΔG = " + sg0() + " kJ/mol", g0.value > 0 ? D.RED : D.INK]]; sm = [g0.value > 0 ? "ΔG > 0 : elle n'avance pas dans ce sens" : "ΔG = 0 : à l'équilibre"]; }
+      else { big = [["ΔG = " + sg(tot) + " kJ/mol", eq0 ? D.INK : tot < 0 ? D.GREEN : D.RED]]; sm = [sg0() + " " + (g < 0 ? "− " : "+ ") + D.fx(Math.abs(g), 1) + " = " + sg(tot) + (eq0 ? " : à l'équilibre" : tot < 0 ? " : la réaction couplée avance" : " : l'ATP ne suffit pas"), eq0 ? "à l'équilibre" : tot < 0 ? "la réaction couplée avance" : "l'ATP ne suffit pas"]; }
+      D.head(ctx, W, big, sm, chip);
+      /* ---- cytosol ---- */
+      var X0 = 10, w = W - 20, Y1 = 90, H1 = 282, Y2 = 380, H2 = 230, e = D.clamp((w - 20) / 122, 2.5, 3.72), ex = X0 + w / 2, ey = Y1 + (H1 - 34) / 2 + 4; GE.sc = [X0, Y1, X0 + w, Y1 + H1]; D.card(ctx, X0, Y1, w, H1); D.card(ctx, X0, Y2, w, H2); enzyme();
+      var hc = H1 - 36, P = places(w, hc, w / 2, ey - Y1, 29 * e, 25 * e), f = 1 - Math.exp(-dt / 0.12), nA = at.value / 0.5, nD = ad.value / 0.5, nP = pi.value / 0.5; st.na += (nA - st.na) * (demo.on ? 1 : f); st.nd += (nD - st.nd) * (demo.on ? 1 : f); st.np += (nP - st.np) * (demo.on ? 1 : f);
+      D.clip(ctx, X0 + 1, Y1 + 1, w - 2, H1 - 2, 12, function(){ D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, Y1, 0, Y1 + H1, dk ? [[0, "#17273f"], [1, "#122036"]] : [[0, "#f4f7fb"], [1, "#e9eff6"]]); ctx.fillRect(X0, Y1, w, H1); var zf = D.ease(st.zf), Z = 1 + (mob ? 0.8 : 0.72) * zf, fx = ex + 1 * e, fy = ey + 1 * e, LP = GE.L || []; QS = Math.min(3, Math.max(1.5, Math.round(ctx.getTransform().a * 3.4) / 2)); ctx.save(); ctx.translate(fx, D.lerp(fy, Y1 + hc / 2, zf)); ctx.scale(Z, Z); ctx.translate(-fx, -fy); function ZX(x){ return fx + (x - fx) * Z; } function ZY(y){ return D.lerp(fy, Y1 + hc / 2, zf) + (y - fy) * Z; }
+        P.forEach(function(q, i){ /* rangs pairs : adénylates (ATP puis ADP) ; impairs : Pi */ var j = i >> 1, ad2 = i % 2 === 0, rA = Math.round(st.na), rD = Math.round(st.nd), rP = Math.round(st.np), nm = null; if (ad2){ if (j < rA) nm = "atp"; else if (j < rA + rD) nm = "adp"; } else if (j < rP) nm = "pi"; if (!nm) return; var s = 0.72 + 0.2 * q[2], T = st.T; var mx = X0 + q[0] + 7 * Math.sin(T * (0.7 + 0.5 * q[3]) + i), my = Y1 + q[1] + 6 * Math.cos(T * (0.6 + 0.5 * q[4]) + i * 2), pr = 1; LP.forEach(function(l){ if (l[4] > 0.05) pr = Math.min(pr, 1 - l[4] * D.clamp(1.5 - Math.hypot((ZX(mx) - l[1]) / (l[5] / 2 + 26), (ZY(my) - l[2]) / 26), 0, 1)); }); mol(ctx, nm, mx, my, e * (mob ? 0.74 : 0.76) * s, (q[3] - 0.5) * 1.1 + 0.25 * Math.sin(T * 0.5 + i) + (q[4] > 0.5 ? Math.PI : 0), (dk ? 0.85 : 0.8) * (1 - 0.6 * zf) * pr, q[2]); });
+        /* cycle de l'enzyme */
+        var u = st.ph, ty = st.ty, cl = 0, X = function(v){ return ex + v * e; }, Y = function(v){ return ey + v * e; }, go = function(a, b, u0, u1){ var z = D.e(u, u0, u1); return [D.lerp(a[0], b[0], z), D.lerp(a[1], b[1], z)]; }, far = w / 2 / e + 14;
+        ctx.save(); ctx.globalAlpha *= 0.35; D.disc(ctx, ex, ey, 0, "#000"); ctx.restore(); bloc(ctx, "enz", ENZ, ex, ey, e);
+        var L = []; function pose(nm, p, an, al, lab, c0, dy){ if (al <= 0.01) return; mol(ctx, nm, X(p[0]), Y(p[1]), e, an, al, 0.12); if (lab){ var lx = ZX(X(p[0])), ly = ZY(Y(p[1])) + (dy > 0 ? 1 : -1) * (5.5 * e * Z + 14), yc = D.clamp(ly, Y1 + 14, Y1 + H1 - 46); L.push([lab, lx, yc, c0, al * D.u(Math.min(lx - X0, X0 + w - lx), 2, 16) * (1 - D.u(Math.abs(ly - yc), 4, 16)), D.tw(ctx, lab, mob ? 14 : 15, 800)]); } }
+        var nR = vrai ? "glutamate" : "réactif", nQ = vrai ? "glutamine" : "produit", nX = vrai ? "glutamyl-phosphate" : "réactif + phosphate", fin = Math.min(1, (1 - u) / 0.08), deb = Math.min(1, u / 0.08), SR = [-far, 9], DR = [-8, 3], SA = [far + 4, -4], DA = [11.5, 1.5], p, q;
+        if (ty === "seul"){ p = u < 0.5 ? go(SR, DR, 0, 0.26) : go(DR, [-far, 16], 0.68, 0.98); q = u < 0.5 ? go([-far, -16], [3, 1.5], 0.04, 0.32) : go([3, 1.5], [-far * 0.7, -26], 0.66, 0.96); cl = D.e(u, 0.32, 0.42) - D.e(u, 0.58, 0.68); pose("glu", p, 0.12, deb * fin, nR, "#2c7a45", 9); if (vrai) pose("nh4", q, 0, deb * fin, "NH_{4}^{+}", "#2f5fc0", -6); }
+        else { var oui = ty === "oui", tr = oui ? D.e(u, 0.3, 0.38) : 0, prod = oui && u > 0.67; cl = D.e(u, 0.22, 0.29) - D.e(u, oui ? 0.41 : 0.55, oui ? 0.5 : 0.65);
+          p = u < 0.4 ? go(SR, DR, 0, 0.2) : oui ? go(DR, [-far, 17], 0.77, 0.98) : go(DR, [-far, 16], 0.66, 0.96); pose(prod ? "gln" : "glu", p, 0.12, deb * fin, prod ? nQ : tr > 0.98 ? nX : nR, "", 9);
+          q = u < 0.4 ? go(SA, DA, 0.02, 0.2) : oui ? go(DA, [far + 6, 20], 0.5, 0.76) : go(DA, [far + 6, -10], 0.66, 0.96); pose(tr < 0.02 ? "atp" : "adp", q, Math.PI + 0.06, deb * (oui ? 1 - D.u(u, 0.7, 0.76) : fin), tr < 0.02 ? "ATP" : "ADP", "", -9);
+          if (tr >= 0.02){ var a0 = [q[0] - 9.4, q[1] - 0.6], a1 = [p[0] + 6.2, p[1] - 1.5], z = u < 0.45 ? [D.lerp(DA[0] - 9.4, a1[0], tr), D.lerp(DA[1] - 0.6, a1[1], tr)] : a1; if (u > 0.66) z = [D.lerp(DR[0] + 6.2, 13, D.e(u, 0.66, 0.9)), D.lerp(DR[1] - 1.5, -31, D.e(u, 0.66, 0.9))]; if (tr < 0.97) D.glow(ctx, X(z[0]), Y(z[1]), 8 * e, "#f6b23c", 0.85); pose("pi", z, 0, 1 - D.u(u, 0.9, 0.97), u > 0.67 ? "Pi" : null, "", -6); }
+          if (oui && vrai) pose("nh4", go([-far, -16], [-8.5, -3.2], 0.4, 0.62), 0, D.u(u, 0.4, 0.44) * (1 - D.u(u, 0.64, 0.68)), u < 0.625 ? "NH_{4}^{+}" : null, "", -6); }
+        bloc(ctx, "vol", VOL, ex, ey + cl * 6.5 * e, e, (1 - 0.65 * zf) * (1 - 0.4 * cl * (1 - zf))); ctx.restore(); GE.L = L; GE.enz = [ex - 30 * e, ey - 26 * e, ex + 30 * e, ey + 26 * e]; }); });
+      /* textes du cytosol */
+      GE.L.forEach(function(q){ ctx.save(); ctx.globalAlpha *= q[4]; var tw = D.tw(ctx, q[0], mob ? 14 : 15, 800); D.T(ctx, q[0], D.clamp(q[1], 20 + tw / 2, W - 20 - tw / 2), D.clamp(q[2], Y1 + 14, Y1 + H1 - 46), {s: mob ? 14 : 15, w: 800, c: D.INK, halo: ha, hw: 5}); ctx.restore(); });
+      var yl = Y1 + H1 - 17, cs = [["atp", "ATP " + D.tr(at.value, 1), "ATP"], ["adp", "ADP " + D.tr(ad.value, 2), "ADP"], ["pi", "Pi " + D.tr(pi.value, 1), "Pi"]], ls = mob ? 13.5 : 14.5, xx; D.raw(ctx, function(){ ctx.fillStyle = dk ? D.N.card : "#ffffff"; ctx.fillRect(X0 + 1, Y1 + H1 - 35, w - 2, 28); D.rr(ctx, X0 + 1, Y1 + H1 - 35, w - 2, 34, 0); ctx.save(); D.rr(ctx, X0 + 1, Y1 + 1, w - 2, H1 - 2, 12); ctx.clip(); ctx.fillRect(X0 + 1, Y1 + H1 - 35, w - 2, 34); ctx.restore(); });
+      var we = [27, 23, 13].map(function(v){ return v * (mob ? 1.05 : 1.35); }), tt = cs.map(function(q){ return D.tw(ctx, q[1], ls, 800); }), un = "mmol/L", wu = D.tw(ctx, un, ls, 700), ga0 = 0; while (ls > 12.3 && w - 28 - we[0] - we[1] - we[2] - tt[0] - tt[1] - tt[2] - wu < 30){ ls -= 0.2; tt = cs.map(function(q){ return D.tw(ctx, q[1], ls, 800); }); wu = D.tw(ctx, un, ls, 700); } var lib = w - 28 - we[0] - we[1] - we[2] - tt[0] - tt[1] - tt[2] - wu, ga = D.clamp((lib - 18) / 3, 3, 22); xx = 24; cs.forEach(function(q, i){ D.raw(ctx, function(){ mol(ctx, q[0], xx + we[i] / 2, yl, mob ? 1.2 : 1.42, 0, 1, 0.12); }); xx += we[i] + 6; D.T(ctx, q[1], xx, yl, {s: ls, w: 800, a: "left"}); xx += tt[i] + ga; }); D.T(ctx, un, W - 24, yl, {s: ls, w: 700, a: "right", c: D.MUT});
+      /* ---- graphique : ΔG selon ATP/ADP ---- */
+      var y1 = 68, y0 = -68, a = D.plot(ctx, {L: 62, R: W - 26, T: Y2 + 42, B: Y2 + H2 - 28, x0: -1.15, x1: 3.05, y0: y0, y1: y1, xt: [[-1, "0,1"], [0, "1"], [1, "10"], [2, mob ? null : "100"], [3, null]], yt: [[-60, "−60"], [-30, "−30"], [0, "0"], [30, "+30"], [60, "+60"]]}), PO = D.poser(ctx, [a.L, a.T - 2, a.R, a.B]); GE.ax = a; GE.plot = [a.L, a.T, a.R, a.B];
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(62,207,154,.10)" : "rgba(15,122,92,.07)"; ctx.fillRect(a.L, a.Y(0), a.R - a.L, a.B - a.Y(0)); ctx.fillStyle = dk ? "rgba(255,122,122,.09)" : "rgba(200,55,45,.055)"; ctx.fillRect(a.L, a.T, a.R - a.L, a.Y(0) - a.T); D.line(ctx, [[a.L, a.Y(0)], [a.R, a.Y(0)]], dk ? "#b8c4d6" : "#33415a", 1.8); });
+      var fg = D.pick(ctx, ["ΔG_{ATP} = −30,5 + 2,58 × ln([ADP][Pi]/[ATP]) = " + D.fx(g, 1), "ΔG_{ATP} = " + D.fx(g, 1) + " kJ/mol"], 14, 800, W - 48 - 0), mt = demo.on && t < T3, mq = demo.on && t >= T5 + 0.05 && t < T5 + 2; D.T(ctx, mt ? "ΔG (kJ/mol)" : fg, 24, Y2 + 18, {s: 14, w: 800, a: "left", c: mt ? D.INK : D.OTX}); D.T(ctx, "ATP/ADP", a.R, a.B + 12, {s: 13.5, w: 800, a: "right"}); if (!mt && !mob) D.T(ctx, "kJ/mol", W - 24, Y2 + 18, {s: 13, w: 700, c: D.MUT, a: "right"});
+      function cvx(l){ return g0.value + G0 + RT * Math.log(pi.value * 1e-3 / Math.pow(10, l)); }
+      if (st.vs > 0){ D.line(ctx, [[a.L, a.Y(g0.value)], [D.lerp(a.L, a.R, st.vs), a.Y(g0.value)]], D.RED, 2.4, [7, 5]); PO.line([[a.L, a.Y(g0.value)], [a.R, a.Y(g0.value)]], 3); }
+      PO.line([[a.L, a.Y(0)], [a.R, a.Y(0)]], 2);
+      if (on && st.vc > 0){ var CV = []; for (i = 0; i <= 60; i++){ var l = -1 + 4 * i / 60 * st.vc, v = cvx(l); if (v >= y0 && v <= y1) CV.push([a.X(l), a.Y(v)]); } if (CV.length > 1){ D.line(ctx, CV, D.BLUE, 2.8); PO.line(CV, 4); } }
+      var X = a.X(D.clamp(LG, -1, 3)), Yt = a.Y(D.clamp(tot, y0, y1)), Ys = a.Y(g0.value); PO.dot(X, Yt, 11);
+      if (on && st.va > 0){ var Ye = D.lerp(Ys, Yt, st.va); if (Math.abs(Ye - Ys) > 12) D.raw(ctx, function(){ fleche(ctx, X, Ys, X, Ye + (Ye > Ys ? -7 : 7), D.nt(ctx, "#d07a12"), 4); }); PO.line([[X, Ys], [X, Yt]], 7); }
+      if (st.vs >= 1) PO.put("seule : " + sg0(), [[a.R - 8, Ys - 12, "right"], [a.L + 8, Ys - 12], [a.R - 8, Ys + 13, "right"], [a.L + 8, Ys + 13], [a.X(2), Ys - 12]], {s: 14, c: D.RED});
+      if (on && st.va >= 1){ D.dot(ctx, X, Yt, mq ? D.OTX : tot < 0 ? D.GREEN : D.RED, 7.5);  var ym = (Ys + Yt) / 2, CA = [], CT = [], Y00 = a.Y(0); [0, -8, 8, -16, 16, -24, 24, -32, 32, 40, -40].forEach(function(d){ CA.push([X + 12, ym + d], [X - 12, ym + d, "right"]); }); CA.push([X + 64, ym - 4], [X - 64, ym - 4, "right"], [X + 70, ym - 18], [X + 70, ym + 12]);
+        (tot > 0 ? [-13, -20, -28, -36, 0] : [13, 20, 27, 34, 42, 0, -14, -24, -36]).forEach(function(d){ var y = Yt + d; y = tot > 0 ? Math.min(y, Y00 - 11) : Math.max(y, Y00 + 12); CT.push([X + 14, y], [X - 14, y, "right"]); }); PO.put(mq ? "?" : sg(tot), CT, {s: 16, c: mq ? D.OTX : tot < 0 ? D.GREEN : D.RED, mem: MEM, key: tot > 0 ? "tp" : "tn"}); PO.put("ATP : " + D.fx(g, 1), CA, {s: 14, c: D.OTX, mem: MEM, key: "a"}); }
+      else if (!on && st.vs >= 1 && !demo.on) D.dot(ctx, X, Ys, D.RED, 7);
+      PO.put("ΔG < 0 : elle avance", [[a.L + 8, a.B - 11], [a.R - 8, a.B - 11, "right"], [a.R - 8, a.Y(0) + 14, "right"], [a.L + 8, a.Y(0) + 14]], {s: 13, c: D.GREEN, seul: 1}); PO.put("ΔG > 0 : n'avance pas", [[a.L + 8, a.T + 10], [a.R - 8, a.T + 10, "right"], [a.R - 8, a.Y(0) - 13, "right"]], {s: 13, c: D.RED, seul: 1});
+      V.end();
+      ro.set(0, mt ? "?" : D.fx(g, 1) + " kJ/mol"); ro.set(1, D.sg(ra, 3)); ro.set(2, mt || mq ? "?" : sg(tot) + " kJ/mol"); ro.set(3, D.fx(-g0.value / LN, 2) + " / " + (mt || mq ? "?" : D.fx(-tot / LN, 2)));
+      nt("Une molécule dessinée dans le cytosol pour 0,5 mmol/L ; molécules et enzyme à la même échelle. " + (vrai ? "Enzyme : une sous-unité de la glutamine synthétase (glutamate + NH<sub>4</sub><sup>+</sup> + ATP → glutamine + ADP + Pi ; ΔG°′ de l'étape seule : +14,2 kJ/mol ; mécanisme simplifié). " : "Réactif et produit : réaction quelconque, dessinée comme glutamate → glutamine. ") + "ΔG calculé à [produit]/[réactif] = 1" + (vrai ? " et NH<sub>4</sub><sup>+</sup> à 1 mol/L" : "") + ", à 37 °C ; ΔG°′ de l'hydrolyse : −30,5 kJ/mol à pH 7 avec Mg<sup>2+</sup>. Le calcul dit le sens possible, rien sur la vitesse. [Pi] est gardé constant dans la démo. L'ATP consommé est refait en permanence, surtout par les mitochondries.", ""); }
+    D.glow = D.glow || function(ctx, x, y, r, col, al){ ctx.save(); ctx.globalAlpha *= al; ctx.fillStyle = D.rad(ctx, x, y, 0, r, [[0, col], [1, D.rgba(col, 0)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); };
+    function fleche(ctx, x0, y0, x1, y1, col, w){ var a = Math.atan2(y1 - y0, x1 - x0), h = 11; D.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - 0.5) * h * 1.15, y1 - Math.sin(a - 0.5) * h * 1.15); ctx.lineTo(x1 - Math.cos(a + 0.5) * h * 1.15, y1 - Math.sin(a + 0.5) * h * 1.15); ctx.closePath(); ctx.fill(); }
+    prep(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (drive(demo.t)){ demo.t = 0; prep(); } } render(dt); }).play();
   }
 });
+})();
 
 SFA.sim({
   id:"ub-c05-allosterie", ch:"c05", tag:"Régulation · sigmoïde",

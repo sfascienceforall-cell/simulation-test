@@ -7,7 +7,7 @@
 <meta name="description" content="Fais glisser le pH : vois quelle forme domine, dessine-la avec ses charges et trouve le point isoélectrique des acides aminés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -171,8 +171,10 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#acides-bases">Acides et bases</a>›<b>Espèces majoritaires et point isoélectrique</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Acides et bases</span><span class="sfa-chip free">Gratuit</span></div><h1>Espèces majoritaires et point isoélectrique</h1><p>Fais glisser le pH : vois quelle forme domine, dessine-la avec ses charges et trouve le point isoélectrique des acides aminés.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Acides et bases</span><span class="sfa-chip free">Gratuit</span></div><h1>Espèces majoritaires et point isoélectrique</h1><p>Place un acide aminé entre deux électrodes et trouve le pH où il ne migre plus. Plus bas, fais glisser le pH : vois quelle forme domine, dessine-la avec ses charges et trouve le point isoélectrique des acides aminés.</p></div>
 
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : 6 espèces, leurs formes et leurs courbes</h2>
 <section class="sfa-sim">
 <div class="row"><span class="pill">Espèce</span><div class="seg" id="sSp">
   <button class="btn on" data-k="ac">Acide éthanoïque (acétique)</button><button class="btn" data-k="nh4">Ammonium</button>
@@ -445,5 +447,5 @@ window.__sim={set(o){if(o.sp){sp=o.sp;selectSeg('sSp',sp);jumpBtns();}if(o.pH!=n
 
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="predominance-pi";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

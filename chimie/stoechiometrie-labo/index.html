@@ -7,7 +7,7 @@
 <meta name="description" content="Simulation SFA : concentration d'une solution commerciale, dilution C1V1 = C2V2, réactif limitant, tableau d'avancement et rendement.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style>#scene .note{border:0;border-left:4px solid var(--green);background:var(--sel);color:var(--ink2);margin:0}#scene .note.ok{background:#ecf6f1;color:#1d4637}#scene .note.warn{background:#fff6e6;border-left-color:#BA7517;color:#5a3d00}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style id="sfa-chim">
 *{box-sizing:border-box;margin:0;padding:0}
@@ -168,7 +168,9 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../">Chimie générale</a>›<b>Calculs de quantités au labo</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Stœchiométrie</span><span class="sfa-chip free">Gratuit</span></div><h1>Calculs de quantités au labo</h1><p>Solution commerciale, dilution, réactif limitant et rendement : les quatre calculs que tu feras dans chaque séance de labo.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Stœchiométrie</span><span class="sfa-chip free">Gratuit</span></div><h1>Calculs de quantités au labo</h1><p>Suis une précipitation de la pesée au rendement. Plus bas, solution commerciale, dilution, réactif limitant et rendement : les quatre calculs que tu feras dans chaque séance de labo.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : solution commerciale, dilution, réactif limitant</h2>
 <section class="sfa-sim">
 
 <style>@media (max-width:520px){#cvC{height:420px!important}}</style>
@@ -561,5 +563,5 @@ window.__sim={A,B,C,calcA,calcB,calcC,setRange,setRx};
   <div class="sfa-promo"><small>Envie d'aller plus loin ?</small><b>La prépa concours médecine SFA : le cours complet, les exercices type examen corrigés et le suivi.</b><a href="https://sciencesforall.be/concours">Voir la prépa concours médecine</a></div>
 </aside></div></div>
 <footer class="sfa-foot">Science For All · simulations interactives de chimie</footer>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="stoechiometrie-labo";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

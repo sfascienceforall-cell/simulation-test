@@ -137,9 +137,9 @@ setInterval(all,150);
 .box p{margin:4px 0}.box ul{margin:4px 0;padding-left:20px}
 .eqn{font:700 15px/1.6 var(--f-ui);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;overflow-wrap:anywhere}
 .eqn small{display:block;font-weight:600;color:var(--muted);font-size:12.5px}
-.vis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start}
-@media (max-width:700px){.vis{grid-template-columns:minmax(0,1fr)}}
-.vis svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+.vis:not(.sfa-studio-bar){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start}
+@media (max-width:700px){.vis:not(.sfa-studio-bar){grid-template-columns:minmax(0,1fr)}}
+.vis:not(.sfa-studio-bar) svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0}
 .stat small{display:block;font:800 10.5px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -153,6 +153,7 @@ table.t{border-collapse:collapse;width:100%;font:600 .84rem var(--f-ui);font-var
 table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
 table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .tw{overflow-x:auto}
+@media (max-width:570px){#tab table.t,#tab tbody{display:block}#tab tr{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;padding:9px 0;border-bottom:1px solid var(--line)}#tab tr:first-child{display:none}#tab tr:last-child{border-bottom:0}#tab td{display:contents;border:0}#tab td:first-child{display:block;grid-column:1/-1;padding:0 0 2px}#tab td:nth-child(n+2)::before{font-weight:700;color:var(--muted)}#tab td:nth-child(2)::before{content:"n avant"}#tab td:nth-child(3)::before{content:"n juste après"}#tab td:nth-child(4)::before{content:"variation"}#tab td:nth-child(5)::before{content:"n à l\2019 équilibre"}#tab td:nth-child(6)::before{content:"c à l\2019 équilibre"}}
 .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .acts .lab{font:700 .86rem var(--f-ui);color:var(--ink2);margin-right:2px;flex:0 0 auto}
 .slid{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
@@ -165,7 +166,7 @@ table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:upper
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .hist{font:600 12.5px var(--f-ui);color:var(--muted);margin:4px 0}
 </style>
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><style>body{line-height:1.5}#scene .ctl{display:block;margin:0}#scene .ctrl .ctl .seg{margin-top:5px}.sfa-sim:not(#scene) .note{padding:10px 14px;font:600 .88rem/1.5 var(--f-ui)}.sfa-sim:not(#scene) .note.warn{background:#fff6e6;border-left-color:#BA7517}.sfa-sim:not(#scene) .note.ok{background:#ecf6f1;border-left-color:#2e6b55}.sfa-sim:not(#scene) .note.info2{border-left-color:var(--navy)}</style><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <header class="sfa-top"><div class="in">
   <a class="sfa-logo" href="https://sciencesforall.be"><i>SFA</i>Science For All</a>
@@ -174,7 +175,9 @@ table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:upper
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#equilibres-energie">Équilibres et énergie</a>›<b>Équilibre chimique et Le Chatelier</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Équilibres</span><span class="sfa-chip free">Gratuit</span></div><h1>Équilibre chimique et Le Chatelier</h1><p>Perturbe un équilibre, compare Q à K, et regarde le système évoluer vers un nouvel état d'équilibre, calculé exactement.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Équilibres</span><span class="sfa-chip free">Gratuit</span></div><h1>Équilibre chimique et Le Chatelier</h1><p>Comprime puis chauffe une seringue de NO₂ : la couleur du gaz montre l'équilibre qui se déplace. Plus bas, perturbe un équilibre, compare Q à K, et regarde le système évoluer vers un nouvel état d'équilibre, calculé exactement.</p></div>
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : perturbe trois autres équilibres</h2>
 <section class="sfa-sim">
   <div class="tabs" role="tablist" data-tabs="main">
     <button class="btn on" data-tab="haber" role="tab">Ammoniac (gaz)</button>
@@ -183,7 +186,7 @@ table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:upper
   </div>
   <div class="ctl" id="saltsel" hidden></div>
   <div class="eqn" id="eq"></div>
-  <div class="vis"><svg id="scene" viewBox="0 0 300 220" role="img" aria-label="Schéma du système"></svg><div><svg id="chart" viewBox="0 0 420 240" role="img" aria-label="Concentrations en fonction du temps"></svg><div class="legend" id="leg"></div></div></div>
+  <div class="vis"><svg id="scene-sys" viewBox="0 0 300 220" role="img" aria-label="Schéma du système"></svg><div><svg id="chart" viewBox="0 0 420 240" role="img" aria-label="Concentrations en fonction du temps"></svg><div class="legend" id="leg"></div></div></div>
   <p class="hint" style="margin:2px 0 8px">Courbe des concentrations en fonction du temps : <b>allure qualitative</b> (la vitesse n'est pas calculée). Les paliers, eux, sont les valeurs d'équilibre calculées.</p>
 
   <div class="box" id="actbox"></div>
@@ -389,7 +392,7 @@ function scene(st){const S=S_();let g='';
     else g+=`<text x="150" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="#13233a" font-family="Mulish,sans-serif">V = ${fmt(st.V)} L · T = ${S.T[st.Ti]} K</text>`;
     if(st.cat)g+=`<text x="150" y="208" text-anchor="middle" font-size="10.5" font-weight="700" fill="#BA7517" font-family="Mulish,sans-serif">catalyseur présent</text>`;
     else if(S.phase==='sol')g+=`<text x="150" y="208" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5f6b7a" font-family="Mulish,sans-serif">rose : Co(H₂O)₆²⁺ · bleu : CoCl₄²⁻ (schématique)</text>`;}
-  $('scene').innerHTML=g;}
+  $('scene-sys').innerHTML=g;}
 function qkBar(){const S=S_();const m=lastMsg;const post=m.post||hist[hist.length-1].post;const lk=Math.log10(S.K[post.Ti]);let lq=lnQ(S,post.n,post.V)/Math.LN10;
   const W=Math.max(340,Math.min(600,Math.round($('qk').clientWidth||600))),x0=40,x1=W-40;const span=4;const X=v=>x0+(x1-x0)*(Math.max(-span,Math.min(span,v-lk))+span)/(2*span);
   let g=`<line x1="${x0}" x2="${x1}" y1="34" y2="34" stroke="#d3d9e2" stroke-width="4" stroke-linecap="round"/>`;
@@ -469,5 +472,5 @@ window.__lc={set:(k,s)=>{if(s)saltKey=s;setSys(k);},act:(t,a)=>act(t,a),
   msg:()=>$('msg').textContent};
 })();
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="le-chatelier";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

@@ -383,3 +383,12 @@ Le plus récent est en haut de chaque section.
   La quatrième, diagramme-phases, est refusée au contrôle final (réglage libre : équilibres annoncés à côté des courbes) : en correction.
 - **Vidéos à refaire** si elles montrent le haut de ces pages : elles s'ouvrent sur une démo en boucle (26 à 31 s). Aucun réglage par défaut changé.
 - Cartes « Ce qu'il faut retenir » et « Pièges » de proprietes-colligatives et stoechiometrie-labo : elles ne réagissent plus au survol comme des boutons.
+
+### 29/12, 17 h 15 : statistique BA1, chapitres 1 à 3, 5 simulations en ligne
+- **En ligne : lot SA (5)** : us-c01-aberrante, us-c01-et-contre-es, us-c02-arbre, us-c02-anniversaire, us-c03-tests-successifs. Deux versions, 2 commentateurs,
+  relecteur scientifique, vérificateur : les 5 « publiables ». `test_sims` : cours entier, 48 pages, 0 problème.
+- **Vidéos à refaire** si elles montrent ces simulations : elles s'ouvrent toutes sur une démo en boucle (27 à 31 s). Réglages d'ouverture changés :
+  valeur extrême : 10 patients de 10 à 85 min, curseur de 0 à 240, 85 par défaut (avant : 32 à 60, 60 par défaut) ; écart-type et ES : tension de moyenne 120 mmHg
+  (avant : 100, sans unité), σ de 5 à 20 ; tests successifs : trois tests (avant : quatre) sur 10 000 personnes (avant : 100 000). Arbre et anniversaires : mêmes valeurs.
+- Les tirages des démos sont fixes et annoncés comme tels dans la note ; au clic, vrai hasard.
+- Petits défauts notés : valeur extrême : « s ≈ 0,0 min » quand les dix valeurs sont égales ; anniversaires : rien ne bouge entre 0,7 et 2,0 s ; ES à n = 400 : pile des moyennes très fine.

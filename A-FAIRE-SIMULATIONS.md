@@ -392,3 +392,9 @@ Le plus récent est en haut de chaque section.
   (avant : 100, sans unité), σ de 5 à 20 ; tests successifs : trois tests (avant : quatre) sur 10 000 personnes (avant : 100 000). Arbre et anniversaires : mêmes valeurs.
 - Les tirages des démos sont fixes et annoncés comme tels dans la note ; au clic, vrai hasard.
 - Petits défauts notés : valeur extrême : « s ≈ 0,0 min » quand les dix valeurs sont égales ; anniversaires : rien ne bouge entre 0,7 et 2,0 s ; ES à n = 400 : pile des moyennes très fine.
+
+### 29/12, 17 h 30 : diagramme de phases en ligne, fin des 17 anciennes pages de chimie
+- **En ligne : diagramme-phases** (lot OD, 4e page). Corrigé après le refus du vérificateur : en réglage libre, deux phases ne sont annoncées que sur la courbe exacte
+  (eau à 1 atm : liquide à 99,5 °C, équilibre à 100 °C, gaz à 100,5 °C) ; 4 085 contrôles, 0 écart ; revu par le chef sur captures. Boucle de 27,7 s.
+- Retouches dans cinetique (arrondi 0,0438) et thermochimie (nombre blanc rogné sur la barre TΔS°).
+- À savoir : dans l'ancien outil du bas (déjà en ligne avant), la courbe solide-gaz de l'eau arrive presque à plat au point triple ; la scène du haut montre la bonne forme.

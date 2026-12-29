@@ -7,7 +7,7 @@
 <meta name="description" content="Déplace un point sur le diagramme P(T) de l'eau ou du CO₂, suis chauffages et compressions, la courbe de chauffage et l'ébullition en altitude ou en autocuiseur.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
+<link rel="stylesheet" href="../../secondaire/_lib/sfa-sec.css"><link rel="stylesheet" href="../../kit/sfa-nav.css"></head>
 <body>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -181,8 +181,10 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="../">Simulations de chimie</a>›<a href="../#equilibres-energie">Équilibres et énergie</a>›<b>Diagramme de phases</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Changements d'état</span><span class="sfa-chip free">Gratuit</span></div><h1>Diagramme de phases</h1><p>Promène un point dans le diagramme pression-température de l'eau et du CO₂ : fusion, ébullition, sublimation, point triple et fluide supercritique.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Chimie · Changements d'état</span><span class="sfa-chip free">Gratuit</span></div><h1>Diagramme de phases</h1><p>Chauffe un échantillon sous un piston et suis son point sur le diagramme. Plus bas, promène un point dans le diagramme pression-température de l'eau et du CO₂ : fusion, ébullition, sublimation, point triple et fluide supercritique.</p></div>
 
+<section class="sfa-sim simhost" id="scene" aria-label="Simulation animée"></section>
+<h2 class="anc-titre">Exerce-toi : diagramme, courbe de chauffage et pression de vapeur</h2>
 <section class="sfa-sim">
 <div class="row"><span class="pill">Vue</span><div class="seg" id="sTab"><button class="btn on" data-k="diag">Diagramme P(T)</button><button class="btn" data-k="heat">Courbe de chauffage de l'eau</button><button class="btn" data-k="vap">Pression de vapeur et ébullition</button></div></div>
 
@@ -598,5 +600,5 @@ window.__sim={set(o){if(o.tab){tab=o.tab;selectSeg('sTab',tab);$('pDiag').hidden
 })();
 
 </script>
-<link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
+<script>window.SFA_SIMPAGE="diagramme-phases";</script><script src="../../secondaire/_lib/sfa-sec.js"></script><script src="scene.js"></script><script src="../_scene.js"></script><link rel="stylesheet" href="../../kit/sfa-shell.css"><script src="../../universite/chimie/liste-sims.js"></script><script src="../../kit/sfa-shell.js"></script><script src="../_bandeau.js"></script><script src="../../kit/sfa-nav.js"></script></body>
 </html>

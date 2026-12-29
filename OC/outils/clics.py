@@ -16,7 +16,7 @@ def pos(Z):
     if Z<=2: return 1,1 if Z==1 else 18
     if Z<=18: k=(Z-3)%8; return 2+(Z-3)//8,k+1 if k<2 else k+11
     return 4,Z-18
-KO=0
+KO=0; SEUL=sys.argv[1].split(',') if len(sys.argv)>1 else IDS
 with sync_playwright() as p:
     br=p.chromium.launch()
     for w in (360,538):
@@ -43,9 +43,11 @@ with sync_playwright() as p:
             for x in range(30,int(g.W-14),8):
                 g.tap(x,y); run(pg,30); h=hd(pg); vus[h]=vus.get(h,0)+1
         print('atomes touchés',len([k for k in vus if ' pm' in k]),sorted(vus)[:40]); btn(pg,'Relancer'); run(pg,5000); print('relancer →',hd(pg),lab(pg)); cx.close()
-        cx,pg=open_page(br,IDS[2],w,errs=errs); g=G(pg); run(pg,900); g.tap(g.W/2,431); run(pg,400); a=pg.evaluate(STATE)['texts']; print('sens 1 →',hd(pg),[t['t'] for t in a if t['t'] in '12345'][:9]); g.tap(g.W/2,485); run(pg,400); a=pg.evaluate(STATE)['texts']; print('sens 2 →',[t['t'] for t in a if t['t'] in '12345'][:9]); print(lab(pg)); btn(pg,'Lecture'); run(pg,6000); print('lecture →',hd(pg),pg.evaluate(RO)); g.drag([(200,230),(120,200),(60,220)]); run(pg,300); btn(pg,'Relancer'); run(pg,20000); print('relancer (2e molécule) →',hd(pg)); cx.close()
-        cx,pg=open_page(br,IDS[3],w,errs=errs); g=G(pg); run(pg,3500); g.tap(g.W*.4,540); run(pg,6000); print('ligne 2 →',hd(pg),pg.evaluate(RO)); g.tap(g.W*.4,470); run(pg,1000); g.tap(g.W*.4,540); run(pg,6000); print('clic pendant une transition →',hd(pg),pg.evaluate(RO)); btn(pg,'Relancer'); run(pg,12500); print('relancer →',hd(pg)); cx.close()
-        for sid in IDS:
+        if SEUL==IDS:
+         cx,pg=open_page(br,IDS[2],w,errs=errs); g=G(pg); run(pg,900); g.tap(g.W/2,431); run(pg,400); a=pg.evaluate(STATE)['texts']; print('sens 1 →',hd(pg),[t['t'] for t in a if t['t'] in '12345'][:9]); g.tap(g.W/2,485); run(pg,400); a=pg.evaluate(STATE)['texts']; print('sens 2 →',[t['t'] for t in a if t['t'] in '12345'][:9]); print(lab(pg)); btn(pg,'Lecture'); run(pg,6000); print('lecture →',hd(pg),pg.evaluate(RO)); g.drag([(200,230),(120,200),(60,220)]); run(pg,300); btn(pg,'Relancer'); run(pg,20000); print('relancer (2e molécule) →',hd(pg)); cx.close()
+        if SEUL==IDS:
+         cx,pg=open_page(br,IDS[3],w,errs=errs); g=G(pg); run(pg,3500); g.tap(g.W*.4,540); run(pg,6000); print('ligne 2 →',hd(pg),pg.evaluate(RO)); g.tap(g.W*.4,470); run(pg,1000); g.tap(g.W*.4,540); run(pg,6000); print('clic pendant une transition →',hd(pg),pg.evaluate(RO)); btn(pg,'Relancer'); run(pg,12500); print('relancer →',hd(pg)); cx.close()
+        for sid in SEUL:
             cx,pg=open_page(br,sid,w,errs=errs); run(pg,1000)
             for v in (0,30,70,100,45): pg.evaluate("v=>{const r=[...document.querySelectorAll('.simhost input[type=range]')].pop();r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}))}",v); run(pg,300)
             print(sid,'curseur 45 →',hd(pg),lab(pg)); btn(pg,'Lecture') if 'Lecture' in lab(pg) else None; run(pg,800); print('   lecture →',lab(pg)); cx.close()

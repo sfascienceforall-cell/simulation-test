@@ -3,7 +3,7 @@ import sys
 from lib import *; from sheet import sheet
 OUT=sys.argv[1]+'/' if len(sys.argv)>1 else '/home/claude/vague7/OC/v2/'
 T={'configuration-electronique':(0.5,2.9,5.2,7.2,10.8,12.6,15.4,17.4,21.8,22.8,24.8,27.8),
- 'tendances-periodiques':(0.8,4.4,8.6,10.2,14.0,16.6,18.2,20.2,22.0,24.4,26.0,28.2),
+ 'tendances-periodiques':(0.8,4.0,8.6,10.2,13.4,16.6,18.2,20.2,22.2,24.4,26.0,28.2),
  'nomenclature-organique':(0.7,3.1,5.2,7.4,9.0,10.7,11.4,15.4,18.0,20.0,28.2,31.2),
  'isomerie-constitution':(0.5,1.6,3.4,5.1,7.4,9.0,12.2,14.1,16.6,18.6,21.0,23.0,25.4,27.6)}
 ids=sys.argv[2].split(',') if len(sys.argv)>2 else IDS

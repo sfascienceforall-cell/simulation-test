@@ -27,3 +27,15 @@ Géométries : `verif/geo.py` (→ `data1.js`), `verif/geo5.py` (→ `data5.js`)
 - Maturation : les pétales gardent l'échelle `p0`, seule la ligne des exons s'agrandit (`pn`).
 - Machine partagée : un seul navigateur à la fois ; ne pas arrêter de processus par un motif large (`pkill -f balaie.py` toucherait les autres lots).
 - 29/12 14 h 26 : passage final sur le code livré : 6 075 images balayées (360 à 1 280 px et studio), 0 défaut ; 1 641 réglages croisés, 0 défaut ; 225 valeurs, 174 gestes, 0 écart ; 22 pages des quatre fichiers au test du kit, 0 problème ; endurance 45 s, 0 erreur.
+## Version 2 : en cours (29/12, reprise à 15 h 18 après un redémarrage de la machine)
+- Les 34 points de `REMARQUES-v1.md` sont faits dans `src/` (v1 figée dans `src-v1/`). Passage final lancé : `setsid nohup outils/fin2.sh > /tmp/ba/fin2.log 2>&1 &`. Il est reprenable : chaque étape finie est notée dans `verif/fait-<empreinte du code>` ; après une coupure, relancer la même commande. Terminé quand la dernière ligne est `TOUT`.
+- Nouveaux outils : `coherence.py [filtre] [largeur]` (titre, image, cases et note disent la même chose, image par image, puis après un geste à chaque instant) ; `bords.py [largeurs]` (molécule tournée à fond, boucles d'introns : rien de coupé) ; `ANCIEN=/tmp/ba/v1js` devant un outil = témoin sur la v1.
+
+## Points de REMARQUES-v2.md et REMARQUES-verif.md (soirée du 29/12, reprise à 19 h 35)
+- Codés dans `src/` : les 12 points de v2, les 9 de verif. Contrôles à passer ou repasser : voir la suite, une ligne par étape finie.
+- Nouvel outil : `anneau.py <largeur> <n min> <n max> [tout] [studio]` (`TY=0,1,2`), `refus.py` (→ `v2/refus.png`). `bords.py` lit maintenant la place réelle des étiquettes (la pastille est passée en haut).
+- 19 h 50 : code figé après regard (copie `src-v2-fin/`) ; contrôles lancés par `outils/fin3.sh` (marques dans `verif/fin3.txt`).
+- vignettes refaites (condensation, surface recadrées)
+- 19 h 49 : balayages, cohérence, rythme, valeurs (232), gestes (180) : 0 écart ; restent bords, anneau, combos, puis tests du kit, endurance, captures.
+- 20 h 05 : test_sims 5 pages 0 problème, check-course 0 erreur, bords 0 coupée ; en cours : anneau (538 tout, 390, studio), combos, endurance (`fin3.sh`) et captures v2.
+- 20 h 14 : anneau peptide et glucose à 538 px, toutes les liaisons, 3 à 20 monomères : 5,5 millions de constats, 0 écart

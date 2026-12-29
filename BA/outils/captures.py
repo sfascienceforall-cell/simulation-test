@@ -2,7 +2,7 @@
 import sys, os
 from lib import *; from sheet import sheet
 OUT=sys.argv[1].rstrip('/')+'/'; os.makedirs(OUT,exist_ok=True)
-T={IDS[0]:(1.3,3.1,6.4,10.5,13.5,16.4,18.8,23.6,28),IDS[1]:(0.9,3,5.5,8.6,10.2,12.4,14.2,17.2,20.6,27),IDS[2]:(1.2,4,8.2,11.4,16,21.2,24.9,29),IDS[3]:(1.2,3,5,7.2,9.4,12.4,15.6,19.2,22.6,29),IDS[4]:(1.2,2.3,3.6,5.3,8.4,12,14.8,19.8,21.8,25,28.5)}
+T={IDS[0]:(1.3,3.1,6.4,9.5,11.5,14.8,16.5,18.8,20.6,22.4,25.5),IDS[1]:(0.9,3,4.7,8.6,9.8,12.6,13.6,18,20,23.2,26.5),IDS[2]:(1.2,3.2,7,7.9,8.8,9.7,11.5,14.4,16.6,19.8,21,23.2,25,28.6),IDS[3]:(0.9,2.2,4.6,7,9.2,12.6,15.6,19.2,22,26.4,29),IDS[4]:(1.4,2.4,3.6,5.2,6.4,9.6,12,14.6,18.6,20.6,24,27)}
 with sync_playwright() as p:
     br=p.chromium.launch()
     for sid in (sys.argv[2].split(',') if len(sys.argv)>2 else IDS):
@@ -14,6 +14,7 @@ with sync_playwright() as p:
             errs=[]; cx,pg=open_page(br,sid,w,errs=errs,step=False,hook=False); pg.wait_for_timeout(3500); pg.screenshot(path=f'{OUT}{sid}-page-{w}.png',full_page=True); cx.close()
     br.close()
 from PIL import Image
+if not all(os.path.exists(f'{OUT}{s}-538.png') for s in IDS): sys.exit(0)
 L=[Image.open(f'{OUT}{s}-538.png').convert('RGB') for s in IDS]; W=2000; L=[i.resize((W,round(i.height*W/i.width))) for i in L]; S=Image.new('RGB',(W,sum(i.height+10 for i in L)),'#fff'); y=0
 for i in L: S.paste(i,(0,y)); y+=i.height+10
 S.save(OUT+'planche-lot.png'); print(S.size)

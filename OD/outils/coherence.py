@@ -108,6 +108,13 @@ def r_di(l,e):
     for w,a in (('fusion',{'solide','liquide'}),('la glace fond',{'solide','liquide'}),('solidification',{'solide','liquide'}),('ébullition',{'liquide','gaz'}),("l'eau bout",{'liquide','gaz'}),('liquéfaction',{'liquide','gaz'}),('sublim',{'solide','gaz'}),('condensation',{'solide','gaz'}),('trois phases',{'solide','liquide','gaz'}),('plus de limite',{'supercritique'}),('densités',{'liquide','gaz'})):
         if w in b.replace('’',"'"): ko(l,ph<=a and (len(ph)==len(a) or len(a)==2),f'titre et état ({b} / {st})',e)
     if '⇌' in b: ko(l,ph==set(re.findall(W1,b)),'titre équilibre et état',e)
+    if '⇌' in b or 'trois phases' in b:
+        K=T+273.15; d=[]   # écart à la courbe réelle, en P (relatif) ou en T
+        if ph=={'liquide','gaz'} and K<(304.1 if co2 else 647): d=[abs((cvp if co2 else if97)(K)/P-1)/.02]
+        elif ph=={'solide','gaz'}: d=[abs((csu if co2 else isub)(K)/P-1)/.02]
+        elif ph=={'solide','liquide'}: d=[abs(T-(-56.56+.1108*(P/5.11-1)*5.11/5.11 if co2 else .01-(P-.006)/133))/.3]
+        else: d=[abs(T-(-56.56 if co2 else .01))/.06, abs(P/(5.11 if co2 else .00604)-1)/.01]
+        if d: d.append(0); ko(l,max(d)<=1.35 or ph=={'solide','gaz'} and max(d)<=2.6,f'équilibre annoncé hors de la courbe ({T} °C, {P} atm, écart {max(d):.2f})',e)
     m=re.match('('+NB+') (°C|atm) :',b)
     if m: ko(l,abs(num(m[1])-(T if m[2]=='°C' else P))<=(.11 if m[2]=='°C' else .006*P+.01) or 'plus de limite' in b,'valeur du titre et case',e)
     if m and 'triple' not in b:
@@ -130,7 +137,7 @@ def gestes(sid,g):
     if sid=='cinetique': return [[('t','[A]')],[('t','ln[A]')],[('t','1/[A]')],[('s',0,0)],[('s',0,2)],[('s',1,.31)],[('s',2,.25)],[('b','Pause')],[('s',0,0),('s',1,.29),('s',2,1.35)],[('t','[A]'),('b','Lecture')],[('t','1/[A]'),('s',1,.05)],[('a',50)],[('a',97)]]
     if sid=='thermochimie': return [[('d',.2,.3,.55)],[('d',.2,.3,.95)],[('d',.55,.3,.45)],[('d',.55,.3,.98)],[('d',.8,.85,.85)],[('s',1,700)],[('s',1,1400)],[('b','Pause')],[('s',0,'nh')],[('s',0,'oz'),('s',1,900)],[('s',0,'co'),('s',1,1300)],[('s',0,'gl'),('s',1,273)],[('s',0,'gl'),('s',1,290),('b','Lecture')],[('d',.55,.3,.6),('b','Lecture')],[('s',1,1200),('b','Lecture')],[('a',30)],[('a',90)],[('s',0,'so'),('a',99)]]
     if sid=='proprietes-colligatives': return [[('d',.45,.935,.15)],[('d',.45,.935,.45)],[('d',.45,.935,.52)],[('d',.45,.935,.9)],[('s',0,'uree')],[('s',0,'CaCl2')],[('s',1,0)],[('s',1,.4)],[('s',1,.14)],[('s',1,.16)],[('s',2,5)],[('b','Pause')],[('b','Eau pure')],[('b','NaCl 0,9')],[('b','Urée')],[('s',0,'CaCl2'),('s',1,.4),('b','NaCl 0,9')],[('s',1,.1),('w',3),('s',1,.13)],[('s',0,'uree'),('s',1,0)],[('s',0,'uree'),('s',1,.02)],[('b','Eau pure'),('w',5),('s',1,.35)],[('a',20)],[('a',95)]]
-    return [[('d',.25,.8,.3)],[('d',.45,.8,.45)],[('d',.8,.9,.8)],[('d',.95,.68,.95)],[('b','Chauffer')],[('b','Refroidir')],[('b','Comprimer')],[('b','Détendre')],[('b','Pause')],[('s',1,-30)],[('s',2,-1)],[('s',2,2.5)],[('s',0,'libre')],[('s',0,'demo')],[('s',0,'c3'),('w',3),('b','Chauffer')],[('s',0,'e1'),('w',3),('b','Refroidir')],[('s',0,'e1'),('w',2.5),('b','Chauffer')],[('s',0,'c5'),('w',5),('b','Détendre')],[('b','Chauffer'),('w',20),('b','Chauffer')],[('d',.6,.7,.62),('b','Chauffer')],[('d',.6,.7,.62),('b','Refroidir')],[('d',.6,.7,.62),('b','Comprimer')],[('d',.6,.7,.62),('b','Détendre')],[('d',.12,.86,.12),('b','Chauffer')],[('d',.4,.7,.4),('b','Lecture')],[('a',45)],[('a',88)]]
+    return [[('d',.25,.8,.3)],[('d',.45,.8,.45)],[('d',.8,.9,.8)],[('d',.95,.68,.95)],[('b','Chauffer')],[('b','Refroidir')],[('b','Comprimer')],[('b','Détendre')],[('b','Pause')],[('s',1,-30)],[('s',2,-1)],[('s',2,2.5)],[('s',0,'libre')],[('d',.4,.7,.5)],[('d',.33,.66,.36)],[('s',1,4)],[('s',1,96)],[('s',1,92),('s',2,-.04)],[('p',)],[('p',),('b','Comprimer')],[('p',),('b','Chauffer')],[('s',0,'demo')],[('s',0,'c3'),('w',3),('b','Chauffer')],[('s',0,'e1'),('w',3),('b','Refroidir')],[('s',0,'e1'),('w',2.5),('b','Chauffer')],[('s',0,'c5'),('w',5),('b','Détendre')],[('b','Chauffer'),('w',20),('b','Chauffer')],[('d',.6,.7,.62),('b','Chauffer')],[('d',.6,.7,.62),('b','Refroidir')],[('d',.6,.7,.62),('b','Comprimer')],[('d',.6,.7,.62),('b','Détendre')],[('d',.12,.86,.12),('b','Chauffer')],[('d',.4,.7,.4),('b','Lecture')],[('a',45)],[('a',88)]]
 def fait(pg,sid,g,w,h):
     if g[0]=='s': pg.evaluate(SET,[g[1],g[2]])
     elif g[0]=='b':
@@ -138,6 +145,9 @@ def fait(pg,sid,g,w,h):
         except Exception:
             if g[1] in('Pause','Lecture'): pass
             else: raise
+    elif g[0]=='p':
+        t=[t for t in pg.evaluate(STATE)['texts'] if t['t']=='point triple']
+        if t: z=w/335 if w<335 else 1; x=t[0]['x0']-10*z; y=(t[0]['y0']+t[0]['y1'])/2-13*z; ev(pg,'down',x+3,y+2); ev(pg,'up',x+3,y+2)
     elif g[0]=='w': run(pg,g[1]*1000)
     elif g[0]=='a': i=[i for i,t in enumerate(pg.evaluate("()=>[...document.querySelectorAll('.simhost .ctl')].map(c=>c.innerText)")) if 'Avancement' in t][0]; pg.evaluate(SET,[i,g[1]])
     elif g[0]=='t':

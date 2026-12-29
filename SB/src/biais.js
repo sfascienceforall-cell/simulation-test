@@ -11,8 +11,8 @@ SFA.sim({
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 30.5, pop = [], i, j, tot = 0, r0 = ST.rng(3);
     for (j = 0; j < ROWS; j++) for (i = 0; i < COLS; i++){ var s0 = r0() < 0.78 - 0.56 * i / (COLS - 1) ? 1 : 0; pop.push(s0); tot += s0; } var pv = tot / 400;
     var MET = ["alea", "conv", "syst", "grap"];
-    var me = k.select("Méthode", [["alea", "Au hasard : tirage au sort"], ["conv", "De convenance : là où se tient l'enquêteur"], ["syst", "Systématique : 1 adresse sur 25"], ["grap", "Par grappes : 4 rues entières"]], "alea", function(){ stop(); un(); });
-    var n = k.slider("Nombre de personnes n (au hasard, convenance)", 10, 100, 5, 40, "", function(){ stop(); st.e.alea = []; st.e.conv = []; un(); });
+    var me = k.select("Méthode", [["alea", "Au hasard : tirage au sort"], ["conv", "De convenance : là où se tient l'enquêteur"], ["syst", "Systématique : 1 adresse sur 25"], ["grap", "Par grappes : 4 rues entières"]], "alea", function(){ stop(); st.file = 0; un(); });
+    var n = k.slider("Nombre de personnes n (au hasard, convenance)", 10, 100, 5, 40, "", function(){ stop(); st.file = 0; st.e.alea = []; st.e.conv = []; un(); });
     k.button("Un sondage", function(){ stop(); un(); }, true); k.button("200 sondages", function(){ stop(); st.file = 200; }); k.button("Effacer", function(){ stop(); vide(); st.cur = []; });
     var demo = D.demo(k, start);
     var ro = k.readouts(["Vraie proportion", "Moyenne des sondages", "Biais estimé", "Écart-type des sondages"]), nt = D.note(k);
@@ -97,7 +97,7 @@ SFA.sim({
       for (q = 0; q <= 10; q += mob ? 5 : 2){ D.raw(ctx, function(){ D.line(ctx, [[X(q / 10), yh], [X(q / 10), 610 - 26]], dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.09)", 1); }); D.T(ctx, q * 10 + (q === 10 || mob ? " %" : ""), X(q / 10), 610 - 13, {s: 12.5, w: 600, c: D.MUT}); }
       RG.forEach(function(u, z){ var y1 = yh + (z + 1) * lh - 3, L = enc && u === me.value ? E : st.e[u], cn = [], mx = 1, NB = classes(taille(u)), w = (X(1) - X(0)) / Math.max(25, NB); G.li.push([y1 - lh + 3, y1 + 3]); D.trait(ctx, gl - 4, y1, W - 32, y1); var vu = !on || u === "alea" && t > T0.a - 0.2 || u === "conv" && t > T0.c - 0.2; ctx.save(); if (!vu) ctx.globalAlpha = 0.3;
         D.fit(ctx, NOM[u], 20, on ? y1 - lh + 13 : L.length > 1 ? y1 - lh / 2 - 6 : y1 - lh / 2 + 2, gl - 30, {s: 13.5, w: 800, c: CTX[u], a: "left"}); if (on && vu) D.T(ctx, "n = " + taille(u), 20, y1 - lh + 30, {s: 13, w: 800, c: D.INK, a: "left"}); ctx.restore();
-        if (on && L.length > 1){ D.T(ctx, "moyenne " + D.fx(ST.mean(L) * 100, mob ? 0 : 1) + " %", 20, y1 - lh + 46, {s: 12.8, w: 700, c: D.INK, a: "left"}); D.T(ctx, "écart-type " + D.fx(ST.sd(L) * 100, 1), 20, y1 - lh + 61, {s: 12.8, w: 700, c: D.INK, a: "left"}); }
+        if (on && L.length > 1){ D.T(ctx, (mob ? "moy. " : "moyenne ") + D.fx(ST.mean(L) * 100, mob ? 0 : 1) + " %", 20, y1 - lh + 46, {s: 12.8, w: 700, c: D.INK, a: "left"}); D.T(ctx, "écart-type " + D.fx(ST.sd(L) * 100, 1), 20, y1 - lh + 61, {s: 12.8, w: 700, c: D.INK, a: "left"}); }
         else if (L.length > 1) D.fit(ctx, [D.fx(ST.mean(L) * 100, 1) + " % ± " + D.fx(ST.sd(L) * 100, 1), D.fx(ST.mean(L) * 100, 0) + " % ± " + D.fx(ST.sd(L) * 100, 0)], 20, y1 - lh / 2 + 10, gl - 28, {s: 12.5, w: 700, c: D.INK, a: "left"});
         if (!L.length){ if (!on && !enc) D.fit(ctx, ["clique pour essayer", "clique ici"], X(0.76), y1 - lh / 2 + 1, X(1) - X(0.53), {s: 12.5, w: 700, c: D.MUT}); return; }
         if (L.length === 1 || !on && L.length < 6){ var vus = {}; L.forEach(function(v, a){ var nv = vus[v] = (vus[v] || 0) + 1, f = a === L.length - 1 ? D.ease(D.u(on ? (u === "conv" ? t - T0.c - 2.5 : t - T0.a - 2.5) : st.ck - 0.8, 0, 0.4)) : 1; if (f > 0) D.losange(ctx, X(v), D.lerp(y1 - lh - 6, y1 - 8 - (nv - 1) * 5, f), 6.5, 6.5, COL[u]); }); return; }

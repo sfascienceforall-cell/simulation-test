@@ -2,7 +2,7 @@
 les nombres qui défilent sont remplacés par #) : rythme.py [ids] [largeur] [ms par image] ; « COURT » = moins de 1 s"""
 import sys
 from lib import *
-DUR={'aromaticite':31.5,'effets-electroniques':30.5,'conformations':27,'substitution-elimination':32.5,'carbonyles-derives':30}
+DUR={'aromaticite':32.5,'effets-electroniques':30.5,'conformations':27,'substitution-elimination':32.5,'carbonyles-derives':30}
 ids=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1] else IDS; w=int(sys.argv[2]) if len(sys.argv)>2 else 538; MS=float(sys.argv[3]) if len(sys.argv)>3 else 1000/60
 J=r"""([n,ms])=>{const V=window.__V,o=[];for(let i=0;i<n;i++){__S.step(ms);const T=(V.cur.length>3?V.cur:V.last).filter(t=>t.a>.3&&t.y1<84);const L={};T.forEach(t=>{const k=t.ym<46?'A':'B';L[k]=(L[k]||'')+t.t});const z=V.cw?1:1;const E=(V.cur.length>3?V.cur:V.last).filter(t=>t.a>.5&&t.y0>=84&&t.ym<400);const G={};E.forEach(t=>{const k=Math.round(t.ym/7);(G[k]=G[k]||[]).push(t)});const R=[];for(const k in G){G[k].sort((a,b)=>a.x0-b.x0);let c=null;G[k].forEach(t=>{if(c&&t.x0-c.x<9&&t.x0-c.x>-4){c.s+=t.t;c.x=t.x1}else{c={s:t.t,x:t.x1};R.push(c)}})}o.push([L.A||'',L.B||'',R.map(c=>c.s)])}return o}"""
 import re

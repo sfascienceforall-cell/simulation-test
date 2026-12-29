@@ -54,10 +54,10 @@ with sync_playwright() as p:
             agir(pg,f'0={s};@8000',L)
             for i in range(2):
                 for j in range(2): cur=clic(pg,gx+(j+.5)*cw,90+74+(i+.5)*ch-6); run(pg,1700,50); T=R(pg)[1]; v(f'{w} case {i}{j} de {s}',cur=='pointer' and 'chance sur 4' in T,(cur,T[:80]))
-            cur=clic(pg,W/2,500); v(f'{w} naissance au clic {s}',cur=='pointer' and '1 naissance' in R(pg)[1],cur); agir(pg,'b:100;@200',L); v(f'{w} 100 naissances','101 naissances' in R(pg)[1]); agir(pg,'b:Nouvelle;@200',L); v(f'{w} nouvelle famille','la famille' in R(pg)[1])
+            cur=clic(pg,W/2,500); v(f'{w} naissance au clic {s}',cur=='pointer' and '1 naissance' in R(pg)[1],cur); agir(pg,'b:100;@200',L); v(f'{w} 100 naissances','101 naissances' in R(pg)[1]); agir(pg,'b:Nouvelle;@200',L); v(f'{w} nouvelle famille',('enfants possibles' if s=='x3' else 'la famille') in R(pg)[1] and 'naissance' not in R(pg)[1].replace('clique : une naissance',''))
         rep=[('0=r1',1),('0=x1',2),('0=x2',3),('1=25',4)]
         for a,n in rep: agir(pg,'b:Défi;@7500',L); v(f'{w} défi {n} posé',f'Défi {n} :' in R(pg)[1],R(pg)[1][:60]); agir(pg,a+';@7500',L); v(f'{w} défi {n} réussi',f'Réussi : défi {n} sur 4' in R(pg)[1],R(pg)[1][:60])
-        agir(pg,'b:Quitter;@300',L); v(f'{w} défis quittés','Défi' not in R(pg)[1]); agir(pg,'b:Relancer;@1000',L); v(f'{w} démo relancée',pg.evaluate(VAL)[0]=='r1' and 'Un risque caché' in R(pg)[1]); cx.close()
+        agir(pg,'b:Quitter;@300',L); v(f'{w} défis quittés','Défi' not in R(pg)[1]); agir(pg,'b:Relancer;@1000',L); v(f'{w} démo relancée',pg.evaluate(VAL)[0]=='r1' and 'quel risque' in R(pg)[1]); cx.close()
         print(w,'gestes justes',ok,'écarts',len(KO),'erreurs',errs[:3],flush=True)
     br.close()
 for k in KO: print('  ÉCART',str(k)[:300])

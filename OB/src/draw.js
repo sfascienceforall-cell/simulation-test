@@ -47,7 +47,7 @@
       pr.forEach(function(p){ if (p.al < 0.3) return; s += Math.max(0, p.r + 1 - Math.hypot(Math.max(0, Math.abs(x - p.x) - W), Math.max(0, Math.abs(y - p.y) - H))) * (p.i === q.i ? 0.6 : 1.2); });
       S.b.forEach(function(b){ if (S.u < 0.5 ? !b[2] : !b[3]) return; var A = pr[b[0]], B = pr[b[1]]; if (A.al < 0.3 || B.al < 0.3) return; for (var j = 1; j < 10; j++){ var u = j / 10, e = Math.min(W + 2 - Math.abs(A.x + (B.x - A.x) * u - x), H + 2 - Math.abs(A.y + (B.y - A.y) * u - y)); if (e > 0) s += 0.3 * e; } });
       if (partner) s += 0.3 * Math.max(0, 36 - Math.hypot(x - partner.x, y - partner.y));
-      pos.forEach(function(p){ var e = Math.min(2 * W + 3 - Math.abs(p[0] - x), 2 * H + 3 - Math.abs(p[1] - y)); if (e > 0) s += 4 + e; }); if (R && (x - W < R[0] + 3 || x + W > R[2] - 3 || y - H < R[1] + 3 || y + H > R[3] - 3)) s += 30;
+      pos.forEach(function(p){ var e = Math.min(2 * W + 3 - Math.abs(p[0] - x), 2 * H + 3 - Math.abs(p[1] - y)); if (e > 0) s += 4 + e; }); if (R && (x - W < R[0] + 3 || x + W > R[2] - 3 || y - H < R[1] + 3 || y + H > R[3] - 3)) s += 150;
       if (!best || s < best[0]) best = [s, n, x, y]; }
     m[q.i] = best[1]; pos.push([best[2], best[3]]); D.raw(ctx, function(){ D.tag(ctx, t, best[2], best[3], {s:13, w:800, c:c, bg:"rgba(255,255,255,.95)", stroke:c}); }); }
   /* pastille + ou − : du côté libre de son atome (ni atome, ni liaison, ni lobe) ; la place est gardée tant qu'elle convient */

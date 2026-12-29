@@ -3,7 +3,7 @@ import sys
 from lib import *; from sheet import sheet
 from PIL import Image
 OUT=sys.argv[1].rstrip('/')+'/'; ids=sys.argv[2].split(',') if len(sys.argv)>2 else IDS
-T={'aromaticite':(0.7,2.5,5.6,8.6,10.8,13.2,15.2,17.2,19.0,21.4,25.0,30),'effets-electroniques':(0.8,3.0,4.4,7.6,9.2,12.2,16.6,18.2,19.6,21.2,24.6,28.6),'conformations':(0.8,2.6,3.9,5.2,6.7,8.2,10.4,13.6,17.5,20.6,22.0,25.2),'substitution-elimination':(0.9,2.6,4.2,6.4,9.6,11.1,12.6,14.8,18.6,20.0,23.6,31.0),'carbonyles-derives':(0.8,2.9,4.6,6.4,8.4,10.4,13.4,16.4,19.6,22.4,25.0,28)}
+T={'aromaticite':(0.7,2.5,5.6,8.6,10.8,13.2,16.2,17.4,19.4,21.6,25.6,30.6),'effets-electroniques':(0.8,3.0,4.4,7.6,9.2,12.2,16.6,18.2,19.6,21.2,24.6,28.6),'conformations':(0.8,2.6,3.9,5.2,6.7,8.2,10.4,13.6,17.5,20.6,22.0,25.2),'substitution-elimination':(0.9,2.6,4.2,6.4,9.6,11.1,12.6,14.8,18.6,20.0,23.6,31.0),'carbonyles-derives':(0.8,2.9,4.6,6.4,8.4,10.4,13.4,16.4,19.6,22.4,25.0,28)}
 def serie(br,sid,w,studio,L,dpr,garde):
     errs=[]; cx,pg=open_page(br,sid,w,errs=errs,dsf=dpr,studio=studio); pg.add_style_tag(content='.sfa-bottom,.sfa-tabbar{display:none!important}'); t0=.3; fs=[]
     for t in L:

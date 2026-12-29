@@ -60,6 +60,23 @@ Tous refaits le 29/12 sur les fichiers finis :
 - `molec.py` 1 021, 0 écart ; `regle.py` 0 écart ; `balai.py` 360, 390, 538, 1280 px et studio, démo et options : 0 défaut ; `atomes.py` 538 et 360 px : 0 défaut ; `rythme.py` 16,7 et 50 ms : aucun message sous 1 s (hors lettres de Newman qui se croisent) ; `clics.py`, `soak.py 45`, `anciens.py`, `test_sims.py --only` (5 pages et uc-c10-reactivite-carbonyles) : 0 erreur.
 - Captures refaites dans `v2/` ; `outils/fleche.py` donne `v2/fleche.png`. Les captures de conformations aux anciens instants sont dans `v2/instants-precedents/`.
 - La limite « mélange racémique » de l'outil, citée plus haut, est levée ; celle du pKa de HCN aussi.
+## Version 3 : les 10 points de REMARQUES-verif.md (29/12/2026 ; md5 dans `md5-v3.txt`, sources figées dans `src-v3/`)
+- aromaticite : « Combien d'électrons π ? » pendant tout le comptage (`big0`, `sm0`, `tb`), nombre au titre seulement à la fin ; « 0 compté », « 1 compté » ; molécule, lobes et étiquette du bas gardés dans la carte sous tous les angles. Boucle 31,1 → 31,8 s.
+- effets-electroniques : chaque molécule tenue dans sa moitié, hors du titre ; cation et escalier tournés sans débordement ; cases à leur heure (primaire, allyle, méthyle) ; δ− de para éloigné du méta. Ancien outil : règle locale `.sfa-sim .tag` (casse, espacement, quatre couleurs).
+- substitution-elimination : « presque rien, même à chaud », case « SN2 ? » au lieu de « pas une SN2 » pour les cas lents, « le cation serait trop instable ».
+- carbonyles-derives : chlorure + CH₃OH, CH₃ placé à l'opposé du départ de Cl⁻ (`tw`, `VUD.ol.chl`) ; anhydride, flèche C=O → O courbée vers le haut (`fuit` dans `M.liaison`) ; échelle tournée sans contact.
+- conformations : numéros C1, C3, C5 glissés dans leur boule vers l'endroit dégagé (`numeros`) ; œil tenu entre « en 3D » et « avant : … ».
+### Aides ajoutées (com.js)
+`tient(v, P, e, R, o)` : la molécule rétrécit et se décale juste ce qu'il faut pour rester dans R, hors des rectangles `o.z` ; `separe(N, R)` : petites molécules sur des marches ; `numeros(v, m, K, mem, dt)`.
+### Nouveaux contrôles (outils/)
+- `tourne.py <largeurs> [ids]` : tous les réglages, glissés de 60, 110, 160 et 2 × 160 px en 8 directions, atomes projetés contre le cadre de leur zone, contre les textes et contre l'autre molécule.
+- `accord.py [largeur] -t` : 13 aromatiques (titre contre compteur), 20 cas SN/E, 10 cas carbonyles et les deux duels (titre, étiquettes, cases, note, groupe partant) ; `-t` donne la transcription.
+- `ligne.py [ids] [largeurs]` : ancien outil contre la version en ligne (origin/main), onglet par onglet, styles calculés et textes.
+- `refus.py <sortie>` : planche des dix points.
+### Résultats, sur les fichiers finis
+- `tourne.py` 360, 390, 538, 1280 px : 0 défaut (72 à 538 px avant correction). `accord.py` 390 et 538 px : 0 contradiction ; Br⁻ finit à 2 px d'un H sans le toucher (tertiaire + HO⁻).
+- `ligne.py` 1280 px (et 390 px pour effets et carbonyles) : seuls écarts, les couleurs des charges (demandées), les textes demandés, 2 px de hauteur sur les libellés d'aromaticité et la police de repli de `code`.
+- `balai.py` 360, 390, 538, 1280 px et studio 0 défaut ; `rythme.py` aucun message sous 1 s (hors lettres de Newman) ; `clics.py`, `atomes.py`, `molec.py` (1 021), `regle.py`, `test_sims.py --only` : 0 erreur. `soak.py` non refait sur cette version.
 ## Reste au chef
 - commentateurs, relecteur, vérificateur, publication (`build_search_index.js` si le texte des pages est indexé). Serveur 8792 : arrêté le 29/12 (relancer avec la commande du haut)
 

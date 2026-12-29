@@ -7,7 +7,7 @@ P.fillText=function(t,x,y){const r=ft.apply(this,arguments);if(__C.on&&this.canv
 SHOT=r"""()=>{__C.L=[];__C.on=true;__S.step(1);__C.on=false;const o=[];for(const[t,X,Y,W,H,d,c]of __C.L){const e=c.getImageData(X,Y,W,H).data;let n=0;for(let i=0;i<e.length;i+=4)if(Math.abs(d[i]-e[i])+Math.abs(d[i+1]-e[i+1])+Math.abs(d[i+2]-e[i+2])>60)n++;const f=n/(W*H);if(f>.06)o.push([t,X,Y,+f.toFixed(2)])}return o}"""
 SET="""([i,v])=>{const c=document.querySelectorAll('.simhost .ctl')[i],e=c.querySelector('input,select');if(e){e.value=v;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))}else c.querySelectorAll('.seg button')[+v].click()}"""
 LET=r'(H|O|C|N|S|F|I|o|m|p|C[1-5]|Br|Cl|CH|3|H⁺|\+|−)'
-DUR={'aromaticite':31.5,'effets-electroniques':30.5,'conformations':27,'substitution-elimination':32.5,'carbonyles-derives':30}
+DUR={'aromaticite':32.5,'effets-electroniques':30.5,'conformations':27,'substitution-elimination':32.5,'carbonyles-derives':30}
 TS={'aromaticite':(.8,3.4,5.2,7.4,9.8,12),'effets-electroniques':(.6,2.4,4.2,6,7.6,9.4,12),'conformations':(.6,2.6,4.6,6.6,9,13),'substitution-elimination':(.6,1.9,2.9,3.9,4.9,6.4,8.2,10),'carbonyles-derives':(.6,2.4,3.8,5.2,6.6,8.2,9.6,12)}
 WS=sys.argv[1].split(','); ids=sys.argv[2].split(',') if len(sys.argv)>2 and sys.argv[2] else IDS; mode=sys.argv[3] if len(sys.argv)>3 else 'tout'
 with sync_playwright() as p:

@@ -5,7 +5,7 @@ R='/home/claude/sim-v7-OA'; T='/tmp/oa-orig'; os.makedirs(T,exist_ok=True)
 with sync_playwright() as p:
     br=p.chromium.launch()
     ETATS={'ph-metre':['',".sp [data-k=hcn]",".sp [data-k=nah2po4]"],'predominance-pi':['',"#sSp [data-k=h3po4]","#sSp [data-k=gly]"],'stoechiometrie-labo':['','[data-tab=pB]','[data-tab=pC]'],'le-chatelier':['','#actbox [data-a=add]','[data-tab=cobalt]','[data-tab=salt]','#actbox [data-a=cat]']}
-    for sid,cl in [(i,c) for i in IDS for c in ETATS[i]]:
+    for sid,cl in [(i,c) for i in (sys.argv[1].split(',') if len(sys.argv)>1 else IDS) for c in ETATS[i]]:
         orig=subprocess.run(['git','-C',R,'show',f'90db724:chimie/{sid}/index.html'],capture_output=True,text=True).stdout
         for w in (1280,390):
             F=[]

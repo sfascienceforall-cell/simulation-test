@@ -1,0 +1,2 @@
+HB="""()=>{const P=CanvasRenderingContext2D.prototype,d=P.drawImage,B=window.__B={on:0,L:[]};P.drawImage=function(im,x,y,w,h){if(B.on&&this.canvas.isConnected&&im.width===128&&w>0){const m=this.getTransform(),q=this.canvas.width/this.canvas.clientWidth*Math.min(1,this.canvas.clientWidth/335);B.L.push([(m.a*(x+w/2)+m.e)/q,(m.d*(y+h/2)+m.f)/q,m.a*w/2/q,this.globalAlpha])}return d.apply(this,arguments)}}"""
+BL="()=>{__B.L=[];__B.on=1;__S.step(1);__B.on=0;return __B.L}"

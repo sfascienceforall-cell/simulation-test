@@ -3,7 +3,7 @@
 import sys, re, time
 _a=sys.argv; sys.argv=['x']; from occl0 import H2, etat; from inter import SETR,SETS,SEG,LIST,BTN,CHK; from lib import *; sys.argv=_a
 ws=[int(x) for x in sys.argv[1].split(',')]; ids=[i for i in IDS if len(sys.argv)<3 or sys.argv[2]=='-' or any(k in i for k in sys.argv[2].split(','))]; mode=sys.argv[3] if len(sys.argv)>3 else 'tout'; studio='studio' in sys.argv
-DUR={'us-c04-log-qq':25.6,'us-c05-regression-moyenne':31.4,'us-c05-biais-selection':30.5,'us-c08-student-apparie':31.8,'us-c09-fisher-effectifs-faibles':30.8,'us-c10-correlation-contre-causalite':30.5}
+DUR={'us-c04-log-qq':25.6,'us-c05-regression-moyenne':31.4,'us-c05-biais-selection':30.5,'us-c08-student-apparie':31.8,'us-c09-fisher-effectifs-faibles':31.6,'us-c10-correlation-contre-causalite':30.5}
 NANH="""(()=>{const P=CanvasRenderingContext2D.prototype,V=window.__N=[];['moveTo','lineTo','arc','fillRect','ellipse','createRadialGradient','createLinearGradient','arcTo'].forEach(n=>{const f=P[n];P[n]=function(){for(let i=0;i<arguments.length;i++){const v=arguments[i];if(typeof v==='number'&&!isFinite(v)){if(V.length<9)V.push(n);break}}return f.apply(this,arguments)}});const t=P.fillText;P.fillText=function(s){if(/NaN|undefined|Infinity|null|\\[object/.test(s)&&V.length<9)V.push('texte '+s);return t.apply(this,arguments)}})()"""
 def groupes(T):
     """réunit les morceaux d'un même texte (exposants) : même ligne, collés"""

@@ -29,8 +29,8 @@ with sync_playwright() as p:
             agir(pg,f'0=1;1={x};@60',L); r,T,_=lire(pg); vrai(f'ovo {x} %',r['Ploïdie']==plo and r['ADN par cellule']==f'{c1(ce):.0f}c' and T.count(f'{c1(ce):.0f}c')>=(1 if c1(ce)==3 else 2),(r,c1(ce)))
         for g,n in ((0,2),(1,3)): agir(pg,f'0=1;2={g};1=86;@60',L); r,T,_=lire(pg); vrai('globules',r['Cellules']==f'1 + {n} globules' and f'1 ovule, {n} globules polaires' in ''.join(T),r)
         # embryon : volume total constant → diamètre 120/∛N ; heures : consensus d'Istanbul (26, 44, 68, 92, 116 h)
-        for u,n,h in ((.3,1,None),(1.6,2,26),(3,4,44),(4.2,8,68),(5.2,16,None),(6.4,32,92),(7.2,64,None),(9.5,100,None)):
-            agir(pg,f'0=2;1={u/16*100:.0f};@60',L); r,T,_=lire(pg); V0=math.pi/6*120**3; d=(V0/n*6/math.pi)**(1/3); J=''.join(T); m=re.search(r"cellule : (\d+) µm",J); vrai(f'embryon {n}',m and int(m.group(1))==round(d) and (h is None or f'{h} h' in J),(J[:90],d))
+        for u,n,h in ((.3,1,None),(1.6,2,26),(3,4,44),(4.2,8,68),(5.2,16,92),(6.4,32,92),(7.2,64,None),(9.5,100,None)):
+            agir(pg,f'0=2;1={u/16*100:.0f};@60',L); r,T,_=lire(pg); V0=math.pi/6*120**3; d=(V0/n*6/math.pi)**(1/3); J=''.join(T); m=re.search(r"cellule : (?:≈ )?(\d+) µm",J); vrai(f'embryon {n}',m and int(m.group(1))==round(d) and (h is None or f'{h} h' in J),(J[:90],d))
         D8=open('/home/claude/vague7/BB/src/data8.js').read(); P=eval(re.search(r'P:(\[\[.*?\]\])',D8).group(1)); B=eval(re.search(r'B:(\[.*?\])',D8).group(1)); K=re.search(r'K:"(\d+)"',D8).group(1)
         vrai('cellules dessinées',[len(x)//3 for x in P]==[1,2,4,8,16,32,64,100] and len(B)==300 and K.count('1')==30,[len(x)//3 for x in P])
         # volume de la réunion des cellules dessinées (Monte-Carlo) : celui du zygote, à 6 % près
@@ -58,7 +58,7 @@ with sync_playwright() as p:
                 else: g+=[list(ce),list(ce)]
             return g
         NOMS={'47,XXY':'Klinefelter','45,X':'Turner','47,XXX':'triple X'}
-        cx,pg,L=page(1); pg.evaluate("()=>{const x=document.querySelector('.simhost canvas').getContext('2d'),f=x.createLinearGradient;window.__G=0;x.createLinearGradient=function(a,b,c,d){if(b===0&&d===0&&Math.abs(c-a-7.4)<.01)window.__G++;return f.apply(x,arguments)}}"); W=pg.evaluate("document.querySelector('.simhost canvas').clientWidth"); g2=(W-20)/8; rf=min(38,g2-5.5)
+        cx,pg,L=page(1); pg.evaluate("()=>{const x=document.querySelector('.simhost canvas').getContext('2d'),f=x.createLinearGradient;window.__G=0;x.createLinearGradient=function(a,b,c,d){if(b===0&&d===0&&(Math.abs(c-a-7.4)<.01||Math.abs(c-a-9.5)<.01))window.__G++;return f.apply(x,arguments)}}"); W=pg.evaluate("document.querySelector('.simhost canvas').clientWidth"); g2=(W-20)/8; rf=min(38,g2-5.5)
         for sexu,pere,div,cel,sp in itertools.product((0,1),(0,1),(1,2),(0,1),('X','Y')):
             if cel==1 and not (sexu and pere and div==2): continue
             if sexu and pere and sp=='Y': continue
@@ -69,8 +69,8 @@ with sync_playwright() as p:
                 if sexu: sx=''.join(sorted(z)); n=44+len(z); att=f'{n},{sx}'
                 else: n=44+len(z); sx=''.join(sorted('X'+sp)); att=f'{n},{sx}'+(',+21' if len(z)==3 else ',−21' if len(z)==1 else '')
                 pg.evaluate('window.__G=0'); pg.evaluate('__S.step(16)'); nd=pg.evaluate('window.__G')/2
-                nat={2:'n + 1',1:'n (normal)',0:'n − 1'}[len(gm[i])]
-                vrai(f'{(sexu,pere,div,cel,sp)} gamète {i}',r['Caryotype du zygote']==att and r['Chromosomes du zygote']==str(n) and r['Gamètes anormaux sur 4']==f'{an} / 4' and r['Gamète choisi']==nat and att in J and nd==n and (NOMS.get(att,'') in J) and (att!='45,Y' and att[:2]!='45' or att=='45,X' or 'non viable' in J),(r,att,n,an,nd,J[:120]))
+                nat={2:'n + 1',1:'n (normale)',0:'n − 1'}[len(gm[i])]
+                vrai(f'{(sexu,pere,div,cel,sp)} gamète {i}',r['Caryotype du zygote']==att and r['Chromosomes du zygote']==str(n) and r['Cellules anormales sur 4']==f'{an} / 4' and r['Cellule choisie']==nat and att in J and nd==n and (NOMS.get(att,'') in J) and (att!='45,Y' and att[:2]!='45' or att=='45,X' or 'non viable' in J),(r,att,n,an,nd,J[:120]))
         cx.close()
     # ---------- 3. liaison : tétrades avec chiasmas, tirage, test d'ajustement ----------
     if F in 'liaison':
@@ -94,8 +94,8 @@ with sync_playwright() as p:
         khi=0; ddl=0
         for a,b,co,N in ((12,18,.6,2000),(5,22,.2,5000),(25,25,1,5000),(20,9,0,3000),(25,24,.5,5000),(1,1,1,500)):
             for k in range(3):
-                agir(pg,f'0={a};1={b};2={co};3={N};b:Nouveau;@2600',L); r,J,e=lecture(); E=[float(attendus(a,b,co,N)[c]) for c in CL]; vrai('total',sum(e)==N,e); x=sum((o-m)**2/m for o,m in zip(e,E) if m>5); khi+=x; ddl+=sum(m>5 for m in E)-1; m1=(e[2]+e[3]+e[6]+e[7])/N*100; m2=(e[4]+e[5]+e[6]+e[7])/N*100; dat=a*b/1e4*N; ob=e[6]+e[7]
-                vrai(f'mesures {a},{b},{co},{N}',abs(nb(r['A–B mesurée'][:-3])-m1)<=.0501 and abs(nb(r['B–C mesurée'][:-3])-m2)<=.0501 and r['Doubles : observés / attendus'].startswith(f'{ob} / ') and abs(nb(r['Doubles : observés / attendus'].split(' / ')[1])-dat)<=.501,(r,m1,m2,dat)); 
+                agir(pg,f'0={a};1={b};2={co};3={N};b:Nouveau;@2600',L); r,J,e=lecture(); E=[float(attendus(a,b,co,N)[c]) for c in CL]; vrai('total',sum(e)==N,e); x=sum((o-m)**2/m for o,m in zip(e,E) if m>5); khi+=x; ddl+=sum(m>5 for m in E)-1; m1=(e[2]+e[3]+e[6]+e[7])/N*100; m2=(e[4]+e[5]+e[6]+e[7])/N*100; dat=m1*m2/1e4*N; ob=e[6]+e[7]
+                vrai(f'mesures {a},{b},{co},{N}',abs(nb(r['A–B mesurée'][:-3])-m1)<=.0501 and abs(nb(r['B–C mesurée'][:-3])-m2)<=.0501 and r['Doubles : observés / attendus'].startswith(f'{ob} / ') and abs(nb(r['Doubles : observés / attendus'].split(' / ')[1])-dat)<=(.501 if dat>9.95 else .0501),(r,m1,m2,dat)); 
                 if dat>=5: vrai('interférence',abs(nb(r['Interférence mesurée'])-(1-ob/dat))<=.00501,(r,1-ob/dat))
                 nt=pg.evaluate("document.querySelector('.note').innerText"); vrai('A–C sans les doubles',f"{a+b} cM = d₁ + d₂" in nt and f"{round(a+b-2*co*a*b/100+1e-9,1):.1f}".replace('.',',')+' cM' in nt,(nt,a+b-2*co*a*b/100))
                 if co==0: vrai('interférence totale : aucun double',ob==0,ob)

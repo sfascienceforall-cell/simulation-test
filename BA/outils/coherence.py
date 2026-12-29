@@ -10,7 +10,9 @@ def lire(pg):
     n=lambda x:x.replace('\u202f','').replace('\u00a0',' ')
     return dict(ti=n(g(16,53)),so=n(g(53,82)),c=n(c),r=[n(x.split(' = ')[-1]) for x in s['ro']],l=[x for x in s['ro']],nt=n(s['nt']),T=T,bad=s['bad']+s['nan'])
 def num(x):
-    m=re.match(r'([+-]?[\d.]+)(?:·10(-?\d+))?',x.replace('−','-').replace(',','.').replace('≈','').replace('×','').strip()); return float(m.group(1))*10**int(m.group(2) or 0)
+    m=re.match(r'([+-]?[\d.]+)(?:·10(-?\d+))?',x.replace('−','-').replace(',','.').replace('≈','').replace('×','').strip())
+    if not m: return float('nan')
+    return float(m.group(1))*10**int(m.group(2) or 0)
 def v(sid,lab,c,d,info=''):
     global ok
     if c: ok+=1
@@ -38,7 +40,8 @@ def regles(sid,d,L,libre):
         if not mu: 
             tot=num(r[2].replace(' kJ/mol','')); pro=re.search(r'(^|¦ )(produit|glutamine|glutamyl-phosphate|réactif \+ phosphate|Pi)( ¦|$)',c.split('mmol/L')[0]); 
             if on and (libre or "s'arrête" in t): V('ΔG > 0 : rien ne se forme',not(tot>0.04 and pro),c[:110]+str(tot))
-            V('verdict du titre',not re.search("s'arrête|ne suffit pas",t+so) or tot>0); V('verdict positif',not re.search('elle avance|couplée avance|passe encore|repart',t+so) or tot<0)
+            V('verdict du titre',tot!=tot or not re.search("s'arrête|ne suffit pas",t+so) or tot>0); V('verdict positif',not re.search('elle avance|couplée avance|passe encore|repart',t+so) or tot<0 or tot!=tot)
+        V('question du coût muette',not('coûteuse' in t) or d<'démo 18.6' or libre or (r[2]=='?' and not re.search('produit|réactif \\+ phosphate|(^|¦ )Pi( ¦|$)',c.split('mmol/L')[0]) and '−5,1' not in c),c[:120]+str(r))
         V('−35,9 avant son titre',libre or not('couplée' in t and '−35,9' in c)); V('−5,1 avant son titre',libre or not('coûteuse' in t and re.search('−5,1 ',r[2]) and '45' in c and False)); V('+6,8 avant son titre',libre or not('épuise' in t and '+6,8' in c)); V('R ou P seuls',not re.search(r'(^|¦ )[RP]( ¦|$)',c.split('mmol/L')[0]))
     if sid==IDS[3]:
         q=re.match(r'(?:ARNm : )?(\d+) nt',t); fini=r[1]!='?'

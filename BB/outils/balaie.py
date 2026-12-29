@@ -3,7 +3,7 @@
 import sys, re, time
 _a=sys.argv; sys.argv=['x']; from occl0 import H2, etat; from inter import SETR,SETS,SEG,LIST,BTN,CHK; from lib import *; sys.argv=_a
 ws=[int(x) for x in sys.argv[1].split(',')]; ids=[i for i in IDS if len(sys.argv)<3 or sys.argv[2]=='-' or any(k in i for k in sys.argv[2].split(','))]; mode=sys.argv[3] if len(sys.argv)>3 else 'tout'; studio='studio' in sys.argv
-DUR={'ub-c08-gametogenese-embryon':31.7,'ub-c08-caryotype':31.4,'ub-c09-liaison-trois-points':31.2,'ub-c09-risque-heredite':31.6}
+DUR={'ub-c08-gametogenese-embryon':31.8,'ub-c08-caryotype':31.4,'ub-c09-liaison-trois-points':31.2,'ub-c09-risque-heredite':31.6}
 NANH="""(()=>{const P=CanvasRenderingContext2D.prototype,V=window.__N=[];['moveTo','lineTo','arc','fillRect','ellipse','createRadialGradient','createLinearGradient','arcTo'].forEach(n=>{const f=P[n];P[n]=function(){for(let i=0;i<arguments.length;i++){const v=arguments[i];if(typeof v==='number'&&!isFinite(v)){if(V.length<9)V.push(n);break}}return f.apply(this,arguments)}});const t=P.fillText;P.fillText=function(s){if(/NaN|undefined|Infinity|null|\\[object/.test(s)&&V.length<9)V.push('texte '+s);return t.apply(this,arguments)}})()"""
 def groupes(T):
     """réunit les morceaux d'un même texte (exposants) : même ligne, collés"""

@@ -15,7 +15,7 @@ SFA.sim({
   build:function(k, S){
     var c = toile(k, 610), mode = k.note("<b>À toi :</b> pousse le piston, puis chauffe le bain.", ""), V = k.slider("Volume (glisse aussi le piston)", 20, 50, 1, 50, "mL", stop), T = k.slider("Température du bain", 298, 373, 1, 298, "K", stop);
     k.button("Comprimer de moitié", function(){ stop(); st.vb = Math.max(20, Math.round(V.value / 2)); }, true); k.button("Chauffer à 348 K", function(){ stop(); st.tb = 348; }); k.button("Revenir au départ", function(){ stop(); st.vb = 50; st.tb = 298; });
-    var demo = D.demo(k, function(){ st.t = 0; zero(); });
+    var bC = k.ctrl.querySelector(".btns .btn"), demo = D.demo(k, function(){ st.t = 0; zero(); });
     var ro = k.readouts(["Q", "K à cette température", "[NO₂]", "[N₂O₄]", "Pression totale"]), nt = k.note("", "");
     var st = {t:0, T:0, dt:0, a:aeq(0.05, 298), H:[], th:0, sh:0, b:[], mem:{}, vb:null, tb:null, drag:false, c0:0}, G = {}, tick = X.clock(), NP = 12, PERM = [4, 9, 1, 11, 6, 2, 8, 0, 10, 5, 3, 7];
     function zero(){ V.set(50); T.set(298); st.a = aeq(0.05, 298); st.H = []; st.th = 0; st.sh = 0; st.b = PERM.map(function(p, i){ return PERM[i] < 3 ? 1 : 0; }); st.mem = {}; st.vb = st.tb = st.tf = null; } zero();
@@ -24,6 +24,8 @@ SFA.sim({
     var TD = 24, TX = [[0, "On comprime : le gaz fonce ou pâlit ?"], [1.5, "Volume divisé par 2 : [NO₂] double, il fonce"], [3.9, "Q < K : 2 NO₂ → N₂O₄, le gaz pâlit"], [5.9, ["Vers le côté qui a le moins de moles de gaz", "Vers le moins de moles de gaz"]], [7.9, "Il reste plus foncé qu’au départ"], [10.4, "Et si on chauffe le bain ?"], [12, ["2 NO₂ → N₂O₄ libère de la chaleur : K chute", "Réaction exothermique : K chute"]], [14, "Q > K : N₂O₄ → 2 NO₂, le gaz fonce"], [18.5, "Équilibre à chaud : bien plus de NO₂"], [21, "Comprimer change Q, chauffer change K"]];
     function drive(t){ V.set(tf([[1.5, 50], [2.2, 25]], t)); T.set(Math.round(tf([[12, 298], [14, 348]], t))); }
     function render(){
+      /* la seringue s’arrête à 20 mL : sous 40 mL, on ne peut plus diviser le volume par 2 */
+      var lb = V.value >= 40 ? "Comprimer de moitié" : "Comprimer à 20 mL (minimum)"; if (bC.textContent !== lb) bC.textContent = lb;
       c.debut(); var ctx = c.ctx, W = c.W, mob = W < 420, dk = D.dk(ctx), on = demo.on, t = st.t, dt = st.dt, v = V.value / 1000, te = T.value, K = Kc(te), ae = aeq(v, te), i, j;
       /* évolution ralentie vers l'équilibre ; dans la démo, on fige d'abord le mélange pour voir Q changer seul */
       if (!(on && (t < 3.9 || (t >= 12 && t < 14)))) st.a = ae + (st.a - ae) * Math.exp(-dt / 0.68);

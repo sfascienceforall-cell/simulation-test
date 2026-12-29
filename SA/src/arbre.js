@@ -26,7 +26,7 @@ SFA.sim({
     function fr(q, x){ var u = U(q); return [String(x === "R" ? u[0] : u[1]), String(u[0] + u[1])]; }
     function lance(){ st.pas = {libre: 1, x: "", y: "", t: 0}; st.pas.x = hasard(""); st.pas.y = hasard(st.pas.x); st.main = ""; st.sel = ""; }
     /* pluie de m paires : chacune descend le long de son chemin, tirée au hasard */
-    function flot(m){ var i, t0 = st.T, d = 3.4; for (i = 0; i < m; i++){ var x = hasard(""), y = hasard(x); st.fl.push({x: x, y: y, t0: t0 + d * i / m, j: st.alea(), libre: 1}); } st.sel = ""; }
+    function flot(m){ st.main = ""; st.pas = null; var i, t0 = st.T, d = 3.4; for (i = 0; i < m; i++){ var x = hasard(""), y = hasard(x); st.fl.push({x: x, y: y, t0: t0 + d * i / m, j: st.alea(), libre: 1}); } st.sel = ""; }
     /* ---- démo ---- */
     var L4 = ["RR", "RB", "BR", "BB"], DF = null;
     function prep(){ var r = ST.rng(44), o = st.alea, i; st.alea = r; DF = []; for (i = 0; i < NB; i++){ var x = hasard(""), y = hasard(x); DF.push({x: x, y: y, t0: 20.2 + 4.7 * i / NB, j: r()}); } st.alea = o; }

@@ -22,6 +22,7 @@ def aberrante(e,demo,t):
     if g and f(g.group(1))!=f(md.split(' ')[0]): P.append('image médiane ≠ case')
     g=re.search(r'(?<!avant l\'oubli : moyenne ± s, )(?:s ≈|écart-type) ([\d,]+) min',e['can'])
     if g and 'avant' not in e['can'] and (s=='?' or f(g.group(1))!=f(s.split(' ')[0])): P.append('image s ≠ case')
+    if demo and t<1.95 and [x for x in e['ro'] if x!='?']: P.append('case avant le 1er titre')
     if demo and t<10.7 and re.search(r'58,5',e['nt']+m) or demo and t<19.7 and '66,3' in e['nt']+s: P.append('réponse en avance')
     v=[int(x['t']) for x in e['T'] if re.fullmatch(r'\d+',x['t']) and 125<x['ym']<165]
     if len(v)==10 and not demo:
@@ -93,7 +94,7 @@ def anniv(e,demo,t):
     if not demo and '?' in a+b: P.append('case ?')
     return P
 def tests(e,demo,t):
-    P=[]; pr,se,sp,dep=e['val'][:4]; rv,a1,a2,need=e['ro']; g=re.match(r'(\d) tests? positifs? : (.*?) de malades',e['tit']); pc=[x['t'] for x in sorted([x for x in e['T'] if '%' in x['t'] and x['x0']>300 and 200<x['ym']<450 and x['fs']>17],key=lambda x:x['ym'])]
+    P=[]; pr,se,sp,dep=e['val'][:4]; rv,a1,a2,need=e['ro']; g=re.match(r'(\d) tests? positifs? : (.*?) de malades',e['tit']); pc=[x['t'] for x in sorted([x for x in e['T'] if '%' in x['t'] and x['x0']>.55*max(z['x1'] for z in e['T']) and 200<x['ym']<450 and x['fs']>17],key=lambda x:x['ym'])]
     p=pr/100; O=[p/(1-p)]; r=(se/100)/(1-sp/100)
     for j in range(3): O.append(O[-1]*(r if not dep or j==0 else 1))
     V=[o/(1+o) for o in O]

@@ -1,0 +1,7 @@
+# Lot BB, contrôle final du 29/12/2026 : caryotype publiable ; 3 refusées, corrections courtes (preuves /tmp/verbb/out/)
+1. HÉRÉDITÉ, défi 1 : « parents non atteints dont chaque enfant a 1/4 de risque » : « lié à l'X : mère porteuse × père sain » donne aussi 1/4 et est refusé : demander « garçons 1/4, filles 1/4 » (modèle du défi 2) ou accepter `x1` (`DF[0]`).
+2. HÉRÉDITÉ : après un clic sur une case, « Faire naître un enfant » ou « 100 naissances » garde le titre de la case (« AA : non porteur » au-dessus d'un enfant porteur) : `st.re = -1` au début de `naitre()` et de `vider()` ; après 100 naissances, le titre donne « N atteints sur 100 ».
+3. TROIS POINTS, carte mystère : arrondis (déjà en cours dans la v3).
+4. GAMÉTO, option « Le 1er globule polaire se divise » : curseur 68-83 % : deux globules dessinés, case « 1 + 1 globule » : « 1 + 2 globules » quand `gp.value` est actif et `u` entre 8,8 et 10,8.
+5. GAMÉTO, filière « Embryon », « Avancement » à 7, 8, 15, 16, 23, 24, 31 % : division faite aux trois quarts mais ancien nombre (4 cellules sous « J1 : 2 cellules ») : passer au nombre suivant au milieu de chaque intervalle de `TN` (`ncel`, débuts de `ET.em`, liste `jr`).
+PETITS : 6. CARYOTYPE : clic sur la paire déjà étudiée sans effet : arrêter la démo et montrer la paire. 7. CARYOTYPE 360-390 px : anneau de la cellule choisie au bord de la carte. 8. TROIS POINTS : à 1 cM, saisir B ou C le fait sauter à 5 cM. 9. HÉRÉDITÉ : au-delà de 10 naissances : « les 10 dernières ».

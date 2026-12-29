@@ -13,8 +13,12 @@ Aides communes : `labc.js`, `aid.js` (reprises de OA), `com.js` (banc, toile, sc
 - Axe des températures de l'eau : nœuds (−40, 0), (0,01, 0,24), (100, 0,53), (373,946, 0,87), (450, 1). Mesuré sur les traits dessinés (`triple.py`) : gaz à 178° au point triple, 179,8° au plus sur 8 px, aucun coude ailleurs, valeurs lues au clic justes (111 contrôles, 0 écart). Avec 0,25 et 0,86 (proposition du relecteur), le gaz passait à 180,5° sur 8 px à 360 px.
 - Cohérence après un geste (`coherence.py`, 10 142 règles à 538 px, autant à 390 px : 0 incohérence ; le même crible sur la v2 en trouvait 801) : pendant la démo, la liste, l'ordre et les curseurs suivent ce qui est montré ; diagramme : choix « Démonstration » et « Réglage libre » dans la liste ; boutons Chauffer, Refroidir, Comprimer, Détendre : le palier part des proportions affichées, à la valeur exacte de la courbe (`seuil`) ; globule : un globule neuf à chaque réglage ; cabines et four : l'avancement suit le geste (`cale`).
 - Résultats dans `verif/` : `verif.py` 529 valeurs, 0 écart ; `clics.py` 150 sur 150 ; `test_sims` 0 problème ; `rythme.py` aucun message du bandeau sous 1 s ; `balai.py` 360, 390, 538 px et studio, démo et options : 0 défaut (sauf un « 2 » caché à 7 % pendant un croisement, thermochimie à 360 px) ; `soak.py` 0 erreur.
+## Version 4 terminée le 29/12/2026 (refus du contrôle final sur le diagramme, et petits points)
+- Diagramme, réglage libre : plus de tolérance en pixels. Doigt : `pose()` aimante sur la valeur exacte de la courbe (moins de 5 px ; 8 px pour le point triple). Curseurs : `regle("T")` et `regle("P")`, deux phases seulement si la courbe passe dans le pas du curseur déplacé (± 0,25 °C ; ± 0,005 en log P). `lib.eq` porte l'équilibre, `pres()` n'existe plus.
+- `outils/pas.py` : curseurs au pas près, clics, glissés et piston autour de chaque courbe, à 360, 390, 538, 1280 px et studio, 4 085 contrôles, 0 écart. `coherence.py` : règle « équilibre annoncé, point sur la courbe ». `outils/refus.py` : `v2/refus.png`.
+- Sources figées `src-v4/`, empreintes `md5-v4.txt`. `v2/` : captures du diagramme et pages du diagramme et des colligatives refaites ; celles de la cinétique et de la thermochimie datent de la version 3.
 ## Reste
-- vérificateur (chef)
+- vérificateur du diagramme (chef)
 ## Commandes (dans `outils/`, serveur lancé)
 - passage complet : `fin.sh 1` (tests, valeurs, gestes, rythme), `2` (balayages), `3` (vignettes, captures, pages, anciens outils), `4` (endurance)
 - planche : `python3 shot.py <id> <largeurs> <instants> /tmp/od/x.png` (nom avec « studio » = mode studio) ; réglages : `python3 cas.py <id> <largeur> <sortie> 0:val,1:val@durée …`

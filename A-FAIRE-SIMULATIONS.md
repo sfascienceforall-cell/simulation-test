@@ -427,5 +427,6 @@ Le plus récent est en haut de chaque section.
   couplage : ΔG°′ = 14,2 kJ/mol à l'ouverture (avant : 20), le profil d'énergie à billes et le second défi ont disparu ; PCR : à 30 cycles, 7,9·10¹¹ copies (avant : 6,6·10¹¹),
   une bande se voit à partir de 5 ng (avant : 10¹⁰ copies).
 - **Bilan de la vague 7** : les 230 simulations « à refaire » de l'audit du 11/12 traitées à ce jour sont en ligne ; toutes celles de l'université sont faites
-  (physique 6, chimie 45 + 17 anciennes pages, maths 26, statistique 11, biologie 9). Restent les « à améliorer » (253 à l'université) et le lycée (29 « à refaire » en chimie, biologie, maths).
+  (physique 6, chimie 45 + 17 anciennes pages, maths 26, statistique 11, biologie 9). Restent, sur les 1 254 de l'audit : 108 « à refaire » au lycée
+  (biologie 45, maths 34, chimie 29) et 703 « à améliorer » (université 258, lycée 445). Au niveau : 443 (213 correctes + 230 refaites).
 - **Consigne d'Enzo (29/12, 15 h 22) : s'arrêter ici.** Ne rien enchaîner sans nouvelle demande.

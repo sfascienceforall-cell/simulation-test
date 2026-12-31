@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 9 : probabilités */
 function pct(S,x,d){ return S.fmt(x*100,d===undefined?1:d)+" %"; }
 function drawDie(c,x,y,s,face,col){ var ctx=c.ctx; ctx.save(); ctx.fillStyle="#fff"; ctx.strokeStyle=col; ctx.lineWidth=2; c.ctx.beginPath(); (function(){ var r=s*0.18; ctx.moveTo(x+r,y); ctx.arcTo(x+s,y,x+s,y+s,r); ctx.arcTo(x+s,y+s,x,y+s,r); ctx.arcTo(x,y+s,x,y,r); ctx.arcTo(x,y,x+s,y,r); ctx.closePath(); })(); ctx.fill(); ctx.stroke();
@@ -54,50 +185,104 @@ SFA.sim({
   }
 });
 
+/* <v8 m6-c09-arbre> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : 400 élèves descendent l'arbre ; à chaque nœud la foule se sépare, puis elle se range dans un carré de 20 sur 20 où les aires sont les probabilités : multiplier, additionner et retourner la condition se lisent en comptant */
+var NE = 400, CO = 20;
 SFA.sim({
-  id:"m6-c09-arbre", ch:"c09", tag:"Classique",
-  titre:"Arbre pondéré : probabilités composées et conditionnelles",
-  resume:"Règle P(A), P(B | A) et P(B | non A) : lis P(A ∩ B), P(B) et P(A | B).",
-  but:"Règle les trois probabilités de l'arbre. Les branches qui mènent à B sont en gras. Le carré unité à côté traduit l'arbre en aires : largeur = P(A), hauteur = P(B | …). Essaie de rendre A et B indépendants.",
-  aRetenir:"Sur un arbre, on <i>multiplie</i> le long d'un chemin : P(A ∩ B) = P(A)·P(B | A). On <i>additionne</i> les chemins qui mènent à B (probabilités totales) : P(B) = P(A)·P(B | A) + P(Ā)·P(B | Ā). Alors P(A | B) = P(A ∩ B) / P(B) (formule de Bayes). A et B sont indépendants si P(B | A) = P(B).",
-  piege:"P(A | B) et P(B | A) sont deux nombres différents. Et « indépendants » n'est pas « incompatibles » : des événements incompatibles (A ∩ B = ∅) de probabilité non nulle sont au contraire très dépendants.",
-  build:function(k,S){
-    var c=M6.canvas(k,.95,420), P=S.draw.palette;
-    var pa=k.slider("P(A)",0,1,0.05,0.3,"",null), pba=k.slider("P(B | A)",0,1,0.05,0.8,"",null), pbn=k.slider("P(B | non A)",0,1,0.05,0.2,"",null);
-    var ro=k.readouts(["P(A ∩ B)","P(B)","P(A | B)","P(B | A)"]);
-    var nt=k.note("","ok");
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, W=c.W,H=c.H, A=pa.value, BA=pba.value, BN=pbn.value, fs=M6.fs(c,12), wide=W>=600;
-      var th=wide?H:Math.round(H*0.62), tw=wide?Math.round(W*0.62):W;
-      var f=function(x){return S.fmt(x,2);};
-      var x0=34, x1=tw*0.4, x2=tw-(wide?150:148), ys=[th*0.14,th*0.38,th*0.62,th*0.86], yA=(ys[0]+ys[1])/2, yN=(ys[2]+ys[3])/2, y0=th/2;
-      function edge(xa,ya,xb,yb,txt,bold,col,pr){ ctx.save(); ctx.strokeStyle=col||"#8a95a3"; ctx.lineWidth=Math.max(1.5,(bold?2.2:1.4)+pr*4); ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(xa,ya); ctx.lineTo(xb,yb); ctx.stroke(); ctx.restore(); S.draw.label(c,txt,(xa+xb)/2,(ya+yb)/2-(yb<ya?-14:14)*0+(yb<ya?-12:-12),{size:fs,color:col||P.ink,fill:"rgba(255,255,255,.94)"}); }
-      edge(x0,y0,x1,yA,f(A),false,P.mat,A); edge(x0,y0,x1,yN,f(1-A),false,P.mat,1-A);
-      edge(x1,yA,x2,ys[0],f(BA),true,P.red,BA); edge(x1,yA,x2,ys[1],f(1-BA),false,P.grey,1-BA);
-      edge(x1,yN,x2,ys[2],f(BN),true,P.red,BN); edge(x1,yN,x2,ys[3],f(1-BN),false,P.grey,1-BN);
-      S.draw.dot(c,x0,y0,6,P.ink); S.draw.dot(c,x1,yA,6,P.mat); S.draw.dot(c,x1,yN,6,P.mat);
-      S.draw.label(c,"A",x1-14,yA-18,{color:P.mat,size:fs+1}); S.draw.label(c,"non A",x1-22,yN+22,{color:P.mat,size:fs});
-      var lab=[["A ∩ B",A*BA],["A ∩ non B",A*(1-BA)],["non A ∩ B",(1-A)*BN],["non A ∩ non B",(1-A)*(1-BN)]];
-      lab.forEach(function(l,i){ S.draw.dot(c,x2,ys[i],5,i===0||i===2?P.red:P.grey); S.draw.text(c,l[0]+" : "+S.fmt(l[1],3),x2+9,ys[i],{size:fs,align:"left",color:(i===0||i===2)?P.red:P.ink}); });
-      /* carré unité : largeur P(A), hauteur P(B | …) */
-      var side=wide?Math.min(W-tw-24,H-80):Math.min(H-th-62,W*0.52), sx=wide?tw+12:(W-side)/2, sy=wide?(H-side)/2+6:th+30;
-      S.draw.panel(c,sx-6,sy-18,side+12,side+30,{shadow:false});
-      var wA=A*side, hB1=BA*side, hB2=BN*side;
-      ctx.fillStyle="#f1f3f7"; ctx.fillRect(sx,sy,side,side);
-      ctx.fillStyle=S.draw.tint(P.red,0.45); ctx.fillRect(sx,sy+side-hB1,wA,hB1); ctx.fillRect(sx+wA,sy+side-hB2,side-wA,hB2);
-      ctx.fillStyle=S.draw.tint(P.mat,0.18); ctx.fillRect(sx,sy,wA,side-hB1); ctx.fillStyle=S.draw.tint(P.grey,0.18); ctx.fillRect(sx+wA,sy,side-wA,side-hB2);
-      ctx.strokeStyle="#13233a"; ctx.lineWidth=1.5; ctx.strokeRect(sx,sy,side,side); S.draw.line(c,sx+wA,sy,sx+wA,sy+side,"#13233a",1.5);
-      S.draw.text(c,"A",sx+wA/2,sy-8,{size:11.5,color:P.mat}); S.draw.text(c,"non A",sx+wA+(side-wA)/2,sy-8,{size:11.5,color:P.mat});
-      if(wA>26&&hB1>14) S.draw.text(c,"A∩B",sx+wA/2,sy+side-hB1/2,{size:10.5,color:"#7a1b0e"}); if(side-wA>40&&hB2>14) S.draw.text(c,"Ā∩B",sx+wA+(side-wA)/2,sy+side-hB2/2,{size:10.5,color:"#7a1b0e"});
-      S.draw.text(c,"rouge = B : aire totale = P(B)",sx+side/2,sy+side+11,{size:10.5,color:P.red,weight:700});
-      var pB=A*BA+(1-A)*BN, pAB=A*BA;
-      ro.set(0,S.fmt(pAB,3)); ro.set(1,S.fmt(pB,3)); ro.set(2,pB>0?S.fmt(pAB/pB,3):"non défini"); ro.set(3,S.fmt(BA,3));
-      if(A===0||A===1) nt.set("P(A) vaut 0 ou 1 : A est certain ou impossible, la notion de dépendance n'a plus d'intérêt.","warn");
-      else if(Math.abs(BA-BN)<1e-9) nt.set("P(B | A) = P(B | non A) = "+S.fmt(BA,2)+" : B ne dépend pas de A, les événements sont <b>indépendants</b> (les deux colonnes rouges ont la même hauteur), et P(A ∩ B) = P(A)·P(B) = "+S.fmt(A*pB,3)+".","ok");
-      else nt.set("P(B | A) ≠ P(B | non A) : A et B sont dépendants (hauteurs rouges différentes). Vérifie : P(A)·P(B) = "+S.fmt(A*pB,3)+" ≠ P(A ∩ B) = "+S.fmt(pAB,3)+".","warn");
-    });
+  id: "m6-c09-arbre", ch: "c09", tag: "Probabilités conditionnelles",
+  titre: "Arbre pondéré : 400 élèves se séparent en branches",
+  resume: "Une foule de 400 élèves descend l'arbre : 80 % des internes sont sportifs, mais seulement 63 % environ des sportifs sont internes. Compte-les dans le carré.",
+  but: "Glisse les trois poignées du carré (ou les curseurs) pour régler P(A), P<sub>A</sub>(B) et P<sub>Ā</sub>(B). Clique le bout d'une branche pour voir le produit le long du chemin. Essaie de rendre A et B indépendants.",
+  aRetenir: "Sur un arbre, on <i>multiplie</i> le long d'un chemin : P(A ∩ B) = P(A) × P<sub>A</sub>(B). On <i>additionne</i> les chemins qui mènent à B (probabilités totales) : P(B) = P(A) × P<sub>A</sub>(B) + P(Ā) × P<sub>Ā</sub>(B). Alors P<sub>B</sub>(A) = P(A ∩ B) / P(B). A et B sont indépendants si P<sub>A</sub>(B) = P(B). On note aussi P(B | A) pour P<sub>A</sub>(B).",
+  piege: "P<sub>B</sub>(A) et P<sub>A</sub>(B) sont deux nombres différents : on ne divise pas par la même population. Et « indépendants » n'est pas « incompatibles » : deux événements incompatibles (A ∩ B = ∅) de probabilité non nulle sont au contraire dépendants.",
+  build: function(k, S){
+    var VH = 610, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 27.5, BB = "B\u0304", AB = "Ā";
+    var st = {s1: 1, s2: 1, fB: 1, go: -1, sel: -1, T: 0, wake: 5, drag: ""}, H = {};
+    H.a = k.slider("P(A)", 0.05, 0.95, 0.05, 0.3, "", libre); H.b = k.slider("P<sub>A</sub>(B)", 0, 1, 0.05, 0.8, "", libre); H.n = k.slider("P<sub>Ā</sub>(B)", 0, 1, 0.05, 0.2, "", libre);
+    k.button("Refaire descendre les élèves", function(){ libre(); st.go = 0; st.sel = -1; }, true);
+    var demo = D.demo(k, function(){ depart(); drive(0); }), ro = k.readouts(["P(A ∩ B)", "P(B)", "P<sub>B</sub>(A)", "P<sub>A</sub>(B)"]), nt = D.note(k);
+    function r5(v){ return Math.round(v * 20) / 20; }
+    function libre(){ if (demo.on) H.n.set(r5(H.n.value)); demo.stop(); st.s1 = st.s2 = st.fB = 1; st.go = -1; }
+    function depart(){ H.a.set(0.3); H.b.set(0.8); H.n.set(0.2); st.sel = -1; st.go = -1; }
+    /* place de chacun dans la foule de départ et retard au départ (graine fixe) */
+    var rg = [], al = []; (function(){ var s = 7, i, j, z; function rnd(){ s = (s * 16807) % 2147483647; return s / 2147483647; } for (i = 0; i < NE; i++){ rg.push(i); al.push(rnd()); } for (i = NE - 1; i > 0; i--){ j = Math.floor(rnd() * (i + 1)); z = rg[i]; rg[i] = rg[j]; rg[j] = z; } })();
+    var f = function(v){ return D.nz(v + 1e-12, 4); };
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ st.s1 = D.u(t, 1.5, 4.3); st.s2 = D.u(t, 4.7, 7.9); st.fB = D.u(t, 8, 8.6); H.n.set(r5(D.lerp(0.2, 0.8, D.u(t, 18.8, 21.4)))); }
+    function titre(t){ return D.titre(t, [[0, "Un sportif est-il interne ?", ["400 élèves (exemple) ; A : interne, B : sportif", "A : interne, B : sportif"]], [1.5, [["30 % sont internes", D.BLUE]], ["1^{re} branche : 120 élèves vers A, 280 vers " + AB]], [4.6, "Internes : 80 % de sportifs", ["20 % seulement parmi les autres élèves"]],
+        [8, [["152 sportifs : P(B) = 0,38", D.RED]], ["on additionne les deux chemins : 0,24 + 0,14"]], [10.8, [["P_{B}(A) ≈ 0,63", D.RED]], ["parmi 152 sportifs, 96 sont internes : 96/152"]], [14.6, "0,8 d'un côté, ≈ 0,63 de l'autre", ["96 sportifs sur 120 internes, 96 internes sur 152 sportifs", "96 sur 120, puis 96 sur 152"]],
+        [18.5, "Et si les autres s'y mettaient ?", ["P_{" + AB + "}(B) monte de 0,2 à 0,8"]], [21.3, [["Indépendants : P_{A}(B) = P(B)", D.GREEN]], ["interne ou non, 80 % de sportifs"]]]); }
+    /* ---- gestes : les trois poignées du carré, les quatre bouts de branches ---- */
+    function vise(p){ var o = "", b = 24; ["a", "b", "n"].forEach(function(z){ var q = G.h && G.h[z]; if (q){ var d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < b){ b = d; o = z; } } }); return o; }
+    function feuille(p){ for (var i = 0; i < 4; i++) if (G.f && D.inBox(G.f[i], p)) return i; return -1; }
+    c.pointer(function(type, q){ var p = V.pt(q), z = vise(p), i = feuille(p), s = G.s; if (type === "move"){ c.cv.style.cursor = z ? z === "a" ? "ew-resize" : "ns-resize" : i >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (z){ libre(); st.sel = -1; st.drag = z; } else if (i >= 0){ libre(); st.sel = st.sel === i ? -1 : i; } } if (type === "drag" && st.drag){ if (st.drag === "a") H.a.set(D.clamp(r5((p.x - s[0]) / s[2]), 0.05, 0.95)); else H[st.drag].set(D.clamp(r5((s[1] + s[2] - p.y) / s[2]), 0, 1)); } if (type === "up") st.drag = ""; k.redraw(); });
+    /* ---- dessin ---- */
+    /* rangement de n élèves dans un bloc centré : taille d'une case, colonnes, coin */
+    function bloc(n, x, y, w, h, mx){ var a = mx, nc, nl; for (; a > 1; a *= 0.98){ nc = Math.floor(w / a); nl = Math.ceil(n / nc); if (nl * a <= h) break; } nc = Math.min(nc, n); return function(i){ var l = Math.floor(i / nc), m = l === nl - 1 ? n - l * nc : nc; return [x + (i % nc - (m - 1) / 2) * a, y + (l + 0.5) * a, a]; }; }
+    function gens(ctx, L, col, alp){ if (!L.length) return; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= alp; ctx.fillStyle = col; ctx.beginPath(); L.forEach(function(q){ var a = q[2], r = a * 0.25; ctx.moveTo(q[0] + r, q[1] - a * 0.18); ctx.arc(q[0], q[1] - a * 0.18, r, 0, 6.2832); ctx.moveTo(q[0] - r * 1.65, q[1] + a * 0.45); ctx.arc(q[0], q[1] + a * 0.45, r * 1.65, Math.PI, 0); ctx.closePath(); }); ctx.fill(); ctx.restore(); }); }
+    function route(P, u){ var n = P.length - 1, s = Math.min(n - 1e-6, u * n), j = Math.floor(s), e = s - j; return [D.lerp(P[j][0], P[j + 1][0], e), D.lerp(P[j][1], P[j + 1][1], e), D.lerp(P[j][2], P[j + 1][2], e)]; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, pa = H.a.value, pb = H.b.value, pn = H.n.value, nA = Math.round(pa * CO), rb = [Math.round(pb * CO), Math.round(pn * CO)], NA = nA * CO, NN = NE - NA, F = [nA * rb[0], nA * (CO - rb[0]), (CO - nA) * rb[1], (CO - nA) * (CO - rb[1])], nB = F[0] + F[2], PB = nB / NE, PC = nB ? F[0] / nB : 0, i, j, sel = st.sel, ind = rb[0] === rb[1];
+      var q0 = on ? D.u(t, 1.5, 1.9) : 1, v1 = on ? t >= 4.6 ? 1 : 0 : st.go >= 0 ? st.s2 > 0 ? 1 : 0 : 1, vF = on ? t >= 7.9 : st.s2 >= 1, vB = on ? t >= 8 : st.go < 0, vC = on ? t >= 10.8 : st.go < 0;
+      var NOM = ["A ∩ B", "A ∩ " + BB, AB + " ∩ B", AB + " ∩ " + BB], pr = [[pa, pb], [pa, 1 - pb], [1 - pa, pn], [1 - pa, 1 - pn]], bC = nB ? (Math.abs(PC * 100 - Math.round(PC * 100)) < 1e-9 ? "= " : "≈ ") + D.nz(PC, PC > 0.99 || PC < 0.05 ? 3 : 2) : "non définie";
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); } else if (st.go >= 0) D.head(ctx, W, st.s2 > 0 ? "Deuxième branche : B ou " + BB : "Première branche : A ou " + AB, st.s2 > 0 ? [f(pb) + " du côté de A, " + f(pn) + " du côté de " + AB] : [NA + " élèves vers A, " + NN + " vers " + AB]);
+      else if (sel >= 0) D.head(ctx, W, [["P(" + NOM[sel] + ") = " + f(F[sel] / NE), sel < 2 ? D.BLUE : D.OTX]], ["on multiplie le long du chemin : " + f(pr[sel][0]) + " × " + f(pr[sel][1]) + ", soit " + F[sel] + " élèves", "le long du chemin : " + f(pr[sel][0]) + " × " + f(pr[sel][1])]);
+      else if (ind && nB) D.head(ctx, W, [["A et B sont indépendants", D.GREEN]], ["P_{A}(B) = P(B) = " + f(PB) + " et P_{B}(A) = P(A) = " + f(pa), "P_{A}(B) = P(B) = " + f(PB)]);
+      else if (!nB) D.head(ctx, W, "Aucun élève dans B", ["P(B) = 0 : P_{B}(A) n'est pas définie"]); else D.head(ctx, W, [["P_{B}(A) " + bC, D.RED]], ["parmi " + nB + " sportifs, " + F[0] + (F[0] > 1 ? " sont internes" : " est interne") + " : " + F[0] + "/" + nB]);
+      /* ---- repères de l'arbre ---- */
+      var y0 = 90, h1 = 262, dx = (W - 20) / 4, xr = W / 2, xN = [10 + dx, W - 10 - dx], xf = [0, 1, 2, 3].map(function(z){ return 10 + dx * (z + 0.5); }), ye = y0 + 78, yp = y0 + 116, yn = y0 + 129, ys2 = y0 + 179, yf = y0 + 222, yv = y0 + 246; D.card(ctx, 10, y0, W - 20, h1);
+      var y2 = y0 + h1 + 8, hb = VH - 10 - y2; D.card(ctx, 10, y2, W - 20, hb); var sq = mob ? 180 : 196, xs = 36, ys = y2 + 29, a = sq / CO, yb = ys + sq; G.s = [xs, ys, sq];
+      var RO = bloc(NE, xr, y0 + 28, Math.min(W - 48, 330), 46, 7), NO = [bloc(NA, xN[0], yn, 2 * dx - 16, 48, 6.4), bloc(NN, xN[1], yn, 2 * dx - 16, 48, 6.4)], cA = D.nt(ctx, D.BLUE), cN = D.nt(ctx, D.ORANGE), gr = dk ? "#8fa6c8" : "#7186a3", CC = [cA, cN];
+      /* branches */
+      function fort(g){ return sel < 0 || sel === g; } function br(p, q, pz, col, u, vif, al2){ ctx.save(); ctx.globalAlpha = al2; D.line(ctx, [p, q], dk ? "#3b5075" : "#cfd8e4", 2, u < 1 ? [4, 5] : null); if (u > 0) D.line(ctx, [p, [D.lerp(p[0], q[0], u), D.lerp(p[1], q[1], u)]], vif ? col : "#8fa0b6", 1.6 + 6 * pz); ctx.restore(); }
+      var u1 = on ? D.u(t, 1.5, 2.6) : 1, u2 = on ? D.u(t, 4.6, 5.6) : 1; [0, 1].forEach(function(s){ br([xr, ye], [xN[s], yp - 11], s ? 1 - pa : pa, s ? D.ORANGE : D.BLUE, u1, 1, sel < 0 || (sel >> 1) === s ? 1 : 0.25); [0, 1].forEach(function(b){ var g = s * 2 + b; br([xN[s], ys2], [xf[g], yf - 12], pr[g][1], s ? D.ORANGE : D.BLUE, u2, !b, fort(g) ? 1 : 0.25); }); });
+      /* le carré : fond des quatre rectangles, puis le cadre */
+      D.raw(ctx, function(){ D.rr(ctx, xs - 0.5, ys - 0.5, sq + 1, sq + 1, 2); ctx.fillStyle = dk ? "#1b2a43" : "#f4f6f9"; ctx.fill(); if (st.s2 > 0) for (i = 0; i < 4; i++){ var s = i >> 1, b = i % 2, x = xs + (s ? nA * a : 0), w = (s ? CO - nA : nA) * a, hh = (b ? CO - rb[s] : rb[s]) * a; ctx.save(); ctx.globalAlpha = st.s2 * (fort(i) ? 1 : 0.4); ctx.fillStyle = D.rgba(CC[s], (b ? 0.07 : 0.07 + 0.2 * st.fB)); ctx.fillRect(x, b ? ys : yb - hh, w, hh); ctx.restore(); } });
+      /* la foule : au départ, aux deux nœuds (trace claire), en route, puis dans le carré */
+      var g0 = [], g1 = [[], []], mv = [[], []], gris = [], P4 = [[], [], [], []], rA = [0, 0]; for (i = 0; i < NE; i++){ var col = i % CO, row = Math.floor(i / CO), s = col < nA ? 0 : 1, b = row < rb[s] ? 0 : 1, g = s * 2 + b, r0 = RO(rg[i]), r1 = NO[s](rA[s]++), cel = [xs + (col + 0.5) * a, yb - (row + 0.5) * a, a], w1 = D.ease(D.u(st.s1 * 1.6 - 0.6 * al[i], 0, 1)), w2 = D.ease(D.u(st.s2 * 1.6 - 0.6 * al[NE - 1 - i], 0, 1)), p; g0.push(r0);
+        if (w1 >= 1){ g1[s].push(r1); } if (w1 <= 0) gris.push(r0); else if (w1 < 1){ p = route([r0, [xr + (al[i] - 0.5) * 8, ye, r1[2]], [xN[s] + (al[i] - 0.5) * 14, yp - 10, r1[2]], r1], w1); (w1 < 0.4 ? gris : mv[s]).push(p); } else if (w2 <= 0) mv[s].push(r1);
+        else if (w2 < 1) mv[s].push(route([r1, [xN[s] + (al[i] - 0.5) * 8, ys2, r1[2]], [xf[g] + (al[i] - 0.5) * 12, yf, r1[2]], [D.clamp(xf[g], xs + 12, xs + sq - 12) + (al[i] - 0.5) * 18, ys - 5, a], cel], w2)); else { P4[g].push(cel); } }
+      if (st.s2 < 1){ var pl = []; for (i = 0; i < NE; i++) pl.push([xs + (i % CO + 0.5) * a, yb - (Math.floor(i / CO) + 0.5) * a, a]); gens(ctx, pl, gr, 0.2 * (1 - st.s2)); }
+      gens(ctx, g0, gr, 0.28); gens(ctx, g1[0], cA, st.s2 > 0 ? 0.42 : 0.2); gens(ctx, g1[1], cN, st.s2 > 0 ? 0.42 : 0.2); for (i = 0; i < 4; i++) gens(ctx, P4[i], CC[i >> 1], (i % 2 ? 1 - 0.68 * st.fB : 1) * (fort(i) ? 1 : 0.3));
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#7f97bd" : "#5f6b7a"; ctx.lineWidth = 1.6; ctx.strokeRect(xs, ys, sq, sq); }); if (st.s2 >= 1){ D.line(ctx, [[xs + nA * a, ys], [xs + nA * a, yb]], D.INK, 2.4); [0, 1].forEach(function(s){ var x = xs + (s ? nA * a : 0), y = yb - rb[s] * a; D.line(ctx, [[x, y], [x + (s ? CO - nA : nA) * a, y]], s ? D.OTX : D.BLUE, 2.6); }); }
+      gens(ctx, gris, gr, 1); gens(ctx, mv[0], cA, 1); gens(ctx, mv[1], cN, 1);
+      /* textes de l'arbre */
+      D.fit(ctx, ["400 élèves"], 22, y0 + 16, 120, {s: 15, w: 800, a: "left"}); D.fit(ctx, ["A : interne ; B : sportif"], W - 22, y0 + 16, W - 150, {s: 14, w: 700, a: "right", c: D.MUT});
+      function et(txt, p, q, m, cote, col, al3){ if (al3 <= 0) return; var x = D.lerp(p[0], q[0], m), y = D.lerp(p[1], q[1], m), s = mob ? 16 : 19; ctx.save(); ctx.globalAlpha = al3; D.T(ctx, txt, x + cote * (D.tw(ctx, txt, s, 800) / 2 + 9), y - 5, {s: s, w: 800, c: col, halo: true}); ctx.restore(); }
+      et(f(pa), [xr, ye], [xN[0], yp - 11], 0.62, -1, D.BLUE, q0 * (sel < 0 || sel < 2 ? 1 : 0.25)); et(f(1 - pa), [xr, ye], [xN[1], yp - 11], 0.62, 1, D.OTX, q0 * (sel < 0 || sel > 1 ? 1 : 0.25));
+      [0, 1].forEach(function(s){ D.tag(ctx, D.pick(ctx, on && t < 1.5 ? [s ? AB + " : non internes" : "A : internes"] : [(s ? AB : "A") + " : " + (s ? NN : NA) + (s ? " non internes" : " internes"), (s ? AB : "A") + " : " + (s ? NN : NA)], 13.5, 800, 2 * dx - 22), xN[s], yp, {s: 13.5, bg: s ? dk ? "#7d4c0c" : "#a85a00" : "#1a5fa8"}); });
+      for (i = 0; i < 4; i++){ s = i >> 1; j = i % 2; var ok = fort(i) ? 1 : 0.35, cl = j ? D.MUT : s ? D.OTX : D.BLUE; et(f(pr[i][1]), [xN[s], ys2], [xf[i], yf - 12], 0.55, j ? 1 : -1, cl, v1 * ok); ctx.save(); ctx.globalAlpha = ok; D.tag(ctx, NOM[i], xf[i], yf, {s: 14, c: cl}); D.T(ctx, vF ? f(F[i] / NE) : "?", xf[i], yv, {s: vF ? 18 : 16, w: 800, c: vF ? j ? D.INK : cl : D.MUT}); ctx.restore(); G.f = G.f || []; G.f[i] = [xf[i] - dx / 2 + 2, yf - 14, xf[i] + dx / 2 - 2, y0 + h1]; }
+      /* ---- autour du carré ---- */
+      var xa = xs + nA * a; if (st.s2 > 0) D.T(ctx, "A", D.clamp(xs + nA * a / 2, xs + 6, xs + sq - 34), ys - 13, {s: 15, w: 800, c: D.BLUE}); if (st.s2 > 0) D.T(ctx, AB, D.clamp(xa + (sq - nA * a) / 2, xs + 34, xs + sq - 6), ys - 13, {s: 15, w: 800, c: D.OTX});
+      /* lire dans un sens, puis dans l'autre */
+      if (on && t >= 14.6 && t < 18.5){ ctx.save(); ctx.globalAlpha = 0.55 + 0.45 * Math.cos((t - 14.6) * 6.4); ctx.strokeStyle = D.INK; ctx.lineWidth = 4; ctx.lineJoin = "round"; if (t < 16.5) ctx.strokeRect(xs, ys, nA * a, sq); else { ctx.beginPath(); ctx.moveTo(xs, yb); ctx.lineTo(xs, yb - rb[0] * a); ctx.lineTo(xa, yb - rb[0] * a); ctx.lineTo(xa, yb - rb[1] * a); ctx.lineTo(xs + sq, yb - rb[1] * a); ctx.lineTo(xs + sq, yb); ctx.closePath(); ctx.stroke(); } ctx.restore(); }
+      G.h = null; if (!on && st.go < 0){ G.h = {a: [xa, yb], b: [xs, yb - rb[0] * a], n: [xs + sq, yb - rb[1] * a]}; [["a", D.INK], ["b", D.BLUE], ["n", D.OTX]].forEach(function(z){ var q = G.h[z[0]]; D.dot(ctx, q[0], q[1], z[1], 7); if (!st.drag) D.appel(ctx, q[0], q[1], 8, z[1], st.T); }); }
+      /* ---- les calculs, à droite du carré ---- */
+      var x0 = xs + sq + (mob ? 15 : 24), wd = W - 22 - x0, s0 = mob ? 15 : 18, y = ys - 2, s3 = f(F[0] / NE) + " + " + f(F[2] / NE);
+      if (mob){ D.T(ctx, "P(B) =", x0, y, {s: s0, w: 800, a: "left"}); if (vB){ if (D.tw(ctx, s3, 13.5, 800) <= wd) D.T(ctx, s3, x0, y + 21, {s: 13.5, w: 800, a: "left", c: D.MUT}); else D.T(ctx, nB + "/" + NE, x0, y + 21, {s: 13.5, w: 800, a: "left", c: D.MUT}); D.T(ctx, "= " + f(PB), x0, y + 43, {s: 17, w: 800, a: "left", c: D.RED}); } else D.T(ctx, "?", x0, y + 28, {s: 20, w: 800, a: "left", c: D.MUT});
+        D.T(ctx, "P_{B}(A) =", x0, y + 82, {s: s0, w: 800, a: "left"}); if (vC && nB){ D.eq(ctx, [{f: [String(F[0]), String(nB)]}], x0, y + 113, {s: 15, c: D.MUT, a: "left"}); D.T(ctx, bC, x0, y + 145, {s: 17, w: 800, a: "left", c: D.RED}); } else D.fit(ctx, [vC ? "non définie" : "?"], x0, y + 108, wd, {s: vC ? 14 : 20, w: 800, a: "left", c: D.MUT});
+        if (vC) D.fit(ctx, [ind ? "indépendants" : "dépendants"], x0, y + 176, wd, {s: 13.5, w: 800, a: "left", c: ind ? D.GREEN : D.OTX}); }
+      else { D.T(ctx, "P(B) = " + (vB ? s3 : "?"), x0, y, {s: s0, w: 800, a: "left"}); if (vB) D.T(ctx, "= " + f(PB), x0 + D.tw(ctx, "P(B) ", s0, 800), y + 26, {s: 20, w: 800, a: "left", c: D.RED});
+        D.eq(ctx, vC && nB ? ["P_{B}(A) = ", {f: [String(F[0]), String(nB)]}, [" " + bC, D.RED]] : ["P_{B}(A) = " + (vC ? "non définie" : "?")], x0, y + 76, {s: s0, a: "left", mx: wd});
+        /* les sportifs, seuls, alignés : part des internes */
+        if (vC && nB){ var bw = wd, bh = 24, by = y + 112; D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x0, by, bw, bh, 5); ctx.clip(); ctx.fillStyle = cA; ctx.fillRect(x0, by, bw * PC, bh); ctx.fillStyle = cN; ctx.fillRect(x0 + bw * PC, by, bw * (1 - PC), bh); ctx.restore(); var ci = dk ? "#14161c" : "#ffffff"; if (bw * PC > 40) D.T(ctx, String(F[0]), x0 + bw * PC / 2, by + bh / 2 + 0.5, {s: 14.5, w: 800, c: ci}); if (bw * (1 - PC) > 40) D.T(ctx, String(F[2]), x0 + bw * (1 + PC) / 2, by + bh / 2 + 0.5, {s: 14.5, w: 800, c: dk ? "#14161c" : "#2b1700"}); }); D.fit(ctx, ["les " + nB + " élèves de B, internes en bleu", "les " + nB + " élèves de B"], x0, by + bh + 15, wd, {s: 13.5, w: 700, a: "left", c: D.MUT}); }
+        if (vC && nB) D.fit(ctx, ind ? ["P_{A}(B) = P(B) : indépendants", "indépendants"] : ["P_{A}(B) = " + f(pb) + " ≠ P(B) : dépendants", "dépendants"], x0, y + 186, wd, {s: 15, w: 800, a: "left", c: ind ? D.GREEN : D.OTX}); }
+      V.end();
+      ro.set(0, vF && vB ? f(F[0] / NE) : "?"); ro.set(1, vB ? f(PB) : "?"); ro.set(2, vC ? nB ? bC.replace("= ", "") : "non définie" : "?"); ro.set(3, on && t < 4.6 ? "?" : f(pb));
+      var ex = " Lycée d'exemple : A « l'élève est interne », B « l'élève est inscrit à l'association sportive ».";
+      if (!vC) nt("Chaque silhouette est un élève. À chaque nœud, la foule se partage selon la probabilité écrite sur la branche." + ex);
+      else if (!nB) nt("Aucun élève n'est dans B : P(B) = 0, on ne peut pas chercher une probabilité « sachant B ».", "warn");
+      else if (ind) nt("P<sub>A</sub>(B) = P<sub>Ā</sub>(B) = " + f(pb) + " : les deux colonnes ont la même hauteur colorée, A et B sont <b>indépendants</b>. Vérifie : P(A) × P(B) = " + f(pa * PB) + " = P(A ∩ B).", "ok");
+      else nt("A et B sont <b>dépendants</b> : P(A) × P(B)" + D.sg(pa * PB, 4) + f(pa * PB) + " alors que P(A ∩ B) = " + f(F[0] / NE) + ". Dans le carré, largeur = P(A), hauteur colorée = probabilité de B dans la colonne, aire = produit." + ex);
+    }
+    depart(); drive(0); k.draw(function(){ st.wake = 5; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.go >= 0){ st.go += dt; st.wake = 5; st.s1 = D.u(st.go, 0.1, 2.7); st.s2 = D.u(st.go, 3, 6); st.fB = D.u(st.go, 6, 6.4); if (st.go > 6.4){ st.go = -1; st.s1 = st.s2 = st.fB = 1; } } if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 m6-c09-arbre> */
 
 SFA.sim({
   id:"m6-c09-test-medical", ch:"c09", tag:"Bayes · Niche utile",

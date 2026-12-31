@@ -247,40 +247,95 @@ SFA.sim({
 
 /* ---------- boîtes à moustaches : comparer deux séries ---------- */
 var Z=[-2,-1.5,-1.2,-0.8,-0.5,-0.3,-0.1,0,0.1,0.3,0.5,0.8,1.2,1.5,2];
+/* <v8 m4-c10-boites> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : deux classes de 15 élèves posés sur leur note ; on écarte aux deux bouts pour trouver la médiane, puis les quartiles, et la boîte se dessine sous les élèves. Chaque élève se glisse */
+var DEV = [-4, -3, -2, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 4], CA = D.BLUE, CB = D.VI, N = 15;
+var arr = function(v){ return v < 0 ? -Math.round(-v) : Math.round(v); }, serie = function(m, f){ return DEV.map(function(z){ return D.clamp(m + arr(z * f), 0, 20); }); };
 SFA.sim({
-  id:"m4-c10-boites", ch:"c10", tag:"Comparer",
-  titre:"Comparer deux séries avec des boîtes à moustaches",
-  resume:"La série A est fixe (moyenne 10, écart-type ≈ 2,15). Règle la moyenne et la dispersion de B et compare.",
-  but:"Change la moyenne de B puis sa dispersion. Défi 1 : même moyenne mais dispersion différente. Défi 2 : même dispersion mais moyenne différente. Que lis-tu sur les boîtes ?",
-  aRetenir:"Une boîte à moustaches résume la série par min, Q₁, médiane, Q₃, max. La largeur de la boîte est l'écart interquartile (50 % des données). Deux séries de même moyenne peuvent être très différentes : il faut comparer aussi la dispersion.",
-  piege:"La longueur de la boîte ne dit rien sur la moyenne : elle mesure la dispersion centrale. Et comparer deux moyennes sans regarder l'écart-type peut tromper.",
-  build:function(k,S){
-    var c=k.canvas(0,{ratio:.62});
-    var mb=k.slider("Moyenne de B",6,14,0.5,10,"");
-    var sb=k.slider("Dispersion de B (échelle)",0.5,4,0.25,3,"");
-    var ro=k.readouts(["A : moyenne ; σ","B : moyenne ; σ","A : Q₁ ; méd. ; Q₃","B : Q₁ ; méd. ; Q₃"]);
-    var nt=k.note("","");
-    k.draw(function(){
-      var A=Z.map(function(z){return 10+2*z;}), B=Z.map(function(z){return mb.value+sb.value*z;});
-      c.clear(); var W=c.W,H=c.H,L=30,R=14, X=function(v){return L+(v+4)/28*(W-L-R);};
-      var ctx=c.ctx;
-      for(var v=-4;v<=24;v+=2){ S.draw.line(c,X(v),10,X(v),H-26,"#edf0f4",1); S.draw.text(c,String(v),X(v),H-14,{size:12,color:P.grey}); }
-      function box(arr,y,col,name){ var s=sorted(arr), q=quart(s), md=med(s), m=mean(s), h=H*0.17;
-        S.draw.line(c,X(s[0]),y,X(q[0]),y,col,2.5); S.draw.line(c,X(q[1]),y,X(s[s.length-1]),y,col,2.5);
-        S.draw.line(c,X(s[0]),y-h/3,X(s[0]),y+h/3,col,2.5); S.draw.line(c,X(s[s.length-1]),y-h/3,X(s[s.length-1]),y+h/3,col,2.5);
-        ctx.save(); ctx.globalAlpha=.2; ctx.fillStyle=col; ctx.fillRect(X(q[0]),y-h/2,X(q[1])-X(q[0]),h); ctx.restore(); ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.strokeRect(X(q[0]),y-h/2,X(q[1])-X(q[0]),h);
-        S.draw.line(c,X(md),y-h/2,X(md),y+h/2,col,4);
-        ctx.save(); ctx.translate(X(m),y); ctx.rotate(Math.PI/4); ctx.fillStyle="#fff"; ctx.strokeStyle=col; ctx.lineWidth=2; ctx.fillRect(-5,-5,10,10); ctx.strokeRect(-5,-5,10,10); ctx.restore();
-        S.draw.text(c,name,12,y-h/2-10,{size:13,color:col,align:"left"});
-        return {m:m,s:sd(s),q:q,md:md,min:s[0],max:s[s.length-1]}; }
-      var ra=box(A,H*0.28,P.acc,"A"), rb=box(B,H*0.62,P.red,"B");
-      S.draw.text(c,"◇ = moyenne ; trait épais = médiane",W-R,10,{size:11,color:P.grey,align:"right"});
-      ro.set(0,F(ra.m,2)+" ; "+F(ra.s,2)); ro.set(1,F(rb.m,2)+" ; "+F(rb.s,2)); ro.set(2,F(ra.q[0],1)+" ; "+F(ra.md,1)+" ; "+F(ra.q[1],1)); ro.set(3,F(rb.q[0],1)+" ; "+F(rb.md,1)+" ; "+F(rb.q[1],1));
-      var sm=Math.abs(rb.m-ra.m)<1e-9, ss=Math.abs(rb.s-ra.s)<0.01;
-      nt.set(sm&&ss?"Séries identiques en moyenne et en dispersion : les boîtes se superposent.":(sm?"Même moyenne ("+F(ra.m,1)+") mais B est "+(rb.s>ra.s?"plus dispersée":"plus resserrée")+" que A : l'écart-type et l'écart interquartile le montrent.":(ss?"Même dispersion, mais B est décalée de "+F(rb.m-ra.m,1)+" : même forme de boîte, translatée.":"Moyennes et dispersions différentes : compare les deux paramètres.")),sm||ss?"ok":"");
-    });
+  id: "m4-c10-boites", ch: "c10", tag: "Comparer",
+  titre: "Comparer deux séries avec des boîtes à moustaches",
+  resume: "Deux classes de 15 élèves, 10 de moyenne et 10 de médiane chacune : pourtant la boîte de B est deux fois plus longue que celle de A.",
+  but: "Glisse un élève sur l'axe des notes : la boîte se redessine. Puis décale toute la classe B, ou étale-la, et regarde ce qui change : la position de la boîte ou sa longueur ?",
+  aRetenir: "Une boîte à moustaches résume une série par cinq valeurs : minimum, Q1, médiane, Q3, maximum. La longueur de la boîte est l'écart interquartile Q3 − Q1 : elle mesure la dispersion. Décaler toutes les notes déplace la boîte sans changer sa longueur.",
+  piege: "Deux séries de même moyenne peuvent être très différentes. Et une longue boîte ne veut pas dire plus d'élèves : elle contient toujours environ la moitié des notes, plus espacées.",
+  build: function(k, S){
+    var VH = 612, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {p: []}, TF = 28;
+    var st = {val: [serie(10, 1), serie(10, 2)], cur: null, m: 0, f: 2, op: 1, elim: 0, eq: 0, med: 1, qu: 1, bo: 1, mo: 1, ec: 1, sel: null, calme: 1, T: 0, wake: 5, drag: null};
+    var s1 = k.slider("Décaler toute la classe B", -4, 4, 1, 0, "points", function(v){ stop(); st.m = v; st.sel = null; st.val[1] = serie(10 + v, st.f); }), s2 = k.slider("Étaler la classe B (écarts multipliés)", 0.5, 2.5, 0.25, 2, "× ceux de A", function(v){ stop(); st.f = v; st.sel = null; st.val[1] = serie(10 + st.m, v); });
+    k.button("Notes de départ", function(){ stop(); st.m = 0; st.f = 2; st.sel = null; st.val = [serie(10, 1), serie(10, 2)]; s1.set(0); s2.set(2); }, true);
+    var demo = D.demo(k, function(){ st.sel = null; drive(0); }), ro = k.readouts(["A : Q1 ; médiane ; Q3", "B : Q1 ; médiane ; Q3", "A : moyenne ; écart-type", "B : moyenne ; écart-type"]), nt = D.note(k);
+    function stop(){ if (demo.on){ var F = film(demo.t); st.val = [K[0].val[0].slice(), F.val[1].slice()]; st.m = F.m; st.f = F.f; s1.set(st.m); s2.set(st.f); st.op = st.med = st.qu = st.bo = st.mo = st.ec = st.calme = 1; st.elim = st.eq = 0; st.sel = null; } demo.stop(); st.wake = 5; }
+    /* rang et étage de chaque élève : à note égale, on empile */
+    function ranger(v, dv){ var o = v.map(function(z, i){ return i; }).sort(function(a, b){ return v[a] - v[b] || a - b; }), P = [], g = {}; o.forEach(function(i, r){ (g[v[i]] = g[v[i]] || []).push([i, r + 1]); }); for (var q in g) g[q].sort(function(a, b){ return (a[0] === dv ? 0 : 1) - (b[0] === dv ? 0 : 1) || (a[1] % 4 ? 1 : 0) - (b[1] % 4 ? 1 : 0) || a[1] - b[1]; }).forEach(function(z, e){ P[z[0]] = {v: v[z[0]], l: e, r: z[1]}; }); return P; }
+    function stats(v){ var s = v.slice().sort(function(a, b){ return a - b; }), m = s.reduce(function(a, b){ return a + b; }, 0) / N; return {mn: s[0], q1: s[3], md: s[7], q3: s[11], mx: s[14], m: m, s: Math.sqrt(s.reduce(function(a, b){ return a + (b - m) * (b - m); }, 0) / N)}; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    var B3 = serie(14, 1); B3[0] = 2; var K = [[0, serie(10, 2), 0, 2], [14.1, serie(10, 1), 0, 1], [17.7, serie(14, 1), 4, 1], [22.1, B3, 4, 1]].map(function(z){ return {t: z[0], val: [serie(10, 1), z[1]], m: z[2], f: z[3]}; }), DT = 1.6;
+    function film(t){ var h = K[0]; K.forEach(function(z){ if (t >= z.t) h = z; }); return h; }
+    function mel(a, b, u){ return a.map(function(p, i){ return {v: D.lerp(p.v, b[i].v, u), l: D.lerp(p.l, b[i].l, u), r: b[i].r}; }); }
+    function drive(t){ var F = film(t), n = K.indexOf(F), A = n ? K[n - 1] : F, u = D.ease(D.u(t, F.t, F.t + DT)); st.val = F.val; st.cur = [ranger(F.val[0]), mel(ranger(A.val[1]), ranger(F.val[1]), n ? u : 1)]; st.m = F.m; st.f = F.f; s1.set(D.lerp(A.m, F.m, u)); s2.set(D.lerp(A.f, F.f, u)); st.calme = n ? (u >= 1 ? 1 : 0) : 1;
+      st.op = D.u(t, 0.05, 1.7); st.elim = t < 6.2 ? D.clamp((t - 2.1) / 0.24, 0, 7) : 0; st.med = D.ease(D.u(t, 3.8, 4.2)); st.eq = t >= 6.2 && t < 8.3 ? D.clamp((t - 6.5) / 0.34, 0, 3) : 0; st.qu = D.ease(D.u(t, 7.5, 7.9)); st.bo = D.ease(D.u(t, 8.4, 9.2)); st.mo = D.ease(D.u(t, 9.2, 10)); st.ec = D.ease(D.u(t, 10.4, 10.9)); st.sel = n === 3 ? [1, 0] : null; }
+    function titre(t){ return D.titre(t, [[0, "Même moyenne, mêmes classes ?", ["A et B ont toutes les deux 10 sur 20 de moyenne", "A et B : 10 sur 20 de moyenne"]], [1.9, "On cherche l'élève du milieu", ["on écarte une note à chaque bout, sept fois de suite", "une note écartée à chaque bout"]], [4.1, [["Médiane : 10 dans les deux classes", D.GREEN]], ["c'est la 8e note sur 15, une fois les notes rangées", "la 8e note sur 15, notes rangées"]],
+        [6.2, "Puis le milieu de chaque moitié", ["même méthode, à gauche et à droite de la médiane", "à gauche et à droite de la médiane"]], [7.7, [["Q1 et Q3 : 4e et 12e notes", D.OTX]], ["8 et 12 pour A, 6 et 14 pour B"]], [9.2, "Moustaches : jusqu'aux extrêmes", ["de la plus petite à la plus grande note"]],
+        [10.7, [["Non : B est deux fois plus étalée", D.VI]], ["longueur de la boîte : 8 points pour B, 4 pour A", "boîte : 8 points pour B, 4 pour A"]], [14.1, "On resserre la classe B", ["chacun se rapproche de 10, la boîte rétrécit"]], [15.8, [["Mêmes boîtes, même dispersion", D.GREEN]], ["Q3 − Q1 = 4 points pour A et pour B"]],
+        [17.7, "Chaque élève de B gagne 4 points", ["toute la classe se décale, la boîte aussi"]], [19.4, [["Médiane 14, même longueur de boîte", D.GREEN]], ["décaler les notes ne change pas la dispersion"]], [22.1, "Un seul élève de B tombe à 2", ["que devient la boîte ?"]], [23.8, [["La moustache s'étire, pas la boîte", D.RED]], ["la médiane reste à 14, la moyenne descend à ≈ 13,5", "médiane 14, moyenne ≈ 13,5"]]]); }
+    /* ---- gestes : glisser un élève sur l'axe ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), h = null, bd = 14; G.p.forEach(function(z){ var d = Math.hypot(p.x - z[0], (p.y - z[1]) * 0.4); if (d <= bd){ bd = d; h = [z[2], z[3]]; } });
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } if (type === "down" && h){ var vi = Math.round(G.ix(p.x)); stop(); st.drag = h; st.sel = h; }
+      if (type === "drag" && st.drag){ st.val[st.drag[0]] = st.val[st.drag[0]].slice(); st.val[st.drag[0]][st.drag[1]] = D.clamp(Math.round(G.ix(p.x)), 0, 20); } if (type === "up") st.drag = null; k.redraw(); });
+    function debout(ctx, x, y, h, col, al){ D.raw(ctx, function(){ var cn = D.nt(ctx, col), cd = D.dk(ctx) ? D.N.card : "#ffffff", r = h * 0.095, e = h * 0.142, y1 = y - h + r * 2 + h * 0.02, ym = y - h * 0.44; ctx.save(); ctx.lineJoin = "round";
+        function corps(){ ctx.beginPath(); ctx.moveTo(x - e, y1 + h * 0.07); ctx.quadraticCurveTo(x - e, y1, x - e * 0.5, y1); ctx.lineTo(x + e * 0.5, y1); ctx.quadraticCurveTo(x + e, y1, x + e, y1 + h * 0.07); ctx.lineTo(x + e * 0.92, ym + h * 0.03); ctx.lineTo(x + e * 0.66, ym + h * 0.02); ctx.lineTo(x + e * 0.62, y); ctx.lineTo(x + e * 0.08, y); ctx.lineTo(x, ym + h * 0.1); ctx.lineTo(x - e * 0.08, y); ctx.lineTo(x - e * 0.62, y); ctx.lineTo(x - e * 0.66, ym + h * 0.02); ctx.lineTo(x - e * 0.92, ym + h * 0.03); ctx.closePath(); }
+        corps(); ctx.fillStyle = cd; ctx.strokeStyle = cd; ctx.lineWidth = 2.4; ctx.globalAlpha *= Math.min(1, al * 3); ctx.stroke(); ctx.fill(); D.disc(ctx, x, y - h + r, r + 1.2, cd); ctx.globalAlpha *= al / Math.min(1, al * 3); ctx.fillStyle = D.lin(ctx, 0, y - h, 0, y, [[0, D.shade(cn, 0.12)], [1, D.shade(cn, -0.18)]]); corps(); ctx.fill(); D.disc(ctx, x, y - h + r, r, D.shade(cn, 0.18)); if (al > 0.5) D.disc(ctx, x - r * 0.3, y - h + r * 0.7, r * 0.32, "rgba(255,255,255,.25)"); ctx.restore(); }); }
+    function dq(x, d){ return (D.sg(x, d) === " ≈ " ? "≈ " : "") + D.nz(x, d); }
+    /* ---- image complète ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, SA = stats(st.val[0]), SB = stats(st.val[1]), ea = SA.q3 - SA.q1, eb = SB.q3 - SB.q1, pts = function(v){ return v + (v > 1 ? " points" : " point"); };
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else D.head(ctx, W, [["Boîte A : " + pts(ea), CA], [" · ", D.MUT], ["B : " + pts(eb), CB]], [(ea === eb ? "même dispersion au centre" : (eb > ea ? "B" : "A") + " est plus dispersée au centre") + (SA.md === SB.md ? ", même médiane" : ", médiane " + (SB.md > SA.md ? "+ " : "− ") + Math.abs(SB.md - SA.md) + " pour B"), "médianes : " + SA.md + " et " + SB.md]);
+      var L = mob ? 30 : 38, R = W - L, ec = (R - L) / 20, X = function(v){ return L + v * ec; }; G.ix = function(q){ return (q - L) / ec; }; G.p = []; var hc = 252, ca = [quin(st.cur[0]), quin(st.cur[1])];
+      [0, 1].forEach(function(z){ D.card(ctx, 10, 90 + z * (hc + 8), W - 20, hc); });
+      /* la boîte de A, projetée jusqu'à celle de B */
+      if (st.ec > 0){ var BD = [[90 + 132 + 78, 90 + hc], [90 + hc + 54, 90 + hc + 8 + 132 + 78]]; ctx.save(); ctx.globalAlpha = st.ec; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(110,165,235,.10)" : "rgba(26,95,168,.07)"; BD.forEach(function(b){ ctx.fillRect(X(ca[0].q1), b[0], X(ca[0].q3) - X(ca[0].q1), b[1] - b[0]); }); }); ["q1", "q3"].forEach(function(n){ BD.forEach(function(b){ D.line(ctx, [[X(ca[0][n]), b[0]], [X(ca[0][n]), b[1]]], D.rgba(CA, 0.45), 1.3, [4, 4]); }); }); ctx.restore(); }
+      [0, 1].forEach(function(z){ var y = 90 + z * (hc + 8), yg = y + 132, yb = yg + 58, col = z ? CB : CA, s = ca[z], S0 = z ? SB : SA, i, cur = st.cur[z];
+        D.T(ctx, z ? "Classe B" : "Classe A", 22, y + 18, {s: 15.5, w: 800, a: "left", c: col}); D.T(ctx, "moyenne " + (on && !st.calme && z ? "?" : dq(S0.m, 1)), 22, y + 37, {s: 13, w: 800, a: "left", c: D.RED});
+        var E = []; if (st.qu > 0.5) E.push(["Q1 = " + Math.round(s.q1), D.OTX]); if (st.med > 0.5){ if (E.length) E.push(["  ", D.MUT]); E.push([(mob ? "méd. = " : "médiane = ") + Math.round(s.md), D.GREEN]); } if (st.qu > 0.5) E.push(["  Q3 = " + Math.round(s.q3), D.OTX]); if (E.length) D.seg(ctx, E, W - 22, y + 18, mob ? 13.2 : 14.5, "right");
+        /* axe des notes */
+        D.raw(ctx, function(){ D.line(ctx, [[L - 8, yg + 1], [R + 8, yg + 1]], dk ? "#8a97aa" : "#5f6b7a", 2); for (i = 0; i <= 20; i++) D.line(ctx, [[X(i), yg + 1], [X(i), yg + (i % 2 ? 4 : 7)]], dk ? "#8a97aa" : "#5f6b7a", 1.2); }); for (i = 0; i <= 20; i += 2) D.T(ctx, i, X(i), yg + 16, {s: 12.6, w: 600, c: D.MUT, halo: true});
+        /* des élèves repères à la boîte */
+        [["q1", D.ORANGE, st.qu], ["md", D.GREEN, st.med], ["q3", D.ORANGE, st.qu]].forEach(function(q){ if (q[2] > 0) D.line(ctx, [[X(s[q[0]]), yg + 25], [X(s[q[0]]), D.lerp(yg + 25, yb - 20, q[2])]], q[1], 2.2, [3, 3]); });
+        /* on écarte aux deux bouts : combien d'élèves de chaque côté */
+        if (on && t > 2.1 && st.bo <= 0){ var so = cur.map(function(p){ return p.v; }).sort(function(a, b){ return a - b; }), ph2 = t >= 6.2, n1 = Math.floor(st.elim), n2 = Math.floor(st.eq), SG = ph2 ? [[0, n2, 1], [6, n2, -1], [8, n2, 1], [14, n2, -1]] : [[0, n1, 1], [14, n1, -1]];
+          SG.forEach(function(q, j){ if (q[1] < 1) return; var v0 = so[q[0]], v1 = so[q[0] + q[2] * (q[1] - 1)], x0 = X(v0) - q[2] * 7, x1 = X(v1) + q[2] * 5; if (ph2){ var qz = X(j < 2 ? s.q1 : s.q3); x1 = q[2] > 0 ? Math.min(x1, qz - 5) : Math.max(x1, qz + 5); if (j === 1) x0 = Math.min(x0, X(s.md) - 5); if (j === 2) x0 = Math.max(x0, X(s.md) + 5); } else x1 = q[2] > 0 ? Math.min(x1, X(s.md) - 6) : Math.max(x1, X(s.md) + 6); D.line(ctx, [[x0, yb], [x1, yb]], "#9aa8ba", 9); if (!ph2 || q[1] >= 3) D.fit(ctx, ph2 ? [q[1] + ""] : [q[1] + (q[1] > 1 ? " écartés" : " écarté")], ph2 ? (x0 + x1) / 2 : q[2] > 0 ? Math.min((x0 + x1) / 2, X(s.md) - 44) : Math.max((x0 + x1) / 2, X(s.md) + 44), yb + 19, 90, {s: 14, w: 800, c: D.MUT}); });
+          if (ph2 && st.qu > 0) ["q1", "q3"].forEach(function(n){ D.line(ctx, [[X(s[n]), yb - 20 * st.qu], [X(s[n]), yb + 20 * st.qu]], D.ORANGE, 4.5); }); }
+        /* boîte et moustaches */
+        if (st.mo > 0){ [[s.q1, s.mn], [s.q3, s.mx]].forEach(function(q){ var e = D.lerp(q[0], q[1], st.mo); if (Math.abs(q[0] - q[1]) > 0.02) D.line(ctx, [[X(q[0]), yb], [X(e), yb]], col, 3); D.line(ctx, [[X(e), yb - 11], [X(e), yb + 11]], col, 3); }); }
+        if (st.bo > 0){ var xa = X(D.lerp(s.md, s.q1, st.bo)), xb = X(D.lerp(s.md, s.q3, st.bo)); D.raw(ctx, function(){ var cn = D.nt(ctx, col); ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; } D.rr(ctx, xa, yb - 20, Math.max(2, xb - xa), 40, 4); ctx.fillStyle = dk ? D.lin(ctx, 0, yb - 20, 0, yb + 20, [[0, D.mix("#16243a", z ? "#8f6ae8" : "#3f86d8", 0.5)], [1, D.mix("#16243a", z ? "#8f6ae8" : "#3f86d8", 0.34)]]) : D.lin(ctx, 0, yb - 20, 0, yb + 20, z ? [[0, "#e9e0fb"], [1, "#cdbcf3"]] : [[0, "#dcebfa"], [1, "#b3d0ee"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = cn; ctx.lineWidth = 2.6; D.rr(ctx, xa, yb - 20, Math.max(2, xb - xa), 40, 4); ctx.stroke(); }); }
+        if (st.med > 0) D.line(ctx, [[X(s.md), yb - 20 * st.med], [X(s.md), yb + 20 * st.med]], D.GREEN, 4.5);
+        if (st.bo > 0.95){ ctx.save(); ctx.translate(X(s.m), yb); ctx.rotate(Math.PI / 4); D.raw(ctx, function(){ ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fillRect(-5, -5, 10, 10); }); ctx.strokeStyle = D.RED; ctx.lineWidth = 2.4; ctx.strokeRect(-5, -5, 10, 10); ctx.restore(); }
+        if (st.ec > 0){ ctx.save(); ctx.globalAlpha = st.ec; var u0 = X(s.q1), u1 = X(s.q3), ye = yb + 30, tx = "Q3 − Q1 = " + Math.round(s.q3 - s.q1), wx = D.tw(ctx, tx, 14.5, 800) / 2; if (u1 - u0 > 16){ D.arrow(ctx, (u0 + u1) / 2, ye, u0 + 1, ye, D.OTX, 2, 7); D.arrow(ctx, (u0 + u1) / 2, ye, u1 - 1, ye, D.OTX, 2, 7); } D.T(ctx, tx, D.clamp((u0 + u1) / 2, 22 + wx, W - 22 - wx), ye + 16, {s: 14.5, w: 800, c: D.OTX, halo: true}); ctx.restore(); }
+        /* les quinze élèves */
+        var mxl = 1; cur.forEach(function(p){ mxl = Math.max(mxl, p.l + 1); }); var hp = 58, lh = Math.min(14, 28 / Math.max(1, mxl - 1)), O = []; for (i = 0; i < N; i++) O.push(i); O.sort(function(a, b){ return cur[b].l - cur[a].l || cur[a].v - cur[b].v; });
+        O.forEach(function(i){ var p = cur[i], u = D.clamp(st.op * 2.2 - 1.2 * (p.r - 1) / 14, 0, 1); if (u <= 0) return; var x = X(p.v), yy = yg - p.l * lh - 40 * (1 - u * u), g = p.r, al = 1, me = g === 8 && st.med > 0.4, qa = (g === 4 || g === 12) && st.qu > 0.4;
+          if (st.elim > 0 && g !== 8 && Math.min(g, 16 - g) <= st.elim) al = 0.2; if (st.eq > 0 && g !== 8){ var g2 = g < 8 ? g : g - 8; if (g2 !== 4 && Math.min(g2, 8 - g2) <= st.eq) al = 0.2; }
+          var se = st.sel && st.sel[0] === z && st.sel[1] === i; debout(ctx, x, yy, hp, se ? D.RED : me ? D.GREEN : qa ? D.ORANGE : z ? "#8a6fcb" : "#5486bd", al * Math.min(1, u * 3)); G.p.push([x, yy - hp * 0.62, z, i]); });
+        if (st.sel && st.sel[0] === z){ var ps = cur[st.sel[1]]; D.tag(ctx, String(Math.round(ps.v)), D.clamp(X(ps.v), 30, W - 30), Math.max(y + 50, yg - ps.l * lh - hp - 14), {s: 13.5, c: D.RED}); }
+        if (!on && z && !st.sel){ var pq = cur[14]; D.appel(ctx, X(pq.v), yg - hp * 0.6 - pq.l * lh, 15, D.RED, st.T); } });
+      D.T(ctx, "notes sur 20", W - 22, 90 + 37, {s: 12.6, w: 700, a: "right", c: D.MUT});
+      V.end();
+      /* ---- cases et note ---- */
+      var q3 = function(s, z){ return on && (t < 7.7 || !st.calme && z) ? "?" : s.q1 + " ; " + s.md + " ; " + s.q3; }, me = function(s, z){ return on && !st.calme && z ? "?" : dq(s.m, 2) + " ; " + (on && t < 10.7 ? "?" : dq(s.s, 2)); }; ro.set(0, q3(SA, 0)); ro.set(1, q3(SB, 1)); ro.set(2, me(SA, 0)); ro.set(3, me(SB, 1));
+      var bq = !on && (10 + st.m + 4 * st.f > 20 || 10 + st.m - 4 * st.f < 0) ? " Les notes restent entre 0 et 20 : certaines sont bloquées au bord." : "", ds = SB.s - SA.s;
+      if (on && t < 10.7) nt("Notes d'exemple, 15 élèves par classe. Q1 est la 4e note : la plus petite telle qu'au moins 25 % des notes lui soient inférieures ou égales. Q3 est la 12e, avec au moins 75 %.");
+      else if (on && !st.calme) nt("Regarde ce qui change : la position de la boîte, ou sa longueur ? Notes d'exemple.");
+      else nt((ea === eb ? "Les deux boîtes ont la même longueur (" + pts(ea) + ")" : "La boîte de " + (eb > ea ? "B" : "A") + " est la plus longue : " + pts(Math.max(ea, eb)) + " contre " + Math.min(ea, eb)) + (SA.md === SB.md ? ", les médianes sont égales" : ", mais les médianes diffèrent : " + SA.md + " et " + SB.md) + ". Écarts-types : " + dq(SA.s, 2) + " et " + dq(SB.s, 2) + "." + (Math.abs(SA.m - SB.m) < 1e-9 && Math.abs(ds) > 0.05 ? " Même moyenne, dispersions différentes : la moyenne seule ne suffit pas." : "") + " Losange rouge : la moyenne." + bq + " Notes d'exemple.", ea === eb ? "ok" : "");
+    }
+    function quin(C){ var s = C.map(function(p){ return p.v; }).sort(function(a, b){ return a - b; }); return {mn: s[0], q1: s[3], md: s[7], q3: s[11], mx: s[14], m: s.reduce(function(a, b){ return a + b; }, 0) / N}; }
+    drive(0); k.draw(function(){ st.wake = 5; render(); });
+    k.loop(function(){ var dt = tick(), d = 0; st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { [0, 1].forEach(function(z){ var R = ranger(st.val[z], st.sel && st.sel[0] === z ? st.sel[1] : -1); R.forEach(function(p, i){ d = Math.max(d, Math.abs(p.v - st.cur[z][i].v) + Math.abs(p.l - st.cur[z][i].l)); }); st.cur[z] = d < 0.004 ? R : mel(st.cur[z], R, Math.min(1, dt * 9)); }); if (d > 0.004) st.wake = Math.max(st.wake, 0.5); } if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 m4-c10-boites> */
 
 /* ---------- classes de largeurs ---------- */
 var DUR=(function(){ var r=rng(20261104), a=[]; for(var i=0;i<80;i++){ var u=Math.max(1e-6,r()); a.push(Math.min(99.5,Math.round((4+(-Math.log(u))*17)*10)/10)); } return a; })();

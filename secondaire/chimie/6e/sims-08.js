@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 8 · Piles et potentiels standards */
 /* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
 window.LABC = window.LABC || (function(){
@@ -358,44 +489,104 @@ SFA.sim({
 });
 
 var CNC = 0.0592 / 2;   /* RT ln10 / nF à 25 °C pour n = 2, en V (valeur arrondie) */
+/* <v8 c6-c08-nernst> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une pile Daniell et son voltmètre ; on dilue un bécher ou on laisse débiter, la tension lue se place sur la droite U = f(log Qr) */
+var L = window.LABC, CE = 0.030, IO = {Zn: {ion: "Zn²⁺", mc: "#9aa6b2", b: "#7a8ca6", sc: null}, Cu: {ion: "Cu²⁺", mc: "#c8743a", b: "#2f7fd1", sc: [47, 127, 209]}};
 SFA.sim({
-  id: "c6-c08-nernst", ch: "c08", tag: "Graphes",
+  id: "c6-c08-nernst", ch: "c08", tag: "Classique",
   titre: "Une pile s'use : la tension dépend des concentrations",
-  resume: "Fais débiter la pile : les concentrations changent et la tension baisse. Pile de concentration ou pile Daniell.",
-  but: "Choisis le type de pile et les concentrations, puis fais avancer la décharge. Observe la tension : elle tombe à 0 pour la pile de concentration.",
-  aRetenir: "Quand la pile débite, les concentrations évoluent et la tension diminue. Pour une pile de concentration (même métal des deux côtés), E = 0,030·log(c<sub>élevée</sub>/c<sub>faible</sub>) pour Cu²⁺ (0,0592/2 à 25 °C) : la pile s'arrête quand les concentrations s'égalisent. Pour la pile Daniell : E = 1,10 − 0,030·log([Zn²⁺]/[Cu²⁺]) : E reste proche de 1,0 V jusqu'à l'épuisement de Cu²⁺.",
-  piege: "Pour une pile Daniell, la f.é.m. standard (1,10 V) n'est valable que pour des concentrations de 1 mol/L. La pile est « à plat » quand E = 0 (équilibre), c'est-à-dire pour Q = K ≈ 10³⁷, quasi jamais atteint avant épuisement de Cu²⁺. Équation de Nernst (hors programme strict), coefficient 0,0592 V à 25 °C arrondi.",
+  resume: "Dilue un des deux béchers d'une pile Daniell, ou laisse-la débiter : le voltmètre bouge, et chaque mesure se place sur la même droite.",
+  but: "Glisse la poignée sous un bécher pour changer sa concentration et lis le voltmètre. Diviser la concentration de Cu²⁺ par 10 fait perdre 0,03 V ; diluer Zn²⁺ fait l'inverse. Puis laisse débiter la pile dans la lampe : les concentrations changent toutes seules, et la tension baisse. Essaie aussi la pile de concentration, avec du cuivre des deux côtés.",
+  aRetenir: "La tension d'une pile dépend du quotient de réaction Qr. Pour Zn + Cu²⁺ → Zn²⁺ + Cu, Qr = [Zn²⁺]/[Cu²⁺]. Quand la pile débite, Qr augmente et la tension diminue. À 25 °C, pour 2 électrons échangés : U = 1,10 − 0,030 × log Qr. Avec le même métal des deux côtés (pile de concentration), U s'annule quand les deux concentrations sont égales.",
+  piege: "La valeur 1,10 V n'est juste que si les deux concentrations sont égales, par exemple 1 mol/L. Une pile à plat est à l'équilibre : Qr = K et U = 0. Pour la pile Daniell, K ≈ 10³⁷ : la tension reste proche de 1 V presque jusqu'à la disparition des ions Cu²⁺. La relation (équation de Nernst) t'est donnée : elle n'est pas à connaître par cœur en Terminale.",
   build: function(k, S){
-    var c = k.canvas(330), P = S.draw.palette;
-    var md = k.seg("Pile", [["c", "De concentration (Cu | Cu²⁺)"], ["d", "Daniell (Zn | Cu)"]], "c");
-    var pa = k.slider("Compartiment 1 : pc (c = 10^−pc)", 0, 3, 0.1, 0, "");
-    var pb = k.slider("Compartiment 2 : pc (c = 10^−pc)", 0, 3, 0.1, 2, "");
-    var av = k.slider("Avancement de la décharge", 0, 100, 1, 0, "%");
-    var ro = k.readouts(["Concentrations", "Tension E", "Q"]);
-    var nt = k.note("", "ok");
-    function Eof(mode, c1, c2, f){
-      if (mode === "c"){ var hiC = Math.max(c1, c2), loC = Math.min(c1, c2), xi = (hiC - loC) / 2 * f; return {E: CNC * Math.log10((hiC - xi) / (loC + xi)), a: hiC - xi, b: loC + xi}; }
-      /* Daniell : c1 = [Zn²⁺], c2 = [Cu²⁺] ; f (0..1) part de Cu²⁺ consommée */
-      var xz = c2 * f, zn = c1 + xz, cu = c2 - xz; return {E: 1.10 - CNC * Math.log10(zn / cu), a: zn, b: cu};
+    var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 28.5;
+    var st = {T: 0, g: 0, d: 0, u: 0, U: 1.1, ph: 0, drag: null, run: false, dt: 0, lam: 0, pts: []};
+    var md = k.seg("Pile", [["d", "Daniell : zinc et cuivre"], ["c", "De concentration : cuivre et cuivre"]], "d", function(v){ stop(); neuf(); if (v === "c"){ st.g = -2; st.d = 0; } else { st.g = 0; st.d = 0; } maj(); });
+    var sg = k.slider("Bécher de gauche : log c", -3, 0, 0.1, 0, "", function(v){ stop(); neuf(); st.g = v; }), sd = k.slider("Bécher de droite : log c", -3, 0, 0.1, 0, "", function(v){ stop(); neuf(); st.d = v; });
+    var us = k.slider("Usure de la pile", 0, 99, 1, 0, "%", function(v){ stop(); st.run = false; st.u = v; });
+    k.button("Laisser débiter", function(){ stop(); if (st.u >= 99) st.u = 0; st.run = true; }, true); k.button("Pile neuve", function(){ stop(); neuf(); });
+    var demo = D.demo(k, start), ro = k.readouts(["Quotient Qr", "log Qr", "Tension U", "Écart à 1,10 V"]), nt = D.note(k);
+    function neuf(){ st.run = false; st.u = 0; us.set(0); } function maj(){ sg.set(+st.g.toFixed(1)); sd.set(+st.d.toFixed(1)); us.set(Math.round(st.u)); }
+    function stop(){ if (demo.on){ demo.stop(); st.g = Math.round(st.g * 10) / 10; st.d = Math.round(st.d * 10) / 10; st.u = Math.round(st.u); st.pts = []; maj(); } }
+    function start(){ md.set("d"); st.run = false; drive(0); st.U = 1.1; }
+    var E2 = D.ease, u2 = D.u;
+    function drive(t){ st.d = t < 15 ? -E2(u2(t, 4, 5.4)) - E2(u2(t, 8.2, 9.4)) - E2(u2(t, 10.9, 11.9)) : -3 * (1 - E2(u2(t, 15, 16.2))); st.g = t < 20.6 ? -2 * E2(u2(t, 16.6, 17.8)) : -2 * (1 - E2(u2(t, 20.6, 21.6))); st.u = 90 * E2(u2(t, 22.4, 25)); maj();
+      st.pts = [[0, 1.8], [1, 5.6], [2, 9.6], [3, 12.1], [-2, 18]].filter(function(p){ return t >= p[1]; }).map(function(p){ return p[0]; }); st.lam = u2(t, 22, 22.4) * (1 - u2(t, 28.2, 28.5)); }
+    /* concentrations du moment, quotient de réaction, tension */
+    function calc(){ var con = md.value === "c", g0 = Math.pow(10, st.g), d0 = Math.pow(10, st.d), u = st.u / 100, x = con ? (d0 - g0) / 2 * u : d0 * u, g = g0 + x, d = d0 - x, lq = Math.round(Math.log(g / d) / Math.LN10 * 100) / 100 || 0, E0 = con ? 0 : 1.1, U = Math.round((E0 - CE * lq) * 1e4) / 1e4; return {con: con, g: g, d: d, g0: g0, d0: d0, lq: lq, q: g / d, E0: E0, U: U, A: con ? IO.Cu : IO.Zn, C: IO.Cu, a: con ? "Cu" : "Zn"}; }
+    function sig(v, n){ var e = Math.floor(Math.log(v) / Math.LN10 + 1e-9); if (+v.toPrecision(n) >= Math.pow(10, e + 1)) e++; return D.fx(v, Math.max(0, n - 1 - e)); }
+    function qt(v, htm){ var e = Math.floor(Math.log(v) / Math.LN10 + 1e-9), m = v / Math.pow(10, e); if (m >= 9.95){ m = 1; e++; } if (e >= -2 && e < 3) return sig(v, 2); return D.fx(m, 1) + "·10" + (htm ? "<sup>" + (e < 0 ? "−" : "") + Math.abs(e) + "</sup>" : "^{" + (e < 0 ? "−" : "") + Math.abs(e) + "}"); }
+    function v3(v){ return D.fx(Math.abs(v) < 5e-5 ? 0 : v, 3); }
+    c.pointer(function(type, z){ var p = V.pt(z), h = null; ["g", "d"].forEach(function(q){ var r = G[q]; if (r && p.x > r[0] - 14 && p.x < r[1] + 14 && p.y > r[2] - 20 && p.y < r[2] + 22) h = q; }); if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; }
+      if (type === "down" && h){ stop(); neuf(); st.drag = h; } if ((type === "down" || type === "drag") && st.drag){ var r = G[st.drag]; st[st.drag] = Math.round(D.clamp((p.x - r[0]) / (r[1] - r[0]) * 3.3 - 3, -3, 0) * 10) / 10; maj(); } if (type === "up") st.drag = null; });
+    function hs(i, s){ var v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }
+    function bille(ctx, x, y, r, col, t, s){ D.raw(ctx, function(){ L.ball(ctx, x, y, r, col); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); if (t) D.T(ctx, t, x, y + 0.4, {s: s, w: 800, c: "#ffffff"}); }); }
+    function electron(ctx, x, y){ D.raw(ctx, function(){ L.ball(ctx, x, y, 5.6, "#f2b61f"); ctx.strokeStyle = "#8a5b00"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(x, y, 5.6, 0, 6.2832); ctx.stroke(); D.line(ctx, [[x - 2.6, y], [x + 2.6, y]], "#3b2700", 1.7); }); }
+    function lampe(ctx, x, y, b){ var dk = D.dk(ctx); D.raw(ctx, function(){ if (b > 0.02) L.glow(ctx, x, y, 14 + 22 * b, "#ffd84a", 0.7 * b); ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.2832); ctx.fillStyle = b > 0.02 ? D.mix(dk ? "#233349" : "#eef2f7", "#ffd95c", b) : dk ? "#233349" : "#eef2f7"; ctx.fill(); ctx.strokeStyle = dk ? "#c9d3df" : "#2b333d"; ctx.lineWidth = 2; ctx.stroke(); var z = 7.6; ctx.beginPath(); ctx.moveTo(x - z, y - z); ctx.lineTo(x + z, y + z); ctx.moveTo(x + z, y - z); ctx.lineTo(x - z, y + z); ctx.stroke(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 440, on = demo.on, t = demo.t, dk = D.dk(ctx), z = calc(), i, eq = Math.abs(z.U) < 5e-4, ega = Math.abs(z.g - z.d) < 1e-9, deb = on ? st.lam > 0 : st.u > 0 || st.run, dir = z.U > 0 ? 1 : -1;
+      if (!on) st.lam = D.clamp(st.lam + (deb ? 1 : -1) * st.dt * 3, 0, 1); st.U += (z.U - st.U) * Math.min(1, st.dt * 9); if (Math.abs(st.U - z.U) < 0.0004) st.U = z.U;
+      /* ---- bandeau ---- */
+      if (on){ var h = D.titre(t, [[0, "Et si on dilue un bécher ?", ["pile Daniell : la tension va-t-elle changer ?", "la tension va-t-elle changer ?"]],
+          [1.8, [["Au départ : 1,10 V", D.INK]], ["1 mol/L de Zn²⁺ et 1 mol/L de Cu²⁺", "1 mol/L des deux côtés"]],
+          [4, "On dilue Cu²⁺ 10 fois", ["le bleu pâlit : il reste 0,1 mol/L"]],
+          [5.7, [["1,07 V : elle baisse", D.RED]], ["10 fois moins de Cu²⁺ : 0,03 V de moins"]],
+          [8.2, [["Encore 10 fois : 1,04 V", D.RED]], ["0,01 mol/L de Cu²⁺ : encore 0,03 V de moins", "encore 0,03 V de moins"]],
+          [10.9, [["Encore 10 fois : 1,01 V", D.RED]], ["les mesures s'alignent : − 0,03 V à chaque fois", "− 0,03 V à chaque fois"]],
+          [15, "Et si on dilue Zn²⁺ ?", ["on remet Cu²⁺ à 1 mol/L, et on dilue l'autre bécher", "Cu²⁺ revient à 1 mol/L"]],
+          [18, [["1,16 V : elle monte", D.GREEN]], ["100 fois moins de Zn²⁺ : 0,06 V de plus"]],
+          [21, "Et quand la pile débite ?", ["la lampe s'allume : Zn²⁺ se forme, Cu²⁺ disparaît", "Zn²⁺ se forme, Cu²⁺ disparaît"]],
+          [25.1, [["Elle s'use : 1,06 V", D.RED]], ["90 % des Cu²⁺ ont réagi : Qr passe de 1 à 19", "90 % des Cu²⁺ ont réagi : Qr = 19"]]]); D.head(ctx, W, h[1], h[2]); }
+      else { var lt = D.fx(z.lq, 2), lp = z.lq < 0 ? "(" + lt + ")" : lt, ds = z.con ? "−0,030 × " + lp + " = " + v3(z.U) + " V" : "1,10 − 0,030 × " + lp + " = " + v3(z.U) + " V"; D.head(ctx, W, eq ? [[ega ? "U = 0 : " : "U ≈ 0 : ", D.RED], [ega ? "aucune pile" : "pile à plat", D.INK]] : [["U = " + v3(z.U) + " V", z.U < z.E0 - 1e-6 && !z.con ? D.RED : z.con ? D.INK : D.GREEN]], eq ? ega ? ["mêmes concentrations des deux côtés"] : ["les deux concentrations sont devenues presque égales", "concentrations presque égales"] : ["log Qr = " + lt + " : U = " + ds, "U = " + ds, ds]); }
+      /* ---- montage ---- */
+      var y0 = 90, hS = 326; D.card(ctx, 10, y0, W - 20, hS); var gw = Math.min(W - 20, 520), gx = (W - gw) / 2, bw = Math.round(Math.min(168, gw * (mob ? 0.36 : 0.375))), mg = mob ? 14 : 18, cL = gx + mg + bw / 2, cR = W - cL, xm = W / 2, wy = y0 + 32, ly = y0 + 80, yE = y0 + 96, yB = y0 + 130, bh = 126, fc = dk ? "#c9d3df" : "#2b333d", vw = Math.min(136, cR - cL - 34), HL = D.halo(ctx);
+      function fil(P, w){ D.raw(ctx, function(){ D.line(ctx, P, fc, w || 2.6); }); }
+      fil([[cL, yE], [cL, wy], [xm - vw / 2, wy]]); fil([[xm + vw / 2, wy], [cR, wy], [cR, yE]]);
+      /* dérivation : interrupteur et lampe */
+      var xi = D.lerp(cL, xm - 11, 0.36), li = Math.min(24, (xm - 11 - cL) * 0.36), an = -0.6 * (1 - E2(st.lam)); fil([[cL, ly], [xi, ly]], 2.2); fil([[xi + li, ly], [xm - 11, ly]], 2.2); fil([[xm + 11, ly], [cR, ly]], 2.2); fil([[xi, ly], [xi + li * Math.cos(an), ly + li * Math.sin(an)]], 3.2); D.raw(ctx, function(){ [[cL, ly], [cR, ly], [xi, ly], [xi + li, ly]].forEach(function(q){ D.disc(ctx, q[0], q[1], 3.2, "#c8743a"); }); }); lampe(ctx, xm, ly, eq ? 0 : st.lam * D.clamp(Math.abs(z.U) / 1.1, 0.12, 1));
+      if (st.lam > 0.9 && !eq){ var P1 = dir > 0 ? [[cL, yE], [cL, ly], [cR, ly], [cR, yE]] : [[cR, yE], [cR, ly], [cL, ly], [cL, yE]]; for (i = 0; i < 6; i++){ var pe = L.along(P1, st.ph + i / 6); if (Math.abs(pe[0] - xm) > 16) electron(ctx, pe[0], pe[1]); } }
+      /* voltmètre */
+      var vx = xm - vw / 2, vy = y0 + 8, vh = 48; L.box(ctx, vx, vy, vw, vh, "#dfe5ec", 9); D.raw(ctx, function(){ D.disc(ctx, vx, wy, 5, "#2b333d"); D.disc(ctx, vx + vw, wy, 5, "#c8372d"); }); L.lcd(ctx, vx + 10, vy + 7, vw - 20, vh - 14, "", 10); D.raw(ctx, function(){ D.T(ctx, v3(st.U) + " V", xm, vy + vh / 2 + 1, {s: mob ? 19 : 23, w: 800, c: "#9ff0b8"}); });
+      D.T(ctx, "COM", vx - 7, wy - 11, {s: 12, w: 800, c: D.MUT, a: "right"}); D.T(ctx, "V", vx + vw + 8, wy - 11, {s: 13, w: 800, c: D.RED, a: "left"});
+      /* béchers */
+      var pw = mob ? 18 : 24, rb = mob ? 6.6 : 8, use = st.u / 100;
+      function becher(cx, s, M, nm, cc, red){ var al = M.sc ? 0.05 + 0.66 * (1 - Math.exp(-cc / 0.4)) : 0, sel = null, w2 = red ? pw : pw * (1 - 0.32 * use), de = red ? 4.5 * use : 0, bot = yB + bh - 6, lq; BKV.draw(ctx, L, cx - bw / 2, yB, bw, bh, 0.8, L.LIQ ? L.LIQ(dk) : dk ? "rgba(90,140,200,.30)" : "rgba(196,221,243,.75)", {ticks: false, inside: function(y){ lq = y; if (M.sc) D.raw(ctx, function(){ ctx.fillStyle = "rgba(" + M.sc.join(",") + "," + (al * (dk ? 0.8 : 1)).toFixed(3) + ")"; ctx.fillRect(cx - bw / 2, y, bw, bh); }); }});
+        D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, cx - pw / 2, 0, cx + pw / 2, 0, [[0, D.shade(M.mc, -0.22)], [0.42, D.shade(M.mc, 0.38)], [1, D.shade(M.mc, -0.3)]]); D.rr(ctx, cx - pw / 2, yE, pw, lq - yE + 2, 2); ctx.fill(); ctx.fillRect(cx - w2 / 2, lq + 1, w2, bot - 10 - lq); if (de > 0.3){ D.rr(ctx, cx - pw / 2 - de, lq + 3, pw + 2 * de, bot - 11 - lq + de * 0.5, 3); ctx.fillStyle = D.lin(ctx, cx - pw / 2 - de, 0, cx + pw / 2 + de, 0, [[0, D.shade(M.mc, -0.1)], [0.5, D.shade(M.mc, 0.24)], [1, D.shade(M.mc, -0.2)]]); ctx.fill(); }
+          D.rr(ctx, cx - pw / 2 - 4, yE - 7, pw + 8, 9, 3); ctx.fillStyle = D.lin(ctx, 0, yE - 7, 0, yE + 2, [[0, "#5b6675"], [1, "#2e3640"]]); ctx.fill(); });
+        D.T(ctx, nm + (eq ? "" : red ? " (+)" : " (−)"), cx - s * (pw / 2 + 8), yE + 20, {s: mob ? 17 : 19, w: 800, a: s > 0 ? "right" : "left"});
+        /* ions : une bille pour 0,1 mol/L, au moins une */
+        var n = Math.max(1, Math.round(cc * 10)), x, y, k0 = 0, xa = cx - bw / 2 + rb + 6, xb = cx + bw / 2 - rb - 6, ya = lq + rb + 5, yb = bot - rb - 3, sp = Math.max(rb * 2 + 2.6, 12), R1 = [], nl = Math.floor((yb - ya) / sp) + 1; for (var j = 0; j < nl; j++) for (x = xa + (j % 2) * sp / 2; x <= xb; x += sp){ y = yb - j * sp; if (Math.abs(x - cx) < pw / 2 + rb + 6) continue; var xl = cx + s * bw * 0.36; if (Math.abs(x - xl) < rb + 10 && y < yB + bh * 0.62 + rb + 3) continue; R1.push([x, y]); } R1.sort(function(a, b){ return hs(Math.round(a[0] - cx) * 7 + Math.round(a[1]), 1) - hs(Math.round(b[0] - cx) * 7 + Math.round(b[1]), 1); });
+        n = Math.min(n, 60); for (; k0 < n && k0 < R1.length; k0++) bille(ctx, R1[k0][0] + Math.sin(st.T * 1.3 + k0 * 2.1) * 1.2, R1[k0][1] + Math.cos(st.T * 1.1 + k0 * 1.7) * 1.2, rb, M.b, "2+", mob ? 9.9 : 10.5); }
+      becher(cL, 1, z.A, z.a, z.g, z.U < 0); becher(cR, -1, z.C, "Cu", z.d, z.U >= 0);
+      /* pont salin */
+      var bA = cL + bw * 0.36, bZ = cR - bw * 0.36, yb0 = y0 + 116, yl = yB + bh * 0.58, br = [[bA, yl], [bA, yb0], [bZ, yb0], [bZ, yl]]; D.raw(ctx, function(){ D.line(ctx, br, dk ? "rgba(150,175,210,.85)" : "rgba(110,130,155,.9)", 17); D.line(ctx, br, dk ? "#2a3950" : "#f6f0dc", 13.5); }); var gp = cR - cL - bw; D.fit(ctx, ["pont salin"], xm, yB + 26, gp + 20, {s: 13, w: 700, c: D.MUT, halo: true}); if (st.lam > 0.9 && !eq && gp > 60){ D.T(ctx, dir > 0 ? "cations →" : "← cations", xm, yB + 48, {s: 12.4, w: 800, c: "#6a4fc0"}); D.T(ctx, dir > 0 ? "← anions" : "anions →", xm, yB + 66, {s: 12.4, w: 800, c: "#0e7f96"}); }
+      /* concentrations et poignées */
+      [["g", cL, z.A, z.g, z.g0], ["d", cR, z.C, z.d, z.d0]].forEach(function(q){ var x0 = q[1] - bw * 0.42, x1 = q[1] + bw * 0.42, yr = yB + bh + 40, xh = D.lerp(x0, x1, D.clamp((Math.log(q[3]) / Math.LN10 + 3) / 3.3, 0, 1)), col = q[2] === IO.Zn ? "#5b6f8c" : D.BLUE; G[q[0]] = [x0, x1, yr]; D.fit(ctx, ["[" + q[2].ion + "] = " + sig(q[3], 2) + " mol/L"], q[1], yB + bh + 19, mob ? 2 * (cL - 14) : bw + 30, {s: 15, w: 800, c: col});
+        D.raw(ctx, function(){ D.line(ctx, [[x0, yr], [x1, yr]], dk ? "#34455f" : "#d5dde7", 5); for (var m = 0; m < 4; m++) D.line(ctx, [[D.lerp(x0, x1, m / 3.3), yr + 5], [D.lerp(x0, x1, m / 3.3), yr + 9]], dk ? "#6d83a6" : "#9aa8ba", 1.4); }); D.line(ctx, [[x0, yr], [xh, yr]], col, 5); for (i = 0; i < 4; i++) D.T(ctx, mob && i === 1 ? "" : ["0,001", "0,01", "0,1", "1"][i], D.lerp(x0, x1, i / 3.3), yr + 21, {s: 12.3, w: 600, c: D.MUT}); D.dot(ctx, xh, yr, col, 8.5); if (!on && !st.drag && !deb) D.appel(ctx, xh, yr, 9, col, st.T); });
+      /* ---- droite des mesures ---- */
+      var gy = y0 + hS + 8, gh = 610 - gy, xa = z.con ? -3.4 : -3.4, xb = z.con ? 3.4 : 5.4, ya = z.con ? -0.115 : 0.92, yb = z.con ? 0.115 : 1.22; D.card(ctx, 10, gy, W - 20, gh); var ion = z.con ? "Qr = c(gauche)/c(droite)" : "Qr = [Zn²⁺]/[Cu²⁺]"; D.fit(ctx, ["tension U (V) en fonction de log Qr, avec " + ion, "U (V) selon log Qr ; " + ion, "U (V) selon log Qr"], 22, gy + 16, W - 44, {s: 13.5, w: 800, a: "left"});
+      var xt = [], yt = z.con ? [[-0.1, "−0,10"], [-0.05, "−0,05"], [0, "0"], [0.05, "0,05"], [0.1, "0,10"]] : [[0.95, "0,95"], [1, "1,00"], [1.05, "1,05"], [1.1, "1,10"], [1.15, "1,15"], [1.2, "1,20"]]; for (i = Math.ceil(xa); i <= xb; i++) xt.push([i, i === Math.floor(xb) ? null : D.fx(i, 0)]);
+      var a = D.plot(ctx, {L: 62, R: W - 30, T: gy + 36, B: gy + gh - 27, x0: xa, x1: xb, y0: ya, y1: yb, xt: xt, yt: yt}), f = function(x){ return z.E0 - CE * x; }, dr = on ? E2(u2(t, 12.4, 13.6)) : 1; D.T(ctx, "log Qr", Math.min(a.X(Math.floor(xb)), W - 40), a.B + 11, {s: 13.5, w: 800});
+      if (dr > 0) D.line(ctx, [[a.X(xa), a.Y(f(xa))], [a.X(D.lerp(xa, xb, dr)), a.Y(f(D.lerp(xa, xb, dr)))]], D.rgba(D.BLUE, 0.5), 2.6); if (dr >= 1){ var tl = z.con ? "U = −0,030 × log Qr" : "U = 1,10 − 0,030 × log Qr"; D.T(ctx, tl, a.R - 2, a.T + 9, {s: mob ? 13.5 : 15, w: 800, c: D.BLUE, a: "right", halo: true}); }
+      D.dot(ctx, a.X(0), a.Y(z.E0), D.MUT, 3.6); st.pts.forEach(function(q){ D.disc(ctx, a.X(q), a.Y(f(q)), 5.2, D.ORANGE); });
+      var px = a.X(z.lq), py = a.Y(z.U); D.line(ctx, [[px, a.B], [px, py], [a.L, py]], D.rgba(D.RED, 0.6), 1.5, [4, 3]); D.dot(ctx, px, py, D.RED, 7); if (on && t >= 5.7 && t < 15){ var np = st.pts.length; for (i = 1; i < np && i < 4; i++) D.T(ctx, "− 0,03", a.X(i - 0.5), a.Y(f(i - 0.5)) - 17, {s: 13, w: 800, c: D.RED, halo: true}); }
+      V.end();
+      /* ---- lectures ---- */
+      var v = !on || t >= 1.8; ro.set(0, v ? qt(z.q, true) : "?"); ro.set(1, v ? D.fx(z.lq, 2) : "?"); ro.set(2, v ? v3(z.U) + " V" : "?"); ro.set(3, z.con ? "sans objet" : v ? (Math.abs(z.U - 1.1) < 5e-5 ? "0" : (z.U > 1.1 ? "+ " : "− ") + D.fx(Math.abs(z.U - 1.1), 3)) + " V" : "?");
+      var bl = " Une bille représente 0,1 mol/L d'ions (au moins une par bécher). Le voltmètre lit la tension ; la chute de tension due au courant est négligée. Modèle à 25 °C, coefficient 0,0592/2 arrondi à 0,030 V.";
+      if (on && t < 12.4) nt("Équation de la réaction : Zn + Cu²⁺ → Zn²⁺ + Cu, donc Qr = [Zn²⁺]/[Cu²⁺]." + bl);
+      else if (z.con) nt((eq ? "Même métal et " + (ega ? "mêmes concentrations : U = 0" : "concentrations presque égales : U ≈ 0") + ", la pile ne débite pas." : "Du cuivre des deux côtés : la tension ne vient que de la différence de concentration. La borne + est le bécher le plus concentré, " + (z.U > 0 ? "à droite" : "à gauche") + " : Cu²⁺ s'y dépose, et il s'en forme de l'autre côté, jusqu'à l'égalité.") + (z.U < 0 && !eq ? " Le voltmètre affiche une valeur négative : ses bornes sont à l'envers." : "") + bl, eq ? "warn" : "");
+      else nt("Zn + Cu²⁺ → Zn²⁺ + Cu, Qr = [Zn²⁺]/[Cu²⁺]. Moins de Cu²⁺ ou plus de Zn²⁺ : Qr augmente et U baisse. " + (st.u > 0 ? "En débitant, la pile fait les deux à la fois. " : "") + "À l'équilibre, U = 0 et Qr = K ≈ 10<sup>37</sup> : on en est loin, la pile s'arrête faute de Cu²⁺." + bl);
     }
-    k.draw(function(){
-      c.clear();
-      var mode = md.value, c1 = Math.pow(10, -pa.value), c2 = Math.pow(10, -pb.value);
-      var fmap = function(s){ return mode === "c" ? s / 100 : 1 - Math.pow(10, -s / 25); };
-      var ax = S.draw.axes(c, {x0: 0, x1: 100, y0: mode === "c" ? 0 : 0.8, y1: mode === "c" ? Math.max(0.1, CNC * Math.abs(Math.log10(c1 / c2)) * 1.15 + 0.01) : 1.2, stepX: 20, xl: "avancement / %", yl: "E (V)"});
-      S.draw.fn(c, ax, function(s){ if (mode === "c" && c1 === c2) return 0; var r = Eof(mode, c1, c2, fmap(s)); return r.E; }, P.green, 3);
-      var r = Eof(mode, c1, c2, fmap(av.value));
-      S.draw.dot(c, ax.X(av.value), ax.Y(r.E), 6, P.red);
-      if (mode === "c"){
-        ro.set(0, S.sci(r.a, 2) + " et " + S.sci(r.b, 2) + " mol/L"); ro.set(1, S.fmt(r.E, 3) + " V"); ro.set(2, S.fmt(r.a / r.b, 2));
-        nt.set(c1 === c2 ? "Concentrations égales au départ : tension nulle, la pile ne débite pas." : av.value === 100 ? "Concentrations égalisées : E = 0, la pile est usée." : "Le compartiment concentré perd du cuivre en solution (cathode), le dilué en gagne : la tension baisse.", "ok");
-      } else {
-        ro.set(0, "[Zn²⁺] = " + S.sci(r.a, 2) + " · [Cu²⁺] = " + S.sci(r.b, 2)); ro.set(1, S.fmt(r.E, 3) + " V"); ro.set(2, S.sci(r.a / r.b, 2));
-        nt.set("Compartiment 1 = Zn²⁺, compartiment 2 = Cu²⁺. Part de Cu²⁺ consommée : " + S.fmt(fmap(av.value) * 100, 3) + " %. E reste proche de 1,0 V ; elle ne chute que quand Cu²⁺ est presque épuisé.", "ok");
-      }
-    });
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.dt = dt; st.T += dt; st.ph += dt * 0.22; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (st.run && st.lam > 0.9){ st.u = Math.min(99, st.u + dt * 16); us.set(Math.round(st.u)); if (st.u >= 99) st.run = false; } render(); }).play();
   }
 });
+})();
+/* </v8 c6-c08-nernst> */
 
 var LED = [["1.8", "Rouge (≈ 1,8 V)"], ["2.1", "Verte (≈ 2,1 V)"], ["3.0", "Bleue (≈ 3,0 V)"]];
 /* refonte 21/11/2026 : aides de dessin (sphère ombrée, nuances) */

@@ -143,67 +143,167 @@ function makeTree(){
   ]);
 }
 
+/* <v8 b6-c07-arbre> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : l'arbre de six vertébrés se construit caractère par caractère, puis on fait tourner ses branches comme un mobile */
+/* animaux de profil, tournés vers la droite, dans une boîte de 1 × 0,76 centrée en (0, 0) ; couleurs posées telles quelles (nuit comprise) */
+function bete(ctx, q, x, y, s){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var dk = D.dk(ctx), E = function(a, b, rx, ry, col, r){ ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(a, b, rx, ry, r || 0, 0, 6.2832); ctx.fill(); };
+    /* tracé : [x, y] départ, puis courbes de 6 nombres ou droites de 2 */
+    var F = function(P, col, ferme){ ctx.beginPath(); P.forEach(function(p, i){ if (!i) ctx.moveTo(p[0], p[1]); else if (p.length === 2) ctx.lineTo(p[0], p[1]); else ctx.bezierCurveTo(p[0], p[1], p[2], p[3], p[4], p[5]); }); if (ferme !== 0) ctx.closePath(); if (col){ ctx.fillStyle = col; ctx.fill(); } };
+    var T = function(P, col, w){ F(P, null, 0); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }, G = function(y0, y1, st){ return D.lin(ctx, 0, y0, 0, y1, st); };
+    var oeil = function(a, b, r, iris){ E(a, b, r, r, iris || "#1a1512"); if (iris) E(a, b, r * 0.58, r * 0.62, "#120d0a"); E(a + r * 0.28, b - r * 0.34, r * 0.28, r * 0.28, "rgba(255,255,255,.95)"); };
+    /* corps en ruban : axe P(u) et demi-largeur w(u), de la queue (0) à la tête (1) */
+    var ruban = function(P, w, col, a, b){ var i, n = 44, A = [], B = []; for (i = 0; i <= n; i++){ var u = i / n, p = P(u), z = P(Math.min(1, u + 0.01)), o = P(Math.max(0, u - 0.01)), t = Math.atan2(z[1] - o[1], z[0] - o[0]), d = w(u); A.push([p[0] + Math.sin(t) * d * (a == null ? 1 : a), p[1] - Math.cos(t) * d * (a == null ? 1 : a)]); B.push([p[0] - Math.sin(t) * d * (b == null ? 1 : b), p[1] + Math.cos(t) * d * (b == null ? 1 : b)]); } ctx.beginPath(); A.concat(B.reverse()).forEach(function(p, i){ if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+    if (q === 0){ /* lamproie : corps d'anguille, bouche ronde sans mâchoires, sept orifices branchiaux */
+      var P0 = function(u){ return [-0.47 + 0.86 * u, 0.02 - 0.17 * Math.sin(u * 5.6 - 0.35) * (1 - 0.35 * u)]; }, w0 = function(u){ return u < 0.12 ? 0.012 + 0.26 * u : u < 0.75 ? 0.043 + (u - 0.12) * 0.05 : 0.075; };
+      ruban(function(u){ var p = P0(0.02 + u * 0.36); return p; }, function(u){ return 0.05 + 0.05 * Math.sin(u * 3.14); }, "#8a9a86", 1.1, 0.2); ruban(function(u){ return P0(0.46 + u * 0.18); }, function(u){ return 0.07 + 0.045 * Math.sin(u * 3.14); }, "#8a9a86", 1, 0);
+      ruban(P0, w0, "#5e6f63"); ruban(P0, w0, "#c9cdb4", -0.25, 1); ruban(P0, function(u){ return w0(u) * 0.55; }, "#74857a", 0.9, 0.35);
+      for (var i = 0; i < 7; i++){ var p0 = P0(0.72 + i * 0.026); E(p0[0], p0[1] + 0.008, 0.0085, 0.011, "#2c3830"); } var pe = P0(0.935); oeil(pe[0], pe[1] - 0.02, 0.021, "#d8c98c");
+      var pt = P0(1); E(pt[0] + 0.012, pt[1] + 0.006, 0.05, 0.094, "#4d5b51", 0.35); E(pt[0] + 0.022, pt[1] + 0.01, 0.036, 0.075, "#b86f62", 0.35); E(pt[0] + 0.026, pt[1] + 0.011, 0.016, 0.034, "#5c2620", 0.35); for (i = 0; i < 8; i++){ var an = i * 0.785; E(pt[0] + 0.024 + Math.cos(an) * 0.025, pt[1] + 0.01 + Math.sin(an) * 0.054, 0.006, 0.008, "#f3e6c8"); } }
+    if (q === 1){ /* truite */
+      var gn = "#7e8f5e"; F([[-0.33, 0], [-0.4, -0.05, -0.45, -0.13, -0.49, -0.17], [-0.47, -0.05, -0.46, 0.04, -0.49, 0.17], [-0.44, 0.12, -0.38, 0.06, -0.33, 0.02]], "#a07c4a"); F([[-0.02, -0.15], [0, -0.25, 0.06, -0.27, 0.1, -0.27], [0.12, -0.22, 0.16, -0.18, 0.2, -0.14]], gn); F([[-0.27, -0.09], [-0.28, -0.14, -0.25, -0.15, -0.22, -0.14], [-0.2, -0.09]], "#c0663a");
+      F([[-0.06, 0.13], [-0.07, 0.2, -0.04, 0.23, 0, 0.24], [0.02, 0.19, 0.05, 0.16, 0.06, 0.13]], "#c98a52"); F([[-0.25, 0.09], [-0.27, 0.15, -0.24, 0.18, -0.2, 0.2], [-0.19, 0.15, -0.16, 0.12, -0.13, 0.11]], "#c98a52");
+      var ct = [[-0.35, -0.035], [-0.2, -0.13, -0.02, -0.17, 0.12, -0.165], [0.28, -0.155, 0.4, -0.09, 0.47, 0], [0.47, 0.03, 0.44, 0.045, 0.42, 0.055], [0.32, 0.13, 0.18, 0.165, 0.06, 0.16], [-0.1, 0.155, -0.24, 0.1, -0.35, 0.04]]; F(ct, G(-0.17, 0.17, [[0, "#6f7f4e"], [0.38, "#a9a866"], [0.55, "#e0b48d"], [0.72, "#ecdcb4"], [1, "#f4ecd2"]]));
+      [[-0.22, -0.05], [-0.13, -0.085], [-0.1, -0.02], [-0.02, -0.09], [0.02, -0.03], [0.08, -0.11], [0.12, -0.05], [0.19, -0.1], [-0.27, 0], [-0.17, 0.02], [0.33, -0.075]].forEach(function(z){ E(z[0], z[1], 0.012, 0.012, "#3c4228"); }); [[-0.06, 0.03], [0.05, 0.035], [0.14, 0.02], [-0.19, 0.05]].forEach(function(z){ E(z[0], z[1], 0.012, 0.012, "#c4472e"); });
+      T([[0.25, -0.125], [0.2, -0.05, 0.2, 0.05, 0.255, 0.125]], "rgba(70,60,30,.6)", 0.013); F([[0.2, 0.05], [0.13, 0.06, 0.09, 0.1, 0.07, 0.13], [0.13, 0.14, 0.18, 0.12, 0.21, 0.09]], "#d39a5e"); T([[0.455, 0.022], [0.41, 0.028, 0.39, 0.04, 0.37, 0.05]], "#5a4a2c", 0.013); oeil(0.355, -0.03, 0.026, "#dcb552"); }
+    if (q === 2){ /* grenouille assise */
+      var v1 = "#4f9a45", v2 = "#3a7a37"; F([[-0.33, 0.2], [-0.4, 0.06, -0.24, -0.1, -0.03, -0.2], [0.04, -0.235, 0.12, -0.24, 0.2, -0.22], [0.3, -0.2, 0.41, -0.13, 0.42, -0.065], [0.42, -0.01, 0.35, 0.02, 0.29, 0.04], [0.27, 0.12, 0.2, 0.2, 0.1, 0.245], [-0.05, 0.27, -0.24, 0.28, -0.33, 0.2]], G(-0.24, 0.26, [[0, "#6db859"], [0.5, v1], [1, "#437f3c"]]));
+      F([[0.42, -0.055], [0.41, -0.005, 0.35, 0.02, 0.29, 0.04], [0.27, 0.12, 0.2, 0.2, 0.1, 0.245], [0.05, 0.18, 0.12, 0.05, 0.22, 0], [0.28, -0.03, 0.36, -0.035, 0.42, -0.055]], "#dfe6b0"); T([[0.415, -0.06], [0.34, -0.03, 0.26, -0.03, 0.2, -0.05]], "#2d5a2a", 0.013);
+      T([[0.17, 0.12], [0.22, 0.17, 0.2, 0.22, 0.2, 0.28]], v2, 0.062); T([[0.18, 0.3], [0.24, 0.3, 0.27, 0.305, 0.31, 0.315]], v2, 0.034); T([[0.2, 0.3], [0.23, 0.325, 0.24, 0.335, 0.26, 0.345]], v2, 0.028);
+      F([[-0.35, 0.15], [-0.36, -0.02, -0.16, -0.06, -0.03, 0.05], [0.06, 0.13, 0.02, 0.24, -0.09, 0.26], [-0.22, 0.29, -0.34, 0.27, -0.35, 0.15]], G(-0.05, 0.28, [[0, "#62ad50"], [1, v2]])); T([[-0.3, 0.27], [-0.16, 0.3, -0.02, 0.29, 0.06, 0.3]], v2, 0.06); T([[0.04, 0.3], [0.09, 0.305, 0.11, 0.32, 0.14, 0.33]], v2, 0.03); T([[-0.29, 0.09], [-0.24, 0.02, -0.12, 0.02, -0.05, 0.09]], "rgba(30,70,30,.45)", 0.014);
+      [[-0.18, 0.06, 0.03], [-0.08, 0.15, 0.024], [-0.24, 0.17, 0.026], [0.02, -0.12, 0.026], [-0.1, -0.09, 0.022]].forEach(function(z){ E(z[0], z[1], z[2], z[2] * 0.72, "rgba(38,82,36,.6)"); }); E(0.21, -0.205, 0.068, 0.066, v1); oeil(0.222, -0.21, 0.047, "#e3b83e"); E(0.125, -0.095, 0.036, 0.04, "#7fae4e"); E(0.125, -0.095, 0.02, 0.023, "#4d7f3c"); E(0.385, -0.115, 0.008, 0.007, "#24451f"); }
+    if (q === 3){ /* souris */
+      var g1 = "#8d8078"; T([[-0.3, 0.2], [-0.42, 0.24, -0.5, 0.14, -0.44, 0.02], [-0.4, -0.06, -0.46, -0.13, -0.49, -0.13]], "#cf9d92", 0.026); F([[-0.34, 0.2], [-0.38, 0, -0.2, -0.17, 0.02, -0.14], [0.08, -0.17, 0.16, -0.19, 0.23, -0.14], [0.33, -0.08, 0.42, 0.01, 0.46, 0.065], [0.47, 0.09, 0.44, 0.105, 0.4, 0.11], [0.32, 0.135, 0.25, 0.14, 0.2, 0.17], [0.14, 0.25, -0.02, 0.265, -0.14, 0.26], [-0.25, 0.26, -0.33, 0.26, -0.34, 0.2]], G(-0.18, 0.26, [[0, "#a3968c"], [0.55, g1], [1, "#c9beb2"]]));
+      E(0.215, -0.17, 0.066, 0.08, "#7a6d66", 0.3); E(0.1, -0.165, 0.092, 0.108, "#8a7d75", -0.15); E(0.106, -0.158, 0.062, 0.078, "#dfaea4", -0.15); T([[-0.27, 0.22], [-0.28, 0.08, -0.12, 0.03, -0.05, 0.14]], "rgba(70,58,52,.35)", 0.016); T([[-0.2, 0.275], [-0.14, 0.285, -0.08, 0.285, -0.03, 0.28]], "#d9a399", 0.034); T([[0.13, 0.215], [0.16, 0.25, 0.18, 0.265, 0.22, 0.27]], "#d9a399", 0.03); oeil(0.3, -0.03, 0.026); E(0.462, 0.07, 0.019, 0.016, "#c9766c"); T([[0.41, 0.07], [0.38, 0.03, 0.33, 0, 0.26, 0.02]], dk ? "rgba(230,235,245,.6)" : "rgba(50,40,36,.5)", 0.007); T([[0.41, 0.08], [0.37, 0.07, 0.31, 0.07, 0.26, 0.09]], dk ? "rgba(230,235,245,.6)" : "rgba(50,40,36,.5)", 0.007); T([[0.41, 0.09], [0.38, 0.12, 0.34, 0.15, 0.3, 0.16]], dk ? "rgba(230,235,245,.6)" : "rgba(50,40,36,.5)", 0.007); }
+    if (q === 4){ /* lézard */
+      var P4 = function(u){ return [-0.49 + 0.86 * u, u < 0.5 ? 0.16 - 0.1 * Math.sin((0.5 - u) * 5.4) * (0.5 - u) * 2.2 : 0.16 - (u - 0.5) * (u - 0.5) * 0.92]; }, w4 = function(u){ return u < 0.5 ? 0.006 + 0.11 * u : 0.061 + 0.03 * Math.sin((u - 0.5) * 5.4) - (u > 0.78 ? (u - 0.78) * 0.17 : 0); }, pc = "#8c7434";
+      T([[0.14, 0.13], [0.21, 0.13, 0.25, 0.17, 0.24, 0.27]], "#74602b", 0.04); T([[-0.08, 0.17], [-0.02, 0.17, 0.01, 0.2, -0.01, 0.28]], "#74602b", 0.044); ruban(P4, w4, "#a48a42"); ruban(P4, w4, "#e2d49c", -0.35, 1); ruban(P4, function(u){ return w4(u) * 0.5; }, "#7d9a45", 1.1, -0.1);
+      for (var j = 0; j < 13; j++){ var pj = P4(0.3 + j * 0.043); E(pj[0], pj[1] - w4(0.3 + j * 0.043) * 0.12, 0.012, 0.009, "#4d4a22"); }
+      F([[0.3, -0.045], [0.34, -0.075, 0.4, -0.075, 0.44, -0.045], [0.48, -0.02, 0.5, 0.005, 0.495, 0.022], [0.46, 0.045, 0.38, 0.075, 0.31, 0.085], [0.27, 0.06, 0.27, -0.01, 0.3, -0.045]], G(-0.07, 0.08, [[0, "#8da34a"], [0.55, "#a48a42"], [1, "#e2d49c"]])); T([[0.49, 0.02], [0.44, 0.025, 0.4, 0.035, 0.36, 0.035]], "#54431d", 0.011); oeil(0.4, -0.025, 0.02, "#e6b84a"); E(0.325, 0.012, 0.013, 0.018, "#5b4a22");
+      T([[0.1, 0.16], [0.05, 0.2, 0.05, 0.24, 0.09, 0.29]], pc, 0.046); T([[-0.14, 0.18], [-0.22, 0.17, -0.25, 0.22, -0.17, 0.29]], pc, 0.05); [[0.09, 0.295], [-0.17, 0.295], [0.24, 0.275], [-0.01, 0.285]].forEach(function(z){ T([z, [z[0] + 0.055, z[1] + 0.012]], pc, 0.018); T([z, [z[0] + 0.045, z[1] - 0.012]], pc, 0.014); T([z, [z[0] + 0.028, z[1] + 0.026]], pc, 0.014); }); }
+    if (q === 5){ /* pigeon */
+      T([[0.02, 0.2], [0.02, 0.32]], "#c4574f", 0.026); T([[0.1, 0.19], [0.1, 0.32]], "#c4574f", 0.026); [0.02, 0.1].forEach(function(z){ T([[z - 0.03, 0.332], [z, 0.32], [z + 0.06, 0.332]], "#c4574f", 0.018); });
+      F([[-0.24, 0.05], [-0.34, 0.1, -0.44, 0.17, -0.49, 0.22], [-0.44, 0.26, -0.33, 0.22, -0.2, 0.17]], "#5c6b80"); F([[-0.27, 0.07], [-0.22, -0.08, -0.04, -0.14, 0.08, -0.16], [0.13, -0.19, 0.16, -0.23, 0.17, -0.27], [0.19, -0.34, 0.27, -0.365, 0.325, -0.33], [0.36, -0.3, 0.365, -0.26, 0.35, -0.23], [0.33, -0.17, 0.35, -0.06, 0.31, 0.04], [0.26, 0.16, 0.12, 0.225, 0, 0.215], [-0.12, 0.21, -0.22, 0.17, -0.27, 0.07]], G(-0.36, 0.22, [[0, "#7288a5"], [0.4, "#8295ae"], [1, "#a9b6c8"]]));
+      ctx.save(); F([[0.165, -0.26], [0.2, -0.22, 0.3, -0.22, 0.352, -0.235], [0.33, -0.17, 0.35, -0.09, 0.325, 0], [0.24, 0.02, 0.12, -0.05, 0.07, -0.155], [0.13, -0.19, 0.155, -0.22, 0.165, -0.26]], D.lin(ctx, 0.08, -0.2, 0.33, -0.02, [[0, "#3f8a72"], [0.5, "#5c7f8e"], [1, "#8a5c94"]])); ctx.restore();
+      F([[0.14, -0.04], [0.02, -0.12, -0.12, -0.07, -0.22, 0.02], [-0.3, 0.09, -0.37, 0.14, -0.42, 0.185], [-0.28, 0.19, -0.05, 0.19, 0.07, 0.12], [0.14, 0.08, 0.17, 0.01, 0.14, -0.04]], G(-0.1, 0.19, [[0, "#b9c4d3"], [1, "#93a3b9"]])); T([[-0.06, -0.035], [-0.08, 0.04, -0.05, 0.1, -0.02, 0.145]], "#3e4a5c", 0.034); T([[-0.17, 0.02], [-0.18, 0.08, -0.15, 0.13, -0.12, 0.165]], "#3e4a5c", 0.032); T([[-0.42, 0.185], [-0.34, 0.165, -0.28, 0.15, -0.23, 0.12]], "#4b586c", 0.028);
+      F([[0.345, -0.29], [0.39, -0.285, 0.42, -0.265, 0.43, -0.245], [0.4, -0.245, 0.37, -0.25, 0.35, -0.25]], "#4a4650"); E(0.362, -0.288, 0.019, 0.013, "#f0ece6", 0.3); oeil(0.29, -0.29, 0.021, "#e0702c"); }
+    ctx.restore(); }); }
+/* données : six vertébrés, caractères dérivés, arbre (nœuds 0 à 4, de la racine vers les branches) */
+var BN = ["Lamproie", "Truite", "Grenouille", "Souris", "Lézard", "Pigeon"], BL = ["la lamproie", "la truite", "la grenouille", "la souris", "le lézard", "le pigeon"], DE = ["de la lamproie", "de la truite", "de la grenouille", "de la souris", "du lézard", "du pigeon"], NB = 6;
+/* [nom, noms sur deux lignes, couleur, animaux qui le possèdent] : les quatre premiers sont partagés, les deux derniers propres à une espèce */
+var CAR = [["mâchoires", ["mâchoires"], "#1a5fa8", [1, 2, 3, 4, 5]], ["quatre membres", ["quatre", "membres"], "#0f7a5c", [2, 3, 4, 5]], ["amnios", ["amnios"], "#c77410", [3, 4, 5]], ["2 fenêtres temporales", ["2 fenêtres", "temporales"], "#6236c4", [4, 5]], ["plumes", ["plumes"], "#b0317f", [5]], ["poils", ["poils"], "#8a5a2b", [3]]];
+var KID = [[0, "n1"], [1, "n2"], [2, "n3"], [3, "n4"], [5, 4]];   /* nœud → deux enfants : animal (nombre) ou nœud */
+function fils(n, fl){ var z = KID[n]; return fl[n] ? [z[1], z[0]] : z; }
+function num(z){ return typeof z === "string" ? +z.slice(1) : -1; }
+function feuilles(n, fl){ var o = []; fils(n, fl || [0, 0, 0, 0, 0]).forEach(function(z){ if (typeof z === "string") o = o.concat(feuilles(num(z), fl)); else o.push(z); }); return o; }
+/* abscisses (en rang de feuille, 0 à 5) des animaux et des nœuds pour une présentation donnée */
+function places(fl){ var a = [], n = [], r = 0; (function f(i){ var x = fils(i, fl).map(function(z){ if (typeof z === "string") return f(num(z)); a[z] = r++; return a[z]; }); return (n[i] = (x[0] + x[1]) / 2); })(0); return {a: a, n: n}; }
+/* tourner la branche d'un nœud d'un demi-tour : tout ce qu'elle porte se retourne */
+function tourner(fl, n){ var o = fl.slice(); for (var i = n; i < 5; i++) o[i] = 1 - o[i]; return o; }
+function ancetre(a, b){ var n = 0; for (var i = 0; i < 5; i++){ var f = feuilles(i); if (f.indexOf(a) >= 0 && f.indexOf(b) >= 0) n = i; } return n; }
 SFA.sim({
   id: "b6-c07-arbre", ch: "c07", tag: "Classique",
-  titre: "Lire un arbre phylogénétique : qui est le plus proche de qui ?",
-  resume: "Touche deux espèces : l'arbre montre leur ancêtre commun le plus récent et les caractères dérivés qu'elles partagent.",
-  but: "Chaque nombre sur une branche est un caractère dérivé apparu chez un ancêtre. Touche deux noms d'espèces pour voir leur ancêtre commun le plus récent. Le bouton retourne les branches : l'arbre ne change pas, seule sa présentation change.",
-  aRetenir: "La parenté se lit par l'ancêtre commun le plus récent, et non par la proximité sur le dessin : lézard et pigeon partagent un ancêtre commun plus récent qu'avec la souris. Un groupe naturel (clade) comprend un ancêtre et tous ses descendants. Les caractères dérivés partagés (innovations) fondent la parenté.",
-  piege: "On ne lit pas un arbre comme une échelle vers l'humain ni comme un classement du plus « primitif » au plus « évolué » : toutes les espèces actuelles ont la même durée d'évolution depuis l'ancêtre commun. Le groupe « reptiles » sans les oiseaux n'est pas un clade : les oiseaux descendent d'ancêtres reptiles (ici, le pigeon est plus proche du lézard que de la souris).",
+  titre: "Arbre phylogénétique : qui est le plus proche de qui ?",
+  resume: "L'arbre de six vertébrés se construit caractère par caractère ; fais tourner une branche : le dessin change, pas la parenté.",
+  but: "Un caractère dérivé partagé est hérité d'un même ancêtre : il réunit une branche. Règle le nombre de caractères pris en compte, touche deux animaux pour trouver leur dernier ancêtre commun, puis touche un nœud (ou glisse-le de côté) pour faire tourner sa branche.",
+  aRetenir: "La parenté se lit aux nœuds, pas à la distance entre les animaux sur le dessin : deux espèces sont d'autant plus proches que leur dernier ancêtre commun est récent, et ce sont elles qui partagent le plus de caractères dérivés. Un groupe monophylétique réunit un ancêtre et tous ses descendants. Faire tourner une branche autour d'un nœud ne change rien à la parenté.",
+  piege: "Un arbre n'est ni une échelle, ni un classement du plus « primitif » au plus « évolué » : toutes les espèces actuelles sont au même niveau. Un caractère présent chez une seule espèce (plumes, poils) n'établit aucune parenté dans cet arbre. Et les « reptiles » sans les oiseaux ne forment pas un groupe monophylétique : le lézard est plus proche du pigeon que de la souris.",
   build: function(k, S){
-    var c = k.canvas(460), P = S.draw.palette, sel = [];
-    var flip = k.toggle("Retourner les branches (même arbre)", false);
-    k.button("Effacer la sélection", function(){ sel = []; });
-    var ro = k.readouts(["Ancêtre commun le plus récent", "Caractères dérivés partagés", "Branches à parcourir entre les deux"]);
-    var note = k.note("", ""), leafPos = [];
-    var tr = makeTree();
-    function layout(){
-      var T = makeTree(), y = 0, depthMax = 5, W = c.W, tw = W - 118, rowH = 46;
-      function rec(n, d){
-        if (flip.value && n.kids) n.kids.reverse();
-        if (!n.kids){ n.y = 34 + y * rowH; y++; n.x = 14 + tw; n.d = depthMax; return; }
-        n.kids.forEach(function(q){ rec(q, d + 1); });
-        n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; n.x = 14 + d * tw / depthMax; n.d = d;
-      }
-      rec(T, 0); return T;
+    var VH = 610, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 27, ZE = [0, 0, 0, 0, 0];
+    var st = {nc: 4, fl: ZE, rot: null, sel: [4, 5], T: 0, un: 1, ch: 1, qui: 0};
+    var cs = k.slider("Caractères partagés pris en compte", 0, 4, 1, 4, "", function(v){ stop(); cs.set(v); st.nc = v; });
+    var L0 = BN.map(function(n, i){ return [i, n]; }), s1 = k.select("Animal 1", L0, 4, function(v){ v = +v; stop(); pick(v, v === st.sel[1] ? st.sel[0] : st.sel[1]); }), s2 = k.select("Animal 2", L0, 5, function(v){ v = +v; stop(); pick(v === st.sel[0] ? (st.sel[1] == null ? (v + 1) % 6 : st.sel[1]) : st.sel[0], v); });
+    k.button("Tourner une branche au hasard", function(){ stop(); lance(Math.floor(Math.random() * 5)); }, true);
+    k.button("Remettre le dessin de départ", function(){ stop(); st.fl = ZE; st.rot = null; });
+    var demo = D.demo(k, start), ro = k.readouts(["Caractères dérivés partagés", "Descendants de leur dernier ancêtre commun", "Plus proche parent de l'animal 1"]), nt = D.note(k);
+    function pick(a, b){ st.sel = b == null ? [a] : [a, b]; s1.set(a); if (b != null) s2.set(b); }
+    function stop(){ if (!demo.on) return; demo.stop(); if (st.rot){ st.fl = st.rot.u > 0.5 ? tourner(st.fl, st.rot.n) : st.fl; st.rot = null; } st.nc = 4; cs.set(4); st.un = 1; st.ch = 1; st.qui = 0; pick(4, 5); }
+    function lance(n){ if (st.rot) finir(); st.rot = {n: n, u: 0, go: 1}; }
+    function finir(){ if (st.rot && (st.rot.go > 0 || st.rot.u > 0.5)) st.fl = tourner(st.fl, st.rot.n); st.rot = null; }
+    function start(){ st.sel = [4, 5]; s1.set(4); s2.set(5); st.fl = ZE; st.rot = null; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    var TOUR = [[3, 13, 14.9], [1, 19.4, 20.9], [0, 21.4, 22.9]];
+    function drive(t){ var i; st.nc = 0; for (i = 0; i < 4; i++) st.nc += D.ease(D.u(t, 1.8 + i * 1.7, 2.9 + i * 1.7)); st.un = D.u(t, 8.4, 8.8); st.ch = D.u(t, 8.6, 9.2); st.qui = 1 - D.u(t, 8.4, 8.7);
+      st.fl = ZE; st.rot = null; TOUR.forEach(function(z){ if (t >= z[2]) st.fl = tourner(st.fl, z[0]); else if (t > z[1]) st.rot = {n: z[0], u: D.u(t, z[1], z[2])}; }); var r = Math.floor(st.nc + 1e-6); if (cs.value !== r) cs.set(r); }
+    function titre(t){ return D.titre(t, [[0, "Qui est le plus proche du lézard ?", ["la grenouille, la souris ou le pigeon ?"]],
+        [1.6, [["Mâchoires", CAR[0][2]], [" : 5 animaux sur 6", D.INK]], ["un caractère dérivé partagé : un même ancêtre le leur a transmis", "hérité d'un même ancêtre"]],
+        [3.3, [["Quatre membres", CAR[1][2]], [" : 4 sur 6", D.INK]], ["une branche plus petite, emboîtée dans la première", "une branche emboîtée dans la première"]],
+        [5, [["Amnios", CAR[2][2]], [" : 3 sur 6", D.INK]], ["l'embryon se développe dans une poche remplie de liquide", "l'embryon baigne dans une poche"]],
+        [6.7, [["2 fenêtres temporales", CAR[3][2]], [" : 2 sur 6", D.INK]], ["deux ouvertures du crâne, derrière l'œil", "deux ouvertures derrière l'œil"]],
+        [8.6, [["Le plus proche : le pigeon", D.RED]], ["4 caractères partagés avec le lézard, contre 3 pour la souris", "4 caractères partagés, contre 3 (souris)"]],
+        [12.8, "On fait tourner une branche", ["le lézard arrive à côté de la grenouille", "le lézard arrive près de la grenouille"]],
+        [15.2, [["Toujours le pigeon", D.RED]], ["voisin de la grenouille, mais 2 caractères partagés seulement", "la grenouille : 2 caractères partagés seulement", "grenouille : 2 caractères seulement"]],
+        [19.2, "5 nœuds : 32 dessins, un seul arbre", ["chaque nœud peut tourner, la parenté ne change pas", "chaque nœud peut tourner"]],
+        [23.4, "La parenté se lit aux nœuds", ["cherche le dernier ancêtre commun, pas le voisin", "cherche le dernier ancêtre commun"]]]); }
+    /* ---- gestes : toucher un animal ; toucher ou glisser un nœud ---- */
+    c.pointer(function(type, p0){ var p = V.pt(p0), n = -1, b = -1, bd = 24; (G.nd || []).forEach(function(z, i){ var d = Math.hypot(p.x - z[0], p.y - z[1]); if (d < bd){ bd = d; n = i; } }); if (n < 0) (G.an || []).forEach(function(R, i){ if (D.inBox(R, p)) b = i; });
+      if (type === "move"){ c.cv.style.cursor = n >= 0 ? "ew-resize" : b >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (n >= 0){ stop(); if (st.rot) finir(); st.rot = {n: n, u: 0, go: 0}; st.x0 = p.x; st.bouge = 0; st.dg = 1; } else if (b >= 0){ stop(); if (st.sel.length === 1 && st.sel[0] !== b) pick(st.sel[0], b); else pick(b); } }
+      if (type === "drag" && st.dg && st.rot){ var d1 = Math.abs(p.x - st.x0); if (d1 > 5) st.bouge = 1; if (st.bouge) st.rot.u = D.clamp(d1 / 130, 0, 1); }
+      if (type === "up" && st.dg){ st.dg = 0; if (st.rot) st.rot.go = !st.bouge || st.rot.u > 0.35 ? 1 : -1; } k.redraw(); });
+    /* ---- dessin ---- */
+    function partages(a, b){ return CAR.slice(0, Math.floor(st.nc + 1e-6)).filter(function(z){ return z[3].indexOf(a) >= 0 && z[3].indexOf(b) >= 0; }); }
+    function proches(a){ var m = -1, o = []; for (var i = 0; i < NB; i++) if (i !== a){ var v = partages(a, i).length; if (v > m){ m = v; o = [i]; } else if (v === m) o.push(i); } return o; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, i, a = st.sel[0], b = st.sel[1], duo = b != null, pa = duo ? partages(a, b) : [], np = pa.length, nR = Math.floor(st.nc + 1e-6), anc = duo ? Math.min(ancetre(a, b), nR) : -1, dsc = duo ? feuilles(anc).length : 0;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (!duo) D.head(ctx, W, [[BN[a], D.RED], [" et… ?", D.INK]], ["touche un deuxième animal"]);
+      else D.head(ctx, W, [[np + (np > 1 ? " caractères partagés" : " caractère partagé"), D.RED]], [BL[a] + " et " + BL[b] + " : leur dernier ancêtre commun a " + dsc + " descendants ici", BN[a].toLowerCase() + " et " + BN[b].toLowerCase()]);
+      /* ---- positions ---- */
+      var y0 = 90, hc = 414, pas = (W - 24) / NB, X = function(r){ return 12 + (r + 0.5) * pas; }, sA = pas * (mob ? 1.02 : 0.94), yA = y0 + (mob ? 38 : 48), yN = yA + sA * 0.42 + 13, yP = yN + (mob ? 31 : 20), yT = yP + 14, yR = y0 + hc - 44, dy = (yR - yT - 40) / 4, A = places(st.fl), Bq = null, u = 0, sn = 0, cR = 0;
+      if (st.rot){ Bq = places(tourner(st.fl, st.rot.n)); u = (1 - Math.cos(Math.PI * st.rot.u)) / 2; sn = Math.sin(Math.PI * st.rot.u); cR = st.rot.n; }
+      var dans = st.rot ? feuilles(cR) : [], xa = [], za = [], xn = [], yn = [yR]; for (i = 0; i < NB; i++){ xa[i] = X(Bq ? D.lerp(A.a[i], Bq.a[i], u) : A.a[i]); za[i] = dans.indexOf(i) >= 0 ? sn * D.clamp((A.a[i] - Bq.a[i]) / 3, -1, 1) : 0; }
+      for (i = 0; i < 5; i++){ xn[i] = X(Bq ? D.lerp(A.n[i], Bq.n[i], u) : A.n[i]); if (i) yn[i] = D.lerp(yn[i - 1], yR - i * dy, D.clamp(st.nc - (i - 1), 0, 1)); }
+      D.card(ctx, 10, y0, W - 20, hc); G.nd = []; G.an = [];
+      /* ---- branche mise en valeur : caractère en cours, ou groupe issu du dernier ancêtre commun ---- */
+      var enc = on && st.nc < 3.999 && t > 1.6 ? D.clamp(Math.floor((t - 1.6) / 1.7), 0, 3) : on && t > 6.7 && t < 8.6 ? 3 : -1, sh = enc >= 0 ? CAR[enc][3] : [];
+      for (i = 0; i < NB; i++){ var ssel = !on || t > 8.5 ? st.sel.indexOf(i) >= 0 : t < 8.5 && i === 4 && enc < 0, cc = sh.indexOf(i) >= 0 ? CAR[enc][2] : ssel ? D.RED : null; if (!cc) continue; ctx.save(); if (dans.indexOf(i) >= 0) ctx.globalAlpha = Math.max(0, 1 - 1.7 * sn); D.raw(ctx, function(){ D.rr(ctx, xa[i] - pas / 2 + 1.5, yA - sA * 0.45, pas - 3, yP + 9 - yA + sA * 0.45, 9); ctx.fillStyle = D.rgba(D.nt(ctx, cc), dk ? 0.2 : 0.11); ctx.fill(); if (ssel || sh.length){ ctx.strokeStyle = D.rgba(D.nt(ctx, cc), 0.55); ctx.lineWidth = 1.4; ctx.stroke(); } }); ctx.restore(); }
+      /* ---- arbre ---- */
+      var segs = [], GR = "#5b6f8c", chem = {}; if (duo && st.ch > 0){ [a, b].forEach(function(q){ chem["a" + q] = 1; for (var m = 0; m < 5; m++) if (feuilles(m).indexOf(q) >= 0 && feuilles(m).length < feuilles(ancetre(a, b)).length) chem["n" + m] = 1; }); }
+      function branche(x1, y1, x2, y2, col, w){ var r = Math.min(9, Math.abs(x2 - x1), Math.abs(y1 - y2)), s = x2 > x1 ? 1 : -1; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x1, y1); if (Math.abs(x2 - x1) > 0.5){ ctx.lineTo(x2 - s * r, y1); ctx.quadraticCurveTo(x2, y1, x2, y1 - r); } ctx.lineTo(x2, y2); ctx.stroke(); }
+      function lien(hot){ for (var n = 0; n < 5; n++) KID[n].forEach(function(z){ var m = num(z), cle = m >= 0 ? "n" + m : "a" + z, x2 = m >= 0 ? xn[m] : xa[z], y2 = m >= 0 ? yn[m] : yT; if (!hot){ segs.push([Math.min(xn[n], x2) - 3, yn[n] - 3, Math.max(xn[n], x2) + 3, yn[n] + 3], [x2 - 3, y2, x2 + 3, yn[n]]); branche(xn[n], yn[n], x2, y2, GR, 4); } else if (chem[cle] && !(m > nR && !on)){ var n1 = on ? n : Math.min(n, nR); ctx.save(); ctx.globalAlpha *= st.ch; branche(xn[n1], yn[n1], x2, y2, D.RED, 6); ctx.restore(); } }); }
+      D.line(ctx, [[xn[0], yR], [xn[0], yR + 20]], GR, 4); segs.push([xn[0] - 3, yR, xn[0] + 3, yR + 20]); lien(0); lien(1);
+      /* ---- caractères posés sur les branches ---- */
+      var pris = [], alM = st.rot ? Math.max(0, 1 - 2.2 * sn) : 1; function libre(q){ return q[0] > 15 && q[2] < W - 15 && !segs.concat(pris).some(function(s){ return q[0] < s[2] && q[2] > s[0] && q[1] < s[3] && q[3] > s[1]; }); }
+      for (i = 0; i < NB + 0; i++){ var av = i < 4 ? D.clamp((st.nc - i) * 1.6 - 0.6, 0, 1) : st.un * D.clamp(st.nc - 3, 0, 1); if (av <= 0) continue; var C = CAR[i], mx = i < 4 ? xn[i + 1] : xa[i === 4 ? 5 : 3], my = i < 4 ? (yn[i] + yn[i + 1]) / 2 : i === 4 ? (yn[4] + yT) / 2 + 1 : D.lerp(yn[3], yT, dy / (dy + yn[4] - yT)), fs = mob ? 12.6 : 14;
+        ctx.save(); ctx.globalAlpha = av; D.raw(ctx, function(){ D.rr(ctx, mx - 12, my - 4, 24, 8, 4); ctx.fillStyle = D.nt(ctx, C[2]); ctx.fill(); ctx.strokeStyle = dk ? D.N.card : "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke(); });
+        if (alM > 0){ var ch = null; [[C[0]], C[1]].some(function(Ls){ var lw = 0; Ls.forEach(function(z){ lw = Math.max(lw, D.tw(ctx, z, fs, 800)); }); var hh = Ls.length * (fs + 2) / 2; return [1, -1].some(function(sg){ var q = sg > 0 ? [mx + 16, my - hh, mx + 18 + lw, my + hh] : [mx - 18 - lw, my - hh, mx - 16, my + hh]; if (libre(q)){ ch = [q, Ls]; return true; } return false; }); });
+          if (ch){ pris.push(ch[0]); ctx.globalAlpha = av * alM; ch[1].forEach(function(z, j){ D.T(ctx, z, (ch[0][0] + ch[0][2]) / 2, (ch[0][1] + ch[0][3]) / 2 + (j - (ch[1].length - 1) / 2) * (fs + 2), {s: fs, w: 800, c: C[2]}); }); }
+          else { var f2 = 12.2, w2 = 0; C[1].forEach(function(z){ w2 = Math.max(w2, D.tw(ctx, z, f2, 800)); }); var h2 = C[1].length * 13 + 5, xx = D.clamp(mx, 15 + w2 / 2 + 4, W - 15 - w2 / 2 - 4), yy2 = my + (C[1].length > 1 ? 1 : i === 4 ? -5 : 0); pris.push([xx - w2 / 2 - 5, yy2 - h2 / 2, xx + w2 / 2 + 5, yy2 + h2 / 2]); ctx.globalAlpha = av * alM; D.raw(ctx, function(){ D.rr(ctx, xx - w2 / 2 - 4, yy2 - h2 / 2, w2 + 8, h2, 7); ctx.fillStyle = dk ? D.N.card : "#ffffff"; ctx.fill(); ctx.strokeStyle = D.nt(ctx, C[2]); ctx.lineWidth = 1.6; ctx.stroke(); }); C[1].forEach(function(z, j){ D.T(ctx, z, xx, yy2 + 0.5 + (j - (C[1].length - 1) / 2) * 13, {s: f2, w: 800, c: C[2]}); }); } } ctx.restore(); }
+      /* ---- nœuds : on les touche ou on les glisse ---- */
+      for (i = 0; i < 5; i++){ if (i && st.nc < i - 0.02) continue; var f = duo && i === anc && st.ch > 0.5, rn = f ? 11 : 8.5; G.nd[i] = [xn[i], yn[i]]; D.raw(ctx, function(){ var cn = D.nt(ctx, f ? D.RED : GR); D.disc(ctx, xn[i], yn[i], rn, f ? cn : dk ? D.N.card : "#ffffff"); ctx.strokeStyle = cn; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(xn[i], yn[i], rn, 0, 6.2832); ctx.stroke(); var ci = f ? "#ffffff" : cn, r2 = rn * 0.5; ctx.strokeStyle = ci; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(xn[i], yn[i], r2, 0.5, 5.2); ctx.stroke(); ctx.fillStyle = ci; ctx.beginPath(); var ax = xn[i] + r2 * Math.cos(5.35), ay = yn[i] + r2 * Math.sin(5.35); ctx.moveTo(ax + 2.6, ay + 1.8); ctx.lineTo(ax - 2.4, ay + 1.4); ctx.lineTo(ax + 1.4, ay - 2.8); ctx.fill(); }); }
+      if (!on && !st.rot){ var q0 = nR >= 3 ? 3 : nR; D.appel(ctx, xn[q0], yn[q0], 12, GR, st.T); }
+      if (on && st.rot) D.appel(ctx, xn[cR], yn[cR], 13, D.ORANGE, st.T);
+      var man = nR < 4 && !on; D.fit(ctx, man ? ["branches non résolues : il manque des caractères", "il manque des caractères"] : "ancêtre commun aux six", xn[0] < W / 2 ? xn[0] + 12 : xn[0] - 12, yR + 23, Math.max(xn[0], W - xn[0]) - 40, {s: mob ? 12.6 : 13.5, w: 700, c: man ? D.OTX : D.MUT, a: xn[0] < W / 2 ? "left" : "right"});
+      /* ---- animaux, du plus loin au plus près ---- */
+      var ord = [0, 1, 2, 3, 4, 5].sort(function(p, q){ return za[p] - za[q]; }), rg = Bq && u > 0.5 ? Bq.a : A.a; ord.forEach(function(e){ var s = sA * (1 + 0.16 * za[e]), bob = Math.sin(st.T * 1.7 + e * 1.3) * 1.3; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(0,0,0,.28)" : "rgba(30,45,70,.13)"; ctx.beginPath(); ctx.ellipse(xa[e], yA + sA * 0.36 + za[e] * 15, s * 0.36, s * 0.045, 0, 0, 6.2832); ctx.fill(); }); bete(ctx, e, xa[e], yA + (e < 2 ? bob : 0) + za[e] * 15, s); var av2 = za[e] || dans.indexOf(e) >= 0 ? Math.max(0, 1 - 1.7 * sn) : 1; if (av2 <= 0){ G.an[e] = null; return; } ctx.save(); ctx.globalAlpha = av2;
+        var ns = mob ? 12.4 : 14.5, wn = D.tw(ctx, BN[e], ns, 800) / 2, sl = st.sel.indexOf(e) >= 0 && (!on || t > 8.5 || e === 4); D.T(ctx, BN[e], D.clamp(xa[e], 15 + wn, W - 15 - wn), yN + (mob && rg[e] % 2 ? 14 : 0), {s: ns, w: 800, c: sl ? D.RED : D.INK});
+        /* pastilles : caractères dérivés que possède l'animal */
+        var P = CAR.map(function(z, j){ return z[3].indexOf(e) < 0 ? 0 : j < 4 ? D.clamp((st.nc - j) * 1.6 - 0.6, 0, 1) : st.un * D.clamp(st.nc - 3, 0, 1); }), tot = P.reduce(function(m, v){ return m + v; }, 0), rp = mob ? 3.7 : 5, ep = mob ? 9.2 : 13, px = xa[e] - (tot - 1) * ep / 2; P.forEach(function(v, j){ if (v <= 0) return; D.raw(ctx, function(){ D.disc(ctx, px, yP, rp * v, D.nt(ctx, CAR[j][2])); }); px += ep * v; }); ctx.restore();
+        G.an[e] = [xa[e] - pas / 2, yA - sA * 0.45, xa[e] + pas / 2, yP + 8]; });
+      /* ---- en bas : les caractères partagés ---- */
+      var y1 = y0 + hc + 8, h1 = VH - 10 - y1; D.card(ctx, 10, y1, W - 20, h1); var bat = on && t < 8.5, L = bat ? CAR.slice(0, 4).filter(function(z, j){ return st.nc > j + 0.4; }) : pa;
+      D.fit(ctx, bat ? ["caractères dérivés, et nombre d'animaux qui les possèdent", "caractères dérivés, et nombre d'animaux"] : !duo ? ["caractères dérivés partagés : choisis un deuxième animal", "choisis un deuxième animal"] : ["caractères dérivés partagés par " + BL[a] + " et " + BL[b], "partagés par " + BL[a] + " et " + BL[b]], 22, y1 + 18, W - 44, {s: 13.5, w: 800, a: "left"});
+      var fx = mob ? 12.4 : 13.6, tx = L.map(function(z){ return z[0] + (bat ? " : " + z[3].length : ""); }), wx = tx.map(function(z){ return D.tw(ctx, z, fx, 800) + 22; }), lg = [[]], lx = 0; tx.forEach(function(z, j){ if (lx + wx[j] > W - 44){ lg.push([]); lx = 0; } lg[lg.length - 1].push([z, j, lx]); lx += wx[j] + 10; });
+      if (!L.length) D.fit(ctx, bat ? ["aucun placé pour l'instant : tout le monde à égalité", "aucun placé : tout le monde à égalité"] : duo ? (nR ? "aucun" : "aucun caractère pris en compte") : "?", 22, y1 + 46, W - 48, {s: fx, w: 700, c: D.MUT, a: "left"});
+      lg.forEach(function(ll, q){ var yy = y1 + (lg.length > 1 ? 41 : 48) + q * 22; ll.forEach(function(z){ D.raw(ctx, function(){ D.disc(ctx, 27 + z[2], yy, 5, D.nt(ctx, L[z[1]][2])); }); D.T(ctx, z[0], 37 + z[2], yy + 0.5, {s: fx, w: 800, c: L[z[1]][2], a: "left"}); }); });
+      V.end();
+      /* ---- cases et note ---- */
+      var cach = on && t < 8.6 || !duo, pr = proches(a), lp = pr.map(function(z){ return BN[z].toLowerCase(); }); ro.set(0, cach ? "?" : np + " sur " + nR); ro.set(1, cach ? "?" : dsc + " des 6 espèces"); ro.set(2, cach ? "?" : pr.length === 1 ? lp[0] : pr.length === 2 ? lp.join(" et ") + ", à égalité" : pr.length + " espèces à égalité");
+      if (on && t < 8.6) nt("Chaque caractère dérivé partagé (pastille de couleur) réunit une branche : ceux qui le possèdent l'ont hérité d'un même ancêtre.");
+      else if (!duo) nt("Touche un deuxième animal pour trouver leur dernier ancêtre commun.");
+      else { var der = duo ? feuilles(anc).map(function(z){ return BL[z]; }) : [], voi = Math.abs(A.a[a] - A.a[b]) > 1; nt("Le dernier ancêtre commun " + DE[a] + " et " + DE[b] + (nR < 4 && anc === nR && anc < 4 ? ", avec " + (nR ? nR + (nR > 1 ? " caractères" : " caractère") : "aucun caractère") + " pris en compte," : "") + " est le nœud rouge : il a pour descendants " + der.slice(0, -1).join(", ") + " et " + der[der.length - 1] + ". " + (voi && !st.rot ? "Ils ne sont pas voisins sur ce dessin : cela ne change rien à leur parenté." : "Fais tourner une branche : le nœud rouge reste le même."), "ok"); }
     }
-    function leaves(n){ return n.kids ? n.kids.reduce(function(a, q){ return a.concat(leaves(q)); }, []) : [n.name]; }
-    function path(n, name, acc){ if (!n.kids) return n.name === name ? acc.concat([n]) : null; for (var i = 0; i < n.kids.length; i++){ var r = path(n.kids[i], name, acc.concat([n])); if (r) return r; } return null; }
-    c.pointer(function(t, p){ if (t !== "down") return; leafPos.forEach(function(l){ if (Math.abs(p.y - l[1]) < 22 && p.x > l[2]){ if (sel.indexOf(l[0]) >= 0) sel.splice(sel.indexOf(l[0]), 1); else { if (sel.length >= 2) sel = []; sel.push(l[0]); } } }); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, T = layout(), onP = {}, mrca = null;
-      leafPos = [];
-      if (sel.length === 2){ var a = path(T, sel[0], []), b = path(T, sel[1], []), i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; mrca = a[i - 1]; a.concat(b).forEach(function(n){ onP[n.name] = 1; }); }
-      function inPath(n){ return mrca && onP[n.name] && n.d >= mrca.d; }
-      function drawNode(n, par){
-        if (par){
-          var hot = inPath(n) && n !== mrca; ctx.strokeStyle = hot ? P.red : "#4b5868"; ctx.lineWidth = hot ? 3.4 : 2;
-          ctx.beginPath(); ctx.moveTo(par.x, par.y); ctx.lineTo(par.x, n.y); ctx.lineTo(n.x, n.y); ctx.stroke();
-          if (n.ch !== null && n.ch !== undefined || (!n.kids && n.chr !== null)){}
-        }
-        if (n.kids) n.kids.forEach(function(q){ drawNode(q, n); });
-        var ci = n.ch !== null && n.ch !== undefined ? n.ch : null; if (ci !== null && par){ var mx = par.x + (n.x - par.x) * 0.5; ctx.fillStyle = P.amber; ctx.beginPath(); ctx.arc(mx, n.y, 9, 0, 6.2832); ctx.fill(); S.draw.text(c, String(ci + 1), mx, n.y, {size: 12, color: "#fff"}); }
-        if (!n.kids){
-          var on = sel.indexOf(n.name) >= 0; S.draw.text(c, n.name, n.x + 8, n.y, {align: "left", size: 13, color: on ? P.red : P.ink, weight: on ? 800 : 700});
-          leafPos.push([n.name, n.y, n.x]);
-        }
-      }
-      drawNode(T, null);
-      var T2 = T; (function chr(n, par){ if (n.kids) n.kids.forEach(function(q){ chr(q, n); }); if (n.chr !== null && n.chr !== undefined && par){ var mx = par.x + (n.x - par.x) * 0.5; ctx.fillStyle = P.amber; ctx.beginPath(); ctx.arc(mx, n.y, 9, 0, 6.2832); ctx.fill(); S.draw.text(c, String(n.chr + 1), mx, n.y, {size: 12, color: "#fff"}); } })(T, null);
-      if (mrca) S.draw.dot(c, mrca.x, mrca.y, 8, P.red);
-      CHARS.forEach(function(t, q){ S.draw.text(c, (q + 1) + ". " + t, 14, 330 + q * 19, {align: "left", size: 12, color: P.ink}); });
-      /* lectures */
-      if (sel.length < 2){ ro.set(0, "Touche 2 espèces"); ro.set(1, "—"); ro.set(2, "—"); note.set(sel.length === 1 ? sel[0] + " sélectionné(e) : touche une deuxième espèce." : "Touche deux noms d'espèces pour comparer leur parenté.", ""); return; }
-      var a2 = path(T, sel[0], []), b2 = path(T, sel[1], []), j = 0; while (j < a2.length && j < b2.length && a2[j] === b2[j]) j++;
-      var m = a2[j - 1], shared = []; a2.slice(0, j).forEach(function(n){ if (n.ch !== null && n.ch !== undefined) shared.push(n.ch + 1); });
-      var dist = (a2.length - j) + (b2.length - j);   /* branches de l'ancêtre commun à chaque espèce */
-      ro.set(0, "ancêtre de " + leaves(m).join(", ")); ro.set(1, shared.length ? shared.join(", ") : "aucun"); ro.set(2, dist);
-      var all = leaves(T).filter(function(x){ return x !== sel[0] && x !== sel[1]; }), nm = {};
-      all.forEach(function(x){ var pp = path(T, x, []), q = 0; while (q < pp.length && q < a2.length && pp[q] === a2[q]) q++; nm[x] = q; });
-      note.set("<b>" + sel[0] + "</b> et <b>" + sel[1] + "</b> ont pour ancêtre commun le plus récent celui des " + leaves(m).length + " espèces : " + leaves(m).join(", ") + ". Caractères partagés : " + (shared.length ? shared.join(", ") : "aucun") + ".", "ok");
-    });
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if (st.rot && st.rot.go){ st.rot.u += st.rot.go * dt / 1.1; if (st.rot.u >= 1 || st.rot.u <= 0){ if (st.rot.go > 0) st.fl = tourner(st.fl, st.rot.n); st.rot = null; } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b6-c07-arbre> */
 
 /* ---------- spéciation ---------- */
 /* <v8 b6-c07-speciation> */

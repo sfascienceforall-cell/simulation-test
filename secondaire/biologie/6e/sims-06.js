@@ -243,7 +243,7 @@ SFA.sim({
         ctx.beginPath(); ctx.moveTo(-1.2, -1); ctx.lineTo(-3.8, -26); ctx.lineTo(-3.8, -40); ctx.lineTo(3.8, -40); ctx.lineTo(3.8, -26); ctx.lineTo(1.2, -1); ctx.closePath(); ctx.fillStyle = dk ? "#9a7bf0" : VI; ctx.fill(); D.rr(ctx, -6.5, -78, 13, 23, 6); ctx.fillStyle = D.lin(ctx, -6, 0, 6, 0, [[0, "#7a8798"], [0.4, "#c2ccd8"], [1, "#5e6a7a"]]); ctx.fill(); }); ctx.restore();
       var u = (st.T * 1.1) % 1; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = al * (1 - u * u); D.disc(ctx, x - 1, y + 4 + 16 * u * u, 2.8, dk ? "#9a7bf0" : VI); ctx.restore(); }); }
     function render(){
-      var ctx = c.ctx, W = V.begin(), mob = W < 480, dk = D.dk(ctx), on = demo.on, t = demo.t, m = calc(), i, n0 = st.res.length, f = Math.min(st.j * 4, NS), n = Math.min(NS - 1, Math.floor(f)), u = f - n, nr = Math.round(f), ns = m.S[nr], nR = m.R[nr], S3 = m.S[NS], R3 = m.R[NS], fd = st.j >= 30, act = st.j < st.du && (st.j > 0 || st.play && st.du > 0), ab = st.du > 0 ? Math.min(D.u(st.j, 0, 0.7), 1 - D.u(st.j, st.du, st.du + 0.9)) : 0, jt = "jour " + Math.floor(st.j + 1e-6);
+      var ctx = c.ctx, W = V.begin(), mob = W < 530, dk = D.dk(ctx), on = demo.on, t = demo.t, m = calc(), i, n0 = st.res.length, f = Math.min(st.j * 4, NS), n = Math.min(NS - 1, Math.floor(f)), u = f - n, nr = Math.round(f), ns = m.S[nr], nR = m.R[nr], S3 = m.S[NS], R3 = m.R[NS], fd = st.j >= 30, act = st.j < st.du && (st.j > 0 || st.play && st.du > 0), ab = st.du > 0 ? Math.min(D.u(st.j, 0, 0.7), 1 - D.u(st.j, st.du, st.du + 0.9)) : 0, jt = "jour " + Math.floor(st.j + 1e-6);
       /* ---- bandeau ---- */
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
       else { var sg = function(v, a){ return v + " " + a + (v > 1 ? "s" : ""); }, big, sm;
@@ -265,7 +265,7 @@ SFA.sim({
       function ico(x, y, col, z){ D.raw(ctx, function(){ lot(ctx, [[x, y, -0.5, 1]], col, 6.5 * z, 8 * z, dk); }); }
       if (mob){ D.T(ctx, jt, 22, y0 + 19, {s: 19, w: 800, a: "left"}); if (pal < 0.05) D.T(ctx, act ? ta : "sans", W - 22, y0 + 15, {s: 13, w: 800, c: cv, a: "right"}); if (pal < 0.05 && !act) D.T(ctx, "antibiotique", W - 22, y0 + 29, {s: 13, w: 800, c: cv, a: "right"});
         D.T(ctx, ns, 22, y0 + hp - 33, {s: 19, w: 800, c: BL, a: "left"}); D.T(ctx, "sensible" + (ns > 1 ? "s" : ""), 22, y0 + hp - 14, {s: 13.5, w: 800, c: BL, a: "left"}); D.T(ctx, nR, W - 22, y0 + hp - 33, {s: 19, w: 800, c: RO, a: "right"}); D.T(ctx, "résistante" + (nR > 1 ? "s" : ""), W - 22, y0 + hp - 14, {s: 13.5, w: 800, c: RO, a: "right"}); }
-      else { var xc = cx + R + 26, wc = W - 24 - xc; D.T(ctx, jt, xc, y0 + 34, {s: 30, w: 800, a: "left"}); D.tag(ctx, D.pick(ctx, [act ? "avec antibiotique" : ta, "antibiotique"], 13, 800, wc - 16), xc, y0 + 68, {s: 13, c: cv, a: "left"});
+      else { var xc = cx + R + 26, wc = W - 24 - xc; D.T(ctx, jt, xc, y0 + 34, {s: 30, w: 800, a: "left"}); D.tag(ctx, act ? "avec antibiotique" : ta, xc, y0 + 68, {s: 13, c: cv, a: "left"});
         ico(xc + 9, y0 + 126, dk ? "#5b9be6" : BL, 1.5); D.T(ctx, ns, xc + 28, y0 + 124, {s: 32, w: 800, c: BL, a: "left"}); D.T(ctx, "sensible" + (ns > 1 ? "s" : ""), xc, y0 + 150, {s: 14.5, w: 800, c: BL, a: "left"});
         ico(xc + 9, y0 + 196, dk ? "#ff7a5c" : RO, 1.5); D.T(ctx, nR, xc + 28, y0 + 194, {s: 32, w: 800, c: RO, a: "left"}); D.T(ctx, "résistante" + (nR > 1 ? "s" : ""), xc, y0 + 220, {s: 14.5, w: 800, c: RO, a: "left"});
         D.T(ctx, "1 bâtonnet = un paquet", xc, y0 + 272, {s: 12.6, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "de bactéries identiques", xc, y0 + 288, {s: 12.6, w: 700, c: D.MUT, a: "left"}); D.T(ctx, st.imm ? "infection dans le corps" : "boîte de Pétri, 400 places", xc, y0 + 304, {s: 12.6, w: 700, c: D.MUT, a: "left"}); }
@@ -284,6 +284,7 @@ SFA.sim({
       else if (!v3) nt("Modèle simplifié (valeurs d'exemple) : chaque paquet qui a une place libre à côté de lui se multiplie ; l'antibiotique tue " + D.fx(st.tue * 100, 0) + " % des sensibles par jour" + (st.imm ? " ; les défenses immunitaires éliminent jusqu'à 8 paquets par jour." : "."));
       else if (S3 + R3 === 0) nt(n0 === 0 ? "Pas de résistante au départ, pas de résistante à la fin : l'antibiotique n'en crée pas." : "Les bactéries restantes étaient peu nombreuses : les défenses immunitaires les ont éliminées, résistantes comprises. Augmente le nombre de résistantes au départ : à partir de combien l'infection repart-elle ?", "ok");
       else if (st.du === 0) nt("Sans antibiotique, les sensibles gardent leur place : la résistance n'apporte aucun avantage ici" + (n0 ? ", " + (n0 > 1 ? "les résistantes restent rares." : "la résistante reste rare.") : "."));
+      else if (R3 > S3 && S3 > 0) nt("Le traitement a laissé " + sf + " paquet" + (sf > 1 ? "s" : "") + " de sensibles, qui repoussent ; mais les résistantes, passées de " + n0 + " à " + R3 + ", ont pris l'essentiel de la place : cet antibiotique n'agit presque plus.", "warn");
       else if (R3 > S3) nt("Les résistantes, sans la concurrence des sensibles, ont pris la place : cet antibiotique n'agit plus. Prolonger le traitement n'y changerait rien, il en faut un autre." + (st.imm ? " Trop nombreuses, elles ont dépassé les défenses immunitaires." : ""), "warn");
       else nt("Le traitement a laissé " + sf + " paquet" + (sf > 1 ? "s" : "") + " de sensibles : elles repoussent" + (R3 > n0 ? ", et les résistantes sont passées de " + n0 + " à " + R3 + " : chaque traitement les favorise." : "."), "warn"); }
     start(); k.draw(function(){ st.wake = 7; render(); });
@@ -371,11 +372,11 @@ SFA.sim({
       if ((b ? 0 : 0.5) !== h2){ h2 = b ? 0 : 0.5; sh.set(h2); }
       if (b){ C = [22.1]; } C.forEach(function(q){ if (t >= q) g++; });
       m = MU + (b ? 0 : g * R0); st.g = g; st.m = m; st.hist = []; for (i = 0; i <= g; i++) st.hist.push(MU + (b ? 0 : i * R0));
-      a = g ? C[g - 1] : b ? 19.4 : 0; var pr = g < C.length ? C[g] : 99, d = g === 0 ? (b ? 1.7 : 5.1) : b ? 1.5 : g === 1 ? 0.62 : 0.62;
+      a = g ? C[g - 1] : b ? 19.4 : 0; var pr = g < C.length ? C[g] : 99, d = g === 0 ? (b ? 1.7 : 6) : b ? 1.5 : g === 1 ? 0.62 : 0.62;
       st.nais = g || b ? D.u(t, a, a + 0.75) : D.u(t, -0.6, 0.9);
       st.mh = g ? D.lerp(m - (b ? 0 : R0), m, D.ease(D.u(t, a, a + 0.8))) : m;
       var t1 = g === C.length ? a + 1.3 : pr - d; st.tri = D.u(t, t1, t1 + 0.35); st.out = D.u(t, pr - 0.28, pr);
-      if (!g) st.fl = D.lerp(FL0, m + z, D.ease(b ? D.u(t, 20, 20.7) : D.u(t, 1.6, 2.7))); else st.fl = D.lerp(m - (b ? 0 : R0), m, D.ease(D.u(t, a, a + 0.8))) + z;
+      if (!g) st.fl = D.lerp(FL0, m + z, D.ease(b ? D.u(t, 20, 20.7) : D.u(t, 1, 1.7))); else st.fl = D.lerp(m - (b ? 0 : R0), m, D.ease(D.u(t, a, a + 0.8))) + z;
       st.vu = b ? (t > 20.8 ? 3 : 0) : t < 4.4 ? 0 : t < 7.7 ? 2 : 3; }
     function titre(t){ return D.titre(t, [[0, "Les becs vont-ils s'allonger ?", ["20 oiseaux : 20 longueurs de bec différentes", "20 oiseaux, 20 becs différents"]],
       [1.6, [["Les fleurs sont plus profondes", MAU]], ["seuls 4 oiseaux sur 20 atteignent encore le nectar", "4 oiseaux sur 20 atteignent le nectar"]],
@@ -417,7 +418,7 @@ SFA.sim({
       /* ---- la population : 20 oiseaux sur 5 branches ---- */
       var y0 = 90, hp = 270, nc = 4, nr = 5, cw = (W - 32) / nc, ch = (hp - 32) / nr, val = perm(st.g), lb = Math.max(15.9, st.m + 2.1, th + 2.6) * UB, s = Math.min(ch / 38, cw / (42 + lb)), ct = "génération " + st.g; D.card(ctx, 10, y0, W - 20, hp);
       D.T(ctx, ct, 22, y0 + 17, {s: 14, w: 800, a: "left"});
-      D.fit(ctx, on && th < 9 ? ["fleurs de " + f1(th) + " mm : tous y arrivent", "tous atteignent le nectar"] : trie || on ? ["fleurs profondes de " + eq(th) + f1(th) + " mm", "fleurs : " + eq(th) + f1(th) + " mm"] : ["fleurs peu profondes : tous se nourrissent", "tous se nourrissent"], W - 22, y0 + 17, W - 56 - D.tw(ctx, ct, 14, 800), {s: 13.5, w: 800, c: MAU, a: "right"}); G.ois = [];
+      D.fit(ctx, on && th < 9 && (t < 1 || t >= 19.4) ? ["fleurs de " + f1(th) + " mm : tous y arrivent", "tous atteignent le nectar"] : trie || on ? ["fleurs profondes de " + eq(th) + f1(th) + " mm", "fleurs : " + eq(th) + f1(th) + " mm"] : ["fleurs peu profondes : tous se nourrissent", "tous se nourrissent"], W - 22, y0 + 17, W - 56 - D.tw(ctx, ct, 14, 800), {s: 13.5, w: 800, c: MAU, a: "right"}); G.ois = [];
       for (j = 0; j < nr; j++) D.raw(ctx, function(){ var yb = y0 + 30 + (j + 1) * ch - 5; D.line(ctx, [[20, yb], [W * 0.4, yb + 1.2], [W - 20, yb - 0.4]], dk ? "#5d5344" : "#b79b78", 2.6); });
       for (i = 0; i < N; i++){ var r = val[i], L = st.m + U[r], ok = !trie && !on || L >= th - 1e-6, x = 16 + (i % nc) * cw + 39.5 * s + Math.max(0, cw - (42 + lb) * s) / 2, yb = y0 + 30 + (Math.floor(i / nc) + 1) * ch - 5, y = yb - 25 * s, xc = 16 + (i % nc) * cw, e = D.ease(D.u(st.nais, (i % 7) * 0.05, 0.7 + (i % 7) * 0.05));
         G.ois.push([xc, yb - ch + 4, xc + cw, yb + 3]);

@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 (function(){
 var P = SFA.draw.palette, F = SFA.fmt;
 /*@@H:m5-c02-escalier-boule*/
@@ -446,39 +577,102 @@ SFA.sim({
 });
 
 /* 4. Crédit et amortissement */
+/* <v8 m5-c02-credit> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une maison achetée à crédit. Chaque mensualité est une pile de pièces de hauteur constante : le rouge part à la banque (intérêts), le vert rembourse ; la maison se colore à mesure que la dette fond, et le partage de chaque mois se trace dessous */
+var e0 = function(v){ return D.fx(v, 0) + " €"; }, e2 = function(v){ return D.fx(v, 2) + " €"; }, GOLD = "#e0a83a", ROUGE = "#cf4a3c", VERT = "#1f9a73", NP = 16;
+/* tableau d'amortissement : mensualité M, intérêts I[m], dette d[m] après m paiements, cumul des intérêts c[m] */
+function amort(K, tx, n){ var N = 12 * n, i = tx / 1200, M = i ? K * i / (1 - Math.pow(1 + i, -N)) : K / N, d = [K], I = [0], c = [0], m; for (m = 1; m <= N; m++){ I[m] = d[m - 1] * i; d[m] = Math.max(0, d[m - 1] + I[m] - M); if (d[m] < 1e-5) d[m] = 0; c[m] = c[m - 1] + I[m]; } return {K: K, tx: tx, n: n, N: N, i: i, M: M, d: d, I: I, c: c}; }
 SFA.sim({
-  id:"m5-c02-credit", ch:"c02", tag:"Finance",
-  titre:"Rembourser un crédit : où vont les paiements ?",
-  resume:"Annuités constantes : la part d'intérêts diminue chaque année.",
-  but:"Règle le prêt, le taux et la durée. Fais glisser l'année k : combien d'intérêts, combien de capital remboursé, combien reste dû ?",
-  aRetenir:"Avec une annuité constante A, la dette suit D_k = D_{k−1}(1 + t) − A. Les intérêts sont calculés sur ce qui reste dû : ils diminuent, la part de capital augmente. A = K·t / (1 − (1 + t)^(−n)).",
-  piege:"Modèle simplifié : un seul paiement par an (les vrais crédits sont mensuels). Un crédit plus long a une annuité plus faible, mais un coût total en intérêts plus élevé.",
-  build:function(k, S){
-    var c = k.canvas(420);
-    var K = k.slider("Capital emprunté", 5000, 50000, 1000, 20000, "€");
-    var tx = k.slider("Taux annuel", 0, 10, 0.5, 5, "%");
-    var n = k.slider("Durée", 1, 20, 1, 10, "ans");
-    var kk = k.slider("Année k à examiner", 1, 20, 1, 1, "");
-    var ro = k.readouts(["Annuité A", "Intérêts totaux", "Intérêts année k", "Capital remboursé", "Dette après k"]);
-    var nt = k.note("", "ok"), axc = null;
-    c.pointer(function(t, p){ if ((t === "down" || t === "drag") && axc){ var N0 = n.value; kk.set(Math.max(1, Math.min(N0, Math.floor(axc.ix(p.x)) + 1))); k.redraw(); } });
-    k.draw(function(){
-      c.clear(); var cap = K.value, t = tx.value / 100, N = n.value, i;
-      var A = t === 0 ? cap / N : cap * t / (1 - Math.pow(1 + t, -N));
-      var D = cap, rows = [], tot = 0;
-      for (i = 1; i <= N; i++){ var it = D * t, cp = A - it; D = D - cp; rows.push({i:it, c:cp, d:Math.max(0, Math.abs(D) < 1e-6 ? 0 : D)}); tot += it; }
-      var sel = Math.min(kk.value, N), ctx = c.ctx, L = 56, Rr = 12, T = 40, B = 30, w = (c.W - L - Rr) / N, sc = (c.H - T - B) / (A * 1.08);
-      var ax = axc = S.draw.axes(c, {x0:0, x1:N, y0:0, y1:A * 1.08, l:56, r:12, t:40, b:30, xl:"année", stepX:N > 10 ? 2 : 1, grid:false});
-      for (i = 0; i < N; i++){
-        var x = L + i * w, y0 = c.H - B, hc = rows[i].c * sc, hi = rows[i].i * sc;
-        ctx.fillStyle = (i + 1 === sel) ? P.green : "rgba(46,107,85,.6)"; ctx.fillRect(x + 1, y0 - hc, w - 2, hc);
-        ctx.fillStyle = (i + 1 === sel) ? P.red : "rgba(180,35,24,.6)"; ctx.fillRect(x + 1, y0 - hc - hi, w - 2, hi);
-      }
-      S.draw.legend(c, [[P.green, "capital remboursé"], [P.red, "intérêts"]], c.W - 150, 8); S.draw.label(c, "touche une barre : année k", 12, 18, {color:P.grey, align:"left", size:11});
-      var rw = rows[sel - 1];
-      ro.set(0, money(A) + " €"); ro.set(1, money(tot) + " €"); ro.set(2, money(rw.i) + " €"); ro.set(3, money(rw.c) + " €"); ro.set(4, money(rw.d) + " €");
-      nt.set("Tu rembourses " + money(A * N) + " € au total pour " + money(cap) + " € empruntés. En année " + sel + ", " + F(rw.i / A * 100, 0) + " % de l'annuité sont des intérêts" + (kk.value > N ? " (k limité à la durée " + N + ")." : "."), "ok");
-    });
+  id: "m5-c02-credit", ch: "c02", tag: "Finance",
+  titre: "Rembourser un crédit : où vont les paiements ?",
+  resume: "200 000 € à 3 % sur 20 ans : chaque mois 1 109,20 €, dont 500 € d'intérêts le premier mois. Puis la part d'intérêts fond.",
+  but: "Fais glisser le point du graphique, ou paie mois après mois : la pile de pièces garde la même hauteur, mais sa part rouge (intérêts) diminue et la maison se colore. Change ensuite la durée : que deviennent la mensualité et le coût total ?",
+  aRetenir: "Avec une mensualité constante M et un taux mensuel i (taux annuel ÷ 12), la dette suit D_k = (1 + i) × D_{k−1} − M. Les intérêts se calculent sur ce qui reste dû : ils diminuent, donc la part de capital augmente. M = K × i / (1 − (1 + i)^(−N)) pour N mensualités.",
+  piege: "Payer la moitié du temps ne rembourse pas la moitié de la dette : à 3 % sur 20 ans, il reste encore 57 % à payer après 10 ans. Et un crédit plus long a une mensualité plus faible, mais un coût total plus élevé.",
+  build: function(k, S){
+    var VH = 600, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 22.6;
+    var st = {k: 0, T: 0, wake: 5, drag: false, pose: 1, col: 1, fr: 0, fg: 0, re: 1, pay: 9}, A = null, key = "";
+    var sK = k.slider("Capital emprunté", 50000, 400000, 10000, 200000, "€", stop), sT = k.slider("Taux annuel", 0, 8, 0.1, 3, "%", stop), sN = k.slider("Durée", 5, 30, 1, 20, "ans", function(){ stop(); lire(); st.k = Math.min(st.k, A.N); sM.set(st.k); });
+    var sM = k.slider("Mensualité n°", 1, 360, 1, 1, "", function(v){ stop(); lire(); st.k = Math.min(v, A.N); sM.set(st.k); });
+    k.button("Payer la mensualité suivante", function(){ stop(); lire(); if (st.k < A.N){ st.k += 1; sM.set(st.k); st.pay = 0; } }, true);
+    var demo = D.demo(k, function(){ sK.set(200000); sT.set(3); sN.set(20); drive(0); }), ro = k.readouts(["Mensualité", "Dont intérêts", "Dont capital", "Dette restante", "Intérêts au total"]), nt = D.note(k);
+    function lire(){ var q = [sK.value, sT.value, sN.value].join(); if (q !== key){ key = q; A = amort(sK.value, sT.value, sN.value); } return A; }
+    function stop(){ if (demo.on){ lire(); st.k = Math.max(1, Math.min(A.N, Math.round(st.k))); sM.set(st.k); st.pose = st.col = st.re = 1; st.fr = st.fg = 0; st.pay = 9; } demo.stop(); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ lire(); st.pose = D.u(t, 0.1, 1.4); st.col = D.ease(D.u(t, 2.6, 3.1)); st.fr = t < 7 ? D.u(t, 3.2, 4.7) : 0; st.fg = t < 7 ? D.u(t, 4.9, 6.6) : 0; st.re = t < 7 ? 1 : D.ease(D.u(t, 7, 7.4));
+      st.k = t < 7.4 ? D.u(t, 5, 6.5) : Math.round(t < 13 ? Math.max(1, 120 * D.ease(D.u(t, 7.4, 11.4))) : 120 + 120 * D.ease(D.u(t, 14.6, 18))); st.pay = 9; sM.set(Math.max(1, Math.round(st.k))); }
+    function titre(t){ return D.titre(t, [[0, "Où va ta mensualité ?", ["200 000 € empruntés à 3 % par an, sur 20 ans", "200 000 € à 3 % par an, sur 20 ans"]], [1.5, "1 109,20 € chaque mois", ["la même somme pendant 20 ans, soit 240 mois", "la même somme pendant 240 mois"]],
+        [3, [["1^{er} mois : 500 € d'intérêts", D.RED]], ["200 000 € × 3 % ÷ 12 : c'est pour la banque", "200 000 × 3 % ÷ 12, pour la banque"]], [4.8, [["609,20 € remboursent la maison", D.GREEN]], ["la dette ne descend que de 609,20 €", "la dette descend de 609,20 €"]],
+        [7.3, "Moins de dette, moins d'intérêts", ["mois après mois, le rouge fond et le vert grandit", "le rouge fond, le vert grandit"]], [11.5, "À mi-parcours : 57 % encore dus", ["10 ans payés sur 20, il reste 114 870 € à rembourser", "10 ans payés, il reste 114 870 €"]],
+        [14.6, "La pile garde sa hauteur", ["ce que les intérêts perdent, le capital le gagne"]], [18, [["Coût du crédit : 66 207 €", D.RED]], ["l'aire rouge : 266 207 € versés pour 200 000 € empruntés", "266 207 € versés pour 200 000 €"]]]); }
+    /* ---- gestes : glisser le point, ou n'importe où sur le graphique ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), a = G.a, z = a && p.x > a.L - 14 && p.x < a.R + 14 && p.y > a.T - 10 && p.y < a.B + 22; if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : "default"; return; }
+      if (type === "down" && z){ stop(); st.drag = true; } if (st.drag && type !== "up"){ st.pay = 9; st.k = Math.round(D.clamp(a.ix(p.x) * 12, 1, A.N)); sM.set(st.k); k.redraw(); } if (type === "up") st.drag = false; });
+    /* ---- pièce : (x, y) = centre de la face du dessus ---- */
+    function piece(ctx, x, y, rx, th, col, al, eur){ if (al <= 0) return; var ry = rx * 0.27, i; ctx.save(); ctx.globalAlpha *= al; ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.lineTo(x - rx, y + th); ctx.ellipse(x, y + th, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(x + rx, y); ctx.closePath();
+      ctx.fillStyle = D.lin(ctx, x - rx, 0, x + rx, 0, [[0, D.shade(col, -0.34)], [0.28, D.shade(col, 0.3)], [0.55, D.shade(col, -0.06)], [1, D.shade(col, -0.46)]]); ctx.fill(); ctx.strokeStyle = "rgba(20,20,30,.16)"; ctx.lineWidth = 0.8; ctx.beginPath(); for (i = -5; i <= 5; i++){ var u = i / 6, xx = x + u * rx, yy = y + ry * Math.sqrt(1 - u * u); ctx.moveTo(xx, yy + 0.6); ctx.lineTo(xx, yy + th - 0.4); } ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fillStyle = D.lin(ctx, x - rx, y - ry, x + rx, y + ry, [[0, D.shade(col, 0.52)], [0.5, D.shade(col, 0.2)], [1, D.shade(col, -0.1)]]); ctx.fill(); ctx.strokeStyle = D.shade(col, -0.3); ctx.lineWidth = 0.9; ctx.stroke();
+      if (eur){ ctx.beginPath(); ctx.ellipse(x, y, rx * 0.76, ry * 0.74, 0, 0, 6.2832); ctx.strokeStyle = D.rgba(D.shade(col, -0.35), 0.55); ctx.stroke(); ctx.translate(x, y); ctx.scale(1, 0.36); D.T(ctx, "€", 0, 0, {s: rx * 0.95, w: 800, c: D.shade(col, -0.45)}); } ctx.restore(); }
+    /* ---- maison de face : x, y = coin bas gauche, w = largeur ; plan = 1 : simple tracé d'architecte (ce qui reste à payer) ---- */
+    function maison(ctx, x, y, w, plan, dk){ var i, j; function X(u){ return x + u * w; } function Y(v){ return y - v * w; } function sty(f, lw){ if (plan){ ctx.fillStyle = dk ? "rgba(120,150,200,.10)" : "rgba(255,255,255,.75)"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(170,195,235,.75)" : "#8093ad"; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); } else { ctx.fillStyle = f; ctx.fill(); if (lw){ ctx.strokeStyle = "rgba(30,25,25,.28)"; ctx.lineWidth = lw; ctx.stroke(); } } }
+      function box(u0, v0, u1, v1, f, r, lw){ D.rr(ctx, X(u0), Y(v1), (u1 - u0) * w, (v1 - v0) * w, r || 0); sty(f, lw); }
+      box(0.7, 0.66, 0.79, 0.93, D.lin(ctx, X(0.7), 0, X(0.79), 0, [[0, "#c98a6a"], [1, "#9c5f45"]]), 1, 0.8); box(0.685, 0.905, 0.805, 0.945, "#7d4c38", 1, 0.8);
+      box(0.06, 0, 0.94, 0.52, D.lin(ctx, X(0), 0, X(1), 0, [[0, "#fbf3e2"], [0.6, "#f2e4c8"], [1, "#dfcba6"]]), 0, 0.8); if (!plan){ ctx.fillStyle = D.lin(ctx, 0, Y(0.52), 0, Y(0.43), [[0, "rgba(60,35,20,.30)"], [1, "rgba(60,35,20,0)"]]); ctx.fillRect(X(0.06), Y(0.52), 0.88 * w, 0.09 * w); }
+      box(0.06, 0, 0.94, 0.06, D.lin(ctx, 0, Y(0.06), 0, Y(0), [[0, "#b9b2a6"], [1, "#948c80"]]), 0, 0);
+      ctx.beginPath(); ctx.moveTo(X(-0.02), Y(0.5)); ctx.lineTo(X(0.13), Y(0.84)); ctx.lineTo(X(0.87), Y(0.84)); ctx.lineTo(X(1.02), Y(0.5)); ctx.closePath(); sty(D.lin(ctx, 0, Y(0.84), 0, Y(0.5), [[0, "#cf6d4e"], [1, "#a4452c"]]), 0.8);
+      if (!plan){ ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(80,25,10,.28)"; ctx.lineWidth = 1; for (j = 1; j < 7; j++){ var yy = Y(0.84 - j * 0.0486); ctx.beginPath(); ctx.moveTo(X(-0.05), yy); ctx.lineTo(X(1.05), yy); ctx.stroke(); for (i = 0; i < 26; i++){ var xx = X(-0.03 + (i + (j % 2) / 2) * 0.042); ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy - 0.0486 * w); ctx.stroke(); } } ctx.restore(); }
+      box(-0.03, 0.485, 1.03, 0.515, D.lin(ctx, 0, Y(0.515), 0, Y(0.485), [[0, "#ffffff"], [1, "#c9ced6"]]), 1.5, 0.6);
+      [[0.14, 0.34], [0.66, 0.86]].forEach(function(q){ box(q[0] - 0.012, 0.15, q[1] + 0.012, 0.175, "#ffffff", 1, 0.6); box(q[0], 0.175, q[1], 0.40, "#ffffff", 1, 0.8); if (!plan){ ctx.fillStyle = D.lin(ctx, X(q[0]), Y(0.4), X(q[1]), Y(0.18), [[0, "#bfe0f5"], [0.5, "#7fb3d6"], [1, "#4f86ad"]]); [0, 1].forEach(function(a){ [0, 1].forEach(function(b){ ctx.fillRect(X(q[0] + 0.014 + a * 0.092), Y(0.386 - b * 0.102), 0.08 * w, 0.09 * w); }); }); } else D.line(ctx, [[X((q[0] + q[1]) / 2), Y(0.4)], [X((q[0] + q[1]) / 2), Y(0.175)]], dk ? "rgba(160,185,225,.45)" : "#b9c4d3", 1); });
+      box(0.41, 0, 0.59, 0.39, "#ffffff", 1, 0.8); box(0.427, 0, 0.573, 0.375, D.lin(ctx, X(0.42), 0, X(0.58), 0, [[0, "#2f7f6a"], [1, "#1c5a4a"]]), 1, 0); if (!plan){ ctx.fillStyle = "#cfe6f4"; ctx.fillRect(X(0.455), Y(0.34), 0.09 * w, 0.09 * w); D.disc(ctx, X(0.553), Y(0.17), Math.max(1.4, w * 0.011), "#f3d37a"); } }
+    /* petite banque : fronton et colonnes */
+    function banque(ctx, x, y, w, dk){ var i, c0 = dk ? "#c3d0e4" : "#6b7a90", g = D.lin(ctx, 0, y - w, 0, y, dk ? [[0, "#dfe8f5"], [1, "#8fa3c0"]] : [[0, "#8b99ad"], [1, "#56647a"]]); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w * 0.06, y - w * 0.56); ctx.lineTo(x + w / 2, y - w * 0.92); ctx.lineTo(x + w * 1.06, y - w * 0.56); ctx.closePath(); ctx.fill(); ctx.fillRect(x, y - w * 0.54, w, w * 0.07); for (i = 0; i < 4; i++) ctx.fillRect(x + w * (0.07 + i * 0.245), y - w * 0.45, w * 0.12, w * 0.33); ctx.fillRect(x - w * 0.02, y - w * 0.1, w * 1.04, w * 0.1); D.T(ctx, "€", x + w / 2, y - w * 0.68, {s: w * 0.25, w: 800, c: dk ? "#16243a" : "#ffffff"}); }
+    /* ---- image complète ---- */
+    function render(){ lire(); var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, kk = st.k, m = Math.max(1, Math.min(A.N, Math.ceil(kk - 1e-6))), kf = Math.floor(kk + 1e-6), I = A.I[m], C = A.M - I, sh = A.M ? I / A.M : 0, dt = A.d[kf], dl = kf < A.N ? D.lerp(A.d[kf], A.d[kf + 1], kk - kf) : 0, tot = A.c[A.N], fin = kf === A.N, i, j;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (fin) D.head(ctx, W, [["Crédit remboursé : ", D.INK], [e0(tot) + " d'intérêts", D.RED]], [e0(A.M * A.N) + " versés en " + A.N + " mois pour " + e0(A.K) + " empruntés", e0(A.M * A.N) + " versés pour " + e0(A.K)]);
+      else D.head(ctx, W, [["Mois " + m + " : ", D.INK], [e2(I) + " d'intérêts", D.RED]], [e2(C) + " remboursent la dette, il reste " + e0(dt) + " à payer", e2(C) + " remboursés, reste " + e0(dt)]);
+      /* ---- la scène : maison, pile, banque ---- */
+      var y0 = 90, hs = 264, sol = y0 + 214, hw = mob ? 128 : Math.min(186, W * 0.33), hx = mob ? 22 : W * 0.075, px = mob ? 192 : W * 0.55, rx = mob ? 25 : 33, th = 7.4, lx = px + rx + (mob ? 9 : 16), bw = mob ? 40 : 54, bx = mob ? W - 24 - bw : Math.min(W - 40 - bw, lx + 100), by = y0 + (mob ? 56 : 66); D.card(ctx, 10, y0, W - 20, hs); ctx.save(); D.rr(ctx, 11, y0 + 1, W - 22, hs - 2, 12); ctx.clip();
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, sol - 5, 0, sol + 12, dk ? [[0, "#2f4d48"], [1, "#22383a"]] : [[0, "#cfe3d3"], [1, "#b3d0ba"]]); ctx.fillRect(10, sol - 5, W, 15); ctx.fillStyle = dk ? "rgba(255,255,255,.04)" : "rgba(19,35,58,.035)"; ctx.fillRect(10, sol + 10, W, 60);
+        ctx.beginPath(); ctx.ellipse(hx + hw / 2, sol + 1, hw * 0.55, 5, 0, 0, 6.2832); ctx.ellipse(px, sol + 1, rx * 1.25, 5, 0, 0, 6.2832); ctx.fillStyle = "rgba(15,27,45,.20)"; ctx.fill();
+        var lv = 1 - dl / A.K, yl = sol - lv * hw * 0.945; maison(ctx, hx, sol, hw, 1, dk); ctx.save(); ctx.beginPath(); ctx.rect(hx - 20, yl, hw + 40, sol - yl + 4); ctx.clip(); maison(ctx, hx, sol, hw, 0, dk); ctx.restore(); if (on && t < 2.4){ ctx.save(); ctx.globalAlpha = 1 - D.ease(D.u(t, 1.3, 2.4)); maison(ctx, hx, sol, hw, 0, dk); ctx.restore(); }
+        if (lv > 0.004 && lv < 0.996) D.line(ctx, [[hx - 9, yl], [hx + hw + 9, yl]], dk ? "#5fd3ab" : VERT, 2.4); banque(ctx, bx, by, bw, dk);
+        /* pile : NP pièces ; rouge en haut, vert en bas */
+        var nr = NP * sh, gap = 9 * st.col * (nr > 0.05 && nr < NP - 0.05 ? 1 : 0), fly = [];
+        function pc(j){ var r = D.clamp(nr - (NP - 1 - j), 0, 1); return D.mix(GOLD, D.mix(VERT, ROUGE, r), st.col); } var jr = Math.round(NP - nr), pr = st.pay < 9 ? D.u(st.pay, 0.1, 0.95) : st.fr, pg = st.pay < 9 ? D.u(st.pay, 0.6, 1.6) : st.fg, re = st.pay < 9 ? (st.pay > 1.7 ? D.ease(D.u(st.pay, 1.7, 2.1)) : 1) : st.re, refait = st.pay < 9 && st.pay > 1.7; if (refait) pr = pg = 0;
+        for (j = 0; j < NP; j++){ var red = j >= jr, y = sol - 4 - (j + 1) * th - (red ? gap : 0), n1 = red ? NP - jr : jr, q = red ? NP - 1 - j : jr - 1 - j, p = red ? pr : pg, w0 = 0.45, u = D.clamp((p - (n1 > 1 ? q / (n1 - 1) : 0) * (1 - w0)) / w0, 0, 1), ch = D.u(st.pose, j / NP * 0.8, j / NP * 0.8 + 0.2), cl = pc(j);
+          if (ch <= 0) continue; if (u > 0){ if (u < 1) fly.push([red, y, u, cl]); ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = D.rgba(cl, 0.35); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(px, y + th, rx, rx * 0.27, 0, 0, Math.PI); ctx.stroke(); ctx.restore(); continue; }
+          piece(ctx, px, y - 60 * (1 - ch) * (1 - ch) - 12 * (1 - re), rx, th, cl, Math.min(1, ch * 3) * re, (j === NP - 1 || (gap > 0 && j === jr - 1))); }
+        /* en marche rapide : un courant de pièces, en proportion du partage */
+        if (on && ((t > 7.6 && t < 11.3) || (t > 14.8 && t < 17.9))) for (j = 0; j < 7; j++) fly.push([(j * 3 % 7 + 0.5) / 7 < sh, sol - 4 - ((j * 3 % 7 + 0.5) / 7 < sh ? NP * th + gap : NP * th * (1 - sh)), (t * 0.9 + j / 7) % 1, (j * 3 % 7 + 0.5) / 7 < sh ? ROUGE : VERT]);
+        fly.forEach(function(f){ var u = f[2], v = u * u * (3 - 2 * u), x1 = f[0] ? bx + bw / 2 : hx + hw * 0.5, y1 = f[0] ? by - 6 : D.clamp(yl, y0 + 60, sol - 16), xm = f[0] ? D.lerp(px, x1, 0.2) : (px + x1) / 2, ym = f[0] ? by - 4 : Math.min(f[1], y1) - 46, a = (1 - v) * (1 - v), b = 2 * v * (1 - v), e = v * v; piece(ctx, a * px + b * xm + e * x1, a * f[1] + b * ym + e * y1, rx * D.lerp(1, 0.42, v), th * D.lerp(1, 0.6, v), f[3], u > 0.85 ? (1 - u) / 0.15 : 1, 1); }); });
+      /* textes de la scène */
+      D.T(ctx, (mob ? "à payer : " : "reste à payer : ") + D.fx(dl / A.K * 100, 0) + " %", hx, y0 + 18, {s: 13, a: "left", c: D.MUT}); D.T(ctx, e0(dt), hx, y0 + 39, {s: mob ? 18 : 22, w: 800, a: "left"}); var yr = Math.max(sol - 4 - NP * th - 9 * st.col + NP * th * sh / 2, sol + 12 - NP * th), yg = sol - 4 - NP * th * (1 - sh) / 2, ls = mob ? 16 : 20;
+      if (!on || t >= 1.5){ D.T(ctx, "mensualité", px, y0 + 18, {s: 13, c: D.MUT}); D.T(ctx, e2(A.M), px, y0 + 39, {s: mob ? 15 : 20, w: 800}); }
+      if (!on || t >= 3){ D.T(ctx, "intérêts", lx, yr - 9, {s: 13, a: "left", c: D.RED, halo: true}); D.T(ctx, e2(I), lx, yr + 9, {s: ls, w: 800, a: "left", c: D.RED, halo: true}); }
+      if (!on || t >= 4.8){ D.T(ctx, mob ? "capital" : "capital remboursé", lx, yg - 9, {s: 13, a: "left", c: D.GREEN, halo: true}); D.T(ctx, e2(C), lx, yg + 9, {s: ls, w: 800, a: "left", c: D.GREEN, halo: true}); }
+      /* la suite, avec les nombres du mois */
+      if (!on || t >= 6.6){ var L = null, f, q; [["mois " + m + " :  ", 2], ["", 2], ["", 0]].some(function(z){ f = function(v){ return D.fx(v, z[1]); }; L = [[z[0], D.MUT], [f(A.d[m - 1]), D.INK], [" + " + f(I), D.RED], [" − " + f(A.M), D.OTX], [(Math.abs(A.M - +A.M.toFixed(z[1])) + Math.abs(I - +I.toFixed(z[1])) < 1e-6 ? " = " : " ≈ ") + f(A.d[m]) + " €", D.INK]]; q = mob ? 14 : 16.5; while (q > 13.4 && D.segW(ctx, L, q) > W - 44) q -= 0.2; return D.segW(ctx, L, q) <= W - 44; }); D.seg(ctx, L, W / 2, sol + 25, q, "center"); D.fit(ctx, ["nouvelle dette = ancienne dette + intérêts − mensualité", "dette + intérêts − mensualité = nouvelle dette"], W / 2, sol + 41, W - 44, {s: 12.6, c: D.MUT}); }
+      else if (t >= 1.5) D.fit(ctx, ["une pile de pièces = une mensualité"], W / 2, sol + 31, W - 44, {s: 14, c: D.MUT}); ctx.restore();
+      /* ---- graphique : partage de chaque mensualité ---- */
+      var y1 = y0 + hs + 8, hb = VH - 10 - y1; D.card(ctx, 10, y1, W - 20, hb); var ci = A.c[kf], cc = A.K - dt, B = VH - 44, T0 = y1 + 40, yM = A.M * 1.08, sy = D.nice(A.M / 3.2), yt = [], xt = [], sx = A.n <= 10 ? 1 : A.n <= 20 && !mob ? 2 : 5; for (i = 0; i * sy <= yM; i++) yt.push([i * sy, D.fx(i * sy, 0)]); for (i = 0; i <= A.n; i += sx) xt.push([i, String(i)]);
+      var LS = [[(W < 460 ? "" : "versé en " + kf + " mois :  "), D.MUT], ["intérêts " + e0(ci), D.RED], [mob ? "  ·  " : "   ·   ", D.MUT], ["capital " + e0(cc), D.GREEN]], qs = mob ? 14 : 15.5; while (qs > 12.4 && D.segW(ctx, LS, qs) > W - 44) qs -= 0.2; D.seg(ctx, LS, 22, y1 + 19, qs, "left");
+      var a = G.a = D.plot(ctx, {L: mob ? 54 : 60, R: W - 30, T: T0, B: B, x0: 0, x1: A.n, y0: 0, y1: yM, xt: xt, yt: yt}), yt1 = a.Y(A.M);
+      function aire(k1, al){ if (k1 < 0.02) return; ctx.save(); ctx.globalAlpha = al; var P = [], n = Math.ceil(k1 - 1e-6), i; for (i = 1; i <= n; i++){ var xa = a.X((i - 1) / 12), xb = a.X(Math.min(i, k1) / 12), yy = a.Y(A.M - A.I[i]); P.push([xa, yy], [xb, yy]); } var xe = P[P.length - 1][0]; function zone(yb, c1, c2){ ctx.beginPath(); ctx.moveTo(a.X(0), yb); P.forEach(function(p){ ctx.lineTo(p[0], p[1]); }); ctx.lineTo(xe, yb); ctx.closePath(); D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, a.T, 0, a.B, [[0, c1], [1, c2]]); ctx.fill(); }); } zone(a.B, "#35b088", "#168060"); if (A.i) zone(yt1, "#dc5c4e", "#c43c30"); D.raw(ctx, function(){ D.line(ctx, P, dk ? "#16243a" : "#ffffff", 1.6); }); ctx.restore(); }
+      if (!on || t >= 1.5) D.line(ctx, [[a.L, yt1], [a.R, yt1]], D.OTX, 1.6, [5, 4]); if (!on) aire(A.N, 0.22); aire(on ? kk : kf, 0.95); D.T(ctx, "€ par mois", a.L + 7, T0 - 5, {s: 12.6, w: 800, a: "left", c: D.INK, halo: true}); D.T(ctx, "années", a.R + 6, B + 27, {s: 13, w: 800, a: "right", c: D.INK});
+      if (on && t < 7.4){ ctx.save(); ctx.globalAlpha = D.u(t, 0.2, 0.8) * (1 - D.u(t, 7, 7.4)); D.fit(ctx, ["ici, le partage de chaque mensualité, mois après mois", "le partage de chaque mensualité"], (a.L + a.R) / 2, (yt1 + a.B) / 2, a.R - a.L - 30, {s: 15, c: D.MUT}); ctx.restore(); }
+      var cx = a.X(kk / 12), cy = a.Y(A.M - A.I[m]); if (!on || t > 6.6){ D.line(ctx, [[cx, yt1], [cx, a.B]], D.INK, 1.6); D.dot(ctx, cx, cy, D.INK, 7); if (!on && !st.drag) D.appel(ctx, cx, cy, 9, D.INK, st.T); }
+      V.end();
+      ro.set(0, on && t < 1.5 ? "?" : e2(A.M)); ro.set(1, on && t < 3 ? "?" : e2(I)); ro.set(2, on && t < 4.8 ? "?" : e2(C)); ro.set(3, e0(dt)); ro.set(4, on && t < 18 ? "?" : e0(tot));
+      if (on && t < 18) nt("Exemple hors assurance et frais : 200 000 € à 3 % par an, soit 0,25 % par mois, pendant 240 mois.");
+      else { var n2 = A.n <= 25 ? A.n + 5 : A.n - 5, Z = amort(A.K, A.tx, n2), z2 = Z.c[Z.N]; nt("Tu verses " + e0(A.M * A.N) + " au total pour " + e0(A.K) + " empruntés. Sur " + n2 + " ans au lieu de " + A.n + ", la mensualité serait de " + e0(Z.M) + " et les intérêts de " + e0(z2) + (A.i ? n2 > A.n ? " : moins par mois, plus au total." : " : plus par mois, moins au total." : ".") + " Hors assurance et frais.", "ok"); }
+    }
+    drive(0); k.draw(function(){ st.wake = 5; render(); });
+    k.loop(function(){ var d = tick(); st.T += d; if (demo.on){ demo.t += d; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.pay < 9){ st.pay += d; st.wake = 5; if (st.pay > 2.2) st.pay = 9; } if (demo.on || (st.wake -= d) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 m5-c02-credit> */
 })();

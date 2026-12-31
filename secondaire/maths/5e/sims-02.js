@@ -589,7 +589,7 @@ SFA.sim({
   titre: "Rembourser un crédit : où vont les paiements ?",
   resume: "200 000 € à 3 % sur 20 ans : chaque mois 1 109,20 €, dont 500 € d'intérêts le premier mois. Puis la part d'intérêts fond.",
   but: "Fais glisser le point du graphique, ou paie mois après mois : la pile de pièces garde la même hauteur, mais sa part rouge (intérêts) diminue et la maison se colore. Change ensuite la durée : que deviennent la mensualité et le coût total ?",
-  aRetenir: "Avec une mensualité constante M et un taux mensuel i (taux annuel ÷ 12), la dette suit D_k = (1 + i) × D_{k−1} − M. Les intérêts se calculent sur ce qui reste dû : ils diminuent, donc la part de capital augmente. M = K × i / (1 − (1 + i)^(−N)) pour N mensualités.",
+  aRetenir: "Avec une mensualité constante M et un taux mensuel i (taux annuel ÷ 12), la dette suit Dₖ = (1 + i) × Dₖ₋₁ − M. Les intérêts se calculent sur ce qui reste dû : ils diminuent, donc la part de capital augmente. M = K × i / (1 − (1 + i)⁻ᴺ) pour N mensualités.",
   piege: "Payer la moitié du temps ne rembourse pas la moitié de la dette : à 3 % sur 20 ans, il reste encore 57 % à payer après 10 ans. Et un crédit plus long a une mensualité plus faible, mais un coût total plus élevé.",
   build: function(k, S){
     var VH = 600, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 22.6;

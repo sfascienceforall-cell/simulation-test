@@ -389,7 +389,7 @@ SFA.sim({
         [11.1, [["Dehors après " + d3 + " min", CO[3]]], ["la vésicule fusionne avec la membrane : exocytose", "elle fusionne avec la membrane : exocytose"]],
         [14, "Et les 47 autres ?", ["marquées en même temps, elles suivent la même route", "elles suivent la même route"]],
         [17.8, [["À 3 h : " + fin + " % dehors", CO[3]]], ["toujours le même ordre : réticulum, Golgi, vésicules", "réticulum, Golgi, vésicules : même ordre"]],
-        [21, "Et si le Golgi est bloqué ?", ["plus aucune vésicule ne part du réticulum", "aucune vésicule ne quitte le réticulum"]],
+        [21, "Et si le passage est bloqué ?", ["plus aucune vésicule ne part du réticulum", "aucune vésicule ne quitte le réticulum"]],
         [24.3, [["Rien ne sort : 0 % dehors", D.RED]], ["toutes les protéines restent dans le réticulum", "tout reste dans le réticulum"]]]); }
     /* ---- plan de la cellule, en µm, selon la largeur ---- */
     function plan(W){ if (G.W === W) return G.L; var mob = W < 470, q = W / (mob ? 21 : 24), L = {q: q, w: (W - 20) / q, h: (HS - 62) / 2 / q, mob: mob}; L.xm = L.w - (mob ? 4.1 : 4.7); L.n = mob ? [3.05, 0.1, 2.15] : [3.35, 0.1, 2.3]; var dr = mob ? 0.86 : 0.9, R0 = L.n[2] + 0.85;
@@ -553,7 +553,7 @@ SFA.sim({
       ctx.restore();
       /* ---- l'ADN ---- */
       D.card(ctx, 10, YA, W - 20, HA); var pl = f === "feuille", GE = pl ? GV : GH, x0 = 24, x1 = W - 24, sw = (x1 - x0) / 4, ya = YA + 64, perdu = f === "gr" ? D.u(st.u, 0.4, 0.9) : 0;
-      D.fit(ctx, pl ? ["une plante a un autre ADN, partagé lui aussi par ses cellules", "une plante : un autre ADN, même principe"] : f === "gr" ? ["plus de noyau : ce globule n'a plus d'ADN, le gène a servi avant", "plus de noyau, donc plus d'ADN"] : (f === "v" && st.gen ? ["le même ADN dans chaque cellule humaine ; gène utilisé dans :", "même ADN partout ; gène utilisé dans :"] : ["le même ADN dans chaque cellule humaine : quatre gènes en exemple", "le même ADN dans chaque cellule humaine"]), 22, YA + 18, W - 44, {s: 13.5, w: 800, a: "left"});
+      D.fit(ctx, pl ? ["une plante a un autre ADN, partagé lui aussi par ses cellules", "une plante : un autre ADN, même principe"] : f === "gr" ? ["plus de noyau : ce globule n'a plus d'ADN, le gène a servi avant", "plus de noyau, donc plus d'ADN"] : (f === "v" && st.gen ? ["le même ADN au départ dans chaque cellule humaine ; gène utilisé dans :", "même ADN partout ; gène utilisé dans :"] : ["le même ADN au départ dans chaque cellule humaine : quatre gènes en exemple", "le même ADN au départ dans chaque cellule humaine"]), 22, YA + 18, W - 44, {s: 13.5, w: 800, a: "left"});
       var lit = [0, 1, 2, 3].map(function(j){ if (!st.gen) return 0; if (pl) return j === 0 ? 1 : 0; if (f === "v") return on ? D.clamp(st.lit - j, 0, 1) : 1; return z.gene === j ? 1 : 0; }); adn(ctx, x0, x1, ya, 19, GE, lit, sw, perdu);
       GE.forEach(function(o, j){ var xm = x0 + sw * (j + 0.5), l = lit[j], sm = W < 420, nm = D.pick(ctx, sm && o[0] === "photosynthèse" ? ["photosynth."] : [o[0]], sm ? 12.4 : 14, 800, sw + 12), et = !st.gen ? "?" : f === "v" ? (l > 0.5 ? o[2] : "?") : l > 0.5 ? (f === "gr" ? "utilisé avant" : "utilisé") : "éteint", s2 = sm ? 12.4 : 13; var hw = Math.max(D.tw(ctx, nm, sm ? 12.4 : 14, 800), D.tw(ctx, et, s2, 700)) / 2; xm = D.clamp(xm, 16 + hw, W - 16 - hw); D.T(ctx, nm, xm, YA + 102, {s: sm ? 12.4 : 14, w: 800, c: l > 0.5 || !st.gen ? o[1] : D.MUT}); D.T(ctx, et, xm, YA + 121, {s: s2, w: l > 0.5 ? 800 : 700, c: l > 0.5 ? o[1] : D.MUT}); });
       V.end();

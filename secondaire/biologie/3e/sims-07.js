@@ -154,7 +154,7 @@ SFA.sim({
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), GE = {}, TF = 28.6, PI = Math.PI, SC = 1.3, HF = 260;
     var TS = [{id: "epi", n: "Épiderme supérieur", s: ["épiderme", "supérieur"], y0: 0, y1: 22, a: 0.001, r: "transparent, il laisse passer la lumière ; sa cuticule de cire retient l'eau.", c: "#7a6a1c", h: "transparent, sous une cuticule de cire"},
-      {id: "pal", n: "Parenchyme palissadique", s: ["parenchyme", "palissadique"], y0: 22, y1: 100, a: 0.015, r: "cellules serrées, pleines de chloroplastes : l'essentiel de la photosynthèse.", c: "#1f7a3a", h: "cellules serrées, pleines de chloroplastes"},
+      {id: "pal", n: "Parenchyme palissadique", s: ["parenchyme", "palissadique"], y0: 22, y1: 100, a: 0.0151, r: "cellules serrées, pleines de chloroplastes : l'essentiel de la photosynthèse.", c: "#1f7a3a", h: "cellules serrées, pleines de chloroplastes"},
       {id: "lac", n: "Parenchyme lacuneux", s: ["parenchyme", "lacuneux"], y0: 100, y1: 180, a: 0.008, r: "cellules espacées : l'air circule entre elles et amène le CO₂.", c: "#4d7d1e", h: "cellules espacées, l'air circule entre elles"},
       {id: "epb", n: "Épiderme inférieur", s: ["épiderme", "inférieur"], y0: 180, y1: 200, a: 0.001, r: "percé de stomates : le CO₂ entre, le dioxygène et la vapeur d'eau sortent.", c: "#0f7a5c", h: "percé de stomates"},
       {id: "ner", n: "Nervure", s: ["nervure"], y0: 0, y1: 0, a: 0, r: "le xylème apporte l'eau et les sels ; le phloème emporte les sucres.", c: "#1a5fa8", h: "xylème en haut, phloème en bas"}];
@@ -173,7 +173,7 @@ SFA.sim({
       ou.set(100 * 0.9 * (e(t, 10, 11) - e(t, 25, 26))); st.fx = {h: D.u(t, 7.2, 7.8), c: D.u(t, 10.6, 11), o: D.u(t, 15.6, 16.2), s: D.u(t, 21.6, 22.2), v: D.u(t, 18.6, 19.2)}; }
     function titre(t){ return D.titre(t, [[0, "Que fait chaque tissu ?", ["une feuille coupée : 0,2 mm d'épaisseur"]],
       [1.6, [["Épiderme : laisse passer 98 %", "#a85a00"]], ["il est transparent, sous une cuticule de cire", "transparent, sous sa cuticule de cire"]],
-      [4.4, [["Palissadique : capte 67 %", D.GREEN]], ["cellules serrées, pleines de chloroplastes : la photosynthèse", "cellules serrées, pleines de chloroplastes"]],
+      [4.4, [["Palissadique : capte 68 %", D.GREEN]], ["cellules serrées, pleines de chloroplastes : la photosynthèse", "cellules serrées, pleines de chloroplastes"]],
       [7.6, [["Xylème : l'eau arrive", D.BLUE]], ["par la nervure : la sève brute vient des racines", "la sève brute vient des racines"]],
       [10.2, "Le stomate s'ouvre : CO₂ entre", ["deux cellules de garde, dans l'épiderme inférieur", "deux cellules de garde s'écartent"]],
       [13.2, "Lacuneux : l'air circule", ["le CO₂ passe entre les cellules, jusqu'en haut", "le CO₂ passe entre les cellules"]],

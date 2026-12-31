@@ -446,3 +446,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - En ligne à 0 h 40 le 01/01/2027 : `m3-c07-construction`, `m3-c07-paralleles`, `m4-c02-identification`, `m4-c02-polynome-graphe`, `m4-c05-distance-arret`, `m4-c05-parabole-signe`, `m4-c05-tableau-produit`, `m4-c05-domaine-racine`, `m4-c10-boites`, `m5-c02-credit`, `m6-c02-etude`, `m6-c06-gauss`, `m6-c08-pascal`, `m6-c09-arbre`, `b6-c07-arbre`, `c6-c08-nernst`.
 - En ligne à 0 h 50 le 01/01/2027 : `m5-c07-appariement`, `m5-c08-ondes`.
 - En ligne à 0 h 35 le 01/01/2027 : `m5-c05-regles` ; reprises finales des lots M8 et M10. Les 105 simulations du lot sont en ligne.
+- Relecture scientifique biologie 3e à Première faite : 18 corrections en ligne ; reste, à trancher par Enzo : « consommateur I, II, III » (usage belge) ou « primaire, secondaire, tertiaire » dans tout le cours de 3e.

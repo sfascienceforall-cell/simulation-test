@@ -565,7 +565,7 @@ SFA.sim({
   titre: "Bactérie, cellule animale, cellule végétale",
   resume: "Une même structure s'allume dans les trois cellules, ou manque : ADN, noyau, mitochondries, chloroplastes, paroi. Puis les trois cellules à la même échelle.",
   but: "Clique une structure dans une cellule (ou choisis-la dans la liste) : elle s'allume partout où elle existe. Passe ensuite à la même échelle pour comparer les tailles réelles.",
-  aRetenir: "Toutes les cellules ont une membrane, des ribosomes et de l'ADN. Les cellules eucaryotes (animales, végétales) ont un noyau délimité par une enveloppe et des mitochondries ; les bactéries (procaryotes) ont leur ADN libre dans le cytoplasme. Des trois, seule la cellule végétale a des chloroplastes, une grande vacuole et une paroi de cellulose.",
+  aRetenir: "Toutes les cellules ont une membrane, des ribosomes et de l'ADN (rare exception : nos globules rouges, qui perdent leur ADN et leurs ribosomes en mûrissant). Les cellules eucaryotes (animales, végétales) ont un noyau délimité par une enveloppe et des mitochondries ; les bactéries (procaryotes) ont leur ADN libre dans le cytoplasme. Des trois, seule la cellule végétale a des chloroplastes, une grande vacuole et une paroi de cellulose.",
   piege: "Les bactéries ont bien de l'ADN : c'est l'enveloppe du noyau qui manque. Les cellules végétales ont aussi des mitochondries. Et une cellule de racine, à l'abri de la lumière, n'a pas de chloroplastes.",
   build: function(k, S){
     var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25, TAU = 6.28319, G = {hit: []};

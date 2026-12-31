@@ -565,7 +565,7 @@ SFA.sim({
   titre: "Trois pyramides, trois histoires",
   resume: "On compte, on pèse, on mesure l'énergie : quelles pyramides peuvent se renverser, et laquelle jamais ?",
   but: "Choisis un milieu et une pyramide : nombre, biomasse ou énergie. Fais tourner la pyramide à la souris ou au doigt, clique un être vivant ou un étage pour voir son calcul. Repère les pyramides inversées.",
-  aRetenir: "La pyramide d'énergie (énergie reçue en un an) est toujours « droite » : un niveau ne peut pas recevoir plus d'énergie que n'en contient celui qu'il mange. Les pyramides de nombre et de biomasse sont des photographies à un instant donné : elles peuvent être inversées. Un arbre porte des milliers de chenilles ; le plancton végétal, vite renouvelé, pèse parfois moins que ceux qui le mangent.",
+  aRetenir: "La pyramide d'énergie (énergie reçue en un an) est toujours « droite » : en un an, un niveau ne peut pas recevoir plus d'énergie que n'en a reçu celui qu'il mange. Les pyramides de nombre et de biomasse sont des photographies à un instant donné : elles peuvent être inversées. Un arbre porte des milliers de chenilles ; le plancton végétal, vite renouvelé, pèse parfois moins que ceux qui le mangent.",
   piege: "Pyramide de nombre ≠ pyramide d'énergie : quelques arbres portent des milliers de chenilles, mais l'énergie reste bien plus grande au niveau des arbres. Compter ne dit rien de la taille : un chêne et une chenille comptent chacun pour un.",
   build: function(k, S){
     var c = k.canvas(610, {studio: true}), V = D.view(c, 610), tick = D.clock(), G = {}, TF = 29.5;

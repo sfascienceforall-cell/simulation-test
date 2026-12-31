@@ -224,7 +224,7 @@ SFA.sim({
   resume: "Une cellule se divise deux fois en continu : les paires se séparent, puis les chromatides ; la quantité d'ADN par cellule se trace en même temps.",
   but: "Une cellule 2n = 4 : une longue paire et une petite, en rouge les chromosomes de la mère, en bleu ceux du père. Glisse le curseur du graphe pour avancer ou reculer dans la méiose. Touche la petite paire pour la retourner, la longue pour activer ou non le crossing-over.",
   aRetenir: "La méiose, c'est une réplication puis deux divisions. Division I : les chromosomes homologues se séparent, on passe de 2n à n chromosomes. Division II : les chromatides se séparent. Résultat : 4 cellules haploïdes, avec 4C → 2C → 1C d'ADN par cellule. L'orientation au hasard des paires (brassage interchromosomique) et le crossing-over (brassage intrachromosomique) les rendent différentes.",
-  piege: "La réplication double l'ADN, pas le nombre de chromosomes. Autre confusion : après la division I, il y a bien n chromosomes, mais chacun a encore deux chromatides (2C). Ne confonds pas avec la mitose, qui donne 2 cellules 2n identiques.",
+  piege: "La réplication double l'ADN, pas le nombre de chromosomes. Autre confusion : après la division I, il y a bien n chromosomes, mais chacun a encore deux chromatides (2C). Ne confonds pas avec la mitose, qui donne 2 cellules 2n identiques. 1C est la quantité d'ADN d'un gamète. Chez la femme, une seule des 4 cellules devient un ovule.",
   build: function(k, S){
     var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), GE = {}, TF = 27;
     var st = {u: 0, T: 0, play: false, drag: false, vu: false, ori: 0, wake: 5, al: 1};

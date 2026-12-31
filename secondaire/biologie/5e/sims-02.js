@@ -275,7 +275,7 @@ SFA.sim({
   resume: "Un choc sous la rotule : suis le message nerveux jusqu'à la moelle épinière et retour, puis compare avec un acte volontaire.",
   but: "Touche le genou, la main ou le pied du personnage pour déclencher un réflexe, et suis le message nerveux. Glisse le curseur du chronomètre pour l'arrêter où tu veux. Compare ensuite avec un acte volontaire, puis ralentis les nerfs.",
   aRetenir: "Arc réflexe : récepteur → neurone sensitif → centre nerveux (moelle épinière) → neurone moteur → muscle. La réponse est involontaire, rapide et stéréotypée. Le réflexe rotulien (myotatique) n'a qu'une synapse ; un réflexe de retrait en a au moins deux. Un acte volontaire passe par le cerveau : trajet plus long, plus de synapses et surtout un temps de traitement.",
-  piege: "« Le réflexe passe par le cerveau » est faux : le cerveau est informé, mais la réponse ne l'attend pas. Autre erreur : croire qu'un seul neurone suffit, il faut au moins un neurone sensitif et un neurone moteur. Durées : modèle simplifié, valeurs d'exemple (1 ms par synapse, 100 ms de traitement dans le cerveau).",
+  piege: "« Le réflexe passe par le cerveau » est faux : le cerveau est informé, mais la réponse ne l'attend pas. Autre erreur : croire qu'un seul neurone suffit, il faut au moins un neurone sensitif et un neurone moteur. Durées : modèle simplifié, valeurs d'exemple (1 ms par synapse, 100 ms de traitement dans le cerveau) ; le temps de contraction du muscle n'est pas compté, et les fibres de la douleur (main, pied) sont plus lentes, 10 à 30 m/s.",
   build: function(k, S){
     var H = 600, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 25.5;
     var st = {ms: 0, run: 0, p: 1, kick: 0, coup: 0, T: 0, wake: 5, drag: false, vu: false, post: 9, lig: 1, info: 0};
@@ -302,7 +302,7 @@ SFA.sim({
       [1.6, [["Message vers la moelle", D.BLUE]], ["étiré, le muscle envoie un message nerveux à 60 m/s", "étiré, le muscle envoie un message"]],
       [4.7, [["Une seule synapse", D.VI]], ["dans la moelle, il passe au neurone moteur en ≈ 1 ms", "il passe au neurone moteur en ≈ 1 ms"]],
       [6.6, [["Le neurone moteur commande", D.RED]], ["le message repart aussitôt vers le muscle de la cuisse", "le message repart vers le muscle"]],
-      [9.1, [["La jambe part en 17,7 ms", D.GREEN]], ["la moelle épinière a répondu, sans attendre le cerveau", "la moelle a répondu, pas le cerveau"]],
+      [9.1, [["Ordre au muscle : 17,7 ms", D.GREEN]], ["la moelle épinière a répondu, sans attendre le cerveau", "la moelle a répondu, pas le cerveau"]],
       [12.6, "Et si c'est toi qui décides ?", ["tends la jambe dès que tu sens le doigt sur ton genou", "tends la jambe dès qu'on te touche"]],
       [14.2, [["Le message monte au cerveau", D.BLUE]], ["0,5 m de plus à l'aller, et autant au retour", "0,5 m de plus, à l'aller et au retour"]],
       [16.3, [["Le cerveau traite : ≈ 100 ms", D.VI]], ["sentir, décider, commander : l'essentiel de l'attente", "sentir, décider : l'essentiel du temps"]],

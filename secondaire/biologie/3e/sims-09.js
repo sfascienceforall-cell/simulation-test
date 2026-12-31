@@ -359,7 +359,7 @@ SFA.sim({
   resume: "Suis les atomes de carbone entre l'air, la forêt, le sol, l'océan et le charbon : quand on brûle du charbon, l'air se remplit.",
   but: "Regarde voyager les atomes de carbone. Tire la fumée de la centrale vers le haut ou vers le bas pour brûler plus ou moins de charbon, clique un arbre pour le couper, une souche pour replanter, puis glisse le point du graphe pour changer d'année.",
   aRetenir: "Le carbone circule entre l'atmosphère (" + CO2 + "), les êtres vivants (la photosynthèse le fixe, la respiration et la décomposition le libèrent), le sol, l'océan et les roches. La combustion du charbon, du pétrole et du gaz libère du carbone enfoui depuis des millions d'années. Les océans et les végétaux en absorbent environ la moitié ; le reste s'accumule dans l'air.",
-  piege: "Les « puits » (forêts, océan) ne sont pas illimités : ici le modèle est linéaire et très simplifié, il ne prévoit pas leur saturation. Et pour stabiliser le " + CO2 + " de l'air, il faut ramener les émissions au niveau de ce que les puits absorbent, pas seulement les « réduire un peu ». (Valeurs de départ proches de 2025 : 425 ppm ; 1 ppm ≈ 2,12 GtC, milliards de tonnes de carbone.)",
+  piege: "Les « puits » (forêts, océan) ne sont pas illimités : ici le modèle est linéaire et très simplifié, il ne prévoit pas leur saturation. Et pour stabiliser le " + CO2 + " de l'air, les réduire de moitié ne suffit pas : les puits s'affaiblissent, il faut approcher de zéro émission nette (neutralité carbone). (Valeurs de départ proches de 2025 : 425 ppm ; 1 ppm ≈ 2,12 GtC, milliards de tonnes de carbone.)",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 29.5, f1 = function(v){ return D.nz(v, 1); }, f0 = function(v){ return D.fx(v, 0); };
     var st = {p: {ef: 10, df: 1, rf: 0}, y: 0, run: false, T: 0, air: [], fin: [], vol: [], nat: 0, nat2: 1.1, vu: 1, drag: null, survol: null, n: 0, saute: 0};
@@ -412,14 +412,14 @@ SFA.sim({
       else hl = null; }
     var FIN = modele({ef: 10, df: 1, rf: 0}, 100), FI2 = modele({ef: 4.5, df: 1, rf: 0}, 100);
     function titre(t){ var m = modele(st.p, st.y); return D.titre(t, [[0, "Pourquoi le " + CO2 + " monte-t-il ?", ["suis les atomes de carbone, de l'air au charbon", "suis les atomes de carbone"]],
-        [1.7, "Forêt : autant pris que rendu", ["photosynthèse, puis respiration et décomposition", "le carbone descend, puis remonte"], D.GREEN],
+        [1.7, "Forêt : presque autant rendu que pris", ["photosynthèse, puis respiration et décomposition", "le carbone descend, puis remonte"], D.GREEN],
         [5, "On brûle du charbon", ["un carbone enfoui depuis 300 millions d'années part dans l'air", "enfoui depuis 300 millions d'années", "enfoui depuis 300 Ma"]],
         [8.6, [["11 émis", D.RED], [", ", D.INK], ["5,7 repris", D.GREEN], [" par an", D.INK]], ["en milliards de tonnes : il en reste 5,3 dans l'air, + 2,5 ppm", "reste 5,3 GtC dans l'air : + 2,5 ppm"]],
         [11.4, [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", D.RED]], ["les puits ne reprennent pas tout : l'air se remplit", "l'air se remplit de " + CO2]],
-        [17.2, [["En 2125 : ", D.INK], [f0(FIN.C) + " ppm", D.RED]], ["+ " + f0(FIN.C - CD) + " ppm en 100 ans, si on ne change rien"]],
+        [17.2, [["En 2125 : ", D.INK], [f0(FIN.C) + " ppm", D.RED]], ["+ " + f0(FIN.C - CD) + " ppm si les puits tiennent : en vrai, ce serait plus"]],
         [20.5, "Et si on brûle moins de charbon ?", ["10 → 4,5 GtC par an ; la déforestation ne change pas", "10 → 4,5 GtC par an"]],
         [22, [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", D.GREEN]], ["les puits reprennent à peu près tout ce qui est émis", "émis ≈ repris"]],
-        [25.6, [["Stable : " + f0(FI2.C) + " ppm en 2125", D.GREEN]], ["5,5 émis, 5,5 repris : l'air ne se remplit plus", "5,5 émis, 5,5 repris par an"]]]); }
+        [25.6, [["Moitié moins : " + f0(FI2.C) + " ppm (modèle)", D.GREEN]], ["en vrai, les puits faiblissent : il faut viser le zéro net", "en vrai, il faut viser le zéro net"]]]); }
     /* ---- gestes ---- */
     function vise(p){ var i, a, n = coupes(); if (Math.hypot(p.x - G.xc, p.y - G.yh) < 22) return {k: "ef"}; if (G.pt && Math.hypot(p.x - G.pt[0], p.y - G.pt[1]) < 24 || G.gr && p.x > G.gr.L - 4 && p.x < G.gr.R + 6 && p.y > G.gr.T - 6 && p.y < G.gr.B + 4) return {k: "an"};
       for (i = 0; i < Math.round(st.p.rf / 0.5); i++) if (Math.abs(p.x - G.jeu[i][0]) < 11 && p.y > GY - 34 && p.y < GY + 8) return {k: "jeu"};
@@ -533,9 +533,9 @@ SFA.sim({
       var deb = on && t < 8.6, bi = bilan(m, st.p), rep = bi.rep, dif = bi.dif; ro.set(0, f0(m.C) + " ppm"); ro.set(1, deb ? "?" : f1(rep) + " GtC/an"); ro.set(2, deb ? "?" : (dif > 0.04 ? "+ " : dif < -0.04 ? "− " : "") + f1(Math.abs(dif)) + " GtC/an"); ro.set(3, on && t < 17.2 || on && t >= 20.5 && t < 25.6 ? "?" : f0(m.eq) + " ppm");
       var base = " Dessin : dans l'air, une molécule = 20 GtC (milliards de tonnes de carbone), cerclée d'orange si son carbone vient de la combustion. Ailleurs, les atomes ne sont pas à l'échelle, et les échanges naturels (équilibrés) sont en réalité bien plus grands.";
       if (deb) nt("Boule noire : un atome de carbone ; avec deux boules rouges (oxygène), c'est une molécule de " + CO2 + "." + base);
-      else if (on && t >= 11.4 && t < 20.5) nt("Plus il y a de " + CO2 + " dans l'air, plus les puits en reprennent : l'écart se réduit, mais l'air continue de se remplir. L'équilibre ne viendrait qu'à 560 ppm environ, bien après 2125." + base, "warn");
+      else if (on && t >= 11.4 && t < 20.5) nt("Plus il y a de " + CO2 + " dans l'air, plus les puits en reprennent : l'écart se réduit, mais l'air continue de se remplir. Dans ce modèle, l'équilibre viendrait vers 560 ppm ; en réalité, les puits s'affaiblissent et le " + CO2 + " monterait davantage." + base, "warn");
       else if (on && t < 20.5) nt("En 2025 : 10 (combustion) + 1 (déforestation) = 11 GtC émis ; les puits en reprennent 5,7 ; il en reste 5,3, soit 5,3 / 2,12 ≈ 2,5 ppm de plus par an." + base);
-      else if (on) nt("Avec 4,5 + 1 = 5,5 GtC par an, les émissions tombent au niveau de ce que les puits reprennent (5,7 GtC en 2025)." + base, "ok");
+      else if (on) nt("Avec 4,5 + 1 = 5,5 GtC par an, les émissions tombent au niveau de ce que les puits reprennent (5,7 GtC en 2025). Mais les puits s'affaiblissent ensuite : pour une stabilité durable, il faut presque zéro émission nette (neutralité carbone)." + base, "ok");
       else if (m.lim) nt("Les puits et le reboisement ont repris plus que les émissions : le modèle s'arrête à 280 ppm, le niveau d'avant l'ère industrielle." + base, "ok");
       else if (dif > 0.35) nt("En " + an + ", l'air gagne " + f1(dif) + " GtC par an, soit " + f1(dif / PPM) + " ppm. Pour stopper la hausse, il faudrait que les émissions tombent au niveau de ce que les puits reprennent." + base, "warn");
       else if (dif < -0.35) nt("En " + an + ", on reprend plus de carbone qu'on n'en émet : le " + CO2 + " de l'air diminue." + base, "ok");
@@ -699,7 +699,7 @@ SFA.sim({
     function render(){ var ctx = c.ctx, W = V.begin(); geo(W); if (!st.hs.length && !st.ls.length) peuple(); var e = etat(st.T), on = demo.on, t = demo.t, R = st.res; foret(ctx, W); graphe(ctx, W);
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); } else D.head(ctx, W, [[n1(e[0]) + " lièvres", CH], [" · ", D.INK], [n1(e[1]) + " lynx", CL]], phase(e)); V.end();
       var m1 = on && t < 16 || on && t >= 18.2 && t < 23.4, A = on && !st.ph2 ? st.A : R; ro.set(0, m1 ? "?" : f2(A.hs)); ro.set(1, m1 ? "?" : f2(A.ls)); ro.set(2, on && (t < 7.05 || t >= 18.2) ? "?" : A.ret == null ? "—" : f1(A.ret) + (+A.ret.toFixed(1) >= 2 ? " ans" : " an")); ro.set(3, on && (t < 13.6 || t >= 18.2) ? "?" : A.per == null ? "—" : f1(A.per) + " ans");
-      var u = " Modèle simplifié, effectifs en unités d'exemple ; le dessin ne montre que la variation : une naissance (anneau vert) quand l'effectif monte, une disparition quand il baisse.";
+      var u = " Modèle simplifié, effectifs en unités d'exemple (en vrai, il y a des centaines de lièvres pour un lynx) ; le dessin ne montre que la variation : une naissance (anneau vert) quand l'effectif monte, une disparition quand il baisse.";
       if (on && t < 16) nt("Chaque lièvre dessiné en compte 2, chaque lynx aussi." + u); else if (on && t < 18.2) nt("Moyennes sur un cycle entier : lièvres = m / a = 0,8 / 0,02 = 40 ; lynx = r / a = 0,55 / 0,02 = 27,5." + u, "ok"); else if (on && t < 23.4) nt("L'efficacité de la chasse passe de 0,02 à 0,04. À ton avis, y aura-t-il plus de lynx, ou moins ?" + u); else if (on) nt("Lièvres = 0,8 / 0,04 = 20 ; lynx = 0,55 / 0,04 = 13,75 : des chasseurs plus efficaces épuisent leurs proies, et il y a moins de prédateurs." + u, "ok");
       else if (R.mort) nt("La nourriture des lièvres est trop limitée pour faire vivre des lynx (il en faudrait m / a = " + f2(st.p.m / st.p.a) + " pour les nourrir, le plafond est à 100) : les prédateurs disparaissent." + u, "warn");
       else if (st.p.lim) nt("Avec une nourriture limitée, les oscillations s'amortissent : les effectifs tendent vers " + f2(R.hs) + " lièvres (m / a) et " + f2(R.ls) + " lynx. Le retard et la durée sont ceux du premier cycle." + u, "ok");

@@ -428,48 +428,128 @@ SFA.sim({
 })();
 /* </v8 b6-c10-azote> */
 
+/* <v8 b6-c10-climat> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : la lumière du Soleil chauffe le sol, le sol émet de l'infrarouge, le CO2 en absorbe et en renvoie une part ; les émissions ajoutent des molécules et le thermomètre monte de 2025 à 2100.
+   Modèle : ppm = 425 + 0,45 × émissions cumulées (GtC) / 2,12 ; réchauffement = 1,3 + s × (ppm − 425) / 100, avec s = 0,8 °C pour 100 ppm (soit ≈ 0,45 °C pour 1 000 Gt de CO2, GIEC 2021) */
+var A0 = 2025, A1 = 2100, P0 = 425, T0 = 1.3, E0 = 10;
+function emis(sc, a){ var t = a - A0; return sc === "a" ? E0 : sc === "b" ? E0 * Math.pow(1.01, t) : sc === "c" ? E0 * Math.pow(0.97, t) : Math.max(0, E0 * (1 - t / (sc === "d" ? 25 : 50))); }
+function cumul(sc, a){ var t = a - A0, n; if (sc === "a") return E0 * t; if (sc === "b" || sc === "c"){ n = sc === "b" ? 1.01 : 0.97; return E0 * (Math.pow(n, t) - 1) / Math.log(n); } n = sc === "d" ? 25 : 50; t = Math.min(t, n); return E0 * (t - t * t / (2 * n)); }
+function ppm(sc, a, f){ return P0 + f * cumul(sc, a) / 2.12; }
+function dT(sc, a, f, s){ return T0 + s * (ppm(sc, a, f) - P0) / 100; }
+function halton(i, b){ var f = 1, v = 0; while (i > 0){ f /= b; v += f * (i % b); i = Math.floor(i / b); } return v; }   /* suite bien répartie */
+function rnd(i){ var s = Math.sin(i * 91.7 + 4.3) * 24634.6345; return s - Math.floor(s); }
+var SC = {a: ["Émissions constantes", "constantes", D.RED], b: ["Hausse de 1 % par an", "+ 1 % par an", "#8f1d3f"], c: ["Baisse de 3 % par an", "− 3 % par an", D.ORANGE], d: ["Zéro émission en 2050", "zéro en 2050", D.GREEN], e: ["Zéro émission en 2075", "zéro en 2075", D.BLUE]};
 SFA.sim({
   id: "b6-c10-climat", ch: "c10", tag: "Quantitatif",
-  titre: "Émissions de CO₂ et réchauffement : un modèle simplifié",
-  resume: "À partir des émissions annuelles, on suit le CO₂ atmosphérique et la température sur un siècle.",
-  but: "Choisis un scénario d'évolution des émissions (point de départ : 10 milliards de tonnes de carbone par an en 2025, CO₂ à 425 ppm, +1,3 °C), la part du CO₂ qui reste dans l'atmosphère et la sensibilité du climat. Lis le CO₂, la température et l'année du dépassement de +2 °C.",
-  aRetenir: "Le CO₂ est un gaz à effet de serre : il retient une partie du rayonnement infrarouge émis par la Terre. Tant que les émissions dépassent ce que l'océan et la végétation absorbent, sa concentration augmente. Seule une forte baisse des émissions stabilise la concentration ; l'inertie thermique des océans retarde la réponse de la température.",
-  piege: "Modèle volontairement très simplifié (une seule boîte atmosphère, une boîte océan, part retenue constante, pas d'aérosols ni de rétroactions) : ses résultats sont des ordres de grandeur, pas des prévisions. La température ne baisse pas quand les émissions diminuent, seulement quand le CO₂ lui-même baisse : stabiliser les émissions ne stabilise pas le CO₂.",
+  titre: "Effet de serre : du CO₂ en plus, des degrés en plus",
+  resume: "Le CO₂ renvoie vers le sol une part de l'infrarouge : à émissions constantes, la Terre gagne environ 2,6 °C en 2100 ; à zéro émission en 2050, elle s'arrête vers 1,5 °C.",
+  but: "La lumière du Soleil (jaune) chauffe le sol, le sol émet de l'infrarouge (rouge) et les molécules de CO₂ en renvoient une part vers le bas. Choisis un scénario d'émissions, puis glisse l'année sur le graphique, de 2025 à 2100 : le CO₂ s'accumule, le thermomètre monte.",
+  aRetenir: "Le CO₂ est un gaz à effet de serre : il absorbe une partie du rayonnement infrarouge émis par la Terre et en renvoie vers le sol. Tant que les émissions dépassent ce que l'océan et la végétation absorbent, sa concentration augmente et la température aussi. Le réchauffement est à peu près proportionnel au total de CO₂ émis : il ne s'arrête que si les émissions nettes tombent à zéro.",
+  piege: "Stabiliser les émissions ne stabilise pas la température : on continue d'ajouter du CO₂. Et passer à zéro émission arrête la hausse, sans refroidir la Terre. L'effet de serre naturel est indispensable (sans lui, environ −18 °C en moyenne) : c'est son renforcement qui réchauffe le climat. Modèle très simplifié : ordres de grandeur, pas des prévisions.",
   build: function(k, S){
-    var c = k.canvas(440), P = S.draw.palette;
-    var sc = k.select("Scénario d'émissions", [["a", "Émissions constantes"], ["b", "Hausse de 1 % par an"], ["c", "Baisse de 3 % par an"], ["d", "Baisse linéaire jusqu'à zéro en 2050"], ["e", "Baisse linéaire jusqu'à zéro en 2075"]], "a");
-    var af = k.slider("Part du CO₂ émis qui reste dans l'atmosphère", 0.3, 0.6, 0.05, 0.45, "");
-    var lam = k.slider("Sensibilité du climat (K par W/m²)", 0.5, 1.2, 0.1, 0.8, "");
-    var ro = k.readouts(["CO₂ en 2100", "Température en 2100 (au-dessus de l'ère préindustrielle)", "Année du dépassement de +2 °C"]);
-    var note = k.note("", "");
-    function run(){
-      var C = 425, T = 1.3, E0 = 10, out = [], y;
-      for (y = 2025; y <= 2125; y++){
-        out.push([y, C, T]);
-        var t = y - 2025, E = sc.value === "a" ? E0 : sc.value === "b" ? E0 * Math.pow(1.01, t) : sc.value === "c" ? E0 * Math.pow(0.97, t) : sc.value === "d" ? Math.max(0, E0 * (1 - t / 25)) : Math.max(0, E0 * (1 - t / 50));
-        C += af.value * E / 2.12;
-        var Teq = lam.value * 5.35 * Math.log(C / 280); T += (Teq - T) / 30;
-      }
-      return out;
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 27, st = {T: 0, an: A1, d: 1.3, drag: false};
+    var sc = k.select("Scénario d'émissions", [["a", "Émissions constantes (10 Gt de carbone par an)"], ["b", "Hausse de 1 % par an"], ["c", "Baisse de 3 % par an"], ["d", "Baisse régulière jusqu'à zéro en 2050"], ["e", "Baisse régulière jusqu'à zéro en 2075"]], "a", function(){ var d = demo.on; stop(); if (d) an.set(A1); });
+    var an = k.slider("Année", A0, A1, 1, A1, "", stop);
+    var af = k.slider("Part du CO₂ émis qui reste dans l'air", 0.3, 0.6, 0.05, 0.45, "", stop);
+    var se = k.slider("Réchauffement pour 100 ppm de CO₂ en plus", 0.5, 1.1, 0.1, 0.8, "°C", stop);
+    var demo = D.demo(k, start), ro = k.readouts(["CO₂ dans l'air", "Réchauffement depuis 1850-1900", "Dépassement de + 2 °C"]), nt = D.note(k);
+    function stop(){ if (demo.on) an.set(Math.round(st.an)); demo.stop(); }
+    function start(){ af.set(0.45); se.set(0.8); st.d = 1.3; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function yr(t){ return t < 14.6 ? D.lerp(A0, A1, D.ease(D.u(t, 6.4, 10.6))) : D.lerp(A0, A1, D.ease(D.u(t, 16.6, 20.4))); }
+    function drive(t){ var s = t < 14.6 ? "a" : "d"; if (sc.value !== s) sc.set(s); st.an = yr(t); an.set(Math.round(st.an)); st.d = dT(s, st.an, 0.45, 0.8); }
+    function titre(t){ return D.titre(t, [[0, "D'ici 2100, combien de degrés ?", ["si on garde les émissions de CO₂ d'aujourd'hui", "avec les émissions d'aujourd'hui"]],
+      [1.6, [["La lumière chauffe le sol", "#b07400"]], ["elle traverse l'atmosphère presque sans être absorbée par le CO₂", "elle traverse le CO₂ sans être absorbée"]],
+      [3.9, [["Le CO₂ renvoie l'infrarouge", D.RED]], ["le sol émet de l'infrarouge : une part est absorbée, puis renvoyée", "absorbé, puis renvoyé en partie vers le sol"]],
+      [6.4, "On émet : le CO₂ s'accumule", ["45 % du CO₂ émis reste dans l'air, le reste va à l'océan et aux plantes", "45 % du CO₂ émis reste dans l'air"]],
+      [10.6, [["+ 2,6 °C en 2100", D.RED]], ["425 → 584 ppm de CO₂ : les émissions sont constantes, pas le climat", "425 → 584 ppm de CO₂"]],
+      [14.6, "Et si on arrive à zéro en 2050 ?", ["les émissions baissent chaque année, de la même quantité", "les émissions baissent chaque année"]],
+      [20.4, [["+ 1,5 °C : la hausse s'arrête", D.GREEN]], ["plus rien n'est ajouté après 2050, mais la Terre ne refroidit pas", "elle s'arrête, sans refroidir"]],
+      [23.8, [["Écart en 2100 : 1,1 °C", D.INK]], ["c'est le total de CO₂ émis qui fait la température", "c'est le total émis qui compte"]]]); }
+    /* ---- gestes : l'année se glisse sur le graphique ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, z = A && p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 20; if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : "default"; return; }
+      if (type === "down" && z){ stop(); st.drag = true; st.touch = true; } if (type === "up"){ st.drag = false; return; } if (st.drag){ an.set(D.clamp(Math.round(A.ix(p.x)), A0, A1)); k.redraw(); } });
+    /* ---- dessins ---- */
+    function co2(ctx, x, y, a, s, neuf, exc, dk){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); var vib = exc * Math.sin(st.T * 26) * 2.4, i;
+      if (exc > 0.02) D.disc(ctx, 0, 0, 17 * s, "rgba(226,70,50," + (0.26 * exc).toFixed(3) + ")"); else if (neuf) D.disc(ctx, 0, 0, 14.5 * s, dk ? "rgba(255,180,70,.42)" : "rgba(240,150,30,.42)");
+      ctx.strokeStyle = dk ? "#c9d4e6" : "#5b6a80"; ctx.lineWidth = 1.3; [-1.7, 1.7].forEach(function(q){ ctx.beginPath(); ctx.moveTo(-9 * s, q + vib); ctx.lineTo(0, q - vib); ctx.lineTo(9 * s, q + vib); ctx.stroke(); });
+      [[-9.4, vib, 4.9, "#d8443a"], [9.4, vib, 4.9, "#d8443a"], [0, -vib, 5.3, dk ? "#8793a8" : "#3d4757"]].forEach(function(q){ D.disc(ctx, q[0] * s, q[1], q[2] * s, q[3]); D.disc(ctx, q[0] * s - q[2] * s * 0.3, q[1] - q[2] * s * 0.34, q[2] * s * 0.3, "rgba(255,255,255,.5)"); }); ctx.restore(); }
+    /* train d'onde de P à Q, tête à la fraction u ; lam longueur d'onde */
+    function onde(ctx, x0, y0, x1, y1, u, L, lam, amp, col, w, al){ var d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d, h = u * (d + L), i, n = 26, on = false; if (u <= 0 || u >= 1) return; ctx.save(); ctx.globalAlpha *= al; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); var lx = 0, ly = 0;
+      for (i = 0; i <= n; i++){ var s = h - L + L * i / n; if (s < 0 || s > d) continue; var e = Math.sin(Math.PI * i / n), a = amp * e * Math.sin(s / lam * 6.2832); lx = x0 + ux * s - uy * a; ly = y0 + uy * s + ux * a; if (on) ctx.lineTo(lx, ly); else { ctx.moveTo(lx, ly); on = true; } } ctx.stroke();
+      if (h < d){ var a = Math.atan2(uy, ux); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0 + ux * (h + 9), y0 + uy * (h + 9)); ctx.lineTo(x0 + ux * h - 6 * uy, y0 + uy * h + 6 * ux); ctx.lineTo(x0 + ux * h + 6 * uy, y0 + uy * h - 6 * ux); ctx.closePath(); ctx.fill(); } ctx.restore(); }
+    function arbre(ctx, x, y, s, dk){ ctx.fillStyle = dk ? "#7a5b3c" : "#7d5a38"; ctx.fillRect(x - 1.8 * s, y - 13 * s, 3.6 * s, 13 * s); [[0, -26, 11], [-7, -19, 8.5], [7, -19, 8.5]].forEach(function(q, i){ D.disc(ctx, x + q[0] * s, y + q[1] * s, q[2] * s, ["#4f9a57", "#3f8549", "#5aa862"][i]); }); D.disc(ctx, x - 3 * s, y - 30 * s, 4 * s, "rgba(255,255,255,.16)"); }
+    function usine(ctx, x, y, s, dk, em, T){ var g = dk ? ["#7f8da6", "#5c6a83"] : ["#a9b4c4", "#7c899d"], i; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      [[8, 50], [24, 42]].forEach(function(q, j){ ctx.fillStyle = D.lin(ctx, q[0], 0, q[0] + 10, 0, [[0, g[1]], [0.4, g[0]], [1, g[1]]]); ctx.beginPath(); ctx.moveTo(q[0] + 1.5, -q[1]); ctx.lineTo(q[0] + 8.5, -q[1]); ctx.lineTo(q[0] + 10, 0); ctx.lineTo(q[0], 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#c8574c"; ctx.fillRect(q[0] + 1.2, -q[1] + 5, 7.6, 4);
+        for (i = 0; i < 6; i++){ var u = (T * 0.22 + i / 6 + j * 0.08) % 1; D.disc(ctx, q[0] + 5 + u * 15 + Math.sin(u * 9 + j) * 2, -q[1] - 3 - u * 30, 3 + u * 8, "rgba(" + (dk ? "190,200,215," : "110,120,135,") + (0.42 * em * (1 - u)).toFixed(3) + ")"); } });
+      ctx.fillStyle = D.lin(ctx, 0, -24, 0, 0, [[0, g[0]], [1, g[1]]]); ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(36, -24); ctx.lineTo(48, -31); ctx.lineTo(48, -24); ctx.lineTo(60, -31); ctx.lineTo(60, -24); ctx.lineTo(72, -31); ctx.lineTo(72, 0); ctx.closePath(); ctx.fill(); for (i = 0; i < 3; i++){ ctx.fillStyle = dk ? "#ffd98a" : "#e9f1fa"; ctx.fillRect(40.5 + i * 11, -16, 6, 7); } ctx.restore(); }
+    function thermo(ctx, x, y0, y1, v, dk, lab){ var Y = function(q){ return D.lerp(y1, y0, q / 5); }, i, cR = dk ? "#ff7a66" : "#d23b2e"; D.raw(ctx, function(){
+        D.rr(ctx, x - 8, y0 - 12, 16, y1 - y0 + 26, 8); ctx.fillStyle = dk ? "#0f1b2f" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? "#8ea3c4" : "#8a99ae"; ctx.lineWidth = 1.6; ctx.stroke(); D.disc(ctx, x, y1 + 18, 13, dk ? "#0f1b2f" : "#ffffff"); ctx.beginPath(); ctx.arc(x, y1 + 18, 13, 0, 6.2832); ctx.stroke();
+        D.rr(ctx, x - 6.6, y1, 13.2, 14, 2); ctx.fillStyle = dk ? "#0f1b2f" : "#ffffff"; ctx.fill(); ctx.fillStyle = D.lin(ctx, x - 4.5, 0, x + 4.5, 0, [[0, D.shade(cR, -0.12)], [0.4, D.shade(cR, 0.35)], [1, D.shade(cR, -0.2)]]); D.rr(ctx, x - 4.5, Y(v), 9, y1 + 16 - Y(v), 4); ctx.fill(); D.disc(ctx, x, y1 + 18, 9.6, cR); D.disc(ctx, x - 3, y1 + 15, 2.8, "rgba(255,255,255,.55)");
+        for (i = 0; i <= 10; i++) D.line(ctx, [[x + 9, Y(i / 2)], [x + (i % 2 ? 12 : 15), Y(i / 2)]], dk ? "#9fb2d0" : "#5f6b7a", 1.3); });
+      for (i = 0; i <= 5; i++) D.T(ctx, (i ? "+ " : "") + i, x + 19, Y(i), {s: 12.4, w: 700, a: "left", c: D.MUT}); return Y; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, T = st.T, s = sc.value, f = af.value, se1 = se.value, a = on ? st.an : an.value, P = ppm(s, a, f), dt = dT(s, a, f, se1), i, j;
+      var su = null; for (i = A0; i <= A1; i++) if (dT(s, i, f, se1) >= 2){ su = i; break; }
+      var cach = on && (t < 10.6 || t >= 14.6 && t < 20.4), avant = on && t < 6.4;   /* la démo ne donne pas la réponse avant l'image */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); } else D.head(ctx, W, [["+ " + D.fx(dt, 1) + " °C", SC[s][2]], [" en " + a, D.INK]], [SC[s][0].toLowerCase().replace("zéro émission", "zéro émission") + " : " + D.fx(P, 0) + " ppm de CO₂" + (a === A1 ? "" : " cette année-là"), D.fx(P, 0) + " ppm de CO₂ dans l'air"]);
+      /* ---- scène ---- */
+      var y0 = 90, y1 = 402, xt = W - (mob ? 56 : 66), xR = xt - 22, gy = 344, ya = y0 + 54, yb = y0 + 150, sm = mob ? 0.86 : 1; D.card(ctx, 10, y0, W - 20, y1 - y0); ctx.save(); D.rr(ctx, 10, y0, W - 20, y1 - y0, 12); ctx.clip(); var sol = function(x){ return gy + 20 * Math.pow((x - W / 2) / 300, 2); };
+      D.raw(ctx, function(){
+        ctx.fillStyle = D.lin(ctx, 0, y0, 0, gy, dk ? [[0, "#0c1628"], [0.4, "#152a49"], [1, "#2a4b70"]] : [[0, "#b9d3ee"], [0.3, "#d8e8f7"], [1, "#f6fafd"]]); ctx.fillRect(10, y0, W - 20, y1 - y0);
+        /* couche où sont dessinées les molécules */
+        ctx.fillStyle = D.lin(ctx, 0, ya - 26, 0, yb + 28, [[0, "rgba(120,160,210,0)"], [0.5, dk ? "rgba(120,160,215,.16)" : "rgba(90,140,200,.15)"], [1, "rgba(120,160,210,0)"]]); ctx.fillRect(10, ya - 26, W - 20, yb - ya + 54);
+        /* Soleil */
+        var xs = 10, ys = y0 + 2; D.disc(ctx, xs, ys, 74, D.rad(ctx, xs, ys, 20, 74, [[0, "rgba(255,205,80,.75)"], [1, "rgba(255,205,80,0)"]])); D.disc(ctx, xs, ys, 40, D.rad(ctx, xs, ys, 4, 40, [[0, "#fff3c0"], [0.6, "#ffd24d"], [1, "#f2a71b"]]));
+        /* sol, océan */
+        ctx.beginPath(); for (i = 0; i <= 40; i++){ var gx = 10 + i / 40 * (W - 20); if (i) ctx.lineTo(gx, sol(gx)); else ctx.moveTo(gx, sol(gx)); } ctx.lineTo(W - 10, y1); ctx.lineTo(10, y1); ctx.closePath(); var ch = D.clamp((st.d - 1.3) / 2.4, 0, 1); ctx.fillStyle = D.lin(ctx, 0, gy, 0, y1, dk ? [[0, D.mix("#4c7a4a", "#8a5a36", ch)], [1, "#3a2c20"]] : [[0, D.mix("#8fbf72", "#d9a45c", ch)], [1, "#a57f55"]]); ctx.fill();
+        var xo = xR - (mob ? 74 : 124); ctx.beginPath(); ctx.moveTo(xo, sol(xo) + 0.5); for (i = 0; i <= 14; i++){ var ox = xo + i / 14 * (W - 10 - xo); ctx.lineTo(ox, sol(ox) + 2 + Math.sin(ox * 0.16 + T * 1.8) * 1.2); } ctx.lineTo(W - 10, y1); ctx.lineTo(xo + 40, y1); ctx.quadraticCurveTo(xo + 24, sol(xo) + 14, xo, sol(xo) + 0.5); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, gy, 0, y1, dk ? [[0, "#3d86bd"], [1, "#1b4a74"]] : [[0, "#6fb3df"], [1, "#2f78b0"]]); ctx.fill();
+        var em = emis(s, a) / E0, xu = mob ? 20 : 30; usine(ctx, xu, sol(xu + 30) + 2, mob ? 0.8 : 1, dk, Math.min(1.5, em), T); var xa = xu + (mob ? 72 : 96); for (i = 0; i < (mob ? 3 : 5); i++){ var ax = xa + i * (mob ? 15 : 19); if (ax < xo - 8) arbre(ctx, ax, sol(ax) + 3 + (i % 2) * 3, (mob ? 0.74 : 0.95) * (0.88 + 0.2 * rnd(i)), dk); }
+        /* molécules de CO2 : une pour 20 ppm ; celles ajoutées depuis 2025 ont un halo */
+        var nm = P / 20, M = [], x0 = mob ? 34 : 60, wx = xR - 16 - x0;
+        for (i = 0; i < Math.min(38, Math.round(nm)); i++){ var qx = halton(i + 1, 2), qy = halton(i + 1, 3); M.push([x0 + qx * wx + Math.sin(T * 0.5 + i) * 3, ya + 6 + (qx < 0.16 && qy < 0.25 ? 0.25 : qy) * (yb - ya + 8) + Math.cos(T * 0.6 + i * 1.7) * 3, rnd(i + 33) * 3 + T * 0.12 * (i % 2 ? 1 : -1), 0]); }
+        /* lumière du Soleil : traverse */
+        var vS = on ? D.u(t, 1, 2) : 1, vI = on ? D.u(t, 3.4, 4.2) : 1, cS = dk ? "#ffd45c" : "#e3a008", cI = dk ? "#ff7d68" : "#d8392b", nS = mob ? 4 : 5;
+        for (i = 0; i < nS; i++){ var xg = D.lerp(mob ? 76 : 120, xR - 20, (i + 0.4) / nS), us = (T / 3.2 + i * 0.37) % 1; onde(ctx, 34 + i * 7, y0 + 22 + (nS - i) * 3, xg, sol(xg) - 2, us, 74, 11, 4.4, cS, 3, vS); if (us > 0.86 && vS) D.disc(ctx, xg, sol(xg) - 1, 11, "rgba(255,190,60," + (0.5 * vS * (1 - Math.abs(us - 0.93) / 0.07)).toFixed(3) + ")"); }
+        /* infrarouge : le sol émet ; la part arrêtée par le CO2 croît avec sa concentration (proportions schématiques) */
+        var part = D.clamp(0.5 + (P - 425) / 425, 0.5, 1), nI = 8, sens = 0; for (i = 0; i < nI; i++){ var ti = T / 3.4 + i / nI, cyc = Math.floor(ti), u = ti - cyc, xi = D.lerp(mob ? 50 : 84, xR - 14, ((i * 0.618 + cyc * 0.29) % 1)), pris = rnd(cyc * 13 + i * 7) < part, m = null, bd = 1e9; if (pris) M.forEach(function(q){ var d = Math.abs(q[0] - xi) + (q[1] < ya ? 60 : 0); if (d < bd && q[3] < 0.3){ bd = d; m = q; } });
+          if (!m){ onde(ctx, xi, sol(xi) - 3, xi + (i % 2 ? 14 : -10), y0 - 40, u, 72, 21, 6, cI, 3, vI); continue; }
+          if (u < 0.46) onde(ctx, xi, sol(xi) - 3, m[0], m[1] + 6, u / 0.46, 72, 21, 6, cI, 3, vI); else { m[3] = Math.max(m[3], vI * Math.min(1, (u - 0.4) * 12) * (1 - D.u(u, 0.56, 0.68))); if (u > 0.54){ var bas = rnd(cyc * 5 + i * 3) < 0.62, xe = m[0] + (rnd(cyc + i) - 0.5) * 60; xe = D.clamp(xe, 40, xR - 12); if (bas) onde(ctx, m[0], m[1] + 8, xe, sol(xe) - 3, D.u(u, 0.54, 1), 72, 21, 6, cI, 3, vI); else onde(ctx, m[0], m[1] - 8, xe, y0 - 40, D.u(u, 0.54, 1), 72, 21, 6, cI, 3, vI); } } }
+        for (i = 0; i < M.length; i++) co2(ctx, M[i][0], M[i][1], M[i][2], sm, i >= 21, M[i][3], dk);
+      });
+      ctx.restore();
+      /* ---- thermomètre et étiquettes ---- */
+      D.raw(ctx, function(){ D.rr(ctx, xt - 20, y0 + 10, W - 18 - xt + 20, 254, 10); ctx.fillStyle = dk ? "rgba(15,26,45,.72)" : "rgba(255,255,255,.8)"; ctx.fill(); });
+      D.T(ctx, "°C en plus", (xt - 20 + W - 18) / 2, y0 + 24, {s: 12.4, w: 800, c: D.MUT}); var yv = thermo(ctx, xt - 4, y0 + 52, y0 + 226, D.clamp(st.d, 0, 5), dk)(D.clamp(st.d, 0, 5));
+      D.tag(ctx, String(Math.round(a)), xR - 6, y0 + 22, {s: 17, a: "right", c: D.INK}); var tc = (on && t < 6.4 ? "425 ppm de CO₂" : D.fx(P, 0) + " ppm de CO₂"); D.tag(ctx, tc, xR - 6 - D.tagW(ctx, String(Math.round(a)), 17) - 6, y0 + 22, {s: 14, a: "right", c: D.INK});
+      D.raw(ctx, function(){ D.rr(ctx, 16, y1 - 40, W - 32, 34, 8); ctx.fillStyle = dk ? "rgba(15,26,45,.8)" : "rgba(255,255,255,.86)"; ctx.fill(); });
+      D.seg(ctx, mob ? [["lumière du Soleil", "#b07400"], ["  ·  ", D.MUT], ["infrarouge", D.RED]] : [["lumière du Soleil", "#b07400"], ["  ·  ", D.MUT], ["infrarouge émis par le sol", D.RED]], 24, y1 - 31, 13, "left");
+      D.fit(ctx, ["une molécule dessinée = 20 ppm de CO₂ ; halo orange : ajoutée depuis 2025", "1 molécule = 20 ppm ; halo orange : ajoutée depuis 2025", "1 molécule = 20 ppm ; en orange : ajoutée"], 24, y1 - 15, W - 48, {s: 12.4, w: 700, a: "left", c: D.INK});
+      /* ---- graphique ---- */
+      var yc = 410, hc = 200, fin = Math.max(3, Math.ceil(dT(s, A1, f, se1) + 0.15)), pas = 1, yt = [], gx = D.lerp(A0, A1, 0); for (i = 0; i <= fin; i += pas) yt.push([i, i ? "+ " + i : "0"]); D.card(ctx, 10, yc, W - 20, hc);
+      D.fit(ctx, ["réchauffement depuis 1850-1900 (°C)", "réchauffement (°C)"], 22, yc + 18, W - (mob ? 160 : 190), {s: 13.5, w: 800, a: "left"}); D.T(ctx, SC[s][1], W - 22, yc + 18, {s: 13.5, w: 800, a: "right", c: SC[s][2]});
+      var A = G.A = D.plot(ctx, {L: 50, R: W - 30, T: yc + 40, B: yc + hc - 26, x0: A0, x1: A1, y0: 0, y1: fin, xt: [[2025, "2025"], [2050, "2050"], [2075, "2075"], [2100, "2100"]], yt: yt});
+      [[2, "+ 2 °C"], [1.5, "+ 1,5 °C"]].forEach(function(q, i){ D.line(ctx, [[A.L, A.Y(q[0])], [A.R, A.Y(q[0])]], D.MUT, 1.3, [5, 4]); }); D.T(ctx, mob ? "accord de Paris" : "accord de Paris : 1,5 à 2 °C", A.L + 6, A.Y(2) - 9, {s: 12.4, w: 700, a: "left", c: D.MUT, halo: true});
+      function trace(q, am, col, w, dash, al){ var R = [], z; for (z = A0; z < am; z += 1.5) R.push([A.X(z), A.Y(dT(q, z, f, se1))]); R.push([A.X(am), A.Y(dT(q, am, f, se1))]); ctx.save(); ctx.globalAlpha = al || 1; if (R.length > 1) D.line(ctx, R, col, w, dash); ctx.restore(); return R[R.length - 1]; }
+      if (on && t >= 14.6){ var e1 = trace("a", A1, SC.a[2], 3, null, 0.75); D.dot(ctx, e1[0], e1[1], SC.a[2], 4.5); D.T(ctx, "+ 2,6", e1[0] - 10, e1[1] - 11, {s: 13.5, w: 800, a: "right", c: SC.a[2], halo: true}); }
+      if (!on){ if (s !== "a") trace("a", A1, SC.a[2], 1.8, [4, 4], 0.7); if (s !== "d") trace("d", A1, SC.d[2], 1.8, [4, 4], 0.7); trace(s, A1, SC[s][2], 2, null, 0.4); }
+      var e = trace(s, a, SC[s][2], 3.4), xm = e[0]; D.line(ctx, [[xm, e[1] + 8], [xm, A.B]], SC[s][2], 1.3, [3, 3]); if (!on && !st.touch) D.appel(ctx, xm, e[1], 9, SC[s][2], T); D.dot(ctx, xm, e[1], SC[s][2], 6);
+      if (on && t >= 23.8){ var yA = A.Y(dT("a", A1, f, se1)), yD = A.Y(dT("d", A1, f, se1)), xf = A.X(2094); D.arrow(ctx, xf, (yA + yD) / 2, xf, yA + 7, D.INK, 2, 7); D.arrow(ctx, xf, (yA + yD) / 2, xf, yD - 7, D.INK, 2, 7); D.T(ctx, "1,1 °C", xf - 8, (yA + yD) / 2 + 9, {s: 14, w: 800, a: "right", halo: true}); }
+      if (on && t >= 20.4) D.T(ctx, "+ 1,5", e[0] - 10, e[1] + 15, {s: 13.5, w: 800, a: "right", c: SC.d[2], halo: true}); if (on && t >= 10.6 && t < 14.6) D.T(ctx, "+ 2,6", e[0] - 10, e[1] - 11, {s: 13.5, w: 800, a: "right", c: SC.a[2], halo: true});
+      V.end();
+      ro.set(0, D.fx(P, 0) + " ppm" + (on && !cach || !on ? " en " + Math.round(a) : "")); ro.set(1, cach && !avant ? "?" : (avant ? "+ 1,3 °C en 2025" : "+ " + D.fx(dt, 1) + " °C en " + Math.round(a))); ro.set(2, cach ? "?" : su ? "en " + su : "pas avant 2100");
+      var bas = " Modèle simplifié (ordres de grandeur) ; proportions des rayons schématiques.";
+      if (on) nt("Rayons jaunes : lumière du Soleil. Rayons rouges : infrarouge émis par le sol, absorbé puis renvoyé par les gaz à effet de serre (ici le CO₂)." + bas);
+      else { var c1 = f * cumul(s, a) / 2.12, r = f * emis(s, a) / 2.12; nt((a === A0 ? "En 2025 : 425 ppm et + 1,3 °C, contre 280 ppm avant l'ère industrielle. " : "De 2025 à " + a + ", on émet " + D.fx(cumul(s, a), 0) + " Gt de carbone ; il en reste " + D.fx(f * 100, 0) + " % dans l'air, soit + " + D.fx(c1, 0) + " ppm. ") + (r > 0.005 ? "Cette année-là, le CO₂ monte encore de " + D.fx(r, 1) + " ppm par an." : "Les émissions sont nulles : le CO₂ et la température ne montent plus, mais ne redescendent pas.") + " Pointillés : émissions constantes et zéro en 2050. Pour un scénario intermédiaire, le GIEC (2021) annonce environ + 2,7 °C à la fin du siècle." + bas, dt >= 2 ? "warn" : "ok"); }
     }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, d = run(), i;
-      var cmax = Math.max(700, Math.ceil(Math.max.apply(null, d.map(function(p){ return p[1]; })) / 100) * 100);
-      var ax1 = S.draw.axes(c, {x0: 2025, x1: 2125, y0: 250, y1: cmax, stepX: 25, stepY: 100, t: 14, b: c.H - 190, yl: "CO₂ (ppm)", l: 48});
-      S.draw.line(c, ax1.L, ax1.Y(280), ax1.R, ax1.Y(280), P.green, 1.3, [4, 4]); S.draw.text(c, "280 ppm (préindustriel)", ax1.L + 4, ax1.Y(280) - 8, {size: 12, color: P.green, align: "left"});
-      ctx.strokeStyle = P.acc; ctx.lineWidth = 2.8; ctx.beginPath(); d.forEach(function(p, q){ if (q === 0) ctx.moveTo(ax1.X(p[0]), ax1.Y(p[1])); else ctx.lineTo(ax1.X(p[0]), ax1.Y(p[1])); }); ctx.stroke();
-      var tmax = Math.max(4, Math.ceil(Math.max.apply(null, d.map(function(p){ return p[2]; })) + 0.3));
-      var ax2 = S.draw.axes(c, {x0: 2025, x1: 2125, y0: 0, y1: tmax, stepX: 25, stepY: 1, t: ax1.B + 40, b: 30, xl: "année", yl: "ΔT (°C)", l: 48});
-      [[1.5, "+1,5 °C"], [2, "+2 °C"]].forEach(function(l){ S.draw.line(c, ax2.L, ax2.Y(l[0]), ax2.R, ax2.Y(l[0]), P.red, 1.2, [4, 4]); S.draw.text(c, l[1], ax2.R - 4, ax2.Y(l[0]) - 8, {size: 12, color: P.red, align: "right"}); });
-      ctx.strokeStyle = P.red; ctx.lineWidth = 2.8; ctx.beginPath(); d.forEach(function(p, q){ if (q === 0) ctx.moveTo(ax2.X(p[0]), ax2.Y(p[2])); else ctx.lineTo(ax2.X(p[0]), ax2.Y(p[2])); }); ctx.stroke();
-      var y2100 = d[75], cross = null; for (i = 0; i < d.length; i++) if (d[i][2] >= 2){ cross = d[i][0]; break; }
-      ro.set(0, S.fmt(y2100[1], 0) + " ppm"); ro.set(1, "+" + S.fmt(y2100[2], 1) + " °C"); ro.set(2, cross ? String(cross) : "pas avant 2125");
-      var peak = Math.max.apply(null, d.map(function(p){ return p[1]; })), last = d[d.length - 1][1];
-      var nz = sc.value === "d" ? 2050 : 2075;
-      note.set(sc.value === "a" ? "Même avec des émissions constantes, le CO₂ continue de monter d'environ " + S.fmt(af.value * 10 / 2.12, 1) + " ppm par an : on ajoute du CO₂ plus vite qu'il n'est retiré." : sc.value === "b" ? "Les émissions augmentent de 1 % par an : le CO₂ monte de plus en plus vite et la température suit, avec retard." : sc.value === "c" ? "Les émissions diminuent mais ne sont jamais nulles : le CO₂ continue d'augmenter, de plus en plus lentement." : "Les émissions s'annulent en " + nz + " : la hausse du CO₂ s'arrête alors (" + S.fmt(peak, 0) + " ppm). Dans ce modèle simplifié, sans absorption supplémentaire par l'océan, il ne redescend pas ; la température se stabilise ensuite à un niveau élevé.", "");
-    });
+    start(); k.draw(render);
+    k.loop(function(){ var d = tick(); st.T += d; if (demo.on){ demo.t += d; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else st.d += (dT(sc.value, an.value, af.value, se.value) - st.d) * Math.min(1, d * 6); render(); }).play();
   }
 });
+})();
+/* </v8 b6-c10-climat> */
 
 SFA.sim({
   id: "b6-c10-perturbation", ch: "c10", tag: "Biodiversité",

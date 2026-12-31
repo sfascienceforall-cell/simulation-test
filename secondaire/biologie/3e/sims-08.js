@@ -241,51 +241,145 @@ SFA.sim({
 });
 
 /* ===== 3 · Test à l'iode ===== */
+/* <v8 b3-c08-test-iode> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une seule grande feuille panachée passe d'étape en étape (cache et lumière, eau bouillante, alcool au bain-marie sans flamme, eau iodée) */
+var TF = 26, DEB = [0, 4.2, 6.6, 9.4], FIN = [4.15, 6.5, 9.3, 12], RES = 11.3, H0 = 4;
+/* contour d'une feuille (longueur 1, axe horizontal) ; f : largeur relative, bords légèrement irréguliers */
+function contour(f, a, b, br){ var P = [], i, n = 44, h = function(u){ return 0.27 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.72)), 0.86); }; function v(u, s){ return f * h(u) * (1 + br * (0.55 * Math.sin(u * 23 + s * 2) + 0.45 * Math.sin(u * 41 + s))); }
+  for (i = 0; i <= n; i++){ var u = i / n; P.push([a + (b - a) * u - 0.5, -v(u, 1)]); } for (i = n; i >= 0; i--){ var w = i / n; P.push([a + (b - a) * w - 0.5, v(w, 4)]); } return P; }
+var BORD = contour(1, 0, 1, 0.035), COEUR = contour(0.76, 0.055, 0.9, 0.13);
 SFA.sim({
-  id:"b3-c08-test-iode", ch:"c08", tag:"Expérience virtuelle",
-  titre:"Test à l'iode : où la feuille a-t-elle fabriqué de l'amidon ?",
-  resume:"Feuille éclairée ou dans le noir, bande d'aluminium, bord blanc, sans CO₂ : où l'iode bleuit-il ?",
-  but:"Prépare la plante (obscurité préalable ou non, lumière, masque, CO₂, durée), puis compare la feuille avant et après le test.",
-  aRetenir:"Le glucose fabriqué est stocké sous forme d'amidon, que l'iode colore en bleu-noir. L'amidon n'apparaît que dans les parties vertes éclairées et en présence de CO₂ : lumière, chlorophylle et CO₂ sont nécessaires. Procédure : ébouillanter, décolorer à l'alcool chaud, puis ajouter l'iode.",
-  piege:"Si la plante n'a pas été mise à l'obscurité au préalable, elle contient déjà de l'amidon : le résultat est faussé (même la partie masquée peut bleuir). La coloration brun-jaune de l'iode seul n'est pas « de l'amidon ». (Quantités d'amidon qualitatives.)",
-  build:function(k,S){
-    var c = k.canvas(300);
-    var pr = k.toggle("Plante mise à l'obscurité 48 h avant (sans amidon au départ)", true);
-    var lu = k.seg("Éclairement", [["l","Lumière"],["n","Obscurité"]], "l");
-    var h = k.slider("Durée", 0, 8, 1, 4, "h");
-    var al = k.toggle("Bande d'aluminium au milieu de la feuille", true);
-    var cb = k.toggle("Avec CO₂ (sinon : potasse qui l'absorbe)", true);
-    var pa = k.toggle("Feuille panachée (bord blanc, sans chlorophylle)", true);
-    var ro = k.readouts(["Zone verte éclairée","Zone sous l'aluminium","Bord blanc"]);
-    var nt = k.note("","");
-    function lv(){
-      var S0 = pr.value ? 0 : .55, light = lu.value==="l" && cb.value, gain = light ? Math.min(1,S0+.2*h.value) : Math.max(0,S0-.08*h.value);
-      var mask = Math.max(0,S0-.08*h.value);
-      return {green:(lu.value==="l"&&cb.value)?gain:mask, mask:mask, white:Math.max(0,S0-.08*h.value)};
+  id: "b3-c08-test-iode", ch: "c08", tag: "Expérience virtuelle",
+  titre: "Test à l'iode : où la feuille a-t-elle fabriqué de l'amidon ?",
+  resume: "Une feuille panachée, un cache d'aluminium, quatre étapes : seule la partie verte et éclairée devient bleu-noir.",
+  but: "Glisse le cache d'aluminium sur la feuille, choisis la lumière, la durée et le CO₂ : l'expérience se refait et l'eau iodée montre où il y a de l'amidon. Clique une étape en bas pour la revoir.",
+  aRetenir: "Une partie du glucose fabriqué par la photosynthèse est stockée sous forme d'amidon, que l'eau iodée colore en bleu-noir. L'amidon n'apparaît que dans les parties vertes et éclairées, en présence de CO₂ : lumière, chlorophylle et CO₂ sont nécessaires. Étapes : eau bouillante, alcool chaud au bain-marie pour enlever la chlorophylle, rinçage, eau iodée.",
+  piege: "Si la plante n'a pas été mise à l'obscurité avant, elle contient déjà de l'amidon : même la partie cachée bleuit et on ne peut plus conclure. Le brun-jaune est la couleur de l'eau iodée elle-même : il veut dire « pas d'amidon ». L'alcool est très inflammable : on le chauffe au bain-marie, sur une plaque électrique, jamais avec une flamme. (Quantités d'amidon qualitatives.)",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {et: []}, st = {tau: 0, fin: FIN[0], v: 1, T: 0, m: 0.5, drag: false, aff: null};
+    var pr = k.toggle("Plante mise à l'obscurité 48 h avant (plus d'amidon au départ)", true, refaire), lu = k.seg("Pendant l'expérience", [["l", "Lumière"], ["n", "Obscurité"]], "l", refaire), h = k.slider("Durée", 0, 8, 1, H0, "h", refaire);
+    var al = k.toggle("Cache d'aluminium sur la feuille", true, refaire), cb = k.toggle("Air avec CO₂ (sinon : la potasse l'absorbe)", true, refaire), pa = k.toggle("Feuille panachée (bord blanc, sans chlorophylle)", true, refaire);
+    k.button("Étape suivante", function(){ var e = etape(st.tau); stop(); aller((e + 1) % 4); }, true); var demo = D.demo(k, start);
+    var ro = k.readouts(["Partie verte, hors du cache", "Partie verte, sous le cache", "Bord blanc"]), nt = D.note(k);
+    function etape(t){ return t < DEB[1] ? 0 : t < DEB[2] ? 1 : t < DEB[3] ? 2 : 3; }
+    function stop(){ if (demo.on){ st.tau = Math.min(12, demo.t); st.fin = FIN[etape(st.tau)]; st.v = 1; } demo.stop(); }
+    function aller(i){ st.tau = DEB[i]; st.fin = FIN[i]; st.v = 1; }
+    function refaire(){ stop(); st.tau = 1.6; st.fin = 12; st.v = 1.7; }   /* un réglage changé : l'expérience se rejoue en accéléré, jusqu'au résultat */
+    function start(){ st.m = 0.5; st.drag = false; pr.set(true); lu.set("l"); h.set(H0); al.set(true); cb.set(true); pa.set(true); st.tau = 0; }
+    /* quantité d'amidon (0 à 1), qualitative */
+    function dose(){ var s0 = pr.value ? 0 : 0.55, reste = s0 * (1 - h.value / 48), ph = lu.value === "l" && cb.value; return {v: ph ? Math.min(1, s0 + 0.2 * h.value) : reste, m: reste, b: 0}; }
+    function nom(s){ return s > 0.66 ? "bleu-noir" : s > 0.15 ? "bleu-violet" : "brun-jaune"; }
+    function teinte(s){ return D.mix("#c9963f", "#17133f", D.clamp(s * 1.15, 0, 1)); }
+    function zones(){ var d = dose(), L = [["v", lu.value === "n" ? "verte, à l'obscurité" : !cb.value ? "verte, sans CO₂" : "verte et éclairée", d.v]]; if (al.value) L.push(["m", "sous le cache", d.m]); if (pa.value) L.push(["b", "bord blanc", d.b]); return L; }
+    function titre(t){ return D.titre(t, [[0, "Où se forme l'amidon ?", ["la feuille panachée : bord blanc, centre vert", "bord blanc, centre vert"]],
+        [1.6, "Un cache, puis 4 h de lumière", ["l'aluminium arrête la lumière au milieu", "l'aluminium arrête la lumière"]],
+        [4.2, "Eau bouillante : 1 min", ["les cellules meurent, la feuille s'assouplit", "la feuille s'assouplit"]],
+        [6.6, "Alcool chaud, sans flamme", ["au bain-marie : la chlorophylle quitte la feuille", "la chlorophylle quitte la feuille"]],
+        [9.4, "Eau iodée sur la feuille", ["la feuille décolorée est rincée, puis testée", "la feuille est rincée, puis testée"]],
+        [RES, [["1 zone sur 3 devient bleu-noir", D.BLUE]], ["verte et éclairée : elle contient de l'amidon", "verte et éclairée : de l'amidon"]],
+        [15, [["Sous le cache : pas d'amidon", D.OTX]], ["partie verte, mais sans lumière"]],
+        [18.4, [["Bord blanc : pas d'amidon", D.OTX]], ["partie éclairée, mais sans chlorophylle"]],
+        [21.8, "Il faut lumière et chlorophylle", ["et du CO₂ : enlève-le pour voir", "et du CO₂ : enlève-le pour voir"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), e = etape(demo.on ? demo.t : st.tau), i = -1, sc; G.et.forEach(function(R, j){ if (D.inBox(R, p)) i = j; }); sc = G.cache && e === 0 && al.value && D.inBox(G.cache, p, 12);
+      if (type === "move"){ c.cv.style.cursor = i >= 0 ? "pointer" : sc ? "ew-resize" : "default"; return; }
+      if (type === "down"){ if (i >= 0){ stop(); aller(i); } else if (sc){ stop(); st.drag = true; st.tau = 2.6; st.fin = 2.6; st.off = p.x - G.cache.x; } }
+      if (type === "drag" && st.drag) st.m = D.clamp((p.x - st.off - G.x0) / G.L, 0.24, 0.74);
+      if (type === "up" && st.drag){ st.drag = false; st.fin = 12; st.v = 1.8; } k.redraw(); });
+    /* ---- objets ---- */
+    function trace(ctx, P, x, y, L){ ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(x + q[0] * L, y + q[1] * L); else ctx.moveTo(x + q[0] * L, y + q[1] * L); }); ctx.closePath(); }
+    /* o : chl (chlorophylle restante), g (gouttes [x, y, rayon]), dv (virage au bleu), m, l (cache), om (ombre) */
+    function feuille(ctx, x, y, L, o){ var d = dose(), i, bw = 0.17 * L, mx = x + (st.m - 0.5) * L;
+      function dedans(cb0, cv, cm){ trace(ctx, BORD, x, y, L); ctx.fillStyle = pa.value ? cb0 : cv; ctx.fill(); ctx.save(); trace(ctx, BORD, x, y, L); ctx.clip(); if (pa.value) trace(ctx, COEUR, x, y, L); ctx.clip(); ctx.fillStyle = cv; ctx.fillRect(x - L / 2, y - L / 2, L, L); if (cm && al.value){ var g = ctx.createLinearGradient(mx - bw / 2 - 4, 0, mx + bw / 2 + 4, 0); g.addColorStop(0, D.rgba(cm, 0)); g.addColorStop(8 / (bw + 8), cm); g.addColorStop(1 - 8 / (bw + 8), cm); g.addColorStop(1, D.rgba(cm, 0)); ctx.fillStyle = g; ctx.fillRect(mx - bw / 2 - 4, y - L / 2, bw + 8, L); } ctx.restore(); }
+      D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; var vert = D.mix("#efe3bd", "#3f9a4e", o.chl), pet = D.mix("#e3d6a8", "#6f9a4a", o.chl);
+        ctx.strokeStyle = pet; ctx.lineWidth = L * 0.022; ctx.beginPath(); ctx.moveTo(x - L * 0.49, y); ctx.quadraticCurveTo(x - L * 0.55, y + L * 0.01, x - L * 0.6, y + L * 0.045); ctx.stroke();
+        if (o.om){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.32)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6; trace(ctx, BORD, x, y, L); ctx.fillStyle = "#e8e2c6"; ctx.fill(); ctx.restore(); }
+        dedans(D.mix("#f3ecd2", "#f6f3dd", o.chl), vert, null);
+        if (o.g && o.g.length){ ctx.save(); ctx.beginPath(); o.g.forEach(function(g){ ctx.moveTo(g[0] + g[2], g[1]); ctx.arc(g[0], g[1], g[2], 0, 6.2832); }); ctx.clip(); dedans(teinte(d.b * o.dv), teinte(d.v * o.dv), teinte(d.m * o.dv)); ctx.restore(); }
+        /* volume et nervures */
+        ctx.save(); trace(ctx, BORD, x, y, L); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y - L * 0.27, 0, y + L * 0.27, [[0, "rgba(255,255,255,.26)"], [0.47, "rgba(255,255,255,.04)"], [0.5, "rgba(10,25,15,.13)"], [0.62, "rgba(10,25,15,.02)"], [1, "rgba(10,25,15,.18)"]]); ctx.fillRect(x - L / 2, y - L / 2, L, L);
+        for (i = 0; i < 8; i++){ var u = 0.07 + i * 0.105, xa = x + (u - 0.5) * L, r = L * (0.29 - 0.017 * i); [-1, 1].forEach(function(s){ ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = L * 0.0052; ctx.beginPath(); ctx.moveTo(xa, y); ctx.quadraticCurveTo(xa + r * 0.34, y + s * r * 0.42, xa + r * 0.72, y + s * r * 0.78); ctx.stroke(); ctx.strokeStyle = "rgba(20,40,20,.12)"; ctx.beginPath(); ctx.moveTo(xa + 1.4, y + 1); ctx.quadraticCurveTo(xa + r * 0.34 + 1.4, y + s * r * 0.42 + 1, xa + r * 0.72 + 1.4, y + s * r * 0.78 + 1); ctx.stroke(); }); }
+        ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = L * 0.011; ctx.beginPath(); ctx.moveTo(x - L * 0.49, y); ctx.lineTo(x + L * 0.46, y); ctx.stroke(); ctx.restore();
+        trace(ctx, BORD, x, y, L); ctx.strokeStyle = D.mix("#b8a877", "#8fa878", o.chl); ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore(); }); }
+    function cache(ctx, x, y, L, al2){ var bw = 0.17 * L, mx = x + (st.m - 0.5) * L, hh = L * 0.31, i; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al2; ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 4; ctx.beginPath(); ctx.moveTo(mx - bw / 2, y - hh); for (i = 1; i <= 6; i++) ctx.lineTo(mx - bw / 2 + bw * i / 6, y - hh + (i % 2 ? 2.5 : 0)); for (i = 6; i >= 0; i--) ctx.lineTo(mx - bw / 2 + bw * i / 6, y + hh + (i % 2 ? 2.5 : 0)); ctx.closePath();
+        ctx.fillStyle = D.lin(ctx, mx - bw / 2, y - hh, mx + bw / 2, y + hh, [[0, "#cfd6df"], [0.22, "#f4f7fa"], [0.4, "#b3bdc9"], [0.58, "#e9eef4"], [0.8, "#a6b1bf"], [1, "#d5dce5"]]); ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(90,104,124,.55)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); for (i = 0; i < 6; i++){ var yy = y - hh + 12 + i * (2 * hh - 24) / 5; ctx.moveTo(mx - bw * 0.42, yy); ctx.lineTo(mx + bw * (0.1 + 0.06 * (i % 3)), yy + 6 - 3 * (i % 2)); } ctx.stroke(); ctx.restore(); }); return [mx - bw / 2, y - hh, mx + bw / 2, y + hh]; }
+    function lampe(ctx, x, y, tx, ty, lg, on){ var a = Math.atan2(ty - y, tx - x), nx = -Math.sin(a), ny = Math.cos(a), dk = D.dk(ctx), d = Math.hypot(tx - x, ty - y); D.raw(ctx, function(){ ctx.save();
+        if (on){ ctx.beginPath(); ctx.moveTo(x + nx * 18, y + ny * 18); ctx.lineTo(tx + lg * 0.56, ty - lg * 0.2); ctx.lineTo(tx + lg * 0.4, ty + lg * 0.3); ctx.lineTo(tx - lg * 0.5, ty + lg * 0.26); ctx.lineTo(x - nx * 18, y - ny * 18); ctx.closePath(); ctx.fillStyle = D.rad(ctx, x, y, 10, d + lg * 0.5, [[0, dk ? "rgba(255,220,110,.5)" : "rgba(255,206,70,.62)"], [0.55, dk ? "rgba(255,220,110,.16)" : "rgba(255,214,90,.26)"], [1, "rgba(255,220,110,0)"]]); ctx.fill(); }
+        ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = dk ? "#8494ad" : "#6b7a8f"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-60, 0); ctx.stroke(); D.disc(ctx, 2, 0, 11, on ? "#fff3b8" : "#b8c0cb"); ctx.fillStyle = D.lin(ctx, 0, -21, 0, 21, [[0, "#5f6f86"], [0.35, "#a9b6c8"], [1, "#42506a"]]); ctx.beginPath(); ctx.moveTo(-26, -9); ctx.lineTo(4, -21); ctx.lineTo(4, 21); ctx.lineTo(-26, 9); ctx.closePath(); ctx.fill(); ctx.restore(); }); }
+    function horloge(ctx, x, y, r, hh){ var dk = D.dk(ctx), i; D.raw(ctx, function(){ D.disc(ctx, x, y, r, dk ? "#22334f" : "#ffffff"); ctx.strokeStyle = dk ? "#9fb0c8" : "#33425a"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r - 4, -1.5708, -1.5708 + hh / 12 * 6.2832); ctx.closePath(); ctx.fillStyle = "rgba(224,138,30,.4)"; ctx.fill(); for (i = 0; i < 12; i++) D.disc(ctx, x + Math.sin(i * 0.5236) * (r - 5), y - Math.cos(i * 0.5236) * (r - 5), i % 3 ? 0.9 : 1.7, dk ? "#9fb0c8" : "#33425a"); var b = hh / 12 * 6.2832; D.line(ctx, [[x, y], [x + Math.sin(b) * r * 0.62, y - Math.cos(b) * r * 0.62]], dk ? "#ffc46b" : "#a85a00", 3); }); }
+    function co2(ctx, x, y, r, a, op){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= op; ctx.translate(x, y); ctx.rotate(a); [[-1.75, "#d8453a"], [1.75, "#d8453a"], [0, D.dk(ctx) ? "#8d99ad" : "#454e5c"]].forEach(function(q){ D.disc(ctx, q[0] * r, 0, r, D.rad(ctx, q[0] * r - r * 0.35, -r * 0.35, 0, r * 1.5, [[0, D.shade(q[1], 0.5)], [0.5, q[1]], [1, D.shade(q[1], -0.3)]])); }); ctx.restore(); }); }
+    function plaque(ctx, x, y, w){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 4; } D.rr(ctx, x - w / 2, y + 7, w, 36, 7); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + 44, dk ? [[0, "#42536f"], [1, "#28374f"]] : [[0, "#f4f7fa"], [1, "#c3cedb"]]); ctx.fill(); ctx.restore(); D.rr(ctx, x - w / 2 + 14, y, w - 28, 8, 3); ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, "#55606f"], [0.5, "#c4553f"], [1, "#55606f"]]); ctx.fill(); D.disc(ctx, x + w / 2 - 24, y + 25, 9, dk ? "#1b2840" : "#8a97a8"); D.line(ctx, [[x + w / 2 - 24, y + 25], [x + w / 2 - 18, y + 20]], "#ffffff", 2); D.disc(ctx, x + w / 2 - 44, y + 25, 3, "#ff5a48"); D.T(ctx, "plaque électrique", x - w / 2 + 14, y + 26, {s: 12.5, w: 800, c: dk ? "#dfe8f6" : "#33425a", a: "left"}); }); }
+    function becher(ctx, x, y, w, hh, niv, col, avant){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); if (!avant){ D.rr(ctx, x - w / 2 + 2, y - niv, w - 4, niv - 2, 9); ctx.fillStyle = col; ctx.fill(); D.line(ctx, [[x - w / 2 + 3, y - niv], [x + w / 2 - 3, y - niv]], dk ? "rgba(200,225,255,.55)" : "rgba(60,110,160,.5)", 1.6); }
+        else { ctx.strokeStyle = dk ? "#a9bfdd" : "#7f95ae"; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - w / 2 - 6, y - hh - 3); ctx.quadraticCurveTo(x - w / 2, y - hh, x - w / 2, y - hh + 8); ctx.lineTo(x - w / 2, y - 10); ctx.quadraticCurveTo(x - w / 2, y, x - w / 2 + 10, y); ctx.lineTo(x + w / 2 - 10, y); ctx.quadraticCurveTo(x + w / 2, y, x + w / 2, y - 10); ctx.lineTo(x + w / 2, y - hh); ctx.stroke(); D.rr(ctx, x - w / 2 + 6, y - hh + 14, 4, hh * 0.62, 2); ctx.fillStyle = dk ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.75)"; ctx.fill(); } ctx.restore(); }); }
+    function bulles(ctx, x, y, w, hh, n, T, r0){ D.raw(ctx, function(){ for (var i = 0; i < n; i++){ var u = (T * (0.75 + 0.3 * ((i * 0.37) % 1)) + i * 0.618) % 1, r = r0 * (0.5 + u * 0.8), bx = x + w * (((i * 0.7548) % 1) - 0.5) + Math.sin(T * 5 + i) * 2.5; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bx, y - hh * u, r, 0, 6.2832); ctx.fill(); ctx.stroke(); } }); }
+    function vapeur(ctx, x, y, w, T, op){ D.raw(ctx, function(){ ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; for (var i = 0; i < 6; i++){ var u = (T * 0.34 + i * 0.29) % 1, xx = x + (i - 2.5) * w / 6, j; ctx.strokeStyle = D.dk(ctx) ? "rgba(200,215,235," + (0.32 * op * Math.sin(u * 3.14)).toFixed(3) + ")" : "rgba(120,142,170," + (0.34 * op * Math.sin(u * 3.14)).toFixed(3) + ")"; ctx.lineWidth = 3.2; ctx.beginPath(); for (j = 0; j <= 12; j++){ var yy = y - 4 - u * 26 - j * 3.4, z = xx + Math.sin(j * 0.55 + T * 2 + i) * (2 + j * 0.35); if (j) ctx.lineTo(z, yy); else ctx.moveTo(z, yy); } ctx.stroke(); } ctx.restore(); }); }
+    function pipette(ctx, x, y){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.rotate(0.42); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; ctx.fillStyle = D.lin(ctx, -13, 0, 13, 0, [[0, "#d8584a"], [0.4, "#ef9184"], [1, "#a5362b"]]); D.rr(ctx, -11, -142, 22, 44, 11); ctx.fill(); ctx.shadowColor = "transparent"; ctx.beginPath(); ctx.moveTo(-7, -98); ctx.lineTo(7, -98); ctx.lineTo(7, -34); ctx.lineTo(2.2, -8); ctx.lineTo(2.2, 0); ctx.lineTo(-2.2, 0); ctx.lineTo(-2.2, -8); ctx.lineTo(-7, -34); ctx.closePath(); ctx.fillStyle = "rgba(225,236,248,.75)"; ctx.fill(); ctx.strokeStyle = "#7f95ae"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(-5.6, -76); ctx.lineTo(5.6, -76); ctx.lineTo(5.6, -34); ctx.lineTo(1.4, -8); ctx.lineTo(1.4, -1); ctx.lineTo(-1.4, -1); ctx.lineTo(-1.4, -8); ctx.lineTo(-5.6, -34); ctx.closePath(); ctx.fillStyle = "#a8651a"; ctx.fill(); ctx.restore(); }); }
+    function flammeNon(ctx, x, y){ D.raw(ctx, function(){ ctx.fillStyle = "#e8862a"; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.bezierCurveTo(x + 9, y, x + 7, y + 8, x, y + 8); ctx.bezierCurveTo(x - 7, y + 8, x - 8, y + 1, x - 3, y - 3); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#d3342a"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, 13, 0, 6.2832); ctx.moveTo(x - 9, y - 9); ctx.lineTo(x + 9, y + 9); ctx.stroke(); }); }
+    /* ---- dessin ---- */
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = on ? demo.t : st.tau, T = st.T, e = etape(t), i, res = t >= RES, Z = zones(), nb = 0, ph = lu.value === "l"; Z.forEach(function(z){ if (z[2] > 0.15) nb++; });
+      var faux = !pr.value && nb > 0 && ((al.value) || !ph || !cb.value), hv = h.value, hc = on ? hv * D.u(t, 1.6, 4) : hv * D.u(t, 1.6, 3.9);
+      /* bandeau */
+      if (on){ var tt = titre(t); D.head(ctx, W, tt[1], tt[2]); }
+      else if (e === 0) D.head(ctx, W, (al.value ? "Cache posé, " : "Pas de cache, ") + hv + " h " + (ph ? "de lumière" : "d'obscurité"), al.value ? ["glisse le cache, l'expérience se refait", "glisse le cache sur la feuille"] : ["puis on teste la feuille à l'eau iodée"]);
+      else if (e < 3 || !res){ var q0 = [0, ["Eau bouillante : 1 min", ["les cellules meurent, la feuille s'assouplit", "la feuille s'assouplit"]], ["Alcool chaud, sans flamme", ["au bain-marie : la chlorophylle quitte la feuille", "la chlorophylle quitte la feuille"]], ["Eau iodée sur la feuille", ["la feuille décolorée est rincée, puis testée", "la feuille est rincée, puis testée"]]][e]; D.head(ctx, W, q0[0], q0[1]); }
+      else { var nz = Z.length, big = nb === 0 ? "Aucune zone ne bleuit" : nz === 1 ? "Toute la feuille bleuit" : nb === nz ? "Toutes les zones bleuissent" : nb + " zone" + (nb > 1 ? "s" : "") + " sur " + nz + (nb > 1 ? " bleuissent" : " bleuit");
+        D.head(ctx, W, [[big, nb ? D.BLUE : D.OTX]], faux ? ["il restait de l'amidon : on ne peut pas conclure", "amidon de départ : on ne peut pas conclure"] : nb ? ["la partie verte et éclairée contient de l'amidon", "verte et éclairée : de l'amidon"] : !ph ? ["sans lumière, pas d'amidon fabriqué"] : !cb.value ? ["sans CO₂, pas d'amidon fabriqué"] : ["0 h : pas le temps de fabriquer de l'amidon"]); }
+      /* scène */
+      var sy = 90, sb = 484, cx = W / 2, L = Math.min(W - 84, 360), L2 = Math.min(W - 128, 268), yA = 306, yB = 338, yD = 288, yP = 428; D.card(ctx, 10, sy, W - 20, sb - sy); ctx.save(); D.rr(ctx, 11, sy + 1, W - 22, sb - sy - 2, 11); ctx.clip();
+      var a0 = 1 - D.u(t, 4.2, 4.6), a1 = Math.min(D.u(t, 4.3, 4.7), 1 - D.u(t, 9.4, 9.7)), a3 = D.u(t, 9.5, 9.85), inn = D.ease(D.u(t, 6.75, 7.2)), chl = 1 - D.ease(D.u(t, 7.6, 9)), x = cx, y, LL;
+      if (t < 4.55){ y = yA; LL = L; } else if (t < 4.95){ var u1 = D.ease(D.u(t, 4.55, 4.95)); y = D.lerp(yA, 168, u1); LL = D.lerp(L, L2, u1); } else if (t < 6.6){ y = D.lerp(168, yB, D.ease(D.u(t, 4.95, 5.4))); LL = L2; } else if (t < 7.2){ y = D.lerp(yB, 168, D.ease(D.u(t, 6.6, 6.95))); LL = L2; } else if (t < 9.4){ y = D.lerp(168, yB, D.ease(D.u(t, 7.2, 7.6))); LL = L2; } else { var u4 = D.u(t, 9.4, 9.65), u5 = D.ease(D.u(t, 9.62, 9.92)); y = u5 > 0 ? D.lerp(168, yD, u5) : D.lerp(yB, 168, D.ease(u4)); LL = D.lerp(L2, L, u5); }
+      if (a0 > 0){ ctx.save(); ctx.globalAlpha = a0; if (!ph) D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(2,6,14,.55)" : "rgba(28,40,66,.72)"; ctx.fillRect(10, sy, W - 20, sb - sy); }); lampe(ctx, mob ? 52 : cx - L * 0.5, 134, cx, yA, L, ph); var cH = !ph && !dk ? "#eaf0fa" : D.INK;
+        horloge(ctx, W - 54, 138, 27, on || st.tau < 4 ? hc : hv); D.raw(ctx, function(){ D.T(ctx, D.fx(hc, 0) + " h", W - 92, 138, {s: 20, w: 800, c: !ph && !dk ? cH : D.nt(ctx, D.INK), a: "right"}); });
+        if (cb.value){ for (i = 0; i < 6; i++){ var cu = (T * 0.22 + i / 6) % 1, x0 = W - 22, y0 = 178 + (i * 31) % 52, x1 = cx + L * (0.1 + 0.3 * ((i * 0.41) % 1)), y1 = yA - L * 0.08; co2(ctx, D.lerp(x0, x1, cu), D.lerp(y0, y1, cu * cu) + Math.sin(T * 1.4 + i) * 4, mob ? 3.6 : 4.4, T * 0.6 + i, Math.min(1, cu * 5, (1 - cu) * 4)); } }
+        ctx.restore(); }
+      if (a1 > 0){ ctx.save(); ctx.globalAlpha = a1; var wb = L2 + (mob ? 56 : 74), hb = 196, dy = (1 - D.ease(D.u(t, 4.3, 4.7))) * 60; ctx.translate(0, dy); plaque(ctx, cx, yP, wb + 24); vapeur(ctx, cx, yP - hb + 14, wb * 0.8, T, 1); becher(ctx, cx, yP, wb, hb, 168, dk ? "rgba(74,140,210,.34)" : "rgba(120,185,235,.42)", false); bulles(ctx, cx, yP - 6, wb - 26, 158, inn > 0 ? 9 : 20, T, 3.4);
+        if (inn > 0 && t < 9.7){ ctx.translate(0, -(1 - inn) * 230); ctx.globalAlpha = a1 * inn; becher(ctx, cx, yP - 9, L2 + (mob ? 24 : 32), 172, 148, D.rgba(D.mix("#6cb54a", dk ? "#8fb8d8" : "#f2f5ee", chl), D.lerp(0.62, 0.8, 1 - chl)), false); ctx.translate(0, (1 - inn) * 230); ctx.globalAlpha = a1; } ctx.restore(); }
+      if (a3 > 0){ ctx.save(); ctx.globalAlpha = a3; D.raw(ctx, function(){ var rx = Math.min(W / 2 - 18, L * 0.63), ry = L * 0.345 + 14; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7; ctx.beginPath(); ctx.ellipse(cx, yD, rx, ry, 0, 0, 6.2832); ctx.fillStyle = D.lin(ctx, 0, yD - ry, 0, yD + ry, [[0, "#ffffff"], [1, "#d3dbe5"]]); ctx.fill(); ctx.restore(); ctx.beginPath(); ctx.ellipse(cx, yD + 1, rx - 9, ry - 8, 0, 0, 6.2832); ctx.fillStyle = D.lin(ctx, 0, yD - ry, 0, yD + ry, [[0, "#e4e9f0"], [0.3, "#f3f6f9"], [1, "#ffffff"]]); ctx.fill(); ctx.strokeStyle = "rgba(90,110,140,.25)"; ctx.lineWidth = 1; ctx.stroke(); }); ctx.restore(); }
+      /* feuille */
+      var gt = [], gx = [0.14, 0.36, 0.58, 0.78, 0.94]; if (t > 9.95) for (i = 0; i < 5; i++){ var gr = D.u(t, 10 + i * 0.16, 10.75 + i * 0.16); if (gr > 0) gt.push([x + (gx[i] - 0.5) * LL, y + (i % 2 ? -1 : 1) * LL * 0.04, LL * 0.46 * Math.pow(gr, 0.7)]); }
+      feuille(ctx, x, y, LL, {chl: chl, g: gt, dv: D.ease(D.u(t, 10.75, RES)), om: t < 4.6 || t > 9.9}); G.x0 = x - LL / 2; G.L = LL; G.cache = null;
+      if (al.value && t < 4.6){ var lv = D.ease(D.u(t, 4.2, 4.55)); G.cache = cache(ctx, x, y - lv * 120, LL, 1 - lv); G.cache.x = (G.cache[0] + G.cache[2]) / 2; if (!on && !st.drag && e === 0) D.appel(ctx, G.cache.x, y, 17, D.BLUE, T); }
+      if (a1 > 0){ ctx.save(); ctx.globalAlpha = a1; ctx.translate(0, dy); if (inn > 0){ ctx.save(); ctx.globalAlpha = a1 * inn; ctx.translate(0, -(1 - inn) * 230); if (y > 250) D.raw(ctx, function(){ D.rr(ctx, cx - L2 / 2 - 9, yP - 157, L2 + 18, 146, 8); ctx.fillStyle = D.rgba("#5fae3f", 0.2 * (1 - chl)); ctx.fill(); }); becher(ctx, cx, yP - 9, L2 + (mob ? 24 : 32), 172, 148, "", true); ctx.restore(); } else if (y > 250) bulles(ctx, cx, yP - 20, L2 * 0.9, 140, 9, T + 3, 3); becher(ctx, cx, yP, wb, hb, 168, "", true); ctx.restore(); }
+      /* textes de la scène */
+      if (a0 > 0){ ctx.save(); ctx.globalAlpha = a0; var ck = !ph && !dk ? "#eaf0fa" : null; D.raw(ctx, function(){ D.fit(ctx, [pr.value ? "avant : 48 h à l'obscurité, plus d'amidon" : "sans obscurité avant : amidon déjà présent"], cx, 424, W - 44, {s: 14, w: 800, c: pr.value ? ck || D.nt(ctx, D.INK) : ck ? "#ffb3a8" : D.nt(ctx, D.RED)}); D.fit(ctx, [cb.value ? "l'air apporte du CO₂" : "potasse : l'air n'a plus de CO₂"], cx, 445, W - 44, {s: 14, w: 800, c: cb.value ? ck || D.nt(ctx, D.MUT) : ck ? "#ffb3a8" : D.nt(ctx, D.RED), halo: ck || !cb.value ? null : D.halo(ctx)}); }); ctx.restore(); }
+      if (a1 > 0 && (t > 5.1 && t < 6.65 || t > 7.3)){ ctx.save(); ctx.globalAlpha = a1 * (t < 6.65 ? Math.min(D.u(t, 5.1, 5.4), 1 - D.u(t, 6.6, 6.65)) : D.u(t, 7.3, 7.6)); if (t < 6.65) D.T(ctx, "eau bouillante, 100 °C", cx, 112, {s: 16, w: 800, c: D.BLUE}); else { D.T(ctx, "alcool chaud", mob ? 22 : 40, 112, {s: 16, w: 800, c: D.GREEN, a: "left"}); D.T(ctx, "dans un bain-marie", mob ? 22 : 40, 131, {s: 14, w: 800, c: D.BLUE, a: "left"}); flammeNon(ctx, W - 36, 120); D.T(ctx, "inflammable", W - 56, 120, {s: 13.5, w: 800, c: D.RED, a: "right"}); } ctx.restore(); }
+      if (a3 > 0 && t > 9.8 && t < 11.1){ var pu = D.u(t, 9.95, 10.75), px = cx + (D.lerp(gx[0], gx[4], pu) - 0.5) * L, py = yD - 34; pipette(ctx, px, py); if (pu < 1) D.raw(ctx, function(){ var gg = (t * 6.25) % 1; D.disc(ctx, px, py + 6 + gg * 24, 3.6, "#a8651a"); }); D.T(ctx, "eau iodée", mob ? 22 : 34, 112, {s: 16, w: 800, c: D.OTX, a: "left"}); }
+      /* résultat : trois zones étiquetées */
+      if (res){ ctx.save(); ctx.globalAlpha = D.u(t, RES, RES + 0.3); var hz = on ? (t < 15 ? "v" : t < 18.4 ? "m" : t < 21.8 ? "b" : "") : "", yT = 118, yL = 432, mx = cx + (st.m - 0.5) * L, dr = al.value && st.m < 0.44, uv = !al.value ? 0.3 : dr ? st.m + 0.25 : st.m - 0.25, pos = {m: [mx, yD - L * 0.13, D.clamp(mx, 84, W - 84), yT, 1], v: [cx + (uv - 0.5) * L, yD + L * 0.1, W * (dr ? 0.73 : 0.27), yL, -1], b: dr ? [cx - 0.27 * L, yD + L * 0.236, W * 0.25, yL, -1] : [cx + 0.2 * L, yD + L * 0.208, W * 0.75, yL, -1]};
+        Z.forEach(function(z){ var p = pos[z[0]], ac = hz === z[0], ef = hz && !ac ? 0.55 : 1, cl = z[2] > 0.15 ? D.BLUE : D.OTX; ctx.save(); ctx.globalAlpha *= ef; D.raw(ctx, function(){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3] + p[4] * 32); ctx.stroke(); ctx.strokeStyle = z[2] > 0.15 ? "#1a5fa8" : "#a85a00"; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore(); }); D.dot(ctx, p[0], p[1], cl, ac ? 7 + Math.sin(T * 5) : 5.5);
+          D.fit(ctx, z[1], p[2], p[3] + (p[4] > 0 ? 0 : 0), W * 0.46, {s: mob ? 14 : 15.5, w: 800, c: D.INK}); D.T(ctx, nom(z[2]), p[2], p[3] + 20, {s: ac ? 18 : 17, w: 800, c: cl}); ctx.restore(); }); ctx.restore(); }
+      ctx.restore();
+      /* étapes, à cliquer */
+      var ey = 492, eh = 118, cw = (W - 20) / 4, NM = [["lumière", ""], ["eau", "bouillante"], ["alcool", "au bain-marie"], ["eau", "iodée"]]; D.card(ctx, 10, ey, W - 20, eh); G.et = [];
+      for (i = 0; i < 4; i++){ var xc = 10 + cw * (i + 0.5), act = i === e, fait = i < e || (i === 3 && res); G.et.push([10 + cw * i, ey, 10 + cw * (i + 1), ey + eh]);
+        if (act) D.raw(ctx, function(){ D.rr(ctx, 10 + cw * i + 4, ey + 5, cw - 8, eh - 10, 9); ctx.fillStyle = dk ? "rgba(106,168,255,.16)" : "#e8f0fa"; ctx.fill(); ctx.strokeStyle = D.nt(ctx, D.BLUE); ctx.lineWidth = 1.8; ctx.stroke(); });
+        icone(ctx, i, xc, ey + 42, fait || act ? 1 : 0.42); D.raw(ctx, function(){ D.disc(ctx, 10 + cw * i + 18, ey + 19, 9.5, act ? "#1a5fa8" : fait ? "#0f7a5c" : dk ? "#4a5b78" : "#9aa7b8"); D.T(ctx, i + 1, 10 + cw * i + 18, ey + 19.5, {s: 13, w: 800, c: "#ffffff"}); });
+        var nl = i === 0 ? [ph ? "lumière" : "obscurité", hv + " h"] : NM[i], cc = act ? D.BLUE : fait ? D.INK : D.MUT; D.fit(ctx, nl[0], xc, ey + 82, cw - 12, {s: 13.5, w: 800, c: cc}); D.fit(ctx, i === 2 ? ["au bain-marie", "bain-marie"] : nl[1], xc, ey + 98, cw - 12, {s: 13.5, w: 800, c: cc}); }
+      V.end();
+      /* cases et note */
+      ro.set(0, res ? verdict(Z[0][2]) : "?"); ro.set(1, !al.value ? "pas de cache" : res ? verdict(dose().m) : "?"); ro.set(2, !pa.value ? "feuille toute verte" : res ? verdict(0) : "?");
+      if (!res) nt(["La plante a d'abord passé 48 h à l'obscurité pour épuiser son amidon. Le cache d'aluminium empêche une partie de la feuille de recevoir la lumière.", "L'eau bouillante tue les cellules et assouplit la feuille : plus rien ne se fabrique.", "La chlorophylle passe dans l'alcool chaud : la feuille se décolore, la couleur du test sera visible. L'alcool est très inflammable : bain-marie sur plaque électrique, jamais de flamme.", "La feuille, rincée à l'eau, est étalée puis couverte d'eau iodée, brun-jaune. Où la couleur va-t-elle changer ?"][e === 0 && !pr.value ? 4 : e] || "La plante n'a pas été mise à l'obscurité : elle contient déjà de l'amidon au départ.");
+      else if (faux) nt("La plante contenait déjà de l'amidon au départ. " + (al.value ? "La partie verte sous le cache bleuit alors qu'elle n'a pas reçu de lumière" : "La partie verte bleuit alors qu'elle n'a pas pu en fabriquer") + " : on ne peut pas conclure. Mets d'abord la plante 48 h à l'obscurité.", "warn");
+      else if (!nb) nt(!ph ? "Sans lumière, la feuille n'a pas fabriqué d'amidon : l'eau iodée reste brun-jaune partout." : !cb.value ? "Sans CO₂, la feuille éclairée n'a pas fabriqué d'amidon : le CO₂ est nécessaire à la photosynthèse." : "Durée nulle : la feuille n'a pas eu le temps de fabriquer de l'amidon.", "ok");
+      else nt("Bleu-noir : il y a de l'amidon. " + (al.value ? "La partie cachée est verte mais n'a pas reçu de lumière. " : "") + (pa.value ? "Le bord blanc est éclairé mais n'a pas de chlorophylle. " : "") + (al.value && pa.value ? "La feuille fabrique donc de l'amidon seulement là où elle est verte et éclairée." : al.value ? "La lumière est donc nécessaire." : pa.value ? "La chlorophylle est donc nécessaire." : "Remets le cache ou le bord blanc pour comparer deux zones de la même feuille.") + (pr.value ? "" : " Attention : la plante n'a pas été mise à l'obscurité avant."), "ok");
     }
-    function leaf(x,y,w,hh){ var g = c.ctx; g.beginPath(); g.moveTo(x,y+hh/2); g.bezierCurveTo(x+w*.25,y-hh*.1,x+w*.75,y-hh*.1,x+w,y+hh/2); g.bezierCurveTo(x+w*.75,y+hh*1.1,x+w*.25,y+hh*1.1,x,y+hh/2); g.closePath(); }
-    function colI(s){ return mix([206,170,105],[22,18,70],s); }
-    k.draw(function(){
-      c.clear(); var g = c.ctx, v = lv(), lw = Math.min(150,(c.W-40)/2), x1 = c.W/2-lw-10, x2 = c.W/2+10, y = 70, hh = 100;
-      [[x1,"Avant le test",false],[x2,"Après décoloration + iode",true]].forEach(function(q){
-        var x = q[0], after = q[2];
-        g.save(); leaf(x,y,lw,hh); g.clip();
-        g.fillStyle = after ? colI(v.green) : "#43a35e"; g.fillRect(x,y-10,lw,hh+20);
-        if (pa.value){ g.lineJoin = "round"; leaf(x,y,lw,hh); g.lineWidth = 24; g.strokeStyle = after ? colI(v.white) : "#f4f7ee"; g.stroke(); }
-        if (al.value){ g.fillStyle = after ? colI(v.mask) : "#b8bec6"; g.fillRect(x,y+hh*.38,lw,hh*.24); }
-        g.strokeStyle = after ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.55)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x,y+hh/2); g.lineTo(x+lw,y+hh/2); for (var i=1;i<4;i++){ g.moveTo(x+lw*i/4,y+hh/2); g.lineTo(x+lw*i/4+lw*.1,y+hh*.12); g.moveTo(x+lw*i/4,y+hh/2); g.lineTo(x+lw*i/4+lw*.1,y+hh*.88); } g.stroke();
-        g.restore(); leaf(x,y,lw,hh); g.strokeStyle = P.ink; g.lineWidth = 2; g.stroke();
-        T(c,q[1],x+lw/2,y-26,{size:12,color:P.ink});
-      });
-      D.arrow(c,c.W/2-8,y+hh/2,c.W/2+8,y+hh/2,P.grey,2);
-      function lab(s){ return s>.66 ? "bleu-noir (beaucoup d'amidon)" : s>.2 ? "bleu-violet (un peu d'amidon)" : "brun-jaune (pas d'amidon)"; }
-      T(c,"1) ébouillanter  2) décolorer (alcool chaud)  3) iode",c.W/2,y+hh+40,{size:12,color:P.grey});
-      ro.set(0,lab(v.green)); ro.set(1,al.value ? lab(v.mask) : "—"); ro.set(2,pa.value ? lab(v.white) : "—");
-      var noSyn = (lu.value==="n"||!cb.value), wrong = !pr.value && ((al.value && v.mask>.2) || (pa.value && v.white>.2) || (noSyn && v.green>.2));
-      nt.set(wrong ? "Attention : la plante contenait déjà de l'amidon. Des zones qui n'ont pas pu en fabriquer (sous l'aluminium, bord blanc, ou feuille sans lumière ou sans CO₂) bleuissent aussi : l'expérience ne prouve plus rien. Mets d'abord la plante à l'obscurité." : (lu.value==="n"||!cb.value) ? "Sans lumière ou sans CO₂, il ne se forme pas d'amidon : la feuille reste brun-jaune après le test." : h.value===0 ? "Durée nulle : pas le temps de fabriquer de l'amidon." : "L'amidon n'apparaît que dans la partie verte éclairée : lumière, chlorophylle et CO₂ sont nécessaires à la photosynthèse.", wrong ? "warn" : "ok");
-    });
+    function verdict(s){ return s > 0.66 ? "bleu-noir : amidon" : s > 0.15 ? "bleu-violet : un peu d'amidon" : "brun-jaune : pas d'amidon"; }
+    function icone(ctx, i, x, y, op){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= op; var dk = D.dk(ctx), vs = dk ? "#a9bfdd" : "#6f86a0", j; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        function mini(xx, yy, l, a, b){ trace(ctx, BORD, xx, yy, l); ctx.fillStyle = a; ctx.fill(); trace(ctx, COEUR, xx, yy, l); ctx.fillStyle = b; ctx.fill(); }
+        if (i === 0){ if (lu.value === "l"){ D.disc(ctx, x, y - 12, 8, "#f2b632"); ctx.strokeStyle = "#f2b632"; ctx.lineWidth = 2.2; for (j = 0; j < 8; j++){ var a = j * 0.7854; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 11, y - 12 + Math.sin(a) * 11); ctx.lineTo(x + Math.cos(a) * 14.5, y - 12 + Math.sin(a) * 14.5); ctx.stroke(); } } else { D.disc(ctx, x, y - 12, 9, "#8d9bb3"); D.disc(ctx, x + 5, y - 15, 8, dk ? "#1b2a42" : "#eef3f9"); } mini(x, y + 13, 42, "#e9ecca", "#3f9a4e"); if (al.value){ ctx.fillStyle = "#aeb9c6"; ctx.fillRect(x - 4, y + 1, 8, 24); } }
+        if (i === 1 || i === 2){ ctx.fillStyle = i === 1 ? "rgba(90,165,225,.5)" : "rgba(108,181,74,.6)"; D.rr(ctx, x - 19, y - 8, 38, 28, 4); ctx.fill(); if (i === 1) for (j = 0; j < 5; j++) D.disc(ctx, x - 13 + j * 6.5, y + 12 - (j * 7) % 16, 2, "rgba(255,255,255,.9)"); else mini(x, y + 6, 32, "#f1e8c8", "#efe3bd"); if (i === 1) mini(x, y + 6, 32, "#e9ecca", "#3f9a4e"); ctx.strokeStyle = vs; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 21, y - 17); ctx.lineTo(x - 19, y - 14); ctx.lineTo(x - 19, y + 20); ctx.lineTo(x + 19, y + 20); ctx.lineTo(x + 19, y - 16); ctx.stroke(); if (i === 2){ ctx.beginPath(); ctx.moveTo(x - 25, y - 6); ctx.lineTo(x - 25, y + 26); ctx.lineTo(x + 25, y + 26); ctx.lineTo(x + 25, y - 6); ctx.stroke(); } }
+        if (i === 3){ ctx.beginPath(); ctx.ellipse(x, y + 12, 27, 13, 0, 0, 6.2832); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = vs; ctx.lineWidth = 1.6; ctx.stroke(); mini(x, y + 12, 40, "#efe3bd", "#efe3bd"); D.disc(ctx, x, y - 1, 3.4, "#a8651a"); ctx.strokeStyle = vs; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + 2, y - 8); ctx.lineTo(x + 7, y - 20); ctx.stroke(); }
+        ctx.restore(); }); }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } } else if (st.tau < st.fin) st.tau = Math.min(st.fin, st.tau + dt * st.v); render(); }).play();
   }
 });
+})();
+/* </v8 b3-c08-test-iode> */
 
 /* ===== 4 · Expérience de van Helmont ===== */
 /* <v8 b3-c08-van-helmont> */

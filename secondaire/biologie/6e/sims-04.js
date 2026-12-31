@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 4 · Génétique humaine, mutations et maladies génétiques */
 /*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
 window.B6S = window.B6S || (function(){
@@ -424,55 +555,200 @@ var KAR = {
   xxx: ["47,XXX : triple X", {}, "XXX", "Femme avec un X supplémentaire ; souvent peu ou pas de signes."],
   xyy: ["47,XYY", {}, "XYY", "Homme avec un Y supplémentaire ; souvent peu de signes."]
 };
+/* <v8 b6-c04-caryotype> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : non-disjonction suivie à travers les deux divisions, gamète choisi, fécondation, caryotype qui se complète */
+/* petites aides propres à cette simulation */
+function rng(s){ return function(){ s = (s * 48271) % 2147483647; return s / 2147483647; }; }
+function E(t, a, b){ return D.ease(D.u(t, a, b)); }
+function keys2(t, K){ if (t <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) return D.lerp(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; }
+function ptr(c, V, fn){ var last = {x: 0, y: 0}, on = false; c.pointer(function(ty, z){ last = V.pt(z); if (ty === "down") on = true; if (ty === "up") on = false; fn(ty, last); }); c.cv.addEventListener("pointercancel", function(){ if (on){ on = false; fn("up", last); } }); }
+/* cellules qui se divisent, chromosomes en volume, fuseau, spermatozoïde. Couleurs : MA et PA = les deux homologues, TR = chromosome apporté par l'autre gamète */
+var G = (function(){
+  var g = {}, TAU = 6.28319;
+  g.MA = "#c4502f"; g.PA = "#2a66b8"; g.TR = "#2f8f63"; g.GR = "#8b97a8";
+  g.ST = { cel: {f: ["#fbfdff", "#dde8f5", "#a9bfda"], e: "#7793b8", df: ["#456794", "#2a4467", "#152740"], de: "#8db0df"},
+    ovo: {f: ["#fffaf0", "#f6e8c9", "#dcbd80"], e: "#b98f48", df: ["#7d6640", "#574629", "#33290f"], de: "#deb670"},
+    glo: {f: ["#fbfaf6", "#e6e2d6", "#bdb59e"], e: "#968b70", df: ["#6b6450", "#4a4536", "#2a2719"], de: "#c9bf9f"},
+    off: {f: ["#fafbfc", "#e9edf2", "#ccd4de"], e: "#a5b0bf", df: ["#2c3b52", "#22304a", "#18243a"], de: "#53657f"} };
+  /* contour de deux cercles A et B = [x, y, r] reliés par un sillon de rayon rho ; renvoie 0 (un cercle), 1 (reliés), 2 (séparés) */
+  g.duo = function(ctx, A, B, rho){ var dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), ph = Math.atan2(dy, dx), big = A[2] >= B[2] ? A : B; ctx.beginPath();
+    if (L <= Math.abs(A[2] - B[2]) + 0.05){ ctx.arc(big[0], big[1], big[2], 0, TAU); return 0; }
+    var a = A[2] + rho, b = B[2] + rho, xh = (a * a - b * b + L * L) / (2 * L), h2 = a * a - xh * xh, h = h2 > 0 ? Math.sqrt(h2) : 0;
+    if (h <= rho + 0.05 && xh > L){ ctx.arc(big[0], big[1], big[2], 0, TAU); return 0; }
+    if (h <= rho + 0.05){ ctx.arc(A[0], A[1], A[2], 0, TAU); ctx.closePath(); ctx.moveTo(B[0] + B[2], B[1]); ctx.arc(B[0], B[1], B[2], 0, TAU); ctx.closePath(); return 2; }
+    function P(x, y){ var c = Math.cos(ph), s = Math.sin(ph); return [A[0] + x * c - y * s, A[1] + x * s + y * c]; } var F1 = P(xh, -h), F2 = P(xh, h), t1 = Math.atan2(h, xh), t2 = Math.atan2(h, xh - L);
+    ctx.arc(A[0], A[1], A[2], ph + t1, ph + TAU - t1); ctx.arc(F1[0], F1[1], rho, ph + Math.atan2(h, -xh), ph + Math.atan2(h, L - xh), true); ctx.arc(B[0], B[1], B[2], ph - t2, ph + t2); ctx.arc(F2[0], F2[1], rho, ph + Math.atan2(-h, L - xh), ph + Math.atan2(-h, -xh), true); ctx.closePath(); return 1; };
+  var GN = []; (function(){ var r = rng(41), i; for (i = 0; i < 26; i++) GN.push([Math.sqrt(r()) * 0.9, r() * TAU, r(), r()]); })();
+  /* cellule en volume, seule (A) ou en train de se diviser (A, B, rho) ; o = {al, T (temps, pour les granules), gr (nombre de granules), lw, plat} */
+  g.cell = function(ctx, st, A, B, rho, o){ o = o || {}; var dk = D.dk(ctx), s = g.ST[st], f = dk ? s.df : s.f, R = B ? [A, B] : [A], L = B ? Math.hypot(B[0] - A[0], B[1] - A[1]) : 0; if (B && L <= Math.abs(A[2] - B[2]) + 0.05){ R = [A[2] >= B[2] ? A : B]; B = null; A = R[0]; }
+    function tr(){ if (B) g.duo(ctx, A, B, rho); else { ctx.beginPath(); ctx.arc(A[0], A[1], A[2], 0, TAU); } }
+    D.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; ctx.save(); if (!dk && !o.plat){ ctx.shadowColor = "rgba(40,60,95,.26)"; ctx.shadowBlur = 5 + A[2] * 0.14; ctx.shadowOffsetY = 2 + A[2] * 0.05; } tr(); ctx.fillStyle = f[1]; ctx.fill(); ctx.restore();
+      ctx.save(); tr(); ctx.clip(); R.forEach(function(q, i){ ctx.save(); if (B){ var O = R[1 - i], a = q[2] + rho, b = O[2] + rho, x = D.clamp((a * a - b * b + L * L) / (2 * L), -a, a), ph = Math.atan2(O[1] - q[1], O[0] - q[0]); ctx.translate(q[0], q[1]); ctx.rotate(ph); ctx.beginPath(); ctx.rect(-4 * a, -4 * a, 4 * a + x + 0.4, 8 * a); ctx.clip(); ctx.rotate(-ph); ctx.translate(-q[0], -q[1]); }
+          var r = q[2]; ctx.fillStyle = D.rad(ctx, q[0] - r * 0.3, q[1] - r * 0.36, r * 0.04, r * 0.95, [[0, D.rgba(f[0], 1)], [1, D.rgba(f[0], 0)]]); ctx.fillRect(q[0] - 1.6 * r, q[1] - 1.6 * r, 3.2 * r, 3.2 * r); ctx.fillStyle = D.rad(ctx, q[0], q[1], r * 0.62, r * 1.01, [[0, D.rgba(f[2], 0)], [0.6, D.rgba(f[2], 0.28)], [1, D.rgba(f[2], 0.95)]]); ctx.fillRect(q[0] - 1.6 * r, q[1] - 1.6 * r, 3.2 * r, 3.2 * r);
+          var n = o.gr == null ? Math.round(D.clamp(r / 5, 0, 22)) : o.gr, T = o.T || 0; ctx.fillStyle = dk ? D.rgba(s.de, 0.3) : D.rgba(f[2], 0.55); for (var j = 0; j < n; j++){ var z = GN[j], an = z[1] + 0.25 * Math.sin(T * (0.3 + 0.4 * z[2]) + j), ra = (z[0] + 0.03 * Math.sin(T * 0.9 + j * 2)) * r; ctx.beginPath(); ctx.arc(q[0] + ra * Math.cos(an), q[1] + ra * Math.sin(an), Math.max(0.7, r * (0.012 + 0.014 * z[3])), 0, TAU); ctx.fill(); }
+          ctx.restore(); }); ctx.restore();
+      tr(); ctx.strokeStyle = dk ? s.de : s.e; ctx.lineWidth = o.lw || Math.max(1.4, Math.min(2.6, A[2] * 0.03)); ctx.stroke(); ctx.restore(); }); };
+  /* noyau : enveloppe et volume */
+  g.noyau = function(ctx, x, y, r, al, col){ if (!(al > 0.01)) return; var dk = D.dk(ctx); col = col || "#a893d4"; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.fillStyle = D.rad(ctx, x - r * 0.3, y - r * 0.3, r * 0.05, r * 1.02, dk ? [[0, "#6f60a0"], [0.7, "#51447f"], [1, "#392f5e"]] : [[0, "#f4f0fb"], [0.7, "#dfd6f0"], [1, "#c2b4e0"]]); D.disc(ctx, x, y, r, ctx.fillStyle); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = dk ? "#b5a3e6" : "#8d74c0"; ctx.lineWidth = Math.max(1, Math.min(2.2, r * 0.05)); ctx.stroke(); ctx.restore(); }); };
+  /* ligne moyenne d'une chromatide, du bout p au bout q (2n + 1 points, centromère au milieu de la liste).
+     o = {x, y (centromère), a (angle, 0 = bras q vers le bas), lp, lq, v (décalage latéral), b (courbure latérale des bras, rad), b0 (angle au centromère)} */
+  var NB = 14; g.mid = function(o){ var a = o.a || 0, ux = -Math.sin(a), uy = Math.cos(a), vx = Math.cos(a), vy = Math.sin(a), b0 = o.b0 || 0, b1 = o.b || 0, v0 = o.v || 0, P = [], sd, i, L, u, v, q; function pt(u, v){ return [o.x + ux * u + vx * (v + v0), o.y + uy * u + vy * (v + v0)]; }
+    for (sd = -1; sd <= 1; sd += 2){ L = sd < 0 ? o.lp : o.lq; u = 0; v = 0; q = []; for (i = 1; i <= NB; i++){ var th = b0 + b1 * (i - 0.5) / NB; u += L / NB * Math.cos(th); v += L / NB * Math.sin(th); q.push(pt(sd * u, v)); } if (sd < 0) P = q.reverse().concat([pt(0, 0)]); else P = P.concat(q); } return P; };
+  /* chromatine décondensée : pelote de 2n + 1 points autour de (x, y) */
+  g.pel = function(x, y, r, sd){ var P = [], n = 2 * NB, i, s, z = rng(sd * 977 + 13), a = z() * TAU, b = z() * TAU, c = z() * TAU, d = z() * TAU; for (i = 0; i <= n; i++){ s = i / n; P.push([x + r * (0.62 * Math.sin(TAU * 1.1 * s + a) + 0.42 * Math.sin(TAU * 2.7 * s + b)), y + r * (0.62 * Math.cos(TAU * 0.9 * s + c) + 0.42 * Math.sin(TAU * 3.1 * s + d))]); } return P; };
+  g.mix = function(A, B, u){ return u <= 0 ? A : u >= 1 ? B : A.map(function(p, i){ return [D.lerp(p[0], B[i][0], u), D.lerp(p[1], B[i][1], u)]; }); };
+  /* tige en volume le long de P ; cols = couleur ou [[fraction de départ, couleur], …] ; o = {ce (fraction du centromère), al, tex (bandes)} */
+  g.tig = function(ctx, P, w, cols, o){ o = o || {}; if (!(w > 0.2)) return; var S = [0], i, n = P.length; for (i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); var T = S[n - 1]; if (T < 0.3) return; if (typeof cols === "string") cols = [[0, cols]]; var dk = D.dk(ctx);
+    function at(d){ for (var j = 1; j < n - 1; j++) if (S[j] >= d) break; var f = (d - S[j - 1]) / ((S[j] - S[j - 1]) || 1); return [D.lerp(P[j - 1][0], P[j][0], f), D.lerp(P[j - 1][1], P[j][1], f)]; }
+    function sous(a, b){ var q = [at(a)]; for (var j = 1; j < n - 1; j++) if (S[j] > a + 0.01 && S[j] < b - 0.01) q.push(P[j]); q.push(at(b)); return q; }
+    function st(q, c, l, dx, cap){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.lineCap = cap; ctx.beginPath(); q.forEach(function(p, j){ if (j) ctx.lineTo(p[0] + dx, p[1] + dx); else ctx.moveTo(p[0] + dx, p[1] + dx); }); ctx.stroke(); }
+    function bras(f0, f1){ var L = []; cols.forEach(function(c, j){ var a = Math.max(f0, c[0]), b = Math.min(f1, j + 1 < cols.length ? cols[j + 1][0] : 1); if (b - a > 1e-4) L.push([sous(a * T, b * T), dk ? D.shade(c[1], 0.24) : c[1]]); }); if (!L.length) return; var one = L.length === 1, m = L.length - 1, A = L[0][0][0], Z = L[m][0], B = Z[Z.length - 1];
+      [[-0.4, 1, 0], [0, 0.78, -0.035], [0.42, 0.27, -0.14]].forEach(function(z, pass){ if (pass === 2 && w < 3.2) return; L.forEach(function(q){ st(q[0], D.shade(q[1], z[0]), w * z[1], w * z[2], one ? "round" : "butt"); }); if (!one){ D.disc(ctx, A[0] + w * z[2], A[1] + w * z[2], w * z[1] / 2, D.shade(L[0][1], z[0])); D.disc(ctx, B[0] + w * z[2], B[1] + w * z[2], w * z[1] / 2, D.shade(L[m][1], z[0])); } if (pass === 1 && w >= 6 && o.tex !== 0){ ctx.save(); ctx.setLineDash([w * 0.2, w * 0.34]); L.forEach(function(q){ st(q[0], "rgba(10,18,35,.13)", w * 0.76, 0, "butt"); }); ctx.restore(); } }); }
+    D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = "round"; if (o.al != null) ctx.globalAlpha *= o.al; if (o.ce == null) bras(0, 1); else { var d = Math.min(0.12, w * 0.52 / T), c0 = null; cols.forEach(function(c){ if (c[0] <= o.ce + 1e-6) c0 = c[1]; }); if (dk) c0 = D.shade(c0, 0.24); var q = sous(Math.max(0, (o.ce - d * 1.2)) * T, Math.min(1, o.ce + d * 1.2) * T); st(q, D.shade(c0, -0.45), w * 0.62, 0, "butt"); st(q, D.shade(c0, -0.12), w * 0.36, 0, "butt"); if (o.ce - d > 0.01) bras(0, o.ce - d); if (o.ce + d < 0.99) bras(o.ce + d, 1); } ctx.restore(); }); };
+  /* chromosome complet : une ou deux chromatides. o = mid + {w, c1, c2 (couleurs des chromatides −v et +v ; c2 absent : une seule), sep (écart entre centres des chromatides, 1 = accolées), br (ouverture des bras)} */
+  g.chr = function(ctx, o){ var ce = o.lp / (o.lp + o.lq), q, k, w = o.w; function un(c, sg){ q = {}; for (k in o) q[k] = o[k]; if (sg){ q.v = (o.v || 0) + sg * w * 0.56 * (o.sep || 1); q.b = (o.b || 0) + sg * (o.br == null ? 0.22 : o.br); } g.tig(ctx, g.mid(q), w, c, {ce: ce, al: o.al, tex: o.tex}); } if (o.c2 == null) un(o.c1, 0); else { un(o.c1, -1); un(o.c2, 1); } };
+  /* kinétochore */
+  g.kin = function(ctx, x, y, r, al){ D.raw(ctx, function(){ ctx.save(); if (al != null) ctx.globalAlpha *= al; D.disc(ctx, x, y, r, "#6b4a10"); D.disc(ctx, x, y, r * 0.68, "#f0b84a"); ctx.restore(); }); };
+  /* fuseau : pôles p et q, demi-hauteur h ; K = fibres [[pôle (0, 1), x, y], …] ; o = {al, cen (centrosomes), n} */
+  g.fus = function(ctx, p, q, h, K, o){ o = o || {}; var al = o.al == null ? 1 : o.al; if (al <= 0.01) return; var dk = D.dk(ctx), c = dk ? "#7fc4b4" : "#4f8f82", i, n = o.n || 7, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L, ny = (q[0] - p[0]) / L; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.lineCap = "round"; ctx.strokeStyle = c;
+      ctx.save(); ctx.globalAlpha *= 0.42; ctx.lineWidth = o.lw || 1.1; for (i = 0; i < n; i++){ var z = (i / (n - 1) * 2 - 1) * h * 2; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(mx + nx * z, my + ny * z, q[0], q[1]); ctx.stroke(); }
+      if (o.cen) [p, q].forEach(function(e, s){ var a0 = Math.atan2(my - e[1], mx - e[0]) + Math.PI; for (i = 0; i < 7; i++){ var a = a0 + (i - 3) * 0.36, l = h * 0.34 * (1 - 0.1 * Math.abs(i - 3)); ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(e[0] + l * Math.cos(a), e[1] + l * Math.sin(a)); ctx.stroke(); } }); ctx.restore();
+      ctx.lineWidth = (o.lw || 1.1) * 1.5; ctx.globalAlpha *= 0.95; K.forEach(function(k){ var e = k[0] ? q : p; ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(k[1], k[2]); ctx.stroke(); });
+      if (o.cen) [p, q].forEach(function(e){ D.disc(ctx, e[0], e[1], o.rc || 3.4, dk ? "#c9efe6" : "#2f6d61"); }); ctx.restore(); }); };
+  /* spermatozoïde à l'échelle : tête 5 × 3 µm, pièce intermédiaire 6 µm, flagelle ≈ 45 µm ; (x, y) = centre de la tête, a = direction, k = px/µm ; o = {q (flagelle sorti, 0 à 1), T, ph, hd (grossissement de la tête), al, amp} */
+  g.spz = function(ctx, x, y, a, k, o){ o = o || {}; var q = o.q == null ? 1 : o.q, T = o.T || 0, hd = o.hd || 1, dk = D.dk(ctx), i, n = 34, P = [], M = [], A = 2.5 * k * hd, B = 1.6 * k * hd; D.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; ctx.translate(x, y); ctx.rotate(a);
+      function wv(d){ return (o.amp || 1) * 3.4 * k * Math.min(1, d / 26) * Math.sin(d / 30 * TAU - T * 9 + (o.ph || 0)); } var L = 51 * q; for (i = 0; i <= n; i++){ var d = L * i / n; P.push([-A * 0.94 - d * k, wv(d)]); if (d <= 6.5) M.push(P[i]); }
+      function tr(Q, c, w){ if (Q.length < 2) return; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); Q.forEach(function(p, j){ if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+      if (q > 0.01){ tr(P, dk ? "#9dbbe6" : "#6c86ad", Math.max(1.1, 0.42 * k)); tr(M, dk ? "#c3d5f0" : "#48658f", Math.max(1.8, 0.95 * k)); }
+      ctx.beginPath(); ctx.ellipse(0, 0, A, B, 0, 0, TAU); ctx.fillStyle = D.rad(ctx, A * 0.1, -B * 0.4, B * 0.1, A * 1.15, o.clair ? (dk ? [[0, "#5f7fb0"], [0.7, "#3b5582"], [1, "#2b4066"]] : [[0, "#f6f9fe"], [0.6, "#dbe6f6"], [1, "#b3c7e4"]]) : dk ? [[0, "#b5cdf2"], [0.6, "#6f95cf"], [1, "#3b5b92"]] : [[0, "#c8d8f0"], [0.55, "#6d90c4"], [1, "#34558c"]]); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.fillStyle = dk ? "rgba(230,238,252,.42)" : "rgba(255,255,255,.42)"; ctx.fillRect(A * 0.18, -B, A, 2 * B); ctx.restore(); ctx.beginPath(); ctx.ellipse(0, 0, A, B, 0, 0, TAU); ctx.strokeStyle = dk ? "#d4e2f8" : "#2b4a7c"; ctx.lineWidth = Math.max(0.8, Math.min(2, 0.22 * k * hd)); ctx.stroke(); ctx.restore(); }); };
+  return g;
+})();
+/* longueur (Mb) et position du centromère (Mb), génome humain de référence GRCh38, arrondis */
+var MB = {1: [249, 123], 2: [242, 94], 3: [198, 91], 4: [190, 50], 5: [182, 49], 6: [171, 60], 7: [159, 60], 8: [145, 45], 9: [138, 43], 10: [134, 40], 11: [135, 53], 12: [133, 36], 13: [114, 18], 14: [107, 17], 15: [102, 19], 16: [90, 37], 17: [83, 25], 18: [80, 18], 19: [59, 26], 20: [64, 28], 21: [47, 12], 22: [51, 15], X: [156, 61], Y: [57, 10]};
+var NOM = {XX: "46,XX", XY: "46,XY", XXX: "47,XXX", XXY: "47,XXY", XYY: "47,XYY", X: "45,X", Y: "45,Y"};
+var ZO = {21: 2.5, 18: 1.5, 13: 1}, LG = {21: 74, 18: 88, 13: 100, g: 112}, ROW2 = {13: 12, 18: 17, 21: 20};
 SFA.sim({
   id: "b6-c04-caryotype", ch: "c04", tag: "Classique",
   titre: "Lire un caryotype et comprendre la non-disjonction",
-  resume: "Compte les chromosomes, repère l'anomalie, puis vois comment une erreur de méiose la produit.",
-  but: "Choisis un caryotype : les chromosomes sont dessinés à une taille proportionnelle à leur longueur ; ceux dont le nombre est anormal sont entourés. Dans la partie basse, simule une erreur de méiose sur une paire de chromosomes et lis le contenu des quatre gamètes.",
-  aRetenir: "Un caryotype normal compte 46 chromosomes : 22 paires d'autosomes et 2 chromosomes sexuels. Une trisomie (3 exemplaires) ou une monosomie (1 exemplaire) vient le plus souvent d'une non-disjonction pendant la méiose : une cellule reçoit un chromosome de trop et l'autre un de moins. Après la fécondation par un gamète normal : 47 ou 45 chromosomes.",
-  piege: "Une anomalie de nombre ne vient pas d'un « gène défectueux » mais d'un mauvais partage des chromosomes. Et la majorité des trisomies et monosomies (autres que 21, 18, 13, X, Y) ne permettent pas le développement jusqu'à la naissance.",
-  build: function(k, S){
-    var c = k.canvas(500), P = S.draw.palette;
-    var sel = k.select("Caryotype", Object.keys(KAR).map(function(x){ return [x, KAR[x][0]]; }), "t21");
-    var err = k.seg("Erreur de méiose", [["0", "Aucune"], ["1", "Méiose I"], ["2", "Méiose II"]], "1");
-    var ro = k.readouts(["Nombre de chromosomes", "Anomalie"]);
-    var note = k.note("", "");
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, K = KAR[sel.value], cnt = {}, i, tot = 0, abn = [], key;
-      for (i = 1; i <= 22; i++) cnt[i] = 2 + ((K[1][i] || 2) - 2);
-      var sx = K[2]; cnt.X = (sx.match(/X/g) || []).length; cnt.Y = (sx.match(/Y/g) || []).length;
-      var list = []; for (i = 1; i <= 22; i++) list.push(i); list.push("X"); list.push("Y");
-      var cw = (c.W - 12) / 8, maxH = 70;
-      list.forEach(function(ch, q){
-        var x0 = 6 + (q % 8) * cw, y0 = 8 + Math.floor(q / 8) * 96, n = cnt[ch], norm = ch === "X" ? (sx === "XY" || sx === "X" ? 1 : 2) : ch === "Y" ? 0 : 2;
-        if (ch === "X") norm = (sx === "XX" || sx === "XXY" || sx === "XXX" || sx === "XYY" ? 2 : 1); /* affichage : écart par rapport à un caryotype normal selon le sexe */
-        var expected = ch === "X" ? (sx.indexOf("Y") >= 0 ? 1 : 2) : ch === "Y" ? (sx.indexOf("Y") >= 0 ? 1 : 0) : 2;
-        var bad = n !== expected; if (bad) abn.push(ch); tot += n;
-        if (n === 0) return;
-        var h = LEN[ch] / 248 * maxH + 8, bw = 7, gap = 3, tw = n * bw + (n - 1) * gap, xs = x0 + (cw - tw) / 2;
-        if (bad){ ctx.strokeStyle = P.red; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 - 2, cw - 4, maxH + 36); }
-        for (var j = 0; j < n; j++){ ctx.fillStyle = ch === "X" ? P.violet : ch === "Y" ? P.teal : (bad && j === 2 ? P.red : P.acc); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(xs + j * (bw + gap), y0 + (maxH + 8 - h), bw, h, 3) : ctx.rect(xs + j * (bw + gap), y0 + (maxH + 8 - h), bw, h); ctx.fill(); }
-        S.draw.text(c, ch, x0 + cw / 2, y0 + maxH + 22, {size: 12, color: bad ? P.red : P.grey, weight: 700});
-      });
-      ro.set(0, tot); ro.set(1, abn.length ? "chromosome " + abn.join(", ") : "aucune");
-      /* méiose */
-      var my = 322; S.draw.text(c, "Les 4 gamètes après une erreur (paire n° 21)", c.W / 2, my, {size: 12, color: P.grey});
-      var g = err.value === "0" ? [1, 1, 1, 1] : err.value === "1" ? [2, 2, 0, 0] : [2, 0, 1, 1];
-      g.forEach(function(v, q){
-        var x = 14 + q * ((c.W - 28) / 4), w = (c.W - 28) / 4 - 8, ab = v !== 1;
-        ctx.fillStyle = ab ? "#fde8e6" : "#eef6f1"; ctx.fillRect(x, my + 16, w, 50); ctx.strokeStyle = ab ? P.red : "#b8c4cf"; ctx.strokeRect(x, my + 16, w, 50);
-        for (var j = 0; j < v; j++){ ctx.fillStyle = ab ? P.red : P.acc; ctx.fillRect(x + w / 2 - v * 6 + j * 12 + 1, my + 22, 8, 22); }
-        S.draw.text(c, v + (v > 1 ? " copies" : " copie"), x + w / 2, my + 56, {size: 12, color: ab ? P.red : P.ink});
-      });
-      var nab = g.filter(function(v){ return v !== 1; }).length;
-      S.draw.text(c, "Fécondation par un gamète normal (1 exemplaire) :", c.W / 2, my + 86, {size: 12, color: P.grey});
-      var zy = g.map(function(v){ return v + 1; }).filter(function(v, q, a){ return a.indexOf(v) === q; }).sort(function(a, b){ return b - a; });
-      S.draw.text(c, zy.map(function(v){ return v === 3 ? "trisomie (3)" : v === 1 ? "monosomie (1)" : "normal (2)"; }).join(" · "), c.W / 2, my + 106, {size: 13});
-      S.draw.text(c, nab + " gamète" + (nab > 1 ? "s anormaux" : " anormal") + " sur 4", c.W / 2, my + 128, {size: 13, color: nab ? P.red : P.green});
-      note.set(K[3], abn.length ? "warn" : "ok");
-    });
+  resume: "Deux chromosomes partent ensemble pendant la méiose : suis-les jusqu'aux quatre gamètes, puis lis le caryotype après la fécondation.",
+  but: "Choisis la paire suivie, le parent et la division où la séparation échoue, puis clique sur une des quatre cellules : elle devient le gamète fécondé, et le caryotype se complète sous tes yeux. Tu peux aussi cliquer sur une paire encadrée du caryotype.",
+  aRetenir: "Un caryotype humain compte le plus souvent 46 chromosomes : 22 paires d'autosomes et 2 chromosomes sexuels (2n = 46, gamètes à n = 23). Une non-disjonction en méiose I donne 2 gamètes à n + 1 et 2 à n − 1 ; en méiose II, 2 gamètes à n, 1 à n + 1 et 1 à n − 1. Après fécondation par un gamète à n : trisomie (47 chromosomes) ou monosomie (45 chromosomes).",
+  piege: "Une trisomie ne vient pas d'un gène muté, mais d'un partage inégal des chromosomes pendant la méiose, chez la mère ou chez le père. Et la plupart des trisomies et des monosomies interrompent le développement très tôt : on n'observe à la naissance que quelques-unes d'entre elles (21, 18, 13, X et Y).",
+  build:function(k, S){
+    var c = k.canvas(620, {studio:true}), V = D.view(c, 620), tick = D.clock(), GE = {gam: [], pair: []}, st = {T: 0, q: 0, f: 0, sel: 0, up: 0};
+    var pr = k.seg("Paire suivie", [["21", "21"], ["18", "18"], ["13", "13"], ["g", "X et Y"]], "21", libre), pa = k.seg("Méiose chez", [["m", "la mère"], ["p", "le père"]], "m", libre), dv = k.seg("Non-disjonction", [["0", "aucune"], ["1", "en méiose I"], ["2", "en méiose II"]], "1", libre);
+    var xy = k.seg("Chromosome qui ne se sépare pas en méiose II", [["X", "X"], ["Y", "Y"]], "X", libre), cxy = k.ctrl.lastElementChild, sx = k.seg("Le spermatozoïde porte", [["X", "X"], ["Y", "Y"]], "X", function(){ stop(); if (st.q >= QH) st.f = 0; }), csx = k.ctrl.lastElementChild;
+    k.button("Rejouer la méiose", function(){ libre(); }, true);
+    var demo = D.demo(k, prep), ro = k.readouts(["Gamètes à n = 23", "Gamète fécondé", "Caryotype de la cellule-œuf", "Nombre de chromosomes"]), nt = D.note(k);
+    var QE = 5.6, QH = 7.1, FE = 3, FZ = 2.4;
+    function stop(){ if (demo.on) demo.stop(); }
+    function libre(){ stop(); st.q = 0; st.f = 0; st.up = 0; st.sel = 0; for (var i = 3; i >= 0; i--) if (contenu(i).length === 2) st.sel = i; }
+    function prep(){ st.f = 0; st.up = 0; st.q = 0; st.sel = 0; drive(0); }
+    /* ---- démo : erreur en méiose I (paire 21), puis en méiose II (les deux X de la mère) ---- */
+    var TB = 14, TF = 27.8;
+    function drive(t){ var b = t >= TB, u = b ? t - TB : t; pr.set(b ? "g" : "21"); pa.set("m"); dv.set(b ? "2" : "1"); xy.set("X"); sx.set("X"); st.q = keys2(u, [[0, 0], [1.6, 0.9], [3.8, 2.7], [6.2, 4.9], [7, QE]]);
+      st.up = b ? E(u, 8, 8.6) : E(u, 8.4, 9); st.sel = b ? 1 : 0; st.f = b ? keys2(u, [[8.2, 0], [10.2, FZ], [10.8, FE]]) : keys2(u, [[8.4, 0], [10.8, FZ], [11.4, FE]]);
+      return t > TF; }
+    /* ---- modèle : homologues, erreur, contenu des quatre gamètes ---- */
+    function aut(){ return pr.value !== "g"; }
+    function homo(){ return aut() ? [pr.value, pr.value] : pa.value === "m" ? ["X", "X"] : ["X", "Y"]; }
+    function errII(){ return pr.value === "g" && pa.value === "p" && xy.value === "Y" ? 1 : 0; }
+    /* destination de la chromatide s de l'homologue h : [cellule II, gamète 0 à 3] */
+    function dest(h, s){ var e = errII(); if (dv.value === "1") return [0, s]; if (dv.value === "0") return [h, 2 * h + s]; return [h, h === e ? (h ? 3 : 0) : 2 * h + s]; }
+    function contenu(i){ var L = [], H = homo(), h, s; for (h = 0; h < 2; h++) for (s = 0; s < 2; s++) if (dest(h, s)[1] === i) L.push({t: H[h], c: h ? G.PA : G.MA, h: h, s: s}); return L; }
+    function contenus(){ return [0, 1, 2, 3].map(function(i){ return contenu(i).length; }); }
+    function apport(){ return {t: aut() ? pr.value : pa.value === "m" ? sx.value : "X", c: G.TR}; }
+    function zygote(i){ var L = contenu(i).concat([apport()]), sexe, n = L.length; if (aut()){ sexe = "X" + sx.value; return {L: L, n: 44 + n, nom: n === 3 ? "47," + sexe + ",+" + pr.value : n === 2 ? "46," + sexe : "45," + sexe + ",−" + pr.value, sexe: sexe, quoi: n === 3 ? "trisomie " + pr.value : n === 2 ? "" : "monosomie " + pr.value}; }
+      var z = L.map(function(q){ return q.t; }).sort().join(""); return {L: L, n: 44 + n, nom: NOM[z], sexe: z, quoi: {XXY: "Klinefelter", X: "Turner", XXX: "trisomie X", XYY: "un Y de plus", Y: "aucun X"}[z] || ""}; }
+    function long(z){ var p = pr.value; return {Klinefelter: ["deux X et un Y : 47 chromosomes au lieu de 46", "deux X et un Y : 47 chromosomes"], Turner: ["un seul X : 45 chromosomes au lieu de 46", "un seul X : 45 chromosomes"], "trisomie X": ["trois X : souvent peu ou pas de signes", "trois X, souvent peu de signes"], "un Y de plus": ["un X et deux Y : souvent peu ou pas de signes", "un X, deux Y, souvent peu de signes"], "aucun X": ["le X est indispensable : le développement s'arrête très tôt", "le développement s'arrête très tôt"]}[z.quoi] || (z.n === 47 ? ["3 chromosomes " + p + " au lieu de 2 : 47 en tout", "3 chromosomes " + p + " : 47 en tout"] : z.n === 45 ? ["un seul chromosome " + p + " : le développement s'arrête très tôt", "le développement s'arrête très tôt"] : ["2 chromosomes par paire : 46 en tout"]); }
+    ptr(c, V, function(ty, p){ var h = null, z = null; GE.gam.forEach(function(b, i){ if (Math.hypot(p.x - b[0], p.y - b[1]) < b[2]) h = i; }); GE.pair.forEach(function(b){ if (D.inBox(b, p, 2)) z = b[4]; }); if (ty === "move") c.cv.style.cursor = h != null || z ? "pointer" : "default"; if (ty === "down"){ if (h != null){ stop(); st.sel = h; st.q = QH; st.f = 0; } else if (z){ pr.set(z); libre(); } } });
+    /* ---- une chromatide de la scène ---- */
+    function tige(ctx, t, x, y, L0, w, lat, b, a, col, al){ var m = MB[t], lp = L0 * m[1] / m[0], lq = L0 - lp; a = a || 0; var dc = (lp - lq) / 2; G.tig(ctx, G.mid({x: x - Math.sin(a) * dc, y: y + Math.cos(a) * dc, lp: lp, lq: lq, v: lat, b: b, a: a}), w, col, {ce: m[1] / m[0], al: al}); }
+    /* ---- caryotype : 24 cases sur deux rangées, longueurs relatives réelles ---- */
+    var BD = {}; Object.keys(MB).forEach(function(n, i){ var r = rng(300 + 17 * i), m = MB[n][0], x = 0, L = []; while (x < m){ var a = 5 + 11 * r(), b = 5 + 9 * r(); L.push([x + a, Math.min(m, x + a + b), 0.25 + 0.6 * r()]); x += a + b; } BD[n] = L; });
+    function mini(ctx, n, x, yc, s, w, col, al){ var m = MB[n], y0 = yc - m[1] * s, y1 = yc + (m[0] - m[1]) * s, g = Math.min(2.2, w * 0.3), dk = D.dk(ctx), base = col || (dk ? "#8798b3" : "#9aa7ba"); if (dk && col) base = D.shade(col, 0.24); ctx.save(); if (al != null) ctx.globalAlpha *= al; [[y0, yc - g * 0.35], [yc + g * 0.35, y1]].forEach(function(z){ if (z[1] - z[0] < 1.2) z[z[0] < yc ? 0 : 1] += z[0] < yc ? -1.2 : 1.2; D.rr(ctx, x - w / 2, z[0], w, z[1] - z[0], w * 0.45); ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, D.shade(base, 0.34)], [0.45, D.shade(base, 0.08)], [1, D.shade(base, -0.3)]]); ctx.fill(); ctx.save(); ctx.clip(); BD[n].forEach(function(b){ ctx.fillStyle = "rgba(12,20,38," + b[2] * (dk ? 0.6 : 0.62) + ")"; ctx.fillRect(x - w / 2, y0 + b[0] * s, w, Math.max(0.8, (b[1] - b[0]) * s)); }); ctx.restore(); D.line(ctx, [[x, z[0] + 1], [x, z[1] - 1]], dk ? "rgba(12,22,40,.6)" : "rgba(255,255,255,.5)", Math.max(0.8, w * 0.1)); }); ctx.restore(); }
+    function caryo(ctx, W, Y, H, mob, Z, u){ var z0 = 24, sl = (W - 48) / 12, w = mob ? 5.6 : 7.4, s = 0.285, R1 = Y + 33 + 123 * s, R2 = Y + H - 22 - 96 * s, i, A = aut(), zm = ZO[pr.value] || 1, H0 = homo(), par = {}, L; GE.pair = [];
+      for (i = 1; i <= 22; i++) par[i] = [null, null]; par.X = []; par.Y = []; var sexe = Z ? Z.sexe : pa.value === "m" ? "XX" : "XY", lab = Z ? Z.L.map(function(q){ return q; }) : [{t: H0[0], c: G.MA}, {t: H0[1], c: G.PA}];
+      if (A){ par[pr.value] = lab.map(function(q){ return q.c; }); sexe.split("").forEach(function(x){ par[x].push(null); }); } else lab.forEach(function(q){ par[q.t].push(q.c); });
+      for (i = 0; i < 24; i++){ var n = i < 22 ? i + 1 : i === 22 ? "X" : "Y", x = z0 + sl * ((i % 12) + 0.5), yc = i < 12 ? R1 : R2, yl = i < 12 ? R1 + 149 * s + 10 : R2 + 97 * s + 10, me = A ? i === ROW2[pr.value] : i > 21, cl = {12: "13", 17: "18", 20: "21", 22: "g"}[i]; L = par[n];
+        var wm = me && A ? w * (zm > 2 ? 1.28 : zm > 1 ? 1.12 : 1) : w, pas = me && A ? wm + (mob ? 1 : 2.2) : Math.min(w + (mob ? 2.4 : 4), (sl - w) / Math.max(1, L.length - 1));
+        if (cl){ var gx = cl === "g", bw = Math.max(sl / 2 - 2, me ? 1.5 * wm + (mob ? 3 : 6) : 0), bx = gx ? [x - sl / 2 + 1, R2 - 20, x + 1.5 * sl - 1, yl + 8, cl] : [x - bw, R2 - 20, x + bw, yl + 8, cl]; GE.pair.push(bx);
+          D.raw(ctx, function(){ D.rr(ctx, bx[0], bx[1], bx[2] - bx[0], bx[3] - bx[1], 7); var nk = D.dk(ctx); if (me){ ctx.fillStyle = nk ? "rgba(224,170,80,.16)" : "rgba(224,150,40,.13)"; ctx.fill(); } ctx.save(); ctx.strokeStyle = me ? (nk ? "rgba(244,197,66,.6)" : "rgba(190,120,20,.55)") : nk ? "rgba(150,180,230,.35)" : "rgba(60,85,125,.28)"; if (!me) ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }); }
+        var zo = me && A; if (zo && zm > 1) D.T(ctx, "agrandi × " + D.nz(zm, 1), x, R2 - 29, {s: 12.2, w: 800, c: D.OTX}); D.raw(ctx, function(){ L.forEach(function(col, j){ var nv = Z && u < 1 && col === G.TR ? u : 1; mini(ctx, n, x + (j - (L.length - 1) / 2) * pas, yc - (1 - nv) * 14, zo ? s * zm : s, wm, col, nv); }); }); D.T(ctx, "" + n, x, yl, {s: 12.2, w: me ? 800 : 700, c: me ? D.OTX : D.MUT}); } }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, t = demo.on ? demo.t : -1, q = st.q, f = st.f, H = homo(), i, h, s, big, sm, ha = D.halo(ctx), X0 = 10, w = W - 20, Y1 = 90, H1 = 300, Y2 = 398, H2 = 212, cx = W / 2, cyA = Y1 + 156, mI = dv.value === "1", nul = dv.value === "0", PV = pr.value, mere = pa.value === "m", a21 = aut(), fini = q >= QE - 0.05, zok = f >= FZ, Z = zygote(st.sel), bon = contenus().filter(function(n){ return n === 1; }).length;
+      cxy.style.display = !a21 && !mere && dv.value === "2" ? "" : "none"; csx.style.display = !a21 && !mere ? "none" : "";
+      /* ---- bandeau ---- */
+      var de = mere ? "de la mère" : "du père", chez = mere ? "chez la mère" : "chez le père", rouge = 0;
+      if (demo.on){ var TT = D.titre(t, [[0, "Un chromosome de trop ?", ["méiose chez la mère : on suit la paire 21"]], [1.6, "Les deux 21 partent ensemble", ["non-disjonction en méiose I"]], [3.8, "Méiose II : trop tard", ["les chromatides se séparent, mais l'écart reste"]], [6.2, "Aucun gamète à n = 23", ["deux à n + 1, deux à n − 1 : un seul sera l'ovule", "deux à n + 1, deux à n − 1"], 1], [8.4, "L'ovule à n + 1 est fécondé", ["le spermatozoïde, à n, apporte un chromosome 21", "le spermatozoïde apporte un 21"]], [10.8, "47,XX,+21 : trisomie 21", ["3 chromosomes 21 au lieu de 2 : 47 en tout", "3 chromosomes 21 : 47 en tout"], 1],
+        [TB, "Et si l'erreur est en méiose II ?", ["on suit cette fois les deux X de la mère"]], [TB + 1.6, "Méiose I : les X se séparent", ["un X à deux chromatides dans chaque cellule"]], [TB + 3.8, "Un X garde ses 2 chromatides", ["non-disjonction en méiose II, dans une seule cellule", "non-disjonction en méiose II"]], [TB + 6.2, "2 gamètes sur 4 à n = 23", ["les deux autres : un à n + 1, un à n − 1"], 1], [TB + 8.2, "L'ovule sans X est fécondé", ["le spermatozoïde apporte un X"]], [TB + 10.2, "45,X : syndrome de Turner", ["un seul X : 45 chromosomes au lieu de 46", "un seul X : 45 chromosomes"], 1]]); big = [[TT[1], TT[3] ? D.BLUE : D.INK]]; sm = TT[2]; }
+      else if (q < 0.9){ big = "Méiose " + chez; sm = [a21 ? "la paire " + PV + " : deux homologues, deux chromatides chacun" : mere ? "la paire sexuelle : deux X, deux chromatides chacun" : "la paire sexuelle : un X et un Y, deux chromatides chacun", a21 ? "la paire " + PV + " : deux homologues" : mere ? "la paire sexuelle : deux X" : "la paire sexuelle : un X et un Y"]; }
+      else if (q < 2.7){ big = mI ? (a21 ? "Les deux " + PV + " partent ensemble" : mere ? "Les deux X partent ensemble" : "X et Y partent ensemble") : a21 ? "Méiose I : les " + PV + " se séparent" : mere ? "Méiose I : les X se séparent" : "Méiose I : X et Y se séparent"; sm = [mI ? "non-disjonction en méiose I" : "un chromosome à deux chromatides dans chaque cellule", mI ? "non-disjonction en méiose I" : "un chromosome dans chaque cellule"]; }
+      else if (!fini){ big = mI ? "Méiose II : trop tard" : nul ? "Méiose II : partage égal" : "Un " + (a21 ? PV : H[errII()]) + " garde ses 2 chromatides"; sm = mI ? ["les chromatides se séparent, mais l'écart reste"] : nul ? ["les chromatides sœurs se séparent"] : ["non-disjonction en méiose II, dans une seule cellule", "non-disjonction en méiose II"]; }
+      else if (!zok){ big = [[bon === 4 ? "4 gamètes sur 4 à n = 23" : bon ? "2 gamètes sur 4 à n = 23" : "Aucun gamète à n = 23", D.BLUE]]; sm = mere ? ["une seule des quatre cellules devient l'ovule", "une seule cellule devient l'ovule"] : ["quatre spermatozoïdes, un seul féconde l'ovule", "un seul spermatozoïde féconde l'ovule"]; }
+      else { big = [[Z.nom + (Z.quoi === "" ? " : 23 paires" : " : " + (Z.quoi === "Turner" || Z.quoi === "Klinefelter" ? "syndrome de " : "") + Z.quoi), D.BLUE]]; sm = long(Z); if (D.segW(ctx, big, 19) > W - 48) big = [[Z.nom + " : " + Z.quoi, D.BLUE]]; }
+      D.head(ctx, W, big, sm, null); D.card(ctx, X0, Y1, w, H1); D.card(ctx, X0, Y2, w, H2);
+      /* ---- géométrie des cellules ---- */
+      var R0 = Math.min(104, w * 0.298), r1 = R0 * 0.794, x1 = r1 + 3, r2 = R0 * 0.63, g2 = w / 8, rf = Math.min(38, g2 - 8.5), yR = Y1 + 12 + rf, u1 = E(q, 1.7, 2.7), u2 = E(q, 4, 4.9), up = D.ease(st.up), cy = cyA, rr = D.lerp(r2, rf, up), CI = [cx - x1, cx + x1], y2 = r2 + 2.5, xg = Math.max(r2 + 3, x1 * 0.9), GX = [0, 1, 2, 3].map(function(j){ return D.lerp(cx + (j < 2 ? -1 : 1) * (q < 4.9 ? D.lerp(x1, xg, u2) : xg), cx + (2 * j - 3) * g2, up); }), GY = [0, 1, 2, 3].map(function(j){ return D.lerp(cyA + (j % 2 ? 1 : -1) * y2, yR, up); }); GE.gam = [];
+      var L0 = LG[PV], w0 = 14, nII = mI ? 2 : 1, S2 = 0.9 * Math.min(0.8, 0.8 * 2 * r1 / (nII * L0 + (nII - 1) * 8)), S4 = Math.min(PV === "21" ? 0.86 : 0.76, rr * (mob && up < 0.5 ? 1.16 : 1.42) / L0), LZ = {21: 0.8, 18: 0.76, 13: 0.7, g: 0.68}[PV];
+      function lon(tt){ return a21 ? L0 : L0 * MB[tt][0] / 156; }
+      ctx.save(); D.rr(ctx, X0 + 1, Y1 + 1, w - 2, H1 - 2, 11); ctx.clip();
+      /* cellules : une, puis deux, puis quatre */
+      if (q < 2.75){ var d1 = x1 * u1, ra = D.lerp(R0, r1, u1); G.cell(ctx, "cel", [cx - d1, cy, ra], [cx + d1, cy, ra], D.lerp(R0 * 4, 1.5, Math.pow(u1, 0.45)), {T: st.T}); }
+      else for (i = 0; i < 2; i++){ var d2 = y2 * u2, rb = D.lerp(r1, r2, u2); if (u2 >= 1) [0, 1].forEach(function(j){ var id = 2 * i + j; G.cell(ctx, !(mere && fini && f > 0) ? "cel" : id === st.sel ? "ovo" : "glo", [GX[id], GY[id], rr], null, 0, {T: st.T + id, gr: 8}); }); else G.cell(ctx, "cel", [GX[2 * i], cyA - d2, rb], [GX[2 * i], cyA + d2, rb], D.lerp(r1 * 4, 1.5, Math.pow(u2, 0.45)), {T: st.T + i}); }
+      /* fuseaux */
+      var a1 = Math.min(D.u(q, 0, 0.6), 1 - D.u(q, 2, 2.4)), aI = E(q, 0.95, 2.2), aII = E(q, 3.45, 4.5), a2 = Math.min(D.u(q, 2.8, 3.3), 1 - D.u(q, 4.3, 4.7)), KN = [], CH = [], K1 = [], K2 = [[], []];
+      for (h = 0; h < 2; h++) for (s = 0; s < 2; s++){ var sg = s ? 1 : -1, de2 = dest(h, s), LL = lon(H[h]), ce = MB[H[h]], hx = (h ? 1 : -1) * (w0 * 1.42), sideI = de2[0] ? 1 : -1, xo2 = !mI ? 0 : h ? lon(H[0]) * S2 / 2 + 4 : -lon(H[1]) * S2 / 2 - 4, A2 = Math.PI / 2;
+        var errH = dv.value === "2" && h === errII(), gid = de2[1], sideII = gid % 2 ? 1 : -1, cII = CI[de2[0]], P = {};
+        /* étapes : métaphase I, fin d'anaphase I, métaphase II, fin d'anaphase II, gamète */
+        var nap = 0.1 * Math.sin(st.T * 1.7 + h * 2) * (1 - aI), E0 = [cx + hx + nap * 10, cyA + nap * 14, 1, sg * 0.56, sg * 0.2, 0], ex = mI ? cx - R0 * 0.5 + (h ? 1 : -1) * w0 * 1.25 : cx + sideI * R0 * 0.52, E1 = [ex, cyA, 0.94, sg * 0.54, sg * 0.14 + (mI ? 0.55 : -sideI * 0.55), 0], E2 = [cII + xo2, cyA, S2, sg * 0.56, sg * 0.2, A2], E3 = [GX[gid] + xo2 * 0.9, cyA + sideII * r1 * 0.62 + (errH ? sg * w0 * S2 * 0.62 : 0), S2 * 0.9, 0, -sideII * 0.6, A2];
+        var ct = contenu(gid), n4 = ct.length, j4 = 0; ct.forEach(function(z, m){ if (z.h === h && z.s === s) j4 = m; }); var E4 = [GX[gid] + (j4 - (n4 - 1) / 2) * w0 * S4 * 1.75, GY[gid] - (mob ? (1 - up) * 5 : 0), S4, 0, 0, 0];
+        function mx(A, B, e){ return A.map(function(v, m){ return D.lerp(v, B[m], e); }); }
+        P = q < 0.95 ? E0 : q < 2.3 ? mx(E0, E1, aI).map(function(v, m){ return m === 2 && q > 1.9 ? D.lerp(E1[2], E2[2], E(q, 1.9, 2.5)) : v; }) : q < 3.45 ? mx(E1, E2, E(q, 2.3, 3.2)).map(function(v, m){ return m === 2 ? D.lerp(E1[2], E2[2], E(q, 1.9, 2.5)) : v; }) : q < 4.55 ? mx(E2, E3, aII) : mx(E3, E4, E(q, 4.55, 5.2)); if (errH && q >= 3.45 && q < 4.55) P[3] = E2[3] * (1 - aII);
+        CH.push({t: H[h], c: h ? G.PA : G.MA, P: P, L: LL * P[2], w: w0 * P[2], s: s, h: h, gid: gid, sideII: sideII, cel: de2[0], err: errH}); }
+      /* centromère de la chromatide z, décalé de d vers le pôle (axe latéral) */
+      function cen(z, d){ var m = MB[z.t], dc = z.L * m[1] / m[0] - z.L / 2, a = z.P[5], v = z.P[3] * z.w + d; return [z.P[0] - Math.sin(a) * dc + Math.cos(a) * v, z.P[1] + Math.cos(a) * dc + Math.sin(a) * v]; }
+      if (a1 > 0){ CH.forEach(function(z){ if (z.s === (z.h ? 1 : 0)){ var pol = mI ? 0 : z.cel, zz = mI && z.h ? CH[2] : z, ck = cen(zz, (pol ? 1 : -1) * z.w * 0.4); K1.push([pol, ck[0], ck[1]]); } }); var dp = R0 * 0.8 + x1 * u1 * 0.4; G.fus(ctx, [cx - dp, cyA], [cx + dp, cyA], R0 * 0.62, K1, {al: a1, cen: !mere, rc: 4}); }
+      if (a2 > 0) for (i = 0; i < 2; i++){ var xs = GX[2 * i], sp = r1 * 0.78 + y2 * u2 * 0.3; CH.forEach(function(z){ if (z.cel === i){ var ck = cen(z, z.sideII * z.w * 0.4); K2[i].push([z.sideII > 0 ? 1 : 0, ck[0], ck[1]]); } }); G.fus(ctx, [xs, cyA - sp], [xs, cyA + sp], r1 * 0.6, K2[i], {al: a2, cen: !mere, rc: 3.4, n: 6}); }
+      CH.forEach(function(z){ var P = z.P; tige(ctx, z.t, P[0], P[1], z.L, z.w, P[3] * z.w, P[4], P[5], z.c, 1); });
+      CH.forEach(function(z){ var ak = q < 2.6 ? (mI ? z.s === 0 : z.s === (z.h ? 1 : 0)) ? a1 : 0 : a2; if (ak > 0.05){ var ck = cen(z, (q < 2.6 ? mI || !z.cel ? -1 : 1 : z.sideII) * z.w * 0.36); G.kin(ctx, ck[0], ck[1], Math.max(2.4, z.w * 0.24), ak); } });
+      /* gamètes : étiquettes et choix */
+      var lb = D.u(q, 5.1, QE - 0.1); if (lb > 0){ ctx.save(); ctx.globalAlpha *= lb; for (i = 0; i < 4; i++){ var n = contenu(i).length; if (!n){ var vi = a21 ? ["aucun", PV] : mere ? ["aucun", "X"] : ["ni X", "ni Y"]; if (mob && up > 0.5) vi.forEach(function(z, l){ D.T(ctx, z, GX[i], GY[i] + (l ? 8.5 : -8.5), {s: 14, w: 700, c: D.MUT}); }); else D.fit(ctx, vi.join(" "), GX[i], GY[i], 2 * rr - 12, {s: 14, w: 700, c: D.MUT}); } if (!(i === st.sel && mere && f > 0 && f < 0.6)) D.T(ctx, n === 2 ? "n + 1" : n ? "n" : "n − 1", GX[i] + (mob ? 0 : D.lerp((i < 2 ? -1 : 1) * (rr + 8), 0, up)), GY[i] + D.lerp(mob ? rr * 0.8 : 0, rr + 14, up), {s: D.lerp(mob ? 15 : 17, 14, up), a: mob || up > 0.5 ? "center" : i < 2 ? "right" : "left", w: 800, c: n === 1 ? D.GREEN : D.RED}); if (fini) GE.gam.push([GX[i], GY[i], rr + 4]); }
+        if (f > 0){ if (zok && !demo.on) for (i = 0; i < 4; i++) if (i !== st.sel) D.appel(ctx, GX[i], GY[i], rr + 1, D.BLUE, st.T); ctx.strokeStyle = D.OTX; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(GX[st.sel], GY[st.sel], rr + 3, 0, 7); ctx.stroke(); } ctx.restore(); }
+      /* les trois cellules grises */
+      if (fini && mere && f > 0){ ctx.save(); ctx.globalAlpha *= D.u(f, 0, 0.3) * D.u(st.up, 0.85, 1); var gd = st.sel < 2; D.T(ctx, "globules polaires", gd ? W - 24 : 24, yR + rf + 31, {s: mob ? 13.5 : 14.5, w: 800, a: gd ? "right" : "left", c: D.MUT, halo: ha}); ctx.restore(); }
+      /* textes des divisions */
+      if (q < 5){ var et = q < 0.95 ? "métaphase I" : q < 1.75 ? "anaphase I" : q < 2.75 ? "fin de méiose I" : q < 3.45 ? "métaphase II" : q < 4.3 ? "anaphase II" : "fin de méiose II"; ctx.save(); ctx.globalAlpha *= 1 - D.u(q, 4.8, 5); D.T(ctx, et, 24, Y1 + 19, {s: mob ? 14 : 15, w: 800, a: "left", halo: ha}); D.T(ctx, a21 ? "chromosome " + PV : "chromosomes " + (mere ? "X" : "X et Y"), W - 24, Y1 + 19, {s: mob ? 14 : 15, w: 700, a: "right", c: D.MUT, halo: ha});
+        var ly = Y1 + H1 - 18; ctx.globalAlpha *= 1 - D.u(q, 3.85, 4.1); [[a21 || mere ? "homologue 1" : "chromosome X", G.MA], [a21 || mere ? "homologue 2" : "chromosome Y", G.PA]].forEach(function(z, j){ var tw = D.tw(ctx, z[0], 13.5, 800), xt = j ? cx + 34 : cx - 20; D.T(ctx, z[0], xt, ly, {s: 13.5, w: 800, a: j ? "left" : "right", c: z[1], halo: ha}); var xb = j ? cx + 22 : cx - 20 - tw - 12; D.raw(ctx, function(){ G.tig(ctx, [[xb, ly - 8], [xb, ly + 8]], 7, z[1], {tex: 0}); }); }); ctx.restore(); }
+      /* ---- fécondation ---- */
+      if (fini && f > 0){ var yz = Y1 + H1 - 92, Rz = 74, e0 = E(f, 0, 0.9), e1 = E(f, 0.8, 1.7), fu = E(f, 1.7, FZ), g0 = [GX[st.sel], GY[st.sel]], ct2 = contenu(st.sel), xo = cx, ap = apport(), out = mob ? 104 : 120, A0 = 34, xs0 = W + 70, xsp, ysp, alS, SP = 0.44; ctx.save();
+        /* ovule */
+        var ox = mere ? D.lerp(g0[0], xo, E(f, 0.4, 1)) : xo, oy = mere ? D.lerp(g0[1], yz, E(f, 0, 0.7)) : yz, oR = mere ? D.lerp(rr, Rz, E(f, 0.45, 1)) : Rz, oa = mere ? 1 : D.u(f, 0, 0.35); G.cell(ctx, "ovo", [ox, oy, oR], null, 0, {al: oa, T: st.T, lw: 2.6}); ctx.save(); ctx.globalAlpha *= oa * D.u(oR, rf, Rz); D.raw(ctx, function(){ ctx.beginPath(); ctx.arc(ox, oy, oR + 6, 0, 7); ctx.strokeStyle = D.dk(ctx) ? "rgba(222,182,112,.4)" : "rgba(185,143,72,.38)"; ctx.lineWidth = 8; ctx.stroke(); }); ctx.restore();
+        /* spermatozoïde : grossi pour voir ce qu'il porte */
+        if (mere){ xsp = D.lerp(xs0, xo + Rz + A0 - 8, e1); ysp = yz + 6 * Math.sin(st.T * 2) * (1 - e1); alS = 1; } else { xsp = D.lerp(g0[0], xo + Rz + A0 - 8, e0); ysp = D.lerp(g0[1], yz, E(f, 0.1, 1.1)); alS = 1; if (e0 < 1){ xsp = D.lerp(g0[0], xo + Rz + A0 + 6, e0); } else xsp = D.lerp(xo + Rz + A0 + 6, xo + Rz + A0 - 8, e1); }
+        var cp = mere ? [ap] : ct2, co = mere ? ct2 : [ap], tail = mere ? 1 : e0, dans = xsp - fu * (Rz + 6); if (fu < 1) G.spz(ctx, xsp - fu * 20, ysp, mere ? Math.PI : Math.PI / 2 * (1 + e0), 2.5, {T: st.T, hd: 5.4, q: tail, al: (1 - D.u(fu, 0.45, 1)) * alS, clair: 1});
+        /* chromosomes : ceux de l'ovule, puis ceux du spermatozoïde qui entrent */
+        var tot = co.length + cp.length; function slot(m){ return cx + (m - (tot - 1) / 2) * w0 * LZ * 2.05; } co.forEach(function(z, m){ var gz = mere ? D.lerp(S4, LZ, E(f, 0.45, 1)) : LZ, x0 = ox + (m - (co.length - 1) / 2) * w0 * gz * 1.9, sc = gz; tige(ctx, z.t, D.lerp(x0, slot(m), fu), oy, lon(z.t) * sc, w0 * sc, 0, 0, 0, z.c, oa); });
+        cp.forEach(function(z, m){ var yy = ysp + (m - (cp.length - 1) / 2) * w0 * SP * 1.75, sc = D.lerp(SP, LZ, fu), a = (1 - fu) * Math.PI / 2, L = lon(z.t) * sc; var X = D.lerp(xsp, slot(co.length + m), fu), al = 1; if (!mere && e0 < 1){ a = e0 * Math.PI / 2; var de = (m - (cp.length - 1) / 2) * w0 * SP * 1.75; X = xsp + de * Math.cos(a); yy = ysp + de * Math.sin(a); } tige(ctx, z.t, X, D.lerp(yy, oy, fu), L, w0 * sc, 0, 0, a, z.c, al); });
+        if (fu >= 1){ var LL2 = 0; Z.L.forEach(function(z, m){ LL2 = Math.max(LL2, lon(z.t) * LZ); }); (mere ? co.concat(cp) : co.concat(cp)).forEach(function(z, m){ D.T(ctx, z.t, slot(m), oy + LL2 / 2 + 13, {s: 13.5, w: 800, c: z.c}); }); }
+        ctx.restore();
+        var yl = Y1 + H1 - 17; if (f > 0.9 && fu <= 0){ D.T(ctx, "ovule", cx - Rz - 14, yz - 8, {s: 14, w: 800, a: "right", c: D.OTX, halo: ha}); D.T(ctx, mob ? "spermato." : "spermatozoïde", Math.min(W - 24, cx + Rz + 14 + (mob ? 84 : 110)), yz + 42, {s: 14, w: 800, a: "right", c: D.BLUE, halo: ha}); }
+        if (fu >= 1){ (mob ? ["cellule-", "œuf"] : ["cellule-œuf"]).forEach(function(z, l){ D.T(ctx, z, cx - Rz - 14, yz - 8 + (mob ? l * 17 - 8 : 0), {s: 14, w: 800, a: "right", halo: ha}); }); D.T(ctx, Z.L.length === 3 ? "2n + 1" : Z.L.length === 2 ? "2n" : "2n − 1", cx + Rz + 14, yz - 8, {s: 16, w: 800, a: "left", c: Z.L.length === 2 ? D.GREEN : D.RED, halo: ha}); } }
+      ctx.restore();
+      /* ---- caryotype ---- */
+      D.T(ctx, zok ? "Caryotype de la cellule-œuf" : D.pick(ctx, ["Caryotype " + de, "Caryotype"], 15, 800, W * 0.62), 24, Y2 + 18, {s: mob ? 14 : 15, w: 800, a: "left"}); D.T(ctx, zok ? Z.n + (mob ? " chrom." : " chromosomes") : mob ? "46 chrom." : "46 chromosomes", W - 24, Y2 + 18, {s: mob ? 14 : 15, w: 800, a: "right", c: zok ? (Z.n !== 46 ? D.OTX : D.GREEN) : D.MUT});
+      caryo(ctx, W, Y2, H2, mob, zok ? Z : null, D.u(f, FZ, FZ + 0.45)); V.end();
+      var nn = contenu(st.sel).length, vu = fini && (!demo.on || t >= (t >= TB ? TB : 0) + 6.2); ro.set(0, vu ? bon + " sur 4" : "?"); ro.set(1, vu && f > 0 ? (nn === 2 ? "n + 1 = 24" : nn ? "n = 23" : "n − 1 = 22") : "?"); ro.set(2, zok ? Z.nom : "?"); ro.set(3, zok ? Z.n : "?");
+      nt("Seule la paire suivie est dessinée dans les cellules ; les 22 autres paires se séparent sans erreur. " + (mere ? "Chez la femme, une seule des quatre cellules devient l'ovule ; les trois autres (globules polaires) sont en réalité bien plus petites. " : "") + (fini && !demo.on ? "Clique sur une autre cellule pour voir ce qui se passerait si c'était elle le gamète fécondé. " : "") + "Dans le caryotype, les longueurs sont à l'échelle" + (a21 && ZO[PV] > 1 ? " (paire " + PV + " agrandie " + D.nz(ZO[PV], 1) + " fois)" : "") + " ; les bandes sont schématiques." + (zok && Z.quoi === "Turner" ? " La plupart des grossesses 45,X s'interrompent d'elles-mêmes ; les personnes nées avec un syndrome de Turner sont des femmes." : zok && Z.quoi === "Klinefelter" ? " Les personnes 47,XXY sont des hommes ; le caryotype est souvent découvert à l'âge adulte." : zok && a21 && Z.n === 47 && PV !== "21" ? " La trisomie " + PV + " entraîne des atteintes sévères : la plupart des grossesses s'interrompent d'elles-mêmes." : zok && Z.quoi === "trisomie 21" && mere ? " La fréquence des non-disjonctions augmente avec l'âge de la mère." : ""), ""); }
+    prep(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (drive(demo.t)){ demo.t = 0; prep(); } } else if (st.q < QH) st.q = Math.min(QH, st.q + dt * 1.05); else if (st.up < 1 && (st.up = Math.min(1, st.up + dt / 0.6)) < 1){ } else st.f = Math.min(FE, st.f + dt); render(dt); }).play();
   }
 });
+})();
+/* </v8 b6-c04-caryotype> */
 
 SFA.sim({
   id: "b6-c04-depistage", ch: "c04", tag: "Niche utile",

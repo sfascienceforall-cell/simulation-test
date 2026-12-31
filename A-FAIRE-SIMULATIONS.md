@@ -437,3 +437,4 @@ Demande d'Enzo : maximum d'agents ce soir. Contrôle allégé (essais automatiqu
 une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteur-scientifique-sfa` reste à faire sur ces pages.
 
 - En ligne à 23 h 10 : `b3-c04-glycemie`, `b3-c08-van-helmont`, `b3-c09-cycle-carbone`, `b4-c01-comparer`, `b6-c10-azote`, `c4-c03-hydrate`.
+- En ligne à 23 h 20 : `b3-c02-bioaccumulation`, `b3-c02-pyramides`, `b3-c08-test-iode`, `b4-c03-bain`, `b4-c08-caryotype`, `b6-c04-caryotype`, `b6-c06-selection-dirigee`, `b6-c07-sequences`, `b6-c09-competition`, `b6-c10-climat`, `c3-c03-carte`, `c4-c08-mer`, `c4-c09-echelle`, `c5-c10-constructeur`, `m3-c05-graphe`, `m3-c06-combinaison`.

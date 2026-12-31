@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 3 · Isotopes et masse atomique */
 /* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
 window.LABC = window.LABC || (function(){
@@ -92,43 +223,177 @@ var STAB = [null,[1,2],[3,4],[6,7],[9],[10,11],[12,13],[14,15],[16,17,18],[19],[
 function nota(A,Z){ return "<sup>"+A+"</sup><sub>"+Z+"</sub>"+EL[Z][0]; }
 
 /* ---------- 1 · Carte des nucléides ---------- */
+/* <v8 c3-c03-carte> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : le noyau se construit nucléon par nucléon et prend sa place sur la carte (ligne = protons, colonne = neutrons) */
+/* noyaux connus (qui tiennent assez longtemps pour exister), nombre de neutrons N ≤ 26, pour Z = 1 à 20 */
+function suite(a, b, plus){ var r = []; for (var i = a; i <= b; i++) r.push(i); return r.concat(plus || []); }
+var KN = [null, [0, 1, 2], [1, 2, 4, 6], suite(3, 6, [8]), [3].concat(suite(5, 8, [10])), [3].concat(suite(5, 10, [12, 14])), suite(3, 14, [16]), suite(5, 16), suite(5, 16), suite(8, 18, [20, 22]), suite(7, 22, [24]),
+  suite(9, 24, [26]), suite(8, 26), suite(9, 26), suite(8, 26), suite(11, 26), suite(11, 26), suite(14, 26), suite(13, 26), suite(16, 26), suite(15, 26)];
+var ZM = 20, NM = 26, PR = "#d2453a", NE = "#8496af", OR = "#e0913a";
+/* amas compact de billes : chaque nouvelle bille se pose au plus près du centre (suite pseudo-aléatoire fixe) */
+var SL = (function(){ var P = [[0, 0, 0]], s = 7, i, j, q; function R(){ s = (s * 16807) % 2147483647; return s / 2147483647; }
+  while (P.length < 54){ var c = [0, 0, 0], best = null; P.forEach(function(p){ c[0] += p[0] / P.length; c[1] += p[1] / P.length; c[2] += p[2] / P.length; });
+    for (i = 0; i < 260; i++){ var u = 2 * R() - 1, a = 6.2832 * R(), k = Math.sqrt(1 - u * u), d = [k * Math.cos(a), k * Math.sin(a), u], r = 0;
+      for (j = 0; j < P.length; j++){ var w = [P[j][0] - c[0], P[j][1] - c[1], P[j][2] - c[2]], b = w[0] * d[0] + w[1] * d[1] + w[2] * d[2], h = b * b - (w[0] * w[0] + w[1] * w[1] + w[2] * w[2] - 1); if (h > 0) r = Math.max(r, b + Math.sqrt(h)); }
+      if (!best || r < best[0]) best = [r, d]; }
+    q = best[1]; P.push([c[0] + q[0] * best[0], c[1] + q[1] * best[0], c[2] + q[2] * best[0]]); }
+  return P; })();
+function statut(z, n){ return KN[z].indexOf(n) < 0 ? 0 : STAB[z].indexOf(z + n) >= 0 ? 2 : 1; }
+function maj(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function pl(n, m){ return n + " " + m + (n > 1 ? "s" : ""); }
 SFA.sim({
-  id:"c3-c03-carte", ch:"c03", tag:"Classique",
-  titre:"Carte des noyaux : où sont les isotopes stables ?",
-  resume:"Clique sur la carte (protons en ordonnée, neutrons en abscisse) : seuls certains noyaux sont stables.",
-  but:"Clique sur une case (ou règle les curseurs). Repère la notation du noyau, les isotopes du même élément (même ligne) et la zone de stabilité.",
-  aRetenir:"Des isotopes ont le même nombre de protons Z (même ligne) mais un nombre de neutrons différent. Ils ont les mêmes propriétés chimiques. Pour les petits noyaux, les noyaux stables ont à peu près autant de neutrons que de protons (N ≈ Z) ; une case non stable correspond à un noyau radioactif ou qui n'existe pas.",
-  piege:"Z identifie l'élément, A ne l'identifie pas : le carbone 12 et le carbone 14 sont le même élément. Ne confonds pas Z (protons) et A (nombre de masse = protons + neutrons).",
-  build:function(k,S){
-    var c = k.canvas(370);
-    var zs = k.slider("Protons Z", 1, 20, 1, 6, "");
-    var ns = k.slider("Neutrons N", 0, 24, 1, 6, "");
-    var ro = k.readouts(["Noyau","Élément","Protons / neutrons","Statut"]);
-    var nt = k.note("","");
-    var L=34, B=30, Tt=20, Rr=8;
-    function geom(){ var cs=Math.min((c.W-L-Rr-18)/25,(c.H-B-Tt)/20); return {cs:cs}; }
-    c.pointer(function(type,pt){ if(type==="up"||type==="move") return; var g=geom(); var n=Math.floor((pt.x-L)/g.cs), z=20-Math.floor((pt.y-Tt)/g.cs); if(n>=0&&n<=24&&z>=1&&z<=20){ ns.set(n); zs.set(z); k.redraw(); } });
-    k.draw(function(){
-      c.clear(); var g=geom(), cs=g.cs, ctx=c.ctx, Z=zs.value, N=ns.value;
-      for(var z=1;z<=20;z++){ for(var n=0;n<=24;n++){ var st=STAB[z].indexOf(z+n)>=0, x=L+n*cs, y=Tt+(20-z)*cs;
-        ctx.fillStyle=st?"#2e6b55":"#eef1f5"; ctx.fillRect(x+0.5,y+0.5,cs-1,cs-1); } }
-      // ligne N = Z
-      D.line(c,L+cs,Tt+20*cs,L+20.5*cs,Tt+0.5*cs,P.amber,1.5,[4,3]);
-      ctx.font="600 11px Mulish, system-ui"; ctx.fillStyle="#5f6b7a"; ctx.textAlign="center"; ctx.textBaseline="top";
-      for(n=0;n<=24;n+=4) ctx.fillText(String(n),L+(n+0.5)*cs,Tt+20*cs+4);
-      ctx.textAlign="right"; ctx.textBaseline="middle"; for(z=2;z<=20;z+=2) ctx.fillText(String(z),L-4,Tt+(20-z+0.5)*cs);
-      T(c,"neutrons N →",L+12.5*cs,Tt+20*cs+20,{size:12,color:P.ink});
-      T(c,"Z",L-12,Tt-9,{size:12,color:P.ink});
-      D.label(c,"N = Z",L+14*cs,Tt+5.5*cs,{size:10.5,color:P.amber});
-      ctx.fillStyle="rgba(194,106,12,.13)"; ctx.fillRect(L,Tt+(20-Z)*cs,25*cs,cs);
-      for(var zz=1;zz<=20;zz+=1){ if(zz%2===1&&zz!==Z) continue; ctx.font=(zz===Z?"800 ":"600 ")+"10px Mulish, system-ui"; ctx.fillStyle=zz===Z?P.amber:"#8a95a3"; ctx.textAlign="left"; ctx.textBaseline="middle"; if(zz===Z||zz%2===0) ctx.fillText(EL[zz][0],L+25*cs+3,Tt+(20-zz+0.5)*cs); }
-      ctx.strokeStyle=P.red; ctx.lineWidth=2.5; ctx.strokeRect(L+N*cs,Tt+(20-Z)*cs,cs,cs);
-      var A=Z+N, stable=STAB[Z].indexOf(A)>=0;
-      ro.set(0,nota(A,Z)); ro.set(1,EL[Z][1]); ro.set(2,Z+" p / "+N+" n"); ro.set(3,stable?"stable":"instable ou inexistant");
-      nt.set("<b>"+EL[Z][1].charAt(0).toUpperCase()+EL[Z][1].slice(1)+"-"+A+"</b> : "+(stable?"isotope stable. ":"pas d'isotope stable naturel avec ce nombre de neutrons. ")+"Isotopes stables de cet élément : "+STAB[Z].map(function(a){return EL[Z][0]+"-"+a;}).join(", ")+". (Vert = noyau stable ; pointillé = N = Z.)", stable?"ok":"warn");
-    });
+  id: "c3-c03-carte", ch: "c03", tag: "Classique",
+  titre: "Construis un noyau et trouve sa place sur la carte",
+  resume: "Ajoute des protons et des neutrons : le noyau grossit et change de case. Certains sont stables, d'autres radioactifs, d'autres n'existent pas.",
+  but: "Glisse un proton ou un neutron dans l'atome (ou touche + et −), ou clique une case de la carte. Un proton de plus : tu montes d'une ligne, c'est un autre élément. Un neutron de plus : tu avances d'une colonne, c'est un isotope du même élément. Affiche ensuite toute la carte pour voir où sont les noyaux stables.",
+  aRetenir: "Le noyau contient Z protons et N neutrons : A = Z + N. Des isotopes ont le même nombre de protons (même ligne, même élément, même chimie) mais un nombre de neutrons différent. Les petits noyaux stables ont à peu près autant de neutrons que de protons (N ≈ Z). Trop loin de cette ligne, un noyau est radioactif ou n'existe pas.",
+  piege: "C'est le nombre de protons Z qui fixe l'élément, pas A : le carbone 12 et le carbone 14 sont deux atomes de carbone. Ne confonds pas Z (protons) et A (protons + neutrons). Le noyau est dessiné des milliers de fois trop gros par rapport à l'atome, sinon on ne le verrait pas.",
+  build: function(k, S){
+    var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 28, i;
+    var st = {Z: 6, N: 6, ap: [], an: [], z: 0, zt: 0, cam: null, rz: 6, rn: 6, ins: 0, T: 0, wake: 7, drag: null, org: null, pose: 1, vu: null, fly: null, br: 0, nz: 1};
+    for (i = 0; i < ZM; i++) st.ap.push(0); for (i = 0; i < NM; i++) st.an.push(0);
+    var zs = k.slider("Protons Z", 1, ZM, 1, 6, "", function(v){ stop(); choisir(v, st.N); }), ns = k.slider("Neutrons N", 0, NM, 1, 6, "", function(v){ stop(); choisir(st.Z, v); });
+    var vue = k.seg("Carte", [["pres", "De près"], ["tout", "Toute la carte"]], "pres", function(v){ stop(); st.zt = v === "tout" ? 1 : 0; });
+    var demo = D.demo(k, function(){ st.org = null; drive(0); }), ro = k.readouts(["Noyau", "Élément", "Protons / neutrons", "Le noyau est"]), nt = D.note(k);
+    function stop(){ if (!demo.on) return; demo.stop(); st.vu = null; st.fly = null; st.br = 0; st.nz = 1; st.pose = 1; st.zt = st.z > 0.5 ? 1 : 0; vue.set(st.zt ? "tout" : "pres"); zs.set(st.Z); ns.set(st.N); }
+    function choisir(z, n){ st.Z = D.clamp(z, 1, ZM); st.N = D.clamp(n, 0, NM); zs.set(st.Z); ns.set(st.N); st.wake = 9; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function pas(t, a, d){ return D.u(t, a, a + (d || 0.55)); }
+    function drive(t){ var i, e = D.ease;
+      for (i = 0; i < ZM; i++) st.ap[i] = i < 6 ? pas(t, 0.15 + i * 0.17) : i === 6 ? pas(t, 14, 0.7) : 0;
+      for (i = 0; i < NM; i++) st.an[i] = i < 6 ? pas(t, 2.3 + i * 0.16) : i === 6 ? pas(t, 6.1, 0.7) : i === 7 ? pas(t, 8.6, 0.7) : i < 15 ? pas(t, 23.5 + (i - 8) * 0.2, 0.5) : 0;
+      st.Z = t < 14 ? 6 : 7; st.N = t < 6.1 ? 6 : t < 8.6 ? 7 : t < 23.5 ? 8 : 15;
+      st.z = e(D.u(t, 17, 18.7)); st.zt = t < 17 ? 0 : 1; vue.set(st.zt ? "tout" : "pres"); st.fly = null;
+      /* étiquettes déjà posées sur la carte : [Z, N, départ, arrivée] */
+      st.vu = {L: [[6, 6, 3.7, 4.3], [6, 7, 6.8, 7.3], [6, 8, 9.3, 9.8], [7, 8, 14.7, 15.3]], w: t - 18.5}; st.vu.L.forEach(function(q){ q[4] = D.u(t, q[2], q[3]); });
+      var L = st.vu.L, a = L[0]; L.forEach(function(q){ if (t >= q[2]) a = q; }); var u = e(a[4]), b = L[Math.max(0, L.indexOf(a) - 1)]; st.rz = D.lerp(b[0], a[0], u); st.rn = D.lerp(b[1], a[1], u); st.pose = D.u(t, 3.9, 4.3);
+      if (t > 23.5) st.rn = D.lerp(8, 15, D.u(t, 23.8, 25.4));
+      st.br = Math.min(D.u(t, 11, 11.5), 1 - D.u(t, 13.6, 13.9)); st.nz = D.u(t, 19.9, 20.6);
+      var np = 0, nn = 0; st.ap.forEach(function(v){ if (v >= 1) np++; }); st.an.forEach(function(v){ if (v >= 1) nn++; }); st.np = np; st.nn = nn; zs.set(Math.max(1, np)); ns.set(nn);
+      st.ins = t > 9.3 && t < 14.4 || t > 24.6 ? 1 : 0; }
+    function titre(t){ return D.titre(t, [[0, "Carbone 12, 13, 14 ?", ["on construit leurs noyaux : qu'est-ce qui change ?", "leurs noyaux : qu'est-ce qui change ?"]],
+      [1.6, [["6 protons", PR], [" : du carbone", D.INK]], ["le nombre de protons fixe l'élément"]],
+      [3.8, [["+ 6 neutrons : carbone 12", D.GREEN]], ["6 + 6 = 12 nucléons ; ce noyau est stable"]],
+      [6.9, [["7 neutrons : carbone 13", D.GREEN]], ["toujours 6 protons ; stable lui aussi"]],
+      [9.4, [["8 neutrons : carbone 14", D.OTX]], ["toujours 6 protons, mais ce noyau est radioactif", "toujours 6 protons, mais radioactif"]],
+      [11.3, "Isotopes : 6, 7 ou 8 neutrons", ["même nombre de protons, donc même élément", "mêmes protons, donc même élément"]],
+      [13.9, "Et un proton de plus ?", ["on ne change pas de colonne : on monte d'une ligne", "on monte d'une ligne"]],
+      [15.2, [["7 protons", PR], [" : de l'azote", D.INK]], ["azote 15 : un autre élément, stable"]],
+      [17.1, "Et tous les autres noyaux ?", ["la carte complète, jusqu'à 20 protons"]],
+      [20.1, [["45 noyaux stables", D.GREEN]], ["de l'hydrogène au calcium, ils longent la ligne N = Z", "ils longent tous la ligne N = Z"]],
+      [23.4, "Et avec 7 neutrons de plus ?", ["l'azote s'éloigne de la ligne N = Z"]],
+      [25.4, [["Azote 22 : radioactif", D.OTX]], ["7 protons, 15 neutrons : trop de neutrons"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), b = null; if (type !== "move") st.wake = 9;
+      (G.bt || []).forEach(function(z){ if (Math.hypot(p.x - z.x, p.y - z.y) < 17) b = z; });
+      var dansAtome = G.at && Math.hypot(p.x - G.at[0], p.y - G.at[1]) < G.at[2], cs = !b && !dansAtome && G.map && D.inBox(G.map, p) ? G.cell(p) : null, nu = null, tr = null;
+      if (!b) (G.tr || []).forEach(function(z){ if (Math.abs(p.x - z.x) < 26 && Math.abs(p.y - z.y) < 19) tr = z; });
+      if (!b && !tr && dansAtome) (G.nu || []).forEach(function(z){ if (Math.hypot(p.x - z[0], p.y - z[1]) < G.r * 1.05) nu = z; });
+      if (type === "move"){ c.cv.style.cursor = b || cs ? "pointer" : tr || nu ? "grab" : "default"; return; }
+      if (type === "down"){
+        if (b){ stop(); st.org = null; choisir(st.Z + (b.k === "p" ? b.d : 0), st.N + (b.k === "n" ? b.d : 0)); }
+        else if (tr){ stop(); st.drag = {k: tr.k, x: p.x, y: p.y, x0: p.x, y0: p.y, src: "bac"}; }
+        else if (nu){ stop(); st.drag = {k: nu[2], x: p.x, y: p.y, x0: p.x, y0: p.y, src: "noyau", pris: false}; }
+        else if (cs){ stop(); st.org = null; st.drag = {k: "carte"}; choisir(cs[0], cs[1]); } }
+      if (type === "drag" && st.drag){ var d = st.drag; if (d.k === "carte"){ var e = G.cell(p, 1); choisir(e[0], e[1]); }
+        else { d.x = p.x; d.y = p.y; if (d.src === "noyau" && !d.pris && Math.hypot(p.x - d.x0, p.y - d.y0) > 7 && (d.k === "n" || st.Z > 1)){ d.pris = true; if (d.k === "p"){ st.ap[st.Z - 1] = 0; choisir(st.Z - 1, st.N); } else { st.an[st.N - 1] = 0; choisir(st.Z, st.N - 1); } } } }
+      if (type === "up" && st.drag){ var g = st.drag; st.drag = null; var clic = g.k !== "carte" && Math.hypot(g.x - g.x0, g.y - g.y0) < 7; if (g.k !== "carte" && (g.src === "bac" && (clic || dansAtome) || g.pris && dansAtome)){ st.org = {k: g.k, i: g.k === "p" ? st.Z : st.N, x: g.x, y: g.y}; choisir(st.Z + (g.k === "p" ? 1 : 0), st.N + (g.k === "n" ? 1 : 0)); } }
+      k.redraw(); });
+    /* ---- dessin ---- */
+    function bille(ctx, x, y, r, kd, a){ ctx.save(); if (a != null) ctx.globalAlpha *= a; var col = kd === "p" ? PR : NE;
+      ctx.fillStyle = D.rad(ctx, x - r * 0.34, y - r * 0.38, r * 0.05, r * 1.4, [[0, D.shade(col, 0.62)], [0.42, col], [1, D.shade(col, -0.5)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      if (kd === "p" && r > 6){ var s = r * 0.36; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = Math.max(1.4, r * 0.17); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x + s, y); ctx.moveTo(x, y - s); ctx.lineTo(x, y + s); ctx.stroke(); } ctx.restore(); }
+    function bouton(ctx, x, y, s, col, on){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); if (!on) ctx.globalAlpha *= 0.35; if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5; } D.disc(ctx, x, y, 13, dk ? "#22344f" : "#ffffff"); ctx.shadowColor = "transparent"; ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, 13, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); if (s > 0){ ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); } ctx.stroke(); ctx.restore(); }); }
+    function tuile(ctx, x, y, s, z, n, sta, lab, a){ var dk = D.dk(ctx), col = sta === 2 ? "#17805f" : sta === 1 ? (dk ? "#c07a2c" : "#f3c78d") : "#97a4b6", g = Math.max(0.7, s * 0.045); D.raw(ctx, function(){ ctx.save(); if (a != null) ctx.globalAlpha *= a; D.rr(ctx, x + g, y + g, s - 2 * g, s - 2 * g, s * 0.16);
+        ctx.fillStyle = s > 22 ? D.lin(ctx, 0, y, 0, y + s, [[0, D.shade(col, 0.14)], [1, D.shade(col, -0.08)]]) : col; ctx.fill();
+        if (lab) D.T(ctx, "^{" + (z + n) + "}" + EL[z][0], x + s / 2, y + s / 2 + 1.5, {s: Math.min(17, s * 0.4), w: 800, c: sta === 1 && !dk ? "#5d3300" : "#ffffff"}); ctx.restore(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), on = demo.on, t = demo.t, Z = st.Z, N = st.N, sta = statut(Z, N), z = D.ease(st.z), large = W >= 460, i, j;
+      var MUTN = dk ? "#a9b8d0" : "#55667e", RP = dk ? "#ff8a7d" : "#b93328";
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else D.head(ctx, W, [[maj(EL[Z][1]) + " " + (Z + N), D.INK], [sta === 2 ? " : stable" : sta === 1 ? " : radioactif" : " : n'existe pas", sta === 2 ? D.GREEN : sta === 1 ? D.OTX : D.RED]], [pl(Z, "proton") + " + " + pl(N, "neutron") + " = " + pl(Z + N, "nucléon"), Z + " p + " + N + " n = " + (Z + N) + " nucléons"]);
+      D.card(ctx, 10, 90, W - 20, H - 100);
+      /* ---- cadrage de la carte : de près ou entière ---- */
+      var x0 = 60, yB = 572, xR = W - 20, cp = large ? 40 : 34, cf = large ? Math.min((xR - x0) / 27, 19) : Math.min((xR - x0) / 27, 10.2), s = Math.exp(D.lerp(Math.log(cp), Math.log(cf), z)), yT = D.lerp(368, yB - 20 * cf, z);
+      if (z > 0.001 && 27 * cf < xR - x0) x0 += (xR - x0 - 27 * cf) / 2 * z * (large ? 0 : 1);
+      var xF = Math.min(xR, x0 + 27 * s), nc = (xR - 60) / cp, nl = (yB - 368) / cp;
+      /* fenêtre « de près » : elle suit la case choisie */
+      if (on || !st.cam) st.cam = {n: 7.5 - nc / 2, z: 6 - nl / 2};
+      else { var cm = st.cam, mg = Math.min(1.2, nl / 4), a = cm.n, b = cm.z; a = Math.min(a, N - mg); a = Math.max(a, N + 1 + mg - nc); b = Math.min(b, Z - 1 - mg); b = Math.max(b, Z + mg - nl); a = D.clamp(a, 0, 27 - nc); b = D.clamp(b, 0, ZM - nl); var su = st.zt ? 1 : 0.14; cm.n += (a - cm.n) * su; cm.z += (b - cm.z) * su; if (Math.abs(a - cm.n) + Math.abs(b - cm.z) > 0.01) st.wake = Math.max(st.wake, 0.2); }
+      var kz = cp / cf > 1 ? (s - cf) / (cp - cf) : 0, n0 = st.cam.n * kz, z0 = st.cam.z * kz; function X(n){ return x0 + (n - n0) * s; } function Y(zz){ return yB - (zz - z0) * s; }   /* case (Z, N) : de X(N) à X(N+1), de Y(Z) à Y(Z−1) */
+      G.map = [x0, yT, xF, yB]; G.cell = function(p, b){ var n = Math.floor((p.x - x0) / s + n0), zz = Math.floor((yB - p.y) / s + z0) + 1; if (b) return [D.clamp(zz, 1, ZM), D.clamp(n, 0, NM)]; return n >= 0 && n <= NM && zz >= 1 && zz <= ZM ? [zz, n] : null; };
+      /* ---- quadrillage, ligne et colonne choisies ---- */
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, yT, xF - x0, yB - yT); ctx.clip();
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "#1b2b45" : "#f4f6f9"; ctx.fillRect(x0, yT, xF - x0, yB - yT); ctx.strokeStyle = dk ? "rgba(150,180,230,.13)" : "rgba(19,35,58,.075)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = Math.ceil(n0); X(i) <= xF; i++){ ctx.moveTo(X(i), yT); ctx.lineTo(X(i), yB); } for (i = Math.ceil(z0); Y(i) >= yT; i++){ ctx.moveTo(x0, Y(i)); ctx.lineTo(xF, Y(i)); } ctx.stroke();
+        if (st.pose > 0){ ctx.globalAlpha = st.pose; ctx.fillStyle = dk ? "rgba(255,120,105,.17)" : "rgba(210,69,58,.13)"; ctx.fillRect(x0, Y(st.rz), xF - x0, s); ctx.fillStyle = dk ? "rgba(150,180,225,.20)" : "rgba(95,120,155,.20)"; ctx.fillRect(X(st.rn), Y(st.rz - 1), s, yB - Y(st.rz - 1)); ctx.globalAlpha = 1; } });
+      /* ---- cases des noyaux connus ---- */
+      var lab = s >= 27;
+      for (i = 1; i <= ZM; i++) KN[i].forEach(function(n){ var x = X(n), y = Y(i), al = 1; if (x > xF || x + s < x0 || y > yB || y + s < yT) return;
+        if (st.vu){ al = D.u(st.vu.w, (i + n) * 0.03, (i + n) * 0.03 + 0.25); st.vu.L.forEach(function(q){ if (q[0] === i && q[1] === n && q[4] >= 1) al = 1; }); if (al <= 0) return; }
+        var dedans = x >= x0 - 1 && x + s <= xF + 1 && y >= yT - 1 && y + s <= yB + 1; tuile(ctx, x, y, s, i, n, statut(i, n), lab && dedans, al * (lab && !dedans ? 0.55 : 1)); });
+      if (st.nz * z > 0.01){ ctx.save(); ctx.globalAlpha = st.nz * z; D.line(ctx, [[X(0.5), Y(-0.5)], [X(20.9), Y(19.9)]], D.INK, 1.8, [6, 5]); ctx.restore(); }
+      /* case choisie */
+      if (st.pose > 0){ ctx.save(); ctx.globalAlpha = st.pose; var ec = on ? 0 : 1; if (!on && sta === 0) D.raw(ctx, function(){ D.line(ctx, [[X(N) + s * 0.3, Y(Z) + s * 0.3], [X(N) + s * 0.7, Y(Z) + s * 0.7]], RP, 2.4); D.line(ctx, [[X(N) + s * 0.7, Y(Z) + s * 0.3], [X(N) + s * 0.3, Y(Z) + s * 0.7]], RP, 2.4); });
+        ctx.strokeStyle = D.INK; ctx.lineWidth = s > 22 ? 3 : 2.4; D.rr(ctx, X(st.rn), Y(st.rz), s, s, s * 0.18); ctx.stroke(); ctx.restore(); }
+      if (st.br > 0){ ctx.save(); ctx.globalAlpha = st.br; ctx.strokeStyle = D.BLUE; ctx.lineWidth = 3; D.rr(ctx, X(6) - 5, Y(6) - 5, 3 * s + 10, s + 10, 9); ctx.stroke(); D.tag(ctx, "isotopes du carbone", X(7.5), Y(6) - 19, {s: 14, bg: D.BLUE}); ctx.restore(); }
+      ctx.restore();
+      if (st.nz > 0 && z > 0.5 && X(20.6) < xF - 24){ ctx.save(); ctx.globalAlpha = st.nz * (z - 0.5) * 2; D.T(ctx, "N = Z", X(20.6), yT - 10, {s: 14, w: 800, halo: true}); ctx.restore(); }
+      /* ---- axes ---- */
+      D.raw(ctx, function(){ D.line(ctx, [[x0, yT - 4], [x0, yB], [xF, yB]], dk ? "#8a97aa" : "#5f6b7a", 1.5); });
+      var pz = s >= 17 ? 1 : 2, pn = s >= 27 ? 1 : s >= 14 ? 2 : 4, bon = st.pose > 0.5; ctx.save();
+      for (i = 1; i <= ZM; i++){ var yy = Y(i - 0.5), se = bon && i === Math.round(st.rz); if (yy < yT + (se ? 0 : 5) || yy > yB - (se ? 0 : 4) || !se && (i % pz || bon && Math.abs(yy - Y(Math.round(st.rz) - 0.5)) < 13)) continue; D.T(ctx, i, x0 - 6, yy, {s: se ? 14 : 12.2, w: se ? 800 : 600, c: se ? RP : D.MUT, a: "right"}); D.T(ctx, EL[i][0], x0 - 42, yy, {s: se ? 14 : 12.2, w: 800, c: se ? RP : MUTN, a: "left"}); }
+      for (i = 0; i <= NM; i++){ var xx = X(i + 0.5), sn = bon && i === Math.round(st.rn); if (xx < x0 + 3 || xx > xF - 3 || !sn && (i % pn || bon && Math.abs(xx - X(Math.round(st.rn) + 0.5)) < 17)) continue; D.T(ctx, i, xx, yB + 12, {s: sn ? 15 : 12.2, w: sn ? 800 : 600, c: sn ? D.INK : D.MUT}); }
+      ctx.restore(); D.T(ctx, "nombre de neutrons N  →", xF, yB + 29, {s: 13, w: 800, c: MUTN, a: "right"}); D.T(ctx, "protons Z  ↑", 20, yB + 29, {s: 13, w: 800, c: RP, a: "left"});
+      /* ---- légende : en ligne au-dessus de la carte, ou dans le coin vide de la grande carte ---- */
+      var LG = [["stable", 2], ["radioactif", 1], [large ? "n'existe pas" : "aucun", 0]], lx = 24, col = large ? z : 0;
+      LG.forEach(function(q, m){ function un(x, y, al){ if (al <= 0.02) return; ctx.save(); ctx.globalAlpha *= al; if (q[1]) tuile(ctx, x, y - 7, 14, 6, 6, q[1], false); else D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(150,180,230,.5)" : "rgba(19,35,58,.3)"; ctx.lineWidth = 1.2; D.rr(ctx, x + 1, y - 6, 12, 12, 2); ctx.stroke(); }); D.T(ctx, q[0], x + 19, y, {s: 13, w: 700, a: "left"}); ctx.restore(); }
+        un(lx, 353, 1 - col * 2); if (large) un(X(19) + 4, yB - 78 + m * 24, (col - 0.85) / 0.15); lx += 19 + D.tw(ctx, q[0], 13, 700) + 14; });
+      /* ---- atome ---- */
+      var R = large ? D.lerp(106, 92, z) : 98, ax = large ? D.lerp(W / 2, x0 + 4 + 92, z) : W / 2, ay = large ? D.lerp(204, 199, z) : 199, r = R * 0.133, rot = st.T * 0.45, ph = 0.42, cr = Math.cos(rot), sr = Math.sin(rot), cp2 = Math.cos(ph), sp = Math.sin(ph);
+      G.at = [ax, ay, R]; G.r = r;
+      D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, ax, ay, 0, R, dk ? [[0, "rgba(90,150,235,.05)"], [0.62, "rgba(90,150,235,.20)"], [0.85, "rgba(90,150,235,.16)"], [1, "rgba(90,150,235,0)"]] : [[0, "rgba(26,95,168,.03)"], [0.62, "rgba(26,95,168,.15)"], [0.85, "rgba(26,95,168,.12)"], [1, "rgba(26,95,168,0)"]]); ctx.beginPath(); ctx.arc(ax, ay, R, 0, 6.2832); ctx.fill(); });
+      for (i = 0; i < ZM; i++) if (st.ap[i] > 0){ var re = R * (0.71 + 0.21 * ((i * 0.618) % 1)), an = i * 2.39996 + st.T * 0.55 + 0.25 * Math.sin(st.T * 0.9 + i * 1.7), ex = ax + re * Math.cos(an), ey = ay + re * Math.sin(an); D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = st.ap[i]; ctx.fillStyle = D.rad(ctx, ex - 1.4, ey - 1.6, 0.3, 5, dk ? [[0, "#e4f0ff"], [1, "#5fa3f0"]] : [[0, "#a9cdf2"], [1, "#1a5fa8"]]); ctx.beginPath(); ctx.arc(ex, ey, 4.6, 0, 6.2832); ctx.fill(); ctx.restore(); }); }
+      /* halo du noyau : vert s'il est stable, orange s'il est radioactif */
+      var np = 0, nn = 0; st.ap.forEach(function(v){ np += v; }); st.an.forEach(function(v){ nn += v; }); var RN = r * 1.75 * Math.pow(Math.max(1, np + nn), 1 / 3) + 4, bat = on ? st.vu.L[0][4] > 0 : true, vis = on && t > 23.4 && t < 25.4 ? 1 : sta, comp = Math.abs(np - Z) < 0.01 && Math.abs(nn - N) < 0.01;
+      if (bat && comp && vis) D.raw(ctx, function(){ var hc = vis === 2 ? "#17805f" : "#e08a1e"; ctx.fillStyle = D.rad(ctx, ax, ay, RN * 0.6, RN + 17, [[0, D.rgba(hc, 0.5)], [1, D.rgba(hc, 0)]]); ctx.beginPath(); ctx.arc(ax, ay, RN + 17, 0, 6.2832); ctx.fill(); });
+      /* bacs de protons et de neutrons */
+      var ty = large ? D.lerp(318, 166, z) : 318, xp = large ? D.lerp(68, W - 20 - 152, z) : 66, xn = large ? D.lerp(W - 68, W - 20 - 47, z) : W - 66; G.bt = []; G.tr = [];
+      [["p", xp, "protons", Z > 1, Z < ZM, RP], ["n", xn, "neutrons", N > 0, N < NM, MUTN]].forEach(function(q){ D.T(ctx, q[2], q[1], ty - 27, {s: 14, w: 800, c: q[5]}); D.raw(ctx, function(){ D.rr(ctx, q[1] - 47, ty - 17, 94, 34, 17); ctx.fillStyle = dk ? "#20314c" : "#edf1f6"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.10)"; ctx.lineWidth = 1; ctx.stroke(); bille(ctx, q[1] - 9, ty + 2, 9.5, q[0]); bille(ctx, q[1] + 9, ty + 2, 9.5, q[0]); bille(ctx, q[1], ty - 5, 9.5, q[0]); });
+        bouton(ctx, q[1] - 33, ty, -1, q[5], q[3]); bouton(ctx, q[1] + 33, ty, 1, q[5], q[4]); G.bt.push({k: q[0], d: -1, x: q[1] - 33, y: ty}, {k: q[0], d: 1, x: q[1] + 33, y: ty}); G.tr.push({k: q[0], x: q[1], y: ty}); if (!on && !st.drag) D.appel(ctx, q[1], ty, 17, q[0] === "p" ? D.RED : D.BLUE, st.T + (q[0] === "p" ? 0 : 0.6)); });
+      /* nucléons */
+      var B = [], sx = 0, sy = 0, sz = 0, sw = 0, gon = comp && bat && !on ? (sta === 0 ? 1.3 + 0.14 * Math.sin(st.T * 5) : 1) : 1, tr = comp && bat ? (vis === 1 ? 0.9 : sta === 0 && !on ? 2 : 0) : 0;
+      function prendre(A, off, kd, tx){ A.forEach(function(v, i){ if (v <= 0) return; var P = SL[2 * i + off], e = D.ease(v), o = st.org && st.org.k === kd && st.org.i === i ? st.org : null; sx += P[0] * e; sy += P[1] * e; sz += P[2] * e; sw += e; B.push({p: P, e: e, k: kd, i: i, ox: o ? o.x : tx, oy: o ? o.y : ty}); }); }
+      prendre(st.ap, 0, "p", xp); prendre(st.an, 1, "n", xn); sw = sw || 1;
+      B.forEach(function(b){ var x = b.p[0] - sx / sw, y = b.p[1] - sy / sw, q = b.p[2] - sz / sw, x1 = x * cr + q * sr, z1 = -x * sr + q * cr, y1 = y * cp2 - z1 * sp; b.d = y * sp + z1 * cp2; var f = 1.86 * r * gon, w = b.i * 1.7 + (b.k === "p" ? 0 : 3); b.x = D.lerp(b.ox, ax + x1 * f + tr * Math.sin(st.T * 31 + w), b.e); b.y = D.lerp(b.oy, ay + y1 * f + tr * Math.cos(st.T * 27 + w * 1.3), b.e) ; if (b.e < 1) b.d += 9; });
+      B.sort(function(a, b){ return a.d - b.d; }); G.nu = B.map(function(b){ return [b.x, b.y, b.k]; }); D.raw(ctx, function(){ B.forEach(function(b){ bille(ctx, b.x, b.y, r * (1 + 0.035 * D.clamp(b.d, -3, 3)), b.k); }); if (st.drag && st.drag.k !== "carte" && (st.drag.src === "bac" || st.drag.pris)) bille(ctx, st.drag.x, st.drag.y, r * 1.12, st.drag.k); });
+      /* écriture du noyau : A en haut, Z en bas, symbole */
+      var ecr = !on || t > 1.6, cA = on ? st.nn + st.np : Z + N, cZ = on ? st.np : Z; if (ecr){ var gx = 24, w1 = Math.max(D.tw(ctx, String(cA), 18, 800), D.tw(ctx, String(cZ), 18, 800)); D.T(ctx, on && t < 3.8 ? "?" : cA, gx + w1, 113, {s: 18, w: 800, a: "right", c: on && t < 3.8 ? D.MUT : D.INK}); D.T(ctx, cZ, gx + w1, 135, {s: 18, w: 800, c: RP, a: "right"}); D.T(ctx, EL[cZ || 1][0], gx + w1 + 3, 124, {s: 34, w: 800, a: "left"}); }
+      /* électrons : autant que de protons */
+      var ne = on ? Math.round(np) : Z, le = pl(ne, "électron") + " (−)", yl = large ? D.lerp(326, 306, z) : 318, xl = ax; if (ne > 0) D.T(ctx, le, xl, yl, {s: 13, w: 800, c: D.BLUE, halo: true});
+      /* étiquette qui part du noyau vers sa case */
+      if (on) st.vu.L.forEach(function(q){ if (q[4] <= 0 || q[4] >= 1) return; var u = D.ease(q[4]), tx = X(q[1]) + s / 2, tyy = Y(q[0]) + s / 2, sz2 = s * D.lerp(1.25, 1, u); tuile(ctx, D.lerp(ax, tx, u) - sz2 / 2, D.lerp(ay, tyy, u) - sz2 / 2, sz2, q[0], q[1], statut(q[0], q[1]), true); });
+      V.end(); cases(on, t, sta);
+    }
+    function cases(on, t, sta){ var Z = on ? st.np : st.Z, N = on ? st.nn : st.N, pr = true;
+      if (on) pr = t > 4.3 && t < 6.1 || t > 7.3 && t < 8.6 || t > 9.8 && t < 14 || t > 15.3 && t < 23.5 || t > 25.4;
+      ro.set(0, pr ? nota(Z + N, Z) : "?"); ro.set(1, on && t < 1.6 || !Z ? "?" : EL[Z][1]); ro.set(2, on && t < 1.6 ? "?" : Z + " p / " + N + " n"); ro.set(3, pr ? ["inexistant", "radioactif", "stable"][sta] : "?");
+      if (on && t < 4.3) nt("Le noyau se construit avec des protons (rouges, +) et des neutrons (gris). Il est dessiné des milliers de fois trop gros par rapport à l'atome.");
+      else if (on && !pr) nt("Regarde la case : un neutron de plus décale d'une colonne, un proton de plus fait monter d'une ligne.");
+      else { var nm = "<b>" + maj(EL[Z][1]) + " " + (Z + N) + "</b>" + (Z === 1 && N === 1 ? " (deutérium)" : Z === 1 && N === 2 ? " (tritium)" : ""), si = STAB[Z].map(function(a){ return EL[Z][0] + "-" + a; }).join(", "), iso = " Isotope" + (STAB[Z].length > 1 ? "s stables" : " stable") + " de cet élément : " + si + ".", vib = " (Les tremblements du dessin sont une convention.)";
+        nt(sta === 2 ? nm + " : noyau stable, il ne change pas avec le temps." + iso : sta === 1 ? nm + " : noyau radioactif, il finit par se désintégrer." + iso + vib : nm + " : aucun noyau connu ne tient avec " + pl(Z, "proton") + " et " + pl(N, "neutron") + ", il se défait aussitôt." + iso + vib, sta === 2 ? "ok" : "warn"); } }
+    function suivre(A, n, dt){ var i, v, L = A.length; for (i = 0; i < L; i++){ v = A[i]; if (i < n && v < 1 && (i === 0 || A[i - 1] > 0.22 || A[i - 1] >= 1)) A[i] = Math.min(1, v + dt * 2.4); } for (i = L - 1; i >= n; i--) if (A[i] > 0 && (i === L - 1 || A[i + 1] < 0.8)) A[i] = Math.max(0, A[i] - dt * 3.4); }
+    drive(0); k.draw(function(){ st.wake = Math.max(st.wake, 9); render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { suivre(st.ap, st.Z, dt); suivre(st.an, st.N, dt); if (st.org && (st.org.k === "p" ? st.ap : st.an)[st.org.i] >= 1) st.org = null; var e = Math.min(1, dt * 11); st.rz += (st.Z - st.rz) * e; st.rn += (st.N - st.rn) * e; st.z = st.zt > st.z ? Math.min(1, st.z + dt / 1.1) : Math.max(0, st.z - dt / 1.1); }
+      render(); }).play();
   }
 });
+})();
+/* </v8 c3-c03-carte> */
 
 /* ---------- 2 · Masse atomique moyenne : la balance ---------- */
 var ISO = {

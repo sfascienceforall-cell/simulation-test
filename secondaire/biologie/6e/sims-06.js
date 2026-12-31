@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 6 · Évolution : sélection naturelle et adaptation */
 (function(){
 var B = window.B6;
@@ -115,42 +246,139 @@ SFA.sim({
   }
 });
 
+/* <v8 b6-c06-selection-dirigee> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : vingt oiseaux et des fleurs profondes ; ceux qui atteignent le nectar se reproduisent, l'histogramme des becs glisse de génération en génération */
+var B = window.B6, N = 20, MU = 10, GM = 8, TF = 26.5, FL0 = 7.4, UB = 3.2, MAU = "#a8447c";
+var f1 = function(v){ return D.nz(v, 1); }, f2 = function(v){ return D.fx(v, 2); }, eq = function(v){ return Math.abs(v - Math.round(v * 10) / 10) < 1e-6 ? "" : "≈ "; };
+/* quantile : proportion p de la population au-dessus de m + z (écart-type 1 mm) */
+function zq(p){ if (p >= 1) return -9; if (p <= 0) return 9; var lo = -7, hi = 7, i, q; for (i = 0; i < 60; i++){ q = (lo + hi) / 2; if (1 - B.Phi(q) > p) lo = q; else hi = q; } return (lo + hi) / 2; }
+/* chaque oiseau dessiné = une tranche de 5 % de la population, à la moyenne de sa tranche : la moyenne des k plus longs vaut alors exactement i(p) */
+var U = []; (function(){ for (var j = 0; j < N; j++){ var a = zq(1 - j / N), b = zq(1 - (j + 1) / N); U.push(N * ((j ? B.phi(a) : 0) - (j < N - 1 ? B.phi(b) : 0))); } })();
+function perm(g){ var s = 7 + g * 101, a = [], i, j, t; for (i = 0; i < N; i++) a.push(i); for (i = N - 1; i > 0; i--){ s = (s * 1103515245 + 12345) % 2147483648; j = Math.floor(s / 2147483648 * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 SFA.sim({
   id: "b6-c06-selection-dirigee", ch: "c06", tag: "Quantitatif",
-  titre: "Sélection d'un caractère : la réponse dépend de l'héritabilité",
-  resume: "On ne garde pour reproducteurs qu'une fraction des individus : de combien la moyenne avance-t-elle à chaque génération ?",
-  but: "Un caractère varie de façon continue (longueur de bec, en mm). Choisis la proportion d'individus retenus comme reproducteurs et l'héritabilité h² (part de la variation due aux gènes). Fais défiler les générations ou lance l'animation.",
-  aRetenir: "Réponse à la sélection : R = h² × S, où S est l'écart entre la moyenne des reproducteurs choisis et la moyenne de la population. Plus on est sélectif, plus S est grand ; plus le caractère est héritable (h² proche de 1), plus la descendance ressemble aux reproducteurs. Si h² = 0, la sélection n'a aucun effet évolutif.",
-  piege: "Le caractère doit être héréditaire : un bec large dû uniquement à l'alimentation ne se transmet pas (h² = 0). La moyenne ne progresse pas indéfiniment dans la réalité : la variation génétique s'épuise et le milieu impose des limites. Modèle idéalisé : écart-type constant, distribution normale.",
+  titre: "Sélection dirigée : la population change, pas l'individu",
+  resume: "Des fleurs de plus en plus profondes : seuls les oiseaux au long bec se nourrissent et se reproduisent. L'histogramme des becs glisse à chaque génération, si le caractère est héréditaire.",
+  but: "Vingt oiseaux, vingt longueurs de bec. Seuls ceux qui atteignent le nectar se reproduisent. Fais glisser le trait mauve de l'histogramme (la profondeur des fleurs), règle l'héritabilité h² (la part de la variation due aux gènes) et passe à la génération suivante. Clique un oiseau pour lire la longueur de son bec.",
+  aRetenir: "Le milieu trie des individus qui sont déjà différents ; ceux qui se reproduisent transmettent une partie de leur avantage, et la moyenne de la population se déplace. Réponse à la sélection : R = h² × S, où S est l'écart entre la moyenne des reproducteurs et celle de la population. Si h² = 0, le tri n'a aucun effet sur la génération suivante.",
+  piege: "Aucun oiseau n'allonge son bec : c'est la composition de la population qui change. Et le caractère doit être héréditaire : un long bec dû seulement à l'alimentation ne se transmet pas. Modèle idéalisé : écart-type constant ; en réalité la variation génétique s'épuise et la moyenne finit par plafonner.",
   build: function(k, S){
-    var c = k.canvas(430), P = S.draw.palette;
-    var h2 = k.slider("Héritabilité h²", 0, 1, 0.05, 0.5, "");
-    var pr = k.slider("Proportion de reproducteurs retenus", 5, 90, 5, 20, "%");
-    var stop = k.slider("Dernière génération de reproducteurs triés", 0, 20, 1, 20, "");
-    var gen = k.slider("Génération affichée", 0, 20, 1, 0, "");
-    var lp = k.loop(function(dt, t){ acc += dt * 3; if (acc >= 1){ acc = 0; if (gen.value < 20) gen.set(gen.value + 1); else lp.pause(); } k.redraw(); }), acc = 0;
-    k.button("Jouer les générations", function(){ gen.set(0); lp.play(); }, true);
-    var ro = k.readouts(["Valeur z du seuil", "Écart sélectionné S (mm)", "Réponse R = h²·S (mm/génération)", "Moyenne affichée (mm)"]);
-    var mu0 = 10, sd = 0.6;
-    function zq(p){ var lo = -6, hi = 6; for (var i = 0; i < 60; i++){ var mid = (lo + hi) / 2; if (1 - B.Phi(mid) > p) lo = mid; else hi = mid; } return (lo + hi) / 2; }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, p = pr.value / 100, z = zq(p), i_ = B.phi(z) / p, Sd = i_ * sd, R = h2.value * Sd, G = gen.value;
-      var mean = function(g){ return mu0 + R * Math.min(g, stop.value); };
-      var top = mean(20), XM = Math.max(16, Math.ceil(top + 3 * sd + 0.5)), YM = Math.max(14, Math.ceil(top + 1));   /* axes adaptés : la moyenne peut dépasser 30 mm si la sélection est forte */
-      var m = mean(G), ax = S.draw.axes(c, {x0: 6, x1: XM, y0: 0, y1: 0.8, stepX: XM > 26 ? 4 : 2, stepY: 0.2, xl: "longueur du bec (mm)", yl: "fréquence relative", t: 14, b: 190, l: 44});
-      var f = function(x, mu){ return B.phi((x - mu) / sd) / sd; };
-      if (G <= stop.value){ var thr = m + z * sd; ctx.fillStyle = "rgba(180,35,24,.25)"; ctx.beginPath(); ctx.moveTo(ax.X(thr), ax.Y(0)); for (var x = thr; x <= XM; x += 0.05) ctx.lineTo(ax.X(x), ax.Y(f(x, m))); ctx.lineTo(ax.X(XM), ax.Y(0)); ctx.closePath(); ctx.fill(); S.draw.line(c, ax.X(thr), ax.T, ax.X(thr), ax.B, P.red, 1.6, [5, 4]); S.draw.text(c, "reproducteurs", ax.X(Math.min(thr + 1.8, XM - 1.2)), ax.T + 14, {size: 12, color: P.red}); }
-      S.draw.fn(c, ax, function(x){ return f(x, mu0); }, "#9aa6b5", 1.8, [5, 4]);
-      S.draw.fn(c, ax, function(x){ return f(x, m); }, P.acc, 3);
-      S.draw.line(c, ax.X(m), ax.Y(f(m, m)), ax.X(m), ax.B, P.acc, 1.4, [3, 3]);
-      /* moyenne selon les générations */
-      var ay = S.draw.axes(c, {x0: 0, x1: 20, y0: 8, y1: YM, stepX: 5, stepY: YM > 28 ? 8 : 4, xl: "générations", yl: "moyenne (mm)", t: ax.B + 46, b: 34, l: 44});
-      ctx.strokeStyle = P.green; ctx.lineWidth = 2.6; ctx.beginPath(); for (var g = 0; g <= 20; g++){ var X = ay.X(g), Y = ay.Y(mean(g)); if (g === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } ctx.stroke();
-      S.draw.dot(c, ay.X(G), ay.Y(m), 6, P.red);
-      ro.set(0, S.fmt(z, 2)); ro.set(1, S.fmt(Sd, 2)); ro.set(2, S.fmt(R, 2)); ro.set(3, S.fmt(m, 2));
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, h2 = 0.5, p = 0.2, trie = true;
+    var st = {g: 0, m: MU, mh: MU, hist: [MU], tri: 0, out: 0, nais: 1, fl: FL0, T: 0, wake: 7, tr: -1, sel: -1, drag: false, vu: 0};
+    var sh = k.slider("Héritabilité h² (part due aux gènes)", 0, 1, 0.05, 0.5, "", function(v){ stop(); h2 = v; });
+    var sp = k.slider("Oiseaux qui se reproduisent", 5, 90, 5, 20, "%", function(v){ stop(); p = v / 100; });
+    var tg = k.toggle("Le milieu trie (fleurs profondes)", true, function(v){ stop(); trie = v; });
+    k.button("Génération suivante", function(){ if (demo.on) stop(); else if (st.tr >= 0) fin(); if (st.g < GM){ st.tr = 0; st.sel = -1; } }, true);
+    k.button("Repartir de la génération 0", function(){ stop(); raz(); calme(); });
+    var demo = D.demo(k, start), ro = k.readouts(["Bec des reproducteurs", "Écart S", "Réponse R = h² × S", "Bec moyen, génération 0"]), nt = D.note(k), lab = ro.el.querySelectorAll("small")[3];
+    function ecart(){ return trie ? B.phi(zq(p)) / p : 0; }
+    function seuil(){ return trie ? st.m + zq(p) : Math.min(FL0, st.m - 2.6); }
+    function raz(){ st.g = 0; st.m = st.mh = MU; st.hist = [MU]; st.sel = -1; st.tr = -1; }
+    function calme(){ st.tri = trie ? 1 : 0; st.out = 0; st.nais = 1; st.mh = st.m; st.tr = -1; }
+    function fin(){ if (st.tr >= 0 && st.tr < 0.75) naitre(); calme(); st.fl = seuil(); }
+    function naitre(){ st.m += h2 * ecart(); st.g++; st.hist.push(st.m); }
+    function stop(){ if (demo.on){ demo.stop(); if (st.g > 0 || true) calme(); st.vu = 3; st.fl = seuil(); } else if (st.tr >= 0) fin(); st.vu = 3; }
+    function start(){ h2 = 0.5; p = 0.2; trie = true; sh.set(0.5); sp.set(20); tg.set(true); raz(); drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){
+      var R0 = 0.5 * B.phi(zq(0.2)) / 0.2, z = zq(0.2), C = [7.7, 10.75, 12.05, 13.35, 14.65], b = t >= 19.4, g = 0, i, m, a;
+      if ((b ? 0 : 0.5) !== h2){ h2 = b ? 0 : 0.5; sh.set(h2); }
+      if (b){ C = [22.1]; } C.forEach(function(q){ if (t >= q) g++; });
+      m = MU + (b ? 0 : g * R0); st.g = g; st.m = m; st.hist = []; for (i = 0; i <= g; i++) st.hist.push(MU + (b ? 0 : i * R0));
+      a = g ? C[g - 1] : b ? 19.4 : 0; var pr = g < C.length ? C[g] : 99, d = g === 0 ? (b ? 1.7 : 5.1) : b ? 1.5 : g === 1 ? 0.62 : 0.62;
+      st.nais = g || b ? D.u(t, a, a + 0.75) : D.u(t, -0.6, 0.9);
+      st.mh = g ? D.lerp(m - (b ? 0 : R0), m, D.ease(D.u(t, a, a + 0.8))) : m;
+      var t1 = g === C.length ? a + 1.3 : pr - d; st.tri = D.u(t, t1, t1 + 0.35); st.out = D.u(t, pr - 0.28, pr);
+      if (!g) st.fl = D.lerp(FL0, m + z, D.ease(b ? D.u(t, 20, 20.7) : D.u(t, 1.6, 2.7))); else st.fl = D.lerp(m - (b ? 0 : R0), m, D.ease(D.u(t, a, a + 0.8))) + z;
+      st.vu = b ? (t > 20.8 ? 3 : 0) : t < 4.4 ? 0 : t < 7.7 ? 2 : 3; }
+    function titre(t){ return D.titre(t, [[0, "Les becs vont-ils s'allonger ?", ["20 oiseaux : 20 longueurs de bec différentes", "20 oiseaux, 20 becs différents"]],
+      [1.6, [["Les fleurs sont plus profondes", MAU]], ["seuls 4 oiseaux sur 20 atteignent encore le nectar", "4 oiseaux sur 20 atteignent le nectar"]],
+      [4.4, [["Ces 4 becs : ≈ 11,4 mm", D.GREEN]], ["eux seuls se reproduisent ; la moyenne était de 10 mm", "eux seuls se reproduisent (moyenne : 10)"]],
+      [7.7, "Leurs petits : ≈ 10,7 mm", ["h² = 0,5 : la moitié de l'écart est transmise", "h² = 0,5 : la moitié de l'écart passe"]],
+      [10.3, "+ 0,7 mm à chaque génération", ["le milieu trie, les survivants transmettent"]],
+      [15.2, "5 générations : 10 → ≈ 13,5 mm", ["aucun bec ne s'est allongé : la population a changé", "aucun bec ne s'est allongé : on a trié"]],
+      [19.4, "Et si rien n'est héréditaire ?", ["h² = 0 : longs becs dus à la seule alimentation", "h² = 0 : effet de l'alimentation seule"]],
+      [22.7, [["h² = 0 : toujours 10 mm", D.RED]], ["trier ne suffit pas, il faut transmettre"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var P = V.pt(q), i, h = -1, hd; if (type !== "move") st.wake = 7;
+      hd = trie && G.sx && Math.abs(P.x - G.sx) < 18 && P.y > G.sy[0] && P.y < G.sy[1] + 16;
+      (G.ois || []).forEach(function(r, j){ if (D.inBox(r, P)) h = j; });
+      if (type === "move"){ c.cv.style.cursor = hd ? "ew-resize" : h >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (hd){ stop(); st.drag = true; } else if (h >= 0){ stop(); st.sel = st.sel === h ? -1 : h; } }
+      if (type === "drag" && st.drag){ var w = Math.round((1 - B.Phi(G.ix(P.x) - st.m)) * 20) * 5; w = D.clamp(w, 5, 90); if (w !== sp.value){ sp.set(w); p = w / 100; } }
+      if (type === "up") st.drag = false; k.redraw(); });
+    /* ---- dessin : oiseau perché, bec à l'échelle (UB unités par mm) ---- */
+    function oiseau(ctx, x, y, s, L, ok, dk){
+      var a = dk ? "#6d8db8" : "#48678f", b = dk ? "#a9c0dd" : "#8ba6c6", bc = dk ? "#e9eef6" : "#26303d"; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      D.line(ctx, [[-15, 19], [-14, 25]], dk ? "#c9a27a" : "#7a5a3c", 1.5); D.line(ctx, [[-19, 20], [-18.5, 25]], dk ? "#c9a27a" : "#7a5a3c", 1.5);
+      ctx.fillStyle = D.shade(a, dk ? -0.25 : -0.3); ctx.beginPath(); ctx.moveTo(-27, 14); ctx.lineTo(-37.5, 27.6); ctx.lineTo(-33.5, 30); ctx.lineTo(-23, 19); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -2.8); ctx.bezierCurveTo(-2, -9.6, -13, -10.4, -16, -3.4); ctx.bezierCurveTo(-18, 2, -27, 5, -30, 17); ctx.bezierCurveTo(-26, 23.4, -17, 23.4, -11.5, 19); ctx.bezierCurveTo(-5.6, 14, -4.4, 8.6, -4.2, 4.6); ctx.bezierCurveTo(-2.6, 3.6, -0.6, 2.6, 0, 1.6); ctx.closePath();
+      ctx.fillStyle = D.lin(ctx, -20, -4, -4, 17, [[0, b], [0.4, a], [0.62, D.shade(a, 0.1)], [0.78, dk ? "#c9bfae" : "#efe3cc"], [1, dk ? "#a79c89" : "#dcc9a6"]]); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-15.4, 3.4); ctx.bezierCurveTo(-22, 5, -28, 12, -32.5, 23); ctx.bezierCurveTo(-24, 21.6, -13.6, 15.4, -15.4, 3.4); ctx.closePath(); ctx.fillStyle = D.shade(a, dk ? -0.12 : -0.22); ctx.fill();
+      ctx.strokeStyle = D.rgba(b, 0.7); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-17.4, 8.4); ctx.quadraticCurveTo(-22.4, 13, -28.6, 20); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-1.4, -3.1); ctx.quadraticCurveTo(L * UB * 0.55, -1.7, L * UB, 1); ctx.quadraticCurveTo(L * UB * 0.5, 1.4, -1.4, 2.6); ctx.closePath(); ctx.fillStyle = bc; ctx.fill();
+      D.disc(ctx, -6, -3.2, 2, dk ? "#0d1626" : "#141b26"); D.disc(ctx, -5.4, -3.8, 0.7, "#ffffff"); ctx.restore(); }
+    /* fleur en tube : entrée au ras de la tête, nectar au fond, à la profondeur d */
+    function fleur(ctx, x, y, s, d, dk){ var e = d * UB, col = dk ? "#e08abb" : MAU; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.strokeStyle = dk ? "#7fae83" : "#5d8a57"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(e + 5.4, 0.4); ctx.quadraticCurveTo(e + 9.5, 3, e + 8.4, 25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(2, -9.5); ctx.quadraticCurveTo(6, -4.2, 13, -4.2); ctx.lineTo(e + 2, -3.6); ctx.quadraticCurveTo(e + 6.4, -3, e + 6.4, 0.4); ctx.quadraticCurveTo(e + 6.4, 3.8, e + 2, 4.2); ctx.lineTo(13, 4.8); ctx.quadraticCurveTo(6, 4.8, 2, 10); ctx.quadraticCurveTo(5, 0, 2, -9.5); ctx.closePath();
+      ctx.fillStyle = D.lin(ctx, 0, -9, 0, 10, [[0, D.rgba(col, 0.42)], [0.5, D.rgba(col, 0.16)], [1, D.rgba(col, 0.36)]]); ctx.fill(); ctx.strokeStyle = D.rgba(col, 0.9); ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(e, -3.1); ctx.lineTo(e + 2, -3); ctx.quadraticCurveTo(e + 5.7, -2.6, e + 5.7, 0.4); ctx.quadraticCurveTo(e + 5.7, 3.3, e + 2, 3.6); ctx.lineTo(e, 3.7); ctx.closePath(); ctx.fillStyle = dk ? "#ffc14d" : "#eb9a1c"; ctx.fill(); ctx.restore(); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, i, j, dS = ecart(), R = h2 * dS, th = st.fl, kS = Math.round(p * N), mR = st.m + dS, nx = st.m + R, der = st.g >= GM;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else D.head(ctx, W, st.tr >= 0 && st.tr < 0.75 ? [["Génération " + st.g + " : le tri", D.GREEN]] : [["Génération " + st.g + " : becs " + eq(st.m) + f1(st.m) + " mm", D.INK]], !trie ? ["pas de tri, S = 0 : la moyenne ne change pas", "pas de tri : la moyenne ne change pas"] : der ? ["fin du modèle : repars de la génération 0", "fin : repars de la génération 0"] : h2 === 0 ? ["h² = 0 : la génération suivante aura la même moyenne", "h² = 0 : la suivante, même moyenne"] : ["reproducteurs " + eq(mR) + f1(mR) + " mm → génération suivante " + eq(nx) + f1(nx) + " mm", "reproducteurs " + eq(mR) + f1(mR) + " → suivante " + eq(nx) + f1(nx)]);
+      /* ---- la population : 20 oiseaux sur 5 branches ---- */
+      var y0 = 90, hp = 270, nc = 4, nr = 5, cw = (W - 32) / nc, ch = (hp - 32) / nr, val = perm(st.g), lb = Math.max(15.9, st.m + 2.1, th + 2.6) * UB, s = Math.min(ch / 38, cw / (42 + lb)), ct = "génération " + st.g; D.card(ctx, 10, y0, W - 20, hp);
+      D.T(ctx, ct, 22, y0 + 17, {s: 14, w: 800, a: "left"});
+      D.fit(ctx, on && th < 9 ? ["fleurs de " + f1(th) + " mm : tous y arrivent", "tous atteignent le nectar"] : trie || on ? ["fleurs profondes de " + eq(th) + f1(th) + " mm", "fleurs : " + eq(th) + f1(th) + " mm"] : ["fleurs peu profondes : tous se nourrissent", "tous se nourrissent"], W - 22, y0 + 17, W - 56 - D.tw(ctx, ct, 14, 800), {s: 13.5, w: 800, c: MAU, a: "right"}); G.ois = [];
+      for (j = 0; j < nr; j++) D.raw(ctx, function(){ var yb = y0 + 30 + (j + 1) * ch - 5; D.line(ctx, [[20, yb], [W * 0.4, yb + 1.2], [W - 20, yb - 0.4]], dk ? "#5d5344" : "#b79b78", 2.6); });
+      for (i = 0; i < N; i++){ var r = val[i], L = st.m + U[r], ok = !trie && !on || L >= th - 1e-6, x = 16 + (i % nc) * cw + 39.5 * s + Math.max(0, cw - (42 + lb) * s) / 2, yb = y0 + 30 + (Math.floor(i / nc) + 1) * ch - 5, y = yb - 25 * s, xc = 16 + (i % nc) * cw, e = D.ease(D.u(st.nais, (i % 7) * 0.05, 0.7 + (i % 7) * 0.05));
+        G.ois.push([xc, yb - ch + 4, xc + cw, yb + 3]);
+        if (ok && st.tri > 0 && st.out < 1 && trie){ ctx.save(); ctx.globalAlpha = st.tri * (1 - st.out); D.raw(ctx, function(){ D.rr(ctx, xc + 1.5, yb - ch + 5, cw - 3, ch - 2, 7); ctx.fillStyle = dk ? "rgba(63,190,146,.20)" : "rgba(15,122,92,.13)"; ctx.fill(); }); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = on || trie ? 1 : 0.8; D.raw(ctx, function(){ fleur(ctx, x, y, s, th, dk); }); ctx.restore();
+        ctx.save(); ctx.globalAlpha = (ok || !trie ? 1 : D.lerp(1, 0.2, st.tri)) * (ok ? 1 - st.out * 0.9 : 1 - st.out) * e; D.raw(ctx, function(){ oiseau(ctx, x, y - (1 - e) * 5, s, L, ok, dk); }); ctx.restore(); }
+      if (st.sel >= 0){ var q = G.ois[st.sel], Ls = st.m + U[val[st.sel]], tx = "bec " + eq(Ls) + f1(Ls) + " mm" + (trie ? Ls >= th ? " : nectar atteint" : " : trop court" : ""), wt = D.tagW(ctx, tx, 13); ctx.save(); ctx.strokeStyle = D.INK; ctx.lineWidth = 1.6; D.rr(ctx, q[0] + 1.5, q[1] + 1, q[2] - q[0] - 3, q[3] - q[1] - 3, 7); ctx.stroke(); ctx.restore(); D.tag(ctx, tx, D.clamp((q[0] + q[2]) / 2, 18 + wt / 2, W - 18 - wt / 2), st.sel < nc ? q[3] + 9 : q[1] - 7, {s: 13, c: trie && Ls < th ? D.RED : D.GREEN}); }
+      /* ---- histogramme de toute la population ---- */
+      var yc = y0 + hp + 8, hc = 610 - yc, x0 = 6, x1 = Math.max(18, Math.ceil(st.mh + 4)), Lx = 22, Rx = W - 24, T = yc + 62, Bx = 610 - 55, X = function(v){ return Lx + (v - x0) / (x1 - x0) * (Rx - Lx); }, Y = function(f){ return Bx - f / 0.2 * (Bx - T); }, m = st.mh, pas = x1 - x0 > 20 ? 4 : x1 - x0 > 14 ? 2 : 1, a, b;
+      G.ix = function(z){ return x0 + (z - Lx) / (Rx - Lx) * (x1 - x0); }; D.card(ctx, 10, yc, W - 20, hc);
+      D.fit(ctx, ["longueur du bec dans toute la population (mm)", "longueur du bec dans la population (mm)", "longueur du bec (mm)"], 22, yc + 17, W - 44, {s: 13.5, w: 800, a: "left"});
+      function bord(v){ return B.Phi(v - m); }
+      for (a = x0; a < x1 - 1e-9; a += 0.5){ b = a + 0.5; var F = bord(b) - bord(a); if (F < 0.0008) continue; var xa = X(a) + 0.8, xb = X(b) - 0.8, ye = Y(F), cs = !trie ? 0 : st.tri; D.raw(ctx, function(){ var gr = dk ? "#5f7596" : "#a9b8ca", ve = D.nt(ctx, D.GREEN), xs = D.clamp(X(th), xa, xb), al = D.lerp(1, 0.55, cs);
+          ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = D.lin(ctx, 0, ye, 0, Bx, [[0, gr], [1, D.shade(gr, dk ? -0.3 : 0.25)]]); ctx.fillRect(xa, ye, xb - xa, Bx - ye); ctx.restore();
+          if (cs > 0 && xs < xb){ ctx.save(); ctx.globalAlpha = cs; ctx.fillStyle = D.lin(ctx, 0, ye, 0, Bx, [[0, ve], [1, D.shade(ve, dk ? -0.3 : 0.22)]]); ctx.fillRect(xs, ye, xb - xs, Bx - ye); ctx.restore(); } }); }
+      /* génération 0 en pointillé */
+      if (Math.abs(m - MU) > 0.05){ var P0 = []; for (a = x0; a <= 14.01; a += 0.1) P0.push([X(a), Y(0.5 * B.phi(a - MU))]); D.line(ctx, P0, D.MUT, 1.6, [4, 4]); var gl = X(MU - 1.05) - 4, gw = D.tw(ctx, "génération 0", 12.4, 700); if (gl - gw > 12) D.T(ctx, "génération 0", gl, Y(0.158), {s: 12.4, w: 700, c: D.MUT, a: "right"}); else D.T(ctx, "génération 0", X(MU + 1.05) + 4, Y(0.158), {s: 12.4, w: 700, c: D.MUT, a: "left"}); }
+      D.raw(ctx, function(){ D.line(ctx, [[Lx - 6, Bx], [Rx + 6, Bx]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); for (a = x0; a <= x1; a += pas) D.T(ctx, a, X(a), Bx + 16, {s: 12.2, w: 600, c: D.MUT});
+      /* seuil : profondeur des fleurs, à glisser */
+      var vS = !on || st.vu >= 2, xM = X(m), xR = X(m + dS), yR = yc + 38, yM = yc + 54;
+      if (trie || on){ var xt = X(th); D.line(ctx, [[xt, T - 2], [xt, Bx]], MAU, 2.2, [5, 4]); D.dot(ctx, xt, Bx, MAU, 6.5); G.sx = xt; G.sy = [T - 4, Bx + 6]; if (!on) D.appel(ctx, xt, Bx, 8, MAU, st.T); } else G.sx = null;
+      D.line(ctx, [[xM, yM + 8], [xM, Bx]], D.INK, 2.4);
+      if (vS && trie && dS > 0 && st.tri > 0){ ctx.save(); ctx.globalAlpha = st.tri; D.line(ctx, [[xR, yR + 8], [xR, Bx]], D.GREEN, 2.4); var ya = T + 12; if (xR - xM > 12) D.arrow(ctx, xM + 2, ya, xR - 2, ya, D.GREEN, 2.4, 9);
+        var tr = D.pick(ctx, ["reproducteurs : " + eq(m + dS) + f1(m + dS), "reprod. : " + eq(m + dS) + f1(m + dS)], 13.5, 800, W * 0.5), wr = D.tw(ctx, tr, 13.5, 800) / 2; D.T(ctx, tr, D.clamp(xR, 22 + wr, W - 22 - wr), yR, {s: 13.5, w: 800, c: D.GREEN, halo: true}); if (xR - xM > 14 && Rx - xR > 58) D.T(ctx, "S " + eq(dS) + f1(dS) + " mm", xR + 7, ya, {s: 13, w: 800, c: D.GREEN, a: "left", halo: true}); ctx.restore(); }
+      var tm = "moyenne : " + eq(st.m) + f1(st.m), wm = D.tw(ctx, tm, 13.5, 800); D.T(ctx, tm, D.clamp(xM - 6 - wm / 2 + (trie && vS && dS > 0 ? 0 : 6 + wm / 2), 22 + wm / 2, W - 22 - wm / 2), yM - 1, {s: 13.5, w: 800, c: D.INK, halo: true});
+      /* piste des moyennes, génération par génération */
+      var ys = 610 - 17, lx = -99, n = st.hist.length; D.fit(ctx, ["moyenne de chaque génération", "moyennes", ""], 22, ys, X(MU) - 36, {s: 12.4, w: 700, c: D.MUT, a: "left"});
+      for (i = 0; i < n; i++){ var xx = X(i === n - 1 ? m : st.hist[i]), last = i === n - 1; if (last || xx - lx >= 15 && X(m) - xx >= 15){ D.raw(ctx, function(){ D.disc(ctx, xx, ys, 8.4, last ? D.nt(ctx, D.BLUE) : dk ? "#3d5273" : "#c3cfdd"); D.T(ctx, i, xx, ys + 0.5, {s: 12.2, w: 800, c: last ? dk ? "#0d1626" : "#ffffff" : dk ? "#dfe8f6" : "#2b3b52"}); }); lx = xx; } }
+      if (n > 1 && Math.abs(m - st.hist[0]) < 0.02) D.fit(ctx, ["même moyenne qu'à la génération 0", "comme à la génération 0"], X(m) + 16, ys, W - 44 - X(m), {s: 12.6, w: 800, c: D.RED, a: "left"});
+      V.end();
+      var q0 = on && st.vu < 2, q1 = on && st.vu < 3; ro.set(0, q0 ? "?" : trie ? eq(mR) + f1(mR) + " mm" : "tous : " + f1(st.m) + " mm"); ro.set(1, q0 ? "?" : trie ? eq(dS) + f2(dS) + " mm" : "0 mm"); ro.set(2, q1 ? "?" : R ? "≈ " + f2(R) + " mm" : "0 mm"); ro.set(3, eq(st.m) + f1(st.m) + " mm"); var tl = "Bec moyen, génération " + st.g; if (lab.textContent !== tl) lab.textContent = tl;
+      if (on) nt(t < 7.7 ? "Valeurs d'exemple : bec moyen 10 mm, écart-type 1 mm. Chaque oiseau représente 5 % de la population." : t < 19.4 ? "R = h² × S : h² = 0,5 et S ≈ 1,4 mm, donc la moyenne avance d'environ 0,7 mm à chaque génération." : "Mêmes oiseaux, même tri, mais h² = 0 : les différences de bec ne viennent pas des gènes.");
+      else if (!trie) nt("Toutes les fleurs sont accessibles : tous les oiseaux se reproduisent autant, S = 0 et la moyenne ne bouge pas. Valeurs d'exemple : écart-type 1 mm.");
+      else if (h2 === 0) nt("Avec h² = 0, les longs becs ne doivent rien aux gènes : R = 0 × " + f2(dS) + " = 0 mm. On trie les parents sans changer leurs descendants.", "warn");
+      else nt((kS > 1 ? "Les " + kS + " oiseaux sur 20" : "Le seul oiseau sur 20") + " au bec d'au moins " + eq(st.m + zq(p)) + f1(st.m + zq(p)) + " mm " + (kS > 1 ? "se reproduisent" : "se reproduit") + ". R = h² × S = " + D.nz(h2, 2) + " × " + f2(dS) + " ≈ " + f2(R) + " mm par génération." + (st.m > 16 ? " Une telle avance ne durerait pas : la variation génétique s'épuise." : "") + " Valeurs d'exemple : écart-type 1 mm.", "ok"); }
+    start(); k.draw(function(){ st.wake = 7; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { if (st.tr >= 0){ var a = st.tr, R1; st.tr += dt; st.wake = 3; st.out = D.u(st.tr, 0.3, 0.7); if (a < 0.75 && st.tr >= 0.75){ naitre(); st.out = 0; } if (st.tr >= 0.75){ R1 = st.m - st.hist[st.g - 1]; st.nais = D.u(st.tr, 0.75, 1.5); st.mh = st.m - R1 * (1 - D.ease(D.u(st.tr, 0.75, 1.6))); st.tri = trie ? D.u(st.tr, 1.7, 2) : 0; } if (st.tr >= 2) calme(); }
+        var but = seuil() - (st.m - st.mh), d = but - st.fl; st.fl = Math.abs(d) < 0.01 || st.drag ? but : st.fl + d * Math.min(1, dt * 9); if (st.fl !== but) st.wake = Math.max(st.wake, 0.3); }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 b6-c06-selection-dirigee> */
 })();
 
 /*B3D-LIB*/

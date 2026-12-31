@@ -346,7 +346,7 @@ SFA.sim({
 /* </v8 c5-c02-energie-liaison> */
 
 SFA.sim({
-  id: "c5-c02-octet", ch: "c02", tag: "Niche utile",
+  id: "c5-c02-octet", ch: "c02", tag: "Pour aller plus loin",
   titre: "Quand l'octet ne tient plus : XFₙ",
   resume: "Un atome central, n atomes de fluor : l'octet est-il respecté, incomplet ou dépassé ?",
   but: "Choisis l'atome central X et le nombre de liaisons n avec le fluor. Compte les électrons autour de X (liaisons + doublets non liants) et lis le verdict. Essaie BF₃, CF₄, SF₆, PF₅.",

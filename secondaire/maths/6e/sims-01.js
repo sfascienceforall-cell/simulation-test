@@ -301,7 +301,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id:"m6-c01-demi-vie", ch:"c01", tag:"Niche utile",
+  id:"m6-c01-demi-vie", ch:"c01", tag:"Pour aller plus loin",
   titre:"Datation : de la demi-vie au « âge » d'un échantillon",
   resume:"Fixe le pourcentage restant d'un noyau radioactif et lis l'âge, avec une marge d'erreur.",
   but:"Choisis un noyau puis le pourcentage de noyaux restants (curseur, ou glisse le point sur la courbe) : la simulation résout (1/2)^(t/T) = p avec un logarithme et donne l'âge.",

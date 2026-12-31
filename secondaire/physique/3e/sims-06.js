@@ -147,7 +147,7 @@ META["p3-c06-joule"]={
   aRetenir:"Un courant dans un conducteur dégage de la chaleur : P = R·I² (effet Joule), E = R·I²·t. Doubler l'intensité multiplie la chaleur par 4. C'est utile (bouilloire, grille-pain) mais dangereux dans un câble trop fin ou surchargé.",
   piege:"La chaleur dépend du carré de I : 20 A chauffent 4 fois plus que 10 A, pas 2 fois. Modèle simplifié : toute la chaleur reste dans le fil (aucune perte vers l'air), valable seulement quelques secondes."};
 META["p3-c06-terre"]={
-  id:"p3-c06-terre", ch:"c06", tag:"Niche utile",
+  id:"p3-c06-terre", ch:"c06", tag:"Pour aller plus loin",
   titre:"Défaut d'isolement : terre et différentiel",
   resume:"Un fil de phase touche le boîtier métallique d'un appareil : que se passe-t-il selon la protection ?",
   but:"Sur le schéma, un défaut d'isolement met le boîtier métallique d'un appareil sous tension. Relie ou non le boîtier à la terre, fais-le toucher ou non par une personne (clique les interrupteurs), ajoute le disjoncteur différentiel 30 mA (clique-le). Suis le courant de défaut : tension du boîtier, courant dans le corps, déclenchement.",

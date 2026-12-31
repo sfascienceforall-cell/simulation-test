@@ -467,7 +467,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id:"p4-c08-se-voir-entier", ch:"c08", tag:"Niche utile",
+  id:"p4-c08-se-voir-entier", ch:"c08", tag:"Pour aller plus loin",
   titre:"Se voir en entier : quelle taille de miroir ?",
   resume:"Pour se voir de la tête aux pieds, il suffit d'un miroir de la moitié de sa taille, quelle que soit la distance.",
   but:"Règle la taille du miroir et la hauteur de son bord bas (glisse ses deux bords). Les parties de ton corps visibles sont en vert. Recule ou avance (glisse la personne) : rien ne change !",

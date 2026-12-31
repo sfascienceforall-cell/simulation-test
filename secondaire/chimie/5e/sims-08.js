@@ -300,7 +300,7 @@ SFA.sim({
 /* </v8 c5-c08-constante-k> */
 
 SFA.sim({
-  id: "c5-c08-quotient", ch: "c08", tag: "Défi",
+  id: "c5-c08-quotient", ch: "c08", tag: "Méthode",
   titre: "Q ou K ? Dans quel sens évolue le système",
   resume: "Compare le quotient Q au K ; lance l'évolution et regarde Q rejoindre K.",
   but: "Règle les concentrations actuelles, calcule Q = [HI]²/([H₂][I₂]) et compare à K = 50. Prévois le sens, puis lance l'évolution pour vérifier.",
@@ -383,7 +383,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "c5-c08-no2", ch: "c08", tag: "Niche utile",
+  id: "c5-c08-no2", ch: "c08", tag: "Pour aller plus loin",
   titre: "N₂O₄ ⇌ 2 NO₂ : la couleur d'un équilibre",
   resume: "Le gaz brun NO₂ et le gaz incolore N₂O₄ : température et pression changent la couleur.",
   but: "Monte la température : le mélange brunit. Puis change la pression et observe la couleur et la valeur de K. Quelle grandeur modifie K ?",

@@ -70,7 +70,7 @@ META["p3-c07-ressort"]={
   aRetenir:"Pour un ressort élastique, la force F est proportionnelle à l'allongement Δℓ : F = k·Δℓ, où k est la raideur (en N/m). C'est le principe du dynamomètre. Au-delà de la limite d'élasticité (ici 4,5 N), le ressort ne revient plus à sa longueur initiale et la proportionnalité n'est plus vraie.",
   piege:"On proportionne la force à l'allongement (longueur en plus), pas à la longueur totale du ressort. Un ressort plus raide (k plus grand) s'allonge moins pour la même force."};
 META["p3-c07-balance-orbite"]={
-  id:"p3-c07-balance-orbite", ch:"c07", tag:"Niche utile",
+  id:"p3-c07-balance-orbite", ch:"c07", tag:"Pour aller plus loin",
   titre:"Peser un astronaute : quelle balance fonctionne où ?",
   resume:"Même astronaute, quatre lieux, quatre instruments : que lit-on ?",
   but:"Choisis un lieu, un instrument et une masse. Compare la lecture avec la vraie masse et le poids.",

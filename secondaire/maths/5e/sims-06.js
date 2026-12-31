@@ -217,7 +217,7 @@ SFA.sim({
 
 /* 4. Sauveteur (Fermat) */
 SFA.sim({
-  id:"m5-c06-sauveteur", ch:"c06", tag:"Niche utile",
+  id:"m5-c06-sauveteur", ch:"c06", tag:"Pour aller plus loin",
   titre:"Le sauveteur : courir ou nager ?",
   resume:"Où entrer dans l'eau pour arriver le plus vite ? (principe de Fermat)",
   but:"Déplace le point d'entrée P sur la rive. Le temps total T(x) a un minimum : trouve-le, puis change les vitesses.",

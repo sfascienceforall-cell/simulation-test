@@ -348,7 +348,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "p5-c03-fusee", ch: "c03", tag: "Niche utile",
+  id: "p5-c03-fusee", ch: "c03", tag: "Pour aller plus loin",
   titre: "La fusée : masse qui diminue, accélération qui augmente",
   resume: "Poussée, masse et débit de carburant → accélération, vitesse et altitude.",
   but: "Règle la poussée, la masse à vide et le carburant. Trouve des réglages où la fusée décolle, puis cherche l'altitude maximale. Observe l'accélération pendant la combustion.",

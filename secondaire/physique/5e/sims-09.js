@@ -478,7 +478,7 @@ SFA.sim({
 
 
 SFA.sim({
-  id: "p5-c09-flash", ch: "c09", tag: "Niche utile",
+  id: "p5-c09-flash", ch: "c09", tag: "Pour aller plus loin",
   titre: "Le flash d'un appareil photo : énergie ½·C·U²",
   resume: "Le circuit d'un flash : le chargeur charge le condensateur, puis l'énergie ½·C·U² part d'un coup dans le tube à éclats.",
   but: "Regarde le circuit : l'interrupteur est sur « charge », le chargeur (pile + élévateur de tension) charge le condensateur, la tension u monte sur l'oscilloscope. Puis l'interrupteur bascule vers le tube à éclats : le condensateur se vide en une fraction de milliseconde. Règle la capacité C, la tension de charge U et la durée de l'éclair Δt. Touche le tube ou l'interrupteur pour déclencher, glisse le point rouge du graphique pour changer U. Que se passe-t-il quand U double ?",

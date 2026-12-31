@@ -274,7 +274,7 @@ function chromatide(ctx, x, y, f, o){ var xf = o.xf || function(){ return 0; }, 
 function perle(ctx, x, y, f, k, v){ var w = 12.5 * f, h = 9.5 * f; D.rr(ctx, x - w / 2, y - h / 2, w, h, 3.4 * f); ctx.fillStyle = v < 0 ? "#cdd5df" : k ? (v ? "#f0b93f" : "#231d1a") : v ? "#1f8fc0" : "#ffffff"; ctx.fill(); ctx.strokeStyle = v < 0 ? "#7f8b9b" : k ? (v ? "#8a5f0c" : "#cbbfb4") : "#0d6188"; ctx.lineWidth = Math.max(1.1, 1.5 * f); ctx.stroke(); }
 
 SFA.sim({
-  id: "b6-c01-testcross", ch: "c01", tag: "Niche utile",
+  id: "b6-c01-testcross", ch: "c01", tag: "Pour aller plus loin",
   titre: "Croisement-test : homozygote ou hétérozygote ?",
   resume: "Une drosophile à ailes longues est croisée avec un mâle récessif : un seul descendant à ailes vestigiales prouve qu'elle est hétérozygote. Combien en faut-il pour conclure ?",
   but: "Une femelle à ailes longues [vg+] peut être vg+//vg+ ou vg+//vg. On la croise avec un mâle vg//vg : il n'apporte que l'allèle récessif, donc chaque descendant montre le gamète de la femelle. Clique la femelle pour obtenir un descendant de plus, clique un descendant pour revoir sa méiose. En option, suis deux gènes à la fois (vg et black, vg et ebony) et compare les quatre groupes.",

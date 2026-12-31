@@ -902,7 +902,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "p5-c01-cables", ch: "c01", tag: "Niche utile",
+  id: "p5-c01-cables", ch: "c01", tag: "Pour aller plus loin",
   titre: "Pourquoi un câble ne peut jamais être tendu à l'horizontale",
   resume: "Une lanterne au milieu d'un câble entre deux poteaux : plus on tend le câble, plus la tension explose, jusqu'à la rupture.",
   but: "Écarte les poteaux (glisse le poteau de droite) ou tire la lanterne vers le haut : le câble s'aplatit et l'angle α diminue. Surveille la tension sur le graphe. Défi : tends le câble au maximum (angle le plus petit) sans le rompre.",

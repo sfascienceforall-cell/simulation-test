@@ -449,7 +449,7 @@ SFA.sim({
 
 /* 4. Famille x + m/x */
 SFA.sim({
-  id:"m5-c07-famille", ch:"c07", tag:"Niche utile",
+  id:"m5-c07-famille", ch:"c07", tag:"Pour aller plus loin",
   titre:"Une famille de fonctions : f(x) = x + m/x",
   resume:"Selon m, la courbe a deux extrema ou aucun ; l'asymptote oblique ne bouge pas.",
   but:"Tire le point orange de la courbe (ou règle m de −4 à 4) : combien d'extrema ? où ? Que reste-t-il quand m = 0 ? Quelles droites ne changent jamais ?",

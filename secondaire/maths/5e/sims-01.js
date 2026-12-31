@@ -174,7 +174,7 @@ SFA.sim({
 
 /* 4. Homographique */
 SFA.sim({
-  id:"m5-c01-homographique", ch:"c01", tag:"Niche utile",
+  id:"m5-c01-homographique", ch:"c01", tag:"Pour aller plus loin",
   titre:"La fonction homographique f(x) = (ax + b)/(cx + d)",
   resume:"Asymptotes, centre de symétrie et sens de variation selon a, b, c, d.",
   but:"Modifie a, b, c, d : retrouve les deux asymptotes et le centre de symétrie. Déplace P : son symétrique par rapport au centre est encore sur la courbe.",

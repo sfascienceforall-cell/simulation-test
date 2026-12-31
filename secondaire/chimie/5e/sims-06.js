@@ -649,7 +649,7 @@ SFA.sim({
 /* </v8 c5-c06-hess> */
 
 SFA.sim({
-  id: "c5-c06-canette", ch: "c06", tag: "Niche utile",
+  id: "c5-c06-canette", ch: "c06", tag: "Pour aller plus loin",
   titre: "Une calorie alimentaire : brûler un aliment sous une canette",
   resume: "On brûle un aliment sous une canette d'eau : combien d'énergie dans 1 g ? Et que perd-on ?",
   but: "Choisis un aliment, la masse brûlée, l'eau de la canette et le rendement du montage. Calcule l'énergie mesurée et compare-la à la valeur réelle : qu'est-ce qui change quand tu améliores le rendement ?",

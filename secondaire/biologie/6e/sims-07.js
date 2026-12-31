@@ -585,7 +585,7 @@ SFA.sim({
 
 /* ---------- datation radiométrique ---------- */
 SFA.sim({
-  id: "b6-c07-datation", ch: "c07", tag: "Niche utile",
+  id: "b6-c07-datation", ch: "c07", tag: "Pour aller plus loin",
   titre: "Datation radiométrique : quel chronomètre pour quel âge ?",
   resume: "La quantité d'isotope père diminue de moitié à chaque demi-vie : on en déduit l'âge d'une roche ou d'un fossile, à condition de choisir le bon isotope.",
   but: "Mode « Désintégration » : choisis un isotope et le pourcentage d'isotope père encore présent ; l'âge s'affiche. Mode « Quel chronomètre ? » : fixe l'âge d'un échantillon et vois quels isotopes sont utilisables.",

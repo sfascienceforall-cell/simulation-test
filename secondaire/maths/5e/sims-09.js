@@ -200,7 +200,7 @@ SFA.sim({
 
 /* 4. Droites gauches */
 SFA.sim({
-  id:"m5-c09-gauches", ch:"c09", tag:"Niche utile",
+  id:"m5-c09-gauches", ch:"c09", tag:"Pour aller plus loin",
   titre:"De sécantes à gauches à parallèles",
   resume:"d₁ est fixe, d₂ glisse : à quel moment passe-t-on de sécantes à gauches ?",
   but:"d₁ (rouge) est l'axe horizontal du sol. d₂ (bleue) est à la hauteur h et tourne d'un angle φ. Trouve les valeurs de h et φ qui rendent les droites sécantes, gauches, puis parallèles (essaie les boutons, puis tourne la scène).",

@@ -725,7 +725,7 @@ C5.cvF = C5.cvF || function(k, fn){
 };
 
 SFA.sim({
-  id: "c5-c05-plage-mer", ch: "c05", tag: "Niche utile",
+  id: "c5-c05-plage-mer", ch: "c05", tag: "Pour aller plus loin",
   titre: "Pourquoi la plage brûle et la mer reste fraîche",
   resume: "Même soleil, même énergie : le sable (c = 0,80) chauffe bien plus vite que l'eau (c = 4,18).",
   but: "Lance l'exposition au soleil : les deux thermomètres montent, mais pas à la même vitesse. Fais varier la puissance reçue et la durée, compare 1 kg de sable et 1 kg d'eau, puis 1 L de chaque. Trouve combien de fois le sable chauffe plus vite.",

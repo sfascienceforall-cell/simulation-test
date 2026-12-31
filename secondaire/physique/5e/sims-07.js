@@ -146,7 +146,7 @@ SFA.sim({
 
 
 SFA.sim({
-  id: "p5-c07-newton", ch: "c07", tag: "Niche utile",
+  id: "p5-c07-newton", ch: "c07", tag: "Pour aller plus loin",
   titre: "Le canon de Newton : de la chute à l'orbite et à l'évasion",
   resume: "Vitesse de tir depuis une montagne → impact, orbite, évasion.",
   but: "Tire horizontalement depuis une très haute montagne. Augmente la vitesse initiale : repère le moment où le projectile ne retombe plus (orbite) et celui où il s'échappe. Le bouton « Vitesse circulaire » règle la valeur exacte.",

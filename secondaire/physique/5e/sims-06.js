@@ -324,7 +324,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "p5-c06-rotor", ch: "c06", tag: "Niche utile",
+  id: "p5-c06-rotor", ch: "c06", tag: "Pour aller plus loin",
   titre: "Le manège Rotor : plaqué à la paroi, sans plancher",
   resume: "Vitesse de rotation → « gravité » ressentie et condition pour ne pas glisser.",
   but: "Le cylindre tourne avec ses passagers adossés à la paroi. Ouvre le plancher : il descend. Restent-ils collés au mur ? Baisse la rotation (ou arrête le manège) jusqu'à ce qu'ils glissent, puis modifie le rayon et l'adhérence. Glisse sur la scène pour tourner autour du manège.",

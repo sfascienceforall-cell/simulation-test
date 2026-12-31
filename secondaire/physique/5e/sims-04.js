@@ -171,7 +171,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "p5-c04-canon", ch: "c04", tag: "Niche utile",
+  id: "p5-c04-canon", ch: "c04", tag: "Pour aller plus loin",
   titre: "Le recul du canon : même p, énergies très différentes",
   resume: "Masse du projectile → vitesse de recul et répartition de l'énergie.",
   but: "Tire un projectile avec un canon libre de reculer. Fais varier les masses et la vitesse de sortie : compare la quantité de mouvement et l'énergie cinétique du projectile et du canon.",

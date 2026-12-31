@@ -145,7 +145,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id:"m6-c03-vitesse-trajet", ch:"c03", tag:"Niche utile",
+  id:"m6-c03-vitesse-trajet", ch:"c03", tag:"Pour aller plus loin",
   titre:"Du compteur de vitesse à la distance parcourue",
   resume:"La distance parcourue est la primitive de la vitesse : anime le trajet et lis l'aire sous v(t).",
   but:"Choisis un profil de vitesse et lance le trajet. L'aire colorée sous v(t) est la distance parcourue. Défi : appuie sur « Stop » au moment où la voiture franchit la ligne des 100 m.",

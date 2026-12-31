@@ -273,7 +273,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "c5-c07-horloge-iode", ch: "c07", tag: "Niche utile",
+  id: "c5-c07-horloge-iode", ch: "c07", tag: "Pour aller plus loin",
   titre: "L'horloge à iode : le virage qui arrive d'un coup",
   resume: "Un mélange incolore devient bleu-noir soudainement : le délai dépend de la vitesse.",
   but: "Choisis les concentrations et la température, lance l'horloge et attends le virage. Double [I⁻] : le délai est-il divisé par 2 ? Relève le défi : un virage en 30 s (± 3 s).",

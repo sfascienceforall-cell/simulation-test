@@ -759,7 +759,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "c5-c01-flamme", ch: "c01", tag: "Niche utile",
+  id: "c5-c01-flamme", ch: "c01", tag: "Pour aller plus loin",
   titre: "Test de flamme : quel métal brûle de cette couleur ?",
   resume: "Chaque métal colore la flamme : le lien avec les niveaux d'énergie, et un sel mystère à identifier.",
   but: "Passe un sel dans la flamme. Lis la longueur d'onde dominante et l'énergie du photon. Puis passe en mode « Mystère » et identifie le métal à sa couleur.",

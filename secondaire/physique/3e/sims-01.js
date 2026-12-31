@@ -65,7 +65,7 @@ META["p3-c01-electroscope"]={
   aRetenir:"Sans contact, la tige repousse ou attire les électrons mobiles du métal (influence) : l'électroscope reste neutre au total, mais ses feuilles s'écartent. Avec un contact, il reçoit de la charge du même signe que la tige. Relier à la terre permet de charger par influence avec le signe contraire.",
   piege:"Des feuilles écartées ne disent pas le signe de la charge ! Pour le connaître, il faut voir si l'écartement augmente ou diminue quand on approche un objet de signe connu. (Modèle simplifié : charges ramenées aux feuilles et au chapeau.)",};
 META["p3-c01-polarisation"]={
-  id:"p3-c01-polarisation", ch:"c01", tag:"Niche utile",
+  id:"p3-c01-polarisation", ch:"c01", tag:"Pour aller plus loin",
   titre:"Pourquoi un objet neutre est attiré",
   resume:"Un bâton chargé attire un petit objet neutre : regarde les charges se réorganiser à l'intérieur.",
   but:"Approche le bâton chargé d'une boule neutre. Change le signe du bâton et le matériau de la boule (isolant ou conducteur).",

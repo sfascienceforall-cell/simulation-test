@@ -449,7 +449,7 @@ SFA.sim({
 /* ---------- 4 · Chimie en cuisine : le ballon ---------- */
 var CIBLES = [0.5,1,1.5,2,3];
 SFA.sim({
-  id:"c3-c07-ballon", ch:"c07", tag:"Défi",
+  id:"c3-c07-ballon", ch:"c07", tag:"Dans la vraie vie",
   titre:"Chimie en cuisine : gonfler un ballon avec du bicarbonate et du vinaigre",
   resume:"La quantité de gaz formé dépend du réactif qui s'épuise en premier.",
   but:"Règle la masse de bicarbonate et le volume de vinaigre. Observe le volume de CO₂ formé, le réactif qui s'épuise et celui qui reste. Relève le défi : gonfler le ballon au volume demandé.",

@@ -477,7 +477,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "p5-c02-nappe", ch: "c02", tag: "Niche utile",
+  id: "p5-c02-nappe", ch: "c02", tag: "Pour aller plus loin",
   titre: "Le tour de la nappe : inertie en action",
   resume: "Tire la nappe d'un coup sec : le verre, presque immobile, reste sur la table. Tire doucement : il part avec la nappe.",
   but: "Règle l'accélération A de la traction puis « Tirer la nappe ! » : la scène se rejoue au ralenti, avec les forces sur le verre et les positions x(t) du verre et de la nappe. Défi : réussis le tour avec un verre déplacé de moins de 5 cm.",

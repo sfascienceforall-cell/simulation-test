@@ -814,7 +814,7 @@ SFA.sim({
 /* </v8 b6-c04-caryotype> */
 
 SFA.sim({
-  id: "b6-c04-depistage", ch: "c04", tag: "Niche utile",
+  id: "b6-c04-depistage", ch: "c04", tag: "Pour aller plus loin",
   titre: "Dépistage prénatal : que vaut un test positif ?",
   resume: "Âge de la mère, sensibilité et spécificité : calcule combien de tests positifs correspondent vraiment à une trisomie 21.",
   but: "Au laboratoire, les prises de sang de 100 000 femmes enceintes défilent dans l'analyseur : c'est un dépistage de la trisomie 21 sur l'ADN fœtal libre circulant dans le sang maternel (DPNI), réglé par défaut à 99 % de sensibilité et 99,9 % de spécificité. Chaque test positif rejoint le portoir du premier plan, puis le caryotype fœtal (après amniocentèse) dit s'il s'agit vraiment d'une trisomie 21. Règle l'âge de la mère, la sensibilité et la spécificité ; touche un tube du portoir pour voir son caryotype. À comparer : le dépistage combiné du 1er trimestre (prise de sang et échographie), avec environ 5 % de faux positifs, a une VPP de quelques % seulement (règle la spécificité à 95 %).",

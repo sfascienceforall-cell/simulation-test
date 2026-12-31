@@ -539,7 +539,7 @@ SFA.sim({
 
 
 SFA.sim({
-  id: "b6-c02-explosion", ch: "c02", tag: "Niche utile",
+  id: "b6-c02-explosion", ch: "c02", tag: "Pour aller plus loin",
   titre: "Combien de gènes ? L'explosion des combinaisons",
   resume: "Avec n gènes hétérozygotes, les gamètes différents sont 2ⁿ et les cases d'un échiquier 4ⁿ : obtenir un double récessif devient vite improbable.",
   but: "À l'ouverture, n monte de 1 à 23 paires de chromosomes (le cas humain) : le nombre de génotypes, 3ⁿ, dépasse la population de la France puis celle de la Terre ; 2ⁿ, le nombre de gamètes différents, atteint 8,4 millions. Ensuite la cellule reprend sa méiose : chaque paire (bleu = chromosome reçu du père, bordeaux = reçu de la mère) s'oriente au hasard ; la méiose I donne deux cellules aux combinaisons complémentaires, puis la méiose II donne 4 gamètes (2 de chaque type) qui rejoignent la collection. Touche une paire pour la retourner, règle n et compte les gamètes différents obtenus.",

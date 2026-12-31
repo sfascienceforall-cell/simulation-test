@@ -187,7 +187,7 @@ SFA.sim({
 
 /* 4. Saut et divergence */
 SFA.sim({
-  id:"m5-c03-saut", ch:"c03", tag:"Niche utile",
+  id:"m5-c03-saut", ch:"c03", tag:"Pour aller plus loin",
   titre:"Saut ou divergence : quand la limite n'existe pas",
   resume:"Limites gauche et droite d'une fonction par morceaux ou d'une fraction.",
   but:"Mode « Saut » : glisse les points vert (limite à droite) et rouge (f(2)) ou règle m, p et v pour raccorder les deux morceaux. Modes 1/(x − 2) : change le signe de s et regarde les infinis.",

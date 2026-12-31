@@ -346,7 +346,7 @@ SFA.sim({
 /* </v8 c5-c09-temperature-pression> */
 
 SFA.sim({
-  id: "c5-c09-haber", ch: "c09", tag: "Défi industriel",
+  id: "c5-c09-haber", ch: "c09", tag: "Procédé industriel",
   titre: "Le procédé Haber-Bosch : trouver le bon compromis",
   resume: "Une usine d'ammoniac : règle la pression et la température du réacteur, regarde N₂ et H₂ entrer, NH₃ sortir, et lis le rendement.",
   but: "Tourne les cadrans du réacteur (manomètre et thermomètre) ou touche la carte pour choisir T et P. Observe le mélange dans le réacteur et le débit de l'usine. Lis le rendement d'équilibre, la vitesse (avec catalyseur) et le coût de compression. Défi : au moins 30 % de NH₃, une vitesse relative ≥ 0,2 et P ≤ 250 bar.",
@@ -512,7 +512,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "c5-c09-gaz-dissous", ch: "c09", tag: "Niche utile",
+  id: "c5-c09-gaz-dissous", ch: "c09", tag: "Pour aller plus loin",
   titre: "Boisson gazeuse et plongeur : le gaz dissous suit la pression",
   resume: "Loi de Henry : plus la pression est grande, plus de gaz est dissous. On ouvre, on remonte : il sort.",
   but: "Boisson : règle T et la pression, ouvre la bouteille et regarde le CO₂ s'échapper. Plongeur : choisis la profondeur de séjour puis fais remonter : combien de gaz dissous en excès ?",

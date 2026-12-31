@@ -549,7 +549,7 @@ SFA.sim({
 })();
 
 SFA.sim({
-  id: "c5-c03-glace", ch: "c03", tag: "Niche utile",
+  id: "c5-c03-glace", ch: "c03", tag: "Pour aller plus loin",
   titre: "Pourquoi la glace flotte-t-elle ?",
   resume: "Densité de l'eau liquide selon T, densité de la glace : combien dépasse du verre ?",
   but: "Plonge un glaçon dans de l'eau douce, de l'eau de mer ou de l'éthanol, à la température de ton choix. Attrape le glaçon et enfonce-le : il remonte. Lis la part immergée, puis passe à la vue moléculaire en 3D (glisse pour la tourner) : réseau ouvert de la glace contre eau liquide plus compacte.",

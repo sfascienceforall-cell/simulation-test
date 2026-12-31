@@ -268,7 +268,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id:"c4-c04-airbag", ch:"c04", tag:"Défi",
+  id:"c4-c04-airbag", ch:"c04", tag:"Dans la vraie vie",
   titre:"Airbag : combien d'azoture de sodium ?",
   resume:"2 NaN₃ → 2 Na + 3 N₂ : choisis la masse d'azoture pour que le sac gonfle exactement au volume visé, ni trop, ni trop peu.",
   but:"Règle la masse de NaN₃ et la température du gaz, puis déclenche l'airbag. Le sac doit remplir l'espace entre le volant et le mannequin (cible ± 3 L). Relève des défis à cible aléatoire.",

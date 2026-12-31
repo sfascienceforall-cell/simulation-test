@@ -65,7 +65,7 @@ META["p3-c03-points"]={
   aRetenir:"Dans un circuit en série, l'intensité est la même en tout point : le courant ne « s'use » pas. Ce sont les tensions qui se répartissent entre les lampes, et leur somme vaut la tension de la pile.",
   piege:"Une lampe ne consomme pas de courant : elle reçoit de l'énergie grâce au courant, mais la même intensité ressort de la lampe.",};
 META["p3-c03-pile-citron"]={
-  id:"p3-c03-pile-citron", ch:"c03", tag:"Niche utile",
+  id:"p3-c03-pile-citron", ch:"c03", tag:"Pour aller plus loin",
   titre:"Une pile avec un citron : tension, montage, DEL",
   resume:"Choisis les métaux, le nombre de fruits et le montage : la DEL s'allume-t-elle ?",
   but:"Plante deux électrodes dans chaque fruit. Mesure la tension et vois si une DEL rouge (il lui faut environ 1,8 V) s'allume.",

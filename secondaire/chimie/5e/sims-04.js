@@ -430,7 +430,7 @@ SFA.sim({
 });
 
 SFA.sim({
-  id: "c5-c04-tension", ch: "c04", tag: "Niche utile",
+  id: "c5-c04-tension", ch: "c04", tag: "Pour aller plus loin",
   titre: "L'aiguille qui coule dès qu'on ajoute du savon",
   resume: "La tension superficielle de l'eau porte l'aiguille ; le savon la fait chuter.",
   but: "Pose l'aiguille sur l'eau : elle flotte grâce à la tension superficielle. Augmente la concentration en savon jusqu'à ce qu'elle coule. Trouve la concentration minimale pour une aiguille donnée.",

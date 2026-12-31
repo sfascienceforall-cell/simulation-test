@@ -493,7 +493,7 @@ SFA.sim({
 /* </v8 b6-c05-electrophorese> */
 
 SFA.sim({
-  id: "b6-c05-plaques", ch: "c05", tag: "Niche utile",
+  id: "b6-c05-plaques", ch: "c05", tag: "Pour aller plus loin",
   titre: "Transformation bactérienne : quelles colonies ont le gène ?",
   resume: "Sur trois boîtes de Pétri (LB, LB + ampicilline, LB + ampicilline + X-gal), seules certaines colonies portent le plasmide recombinant.",
   but: "On met en contact 400 bactéries avec des plasmides et on étale. Règle la fréquence de transformation et le succès de la ligature (plasmides contenant l'insert). Compare les trois boîtes.",

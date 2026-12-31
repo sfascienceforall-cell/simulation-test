@@ -462,3 +462,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
     `m4-c10-*`, `m5-c02-credit` (200 000 € à 3 % sur 20 ans, mensualités), `m5-c05-regles` (x = 2), `m6-c02-etude` (médicament), `m6-c06-gauss` (nouveaux systèmes).
 - Titres modifiés sur une trentaine de pages (les `id` et les URL ne changent pas).
 - Palette de nuit automatique en mode cinéma (`secondaire/_lib/sfa-sec.js`, règle dans `GUIDE.md`) : 840 pages des cours à moteur sur 1 074 ; 39 gardent leurs couleurs, 191 ont déjà la leur. `{studio:false}` la refuse. Restent claires : `b6-c05-profil`, `b6-c02-explosion`, `b6-c08-domaine`, `b3-c02-regime-surface`, les pages de physique BA1 sans thème sombre.
+- `b3-c09-cycle-carbone` : nouveau modèle (stock déjà absorbé), 608, 499 et 390 ppm en 2125 ; « modèle simplifié ».

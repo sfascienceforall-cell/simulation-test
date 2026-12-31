@@ -347,21 +347,22 @@ function actY(t){ return t<=35 ? Math.pow(2,(t-35)/10) : Math.max(0,1-Math.pow((
 (function(){
 var D = SFA.LX8;
 /* refonte vague 8 (31/12/2026) : un paysage en coupe ; les atomes de carbone voyagent entre l'air, la forêt, le sol, l'océan et le charbon ; l'air se remplit quand on brûle du charbon.
-   Modèle : dC/dt = (émis − reboisement)/2,12 − K (C − 280), solution exacte ; une molécule dessinée dans l'air = 20 GtC */
-var PPM = 2.12, C0 = 280, CD = 425, KP = 0.0185, Q = 20, H = 620, GY = 300, YB = 408, MAXS = 84;
+   Modèle simplifié, en ppm : puits = K (ΔC − S/2), ΔC = C − 280, S = carbone déjà repris par l'océan et la végétation (S0 = 185 ppm) ;
+   dS/dt = puits ; dC/dt = émissions nettes / 2,12 − puits. Solution exacte. Une molécule dessinée dans l'air = 20 GtC */
+var PPM = 2.12, C0 = 280, CD = 425, S0 = 185, KP = 0.0512, Q = 20, H = 620, GY = 300, YB = 408, MAXS = 84;
 var CO2 = "CO\u2082", ANS = 100;
-function modele(p, y){ var e = p.ef + p.df - p.rf, eq = C0 + e / (PPM * KP), C = eq + (CD - eq) * Math.exp(-KP * y), lim = C <= C0 + 1e-9; if (lim) C = C0; return {emis: p.ef + p.df, net: e, eq: Math.max(C0, eq), C: C, puits: KP * (C - C0) * PPM, lim: lim}; }
-function bilan(m, p){ var r = m.lim ? m.emis : +(+m.puits.toFixed(1) + p.rf).toFixed(1); return {rep: r, dif: +(m.emis - r).toFixed(1)}; }
+function modele(p, y){ var net = p.ef + p.df - p.rf, e = net / PPM, P0 = KP * (CD - C0 - S0 / 2), Pi = e / 1.5, a = 1.5 * KP, x = Math.exp(-a * y), P = Pi + (P0 - Pi) * x, I = Pi * y + (P0 - Pi) * (1 - x) / a; return {emis: p.ef + p.df, net: net, C: CD + e * y - I, S: S0 + I, puits: P * PPM}; }
+function bilan(m, p){ var r = +(+m.puits.toFixed(1) + p.rf).toFixed(1); return {rep: r, dif: +(+m.emis.toFixed(1) - r).toFixed(1)}; }
 function hasard(n){ var s = n; return function(){ s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
 SFA.sim({
   id: "b3-c09-cycle-carbone", ch: "c09", tag: "Modèle chiffré · tombe souvent",
   titre: "Le cycle du carbone : pourquoi le " + CO2 + " de l'air monte",
   resume: "Suis les atomes de carbone entre l'air, la forêt, le sol, l'océan et le charbon : quand on brûle du charbon, l'air se remplit.",
   but: "Regarde voyager les atomes de carbone. Tire la fumée de la centrale vers le haut ou vers le bas pour brûler plus ou moins de charbon, clique un arbre pour le couper, une souche pour replanter, puis glisse le point du graphe pour changer d'année.",
-  aRetenir: "Le carbone circule entre l'atmosphère (" + CO2 + "), les êtres vivants (la photosynthèse le fixe, la respiration et la décomposition le libèrent), le sol, l'océan et les roches. La combustion du charbon, du pétrole et du gaz libère du carbone enfoui depuis des millions d'années. Les océans et les végétaux en absorbent environ la moitié ; le reste s'accumule dans l'air.",
-  piege: "Les « puits » (forêts, océan) ne sont pas illimités : ici le modèle est linéaire et très simplifié, il ne prévoit pas leur saturation. Et pour stabiliser le " + CO2 + " de l'air, les réduire de moitié ne suffit pas : les puits s'affaiblissent, il faut approcher de zéro émission nette (neutralité carbone). (Valeurs de départ proches de 2025 : 425 ppm ; 1 ppm ≈ 2,12 GtC, milliards de tonnes de carbone.)",
+  aRetenir: "Le carbone circule entre l'atmosphère (" + CO2 + "), les êtres vivants (la photosynthèse le fixe, la respiration et la décomposition le libèrent), le sol, l'océan et les roches. La combustion du charbon, du pétrole et du gaz libère du carbone enfoui depuis des millions d'années. Les océans et les végétaux (les « puits ») en absorbent aujourd'hui environ la moitié ; le reste s'accumule dans l'air. Plus les puits se remplissent, moins ils en reprennent : pour arrêter la hausse, il faut approcher de zéro émission nette (modèle simplifié : environ 608 ppm en 2125 au rythme de 2025, 499 ppm avec deux fois moins d'émissions, 390 ppm avec zéro émission nette).",
+  piege: "Émettre deux fois moins ne stabilise pas le " + CO2 + " de l'air : les puits (océan, forêts) s'affaiblissent à mesure qu'ils se remplissent, et le " + CO2 + " continue de monter, moins vite. Il faut approcher de zéro émission nette (neutralité carbone) : ne plus émettre que ce qu'on reprend en plus, par exemple en replantant des forêts. (Modèle simplifié, valeurs de départ proches de 2025 : 425 ppm ; 1 ppm ≈ 2,12 GtC, milliards de tonnes de carbone.)",
   build: function(k, S){
-    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 29.5, f1 = function(v){ return D.nz(v, 1); }, f0 = function(v){ return D.fx(v, 0); };
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 32, f1 = function(v){ return D.nz(v, 1); }, f0 = function(v){ return D.fx(v, 0); };
     var st = {p: {ef: 10, df: 1, rf: 0}, y: 0, run: false, T: 0, air: [], fin: [], vol: [], nat: 0, nat2: 1.1, vu: 1, drag: null, survol: null, n: 0, saute: 0};
     var rnd = hasard(7), hl = null;
     var sE = k.slider("Combustion : charbon, pétrole, gaz", 0, 15, 0.5, 10, "GtC/an", function(v){ regle("ef", v); });
@@ -370,9 +371,9 @@ SFA.sim({
     var sA = k.slider("Année lue", 2025, 2125, 1, 2025, "", function(v){ stop(); st.run = false; saut(v - 2025); });
     k.button("Rejouer les 100 ans", function(){ stop(); saut(0); st.run = true; }, true);
     var demo = D.demo(k, start);
-    var ro = k.readouts([CO2 + " de l'air, année lue", "Repris (puits, reboisement)", "S'ajoute dans l'air", "Équilibre à long terme"]), nt = D.note(k);
+    var ro = k.readouts([CO2 + " de l'air, année lue", "Repris (puits, reboisement)", "S'ajoute dans l'air", "En 2125, à ce rythme"]), nt = D.note(k);
     function regle(q, v){ stop(); st.p[q] = v; saut(0); st.run = true; }
-    function stop(){ if (!demo.on) return; demo.stop(); ["ef", "df", "rf"].forEach(function(q){ st.p[q] = Math.round(st.p[q] * 2) / 2; }); sE.set(st.p.ef); st.vu = 1; hl = null; st.run = false; range(); }
+    function stop(){ if (!demo.on) return; demo.stop(); ["ef", "df", "rf"].forEach(function(q){ st.p[q] = Math.round(st.p[q] * 2) / 2; }); sE.set(st.p.ef); sR.set(st.p.rf); st.vu = 1; hl = null; st.run = false; range(); }
     function start(){ st.p = {ef: 0, df: 1, rf: 0}; sE.set(0); sD.set(1); sR.set(0); st.y = 0; st.air = []; st.fin = []; st.vol = []; st.nat = 0.3; st.nat2 = 1.1; st.run = false; st.saute = 0; rnd = hasard(7); hl = null; range(true); drive(0); }
     /* ---- les molécules de l'air : autant que le modèle en donne ---- */
     function cible(){ return D.clamp(Math.round(modele(st.p, st.y).C * PPM / Q), 0, MAXS); }
@@ -400,26 +401,31 @@ SFA.sim({
     function chMer(s, mt){ var p = G.sl[s], x = D.lerp(G.xo + 30, G.x1 - 16, rnd()), y = 330 + rnd() * 34, P = bez(p, [x, (p[1] + 304) / 2 - 8], [x, 306], 1, 1).concat([[x - 4, 316, 0], [x + 3, y, 0]]); return mt ? P.reverse() : P; }
     function chCharbon(s, i0){ var p = G.sl[s], q = G.ch[i0 == null ? Math.floor(rnd() * G.ch.length) : i0], y1 = G.yc - hauteur(st.p.ef) * 0.6 - 8; return [[q[0], q[1], 0], [G.xs, 384, 0], [G.xs, GY - 10, 0], [G.xh, GY - 12, 0], [G.xc, GY - 10, 0], [G.xc, GY - 26, 1], [G.xc, G.yc - 2, 1]].concat(bez([G.xc, G.yc - 6], [G.xc, y1], p, 1, 1)); }
     function place(P, u){ var L = [0], i, d; for (i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); d = D.clamp(u, 0, 1) * L[P.length - 1]; for (i = 1; i < P.length - 1 && L[i] < d; i++); var z = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), a = P[i - 1], b = P[i]; return [D.lerp(a[0], b[0], z), D.lerp(a[1], b[1], z), D.lerp(a[2], b[2], z)]; }
-    function hauteur(e){ return e <= 0 ? 0 : 10 + e * 4.1; }
+    function hauteur(e){ return e <= 0 ? 0 : 10 + e * 3.4; }
     /* ---- démo : l'état se déduit du temps t ---- */
-    function drive(t){ var e; if (t < 20.7) e = 10 * D.ease(D.u(t, 5, 6.2)); else e = D.lerp(10, 4.5, D.ease(D.u(t, 20.7, 21.8))); st.p.ef = e; sE.set(Math.round(e * 2) / 2); st.vu = D.u(t, 8.6, 9);
-      var y = t < 11.4 ? 0 : t < 20.5 ? ANS * D.u(t, 11.4, 17.2) : t < 22 ? 0 : ANS * D.u(t, 22, 25.6);
-      if (y < st.y) saut(y); else if (y > st.y) avance(y); if (t > 17.3 + 2 && t < 20.5 || t > 25.7 + 2 || t > 20.6 && t < 21.9) range();
+    function drive(t){ var e = t < 16.9 ? 10 * D.ease(D.u(t, 4.6, 5.8)) : t < 24.3 ? D.lerp(10, 4.5, D.ease(D.u(t, 17.1, 18.2))) : D.lerp(4.5, 0, D.ease(D.u(t, 24.5, 25.7))), f = t < 25 ? 0 : 1; st.p.ef = e; sE.set(Math.round(e * 2) / 2); if (f !== st.p.rf){ st.p.rf = f; sR.set(f); } st.vu = D.u(t, 7.8, 8.2);
+      var y = t < 10.4 ? 0 : t < 16.9 ? ANS * D.u(t, 10.4, 14.6) : t < 18.7 ? 0 : t < 24.3 ? ANS * D.u(t, 18.7, 21.7) : t < 26.2 ? 0 : ANS * D.u(t, 26.2, 29);
+      if (y < st.y) saut(y); else if (y > st.y) avance(y); if (t > 16.7 && t < 18.6 || t > 23.8 && t < 26.1 || t > 31.1) range();
       sA.set(2025 + Math.round(st.y));
       /* l'atome suivi */
-      if (!G.sl) return; if (t >= 1.3 && t < 5){ if (!hl || hl.k !== 1){ var p = G.sl[G.sA], a = G.arb[3], x = a.x + 5; hl = {k: 1, P: bez(p, [x, (p[1] + a.y - a.h * 0.7) / 2 - 12], [x, a.y - a.h * 0.72], 1, 1).concat([[x - 3, a.y - a.h * 0.6, 0], [a.x, a.y - a.h * 0.36, 0], [a.x + 1, GY + 8, 0], [a.x - 22, GY + 17, 0], [a.x - 30, GY + 10, 0], [a.x - 31, GY - 2, 1]], bez([a.x - 31, GY - 8], [a.x - 44, 235], p, 1, 1)), cache: G.sA}; } hl.u = t < 4.8 ? D.u(t, 1.3, 4.7) : 1; }
-      else if (t >= 5.6 && t < 20.5){ if (!hl || hl.k !== 2) hl = {k: 2, P: chCharbon(G.sB, G.iB), s: G.sB}; hl.u = D.ease(D.u(t, 5.6, 8.5)); if (t >= 8.5 && !hl.pose){ hl.pose = 1; var s = libre(); st.air.push({s: s, al: 1, f: true}); hl.P = null; hl.sl = s; st.saute = 1; } if (t > 11.6) hl.off = 1; }
+      if (!G.sl) return; if (t >= 1.2 && t < 4.6){ if (!hl || hl.k !== 1){ var p = G.sl[G.sA], a = G.arb[3], x = a.x + 5; hl = {k: 1, P: bez(p, [x, (p[1] + a.y - a.h * 0.7) / 2 - 12], [x, a.y - a.h * 0.72], 1, 1).concat([[x - 3, a.y - a.h * 0.6, 0], [a.x, a.y - a.h * 0.36, 0], [a.x + 1, GY + 8, 0], [a.x - 22, GY + 17, 0], [a.x - 30, GY + 10, 0], [a.x - 31, GY - 2, 1]], bez([a.x - 31, GY - 8], [a.x - 44, 235], p, 1, 1)), cache: G.sA}; } hl.u = D.u(t, 1.2, 4.4); }
+      else if (t >= 5.1 && t < 16.9){ if (!hl || hl.k !== 2) hl = {k: 2, P: chCharbon(G.sB, G.iB), s: G.sB}; hl.u = D.ease(D.u(t, 5.1, 7.7)); if (t >= 7.7 && !hl.pose){ hl.pose = 1; var s = libre(); st.air.push({s: s, al: 1, f: true}); hl.P = null; hl.sl = s; st.saute = 1; } if (t > 10.6) hl.off = 1; }
       else hl = null; }
-    var FIN = modele({ef: 10, df: 1, rf: 0}, 100), FI2 = modele({ef: 4.5, df: 1, rf: 0}, 100);
-    function titre(t){ var m = modele(st.p, st.y); return D.titre(t, [[0, "Pourquoi le " + CO2 + " monte-t-il ?", ["suis les atomes de carbone, de l'air au charbon", "suis les atomes de carbone"]],
-        [1.7, "Forêt : presque autant rendu que pris", ["photosynthèse, puis respiration et décomposition", "le carbone descend, puis remonte"], D.GREEN],
-        [5, "On brûle du charbon", ["un carbone enfoui depuis 300 millions d'années part dans l'air", "enfoui depuis 300 millions d'années", "enfoui depuis 300 Ma"]],
-        [8.6, [["11 émis", D.RED], [", ", D.INK], ["5,7 repris", D.GREEN], [" par an", D.INK]], ["en milliards de tonnes : il en reste 5,3 dans l'air, + 2,5 ppm", "reste 5,3 GtC dans l'air : + 2,5 ppm"]],
-        [11.4, [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", D.RED]], ["les puits ne reprennent pas tout : l'air se remplit", "l'air se remplit de " + CO2]],
-        [17.2, [["En 2125 : ", D.INK], [f0(FIN.C) + " ppm", D.RED]], ["+ " + f0(FIN.C - CD) + " ppm si les puits tiennent : en vrai, ce serait plus"]],
-        [20.5, "Et si on brûle moins de charbon ?", ["10 → 4,5 GtC par an ; la déforestation ne change pas", "10 → 4,5 GtC par an"]],
-        [22, [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", D.GREEN]], ["les puits reprennent à peu près tout ce qui est émis", "émis ≈ repris"]],
-        [25.6, [["Moitié moins : " + f0(FI2.C) + " ppm (modèle)", D.GREEN]], ["en vrai, les puits faiblissent : il faut viser le zéro net", "en vrai, il faut viser le zéro net"]]]); }
+    var REF = {ef: 10, df: 1, rf: 0}, MOI = {ef: 4.5, df: 1, rf: 0}, FIN = modele(REF, ANS), FI2 = modele(MOI, ANS), FI3 = modele({ef: 0, df: 1, rf: 1}, ANS);
+    /* rouge : le CO2 monte ; vert : il baisse (au départ, on regarde où mène ce rythme) */
+    function couleur(m){ var d = m.C - CD; if (Math.abs(d) <= 0.5) d = modele(st.p, ANS).C - CD; return d > 0.5 ? D.RED : d < -0.5 ? D.GREEN : D.INK; }
+    function titre(t){ var m = modele(st.p, st.y), lu = [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", couleur(m)]]; return D.titre(t, [[0, "Pourquoi le " + CO2 + " monte-t-il ?", ["suis les atomes de carbone, de l'air au charbon", "suis les atomes de carbone"]],
+        [1.6, "Forêt : presque autant rendu que pris", ["photosynthèse, puis respiration et décomposition", "le carbone descend, puis remonte"], D.GREEN],
+        [4.6, "On brûle du charbon", ["un carbone enfoui depuis 300 millions d'années part dans l'air", "enfoui depuis 300 millions d'années", "enfoui depuis 300 Ma"]],
+        [7.8, [["11 émis", D.RED], [", ", D.INK], ["5,7 repris", D.GREEN], [" par an", D.INK]], ["en milliards de tonnes : il en reste 5,3 dans l'air, + 2,5 ppm", "reste 5,3 GtC dans l'air : + 2,5 ppm"]],
+        [10.4, lu, ["l'océan et les forêts, les « puits », ne reprennent pas tout", "les « puits » ne reprennent pas tout"]],
+        [14.6, [["À ce rythme : ", D.INK], [f0(FIN.C) + " ppm en 2125", D.RED]], ["+ " + f0(FIN.C - CD) + " ppm en cent ans (modèle simplifié)", "+ " + f0(FIN.C - CD) + " ppm (modèle simplifié)"]],
+        [16.9, "Et deux fois moins d'émissions ?", ["11 → 5,5 GtC émis par an : est-ce que ça suffit ?", "11 → 5,5 GtC par an : ça suffit ?"]],
+        [18.7, lu, ["les puits se remplissent : ils reprennent de moins en moins", "les puits reprennent de moins en moins"]],
+        [21.7, [["Deux fois moins : ", D.INK], [f0(FI2.C) + " ppm", D.RED]], ["ça monte encore, car les puits se remplissent"]],
+        [24.3, "Et zéro émission nette ?", ["on ne brûle plus rien, et on replante autant qu'on coupe", "on ne brûle plus rien, on replante"]],
+        [26.2, lu, ["les puits font baisser le " + CO2 + " de l'air, puis il se stabilise", "le " + CO2 + " baisse, puis se stabilise"]],
+        [29, [["Zéro émission nette : ", D.INK], [f0(FI3.C) + " ppm", D.GREEN]], ["la courbe redescend : − " + f0(CD - FI3.C) + " ppm en cent ans (modèle simplifié)", "la courbe redescend : − " + f0(CD - FI3.C) + " ppm en cent ans"]]]); }
     /* ---- gestes ---- */
     function vise(p){ var i, a, n = coupes(); if (Math.hypot(p.x - G.xc, p.y - G.yh) < 22) return {k: "ef"}; if (G.pt && Math.hypot(p.x - G.pt[0], p.y - G.pt[1]) < 24 || G.gr && p.x > G.gr.L - 4 && p.x < G.gr.R + 6 && p.y > G.gr.T - 6 && p.y < G.gr.B + 4) return {k: "an"};
       for (i = 0; i < Math.round(st.p.rf / 0.5); i++) if (Math.abs(p.x - G.jeu[i][0]) < 11 && p.y > GY - 34 && p.y < GY + 8) return {k: "jeu"};
@@ -429,7 +435,7 @@ SFA.sim({
       if (type === "move"){ z = vise(p); st.survol = z; c.cv.style.cursor = !z ? "default" : z.k === "ef" ? "ns-resize" : z.k === "an" ? "ew-resize" : "pointer"; return; }
       if (type === "down"){ z = vise(p); st.drag = null; if (!z) return; stop(); if (z.k === "ef" || z.k === "an") st.drag = z.k; if (z.k === "ef") st.off = p.y - G.yh;
         if (z.k === "arbre" && st.p.df < 3){ sD.set(st.p.df + 0.5); regle("df", st.p.df + 0.5); } if (z.k === "souche" && st.p.rf < 3){ sR.set(st.p.rf + 0.5); regle("rf", st.p.rf + 0.5); } if (z.k === "jeu"){ sR.set(st.p.rf - 0.5); regle("rf", st.p.rf - 0.5); } }
-      if ((type === "drag" || type === "down") && st.drag === "ef"){ var h = G.yc - 8 - (p.y - st.off), e = D.clamp(Math.round((h - 10) / 4.1 * 2) / 2, 0, 15); if (e !== st.p.ef){ sE.set(e); regle("ef", e); } }
+      if ((type === "drag" || type === "down") && st.drag === "ef"){ var h = G.yc - 8 - (p.y - st.off), e = D.clamp(Math.round((h - 10) / 3.4 * 2) / 2, 0, 15); if (e !== st.p.ef){ sE.set(e); regle("ef", e); } }
       if ((type === "drag" || type === "down") && st.drag === "an"){ var y = D.clamp(Math.round(G.gr.ix(p.x)) - 2025, 0, ANS); st.run = false; saut(y); sA.set(2025 + y); }
       if (type === "up") st.drag = null; k.redraw(); });
     /* ---- géométrie ---- */
@@ -440,6 +446,10 @@ SFA.sim({
       G.ch = []; for (j = 0; j < 4; j++) for (i = 0; i < 40; i++){ var x = x0 + 16 + i * 11 + (j % 2) * 5.5; if (x < xo - 4 - j * 3) G.ch.push([x, 371 + j * 9 + Math.sin(x * 0.03) * 3]); }
       function ok(x, y){ if (y > 190 && x < x0 + (mob ? 168 : 214) && y < 232 || y > 214 && x < xf + 6) return false; if (y > 246 && x < xo + 4) return false; if (Math.abs(x - G.xc) < 17) return false; if (y > 262 && x > xo) return false; if (y < 152 && x < x0 + 116 || y < 144 && x > x1 - 70) return false; return true; }
       for (n = 0; n < MAXS; n++){ b = null; bd = -1; for (i = 0; i < 60; i++){ var q = [x0 + 14 + r() * (w - 28), 132 + r() * 140]; if (!ok(q[0], q[1])) continue; m = 1e9; for (j = 0; j < G.sl.length; j++){ d = Math.hypot((q[0] - G.sl[j][0]) * (mob ? 1 : 0.8), q[1] - G.sl[j][1]); if (d < m) m = d; } if (m > bd){ bd = m; b = q; } } G.sl.push([b[0], b[1], r() * 6.28]); }
+      /* la molécule suivie venue du charbon (place 45) reste visible : près de la cheminée, hors de l'étiquette et des textes */
+      bd = 1e9; j = 45; for (i = 45; i < 72; i++){ var u = G.sl[i], ex = u[0] - G.xc, ey = u[1] - 152; if (Math.abs(ex) < 26 || ex > 0 && ex < (mob ? 112 : 215) && Math.abs(ey) < 30 || u[1] > 232 || u[0] < x0 + 20 || u[0] > x1 - 20) continue; d = Math.hypot(ex, ey); if (d < bd){ bd = d; j = i; } } m = G.sl[45]; G.sl[45] = G.sl[j]; G.sl[j] = m;
+      /* places des boules de l'océan : il se charge à mesure que les puits se remplissent */
+      G.oc = []; for (n = 0; n < 44; n++){ b = null; bd = -1; for (i = 0; i < 40; i++){ var oy = 317 + r() * 75, ox = D.lerp(xo + 18 + Math.max(0, oy - 318) * 0.62, x1 - 9, r()); if (oy > 371 && Math.abs(ox - ((xo + 40 + x1) / 2 + 8)) < 31) continue; m = 1e9; for (j = 0; j < G.oc.length; j++) m = Math.min(m, Math.hypot(ox - G.oc[j][0], oy - G.oc[j][1])); if (m > bd){ bd = m; b = [ox, oy]; } } if (b) G.oc.push(b); }
       /* l'atome suivi dans la forêt part d'une molécule proche ; celui du charbon arrive près de la cheminée */
       function pres(x, y, a, z){ var o = a, e = 1e9; for (var i = a; i < z; i++){ var d = Math.hypot(G.sl[i][0] - x, G.sl[i][1] - y); if (d < e){ e = d; o = i; } } return o; } G.sA = pres(x0 + fw * 0.42, 165, 0, 40); G.sB = 45; G.iB = 0; var e = 1e9; G.ch.forEach(function(q, i){ var d = Math.abs(q[0] - (xf - 26)) + Math.abs(q[1] - 380); if (d < e){ e = d; G.iB = i; } });
       st.vol = []; st.air.forEach(function(a){ a.dehors = false; }); if (hl) hl = null; }
@@ -494,7 +504,7 @@ SFA.sim({
         for (i = 0; i < Math.round(st.p.rf / 0.5); i++) jeune(ctx, G.jeu[i][0], G.jeu[i][1], 18 + 16 * Math.sqrt(st.y / ANS), dk);
         /* océan */
         var yo = 304; ctx.beginPath(); ctx.moveTo(xo - 2, yo); for (i = xo - 2; i <= x1 + 4; i += 4) ctx.lineTo(i, yo + Math.sin(i * 0.09 + T * 1.6) * 1.5); ctx.lineTo(x1 + 4, 398); ctx.quadraticCurveTo(xo + 74, 400, xo + 44, 372); ctx.quadraticCurveTo(xo + 24, 342, xo - 2, yo); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, yo, 0, 398, dk ? [[0, "#2f7fb5"], [1, "#0f3a63"]] : [[0, "#6fbbe4"], [0.4, "#3d93cb"], [1, "#1d5f98"]]); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.6; ctx.beginPath(); for (i = xo; i <= x1 + 4; i += 4) ctx.lineTo(i, yo + 1 + Math.sin(i * 0.09 + T * 1.6) * 1.5); ctx.stroke();
-        for (i = 0; i < 13; i++){ var ax = xo + 44 + (x1 - xo - 56) * ((i * 0.381) % 1), ay = 318 + (i * 29 % 66); if (ay > 352 && ax < xo + 62) ay -= 30; if (ay > 374 && ay < 396) ay = 330; atome(ctx, ax + Math.sin(T * 0.5 + i) * 3, ay + Math.cos(T * 0.6 + i * 1.3) * 2, 2.4, {}); }
+        var no = 13 + (m.S - S0) * PPM / Q / 2; G.oc.forEach(function(q, i){ var al = D.clamp(no - i, 0, 1); if (al > 0.02) atome(ctx, q[0] + Math.sin(T * 0.5 + i) * 2, q[1] + Math.cos(T * 0.6 + i * 1.3) * 1.5, 2.4, {al: al}); });
         for (i = 0; i < 2; i++){ var sp = 7 + i * 3, ln = x1 - xo - 74, ph = (T * sp + i * 60) % (2 * ln), fx = xo + 60 + (ph < ln ? ph : 2 * ln - ph), dir = ph < ln ? 1 : -1, fy = 346 + i * 17 + Math.sin(T + i) * 2; ctx.save(); ctx.translate(fx, fy); ctx.scale(dir, 1); ctx.fillStyle = "rgba(220,240,255,.8)"; ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 2.7, 0, 0, 6.2832); ctx.moveTo(-5.5, 0); ctx.lineTo(-10, -3); ctx.lineTo(-10, 3); ctx.closePath(); ctx.fill(); ctx.restore(); }
         /* l'air */
         st.fin.forEach(function(a){ var q = G.sl[a.s]; atome(ctx, q[0], q[1], G.rc, {m: 1, a: q[2], al: a.al, f: a.f}); });
@@ -507,39 +517,45 @@ SFA.sim({
       D.raw(ctx, function(){ D.T(ctx, "sol", x0 + 14 + (xf - x0) * 0.62, GY + 17, bl); D.fit(ctx, ["charbon, pétrole, gaz", "charbon, pétrole"], x0 + (xf - x0) * 0.5, 350, xf - x0 - 16, {s: 13.5, w: 800, c: dk ? "#f0e4d2" : "#4a3218"}); D.T(ctx, "océan", (xo + 40 + x1) / 2 + 8, 384, {s: 13.5, w: 800, c: "#ffffff", halo: "rgba(10,45,80,.5)", hw: 3}); });
       D.seg(ctx, [["Air : ", D.INK], [f0(m.C) + " ppm", m.C > CD + 0.5 ? D.RED : m.C < CD - 0.5 ? D.GREEN : D.INK]], x0 + 13, 109, G.mob ? 16 : 17, "left"); D.T(ctx, 2025 + Math.round(st.y), x1 - 13, 109, {s: G.mob ? 18 : 20, w: 800, a: "right"});
       D.raw(ctx, function(){ atome(ctx, x0 + 24, 132, G.rc, {m: 1, a: 0}); }); D.T(ctx, "= 20 GtC", x0 + 24 + G.rc * 2.6 + 5, 132.5, {s: 12.4, w: 700, c: D.MUT, a: "left"});
-      var g1 = on && t >= 1.3 && t < 5 ? (hl && hl.u > 0.42 ? 2 : 1) : 0, sz = G.mob ? 12.4 : 13; D.T(ctx, "↓ photosynthèse", x0 + 12, 204, {s: sz, w: 800, c: D.GREEN, a: "left", halo: true, hw: g1 === 1 ? 6 : 3}); D.T(ctx, G.mob ? "↑ respiration, décompos." : "↑ respiration, décomposition", x0 + 12, 221, {s: sz, w: 800, c: D.OTX, a: "left", halo: true, hw: g1 === 2 ? 6 : 3});
+      var g1 = on && t >= 1.2 && t < 4.6 ? (hl && hl.u > 0.42 ? 2 : 1) : 0, sz = G.mob ? 12.4 : 13; D.T(ctx, "↓ photosynthèse", x0 + 12, 204, {s: sz, w: 800, c: D.GREEN, a: "left", halo: true, hw: g1 === 1 ? 6 : 3}); D.T(ctx, G.mob ? "↑ respiration, décompos." : "↑ respiration, décomposition", x0 + 12, 221, {s: sz, w: 800, c: D.OTX, a: "left", halo: true, hw: g1 === 2 ? 6 : 3});
       D.T(ctx, G.mob ? "↓↑ échanges" : "↓↑ échanges air-océan", x1 - 12, 290, {s: sz, w: 800, c: D.BLUE, a: "right", halo: true, hw: 3});
       /* poignée : la hauteur de la fumée règle la combustion */
-      G.yh = G.yc - 8 - hauteur(e); if (!(on && t < 5)){ if (!on) D.appel(ctx, G.xc, G.yh, 8, D.RED, T); D.dot(ctx, G.xc, G.yh, D.RED, 6.5); var tg = f1(on ? Math.round(e * 2) / 2 : e) + " GtC/an"; D.tag(ctx, D.pick(ctx, ["combustion : " + tg, tg], 13, 800, x1 - G.xc - 44), G.xc + 13, G.yh, {s: 13, c: D.RED, a: "left"}); }
+      G.yh = G.yc - 8 - hauteur(e); if (!(on && t < 4.6)){ if (!on) D.appel(ctx, G.xc, G.yh, 8, D.RED, T); D.dot(ctx, G.xc, G.yh, D.RED, 6.5); var tg = f1(on ? Math.round(e * 2) / 2 : e) + " GtC/an"; D.tag(ctx, D.pick(ctx, ["combustion : " + tg, tg], 13, 800, x1 - G.xc - 44), G.xc + 13, G.yh, {s: 13, c: D.RED, a: "left"}); }
       ctx.restore(); D.raw(ctx, function(){ ctx.strokeStyle = dk ? D.N.edge : "rgba(15,27,45,.12)"; ctx.lineWidth = 1; D.rr(ctx, x0 + 0.5, 90.5, G.w - 1, YB - 91, 12); ctx.stroke(); }); }
     function graphe(ctx, W){ var dk = D.dk(ctx), y0 = YB + 8, on = demo.on, t = demo.t, m = modele(st.p, st.y), i, bi = bilan(m, st.p), rep = bi.rep, dif = bi.dif; D.card(ctx, 10, y0, W - 20, H - 10 - y0);
-      var deb = on && t < 8.6, L = 24, R = W - 24, ec = (R - L) / 19.5;
+      var deb = on && t < 7.8, L = 24, R = W - 24, ec = (R - L) / 19.5;
       if (deb) D.fit(ctx, ["et chaque année, combien de carbone reste dans l'air ?", "combien en reste-t-il dans l'air ?"], L, y0 + 18, R - L, {s: 14, w: 800, a: "left", c: D.MUT});
       else { ctx.save(); ctx.globalAlpha = st.vu; var s = 15, P = [["émis " + f1(m.emis), D.RED], [" − repris " + f1(rep), D.GREEN], [" = " + (dif < -0.04 ? "− " : dif > 0.04 ? "+ " : "") + f1(Math.abs(dif)), D.OTX], [" GtC/an", D.INK]]; if (D.segW(ctx, P, s) > R - L) s = 13.4; D.seg(ctx, P, L, y0 + 18, s, "left");
         D.raw(ctx, function(){ var a = m.emis * ec * st.vu, b = rep * ec * st.vu, yb = y0 + 31, h = 11, gr = D.nt(ctx, D.GREEN), rg = D.nt(ctx, D.ORANGE); D.rr(ctx, L, yb, R - L, h, 5); ctx.fillStyle = dk ? "rgba(140,165,210,.14)" : "rgba(19,35,58,.06)"; ctx.fill(); if (Math.max(a, b) > 1){ ctx.save(); D.rr(ctx, L, yb, Math.max(a, b), h, 5); ctx.clip(); ctx.fillStyle = gr; ctx.fillRect(L, yb, Math.min(a, b), h); ctx.fillStyle = rg; if (a > b) ctx.fillRect(L + b, yb, a - b, h); else if (b > a){ ctx.fillStyle = D.rgba(gr, 0.45); ctx.fillRect(L + a, yb, b - a, h); } ctx.restore(); } }); ctx.restore(); }
       /* graphe */
-      var REF = {ef: 10, df: 1, rf: 0}, dem2 = on && t >= 20.5, mx = Math.max(560, modele(st.p, ANS).C + 15), stp = mx > 600 ? 100 : 50, yt = [[280, "280"]], q, bas = modele(st.p, ANS).C < 385; for (q = 300; q <= mx; q += stp) yt.push([q, q % 100 || q === 300 ? null : String(q)]);
+      var fin = modele(st.p, ANS).C, dem2 = on && t >= 16.9, dem3 = on && t >= 24.3, autre = Math.abs(m.net - 11) > 0.01, mx = Math.max(650, fin + 40), yt = [[280, "280"], [300, null]], q, bas = fin < 440; for (q = 400; q <= mx; q += 100) yt.push([q, String(q)]);
       var a = D.plot(ctx, {L: 54, R: W - 30, T: y0 + 64, B: H - 34, x0: 2025, x1: 2125, y0: 262, y1: mx, xt: [[2025, "2025"], [2050, "2050"], [2075, "2075"], [2100, "2100"], [2125, "2125"]], yt: yt}); G.gr = a; D.T(ctx, CO2 + " (ppm)", 16, y0 + 53, {s: 12.4, w: 700, c: D.MUT, a: "left"});
-      D.line(ctx, [[a.L, a.Y(280)], [a.R, a.Y(280)]], D.MUT, 1.3, [5, 4]); if (!bas || deb) D.fit(ctx, ["avant l'ère industrielle : 280 ppm"], a.L + 8, a.Y(280) - 9, a.R - a.L, {s: 12.4, w: 700, c: D.MUT, a: "left", halo: true});
+      D.line(ctx, [[a.L, a.Y(280)], [a.R, a.Y(280)]], D.MUT, 1.3, [5, 4]); if (!bas || deb) D.T(ctx, "avant l'ère industrielle : 280 ppm", a.R - 4, a.Y(280) - 9, {s: 12.4, w: 700, c: D.MUT, a: "right", halo: true});
       function courbe(p, y1){ var P = []; for (var y = 0; y < y1; y += 2) P.push([a.X(2025 + y), a.Y(modele(p, y).C)]); P.push([a.X(2025 + y1), a.Y(modele(p, y1).C)]); return P; }
-      var dif2 = Math.abs(st.p.ef + st.p.df - st.p.rf - 11) > 0.01; if (dem2 || !on && dif2){ D.line(ctx, courbe(REF, ANS), "#98a5b6", 2, [3, 4]); var yr = a.Y(modele(REF, 78).C); D.T(ctx, "rythme de 2025", a.X(2060), a.Y(modele(REF, 35).C) - (modele(st.p, 35).C > modele(REF, 35).C ? -14 : 13), {s: 12.4, w: 700, c: D.MUT, halo: true}); }
-      if (!deb){ var col = m.C > CD + 0.5 || m.net > m.puits + 0.4 ? D.RED : D.GREEN; if (!on) D.line(ctx, courbe(st.p, ANS), D.rgba(col, 0.3), 2.4); D.line(ctx, courbe(st.p, st.y), col, 3.4); }
+      function repere(p, nom, x, dy, v){ D.line(ctx, courbe(p, ANS), "#98a5b6", 2, [3, 4]); D.T(ctx, nom, a.X(2025 + x), a.Y(modele(p, x).C) + dy, {s: 12.4, w: 700, c: D.MUT, halo: true}); if (v) D.T(ctx, v, a.R + 6, a.Y(modele(p, ANS).C) - 11, {s: 13.5, w: 800, c: D.RED, a: "right", halo: true}); }
+      var fant = dem2 || !on && autre; if (fant) repere(REF, "rythme de 2025", 27, modele(st.p, 27).C > modele(REF, 27).C ? 14 : -13, dem2 ? f0(FIN.C) : ""); if (dem3) repere(MOI, "deux fois moins", 72, -12, f0(FI2.C));
+      if (!deb){ var col = couleur(m); if (!on) D.line(ctx, courbe(st.p, ANS), D.rgba(col, 0.3), 2.4); D.line(ctx, courbe(st.p, st.y), col, 3.4); }
       G.pt = [a.X(2025 + st.y), a.Y(m.C)]; if (!on && !st.run) D.appel(ctx, G.pt[0], G.pt[1], 9, D.INK, st.T); D.dot(ctx, G.pt[0], G.pt[1], deb ? D.INK : col, 6.5);
-      var tx = f0(m.C), wt = D.tw(ctx, tx, 14, 800) / 2; D.T(ctx, tx, D.clamp(G.pt[0], a.L + wt + 4, a.R - wt + 8), G.pt[1] + (m.C < 345 || m.C > modele(REF, st.y).C + 0.5 || !(dem2 || !on && dif2) ? -17 : 17), {s: 14, w: 800, c: deb ? D.INK : col, halo: true}); }
+      var tx = f0(m.C), wt = D.tw(ctx, tx, 14, 800) / 2; D.T(ctx, tx, D.clamp(G.pt[0], a.L + wt + 4, a.R - wt + 8), G.pt[1] + (m.C < 385 || m.C > modele(REF, st.y).C + 0.5 || !fant ? -17 : 17), {s: 14, w: 800, c: deb ? D.INK : col, halo: true}); }
     function render(){ var ctx = c.ctx, W = V.begin(); geo(W); var m = modele(st.p, st.y), on = demo.on, t = demo.t, dC = m.C - CD, an = 2025 + Math.round(st.y);
       scene(ctx, W, st.T); graphe(ctx, W);
-      var h; if (on){ h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); } else { var ex = Math.round(dC); D.head(ctx, W, [["En " + an + " : ", D.INK], [f0(m.C) + " ppm", dC > 0.5 ? D.RED : dC < -0.5 ? D.GREEN : D.INK]], m.lim ? ["retour au niveau d'avant l'ère industrielle (limite du modèle)", "limite du modèle : 280 ppm"] : st.y < 0.5 ? ["tire la fumée, clique un arbre, glisse le point du graphe", "tire la fumée, clique un arbre"] : ex === 0 ? ["le " + CO2 + " de l'air est resté stable depuis 2025", "stable depuis 2025"] : [(ex > 0 ? "+ " : "− ") + Math.abs(ex) + " ppm depuis 2025 dans l'air", (ex > 0 ? "+ " : "− ") + Math.abs(ex) + " ppm depuis 2025"]); }
+      var h; if (on){ h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); } else { var ex = Math.round(dC); D.head(ctx, W, [["En " + an + " : ", D.INK], [f0(m.C) + " ppm", dC > 0.5 ? D.RED : dC < -0.5 ? D.GREEN : D.INK]], st.y < 0.5 ? ["tire la fumée, clique un arbre, glisse le point du graphe", "tire la fumée, clique un arbre"] : ex === 0 ? ["le " + CO2 + " de l'air est au même niveau qu'en 2025", "même niveau qu'en 2025"] : [(ex > 0 ? "+ " : "− ") + Math.abs(ex) + " ppm depuis 2025 dans l'air", (ex > 0 ? "+ " : "− ") + Math.abs(ex) + " ppm depuis 2025"]); }
       V.end();
-      var deb = on && t < 8.6, bi = bilan(m, st.p), rep = bi.rep, dif = bi.dif; ro.set(0, f0(m.C) + " ppm"); ro.set(1, deb ? "?" : f1(rep) + " GtC/an"); ro.set(2, deb ? "?" : (dif > 0.04 ? "+ " : dif < -0.04 ? "− " : "") + f1(Math.abs(dif)) + " GtC/an"); ro.set(3, on && t < 17.2 || on && t >= 20.5 && t < 25.6 ? "?" : f0(m.eq) + " ppm");
-      var base = " Dessin : dans l'air, une molécule = 20 GtC (milliards de tonnes de carbone), cerclée d'orange si son carbone vient de la combustion. Ailleurs, les atomes ne sont pas à l'échelle, et les échanges naturels (équilibrés) sont en réalité bien plus grands.";
+      var deb = on && t < 7.8, bi = bilan(m, st.p), rep = bi.rep, dif = bi.dif; ro.set(0, f0(m.C) + " ppm"); ro.set(1, deb ? "?" : f1(rep) + " GtC/an"); ro.set(2, deb ? "?" : (dif > 0.04 ? "+ " : dif < -0.04 ? "− " : "") + f1(Math.abs(dif)) + " GtC/an"); ro.set(3, on && (t < 14.6 || t >= 16.9 && t < 21.7 || t >= 24.3 && t < 29) ? "?" : f0(modele(st.p, ANS).C) + " ppm");
+      var base = " Dessin : dans l'air, une molécule = 20 GtC (milliards de tonnes de carbone), cerclée d'orange si son carbone vient de la combustion. L'océan se charge à mesure que les puits se remplissent. Ailleurs, les atomes ne sont pas à l'échelle, et les échanges naturels (équilibrés) sont en réalité bien plus grands.";
       if (deb) nt("Boule noire : un atome de carbone ; avec deux boules rouges (oxygène), c'est une molécule de " + CO2 + "." + base);
-      else if (on && t >= 11.4 && t < 20.5) nt("Plus il y a de " + CO2 + " dans l'air, plus les puits en reprennent : l'écart se réduit, mais l'air continue de se remplir. Dans ce modèle, l'équilibre viendrait vers 560 ppm ; en réalité, les puits s'affaiblissent et le " + CO2 + " monterait davantage." + base, "warn");
-      else if (on && t < 20.5) nt("En 2025 : 10 (combustion) + 1 (déforestation) = 11 GtC émis ; les puits en reprennent 5,7 ; il en reste 5,3, soit 5,3 / 2,12 ≈ 2,5 ppm de plus par an." + base);
-      else if (on) nt("Avec 4,5 + 1 = 5,5 GtC par an, les émissions tombent au niveau de ce que les puits reprennent (5,7 GtC en 2025). Mais les puits s'affaiblissent ensuite : pour une stabilité durable, il faut presque zéro émission nette (neutralité carbone)." + base, "ok");
-      else if (m.lim) nt("Les puits et le reboisement ont repris plus que les émissions : le modèle s'arrête à 280 ppm, le niveau d'avant l'ère industrielle." + base, "ok");
-      else if (dif > 0.35) nt("En " + an + ", l'air gagne " + f1(dif) + " GtC par an, soit " + f1(dif / PPM) + " ppm. Pour stopper la hausse, il faudrait que les émissions tombent au niveau de ce que les puits reprennent." + base, "warn");
-      else if (dif < -0.35) nt("En " + an + ", on reprend plus de carbone qu'on n'en émet : le " + CO2 + " de l'air diminue." + base, "ok");
-      else nt("En " + an + ", émissions et puits s'équilibrent à peu près : le " + CO2 + " de l'air est presque stable." + base, "ok"); }
+      else if (on && t < 10.4) nt("En 2025 : 10 (combustion) + 1 (déforestation) = 11 GtC émis ; les puits (océan, végétation) en reprennent 5,7 ; il en reste 5,3, soit 5,3 / 2,12 = 2,5 ppm de plus par an." + base);
+      else if (on && t < 16.9) nt("Plus il y a de " + CO2 + " dans l'air, plus les puits en reprennent ; mais ils se remplissent, et ils ne reprennent jamais tout : l'air continue de se remplir (modèle simplifié)." + base, "warn");
+      else if (on && t < 18.7) nt("Avec 4,5 (combustion) + 1 (déforestation) = 5,5 GtC par an, on émet deux fois moins : à peu près ce que les puits reprennent en 2025 (5,7 GtC)." + base);
+      else if (on && t < 21.7) nt("Au début, les puits reprennent à peu près tout ce qu'on émet. Mais ils se remplissent, et ils reprennent de moins en moins." + base, "warn");
+      else if (on && t < 24.3) nt("Les puits reprenaient 5,7 GtC par an en 2025, ils n'en reprennent plus que 3,7 en 2125 : avec 5,5 GtC émis, il en reste encore 1,8 par an dans l'air. Deux fois moins d'émissions, ça ralentit la hausse, ça ne l'arrête pas (modèle simplifié)." + base, "warn");
+      else if (on && t < 26.2) nt("Zéro émission nette (neutralité carbone) : ici, on ne brûle plus rien, et les arbres replantés reprennent 1 GtC par an, autant que la déforestation en libère." + base);
+      else if (on) nt("Les émissions nettes sont nulles. Au début, les puits reprennent encore du carbone de l'air, puis presque plus" + (t < 29 ? "." : " : le " + CO2 + " redescend de 425 à 390 ppm environ, puis se stabilise. Il ne revient pas à 280 ppm (modèle simplifié).") + base, "ok");
+      else { var rend = m.puits < -0.05 ? " Les puits rendent même un peu du carbone qu'ils avaient repris." : "", nets = "les émissions nettes sont de " + f1(m.net) + " GtC par an";
+        if (dif > 0.35) nt("En " + an + ", l'air gagne " + f1(dif) + " GtC par an, soit " + f1(dif / PPM) + " ppm. Les puits se remplissent : pour arrêter la hausse, il faut approcher de zéro émission nette (ici, " + nets + ")." + base, "warn");
+        else if (dif < -0.35) nt("En " + an + ", on reprend plus de carbone qu'on n'en émet : le " + CO2 + " de l'air diminue." + (m.net > 0.04 ? " Mais " + nets + " : les puits se remplissent, et cette baisse ne durera pas." : rend) + base, "ok");
+        else if (m.net > 0.04) nt("En " + an + ", le " + CO2 + " de l'air est presque stable. Mais " + nets + " : tant qu'il en reste, les puits se remplissent et le " + CO2 + " finit par monter." + base, "warn");
+        else nt("En " + an + ", " + (m.net < -0.04 ? "on retire plus de carbone qu'on n'en émet : le " + CO2 + " de l'air baisse encore lentement." + rend : "les émissions nettes sont nulles : le " + CO2 + " de l'air est presque stable.") + base, "ok"); } }
     start(); k.draw(render);
     k.loop(function(){ var dt = tick(), q; st.T += dt;
       if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
@@ -548,7 +564,7 @@ SFA.sim({
       st.air.forEach(function(a){ if (a.al < 1) a.al = Math.min(1, a.al + dt * 2.2); }); st.fin = st.fin.filter(function(a){ a.al -= dt * 2.2; return a.al > 0; });
       st.vol = st.vol.filter(function(v){ v.u += dt / v.d; if (v.u < 1) return true; if (v.a) v.a.dehors = false; return false; });
       /* les échanges naturels, toujours par paires */
-      if (G.sl && !(demo.on && demo.t < 5)){ st.nat -= dt; if (st.nat < 0){ st.nat = 1.5; echange(0); } st.nat2 -= dt; if (st.nat2 < 0){ st.nat2 = 1.9; echange(1); } } else if (G.sl){ st.nat2 -= dt; if (st.nat2 < 0){ st.nat2 = 1.9; echange(1); } }
+      if (G.sl && !(demo.on && demo.t < 4.6)){ st.nat -= dt; if (st.nat < 0){ st.nat = 1.5; echange(0); } st.nat2 -= dt; if (st.nat2 < 0){ st.nat2 = 1.9; echange(1); } } else if (G.sl){ st.nat2 -= dt; if (st.nat2 < 0){ st.nat2 = 1.9; echange(1); } }
       render(); }).play();
   }
 });

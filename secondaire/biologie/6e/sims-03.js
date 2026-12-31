@@ -442,45 +442,122 @@ SFA.sim({
 })();
 /* </v8 b6-c03-arbre> */
 
+/* <v8 b6-c03-recombinaison> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : un crossing-over par méiose, placé au hasard sur un bras de 50 cM ; on glisse B, et les mêmes méioses donnent plus ou moins de recombinés ; descendants = quatre drosophiles */
+var CB = "#3b7cc0", CO = "#dba032", LB = ["AB", "ab", "Ab", "aB"], BR = 50, GRD = 735 * 7919;
 SFA.sim({
   id: "b6-c03-recombinaison", ch: "c03", tag: "Classique",
   titre: "Gènes liés : crossing-over et fréquence de recombinants",
-  resume: "Deux gènes sur le même chromosome : plus ils sont éloignés, plus souvent un crossing-over les sépare.",
-  but: "Chez une drosophile AB/ab (les deux allèles dominants sur un chromosome, les deux récessifs sur l'autre), on réalise un test-cross avec ab/ab. Fais glisser le gène B (ou le curseur) : la proportion de descendants recombinés Ab et aB suit la distance.",
-  aRetenir: "Plus deux gènes sont éloignés, plus la probabilité d'un crossing-over entre eux est grande. Par définition, 1 unité génétique (1 centimorgan) = 1 % de gamètes recombinés. Les descendants parentaux (AB, ab) sont majoritaires ; les recombinés (Ab, aB) sont minoritaires et en nombres égaux.",
-  piege: "Les gènes liés ne sont pas « collés » pour toujours : ils se séparent avec la fréquence de recombinaison. Et la fréquence de recombinants ne dépasse jamais 50 % : à partir de là, les gènes se comportent comme des gènes indépendants (1 : 1 : 1 : 1).",
+  resume: "Deux gènes sur le même chromosome de drosophile : glisse le gène B, et vois combien de crossing-over tombent entre A et B et combien de descendants sont recombinés.",
+  but: "Une drosophile femelle AB/ab est croisée avec un mâle ab/ab (croisement-test) : chaque descendant montre le gamète reçu de sa mère. Glisse le gène B sur le chromosome (ou le curseur) : les mêmes méioses donnent plus ou moins de recombinés. Change ensuite le nombre de descendants, ou refais un croisement.",
+  aRetenir: "Un crossing-over échange les extrémités de deux chromatides non sœurs. S'il tombe entre A et B, 2 gamètes sur 4 sont recombinés (Ab et aB) ; sinon, aucun. Plus deux gènes sont éloignés, plus cela arrive souvent : 1 centimorgan (cM, ou unité génétique) = 1 % de gamètes recombinés. Les descendants parentaux (AB, ab) sont majoritaires, les recombinés minoritaires et à peu près en nombres égaux.",
+  piege: "Des gènes liés ne sont pas « collés » pour toujours : ils se séparent avec la fréquence de recombinaison. Cette fréquence ne dépasse jamais 50 % : à partir de là, les gènes se comportent comme des gènes indépendants (1 : 1 : 1 : 1).",
   build: function(k, S){
-    var c = k.canvas(420), P = S.draw.palette;
-    var d = k.slider("Distance entre A et B (unités génétiques)", 0, 60, 1, 15, "u.g.");
-    var nn = k.select("Descendants du test-cross", [50, 200, 1000, 5000], 200);
-    var seed = 1; k.button("Nouveau test-cross", function(){ seed++; });
-    var ro = k.readouts(["Recombinants attendus", "Recombinants observés", "Distance estimée"]);
-    var note = k.note("", "");
-    var xA = 50, scale = function(){ return (c.W - xA - 40) / 60; };
-    c.pointer(function(t, p){ if (t === "up" || t === "move" || p.y > 130) return; var v = Math.max(0, Math.min(60, Math.round((p.x - xA) / scale()))); d.set(v); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, D = d.value, r = Math.min(D, 50) / 100, N = +nn.value, sc = scale(), xB = xA + D * sc;
-      /* chromosomes */
-      [[34, "A", "B", P.acc, 1], [74, "a", "b", P.red, 0]].forEach(function(h){
-        ctx.fillStyle = h[3]; ctx.globalAlpha = 0.25; ctx.fillRect(xA - 20, h[0] - 7, c.W - xA - 12, 14); ctx.globalAlpha = 1;
-        ctx.fillStyle = h[3]; ctx.fillRect(xA - 4, h[0] - 11, 8, 22); ctx.fillRect(xB - 4, h[0] - 11, 8, 22);
-        S.draw.text(c, h[1], xA, h[0] - 21, {size: 13, color: h[3]}); S.draw.text(c, h[2], xB, h[0] - 21, {size: 13, color: h[3]});
-      });
-      var mx = (xA + xB) / 2; if (D > 0){ ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(mx, 24); ctx.lineTo(mx + 6, 54); ctx.lineTo(mx, 84); ctx.stroke(); ctx.setLineDash([]); S.draw.text(c, "crossing-over possible ici", mx, 104, {size: 12, color: P.amber}); }
-      S.draw.text(c, D === 0 ? "A et B au même endroit : jamais séparés" : "Distance A–B : " + D + " u.g. (glisse sur le dessin)", c.W / 2, 124, {size: 12, color: P.grey});
-      /* échantillon */
-      var rg = B.rng(seed * 3571 + N + D), cnt = [0, 0, 0, 0];
-      for (var i = 0; i < N; i++){ var u = rg(), g = u < r ? (u < r / 2 ? 2 : 3) : (u < r + (1 - r) / 2 ? 0 : 1); cnt[g]++; }
-      var items = ["AB", "ab", "Ab", "aB"].map(function(l, q){ return {l: l + (q < 2 ? " (parental)" : " (recomb.)"), v: cnt[q] / N * 100, e: (q < 2 ? (1 - r) / 2 : r / 2) * 100, c: q < 2 ? P.acc : P.red}; });
-      S.draw.text(c, "% observé · attendu en pointillés (n = " + N + ")", c.W / 2, 152, {size: 12});
-      B.bars(c, S, items.map(function(it){ it.l = it.l.replace(" (parental)", "").replace(" (recomb.)", ""); return it; }), 24, 172, c.W - 40, 190, 55, function(v){ return S.fmt(v, 1) + " %"; });
-      S.draw.text(c, "parentaux              recombinés", c.W / 2, 398, {size: 12, color: P.grey});
-      var obs = (cnt[2] + cnt[3]) / N * 100;
-      ro.set(0, S.fmt(r * 100, 0) + " %"); ro.set(1, S.fmt(obs, 1) + " %"); ro.set(2, S.fmt(obs, 1) + " u.g.");
-      note.set(D >= 50 ? "À 50 u.g. ou plus : 50 % de recombinants, comme pour des gènes indépendants. La distance n'est plus mesurable par un seul test-cross." : "Distance estimée = % de descendants recombinés : " + S.fmt(obs, 1) + " u.g. (vraie valeur : " + D + " u.g.). Plus l'échantillon est grand, plus l'estimation est précise.", D >= 50 ? "warn" : "ok");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 27.5, st = {T: 0, U: [], n: 0, m: 0, x: 7, g: 1, i: 0, drag: 0, touche: 0, puls: -9, pc: 0, fl: []};
+    var d = k.slider("Distance entre A et B", 0, BR, 1, 15, "cM", function(){ stop(); st.touche = 1; });
+    var nn = k.select("Descendants du croisement-test", [["50", "50"], ["200", "200"], ["1000", "1 000"], ["5000", "5 000"]], "200", function(){ stop(); st.n = 0; st.m = 0; });
+    k.button("Nouveau croisement-test", function(){ stop(); tire(1 + Math.floor(Math.random() * 2147480000), 0); }, true);
+    var demo = D.demo(k, debut), ro = k.readouts(["Recombinés attendus", "Recombinés observés", "Distance mesurée", "Crossing-over entre A et B"]), nt = D.note(k);
+    function tire(s, dem){ var r = function(){ s = (s * 48271) % 2147483647; return s / 2147483647; }; r(); st.U = []; for (var i = 0; i < 5000; i++){ var a = BR * r(), b = Math.floor(4 * r()); st.U.push([a, b]); } if (dem){ st.U[0] = [7, 1]; st.U[1] = [33, 0]; } st.n = 0; st.m = 0; st.i = 0; montre(0); }
+    function montre(i){ st.i = i; st.x = st.U[i][0]; st.g = st.U[i][1]; }
+    function stop(){ if (demo.on){ demo.stop(); st.n = +nn.value; st.m = 0; st.fl = []; } }
+    function debut(){ nn.set("200"); d.set(15); tire(GRD, 1); drive(0); }
+    /* rang du gamète choisi (0 à 3) et crossing-over en x → classe 0 AB, 1 ab, 2 Ab, 3 aB */
+    function classe(u, D0){ var e = u[0] < D0; return u[1] === 0 ? 0 : u[1] === 3 ? 1 : u[1] === 1 ? (e ? 2 : 0) : (e ? 3 : 1); }
+    function compte(){ var C = [0, 0, 0, 0], h = 0, i, n = Math.floor(st.n), D0 = d.value; for (i = 0; i < n; i++){ C[classe(st.U[i], D0)]++; if (st.U[i][0] < D0) h++; } return {C: C, h: h, n: n, r: C[2] + C[3]}; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var v = t < 14.9 ? 15 : t < 21.9 ? D.lerp(15, 40, D.ease(D.u(t, 14.9, 17.8))) : D.lerp(40, 50, D.ease(D.u(t, 21.9, 23))); d.set(v);
+      if (t < 6){ montre(0); st.m = t < 1.5 ? 0.16 * t / 1.5 : t < 3.6 ? D.lerp(0.16, 0.5, D.u(t, 1.5, 3.4)) : D.lerp(0.5, 0.74, D.u(t, 3.6, 4.5)); if (t > 5.1) st.m = D.lerp(0.75, 1, D.u(t, 5.1, 6)); st.n = t < 5.95 ? 0 : 1; }
+      else if (t < 8.4){ montre(1); st.m = t < 6.3 ? 0.1 : t < 7.3 ? D.lerp(0.1, 0.5, D.u(t, 6.3, 7.2)) : D.lerp(0.5, 0.74, D.u(t, 7.3, 7.7)); if (t > 7.7) st.m = D.lerp(0.75, 1, D.u(t, 7.8, 8.4)); st.n = t < 8.36 ? 1 : 2; }
+      else { st.n = Math.round(2 + 198 * Math.pow(D.u(t, 8.5, 10.7), 1.5)); st.m = 0; if (t > 11.2){ var u = t - 11.2, q = Math.floor(u / 3.4); montreClasse(q); st.m = D.u(u - q * 3.4, 0, 3.4); } } }
+    /* après le comptage, on remontre des méioses du tirage */
+    function montreClasse(q){ var z = [[4, 11], [20, 30], [18, 34], [42, 48], [10, 40]][Math.min(q, 4)], i = 2 + q * 23; if (st.q === q && st.i > 1) return; st.q = q; while (st.U[i][0] < z[0] || st.U[i][0] > z[1] || st.U[i][1] % 3 === 0) i++; montre(i); }
+    function titre(t){ return D.titre(t, [[0, "Gènes liés : séparables ?", ["A et B sont sur le même chromosome", "A et B, sur le même chromosome"]],
+      [1.5, "Un crossing-over entre A et B", ["deux chromatides non sœurs échangent leurs extrémités", "deux chromatides échangent leurs bouts"]],
+      [3.8, [["2 gamètes recombinés sur 4", D.RED]], ["Ab et aB : des associations nouvelles d'allèles", "Ab et aB : associations nouvelles"]],
+      [6, "S'il tombe à côté : aucun", ["l'échange se fait après B : A reste avec B, a avec b", "échange après B : A reste avec B"]],
+      [8.4, "200 méioses, 200 descendants", ["le crossing-over tombe au hasard sur le chromosome", "le crossing-over tombe au hasard"]],
+      [11, [["31 recombinés sur 200", D.RED]], ["15,5 % : A et B sont à environ 15 cM (1 cM = 1 %)", "15,5 % : A et B à environ 15 cM"]],
+      [14.6, "Et si B est plus loin ?", ["mêmes méioses, on éloigne seulement B", "mêmes méioses, B s'éloigne"]],
+      [18, [["81 recombinés sur 200", D.RED]], ["40,5 % à 40 cM : l'échange tombe plus souvent entre A et B", "40,5 % : A et B sont à 40 cM"]],
+      [21.7, "Et encore plus loin ?", ["B à 50 cM : un crossing-over entre A et B à chaque méiose", "un échange à chaque méiose"]],
+      [23.4, [["Jamais plus de 50 %", D.RED]], ["un crossing-over ne recombine que 2 gamètes sur 4", "2 gamètes sur 4 au plus"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), h = G.x0 != null && p.y > 122 && p.y < 273 && Math.abs(p.x - G.X(d.value)) < 22 || G.x0 != null && p.y > 241 && p.y < 273 && p.x > G.x0 && p.x < W0; if (ty === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; }
+      if (ty === "down" && h){ stop(); st.drag = 1; st.touche = 1; st.off = Math.abs(p.x - G.X(d.value)) < 22 ? d.value - G.ix(p.x) : 0; } if ((ty === "down" || ty === "drag") && st.drag) d.set(D.clamp(Math.round(G.ix(p.x) + st.off), 0, BR)); if (ty === "up") st.drag = 0; k.redraw(); }); var W0 = 600;
+    /* ---- dessin ---- */
+    function tube(ctx, P, w, col){ D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; [[D.shade(col, -0.34), w, 0], [col, w * 0.78, -w * 0.05], [D.shade(col, 0.45), w * 0.24, -w * 0.2]].forEach(function(z){ ctx.strokeStyle = z[0]; ctx.lineWidth = z[1]; ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1] + z[2]); else ctx.moveTo(q[0], q[1] + z[2]); }); ctx.stroke(); }); ctx.restore(); }); }
+    function plaque(ctx, x, y, t, col, s){ var cn = D.nt(ctx, col); D.raw(ctx, function(){ D.rr(ctx, x - s * 0.62, y - s * 0.66, s * 1.24, s * 1.32, 4); ctx.fillStyle = D.dk(ctx) ? "#16243a" : "#ffffff"; ctx.fill(); ctx.strokeStyle = cn; ctx.lineWidth = 1.6; ctx.stroke(); }); D.T(ctx, t, x, y + 0.5, {s: s, w: 800, c: D.INK}); }
+    /* drosophile vue de dessus : corps gris ou noir, ailes longues ou vestigiales */
+    function mouche(ctx, x, y, s, noir, vest, al){ D.raw(ctx, function(){ var dk = D.dk(ctx), b = noir ? (dk ? "#59524c" : "#3b3530") : "#b99c6b", b2 = noir ? (dk ? "#2b2622" : "#1f1b18") : "#7d6238", i; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (al != null) ctx.globalAlpha *= al; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = dk && noir ? "#7a716a" : b2; ctx.lineWidth = 0.055; [[-0.42, -0.62, -0.80], [-0.24, -0.16, -0.02], [-0.08, 0.28, 0.62]].forEach(function(l){ [-1, 1].forEach(function(g){ ctx.beginPath(); ctx.moveTo(g * 0.2, l[0]); ctx.lineTo(g * 0.52, l[1]); ctx.lineTo(g * 0.68, l[2]); ctx.stroke(); }); });
+      function ell(cx, cy, rx, ry, a, f){ ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fillStyle = f; ctx.fill(); ctx.restore(); }
+      var ga = ctx.createLinearGradient(-0.3, 0, 0.3, 0); ga.addColorStop(0, D.shade(b, 0.3)); ga.addColorStop(0.5, b); ga.addColorStop(1, D.shade(b, -0.3)); ell(0, 0.4, 0.27, 0.46, 0, ga); ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0.4, 0.27, 0.46, 0, 0, 6.2832); ctx.clip(); ctx.strokeStyle = b2; ctx.lineWidth = 0.06; for (i = 0; i < 4; i++){ ctx.beginPath(); ctx.moveTo(-0.3, 0.22 + i * 0.16); ctx.quadraticCurveTo(0, 0.3 + i * 0.16, 0.3, 0.22 + i * 0.16); ctx.stroke(); } ctx.restore();
+      ell(0, -0.24, 0.26, 0.29, 0, ga); ell(0, -0.63, 0.23, 0.16, 0, b); ell(-0.2, -0.64, 0.1, 0.13, 0.3, "#c0392b"); ell(0.2, -0.64, 0.1, 0.13, -0.3, "#c0392b"); ell(-0.225, -0.68, 0.03, 0.04, 0, "rgba(255,255,255,.6)"); ell(0.175, -0.68, 0.03, 0.04, 0, "rgba(255,255,255,.6)");
+      [-1, 1].forEach(function(g){ ctx.save(); ctx.translate(g * 0.17, -0.3); ctx.rotate(-g * (vest ? 0.75 : 0.3)); var L = vest ? 0.36 : 1.28, l = vest ? 0.09 : 0.235; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(g * l * 1.5, L * 0.2, g * l * 1.5, L * 0.9, g * l * 0.25, L); ctx.bezierCurveTo(-g * l * 0.75, L * 0.9, -g * l * 0.6, L * 0.3, 0, 0); ctx.fillStyle = vest ? D.shade(b, 0.25) : dk ? "rgba(200,220,245,.5)" : "rgba(196,212,230,.62)"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(225,236,250,.85)" : "rgba(70,90,120,.75)"; ctx.lineWidth = 0.035; ctx.stroke(); if (!vest){ ctx.lineWidth = 0.022; [[0.55, 0.92], [0.05, 0.96], [-0.35, 0.86]].forEach(function(v){ ctx.beginPath(); ctx.moveTo(0, 0.08); ctx.quadraticCurveTo(g * l * v[0] * 1.2, L * 0.5, g * l * v[0] * 0.8, L * v[1]); ctx.stroke(); }); } ctx.restore(); }); ctx.restore(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, D0 = d.value, N = +nn.value, q = compte(), tot = Math.max(1, q.n), i, dk = D.dk(ctx), exp = D0 / 100; W0 = W;
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (!q.n) D.head(ctx, W, "Croisement-test en cours", ["chaque descendant vient d'une méiose"]);
+      else if (D0 < 0.5) D.head(ctx, W, [["Aucun recombiné", D.GREEN]], ["A et B sont au même endroit : jamais séparés"]);
+      else D.head(ctx, W, [[D.fx(q.r, 0) + " recombiné" + (q.r > 1 ? "s" : "") + " sur " + D.fx(q.n, 0), D.RED]], D0 >= BR ? [pc(q.r / tot) + " observés ; on attend 50 %, comme des gènes indépendants", pc(q.r / tot) + " ; attendu : 50 %, le maximum"] : [pc(q.r / tot) + " observés ; on attend " + D.fx(D0, 0) + " % à " + D.fx(D0, 0) + " cM", pc(q.r / tot) + " ; attendu à " + D.fx(D0, 0) + " cM : " + D.fx(D0, 0) + " %"]);
+      /* ---- la méiose ---- */
+      D.card(ctx, 10, 90, W - 20, 258); var L = mob ? 44 : 52, R = W - (mob ? 37 : 42), sc = (R - L) / BR, X = function(v){ return L + v * sc; }, w = mob ? 16 : 18, yc = 179, sep = D.ease(D.u(st.m, 0.5, 0.68)), ech = D.ease(D.u(st.m, 0.24, 0.46)), pas = D.lerp(18.5, 30, sep), gap = D.lerp(1, 0, D.ease(D.u(st.m, 0.02, 0.18))) * 4 * (1 - sep), xb = X(D0), xc = X(st.x), Y = [-1.5, -0.5, 0.5, 1.5].map(function(z){ return yc + z * pas * (z * z > 1 ? D.lerp(1.12, 1, sep) : D.lerp(1, 1, sep)) + (z < 0 ? -gap : gap); }), x0 = L - (mob ? 20 : 26), x1 = R + 9, entre = st.x < D0, ss = mob ? 13 : 14.5; G.x0 = L; G.X = X; G.ix = function(p){ return (p - L) / sc; };
+      var rapide = q.n > 2 && q.n < N, vis = on ? t >= 3.8 : true; D.fit(ctx, ["méiose chez la femelle AB/ab : 4 chromatides, 4 gamètes", "méiose de la femelle AB/ab"], 22, 108, W - 44, {s: 13.6, w: 800, a: "left"});
+      var bl = D.nt(ctx, CB), go = D.nt(ctx, CO), al = st.m > 0.94 && !rapide ? 1 - D.u(st.m, 0.94, 1) * 0.999 : st.m < 0.05 && !(on && t < 1) ? D.u(st.m, 0, 0.05) : 1; if (rapide || on && t > 8.4 && t < 11.2){ ech = 0; al = 1; }
+      ctx.save(); ctx.globalAlpha = al;
+      /* recombinés : halo rouge */
+      if (sep > 0.5 && entre) [1, 2].forEach(function(z){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= (sep - 0.5) * 2; D.rr(ctx, x0 - w / 2 - 4, Y[z] - w / 2 - 4, x1 - x0 + w + 8, w + 8, w / 2 + 4); ctx.fillStyle = D.rgba(D.nt(ctx, D.RED), 0.2); ctx.fill(); ctx.restore(); }); });
+      var tr = 13; function brin(z, col, col2){ /* z : 1 ou 2, le brin intérieur ; sa partie droite passe sur l'autre rang */ var o = 3 - z; if (ech <= 0){ tube(ctx, [[x0, Y[z]], [x1, Y[z]]], w, col); return; } var P = [[x0, Y[z]], [xc - tr, Y[z]]], n = 8, i; for (i = 1; i <= n; i++) P.push([xc - tr + 2 * tr * i / n, D.lerp(Y[z], Y[o], D.ease(i / n) * ech)]); P.push([x1, D.lerp(Y[z], Y[o], ech)]); tube(ctx, P, w, col); }
+      tube(ctx, [[x0, Y[0]], [x1, Y[0]]], w, bl); tube(ctx, [[x0, Y[3]], [x1, Y[3]]], w, go);
+      if (sep <= 0){ brin(2, go); brin(1, bl); } else { [[1, bl, go], [2, go, bl]].forEach(function(z){ ctx.save(); ctx.beginPath(); ctx.rect(0, Y[z[0]] - w, xc, 2 * w); ctx.clip(); tube(ctx, [[x0, Y[z[0]]], [x1, Y[z[0]]]], w, z[1]); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(xc, Y[z[0]] - w, W, 2 * w); ctx.clip(); tube(ctx, [[x0, Y[z[0]]], [x1, Y[z[0]]]], w, z[2]); ctx.restore(); }); }
+      /* centromères */
+      if (sep < 1) [[0, 1, bl], [2, 3, go]].forEach(function(z){ ctx.save(); ctx.globalAlpha *= 1 - sep; D.raw(ctx, function(){ var y = (Y[z[0]] + Y[z[1]]) / 2; D.rr(ctx, x0 - 8, y - pas * 0.72, 13, pas * 1.44, 6); ctx.fillStyle = D.lin(ctx, x0 - 8, 0, x0 + 5, 0, [[0, D.shade(z[2], 0.1)], [1, D.shade(z[2], -0.4)]]); ctx.fill(); }); ctx.restore(); });
+      /* allèles : les plaques s'écartent un peu si A et B sont très proches */
+      var ec = Math.max(0, (ss * 1.24 + 3 - D0 * sc) / 2), xa = X(0) - ec, xB = xb + ec, su = entre ? ech : 0; [0, 1, 2, 3].forEach(function(z){ plaque(ctx, xa, Y[z], z < 2 ? "A" : "a", z < 2 ? CB : CO, ss); });
+      plaque(ctx, xB, Y[0], "B", CB, ss); plaque(ctx, xB, Y[3], "b", CO, ss); var cot = ss * 0.72 * Math.sin(Math.PI * su); plaque(ctx, xB + cot, D.lerp(Y[2], Y[1], su), "b", CO, ss); plaque(ctx, xB - cot, D.lerp(Y[1], Y[2], su), "B", CB, ss);
+      /* repère du crossing-over */
+      if (st.m > 0.1 && st.m < 0.68 && al === 1 && !rapide && !(on && t > 8.4 && t < 11.2)){ var av = Math.min(D.u(st.m, 0.1, 0.18), 1 - D.u(st.m, 0.5, 0.55)); ctx.save(); ctx.globalAlpha *= av; D.line(ctx, [[xc, Y[0] - 13], [xc, Y[3] + 13]], entre ? D.RED : D.MUT, 2, [4, 3]); var tc = entre ? "crossing-over entre A et B" : "crossing-over à côté", wc = D.tw(ctx, tc, 13.4, 800); D.T(ctx, tc, D.clamp(xc, 22 + wc / 2, W - 22 - wc / 2), Y[0] - 21.5, {s: 13.4, w: 800, c: entre ? D.RED : D.MUT, halo: true}); ctx.restore(); }
+      ctx.restore();
+      /* comptage rapide : les derniers crossing-over s'allument */
+      if (rapide) for (i = Math.max(0, q.n - 7); i < q.n; i++){ var ux = X(st.U[i][0]), en = st.U[i][0] < D0, f = (i - q.n + 8) / 8; D.line(ctx, [[ux, yc - 14], [ux, yc + 14]], D.rgba(D.nt(ctx, en ? D.RED : D.MUT), f), 3); }
+      /* ---- règle et poignée de B ---- */
+      var yr = 257; D.raw(ctx, function(){ D.line(ctx, [[L, yr], [X(BR), yr]], dk ? "#3b5075" : "#cfd8e4", 5); }); D.line(ctx, [[L, yr], [xb, yr]], D.RED, 5); D.line(ctx, [[L, yr - 7], [L, yr + 7]], D.INK, 2.4); D.dot(ctx, xb, yr, D.RED, 9); if (!on && !st.touche) D.appel(ctx, xb, yr, 11, D.ORANGE, st.T);
+      var td = D.fx(D0, 0) + " cM", wd = D.tw(ctx, td, 14.5, 800); D.T(ctx, td, D0 * sc > wd + 34 ? (L + xb) / 2 : D.clamp(xb + 16 + wd / 2, 0, W), yr + (D0 * sc > wd + 34 ? -13 : 0), {s: 14.5, w: 800, c: D.RED, halo: true});
+      if (D0 < 32) D.T(ctx, "glisse B", X(BR), yr - 13, {s: 12.8, w: 700, c: D.MUT, a: "right"});
+      /* où tombent les crossing-over : un bâtonnet par cM */
+      var bin = [], mx = 1; for (i = 0; i < BR; i++) bin.push(0); for (i = 0; i < q.n; i++) bin[Math.min(BR - 1, Math.floor(st.U[i][0]))]++; bin.forEach(function(v){ mx = Math.max(mx, v); }); mx = Math.max(mx, N / BR * 1.6, 4); var yb = 320, hb = 40;
+      D.raw(ctx, function(){ for (i = 0; i < BR; i++){ var hh = bin[i] / mx * hb, xx = X(i) + 0.5; if (!hh) continue; ctx.fillStyle = i + 0.5 < D0 ? D.nt(ctx, D.RED) : dk ? "#6d7f9d" : "#a9b6c8"; ctx.fillRect(xx, yb - hh, Math.max(1.5, sc - 1), hh); } D.line(ctx, [[L, yb + 1], [X(BR), yb + 1]], dk ? "#5b7196" : "#8fa0b6", 1.4); });
+      var mh = !on || t >= 11 && t < 14.6 || t >= 18 && t < 21.7 || t >= 23.4; D.fit(ctx, !q.n ? ["ici, chaque crossing-over laissera une marque", "un trait par crossing-over"] : mh ? [D.fx(q.h, 0) + " crossing-over sur " + D.fx(q.n, 0) + " tombés entre A et B", D.fx(q.h, 0) + " sur " + D.fx(q.n, 0) + " entre A et B"] : ["en rouge : tombés entre A et B"], W / 2, yb + 16, W - 44, {s: 13.6, w: 800, c: q.n && mh ? D.RED : D.MUT});
+      /* ---- descendants ---- */
+      var y2 = 354; D.card(ctx, 10, y2, W - 20, 256); var cw = (W - 32) / 4, CX = [0, 1, 2, 3].map(function(z){ return 16 + (z + 0.5) * cw; }), ybar = 460, hm = 52; [0, 1].forEach(function(z){ var xm = (CX[2 * z] + CX[2 * z + 1]) / 2, s = z ? q.r : q.n - q.r, col = z ? D.RED : D.INK, ch = pc(s / tot); D.raw(ctx, function(){ D.rr(ctx, CX[2 * z] - cw / 2 + 2, y2 + 6, 2 * cw - 4, 244, 9); ctx.fillStyle = z ? D.rgba(D.nt(ctx, D.RED), dk ? 0.1 : 0.05) : dk ? "rgba(140,170,220,.06)" : "rgba(26,95,168,.04)"; ctx.fill(); }); D.fit(ctx, !q.n || !mh ? [z ? "recombinés" : "parentaux"] : [(z ? "recombinés : " : "parentaux : ") + ch, (z ? "recomb. " : "parent. ") + ch], xm, y2 + 20, 2 * cw - 10, {s: 14.5, w: 800, c: col}); });
+      for (i = 0; i < 4; i++){ var fr = q.C[i] / N, hh = Math.min(1, fr / 0.55) * hm, cx = CX[i], bw = Math.min(46, cw * 0.56), col = i < 2 ? "#6f84a3" : D.RED, at = N * (i < 2 ? (1 - exp) / 2 : exp / 2), ya = ybar - at / N / 0.55 * hm, pu = i === st.pc ? 1 - D.u(st.T - st.puls, 0, 0.5) : 0;
+        D.raw(ctx, function(){ var cn = D.nt(ctx, col); if (hh > 0.4){ D.rr(ctx, cx - bw / 2, ybar - hh, bw, hh, Math.min(4, hh / 2)); ctx.fillStyle = D.lin(ctx, cx - bw / 2, 0, cx + bw / 2, 0, [[0, D.shade(cn, 0.25)], [0.5, cn], [1, D.shade(cn, -0.2)]]); ctx.fill(); } D.line(ctx, [[cx - bw / 2 - 5, ybar + 1], [cx + bw / 2 + 5, ybar + 1]], dk ? "#5b7196" : "#8fa0b6", 1.4); });
+        if (q.n >= N && (!on || mh)) D.line(ctx, [[cx - bw / 2 - 6, ya], [cx + bw / 2 + 6, ya]], D.INK, 1.8, [4, 3]);
+        D.T(ctx, D.fx(q.C[i], 0), cx, Math.min(ybar - hh, q.n >= N && (!on || mh) ? ya : 999) - 11, {s: 15.5, w: 800, c: i < 2 ? D.INK : D.RED});
+        mouche(ctx, cx, 505, (mob ? 34 : 36) * (1 + 0.12 * pu), i === 1 || i === 3, i === 1 || i === 2);
+        D.seg(ctx, [[LB[i].charAt(0), LB[i].charAt(0) === "A" ? D.BLUE : D.OTX], [LB[i].charAt(1), LB[i].charAt(1) === "B" ? D.BLUE : D.OTX]], cx, 560, 17, "center"); D.fit(ctx, [(mob ? "" : "corps ") + (i === 0 || i === 2 ? "gris" : "noir") + (mob ? ", ailes" : "")], cx, 580, cw - 4, {s: 12.6, w: 700, c: D.MUT}); D.fit(ctx, i === 0 || i === 3 ? ["ailes longues", "longues"] : ["ailes vestigiales", "vestigiales"], cx, 596, cw - 5, {s: 12.6, w: 700, c: D.MUT}); }
+      /* le gamète choisi descend vers son descendant */
+      if (st.m > 0.75 && !rapide && !(on && t > 8.4 && t < 11.2)){ var a = D.ease(D.u(st.m, 0.75, 0.93)), g = st.g, cl = classe([st.x, g], D0), xg = D.lerp((x0 + x1) / 2, CX[cl], a), yg = D.lerp(Y[g], 505, a), lg = D.lerp(x1 - x0, mob ? 46 : 60, a), wg = D.lerp(w, 9, a), xl = xg - lg / 2, ck = g === 0 || g === 1 ? bl : go, c2 = g === 1 ? go : g === 2 ? bl : ck, fx = (xc - x0) / (x1 - x0); if (st.m < 0.95){ ctx.save(); ctx.globalAlpha = 1 - D.u(st.m, 0.91, 0.95); ctx.save(); ctx.beginPath(); ctx.rect(0, yg - 20, xl + lg * fx, 40); ctx.clip(); tube(ctx, [[xl, yg], [xl + lg, yg]], wg, ck); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(xl + lg * fx, yg - 20, W, 40); ctx.clip(); tube(ctx, [[xl, yg], [xl + lg, yg]], wg, c2); ctx.restore(); var s2 = D.lerp(ss, 12.2, a), pA = xl + lg * D.lerp((xa - x0) / (x1 - x0), 0.14, a), pB = xl + lg * D.lerp((xB - x0) / (x1 - x0), 0.86, a); plaque(ctx, pA, yg, LB[cl].charAt(0), g < 2 ? CB : CO, s2); plaque(ctx, pB, yg, LB[cl].charAt(1), LB[cl].charAt(1) === "B" ? CB : CO, s2); ctx.restore(); } if (st.m > 0.93 && st.puls < st.T - 1){ st.puls = st.T; st.pc = cl; } }
+      V.end();
+      /* ---- cases et note ---- */
+      var ok = !on || mh; ro.set(0, ok ? D.fx(D0, 0) + " %" : "?"); ro.set(1, ok && q.n ? pc(q.r / tot) : "?"); ro.set(2, ok && q.n ? (D0 >= BR ? "50 cM ou plus" : D0 < 0.5 ? "0 cM" : "≈ " + D.nz(q.r / tot * 100, 1) + " cM") : "?"); ro.set(3, ok && q.n ? D.fx(q.h, 0) + " sur " + D.fx(q.n, 0) : "?");
+      var ge = " A : corps gris, a : corps noir ; B : ailes longues, b : ailes vestigiales. ", md = "Modèle : un seul crossing-over par méiose, au hasard sur un bras de 50 cM ; distances d'exemple (chez la vraie drosophile, ces deux gènes sont à 18 cM environ).";
+      if (!ok || !q.n) nt("Le mâle ab/ab ne donne que des gamètes ab : le corps et les ailes de chaque descendant montrent donc le gamète de sa mère." + ge + md);
+      else if (D0 >= BR) nt("À 50 cM, chaque méiose a un crossing-over entre A et B, mais il ne recombine que 2 gamètes sur 4 : 50 % de recombinés, comme pour des gènes indépendants. Au-delà, un seul croisement-test ne mesure plus la distance." + ge + md, "warn");
+      else if (D0 < 0.5) nt("A et B au même endroit du chromosome : aucun crossing-over ne peut tomber entre eux, tous les descendants sont parentaux." + ge + md);
+      else nt("Distance mesurée = part des recombinés : " + D.fx(q.r, 0) + "/" + D.fx(q.n, 0) + (pc(q.r / tot).charAt(0) === "≈" ? " " : " = ") + pc(q.r / tot) + ". Pointillés : effectifs attendus. " + (N < 1000 ? "Avec peu de descendants, le hasard écarte la mesure des " + D.fx(D0, 0) + " cM réels : essaie 5 000." : "Avec " + D.fx(N, 0) + " descendants, la mesure est proche des " + D.fx(D0, 0) + " cM réels.") + ge + md, "ok");
+    }
+    function pc(v){ var x = v * 100; return (Math.abs(x - +x.toFixed(1)) < 1e-9 ? "" : "≈ ") + D.nz(x, 1) + " %"; }
+    debut(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; debut(); } else drive(demo.t); } else { var N = +nn.value; if (st.n < N) st.n = Math.min(N, st.n + dt * N / 2.4); else { st.m += dt / 4.6; if (st.m >= 1){ st.m = 0; montre((st.i + 1) % N); } } } render(); }).play();
   }
 });
+})();
+/* </v8 b6-c03-recombinaison> */
 
 SFA.sim({
   id: "b6-c03-ecaille", ch: "c03", tag: "Originale",

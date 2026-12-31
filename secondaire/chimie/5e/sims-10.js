@@ -337,52 +337,154 @@ SFA.sim({
 })();
 /* </v8 c5-c10-constructeur> */
 
+/* <v8 c5-c10-nomenclature> */
+(function(){
+var D = SFA.LX8;
+/* alcanes en 3D : chaque carbone est au centre d'un tétraèdre (109,5°), groupes décalés ; C–C 1,54 Å, C–H 1,09 Å ; dessin en boules et bâtons sur le canevas 2D */
+C5.ALK3 = C5.ALK3 || (function(){
+  var A = {}, S6 = Math.sqrt(2 / 3), S3 = Math.sqrt(1 / 3), T4 = [[S6, S3, 0], [-S6, S3, 0], [0, -S3, S6], [0, -S3, -S6]], CC = 1.54, CH = 1.09, D = SFA.LX8;
+  A.RC = 0.4; A.RH = 0.27;
+  function add(a, b, k){ return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; } function dist(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+  /* m = {L : carbones de la ligne droite, subs : [{p, len}]} ; ch = choix des sites des ramifications */
+  function pose(m, ch){ var C = [{q:[0, 0, 0], s:-1, u:[], par:-1}], i, h = 0;
+    function lie(par, j){ var P = C[par]; P.u.push(j); C.push({q:add(P.q, T4[j], P.s * CC), s:-P.s, u:[j], par:par}); return C.length - 1; }
+    for (i = 1; i < m.L; i++) lie(i - 1, C[i - 1].s > 0 ? 0 : 1);
+    m.subs.forEach(function(z){ var w = lie(z.p, ch[h++]); if (z.len > 1) lie(w, ch[h++]); });
+    return C; }
+  function atomes(C){ var P = [], e = [], own = [], b = []; C.forEach(function(c, i){ P.push(c.q.slice()); e.push("C"); own.push(i); if (c.par >= 0) b.push([c.par, i]); }); C.forEach(function(c, i){ var L = [0, 1, 2, 3].filter(function(j){ return c.u.indexOf(j) < 0; }); if (!i) L.reverse(); L.sort(function(x, y){ return (x < 2 ? 1 : 0) - (y < 2 ? 1 : 0); }); L.forEach(function(j){ P.push(add(c.q, T4[j], c.s * CH)); e.push("H"); own.push(i); b.push([i, P.length - 1]); }); }); return {P:P, e:e, own:own, b:b}; }
+  function sep(M){ var n = M.e.length, N = M.e.map(function(){ return []; }), S = []; M.b.forEach(function(z){ N[z[0]].push(z[1]); N[z[1]].push(z[0]); }); for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++){ if (N[i].indexOf(j) >= 0 || N[i].some(function(x){ return N[x].indexOf(j) >= 0; })) continue; var hh = (M.e[i] === "H") + (M.e[j] === "H"); S.push([i, j, hh === 2 ? 2.15 : hh ? 2.55 : 2.95]); } return S; }
+  function gene(M, S){ return S.reduce(function(a, z){ return a + Math.pow(Math.max(0, z[2] - dist(M.P[z[0]], M.P[z[1]])), 2); }, 0); }
+  /* le meilleur choix de sites, puis un léger écartement si deux groupes se touchent encore (longueurs et angles gardés) */
+  A.mol = function(m){ var F = []; m.subs.forEach(function(z, i){ var c = m.subs.filter(function(y, j){ return j < i && y.p === z.p; }).length; F.push(c ? [3] : m.subs.filter(function(y){ return y.p === z.p; }).length > 1 ? [2] : [2, 3]); if (z.len > 1) F.push([0, 1, 3, 2]); });
+    var L = [[]]; F.forEach(function(f){ var R = []; L.forEach(function(l){ f.forEach(function(x){ R.push(l.concat([x])); }); }); L = R; });
+    var best = null; L.forEach(function(ch){ if (m.subs.some(function(z, i){ var k = 0, y; for (y = 0; y < i; y++) k += m.subs[y].len; return z.len > 1 && ch[k] === ch[k + 1]; })) return; var M = atomes(pose(m, ch)), S = sep(M), g = gene(M, S); if (!best || g < best.g - 1e-6) best = {g:g, M:M, S:S}; });
+    var M = best.M; if (best.g > 0.01) ecarte(M, best.S); var x = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; M.P.forEach(function(p){ for (var a = 0; a < 3; a++){ x[2 * a] = Math.min(x[2 * a], p[a]); x[2 * a + 1] = Math.max(x[2 * a + 1], p[a]); } }); M.P = M.P.map(function(p){ return [p[0] - (x[0] + x[1]) / 2, p[1] - (x[2] + x[3]) / 2, p[2] - (x[4] + x[5]) / 2]; }); M.nC = M.e.filter(function(e){ return e === "C"; }).length; return M; };
+  function ecarte(M, S){ var K = [], N = M.e.map(function(){ return []; }), P = M.P; M.b.forEach(function(z){ N[z[0]].push(z[1]); N[z[1]].push(z[0]); K.push([z[0], z[1], dist(P[z[0]], P[z[1]])]); }); N.forEach(function(q){ for (var i = 0; i < q.length; i++) for (var j = i + 1; j < q.length; j++) K.push([q[i], q[j], dist(P[q[i]], P[q[j]])]); });
+    function tire(z, k, mn){ var a = P[z[0]], b = P[z[1]], d = dist(a, b) || 1e-6; if (mn && d >= z[2]) return; var f = (z[2] - d) / d * k / 2; for (var i = 0; i < 3; i++){ var v = (b[i] - a[i]) * f; a[i] -= v; b[i] += v; } }
+    P.forEach(function(p, i){ p[2] += 0.03 * Math.sin(i * 2.7); }); for (var t = 0; t < 400; t++){ if (t < 330) S.forEach(function(z){ tire(z, 0.12, 1); }); K.forEach(function(z){ tire(z, 1); }); } }
+  A.CC = CC; A.CH = CH; A.dist = dist;
+  function rot(p, a, b){ var x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a), y = p[1]; return [x, y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]; }
+  A.rot = rot; A.pr = function(V, p){ var r = rot(p, V.a, V.b), s = 1 / (1 - r[2] * 0.024); return {x:V.cx + r[0] * V.sc * s, y:V.cy - r[1] * V.sc * s, z:r[2], s:s}; };
+  function mixc(h, g, u){ var n = function(c){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c); if (m) return [+m[1], +m[2], +m[3]]; var v = parseInt(c.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }, a = n(h), b = n(g); return "rgb(" + a.map(function(v, i){ return Math.round(v + (b[i] - v) * u); }).join(",") + ")"; }
+  A.ball = function(ctx, x, y, r, col){ if (r < 0.4) return; ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.08, [[0, D.shade(col, 0.66)], [0.42, col], [1, D.shade(col, -0.42)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.8; ctx.stroke(); };
+  function stick(ctx, x0, y0, x1, y1, w, col){ var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 0.5) return; var nx = -dy / L * w / 2, ny = dx / L * w / 2, k = nx + ny < 0 ? 1 : -1, g = ctx.createLinearGradient(x0 + nx * k, y0 + ny * k, x0 - nx * k, y0 - ny * k); g.addColorStop(0, D.shade(col, -0.12)); g.addColorStop(0.3, D.shade(col, 0.5)); g.addColorStop(0.65, col); g.addColorStop(1, D.shade(col, -0.45)); ctx.strokeStyle = g; ctx.lineWidth = w; ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  /* étendue à l'écran, en Å : pour que la molécule tienne dans la carte sous tous les angles */
+  A.taille = function(P, V, r){ var x = 0, y = 0; P.forEach(function(p){ var q = rot(p, V.a, V.b), s = 1 / (1 - q[2] * 0.024); x = Math.max(x, Math.abs(q[0]) * s + r); y = Math.max(y, Math.abs(q[1]) * s + r); }); return [x, y]; };
+  /* M = {P, e, b} ; o = {al:[…], bal:[…] (opacité des liaisons), col:{i:couleur}, bc:{"i,j":couleur}, lab:{i:texte}, bg} ; renvoie les atomes projetés */
+  A.draw = function(ctx, V, M, o){ o = o || {}; var dk = D.dk(ctx), bg = dk ? "#16243a" : "#ffffff", L = [], g0 = ctx.globalAlpha, Q = M.P.map(function(p, i){ var q = A.pr(V, p); q.r = (M.e[i] === "C" ? o.rc || A.RC : A.RH) * V.sc * q.s; q.al = o.al ? o.al[i] : 1; q.i = i; return q; }), z = Q.map(function(q){ return q.z; }), z1 = Math.max.apply(null, z), zr = Math.max(3.2, z1 - Math.min.apply(null, z));
+    function fog(v){ return 0.34 * D.clamp((z1 - v) / zr, 0, 1); }
+    M.b.forEach(function(b, h){ var a = (o.bal ? o.bal[h] : 1) * Math.min(Q[b[0]].al, Q[b[1]].al), p = M.P[b[0]], q = M.P[b[1]], l = dist(p, q); if (a < 0.03 || l < 0.3) return; var u = add([0, 0, 0], [q[0] - p[0], q[1] - p[1], q[2] - p[2]], 1 / l), s = A.pr(V, add(p, u, 0.3)), e = A.pr(V, add(q, u, -0.2)), c = o.bc && (o.bc[b[0] + "," + b[1]] || o.bc[b[1] + "," + b[0]]);
+      L.push([(s.z + e.z) / 2 - 0.02, function(){ ctx.globalAlpha = g0 * a; stick(ctx, s.x, s.y, e.x, e.y, V.sc * (c ? 0.24 : 0.17) * (s.s + e.s) / 2, mixc(c || (dk ? "#9aa7bb" : "#98a3b2"), bg, fog((s.z + e.z) / 2))); }]); });
+    Q.forEach(function(q, i){ if (q.al < 0.03) return; var c = o.col && o.col[i] || (M.e[i] === "C" ? (dk ? "#8794a9" : "#55617a") : "#eef1f5"); L.push([q.z, function(){ ctx.globalAlpha = g0 * q.al; A.ball(ctx, q.x, q.y, q.r, mixc(c, bg, fog(q.z))); }]); });
+    L.sort(function(a, b){ return a[0] - b[0]; }); D.raw(ctx, function(){ L.forEach(function(q){ q[1](); }); ctx.globalAlpha = g0;
+      /* numéros par-dessus les hydrogènes ; cachés seulement par un carbone placé devant */
+      if (o.lab) Q.forEach(function(q, i){ if (o.lab[i] && !Q.some(function(p, j){ return j !== i && M.e[j] === "C" && p.z > q.z && Math.hypot(p.x - q.x, p.y - q.y) < q.r * 1.1; })) D.T(ctx, o.lab[i], q.x, q.y + 0.5, {s:Math.min(19, q.r * 1.2), w:800, c:"#ffffff", halo:"rgba(8,60,45,.75)", hw:2.6}); }); }); return Q; };
+  A.ombre = function(ctx, x, y, w){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.12); ctx.fillStyle = D.rad(ctx, 0, 0, 0, w, [[0, D.dk(ctx) ? "rgba(0,0,0,.34)" : "rgba(19,35,58,.16)"], [1, "rgba(19,35,58,0)"]]); ctx.beginPath(); ctx.arc(0, 0, w, 0, 6.2832); ctx.fill(); ctx.restore(); }); };
+  return A; })();
+/* refonte vague 8 (31/12/2026) : une molécule ramifiée en 3D ; la chaîne la plus longue s'allume, on numérote dans les deux sens, le nom s'écrit morceau par morceau */
+var A3 = C5.ALK3, CO = {ch:"#0f7a5c", br:"#c2600f", no:"#1a5fa8", dr:"#6236c4"};
+/* g = ce qui est dessiné (ligne droite et branches) ; pour la molécule 2, la chaîne la plus longue passe par la branche */
+var MOLS = [{L:4, subs:[{p:1, len:1}]}, {L:5, subs:[{p:1, len:2}]}, {L:4, subs:[{p:1, len:1}, {p:1, len:1}]}, {L:5, subs:[{p:1, len:1}, {p:2, len:1}]}, {L:5, subs:[{p:1, len:1}, {p:1, len:1}, {p:3, len:1}]}, {L:6, subs:[{p:1, len:1}, {p:3, len:2}]}].map(function(g){
+  var M = A3.mol(g), n = M.nC, N = [], i, j, m = {g:g, M:M, n:n, N:N}; for (i = 0; i < n; i++) N.push([]); M.b.forEach(function(b){ if (b[1] < n){ N[b[0]].push(b[1]); N[b[1]].push(b[0]); } });
+  m.chemin = function(a, b){ var Q = [[a]], z; while (Q.length){ z = Q.shift(); var e = z[z.length - 1]; if (e === b) return z; N[e].forEach(function(x){ if (z.indexOf(x) < 0) Q.push(z.concat([x])); }); } };
+  m.droit = []; for (i = 0; i < g.L; i++) m.droit.push(i); m.P = m.droit; for (i = 0; i < n; i++) for (j = i + 1; j < n; j++){ var c = m.chemin(i, j); if (c.length > m.P.length) m.P = c; } if (M.P[m.P[0]][0] > M.P[m.P[m.P.length - 1]][0]) m.P = m.P.slice().reverse(); m.L = m.P.length; m.coude = m.L > g.L;
+  /* branches : place sur la chaîne, atomes, nom */
+  m.B = []; m.P.forEach(function(a, h){ N[a].forEach(function(x){ if (m.P.indexOf(x) >= 0) return; var at = [x], z = N[x].filter(function(y){ return y !== a; }); if (z.length) at.push(z[0]); m.B.push({i:h, a:at, t:at.length > 1 ? "éthyl" : "méthyl", c:at.length > 1 ? "#6236c4" : CO.br}); }); });
+  m.loc = [0, 1].map(function(s){ return m.B.map(function(b){ return s ? m.L - b.i : b.i + 1; }).sort(function(a, b){ return a - b; }); }); m.bon = 0; for (i = 0; i < m.B.length; i++) if (m.loc[0][i] !== m.loc[1][i]){ m.bon = m.loc[0][i] < m.loc[1][i] ? 0 : 1; break; }
+  /* morceaux du nom dans le sens s : éthyl avant méthyl ; di et tri ne comptent pas dans l'ordre alphabétique */
+  m.nom = function(s){ var L = []; ["éthyl", "méthyl"].forEach(function(t){ var z = m.B.filter(function(b){ return b.t === t; }); if (!z.length) return; var no = z.map(function(b){ return s ? m.L - b.i : b.i + 1; }).sort(function(a, b){ return a - b; }); L.push([no.join(",") + "-", CO.no, no.map(function(){ return "?"; }).join(",") + "-", 2]); L.push([["", "", "di", "tri"][z.length] + t, z[0].c, null, 1]); L.push(["-", D.INK, null, 1]); }); L.pop(); L.push([C5.CHAIN[m.L], CO.ch, null, 0]); return L; };
+  /* angle de vue où les carbones se cachent le moins */
+  var bs = -9; for (var a = -8; a <= 8; a++) for (var b = -7; b <= 7; b++){ var A = a * 0.1, B = b * 0.1, Q = [], v = 9; for (i = 0; i < n; i++) Q.push(A3.rot(M.P[i], A, B)); for (i = 0; i < n; i++) for (j = 0; j < i; j++) v = Math.min(v, Math.hypot(Q[i][0] - Q[j][0], Q[i][1] - Q[j][1]) * (N[i].indexOf(j) < 0 ? 1 : 1.25)); v -= 0.12 * Math.abs(A) + 0.25 * Math.abs(Math.abs(B) - 0.35) + (B < 0 ? 0.05 : 0); if (v > bs){ bs = v; m.vue = [A, B]; } }
+  m.txt = function(s){ return m.nom(s).map(function(q){ return q[0]; }).join(""); }; return m; });
+function et(L){ return L.length > 1 ? L.slice(0, -1).join(", ") + " et " + L[L.length - 1] : String(L[0]); }
+function fb(n, u){ return u ? "C" + C5.sub(n) + "H" + C5.sub(2 * n + 2) : "C_{" + n + "}H_{" + (2 * n + 2) + "}"; }
 SFA.sim({
-  id: "c5-c10-nomenclature", ch: "c10", tag: "Défi",
+  id: "c5-c10-nomenclature", ch: "c10", tag: "Méthode",
   titre: "Nommer un alcane en quatre gestes",
-  resume: "Chaîne la plus longue, numérotation, substituants : un nom construit pas à pas.",
-  but: "Choisis une molécule, avance dans les étapes (chaîne principale, numérotation), inverse le sens si besoin pour obtenir les plus petits numéros, puis choisis le bon nom.",
-  aRetenir: "1) Chaîne carbonée la plus longue → nom de base (pentane…). 2) Numérote de l'extrémité qui donne les plus petits numéros aux ramifications (substituants). 3) Nomme les substituants (méthyl, éthyl), avec di-, tri-… s'ils se répètent ; classe-les dans l'ordre alphabétique (éthyl avant méthyl). 4) Écris : numéros-substituants + chaîne.",
-  piege: "La chaîne principale n'est pas forcément la chaîne « horizontale » du dessin : il faut compter. On compare les ENSEMBLES de numéros dès le premier numéro (2,4 est plus petit que 3,5). Un même numéro se répète pour chaque substituant : 2,2-diméthyl (pas 2-diméthyl).",
+  resume: "Une molécule ramifiée en 3D : la chaîne la plus longue s'allume, on numérote dans les deux sens, le nom s'écrit morceau par morceau.",
+  but: "Fais glisser la molécule pour la tourner. À l'étape « Chaîne », clique deux carbones : le chemin qui les relie s'allume, cherche le plus long. À l'étape « Numéros », clique un bout de la chaîne (ou une des deux lignes) pour numéroter à partir de là, puis lis le nom.",
+  aRetenir: "1) Chaîne carbonée la plus longue → nom de base (pentane…). 2) Numérote à partir de l'extrémité qui donne les plus petits numéros aux ramifications (substituants). 3) Nomme les substituants (méthyl, éthyl), avec di-, tri-… s'ils se répètent ; classe-les dans l'ordre alphabétique (éthyl avant méthyl). 4) Écris : numéros-substituants + chaîne.",
+  piege: "La chaîne principale n'est pas forcément la ligne « droite » du dessin : il faut compter. On compare les ensembles de numéros dès le premier numéro (2,4 est plus petit que 3,5). Un même numéro se répète pour chaque substituant : 2,2-diméthyl (pas 2-diméthyl).",
   build: function(k, S){
-    var pal = S.draw.palette;
-    var MOL = [
-      {m: {L: 4, subs: [{p: 1, len: 1}]}, opts: ["2-méthylbutane", "3-méthylbutane", "2-méthylpropane", "2-éthylpropane"]},
-      {m: {L: 6, subs: [{p: 2, len: 1}]}, opts: ["3-méthylhexane", "4-méthylhexane", "2-éthylpentane", "3-méthylheptane"]},
-      {m: {L: 4, subs: [{p: 1, len: 1}, {p: 1, len: 1}]}, opts: ["2,2-diméthylbutane", "3,3-diméthylbutane", "2-diméthylbutane", "2,2-diméthylpropane"]},
-      {m: {L: 5, subs: [{p: 1, len: 1}, {p: 2, len: 1}]}, opts: ["2,3-diméthylpentane", "3,4-diméthylpentane", "2,3-diméthylhexane", "2,3-méthylpentane"]},
-      {m: {L: 5, subs: [{p: 1, len: 1}, {p: 1, len: 1}, {p: 3, len: 1}]}, opts: ["2,2,4-triméthylpentane", "2,4,4-triméthylpentane", "2,2,4-diméthylpentane", "2,2,4-triméthylhexane"]},
-      {m: {L: 6, subs: [{p: 1, len: 1}, {p: 3, len: 2}]}, opts: ["4-éthyl-2-méthylhexane", "3-éthyl-5-méthylhexane", "2-méthyl-4-éthylhexane", "4-éthyl-2-méthylheptane"]}
-    ];
-    var c = k.canvas(250);
-    var sel = k.select("Molécule", MOL.map(function(x, i){ return [i, "Molécule " + (i + 1) + " (C" + (x.m.L + x.m.subs.reduce(function(a, s){ return a + s.len; }, 0)) + ")"]; }), 0, function(){ rev = false; picked = null; shuffle(); });
-    var step = k.seg("Étape", [["0", "Molécule"], ["1", "1 · Chaîne"], ["2", "2 · Numéros"]], "2");
-    var rev = false;
-    k.button("Inverser le sens de numérotation", function(){ rev = !rev; }, true);
-    var ro = k.readouts(["Chaîne principale", "Substituants", "Numéros dans ce sens", "Numéros dans l'autre sens", "Ensemble retenu"]);
-    var opts = [], picked = null, ans;
-    function shuffle(){ var m = MOL[sel.value], a = m.opts.slice(), i, j, t; for (i = a.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } opts = a; ans.el.innerHTML = ""; a.forEach(function(o){ var op = document.createElement("option"); op.value = o; op.textContent = o; ans.el.appendChild(op); }); ans.el.insertBefore(Object.assign(document.createElement("option"), {value: "", textContent: "— choisis —"}), ans.el.firstChild); ans.el.value = ""; }
-    ans = k.select("Ton nom", [["", "— choisis —"]], "", function(v){ picked = v || null; });
-    var nt = k.note("", "");
-    shuffle();
-    c.pointer(function(type, p){ if (type === "down"){ rev = p.x > c.W / 2; k.redraw(); } });
-    k.draw(function(){
-      var mo = MOL[sel.value], m = mo.m, name = C5.ALK_NAME(m); c.clear();
-      var st = parseInt(step.value, 10);
-      C5.ALK_DRAW(c, S, m, {y0: 130, chain: st >= 1, num: st >= 2, rev: rev});
-      S.draw.text(c, st >= 2 ? "clique à gauche / à droite : sens de la numérotation" : "avance dans les étapes pour voir la chaîne puis les numéros", c.W / 2, c.H - 12, {size: 12, color: pal.grey});
-      var f = m.subs.map(function(s){ return s.p + 1; }).sort(function(a, b){ return a - b; }), r = m.subs.map(function(s){ return m.L - s.p; }).sort(function(a, b){ return a - b; });
-      var sNames = m.subs.map(function(s){ return s.len === 1 ? "méthyl" : "éthyl"; });
-      var dirNow = rev ? r : f, dirOther = rev ? f : r;
-      var better = true; for (var i = 0; i < dirNow.length; i++){ if (dirNow[i] < dirOther[i]){ break; } if (dirNow[i] > dirOther[i]){ better = false; break; } }
-      var correct = (function(){ for (var q = 0; q < f.length; q++){ if (r[q] < f[q]) return true; if (r[q] > f[q]) return false; } return false; })();
-      ro.set(0, C5.CHAIN[m.L] + " (" + m.L + " C)"); ro.set(1, sNames.join(", ")); ro.set(2, "(" + (st >= 2 ? dirNow.join(", ") : "…") + ")"); ro.set(3, "(" + (st >= 2 ? dirOther.join(", ") : "…") + ")");
-      ro.set(4, st >= 2 ? (better ? "ce sens est le bon : plus petit ensemble" : "l'autre sens donne un ensemble plus petit") : "…");
-      if (picked){ var okn = picked === name; nt.set(okn ? "Bravo : " + name + ". " : "Pas tout à fait (« " + picked + " »). Vérifie : chaîne la plus longue ? numéros les plus petits ? di-/tri- ? ordre alphabétique ?", okn ? "ok" : "warn"); }
-      else nt.set("Avance dans les étapes, puis choisis ton nom dans la liste.", "");
-    });
+    var VH = 606, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 27;
+    /* scènes de la démo : [début, molécule, phase, sens montré] ; q question, d ligne droite, c chaîne, n numérotation, v verdict, f nom */
+    var SC = [[0, 1, "q"], [1.5, 1, "d"], [3.6, 1, "c"], [5.9, 1, "n", 1], [7.5, 1, "n", 0], [9.1, 1, "v", 0], [10.7, 1, "f", 0], [13.9, 5, "q"], [15.3, 5, "c"], [17.3, 5, "n", 1], [18.9, 5, "n", 0], [20.5, 5, "v", 0], [22.2, 5, "f", 0]];
+    var st = {mi:1, ph:"q", u:0, s:0, seul:false, pick:null, T:0, a:0.3, b:0.3, libre:0, tap:null};
+    var sel = k.select("Molécule", MOLS.map(function(m, i){ return [i, "Molécule " + (i + 1) + " · " + fb(m.n, 1)]; }), 1, function(v){ stop(); st.mi = +v; st.libre = 0; st.s = m0().bon; pas(1); });
+    var seg = k.seg("Étape", [["0", "Molécule"], ["1", "1 · Chaîne"], ["2", "2 · Numéros"], ["3", "3 · Nom"]], "0", function(v){ stop(); pas(+v); });
+    k.button("Inverser le sens de numérotation", function(){ stop(); if (st.ph !== "n" && st.ph !== "f") pas(2); else st.u = 0; st.s = 1 - st.s; }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Chaîne principale", "Ramifications", "Numéros dans ce sens", "Numéros dans l'autre sens", "Nom"]), nt = D.note(k);
+    function m0(){ return MOLS[st.mi]; }
+    function pas(q){ st.ph = ["q", "c", "n", "f"][q]; st.u = 0; st.pick = null; st.seul = false; seg.set(String(q)); }
+    function stop(){ if (!demo.on) return; demo.stop(); st.seul = false; if (st.ph === "d"){ st.pick = [m0().droit[0], m0().droit[m0().g.L - 1]]; st.ph = "c"; st.u = 9; } else if (st.ph === "v") st.ph = "n"; if (st.ph === "n") st.u = 9; }
+    function start(){ st.libre = 0; st.pick = null; drive(0); }
+    function drive(t){ var j = 0, z, m; SC.forEach(function(q, h){ if (t >= q[0]) j = h; }); z = SC[j]; if (+sel.value !== z[1]) sel.set(z[1]); st.mi = z[1]; m = m0(); st.ph = z[2]; st.u = t - z[0]; st.s = z[3] ? 1 - m.bon : m.bon; st.seul = z[2] === "n" && !!z[3]; var e = {q:0, d:1, c:1, n:2, v:2, f:3}[z[2]]; if (seg.value !== String(e)) seg.set(String(e)); st.a = m.vue[0] + 0.22 * Math.sin(0.8 * t); st.b = m.vue[1] + 0.08 * Math.sin(0.5 * t); }
+    function titre(){ var m = m0(), p = st.ph, L = m.loc, b = m.bon, dx = m.B.length > 1; 
+      if (p === "q") return st.mi === 1 ? ["Quel est son nom ?", [fb(m.n) + " : un alcane ramifié"]] : ["Et avec deux branches ?", [fb(m.n) + " : même méthode"]];
+      if (p === "d") return [[["Tout droit : 5 carbones", CO.dr]], ["mais est-ce la chaîne la plus longue ?"]];
+      if (p === "c") return [[["La plus longue : " + m.L + " carbones", CO.ch]], m.coude ? ["elle fait un coude : 6 C, le nom finit par « hexane »", "elle fait un coude : 6 C → hexane"] : [m.L + " C : le nom finit par « " + C5.CHAIN[m.L] + " »"]];
+      if (p === "n") return st.seul ? ["On numérote… dans quel sens ?", ["dans ce sens : " + (dx ? "branches en " : "branche en ") + et(L[1 - b])]] : ["Et dans l'autre sens ?", ["dans ce sens : " + (dx ? "branches en " : "branche en ") + et(L[b])]];
+      if (p === "v") return dx ? [[["On garde " + et(L[b]), CO.no], [", pas " + et(L[1 - b])]], ["les plus petits numéros gagnent, dès le premier : " + L[b][0] + " < " + L[1 - b][0], "au premier numéro : " + L[b][0] + " < " + L[1 - b][0]]] : [[["On garde " + L[b][0], CO.no], [", pas " + L[1 - b][0]]], ["la branche doit avoir le plus petit numéro"]];
+      return [m.nom(b), dx ? ["ordre alphabétique : éthyl avant méthyl"] : ["un groupe méthyle sur le carbone 3 d'une chaîne de 6", "groupe méthyle sur le carbone 3, chaîne de 6"]]; }
+    function titreLibre(m){ var p = st.ph, L = m.loc, ok = st.s === m.bon, P = st.pick, dx = m.B.length > 1;
+      if (p === "q") return ["Comment la nommer ?", [fb(m.n) + " : commence par la chaîne la plus longue", fb(m.n) + " : trouve la plus longue chaîne"]];
+      if (p === "c"){ if (P && P.length < 2) return ["Un bout de la chaîne", ["clique maintenant l'autre bout"]]; var l = P ? m.chemin(P[0], P[1]).length : m.L; return l < m.L ? [[["Chaîne de " + l + " carbone" + (l > 1 ? "s" : ""), CO.dr]], ["il existe plus long : clique deux autres carbones", "il existe plus long : cherche encore"]] : [[["La plus longue : " + l + " carbones", CO.ch]], [l + " C : le nom finit par « " + C5.CHAIN[l] + " »"]]; }
+      if (p === "n") return ok ? [[[(dx ? "Branches en " : "Branche en ") + et(L[st.s]), CO.no]], ["dans l'autre sens : " + et(L[1 - st.s]) + " ; ce sens est le bon", "l'autre sens : " + et(L[1 - st.s]) + " ; celui-ci gagne"]] : [[[(dx ? "Branches en " : "Branche en ") + et(L[st.s]), D.RED]], ["dans l'autre sens : " + et(L[1 - st.s]) + ", plus petit ; inverse", "l'autre sens donne " + et(L[1 - st.s]) + ", plus petit"]];
+      return ok ? [m.nom(st.s), [(dx ? m.B.length + " branches" : "une branche") + " sur une chaîne de " + m.L + " carbones"]] : [[["Mauvais sens de numérotation", D.RED]], ["en " + et(L[st.s]) + " ; l'autre sens donne " + et(L[1 - st.s]) + ", plus petit", "l'autre sens donne " + et(L[1 - st.s]) + ", plus petit"]]; }
+    /* ---- gestes ---- */
+    function carb(p){ var h = -1, bd = 1e9; (G.pr || []).forEach(function(q, i){ if (i >= m0().n) return; var d = Math.hypot(p.x - q.x, p.y - q.y); if (d < q.r + 9 && d < bd){ bd = d; h = i; } }); return h; }
+    function rang(p){ return G.rg ? (D.inBox(G.rg[0], p) ? 0 : D.inBox(G.rg[1], p) ? 1 : -1) : -1; }
+    function bout(h){ var P = m0().P; return h === P[0] ? 0 : h === P[P.length - 1] ? 1 : -1; }
+    c.pointer(function(type, q){ var p = V.pt(q), h; if (type === "move"){ h = carb(p); c.cv.style.cursor = rang(p) >= 0 || h >= 0 && (st.ph === "q" || st.ph === "c" || bout(h) >= 0) ? "pointer" : p.y > 90 && p.y < G.y1 ? "grab" : "default"; return; }
+      if (type === "down"){ if (p.y < 90 || rang(p) < 0 && p.y > G.y1) return; stop(); st.tap = {p:p, o:p, mv:0}; }
+      else if (type === "drag" && st.tap){ st.tap.mv = Math.max(st.tap.mv, Math.hypot(p.x - st.tap.o.x, p.y - st.tap.o.y)); if (st.tap.mv > 5 && st.tap.o.y < G.y1){ st.libre = 1; st.a += (p.x - st.tap.p.x) * 0.011; st.b = D.clamp(st.b + (p.y - st.tap.p.y) * 0.011, -1.5, 1.5); } st.tap.p = p; }
+      else if (type === "up" && st.tap){ if (st.tap.mv <= 5){ h = rang(p); if (h >= 0) sens(h); else if ((h = carb(p)) >= 0){ if (st.ph === "q" || st.ph === "c"){ var P = st.ph === "c" && st.pick && st.pick.length === 1 && st.pick[0] !== h ? [st.pick[0], h] : [h]; if (st.ph === "q") pas(1); st.pick = P; st.u = 0; if (P.length > 1){ var z = m0().chemin(P[0], P[1]), w = m0().P; if (z.join() === w.join() || z.slice().reverse().join() === w.join()) st.pick = null; } } else if (bout(h) >= 0) sens(bout(h)); } } st.tap = null; } k.redraw(); });
+    function sens(h){ if (st.ph !== "n" && st.ph !== "f") pas(2); st.s = h; st.u = 0; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, m = m0(), p = st.ph, u = st.u, y0 = 90, y1 = 386, i, h = on ? titre() : titreLibre(m), L = m.L, ok = st.s === m.bon; G.y1 = y1;
+      D.head(ctx, W, h[0], h[1], null, 1);
+      /* ---- la molécule ---- */
+      D.card(ctx, 10, y0, W - 20, y1 - y0); var R0 = 0, Pm = m.M.P, col = {}, bc = {}, lab = {}, al = [], num = p === "n" || p === "v" || p === "f", ch = num || p === "c", lit = [], cc = CO.ch, nl = 0;
+      Pm.forEach(function(q){ R0 = Math.max(R0, Math.hypot(q[0], q[2]) + 0.35); }); var h3 = y1 - y0 - 74, sc = Math.min(54, (W - 56) / 2 / R0, h3 / 2 / Math.max(A3.taille(Pm, {a:m.vue[0], b:m.vue[1]}, 0.3)[1], A3.taille(Pm, {a:st.a, b:st.b}, 0.3)[1])), VV = {a:st.a, b:st.b, sc:sc, cx:W / 2, cy:y0 + 16 + h3 / 2 + 8};
+      if (p === "d"){ lit = m.droit; cc = CO.dr; } else if (p === "c" && st.pick){ lit = st.pick.length > 1 ? m.chemin(st.pick[0], st.pick[1]) : st.pick; if (lit.length < L) cc = CO.dr; } else if (ch) lit = m.P;
+      nl = num ? L : Math.min(lit.length, Math.floor(u / 0.1) + 1); if (p === "q") nl = 0;
+      for (i = 0; i < nl; i++){ col[lit[i]] = cc; if (i) bc[lit[i - 1] + "," + lit[i]] = cc === CO.ch ? "#3fa585" : "#9474de"; }
+      var bi = num || p === "c" && !st.pick && u > L * 0.1 + 0.3; if (bi) m.B.forEach(function(b){ b.a.forEach(function(x){ col[x] = b.c; }); });
+      var nn = p === "n" ? Math.min(L, Math.floor(u / 0.1) + 1) : num ? L : 0; for (i = 0; i < nn; i++) lab[st.s ? m.P[L - 1 - i] : m.P[i]] = String(i + 1);
+      for (i = 0; i < Pm.length; i++) al.push(i < m.n ? 1 : p === "q" ? 1 : 0.42);
+      ctx.save(); ctx.beginPath(); ctx.rect(11, y0 + 1, W - 22, y1 - y0 - 2); ctx.clip(); A3.ombre(ctx, W / 2, y1 - 40, Math.min(W * 0.42, sc * R0)); var pr = G.pr = A3.draw(ctx, VV, m.M, {al:al, col:col, bc:bc, lab:lab, rc:p === "q" ? 0.4 : 0.47}); ctx.restore();
+      if (bi){ var occ = []; m.B.forEach(function(b){ var q = pr[b.a[b.a.length - 1]], z = pr[m.P[b.i]], dx = q.x - z.x, dy = q.y - z.y, l = Math.hypot(dx, dy) || 1, w = D.tagW(ctx, b.t, 14) / 2, X, Y, best = null; for (var g = 0; g < 14; g++){ var an = Math.atan2(dy, dx) + g * Math.PI / 7; X = q.x + Math.cos(an) * (q.r + 7 + w); Y = q.y + Math.sin(an) * (q.r + 17); var pn = 0.35 * Math.min(g, 14 - g) + (X - w < 16 || X + w > W - 16 || Y < y0 + 14 || Y > y1 - 40 ? 40 : 0); pr.forEach(function(v, vi){ var e = v.r + 1 - Math.hypot(Math.max(0, Math.abs(X - v.x) - w), Math.max(0, Math.abs(Y - v.y) - 12)); if (e > 0) pn += e * (vi < m.n ? 2 : 0.5); }); occ.forEach(function(o){ if (Math.abs(o[0] - X) < o[2] + w + 4 && Math.abs(o[1] - Y) < 27) pn += 60; }); if (g === b.g) pn -= 5; if (!best || pn < best[0]) best = [pn, X, Y, g]; } b.g = best[3]; occ.push([best[1], best[2], w]); D.tag(ctx, b.t, best[1], best[2], {s:14, c:b.c}); }); }
+      if (nl && !num) D.tag(ctx, nl + " carbone" + (nl > 1 ? "s" : ""), W / 2, y1 - 20, {s:15, c:cc}); else if (num) D.T(ctx, on ? "chaîne de " + L + " C : " + C5.CHAIN[L] : mob ? "clique un bout pour changer de sens" : "clique un bout de la chaîne pour numéroter à partir de là", W / 2, y1 - 20, {s:14, w:700, c:on ? CO.ch : D.MUT}); else D.T(ctx, mob ? "fais-la glisser pour la tourner" : "fais glisser la molécule pour la tourner", W / 2, y1 - 20, {s:14, w:700, c:D.MUT});
+      if (!on && (p === "n" || p === "f")){ var qb = pr[st.s ? m.P[0] : m.P[L - 1]]; D.appel(ctx, qb.x, qb.y, qb.r + 3, D.BLUE, st.T); }
+      /* ---- les deux sens de numérotation ---- */
+      var y2 = y1 + 8, y3 = VH - 10; D.card(ctx, 10, y2, W - 20, y3 - y2); D.fit(ctx, ["numéro des carbones qui portent une branche", "numéros des branches, dans les deux sens"], 24, y2 + 19, W - 48, {s:13.5, w:800, a:"left"}); G.rg = [];
+      var xg = mob ? 62 : 84, da = D.pick(ctx, ["2, 2 et 4"], 16, 800, 999), wR = D.tw(ctx, da, 16, 800) + 34, pa = Math.min(46, (W - 24 - wR - xg) / (L - 0.4)), rc = Math.min(13, pa * 0.42);
+      [0, 1].forEach(function(s){ var y = y2 + 55 + s * 44, vu = num && (s === st.s || !st.seul && (p !== "n" || on || true)), n1 = vu ? (s === st.s && p === "n" ? nn : L) : 0, fini = n1 === L, jug = p === "v" || p === "f" || !on && num, bon = s === m.bon, cl = !jug ? D.INK : bon ? D.GREEN : D.RED; G.rg[s] = [16, y - 24, W - 16, y + 17];
+        if (num && s === st.s) D.raw(ctx, function(){ D.rr(ctx, 16, y - 24, W - 32, 41, 9); ctx.fillStyle = dk ? "rgba(90,150,230,.13)" : "rgba(26,95,168,.07)"; ctx.fill(); });
+        var xa = 26, xb = xg - 26; D.arrow(ctx, s ? xb : xa, y, s ? xa : xb, y, vu ? D.INK : D.rgba("#8a97aa", 0.6), 2.4, 9);
+        D.line(ctx, [[xg, y], [xg + (L - 1) * pa, y]], ch ? "#7db9a5" : "#c3ccd7", 3.4);
+        for (i = 0; i < L; i++){ var x = xg + i * pa, no = s ? L - i : i + 1, bb = m.B.filter(function(b){ return b.i === i; }), mt = no <= n1; if (bi) bb.forEach(function(b, q){ var d = bb.length > 1 ? (q ? 6 : -6) : 0; D.line(ctx, [[x, y], [x + d, y - rc - 7]], b.c, 3); D.disc(ctx, x + d, y - rc - 7, 3.6, b.c); });
+          var cb = bi && bb.length ? bb[0].c : ch ? CO.ch : "#8a97aa"; D.raw(ctx, function(){ D.disc(ctx, x, y, rc, bi && bb.length ? D.nt(ctx, cb) : dk ? D.N.card : "#ffffff"); }); ctx.strokeStyle = cb; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rc, 0, 6.2832); ctx.stroke(); if (mt) (function(){ var f = function(){ D.T(ctx, String(no), x, y + 0.5, {s:Math.min(15, rc * 1.25), w:800, c:bi && bb.length ? (dk ? "#13233a" : "#ffffff") : D.nt(ctx, D.INK)}); }; D.raw(ctx, f); })(); }
+        if (fini) D.T(ctx, et(m.loc[s]), W - 24 - (jug ? 22 : 0), y, {s:16, w:800, c:cl, a:"right"}); else D.T(ctx, "?", W - 24, y, {s:16, w:800, c:D.MUT, a:"right"});
+        if (fini && jug){ var xk = W - 32; if (bon) D.line(ctx, [[xk - 6, y], [xk - 1.5, y + 5], [xk + 7, y - 6]], D.GREEN, 3); else { D.line(ctx, [[xk - 5, y - 5], [xk + 5, y + 5]], D.RED, 3); D.line(ctx, [[xk - 5, y + 5], [xk + 5, y - 5]], D.RED, 3); } } });
+      /* ---- le nom, morceau par morceau ---- */
+      var yn = y2 + 170; D.raw(ctx, function(){ D.line(ctx, [[24, y2 + 128], [W - 24, y2 + 128]], dk ? "rgba(130,160,210,.18)" : "rgba(19,35,58,.10)", 1); }); 
+      var ec = p === "f" ? 2 : num ? 1 : bi ? 0 : -1, N = m.nom(st.s), Z = [], np = 0, faux = !on && p === "f" && !ok, lg = p === "c" && st.pick && st.pick.length > 1 && lit.length === L; if (lg) ec = 0; D.T(ctx, faux ? "le nom : à corriger, inverse le sens" : "le nom", 24, y2 + 144, {s:13.5, w:800, a:"left", c:faux ? D.RED : D.INK}); N.forEach(function(q){ if (ec < 0) return; if (q[3] > ec){ if (q[3] === 2 && ec === 1) Z.push([q[2], "#8a97aa", 1]); return; } var a = 1; if (p === "f" && q[3] === 2){ a = D.clamp((u - 0.15 - 0.5 * np++) / 0.35, 0, 1); if (a <= 0){ Z.push([q[2], "#8a97aa", 1]); return; } } Z.push([q[0], faux && q[3] === 2 ? D.RED : q[1], a]); });
+      if (!Z.length) D.T(ctx, "?", W / 2, yn, {s:26, w:800, c:"#8a97aa"}); else { if (ec === 0) Z.unshift(["… ", "#8a97aa", 1]); var sn = mob ? 27 : 32, full = D.segW(ctx, N, sn); while (sn > 15 && full > W - 48){ sn -= 0.5; full = D.segW(ctx, N, sn); } var x0 = W / 2 - D.segW(ctx, Z, sn) / 2; Z.forEach(function(q){ x0 += D.T(ctx, q[0], x0, yn - 16 * (1 - D.ease(q[2])), {s:sn, w:800, a:"left", c:q[1]}); }); }
+      V.end();
+      var sj = !on || p === "v" || p === "f", rm = {}; m.B.forEach(function(b){ rm[b.t] = (rm[b.t] || 0) + 1; }); var rt = ["éthyl", "méthyl"].filter(function(t){ return rm[t]; }).map(function(t){ return (rm[t] > 1 ? rm[t] + " × " : "") + t; }).join(", "), cm = bi || lg || !on && p === "c" && !st.pick;
+      ro.set(0, cm ? C5.CHAIN[L] + " (" + L + " C)" : "?"); ro.set(1, bi ? rt : "?"); ro.set(2, num && nn === L ? m.loc[st.s].join(", ") : "?"); ro.set(3, num && !st.seul && (nn === L || !on) ? m.loc[1 - st.s].join(", ") : "?"); ro.set(4, p === "f" && u > 0.5 ? (ok ? m.txt(st.s) : "à corriger") : "?");
+      if (on || p === "q") nt("Méthode : la chaîne la plus longue, les numéros les plus petits, puis le nom. Boules grises : carbones ; blanches : hydrogènes. Une liaison simple C–C peut tourner : c'est l'enchaînement qui compte, pas la forme du dessin.");
+      else if (p === "c") nt(st.pick && st.pick.length > 1 && m.chemin(st.pick[0], st.pick[1]).length === L ? "Chaîne de " + L + " carbones : aucune autre n'est plus longue. Le nom finit par « " + C5.CHAIN[L] + " ». Une autre chaîne de même longueur donne ici le même nom." : st.pick ? "Clique deux carbones : le chemin qui les relie s'allume. Cherche celui qui compte le plus de carbones, même s'il fait un coude." : "La chaîne principale compte " + L + " carbones : le nom finit par « " + C5.CHAIN[L] + " ». " + (m.coude ? "La ligne droite du dessin n'en a que " + m.g.L + " : piège classique. " : "") + "Clique deux carbones pour essayer un autre chemin.", st.pick && st.pick.length < 2 ? "" : st.pick && m.chemin(st.pick[0], st.pick[1]).length < L ? "warn" : "ok");
+      else if (p === "n") nt(ok ? "Dans ce sens : " + m.loc[st.s].join(", ") + ". Dans l'autre : " + m.loc[1 - st.s].join(", ") + ". On compare numéro par numéro ; au premier écart, le plus petit gagne : ce sens est le bon." : "Dans ce sens : " + m.loc[st.s].join(", ") + ". L'autre donne " + m.loc[1 - st.s].join(", ") + ", plus petit au premier écart : inverse le sens.", ok ? "ok" : "warn");
+      else nt(ok ? "<b>" + m.txt(st.s) + "</b> : " + (m.B.some(function(b){ return b.t !== m.B[0].t; }) ? "éthyl avant méthyl, par ordre alphabétique. " : m.B.length > 1 ? "le préfixe " + ["", "", "di", "tri"][m.B.length] + " dit combien il y a de groupes méthyle ; chaque numéro est écrit, même s'il se répète. " : "") + "Un tiret entre un numéro et un mot, une virgule entre deux numéros." : "Ce nom désigne la même molécule, mais il ne respecte pas la règle : l'autre sens donne des numéros plus petits (" + m.loc[1 - st.s].join(", ") + "). Inverse le sens.", ok ? "ok" : "warn");
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else { st.u += dt; if (!st.libre){ st.a += (m0().vue[0] + 0.22 * Math.sin(st.T * 0.7) - st.a) * Math.min(1, dt * 2); st.b += (m0().vue[1] - st.b) * Math.min(1, dt * 2); } } render(); }).play();
   }
 });
+})();
+/* </v8 c5-c10-nomenclature> */
 
 SFA.sim({
   id: "c5-c10-combustion", ch: "c10", tag: "Expérience virtuelle",

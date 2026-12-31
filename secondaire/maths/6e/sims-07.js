@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 7 : statistique à deux variables */
 function reg(x,y){
   var n=x.length, mx=0,my=0,i; for(i=0;i<n;i++){mx+=x[i];my+=y[i];} mx/=n; my/=n;
@@ -105,48 +236,100 @@ SFA.sim({
   }
 });
 
+/* <v8 m6-c07-anscombe> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : les onze points glissent d'un nuage à l'autre ; à chaque instant du trajet, le nuage est recalé pour garder la même moyenne, la même droite et le même r : l'aiguille et la droite ne bougent pas. Puis on déplace un seul point, et tout bouge */
+var X0 = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5];
+/* données de F. J. Anscombe (1973) ; dans le quatrième nuage, les points sont rangés pour que les trajets se croisent peu */
+var NU = [null, {y: [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]}, {y: [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]}, {y: [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73]}, {x: [8, 8, 8, 8, 8, 19, 8, 8, 8, 8, 8], y: [7.91, 6.89, 8.84, 7.04, 7.71, 12.5, 5.76, 5.25, 8.47, 6.58, 5.56]}];
+var CL = [null, 1, 2, 3, 4].map(function(i){ return i ? NU[i].y.map(function(y, j){ return [(NU[i].x || X0)[j], y]; }) : null; });
+function stat(P){ var n = P.length, mx = 0, my = 0, a = 0, b = 0, d = 0; P.forEach(function(p){ mx += p[0] / n; my += p[1] / n; }); P.forEach(function(p){ var u = p[0] - mx, v = p[1] - my; a += u * u; b += u * v; d += v * v; }); var ok = a > 1e-9, m = ok ? b / a : 0; return {mx: mx, my: my, sxx: a, a: m, b: my - m * mx, S: Math.max(0, d - m * b), ok: ok, r: ok && d > 1e-9 ? b / Math.sqrt(a * d) : null}; }
+var ST0 = CL.map(function(P){ return P && stat(P); });
+/* nuage intermédiaire entre P et Q : chaque point a son propre départ, puis on recale l'ensemble (moyennes, dispersion des x, pente, somme des carrés) sur les résumés interpolés */
+function entre(P, Q, u){ var e = D.ease(u), A = stat(P), B = stat(Q), M = P.map(function(p, i){ var v = D.ease(D.clamp(u * 1.4 - 0.4 * (((i * 7) % 11) / 10), 0, 1)); return [D.lerp(p[0], Q[i][0], v), D.lerp(p[1], Q[i][1], v)]; }); if (u <= 0) return P; if (u >= 1) return Q; if (!A.ok || !B.ok) return M;
+  var m = stat(M), mx = D.lerp(A.mx, B.mx, e), my = D.lerp(A.my, B.my, e), kx = Math.sqrt(D.lerp(A.sxx, B.sxx, e) / m.sxx), pa = D.lerp(A.a, B.a, e), ky = m.S > 1e-6 ? Math.sqrt(D.lerp(A.S, B.S, e) / m.S) : 0; return M.map(function(p){ var x = mx + kx * (p[0] - m.mx); return [x, my + pa * (x - mx) + ky * (p[1] - m.a * p[0] - m.b)]; }); }
 SFA.sim({
-  id:"m6-c07-anscombe", ch:"c07", tag:"Quatuor d'Anscombe",
-  titre:"Mêmes statistiques, quatre nuages très différents",
-  resume:"Quatre jeux de données ont la même droite et le même r. Regarde-les avant de te fier au chiffre.",
-  but:"Passe d'un jeu de données à l'autre, ou affiche les quatre côte à côte. Les moyennes, la droite de régression et r sont presque identiques, mais les nuages n'ont rien à voir.",
-  aRetenir:"Un coefficient r ne remplace jamais le graphique. Ici les quatre jeux ont r ≈ 0,816 et la droite y ≈ 0,5x + 3. Pourtant : (I) lien linéaire correct ; (II) courbe, la droite est inadaptée ; (III) alignement parfait gâché par un point aberrant ; (IV) un seul point éloigné crée toute la corrélation. Toujours dessiner le nuage.",
-  piege:"Un r élevé ne prouve pas que la relation est linéaire, ni que la droite est un bon modèle. Un seul point peut fabriquer ou détruire la corrélation.",
-  build:function(k,S){
-    var c=M6.canvas(k,.8,350), P=S.draw.palette;
-    var X123=[10,8,13,9,11,14,6,4,12,7,5];
-    var D={
-      I:{x:X123,y:[8.04,6.95,7.58,8.81,8.33,9.96,7.24,4.26,10.84,4.82,5.68],t:"Jeu I : nuage presque linéaire"},
-      II:{x:X123,y:[9.14,8.14,8.74,8.77,9.26,8.10,6.13,3.10,9.13,7.26,4.74],t:"Jeu II : relation en courbe"},
-      III:{x:X123,y:[7.46,6.77,12.74,7.11,7.81,8.84,6.08,5.39,8.15,6.42,5.73],t:"Jeu III : un point aberrant"},
-      IV:{x:[8,8,8,8,8,8,8,19,8,8,8],y:[6.58,5.76,7.71,8.84,8.47,7.04,5.25,12.5,5.56,7.91,6.89],t:"Jeu IV : tout dépend d'un seul point"}
-    };
-    var sel=k.seg("Jeu de données",[["I","I"],["II","II"],["III","III"],["IV","IV"]],"I");
-    var all=k.toggle("Voir les quatre jeux côte à côte",false);
-    var res=k.toggle("Montrer les écarts à la droite",false);
-    var ro=k.readouts(["x̄ ; ȳ","Droite y = ax + b","r","Σ des carrés des écarts"]);
-    function panel(sub,d,big,key){
-      var R=reg(d.x,d.y), ax=S.draw.axes(sub,{x0:2,x1:20,y0:2,y1:14,xl:big?"x":"",yl:big?"y":"",stepX:big?2:4,stepY:big?2:4,l:big?46:32,b:big?34:24,t:big?16:10,r:12});
-      S.draw.fn(sub,ax,function(x){return R.a*x+R.b;},P.red,big?2.8:2.2);
-      var S2=0; d.x.forEach(function(x,i){ var e=d.y[i]-(R.a*x+R.b); S2+=e*e; if(res.value) S.draw.line(sub,ax.X(x),ax.Y(d.y[i]),ax.X(x),ax.Y(R.a*x+R.b),P.amber,1.6); });
-      var out=(key==="III"||key==="IV");
-      d.x.forEach(function(x,i){ var o=(key==="III"&&d.y[i]>12)||(key==="IV"&&x>15); S.draw.dot(sub,ax.X(x),ax.Y(d.y[i]),o?(big?7.5:5.5):(big?6:4),o?P.violet:P.mat); });
-      return {R:R,S2:S2,ax:ax};
+  id: "m6-c07-anscombe", ch: "c07", tag: "Quatuor d'Anscombe",
+  titre: "Même droite, même r, quatre nuages très différents",
+  resume: "Onze points glissent d'un nuage à l'autre : la droite de régression et r ≈ 0,82 ne bougent pas. Regarde le nuage avant de te fier au chiffre.",
+  but: "Clique un des quatre petits nuages : les points se déplacent, la droite, le point moyen et l'aiguille de r restent en place. Puis attrape un point et fais-le glisser : cette fois, tout bouge.",
+  aRetenir: "Un coefficient r ne remplace jamais le graphique. Les quatre nuages ont r ≈ 0,82 et la même droite y ≈ 0,5x + 3. Pourtant : (1) ajustement affine correct ; (2) courbe, la droite est inadaptée ; (3) dix points alignés et un point isolé qui tire la droite ; (4) un seul point éloigné crée toute la corrélation. Trace toujours le nuage.",
+  piege: "Un r proche de 1 ne prouve pas que la relation est affine, ni que la droite est un bon modèle. Un seul point peut fabriquer ou cacher la corrélation.",
+  build: function(k, S){
+    var VH = 610, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 28, OK3 = 8.5;
+    var st = {P: CL[1], from: CL[1], to: CL[1], u: 1, cur: 1, mod: false, vu: 4, T: 0, wake: 5, drag: -1, last: -1};
+    var sg = k.seg("Nuage de points", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], "1", function(v){ stop(); va(+v); });
+    var tg = k.toggle("Montrer les écarts à la droite", false, function(){ stop(); });
+    k.button("Remettre le nuage d'origine", function(){ stop(); va(st.cur); }, true);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Point moyen G", "Droite de régression", "Coefficient r", "Somme des carrés des écarts"]), nt = D.note(k);
+    function stop(){ if (demo.on){ st.vu = 4; if (st.u < 1){ st.from = st.P; st.to = CL[st.cur]; st.u = 0; } if (demo.t > 20.6){ st.P = CL[3].map(function(p){ return p.slice(); }); st.P[2][1] = D.clamp(Math.round(yD(demo.t) * 10) / 10, OK3, 12.74); st.mod = st.P[2][1] < 12.7; st.last = 2; if (!st.mod) st.P = CL[3]; st.u = 1; } } demo.stop(); }
+    function va(i){ st.ret = st.mod || st.ret && st.u < 1; st.from = st.P; st.to = CL[i]; st.u = 0; st.cur = i; st.mod = false; st.last = -1; sg.set(String(i)); }
+    function yD(t){ return D.lerp(12.74, OK3, D.ease(D.u(t, 21, 23.2))); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var K = [[5.4, 7, 1, 2], [9.7, 11.3, 2, 3], [13.8, 15.4, 3, 4], [18.6, 20.2, 4, 3]], cur = 1, P = CL[1], u = 1, i; for (i = 0; i < 4; i++) if (t >= K[i][0]){ u = D.u(t, K[i][0], K[i][1]); cur = K[i][3]; P = entre(CL[K[i][2]], CL[cur], u); } st.mod = false; st.last = -1;
+      if (t > 21){ P = CL[3].map(function(p){ return p.slice(); }); P[2][1] = yD(t); st.mod = true; st.last = 2; } st.P = P; st.u = u; st.cur = cur; st.vu = t < 7 ? 1 : t < 11.3 ? 2 : t < 15.4 ? 3 : 4; if (t < 2.7) st.vu = 0; var e = t > 7.3 && t < 9.7; if (tg.value !== e) tg.set(e); if (sg.value !== String(cur)) sg.set(String(cur)); }
+    function titre(t){ return D.titre(t, [[0, [["r ≈ 0,82", D.RED], [" : quel nuage ?"]], ["on connaît la droite et r, mais pas les points", "la droite, r, mais pas les points"]], [2.7, "Nuage 1 : la droite convient", ["les points se répartissent autour d'elle"]], [5.4, "Les points se déplacent…", ["regarde la droite et l'aiguille de r"]],
+        [7, [["Nuage 2 : une courbe, r ≈ 0,82", D.RED]], ["la droite et l'aiguille n'ont pas bougé"]], [9.7, "Encore un nuage…", ["même point moyen G, même droite, même r"]], [11.3, "Nuage 3 : un point isolé", ["les dix autres sont alignés, lui seul tire la droite", "les dix autres sont alignés"]],
+        [13.8, "Et un quatrième…", ["toujours la même droite, toujours le même r", "même droite, même r"]], [15.4, "Nuage 4 : un seul point décide", ["sans lui, tous les x valent 8 : plus de droite", "sans lui, tous les x valent 8"]], [18.4, [["Quatre nuages, un seul r ≈ 0,82", D.RED]], ["le chiffre ne remplace pas le graphique"]],
+        [20.9, "On déplace un seul point…", ["cette fois, la droite et l'aiguille bougent"]], [23.3, [["Un seul point : r ≈ 0,82 → 1,00", D.RED]], ["il cachait dix points presque alignés"]]]); }
+    /* ---- gestes : glisser un point, cliquer un petit nuage ---- */
+    function vise(p){ var a = G.a, j = -1, bd = 24; if (!a) return -1; st.P.forEach(function(q, i){ var d = Math.hypot(a.X(q[0]) - p.x, a.Y(q[1]) - p.y); if (d < bd){ bd = d; j = i; } }); return j; }
+    function vign(p){ for (var i = 1; i < 5; i++) if (G.v && D.inBox(G.v[i], p)) return i; return 0; }
+    c.pointer(function(type, q){ var p = V.pt(q), a = G.a, j, i; if (type === "move"){ c.cv.style.cursor = vise(p) >= 0 ? "grab" : vign(p) ? "pointer" : "default"; return; }
+      if (type === "down"){ j = vise(p); i = vign(p); if (j >= 0){ stop(); if (st.u < 1) st.mod = true; st.u = 1; st.P = st.P.map(function(z){ return z.slice(); }); st.drag = j; st.last = j; } else if (i){ stop(); va(i); } }
+      if (type === "drag" && st.drag >= 0){ st.P[st.drag] = [D.clamp(Math.round(a.ix(p.x) * 10) / 10, 2.5, 19.5), D.clamp(Math.round(a.iy(p.y) * 10) / 10, 2.5, 13.5)]; st.mod = true; } if (type === "up") st.drag = -1; k.redraw(); });
+    /* ---- dessin ---- */
+    function bille(ctx, x, y, r, col, al){ D.raw(ctx, function(){ var b = D.nt(ctx, col); ctx.save(); ctx.globalAlpha *= al; if (!D.dk(ctx)){ ctx.shadowColor = "rgba(15,27,45,.32)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; } ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.3, [[0, D.shade(b, 0.65)], [0.5, b], [1, D.shade(b, -0.32)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); }); }
+    /* cadran de r, de − 1 à 1, avec son aiguille */
+    function cadran(ctx, x, y, R, r){ var dk = D.dk(ctx), i; D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; } D.rr(ctx, x - R - 11, y - R - 10, 2 * R + 22, R + 40, 11); ctx.fillStyle = D.lin(ctx, 0, y - R, 0, y + 30, dk ? [[0, "#22344f"], [1, "#192740"]] : [[0, "#ffffff"], [1, "#eaeff6"]]); ctx.fill(); ctx.restore(); D.rr(ctx, x - R - 10.5, y - R - 9.5, 2 * R + 21, R + 39, 11); ctx.strokeStyle = dk ? "#4a628b" : "#c3cedc"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.lineWidth = 6; ctx.lineCap = "butt"; for (i = 0; i < 30; i++){ var v = -1 + (i + 0.5) / 15, a0 = Math.PI * (1 + i / 30), z = Math.abs(v); ctx.strokeStyle = D.rgba(D.nt(ctx, D.RED), 0.1 + 0.75 * z * z); ctx.beginPath(); ctx.arc(x, y, R - 3, a0, a0 + Math.PI / 30 + 0.012); ctx.stroke(); } });
+      for (i = 0; i <= 4; i++){ var a = Math.PI * (1 + i / 4); D.line(ctx, [[x + Math.cos(a) * (R - 7), y + Math.sin(a) * (R - 7)], [x + Math.cos(a) * (R - 12), y + Math.sin(a) * (R - 12)]], D.MUT, 1.6); } D.T(ctx, "−1", x - R + 5, y + 10, {s: 12.2, w: 700, c: D.MUT}); D.T(ctx, "1", x + R - 4, y + 10, {s: 12.2, w: 700, c: D.MUT});
+      if (r !== null){ var b = Math.PI * (1 + (r + 1) / 2); D.line(ctx, [[x, y], [x + Math.cos(b) * (R - 6), y + Math.sin(b) * (R - 6)]], D.INK, 3); } D.disc(ctx, x, y, 4.5, D.INK); D.T(ctx, r === null ? "r : aucun" : "r ≈ " + D.fx(r, 2), x, y + 19, {s: R < 50 ? 15 : 17, w: 800, c: D.RED}); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, P = st.P, s = stat(P), i, cur = st.cur, s0 = ST0[cur], mv = st.u < 1, fini = st.mod && st.drag < 0, isole = cur === 3 ? 2 : cur === 4 ? 5 : -1;
+      var rt = s.r === null ? "" : "r ≈ " + D.fx(s.r, 2), eq = s.ok ? "y = " + D.fx(s.a, 2) + "x " + (s.b < -0.004 ? "− " : "+ ") + D.fx(Math.abs(s.b), 2) : "tous les x sont égaux";
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (st.mod) D.head(ctx, W, s.r === null ? "Plus de droite, plus de r" : [["Nuage modifié : ", D.INK], [rt, D.RED]], !s.ok ? ["tous les x sont égaux : aucune droite de régression", "tous les x sont égaux"] : s.r === null ? ["tous les y sont égaux : r n'est pas défini"] : ["un point déplacé, et r " + (Math.abs(s.r - s0.r) < 0.005 ? "n'a presque pas changé" : "passe de 0,82 à " + D.fx(s.r, 2)), "r " + (Math.abs(s.r - s0.r) < 0.005 ? "n'a presque pas changé" : ": de 0,82 à " + D.fx(s.r, 2))]);
+      else if (mv && st.ret) D.head(ctx, W, "Retour au nuage " + cur, ["la droite et l'aiguille reprennent leur place"]);
+      else if (mv) D.head(ctx, W, "Les points se déplacent…", ["regarde la droite et l'aiguille de r"]);
+      else D.head(ctx, W, [["Nuage " + cur + " : ", D.INK], ["r ≈ 0,82", D.RED]], [null, ["la droite convient : points répartis autour d'elle", "la droite convient"], ["une courbe : la droite ne convient pas"], ["dix points alignés, un point isolé tire la droite", "dix points alignés, un point isolé"], ["un seul point crée toute la corrélation"]][cur]);
+      /* ---- le grand nuage ---- */
+      var y0 = 90, hA = 340, xt = [], yt = []; D.card(ctx, 10, y0, W - 20, hA); for (i = 2; i <= 20; i += 2) xt.push([i, i > 19 || mob && i % 4 ? null : String(i)]); for (i = 2; i <= 14; i += 2) yt.push([i, i > 13 ? null : String(i)]);
+      var a = G.a = D.plot(ctx, {L: 42, R: W - 26, T: y0 + 20, B: y0 + hA - 30, x0: 2, x1: 20, y0: 2, y1: 14, xt: xt, yt: yt}); D.T(ctx, "x", a.R - 2, a.B + 11, {s: 15, w: 800, c: D.INK}); D.T(ctx, "y", a.L - 13, a.T + 1, {s: 15, w: 800, c: D.INK});
+      function droite(q, z, col, w, dash){ ctx.save(); ctx.beginPath(); ctx.rect(z.L, z.T - 2, z.R - z.L, z.B - z.T + 2); ctx.clip(); D.line(ctx, [[z.L, z.Y(q.a * 2 + q.b)], [z.R, z.Y(q.a * 20 + q.b)]], col, w, dash); ctx.restore(); }
+      var Rc = mob ? 45 : 60; cadran(ctx, a.R - Rc - 14, a.B - 36, Rc, s.r);
+      if (st.mod) droite(s0, a, D.rgba(D.RED, 0.45), 2, [7, 5]); if (s.ok) droite(s, a, D.RED, 3.2);
+      if (tg.value && s.ok) P.forEach(function(p){ D.line(ctx, [[a.X(p[0]), a.Y(p[1])], [a.X(p[0]), a.Y(s.a * p[0] + s.b)]], D.ORANGE, 3); });
+      /* point moyen */
+      var gx = a.X(s.mx), gy = a.Y(s.my), gl = 9; D.raw(ctx, function(){ D.line(ctx, [[gx - gl, gy], [gx + gl, gy]], D.halo(ctx), 7); D.line(ctx, [[gx, gy - gl], [gx, gy + gl]], D.halo(ctx), 7); }); D.line(ctx, [[gx - gl, gy], [gx + gl, gy]], D.GREEN, 3.4); D.line(ctx, [[gx, gy - gl], [gx, gy + gl]], D.GREEN, 3.4);
+      var ye = a.T + 8; D.fit(ctx, [eq], a.L + 12, ye, (a.R - a.L) * 0.56, {s: mob ? 16 : 19, w: 800, a: "left", c: D.RED, halo: true}); D.T(ctx, "G (" + D.nz(s.mx, 2) + " ; " + D.fx(s.my, 2) + ")", a.L + 12, ye + (mob ? 22 : 26), {s: mob ? 14.5 : 16.5, w: 800, a: "left", c: D.GREEN, halo: true});
+      /* les onze points */
+      var r = mob ? 7.2 : 9; P.forEach(function(p, j){ var al = on ? D.u(t, 1.4 + 0.08 * j, 1.75 + 0.08 * j) : 1, e = on ? (1 - D.ease(al)) * 60 : 0; if (al <= 0) return; bille(ctx, a.X(p[0]), a.Y(p[1]) - e, r, j === st.last || !mv && j === isole ? D.ORANGE : D.BLUE, al); });
+      if (on && t < 1.5) D.T(ctx, "?", a.X(5.4), a.Y(8.6), {s: 54, w: 800, c: D.rgba("#7186a3", 0.55)});
+      if (on && t > 20.6 && t < 23.6) D.appel(ctx, a.X(P[2][0]), a.Y(P[2][1]), r + 3, D.ORANGE, t); else if (!on && st.drag < 0 && !st.mod && !mv){ var ja = isole >= 0 ? isole : 8; D.appel(ctx, a.X(P[ja][0]), a.Y(P[ja][1]), r + 2, isole >= 0 ? D.ORANGE : D.BLUE, st.T); }
+      if (st.mod && st.last >= 0 && s0){ var o = CL[cur][st.last], n = P[st.last]; ctx.save(); ctx.strokeStyle = D.ORANGE; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(a.X(o[0]), a.Y(o[1]), r, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      /* ---- les quatre petits nuages, à cliquer ---- */
+      var y1 = y0 + hA + 8, hb = VH - 10 - y1, dx = (W - 40) / 4, fin = on && t >= 18.4 && t < 20.9; D.card(ctx, 10, y1, W - 20, hb); D.fit(ctx, st.vu >= 4 ? ["quatre nuages, mêmes moyennes, même droite, même r", "quatre nuages, même droite, même r"] : st.vu ? ["les nuages déjà vus"] : ["quatre nuages à comparer"], 22, y1 + 17, W - 44, {s: 13.5, w: 800, a: "left", c: D.MUT}); G.v = [];
+      for (i = 1; i < 5; i++){ var x = 20 + (i - 1) * dx + 3, w = dx - 6, y = y1 + 32, hh = hb - 42, act = !st.mod && !mv && i === cur && st.vu >= i, vu = st.vu >= i, z; G.v[i] = [x, y, x + w, y + hh];
+        D.raw(ctx, function(){ D.rr(ctx, x, y, w, hh, 8); ctx.fillStyle = act || fin ? D.rgba(D.nt(ctx, D.RED), dk ? 0.16 : 0.07) : dk ? "rgba(130,160,210,.08)" : "rgba(19,35,58,.035)"; ctx.fill(); }); D.rr(ctx, x, y, w, hh, 8); ctx.strokeStyle = act || fin ? D.RED : D.rgba("#7186a3", 0.4); ctx.lineWidth = act || fin ? 2.2 : 1; ctx.stroke();
+        D.T(ctx, String(i), x + 13, y + 14, {s: 15, w: 800, c: act ? D.RED : D.INK}); z = {L: x + 7, R: x + w - 7, T: y + 8, B: y + hh - 25}; (function(L, R, T, B){ z.X = function(v){ return L + (v - 2) / 18 * (R - L); }; z.Y = function(v){ return B - (v - 2) / 12 * (B - T); }; })(z.L, z.R, z.T, z.B);
+        if (vu){ droite(ST0[i], z, D.RED, 2); CL[i].forEach(function(p){ D.disc(ctx, z.X(p[0]), z.Y(p[1]), mob ? 2.7 : 3.4, D.BLUE); }); D.T(ctx, "r ≈ 0,82", x + w / 2, y + hh - 13, {s: mob ? 13 : 14.5, w: 800, c: D.RED}); } else D.T(ctx, "?", x + w / 2, y + hh / 2, {s: 26, w: 800, c: D.rgba("#7186a3", 0.7)}); }
+      V.end();
+      ro.set(0, "(" + D.nz(s.mx, 2) + " ; " + D.fx(s.my, 2) + ")"); ro.set(1, s.ok ? eq : "aucune"); ro.set(2, s.r === null ? "non défini" : "≈ " + D.fx(s.r, 2)); ro.set(3, on && t < 2.7 ? "?" : s.ok ? "≈ " + D.fx(s.S, 1) : "–");
+      var src = " Données de F. J. Anscombe (1973).";
+      if (on && t < 7) nt("Onze points, une droite de régression, un coefficient r. Que devient la droite quand les points se déplacent ?" + src);
+      else if (st.mod && !s.ok) nt("Tous les points ont la même abscisse : aucune droite y = ax + b ne s'ajuste, r n'est pas défini.", "warn");
+      else if (st.mod) nt("En pointillé, la droite d'origine. " + (cur === 3 && st.last === 2 && P[2][0] === 13 && Math.abs(P[2][1] - OK3) < 0.06 ? "Le point isolé a rejoint les dix autres : r ≈ 1,00 et la pente passe de 0,50 à " + D.fx(s.a, 2) + "." : "Un seul point suffit à faire tourner la droite et à changer r. Cherche la position qui rend r le plus proche de 1, puis de 0."), "");
+      else if (mv && st.ret && !on) nt("Le nuage " + cur + " d'origine revient, avec sa droite et son r ≈ 0,82." + src);
+      else if (mv) nt("Pendant le trajet, le nuage garde la même moyenne, la même droite et le même r : une infinité de nuages donnent ces résumés." + src);
+      else nt([null, "Nuage 1 : les points sont répartis de part et d'autre de la droite, sans forme particulière. L'ajustement affine est raisonnable.", "Nuage 2 : les points suivent une courbe. Les écarts à la droite sont négatifs aux deux bouts, positifs au milieu : ce n'est pas du hasard, un ajustement affine ne convient pas.", "Nuage 3 : dix points sont presque alignés. Le point isolé relève la pente et fait baisser r.", "Nuage 4 : dix points ont la même abscisse, x = 8. Seul le point isolé (19 ; 12,5) donne une pente à la droite."][cur] + src, cur === 1 ? "ok" : "warn");
     }
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, W=c.W, H=c.H, fs=M6.fs(c,12), last;
-      if(all.value){
-        var keys=["I","II","III","IV"], pw=W/2, ph=H/2;
-        keys.forEach(function(key,i){ ctx.save(); ctx.translate((i%2)*pw,Math.floor(i/2)*ph); var sub={W:pw,H:ph,ctx:ctx,clear:c.clear}; var r=panel(sub,D[key],false,key);
-          S.draw.label(sub,D[key].t.split(":")[0],r.ax.L+6,r.ax.T+10,{size:fs,color:key===sel.value?P.red:P.ink,align:"left"}); ctx.restore(); if(key===sel.value) last=r; });
-        ctx.strokeStyle="#e3e7ed"; ctx.beginPath(); ctx.moveTo(W/2,6); ctx.lineTo(W/2,H-6); ctx.moveTo(6,H/2); ctx.lineTo(W-6,H/2); ctx.stroke();
-      } else {
-        var d=D[sel.value]; last=panel(c,d,true,sel.value); S.draw.label(c,d.t,last.ax.R-6,last.ax.T+12,{size:M6.fs(c,12.5),align:"right",color:P.ink});
-      }
-      var R=last.R; ro.set(0,S.fmt(R.mx,2)+" ; "+S.fmt(R.my,2)); ro.set(1,"y = "+S.fmt(R.a,2)+"x + "+S.fmt(R.b,2)); ro.set(2,S.fmt(R.r,3)); ro.set(3,S.fmt(last.S2,2));
-    });
+    drive(0); k.draw(function(){ st.wake = 5; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.u < 1){ st.u = Math.min(1, st.u + dt / 1.5); st.P = entre(st.from, st.to, st.u); st.wake = 5; } if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 m6-c07-anscombe> */
 
 SFA.sim({
   id:"m6-c07-variable-cachee", ch:"c07", tag:"Corrélation ≠ causalité · Niche utile",

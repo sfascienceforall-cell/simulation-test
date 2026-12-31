@@ -398,7 +398,7 @@ function Ener(x, d, e){ return x < XS ? e * D.ease((x - XA) / (XS - XA)) : d + (
 function coord(x){ return x < XS ? 0.5 * D.u(x, XA, XS) : 0.5 + 0.5 * D.u(x, XS, XB); }
 SFA.sim({
   id: "c5-c05-diagramme", ch: "c05", tag: "Graphe",
-  titre: "Diagramme énergétique : exothermique ou endothermique ?",
+  titre: "Diagramme énergétique\u00a0: exothermique ou endothermique\u00a0?",
   resume: "Les molécules se cassent et se recombinent pendant que l'énergie monte puis redescend une colline : énergie d'activation Eₐ, signe de ΔH, milieu qui se réchauffe ou se refroidit.",
   but: "Attrape la bille et fais-la passer la colline : les liaisons se rompent, puis d'autres se forment. Choisis une réaction, ou tire les deux poignées pour régler toi-même le sommet et l'arrivée. Tourne les molécules à la souris ou au doigt.",
   aRetenir: "ΔH = H(produits) − H(réactifs) : c'est l'énergie molaire de réaction mesurée à pression constante. ΔH < 0 : réaction exothermique, elle libère de l'énergie et le milieu se réchauffe. ΔH > 0 : réaction endothermique, elle en absorbe et le milieu se refroidit. Pour la réaction inverse, Eₐ(inverse) = Eₐ(directe) − ΔH.",
@@ -518,7 +518,7 @@ SFA.sim({
       var c1 = on ? t < 10 || t >= 14.6 && t < 24.4 : !fin, c2 = on && !peak;
       ro.set(0, c1 ? "?" : sg(d) + " kJ/mol"); ro.set(1, c1 ? "?" : nat.toLowerCase()); ro.set(2, c2 ? "?" : D.fx(e, 0) + " kJ/mol"); ro.set(3, c1 ? "?" : D.fx(e - d, 0) + " kJ/mol"); ro.set(4, c1 ? "?" : d < 0 ? "se réchauffe" : d > 0 ? "se refroidit" : "ne change pas");
       var ex = key === "man" ? " Réaction imaginaire : tu choisis les deux valeurs." : key === "ch4" ? " Pour 1 mol de CH₄, eau liquide." : key === "caco3" ? " Un seul motif du solide est dessiné ; les ions Ca²⁺ et O²⁻ se touchent, sans liaison dessinée." : key === "nh4" ? " Une seule paire d'ions et deux molécules d'eau sont dessinées." : key === "no" ? " Pour 2 mol de NO formées." : key === "nh3" ? " Pour 2 mol de NH₃ formées." : " Pour 1 mol de H₃O⁺, en solution aqueuse.", val = key === "man" ? "" : " ΔH : valeur de table arrondie ; Eₐ : valeur d'exemple, chemin simplifié en une étape.";
-      if (c1) nt((q <= 0.001 ? "Pousse la bille : les molécules réagissent en même temps qu'elle avance." : q < 0.5 ? (Rm.ion ? "Séparer les ions du solide coûte de l'énergie." : "Violet : liaisons qui se rompent, il faut fournir de l'énergie.") : Rm.ion ? "L'eau entoure les ions : de l'énergie est libérée." : "Orange : liaisons qui se forment, de l'énergie est libérée.") + " Thermomètre du milieu : sans échelle." + ex + val);
+      if (c1) nt((q <= 0.001 ? "Pousse la bille : les molécules réagissent en même temps qu'elle avance." : Math.abs(q - 0.5) < 0.035 ? (Rm.ion ? "Au sommet, les ions sont détachés du solide." : "Au sommet, les anciennes liaisons (violet) sont à moitié rompues et les nouvelles (orange) à moitié formées.") : q < 0.5 ? (Rm.ion ? "Séparer les ions du solide coûte de l'énergie." : "Violet : liaisons qui se rompent, il faut fournir de l'énergie.") : Rm.ion ? "L'eau entoure les ions : de l'énergie est libérée." : "Orange : liaisons qui se forment, de l'énergie est libérée.") + " Thermomètre du milieu : sans échelle." + ex + val);
       else if (d < 0) nt("Les produits sont plus bas que les réactifs : former les liaisons libère " + D.fx(-d, 0) + " kJ/mol de plus que ce qu'a coûté la montée. Réaction inverse : Eₐ = " + D.fx(e, 0) + " + " + D.fx(-d, 0) + " = " + D.fx(e - d, 0) + " kJ/mol." + ex + val);
       else if (d > 0) nt("Les produits sont plus hauts que les réactifs : la descente ne rembourse que " + D.fx(e - d, 0) + " des " + D.fx(e, 0) + " kJ/mol dépensés à la montée ; le milieu fournit les " + D.fx(d, 0) + " kJ/mol qui manquent." + ex + val);
       else nt("ΔH = 0 : la descente rend exactement ce qu'a coûté la montée, le milieu ne se réchauffe pas et ne se refroidit pas." + ex);
@@ -533,52 +533,189 @@ SFA.sim({
 })();
 /* </v8 c5-c05-diagramme> */
 
+/* <v8 c5-c05-melange> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : on verse l'eau chaude (ou on plonge un bloc de métal) dans l'eau froide d'un calorimètre ; les deux températures se rejoignent, et les deux rectangles (m·c × ΔT) montrent la même énergie */
+var CE = 4.18, MCOL = {al:"#b9c2cc", fe:"#7c7f86", cu:"#c8743a", pb:"#6f7682", x:"#8d94a0"}, RHO = {al:2.70, fe:7.87, cu:8.96, pb:11.3},
+  DE = {eau:"d'eau", al:"d'aluminium", fe:"de fer", cu:"de cuivre", pb:"de plomb"}, SEUL = {al:"aluminium", fe:"fer", cu:"cuivre", pb:"plomb"}, ART = {al:"de l'aluminium", fe:"du fer", cu:"du cuivre", pb:"du plomb"}, INC = ["fe", "pb", "al", "cu"];
+/* étapes de l'expérience (s réelles) : on soulève, on verse, on repose, fin ; et temps affiché sur le graphe */
+var P0 = 1.0, P1 = 1.8, P2 = 3.0, P3 = 4.0, TE = 8.0, TAU = 9, S0 = 12;
+function chrono(te){ return te < P0 ? 8 * te / P0 : te < P1 ? 8 + 3 * (te - P0) / (P1 - P0) : te < P2 ? 11 + 4 * (te - P1) / (P2 - P1) : 15 + 45 * D.u(te, P2, TE); }
+function avance(s){ return s <= S0 ? 0 : Math.min(1, (1 - Math.exp(-(s - S0) / TAU)) / (1 - Math.exp(-(60 - S0) / TAU))); }
+function tcol(T){ var L = [[0, "#1a62c4"], [34, "#5f62c8"], [60, "#bd4f86"], [100, "#d8321f"]], i = 0; while (i < 2 && T > L[i + 1][0]) i++; return D.mix(L[i][1], L[i + 1][1], (T - L[i][0]) / (L[i + 1][0] - L[i][0])); }
+/* polygones : partie sous l'horizontale y = v, et aire */
+function sous(P, v){ var o = []; P.forEach(function(a, i){ var b = P[(i + 1) % P.length], ia = a[1] >= v, ib = b[1] >= v; if (ia) o.push(a); if (ia !== ib){ var u = (v - a[1]) / (b[1] - a[1]); o.push([a[0] + (b[0] - a[0]) * u, v]); } }); return o; }
+function aire(P){ var s = 0; P.forEach(function(a, i){ var b = P[(i + 1) % P.length]; s += a[0] * b[1] - b[0] * a[1]; }); return Math.abs(s) / 2; }
+function boite(sx, sy, th, w, h){ var c = Math.cos(th), s = Math.sin(th); return [[0, 0], [w, 0], [w, h], [0, h]].map(function(q){ return [sx + q[0] * c + q[1] * s, sy - q[0] * s + q[1] * c]; }); }
+function trace(ctx, P){ ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); }
 SFA.sim({
   id: "c5-c05-melange", ch: "c05", tag: "Expérience virtuelle",
-  titre: "Plonger un bloc chaud dans l'eau : température d'équilibre et métal mystère",
-  resume: "Tf à partir des masses et températures ; ou retrouve c d'un métal inconnu.",
-  but: "Règle le bloc et l'eau puis plonge le bloc : les deux températures convergent vers Tf. Les énergies perdue et gagnée sont égales. En mode mystère, déduis c et identifie le métal.",
-  aRetenir: "La chaleur perdue par le corps chaud est égale à la chaleur gagnée par le corps froid : m₁c₁(T₁ − T_f) = m₂c₂(T_f − T₂) (+ C(T_f − T₂) pour le calorimètre). On isole T_f, ou c₁ si T_f est mesuré. Mélange eau–eau : moyenne pondérée par les masses.",
-  piege: "T_f n'est pas la moyenne simple de T₁ et T₂ sauf si m₁c₁ = m₂c₂. Le calorimètre est lui aussi chauffé : l'oublier fausse c₁. Modèle sans pertes vers l'extérieur ; chaleurs massiques arrondies (J/(g·K)).",
+  titre: "Eau chaude dans l'eau froide\u00a0: quelle température finale\u00a0?",
+  resume: "On verse de l'eau chaude (ou on plonge un bloc de métal) dans un calorimètre : les deux températures se rejoignent, l'énergie cédée est égale à l'énergie reçue. Retrouve aussi la capacité thermique d'un métal inconnu.",
+  but: "Regarde les deux températures se rejoindre. Change les masses, attrape les deux points du graphe pour régler les températures de départ, clique sur le bécher ou sur le bloc pour recommencer. Avec le métal inconnu, retrouve sa capacité thermique massique c.",
+  aRetenir: "Dans un calorimètre qui isole bien, l'énergie cédée par le corps chaud est égale à l'énergie reçue par le corps froid : m₁c₁(T₁ − T<sub>f</sub>) = m₂c₂(T<sub>f</sub> − T₂). On en tire T<sub>f</sub> = (m₁c₁T₁ + m₂c₂T₂) / (m₁c₁ + m₂c₂), ou c₁ si on mesure T<sub>f</sub>. Entre deux masses d'eau, c'est la moyenne des températures pondérée par les masses.",
+  piege: "T<sub>f</sub> n'est pas la moyenne simple de T₁ et T₂, sauf si m₁c₁ = m₂c₂. Le calorimètre chauffe lui aussi : il reçoit C(T<sub>f</sub> − T₂), et l'oublier fausse c₁. Modèle sans pertes vers l'extérieur ; capacités thermiques massiques arrondies, en J/(g·K).",
   build: function(k, S){
-    var pal = S.draw.palette, MAT = C5.MAT, cw = 4.18;
-    var HOT = ["cu", "fe", "al", "pb", "eau"];
-    var c = k.canvas(270);
-    var mode = k.seg("Mode", [["lib", "Libre"], ["mys", "Métal mystère"]], "lib");
-    var hot = k.select("Corps chaud", HOT.map(function(x){ return [x, MAT[x].n]; }), "cu");
-    var m1 = k.slider("Masse du corps chaud", 20, 400, 10, 100, "g"), T1 = k.slider("Température du corps chaud", 50, 100, 1, 90, "°C");
-    var m2 = k.slider("Masse d'eau", 50, 400, 10, 200, "g"), T2 = k.slider("Température de l'eau", 5, 40, 1, 20, "°C");
-    var cal = k.toggle("Calorimètre (C = 50 J/K)", false);
-    var mys = "fe", t0 = 0, verdict = "";
-    var guess = k.select("Mon métal", ["cu", "fe", "al", "pb"].map(function(x){ return [x, MAT[x].n + " (c = " + S.fmt(MAT[x].c, 3) + ")"]; }), "cu");
-    k.button("Plonger le bloc", function(){ t0 = 0; run = true; }, true);
-    k.button("Nouveau mystère", function(){ mys = ["cu", "fe", "al", "pb"][Math.floor(Math.random() * 4)]; verdict = ""; mode.set("mys"); t0 = 0; });
-    k.button("Vérifier mon métal", function(){ verdict = guess.value === mys ? "ok" : "warn"; });
-    var run = true;
-    var ro = k.readouts(["Température d'équilibre", "Chaleur perdue", "Chaleur gagnée", "c du corps chaud"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ if (run){ t0 += dt; if (t0 > 14) run = false; } k.redraw(); }); lp.play();
-    k.draw(function(){
-      var key = mode.value === "mys" ? mys : hot.value, c1 = MAT[key].c, C = cal.value ? 50 : 0;
-      var a = m1.value * c1, b = m2.value * cw + C, Tf = (a * T1.value + b * T2.value) / (a + b);
-      var tau = 3, f = 1 - Math.exp(-t0 / tau), Tb = T1.value + (Tf - T1.value) * f, Tw = T2.value + (Tf - T2.value) * f;
-      c.clear();
-      var ax = S.draw.axes(c, {x0: 0, x1: 14, y0: 0, y1: 110, xl: "temps simulé (s)", yl: "T (°C)", stepX: 2, stepY: 20, l: 46});
-      S.draw.fn(c, ax, function(t){ return T1.value + (Tf - T1.value) * (1 - Math.exp(-t / tau)); }, pal.red, 2.4);
-      S.draw.fn(c, ax, function(t){ return T2.value + (Tf - T2.value) * (1 - Math.exp(-t / tau)); }, pal.acc, 2.4);
-      S.draw.line(c, ax.X(0), ax.Y(Tf), ax.X(14), ax.Y(Tf), pal.green, 1.5, [6, 4]);
-      S.draw.text(c, "T_f = " + S.fmt(Tf, 1) + " °C", ax.X(14) - 4, ax.Y(Tf) - 10, {size: 12, color: pal.green, align: "right"});
-      S.draw.dot(c, ax.X(Math.min(t0, 14)), ax.Y(Tb), 6, pal.red); S.draw.dot(c, ax.X(Math.min(t0, 14)), ax.Y(Tw), 6, pal.acc);
-      S.draw.text(c, "corps chaud", ax.X(0.4), ax.Y(T1.value) - 12, {size: 12, color: pal.red, align: "left"}); S.draw.text(c, "eau", ax.X(0.4), ax.Y(T2.value) + 14, {size: 12, color: pal.acc, align: "left"});
-      var Qp = a * (T1.value - Tf), Qg = b * (Tf - T2.value);
-      var known = mode.value === "lib" || verdict;
-      ro.set(0, S.fmt(Tf, 1) + " °C"); ro.set(1, S.fmt(Qp, 0) + " J"); ro.set(2, S.fmt(Qg, 0) + " J");
-      ro.set(3, mode.value === "mys" && !verdict ? "à calculer" : S.fmt(c1, 3) + " J/(g·K)");
-      if (mode.value === "mys") nt.set(verdict === "ok" ? "Oui, c'est bien " + MAT[mys].n + " (c = " + String(MAT[mys].c).replace(".", ",") + "). Formule : c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f))." : verdict === "warn" ? "Pas celui-là : recalcule c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f)) avec T_f lu sur le graphe, et compare au tableau." : "Mesure T_f (ligne verte), calcule c₁ = (m₂·c_eau + C)(T_f − T₂) / (m₁(T₁ − T_f)), puis choisis le métal.", verdict === "ok" ? "ok" : "");
-      else nt.set(key === "eau" ? "Eau chaude + eau froide : T_f = (m₁T₁ + m₂T₂)/(m₁ + m₂)." : "Les énergies perdue et gagnée sont égales (modèle sans pertes).", "");
-    });
+    var MAT = C5.MAT, c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 30;
+    var st = {te:0, en:1, moy:1, T:0, ph:0, pc:0, drag:0, inc:0, vu:false, wake:9};
+    var hot = k.select("Corps chaud", [["eau", "Eau chaude (c = 4,18 J/(g·K))"]].concat(["al", "fe", "cu", "pb"].map(function(x){ return [x, "Bloc " + DE[x] + " (c = " + D.nz(MAT[x].c, 3) + " J/(g·K))"]; })).concat([["x", "Bloc d'un métal inconnu"]]), "eau", function(){ stop(); st.vu = false; st.te = 0; });
+    var m1 = k.slider("Masse du corps chaud", 20, 400, 10, 100, "g", fin), T1 = k.slider("Température du corps chaud", 50, 100, 1, 80, "°C", fin);
+    var m2 = k.slider("Masse d'eau froide", 50, 400, 10, 200, "g", fin), T2 = k.slider("Température de l'eau froide", 5, 40, 1, 20, "°C", fin);
+    var cal = k.toggle("Compter le calorimètre (C = 50 J/K)", false, fin);
+    k.button("Refaire l'expérience", function(){ stop(); st.te = 0; }, true);
+    var b1 = k.button("Montrer le calcul de c", function(){ stop(); hot.set("x"); st.te = TE; st.vu = true; }), b2 = k.button("Changer de métal inconnu", function(){ stop(); hot.set("x"); st.inc = (st.inc + 1) % INC.length; st.vu = false; st.te = 0; });
+    var demo = D.demo(k, start), ro = k.readouts(["Température finale", "c du corps chaud", "Énergie cédée", "Énergie reçue"]), nt = D.note(k);
+    function stop(){ demo.stop(); st.en = 1; st.moy = 1; st.wake = 9; }
+    function fin(){ stop(); st.te = TE; }
+    function start(){ hot.set("eau"); m1.set(100); T1.set(80); m2.set(200); T2.set(20); cal.set(false); st.vu = false; drive(0); }
+    /* ---- démo : tout se déduit de t ---- */
+    function drive(t){ var b = t >= 18.6; hot.set(b ? "cu" : "eau"); st.te = b ? D.clamp((t - 18.8) * TE / 6.6, 0, TE) : D.clamp(t - 0.4, 0, TE); st.en = b ? D.u(t, 25.4, 25.8) : D.u(t, 13.2, 13.7); st.moy = b ? 0 : Math.min(D.u(t, 8.4, 8.9), 1 - D.u(t, 13, 13.4)); }
+    function modele(){ var key = hot.value === "x" ? INC[st.inc] : hot.value, c1 = MAT[key].c, C = cal.value ? 50 : 0, a = m1.value * c1, b = m2.value * CE + C, Tf = (a * T1.value + b * T2.value) / (a + b); if (hot.value === "x") Tf = +Tf.toFixed(2);   /* métal inconnu : on calcule avec la température lue au centième */ return {key:key, x:hot.value === "x", eau:hot.value === "eau", c1:c1, C:C, a:a, b:b, Tf:Tf, Q:b * (Tf - T2.value), moy:(T1.value + T2.value) / 2}; }
+    function nm(M){ return M.eau ? "eau chaude" : "bloc"; }
+    function titre(t, M){ var f1 = function(v){ return D.fx(v, 1); };
+      return D.titre(t, [[0, "80 °C et 20 °C : ça donne quoi ?", ["100 g d'eau chaude dans 200 g d'eau froide", "100 g chaude, 200 g froide"]],
+        [1.5, "On verse l'eau chaude", ["le calorimètre l'isole de l'extérieur", "le calorimètre isole"]],
+        [3.7, "L'une baisse, l'autre monte", ["l'eau chaude cède de l'énergie à l'eau froide", "la chaude cède de l'énergie à la froide"]],
+        [8.4, [["Mélange : 40 °C, pas 50 °C", D.GREEN]], ["l'eau froide pèse deux fois plus : elle compte double", "l'eau froide, deux fois plus lourde, compte double"]],
+        [13.2, "Énergie cédée = énergie reçue", ["100 g perdent 40 °C, 200 g gagnent 20 °C : 16 720 J", "100 g : −40 °C ; 200 g : +20 °C ; 16 720 J"]],
+        [18.6, "Et avec 100 g de cuivre à 80 °C ?", ["même masse, même température de départ", "même masse, même température"]],
+        [20.6, "On plonge le bloc", ["dans 200 g d'eau à 20 °C, comme avant", "dans 200 g d'eau à 20 °C"]],
+        [25.4, [["Cuivre : 22,6 °C seulement", D.GREEN]], ["c = 0,385 J/(g·K), onze fois moins que l'eau", "c est onze fois plus petit que pour l'eau"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.a; st.wake = 9; if (!g) return;
+      var d1 = Math.hypot(p.x - g.X(0), p.y - g.Y(T1.value)), d2 = Math.hypot(p.x - g.X(0), p.y - g.Y(T2.value)), h = Math.min(d1, d2) < 24 ? (d1 < d2 ? 1 : 2) : 0, o = D.inBox(G.obj, p, 6) || D.inBox(G.cal, p);
+      if (type === "move"){ c.cv.style.cursor = h ? "ns-resize" : o ? "pointer" : "default"; return; }
+      if (type === "down"){ if (h){ fin(); st.drag = h; } else if (o){ stop(); st.te = 0; } }
+      if ((type === "down" || type === "drag") && st.drag){ var v = Math.round(g.iy(p.y)); (st.drag === 1 ? T1 : T2).set(v); render(); }
+      if (type === "up") st.drag = 0; });
+    /* ---- dessin ---- */
+    function vase(ctx, dx, dy, dw, dh, w){ var dk = D.dk(ctx); D.raw(ctx, function(){
+        ctx.save(); ctx.fillStyle = D.rad(ctx, 0, 0, 0, 1, [[0, dk ? "rgba(0,0,0,.45)" : "rgba(15,20,30,.22)"], [1, "rgba(15,20,30,0)"]]); ctx.translate(dx + dw / 2, dy + dh + 1); ctx.scale(dw * 0.58, 7); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill(); ctx.restore();
+        D.rr(ctx, dx, dy, dw, dh, 15); ctx.fillStyle = D.lin(ctx, dx, 0, dx + dw, 0, dk ? [[0, "#33415a"], [0.4, "#455672"], [1, "#263248"]] : [[0, "#c3cbd5"], [0.42, "#f1f4f7"], [1, "#b0b9c5"]]); ctx.fill(); ctx.strokeStyle = dk ? "rgba(160,190,235,.35)" : "rgba(19,35,58,.32)"; ctx.lineWidth = 1.2; ctx.stroke();
+        D.rr(ctx, dx + w - 5, dy + 3, dw - 2 * w + 10, dh - w + 2, 11); ctx.fillStyle = dk ? "#111a29" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.25)" : "rgba(91,110,134,.35)"; ctx.lineWidth = 1; ctx.stroke(); }); }
+    function verre(ctx, P, col){ ctx.save(); ctx.strokeStyle = "#7d93ad"; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(P[3][0], P[3][1]); ctx.lineTo(P[2][0], P[2][1]); ctx.lineTo(P[1][0], P[1][1]); ctx.stroke(); var f = function(a, b, u){ return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }; ctx.lineWidth = 1.4; for (var i = 1; i < 6; i++){ var g0 = f(P[3], P[0], i * 0.145), g1 = f(P[2], P[1], i * 0.145), g2 = f(g0, g1, i % 2 ? 0.16 : 0.26); ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g2[0], g2[1]); ctx.stroke(); } ctx.globalAlpha *= 0.5; var a0 = f(P[1], P[0], 0.14), a1 = f(P[2], P[3], 0.14); ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3; ctx.beginPath(); var q0 = f(a0, a1, 0.12), q1 = f(a0, a1, 0.8); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke(); ctx.restore(); }
+    function bloc(ctx, x, y, s, col, T){ var d = s * 0.26, h = 0.62 * D.clamp((T - 20) / 80, 0, 1), F = [[[x - s / 2, y], [x + s / 2, y], [x + s / 2, y + s], [x - s / 2, y + s]], [[x - s / 2, y], [x - s / 2 + d, y - d], [x + s / 2 + d, y - d], [x + s / 2, y]], [[x + s / 2, y], [x + s / 2 + d, y - d], [x + s / 2 + d, y + s - d], [x + s / 2, y + s]]], m = D.mix(col, "#e0381c", h);
+      D.raw(ctx, function(){ F.forEach(function(P, i){ trace(ctx, P); ctx.fillStyle = i === 0 ? D.lin(ctx, x - s / 2, y, x + s / 2, y + s, [[0, D.shade(m, 0.28)], [0.5, m], [1, D.shade(m, -0.2)]]) : D.shade(m, i === 1 ? 0.42 : -0.34); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.28)"; ctx.lineWidth = 0.8; ctx.stroke(); }); }); }
+    function point(ctx, x, y, r, col){ D.disc(ctx, x, y, r, col); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), mob = W < 420, M = modele(), on = demo.on, t = demo.t, te = st.te, s = chrono(te), f = avance(s), fini = te >= TE - 1e-6, Th = T1.value + (M.Tf - T1.value) * f, Tc = T2.value + (M.Tf - T2.value) * f, i, dT = (Th - Tc) / (T1.value - T2.value), dc = M.x ? 2 : 1;
+      var hc = tcol(Th), cc = tcol(Tc), ft = function(v){ return D.fx(v, dc) + " °C"; };
+      /* ---- bandeau ---- */
+      var A, sgn = D.sg(M.Tf, dc), Tr = +M.Tf.toFixed(2), Q2 = M.b * (Tr - T2.value), cx1 = Q2 / (m1.value * (T1.value - Tr)), flou = Tr - T2.value < 0.3;
+      if (on) A = titre(t, M);
+      else if (!fini) A = [0, [["chaud " + ft(Th), D.RED], ["   "], ["froid " + ft(Tc), D.BLUE]], [(M.eau ? "l'eau chaude" : "le bloc") + " cède de l'énergie à l'eau froide", "le chaud cède de l'énergie au froid"]];
+      else if (M.x && st.vu) A = flou ? [0, "Écart trop petit pour conclure", ["l'eau gagne moins de 0,3 °C : prends plus de métal", "prends plus de métal, moins d'eau"]] : [0, [["c ≈ " + D.fx(cx1, 2) + " J/(g·K) : " + ART[M.key], D.GREEN]], ["c = " + D.fx(Q2, 0) + " J / (" + m1.value + " g × " + D.fx(T1.value - Tr, 2) + " °C)", D.fx(Q2, 0) + " / (" + m1.value + " × " + D.fx(T1.value - Tr, 2) + ")"]];
+      else if (M.x) A = [0, "Température finale" + sgn + ft(M.Tf), ["énergie cédée = énergie reçue : tires-en c, puis le métal", "énergie cédée = énergie reçue : que vaut c ?"]];
+      else A = [0, [["Température finale" + sgn + ft(M.Tf), D.GREEN]], M.eau && !M.C ? ["(" + m1.value + " × " + T1.value + " + " + m2.value + " × " + T2.value + ") / " + (m1.value + m2.value) + sgn + D.fx(M.Tf, 1)] : ["m·c : " + D.nz(M.a, 1) + " J/K pour le chaud, " + D.fx(M.b, 0) + " J/K pour le froid", "m·c : " + D.nz(M.a, 1) + " contre " + D.fx(M.b, 0) + " J/K"]];
+      D.head(ctx, W, A[1], A[2], null, 1, A[3]);
+      /* ---- montage ---- */
+      var sy = 90, sh = 290, cw = W - 20, by = sy + sh - 22; D.card(ctx, 10, sy, cw, sh);
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(140,160,190,.10)" : D.lin(ctx, 0, by, 0, sy + sh, [[0, "#e3e8ee"], [1, "#f3f5f8"]]); D.rr(ctx, 11, by, cw - 2, sy + sh - by - 1, 11); ctx.fill(); ctx.fillRect(11, by, cw - 2, 10); });
+      var dw = D.clamp(cw * (mob ? 0.47 : 0.52), 146, 286), dh = 168, dx = 10 + (mob ? 13 : cw * 0.05), dy = by - dh, wl = mob ? 14 : 18, ly = dy - 13, ix = dx + wl, iw = dw - 2 * wl, iy = dy + 6, ih = dh - wl - 8, ib = iy + ih; G.cal = [dx, ly - 10, dx + dw, by];
+      var pcm = mob ? 12.5 : 14.5, cote = M.eau ? 0 : D.clamp(Math.pow(m1.value / RHO[M.key], 1 / 3) * pcm, 16, 72), ox = dx + dw * 0.42, ow = Math.max(mob ? 44 : 54, cote * 1.26 + 12);
+      var bw = mob ? 66 : 76, bh = mob ? 90 : 96, rx = mob ? W - 24 - bw - 14 : 10 + cw * 0.8 - bw / 2, lv1 = 0.72 * m1.value / Math.max(150, m1.value), V0 = lv1 * bw * bh;
+      /* volume dans le vase : l'eau froide, puis l'eau versée ou le bloc immergé */
+      var tot = m2.value + (M.eau ? m1.value : m1.value / RHO[M.key]), cap = Math.max(420, tot) / 0.84, verse = 0, B = null, sp = null, niv, zb = 0;
+      vase(ctx, dx, dy, dw, dh, wl);
+      if (M.eau){ var th0 = 0, z1 = 1.55, z0 = 0, z; for (i = 0; i < 18; i++){ z = (z0 + z1) / 2; if (aire(sous(boite(0, 0, z, bw, bh), 0)) > V0) z0 = z; else z1 = z; } th0 = Math.max(0, z0 - 0.03);
+        var u1 = D.ease(D.u(te, P0, P1)), u2 = D.u(te, P1, P2), u3 = D.ease(D.u(te, P2 + 0.12, P3)), hy = ly - 46, ry = by - bh, sx, syy, th;
+        if (te <= P1){ sx = D.lerp(rx, ox + 4, u1); syy = D.lerp(ry, hy, D.ease(Math.min(1, u1 * 1.3))); th = th0 * u1 * u1; } else if (te <= P2){ sx = ox + 4; syy = D.lerp(hy, ly - 14, u2); th = D.lerp(th0, 1.62, u2); } else { sx = D.lerp(ox + 4, rx, u3); syy = D.lerp(ly - 14, ry, u3 * u3) - 12 * Math.sin(Math.PI * u3); th = 1.62 * (1 - D.ease(Math.min(1, u3 * 1.25))); }
+        /* en vol, le bécher reste dans la carte et passe sous les étiquettes de température */
+        if (te > P0 && te < P3){ var tgl = W - 32 - D.tagW(ctx, mob ? "chaude : 88,8 °C" : "eau froide : 88,8 °C", mob ? 14 : 17), xr = sx + bw * Math.cos(th) + bh * Math.sin(th); syy = Math.max(syy, 97 + 66 * (1 - D.ease((tgl + 60 - xr) / 55)) + bw * Math.sin(th)); }
+        B = boite(sx, syy, th, bw, bh); var rem = te <= P1 ? V0 : te >= P2 ? 0 : Math.min(V0, aire(sous(B, syy + 0.5))); verse = 1 - rem / V0; sp = [sx, syy]; G.obj = [rx, ry, rx + bw, by]; }
+      else verse = D.u(te, P1 + 0.5, P1 + 0.95);
+      var vol = m2.value + (M.eau ? m1.value : m1.value / RHO[M.key]) * verse; niv = ib - ih * vol / cap;
+      ctx.save(); D.rr(ctx, ix, iy, iw, ih, 9); ctx.clip(); ctx.fillStyle = D.rgba(cc, dk ? 0.34 : 0.24); ctx.fillRect(ix, niv, iw, ib - niv);
+      /* zone chaude : elle s'étale et s'efface quand les températures se rejoignent */
+      var ey = M.eau ? D.lerp(niv + 14, (niv + ib) / 2, D.u(te, P1, P2 + 1)) : ib - 12 - cote / 2, hot0 = M.eau ? D.u(te, P1 + 0.15, P1 + 0.7) : D.u(te, P1 + 0.6, P1 + 1.1), rh = M.eau ? D.lerp(26, iw * 0.7, D.u(te, P1, P2 + 2)) : cote * 0.7 + iw * 0.3;
+      if (hot0 > 0 && dT > 0.01){ ctx.save(); ctx.beginPath(); ctx.rect(ix, niv, iw, ib - niv); ctx.clip(); ctx.fillStyle = D.rad(ctx, ox, ey, 0, rh, [[0, D.rgba(hc, 0.62 * hot0 * dT)], [1, D.rgba(hc, 0)]]); ctx.fillRect(ix, niv, iw, ib - niv); ctx.restore(); }
+      ctx.fillStyle = D.rgba(cc, 0.65); ctx.fillRect(ix, niv - 0.8, iw, 1.8);
+      /* un point = 10 g d'eau, coloré selon sa température */
+      var n2 = Math.round(m2.value / 10), n1 = M.eau ? Math.round(m1.value / 10) : 0, mxd = (niv + ib) / 2, rxd = iw / 2 - 7, ryd = Math.max(2, (ib - niv) / 2 - 7), Wd = mob ? 2.9 : 3.4;
+      for (i = 0; i < n2; i++) point(ctx, ix + iw / 2 + rxd * Math.sin(i * 2.399 + st.pc * (0.5 + (i % 4) * 0.13)), mxd + ryd * Math.sin(i * 1.71 + 0.6 + st.pc * (0.43 + (i % 5) * 0.11)), Wd, cc);
+      var fall = [];
+      for (i = 0; i < n1; i++){ var tj = P1 + 0.04 + (i + 0.5) / n1 * (P2 - P1) * 0.9, z2 = te - tj; if (z2 < 0) continue; if (z2 < 0.22){ fall.push(z2 / 0.22); continue; } var g = D.ease(D.u(z2, 0.22, 1.3)), hx = ix + iw / 2 + rxd * Math.sin(i * 2.399 + 1.1 + st.ph * (0.5 + (i % 4) * 0.13)), hy2 = mxd + ryd * Math.sin(i * 1.71 + 2.2 + st.ph * (0.43 + (i % 5) * 0.11)); point(ctx, D.lerp(ox + 5 * Math.sin(i * 3), hx, g), D.lerp(niv + 6, hy2, g), Wd, hc); }
+      /* barreau aimanté */
+      var bl = (mob ? 15 : 19) * Math.abs(Math.cos(st.T * 7)) + 4; ctx.fillStyle = "#5b6e86"; D.rr(ctx, ix + iw / 2 - bl, ib - 7, 2 * bl, 6, 3); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = "#7d93ad"; ctx.lineWidth = 1.8; D.rr(ctx, ix, iy, iw, ih, 9); ctx.stroke();
+      /* sonde */
+      var px = dx + dw * 0.82; ctx.fillStyle = D.lin(ctx, px - 3, 0, px + 3, 0, [[0, "#7d8796"], [0.5, "#dfe4ea"], [1, "#6c7682"]]); ctx.fillRect(px - 2.2, ly - 4, 4.4, ib - 22 - ly); D.disc(ctx, px, ib - 26, 3.4, "#5b6e86");
+      /* filet d'eau chaude, bloc au bout de son fil : dans l'ouverture du couvercle */
+      if (M.eau && te > P1 && te < P2 + 0.2){ var h0 = D.lerp(sp[1], niv, D.u(te, P1, P1 + 0.2)), h1 = D.lerp(sp[1], niv, D.u(te, P2, P2 + 0.2)); ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = D.rgba(tcol(T1.value), 0.8); ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(Math.min(sp[0], ox + 4) - 2, h1); ctx.quadraticCurveTo(ox, h1 + 6, ox, Math.max(h0, h1 + 1)); ctx.stroke(); ctx.restore(); fall.forEach(function(q){ point(ctx, ox, D.lerp(sp[1], niv, q), Wd, hc); }); }
+      if (!M.eau){ var w1 = D.ease(D.u(te, P0, P1)), w2 = D.ease(D.u(te, P1, P1 + 1.1)), Rx = rx + bw / 2, Ry = by - cote - 7, bx = D.lerp(Rx, ox - cote * 0.13, w1), hb = Math.max(98 + cote * 0.27, ly - 18 - cote), byy = te <= P1 ? D.lerp(Ry, hb, D.ease(Math.min(1, w1 * 1.35))) : D.lerp(hb, ib - 12 - cote, w2); zb = byy;
+        G.obj = [Rx - cote * 0.6, Ry - cote * 0.3, Rx + cote * 0.8, by]; if (te > P0){ D.raw(ctx, function(){ D.rr(ctx, Rx - 30, by - 7, 60, 7, 3); ctx.fillStyle = dk ? "#3a475a" : "#c9d1dc"; ctx.fill(); }); }
+        else D.raw(ctx, function(){ D.rr(ctx, Rx - Math.max(30, cote * 0.7), by - 7, Math.max(60, cote * 1.4), 7, 3); ctx.fillStyle = dk ? "#3a475a" : "#c9d1dc"; ctx.fill(); });
+        var ay = Math.min(byy - cote * 0.13 - 30, ly - 24); if (te <= P0) ay = byy - cote * 0.13 - 30; ay = Math.max(ay, 99);
+        D.line(ctx, [[bx + cote * 0.13, byy - cote * 0.13], [bx + cote * 0.13, ay + 5]], "#5f6b7a", 1.6); ctx.strokeStyle = "#5f6b7a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx + cote * 0.13, ay, 5, 0, 6.2832); ctx.stroke();
+        bloc(ctx, bx, byy, cote, MCOL[M.x && !st.vu ? "x" : M.key], Th);
+        /* énergie qui part vers l'eau */
+        if (hot0 > 0 && dT > 0.03 && te < TE) for (i = 0; i < 3; i++){ var v = (st.T * 0.9 + i / 3) % 1; ctx.save(); D.rr(ctx, ix, niv, iw, ib - niv, 6); ctx.clip(); ctx.strokeStyle = D.rgba(D.ORANGE, 0.75 * (1 - v) * hot0 * Math.min(1, dT * 2.5)); ctx.lineWidth = 2.2; D.rr(ctx, bx - cote / 2 - 5 - 16 * v, byy - cote * 0.26 - 5 - 16 * v, cote * 1.26 + 10 + 32 * v, cote * 1.26 + 10 + 32 * v, 7 + 8 * v); ctx.stroke(); ctx.restore(); } }
+      /* couvercle isolant, puis bouchon qui ferme l'ouverture */
+      var pl = D.ease(D.u(te, P2 + 0.1, P3 - 0.2)), xa = dx - 5, xb = dx + dw + 5;
+      D.raw(ctx, function(){ [[xa, ox - ow / 2], [ox + ow / 2, xb]].forEach(function(q){ D.rr(ctx, q[0], ly, q[1] - q[0], 15, 5); ctx.fillStyle = D.lin(ctx, 0, ly, 0, ly + 15, dk ? [[0, "#5a6b86"], [1, "#35435a"]] : [[0, "#ffffff"], [1, "#d5dce4"]]); ctx.fill(); ctx.strokeStyle = dk ? "rgba(160,190,235,.4)" : "rgba(19,35,58,.3)"; ctx.lineWidth = 1; ctx.stroke(); });
+        var bxx = D.lerp(xa - 2, ox - ow / 2 - 4, pl); D.rr(ctx, bxx, ly - 8, ow + 8, 8, 3); ctx.fillStyle = dk ? "#7b6a4e" : "#d9c3a0"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(255,235,200,.3)" : "rgba(90,70,40,.4)"; ctx.stroke(); });
+      D.raw(ctx, function(){ D.rr(ctx, px - 6, ly - 12, 12, 13, 3); ctx.fillStyle = dk ? "#8a97aa" : "#43516a"; ctx.fill(); });
+      /* bécher d'eau chaude */
+      if (M.eau){ var liq = null; if (verse < 0.995){ var l0 = Math.min(B[0][1], B[1][1]) - 2, l1 = Math.max(B[2][1], B[3][1]) + 2, lm; for (i = 0; i < 20; i++){ lm = (l0 + l1) / 2; if (aire(sous(B, lm)) > (1 - verse) * V0) l0 = lm; else l1 = lm; } liq = sous(B, l1);
+          if (liq.length > 2){ ctx.fillStyle = dk ? "rgba(17,26,41,.5)" : "rgba(255,255,255,.6)"; trace(ctx, B); ctx.fill(); ctx.save(); trace(ctx, liq); ctx.fillStyle = D.rgba(hc, dk ? 0.42 : 0.3); ctx.fill(); ctx.clip(); var gx = 0, gy = 0, ex = 0, eyy = 0; liq.forEach(function(q){ gx += q[0] / liq.length; gy += q[1] / liq.length; }); liq.forEach(function(q){ ex = Math.max(ex, Math.abs(q[0] - gx)); eyy = Math.max(eyy, Math.abs(q[1] - gy)); });
+            for (i = 0; i < n1; i++) if (te < P1 + 0.04 + (i + 0.5) / n1 * (P2 - P1) * 0.9) point(ctx, gx + (ex - 5) * Math.sin(i * 2.399 + 1.1 + st.ph * 0.7), gy + Math.max(1, eyy - 5) * Math.sin(i * 1.71 + 2.2 + st.ph * 0.6), Wd, hc); ctx.restore(); } }
+        verre(ctx, B);
+        if (te < P0) for (i = 0; i < 3; i++){ var vy = (st.T * 0.3 + i / 3) % 1, X0 = rx + bw * (0.26 + 0.24 * i), Y0 = by - bh * 0.62 - 44 * vy; ctx.save(); ctx.globalAlpha = 0.5 * Math.sin(Math.PI * vy) * D.clamp((T1.value - 45) / 35, 0, 1); ctx.strokeStyle = "#8a97aa"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(X0, Y0 + 24); ctx.bezierCurveTo(X0 + 7, Y0 + 16, X0 - 7, Y0 + 8, X0, Y0); ctx.stroke(); ctx.restore(); } }
+      /* températures : elles se rejoignent, puis ne font qu'une */
+      var tr = W - 24, fs = mob ? 14 : 17, mxw = mob ? (fini ? 200 : W - 24 - (ox + 4 + bh + 6)) : 215;
+      if (fini) D.tag(ctx, D.pick(ctx, ["équilibre : " + ft(M.Tf), ft(M.Tf)], fs, 800, mxw - 16), tr, 110, {s:fs, a:"right", c:D.GREEN});
+      else { D.tag(ctx, D.pick(ctx, [nm(M) + " : " + ft(Th), (M.eau ? "chaude" : "bloc") + " : " + ft(Th), ft(Th)], fs, 800, mxw - 16), tr, 110, {s:fs, a:"right", c:D.RED}); D.tag(ctx, D.pick(ctx, ["eau froide : " + ft(Tc), "froide : " + ft(Tc), ft(Tc)], fs, 800, mxw - 16), tr, 110 + fs + 15, {s:fs, a:"right", c:D.BLUE}); }
+      /* le calcul des deux énergies, une fois l'équilibre atteint */
+      if (fini && st.en > 0){ var d1 = T1.value - M.Tf, d2 = M.Tf - T2.value, ex = Math.abs(d1 - +d1.toFixed(1)) < 1e-9 && Math.abs(d2 - +d2.toFixed(1)) < 1e-9, nd = function(v){ return D.nz(v, v >= 1 ? 2 : v >= 0.1 ? 3 : 4); }, eg = (ex ? "= " : "≈ ") + D.fx(M.Q, 0) + " J", xl = mob ? dx + dw + 19 : dx + dw + 30, ml = W - 22 - xl, sc = mob ? 13.5 : 16, c1t = M.x ? "c" : D.nz(M.c1, 3), m2t = M.C ? "(" + m2.value + " × 4,18 + 50)" : m2.value + " × 4,18";
+        ctx.save(); ctx.globalAlpha = st.en; [["énergie cédée", [m1.value + " × " + c1t + " × " + nd(d1)], D.RED, 148], ["énergie reçue", [m2t + " × " + nd(d2), D.fx(M.b, 0) + " × " + nd(d2)], D.BLUE, 206]].forEach(function(q){ D.raw(ctx, function(){ ctx.fillStyle = D.nt(ctx, q[2]); ctx.globalAlpha *= 0.9; D.rr(ctx, xl - 9, q[3] - 9, 3.5, 47, 2); ctx.fill(); ctx.globalAlpha = st.en; }); D.T(ctx, q[0], xl, q[3], {s:mob ? 12.5 : 13.5, w:800, c:q[2], a:"left"}); D.fit(ctx, q[1], xl, q[3] + 17, ml, {s:sc, w:800, a:"left"}); D.T(ctx, eg, xl, q[3] + 34, {s:sc, w:800, a:"left"}); }); ctx.restore(); }
+      var bas = by + 11.5, xo = mob ? rx + bw / 2 - 6 : rx + bw / 2;
+      D.fit(ctx, te > P2 ? [M.eau ? "mélange : " + (m1.value + m2.value) + " g" : "eau et bloc", "calorimètre"] : ["eau froide : " + m2.value + " g"], dx + dw / 2, bas, dw, {s:13.5, w:800, c:te > P2 ? D.INK : D.BLUE});
+      D.fit(ctx, M.eau ? (te > P2 ? ["bécher vidé"] : ["eau chaude : " + m1.value + " g"]) : M.x && !st.vu ? ["métal inconnu : " + m1.value + " g", "métal : " + m1.value + " g"] : ["bloc " + DE[M.key] + " : " + m1.value + " g", SEUL[M.key] + " : " + m1.value + " g"], xo, bas, mob ? 128 : 190, {s:13.5, w:800, c:M.eau && te > P2 ? D.MUT : D.RED});
+      /* ---- graphe et rectangles d'énergie, même échelle de température ---- */
+      var gy0 = 388, gh = 222; D.card(ctx, 10, gy0, cw, gh); var gL = 52, gR = Math.round(10 + cw * (mob ? 0.55 : 0.58)), gT = gy0 + 46, gB = gy0 + gh - 26, a = G.a = D.plot(ctx, {L:gL, R:gR, T:gT, B:gB, x0:0, x1:60, y0:0, y1:100, xt:[[0, "0"], [20, "20"], [40, "40"], [60, "60"]], yt:[[0, "0"], [20, "20"], [40, "40"], [60, "60"], [80, "80"], [100, "100"]]});
+      D.fit(ctx, ["température (°C) selon le temps (s)", "T (°C) selon le temps (s)", "T (°C) selon t (s)"], 24, gy0 + 18, gR - 30, {s:13, w:800, a:"left"});
+      var Ph = [], Pc = []; for (i = 0; i <= 60; i++){ var si = Math.min(s, i); var fi = avance(si); Ph.push([a.X(si), a.Y(T1.value + (M.Tf - T1.value) * fi)]); Pc.push([a.X(si), a.Y(T2.value + (M.Tf - T2.value) * fi)]); if (i > s) break; }
+      var rL = gR + (mob ? 16 : 34), rR = W - 24, gap = 3, wt = rR - rL - gap, wh = M.x && !st.vu ? 0 : Math.max(3, wt * M.a / (M.a + M.b)), xc = rL + (M.x && !st.vu ? wt * 0.12 : wh) + gap, hi = st.en;
+      /* moyenne simple, pour comparer */
+      var ecart = Math.abs(M.moy - M.Tf); if (st.moy > 0 && fini && ecart >= 8 && !(M.x && !st.vu)){ ctx.save(); ctx.globalAlpha = st.moy; D.line(ctx, [[gL, a.Y(M.moy)], [gR, a.Y(M.moy)]], D.MUT, 1.5, [3, 4]); ctx.restore(); }
+      if (fini) D.line(ctx, [[gL, a.Y(M.Tf)], [rR, a.Y(M.Tf)]], D.GREEN, 1.6, [6, 4]);
+      D.line(ctx, Ph, D.RED, 3); D.line(ctx, Pc, D.BLUE, 3);
+      if (!fini){ D.disc(ctx, a.X(s), a.Y(Th), 5, D.RED); D.disc(ctx, a.X(s), a.Y(Tc), 5, D.BLUE); }
+      if (st.moy > 0 && fini && ecart >= 8 && !(M.x && !st.vu)){ ctx.save(); ctx.globalAlpha = st.moy; D.T(ctx, D.pick(ctx, ["moyenne simple : " + D.nz(M.moy, 1) + " °C", "moyenne : " + D.nz(M.moy, 1) + " °C"], 12.4, 700, (gR - gL) * 0.62), gR - 2, a.Y(M.moy) + (M.moy > M.Tf ? -9 : 10), {s:12.4, w:700, c:D.MUT, a:"right", halo:true}); ctx.restore(); }
+      if (fini){ var up = M.moy < M.Tf || M.Tf < 16 || ecart < 8 && M.Tf < 80; D.T(ctx, ft(M.Tf), gR - 2, a.Y(M.Tf) + (up ? -12 : 13), {s:15, w:800, c:D.GREEN, a:"right", halo:true}); }
+      if (!on && !st.drag){ D.appel(ctx, a.X(0), a.Y(T1.value), 6, D.RED, st.T); D.appel(ctx, a.X(0), a.Y(T2.value), 6, D.BLUE, st.T); }
+      D.dot(ctx, a.X(0), a.Y(T1.value), D.RED, 6); D.dot(ctx, a.X(0), a.Y(T2.value), D.BLUE, 6);
+      /* rectangles : largeur m·c, hauteur ΔT, aire = énergie */
+      D.line(ctx, [[rL, gB], [rR, gB]], D.MUT, 1.4);
+      function rect(x0, w, ya, yb, col){ ctx.fillStyle = D.rgba(col, 0.22 + 0.16 * hi); ctx.fillRect(x0, ya, w, Math.max(0, yb - ya)); ctx.strokeStyle = col; ctx.lineWidth = 1.8; if (yb - ya > 0.6) ctx.strokeRect(x0 + 0.9, ya, Math.max(1, w - 1.8), yb - ya); }
+      if (wh) rect(rL, wh, a.Y(T1.value), a.Y(Th), D.RED); else D.T(ctx, "?", rL + wt * 0.06, a.Y((T1.value + M.Tf) / 2), {s:22, w:800, c:D.RED});
+      rect(xc, rR - xc, a.Y(Tc), a.Y(T2.value), D.BLUE);
+      var qv = fini && hi > 0.5, qt = qv ? D.fx(M.Q, 0) + " J" : "?", mr = rR - rL;
+      D.fit(ctx, ["énergie cédée : " + qt, "cédée : " + qt, "− " + qt], rR, gy0 + 18, mr, {s:mob ? 12.8 : 14, w:800, c:D.RED, a:"right"}); D.fit(ctx, ["énergie reçue : " + qt, "reçue : " + qt, "+ " + qt], rR, gy0 + 35, mr, {s:mob ? 12.8 : 14, w:800, c:D.BLUE, a:"right"});
+      var la = (wh ? D.nz(M.a, 1) : "?") + (mob ? "" : " J/K"), lb = D.fx(M.b, 0) + " J/K", wa = D.tw(ctx, la, 12.4, 800), wb = D.tw(ctx, lb, 12.4, 800), xA = D.clamp(rL + (wh || wt * 0.12) / 2, rL + wa / 2 - 4, rR), xB = D.clamp((xc + rR) / 2, xA + wa / 2 + 8 + wb / 2, rR - wb / 2);
+      D.T(ctx, la, xA, gB + 11, {s:12.4, w:800, c:D.RED}); D.T(ctx, lb, xB, gB + 11, {s:12.4, w:800, c:D.BLUE});
+      V.end();
+      /* ---- cases et note ---- */
+      var cq = on && t < 18.6 && t < 8.4 || on && t >= 18.6 && t < 25.4 || !fini, eq = cq || on && t < 13.2;
+      ro.set(0, cq ? "?" : ft(M.Tf)); ro.set(1, M.x ? (st.vu && fini && !flou ? "≈ " + D.fx(cx1, 2) + " J/(g·K)" : "?") : D.nz(M.c1, 3) + " J/(g·K)"); ro.set(2, eq ? "?" : D.fx(M.Q, 0) + " J"); ro.set(3, eq ? "?" : D.fx(M.Q, 0) + " J");
+      b1.style.display = b2.style.display = M.x ? "" : "none";
+      var fond = " Un point = 10 g d'eau. Modèle sans pertes ; la durée du mélange est une valeur d'exemple.";
+      if (cq) nt("L'énergie passe du corps chaud au corps froid jusqu'à ce que les deux températures soient égales." + fond);
+      else if (M.x && !st.vu) nt("Le métal cède autant d'énergie que l'eau en reçoit : m₁·c·(T₁ − T<sub>f</sub>) = " + (M.C ? "(m₂·c<sub>eau</sub> + C)" : "m₂·c<sub>eau</sub>") + "·(T<sub>f</sub> − T₂). Isole c, puis compare : aluminium 0,90 ; fer 0,45 ; cuivre 0,385 ; plomb 0,129 J/(g·K).");
+      else if (M.x && flou) nt("L'eau s'est réchauffée de moins de 0,3 °C : une petite erreur de lecture change complètement c. Augmente la masse de métal ou diminue la masse d'eau.", "warn");
+      else if (M.x) nt("Énergie reçue par l'eau" + (M.C ? " et le calorimètre" : "") + " : " + D.fx(M.b, 0) + " × " + D.fx(Tr - T2.value, 2) + " ≈ " + D.fx(Q2, 0) + " J. Le métal la cède en perdant " + D.fx(T1.value - Tr, 2) + " °C : c ≈ " + D.fx(cx1, 2) + " J/(g·K), proche de la valeur " + DE[M.key].replace(/^d'/, "de l'").replace(/^de (?!l')/, "du ") + " (" + D.nz(M.c1, 3) + ").", "ok");
+      else if (eq) nt("La moyenne simple des deux températures donne " + D.nz(M.moy, 1) + " °C : elle ne serait juste que si m₁·c₁ = m₂·c₂." + fond);
+      else nt("Rectangles : largeur m·c, hauteur variation de température. Les deux aires sont égales : c'est l'énergie échangée, " + D.fx(M.Q, 0) + " J." + (M.C ? " Le calorimètre en reçoit une partie : " + D.fx(M.C * (M.Tf - T2.value), 0) + " J." : "") + fond, "ok");
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(), M; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (st.te < TE){ st.te = Math.min(TE, st.te + dt); st.wake = 9; }
+      M = modele(); var f = avance(chrono(st.te)); st.ph += dt * (0.5 + (T1.value + (M.Tf - T1.value) * f) / 45); st.pc += dt * (0.5 + (T2.value + (M.Tf - T2.value) * f) / 45); render(); }).play();
   }
 });
+})();
+/* </v8 c5-c05-melange> */
 
 /* canevas dont la hauteur est une fonction de la largeur (scène + graphe) */
 C5.cvF = C5.cvF || function(k, fn){

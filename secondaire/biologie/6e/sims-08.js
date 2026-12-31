@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 8 · Origine de la vie, classification et diversité */
 /*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
 window.B6S = window.B6S || (function(){
@@ -329,43 +460,140 @@ var HOM = [
   ["P. boisei", 2.0, 520, 2.3, 1.2, 1], ["H. habilis", 1.9, 610, 2.4, 1.4, 2], ["H. erectus", 1.2, 950, 1.9, 0.1, 2], ["H. naledi", 0.3, 560, 0.335, 0.236, 2],
   ["H. heidelbergensis", 0.4, 1200, 0.7, 0.3, 2], ["H. neanderthalensis", 0.08, 1500, 0.4, 0.04, 2], ["H. floresiensis", 0.06, 420, 0.1, 0.05, 2], ["H. sapiens", 0.01, 1350, 0.3, 0, 2]
 ];
+/* <v8 b6-c08-hominisation> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : on fait glisser le temps, les crânes des espèces présentes apparaissent à la même échelle, la frise se remplit en buisson */
+/* lignes de la frise ; les nombres viennent du tableau HOM du fichier ; c = nom court, k = très court, x = une phrase */
+var E = [[0, "Sahelanthropus tchadensis", "Sahelanthropus", "Sahelanthropus", "Un des plus anciens hominines connus, découvert au Tchad."], [1, "Ardipithecus ramidus", "Ardipithecus", "Ardipithecus", "Hominine d'Éthiopie, encore à l'aise dans les arbres."], [2, "Australopithecus afarensis", "A. afarensis", "afarensis", "L'espèce de Lucy : bipède, avec un petit cerveau."], [3, "Australopithecus africanus", "A. africanus", "africanus", "Australopithèque d'Afrique du Sud."],
+  [4, "Paranthropus boisei", "P. boisei", "boisei", "Mâchoires et molaires énormes, crête osseuse au sommet du crâne."], [5, "Homo habilis", "H. habilis", "habilis", "Un des premiers représentants du genre Homo."], [6, "Homo erectus", "H. erectus", "erectus", "Front fuyant, gros bourrelet au-dessus des yeux ; présent en Afrique et en Asie."], [8, "Homo heidelbergensis", "H. heidelbergensis", "heidelbergensis", "Présent en Afrique et en Europe."],
+  [9, "Homo neanderthalensis", "Néandertal", "Néandertal", "Crâne long et bas, cerveau en moyenne aussi grand que le nôtre."], [11, "Homo sapiens", "H. sapiens", "sapiens", "Notre espèce : front droit, face courte, menton."], [7, "Homo naledi", "H. naledi", "naledi", "Récente, avec un petit cerveau (Afrique du Sud)."], [10, "Homo floresiensis", "H. floresiensis", "floresiensis", "Très récente, petit cerveau (île de Florès, Indonésie)."]].map(function(z){ var h = HOM[z[0]]; return {n: z[1], c: z[2], k: z[3], x: z[4], t: h[1], v: h[2], d: h[3], f: h[4], g: h[5]}; });
+/* embranchements [âge en Ma, ligne, vers] : nombre positif = espèce, négatif = embranchement suivant */
+var NOEUD = [[7.25, 0.7, [0, -1]], [6.2, 1.6, [1, -2]], [4.3, 2.6, [2, -3]], [3.65, 3.6, [3, -4]], [2.95, 4.6, [4, -5]], [2.7, 5.6, [5, -6]], [2.2, 6.7, [6, -7]], [1.7, 8.7, [11, -8]], [1.3, 8.4, [10, -9]], [0.95, 7.7, [7, -10]], [0.6, 8.5, [8, 9]]];
+function ma(v){ return D.nz(v, 2); }
+function quand(T){ return T < 0.005 ? "aujourd'hui" : T < 0.995 ? D.fx(Math.round(T * 1000) * 1000, 0) + " ans" : D.nz(T, 1) + " Ma"; }
+function bascrane(n){ var F = FORME[n]; return -(3 - F[5] - 1.55 * F[11] - F[7] + 0.1); }
+/* crânes de profil, tournés vers la droite, dessinés en centimètres (origine : trou de l'oreille, y vers le haut) ; formes simplifiées, dimensions usuelles
+   [longueur, hauteur au-dessus de l'oreille, front (0 fuyant, 1 droit), bourrelet, chignon, hauteur de la face, avancée des mâchoires, mandibule, menton, crête, nez, dents] */
+var FORME = [[13.4, 7.0, 0.1, 1, 0.15, 6.7, 2.7, 2.9, 0, 0.15, 0.1, 1], [12.4, 7.2, 0.25, 0.4, 0.1, 6.1, 3.1, 2.6, 0, 0, 0.1, 0.95], [13.2, 7.9, 0.18, 0.45, 0.1, 7.1, 4.1, 3.3, 0, 0.3, 0.1, 1.15], [13.4, 8.4, 0.42, 0.35, 0.1, 6.9, 3.5, 3.2, 0, 0, 0.15, 1.15],
+  [14.4, 7.6, 0.02, 0.7, 0.15, 9.0, 2.2, 4.8, 0, 1, 0.1, 1.55], [14.4, 9.1, 0.48, 0.5, 0.15, 6.7, 2.6, 3.0, 0, 0, 0.35, 1.05], [18.2, 10.0, 0.3, 1.05, 0.65, 7.5, 2.3, 3.4, 0, 0, 0.5, 1], [19.6, 11.3, 0.45, 1, 0.4, 8.3, 1.8, 3.5, 0.1, 0, 0.75, 0.95],
+  [20.3, 11.2, 0.5, 0.85, 1, 8.4, 1.7, 3.4, 0.05, 0, 1, 0.95], [18.0, 12.4, 1, 0.05, 0.3, 6.9, 0.7, 3.0, 1, 0, 0.8, 0.85], [14.7, 9.2, 0.55, 0.5, 0.3, 6.4, 1.9, 2.9, 0.1, 0, 0.35, 0.85], [13.9, 8.6, 0.45, 0.55, 0.2, 6.1, 1.9, 2.8, 0, 0, 0.35, 0.9]];
+function crane(ctx, x, y, s, n, o){ o = o || {}; var F = FORME[n], hl = F[0] / 2, hi = F[1], fr = F[2], br = F[3], bu = F[4], ya = 3 - F[5], pg = F[6], md = F[7], ch = F[8], cr = F[9], nz = F[10], dt = F[11], dk = o.dk, L = D.lerp, i;
+  var os = dk ? ["#f4ead2", "#d9c9a4", "#a8946a"] : ["#fdf7e8", "#ecdfc0", "#c3ad80"], tr = dk ? "#6d5b38" : "#8b7447", nr = dk ? "#1a1410" : "#4a3a26", fx = hl - 0.9 - 0.9 * (1 - fr);
+  function voute(e){ /* contour de la boîte crânienne, rentré de e cm */ ctx[e ? "moveTo" : "lineTo"](fx - e * 0.9, 5 + e * 0.1); ctx.bezierCurveTo(L(hl * 0.66, hl - 0.1, fr) - e, L(hi * 0.8, hi * 0.88, fr) - e * 0.6, hl * 0.48, hi - e, -hl * 0.08, hi - e); ctx.bezierCurveTo(-hl * 0.62, hi - e, -hl + 0.1 + e, L(hi * 0.84, hi * 0.72, bu), -hl + e, 4.3 - bu * 0.4); }
+  function bas(){ ctx.bezierCurveTo(-hl - 0.12 - 0.25 * bu, 2.9, -hl * 0.98, 1.5, -hl * 0.78, 0.7); ctx.quadraticCurveTo(-hl * 0.5, -0.9, -hl * 0.28, -0.9); ctx.quadraticCurveTo(-hl * 0.2, -2.3 - 0.4 * (hi > 9 ? 1 : 0), -hl * 0.06, -2.3 - 0.4 * (hi > 9 ? 1 : 0)); ctx.quadraticCurveTo(hl * 0.06, -1.6, hl * 0.1, -0.7); }
+  function contour(){ ctx.beginPath(); ctx.moveTo(hl - 0.35, 2.8); ctx.quadraticCurveTo(hl + 0.05 + 0.75 * br, 3.0, hl + 0.7 * br - 0.02, 3.9); ctx.quadraticCurveTo(hl + 0.62 * br - 0.1, 4.9 + 0.15 * br, L(fx + 0.35, fx, fr), 5.05); voute(0); bas(); ctx.quadraticCurveTo(hl * 0.3, -1.6, hl * 0.44, ya + 0.6); ctx.lineTo(hl * 0.46, ya); ctx.lineTo(hl + pg - 0.25, ya); ctx.quadraticCurveTo(hl + pg + 0.12, ya + 0.5, hl + pg * 0.72 + 0.15, ya + 1.9); ctx.quadraticCurveTo(hl + pg * 0.35 - 0.4, ya + 2.4, hl + 0.1 + pg * 0.15, 0.2); ctx.lineTo(hl + 0.25 + nz * 0.85, 0.9); ctx.quadraticCurveTo(hl + 0.05 + nz * 0.35, 2.2, hl - 0.35, 2.8); ctx.closePath(); }
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, -s); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (o.trait){ ctx.strokeStyle = o.trait; ctx.lineWidth = 1.6 / s; ctx.setLineDash([5 / s, 4 / s]); contour(); ctx.stroke(); ctx.restore(); return; }
+  /* mandibule */
+  var xi = hl + pg - 0.35, yi = ya - 1.55 * dt, xb = hl + pg * 0.45 - 0.9 + ch * 0.55, yb = yi - md + 0.2; ctx.beginPath(); ctx.moveTo(hl * 0.14, -0.9); ctx.quadraticCurveTo(hl * 0.02, -2.6, hl * 0.1, yb + 2.1); ctx.quadraticCurveTo(hl * 0.14, yb + 0.75, hl * 0.36, yb + 0.55); ctx.quadraticCurveTo(hl * 0.75, yb - 0.1, xb, yb); ctx.quadraticCurveTo(xb + 0.75 + ch * 0.2, yb + 0.3 + ch * 0.35, L(xi - 0.45, xi - 0.3, ch), yi - 0.8); ctx.lineTo(xi, yi); ctx.lineTo(hl * 0.55, yi + 0.1); ctx.quadraticCurveTo(hl * 0.5, -2.4, hl * 0.46, -1.4); ctx.quadraticCurveTo(hl * 0.32, -2.2, hl * 0.14, -0.9); ctx.closePath();
+  ctx.fillStyle = D.lin(ctx, 0, ya, 0, yb, [[0, os[2]], [0.45, os[1]], [1, os[2]]]); ctx.fill(); ctx.strokeStyle = tr; ctx.lineWidth = Math.max(0.12, 0.9 / s); ctx.stroke();
+  /* crête sagittale */
+  if (cr > 0){ ctx.beginPath(); ctx.moveTo(hl * 0.42, hi * 0.88); ctx.quadraticCurveTo(hl * 0.1, hi + 1.0 * cr, -hl * 0.35, hi + 0.7 * cr); ctx.quadraticCurveTo(-hl * 0.7, hi * 0.92, -hl * 0.8, hi * 0.72); ctx.closePath(); ctx.fillStyle = os[1]; ctx.fill(); ctx.stroke(); }
+  /* crâne */
+  contour(); ctx.fillStyle = D.rad(ctx, -hl * 0.1, hi * 0.72, 0.5, F[0] * 0.98, [[0, os[0]], [0.5, os[1]], [1, os[2]]]); ctx.fill(); ctx.stroke();
+  /* cavité remplie : le volume mesuré */
+  if (o.plein > 0){ ctx.save(); ctx.beginPath(); voute(1.0); ctx.bezierCurveTo(-hl + 0.9, 2.6, -hl * 0.78, 1.6, -hl * 0.55, 1.1); ctx.quadraticCurveTo(0, 0.4, hl * 0.3, 1.5); ctx.quadraticCurveTo(hl * 0.55, 3.2, fx - 0.9, 5.1); ctx.closePath(); ctx.fillStyle = dk ? "rgba(30,22,12,.35)" : "rgba(110,84,44,.16)"; ctx.fill(); ctx.clip(); var hv = L(0.6, hi - 1, o.plein); ctx.fillStyle = D.lin(ctx, 0, hi, 0, 0, [[0, "rgba(240,160,50,.78)"], [1, "rgba(205,112,18,.82)"]]); ctx.fillRect(-hl, 0, hl * 2, hv); if (o.plein < 1){ ctx.fillStyle = "rgba(255,214,140,.9)"; ctx.fillRect(-hl, hv - 0.12, hl * 2, 0.22); } ctx.restore(); }
+  /* arcade zygomatique, pommette, orbite, nez */
+  ctx.beginPath(); ctx.ellipse(hl * 0.52, 0.25, hl * 0.26, 0.95, 0, 0, 6.2832); ctx.fillStyle = D.rgba(nr, 0.28); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(hl * 0.02, -0.05); ctx.quadraticCurveTo(hl * 0.4, 0.15, hl - 2.6, 0.55); ctx.quadraticCurveTo(hl - 2.5, 1.9, hl - 2.9, 3.6); ctx.lineTo(hl - 2.1, 3.7); ctx.quadraticCurveTo(hl - 1.7, 0.6, hl - 0.5, 0.0); ctx.quadraticCurveTo(hl - 0.3 + pg * 0.12, -1.3, hl - 1.2, -2.0 - 0.6 * (dt > 1.4 ? 1 : 0)); ctx.quadraticCurveTo(hl * 0.55, -1.5, hl * 0.02, -0.95); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, 2, 0, -2.2, [[0, os[0]], [0.6, os[1]], [1, os[2]]]); ctx.fill(); ctx.lineWidth = Math.max(0.1, 0.7 / s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hl - 0.42, 2.7); ctx.quadraticCurveTo(hl - 1.3, 3.65, hl - 2.05, 3.0); ctx.quadraticCurveTo(hl - 2.2, 1.1, hl - 1.0, 0.35); ctx.quadraticCurveTo(hl - 0.3, 0.4, hl - 0.42, 2.7); ctx.closePath(); ctx.fillStyle = nr; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(hl + 0.15 + nz * 0.75, 0.75); ctx.quadraticCurveTo(hl - 0.35 + pg * 0.1, -0.2, hl - 0.15 + pg * 0.42, ya + 2.1); ctx.lineTo(hl + pg * 0.72 + 0.1, ya + 1.9); ctx.quadraticCurveTo(hl + pg * 0.35 - 0.3, ya + 2.5, hl + 0.1 + pg * 0.15, 0.2); ctx.closePath(); ctx.fillStyle = nr; ctx.fill();
+  /* oreille, sutures, dents */
+  D.disc(ctx, -hl * 0.02, -0.55, 0.34, nr); ctx.strokeStyle = D.rgba(tr, 0.7); ctx.lineWidth = 0.7 / s; ctx.beginPath(); ctx.moveTo(hl * 0.3, hi * 0.93); ctx.quadraticCurveTo(hl * 0.12, hi * 0.62, hl * 0.34, hi * 0.36); ctx.moveTo(hl * 0.34, hi * 0.36); ctx.quadraticCurveTo(-hl * 0.05, hi * 0.52, -hl * 0.32, 1.2); ctx.stroke();
+  var nd = 8, x0 = hl * 0.5, x1 = hl + pg - 0.3, lg = (x1 - x0) / nd; ctx.lineWidth = Math.max(0.06, 0.5 / s); ctx.strokeStyle = tr; for (i = 0; i < nd; i++){ var w = lg * 0.94, xx = x0 + i * lg, h1 = (0.72 + (i === 5 ? 0.22 : 0)) * dt; [[ya + 0.05, -h1], [yi - 0.02, 0.78 * dt]].forEach(function(q){ ctx.beginPath(); ctx.rect(xx, q[0], w, q[1]); ctx.fillStyle = dk ? "#fffdf6" : "#fffefa"; ctx.fill(); ctx.stroke(); }); }
+  ctx.restore(); }
 SFA.sim({
   id: "b6-c08-hominisation", ch: "c08", tag: "Données",
-  titre: "Hominisation : volume crânien et buisson des hominidés",
-  resume: "Volume crânien en fonction de l'âge, et espèces qui coexistaient : l'évolution humaine n'est pas une file indienne.",
-  but: "Chaque point est une espèce d'hominine (valeurs moyennes arrondies, ordres de grandeur). Filtre les genres, touche un point pour lire ses données, active la droite de tendance pour le genre Homo. Le curseur de temps montre combien d'espèces coexistaient.",
-  aRetenir: "En moyenne, le volume crânien augmente quand on se rapproche du présent, surtout dans le genre Homo (environ 450 cm³ chez les australopithèques à plus de 1 300 cm³ chez Homo sapiens et Neandertal). Mais à presque toutes les époques, plusieurs espèces d'hominines coexistaient : l'évolution humaine ressemble à un buisson ramifié, pas à une file indienne.",
-  piege: "Une droite de tendance résume une tendance moyenne, pas une loi : Homo floresiensis, très récente, avait un petit cerveau ; Neandertal avait un cerveau en moyenne aussi grand que le nôtre. Et l'espèce humaine ne descend pas d'un chimpanzé actuel : humains et chimpanzés ont un ancêtre commun.",
+  titre: "Hominisation : un buisson d'espèces, pas une file",
+  resume: "Douze crânes, sept millions d'années : fais glisser le temps, vois quelles espèces vivaient ensemble et mesure leur volume crânien.",
+  but: "Fais glisser la date sur la frise : les espèces présentes à cette époque apparaissent, crânes dessinés à la même échelle, volume crânien en orange. Clique une barre, un crâne ou un point pour lire une espèce, puis passe au graphe des volumes (valeurs moyennes arrondies, ordres de grandeur).",
+  aRetenir: "En moyenne, le volume crânien augmente quand on se rapproche du présent, surtout dans le genre Homo (environ 450 cm³ chez les australopithèques, plus de 1 300 cm³ chez Homo sapiens et Néandertal). Mais plusieurs espèces ont souvent vécu à la même époque : l'évolution humaine est un buisson ramifié, pas une file indienne.",
+  piege: "Une droite de tendance résume une moyenne, pas une loi : Homo floresiensis, très récente, avait un petit cerveau ; Néandertal avait un cerveau en moyenne aussi grand que le nôtre. Et l'être humain ne descend pas du chimpanzé actuel : ils ont un ancêtre commun.",
   build: function(k, S){
-    var c = k.canvas(470), P = S.draw.palette, pick = null;
-    var fl = k.seg("Espèces affichées", [["a", "Toutes"], ["h", "Genre Homo"], ["o", "Autres"]], "a");
-    var tr = k.toggle("Droite de tendance (genre Homo)", false);
-    var tm = k.slider("Il y a… (temps)", 0, 7, 0.1, 2, "Ma");
-    var ro = k.readouts(["Espèce touchée", "Espèces qui coexistaient à cette date", "Pente de la droite (Homo)"]);
-    var note = k.note("", ""), pts = [];
-    var col = ["#8a95a3", "#b45309", "#1e3f8f"];
-    c.pointer(function(t, p){ if (t !== "down") return; var best = null, bd = 400; pts.forEach(function(q){ var d = Math.pow(q.x - p.x, 2) + Math.pow(q.y - p.y, 2); if (d < bd){ bd = d; best = q.i; } }); pick = best; k.redraw(); });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx;
-      var ax = S.draw.axes(c, {x0: 7.5, x1: -0.3, y0: 200, y1: 1700, stepX: 1, stepY: 300, t: 14, b: 214, yl: "volume crânien (cm³)", l: 54});
-      /* axes X inversés : ax.X est correct car x0 > x1 */
-      for (var tk = 0; tk <= 7; tk++){ S.draw.line(c, ax.X(tk), ax.T, ax.X(tk), ax.B, "#edf0f4", 1); S.draw.text(c, String(tk), ax.X(tk), ax.B + 12, {size: 12, color: "#5f6b7a", weight: 600}); }
-      pts = []; var hx = [], hy = [];
-      HOM.forEach(function(h, i){ var show = fl.value === "a" || (fl.value === "h" && h[5] === 2) || (fl.value === "o" && h[5] !== 2); if (h[5] === 2){ hx.push(h[1]); hy.push(h[2]); } if (!show) return; var X = ax.X(h[1]), Y = ax.Y(h[2]); pts.push({x: X, y: Y, i: i}); S.draw.dot(c, X, Y, pick === i ? 8 : 5.5, col[h[5]]); if (pick === i) S.draw.text(c, h[0], Math.min(c.W - 70, Math.max(70, X)), Y - 16, {size: 12, color: P.ink, bg: "rgba(255,255,255,.85)"}); });
-      var sl = 0;
-      if (tr.value){ var n = hx.length, mx = hx.reduce(function(a, b){ return a + b; }, 0) / n, my = hy.reduce(function(a, b){ return a + b; }, 0) / n, sxy = 0, sxx = 0; for (var i = 0; i < n; i++){ sxy += (hx[i] - mx) * (hy[i] - my); sxx += Math.pow(hx[i] - mx, 2); } sl = sxy / sxx; var b0 = my - sl * mx; S.draw.line(c, ax.X(2.3), ax.Y(b0 + sl * 2.3), ax.X(0), ax.Y(b0), P.red, 2, [6, 4]); }
-      S.draw.line(c, ax.X(tm.value), ax.T, ax.X(tm.value), ax.B, P.green, 1.6, [4, 3]);
-      /* chronologie des espèces */
-      var by = ax.B + 40, rh = 13; S.draw.text(c, "Barres : périodes d'existence (Ma)", c.W / 2, by - 8, {size: 12, color: P.grey});
-      var alive = [];
-      HOM.forEach(function(h, i){ var y = by + 4 + i * rh, x1 = ax.X(h[3]), x2 = ax.X(Math.max(h[4], 0)); ctx.fillStyle = col[h[5]]; ctx.globalAlpha = 0.85; ctx.fillRect(x1, y, Math.max(3, x2 - x1), rh - 3); ctx.globalAlpha = 1; if (tm.value <= h[3] && tm.value >= h[4]) alive.push(h[0]); });
-      S.draw.line(c, ax.X(tm.value), by, ax.X(tm.value), by + 4 + HOM.length * rh, P.green, 1.6, [4, 3]);
-      ro.set(0, pick !== null ? HOM[pick][0] + " : ≈ " + HOM[pick][2] + " cm³, ≈ " + (HOM[pick][1] < 0.05 ? "actuel" : S.fmt(HOM[pick][1], HOM[pick][1] < 1 ? 2 : 1) + " Ma") : "Touche un point");
-      ro.set(1, alive.length + (alive.length ? " : " + alive.join(", ") : "")); ro.set(2, tr.value ? S.fmt(-sl, 0) + " cm³ de plus par million d'années" : "—");
-      note.set(alive.length > 1 ? "À cette date, " + alive.length + " espèces d'hominines coexistaient : un buisson, pas une file." : alive.length === 1 ? "À cette date, une seule espèce de la liste est connue." : "Aucune espèce de la liste n'est connue à cette date.", "");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 29, X0 = 7.4;
+    var st = {T: 7, vue: "f", sel: -1, h: 0, wake: 7, drag: false, pos: [], but: -1}; for (var z = 0; z < 12; z++) st.pos.push({a: 0, f: 0});
+    var sl = k.slider("Date (millions d'années, 0 = aujourd'hui)", -7.2, 0, 0.02, -7, "Ma", function(v){ stop(); st.T = -v; st.sel = -1; });
+    var sg = k.seg("Sous les crânes", [["f", "Frise des espèces"], ["v", "Volume crânien"]], "f", function(v){ stop(); st.vue = v; });
+    var demo = D.demo(k, start), ro = k.readouts(["Espèces à cette date", "Plus petit volume crânien", "Plus grand volume crânien", "Tendance du genre Homo"]), nt = D.note(k);
+    /* droite de tendance (moindres carrés) sur les sept espèces du genre Homo */
+    var reg = (function(){ var L = E.filter(function(e){ return e.g === 2; }), n = L.length, mx = 0, my = 0, a = 0, b = 0; L.forEach(function(e){ mx += e.t / n; my += e.v / n; }); L.forEach(function(e){ a += (e.t - mx) * (e.v - my); b += (e.t - mx) * (e.t - mx); }); return {p: a / b, o: my - a / b * mx}; })();
+    var PT = D.fx(Math.round(-reg.p / 10) * 10, 0);
+    function stop(){ demo.stop(); st.but = -1; }
+    function pose(T){ st.T = T; sl.set(-T); }
+    function start(){ st.sel = -1; st.vue = "f"; sg.set("f"); st.pos.forEach(function(q){ q.a = 0; q.f = 0; }); drive(0); }
+    function la(e, T){ return T <= e.d + 1e-6 && T >= e.f - 1e-6; }
+    /* ---- démo : la date se déduit du temps t ---- */
+    function drive(t){ var P = [[0, 7], [3.9, 7], [5.2, 3.5], [7.4, 3.5], [8.8, 1.8], [12.2, 1.8], [13.6, 0.3], [17, 0.3], [17.8, 0.06], [21, 0.06], [21.7, 0], [99, 0]], i = 0; while (t >= P[i + 1][0]) i++;
+      pose(D.lerp(P[i][1], P[i + 1][1], D.ease(D.u(t, P[i][0], P[i + 1][0])))); var v = t >= 24.2 ? "v" : "f"; if (v !== st.vue){ st.vue = v; sg.set(v); } }
+    function titre(t){ return D.titre(t, [[0, "Une file qui mène à nous ?", ["12 espèces d'hominines, en 7 millions d'années", "12 espèces, 7 millions d'années"]],
+      [1.6, [["Il y a 7 Ma : ≈ 360 cm³", D.OTX]], ["volume crânien presque 4 fois plus petit que le nôtre", "presque 4 fois moins que nous"]],
+      [5.2, [["Il y a 3,5 Ma : ≈ 450 cm³", D.OTX]], ["A. afarensis marchait debout, avec un petit cerveau", "marche debout, avec un petit cerveau"]],
+      [8.8, [["Il y a 1,8 Ma : 3 espèces à la fois", D.GREEN]], ["un buisson d'espèces, pas une file"]],
+      [13.6, [["Il y a 300 000 ans : 5 espèces", D.GREEN]], ["toutes du genre Homo, de ≈ 560 à ≈ 1 500 cm³", "genre Homo, de ≈ 560 à ≈ 1 500 cm³"]],
+      [17.8, "Pas toujours plus grand", ["il y a 60 000 ans, H. floresiensis : ≈ 420 cm³", "H. floresiensis, 60 000 ans : ≈ 420 cm³"]],
+      [21.7, "Aujourd'hui : une seule espèce", ["H. sapiens, ≈ 1 350 cm³ ; les autres sont éteintes", "H. sapiens : ≈ 1 350 cm³"]],
+      [24.2, [["Homo : ≈ + 200 cm³ par Ma", D.RED]], ["en moyenne seulement : des espèces s'en écartent", "en moyenne : des espèces s'en écartent"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var P = V.pt(q), h = -1; if (type !== "move") st.wake = 7; E.forEach(function(e, i){ if (D.inBox((G.zone || [])[i], P)) h = i; if (st.pos[i].a > 0.5 && D.inBox((G.cel || [])[i], P)) h = i; });
+      var ax = st.vue === "f" && P.y > G.y0 && P.y < 612, pr = ax && (Math.abs(P.x - G.X(st.T)) < 14 || P.y > G.ya - 6);
+      if (type === "move"){ c.cv.style.cursor = pr ? "ew-resize" : h >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (pr){ stop(); st.drag = true; st.sel = -1; } else if (h >= 0){ stop(); st.sel = h; if (!la(E[h], st.T)) st.but = Math.round(D.clamp(E[h].t, E[h].f, E[h].d) * 50) / 50; } else if (ax){ stop(); st.drag = true; st.sel = -1; } }
+      if ((type === "drag" || type === "down") && st.drag) pose(Math.round(D.clamp(G.ix(P.x), 0, 7.2) * 50) / 50); if (type === "up") st.drag = false; k.redraw(); });
+    function place(W){ /* cases des crânes présents, tous à la même échelle */
+      var L = [], i, y0 = 90, hA = 260, n; for (i = 0; i < 12; i++) if (la(E[i], st.T)) L.push(i); n = L.length; var cote = n === 1 && W >= 440, nr = n > 4 || n === 4 && W < 440 ? 2 : 1, nc = Math.ceil(n / nr), hr = (hA - 14) / nr, ht = 0, bs = 0, s, out = {L: L, C: {}, cote: cote, omb: n > 0 && n <= 2 && L[0] !== 9 && L[1] !== 9};
+      L.forEach(function(j){ ht = Math.max(ht, FORME[j][1] + 0.9 * FORME[j][9]); bs = Math.max(bs, bascrane(j)); }); if (out.omb) ht = 12.4;
+      var tx = cote ? 8 : nr > 1 ? 36 : 40; s = Math.min((hr - tx - 6) / (ht + bs), (cote ? 270 : (W - 28) / Math.max(1, nc) - 6) / 23.2); out.s = s;
+      L.forEach(function(j, q){ var r = Math.floor(q / nc), nq = r === nr - 1 ? n - nc * (nr - 1) : nc, cw = (W - 24) / nq, x = cote ? W * 0.34 : 12 + cw * (q - r * nc + 0.5), yy = y0 + 7 + r * hr; out.C[j] = {x: x - s * 0.8, y: yy + 3 + (hr - tx - 6 - s * (ht + bs)) / 2 + s * ht, xt: x, yt: yy + hr - 35, w: cote ? 260 : cw - 6, box: [x - (cote ? 140 : cw / 2) + 2, yy, x + (cote ? 140 : cw / 2) - 2, yy + hr - 2]}; }); return out; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, T = st.T, M = place(W), L = M.L, n = L.length, i, vo = L.map(function(j){ return E[j].v; }), mn = Math.min.apply(null, vo), mx = Math.max.apply(null, vo), da = quand(T);
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else { var hd = T < 0.005 ? "Aujourd'hui" : "Il y a " + da, ns = L.map(function(j){ return E[j].c; }).join(", "); D.head(ctx, W, n ? [[hd + " : "], [n + " espèce" + (n > 1 ? "s" : ""), n > 1 ? D.GREEN : D.INK]] : [[hd + " : aucune espèce"]], n > 1 ? [ns, "de ≈ " + D.fx(mn, 0) + " à ≈ " + D.fx(mx, 0) + " cm³"] : n ? [E[L[0]].n + ", volume crânien ≈ " + D.fx(mn, 0) + " cm³", E[L[0]].c + " : ≈ " + D.fx(mn, 0) + " cm³"] : ["aucun fossile de la liste : les archives sont incomplètes", "les archives fossiles sont incomplètes"]); }
+      /* ---- crânes présents à cette date ---- */
+      var y0 = 90, hA = 260; D.card(ctx, 10, y0, W - 20, hA); G.cel = [];
+      ctx.save(); D.rr(ctx, 10, y0, W - 20, hA, 12); ctx.clip();
+      for (i = 0; i < 12; i++){ var q = st.pos[i]; if (q.a <= 0.01 || q.x === undefined) continue; var pr = M.C[i]; if (pr && M.omb){ ctx.save(); ctx.globalAlpha = 0.75 * q.a; D.raw(ctx, function(){ crane(ctx, q.x, q.y, q.s, 9, {trait: dk ? "#7fb2ee" : D.BLUE}); }); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = q.a; D.raw(ctx, function(){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= dk ? 0.3 : 0.16; ctx.beginPath(); ctx.ellipse(q.x + q.s, q.y + q.s * (bascrane(i) + 0.35), q.s * 8.2, q.s * 0.7, 0, 0, 6.2832); ctx.fillStyle = "#0f1b2d"; ctx.fill(); ctx.restore(); }); crane(ctx, q.x, q.y, q.s, i, {plein: D.ease(q.f), dk: dk}); }); ctx.restore(); }
+      ctx.restore();
+      L.forEach(function(j){ var C = M.C[j], e = E[j], a = D.u(st.pos[j].a, 0.55, 1); G.cel[j] = C.box; if (j === st.sel){ ctx.strokeStyle = D.GREEN; ctx.lineWidth = 1.8; D.rr(ctx, C.box[0], C.box[1] + 1, C.box[2] - C.box[0], C.box[3] - C.box[1] - 2, 9); ctx.stroke(); } if (a <= 0) return; ctx.save(); ctx.globalAlpha = a;
+        if (M.cote){ var xx = W * 0.66, wx = W - 24 - xx; D.fit(ctx, [e.n, e.c], xx, y0 + 74, wx, {s: 16, w: 800, a: "left"}); D.T(ctx, "≈ " + D.fx(e.v, 0) + " cm³", xx, y0 + 104, {s: 25, w: 800, c: D.OTX, a: "left"}); D.fit(ctx, e.f > 0 ? ["de " + ma(e.d) + " à " + ma(e.f) + " Ma"] : ["depuis ≈ 300 000 ans"], xx, y0 + 134, wx, {s: 13.5, w: 700, c: D.MUT, a: "left"}); if (M.omb){ D.line(ctx, [[xx, y0 + 168], [xx + 26, y0 + 168]], D.BLUE, 1.8, [5, 4]); D.T(ctx, "notre crâne", xx + 33, y0 + 168, {s: 13.5, w: 800, c: D.BLUE, a: "left"}); } }
+        else { D.fit(ctx, [e.n, e.c, e.k], C.xt, C.yt + 8, C.w, {s: 14, w: 800}); D.T(ctx, "≈ " + D.fx(e.v, 0) + " cm³", C.xt, C.yt + 25, {s: 14.5, w: 800, c: D.OTX}); } ctx.restore(); });
+      if (M.omb && !M.cote && n && st.pos[L[0]].a > 0.6) { D.line(ctx, [[22, y0 + 17], [44, y0 + 17]], D.BLUE, 1.8, [5, 4]); D.T(ctx, "nous", 50, y0 + 17, {s: 13, w: 800, c: D.BLUE, a: "left"}); }
+      if (!n){ D.raw(ctx, function(){ crane(ctx, W / 2 - 8, y0 + 100, 8, 1, {trait: dk ? "#7f93b5" : "#9aa9bd"}); }); D.T(ctx, "?", W / 2 - 14, y0 + 74, {s: 40, w: 800, c: D.MUT}); D.T(ctx, "pas de fossile de la liste à cette date", W / 2, y0 + hA - 24, {s: 14, w: 700, c: D.MUT}); }
+      /* ---- carte du bas ---- */
+      var yc = y0 + hA + 8, X; D.card(ctx, 10, yc, W - 20, 610 - yc); G.zone = []; G.y0 = yc;
+      if (st.vue === "f"){
+        var Lx = 24, Rx = W - (mob ? 127 : 130), ya = 610 - 30, r0 = yc + 27, hr = (ya - r0 - 3) / 12; X = G.X = function(v){ return Lx + (X0 - v) / X0 * (Rx - Lx); }; G.ix = function(p){ return X0 - (p - Lx) / (Rx - Lx) * X0; }; G.ya = ya; var Y = function(r){ return r0 + (r + 0.5) * hr; };
+        D.fit(ctx, ["une barre = une espèce, d'après ses fossiles", "une barre = une espèce"], 22, yc + 16, W - 150, {s: 13.2, w: 800, a: "left"}); D.T(ctx, da, W - 22, yc + 16, {s: 14, w: 800, c: D.GREEN, a: "right"});
+        D.raw(ctx, function(){ for (i = 0; i <= 7; i++) D.line(ctx, [[X(i), r0], [X(i), ya]], dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.07)", 1); D.line(ctx, [[Lx, ya], [Rx + 4, ya]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); for (i = 0; i <= 7; i++) D.T(ctx, i === 0 ? "0" : i === 7 ? "7 Ma" : i, X(i), ya + 17, {s: 12.2, w: 600, c: D.MUT});
+        /* ramifications supposées : pointillés entre ancêtres communs non identifiés */
+        ctx.save(); D.rr(ctx, 10, yc, Math.max(0, X(T) - 10), 610 - yc, 0); ctx.clip(); D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#86a0c8" : "#7f91a8"; ctx.lineWidth = 1.8; ctx.setLineDash([3.5, 3]); function br(a, b){ var x1 = X(a[0]), y1 = Y(a[1]), x2 = X(b[0]), y2 = Y(b[1]), dx = Math.min(26, (x2 - x1) * 0.6); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + dx * 0.2, y2, x1 + dx * 0.4, y2, x1 + dx, y2); ctx.lineTo(x2, y2); ctx.stroke(); }
+          NOEUD.forEach(function(z){ z[2].forEach(function(e){ br(z, e < 0 ? NOEUD[-e] : [E[e].d, e]); }); }); }); ctx.restore();
+        var LB = []; for (i = 0; i < 12; i++){ var e = E[i]; if (T > e.d + 1e-6) continue; var viv = la(e, T), x1 = X(e.d), x2 = Math.max(x1 + 5, X(Math.max(T, e.f))), y = Y(i), col = e.g === 2 ? D.BLUE : e.g === 1 ? "#a8642a" : "#74849a", hb = Math.min(11, hr - 5); ctx.save(); ctx.globalAlpha = viv ? 1 : 0.62;
+          D.raw(ctx, function(){ var cn = D.nt(ctx, col); D.rr(ctx, x1, y - hb / 2, x2 - x1, hb, 4); ctx.fillStyle = D.lin(ctx, 0, y - hb / 2, 0, y + hb / 2, [[0, D.shade(cn, 0.22)], [1, D.shade(cn, -0.12)]]); ctx.fill(); }); ctx.restore(); if (i === st.sel){ ctx.strokeStyle = D.GREEN; ctx.lineWidth = 2; D.rr(ctx, x1 - 2.5, y - hb / 2 - 2.5, x2 - x1 + 5, hb + 5, 6); ctx.stroke(); }
+          var tl = e.c, wl = D.tw(ctx, tl, 12.6, 800), xl = x2 + 8 + (viv && T > e.f ? 4 : 0); LB.push([tl, xl, y, viv]); G.zone[i] = [x1 - 4, y - hr / 2, xl + wl + 4, y + hr / 2]; }
+        D.line(ctx, [[X(T), r0 - 1], [X(T), ya]], D.GREEN, 2); LB.forEach(function(q){ D.T(ctx, q[0], q[1], q[2] + 0.5, {s: 12.6, w: q[3] ? 800 : 700, c: q[3] ? D.INK : D.MUT, a: "left", halo: true, hw: 5}); }); D.dot(ctx, X(T), ya, D.GREEN, 7); if (!on) D.appel(ctx, X(T), ya, 9, D.GREEN, st.h); }
+      else { var a = D.plot(ctx, {L: 56, R: W - 30, T: yc + 32, B: 610 - 30, x0: X0, x1: 0, y0: 200, y1: 1650, xt: [0, 1, 2, 3, 4, 5, 6, 7].map(function(v){ return [v, v === 7 ? "7 Ma" : v]; }), yt: [500, 1000, 1500].map(function(v){ return [v, D.fx(v, 0)]; })}); X = a.X; D.T(ctx, "volume crânien (cm³)", 22, yc + 16, {s: 13.2, w: 800, a: "left"}); D.seg(ctx, [["● Homo", D.BLUE], ["  ● autres", "#74849a"]], W - 22, yc + 16, 13, "right");
+        D.line(ctx, [[X(2.3), a.Y(reg.o + reg.p * 2.3)], [X(0), a.Y(reg.o)]], D.RED, 2.4, [6, 4]); D.T(ctx, mob ? "genre Homo :" : "genre Homo, en moyenne :", a.L + 12, a.T + 12, {s: 13, w: 700, c: D.RED, a: "left"}); D.T(ctx, "≈ + " + PT + " cm³ par Ma", a.L + 12, a.T + 31, {s: 15.5, w: 800, c: D.RED, a: "left"});
+        E.forEach(function(e, j){ var x = X(e.t), y = a.Y(e.v), col = e.g === 2 ? D.BLUE : "#74849a"; D.raw(ctx, function(){ D.disc(ctx, x, y, 7.2, D.N && dk ? D.N.card : "#ffffff"); D.disc(ctx, x, y, 5.6, D.nt(ctx, col)); }); if (j === st.sel){ ctx.strokeStyle = D.GREEN; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, 6.2832); ctx.stroke(); } G.zone[j] = [x - 12, y - 11, x + 12, y + 11];
+          if (e.g === 2 || j === st.sel) D.T(ctx, mob ? e.k : e.c, x - 11, y + (j === 6 ? -3 : 0), {s: 12.6, w: 800, c: e.g === 2 ? D.BLUE : D.MUT, a: "right", halo: true}); }); }
+      V.end();
+      var q8 = on && t < 24.2; ro.set(0, on && t < 1.6 ? "?" : String(n)); ro.set(1, on && t < 1.6 ? "?" : n ? "≈ " + D.fx(mn, 0) + " cm³" : "—"); ro.set(2, on && t < 1.6 ? "?" : n ? "≈ " + D.fx(mx, 0) + " cm³" : "—"); ro.set(3, q8 ? "?" : "≈ + " + PT + " cm³/Ma");
+      var s1 = st.sel >= 0 ? E[st.sel] : null, src = " Volumes : moyennes arrondies. Formes des crânes simplifiées.";
+      if (s1) nt("<b>" + s1.n + "</b> : volume crânien moyen ≈ " + D.fx(s1.v, 0) + " cm³ ; fossiles datés d'environ " + (s1.f > 0 ? ma(s1.d) + " à " + ma(s1.f) + " Ma" : "300 000 ans jusqu'à aujourd'hui") + ". " + s1.x + src, "ok");
+      else if (st.vue === "v") nt("Un point par espèce. La droite résume les sept espèces du genre Homo : ≈ + " + PT + " cm³ par million d'années. H. floresiensis et H. naledi, récentes, sont loin en dessous : une moyenne n'est pas une loi." + src);
+      else nt((n > 1 ? "À cette date, " + n + " espèces de la liste vivaient à la même époque (pas forcément au même endroit)." : n ? "À cette date, une seule espèce de la liste est connue." : "Aucune espèce de la liste n'est connue à cette date.") + " Pointillés de la frise : parentés supposées, encore discutées ; chaque embranchement est un ancêtre commun non identifié." + src); }
+    function anime(dt){ var W = Math.min(600, Math.max(335, c.W)), M = place(W); st.pos.forEach(function(q, i){ var C = M.C[i], e = Math.min(1, dt * 7); if (C){ if (q.a < 0.02 || q.x === undefined || Math.abs(q.x) > 2000){ q.x = C.x; q.y = C.y; q.s = M.s; q.f = 0; } q.x += (C.x - q.x) * e; q.y += (C.y - q.y) * e; q.s += (M.s - q.s) * e; q.a = Math.min(1, q.a + dt * 3.2); q.f = Math.min(1, q.f + dt * 1.1); } else { q.a = Math.max(0, q.a - dt * 5); } }); }
+    start(); anime(0.3); k.draw(function(){ st.wake = 7; render(); });
+    k.loop(function(){ var dt = tick(); st.h += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if (st.but >= 0){ var d = st.but - st.T; st.wake = 3; if (Math.abs(d) < 0.02){ pose(st.but); st.but = -1; } else pose(st.T + d * Math.min(1, dt * 6)); }
+      anime(dt); if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 b6-c08-hominisation> */
 
 /* ---------- Horloge de la Terre ---------- */
 var EV = [["Formation de la Terre", 4.54], ["Premiers océans (≈)", 4.3], ["Premières traces de vie", 3.5], ["Photosynthèse (O₂)", 2.7], ["Oxygène dans l'atmosphère", 2.4], ["Premiers eucaryotes", 1.8], ["Animaux pluricellulaires", 0.57], ["Explosion cambrienne", 0.54], ["Plantes terrestres", 0.47], ["Vertébrés terrestres", 0.37], ["Premiers dinosaures", 0.23], ["Fin des dinosaures non aviens", 0.066], ["Genre Homo", 0.0028], ["Homo sapiens", 0.0003]];

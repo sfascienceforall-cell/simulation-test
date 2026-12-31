@@ -66,11 +66,13 @@ Kit.prototype.canvas = function(h, opts){
     cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
     cv.style.height = hh + "px";
     o.W = w; o.H = hh; o.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (o._auVide) o._auVide();
     if (self._draw) self._draw();
   };
   o.clear = function(){ o.ctx.clearRect(0, 0, o.W, o.H); };
   o.resize(); this._cv.push(o);
   if (opts && opts.studio) S.studioDark(o);
+  else if (!opts || opts.studio !== false){ AUTO.push(o); if (S.studio) setTimeout(function(){ nightAuto(0); }, 60); }   /* palette de nuit automatique en mode studio */
   /* position du pointeur en coordonnées CSS */
   o.pointer = function(fn){
     var down = false;
@@ -327,6 +329,271 @@ S.studioDark = function(c, map){
   window.addEventListener("sfa-studio", function(){ if (cv.isConnected) c.resize(); });
   return c;
 };
+/* ---------- palette de nuit automatique (31/12/2026) ----------
+   En mode studio, tout canevas de k.canvas dont l'auteur n'a rien précisé passe en palette de nuit sans que la simulation soit
+   modifiée. k.canvas(h, {studio:true}) ou S.studioDark(c) : palette de l'auteur, inchangée ; k.canvas(h, {studio:false}) : jamais.
+   À l'entrée en studio on regarde l'image claire déjà dessinée (sceneKind) : scène déjà sombre ou décor réaliste plein cadre
+   → palette d'origine ; NIGHT_KEEP liste les exceptions par identifiant. Sinon la couleur est traduite AU MOMENT DU TRACÉ,
+   selon son rôle : texte (contraste d'au moins 4,5 avec ce qu'il y a dessous), trait, petit objet, grande surface, dégradé de
+   volume (reflets et ordre des tons gardés) ou de fond (assombri). Hors du mode studio, le contexte du canevas reste celui du
+   navigateur : rien n'est posé dessus avant l'entrée, tout est retiré à la sortie. */
+var NIGHT_KEEP = {"p4-c03-parachute":[0]};   /* id : true (tous les canevas) ou [rangs des canevas gardés] */
+/* scènes sombres avec un graphe ou un cartouche blanc incrusté : la palette de nuit y est meilleure (même écriture) */
+var NIGHT_FORCE = {"ch-kirchhoff":[0], "ch-catalyse-heterogene":[0], "org-hydrogenation-catalytique-surface":[0], "pq-condensat-bose-einstein":[1]};
+var AUTO = [], NBG = [13, 22, 38];
+function cl(x, a, b){ return x < a ? a : x > b ? b : x; }
+function mix(a, b, t){ return a + (b - a) * t; }
+function ramp(x, xs, ys){ for (var i = 1; i < xs.length; i++) if (x <= xs[i]) return mix(ys[i - 1], ys[i], cl((x - xs[i - 1]) / (xs[i] - xs[i - 1]), 0, 1)); return ys[ys.length - 1]; }
+function rlum(r, g, b){ function f(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
+function css(rgb, a){ return a >= 0.999 ? hex6(rgb[0], rgb[1], rgb[2]) : "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (+a.toFixed(3)) + ")"; }
+function info(v){   /* couleur → {c:[r,g,b,a], h, s, l, grey} (gardé en mémoire) */
+  var o = info.m[v]; if (o !== undefined) return o;
+  if (++info.n > 5000){ info.m = {}; info.n = 0; }
+  var c = parseCol(v); if (!c) return (info.m[v] = null);
+  var q = rgb2hsl(c[0], c[1], c[2]), d = (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) / 255;
+  var m = NMAP[hex6(c[0] | 0, c[1] | 0, c[2] | 0)], ink = q[2] < 0.34 && d < 0.22;
+  return (info.m[v] = {c:c, h:q[0], s:q[1], l:q[2], d:d, grey:d < 0.12 || q[1] < 0.15 || ink, nm:m && !ink ? parseCol(m).slice(0, 3) : null});   /* nm : couleur SFA éclaircie (table NMAP) */
+}
+info.m = {}; info.n = 0;
+/* surface : t = 0 petit objet (pastille, pointe de flèche) … 1 grande surface */
+function surf(i, t, g){   /* g : genre de tracé {rect: cadre droit ou arrondi, part: part du canevas couverte} */
+  g = g || {}; var a = i.c[3], l = i.l, h = i.d > 0.02 ? i.h : 0.6, A, B;
+  if (i.grey){
+    if (l > 0.94 && a < 0.6) return t > 0.6 && (g.rect || g.part > 0.02) ? [hsl2rgb(0.6, 0.4, 0.16), a] : [[255, 255, 255], a * mix(0.6, 0.35, t)];   /* voile blanc → voile de nuit ; petit reflet blanc : reste un reflet */
+    if (l < 0.4 && a < 0.45 && g.rond) return [[0, 0, 0], Math.min(0.5, a * 2.2)];              /* ombre portée : reste une ombre */
+    A = ramp(l, [0, 0.5, 0.82, 0.9, 1], [0.93, 0.72, 0.58, 0.24, 0.15]); B = ramp(l, [0, 0.25, 0.5, 0.8, 0.9, 1], [0.36, 0.42, 0.42, 0.30, 0.20, 0.145]);
+    if (l < 0.4 && g.part > 0.05) B = 0.12 + 0.2 * l; else if (g.rect === 1 && l < 0.4) B = 0.25 + 0.1 * l; else if (g.rond && l > 0.9 && !(g.part > 0.05)) { A = 0.18; B = 0.29; }   /* écran d'appareil : reste sombre ; nuage, vapeur : ardoise */
+    var L = mix(A, B, t); return [hsl2rgb(h, L < 0.32 ? 0.40 : L < 0.6 ? 0.20 : 0.24, L), a];
+  }
+  if (i.h > 0.035 && i.h < 0.12 && l > 0.66 && l < 0.88 && i.s > 0.3 && i.s < 0.97 && a > 0.9 && !(g.part > 0.05) && !(g.rect && t > 0.97)) return [hsl2rgb(i.h, i.s * 0.85, l * 0.93), a];   /* peau, bois clair : gardés */
+  if (a < 0.5) return [i.nm || hsl2rgb(h, cl(i.s, 0.55, 0.95) * (g.part > 0.05 && l > 0.75 ? 0.6 : 1), l < 0.62 ? 0.62 + l * 0.08 : Math.min(l, g.part > 0.05 ? 0.55 : 0.80)), a];                          /* voile de couleur */
+  A = l < 0.62 ? 0.60 + l * 0.12 : l < 0.86 ? 0.70 : 0.24; B = ramp(l, [0.1, 0.42, 0.56, 0.62, 0.76, 0.9, 1], [0.36, 0.44, 0.55, 0.52, 0.33, 0.21, 0.15]);
+  if (l < 0.3 && (g.rect || g.part > 0.05)) B = (g.part > 0.05 ? 0.09 : 0.15) + 0.45 * l;         /* écran sombre : reste sombre */
+  if (g.part > 0.12 && l > 0.42) B = Math.min(B, ramp(l, [0.42, 0.6, 0.76], [0.42, 0.38, 0.28]));   /* très grande surface : jamais éblouissante */
+  var S1 = l > 0.7 ? Math.min(i.s, 0.5) : i.s; if (g.part > 0.05 && l > 0.78){ S1 = Math.min(S1, h > 0.05 && h < 0.24 ? 0.28 : 0.4); B *= 0.88; }   /* grand fond pâle : teinte sourde, sans olive ni brun sale */
+  var q = hsl2rgb(h, mix(cl(i.s, 0.6, 0.95), S1, t), mix(A, B, i.nm ? 1 : t));
+  return [i.nm ? [0, 1, 2].map(function(k){ return Math.round(mix(i.nm[k], q[k], t)); }) : q, a];
+}
+function trait(i, t){   /* trait fin ; un trait épais (t → 1 : route, tuyau, bras) se traite comme une surface */
+  if (t > 0) { var f = surf(i, t), g = trait(i, 0); return [[0, 1, 2].map(function(k){ return Math.round(mix(g[0][k], f[0][k], t)); }), mix(g[1], f[1], t)]; }
+  var l = i.l, a = i.c[3], h = i.d > 0.02 ? i.h : 0.6;
+  if (i.grey){ if (l > 0.94 && a < 0.6) return [[255, 255, 255], a * 0.6];
+    var L = ramp(l, [0, 0.5, 0.75, 0.88, 1], [0.93, 0.70, 0.50, 0.27, 0.15]); return [hsl2rgb(h, L < 0.35 ? 0.36 : 0.22, L), a]; }
+  if (i.nm) return [i.nm, a];
+  if (l > 0.86) return [hsl2rgb(h, Math.min(i.s, 0.55), 0.34), a];
+  return [hsl2rgb(h, cl(i.s, 0.6, 0.95), l < 0.62 ? 0.62 + l * 0.1 : Math.min(l, 0.84)), a];
+}
+/* texte : clair sur fond sombre, sombre sur fond clair, puis poussé jusqu'à un contraste de 5 */
+function ecrit(i, bg, ga){   /* ga : transparence globale (un fondu, ga < 0,6, est voulu : on n'y touche pas) */
+  var B = rlum(bg[0], bg[1], bg[2]), dk = B < 0.18, h = i.d > 0.02 ? i.h : 0.6, l = i.l, s, L, rgb, n, a = i.c[3], al = ga > 0.6 ? a * ga : a;
+  if (i.grey){ s = 0.3; L = dk ? (l > 0.82 ? 0.96 : ramp(l, [0, 0.5, 0.82], [0.94, 0.74, 0.68])) : (l > 0.4 && l < 0.82 ? 0.22 : 0.10); }
+  else { s = cl(i.s, 0.55, 0.95); L = dk ? (l < 0.62 ? 0.66 + l * 0.08 : Math.min(l, 0.90)) : 0.24; }
+  if (i.nm && dk){ var q = rgb2hsl(i.nm[0], i.nm[1], i.nm[2]); h = q[0]; s = q[1]; L = q[2]; }
+  for (n = 0; n < 30; n++){ rgb = hsl2rgb(h, s, L); var T = al < 0.999 ? rlum(mix(bg[0], rgb[0], al), mix(bg[1], rgb[1], al), mix(bg[2], rgb[2], al)) : rlum(rgb[0], rgb[1], rgb[2]);
+    if ((Math.max(T, B) + 0.05) / (Math.min(T, B) + 0.05) >= 5) break;
+    L += dk ? 0.03 : -0.03; if (L > 0.99 || L < 0.01) { rgb = dk ? [255, 255, 255] : [0, 0, 0]; if (a > 0.5) a = 1; break; } }
+  return [rgb, a];
+}
+/* image claire à l'entrée du studio → "vide", "sombre", "decor" ou "clair" */
+var PROBE = null;
+function sceneKind(cv){
+  var n = 64, d, i, j; if (!cv.width || !cv.height) return "vide";
+  try { if (!PROBE){ PROBE = document.createElement("canvas"); PROBE.width = PROBE.height = n; PROBE = PROBE.getContext("2d", {willReadFrequently:true}); }
+    PROBE.clearRect(0, 0, n, n); PROBE.drawImage(cv, 0, 0, n, n); d = PROBE.getImageData(0, 0, n, n).data; } catch (e){ return "decor"; }
+  var any = 0, pale = 0, dark = 0, edge = 0, ne = 0, mean = 0, epale = 0;
+  for (j = 0; j < n; j++) for (i = 0; i < n; i++){ var k = 4 * (j * n + i), a = d[k + 3] / 255; if (a > 0.02) any++;
+    var r = d[k] * a + 255 * (1 - a), g = d[k + 1] * a + 255 * (1 - a), b = d[k + 2] * a + 255 * (1 - a), L = (0.299 * r + 0.587 * g + 0.114 * b) / 255, P = L > 0.82 && Math.min(r, g, b) > 185;
+    mean += L; if (P) pale++; if (L < 0.32) dark++; if (i < 2 || j < 2 || i > n - 3 || j > n - 3){ ne++; edge += L; if (P) epale++; } }
+  var N = n * n; pale /= N; dark /= N; mean /= N; edge /= ne; epale /= ne;
+  cv._sc = [pale, dark, mean, edge, epale].map(function(v){ return +v.toFixed(2); });
+  if (!any) return "vide";
+  if (edge < 0.45 || (edge < 0.7 && (mean < 0.45 || dark > 0.38))) return "sombre";
+  if (pale < 0.22 && epale < 0.35) return "decor";
+  return "clair";
+}
+/* image préparée hors écran (carte de chaleur, décor mis en cache) surtout pâle : copie de nuit, refaite quand l'image change */
+var IMGS = window.WeakMap ? new WeakMap() : null, LUT = {};
+function nightImg(im){
+  if (!IMGS || !(im instanceof HTMLCanvasElement) || im.isConnected || im._night || im.width * im.height > 3e6 || im.width < 24 || im.height < 24) return im;
+  var n = 32, d, i, e = IMGS.get(im), now = performance.now(); if (e && now - e.t < 40 && now >= e.t) return e.out || im;
+  try { sceneKind(im); d = PROBE.getImageData(0, 0, 64, 64).data; } catch (er){ return im; }
+  var sig = 0, op = 0, pale = 0; for (i = 0; i < d.length; i += 4){ sig = (sig * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + d[i + 3]) | 0; if (d[i + 3] > 128){ op++; if (Math.min(d[i], d[i + 1], d[i + 2]) > 195) pale++; } }
+  if (e && e.sig === sig){ e.t = now; return e.out || im; }
+  e = {t:now, sig:sig, out:null}; IMGS.set(im, e); if (op < 0.6 * 4096 || pale < 0.35 * op) return im;   /* sprite détouré ou vaporeux (bille, nuage) : gardé */
+  var o = document.createElement("canvas"), x = o.getContext("2d"); o.width = im.width; o.height = im.height; x.drawImage(im, 0, 0);
+  try { var D = x.getImageData(0, 0, o.width, o.height), p = D.data; } catch (er){ return im; }
+  for (i = 0; i < p.length; i += 4){ if (!p[i + 3]) continue; var k = (p[i] >> 2) << 12 | (p[i + 1] >> 2) << 6 | p[i + 2] >> 2, v = LUT[k]; if (!v){ v = LUT[k] = surf(info("rgb(" + p[i] + "," + p[i + 1] + "," + p[i + 2] + ")"), 1)[0]; } p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; }
+  x.putImageData(D, 0, 0); e.out = o; return o;
+}
+/* éléments HTML posés dans la scène (notes, boutons, champs) : mêmes tons que les cadres de nuit */
+function nightCss(){
+  if (document.getElementById("sfa-nuit-css")) return; var e = el("style", {id:"sfa-nuit-css"}), p = "body.sfa-studio .stage.sfa-nuit ";
+  e.textContent = p + ".note{background:#16233a!important;color:#e3e9f3!important;border-color:rgba(170,195,235,.22)!important}" + p + ".note *{color:inherit!important}" +
+    p + ".note.ok{border-left-color:#3ecf9a!important}" + p + ".note.warn{border-left-color:#f4c542!important}" + p + ".note.bad{border-left-color:#ff7a7a!important}" +
+    p + "button," + p + "select{background-color:#1b2a45!important;color:#e3e9f3!important;border-color:rgba(170,195,235,.28)!important;box-shadow:none!important}";
+  document.head.appendChild(e);
+}
+var GFN = ["createLinearGradient", "createRadialGradient", "createConicGradient"];
+function nightOn(c){
+  var ctx = c.ctx, cv = c.cv; if (c._au) return; c._au = true; cv._night = true; cv.classList.add("sfa-studio-dark", "sfa-studio-night"); cv.style.setProperty("border-radius", "12px", "important");
+  var scene = cv.closest ? cv.closest(".stage") : null; if (scene) scene.classList.add("sfa-nuit"); nightCss();
+  var P = CanvasRenderingContext2D.prototype, own = {}, nat = {}, D = {};
+  ["fillStyle", "strokeStyle", "shadowColor", "globalCompositeOperation"].forEach(function(p){ D[p] = Object.getOwnPropertyDescriptor(P, p); });
+  /* f, s : couleurs voulues par l'auteur ; r = posées « telles quelles » (ctx._raw) */
+  var st = {f:"#000000", s:"#000000", fr:false, sr:false}, stack = [], fills = [], halo = null;
+  var x0, y0, x1, y1, np, na, ot;
+  function reset(){ x0 = y0 = 1e9; x1 = y1 = -1e9; np = na = 0; ot = false; }
+  function pt(x, y){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  reset();
+  function put(name, fn){ own[name] = Object.getOwnPropertyDescriptor(ctx, name) || null; nat[name] = ctx[name]; Object.defineProperty(ctx, name, {configurable:true, writable:true, value:fn}); }
+  function prop(name, get, set){ own[name] = Object.getOwnPropertyDescriptor(ctx, name) || null; Object.defineProperty(ctx, name, {configurable:true, get:get, set:set}); }
+  function style(p, k){ var d = D[p]; prop(p, function(){ return st[k]; }, function(v){ d.set.call(ctx, v); var g = d.get.call(ctx); st[k] = typeof v === "string" ? g : v; st[k + "r"] = !!ctx._raw; }); }
+  style("fillStyle", "f"); style("strokeStyle", "s");
+  prop("shadowColor", function(){ return D.shadowColor.get.call(ctx); }, function(v){ D.shadowColor.set.call(ctx, ctx._raw || typeof v !== "string" ? v : nightCol(v, "sh")); });
+  prop("globalCompositeOperation", function(){ return D.globalCompositeOperation.get.call(ctx); }, function(v){ var m = {multiply:"screen", darken:"lighten", "color-burn":"color-dodge"}; D.globalCompositeOperation.set.call(ctx, !ctx._raw && m[v] || v); });
+  GFN.forEach(function(f){ if (typeof ctx[f] !== "function") return;
+    put(f, function(){ var g = nat[f].apply(ctx, arguments), add = g.addColorStop; if (ctx._raw) return g; g._mk = [f, arguments]; g._st = []; g._n = {};
+      g.addColorStop = function(o, col){ add.call(g, o, col); g._st.push([o, col]); g._n = {}; }; return g; }); });
+  /* cadre du tracé en pixels du canevas : [x0, y0, x1, y1, part du canevas, petit côté en px CSS] */
+  function box(a, b, c1, d1){
+    var m = ctx.getTransform(), X = [m.a * a + m.c * b, m.a * c1 + m.c * b, m.a * a + m.c * d1, m.a * c1 + m.c * d1], Y = [m.b * a + m.d * b, m.b * c1 + m.d * b, m.b * a + m.d * d1, m.b * c1 + m.d * d1];
+    var u = cl(Math.min.apply(null, X) + m.e, 0, cv.width), v = cl(Math.min.apply(null, Y) + m.f, 0, cv.height), w = cl(Math.max.apply(null, X) + m.e, 0, cv.width), z = cl(Math.max.apply(null, Y) + m.f, 0, cv.height);
+    var kx = Math.hypot(m.a, m.b), ky = Math.hypot(m.c, m.d), q = cv.width / (c.W || cv.width);
+    return [u, v, w, z, (w - u) * (z - v) / (cv.width * cv.height || 1), Math.min(Math.abs(c1 - a) * kx, Math.abs(d1 - b) * ky) / q];
+  }
+  function size(b){ return cl((b[5] - 13) / 26, 0, 1) * cl(b[4] / 0.004, 0, 1); }
+  /* dégradé : volume (un ton moyen ou foncé présent) → ordre des tons gardé ; fond (tout est pâle) → assombri */
+  function grad(g, t, part){
+    var big = part > 0.12, hi = 0;
+    var key = Math.round(t * 6) + (big ? "b" : part > 0.04 ? "m" : ""); if (g._n[key]) return g._n[key];
+    var I = g._st.map(function(q){ return info(q[1]); }), op = I.filter(function(i){ return i && i.c[3] > 0.3; }), lo = 1, m = 0; op.forEach(function(i){ lo = Math.min(lo, i.l); hi = Math.max(hi, i.l); m += i.l; }); m = op.length ? m / op.length : 1;
+    var vol = lo < 0.78 && !(big && m > 0.62), n = nat[g._mk[0]].apply(ctx, g._mk[1]), al = I.some(function(i){ return i && i.c[3] < 0.05; });
+    g._st.forEach(function(q, k){ var i = I[k], out = q[1], r;
+      if (i){ var a = i.c[3];
+        if (al && i.l < 0.4 && i.grey && !op.length) r = [[0, 0, 0], Math.min(0.5, a * 2)];   /* ombre douce */
+        else if (al && i.l > 0.94 && i.grey) r = [[255, 255, 255], a * (big ? 0.1 : mix(0.75, 0.3, t))];
+        else if (al && !op.length && !i.grey) r = trait(i, 0);
+        else if (vol){ var L = op.length && hi < 0.3 && part > 0.04 ? 0.08 + 0.7 * i.l : mix(0.20 + 0.72 * i.l, 0.19 + 0.42 * i.l, big ? 1 : t * 0.75); r = [hsl2rgb(i.d > 0.02 ? i.h : 0.6, i.grey ? Math.max(i.s, 0.12) * 0.9 : i.s * (i.l > 0.85 ? 0.8 : 0.95), L), a]; }
+        else r = surf(i, a < 0.3 && !i.grey ? 0 : Math.max(t, 0.8), {part:big ? 0.2 : 0});
+        out = css(r[0], r[1]); }
+      try { n.addColorStop(q[0], out); } catch (e){} });
+    g._n[key] = n; return n;
+  }
+  function pose(p, v){ D[p].set.call(ctx, v); }
+  function opaque(v){ if (typeof v === "object") return !!(v && v._st && v._st.length && v._st.every(function(q){ var i = info(q[1]); return i && i.c[3] > 0.9; })); var i = info(v); return !!i && i.c[3] > 0.9; }
+  function pale(v){ if (typeof v === "object") return !!(v && v._st && v._st.length && v._st.every(function(q){ var i = info(q[1]); return i && i.l > 0.84; })); var i = info(v); return !!i && i.l > 0.88 && (i.grey || i.l > 0.9); }
+  /* couleur de remplissage pour ce cadre ; note la surface peinte (fond des textes à venir) */
+  function peins(b, rect){
+    var v = st.f, t = size(b), i, r;
+    if (st.fr) { pose("fillStyle", v); fills.push([b, null, 0]); return; }
+    if (typeof v === "object"){ pose("fillStyle", v && v._st ? grad(v, t, b[4]) : v); fills.push([b, null, 0]); return; }
+    i = info(v); if (!i){ pose("fillStyle", v); fills.push([b, null, 0]); return; }
+    if (rect === 2 && i.l > 0.6) t = 1;                     /* tuiles et bandes : même règle quelle que soit la taille */
+    if (rect && i.l < 0.35 && (rect === 2 ? b[5] > 3 && i.grey : b[5] > 10.5 && b[4] > 0.0012)) t = 1;                           /* petit afficheur, carreau noir */
+    r = surf(i, t, {rect:rect, rond:rect === 0 && ot, part:b[4]}); pose("fillStyle", css(r[0], r[1]));
+    if (r[1] * ctx.globalAlpha > 0.05) fills.push([b, r[0], rect && ctx.globalCompositeOperation === "source-over" ? r[1] * ctx.globalAlpha : 0]);
+    if (fills.length > 4000) fills.splice(0, 2000);
+  }
+  /* suite de bandes ou de carreaux jointifs (franges, spectre, échelle de pH, image en carreaux) : les couleurs sont des données,
+     on les garde telles quelles, sauf si elles sont surtout pâles (carte sur fond blanc). Une suite se reconnaît à partir de 8 bandes ;
+     elle est retenue d'un dessin à l'autre (clé : ligne ou colonne). */
+  var suite = null, bandes = {}, nb = 0;
+  function bande(x, y, w, h){
+    var i = typeof st.f === "string" && !st.fr ? info(st.f) : null; if (!i || i.c[3] < 0.9 || Math.min(w, h) > 14){ suite = null; return false; }
+    var s0 = suite, kh = "h" + Math.round(y) + "," + Math.round(h), kv = "v" + Math.round(x) + "," + Math.round(w);
+    var o = s0 && w <= 14 && Math.abs(y - s0.y) < 0.6 && Math.abs(h - s0.h) < 0.6 && x > s0.x && Math.abs(x - s0.x - s0.w) < 1.4 ? kh : s0 && h <= 14 && Math.abs(x - s0.x) < 0.6 && Math.abs(w - s0.w) < 0.6 && y > s0.y && Math.abs(y - s0.y - s0.h) < 1.4 ? kv : "";
+    suite = {x:x, y:y, w:w, h:h, k:o, n:o ? s0.n + 1 : 1, p:(o ? s0.p : 0) + (i.l > 0.86 ? 1 : 0), c:o && s0.c ? s0.c : {}}; suite.c[st.f] = 1;
+    if (o && suite.n >= 8 && Object.keys(suite.c).length > 3){ if (!bandes[o] && ++nb > 600){ bandes = {}; nb = 0; } bandes[o] = suite.p > 0.5 * suite.n ? 1 : 2; }
+    return (bandes[kh] || bandes[kv]) === 2;
+  }
+  put("beginPath", function(){ reset(); return nat.beginPath.call(ctx); });
+  put("moveTo", function(x, y){ pt(x, y); np++; return nat.moveTo.call(ctx, x, y); });
+  put("lineTo", function(x, y){ pt(x, y); np++; return nat.lineTo.call(ctx, x, y); });
+  put("arcTo", function(a, b, c1, d, r){ pt(a, b); pt(c1, d); na++; return nat.arcTo.call(ctx, a, b, c1, d, r); });
+  put("quadraticCurveTo", function(a, b, x, y){ pt(a, b); pt(x, y); ot = true; return nat.quadraticCurveTo.call(ctx, a, b, x, y); });
+  put("bezierCurveTo", function(a, b, c1, d, x, y){ pt(a, b); pt(c1, d); pt(x, y); ot = true; return nat.bezierCurveTo.call(ctx, a, b, c1, d, x, y); });
+  put("arc", function(x, y, r){ pt(x - r, y - r); pt(x + r, y + r); ot = true; return nat.arc.apply(ctx, arguments); });
+  put("ellipse", function(x, y, r, q){ var R = Math.max(r, q); pt(x - (arguments[4] ? R : r), y - (arguments[4] ? R : q)); pt(x + (arguments[4] ? R : r), y + (arguments[4] ? R : q)); ot = true; return nat.ellipse.apply(ctx, arguments); });
+  put("rect", function(x, y, w, h){ pt(x, y); pt(x + w, y + h); na += 4; return nat.rect.call(ctx, x, y, w, h); });
+  if (ctx.roundRect) put("roundRect", function(x, y, w, h){ pt(x, y); pt(x + w, y + h); na += 4; return nat.roundRect.apply(ctx, arguments); });
+  /* fond clair qui couvre (presque) tout : effacé au lieu d'être peint, la scène se fond dans le fond du studio */
+  function fond(b, x, y, w, h){
+    if (st.fr || b[4] < 0.8 || !pale(st.f) || ctx.globalCompositeOperation !== "source-over") return false;
+    var a = opaque(st.f) ? ctx.globalAlpha : typeof st.f === "string" ? info(st.f).c[3] * ctx.globalAlpha : 0;
+    nat.save.call(ctx); if (w === undefined) nat.clip.call(ctx); D.shadowColor.set.call(ctx, "transparent"); pose("fillStyle", "#000"); ctx.globalAlpha = a; D.globalCompositeOperation.set.call(ctx, "destination-out");
+    if (w === undefined){ nat.setTransform.call(ctx, 1, 0, 0, 1, 0, 0); nat.fillRect.call(ctx, 0, 0, cv.width, cv.height); } else nat.fillRect.call(ctx, x, y, w, h);
+    nat.restore.call(ctx); if (a > 0.9) fills = []; return true;
+  }
+  nat.clip = ctx.clip; nat.setTransform = ctx.setTransform;
+  put("save", function(){ stack.push({f:st.f, s:st.s, fr:st.fr, sr:st.sr}); return nat.save.call(ctx); });
+  put("restore", function(){ if (stack.length) st = stack.pop(); return nat.restore.call(ctx); });
+  put("clearRect", function(x, y, w, h){ var b = box(x, y, x + w, y + h); if (b[4] > 0.8) fills = []; else fills.push([b, NBG, 1]); return nat.clearRect.call(ctx, x, y, w, h); });
+  put("fillRect", function(x, y, w, h){ var b = box(x, y, x + w, y + h); if (fond(b, x, y, w, h)) return; if (bande(x, y, w, h)){ pose("fillStyle", st.f); fills.push([b, null, 0]); } else peins(b, 2); return nat.fillRect.call(ctx, x, y, w, h); });
+  put("fill", function(p){ var b = p && typeof p === "object" ? [0, 0, cv.width, cv.height, 0.02, 40] : box(x0, y0, x1, y1), rc = !ot && na >= 4 && np <= 6;
+    if (x1 < x0 && !(p && typeof p === "object")) return nat.fill.apply(ctx, arguments);
+    if (rc && fond(b)) return; peins(b, rc ? 1 : 0); return nat.fill.apply(ctx, arguments); });
+  function traceur(){ var v = st.s, i; if (st.sr) { pose("strokeStyle", v); return; }
+    var m = ctx.getTransform(), t = cl((ctx.lineWidth * Math.hypot(m.a, m.b) * (c.W || cv.width) / cv.width - 9) / 14, 0, 1);
+    if (typeof v === "object"){ pose("strokeStyle", v && v._st ? grad(v, t, 0) : v); return; }
+    i = info(v); if (!i) { pose("strokeStyle", v); return; } var r = trait(i, t); pose("strokeStyle", css(r[0], r[1])); }
+  put("stroke", function(p){ traceur(); var m = ctx.lineWidth / 2; if (m > 2 && x1 >= x0 && !(p && typeof p === "object")) fills.push([box(x0 - m, y0 - m, x1 + m, y1 + m), null, 0]); return nat.stroke.apply(ctx, arguments); });   /* trait épais : un texte peut être posé dessus */
+  put("strokeRect", function(){ traceur(); return nat.strokeRect.apply(ctx, arguments); });
+  put("drawImage", function(im, a, b, w, h){ var n = arguments.length, q = n >= 9 ? [arguments[5], arguments[6], arguments[7], arguments[8]] : [a, b, w || im.width, h || im.height]; fills.push([box(q[0], q[1], q[0] + q[2], q[1] + q[3]), null, 0]); if (!ctx._raw) arguments[0] = nightImg(im); return nat.drawImage.apply(ctx, arguments); });
+  put("putImageData", function(){ fills.push([[0, 0, cv.width, cv.height, 1, 100], null, 0]); return nat.putImageData.apply(ctx, arguments); });
+  /* fond sous un texte : connu d'après les surfaces peintes, sinon lu sur le canevas (gardé 120 ms) */
+  var lu = {}, nl = 0;
+  function tbox(s, x, y){ var m = ctx.measureText(s), w = m.width, al = ctx.textAlign, u = al === "center" ? x - w / 2 : al === "right" || al === "end" ? x - w : x; var A = m.actualBoundingBoxAscent || 6, d = m.actualBoundingBoxDescent || 0, b = box(u, y - A, u + w, y + d), T = ctx.getTransform();
+    if (Math.abs(T.b) > 0.03 * Math.abs(T.a)) b.inc = [0.1, 0.3, 0.5, 0.7, 0.9].map(function(k){ var X = u + w * k, Y = y + (d - A) / 2; return [Math.round(T.a * X + T.c * Y + T.e), Math.round(T.b * X + T.d * Y + T.f)]; });   /* texte incliné : points pris sur sa ligne */
+    return b; }
+  function dessous(b){
+    var base = NBG, over = [], k, f; if (b[2] - b[0] < 1 || b[3] - b[1] < 1) return base;
+    for (k = fills.length - 1; k >= 0; k--){ f = fills[k]; var q = f[0]; if (q[2] <= b[0] || q[0] >= b[2] || q[3] <= b[1] || q[1] >= b[3] || (q[2] - q[0]) * (q[3] - q[1]) < 4) continue;
+      if (!f[1] || !f[2] || !(q[0] <= b[0] + 2 && q[1] <= b[1] + 2 && q[2] >= b[2] - 2 && q[3] >= b[3] - 2)) return lis(b);
+      over.push(f); if (f[2] > 0.97) break; }
+    for (k = over.length - 1; k >= 0; k--){ f = over[k]; base = [0, 1, 2].map(function(j){ return mix(base[j], f[1][j], f[2]); }); }
+    return base;
+  }
+  function lis(b){
+    var key = Math.round(b[0]) + "," + Math.round(b[1]) + "," + Math.round(b[2]), now = performance.now(), e = lu[key]; if (e && now - e[0] < 120 && now >= e[0]) return e[1];
+    if (++nl > 800){ lu = {}; nl = 0; }
+    try { var w = Math.max(1, Math.round(b[2] - b[0])), h = Math.max(1, Math.round(b[3] - b[1])), R = [], j, k, n;
+      if (b.inc) b.inc.forEach(function(p){ var d = ctx.getImageData(p[0], p[1], 1, 1).data, a = d[3] / 255; R.push([d[0] * a + NBG[0] * (1 - a), d[1] * a + NBG[1] * (1 - a), d[2] * a + NBG[2] * (1 - a)]); });
+      else for (j = 0; j < 2; j++){ var d = ctx.getImageData(Math.round(b[0]), Math.round(b[1] + h * (j ? 0.75 : 0.3)), w, 1).data; n = Math.max(1, Math.floor(w / 16));
+        for (k = 0; k < w; k += n){ var a = d[4 * k + 3] / 255; R.push([d[4 * k] * a + NBG[0] * (1 - a), d[4 * k + 1] * a + NBG[1] * (1 - a), d[4 * k + 2] * a + NBG[2] * (1 - a)]); } }
+      R.sort(function(p, q){ return p[0] + 2 * p[1] + p[2] - q[0] - 2 * q[1] - q[2]; }); e = R[R.length >> 1]; var p = R[Math.floor(R.length * 0.15)], q = R[Math.floor(R.length * 0.85)], u = rlum(p[0], p[1], p[2]), v = rlum(q[0], q[1], q[2]);
+      if (u < 0.13 && v > 0.2 && (v + 0.05) / (u + 0.05) > 2.6){ e = NBG.slice(); e.mix = true; }   /* à cheval sur du clair et du sombre : texte clair à liseré de nuit */
+    } catch (er){ e = NBG; }
+    lu[key] = [now, e]; return e;
+  }
+  put("strokeText", function(s, x, y){
+    var v = st.s, bg, i; if (st.sr || typeof v !== "string" || !(i = info(v))){ traceur(); }
+    else { if (i.l > 0.8){ bg = dessous(tbox(s, x, y)); if (rlum(bg[0], bg[1], bg[2]) > 0.12) bg = NBG; pose("strokeStyle", css(bg.map(Math.round), i.c[3])); }   /* liseré blanc → liseré de la couleur du fond */
+      else if (i.l < 0.35) pose("strokeStyle", css(NBG, i.c[3])); else traceur(); }
+    var hc = parseCol(D.strokeStyle.get.call(ctx)); halo = hc && hc[3] * ctx.globalAlpha > 0.5 && ctx.lineWidth >= 2 ? [String(s), x, y, hc] : null;
+    return nat.strokeText.apply(ctx, arguments); });
+  put("fillText", function(s, x, y){
+    var v = st.f, i; if (st.fr || typeof v !== "string" || !(i = info(v))){ pose("fillStyle", typeof v === "object" && v && v._st && !st.fr ? grad(v, 0, 0) : v); return nat.fillText.apply(ctx, arguments); }
+    if (i.c[3] > 0 && ctx.globalAlpha > 0.02){ var bg = halo && halo[0] === String(s) && halo[1] === x && halo[2] === y ? halo[3] : dessous(tbox(s, x, y)); var r = ecrit(i, bg, ctx.globalAlpha); pose("fillStyle", css(r[0], r[1]));
+      if (bg.mix){ nat.save.call(ctx); D.shadowColor.set.call(ctx, "transparent"); ctx.lineJoin = "round"; ctx.lineWidth = cl(tbox(s, x, y)[5] * 0.4, 2, 5); pose("strokeStyle", css(NBG, 0.85)); nat.strokeText.apply(ctx, arguments); nat.restore.call(ctx); } }
+    halo = null; return nat.fillText.apply(ctx, arguments); });
+  c.dark = function(){ return !!(S.studio && cv._night); };
+  c.raw = function(fn){ ctx._raw = true; try { fn(); } finally { ctx._raw = false; } };
+  c._auVide = function(){ st = {f:"#000000", s:"#000000", fr:false, sr:false}; stack = []; fills = []; lu = {}; reset(); };
+  c._auFin = function(){ Object.keys(own).forEach(function(p){ delete ctx[p]; if (own[p]) Object.defineProperty(ctx, p, own[p]); });
+    cv._night = false; cv.classList.remove("sfa-studio-dark", "sfa-studio-night"); cv.style.removeProperty("border-radius"); if (scene) scene.classList.remove("sfa-nuit"); c._au = false; delete c.dark; delete c.raw; delete c._auVide; delete c._auFin; };
+}
+/* après la mise en page du studio (jamais pendant : la scène peut avoir un instant une largeur que l'auteur n'a pas prévue) */
+function redessine(c){ setTimeout(function(){ try { if (c.cv.isConnected) c.resize(); } catch (e){} }, 0); }
+/* entrée (ou sortie) du studio : une décision par canevas ; un canevas encore vide est revu un peu plus tard */
+function nightAuto(essai){
+  if (!S.studio){ AUTO.forEach(function(c){ c.cv._auto = ""; if (c._auFin){ c._auFin(); redessine(c); } }); return; }
+  var vides = false, id = window.SFA_SIMPAGE;
+  AUTO.forEach(function(c, rang){ var cv = c.cv, X = NIGHT_KEEP[id]; if (c._nightOn || c._au || cv._auto || !cv.isConnected || cv.classList.contains("sfa-studio-dark")) return;
+    var F = NIGHT_FORCE[id], k = X === true || (X && X.indexOf(rang) >= 0) ? "exception" : F && F.indexOf(rang) >= 0 ? "clair" : sceneKind(cv); if (k === "vide"){ if (essai < 40) { vides = true; return; } k = "clair"; }
+    cv._auto = k === "clair" ? "nuit" : k; if (k === "clair"){ nightOn(c); redessine(c); } });
+  if (vides) setTimeout(function(){ if (S.studio) nightAuto(essai + 1); }, 50);
+}
+window.addEventListener("sfa-studio", function(){ nightAuto(0); });
 S.draw = {
   /* repère : {x0,x1,y0,y1, l,r,t,b, stepX, stepY, xl, yl, grid, equal, hideZero, arrows} → fonctions X(x), Y(y) */
   axes: function(c, opt, opt2){

@@ -70,6 +70,11 @@ Canvas : `c.ctx`, `c.W`, `c.H` (pixels CSS), `c.clear()`, `c.pointer(function(ty
 Aides : `S.draw.axes(c, {x0,x1,y0,y1,xl,yl,stepX,stepY})` → `ax.X(x)`, `ax.Y(y)`, `ax.ix(px)`, `ax.iy(py)` ; `S.draw.fn(c,ax,f,couleur)`, `dot`, `line`,
 `arrow`, `text(c,"…",x,y,{size,color,align,bg,math})`, `S.draw.palette`. Nombres : `S.fmt(x, déc)` (virgule belge, signe −), `S.sci(x)`.
 
+Mode studio / cinéma (`?studio`) : tout canevas de `k.canvas(h)` passe automatiquement en palette de nuit (textes lisibles, fond bleu nuit) ;
+il n'y a rien à écrire. `k.canvas(h, {studio:false})` : garder toujours les couleurs d'origine. `k.canvas(h, {studio:true})` ou
+`S.studioDark(c, {"#b98a5a":"#1a2130"})` : palette réglée à la main. Une scène déjà sombre ou un décor réaliste plein cadre est laissé tel quel ;
+les exceptions par identifiant sont dans `NIGHT_KEEP` (`sfa-sec.js`). Hors du studio, rien ne change.
+
 Règles :
 - **Rien d'externe** (pas de bibliothèque, pas d'image, pas de réseau). Tout est dessiné au canvas ou en HTML.
 - Une vraie interaction : l'élève **fait varier** quelque chose et **voit** une conséquence chiffrée ou graphique. Pas de diaporama.

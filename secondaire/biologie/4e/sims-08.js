@@ -237,67 +237,136 @@ SFA.sim({
   }
 });
 
+/* <v8 b4-c08-meselson> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : l'ADN se copie sous nos yeux (fourche de réplication, brins colorés), puis passe à la centrifugeuse : la bande monte, se dédouble, et départage les trois modèles */
+var LD = "#bf4a2b", LG = "#2a66b8", HY = "#7440b4", NM = {s: "semi-conservatif", c: "conservatif", d: "dispersif"};
 SFA.sim({
-  id:"b4-c08-meselson", ch:"c08", tag:"Expérience · original",
-  titre:"Meselson et Stahl : la réplication est semi-conservative",
-  resume:"Compare les trois modèles de réplication aux bandes d'ADN observées après centrifugation.",
-  but:"Choisis un modèle et une génération : compare les bandes prévues avec les bandes observées, et regarde les brins anciens (rouge) et nouveaux (bleu).",
-  aRetenir:"Réplication semi-conservative : chaque molécule fille contient un brin ancien et un brin nouveau. Après n générations dans un milieu « léger » (¹⁴N), on obtient 2ⁿ molécules dont 2 seulement sont hybrides. Seul ce modèle prévoit : 1 bande hybride à la 1re génération, puis 2 bandes (hybride et légère) à la 2e.",
-  piege:"Le modèle conservatif est éliminé dès la 1re génération (il prévoirait 2 bandes, lourde et légère) ; le modèle dispersif dès la 2e (il prévoirait une seule bande de plus en plus légère). Ne confonds pas « hybride » (¹⁵N et ¹⁴N) et « mutant ».",
-  build:function(k, S){
-    var c = k.canvas(0, {ratio:1.0});
-    var mod = k.seg("Modèle testé", [["s","Semi-conservatif"],["c","Conservatif"],["d","Dispersif"]], "s");
-    var g = k.slider("Génération (dans ¹⁴N) pour le détail", 0, 4, 1, 2, "");
-    var ro = k.readouts(["Molécules d'ADN", "Brins anciens (¹⁵N)", "Bandes prévues", "Verdict"]);
-    var nt = k.note("", "");
-    function bands(model, n){
-      /* renvoie une liste de {pos: 0 (léger) à 1 (lourd), frac} */
-      if (n === 0) return [{pos:1, frac:1}];
-      if (model === "s"){ var h = 2 / Math.pow(2, n); return n === 1 ? [{pos:0.5, frac:1}] : [{pos:0.5, frac:h}, {pos:0, frac:1 - h}]; }
-      if (model === "c"){ var f = 1 / Math.pow(2, n); return [{pos:1, frac:f}, {pos:0, frac:1 - f}]; }
-      return [{pos:1 / Math.pow(2, n), frac:1}];
+  id: "b4-c08-meselson", ch: "c08", tag: "Expérience historique",
+  titre: "Meselson et Stahl : la réplication est semi-conservative",
+  resume: "L'ADN lourd se copie dans un milieu léger ; à chaque génération, la centrifugeuse montre où tombent les molécules et départage trois modèles.",
+  but: "Tire la fourche vers le bas pour copier l'ADN : les brins neufs sont faits d'azote léger. Regarde ensuite où se place la bande dans le tube. Clique sur un tube pour revoir une génération, puis teste les deux autres modèles : les traits pointillés montrent les bandes qu'ils prévoient.",
+  aRetenir: "Réplication semi-conservative : chaque molécule fille contient un brin ancien et un brin nouveau. Après n générations dans un milieu « léger » (¹⁴N), on obtient 2ⁿ molécules dont 2 seulement sont hybrides. Seul ce modèle prévoit : 1 bande hybride à la 1re génération, puis 2 bandes (hybride et légère) à la 2e.",
+  piege: "Le modèle conservatif est éliminé dès la 1re génération (il prévoirait 2 bandes, lourde et légère) ; le modèle dispersif dès la 2e (il prévoirait une seule bande, de plus en plus légère). Hybride veut dire ici : un brin ¹⁵N et un brin ¹⁴N dans la même molécule.",
+  build: function(k, S){
+    var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 30, G = {}, NX = 3;
+    var st = {T: 0, n: 0, u: 1, B: [0, 0, 0, 0], ov: 0, F: null};
+    var mod = k.seg("Modèle testé", [["s", "Semi-conservatif"], ["c", "Conservatif"], ["d", "Dispersif"]], "s", function(){ stop(); });
+    var sg = k.slider("Génération dans le milieu <sup>14</sup>N", 0, NX, 1, 0, "", function(v){ stop(); va(v); });
+    k.button("Génération suivante", function(){ stop(); if (st.n < NX) va(st.n + 1); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Molécules d'ADN", "Bandes observées", "Bandes prévues", "Modèle testé"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(n){ var i; if (n === st.n) return; if (n < st.n){ for (i = 0; i <= NX; i++) st.B[i] = i <= n ? 1 : 0; st.u = 1; } else { for (i = 0; i <= NX; i++) st.B[i] = i < n ? 1 : 0; st.u = 0; } st.n = n; sg.set(n); }
+    function start(){ st.F = null; drive(0); }
+    /* ---- démo : tout se déduit du temps t ---- */
+    function drive(t){ var m = t < 20.4 ? "s" : t < 24.2 ? "c" : t < 27.6 ? "d" : "s"; if (mod.value !== m) mod.set(m);
+      var n = t < 3.8 ? 0 : t < 10.6 ? 1 : t < 15.8 ? 2 : t < 20.4 ? 3 : t < 24.2 ? 1 : t < 27.6 ? 2 : 1; st.n = n; if (sg.value !== n) sg.set(n);
+      st.u = n === 0 ? 1 : t < 10.6 ? D.u(t, 4, 5.7) : t < 15.8 ? D.u(t, 10.7, 12.1) : t < 20.4 ? D.u(t, 15.9, 17.2) : 1;
+      st.B[0] = D.u(t, 0.3, 1.6); st.B[1] = D.u(t, 5.8, 7.1); st.B[2] = t < 20.4 || t >= 24.2 && t < 27.6 ? D.u(t, 12.2, 13.2) : 0; st.B[3] = t < 20.4 ? D.u(t, 17.2, 18.1) : 0;
+      st.ov = t < 20.4 || t >= 27.6 ? 0 : t < 24.2 ? D.u(t, 21.4, 21.9) : D.u(t, 25, 25.5); }
+    function titre(t){ return D.titre(t, [[0, "Comment l'ADN se copie-t-il ?", ["bactéries nourries à l'azote lourd : ADN marqué ^{15}N", "bactéries nourries à l'azote lourd ^{15}N"]],
+      [1.6, "ADN lourd : 1 bande en bas", ["ses deux brins sont faits d'azote ^{15}N"]],
+      [3.8, "On passe à l'azote léger", ["les bactéries se divisent : les brins neufs sont en ^{14}N", "les brins neufs sont faits de ^{14}N"]],
+      [5.8, "Où sera la bande ?", ["on centrifuge : l'ADN lourd descend plus bas", "on centrifuge : le lourd descend"]],
+      [7.1, [["1 seule bande, au milieu", D.VI]], ["ADN hybride : chaque copie a gardé 1 brin ancien", "chaque copie a gardé 1 brin ancien"]],
+      [10.6, "Deuxième génération", ["les brins se séparent, chacun sert de modèle", "chaque brin sert de modèle"]],
+      [13.2, [["2 bandes : ", D.INK], ["50 %", D.VI], [" et ", D.INK], ["50 %", D.BLUE]], ["2 molécules hybrides et 2 légères"]],
+      [15.8, "Troisième génération", ["4 molécules en donnent 8"]],
+      [18.1, [["Hybride : ", D.INK], ["25 %", D.VI]], ["2 molécules sur 8 portent encore un brin ancien", "2 hybrides sur 8 molécules"]],
+      [20.4, "Et si l'original restait entier ?", ["modèle conservatif : une copie toute neuve à côté", "modèle conservatif : copie toute neuve"]],
+      [22.1, [["Modèle conservatif : écarté", D.RED]], ["il prévoit 2 bandes, on en observe 1"]],
+      [24.2, "Et si tout était mélangé ?", ["modèle dispersif : des morceaux anciens partout", "modèle dispersif : anciens morceaux partout"]],
+      [25.7, [["Modèle dispersif : écarté", D.RED]], ["il prévoit 1 bande, on en observe 2"]],
+      [27.6, [["Copie semi-conservative", D.GREEN]], ["1 brin ancien + 1 brin neuf dans chaque molécule"]]]); }
+    /* ---- modèle : bandes [part d'azote lourd, proportion] ---- */
+    function bandes(m, n){ var f = 1 / Math.pow(2, n); if (n === 0) return [[1, 1]]; if (m === "s") return n === 1 ? [[0.5, 1]] : [[0.5, 2 * f], [0, 1 - 2 * f]]; if (m === "c") return [[1, f], [0, 1 - f]]; return [[f, 1]]; }
+    function accord(m, n){ return JSON.stringify(bandes(m, n)) === JSON.stringify(bandes("s", n)); }
+    /* brin lourd ou léger : modèle m, génération n, molécule i, brin s (0 ou 1), position f le long de la molécule */
+    function lourd(m, n, i, s, f){ if (n === 0) return 1; if (m === "s") return i === 0 && s === 0 || i === Math.pow(2, n) - 1 && s === 1; if (m === "c") return i === 0; var j = Math.min(15, Math.floor(f * 16)), q = (j + s) % 2; if (n > 1) q = 2 * q + (Math.floor(j / 2) + s) % 2; if (n > 2) q = 2 * q + (Math.floor(j / 4) + s) % 2; return q === i; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), i, h = -1, fk = G.fk && Math.hypot(p.x - G.fk[0], p.y - G.fk[1]) < 26; (G.tb || []).forEach(function(b, j){ if (D.inBox(b, p, 4)) h = j; });
+      if (type === "move"){ c.cv.style.cursor = fk ? "ns-resize" : h >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ stop(); if (fk){ va(st.n + 1); st.F = {y: p.y}; } else if (h >= 0) va(h); }
+      if (type === "drag" && st.F) st.u = D.clamp((p.y - st.F.y) / (G.mh * 0.9), 0, 1);
+      if (type === "up") st.F = null; k.redraw(); });
+    /* ---- tube de centrifugeuse ---- */
+    function tube(ctx, x, y, w, h, on){ var dk = D.dk(ctx), r = w / 2; function f(x0, y0, w0, h0){ var q = w0 / 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w0, y0); ctx.lineTo(x0 + w0, y0 + h0 - q); ctx.arc(x0 + q, y0 + h0 - q, q, 0, Math.PI); ctx.closePath(); }
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = on ? "rgba(26,95,168,.35)" : "rgba(15,27,45,.2)"; ctx.shadowBlur = on ? 16 : 8; ctx.shadowOffsetY = 4; } f(x - r, y, w, h); ctx.fillStyle = dk ? "#1c2c49" : "#f7fafd"; ctx.fill(); ctx.restore();
+        ctx.save(); f(x - r + 2.5, y, w - 5, h - 2.5); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, dk ? [[0, "#22365a"], [1, "#35568a"]] : [[0, "#eef5fc"], [1, "#bcd3ea"]]); ctx.fillRect(x - r, y + 12, w, h); ctx.fillStyle = dk ? "rgba(170,205,250,.35)" : "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(x, y + 12, r - 2.5, 3, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }); }
+    function verre(ctx, x, y, w, h, on){ var dk = D.dk(ctx), r = w / 2; D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r, y + h - r); ctx.arc(x, y + h - r, r, Math.PI, 0, true); ctx.lineTo(x + r, y); ctx.strokeStyle = on ? (dk ? "#8fbdf5" : "#1a5fa8") : dk ? "#6d86ad" : "#8ba2bf"; ctx.lineWidth = on ? 2.8 : 1.8; ctx.stroke(); D.rr(ctx, x - r - 3.5, y - 5, w + 7, 7, 3.5); ctx.fillStyle = on ? (dk ? "#8fbdf5" : "#1a5fa8") : dk ? "#6d86ad" : "#8ba2bf"; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - r + 1.4, y + 3); ctx.lineTo(x + r - 1.4, y + 3); ctx.lineTo(x + r - 1.4, y + h - r); ctx.arc(x, y + h - r, r - 1.4, 0, Math.PI); ctx.closePath(); ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, [[0, "rgba(255,255,255,0)"], [0.1, "rgba(255,255,255," + (dk ? 0.16 : 0.5) + ")"], [0.24, "rgba(255,255,255,0)"], [0.86, "rgba(20,40,80,0)"], [1, "rgba(20,40,80,.16)"]]); ctx.fill(); ctx.restore(); }); }
+    /* ---- molécules ---- */
+    function helices(ctx, x0, w, yt, h, m, n, u, T){ var dk = D.dk(ctx), n0 = u < 1 ? n - 1 : n, N = 46, Q = [], R = [], cH = dk ? D.shade(LD, 0.25) : LD, cL = dk ? D.shade(LG, 0.25) : LG;
+      function X(g, i){ return x0 + (i + 0.5) * w / Math.pow(2, g); } function Am(g){ return Math.min(20, w / Math.pow(2, g) * 0.27); } var A = D.lerp(Am(n0), Am(n), D.ease(u)), P = A * 5.4, lw = D.clamp(A * 0.3, 2.8, 5.4), dl = 0.34;
+      function q(f){ return D.ease(D.clamp((u * (1 + dl) - f) / dl, 0, 1)); }
+      function ph(f, s){ return 6.2832 * f * h / P + T * 0.7 + s * 3.1416; }
+      function brin(xc, s, co, al){ var run = null; for (var i = 0; i <= N; i++){ var f = i / N, a = al ? al(f) : 1, z = Math.sin(ph(f, s)) >= 0 ? 1 : 0, cc = co(f) ? cH : cL, p = [xc(f) + A * Math.cos(ph(f, s)), yt + f * h], ky = z + cc + (a > 0.02 ? 1 : 0); if (run) run.P.push(p); if (!run || run.k !== ky) Q.push(run = {k: ky, z: z, c: cc, P: [p], v: a > 0.02}); } }
+      function barr(x1, x2, al){ for (var y = 5; y < h; y += Math.max(6.5, A * 0.5)){ var f = y / h, a = al ? al(f) : 1; if (a > 0.02) R.push([x1(f) + A * Math.cos(ph(f, 0)), x2(f) + A * Math.cos(ph(f, 1)), yt + y, a]); } }
+      function K(v){ return function(){ return v; }; }
+      if (u >= 1) for (var i = 0; i < Math.pow(2, n); i++) (function(i){ var x = K(X(n, i)); brin(x, 0, function(f){ return lourd(m, n, i, 0, f); }); brin(x, 1, function(f){ return lourd(m, n, i, 1, f); }); barr(x, x); })(i);
+      else for (i = 0; i < Math.pow(2, n0); i++) (function(i){ var xp = X(n0, i), a = X(n, 2 * i), b = X(n, 2 * i + 1);
+        if (m === "c"){ var e = D.ease(D.u(u, 0, 0.4)), xa = K(D.lerp(xp, a, e)), xb = K(b), pousse = function(f){ return D.clamp((D.u(u, 0.25, 1) * 1.1 - f) / 0.1, 0, 1); }; [0, 1].forEach(function(s){ brin(xa, s, function(f){ return lourd(m, n0, i, s, f); }); brin(xb, s, K(0), pousse); }); barr(xa, xa); barr(xb, xb, pousse); return; }
+        var fa = function(f){ return D.lerp(xp, a, q(f)); }, fb = function(f){ return D.lerp(xp, b, q(f)); }, nv = function(f){ return D.clamp((q(f) - 0.7) / 0.25, 0, 1); }, vx = function(f){ return D.clamp(1 - q(f) * 8, 0, 1); };
+        function co(j, s){ return function(f){ return q(f) > 0.5 ? lourd(m, n, j, s, f) : lourd(m, n0, i, s, f); }; }
+        brin(fa, 0, co(2 * i, 0)); brin(fb, 1, co(2 * i + 1, 1)); brin(K(a), 1, function(f){ return lourd(m, n, 2 * i, 1, f); }, nv); brin(K(b), 0, function(f){ return lourd(m, n, 2 * i + 1, 0, f); }, nv); barr(fa, fb, vx); barr(fa, K(a), nv); barr(K(b), fb, nv); })(i);
+      D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = "round"; function tr(z){ Q.forEach(function(r){ if (r.z !== z || !r.v || r.P.length < 2) return; [[z ? -0.35 : -0.5, 1, 0], [z ? 0 : -0.28, 0.66, 0], [0.5, 0.2, -0.18]].forEach(function(L, j){ if (j === 2 && !z) return; ctx.strokeStyle = D.shade(r.c, L[0]); ctx.lineWidth = lw * L[1]; ctx.lineCap = j ? "butt" : "round"; ctx.beginPath(); r.P.forEach(function(p){ ctx.lineTo(p[0] + lw * L[2], p[1]); }); ctx.stroke(); }); }); }
+        tr(0); ctx.lineCap = "butt"; R.forEach(function(r){ ctx.globalAlpha = r[3]; ctx.strokeStyle = dk ? "#7f95b8" : "#a9b6c8"; ctx.lineWidth = lw * 0.42; ctx.beginPath(); ctx.moveTo(r[0], r[2]); ctx.lineTo(r[1], r[2]); ctx.stroke(); }); ctx.globalAlpha = 1; tr(1); ctx.restore(); });
+      return {X: X, A: A}; }
+    /* ---- image ---- */
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, n = st.n, m = mod.value, fait = st.u >= 1 && st.B[n] >= 1, nm = Math.pow(2, n), big, sm, i, ob = bandes("s", n), pr = bandes(m, n), ok = accord(m, n), hc = D.halo(ctx);
+      if (on){ var h = titre(t); big = h[1]; sm = h[2]; }
+      else if (st.u < 1){ big = n + (n === 1 ? "re" : "e") + " génération"; sm = ["les brins neufs sont faits d'azote léger ^{14}N"]; if (m === "c") sm = ["modèle conservatif : la copie est toute neuve"]; if (m === "d") sm = ["modèle dispersif : tout est mélangé"]; }
+      else if (!fait){ big = "Où sera la bande ?"; sm = ["on centrifuge : l'ADN lourd descend plus bas", "on centrifuge : le lourd descend"]; }
+      else if (m !== "s" && !ok){ big = [["Modèle " + NM[m] + " : écarté", D.RED]]; sm = m === "d" ? ["il prévoit 1 bande, on en observe 2"] : n === 1 ? ["il prévoit 2 bandes, on en observe 1"] : ["il prévoit une bande lourde, on n'en voit pas", "il prévoit une bande lourde : absente"]; }
+      else if (m !== "s"){ big = "Modèle " + NM[m] + " : possible"; sm = n === 0 ? ["au départ, les trois modèles prévoient la même bande", "au départ, même bande pour tous"] : ["il prévoit aussi 1 bande au milieu : continue"]; }
+      else { big = n === 0 ? [["ADN lourd : ", D.INK], ["1 bande en bas", LD]] : n === 1 ? [["1 seule bande, au milieu", D.VI]] : [["2 bandes : ", D.INK], [Math.round(200 / nm) + " %", D.VI], [" et ", D.INK], [Math.round(100 - 200 / nm) + " %", D.BLUE]]; sm = n === 0 ? ["ses deux brins sont faits d'azote ^{15}N"] : n === 1 ? ["ADN hybride : chaque copie a gardé 1 brin ancien", "chaque copie a gardé 1 brin ancien"] : ["2 molécules hybrides et " + (nm - 2) + " légères"]; }
+      D.head(ctx, W, big, sm);
+      /* ---- tubes ---- */
+      var y1 = 90, h1 = 304, y2 = 402, h2 = 208, xl = mob ? 74 : 92, pas = (W - 18 - xl) / 4, w = Math.min(68, pas * 0.74), yt = y1 + 40, ht = 226; D.card(ctx, 10, y1, W - 20, h1);
+      function Y(f){ return yt + ht * (0.24 + 0.54 * f); }
+      D.fit(ctx, ["ADN de chaque génération, après centrifugation", "l'ADN après centrifugation"], 22, y1 + 17, st.ov > 0 ? W * 0.58 : W - 44, {s: 13.5, w: 800, a: "left"});
+      if (st.ov > 0){ ctx.save(); ctx.globalAlpha *= st.ov; var tp = "prévu", wp = D.tw(ctx, tp, 13.5, 800); D.T(ctx, tp, W - 24, y1 + 17, {s: 13.5, w: 800, a: "right", c: ok || m === "s" ? D.GREEN : D.RED}); D.raw(ctx, function(){ D.rr(ctx, W - 32 - wp - 26, y1 + 10, 26, 14, 4); ctx.setLineDash([4, 3]); ctx.strokeStyle = D.nt(ctx, ok || m === "s" ? D.GREEN : D.RED); ctx.lineWidth = 2; ctx.stroke(); }); ctx.restore(); }
+      [["léger", "^{14}N", 0, LG], ["hybride", "", 0.5, HY], ["lourd", "^{15}N", 1, LD]].forEach(function(z){ D.raw(ctx, function(){ D.line(ctx, [[xl - 6, Y(z[2])], [W - 20, Y(z[2])]], dk ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.16)", 1, [3, 4]); }); D.T(ctx, z[0], 22, Y(z[2]) - (z[1] ? 8 : 0), {s: 13.5, w: 800, a: "left", c: z[3]}); if (z[1]) D.T(ctx, z[1], 22, Y(z[2]) + 9, {s: 13.5, w: 700, a: "left", c: z[3]}); });
+      G.tb = []; for (i = 0; i <= NX; i++){ var x = xl + pas * (i + 0.5), act = i === n, b = st.B[i], tn = act && b > 0 && b < 1 ? 1.3 * Math.sin(st.T * 60) * (1 - b) : 0, e = D.ease(D.u(b, 0.25, 1)); G.tb.push([x - pas / 2 + 2, yt - 8, x + pas / 2 - 2, y1 + h1 - 4]); x += tn; tube(ctx, x, yt, w, ht, act);
+        if (b > 0) bandes("s", i).forEach(function(z){ var co = z[0] === 1 ? LD : z[0] ? HY : LG, cc = dk ? D.shade(co, 0.18) : co, hb = D.lerp(ht - 30, 17 + 9 * z[1], e), yy = D.lerp(yt + ht / 2 + 4, Y(z[0]), e), al = D.lerp(0.16, 1, e) * D.u(b, 0, 0.12); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.moveTo(x - w / 2 + 2.5, yt); ctx.lineTo(x + w / 2 - 2.5, yt); ctx.lineTo(x + w / 2 - 2.5, yt + ht - w / 2); ctx.arc(x, yt + ht - w / 2, w / 2 - 2.5, 0, 3.1416); ctx.closePath(); ctx.clip(); ctx.globalAlpha *= al; ctx.fillStyle = D.lin(ctx, 0, yy - hb / 2 - 4, 0, yy + hb / 2 + 4, [[0, D.rgba(cc, 0)], [0.2, D.rgba(cc, 0.95)], [0.5, D.rgba(cc, 1)], [0.8, D.rgba(cc, 0.95)], [1, D.rgba(cc, 0)]]); ctx.fillRect(x - w / 2, yy - hb / 2 - 4, w, hb + 8); ctx.restore(); }); });
+        verre(ctx, x, yt, w, ht, act); if (b > 0 && e > 0.85) bandes("s", i).forEach(function(z){ D.raw(ctx, function(){ D.T(ctx, Math.round(100 * z[1]) + " %", x, D.lerp(yt + ht / 2 + 4, Y(z[0]), e) + 0.5, {s: mob ? 12.6 : 14.5, w: 800, c: dk ? "#0e1a30" : "#ffffff"}); }); }); x -= tn;
+        /* bandes prévues par le modèle testé */
+        if (st.ov > 0 && b >= 1 && (!on || act)){ var oki = accord(m, i); ctx.save(); ctx.globalAlpha *= st.ov; bandes(m, i).forEach(function(z){ var vue = bandes("s", i).some(function(q){ return Math.abs(q[0] - z[0]) < 0.01; }), ec = Math.min.apply(null, bandes("s", i).map(function(q){ return Math.abs(Y(q[0]) - Y(z[0])); })), ho = vue ? 30 : Math.min(30, 2 * (ec - 8)); D.raw(ctx, function(){ D.rr(ctx, x - w / 2 - 5, Y(z[0]) - ho / 2, w + 10, ho, 7); ctx.setLineDash([5, 3.5]); ctx.strokeStyle = D.nt(ctx, vue ? D.GREEN : D.RED); ctx.lineWidth = 2.4; ctx.stroke(); }); if (!vue && ho > 24) D.T(ctx, "vide", x, Y(z[0]) + 0.5, {s: 12.6, w: 800, c: D.RED, halo: true}); }); ctx.restore(); }
+        var nom = i === 0 ? "départ" : "gén. " + i, yn = y1 + h1 - 17; D.T(ctx, nom, x - (st.ov > 0 && b >= 1 && (!on || act) ? 9 : 0), yn, {s: 13.5, w: 800, c: act ? D.BLUE : D.MUT}); if (st.ov > 0 && b >= 1 && (!on || act)){ var xm = x + D.tw(ctx, nom, 13.5, 800) / 2 + 4, oo = accord(m, i); ctx.save(); ctx.globalAlpha *= st.ov; D.line(ctx, oo ? [[xm - 4, yn], [xm, yn + 4], [xm + 7, yn - 5]] : [[xm - 3, yn - 5], [xm + 6, yn + 4]], oo ? D.GREEN : D.RED, 2.8); if (!oo) D.line(ctx, [[xm + 6, yn - 5], [xm - 3, yn + 4]], D.RED, 2.8); ctx.restore(); } }
+      /* ---- molécules de la génération affichée ---- */
+      D.card(ctx, 10, y2, W - 20, h2); var xa = xl + pas * (n + 0.5); D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(xa - 10, y2 + 1.5); ctx.lineTo(xa, y2 - 8); ctx.lineTo(xa + 10, y2 + 1.5); ctx.closePath(); ctx.fillStyle = dk ? D.N.card : "#ffffff"; ctx.fill(); });
+      var mt = y2 + 36, mh = 136, lab = n === 0 ? ["ADN de départ : 1 molécule", "départ : 1 molécule"] : ["génération " + n + " : " + nm + " molécules" + (m !== "s" ? " (modèle " + NM[m] + ")" : ""), "gén. " + n + " : " + nm + " molécules"]; G.mh = mh;
+      var xg = W - 24; [["^{14}N", LG], ["^{15}N", LD]].forEach(function(z){ xg -= D.T(ctx, z[0], xg, y2 + 17, {s: 13.5, w: 800, c: z[1], a: "right"}) + 5; D.line(ctx, [[xg - 15, y2 + 17], [xg, y2 + 17]], z[1], 4.5); xg -= 29; }); if (!mob) D.T(ctx, "brins", xg + 4, y2 + 17, {s: 13.5, w: 700, c: D.MUT, a: "right"}); D.fit(ctx, lab, 22, y2 + 17, xg - (mob ? 30 : 80), {s: 13.5, w: 800, a: "left"}); 
+      var gx = helices(ctx, 22, W - 44, mt, mh, m, n, st.u, st.T), fin = D.u(st.u, 0.92, 1), yl = mt + mh + 17;
+      if (fin > 0){ ctx.save(); ctx.globalAlpha *= fin; var ty = []; for (i = 0; i < nm; i++) ty.push(n === 0 ? "L" : m === "s" ? (i === 0 || i === nm - 1 ? "H" : "l") : m === "c" ? (i === 0 ? "L" : "l") : "M"); var a = 0; while (a < nm){ var z = a; while (z + 1 < nm && ty[z + 1] === ty[a]) z++; var q = z - a + 1, y = ty[a], xm2 = (gx.X(n, a) + gx.X(n, z)) / 2, tx = y === "L" ? "lourde" : y === "H" ? (q > 1 ? "2 hybrides" : "hybride") : y === "l" ? (q > 1 ? q + " légères" : "légère") : "toutes mélangées", tw = D.tw(ctx, tx, 14, 800); if (q > 2) D.accolade(ctx, gx.X(n, a) - gx.A, gx.X(n, z) + gx.A, mt + mh + 4, 5, D.MUT, 1.4); D.T(ctx, tx, D.clamp(xm2, 22 + tw / 2, W - 22 - tw / 2), yl + (q > 2 ? 3 : 0), {s: 14, w: 800, c: y === "L" ? LD : y === "H" ? HY : y === "l" ? LG : D.INK}); a = z + 1; }
+        if (n === 1 && m === "s"){ var xo = gx.X(1, 0) + gx.A + 5, xq = gx.X(1, 1) - gx.A - 5, xc = W / 2; [["brin ancien", LD, 0.3], ["brin neuf", LG, 0.62]].forEach(function(z){ var yy = mt + mh * z[2], d = D.tw(ctx, z[0], 14, 800) / 2 + 6; D.T(ctx, z[0], xc, yy, {s: 14, w: 800, c: z[1]}); D.line(ctx, [[xo, yy], [xc - d, yy]], z[1], 1.4, [2, 3]); D.line(ctx, [[xc + d, yy], [xq, yy]], z[1], 1.4, [2, 3]); }); }
+        if (n === 0){ var xs = gx.X(0, 0); D.T(ctx, "2 brins lourds", xs - gx.A - 16, mt + mh * 0.42, {s: 14, w: 800, c: LD, a: "right"}); }
+        ctx.restore(); }
+      /* poignée : la fourche qu'on tire */
+      G.fk = null; if (!on && fait && n < NX && !st.F){ var xf = gx.X(n, 0), yf = mt - 1; G.fk = [xf, yf]; D.appel(ctx, xf, yf, 9, D.ORANGE, st.T); D.dot(ctx, xf, yf, D.ORANGE, 7); D.arrow(ctx, xf + gx.A + 9, yf + 2, xf + gx.A + 9, yf + 26, D.OTX, 2.4, 9); if (n < 2) D.T(ctx, "tire pour copier", xf + gx.A + 18, yf + 12 - (n === 1 ? 4 : 0), {s: 13, w: 800, c: D.OTX, a: "left"}); }
+      V.end();
+      /* ---- cases et note ---- */
+      var nb = function(L){ return L.length === 1 ? "1 (" + (L[0][0] === 1 ? "lourde" : L[0][0] === 0.5 ? "au milieu" : "entre les deux") + ")" : "2 (" + L.map(function(z){ return Math.round(100 * z[1]) + " %"; }).join(" + ") + ")"; }, vm = m === "s" || !on || t >= (m === "c" ? 22.1 : 25.7);
+      ro.set(0, st.u >= 1 ? nm : "?"); ro.set(1, fait ? nb(ob) : "?"); ro.set(2, fait && vm ? nb(pr) : "?"); ro.set(3, fait && vm ? (ok ? "compatible" : "écarté") : "?");
+      var ap = " Expérience de 1958 avec la bactérie <i>Escherichia coli</i> ; l'écart entre les bandes est agrandi (densités réelles : ≈ 1,724 et 1,710 g/cm<sup>3</sup>).", tx2;
+      if (!fait || !vm) tx2 = "L'azote entre dans les bases de l'ADN. L'azote ^15^N est un peu plus lourd que l'azote ^14^N : à la centrifugeuse, l'ADN s'arrête au niveau qui correspond à sa densité.";
+      else if (!ok) tx2 = m === "c" ? "Le modèle conservatif garde l'original entier : il devrait toujours rester une bande lourde. On ne la voit plus dès la 1re génération : ce modèle est réfuté." : "Le modèle dispersif mélange l'ancien et le neuf dans chaque brin : toutes les molécules auraient la même densité, donc une seule bande. À la génération " + n + ", on en observe deux : ce modèle est réfuté.";
+      else if (n === 0) tx2 = "Au départ, tout l'ADN est lourd : les trois modèles prévoient la même bande. Copie l'ADN pour les départager.";
+      else if (n === 1) tx2 = m === "s" ? "Une seule bande, à mi-hauteur : le modèle conservatif est déjà réfuté. Il faut une génération de plus pour départager les modèles semi-conservatif et dispersif." : "À la 1re génération, le modèle dispersif prévoit lui aussi une bande au milieu : il faut une génération de plus pour trancher.";
+      else tx2 = "Après n générations : 2<sup>n</sup> molécules, dont 2 hybrides. Ici, 2 sur " + nm + ", soit " + Math.round(200 / nm) + " %. Seul le modèle semi-conservatif prévoit ces deux bandes.";
+      nt(tx2.replace(/\^(\d+)\^/g, "<sup>$1</sup>") + ap, !fait || !vm ? "" : ok ? "ok" : "warn");
     }
-    function same(a, b){ if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++){ if (Math.abs(a[i].pos - b[i].pos) > 0.02 || Math.abs(a[i].frac - b[i].frac) > 0.02) return false; } return true; }
-    function sortb(a){ return a.slice().sort(function(x, y){ return y.pos - x.pos; }); }
-    function tubes(y, hh, model, title, hl){
-      var ctx = c.ctx, W = c.W, L = 16, R = 12, cw = (W - L - R) / 5;
-      B4.txt(c, title, L, y - 14, B4.pal.ink, 12, "left");
-      for (var n = 0; n <= 4; n++){
-        var cx = L + (n + 0.5) * cw, bs = bands(model, n);
-        B4.rr(c, cx - 13, y, 26, hh, 12, "#f8fafc", n === hl ? B4.pal.red : "#13233a", n === hl ? 3.5 : 1.6);
-        bs.forEach(function(b){ var yy = y + hh * (0.18 + 0.7 * b.pos), th = 3 + 9 * b.frac; ctx.fillStyle = b.pos > 0.7 ? "#b42318" : b.pos > 0.3 ? "#5B21B6" : "#1e3f8f"; if (n === 0 || b.frac > 0) ctx.fillRect(cx - 12, yy - th / 2, 24, th); });
-        B4.txt(c, "G" + n, cx, y + hh + 12, B4.pal.ink, 11);
-      }
-    }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, n = g.value, M = mod.value, hh = H * 0.15;
-      tubes(32, hh, "s", "Observé (Meselson et Stahl)", n);
-      tubes(32 + hh + 52, hh, M, "Prévu : modèle " + (M === "s" ? "semi-conservatif" : M === "c" ? "conservatif" : "dispersif"), n);
-      /* molécules à la génération n */
-      var my = 32 + 2 * hh + 100, mh = H * 0.14, cnt = Math.pow(2, n), cw = Math.min(34, (W - 24) / cnt);
-      B4.txt(c, "Génération " + n + " : " + cnt + " molécule" + (cnt > 1 ? "s" : ""), 12, my - 14, B4.pal.ink, 12, "left"); B4.txt(c, "rouge = brin ancien (¹⁵N) · bleu = brin nouveau (¹⁴N)", 12, my + mh + 18, "#5f6b7a", 11, "left");
-      var x0 = (W - cw * cnt) / 2;
-      for (var i = 0; i < cnt; i++){
-        var xa = x0 + i * cw + cw * 0.3, xb = x0 + i * cw + cw * 0.7;
-        function strand(x, kind){
-          if (kind === "r") S.draw.line(c, x, my, x, my + mh, "#b42318", 4);
-          else if (kind === "b") S.draw.line(c, x, my, x, my + mh, "#1e3f8f", 4);
-          else { var seg = 8, f = Math.round(seg / Math.pow(2, n)); for (var q = 0; q < seg; q++) S.draw.line(c, x, my + q * mh / seg, x, my + (q + 1) * mh / seg, (q * 7 % seg) < Math.max(f, n === 0 ? 8 : 0) ? "#b42318" : "#1e3f8f", 4); }
-        }
-        var ka, kb;
-        if (n === 0){ ka = "r"; kb = "r"; }
-        else if (M === "s"){ ka = i < 2 ? "r" : "b"; kb = "b"; }
-        else if (M === "c"){ ka = i === 0 ? "r" : "b"; kb = i === 0 ? "r" : "b"; }
-        else { ka = "m"; kb = "m"; }
-        strand(xa, ka); strand(xb, kb);
-      }
-      var ob = sortb(bands("s", n)), pr = sortb(bands(M, n)), ok = same(ob, pr);
-      var old = M === "s" ? (n === 0 ? 2 : 2) : M === "c" ? 2 : 2;
-      ro.set(0, cnt); ro.set(1, n === 0 ? "2 (tous)" : (M === "d" ? "dispersés" : "2")); ro.set(2, pr.length + (pr.length > 1 ? " bandes" : " bande")); ro.set(3, ok ? "compatible" : "incompatible");
-      nt.set(ok ? (M === "s" ? "Le modèle semi-conservatif prévoit exactement les bandes observées à toutes les générations. " : "À la génération " + n + ", ce modèle prévoit les mêmes bandes que l'observation : il faut regarder une autre génération pour le départager. ") + (n === 0 ? "Génération 0 : une molécule entièrement ancienne (¹⁵N). " : (M === "d" ? "Génération " + n + " : " + cnt + " molécules, toutes mêlant ancien et nouveau. " : "Génération " + n + " : " + cnt + " molécules, dont 2 contiennent un brin ancien. ")) + "(Tubes : bas = ADN lourd ¹⁵N, haut = léger ¹⁴N.)" : "Désaccord avec l'observation à la génération " + n + " : " + (M === "c" ? "ce modèle prévoit une bande lourde et une bande légère (pas de bande hybride)." : "ce modèle prévoit une seule bande de plus en plus légère, alors qu'on observe deux bandes.") + " Il est donc réfuté.", ok ? "ok" : "warn");
-    });
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { if (st.u < 1 && !st.F) st.u = Math.min(1, st.u + dt / 1.7); if (st.u >= 1 && st.B[st.n] < 1) st.B[st.n] = Math.min(1, st.B[st.n] + dt / 1.3); st.ov = D.clamp(st.ov + (mod.value === "s" ? -dt : dt) * 4, 0, 1); }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b4-c08-meselson> */
 
 /* <v8 b4-c08-caryotype> */
 (function(){

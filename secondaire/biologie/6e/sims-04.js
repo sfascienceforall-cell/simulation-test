@@ -452,95 +452,158 @@ function translate(rna){
   return out;
 }
 
+/* <v8 b6-c04-mutation> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : le ribosome lit l'ARNm du gène de la β-globine ; on change, on ajoute ou on retire une base, et la chaîne se plie, ou s'arrête trop tôt */
+/* séquence codante du gène HBB (brin codant, 444 bases, 147 codons puis TAA) et repliement schématique à huit hélices (dixièmes d'Å) */
+var HBB = "ATGGTGCACCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGCTGCTGGTGGTCTACCCTTGGACCCAGAGGTTCTTTGAGTCCTTTGGGGATCTGTCCACTCCTGATGCTGTTATGGGCAACCCTAAGGTGAAGGCTCATGGCAAGAAAGTGCTCGGTGCCTTTAGTGATGGCCTGGCTCACCTGGACAACCTCAAGGGCACCTTTGCCACACTGAGTGAGCTGCACTGTGACAAGCTGCACGTGGATCCTGAGAACTTCAGGCTCCTGGGCAACGTGCTGGTCTGTGTGCTGGCCCATCACTTTGGCAAAGAATTCACCCCACCAGTGCAGGCTGCCTATCAGAAAGTGGTGGCTGGTGTGGCTAATGCCCTGGCCCACAAGTATCACTAA";
+var GLO = [11,132,126,-26,132,123,-47,105,139,-18,87,157,-31,52,154,-46,48,119,-54,11,121,-92,20,120,-86,42,89,-66,13,72,-95,-11,80,-120,13,65,-99,17,34,-97,-21,30,-135,-24,34,-140,3,7,-116,-16,-16,-135,-49,-10,-168,-31,-18,-145,-14,-56,-110,3,-82,-108,35,-103,-122,55,-74,-97,39,-50,-68,47,-74,-80,84,-77,-82,86,-39,-46,72,-36,-34,98,-62,-51,126,-43,-34,114,-10,0,113,-28,-6,149,-41,-15,161,-6,17,144,8,8,168,43,-6,137,67,15,121,39,20,89,59,-18,88,65,-25,92,28,0,64,20,-18,42,46,-8,44,84,14,60,112,48,77,112,72,98,90,74,116,56,64,111,20,39,82,7,31,45,-12,52,35,-43,38,59,-69,34,87,-43,70,81,-31,83,83,-67,64,116,-72,79,130,-39,121,100,-22,124,62,-28,136,58,8,107,78,21,82,57,1,98,25,15,95,39,50,58,47,44,52,12,30,68,-3,61,46,18,84,15,7,64,26,-29,68,31,-24,106,-4,-8,109,-19,-38,90,-1,-62,113,-14,-43,144,-50,-44,129,-75,-63,108,-86,-89,132,-55,-111,134,-63,-136,107,-96,-131,87,-93,-141,51,-123,-123,36,-124,-87,49,-86,-79,49,-71,-88,15,-51,-94,-16,-20,-79,0,-25,-101,31,-28,-132,9,4,-122,-10,22,-117,24,10,-152,35,23,-167,3,61,-170,5,89,-168,-20,80,-170,-57,45,-183,-53,7,-178,-56,7,-151,-83,-26,-140,-99,-33,-117,-69,2,-102,-72,-4,-96,-109,-37,-79,-102,-20,-56,-76,7,-47,-101,-20,-38,-127,-38,-17,-101,-5,1,-93,1,7,-130,-34,22,-134,-29,45,-104,5,57,-119,-12,64,-152,-40,83,-135,-14,104,-116,9,128,-98,31,150,-120,40,124,-146,39,94,-169,47,60,-184,68,46,-155,53,11,-153,70,-24,-151,97,-9,-129,71,7,-106,52,-26,-104,85,-44,-94,92,-17,-68,57,-22,-53,62,-60,-52,96,-55,-34,79,-32,-9,51,-58,-3,78,-85,2,96,-63,27,63,-56,46,56,-94,47,91,-101,61,86,-74,88,53,-90,97,70,-124,100,40,-144,113,19,-123,137,33,-93,156];
+var CO = "TCAG", CT = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG";
+var A3 = {F: "Phe", L: "Leu", S: "Ser", Y: "Tyr", "*": "Stop", C: "Cys", W: "Trp", P: "Pro", H: "His", Q: "Gln", R: "Arg", I: "Ile", M: "Met", T: "Thr", N: "Asn", K: "Lys", V: "Val", A: "Ala", D: "Asp", E: "Glu", G: "Gly"};
+var LONG = {Phe: "phénylalanine", Leu: "leucine", Ser: "sérine", Tyr: "tyrosine", Cys: "cystéine", Trp: "tryptophane", Pro: "proline", His: "histidine", Gln: "glutamine", Arg: "arginine", Ile: "isoleucine", Met: "méthionine", Thr: "thréonine", Asn: "asparagine", Lys: "lysine", Val: "valine", Ala: "alanine", Asp: "acide aspartique", Glu: "acide glutamique", Gly: "glycine"};
+var BC = {A: "#2f7fd1", U: "#d2701a", G: "#24775a", C: "#c43a7a"}, CPL = {A: "U", U: "A", G: "C", C: "G"}, CH = "#3f78b5";
+function arn(s){ return s.replace(/T/g, "U"); }
+function lire(s, i0){ var L = [], i, a; for (i = i0; i + 3 <= s.length; i += 3){ a = CT[CO.indexOf(s[i]) * 16 + CO.indexOf(s[i + 1]) * 4 + CO.indexOf(s[i + 2])]; if (a === "*") return {L: L, stop: arn(s.substr(i, 3))}; L.push({c: arn(s.substr(i, 3)), a: A3[a]}); } return {L: L, stop: null}; }
+var WT = lire(HBB, 0).L, NT = WT.length;
+/* effet d'une mutation : ty = s (substitution), i (insertion avant la base p), d (délétion) ; p compté à partir de 0 */
+function effet(ty, p, b){ var m = {ty: ty, p: p, b: b, o: HBB[p]}, i, r;
+  m.s = ty === "s" ? HBB.slice(0, p) + b + HBB.slice(p + 1) : ty === "i" ? HBB.slice(0, p) + b + HBB.slice(p) : HBB.slice(0, p) + HBB.slice(p + 1);
+  m.i0 = m.s.substr(0, 3) === "ATG" ? 0 : m.s.substr(1, 3) === "ATG" ? 1 : -1; m.q = Math.floor(p / 3); m.c0 = HBB.substr(m.q * 3, 3); m.c1 = m.s.substr(m.q * 3, 3);
+  r = m.i0 < 0 ? {L: [], stop: null} : lire(m.s, m.i0); m.L = r.L; m.n = r.L.length; m.stop = r.stop; m.dif = r.L.map(function(z, k){ return !WT[k] || z.a !== WT[k].a; }); m.nd = m.dif.filter(Boolean).length; m.un = m.dif.indexOf(true);
+  m.k = m.s === HBB ? "same" : m.i0 < 0 ? "init" : m.n === NT && !m.nd ? (ty === "s" ? "sil" : "sans") : ty !== "s" ? "dec" : m.n < NT ? "non" : "faux"; m.plein = m.n === NT; m.dre = ty === "s" && p === 19 && b === "T"; return m; }
+function E(t, a, b){ return D.ease(D.u(t, a, b)); }
+function keys2(t, K){ if (t <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) return D.lerp(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; }
+var SPR = {}; function ball(ctx, x, y, r, col, al){ if (al <= 0.01 || r < 0.5) return; var q = SPR[col], g, z; if (!q){ q = SPR[col] = document.createElement("canvas"); q.width = q.height = 96; z = q.getContext("2d"); g = z.createRadialGradient(34, 30, 2, 48, 48, 48); g.addColorStop(0, D.shade(col, 0.62)); g.addColorStop(0.38, D.shade(col, 0.14)); g.addColorStop(0.75, col); g.addColorStop(1, D.shade(col, -0.36)); z.fillStyle = g; z.beginPath(); z.arc(48, 48, 47, 0, 7); z.fill(); } ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; ctx.drawImage(q, x - r, y - r, 2 * r, 2 * r); ctx.restore(); }
+function tube(ctx, P, w, col){ [[D.shade(col, -0.34), 1, 0], [col, 0.74, -0.04], [D.shade(col, 0.42), 0.24, -0.16]].forEach(function(z){ ctx.strokeStyle = z[0]; ctx.lineWidth = w * z[1]; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); P.forEach(function(p, i){ if (i) ctx.lineTo(p[0] + w * z[2], p[1] + w * z[2]); else ctx.moveTo(p[0] + w * z[2], p[1] + w * z[2]); }); ctx.stroke(); }); }
+
 SFA.sim({
   id: "b6-c04-mutation", ch: "c04", tag: "Originale",
   titre: "Une mutation, une protéine : de l'ADN à la drépanocytose",
-  resume: "Change une lettre de l'ADN, insère ou supprime une base : lis l'effet sur la suite des acides aminés.",
-  but: "Début du gène de la chaîne β de l'hémoglobine (30 nucléotides, brin codant). Touche une base de l'ADN du haut pour choisir la position (ou utilise le curseur), puis le type de mutation et la nouvelle base. Les perles en rouge sont les acides aminés qui changent. Le bouton reproduit la mutation de la drépanocytose.",
-  aRetenir: "Une substitution peut être silencieuse (même acide aminé), faux-sens (autre acide aminé) ou non-sens (codon stop prématuré). Une insertion ou une délétion d'un nombre de bases non multiple de 3 décale tout le cadre de lecture : tous les acides aminés suivants changent. Dans la drépanocytose, un seul changement GAG → GTG remplace Glu par Val (6e acide aminé de la chaîne β, 7e codon avec l'AUG initial).",
-  piege: "Une mutation ne change pas toujours la protéine (code redondant) et un seul acide aminé modifié peut suffire à provoquer une maladie. Une mutation n'est pas forcément héréditaire : seules celles des cellules de la lignée germinale se transmettent.",
+  resume: "Change, ajoute ou retire une lettre de l'ADN : le ribosome lit, et la chaîne se plie normalement, ou s'arrête bien trop tôt.",
+  but: "Le ribosome traduit le vrai début du gène de la β-globine, une des chaînes de l'hémoglobine. Touche une base pour la muter, fais glisser l'ARNm sous le ribosome, tourne la protéine à la souris ou au doigt. Le curseur va jusqu'à la base 120 de l'ADN (brin codant).",
+  aRetenir: "Une substitution peut être silencieuse (même acide aminé), faux-sens (un autre acide aminé) ou non-sens (codon stop prématuré). Une insertion ou une délétion d'un nombre de bases non multiple de 3 décale le cadre de lecture : tous les codons suivants sont lus autrement, et un codon stop arrive souvent trop tôt. Dans la drépanocytose, un seul changement, GAG → GTG, remplace Glu par Val (7e codon en comptant AUG, 6e acide aminé de la chaîne β mûre).",
+  piege: "Une mutation ne change pas toujours la protéine (le code génétique est redondant), et un seul acide aminé modifié peut suffire à provoquer une maladie. Seules les mutations des cellules de la lignée germinale peuvent être transmises aux enfants.",
   build: function(k, S){
-    var c = k.canvas(window.innerWidth < 760 ? 400 : 390), P = S.draw.palette;
-    var SEQ = "ATGGTGCACCTGACTCCTGAGGAGAAGTCT";
-    var type = k.seg("Mutation", [["s", "Substitution"], ["i", "Insertion"], ["d", "Délétion"]], "s");
-    var pos = k.slider("Position dans la séquence (1 à 30)", 1, 30, 1, 20, "");
-    var nb = k.select("Nouvelle base", ["A", "C", "G", "T"], "T");
-    k.button("Drépanocytose (A → T en position 20)", function(){ type.set("s"); pos.set(20); nb.set("T"); });
-    var ro = k.readouts(["Type de mutation", "Acides aminés modifiés"]);
-    var note = k.note("", "");
-    var BC = {A: "#2f7fd1", T: "#e07a1f", G: "#24775a", C: "#c43a7a"};
-    function rna(s){ return s.replace(/T/g, "U"); }
-    c.pointer(function(t, p){ if (t !== "down" && t !== "drag") return; if (c._hit){ c._hit.forEach(function(h){ if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) pos.set(h.i + 1); }); } });
-    k.draw(function(){
-      c.clear(); var t = type.value, p = pos.value - 1, b = nb.value, mut = SEQ, ctx = c.ctx, W = c.W, i;
-      if (t === "s") mut = SEQ.slice(0, p) + b + SEQ.slice(p + 1); else if (t === "i") mut = SEQ.slice(0, p) + b + SEQ.slice(p); else mut = SEQ.slice(0, p) + SEQ.slice(p + 1);
-      var o = translate(rna(SEQ)), m = translate(rna(mut)), mo = rna(SEQ), mm = rna(mut), changed = 0;
-      var bs = (W - 20) / 15, bh = Math.min(22, bs - 2); c._hit = [];
-      S.draw.text(c, "ADN (brin codant) : touche une base", 10, 10, {align: "left", size: 12.5, color: P.acc});
-      for (var line = 0; line < 2; line++){
-        var yn = 24 + line * 62, ym = yn + 27;
-        for (i = 0; i < 15; i++){
-          var gi = line * 15 + i, x = 10 + i * bs, base = SEQ[gi], isSel = gi === p;
-          ctx.fillStyle = BC[base]; S.draw.rrect(c, x + 1, yn, bs - 2, bh, 4); ctx.fill();
-          if (isSel){ ctx.lineWidth = 2.4; ctx.strokeStyle = P.ink; S.draw.rrect(c, x - 1, yn - 2, bs + 2, bh + 4, 5); ctx.stroke(); }
-          S.draw.text(c, base, x + bs / 2, yn + bh / 2 + 0.5, {size: 12, color: "#fff"});
-          c._hit.push({x: x, y: yn - 4, w: bs, h: bh + 8, i: gi});
-          if (gi % 3 === 0) S.draw.line(c, x + 0.5, yn - 4, x + 0.5, yn - 1, "#7b8694", 1);
-        }
-        /* version mutée alignée sous la ligne */
-        for (i = 0; i < 15; i++){
-          var gj = line * 15 + i, x2 = 10 + i * bs, mb, hl = false;
-          if (t === "s"){ mb = mut[gj]; hl = gj === p && mut[gj] !== SEQ[gj]; }
-          else if (t === "i"){ if (gj < p) mb = mut[gj]; else if (gj === p){ mb = mut[gj]; hl = true; } else mb = mut[gj]; }
-          else { mb = mut[gj]; if (gj === p) hl = true; }
-          if (!mb) continue;
-          var shifted = t !== "s" && gj >= p;
-          ctx.fillStyle = hl ? BC[mb] : S.draw.tint(BC[mb], shifted ? 0.45 : 0.28); S.draw.rrect(c, x2 + 1, ym, bs - 2, bh, 4); ctx.fill();
-          if (hl){ ctx.lineWidth = 2.2; ctx.strokeStyle = P.red; S.draw.rrect(c, x2 - 1, ym - 2, bs + 2, bh + 4, 5); ctx.stroke(); }
-          S.draw.text(c, mb, x2 + bs / 2, ym + bh / 2 + 0.5, {size: 12, color: hl ? "#fff" : BC[mb]});
-        }
-        S.draw.text(c, "muté", 10, ym + bh + 8, {align: "left", size: 9.5, color: P.grey});
-      }
-      /* protéines : chaînes de perles */
-      var py0 = 160, pr = Math.min(19, (W - 20) / 10 / 2 - 2), step = (W - 20) / 10;
-      function chain(list, y, title, cmp){
-        S.draw.text(c, title, 10, y - 24, {align: "left", size: 12.5, color: P.acc});
-        ctx.strokeStyle = "#c3cbd5"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10 + step / 2, y); ctx.lineTo(10 + step * (Math.max(list.length, 1) - 0.5), y); ctx.stroke();
-        for (var q = 0; q < 10; q++){
-          var x = 10 + step * (q + 0.5);
-          if (q >= list.length){ ctx.beginPath(); ctx.arc(x, y, pr * 0.55, 0, 6.2832); ctx.fillStyle = "#eef1f5"; ctx.fill(); continue; }
-          var diff = cmp && (!cmp[q] || cmp[q].a !== list[q].a), stop = list[q].a === "Stop";
-          if (diff) S.draw.glow(c, x, y, pr * 2, P.red, 0.35);
-          ctx.beginPath(); ctx.arc(x, y, pr, 0, 6.2832); ctx.fillStyle = stop ? "#13233a" : diff ? "#e0594a" : "#3a9c78"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
-          S.draw.text(c, list[q].a.slice(0, 3), x, y + 0.5, {size: pr > 15 ? 10.5 : 9, color: "#fff"});
-          S.draw.text(c, mo2(q, list === o ? mo : mm), x, y + pr + 11, {size: 9.5, color: diff ? P.red : P.grey, weight: 600});
-        }
-      }
-      function mo2(q, rn){ return rn.slice(q * 3, q * 3 + 3); }
-      chain(o, py0 + 30, "Protéine normale (ARNm → acides aminés)", null);
-      chain(m, py0 + 112, "Protéine mutée", o);
-      for (i = 0; i < 10; i++) if (!m[i] || !o[i] || m[i].a !== o[i].a) if (o[i]) changed++;
-      /* globule rouge si drépanocytose */
-      var sick = t === "s" && m[6] && m[6].a === "Val" && o[6].a === "Glu";
-      var ry = 328, rcx = 60;
-      if (sick){
-        ctx.beginPath(); ctx.arc(rcx, ry, 18, 0, 6.2832); ctx.fillStyle = "#d65248"; ctx.fill(); ctx.beginPath(); ctx.arc(rcx, ry, 7, 0, 6.2832); ctx.fillStyle = "rgba(120,20,20,.25)"; ctx.fill();
-        S.draw.text(c, "globule normal", rcx, ry + 30, {size: 10.5, color: P.grey});
-        S.draw.arrow(c, rcx + 28, ry, rcx + 70, ry, P.grey, 2);
-        var sx = rcx + 130; ctx.beginPath(); ctx.moveTo(sx - 26, ry + 10); ctx.quadraticCurveTo(sx, ry - 28, sx + 26, ry + 10); ctx.quadraticCurveTo(sx, ry - 10, sx - 26, ry + 10); ctx.fillStyle = "#b02e25"; ctx.fill();
-        S.draw.text(c, "globule en faucille", sx, ry + 30, {size: 10.5, color: P.red});
-        S.draw.text(c, "Glu → Val : l'hémoglobine S forme des fibres", Math.min(W - 10, sx + 60), ry - 10, {align: "left", size: 11, color: P.red});
-      }
-      var kind;
-      if (t !== "s") kind = "décalage du cadre de lecture";
-      else { var q2 = Math.floor(p / 3); kind = q2 === 0 && mut !== SEQ ? "mutation du codon d'initiation AUG (la traduction ne démarre plus normalement)" : m[q2] && o[q2] && m[q2].a === o[q2].a ? (mut === SEQ ? "aucun changement (même base)" : "silencieuse") : (m[q2] && m[q2].a === "Stop" ? "non-sens (codon stop)" : "faux-sens"); }
-      ro.set(0, kind); ro.set(1, changed + " sur 10");
-      var extra = "";
-      if (t === "s" && p === 19 && b === "T") extra = " C'est la mutation de la drépanocytose : Glu (acide glutamique) devient Val (valine) en position 6 de la chaîne β de l'hémoglobine (7e codon si l'on compte l'AUG initial) ; l'hémoglobine S forme des fibres qui déforment les globules rouges.";
-      note.set("Résultat : <b>" + kind + "</b>. " + (t === "s" ? "" : "Tous les codons situés après la mutation sont lus autrement. ") + (m.length < 10 && m[m.length - 1] && m[m.length - 1].a === "Stop" ? "La traduction s'arrête prématurément (protéine tronquée). " : "") + extra, kind === "silencieuse" || kind === "aucun changement (même base)" ? "ok" : "warn");
-    });
+    var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {b: []}, TB = 14, TF = 26.8, st = {T: 0, r: 1, mu: 0, fin: 0, vue: 0, v: null, yaw: 0.4, pit: 0.2, drag: null, fast: false}, M = effet("s", 19, "T");
+    var ty = k.seg("Mutation de l'ADN", [["s", "Substitution"], ["i", "Insertion"], ["d", "Délétion"]], "s", neuf), pos = k.slider("Position dans l'ADN codant", 1, 120, 1, 20, "", neuf), nb = k.select("Nouvelle base", ["A", "C", "G", "T"], "T", neuf), cnb = k.ctrl.lastElementChild;
+    k.button("Drépanocytose (A → T en position 20)", function(){ choix("s", 20, "T"); }); k.button("Bêta-thalassémie (C → T en position 118)", function(){ choix("s", 118, "T"); });
+    var demo = D.demo(k, start), ro = k.readouts(["Dans l'ADN", "Type de mutation", "Acides aminés changés", "Chaîne fabriquée"]), nt = D.note(k);
+    function choix(a, b, z){ ty.set(a); pos.set(b); nb.set(z); neuf(); }
+    function stop(){ if (demo.on){ demo.stop(); st.v = null; } }
+    function maj(){ M = effet(ty.value, Math.round(pos.value) - 1, nb.value); }
+    function neuf(){ stop(); maj(); st.r = Math.max(1, M.q - 1); st.mu = 0; st.fin = 0; st.vue = 0; st.v = null; st.fast = false; }
+    function start(){ drive(0); }
+    function bout(){ return M.k === "init" ? 1 : M.n + 0.5; }
+    /* ---- démo : substitution (drépanocytose), puis délétion au même endroit ; tout se déduit de t ---- */
+    function drive(t){ var b = t >= TB, a = b ? "d" : "s"; if (ty.value !== a) ty.set(a); if (+pos.value !== 20) pos.set(20); if (nb.value !== "T") nb.set("T"); if (M.ty !== a || M.p !== 19 || M.b !== "T") maj();
+      st.mu = b ? D.u(t, 14.7, 15.7) : D.u(t, 2, 3); st.r = b ? keys2(t, [[TB, 4.4], [15.7, 5], [16.4, 6], [20.8, 18], [21.3, 18.5]]) : keys2(t, [[0, 3.1], [1.6, 4.95], [3.2, 5.2], [4.4, 6], [5.6, 6.62], [6.2, 7.1], [6.8, 8.2], [8.4, 146], [8.6, 147.5]]);
+      st.fast = !b && t > 6.8 && t < 8.6; st.fin = b ? Math.max(0, t - 21.3) : Math.max(0, t - 8.6); st.vue = b ? 0 : Math.min(E(t, 10.6, 11.3), 1 - D.u(t, 13.8, 14)); }
+    function titre(t){ return D.titre(t, [[0, "Une lettre change : et après ?", ["le ribosome lit l'ARNm du gène de la β-globine", "le ribosome lit l'ARNm de la β-globine"]], [1.9, "ADN : GAG devient GTG", ["une substitution : l'ARNm porte maintenant GUG", "une substitution : l'ARNm porte GUG"]], [5, "Val remplace Glu", ["le ribosome lit GUG au lieu de GAG"], 1], [6.8, "Et la suite de la chaîne ?", ["les codons suivants n'ont pas changé"]], [8.6, "1 acide aminé changé sur 147", ["la chaîne va jusqu'au bout et se plie"], 1], [10.6, "C'est la drépanocytose", ["l'hémoglobine S forme des fibres, le globule rouge se déforme", "le globule rouge se déforme en faucille"], 1],
+      [TB, "Et si on retire une lettre ?", ["délétion du A en position 20 de l'ADN"]], [16.4, "Tout le cadre est décalé", ["chaque codon qui suit est lu autrement"], 1], [20.9, "Codon stop UGA : arrêt", ["il arrive juste après le 18e acide aminé"], 1], [22.9, "18 acides aminés au lieu de 147", ["chaîne trop courte : elle ne se plie pas en globine", "trop courte : elle ne se plie pas"], 1]]); }
+    /* titres hors démo : mutation, lecture du codon touché, résultat */
+    function titre2(na){ var a = M.L[M.q] && M.L[M.q].a, o = WT[M.q].a, ps = " en position " + (M.p + 1), de = "Un " + M.o, arr = M.k !== "init" && st.r >= M.n, lu = na > M.q || arr, fini = st.mu >= 1 && st.r >= bout() - 0.01, R = D.RED;
+      if (M.k === "same") return ["Même base : rien ne change", ["choisis une autre base que " + M.o + ps, "choisis une autre base que " + M.o]];
+      if (M.k === "init" && st.mu >= 1) return ["Codon AUG perdu", ["la traduction ne démarre plus à cet endroit"], R];
+      if (st.mu < 1 || M.k !== "init" && !lu) return M.ty === "s" ? ["ADN : " + M.c0 + " devient " + M.c1, ["substitution" + ps + " : l'ARNm porte " + arn(M.c1), "substitution" + ps]] : M.ty === "i" ? ["Un " + M.b + " de plus dans l'ADN", ["insertion" + ps]] : [de + " de moins dans l'ADN", ["délétion" + ps]];
+      if (M.k === "sans") return ["Protéine identique", ["la base ajoutée est avant AUG : le cadre reste le même", "la base ajoutée est avant AUG"], D.GREEN];
+      if (!fini) return M.k === "faux" ? [a + " remplace " + o, ["le ribosome lit " + arn(M.c1) + " au lieu de " + arn(M.c0)], R] : M.k === "sil" ? [arn(M.c0) + " ou " + arn(M.c1) + " : toujours " + o, ["le code génétique est redondant"], D.GREEN] : M.k === "non" || arr && !M.plein ? ["Codon stop " + M.stop + " : arrêt", ["le ribosome libère la chaîne"], R] : st.fast ? ["Le cadre reste décalé", ["lecture accélérée jusqu'au prochain codon stop"], R] : ["Tout le cadre est décalé", ["chaque codon qui suit est lu autrement"], R];
+      if (M.k === "sil") return ["Mutation silencieuse", [arn(M.c0) + " → " + arn(M.c1) + " : toujours " + o + ", protéine identique", "toujours " + o + " : protéine identique"], D.GREEN];
+      if (M.k === "faux") return st.vue > 0.5 ? ["C'est la drépanocytose", ["l'hémoglobine S forme des fibres, le globule rouge se déforme", "le globule rouge se déforme en faucille"], R] : ["1 acide aminé changé sur 147", ["mutation faux-sens : " + a + " remplace " + o + " au n° " + (M.q + 1), "faux-sens : " + o + " → " + a + " au n° " + (M.q + 1)], R];
+      return [M.n + " acides aminés au lieu de 147", [M.k === "non" ? "mutation non-sens : codon stop " + M.stop + " prématuré" : "cadre décalé, puis codon stop " + M.stop + " prématuré", "codon stop " + M.stop + " prématuré"], R]; }
+    /* ---- gestes : toucher une base, glisser l'ARNm, tourner la protéine ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), h = null, dsA = p.y > 296 && p.y < 392, dsB = p.y > 402; if (dsA) G.b.forEach(function(z){ if (Math.abs(p.x - z[0]) < G.nw / 2 + 0.5 && p.y > 312 && p.y < 366 && z[1] < 120) h = z[1]; });
+      if (type === "move"){ c.cv.style.cursor = h != null ? "pointer" : dsA ? "ew-resize" : dsB ? "grab" : "default"; return; }
+      if (type === "down"){ st.drag = dsA ? {k: "a", x: p.x, r: st.r, h: h, m: 0} : dsB ? {k: "b", x: p.x, y: p.y, m: 0} : null; if (st.drag){ var fige = demo.on; stop(); if (fige) st.mu = 1; } }
+      if (type === "drag" && st.drag){ var d = st.drag; d.m = Math.max(d.m, Math.abs(p.x - (d.x0 == null ? (d.x0 = d.x) : d.x0))); if (d.k === "a"){ if (d.m > 5 && M.k !== "init"){ st.mu = 1; st.r = D.clamp(d.r - (p.x - d.x) / G.cw, 1, bout()); st.fin = 0; st.vue = 0; st.v = null; st.fast = false; } } else { st.yaw += (p.x - d.x) * 0.012; st.pit = D.clamp(st.pit + (p.y - d.y) * 0.01, -1.2, 1.2); d.x = p.x; d.y = p.y; } }
+      if (type === "up" && st.drag){ var e = st.drag; st.drag = null; if (e.m <= 5){ if (e.k === "b" && M.dre && st.fin > 0) st.v = st.vue > 0.5 ? 0 : 1; if (e.k === "a" && e.h != null) mute(e.h); } }
+      k.redraw(); });
+    function mute(j){ var L = ["A", "T", "G", "C"], b = nb.value; if (ty.value === "s"){ if (j === M.p || b === HBB[j]) do { b = L[(L.indexOf(b) + 1) % 4]; } while (b === HBB[j]); nb.set(b); } pos.set(j + 1); neuf(); }
+    /* ---- dessin : protéine en trois dimensions ---- */
+    function forme(i, n, f, court){ var a, x, y, z, j; if (court){ x = (i - (n - 1) / 2) * 2.7; y = 7 * Math.sin(i * 0.62 + 0.5 + 0.25 * Math.sin(st.T * 0.9)) + 3 * Math.sin(i * 0.23 + st.T * 0.5); z = 6 * Math.cos(i * 0.5 + 0.3 * Math.sin(st.T * 0.7)); if (n > 34){ a = 34 / n; x *= a; y *= 1.5; z *= 1.5; } } else { a = i * 0.21; x = 17 * Math.sin(a + 0.3 * Math.sin(st.T * 0.6)); y = 16.5 * Math.cos(a * 0.83 + 1); z = 16 * Math.sin(a * 0.61 + 2); }
+      if (f > 0 && i < NT){ j = 3 * i; x = D.lerp(x, GLO[j] / 10, f); y = D.lerp(y, GLO[j + 1] / 10, f); z = D.lerp(z, GLO[j + 2] / 10, f); } return [x, y, z]; }
+    function proteine(ctx, cx, cy, sc, n, nf, f, col){ if (n < 1) return; var cyw = Math.cos(st.yaw), syw = Math.sin(st.yaw), cp = Math.cos(st.pit), sp = Math.sin(st.pit), P = [], Q = [], R = [], i, m, court = nf < NT, ns = f > 0.4 ? 3 : 2, w = sc * (court && nf < 34 ? 2.6 : f > 0.4 ? 1.75 : 2), cl = D.nt(ctx, CH), cr = D.nt(ctx, D.RED), dk = D.dk(ctx), fond = dk ? "#16243a" : "#ffffff", mx = 0, my = 0, mz = 0;
+      for (i = 0; i < n; i++){ var v = forme(i, court ? nf : NT, f, court); P.push(v); mx += v[0] / n; my += v[1] / n; mz += v[2] / n; }
+      P = P.map(function(v){ var x = v[0] - mx, y0 = v[1] - my, z0 = v[2] - mz, xx = x * cyw + z0 * syw, z = -x * syw + z0 * cyw, y = y0 * cp - z * sp; z = y0 * sp + z * cp; if (court && nf < 34){ xx = x; y = y0 * cyw + z0 * syw; z = -y0 * syw + z0 * cyw; } return [cx + xx * sc, cy + y * sc, z]; });
+      function cr1(a, b, c, d, t, q){ return 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t); }
+      for (i = 0; i < n - 1; i++) for (m = 0; m < ns; m++){ var A = P[Math.max(0, i - 1)], B = P[i], C = P[i + 1], Z = P[Math.min(n - 1, i + 2)], t = m / ns; R.push([cr1(A, B, C, Z, t, 0), cr1(A, B, C, Z, t, 1), cr1(A, B, C, Z, t, 2), i + (m > ns / 2 ? 1 : 0)]); } R.push([P[n - 1][0], P[n - 1][1], P[n - 1][2], n - 1]);
+      for (i = 1; i < R.length; i++) Q.push([(R[i][2] + R[i - 1][2]) / 2, i, 0]); for (i = 0; i < n; i++) if (col[i] && (col[i] === 2 || !court || nf < 34)) Q.push([P[i][2] + 2.5, i, 1]); Q.sort(function(a, b){ return a[0] - b[0]; });
+      D.raw(ctx, function(){ ctx.save(); ctx.lineCap = "round"; if (n === 1 && !col[0]) ball(ctx, P[0][0], P[0][1], w * 0.6, cl, 1); Q.forEach(function(q){ if (q[2]){ var a = P[q[1]], c2 = col[q[1]] === 2; ball(ctx, a[0], a[1], sc * (c2 ? 2.3 : court ? 1.75 : 2.7), c2 ? (dk ? "#dbe8f8" : "#123a66") : cr, 1); return; }
+          var g = R[q[1]], h = R[q[1] - 1], u = D.clamp((q[0] + 17) / 34, 0, 1), base = hx(col[h[3]] === 1 && court ? cr : cl), cc = D.mix(D.mix(base, fond, 0.58), base, 0.15 + 0.85 * u); [[D.shade(cc, -0.42), w + 1.7, 0], [cc, w, 0], [D.shade(cc, 0.45), w * 0.3, -w * 0.2]].forEach(function(z){ ctx.strokeStyle = z[0]; ctx.lineWidth = z[1]; ctx.beginPath(); ctx.moveTo(h[0] + z[2], h[1] + z[2]); ctx.lineTo(g[0] + z[2], g[1] + z[2]); ctx.stroke(); }); }); ctx.restore(); }); }
+    function hx(z){ if (z[0] === "#") return z; var m = z.match(/[\d.]+/g); return "#" + [0, 1, 2].map(function(i){ return ("0" + Math.round(+m[i]).toString(16)).slice(-2); }).join(""); }
+    /* globule rouge : du disque (m = 0) à la faucille (m = 1) */
+    function globule(ctx, cx, cy, R, m){ var P = [], i, N = 72, a, x, y, u; for (i = 0; i < N; i++){ a = i / N * 6.28319; x = Math.cos(a); y = Math.sin(a); u = x * 1.32; var ys = y < 0 ? -0.95 * Math.pow(1 - x * x, 0.62) + 0.42 : 0.42 - 0.34 * Math.pow(1 - x * x, 0.75); P.push([D.lerp(x, u, m) * R, D.lerp(y * 0.94, ys, m) * R]); }
+      D.raw(ctx, function(){ var dk = D.dk(ctx); ctx.save(); ctx.translate(cx, cy + 4 * m); ctx.rotate(-0.38 * m + 0.05 * Math.sin(st.T * 1.1)); function tr(){ ctx.beginPath(); P.forEach(function(p, j){ if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); } ctx.save(); if (!dk){ ctx.shadowColor = "rgba(120,20,15,.32)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5; } tr(); ctx.fillStyle = "#c93f33"; ctx.fill(); ctx.restore();
+        ctx.save(); tr(); ctx.clip(); ctx.fillStyle = D.rad(ctx, -R * 0.3, -R * 0.4, R * 0.1, R * 1.5, [[0, "#ee8272"], [0.45, "#d04a3c"], [1, "#94231b"]]); ctx.fillRect(-2 * R, -2 * R, 4 * R, 4 * R); ctx.globalAlpha = 1 - m; ctx.fillStyle = D.rad(ctx, 0, 2, R * 0.08, R * 0.56, [[0, "#a9332a"], [0.55, "rgba(180,58,46,.75)"], [1, "rgba(208,74,60,0)"]]); ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.strokeStyle = "rgba(255,205,195,.5)"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, R * 0.52, 0.35, 2.2); ctx.stroke();
+        ctx.globalAlpha = m; ctx.strokeStyle = "rgba(255,214,204,.6)"; ctx.lineWidth = 1.3; for (i = 0; i < 6; i++){ var dy = -R * (0.42 - i * 0.12); ctx.beginPath(); ctx.moveTo(-R * 1.1, R * 0.4 + dy * 0.1); ctx.quadraticCurveTo(0, 2 * dy - R * 0.1, R * 1.1, R * 0.4 + dy * 0.1); ctx.stroke(); } ctx.restore(); tr(); ctx.strokeStyle = dk ? "#f0a196" : "#8c2018"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); }); }
+    /* contour qui bat autour d'une base à toucher */
+    function signal(ctx, x, y, nw, hp){ var u = (st.T * 0.8) % 1, m = 1 + 5 * u; ctx.save(); ctx.strokeStyle = D.INK; ctx.globalAlpha *= 0.85 * (1 - u); ctx.lineWidth = 2.4; D.rr(ctx, x - nw / 2 + 1 - m, y - hp / 2 - m, nw - 2 + 2 * m, hp + 3 + 2 * m, 5); ctx.stroke(); ctx.restore(); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), i, j, L = M.L, n = M.n, init = M.k === "init", r = D.clamp(st.r, 1, Math.max(1, n + 0.5)), kk = Math.floor(r), e = r - kk, arret = !init && kk >= n, na = init ? 0 : arret ? n : kk + (e >= 0.45 ? 1 : 0), sh = arret ? n : kk + E(e, 0.58, 1), rel = arret ? D.ease(e / 0.5) : 0, mu = D.ease(st.mu), fini = st.mu >= 1 && st.r >= bout() - 0.01;
+      var h = on ? titre(t) : null, z = on ? [h[1], h[2], h[3] ? (t >= 5 && t < 6.8 || t > 8 ? D.RED : D.INK) : D.INK] : titre2(na); D.head(ctx, W, [[z[0], z[2] || D.INK]], z[1], null);
+      var Y1 = 90, HA = 304, nw = mob ? 17.6 : 22, cw = 3 * nw + (mob ? 8 : 11), cx = W / 2, xA = cx + cw / 2, xP = cx - cw / 2, yb = 232, R = mob ? 14 : 15.5, pas = mob ? 28.6 : 32, yp = 334, hp = 25; G.nw = nw; G.cw = cw; G.b = [];
+      D.card(ctx, 10, Y1, W - 20, HA); ctx.save(); D.rr(ctx, 11, Y1 + 1, W - 22, HA - 2, 11); ctx.clip();
+      /* ribosome : petite et grande sous-unités */
+      var ec = init ? 14 : 7 * rel; D.raw(ctx, function(){ var a = dk ? ["#4b5672", "#323c55", "#8592b3"] : ["#f3ede1", "#d5c8ae", "#a8966f"]; function corps(fn, y0, y1){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(70,55,20,.22)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; } fn(); ctx.fillStyle = D.lin(ctx, 0, y0, 0, y1, [[0, a[0]], [1, a[1]]]); ctx.fill(); ctx.restore(); fn(); ctx.strokeStyle = a[2]; ctx.lineWidth = 1.6; ctx.stroke(); }
+        var b = cw * 1.42; corps(function(){ ctx.beginPath(); ctx.moveTo(cx - b, 326 + ec); ctx.bezierCurveTo(cx - b * 1.05, 372 + ec, cx - b * 0.7, 386 + ec, cx - b * 0.2, 383 + ec); ctx.bezierCurveTo(cx + b * 0.4, 392 + ec, cx + b * 1.08, 380 + ec, cx + b, 326 + ec); ctx.bezierCurveTo(cx + b * 0.5, 317 + ec, cx - b * 0.5, 317 + ec, cx - b, 326 + ec); ctx.closePath(); }, 318, 388);
+        corps(function(){ var u = -ec; ctx.beginPath(); ctx.moveTo(cx - b * 1.02, 318 + u); ctx.bezierCurveTo(cx - b * 1.22, 262 + u, cx - b * 0.98, 214 + u, cx - b * 0.56, 206 + u); ctx.bezierCurveTo(cx - b * 0.36, 186 + u, cx + b * 0.2, 186 + u, cx + b * 0.42, 203 + u); ctx.bezierCurveTo(cx + b * 1.02, 206 + u, cx + b * 1.22, 266 + u, cx + b * 1.02, 318 + u); ctx.bezierCurveTo(cx + b * 0.5, 326 + u, cx - b * 0.5, 326 + u, cx - b * 1.02, 318 + u); ctx.closePath(); }, 190, 324);
+        /* tunnel de sortie de la chaîne, places des ARNt */
+        ctx.strokeStyle = dk ? "rgba(15,24,42,.5)" : "rgba(120,100,60,.2)"; ctx.lineWidth = R * 2 + 5; ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(xP, yb); ctx.lineTo(xP, 194 - ec); ctx.stroke(); [xP, xA].forEach(function(x){ D.rr(ctx, x - cw * 0.46, 214, cw * 0.92, 106, 12); ctx.fillStyle = dk ? "rgba(15,24,42,.35)" : "rgba(255,255,255,.5)"; ctx.fill(); }); });
+      /* ARNm */
+      function X(j, i0){ var q = Math.floor((j - i0) / 3), m = (j - i0) - 3 * q; return xA + (q - sh) * cw + (m - 1) * nw; }
+      var i0 = Math.max(0, M.i0), dl = M.ty === "i" ? 1 : M.ty === "d" ? -1 : 0, B = [], jm = Math.floor((sh - (cx + cw) / cw) * 3) - 4, jM = jm + Math.ceil(W / cw + 3) * 3 + 6; for (j = Math.max(0, jm); j < Math.min(444, jM); j++){ var mo = j === M.p, x0 = X(j, 0), x1 = X(j + (j >= M.p && !(mo && dl < 0) ? dl : 0), i0), x = D.lerp(x0, x1, dl ? E(mu, 0.25, 0.85) : mu); B.push({j: j, x: x, b: arn(HBB[j]), al: 1, dy: 0, mo: mo}); }
+      var bm = B.filter(function(q){ return q.mo; })[0], xm = null; if (M.k !== "same"){ var lb = E(mu, 0, 0.45), ar = E(mu, 0.45, 1); if (bm){ xm = bm.x; if (M.ty !== "i"){ bm.dy = -34 * lb; bm.al = 1 - lb; } if (M.ty !== "d") B.push({j: M.p, x: M.ty === "i" ? D.lerp(X(M.p, 0), X(M.p, i0), mu) - (1 - E(mu, 0.25, 0.85)) * nw * 0.5 : bm.x, b: arn(M.b), al: ar, dy: -34 * (1 - ar), neuf: 1}); if (M.ty === "i") xm = B[B.length - 1].x; if (M.ty === "d") xm = X(M.p, 0) - E(mu, 0.25, 0.85) * nw * 0.5; } }
+      D.raw(ctx, function(){ /* un fond par codon : le cadre de lecture */ function cadre(i0, S, al){ if (al <= 0.02) return; ctx.save(); ctx.globalAlpha *= al; for (var q = Math.max(0, Math.floor(sh - W / cw / 2) - 2); q < sh + W / cw / 2 + 2; q++){ if (3 * q + i0 > 443) break; var xq = X(3 * q + 1 + i0, i0), ch = S === 1 && q < n && M.dif[q], fi = S === 1 ? q === n && !init : q === NT; D.rr(ctx, xq - 1.5 * nw - 1.5, yp - hp / 2 - 4, 3 * nw + 3, hp + 16, 6); ctx.fillStyle = ch || fi ? (dk ? "rgba(232,120,110,.34)" : "rgba(200,55,45,.17)") : dk ? "rgba(150,180,230,.2)" : "rgba(60,85,125,.13)"; ctx.fill(); if (fi){ ctx.strokeStyle = D.nt(ctx, D.RED); ctx.lineWidth = 2; ctx.stroke(); } } ctx.restore(); }
+        if (dl || M.k === "same" ) { cadre(0, 0, 1 - E(mu, 0.2, 0.6)); cadre(i0, 1, E(mu, 0.5, 0.95)); } else { cadre(0, 0, 1 - mu); cadre(i0, 1, mu); }
+        var yl = yp + hp / 2 + 5, fx = B.filter(function(q){ return !q.neuf; }), xg = Math.max(12, fx[0].j === 0 ? fx[0].x - nw * 0.5 - 14 : 12), xd = Math.min(W - 12, fx[fx.length - 1].j === 443 ? fx[fx.length - 1].x + nw * 0.5 + 14 : W - 12); tube(ctx, [[xg, yl], [xd, yl]], 7, dk ? "#8fa3c4" : "#7b8aa3");
+        B.forEach(function(q){ var bo = Math.min(D.u(q.x - nw / 2, 9, 21), D.u(W - q.x - nw / 2, 9, 21)); if (q.al * bo <= 0.02) return; ctx.save(); ctx.globalAlpha *= q.al * bo; var y = yp + q.dy, l = nw - 3; D.rr(ctx, q.x - l / 2, y - hp / 2, l, hp + 3, 4); ctx.fillStyle = D.lin(ctx, q.x - l / 2, 0, q.x + l / 2, 0, [[0, D.shade(BC[q.b], 0.12)], [0.35, BC[q.b]], [1, D.shade(BC[q.b], -0.22)]]); ctx.fill(); if (q.neuf || q.mo && st.mu > 0 && M.k !== "same" && M.ty !== "i"){ ctx.strokeStyle = dk ? "#ffffff" : D.RED; ctx.lineWidth = 2.4; D.rr(ctx, q.x - l / 2 - 1.5, y - hp / 2 - 1.5, l + 3, hp + 6, 5); ctx.stroke(); } if (bo > 0.45) D.T(ctx, q.b, q.x, y + 1, {s: mob ? 14 : 15.5, w: 800, c: "#ffffff"}); ctx.restore(); if (!(q.mo && M.ty === "d" && mu > 0.3)) if (bo > 0.45) G.b.push([q.x, q.j]); }); });
+      /* repère de la mutation */
+      if (xm != null && st.mu > 0 && M.k !== "same" && xm > 16 && xm < W - 16){ var tm = "ADN : " + (M.ty === "s" ? M.o + " → " + M.b : M.ty === "i" ? "+ " + M.b : "− " + M.o), wt = D.tagW(ctx, tm, 13); ctx.save(); ctx.globalAlpha *= D.u(st.mu, 0, 0.3); ctx.fillStyle = D.RED; ctx.beginPath(); ctx.moveTo(xm, 358); ctx.lineTo(xm - 6, 367); ctx.lineTo(xm + 6, 367); ctx.closePath(); ctx.fill(); D.tag(ctx, tm, D.clamp(xm, 16 + wt / 2, W - 16 - wt / 2), 377, {s: 13, c: D.RED}); ctx.restore(); }
+      if (!on && bm && st.mu >= 1 && fini && M.k !== "init"){ j = G.b.filter(function(q){ return q[1] < 120 && q[0] > 30 && q[0] < W - 30; }); if (j.length) signal(ctx, j[Math.floor(j.length / 2)][0], yp, nw, hp); }
+      if (init){ j = G.b.filter(function(q){ return q[1] === M.p; })[0]; if (j) signal(ctx, j[0], yp, nw, hp); }
+      /* ARN de transfert et chaîne */
+      var pts = [[xA, yb], [xP, yb], [xP, 186]], ra = 17, xg2 = 10 + R + 9 + ra, a; function arc(x, y, a0, a1){ for (a = 0; a <= 8; a++) pts.push([x + ra * Math.cos(D.lerp(a0, a1, a / 8)), y + ra * Math.sin(D.lerp(a0, a1, a / 8))]); } arc(xP - ra, 186, 0, -Math.PI / 2); arc(xg2, 169 - ra, Math.PI / 2, 1.5 * Math.PI); pts.push([W + 60, 169 - 2 * ra]);
+      var SL = [0]; for (i = 1; i < pts.length; i++) SL.push(SL[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) * (i > 3 && i < 12 || i > 12 && i < 21 ? 0.74 : 1)); function sur(d){ for (var m = 1; m < pts.length - 1; m++) if (SL[m] >= d) break; var f = (d - SL[m - 1]) / ((SL[m] - SL[m - 1]) || 1); return [D.lerp(pts[m - 1][0], pts[m][0], f), D.lerp(pts[m - 1][1], pts[m][1], f)]; }
+      function lieu(u){ return u <= 0 ? [D.lerp(xP, xA, -u), yb] : sur(cw + u * pas); }
+      function arnt(x, q, al, dy){ if (al <= 0.02 || q < 0 || q >= n) return; var co = L[q].c; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.translate(0, dy); var cg = dk ? "#6fbfae" : "#4d9c8a", w = mob ? 11 : 13; tube(ctx, [[x, yb + R - 2], [x, 301]], w, cg); tube(ctx, [[x - w * 1.35, 273], [x + w * 1.35, 273]], w * 0.92, cg); for (var m = 0; m < 3; m++){ var xx = x + (m - 1) * nw, l = nw - 3, b = CPL[co[m]]; D.rr(ctx, xx - l / 2, 300, l, 17, 4); ctx.fillStyle = D.shade(BC[b], dk ? 0.12 : 0.3); ctx.fill(); D.T(ctx, b, xx, 309, {s: mob ? 13 : 14, w: 800, c: "#ffffff"}); } ctx.restore(); }); }
+      if (!init){ if (!arret){ var ap = E(e, 0, 0.42); arnt(xP - (sh - kk) * cw, kk - 1, 1 - E(e, 0.58, 0.9), 0); arnt(xA - (sh - kk) * cw + (1 - ap) * 34, kk, ap, -(1 - ap) * 26); } else arnt(xP - rel * 26, n - 1, 1 - rel, 0);
+        var La = []; for (i = Math.max(0, na - 48); i < na; i++){ var u = sh - 1 - i + 1.6 * rel, q = lieu(u), al = 1; if (i === kk && !arret){ var a2 = E(e, 0, 0.42); q = [q[0] + (1 - a2) * 34, q[1] - (1 - a2) * 26]; } La.push([q[0], q[1], i, al]); }
+        if (!arret && e < 0.45 && kk < n){ var a3 = E(e, 0, 0.42); La.push([xA + (1 - a3) * 34, yb - (1 - a3) * 26, kk, a3]); }
+        D.raw(ctx, function(){ var lien = La.filter(function(q){ return q[2] < na; }); if (lien.length > 1) for (i = 1; i < lien.length; i++) if (lien[i - 1][0] < W - R - 14) D.line(ctx, [lien[i - 1], lien[i]], dk ? "#8fa3c4" : "#6d7f9c", 6); La.forEach(function(q){ var bo = D.u(W - q[0] - R, 6, 18); if (bo <= 0) return; q[3] *= bo; var ch = M.dif[q[2]] && st.mu >= 0.5; ball(ctx, q[0], q[1], R, ch ? (dk ? "#d9574c" : D.RED) : (dk ? "#4c86c6" : CH), q[3]); if (q[3] > 0.6) D.T(ctx, L[q[2]].a, q[0], q[1] + 0.5, {s: mob ? 12.2 : 13, w: 800, c: "#ffffff"}); }); }); }
+      if (arret && M.stop){ ctx.save(); ctx.globalAlpha *= D.u(e, 0, 0.25); D.raw(ctx, function(){ var sR = mob ? 24 : 28, P = []; for (a = 0; a < 8; a++) P.push([xA + sR * Math.cos((a + 0.5) * Math.PI / 4), 264 + sR * Math.sin((a + 0.5) * Math.PI / 4)]); ctx.beginPath(); P.forEach(function(p, m){ if (m) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "#d9574c" : D.RED; ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke(); D.T(ctx, "STOP", xA, 264.5, {s: mob ? 13 : 15, w: 800, c: "#ffffff"}); }); ctx.restore(); }
+      ctx.restore();
+      /* textes de la carte du haut */
+      var kc = init ? -1 : arret ? n : kk, s1 = mob ? 13.5 : 15; D.T(ctx, "ARNm lu par le ribosome", 24, Y1 + 19, {s: mob ? 13.5 : 14.5, w: 800, a: "left"}); if (kc >= 0 && !st.fast) D.T(ctx, "codon n° " + (kc + 1), W - 24, Y1 + 19, {s: mob ? 13.5 : 14.5, w: 800, a: "right", c: D.MUT});
+      if (st.fast) D.T(ctx, mob ? "accéléré" : "lecture accélérée", W - 24, Y1 + 19, {s: mob ? 13.5 : 14.5, w: 800, a: "right", c: D.MUT});
+      if (init) D.T(ctx, "aucune chaîne", W / 2, 158, {s: 16, w: 800, c: D.RED});
+      else if (!st.fast){ var ch = !arret && M.dif[kk] && st.mu >= 0.5, tc = arret ? M.stop : L[kk].c, ta = arret ? "stop" : e >= 0.3 ? L[kk].a : "?", col = arret || ch ? D.RED : D.INK; D.T(ctx, tc + " → " + ta, W - 24, 174, {s: mob ? 15 : 17, w: 800, a: "right", c: col, halo: D.halo(ctx)}); if ((ch && e >= 0.3 || arret && n < NT) && WT[kc]) D.T(ctx, "au départ : " + WT[kc].a, W - 24, 194, {s: 13, w: 700, a: "right", c: D.MUT, halo: D.halo(ctx)}); }
+      /* ---- carte du bas : la protéine, puis le globule rouge ---- */
+      var Y2 = 402, HB = 208, xL = W * 0.268, xR = W * 0.732, yc = Y2 + 106, sc = Math.min(3.75, (W / 2 - 24) / 39), sR = M.plein ? sc : Math.min(sc, (W / 2 - 40) / (Math.min(34, n) * 2.7)); D.card(ctx, 10, Y2, W - 20, HB); D.raw(ctx, function(){ D.line(ctx, [[W / 2, Y2 + 14], [W / 2, Y2 + HB - 14]], dk ? "rgba(130,160,210,.2)" : "rgba(19,35,58,.1)", 1.2); });
+      D.T(ctx, "au départ", xL, Y2 + 19, {s: mob ? 13.5 : 14.5, w: 800}); D.T(ctx, "après la mutation", xR, Y2 + 19, {s: mob ? 13.5 : 14.5, w: 800});
+      ctx.save(); D.rr(ctx, 11, Y2 + 1, W - 22, HB - 2, 11); ctx.clip(); var vu = st.vue; if (vu < 1){ ctx.save(); ctx.globalAlpha *= 1 - vu; var c0 = {}, c1 = {}, fo = M.plein ? E(st.fin, 0, 1.1) : 0; if (M.un >= 0 && na > M.un && M.plein) c0[M.un] = 2; proteine(ctx, xL, yc, sc, NT, NT, 1, c0); for (i = 0; i < na; i++) if (M.dif[i] && st.mu >= 0.5) c1[i] = 1; if (na > 0) proteine(ctx, xR, yc, sR, na, n, fo, c1); else D.T(ctx, "aucune", xR, yc, {s: 16, w: 800, c: D.RED}); ctx.restore(); }
+      if (vu > 0){ ctx.save(); ctx.globalAlpha *= vu; globule(ctx, xL, yc, mob ? 52 : 58, 0); globule(ctx, xR, yc, mob ? 52 : 58, E(vu, 0.35, 1)); ctx.restore(); }
+      ctx.restore(); var y3 = Y2 + HB - 17, s3 = mob ? 13.5 : 15; if (vu > 0.5){ D.T(ctx, "globule rouge souple", xL, y3, {s: mob ? 12.6 : 14.5, w: 800}); D.T(ctx, "en faucille, rigide", xR, y3, {s: mob ? 12.6 : 14.5, w: 800, c: D.RED}); } else { D.T(ctx, "147 acides aminés", xL, y3, {s: s3, w: 800}); if (!init) D.T(ctx, (fini ? "" : "en cours : ") + na + (fini ? " acides aminés" : ""), xR, y3, {s: s3, w: 800, c: fini ? (M.plein ? (M.nd ? D.INK : D.GREEN) : D.RED) : D.MUT}); }
+      V.end();
+      /* ---- cases et note ---- */
+      var lu = init ? st.mu >= 1 : M.k === "same" || M.k === "sans" ? fini : (na > M.q || arret) && st.mu >= 1, lab = {same: "aucune", init: "codon AUG perdu", sil: "silencieuse", sans: "insertion avant AUG", faux: "faux-sens", non: "non-sens", dec: "décalage du cadre"}[M.k];
+      if (on) lu = t >= TB ? t >= 16.4 : t >= 5; var vm = on ? (t >= TB || t >= 1.9) : true; cnb.style.display = ty.value === "d" ? "none" : "";
+      ro.set(0, !vm ? "?" : M.ty === "s" ? M.c0 + " → " + M.c1 : (M.ty === "i" ? "+ " + M.b : "− " + M.o) + " en position " + (M.p + 1)); ro.set(1, lu ? lab : "?"); ro.set(2, !(on ? st.fin > 0 : fini) ? "?" : init ? "aucune chaîne" : M.k === "faux" ? "1 (le n° " + (M.q + 1) + ")" : M.k === "dec" ? (M.un < 0 ? "0, chaîne coupée" : "dès le n° " + (M.un + 1)) : M.k === "non" ? "0, chaîne coupée" : "0"); ro.set(3, !(on ? st.fin > 0 : fini) ? "?" : init ? "aucune" : n + " acides aminés");
+      var g = "Séquence humaine réelle, brin codant de l'ADN ; l'ARNm porte U à la place de T. Le repliement est schématique. Les acides aminés sont comptés avec la méthionine du départ, retirée ensuite. ", w1 = M.L[M.q];
+      if (on) nt(g); else if (!fini) nt(g + "Fais glisser l'ARNm pour revenir en arrière ou avancer.");
+      else nt((M.k === "faux" ? "Le codon n° " + (M.q + 1) + " donne " + art(w1.a) + " au lieu " + de(WT[M.q].a) + ". " + (M.dre ? "C'est la mutation de la drépanocytose : l'hémoglobine S forme des fibres qui rendent le globule rouge rigide, surtout quand les deux allèles sont mutés. Touche la carte du bas pour passer de la protéine au globule rouge. " : "L'effet d'un seul changement dépend de sa place dans la protéine : il peut être nul ou grave, ce dessin ne le prédit pas. ") : M.k === "sil" ? "Les codons " + arn(M.c0) + " et " + arn(M.c1) + " codent tous les deux " + art(WT[M.q].a) + " : le code génétique est redondant. " : M.k === "non" ? "Le codon n° " + (M.q + 1) + " devient un codon stop : la chaîne s'arrête à " + n + " acides aminés. " + (M.p === 117 ? "Cette mutation, fréquente autour de la Méditerranée, provoque une bêta-thalassémie. " : "") : M.k === "dec" ? "Une base " + (M.ty === "i" ? "de plus" : "de moins") + " : les bases sont regroupées autrement par trois à partir du codon n° " + (M.q + 1) + ", jusqu'au codon stop " + M.stop + " rencontré après " + n + " acides aminés. " : M.k === "init" ? "Sans le codon AUG, le ribosome ne sait plus où commencer. " : M.k === "sans" ? "Le ribosome commence toujours au codon AUG : le cadre de lecture est le même. " : "") + g, M.k === "sil" || M.k === "sans" || M.k === "same" ? "ok" : "warn"); }
+    function voy(a){ return /^[aeiouyhéè]/i.test(LONG[a]); } function masc(a){ return /^(acide|tryptophane)/.test(LONG[a]); }
+    function art(a){ return (masc(a) ? "un " : "une ") + LONG[a] + " (" + a + ")"; } function de(a){ return "d'" + (masc(a) ? "un " : "une ") + LONG[a] + " (" + a + ")"; }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (!(st.drag && st.drag.k === "b")) st.yaw += dt * 0.45;
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else if (!(st.drag && st.drag.k === "a" && st.drag.m > 5)){ var B1 = bout(), reste = M.n - st.r, lent = M.q + (M.k === "dec" ? 11 : 2.6);
+        if (st.mu < 1) st.mu = Math.min(1, st.mu + dt / 1.1); else if (st.r < B1 - 1e-6){ st.fast = st.r > lent && reste > 2.5; st.r = Math.min(B1, st.r + dt * (st.fast ? Math.max(6, Math.min(80, reste * 2.4)) : reste < 0 ? 1.1 : st.r < M.q + 1.2 ? 1.05 : 2.4)); if (st.r >= B1 - 1e-6) st.fast = false; }
+        else { st.fin += dt; var cb = M.dre ? (st.v == null ? (st.fin > 3 ? 1 : 0) : st.v) : 0; st.vue += D.clamp(cb - st.vue, -dt / 0.6, dt / 0.6); } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b6-c04-mutation> */
 
 
 var LEN = {1: 248, 2: 242, 3: 198, 4: 190, 5: 181, 6: 171, 7: 159, 8: 145, 9: 138, 10: 134, 11: 135, 12: 133, 13: 114, 14: 107, 15: 102, 16: 90, 17: 83, 18: 80, 19: 59, 20: 64, 21: 47, 22: 51, X: 156, Y: 57};

@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 1 · Hérédité monohybride : gènes et allèles */
 (function(){
 var B = window.B6;
@@ -102,71 +233,200 @@ SFA.sim({
   }
 });
 
+/* <v8 b6-c01-testcross> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : croisement-test chez la drosophile ; les gamètes se forment, un descendant par gamète, les groupes trahissent la liaison ; « un seul gène » garde la question d'origine (homozygote ou hétérozygote ?) */
+var TAU = 6.28319, DIST = 0.185, CM = "#d2886f", CP = "#7a9dd2", CT = "#8fae9b";
+/* seule la moitié « ailes » porte vg ; l'autre moitié porte black (même chromosome) ou ebony (autre chromosome) */
+var GN = {b: {n: "black", d: "b^{+}", r: "b", hd: "b<sup>+</sup>", hr: "b"}, e: {n: "ebony", d: "e^{+}", r: "e", hd: "e<sup>+</sup>", hr: "e"}, "1": {n: "", d: "", r: "", hd: "", hr: ""}};
+function hasard(s){ var a = s >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* ---- drosophile vue de dessus, tête en haut ; h = longueur ; o = {v: ailes vestigiales, n: corps sombre, m: mâle, T: temps, mini} ---- */
+function mouche(ctx, x, y, h, o){ var dk = D.dk(ctx), s = h, C = o.n ? ["#6b5f58", "#3a322e", "#1c1715", "#4d4440"] : ["#e9c587", "#c08c43", "#6a4319", "#b98645"], j, sg, vib = o.T ? 0.05 * Math.sin(o.T * 38) * Math.max(0, Math.sin(o.T * 1.7 + (o.m ? 2 : 0)) - 0.55) * 2 : 0;
+  D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); if (o.a) ctx.rotate(o.a); if (o.al != null) ctx.globalAlpha *= o.al; var lg = dk ? "#9fb0c8" : "#4a3a28";
+    /* pattes */
+    ctx.strokeStyle = lg; ctx.lineWidth = Math.max(0.7, s * 0.014); ctx.lineCap = "round"; ctx.lineJoin = "round"; if (!o.mini) [[-0.26, -0.24, -0.33, -0.3, -0.45], [-0.18, -0.28, -0.17, -0.41, -0.08], [-0.1, -0.24, 0.05, -0.36, 0.27]].forEach(function(p){ [-1, 1].forEach(function(g){ ctx.beginPath(); ctx.moveTo(g * 0.07 * s, p[0] * s); ctx.lineTo(-g * p[1] * s, p[2] * s); ctx.lineTo(-g * p[3] * s, p[4] * s); ctx.stroke(); }); });
+    /* abdomen annelé */
+    var ab = o.m ? 0.17 : 0.215, yb = o.m ? 0.06 : 0.1; function abd(){ ctx.beginPath(); if (o.m) ctx.ellipse(0, yb * s, 0.118 * s, ab * s, 0, 0, TAU); else { ctx.moveTo(0, (yb + ab + 0.02) * s); ctx.bezierCurveTo(0.09 * s, (yb + ab - 0.05) * s, 0.15 * s, yb * s, 0.1 * s, (yb - ab) * s); ctx.lineTo(-0.1 * s, (yb - ab) * s); ctx.bezierCurveTo(-0.15 * s, yb * s, -0.09 * s, (yb + ab - 0.05) * s, 0, (yb + ab + 0.02) * s); } ctx.closePath(); }
+    ctx.save(); if (!dk && !o.mini){ ctx.shadowColor = "rgba(40,30,15,.3)"; ctx.shadowBlur = s * 0.05; ctx.shadowOffsetY = s * 0.025; } abd(); ctx.fillStyle = D.lin(ctx, -0.12 * s, 0, 0.12 * s, 0, [[0, C[1]], [0.4, C[0]], [1, C[1]]]); ctx.fill(); ctx.restore();
+    ctx.save(); abd(); ctx.clip(); ctx.strokeStyle = C[2]; ctx.lineWidth = s * 0.032; for (j = 0; j < 5; j++){ var yy = (yb - ab + 0.09 + j * 0.075) * s; ctx.beginPath(); ctx.moveTo(-0.16 * s, yy - 0.012 * s); ctx.quadraticCurveTo(0, yy + 0.03 * s, 0.16 * s, yy - 0.012 * s); ctx.stroke(); } if (o.m){ ctx.fillStyle = C[2]; ctx.fillRect(-0.2 * s, (yb + ab - 0.12) * s, 0.4 * s, 0.2 * s); } ctx.restore();
+    if (dk && o.n){ abd(); ctx.strokeStyle = "rgba(200,215,240,.6)"; ctx.lineWidth = Math.max(0.6, s * 0.012); ctx.stroke(); }
+    /* ailes */
+    for (sg = -1; sg < 2; sg += 2){ ctx.save(); ctx.translate(sg * 0.075 * s, -0.2 * s); if (o.v){ ctx.rotate(-sg * 0.75); ctx.beginPath(); ctx.moveTo(-0.02 * s, 0); ctx.bezierCurveTo(-0.055 * s, 0.05 * s, -0.045 * s, 0.13 * s, 0, 0.135 * s); ctx.bezierCurveTo(0.02 * s, 0.1 * s, 0.055 * s, 0.11 * s, 0.03 * s, 0); ctx.closePath(); }
+      else { ctx.rotate(-sg * (0.3 + vib)); ctx.beginPath(); ctx.moveTo(-0.02 * s, 0); ctx.bezierCurveTo(-0.13 * s, 0.16 * s, -0.12 * s, 0.56 * s, 0, 0.62 * s); ctx.bezierCurveTo(0.12 * s, 0.56 * s, 0.13 * s, 0.16 * s, 0.02 * s, 0); ctx.closePath(); }
+      ctx.fillStyle = o.mini ? (dk ? "rgba(176,204,240,.72)" : "rgba(118,150,190,.62)") : dk ? "rgba(178,206,242,.38)" : "rgba(170,194,222,.46)"; ctx.fill(); ctx.strokeStyle = dk ? "#c4d6ee" : "#5f7690"; ctx.lineWidth = Math.max(0.5, s * 0.011); if (!o.mini || h > 15) ctx.stroke();
+      if (!o.v && !o.mini){ ctx.lineWidth = Math.max(0.5, s * 0.006); ctx.globalAlpha *= 0.75; ctx.beginPath(); ctx.moveTo(0, 0.02 * s); ctx.quadraticCurveTo(-0.05 * s, 0.3 * s, -0.045 * s, 0.57 * s); ctx.moveTo(0, 0.02 * s); ctx.quadraticCurveTo(0.012 * s, 0.3 * s, 0.01 * s, 0.61 * s); ctx.moveTo(0.004 * s, 0.05 * s); ctx.quadraticCurveTo(0.07 * s, 0.28 * s, 0.065 * s, 0.52 * s); ctx.moveTo(-0.03 * s, 0.27 * s); ctx.lineTo(0.01 * s, 0.25 * s); ctx.moveTo(0.012 * s, 0.4 * s); ctx.lineTo(0.068 * s, 0.38 * s); ctx.stroke(); } ctx.restore(); }
+    /* thorax, tête, yeux rouges */
+    ctx.beginPath(); ctx.ellipse(0, -0.2 * s, 0.108 * s, 0.125 * s, 0, 0, TAU); ctx.fillStyle = D.rad(ctx, -0.03 * s, -0.24 * s, 0, 0.15 * s, [[0, C[0]], [1, o.n ? C[1] : C[3]]]); ctx.fill(); if (dk && o.n){ ctx.strokeStyle = "rgba(200,215,240,.6)"; ctx.lineWidth = Math.max(0.6, s * 0.012); ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, -0.365 * s, 0.085 * s, 0.062 * s, 0, 0, TAU); ctx.fillStyle = o.n ? C[1] : C[3]; ctx.fill(); [-1, 1].forEach(function(g){ ctx.beginPath(); ctx.ellipse(g * 0.082 * s, -0.37 * s, 0.043 * s, 0.062 * s, g * 0.25, 0, TAU); ctx.fillStyle = o.mini ? "#c23a2c" : D.rad(ctx, g * 0.075 * s, -0.395 * s, 0, 0.08 * s, [[0, "#f07a63"], [0.5, "#c23a2c"], [1, "#8d1f17"]]); ctx.fill(); });
+    ctx.restore(); }); }
+/* petites mouches des groupes : image préparée une fois */
+var SPR = {}; function mini(ctx, x, y, h, q, al){ var dk = D.dk(ctx), z = Math.round(h * 2) / 2, key = q + "|" + z + "|" + dk, S0 = SPR[key], e = 4; if (!S0){ S0 = SPR[key] = document.createElement("canvas"); S0.width = Math.ceil(z * e * 1.2); S0.height = Math.ceil(z * e * 1.2); var g = S0.getContext("2d"); g.scale(e, e); if (dk) S0._night = true; mouche(g, z * 0.6, z * 0.58, z, {v: q === 1 || q === 3, n: q === 1 || q === 2, mini: true}); }
+  ctx.save(); if (al != null) ctx.globalAlpha *= al; ctx.drawImage(S0, x - z * 0.6, y - z * 0.58, z * 1.2, z * 1.2); ctx.restore(); }
+/* ---- cellule, chromatides ---- */
+function cellule(ctx, x, y, r, al, gen, on){ if (!(al > 0.01)) return; var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.save(); if (!dk){ ctx.shadowColor = "rgba(40,60,95,.22)"; ctx.shadowBlur = 4 + r * 0.12; ctx.shadowOffsetY = 2; } D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.32, y - r * 0.36, r * 0.06, r * 1.3, dk ? (gen ? [[0, "#55694f"], [1, "#26352a"]] : [[0, "#6a5a3e"], [1, "#33291a"]]) : gen ? [[0, "#fbfffb"], [0.75, "#dcebe0"], [1, "#b9d3c2"]] : [[0, "#fffdf7"], [0.75, "#f6e9cd"], [1, "#e3cb98"]])); ctx.restore(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = on ? (dk ? "#f4c542" : "#d07a12") : gen ? (dk ? "#9cc4a9" : "#6f9c80") : dk ? "#d9b679" : "#b98f48"; ctx.lineWidth = on ? 2.8 : 1.6; ctx.stroke(); ctx.restore(); }); }
+function brin(ctx, P, w, col){ var dk = D.dk(ctx), c0 = dk ? D.shade(col, 0.12) : col; D.line(ctx, P, D.shade(col, -0.34), w + 1.6); D.line(ctx, P, c0, w); ctx.save(); ctx.globalAlpha *= 0.5; D.line(ctx, P.map(function(q){ return [q[0] - w * 0.2, q[1]]; }), D.shade(col, 0.55), w * 0.24); ctx.restore(); }
+/* o = {g: gène, up, lo: couleurs des deux moitiés, w, c: allèles (1 dominant, 0 récessif, -1 inconnu), xf(y) décalage, chr: visibilité des chromosomes} ; ordonnées de -28 à 28 */
+function chromatide(ctx, x, y, f, o){ var xf = o.xf || function(){ return 0; }, seg = function(a, b){ var L = [], q; for (q = 0; q <= 8; q++){ var v = a + (b - a) * q / 8; L.push([x + xf(v) * f, y + v * f]); } return L; }, wd = 8.6 * f;
+  D.raw(ctx, function(){ if (o.chr > 0.01){ ctx.save(); ctx.globalAlpha *= o.chr; if (o.g === "e"){ brin(ctx, seg(-28, -7), wd, o.up); brin(ctx, seg(7, 28), wd, o.lo); } else if (o.up === o.lo) brin(ctx, seg(-28, 28), wd, o.up); else { brin(ctx, seg(-5, 28), wd, o.lo); brin(ctx, seg(-28, -5), wd, o.up); } ctx.restore(); }
+    perle(ctx, x + xf(-15) * f, y - 15 * f, f, 0, o.w); if (o.g !== "1") perle(ctx, x + xf(15) * f, y + 15 * f, f, 1, o.c); }); }
+/* perle = allèle : bleu plein vg+, bleu vide vg ; ocre corps clair, noir corps sombre ; gris inconnu */
+function perle(ctx, x, y, f, k, v){ var w = 12.5 * f, h = 9.5 * f; D.rr(ctx, x - w / 2, y - h / 2, w, h, 3.4 * f); ctx.fillStyle = v < 0 ? "#cdd5df" : k ? (v ? "#f0b93f" : "#231d1a") : v ? "#1f8fc0" : "#ffffff"; ctx.fill(); ctx.strokeStyle = v < 0 ? "#7f8b9b" : k ? (v ? "#8a5f0c" : "#cbbfb4") : "#0d6188"; ctx.lineWidth = Math.max(1.1, 1.5 * f); ctx.stroke(); }
+
 SFA.sim({
   id: "b6-c01-testcross", ch: "c01", tag: "Niche utile",
-  titre: "Test-cross : AA ou Aa ? Combien de descendants faut-il ?",
-  resume: "Un individu au phénotype dominant est croisé avec un aa. À partir de combien de descendants peut-on conclure ?",
-  but: "Un individu mystère a le phénotype dominant. On le croise avec un individu aa et on observe n descendants (des pois verts ou jaunes). Augmente n et lis la probabilité de se tromper si tous les descendants sont dominants ; la ligne pointillée marque le seuil de 1 %.",
-  aRetenir: "Un seul descendant récessif suffit pour prouver que l'individu mystère est Aa (il a donné un allèle a). Par contre, si tous les descendants sont dominants, la conclusion « AA » n'est que probable : un Aa passe inaperçu avec la probabilité (1/2)ⁿ.",
-  piege: "Tous les descendants dominants ne prouvent pas que le parent est AA : avec 3 descendants, un Aa se fait passer pour un AA dans 12,5 % des cas.",
+  titre: "Croisement-test : que portent les gamètes de cette mouche ?",
+  resume: "Deux drosophiles, un descendant par gamète : un seul descendant récessif démasque une hétérozygote, et des groupes inégaux révèlent deux gènes liés.",
+  but: "On croise la femelle à tester avec un mâle homozygote récessif : il n'apporte que des allèles récessifs, donc chaque descendant montre le gamète de la femelle. Suis deux gènes (vg et black, ou vg et ebony) et compare les quatre groupes. Clique un groupe pour revoir la méiose qui le donne, clique la femelle pour une nouvelle ponte. Avec « vg seul », cherche si la femelle est homozygote ou hétérozygote, et combien de descendants il te faut.",
+  aRetenir: "Croisement-test : individu à tester × homozygote récessif. Un gène : un seul descendant [récessif] prouve que l'individu testé est hétérozygote (A//a) ; si les n descendants sont tous [dominants], « homozygote » n'est que probable, car un hétérozygote passe inaperçu avec la probabilité (1/2)ⁿ. Deux gènes : quatre groupes égaux (1/4 chacun), gènes indépendants ; phénotypes parentaux majoritaires et recombinés minoritaires, gènes liés.",
+  piege: "Des descendants tous dominants ne prouvent pas que le parent testé est homozygote : avec 3 descendants, un hétérozygote passe inaperçu dans 12,5 % des cas. Et avec deux gènes, un petit effectif donne souvent des groupes inégaux par simple hasard : il faut assez de descendants avant de parler de gènes liés.",
   build: function(k, S){
-    var c = k.canvas(420), P = S.draw.palette;
-    var n = k.slider("Descendants observés (n)", 1, 20, 1, 3, "");
-    var seed = 1; k.button("Nouvel individu mystère", function(){ seed++; });
-    var rev = k.toggle("Révéler le génotype de l'individu mystère", false);
-    var ro = k.readouts(["Descendants récessifs", "Verdict", "Erreur possible si tous dominants"]);
-    var note = k.note("", "");
-    function pea(x, y, r, rec){
-      var ctx = c.ctx, g = ctx.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);
-      if (rec){ g.addColorStop(0, "#fff3b0"); g.addColorStop(1, "#d9a914"); } else { g.addColorStop(0, "#bfe8a8"); g.addColorStop(1, "#2f8a4f"); }
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(15,27,45,.35)"; ctx.stroke();
-    }
-    k.draw(function(){
-      c.clear(); var r = B.rng(seed * 6007 + 5), isAa = r() < 0.5, u = [], i, W = c.W, ctx = c.ctx;
-      for (i = 0; i < 20; i++) u.push(r());
-      /* individu mystère x aa */
-      var rr = Math.min(17, (W - 150) / 22);
-      S.draw.panel(c, 8, 8, W - 16, 78, {shadow: false});
-      pea(40, 44, 20, false); S.draw.text(c, rev.value ? (isAa ? "Aa" : "AA") : "A ?", 40, 44, {size: 14, color: "#fff"});
-      S.draw.text(c, "×", 76, 44, {size: 20, color: P.grey});
-      pea(110, 44, 20, true); S.draw.text(c, "aa", 110, 44, {size: 14, color: P.ink});
-      S.draw.text(c, "mystère", 40, 72, {size: 10, color: P.grey}); S.draw.text(c, "testeur", 110, 72, {size: 10, color: P.grey});
-      var rec = 0, perRow = Math.max(5, Math.floor((W - 156) / (rr * 2 + 3)));
-      for (i = 0; i < n.value; i++){
-        var isRec = isAa && u[i] >= 0.5; if (isRec) rec++;
-        var x = 148 + rr + (i % perRow) * (rr * 2 + 3), y = 24 + rr + Math.floor(i / perRow) * (rr * 2 + 3);
-        pea(x, y, rr, isRec);
-        if (rr > 11) S.draw.text(c, isRec ? "aa" : "A–", x, y, {size: 10.5, color: isRec ? P.ink : "#fff"});
-      }
-      S.draw.text(c, "vert = dominant · jaune = récessif", W - 14, 100, {align: "right", size: 11, color: P.grey});
-      /* courbe de l'erreur, en échelle logarithmique */
-      var L = 56, R = W - 16, T = 126, Bm = 360;
-      function Y(p){ return Bm - (Math.log10(p) + 7) / 7 * (Bm - T); }
-      ctx.save(); ctx.font = "600 11px Mulish, sans-serif"; ctx.fillStyle = "#5f6b7a"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      [[100, "100 %"], [10, "10 %"], [1, "1 %"], [0.1, "0,1 %"], [0.01, "0,01 %"], [0.001, "0,001 %"], [0.0001, "0,0001 %"], [0.00001, "0,00001 %"]].forEach(function(g){
-        ctx.strokeStyle = g[0] === 1 ? "rgba(36,119,90,.7)" : "#edf0f4"; ctx.setLineDash(g[0] === 1 ? [5, 4] : []); ctx.beginPath(); ctx.moveTo(L, Y(g[0] / 100)); ctx.lineTo(R, Y(g[0] / 100)); ctx.stroke(); ctx.fillText(g[1], L - 4, Y(g[0] / 100));
-      });
-      ctx.setLineDash([]); ctx.textAlign = "center"; ctx.textBaseline = "top";
-      for (i = 1; i <= 20; i += (W < 420 ? 3 : 1)){ var xx = L + (i - 1) / 19 * (R - L); ctx.fillText(i, xx, Bm + 4); }
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), TF = 29.8, G = {}, ale = Math.random;
+    var st = {T: 0, g: "b", U: [], nf: 0, m: 0.02, q: 0, fix: -1, chr: 0, drop: 0, id: 0, gen: 1, U1: [], hb: 1, hl: 0, chaine: 0, over: -1};
+    var sg = k.seg("Gènes suivis", [["b", "vg et black"], ["e", "vg et ebony"], ["1", "vg seul"]], "b", function(v){ stop(); st.g = v; st.nf = 0; st.fix = -1; neuf(); voir(); });
+    var n2 = k.slider("Descendants", 20, 400, 20, 200, "", function(){ stop(); }), c2 = k.ctrl.lastElementChild;
+    var n1 = k.slider("Descendants", 1, 20, 1, 3, "", function(){ stop(); }), c1 = k.ctrl.lastElementChild;
+    var tc = k.toggle("Montrer les chromosomes", false, function(){ stop(); }), c3 = k.ctrl.lastElementChild;
+    var rv = k.toggle("Révéler le génotype de la femelle", false, function(){ stop(); }), c4 = k.ctrl.lastElementChild;
+    var bN = k.button("Nouvelle ponte", function(){ stop(); ponte(); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Phénotypes parentaux", "Phénotypes recombinés", "Conclusion"]), nt = D.note(k), lab = ro.el.querySelectorAll("small");
+    function voir(){ var u = st.g === "1"; c2.style.display = u ? "none" : ""; c3.style.display = u ? "none" : ""; c1.style.display = u ? "" : "none"; c4.style.display = u ? "" : "none"; var t = u ? "Nouvelle femelle mystère" : "Nouvelle ponte"; if (bN.textContent !== t) bN.textContent = t;
+      (u ? ["Descendants [vg]", "Femelle testée", "Hétérozygote non vue"] : ["Phénotypes parentaux", "Phénotypes recombinés", "Conclusion"]).forEach(function(z, i){ if (lab[i].textContent !== z) lab[i].textContent = z; }); }
+    function stop(){ if (demo.on){ demo.stop(); st.m = 0; st.q = 0; st.hl = 1; neuf(); } }
+    /* ---- modèle : u < 1 → classe 0 [+ ; +], 1 [− ; −] (parentaux), 2 [vg+ ; −], 3 [vg ; +] (recombinés) ---- */
+    function classe(u, g){ var r = g === "b" ? DIST : 0.5; return u < (1 - r) / 2 ? 0 : u < 1 - r ? 1 : u < 1 - r / 2 ? 2 : 3; }
+    function tirage(f){ var U = [], i; for (i = 0; i < 400; i++) U.push(f()); return U; }
+    function ponte(){ if (st.g === "1"){ st.gen = ale() < 0.5 ? 1 : 0; st.U1 = tirage(ale).slice(0, 20); st.hb = 1; rv.set(false); } else st.U[st.g] = tirage(ale); st.nf = 0; st.fix = -1; neuf(); }
+    function rec1(i){ return st.gen === 1 && st.U1[i] >= 0.5; }   /* femelle hétérozygote : un gamète sur deux porte vg */
+    function neuf(){ st.m = 0; if (st.g === "1"){ var n = n1.value; st.id = st.fix >= 0 ? Math.min(st.fix, n - 1) : (st.id + 1) % n; st.q = rec1(st.id) ? 1 : 0; } else if (st.fix >= 0) st.q = st.fix; else st.q = classe(ale(), st.g); }
+    /* tirages de la démo : graines choisies pour donner 163 / 37 puis 100 / 100 */
+    st.U.b = tirage(hasard(25039)); st.U.e = tirage(hasard(3936)); st.U1 = tirage(hasard(27)).slice(0, 20);
+    function start(){ st.U.b = tirage(hasard(25039)); st.U.e = tirage(hasard(3936)); st.fix = -1; n2.set(200); drive(0); }
+    function cle(t, L){ var i; if (t <= L[0][0]) return L[0][1]; for (i = 1; i < L.length; i++) if (t < L[i][0]) return D.lerp(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; }
+    function drive(t){ var g = t < 22 ? "b" : "e", rf = function(a, b, x){ return x + (200 - x) * Math.pow(D.u(t, a, b), 1.5); }; if (st.g !== g || sg.value !== g){ st.g = g; sg.set(g); } voir(); var ch = t >= 15.2; if (tc.value !== ch) tc.set(ch); st.chr = D.ease(D.u(t, 15.2, 16)); st.drop = t < 15.2 || t > 22 ? 1 : 0; st.hl = t >= 11.2 && t < 22 || t >= 25.3 ? 1 : 0;
+      if (t < 6.2){ st.q = 0; st.m = cle(t, [[0, 0.02], [1.7, 0.1], [2.5, 0.27], [3.7, 0.5], [4.3, 0.56], [5.1, 0.74], [5.5, 0.82], [6.2, 1]]); st.nf = 0; }
+      else if (t < 9){ st.q = 2; st.m = cle(t, [[6.2, 0.03], [6.7, 0.26], [7.4, 0.5], [7.7, 0.56], [8.2, 0.74], [8.45, 0.82], [9, 1]]); st.nf = 1; }
+      else if (t < 11.2){ st.nf = rf(9, 11, 2); st.q = classe(st.U.b[Math.floor((t - 9) / 0.55) + 7], "b"); st.m = 0.3 + 0.5 * (((t - 9) / 0.55) % 1); }
+      else if (t < 15.2){ st.nf = 200; st.drop = 0; st.q = 1; st.m = cle(t, [[11.2, 0.03], [11.8, 0.1], [12.3, 0.27], [13, 0.5], [13.3, 0.56], [13.9, 0.74], [14.2, 0.82], [15.2, 0.92]]); }
+      else if (t < 18.4){ st.nf = 200; st.q = 0; st.m = cle(t, [[15.2, 0.06], [16.2, 0.12], [16.6, 0.27], [17.2, 0.5], [17.4, 0.56], [17.8, 0.74], [18, 0.82], [18.4, 0.9]]); }
+      else if (t < 22){ st.nf = 200; st.q = 2; st.m = cle(t, [[18.4, 0.03], [18.8, 0.09], [20.2, 0.24], [20.5, 0.27], [21, 0.5], [21.2, 0.56], [21.5, 0.74], [21.6, 0.82], [22, 0.9]]); }
+      else if (t < 23.2){ st.nf = 0; st.q = 0; st.m = D.lerp(0.03, 0.1, D.u(t, 22, 23.2)); }
+      else if (t < 25.3){ st.nf = rf(23.2, 25.1, 0); st.q = classe(st.U.e[Math.floor((t - 23.2) / 0.55) + 3], "e"); st.m = 0.3 + 0.5 * (((t - 23.2) / 0.55) % 1); }
+      else { st.nf = 200; st.drop = 0; st.q = t < 27.6 ? 2 : 1; st.m = t < 27.6 ? cle(t, [[25.3, 0.04], [26, 0.27], [26.6, 0.5], [26.8, 0.56], [27.1, 0.74], [27.3, 0.82], [27.6, 0.9]]) : cle(t, [[27.6, 0.04], [28.2, 0.27], [28.8, 0.5], [29, 0.56], [29.3, 0.74], [29.5, 0.82], [29.8, 0.9]]); } }
+    function titre(t){ return D.titre(t, [[0, "Deux gènes : liés ou non ?", ["la réponse est dans les descendants du croisement-test", "la réponse est dans les descendants"]],
+      [1.7, "La femelle forme ses gamètes", ["méiose : quatre cellules, une seule devient l'ovule", "quatre cellules, une seule est l'ovule"]],
+      [4.3, "Le mâle n'apporte que vg et b", ["deux allèles récessifs : ils ne masquent rien"]],
+      [6.2, "Un gamète, un descendant", ["le phénotype du descendant montre le gamète de la femelle", "le descendant montre le gamète"]],
+      [9, "200 descendants, quatre groupes", ["un groupe par type de gamète"]],
+      [11.2, [["18,5 % de recombinés : liés", D.RED]], ["163 parentaux, 37 recombinés : groupes inégaux", "163 parentaux contre 37 recombinés"]],
+      [15.2, "vg et black : même chromosome", ["ils passent ensemble dans le même gamète"]],
+      [18.4, "Un crossing-over les sépare", ["d'où les 37 recombinés sur 200"]],
+      [22, "Et avec le gène ebony ?", ["corps sombre aussi, mais sur un autre chromosome", "corps sombre, autre chromosome"]],
+      [25.3, [["50 % de recombinés : indépendants", D.GREEN]], ["quatre groupes presque égaux : environ un quart chacun", "quatre groupes presque égaux"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), h = -1; (G.zones || []).forEach(function(z, i){ if (D.inBox(z, p)) h = i; }); var f = D.inBox(G.fem, p); if (ty === "move"){ st.over = h; c.cv.style.cursor = h >= 0 || f ? "pointer" : "default"; return; }
+      if (ty !== "down") return; if (f){ stop(); if (st.g === "1"){ if (n1.value < 20){ n1.set(n1.value + 1); st.fix = -1; st.id = n1.value - 2; neuf(); } else ponte(); } else ponte(); } else if (h >= 0){ stop(); st.fix = h; neuf(); } k.redraw(); });
+    /* ---- dessin ---- */
+    function ph(q, g){ var W0 = q === 0 || q === 2 ? "vg^{+}" : "vg"; return g === "1" ? "[" + W0 + "]" : "[" + W0 + " ; " + (q === 0 || q === 3 ? GN[g].d : GN[g].r) + "]"; }
+    function pcv(n){ var v = 100 / Math.pow(2, n); return (n <= 4 ? "" : "≈ ") + (v >= 1 ? D.nz(v, n <= 4 ? 2 : 1) : v >= 0.1 ? D.nz(v, 2) : v >= 0.001 ? D.nz(v, n > 13 ? 4 : 3) : D.nz(v, n > 17 ? 5 : 4)) + " %"; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, g = st.g, un = g === "1", gn = GN[g], i, m = st.m, q = st.q, N = un ? n1.value : n2.value, nn = Math.min(N, Math.floor(st.nf)), cnt = [0, 0, 0, 0], K = [], cl = [];
+      for (i = 0; i < N; i++){ cl[i] = un ? (rec1(i) ? 1 : 0) : classe(st.U[g][i], g); }
+      var tot = [0, 0, 0, 0]; for (i = 0; i < N; i++){ K[i] = tot[cl[i]]++; if (i < nn) cnt[cl[i]]++; } var par = cnt[0] + cnt[1], rec = cnt[2] + cnt[3], fini = nn >= N, z = nn ? (nn / 2 - rec) / (Math.sqrt(nn) / 2) : 0, lie = g === "b" && z > 3, ind = g === "e" && nn >= 100 && Math.abs(z) < 2.4;
+      var nbR = cnt[1], sur = un && nbR > 0, cach = un && !sur && !rv.value;
+      /* bandeau */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1); }
+      else if (un) D.head(ctx, W, sur ? [["Un descendant [vg] : vg^{+}//vg", D.GREEN]] : nn ? [[nn + " sur " + nn + " à ailes longues", D.INK]] : "Homozygote ou pas ?", sur ? ["la femelle a donné un allèle vg : elle est hétérozygote, c'est certain", "elle a donné vg : hétérozygote, certain"] : nn < 7 ? ["vg^{+}//vg passerait inaperçue : " + pcv(nn), "hétérozygote non vue : " + pcv(nn)] : ["vg^{+}//vg^{+} très probable ; hétérozygote non vue : " + pcv(nn), "hétérozygote non vue : " + pcv(nn)]);
+      else if (!fini) D.head(ctx, W, "Ponte : " + nn + " sur " + N, ["chaque descendant rejoint son groupe"]);
+      else { var pc = D.nz(rec / nn * 100, 1) + " % de recombinés"; D.head(ctx, W, [[pc + (lie ? " : liés" : ind ? " : indépendants" : ""), lie ? D.RED : ind ? D.GREEN : D.INK]], lie ? [par + " parentaux, " + rec + " recombinés : groupes trop inégaux pour le hasard", par + " parentaux contre " + rec + " recombinés"] : ind ? [par + " parentaux, " + rec + " recombinés : les écarts viennent du hasard", par + " parentaux, " + rec + " recombinés"] : nn < 100 ? ["trop peu de descendants pour conclure : augmente l'effectif", "trop peu de descendants pour conclure"] : ["écart inhabituel : relance une ponte pour vérifier", "écart inhabituel : relance une ponte"]); }
+      /* ---- carte 1 : les deux mouches, la méiose, la fécondation ---- */
+      var y0 = 90, h1 = 292, y2 = y0 + h1 + 8, h2 = 610 - y2; D.card(ctx, 10, y0, W - 20, h1);
+      var hf = mob ? 104 : 124, xf = mob ? 58 : 82, yf = y0 + 100, xm = W - xf, cx = mob ? 146 : W * 0.40, zc = (un ? 0 : st.chr) * D.ease(D.u(m, 0.02, 0.09)) * (1 - D.ease(D.u(m, 0.25, 0.31))), r0 = mob ? 42 : 56, r = r0 * (1 + (mob ? 0.48 : 0.6) * zc), cy = yf - 2 + r - r0, f0 = r / 40, gy = y0 + 206, gr = mob ? 18.5 : 23, f1 = gr / 34, pas = mob ? 44 : 60, gx0 = mob ? 43 : cx - 14 - 1.5 * pas, xs = mob ? W - 108 : W * 0.665, fx = mob ? W * 0.665 : W * 0.6, fy = y0 + 260;
+      G.fem = [16, y0 + 34, cx + r0, yf + hf / 2 + 4];
+      D.T(ctx, "femelle à tester", 22, y0 + 17, {s: 14, w: 800, a: "left"}); D.T(ctx, "mâle testeur", W - 22, y0 + 17, {s: 14, w: 800, a: "right"}); D.T(ctx, ph(0, g), 22, y0 + 35, {s: 14, w: 800, a: "left", c: D.BLUE}); D.T(ctx, ph(1, g), W - 22, y0 + 35, {s: 14, w: 800, a: "right", c: D.BLUE});
+      mouche(ctx, xf, yf + 6, hf, {T: st.T + 1}); mouche(ctx, xm, yf + 6, hf * 0.9, {v: 1, n: !un, m: 1, T: st.T}); ctx.save(); ctx.globalAlpha *= 1 - zc; D.T(ctx, "×", (cx + r0 + xs - gr) / 2, yf - 2, {s: 24, w: 800, c: D.MUT}); ctx.restore();
+      /* contenu de la méiose : quatre chromatides, puis quatre cellules */
+      var ap = un ? 1 : D.ease(D.u(m, 0, 0.06)), sep = D.ease(D.u(m, 0.27, 0.48)), cr = !un && g === "b" && q >= 2, rot = g === "e" && q >= 2, bow = cr ? D.ease(D.u(m, 0.09, 0.17)) : 0, sw = cr && m >= 0.18, IDX = un ? (q ? 3 : 0) : g === "b" ? [0, 3, 2, 1][q] : [0, 3, 1, 2][q], off = [-17.5, -6.8, 6.8, 17.5], chr = un ? 1 : st.chr, al = [], uf = D.ease(D.u(m, 0.56, 0.74)), fus = D.u(m, 0.74, 0.82), fin = m >= 0.82;
+      for (i = 0; i < 4; i++){ var dom = i < 2 ? 1 : 0, a = {w: dom, c: dom, up: dom ? CM : CP, lo: dom ? CM : CP}; if (un){ a.w = dom ? 1 : st.gen === 1 ? 0 : 1; } if (sw && (i === 1 || i === 2)){ a.w = 1 - dom; a.up = dom ? CP : CM; } if (rot){ a.c = 1 - dom; a.lo = dom ? CP : CM; } al.push(a); }
+      /* emplacements en pointillé : les quatre cellules et l'œuf */
+      D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= 1 - zc; ctx.strokeStyle = dk ? "rgba(217,182,121,.42)" : "rgba(150,115,55,.42)"; ctx.lineWidth = 1.3; ctx.setLineDash([3, 4]); for (i = 0; i < 4; i++){ ctx.beginPath(); ctx.arc(gx0 + i * pas, gy, gr, 0, TAU); ctx.stroke(); } if (m < 0.74){ ctx.beginPath(); ctx.arc(fx, fy, gr + 5, 0, TAU); ctx.stroke(); } ctx.restore(); });
+      /* la cellule mère reste en place : ses copies descendent */
+      cellule(ctx, cx, cy, r, 1); if (!un && chr < 0.99 && m < 0.27) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= (1 - chr) * 0.5; ctx.strokeStyle = dk ? "#d9b679" : "#b98f48"; ctx.setLineDash([2, 4]); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(cx, cy, r * 0.8, 0, TAU); ctx.stroke(); ctx.restore(); });
+      /* al : contenu réel ; su : ce que l'élève peut savoir (mode « vg seul ») */
+      var su = !un || rv.value || sur;
+      ctx.save(); ctx.globalAlpha *= D.lerp(0.4, 1, ap * (1 - sep));
+      if (chr > 0.01 && !sw) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= chr; [[-17.5, -6.8, CM], [6.8, 17.5, CP]].forEach(function(w, j){ (g === "e" ? [-9, 9] : [4]).forEach(function(v, n){ var col = rot && n ? (j ? CM : CP) : w[2]; D.line(ctx, [[cx + w[0] * f0, cy + v * f0], [cx + w[1] * f0, cy + v * f0]], D.shade(col, -0.34), 4.5 * f0); }); }); ctx.restore(); });
+      [0, 3, 1, 2].forEach(function(j){ var o = al[j], inn = j === 1 || j === 2, S1 = sw && inn ? D.lerp(-1, 1, D.ease(D.u(m, 0.25, 0.32))) : 1, b0 = sw ? 0 : bow;
+        chromatide(ctx, cx + off[j] * f0, cy, f0, {g: g, up: o.up, lo: o.lo, w: su || j < 2 ? o.w : -1, c: o.c, chr: chr, xf: inn && (S1 !== 1 || b0) ? function(y){ var sd = 1 + (S1 - 1) * D.ease(D.u(y, 1, -11)), e = (y + 5) / 9; return off[j] * (sd * (1 - b0 * Math.exp(-e * e)) - 1); } : null}); });
       ctx.restore();
-      S.draw.text(c, "seuil 1 %", R - 4, Y(0.01) - 9, {align: "right", size: 10.5, color: P.green});
-      ctx.strokeStyle = P.acc; ctx.lineWidth = 2.6; ctx.beginPath();
-      for (i = 1; i <= 20; i++){ var px = L + (i - 1) / 19 * (R - L), py = Y(Math.pow(0.5, i)); if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
-      ctx.stroke();
-      for (i = 1; i <= 20; i++) S.draw.dot(c, L + (i - 1) / 19 * (R - L), Y(Math.pow(0.5, i)), 2.4, i <= n.value ? P.acc : "#c3cbd5");
-      var cx = L + (n.value - 1) / 19 * (R - L); S.draw.dot(c, cx, Y(Math.pow(0.5, n.value)), 7, rec > 0 ? P.grey : P.red);
-      S.draw.text(c, "n = nombre de descendants", (L + R) / 2, Bm + 28, {size: 12, color: P.grey});
-      S.draw.label(c, "P(Aa passe pour AA) = (1/2)ⁿ", L + 8, T + 8, {align: "left", color: P.acc, size: 11.5});
-      var err = Math.pow(0.5, n.value) * 100;
-      ro.set(0, rec + " sur " + n.value);
-      ro.set(1, rec > 0 ? "Aa (certain)" : "AA probable");
-      ro.set(2, rec > 0 ? "aucune" : S.fmt(err, err < 0.001 ? 6 : err < 0.1 ? 4 : 2) + " %");
-      var txt = rec > 0 ? "Un descendant aa existe : l'individu mystère a forcément donné un allèle a, donc il est Aa." : "Tous dominants : pour être sûr à 99 % (erreur < 1 %), il faut au moins 7 descendants (1/2⁷ = 0,78 %).";
-      if (rev.value) txt += " <b>Génotype réel : " + (isAa ? "Aa" : "AA") + ".</b>";
-      note.set(txt, rec > 0 ? "ok" : "warn");
-    });
+      /* noms des allèles, quand la cellule est agrandie */
+      if (zc > 0.6 && !mob){ ctx.save(); ctx.globalAlpha *= D.u(zc, 0.6, 1); [[-1, -15, "vg^{+}"], [1, -15, "vg"], [-1, 15, rot ? gn.r : gn.d], [1, 15, rot ? gn.d : gn.r]].forEach(function(z){ D.T(ctx, z[2], cx + z[0] * 26 * f0, cy + z[1] * f0, {s: 14, w: 800, a: z[0] < 0 ? "right" : "left"}); }); ctx.restore(); }
+      /* chiasma */
+      var fl = cr && chr > 0.5 ? Math.min(D.u(m, 0.12, 0.16), 1 - D.u(m, 0.25, 0.28)) : 0; if (fl > 0) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= fl; ctx.strokeStyle = dk ? "#f4c542" : "#d07a12"; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(cx, cy - 5 * f0, 10.5 * f0, 0, TAU); ctx.stroke(); ctx.restore(); });
+      /* quatre cellules : l'ovule et trois globules polaires */
+      var pol = 1 - 0.72 * D.u(m, 0.5, 0.56), ga = D.u(m, 0.27, 0.32) * (fin ? Math.max(0, 1 - D.u(m, 0.84, 0.9)) : 1);
+      if (sep > 0) for (i = 0; i < 4; i++){ var ch = i === IDX; if (ch && uf > 0) continue; ctx.save(); ctx.globalAlpha *= ga * (ch ? 1 : pol); var X = D.lerp(cx + off[i] * f0 * 0.7, gx0 + i * pas, sep), Y = D.lerp(cy, gy, sep), R = gr * D.lerp(0.7, 1, sep); cellule(ctx, X, Y, R, 1, 0, ch && m > 0.5); brinG(X, Y, R / 34, aG(i)); ctx.restore(); }
+      function brinG(x, y, f, a, o){ chromatide(ctx, x, y, f, {g: g, up: a.up, lo: a.lo, w: a.w, c: a.c, chr: chr}); }
+      function aG(j){ var o = al[j]; return !su ? {w: -1, c: o.c, up: "#b9c3d0", lo: "#b9c3d0"} : o; }
+      /* noms des gamètes */
+      var la = D.u(m, 0.46, 0.5) * (1 - D.u(m, 0.56, 0.6)); if (la > 0.02){ ctx.save(); ctx.globalAlpha *= la; for (i = 0; i < 4; i++){ var tx = un ? (cach ? "?" : al[i].w ? "vg^{+}" : "vg") : (al[i].w ? "vg^{+} " : "vg ") + (al[i].c ? gn.d : gn.r); D.T(ctx, tx, gx0 + i * pas, gy + gr + 11, {s: mob ? 12.4 : 14, w: 800, c: i === IDX ? D.OTX : D.MUT}); } ctx.restore(); }
+      /* spermatozoïde : toujours les allèles récessifs */
+      var sx = D.lerp(xs, fx + 16, uf), sy = D.lerp(yf - 2, fy, uf), sA = fin ? 0 : 1, rs = mob ? 18.5 : 23, da = Math.atan2(fy - cy, fx - xs); D.raw(ctx, function(){ if (uf >= 1) return; ctx.save(); ctx.strokeStyle = dk ? "#9cc4a9" : "#6f9c80"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (var j = 0; j <= 14; j++){ var v = j / 14, px = sx + 4 * v * Math.sin(v * 9 - st.T * 9), py = sy - rs * 0.95 - v * (mob ? 24 : 32); if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); });
+      var AR = {w: 0, c: 0, up: CT, lo: CT}; if (uf < 1){ cellule(ctx, sx, sy, rs, 1, 1); brinG(sx, sy, rs / 34, AR); } if (uf < 0.3) { ctx.save(); ctx.globalAlpha *= 1 - uf / 0.3; D.T(ctx, un ? "vg" : "vg " + gn.r, xs, yf + rs + 10, {s: mob ? 13 : 14, w: 800, c: D.OTX}); ctx.restore(); }
+      if (uf > 0 && uf < 1){ var ux = D.lerp(gx0 + IDX * pas, fx - 16, uf), uy = D.lerp(gy, fy, uf); cellule(ctx, ux, uy, gr, 1, 0, 1); brinG(ux, uy, f1, aG(IDX)); }
+      /* génotype sous la cellule mère */
+      var gt = un ? (cach ? "vg^{+}//?" : sur || st.gen === 1 ? "vg^{+}//vg" : "vg^{+}//vg^{+}") : g === "b" && chr > 0.5 ? "vg^{+} b^{+}//vg b" : "vg^{+}//vg ; " + gn.d + "//" + gn.r; if (sep <= 0 || m > 0.5){ ctx.save(); ctx.globalAlpha *= m < 0.24 ? 1 : m < 0.5 ? 1 - D.u(m, 0.24, 0.27) : D.u(m, 0.5, 0.54); D.T(ctx, gt, cx, cy + r + 13, {s: mob ? 13.5 : 15, w: 800}); ctx.restore(); }
+      /* œuf puis descendant */
+      var land = null; if (m >= 0.74){ var ev = fin ? 1 : fus, rz = gr + 5; if (!fin){ cellule(ctx, fx, fy, rz, 1, 0, 1); ctx.save(); ctx.globalAlpha *= 1 - fus * 0.6; brinG(fx - 8.5, fy, f1, aG(IDX)); brinG(fx + 8.5, fy, f1, AR); ctx.restore(); }
+        else { var ed = st.drop ? D.ease(D.u(m, 0.86, 1)) : 0, tg = st.drop ? cible(on && t < 6.2 ? 0 : on && t < 9 ? 1 : -1) : null; if (tg && ed > 0) land = [q, D.lerp(fx, tg[0], ed), D.lerp(fy, tg[1], ed), D.lerp(48, tg[2], ed)]; else mouche(ctx, fx, fy, 48 * D.lerp(0.6, 1, D.ease(D.u(m, 0.82, 0.86))), {v: q === 1 || q === 3, n: !un && (q === 1 || q === 2)});
+          if (ed <= 0.02) D.T(ctx, ph(q, g), fx + (mob ? 24 : 30), fy - (un ? 0 : 8), {s: 14.5, w: 800, a: "left", c: q < 2 ? D.INK : D.OTX}); if (ed <= 0.02 && !un) D.T(ctx, q < 2 ? "parental" : "recombiné", fx + (mob ? 24 : 30), fy + 10, {s: 13, w: 700, a: "left", c: q < 2 ? D.MUT : D.OTX}); } }
+      /* légende de l'étape */
+      var et = m < 0.09 ? "" : m < 0.27 ? (cr && chr > 0.5 ? ["crossing-over entre vg et black", "crossing-over"] : un || chr < 0.5 ? ["avant la méiose"] : g === "e" ? ["deux paires de chromosomes", "deux paires"] : ["une paire de chromosomes", "une seule paire"]) : m < 0.5 ? ["méiose"] : m < 0.6 ? ["un seul devient l'ovule"] : m < 0.82 ? ["fécondation"] : ["un descendant"]; if (on && t > 9 && t < 11.2 || on && t > 23.2 && t < 25.3) et = ["ponte accélérée"]; if (et) D.fit(ctx, et, 22, fy + 12, fx - 60, {s: 14, w: 800, a: "left", c: D.MUT});
+      if (!on) D.appel(ctx, cx, cy, r + 1, D.ORANGE, st.T);
+      /* ---- carte 2 ---- */
+      D.card(ctx, 10, y2, W - 20, h2); G.zones = [];
+      if (un) carteUn(); else carteDeux();
+      if (land) mini(ctx, land[1], land[2], land[3], land[0]);
+      function geo(){ var cw = (W - 40) / 4, li = cw - 10, H = 104, cap = Math.max(N * 0.5, tot[0], tot[1], tot[2], tot[3]), p = 25, co, rw; do { p -= 0.1; co = Math.floor(li / p / 0.8); rw = Math.floor(H / p); } while (co * rw < cap); return {cw: cw, p: p, co: co, yb: y2 + 134, x: function(j){ return 20 + cw * (j + 0.5); }}; }
+      function place(e, j, n){ return [e.x(j) + (n % e.co - (e.co - 1) / 2) * e.p * 0.8, e.yb - (Math.floor(n / e.co) + 0.5) * e.p, e.p * 1.12]; }
+      function cible(i0){ if (un) return null; return i0 < 0 ? null : place(geo(), cl[i0], K[i0]); }
+      function carteDeux(){ var e = geo(), yq = e.yb - N / 4 / e.co * e.p, av = 0, j;
+        for (j = 0; j < 4; j++){ var x = e.x(j), sel = !on && st.fix === j || (!st.drop && fin && q === j), z0 = [x - e.cw / 2 + 2, y2 + 30, x + e.cw / 2 - 2, y2 + h2 - 26]; G.zones.push(z0); if (sel || st.over === j) D.raw(ctx, function(){ D.rr(ctx, z0[0], z0[1], z0[2] - z0[0], z0[3] - z0[1], 8); ctx.fillStyle = dk ? "rgba(244,197,66,.13)" : "rgba(224,138,30,.12)"; ctx.fill(); }); }
+        D.line(ctx, [[20, e.yb + 1], [W - 20, e.yb + 1]], dk ? "#8a97aa" : "#b9c6d6", 1.8);
+        for (i = 0; i < nn; i++){ var pl = place(e, cl[i], K[i]); mini(ctx, pl[0], pl[1], pl[2], cl[i]); }
+        for (j = 0; j < 4; j++) D.line(ctx, [[e.x(j) - e.cw / 2 + 5, yq], [e.x(j) + e.cw / 2 - 5, yq]], D.VI, 2, [5, 4]);
+        /* descendants en train de tomber : les suivants de la liste */
+        if (nn < N && (on ? t > 9 : true)) for (i = nn; i < Math.min(N, nn + N * 0.17); i++){ av = 1 - (i - st.nf) / (N * 0.17); if (av <= 0) continue; var p2 = place(e, cl[i], K[i]), ea = av * av; mini(ctx, D.lerp(fx, p2[0], D.ease(av)), D.lerp(fy, p2[1], ea), D.lerp(20, p2[2], av), cl[i]); }
+        D.T(ctx, nn + " descendant" + (nn > 1 ? "s" : ""), 22, y2 + 17, {s: 14, w: 800, a: "left", halo: true}); var lt = "un quart : " + D.nz(N / 4, 0), wl = D.tw(ctx, lt, 13.5, 800); D.T(ctx, lt, W - 22, y2 + 17, {s: 13.5, w: 800, a: "right", c: D.VI, halo: true}); D.line(ctx, [[W - 28 - wl - 24, y2 + 17], [W - 28 - wl, y2 + 17]], D.VI, 2, [5, 4]);
+        for (j = 0; j < 4; j++){ var ht = Math.ceil(cnt[j] / e.co) * e.p, yn = Math.min(e.yb - ht - 10, e.yb - 10); if (Math.abs(yn - yq) < 11 && ht > 0) yn = yq - 11; D.T(ctx, "" + cnt[j], e.x(j), yn, {s: 16, w: 800, c: j < 2 ? D.INK : D.OTX, halo: true});
+          mouche(ctx, e.x(j) - (mob ? 0 : 38), e.yb + 20, 34, {v: j === 1 || j === 3, n: j === 1 || j === 2}); D.T(ctx, ph(j, g), e.x(j) + (mob ? 0 : 20), e.yb + (mob ? 45 : 20), {s: mob ? 12.6 : 14, w: 800, c: j < 2 ? D.INK : D.OTX}); }
+        [[0, "parentaux", par, D.INK], [2, "recombinés", rec, D.OTX]].forEach(function(b){ var xa = e.x(b[0]) - e.cw / 2 + 6, xb = e.x(b[0] + 1) + e.cw / 2 - 6, yy = e.yb + (mob ? 56 : 46); D.line(ctx, [[xa, yy], [xb, yy]], b[3], 2); var pc = nn && (st.hl || !on) && fini ? " : " + D.nz(b[2] / nn * 100, 1) + " %" : ""; D.T(ctx, b[1] + pc, (xa + xb) / 2, yy + (mob ? 13 : 16), {s: mob ? 14 : 16, w: 800, c: b[3]}); }); }
+      function carteUn(){ var pw = (W - 40) / 10, j; D.fit(ctx, [nn + " descendant" + (nn > 1 ? "s" : "") + ", dans l'ordre des naissances", nn + " descendants"], 22, y2 + 17, W - 160, {s: 14, w: 800, a: "left"}); D.T(ctx, "[vg^{+}] " + cnt[0] + " · [vg] " + cnt[1], W - 22, y2 + 17, {s: 14, w: 800, a: "right", c: cnt[1] ? D.OTX : D.MUT});
+        for (j = 0; j < 20; j++){ var x = 20 + pw * (j % 10 + 0.5), y = y2 + 52 + Math.floor(j / 10) * 42; if (j < N) G.zones.push([x - pw / 2, y - 20, x + pw / 2, y + 21]);
+          D.raw(ctx, function(){ D.rr(ctx, x - pw / 2 + 1.5, y - 19.5, pw - 3, 39, 6); var viv = j === st.id && j < nn; ctx.fillStyle = viv ? (dk ? "rgba(244,197,66,.2)" : "rgba(224,138,30,.18)") : dk ? "rgba(130,160,210,.08)" : "rgba(19,35,58,.035)"; ctx.fill(); }); if (j < nn) mouche(ctx, x, y + 1, mob ? 32 : 36, {v: cl[j] === 1}); }
+        /* barre : chance qu'une hétérozygote donne n ailes longues sur n ; elle est coupée en deux à chaque naissance */
+        var xb = 24, wb = W - 48, yb = y2 + 150, hb = 20, fr = st.hb; D.fit(ctx, sur ? ["si elle était vg^{+}//vg^{+}, chance d'avoir un descendant [vg]", "si vg^{+}//vg^{+} : chance d'avoir un [vg]"] : ["si elle est vg^{+}//vg, chance de n'avoir que des ailes longues", "si vg^{+}//vg : chance de tout [vg^{+}]"], 24, yb - 14, wb, {s: 14, w: 800, a: "left", c: sur ? D.GREEN : D.INK});
+        D.raw(ctx, function(){ D.rr(ctx, xb, yb, wb, hb, 6); ctx.fillStyle = dk ? "#25354f" : "#e4eaf2"; ctx.fill(); if (fr > 0.0004){ ctx.save(); D.rr(ctx, xb, yb, wb, hb, 6); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, yb, 0, yb + hb, [[0, "#e06a5c"], [1, "#c8372d"]]); ctx.fillRect(xb, yb, Math.max(1.5, wb * fr), hb); ctx.restore(); } for (j = 1; j < 6; j++) D.line(ctx, [[xb + wb / Math.pow(2, j), yb], [xb + wb / Math.pow(2, j), yb + hb]], dk ? "#0f1a2b" : "#ffffff", 1.6); });
+        if (sur) D.T(ctx, "0 % : exclu, donc elle est vg^{+}//vg", 24, yb + 40, {s: 15, w: 800, a: "left", c: D.GREEN}); else if (nn){ var wq = D.T(ctx, "(1/2)^{" + nn + "} " + (nn <= 4 ? "= " : "") + pcv(nn), 24, yb + 40, {s: 17, w: 800, a: "left", c: D.RED}); D.fit(ctx, [nn < 7 ? "sous 1 % à partir de 7" : "moins de 1 %"], W - 24, yb + 40, W - 60 - wq, {s: 13.5, w: 800, a: "right", c: D.MUT}); } }
+      V.end();
+      /* ---- cases et note ---- */
+      if (un){ ro.set(0, nbR + " sur " + nn); ro.set(1, sur ? "vg<sup>+</sup>//vg, certain" : rv.value ? (st.gen === 1 ? "vg<sup>+</sup>//vg" : "vg<sup>+</sup>//vg<sup>+</sup>") : nn < 7 ? "incertain" : "vg<sup>+</sup>//vg<sup>+</sup> très probable"); ro.set(2, sur ? "sans objet" : nn ? pcv(nn) : "…"); }
+      else { var ok = fini && (!on || st.hl); ro.set(0, ok ? par + " sur " + nn : "?"); ro.set(1, ok ? rec + " sur " + nn : "?"); ro.set(2, ok ? (lie ? "gènes liés" : ind ? "gènes indépendants" : nn < 100 ? "effectif trop petit" : "à vérifier") : "?"); }
+      if (un) nt((sur ? "Le mâle vg//vg ne donne que vg. Un descendant à ailes vestigiales est vg//vg : son deuxième allèle vg vient de la femelle, qui est donc vg<sup>+</sup>//vg. " : "Tous les descendants ont des ailes longues : la femelle est peut-être vg<sup>+</sup>//vg<sup>+</sup>, ou bien vg<sup>+</sup>//vg et le hasard l'a cachée. " + (nn >= 7 ? "Ce hasard n'arrive qu'une fois sur " + D.fx(Math.pow(2, nn), 0) + ". " : "Il faut au moins 7 descendants pour passer sous 1 % (1/2⁷ ≈ 0,78 %). ")) + (rv.value ? "<b>Génotype réel : vg<sup>+</sup>//vg" + (st.gen === 1 ? "" : "<sup>+</sup>") + ".</b> " : "") + "Clique la femelle : un descendant de plus. Tirage simulé.", sur ? "ok" : "warn");
+      else if (on && t < 11.2) nt("Femelle vg<sup>+</sup>//vg ; b<sup>+</sup>//b, issue de deux lignées pures [vg<sup>+</sup> ; b<sup>+</sup>] et [vg ; b]. vg : ailes vestigiales ; b (black) : corps sombre. Tirage simulé.");
+      else if (g === "b") nt((tc.value ? "vg et black sont sur le chromosome 2, à 18,5 cM l'un de l'autre : environ 18,5 % de gamètes recombinés en moyenne. " : lie ? "Deux phénotypes majoritaires (ceux des lignées parentales), deux minoritaires : les deux gènes sont liés. Montre les chromosomes pour vérifier. " : fini ? "L'écart entre les groupes peut encore venir du hasard : augmente l'effectif. " : "") + "Schéma simplifié : un seul crossing-over dessiné. Tirage simulé" + (demo.on ? ", choisi proche de la moyenne pour la démo." : "."), lie && fini ? "ok" : "");
+      else nt(on && t < 25.3 ? "ebony (e) donne aussi un corps sombre, mais le gène est sur le chromosome 3 ; vg est sur le chromosome 2. Tirage simulé." : "vg est sur le chromosome 2, ebony sur le chromosome 3 : à la méiose, les deux paires se séparent au hasard l'une de l'autre (brassage interchromosomique). En moyenne, un quart pour chaque groupe. Tirage simulé" + (demo.on ? ", choisi proche de la moyenne pour la démo." : "."), fini && ind ? "ok" : "");
+    }
+    voir(); start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { var N = st.g === "1" ? n1.value : n2.value; st.drop = 0; st.chr += ((tc.value ? 1 : 0) - st.chr) * Math.min(1, dt * 6); if (st.nf > N) st.nf = N; else if (st.nf < N) st.nf = Math.min(N, st.nf + dt * (st.g === "1" ? 4 : N / 2.2)); st.m += dt / (st.m > 0.82 ? 14 : 5.2); if (st.m >= 1) neuf();
+        if (st.g === "1"){ var nn = Math.floor(st.nf), r = 0; for (var i = 0; i < nn; i++) if (rec1(i)) r = 1; st.hb += ((r ? 0 : Math.pow(0.5, nn)) - st.hb) * Math.min(1, dt * 6); } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b6-c01-testcross> */
 
 
 

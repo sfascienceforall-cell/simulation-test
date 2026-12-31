@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 6 · Calorimétrie et pouvoir calorifique */
 /* LABC : aides de dessin du style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
 window.LABC = window.LABC || (function(){
@@ -372,56 +503,139 @@ SFA.sim({
   }
 });
 
+/* <v8 c5-c06-hess> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : deux groupes de molécules quittent le même niveau d'énergie, l'un va droit au but, l'autre fait un détour ; ils arrivent au même niveau */
+var MN = "\u2212", TF = 27;
+var COL = {C: "#5a6577", O: "#d63a2f", H: "#e9edf3"}, RAY = {C: 0.74, O: 0.74, H: 0.5};
+var GEO = {   /* formes, en unités u ; [atomes], [liaisons i, j, ordre] */
+  at: [[[0, 0]], []], o2: [[[-0.95, 0], [0.95, 0]], [[0, 1, 2]]], o2v: [[[0, -0.95], [0, 0.95]], [[0, 1, 2]]], h2: [[[-0.72, 0], [0.72, 0]], [[0, 1, 1]]],
+  co: [[[-1, 0], [1, 0]], [[0, 1, 3]]], co2: [[[0, 0], [-2, 0], [2, 0]], [[0, 1, 2], [0, 2, 2]]], h2o: [[[0, -0.5], [-1.15, 0.39], [1.15, 0.39]], [[0, 1, 1], [0, 2, 1]]], ch4: [null, [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]]]};
+var ATS = [["at", 0.9, 1.15, [0]], ["at", -1.7, -1.2, [1]], ["at", -2.6, 1.15, [2]], ["at", 1.7, -1.2, [3]], ["at", 2.6, 1.15, [4]], ["at", -3.4, -1.2, [5]], ["at", 0, -1.2, [6]], ["at", -0.9, 1.15, [7]], ["at", 3.4, -1.2, [8]]],
+  MET = [["ch4", -2.3, 0.42, [0, 1, 2, 3, 4]], ["o2", 2.35, -1.15, [5, 6]], ["o2", 2.35, 1.15, [7, 8]]], BRU = [["co2", 0, -1.15, [0, 5, 6]], ["h2o", -2.1, 1.2, [7, 1, 2]], ["h2o", 2.1, 1.2, [8, 3, 4]]], ELE = [["at", -3.4, 0, [0]], ["h2", -0.9, -1.15, [1, 2]], ["h2", -0.9, 1.15, [3, 4]], ["o2", 2.5, -1.15, [5, 6]], ["o2", 2.5, 1.15, [7, 8]]];
+var R = {
+  co: {at: "CCOOOO", hw: 2.92, um: 14.3, d: -394, a: -111, b: -283, unk: 1, bu: [0.8, 0.8, -0.8, 0, -0.8, 0], S: [[["at", -2.15, -1.15, [0]], ["o2", 1.2, -1.15, [2, 3]], ["at", -2.15, 1.15, [1]], ["o2", 1.2, 1.15, [4, 5]]], [["co", -1.1, -1.15, [0, 2]], ["co", -1.1, 1.15, [1, 4]], ["o2v", 2, 0, [3, 5]]], [["co2", 0, -1.15, [0, 2, 3]], ["co2", 0, 1.15, [1, 4, 5]]]],
+    L: ["C + O₂", "CO + ½ O₂", "CO₂"], q: ["C + O₂ → CO₂", "C + ½ O₂ → CO", "CO + ½ O₂ → CO₂"], via: ["Chemin 2 : passer par CO", "Chemin 2 : par CO"],
+    nt: "Énergies pour 1 mol de carbone (graphite), à 25 °C, arrondies au kJ. On dessine 2 C et 2 O₂ pour ne pas couper une molécule en deux.", ex: ["seule, l'étape 1 est difficile à mesurer : il se forme aussi du CO₂", "l'étape 1 seule : il se forme aussi du CO₂", "l'étape 1 seule se mesure mal"]},
+  li: {at: "CHHHHOOOO", hw: 4.2, um: 16, d: -810, a: 2648, b: -3458, unk: 0, S: [MET, ATS, BRU],
+    L: ["CH₄ + 2 O₂", "C + 4 H + 4 O", "CO₂ + 2 H₂O"], q: ["CH₄ + 2 O₂ → CO₂ + 2 H₂O", ["rompre 4 C–H et 2 O=O : 4 × 413 + 2 × 498", "4 × 413 + 2 × 498 = 2\u202f648"], ["former 2 C=O et 4 O–H : 2 × 803 + 4 × 463", "2 × 803 + 4 × 463 = 3\u202f458"]], via: ["Chemin 2 : les atomes isolés", "Chemin 2 : atomes"],
+    nt: "Énergies de liaison moyennes (kJ/mol) : C–H 413, O=O 498, C=O dans CO₂ 803, O–H 463 ; toutes les espèces sont des gaz. Le résultat est une estimation : la mesure donne environ " + MN + "802 kJ/mol.", ex: ["énergie des liaisons rompues moins énergie des liaisons formées", "liaisons rompues moins liaisons formées"]},
+  ch: {at: "CHHHHOOOO", hw: 4.2, um: 16, d: -76, a: -966, b: 890, unk: 0, pale: [5, 6, 7, 8], S: [ELE, BRU, MET],
+    L: ["C + 2 H₂ + 2 O₂", "CO₂ + 2 H₂O", "CH₄ + 2 O₂"], q: ["C + 2 H₂ → CH₄", ["brûler C et 2 H₂ : " + MN + "394 + 2 × (" + MN + "286)", MN + "394 + 2 × (" + MN + "286) = " + MN + "966"], ["combustion de CH₄ à l'envers : " + MN + "890 devient +890", "sens inverse : " + MN + "890 devient +890"]], via: ["Chemin 2 : par les combustions", "Chemin 2 : détour"],
+    nt: "Combustions, eau liquide, 25 °C : C " + MN + "394, H₂ " + MN + "286, CH₄ " + MN + "890 kJ/mol. On inverse une équation : ΔH change de signe. Valeurs arrondies : on trouve " + MN + "76, une table donne environ " + MN + "75 kJ/mol. Chemin 1 : O₂ (pâle) n'intervient pas.", ex: ["la réaction directe ne se mesure pas : on passe par trois combustions", "on ne mesure que les combustions"]}
+};
+function nb(v){ return (v < 0 ? MN : "+") + D.fx(Math.abs(v), 0); }
+function somme(a, b){ return nb(a) + (b < 0 ? " + (" + nb(b) + ")" : " + " + D.fx(b, 0)); }
 SFA.sim({
-  id: "c5-c06-hess", ch: "c06", tag: "Puzzle",
-  titre: "Loi de Hess : construis une réaction avec ce que tu connais",
-  resume: "Combine trois combustions pour obtenir l'enthalpie de formation du méthane.",
-  but: "Objectif : C(s) + 2 H₂(g) → CH₄(g). Règle les coefficients a, b, c de chaque équation donnée (négatif = on l'inverse) jusqu'à ce que toutes les espèces intermédiaires s'annulent. Lis alors ΔH.",
-  aRetenir: "L'enthalpie est une fonction d'état : ΔH ne dépend que de l'état initial et final, pas du chemin. On combine des réactions connues : on multiplie une équation par un coefficient (ΔH aussi) ; si on l'inverse, ΔH change de signe. ΔH_cible = a·ΔH₁ + b·ΔH₂ + c·ΔH₃.",
-  piege: "Quand on inverse une équation, le signe de ΔH s'inverse ; quand on la multiplie, ΔH est multiplié aussi. Les valeurs sont arrondies : on trouve −76 kJ/mol ici (valeur de table : environ −75 kJ/mol).",
+  id: "c5-c06-hess", ch: "c06", tag: "Deux chemins",
+  titre: "Loi de Hess : deux chemins, la même énergie",
+  resume: "Le carbone brûle d'un coup, ou en passant par CO : les molécules descendent par deux chemins et arrivent au même niveau d'énergie.",
+  but: "Deux groupes de molécules partent du même niveau d'énergie. Attrape la poignée d'un plateau et fais-le glisser jusqu'à l'arrivée, ou clique dans une colonne pour lancer l'étape suivante. Compare l'énergie du chemin direct et la somme des deux étapes. Change ensuite de réaction.",
+  aRetenir: "À pression constante, l'énergie échangée ne dépend que de l'état initial et de l'état final, pas du chemin : ΔH(direct) = ΔH(étape 1) + ΔH(étape 2). On peut donc calculer une étape qu'on ne sait pas mesurer. En Première, c'est ce qui justifie le calcul de l'énergie molaire de réaction (notée E<sub>r</sub>) : énergie des liaisons rompues moins énergie des liaisons formées, en passant par les atomes isolés.",
+  piege: "Quand on inverse une équation, ΔH change de signe ; quand on la multiplie, ΔH est multiplié aussi. Niveau plus bas à l'arrivée : ΔH est négatif, la réaction libère de l'énergie (exothermique).",
   build: function(k, S){
-    var pal = S.draw.palette;
-    var SP = ["C", "H₂", "CH₄", "O₂", "CO₂", "H₂O"];
-    var EQ = [
-      {t: "(1) C + O₂ → CO₂", dh: -394, v: [-1, 0, 0, -1, 1, 0]},
-      {t: "(2) H₂ + ½ O₂ → H₂O", dh: -286, v: [0, -1, 0, -0.5, 0, 1]},
-      {t: "(3) CH₄ + 2 O₂ → CO₂ + 2 H₂O", dh: -890, v: [0, 0, -1, -2, 1, 2]}
-    ];
-    var TG = [-1, -2, 1, 0, 0, 0];
-    var c = k.canvas(290);
-    var co = [k.slider("a (équation 1, −394 kJ)", -2, 2, 0.5, 1, ""), k.slider("b (équation 2, −286 kJ)", -2, 2, 0.5, 1, ""), k.slider("c (équation 3, −890 kJ)", -2, 2, 0.5, 1, "")];
-    var hint = false;
-    k.button("Indice", function(){ hint = !hint; });
-    var ro = k.readouts(["Somme pondérée des ΔH", "Espèces qui ne s'annulent pas", "État"]);
-    var nt = k.note("", "");
-    k.draw(function(){
-      var cf = co.map(function(s){ return s.value; }), net = [0, 0, 0, 0, 0, 0], tot = 0, i, j;
-      for (i = 0; i < 3; i++){ tot += cf[i] * EQ[i].dh; for (j = 0; j < 6; j++) net[j] += cf[i] * EQ[i].v[j]; }
-      var resid = []; for (j = 0; j < 6; j++){ var d = Math.abs(net[j] - TG[j]); if (d > 1e-9) resid.push(SP[j] + " (" + (net[j] - TG[j] > 0 ? "+" : "") + S.fmt(net[j] - TG[j], 1) + ")"); }
-      var ok = resid.length === 0;
-      c.clear();
-      var x0 = 16, bw = (c.W - 40) / 4, sc = 1, cum = 0, vals = [cf[0] * EQ[0].dh, cf[1] * EQ[1].dh, cf[2] * EQ[2].dh], mx = 100, mn = -100, run = 0;
-      for (i = 0; i < 3; i++){ run += vals[i]; mx = Math.max(mx, run, 0); mn = Math.min(mn, run); }
-      mx += 40; mn -= 40; if (mx - mn < 200) mx = mn + 200;
-      var Y = function(v){ return 22 + (mx - v) / (mx - mn) * (c.H - 100); }, y0 = Y(0);
-      S.draw.line(c, x0, y0, c.W - 10, y0, pal.grey, 1.5);
-      S.draw.text(c, "enthalpie cumulée (kJ/mol)", 6, 8, {size: 12, align: "left", color: pal.grey});
-      cum = 0;
-      for (i = 0; i < 3; i++){
-        var from = cum, to = cum + vals[i]; cum = to;
-        c.ctx.fillStyle = vals[i] < 0 ? "#f2b7b0" : "#b7c9f2"; var yt = Math.min(Y(from), Y(to)), hh = Math.abs(Y(from) - Y(to));
-        c.ctx.fillRect(x0 + i * bw + 4, yt, bw - 12, Math.max(1, hh));
-        S.draw.text(c, "×" + S.fmt(cf[i], 1).replace("−", "−") + " éq. " + (i + 1), x0 + i * bw + bw / 2 - 2, c.H - 38, {size: 12});
-        S.draw.text(c, S.fmt(vals[i], 0), x0 + i * bw + bw / 2 - 2, Y(to) + (vals[i] < 0 ? 12 : -12), {size: 12});
-      }
-      c.ctx.fillStyle = ok ? "#9fd3bd" : "#d9dde3"; var yt2 = Math.min(Y(0), Y(tot)); c.ctx.fillRect(x0 + 3 * bw + 4, yt2, bw - 12, Math.max(1, Math.abs(Y(tot) - Y(0))));
-      S.draw.text(c, "total", x0 + 3 * bw + bw / 2 - 2, c.H - 38, {size: 12}); S.draw.text(c, S.fmt(tot, 0), x0 + 3 * bw + bw / 2 - 2, Y(tot) + (tot < 0 ? 12 : -12), {size: 12, color: ok ? pal.green : pal.ink});
-      S.draw.text(c, ok ? "ΔH(C + 2 H₂ → CH₄) = −76 kJ/mol" : "les espèces ne s'annulent pas encore", c.W / 2, c.H - 12, {size: 13, color: ok ? pal.green : pal.red});
-      ro.set(0, S.fmt(tot, 0) + " kJ/mol"); ro.set(1, ok ? "aucune" : resid.join(" ; ")); ro.set(2, ok ? "cible atteinte" : "à ajuster");
-      nt.set(ok ? "Réussi : (1) + 2 × (2) − (3) donne C + 2 H₂ → CH₄ : ΔH = −394 + 2(−286) − (−890) = −76 kJ/mol." : hint ? "Indice : CH₄ doit être un PRODUIT : inverse l'équation 3 (c = −1). C est un réactif comme dans (1) : a = 1. Il faut 2 H₂ : b = 2." : "Regarde la liste des espèces en trop ; les nombres entre parenthèses indiquent l'excès (+) ou le manque (−) dans le bilan.", ok ? "ok" : "");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {};
+    var st = {s1: 0, s2: 0, g1: null, g2: null, inc: 0, T: 0, drag: 0, id: "co", at: 0};
+    var sel = k.select("Réaction", [["co", "Combustion du carbone, par CO"], ["li", "Combustion du méthane, par les atomes isolés"], ["ch", "Formation du méthane, par les combustions"]], "co", function(v){ stop(); st.id = v; auto(); });
+    var sa = k.slider("Avancement du chemin 1", 0, 100, 1, 0, "%", function(v){ stop(); st.s1 = v / 100; }), sb = k.slider("Avancement du chemin 2", 0, 100, 1, 0, "%", function(v){ stop(); st.s2 = v / 50; });
+    var tg = k.toggle("Cacher une valeur, pour la calculer", false, function(v){ var a = st.at; stop(); st.at = a; if (v){ st.at = 0; st.s1 = 1; st.s2 = 2; } st.inc = v ? 1 : 0; });
+    k.button("Refaire les deux chemins", function(){ stop(); auto(); }, true);
+    var demo = D.demo(k, function(){ st.id = "co"; sel.set("co"); st.at = 0; st.g1 = st.g2 = null; drive(0); });
+    var ro = k.readouts(["Chemin 1, direct", "Chemin 2, étape 1", "Chemin 2, étape 2", "Chemin 2, total"]), nt = D.note(k);
+    function stop(){ if (demo.on){ st.inc = 0; tg.set(false); } demo.stop(); st.g1 = st.g2 = null; st.at = 0; }
+    function auto(){ st.s1 = st.s2 = 0; st.at = 1e-6; st.inc = 0; tg.set(false); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ st.s1 = D.ease(D.u(t, 1.7, 4.1)); st.s2 = D.ease(D.u(t, 6.5, 8.4)) + D.ease(D.u(t, 9, 10.9)); st.inc = t >= 15.4 && t < 21.6 ? 1 : 0; if (tg.value !== !!st.inc) tg.set(!!st.inc); }
+    function titre(t){ return D.titre(t, [[0, "Deux chemins, même énergie ?", ["brûler du carbone : d'un coup, ou en deux étapes", "carbone : d'un coup, ou en deux étapes ?"]],
+      [1.6, "Chemin 1 : d'un seul coup", ["C + O₂ → CO₂ : les molécules descendent en énergie", "C + O₂ → CO₂"]],
+      [4.2, [["Direct : " + nb(-394) + " kJ/mol", D.RED]], ["1 mol de carbone libère 394 kJ en brûlant"]],
+      [6.4, "Chemin 2 : d'abord CO", ["C + ½ O₂ → CO : une première marche", "C + ½ O₂ → CO"]],
+      [8.9, "Puis CO brûle à son tour", ["CO + ½ O₂ → CO₂ : une deuxième marche", "CO + ½ O₂ → CO₂"]],
+      [11, [[MN + "111 " + MN + " 283 = " + MN + "394 kJ/mol", D.RED]], ["même départ, même arrivée : même énergie", "même départ, même arrivée"]],
+      [15.4, "Et si une marche est inconnue ?", ["C → CO se mesure mal : il se forme aussi du CO₂", "C → CO se mesure mal"]],
+      [18.6, "? = " + MN + "394 " + MN + " (" + MN + "283)", ["les deux chemins ont le même total", "les deux chemins ont le même total"]],
+      [21.6, [[MN + "111 kJ/mol, sans la mesurer", D.GREEN]], ["la loi de Hess : l'énergie ne dépend pas du chemin", "loi de Hess : peu importe le chemin"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, h = 0; if (!Y) return;
+            var col = p.y > 92 && p.y < 508 && p.x > 12 && p.x < G.W - 12 ? (p.x < G.mi ? 1 : 2) : 0; if (col && p.y > G["b" + col][1] - 8 && p.y < G["b" + col][3] + 12) h = col;   /* à la hauteur du plateau : on l'attrape */
+      if (type === "move"){ c.cv.style.cursor = h ? "ns-resize" : col ? "pointer" : "default"; return; }
+      if (type === "down"){ if (h){ stop(); st.drag = h; st.off = p.y - G["b" + h][3]; st.seg = st.s2 >= 1 ? 1 : 0; } else if (col){ stop(); if (col === 1) st.g1 = st.s1 >= 1 ? 0 : 1; else st.g2 = st.s2 >= 2 ? 0 : st.s2 >= 1 ? 2 : 1; if (col === 1 && st.s1 >= 1) st.s1 = 0; if (col === 2 && st.s2 >= 2) st.s2 = 0; } }
+      if (type === "drag" && st.drag){ var y = p.y - st.off - 5, u1 = (y - Y[0]) / (Y[2] - Y[0]), ua = (y - Y[0]) / (Y[1] - Y[0]), ub = (y - Y[1]) / (Y[2] - Y[1]), mono = (Y[1] - Y[0]) * (Y[2] - Y[1]) > 0;
+        if (st.drag === 1) st.s1 = D.clamp(u1, 0, 1); else { if (mono) st.seg = ua >= 1 ? 1 : 0; else if (ua >= 1) st.seg = 1; st.s2 = st.seg ? 1 + D.clamp(ub, 0, 1) : D.clamp(ua, 0, 1); } }
+      if (type === "up") st.drag = 0; if (type !== "move") k.redraw(); });
+    /* ---- molécules ---- */
+    function place(M, n, T){ var P = [], B = []; M.forEach(function(m){ var g = GEO[m[0]], a = g[0]; if (m[0] === "ch4"){ a = [[0, 0, 0], [0, -1.55, 0]]; for (var j = 0; j < 3; j++){ var f = T * 0.7 + j * 2.0944; a.push([1.461 * Math.cos(f), 0.517, 1.461 * Math.sin(f)]); } }
+        m[3].forEach(function(id, i){ P[id] = [m[1] + a[i][0], m[2] + a[i][1], a[i][2] || 0]; }); g[1].forEach(function(b){ B.push([m[3][b[0]], m[3][b[1]], b[2]]); }); }); return {P: P, B: B}; }
+    function mol(ctx, r, i, j, w, x, y, u, al, pale, gh){   /* de l'état i à l'état j, avancement w ; (x, y) = centre du groupe */
+      var A = place(r.S[i], 9, st.T), Z = place(r.S[j], 9, st.T), e = D.ease(w), n = r.at.length, P = [], dk = D.dk(ctx), fd = dk ? "#16243a" : "#ffffff", ord = [], q; for (q = 0; q < n; q++){ var b = r.bu ? r.bu[q] * Math.sin(Math.PI * e) * (j === 2 ? 1 : 0) : 0; P.push([x + u * D.lerp(A.P[q][0], Z.P[q][0], e), y + u * (D.lerp(A.P[q][1], Z.P[q][1], e) + b), D.lerp(A.P[q][2], Z.P[q][2], e)]); ord.push(q); }
+      function al1(id){ return pale && pale.indexOf(id) >= 0 ? 0.33 : 1; }
+      D.raw(ctx, function(){ ctx.save(); ctx.lineCap = "butt"; [[A, 1 - D.u(w, 0, 0.3)], [Z, D.u(w, 0.72, 1)]].forEach(function(z){ if (z[1] <= 0) return; z[0].B.forEach(function(b){ var p = P[b[0]], s = P[b[1]], dx = s[0] - p[0], dy = s[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, o = b[2]; ctx.globalAlpha = al * z[1] * al1(b[0]); ctx.strokeStyle = gh ? D.mix(fd, "#7b8798", gh) : dk ? "#9fb0c8" : "#7b8798"; ctx.lineWidth = Math.max(1.6, u * (o === 1 ? 0.2 : 0.15)); for (var m = 0; m < o; m++){ var h = (m - (o - 1) / 2) * u * 0.34; ctx.beginPath(); ctx.moveTo(p[0] + nx * h, p[1] + ny * h); ctx.lineTo(s[0] + nx * h, s[1] + ny * h); ctx.stroke(); } }); });
+        ord.sort(function(a, b){ return P[a][2] - P[b][2]; }).forEach(function(q){ var el = r.at[q], rr = u * RAY[el] * (1 + P[q][2] * 0.07), cc = el === "C" && dk ? "#8492a8" : COL[el], p = P[q]; if (gh){ D.disc(ctx, p[0], p[1], rr, D.mix(fd, cc, gh)); ctx.strokeStyle = D.mix(fd, "#46556e", gh * 0.9); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, 6.2832); ctx.stroke(); return; } ctx.globalAlpha = al * al1(q); ctx.fillStyle = D.rad(ctx, p[0] - rr * 0.32, p[1] - rr * 0.36, rr * 0.05, rr * 1.35, [[0, D.shade(cc, 0.6)], [0.4, cc], [1, D.shade(cc, -0.34)]]); ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, 6.2832); ctx.fill(); ctx.strokeStyle = el === "H" ? "rgba(70,85,110,.6)" : "rgba(15,27,45,.28)"; ctx.lineWidth = 0.9; ctx.stroke(); }); ctx.restore(); }); }
+    function plateau(ctx, r, i, j, w, x, yb, u, pale, sens, on){ var hw = r.hw * u, gh = 3.9 * u, dk = D.dk(ctx), cy = yb - 11 - gh / 2, act = w > 0.02 && w < 0.98 ? Math.sin(Math.PI * w) : 0;
+      if (act > 0) D.raw(ctx, function(){ var cg = sens < 0 ? "#f0932b" : "#4a90e2", rg = hw * 1.35; ctx.save(); ctx.translate(x, cy); ctx.scale(1, Math.min(1, gh / hw / 1.7)); ctx.fillStyle = D.rad(ctx, 0, 0, 0, rg, [[0, D.rgba(cg, 0.55 * act)], [0.55, D.rgba(cg, 0.28 * act)], [1, D.rgba(cg, 0)]]); ctx.beginPath(); ctx.arc(0, 0, rg, 0, 6.2832); ctx.fill(); ctx.restore(); });
+      mol(ctx, r, i, j, w, x, cy, u, 1, pale);
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; } D.rr(ctx, x - hw - 5, yb - 7, 2 * hw + 10, 7, 3.5); ctx.fillStyle = D.lin(ctx, 0, yb - 7, 0, yb, dk ? [[0, "#7f93b3"], [1, "#4d6080"]] : [[0, "#8496b0"], [1, "#4c6180"]]); ctx.fill(); ctx.restore(); });
+      if (on) D.appel(ctx, x, yb - 3.5, 8, D.ORANGE, st.T); D.dot(ctx, x, yb - 3.5, D.OTX, 6);
+      return [x - hw - 5, yb - gh - 12, x + hw + 5, yb + 5]; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), r = R[st.id], on = demo.on, t = demo.t, dk = D.dk(ctx), s1 = st.s1, s2 = st.s2, f1 = s1 >= 0.999, fa = s2 >= 0.999, f2 = s2 >= 1.999, inc = st.inc, ud = inc && r.unk === 0, ua = inc && r.unk === 1, h;
+      /* ---- bandeau ---- */
+      if (on) h = titre(t); else if (inc) h = [0, ud ? "ΔH direct = ?" : "ΔH de l'étape 1 = ?", ["les deux chemins ont le même total : calcule-la", "même total des deux côtés : calcule-la"]];
+      else if (f1 && f2) h = [0, [[somme(r.a, r.b) + " = " + nb(r.d) + " kJ/mol", D.RED]], ["même départ, même arrivée : même énergie", "même départ, même arrivée"]];
+      else if (f1) h = [0, [["Direct : " + nb(r.d) + " kJ/mol", D.RED]], fa ? ["chemin 2 : encore une étape"] : st.at ? ["et par le chemin 2 ?"] : ["et par le chemin 2 ? fais glisser l'autre plateau", "et par le chemin 2 ?"]];
+      else if (f2) h = [0, [["Chemin 2 : " + nb(r.a + r.b) + " kJ/mol", D.RED]], ["et le chemin direct ? fais glisser l'autre plateau", "et le chemin direct ?"]];
+      else h = [0, "Deux chemins, même énergie ?", st.at ? ["d'abord le chemin direct, puis le détour", "le chemin direct, puis le détour"] : ["fais glisser un plateau jusqu'à l'arrivée", "fais glisser un plateau"]];
+      D.head(ctx, W, h[1], h[2]);
+      /* ---- niveaux d'énergie ---- */
+      var y0 = 90, y1 = 506, x0 = 36, x1 = W - 20, mi = (x0 + x1) / 2, cw = mi - x0, mob = W < 420, tw = mob ? 58 : r.hw > 4 ? 104 : 124, u = Math.min(r.um, (cw - tw - 8) / (2 * r.hw)), gh = 3.9 * u + 12, E = [0, r.a, r.d], mx = Math.max.apply(0, E), mn = Math.min.apply(0, E), yt = 150 + gh, yf = 458, Y = E.map(function(e){ return yt + (mx - e) / (mx - mn) * (yf - yt); });
+      G.W = W; G.Y = Y; G.mi = mi; D.card(ctx, 10, y0, W - 20, y1 - y0);
+      D.fit(ctx, ["Chemin 1 : direct"], x0 + cw / 2, y0 + 18, cw - 8, {s: 14.5, w: 800}); D.fit(ctx, r.via, mi + cw / 2 + 2, y0 + 18, cw - 6, {s: 14.5, w: 800});
+      D.arrow(ctx, 24, yf + 8, 24, y0 + 34, D.MUT, 1.8, 9); ctx.save(); ctx.translate(24, (y0 + 34 + yf) / 2); ctx.rotate(-Math.PI / 2); D.raw(ctx, function(){ ctx.fillStyle = dk ? D.N.card : "#ffffff"; ctx.fillRect(-32, -9, 64, 18); }); D.T(ctx, "énergie", 0, 0, {s: 13, w: 700, c: D.MUT}); ctx.restore();
+      var lv = dk ? "#7f93b3" : "#4c6180"; D.raw(ctx, function(){ D.line(ctx, [[x0, Y[0]], [x1, Y[0]]], lv, 2.6); D.line(ctx, [[x0, Y[2]], [x1, Y[2]]], lv, 2.6); D.line(ctx, [[mi + 8, Y[1]], [x1, Y[1]]], lv, 2.6); });
+      /* plateaux : positions */
+      var hw = r.hw * u, g1 = x0 + 6 + hw + (cw - tw - 8 - 2 * hw) / 2, g2 = g1 + cw, w1 = s1, sg = s2 < 1 ? 0 : 1, w2 = s2 - sg, yb1 = D.lerp(Y[0], Y[2], s1), yb2 = sg ? D.lerp(Y[1], Y[2], w2) : D.lerp(Y[0], Y[1], w2);
+      function boite(x, y){ return [x - hw - 6, y - gh - 4, x + hw + 6, y + 6]; } var B1 = boite(g1, yb1), B2 = boite(g2, yb2);
+      /* étiquettes des niveaux : elles s'effacent quand un plateau passe devant */
+      function lab(L, x, y, mxw, o){ var s = o.s || 14.5, tx = D.pick(ctx, L, s, 800, mxw), w; while (s > 12.2 && D.tw(ctx, tx, s, 800) > mxw) s -= 0.2; w = D.tw(ctx, tx, s, 800) / 2; var a = 1; [B1, B2].forEach(function(b){ var ox = Math.min(b[2], x + w) - Math.max(b[0], x - w); if (ox < -2) return; var dv = Math.max(b[1] - (y + 9), (y - 9) - b[3]); a = Math.min(a, D.clamp((dv + 5) / 6, 0, 1)); }); if (a <= 0.02) return; ctx.save(); ctx.globalAlpha *= a; D.T(ctx, tx, x, y, {s: s, w: 800, c: o.c || D.INK, halo: true}); ctx.restore(); }
+      var serre = Math.abs(Y[2] - Y[0]) < 40;
+      lab(["départ : " + r.L[0]], mi, Y[0] - gh - 17, cw * 1.7, {c: D.BLUE}); lab(["arrivée : " + r.L[2]], mi, Y[2] + (serre ? 42 : 17), cw * 1.7, {c: D.GREEN});
+      if (r.a > 0) lab([r.L[1]], g2, Y[1] - gh - 16, cw - 8, {}); else lab([r.L[1]], g2 + (r.a < r.d ? 8 : 0), Y[1] + 16, 2 * hw + 24, {s: 14});
+      /* traces laissées au départ */
+      function trace(x, w, i){ if (w > 0.52 && !serre) mol(ctx, r, i, i, 0, x, Y[i] - 11 - 3.9 * u / 2, u, 1, null, 0.2 * D.u(w, 0.5, 1)); }
+      if (Math.abs(Y[2] - Y[0]) > gh + 6) trace(g1, s1, 0); if (Math.abs(Y[1] - Y[0]) > gh + 2) trace(g2, sg ? 1 : w2, 0); if (sg && Math.abs(Y[1] - Y[2]) > gh + 6) trace(g2, w2, 1);
+      /* flèches d'énergie : rouge, énergie libérée ; bleu, énergie reçue */
+      var ax1 = x0 + cw - tw / 2, ax2 = mi + cw - tw / 2, dbl = (Y[1] - Y[0]) * (Y[2] - Y[1]) < 0, sp = dbl ? (mob ? 13 : 22) : 0, ts = mob ? 14.5 : 16, un = mob || dbl ? "" : " kJ/mol"; ax2 -= 2;
+      function fl(x, ya, yb, w, v, fin, inco, tx, ys){ if (w <= 0.01) return; var ye = D.lerp(ya, yb, w), cc = v < 0 ? D.RED : D.BLUE, bw = mob ? 22 : 38; D.raw(ctx, function(){ var q = D.nt(ctx, inco && fin ? D.OTX : cc), ch = v < 0 ? [[0, D.rgba(q, 0.1)], [1, D.rgba(q, 0.3)]] : [[0, D.rgba(q, 0.1)], [1, D.rgba(q, 0.3)]]; ctx.fillStyle = D.lin(ctx, 0, ya, 0, ye, ch); ctx.fillRect(x - bw / 2, Math.min(ya, ye), bw, Math.abs(ye - ya)); }); if (inco && fin){ D.line(ctx, [[x, ya], [x, yb]], D.OTX, 3, [6, 5]); } else D.arrow(ctx, x, ya, x, ye, cc, 4.5, Math.min(15, Math.abs(ye - ya) * 0.75)); if (fin) TG.push([inco ? "?" : nb(v) + un, tx, ys, {s: ts, c: inco ? D.OTX : cc}]); } var TG = [];
+      function tx(v, x){ var q = D.tagW(ctx, nb(v) + un, ts) / 2; return D.clamp(x, 0, x1 - q + 4); }
+      fl(ax1, Y[0], Y[2], s1, r.d, f1, ud, ax1, serre ? Y[2] + 17 : (Y[0] + Y[2]) / 2 - 2);
+      fl(ax2 - sp, Y[0], Y[1], sg ? 1 : w2, r.a, fa, ua, tx(r.a, ax2 - sp * 0.15), dbl ? D.lerp(Y[0], Y[1], r.a > 0 ? 0.3 : 0.42) : (Y[0] + Y[1]) / 2); fl(ax2 + sp, Y[1], Y[2], sg ? w2 : 0, r.b, f2, 0, tx(r.b, ax2 + sp), dbl ? D.lerp(Y[1], Y[2], r.a > 0 ? 0.26 : 0.3) : (Y[1] + Y[2]) / 2);
+      TG.forEach(function(g){ D.tag(ctx, g[0], g[1], g[2], g[3]); });
+      /* plateaux chargés de molécules */
+      var libre = !on && !st.drag && !st.at && st.g1 == null && st.g2 == null; G.b1 = plateau(ctx, r, 0, 2, w1, g1, yb1, u, r.pale, r.d, libre && !f1); G.b2 = plateau(ctx, r, sg, sg + 1, w2, g2, yb2, u, null, sg ? r.b : r.a, libre && !f2);
+      /* légende des atomes */
+      var lx = x0 + 6, ly = y1 - 14, els = st.id === "co" ? [["C", "carbone"], ["O", "oxygène"]] : [["C", "carbone"], ["O", "oxygène"], ["H", "hydrogène"]]; D.raw(ctx, function(){ els.forEach(function(e){ var cc = e[0] === "C" && dk ? "#8492a8" : COL[e[0]], rr = e[0] === "H" ? 4.5 : 5.5; ctx.fillStyle = D.rad(ctx, lx + 3, ly - 2, 0.5, rr * 1.4, [[0, D.shade(cc, 0.6)], [0.45, cc], [1, D.shade(cc, -0.3)]]); ctx.beginPath(); ctx.arc(lx + 5, ly, rr, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(70,85,110,.5)"; ctx.lineWidth = 0.8; ctx.stroke(); lx += 15 + D.T(ctx, e[1], lx + 14, ly, {s: 12.4, w: 600, c: dk ? "#a9b8d0" : D.MUT, a: "left"}) + 12; }); });
+      /* ---- bilan ---- */
+      D.card(ctx, 10, 514, W - 20, 96); var q1 = f1 ? (ud ? "?" : nb(r.d) + " kJ/mol") : "?", q2 = ua ? (f2 ? "? + (" + nb(r.b) + ") = " + nb(r.d) + " kJ/mol" : "?") : f2 ? somme(r.a, r.b) + " = " + nb(r.d) + " kJ/mol" : fa ? nb(r.a) + " + ?" : "?", ms = W < 420 ? 15 : 17, lw = D.tw(ctx, "Chemin 2 :", ms, 800) + 32;
+      D.T(ctx, "Chemin 1 :", 24, 534, {s: ms, w: 800, a: "left"}); D.fit(ctx, [q1], lw, 534, W - lw - 22, {s: ms, w: 800, a: "left", c: ud ? D.OTX : f1 ? D.RED : D.MUT});
+      D.T(ctx, "Chemin 2 :", 24, 560, {s: ms, w: 800, a: "left"}); D.fit(ctx, [q2], lw, 560, W - lw - 22, {s: ms, w: 800, a: "left", c: ua ? D.OTX : fa ? D.RED : D.MUT});
+      var mv1 = s1 > 0 && !f1, l3 = inc ? r.ex : f1 && f2 ? (on && t >= 21.6 ? ["étape 1 = " + MN + "394 " + MN + " (" + MN + "283) = " + MN + "111 kJ/mol"] : ["le total ne dépend que du départ et de l'arrivée", "seuls comptent le départ et l'arrivée"]) : s2 > 0 && !f2 && !(mv1 && !st.at) ? [].concat(r.q[sg || fa ? 2 : 1]) : f2 ? [].concat(r.q[2]) : s1 > 0 ? [].concat(r.q[0]) : ["même départ, même arrivée, deux chemins"];
+      D.fit(ctx, l3, 24, 589, W - 48, {s: 14, w: 700, a: "left", c: D.INK});
+      V.end();
+      sa.set(Math.round(s1 * 100)); sb.set(Math.round(s2 * 50));
+      ro.set(0, f1 && !ud ? nb(r.d) + " kJ/mol" : "?"); ro.set(1, fa && !ua ? nb(r.a) + " kJ/mol" : "?"); ro.set(2, f2 ? nb(r.b) + " kJ/mol" : "?"); ro.set(3, f2 && !ua ? nb(r.a + r.b) + " kJ/mol" : "?");
+      nt((inc ? "Les deux chemins ont le même total. Écris l'égalité, isole la valeur cachée, puis décoche la case pour vérifier. " : f1 && f2 ? "Les deux plateaux sont au même niveau : " + somme(r.a, r.b) + " = " + nb(r.d) + " kJ/mol. " : "Flèche rouge vers le bas : énergie libérée. Flèche bleue vers le haut : énergie reçue. ") + (f1 && f2 || st.id === "co" ? r.nt : ""), f1 && f2 && !inc ? "ok" : "");
+    }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { if (st.at){ st.at += dt; var a = st.at; st.s1 = D.ease(D.u(a, 0.4, 2.6)); st.s2 = D.ease(D.u(a, 3.2, 5.2)) + D.ease(D.u(a, 5.8, 7.8)); if (a > 7.9) st.at = 0; }
+        if (st.g1 != null){ st.s1 = Math.min(st.g1, st.s1 + dt * 0.5); if (st.s1 >= st.g1) st.g1 = null; } if (st.g2 != null){ st.s2 = Math.min(st.g2, st.s2 + dt * 0.5); if (st.s2 >= st.g2) st.g2 = null; } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 c5-c06-hess> */
 
 SFA.sim({
   id: "c5-c06-canette", ch: "c06", tag: "Niche utile",

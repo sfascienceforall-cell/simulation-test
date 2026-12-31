@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 2 · Synapse, réflexe et intégration nerveuse */
 (function(){
 var REST = -70, THR = -55;
@@ -121,62 +252,197 @@ function tot(s, v){                  /* ms */
   var dist = 2 * s.d1 + (s.ref ? 0 : 1.0);        /* volontaire : 2 × 0,5 m en plus entre moelle et encéphale */
   return {dist: dist, cond: dist / v * 1000, syn: s.ns, integ: s.ti, total: dist / v * 1000 + s.ns * 1 + s.ti};
 }
+/* <v8 b5-c02-arc> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : un corps assis, le message nerveux court du muscle à la moelle épinière et revient ; la loupe montre la synapse, le chronomètre compte les millisecondes */
+var ZN = {
+  genou: {nom: "Genou", d: 0.5, syn: 1, sti: "un choc sous la rotule", mus: "quadriceps", act: "la jambe part", vol: "tends la jambe au signal", qui: "Ta jambe"},
+  main: {nom: "Main", d: 0.7, syn: 2, sti: "la main touche une plaque brûlante", mus: "biceps", act: "la main se retire", acv: "la main se lève", vol: "lève la main au signal", qui: "Ta main"},
+  pied: {nom: "Pied", d: 0.9, syn: 2, sti: "une épingle pique la plante du pied", mus: "ischio-jambiers", act: "le pied se retire", vol: "retire le pied au signal", qui: "Ton pied"}
+};
+/* durées en ms : conduction = distance / vitesse ; 1 ms par synapse ; 100 ms de traitement dans le cerveau, et 2 × 0,5 m de plus, pour l'acte volontaire */
+function duree(z, vol, v){ var a = (z.d + (vol ? 0.5 : 0)) / v * 1000, n = vol ? 5 : z.syn, tr = vol ? 100 : 0; return {dist: 2 * z.d + (vol ? 1 : 0), a: a, syn: n, tr: tr, c: n + tr, tot: 2 * a + n + tr}; }
+/* courbe lisse passant par des points */
+function lisse(P, ferme){ var O = [], n = P.length, i, j, m = 9; function g(q){ return ferme ? P[(q + n) % n] : P[Math.max(0, Math.min(n - 1, q))]; }
+  for (i = 0; i < (ferme ? n : n - 1); i++){ var a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); for (j = 0; j < m; j++){ var t = j / m, t2 = t * t, t3 = t2 * t; O.push([0, 1].map(function(k){ return 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3); })); } }
+  if (!ferme) O.push(P[n - 1]); return O; }
+/* morceau de ligne de 0 à la fraction u, et point au bout */
+function bout(P, u){ var S = [0], i, L; for (i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); L = S[S.length - 1] * D.clamp(u, 0, 1); var Q = [P[0]]; for (i = 1; i < P.length; i++){ if (S[i] < L) Q.push(P[i]); else { var f = (L - S[i - 1]) / ((S[i] - S[i - 1]) || 1); Q.push([D.lerp(P[i - 1][0], P[i][0], f), D.lerp(P[i - 1][1], P[i][1], f)]); break; } } return Q; }
 SFA.sim({
   id: "b5-c02-arc", ch: "c02", tag: "Animation",
-  titre: "Arc réflexe contre acte volontaire",
-  resume: "Trajet, synapses et intégration → durée totale de la réponse.",
-  but: "Choisis une situation et la vitesse de conduction, puis lance l'influx (ralenti ×20). Compare le temps total d'un réflexe et celui d'une action volontaire. Que se passe-t-il si les nerfs sont plus lents ?",
-  aRetenir: "Le réflexe est une réponse involontaire, rapide et stéréotypée : le centre nerveux est la moelle épinière (ou le tronc cérébral), pas l'encéphale. Le trajet est court, il y a 1 à 2 synapses ; l'information monte ensuite vers l'encéphale seulement pour information. Un acte volontaire passe par le cortex : trajet plus long, plus de synapses, plus d'intégration.",
-  piege: "« Le réflexe passe par le cerveau » est faux. Autre erreur : croire que le message dépend d'un seul neurone : l'arc compte au moins un neurone sensitif et un neurone moteur. Valeurs : ordres de grandeur d'un modèle simplifié (chaque synapse ajoute 1 ms).",
+  titre: "Arc réflexe : la moelle épinière répond avant le cerveau",
+  resume: "Un choc sous la rotule : suis le message nerveux jusqu'à la moelle épinière et retour, puis compare avec un acte volontaire.",
+  but: "Touche le genou, la main ou le pied du personnage pour déclencher un réflexe, et suis le message nerveux. Glisse le curseur du chronomètre pour l'arrêter où tu veux. Compare ensuite avec un acte volontaire, puis ralentis les nerfs.",
+  aRetenir: "Arc réflexe : récepteur → neurone sensitif → centre nerveux (moelle épinière) → neurone moteur → muscle. La réponse est involontaire, rapide et stéréotypée. Le réflexe rotulien (myotatique) n'a qu'une synapse ; un réflexe de retrait en a au moins deux. Un acte volontaire passe par le cerveau : trajet plus long, plus de synapses et surtout un temps de traitement.",
+  piege: "« Le réflexe passe par le cerveau » est faux : le cerveau est informé, mais la réponse ne l'attend pas. Autre erreur : croire qu'un seul neurone suffit, il faut au moins un neurone sensitif et un neurone moteur. Durées : modèle simplifié, valeurs d'exemple (1 ms par synapse, 100 ms de traitement dans le cerveau).",
   build: function(k, S){
-    var c = k.canvas(300), pal = S.draw.palette;
-    var sit = k.select("Situation", [["rot", SIT.rot.nom], ["main", SIT.main.nom], ["pied", SIT.pied.nom], ["vol", SIT.vol.nom]], "main");
-    var v = k.slider("Vitesse de conduction des nerfs", 20, 100, 5, 60, "m/s");
-    var ro = k.readouts(["Trajet", "Conduction", "Synapses + intégration", "Durée totale"]);
-    var nt = k.note("", "");
-    var tt = 0, SL = 20;
-    var lp = k.loop(function(dt){ tt += dt; var s = SIT[sit.value]; if (tt > (tot(s, v.value).total / 1000) * SL + 0.4){ lp.pause(); } k.redraw(); });
-    k.button("Envoyer l'influx (ralenti ×20)", function(){ tt = 0; lp.play(); }, true);
-    k.draw(function(){
-      c.clear();
-      var s = SIT[sit.value], T = tot(s, v.value), W = c.W, H = c.H, ctx = c.ctx;
-      var R = {x: W * 0.84, y: H * 0.78}, M = {x: W * 0.5, y: H * 0.52}, E = {x: W * 0.16, y: H * 0.78}, Br = {x: W * 0.5, y: H * 0.14};
-      ctx.fillStyle = "#f1ecfb"; ctx.fillRect(M.x - 12, Br.y + 18, 24, M.y - Br.y + 44);
-      S.draw.text(c, "moelle épinière", M.x + 18, M.y + 40, {align: "left", size: 12, color: pal.grey});
-      B5.circ(c, Br.x, Br.y, 26, "#f1ecfb", pal.violet); S.draw.text(c, "encéphale", Br.x, Br.y, {size: 12});
-      B5.circ(c, R.x, R.y, 12, "#fde3d6", pal.red); S.draw.text(c, "récepteur", R.x, R.y + 26, {size: 12});
-      B5.circ(c, E.x, E.y, 12, "#dfeee7", pal.green); S.draw.text(c, "muscle", E.x, E.y + 26, {size: 12});
-      B5.circ(c, M.x, M.y, 8, pal.violet);
-      var path = s.ref ? [R, M, E] : [R, M, Br, M, E];
-      var cols = [pal.red, pal.violet, pal.violet, pal.green];
-      for (var i = 0; i < path.length - 1; i++) S.draw.line(c, path[i].x, path[i].y, path[i + 1].x, path[i + 1].y, s.ref ? (i ? pal.green : pal.red) : (i < 2 ? pal.red : pal.green), 2.5, i && !s.ref && (i === 1 || i === 2) ? [6, 4] : null);
-      /* position du signal : progression au prorata des durées (conduction + délais aux relais) */
-      var treal = tt / SL * 1000, segLen = [], total = 0, j;
-      for (j = 0; j < path.length - 1; j++){ var dl = Math.hypot(path[j + 1].x - path[j].x, path[j + 1].y - path[j].y); segLen.push(dl); total += dl; }
-      var tcond = T.cond, tdelay = T.syn + T.integ, tTotal = T.total;
-      if (tt > 0 && treal <= tTotal + 1){
-        var frac;
-        var cp = tcond / (tcond + tdelay);
-        var u = treal / tTotal;
-        /* le délai est consommé à la moelle (réflexe) ou à l'encéphale (volontaire) : le point y attend */
-        var pause0 = s.ref ? 0.5 : 0.5, wait = tdelay / tTotal;
-        var moving = Math.max(0, treal - 0) ;
-        var cum = 0, tpos = Math.min(treal, tTotal);
-        var mt = tpos <= (tTotal - tdelay) * pause0 ? tpos : (tpos <= (tTotal - tdelay) * pause0 + tdelay ? (tTotal - tdelay) * pause0 : tpos - tdelay);
-        frac = (tTotal - tdelay) > 0 ? mt / (tTotal - tdelay) : 0;
-        var target = frac * total, px = path[0].x, py = path[0].y; cum = 0;
-        for (j = 0; j < segLen.length; j++){ if (target <= cum + segLen[j] + 1e-9){ var q = (target - cum) / segLen[j]; px = path[j].x + q * (path[j + 1].x - path[j].x); py = path[j].y + q * (path[j + 1].y - path[j].y); break; } cum += segLen[j]; px = path[j + 1].x; py = path[j + 1].y; }
-        B5.circ(c, px, py, 9, "rgba(180,35,24,.9)");
-      }
-      S.draw.text(c, "Temps écoulé (réel) : " + S.fmt(Math.min(tt / SL * 1000, tTotal), 0) + " ms", 10, H - 12, {align: "left", size: 12, color: pal.ink});
-      S.draw.text(c, s.ref ? "centre nerveux : moelle épinière" : "centre nerveux : cortex cérébral", W - 10, 14, {align: "right", size: 12, color: pal.violet});
-      var vol = tot(SIT.vol, v.value);
-      var Tv = tot({ref: false, d1: s.d1, d2: s.d2, ns: 5, ti: 100}, v.value);
-      ro.set(0, S.fmt(T.dist, 1) + " m"); ro.set(1, S.fmt(T.cond, 0) + " ms"); ro.set(2, S.fmt(T.syn + T.integ, 0) + " ms"); ro.set(3, S.fmt(T.total, 0) + " ms");
-      nt.set(s.ref ? "Pour la même zone du corps, une action volontaire durerait " + S.fmt(Tv.total, 0) + " ms : environ " + S.fmt(Tv.total / T.total, 1) + " fois plus. Le réflexe protège (retrait avant même de sentir la douleur)." : "Ici l'intégration corticale (≈ 100 ms) représente " + S.fmt(100 * s.ti / T.total, 0) + " % de la durée totale : le cortex, plus que les nerfs, fait la lenteur d'un acte volontaire.", "ok");
-    });
+    var H = 600, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 25.5;
+    var st = {ms: 0, run: 0, p: 1, kick: 0, coup: 0, T: 0, wake: 5, drag: false, vu: false, post: 9, lig: 1, info: 0};
+    var zo = k.seg("Où agit-on ?", [["genou", "Genou"], ["main", "Main"], ["pied", "Pied"]], "genou", function(){ stop(); lance(); });
+    var ty = k.seg("Réponse", [["ref", "Réflexe"], ["vol", "Acte volontaire"]], "ref", function(){ stop(); lance(); });
+    var v = k.slider("Vitesse du message nerveux", 20, 100, 5, 60, "m/s", function(){ stop(); if (!st.run) st.ms = dur().tot; });
+    k.button("Déclencher", function(){ stop(); lance(); }, true);
+    var demo = D.demo(k, function(){ zo.set("genou"); ty.set("ref"); v.set(60); st.run = 0; drive(0); });
+    var ro = k.readouts(["Trajet du message", "Conduction", "Synapses + traitement", "Durée totale"]), nt = D.note(k);
+    function dur(){ return duree(ZN[zo.value], ty.value === "vol", v.value); }
+    function stop(){ if (!demo.on) return; demo.stop(); st.run = 0; st.ms = dur().tot; st.post = 9; st.kick = 0; st.coup = 0; }
+    function lance(){ st.run = 1; st.p = -0.16; st.ms = 0; st.post = 0; st.kick = 0; }
+    /* temps du message (ms) selon l'avancement p de 0 à 1 : la synapse est montrée plus au ralenti que le reste */
+    function msDe(p, T, vol){ var a = vol ? 0.32 : 0.4, b = vol ? 0.72 : 0.6; return p <= 0 ? 0 : p < a ? T.a * p / a : p < b ? T.a + T.c * (p - a) / (b - a) : p < 1 ? T.a + T.c + T.a * (p - b) / (1 - b) : T.tot; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    var R0 = duree(ZN.genou, false, 60), V0 = duree(ZN.genou, true, 60);
+    function drive(t){ var b = t >= 12.6, T = b ? V0 : R0; if (ty.value !== (b ? "vol" : "ref")) ty.set(b ? "vol" : "ref");
+      st.coup = b ? 0 : D.ease(D.u(t, 0.35, 1.15)) * (1 - D.ease(D.u(t, 1.3, 1.9))); st.sig = b ? D.u(t, 13.6, 13.8) * (1 - D.u(t, 14.6, 14.9)) : 0;
+      st.ms = b ? pw(t, [[14, 0], [16.3, T.a], [19.4, T.a + T.c], [21, T.tot]]) : pw(t, [[1.2, 0], [4.7, T.a], [6.6, T.a + T.c], [9.1, T.tot]]);
+      st.kick = b ? D.ease(D.u(t, 21, 21.7)) * (1 - D.ease(D.u(t, 23.6, 24.6))) : saut(t - 9.1); st.info = b ? 0 : D.u(t, 9.8, 11.4); st.lig = b ? D.u(t, 12.7, 13.3) : 0; }
+    function pw(t, K){ if (t <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) return D.lerp(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; }
+    function saut(s){ return s <= 0 ? 0 : s < 0.42 ? D.ease(s / 0.42) : s < 0.9 ? 1 : Math.exp(-(s - 0.9) * 1.5) * Math.cos(Math.min((s - 0.9) * 3.4, 60)) * (1 - D.u(s, 3, 3.6)); }
+    function titre(t){ return D.titre(t, [[0, "Qui fait partir ta jambe ?", ["ton cerveau, ou ta moelle épinière ?"]],
+      [1.6, [["Message vers la moelle", D.BLUE]], ["étiré, le muscle envoie un message nerveux à 60 m/s", "étiré, le muscle envoie un message"]],
+      [4.7, [["Une seule synapse", D.VI]], ["dans la moelle, il passe au neurone moteur en ≈ 1 ms", "il passe au neurone moteur en ≈ 1 ms"]],
+      [6.6, [["Le neurone moteur commande", D.RED]], ["le message repart aussitôt vers le muscle de la cuisse", "le message repart vers le muscle"]],
+      [9.1, [["La jambe part en 17,7 ms", D.GREEN]], ["la moelle épinière a répondu, sans attendre le cerveau", "la moelle a répondu, pas le cerveau"]],
+      [12.6, "Et si c'est toi qui décides ?", ["tends la jambe dès que tu sens le doigt sur ton genou", "tends la jambe dès qu'on te touche"]],
+      [14.2, [["Le message monte au cerveau", D.BLUE]], ["0,5 m de plus à l'aller, et autant au retour", "0,5 m de plus, à l'aller et au retour"]],
+      [16.3, [["Le cerveau traite : ≈ 100 ms", D.VI]], ["sentir, décider, commander : l'essentiel de l'attente", "sentir, décider : l'essentiel du temps"]],
+      [19.4, [["L'ordre redescend", D.RED]], ["moelle épinière, neurone moteur, muscle", "moelle, neurone moteur, muscle"]],
+      [21, [["Volontaire : 138 ms", D.INK], [", 7,8 fois plus", D.VI]], ["réflexe : 17,7 ms, sans passer par le cerveau", "réflexe : 17,7 ms, sans le cerveau"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), z = null, tl = G.ax && p.y > G.ax.T - 22 && p.y < G.ax.B + 22 && p.x > G.ax.L - 16; if (type !== "move") st.wake = 6;
+      if (G.cib) for (var i in G.cib) if (Math.hypot(p.x - G.cib[i][0], p.y - G.cib[i][1]) < 26) z = i;
+      if (type === "move"){ c.cv.style.cursor = tl ? "ew-resize" : z ? "pointer" : "default"; return; }
+      if (type === "down"){ if (tl){ stop(); st.drag = true; st.vu = true; st.run = 0; } else if (z){ stop(); zo.set(z); ty.set(ty.value); lance(); } }
+      if ((type === "down" || type === "drag") && st.drag){ var T = dur(); st.ms = D.clamp(G.ax.ix(p.x), 0, T.tot); st.kick = st.ms >= T.tot - 1e-6 ? 1 : 0; st.post = 9; st.coup = 0; }
+      if (type === "up") st.drag = false; k.redraw(); });
+    /* ---- dessin ---- */
+    var K = 0.95, X0 = 0, Y0 = 104; function B(x, y){ return [X0 + x * K, Y0 + y * K]; }
+    function C(ctx, a, b){ return D.dk(ctx) ? b : a; }
+    function trace(ctx, F){ ctx.beginPath(); F.forEach(function(q){ if (q[0] === "M") ctx.moveTo(q[1], q[2]); else if (q[0] === "L") ctx.lineTo(q[1], q[2]); else ctx.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); }); ctx.closePath(); }
+    function capsule(ctx, x0, y0, r0, x1, y1, r1){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0), b = Math.acos(D.clamp((r0 - r1) / L, -1, 1)); ctx.beginPath(); ctx.arc(x0, y0, r0, a + b, a - b + 6.2832); ctx.arc(x1, y1, r1, a - b, a + b); ctx.closePath(); }
+    var TETE = [["M", 82, 86], ["C", 80, 74, 66, 66, 65, 46], ["C", 64, 24, 80, 10, 99, 10], ["C", 117, 10, 127, 22, 127, 36], ["C", 127, 40, 126, 42, 128, 45], ["L", 133, 54], ["C", 134, 57, 132, 58, 128, 58], ["L", 128, 62], ["C", 131, 64, 130, 66, 127, 67], ["C", 129, 70, 127, 71, 126, 73], ["C", 126, 80, 122, 83, 114, 81], ["C", 109, 80, 106, 82, 106, 88], ["L", 108, 104], ["L", 78, 104]];
+    var TORSE = [["M", 82, 88], ["C", 76, 98, 64, 102, 59, 118], ["C", 54, 138, 60, 160, 62, 180], ["C", 63, 200, 54, 210, 55, 228], ["C", 57, 243, 68, 245, 84, 245], ["L", 116, 245], ["C", 124, 232, 122, 210, 121, 190], ["C", 122, 168, 130, 150, 126, 128], ["C", 123, 111, 112, 104, 106, 92]];
+    var JAMBE = [["M", -13.5, 0], ["C", -20, 24, -17, 46, -8, 78], ["L", -9.5, 91], ["C", -10, 98, -6, 99, 0, 99], ["L", 34, 99], ["C", 41, 99, 41, 93, 34, 90], ["C", 22, 86, 11, 83, 9, 74], ["C", 11, 50, 15, 25, 14.5, 0]];
+    var PV = [[87, 84], [80, 100], [74, 122], [72, 146], [75, 170], [77, 192], [72, 212], [66, 232]], GEN = [206, 221];   /* colonne vertébrale, genou */
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, zi = zo.value, z = ZN[zi], vol = ty.value === "vol", T = dur(), Tr = duree(z, false, v.value), Tv = duree(z, true, v.value), ms = st.ms, i, fini = ms >= T.tot - 1e-6, act = vol && z.acv || z.act;
+      var fa = D.clamp(ms / T.a, 0, 1), fb = D.clamp((ms - T.a) / T.c, 0, 1), fc = D.clamp((ms - T.a - T.c) / T.a, 0, 1), f1 = function(q){ return D.fx(q, 1); }, dv = function(q){ return q >= 100 ? D.fx(q, 0) : f1(q); };
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else { var ph = fini && st.run ? [act] : !st.run && fini ? (vol ? [z.vol + " : " + f1(Tv.tot / Tr.tot) + " fois plus long que le réflexe", f1(Tv.tot / Tr.tot) + " fois plus long que le réflexe"] : [z.sti + " : la moelle épinière répond", "la moelle épinière répond, pas le cerveau"]) : fa < 1 ? [vol ? "le message monte jusqu'au cerveau" : "le message va vers la moelle épinière"] : fb < 1 ? [vol ? "le cerveau traite l'information" : z.syn > 1 ? "deux synapses, avec un interneurone" : "une seule synapse"] : fc < 1 ? ["le message repart vers le muscle : " + z.mus, "le message repart vers le muscle"] : [act]; D.head(ctx, W, vol ? [["Acte volontaire : ", D.INK], [dv(T.tot) + " ms", D.VI]] : [["Réflexe : ", D.INK], [dv(T.tot) + " ms", D.GREEN]], ph); }
+      /* ======== scène ======== */
+      var yS = 90, hS = 342, RL = mob ? 65 : Math.min(98, 65 + (W - 420) * 0.28), lx = W - 22 - RL, ly = yS + 30 + RL; D.card(ctx, 10, yS, W - 20, hS); X0 = mob ? -5 : -2 + (W - 420) * 0.1;
+      var phi = zi === "genou" ? -st.kick * 0.62 : zi === "pied" ? st.kick * 0.5 : 0, bra = zi === "main" ? st.kick : 0, cg = C(ctx, "#c9d5e4", "#34496b"), ce = C(ctx, "#8fa3bd", "#7f9cc6");
+      function gl(x, y){ var a = Math.cos(phi), s = Math.sin(phi); return [GEN[0] + x * a - y * s, GEN[1] + x * s + y * a]; }   /* point de la jambe, autour du genou */
+      ctx.save(); D.rr(ctx, 10, yS, W - 20, hS, 12); ctx.clip();
+      /* bras : appuyé derrière, ou tendu vers la plaque chaude */
+      var av = zi === "main", ep = [93, 116], co = av ? [112, 184] : [57, 172], a0 = av ? -0.05 - bra * 0.95 : 1.62, ma = [co[0] + 66 * Math.cos(a0), co[1] + 66 * Math.sin(a0)], a1 = av ? a0 + 0.12 - bra * 0.1 : 0.4, dg = [ma[0] + 25 * Math.cos(a1), ma[1] + 25 * Math.sin(a1)];
+      function plaque(){ D.raw(ctx, function(){ ctx.save(); ctx.translate(X0, Y0); ctx.scale(K, K); D.rr(ctx, 158, 190, 74, 8, 3); ctx.fillStyle = D.lin(ctx, 0, 190, 0, 198, vol ? (dk ? [[0, "#51678c"], [1, "#3a4c6b"]] : [[0, "#c9d3e0"], [1, "#9aa9bd"]]) : dk ? [[0, "#e2705f"], [1, "#7d3a36"]] : [[0, "#f0705c"], [1, "#a83a2e"]]); ctx.fill(); ctx.strokeStyle = C(ctx, "#e9a79a", "#c78478"); ctx.lineWidth = 1.7; if (!vol) for (i = 0; i < 4; i++){ var xx = 172 + i * 16, d = 2.4 * Math.sin(st.T * 3 + i); ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.moveTo(xx, 187); ctx.bezierCurveTo(xx - 5 + d, 181, xx + 5 + d, 176, xx + d, 169); ctx.stroke(); } ctx.restore(); }); }
+      function bras(){ D.raw(ctx, function(){ ctx.save(); ctx.translate(X0, Y0); ctx.scale(K, K); var FB = D.lin(ctx, co[0] - 20, 0, co[0] + 60, 0, dk ? [[0, "#30466a"], [1, "#384f74"]] : [[0, "#d3deea"], [1, "#eaf0f6"]]);
+        var br = [function(){ capsule(ctx, ep[0], ep[1], 12, co[0], co[1], 8.6); }, function(){ capsule(ctx, co[0], co[1], 8.4, ma[0], ma[1], 5.6); }, function(){ capsule(ctx, ma[0], ma[1], 5.8, dg[0], dg[1], 3.6); }]; br.forEach(function(f){ f(); ctx.strokeStyle = ce; ctx.lineWidth = 3; ctx.stroke(); }); br.forEach(function(f){ f(); ctx.fillStyle = FB; ctx.fill(); });
+        if (av){ var ux = co[0] - ep[0], uy = co[1] - ep[1], ul = Math.hypot(ux, uy), q0 = [ep[0] + ux * 0.2 + 3, ep[1] + uy * 0.2], an = Math.atan2(uy, ux); ctx.save(); ctx.translate(q0[0], q0[1]); ctx.rotate(an); trace(ctx, [["M", 0, 0], ["C", 12, -9 - bra * 4, 32, -9 - bra * 4, ul * 0.68, 0], ["C", 32, 4, 12, 4, 0, 0]]); ctx.fillStyle = C(ctx, "#d2685a", "#c9695e"); ctx.fill(); ctx.strokeStyle = C(ctx, "#94463b", "#8c4039"); ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } ctx.restore(); }); }
+      if (!av) bras();
+      D.raw(ctx, function(){ ctx.save(); ctx.translate(X0, Y0); ctx.scale(K, K); ctx.lineJoin = "round";
+        /* table d'examen */
+        var tb = C(ctx, "#b8c4d4", "#3a4c6b"), tb2 = C(ctx, "#9aa9bd", "#51678c"); ctx.fillStyle = tb2; ctx.fillRect(46, 254, 7, 120); ctx.fillRect(173, 254, 7, 120); D.rr(ctx, 26, 244, 166, 11, 5); ctx.fillStyle = D.lin(ctx, 0, 244, 0, 255, [[0, D.shade(tb, 0.35)], [1, tb]]); ctx.fill();
+        /* corps : contour puis remplissage, d'un seul tenant */
+        var F = D.lin(ctx, 50, 0, 235, 0, dk ? [[0, "#24364f"], [0.35, "#2f4564"], [1, "#2a3e5c"]] : [[0, "#ccd8e6"], [0.3, "#e4ebf3"], [1, "#d9e2ee"]]);
+        var parts = [function(){ trace(ctx, TETE); }, function(){ trace(ctx, TORSE); }, function(){ capsule(ctx, 82, 221, 23.5, GEN[0], GEN[1], 14.5); }, function(){ ctx.save(); ctx.translate(GEN[0], GEN[1]); ctx.rotate(phi); trace(ctx, JAMBE); ctx.restore(); }];
+        parts.forEach(function(f){ f(); ctx.strokeStyle = ce; ctx.lineWidth = 3.4; ctx.stroke(); }); parts.forEach(function(f){ f(); ctx.fillStyle = F; ctx.fill(); });
+        /* os de la jambe, rotule */
+        var os = C(ctx, "#f7f3e8", "#5d6f8c"), oe = C(ctx, "#cfc6ae", "#8ea3c4"); function bone(a, b, w){ D.line(ctx, [a, b], oe, w + 1.6); D.line(ctx, [a, b], os, w); } bone([94, 226], [199, 224], 6); bone(gl(-1, 8), gl(-2, 76), 5); D.disc(ctx, GEN[0] - 1, GEN[1] + 1, 6.6, oe); D.disc(ctx, GEN[0] - 1, GEN[1] + 1, 5.6, os);
+        /* colonne vertébrale */
+        var CV = lisse(PV); for (i = 1; i < CV.length - 1; i += 4){ var a = Math.atan2(CV[i + 1][1] - CV[i - 1][1], CV[i + 1][0] - CV[i - 1][0]); ctx.save(); ctx.translate(CV[i][0], CV[i][1]); ctx.rotate(a - Math.PI / 2); D.rr(ctx, -2.5, -3.6, 11, 7.2, 2.4); ctx.fillStyle = os; ctx.fill(); ctx.strokeStyle = oe; ctx.lineWidth = 0.9; ctx.stroke(); ctx.restore(); }
+        /* cerveau, tronc cérébral, moelle épinière */
+        var MO = lisse([[92, 56], [88, 74]].concat(PV.slice(0, 6).map(function(q){ return [q[0] - 4, q[1]]; }))), jm = C(ctx, "#eec868", "#c9a23e"); D.line(ctx, MO, D.shade(jm, -0.28), 7.4); D.line(ctx, MO, jm, 5.4);
+        D.disc(ctx, 80, 57, 8.4, C(ctx, "#cf9fb4", "#8a5f86")); trace(ctx, [["M", 72, 44], ["C", 68, 26, 82, 15, 99, 15], ["C", 114, 15, 122, 26, 120, 37], ["C", 119, 46, 109, 47, 103, 49], ["C", 97, 56, 87, 54, 83, 50], ["C", 78, 51, 74, 50, 72, 44]]); ctx.fillStyle = D.rad(ctx, 92, 25, 2, 34, dk ? [[0, "#c79bc4"], [1, "#8a5f92"]] : [[0, "#f9dbe5"], [1, "#d9a3b8"]]); ctx.fill(); ctx.strokeStyle = C(ctx, "#ad6f89", "#e2bfe2"); ctx.lineWidth = 1.2; ctx.stroke();
+        [[[79, 40], [83, 33], [80, 26], [87, 21]], [[88, 47], [92, 39], [88, 32], [96, 26], [94, 19]], [[99, 47], [103, 40], [99, 33], [106, 28], [103, 20]], [[110, 44], [112, 37], [109, 32], [115, 27]]].forEach(function(q){ D.line(ctx, lisse(q), C(ctx, "#b97d96", "#dcb6dc"), 1.1); });
+        /* muscles : quadriceps et ischio-jambiers, tendon, rotule */
+        var bm = function(){ return D.clamp(st.kick, 0, 1); }, mq = zi === "genou" ? bm() : 0, mi = zi === "pied" ? bm() : 0, et = zi === "genou" ? st.coup * 2.5 : 0;
+        function muscle(x0, x1, y, e0, e1, m, act){ var xm = (x0 + x1) / 2, cm = act ? C(ctx, "#d2685a", "#c9695e") : C(ctx, "#dcaea6", "#7d5866"); x0 += m * 5; trace(ctx, [["M", x0, y], ["C", D.lerp(x0, xm, 0.4), y - e0 - m * 5, D.lerp(xm, x1, 0.6), y - e0 - m * 5, x1, y], ["C", D.lerp(xm, x1, 0.6), y + e1 + m * 1.5, D.lerp(x0, xm, 0.4), y + e1 + m * 1.5, x0, y]]); ctx.fillStyle = D.lin(ctx, 0, y - e0, 0, y + e1, [[0, D.shade(cm, 0.22)], [1, D.shade(cm, -0.12)]]); ctx.fill(); ctx.strokeStyle = D.shade(cm, -0.3); ctx.lineWidth = 1; ctx.stroke();
+          for (var q = -1; q <= 1; q++) D.line(ctx, lisse([[x0 + 12, y + q * 1.5 - 1], [xm, y - (e0 - e1) * 0.35 + q * (3.4 + m * 1.6)], [x1 - 12, y + q * 1.5 - 1]]), D.rgba(D.dk(ctx) ? "#ffffff" : "#7c2d22", 0.22), 0.9); }
+        muscle(98, 190, 235, 3, 8, mi, zi === "pied"); var te = C(ctx, "#f3ead2", "#b9b194"); D.line(ctx, lisse([[186, 210], [204, 206], [218, 213 - 1], gl(12.5, 16 + et * 0)]), D.shade(te, -0.25), 5.4); D.line(ctx, lisse([[186, 210], [204, 206], [218, 212], gl(12.5, 16)]), te, 3.8); muscle(96, 192 + et, 211, 15, 6, mq, zi === "genou"); ctx.beginPath(); ctx.ellipse(217, 212, 4.6, 7, 0.35, 0, 6.2832); ctx.fillStyle = os; ctx.fill(); ctx.strokeStyle = oe; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore(); });
+      if (av){ plaque(); bras(); }
+      /* ---- trajets nerveux (coordonnées du corps) ---- */
+      var haut = av ? [77, 112] : [71, 174], P1, P4, HB = [[97, 26], [93, 44], [88, 66], [79, 92], [70, 120], [68, 146], [71, 174]];
+      if (zi === "genou"){ P1 = (vol ? [[207, 208], [196, 222], [170, 230]] : [[158 + st.coup * 2, 206], [160, 222]]).concat([ [146, 233], [108, 236], [84, 222], [73, 200], haut]); P4 = [[haut[0] + 4, haut[1] + 2], [80, 194], [92, 211], [112, 212], [130, 206]]; }
+      else if (av){ var g2 = [D.lerp(co[0], ma[0], 0.5), D.lerp(co[1], ma[1], 0.5) + 2]; P1 = [dg, ma, g2, [co[0] + 3, co[1] + 1], [103, 152], [93, 122], haut]; P4 = [[haut[0] + 2, haut[1] - 4], [92, 112], [104, 128], [111, 146]]; }
+      else { P1 = [gl(30, 97), gl(4, 88), gl(-3, 60), gl(-3, 24), [198, 230], [160, 236], [108, 238], [84, 224], [73, 200], haut]; P4 = [[haut[0] + 4, haut[1] + 2], [80, 194], [92, 216], [118, 226], [140, 234]]; }
+      var iz = av ? 4 : 6, mont = HB.slice(0, iz).reverse(), P2 = [haut].concat(mont.map(function(q){ return [q[0] - 1.6, q[1]]; })), P3 = HB.slice(0, iz).map(function(q){ return [q[0] + 2.6, q[1]]; }).concat([P4[0]]);
+      function tr(P){ return lisse(P).map(function(q){ return B(q[0], q[1]); }); }
+      function nerf(P, u, col, al, w){ var Q = tr(P); D.line(ctx, Q, D.rgba(col, 0.28 * al), w || 3); if (u > 0) D.line(ctx, bout(Q, u), col, w || 3); return Q; }
+      function eclat(P, u, col){ if (u <= 0 || u >= 1) return; for (var j = 3; j >= 0; j--){ var q = bout(P, u - j * 0.035 * 120 / Math.max(60, long(P))), e = q[q.length - 1]; if (j) D.raw(ctx, function(){ D.disc(ctx, e[0], e[1], 3.6 - j * 0.7, D.nt(ctx, col)); }); else D.raw(ctx, function(){ D.disc(ctx, e[0], e[1], 14, D.rad(ctx, e[0], e[1], 1, 14, [[0, D.rgba(D.nt(ctx, col), 0.75)], [1, D.rgba(D.nt(ctx, col), 0)]])); D.disc(ctx, e[0], e[1], 5.4, D.nt(ctx, col)); D.disc(ctx, e[0], e[1], 2.6, "#ffffff"); }); } }
+      function long(P){ var s = 0; for (var j = 1; j < P.length; j++) s += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); return s; }
+      var pc = vol ? z.d / (z.d + 0.5) : 1, u1 = D.clamp(fa / pc, 0, 1), u2 = vol ? D.clamp((fa - pc) / (1 - pc), 0, 1) : 0, u3 = vol ? D.clamp(fc / (1 - pc), 0, 1) : 0, u4 = vol ? D.clamp((fc - (1 - pc)) / pc, 0, 1) : fc, Q;
+      if (vol){ Q = nerf(P2, u2, D.BLUE, 1); eclat(Q, u2, D.BLUE); Q = nerf(P3, u3, D.RED, 1); eclat(Q, u3, D.RED); if (fb > 0 && fb < 1) D.raw(ctx, function(){ var e = B(96, 34), r = 26 + 3 * Math.sin(st.T * 7); D.disc(ctx, e[0], e[1], r, D.rad(ctx, e[0], e[1], 2, r, [[0, D.rgba(D.nt(ctx, D.VI), 0.6)], [1, D.rgba(D.nt(ctx, D.VI), 0)]])); }); }
+      else { var inf = on ? st.info : fini ? 1 : 0; if (inf > 0) D.line(ctx, bout(tr(P2), inf), D.MUT, 2.2, [4, 4]); }
+      Q = nerf(P1, u1, D.BLUE, 1); eclat(Q, u1, D.BLUE); D.raw(ctx, function(){ D.disc(ctx, Q[0][0], Q[0][1], 4.6, D.nt(ctx, D.BLUE)); D.disc(ctx, Q[0][0], Q[0][1], 2, "#ffffff"); }); Q = nerf(P4, u4, D.RED, 1); eclat(Q, u4, D.RED); var fm = Q[Q.length - 1]; D.raw(ctx, function(){ D.disc(ctx, fm[0], fm[1], 4.2, D.nt(ctx, D.RED)); });
+      /* ---- marteau, épingle, doigt qui donne le signal ---- */
+      var cp = st.coup, ha = on ? 1 - D.u(t, 1.7, 2.3) : st.run ? 1 - D.u(st.p, 0.08, 0.2) + D.u(st.post, 3, 3.6) : st.drag || ms > 0 && !fini ? 0 : 1; if (!vol && zi === "genou" && ha > 0) D.raw(ctx, function(){ var q = B(D.lerp(262, 231, cp), D.lerp(207, 230, cp)); ctx.save(); ctx.globalAlpha = Math.min(1, ha); ctx.translate(q[0], q[1]); ctx.rotate(-0.55 - 0.5 * (1 - cp)); ctx.scale(K, K); D.line(ctx, [[4, 0], [56, 0]], C(ctx, "#6d7d93", "#9fb2cf"), 4.4); D.line(ctx, [[6, -1], [54, -1]], C(ctx, "#c3cedb", "#dbe6f6"), 1.4); trace(ctx, [["M", -7, -5], ["L", 9, -13], ["C", 13, -13, 13, 13, 9, 13], ["L", -7, 5], ["C", -9, 3, -9, -3, -7, -5]]); ctx.fillStyle = D.lin(ctx, 0, -13, 0, 13, dk ? [[0, "#8d9bb2"], [1, "#566681"]] : [[0, "#5b6a80"], [1, "#2c3a50"]]); ctx.fill(); ctx.restore(); });
+      if (!vol && zi === "pied") D.raw(ctx, function(){ var a = B(238, 321), b = B(262, 333), e = (1 - D.clamp(cp, 0, 1)) * 7; D.line(ctx, [[a[0] + e, a[1] + e / 2], [b[0] + e, b[1] + e / 2]], C(ctx, "#6d7d93", "#c3cedb"), 2.4); D.disc(ctx, b[0] + e, b[1] + e / 2, 5, C(ctx, "#2f8f63", "#5fc79a")); });
+      var cib = {genou: zi === "genou" ? B(219, 230) : B(212, 218), main: B(dg[0], dg[1]), pied: B.apply(null, gl(30, 97))}; G.cib = cib;
+      if (vol && st.sig > 0){ var sg = cib[zi]; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = st.sig; ctx.strokeStyle = D.nt(ctx, D.ORANGE); ctx.lineWidth = 3; [9, 15].forEach(function(r){ ctx.beginPath(); ctx.arc(sg[0], sg[1], r + 3 * Math.sin(st.T * 9), 0, 6.2832); ctx.stroke(); }); ctx.restore(); }); }
+      if (!on && !st.run && st.ms >= T.tot) for (i in cib) D.appel(ctx, cib[i][0], cib[i][1], 9, D.ORANGE, st.T);
+      ctx.restore();
+      /* ---- étiquettes de la scène ---- */
+      D.T(ctx, "cerveau", 24, yS + 16, {s: 13, w: 800, a: "left", c: vol ? D.VI : D.MUT});
+      legende(ctx, W, yS + hS, z);
+      /* ======== loupe : coupe de la moelle épinière ======== */
+      var pm = B(haut[0] + 1, haut[1]); D.raw(ctx, function(){ var cl = C(ctx, "rgba(95,107,122,.55)", "rgba(170,190,225,.5)"), a = Math.atan2(ly - pm[1], lx - pm[0]), b = 1.25; D.line(ctx, [[pm[0], pm[1]], [lx - RL * Math.cos(a - b), ly - RL * Math.sin(a - b)]], cl, 1.2, [3, 3]); D.line(ctx, [[pm[0], pm[1]], [lx - RL * Math.cos(a + b), ly - RL * Math.sin(a + b)]], cl, 1.2, [3, 3]); ctx.strokeStyle = cl; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(pm[0], pm[1], 8.5, 0, 6.2832); ctx.stroke(); });
+      loupe(ctx, lx, ly, RL, z, vol, vol ? D.u(fa, pc - 0.2, pc) : D.u(fa, 0.7, 1), vol ? (fc > 1 - pc ? 1 : 0) : fb, vol ? D.u(fc, 1 - pc, 1 - pc + 0.25) : D.u(fc, 0, 0.3), dk);
+      D.fit(ctx, ["moelle épinière (coupe)"], lx, yS + 16, RL * 2 + 20, {s: 13, w: 800, c: vol ? D.MUT : D.VI});
+      var sy = vol ? "relais vers le cerveau" : z.syn > 1 ? z.syn + " synapses" : "1 synapse"; D.tag(ctx, sy, lx, ly + RL + 1, {s: 13, c: vol ? D.MUT : D.VI});
+      /* ======== chronomètre ======== */
+      var yC = 440, hC = 150, L = 24 + D.tw(ctx, "volontaire", 13.5, 800) + 10, Rx = W - 26, but = on ? (t < 12.6 ? R0.tot : D.lerp(R0.tot, V0.tot, D.ease(D.u(t, 12.7, 13.7)))) : T.tot, xm; D.card(ctx, 10, yC, W - 20, hC);
+      xm = but * 1.36;
+      var pas = D.nice(xm / (mob ? 5 : 8)), xt = []; for (i = 0; i <= xm * 0.95; i += pas) xt.push([i, i + pas > xm * 0.95 ? D.nz(i, 0) + " ms" : D.nz(i, 0)]); var ax = G.ax = D.plot(ctx, {L: L, R: Rx, T: yC + 49, B: yC + 122, x0: 0, x1: xm, y0: 0, y1: 1, xt: xt, yt: []});
+      /* cadran et temps écoulé */
+      D.raw(ctx, function(){ var x = 36, y = yC + 21, q = ms / 60 * 6.2832 - 1.5708; ctx.fillStyle = C(ctx, "#5f6b7a", "#a9b8d0"); ctx.fillRect(x - 2.4, y - 15.5, 4.8, 4); D.disc(ctx, x, y, 12.5, C(ctx, "#5f6b7a", "#a9b8d0")); D.disc(ctx, x, y, 10, C(ctx, "#ffffff", "#0f1b2e")); D.line(ctx, [[x, y], [x + 7.6 * Math.cos(q), y + 7.6 * Math.sin(q)]], C(ctx, D.RED, "#ff8f84"), 2.2); });
+      D.T(ctx, dv(ms) + " ms", 56, yC + 20.5, {s: 21, w: 800, a: "left"}); var ec = fini ? (on || st.run || st.kick > 0 ? [act, D.GREEN] : ["message arrivé au muscle", D.GREEN]) : ms <= 0 ? ["prêt", D.MUT] : fa < 1 ? [vol && fa > pc ? "vers le cerveau" : "neurone sensitif", D.BLUE] : fb < 1 ? [vol ? "le cerveau traite" : z.syn > 1 ? "synapses" : "synapse", D.VI] : ["neurone moteur", D.RED]; D.fit(ctx, [ec[0], ec[0] === "message arrivé au muscle" ? "arrivé au muscle" : ec[0]], W - 24, yC + 20.5, W - 210, {s: 14, w: 800, c: ec[1], a: "right"});
+      function barre(TT, y, m, plan, nom, col){ D.T(ctx, nom, 24, y, {s: 13.5, w: 800, a: "left", c: col}); var x = 0; [[TT.a, D.BLUE], [TT.c, D.VI], [TT.a, D.RED]].forEach(function(s){ var a = ax.X(x), b = ax.X(x + s[0]); if (plan){ ctx.fillStyle = D.rgba(s[1], 0.2); ctx.fillRect(a, y - 11, b - a, 22); } var e = ax.X(D.clamp(m, x, x + s[0])); if (e > a) D.raw(ctx, function(){ var q = D.nt(ctx, s[1]); ctx.fillStyle = D.lin(ctx, 0, y - 11, 0, y + 11, [[0, D.shade(q, 0.2)], [1, q]]); ctx.fillRect(a, y - 11, e - a, 22); if (e - a >= b - a - 0.01 && b - a > 34) D.T(ctx, D.nz(s[0], 1), (a + b) / 2, y + 0.5, {s: 13, w: 800, c: dk ? "#0f1b2e" : "#ffffff"}); }); x += s[0]; });
+        if (m >= TT.tot - 1e-6 || plan) D.T(ctx, dv(TT.tot) + " ms", ax.X(TT.tot) + 8, y + 0.5, {s: 14, w: 800, a: "left", halo: true}); }
+      var y1 = yC + 67, y2 = yC + 100; var xc = ax.X(ms); D.line(ctx, [[xc, ax.T - 6], [xc, vol || on ? ax.B : y1 + 13]], D.INK, 1.8); if (vol){ barre(Tr, y1, 1e9, 0, "réflexe", D.MUT); if (!on || st.lig > 0){ ctx.save(); ctx.globalAlpha = on ? st.lig : 1; barre(Tv, y2, ms, !on, "volontaire", D.INK); ctx.restore(); } }
+      else { barre(Tr, y1, ms, !on, "réflexe", D.INK); if (!on){ D.T(ctx, "volontaire", 24, y2, {s: 13.5, w: 800, a: "left", c: D.MUT}); ctx.fillStyle = D.rgba(D.VI, 0.12); ctx.fillRect(ax.L + 1, y2 - 11, ax.R - ax.L - 1, 22); D.fit(ctx, ["même zone : " + dv(Tv.tot) + " ms, hors de l'échelle", dv(Tv.tot) + " ms, hors de l'échelle"], ax.L + 10, y2 + 0.5, ax.R - ax.L - 40, {s: 13, w: 800, a: "left", c: D.VI}); D.arrow(ctx, ax.R - 22, y2, ax.R - 3, y2, D.VI, 2.4, 9); } else { D.T(ctx, "volontaire", 24, y2, {s: 13.5, w: 800, a: "left", c: D.MUT}); D.T(ctx, "?", ax.L + 14, y2 + 0.5, {s: 16, w: 800, a: "left", c: D.MUT}); } }
+      D.dot(ctx, xc, ax.T - 6, D.INK, 6); if (!on && !st.run && !st.vu) D.appel(ctx, xc, ax.T - 6, 8, D.ORANGE, st.T);
+      V.end();
+      /* ---- cases et note ---- */
+      var su = !on || t >= 9.1 && t < 12.6 || t >= 21; ro.set(0, D.fx(T.dist, 1) + " m"); ro.set(1, on && !su && ms < T.tot ? "?" : dv(2 * T.a) + " ms"); ro.set(2, on && fb < 1 ? "?" : vol ? "5 + 100 ms" : T.syn + " ms"); ro.set(3, su ? dv(T.tot) + " ms" : "?");
+      if (on) nt(t < 9.1 ? "Un petit coup de marteau étire le muscle de la cuisse. Suis le message nerveux : en bleu l'aller, en rouge le retour." : t < 12.6 ? "Trajet 1,0 m à 60 m/s : 16,7 ms, plus 1 ms pour la synapse. Le cerveau est informé (tirets), mais la réponse ne l'attend pas." : t < 21 ? "Le même geste, mais volontaire : le doigt touche ton genou, et c'est toi qui décides de tendre la jambe." : "Trajet 2,0 m : 33,3 ms ; 5 synapses : 5 ms ; traitement dans le cerveau : 100 ms. Total 138 ms. Modèle simplifié, valeurs d'exemple.");
+      else nt(vol ? "Conduction : " + D.fx(T.dist, 1) + " m à " + v.value + " m/s, soit " + dv(2 * T.a) + " ms ; 5 synapses : 5 ms ; traitement dans le cerveau : 100 ms, soit " + D.fx(100 * T.tr / T.tot, 0) + " % de la durée. Modèle simplifié, valeurs d'exemple." : "Conduction : " + D.fx(T.dist, 1) + " m à " + v.value + " m/s, soit " + dv(2 * T.a) + " ms, plus " + T.syn + " ms pour " + (T.syn > 1 ? "les " + T.syn + " synapses" : "la synapse") + ". Le même geste volontaire prendrait " + dv(Tv.tot) + " ms, environ " + f1(Tv.tot / Tr.tot) + " fois plus. Modèle simplifié, valeurs d'exemple.", vol ? "" : "ok");
+    }
+    /* légende : à droite de la jambe, ou sous la table sur téléphone */
+    function legende(ctx, W, yb, z){ var et = W < 470, x = et ? B(56, 0)[0] : W - 162, y = yb - (et ? 52 : 60); [[et ? "n. sensitif" : "neurone sensitif", D.BLUE], [et ? "n. moteur" : "neurone moteur", D.RED], [z.mus, "#b8574a"]].slice(0, et ? 2 : 3).forEach(function(q, i){ var yy = y + i * 20;
+        if (i < 2) D.line(ctx, [[x, yy], [x + 18, yy]], q[1], 3.4); else D.raw(ctx, function(){ ctx.beginPath(); ctx.ellipse(x + 9, yy, 9, 4.4, 0, 0, 6.2832); ctx.fillStyle = D.nt(ctx, q[1]); ctx.fill(); }); D.T(ctx, q[0], x + 25, yy, {s: 13, w: 800, a: "left", c: q[1]}); }); }
+    var CG = lisse([[-0.12, 0], [-0.25, 0.10], [-0.50, 0.24], [-0.54, 0.31], [-0.46, 0.35], [-0.2, 0.25], [0.02, 0.21], [0.13, 0.35], [0.31, 0.38], [0.41, 0.25], [0.29, 0.10], [0.14, 0], [0.29, -0.10], [0.41, -0.25], [0.31, -0.38], [0.13, -0.35], [0.02, -0.21], [-0.2, -0.25], [-0.46, -0.35], [-0.54, -0.31], [-0.50, -0.24], [-0.25, -0.10]], true);
+    /* coupe de la moelle : face dorsale à gauche (le dos), face ventrale à droite */
+    function loupe(ctx, x0, y0, R, z, vol, us, ur, um, dk){ var cy = -0.16; function L(p){ return [x0 + p[0] * R, y0 + p[1] * R]; } function LL(P){ return lisse(P).map(L); }
+      var W1 = Math.max(3, R * 0.042), vi = D.nt(ctx, D.VI), bl = D.nt(ctx, D.BLUE), rg = D.nt(ctx, D.RED);
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } D.disc(ctx, x0, y0, R, dk ? "#101d31" : "#f6f9fc"); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.arc(x0, y0, R, 0, 6.2832); ctx.clip();
+        /* nerf mixte et racines */
+        var rc = dk ? "#4b4636" : "#efe3bd"; [[[-0.60, 0.10], [-0.64, 0.36], [-0.42, 0.64], [-0.10, 0.82], [0.12, 1.06]], [[0.50, 0.12], [0.52, 0.45], [0.36, 0.78], [0.16, 1.06]]].forEach(function(P){ D.line(ctx, LL(P), dk ? "#75694a" : "#d2be85", R * 0.17); D.line(ctx, LL(P), rc, R * 0.14); }); ctx.beginPath(); ctx.ellipse(x0 - 0.44 * R, y0 + 0.62 * R, R * 0.17, R * 0.125, 0.6, 0, 6.2832); ctx.fillStyle = rc; ctx.fill(); ctx.strokeStyle = dk ? "#75694a" : "#d2be85"; ctx.lineWidth = 1.4; ctx.stroke();
+        /* substance blanche, substance grise */
+        ctx.beginPath(); ctx.ellipse(x0, y0 + cy * R, R * 0.7, R * 0.58, 0, 0, 6.2832); ctx.fillStyle = D.rad(ctx, x0 - R * 0.2, y0 - R * 0.4, R * 0.1, R * 0.95, dk ? [[0, "#5a5444"], [1, "#38352c"]] : [[0, "#fffaf0"], [1, "#f0e1bf"]]); ctx.fill(); ctx.strokeStyle = dk ? "#b5a474" : "#c9b27a"; ctx.lineWidth = 1.8; ctx.stroke(); D.line(ctx, [L([0.7, cy]), L([0.24, cy])], dk ? "#b5a474" : "#c9b27a", 1.6);
+        ctx.beginPath(); CG.forEach(function(p, i){ var q = L([p[0], p[1] + cy]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "#6f6a8a" : "#d3cfdd"; ctx.fill(); ctx.strokeStyle = dk ? "#a49fc0" : "#a9a3bb"; ctx.lineWidth = 1.2; ctx.stroke();
+        /* neurones */
+        var inter = !vol && z.syn > 1, Ps = [[0.10, 1.06], [-0.12, 0.82], [-0.44, 0.63], [-0.62, 0.38], [-0.58, 0.14], [-0.42, 0.08]].concat(vol ? [[-0.40, -0.02], [-0.36, -0.16]] : inter ? [[-0.30, 0.055]] : [[-0.18, 0.04], [0.04, 0.07]]), Pm = [[0.25, 0.09], [0.46, 0.16], [0.53, 0.42], [0.38, 0.76], [0.18, 1.06]];
+        function fil(P, u, col){ var Q = LL(P); D.line(ctx, Q, D.rgba(col, 0.32), W1); if (u > 0) D.line(ctx, bout(Q, u), col, W1); if (u > 0 && u < 1){ var e = bout(Q, u); e = e[e.length - 1]; D.disc(ctx, e[0], e[1], W1 * 2.6, D.rgba(col, 0.3)); D.disc(ctx, e[0], e[1], W1 * 1.25, col); D.disc(ctx, e[0], e[1], W1 * 0.6, "#ffffff"); } return Q; }
+        function corps(p, r, col, act){ var q = L(p), n = 7; ctx.fillStyle = act ? col : D.shade(col, dk ? -0.35 : 0.5); ctx.beginPath(); for (var i = 0; i <= n * 2; i++){ var a = i / (n * 2) * 6.2832 + 0.2, rr = r * R * (i % 2 ? 0.72 : 1.28); if (i) ctx.lineTo(q[0] + rr * Math.cos(a), q[1] + rr * Math.sin(a)); else ctx.moveTo(q[0] + rr * Math.cos(a), q[1] + rr * Math.sin(a)); } ctx.closePath(); ctx.lineJoin = "round"; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.fill(); ctx.stroke(); D.disc(ctx, q[0], q[1], r * R * 0.36, act ? "#ffffff" : col); }
+        function bouton(p, col){ var q = L(p); D.disc(ctx, q[0], q[1], W1 * 1.35, col); }
+        function synapse(a, b, u){ if (u <= 0 || u >= 1) return; for (var i = 0; i < 7; i++){ var e = D.clamp(u * 1.5 - i * 0.07, 0, 1), q = L([D.lerp(a[0], b[0], e), D.lerp(a[1], b[1], e) + 0.05 * Math.sin(i * 2.1) * Math.sin(e * 3.14)]); D.disc(ctx, q[0], q[1], 2, D.nt(ctx, D.ORANGE)); } var m = L([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); ctx.strokeStyle = D.nt(ctx, D.ORANGE); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(m[0], m[1], R * 0.17, 0, 6.2832); ctx.stroke(); }
+        fil(Pm, um, rg); fil(Ps, us, bl); var gq = L([-0.44, 0.63]); D.disc(ctx, gq[0], gq[1], R * 0.075, us > 0.35 ? bl : D.shade(bl, dk ? -0.35 : 0.5)); D.disc(ctx, gq[0], gq[1], R * 0.03, "#ffffff");
+        if (vol){ [[[-0.36, -0.16], us >= 1, bl], [[-0.05, 0.2], ur > 0, rg]].forEach(function(q){ var e = L(q[0]); D.disc(ctx, e[0], e[1], R * 0.07, dk ? "#101d31" : "#ffffff"); ctx.strokeStyle = q[2]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e[0], e[1], R * 0.07, 0, 6.2832); ctx.stroke(); if (q[1]) D.disc(ctx, e[0], e[1], R * 0.045, q[2]); }); fil([[0.02, 0.19], [0.13, 0.14]], ur, rg); }
+        else if (inter){ bouton([-0.29, 0.055], bl); fil([[-0.10, 0.05], [0.07, 0.075]], D.u(ur, 0.42, 0.6), vi); corps([-0.12, 0.05], 0.07, vi, ur > 0.4); bouton([0.08, 0.075], vi); synapse([-0.27, 0.055], [-0.17, 0.05], D.u(ur, 0, 0.42)); synapse([0.1, 0.08], [0.18, 0.09], D.u(ur, 0.58, 1)); }
+        else { bouton([0.05, 0.07], bl); synapse([0.08, 0.075], [0.17, 0.09], ur); }
+        corps([0.25, 0.09], 0.095, rg, ur >= 1); ctx.restore(); ctx.strokeStyle = dk ? "#8b9dbd" : "#7f8fa6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x0, y0, R, 0, 6.2832); ctx.stroke(); }); }
+    drive(0); k.draw(function(){ st.wake = 6; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else if (st.run){ var T = dur(), vol = ty.value === "vol"; st.wake = 6; st.p += dt / (vol ? 6 : 5); st.coup = vol ? 0 : D.ease(D.u(st.p, -0.15, -0.01)) * (1 - D.ease(D.u(st.p, 0.02, 0.12))); st.sig = vol ? D.u(st.p, -0.15, -0.1) * (1 - D.u(st.p, 0.04, 0.09)) : 0; st.ms = msDe(st.p, T, vol); if (st.p >= 1){ st.post += dt; st.kick = saut(st.post); if (st.post > 3.7){ st.run = 0; st.kick = 0; } } }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 b5-c02-arc> */
 
 /* ---------- drogues ---------- */
 SFA.sim({

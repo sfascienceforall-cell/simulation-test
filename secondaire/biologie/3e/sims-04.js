@@ -343,48 +343,150 @@ function rng(seed){ var s=seed>>>0; return function(){ s=(s+0x6D2B79F5)>>>0; var
 function nf(x,d){ var a = F(x,d||0).split(","); a[0] = a[0].replace(/\B(?=(\d{3})+(?!\d))/g," "); return a.join(","); }
 
 /* ===== 1 · Zoom sur l'intestin : plier la paroi ===== */
+/* <v8 b3-c04-surface-intestin> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une loupe plonge du tube aux plis, aux villosités puis aux microvillosités ; dessous, la même paroi dépliée, un carré à l'échelle à côté d'une personne */
 SFA.sim({
-  id:"b3-c04-surface-intestin", ch:"c04", tag:"Classique · tombe souvent",
-  titre:"Plis, villosités, microvillosités : la surface d'absorption",
-  resume:"Un tube lisse de 4 m offre 0,3 m² : plisse sa paroi à trois échelles et regarde la surface exploser.",
-  but:"Règle le facteur de multiplication de chaque niveau de repliement et observe la coupe de la paroi et la surface totale d'échange.",
-  aRetenir:"La paroi de l'intestin grêle est repliée à trois échelles : plis, villosités, microvillosités. Les facteurs se multiplient : une longueur modeste devient une très grande surface d'échange (de l'ordre de dizaines à centaines de m² selon les estimations), ce qui permet d'absorber beaucoup de nutriments rapidement.",
-  piege:"Ce n'est pas « la surface d'un terrain de tennis » à prendre au pied de la lettre : les mesures varient de 30 à 250 m² selon les méthodes. Retiens l'idée : replier = agrandir la surface sans agrandir le volume. Une villosité n'est pas un poil ni un tube vide : elle contient un capillaire sanguin et un vaisseau chylifère.",
-  build:function(k,S){
-    var c = k.canvas(330);
-    var L = k.slider("Longueur du grêle", 3, 7, .5, 4, "m");
-    var f1 = k.slider("Plis (facteur)", 1, 3, .5, 3, "×");
-    var f2 = k.slider("Villosités (facteur)", 1, 10, 1, 10, "×");
-    var f3 = k.slider("Microvillosités (facteur)", 1, 20, 1, 20, "×");
-    var ro = k.readouts(["Tube lisse","Surface avec replis","Multiplication","Équivalent en « peaux »"]);
-    var nt = k.note("","");
-    k.draw(function(){
-      c.clear(); var g = c.ctx, W = c.W, yb = 250, x0 = 20, x1 = W-20;
-      var a1 = (f1.value-1)/2*34, h2 = (f2.value-1)/9*34, h3 = (f3.value-1)/19*6;
-      function yc(x){ return yb - a1*(1-Math.cos(2*Math.PI*(x-x0)/(x1-x0)*3))/2; }
-      /* lumière en haut, paroi en bas */
-      rect(c,x0,20,x1-x0,yb-20+60,"#fdf3e6");
-      g.fillStyle="#f2b9a8"; g.beginPath(); g.moveTo(x0,yb+70); g.lineTo(x0,yc(x0)); 
-      var nv = 16, i;
-      for (var x=x0; x<=x1; x+=2) g.lineTo(x,yc(x));
-      g.lineTo(x1,yb+70); g.closePath(); g.fill();
-      g.strokeStyle="#b56a50"; g.lineWidth=2; g.beginPath(); for (x=x0; x<=x1; x+=2){ if (x===x0) g.moveTo(x,yc(x)); else g.lineTo(x,yc(x)); } g.stroke();
-      if (f2.value>1){
-        for (i=0;i<nv;i++){
-          var vx = x0 + (i+.5)*(x1-x0)/nv, vy = yc(vx), vw = 8;
-          g.fillStyle="#f2b9a8"; g.strokeStyle="#b56a50"; g.lineWidth=1.6; g.beginPath(); g.moveTo(vx-vw/2,vy+2); g.lineTo(vx-vw/2,vy-h2+vw/2); g.arc(vx,vy-h2+vw/2,vw/2,Math.PI,0); g.lineTo(vx+vw/2,vy+2); g.fill(); g.stroke();
-          g.strokeStyle=P.red; g.lineWidth=1.4; g.beginPath(); g.moveTo(vx,vy+2); g.lineTo(vx,vy-h2+2); g.stroke();
-          if (h3>.4){ g.strokeStyle="#7a3a28"; g.lineWidth=1; for (var m=-3;m<=3;m++){ var ang = m*.3-Math.PI/2; g.beginPath(); g.moveTo(vx+Math.cos(ang)*(vw/2),vy-h2+vw/2+Math.sin(ang)*(vw/2)); g.lineTo(vx+Math.cos(ang)*(vw/2+h3),vy-h2+vw/2+Math.sin(ang)*(vw/2+h3)); g.stroke(); } }
-        }
-      }
-      T(c,"lumière de l'intestin (aliments digérés)",c.W/2,34,{size:12,color:P.amber});
-      T(c,"paroi (coupe schématique)",c.W/2,yb+50,{size:12,color:"#7a3a28"});
-      var s0 = Math.PI*.025*L.value, fac = f1.value*f2.value*f3.value, st = s0*fac;
-      ro.set(0,S.fmt(s0,2)+" m²"); ro.set(1,st>=10 ? S.fmt(st,0)+" m²" : S.fmt(st,1)+" m²"); ro.set(2,"× "+S.fmt(fac,fac%1 ? 1 : 0)); ro.set(3,S.fmt(st/1.8,0)+" × la peau (1,8 m²)");
-      nt.set(fac===1 ? "Paroi lisse : peu de surface. Replie-la !" : "Facteurs : "+S.fmt(f1.value,1)+" × "+f2.value+" × "+f3.value+" = "+S.fmt(fac,fac%1 ? 1 : 0)+". La surface est multipliée sans que le volume de l'intestin change.","ok");
-    });
+  id: "b3-c04-surface-intestin", ch: "c04", tag: "Classique · tombe souvent",
+  titre: "Plis, villosités, microvillosités : la surface d'absorption",
+  resume: "Plonge dans la paroi de l'intestin grêle : à chaque grossissement, de nouveaux replis, et la surface dépliée passe de 0,31 à 188 m².",
+  but: "Clique la loupe pour grossir la paroi, étape par étape. À chaque niveau, attrape la poignée et tire : le repli grandit, et la surface dépliée grandit avec lui.",
+  aRetenir: "La paroi de l'intestin grêle est repliée à trois échelles : plis, villosités, microvillosités. Les facteurs se multiplient (ici 3 × 10 × 20 = 600) : une longueur modeste devient une très grande surface d'échange, de l'ordre de dizaines à centaines de m² selon les estimations. Les nutriments sont donc absorbés rapidement.",
+  piege: "188 m² n'est pas une mesure exacte : les estimations vont de 30 à 250 m² selon les méthodes. Retiens l'idée : replier agrandit la surface sans allonger l'intestin. Une villosité n'est ni un poil ni un tube vide : elle contient des capillaires sanguins et un vaisseau chylifère (lymphe).",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), GE = {}, TF = 27.6, PI = Math.PI, NOM = ["le tube", "les plis", "les villosités", "les microvillosités"], CF = [D.INK, "#b4472f", "#1a5fa8", "#6236c4"];
+    var st = {T: 0, z: 0, a: 0, drag: null, dep: 1};
+    var zo = k.seg("Grossissement", [[0, "Tube"], [1, "Plis"], [2, "Villosités"], [3, "Microvillosités"]], 0, stop);
+    var L = k.slider("Longueur du grêle", 3, 7, 0.5, 4, "m", function(){ va(0); }), f1 = k.slider("Plis (facteur)", 1, 3, 0.5, 3, "×", function(){ va(1); }), f2 = k.slider("Villosités (facteur)", 1, 10, 1, 10, "×", function(){ va(2); }), f3 = k.slider("Microvillosités (facteur)", 1, 20, 1, 20, "×", function(){ va(3); });
+    var demo = D.demo(k, start), ro = k.readouts(["Tube lisse", "Surface avec replis", "Multiplication", "Comparée à ta peau (1,8 m²)"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); f1.set(Math.round(f1.value * 2) / 2); f2.set(Math.round(f2.value)); f3.set(Math.round(f3.value)); } st.dep = 1; }
+    function va(n){ stop(); zo.set(n); }
+    function start(){ L.set(4); drive(0); }
+    function s0(){ return PI * 0.025 * L.value; }
+    function v1(){ return Math.round(f1.value * 10) / 10; } function v2(){ return Math.round(f2.value); } function v3(){ return Math.round(f3.value); }
+    function tot(){ return s0() * v1() * v2() * v3(); }   /* calcul fait avec les facteurs affichés */
+    function fx(n, v){ return n + (v > 1 ? " : × " + D.nz(v, 1) : ""); }
+    function m2(v){ return D.fx(v, v < 0.995 ? 2 : v < 9.95 ? 1 : 0) + " m²"; }
+    function e(t, a, b){ return D.ease(D.u(t, a, b)); }
+    /* ---- démo : tout se déduit du temps ---- */
+    function drive(t){ st.dep = e(t, 1.5, 2.6); f1.set(1 + 2 * e(t, 3.9, 5.1)); f2.set(1 + 9 * e(t, 6.7, 7.9) - 8 * e(t, 18.6, 20) + 8 * e(t, 23.4, 24.4)); f3.set(1 + 19 * e(t, 9.5, 11.1));
+      st.z = e(t, 3, 3.9) + e(t, 5.8, 6.7) + e(t, 8.6, 9.5) - e(t, 16.2, 17.2) - e(t, 24.4, 25.3) - e(t, 25.7, 26.6); zo.set(Math.round(st.z)); st.a = Math.sqrt(s0() * f1.value * f2.value * f3.value); }
+    function titre(t){ var v = m2(tot()); return D.titre(t, [[0, "Quelle surface pour absorber ?", ["l'intestin grêle : 4 m de long, 2,5 cm de diamètre", "intestin grêle : 4 m × 2,5 cm de diamètre"]],
+      [1.6, "Tube lisse : 0,31 m²", ["π × diamètre × longueur = π × 0,025 × 4"]],
+      [3.1, [[fx("Des plis", v1()), CF[1]]], ["la surface dépliée : " + v]],
+      [5.8, [[fx("Des villosités", v2()), CF[2]]], ["des « doigts » de 1 mm sur chaque pli : " + v, "sur chaque pli : " + v]],
+      [8.6, [[fx("Microvillosités", v3()), CF[3]]], ["sur chaque cellule de la paroi : " + v]],
+      [11.2, [["Dépliée : 188 m²", D.GREEN]], ["3 × 10 × 20 : la surface est multipliée par 600", "3 × 10 × 20 = 600 fois plus"]],
+      [14.2, [["105 fois ta peau", D.GREEN]], ["et l'intestin mesure toujours 4 m de long", "et toujours 4 m de long"]],
+      [17.2, "Et si elles s'aplatissent ?", ["maladie : les villosités passent de × 10 à × 2", "villosités malades : de × 10 à × 2"]],
+      [20, [["Il ne reste que 38 m²", D.RED]], ["5 fois moins : les nutriments sont mal absorbés", "5 fois moins de surface"]],
+      [23.4, "Trois niveaux de replis : × 600", ["les facteurs se multiplient : 3 × 10 × 20", "3 × 10 × 20 = 600"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), n = Math.round(st.z), calme = Math.abs(st.z - n) < 0.03, g = GE.h, surH = calme && g && Math.hypot(p.x - g[0], p.y - g[1]) < 22, surL = calme && GE.lens && Math.hypot(p.x - GE.lens[0], p.y - GE.lens[1]) < GE.lens[2] + 4, surR = n > 0 && D.inBox(GE.rec, p, 4);
+      if (ty === "move"){ c.cv.style.cursor = surH ? (n ? "ns-resize" : "grab") : surL ? "zoom-in" : surR ? "zoom-out" : "default"; return; }
+      if (ty === "down"){ if (surR){ stop(); zo.set(n - 1); } else if (surH){ stop(); st.drag = {n: n, d: p.y - g[1]}; } else if (surL){ stop(); zo.set(n + 1); } else return; }
+      if (ty === "drag" && st.drag){ var y = p.y - st.drag.d, h = Math.max(0, GE.y0 - y); if (st.drag.n === 0) L.set(D.clamp(Math.round(GE.arc(p) * 14) / 2, 3, 7)); if (st.drag.n === 1) f1.set(D.clamp(Math.round((1 + h / 23) * 2) / 2, 1, 3)); if (st.drag.n === 2) f2.set(D.clamp(Math.round(1 + h / GE.k2), 1, 10)); if (st.drag.n === 3) f3.set(D.clamp(Math.round(1 + h / GE.k3), 1, 20)); }
+      if (ty === "up") st.drag = null; k.redraw(); });
+    /* ---- petits dessins ---- */
+    function hx(ctx, x, y, r, al){ ctx.save(); if (al < 1) ctx.globalAlpha *= Math.max(0, al); ctx.beginPath(); for (var i = 0; i < 6; i++) ctx.lineTo(x + r * Math.cos(i * PI / 3), y + r * Math.sin(i * PI / 3)); ctx.closePath(); ctx.fillStyle = D.lin(ctx, x - r, y - r, x + r, y + r, [[0, "#6fb0ee"], [1, "#1f6fc4"]]); ctx.fill(); ctx.strokeStyle = "#123f73"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
+    function trait(ctx, P, l, col){ ctx.strokeStyle = col; ctx.lineWidth = l; ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); }
+    /* niveau 0 : le grêle, un tube replié en lacets */
+    function chemin(w){ var wr = w - (w < 420 ? 108 : 150), P = [], r, i, y, sg = 9; for (r = 0; r < 4; r++){ y = -82 + r * 54; var d = r % 2 ? -1 : 1, n = Math.round(wr / sg); for (i = 0; i <= n; i++) P.push([d * (-wr / 2 + wr * i / n), y]); if (r < 3) for (i = 1; i < 10; i++){ var a = -PI / 2 + PI * i / 10; P.push([d * (wr / 2 + 27 * Math.cos(a)), y + 27 + 27 * Math.sin(a)]); } } var s = 0; P[0].push(0); for (i = 1; i < P.length; i++){ s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); P[i].push(s); } P.L = s; return P; }
+    function niv0(ctx, w, dk){ var P = chemin(w), sF = P.L * L.value / 7, Q = P.filter(function(p){ return p[2] <= sF; }), i, a = "#e2958a", dec = st.drag && st.drag.n === 0 && GE.dec != null ? GE.dec : (82 - Q[Q.length - 1][1]) / 2 - 4; GE.dec = dec; P.forEach(function(p){ p[1] += dec; }); ctx.lineJoin = "round"; ctx.lineCap = "butt"; ctx.save(); ctx.shadowColor = "rgba(90,30,25,.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; trait(ctx, Q, 36, D.shade(a, -0.42)); ctx.restore(); trait(ctx, Q, 33, D.shade(a, -0.12)); trait(ctx, Q.map(function(p){ return [p[0], p[1] - 2]; }), 25, a); trait(ctx, Q.map(function(p){ return [p[0], p[1] - 5]; }), 13, D.shade(a, 0.28)); trait(ctx, Q.map(function(p){ return [p[0], p[1] - 8]; }), 4, "rgba(255,255,255,.5)");
+      /* contractions qui avancent */
+      for (i = 3; i < Q.length - 3; i++){ var u = Math.sin(Q[i][2] / 34 - st.T * 2.4); if (u > 0.55){ var dx = Q[i + 1][0] - Q[i - 1][0], dy = Q[i + 1][1] - Q[i - 1][1], n = Math.hypot(dx, dy) || 1; ctx.strokeStyle = "rgba(120,40,35," + (0.26 * (u - 0.55) / 0.45).toFixed(3) + ")"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(Q[i][0] - dy / n * 16, Q[i][1] + dx / n * 16); ctx.lineTo(Q[i][0] + dy / n * 16, Q[i][1] - dx / n * 16); ctx.stroke(); } }
+      function bout(p, q){ var an = Math.atan2(q[1] - p[1], q[0] - p[0]); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(an); ctx.beginPath(); ctx.ellipse(0, 0, 7, 17.5, 0, 0, 7); ctx.fillStyle = "#f0b8ac"; ctx.fill(); ctx.strokeStyle = D.shade(a, -0.42); ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, 4.4, 12.5, 0, 0, 7); ctx.fillStyle = "#8d3a36"; ctx.fill(); ctx.restore(); } bout(Q[0], Q[1]); bout(Q[Q.length - 1], Q[Q.length - 2]);
+      var E = Q[Q.length - 1]; return {F: [0, -28 + dec], h: [E[0], E[1]], P: P}; }
+    /* niveau 1 : tube coupé en long, plis circulaires (hauteur h, pas d = 46 px = 7,4 mm : facteur 1 + 2h/d) */
+    function niv1(ctx, w, dk){ var R = 78, h = 23 * (f1.value - 1), d = 46, n = Math.ceil(w / 2 / d) + 1, i, x, b, a = "#eba597", ep = 26, y0 = 2; ctx.fillStyle = D.lin(ctx, 0, y0 - R, 0, y0 + R, [[0, "#b9695d"], [0.2, "#dc9487"], [0.5, "#f1b9ac"], [0.8, "#dc9487"], [1, "#b0604f"]]); ctx.fillRect(-w / 2 - 60, y0 - R, w + 120, 2 * R);
+      if (h > 1) for (i = -n; i <= n; i++){ x = i * d; var e1 = 6.6, bo = 13; ctx.beginPath(); ctx.moveTo(x - e1, y0 - R); ctx.quadraticCurveTo(x - e1 + bo, y0, x - e1, y0 + R); ctx.lineTo(x + e1 + 5, y0 + R); ctx.quadraticCurveTo(x + e1 + bo + 9, y0, x + e1 + 5, y0 - R); ctx.closePath(); ctx.fillStyle = "rgba(120,45,38," + (0.3 * h / 46).toFixed(3) + ")"; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - e1, y0 - R); ctx.quadraticCurveTo(x - e1 + bo, y0, x - e1, y0 + R); ctx.lineTo(x + e1, y0 + R); ctx.quadraticCurveTo(x + e1 + bo, y0, x + e1, y0 - R); ctx.closePath(); ctx.save(); ctx.globalAlpha *= Math.min(1, h / 14); ctx.fillStyle = D.lin(ctx, x - e1, 0, x + e1 + 8, 0, [[0, "#cf8073"], [0.45, "#f9d2c7"], [1, "#d58b7e"]]); ctx.fill(); ctx.restore(); }
+      [-1, 1].forEach(function(s){ var yw = y0 + s * R; ctx.beginPath(); ctx.moveTo(-w / 2 - 60, yw + s * ep); ctx.lineTo(-w / 2 - 60, yw); for (i = -n; i <= n; i++){ x = i * d; if (h > 1){ ctx.lineTo(x - 9, yw); ctx.quadraticCurveTo(x - 6, yw, x - 6, yw - s * Math.min(5, h * 0.3)); ctx.lineTo(x - 5.5, yw - s * Math.max(0, h - 5.5)); ctx.quadraticCurveTo(x - 5, yw - s * h, x, yw - s * h); ctx.quadraticCurveTo(x + 5, yw - s * h, x + 5.5, yw - s * Math.max(0, h - 5.5)); ctx.lineTo(x + 6, yw - s * Math.min(5, h * 0.3)); ctx.quadraticCurveTo(x + 6, yw, x + 9, yw); } } ctx.lineTo(w / 2 + 60, yw); ctx.lineTo(w / 2 + 60, yw + s * ep); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, yw - s * 40, 0, yw + s * ep, [[0, "#fbd9cf"], [0.62, "#f3bdb0"], [1, "#d98d7f"]]); ctx.fill(); ctx.strokeStyle = "#97473c"; ctx.lineWidth = 1.6; ctx.stroke();
+        D.line(ctx, [[-w / 2 - 60, yw + s * 13], [w / 2 + 60, yw + s * 13]], "#c4685b", 5); D.line(ctx, [[-w / 2 - 60, yw + s * 20], [w / 2 + 60, yw + s * 20]], "#a94f45", 1.6, [7, 4]); });
+      for (i = 0; i < 9; i++){ b = ((i * 0.618 + st.T * 0.035 * (1 + (i % 3) * 0.3)) % 1); hx(ctx, -w / 2 - 20 + b * (w + 40), y0 + (((i * 0.37) % 1) - 0.5) * Math.max(24, 2 * (R - h) - 26) + 3 * Math.sin(st.T * 1.3 + i), 5, 1); }
+      return {F: [d, y0 + R - h * 0.62], h: [-d, y0 + R - h], y0: y0 + R}; }
+    /* niveau 2 : villosités ; l'une est coupée : capillaires et chylifère */
+    function doigt(ctx, x, y, r, h, sw, ton){ if (h < 1.5) return; var ht = Math.max(0.1, h - r), tx = x + sw, a = ton; ctx.beginPath(); ctx.moveTo(x - r * 1.12, y + 2); ctx.bezierCurveTo(x - r, y - ht * 0.4, tx - r, y - ht * 0.7, tx - r, y - ht); ctx.bezierCurveTo(tx - r, y - ht - Math.min(r, h) * 1.3, tx + r, y - ht - Math.min(r, h) * 1.3, tx + r, y - ht); ctx.bezierCurveTo(tx + r, y - ht * 0.7, x + r, y - ht * 0.4, x + r * 1.12, y + 2); ctx.closePath(); ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, [[0, D.shade(a, -0.2)], [0.32, D.shade(a, 0.42)], [0.6, a], [1, D.shade(a, -0.32)]]); ctx.fill(); ctx.strokeStyle = D.shade(a, -0.45); ctx.lineWidth = 1.1; ctx.stroke(); }
+    function niv2(ctx, w, dk){ var K = 13.2, H = K * (f2.value - 1), i, j, x, y, s, r = 17, yb = 60, xc = w < 420 ? 6 : 24; ctx.fillStyle = D.lin(ctx, 0, 8, 0, yb, [[0, "#c77f72"], [1, "#eba99b"]]); ctx.fillRect(-w / 2 - 60, 10, w + 120, yb - 8); ctx.fillStyle = D.lin(ctx, 0, -10, 0, 14, [[0, dk ? "rgba(199,127,114,0)" : "rgba(199,127,114,0)"], [1, "#c77f72"]]); ctx.fillRect(-w / 2 - 60, -10, w + 120, 22);
+      for (j = 0; j < 3; j++){ s = 0.66 + 0.12 * j; y = 14 + j * 16; for (i = -14; i <= 14; i++){ x = (i + (j % 2 ? 0.5 : 0)) * 42 * s; if (Math.abs(x) > w / 2 + 30) continue; if (H < 2){ ctx.fillStyle = "rgba(150,70,60,.16)"; ctx.beginPath(); ctx.ellipse(x, y, 9 * s, 3.4 * s, 0, 0, 7); ctx.fill(); } doigt(ctx, x, y, r * s, H * s, 3 * Math.sin(st.T * 1.5 + i * 0.9 + j) * s * H / 118, D.mix("#c9786b", "#eba295", j / 2)); } }
+      /* coupe de la paroi, devant */
+      ctx.fillStyle = D.lin(ctx, 0, yb, 0, 150, [[0, "#f6c7bb"], [0.55, "#eeb0a2"], [1, "#d58a7c"]]); ctx.fillRect(-w / 2 - 60, yb, w + 120, 100); D.line(ctx, [[-w / 2 - 60, yb], [w / 2 + 60, yb]], "#97473c", 1.6);
+      for (i = -8; i <= 8; i++){ x = xc + i * 44; if (Math.abs(x) > w / 2 + 40 || i === 0) continue; doigt(ctx, x, yb + 1, r, H, 3 * Math.sin(st.T * 1.5 + i * 1.3) * H / 118, "#eea99c"); }
+      /* vaisseaux de la paroi */
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; var ya = yb + 23; [[ya, "#c8372d"], [ya + 13, "#3f63b8"]].forEach(function(z){ D.line(ctx, [[-w / 2 - 60, z[0]], [w / 2 + 60, z[0]]], D.shade(z[1], -0.3), 7); D.line(ctx, [[-w / 2 - 60, z[0]], [w / 2 + 60, z[0]]], z[1], 4.6); }); D.line(ctx, [[-w / 2 - 60, ya + 26], [w / 2 + 60, ya + 26]], "#a67a10", 7); D.line(ctx, [[-w / 2 - 60, ya + 26], [w / 2 + 60, ya + 26]], "#f0c342", 4.6);
+      /* villosité coupée */
+      var rc = 22, top = yb - H, hh = Math.max(0, H - rc), n, q; if (H > 3){ ctx.beginPath(); ctx.moveTo(xc - rc, yb + 8); ctx.lineTo(xc - rc, yb - hh); ctx.bezierCurveTo(xc - rc, yb - hh - Math.min(rc, H) * 1.32, xc + rc, yb - hh - Math.min(rc, H) * 1.32, xc + rc, yb - hh); ctx.lineTo(xc + rc, yb + 8); ctx.closePath(); ctx.save(); ctx.shadowColor = "rgba(70,20,15,.35)"; ctx.shadowBlur = 7; ctx.fillStyle = "#fbe3da"; ctx.fill(); ctx.restore(); ctx.strokeStyle = "#97473c"; ctx.lineWidth = 1.6; ctx.stroke();
+        /* une seule couche de cellules */
+        n = Math.floor((hh + 4) / 9); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(151,71,60,.65)"; ctx.beginPath(); for (i = 0; i <= n; i++) [-1, 1].forEach(function(s){ ctx.moveTo(xc + s * rc, yb - i * 9); ctx.lineTo(xc + s * (rc - 7.5), yb - i * 9); }); for (i = 1; i < 9; i++){ q = PI + PI * i / 9; ctx.moveTo(xc + rc * Math.cos(q), yb - hh + Math.min(rc, H) * Math.sin(q)); ctx.lineTo(xc + (rc - 7.5) * Math.cos(q), yb - hh + (Math.min(rc, H) - 7.5) * Math.sin(q)); } ctx.stroke(); for (i = 0; i < n; i++) [-1, 1].forEach(function(s){ D.disc(ctx, xc + s * (rc - 4), yb - i * 9 - 4.5, 1.9, "#7b4a86"); });
+        if (hh > 8){ D.line(ctx, [[xc - rc + 7.5, yb + 4], [xc - rc + 7.5, yb - hh]], "rgba(151,71,60,.65)", 1); D.line(ctx, [[xc + rc - 7.5, yb + 4], [xc + rc - 7.5, yb - hh]], "rgba(151,71,60,.65)", 1); } }
+      /* anse capillaire et chylifère */
+      var tp = yb - Math.max(0, H - 11); function anse(col, l){ ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(xc - 10, ya); ctx.lineTo(xc - 10, tp + 8); ctx.quadraticCurveTo(xc - 9, tp, xc, tp); ctx.strokeStyle = col[0]; ctx.stroke(); ctx.beginPath(); ctx.moveTo(xc, tp); ctx.quadraticCurveTo(xc + 9, tp, xc + 10, tp + 8); ctx.lineTo(xc + 10, ya + 13); ctx.strokeStyle = col[1]; ctx.stroke(); }
+      if (H > 16){ ctx.lineWidth = 1.5; ctx.strokeStyle = "#a5488a"; ctx.beginPath(); for (y = yb - 4; y > tp + 14; y -= 13){ ctx.moveTo(xc - 10, y); ctx.quadraticCurveTo(xc, y - 7, xc + 10, y - 3); } ctx.stroke(); anse(["#8a211b", "#26417f"], 5); anse(["#e0564b", "#5a80d6"], 3); D.line(ctx, [[xc, ya + 26], [xc, tp + 14]], "#a67a10", 5.6); D.line(ctx, [[xc, ya + 26], [xc, tp + 14]], "#f0c342", 3.4); }
+      /* nutriments absorbés */
+      if (H > 16) for (i = 0; i < 7; i++){ var u = (st.T * 0.16 + i / 7) % 1, sd = i % 2 ? 1 : -1, yv = D.lerp(tp + 12, yb - 12, (i * 0.37) % 1), X, Y; if (u < 0.5){ q = u / 0.5; X = D.lerp(xc + sd * (42 + 14 * (i % 3)), xc + sd * 10, D.ease(q)); Y = D.lerp(top - 34 + 8 * (i % 3), yv, D.ease(q)); } else { q = (u - 0.5) / 0.5; X = xc + 10; Y = D.lerp(yv, ya + 13, q); if (q > 0.72){ X += (q - 0.72) * 170; Y = ya + 13; } if (sd < 0) X = q < 0.16 ? D.lerp(xc - 10, xc + 10, q / 0.16) : X; } hx(ctx, X, Y, 4.4, Math.min(1, u * 9, (1 - u) * 9)); }
+      if (H < 90) for (i = 0; i < 12; i++){ var hz = yb - 122 + ((i * 0.618) % 1) * Math.max(6, 100 - H); hx(ctx, -w / 2 - 20 + ((i * 0.7548 + st.T * (0.03 + 0.012 * (i % 3))) % 1) * (w + 40), hz + 4 * Math.sin(st.T * 1.2 + i * 1.7), 5, D.u(H, 90, 50)); }
+      if (H < 100 && st.z > 1.95 && st.z < 2.05){ var yn = yb - 9 * K; D.line(ctx, [[-w / 2 + 12, yn], [w / 2 - 12, yn]], dk ? "#7fb0ee" : "#1a5fa8", 1.6, [6, 5]); }
+      var xh = xc - 44 * (w < 420 ? 2 : 3); return {F: [xc + 91, Math.min(yb - 8, yb - H * 0.55)], h: [xh + 3 * Math.sin(st.T * 1.5 - (w < 420 ? 2 : 3) * 1.3) * H / 118, yb - H], y0: yb, k: K, xc: xc, ya: ya}; }
+    /* niveau 3 : le haut d'une cellule ; microvillosité : 1 µm × 0,1 µm = 105 × 10,5 px, tous les 13,6 px */
+    function niv3(ctx, w, dk){ var K = 105 / 19, H = K * (f3.value - 1), y0 = 42, p = 13.6, n = Math.ceil(w / 2 / p) + 2, i, x, xj = w < 420 ? 66 : 120; ctx.fillStyle = D.lin(ctx, 0, y0, 0, 150, [[0, "#f8d3c8"], [1, "#eeb4a6"]]); ctx.fillRect(-w / 2 - 60, y0, w + 120, 130);
+      function mv(x, y, r, h, a){ if (h < 1) return; var t = Math.max(0.1, h - r), sw = 1.6 * Math.sin(st.T * 1.7 + x * 0.05) * h / 105; ctx.beginPath(); ctx.moveTo(x - r - 1.2, y + 1); ctx.quadraticCurveTo(x - r, y - 1, x - r, y - Math.min(4, t)); ctx.lineTo(x - r + sw, y - t); ctx.bezierCurveTo(x - r + sw, y - t - Math.min(r, h) * 1.3, x + r + sw, y - t - Math.min(r, h) * 1.3, x + r + sw, y - t); ctx.lineTo(x + r, y - Math.min(4, t)); ctx.quadraticCurveTo(x + r, y - 1, x + r + 1.2, y + 1); ctx.closePath(); ctx.fillStyle = a[0]; ctx.fill(); ctx.strokeStyle = a[1]; ctx.lineWidth = 1.2; ctx.stroke(); if (a[2] && h > 14){ D.line(ctx, [[x - 1.7, y + 12], [x - 1.7 + sw, y - t]], a[2], 0.9); D.line(ctx, [[x + 1.7, y + 12], [x + 1.7 + sw, y - t]], a[2], 0.9); } }
+      for (i = -n; i <= n; i++) mv((i + 0.5) * p, y0 - 6, 4.8, H * 0.94, ["#cf8a7d", "#a8594c", null]);
+      for (i = 0; i < 16; i++){ var u = (st.T * (0.1 + 0.02 * (i % 4)) + i * 0.618) % 1, yy = D.lerp(-122, y0 + 74, u), xx = -w / 2 + ((i * 0.7548) % 1) * w + 7 * Math.sin(st.T * 0.9 + i * 2); if (yy < y0 - H) hx(ctx, xx, yy, 5, Math.min(1, u * 8)); else { xx = Math.round(xx / p - 0.5) * p + p / 2; hx(ctx, xx, yy, 3.6, Math.min(1, (1 - u) * 5)); } }
+      for (i = -n; i <= n; i++){ x = i * p; mv(x, y0, 5.25, H, [D.lin(ctx, x - 5, 0, x + 5, 0, [[0, "#e49a8c"], [0.35, "#fde3db"], [1, "#db8d7f"]]), "#97473c", "rgba(120,50,110,.5)"]); }
+      D.line(ctx, [[-w / 2 - 60, y0 + 1], [w / 2 + 60, y0 + 1]], "#97473c", 1.8); ctx.fillStyle = "rgba(120,50,110,.13)"; ctx.fillRect(-w / 2 - 60, y0 + 2, w + 120, 12);
+      /* limite entre deux cellules, mitochondries */
+      D.line(ctx, [[xj, y0], [xj - 3, y0 + 40], [xj + 2, 150]], "#97473c", 3.4); D.line(ctx, [[xj, y0 + 2], [xj - 3, y0 + 40], [xj + 2, 150]], "#fbe3da", 1.2); [[-w / 2 + 34, 100, 0.3], [xj + 46, 84, -0.5], [xj - 38, 76, 0.2]].forEach(function(q){ ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(q[2]); D.rr(ctx, -19, -8, 38, 16, 8); ctx.fillStyle = "#d9836a"; ctx.fill(); ctx.strokeStyle = "#8f3f2c"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.strokeStyle = "#f7cdbd"; ctx.lineWidth = 1.8; ctx.beginPath(); for (var a = -13; a <= 13; a += 5.2){ ctx.moveTo(a, -5); ctx.lineTo(a + 2, 4); } ctx.stroke(); ctx.restore(); });
+      var xh = -Math.round((w < 420 ? 82 : 150) / p) * p; return {F: [0, 0], h: [xh + 1.6 * Math.sin(st.T * 1.7 + xh * 0.05) * H / 105, y0 - H], y0: y0, k: K}; }
+    var NV = [niv0, niv1, niv2, niv3];
+    /* personne debout, 1,70 m : échelle de la surface dépliée */
+    function personne(ctx, x, y, h, col){ var u = h / 1.7; ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = ctx.fillStyle = col; D.disc(ctx, x, y - 1.575 * u, 0.125 * u, col); D.rr(ctx, x - 0.2 * u, y - 1.41 * u, 0.4 * u, 0.62 * u, 0.1 * u); ctx.fill(); [[-1, 0], [1, 0]].forEach(function(s){ ctx.lineWidth = 0.1 * u; ctx.beginPath(); ctx.moveTo(x + s[0] * 0.19 * u, y - 1.33 * u); ctx.lineTo(x + s[0] * 0.27 * u, y - 1.02 * u); ctx.lineTo(x + s[0] * 0.27 * u, y - 0.76 * u); ctx.stroke(); ctx.lineWidth = 0.155 * u; ctx.beginPath(); ctx.moveTo(x + s[0] * 0.105 * u, y - 0.84 * u); ctx.lineTo(x + s[0] * 0.115 * u, y - 0.08 * u); ctx.stroke(); }); ctx.restore(); }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), dem = demo.on, t = demo.t, S1 = tot(), fac = v1() * v2() * v3(), i;
+      if (!dem){ var zc = +zo.value, d = zc - st.z; st.z = Math.abs(d) < 0.004 ? zc : st.z + D.clamp(d, -1, 1) * Math.min(1, dt * 5.5); var a1 = Math.sqrt(S1); st.a = Math.abs(a1 - st.a) < 0.002 ? a1 : D.lerp(a1, st.a, Math.exp(-dt / 0.14)); }
+      var n = Math.min(3, Math.floor(st.z + 1e-6)), fr = st.z - n, nn = Math.round(st.z), calme = Math.abs(st.z - nn) < 0.03, F0 = [L.value, v1(), v2(), v3()];
+      /* ---- bandeau ---- */
+      if (dem){ var h = titre(t); D.head(ctx, W, h[1], h[2], null); }
+      else D.head(ctx, W, [[m2(S1), D.GREEN], [fac === 1 ? " : tube lisse" : " : surface × " + D.nz(fac, 1), D.INK]], [["glisse le bout du tube pour changer sa longueur", "glisse le bout du tube"], ["glisse la poignée : plus de plis ou paroi lisse", "glisse la poignée d'un pli"], ["glisse la poignée : villosités hautes ou aplaties", "glisse la poignée d'une villosité"], ["glisse la poignée : allonge les microvillosités", "glisse la poignée d'un repli"]][nn]);
+      /* ---- scène : la loupe ---- */
+      var X0 = 10, Y0 = 90, w = W - 20, HS = 298, cx = W / 2, cy = Y0 + HS / 2, eR = D.ease(fr), R0 = 33, RF = Math.hypot(w, HS) / 2 + 4, R = R0 * Math.pow(RF / R0, eR), kz = 0.3 * Math.pow(1 / 0.3, eR), r0, r1; D.card(ctx, X0, Y0, w, HS);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, X0 + 1, Y0 + 1, w - 2, HS - 2, 11); ctx.clip(); function fond(m){ ctx.fillStyle = m === 0 ? (dk ? "#1a2942" : "#f4f7fb") : (dk ? "#2c2a2c" : "#fdf5e8"); ctx.fillRect(-w, -HS, 2 * w, 2 * HS); }
+        ctx.save(); ctx.translate(cx, cy); if (fr < 0.004){ fond(n); r0 = NV[n](ctx, w, dk); } else { var tmp = GE["F" + n] || [0, 0]; ctx.translate(tmp[0] * (1 - eR), tmp[1] * (1 - eR)); ctx.scale(kz / 0.3, kz / 0.3); ctx.translate(-tmp[0], -tmp[1]); fond(n); r0 = NV[n](ctx, w, dk); } ctx.restore(); GE["F" + n] = r0.F; GE.lens = null;
+        if (n < 3){ var fx = cx + r0.F[0] * (1 - eR), fy = cy + r0.F[1] * (1 - eR); ctx.save(); ctx.save(); ctx.shadowColor = "rgba(15,27,45,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; D.disc(ctx, fx, fy, R + 3, "#33435c"); ctx.restore(); ctx.beginPath(); ctx.arc(fx, fy, R, 0, 7); ctx.clip(); ctx.translate(fx, fy); ctx.scale(kz, kz); fond(n + 1); r1 = NV[n + 1](ctx, w, dk); ctx.restore(); GE["F" + (n + 1)] = r1.F;
+          ctx.strokeStyle = "#33435c"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(fx, fy, R + 1, 0, 7); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(fx, fy, R - 1.6, 0, 7); ctx.stroke(); if (fr < 0.004){ GE.lens = [fx, fy, R]; D.line(ctx, [[fx + R * 0.74, fy + R * 0.74], [fx + R * 1.22, fy + R * 1.22]], "#33435c", 8); D.line(ctx, [[fx + R * 0.9, fy + R * 0.9], [fx + R * 1.2, fy + R * 1.2]], "#64789a", 3.4); } }
+        ctx.restore(); });
+      var ac = calme ? 1 : Math.max(0, 1 - Math.abs(st.z - nn) * 6), Rn = fr > 0.5 ? r1 : r0; GE.h = null;
+      ctx.save(); ctx.globalAlpha = Math.max(0.001, ac); if (ac > 0.02){
+        D.tag(ctx, nn === 0 ? "intestin grêle : " + D.nz(L.value, 1) + " m" : NOM[nn] + " : × " + D.nz(F0[nn], 1), 20, Y0 + 20, {s: 14.5, c: CF[nn], a: "left"});
+        if (nn === 0){ D.tag(ctx, D.pick(ctx, ["diamètre 2,5 cm ; longueur raccourcie sur le dessin", "diamètre 2,5 cm (dessin raccourci)"], 13, 700, W - 60), W / 2, Y0 + HS - 18, {s: 13, c: D.MUT}); }
+        else { var bl = [0, 62, 60, 52][nn], bt = ["", "1 cm", "0,5 mm", "0,5 µm"][nn], yb = Y0 + HS - 16, wb = bl + D.tw(ctx, bt, 13, 800) + 26; D.raw(ctx, function(){ D.rr(ctx, 18, yb - 11, wb, 22, 11); ctx.fillStyle = dk ? D.N.tag : "rgba(255,255,255,.94)"; ctx.fill(); }); D.line(ctx, [[27, yb], [27 + bl, yb]], D.INK, 2.6); D.line(ctx, [[27, yb - 4], [27, yb + 4]], D.INK, 2); D.line(ctx, [[27 + bl, yb - 4], [27 + bl, yb + 4]], D.INK, 2); D.T(ctx, bt, 27 + bl + 7, yb, {s: 13, w: 800, a: "left"}); }
+        if (nn === 2){ D.tag(ctx, "sang", W - 20, cy + Rn.ya + 6, {s: 13, c: D.RED, a: "right"}); D.tag(ctx, "lymphe (chylifère)", W - 20, cy + Rn.ya + 32, {s: 13, c: D.OTX, a: "right"}); }
+        if (nn === 2 && f2.value < 8.5) D.tag(ctx, D.pick(ctx, ["hauteur normale (× 10)", "normale (× 10)"], 13, 800, W * 0.5), W - 20, cy + 60 - 9 * 13.2 - 15, {s: 13, c: CF[2], a: "right"});
+        if (nn === 3) D.tag(ctx, D.pick(ctx, ["une cellule de la paroi, sa voisine à droite", "cellules de la paroi"], 13, 700, W - 220), W - 20, Y0 + HS - 16, {s: 13, c: "#7a3a28", a: "right"}); }
+      if (nn > 0 && calme && !dem){ var wr = D.tag(ctx, "‹ reculer", W - 20, Y0 + 20, {s: 13.5, c: D.INK, a: "right"}); GE.rec = [W - 20 - wr, Y0 + 8, W - 20, Y0 + 32]; } else GE.rec = null; ctx.restore();
+      if (calme && ac > 0.9){ var hp = [cx + Rn.h[0], cy + Rn.h[1]]; GE.h = hp; GE.y0 = cy + (Rn.y0 || 0); GE.k2 = GE.k3 = Rn.k; if (nn === 0) GE.arc = function(p){ var b = 1e9, s = 0; Rn.P.forEach(function(q){ var z = Math.hypot(q[0] + cx - p.x, q[1] + cy - p.y); if (z < b){ b = z; s = q[2]; } }); return s / Rn.P.L; };
+        if (!dem){ D.dot(ctx, hp[0], hp[1], CF[nn] === D.INK ? D.BLUE : CF[nn], 8); if (!st.drag) D.appel(ctx, hp[0], hp[1], 11, CF[nn] === D.INK ? D.BLUE : CF[nn], st.T); if (nn < 3 && GE.lens) D.appel(ctx, GE.lens[0], GE.lens[1], R0 + 5, D.ORANGE, st.T + 0.5); } }
+      /* ---- la paroi dépliée, à l'échelle ---- */
+      var Y1 = 396; D.card(ctx, 10, Y1, W - 20, 214); var a = st.a * Math.sqrt(st.dep), am = Math.max(0.56, a), es = Math.min((W - 74) / (1.42 * am + 1.5), 112 / Math.max(1.8, 0.5 * am)), yf = Y1 + 168, xl = W / 2 - (1.42 * am + 1.5) * es / 2 + 1.25 * es, KX = 0.42, KY = 0.5; function P(x, z){ return [xl + (x + KX * z) * es, yf - z * KY * es]; }
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, Y1 + 1, W - 22, 212, 11); ctx.clip(); var gm = es > 7 ? 1 : 5, z1 = 122 / (KY * es), g = dk ? "rgba(130,160,210,.2)" : "rgba(19,35,58,.09)", N = Math.ceil(W / es); ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath(); for (i = -N; i <= N * 1.6; i += gm){ var p0 = P(i, -0.4), p1 = P(i, z1); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); } for (i = 0; i <= z1; i += gm){ ctx.moveTo(0, P(0, i)[1]); ctx.lineTo(W, P(0, i)[1]); } ctx.stroke();
+        if (a > 0.02){ var A = P(0, 0), B = P(a, 0), C = P(a, a), E = P(0, a), ep = 5; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(C[0], C[1] + ep); ctx.lineTo(B[0], B[1] + ep); ctx.lineTo(A[0], A[1] + ep); ctx.closePath(); ctx.save(); ctx.shadowColor = "rgba(60,20,15,.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; ctx.fillStyle = "#b9695d"; ctx.fill(); ctx.restore(); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(E[0], E[1]); ctx.closePath(); ctx.fillStyle = D.lin(ctx, A[0], A[1], C[0], C[1], [[0, "#f6c3b6"], [0.5, "#f0ab9c"], [1, "#df9080"]]); ctx.fill(); ctx.strokeStyle = "#97473c"; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.strokeStyle = "rgba(151,71,60,.45)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = 1; i < a; i++){ var q = P(i, 0), r = P(i, a); ctx.moveTo(q[0], q[1]); ctx.lineTo(r[0], r[1]); q = P(0, i); r = P(a, i); ctx.moveTo(q[0], q[1]); ctx.lineTo(r[0], r[1]); } ctx.stroke(); }
+        var pp = P(-0.72, 0); personne(ctx, pp[0], pp[1] + 2, 1.7 * es, dk ? "#9fb2cf" : "#4c6181"); ctx.restore(); });
+      if (dem && st.dep < 0.12) D.T(ctx, "?", P(0.75, 0.3)[0], yf - 32, {s: 58, w: 800, c: "#b4472f"});
+      D.T(ctx, "la paroi dépliée", 22, Y1 + 18, {s: 13.5, w: 800, a: "left"}); D.T(ctx, "1 carreau = 1 m²", W - 22, Y1 + 18, {s: 13, w: 700, a: "right", c: D.MUT});
+      var bas = [["0" + D.fx(s0(), 2).slice(1) + " m²", D.INK]]; F0.slice(1).forEach(function(f, i){ bas.push([" × " + D.nz(f, 1), CF[i + 1]]); }); if (st.dep > 0.9){ var sig = " ≈ "; bas.push([sig + m2(S1), D.GREEN]); D.seg(ctx, bas, W / 2, Y1 + 195, mob ? 15 : 17, "center"); }
+      V.end();
+      /* ---- cases et note ---- */
+      var vu = !dem || t >= 1.6; ro.set(0, vu ? D.fx(s0(), 2) + " m²" : "?"); ro.set(1, vu ? m2(S1) : "?"); ro.set(2, vu ? "× " + D.nz(fac, 1) : "?"); ro.set(3, dem && t < 14.2 ? "?" : peau(S1));
+      var fin = " Estimations réelles : de 30 à 250 m² selon la méthode de mesure. Le carré, ses carreaux et la personne (1,70 m) sont à la même échelle."; if (dem) nt("Le même morceau de paroi, vu de plus en plus près. En bas, toute la paroi du grêle dépliée en un carré." + fin);
+      else nt((fac === 1 ? "Paroi lisse : " + m2(S1) + ", à peine une serviette de toilette. Ajoute des replis !" : "Facteurs : " + D.nz(f1.value, 1) + " × " + D.nz(f2.value, 0) + " × " + D.nz(f3.value, 0) + " = " + D.nz(fac, 1) + ". Carré déplié : " + D.fx(Math.sqrt(S1), 1) + " m de côté. " + (f2.value <= 3 && f1.value * f3.value > 1 ? "Villosités aplaties (c'est le cas dans la maladie cœliaque) : les nutriments sont moins bien absorbés." : "La longueur de l'intestin, elle, n'a pas changé.")) + fin, f2.value <= 3 && fac > 1 ? "warn" : "ok");
+    }
+    function peau(v){ var q = v / 1.8; return D.fx(q, q < 9.95 ? 1 : 0) + " fois"; }
+    start(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play();
   }
 });
+})();
+/* </v8 b3-c04-surface-intestin> */
 
 /* ===== 2 · Glucose dans le sang ===== */
 /* <v8 b3-c04-glycemie> */

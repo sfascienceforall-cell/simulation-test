@@ -172,45 +172,129 @@ SFA.sim({
   }
 });
 
+/* <v8 b6-c06-antibiotiques> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une boîte de Pétri vue de dessus ; les résistantes sont là avant l'antibiotique, il fait de la place pour elles */
+var M = 400, NS = 120, GR = 0.17, TF = 26.5, BL = "#2f74c0", RO = "#d0432b", VI = "#6236c4", SITE = [], VOI = [], ANG = [], RMX = 0;
+function alea(s){ return function(){ s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function melange(s){ var r = alea(s), a = [], i, j, t; for (i = 0; i < M; i++) a.push(i); for (i = M - 1; i > 0; i--){ j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* 400 places serrées dans un disque (réseau hexagonal), et les six voisines de chacune */
+(function(){ var a, b, L = [], ix = {}, DX = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], r = alea(3); for (a = -14; a <= 14; a++) for (b = -14; b <= 14; b++){ var x = a + b / 2, y = b * Math.sqrt(3) / 2; L.push([x, y, a, b, x * x + y * y]); }
+  L.sort(function(p, q){ return Math.round((p[4] - q[4]) * 1e6) || p[3] - q[3] || p[2] - q[2]; }); SITE = L.slice(0, M); RMX = Math.sqrt(SITE[M - 1][4]); SITE.forEach(function(s, i){ ix[s[2] + "," + s[3]] = i; ANG.push(r() * Math.PI); });
+  SITE.forEach(function(s, i){ VOI[i] = DX.map(function(d){ var k = ix[(s[2] + d[0]) + "," + (s[3] + d[1])]; return k === undefined ? -1 : k; }); }); })();
+var ORD = melange(5), RES = melange(23);
+/* un quart de jour par pas : l'antibiotique tue une part des sensibles, les défenses éliminent 2 paquets, puis chaque paquet qui a une place vide à côté se divise avec la probabilité GR (résistantes : 5 % de moins) */
+function modele(o){ var r = alea(11), A = [], IM = [[]], S = [M - o.res.length], R = [o.res.length], cur = [], surv = Math.pow(1 - o.tue, 0.25), n, i, h; for (i = 0; i < M; i++) cur.push(1); o.res.forEach(function(q){ cur[q] = 2; }); A.push(cur);
+  for (n = 1; n <= NS; n++){ var c = cur.slice(), im = [], act = (n - 1) / 4 < o.duree, occ, ns = 0, nr = 0;
+    for (i = 0; i < M; i++){ var u = r(); if (act && c[i] === 1 && u >= surv) c[i] = 0; }
+    if (o.imm){ occ = []; for (i = 0; i < M; i++) if (c[i]) occ.push(i); for (h = 0; h < 2; h++){ var v = r(); if (occ.length){ var q = Math.floor(v * occ.length); c[occ[q]] = 0; im.push(occ[q]); occ.splice(q, 1); } } }
+    var av = c.slice(); for (h = 0; h < M; h++){ i = ORD[h]; var a = r(), b = r(); if (av[i] && a < (av[i] === 1 ? GR : GR * 0.95)){ var d0 = Math.floor(b * 6); for (var e = 0; e < 6; e++){ var k = VOI[i][(d0 + e) % 6]; if (k >= 0 && !c[k]){ c[k] = av[i]; break; } } } }
+    for (i = 0; i < M; i++){ if (c[i] === 1) ns++; else if (c[i] === 2) nr++; } A.push(c); IM.push(im); S.push(ns); R.push(nr); cur = c; }
+  return {A: A, IM: IM, S: S, R: R}; }
 SFA.sim({
   id: "b6-c06-antibiotiques", ch: "c06", tag: "Santé",
-  titre: "Résistance aux antibiotiques : traiter trop court ou trop peu ?",
-  resume: "Une infection contient quelques bactéries déjà résistantes : l'antibiotique tue les autres et leur laisse la place.",
-  but: "À partir de 10⁸ bactéries au moment du diagnostic, règle la durée du traitement, l'efficacité de l'antibiotique et la fraction initiale de bactéries résistantes. Observe les deux populations (sensible, résistante) et le résultat final.",
+  titre: "Résistance aux antibiotiques : triée, pas créée",
+  resume: "Une boîte de Pétri couverte de bactéries, deux résistantes parmi elles : l'antibiotique vide la boîte et leur laisse la place.",
+  but: "Quelques bactéries sont résistantes avant tout traitement. Règle la durée du traitement (glisse la poignée violette du graphe), son efficacité et le nombre de résistantes au départ, puis laisse passer 30 jours. Clique une bactérie de la boîte pour la rendre résistante ou sensible.",
   aRetenir: "L'antibiotique ne crée pas la résistance : des bactéries résistantes existent déjà (mutations aléatoires) et sont sélectionnées quand les sensibles disparaissent. Plus il y a de bactéries au départ, plus il y a de chances d'en trouver une résistante. Le système immunitaire peut éliminer un petit nombre de bactéries résistantes, mais pas un grand nombre.",
-  piege: "Arrêter trop tôt n'est pas toujours « meilleur pour la flore » : si des bactéries sensibles survivent, elles repoussent. Et prolonger à l'infini n'aide pas contre les résistantes : seul un antibiotique différent agit. Modèle simplifié : croissance ×4 par jour, coût de la résistance 5 %, immunité efficace sous 1 000 bactéries (valeurs pédagogiques).",
+  piege: "Ce n'est pas le patient qui devient résistant, ce sont ses bactéries qui ont été triées. Trop court ou trop peu dosé, le traitement laisse repousser les sensibles ; le prolonger n'agit pas sur les résistantes : il faut un autre antibiotique. Modèle simplifié, valeurs pédagogiques : dans la réalité, une bactérie résistante sur un million ou moins.",
   build: function(k, S){
-    var c = k.canvas(380), P = S.draw.palette;
-    var D = k.slider("Durée du traitement", 0, 14, 1, 5, "jours");
-    var kl = k.slider("Efficacité (log₁₀ de sensibles tuées par jour)", 1, 4, 0.5, 2, "log");
-    var f0 = k.select("Fraction initiale de résistantes", [[1e-8, "1 sur 100 millions"], [1e-7, "1 sur 10 millions"], [1e-6, "1 sur 1 million"], [1e-5, "1 sur 100 000"], [1e-4, "1 sur 10 000"]], 1e-6);
-    var ro = k.readouts(["Résistantes au départ", "Résultat", "Au jour 30 : résistantes / total"]);
-    var note = k.note("", "");
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, Sn = 1e8 * (1 - +f0.value), R = 1e8 * +f0.value, g = 4, cost = 0.05, K = 1e10, DAYS = 30, i;
-      var sa = [Sn], ra = [R], cleared = -1;
-      for (i = 1; i <= DAYS; i++){
-        if (cleared >= 0){ sa.push(0); ra.push(0); continue; }
-        Sn = Sn * g * (i <= D.value ? Math.pow(10, -kl.value) : 1); R = R * g * (1 - cost);
-        var tot = Sn + R; if (tot > K){ Sn *= K / tot; R *= K / tot; }
-        if (Sn + R < 1000){ Sn = 0; R = 0; cleared = i; }
-        sa.push(Sn); ra.push(R);
-      }
-      var ax = S.draw.axes(c, {x0: 0, x1: DAYS, y0: 0, y1: 10, stepX: 5, stepY: 2, xl: "jours", yl: "log₁₀(nombre de bactéries)", l: 46});
-      var lg = function(v){ return v < 1 ? 0 : Math.log10(v); };
-      if (D.value > 0){ ctx.fillStyle = "rgba(30,63,143,.09)"; ctx.fillRect(ax.X(0), ax.T, ax.X(D.value) - ax.X(0), ax.B - ax.T); S.draw.text(c, "traitement", ax.X(D.value / 2), ax.B - 12, {size: 12, color: P.acc}); }
-      S.draw.line(c, ax.L, ax.Y(3), ax.R, ax.Y(3), P.green, 1.2, [4, 4]); S.draw.text(c, "seuil d'élimination par l'immunité (10³)", ax.R - 4, ax.Y(3) - 9, {size: 12, color: P.green, align: "right"});
-      [[sa, P.acc, "sensibles"], [ra, P.red, "résistantes"]].forEach(function(s){
-        ctx.strokeStyle = s[1]; ctx.lineWidth = 2.8; ctx.beginPath(); s[0].forEach(function(v, q){ var X = ax.X(q), Y = ax.Y(lg(v)); if (q === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); }); ctx.stroke();
-      });
-      S.draw.text(c, "sensibles", ax.X(22), ax.T + 44, {size: 12, color: P.acc}); S.draw.text(c, "résistantes", ax.X(22), ax.T + 62, {size: 12, color: P.red});
-      var R0 = 1e8 * +f0.value; ro.set(0, R0 < 1.5 ? "1 bactérie" : S.sci(R0, 2) + " bactéries");
-      var tot30 = sa[DAYS] + ra[DAYS], res = cleared >= 0 ? "Éliminée au jour " + cleared : (ra[DAYS] > sa[DAYS] ? "Échec : souche résistante" : "Infection persistante (sensibles)");
-      ro.set(1, res); ro.set(2, cleared >= 0 ? "0" : S.fmt(ra[DAYS] / tot30 * 100, 1) + " %");
-      note.set(cleared >= 0 ? "Les bactéries sensibles ont été éliminées par l'antibiotique et les rares résistantes sont maîtrisées par le système immunitaire : guérison." : ra[DAYS] > sa[DAYS] ? "Les résistantes, sans concurrence des sensibles, se sont multipliées pendant le traitement et ont dépassé ce que l'immunité sait éliminer : elles repartent, l'antibiotique n'a plus d'effet." : "Des bactéries sensibles ont survécu ou sont revenues après l'arrêt du traitement : l'infection persiste.", cleared >= 0 ? "ok" : "warn");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, md = null, mk = "";
+    var st = {du: 5, tue: 0.9, res: RES.slice(0, 2), imm: false, j: 0, mx: 0, play: false, T: 0, wake: 7, drag: "", an: 0};
+    var sd = k.slider("Durée du traitement", 0, 14, 1, 5, "jours", function(v){ stop(); st.du = v; jouer(); });
+    var se = k.slider("Sensibles tuées chaque jour", 50, 95, 5, 90, "%", function(v){ stop(); st.tue = v / 100; jouer(); });
+    var sn = k.slider("Résistantes au départ (sur 400)", 0, 20, 1, 2, "", function(v){ stop(); st.res = RES.slice(0, v); jouer(); });
+    var ti = k.toggle("Dans le corps : les défenses immunitaires aident", false, function(v){ stop(); st.imm = v; jouer(); });
+    k.button("Laisser passer 30 jours", function(){ stop(); jouer(); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Résistantes au départ", "Sensibles en fin de traitement", "Résistantes au jour 30", "Sensibles au jour 30"]), nt = D.note(k);
+    function calc(){ var q = [st.du, st.tue, st.imm, st.res.join("-")].join("|"); if (q !== mk){ mk = q; md = modele({duree: st.du, tue: st.tue, res: st.res, imm: st.imm}); } return md; }
+    function jouer(){ st.j = 0; st.mx = 0; st.play = true; }
+    function stop(){ if (demo.on){ demo.stop(); st.play = false; } st.an = 0; }
+    function pose(n, du){ if (st.res.length !== n || st.res[0] !== RES[0] && n){ st.res = RES.slice(0, n); } if (+sn.value !== n) sn.set(n); }
+    function start(){ st.du = 5; st.tue = 0.9; st.imm = false; st.res = RES.slice(0, 2); sd.set(5); se.set(90); sn.set(2); ti.set(false); st.play = false; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var b = t >= 17.3; pose(b ? 0 : 2); st.j = b ? t < 19 ? 0 : t < 22 ? (t - 19) / 3 * 5 : D.lerp(5, 30, D.u(t, 22, 24.2)) : t < 4.3 ? 0 : t < 7.7 ? (t - 4.3) / 3.4 * 5 : D.lerp(5, 30, D.u(t, 7.7, 11.9)); st.mx = st.j; st.an = b ? 0 : Math.min(D.u(t, 1.6, 2), 1 - D.u(t, 6, 6.4)); }
+    function titre(t){ return D.titre(t, [[0, "D'où vient la résistance ?", ["400 paquets de bactéries, aucun antibiotique encore", "400 paquets de bactéries, sans antibiotique"]],
+      [1.6, [["2 résistantes sont déjà là", RO]], ["une mutation au hasard, avant tout traitement"]],
+      [4.3, [["L'antibiotique tue les sensibles", VI]], ["90 % par jour ; sur les résistantes, aucun effet", "90 % par jour ; résistantes : aucun effet"]],
+      [7.7, "La place est libre pour elles", ["plus de concurrence : les résistantes se multiplient", "sans concurrence, elles se multiplient"]],
+      [11.9, [["Jour 30 : 2 → 400 résistantes", RO]], ["l'antibiotique les a triées, il ne les a pas créées", "triées par l'antibiotique, pas créées par lui"]],
+      [17.3, "Et sans résistante au départ ?", ["même boîte, même antibiotique, même durée", "même antibiotique, même durée"]],
+      [22, [["Aucune résistante n'apparaît", D.GREEN]], ["boîte vide : l'antibiotique n'en fabrique pas"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var P = V.pt(q), i, h = -1, bd = 1e9, hd = G.a && Math.hypot(P.x - G.a.X(st.du), P.y - G.a.T + 3) < 20, gr = G.a && P.x > G.a.L - 8 && P.x < G.a.R + 8 && P.y > G.a.T + 4 && P.y < G.a.B + 18, bo = G.d && Math.hypot(P.x - G.d[0], P.y - G.d[1]) < G.d[2]; if (type !== "move") st.wake = 7;
+      if (type === "move"){ c.cv.style.cursor = hd || gr ? "ew-resize" : bo ? "pointer" : "default"; return; }
+      if (type === "down"){ if (hd){ stop(); st.drag = "du"; } else if (gr){ stop(); st.play = false; st.drag = "j"; } else if (bo){ stop(); SITE.forEach(function(s, n){ var d = Math.hypot(G.d[0] + s[0] * G.d[3] - P.x, G.d[1] + s[1] * G.d[3] - P.y); if (d < bd){ bd = d; h = n; } }); if (h >= 0){ st.play = false; st.j = st.mx = 0; i = st.res.indexOf(h); st.res = st.res.slice(); if (i >= 0) st.res.splice(i, 1); else if (st.res.length < 20) st.res.push(h); sn.set(st.res.length); } } }
+      if ((type === "drag" || type === "down") && st.drag === "du"){ var v = D.clamp(Math.round(G.a.ix(P.x)), 0, 14); if (v !== st.du){ st.du = v; sd.set(v); st.j = st.mx = 0; st.play = false; } }
+      if ((type === "drag" || type === "down") && st.drag === "j"){ st.j = D.clamp(G.a.ix(P.x), 0, 30); st.mx = Math.max(st.mx, st.j); }
+      if (type === "up"){ if (st.drag === "du") jouer(); st.drag = ""; } k.redraw(); });
+    /* ---- dessin des bactéries : bâtonnets en volume, tracés par lots ---- */
+    function lot(ctx, L, col, w, l, dk){ if (!L.length) return; function pass(lw, cl, dx, dy, f){ ctx.strokeStyle = cl; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.beginPath(); L.forEach(function(b){ var z = b[3], u = Math.cos(b[2]) * l * f * z / 2, v = Math.sin(b[2]) * l * f * z / 2; ctx.moveTo(b[0] - u + dx, b[1] - v + dy); ctx.lineTo(b[0] + u + dx + 0.01, b[1] + v + dy); }); ctx.stroke(); }
+      pass(w + 1.5, D.shade(col, dk ? -0.45 : -0.38), 0, 0.5, 1); pass(w, col, 0, 0, 1); pass(w * 0.3, D.shade(col, 0.6), -w * 0.13, -w * 0.2, 0.8); }
+    function phago(ctx, x, y, r, al){ ctx.save(); ctx.globalAlpha *= al; ctx.beginPath(); for (var a = 0; a <= 24; a++){ var h = a / 24 * 6.2832, q = r * (1 + 0.13 * Math.sin(3 * h + x) + 0.08 * Math.sin(5 * h + st.T * 3)); ctx.lineTo(x + q * Math.cos(h), y + q * Math.sin(h)); } ctx.closePath(); ctx.fillStyle = "rgba(240,190,90,.62)"; ctx.fill(); ctx.strokeStyle = "#a8741a"; ctx.lineWidth = 1.3; ctx.stroke(); D.disc(ctx, x - r * 0.25, y + r * 0.2, r * 0.34, "rgba(122,74,150,.75)"); D.disc(ctx, x + r * 0.2, y + r * 0.34, r * 0.28, "rgba(122,74,150,.75)"); ctx.restore(); }
+    function boite(ctx, x, y, R, dk, ab){ var s; D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; } D.disc(ctx, x, y, R + 9, dk ? "#2c3e5c" : "#dfe8f1"); ctx.restore();
+        ctx.strokeStyle = dk ? "#6f88b0" : "#9fb3c8"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, R + 8.4, 0, 6.2832); ctx.stroke();
+        s = st.imm ? dk ? [[0, "#4a2f3c"], [1, "#38222f"]] : [[0, "#fbe6e2"], [1, "#f0cdc6"]] : dk ? [[0, "#33363a"], [1, "#25292f"]] : [[0, "#fdf8ea"], [1, "#efe3c4"]]; D.disc(ctx, x, y, R + 3, D.rad(ctx, x - R * 0.2, y - R * 0.25, R * 0.1, R * 1.2, s));
+        if (ab > 0){ ctx.save(); ctx.beginPath(); ctx.arc(x, y, R + 3, 0, 6.2832); ctx.clip(); D.disc(ctx, x, y, (R + 3) * Math.min(1, ab * 1.02), D.rgba(VI, dk ? 0.34 : 0.17)); ctx.restore(); }
+        ctx.strokeStyle = dk ? "#8aa2c8" : "#b8c7d8"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, R + 3, 0, 6.2832); ctx.stroke(); }); }
+    function reflet(ctx, x, y, R){ D.raw(ctx, function(){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R + 6, 3.5, 4.35); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R + 6, 0.4, 0.85); ctx.stroke(); ctx.restore(); }); }
+    function pipette(ctx, x, y, al, dk){ ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(0.62); D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(-1.6, 0); ctx.lineTo(-4.6, -26); ctx.lineTo(-4.6, -56); ctx.lineTo(4.6, -56); ctx.lineTo(4.6, -26); ctx.lineTo(1.6, 0); ctx.closePath(); ctx.fillStyle = dk ? "rgba(200,215,240,.3)" : "rgba(255,255,255,.85)"; ctx.fill(); ctx.strokeStyle = dk ? "#a9bddd" : "#7f93ab"; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-1.2, -1); ctx.lineTo(-3.8, -26); ctx.lineTo(-3.8, -40); ctx.lineTo(3.8, -40); ctx.lineTo(3.8, -26); ctx.lineTo(1.2, -1); ctx.closePath(); ctx.fillStyle = dk ? "#9a7bf0" : VI; ctx.fill(); D.rr(ctx, -6.5, -78, 13, 23, 6); ctx.fillStyle = D.lin(ctx, -6, 0, 6, 0, [[0, "#7a8798"], [0.4, "#c2ccd8"], [1, "#5e6a7a"]]); ctx.fill(); }); ctx.restore();
+      var u = (st.T * 1.1) % 1; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = al * (1 - u * u); D.disc(ctx, x - 1, y + 4 + 16 * u * u, 2.8, dk ? "#9a7bf0" : VI); ctx.restore(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 480, dk = D.dk(ctx), on = demo.on, t = demo.t, m = calc(), i, n0 = st.res.length, f = Math.min(st.j * 4, NS), n = Math.min(NS - 1, Math.floor(f)), u = f - n, nr = Math.round(f), ns = m.S[nr], nR = m.R[nr], S3 = m.S[NS], R3 = m.R[NS], fd = st.j >= 30, act = st.j < st.du && (st.j > 0 || st.play && st.du > 0), ab = st.du > 0 ? Math.min(D.u(st.j, 0, 0.7), 1 - D.u(st.j, st.du, st.du + 0.9)) : 0, jt = "jour " + Math.floor(st.j + 1e-6);
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else { var sg = function(v, a){ return v + " " + a + (v > 1 ? "s" : ""); }, big, sm;
+        if (!fd){ big = [["Jour " + Math.floor(st.j + 1e-6) + " : "], [sg(nR, "résistante"), RO]]; sm = st.j < 0.01 && !st.play ? ["clique une bactérie, puis laisse passer 30 jours", "clique une bactérie, puis lance les 30 jours"] : ns + nR === 0 ? ["plus aucune bactérie"] : act ? ["l'antibiotique tue les sensibles, pas les résistantes", "l'antibiotique tue les seules sensibles"] : ns + nR > 385 ? ["la boîte est pleine : chacune garde sa place"] : ["plus d'antibiotique : ce qui a survécu se multiplie", "ce qui a survécu se multiplie"]; if (!act && ns + nR > 385 && st.imm) sm = ["l'infection occupe toute la place"]; }
+        else if (S3 + R3 === 0){ big = [[st.imm ? "Jour 30 : infection éliminée" : "Jour 30 : boîte vide", D.GREEN]]; sm = n0 === 0 ? ["aucune résistante au départ, aucune à la fin"] : ["les défenses ont éliminé les dernières bactéries", "les défenses ont fini le travail"]; }
+        else { big = [["Jour 30 : "], [sg(R3, "résistante"), RO], [" sur " + (S3 + R3)]]; sm = st.du === 0 ? ["sans antibiotique, rien ne les avantage"] : R3 > S3 ? ["elles étaient " + n0 + " au départ : l'antibiotique a trié", n0 + " au départ : l'antibiotique a trié"] : R3 === 0 ? ["des sensibles ont survécu et repoussé"] : ["des sensibles ont survécu et repoussé aussi", "des sensibles ont repoussé aussi"]; }
+        D.head(ctx, W, big, sm); }
+      /* ---- la boîte ---- */
+      var y0 = 90, hp = 330, R = mob ? 139 : 148, cx = mob ? W / 2 : 178, cy = y0 + hp / 2, pit = R / (RMX + 0.55); D.card(ctx, 10, y0, W - 20, hp); G.d = [cx, cy, R, pit]; boite(ctx, cx, cy, R, dk, ab);
+      var A0 = m.A[n], A1 = m.A[n + 1], LS = [], LR = [], MS = [], w = pit * 0.46, l = pit * 0.46, T = st.T; ctx.save(); if (dk) ctx.globalAlpha = 1;
+      for (i = 0; i < M; i++){ var a0 = A0[i], a1 = A1[i]; if (!a0 && !a1) continue; var x = cx + SITE[i][0] * pit + 0.5 * Math.sin(T * 1.7 + i * 2.1), y = cy + SITE[i][1] * pit + 0.5 * Math.cos(T * 1.4 + i * 1.3), an = ANG[i] + 0.12 * Math.sin(T * 1.1 + i);
+        if (a0 && a1) (a0 === 1 && a1 === 1 ? LS : a0 === 2 && a1 === 2 ? LR : u < 0.5 ? a0 === 1 ? LS : LR : a1 === 1 ? LS : LR).push([x, y, an, 1]); else if (a1){ if (u > 0.05) (a1 === 1 ? LS : LR).push([x, y, an, u]); } else if (u < 0.3) (a0 === 1 ? LS : LR).push([x, y, an, 1]); else MS.push([x, y, an, 1]); }
+      D.raw(ctx, function(){ var cs = dk ? "#5b9be6" : BL, cr = dk ? "#ff7a5c" : RO; if (MS.length && u < 1){ ctx.save(); ctx.globalAlpha = (1 - u) / 0.7; lot(ctx, MS, dk ? "#6c7c94" : "#a9b8ca", w * 0.86, l, dk); ctx.restore(); } lot(ctx, LS, cs, w, l, dk); lot(ctx, LR, cr, w * 1.2, l * 1.2, dk);
+        if (st.imm && st.j > 0) for (i = Math.max(1, n - 1); i <= n + 1; i++) m.IM[i].forEach(function(q){ var e = f - i + 1; phago(ctx, cx + SITE[q][0] * pit, cy + SITE[q][1] * pit, pit * 0.95, Math.max(0, 1 - Math.abs(e - 0.8) / 1.2)); }); }); ctx.restore(); reflet(ctx, cx, cy, R);
+      var sig = on ? st.an : st.j < 0.01 && !st.play ? 1 : 0; if (sig > 0) st.res.forEach(function(q){ var x = cx + SITE[q][0] * pit, y = cy + SITE[q][1] * pit; ctx.save(); ctx.globalAlpha = sig; D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#ffffff" : "#7a1d0e"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y, pit * 0.98, 0, 6.2832); ctx.stroke(); }); D.appel(ctx, x, y, pit, RO, st.T); ctx.restore(); });
+      var pal = st.du > 0 && (st.j > 0 || on && (t > 3.9 && t < 5 || t > 18.6)) ? Math.min(on ? 1 : D.u(st.j, 0, 0.3), 1 - D.u(st.j, st.du - 0.25, st.du + 0.25)) : 0; if (pal > 0) pipette(ctx, cx + R * (mob ? 0.5 : 0.62), cy - R * (mob ? 0.64 : 0.55), pal, dk);
+      /* ---- compteurs ---- */
+      var ta = act ? "antibiotique" : "sans antibiotique", cv = act ? VI : D.MUT;
+      function ico(x, y, col, z){ D.raw(ctx, function(){ lot(ctx, [[x, y, -0.5, 1]], col, 6.5 * z, 8 * z, dk); }); }
+      if (mob){ D.T(ctx, jt, 22, y0 + 19, {s: 19, w: 800, a: "left"}); if (pal < 0.05) D.T(ctx, act ? ta : "sans", W - 22, y0 + 15, {s: 13, w: 800, c: cv, a: "right"}); if (pal < 0.05 && !act) D.T(ctx, "antibiotique", W - 22, y0 + 29, {s: 13, w: 800, c: cv, a: "right"});
+        D.T(ctx, ns, 22, y0 + hp - 33, {s: 19, w: 800, c: BL, a: "left"}); D.T(ctx, "sensible" + (ns > 1 ? "s" : ""), 22, y0 + hp - 14, {s: 13.5, w: 800, c: BL, a: "left"}); D.T(ctx, nR, W - 22, y0 + hp - 33, {s: 19, w: 800, c: RO, a: "right"}); D.T(ctx, "résistante" + (nR > 1 ? "s" : ""), W - 22, y0 + hp - 14, {s: 13.5, w: 800, c: RO, a: "right"}); }
+      else { var xc = cx + R + 26, wc = W - 24 - xc; D.T(ctx, jt, xc, y0 + 34, {s: 30, w: 800, a: "left"}); D.tag(ctx, D.pick(ctx, [act ? "avec antibiotique" : ta, "antibiotique"], 13, 800, wc - 16), xc, y0 + 68, {s: 13, c: cv, a: "left"});
+        ico(xc + 9, y0 + 126, dk ? "#5b9be6" : BL, 1.5); D.T(ctx, ns, xc + 28, y0 + 124, {s: 32, w: 800, c: BL, a: "left"}); D.T(ctx, "sensible" + (ns > 1 ? "s" : ""), xc, y0 + 150, {s: 14.5, w: 800, c: BL, a: "left"});
+        ico(xc + 9, y0 + 196, dk ? "#ff7a5c" : RO, 1.5); D.T(ctx, nR, xc + 28, y0 + 194, {s: 32, w: 800, c: RO, a: "left"}); D.T(ctx, "résistante" + (nR > 1 ? "s" : ""), xc, y0 + 220, {s: 14.5, w: 800, c: RO, a: "left"});
+        D.T(ctx, "1 bâtonnet = un paquet", xc, y0 + 272, {s: 12.6, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "de bactéries identiques", xc, y0 + 288, {s: 12.6, w: 700, c: D.MUT, a: "left"}); D.T(ctx, st.imm ? "infection dans le corps" : "boîte de Pétri, 400 places", xc, y0 + 304, {s: 12.6, w: 700, c: D.MUT, a: "left"}); }
+      /* ---- graphe : il se trace jour après jour ---- */
+      var yb = y0 + hp + 8, a; D.card(ctx, 10, yb, W - 20, 610 - yb); D.T(ctx, mob ? "paquets" : "paquets de bactéries", 22, yb + 17, {s: 13.5, w: 800, a: "left"}); D.seg(ctx, [["sensibles", BL], [" · ", D.MUT], ["résistantes", RO]], W - 22, yb + 17, 13.5, "right");
+      a = G.a = D.plot(ctx, {L: 50, R: W - 26, T: yb + 38, B: 610 - 32, x0: 0, x1: 30, y0: 0, y1: 465, xt: [0, 5, 10, 15, 20, 25, 30].map(function(v){ return [v, v === 30 ? "30 j" : v]; }), yt: [[0, "0"], [200, "200"], [400, "400"]]});
+      if (st.du > 0){ D.raw(ctx, function(){ ctx.fillStyle = D.rgba(dk ? "#9a7bf0" : VI, dk ? 0.22 : 0.12); ctx.fillRect(a.L, a.T - 4, a.X(st.du) - a.L, a.B - a.T + 4); }); }
+      D.line(ctx, [[a.X(st.du), a.T - 4], [a.X(st.du), a.B]], VI, 1.8, [4, 3]); 
+      [[m.S, BL], [m.R, RO]].forEach(function(z){ var P = []; for (i = 0; i <= Math.floor(f); i++) P.push([a.X(i / 4), a.Y(z[0][i])]); if (u > 0) P.push([a.X(f / 4), a.Y(D.lerp(z[0][n], z[0][n + 1], u))]); if (P.length > 1) D.line(ctx, P, z[1], 3); var e = P[P.length - 1]; D.raw(ctx, function(){ D.disc(ctx, e[0], e[1], 4.6, D.nt(ctx, z[1])); }); });
+      if (st.j > 0.01) D.line(ctx, [[a.X(st.j), a.T - 2], [a.X(st.j), a.B]], D.rgba(D.INK, 0.35), 1.2);
+      var lt = st.du ? mob ? st.du + " jour" + (st.du > 1 ? "s" : "") : "antibiotique : " + st.du + " jour" + (st.du > 1 ? "s" : "") : mob ? "aucun" : "aucun antibiotique"; D.T(ctx, lt, a.X(st.du) + 13, a.T - 2, {s: 13, w: 800, c: VI, a: "left", halo: true});
+      D.dot(ctx, a.X(st.du), a.T - 3, VI, 6.5); if (!on) D.appel(ctx, a.X(st.du), a.T - 3, 8, VI, st.T);
+      V.end();
+      var vf = st.mx >= st.du && st.mx > 0, v3 = st.mx >= 30, sf = m.S[st.du * 4]; ro.set(0, on && t < 1.6 ? "?" : n0 + " sur 400"); ro.set(1, st.du === 0 ? "pas de traitement" : vf ? sf + " sur 400" : "?"); ro.set(2, v3 ? R3 + " sur 400" : "?"); ro.set(3, v3 ? S3 + " sur 400" : "?");
+      if (on) nt(t < 17.3 ? "Modèle simplifié : 1 bâtonnet = un paquet de bactéries identiques ; 2 résistantes sur 400, c'est très exagéré pour qu'on les voie. En réalité, c'est souvent une sur un million, ou moins." : "Contre-épreuve : même tirage, même antibiotique, mais aucune bactérie résistante au départ.");
+      else if (!v3) nt("Modèle simplifié (valeurs d'exemple) : chaque paquet qui a une place libre à côté de lui se multiplie ; l'antibiotique tue " + D.fx(st.tue * 100, 0) + " % des sensibles par jour" + (st.imm ? " ; les défenses immunitaires éliminent jusqu'à 8 paquets par jour." : "."));
+      else if (S3 + R3 === 0) nt(n0 === 0 ? "Pas de résistante au départ, pas de résistante à la fin : l'antibiotique n'en crée pas." : "Les bactéries restantes étaient peu nombreuses : les défenses immunitaires les ont éliminées, résistantes comprises. Augmente le nombre de résistantes au départ : à partir de combien l'infection repart-elle ?", "ok");
+      else if (st.du === 0) nt("Sans antibiotique, les sensibles gardent leur place : la résistance n'apporte aucun avantage ici" + (n0 ? ", " + (n0 > 1 ? "les résistantes restent rares." : "la résistante reste rare.") : "."));
+      else if (R3 > S3) nt("Les résistantes, sans la concurrence des sensibles, ont pris la place : cet antibiotique n'agit plus. Prolonger le traitement n'y changerait rien, il en faut un autre." + (st.imm ? " Trop nombreuses, elles ont dépassé les défenses immunitaires." : ""), "warn");
+      else nt("Le traitement a laissé " + sf + " paquet" + (sf > 1 ? "s" : "") + " de sensibles : elles repoussent" + (R3 > n0 ? ", et les résistantes sont passées de " + n0 + " à " + R3 + " : chaque traitement les favorise." : "."), "warn"); }
+    start(); k.draw(function(){ st.wake = 7; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if (st.play){ st.wake = 7; st.j = Math.min(30, st.j + dt * (st.j < st.du ? 1.8 : 4.2)); st.mx = Math.max(st.mx, st.j); if (st.j >= 30) st.play = false; }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 b6-c06-antibiotiques> */
 
 SFA.sim({
   id: "b6-c06-derive", ch: "c06", tag: "Hasard",

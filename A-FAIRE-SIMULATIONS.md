@@ -438,3 +438,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 
 - En ligne à 23 h 10 : `b3-c04-glycemie`, `b3-c08-van-helmont`, `b3-c09-cycle-carbone`, `b4-c01-comparer`, `b6-c10-azote`, `c4-c03-hydrate`.
 - En ligne à 23 h 20 : `b3-c02-bioaccumulation`, `b3-c02-pyramides`, `b3-c08-test-iode`, `b4-c03-bain`, `b4-c08-caryotype`, `b6-c04-caryotype`, `b6-c06-selection-dirigee`, `b6-c07-sequences`, `b6-c09-competition`, `b6-c10-climat`, `c3-c03-carte`, `c4-c08-mer`, `c4-c09-echelle`, `c5-c10-constructeur`, `m3-c05-graphe`, `m3-c06-combinaison`.
+- En ligne à 23 h 32 : `b3-c04-surface-intestin`, `b4-c02-visite`, `b4-c08-meselson`, `b5-c02-arc`, `b6-c01-testcross`, `b6-c03-arbre`, `b6-c04-mutation`, `b6-c05-pcr`, `b6-c06-antibiotiques`, `c5-c02-energie-liaison`, `c5-c06-hess`, `c6-c06-ion-commun`, `c6-c06-melange`, `c6-c06-selective`, `c6-c10-chimie-verte`, `c6-c10-engrais`, `m3-c01-priorites`, `m3-c02-parking`.

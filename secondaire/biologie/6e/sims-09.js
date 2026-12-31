@@ -448,55 +448,159 @@ SFA.sim({
   }
 });
 
+/* <v8 b6-c09-niches> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : des mésanges se partagent les hauteurs d'un arbre, la zone disputée se voit et se règle ; second mode : cinq interactions dans le même arbre. Valeurs d'exemple */
+var HM = 20, NG = 400, DH = HM / NG, NO = 24;
+var OIS = [{nom: "charbonnière", le: "la charbonnière", col: "#e08a1e", tx: "#a85a00", L: 1.12}, {nom: "nonnette", le: "la nonnette", col: "#5f6b7a", tx: "#5f6b7a", L: 0.98}, {nom: "bleue", le: "la bleue", col: "#1a5fa8", tx: "#1a5fa8", L: 0.95}];
+/* interactions : [type, signes, organisme 1, organisme 2, explication, repères (u, hauteur) des deux organismes] */
+var INT = [
+  {n: "compétition", s: ["−", "−"], a: "mésange bleue", la: "la mésange bleue", b: "charbonnière", lb: "la charbonnière", t: "Les deux mésanges mangent les mêmes chenilles : ce que l'une prend manque à l'autre.", p: [[0.32, 13.3], [-0.36, 11.2]]},
+  {n: "prédation", s: ["+", "−"], a: "mésange bleue", la: "la mésange bleue", b: "chenille", lb: "la chenille", t: "La mésange se nourrit, la chenille est tuée.", p: [[0.32, 13.3], [-0.06, 12.4]]},
+  {n: "parasitisme", s: ["+", "−"], a: "gui", la: "le gui", b: "arbre", lb: "l'arbre", t: "Le gui puise l'eau et les sels minéraux de la branche : l'arbre est affaibli, rarement tué.", p: [[0.66, 9.4], [0.02, 8.2]]},
+  {n: "mutualisme", s: ["+", "+"], a: "champignon", la: "le champignon", b: "arbre", lb: "l'arbre", t: "Mycorhize : le champignon reçoit des sucres, l'arbre reçoit de l'eau et des sels minéraux.", p: [[-0.62, 0.55], [0.0, 1.9]]},
+  {n: "commensalisme", s: ["+", "0"], a: "mousse", la: "la mousse", b: "arbre", lb: "l'arbre", t: "La mousse profite du support de l'écorce ; l'arbre n'y gagne rien et n'y perd rien.", p: [[-0.03, 4.0], [0.02, 8.2]]}];
 SFA.sim({
-  id: "b6-c09-niches", ch: "c09", tag: "Niche utile",
-  titre: "Niche écologique, chevauchement et types d'interactions",
-  resume: "Deux espèces utilisent une même ressource : plus leurs niches se chevauchent, plus la compétition est forte. Puis identifie le type d'interaction.",
-  but: "Mode « Niches » : fais glisser les deux courbes (ou règle les curseurs) pour modifier leur position et leur largeur sur le gradient de taille des graines ; lis le chevauchement. Mode « Interactions » : donne l'effet (−, 0, +) de chaque espèce sur l'autre et trouve le nom de l'interaction.",
-  aRetenir: "L'habitat est le lieu où vit une espèce ; la niche écologique est l'ensemble de ses conditions et de ses ressources utilisées (ce qu'elle mange, quand, où…). Un chevauchement faible limite la compétition : les espèces coexistent en se partageant les ressources. Interactions : mutualisme (+ +), commensalisme (+ 0), parasitisme ou prédation (+ −), compétition (− −), amensalisme (0 −), neutralisme (0 0).",
-  piege: "Habitat et niche ne sont pas synonymes : plusieurs espèces partagent un même habitat avec des niches différentes. Et le parasitisme ne tue pas toujours l'hôte : un parasite qui tue son hôte trop vite se prive de sa ressource. Chevauchement calculé avec l'indice de Pianka sur deux courbes en cloche (modèle).",
+  id: "b6-c09-niches", ch: "c09", tag: "Niche écologique",
+  titre: "Un arbre, plusieurs mésanges : le partage des niches",
+  resume: "Des mésanges cherchent leurs chenilles dans le même arbre. Plus leurs niches se chevauchent, plus la compétition est forte.",
+  but: "Chaque point est une observation : à quelle hauteur la mésange cherchait sa nourriture. Attrape une poignée (ou un oiseau) pour déplacer sa niche vers le haut ou vers le bas, et lis le chevauchement. Avec « Interactions », clique dans l'arbre pour découvrir cinq relations entre espèces.",
+  aRetenir: "L'habitat est le lieu où vit une espèce ; sa niche écologique, c'est l'ensemble des conditions et des ressources qu'elle utilise (ce qu'elle mange, où, quand). Faible chevauchement des niches : compétition limitée, les espèces coexistent. Interactions : compétition (− −), prédation et parasitisme (+ −), mutualisme (+ +), commensalisme (+ 0), amensalisme (0 −), neutralisme (0 0).",
+  piege: "Habitat et niche ne sont pas synonymes : ces mésanges ont le même habitat et des niches différentes. La hauteur n'est qu'une dimension de la niche : deux espèces à la même hauteur peuvent encore se partager les proies ou les heures. Et un parasite tue rarement son hôte d'emblée.",
   build: function(k, S){
-    var c = k.canvas(380), P = S.draw.palette, ex = 0, msg = "", okm = true;
-    var mode = k.seg("Mode", [["n", "Niches"], ["i", "Interactions"]], "n");
-    var m1 = k.slider("Position de l'espèce A (taille des graines)", 2, 18, 0.5, 7, "mm"), m2 = k.slider("Position de l'espèce B", 2, 18, 0.5, 11, "mm");
-    var s1 = k.slider("Largeur de la niche A", 0.5, 4, 0.1, 1.5, "mm"), s2 = k.slider("Largeur de la niche B", 0.5, 4, 0.1, 1.5, "mm");
-    var ea = k.seg("Effet de B sur A", [["-", "−"], ["0", "0"], ["+", "+"]], "0", function(){ msg = ""; }), eb = k.seg("Effet de A sur B", [["-", "−"], ["0", "0"], ["+", "+"]], "0", function(){ msg = ""; });
-    k.button("Valider (exemple)", function(){ var q = EX[ex % EX.length], good = ea.value === q[1] && eb.value === q[2]; okm = good; msg = good ? "Exact : " + q[3] : "Pas tout à fait : " + q[3]; });
-    k.button("Exemple suivant", function(){ ex++; msg = ""; });
-    var ro = k.readouts(["Chevauchement (Pianka)", "Interaction (réponse choisie)"]);
-    var note = k.note("", "");
-    var EX = [["Abeille (A) et fleur (B) : l'abeille se nourrit du nectar, la fleur est pollinisée", "+", "+", "mutualisme (+ +)."], ["Rémora (A) accroché à un requin (B) : il se nourrit des restes ; le requin n'est pas affecté", "+", "0", "commensalisme (+ 0)."],
-      ["Tique (A) sur un chien (B) : la tique se nourrit de son sang", "+", "-", "parasitisme (+ −)."], ["Deux lions (A et B) chassant la même gazelle limitée", "-", "-", "compétition (− −)."],
-      ["Noyer (A) dont les feuilles libèrent une substance qui gêne les plantes (B) sous son feuillage, sans bénéfice pour lui", "0", "-", "amensalisme (0 −)."], ["Renard (A) et chevreuil (B), sans aucun contact ni ressource commune", "0", "0", "neutralisme (0 0)."]];
-    function name(a, b){ var s = [a, b].sort().join(""); return {"++": "mutualisme", "+0": "commensalisme", "+-": "parasitisme ou prédation", "--": "compétition", "-0": "amensalisme", "00": "neutralisme"}[s.split("").sort().join("")] || {"0+": "commensalisme", "-+": "parasitisme ou prédation", "-0": "amensalisme", "0-": "amensalisme", "+0": "commensalisme"}[s] || "—"; }
-    function nm(a, b){ var k2 = a + b; var T = {"++": "mutualisme", "+0": "commensalisme", "0+": "commensalisme", "+-": "parasitisme ou prédation", "-+": "parasitisme ou prédation", "--": "compétition", "0-": "amensalisme", "-0": "amensalisme", "00": "neutralisme"}; return T[k2]; }
-    var drag = 0;
-    c.pointer(function(t, p){ if (mode.value !== "n" || t === "up") return; var x = (p.x - 40) / (c.W - 56) * 20;   /* axe des x : 0 à 20 mm */ if (t === "down"){ drag = Math.abs(x - m1.value) < Math.abs(x - m2.value) ? 1 : 2; } if (t === "drag" || t === "down"){ (drag === 1 ? m1 : m2).set(Math.max(2, Math.min(18, Math.round(x * 2) / 2))); k.redraw(); } });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx;
-      if (mode.value === "n"){
-        var u1 = m1.value, u2 = m2.value, sa = s1.value, sb = s2.value, f = function(x, u, s){ return Math.exp(-Math.pow(x - u, 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI)); };
-        var ax = S.draw.axes(c, {x0: 0, x1: 20, y0: 0, y1: 0.9, stepX: 2, stepY: 0.3, yl: "utilisation de la ressource", l: 40, t: 14, b: 44});
-        var dx = 0.02, ov = 0, sab = 0, saa = 0, sbb = 0;
-        ctx.fillStyle = "rgba(180,35,24,.25)"; ctx.beginPath(); ctx.moveTo(ax.X(0), ax.Y(0)); for (var x = 0; x <= 20; x += dx){ var a = f(x, u1, sa), b = f(x, u2, sb), mn = Math.min(a, b); ov += mn * dx; sab += a * b * dx; saa += a * a * dx; sbb += b * b * dx; ctx.lineTo(ax.X(x), ax.Y(mn)); } ctx.lineTo(ax.X(20), ax.Y(0)); ctx.closePath(); ctx.fill();
-        S.draw.fn(c, ax, function(x){ return f(x, u1, sa); }, P.acc, 3); S.draw.fn(c, ax, function(x){ return f(x, u2, sb); }, P.green, 3);
-        S.draw.text(c, "A", ax.X(u1), ax.Y(f(u1, u1, sa)) - 12, {size: 14, color: P.acc}); S.draw.text(c, "B", ax.X(u2), ax.Y(f(u2, u2, sb)) - 12, {size: 14, color: P.green});
-        var pia = sab / Math.sqrt(saa * sbb); S.draw.text(c, "taille des graines (mm) · zone rouge = ressource utilisée par les deux", c.W / 2, ax.B + 30, {size: 12, color: P.red});
-        ro.set(0, S.fmt(pia, 2) + " (0 = aucun, 1 = total)"); ro.set(1, "—");
-        note.set(pia > 0.8 ? "Chevauchement très fort : compétition intense, l'une des deux espèces risque d'être exclue (principe de Gause)." : pia > 0.4 ? "Chevauchement partiel : compétition modérée, coexistence possible si chaque espèce se limite surtout elle-même." : "Chevauchement faible : les espèces se partagent la ressource, la compétition est limitée.", pia > 0.8 ? "warn" : "ok");
+    var c = k.canvas(606, {studio: true}), V = D.view(c, 606), tick = D.clock(), G = {}, TF = 27;
+    var st = {m: [10, 9.5, 10], s: 2.2, tr: 0, obs: 1, cb: 1, z: 1, mode: "n", sel: 1, T: 0, drag: -1};
+    var sg = k.seg("Montrer", [["n", "Niches"], ["i", "Interactions"]], "n", function(v){ stop(); st.mode = v; });
+    var H = OIS.map(function(o, i){ return k.slider("Hauteur moyenne, " + o.nom, 2, 18, 0.5, st.m[i], "m", function(v){ stop(); st.mode = "n"; sg.set("n"); if (i === 1){ tg.set(true); st.tr = 1; } st.m[i] = v; }); });
+    var sL = k.slider("Largeur des niches (écart-type)", 0.8, 4, 0.1, 2.2, "m", function(v){ stop(); st.mode = "n"; sg.set("n"); st.s = v; });
+    var tg = k.toggle("Ajouter la mésange nonnette", false, function(v){ stop(); st.mode = "n"; sg.set("n"); st.tr = v ? 1 : 0; });
+    var demo = D.demo(k, start), ro = k.readouts(["Charbonnière et bleue", "Charbonnière et nonnette", "Nonnette et bleue", "Compétition"]), nt = D.note(k), rl = ro.el.querySelectorAll("small");
+    var L0 = ["Charbonnière et bleue", "Charbonnière et nonnette", "Nonnette et bleue", "Compétition"];
+    function stop(){ if (demo.on){ st.obs = st.cb = st.z = 1; st.m = st.m.map(function(v){ return Math.round(v * 2) / 2; }); st.tr = st.tr > 0.4 ? 1 : 0; tg.set(st.tr > 0); H.forEach(function(h, i){ h.set(st.m[i]); }); } demo.stop(); }
+    function start(){ st.s = 2.2; sL.set(2.2); st.mode = "n"; sg.set("n"); drive(0); }
+    /* ---- niche : courbe en cloche coupée à [0 ; 20 m], aire 1 ; chevauchement = aire commune ---- */
+    var memo = {};
+    function niche(m, s){ var q = m.toFixed(3) + "|" + s.toFixed(2); if (memo[q]) return memo[q]; var f = [], F = [0], i, z = 0; for (i = 0; i <= NG; i++) f.push(Math.exp(-Math.pow(i * DH - m, 2) / (2 * s * s))); for (i = 0; i < NG; i++) z += (f[i] + f[i + 1]) / 2 * DH; f = f.map(function(v){ return v / z; }); for (i = 0; i < NG; i++) F.push(F[i] + (f[i] + f[i + 1]) / 2 * DH);
+      if (++memo.n > 90) memo = {n: 0}; if (!memo.n) memo.n = 1; return (memo[q] = {f: f, F: F, x: Math.max.apply(null, f)}); }
+    function inv(F, p){ var a = 0, b = NG; while (b - a > 1){ var c0 = (a + b) >> 1; if (F[c0] < p) a = c0; else b = c0; } return (a + (p - F[a]) / Math.max(1e-9, F[b] - F[a])) * DH; }
+    function commun(A, B){ var i, v = 0; for (i = 0; i < NG; i++) v += (Math.min(A.f[i], B.f[i]) + Math.min(A.f[i + 1], B.f[i + 1])) / 2 * DH; return v; }
+    function pc(v){ return Math.round(v * 100); }
+    var C0 = (function(){ var A = niche(5, 2.2), B = niche(14, 2.2), N = niche(9.5, 2.2), N2 = niche(13, 2.2); return [pc(commun(A, B)), pc(commun(A, N)), pc(commun(N2, B))]; })();
+    /* ---- démo ---- */
+    function drive(t){ var u = D.ease(D.u(t, 6.9, 9.5)), w = D.ease(D.u(t, 22.2, 23.8)); st.m = [10 - 5 * u, 9.5 + 3.5 * w, 10 + 4 * u]; H.forEach(function(h, i){ h.set(st.m[i]); }); st.obs = D.u(t, 0.5, 3.6); st.cb = D.ease(D.u(t, 1.8, 3.4)); st.z = D.u(t, 4, 4.5); st.tr = D.u(t, 16.2, 17.4); if (tg.value !== t > 16.2) tg.set(t > 16.2); }
+    function titre(t){ return D.titre(t, [[0, "Un arbre, deux mésanges", ["qui cherche ses chenilles à quelle hauteur ?"]],
+        [1.6, "Toutes deux vers 10 m", ["un point = une observation d'oiseau"]],
+        [4.1, [["100 % de chevauchement", D.RED]], ["mêmes hauteurs, mêmes chenilles : forte compétition", "forte compétition pour les chenilles"]],
+        [6.7, "Et si elles se partagent l'arbre ?", ["la bleue monte, la charbonnière descend"]],
+        [9.6, [["Chevauchement : " + C0[0] + " %", D.GREEN]], ["chacune son étage : elles coexistent"]],
+        [12.8, "Même habitat, deux niches", ["habitat : où elle vit ; niche : ce qu'elle y utilise", "habitat : le lieu ; niche : ce qu'on y utilise"]],
+        [16, "Une troisième mésange ?", ["la nonnette arrive entre les deux"]],
+        [18.4, C0[1] + " % avec chaque voisine", ["au milieu, la compétition reste modérée"], D.OTX],
+        [21.8, "Et si elle monte ?", ["la nonnette se rapproche de la bleue"]],
+        [23.9, [["Trop près : " + C0[2] + " %", D.RED]], ["forte compétition : l'une des deux risque l'exclusion", "l'une des deux risque l'exclusion"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), h = -1, i, bd = 26, z = -1; if (st.mode === "n") [G.poi || [], G.ois || []].forEach(function(L){ if (h < 0) L.forEach(function(a, j){ if (!a) return; var d = Math.hypot(p.x - a[0], p.y - a[1]); if (d < bd){ bd = d; h = j; } }); });
+      else { (G.lig || []).forEach(function(R, j){ if (D.inBox(R, p)) z = j; }); if (z < 0) INT.forEach(function(e, j){ var a = G.pt(e.p[0]), d = Math.hypot(p.x - a[0], p.y - a[1]); if (d < 30 && j) z = j; }); }
+      if (type === "move"){ c.cv.style.cursor = h >= 0 ? "ns-resize" : z >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (z >= 0){ stop(); st.sel = z; } if (h >= 0){ stop(); st.drag = h; st.off = st.m[h] - G.iy(p.y); } }
+      if (st.drag >= 0 && type !== "up"){ st.m[st.drag] = D.clamp(Math.round((G.iy(p.y) + st.off) * 2) / 2, 2, 18); H[st.drag].set(st.m[st.drag]); } if (type === "up") st.drag = -1; k.redraw(); });
+    /* ---- dessin ---- */
+    function hz(i, j){ var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function mesange(ctx, x, y, L, dir, ty, dk, al){ var ln = dk ? "#8ea3c4" : "#26313f"; ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y - L * 0.3); ctx.scale(dir * L, L); ctx.lineWidth = 1.1 / L; ctx.lineJoin = "round";
+      var C = [["#8d9c4c", "#f3cf45", "#6b87a6", "#4c6078"], ["#a18d75", "#ece5d8", "#8c7b66", "#6d5f50"], ["#8fa566", "#f5dc62", "#3f84ca", "#2f6cae"]][ty];
+      ctx.strokeStyle = dk ? "#b9a58a" : "#6d5a45"; ctx.beginPath(); ctx.moveTo(0.01, 0.17); ctx.lineTo(0.03, 0.31); ctx.moveTo(0.09, 0.16); ctx.lineTo(0.11, 0.31); ctx.stroke(); ctx.strokeStyle = ln;
+      ctx.fillStyle = C[3]; ctx.beginPath(); ctx.moveTo(-0.2, 0.0); ctx.lineTo(-0.53, 0.13); ctx.lineTo(-0.5, 0.2); ctx.lineTo(-0.15, 0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      function corps(){ ctx.beginPath(); ctx.moveTo(0.33, -0.05); ctx.bezierCurveTo(0.33, 0.13, 0.16, 0.24, -0.02, 0.2); ctx.bezierCurveTo(-0.16, 0.17, -0.25, 0.1, -0.27, 0.05); ctx.bezierCurveTo(-0.15, -0.1, 0.02, -0.18, 0.14, -0.22); ctx.closePath(); }
+      corps(); ctx.fillStyle = C[1]; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = C[0]; ctx.beginPath(); ctx.moveTo(0.2, -0.3); ctx.quadraticCurveTo(0.05, 0.0, -0.3, 0.08); ctx.lineTo(-0.3, -0.3); ctx.fill(); if (ty === 0){ ctx.strokeStyle = "#1d242d"; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.33, -0.02); ctx.quadraticCurveTo(0.27, 0.12, 0.08, 0.2); ctx.stroke(); } ctx.restore(); ctx.lineWidth = 1.1 / L; ctx.strokeStyle = ln; corps(); ctx.stroke();
+      ctx.fillStyle = C[2]; ctx.beginPath(); ctx.moveTo(0.13, -0.08); ctx.bezierCurveTo(0.1, 0.08, -0.1, 0.13, -0.36, 0.11); ctx.bezierCurveTo(-0.2, 0.03, -0.1, -0.08, 0.13, -0.08); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 0.022; ctx.beginPath(); ctx.moveTo(0.05, 0.0); ctx.lineTo(-0.06, 0.07); ctx.stroke();
+      /* tête */
+      function tete(){ ctx.beginPath(); ctx.arc(0.23, -0.16, 0.145, 0, 6.2832); } tete(); ctx.fillStyle = ty === 0 ? "#1d242d" : "#f6f5f0"; ctx.fill(); ctx.save(); ctx.clip();
+      if (ty === 0){ ctx.fillStyle = "#fbfbf8"; ctx.beginPath(); ctx.ellipse(0.22, -0.115, 0.09, 0.062, 0.15, 0, 6.2832); ctx.fill(); } else if (ty === 1){ ctx.fillStyle = "#1d242d"; ctx.beginPath(); ctx.moveTo(0.4, -0.17); ctx.lineTo(0.05, -0.13); ctx.lineTo(0.05, -0.35); ctx.lineTo(0.4, -0.35); ctx.fill(); ctx.fillRect(0.3, -0.07, 0.1, 0.08); } else { ctx.fillStyle = "#2f74c0"; ctx.beginPath(); ctx.ellipse(0.21, -0.29, 0.14, 0.075, 0.05, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "#20344d"; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(0.4, -0.155); ctx.lineTo(0.06, -0.15); ctx.moveTo(0.36, -0.03); ctx.quadraticCurveTo(0.22, 0.0, 0.1, -0.09); ctx.stroke(); }
+      ctx.restore(); ctx.lineWidth = 1.1 / L; ctx.strokeStyle = ln; tete(); ctx.stroke(); D.disc(ctx, 0.285, -0.175, 0.026, ty === 0 ? "#f4f4f4" : "#10161d"); if (ty === 0) D.disc(ctx, 0.287, -0.175, 0.017, "#10161d");
+      ctx.fillStyle = dk ? "#8f9db3" : "#3a4350"; ctx.beginPath(); ctx.moveTo(0.36, -0.185); ctx.lineTo(0.46, -0.145); ctx.lineTo(0.36, -0.12); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    function chenille(ctx, x, y, s, i, dk){ ctx.fillStyle = dk ? "#c8e86a" : "#7fa423"; for (var j = 4; j >= 0; j--) D.disc(ctx, x + (j - 2) * 3.1 * s, y - Math.abs(Math.sin(st.T * 1.6 + i + j * 0.8)) * 2 * s, 2.5 * s, j === 4 ? (dk ? "#e6a35a" : "#8a5a1e") : dk ? (j % 2 ? "#c8e86a" : "#a9cc4c") : (j % 2 ? "#8fb52e" : "#74981d")); }
+    var BR = [[3.4, -0.62, 5.2], [4.6, 0.62, 6.6], [6.2, -0.78, 8.8], [7.4, 0.8, 9.9], [9, -0.7, 12], [10.4, 0.72, 13], [12, -0.5, 15.4], [13, 0.48, 16.4], [14.4, -0.16, 18.2]];
+    function hw(h){ return h < 3.6 ? 0.42 : Math.max(0.3, Math.pow(Math.max(0, 1 - Math.pow((h - 11) / 9, 2)), 0.42)); }
+    function arbre(ctx, cx, A, Y, pm, yg, dk){ var i, a, x, y, R = pm * 1.55; var f = dk ? ["#1f4a3f", "#275a4a", "#2f6a56"] : ["#b9d9b0", "#c9e3bd", "#d8ecca"], br = dk ? "#7b6450" : "#8f7152", bs = dk ? "#5f4c3d" : "#745a40";
+      for (i = 0; i < 74; i++){ a = 4.4 + 14.4 * ((i * 0.618034) % 1); var rb = Math.min(A * 0.42, R * (0.8 + 0.5 * hz(i, 2))); x = cx + (2 * ((i * 0.754878 + 0.2) % 1) - 1) * Math.max(4, hw(a) * A * 1.02 - rb); y = Y(a); D.disc(ctx, x, y, rb, f[i * 3 / 74 | 0]); }
+      ctx.lineCap = "round"; BR.forEach(function(b){ var x1 = cx + b[1] * A, y0 = Y(b[0]), y1 = Y(b[2]), w = 11 * (1 - b[0] / 19); ctx.strokeStyle = br; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.quadraticCurveTo(cx + b[1] * A * 0.35, y0 - (y0 - y1) * 0.25, cx + b[1] * A * 0.62, y0 - (y0 - y1) * 0.62); ctx.stroke(); ctx.lineWidth = w * 0.5; ctx.beginPath(); ctx.moveTo(cx + b[1] * A * 0.6, y0 - (y0 - y1) * 0.6); ctx.lineTo(x1, y1); ctx.moveTo(cx + b[1] * A * 0.62, y0 - (y0 - y1) * 0.62); ctx.lineTo(cx + b[1] * A * 0.98, y0 - (y0 - y1) * 0.42); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(cx - pm * 1.35, yg + 3); ctx.quadraticCurveTo(cx - pm * 0.62, yg - pm * 0.7, cx - pm * 0.55, yg - pm * 3); ctx.lineTo(cx - pm * 0.12, Y(17)); ctx.lineTo(cx + pm * 0.1, Y(17)); ctx.lineTo(cx + pm * 0.55, yg - pm * 3); ctx.quadraticCurveTo(cx + pm * 0.62, yg - pm * 0.7, cx + pm * 1.35, yg + 3); ctx.closePath(); ctx.fillStyle = D.lin(ctx, cx - pm * 0.7, 0, cx + pm * 0.7, 0, dk ? [[0, "#8d745e"], [0.45, "#7b6450"], [1, "#564537"]] : [[0, "#a98a68"], [0.45, "#8f7152"], [1, "#6d5439"]]); ctx.fill();
+      ctx.strokeStyle = bs; ctx.lineWidth = 1; for (i = 0; i < 9; i++){ x = cx + (hz(i, 4) - 0.5) * pm * 0.7; y = yg - pm * (0.6 + i * 1.05); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 1, y - pm * 0.6); ctx.stroke(); }
+      var fe = dk ? ["#4f9a78", "#5fb08a"] : ["#7fb287", "#94c398"]; for (i = 0; i < 130; i++){ a = 4 + 15.3 * hz(i, 5); x = cx + (2 * hz(i, 6) - 1) * hw(a) * A * 0.98; y = Y(a); ctx.fillStyle = fe[i % 2]; ctx.beginPath(); ctx.ellipse(x, y, 4.6, 2.2, hz(i, 7) * 3.1 + 0.06 * Math.sin(st.T * 1.1 + i), 0, 6.2832); ctx.fill(); }
+      /* gui, mousse, champignon, chenilles */
+      x = cx + 0.66 * A; y = Y(9.4); for (i = 0; i < 26; i++){ a = i / 26 * 6.2832; ctx.strokeStyle = dk ? "#c9cf6a" : "#9aa23a"; ctx.lineWidth = 1.1; var rg = pm * (0.55 + 0.35 * hz(i, 11)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * rg, y + Math.sin(a) * rg); ctx.stroke(); ctx.fillStyle = dk ? "#d5dc7c" : "#b0b84a"; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * rg, y + Math.sin(a) * rg, 3.4, 1.6, a, 0, 6.2832); ctx.fill(); if (i % 5 === 0) D.disc(ctx, x + Math.cos(a) * rg * 0.55, y + Math.sin(a) * rg * 0.55, 1.7, "#fbfbf2"); }
+      for (i = 0; i < 30; i++) D.disc(ctx, cx - pm * 0.5 + hz(i, 12) * pm * 0.5, Y(3 + 2.1 * hz(i, 13)), 2 + 1.8 * hz(i, 14), dk ? "#5fae5a" : (i % 2 ? "#5f9b4a" : "#74ad58"));
+      [[-0.62, 1], [-0.5, 0.66]].forEach(function(q){ var s = pm * q[1], X = cx + q[0] * A; ctx.fillStyle = dk ? "#e9dcc4" : "#f1e6d0"; ctx.strokeStyle = dk ? "#b39c78" : "#a58c66"; ctx.lineWidth = 1; D.rr(ctx, X - s * 0.17, yg - s * 0.72, s * 0.34, s * 0.75, s * 0.12); ctx.fill(); ctx.stroke(); ctx.fillStyle = D.lin(ctx, 0, yg - s * 1.15, 0, yg - s * 0.6, [[0, "#b5713a"], [1, "#8a4f24"]]); ctx.beginPath(); ctx.ellipse(X, yg - s * 0.66, s * 0.52, s * 0.44, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, i, j, w0 = W - 20, y0 = 90, h0 = 506, yg = y0 + h0 - 54, yt = y0 + 46, pm = (yg - yt) / HM, Y = function(h){ return yg - h * pm; }, X0 = mob ? 38 : 46, X1 = mob ? W * 0.635 : W * 0.63, cx = (X0 + X1) / 2 + 2, A = (X1 - X0) / 2 - 2, PL = X1 + (mob ? 10 : 18), PR = W - 22, inter = st.mode === "i";
+      G.iy = function(y){ return (yg - y) / pm; }; G.pt = function(q){ return [cx + q[0] * A, Y(q[1])]; };
+      var NI = st.m.map(function(m){ return niche(m, st.s); }), cAB = commun(NI[0], NI[2]), cAN = commun(NI[0], NI[1]), cNB = commun(NI[1], NI[2]), vis = [1, st.tr, 1], tri = st.tr > 0.5, mx = tri ? Math.max(cAB, cAN, cNB) : cAB, qui = !tri || mx === cAB ? ["Charbonnière", "bleue"] : mx === cAN ? ["Charbonnière", "nonnette"] : ["Nonnette", "bleue"], niv = pc(mx) > 50 ? 2 : pc(mx) >= 25 ? 1 : 0;
+      /* ---- bandeau ---- */
+      if (inter){ var E = INT[st.sel]; D.head(ctx, W, [[E.a.charAt(0).toUpperCase() + E.a.slice(1) + " et " + E.b, D.INK]], [E.n + " : " + E.s[0] + " pour " + E.la + ", " + E.s[1] + " pour " + E.lb, E.n + " : " + E.s[0] + " / " + E.s[1]], null, 1, D.BLUE); }
+      else if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else D.head(ctx, W, tri ? [[qui[0] + " et " + qui[1] + " : ", D.INK], [pc(mx) + " %", [D.GREEN, D.OTX, D.RED][niv]]] : [["Chevauchement : ", D.INK], [pc(mx) + " %", [D.GREEN, D.OTX, D.RED][niv]]], [["compétition faible : elles peuvent coexister", "faible : elles peuvent coexister"], ["compétition modérée : une partie des proies est disputée", "compétition modérée"], ["forte compétition : l'une des deux risque l'exclusion", "l'une des deux risque l'exclusion"]][niv], null, 1);
+      /* ---- décor : ciel, sol, échelle ---- */
+      D.card(ctx, 10, y0, w0, h0);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, y0 + 1, w0 - 2, h0 - 2, 11); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, yg, 0, y0 + h0, dk ? [[0, "#4a4138"], [1, "#2c2a2c"]] : [[0, "#e2d4b7"], [1, "#efe6d3"]]); ctx.fillRect(10, yg, w0, 60); ctx.fillStyle = dk ? "#41735f" : "#8dbb9f"; ctx.fillRect(10, yg - 3, w0, 6); ctx.restore();
+        for (i = 5; i <= 20; i += 5) D.line(ctx, [[X0 - 4, Y(i)], [PR, Y(i)]], dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)", 1); });
+      for (i = 0; i <= 20; i += 5) D.T(ctx, String(i), X0 - 8, Y(i) - (i ? 0 : 7), {s: 12.4, w: 700, c: D.MUT, a: "right"});
+      D.raw(ctx, function(){ arbre(ctx, cx, A, Y, pm, yg, dk); });
+      D.T(ctx, "hauteur (m)", 20, y0 + 19, {s: 13.5, w: 800, a: "left"});
+      if (!inter){
+        D.fit(ctx, ["temps passé à chaque hauteur", "temps passé"], PR, y0 + 19, W - PL + 40, {s: 13.5, w: 800, a: "right"});
+        /* zone disputée : bande rouge dans l'arbre et entre les courbes */
+        var pk = Math.max(NI[0].x, NI[2].x, st.tr > 0 ? NI[1].x : 0), pw = (PR - PL - 26) * st.cb, disp = function(q){ var a = Math.min(NI[0].f[q], NI[2].f[q]); return st.tr > 0 ? Math.max(a, st.tr * Math.min(NI[1].f[q], Math.max(NI[0].f[q], NI[2].f[q]))) : a; };
+        if (st.z > 0) D.raw(ctx, function(){ var gr = ctx.createLinearGradient(0, Y(20), 0, yg); for (i = 0; i <= 50; i++) gr.addColorStop(i / 50, (dk ? "rgba(255,110,100," : "rgba(200,55,45,") + (0.36 * D.clamp(disp(NG - i * 8) / pk, 0, 1) * st.z).toFixed(3) + ")"); ctx.fillStyle = gr; ctx.fillRect(X0, Y(20), PL - X0, yg - Y(20)); });
+        /* courbes de niche, sur la même échelle de hauteur */
+        D.raw(ctx, function(){ D.line(ctx, [[PL, Y(20) - 4], [PL, yg]], dk ? "#8a97aa" : "#5f6b7a", 1.4); });
+        [0, 2, 1].forEach(function(q){ if (vis[q] <= 0 || st.cb < 0.02) return; var P = [], cn = D.nt(ctx, OIS[q].col); for (i = 0; i <= NG; i += 4) P.push([PL + NI[q].f[i] / pk * pw * (q === 1 ? vis[1] : 1), Y(i * DH)]); D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(PL, yg); P.forEach(function(z){ ctx.lineTo(z[0], z[1]); }); ctx.lineTo(PL, Y(20)); ctx.closePath(); ctx.fillStyle = D.rgba(cn, 0.14); ctx.fill(); D.line(ctx, P, cn, q === 0 ? 4 : 2.8); }); });
+        if (st.z > 0) D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(PL, yg); for (i = 0; i <= NG; i += 4) ctx.lineTo(PL + disp(i) / pk * pw, Y(i * DH)); ctx.lineTo(PL, Y(20)); ctx.closePath(); ctx.fillStyle = (dk ? "rgba(255,110,100," : "rgba(200,55,45,") + 0.42 * st.z + ")"; ctx.fill(); });
+        /* observations, puis l'oiseau qui passe d'un point à l'autre */
+        D.raw(ctx, function(){ [[-0.55, 4.9], [0.5, 6.5], [-0.62, 8.0], [0.36, 8.6], [-0.4, 10.5], [0.52, 12.1], [-0.3, 13.6], [0.34, 15.2], [-0.16, 16.9]].forEach(function(z, i){ var a = G.pt(z); chenille(ctx, a[0], a[1], mob ? 0.95 : 1.25, i, dk); }); });
+        G.ois = []; var LB = mob ? 42 : 56;
+        [0, 1, 2].forEach(function(q){ if (vis[q] <= 0) return; var n = q === 1 ? NO * D.u(vis[1], 0.3, 1) : NO * st.obs, pos = function(z){ var o = ((z * 7) % NO + NO) % NO, hh = inv(NI[q].F, (o + 0.5) / NO); return [cx + (2 * hz(o, 20 + q) - 1) * hw(hh) * A * 0.86, Y(Math.max(0.12, hh))]; }; ctx.save();
+          for (i = 0; i < n; i++){ var p = pos(i); ctx.globalAlpha = D.clamp(n - i, 0, 1); D.raw(ctx, function(){ D.disc(ctx, p[0], p[1], mob ? 3.6 : 4.4, dk ? "#0f1a2c" : "#ffffff"); D.disc(ctx, p[0], p[1], mob ? 2.5 : 3.2, D.nt(ctx, OIS[q].col)); }); } ctx.restore();
+          var cyc = st.T / 2.1 + q * 0.37 + 100, z = Math.floor(cyc), u = D.ease(D.u(cyc - z, 0.7, 1)), a = pos(z), b = pos(z + 1), d1 = b[0] >= a[0] ? 1 : -1, d0 = a[0] >= pos(z - 1)[0] ? 1 : -1; if (st.drag === q){ a = b = [cx + (q - 1) * A * 0.5, Y(st.m[q])]; u = 0; }
+          var bx = D.lerp(a[0], b[0], u), by = D.lerp(a[1], b[1], u) - 26 * Math.sin(u * Math.PI); G.ois[q] = [bx, by - LB * 0.3]; D.raw(ctx, function(){ mesange(ctx, bx, by, LB * OIS[q].L, u > 0 ? d1 : d0, q, dk, q === 1 ? D.u(vis[1], 0, 0.4) : 1); }); });
+        /* poignées au sommet des courbes */
+        G.poi = []; if (st.cb >= 1) [0, 2, 1].forEach(function(q){ if (vis[q] < 1) return; var x = PL + NI[q].x / pk * pw, y = Y(st.m[q]); G.poi.forEach(function(z){ if (z && Math.hypot(z[0] - x, z[1] - y) < 23) x = z[0] - 24; }); G.poi[q] = [x, y]; if (!on && st.drag !== q) D.appel(ctx, x, y, 11, OIS[q].col, st.T); D.raw(ctx, function(){ var cn = D.nt(ctx, OIS[q].col), cw = dk ? "#10202f" : "#fff"; D.disc(ctx, x, y, 11, cn); D.line(ctx, [[x, y - 6], [x, y + 6]], cw, 1.8); D.line(ctx, [[x - 3.2, y - 3], [x, y - 6.3], [x + 3.2, y - 3]], cw, 1.8); D.line(ctx, [[x - 3.2, y + 3], [x, y + 6.3], [x + 3.2, y + 3]], cw, 1.8); }); });
+        /* chevauchement chiffré, dans le panneau */
+        if (st.z > 0){ var hid = on && (t < 4.1 || t > 6.9 && t < 9.6 || t > 16 && t < 18.4 || t > 21.8 && t < 23.9); var w1 = D.tw(ctx, mob ? "commun" : "zone commune", 12.8, 800) + 6, hb = 21 / pm, best = null, i1 = tri && mx !== cAB ? (mx === cAN ? 0 : 1) : 0, i2 = tri && mx === cAN ? 1 : 2, mi = (st.m[i1] + st.m[i2]) / 2;
+          for (i = 1.4; i <= 18.8; i += 0.3){ var e = 0; for (j = Math.max(0, Math.floor((i - hb) / DH)); j <= Math.min(NG, (i + hb) / DH); j += 6) [0, 1, 2].forEach(function(q){ if (vis[q] > 0) e = Math.max(e, NI[q].f[j] / pk * pw); }); [0, 1, 2].forEach(function(q){ if (vis[q] > 0 && Math.abs(st.m[q] - i) < hb + 0.6) e = Math.max(e, NI[q].x / pk * pw + 13); }); var co = Math.max(0, PL + e + w1 - PR + 2) * 100 + Math.abs(i - mi); if (!best || co < best[1]) best = [i, co]; }
+          ctx.save(); ctx.globalAlpha = st.z; var by1 = Y(best[0]); D.T(ctx, mob ? "commun" : "zone commune", PR, by1 - 13, {s: 12.8, w: 800, c: D.RED, halo: true, a: "right"}); D.T(ctx, hid ? "?" : pc(mx) + " %", PR, by1 + 8, {s: 21, w: 800, c: D.RED, halo: true, a: "right"}); ctx.restore(); }
+        /* légende dans le sol */
+        var noms = tri ? [0, 1, 2] : [0, 2], sz = mob ? 13 : 14.5, lb = mob ? 23 : 29, tw = 0; noms.forEach(function(q){ tw += lb + 5 + D.tw(ctx, OIS[q].nom, sz, 800); }); var gp = Math.min(34, (w0 - 24 - tw) / Math.max(1, noms.length - 1)), xx = W / 2 - (tw + gp * (noms.length - 1)) / 2; noms.forEach(function(q){ D.raw(ctx, function(){ mesange(ctx, xx + lb * 0.5, yg + 41, lb, 1, q, dk, 1); }); xx += lb + 5; xx += D.T(ctx, OIS[q].nom, xx, yg + 31, {s: sz, w: 800, c: OIS[q].tx, a: "left"}) + gp; });
       } else {
-        var q = EX[ex % EX.length];
-        var words = q[0].split(" "), line = "", ly = 40, maxc = Math.floor((c.W - 20) / 6.6); c.clear();
-        words.forEach(function(w){ if ((line + " " + w).length > maxc){ S.draw.text(c, line, c.W / 2, ly, {size: 13}); ly += 19; line = w; } else line = line ? line + " " + w : w; }); S.draw.text(c, line, c.W / 2, ly, {size: 13});
-        var Ax = c.W * 0.25, Bx = c.W * 0.75, cy = 190, sg = function(v){ return v === "-" ? "−" : v; }, cc = function(v){ return v === "+" ? P.green : v === "-" ? P.red : P.grey; };
-        [[Ax, "A"], [Bx, "B"]].forEach(function(q){ ctx.fillStyle = "#e8eef7"; ctx.strokeStyle = P.acc; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(q[0], cy, 34, 0, 6.2832); ctx.fill(); ctx.stroke(); S.draw.text(c, q[1], q[0], cy, {size: 22, color: P.acc}); });
-        S.draw.arrow(c, Ax + 36, cy - 14, Bx - 38, cy - 14, cc(eb.value), 3); S.draw.text(c, "effet de A sur B : " + sg(eb.value), c.W / 2, cy - 34, {size: 13, color: cc(eb.value)});
-        S.draw.arrow(c, Bx - 36, cy + 14, Ax + 38, cy + 14, cc(ea.value), 3); S.draw.text(c, "effet de B sur A : " + sg(ea.value), c.W / 2, cy + 36, {size: 13, color: cc(ea.value)});
-        S.draw.text(c, "+ : avantagé · 0 : sans effet · − : désavantagé", c.W / 2, 300, {size: 12, color: P.grey});
-        ro.set(0, "—"); ro.set(1, nm(ea.value, eb.value));
-        note.set(msg || "Choisis l'effet de B sur A et de A sur B, puis valide. Interaction choisie : <b>" + nm(ea.value, eb.value) + "</b>.", msg ? (okm ? "ok" : "warn") : "");
+        /* ---- mode interactions ---- */
+        var a0 = G.pt(INT[0].p[0]), b0 = G.pt(INT[0].p[1]), cc = G.pt(INT[1].p[1]), lbb = mob ? 40 : 54, Q = INT[st.sel], p1 = G.pt(Q.p[0]), p2 = G.pt(Q.p[1]), sc = function(s){ return s === "+" ? D.GREEN : s === "−" ? D.RED : D.MUT; };
+        D.raw(ctx, function(){ if (st.sel === 3){ ctx.strokeStyle = dk ? "#f0dfb8" : "#ffffff"; for (i = 0; i < 11; i++){ var hx = G.pt([-0.62, 0])[0] - 12 + i * (cx - G.pt([-0.62, 0])[0] + 26) / 10; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(G.pt([-0.58, 0])[0], yg + 2); ctx.bezierCurveTo(hx, yg + 8, hx - 10, yg + 12 + 8 * hz(i, 40), hx, yg + 17 + 14 * hz(i, 41)); ctx.stroke(); } }
+          mesange(ctx, a0[0], a0[1] + lbb * 0.3, lbb * 0.95, -1, 2, dk, 1); mesange(ctx, b0[0], b0[1] + lbb * 0.3, lbb * 1.1, 1, 0, dk, 1); chenille(ctx, cc[0], cc[1], mob ? 1.4 : 1.9, 0, dk); });
+        /* lien, anneaux, signes */
+        var rr = [st.sel === 1 || st.sel === 0 || st.sel === 2 ? lbb * 0.62 : lbb * 0.5, st.sel === 0 ? lbb * 0.66 : st.sel === 1 ? 20 : lbb * 0.42], an = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]), dd = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+        [[p1, Q.s[0], 0], [p2, Q.s[1], 1]].forEach(function(z){ var cl = sc(z[1]), r = rr[z[2]]; ctx.strokeStyle = cl; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(z[0][0], z[0][1], r, 0, 6.2832); ctx.stroke(); D.appel(ctx, z[0][0], z[0][1], r + 1, cl, st.T); });
+        if (dd > rr[0] + rr[1] + 12) D.line(ctx, [[p1[0] + Math.cos(an) * (rr[0] + 2), p1[1] + Math.sin(an) * (rr[0] + 2)], [p2[0] - Math.cos(an) * (rr[1] + 2), p2[1] - Math.sin(an) * (rr[1] + 2)]], D.INK, 2, [5, 4]);
+        [[p1, Q.s[0], 0, Q.a], [p2, Q.s[1], 1, Q.b]].forEach(function(z){ var cl = sc(z[1]), r = rr[z[2]], sx = z[2] === 0 && p1[0] >= p2[0] || z[2] === 1 && p2[0] > p1[0] ? 1 : -1, bx = z[0][0] + sx * r * 0.74, by = z[0][1] - r * 0.74; D.raw(ctx, function(){ var cn = D.nt(ctx, cl); D.disc(ctx, bx, by, 12.5, dk ? "#16243a" : "#ffffff"); D.disc(ctx, bx, by, 11, cn); D.T(ctx, z[1], bx, by, {s: 18, w: 800, c: dk ? "#10202f" : "#ffffff"}); }); });
+        /* liste des cinq interactions */
+        G.lig = []; var hl = (yg - 12 - (y0 + 38)) / 5; D.T(ctx, "clique :", PL + 2, y0 + 20, {s: 13.5, w: 800, a: "left", c: D.MUT});
+        INT.forEach(function(e, q){ var y = y0 + 34 + q * hl, s0 = q === st.sel, R = [PL - 4, y, W - 16, y + hl - 8]; G.lig.push(R); D.raw(ctx, function(){ D.rr(ctx, R[0], R[1], R[2] - R[0], R[3] - R[1], 10); ctx.fillStyle = s0 ? (dk ? "#24406b" : "#e4eefa") : dk ? "#1b2b45" : "#f6f8fb"; ctx.fill(); ctx.strokeStyle = s0 ? (dk ? "#6aa8ff" : D.BLUE) : dk ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.14)"; ctx.lineWidth = s0 ? 2 : 1; ctx.stroke(); });
+          var xm = (R[0] + R[2]) / 2, ym = (R[1] + R[3]) / 2; D.fit(ctx, e.n, xm, ym - 12, R[2] - R[0] - 8, {s: 14.5, w: 800, c: s0 ? D.BLUE : D.INK}); [0, 1].forEach(function(z){ D.raw(ctx, function(){ D.disc(ctx, xm + (z ? 14 : -14), ym + 11, 10, D.nt(ctx, sc(e.s[z]))); D.T(ctx, e.s[z], xm + (z ? 14 : -14), ym + 11, {s: 16, w: 800, c: dk ? "#10202f" : "#ffffff"}); }); }); });
+        D.fit(ctx, st.sel === 3 ? ["filaments du champignon, reliés aux racines", "champignon relié aux racines"] : ["+ : avantagé · − : désavantagé · 0 : sans effet", "+ avantagé · − désavantagé · 0 neutre"], st.sel === 3 ? W - 24 : W / 2, yg + (st.sel === 3 ? 42 : 30), w0 - 30, {s: 13, w: 700, c: D.INK, a: st.sel === 3 ? "right" : "center"});
       }
-    });
+      V.end();
+      /* ---- cases et note ---- */
+      var LL = inter ? ["Effet sur " + INT[st.sel].la, "Effet sur " + INT[st.sel].lb, "Interaction", "Signes"] : L0; for (i = 0; i < 4; i++) if (rl[i].textContent !== LL[i]) rl[i].textContent = LL[i];
+      if (inter){ var I = INT[st.sel], ef = {"+": "+ (avantagé)", "−": "− (désavantagé)", "0": "0 (sans effet)"}; ro.set(0, ef[I.s[0]]); ro.set(1, ef[I.s[1]]); ro.set(2, I.n); ro.set(3, "(" + I.s[0] + " ; " + I.s[1] + ")"); nt(I.t + " Autres cas : amensalisme (0 −), neutralisme (0 0)."); return; }
+      var cach = on && (t < 4.1 || t > 6.9 && t < 9.6), c3 = on && t < 18.4, mv = on && t > 21.8 && t < 23.9; ro.set(0, cach ? "?" : pc(cAB) + " %"); ro.set(1, !tri && !on || on && t < 16 ? "—" : c3 || mv ? "?" : pc(cAN) + " %"); ro.set(2, !tri && !on || on && t < 16 ? "—" : c3 || mv ? "?" : pc(cNB) + " %"); ro.set(3, cach || mv || on && t > 16 && t < 18.4 ? "?" : ["faible", "modérée", "forte"][niv]);
+      var fin = " Hauteurs d'exemple. Chevauchement : aire commune des deux courbes.";
+      if (on && t < 4.1) nt("Chaque point est une observation : la hauteur où la mésange cherchait sa nourriture. Les courbes résument ces observations.");
+      else if (cach || mv || on && t > 16 && t < 18.4) nt("Les courbes glissent : regarde la zone rouge, où deux mésanges cherchent les mêmes proies à la même hauteur.");
+      else nt([(tri ? "Aucune paire ne dépasse 24 % : " : "Peu de zone commune : ") + "chaque mésange exploite surtout son étage. Même habitat (l'arbre), niches différentes : elles se partagent la ressource.", qui[0] + " et " + qui[1] + " se disputent une partie des chenilles. Écarte leurs niches, ou rends-les plus étroites, pour réduire la compétition.", qui[0] + " et " + qui[1] + " cherchent les mêmes proies aux mêmes hauteurs. Si la nourriture est limitée, la moins efficace peut disparaître : c'est l'exclusion compétitive."][niv] + fin, ["ok", "", "warn"][niv]);
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 b6-c09-niches> */
 })();

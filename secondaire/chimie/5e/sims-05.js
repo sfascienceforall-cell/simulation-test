@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 5 · Chaleur, température et effet thermique */
 /* LABC : aides de dessin du style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
 window.LABC = window.LABC || (function(){
@@ -241,49 +372,166 @@ SFA.sim({
   }
 });
 
+/* <v8 c5-c05-diagramme> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : les molécules se cassent et se recombinent (3D qu'on tourne) pendant qu'une bille monte puis descend la colline d'énergie ; le milieu se réchauffe ou se refroidit */
+var EL = {H:["#f1f4f8", 0.27, "#13233a"], C:["#3c4652", 0.40, "#ffffff"], O:["#d63a2f", 0.385, "#ffffff"], N:["#2f5fd0", 0.39, "#ffffff"], Ca:["#5f9e63", 0.66, "#ffffff"], A:["#7a4fc9", 0.44, "#ffffff"], B:["#e08a1e", 0.44, "#ffffff"]};
+/* un atome : [élément, position avant (Å), position après (Å)] ; une liaison : [i, j, ordre] ; ax = molécules vues le long de leur axe commun */
+function tour(r, x, a){ a *= Math.PI / 180; return [x, -r * Math.cos(a), r * Math.sin(a)]; }
+function eau(o, d1, d2){ return [[o[0] + d1[0], o[1] + d1[1], o[2] + d1[2]], [o[0] + d2[0], o[1] + d2[1], o[2] + d2[2]]]; }
+var RX = {
+  nh3:{nom:"N₂ + 3 H₂ → 2 NH₃", r:"N₂ + 3 H₂", p:"2 NH₃", d:-92, e:230, l:"N–H", an:20, at:[["N", [-0.55, 0, 0], [-1.7, 0, 0]], ["N", [0.55, 0, 0], [1.7, 0, 0]]].concat([12, 132, 252].reduce(function(L, a){ L.push(["H", tour(1.55, -0.37, a), tour(0.94, -1.32, a)], ["H", tour(1.55, 0.37, a), tour(0.94, 1.32, a)]); return L; }, [])), a:[[0, 1, 3], [2, 3, 1], [4, 5, 1], [6, 7, 1]], b:[[0, 2, 1], [0, 4, 1], [0, 6, 1], [1, 3, 1], [1, 5, 1], [1, 7, 1]]},
+  ch4:{nom:"CH₄ + 2 O₂ → CO₂ + 2 H₂O", r:"CH₄ + 2 O₂", p:"CO₂ + 2 H₂O", d:-890, e:150, l:"C=O et O–H", an:14, at:[["C", [0, 0, 0], [0, 0, 0]], ["O", [-2.3, 0, 0], [-1.16, 0, 0]], ["O", [-3.5, 0, 0], [-3.45, 0, 0]], ["O", [2.3, 0, 0], [1.16, 0, 0]], ["O", [3.5, 0, 0], [3.45, 0, 0]], ["H", [-0.63, -0.89, 0], [-2.86, -0.76, 0]], ["H", [-0.63, 0.89, 0], [-2.86, 0.76, 0]], ["H", [0.63, 0, -0.89], [2.86, 0, -0.76]], ["H", [0.63, 0, 0.89], [2.86, 0, 0.76]]], a:[[0, 5, 1], [0, 6, 1], [0, 7, 1], [0, 8, 1], [1, 2, 2], [3, 4, 2]], b:[[0, 1, 2], [0, 3, 2], [2, 5, 1], [2, 6, 1], [4, 7, 1], [4, 8, 1]]},
+  neu:{nom:"H₃O⁺ + HO⁻ → 2 H₂O", r:"H₃O⁺ + HO⁻", p:"2 H₂O", d:-57, e:30, l:"O–H", an:0, at:[["O", [-1.75, 0, 0], [-1.6, 0, 0]], ["H", [-2.1, 0.46, -0.79], [-1.98, 0.46, -0.77]], ["H", [-2.1, 0.46, 0.79], [-1.98, 0.46, 0.77]], ["H", [-0.78, 0, 0], [0.64, 0, 0]], ["O", [1.75, 0, 0], [1.6, 0, 0]], ["H", [1.99, -0.93, 0], [1.84, -0.93, 0]]], a:[[0, 1, 1], [0, 2, 1], [0, 3, 1], [4, 5, 1]], b:[[0, 1, 1], [0, 2, 1], [4, 3, 1], [4, 5, 1]]},
+  no:{nom:"N₂ + O₂ → 2 NO", r:"N₂ + O₂", p:"2 NO", d:180, e:320, l:"N=O", an:0, at:[["N", [-0.55, -1.25, 0], [-1.75, -0.58, 0]], ["N", [0.55, -1.25, 0], [1.75, -0.58, 0]], ["O", [-0.605, 1.25, 0], [-1.75, 0.58, 0]], ["O", [0.605, 1.25, 0], [1.75, 0.58, 0]]], a:[[0, 1, 3], [2, 3, 2]], b:[[0, 2, 2], [1, 3, 2]]},
+  caco3:{nom:"CaCO₃ → CaO + CO₂", r:"CaCO₃", p:"CaO + CO₂", d:178, e:400, l:"C=O", an:0, at:[["Ca", [-2.1, 0, 0], [-2.7, 0, 0]], ["O", [-0.25, 0, 0], [-0.85, 0, 0]], ["C", [1.03, 0, 0], [2.1, 0, 0]], ["O", [1.67, -1.11, 0], [2.1, -1.16, 0]], ["O", [1.67, 1.11, 0], [2.1, 1.16, 0]]], a:[[2, 1, 1.5], [2, 3, 1.5], [2, 4, 1.5]], b:[[2, 3, 2], [2, 4, 2]]},
+  nh4:{nom:"Dissolution de NH₄NO₃ dans l'eau", r:"NH₄NO₃(s)", p:"NH₄⁺ + NO₃⁻", d:26, e:40, l:"", an:0, ion:1, at:[["N", [-1.5, 0, 0], [-2.5, 0, 0]]].concat([[0.58, 0.58, 0.58], [-0.58, -0.58, 0.58], [0.58, -0.58, -0.58], [-0.58, 0.58, -0.58]].map(function(q){ return ["H", [q[0] - 1.5, q[1], q[2]], [q[0] - 2.5, q[1], q[2]]]; }), [["N", [1.45, 0, 0], [2.5, 0, 0]], ["O", [0.21, 0, 0], [1.26, 0, 0]], ["O", [2.07, -1.07, 0], [3.12, -1.07, 0]], ["O", [2.07, 1.07, 0], [3.12, 1.07, 0]]],
+      /* deux molécules d'eau viennent s'intercaler */
+      [["O", [-0.5, -2.3, 0], [-0.55, -0.9, 0]], ["H", [-0.9, -3.17, 0], [0.33, -1.25, 0]], ["H", [0.45, -2.45, 0], [-1.1, -1.68, 0]], ["O", [-0.5, 2.3, 0], [-0.55, 0.9, 0]], ["H", [-0.9, 3.17, 0], [0.33, 1.25, 0]], ["H", [0.45, 2.45, 0], [-1.1, 1.68, 0]]]), a:[[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1], [5, 6, 1.5], [5, 7, 1.5], [5, 8, 1.5], [9, 10, 1], [9, 11, 1], [12, 13, 1], [12, 14, 1]]},
+  man:{nom:"Réglage manuel : A₂ + B₂ → 2 AB", r:"A₂ + B₂", p:"2 AB", d:-120, e:150, l:"A–B", an:0, at:[["A", [-0.65, -1.3, 0], [-1.8, -0.66, 0]], ["A", [0.65, -1.3, 0], [1.8, -0.66, 0]], ["B", [-0.65, 1.3, 0], [-1.8, 0.66, 0]], ["B", [0.65, 1.3, 0], [1.8, 0.66, 0]]], a:[[0, 1, 1], [2, 3, 1]], b:[[0, 2, 1], [1, 3, 1]]}
+};
+RX.nh4.b = RX.nh4.a;
+/* abscisses du diagramme : palier, sommet, palier */
+var XA = 0.15, XS = 0.40, XB = 0.66, X0 = 0.06, X1 = 0.80;
+function Ener(x, d, e){ return x < XS ? e * D.ease((x - XA) / (XS - XA)) : d + (e - d) * (1 - D.ease((x - XS) / (XB - XS))); }
+function coord(x){ return x < XS ? 0.5 * D.u(x, XA, XS) : 0.5 + 0.5 * D.u(x, XS, XB); }
 SFA.sim({
   id: "c5-c05-diagramme", ch: "c05", tag: "Graphe",
   titre: "Diagramme énergétique : exothermique ou endothermique ?",
-  resume: "Niveaux des réactifs et des produits, barrière d'activation, signe de ΔH.",
-  but: "Choisis une réaction (ou règle ΔH à la main). Observe si les produits sont plus bas ou plus haut que les réactifs, lis Eₐ directe et inverse, et dis si le milieu se réchauffe ou se refroidit.",
-  aRetenir: "ΔH = H(produits) − H(réactifs). ΔH < 0 : exothermique, la réaction libère de l'énergie vers le milieu (il se réchauffe). ΔH > 0 : endothermique, elle en absorbe (il se refroidit). Eₐ(inverse) = Eₐ(directe) − ΔH.",
-  piege: "Casser des liaisons COÛTE de l'énergie, en former en libère : le signe de ΔH est le bilan des deux. Et exothermique ne veut pas dire « rapide » : c'est Eₐ qui décide de la vitesse. Les Eₐ des exemples sont purement illustratives, seules les valeurs de ΔH sont des valeurs de tables (arrondies).",
+  resume: "Les molécules se cassent et se recombinent pendant que l'énergie monte puis redescend une colline : énergie d'activation Eₐ, signe de ΔH, milieu qui se réchauffe ou se refroidit.",
+  but: "Attrape la bille et fais-la passer la colline : les liaisons se rompent, puis d'autres se forment. Choisis une réaction, ou tire les deux poignées pour régler toi-même le sommet et l'arrivée. Tourne les molécules à la souris ou au doigt.",
+  aRetenir: "ΔH = H(produits) − H(réactifs) : c'est l'énergie molaire de réaction mesurée à pression constante. ΔH < 0 : réaction exothermique, elle libère de l'énergie et le milieu se réchauffe. ΔH > 0 : réaction endothermique, elle en absorbe et le milieu se refroidit. Pour la réaction inverse, Eₐ(inverse) = Eₐ(directe) − ΔH.",
+  piege: "Rompre une liaison COÛTE de l'énergie, en former une en LIBÈRE : le signe de ΔH est le bilan des deux. Exothermique ne veut pas dire « rapide » : c'est Eₐ qui freine le départ. Les ΔH affichés sont des valeurs de tables arrondies ; les Eₐ et le chemin en une seule étape sont des exemples simplifiés.",
   build: function(k, S){
-    var pal = S.draw.palette;
-    var P = {
-      man: ["Réglage manuel", null, null],
-      ch4: ["Combustion du méthane (par mol de CH₄)", -890, 150], neu: ["Neutralisation H⁺ + OH⁻ → H₂O", -57, 30],
-      nh3: ["N₂ + 3 H₂ → 2 NH₃", -92, 230], nh4: ["Dissolution de NH₄NO₃ dans l'eau", 26, 40], caco3: ["CaCO₃ → CaO + CO₂", 178, 400]
-    };
-    var c = k.canvas(300);
-    var pre = k.select("Réaction", Object.keys(P).map(function(x){ return [x, P[x][0]]; }), "nh3", function(v){ if (P[v][1] !== null){ dH.set(P[v][1]); Ea.set(P[v][2]); } });
-    var dH = k.slider("ΔH", -900, 900, 1, -92, "kJ/mol");
-    var Ea = k.slider("Énergie d'activation Eₐ (directe)", 10, 900, 10, 230, "kJ/mol");
-    var ro = k.readouts(["ΔH", "Nature", "Eₐ directe", "Eₐ inverse", "Le milieu…"]);
-    var nt = k.note("", "");
-    k.draw(function(){
-      var d = dH.value, e = Math.max(Ea.value, Math.max(0, d) + 10), adj = e !== Ea.value; c.clear();
-      var lo = Math.min(0, d) - 60, hi = Math.max(e, d) + 80;
-      var ax = S.draw.axes(c, {x0: 0, x1: 1, y0: lo, y1: hi, yl: "H (kJ/mol)", stepX: 5, l: 62, b: 30, hideZero: true});
-      var sm = function(x){ return x * x * (3 - 2 * x); };
-      var A = 0, f;
-      var peak = function(a){ var mxv = -1e9; for (var i = 0; i <= 100; i++){ var x = i / 100, v = d * sm(x) + a * 4 * x * (1 - x); if (v > mxv) mxv = v; } return mxv; };
-      var lo2 = 0, hi2 = 20 * (e + Math.abs(d) + 10); for (var it = 0; it < 60; it++){ var mid = (lo2 + hi2) / 2; if (peak(mid) < e) lo2 = mid; else hi2 = mid; } A = (lo2 + hi2) / 2;
-      f = function(x){ return d * sm(x) + A * 4 * x * (1 - x); };
-      S.draw.fn(c, ax, f, pal.acc, 3);
-      var xr = 0.12, xp = 0.88;
-      S.draw.line(c, ax.X(0), ax.Y(0), ax.X(0.3), ax.Y(0), pal.green, 2, [4, 3]); S.draw.text(c, "réactifs", ax.X(0.05), ax.Y(0) - 12, {size: 12, color: pal.green, align: "left"});
-      S.draw.line(c, ax.X(0.7), ax.Y(d), ax.X(1), ax.Y(d), pal.red, 2, [4, 3]); S.draw.text(c, "produits", ax.X(0.95), ax.Y(d) + (d >= 0 ? -12 : 14), {size: 12, color: pal.red, align: "right"});
-      var xe = 0.5; for (var i = 0; i <= 100; i++){ if (f(i / 100) > f(xe)) xe = i / 100; }
-      S.draw.arrow(c, ax.X(0.15), ax.Y(0), ax.X(0.15), ax.Y(e), pal.violet, 2.4); S.draw.text(c, "Eₐ", ax.X(0.15) + 6, ax.Y(e / 2), {size: 13, color: pal.violet, align: "left"});
-      S.draw.arrow(c, ax.X(0.86), ax.Y(0), ax.X(0.86), ax.Y(d), d < 0 ? pal.red : pal.acc, 2.8); S.draw.text(c, "ΔH", ax.X(0.86) - 6, ax.Y(d / 2), {size: 13, color: d < 0 ? pal.red : pal.acc, align: "right"});
-      var eInv = e - d;
-      ro.set(0, (d > 0 ? "+" : "") + S.fmt(d, 0) + " kJ/mol"); ro.set(1, d < 0 ? "exothermique" : d > 0 ? "endothermique" : "athermique"); ro.set(2, S.fmt(e, 0) + " kJ/mol"); ro.set(3, S.fmt(eInv, 0) + " kJ/mol");
-      ro.set(4, d < 0 ? "se réchauffe" : d > 0 ? "se refroidit" : "ne change pas");
-      nt.set(adj ? "Eₐ a été relevée : elle ne peut pas être inférieure à ΔH (le sommet doit dominer les produits)." : d < 0 ? "Les produits sont plus bas : de l'énergie " + S.fmt(-d, 0) + " kJ/mol est libérée vers le milieu." : d > 0 ? "Les produits sont plus haut : le milieu doit fournir " + S.fmt(d, 0) + " kJ/mol." : "ΔH = 0 : pas d'échange net de chaleur.", adj ? "warn" : "");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 29;
+    var st = {x:X0, run:0, T:0, yaw:0.12, tilt:0.24, vy:0, drag:null, px:0, py:0, lib:1, sc:0};
+    var KEYS = ["nh3", "ch4", "neu", "no", "caco3", "nh4", "man"];
+    var pre = k.select("Réaction", KEYS.map(function(x){ return [x, RX[x].nom]; }), "nh3", function(v){ stop(); charge(v); lance(); });
+    var dH = k.slider("Énergie de réaction ΔH", -900, 900, 1, -92, "kJ/mol", function(){ stop(); pre.set("man"); borne(1); st.x = X1; });
+    var Ea = k.slider("Énergie d'activation Eₐ", 10, 1000, 1, 230, "kJ/mol", function(){ stop(); pre.set("man"); borne(0); st.x = X1; });
+    var inv = k.toggle("Montrer Eₐ de la réaction inverse", false, function(){ var r = st.run || demo.on; stop(); st.run = r ? 1 : 0; });
+    k.button("Lancer la réaction", function(){ stop(); lance(); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["ΔH", "Nature de la réaction", "Eₐ directe", "Eₐ inverse", "Le milieu"]), nt = D.note(k);
+    function stop(){ if (demo.on && demo.t > 0) st.lib = 1; demo.stop(); st.lib = 1; st.run = 0; }
+    function lance(){ st.x = X0; st.run = 1; }
+    function charge(v){ dH.set(RX[v].d); Ea.set(RX[v].e); }
+    /* le sommet reste au-dessus des deux paliers : on déplace l'autre curseur s'il le faut */
+    function borne(w){ var m = Math.max(0, dH.value) + 10; if (Ea.value < m){ if (w) Ea.set(m); else dH.set(Ea.value - 10); } }
+    function start(){ pre.set("nh3"); charge("nh3"); inv.set(false); drive(0); }
+    /* ---- démo : tout se déduit de t ---- */
+    function drive(t){ var b = t >= 14.6, u = b ? t - 14.6 : t, v = b ? "no" : "nh3"; if (pre.value !== v || dH.value !== RX[v].d || Ea.value !== RX[v].e){ pre.set(v); charge(v); }
+      st.x = u < 1.2 ? D.lerp(X0, XA, D.ease(u / 1.2)) : u < 5 ? D.lerp(XA, XS, D.u(u, 1.2, 4.6)) : u < 6.8 ? XS : u < 9.8 ? D.lerp(XS, XB, D.u(u, 6.8, 9.4)) : XB; if (u > 9.4) st.x = D.lerp(XB, X1, D.ease(D.u(u, 9.4, 10.2))); st.lib = b ? 1 : D.u(u, 10, 10.4); }
+    function titre(t){ return D.titre(t, [[0, "Ça chauffe ou ça refroidit ?", ["N₂ + 3 H₂ → 2 NH₃ : on suit l'énergie, pas à pas", "N₂ + 3 H₂ → 2 NH₃ : on suit l'énergie"]],
+        [1.5, [["Il faut d'abord monter", D.VI]], ["rompre des liaisons coûte de l'énergie"]],
+        [4.7, [["Au sommet : Eₐ = 230 kJ/mol", D.VI]], ["liaisons à moitié rompues, à moitié formées (Eₐ : exemple)", "liaisons à moitié rompues (Eₐ : exemple)"]],
+        [6.8, [["Puis l'énergie redescend", D.OTX]], ["former des liaisons N–H libère de l'énergie"]],
+        [10, [["Exothermique : ΔH = −92 kJ/mol", D.RED]], ["arrivée plus basse que le départ : le milieu se réchauffe", "arrivée plus basse : le milieu se réchauffe"]],
+        [14.6, "Et si l'arrivée est plus haute ?", ["N₂ + O₂ → 2 NO : même montée, autre fin", "N₂ + O₂ → 2 NO : autre fin"]],
+        [16.2, [["Il faut encore monter", D.VI]], ["rompre N≡N et O=O coûte de l'énergie"]],
+        [19.3, [["Au sommet : Eₐ = 320 kJ/mol", D.VI]], ["liaisons à moitié rompues, à moitié formées (Eₐ : exemple)", "liaisons à moitié rompues (Eₐ : exemple)"]],
+        [21.4, [["L'énergie redescend, mais peu", D.OTX]], ["former deux NO libère moins que ce qu'on a payé", "former 2 NO libère moins que ce qu'on a payé"]],
+        [24.4, [["Endothermique : ΔH = +180 kJ/mol", D.BLUE]], ["arrivée plus haute que le départ : le milieu se refroidit", "arrivée plus haute : le milieu se refroidit"]]]); }
+    function sg(v, d){ return (v > 0 ? "+" : "") + D.fx(v, d || 0); }
+    /* ---- gestes ---- */
+    function vise(p){ var g = G.a; if (!g) return ""; var b = Math.hypot(p.x - G.bille[0], p.y - G.bille[1]), e = Math.hypot(p.x - g.X(XS), p.y - g.Y(Ea.value)), d = Math.hypot(p.x - G.px, p.y - g.Y(dH.value));
+      if (b < 17) return "bille"; if (Math.min(e, d) < 22) return e < d ? "Ea" : "dH"; if (b < 26) return "bille"; if (p.y > G.dia[1] && p.y < G.dia[3] && p.x > g.L && p.x < g.R && Math.abs(p.y - g.Y(Ener(g.ix(p.x), dH.value, Ea.value))) < 16) return "bille"; return D.inBox(G.mol, p) ? "mol" : ""; }
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.a, h; if (!g) return;
+      if (type === "move"){ h = vise(p); c.cv.style.cursor = h === "bille" || h === "mol" ? "grab" : h ? "ns-resize" : "default"; return; }
+      if (type === "down"){ h = vise(p); if (!h) return; st.drag = h; st.px = p.x; st.py = p.y; if (h !== "mol") stop(); if (h === "Ea" || h === "dH"){ st.gel = [g.lo, g.hi]; pre.set("man"); st.x = X1; } }
+      if (type === "down" || type === "drag"){
+        if (st.drag === "bille"){ st.run = 0; st.x = D.clamp(g.ix(p.x), X0, 0.86); render(); }
+        else if (st.drag === "Ea"){ Ea.set(Math.round(D.clamp(g.iy(p.y), Math.max(0, dH.value) + 10, 1000))); render(); }
+        else if (st.drag === "dH"){ dH.set(Math.round(D.clamp(g.iy(p.y), -900, Math.min(900, Ea.value - 10)))); render(); }
+        else if (st.drag === "mol" && type === "drag"){ st.yaw += (p.x - st.px) * 0.011; st.tilt = D.clamp(st.tilt + (p.y - st.py) * 0.009, -1.3, 1.3); st.px = p.x; st.py = p.y; render(); } }
+      if (type === "up"){ st.drag = null; st.gel = null; } });
+    /* ---- molécules en 3D ---- */
+    function molecules(ctx, R, q, Rm, col){ var u = D.ease(q), cx = (R[0] + R[2]) / 2, cy = (R[1] + R[3]) / 2, M = R[4], sc, ext = 0, exy = 0, w = (R[2] - R[0]) / 2, h = (R[3] - R[1]) / 2;
+      Rm.at.forEach(function(a){ [1, 2].forEach(function(j){ ext = Math.max(ext, Math.abs(a[j][0]) + EL[a[0]][1], 0); exy = Math.max(exy, Math.hypot(a[j][1], a[j][2]) + EL[a[0]][1]); }); }); sc = Math.min(w / (ext + 0.15), h / (exy * 0.98 + 0.1), 62);
+      var ya = Rm.an * Math.PI / 180 + st.yaw * 1.0, cyw = Math.cos(ya), syw = Math.sin(ya), ct = Math.cos(st.tilt), stt = Math.sin(st.tilt), vib = 0.05 + 0.10 * Math.exp(-Math.pow((q - 0.5) / 0.2, 2));
+      var P = Rm.at.map(function(a, i){ var x = D.lerp(a[1][0], a[2][0], u) + vib * Math.sin(st.T * 5.1 + i * 2.1), y = D.lerp(a[1][1], a[2][1], u) + vib * Math.cos(st.T * 4.3 + i * 1.7), z = D.lerp(a[1][2], a[2][2], u) + vib * Math.sin(st.T * 4.7 + i * 0.9), X = x * cyw + z * syw, Z = z * cyw - x * syw, Y = y * ct - Z * stt, Z2 = Z * ct + y * stt, pr = 1 + Z2 * 0.035; return {e:a[0], X:X, Y:Y, x:cx + X * sc * pr, y:cy + Y * sc * pr, z:Z2, r0:EL[a[0]][1], r:EL[a[0]][1] * sc * pr}; });
+      var O = P.map(function(p){ return {z:p.z, p:p}; }), stat = Rm.a === Rm.b;
+      function lia(L, al, etat){ if (al <= 0.02) return; L.forEach(function(b){ O.push({z:(P[b[0]].z + P[b[1]].z) / 2 - 0.02, b:b, al:al, et:etat}); }); }
+      if (stat) lia(Rm.a, 1, 0); else { var ra = 1 - D.u(q, 0.42, 0.72), rb = D.u(q, 0.28, 0.6); lia(Rm.a, ra, q > 0.12 ? 1 : 0); lia(Rm.b, rb, q < 0.88 ? 2 : 0); }
+      O.sort(function(a, b){ return a.z - b.z; });
+      O.forEach(function(o){ if (o.b){ var pa = P[o.b[0]], pb = P[o.b[1]], n = o.b[2], L3 = Math.max(0.2, Math.hypot(pa.X - pb.X, pa.Y - pb.Y, pa.z - pb.z)), fa = Math.min(0.48, pa.r0 * 0.86 / L3), fb = Math.min(0.48, pb.r0 * 0.86 / L3), a = {x:D.lerp(pa.x, pb.x, fa), y:D.lerp(pa.y, pb.y, fa)}, b = {x:D.lerp(pb.x, pa.x, fb), y:D.lerp(pb.y, pa.y, fb)}, dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, tr = n >= 2 ? Math.round(n) : n > 1 ? 2 : 1, ep = Math.max(2.6, sc * (tr === 1 ? 0.17 : 0.10)), es = sc * 0.19; ctx.save(); ctx.globalAlpha *= o.al;
+          for (var j = 0; j < tr; j++){ var of = (j - (tr - 1) / 2) * es, cl = o.et === 1 ? D.VI : o.et === 2 ? D.OTX : "#8b95a3"; D.line(ctx, [[a.x + nx * of, a.y + ny * of], [b.x + nx * of, b.y + ny * of]], cl, ep, o.et || n === 1.5 && j ? [ep * 1.2, ep * 0.8] : null); } ctx.restore(); }
+        else { var p = o.p, E = EL[p.e], hc = E[0]; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(10,20,40,.28)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; ctx.fillStyle = D.rad(ctx, p.x - p.r * 0.35, p.y - p.r * 0.4, p.r * 0.05, p.r * 1.1, [[0, D.shade(hc, 0.55)], [0.45, hc], [1, D.shade(hc, p.e === "H" ? -0.22 : -0.4)]]); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.stroke(); });
+          if (p.r > 8.5) D.raw(ctx, function(){ var s = D.clamp(p.r * 0.95, 12.2, 19); ctx.font = D.font(s, 800); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = E[2]; ctx.fillText(p.e, p.x, p.y + 0.5); }); } }); }
+    /* ---- dessin ---- */
+    function render(){
+      var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), mob = W < 420, on = demo.on, t = demo.t, key = pre.value, Rm = RX[key], d = dH.value, e = Ea.value, x = st.x, q = coord(x), En = Ener(x, d, e), i, fin = q >= 0.999, cw = W - 20, lib = on ? st.lib : 1, cn = d < 0 ? D.RED : d > 0 ? D.BLUE : D.MUT;
+      /* ---- bandeau ---- */
+      var A, nat = d < 0 ? "Exothermique" : d > 0 ? "Endothermique" : "Ni l'un ni l'autre";
+      if (on) A = titre(t);
+      else if (fin || st.drag === "Ea" || st.drag === "dH") A = [0, [[nat + " : ΔH = " + sg(d) + " kJ/mol", cn]], d < 0 ? ["arrivée plus basse que le départ : le milieu se réchauffe", "arrivée plus basse : le milieu se réchauffe"] : d > 0 ? ["arrivée plus haute que le départ : le milieu se refroidit", "arrivée plus haute : le milieu se refroidit"] : ["départ et arrivée à la même hauteur : pas de bilan", "départ et arrivée à la même hauteur"]];
+      else if (q <= 0.001) A = [0, "Départ : " + Rm.r, ["pousse la bille par-dessus la colline"]];
+      else if (Math.abs(q - 0.5) < 0.035) A = [0, [["Au sommet : Eₐ = " + D.fx(e, 0) + " kJ/mol", D.VI]], Rm.ion ? ["les ions se détachent du solide", "les ions se détachent"] : ["liaisons à moitié rompues, à moitié formées", "liaisons à moitié rompues"]];
+      else if (q < 0.5) A = [0, [["On monte : " + sg(Math.round(En)) + " kJ/mol", D.VI]], Rm.ion ? ["séparer les ions du solide coûte de l'énergie"] : ["rompre des liaisons coûte de l'énergie"]];
+      else A = [0, [["On redescend : " + sg(Math.round(En)) + " kJ/mol", D.OTX]], Rm.ion ? ["l'eau entoure les ions : cela libère de l'énergie", "l'eau entoure les ions : énergie libérée"] : ["former des liaisons " + Rm.l + " libère de l'énergie", "former des liaisons libère de l'énergie"]];
+      D.head(ctx, W, A[1], A[2], null, 1);
+      /* ---- molécules et milieu ---- */
+      var sy = 90, sh = mob ? 218 : 236, tx = W - (mob ? 44 : 56); D.card(ctx, 10, sy, cw, sh);
+      /* thermomètre du milieu : il perd ce que le système gagne, et l'inverse (sans échelle) */
+      var ref = Math.max(e, Math.abs(d), e - Math.min(0, d) > 0 ? 0 : 1), nv = D.clamp(0.5 - 0.40 * En / ref, 0.06, 0.94), t0 = sy + 34, t1 = sy + sh - 44, tw = mob ? 13 : 15, tl = D.lerp(t1, t0, nv), tm = (t0 + t1) / 2, tc = nv > 0.505 ? D.RED : nv < 0.495 ? D.BLUE : D.MUT;
+      D.raw(ctx, function(){ var cN = D.nt(ctx, tc); D.rr(ctx, tx - tw / 2, t0 - 8, tw, t1 - t0 + 18, tw / 2); ctx.fillStyle = dk ? "#111a29" : "#f4f6f9"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.45)" : "rgba(91,110,134,.55)"; ctx.lineWidth = 1.4; ctx.stroke(); D.disc(ctx, tx, t1 + 13, tw * 0.86, cN); ctx.fillStyle = cN; D.rr(ctx, tx - tw / 2 + 4, tl, tw - 8, t1 + 10 - tl, 2); ctx.fill(); D.disc(ctx, tx - tw * 0.25, t1 + 10, tw * 0.2, "rgba(255,255,255,.55)"); });
+      D.line(ctx, [[tx - tw / 2 - 7, tm], [tx - tw / 2 - 1, tm]], D.MUT, 2); D.line(ctx, [[tx + tw / 2 + 1, tm], [tx + tw / 2 + 7, tm]], D.MUT, 2);
+      D.T(ctx, "milieu", tx, sy + 15, {s:mob ? 12.6 : 13.5, w:800, c:tc});
+      var mL = 18, mR = tx - (mob ? 36 : 56), mT = sy + (mob ? 30 : 26), mB = sy + sh - 28; G.mol = [mL, sy + 4, mR + 6, sy + sh - 4];
+      molecules(ctx, [mL, mT, mR, mB], q, Rm);
+      /* énergie échangée avec le milieu : vers les molécules à la montée, vers le milieu à la descente */
+      var sens = q > 0.02 && q < 0.49 ? -1 : q > 0.51 && q < 0.98 ? 1 : 0, fx0 = mR + 2, fx1 = tx - tw / 2 - 6; if (sens) for (i = 0; i < 3; i++){ var v = (st.T * 0.9 + i / 3) % 1, yy = tm - 24 + 24 * i, xa = sens < 0 ? D.lerp(fx1, fx0 - 8, v) : D.lerp(fx0 - 8, fx1, v); ctx.save(); ctx.globalAlpha = Math.sin(Math.PI * v) * 0.95; D.arrow(ctx, xa - sens * 11, yy, xa + sens * 10, yy, sens < 0 ? D.VI : D.OTX, 3.8, 12); ctx.restore(); }
+      var lm = q <= 0.001 ? Rm.r : fin ? Rm.p : sens < 0 ? (Rm.ion ? "énergie reçue" : "liaisons qui se rompent") : sens > 0 ? (Rm.ion ? "énergie libérée" : "liaisons qui se forment") : "état de transition", ec = q <= 0.001 || fin ? D.INK : sens < 0 ? D.VI : sens > 0 ? D.OTX : D.INK;
+      D.fit(ctx, [lm], (mL + mR) / 2, sy + sh - 16, mR - mL, {s:mob ? 14 : 15.5, w:800, c:ec}); D.fit(ctx, [Rm.nom.replace("Réglage manuel : ", ""), Rm.r], 24, sy + 15, tx - 60, {s:mob ? 12.6 : 13.5, w:800, c:D.MUT, a:"left"});
+      /* ---- colline d'énergie ---- */
+      var gy = sy + sh + 8, gh = 610 - gy; D.card(ctx, 10, gy, cw, gh); G.dia = [10, gy, W - 10, gy + gh];
+      var lo = Math.min(0, d), hi = e; if (st.gel){ lo = Math.min(st.gel[0], lo); hi = Math.max(st.gel[1], hi); }
+      var gL = mob ? 55 : 60, gR = W - 22, gT = gy + 44, gB = gy + gh - 50, a = G.a = {L:gL, R:gR, lo:lo, hi:hi}; a.X = function(z){ return gL + z * (gR - gL); }; a.ix = function(p){ return (p - gL) / (gR - gL); }; a.Y = function(z){ return gB - (z - lo) / (hi - lo) * (gB - gT); }; a.iy = function(p){ return lo + (gB - p) / (gB - gT) * (hi - lo); };
+      var C = [], fond = gy + gh - 12; for (i = 0; i <= 120; i++) C.push([a.X(i / 120), a.Y(Ener(i / 120, d, e))]);
+      ctx.save(); ctx.beginPath(); ctx.moveTo(gL, fond); C.forEach(function(z){ ctx.lineTo(z[0], z[1]); }); ctx.lineTo(gR, fond); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, gT, 0, fond, [[0, D.rgba("#1a5fa8", 0.20)], [1, D.rgba("#1a5fa8", 0.05)]]); ctx.fill(); ctx.restore();
+      D.raw(ctx, function(){ var ax = dk ? "#8a97aa" : "#5f6b7a"; D.line(ctx, [[gL, gy + 32], [gL, fond]], ax, 1.4); ctx.fillStyle = ax; ctx.beginPath(); ctx.moveTo(gL, gy + 25); ctx.lineTo(gL - 4.5, gy + 34); ctx.lineTo(gL + 4.5, gy + 34); ctx.closePath(); ctx.fill(); });
+      D.T(ctx, "énergie (kJ/mol)", 22, gy + 15, {s:13, w:800, a:"left"});
+      /* niveaux : départ, sommet, arrivée */
+      var y0 = a.Y(0), ye = a.Y(e), yd = a.Y(d), xd = a.X(0.945); G.px = a.X(0.885); D.line(ctx, [[gL, y0], [gR, y0]], D.MUT, 1.5, [5, 4]); D.line(ctx, [[gL, ye], [inv.value ? gR : a.X(XS), ye]], D.VI, 1.5, [5, 4]);
+      D.line(ctx, C, D.INK, 3.4);
+      D.T(ctx, "0", gL - 7, Math.max(y0, ye + 14), {s:13, w:800, c:D.MUT, a:"right"}); var peak = !on || (t > 4.6 && t < 14.6) || t > 19.2; D.T(ctx, peak ? D.fx(e, 0) : "?", gL - 7, ye, {s:13, w:800, c:D.VI, a:"right"});
+      /* flèche Eₐ, dans la colline */
+      var gap = Math.abs(yd - y0), yL, bille = x > 0.68 ? 26 : 0; if (d < 0) yL = gap > 24 + bille + 12 && !inv.value ? D.lerp(y0, yd - bille, 0.5) : yd + 36; else yL = gap > 58 ? (yd + 24 + y0) / 2 + 4 : y0 + 16 + (gap < 14 ? 16 : 0);
+      var hE = [0.36, 0.2, 0.52].filter(function(z){ return d <= 0 || Math.abs(D.lerp(y0, ye, z) - yL) > 21; })[0] || 0.36;
+      var xs = a.X(XS); if (peak){ D.arrow(ctx, xs, y0, xs, ye + 9, D.VI, 2.8, 10); if (y0 - ye > 72) D.T(ctx, "Eₐ", xs + 8, D.lerp(y0, ye, hE), {s:mob ? 16 : 18, w:800, c:D.VI, a:"left", halo:true}); else D.T(ctx, "Eₐ", xs, y0 + 15, {s:16, w:800, c:D.VI, halo:true}); }
+      /* espèces */
+      var es = {s:mob ? 13 : 14.5, w:800, c:D.INK, halo:true}; D.fit(ctx, [Rm.r], a.X(0.012), y0 + 15, a.X(0.33) - a.X(0), {s:es.s, w:800, a:"left"}); var bout = fin;
+      if (bout) D.fit(ctx, [Rm.p], a.X(0.655), yd + 19, a.X(0.93) - a.X(0.655), {s:es.s, w:800, a:"left"});
+      /* flèche ΔH, entre le départ et l'arrivée */
+      if (lib > 0 && bout){ ctx.save(); ctx.globalAlpha = on && t >= 14.6 ? D.u(t, 24.4, 24.8) : lib; if (gap > 5) D.arrow(ctx, xd, y0, xd, yd - (yd > y0 ? 2 : -2), cn, 3.2, Math.min(11, gap * 0.7));
+        var L = ["ΔH = " + sg(d) + " kJ/mol", "ΔH = " + sg(d), "ΔH"], sL = mob ? 14 : 17;
+        var xl = d < 0 && yL > yd ? gR - 2 : xd - 9, lib0 = a.X(0.42); for (i = 48; i < 84; i++) if (a.Y(Ener(i / 100, d, e)) < yL - 14) lib0 = d < 0 && yL > y0 && yL < yd ? a.X(i / 100) + 8 : lib0; D.fit(ctx, L, xl, yL, xl - lib0 - 4, {s:sL, w:800, c:cn, a:"right", halo:true}); ctx.restore(); }
+      /* Eₐ de la réaction inverse */
+      if (inv.value){ var xi = a.X(0.76); D.arrow(ctx, xi, yd, xi, ye + 1, D.GREEN, 2.6, 10); if (yd - ye > 62){ D.fit(ctx, ["Eₐ inverse", "Eₐ inv."], xi + 8, ye + 13, gR - xi - 10, {s:13, w:800, c:D.GREEN, a:"left", halo:true}); D.T(ctx, fin ? D.fx(e - d, 0) : "?", xi + 8, ye + 29, {s:13, w:800, c:D.GREEN, a:"left", halo:true}); } else D.T(ctx, "Eₐ inverse : " + (fin ? D.fx(e - d, 0) : "?"), a.X(0.73), gy + 16, {s:13, w:800, c:D.GREEN, a:"right"}); }
+      /* poignées et bille */
+      D.dot(ctx, xs, ye, D.VI, 6); D.dot(ctx, G.px, yd, cn, 6); if (!on && !st.drag){ D.appel(ctx, xs, ye, 7, D.VI, st.T); D.appel(ctx, G.px, yd, 7, cn, st.T + 0.4); }
+      var pe = (a.Y(Ener(x + 0.004, d, e)) - a.Y(Ener(x - 0.004, d, e))) / (a.X(0.008) - a.X(0)), nn = Math.hypot(1, pe), rb = mob ? 11 : 12.5, bx = a.X(x) + pe / nn * (rb + 1), byy = a.Y(En) - 1 / nn * (rb + 1); G.bille = [bx, byy];
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(10,20,40,.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; ctx.fillStyle = D.rad(ctx, bx - rb * 0.35, byy - rb * 0.4, 1, rb * 1.1, [[0, "#ffe2ae"], [0.45, "#f0a63a"], [1, "#b8660a"]]); ctx.beginPath(); ctx.arc(bx, byy, rb, 0, 6.2832); ctx.fill(); ctx.restore(); });
+      if (!on && !st.run && st.drag !== "bille") D.appel(ctx, bx, byy, rb + 1, D.ORANGE, st.T);
+      V.end();
+      /* ---- cases et note ---- */
+      var c1 = on ? t < 10 || t >= 14.6 && t < 24.4 : !fin, c2 = on && !peak;
+      ro.set(0, c1 ? "?" : sg(d) + " kJ/mol"); ro.set(1, c1 ? "?" : nat.toLowerCase()); ro.set(2, c2 ? "?" : D.fx(e, 0) + " kJ/mol"); ro.set(3, c1 ? "?" : D.fx(e - d, 0) + " kJ/mol"); ro.set(4, c1 ? "?" : d < 0 ? "se réchauffe" : d > 0 ? "se refroidit" : "ne change pas");
+      var ex = key === "man" ? " Réaction imaginaire : tu choisis les deux valeurs." : key === "ch4" ? " Pour 1 mol de CH₄, eau liquide." : key === "caco3" ? " Un seul motif du solide est dessiné ; les ions Ca²⁺ et O²⁻ se touchent, sans liaison dessinée." : key === "nh4" ? " Une seule paire d'ions et deux molécules d'eau sont dessinées." : key === "no" ? " Pour 2 mol de NO formées." : key === "nh3" ? " Pour 2 mol de NH₃ formées." : " Pour 1 mol de H₃O⁺, en solution aqueuse.", val = key === "man" ? "" : " ΔH : valeur de table arrondie ; Eₐ : valeur d'exemple, chemin simplifié en une étape.";
+      if (c1) nt((q <= 0.001 ? "Pousse la bille : les molécules réagissent en même temps qu'elle avance." : q < 0.5 ? (Rm.ion ? "Séparer les ions du solide coûte de l'énergie." : "Violet : liaisons qui se rompent, il faut fournir de l'énergie.") : Rm.ion ? "L'eau entoure les ions : de l'énergie est libérée." : "Orange : liaisons qui se forment, de l'énergie est libérée.") + " Thermomètre du milieu : sans échelle." + ex + val);
+      else if (d < 0) nt("Les produits sont plus bas que les réactifs : former les liaisons libère " + D.fx(-d, 0) + " kJ/mol de plus que ce qu'a coûté la montée. Réaction inverse : Eₐ = " + D.fx(e, 0) + " + " + D.fx(-d, 0) + " = " + D.fx(e - d, 0) + " kJ/mol." + ex + val);
+      else if (d > 0) nt("Les produits sont plus hauts que les réactifs : la descente ne rembourse que " + D.fx(e - d, 0) + " des " + D.fx(e, 0) + " kJ/mol dépensés à la montée ; le milieu fournit les " + D.fx(d, 0) + " kJ/mol qui manquent." + ex + val);
+      else nt("ΔH = 0 : la descente rend exactement ce qu'a coûté la montée, le milieu ne se réchauffe pas et ne se refroidit pas." + ex);
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (st.drag !== "mol") st.yaw += dt * 0.16 * Math.cos(st.T * 0.5);
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if (st.run){ var v = st.x < XA ? 0.12 : Math.abs(st.x - XS) < 0.008 ? 0.02 : st.x < XS ? 0.09 : 0.13; st.x = Math.min(X1, st.x + v * dt); if (st.x >= X1) st.run = 0; }
+      render(); }).play();
   }
 });
+})();
+/* </v8 c5-c05-diagramme> */
 
 SFA.sim({
   id: "c5-c05-melange", ch: "c05", tag: "Expérience virtuelle",

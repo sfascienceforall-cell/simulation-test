@@ -460,41 +460,116 @@ SFA.sim({
   }
 });
 
+/* <v8 c5-c10-raffinage> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : colonne de distillation fractionnée en coupe ; les molécules montent en vapeur et deviennent liquides au premier étage plus froid que leur température d'ébullition */
+var BPX = C5.BP.concat([357, 369, 380, 391, 402]), NM = 25, TS = [0, 260, 185, 30], P0 = 11;   /* TS : température des étages gazole, kérosène, essences (modèle simplifié) */
+var FR = [{n:"Résidus", le:"les résidus", c:"#4a5160", u:["fioul lourd, bitume", "bitume"], a:25}, {n:"Gazole", le:"le gazole", c:"#c25a2b", u:["moteurs diesel, chauffage", "diesel"], a:17}, {n:"Kérosène", le:"le kérosène", c:"#3a8f57", u:["avions"], a:12}, {n:"Essences", le:"les essences", c:"#d39a12", u:["voitures à essence, solvants", "voitures"], a:8}, {n:"Gaz", le:"les gaz", c:"#3f8fca", u:["bouteilles de gaz, chauffage", "bouteilles"], a:3}];
+var LN = [3, 9, 18, 6, 22, 12, 16, 5, 1, 20, 8, 14, 24, 7, 11, 17, 4, 10, 19, 13, 2, 15, 25, 6, 12, 18];
+function fm(n, u){ var s = function(v){ return v === 1 ? "" : u ? C5.sub(v) : "_{" + v + "}"; }; return "C" + s(n) + "H" + s(2 * n + 2); }
+function cn(n, u){ return "C" + (u ? C5.sub(n) : "_{" + n + "}"); }
+function te(q, T){ return q ? Math.min(TS[q], T) : T; }   /* un étage n'est jamais plus chaud que le four */
+/* étage où la molécule à n carbones devient liquide : 0 = fond, 1 à 3 = étages, 4 = sort en gaz par le haut */
+function dest(n, T){ if (BPX[n] > T) return 0; for (var q = 1; q < 4; q++) if (BPX[n] > te(q, T)) return q; return 4; }
+function plage(q, T){ var L = [], n; for (n = 1; n <= NM; n++) if (dest(n, T) === q) L.push(n); return L; }
 SFA.sim({
   id: "c5-c10-raffinage", ch: "c10", tag: "Niche utile",
   titre: "Le raffinage : séparer le pétrole par distillation",
-  resume: "Chauffe le brut : les alcanes courts s'évaporent d'abord ; chaque fraction a ses usages.",
-  but: "Glisse sur le graphe (ou le curseur) pour changer la température. Les alcanes dont T_eb est inférieure à T passent en vapeur. Repère les fractions : gaz, essence, kérosène, gazole, résidus.",
-  aRetenir: "Le pétrole est un mélange d'hydrocarbures de longueurs de chaîne très variées. À la distillation fractionnée, les molécules courtes (T_eb basse) s'évaporent d'abord et sortent en haut de la colonne ; les longues (T_eb élevée) restent en bas. On sépare ainsi des fractions : gaz, essences, kérosène, gazole, résidus lourds.",
-  piege: "Une fraction n'est pas une substance pure : c'est un mélange d'alcanes (et d'autres hydrocarbures) dont les T_eb sont dans un intervalle. Les limites entre fractions utilisées ici sont des conventions simplifiées. Et on sépare par différence de T_eb : c'est l'ensemble du pétrole qu'on exploite, pas un seul alcane.",
+  resume: "Une colonne de distillation fractionnée en coupe : les molécules montent en vapeur et s'arrêtent au premier étage plus froid que leur température d'ébullition.",
+  but: "Attrape la molécule suivie et monte-la ou descends-la dans la colonne : à chaque étage, est-elle vapeur ou liquide ? Lâche-la, elle rejoint son étage. Change sa longueur, clique une cuve à droite, puis baisse la température du four : quelle fraction disparaît ?",
+  aRetenir: "Le pétrole est un mélange d'hydrocarbures de longueurs de chaîne très variées. Dans la colonne de distillation fractionnée, il fait de plus en plus froid quand on monte. Une molécule courte (température d'ébullition basse) reste en vapeur et sort en haut ; une longue (température d'ébullition élevée) redevient liquide plus bas. On sépare ainsi des fractions : gaz, essences, kérosène, gazole, résidus.",
+  piege: "Une fraction n'est pas une substance pure : c'est un mélange d'alcanes (et d'autres hydrocarbures) dont les températures d'ébullition sont dans un même intervalle. Les limites entre fractions et les températures des étages sont ici simplifiées. La distillation est une transformation physique : elle trie les molécules, elle ne les casse pas.",
   build: function(k, S){
-    var pal = S.draw.palette;
-    var FR = [
-      {n: "Gaz (C₁–C₄)", a: 1, b: 4, col: "#b8d8f0", use: "butane/propane : bouteilles de gaz, chauffage"},
-      {n: "Essences (C₅–C₁₀)", a: 5, b: 10, col: "#f6d9a8", use: "carburant des voitures à essence, solvants"},
-      {n: "Kérosène (C₁₁–C₁₄)", a: 11, b: 14, col: "#d8f0b8", use: "carburant des avions"},
-      {n: "Gazole (C₁₅–C₂₀)", a: 15, b: 20, col: "#f0b8b8", use: "diesel, mazout de chauffage"}
-    ];
-    var c = k.canvas(310);
-    var T = k.slider("Température de chauffe", 0, 400, 5, 150, "°C");
-    var ro = k.readouts(["Alcanes passés en vapeur", "Plus long alcane vaporisé", "Fraction en cours", "Usage"]);
-    var nt = k.note("", "");
-    var ax0 = null;
-    c.pointer(function(type, p){ if ((type === "down" || type === "drag") && ax0){ T.set(Math.max(0, Math.min(400, Math.round(ax0.iy(p.y) / 5) * 5))); k.redraw(); } });
-    k.draw(function(){
-      var t = T.value; c.clear();
-      var ax = S.draw.axes(c, {x0: 0.5, x1: 20.5, y0: -180, y1: 400, stepX: 100, stepY: 100, l: 50, t: 22, b: 32}); ax0 = ax;
-      S.draw.text(c, "T d'ébullition des n-alcanes (°C)", 54, 10, {size: 12, align: "left", color: pal.grey});
-      FR.forEach(function(f){ c.ctx.fillStyle = f.col; c.ctx.globalAlpha = 0.55; c.ctx.fillRect(ax.X(f.a - 0.5), ax.T, ax.X(f.b + 0.5) - ax.X(f.a - 0.5), ax.B - ax.T); c.ctx.globalAlpha = 1; });
-      ax = S.draw.axes(c, {x0: 0.5, x1: 20.5, y0: -180, y1: 400, stepX: 100, stepY: 100, l: 50, t: 22, b: 32, grid: false});
-      for (var tx = 2; tx <= 20; tx += 2) S.draw.text(c, String(tx), ax.X(tx), c.H - 20, {size: 12, color: pal.grey}); S.draw.text(c, "nombre de carbones n", c.W / 2, c.H - 6, {size: 12, color: pal.grey});
-      FR.forEach(function(f){ S.draw.text(c, f.n.split(" ")[0], (ax.X(f.a - 0.5) + ax.X(f.b + 0.5)) / 2, ax.T + 10, {size: 12, color: pal.ink}); });
-      S.draw.line(c, ax.L, ax.Y(t), ax.R, ax.Y(t), pal.red, 2.4); S.draw.text(c, t + " °C", ax.R - 2, ax.Y(t) - 10, {size: 13, color: pal.red, align: "right"});
-      var maxN = 0, vap = 0;
-      for (var q = 1; q <= 20; q++){ var gas = C5.BP[q] <= t; if (gas){ vap++; maxN = q; } S.draw.dot(c, ax.X(q), ax.Y(C5.BP[q]), gas ? 6 : 5, gas ? pal.red : "#8a95a3"); if (q > 1) S.draw.line(c, ax.X(q - 1), ax.Y(C5.BP[q - 1]), ax.X(q), ax.Y(C5.BP[q]), pal.light, 1.2); }
-      var fr = null; FR.forEach(function(f){ if (maxN >= f.a && maxN <= f.b) fr = f; });
-      ro.set(0, vap + " sur 20 (C₁ à C₂₀)"); ro.set(1, maxN ? C5.CHAIN[Math.min(maxN, 10)] && maxN <= 10 ? C5.CHAIN[maxN] + " (C" + maxN + ")" : "C" + maxN : "aucun"); ro.set(2, fr ? fr.n : (maxN === 0 ? "rien ne bout encore" : "—")); ro.set(3, fr ? fr.use : "—");
-      nt.set(maxN === 20 ? "Au-dessus de 343 °C, tous les alcanes jusqu'à C₂₀ sont en vapeur : les résidus (plus de 20 C) restent en bas de la colonne." : maxN === 0 ? "En dessous de −162 °C même le méthane est liquide : chauffe !" : "À " + t + " °C, les alcanes jusqu'à C" + maxN + " sont gazeux ; les suivants restent liquides. En colonne, la vapeur monte, refroidit et se condense à différents étages.", "");
-    });
+    var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 28;
+    var YT = 116, FL = [578, 438, 348, 258], YF = 505, YP = function(q){ return q === 4 ? YT + 26 : FL[q] - 10; }, YM = function(q){ return q ? FL[q] - 46 : YF; };
+    var st = {T:0, t:0, ts:-1, H:[], n:8, y:YP(3), liq:1, on:1, drag:false, fin:1};
+    var sT = k.slider("Température du four", 50, 350, 5, 350, "°C", function(v){ stop(); sT.set(v); st.H.push([st.t, v]); st.fin = 0; });
+    var sN = k.slider("Molécule suivie : nombre de carbones n", 1, NM, 1, 8, "", function(v){ stop(); sN.set(v); st.n = v; st.fin = 0; });
+    var demo = D.demo(k, start), ro = k.readouts(["Molécule suivie", "Elle bout à", "Elle sort avec", "Usage", "En vapeur au four"]), nt = D.note(k);
+    function demoT(t){ return t < 20 ? D.lerp(350, 200, D.ease(D.u(t, 14.9, 15.9))) : D.lerp(200, 350, D.ease(D.u(t, 21.8, 23))); }
+    function four(t){ if (demo.on || t < st.ts) return demoT(t); for (var i = st.H.length - 1; i >= 0; i--) if (st.H[i][0] <= t) return st.H[i][1]; return demoT(t); }
+    function stop(){ if (!demo.on) return; st.ts = st.t; st.H = [[st.t, Math.round(demoT(st.t) / 5) * 5]]; sT.set(st.H[0][1]); demo.stop(); st.on = 1; st.fin = 0; sN.set(st.n); }
+    function start(){ st.t = 0; st.ts = -1; st.H = []; drive(0); }
+    /* molécule suivie de la démo : [temps, hauteur] */
+    var SU = [[4.9, 17, [[4.9, YF], [5.9, YM(1)], [6.2, YM(1)], [6.6, YP(1)]]], [7.7, 8, [[7.7, YF], [8.4, YM(1)], [8.6, YM(1)], [9.1, YM(2)], [9.3, YM(2)], [9.8, YM(3)], [9.9, YM(3)], [10.2, YP(3)]]], [14.8, 0, []], [17.2, 15, [[17.2, YF], [17.9, YP(0)], [22.7, YP(0)], [23.6, YM(1)], [23.8, YM(1)], [24.2, YP(1)]]]];
+    function drive(t){ var j = -1, L, i, tf = demoT(t); SU.forEach(function(z, h){ if (t >= z[0]) j = h; }); st.t = t; st.on = j >= 0 && SU[j][1] > 0 ? 1 : 0; if (st.on){ st.n = SU[j][1]; L = SU[j][2]; st.y = L[L.length - 1][1]; for (i = 1; i < L.length; i++) if (t < L[i][0]){ st.y = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); break; } } st.liq = BPX[st.n] > te(etage(st.y), tf); if (Math.abs(sT.value - tf) > 0.4) sT.set(Math.round(tf)); if (st.on && sN.value !== st.n) sN.set(st.n); }
+    function etage(y){ return y > FL[1] ? 0 : y > FL[2] ? 1 : y > FL[3] ? 2 : 3; }
+    function titre(t){ return D.titre(t, [[0, "Comment trier le pétrole ?", ["un mélange d'alcanes, de C_{1} à plus de C_{20}"]],
+      [1.6, [["Le four : 350 °C", D.RED]], ["presque toutes les molécules passent en vapeur", "presque tout passe en vapeur"]],
+      [3.2, "Les plus longues restent liquides", ["plus de 20 C : elles tombent au fond, ce sont les résidus", "plus de 20 C : ce sont les résidus"]],
+      [4.9, "C_{17} monte : jusqu'où ?", ["elle bout à 302 °C ; l'étage au-dessus est à 260 °C", "elle bout à 302 °C ; étage : 260 °C"]],
+      [6.3, [["Gazole : liquide à 260 °C", FR[1].c]], ["302 > 260 : C_{17} se condense et sort à cet étage", "302 > 260 : C_{17} se condense ici"]],
+      [7.8, "Et C_{8} ? Elle bout à 126 °C", ["à 260 °C, puis à 185 °C, elle reste en vapeur"]],
+      [9.9, [["Essences : liquides à 30 °C", D.OTX]], ["126 > 30 : C_{8} se condense au dernier étage"]],
+      [11.7, "Courtes en haut, longues en bas", ["la colonne est de plus en plus froide vers le haut", "plus on monte, plus il fait froid"]],
+      [14.8, "Et si le four chauffe moins ?", ["on le règle à 200 °C au lieu de 350 °C"]],
+      [17, [["À 200 °C : vapeur jusqu'à C_{11}", D.RED]], ["C_{15} bout à 271 °C : elle reste liquide, au fond", "C_{15} bout à 271 °C : elle reste au fond"]],
+      [19.4, [["À 200 °C : plus de gazole", D.RED]], ["C_{15} à C_{20} restent au fond : rien n'arrive à cet étage", "C_{15} à C_{20} restent au fond"]],
+      [21.7, "On remonte le four à 350 °C", ["C_{15} repasse en vapeur : elle monte d'un étage", "C_{15} repasse en vapeur"]],
+      [24.3, [["Une fraction est un mélange", FR[1].c]], ["le gazole : C_{15} à C_{20}, pas une substance pure", "gazole : C_{15} à C_{20}, pas un corps pur"]]]); }
+    /* ---- gestes ---- */
+    function zone(p){ if (G.mol && D.inBox(G.mol, p, 12)) return "mol"; for (var q = 0; q < 5; q++) if (G.cuve && D.inBox(G.cuve[q], p, 2)) return q; return null; }
+    c.pointer(function(type, e){ var p = V.pt(e), z; if (type === "move"){ z = zone(p); c.cv.style.cursor = z === "mol" ? "grab" : z !== null ? "pointer" : "default"; return; }
+      if (type === "down"){ z = zone(p); if (z === null) return; stop(); if (z === "mol"){ st.drag = true; st.off = st.y - p.y; } else { st.n = FR[z].a; sN.set(st.n); st.fin = 0; } }
+      else if (type === "drag" && st.drag){ st.y = D.clamp(p.y + st.off, YP(4), YP(0)); st.liq = BPX[st.n] > te(etage(st.y), sT.value); st.fin = 0; } else if (type === "up") st.drag = false; k.redraw(); });
+    /* hors démo : la molécule monte si elle est vapeur, retombe si elle est liquide, jusqu'à son étage */
+    function vit(dt){ if (st.drag) return; var T = sT.value, q = etage(st.y), l = BPX[st.n] > te(q, T), d = dest(st.n, T), cible = YP(d), v = 150 * dt;
+      if (l && !st.liq && (st.y < FL[q] - 40 || q === 0)) st.liq = 1; if (!l && st.liq && (st.y > (q < 3 ? FL[q + 1] + 26 : 0) || d === 4)) st.liq = 0;
+      if (st.liq){ if (q === d){ st.y = Math.min(cible, st.y + v); st.fin = st.y >= cible - 0.01 ? 1 : 0; } else st.y += v; } else { st.y = Math.max(YP(4), st.y - v); st.fin = d === 4 && st.y <= YP(4) + 0.01 ? 1 : 0; } }
+    /* ---- dessin ---- */
+    function chaine(ctx, x, y, n, dx, r, col, an, bord){ var a = dx * 0.62, i, X = [], cs = Math.cos(an), sn = Math.sin(an); for (i = 0; i < n; i++){ var u = (i - (n - 1) / 2) * dx, w = n > 1 ? (i % 2 ? a : -a) / 2 : 0; X.push([x + u * cs - w * sn, y + u * sn + w * cs]); } if (bord){ D.line(ctx, X, bord, r * 2 + 4.5); if (n === 1) D.disc(ctx, x, y, r + 2.4, bord); } D.line(ctx, X, D.shade(col, 0.15), r * 1.05); X.forEach(function(p){ D.disc(ctx, p[0], p[1], r, col); if (r > 3) D.disc(ctx, p[0] - r * 0.3, p[1] - r * 0.35, r * 0.34, "rgba(255,255,255,.65)"); }); return (n - 1) * dx / 2 + r; }
+    /* trajet d'une molécule du flux : [temps, x, y] ; entre par le four, sort par sa cuve */
+    function trajet(i, n, T, g){ var d = dest(n, T), L = [[0, g.xf, YF], [0.45, g.xl + 14, YF]], t = 0.45, y = YF, x = g.xl + 14, q, xn; function va(X, Y, v){ t += Math.max(0.15, Math.hypot(X - x, Y - y) / v); L.push([t, X, Y]); x = X; y = Y; }
+      if (d === 0){ va(g.xl + g.w * (0.25 + 0.1 * (i % 4)), YP(0), 95); } else { for (q = 1; q <= Math.min(d, 3); q++){ xn = g.xl + g.w * [0.2, 0.5, 0.8][(i + q) % 3]; va(xn, FL[q] + 24, 74); va(xn, FL[q] - 24, 74); } xn = g.xl + g.w * (0.3 + 0.13 * (i % 4)); if (d < 4){ va(xn, YM(d) - 8 + 5 * (i % 4), 60); L.c = t; va(xn, YP(d), 80); } else { va(g.xl + g.w * 0.5, YT + 26, 74); L.c = 99; } }
+      if (d === 0) L.c = 0; va(g.xr - 4, YP(d), 84); va(g.xc + 10, YP(d), 52); L.d = d; L.f = t; return L; }
+    function flamme(ctx, x, y, h, w){ [[1, "#f08a24"], [0.58, "#ffd35a"]].forEach(function(z){ var H = h * z[0], W = w * z[0]; ctx.fillStyle = z[1]; ctx.beginPath(); ctx.moveTo(x, y - H); ctx.bezierCurveTo(x + W * 0.2, y - H * 0.6, x + W * 0.62, y - H * 0.45, x + W * 0.42, y - H * 0.08); ctx.quadraticCurveTo(x, y + H * 0.06, x - W * 0.42, y - H * 0.08); ctx.bezierCurveTo(x - W * 0.62, y - H * 0.45, x - W * 0.12, y - H * 0.5, x, y - H); ctx.fill(); }); }
+    function tuyau(ctx, P, w, dk){ D.line(ctx, P, dk ? "#6d80a0" : "#8494a9", w + 3); D.line(ctx, P, dk ? "#22314b" : "#eef3f8", w); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = st.t, T = four(t), Ts = Math.round(T), q, i, n = st.n, d = dest(n, T), y0 = 90;
+      var g = {xl:mob ? 80 : 128, w:mob ? Math.round(W * 0.33) : Math.round(W * 0.37), xf:mob ? 66 : 92}; g.xr = g.xl + g.w; g.xc = g.xr + (mob ? 14 : 26); var cw = mob ? 24 : 38, xt = g.xc + cw + (mob ? 7 : 12);
+      var et = etage(st.y), lo = BPX[n] > te(et, T), bp = D.fx(BPX[n], 0) + " °C", pos = st.fin && !st.drag;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1); }
+      else if (pos) D.head(ctx, W, d === 0 ? [[cn(n) + " reste liquide au fond", FR[0].c]] : d === 4 ? [[cn(n) + " sort en haut : gaz", FR[4].c]] : [[cn(n) + " sort avec " + FR[d].le, d === 3 ? D.OTX : FR[d].c]], d === 0 ? ["elle bout à " + bp + ", le four est à " + Ts + " °C"] : d === 4 ? ["elle bout à " + bp + " : encore vapeur à " + te(3, Ts) + " °C"] : ["elle bout à " + bp + " : vapeur à " + te(d - 1, Ts) + " °C, liquide à " + te(d, Ts) + " °C", "bout à " + bp + " : vapeur à " + te(d - 1, Ts) + " °C, liquide à " + te(d, Ts) + " °C"], null, 1);
+      else D.head(ctx, W, [[cn(n) + " à " + te(et, Ts) + " °C : "], [lo ? "liquide" : "vapeur", lo ? D.BLUE : D.RED]], ["elle bout à " + bp + (st.drag ? (lo ? " : il fait trop froid ici" : " : il fait assez chaud ici") : lo ? " : elle redescend" : " : elle monte encore")], null, 1);
+      D.card(ctx, 10, y0, W - 20, VH - 10 - y0);
+      /* ---- four et arrivée du pétrole brut ---- */
+      var fx = mob ? 22 : 34, fw = g.xf - fx, fy = 474, fh = 84; D.raw(ctx, function(){ tuyau(ctx, [[12, fy + fh - 14], [fx + 4, fy + fh - 14]], 8, dk); D.line(ctx, [[12, fy + fh - 14], [fx + 4, fy + fh - 14]], "#4b3a2c", 6); tuyau(ctx, [[g.xf - 2, YF], [g.xl - 2, YF]], 10, dk);
+        ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; } D.rr(ctx, fx, fy, fw, fh, 7); ctx.fillStyle = D.lin(ctx, fx, 0, fx + fw, 0, dk ? [[0, "#53627c"], [0.4, "#6d7d99"], [1, "#46546c"]] : [[0, "#a9b4c2"], [0.4, "#dbe2ea"], [1, "#94a1b1"]]); ctx.fill(); ctx.restore(); D.rr(ctx, fx + 5, fy + 6, fw - 10, fh - 12, 5); ctx.fillStyle = "#2b2320"; ctx.fill(); ctx.save(); ctx.clip(); var hf = 14 + 34 * (T - 50) / 300; for (i = 0; i < 3; i++) flamme(ctx, fx + fw * (0.26 + 0.24 * i), fy + fh - 7, hf * (0.86 + 0.14 * Math.sin(st.T * (9 + i) + i * 2)), fw * 0.34); ctx.restore();
+        D.line(ctx, [[fx + fw * 0.2, fy + fh - 14], [fx + fw * 0.2, fy + 44], [fx + fw * 0.8, fy + 40], [fx + fw * 0.2, fy + 33], [fx + fw * 0.8, YF - 3], [g.xf, YF]], "#c98d5b", 4); });
+      D.T(ctx, Ts + " °C", fx + fw / 2 - (mob ? 2 : 0), fy - 13, {s:mob ? 14.5 : 16, w:800, c:D.RED}); D.T(ctx, "four", fx + fw / 2, fy + fh + 13, {s:13, w:800}); D.T(ctx, mob ? "brut" : "pétrole brut", 18, fy + fh + 31, {s:13, w:700, c:D.MUT, a:"left"});
+      /* ---- flux : ce qui circule vraiment en ce moment ---- */
+      var flux = LN.map(function(m, i){ var s = t + i * P0 / LN.length + 40, a = s % P0, L = trajet(i, m, four(t - a), g); return {m:m, i:i, a:a, L:L, on:a < L.f}; }), circ = [0, 0, 0, 0, 0]; flux.forEach(function(z){ if (z.on && z.a > 0.9) circ[z.L.d]++; });
+      /* ---- colonne en coupe ---- */
+      function forme(m){ var a = g.xl - m, b = g.xr + m, s = YT - m, f = FL[0] + m, r = 38; ctx.beginPath(); ctx.moveTo(a, s + r); ctx.bezierCurveTo(a, s + 8, a + (b - a) * 0.2, s, (a + b) / 2, s); ctx.bezierCurveTo(b - (b - a) * 0.2, s, b, s + 8, b, s + r); ctx.lineTo(b, f - 14); ctx.quadraticCurveTo(b, f, b - 14, f); ctx.lineTo(a + 14, f); ctx.quadraticCurveTo(a, f, a, f - 14); ctx.closePath(); }
+      function teinte(v){ var u = D.clamp((v - 30) / 320, 0, 1); return dk ? D.mix("#274a78", "#8a3a30", u) : D.mix("#d5e6f6", "#f4b7a2", u); }
+      var act = [0, 1, 2, 3, 4].map(function(q){ var s = 0; for (var j = 0; j < 5; j++) if (plage(q, four(t - 1.6 - 0.6 * j)).length) s += 0.2; return Math.max(s, circ[q] ? 0.4 : 0); });
+      D.raw(ctx, function(){ for (q = 0; q < 5; q++) tuyau(ctx, [[g.xr - 2, YP(q)], [g.xc + cw * 0.45, YP(q)]], 9, dk); for (q = 0; q < 5; q++) if (q < 4 && act[q] > 0) D.line(ctx, [[g.xr, YP(q) + 1.5], [g.xc + cw * 0.45, YP(q) + 1.5]], D.rgba(FR[q].c, 0.55 * act[q]), 6);
+        ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; } forme(8); ctx.fillStyle = D.lin(ctx, g.xl - 8, 0, g.xr + 8, 0, dk ? [[0, "#5b6c89"], [0.08, "#92a4c2"], [0.5, "#5f7190"], [0.93, "#7e90ae"], [1, "#46556f"]] : [[0, "#8b99ab"], [0.07, "#eef2f6"], [0.5, "#aab6c4"], [0.93, "#dfe5ec"], [1, "#7c8a9c"]]); ctx.fill(); ctx.restore();
+        ctx.save(); forme(0); ctx.fillStyle = teinte(te(3, T)); ctx.fill(); ctx.clip(); [[0, FL[1], FL[0]], [1, FL[2], FL[1]], [2, FL[3], FL[2]], [3, YT, FL[3]]].forEach(function(z){ ctx.fillStyle = teinte(te(z[0], T)); ctx.fillRect(g.xl, z[1], g.w, z[2] - z[1]); });
+        ctx.fillStyle = D.lin(ctx, g.xl, 0, g.xr, 0, [[0, "rgba(19,35,58,.20)"], [0.16, "rgba(19,35,58,0)"], [0.84, "rgba(19,35,58,0)"], [1, "rgba(19,35,58,.20)"]]); ctx.fillRect(g.xl, YT, g.w, FL[0] - YT);
+        for (q = 0; q < 4; q++){ var hl = (q ? 15 : 26) * act[q], yl = FL[q] - hl, s = Math.sin(st.T * 1.9 + q) * 1.2; if (hl > 0.5){ ctx.beginPath(); ctx.moveTo(g.xl, yl + s); ctx.quadraticCurveTo((g.xl + g.xr) / 2, yl - s * 2, g.xr, yl + s); ctx.lineTo(g.xr, FL[q]); ctx.lineTo(g.xl, FL[q]); ctx.closePath(); ctx.fillStyle = D.rgba(FR[q].c, dk ? 0.6 : 0.42); ctx.fill(); } } ctx.restore();
+        /* plateaux : cheminées coiffées d'une cloche, par où passent les vapeurs */
+        for (q = 1; q < 4; q++){ D.line(ctx, [[g.xl, FL[q] + 1.5], [g.xr, FL[q] + 1.5]], dk ? "#a9b8d0" : "#66758a", 3.4); [0.2, 0.5, 0.8].forEach(function(u){ var x = g.xl + g.w * u, r = mob ? 6 : 8; ctx.fillStyle = teinte(te(q - 1, T)); ctx.fillRect(x - r + 1, FL[q] - 17, 2 * r - 2, 21); D.line(ctx, [[x - r, FL[q] + 1], [x - r, FL[q] - 17]], dk ? "#a9b8d0" : "#66758a", 2); D.line(ctx, [[x + r, FL[q] + 1], [x + r, FL[q] - 17]], dk ? "#a9b8d0" : "#66758a", 2); ctx.strokeStyle = dk ? "#c4d0e4" : "#4f5e73"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x - r - 4, FL[q] - 16); ctx.quadraticCurveTo(x, FL[q] - 32, x + r + 4, FL[q] - 16); ctx.stroke(); }); } });
+      for (q = 1; q < 4; q++) if (!mob) D.T(ctx, "étage à", g.xl - 16, YM(q) - 17, {s:13, w:700, c:D.MUT, a:"right"}); for (q = 1; q < 4; q++) D.T(ctx, te(q, Ts) + " °C", g.xl - 15, YM(q), {s:mob ? 14.5 : 18, w:800, c:D.mix("#1a5fa8", "#c8372d", (te(q, T) - 30) / 230), a:"right"});
+      /* ---- flux de molécules ---- */
+      D.raw(ctx, function(){ flux.forEach(function(z){ var m = z.m, i = z.i, a = z.a, L = z.L, j = 1; if (!z.on) return; while (a > L[j][0]) j++; var u = D.u(a, L[j - 1][0], L[j][0]), x = D.lerp(L[j - 1][1], L[j][1], D.ease(u) * 0.5 + u * 0.5), y = D.lerp(L[j - 1][2], L[j][2], u), li = a > L.c, wa = li ? 0 : 1, dx = Math.min(mob ? 4.4 : 5.8, g.w * 0.66 / m), b = L.d;
+          if (y < FL[1] + 20 || a > 0.6){ ctx.save(); ctx.globalAlpha = Math.min(D.u(a, 0.4, 0.75), 1 - D.u(a, L.f - 0.45, L.f)) * (li ? 1 : 0.88); if (L.d < 4 ? x < g.xr - 2 : true){ var ex = (m - 1) * dx / 2 + 3; if (li) x = Math.min(x, g.xr - ex - 1); x = D.clamp(x + wa * 5 * Math.sin(st.T * 1.6 + i), g.xl + Math.min(ex, g.w / 2), L.d === 4 && y < YT + 40 ? 1e4 : g.xr - Math.min(ex, g.w / 2)); chaine(ctx, x, y + wa * 2.5 * Math.sin(st.T * 2.3 + i * 2), m, dx, Math.min(mob ? 2.7 : 3.3, dx * 0.62 + 0.4), dk ? D.shade(FR[b].c, 0.35) : D.shade(FR[b].c, -0.08), wa * 0.45 * Math.sin(st.T * 1.1 + i * 1.7)); } ctx.restore(); } }); });
+      /* ---- cuves et noms des fractions ---- */
+      var ap = on ? [D.u(t, 3.2, 3.6), D.u(t, 6.3, 6.7), D.u(t, 11.7, 12.1), D.u(t, 9.9, 10.3), D.u(t, 11.7, 12.1)] : [1, 1, 1, 1, 1]; G.cuve = [];
+      for (q = 0; q < 5; q++){ var yc = q === 4 ? YP(4) - 14 : q ? YP(q) - 5 : YP(0) - 24, hc = 44, gz = q === 4, R = plage(q, T), vide = !R.length, tx, sel = !on && d === q && pos; G.cuve[q] = [g.xc - 3, yc - 8, W - 14, yc + 58];
+        D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.18)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; } D.rr(ctx, g.xc, yc, cw, hc, gz ? cw / 2 : 6); ctx.fillStyle = dk ? "#22314b" : "#f3f7fb"; ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, g.xc, yc, cw, hc, gz ? cw / 2 : 6); ctx.clip(); ctx.globalAlpha = 0.25 + 0.75 * ap[q]; ctx.fillStyle = D.lin(ctx, g.xc, 0, g.xc + cw, 0, [[0, D.shade(FR[q].c, -0.1)], [0.35, D.shade(FR[q].c, 0.38)], [1, D.shade(FR[q].c, -0.18)]]); if (gz){ ctx.globalAlpha *= 0.6; ctx.fillRect(g.xc, yc, cw, hc); } else ctx.fillRect(g.xc, yc + hc * 0.36, cw, hc); ctx.restore(); D.rr(ctx, g.xc, yc, cw, hc, gz ? cw / 2 : 6); ctx.strokeStyle = sel ? D.nt(ctx, D.INK) : dk ? "#7f97bd" : "#8aa0ba"; ctx.lineWidth = sel ? 2.4 : 1.6; ctx.stroke(); });
+        if (ap[q] < 0.5) D.T(ctx, "?", xt + 2, yc + 24, {s:22, w:800, c:D.rgba("#8a97aa", 1 - 2 * ap[q]), a:"left"}); if (ap[q] > 0.5){ ctx.save(); ctx.globalAlpha *= 2 * ap[q] - 1; var ty = yc + 6, mx = W - 18 - xt; D.T(ctx, FR[q].n, xt, ty, {s:mob ? 14.5 : 16, w:800, c:q === 3 ? D.OTX : FR[q].c, a:"left"}); tx = vide ? (circ[q] ? "se vide…" : "rien ne sort") : q === 0 ? cn(R[0]) + " et plus" : R.length > 1 ? cn(R[0]) + " à " + cn(R[R.length - 1]) : cn(R[0]) + " seul"; D.T(ctx, tx, xt, ty + 18, {s:mob ? 13.5 : 14.5, w:800, c:vide ? D.RED : D.INK, a:"left"}); D.fit(ctx, FR[q].u, xt, ty + 35, mx, {s:mob ? 12.6 : 13, w:700, c:D.MUT, a:"left"}); ctx.restore(); } }
+      /* ---- molécule suivie ---- */
+      G.mol = null; if (st.on){ var xm = g.xl + g.w * 0.5, dx2 = Math.min(mob ? 8 : 9.5, (g.w - 22) / n), cf = FR[d].c, wa2 = lo || pos && d < 4 ? 0 : 1, r2 = Math.min(mob ? 4.2 : 5, dx2 * 0.62 + 0.6), hw, ty2 = st.y < YT + 50 ? st.y + 27 : st.y - 25, lab = cn(n) + (lo ? " liquide" : " vapeur"); D.raw(ctx, function(){ hw = chaine(ctx, xm, st.y, n, dx2, r2, dk ? D.shade(cf, 0.3) : cf, wa2 * 0.13 * Math.sin(st.T * 2.2), dk ? "#f2f6fc" : "#ffffff"); });
+        G.mol = [xm - Math.max(hw, 16), st.y - 14, xm + Math.max(hw, 16), st.y + 14]; D.tag(ctx, lab, xm, ty2, {s:14, c:lo ? D.BLUE : D.RED}); if (!on && pos && !st.drag) D.appel(ctx, xm, st.y, 17, D.BLUE, st.T); }
+      V.end();
+      var pv = plage(0, T)[0] - 1, su = on && (t < 4.9 || t >= 14.8 && t < 17.2), rep = on && (t < 6.3 || t >= 7.7 && t < 9.9 || t >= 21.7 && t < 24); ro.set(0, su ? "—" : fm(n, 1)); ro.set(1, su ? "—" : bp); ro.set(2, su ? "—" : rep || !on && !pos ? "?" : FR[d].n); ro.set(3, su ? "—" : rep || !on && !pos ? "?" : FR[d].u[0]); ro.set(4, on && t < 1.6 ? "?" : cn(1, 1) + " à " + cn(pv, 1));
+      if (on) nt("Règle : une molécule redevient liquide dès qu'elle arrive à un étage plus froid que sa température d'ébullition. Modèle simplifié à trois étages, valeurs d'exemple ; une vraie colonne compte plusieurs dizaines de plateaux.");
+      else { var man = [1, 2, 3].filter(function(q){ return !plage(q, T).length; }).map(function(q){ return FR[q].le; }); nt("Four à " + Ts + " °C : les alcanes linéaires de " + cn(1, 1) + " à " + cn(pv, 1) + " passent en vapeur, les plus longs restent liquides au fond. " + (man.length ? "Il ne sort plus rien pour " + man.join(" ni ") + ". " : "") + (BPX[n] > T && T < 350 ? "Chauffe davantage pour vaporiser " + fm(n, 1) + " (" + bp + "). " : BPX[n] > T ? "On ne chauffe pas plus : au-delà, les grandes molécules commencent à se casser. " : "") + "Températures des étages simplifiées, valeurs d'exemple.", man.length ? "warn" : ""); }
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else { st.t += dt; vit(dt); } render(); }).play();
   }
 });
+})();
+/* </v8 c5-c10-raffinage> */

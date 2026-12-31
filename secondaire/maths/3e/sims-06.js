@@ -151,33 +151,118 @@ M3.solve2 = function(a1,b1,c1,a2,b2,c2){
   if(a2===0&&b2===0) return c2===0?{kind:"inf"}:{kind:"none"};
   return (a1*c2===a2*c1&&b1*c2===b2*c1)?{kind:"inf"}:{kind:"none"};
 };
+/* <v8 m3-c06-intersection> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : deux cyclistes roulent l'un vers l'autre ; un rendez-vous (x ; y) = une heure et un lieu. Chacun y est si son équation est vraie : le point commun des deux droites est le seul rendez-vous où les deux y sont */
+function n2(v, d){ return D.nz(v, d == null ? 2 : d); }
+function sig(v, d){ return D.sg(v, d == null ? 2 : d); }
+function pdc(a, b){ while (b){ var r = a % b; a = b; b = r; } return a; }
 SFA.sim({
-  id:"m3-c06-intersection", ch:"c06", tag:"Graphique", titre:"Deux droites, un couple solution",
-  resume:"Chaque équation est une droite ; la solution du système est leur point commun.",
-  but:"Change les coefficients des deux équations. Lis le couple (x ; y) sur le graphique, puis vérifie-le dans les deux équations.",
-  aRetenir:"Un couple (x ; y) est solution du système s'il vérifie les deux équations à la fois : c'est le point d'intersection des deux droites.",
-  piege:"Une solution est un couple : donner seulement x (ou seulement y) ne suffit pas.",
-  build:function(k,S){
-    var c=k.canvas(360), P=S.draw.palette;
-    var a1=k.slider("Éq. 1 : a₁ (devant x)",-4,4,1,1,""), b1=k.slider("b₁ (devant y)",-4,4,1,1,""), c1=k.slider("c₁",-10,10,1,5,"");
-    var a2=k.slider("Éq. 2 : a₂",-4,4,1,1,""), b2=k.slider("b₂",-4,4,1,-1,""), c2=k.slider("c₂",-10,10,1,1,"");
-    var ro=k.readouts(["Équation 1","Équation 2","Solution","Vérification"]); var nt=k.note("");
-    k.draw(function(){
-      c.clear(); var A1=a1.value,B1=b1.value,C1=c1.value,A2=a2.value,B2=b2.value,C2=c2.value;
-      var ax=S.draw.axes(c,{x0:-10,x1:10,y0:-10,y1:10,xl:"x",yl:"y",stepX:2,stepY:2});
-      M3.drawXY(c,ax,A1,B1,C1,P.acc,S); M3.drawXY(c,ax,A2,B2,C2,P.red,S);
-      S.draw.legend(c,[[P.acc,"(1) "+M3.eqXY(A1,B1,C1,S)],[P.red,"(2) "+M3.eqXY(A2,B2,C2,S)]],ax.R-4,ax.T+4,{align:"right"});
-      var r=M3.solve2(A1,B1,C1,A2,B2,C2);
-      ro.set(0,M3.eqXY(A1,B1,C1,S)); ro.set(1,M3.eqXY(A2,B2,C2,S));
-      if(r.kind==="one"){ if(Math.abs(r.x)<=10&&Math.abs(r.y)<=10) S.draw.dot(c,ax.X(r.x),ax.Y(r.y),7,P.green);
-        ro.set(2,"("+S.fmt(r.x,2)+" ; "+S.fmt(r.y,2)+")");
-        ro.set(3,S.fmt(A1*r.x+B1*r.y,2)+" = "+S.fmt(C1,2)+" ✓ ; "+S.fmt(A2*r.x+B2*r.y,2)+" = "+S.fmt(C2,2)+" ✓");
-        nt.set(Math.abs(r.x)>10||Math.abs(r.y)>10?"Le point d'intersection sort du cadre, mais la solution existe bien.":"Le point vert est le seul point commun aux deux droites.","ok"); }
-      else if(r.kind==="inf"){ ro.set(2,"infinité"); ro.set(3,"—"); nt.set("Les deux équations décrivent la même droite : une infinité de solutions (système indéterminé).","warn"); }
-      else { ro.set(2,"aucune"); ro.set(3,"—"); nt.set("Droites parallèles (ou équation impossible) : aucune solution (système impossible).","warn"); }
-    });
+  id: "m3-c06-intersection", ch: "c06", tag: "Graphique", titre: "Deux droites, un couple solution",
+  resume: "Deux cyclistes roulent l'un vers l'autre : l'heure et le lieu où ils se rejoignent, c'est le point commun de deux droites.",
+  but: "x est le temps en heures, y la position sur la route en kilomètres. Fais glisser le point du graphe, ou le drapeau sur la route, pour proposer un rendez-vous (x ; y). Trouve celui où les deux cyclistes sont présents, puis change les vitesses.",
+  aRetenir: "Un couple (x ; y) est solution du système s'il vérifie les deux équations à la fois : c'est le point d'intersection des deux droites.",
+  piege: "Une solution est un couple : donner seulement x (ou seulement y) ne suffit pas. Et un point placé sur une seule des deux droites ne vérifie qu'une seule équation.",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 25.8, CA = D.BLUE, CB = D.ORANGE, CT = D.OTX;
+    var st = {va: 20, vb: 10, d: 60, x: 1, y: 20, ex: false, al: 1, plein: 1, T: 0, drag: "", wake: 5, anim: null};
+    var sa = k.slider("Vitesse du cycliste bleu", 10, 30, 5, 20, "km/h", function(v){ stop(); st.va = v; borne(); }), sb = k.slider("Vitesse du cycliste orange", 10, 30, 5, 10, "km/h", function(v){ stop(); st.vb = v; borne(); }), sd = k.slider("Distance entre les deux villages", 30, 90, 10, 60, "km", function(v){ stop(); st.d = v; borne(); });
+    k.button("Montrer le point commun", function(){ stop(); st.anim = {t: 0, x: st.x, y: st.y}; });
+    var demo = D.demo(k, start);
+    var ro = k.readouts(["Équation 1 (bleu)", "Équation 2 (orange)", "Rendez-vous essayé", "Solution (x ; y)"]), nt = D.note(k);
+    function xs(){ return st.d / (st.va + st.vb); } function xm(){ return st.d / Math.max(st.va, st.vb); }
+    function stop(){ if (demo.on){ if (st.al < 0.5){ if (st.x < 0.5) st.x = 1; st.y = Math.round(st.va * st.x); } st.x = Math.round(st.x * 10) / 10; st.y = Math.round(st.y); } demo.stop(); st.al = 1; st.plein = 1; st.anim = null; st.wake = 5; }
+    /* nouveau réglage : le rendez-vous reste où il est, dans le cadre */
+    function borne(){ st.ex = false; st.x = D.clamp(Math.round(st.x * 10) / 10, 0, Math.floor(xm() * 10) / 10); st.y = D.clamp(Math.round(st.y), 0, st.d); }
+    function start(){ st.va = 20; st.vb = 10; st.d = 60; sa.set(20); sb.set(10); sd.set(60); st.anim = null; st.ex = false; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var z = t > 16.6 && t < 21; st.x = z ? 2 + (D.ease(D.u(t, 16.6, 18.2)) - D.ease(D.u(t, 20.1, 20.9))) : D.u(t, 0.2, 1.9) + D.u(t, 6.9, 8.6); if (t > 18.2 && t < 20.1) st.x = 3; st.ex = t >= 8.6 && (t <= 16.6 || t >= 20.9);
+      st.y = t < 6.9 ? 20 + 30 * D.ease(D.u(t, 4.5, 5.2)) : z ? 20 * st.x : 40; if (st.ex) st.x = 2, st.y = 40; st.al = t < 6.9 ? D.u(t, 1.9, 2.3) - D.u(t, 6.7, 6.9) : D.u(t, 8.5, 8.8); st.plein = D.u(t, 12.4, 13.6); }
+    function titre(t){ return D.titre(t, [[0, "Où et quand se rejoignent-ils ?", ["deux cyclistes partent l'un vers l'autre"]],
+        [1.9, "À 1 h, au km 20 ?", ["le bleu y est, l'orange est encore au km 50"]],
+        [4.5, "À 1 h, au km 50 ?", ["l'orange y est, le bleu n'est qu'au km 20"]],
+        [6.9, "On les laisse rouler", ["chaque point avance sur sa droite"]],
+        [8.6, [["Rendez-vous : 2 h, km 40", D.GREEN]], ["les deux équations sont vraies en même temps", "les deux équations sont vraies"]],
+        [12.4, "Par le calcul : 20x = 60 − 10x", ["30x = 60, donc x = 2 ; puis y = 20 × 2 = 40"]],
+        [16.4, "Et plus loin sur la droite bleue ?", ["le point suit le cycliste bleu"]],
+        [18.2, "À 3 h, au km 60 ?", ["le bleu y est, l'orange est déjà au km 30"]],
+        [20.9, [["Solution : le couple (2 ; 40)", D.GREEN]], ["un seul point sur les deux droites : une heure et un lieu", "un seul point sur les deux droites"]]]); }
+    /* ---- gestes : le point du graphe (heure et lieu), le drapeau (lieu), un cycliste (heure) ---- */
+    function pose(x, y, px){ var X = xs(), Y = st.va * X, a = G.a; st.ex = false; st.anim = null;
+      if (Math.hypot(a.X(x) - a.X(X), a.Y(y) - a.Y(Y)) < px){ st.x = X; st.y = Y; st.ex = true; return; }
+      st.x = D.clamp(Math.round(x * 10) / 10, 0, Math.floor(xm() * 10 + 1e-6) / 10); var y1 = st.va * st.x, y2 = st.d - st.vb * st.x, e1 = Math.abs(a.Y(y) - a.Y(y1)), e2 = Math.abs(a.Y(y) - a.Y(y2)); st.y = e1 < 7 && e1 <= e2 ? y1 : e2 < 7 ? y2 : D.clamp(Math.round(y), 0, st.d); if (Math.abs(y1 - y2) < 1e-6 && Math.abs(st.y - y1) < 1e-6) st.ex = true; }
+    c.pointer(function(type, e){ if (type !== "move") st.wake = 5; var p = V.pt(e), h = "", a = G.a; if (!a) return;
+      if (Math.hypot(p.x - a.X(st.x), p.y - a.Y(st.y)) < 22 || D.inBox([a.L, a.T, a.R, a.B], p, 6)) h = "m"; else if (Math.abs(p.x - G.fx) < 17 && D.inBox(G.route, p)) h = "f"; else (G.cy || []).forEach(function(R, i){ if (D.inBox(R, p)) h = "c" + i; });
+      if (type === "move"){ c.cv.style.cursor = !h ? "default" : h === "m" ? "move" : "ew-resize"; return; }
+      if (type === "down"){ if (!h) return; stop(); st.drag = h; st.off = h === "f" ? G.fx - p.x : h[0] === "c" ? G.cx[+h[1]] - p.x : 0; }
+      if (type === "up"){ st.drag = ""; return; } if (!st.drag) return;
+      if (st.drag === "m") pose(a.ix(p.x), a.iy(p.y), 13); else { var km = D.clamp((p.x + st.off - G.r0) / (G.r1 - G.r0) * st.d, 0, st.d); if (st.drag === "f") pose(st.x, km, 7); else pose(st.drag === "c0" ? km / st.va : (st.d - km) / st.vb, st.y, 7); } k.redraw(); });
+    /* ---- dessin ---- */
+    /* cycliste vu de profil : le bord avant de la roue avant est en (x, y), L = longueur ; sens 1 vers la droite, −1 vers la gauche ; km = distance parcourue en px */
+    function cycliste(ctx, x, y, L, sens, col, dist, tenue){ D.raw(ctx, function(){ var dk = D.dk(ctx), r = 0.19, FW = [-0.19, -0.19], RW = [-0.81, -0.19], bb = [-0.53, -0.23], seat = [-0.625, -0.52], ht = [-0.3, -0.53], hb = [-0.275, -0.43], hand = [-0.225, -0.585], hip = [-0.625, -0.575], sh = [-0.4, -0.83], a = dist / (r * L), q = a * 0.42, met = dk ? "#a9b8d0" : "#4a5a70";
+        ctx.save(); ctx.translate(x, y); ctx.scale(sens * L, L); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.ellipse(-0.5, 0, 0.5, 0.028, 0, 0, 6.2832); ctx.fillStyle = "rgba(15,27,45,.2)"; ctx.fill();
+        function l(P, c0, w){ ctx.strokeStyle = c0; ctx.lineWidth = w; ctx.beginPath(); P.forEach(function(z, i){ if (i) ctx.lineTo(z[0], z[1]); else ctx.moveTo(z[0], z[1]); }); ctx.stroke(); }
+        function jambe(an, c1, c2){ var f = [bb[0] + 0.085 * Math.cos(an), bb[1] + 0.085 * Math.sin(an)], an2 = [f[0] - 0.025, f[1] - 0.045], dx = an2[0] - hip[0], dy = an2[1] - hip[1], d = Math.min(Math.hypot(dx, dy), 0.519), h = Math.sqrt(0.26 * 0.26 - d * d / 4), kn = [hip[0] + dx / 2 + dy / d * h, hip[1] + dy / 2 - dx / d * h]; l([bb, f], met, 0.024); l([hip, [D.lerp(hip[0], kn[0], 0.7), D.lerp(hip[1], kn[1], 0.7)]], c1, 0.088); l([[D.lerp(hip[0], kn[0], 0.7), D.lerp(hip[1], kn[1], 0.7)], kn, an2], c2, 0.058); l([[f[0] - 0.045, f[1] - 0.014], [f[0] + 0.05, f[1] - 0.01]], dk ? "#dfe8f6" : "#26334a", 0.04); }
+        jambe(q + Math.PI, dk ? "#3f5070" : "#1d293c", "#a8744a");
+        [RW, FW].forEach(function(w){ ctx.beginPath(); ctx.arc(w[0], w[1], r - 0.012, 0, 6.2832); ctx.strokeStyle = dk ? "#cfdaea" : "#26334a"; ctx.lineWidth = 0.026; ctx.stroke(); ctx.beginPath(); ctx.arc(w[0], w[1], r - 0.034, 0, 6.2832); ctx.strokeStyle = dk ? "#6f82a3" : "#b4c0cf"; ctx.lineWidth = 0.014; ctx.stroke(); for (var i = 0; i < 9; i++){ var b = a + i * 0.698; l([[w[0] + 0.02 * Math.cos(b), w[1] + 0.02 * Math.sin(b)], [w[0] + (r - 0.036) * Math.cos(b), w[1] + (r - 0.036) * Math.sin(b)]], dk ? "rgba(180,198,226,.55)" : "rgba(74,90,112,.5)", 0.007); } ctx.beginPath(); ctx.arc(w[0], w[1], 0.022, 0, 6.2832); ctx.fillStyle = met; ctx.fill(); });
+        l([RW, seat], D.shade(col, -0.22), 0.026); l([RW, bb], D.shade(col, -0.22), 0.028); l([seat, bb, hb], col, 0.042); l([[seat[0] + 0.005, seat[1] + 0.03], ht], col, 0.038); l([ht, hb, FW], D.shade(col, -0.15), 0.034); l([ht, [-0.285, -0.57], hand], met, 0.026); l([[seat[0] - 0.055, seat[1] - 0.022], [seat[0] + 0.05, seat[1] - 0.026]], dk ? "#dfe8f6" : "#26334a", 0.036); ctx.beginPath(); ctx.arc(bb[0], bb[1], 0.042, 0, 6.2832); ctx.strokeStyle = met; ctx.lineWidth = 0.016; ctx.stroke();
+        jambe(q, dk ? "#54688f" : "#2b3a52", "#c98d5e");
+        l([hip, sh], D.shade(tenue, -0.12), 0.15); l([[hip[0] + 0.02, hip[1] - 0.05], [sh[0] - 0.01, sh[1] - 0.012]], tenue, 0.112); l([[hip[0] + 0.0, hip[1] - 0.09], [sh[0] - 0.045, sh[1] - 0.02]], D.shade(tenue, 0.35), 0.026);
+        l([[sh[0], sh[1] + 0.02], [-0.335, -0.7]], D.shade(tenue, -0.06), 0.068); l([[-0.335, -0.7], hand], "#c98d5e", 0.046);
+        l([sh, [-0.36, -0.9]], "#b97f52", 0.055); ctx.beginPath(); ctx.arc(-0.33, -0.945, 0.066, 0, 6.2832); ctx.fillStyle = "#d29a6a"; ctx.fill(); ctx.beginPath(); ctx.ellipse(-0.342, -0.97, 0.09, 0.066, -0.14, Math.PI * 0.98, Math.PI * 2.04); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, -1.04, 0, -0.95, [[0, D.shade(col, 0.5)], [1, col]]); ctx.fill(); ctx.restore(); }); }
+    function badge(ctx, x, y, r, ok){ D.disc(ctx, x, y, r, ok ? D.GREEN : D.RED); D.raw(ctx, function(){ var w = D.dk(ctx) ? "#0d1421" : "#ffffff"; if (ok) D.line(ctx, [[x - r * 0.45, y + r * 0.05], [x - r * 0.1, y + r * 0.42], [x + r * 0.5, y - r * 0.38]], w, r * 0.26); else { D.line(ctx, [[x - r * 0.36, y - r * 0.36], [x + r * 0.36, y + r * 0.36]], w, r * 0.26); D.line(ctx, [[x + r * 0.36, y - r * 0.36], [x - r * 0.36, y + r * 0.36]], w, r * 0.26); } }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), i, va = st.va, vb = st.vb, d = st.d, x = st.x, y = st.y, X = xs(), Y = va * X, y1 = va * x, y2 = d - vb * x, vu = st.al > 0.5, ok1 = st.ex || Math.abs(y - y1) < 1e-6, ok2 = st.ex || Math.abs(y - y2) < 1e-6, ok = ok1 && ok2, SOL = "(" + n2(X) + " ; " + n2(Y) + ")", ap = Math.abs(X - +X.toFixed(2)) > 1e-9 || Math.abs(Y - +Y.toFixed(2)) > 1e-9, E1 = "y = " + va + "x", E2 = "y = " + d + " − " + vb + "x", fxe = !st.anim && !(on && (t >= 4.5 && t < 5.2 || t > 16.6 && t < 18.2 || t > 20.1 && t < 20.9)), xd = fxe && vu ? x : Math.round(x * 10) / 10, yd1 = va * xd, yd2 = d - vb * xd, g = pdc(d, va + vb), cal = on && t >= 12.6 && t < 16.4;
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else if (st.anim) D.head(ctx, W, "Vers le point commun", ["le rendez-vous avance vers le croisement des droites", "vers le croisement des droites"]);
+      else if (ok) D.head(ctx, W, [["Rendez-vous" + (ap ? " ≈ " : " : ") + n2(X) + " h, km " + n2(Y), D.GREEN]], ["les deux équations sont vraies en même temps", "les deux équations sont vraies"]);
+      else D.head(ctx, W, "À " + n2(x) + " h, au km " + n2(y) + " ?", ok1 ? ["le bleu y est, l'orange est au km " + n2(y2)] : ok2 ? ["l'orange y est, le bleu est au km " + n2(y1)] : ["personne : le bleu est au km " + n2(y1) + ", l'orange au km " + n2(y2), "personne : bleu au km " + n2(y1) + ", orange au km " + n2(y2)]);
+      /* ---- la route ---- */
+      var yr = 90, hr = 176, LB = mob ? 74 : 92, r0 = 18 + LB, r1 = W - 18 - LB, Xr = function(v){ return r0 + v / d * (r1 - r0); }, sol = yr + 141, p1 = Xr(Math.min(d, y1)), p2 = Xr(Math.max(0, y2)), pf = Xr(y); D.card(ctx, 10, yr, W - 20, hr);
+      ctx.save(); D.rr(ctx, 11, yr + 1, W - 22, hr - 2, 11); ctx.clip(); D.raw(ctx, function(){ function col(b0, h0, f, ph, cc){ ctx.beginPath(); ctx.moveTo(10, sol); for (var u = 10; u <= W - 10; u += 6) ctx.lineTo(u, b0 - h0 * (0.5 + 0.5 * Math.sin(u * f + ph))); ctx.lineTo(W - 10, sol); ctx.closePath(); ctx.fillStyle = cc; ctx.fill(); }
+          col(sol - 26, 34, 0.013, 1.2, dk ? "#1a2a44" : "#eef3f4"); col(sol - 10, 22, 0.021, 4, dk ? "#1e3049" : "#e2ebe6"); ctx.fillStyle = D.lin(ctx, 0, sol - 14, 0, sol + 9, dk ? [[0, "#2b3a55"], [1, "#222f47"]] : [[0, "#c3ccd8"], [1, "#aab5c4"]]); ctx.fillRect(10, sol - 14, W - 20, 23); D.line(ctx, [[10, sol - 14], [W - 10, sol - 14]], dk ? "#4a5f84" : "#93a0b1", 1.2); D.line(ctx, [[10, sol + 9], [W - 10, sol + 9]], dk ? "#4a5f84" : "#93a0b1", 1.2); D.line(ctx, [[10, sol - 4], [W - 10, sol - 4]], dk ? "rgba(223,232,246,.35)" : "rgba(255,255,255,.9)", 1.8, [14, 12]); }); ctx.restore();
+      var pk = d > 60 ? 20 : 10; for (i = 0; i <= d; i += pk){ D.line(ctx, [[Xr(i), sol + 9], [Xr(i), sol + 15]], D.MUT, 1.4); D.T(ctx, i, Xr(i), sol + 24, {s: 12.6, w: 700, c: D.MUT}); }
+      D.T(ctx, "km", Xr(i - pk) + (mob ? 15 : 19), sol + 24, {s: 12.6, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "village A", 22, yr + 17, {s: 13.5, w: 800, a: "left"}); D.T(ctx, "village B", W - 22, yr + 17, {s: 13.5, w: 800, a: "right"}); D.T(ctx, "x" + (st.ex ? sig(x) : " = ") + n2(xd) + " h", W / 2, yr + 17, {s: mob ? 14.5 : 16, w: 800, c: ok && vu ? D.GREEN : D.INK});
+      /* rendez-vous : le drapeau planté au kilomètre y, dessiné derrière les cyclistes */
+      var cf = ok ? D.GREEN : D.INK, yh = mob ? sol - LB * 1.24 - 9 : yr + 26; G.fx = vu ? pf : -99; G.r0 = r0; G.r1 = r1; G.route = [12, yr + 24, W - 12, yr + hr];
+      if (st.al > 0){ ctx.save(); ctx.globalAlpha = st.al; var dy = -26 * (1 - D.ease(st.al)), cr; D.raw(ctx, function(){ cr = D.nt(ctx, cf); ctx.beginPath(); ctx.ellipse(pf, sol + 1, 12, 3.6, 0, 0, 6.2832); ctx.fillStyle = D.rgba(cr, 0.35); ctx.fill(); D.line(ctx, [[pf, sol + 1 + dy], [pf, yh + dy]], cr, 3); var ds = pf > W - 80 ? -1 : 1; ctx.beginPath(); ctx.moveTo(pf, yh + dy); ctx.quadraticCurveTo(pf + ds * 14, yh - 5 + dy + 2 * Math.sin(st.T * 3), pf + ds * 27, yh + 3 + dy); ctx.lineTo(pf + ds * 21, yh + 9 + dy); ctx.lineTo(pf + ds * 27, yh + 15 + dy); ctx.quadraticCurveTo(pf + ds * 14, yh + 10 + dy, pf, yh + 15 + dy); ctx.closePath(); ctx.fillStyle = cr; ctx.fill(); }); ctx.restore(); if (!on && !ok) D.appel(ctx, pf, sol + 1, 9, D.INK, st.T); }
+      cycliste(ctx, p2, sol - 11, LB * 0.97, -1, "#e08a1e", (d - y2) / d * (r1 - r0), "#d97a12"); cycliste(ctx, p1, sol + 3, LB, 1, "#2368b5", y1 / d * (r1 - r0), "#2a6cb0"); G.cx = [p1, p2]; G.cy = [[p1 - LB, sol - LB, p1, sol + 8], [p2, sol - LB, p2 + LB, sol + 8]];
+      /* ---- le graphe ---- */
+      var yg = yr + hr + 7, hg = 276, L = 52, R = W - 28, T = yg + 40, B = yg + hg - 42, XM = xm(), pas = XM > 6 ? 2 : XM > 2.6 ? 1 : XM > 1.2 ? 0.5 : 0.25, xt = [], yt = [], v; D.card(ctx, 10, yg, W - 20, hg);
+      for (v = 0; v <= XM + 1e-6 && XM - v > -1e-6; v += pas) xt.push([v, n2(v)]); for (v = 0; v <= d; v += d > 60 ? 20 : 10) yt.push([v, String(v)]);
+      D.T(ctx, "position y (km)", 22, yg + 17, {s: 13, w: 800, a: "left"}); var w2 = D.tag(ctx, E2, W - 20, yg + 17, {s: 13.5, c: CT, a: "right"}); D.tag(ctx, E1, W - 26 - w2, yg + 17, {s: 13.5, c: CA, a: "right"}); D.T(ctx, "temps x (h)", R + 2, B + 28, {s: 13, w: 800, a: "right"});
+      var a = D.plot(ctx, {L: L, R: R, T: T, B: B, x0: 0, x1: XM, y0: 0, y1: d, xt: xt, yt: yt}); G.a = a;
+      ctx.save(); ctx.beginPath(); ctx.rect(L - 2, T - 3, R - L + 6, B - T + 5); ctx.clip();
+      [[0, va, CA], [d, -vb, CB]].forEach(function(l){ var P = function(q){ return [a.X(q), a.Y(l[0] + l[1] * q)]; }; ctx.save(); ctx.globalAlpha = 0.34 * st.plein; D.line(ctx, [P(0), P(XM)], l[2], 3.4); ctx.restore(); if (x > 0.01) D.line(ctx, [P(0), P(x)], l[2], 4.2); }); ctx.restore();
+      var px = a.X(x), py = a.Y(y); D.line(ctx, [[px, T], [px, B]], D.rgba(D.nt(ctx, D.MUT), 0.7), 1.5, [3, 4]); D.disc(ctx, px, a.Y(D.clamp(y1, 0, d)), 6.5, CA); D.disc(ctx, px, a.Y(D.clamp(y2, 0, d)), 6.5, CB);
+      if (st.al > 0){ ctx.save(); ctx.globalAlpha = st.al; D.line(ctx, [[L, py], [px, py]], cf, 1.8, [5, 4]); if (ok){ D.disc(ctx, px, py, 8, D.GREEN); ctx.strokeStyle = D.GREEN; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(px, py, 13, 0, 6.2832); ctx.stroke(); } else { D.raw(ctx, function(){ D.disc(ctx, px, py, 9, dk ? "#16243a" : "#ffffff"); }); ctx.strokeStyle = D.INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 9, 0, 6.2832); ctx.stroke(); }
+        /* étiquette du couple : la place la plus dégagée */
+        var tx = "(" + n2(x) + " ; " + n2(y) + ")", wq = D.tagW(ctx, tx, 14.5), best = null; [[22 + wq / 2, 0], [-22 - wq / 2, 0], [22 + wq / 2, -20], [22 + wq / 2, 20], [-22 - wq / 2, -20], [-22 - wq / 2, 20], [0, -32], [0, 32], [16 + wq / 2, 38], [16 + wq / 2, -38]].forEach(function(z, n){ var X0 = px + z[0], Y0 = py + z[1], pn = n * 0.15; if (X0 - wq / 2 < L + 3 || X0 + wq / 2 > R + 8) pn += 50; if (Y0 > B - 13 || Y0 < T + 10) pn += 50; [y1, y2].forEach(function(q){ if (Math.abs(X0 - px) < wq / 2 + 9 && Math.abs(a.Y(q) - Y0) < 20) pn += 9; }); if (z[0] < 0 && !z[1]) pn += 1.5; for (var u0 = -1; u0 <= 1; u0 += 0.2) [[va, 0], [-vb, d]].forEach(function(l){ if (Math.abs(a.Y(l[0] * a.ix(X0 + u0 * wq / 2) + l[1]) - Y0) < 14) pn += 1; }); if (!best || pn < best[2]) best = [X0, Y0, pn]; }); if (fxe) D.tag(ctx, tx, best[0], best[1], {s: 14.5, c: cf}); ctx.restore(); if (!on && !ok) D.appel(ctx, px, py, 12, D.INK, st.T); }
+      /* ---- le couple dans les deux équations ---- */
+      var ye = yg + hg + 7, he = 610 - ye; D.card(ctx, 10, ye, W - 20, he); var sx = st.ex && ap ? d / g + "/" + (va + vb) / g : n2(xd), L1 = va + " × " + sx + sig(yd1) + n2(yd1), L2 = d + " − " + vb + " × " + sx + sig(yd2) + n2(yd2), se = mob ? 14 : 16;
+      var wl = function(E, l, o){ return D.tw(ctx, E + " : " + l + (o || !vu || !fxe ? "" : ", pas " + n2(y)), 12.6, 800); }, lg = Math.max(wl(E1, L1, ok1), wl(E2, L2, ok2)) <= W - 76;
+      if (cal){ D.seg(ctx, [["20x", CA], [" = ", D.INK], ["60 − 10x", CT], [", donc 30x = 60", D.INK]], 24, ye + he * 0.29, se + 1, "left"); if (t > 13.9){ ctx.save(); ctx.globalAlpha = D.u(t, 13.9, 14.3); D.seg(ctx, [["x = 60 ÷ 30 = 2", D.GREEN], ["  puis  ", D.MUT], ["y = 20 × 2 = 40", D.GREEN]], 24, ye + he * 0.72, se + 1, "left"); ctx.restore(); } }
+      else [[E1, L1, ok1, CA, y1], [E2, L2, ok2, CT, y2]].forEach(function(q, j){ var yy = ye + he * (0.29 + 0.43 * j), pq = q[2] || !vu || !fxe ? "" : ", pas " + n2(y); D.fit(ctx, (lg ? q[0] + " : " : "") + q[1] + pq, 24, yy, W - 76, {s: se, w: 800, c: q[3], a: "left"}); if (vu && fxe) badge(ctx, W - 34, yy, 9.5, q[2]); });
+      V.end();
+      /* ---- cases et note : la solution n'apparaît qu'une fois trouvée ---- */
+      ro.set(0, E1); ro.set(1, E2); ro.set(2, vu && fxe ? "(" + n2(x) + " ; " + n2(y) + ")" : "?"); ro.set(3, ok && vu && fxe ? (ap ? "≈ " : "") + SOL : "?");
+      var f = " Vitesses et distance d'exemple.", mn = Math.round(X * 60), hm = (mn >= 60 ? Math.floor(mn / 60) + " h " : "") + (mn % 60 ? mn % 60 + " min" : ""), eg = Math.abs(X * 60 - mn) < 1e-6 ? "=" : "≈";
+      if (!vu || !fxe) nt("x est le temps en heures depuis le départ, y la position en kilomètres depuis le village A. Le bleu part du km 0, l'orange du km " + d + "." + f);
+      else if (ok) nt("Les deux équations donnent le même y : " + va + "x = " + d + " − " + vb + "x, donc " + (va + vb) + "x = " + d + " et x" + sig(X) + n2(X) + " h" + (X % 1 > 1e-9 ? " (" + eg + " " + hm + ")" : "") + ". Puis y = " + va + "x" + sig(Y) + n2(Y) + " km. Le système s'écrit aussi : −" + va + "x + y = 0 et " + vb + "x + y = " + d + "." + f, "ok");
+      else if (ok1 || ok2) nt("Le point est sur la droite " + (ok1 ? "bleue" : "orange") + " seulement : une équation vraie, l'autre fausse. Ce couple n'est pas solution du système." + f, "warn");
+      else nt("Le point n'est sur aucune des deux droites : les deux équations sont fausses. Fais glisser le point jusqu'à une droite, puis jusqu'aux deux." + f, "warn");
+    }
+    start(); k.draw(function(){ st.wake = 5; render(); });
+    k.loop(function(){ var dt = tick(), q, X; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if ((q = st.anim)){ q.t += dt; X = xs(); var u = D.ease(D.u(q.t, 0, 1.2)); st.x = D.lerp(q.x, X, u); st.y = D.lerp(q.y, st.va * X, u); if (u >= 1){ st.anim = null; st.x = X; st.y = st.va * X; st.ex = true; } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 m3-c06-intersection> */
 /* <v8 m3-c06-troiscas> */
 (function(){
 var D = SFA.LX8;

@@ -206,50 +206,136 @@ SFA.sim({
 });
 
 /* ---------- spéciation ---------- */
+/* <v8 b6-c07-speciation> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une rivière coupe une population de carabes ; chaque groupe accumule ses mutations, puis les deux se retrouvent : peuvent-ils encore se reproduire ? */
+var GEN = 200, SEUIL = 20, MUT = 0.08, NC = 8;
+function alea(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* modèle : deux groupes de N individus, 0,08 mutation nouvelle par individu et par génération ; à chaque génération, tirage au hasard des parents (dérive),
+   nm migrants dans chaque sens, et 1 mutation sur 10 avantagée de s dans son milieu, désavantagée de s dans l'autre. Renvoie le nombre de mutations fixées dans un groupe et absentes de l'autre */
+function evolution(N, nm, s, seed){ var r = alea(seed * 7919 + N * 31 + Math.round(nm * 4) * 1009 + Math.round(s * 100) * 97), S = [], a = [0], b = [0], m = nm / N;
+  function tire(p){ if (p <= 0) return 0; if (p >= 1) return 1; var q = 0; for (var i = 0; i < N; i++) if (r() < p) q++; return q / N; }
+  for (var g = 1; g <= GEN; g++){ var x = 0, y = 0, T = [];
+    S.forEach(function(z){ var p = (1 - m) * z[0] + m * z[1], q = (1 - m) * z[1] + m * z[0], sp = z[2] === 2 ? s : z[2] === 1 ? -s : 0; p = tire(p * (1 + sp) / (1 + sp * p)); q = tire(q * (1 - sp) / (1 - sp * q)); if (p + q > 0 && p + q < 2){ T.push([p, q, z[2]]); if (p === 1 && q === 0) x++; if (q === 1 && p === 0) y++; } });
+    for (var e = 0; e < 2; e++) for (var i = 0; i < N; i++) if (r() < MUT){ var sl = r() < 0.1 ? (e ? 1 : 2) : 0; T.push(e ? [0, 1 / N, sl] : [1 / N, 0, sl]); }
+    S = T; a.push(x); b.push(y); }
+  return {a: a, b: b, mx: Math.max.apply(0, a.map(function(v, j){ return v + b[j]; }))}; }
+/* carabe vu de dessus, tête vers +x ; L = longueur du corps ; e = groupe, dv = 0 (type de départ) à 1 (type propre au groupe) ; ph = phase des pattes */
+var CB = "#7f7b4c", CG = ["#138a68", "#cc5a26"];
+function carabe(ctx, x, y, a, L, e, dv, v, ph, o){ o = o || {}; D.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; ctx.fillStyle = "rgba(20,30,25,.2)"; ctx.beginPath(); ctx.ellipse(x + L * 0.03, y + L * 0.08, L * 0.47, L * 0.25, a, 0, 6.2832); ctx.fill(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(L, L); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var c0 = D.mix(CB, CG[e], dv), c = v > 0 ? D.mix(c0, "#ffffff", v * 0.14) : D.mix(c0, "#000000", -v * 0.16), nr = "#2a211a", i, q; if (D.dk(ctx)){ nr = "#6d6258"; }
+    /* pattes et antennes */
+    ctx.strokeStyle = nr; [[0.24, 0.4, 0.3], [0.08, 0.03, 0.32], [-0.06, -0.36, 0.33]].forEach(function(p, j){ for (q = -1; q <= 1; q += 2){ var w = Math.sin(ph + j * 2.1 + (q > 0 ? 3.14 : 0)) * 0.05, xg = p[0] + (p[1] - p[0]) * 0.42 + w * 0.6; ctx.lineWidth = 0.034; ctx.beginPath(); ctx.moveTo(p[0], q * 0.12); ctx.lineTo(xg, q * 0.27); ctx.stroke(); ctx.lineWidth = 0.022; ctx.beginPath(); ctx.moveTo(xg, q * 0.27); ctx.lineTo(p[1] + w, q * p[2] * 1.1); ctx.stroke(); } });
+    ctx.lineWidth = 0.02; for (q = -1; q <= 1; q += 2){ ctx.beginPath(); ctx.moveTo(0.46, q * 0.05); ctx.bezierCurveTo(0.56, q * 0.12, 0.6, q * 0.18, 0.7, q * (0.2 + 0.02 * Math.sin(ph * 0.7))); ctx.stroke(); }
+    /* tête, corselet, élytres */
+    var hd = D.shade(c, -0.42), g = D.lin(ctx, 0, -0.18, 0, 0.18, [[0, D.shade(c, -0.55)], [0.34, D.shade(c, 0.12)], [0.62, D.shade(c, -0.15)], [1, D.shade(c, -0.6)]]);
+    ctx.fillStyle = hd; ctx.beginPath(); ctx.moveTo(0.47, -0.035); ctx.lineTo(0.545, -0.012); ctx.lineTo(0.5, 0); ctx.lineTo(0.545, 0.012); ctx.lineTo(0.47, 0.035); ctx.fill(); ctx.beginPath(); ctx.ellipse(0.415, 0, 0.078, 0.082, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#15100c"; for (q = -1; q <= 1; q += 2){ ctx.beginPath(); ctx.arc(0.43, q * 0.07, 0.022, 0, 6.2832); ctx.fill(); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0.365, -0.09); ctx.bezierCurveTo(0.34, -0.24, 0.22, -0.23, 0.185, -0.15); ctx.lineTo(0.185, 0.15); ctx.bezierCurveTo(0.22, 0.23, 0.34, 0.24, 0.365, 0.09); ctx.closePath(); ctx.fill();
+    var el = function(){ ctx.beginPath(); ctx.moveTo(0.17, -0.17); ctx.bezierCurveTo(0.06, -0.27, -0.34, -0.31, -0.46, -0.06); ctx.quadraticCurveTo(-0.485, 0, -0.46, 0.06); ctx.bezierCurveTo(-0.34, 0.31, 0.06, 0.27, 0.17, 0.17); ctx.closePath(); };
+    el(); ctx.fillStyle = D.lin(ctx, 0, -0.25, 0, 0.25, [[0, D.shade(c, -0.5)], [0.2, D.shade(c, 0.02)], [0.34, D.shade(c, 0.42)], [0.5, D.shade(c, -0.05)], [0.68, D.shade(c, 0.1)], [1, D.shade(c, -0.58)]]); ctx.fill(); ctx.save(); el(); ctx.clip();
+    ctx.strokeStyle = "rgba(0,0,0,.16)"; ctx.lineWidth = 0.008; for (i = 1; i <= 4; i++) for (q = -1; q <= 1; q += 2){ ctx.beginPath(); ctx.moveTo(0.17, q * 0.036 * i); ctx.quadraticCurveTo(-0.2, q * 0.062 * i, -0.47, q * 0.012 * i); ctx.stroke(); }
+    if (dv > 0.02){ ctx.globalAlpha *= dv; if (e === 0){ ctx.strokeStyle = "#f0dc8a"; ctx.lineWidth = 0.034; for (q = -1; q <= 1; q += 2){ ctx.beginPath(); ctx.moveTo(0.13, q * 0.11); ctx.quadraticCurveTo(-0.16, q * 0.185, -0.41, q * 0.075); ctx.stroke(); } } else { ctx.fillStyle = "#2b1710"; [[0.06, 0.1, 0.042], [-0.1, 0.12, 0.05], [-0.26, 0.09, 0.04]].forEach(function(z){ for (q = -1; q <= 1; q += 2){ ctx.beginPath(); ctx.arc(z[0], q * z[1], z[2], 0, 6.2832); ctx.fill(); } }); } }
+    ctx.restore(); ctx.strokeStyle = "rgba(15,10,5,.55)"; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.165, 0); ctx.lineTo(-0.485, 0); ctx.stroke(); ctx.restore(); }); }
 SFA.sim({
   id: "b6-c07-speciation", ch: "c07", tag: "Originale",
-  titre: "Spéciation : isolement, migration et sélection",
-  resume: "Deux populations coupées l'une de l'autre divergent. Quelques migrants par génération suffisent à les maintenir semblables.",
-  but: "Deux populations (20 gènes indépendants) partent avec les mêmes fréquences. Règle leur taille, le nombre de migrants échangés par génération et une éventuelle sélection divergente (un allèle avantagé dans chaque milieu). Le graphe suit leur différenciation génétique F<sub>ST</sub> : 0 = identiques, 1 = totalement différentes.",
-  aRetenir: "Sans échange (barrière géographique), la dérive seule différencie les deux populations, d'autant plus vite qu'elles sont petites. Dès qu'il y a au moins quelques migrants par génération, les gènes circulent et les populations restent semblables. Une sélection divergente forte peut cependant les différencier malgré la migration. Une fois la différenciation importante, l'isolement reproductif apparaît : deux espèces.",
-  piege: "Le seuil F<sub>ST</sub> = 0,5 est ici arbitraire (modèle pédagogique) : en réalité, l'isolement reproductif dépend de nombreux caractères (comportement, période de reproduction, incompatibilité génétique). Chaque simulation est un tirage au hasard : refais-la plusieurs fois.",
+  titre: "Spéciation : une population coupée en deux",
+  resume: "Une rivière sépare des carabes : chaque groupe accumule ses mutations, puis ils se retrouvent. Peuvent-ils encore se reproduire ?",
+  but: "Une population de carabes est coupée en deux par une rivière. Suis les générations, puis remets les groupes en contact et compte les couples mixtes fertiles. Glisse la berge : une rivière plus étroite laisse passer des migrants. Glisse aussi le point du graphe pour changer de génération.",
+  aRetenir: "Sans échange de gènes, mutations, dérive et sélection font diverger les deux populations, plus vite si elles sont petites ou si leurs milieux diffèrent. Quand les individus des deux groupes ne donnent plus de descendants fertiles, l'isolement est reproductif : il y a deux espèces. Dès qu'un migrant ou plus passe à chaque génération, le flux de gènes les maintient dans une seule espèce.",
+  piege: "La barrière ne crée pas les différences : elle empêche seulement les gènes de circuler. Le hasard des mutations, la dérive et la sélection font le reste. Et une espèce n'apparaît pas à une date précise : l'isolement reproductif s'installe peu à peu (ici, le seuil de 20 différences est une convention du modèle).",
   build: function(k, S){
-    var c = k.canvas(400), P = S.draw.palette, cur = null;
-    var N = k.select("Individus par population (N)", [20, 50, 100, 200], 50, function(){ cur = null; });
-    var nm = k.slider("Migrants échangés par génération", 0, 3, 0.25, 0, "", function(){ cur = null; });
-    var sl = k.slider("Sélection divergente (s)", 0, 10, 1, 0, "%", function(){ cur = null; });
-    var seed = 1; var lp = k.loop(function(dt){ cur += dt * 40; if (cur >= 200){ cur = null; lp.pause(); } k.redraw(); });
-    k.button("Nouveau tirage", function(){ seed++; cur = null; });
-    k.button("Rejouer l'animation", function(){ cur = 0; lp.play(); }, true);
-    var ro = k.readouts(["Différenciation F<sub>ST</sub> affichée", "Statut"]);
-    var note = k.note("", "");
-    var L = 20, GEN = 200;
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, n = +N.value, M = 2 * n, m = Math.min(0.5, nm.value / n), s = sl.value / 100, r = B.rng(seed * 7717 + n * 3 + Math.round(nm.value * 4) * 101 + sl.value), p1 = [], p2 = [], i, g, fst = [0];
-      for (i = 0; i < L; i++){ p1.push(0.5); p2.push(0.5); }
-      for (g = 1; g <= GEN; g++){
-        var num = 0, den = 0;
-        for (i = 0; i < L; i++){
-          var a = (1 - m) * p1[i] + m * p2[i], b = (1 - m) * p2[i] + m * p1[i];
-          a = a * (1 + s) / (1 + s * a); b = b / (b + (1 - b) * (1 + s));
-          p1[i] = B.binom(M, a, r) / M; p2[i] = B.binom(M, b, r) / M;
-          var pm = (p1[i] + p2[i]) / 2; num += Math.pow(p1[i] - p2[i], 2) / 4; den += pm * (1 - pm);
-        }
-        fst.push(den > 0 ? num / den : 0);
-      }
-      var upto = cur === null ? GEN : Math.floor(cur);
-      /* îles et flèches */
-      var cy = 34; [[c.W * 0.15, "Pop. 1"], [c.W * 0.85, "Pop. 2"]].forEach(function(p){ ctx.fillStyle = "#c9dfd0"; ctx.beginPath(); ctx.ellipse(p[0], cy, 36, 20, 0, 0, 6.2832); ctx.fill(); S.draw.text(c, p[1], p[0], cy, {size: 12}); });
-      ctx.fillStyle = "#b9d3e6"; ctx.fillRect(c.W * 0.15 + 42, cy - 10, c.W * 0.7 - 84, 20); S.draw.text(c, nm.value === 0 ? "barrière totale" : S.fmt(nm.value, 2) + " migrant(s)/gén.", c.W / 2, cy, {size: 12});
-      var ax = S.draw.axes(c, {x0: 0, x1: GEN, y0: 0, y1: 1, stepX: 50, stepY: 0.25, t: 74, b: 34, xl: "générations", yl: "F_ST", l: 44});
-      S.draw.line(c, ax.L, ax.Y(0.5), ax.R, ax.Y(0.5), P.red, 1.4, [5, 4]); S.draw.text(c, "divergence forte (seuil arbitraire)", ax.R - 4, ax.Y(0.5) - 9, {size: 12, color: P.red, align: "right"});
-      ctx.strokeStyle = P.acc; ctx.lineWidth = 2.8; ctx.beginPath(); for (g = 0; g <= upto; g++){ var X = ax.X(g), Y = ax.Y(Math.min(1, fst[g])); if (g === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } ctx.stroke();
-      S.draw.dot(c, ax.X(upto), ax.Y(Math.min(1, fst[upto])), 6, P.red);
-      var f = fst[upto]; ro.set(0, S.fmt(f, 2)); ro.set(1, f > 0.5 ? "très différenciées : espèces probables" : f > 0.15 ? "différenciation nette" : "encore une seule population génétique");
-      note.set(nm.value === 0 && s === 0 ? "Isolement total : seule la dérive agit. Petite taille = divergence rapide ; essaie N = 20 puis N = 200." : nm.value > 0 && s === 0 ? "Avec " + nm.value + " migrant(s) par génération, les gènes circulent et la différenciation reste faible." : s > 0 ? "La sélection divergente (s = " + sl.value + " %) pousse les deux populations dans des directions opposées ; elle l'emporte sur la migration quand s dépasse le taux de migration (" + S.fmt(m * 100, 1) + " %)." : "", "");
-    });
+    var VH = 600, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 27, SD = 8, i, P = [], rnd = alea(77);
+    var st = {g: 0, sep: 0, con: 0, rv: 0, T: 0, play: 0, drag: "", seed: SD, gh: 0, nm: 0};
+    for (i = 0; i < 2 * NC; i++) P.push({e: i < NC ? 0 : 1, i: i % NC, f1: rnd() * 6.28, f2: rnd() * 6.28, w1: 0.5 + rnd() * 0.4, w2: 0.45 + rnd() * 0.4, v: rnd() * 2 - 1, jx: rnd() * 2 - 1, jy: rnd() * 2 - 1, an: rnd() * 6.28, ph: rnd() * 6});
+    var CEL = [[], []]; for (i = 0; i < 16; i++) CEL[((i % 4) + (i >> 2)) % 2].push([i % 4, i >> 2]);
+    var gs = k.slider("Génération", 0, GEN, 1, 0, "", function(v){ arret(); st.g = v; st.play = 0; });
+    var ms = k.slider("Migrants par génération, dans chaque sens", 0, 3, 0.25, 0, "", function(){ relance(); });
+    var Ns = k.select("Carabes par groupe", [[20, "20"], [50, "50"], [100, "100"]], 20, function(){ relance(); });
+    var ss = k.slider("Sélection : avantage d'une mutation utile", 0, 10, 1, 0, "%", function(){ relance(); });
+    var vue = k.seg("Les deux groupes", [["sep", "séparés"], ["con", "remis en contact"]], "sep", function(v){ arret(); st.play = 0; if (v === "sep") st.rv = 0; });
+    k.button("Autre tirage au sort", function(){ st.seed++; relance(); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Différences fixées entre les groupes", "Couples mixtes fertiles", "Combien d'espèces ?"]), nt = D.note(k), EV = evolution(20, 0, 0, SD), EV2 = evolution(20, 2, 0, SD);
+    function evo(){ return demo.on && demo.t > 15.2 ? EV2 : EV; }
+    function arret(){ if (!demo.on) return; var d2 = demo.t > 15.2; if (d2) EV = EV2; ms.set(d2 ? 2 : 0); demo.stop(); st.gh = 0; st.sep = st.con > 0.5 ? 0 : 1; vue.set(st.con > 0.5 ? "con" : "sep"); if (st.con <= 0.5) st.rv = 0; }
+    function relance(){ var v = ms.value, on = demo.on; arret(); if (on) ms.set(v); EV = evolution(+Ns.value, ms.value, ss.value / 100, st.seed); vue.set("sep"); st.rv = 0; st.g = 0; st.play = 1; }
+    function start(){ st.seed = SD; Ns.set(20); ss.set(0); EV = evolution(20, 0, 0, SD); drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var b = t > 15.2; st.play = 0;
+      if (!b){ st.sep = D.ease(D.u(t, 1.5, 3)) * (1 - D.ease(D.u(t, 9.3, 10.1))); st.reg = D.ease(D.u(t, 1.3, 2.7)); st.g = Math.round(GEN * D.u(t, 3.2, 9)); st.con = D.ease(D.u(t, 9.5, 10.5)); st.rv = NC * D.u(t, 10.5, 11.4); st.gh = 0; st.nm = 0; }
+      else { st.sep = D.ease(D.u(t, 15.3, 16)) * (1 - D.ease(D.u(t, 21.2, 21.9))); st.reg = 1; st.g = Math.round(GEN * D.u(t, 16.8, 21)); st.con = (1 - D.ease(D.u(t, 15.2, 16))) + D.ease(D.u(t, 21.3, 22.2)); st.rv = NC * D.u(t, 22.2, 23); st.gh = 1; st.nm = 2; }
+      if (ms.value !== st.nm) ms.set(st.nm); if (gs.value !== st.g) gs.set(st.g); var vv = st.con > 0.5 ? "con" : "sep"; if (vue.value !== vv) vue.set(vv); }
+    function titre(t, d){ var n = "à la génération " + st.g + " : " + d + (d > 1 ? " différences fixées" : " différence fixée"); return D.titre(t, [[0, "Une espèce peut-elle en donner deux ?", ["une population de carabes vit dans une vallée", "des carabes dans une vallée"]],
+        [1.6, "Une rivière coupe la population", ["plus aucun échange de gènes entre les deux groupes", "plus aucun échange de gènes"]],
+        [3.2, "Chaque groupe a ses mutations", [n]], [9.2, "Les groupes se retrouvent", ["peuvent-ils encore se reproduire entre eux ?", "encore des descendants fertiles ?"]],
+        [11.4, [["0 couple fertile sur 8", D.RED], [" : deux espèces", D.INK]], ["29 différences fixées : l'isolement est devenu reproductif", "29 différences : isolement reproductif"]],
+        [15.2, "Et si quelques-uns traversent ?", ["même départ, mais 2 migrants par génération", "cette fois, 2 migrants par génération"]],
+        [17.2, "Les migrants mélangent les gènes", [n]], [21.2, "Les groupes se retrouvent", ["peuvent-ils encore se reproduire entre eux ?", "encore des descendants fertiles ?"]],
+        [23, [["8 couples fertiles sur 8", D.GREEN], [" : une espèce", D.INK]], ["2 migrants par génération ont suffi à garder une seule espèce", "2 migrants par génération suffisent"]]]); }
+    /* ---- gestes : berge, point du graphe ---- */
+    c.pointer(function(type, p0){ var p = V.pt(p0), ax = G.ax, h = G.hb && Math.hypot(p.x - G.hb[0], p.y - G.hb[1]) < 24 ? "berge" : ax && p.x > ax.L - 8 && p.x < ax.R + 10 && p.y > ax.T - 10 && p.y < ax.B + 14 ? "gen" : "";
+      if (type === "move"){ c.cv.style.cursor = h === "berge" ? "ew-resize" : h === "gen" ? "col-resize" : "default"; return; }
+      if (type === "down" && h){ arret(); st.drag = h; if (h === "gen") st.play = 0; else st.dx = p.x - G.hb[0]; }
+      if (type !== "move" && st.drag === "gen" && type !== "up"){ st.g = D.clamp(Math.round(ax.ix(p.x)), 0, GEN); gs.set(st.g); }
+      if (type === "drag" && st.drag === "berge"){ var w = 2 * (p.x - st.dx - G.cx) / G.ke, v = D.clamp(Math.round((96 - w) / 66 * 12) / 4, 0, 3); if (v !== ms.value){ ms.set(v); relance(); st.play = 0; } }
+      if (type === "up"){ if (st.drag === "berge") st.play = 1; st.drag = ""; } k.redraw(); });
+    /* ---- décor ---- */
+    var TF1 = []; for (i = 0; i < 46; i++) TF1.push([rnd(), rnd(), rnd()]);
+    function sol(ctx, x, y, w, h, dk, sec){ ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, dk ? [[0, "#1d332f"], [1, "#182a2c"]] : [[0, "#edf3e2"], [1, "#dfe9d0"]]); ctx.fillRect(x, y, w, h);
+      if (sec > 0){ ctx.save(); ctx.globalAlpha *= sec; ctx.fillStyle = D.lin(ctx, x + w * 0.4, 0, x + w * 0.62, 0, dk ? [[0, "rgba(74,58,38,0)"], [1, "rgba(74,58,38,.95)"]] : [[0, "rgba(243,228,196,0)"], [1, "rgba(243,228,196,1)"]]); ctx.fillRect(x, y, w, h); ctx.restore(); }
+      TF1.forEach(function(z){ var a = x + z[0] * w, b = y + z[1] * h, s = 3 + z[2] * 3; if (z[2] > 0.8){ ctx.fillStyle = dk ? "rgba(150,165,180,.22)" : "rgba(120,130,130,.28)"; ctx.beginPath(); ctx.ellipse(a, b, s * 1.1, s * 0.7, z[0] * 3, 0, 6.2832); ctx.fill(); } else { ctx.strokeStyle = dk ? "rgba(120,190,140,.26)" : "rgba(96,140,84,.36)"; ctx.lineWidth = 1.3; ctx.lineCap = "round"; ctx.beginPath(); for (var q = -1; q <= 1; q++){ ctx.moveTo(a, b); ctx.quadraticCurveTo(a + q * s * 0.3, b - s * 0.8, a + q * s * 0.8, b - s * 1.4); } ctx.stroke(); } }); }
+    function riviere(ctx, cx, y, h, w, dk){ if (w < 1) return; var X = function(q){ return cx + 9 * Math.sin(q / 46 + 0.6) + 4 * Math.sin(q / 19); }, q, z, bord = function(e){ ctx.beginPath(); for (q = -4; q <= h + 4; q += 6) ctx.lineTo(X(q) - w / 2 - e, y + q); for (q = h + 4; q >= -4; q -= 6) ctx.lineTo(X(q) + w / 2 + e, y + q); ctx.closePath(); };
+      bord(Math.min(7, w * 0.12)); ctx.fillStyle = dk ? "#3a3d35" : "#d9c9a4"; ctx.fill(); bord(0); ctx.fillStyle = D.lin(ctx, cx - w / 2 - 10, 0, cx + w / 2 + 10, 0, dk ? [[0, "#1d4a72"], [0.5, "#2c6a9e"], [1, "#1d4a72"]] : [[0, "#6fb0de"], [0.5, "#a3d2f0"], [1, "#6fb0de"]]); ctx.fill(); ctx.save(); bord(0); ctx.clip(); ctx.strokeStyle = dk ? "rgba(190,225,255,.28)" : "rgba(255,255,255,.75)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      for (z = 0; z < 14; z++){ var yy = (z * 47 + st.T * 30) % (h + 40) - 20, dx = ((z * 0.37) % 1 - 0.5) * w * 0.72; ctx.beginPath(); for (q = 0; q <= 22; q += 5) ctx.lineTo(X(yy + q) + dx + 1.5 * Math.sin(q / 4 + z), y + yy + q); ctx.stroke(); } ctx.restore(); return X; }
+    function tronc(ctx, cx, y, w){ var a = cx - w / 2, r = 9; ctx.save(); ctx.fillStyle = "rgba(20,40,60,.25)"; D.rr(ctx, a + 2, y - r + 5, w, 2 * r, r); ctx.fill(); D.rr(ctx, a, y - r, w, 2 * r, 6); ctx.fillStyle = D.lin(ctx, 0, y - r, 0, y + r, [[0, "#8a6a48"], [0.35, "#b08c63"], [1, "#6a4d32"]]); ctx.fill(); ctx.strokeStyle = "rgba(60,40,22,.4)"; ctx.lineWidth = 1; [-4, 0, 4].forEach(function(q){ ctx.beginPath(); ctx.moveTo(a + 8, y + q); ctx.lineTo(a + w - 6, y + q + 0.8); ctx.stroke(); }); ctx.fillStyle = "#d3b48a"; ctx.beginPath(); ctx.ellipse(a + 1.5, y, 4, r - 0.5, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
+    function verdict(ctx, x, y, r, ok){ D.raw(ctx, function(){ D.disc(ctx, x, y, r + 2, D.dk(ctx) ? "#16243a" : "#ffffff"); D.disc(ctx, x, y, r, ok ? "#0f7a5c" : "#c8372d"); D.line(ctx, ok ? [[x - r * 0.45, y + r * 0.02], [x - r * 0.1, y + r * 0.38], [x + r * 0.48, y - r * 0.36]] : [[x - r * 0.36, y - r * 0.36], [x + r * 0.36, y + r * 0.36]], "#ffffff", 2.4); if (!ok) D.line(ctx, [[x + r * 0.36, y - r * 0.36], [x - r * 0.36, y + r * 0.36]], "#ffffff", 2.4); }); }
+    function fert(d){ return Math.max(0, Math.ceil(NC * (1 - d / SEUIL) - 1e-9)); }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, E = evo(), g = Math.round(st.g), d1 = E.a[g], d2 = E.b[g], d = d1 + d2, nf = fert(d), fini = st.con > 0.98 && st.rv >= NC, nm = ms.value, reg = on ? st.reg : 1;
+      if (on){ var h = titre(t, d); D.head(ctx, W, h[1], h[2]); }
+      else if (fini) D.head(ctx, W, [[nf + (nf > 1 ? " couples fertiles" : " couple fertile") + " sur 8", nf ? (nf === NC ? D.GREEN : D.OTX) : D.RED], [nf ? (nf === NC ? " : une espèce" : "") : " : deux espèces", D.INK]], [d + (d > 1 ? " différences fixées" : " différence fixée") + " à la génération " + g + (nf && nf < NC ? " : séparation en cours" : ""), "génération " + g + " : " + d + (d > 1 ? " différences" : " différence")]);
+      else D.head(ctx, W, [["Génération " + g + " : ", D.INK], [d + (d > 1 ? " différences" : " différence"), D.BLUE]], st.con > 0.02 ? ["les groupes se retrouvent : encore des descendants fertiles ?", "encore des descendants fertiles ?"] : nm > 0 ? [D.nz(nm, 2) + " migrant" + (nm >= 2 ? "s" : "") + " par génération dans chaque sens : les gènes circulent", D.nz(nm, 2) + " migrant" + (nm >= 2 ? "s" : "") + " par génération dans chaque sens"] : ["aucun migrant : chaque groupe évolue de son côté", "aucun migrant entre les deux groupes"]);
+      /* ---- la vallée ---- */
+      var x0 = 10, y0 = 90, w = W - 20, hs = 286, cx = W / 2, ke = mob ? 0.72 : 1, L = mob ? D.lerp(33, 45, D.ease(st.con)) : 44, wr = (96 - 22 * nm) * ke, wv = wr * st.sep, yp = y0 + hs * 0.53; G.cx = cx; G.ke = ke; G.hb = null; D.card(ctx, x0, y0, w, hs);
+      ctx.save(); D.rr(ctx, x0, y0, w, hs, 12); ctx.clip(); D.raw(ctx, function(){ sol(ctx, x0, y0, w, hs, dk, ss.value / 10); riviere(ctx, cx, y0, hs, wv, dk); if (nm > 0 && st.sep > 0.5){ ctx.save(); ctx.globalAlpha *= D.u(st.sep, 0.5, 0.9); tronc(ctx, cx, yp, wr + 44); ctx.restore(); } });
+      var ya = y0 + 38, hb2 = hs - 74, dv = [D.clamp(d1 / 12, 0, 1), D.clamp(d2 / 12, 0, 1)], nCol = mob ? 2 : 4, nLig = NC / nCol, rowP = (hs - 16) / nLig, colP = w / nCol;
+      P.forEach(function(b){ var q = b.i % 2, r = b.i >> 1, xa = b.e ? cx + wr / 2 + L * 0.62 + 10 * ke : x0 + L * 0.62 + 4, xb = b.e ? x0 + w - L * 0.62 - 4 : cx - wr / 2 - L * 0.62 - 10 * ke, am = Math.max(3, Math.min(14, (xb - xa) * 0.14)), hx = D.lerp(xa, xb, q ? 0.86 : 0.14) + (r % 2 ? 1 : -1) * am * 0.4, hy = ya + (r + 0.5) * hb2 / 4 + b.jy * 7 + (q ? 9 : -9);
+        var cl = CEL[b.e][b.i], mx = x0 + (cl[0] + 0.5) * w / 4 + b.jx * 12 * ke, my = ya + (cl[1] + 0.5) * hb2 / 4 + b.jy * 12, wx = am * Math.sin(b.w1 * st.T + b.f1), wy = 11 * Math.sin(b.w2 * st.T + b.f2), x = D.lerp(mx, hx, reg) + wx, y = D.lerp(my, hy, reg) + wy;
+        var pc = x0 + (b.i % nCol + 0.5) * colP, pl = y0 + 8 + (Math.floor(b.i / nCol) + 0.5) * rowP + (mob ? 9 : 16), px = pc + (b.e ? 1 : -1) * L * 0.72; x = D.lerp(x, px, st.con); y = D.lerp(y, pl, st.con);
+        var vx = b.x == null ? 0 : x - b.x, vy = b.x == null ? 0 : y - b.y, sp = Math.hypot(vx, vy), ca = st.con > 0.93 ? (b.e ? Math.PI : 0) : sp > 0.02 && sp < 40 ? Math.atan2(vy, vx) : b.an, da = Math.atan2(Math.sin(ca - b.an), Math.cos(ca - b.an)); b.an += da * Math.min(1, dt * 6); if (st.con >= 1 && dt === 0) b.an = b.e ? Math.PI : 0; if (sp < 40) b.ph += sp * 0.55; b.x = x; b.y = y;
+        carabe(ctx, x, y, b.an, L, b.e, dv[b.e], b.v, b.ph); });
+      /* migrants sur le tronc */
+      if (nm > 0 && st.sep > 0.9 && st.con < 0.1){ var cyc = st.T * Math.min(1, 0.25 + nm * 0.2) * 0.55, u = cyc % 1, e = Math.floor(cyc) % 2, xm = cx + (e ? -1 : 1) * D.lerp(-1, 1, u) * (wr / 2 + 34); carabe(ctx, xm, yp - 1, e ? Math.PI : 0, L * 0.92, e, dv[e], 0, st.T * 14, {al: Math.min(1, u * 7, (1 - u) * 7)}); }
+      /* couples mixtes : descendants fertiles ou non */
+      if (st.con > 0.98) for (i = 0; i < NC; i++){ var a = D.u(st.rv, i, i + 1); if (a <= 0) continue; var vx1 = x0 + (i % nCol + 0.5) * colP, vy1 = y0 + 8 + (Math.floor(i / nCol) + 0.5) * rowP + (mob ? 9 : 16), rr = (mob ? 9.5 : 13) * (0.6 + 0.4 * D.ease(a)); verdict(ctx, vx1, vy1 - (mob ? 27 : 36), rr, i < nf); if (i < nf && a >= 1) D.raw(ctx, function(){ [[-7, 0], [0, 3], [7, 0], [-3.5, 7], [3.5, 7]].forEach(function(z){ ctx.fillStyle = "#fffaf0"; ctx.strokeStyle = "rgba(120,95,50,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(vx1 + z[0] * ke, vy1 + L * 0.42 + z[1] * ke, 3.6 * ke, 2.7 * ke, 0.3, 0, 6.2832); ctx.fill(); ctx.stroke(); }); }); }
+      ctx.restore();
+      if (reg > 0.6 && st.con < 0.4){ ctx.save(); ctx.globalAlpha = Math.min(D.u(reg, 0.6, 1), 1 - st.con / 0.4); var ml = ss.value > 0; D.tag(ctx, ml ? "groupe 1 · humide" : "groupe 1", x0 + 10, y0 + 20, {a: "left", s: 13, c: D.GREEN}); D.tag(ctx, ml ? "groupe 2 · sec" : "groupe 2", x0 + w - 10, y0 + 20, {a: "right", s: 13, c: D.OTX}); ctx.restore(); }
+      if (st.sep > 0.9 && st.con < 0.1){ D.tag(ctx, nm ? D.nz(nm, 2) + " migrant" + (nm >= 2 ? "s" : "") + " / génération" : "aucun migrant", cx, y0 + hs - 19, {s: 13, c: nm ? D.BLUE : D.INK}); var hx1 = cx + wr / 2 + 3, hy1 = y0 + hs * 0.27; G.hb = [hx1, hy1]; D.dot(ctx, hx1, hy1, D.BLUE, 8); D.line(ctx, [[hx1 - 3.4, hy1], [hx1 + 3.4, hy1]], D.BLUE, 2); if (!on) D.appel(ctx, hx1, hy1, 9, D.BLUE, st.T); }
+      /* ---- en bas : le portrait de chaque groupe et le nombre de différences ---- */
+      var y1 = y0 + hs + 8, h1 = VH - 10 - y1, col = mob ? 100 : 148, Lp = mob ? 74 : 88, xc = 14 + col / 2; D.card(ctx, 10, y1, W - 20, h1);
+      [0, 1].forEach(function(e){ var yy = y1 + 37 + e * 94, n = e ? d2 : d1; carabe(ctx, xc, yy, 0, Lp, e, dv[e], 0, 0.6 + 0.25 * Math.sin(st.T * 1.6 + e)); D.fit(ctx, ["groupe " + (e + 1) + " : " + n + (n > 1 ? " mutations" : " mutation"), n + (n > 1 ? " mutations" : " mutation")], xc, yy + (mob ? 37 : 41), col + 2, {s: mob ? 13 : 12.4, w: 800, c: e ? D.OTX : D.GREEN}); });
+      var ymx = Math.max(30, Math.ceil((Math.max(E.mx, st.gh ? EV.mx : 0) + 2) / 10) * 10), yt = [], pas = ymx > 60 ? 20 : 10; for (i = 0; i <= ymx; i += pas) yt.push([i, i ? String(i) : null]); D.fit(ctx, ["différences fixées entre les deux groupes", "différences entre groupes"], W - 22, y1 + 17, W - col - 40, {s: 13.5, w: 800, a: "right"});
+      var ax = G.ax = D.plot(ctx, {L: col + 46, R: W - 28, T: y1 + 36, B: y1 + h1 - 40, x0: 0, x1: GEN, y0: 0, y1: ymx, xt: [[0, "0"], [50, "50"], [100, "100"], [150, "150"], [200, "200"]], yt: yt}); D.T(ctx, "générations", ax.R, ax.B + 27, {s: 12.6, w: 700, c: D.MUT, a: "right"});
+      D.line(ctx, [[ax.L, ax.Y(SEUIL)], [ax.R, ax.Y(SEUIL)]], D.RED, 1.8, [6, 4]);
+      function marche(Z, gm, cc, lw, dash){ var p = [[ax.X(0), ax.Y(0)]], q; for (q = 1; q <= gm; q++){ var v = Z.a[q] + Z.b[q], u = Z.a[q - 1] + Z.b[q - 1]; if (v !== u) p.push([ax.X(q), ax.Y(u)], [ax.X(q), ax.Y(v)]); } p.push([ax.X(gm), ax.Y(Z.a[gm] + Z.b[gm])]); D.line(ctx, p, cc, lw, dash); }
+      if (st.gh){ marche(EV, GEN, "#9aa7b8", 2); D.T(ctx, "sans migrant", ax.X(118), ax.Y(EV.a[118] + EV.b[118]) - 14, {s: 12.4, w: 700, c: D.MUT, a: "right", halo: true}); }
+      marche(E, g, D.BLUE, 3.4); if (!st.gh || ax.R - ax.L > 260) D.fit(ctx, ["seuil : 20", "20"], ax.L + 6, ax.Y(SEUIL) - 10, 90, {s: 12.6, w: 800, c: D.RED, a: "left", halo: true});
+      var dx = ax.X(g), dy = ax.Y(d); D.dot(ctx, dx, dy, D.BLUE, 6.5); if (!on && g < 60) D.appel(ctx, dx, dy, 9, D.BLUE, st.T); if (g > 0){ var gr = g > 150; D.T(ctx, String(d), gr ? dx - 12 : dx + 12, dy - 13, {s: 17, w: 800, c: D.BLUE, a: gr ? "right" : "left", halo: true}); }
+      V.end();
+      ro.set(0, on && t < 3.2 ? "?" : String(d)); ro.set(1, fini ? nf + " sur 8" : "?"); ro.set(2, !fini ? "?" : nf === 0 ? "deux" : nf === NC ? "une seule" : "séparation en cours");
+      var mod = "Modèle simplifié : " + Ns.value + " carabes par groupe (8 dessinés), mutations plus fréquentes qu'en réalité, pour tenir en 200 générations. Différence fixée = mutation portée par tout un groupe, absente de l'autre.";
+      if (on || st.play) nt(mod); else if (!fini) nt("Remets les groupes en contact pour savoir si les couples mixtes restent fertiles. " + mod);
+      else nt((nf === 0 ? "À partir de 20 différences fixées, ce modèle ne donne plus aucun couple mixte fertile : isolement reproductif, donc deux espèces. " : nf === NC ? (nm > 0 ? "Les migrants apportent leurs allèles à l'autre groupe : une mutation se perd ou se répand partout, elle ne sépare plus les groupes. " : "Trop peu de différences pour l'instant : les couples mixtes sont encore fertiles. ") : "Les groupes ont divergé, mais certains couples mixtes sont encore fertiles : la spéciation n'est pas terminée. ") + "Tirage au hasard : essaie-en un autre. Seuil de 20 = convention du modèle.", nf === 0 ? "warn" : "ok");
+    }
+    start(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { var vc = vue.value === "con" ? 1 : 0; st.con = D.clamp(st.con + (vc ? 1 : -1) * dt * 1.1, 0, 1); st.sep = D.clamp(st.sep + (vc ? -1 : 1) * dt * 1.4, 0, 1); if (vc && st.con >= 1) st.rv = Math.min(NC, st.rv + dt * 9); if (!vc) st.rv = 0;
+        if (st.play && !st.drag){ st.g = Math.min(GEN, st.g + dt * 42); gs.set(Math.round(st.g)); if (st.g >= GEN) st.play = 0; } }
+      render(dt); }).play();
   }
 });
+})();
+/* </v8 b6-c07-speciation> */
 
 /* ---------- séquences et horloge moléculaire ---------- */
 (function(){

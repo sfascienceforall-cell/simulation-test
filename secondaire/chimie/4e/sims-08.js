@@ -262,46 +262,125 @@ SFA.sim({
   }
 });
 
+/* <v8 c4-c08-teinte> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une gamme de tubes de sulfate de cuivre, l'échantillon inconnu se range à sa place dans l'échelle ; puis une gamme plus serrée */
+/* concentrations en masse (g/L) de sulfate de cuivre pentahydraté ; échantillons : valeurs d'exemple */
+var ECH = [{n: "A", c: 11.5}, {n: "B", c: 22.4}, {n: "C", c: 33}], NT = 6;
+/* teinte calculée : absorption croissante avec c (rouge surtout, un peu le vert) */
+function teinte(v){ v = Math.max(0, v); return [255 * Math.exp(-0.066 * v), 255 * Math.exp(-0.0185 * v), 255 * Math.exp(-0.0032 * v)]; }
+function hx(q){ return "#" + q.map(function(v){ return ("0" + Math.round(D.clamp(v, 0, 255)).toString(16)).slice(-2); }).join(""); }
+function col(v){ return hx(teinte(v)); }
 SFA.sim({
-  id:"c4-c08-teinte", ch:"c08", tag:"Étalonnage",
-  titre:"Échelle de teinte : trouver une concentration inconnue",
-  resume:"Une solution bleue de concentration cachée : compare sa couleur et son absorbance à celles d'une gamme étalon.",
-  but:"Observe la gamme étalon et l'absorbance de l'inconnue. Déplace le curseur sur la droite d'étalonnage pour lire sa concentration, puis vérifie.",
-  aRetenir:"Dans le domaine de linéarité, l'absorbance est proportionnelle à la concentration : A = k · c (loi de Beer-Lambert). On lit c sur la droite d'étalonnage à l'absorbance mesurée.",
-  piege:"Modèle simplifié (A = 10 L/mol × c pour 1 cm de cuve) : au-delà de A ≈ 1, la proportionnalité n'est plus fiable, il vaut mieux diluer l'échantillon.",
-  build:function(k, S){
-    var c = k.canvas(330), K = 10, st = {cx:0.05, rev:false};
-    var cl = k.slider("Concentration lue sur la droite", 0, 0.12, 0.001, 0.05, "mol/L");
-    var ro = k.readouts(["A de l'inconnue", "A à la valeur lue", "c lue"]);
-    var nt = k.note("Place le curseur pour que l'absorbance de la droite égale celle de l'inconnue.", "");
-    k.button("Révéler", function(){ st.rev = true; }, true); k.button("Nouvelle inconnue", function(){ st.cx = Math.round((0.012 + Math.random() * 0.08) * 1000) / 1000; st.rev = false; cl.set(0.05); });
-    st.cx = 0.047;
-    function colr(A){ var f = Math.min(1, A / 1.2); return "rgb(" + Math.round(255 - f * 215) + "," + Math.round(255 - f * 125) + "," + Math.round(255 - f * 40) + ")"; }
-    k.draw(function(){
-      var Ax = K * st.cx, cc = cl.value, Ac = K * cc;
-      c.clear(); C4.bg(c); var W = c.W, ctx = c.ctx, ref = [0, 0.02, 0.04, 0.06, 0.08, 0.10], tw = (W - 40) / 7;
-      ref.concat([null]).forEach(function(v, i){
-        var x = 14 + i * (tw + 2), A = v === null ? Ax : K * v;
-        ctx.fillStyle = colr(A); ctx.fillRect(x, 30, tw - 8, 70); ctx.strokeStyle = v === null ? "#c0321d" : "#5f6b7a"; ctx.lineWidth = v === null ? 3 : 2; ctx.strokeRect(x, 30, tw - 8, 70);
-        C4.label(c, v === null ? "?" : S.fmt(v, 2), x + (tw - 8) / 2, 114, v === null ? "#c0321d" : "#2c3a4e", 12);
-      });
-      C4.label(c, "gamme étalon (mol/L) et solution inconnue", W / 2, 14, "#5f6b7a", 12);
-      var g = {x0:0, x1:0.12, y0:0, y1:1.2}, L = 48, R = W - 16, T = 140, B = 300;
-      var X = function(x){ return L + x / g.x1 * (R - L); }, Y = function(y){ return B - y / g.y1 * (B - T); };
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
-      for (var a = 0; a <= 1.2; a += 0.2){ C4.label(c, S.fmt(a, 1), L - 5, Y(a), "#5f6b7a", 11, "right"); }
-      for (var q = 0; q <= 0.12; q += 0.02){ C4.label(c, S.fmt(q, 2), X(q), B + 12, "#5f6b7a", 11); }
-      C4.label(c, "c (mol/L)", R, B + 26, "#2c3a4e", 12, "right"); C4.label(c, "A", L + 6, T - 8, "#2c3a4e", 12, "left");
-      S.draw.line(c, X(0), Y(0), X(0.12), Y(1.2), "#1f4b9e", 2.5);
-      ref.forEach(function(v){ S.draw.dot(c, X(v), Y(K * v), 5, "#1f4b9e"); });
-      S.draw.line(c, L, Y(Ax), R, Y(Ax), "#c0321d", 1.5, [5, 4]); C4.tag(c, "A inconnue = " + S.fmt(Ax, 3), R, Y(Ax) - 10, "#c0321d", 12, "right");
-      S.draw.line(c, X(cc), B, X(cc), Y(Ac), "#24775a", 2); S.draw.dot(c, X(cc), Y(Ac), 6, "#24775a");
-      ro.set(0, S.fmt(Ax, 3)); ro.set(1, S.fmt(Ac, 3)); ro.set(2, S.fmt(cc, 3) + " mol/L");
-      if (st.rev) nt.set("Concentration réelle : " + S.fmt(st.cx, 3) + " mol/L. Ton résultat : " + S.fmt(cc, 3) + " mol/L (écart " + S.fmt(Math.abs(cc - st.cx) / st.cx * 100, 1) + " %).", Math.abs(cc - st.cx) / st.cx < 0.05 ? "ok" : "warn");
-      else nt.set(Ax > 1 ? "Absorbance trop élevée (> 1) : dilue l'échantillon avant de mesurer." : "Place le curseur vert pour que A(curseur) = A(inconnue), puis clique sur « Révéler ».", Ax > 1 ? "warn" : "");
-    });
+  id: "c4-c08-teinte", ch: "c08", tag: "Étalonnage",
+  titre: "Échelle de teintes : trouver une concentration inconnue",
+  resume: "Six tubes de concentration connue, du plus clair au plus foncé. L'échantillon inconnu se range à sa place dans l'échelle : sa concentration est encadrée par ses deux voisins.",
+  but: "Glisse l'échantillon le long de l'échelle et pose-le là où il est plus foncé que son voisin de gauche et plus clair que son voisin de droite. Ensuite, passe à la gamme resserrée pour un encadrement plus fin.",
+  aRetenir: "Pour un même soluté et des tubes identiques, plus la solution est concentrée, plus elle est foncée. L'échelle de teintes donne un encadrement de la concentration en masse, par exemple 10 g/L < c < 15 g/L. Plus la gamme est resserrée, plus l'encadrement est précis.",
+  piege: "On ne compare que des solutions du même soluté, dans des tubes identiques, avec le même éclairage. Si l'échantillon est plus foncé que le tube le plus concentré, on ne peut rien lire : on le dilue, puis on multiplie le résultat par le facteur de dilution.",
+  build: function(k, S){
+    var c = k.canvas(576, {studio: true}), V = D.view(c, 576), tick = D.clock(), G = {}, TF = 27, st = {e: 0, dil: 1, base: 0, pas: 5, s: 0, x: 0, h: 0, T: 0, drag: false, mo: 1, cv: ECH[0].c, vu: 1};
+    var ec = k.seg("Échantillon", ECH.map(function(q, i){ return [i, q.n]; }), 0, function(v){ stop(); st.e = +v; st.dil = 1; di.set(false); large(); st.s = 0; pl.set(0); });
+    var ga = k.seg("Gamme", [["l", "de 5 en 5"], ["f", "resserrée"]], "l", function(v){ stop(); if (v === "l"){ var b = st.pas === 1 ? st.base : 0, w = st.pas === 1; large(); if (w) st.s = b / 5 + 1; } else if (st.pas === 5) fine(); pl.set(st.s); });
+    var pl = k.slider("Place dans l'échelle", 0, NT, 1, 0, "", function(v){ stop(); st.s = v; });
+    var di = k.toggle("Diluer l'échantillon 2 fois", false, function(v){ stop(); st.dil = v ? 2 : 1; });
+    var demo = D.demo(k, start), ro = k.readouts(["Voisin de gauche", "Voisin de droite", "Encadrement de c"]), nt = D.note(k);
+    function large(){ st.base = 0; st.pas = 5; st.mo = 0; ga.set("l"); }
+    function fine(){ st.base = 5 * D.clamp(st.s - 1, 0, 4); st.pas = 1; st.mo = 0; st.s = 0; ga.set("f"); }
+    function tub(i){ return st.base + i * st.pas; }
+    function cx(){ return ECH[st.e].c / st.dil; }
+    function stop(){ if (!demo.on) return; demo.stop(); st.mo = 1; st.vu = 1; st.s = Math.round(st.x); st.x = st.s; st.h = 0; }
+    function start(){ st.e = 0; st.dil = 1; st.cv = ECH[0].c; ec.set(0); di.set(false); drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t. Trajet [début, fin, place] ---- */
+    var R1 = [[2.3, 3.0, 1], [3.8, 4.5, 2], [5.3, 6.0, 3]], R2 = [[15.2, 15.9, 1], [17.0, 17.7, 2]];
+    function drive(t){ var f = t >= 12.6, R = f ? R2 : R1, x = 0, h = 0; st.base = f ? 10 : 0; st.pas = f ? 1 : 5; st.mo = f ? D.u(t, 12.6, 13.6) : 1; st.vu = D.u(t, 0.1, 0.9);
+      R.forEach(function(z){ if (t >= z[0]){ var u = D.ease(D.u(t, z[0], z[1])); x = D.lerp(z[2] - 1, z[2], u); h = Math.sin(3.1416 * D.u(t, z[0], z[1])); } });
+      if (t >= 11.9 && t < 12.6){ x = 3; h = D.ease(D.u(t, 11.9, 12.5)); } if (t >= 12.6 && t < 14.3){ x = D.lerp(3, 0, D.ease(D.u(t, 12.7, 13.6))); h = 1 - D.ease(D.u(t, 13.6, 14.2)); }
+      st.x = x; st.h = h; st.s = Math.round(x); ga.set(f ? "f" : "l"); pl.set(st.s); }
+    function titre(t){ return D.titre(t, [[0, "Quelle est sa concentration ?", ["l'échantillon : du sulfate de cuivre, concentration inconnue", "sulfate de cuivre, concentration inconnue"]],
+        [1.6, "On le compare à six tubes connus", ["du plus clair, 0 g/L, au plus foncé, 25 g/L", "de 0 à 25 g/L"]],
+        [3.0, "Plus foncé que 5 g/L", ["mauvaise place : on avance vers les plus concentrés", "on avance vers les plus concentrés"]],
+        [4.5, "Plus foncé que 10 g/L", ["on avance encore d'un tube"]],
+        [6.0, [["Entre 10 et 15 g/L", D.GREEN]], ["plus foncé que 10 g/L, plus clair que 15 g/L"]],
+        [9.6, "Peut-on faire mieux ?", ["on prépare une gamme resserrée entre 10 et 15 g/L", "on resserre la gamme entre 10 et 15 g/L"]],
+        [13.6, "Gamme resserrée : de 1 en 1", ["six tubes, de 10 à 15 g/L"]],
+        [15.9, "Plus foncé que 11 g/L", ["les teintes sont proches : on compare de près", "les teintes sont proches"]],
+        [17.7, [["Entre 11 et 12 g/L", D.GREEN]], ["encadrement cinq fois plus fin : c ≈ 11,5 g/L", "cinq fois plus fin : c ≈ 11,5 g/L"]],
+        [22.4, "Plus foncé = plus concentré", ["ses deux voisins encadrent sa concentration", "ses voisins encadrent sa concentration"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), h = D.inBox(G.ech, p, 8), g = -1, i; if (G.sl && p.y > G.y0 && p.y < G.y1) for (i = 0; i <= NT; i++) if (Math.abs(p.x - G.sx(i)) < G.sl / 2) g = i;
+      if (type === "move"){ c.cv.style.cursor = h ? "grab" : g >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (h){ stop(); st.drag = true; st.dx = p.x - G.sx(st.x); } else if (g >= 0){ stop(); st.s = g; pl.set(g); } }
+      if (type === "drag" && st.drag){ st.x = D.clamp((p.x - st.dx - G.sx(0)) / G.sl, 0, NT); st.s = Math.round(st.x); pl.set(st.s); }
+      if (type === "up") st.drag = false; k.redraw(); });
+    /* ---- dessin ---- */
+    function ell(ctx, x, y, a, b){ ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, 6.2832); }
+    /* tube à essai : verre, liquide coloré, ménisque ; bouchon pour l'échantillon */
+    function tube(ctx, x, w, haut, bas, niv, co, inc, dk){ D.raw(ctx, function(){ var r = w / 2, e = r * 0.24;
+        function corps(y){ ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r, bas - r); ctx.arc(x, bas - r, r, Math.PI, 0, true); ctx.lineTo(x + r, y); }
+        corps(haut); ctx.closePath(); ctx.fillStyle = dk ? "#e9eff7" : "#ffffff"; ctx.fill();
+        ctx.save(); corps(niv); ctx.closePath(); ctx.clip(); ctx.fillStyle = co; ctx.fillRect(x - r, niv - 1, w, bas - niv + 2); ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, [[0, "rgba(10,40,80,.16)"], [0.18, "rgba(10,40,80,0)"], [0.82, "rgba(10,40,80,0)"], [1, "rgba(10,40,80,.16)"]]); ctx.fillRect(x - r, niv - 1, w, bas - niv + 2); ctx.restore();
+        ell(ctx, x, niv, r - 0.8, e); ctx.fillStyle = co; ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fill(); ctx.strokeStyle = "rgba(40,80,130,.35)"; ctx.lineWidth = 1; ctx.stroke();
+        corps(haut); ctx.strokeStyle = inc ? D.nt(ctx, D.ORANGE) : dk ? "#9db2d2" : "#8397b0"; ctx.lineWidth = inc ? 2.8 : 1.6; ctx.stroke(); ell(ctx, x, haut, r + 2, e); ctx.fillStyle = dk ? "#22304a" : "#f4f8fc"; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.55)"; D.rr(ctx, x - r * 0.68, haut + 12, Math.max(3, r * 0.2), bas - haut - r - 18, 3); ctx.fill(); }); }
+    function comp(a, b){ return Math.abs(a - b) < 1e-6 ? 0 : a > b ? 1 : -1; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, v = cx(), i, s = st.s, gau = s > 0 ? tub(s - 1) : null, dro = s < NT ? tub(s) : null, okG = gau == null || v > gau, okD = dro == null || v < dro, pose = Math.abs(st.x - s) < 0.02 && st.h < 0.05 && st.mo >= 1, encadre = gau != null && dro != null && okG && okD, hors = s === NT && okG, f = st.dil, sym = f > 1 ? "c/2" : "c", un = function(z){ return D.nz(z, 1) + " g/L"; };
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (!pose) D.head(ctx, W, "Où est sa place ?", ["pose-le entre un tube plus clair et un tube plus foncé", "entre un plus clair et un plus foncé"]);
+      else if (encadre) D.head(ctx, W, [[f > 1 ? un(gau).replace(" g/L", "") + " < c/2 < " + un(dro) : "Entre " + D.nz(gau, 1) + " et " + un(dro), D.GREEN]], f > 1 ? ["dilué 2 fois, on multiplie par 2 : " + D.nz(2 * gau, 1) + " g/L < c < " + un(2 * dro), "donc " + D.nz(2 * gau, 1) + " < c < " + un(2 * dro)] : st.pas === 5 ? ["bien rangé ; passe à la gamme resserrée pour faire mieux", "bien rangé ; resserre la gamme"] : ["c ≈ " + un((gau + dro) / 2) + ", à 0,5 g/L près"]);
+      else if (hors) D.head(ctx, W, [["Plus foncé que " + un(gau), D.OTX]], st.pas === 5 ? ["plus foncé que toute la gamme : il faut diluer l'échantillon", "hors de la gamme : dilue-le"] : ["hors de cette gamme resserrée : reviens à la gamme de 5 en 5", "hors gamme : reviens de 5 en 5"]);
+      else if (!okG) D.head(ctx, W, [["Plus clair que " + un(gau), D.RED]], ["mauvaise place : glisse-le vers la gauche"]);
+      else if (s === 0 && okD) D.head(ctx, W, [["Plus clair que " + un(dro), D.OTX]], ["hors de cette gamme resserrée : reviens à la gamme de 5 en 5", "hors gamme : reviens de 5 en 5"]);
+      else D.head(ctx, W, [["Plus foncé que " + un(dro), s === 0 ? D.INK : D.RED]], [s === 0 ? "glisse-le vers la droite, entre deux tubes" : "mauvaise place : glisse-le vers la droite"]);
+      /* ---- le portoir ---- */
+      var y0 = 90, hc = 280, L = 22, R = W - 22, sl = (R - L) / (NT + 1), wt = Math.min(50, sl * 0.78), sx = function(q){ return L + (q + 0.5) * sl; }, haut = y0 + 64, bas = y0 + hc - 40, niv = haut + 42; D.card(ctx, 10, y0, W - 20, hc); G.sl = sl; G.sx = sx; G.y0 = haut - 34; G.y1 = y0 + hc;
+      D.fit(ctx, [st.pas === 5 ? "gamme de 0 à 25 g/L, de 5 en 5" : "gamme resserrée de " + st.base + " à " + (st.base + 5) + " g/L, de 1 en 1", st.pas === 5 ? "gamme de 5 en 5" : "gamme de 1 en 1"], 22, y0 + 18, W - 44, {s: 13.5, w: 800, a: "left"});
+      /* fond blanc éclairé derrière les tubes, comme une feuille de papier ; planche du portoir */
+      D.raw(ctx, function(){ D.rr(ctx, L - 4, haut + 12, R - L + 8, bas - haut - 6, 6); ctx.fillStyle = dk ? "#dfe7f2" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? "#5b7196" : "#dbe3ed"; ctx.lineWidth = 1.2; ctx.stroke(); });
+      function bois(y, hh){ D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; } D.rr(ctx, L - 8, y, R - L + 16, hh, 4); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + hh, dk ? [[0, "#566a8b"], [1, "#33445f"]] : [[0, "#eef2f7"], [1, "#b9c5d4"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#7f95ba" : "#97a6ba"; ctx.lineWidth = 1; ctx.stroke(); }); }
+      /* chaque tube s'écarte pour laisser la place à l'échantillon */
+      for (i = 0; i < NT; i++){ var u = D.ease(D.u(st.x, i + 0.18, i + 0.82)), x = sx(i + 1 - u), a = D.u(st.vu, i / 9, i / 9 + 0.4), ci = tub(i); if (a <= 0) continue; ctx.save(); ctx.globalAlpha = a * (st.mo < 1 ? D.lerp(0.15, 1, st.mo) : 1); tube(ctx, x, wt, haut, bas, niv, col(ci), false, dk);
+        var ref = pose && (i === s - 1 || i === s); D.T(ctx, D.nz(ci, 1), x, y0 + hc - 15, {s: mob ? 15 : 17, w: 800, c: ref ? (i === s - 1 ? D.BLUE : D.VI) : D.INK}); ctx.restore(); }
+      bois(haut + 18, 9); bois(bas - 6, 9);
+      var xe = sx(st.x), up = 26 * st.h; ctx.save(); ctx.globalAlpha = D.u(st.vu, 0, 0.3); if (up < 2) D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(244,170,80,.16)" : "rgba(224,138,30,.12)"; D.rr(ctx, xe - sl / 2 + 1, haut - 12, sl - 2, bas - haut + 38, 8); ctx.fill(); }); tube(ctx, xe, wt, haut - up, bas - up, niv - up, col(st.cv), true, dk);
+      D.tag(ctx, "?", xe, haut - up + 26 - 4, {s: 13, bg: D.nt(ctx, D.OTX)}); ctx.restore(); if (up < 20) D.T(ctx, f > 1 ? ECH[st.e].n + " dilué" : ECH[st.e].n, xe, y0 + hc - 15, {s: f > 1 ? 12.4 : mob ? 15 : 17, w: 800, c: D.OTX}); G.ech = [xe - wt / 2, haut - up - 6, xe + wt / 2, bas - up];
+      if (!on && !st.drag && pose && !encadre) D.appel(ctx, xe, (niv + bas) / 2, wt * 0.42, D.ORANGE, st.T);
+      /* ---- vue rapprochée : trois liquides bord à bord ---- */
+      var y1 = y0 + hc + 8, h1 = 566 - y1, zx = 22, zy = y1 + 30, zh = 74, acc = st.pas === 1 ? 4 : 1; D.card(ctx, 10, y1, W - 20, h1);
+      D.fit(ctx, acc > 1 ? ["vue rapprochée, contraste accentué : ses deux voisins et lui", "vue rapprochée, contraste accentué"] : ["vue rapprochée : ses deux voisins et lui", "vue rapprochée"], 22, y1 + 17, W - 44, {s: 13.5, w: 800, a: "left"});
+      var bw = (W - 44) / 3, fc = function(z){ return z == null ? null : col(st.cv + (z - st.cv) * acc); };
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, zx, zy, W - 44, zh, 10); ctx.clip(); [fc(gau), col(st.cv), fc(dro)].forEach(function(q, j){ ctx.fillStyle = q ? q : dk ? "#1d2c45" : "#eef2f7"; ctx.fillRect(zx + j * bw, zy, bw + 1, zh); }); ctx.fillStyle = D.lin(ctx, 0, zy, 0, zy + zh, [[0, "rgba(255,255,255,.28)"], [0.2, "rgba(255,255,255,0)"], [0.85, "rgba(10,40,80,0)"], [1, "rgba(10,40,80,.10)"]]); ctx.fillRect(zx, zy, W - 44, zh); ctx.restore(); D.rr(ctx, zx, zy, W - 44, zh, 10); ctx.strokeStyle = dk ? "#5b7196" : "#b7c4d4"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = D.nt(ctx, D.ORANGE); ctx.lineWidth = 2.8; ctx.strokeRect(zx + bw, zy, bw, zh);
+        var tc = "#13233a", mt = dk ? "#a9b8d0" : "#5f6b7a"; D.T(ctx, gau == null ? "aucun tube" : D.nz(gau, 1) + " g/L", zx + bw / 2, zy + zh / 2, {s: gau == null ? 13 : 17, w: 800, c: gau == null ? mt : tc}); D.T(ctx, ECH[st.e].n + (f > 1 ? " dilué" : ""), zx + bw * 1.5, zy + zh / 2, {s: 17, w: 800, c: tc}); D.T(ctx, dro == null ? "aucun tube" : D.nz(dro, 1) + " g/L", zx + bw * 2.5, zy + zh / 2, {s: dro == null ? 13 : 17, w: 800, c: dro == null ? mt : tc}); });
+      /* signes de comparaison, à cheval sur les bords */
+      if (pose){ [[gau, zx + bw, okG], [dro, zx + 2 * bw, okD]].forEach(function(z, j){ if (z[0] == null) return; var sg = j ? comp(v, z[0]) : comp(z[0], v), tx = sg < 0 ? "<" : sg > 0 ? ">" : "="; D.raw(ctx, function(){ D.disc(ctx, z[1], zy + zh / 2, 14, dk ? "#16243a" : "#ffffff"); }); var cs = z[2] ? D.GREEN : s === 0 ? D.MUT : D.RED; ctx.strokeStyle = cs; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(z[1], zy + zh / 2, 14, 0, 6.2832); ctx.stroke(); D.T(ctx, tx, z[1], zy + zh / 2 + 0.5, {s: 18, w: 800, c: cs}); }); }
+      /* droite graduée : l'encadrement */
+      var gL = 34, gR = W - 42, gy = zy + zh + 36, gx = function(z){ return gL + z / 25 * (gR - gL); }; D.line(ctx, [[gL - 8, gy], [gR + 8, gy]], D.MUT, 2); for (i = 0; i <= 25; i++) D.line(ctx, [[gx(i), gy - (i % 5 ? 3 : 6)], [gx(i), gy + (i % 5 ? 3 : 6)]], D.MUT, i % 5 ? 1 : 1.6);
+      if (st.pas === 1){ D.line(ctx, [[gx(st.base), gy], [gx(st.base + 5), gy]], D.rgba(D.GREEN, 0.35), 7); }
+      if (pose && encadre){ D.line(ctx, [[gx(gau), gy], [gx(dro), gy]], D.GREEN, 7); D.tag(ctx, D.nz(gau, 1) + " < " + sym + " < " + D.nz(dro, 1), D.clamp(gx((gau + dro) / 2), 80, W - 80), gy - 19, {s: 14, c: D.GREEN}); }
+      for (i = 0; i <= 25; i += 5) D.T(ctx, i === 25 ? "25 g/L" : i, gx(i), gy + 17, {s: 12.4, w: 700, c: D.MUT});
+      V.end();
+      /* ---- cases et note ---- */
+      ro.set(0, !pose ? "?" : gau == null ? "aucun" : un(gau)); ro.set(1, !pose ? "?" : dro == null ? "aucun" : un(dro)); ro.set(2, pose && encadre ? (f > 1 ? D.nz(2 * gau, 1) + " < c < " + D.nz(2 * dro, 1) : D.nz(gau, 1) + " < c < " + D.nz(dro, 1)) + " g/L" : "?");
+      var fin = " Concentrations en masse de sulfate de cuivre pentahydraté ; échantillons : valeurs d'exemple ; teintes calculées par un modèle.";
+      if (!pose) nt("Même soluté, tubes identiques, même éclairage, fond blanc : ainsi, seule la concentration change la teinte." + fin);
+      else if (encadre && st.pas === 5) nt("Il est plus foncé que le tube à " + un(gau) + " et plus clair que le tube à " + un(dro) + " : " + sym + " est entre les deux." + (f > 1 ? " Avant dilution, c est deux fois plus grande : entre " + D.nz(2 * gau, 1) + " et " + un(2 * dro) + "." : "") + fin, "ok");
+      else if (encadre) nt("L'encadrement ne fait plus que " + (f > 1 ? "2 g/L une fois multiplié par 2 : " + D.nz(2 * gau, 1) + " g/L < c < " + un(2 * dro) : "1 g/L, contre 5 g/L avec la première gamme") + ". À l'œil, deux tubes voisins se ressemblent beaucoup : au-delà, on mesure l'absorbance avec un spectrophotomètre (Première)." + fin, "ok");
+      else if (hors && st.pas === 5) nt("L'échantillon est plus foncé que le tube le plus concentré : sa concentration dépasse 25 g/L, l'échelle ne dit rien de plus. Dilue-le 2 fois et recommence." + fin, "warn");
+      else if (s === 0 && okD || hors) nt("L'échantillon est en dehors de cette gamme resserrée : elle ne permet pas de l'encadrer. Reviens à la gamme de 5 en 5 pour trouver le bon intervalle." + fin, "warn");
+      else nt("Compare avec les deux voisins : à gauche, un tube plus clair ; à droite, un tube plus foncé." + fin);
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(), g; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { st.cv += (cx() - st.cv) * Math.min(1, dt * 5); st.mo = Math.min(1, st.mo + dt / 0.8); if (!st.drag){ g = st.s - st.x; var mv = Math.min(Math.abs(g), dt * Math.max(2.2, Math.abs(g) * 3.5)); st.x += g < 0 ? -mv : mv; } var hh = st.drag ? 1 : Math.min(1, Math.abs(st.s - st.x) * 3); st.h += (hh - st.h) * Math.min(1, dt * 12); if (st.h < 0.01 && hh === 0) st.h = 0; }
+      render(); }).play();
   }
 });
+})();
+/* </v8 c4-c08-teinte> */
 
 /* <v8 c4-c08-mer> */
 (function(){

@@ -374,7 +374,7 @@ SFA.sim({
         [12.1, [["Et les autres produits ?"]], ["la sonde continue, B reste le citron"]],
         [13.2, [["Eau pure : ", D.INK], ["pH 7,0, neutre", D.GREEN]], ["100\u202f000 fois moins de H₃O⁺ que le citron"]],
         [16.2, [["Eau savonneuse : ", D.INK], ["pH 10,0", BL]], ["basique : 10^{8} fois moins de H₃O⁺ que le citron"]],
-        [19.1, [["Eau de Javel : ", D.INK], ["pH 12,5", BL]], ["basique : ≈ 3·10^{10} fois moins que le citron"]],
+        [19.1, [["Eau de Javel : ", D.INK], ["pH 12,5", BL]], ["basique : ≈ 3,2·10^{10} fois moins que le citron"]],
         [21.6, [["1 unité de pH = un facteur 10"]], ["l'échelle compte les puissances de dix"]]]); }
     /* ---- gestes : sonde, béchers, poignées A et B ---- */
     c.pointer(function(type, q){ st.wake = 7; var p = V.pt(q), h = null, i, v;
@@ -429,11 +429,11 @@ SFA.sim({
       var ey = 364, eh = 126, L = mob ? 24 : 32, R = W - L, bar = ey + 93, X = function(v){ return L + (v - LO) / (HI - LO) * (R - L); }, u1 = X(1) - X(0); G.bar = bar; G.ix = function(x){ return LO + (x - L) / (R - L) * (HI - LO); }; D.card(ctx, 10, ey, W - 20, eh);
       D.raw(ctx, function(){ var g = [[0, "#b3261e"], [0.25, "#e07a55"], [0.42, "#f0d6ae"], [0.5, "#dcebdc"], [0.58, "#b5d8e0"], [0.75, "#5b97cf"], [1, "#2b3f8f"]]; ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.2)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; } D.rr(ctx, L, bar - 7, R - L, 14, 7); ctx.fillStyle = D.lin(ctx, X(0), 0, X(14), 0, g); ctx.fill(); ctx.restore(); for (i = 0; i <= 14; i++) D.line(ctx, [[X(i), bar + 8], [X(i), bar + (i === 7 ? 14 : 12)]], dk ? "#8a97aa" : "#5f6b7a", i === 7 ? 2 : 1); });
       for (i = 0; i <= 14; i++) D.T(ctx, i, X(i), bar + 23, {s:12.4, w:i === 7 ? 800 : 600, c:i === 7 ? D.GREEN : D.MUT});
-      var np = Math.floor(d + 1e-6), rs = d - np, ps = st.pas, tot = np + (rs > 0.04 ? 1 : 0), leg = eg || ps <= 0 ? null : ps < 1 ? "une unité : × 10" : np && rs < 0.04 ? np + " fois × 10 = × " + fois(d) : "écart " + D.nz(d, 1) + " : × " + fois(d).replace("≈ ", "") ;
-      if (!leg) D.fit(ctx, [on && t < 1.7 ? "échelle de pH, à 25 °C" : "échelle de pH, à 25 °C : chaque produit à sa place", "échelle de pH, à 25 °C"], L - 2, ey + 15, W - 60, {s:13.5, w:800, a:"left"});
-      else { var wl = D.T(ctx, leg, W - L + 2, ey + 15, {s:mob ? 13.5 : 14.5, w:800, a:"right", c:D.OTX}); D.fit(ctx, ["échelle de pH, à 25 °C", "échelle de pH", "pH"], L - 2, ey + 15, W - 2 * L - wl - 14, {s:13.5, w:800, a:"left"}); }
+      var np = Math.floor(d + 1e-6), rs = d - np, ps = st.pas, tot = np + (rs > 0.04 ? 1 : 0), leg = eg || ps <= 0 ? null : ps < 1 ? "une unité : × 10" : np && rs < 0.04 ? np + " fois × 10 = × " + fois(d) : "écart " + D.nz(d, 1) + " : " + fois(d) + " fois";
+      if (!leg) D.fit(ctx, [on && t < 1.7 ? "échelle de pH, à 25 °C" : "échelle de pH, à 25 °C : chaque produit à sa place", "échelle de pH, à 25 °C"], L - 2, ey + 14, W - 60, {s:13.5, w:800, a:"left"});
+      else { var wl = D.T(ctx, leg, W - L + 2, ey + 14, {s:mob ? 13.5 : 14.5, w:800, a:"right", c:D.OTX}); D.fit(ctx, ["échelle de pH, à 25 °C", "échelle de pH", "pH"], L - 2, ey + 14, W - 2 * L - wl - 14, {s:13.5, w:800, a:"left"}); }
       /* pas de × 10 : du moins acide vers le plus acide */
-      if (!eg && ps > 0) for (i = 0; i < tot; i++){ var e = D.u(ps * tot, i, i + 1); if (e <= 0) continue; var x0 = X(lo.v - i), x1 = X(i < np ? lo.v - i - 1 : hi.v), ya = ey + 46, hh = 11, z, P = []; for (z = 0; z <= 12; z++){ var uu = e * z / 12; P.push([D.lerp(x0, x1, uu), ya - 4 * hh * uu * (1 - uu)]); } D.line(ctx, P, D.OTX, 2.2); if (e >= 1){ ctx.fillStyle = D.OTX; ctx.beginPath(); ctx.moveTo(x1, ya + 2); ctx.lineTo(x1 + 1.2, ya - 6.5); ctx.lineTo(x1 + 7.2, ya - 3); ctx.closePath(); ctx.fill(); if (!mob && i < np && u1 > 26) D.T(ctx, "×10", (x0 + x1) / 2, ya - hh - 8, {s:12.2, w:800, c:D.OTX}); } }
+      if (!eg && ps > 0) for (i = 0; i < tot; i++){ var e = D.u(ps * tot, i, i + 1); if (e <= 0) continue; var x0 = X(lo.v - i), x1 = X(i < np ? lo.v - i - 1 : hi.v), ya = ey + 48, hh = 10, z, P = []; for (z = 0; z <= 12; z++){ var uu = e * z / 12; P.push([D.lerp(x0, x1, uu), ya - 4 * hh * uu * (1 - uu)]); } D.line(ctx, P, D.OTX, 2.2); if (e >= 1){ ctx.fillStyle = D.OTX; ctx.beginPath(); ctx.moveTo(x1, ya + 2); ctx.lineTo(x1 + 1.2, ya - 6.5); ctx.lineTo(x1 + 7.2, ya - 3); ctx.closePath(); ctx.fill(); if (!mob && i < np && u1 > 26) D.T(ctx, "×10", (x0 + x1) / 2, ya - hh - 6, {s:12.2, w:800, c:D.OTX}); } }
       /* produits sur l'échelle : chacun quitte son bécher et se pose à son pH */
       for (i = 0; i < N; i++){ var f = st.fly[i]; if (f <= 0) continue; var ee = D.ease(f), xx = D.lerp(xb(i), X(PR[i].ph), ee), yy = bar - 11 - 7 * Math.sin(Math.PI * ee), sc = 0.285 * (mob ? 0.92 : 1); ctx.save(); ctx.globalAlpha = Math.min(1, f * 5); produit(ctx, PR[i].d === "verre" ? {d:"verre", c:PR[i].c, dc:PR[i].dcl} : PR[i], xx, yy, sc, true); ctx.restore(); }
       /* poignées A et B */

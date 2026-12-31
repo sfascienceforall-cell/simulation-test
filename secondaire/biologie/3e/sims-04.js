@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /*B6S-LIB*/
 /*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
 window.B6S = window.B6S || (function(){
@@ -256,46 +387,169 @@ SFA.sim({
 });
 
 /* ===== 2 · Glucose dans le sang ===== */
+/* <v8 b3-c04-glycemie> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : le glucose du repas quitte l'intestin, circule dans le sang, puis se range dans le foie et le muscle ; 1 hexagone = 1 g ; la courbe se trace en même temps */
+var VOL = 15, TM = 300;
 SFA.sim({
-  id:"b3-c04-glycemie", ch:"c04", tag:"Modèle chiffré",
-  titre:"Après le repas : la glycémie en montagnes russes",
-  resume:"Un repas sucré ou un repas complet : comment le glucose absorbé fait monter puis redescendre la glycémie.",
-  but:"Règle la quantité de glucose absorbée et la vitesse d'absorption. Compare un fonctionnement normal et une régulation insuffisante (diabète).",
-  aRetenir:"Le glucose absorbé arrive dans le sang (veine porte puis foie). La glycémie monte, puis redescend : le glucose est mis en réserve (glycogène du foie et des muscles) ou utilisé par les cellules, sous l'action de l'insuline du pancréas. Normale : environ 0,7 à 1,1 g/L ; une glycémie à jeun supérieure à 1,26 g/L signale un diabète.",
-  piege:"Aliments rapides (boissons sucrées) = pic haut et rapide ; aliments à fibres = montée plus lente et plus basse, pour la même quantité de glucose. Le glucose ne disparaît pas : il est stocké ou consommé. (Modèle simplifié, valeurs indicatives ; l'insuline n'est pas modélisée en détail.)",
-  build:function(k,S){
-    var c = k.canvas(300);
-    var A = k.slider("Glucose absorbé au repas", 0, 100, 5, 50, "g");
-    var v = k.seg("Type de repas", [[20,"Rapide (boisson sucrée)"],[60,"Lent (repas à fibres)"]], 20);
-    var reg = k.seg("Régulation", [["n","Normale"],["d","Insuffisante (diabète)"]], "n");
-    var tm = k.slider("Temps après le repas", 0, 300, 10, 60, "min");
-    var ro = k.readouts(["Glycémie à cet instant","Pic de glycémie","Heure du pic","Glucose retiré du sang"]);
-    var nt = k.note("","");
-    function run(){
-      var tau = +v.value, V = 15, G0 = reg.value==="n" ? .9 : 1.3, kb = reg.value==="n" ? .02 : .005, be = reg.value==="n" ? .12 : .018, dt = .25, G = G0, cl = 0, out = [], pk = G0, tp = 0;
-      for (var i=0;i<=1200;i++){
-        var t = i*dt, ra = A.value*t/(tau*tau)*Math.exp(-t/tau), x = G-G0, cc = (kb+be*Math.max(0,x))*x;
-        out.push([t,G,cl]); if (G>pk){ pk = G; tp = t; }
-        cl += cc*V*dt; G += dt*(ra/V - cc);
-      }
-      return {out:out,pk:pk,tp:tp};
+  id: "b3-c04-glycemie", ch: "c04", tag: "Modèle chiffré",
+  titre: "Après le repas : où va le glucose ?",
+  resume: "50 g de glucose passent dans le sang, puis se rangent dans le foie et les muscles : suis-les, et regarde la glycémie se tracer.",
+  but: "Un hexagone = 1 g de glucose. Suis-le de l'intestin au sang, puis au foie et au muscle. Clique l'intestin pour changer de repas, le pancréas pour changer la régulation, et fais glisser le point de la courbe pour remonter le temps.",
+  aRetenir: "Le glucose absorbé par l'intestin grêle passe dans le sang (veine porte, puis foie). La glycémie monte, puis redescend : sous l'action de l'insuline, libérée par le pancréas, le glucose est mis en réserve (glycogène du foie et des muscles) ou utilisé par les cellules. À jeun, la glycémie normale est d'environ 0,7 à 1,1 g/L ; au-dessus de 1,26 g/L à jeun, on parle de diabète.",
+  piege: "Boisson sucrée : pic haut et rapide ; repas riche en fibres : montée plus lente et plus basse, pour la même quantité de glucose. Le glucose ne disparaît pas : il est rangé ou consommé. Et le seuil de 1,26 g/L ne vaut qu'à jeun : dépasser cette valeur juste après un repas est normal. (Modèle simplifié, valeurs d'exemple.)",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), GE = {}, TF = 29.6, GLU = "#1f6fc4", INS = "#f0b414";
+    var st = {T: 0, t: 0, play: false, drag: false, y1: 2, arr: 1, P: null};
+    var A = k.slider("Glucose absorbé au repas", 0, 100, 5, 50, "g", relance);
+    var v = k.seg("Type de repas", [[20, "Boisson sucrée (rapide)"], [60, "Riche en fibres (lent)"]], 20, relance);
+    var reg = k.seg("Régulation", [["n", "Normale"], ["d", "Insuffisante (diabète)"]], "n", relance);
+    var tm = k.slider("Temps après le repas", 0, TM, 1, 0, "min", function(z){ stop(); st.play = false; st.t = z; });
+    k.button("Rejouer ce repas", relance, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Glycémie à cet instant", "Pic de glycémie", "Heure du pic", "Glucose rangé ou utilisé"]), nt = D.note(k);
+    function stop(){ demo.stop(); st.arr = 1; }
+    function relance(){ stop(); st.t = 0; tm.set(0); st.play = true; }
+    function start(){ st.play = false; drive(0); }
+    /* ---- modèle : absorption rapide ou lente, retrait d'autant plus fort que la glycémie dépasse sa valeur de base ---- */
+    var MEM = {};
+    function run(a, tau, r){ var key = a + "|" + tau + "|" + r; if (MEM[key]) return MEM[key]; var G0 = r === "n" ? 0.9 : 1.3, kb = r === "n" ? 0.02 : 0.005, be = r === "n" ? 0.12 : 0.018, dt = 0.25, G = G0, cl = 0, g = [], q = [], pk = G0, tp = 0;
+      function sort(z){ var x = z - G0; return (kb + be * Math.max(0, x)) * x; } function f(t, z){ return a * t / (tau * tau) * Math.exp(-t / tau) / VOL - sort(z); }
+      for (var i = 0; i <= TM * 4; i++){ var t = i * dt, k1 = f(t, G), k2 = f(t + dt / 2, G + dt / 2 * k1), k3 = f(t + dt / 2, G + dt / 2 * k2), k4 = f(t + dt, G + dt * k3), G1 = G + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4); g.push(G); q.push(cl); if (G > pk){ pk = G; tp = t; } cl += VOL * dt * (sort(G) + sort(G1)) / 2; G = G1; }
+      return (MEM[key] = {g: g, q: q, pk: pk, tp: tp, G0: G0, a: a, tau: tau, r: r}); }
+    function at(L, t){ var x = D.clamp(t, 0, TM) * 4, i = Math.min(TM * 4 - 1, Math.floor(x)); return D.lerp(L[i], L[i + 1], x - i); }
+    function abso(R, t){ return R.a * (1 - (1 + t / R.tau) * Math.exp(-t / R.tau)); }
+    var RN = run(50, 20, "n"), RF = run(50, 60, "n"), RD = run(50, 20, "d");
+    /* ---- démo : tout se déduit du temps ---- */
+    function drive(t){ A.set(50); v.set(t >= 14.3 && t < 21.2 ? 60 : 20); reg.set(t >= 21.2 ? "d" : "n");
+      st.arr = D.ease(t < 14.3 ? D.u(t, 0.1, 1.3) : t < 21.2 ? D.u(t, 14.3, 15.2) : D.u(t, 21.2, 22.1));
+      st.t = t < 5 ? RN.tp * D.u(t, 1.4, 5) : t < 14.3 ? D.lerp(RN.tp, 180, D.ease(D.u(t, 6.4, 11.2))) : t < 21.2 ? D.lerp(0, 180, D.u(t, 15.2, 20.4)) : D.lerp(0, TM, D.u(t, 22.1, 27)); tm.set(Math.round(st.t)); }
+    var F2 = function(z){ return D.fx(z, 2); }, TPF = 15.2 + 5.2 * RF.tp / 180, TPD = 22.1 + 4.9 * RD.tp / TM;
+    function titre(t){ return D.titre(t, [[0, "Où va le sucre d'une boisson ?", ["50 g de glucose arrivent dans l'intestin"]],
+      [1.6, [["Il passe dans le sang", D.BLUE]], ["il traverse la paroi de l'intestin : la glycémie monte", "à travers la paroi de l'intestin"]],
+      [5, [["Pic : " + F2(RN.pk) + " g/L à " + D.fx(RN.tp, 0) + " min", D.BLUE]], ["le pancréas libère de l'insuline dans le sang", "le pancréas libère de l'insuline"]],
+      [7.6, "Foie et muscles le captent", ["l'insuline agit : le glucose s'y enchaîne en glycogène", "il s'y enchaîne en glycogène"]],
+      [11.2, [["À 3 h : " + F2(at(RN.g, 180)) + " g/L", D.GREEN]], ["49 g sur 50 sont rangés ou utilisés : rien n'a disparu", "49 g sur 50 rangés ou utilisés"]],
+      [14.3, "Et un repas riche en fibres ?", ["même quantité, 50 g, mais digérée plus lentement", "50 g aussi, mais digérés lentement"]],
+      [TPF, [["Pic : " + F2(RF.pk) + " g/L à " + D.fx(RF.tp, 0) + " min", D.GREEN]], ["plus bas et plus tard : le glucose arrive peu à peu", "plus bas et plus tard"]],
+      [21.2, "Et en cas de diabète ?", ["la boisson sucrée, avec trop peu d'insuline", "avec trop peu d'insuline"]],
+      [TPD + 0.6, [["Diabète : pic à " + F2(RD.pk) + " g/L", D.RED]], ["le glucose reste dans le sang, il est rangé lentement", "le glucose reste dans le sang"]],
+      [27, [["Après 5 h : encore " + F2(at(RD.g, TM)) + " g/L", D.RED]], ["la glycémie reste trop haute", "la glycémie reste trop haute"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(ty, z){ var p = V.pt(z), g = GE.ax, inG = g && D.inBox([g.L - 8, g.T - 8, g.R + 12, g.B + 14], p), inP = D.inBox(GE.pan, p, 6), inI = D.inBox(GE.int, p, 2);
+      if (ty === "move"){ c.cv.style.cursor = inG ? "ew-resize" : inP || inI ? "pointer" : "default"; return; }
+      if (ty === "down"){ if (inG){ stop(); st.play = false; st.drag = true; } else if (inP){ reg.set(reg.value === "n" ? "d" : "n"); relance(); } else if (inI){ v.set(+v.value === 20 ? 60 : 20); relance(); } }
+      if (ty !== "up" && st.drag){ st.t = Math.round(D.clamp(g.ix(p.x), 0, TM)); tm.set(st.t); }
+      if (ty === "up") st.drag = false; });
+    /* ---- dessins ---- */
+    var SP = {};
+    function spr(kind, col){ var key = kind + col; if (SP[key]) return SP[key]; var q = document.createElement("canvas"), x = q.getContext("2d"), i; q.width = q.height = 64; x.translate(32, 32); x.beginPath(); if (kind === "h") for (i = 0; i < 6; i++) x.lineTo(28 * Math.cos(i * Math.PI / 3), 28 * Math.sin(i * Math.PI / 3)); else { x.moveTo(0, -29); x.lineTo(23, 0); x.lineTo(0, 29); x.lineTo(-23, 0); } x.closePath(); x.lineJoin = "round"; x.fillStyle = D.lin(x, -20, -26, 16, 26, [[0, D.shade(col, 0.45)], [0.5, col], [1, D.shade(col, -0.18)]]); x.fill(); x.lineWidth = 6; x.strokeStyle = D.shade(col, -0.45); x.stroke(); return (SP[key] = q); }
+    function gl(ctx, x, y, r){ ctx.drawImage(spr("h", D.dk(ctx) ? "#5aa6f0" : GLU), x - r * 1.12, y - r * 1.12, r * 2.24, r * 2.24); }
+    function ins(ctx, x, y, r){ ctx.drawImage(spr("d", INS), x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2); }
+    /* circuit du sang : stade fermé ; s de 0 à 1, départ en bas au milieu, vers la gauche */
+    function ring(g, s){ var L = g.x1 - g.x0 - 2 * g.r, q = Math.PI * g.r, P = 2 * L + 2 * q, d = ((s % 1) + 1) % 1 * P, cx0 = g.x0 + g.r, cx1 = g.x1 - g.r, a;
+      if (d < L / 2) return [(cx0 + cx1) / 2 - d, g.yb, -1, 0]; d -= L / 2;
+      if (d < q){ a = Math.PI / 2 + d / g.r; return [cx0 + g.r * Math.cos(a), (g.yt + g.yb) / 2 + g.r * Math.sin(a), -Math.sin(a), Math.cos(a)]; } d -= q;
+      if (d < L) return [cx0 + d, g.yt, 1, 0]; d -= L;
+      if (d < q){ a = -Math.PI / 2 + d / g.r; return [cx1 + g.r * Math.cos(a), (g.yt + g.yb) / 2 + g.r * Math.sin(a), -Math.sin(a), Math.cos(a)]; } d -= q; return [cx1 - d, g.yb, -1, 0]; }
+    function per(g){ return 2 * (g.x1 - g.x0 - 2 * g.r) + 2 * Math.PI * g.r; }
+    function sBas(g, x){ return D.clamp((g.x0 + g.x1) / 2 - x, 0, 1e4) / per(g); }
+    function sHaut(g, x){ return ((g.x1 - g.x0 - 2 * g.r) / 2 + Math.PI * g.r + x - g.x0 - g.r) / per(g); }
+    function on(g, s, lat){ var p = ring(g, s); return [p[0] - p[3] * lat, p[1] + p[2] * lat]; }
+    function foie(ctx, x, y, w, h){ var a = "#9c4636"; ctx.beginPath(); ctx.moveTo(x + w * 0.03, y + h * 0.62); ctx.bezierCurveTo(x - w * 0.03, y + h * 0.2, x + w * 0.12, y + h * 0.02, x + w * 0.36, y + h * 0.03); ctx.bezierCurveTo(x + w * 0.52, y + h * 0.03, x + w * 0.55, y + h * 0.1, x + w * 0.66, y + h * 0.1); ctx.bezierCurveTo(x + w * 0.84, y + h * 0.1, x + w * 1.02, y + h * 0.18, x + w, y + h * 0.36); ctx.bezierCurveTo(x + w * 0.96, y + h * 0.58, x + w * 0.74, y + h * 0.7, x + w * 0.56, y + h * 0.84); ctx.bezierCurveTo(x + w * 0.4, y + h * 1.0, x + w * 0.1, y + h * 1.08, x + w * 0.03, y + h * 0.62); ctx.closePath();
+      ctx.save(); ctx.shadowColor = "rgba(60,20,15,.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = D.lin(ctx, x, y, x + w * 0.3, y + h, [[0, D.shade(a, 0.28)], [0.5, a], [1, D.shade(a, -0.32)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(a, -0.45); ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(255,225,210,.28)"; ctx.lineWidth = h * 0.09; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + w * 0.09, y + h * 0.36); ctx.quadraticCurveTo(x + w * 0.16, y + h * 0.14, x + w * 0.36, y + h * 0.13); ctx.stroke(); ctx.strokeStyle = D.shade(a, -0.35); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + w * 0.6, y + h * 0.08); ctx.quadraticCurveTo(x + w * 0.64, y + h * 0.4, x + w * 0.57, y + h * 0.86); ctx.stroke(); ctx.restore(); }
+    function muscle(ctx, x, y, w, h){ var a = "#bf4a47", m = y + h / 2, i; ctx.strokeStyle = "#b9ab8e"; ctx.lineCap = "round"; [[9, "#a89a7c"], [6, "#efe6d2"]].forEach(function(z){ ctx.lineWidth = z[0]; ctx.strokeStyle = z[1]; ctx.beginPath(); ctx.moveTo(x + 5, m + 2); ctx.lineTo(x + w * 0.14, m); ctx.moveTo(x + w - 5, m - 2); ctx.lineTo(x + w * 0.86, m); ctx.stroke(); });
+      function f(){ ctx.beginPath(); ctx.moveTo(x + w * 0.07, m); ctx.bezierCurveTo(x + w * 0.17, m - h * 0.36, x + w * 0.27, m - h * 0.55, x + w * 0.5, m - h * 0.5); ctx.bezierCurveTo(x + w * 0.74, m - h * 0.48, x + w * 0.85, m - h * 0.28, x + w * 0.93, m); ctx.bezierCurveTo(x + w * 0.84, m + h * 0.34, x + w * 0.72, m + h * 0.5, x + w * 0.5, m + h * 0.5); ctx.bezierCurveTo(x + w * 0.28, m + h * 0.52, x + w * 0.17, m + h * 0.32, x + w * 0.07, m); ctx.closePath(); }
+      ctx.save(); ctx.shadowColor = "rgba(60,20,15,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; f(); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, [[0, D.shade(a, 0.3)], [0.45, a], [1, D.shade(a, -0.3)]]); ctx.fill(); ctx.restore(); ctx.save(); f(); ctx.clip(); ctx.lineWidth = 1; for (i = -4; i <= 4; i++){ ctx.strokeStyle = i % 2 ? "rgba(255,220,210,.32)" : "rgba(90,15,20,.3)"; ctx.beginPath(); ctx.moveTo(x + w * 0.07, m); ctx.bezierCurveTo(x + w * 0.25, m + i * h * 0.14, x + w * 0.75, m + i * h * 0.14, x + w * 0.93, m); ctx.stroke(); } ctx.restore(); f(); ctx.strokeStyle = D.shade(a, -0.45); ctx.lineWidth = 1.3; ctx.stroke(); }
+    function pancreas(ctx, x, y, w, h, act, mal){ var a = mal ? "#c9b893" : "#e3b45f", n = 9, i, u, B = []; for (i = 0; i <= n; i++){ u = i / n; B.push([x + w * (0.1 + 0.82 * u), y + h * (0.62 - 0.3 * Math.sin(u * 2.2) + 0.12 * Math.sin(u * 9)), h * (0.36 - 0.2 * u + 0.03 * Math.sin(i * 2.4))]); }
+      if (act > 0.03){ ctx.save(); ctx.globalAlpha *= 0.75 * act; B.forEach(function(b){ D.disc(ctx, b[0], b[1], b[2] + 7, D.rgba(INS, 0.35)); }); ctx.restore(); }
+      ctx.save(); ctx.shadowColor = "rgba(60,40,10,.3)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; B.forEach(function(b){ D.disc(ctx, b[0], b[1], b[2] + 1.4, D.shade(a, -0.42)); }); ctx.restore(); B.forEach(function(b){ D.disc(ctx, b[0], b[1], b[2], D.rad(ctx, b[0] - b[2] * 0.3, b[1] - b[2] * 0.4, 1, b[2] * 1.25, [[0, D.shade(a, 0.5)], [0.6, a], [1, D.shade(a, -0.14)]])); });
+      B.forEach(function(b, j){ [[-0.35, 0.15], [0.3, -0.3], [0.25, 0.42]].forEach(function(q, m){ if ((j + m) % 2) return; D.disc(ctx, b[0] + q[0] * b[2], b[1] + q[1] * b[2], Math.max(1.6, h * 0.055), mal ? "#a3977d" : "#b8741a"); }); }); return B; }
+    /* intestin grêle coupé en long : paroi, villosités, contenu */
+    function intestin(ctx, x0, x1, y0, y1, dk){ var ep = 8, hv = 11, dx = 11, x, i; ctx.fillStyle = dk ? "#33302b" : "#fdf4e3"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      [[y0, 1], [y1, -1]].forEach(function(b){ ctx.beginPath(); ctx.moveTo(x0, b[0]); ctx.lineTo(x0, b[0] + b[1] * ep); for (x = x0; x < x1 - 1; x += dx){ var e = Math.min(x + dx, x1), m = (x + e) / 2, y = b[0] + b[1] * ep, h = hv + 1.6 * Math.sin(x * 1.3 + st.T * 1.6); ctx.bezierCurveTo(x + 1.4, y, x + 0.8, y + b[1] * h, m, y + b[1] * h); ctx.bezierCurveTo(e - 0.8, y + b[1] * h, e - 1.4, y, e, y); } ctx.lineTo(x1, b[0]); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, b[0], 0, b[0] + b[1] * (ep + hv), [[0, "#cf7f74"], [0.4, "#eba79b"], [1, "#f7c9bd"]]); ctx.fill(); ctx.strokeStyle = "#a8594e"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 1.3; ctx.beginPath(); for (x = x0 + dx / 2; x < x1; x += dx){ ctx.moveTo(x, b[0] + b[1] * 3); ctx.lineTo(x, b[0] + b[1] * (ep + hv - 5)); } ctx.stroke(); }); }
+    /* ---- hexagones du sang : un par gramme ; ils entrent par l'intestin, sortent vers le foie ou le muscle ---- */
+    var gold = 0.61803399;
+    function sync(R, g, n0, nIn, nOut, dt){ var P = st.P, key = R.a + "|" + R.tau + "|" + R.r + "|" + Math.round(g.x1), i, j, b;
+      if (!P || P.key !== key || nIn < P.i || nOut < P.o || nIn - P.i > 9 || nOut - P.o > 9){ P = st.P = {key: key, i: nIn, o: nOut, B: [], tr: []}; for (i = 0; i < n0 + nIn - nOut; i++) P.B.push({s: i * gold % 1, l: 2 * (i * 0.7548777 % 1) - 1, u: 1, v: 0.095 + 0.028 * (i * 0.5698403 % 1)}); }
+      while (P.i < nIn){ b = g.lum(R.a - P.i - 1); P.B.push({s: sBas(g, b[0]) - 0.02, l: 2 * (P.i * 0.7548777 % 1) - 1, u: 0, f: b, v: 0.09 + 0.034 * (P.i * 0.5698403 % 1)}); P.i++; }
+      while (P.o < nOut){ var but = g.ran(P.o), sp = P.o % 2 ? sBas2(g, but[0]) : sHaut(g, but[0]), bd = 9, bj = -1; for (j = 0; j < P.B.length; j++) if (P.B[j].u >= 1){ var d = Math.abs(((P.B[j].s - sp) % 1 + 1.5) % 1 - 0.5); if (d < bd){ bd = d; bj = j; } } if (bj < 0) bj = 0; b = P.B.splice(bj, 1)[0]; if (b) P.tr.push({f: on(g, b.s, b.l * g.am), i: P.o, u: 0}); P.o++; }
+      P.B.forEach(function(b){ b.s = (b.s + dt * b.v) % 1; b.u = Math.min(1, b.u + dt / 0.75); }); P.tr.forEach(function(b){ b.u += dt / 0.7; }); P.tr = P.tr.filter(function(b){ return b.u < 1; }); return P; }
+    function sBas2(g, x){ return 1 - Math.max(0, x - (g.x0 + g.x1) / 2) / per(g); }
+    /* insuline : dessin qualitatif, suit l'excès de glucose */
+    var IN = []; function insul(g, cible, dt, pan){ while (IN.length > 40) IN.pop(); var viv = IN.filter(function(q){ return !q.fin; }).length; if (viv < cible && (st.ti = (st.ti || 0) - dt) <= 0){ var b = pan[2 + Math.floor(st.T * 7) % 6]; IN.push({s: sHaut(g, b[0]) + 0.012, l: 2 * ((st.T * 3.7) % 1) - 1, u: 0, f: [b[0], b[1]], a: 1}); st.ti = 0.16; } if (viv > cible) for (var j = 0; j < IN.length; j++) if (!IN[j].fin){ IN[j].fin = true; break; }
+      IN.forEach(function(q){ q.s = (q.s + dt * 0.105) % 1; q.u = Math.min(1, q.u + dt / 0.7); if (q.fin) q.a -= dt / 0.6; }); IN = IN.filter(function(q){ return q.a > 0; }); }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), dem = demo.on, t = demo.t, R = run(A.value, +v.value, reg.value), T0 = st.t, G = at(R.g, T0), rem = at(R.q, T0), ab = abso(R, T0), mal = R.r === "d", i, p, col = mal ? D.RED : R.tau === 60 ? D.GREEN : D.BLUE, end = T0 >= TM - 0.5;
+      /* ---- bandeau ---- */
+      if (dem){ var h = titre(t); D.head(ctx, W, h[1], h[2], null); }
+      else { var mo = at(R.g, T0 + 0.5) - at(R.g, T0 - 0.5), ph = !R.a ? ["aucun glucose absorbé : la glycémie ne bouge pas", "la glycémie ne bouge pas"] : T0 < 1 ? ["à jeun, juste avant l'absorption du repas", "à jeun, juste avant le repas"] : Math.abs(T0 - R.tp) <= 3 ? ["c'est le pic : il en entre autant qu'il en sort", "c'est le pic"] : mo > 0 ? ["le glucose entre plus vite qu'il n'est rangé : elle monte", "elle monte : il entre plus vite qu'il n'est rangé", "elle monte"] : G > 1.1 ? (mal && T0 > 240 ? ["elle reste trop haute : le glucose est rangé lentement", "elle reste trop haute"] : ["foie et muscles en rangent plus qu'il n'en entre : elle baisse", "elle baisse : le glucose est rangé", "elle baisse"]) : R.pk > 1.1 ? ["revenue entre 0,7 et 1,1 g/L : l'excès est rangé", "l'excès est rangé"] : ["elle est restée entre 0,7 et 1,1 g/L", "restée entre 0,7 et 1,1 g/L"];
+        D.head(ctx, W, [[F2(G) + " g/L", col], [" à " + D.fx(T0, 0) + " min", D.INK]], ph, null); }
+      /* ---- scène ---- */
+      var Y0 = 90, HS = 324, yb = Y0 + HS; D.card(ctx, 10, Y0, W - 20, HS);
+      var hr = mob ? (R.a > 60 ? 3.7 : 4.5) : 5, m = mob ? 32 : 64, g = {x0: m, x1: W - m, yt: 215, yb: 301, r: 43, am: 8.5}, xi = mob ? W * 0.53 : W * 0.52, y0 = 327, y1 = 391, fw = mob ? W * 0.45 : 226, fx = W - (mob ? 20 : 44) - fw, fy = 111, fh = 92, mx = mob ? W * 0.57 : W * 0.58, mw = W - (mob ? 16 : 36) - mx, my = 325, mh = 66;
+      var LX0 = 14, LX1 = xi - 6, sp = hr * 2.15, nc = Math.max(1, Math.floor((LX1 - LX0 - hr * 2) / sp)), arr = st.arr;
+      var pas = [7, 11, 5, 13].filter(function(z){ return nc % z; })[0]; g.sl = function(i){ return [Math.floor(i / nc), (i % nc) * pas % nc]; };
+      g.lum = function(i){ var z = g.sl(i), r = z[0], q = z[1], w = R.tau === 60 ? 0 : 1; return [LX0 + hr + 2 + q * sp + (r % 2 ? sp / 2 : 0) + w * 1.3 * Math.sin(st.T * 2.1 + i * 1.7) - (1 - arr) * (xi + 12), y1 - 15 - hr - r * hr * 1.9 + w * 1.1 * Math.cos(st.T * 1.8 + i * 2.3)]; };
+      /* rangement : une place sur deux dans le foie, l'autre dans le muscle ; glucoses enchaînés = glycogène */
+      function rf(j){ var n = Math.floor((fw * 0.62) / sp), r = Math.floor(j / n), q = r % 2 ? n - 1 - j % n : j % n; return [fx + fw * 0.13 + hr + q * sp + (r % 2 ? 2 : 0), fy + fh * 0.3 + r * hr * 2.05 + 2.2 * Math.sin(q * 0.8 + r)]; }
+      function rm(j){ var n = Math.floor((mw * 0.56) / sp), r = Math.floor(j / n), q = r % 2 ? n - 1 - j % n : j % n, o = [0, 1, -1, 2, -2][r % 5]; return [mx + mw * 0.22 + hr + q * sp, my + mh / 2 + o * hr * 2.1 + 1.6 * Math.sin(q * 0.9)]; }
+      g.ran = function(j){ return j % 2 ? rm((j - 1) / 2) : rf(j / 2); };
+      var n0 = Math.round(R.G0 * VOL), nIn = Math.min(R.a, Math.round(ab)), nOut = Math.min(Math.round(rem), n0 + nIn), P = sync(R, g, n0, nIn, nOut, dt), act = mal ? 0.1 : D.clamp((G - R.G0) / 0.35, 0, 1), pan;
+      D.raw(ctx, function(){
+        ctx.save(); D.rr(ctx, 11, Y0 + 1, W - 22, HS - 2, 11); ctx.clip();
+        /* organes */
+        var pw = mob ? W * 0.34 : 176, px = mob ? 26 : 48; pan = pancreas(ctx, px, 121, pw, 66, act, mal); GE.pan = [px - 6, 98, px + pw, 196]; foie(ctx, fx, fy, fw, fh); muscle(ctx, mx, my, mw, mh); intestin(ctx, 9, xi, y0, y1, dk); GE.int = [10, y0 - 2, xi, y1 + 18];
+        /* petits vaisseaux de liaison */
+        ctx.lineCap = "butt"; [[0.2, 1], [0.45, 1], [0.7, 1], [0.92, 1]].forEach(function(z){ var x = D.lerp(m + 34, xi - 10, z[0]); D.line(ctx, [[x, g.yb + 10], [x, y0 + 5]], "#a83232", 7); D.line(ctx, [[x, g.yb + 8], [x, y0 + 4]], dk ? "#8e3a40" : "#f3b5b0", 4); }); [pan[4][0], pan[7][0]].forEach(function(x, j){ D.line(ctx, [[x, g.yt - 10], [x, pan[j ? 7 : 4][1] + 8]], "#a83232", 7); D.line(ctx, [[x, g.yt - 8], [x, pan[j ? 7 : 4][1] + 8]], dk ? "#8e3a40" : "#f3b5b0", 4); }); [mx + mw * 0.36, mx + mw * 0.62].forEach(function(x){ D.line(ctx, [[x, g.yb + 10], [x, my + 7]], "#a83232", 7); D.line(ctx, [[x, g.yb + 8], [x, my + 7]], dk ? "#8e3a40" : "#f3b5b0", 4); });
+        /* vaisseau */
+        function voie(w, s, o){ D.rr(ctx, g.x0, g.yt + (o || 0), g.x1 - g.x0, g.yb - g.yt, g.r); ctx.strokeStyle = s; ctx.lineWidth = w; ctx.stroke(); }
+        ctx.save(); ctx.shadowColor = "rgba(80,20,20,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; voie(33, "#a83232"); ctx.restore(); voie(28, dk ? "#6e2c34" : "#f4bcb6"); voie(14, dk ? "#7d333b" : "#f9d3ce", -3);
+        for (i = 0; i < (mob ? 22 : 34); i++){ p = on(g, i / (mob ? 22 : 34) + st.T * 0.105, 8 * Math.sin(i * 2.4)); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(i + st.T * 0.5); ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.ellipse(0, 0, 6, 4.3, 0, 0, 7); ctx.fillStyle = "#d9534c"; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, 2.7, 1.8, 0, 0, 7); ctx.fillStyle = "#b63a37"; ctx.fill(); ctx.restore(); }
+        /* contenu de l'intestin */
+        var reste = R.a - nIn; if (R.tau === 60){ ctx.strokeStyle = dk ? "#5fae7a" : "#5d9b52"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.globalAlpha = 0.75; for (i = 0; i < 5; i++){ ctx.beginPath(); for (var j = 0; j <= 14; j++) ctx.lineTo(14 + (LX1 - 18) * ((i * 0.21) % 0.7 + j * 0.022) - (1 - arr) * (xi + 12), y1 - 19 - i * 6.3 + 2.8 * Math.sin(j * 0.9 + i * 2 + st.T * 0.9)); ctx.stroke(); } ctx.globalAlpha = 1; }
+        if (R.tau === 60 && reste > 1){ ctx.strokeStyle = dk ? "#9cc8f3" : "#17497f"; ctx.lineWidth = 1.8; ctx.beginPath(); var pl = {}; for (i = 0; i < reste; i++){ var zz = g.sl(i); pl[zz[0] * nc + zz[1]] = g.lum(i); } for (var kz in pl) if ((+kz % nc) % 6 !== 5 && (+kz + 1) % nc && pl[+kz + 1]){ ctx.moveTo(pl[kz][0], pl[kz][1]); ctx.lineTo(pl[+kz + 1][0], pl[+kz + 1][1]); } ctx.stroke(); }
+        for (i = 0; i < reste; i++){ p = g.lum(i); gl(ctx, p[0], p[1], hr); }
+        /* réserves : glucoses enchaînés */
+        var vol = {}; P.tr.forEach(function(q){ vol[q.i] = 1; }); ctx.strokeStyle = "#dbe9f8"; ctx.lineWidth = 2; ctx.beginPath(); for (i = 2; i < nOut; i++) if (!vol[i] && !vol[i - 2]){ var e = g.ran(i - 2), f = g.ran(i); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); } ctx.stroke(); for (i = 0; i < nOut; i++) if (!vol[i]){ p = g.ran(i); gl(ctx, p[0], p[1], hr); }
+        /* dans le sang et en transit */
+        P.B.forEach(function(b){ var q = on(g, b.s, b.l * g.am), u = D.ease(b.u); if (b.u < 1) q = [D.lerp(b.f[0], q[0], u), D.lerp(b.f[1], q[1], u)]; gl(ctx, q[0], q[1], hr); }); P.tr.forEach(function(b){ var q = g.ran(b.i), u = D.ease(b.u); gl(ctx, D.lerp(b.f[0], q[0], u), D.lerp(b.f[1], q[1], u), hr); });
+        insul(g, mal ? 1 : Math.round(2 + 14 * D.clamp((G - R.G0) / 0.6, 0, 1)), dt, pan); IN.forEach(function(q){ var z = on(g, q.s, q.l * 9), u = D.ease(q.u); ctx.globalAlpha = q.a; ins(ctx, D.lerp(q.f[0], z[0], u), D.lerp(q.f[1], z[1], u), hr + 0.6); ctx.globalAlpha = 1; });
+        ctx.restore(); });
+      /* textes de la scène */
+      var cx = W / 2, ri = R.a - nIn, w1 = D.T(ctx, "pancréas", 22, 106, {s: 13.5, w: 800, a: "left"}); D.T(ctx, "insuline", 22 + w1 + 24, 106, {s: 13, w: 700, a: "left", c: D.OTX}); D.T(ctx, "foie", W - 22, 106, {s: 13.5, w: 800, a: "right"}); D.T(ctx, "muscle", W - 22, 403, {s: 13.5, w: 800, a: "right"});
+      var li = D.pick(ctx, ["intestin grêle :", "intestin :"], 13.5, 800, xi - 130), w2 = D.T(ctx, li, 22, 403, {s: 13.5, w: 800, a: "left"}); D.fit(ctx, [ri + " g à absorber", ri + " g restants"], 22 + w2 + 20, 403, xi - w2 - 48, {s: 13.5, w: 700, a: "left", c: D.BLUE});
+      D.raw(ctx, function(){ ins(ctx, 22 + w1 + 13, 106, 6); gl(ctx, 22 + w2 + 11, 403, 5.4); });
+      D.seg(ctx, [[F2(G), col], [" g/L", D.INK]], cx, 249, 24, "center"); D.fit(ctx, ["glycémie à " + D.fx(T0, 0) + " min"], cx, 272, W - 2 * m - 110, {s: 13.5, w: 700, c: D.MUT}); D.T(ctx, "sang", g.x1 - 26, 258, {s: 13.5, w: 800, c: D.RED, a: "right"});
+      /* ---- courbe ---- */
+      var Y1 = 422; D.card(ctx, 10, Y1, W - 20, 188); var but = dem ? D.lerp(2, 3, D.ease(D.u(t, 21.2, 22))) : Math.max(2, Math.ceil((R.pk + 0.15) * 2) / 2); st.y1 = dem ? but : D.lerp(but, st.y1, Math.exp(-dt / 0.12)); if (Math.abs(st.y1 - but) < 0.004) st.y1 = but;
+      var yt = [], z; for (z = 0.5; z <= st.y1 + 1e-6; z += st.y1 > 3.05 ? 1 : 0.5) yt.push([z, D.fx(z, 1)]); var ax = GE.ax = D.plot(ctx, {L: 56, R: W - 42, T: Y1 + 36, B: Y1 + 162, x0: 0, x1: TM, y0: 0.5, y1: st.y1, yt: yt, xt: [0, 60, 120, 180, 240, 300].map(function(q){ return [q, q === 300 ? "300 min" : String(q)]; })});
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(80,190,150,.16)" : "rgba(15,122,92,.12)"; ctx.fillRect(ax.L, ax.Y(1.1), ax.R - ax.L, ax.Y(0.7) - ax.Y(1.1)); });
+      D.T(ctx, "glycémie (g/L)", 22, Y1 + 17, {s: 13.5, w: 800, a: "left"});
+      function trace(Q, t1, cl, w, dash, al){ var L = [], n = Math.max(1, Math.round(t1 / 2)); for (var i = 0; i <= n; i++) L.push([ax.X(t1 * i / n), ax.Y(at(Q.g, t1 * i / n))]); ctx.save(); if (al) ctx.globalAlpha = al; D.line(ctx, L, cl, w, dash); ctx.restore(); }
+      var leg = [];
+      if (dem){ if (t >= 14.3){ trace(RN, 180, D.BLUE, 2.2, null, 0.55); leg.push(["boisson", D.BLUE]); } if (t >= 21.2){ trace(RF, 180, D.GREEN, 2.2, null, 0.55); leg.push(["  fibres", D.GREEN]); } if (t >= 14.3) leg.push(t < 21.2 ? ["  fibres", D.GREEN] : ["  diabète", D.RED]); }
+      else { if (R.a){ if (mal){ trace(run(R.a, R.tau, "n"), TM, D.MUT, 2, [5, 4]); leg = [["pointillé : sans diabète", D.MUT]]; } else if (R.tau === 60){ trace(run(R.a, 20, "n"), TM, D.MUT, 2, [5, 4]); leg = [["pointillé : boisson", D.MUT]]; } } trace(R, TM, col, 2, null, 0.4); }
+      if (leg.length) D.seg(ctx, leg, W - 22, Y1 + 17, 13, "right"); else D.T(ctx, "bande verte : normale à jeun", W - 22, Y1 + 17, {s: 12.4, w: 700, c: D.GREEN, a: "right"});
+      trace(R, T0, col, 3.4); if (R.a && T0 >= R.tp){ var xp = ax.X(R.tp), yp = ax.Y(R.pk); D.raw(ctx, function(){ D.disc(ctx, xp, yp, 3.6, D.nt(ctx, col)); }); D.T(ctx, "pic " + F2(R.pk), xp + (R.tp > 40 ? 0 : 6), R.tau === 60 && !mal ? yp + (Math.abs(T0 - R.tp) < 32 ? 24 : 15) : yp - (Math.abs(T0 - R.tp) < 14 ? 20 : 13), {s: 13, w: 800, c: col, halo: true}); }
+      var dx = ax.X(T0), dy = ax.Y(G); D.line(ctx, [[dx, dy + 8], [dx, ax.B]], D.MUT, 1.2, [3, 3]); D.dot(ctx, dx, dy, col, 7); if (!st.drag && !st.play && dx > ax.L + 8) D.appel(ctx, dx, dy, 9, col, st.T);
+      V.end();
+      /* ---- cases et note ---- */
+      var vu = !dem || (t >= 5 && t < 14.3) || (t >= TPF && t < 21.2) || t >= TPD + 0.6; ro.set(0, F2(G) + " g/L"); ro.set(1, vu ? F2(R.pk) + " g/L" : "?"); ro.set(2, !vu ? "?" : R.a ? D.fx(R.tp, 0) + " min" : "pas de pic"); ro.set(3, D.fx(rem, 0) + " g sur " + R.a + " g");
+      var mod = " Modèle simplifié, valeurs d'exemple : le glucose se répartit dans 15 L de liquide (le sang et le liquide qui entoure les cellules). Nombre de losanges d'insuline et partage entre foie et muscle : indicatifs.";
+      if (dem) nt("Un hexagone bleu = 1 g de glucose, un losange jaune = de l'insuline. Suis un hexagone de l'intestin jusqu'à sa réserve." + mod);
+      else if (!R.a) nt((mal ? "Aucun glucose absorbé, et pourtant la glycémie à jeun est de 1,30 g/L : au-dessus de 1,26 g/L à jeun, on parle de diabète." : "Aucun glucose absorbé : la glycémie reste à 0,90 g/L. Ajoute du glucose pour la voir monter.") + mod, mal ? "warn" : "ok");
+      else if (mal) nt("Régulation insuffisante : trop peu d'insuline (cas dessiné ici), ou des organes qui y répondent mal. Déjà à jeun, la glycémie est de 1,30 g/L (diabète : plus de 1,26 g/L à jeun). Le pic atteint " + F2(R.pk) + " g/L, contre " + F2(run(R.a, R.tau, "n").pk) + " g/L sans diabète, et il reste " + F2(at(R.g, TM)) + " g/L après 5 h." + mod, "warn");
+      else { var au = run(R.a, R.tau === 20 ? 60 : 20, "n"); nt("Pic de " + F2(R.pk) + " g/L à " + D.fx(R.tp, 0) + " min ; avec " + (R.tau === 20 ? "un repas riche en fibres" : "une boisson sucrée") + " apportant aussi " + R.a + " g : " + F2(au.pk) + " g/L à " + D.fx(au.tp, 0) + " min. Dépasser 1,1 g/L après un repas est normal : ce qui compte, c'est le retour." + mod, "ok"); }
     }
-    k.draw(function(){
-      c.clear(); var r = run(), ax = D.axes(c,{x0:0,x1:300,y0:.5,y1:Math.max(2.4,Math.ceil(r.pk*5)/5+.1),xl:"temps (min)",yl:"glycémie (g/L)",stepX:60,stepY:.5,l:50});
-      c.ctx.fillStyle = "rgba(46,107,85,.13)"; c.ctx.fillRect(ax.L,ax.Y(1.1),ax.R-ax.L,ax.Y(.7)-ax.Y(1.1));
-      T(c,"zone normale",ax.R-4,ax.Y(.78),{size:12,align:"right",color:P.green});
-      c.ctx.save(); c.ctx.setLineDash([5,4]); c.ctx.strokeStyle = P.red; c.ctx.beginPath(); c.ctx.moveTo(ax.L,ax.Y(1.26)); c.ctx.lineTo(ax.R,ax.Y(1.26)); c.ctx.stroke(); c.ctx.restore();
-      T(c,"1,26 g/L",ax.R-4,ax.Y(1.26)-9,{size:12,align:"right",color:P.red});
-      D.fn(c,ax,function(x){ var j = Math.min(1200,Math.round(x*4)); return r.out[j][1]; },P.acc,3);
-      var j = Math.min(1200,Math.round(tm.value*4)), cur = r.out[j];
-      D.dot(c,ax.X(tm.value),ax.Y(cur[1]),6,P.violet);
-      ro.set(0,S.fmt(cur[1],2)+" g/L"); ro.set(1,S.fmt(r.pk,2)+" g/L"); ro.set(2,A.value>0 ? S.fmt(r.tp,0)+" min" : "—"); ro.set(3,S.fmt(cur[2],0)+" g sur "+A.value+" g");
-      var last = r.out[1200][1];
-      if (A.value===0){ nt.set(reg.value==="d" ? "Aucun glucose absorbé : la glycémie à jeun reste à 1,30 g/L, au-dessus de 1,26 g/L. C'est le signe d'un diabète, même sans repas." : "Aucun glucose absorbé : la glycémie reste à sa valeur de base (0,90 g/L). Ajoute du glucose pour voir la montée.", reg.value==="d" ? "warn" : "ok"); return; }
-      nt.set(reg.value==="d" && last>1.26 ? "Régulation insuffisante : cinq heures après, la glycémie reste au-dessus de 1,26 g/L : le glucose n'est pas rangé assez vite." : r.pk>1.26 && reg.value==="n" ? "Pic au-dessus de 1,26 g/L, mais la glycémie revient dans la zone normale : l'organisme régule." : "Montée modérée puis retour à la normale : le glucose est stocké ou utilisé.", reg.value==="d" && last>1.26 ? "warn" : "ok");
-    });
+    start(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; st.P = null; } drive(demo.t); } else if (st.play){ st.t = Math.min(TM, st.t + dt * 27); tm.set(st.t); if (st.t >= TM) st.play = false; } render(dt); }).play();
   }
 });
+})();
+/* </v8 b3-c04-glycemie> */
 
 /* ===== 3 · Circuit du nutriment ===== */
 SFA.sim({

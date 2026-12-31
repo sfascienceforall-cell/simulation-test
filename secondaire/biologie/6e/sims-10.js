@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 10 · Écosystèmes, cycles biogéochimiques et enjeux globaux */
 /*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
 window.B6S = window.B6S || (function(){
@@ -143,54 +274,159 @@ SFA.sim({
 
 
 
+/* <v8 b6-c10-azote> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : un champ de blé en coupe ; les atomes d'azote changent de forme (engrais, NH4+, NO3-, matière du blé), montent dans l'épi ou descendent dans l'eau ; récolte et nitrates en fonction de la dose */
+var SOL = 60, FIX = 40, PER = 7, NOR = 50;
+function az(F, fix, b){ var a = F + fix + SOL, Y = 10 * (1 - Math.exp(-a / 120)), U = Math.min(a, 22 * Y), s = a - U; return {a: a, Y: Y, U: U, s: s, C: 0.6 * s * (1 - b) * 62 / 14 / 3}; }   /* C : 60 % du surplus lessivé dans 3 000 m³ d'eau par hectare */
+var CRIT = (function(){ var a = 160, i; for (i = 0; i < 60; i++) a = 220 * (1 - Math.exp(-a / 120)); return a; })();   /* azote disponible au-delà duquel un surplus apparaît */
+/* devenir de chaque paquet de 10 kg : A absorbé, L lessivé, R reste dans le sol ; attribué dans l'ordre, au plus près du modèle */
+var ROLE = (function(){ var n = {A: 0, L: 0, R: 0}, o = [], j; for (j = 0; j < 42; j++){ var m = az(10 * (j + 1) - SOL, 0, 0), d = {A: m.U / 10 - n.A, L: 0.06 * m.s - n.L, R: 0.04 * m.s - n.R}, r = d.A >= d.L && d.A >= d.R ? "A" : d.L >= d.R ? "L" : "R"; n[r]++; o.push(r); } return o; })();
+function rnd(i){ var s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); }
 SFA.sim({
   id: "b6-c10-azote", ch: "c10", tag: "Environnement",
-  titre: "Engrais azotés : rendement, surplus et nitrates dans l'eau",
-  resume: "Au-delà d'une certaine dose, l'engrais en plus n'augmente presque plus la récolte mais fait grimper les nitrates qui rejoignent l'eau.",
-  but: "Règle la dose d'azote apportée par hectare, la présence de légumineuses (qui fixent l'azote de l'air) et une zone tampon. Le graphe relie dose, rendement et concentration de nitrates dans l'eau de drainage (norme de potabilité : 50 mg/L).",
-  aRetenir: "Le rendement croît puis plafonne (loi des rendements décroissants) alors que le surplus d'azote non absorbé par la culture est lessivé sous forme de nitrates. Les nitrates et phosphates qui parviennent aux cours d'eau favorisent la prolifération d'algues (eutrophisation) ; leur décomposition consomme le dioxygène et peut asphyxier les poissons. Les légumineuses, grâce à des bactéries symbiotiques, fixent l'azote atmosphérique.",
-  piege: "Plus d'engrais ne donne pas toujours plus de récolte. Le surplus ne disparaît pas : il va dans les eaux souterraines et de surface. Et en eau douce, c'est souvent le phosphore (et pas l'azote) qui limite la croissance des algues. Modèle très simplifié (valeurs d'ordre de grandeur).",
+  titre: "Engrais azotés : de la racine à la rivière",
+  resume: "Suis les atomes d'azote dans le sol : doubler la dose d'engrais n'ajoute que 15 % de blé, mais les nitrates de l'eau dépassent la norme.",
+  but: "Un champ de blé vu en coupe. Glisse la dose d'engrais sur les graphiques et suis l'azote : les bactéries du sol le changent en nitrates, les racines en absorbent une part, la pluie entraîne le reste vers la nappe et la rivière. Ajoute des légumineuses, puis une bande enherbée au bord de l'eau.",
+  aRetenir: "Le rendement croît puis plafonne (loi des rendements décroissants) alors que le surplus d'azote non absorbé par la culture est lessivé sous forme de nitrates. Les nitrates et phosphates qui parviennent aux cours d'eau favorisent la prolifération d'algues (eutrophisation) ; leur décomposition consomme le dioxygène et peut asphyxier les poissons. Les légumineuses, grâce aux bactéries symbiotiques de leurs nodosités, fixent le diazote de l'air.",
+  piege: "Plus d'engrais ne donne pas toujours plus de récolte. Le surplus ne disparaît pas : il va dans les eaux souterraines et de surface. Et en eau douce, c'est souvent le phosphore (et pas l'azote) qui limite la croissance des algues. Modèle très simplifié : valeurs d'exemple, dans le bon ordre de grandeur.",
   build: function(k, S){
-    var c = k.canvas(window.innerWidth < 760 ? 540 : 520), P = S.draw.palette, Tt = 0, gx = null;
-    var fe = k.slider("Dose d'azote apportée", 0, 300, 10, 150, "kg N/ha/an");
-    var lg = k.toggle("Légumineuses dans la rotation (+40 kg N/ha fixés)", false);
-    var bf = k.slider("Zone tampon (part des nitrates retenue)", 0, 80, 5, 0, "%");
-    var ro = k.readouts(["Rendement", "Azote en surplus", "Nitrates dans l'eau (mg/L)", "Dose sans surplus"]);
-    var note = k.note("", "");
-    var SOIL = 60;
-    var lp = k.loop(function(dt, t){ Tt = t; k.redraw(); }); lp.play();
-    c.pointer(function(t, p){ if ((t === "down" || t === "drag") && gx && p.y > gx.T - 10){ fe.set(Math.max(0, Math.min(300, Math.round((p.x - gx.L) / (gx.R - gx.L) * 300 / 10) * 10))); } });
-    function model(F){ var fix = lg.value ? 40 : 0, avail = F + fix + SOIL, Y = 10 * (1 - Math.exp(-avail / 120)), U = 22 * Y, sur = Math.max(0, avail - U), L = 0.6 * sur * (1 - bf.value / 100); return {Y: Y, sur: sur, C: L * 1.477}; }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, m = model(fe.value), L = 50, R = c.W - 48, T = 192, Bm = c.H - 40, i, W = c.W;
-      gx = {L: L, R: R, T: T};
-      var X = function(F){ return L + F / 300 * (R - L); }, YY = function(y){ return Bm - y / 10 * (Bm - T); }, YC = function(cn){ return Bm - cn / 200 * (Bm - T); };
-
-      /* scène : champ, racines, nappe phréatique */
-      var gy = 70, sh = 86;
-      var sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, "#e6f3fb"); sky.addColorStop(1, "#f6fbff"); ctx.fillStyle = sky; S.draw.rrect(c, 6, 6, W - 12, gy - 6, 8); ctx.fill();
-      ctx.fillStyle = "#8a6a45"; ctx.fillRect(6, gy, W - 12, 52); ctx.fillStyle = "#6f8fbf"; ctx.fillRect(6, gy + 52, W - 12, 28);
-      S.draw.text(c, "sol cultivé", 12, gy + 12, {align: "left", size: 10.5, color: "#fff"}); S.draw.text(c, "nappe phréatique · " + S.fmt(m.C, 0) + " mg/L de nitrates", 12, gy + 66, {align: "left", size: 10.5, color: "#fff"});
-      var stalks = Math.max(8, Math.floor((W - 40) / 16)), hgt = 6 + 48 * (m.Y / 10);
-      for (i = 0; i < stalks; i++){ var sx = 20 + i * ((W - 40) / (stalks - 1)), sw = Math.sin(Tt * 1.6 + i * .7) * 2; ctx.strokeStyle = "#4aa564"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, gy); ctx.quadraticCurveTo(sx + sw * .4, gy - hgt / 2, sx + sw, gy - hgt); ctx.stroke(); ctx.fillStyle = "#d9b23a"; if (m.Y > 6) { ctx.beginPath(); ctx.ellipse(sx + sw, gy - hgt - 3, 2.4, 5, 0, 0, 6.2832); ctx.fill(); } }
-      var nd = Math.min(40, Math.round(m.sur / 4)), dropCol = m.C > 50 ? "#c0321d" : "#2f7fd1";
-      for (i = 0; i < nd; i++){ var rx = Math.sin(i * 12.9898) * 43758.5; rx -= Math.floor(rx); var ph = (Tt * 0.5 + i * 0.173) % 1; ctx.beginPath(); ctx.arc(14 + rx * (W - 28), gy + 4 + ph * 48, 2.3, 0, 6.2832); ctx.fillStyle = S.draw.tint(dropCol, 1 - ph * 0.6); ctx.fill(); }
-      if (bf.value > 0){ ctx.fillStyle = "rgba(36,119,90,.8)"; ctx.fillRect(6, gy - 6, 26, 8); S.draw.text(c, "tampon", 40, gy - 4, {align: "left", size: 9.5, color: P.green}); }
-      ctx.strokeStyle = "#edf0f4"; ctx.font = "600 12px Mulish, sans-serif"; ctx.fillStyle = "#5f6b7a"; ctx.textAlign = "center";
-      for (i = 0; i <= 300; i += 50){ ctx.beginPath(); ctx.moveTo(X(i), T); ctx.lineTo(X(i), Bm); ctx.stroke(); ctx.fillText(i, X(i), Bm + 12); }
-      ctx.textAlign = "right"; for (i = 0; i <= 10; i += 2){ ctx.fillStyle = P.green; ctx.fillText(i, L - 4, YY(i)); } ctx.textAlign = "left"; for (i = 0; i <= 200; i += 50){ ctx.fillStyle = P.red; ctx.fillText(i, R + 4, YC(i)); }
-      ctx.strokeStyle = "#8a95a3"; ctx.strokeRect(L, T, R - L, Bm - T);
-      S.draw.text(c, "dose d'azote (kg N/ha/an) · touche le graphique pour la changer", (L + R) / 2, Bm + 28, {size: 12, color: P.grey}); S.draw.text(c, "rendement (t/ha)", L + 2, T - 8, {size: 12, color: P.green, align: "left"}); S.draw.text(c, "nitrates (mg/L)", R + 8, T - 8, {size: 12, color: P.red, align: "right"});
-      S.draw.line(c, L, YC(50), R, YC(50), P.red, 1.4, [5, 4]); S.draw.text(c, "norme 50 mg/L", L + 6, YC(50) - 8, {size: 12, color: P.red, align: "left"});
-      [[function(F){ return model(F).Y; }, YY, P.green], [function(F){ return model(F).C; }, YC, P.red]].forEach(function(s){ ctx.strokeStyle = s[2]; ctx.lineWidth = 2.8; ctx.beginPath(); for (var F = 0; F <= 300; F += 5){ var xx = X(F), yy = s[1](Math.min(s[0](F), 200)); if (F === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); } ctx.stroke(); });
-      S.draw.dot(c, X(fe.value), YY(m.Y), 6, P.green); S.draw.dot(c, X(fe.value), YC(Math.min(m.C, 200)), 6, P.red);
-      var lo = 0, hi = 300; for (i = 0; i < 50; i++){ var mid = (lo + hi) / 2; if (model(mid).sur > 0.5) hi = mid; else lo = mid; }
-      var ideal = model(0).sur > 0.5 ? 0 : lo;
-      ro.set(0, S.fmt(m.Y, 1) + " t/ha"); ro.set(1, S.fmt(m.sur, 0) + " kg N/ha"); ro.set(2, S.fmt(m.C, 0)); ro.set(3, "≈ " + S.fmt(ideal, 0) + " kg N/ha");
-      note.set(m.C > 50 ? "Nitrates de l'eau : " + S.fmt(m.C, 0) + " mg/L, au-dessus de la norme de potabilité (50 mg/L). Le surplus d'azote (" + S.fmt(m.sur, 0) + " kg/ha) n'est plus absorbé par la culture." : m.sur > 0.5 ? "Un surplus d'azote apparaît, mais la concentration reste sous la norme." : "L'azote apporté est entièrement absorbé : pas de surplus à lessiver.", m.C > 50 ? "warn" : "ok");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 28.5, st = {T: 0, y: 0, c: 0, lg: 0, bf: 0, drag: false};
+    var fe = k.slider("Dose d'azote apportée par l'engrais", 0, 300, 10, 150, "kg N/ha/an", stop);
+    var bf = k.slider("Bande enherbée au bord de l'eau : part des nitrates retenue", 0, 80, 5, 0, "%", stop);
+    var lg = k.toggle("Légumineuses dans le champ (+ 40 kg N/ha pris à l'air)", false, stop);
+    var demo = D.demo(k, start), ro = k.readouts(["Récolte de blé", "Azote en surplus", "Nitrates dans l'eau", "Dose maximale sans surplus"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function setLg(v){ if (lg.value !== v){ if (lg.set) lg.set(v); else lg.value = v; } }
+    function start(){ bf.set(0); drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function Fd(t){ return t < 20.6 ? 150 * D.ease(D.u(t, 1.2, 4)) + 150 * D.ease(D.u(t, 8, 10)) : 300 - 190 * D.ease(D.u(t, 20.9, 22.3)); }
+    function drive(t){ var F = Fd(t), y0 = az(0, 0, 0).Y, a = az(150, 0, 0), b = az(300, 0, 0);
+      fe.set(Math.round(F / 10) * 10); st.F = F; setLg(t >= 20.9); st.lg = D.ease(D.u(t, 20.9, 22)); st.bf = 0;
+      st.y = y0 + (a.Y - y0) * D.ease(D.u(t, 2.6, 5)) + (b.Y - a.Y) * D.ease(D.u(t, 8.8, 10.4)) - (b.Y - a.Y) * D.ease(D.u(t, 21.6, 23.4));
+      st.c = a.C * D.ease(D.u(t, 3.6, 5.2)) + (b.C - a.C) * D.ease(D.u(t, 14, 16.4)) - (b.C - a.C) * D.ease(D.u(t, 21.6, 23.4)); }
+    function titre(t){ return D.titre(t, [[0, "Doubler la dose d'engrais ?", ["150 puis 300 kg d'azote par hectare : la récolte double-t-elle ?", "150 puis 300 kg d'azote par hectare"]],
+      [1.6, "150 kg d'azote par hectare", ["les bactéries du sol le changent en nitrates, les racines l'absorbent", "bactéries, nitrates, puis racines"]],
+      [5.2, [["Récolte : 8,3 t/ha", D.GREEN]], ["le blé absorbe 182 kg d'azote sur 210 (dont 60 déjà dans le sol)", "182 kg d'azote absorbés sur 210"]],
+      [8, "On double : 300 kg", ["deux fois plus de granulés sur le même champ"]],
+      [10.4, [["9,5 t/ha : + 15 % seulement", D.GREEN]], ["la dose a doublé, pas la récolte : le blé est presque saturé", "la dose a doublé, pas la récolte"]],
+      [14, "Où va l'azote en trop ?", ["la pluie entraîne les nitrates vers la nappe et la rivière", "les nitrates descendent avec la pluie"]],
+      [16.4, [["134 mg/L de nitrates", D.RED]], ["la norme de l'eau potable est à 50 mg/L ; les algues prolifèrent", "norme de l'eau potable : 50 mg/L"]],
+      [20.8, "Et si l'azote venait de l'air ?", ["les nodosités des légumineuses fixent le diazote N_{2}", "les légumineuses fixent le N_{2}"]],
+      [23.5, [["40 kg d'engrais en moins", D.GREEN]], ["110 kg + 40 pris à l'air : même récolte, 25 mg/L de nitrates", "même récolte, 25 mg/L de nitrates"]]]); }
+    /* ---- gestes : la dose se glisse sur les deux graphiques ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), z = (G.p || []).filter(function(a){ return p.x > a.L - 14 && p.x < a.R + 14 && p.y > a.T - 14 && p.y < a.B + 16; })[0];
+      if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : "default"; return; }
+      if (type === "down" && z){ stop(); st.drag = z; st.touch = true; } if (type === "up"){ st.drag = false; return; }
+      if (st.drag){ fe.set(D.clamp(Math.round(st.drag.ix(p.x) / 10) * 10, 0, 300)); k.redraw(); } });
+    /* ---- dessins ---- */
+    function boule(ctx, x, y, r, col){ D.disc(ctx, x, y, r, col); if (r > 2.4) D.disc(ctx, x - r * 0.32, y - r * 0.34, r * 0.32, "rgba(255,255,255,.55)"); }
+    /* un atome d'azote : f = 0 seul, 1 = NH4+, 2 = NO3- ; m estompe les voisins */
+    function atome(ctx, x, y, r, f, m, al){ var i, a, n = f === 1 ? 4 : 3; ctx.save(); ctx.globalAlpha *= al;
+      if (f) for (i = 0; i < n; i++){ a = i / n * 6.2832 - 1.57 + (f === 1 ? 0.78 : 0); boule(ctx, x + Math.cos(a) * r * 1.22 * m, y + Math.sin(a) * r * 1.22 * m, (f === 1 ? r * 0.5 : r * 0.78) * m, f === 1 ? "#f4f6fa" : "#e2564a"); }
+      D.disc(ctx, x, y, r + 0.9, "rgba(255,255,255,.75)"); boule(ctx, x, y, r, "#2f6fd0"); if (r > 5) D.T(ctx, "N", x, y + 0.4, {s: r * 1.5, w: 800, c: "#ffffff"}); ctx.restore(); }
+    function racines(ctx, x, gy, pr, larg, sd, col){ for (var i = 0; i < 6; i++){ var q = (i - 2.5) / 2.5, xe = x + q * larg + (rnd(sd + i) - 0.5) * 8, ye = gy + pr * (0.62 + 0.38 * (1 - Math.abs(q)) + 0.12 * rnd(sd * 3 + i)); ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, gy - 1); ctx.bezierCurveTo(x + q * larg * 0.7, gy + pr * 0.2, x + q * larg * 0.6, gy + pr * 0.55, xe, ye); ctx.stroke();
+        ctx.lineWidth = 1; for (var z = 0; z < 3; z++){ var u = 0.4 + z * 0.2, bx = D.lerp(x, xe, u * 0.95), by = D.lerp(gy, ye, u), s = z % 2 ? 1 : -1; ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + s * 5, by + 4, bx + s * 8, by + 11); ctx.stroke(); } } }
+    function feuille(ctx, x, y, dx, dy, w, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + dx * 0.35, y + dy * 1.25 - w, x + dx, y + dy); ctx.quadraticCurveTo(x + dx * 0.4, y + dy * 1.1 + w, x, y + w * 1.4); ctx.closePath(); ctx.fill(); }
+    function tige(ctx, x, gy, h, sw, dk){ var xt = x + sw, yt = gy - h, v = dk ? "#7fb35a" : "#5f9440", g = dk ? "#e6bd55" : "#d9a531", i, L = 8 + h * 0.2;
+      feuille(ctx, x + sw * 0.2, gy - h * 0.3, -h * 0.26, -h * 0.2, 2.2, v); feuille(ctx, x + sw * 0.45, gy - h * 0.52, h * 0.26, -h * 0.17, 2.2, dk ? "#6ba34c" : "#6fa64c");
+      ctx.strokeStyle = v; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, gy); ctx.quadraticCurveTo(x + sw * 0.3, gy - h * 0.6, xt, yt); ctx.stroke();
+      ctx.save(); ctx.translate(xt, yt); ctx.rotate(sw * 0.03); ctx.strokeStyle = dk ? "rgba(240,205,120,.75)" : "rgba(196,148,44,.8)"; ctx.lineWidth = 0.9; for (i = -2; i <= 2; i++){ ctx.beginPath(); ctx.moveTo(i * 0.8, -L * 0.75); ctx.lineTo(i * 3.2, -L - 8); ctx.stroke(); }
+      for (i = 0; i < 5; i++) [-1, 1].forEach(function(q){ ctx.fillStyle = i % 2 ? g : D.shade(g, -0.1); ctx.beginPath(); ctx.ellipse(q * 2.5, -i * L / 5 - 1, 2.3, L / 5 * 0.72 + 0.6, q * 0.42, 0, 6.2832); ctx.fill(); }); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -L, 2, 3.4, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
+    function trefle(ctx, x, gy, s, T, dk){ var v = dk ? "#5fae78" : "#2f8a55", i; if (s < 0.02) return; ctx.save(); ctx.translate(x, gy); ctx.scale(s, s);
+      [[-15, -30, 0], [-5, -46, 1], [8, -38, 0], [17, -25, 0], [1, -24, 0]].forEach(function(q, j){ var w = Math.sin(T * 1.3 + j) * 1.2, qx = q[0] + w, qy = q[1]; ctx.strokeStyle = v; ctx.lineWidth = 1.9; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(q[0] * 0.25, qy * 0.6, qx, qy); ctx.stroke();
+        if (q[2]){ for (i = 0; i < 9; i++){ var a = i / 9 * 6.2832; ctx.fillStyle = i % 2 ? "#cf7fb4" : "#b9609c"; ctx.beginPath(); ctx.ellipse(qx + Math.cos(a) * 4, qy + Math.sin(a) * 3.6, 3.4, 2, a, 0, 6.2832); ctx.fill(); } D.disc(ctx, qx, qy, 3.4, "#dd9bc6"); return; }
+        for (i = 0; i < 3; i++){ var b = -1.57 + (i - 1) * 1.85; ctx.fillStyle = i === 1 ? D.shade(v, 0.18) : v; ctx.beginPath(); ctx.ellipse(qx + Math.cos(b) * 6, qy + Math.sin(b) * 6, 6.4, 4.6, b, 0, 6.2832); ctx.fill(); } }); ctx.restore(); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, T = st.T, F = on ? st.F : fe.value, L0 = lg.value, m = az(fe.value, L0 ? FIX : 0, on ? 0 : bf.value / 100), i, j;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else D.head(ctx, W, [[D.fx(m.Y, 1) + " t/ha", D.GREEN], [" · ", D.INK], [D.fx(m.C, 0) + " mg/L de nitrates", m.C > NOR ? D.RED : D.BLUE]], ["le blé absorbe " + D.fx(m.U, 0) + " kg d'azote sur " + D.fx(m.a, 0) + " disponibles ; norme de l'eau : 50 mg/L", "azote absorbé : " + D.fx(m.U, 0) + " kg sur " + D.fx(m.a, 0) + " disponibles"]);
+      /* ---- scène : le champ en coupe ---- */
+      var y0 = 90, y1 = 418, gy = 204, yn = 346, rw = mob ? 60 : 112, xr = W - 10 - rw, fx0 = mob ? 78 : 98, fx1 = xr - (mob ? 24 : 40), ns = mob ? 4 : 6, sl = (fx1 - fx0) / ns, xs = function(q){ return fx0 + (q + 0.5) * sl; }, yb = gy + 60, h = 20 + 6.1 * st.y, pol = D.clamp(st.c / 140, 0, 1), nb = Math.round(st.c / 10);
+      D.card(ctx, 10, y0, W - 20, y1 - y0); ctx.save(); D.rr(ctx, 10, y0, W - 20, y1 - y0, 12); ctx.clip();
+      D.raw(ctx, function(){
+        ctx.fillStyle = D.lin(ctx, 0, y0, 0, gy, dk ? [[0, "#14243f"], [1, "#24405f"]] : [[0, "#dcebf8"], [1, "#f5fafd"]]); ctx.fillRect(10, y0, W - 20, yn - y0 + 20);
+        /* autre rive, au loin */
+        [[46, 9, dk ? "#1f4450" : "#cfe3d3"], [24, 6, dk ? "#255243" : "#b3d3ad"]].forEach(function(q, z){ ctx.fillStyle = q[2]; ctx.beginPath(); ctx.moveTo(xr - 30, yn + 6); for (j = 0; j <= 16; j++){ var hx = xr - 30 + j / 16 * (W - xr + 24); ctx.lineTo(hx, yn - q[0] - q[1] * Math.sin(hx * 0.035 + z * 2.4) - 5 * Math.abs(Math.sin(hx * 0.16 + z))); } ctx.lineTo(W - 6, yn + 6); ctx.closePath(); ctx.fill(); });
+        /* rivière et nappe */
+        ctx.fillStyle = D.lin(ctx, 0, yn, 0, y1, dk ? [[0, "#2c6795"], [1, "#173a5c"]] : [[0, "#8fc3e6"], [1, "#4f8fc2"]]); ctx.fillRect(10, yn - 4, W - 20, y1 - yn + 4);
+        ctx.fillStyle = D.rgba(dk ? "#5d8f3a" : "#6f9a35", 0.62 * pol); ctx.fillRect(xr - 4, yn, W - xr, y1 - yn);
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.4; for (i = 0; i < 3; i++){ ctx.beginPath(); for (j = 0; j <= 20; j++){ var wx = xr + j / 20 * (W - 10 - xr), wy = yn + 1 + i * 17 + Math.sin(wx * 0.13 + T * 1.6 + i * 2) * 1.8; if (j) ctx.lineTo(wx, wy); else ctx.moveTo(wx, wy); } ctx.globalAlpha = i ? 0.35 : 1; ctx.stroke(); } ctx.globalAlpha = 1;
+        /* algues à la surface, d'autant plus que l'eau est chargée */
+        var na = Math.round(26 * pol * (mob ? 0.7 : 1)); for (i = 0; i < na; i++){ var ax = xr + 4 + rnd(i + 3) * (rw - 10), ay = yn + 2 + Math.pow(rnd(i + 50), 1.6) * 24 + Math.sin(T * 1.6 + i) * 1.2; ctx.fillStyle = ["#4f7f2a", "#6c9c39", "#3f6b22"][i % 3]; ctx.beginPath(); ctx.ellipse(ax, ay, 6.5, 2.9, 0.3 * Math.sin(i), 0, 6.2832); ctx.fill(); }
+        /* sol */
+        ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(xr - 12, gy); ctx.bezierCurveTo(xr - 2, gy + 6, xr - 6, gy + 60, xr + 2, yn + 6); ctx.lineTo(xr - 14, yn + 2); ctx.lineTo(10, yn); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, gy, 0, yn, dk ? [[0, "#5a4230"], [0.35, "#4d3829"], [1, "#3b2b20"]] : [[0, "#7a583b"], [0.35, "#946d49"], [1, "#b28b63"]]); ctx.fill();
+        ctx.save(); ctx.clip(); for (i = 0; i < 80; i++){ ctx.fillStyle = i % 3 ? "rgba(40,24,12,.16)" : "rgba(255,240,215,.2)"; ctx.beginPath(); ctx.ellipse(12 + rnd(i) * (xr - 10), gy + 8 + rnd(i + 200) * (yn - gy - 12), 1.5 + 2.6 * rnd(i + 90), 1.2 + 1.6 * rnd(i + 70), rnd(i) * 3, 0, 6.2832); ctx.fill(); }
+        ctx.fillStyle = D.lin(ctx, 0, yn - 30, 0, yn + 6, [[0, "rgba(70,140,195,0)"], [1, dk ? "rgba(60,130,190,.4)" : "rgba(80,145,200,.55)"]]); ctx.fillRect(10, yn - 30, xr, 38); ctx.restore();   /* frange humide au-dessus de la nappe */
+        ctx.strokeStyle = dk ? "#5e8a48" : "#6f9a4b"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(xr - 12, gy); ctx.stroke();
+        
+        /* bactéries du sol */
+        var nB = mob ? 13 : 22; for (i = 0; i < nB; i++){ var bx = fx0 - 6 + (i + 0.2 + 0.6 * rnd(i + 9)) / nB * (fx1 - fx0 + 12), by = yb - 9 + 18 * rnd(i + 31) + Math.sin(T * 1.2 + i * 2) * 1.5, ba = rnd(i + 77) * 3 + Math.sin(T * 0.8 + i) * 0.3; ctx.save(); ctx.translate(bx, by); ctx.rotate(ba); ctx.fillStyle = "#e9b949"; ctx.strokeStyle = "#8a5b12"; ctx.lineWidth = 0.9; D.rr(ctx, -5.5, -2.5, 11, 5, 2.5); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        /* bande enherbée */
+        var bw = st.bf, x2 = xr - 14, x3 = fx1 + 1; if (bw > 0.01){ for (i = 0; i < 11; i++){ var hx = D.lerp(x3, x2, i / 10), hh = (13 + 9 * rnd(i + 5)) * (0.55 + bw * 0.9), sh = Math.sin(T * 1.4 + i) * 1.6; ctx.strokeStyle = dk ? "#d8c39a" : "#f0dfbf"; ctx.globalAlpha = 0.8; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, gy); ctx.quadraticCurveTo(hx + 3, gy + 24, hx - 2, gy + 30 + 60 * bw * (0.6 + 0.4 * rnd(i))); ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = i % 2 ? "#3f8a4d" : "#5aa05c"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(hx, gy + 1); ctx.quadraticCurveTo(hx + sh * 0.3, gy - hh * 0.6, hx + sh + (i % 3 - 1) * 3, gy - hh); ctx.stroke(); } }
+        /* plantes : la dernière place passe du blé à la légumineuse */
+        var rc = dk ? "#d8c39a" : "#f2e2c4"; for (i = 0; i < ns; i++){ var w = i === ns - 1 ? 1 - st.lg : 1, px = xs(i), sw = Math.sin(T * 1.1 + i * 0.8) * 3 + 2; if (w > 0.02){ ctx.save(); ctx.globalAlpha = w; racines(ctx, px, gy, 62 + 5 * st.y, sl * 0.46, i * 7 + 1, rc); ctx.restore(); var hw = h * w; if (sl > 32) { tige(ctx, px - sl * 0.24, gy, hw * 0.86, sw * 0.8, dk); tige(ctx, px + sl * 0.25, gy, hw * 0.9, sw, dk); } tige(ctx, px, gy, hw, sw, dk); } }
+        var xl = xs(ns - 1); if (st.lg > 0.02){ ctx.save(); ctx.globalAlpha = st.lg; racines(ctx, xl, gy, 84, sl * 0.4, 91, rc); [[-0.24, 30], [0.2, 24], [0.3, 48], [-0.1, 50], [-0.34, 54], [0.06, 36]].forEach(function(q){ var ox = xl + q[0] * sl, oy = gy + q[1]; D.disc(ctx, ox, oy, 5.4, "#8f3f4e"); boule(ctx, ox, oy, 4.6, "#dd8290"); }); ctx.restore(); trefle(ctx, xl, gy, 0.35 + 0.75 * st.lg, T, dk); }
+        /* ---- diazote de l'air ---- */
+        for (i = 0; i < 2; i++){ var nx = W - 10 - rw * (0.72 - 0.42 * i) - (mob ? 4 : 0), ny = y0 + 48 + i * 22 + Math.sin(T * 0.9 + i * 2) * 3; n2(ctx, nx, ny, 0.4 * Math.sin(T * 0.6 + i), 1); }
+        /* ---- les atomes d'azote : un dessiné pour 10 kg par hectare ---- */
+        var ra = mob ? 5.6 : 6.4, tot = Math.round((SOL + (L0 ? FIX : 0) + F) / 10), kf = L0 ? 4 : 0, nl = 0;
+        for (j = 0; j < 42; j++){ var typ = j < 6 ? 0 : j < 6 + kf ? 1 : 2, f = j - 6 - kf, role = ROLE[j], ph, u, vis = j < tot, ret = false; if (role === "L"){ nl++; ret = Math.floor(nl * st.bf + 1e-6) > Math.floor((nl - 1) * st.bf + 1e-6); }
+          if (on && typ === 2){ var act = f < 15 ? 1.2 + f * 0.2 : 8 + (f - 15) * 0.3, z = (t - act) / PER, z0 = Math.floor(z); if (z < 0) continue; u = z - z0; vis = f < Math.round(Fd(act + z0 * PER + 0.3 + (z0 ? 0 : 6)) / 10); }
+          else { ph = typ === 1 ? (j >> 1) * 0.5 + 0.1 : (j * 0.7549 + 0.2) % 1; u = (T / PER + ph) % 1; }
+          if (!vis) continue; paquet(ctx, j, u, typ, role, ret, ra); }
+        /* nitrates dans la nappe et la rivière : un pour 10 mg/L */
+        for (i = 0; i < nb; i++){ var vx = 0.012 * (0.7 + 0.6 * rnd(i + 14)), q = (rnd(i + 21) + T * vx) % 1; atome(ctx, 24 + q * (W - 56), y1 - 12 - 18 * rnd(i + 61) + Math.sin(T + i) * 2, mob ? 4.4 : 4.9, 2, 1, Math.min(1, q * 12, (1 - q) * 12)); }
+      });
+      function n2(ctx, x, y, a, al){ ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = dk ? "#9db7e6" : "#1f4f9c"; ctx.lineWidth = 1.2; [-2.4, 0, 2.4].forEach(function(q){ ctx.beginPath(); ctx.moveTo(-8, q); ctx.lineTo(8, q); ctx.stroke(); }); atome(ctx, -9, 0, 6, 0, 1, 1); atome(ctx, 9, 0, 6, 0, 1, 1); ctx.restore(); }
+      function paquet(ctx, j, u, typ, role, ret, r){ var r1 = rnd(j + 1), xd = D.lerp(fx0 + 4, fx1 - 6, (j * 0.618 + 0.13) % 1), s, x, y, wh = ns - (st.lg > 0.5 ? 1 : 0), p = j % wh, px = xs(p), xt = px + (rnd(j + 40) - 0.5) * sl * 0.7, yt = gy + 84 + 22 * rnd(j + 17), xl = xs(ns - 1), al = 1;
+        if (typ === 1){ var sg = j % 2 ? 1 : -1, xg = xl + (j >> 1) % 2 * sl * 0.3 - sl * 0.24; if (u < 0.3){ s = u / 0.3; if (j % 2) n2(ctx, D.lerp(xl + sl * 0.7, xg, D.ease(s)), D.lerp(y0 + 30, gy + 32, s), 0.5 - s, Math.min(1, s * 8)); return; } x = xg + sg * 8; y = gy + 36; if (u < 0.42){ atome(ctx, x, y, r, 1, D.u(u, 0.3, 0.36), 1); return; } xd = x; }
+        if (typ === 2 && u < 0.13){ s = u / 0.13; ctx.save(); ctx.globalAlpha = Math.min(1, s * 5); var gx = xd, gg = D.lerp(y0 + 14, gy - 3, s * s); D.disc(ctx, gx, gg, 5.2, dk ? "#cfd8e6" : "#8c98a8"); boule(ctx, gx, gg, 4.4, "#ffffff"); ctx.restore(); return; }
+        if (u < 0.42){ s = D.u(u, typ === 2 ? 0.13 : 0.02, 0.42); x = xd + Math.sin(u * 20 + j) * 3; y = D.lerp(typ === 2 ? gy + 6 : gy + 20 + 10 * r1, yb - 6 + 12 * rnd(j + 5), s); atome(ctx, x, y, r, 1, 1, Math.min(1, s * 6)); return; }
+        if (u < 0.5){ s = D.u(u, 0.42, 0.5); x = xd; y = yb + (typ === 1 && s < 0.2 ? 0 : 0); atome(ctx, typ === 1 ? xd : xd, typ === 1 ? D.lerp(gy + 36, yb, D.ease(s)) : yb, r, s < 0.5 ? 1 : 2, Math.abs(1 - 2 * s), 1); return; }
+        if (role === "A"){ if (u < 0.7){ s = D.ease(D.u(u, 0.5, 0.7)); atome(ctx, D.lerp(xd, xt, s), D.lerp(yb, yt, s), r, 2, 1, 1); } else { s = D.u(u, 0.7, 0.98); if (s < 0.45){ var q = D.ease(s / 0.45); atome(ctx, D.lerp(xt, px, q), D.lerp(yt, gy, q), r * 0.86, 0, 1, 1); } else atome(ctx, px + 1.5, D.lerp(gy, gy - h, (s - 0.45) / 0.55), r * 0.86, 0, 1, 1 - D.u(s, 0.88, 1)); } return; }
+        if (role === "R"){ s = D.u(u, 0.5, 1); atome(ctx, xd + Math.sin(s * 9 + j) * 7, D.lerp(yb, gy + 98 + 14 * r1, D.ease(s * 1.6)), r, 2, 1, 1 - D.u(s, 0.86, 1)); return; }
+        var xb = fx1 + 6 + 10 * r1; if (u < 0.78){ s = D.u(u, 0.5, 0.78); atome(ctx, ret ? D.lerp(xd, xb, D.ease(s)) : xd + Math.sin(s * 7 + j) * 5, D.lerp(yb, ret ? gy + 74 : yn + 20 + 14 * r1, s), r, 2, 1, 1); }
+        else { s = D.u(u, 0.78, 1); if (ret) atome(ctx, xb, D.lerp(gy + 74, gy - 10, s), r * 0.86, 0, 1, 1 - D.u(s, 0.8, 1)); else atome(ctx, D.lerp(xd, Math.min(W - 24, xd + 110), s * s), yn + 20 + 14 * r1, r, 2, 1, 1 - D.u(s, 0.8, 1)); } }
+      ctx.restore();
+      /* ---- étiquettes de la scène ---- */
+      var move = on && (t < 5.2 || t > 8 && t < 10.4 || t > 20.9 && t < 23.5), eau = on && t > 8 && t < 16.4 || on && t < 5.2 || on && t > 20.9 && t < 23.5;
+      D.T(ctx, "récolte", 22, y0 + 20, {s: 13, a: "left", c: D.MUT}); D.T(ctx, move ? "?" : D.fx(m.Y, 1), 22, y0 + 43, {s: 25, w: 800, a: "left", c: D.GREEN}); D.T(ctx, "t/ha", 22, y0 + 65, {s: 13.5, w: 800, a: "left", c: D.GREEN});
+      D.T(ctx, "1 N = 10", 22, gy - 28, {s: 12.4, a: "left", c: D.MUT}); D.T(ctx, "kg/ha", 22, gy - 13, {s: 12.4, a: "left", c: D.MUT});
+      D.T(ctx, mob ? "N_{2} (air)" : "air : 78 % de N_{2}", W - 20, y0 + 20, {s: 13, w: 800, a: "right", c: D.BLUE});
+      D.tag(ctx, "NH_{4}⁺", 18, gy + 27, {s: 13.5, a: "left", c: D.INK}); D.tag(ctx, "NO_{3}⁻", 18, gy + 98, {s: 13.5, a: "left", c: D.RED});
+      D.raw(ctx, function(){ D.T(ctx, "bactéries", 20, yb - 5, {s: 12.6, w: 800, a: "left", c: "#ffe2a0", halo: "rgba(60,38,20,.85)"}); D.T(ctx, "du sol", 20, yb + 9, {s: 12.6, w: 800, a: "left", c: "#ffe2a0", halo: "rgba(60,38,20,.85)"}); });
+      D.tag(ctx, eau ? "nitrates dans l'eau : ?" : "nitrates dans l'eau : " + D.fx(m.C, 0) + " mg/L", 18, yn + 7, {s: 13.5, a: "left", c: !eau && m.C > NOR ? D.RED : D.BLUE});
+      if (st.c > 80) D.tag(ctx, "algues", xr + rw / 2 - 2, yn - 16, {s: 13, c: D.GREEN});
+      if (st.lg > 0.6) D.tag(ctx, "nodosités", Math.min(xs(ns - 1), xr - 30), gy + 74, {s: 12.4, c: "#a63d55"});
+      /* ---- graphiques : récolte et nitrates selon la dose ---- */
+      var yc = 426, hc = 184, T1 = yc + 40, B1 = yc + 134, mid = W / 2, gL = mob ? 42 : 50, vN = !on || t > 14, ug = on ? (t < 8 ? F : 300) : 300, uN = on ? 300 * D.ease(D.u(t, 14, 16.2)) : 300, xt = [[0, "0"], [100, "100"], [200, "200"], [300, "300"]]; D.card(ctx, 10, yc, W - 20, hc);
+      if (on && t >= 8 && t < 20.6) ug = Math.max(150, F);
+      D.T(ctx, "récolte (t/ha)", 22, yc + 18, {s: 13.5, w: 800, a: "left", c: D.GREEN}); D.T(ctx, "nitrates (mg/L)", mid + 12, yc + 18, {s: 13.5, w: 800, a: "left", c: D.RED});
+      var A = D.plot(ctx, {L: gL, R: mid - 14, T: T1, B: B1, x0: 0, x1: 300, y0: 0, y1: 10, xt: xt, yt: [[0, "0"], [5, "5"], [10, "10"]]}), Bp = D.plot(ctx, {L: mid + (mob ? 40 : 46), R: W - 28, T: T1, B: B1, x0: 0, x1: 300, y0: 0, y1: 170, xt: xt, yt: [[0, "0"], [50, "50"], [100, "100"], [150, "150"]]}); G.p = [A, Bp];
+      D.fit(ctx, ["dose d'engrais (kg d'azote par hectare)", "dose d'engrais (kg N/ha)"], W / 2, yc + 168, W - 50, {s: 13, c: D.MUT});
+      function trace(a, key, fix, b, um, col, w, dash){ var P = [], f; for (f = 0; f <= um + 0.01; f += 5) P.push([a.X(f), a.Y(az(f, fix, b)[key])]); if (um % 5) P.push([a.X(um), a.Y(az(um, fix, b)[key])]); if (P.length > 1) D.line(ctx, P, col, w, dash); }
+      D.line(ctx, [[Bp.L, Bp.Y(NOR)], [Bp.R, Bp.Y(NOR)]], D.RED, 1.4, [5, 4]); D.T(ctx, "norme", Bp.L + 5, Bp.Y(NOR) - 9, {s: 12.4, w: 800, a: "left", c: D.RED});
+      var fx = L0 ? FIX : 0, b0 = on ? 0 : bf.value / 100; if (L0 || b0 > 0){ if (L0) trace(A, "Y", 0, 0, 300, "#9aa7b8", 1.8, [4, 4]); trace(Bp, "C", 0, 0, 300, "#9aa7b8", 1.8, [4, 4]); }
+      trace(A, "Y", fx, 0, ug, D.GREEN, 3); if (vN) trace(Bp, "C", fx, b0, uN, D.RED, 3); else D.T(ctx, "?", (Bp.L + Bp.R) / 2 + 10, (T1 + B1) / 2 - 14, {s: 26, w: 800, c: D.RED});
+      if (on && t >= 10.4 && t < 20.6){ var a5 = az(150, 0, 0).Y; D.dot(ctx, A.X(150), A.Y(a5), D.GREEN, 4.5); D.T(ctx, "8,3", A.X(150), A.Y(a5) + 16, {s: 13, w: 800, c: D.GREEN}); D.T(ctx, "9,5", A.X(300) - 4, A.Y(az(300, 0, 0).Y) + 17, {s: 13, w: 800, c: D.GREEN, a: "right"}); }
+      var pY = [A.X(F), A.Y(az(F, fx, 0).Y)], pC = [Bp.X(vN && on ? Math.min(F, uN) : F), 0]; pC[1] = Bp.Y(az(vN && on ? Math.min(F, uN) : F, fx, b0).C);
+      D.dot(ctx, pY[0], pY[1], D.GREEN, 5.8); if (vN) D.dot(ctx, pC[0], pC[1], D.RED, 5.8); if (!on && !st.touch){ D.appel(ctx, pY[0], pY[1], 9, D.GREEN, T); D.appel(ctx, pC[0], pC[1], 9, D.RED, T); }
+      V.end();
+      ro.set(0, move ? "?" : D.fx(m.Y, 1) + " t/ha"); ro.set(1, on && (t < 5.2 || t > 8 && t < 14 || t > 20.9 && t < 23.5) ? "?" : D.fx(m.s, 0) + " kg N/ha"); ro.set(2, eau ? "?" : D.fx(m.C, 0) + " mg/L"); ro.set(3, on && t < 16.4 ? "?" : "≈ " + D.fx(CRIT - SOL - (L0 ? FIX : 0), 0) + " kg N/ha");
+      var leg = " Un atome N dessiné = 10 kg d'azote par hectare. Valeurs d'exemple.";
+      if (on) nt("Suis un atome d'azote (bleu) : granulé d'engrais, ammonium NH<sub>4</sub><sup>+</sup>, puis nitrate NO<sub>3</sub><sup>−</sup> après le passage par les bactéries du sol." + leg);
+      else nt((m.s < 0.5 ? "Tout l'azote disponible (" + D.fx(m.a, 0) + " kg/ha) est absorbé : pas de surplus à lessiver, mais le blé pourrait produire davantage." : "Surplus : " + D.fx(m.s, 0) + " kg d'azote par hectare que le blé n'absorbe pas ; environ 60 % partent avec l'eau" + (b0 > 0 ? ", et la bande enherbée en retient " + bf.value + " %" : "") + ". Nitrates : " + D.fx(m.C, 0) + " mg/L, " + (m.C > NOR ? "au-dessus de" : "sous") + " la norme de potabilité (50 mg/L).") + (L0 || b0 > 0 ? " Pointillé gris : la même dose " + (L0 && b0 > 0 ? "sans légumineuses ni bande enherbée." : L0 ? "sans légumineuses." : "sans bande enherbée.") : "") + leg, m.C > NOR ? "warn" : "ok");
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { var m = az(fe.value, lg.value ? FIX : 0, bf.value / 100), e = Math.min(1, dt * 5); st.y += (m.Y - st.y) * e; st.c += (m.C - st.c) * e; st.lg += ((lg.value ? 1 : 0) - st.lg) * e; st.bf += (bf.value / 100 - st.bf) * e; }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b6-c10-azote> */
 
 SFA.sim({
   id: "b6-c10-climat", ch: "c10", tag: "Quantitatif",

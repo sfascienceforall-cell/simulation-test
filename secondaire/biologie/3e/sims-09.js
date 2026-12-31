@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /*B6S-LIB*/
 /*B6S-LIB : petites aides de dessin des scènes (lot refonte Terminale), identiques dans chaque fichier qui les utilise */
 window.B6S = window.B6S || (function(){
@@ -212,48 +343,217 @@ function rng(seed){ var s=seed>>>0; return function(){ s=(s+0x6D2B79F5)>>>0; var
 function actY(t){ return t<=35 ? Math.pow(2,(t-35)/10) : Math.max(0,1-Math.pow((t-35)/20,2)); }
 
 /* ===== 1 · Cycle du carbone ===== */
+/* <v8 b3-c09-cycle-carbone> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : un paysage en coupe ; les atomes de carbone voyagent entre l'air, la forêt, le sol, l'océan et le charbon ; l'air se remplit quand on brûle du charbon.
+   Modèle : dC/dt = (émis − reboisement)/2,12 − K (C − 280), solution exacte ; une molécule dessinée dans l'air = 20 GtC */
+var PPM = 2.12, C0 = 280, CD = 425, KP = 0.0185, Q = 20, H = 620, GY = 300, YB = 408, MAXS = 84;
+var CO2 = "CO\u2082", ANS = 100;
+function modele(p, y){ var e = p.ef + p.df - p.rf, eq = C0 + e / (PPM * KP), C = eq + (CD - eq) * Math.exp(-KP * y), lim = C <= C0 + 1e-9; if (lim) C = C0; return {emis: p.ef + p.df, net: e, eq: Math.max(C0, eq), C: C, puits: KP * (C - C0) * PPM, lim: lim}; }
+function bilan(m, p){ var r = m.lim ? m.emis : +(+m.puits.toFixed(1) + p.rf).toFixed(1); return {rep: r, dif: +(m.emis - r).toFixed(1)}; }
+function hasard(n){ var s = n; return function(){ s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
 SFA.sim({
-  id:"b3-c09-cycle-carbone", ch:"c09", tag:"Modèle chiffré · tombe souvent",
-  titre:"Le cycle du carbone : émissions, forêts et CO₂ de l'air",
-  resume:"Combustion, déforestation, reforestation : comment évolue la quantité de CO₂ dans l'atmosphère d'ici 2125 ?",
-  but:"Règle les émissions fossiles, la déforestation et la reforestation. Lis la teneur en CO₂ de l'air à l'année choisie et au bout de 100 ans.",
-  aRetenir:"Le carbone circule entre l'atmosphère (CO₂), les êtres vivants (photosynthèse le fixe, respiration et décomposition le libèrent), le sol, l'océan et les roches. La combustion de pétrole, charbon et gaz libère du carbone stocké depuis des millions d'années. Les océans et les végétaux en absorbent environ la moitié ; le reste s'accumule dans l'air.",
-  piege:"Les « puits » (forêts, océans) ne sont pas illimités : ici le modèle est linéaire et très simplifié, il ne prévoit pas leur saturation. Et stabiliser le CO₂ dans l'air demande de ramener les émissions au niveau de ce que les puits peuvent absorber, pas seulement de les « réduire un peu ». (Valeurs de départ proches de 2025 : 425 ppm ; 1 ppm ≈ 2,1 GtC.)",
-  build:function(k,S){
-    var c1 = k.canvas(170), c2 = k.canvas(230);
-    var ef = k.slider("Émissions de combustibles fossiles", 0, 15, .5, 10, "GtC/an");
-    var df = k.slider("Déforestation (carbone libéré)", 0, 3, .25, 1, "GtC/an");
-    var rf = k.slider("Reforestation (carbone absorbé en plus)", 0, 3, .25, 0, "GtC/an");
-    var an = k.slider("Année lue", 2025, 2125, 5, 2025, "");
-    var ro = k.readouts(["CO₂ dans l'air l'année lue","CO₂ en 2100","Puits naturels l'année lue","Équilibre à long terme"]);
-    var nt = k.note("","");
-    var K = .0185, PPM = 2.12, C0 = 280;
-    function run(){
-      var C = 425, out = [C], e = ef.value+df.value-rf.value;
-      for (var y=0;y<100;y++){ for (var s=0;s<10;s++){ var sink = K*Math.max(0,C-C0); C += .1*(e/PPM - sink); C = Math.max(C0,C); } out.push(C); }
-      return out;
-    }
-    k.draw(function(){
-      var o = run(), yr = an.value-2025, Cy = o[yr], e = ef.value+df.value-rf.value, sink = K*Math.max(0,Cy-C0)*PPM, eq = Math.max(C0, C0 + e/(PPM*K));
-      c2.clear(); var ymax = Math.max(500,Math.ceil(Math.max.apply(null,o)/50)*50+25), ax = D.axes(c2,{x0:2025,x1:2125,y0:250,y1:ymax,xl:"année",yl:"CO₂ (ppm)",stepX:25,stepY:50,l:52});
-      c2.ctx.save(); c2.ctx.setLineDash([5,4]); c2.ctx.strokeStyle = P.grey; c2.ctx.beginPath(); c2.ctx.moveTo(ax.L,ax.Y(280)); c2.ctx.lineTo(ax.R,ax.Y(280)); c2.ctx.stroke(); c2.ctx.restore();
-      T(c2,"avant l'ère industrielle : 280 ppm",ax.R-4,ax.Y(280)-9,{size:12,align:"right",color:P.grey});
-      D.fn(c2,ax,function(x){ var j = Math.min(100,Math.max(0,x-2025)), i = Math.floor(j), f = j-i; return o[i]+(o[Math.min(100,i+1)]-o[i])*f; },P.red,3.2);
-      D.dot(c2,ax.X(an.value),ax.Y(Cy),6,P.violet);
-      /* schéma des flux */
-      c1.clear(); var W = c1.W;
-      rect(c1,W*.30,12,W*.40,46,"#e6edfa",P.acc,2,8); T(c1,"Atmosphère",W*.5,28,{size:13}); T(c1,S.fmt(Cy*PPM,0)+" GtC ("+S.fmt(Cy,0)+" ppm)",W*.5,46,{size:12,color:P.grey});
-      rect(c1,8,100,W*.34,44,"#dff1e5",P.green,2,8); T(c1,"Végétation, sols",8+W*.17,116,{size:12}); T(c1,"photosynthèse",8+W*.17,134,{size:12,color:P.grey});
-      rect(c1,W-8-W*.30,100,W*.30,44,"#d9ecf7",P.teal,2,8); T(c1,"Océans",W-8-W*.15,122,{size:13});
-      D.arrow(c1,W*.34,60,8+W*.17,98,P.green,2.5); D.arrow(c1,W*.66,60,W-8-W*.15,98,P.teal,2.5);
-      T(c1,"puits : "+S.fmt(sink,1)+" GtC/an",W*.5,86,{size:12,color:P.green});
-      D.arrow(c1,W*.5,160,W*.5,62,P.red,2.5); T(c1,"émissions nettes : "+S.fmt(e,1)+" GtC/an",W*.5,166,{size:12,color:P.red});
-      ro.set(0,S.fmt(Cy,0)+" ppm"); ro.set(1,S.fmt(o[75],0)+" ppm"); ro.set(2,S.fmt(sink,1)+" GtC/an"); ro.set(3,S.fmt(eq,0)+" ppm");
-      var sink25 = K*(425-C0)*PPM;
-      nt.set(e<=0 ? "Les puits absorbent plus que ce qui est émis : le CO₂ diminue vers son niveau d'avant l'ère industrielle (limite du modèle : 280 ppm)." : o[100]>o[0]+5 ? "Les émissions ("+S.fmt(e,1)+" GtC/an) dépassent ce que les puits absorbent : le CO₂ de l'air continue d'augmenter. Pour le stabiliser à "+S.fmt(425,0)+" ppm, les émissions nettes devraient tomber vers "+S.fmt(sink25,1)+" GtC/an." : o[100]<o[0]-5 ? "Les puits dépassent les émissions : le CO₂ diminue lentement." : "Émissions et puits s'équilibrent : le CO₂ reste à peu près stable.","ok");
-    });
+  id: "b3-c09-cycle-carbone", ch: "c09", tag: "Modèle chiffré · tombe souvent",
+  titre: "Le cycle du carbone : pourquoi le " + CO2 + " de l'air monte",
+  resume: "Suis les atomes de carbone entre l'air, la forêt, le sol, l'océan et le charbon : quand on brûle du charbon, l'air se remplit.",
+  but: "Regarde voyager les atomes de carbone. Tire la fumée de la centrale vers le haut ou vers le bas pour brûler plus ou moins de charbon, clique un arbre pour le couper, une souche pour replanter, puis glisse le point du graphe pour changer d'année.",
+  aRetenir: "Le carbone circule entre l'atmosphère (" + CO2 + "), les êtres vivants (la photosynthèse le fixe, la respiration et la décomposition le libèrent), le sol, l'océan et les roches. La combustion du charbon, du pétrole et du gaz libère du carbone enfoui depuis des millions d'années. Les océans et les végétaux en absorbent environ la moitié ; le reste s'accumule dans l'air.",
+  piege: "Les « puits » (forêts, océan) ne sont pas illimités : ici le modèle est linéaire et très simplifié, il ne prévoit pas leur saturation. Et pour stabiliser le " + CO2 + " de l'air, il faut ramener les émissions au niveau de ce que les puits absorbent, pas seulement les « réduire un peu ». (Valeurs de départ proches de 2025 : 425 ppm ; 1 ppm ≈ 2,12 GtC, milliards de tonnes de carbone.)",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 29.5, f1 = function(v){ return D.nz(v, 1); }, f0 = function(v){ return D.fx(v, 0); };
+    var st = {p: {ef: 10, df: 1, rf: 0}, y: 0, run: false, T: 0, air: [], fin: [], vol: [], nat: 0, nat2: 1.1, vu: 1, drag: null, survol: null, n: 0, saute: 0};
+    var rnd = hasard(7), hl = null;
+    var sE = k.slider("Combustion : charbon, pétrole, gaz", 0, 15, 0.5, 10, "GtC/an", function(v){ regle("ef", v); });
+    var sD = k.slider("Déforestation (carbone libéré)", 0, 3, 0.5, 1, "GtC/an", function(v){ regle("df", v); });
+    var sR = k.slider("Reboisement (carbone repris en plus)", 0, 3, 0.5, 0, "GtC/an", function(v){ regle("rf", v); });
+    var sA = k.slider("Année lue", 2025, 2125, 1, 2025, "", function(v){ stop(); st.run = false; saut(v - 2025); });
+    k.button("Rejouer les 100 ans", function(){ stop(); saut(0); st.run = true; }, true);
+    var demo = D.demo(k, start);
+    var ro = k.readouts([CO2 + " de l'air, année lue", "Repris (puits, reboisement)", "S'ajoute dans l'air", "Équilibre à long terme"]), nt = D.note(k);
+    function regle(q, v){ stop(); st.p[q] = v; saut(0); st.run = true; }
+    function stop(){ if (!demo.on) return; demo.stop(); ["ef", "df", "rf"].forEach(function(q){ st.p[q] = Math.round(st.p[q] * 2) / 2; }); sE.set(st.p.ef); st.vu = 1; hl = null; st.run = false; range(); }
+    function start(){ st.p = {ef: 0, df: 1, rf: 0}; sE.set(0); sD.set(1); sR.set(0); st.y = 0; st.air = []; st.fin = []; st.vol = []; st.nat = 0.3; st.nat2 = 1.1; st.run = false; st.saute = 0; rnd = hasard(7); hl = null; range(true); drive(0); }
+    /* ---- les molécules de l'air : autant que le modèle en donne ---- */
+    function cible(){ return D.clamp(Math.round(modele(st.p, st.y).C * PPM / Q), 0, MAXS); }
+    function libre(){ var o = {}, i; st.air.forEach(function(a){ o[a.s] = 1; }); st.fin.forEach(function(a){ o[a.s] = 1; }); for (i = 0; i < MAXS; i++) if (!o[i]) return i; return -1; }
+    function range(net){ var n = cible(), a, i; while (st.air.length > n){ i = st.air.length - 1; a = st.air.splice(i, 1)[0]; if (a.dehors) st.vol = st.vol.filter(function(v){ return v.a !== a; }); else st.fin.push(a); } while (st.air.length < n){ i = libre(); if (i < 0) break; st.air.push({s: i, al: net ? 1 : 0, f: false}); } }
+    function saut(y){ st.y = D.clamp(y, 0, ANS); st.vol = st.vol.filter(function(v){ return v.ech; }); st.air.forEach(function(a){ if (a.dehors && !st.vol.some(function(v){ return v.a === a; })) a.dehors = false; }); range(); st.air.forEach(function(a, i){ a.f = i >= 45 && st.p.ef > 0; }); }
+    /* évènements entre deux dates : une molécule tous les 20 GtC émis ou repris */
+    function flux(y){ var m = modele(st.p, y); return {E: st.p.ef * y / Q, D: st.p.df * y / Q, A: ((st.p.ef + st.p.df) * y - PPM * (m.C - CD)) / Q}; }
+    function avance(y){ var a = flux(st.y), b = flux(y), i, n; st.y = y;
+      n = Math.floor(b.E + 0.5) - Math.floor(a.E + 0.5); for (i = 0; i < n; i++){ if (st.saute > 0){ st.saute--; continue; } monte("charbon"); }
+      n = Math.floor(b.D + 0.5) - Math.floor(a.D + 0.5); for (i = 0; i < n; i++) monte("souche");
+      n = Math.floor(b.A + 0.5) - Math.floor(a.A + 0.5); for (i = 0; i < n; i++) descend(); }
+    function monte(d){ var s = libre(); if (s < 0 || !G.sl) return; var a = {s: s, al: 1, f: d === "charbon", dehors: true}; st.air.push(a); st.vol.push({a: a, u: 0, d: d === "charbon" ? 2 : 1.3, P: d === "charbon" ? chCharbon(s) : chSouche(s), f: a.f, mt: 1}); }
+    function descend(){ var L = st.air.filter(function(a){ return !a.dehors && a.al > 0.9; }), a, mer = st.n++ % 2; if (!L.length || !G.sl) return; L.sort(function(p, q){ return dist(p.s, mer) - dist(q.s, mer); }); a = L[Math.floor(rnd() * Math.min(9, L.length))]; st.air.splice(st.air.indexOf(a), 1); st.vol.push({a: null, u: 0, d: 1.5, P: mer ? chMer(a.s, 0) : chArbre(a.s), f: a.f}); }
+    function dist(s, mer){ var q = G.sl[s]; return Math.abs(q[0] - (mer ? (G.xo + G.x1) / 2 : (G.x0 + G.xf) / 2)); }
+    /* échanges naturels : une molécule descend pendant qu'une autre monte à sa place */
+    function echange(mer){ var L = st.air.filter(function(a){ return !a.dehors && a.al > 0.9 && dist(a.s, mer) < G.w * 0.2; }), a; if (!L.length) return; a = L[Math.floor(rnd() * L.length)]; a.dehors = true; st.vol.push({a: null, ech: 1, u: 0, d: 2.2, P: mer ? chMer(a.s, 0) : chArbre(a.s), f: a.f}); st.vol.push({a: a, ech: 1, mt: 1, u: 0, d: 2.2, P: mer ? chMer(a.s, 1) : chSol(a.s), f: false}); a.f = false; }
+    /* ---- trajets : [x, y, 1 si le carbone est dans une molécule de CO2] ---- */
+    function bez(a, b, d, m0, m1){ var o = [], i, u; for (i = 0; i <= 12; i++){ u = i / 12; o.push([(1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * b[0] + u * u * d[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * b[1] + u * u * d[1], D.lerp(m0, m1, u)]); } return o; }
+    function vivants(){ return G.arb.filter(function(a, i){ return i >= coupes(); }); }
+    function coupes(){ return Math.round(st.p.df / 0.5); }
+    function chArbre(s){ var p = G.sl[s], L = vivants(), n = Math.round(st.p.rf / 0.5), a, q; if (n && (rnd() < 0.4 || !L.length)){ a = G.jeu[Math.floor(rnd() * n)]; q = [a[0], GY - 16]; } else if (L.length){ a = L[Math.floor(rnd() * L.length)]; q = [a.x + (rnd() - 0.5) * 20, a.y - a.h * (0.5 + 0.3 * rnd())]; } else q = [D.lerp(G.x0 + 14, G.xf - 10, rnd()), GY + 10]; return bez(p, [q[0], (p[1] + q[1]) / 2 - 10], q, 1, 1).concat([[q[0], q[1] + 5, 0]]); }
+    function chSol(s){ var p = G.sl[s], x = D.lerp(G.x0 + 20, G.xf - 14, rnd()), y = GY + 14 + 6 * rnd(); return [[x, y, 0], [x, GY + 3, 1]].concat(bez([x, GY - 6], [x + 12, (GY + p[1]) / 2], p, 1, 1)); }
+    function chSouche(s){ var p = G.sl[s], i = Math.floor(rnd() * Math.max(1, coupes())), a = G.arb[Math.min(5, i)]; return [[a.x, a.y - 7, 0], [a.x + 1, a.y - 14, 1]].concat(bez([a.x, a.y - 16], [a.x + 10, (a.y + p[1]) / 2 - 10], p, 1, 1)); }
+    function chMer(s, mt){ var p = G.sl[s], x = D.lerp(G.xo + 30, G.x1 - 16, rnd()), y = 330 + rnd() * 34, P = bez(p, [x, (p[1] + 304) / 2 - 8], [x, 306], 1, 1).concat([[x - 4, 316, 0], [x + 3, y, 0]]); return mt ? P.reverse() : P; }
+    function chCharbon(s, i0){ var p = G.sl[s], q = G.ch[i0 == null ? Math.floor(rnd() * G.ch.length) : i0], y1 = G.yc - hauteur(st.p.ef) * 0.6 - 8; return [[q[0], q[1], 0], [G.xs, 384, 0], [G.xs, GY - 10, 0], [G.xh, GY - 12, 0], [G.xc, GY - 10, 0], [G.xc, GY - 26, 1], [G.xc, G.yc - 2, 1]].concat(bez([G.xc, G.yc - 6], [G.xc, y1], p, 1, 1)); }
+    function place(P, u){ var L = [0], i, d; for (i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); d = D.clamp(u, 0, 1) * L[P.length - 1]; for (i = 1; i < P.length - 1 && L[i] < d; i++); var z = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), a = P[i - 1], b = P[i]; return [D.lerp(a[0], b[0], z), D.lerp(a[1], b[1], z), D.lerp(a[2], b[2], z)]; }
+    function hauteur(e){ return e <= 0 ? 0 : 10 + e * 4.1; }
+    /* ---- démo : l'état se déduit du temps t ---- */
+    function drive(t){ var e; if (t < 20.7) e = 10 * D.ease(D.u(t, 5, 6.2)); else e = D.lerp(10, 4.5, D.ease(D.u(t, 20.7, 21.8))); st.p.ef = e; sE.set(Math.round(e * 2) / 2); st.vu = D.u(t, 8.6, 9);
+      var y = t < 11.4 ? 0 : t < 20.5 ? ANS * D.u(t, 11.4, 17.2) : t < 22 ? 0 : ANS * D.u(t, 22, 25.6);
+      if (y < st.y) saut(y); else if (y > st.y) avance(y); if (t > 17.3 + 2 && t < 20.5 || t > 25.7 + 2 || t > 20.6 && t < 21.9) range();
+      sA.set(2025 + Math.round(st.y));
+      /* l'atome suivi */
+      if (!G.sl) return; if (t >= 1.3 && t < 5){ if (!hl || hl.k !== 1){ var p = G.sl[G.sA], a = G.arb[3], x = a.x + 5; hl = {k: 1, P: bez(p, [x, (p[1] + a.y - a.h * 0.7) / 2 - 12], [x, a.y - a.h * 0.72], 1, 1).concat([[x - 3, a.y - a.h * 0.6, 0], [a.x, a.y - a.h * 0.36, 0], [a.x + 1, GY + 8, 0], [a.x - 22, GY + 17, 0], [a.x - 30, GY + 10, 0], [a.x - 31, GY - 2, 1]], bez([a.x - 31, GY - 8], [a.x - 44, 235], p, 1, 1)), cache: G.sA}; } hl.u = t < 4.8 ? D.u(t, 1.3, 4.7) : 1; }
+      else if (t >= 5.6 && t < 20.5){ if (!hl || hl.k !== 2) hl = {k: 2, P: chCharbon(G.sB, G.iB), s: G.sB}; hl.u = D.ease(D.u(t, 5.6, 8.5)); if (t >= 8.5 && !hl.pose){ hl.pose = 1; var s = libre(); st.air.push({s: s, al: 1, f: true}); hl.P = null; hl.sl = s; st.saute = 1; } if (t > 11.6) hl.off = 1; }
+      else hl = null; }
+    var FIN = modele({ef: 10, df: 1, rf: 0}, 100), FI2 = modele({ef: 4.5, df: 1, rf: 0}, 100);
+    function titre(t){ var m = modele(st.p, st.y); return D.titre(t, [[0, "Pourquoi le " + CO2 + " monte-t-il ?", ["suis les atomes de carbone, de l'air au charbon", "suis les atomes de carbone"]],
+        [1.7, "Forêt : autant pris que rendu", ["photosynthèse, puis respiration et décomposition", "le carbone descend, puis remonte"], D.GREEN],
+        [5, "On brûle du charbon", ["un carbone enfoui depuis 300 millions d'années part dans l'air", "enfoui depuis 300 millions d'années", "enfoui depuis 300 Ma"]],
+        [8.6, [["11 émis", D.RED], [", ", D.INK], ["5,7 repris", D.GREEN], [" par an", D.INK]], ["en milliards de tonnes : il en reste 5,3 dans l'air, + 2,5 ppm", "reste 5,3 GtC dans l'air : + 2,5 ppm"]],
+        [11.4, [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", D.RED]], ["les puits ne reprennent pas tout : l'air se remplit", "l'air se remplit de " + CO2]],
+        [17.2, [["En 2125 : ", D.INK], [f0(FIN.C) + " ppm", D.RED]], ["+ " + f0(FIN.C - CD) + " ppm en 100 ans, si on ne change rien"]],
+        [20.5, "Et si on brûle moins de charbon ?", ["10 → 4,5 GtC par an ; la déforestation ne change pas", "10 → 4,5 GtC par an"]],
+        [22, [["En " + (2025 + Math.round(st.y)) + " : ", D.INK], [f0(m.C) + " ppm", D.GREEN]], ["les puits reprennent à peu près tout ce qui est émis", "émis ≈ repris"]],
+        [25.6, [["Stable : " + f0(FI2.C) + " ppm en 2125", D.GREEN]], ["5,5 émis, 5,5 repris : l'air ne se remplit plus", "5,5 émis, 5,5 repris par an"]]]); }
+    /* ---- gestes ---- */
+    function vise(p){ var i, a, n = coupes(); if (Math.hypot(p.x - G.xc, p.y - G.yh) < 22) return {k: "ef"}; if (G.pt && Math.hypot(p.x - G.pt[0], p.y - G.pt[1]) < 24 || G.gr && p.x > G.gr.L - 4 && p.x < G.gr.R + 6 && p.y > G.gr.T - 6 && p.y < G.gr.B + 4) return {k: "an"};
+      for (i = 0; i < Math.round(st.p.rf / 0.5); i++) if (Math.abs(p.x - G.jeu[i][0]) < 11 && p.y > GY - 34 && p.y < GY + 8) return {k: "jeu"};
+      for (i = n - 1; i >= 0; i--){ a = G.arb[i]; if (Math.abs(p.x - a.x) < 17 && p.y > a.y - 28 && p.y < a.y + 8) return {k: "souche", i: i}; }
+      for (i = 5; i >= n; i--){ a = G.arb[i]; if (Math.abs(p.x - a.x) < a.h * 0.34 && p.y > a.y - a.h && p.y < a.y + 6) return {k: "arbre", i: i}; } return null; }
+    c.pointer(function(type, q){ var p = V.pt(q), z; if (!G.sl) return;
+      if (type === "move"){ z = vise(p); st.survol = z; c.cv.style.cursor = !z ? "default" : z.k === "ef" ? "ns-resize" : z.k === "an" ? "ew-resize" : "pointer"; return; }
+      if (type === "down"){ z = vise(p); st.drag = null; if (!z) return; stop(); if (z.k === "ef" || z.k === "an") st.drag = z.k; if (z.k === "ef") st.off = p.y - G.yh;
+        if (z.k === "arbre" && st.p.df < 3){ sD.set(st.p.df + 0.5); regle("df", st.p.df + 0.5); } if (z.k === "souche" && st.p.rf < 3){ sR.set(st.p.rf + 0.5); regle("rf", st.p.rf + 0.5); } if (z.k === "jeu"){ sR.set(st.p.rf - 0.5); regle("rf", st.p.rf - 0.5); } }
+      if ((type === "drag" || type === "down") && st.drag === "ef"){ var h = G.yc - 8 - (p.y - st.off), e = D.clamp(Math.round((h - 10) / 4.1 * 2) / 2, 0, 15); if (e !== st.p.ef){ sE.set(e); regle("ef", e); } }
+      if ((type === "drag" || type === "down") && st.drag === "an"){ var y = D.clamp(Math.round(G.gr.ix(p.x)) - 2025, 0, ANS); st.run = false; saut(y); sA.set(2025 + y); }
+      if (type === "up") st.drag = null; k.redraw(); });
+    /* ---- géométrie ---- */
+    function geo(W){ if (G.W === W) return; var x0 = 10, x1 = W - 10, w = x1 - x0, mob = W < 420, xf = x0 + w * 0.42, xo = x0 + w * 0.665, z = xo - xf, r = hasard(11), i, j, b, bd, m, n, d; G = {W: W, x0: x0, x1: x1, w: w, mob: mob, xf: xf, xo: xo, xs: xf + z * 0.17, xh: xf + z * 0.45, xc: xf + z * 0.72, yc: 204, kz: Math.min(1.4, z / 89), rc: mob ? 3.5 : 4.3, sl: []};
+      G.yh = G.yc - 8;
+      var fw = xf - x0, F = [[0.83, 0], [0.62, -9], [0.94, -9], [0.47, 0], [0.13, 0], [0.29, -9]]; G.arb = F.map(function(q, i){ return {x: x0 + fw * q[0], y: GY + q[1] + 3, h: q[1] ? 66 : 74, v: i, bk: q[1] < 0}; });
+      G.jeu = [0.72, 0.9, 0.55, 0.38, 0.22, 0.05].map(function(q){ return [x0 + 6 + (fw - 12) * q, GY + 5]; });
+      G.ch = []; for (j = 0; j < 4; j++) for (i = 0; i < 40; i++){ var x = x0 + 16 + i * 11 + (j % 2) * 5.5; if (x < xo - 4 - j * 3) G.ch.push([x, 371 + j * 9 + Math.sin(x * 0.03) * 3]); }
+      function ok(x, y){ if (y > 190 && x < x0 + (mob ? 168 : 214) && y < 232 || y > 214 && x < xf + 6) return false; if (y > 246 && x < xo + 4) return false; if (Math.abs(x - G.xc) < 17) return false; if (y > 262 && x > xo) return false; if (y < 152 && x < x0 + 116 || y < 144 && x > x1 - 70) return false; return true; }
+      for (n = 0; n < MAXS; n++){ b = null; bd = -1; for (i = 0; i < 60; i++){ var q = [x0 + 14 + r() * (w - 28), 132 + r() * 140]; if (!ok(q[0], q[1])) continue; m = 1e9; for (j = 0; j < G.sl.length; j++){ d = Math.hypot((q[0] - G.sl[j][0]) * (mob ? 1 : 0.8), q[1] - G.sl[j][1]); if (d < m) m = d; } if (m > bd){ bd = m; b = q; } } G.sl.push([b[0], b[1], r() * 6.28]); }
+      /* l'atome suivi dans la forêt part d'une molécule proche ; celui du charbon arrive près de la cheminée */
+      function pres(x, y, a, z){ var o = a, e = 1e9; for (var i = a; i < z; i++){ var d = Math.hypot(G.sl[i][0] - x, G.sl[i][1] - y); if (d < e){ e = d; o = i; } } return o; } G.sA = pres(x0 + fw * 0.42, 165, 0, 40); G.sB = 45; G.iB = 0; var e = 1e9; G.ch.forEach(function(q, i){ var d = Math.abs(q[0] - (xf - 26)) + Math.abs(q[1] - 380); if (d < e){ e = d; G.iB = i; } });
+      st.vol = []; st.air.forEach(function(a){ a.dehors = false; }); if (hl) hl = null; }
+    /* ---- dessin : atome de carbone, seul ou dans une molécule de CO2 ---- */
+    function atome(ctx, x, y, r, o){ var dk = D.dk(ctx); ctx.save(); ctx.globalAlpha *= o.al == null ? 1 : o.al; ctx.translate(x, y);
+      if (o.hl){ D.disc(ctx, 0, 0, r * 3.3, "rgba(244,197,66,.4)"); ctx.strokeStyle = "#e0a100"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, r * 3.3, 0, 6.2832); ctx.stroke(); }
+      if (o.m > 0){ ctx.save(); ctx.rotate(o.a || 0); [-1, 1].forEach(function(s){ var ox = s * r * 1.5 * o.m, ro = r * 0.86 * Math.min(1, o.m * 1.5); D.disc(ctx, ox, 0, ro, D.rad(ctx, ox - ro * 0.3, -ro * 0.35, 0, ro * 1.1, [[0, "#ff9d92"], [0.5, "#d8463a"], [1, "#a52a20"]])); }); ctx.restore(); }
+      if (o.f){ ctx.strokeStyle = "#f08c00"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.arc(0, 0, r + 1.5, 0, 6.2832); ctx.stroke(); } else { D.disc(ctx, 0, 0, r + 0.8, dk || o.m > 0 ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.85)"); }
+      D.disc(ctx, 0, 0, r, D.rad(ctx, -r * 0.35, -r * 0.4, 0, r * 1.15, [[0, "#8a97ab"], [0.5, "#3c4759"], [1, "#1d2532"]])); ctx.restore(); }
+    function houppier(ctx, x, y, h, v, bk, dk, T){ var B = bk ? (dk ? ["#1c4a39", "#2f6b50", "#4b8f6c"] : ["#4b8f6d", "#68ab85", "#a4d3b3"]) : (dk ? ["#175239", "#2b7d56", "#58a87c"] : ["#25704a", "#3f9464", "#86c795"]), L = [[0, 0.7, 0.23], [-0.19, 0.56, 0.18], [0.19, 0.57, 0.185], [-0.1, 0.83, 0.16], [0.12, 0.81, 0.165], [0.02, 0.52, 0.17]], sw = Math.sin(T * 0.9 + v * 1.7) * h * 0.008;
+      ctx.beginPath(); L.forEach(function(q){ var cx = x + q[0] * h * (v % 2 ? -1 : 1) + sw * q[1] * 2, cy = y - q[1] * h; ctx.moveTo(cx + q[2] * h, cy); ctx.arc(cx, cy, q[2] * h, 0, 6.2832); }); ctx.fillStyle = B[0]; ctx.fill();
+      L.forEach(function(q){ var cx = x + q[0] * h * (v % 2 ? -1 : 1) + sw * q[1] * 2, cy = y - q[1] * h, r = q[2] * h; ctx.fillStyle = D.rad(ctx, cx - r * 0.35, cy - r * 0.45, 0, r, [[0, B[2]], [0.55, B[1]], [1, D.rgba(B[0], 0)]]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill(); }); }
+    function arbre(ctx, a, T, dk, sv){ var x = a.x, y = a.y, h = a.h, w = h * 0.055; D.disc(ctx, 0, 0, 0, "#000"); ctx.fillStyle = "rgba(20,40,20,.16)"; ctx.beginPath(); ctx.ellipse(x + 3, y, h * 0.22, 3.2, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = D.lin(ctx, x - w, 0, x + w * 1.4, 0, dk ? [[0, "#6d5139"], [1, "#3b2a1c"]] : [[0, "#a37b55"], [1, "#6b4a2e"]]); ctx.beginPath(); ctx.moveTo(x - w * 1.7, y); ctx.quadraticCurveTo(x - w * 0.9, y - h * 0.12, x - w * 0.7, y - h * 0.5); ctx.lineTo(x + w * 0.7, y - h * 0.5); ctx.quadraticCurveTo(x + w * 0.9, y - h * 0.12, x + w * 1.7, y); ctx.closePath(); ctx.fill(); houppier(ctx, x, y, h, a.v, a.bk, dk, T);
+      if (sv){ ctx.strokeStyle = "rgba(224,138,30,.95)"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.ellipse(x, y - h * 0.64, h * 0.38, h * 0.38, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+      [[-0.1, 0.66], [0.13, 0.78], [0.02, 0.38], [0.1, 0.55]].forEach(function(q){ atome(ctx, x + q[0] * h, y - q[1] * h, 2.3, {}); }); }
+    function souche(ctx, a, T, sv){ var x = a.x, y = a.y, w = 6; ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, "#8d6843"], [1, "#5a3e26"]]); ctx.beginPath(); ctx.moveTo(x - w * 1.35, y + 1); ctx.lineTo(x - w, y - 8); ctx.lineTo(x + w, y - 8); ctx.lineTo(x + w * 1.35, y + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#dcb98a"; ctx.beginPath(); ctx.ellipse(x, y - 8, w, 2.6, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "#a67c4f"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(x, y - 8, w * 0.5, 1.3, 0, 0, 6.2832); ctx.stroke();
+      if (sv){ ctx.strokeStyle = "rgba(15,122,92,.95)"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y - 7, 13, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); } }
+    function jeune(ctx, x, y, h, dk){ ctx.fillStyle = "#7a5738"; ctx.fillRect(x - 1.2, y - h * 0.2, 2.4, h * 0.2); [0.16, 0.42, 0.66].forEach(function(q, i){ var w = h * (0.3 - i * 0.07); ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, dk ? [[0, "#5fae82"], [1, "#276448"]] : [[0, "#7ccf98"], [1, "#2f8a5b"]]); ctx.beginPath(); ctx.moveTo(x - w, y - h * q); ctx.lineTo(x, y - h * Math.min(1, q + 0.42)); ctx.lineTo(x + w, y - h * q); ctx.closePath(); ctx.fill(); }); }
+    function centrale(ctx, T, e, dk){ var z = G.kz, xs = G.xs, xh = G.xh, xc = G.xc, g = GY + 2, on = e > 0, m0 = dk ? "#7f90aa" : "#c9d4e1", m1 = dk ? "#4c5b74" : "#93a4ba", i;
+      /* cheminée */
+      var w0 = 8.5 * z, w1 = 5.4 * z; ctx.save(); ctx.beginPath(); ctx.moveTo(xc - w0, g); ctx.lineTo(xc - w1, G.yc); ctx.lineTo(xc + w1, G.yc); ctx.lineTo(xc + w0, g); ctx.closePath(); ctx.fillStyle = D.lin(ctx, xc - w0, 0, xc + w0, 0, [[0, dk ? "#a7b4c8" : "#f2f5f9"], [0.45, m0], [1, m1]]); ctx.fill(); ctx.clip(); [[G.yc + 4, 10], [G.yc + 24, 10]].forEach(function(q){ ctx.fillStyle = D.lin(ctx, xc - w0, 0, xc + w0, 0, [[0, "#e2685d"], [1, "#a8342a"]]); ctx.fillRect(xc - w0, q[0], w0 * 2, q[1]); }); ctx.restore();
+      /* chevalement du puits de mine : la molette tourne */
+      ctx.strokeStyle = dk ? "#9fb0c8" : "#5a6b83"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xs - 8 * z, g); ctx.lineTo(xs - 2.5, g - 44); ctx.moveTo(xs + 8 * z, g); ctx.lineTo(xs + 2.5, g - 44); ctx.moveTo(xs - 5.8 * z, g - 15); ctx.lineTo(xs + 5.8 * z, g - 15); ctx.moveTo(xs - 4.2 * z, g - 29); ctx.lineTo(xs + 4.2 * z, g - 29); ctx.moveTo(xs - 5.8 * z, g - 15); ctx.lineTo(xs + 4.2 * z, g - 29); ctx.stroke();
+      ctx.save(); ctx.translate(xs, g - 48); ctx.rotate(on ? T * 2.2 : 0.4); D.disc(ctx, 0, 0, 7.4, dk ? "#22324c" : "#eef3f8"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 7.4, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 1.2; ctx.beginPath(); for (i = 0; i < 3; i++){ ctx.moveTo(7 * Math.cos(i * 1.047), 7 * Math.sin(i * 1.047)); ctx.lineTo(-7 * Math.cos(i * 1.047), -7 * Math.sin(i * 1.047)); } ctx.stroke(); ctx.restore();
+      /* chaufferie */
+      var L = xs + 9.5 * z, R = xc + 11 * z, t = g - 30; D.rr(ctx, L, t, R - L, 30, 2.5); ctx.fillStyle = D.lin(ctx, 0, t, 0, g, [[0, dk ? "#8b9cb6" : "#e4ebf3"], [1, m1]]); ctx.fill(); ctx.fillStyle = dk ? "#5d6e89" : "#7d90a9"; ctx.beginPath(); ctx.moveTo(L - 2, t + 1); ctx.lineTo(L + 4, t - 8); ctx.lineTo(xh + 8 * z, t - 8); ctx.lineTo(xh + 13 * z, t + 1); ctx.closePath(); ctx.fill();
+      var nw = Math.max(3, Math.floor((R - L - 6) / 11)), pw = (R - L - 6) / nw; for (i = 0; i < nw; i++){ D.rr(ctx, L + 4.5 + i * pw, t + 7, pw - 3.5, 8, 1.5); ctx.fillStyle = on ? "rgba(255," + Math.round(190 + 18 * Math.sin(T * 5 + i)) + ",90,.98)" : dk ? "#33435e" : "#6d7f97"; ctx.fill(); } }
+    function fumee(ctx, T, h, dk){ if (h <= 0) return; var n = 11, i, u, r; for (i = 0; i < n; i++){ u = (T * 0.22 + i / n) % 1; r = (4 + 9 * u) * G.kz; ctx.globalAlpha = 0.55 * (1 - u) * Math.min(1, u * 8) * Math.min(1, h / 24); D.disc(ctx, G.xc + Math.sin(u * 5 + i * 2.1) * 3.5 * u * G.kz, G.yc - 2 - u * h, r, dk ? "#8493ab" : "#76849a"); } ctx.globalAlpha = 1; }
+    function scene(ctx, W, T){ var dk = D.dk(ctx), x0 = G.x0, x1 = G.x1, xf = G.xf, xo = G.xo, m = modele(st.p, st.y), i, a, n = coupes(), e = st.p.ef, on = demo.on, t = demo.t;
+      D.card(ctx, x0, 90, G.w, YB - 90); ctx.save(); D.rr(ctx, x0, 90, G.w, YB - 90, 12); ctx.clip();
+      D.raw(ctx, function(){
+        ctx.fillStyle = D.lin(ctx, 0, 90, 0, GY + 6, dk ? [[0, "#13233f"], [1, "#27426a"]] : [[0, "#d3e6f7"], [1, "#f6fbff"]]); ctx.fillRect(x0, 90, G.w, GY - 80);
+        ctx.fillStyle = dk ? "#22405a" : "#d3e5df"; ctx.beginPath(); ctx.moveTo(x0, GY + 6); ctx.lineTo(x0, 262); ctx.bezierCurveTo(x0 + G.w * 0.15, 236, x0 + G.w * 0.25, 278, x0 + G.w * 0.42, 262); ctx.bezierCurveTo(x0 + G.w * 0.52, 250, x0 + G.w * 0.6, 288, xo + 10, 300); ctx.lineTo(xo + 10, GY + 6); ctx.closePath(); ctx.fill();
+        fumee(ctx, T, hauteur(e), dk);
+        for (i = 5; i >= 0; i--){ a = G.arb[i]; if (a.bk){ if (i >= n) arbre(ctx, a, T, dk, st.survol && st.survol.k === "arbre" && st.survol.i === i); else souche(ctx, a, T, st.survol && st.survol.k === "souche" && st.survol.i === i); } }
+        /* sous-sol : roches */
+        ctx.fillStyle = D.lin(ctx, 0, GY, 0, YB, dk ? [[0, "#4b4a4c"], [1, "#2f3440"]] : [[0, "#d8c9b1"], [1, "#b3a18a"]]); ctx.fillRect(x0, GY + 2, G.w, YB - GY);
+        ctx.strokeStyle = dk ? "rgba(255,255,255,.08)" : "rgba(90,65,40,.16)"; ctx.lineWidth = 1.4; [344, 358].forEach(function(y){ ctx.beginPath(); for (i = x0; i <= x1; i += 8) ctx.lineTo(i, y + Math.sin(i * 0.03) * 3); ctx.stroke(); });
+        /* couche de charbon */
+        ctx.beginPath(); for (i = x0; i <= xo + 4; i += 6) ctx.lineTo(i, 362 + Math.sin(i * 0.03) * 3); ctx.quadraticCurveTo(xo + 18, 384, xo - 8, 404); for (i = xo - 10; i >= x0; i -= 6) ctx.lineTo(i, 405 + Math.sin(i * 0.03) * 3); ctx.lineTo(x0, 404); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, 360, 0, 406, dk ? [[0, "#0f141d"], [1, "#05080d"]] : [[0, "#39404d"], [1, "#1b2029"]]); ctx.fill();
+        var pris = Math.round(st.p.ef * st.y / Q), L = G.ch.length; G.ch.forEach(function(q, j){ var rg = (j * 37) % L; if (rg < pris) { ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(q[0], q[1], 2.8, 0, 6.2832); ctx.stroke(); } else atome(ctx, q[0], q[1], 2.9, {al: 0.92}); });
+        /* sol */
+        ctx.beginPath(); ctx.moveTo(x0, GY + 2); ctx.lineTo(xo - 6, GY + 2); ctx.quadraticCurveTo(xo + 10, GY + 6, xo + 16, GY + 22); for (i = xo + 6; i >= x0; i -= 8) ctx.lineTo(i, GY + 31 + Math.sin(i * 0.05) * 2.5); ctx.lineTo(x0, GY + 30); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, GY, 0, GY + 32, dk ? [[0, "#4a3524"], [1, "#6a4e36"]] : [[0, "#6f4e33"], [1, "#a27a54"]]); ctx.fill();
+        ctx.strokeStyle = dk ? "#8a6a4c" : "#5b3f28"; ctx.lineWidth = 1.3; G.arb.forEach(function(a, i){ if (a.bk) return; [-1, 0, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(a.x + s * 2, GY + 3); ctx.quadraticCurveTo(a.x + s * 5, GY + 9, a.x + s * 13, GY + 13 + (s ? 0 : 6)); ctx.stroke(); }); });
+        for (i = 0; i < 9; i++) if (i !== 5) atome(ctx, x0 + 16 + (xf - x0 - 26) * i / 8, GY + (i % 2 ? 10 : 24), 2.4, {});
+        ctx.fillStyle = D.lin(ctx, 0, GY - 2, 0, GY + 6, dk ? [[0, "#3f8f61"], [1, "#27603f"]] : [[0, "#7cc48c"], [1, "#4b9a62"]]); D.rr(ctx, x0 - 6, GY - 1, xo - x0 + 4, 6, 3); ctx.fill();
+        /* puits de mine et cage */
+        var xs = G.xs; ctx.fillStyle = dk ? "#0c1322" : "#2a303b"; ctx.fillRect(xs - 6, GY, 12, 72); ctx.fillStyle = dk ? "#1a2740" : "#454d5b"; ctx.fillRect(xs - 6, GY, 2, 72); var yc = e > 0 ? 334 + Math.sin(T * 1.1) * 26 : 360; ctx.strokeStyle = "#aab6c8"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xs, GY - 40); ctx.lineTo(xs, yc - 5); ctx.stroke(); D.rr(ctx, xs - 4.6, yc - 5, 9.2, 10, 2); ctx.fillStyle = "#e0a63a"; ctx.fill();
+        centrale(ctx, T, e, dk);
+        for (i = 5; i >= 0; i--){ a = G.arb[i]; if (!a.bk){ if (i >= n) arbre(ctx, a, T, dk, st.survol && st.survol.k === "arbre" && st.survol.i === i); else souche(ctx, a, T, st.survol && st.survol.k === "souche" && st.survol.i === i); } }
+        for (i = 0; i < Math.round(st.p.rf / 0.5); i++) jeune(ctx, G.jeu[i][0], G.jeu[i][1], 18 + 16 * Math.sqrt(st.y / ANS), dk);
+        /* océan */
+        var yo = 304; ctx.beginPath(); ctx.moveTo(xo - 2, yo); for (i = xo - 2; i <= x1 + 4; i += 4) ctx.lineTo(i, yo + Math.sin(i * 0.09 + T * 1.6) * 1.5); ctx.lineTo(x1 + 4, 398); ctx.quadraticCurveTo(xo + 74, 400, xo + 44, 372); ctx.quadraticCurveTo(xo + 24, 342, xo - 2, yo); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, yo, 0, 398, dk ? [[0, "#2f7fb5"], [1, "#0f3a63"]] : [[0, "#6fbbe4"], [0.4, "#3d93cb"], [1, "#1d5f98"]]); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.6; ctx.beginPath(); for (i = xo; i <= x1 + 4; i += 4) ctx.lineTo(i, yo + 1 + Math.sin(i * 0.09 + T * 1.6) * 1.5); ctx.stroke();
+        for (i = 0; i < 13; i++){ var ax = xo + 44 + (x1 - xo - 56) * ((i * 0.381) % 1), ay = 318 + (i * 29 % 66); if (ay > 352 && ax < xo + 62) ay -= 30; if (ay > 374 && ay < 396) ay = 330; atome(ctx, ax + Math.sin(T * 0.5 + i) * 3, ay + Math.cos(T * 0.6 + i * 1.3) * 2, 2.4, {}); }
+        for (i = 0; i < 2; i++){ var sp = 7 + i * 3, ln = x1 - xo - 74, ph = (T * sp + i * 60) % (2 * ln), fx = xo + 60 + (ph < ln ? ph : 2 * ln - ph), dir = ph < ln ? 1 : -1, fy = 346 + i * 17 + Math.sin(T + i) * 2; ctx.save(); ctx.translate(fx, fy); ctx.scale(dir, 1); ctx.fillStyle = "rgba(220,240,255,.8)"; ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 2.7, 0, 0, 6.2832); ctx.moveTo(-5.5, 0); ctx.lineTo(-10, -3); ctx.lineTo(-10, 3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+        /* l'air */
+        st.fin.forEach(function(a){ var q = G.sl[a.s]; atome(ctx, q[0], q[1], G.rc, {m: 1, a: q[2], al: a.al, f: a.f}); });
+        st.air.forEach(function(a){ if (a.dehors || hl && hl.k === 1 && a.s === hl.cache || hl && hl.k === 2 && hl.sl === a.s && !hl.off) return; var q = G.sl[a.s]; atome(ctx, q[0] + Math.sin(T * 0.7 + q[2] * 3) * 1.8, q[1] + Math.cos(T * 0.6 + q[2] * 5) * 1.8, G.rc, {m: 1, a: q[2] + Math.sin(T * 0.4 + q[2]) * 0.5, al: a.al, f: a.f}); });
+        st.vol.forEach(function(v){ var q = place(v.P, D.ease(v.u)), al = v.a ? 1 : 1 - D.u(v.u, 0.9, 1); atome(ctx, q[0], q[1], G.rc, {m: q[2], a: v.u * 3, al: al, f: v.f}); });
+        if (hl){ var q = hl.P ? place(hl.P, hl.u) : null; if (!q && hl.sl != null && !hl.off){ q = [G.sl[hl.sl][0], G.sl[hl.sl][1], 1]; } if (q) atome(ctx, q[0], q[1], G.rc * 1.35, {m: q[2], a: 0.4, hl: 1, f: hl.k === 2}); }
+      });
+      /* ---- textes ---- */
+      var bl = {s: 13.5, w: 800, c: "#ffffff", halo: "rgba(40,26,14,.55)", hw: 3};
+      D.raw(ctx, function(){ D.T(ctx, "sol", x0 + 14 + (xf - x0) * 0.62, GY + 17, bl); D.fit(ctx, ["charbon, pétrole, gaz", "charbon, pétrole"], x0 + (xf - x0) * 0.5, 350, xf - x0 - 16, {s: 13.5, w: 800, c: dk ? "#f0e4d2" : "#4a3218"}); D.T(ctx, "océan", (xo + 40 + x1) / 2 + 8, 384, {s: 13.5, w: 800, c: "#ffffff", halo: "rgba(10,45,80,.5)", hw: 3}); });
+      D.seg(ctx, [["Air : ", D.INK], [f0(m.C) + " ppm", m.C > CD + 0.5 ? D.RED : m.C < CD - 0.5 ? D.GREEN : D.INK]], x0 + 13, 109, G.mob ? 16 : 17, "left"); D.T(ctx, 2025 + Math.round(st.y), x1 - 13, 109, {s: G.mob ? 18 : 20, w: 800, a: "right"});
+      D.raw(ctx, function(){ atome(ctx, x0 + 24, 132, G.rc, {m: 1, a: 0}); }); D.T(ctx, "= 20 GtC", x0 + 24 + G.rc * 2.6 + 5, 132.5, {s: 12.4, w: 700, c: D.MUT, a: "left"});
+      var g1 = on && t >= 1.3 && t < 5 ? (hl && hl.u > 0.42 ? 2 : 1) : 0, sz = G.mob ? 12.4 : 13; D.T(ctx, "↓ photosynthèse", x0 + 12, 204, {s: sz, w: 800, c: D.GREEN, a: "left", halo: true, hw: g1 === 1 ? 6 : 3}); D.T(ctx, G.mob ? "↑ respiration, décompos." : "↑ respiration, décomposition", x0 + 12, 221, {s: sz, w: 800, c: D.OTX, a: "left", halo: true, hw: g1 === 2 ? 6 : 3});
+      D.T(ctx, G.mob ? "↓↑ échanges" : "↓↑ échanges air-océan", x1 - 12, 290, {s: sz, w: 800, c: D.BLUE, a: "right", halo: true, hw: 3});
+      /* poignée : la hauteur de la fumée règle la combustion */
+      G.yh = G.yc - 8 - hauteur(e); if (!(on && t < 5)){ if (!on) D.appel(ctx, G.xc, G.yh, 8, D.RED, T); D.dot(ctx, G.xc, G.yh, D.RED, 6.5); var tg = f1(on ? Math.round(e * 2) / 2 : e) + " GtC/an"; D.tag(ctx, D.pick(ctx, ["combustion : " + tg, tg], 13, 800, x1 - G.xc - 44), G.xc + 13, G.yh, {s: 13, c: D.RED, a: "left"}); }
+      ctx.restore(); D.raw(ctx, function(){ ctx.strokeStyle = dk ? D.N.edge : "rgba(15,27,45,.12)"; ctx.lineWidth = 1; D.rr(ctx, x0 + 0.5, 90.5, G.w - 1, YB - 91, 12); ctx.stroke(); }); }
+    function graphe(ctx, W){ var dk = D.dk(ctx), y0 = YB + 8, on = demo.on, t = demo.t, m = modele(st.p, st.y), i, bi = bilan(m, st.p), rep = bi.rep, dif = bi.dif; D.card(ctx, 10, y0, W - 20, H - 10 - y0);
+      var deb = on && t < 8.6, L = 24, R = W - 24, ec = (R - L) / 19.5;
+      if (deb) D.fit(ctx, ["et chaque année, combien de carbone reste dans l'air ?", "combien en reste-t-il dans l'air ?"], L, y0 + 18, R - L, {s: 14, w: 800, a: "left", c: D.MUT});
+      else { ctx.save(); ctx.globalAlpha = st.vu; var s = 15, P = [["émis " + f1(m.emis), D.RED], [" − repris " + f1(rep), D.GREEN], [" = " + (dif < -0.04 ? "− " : dif > 0.04 ? "+ " : "") + f1(Math.abs(dif)), D.OTX], [" GtC/an", D.INK]]; if (D.segW(ctx, P, s) > R - L) s = 13.4; D.seg(ctx, P, L, y0 + 18, s, "left");
+        D.raw(ctx, function(){ var a = m.emis * ec * st.vu, b = rep * ec * st.vu, yb = y0 + 31, h = 11, gr = D.nt(ctx, D.GREEN), rg = D.nt(ctx, D.ORANGE); D.rr(ctx, L, yb, R - L, h, 5); ctx.fillStyle = dk ? "rgba(140,165,210,.14)" : "rgba(19,35,58,.06)"; ctx.fill(); if (Math.max(a, b) > 1){ ctx.save(); D.rr(ctx, L, yb, Math.max(a, b), h, 5); ctx.clip(); ctx.fillStyle = gr; ctx.fillRect(L, yb, Math.min(a, b), h); ctx.fillStyle = rg; if (a > b) ctx.fillRect(L + b, yb, a - b, h); else if (b > a){ ctx.fillStyle = D.rgba(gr, 0.45); ctx.fillRect(L + a, yb, b - a, h); } ctx.restore(); } }); ctx.restore(); }
+      /* graphe */
+      var REF = {ef: 10, df: 1, rf: 0}, dem2 = on && t >= 20.5, mx = Math.max(560, modele(st.p, ANS).C + 15), stp = mx > 600 ? 100 : 50, yt = [[280, "280"]], q, bas = modele(st.p, ANS).C < 385; for (q = 300; q <= mx; q += stp) yt.push([q, q % 100 || q === 300 ? null : String(q)]);
+      var a = D.plot(ctx, {L: 54, R: W - 30, T: y0 + 64, B: H - 34, x0: 2025, x1: 2125, y0: 262, y1: mx, xt: [[2025, "2025"], [2050, "2050"], [2075, "2075"], [2100, "2100"], [2125, "2125"]], yt: yt}); G.gr = a; D.T(ctx, CO2 + " (ppm)", 16, y0 + 53, {s: 12.4, w: 700, c: D.MUT, a: "left"});
+      D.line(ctx, [[a.L, a.Y(280)], [a.R, a.Y(280)]], D.MUT, 1.3, [5, 4]); if (!bas || deb) D.fit(ctx, ["avant l'ère industrielle : 280 ppm"], a.L + 8, a.Y(280) - 9, a.R - a.L, {s: 12.4, w: 700, c: D.MUT, a: "left", halo: true});
+      function courbe(p, y1){ var P = []; for (var y = 0; y < y1; y += 2) P.push([a.X(2025 + y), a.Y(modele(p, y).C)]); P.push([a.X(2025 + y1), a.Y(modele(p, y1).C)]); return P; }
+      var dif2 = Math.abs(st.p.ef + st.p.df - st.p.rf - 11) > 0.01; if (dem2 || !on && dif2){ D.line(ctx, courbe(REF, ANS), "#98a5b6", 2, [3, 4]); var yr = a.Y(modele(REF, 78).C); D.T(ctx, "rythme de 2025", a.X(2060), a.Y(modele(REF, 35).C) - (modele(st.p, 35).C > modele(REF, 35).C ? -14 : 13), {s: 12.4, w: 700, c: D.MUT, halo: true}); }
+      if (!deb){ var col = m.C > CD + 0.5 || m.net > m.puits + 0.4 ? D.RED : D.GREEN; if (!on) D.line(ctx, courbe(st.p, ANS), D.rgba(col, 0.3), 2.4); D.line(ctx, courbe(st.p, st.y), col, 3.4); }
+      G.pt = [a.X(2025 + st.y), a.Y(m.C)]; if (!on && !st.run) D.appel(ctx, G.pt[0], G.pt[1], 9, D.INK, st.T); D.dot(ctx, G.pt[0], G.pt[1], deb ? D.INK : col, 6.5);
+      var tx = f0(m.C), wt = D.tw(ctx, tx, 14, 800) / 2; D.T(ctx, tx, D.clamp(G.pt[0], a.L + wt + 4, a.R - wt + 8), G.pt[1] + (m.C < 345 || m.C > modele(REF, st.y).C + 0.5 || !(dem2 || !on && dif2) ? -17 : 17), {s: 14, w: 800, c: deb ? D.INK : col, halo: true}); }
+    function render(){ var ctx = c.ctx, W = V.begin(); geo(W); var m = modele(st.p, st.y), on = demo.on, t = demo.t, dC = m.C - CD, an = 2025 + Math.round(st.y);
+      scene(ctx, W, st.T); graphe(ctx, W);
+      var h; if (on){ h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); } else { var ex = Math.round(dC); D.head(ctx, W, [["En " + an + " : ", D.INK], [f0(m.C) + " ppm", dC > 0.5 ? D.RED : dC < -0.5 ? D.GREEN : D.INK]], m.lim ? ["retour au niveau d'avant l'ère industrielle (limite du modèle)", "limite du modèle : 280 ppm"] : st.y < 0.5 ? ["tire la fumée, clique un arbre, glisse le point du graphe", "tire la fumée, clique un arbre"] : ex === 0 ? ["le " + CO2 + " de l'air est resté stable depuis 2025", "stable depuis 2025"] : [(ex > 0 ? "+ " : "− ") + Math.abs(ex) + " ppm depuis 2025 dans l'air", (ex > 0 ? "+ " : "− ") + Math.abs(ex) + " ppm depuis 2025"]); }
+      V.end();
+      var deb = on && t < 8.6, bi = bilan(m, st.p), rep = bi.rep, dif = bi.dif; ro.set(0, f0(m.C) + " ppm"); ro.set(1, deb ? "?" : f1(rep) + " GtC/an"); ro.set(2, deb ? "?" : (dif > 0.04 ? "+ " : dif < -0.04 ? "− " : "") + f1(Math.abs(dif)) + " GtC/an"); ro.set(3, on && t < 17.2 || on && t >= 20.5 && t < 25.6 ? "?" : f0(m.eq) + " ppm");
+      var base = " Dessin : dans l'air, une molécule = 20 GtC (milliards de tonnes de carbone), cerclée d'orange si son carbone vient de la combustion. Ailleurs, les atomes ne sont pas à l'échelle, et les échanges naturels (équilibrés) sont en réalité bien plus grands.";
+      if (deb) nt("Boule noire : un atome de carbone ; avec deux boules rouges (oxygène), c'est une molécule de " + CO2 + "." + base);
+      else if (on && t >= 11.4 && t < 20.5) nt("Plus il y a de " + CO2 + " dans l'air, plus les puits en reprennent : l'écart se réduit, mais l'air continue de se remplir. L'équilibre ne viendrait qu'à 560 ppm environ, bien après 2125." + base, "warn");
+      else if (on && t < 20.5) nt("En 2025 : 10 (combustion) + 1 (déforestation) = 11 GtC émis ; les puits en reprennent 5,7 ; il en reste 5,3, soit 5,3 / 2,12 ≈ 2,5 ppm de plus par an." + base);
+      else if (on) nt("Avec 4,5 + 1 = 5,5 GtC par an, les émissions tombent au niveau de ce que les puits reprennent (5,7 GtC en 2025)." + base, "ok");
+      else if (m.lim) nt("Les puits et le reboisement ont repris plus que les émissions : le modèle s'arrête à 280 ppm, le niveau d'avant l'ère industrielle." + base, "ok");
+      else if (dif > 0.35) nt("En " + an + ", l'air gagne " + f1(dif) + " GtC par an, soit " + f1(dif / PPM) + " ppm. Pour stopper la hausse, il faudrait que les émissions tombent au niveau de ce que les puits reprennent." + base, "warn");
+      else if (dif < -0.35) nt("En " + an + ", on reprend plus de carbone qu'on n'en émet : le " + CO2 + " de l'air diminue." + base, "ok");
+      else nt("En " + an + ", émissions et puits s'équilibrent à peu près : le " + CO2 + " de l'air est presque stable." + base, "ok"); }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(), q; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if (st.run){ q = Math.min(ANS, st.y + dt * 14); avance(q); sA.set(2025 + Math.round(q)); if (q >= ANS) st.run = false; }
+      else if (!st.vol.some(function(v){ return !v.ech; })) range();
+      st.air.forEach(function(a){ if (a.al < 1) a.al = Math.min(1, a.al + dt * 2.2); }); st.fin = st.fin.filter(function(a){ a.al -= dt * 2.2; return a.al > 0; });
+      st.vol = st.vol.filter(function(v){ v.u += dt / v.d; if (v.u < 1) return true; if (v.a) v.a.dehors = false; return false; });
+      /* les échanges naturels, toujours par paires */
+      if (G.sl && !(demo.on && demo.t < 5)){ st.nat -= dt; if (st.nat < 0){ st.nat = 1.5; echange(0); } st.nat2 -= dt; if (st.nat2 < 0){ st.nat2 = 1.9; echange(1); } } else if (G.sl){ st.nat2 -= dt; if (st.nat2 < 0){ st.nat2 = 1.9; echange(1); } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b3-c09-cycle-carbone> */
 
 /* ===== 2 · Lynx et lièvre ===== */
 SFA.sim({

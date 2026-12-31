@@ -430,3 +430,10 @@ Le plus récent est en haut de chaque section.
   (physique 6, chimie 45 + 17 anciennes pages, maths 26, statistique 11, biologie 9). Restent, sur les 1 254 de l'audit : 108 « à refaire » au lycée
   (biologie 45, maths 34, chimie 29) et 703 « à améliorer » (université 258, lycée 445). Au niveau : 443 (213 correctes + 230 refaites).
 - **Consigne d'Enzo (29/12, 15 h 22) : s'arrêter ici.** Ne rien enchaîner sans nouvelle demande.
+
+## Vague 8 (31/12/2026, soir) : lycée, simulations « à refaire »
+
+Demande d'Enzo : maximum d'agents ce soir. Contrôle allégé (essais automatiques et planches regardées par le chef, sans les deux commentateurs) :
+une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteur-scientifique-sfa` reste à faire sur ces pages.
+
+- En ligne à 23 h 10 : `b3-c04-glycemie`, `b3-c08-van-helmont`, `b3-c09-cycle-carbone`, `b4-c01-comparer`, `b6-c10-azote`, `c4-c03-hydrate`.

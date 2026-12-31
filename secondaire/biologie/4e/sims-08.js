@@ -348,7 +348,7 @@ SFA.sim({
       G.fk = null; if (!on && fait && n < NX && !st.F){ var xf = gx.X(n, 0), yf = mt - 1; G.fk = [xf, yf]; D.appel(ctx, xf, yf, 9, D.ORANGE, st.T); D.dot(ctx, xf, yf, D.ORANGE, 7); D.arrow(ctx, xf + gx.A + 9, yf + 2, xf + gx.A + 9, yf + 26, D.OTX, 2.4, 9); if (n < 2) D.T(ctx, "tire pour copier", xf + gx.A + 18, yf + 12 - (n === 1 ? 4 : 0), {s: 13, w: 800, c: D.OTX, a: "left"}); }
       V.end();
       /* ---- cases et note ---- */
-      var nb = function(L){ return L.length === 1 ? "1 (" + (L[0][0] === 1 ? "lourde" : L[0][0] === 0.5 ? "au milieu" : "entre les deux") + ")" : "2 (" + L.map(function(z){ return Math.round(100 * z[1]) + " %"; }).join(" + ") + ")"; }, vm = m === "s" || !on || t >= (m === "c" ? 22.1 : 25.7);
+      var nb = function(L){ return L.length === 1 ? "1 (" + (L[0][0] === 1 ? "lourde" : L[0][0] === 0.5 ? "au milieu" : "entre les deux") + ")" : "2 (" + L.map(function(z){ return D.nz(100 * z[1], 1) + " %"; }).join(" + ") + ")"; }, vm = m === "s" || !on || t >= (m === "c" ? 22.1 : 25.7);
       ro.set(0, st.u >= 1 ? nm : "?"); ro.set(1, fait ? nb(ob) : "?"); ro.set(2, fait && vm ? nb(pr) : "?"); ro.set(3, fait && vm ? (ok ? "compatible" : "écarté") : "?");
       var ap = " Expérience de 1958 avec la bactérie <i>Escherichia coli</i> ; l'écart entre les bandes est agrandi (densités réelles : ≈ 1,724 et 1,710 g/cm<sup>3</sup>).", tx2;
       if (!fait || !vm) tx2 = "L'azote entre dans les bases de l'ADN. L'azote ^15^N est un peu plus lourd que l'azote ^14^N : à la centrifugeuse, l'ADN s'arrête au niveau qui correspond à sa densité.";

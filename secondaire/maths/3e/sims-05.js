@@ -203,7 +203,7 @@ SFA.sim({
   titre: "f(x) > g(x) : quand un réservoir dépasse l'autre",
   resume: "Un réservoir se remplit, l'autre se vide : la solution de f(x) > g(x) est la partie de l'axe où la droite de f passe au-dessus.",
   but: "Le niveau d'eau de chaque réservoir trace une droite. Attrape les bouts d'une droite (ronds blancs) pour changer le niveau de départ ou d'arrivée, et glisse l'étiquette x pour choisir l'instant. Lis la solution, en vert, sur l'axe des x.",
-  aRetenir: "Résoudre f(x) > g(x), c'est trouver tous les x où la droite de f est strictement au-dessus de celle de g. Le point d'intersection donne la frontière. L'ordonnée à l'origine est le niveau de départ, la pente est le débit.",
+  aRetenir: "Résoudre f(x) > g(x), c'est trouver tous les x où la droite de f est strictement au-dessus de celle de g. Le point d'intersection donne la frontière. L'ordonnée à l'origine est le niveau de départ ; la pente dit de combien de cm le niveau monte ou descend chaque minute.",
   piege: "La solution se lit sur l'axe des x (ici le temps), pas sur l'axe des y : si les droites se croisent au point (5 ; 30), la frontière est 5, pas 30.",
   build: function(k, S){
     var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {};
@@ -321,8 +321,8 @@ SFA.sim({
       /* ---- cases et note : jamais la réponse avant le titre ---- */
       var qf = on && st.fr < 1, qs = on && st.sol < 1; ro.set(0, nf + " cm"); ro.set(1, ng + " cm"); ro.set(2, qf ? "?" : !e.m ? (st.f0 === st.g0 ? "droites confondues" : "aucun : parallèles") : !e.dans ? "hors des 10 min" : "x " + (e.dec ? "= " + e.t : "≈ " + e.ap)); ro.set(3, qs ? "?" : e.itv);
       var ex = " Valeurs d'exemple.";
-      if (on) nt(st.cal === 3 && t < 22.6 ? "On enlève −2x et 10 des deux côtés, puis on divise par 6, positif : le sens ne change pas." + ex : "Les réservoirs et le graphe ont la même échelle : suis les pointillés, du niveau de l'eau à la droite. Le débit (en cm par minute) est la pente." + ex);
-      else if (!e.m) nt("Même débit, donc même pente : les droites sont " + (st.f0 === st.g0 ? "confondues, aucun niveau ne dépasse l'autre." : "parallèles et ne se croisent pas. L'inéquation est " + (e.k === "tout" ? "vraie" : "fausse") + " à tout instant.") + ex, "warn");
+      if (on) nt(st.cal === 3 && t < 22.6 ? "On enlève −2x et 10 des deux côtés, puis on divise par 6, positif : le sens ne change pas." + ex : "Les réservoirs et le graphe ont la même échelle : suis les pointillés, du niveau de l'eau à la droite. La pente dit de combien de cm le niveau change chaque minute." + ex);
+      else if (!e.m) nt("Les deux niveaux varient au même rythme, donc même pente : les droites sont " + (st.f0 === st.g0 ? "confondues, aucun niveau ne dépasse l'autre." : "parallèles et ne se croisent pas. L'inéquation est " + (e.k === "tout" ? "vraie" : "fausse") + " à tout instant.") + ex, "warn");
       else if (!e.dans) nt("Les droites se croiseraient à x " + (e.dec ? "= " + e.t : "≈ " + e.ap) + ", hors des 10 minutes observées. De 0 à 10 min, l'inéquation est toujours " + (e.k === "tout" ? "vraie." : "fausse.") + ex, "warn");
       else nt("Croisement : x " + (e.dec ? "= " + e.t : "= " + e.t + " ≈ " + e.ap) + " min, à la hauteur " + (Math.abs(e.haut - +e.haut.toFixed(2)) < 1e-9 ? "" : "≈ ") + D.nz(e.haut, 2) + " cm. La frontière est la valeur de x ; elle est exclue, car l'inégalité est stricte." + (e.k === "part" ? " Ici x va de 0 à 10 min, d'où " + e.itv.replace("<", "&lt;") + "." : " De 0 à 10 min, aucun instant ne convient.") + ex, "ok");
     }

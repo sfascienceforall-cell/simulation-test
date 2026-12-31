@@ -537,7 +537,7 @@ SFA.sim({
       G.iy = function(y){ return (yg - y) / pm; }; G.pt = function(q){ return [cx + q[0] * A, Y(q[1])]; };
       var NI = st.m.map(function(m){ return niche(m, st.s); }), cAB = commun(NI[0], NI[2]), cAN = commun(NI[0], NI[1]), cNB = commun(NI[1], NI[2]), vis = [1, st.tr, 1], tri = st.tr > 0.5, mx = tri ? Math.max(cAB, cAN, cNB) : cAB, qui = !tri || mx === cAB ? ["Charbonnière", "bleue"] : mx === cAN ? ["Charbonnière", "nonnette"] : ["Nonnette", "bleue"], niv = pc(mx) > 50 ? 2 : pc(mx) >= 25 ? 1 : 0;
       /* ---- bandeau ---- */
-      if (inter){ var E = INT[st.sel]; D.head(ctx, W, [[E.a.charAt(0).toUpperCase() + E.a.slice(1) + " et " + E.b, D.INK]], [E.n + " : " + E.s[0] + " pour " + E.la + ", " + E.s[1] + " pour " + E.lb, E.n + " : " + E.s[0] + " / " + E.s[1]], null, 1, D.BLUE); }
+      if (inter){ var E = INT[st.sel]; D.head(ctx, W, [[E.a.charAt(0).toUpperCase() + E.a.slice(1) + " et " + E.b, D.INK]], [E.n + " : " + (E.s[0] === E.s[1] ? E.s[0] + " pour les deux" : E.s[0] + " pour " + E.la + ", " + E.s[1] + " pour " + E.lb), E.n + " : " + E.s[0] + " / " + E.s[1]], null, 1, D.BLUE); }
       else if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
       else D.head(ctx, W, tri ? [[qui[0] + " et " + qui[1] + " : ", D.INK], [pc(mx) + " %", [D.GREEN, D.OTX, D.RED][niv]]] : [["Chevauchement : ", D.INK], [pc(mx) + " %", [D.GREEN, D.OTX, D.RED][niv]]], [["compétition faible : elles peuvent coexister", "faible : elles peuvent coexister"], ["compétition modérée : une partie des proies est disputée", "compétition modérée"], ["forte compétition : l'une des deux risque l'exclusion", "l'une des deux risque l'exclusion"]][niv], null, 1);
       /* ---- décor : ciel, sol, échelle ---- */

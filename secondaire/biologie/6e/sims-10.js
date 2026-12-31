@@ -223,7 +223,7 @@ function rnd(i){ var s = Math.sin(i * 77.3 + 2.1) * 35178.2371; return s - Math.
 /* trois chiffres significatifs au plus, sans zéro inutile */
 function nb(v){ return v >= 100 ? D.fx(v, 0) : v >= 10 ? D.nz(v, 1) : v >= 1 ? D.nz(v, 2) : v >= 0.1 ? D.nz(v, 3) : D.nz(v, 4); }
 function sig(v){ return D.nz(v, Math.max(0, 2 - Math.floor(Math.log10(v) + 1e-9))); }   /* trois chiffres significatifs */
-function nc(v){ return v >= 100 ? D.fx(v, 0) : v >= 10 ? D.nz(v, 1) : v >= 1 ? D.nz(v, 2) : D.nz(v, 4); }
+function nc(v){ return v >= 100 ? D.fx(v, 0) : v >= 10 ? D.nz(v, 1) : v >= 1 ? D.nz(v, 2) : v >= 0.1 ? D.nz(v, 3) : D.nz(v, 4); }
 /* ---------- les organismes : pieds en (0, 0), tournés vers la gauche (vers ce qu'ils mangent) ---------- */
 var PA = {}; function P(d){ return PA[d] || (PA[d] = new Path2D(d)); }
 function rempli(ctx, d, f, bord){ ctx.fillStyle = f; ctx.fill(P(d)); if (bord){ ctx.strokeStyle = bord; ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.stroke(P(d)); } }
@@ -624,7 +624,7 @@ SFA.sim({
       D.T(ctx, "°C en plus", (xt - 20 + W - 18) / 2, y0 + 24, {s: 12.4, w: 800, c: D.MUT}); var yv = thermo(ctx, xt - 4, y0 + 52, y0 + 226, D.clamp(st.d, 0, 5), dk)(D.clamp(st.d, 0, 5));
       D.tag(ctx, String(Math.round(a)), xR - 6, y0 + 22, {s: 17, a: "right", c: D.INK}); var tc = (on && t < 6.4 ? "425 ppm de CO₂" : D.fx(P, 0) + " ppm de CO₂"); D.tag(ctx, tc, xR - 6 - D.tagW(ctx, String(Math.round(a)), 17) - 6, y0 + 22, {s: 14, a: "right", c: D.INK});
       D.raw(ctx, function(){ D.rr(ctx, 16, y1 - 40, W - 32, 34, 8); ctx.fillStyle = dk ? "rgba(15,26,45,.8)" : "rgba(255,255,255,.86)"; ctx.fill(); });
-      D.seg(ctx, mob ? [["lumière du Soleil", "#b07400"], ["  ·  ", D.MUT], ["infrarouge", D.RED]] : [["lumière du Soleil", "#b07400"], ["  ·  ", D.MUT], ["infrarouge émis par le sol", D.RED]], 24, y1 - 31, 13, "left");
+      D.seg(ctx, mob ? [["lumière du Soleil", "#b07400"], ["  ·  ", D.MUT], ["infrarouge", D.RED]] : [["lumière du Soleil", "#b07400"], ["  ·  ", D.MUT], ["infrarouge (émis par le sol, renvoyé par le CO₂)", D.RED]], 24, y1 - 31, 13, "left");
       D.fit(ctx, ["une molécule dessinée = 20 ppm de CO₂ ; halo orange : ajoutée depuis 2025", "1 molécule = 20 ppm ; halo orange : ajoutée depuis 2025", "1 molécule = 20 ppm ; en orange : ajoutée"], 24, y1 - 15, W - 48, {s: 12.4, w: 700, a: "left", c: D.INK});
       /* ---- graphique ---- */
       var yc = 410, hc = 200, fin = Math.max(3, Math.ceil(dT(s, A1, f, se1) + 0.15)), pas = 1, yt = [], gx = D.lerp(A0, A1, 0); for (i = 0; i <= fin; i += pas) yt.push([i, i ? "+ " + i : "0"]); D.card(ctx, 10, yc, W - 20, hc);

@@ -481,7 +481,7 @@ SFA.sim({
         ctx.strokeStyle = dk ? "rgba(255,255,255,.08)" : "rgba(90,65,40,.16)"; ctx.lineWidth = 1.4; [344, 358].forEach(function(y){ ctx.beginPath(); for (i = x0; i <= x1; i += 8) ctx.lineTo(i, y + Math.sin(i * 0.03) * 3); ctx.stroke(); });
         /* couche de charbon */
         ctx.beginPath(); for (i = x0; i <= xo + 4; i += 6) ctx.lineTo(i, 362 + Math.sin(i * 0.03) * 3); ctx.quadraticCurveTo(xo + 18, 384, xo - 8, 404); for (i = xo - 10; i >= x0; i -= 6) ctx.lineTo(i, 405 + Math.sin(i * 0.03) * 3); ctx.lineTo(x0, 404); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, 360, 0, 406, dk ? [[0, "#0f141d"], [1, "#05080d"]] : [[0, "#39404d"], [1, "#1b2029"]]); ctx.fill();
-        var pris = Math.round(st.p.ef * st.y / Q), L = G.ch.length; G.ch.forEach(function(q, j){ var rg = (j * 37) % L; if (rg < pris) { ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(q[0], q[1], 2.8, 0, 6.2832); ctx.stroke(); } else atome(ctx, q[0], q[1], 2.9, {al: 0.92}); });
+        var pris = Math.round(st.p.ef * st.y / Q), L = G.ch.length; G.ch.forEach(function(q, j){ var rg = (j * (L % 37 ? 37 : 41)) % L; if (rg < pris * L / 170){ ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(q[0], q[1], 2.8, 0, 6.2832); ctx.stroke(); } else atome(ctx, q[0], q[1], 2.9, {al: 0.92}); });
         /* sol */
         ctx.beginPath(); ctx.moveTo(x0, GY + 2); ctx.lineTo(xo - 6, GY + 2); ctx.quadraticCurveTo(xo + 10, GY + 6, xo + 16, GY + 22); for (i = xo + 6; i >= x0; i -= 8) ctx.lineTo(i, GY + 31 + Math.sin(i * 0.05) * 2.5); ctx.lineTo(x0, GY + 30); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, GY, 0, GY + 32, dk ? [[0, "#4a3524"], [1, "#6a4e36"]] : [[0, "#6f4e33"], [1, "#a27a54"]]); ctx.fill();
         ctx.strokeStyle = dk ? "#8a6a4c" : "#5b3f28"; ctx.lineWidth = 1.3; G.arb.forEach(function(a, i){ if (a.bk) return; [-1, 0, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(a.x + s * 2, GY + 3); ctx.quadraticCurveTo(a.x + s * 5, GY + 9, a.x + s * 13, GY + 13 + (s ? 0 : 6)); ctx.stroke(); }); });
@@ -604,10 +604,10 @@ SFA.sim({
     function titre(t){ return D.titre(t, [[0, "Lièvres et lynx : qui suit qui ?", ["une forêt vue de dessus, année après année", "une forêt vue de dessus"]],
         [1.6, [["Les lièvres se multiplient", CH]], ["des plantes à volonté et encore peu de lynx", "encore peu de lynx pour les chasser"]],
         [4.95, [["Les lynx ont de quoi manger", CL]], ["ils se multiplient à leur tour, les lièvres diminuent", "les lièvres, eux, diminuent"]],
-        [7.05, "Pic des lynx : 1,9 an après", ["les prédateurs suivent les proies, avec un retard", "les prédateurs suivent les proies"], CL],
+        [7.05, "Pic des lynx : " + f1(st.A.ret) + " an après", ["les prédateurs suivent les proies, avec un retard", "les prédateurs suivent les proies"], CL],
         [9.6, "Puis les lynx ont faim", ["il reste peu de lièvres : les lynx diminuent à leur tour", "peu de proies : ils diminuent"]],
         [11.4, "Et tout recommence", ["moins de lynx : les lièvres repartent", "moins de lynx : les lièvres repartent"]],
-        [13.6, "Un cycle dure 9,8 ans", ["d'un pic de lièvres au pic suivant", "d'un pic de lièvres au suivant"]],
+        [13.6, "Un cycle dure " + f1(st.A.per) + " ans", ["d'un pic de lièvres au pic suivant", "d'un pic de lièvres au suivant"]],
         [16, "En moyenne : 40 et 27,5", ["40 lièvres et 27,5 lynx : c'est un équilibre dynamique", "40 lièvres et 27,5 lynx"]],
         [18.2, "Des lynx 2 fois plus efficaces ?", ["efficacité de la chasse : 0,02 → 0,04", "efficacité : 0,02 → 0,04"]],
         [23.4, [["Résultat : 2 fois moins de lynx", CL]], ["en moyenne 20 lièvres et 13,75 lynx : les proies manquent", "en moyenne 20 lièvres, 13,75 lynx"]]]); }
@@ -689,7 +689,7 @@ SFA.sim({
       /* retard et durée du cycle, une fois les pics passés */
       function entre(ta, tb, txt, col, yy){ var xa = a.X(ta), xb = a.X(tb), ya = a.Y(etat2(ta, 1)), yb = a.Y(etat2(tb, col === D.INK ? 1 : 2)); D.line(ctx, [[xa, yy], [xa, ya]], CH, 1.5, [3, 3]); D.line(ctx, [[xb, yy], [xb, yb]], col === D.INK ? CH : CL, 1.5, [3, 3]); if (xb - xa > 12) D.arrow(ctx, xa, yy, xb, yy, D.INK, 2, 7); var l = D.tw(ctx, txt, 13.5, 800); if (xb - xa > l + 26) D.T(ctx, txt, (xa + xb) / 2, yy - 10, {s: 13.5, w: 800, halo: true}); else D.T(ctx, txt, xb + 7 + l < a.R ? xb + 7 : xa - 7, yy - 1, {s: 13.5, w: 800, a: xb + 7 + l < a.R ? "left" : "right", halo: true}); }
       function etat2(T, j){ var b = hv[0]; hv.forEach(function(z){ if (Math.abs(z[0] - T) < Math.abs(b[0] - T)) b = z; }); return b[j]; }
-      var R = st.res, yy = a.T - 5; if (on){ if (t >= 7.05 && t < 13.6) entre(R.ph[0], R.pl[0], "1,9 an", CL, yy); else if (t >= 13.6 && t < 18.2) entre(st.A.ph[0], st.A.ph[1], "9,8 ans", D.INK, yy); }
+      var R = st.res, yy = a.T - 5; if (on){ if (t >= 7.05 && t < 13.6) entre(R.ph[0], R.pl[0], f1(st.A.ret) + " an", CL, yy); else if (t >= 13.6 && t < 18.2) entre(st.A.ph[0], st.A.ph[1], f1(st.A.per) + " ans", D.INK, yy); }
       else { var pp = null; R.ph.forEach(function(q){ var g = R.pl.filter(function(z){ return z > q; })[0]; if (g != null && st.t0 + g <= st.T && st.t0 + q > x0) pp = [st.t0 + q, st.t0 + g]; }); if (pp) entre(pp[0], pp[1], f1(pp[1] - pp[0]) + (f1(pp[1] - pp[0]).replace(",", ".") >= 2 ? " ans" : " an"), CL, yy); }
       ctx.restore();
       if (!on || aA || aB){ var Q = on && !st.ph2 ? st.A : on ? (aB ? st.res : null) : st.res; if (Q){ var ya = a.Y(Q.hs), yb = a.Y(Q.ls); if (Math.abs(ya - yb) < 15){ var md = (ya + yb) / 2, sg = ya <= yb ? 1 : -1; ya = md - 7.5 * sg; yb = md + 7.5 * sg; } var ma = Math.max(ya, yb); if (ma > a.B - 2){ ya -= ma - a.B + 2; yb -= ma - a.B + 2; } ctx.save(); ctx.globalAlpha = on ? (st.ph2 ? aB : aA) : 1; D.fit(ctx, [f2(Q.hs)], a.R + 9, ya, 34, {s: 13.5, w: 800, c: CH, a: "left"}); D.fit(ctx, [f2(Q.ls)], a.R + 9, yb, 34, {s: 13.5, w: 800, c: CL, a: "left"}); ctx.restore(); } }

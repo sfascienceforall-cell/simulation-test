@@ -390,7 +390,7 @@ var F = {
   essence: {dh: 5470, M: 114, nC: 8, r: 0.70, b: "l", col: "#e0b04a", n: ["essence"], d: "de l'essence"},
   butane: {dh: 2877, M: 58, nC: 4, r: 0.58, b: "g", col: "#2f6fbd", n: ["butane"], d: "du butane"},
   methane: {dh: 890, M: 16, nC: 1, r: 16 / 24000, b: "g", col: "#2f8f6b", n: ["méthane"], d: "du méthane"},
-  h2: {dh: 286, M: 2, nC: 0, r: 2 / 24000, b: "g", col: "#c0503f", n: ["dihydrogène", "hydrogène"], d: "du dihydrogène"}
+  h2: {dh: 286, M: 2, nC: 0, r: 2 / 24000, b: "g", col: "#c0503f", n: ["dihydrogène", "gaz H₂"], d: "du dihydrogène"}
 };
 var ORD = ["bois", "charbon", "ethanol", "essence", "butane", "methane", "h2"], SETS = {u: ["bois", "ethanol", "butane", "h2"], f: ["charbon", "essence", "butane", "methane"], c: ["ethanol", "essence", "methane", "h2"]}, PLEIN = {g: 4, mL: 3.4, e: 6};
 SFA.sim({
@@ -403,7 +403,7 @@ SFA.sim({
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, st = {q: 0, md: "g", f: SETS.u.slice(), T: 0, au: 0, drag: 0, hv: -1};
     var seg = k.seg("À comparer", [["g", "1 g de chacun"], ["mL", "1 mL de chacun"], ["e", "50 kJ de chacun"]], "g", function(v){ stop(); st.md = v; allume(); });
-    var sel = k.select("Combustibles", [["u", "Bois, éthanol, butane, dihydrogène"], ["f", "Fossiles : charbon, essence, butane, méthane"], ["c", "Éthanol, essence, méthane, dihydrogène"], ["p", "Ton choix (clique un poste)"]], "u", function(v){ stop(); if (SETS[v]) st.f = SETS[v].slice(); allume(); });
+    var sel = k.select("Combustibles", [["u", "Bois, éthanol, butane, H₂"], ["f", "Quatre fossiles, dont le charbon"], ["c", "Éthanol, essence, méthane, H₂"], ["p", "Ton choix : clique un poste"]], "u", function(v){ stop(); if (SETS[v]) st.f = SETS[v].slice(); allume(); });
     var sq = k.slider("Part déjà brûlée", 0, 100, 1, 0, "%", function(v){ stop(); st.q = v / 100; }), sm = k.slider("Masse d'eau dans chaque bécher", 500, 1000, 50, 500, "g", function(){ stop(); }), sh = k.slider("Eau contenue dans le bois", 0, 60, 5, 0, "%", function(){ stop(); });
     k.button("Rallumer les brûleurs", function(){ stop(); allume(); }, true);
     var demo = D.demo(k, function(){ st.f = SETS.u.slice(); sel.set("u"); sm.set(500); sh.set(0); st.au = 0; drive(0); });
@@ -467,7 +467,7 @@ SFA.sim({
     function nom(d, i){ var s = d.n[i || 0] || d.n[0]; return s.charAt(0).toUpperCase() + s.slice(1); }
     function render(){
       var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, q = st.q, md = st.md, fin = q >= 0.9995, A = st.f.map(data), cw = (W - 20) / 4, j, h, hi = -1, x;
-      var par = A.slice().sort(function(a, b){ return b.dT - a.dT; }), pc = A.slice().sort(function(a, b){ return b.co2 - a.co2; }), me = sm.value + " g d'eau"; G.cw = cw;
+      var par = A.slice().sort(function(a, b){ return b.dT - a.dT; }), pc = A.slice().sort(function(a, b){ return b.co2 - a.co2; }), me = D.fx(sm.value, 0) + " g d'eau", deux = mob || A.some(function(z){ return D.tw(ctx, mg(z.m) + " · " + kj(z.E), 13.5, 800) > cw - 12; }); G.cw = cw;
       /* ---- bandeau ---- */
       if (on){ h = titre(t); hi = h[3]; }
       else if (fin && md === "e") h = [0, "CO₂ : de " + (pc[3].co2 ? D.fx(pc[3].co2, 1) : "0") + " à " + D.fx(pc[0].co2, 1) + " g", ["50 kJ partout : " + me + " gagnent " + dg(A[0].dT).slice(1), "50 kJ partout : l'eau gagne " + dg(A[0].dT).slice(1)]];
@@ -475,7 +475,7 @@ SFA.sim({
       else h = [0, md === "e" ? D.fx(EV * q, 1) + " kJ libérés partout" : D.fx(q, 2) + " " + md + " brûlé de chacun", st.au ? ["quelle eau va chauffer le plus ?"] : ["glisse la poignée jusqu'au bout"]]; if (!on && !fin && md === "e" && st.au) h[2] = ["même chaleur : et le CO₂ ?"];
       D.head(ctx, W, h[1], h[2]);
       /* ---- les quatre postes ---- */
-      var y0 = 90, y1 = 424, yb = 366, bh0 = 148, bh1 = 258; D.card(ctx, 10, y0, W - 20, y1 - y0); D.card(ctx, 10, 432, W - 20, 120);
+      var y0 = 90, y1 = 426, yb = 366, bh0 = 148, bh1 = 258; D.card(ctx, 10, y0, W - 20, y1 - y0); D.card(ctx, 10, 432, W - 20, 120);
       if (hi >= 0) D.raw(ctx, function(){ [[y0 + 4, y1 - y0 - 8], [436, 112]].forEach(function(z){ D.rr(ctx, 10 + hi * cw + 3, z[0], cw - 6, z[1], 10); ctx.fillStyle = dk ? "rgba(244,197,66,.10)" : "rgba(224,138,30,.10)"; ctx.fill(); }); });
       D.raw(ctx, function(){ D.rr(ctx, 16, yb, W - 32, 7, 3.5); ctx.fillStyle = D.lin(ctx, 0, yb, 0, yb + 7, dk ? [[0, "#4a5f80"], [1, "#2c3d58"]] : [[0, "#d5dde7"], [1, "#aebccd"]]); ctx.fill(); });
       for (j = 0; j < 4; j++){ var d = A[j], bw = Math.min(100, cw - 18), dT = d.dT * q; x = 10 + (j + 0.5) * cw;
@@ -487,8 +487,8 @@ SFA.sim({
         D.raw(ctx, function(){ D.rr(ctx, x - bw * 0.5, bh1 + 2, bw, 5, 2.5); ctx.fillStyle = metal(ctx, x - bw / 2, x + bw / 2); ctx.fill(); });
         becher(ctx, d, x, bw, q, bh0, bh1);
         /* nom (cliquable), masse brûlée, énergie libérée */
-        var sz = mob ? 12.2 : 14.5, no = D.pick(ctx, d.n, sz, 800, cw - 8), wn = Math.min(cw - 3, D.tw(ctx, no, sz, 800) + 13), yn = mob ? 376 : 378; D.raw(ctx, function(){ D.rr(ctx, x - wn / 2, yn, wn, 19, 9.5); ctx.fillStyle = dk ? "#22344f" : j === st.hv ? "#dfe9f5" : "#edf2f8"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.4)" : "rgba(26,95,168,.32)"; ctx.lineWidth = 1; ctx.stroke(); }); D.T(ctx, no, x, yn + 10, {s: sz, w: 800, c: D.BLUE});
-        if (mob){ D.T(ctx, mg(d.m * q), x, 403, {s: 12.6, w: 800}); D.T(ctx, kj(d.E * q), x, 416.5, {s: 12.6, w: 800, c: D.OTX}); } else D.fit(ctx, [mg(d.m * q) + " · " + kj(d.E * q)], x, 410, cw - 6, {s: 13.5, w: 800, c: D.INK});
+        var sz = mob ? 12.2 : 14.5, no = D.pick(ctx, d.n, sz, 800, cw - 8), wn = Math.min(cw - 3, D.tw(ctx, no, sz, 800) + 13), yn = deux ? 376 : 378; D.raw(ctx, function(){ D.rr(ctx, x - wn / 2, yn, wn, 19, 9.5); ctx.fillStyle = dk ? "#22344f" : j === st.hv ? "#dfe9f5" : "#edf2f8"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.4)" : "rgba(26,95,168,.32)"; ctx.lineWidth = 1; ctx.stroke(); }); D.T(ctx, no, x, yn + 10, {s: sz, w: 800, c: D.BLUE});
+        if (deux){ D.T(ctx, mg(d.m * q), x, 403, {s: 12.6, w: 800}); D.T(ctx, kj(d.E * q), x, 416.5, {s: 12.6, w: 800, c: D.OTX}); } else D.fit(ctx, [mg(d.m * q) + " · " + kj(d.E * q)], x, 410, cw - 6, {s: 13.5, w: 800, c: D.INK});
         cylindre(ctx, x, 528, Math.min(70, cw - 22), 56, d.co2 * q, PLEIN[md], j * 2.1);
         D.T(ctx, gr(d.co2 * q), x, 541, {s: mob ? 13.5 : 15, w: 800, c: d.co2 > 0 ? D.INK : D.GREEN}); }
       D.T(ctx, "CO₂ produit par chaque flamme", 22, 449, {s: 13.5, w: 800, a: "left"});

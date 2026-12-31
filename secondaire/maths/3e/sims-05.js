@@ -336,42 +336,129 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c05-graphe> */
+/* <v8 m3-c05-signe> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une règle élastique épinglée en 0 ; multiplier par |k| l'étire, par un négatif lui fait faire demi-tour (les deux repères changent de côté, le signe se retourne), ajouter k la fait glisser */
+var PI = Math.PI, TF = 28.4, QC = "#c26f0c";
 SFA.sim({
-  id:"m3-c05-signe", ch:"c05", tag:"Pourquoi le sens change", titre:"Multiplier par un négatif retourne l'ordre",
-  resume:"Deux nombres p < q : que devient l'ordre quand on les multiplie ou qu'on ajoute k ?",
-  but:"Place p et q, choisis ajouter ou multiplier, puis fais varier k. Regarde les flèches : quand elles se croisent, l'ordre est retourné.",
-  aRetenir:"Ajouter ou soustraire un même nombre, ou multiplier par un nombre positif, conserve le sens. Multiplier (ou diviser) par un nombre négatif inverse le sens de l'inégalité.",
-  piege:"−2x > 6 donne x < −3 (et non x > −3) : on divise par −2, donc on inverse.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.78}), P=S.draw.palette, T=S.draw.tint;
-    var p=k.slider("p",-5,5,1,-2,""), q=k.slider("q",-5,5,1,3,"");
-    var md=k.seg("Opération",[["add","Ajouter k"],["mul","Multiplier par k"]],"mul");
-    var kk=k.slider("k",-4,4,1,-2,"");
-    var ro=k.readouts(["Avant","Après"]); var nt=k.note("");
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, Pp=p.value,Q=q.value,K=kk.value,add=md.value==="add", fs=M3.sz(c,15);
-      var f=function(v){return add?v+K:v*K;};
-      var lo=Math.min(Pp,Q,f(Pp),f(Q)), hi=Math.max(Pp,Q,f(Pp),f(Q)), m=Math.max(Math.abs(lo),Math.abs(hi),5);
-      var x1=Math.ceil(m/5)*5, x0=-x1, st=x1>=10?5:1;
-      var y1=c.H*0.26, y2=c.H*0.74;
-      var X1=M3.nline(c,S,{x0:x0,x1:x1,y:y1,step:st,dec:0}), X2=M3.nline(c,S,{x0:x0,x1:x1,y:y2,step:st,dec:0});
-      var sb=Pp<Q?"<":Pp>Q?">":"=", sa=f(Pp)<f(Q)?"<":f(Pp)>f(Q)?">":"=", flip=(sb!==sa&&sb!=="="&&sa!=="=");
-      /* flèches de correspondance */
-      function ar(a,b,col){ ctx.save(); ctx.strokeStyle=T(col,0.55); ctx.lineWidth=2.2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.moveTo(a,y1+10); ctx.bezierCurveTo(a,(y1+y2)/2,b,(y1+y2)/2,b,y2-12); ctx.stroke(); ctx.restore(); S.draw.arrow(c,b,y2-24,b,y2-11,col,2.2); }
-      ar(X1(Pp),X2(f(Pp)),P.acc); ar(X1(Q),X2(f(Q)),P.red);
-      S.draw.dot(c,X1(Pp),y1,8,P.acc); S.draw.dot(c,X1(Q),y1,8,P.red); S.draw.dot(c,X2(f(Pp)),y2,8,P.acc); S.draw.dot(c,X2(f(Q)),y2,8,P.red);
-      S.draw.label(c,"p = "+S.fmt(Pp,0),X1(Pp),y1-26,{color:P.acc,size:fs-1}); S.draw.label(c,"q = "+S.fmt(Q,0),X1(Q),y1-26+(Math.abs(X1(Pp)-X1(Q))<56?-22:0),{color:P.red,size:fs-1});
-      S.draw.label(c,S.fmt(f(Pp),0),X2(f(Pp)),y2+30,{color:P.acc,size:fs-1}); S.draw.label(c,S.fmt(f(Q),0),X2(f(Q)),y2+30+(Math.abs(X2(f(Pp))-X2(f(Q)))<40?22:0),{color:P.red,size:fs-1});
-      S.draw.label(c,"avant : "+S.fmt(Pp,0)+" "+sb+" "+S.fmt(Q,0),c.W*0.27,18,{color:P.ink,size:fs});
-      S.draw.label(c,(add?"+ ":"× ")+M3.par(K,0)+"  →  "+S.fmt(f(Pp),0)+" "+sa+" "+S.fmt(f(Q),0),c.W*0.7,(y1+y2)/2,{color:flip?P.red:P.green,size:fs+1,fill:T(flip?P.red:P.green,0.14)});
-      ro.set(0,S.fmt(Pp,0)+" "+sb+" "+S.fmt(Q,0)); ro.set(1,S.fmt(f(Pp),0)+" "+sa+" "+S.fmt(f(Q),0));
-      if(flip) nt.set("Le sens est inversé : "+sb+" est devenu "+sa+" parce qu'on a multiplié par un négatif. Les flèches se croisent.","warn");
-      else if(!add&&K===0) nt.set("Multiplier par 0 écrase tout sur 0 : on ne le fait jamais dans une inéquation.","warn");
-      else if(Pp===Q) nt.set("p et q sont égaux : choisis deux nombres différents pour voir l'ordre.","");
-      else nt.set("Le sens est conservé : les flèches ne se croisent pas.","ok");
-    });
+  id: "m3-c05-signe", ch: "c05", tag: "Pourquoi le sens change",
+  titre: "Multiplier par un négatif retourne l'ordre",
+  resume: "Une règle épinglée en 0 : multiplier par un négatif lui fait faire demi-tour, et l'ordre des deux nombres se retourne.",
+  but: "Deux nombres sont piqués sur une règle qui tourne autour de 0. Attrape le bout de la règle : étire-la, fais-lui faire demi-tour, ou fais-la glisser si tu ajoutes k. Glisse aussi les deux nombres sur la droite du haut. Quand les flèches se croisent, l'ordre est retourné.",
+  aRetenir: "Ajouter ou soustraire un même nombre, ou multiplier par un nombre positif, conserve le sens de l'inégalité. Multiplier (ou diviser) par un nombre négatif inverse le sens.",
+  piege: "−2x > 6 donne x < −3 (et non x > −3) : on divise par −2, donc on inverse le sens.",
+  build: function(k, S){
+    var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {};
+    var st = {p: -2, q: 3, md: "mul", K: -2, s: 1, th: 0, sh: 0, Rg: 7.4, res: false, link: 0, drag: "", off: 0, T: 0, wake: 5, vu: false};
+    var sp = k.slider("Nombre p (bleu)", -5, 5, 1, st.p, "", function(v){ stop(); st.p = v; }), sq = k.slider("Nombre q (orange)", -5, 5, 1, st.q, "", function(v){ stop(); st.q = v; });
+    var sm = k.seg("Opération", [["mul", "Multiplier par k"], ["add", "Ajouter k"]], "mul", function(v){ stop(); st.md = v; }), sk = k.slider("Nombre k", -4, 4, 1, st.K, "", function(v){ stop(); st.K = v; });
+    k.button("Changer k en −k", function(){ stop(); st.K = -st.K || 0; sk.set(st.K); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Avant", "Opération", "Après", "Sens"]), nt = D.note(k);
+    function stop(){ demo.stop(); st.wake = 6; }
+    function start(){ st.p = -2; st.q = 3; sp.set(-2); sq.set(3); st.Rg = 7.4; st.drag = ""; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var e = D.ease, u = D.u; st.md = t >= 15 && t < 22 ? "add" : "mul"; st.K = t < 1.5 ? -2 : t < 5.4 ? 2 : t < 22 ? -2 : -1; if (sm.value !== st.md) sm.set(st.md); if (sk.value !== st.K) sk.set(st.K);
+      st.s = t < 15 ? 1 + e(u(t, 1.5, 3.2)) : 2 - e(u(t, 15.1, 16.5)); st.th = t < 15 ? PI * e(u(t, 5.7, 8.5)) : t < 22 ? PI * (1 - e(u(t, 15.1, 16.5))) : PI * e(u(t, 23, 25)); st.sh = t < 15 ? 0 : -2 * e(u(t, 17, 18.4)) * (1 - e(u(t, 22, 22.8)));
+      st.res = t >= 3.3 && t < 5.4 || t >= 8.6 && t < 15 || t >= 18.5 && t < 22 || t >= 25.1; st.link = !st.res ? 0 : t < 5.4 ? u(t, 3.3, 3.8) : t < 15 ? u(t, 8.6, 9.2) : t < 22 ? u(t, 18.5, 19) : u(t, 25.1, 25.6); }
+    function titre(t){ return D.titre(t, [[0, "−2 < 3 : et si on multiplie ?", ["par −2, l'ordre va-t-il rester le même ?", "par −2 : même ordre ou pas ?"]],
+        [1.5, "× 2 : la règle s'étire", ["les deux nombres s'éloignent de 0, chacun de son côté", "les deux nombres s'éloignent de 0"]],
+        [3.3, [["−4 < 6 : même ordre", D.GREEN]], ["multiplier par un positif garde le sens", "par un positif, le sens est gardé"]],
+        [5.4, "Et par −2 ? Un demi-tour", ["le signe moins fait tourner la règle autour de 0", "le moins fait tourner la règle"]],
+        [8.6, [["4 > −6 : ordre retourné", D.RED]], ["multiplier par un négatif : < est devenu >", "par un négatif : < est devenu >"]],
+        [12, "Les flèches se croisent", ["−2 était le plus petit, son image 4 est la plus grande", "le plus petit devient le plus grand"]],
+        [15, "Et si on ajoute −2 ?", ["la règle revient à sa place, puis elle glisse", "la règle revient, puis glisse"]],
+        [18.5, [["−4 < 1 : même ordre", D.GREEN]], ["ajouter ou soustraire ne retourne jamais la règle", "ajouter ne retourne pas la règle"]],
+        [22, "Et par −1 ?", ["un demi-tour, sans étirer la règle", "un demi-tour, sans étirer"]],
+        [25.1, [["2 > −3 : ordre retourné", D.RED]], ["par un négatif, le sens change toujours", "par un négatif, le sens change"]]]); }
+    function im(v){ return (st.md === "mul" ? v * st.K : v + st.K) || 0; }
+    function z(v){ return D.fx(v, 0); }
+    function par(v){ return v < 0 ? "(" + z(v) + ")" : z(v); }
+    function sgn(a, b){ return a < b ? "<" : a > b ? ">" : "="; }
+    function op(){ return (st.md === "mul" ? "× " : "+ ") + par(st.K); }
+    function Ls(){ return Math.max(1, Math.abs(st.p), Math.abs(st.q)) + 0.7; }
+    function cible(){ var m = Math.max(2, Math.abs(st.K)); return st.md === "mul" ? Ls() * m : Ls() + m; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ if (type !== "move" || st.drag) st.wake = 6; var p = V.pt(q), h = "", bd = 24; if (!G.X) return;
+      G.H.forEach(function(o){ var d = Math.hypot(p.x - o[1], p.y - o[2]); if (d < bd){ bd = d; h = o[0]; } }); if (!h && Math.abs(p.y - G.yc) < 24 && p.x > G.x0 && p.x < G.x1) h = "r";
+      if (type === "move"){ c.cv.style.cursor = h === "r" ? "grab" : h ? "ew-resize" : "default"; return; }
+      if (type === "down" && h){ stop(); st.drag = h; st.vu = true; if (h === "r"){ st.res = false; st.off = st.md === "add" ? st.sh - (p.x - G.X0) / G.un : p.x < G.X0 === Math.cos(st.th) > 0 ? PI : 0; } }
+      if (type !== "up" && st.drag){ var dx = p.x - G.X0;
+        if (st.drag === "r"){ if (st.md === "add"){ st.sh = D.clamp(dx / G.un + st.off, -4, 4); st.K = Math.round(st.sh) || 0; }
+          else { var dy = (G.yc - p.y) / G.e, r = Math.hypot(dx, dy), L = Ls(); if (Math.abs(dy) < 26) dy *= Math.abs(dy) / 26; st.th = Math.atan2(dy, dx) + st.off; if (st.th > PI) st.th -= 2 * PI; st.s = D.clamp(r / (G.un * L), 0, Math.min(4, st.Rg / L)); st.K = (Math.cos(st.th) < 0 ? -1 : 1) * Math.round(st.s) || 0; } sk.set(st.K); }
+        else { var v = D.clamp(Math.round(dx / G.un), -5, 5); st[st.drag] = v || 0; (st.drag === "p" ? sp : sq).set(v || 0); } }
+      if (type === "up") st.drag = ""; k.redraw(); });
+    /* retour au repos, hors démo : la règle rejoint k */
+    function vers(dt){ var ts = st.md === "mul" ? Math.abs(st.K) : 1, th = st.md === "mul" ? (st.K < 0 ? (st.th < -0.001 ? -PI : PI) : st.K > 0 ? 0 : st.th) : 0, tk = st.md === "add" ? st.K : 0, f = 1 - Math.exp(-dt * 5.2), g = 1 - Math.exp(-dt * 4);
+      if (st.drag !== "r"){ st.s = pr(st.s, ts, f, 0.006); st.th = pr(st.th, th, g, 0.008); st.sh = pr(st.sh, tk, f, 0.008); st.res = st.s === ts && st.th === th && st.sh === tk; } else st.res = false;
+      if (!st.drag) st.Rg = pr(st.Rg, cible(), f, 0.01); st.link = st.res ? Math.min(1, st.link + dt * 3) : 0; if (!st.res || st.link < 1 || Math.abs(st.Rg - cible()) > 1e-9) st.wake = Math.max(st.wake, 0.3); }
+    function pr(a, b, f, e){ var v = a + (b - a) * f; return Math.abs(b - v) < e ? b : v; }
+    /* ---- dessin ---- */
+    function signe(ctx, x, y, r, a, col, eg){ ctx.save(); ctx.translate(x, y); ctx.rotate(-a); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2.6, r * 0.32); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); if (eg){ ctx.moveTo(-r * 0.8, -r * 0.36); ctx.lineTo(r * 0.8, -r * 0.36); ctx.moveTo(-r * 0.8, r * 0.36); ctx.lineTo(r * 0.8, r * 0.36); } else { ctx.moveTo(r * 0.8, -r * 0.72); ctx.lineTo(-r * 0.8, 0); ctx.lineTo(r * 0.8, r * 0.72); } ctx.stroke(); ctx.restore(); }
+    /* « a < b » en grand, centré sur cx ; le signe est dessiné, il peut tourner */
+    function rel(ctx, a, b, cx, y, s, ang, eg, col){ var wa = D.tw(ctx, a, s, 800), wb = D.tw(ctx, b, s, 800), r = s * 0.34, g = s * 0.36, w = wa + wb + 2 * g + 2 * r, x = cx - w / 2; D.T(ctx, a, x, y, {s: s, w: 800, c: D.BLUE, a: "left"}); signe(ctx, x + wa + g + r, y, r, ang, col, eg); D.T(ctx, b, x + w, y, {s: s, w: 800, c: D.OTX, a: "right"}); return w; }
+    function deux(ctx, xa, ta, xb, tb, y, s, W, o){ var wa = D.tagW(ctx, ta, s), wb = D.tagW(ctx, tb, s), m = (wa + wb) / 2 + 6, d = xb - xa, sg = d < 0 || !d && st.p > st.q ? -1 : 1; if (Math.abs(d) < m){ var mi = (xa + xb) / 2; xa = mi - sg * m / 2; xb = mi + sg * m / 2; } xa = D.clamp(xa, 16 + wa / 2, W - 16 - wa / 2); xb = D.clamp(xb, 16 + wb / 2, W - 16 - wb / 2); if (Math.abs(xb - xa) < m){ if (xa < W / 2) sg > 0 ? xb = xa + m : xa = xb + m; else sg > 0 ? xa = xb - m : xb = xa - m; } D.tag(ctx, ta, xa, y, {s: s, c: D.BLUE}); D.tag(ctx, tb, xb, y, {s: s, c: D.OTX}); }
+    function axe(ctx, y, X, un, half, X0, saute, al, mob){ var dk = D.dk(ctx), n = Math.floor(half / un + 0.02), pas = [1, 2, 5, 10].filter(function(q){ return q * un >= (mob ? 22 : 25); })[0] || 10, i; D.raw(ctx, function(){ var cl = dk ? "#8a97aa" : "#5f6b7a"; D.line(ctx, [[X0 - half - 8, y], [X0 + half + 8, y]], cl, 1.8); D.arrow(ctx, X0 + half + 2, y, X0 + half + 16, y, cl, 1.8, 9); for (i = -n; i <= n; i++) D.line(ctx, [[X(i), y - (i ? 4 : 7)], [X(i), y + (i ? 4 : 7)]], cl, i ? 1.3 : 2.2); });
+      ctx.save(); ctx.globalAlpha *= al; for (i = -n; i <= n; i++) if (i % pas === 0 && !saute.some(function(x){ return Math.abs(x - X(i)) < 13; })) D.T(ctx, z(i), X(i), y + 18, {s: 12.4, w: 700, c: i ? D.MUT : D.INK}); ctx.restore(); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, p = st.p, q = st.q, fp = im(p), fq = im(q), s0 = sgn(p, q), s1 = sgn(fp, fq), inv = s0 !== s1 && s0 !== "=" && s1 !== "=", mul = st.md === "mul", res = st.res, colr = s1 === "=" ? D.MUT : inv ? D.RED : D.GREEN, i;
+      var tourne = Math.abs(Math.sin(st.th)) > 0.02, pose0 = on && (t < 1.5 || t >= 22.8 && t < 23), retour = on && (t >= 15 && t < 16.9 || t >= 22 && t < 22.8), bouge = pose0 ? "la règle est posée" : retour ? "la règle revient à sa place" : tourne ? "la règle fait demi-tour" : mul ? "la règle change de longueur" : "la règle glisse";
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else if (!res) D.head(ctx, W, st.drag === "r" ? "Tu tiens la règle : " + op() : op() + " : " + bouge, st.drag === "r" ? (mul ? ["étire-la ou fais-lui faire demi-tour autour de 0", "étire-la ou fais-la tourner"] : ["fais-la glisser à gauche ou à droite", "fais-la glisser"]) : ["que devient " + z(p) + " " + s0 + " " + z(q) + " ?"]);
+      else D.head(ctx, W, [[z(p) + " " + s0 + " " + z(q), D.INK], ["  →  ", D.MUT], [z(fp) + " " + s1 + " " + z(fq), colr]], s0 === "=" ? ["deux nombres égaux : prends-en deux différents", "prends deux nombres différents"] : mul && !st.K ? ["× 0 : tout est écrasé sur 0, il n'y a plus d'ordre", "× 0 : tout est écrasé sur 0"] : inv ? [op() + " : le sens de l'inégalité est inversé", op() + " : le sens est inversé"] : [op() + " : le sens de l'inégalité est conservé", op() + " : le sens est conservé"], null, 1, colr);
+      /* ---- la scène ---- */
+      D.card(ctx, 10, 90, W - 20, 408); var X0 = W / 2, half = W / 2 - 36, un = half / st.Rg, yt = 156, yc = 360, e = Math.min(0.62, 98 / half), ya = yc + 25, X = function(v){ return X0 + v * un; }, cs = Math.cos(st.th), sn = Math.sin(st.th), hb = 11.5 / e, L = Ls(); G = {X: X, X0: X0, un: un, yc: yc, e: e, H: []};
+      function P(a, b){ var l = a * st.s * un; return [X0 + st.sh * un + l * cs + b * sn, yc - e * l * sn + e * b * cs]; }
+      /* avant : la droite du haut */
+      D.T(ctx, "avant", 24, 108, {s: 14, w: 800, c: D.MUT, a: "left"}); axe(ctx, yt, X, un, half, X0, [X(p), X(q)], 1, mob); deux(ctx, X(p), "p = " + z(p), X(q), "q = " + z(q), 129, 14, W);
+      /* flèches de correspondance : du haut vers les repères de la règle */
+      var r = mob ? 12.5 : 14.5, A = P(p, 0), B = P(q, 0), serre = Math.abs(A[0] - B[0]) < 2 * r + 3 && Math.abs(A[1] - B[1]) < 2 * r + 3, ha = 40, hbq = serre ? 40 + 2 * r + 4 : 40;
+      if (st.link > 0) [[p, A, ha, D.BLUE], [q, B, hbq, D.OTX]].forEach(function(o){ var x0 = X(o[0]), x1 = o[1][0], y0 = yt + 12, y1 = o[1][1] - o[2] - r - 5, ym = (y0 + y1) / 2, g = on && t > 12 && t < 15 ? 3.4 : 2.4; ctx.save(); ctx.globalAlpha = 0.85 * st.link; ctx.strokeStyle = o[3]; ctx.lineWidth = g; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0, ym, x1, ym, x1, y1 - 7); ctx.stroke(); ctx.setLineDash([]); D.arrow(ctx, x1, y1 - 9, x1, y1, o[3], g, 10); ctx.restore(); });
+      [["p", p, D.BLUE], ["q", q, QC]].forEach(function(o){ G.H.push([o[0], X(o[1]), yt]); if (st.drag === o[0]) D.appel(ctx, X(o[1]), yt, 9, o[2], st.T); D.dot(ctx, X(o[1]), yt, o[2], 7); });
+      /* après : la droite du bas, puis la règle posée au-dessus */
+      var al = res ? 1 : D.clamp(1 - Math.abs(sn) * 7, 0, 1); axe(ctx, ya, X, un, half, X0, res ? [X(fp), X(fq)] : [], al, mob);
+      if (res){ D.line(ctx, [[X(fp), yc + 18], [X(fp), ya + 30]], D.BLUE, 2.2); D.line(ctx, [[X(fq), yc + 18], [X(fq), ya + 30]], D.OTX, 2.2); }
+      if (tourne) [[p, D.BLUE], [q, D.OTX]].forEach(function(o){ if (!o[0]) return; var N = 40, Q = [], l = o[0] * st.s * un; for (i = 0; i <= N; i++){ var a = st.th * i / N; Q.push([X0 + l * Math.cos(a), yc - e * l * Math.sin(a)]); } ctx.save(); ctx.globalAlpha = 0.55; D.line(ctx, Q, o[1], 2.2, [3, 5]); ctx.restore(); });
+      var C = [P(-L, -hb), P(0, -hb), P(L, -hb), P(L, hb), P(0, hb), P(-L, hb)];
+      function poly(I, dy){ ctx.beginPath(); I.forEach(function(j, n){ n ? ctx.lineTo(C[j][0], C[j][1] + dy) : ctx.moveTo(C[j][0], C[j][1] + dy); }); ctx.closePath(); }
+      if (st.s > 0.01) D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 5; } poly([0, 2, 3, 5], 6); ctx.fillStyle = dk ? "#1d2a42" : "#a98d5f"; ctx.fill(); ctx.restore(); for (i = 5; i > 0; i--){ poly([0, 2, 3, 5], i); ctx.fillStyle = dk ? "#22314c" : "#b89c6d"; ctx.fill(); }
+        poly([0, 1, 4, 5], 0); ctx.fillStyle = dk ? "#33476a" : "#dbe5f2"; ctx.fill(); poly([1, 2, 3, 4], 0); ctx.fillStyle = dk ? "#5a5140" : "#f8ecd3"; ctx.fill(); poly([0, 2, 3, 5], 0); ctx.strokeStyle = dk ? "#8097bd" : "#8d7449"; ctx.lineWidth = 1.2; ctx.stroke();
+        var n = Math.floor(L); for (i = -n; i <= n; i++) D.line(ctx, [P(i, hb * 0.94), P(i, i ? hb * 0.42 : -hb * 0.94)], dk ? "#c3d1e8" : "#6d5832", i ? 1.4 : 1.8); });
+      /* signes des deux moitiés de la règle */
+      var li = st.s * un * L; if (li > 60) [["+", 1, dk ? "#f3d9a4" : "#8a6420"], ["−", -1, dk ? "#c3d1e8" : "#46618a"]].forEach(function(o){ var w = [0.5, 0.28, 0.74].map(function(f){ return P(o[1] * L * f, 0); }).filter(function(w){ return Math.hypot(w[0] - X0 - st.sh * un, w[1] - yc) > 17 && [[A, ha], [B, hbq], [P(L, 0), 0]].every(function(o){ return Math.abs(w[0] - o[0][0]) > r + 8 || w[1] > o[0][1] + 15 || w[1] < o[0][1] - o[1] - r - 12; }); })[0]; if (w) D.raw(ctx, function(){ D.T(ctx, o[0], w[0], w[1], {s: 17, w: 800, c: o[2]}); }); });
+      /* axe de rotation en 0 */
+      var O = [X0 + st.sh * un, yc]; D.raw(ctx, function(){ var gm = dk ? "#8ea0bd" : "#64748a"; D.disc(ctx, O[0], O[1] + 1, 7.5, "rgba(15,27,45,.25)"); ctx.fillStyle = D.rad(ctx, O[0] - 2, O[1] - 2, 0, 9, [[0, "#f3f6fa"], [0.5, D.shade(gm, 0.25)], [1, D.shade(gm, -0.25)]]); ctx.beginPath(); ctx.arc(O[0], O[1], 7, 0, 6.2832); ctx.fill(); D.disc(ctx, O[0], O[1], 2, dk ? "#1d2a42" : "#33445f"); });
+      /* poignée au bout « + » de la règle */
+      var K1 = P(L, 0); G.H.push(["r", K1[0], K1[1]]); G.x0 = Math.min(C[0][0], C[2][0]); G.x1 = Math.max(C[0][0], C[2][0]); if (!on && !st.vu || st.drag === "r") D.appel(ctx, K1[0], K1[1], 9, D.INK, st.T);
+      /* repères piqués sur la règle : du plus loin au plus proche */
+      var chute = on && t < 1.1 ? (1 - D.ease(D.u(t, 0.15, 1.05))) * (yc - yt - ha) : 0; function rep(P0, hs, col, txt){ P0 = [P0[0], P0[1] - chute]; D.raw(ctx, function(){ var cn = dk ? D.nt(ctx, col) : col, y = P0[1] - hs; ctx.fillStyle = "rgba(15,27,45,.22)"; ctx.beginPath(); ctx.ellipse(P0[0] + 4, P0[1] + chute + 1.5, 7, 3, 0, 0, 6.2832); ctx.fill(); D.line(ctx, [[P0[0], P0[1]], [P0[0], y]], dk ? "#c3d1e8" : "#4b5a70", 3); D.line(ctx, [[P0[0] - 0.7, P0[1] - 1], [P0[0] - 0.7, y]], "rgba(255,255,255,.55)", 1); ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; } ctx.fillStyle = D.rad(ctx, P0[0] - r * 0.35, y - r * 0.4, 0, r * 1.5, [[0, D.shade(cn, 0.3)], [0.55, cn], [1, D.shade(cn, -0.25)]]); ctx.beginPath(); ctx.arc(P0[0], y, r, 0, 6.2832); ctx.fill(); ctx.restore(); D.T(ctx, txt, P0[0], y + 0.5, {s: mob ? 13 : 15, w: 800, c: dk ? "#0f1b2d" : "#ffffff"}); }); }
+      var bas = K1[1] > Math.max(A[1], B[1]) + 0.5; if (!bas) D.dot(ctx, K1[0], K1[1], D.INK, 7); if (!serre && A[1] <= B[1]){ rep(A, ha, D.BLUE, z(p)); rep(B, hbq, QC, z(q)); } else { rep(B, hbq, QC, z(q)); rep(A, ha, D.BLUE, z(p)); } if (bas) D.dot(ctx, K1[0], K1[1], D.INK, 7);
+      if (res) deux(ctx, X(fp), z(fp), X(fq), z(fq), ya + 42, 17, W);
+      D.T(ctx, res ? "après " + op() : "après " + op() + " : ?", X0, 483, {s: 14, w: 800, c: D.MUT});
+      /* ---- l'inégalité : son signe tourne avec la règle ---- */
+      D.card(ctx, 10, 506, W - 20, 104); var sz = mob ? 23 : 30, y = 548, a0 = s0 === ">" ? PI : 0, w0 = D.tw(ctx, z(p) + z(q), sz, 800) + sz * 1.4, x0 = mob ? 24 + w0 / 2 : W * 0.21, tA = res ? z(fp) : "?", tB = res ? z(fq) : "?", w1 = D.tw(ctx, tA + tB, sz, 800) + sz * 1.4, x1 = mob ? W - 24 - w1 / 2 : W * 0.79, m0 = x0 + w0 / 2 + 10, m1 = x1 - w1 / 2 - 10;
+      rel(ctx, z(p), z(q), x0, y, sz, a0, s0 === "=", D.INK); D.arrow(ctx, m0, y + 9, m1, y + 9, D.MUT, 2.4, 10); D.T(ctx, op(), (m0 + m1) / 2, y - 9, {s: mob ? 15 : 18, w: 800, c: D.INK});
+      rel(ctx, tA, tB, x1, y, sz, a0 + (mul ? st.th : tourne ? st.th : 0), res && s1 === "=" || !res && s0 === "=", res ? colr : D.MUT);
+      D.fit(ctx, s0 === "=" && res ? ["les deux nombres sont égaux : leurs images aussi"] : !res ? [bouge + (pose0 ? " : que va devenir le signe ?" : retour ? "" : " : regarde le signe"), bouge] : mul ? (!st.K ? ["la règle est réduite à un point : on ne multiplie jamais une inégalité par 0", "on ne multiplie pas une inégalité par 0"] : st.K === 1 ? ["× 1 : rien ne bouge, le signe non plus"] : st.K > 0 ? ["la règle s'étire sans tourner : le signe ne change pas", "règle étirée, pas tournée : même signe"] : ["la règle a fait demi-tour : le signe se retourne avec elle", "demi-tour de la règle, demi-tour du signe"]) : st.K ? ["la règle glisse sans tourner : le signe ne change pas", "règle glissée, pas tournée : même signe"] : ["+ 0 : rien ne bouge, le signe non plus"], W / 2, 590, W - 44, {s: 14.5, w: 700, c: res ? colr : D.MUT});
+      V.end();
+      /* ---- cases et note ---- */
+      function ht(v){ return v.replace("<", "&lt;").replace(">", "&gt;"); }
+      ro.set(0, ht(z(p) + " " + s0 + " " + z(q))); ro.set(1, op()); ro.set(2, res ? ht(z(fp) + " " + s1 + " " + z(fq)) : "?"); ro.set(3, !res ? "?" : s0 === "=" || s1 === "=" ? "égalité" : inv ? "inversé" : "conservé");
+      if (!res) nt("Les repères gardent leur nombre de départ. Leur image se lit sous la règle, sur la droite graduée du bas, quand la règle est posée.");
+      else if (s0 === "=") nt("p et q sont égaux : choisis deux nombres différents pour comparer leur ordre.");
+      else if (inv) nt("Même règle pour diviser par un négatif. Exemple : −2x &gt; 6, on divise par −2, donc x &lt; −3.", "warn");
+      else if (mul && !st.K) nt("Multiplier par 0 donne 0 = 0 : l'ordre est perdu. On ne le fait jamais dans une inéquation.", "warn");
+      else nt(mul ? "Multiplier ou diviser par un nombre positif garde le sens. Exemple : 2x &gt; 6 donne x &gt; 3." : "Ajouter ou soustraire un même nombre garde le sens. Exemple : x + 2 &gt; 6 donne x &gt; 4, en enlevant 2 des deux côtés.", "ok");
+    }
+    start(); k.draw(function(){ st.wake = 6; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else vers(dt);
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 m3-c05-signe> */
 SFA.sim({
   id:"m3-c05-tolerance", ch:"c05", tag:"Tolérance", titre:"Pièce usinée : dans la tolérance ?",
   resume:"Une tige doit mesurer 10 mm à ± t près. Mesure-la : conforme ou rebut ?",

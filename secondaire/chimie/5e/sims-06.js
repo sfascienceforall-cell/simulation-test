@@ -377,131 +377,142 @@ SFA.sim({
   }
 });
 
+/* <v8 c5-c06-combustibles> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : quatre brûleurs, quatre béchers d'eau identiques ; même masse, même volume ou même énergie ; le CO₂ de chaque flamme est recueilli dessous */
+var TF = 27, CE = 4.18, T0 = 20, EV = 50;
+/* énergie de combustion (kJ/mol, eau formée liquide), masse molaire (g/mol), nombre de C, masse volumique (g/mL), type de brûleur, couleur, noms */
+var F = {
+  bois: {dh: 2820, M: 162, nC: 6, r: 0.45, b: "s", col: "#9a6a3c", n: ["bois sec"], nh: ["bois humide", "bois hum."], d: "du bois"},
+  charbon: {dh: 394, M: 12, nC: 1, r: 0.85, b: "s", col: "#4a4f58", n: ["charbon"], d: "du charbon"},
+  ethanol: {dh: 1367, M: 46, nC: 2, r: 0.79, b: "l", col: "#7fb2dc", n: ["éthanol"], d: "de l'éthanol"},
+  essence: {dh: 5470, M: 114, nC: 8, r: 0.70, b: "l", col: "#e0b04a", n: ["essence"], d: "de l'essence"},
+  butane: {dh: 2877, M: 58, nC: 4, r: 0.58, b: "g", col: "#2f6fbd", n: ["butane"], d: "du butane"},
+  methane: {dh: 890, M: 16, nC: 1, r: 16 / 24000, b: "g", col: "#2f8f6b", n: ["méthane"], d: "du méthane"},
+  h2: {dh: 286, M: 2, nC: 0, r: 2 / 24000, b: "g", col: "#c0503f", n: ["dihydrogène", "hydrogène"], d: "du dihydrogène"}
+};
+var ORD = ["bois", "charbon", "ethanol", "essence", "butane", "methane", "h2"], SETS = {u: ["bois", "ethanol", "butane", "h2"], f: ["charbon", "essence", "butane", "methane"], c: ["ethanol", "essence", "methane", "h2"]}, PLEIN = {g: 4, mL: 3.4, e: 6};
 SFA.sim({
   id: "c5-c06-combustibles", ch: "c06", tag: "Comparaison",
-  titre: "Quel combustible ? Énergie, encombrement et CO₂",
-  resume: "Hydrogène, méthane, butane, essence, éthanol, charbon, bois : par kg, par litre, et CO₂ émis.",
-  but: "Fixe l'énergie dont tu as besoin. Compare la masse ou le volume de chaque combustible, et le CO₂ émis. Bascule « par kg » / « par litre », puis règle l'humidité du bois.",
-  aRetenir: "Le pouvoir calorifique est l'énergie libérée par unité de masse (MJ/kg) ou de volume (MJ/L). L'hydrogène gagne par kg (≈ 143 MJ/kg) mais perd par litre à l'état gazeux (≈ 0,012 MJ/L). Les hydrocarbures émettent d'autant plus de CO₂ par MJ qu'ils sont riches en carbone ; l'hydrogène n'émet pas de CO₂ à la combustion.",
-  piege: "Le classement change selon l'unité : kg ou litre. Un bois humide donne moins d'énergie utile : une partie sert à évaporer l'eau. Valeurs calculées à partir des enthalpies de combustion (eau liquide) et de masses molaires arrondies ; volumes : gaz à 20 °C sous 1 atm (24 L/mol), masses volumiques arrondies.",
+  titre: "Quel combustible chauffe le plus ? Et le CO₂ ?",
+  resume: "Un gramme de bois, d'éthanol, de butane ou de dihydrogène sous le même bécher d'eau : la température monte plus ou moins, le CO₂ aussi.",
+  but: "Quatre brûleurs chauffent quatre béchers d'eau identiques. Glisse la poignée du bas pour brûler peu à peu les combustibles, clique un poste pour changer de combustible. Compare à même masse, à même volume, puis à même énergie : regarde la température de l'eau et le CO₂ recueilli.",
+  aRetenir: "Le pouvoir calorifique est l'énergie libérée par la combustion complète de 1 kg de combustible (1 kJ/g = 1 MJ/kg) : bois sec ≈ 17, éthanol ≈ 30, butane ≈ 50, dihydrogène ≈ 143 MJ/kg. L'énergie libérée se calcule par E = m × PC ; l'eau s'échauffe de ΔT = E / (m<sub>eau</sub> × c<sub>eau</sub>). À énergie égale, un combustible contenant du carbone libère plus ou moins de CO₂ ; le dihydrogène n'en libère pas en brûlant.",
+  piege: "Le classement change avec l'unité : par gramme, le dihydrogène gagne ; par millilitre de gaz, il est loin derrière. Et « zéro CO₂ à la combustion » ne veut pas dire zéro CO₂ : il faut aussi compter la fabrication du dihydrogène. Le bois, lui, rend du CO₂ que l'arbre avait pris à l'air. Du bois humide chauffe moins : l'eau qu'il contient ne brûle pas, et l'évaporer coûte de l'énergie.",
   build: function(k, S){
-    var pal = S.draw.palette;
-    var F = [
-      {id: "H2", n: "Hydrogène (gaz)", dh: 286, M: 2, nC: 0, rho: 2 / 24 / 1000, col: "#6fb3e8"},
-      {id: "CH4", n: "Méthane (gaz)", dh: 890, M: 16, nC: 1, rho: 16 / 24 / 1000, col: "#7bc8a4"},
-      {id: "C4", n: "Butane (liquide)", dh: 2877, M: 58, nC: 4, rho: 0.58, col: "#f1c071"},
-      {id: "C8", n: "Essence (octane)", dh: 5470, M: 114, nC: 8, rho: 0.70, col: "#e08f6a"},
-      {id: "EtOH", n: "Éthanol", dh: 1367, M: 46, nC: 2, rho: 0.79, col: "#b79adf"},
-      {id: "C", n: "Charbon", dh: 394, M: 12, nC: 1, rho: 0.85, col: "#777"},
-      {id: "bois", n: "Bois", dh: 2820, M: 162, nC: 6, rho: 0.45, col: "#b58b5e"}
-    ];
-    var RH = function(w){ return w < 460 ? 50 : 56; };
-    var c = k.canvas(0, {ratio: 0.8}); Object.defineProperty(c, "ratio", {get: function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return (102 + F.length * RH(w) + 8) / w; }, configurable: true}); c.resize();
-    var g = k.canvas(250);
-    var per = k.seg("Comparer par", [["kg", "masse (kg)"], ["L", "volume (litres)"]], "kg");
-    var E = k.slider("Énergie utile voulue", 1, 100, 1, 17, "MJ");
-    var hum = k.slider("Humidité du bois", 0, 60, 5, 20, "%");
-    var ro = k.readouts(["Meilleur par " + "unité choisie", "Le moins de CO₂"]);
-    var nt = k.note("100 L d'eau de 15 °C à 55 °C demandent 100 000 × 4,18 × 40 ≈ 16,7 MJ.", "");
-    var tm = 0, disp = null, dispC = null;
-    k.loop(function(dt, t){ tm = t; k.redraw(); }).play();
-    function data(f){
-      var e = f.dh / f.M;   /* MJ/kg : kJ/mol ÷ g/mol = kJ/g = MJ/kg */
-      if (f.id === "bois"){ var h = hum.value / 100; e = (1 - h) * e - h * 2.44; }
-      var mass = E.value / e;     /* kg de combustible */
-      var rhoKgL = f.rho;    /* masse volumique en kg par litre */
-      var vol = mass / rhoKgL;    /* litres */
-      var co2 = f.nC > 0 ? (f.id === "bois" ? mass * (1 - hum.value / 100) * 6 * 44 / 162 : mass * 1000 / f.M * f.nC * 44 / 1000) : 0;   /* kg de CO2 */
-      return {e: e, mass: mass, vol: vol, co2: co2, ev: e * rhoKgL};
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, st = {q: 0, md: "g", f: SETS.u.slice(), T: 0, au: 0, drag: 0, hv: -1};
+    var seg = k.seg("À comparer", [["g", "1 g de chacun"], ["mL", "1 mL de chacun"], ["e", "50 kJ de chacun"]], "g", function(v){ stop(); st.md = v; allume(); });
+    var sel = k.select("Combustibles", [["u", "Bois, éthanol, butane, dihydrogène"], ["f", "Fossiles : charbon, essence, butane, méthane"], ["c", "Éthanol, essence, méthane, dihydrogène"], ["p", "Ton choix (clique un poste)"]], "u", function(v){ stop(); if (SETS[v]) st.f = SETS[v].slice(); allume(); });
+    var sq = k.slider("Part déjà brûlée", 0, 100, 1, 0, "%", function(v){ stop(); st.q = v / 100; }), sm = k.slider("Masse d'eau dans chaque bécher", 500, 1000, 50, 500, "g", function(){ stop(); }), sh = k.slider("Eau contenue dans le bois", 0, 60, 5, 0, "%", function(){ stop(); });
+    k.button("Rallumer les brûleurs", function(){ stop(); allume(); }, true);
+    var demo = D.demo(k, function(){ st.f = SETS.u.slice(); sel.set("u"); sm.set(500); sh.set(0); st.au = 0; drive(0); });
+    var ro = k.readouts(["L'eau chauffe le plus", "L'eau chauffe le moins", "Le plus de CO₂", "Le moins de CO₂"]), nt = D.note(k);
+    function stop(){ demo.stop(); st.au = 0; }
+    function allume(){ st.q = 0; st.au = 1; }
+    function data(id){ var f = F[id], h = id === "bois" ? sh.value / 100 : 0, e = f.dh / f.M * (1 - h), m = st.md === "g" ? 1 : st.md === "mL" ? f.r : EV / e; return {id: id, f: f, e: e, m: m, E: m * e, dT: m * e / (sm.value / 1000 * CE), co2: m * (1 - h) * f.nC * 44 / f.M, h: h, n: h > 0 ? f.nh : f.n}; }
+    /* nombres : assez de chiffres pour ne jamais afficher zéro à tort */
+    function dg(v){ return (v < 0.0005 ? "+0" : "+" + (v < 0.095 ? D.fx(v, 3) : D.fx(v, 1))) + " °C"; }
+    function gr(v){ return (v === 0 ? "0" : v < 0.0005 ? "< 0,001" : v < 0.095 ? D.fx(v, v < 0.00095 ? 4 : 3) : D.fx(v, 2)) + " g"; }
+    function kj(v){ return (v < 0.0005 ? "0" : v < 0.95 ? D.fx(v, 3) : D.fx(v, 1)) + " kJ"; }
+    function mg(v){ return v === 0 ? "0 g" : v < 0.01 ? D.fx(v * 1000, v < 0.001 ? 3 : 2) + " mg" : D.fx(v, 2) + " g"; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var m = t < 15.8 ? "g" : "e"; if (st.md !== m || seg.value !== m){ st.md = m; seg.set(m); } st.q = m === "g" ? D.u(t, 1.5, 7.8) : D.u(t, 17, 21.4); }
+    function titre(t){ return D.titre(t, [[0, "1 g : qui chauffe le plus ?", ["quatre combustibles, même masse, même eau", "même masse brûlée, même eau"], -1],
+      [1.5, "On brûle 1 g de chacun", ["chaque flamme chauffe 500 g d'eau"], -1],
+      [8, [["Dihydrogène : +68,4 °C", D.RED]], ["butane +23,7 ; éthanol +14,2 ; bois +8,3 °C"], 3],
+      [12, [["1 g de butane : 3,0 g de CO₂", D.INK]], ["l'oxygène du CO₂ vient de l'air ; dihydrogène : 0 g", "l'oxygène du CO₂ vient de l'air"], 2],
+      [15.8, "Et pour la même énergie ?", ["50 kJ chacun : on adapte la masse brûlée"], -1],
+      [21.6, [["CO₂ : bois 4,7 g, butane 3,1 g", D.INK]], ["même échauffement, +23,9 °C ; dihydrogène : 0 g", "même échauffement ; dihydrogène : 0 g"], 0]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), t = G.tr, on = t && p.y > t.y - 26 && p.y < t.y + 18 && p.x > t.a - 16 && p.x < t.b + 16, j = G.cw && p.y > 90 && p.y < 552 ? Math.floor((p.x - 10) / G.cw) : -1; if (j < 0 || j > 3) j = -1;
+      if (type === "move"){ st.hv = j; c.cv.style.cursor = on ? "ew-resize" : j >= 0 ? "pointer" : "default"; return; }
+      if (type === "down"){ if (on){ stop(); st.drag = 1; } else if (j >= 0){ stop(); if (st.q < 1 && st.q > 0) st.q = 1; var i = ORD.indexOf(st.f[j]); do { i = (i + 1) % ORD.length; } while (st.f.indexOf(ORD[i]) >= 0); st.f[j] = ORD[i]; sel.set("p"); allume(); } }
+      if ((type === "down" || type === "drag") && st.drag) st.q = D.clamp((p.x - t.a) / (t.b - t.a), 0, 1);
+      if (type === "up") st.drag = 0; k.redraw(); });
+    /* ---- dessins ---- */
+    function flamme(ctx, x, y, h, w, ty, s){ if (h < 3) return; var T = st.T, a = Math.sin(T * 9 + s) * 0.1 + Math.sin(T * 15.3 + s * 2) * 0.06, hh = h * (1 + a * 0.7), dx = w * 0.35 * Math.sin(T * 6.1 + s), C = {g: [["rgba(70,130,235,.62)", "rgba(110,170,250,.16)"], ["rgba(190,220,255,.95)", "rgba(110,165,250,.5)"]], h: [["rgba(150,180,235,.34)", "rgba(170,195,245,.07)"], ["rgba(215,228,255,.65)", "rgba(165,190,245,.22)"]], l: [["rgba(236,120,30,.72)", "rgba(245,170,60,.16)"], ["rgba(255,228,130,.98)", "rgba(250,170,60,.55)"]]}[ty];
+      function goutte(k1, col){ var b = hh * k1, z = w * k1; ctx.fillStyle = D.lin(ctx, 0, y, 0, y - b, [[0, col[0]], [1, col[1]]]); ctx.beginPath(); ctx.moveTo(x - z * 0.32, y); ctx.bezierCurveTo(x - z * 1.05, y - b * 0.34, x - z * 0.2 + dx * 0.4, y - b * 0.62, x + dx * k1, y - b); ctx.bezierCurveTo(x + z * 0.3 + dx * 0.4, y - b * 0.6, x + z * 1.05, y - b * 0.32, x + z * 0.32, y); ctx.closePath(); ctx.fill(); }
+      D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, x, y - hh * 0.4, 0, h * 0.95, ty === "l" ? [[0, "rgba(250,170,70,.3)"], [1, "rgba(250,170,70,0)"]] : [[0, "rgba(110,160,250,.22)"], [1, "rgba(110,160,250,0)"]]); ctx.beginPath(); ctx.arc(x, y - hh * 0.4, h * 0.95, 0, 6.2832); ctx.fill(); goutte(1, C[0]); goutte(0.56, C[1]); }); }
+    function metal(ctx, x0, x1){ return D.lin(ctx, x0, 0, x1, 0, D.dk(ctx) ? [[0, "#4c5c76"], [0.4, "#9fb0c8"], [1, "#3f4e66"]] : [[0, "#77859a"], [0.4, "#dfe6ee"], [1, "#68768b"]]); }
+    function bruleur(ctx, d, x, yb, q, bw){ var f = d.f, dk = D.dk(ctx), i; D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = ctx.lineCap = "round";
+        if (f.b === "l"){   /* lampe à mèche : le liquide baisse */
+          var rx = Math.min(23, bw * 0.34), ry = 17, cy = yb - ry - 1; ctx.fillStyle = metal(ctx, x - 7, x + 7); ctx.fillRect(x - 2, yb - 51, 4, 12); D.rr(ctx, x - 7, yb - 42, 14, 8, 2); ctx.fill();
+          ctx.save(); ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, 6.2832); ctx.fillStyle = dk ? "rgba(170,200,240,.13)" : "rgba(233,241,249,.95)"; ctx.fill(); ctx.clip(); var ly = cy + ry - 2 * ry * D.lerp(0.78, 0.2, q); ctx.fillStyle = D.rgba(f.col, 0.75); ctx.fillRect(x - rx, ly, 2 * rx, ry * 2); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - rx, ly, 2 * rx, 1.4); ctx.restore();
+          D.line(ctx, [[x, yb - 34], [x + 2, yb - 14], [x - 5, yb - 6]], dk ? "#c9bfa6" : "#b9ab8a", 2.4); ctx.strokeStyle = dk ? "#9fb6d8" : "#6f86a3"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(x, cy, rx - 5, ry - 5, 0, 3.5, 4.4); ctx.stroke(); }
+        else if (f.b === "g"){   /* bec à gaz et son tuyau de couleur */
+          ctx.strokeStyle = D.shade(f.col, dk ? 0.12 : 0); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + 4, yb - 13); ctx.bezierCurveTo(x + bw * 0.26, yb - 13, x + bw * 0.24, yb - 3, x + bw * 0.5, yb - 3); ctx.stroke(); ctx.fillStyle = metal(ctx, x - 5, x + 5); ctx.fillRect(x - 5, yb - 50, 10, 42); D.rr(ctx, x - 7, yb - 26, 14, 9, 2); ctx.fillStyle = metal(ctx, x - 7, x + 7); ctx.fill(); ctx.strokeStyle = "rgba(40,55,80,.35)"; ctx.lineWidth = 1; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x - 7, yb - 9); ctx.lineTo(x + 7, yb - 9); ctx.lineTo(x + 18, yb); ctx.lineTo(x - 18, yb); ctx.closePath(); ctx.fillStyle = metal(ctx, x - 18, x + 18); ctx.fill(); }
+        else {   /* coupelle : bûchettes ou morceaux, qui se consument */
+          ctx.fillStyle = metal(ctx, x - 4, x + 4); ctx.fillRect(x - 3, yb - 28, 6, 22); D.rr(ctx, x - 15, yb - 6, 30, 6, 3); ctx.fill(); var rs = 1 - 0.55 * q, sol = yb - 35;
+          if (d.id === "bois"){ [[-0.3, 5, -0.12], [0.3, 5, 0.1], [0, 12, 0.32]].forEach(function(z, i){ ctx.save(); ctx.translate(x + z[0] * 8, sol - z[1] * rs * 0.9 + 1); ctx.rotate(z[2]); var L = 34 * (1 - 0.25 * q), hh = 6.5 * rs, cc = D.mix(f.col, "#3c3a38", q * 0.85); D.rr(ctx, -L / 2, -hh / 2, L, hh, 2); ctx.fillStyle = D.lin(ctx, 0, -hh / 2, 0, hh / 2, [[0, D.shade(cc, 0.28)], [1, D.shade(cc, -0.28)]]); ctx.fill(); ctx.restore(); }); }
+          else [[-11, 4, 7], [0, 4, 7.5], [11, 4, 7], [-5, 13, 6.5], [6, 13, 6.5]].forEach(function(z, i){ var r = z[2] * rs, X = x + z[0] * (0.6 + 0.4 * rs), Y = sol - z[1] * rs; ctx.beginPath(); for (var a = 0; a < 6; a++){ var u = a * 1.047 + i, v = r * (0.85 + 0.2 * Math.sin(a * 2.3 + i)); ctx[a ? "lineTo" : "moveTo"](X + v * Math.cos(u), Y + v * Math.sin(u)); } ctx.closePath(); var br = q > 0 && q < 1 ? 0.45 + 0.2 * Math.sin(st.T * 4 + i * 2) : 0; ctx.fillStyle = D.rad(ctx, X - r * 0.3, Y - r * 0.3, 0, r * 1.3, [[0, D.mix(dk ? "#8a95a6" : "#767d88", "#f58a3a", br)], [1, D.mix(dk ? "#3a4250" : "#2b2f36", "#c63a18", br)]]); ctx.fill(); });
+          ctx.beginPath(); ctx.moveTo(x - 24, yb - 36); ctx.quadraticCurveTo(x - 20, yb - 27, x - 10, yb - 27); ctx.lineTo(x + 10, yb - 27); ctx.quadraticCurveTo(x + 20, yb - 27, x + 24, yb - 36); ctx.closePath(); ctx.fillStyle = metal(ctx, x - 24, x + 24); ctx.fill(); }
+        ctx.restore(); }); return f.b === "l" ? yb - 50 : f.b === "g" ? yb - 50 : yb - 42; }
+    function becher(ctx, d, x, bw, q, y0, y1){ var dk = D.dk(ctx), dT = d.dT * q, T = T0 + dT, h = y1 - y0, ly = y1 - h * (0.5 + 0.4 * (sm.value - 500) / 500), l = x - bw / 2, i, ch = D.clamp(dT / 70, 0, 1); D.raw(ctx, function(){ ctx.save();
+        D.rr(ctx, l, y0, bw, h, 8); ctx.fillStyle = dk ? "rgba(170,200,240,.07)" : "rgba(240,246,252,.8)"; ctx.fill(); ctx.save(); D.rr(ctx, l + 1, y0, bw - 2, h - 1, 8); ctx.clip();
+        var e0 = D.mix(dk ? "#3f78b5" : "#a9d2f2", dk ? "#b5563f" : "#f3a48f", ch), e1 = D.mix(dk ? "#2b578a" : "#7db8e6", dk ? "#8f3a28" : "#e57b62", ch); ctx.fillStyle = D.lin(ctx, 0, ly, 0, y1, [[0, D.rgba(e0, 0.8)], [1, D.rgba(e1, 0.9)]]); ctx.fillRect(l, ly, bw, y1 - ly); ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.fillRect(l, ly - 0.6, bw, 1.6);
+        /* petites bulles d'air quand l'eau chauffe */
+        if (dT > 5) for (i = 0; i < Math.min(9, dT / 6); i++){ var u = (st.T * (0.25 + 0.05 * (i % 4)) + i * 0.37) % 1, bx = l + bw * (0.14 + 0.72 * ((i * 0.41) % 1)); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx + Math.sin(st.T * 3 + i) * 1.5, y1 - 6 - u * (y1 - ly - 8), 1.4 + (i % 3) * 0.6, 0, 6.2832); ctx.stroke(); }
+        ctx.restore();
+        ctx.strokeStyle = dk ? "#9fb6d8" : "#6f86a3"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(l - 3, y0 - 1); ctx.quadraticCurveTo(l, y0, l, y0 + 6); ctx.lineTo(l, y1 - 8); ctx.arcTo(l, y1, l + 8, y1, 8); ctx.lineTo(l + bw - 8, y1); ctx.arcTo(l + bw, y1, l + bw, y1 - 8, 8); ctx.lineTo(l + bw, y0 + 6); ctx.quadraticCurveTo(l + bw, y0, l + bw + 3, y0 - 1); ctx.stroke(); for (i = 1; i < 5; i++) D.line(ctx, [[l + 1.5, y1 - h * i * 0.19], [l + (i % 2 ? 7 : 10), y1 - h * i * 0.19]], dk ? "rgba(190,210,240,.55)" : "rgba(80,105,140,.55)", 1); D.line(ctx, [[l + bw - 5, y0 + 14], [l + bw - 5, y1 - 14]], "rgba(255,255,255," + (dk ? 0.22 : 0.85) + ")", 2.4);
+        /* thermomètre : de 0 à 100 °C */
+        var tx = x + bw * 0.08, tb = y1 - 13, tt = y0 - 12, Y = function(v){ return tb - 9 - v / 100 * (tb - 9 - tt - 7); }; D.rr(ctx, tx - 5, tt, 10, tb - tt, 5); ctx.fillStyle = dk ? "#22344f" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? "#a9bcd8" : "#56687f"; ctx.lineWidth = 1.3; ctx.stroke(); for (i = 0; i <= 100; i += 10) D.line(ctx, [[tx + 5, Y(i)], [tx + (i % 50 ? 8 : 11), Y(i)]], dk ? "#a9bcd8" : "#56687f", 1.1);
+        ctx.fillStyle = "#d93a2b"; ctx.fillRect(tx - 2.2, Y(T), 4.4, tb - Y(T)); D.line(ctx, [[tx - 9, Y(T0)], [tx - 5, Y(T0)]], dk ? "#8fc0ff" : "#1a5fa8", 2.2); D.disc(ctx, tx, tb, 7.5, dk ? "#a9bcd8" : "#56687f"); D.disc(ctx, tx, tb, 6.3, "#d93a2b"); D.disc(ctx, tx - 2, tb - 2, 1.8, "rgba(255,255,255,.6)");
+        ctx.restore(); }); }
+    /* CO₂ recueilli dans un cylindre à piston : hauteur proportionnelle à la masse, une molécule dessinée pour 0,25 g */
+    function cylindre(ctx, x, yb, w, h, m, plein, s){ var dk = D.dk(ctx), hg = h * Math.min(1, m / plein), n = m > 0 ? Math.max(1, Math.round(m / 0.25)) : 0, yp = yb - hg; D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x - w / 2, yb - h - 6, w, h + 6, 5); ctx.fillStyle = dk ? "rgba(170,200,240,.07)" : "rgba(238,243,249,.9)"; ctx.fill(); if (hg > 0.5){ ctx.fillStyle = dk ? "rgba(150,165,190,.25)" : "rgba(120,132,150,.2)"; ctx.fillRect(x - w / 2 + 1, yp, w - 2, hg); }
+        if (hg > 7){ var nc = Math.max(2, Math.floor(w / 17)), nr = Math.ceil(n / nc), i; for (i = 0; i < n; i++){ var r = Math.floor(i / nc), u = r === nr - 1 ? n - r * nc : nc, X = x - w / 2 + w * ((i % nc) + 0.5) / u + 1.6 * Math.sin(st.T * 2.3 + i * 1.7 + s), Y = yb - hg * (r + 0.5) / nr + 1 * Math.cos(st.T * 2.9 + i * 2.1), a = 0.5 * Math.sin(st.T * 0.9 + i * 1.3 + s), cx = 4.3 * Math.cos(a), sy = Math.min(3, hg / nr / 4) * Math.sin(a) * 1.4; D.disc(ctx, X - cx, Y - sy, 2.7, "#d63a2f"); D.disc(ctx, X + cx, Y + sy, 2.7, "#d63a2f"); D.disc(ctx, X, Y, 2.8, dk ? "#aab6c8" : "#4b5566"); } }
+        ctx.strokeStyle = dk ? "#9fb6d8" : "#6f86a3"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - w / 2, yb - h - 6); ctx.lineTo(x - w / 2, yb); ctx.lineTo(x + w / 2, yb); ctx.lineTo(x + w / 2, yb - h - 6); ctx.stroke(); D.rr(ctx, x - w / 2 + 1, yp - 5, w - 2, 5, 2); ctx.fillStyle = metal(ctx, x - w / 2, x + w / 2); ctx.fill(); ctx.restore(); }); }
+    function nom(d, i){ var s = d.n[i || 0] || d.n[0]; return s.charAt(0).toUpperCase() + s.slice(1); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, q = st.q, md = st.md, fin = q >= 0.9995, A = st.f.map(data), cw = (W - 20) / 4, j, h, hi = -1, x;
+      var par = A.slice().sort(function(a, b){ return b.dT - a.dT; }), pc = A.slice().sort(function(a, b){ return b.co2 - a.co2; }), me = sm.value + " g d'eau"; G.cw = cw;
+      /* ---- bandeau ---- */
+      if (on){ h = titre(t); hi = h[3]; }
+      else if (fin && md === "e") h = [0, "CO₂ : de " + (pc[3].co2 ? D.fx(pc[3].co2, 1) : "0") + " à " + D.fx(pc[0].co2, 1) + " g", ["50 kJ partout : " + me + " gagnent " + dg(A[0].dT).slice(1), "50 kJ partout : l'eau gagne " + dg(A[0].dT).slice(1)]];
+      else if (fin){ hi = st.f.indexOf(par[0].id); h = [0, [[nom(par[0]) + " : " + dg(par[0].dT), D.RED]], md === "mL" && par[3].f.r < 0.01 ? [par[3].n[0] + " gazeux : " + dg(par[3].dT) + " seulement", par[3].n[0] + " : " + dg(par[3].dT)] : ["pour 1 " + md + " brûlé sous " + me + " ; " + par[3].n[0] + " : " + dg(par[3].dT), "1 " + md + " brûlé, " + me]]; }
+      else h = [0, md === "e" ? D.fx(EV * q, 1) + " kJ libérés partout" : D.fx(q, 2) + " " + md + " brûlé de chacun", st.au ? ["quelle eau va chauffer le plus ?"] : ["glisse la poignée jusqu'au bout"]]; if (!on && !fin && md === "e" && st.au) h[2] = ["même chaleur : et le CO₂ ?"];
+      D.head(ctx, W, h[1], h[2]);
+      /* ---- les quatre postes ---- */
+      var y0 = 90, y1 = 424, yb = 366, bh0 = 148, bh1 = 258; D.card(ctx, 10, y0, W - 20, y1 - y0); D.card(ctx, 10, 432, W - 20, 120);
+      if (hi >= 0) D.raw(ctx, function(){ [[y0 + 4, y1 - y0 - 8], [436, 112]].forEach(function(z){ D.rr(ctx, 10 + hi * cw + 3, z[0], cw - 6, z[1], 10); ctx.fillStyle = dk ? "rgba(244,197,66,.10)" : "rgba(224,138,30,.10)"; ctx.fill(); }); });
+      D.raw(ctx, function(){ D.rr(ctx, 16, yb, W - 32, 7, 3.5); ctx.fillStyle = D.lin(ctx, 0, yb, 0, yb + 7, dk ? [[0, "#4a5f80"], [1, "#2c3d58"]] : [[0, "#d5dde7"], [1, "#aebccd"]]); ctx.fill(); });
+      for (j = 0; j < 4; j++){ var d = A[j], bw = Math.min(100, cw - 18), dT = d.dT * q; x = 10 + (j + 0.5) * cw;
+        D.T(ctx, dg(dT), x, 107, {s: mob ? 15 : 19, w: 800, c: q > 0 ? D.RED : D.MUT}); D.T(ctx, (mob ? "" : "eau à ") + D.fx(T0 + dT, 1) + " °C", x, 125, {s: mob ? 12.4 : 13.5, w: 700, c: D.MUT});
+        /* support : trépied et toile */
+        D.raw(ctx, function(){ var cc = dk ? "#8ea1bf" : "#5d6d84"; D.line(ctx, [[x - bw * 0.42, bh1 + 6], [x - bw * 0.5, yb]], cc, 3); D.line(ctx, [[x + bw * 0.42, bh1 + 6], [x + bw * 0.5, yb]], cc, 3); });
+        var yf = bruleur(ctx, d, x, yb, q, bw), pw = q > 0 && q < 1 ? D.u(q, 0, 0.03) * D.u(1 - q, 0, 0.03) : 0, P = d.E / (md === "e" ? 50 : 60), hf = (yf - bh1 - 6) * D.clamp(0.45 + 0.6 * Math.sqrt(P), 0.45, 1.02);
+        if (d.E < 1) hf = 9; flamme(ctx, x, yf + 1, hf * pw, Math.min(20, bw * 0.24) * (d.E < 1 ? 0.4 : 1), d.id === "h2" ? "h" : d.f.b === "g" ? "g" : "l", j * 1.9);
+        D.raw(ctx, function(){ D.rr(ctx, x - bw * 0.5, bh1 + 2, bw, 5, 2.5); ctx.fillStyle = metal(ctx, x - bw / 2, x + bw / 2); ctx.fill(); });
+        becher(ctx, d, x, bw, q, bh0, bh1);
+        /* nom (cliquable), masse brûlée, énergie libérée */
+        var sz = mob ? 12.2 : 14.5, no = D.pick(ctx, d.n, sz, 800, cw - 8), wn = Math.min(cw - 3, D.tw(ctx, no, sz, 800) + 13), yn = mob ? 376 : 378; D.raw(ctx, function(){ D.rr(ctx, x - wn / 2, yn, wn, 19, 9.5); ctx.fillStyle = dk ? "#22344f" : j === st.hv ? "#dfe9f5" : "#edf2f8"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(150,180,230,.4)" : "rgba(26,95,168,.32)"; ctx.lineWidth = 1; ctx.stroke(); }); D.T(ctx, no, x, yn + 10, {s: sz, w: 800, c: D.BLUE});
+        if (mob){ D.T(ctx, mg(d.m * q), x, 403, {s: 12.6, w: 800}); D.T(ctx, kj(d.E * q), x, 416.5, {s: 12.6, w: 800, c: D.OTX}); } else D.fit(ctx, [mg(d.m * q) + " · " + kj(d.E * q)], x, 410, cw - 6, {s: 13.5, w: 800, c: D.INK});
+        cylindre(ctx, x, 528, Math.min(70, cw - 22), 56, d.co2 * q, PLEIN[md], j * 2.1);
+        D.T(ctx, gr(d.co2 * q), x, 541, {s: mob ? 13.5 : 15, w: 800, c: d.co2 > 0 ? D.INK : D.GREEN}); }
+      D.T(ctx, "CO₂ produit par chaque flamme", 22, 449, {s: 13.5, w: 800, a: "left"});
+      /* ---- poignée : quantité brûlée ---- */
+      D.card(ctx, 10, 560, W - 20, 50); var a = 28, b = W - 28, ty = 594, xq = D.lerp(a, b, q); G.tr = {a: a, b: b, y: ty}; D.fit(ctx, md === "e" ? ["énergie libérée par chaque flamme : " + D.fx(EV * q, 1) + " kJ", "énergie libérée : " + D.fx(EV * q, 1) + " kJ"] : ["quantité brûlée de chaque combustible : " + D.fx(q, 2) + " " + md, "brûlé, pour chacun : " + D.fx(q, 2) + " " + md], 22, 573, W - 44, {s: 13.5, w: 700, a: "left"});
+      D.raw(ctx, function(){ D.line(ctx, [[a, ty], [b, ty]], dk ? "#33465f" : "#d3dce7", 6); if (q > 0) D.line(ctx, [[a, ty], [xq, ty]], dk ? "#f0a04a" : "#e08a1e", 6); }); if (!on && !st.drag && !st.au) D.appel(ctx, xq, ty, 9, D.ORANGE, st.T); D.dot(ctx, xq, ty, D.OTX, 7.5);
+      V.end();
+      sq.set(Math.round(q * 100)); function ega(L, ky){ return Math.abs(L[0][ky] - L[3][ky]) < 1e-9; }
+      var vu = fin && !(on && t < 8), vc = fin && !(on && t < 12) && !(on && t > 15.8 && t < 21.6); if (on && t > 15.8 && t < 21.6) vu = false;
+      ro.set(0, !vu ? "?" : md === "e" ? "égalité : " + dg(A[0].dT) : nom(par[0]) + " : " + dg(par[0].dT)); ro.set(1, !vu ? "?" : md === "e" ? "égalité : " + dg(A[0].dT) : nom(par[3]) + " : " + dg(par[3].dT)); ro.set(2, !vc ? "?" : nom(pc[0]) + " : " + gr(pc[0].co2)); ro.set(3, !vc ? "?" : nom(pc[3]) + " : " + gr(pc[3].co2));
+      var mod = "Modèle : toute l'énergie va à l'eau, au départ à 20 °C ; en vrai, une grande partie chauffe l'air et le récipient. Combustions complètes, eau formée liquide.", txt;
+      if (!vu) txt = "Regarde les thermomètres et les cylindres de CO₂ pendant la combustion. " + mod;
+      else if (md === "g") txt = "Pouvoirs calorifiques : " + A.map(function(z){ return z.n[0] + " " + D.fx(z.e, 1); }).join(" ; ") + " kJ/g, c'est-à-dire en MJ/kg. " + mod;
+      else if (md === "mL") txt = "Un gaz est très peu dense : 1 mL de gaz contient très peu de matière (24 L/mol à 20 °C). " + (st.f.indexOf("butane") >= 0 ? "Le butane est ici liquide, comme dans sa bouteille. " : "") + "Masses volumiques arrondies, valeurs d'exemple. " + mod;
+      else txt = "À énergie égale, on brûle " + A.map(function(z){ return mg(z.m) + " " + (z.h > 0 ? "de bois humide" : z.f.d.replace(/^du /, "de ").replace(/^de l'/, "d'")); }).join(", ") + ". " + mod;
+      if (st.f.indexOf("bois") >= 0 && vu) txt += " Bois : modélisé par la cellulose" + (sh.value > 0 ? ", " + sh.value + " % de sa masse est de l'eau, qui ne brûle pas." : "."); if (st.f.indexOf("essence") >= 0 && vu) txt += " Essence : modélisée par l'octane."; if (st.f.indexOf("charbon") >= 0 && vu) txt += " Charbon : modélisé par du carbone pur.";
+      nt(txt, vu ? "ok" : "");
     }
-    function lin(ctx, x0, y0, x1, y1, st){ var gg = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(q){ gg.addColorStop(q[0], q[1]); }); return gg; }
-    /* objets dessinés : bouteille de gaz, cartouche, bidon, bouteille, charbon, bûche (centrés en x, posés sur y) */
-    function icon(ctx, id, x, y, s, col){
-      ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = "round"; ctx.lineCap = "round";
-      ctx.fillStyle = "rgba(15,27,45,.14)"; ctx.beginPath(); ctx.ellipse(0, 0, 17, 3.2, 0, 0, 6.2832); ctx.fill();
-      if (id === "H2" || id === "CH4"){   /* bouteille de gaz haute pression */
-        ctx.fillStyle = lin(ctx, -9, 0, 9, 0, [[0, C5.shade(col, -0.35)], [0.4, C5.shade(col, 0.35)], [1, C5.shade(col, -0.45)]]);
-        S.draw.rrect({ctx: ctx}, -9, -36, 18, 36, 8); ctx.fill(); ctx.fillRect(-9, -8, 18, 8);
-        ctx.fillStyle = "#8b96a5"; ctx.fillRect(-3, -42, 6, 7); ctx.fillStyle = "#5b6676"; ctx.fillRect(-7, -45, 14, 4); ctx.fillRect(3, -41, 6, 3);
-        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = "800 8px Mulish, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(id === "H2" ? "H₂" : "CH₄", 0, -18);
-      } else if (id === "C4"){   /* cartouche de camping */
-        ctx.fillStyle = lin(ctx, -13, 0, 13, 0, [[0, "#1f4f9e"], [0.4, "#4f86d8"], [1, "#183f80"]]);
-        ctx.beginPath(); ctx.moveTo(-13, -4); ctx.lineTo(-13, -20); ctx.quadraticCurveTo(-13, -28, 0, -29); ctx.quadraticCurveTo(13, -28, 13, -20); ctx.lineTo(13, -4); ctx.quadraticCurveTo(13, 0, 0, 0); ctx.quadraticCurveTo(-13, 0, -13, -4); ctx.fill();
-        ctx.fillStyle = "#f1c071"; ctx.fillRect(-13, -17, 26, 7); ctx.fillStyle = "#9aa5b3"; ctx.fillRect(-3, -34, 6, 6);
-      } else if (id === "C8"){   /* bidon d'essence */
-        ctx.fillStyle = lin(ctx, -14, 0, 14, 0, [[0, "#a8261a"], [0.45, "#e04a35"], [1, "#8f1f15"]]);
-        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-14, -26); ctx.lineTo(-6, -32); ctx.lineTo(14, -32); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#7a170e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-2, -32); ctx.lineTo(-2, -38); ctx.lineTo(10, -38); ctx.lineTo(10, -32); ctx.stroke();
-        ctx.fillStyle = "#3b3f46"; ctx.fillRect(-15, -36, 6, 6);
-        ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(9, -24); ctx.moveTo(-9, -24); ctx.lineTo(9, -6); ctx.stroke();
-      } else if (id === "EtOH"){   /* bouteille d'alcool à brûler */
-        ctx.fillStyle = "rgba(200,225,240,.55)"; ctx.strokeStyle = "#7d8ea3"; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9, -22); ctx.quadraticCurveTo(-9, -28, -4, -30); ctx.lineTo(-4, -38); ctx.lineTo(4, -38); ctx.lineTo(4, -30); ctx.quadraticCurveTo(9, -28, 9, -22); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(183,154,223,.85)"; ctx.fillRect(-8.4, -16, 16.8, 15.4); ctx.fillStyle = "#fff"; ctx.fillRect(-7, -14, 14, 7);
-        ctx.fillStyle = "#6236c4"; ctx.fillRect(-4.5, -42, 9, 5); ctx.fillStyle = "#6236c4"; ctx.font = "800 5.5px Mulish, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ÉTHANOL", 0, -10.5);
-      } else if (id === "C"){   /* tas de charbon */
-        [[-10, -6, 7], [0, -7, 8], [10, -6, 7], [-5, -15, 7], [6, -15, 7], [0, -23, 6]].forEach(function(q, i){
-          ctx.fillStyle = lin(ctx, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2], [[0, "#6c7480"], [0.5, "#2c3138"], [1, "#16191d"]]);
-          ctx.beginPath(); for (var a = 0; a < 6; a++){ var an = a / 6 * 6.2832 + i, rr = q[2] * (0.8 + 0.2 * ((a + i) % 2)); a ? ctx.lineTo(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr) : ctx.moveTo(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); });
-      } else {   /* bûches */
-        [[-1, -7], [1, -7], [0, -18]].forEach(function(q){
-          var cx = q[0] * 8, cy = q[1];
-          ctx.fillStyle = lin(ctx, 0, cy - 6, 0, cy + 6, [[0, "#a0703f"], [0.5, "#7a4f28"], [1, "#5e3a1c"]]); S.draw.rrect({ctx: ctx}, cx - 16, cy - 6, 26, 12, 4); ctx.fill();
-          ctx.fillStyle = "#e7c48e"; ctx.beginPath(); ctx.ellipse(cx + 10, cy, 4.5, 6, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "#b8874f"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(cx + 10, cy, 2.5, 3.5, 0, 0, 6.2832); ctx.stroke();
-        });
-      }
-      ctx.restore();
-    }
-    /* chauffe-eau : la tâche à accomplir, avec sa flamme */
-    function heater(ctx, x, y, h){
-      var w = h * 0.55;
-      ctx.save(); ctx.fillStyle = "rgba(15,27,45,.12)"; ctx.beginPath(); ctx.ellipse(x, y + 2, w * 0.7, 4, 0, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, "#c9d2de"], [0.4, "#f7f9fc"], [1, "#b3becc"]]); S.draw.rrect(c, x - w / 2, y - h, w, h - 10, w * 0.3); ctx.fill(); ctx.strokeStyle = "#8a97a8"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = "rgba(47,127,209,.18)"; S.draw.rrect(c, x - w / 2 + 4, y - h * 0.62, w - 8, h * 0.48, 4); ctx.fill();
-      var fl = 9 + Math.sin(tm * 9) * 1.5 + Math.sin(tm * 14) * 1;
-      ctx.fillStyle = "rgba(255,140,30,.9)"; C5.flame(ctx, x, y - 2, fl, 5, Math.sin(tm * 7) * 1.5); ctx.fill(); ctx.fillStyle = "rgba(80,120,255,.85)"; C5.flame(ctx, x, y - 2, fl * 0.45, 3, 0); ctx.fill();
-      ctx.restore();
-    }
-    k.draw(function(){
-      c.clear(); g.clear();
-      var D = F.map(data), byL = per.value === "L", i, ctx = c.ctx, W = c.W, rh = RH(W), phn = W < 460;
-      var vals = D.map(function(d){ return byL ? d.vol : d.mass; }), mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
-      var len = function(v){ return byL ? (Math.log(v / mn) / Math.LN10 + 0.3) / (Math.log(mx / mn) / Math.LN10 + 0.3) : v / mx; };
-      if (!disp || disp.byL !== byL) disp = {byL: byL, v: vals.map(function(){ return 0; })};
-      vals.forEach(function(v, j){ disp.v[j] += (len(v) - disp.v[j]) * 0.12; });
-      /* en-tête : la tâche (chauffer de l'eau) */
-      var hb = ctx.createLinearGradient(0, 0, 0, 78); hb.addColorStop(0, "#fff7ec"); hb.addColorStop(1, "#fdecd6"); ctx.fillStyle = hb; S.draw.rrect(c, 6, 6, W - 12, 70, 10); ctx.fill();
-      heater(ctx, 40, 72, 62);
-      S.draw.text(c, "Besoin : " + S.fmt(E.value, 0) + " MJ utiles", 74, 26, {size: phn ? 14 : 16, align: "left", color: pal.ink, weight: 800});
-      S.draw.text(c, "≈ de quoi chauffer " + S.fmt(E.value * 1e6 / (4180 * 40), 0) + " L d'eau de 15 °C à 55 °C", 74, 48, {size: 11.5, align: "left", color: "#8a5a12"});
-      S.draw.text(c, byL ? "Volume à emporter (litres) · échelle logarithmique" : "Masse à emporter (kg)", 10, 90, {size: 12, align: "left", color: pal.grey});
-      var ix = phn ? 26 : 36, lx = phn ? 56 : 74, Wb = W - lx - 66, y0 = 102;
-      var best = 0, low = 0; for (i = 1; i < F.length; i++){ if (vals[i] < vals[best]) best = i; if (D[i].co2 < D[low].co2) low = i; }
-      F.forEach(function(f, j){
-        var yb = y0 + j * rh, yc = yb + rh * 0.62, w = Math.max(3, disp.v[j] * Wb);
-        if (j % 2 === 0){ ctx.fillStyle = "#f7f9fc"; ctx.fillRect(4, yb, W - 8, rh); }
-        if (j === best) S.draw.glow(c, ix, yb + rh * 0.55, rh * 0.75, "#f4c542", 0.5);
-        icon(ctx, f.id, ix, yb + rh - 5, (rh - 8) / 44, f.col);
-        S.draw.text(c, f.n, lx, yb + 13, {size: 11.5, align: "left", color: j === best ? pal.green : pal.ink, weight: j === best ? 800 : 700});
-        ctx.fillStyle = lin(ctx, 0, yc - 8, 0, yc + 8, [[0, C5.shade(f.col, 0.35)], [1, C5.shade(f.col, -0.15)]]); S.draw.rrect(c, lx, yc - 8, w, 16, 5); ctx.fill();
-        S.draw.text(c, S.fmt(vals[j], vals[j] < 1 ? 3 : vals[j] < 100 ? 1 : 0) + (byL ? " L" : " kg"), lx + w + 5, yc, {size: 12, align: "left", color: pal.ink});
-      });
-      /* CO₂ : barres « fumée » avec bouffées qui montent */
-      var cm = Math.max.apply(null, D.map(function(d){ return d.co2; })); cm = Math.max(cm, 0.001);
-      if (!dispC) dispC = D.map(function(){ return 0; });
-      S.draw.text(g, "CO₂ émis (kg) pour cette énergie", 8, 12, {size: 12, align: "left", color: pal.grey});
-      var rh2 = (g.H - 26) / F.length, gx0 = phn ? 96 : 112, gctx = g.ctx;
-      F.forEach(function(f, j){ var y = 24 + j * rh2 + rh2 / 2; dispC[j] += (D[j].co2 / cm - dispC[j]) * 0.12; var w = Math.max(0, dispC[j] * (g.W - gx0 - 70));
-        S.draw.text(g, f.n.replace(" (gaz)", "").replace(" (liquide)", "").replace(" (octane)", ""), 8, y, {size: 12, align: "left"});
-        gctx.fillStyle = lin(gctx, 0, y - rh2 * 0.3, 0, y + rh2 * 0.3, [[0, "#9aa4b1"], [1, "#69737f"]]); S.draw.rrect(g, gx0, y - rh2 * 0.3, Math.max(0.1, w), rh2 * 0.6, 4); gctx.fill();
-        if (D[j].co2 > 0.005){ for (var q = 0; q < 3; q++){ var ph = (tm * 0.35 + q / 3 + j * 0.17) % 1, rr = (3 + 5 * Math.sqrt(D[j].co2 / cm)) * (0.6 + ph); gctx.fillStyle = "rgba(120,130,145," + (0.35 * (1 - ph)) + ")"; gctx.beginPath(); gctx.arc(gx0 + w + 4 + ph * 14, y - ph * rh2 * 0.6, rr, 0, 6.2832); gctx.fill(); } }
-        S.draw.text(g, D[j].co2 > 0 ? S.fmt(D[j].co2, 2) : "0 (seulement H₂O)", gx0 + w + (D[j].co2 > 0.005 ? 24 : 5), y, {size: 12, align: "left", color: D[j].co2 > 0 ? pal.ink : pal.teal}); });
-      ro.set(0, F[best].n + " : " + S.fmt(vals[best], vals[best] < 1 ? 3 : 1) + (byL ? " L" : " kg")); ro.set(1, F[low].n + " : " + S.fmt(D[low].co2, 1) + " kg");
-      var eh = D[0].e, ehv = D[0].ev;
-      nt.set("Énergie par kg : H₂ " + S.fmt(eh, 0) + " MJ/kg, mais seulement " + S.fmt(ehv * 1000, 1) + " kJ par litre de gaz (≈ 20 °C, 1 atm) ; essence " + S.fmt(D[3].e, 1) + " MJ/kg et " + S.fmt(D[3].ev, 1) + " MJ/L. Bois à " + hum.value + " % d'humidité : " + S.fmt(D[6].e, 1) + " MJ/kg utiles.", "");
-    });
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.au){ st.q = Math.min(1, st.q + dt / 4.5); if (st.q >= 1) st.au = 0; } render(); }).play();
   }
 });
+})();
+/* </v8 c5-c06-combustibles> */
 
 /* <v8 c5-c06-hess> */
 (function(){

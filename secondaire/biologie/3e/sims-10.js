@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 (function(){
 var D = SFA.draw, P = D.palette, T = D.text, F = SFA.fmt;
 function rect(c,x,y,w,h,fill,stroke,lw,r){ var g=c.ctx; g.save(); g.beginPath(); if(g.roundRect&&r) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); if(fill){g.fillStyle=fill;g.fill();} if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.5;g.stroke();} g.restore(); }
@@ -183,45 +314,148 @@ SFA.sim({
 });
 
 /* ===== 4 · Bioindicateur ===== */
+/* <v8 b3-c10-bioindicateur> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : un ruisseau en coupe, un tuyau de rejet, un filet à déplacer ; le bac de tri montre les invertébrés trouvés, l'indice en donne la qualité de l'eau */
+var TF = 28, KM = 6, X0 = 0.3, X1 = 5.3, FOND = 10, TAU = 2, XR = 2;
+/* nom, au pluriel, sensibilité (1 à 5), pollution à partir de laquelle il disparaît (%), genre : valeurs d'exemple */
+var TX = [["Perle", "perles", 5, 15], ["Éphémère", "éphémères", 4, 25], ["Trichoptère", "trichoptères", 4, 30], ["Gammare", "gammares", 3, 45], ["Aselle", "aselles", 2, 65], ["Sangsue", "sangsues", 2, 70], ["Chironome", "chironomes", 1, 90], ["Tubifex", "tubifex", 1, 101]];
+var QL = [[9, "très bonne", "#3b86cf", "#1a5fa8"], [7, "bonne", "#3ba66b", "#0f7a5c"], [5, "moyenne", "#e8c02e", "#8a6a00"], [3, "médiocre", "#e8862a", "#a85a00"], [-1, "mauvaise", "#d8453a", "#c8372d"]];
+function qual(ib){ for (var i = 0; i < QL.length; i++) if (ib >= QL[i][0]) return QL[i]; return QL[4]; }
+function hasard(s){ return function(){ s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* ---- les huit invertébrés, longueur s, tête à gauche (dessins originaux) ---- */
+function trait(ctx, P, col, w){ ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(P[0], P[1]); if (P.length === 6) ctx.quadraticCurveTo(P[2], P[3], P[4], P[5]); else for (var i = 2; i < P.length; i += 2) ctx.lineTo(P[i], P[i + 1]); ctx.stroke(); }
+function ell(ctx, x, y, a, b, col, bd, r){ ctx.beginPath(); ctx.ellipse(x, y, a, b, r || 0, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); if (bd){ ctx.strokeStyle = bd; ctx.lineWidth = 0.008; ctx.stroke(); } }
+function insecte(ctx, T, o){ var i, g = Math.sin(T * 2.2) * 0.012, b = ctx.createLinearGradient(0, -0.07, 0, 0.07); b.addColorStop(0, o.c1); b.addColorStop(0.45, o.c2); b.addColorStop(1, o.c0);
+  (o.cer === 3 ? [-1, 0, 1] : [-1, 1]).forEach(function(s){ trait(ctx, [0.25, s * 0.012, 0.37, s * 0.03 + g, 0.5, s * 0.095 + g * 2], o.c0, 0.013); });
+  [-1, 1].forEach(function(s){ trait(ctx, [-0.23, s * 0.025, -0.35, s * 0.05 - g, -0.5, s * (o.cer === 3 ? 0.07 : 0.13) - g * 2], o.c0, 0.011);
+    [[-0.14, -0.2, -0.27], [-0.075, -0.07, -0.02], [-0.015, 0.05, 0.12]].forEach(function(q, j){ var m = Math.sin(T * 3 + j * 2 + s) * 0.01; trait(ctx, [q[0], s * 0.05, q[1] + m, s * 0.135, q[2] + m, s * 0.2], o.c0, 0.021); trait(ctx, [q[2] + m, s * 0.2, q[2] + m + (j ? 0.025 : -0.025), s * 0.225], o.c0, 0.012); }); });
+  if (o.br) for (i = 0; i < 7; i++) [-1, 1].forEach(function(s){ var a = Math.sin(T * 9 - i * 0.7) * 0.25; ell(ctx, 0.05 + i * 0.027, s * (0.062 - i * 0.003), 0.033, 0.013, "rgba(206,214,160,.95)", o.c0, s * (0.85 + a)); });
+  ctx.beginPath(); ctx.moveTo(0, -0.05); ctx.quadraticCurveTo(0.15, -0.056, 0.265, -0.018); ctx.lineTo(0.265, 0.018); ctx.quadraticCurveTo(0.15, 0.056, 0, 0.05); ctx.closePath(); ctx.fillStyle = b; ctx.fill(); ctx.strokeStyle = o.c0; ctx.lineWidth = 0.008; ctx.stroke();
+  for (i = 1; i < 9; i++){ var x = 0.02 + i * 0.026, h = 0.05 - i * 0.0036; trait(ctx, [x, -h, x + 0.008, 0, x, h], o.c0, 0.008); }
+  [[-0.125, 0.06], [-0.07, 0.068], [-0.012, 0.062]].forEach(function(q){ ctx.beginPath(); ctx.ellipse(q[0], 0, 0.036, q[1], 0, 0, 6.2832); ctx.fillStyle = b; ctx.fill(); ctx.strokeStyle = o.c0; ctx.lineWidth = 0.009; ctx.stroke(); });
+  [-1, 1].forEach(function(s){ ell(ctx, -0.02, s * 0.038, 0.05, 0.02, o.c0, null, s * 0.25); }); ell(ctx, -0.195, 0, 0.047, 0.056, b, o.c0); [-1, 1].forEach(function(s){ ell(ctx, -0.2, s * 0.042, 0.014, 0.014, "#1c1a16"); }); trait(ctx, [-0.17, -0.02, -0.19, 0, -0.17, 0.02], o.c1, 0.012); }
+var GALETS = (function(){ var R = hasard(21), P = [], i, C = ["#8d8577", "#a89a80", "#6f6a60", "#c0b191", "#7c6a50", "#98a0a3"]; for (i = 0; i < 62; i++){ var u = (i + 0.5) / 62; P.push([-0.13 + 0.56 * u, (R() * 2 - 1) * (0.082 - 0.022 * u), 0.019 + 0.014 * R(), C[Math.floor(R() * 6)], R() * 3]); } return P; })();
+var BETES = [
+  function(ctx, T){ insecte(ctx, T, {cer: 2, c0: "#5d421a", c1: "#d9ae5c", c2: "#a87b34"}); },
+  function(ctx, T){ insecte(ctx, T, {cer: 3, br: true, c0: "#4f4f28", c1: "#c4c088", c2: "#8d8a50"}); },
+  function(ctx, T){ var d = Math.sin(T * 1.3) * 0.022 - 0.01, i; [-1, 1].forEach(function(s){ [[-0.27, -0.36], [-0.23, -0.29], [-0.19, -0.2]].forEach(function(q, j){ trait(ctx, [q[0] + d, s * 0.03, q[1] + d, s * 0.1, q[1] - 0.045 + d + Math.sin(T * 3 + j) * 0.01, s * 0.14], "#4a3015", 0.018); }); }); D_ell(-0.17, 0.1, 0.048, "#d8bb6a"); D_ell(-0.25, 0.055, 0.045, "#a87a35"); D_ell(-0.32, 0.045, 0.042, "#5d3b17"); ell(ctx, -0.335 + d, -0.02, 0.009, 0.009, "#fff2d0");
+    function D_ell(x, a, b, c){ ell(ctx, x + d, 0, a, b, c, "#4a3015"); }
+    ctx.beginPath(); ctx.moveTo(-0.15, -0.09); ctx.lineTo(0.44, -0.064); ctx.quadraticCurveTo(0.475, 0, 0.44, 0.064); ctx.lineTo(-0.15, 0.09); ctx.quadraticCurveTo(-0.115, 0, -0.15, -0.09); ctx.fillStyle = "#5f5646"; ctx.fill(); GALETS.forEach(function(g){ ell(ctx, g[0], g[1], g[2], g[2] * 0.78, g[3], "rgba(40,32,20,.55)", g[4]); }); var h = ctx.createLinearGradient(0, -0.09, 0, 0.09); h.addColorStop(0, "rgba(255,255,255,.3)"); h.addColorStop(0.5, "rgba(255,255,255,0)"); h.addColorStop(1, "rgba(30,20,8,.38)"); ctx.fillStyle = h; ctx.fillRect(-0.15, -0.095, 0.6, 0.19); },
+  function(ctx, T){ var i, b = Math.sin(T * 2.4) * 0.03; function P(u){ return [-0.27 + 0.53 * u, 0.02 - (0.15 + b) * Math.sin(Math.PI * (u * 0.92 + 0.02)) + 0.1 * u * u]; }
+    [[-0.5, -0.1], [-0.47, 0.0]].forEach(function(q, j){ trait(ctx, [-0.29, 0.0 + j * 0.02, -0.39, -0.1 + j * 0.06, q[0], q[1] + b], "#8a5a26", 0.014); }); for (i = 0; i < 8; i++){ var p = P(0.1 + i * 0.095), m = Math.sin(T * 6 + i * 0.8) * 0.018; trait(ctx, [p[0], p[1] + 0.05, p[0] - 0.03 + m, p[1] + 0.13, p[0] + (i < 4 ? -0.03 : 0.045) + m, p[1] + 0.2 - i * 0.008], "#9c6a30", 0.016); }
+    [0, 1, 2].forEach(function(j){ var q = P(0.99); trait(ctx, [q[0], q[1], q[0] + 0.06, q[1] + 0.02 + j * 0.02, q[0] + 0.1 - j * 0.02, q[1] + 0.02 + j * 0.045], "#9c6a30", 0.014); });
+    for (i = 11; i >= 0; i--){ var u = i / 11, q2 = P(u), a = Math.cos(Math.PI * u) * -0.75, h = 0.088 * (1 - 0.52 * u), g = ctx.createLinearGradient(0, q2[1] - h, 0, q2[1] + h); g.addColorStop(0, "#edc083"); g.addColorStop(0.5, "#cf9248"); g.addColorStop(1, "#a06a2e"); ell(ctx, q2[0], q2[1], 0.038, h, g, "#7a4c1c", a); } var hd = P(0); ell(ctx, hd[0] - 0.022, hd[1] + 0.008, 0.045, 0.052, "#d79c52", "#7a4c1c"); ell(ctx, hd[0] - 0.035, hd[1] - 0.006, 0.011, 0.016, "#1c1a16"); },
+  function(ctx, T){ var i; [-1, 1].forEach(function(s){ trait(ctx, [-0.25, s * 0.03, -0.36, s * 0.13, -0.5, s * 0.11 + Math.sin(T * 2 + s) * 0.02], "#4f483d", 0.013); trait(ctx, [-0.27, s * 0.015, -0.33, s * 0.035], "#4f483d", 0.011); for (i = 0; i < 7; i++){ var x = -0.19 + i * 0.053, d = -0.05 + i * 0.026, m = Math.sin(T * 5 + i * 1.1 + s) * 0.012; trait(ctx, [x, s * 0.07, x + d * 0.6 + m, s * 0.15, x + d * 1.6 + m, s * 0.21], "#5a5246", 0.016); } trait(ctx, [0.28, s * 0.022, 0.34, s * 0.04, 0.42, s * 0.075], "#5a5246", 0.018); });
+    var g = ctx.createLinearGradient(0, -0.1, 0, 0.1); g.addColorStop(0, "#b8ad9a"); g.addColorStop(0.5, "#8b8070"); g.addColorStop(1, "#5f564a"); ctx.beginPath(); ell(ctx, 0.235, 0, 0.075, 0.078, g, "#453e34"); for (i = 6; i >= 0; i--) ell(ctx, -0.185 + i * 0.056, 0, 0.037, 0.07 + 0.025 * Math.sin(Math.PI * (i + 1) / 8), g, "#453e34"); ell(ctx, -0.24, 0, 0.036, 0.05, g, "#453e34"); [-1, 1].forEach(function(s){ ell(ctx, -0.25, s * 0.034, 0.009, 0.009, "#1c1a16"); }); for (i = 0; i < 7; i++) ell(ctx, -0.18 + i * 0.056, -0.028, 0.01, 0.012, "rgba(255,248,225,.5)"); },
+  function(ctx, T){ var i, n = 30, H = [], B = []; function P(u){ return [-0.43 + 0.84 * u, 0.055 * Math.sin(u * 6.2 - T * 2.2)]; } for (i = 0; i <= n; i++){ var u = i / n, p = P(u), h = 0.018 + 0.066 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.93 + 0.03)), 0.75); H.push([p[0], p[1] - h]); B.push([p[0], p[1] + h]); } var e = P(1); ell(ctx, e[0] + 0.015, e[1], 0.042, 0.055, "#6b6638", "#33311a"); ctx.beginPath(); H.concat(B.slice().reverse()).forEach(function(q, j){ if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); var g = ctx.createLinearGradient(0, -0.12, 0, 0.12); g.addColorStop(0, "#9a9354"); g.addColorStop(0.5, "#6a6637"); g.addColorStop(1, "#45431f"); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#33311a"; ctx.lineWidth = 0.009; ctx.stroke();
+    for (i = 1; i < n; i++) trait(ctx, [H[i][0], H[i][1], P(i / n)[0] + 0.008, P(i / n)[1], B[i][0], B[i][1]], "rgba(35,33,15,.34)", 0.006); for (i = 2; i < n - 1; i += 2){ var q = P(i / n); ell(ctx, q[0], q[1] - 0.026, 0.009, 0.006, "rgba(226,190,90,.9)"); ell(ctx, q[0], q[1] + 0.026, 0.009, 0.006, "rgba(226,190,90,.9)"); } [-1, 1].forEach(function(s){ ell(ctx, -0.418, P(0)[1] + s * 0.009, 0.006, 0.006, "#15140a"); }); },
+  function(ctx, T){ var i, n = 13, L = []; for (i = 0; i <= n; i++){ var u = i / n; L.push([-0.36 + 0.72 * u, 0.12 * Math.sin(u * 6.6 + 0.6) * Math.cos(T * 2.6 - u * 2) * 0.65 + 0.075 * Math.sin(u * 5)]); } trait(ctx, [L[n][0], L[n][1], L[n][0] + 0.045, L[n][1] - 0.045], "#a32020", 0.018); trait(ctx, [L[n][0], L[n][1], L[n][0] + 0.055, L[n][1] + 0.015], "#a32020", 0.018); trait(ctx, [L[1][0], L[1][1], L[1][0] + 0.005, L[1][1] + 0.075], "#a32020", 0.02);
+    for (i = n; i >= 1; i--){ var a = Math.atan2(L[i][1] - L[i - 1][1], L[i][0] - L[i - 1][0]), g = ctx.createRadialGradient(L[i][0] - 0.008, L[i][1] - 0.02, 0, L[i][0], L[i][1], 0.055); g.addColorStop(0, "#ff8d7c"); g.addColorStop(0.45, "#d23a34"); g.addColorStop(1, "#a01c1c"); ell(ctx, L[i][0], L[i][1], 0.039, 0.037, g, "rgba(110,14,14,.6)", a); } ell(ctx, L[0][0] - 0.008, L[0][1], 0.034, 0.029, "#6a3212", "#3d1a08"); ell(ctx, L[0][0] - 0.016, L[0][1] - 0.009, 0.007, 0.007, "#120a05"); },
+  function(ctx, T){ var i, j; for (i = 0; i < 9; i++){ var b = -0.24 + i * 0.06, h = 0.24 + 0.11 * Math.sin(i * 2.3), P = []; for (j = 0; j <= 12; j++){ var u = j / 12; P.push(b + 0.075 * u * Math.sin(T * 3.4 + i * 1.3 + u * 5) + (i - 4) * 0.025 * u, 0.17 - h * u); } ctx.lineJoin = "round"; trait(ctx, P, "#8e1f26", 0.032); trait(ctx, P, i % 2 ? "#e06a66" : "#cf4a4c", 0.02); } ctx.beginPath(); ctx.moveTo(-0.42, 0.21); ctx.quadraticCurveTo(-0.3, 0.12, -0.12, 0.145); ctx.quadraticCurveTo(0.05, 0.11, 0.2, 0.15); ctx.quadraticCurveTo(0.34, 0.14, 0.42, 0.21); ctx.closePath(); ctx.fillStyle = "#6a5640"; ctx.fill(); for (i = 0; i < 12; i++) ell(ctx, -0.3 + i * 0.054, 0.18 + 0.015 * Math.sin(i * 4), 0.008, 0.006, "rgba(230,205,165,.5)"); }
+];
 SFA.sim({
-  id:"b3-c10-bioindicateur", ch:"c10", tag:"Original · niche",
-  titre:"Bioindicateurs : lire la qualité d'une rivière dans le filet",
-  resume:"Les larves d'insectes et autres invertébrés d'un ruisseau disent si l'eau est polluée : sensibles ou tolérants.",
-  but:"Fais varier la pollution organique et vois quels invertébrés subsistent. Puis relève un échantillon mystère et estime sa pollution.",
-  aRetenir:"Certains invertébrés (larves de perles, d'éphémères, de trichoptères) exigent une eau propre et bien oxygénée : leur présence indique une bonne qualité. D'autres (aselles, vers de vase rouges, tubifex) supportent une eau très polluée. L'indice biotique combine la sensibilité du taxon le plus exigeant et la diversité.",
-  piege:"L'absence d'un taxon sensible ne prouve pas à elle seule une pollution (courant, substrat, saison jouent aussi). Et ces indicateurs réagissent surtout aux pollutions organiques (manque d'oxygène). Ils ne remplacent pas des analyses chimiques. (Indice SFA simplifié, inspiré des indices biotiques utilisés en Europe, comme l'IBGN en France ; seuils indicatifs.)",
-  build:function(k,S){
-    var c = k.canvas(330);
-    var mod = k.seg("Mode", [["e","Exploration"],["m","Relevé mystère"]], "e");
-    var po = k.slider("Pollution organique de l'eau (exploration) / ton estimation (mystère)", 0, 100, 5, 20, "%");
-    k.button("Nouveau relevé mystère", function(){ seed++; hidden = Math.round(rng(seed*31+7)()*20)*5; checked = false; mod.set("m"); }, false);
-    k.button("Vérifier mon estimation", function(){ checked = true; });
-    var ro = k.readouts(["Taxa présents","Groupe le plus sensible","Indice biotique (/10)","Qualité"]);
-    var nt = k.note("","");
-    var seed = 3, hidden = 40, checked = false;
-    var TX = [["Plécoptères",5,15,"#2e6b55"],["Éphémères",4,25,"#3a8d6a"],["Trichoptères",4,30,"#58a27d"],["Gammares",3,45,"#c9a227"],["Aselles",2,65,"#d4822a"],["Sangsues",2,70,"#c25b2a"],["Chironomes rouges",1,90,"#a3322a"],["Tubifex",1,101,"#7a1f1f"]];
-    function body(x,y,col,on,lab,i){
-      var g = c.ctx; g.save(); g.globalAlpha = on ? 1 : .22; g.fillStyle = on ? col : "#9aa5b1"; g.strokeStyle = P.ink; g.lineWidth = 1.2;
-      g.beginPath(); g.ellipse(x,y,18,8,0,0,6.2832); g.fill(); g.stroke(); circ(c,x+16,y,5,on?col:"#9aa5b1",P.ink,1);
-      for (var j=-1;j<=1;j++){ g.beginPath(); g.moveTo(x+j*7,y+6); g.lineTo(x+j*7-3,y+13); g.stroke(); }
-      if (i<3){ g.beginPath(); g.moveTo(x-18,y); g.lineTo(x-28,y-4); g.moveTo(x-18,y); g.lineTo(x-28,y+4); g.stroke(); }
-      g.restore(); T(c,lab,x,y+26,{size:12,color:on?P.ink:P.grey});
+  id: "b3-c10-bioindicateur", ch: "c10", tag: "Original · niche",
+  titre: "Bioindicateurs : lire la qualité d'une rivière dans le filet",
+  resume: "Un filet dans un ruisseau, en amont puis en aval d'un rejet : les larves et les vers trouvés disent si l'eau est propre.",
+  but: "Glisse le filet le long du ruisseau et regarde quels invertébrés arrivent dans le bac de tri. Compare l'amont et l'aval du rejet, puis cache le rejet et retrouve-le grâce aux animaux.",
+  aRetenir: "Certains invertébrés (larves de perles, ou plécoptères, d'éphémères, de trichoptères) exigent une eau propre et bien oxygénée : leur présence indique une bonne qualité. D'autres (aselles, larves rouges de chironomes, tubifex) supportent une eau très polluée. L'indice biotique combine la sensibilité du groupe le plus exigeant et la diversité.",
+  piege: "L'absence d'une espèce sensible ne prouve pas à elle seule une pollution (courant, fond, saison jouent aussi). Et ces indicateurs réagissent surtout aux pollutions organiques, qui font baisser le dioxygène de l'eau : ils ne remplacent pas des analyses chimiques. (Indice SFA simplifié, inspiré des indices biotiques utilisés en France ; valeurs d'exemple.)",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, st = {x: 0.8, r: 80, xr: XR, my: false, T: 0, drag: false, haut: 0, pop: TX.map(function(){ return 0; }), vu: [], sait: 1};
+    var sx = k.slider("Position du filet le long du ruisseau", X0, X1, 0.1, 0.8, "km", function(v){ stop(); bouge(v); }), sr = k.slider("Pollution organique au point de rejet", 10, 100, 5, 80, "%", function(v){ stop(); st.r = v; });
+    var tm = k.toggle("Cacher le rejet (à toi de le retrouver)", false, function(v){ stop(); st.my = v; if (v){ var n; do { n = Math.round((1 + 3.2 * Math.random()) * 10) / 10; } while (Math.abs(n - st.xr) < 0.5); st.xr = n; st.vu = []; if (st.r < 60){ st.r = 80; sr.set(80); } st.x = X0; marque(X0, X0); sx.set(X0); } }), demo = D.demo(k, start);
+    var ro = k.readouts(["Groupes trouvés", "Le plus sensible trouvé", "Indice biotique", "Qualité de l'eau"]), nt = D.note(k);
+    function pol(x){ return x < st.xr - 1e-9 ? FOND : FOND + (st.r - FOND) * Math.exp(-(x - st.xr) / TAU); }
+    function releve(x){ var p = pol(x), P = TX.map(function(q){ return p < q[3]; }), n = 0, s = 0, m = -1; P.forEach(function(v, i){ if (v){ n++; if (TX[i][2] > s){ s = TX[i][2]; m = i; } } }); return {p: p, P: P, n: n, s: s, m: m, ib: 1.5 * s + 0.5 * Math.min(5, n)}; }
+    function marque(a, b){ for (var i = Math.round(Math.min(a, b) * 10); i <= Math.round(Math.max(a, b) * 10); i++) st.vu[i] = 1; }
+    function bouge(v){ marque(st.x, v); st.x = v; }
+    function stop(){ if (demo.on){ var t = demo.t; st.vu = []; if (t > 2.2) marque(0.7, 0.9); if (t > 8.6) marque(2, 2.3); st.x = Math.round(st.x * 10) / 10; if (t > 15.4) marque(2.2, st.x); marque(st.x, st.x); sx.set(st.x); st.haut = 0; } demo.stop(); st.sait = 1; }
+    function start(){ st.r = 80; st.xr = XR; st.my = false; st.drag = false; tm.set(false); sr.set(80); drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ st.x = t < 15.4 ? D.lerp(0.8, 2.2, D.ease(D.u(t, 6.5, 8.1))) : D.lerp(2.2, 5, D.u(t, 15.4, 20)); sx.set(Math.round(st.x * 10) / 10); st.haut = t < 5 ? 1 - D.ease(D.u(t, 0.7, 1.5)) : Math.min(D.ease(D.u(t, 6, 6.6)), 1 - D.ease(D.u(t, 7.9, 8.4))); st.sait = t < 6 ? D.u(t, 1.8, 2.5) : t < 8 ? 1 - D.u(t, 6, 6.4) : D.u(t, 8.4, 8.8); }
+    function titre(t){ var R = releve(st.x), q = qual(R.ib); return D.titre(t, [[0, "Cette eau est-elle propre ?", ["on pose un filet : que trouve-t-on ?"]],
+        [2.3, [["En amont : 10 sur 10", QL[0][3]]], ["il y a des perles : eau propre, riche en O₂", "des perles : eau propre, riche en O₂"]],
+        [6, "Un tuyau rejette de l'eau sale", ["on déplace le filet juste après le rejet"]],
+        [8.7, [["Après le rejet : 2,5 sur 10", QL[4][3]]], ["il ne reste que les chironomes et les tubifex", "seuls restent chironomes et tubifex"]],
+        [12.4, "Où sont passées les perles ?", ["moins de dioxygène dans l'eau : elles meurent", "moins de O₂ dans l'eau : elles meurent"]],
+        [15.4, [["Plus loin : " + D.nz(R.ib, 1) + " sur 10", q[3]]], ["l'eau s'épure, les groupes reviennent un à un", "les groupes reviennent un à un"]],
+        [20.2, [["3 km après : 8,5 sur 10", QL[1][3]]], ["bonne qualité, mais les perles manquent encore", "bonne, mais sans les perles"]],
+        [24, "Les animaux jugent l'eau", ["des espèces sensibles : l'eau est propre", "des espèces sensibles : eau propre"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), sur = G.net && Math.abs(p.x - G.net[0] - 12) < 36 && p.y > 92 && p.y < 292, riv = p.y > 92 && p.y < 320 && p.x > 12;
+      if (type === "move"){ c.cv.style.cursor = sur ? "grab" : riv ? "pointer" : "default"; return; }
+      if (type === "down" && riv){ stop(); st.drag = true; st.off = sur ? p.x - G.net[0] : 0; }
+      if (type !== "up" && st.drag){ var v = Math.round(D.clamp(G.ix(p.x - st.off), X0, X1) * 10) / 10; bouge(v); sx.set(v); } if (type === "up") st.drag = false; k.redraw(); });
+    /* ---- décor ---- */
+    var FONDS = (function(){ var R = hasard(9), P = [], i; for (i = 0; i < 46; i++) P.push([(i + R() * 0.9) / 46, R(), 7 + 11 * R(), ["#9aa3ab", "#b4a994", "#7f8890", "#a8937a", "#c2bfb6"][Math.floor(R() * 5)], R()]); return P; })();
+    function eauCol(p, dk){ return D.mix(D.mix(dk ? "#2f7fb5" : "#a5d8f0", dk ? "#8d7b35" : "#b9a45e", D.clamp((p - 10) / 45, 0, 1)), dk ? "#6b5520" : "#8f7434", D.clamp((p - 45) / 55, 0, 1)); }
+    function filet(ctx, x, yf, lb, T){ D.raw(ctx, function(){ var i, h = 58, dk = D.dk(ctx), y0 = yf - h, b = Math.sin(T * 2.3) * 2; ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+        function poche(){ ctx.beginPath(); ctx.moveTo(x, y0 + 3); ctx.quadraticCurveTo(x + lb * 0.55, y0 + 9 + b, x + lb, yf - h * 0.42 + b); ctx.lineTo(x + lb, yf - h * 0.2 + b); ctx.quadraticCurveTo(x + lb * 0.5, yf - 2 + b * 0.5, x, yf - 2); ctx.closePath(); } poche(); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(50,80,115,.42)"; ctx.lineWidth = 0.9; for (i = -10; i < 16; i++){ ctx.beginPath(); ctx.moveTo(x + i * 5, y0); ctx.lineTo(x + i * 5 + h * 0.8, yf); ctx.moveTo(x + i * 5 + h * 0.8, y0); ctx.lineTo(x + i * 5, yf); ctx.stroke(); } ctx.restore(); poche(); ctx.strokeStyle = "rgba(50,80,115,.75)"; ctx.lineWidth = 1.4; ctx.stroke();
+        D.rr(ctx, x + lb - 3, yf - h * 0.45 + b, 9, h * 0.28, 3); ctx.fillStyle = "#e0976b"; ctx.fill();
+        ctx.strokeStyle = D.lin(ctx, x - 4, 0, x + 4, 0, [[0, "#e4b777"], [1, "#a8743a"]]); ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, y0 + 4); ctx.lineTo(x, y0 - 104); ctx.stroke(); ctx.strokeStyle = "#33425a"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x, y0 - 82); ctx.lineTo(x, y0 - 104); ctx.stroke();
+        ctx.strokeStyle = dk ? "#d5deea" : "#4b5b73"; ctx.lineWidth = 4.4; D.rr(ctx, x - 5, y0, 10, h, 4); ctx.stroke(); ctx.restore(); }); }
+    function tuyau(ctx, x, y, ys, T, deb){ D.raw(ctx, function(){ ctx.save(); if (deb > 0){ var w = 5 + 8 * deb; ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, "#7c6128"], [0.45, "#a98a45"], [1, "#6a5220"]]); ctx.beginPath(); ctx.moveTo(x - w, y + 5); ctx.lineTo(x + w, y + 5); ctx.quadraticCurveTo(x + w + 3, (y + ys) / 2, x + w + 5, ys + 7); ctx.lineTo(x - w - 2, ys + 7); ctx.quadraticCurveTo(x - w - 1, (y + ys) / 2, x - w, y + 5); ctx.fill(); ctx.strokeStyle = "rgba(255,240,200,.45)"; ctx.lineWidth = 1.5; for (var i = 0; i < 3; i++){ var u = (T * 1.7 + i / 3) % 1; ctx.beginPath(); ctx.moveTo(x - w * 0.5 + i * w * 0.5, D.lerp(y + 8, ys, u)); ctx.lineTo(x - w * 0.5 + i * w * 0.5, Math.min(ys + 5, D.lerp(y + 8, ys, u) + 9)); ctx.stroke(); } }
+        ctx.lineWidth = 6; ctx.strokeStyle = "#8b96a5"; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.2832); ctx.fillStyle = "#2c3442"; ctx.fill(); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 17, 3.4, 5.3); ctx.stroke(); if (deb > 0){ ctx.save(); ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.2832); ctx.clip(); ctx.fillStyle = "#8f7434"; ctx.fillRect(x - 13, y + 3, 26, 12); ctx.restore(); } ctx.restore(); }); }
+    /* ---- dessin ---- */
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, T = st.T, R = releve(st.x), q = qual(R.ib), i, sait = on ? (t >= 2.3 && t < 6 || t >= 8.7) : true, dx = st.x - st.xr, av = dx > -1e-9;
+      var lieu = st.my ? "au km " + D.nz(st.x, 1) : st.r <= FOND ? "au km " + D.nz(st.x, 1) : Math.abs(dx) < 0.05 ? "au point de rejet" : D.nz(Math.abs(dx), 1) + " km en " + (av ? "aval" : "amont");
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else D.head(ctx, W, [["Indice : ", D.INK], [D.nz(R.ib, 1) + " sur 10", q[3]]], st.my ? [lieu + " : qualité " + q[1] + ". Où est le rejet ?", lieu + " : " + q[1] + ". Où est le rejet ?"] : [lieu + (Math.abs(dx) < 0.05 || st.r <= FOND ? "" : " du rejet") + " : qualité " + q[1]]);
+      /* ruisseau en coupe */
+      var y0 = 90, y1 = 328, ys = 170, yb = 274, L = 24, Rr = W - 24, X = function(v){ return L + (Rr - L) * v / KM; }; G.ix = function(p){ return (p - L) / (Rr - L) * KM; }; D.card(ctx, 10, y0, W - 20, y1 - y0); ctx.save(); D.rr(ctx, 11, y0 + 1, W - 22, y1 - y0 - 2, 11); ctx.clip();
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, y0, 0, ys, dk ? [[0, "#16243a"], [1, "#1d3350"]] : [[0, "#eef6fb"], [1, "#ffffff"]]); ctx.fillRect(10, y0, W - 20, ys - y0);
+        /* berge du fond, herbes */
+        ctx.fillStyle = D.lin(ctx, 0, 118, 0, ys + 6, dk ? [[0, "#35583f"], [1, "#24402f"]] : [[0, "#b9d7a6"], [1, "#8fb87e"]]); ctx.beginPath(); ctx.moveTo(10, 130); for (i = 0; i <= 24; i++) ctx.lineTo(10 + (W - 20) * i / 24, 127 + 4 * Math.sin(i * 1.3) + 2 * Math.sin(i * 2.9)); ctx.lineTo(W - 10, ys + 6); ctx.lineTo(10, ys + 6); ctx.closePath(); ctx.fill();
+        ctx.lineCap = "round"; for (i = 0; i < 26; i++){ var hx = 14 + (W - 28) * ((i * 0.618) % 1), hh = 13 + (i * 7) % 15, sw = Math.sin(T * 1.2 + i) * 2; ctx.strokeStyle = i % 3 ? (dk ? "#4d8059" : "#6fa05f") : (dk ? "#6a9a5c" : "#8fb35e"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx, ys - 2); ctx.quadraticCurveTo(hx + 1, ys - hh * 0.7, hx + (i % 2 ? 5 : -5) + sw, ys - 5 - hh); ctx.stroke(); }
+        /* eau : la teinte suit la pollution le long du ruisseau */
+        var g = ctx.createLinearGradient(L, 0, Rr, 0); for (i = 0; i <= 48; i++) g.addColorStop(i / 48, eauCol(st.my ? FOND : pol(KM * i / 48), dk)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(10, yb + 14); ctx.lineTo(10, ys); for (i = 0; i <= 40; i++) ctx.lineTo(10 + (W - 20) * i / 40, ys + 1.8 * Math.sin(i * 0.9 - T * 3)); ctx.lineTo(W - 10, yb + 14); ctx.closePath(); ctx.fill(); ctx.fillStyle = D.lin(ctx, 0, ys, 0, yb, [[0, "rgba(255,255,255,.32)"], [0.25, "rgba(255,255,255,0)"], [1, "rgba(12,40,70,.2)"]]); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.6; ctx.beginPath(); for (i = 0; i <= 40; i++){ var wx = 10 + (W - 20) * i / 40, wy = ys + 1.8 * Math.sin(i * 0.9 - T * 3); if (i) ctx.lineTo(wx, wy); else ctx.moveTo(wx, wy); } ctx.stroke();
+        for (i = 0; i < 11; i++){ var fu = (T * 0.11 + i * 0.618) % 1, fy = ys + 16 + (i * 29) % 78, fx = 10 + (W - 20) * fu; ctx.strokeStyle = "rgba(255,255,255," + (0.42 * Math.sin(Math.PI * fu)).toFixed(3) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + 12, fy - 3, fx + 26, fy); ctx.stroke(); }
+        /* fond de galets */
+        ctx.fillStyle = D.lin(ctx, 0, yb, 0, yb + 24, dk ? [[0, "#5b5140"], [1, "#3d3629"]] : [[0, "#c9b892"], [1, "#a8946b"]]); ctx.fillRect(10, yb + 8, W - 20, 22); FONDS.forEach(function(f){ var a = f[2] * (mob ? 0.72 : 1), px = 12 + (W - 24) * f[0], py = yb + 9 + f[1] * 9; ctx.beginPath(); ctx.ellipse(px, py, a, a * 0.6, 0, 0, 6.2832); ctx.fillStyle = D.lin(ctx, 0, py - a * 0.6, 0, py + a * 0.6, [[0, D.shade(f[3], dk ? -0.15 : 0.3)], [1, D.shade(f[3], dk ? -0.5 : -0.2)]]); ctx.fill(); });
+        if (!st.my) for (i = 0; i < 46; i++){ var pu = (T * 0.085 + i * 0.618) % 1, kx = st.xr + (KM - st.xr + 0.3) * pu, dn = (pol(kx) - FOND) / 90; if ((i * 0.37) % 1 < dn * 1.25){ var py2 = D.lerp(ys + 6, ys + 12 + (i * 37) % 84, D.ease(D.u(pu, 0, 0.12))); D.disc(ctx, X(kx) + Math.sin(T + i) * 2, py2, 1.6 + (i % 3) * 0.8, "rgba(84,62,20,.7)"); } } });
+      if (!st.my){ tuyau(ctx, X(st.xr), 137, ys, T, (st.r - FOND) / 90); var lt = st.r > FOND ? "rejet" : "pas de rejet"; D.T(ctx, lt, X(st.xr) + (st.xr > 2.05 ? -24 : 24), 107, {s: 14, w: 800, c: D.INK, a: st.xr > 2.05 ? "right" : "left", halo: true}); }
+      D.T(ctx, "courant", W - 54, 106, {s: 12.8, w: 800, c: D.MUT, a: "right"}); D.arrow(ctx, W - 48, 106.5, W - 22, 106.5, D.MUT, 2.4, 9);
+      /* filet */
+      var fx2 = X(st.x), yn = yb + 6 - 76 * st.haut, lb = mob ? 34 : 46; if (st.sait > 0.02 && st.haut < 0.05) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = 0.5 * st.sait; ctx.fillStyle = D.lin(ctx, 0, yn - 20, 0, y1, [[0, "rgba(255,255,255,.75)"], [1, "rgba(255,255,255,.1)"]]); ctx.beginPath(); ctx.moveTo(fx2 + 2, yn - 6); ctx.lineTo(fx2 + lb, yn - 14); ctx.lineTo(Math.min(W - 26, fx2 + lb + 50), 292); ctx.lineTo(Math.max(26, fx2 - 40), 292); ctx.closePath(); ctx.fill(); ctx.restore(); });
+      filet(ctx, fx2, yn, lb, T); G.net = [fx2, yn]; if (!on && !st.drag) D.appel(ctx, fx2, yn - 76, 14, D.BLUE, T);
+      /* ruban de qualité : seulement là où le filet est passé */
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fillRect(10, 294, W - 20, y1 - 294); var pas = (Rr - L) / 60; D.rr(ctx, L, 299, Rr - L, 9, 4); ctx.fillStyle = dk ? "#2a3b57" : "#e3e9f0"; ctx.fill(); for (i = 0; i <= 60; i++){ var kv = i / 10, v = on ? (t > 2.3 && kv > 0.65 && kv < 0.95 || t > 8.7 && kv > 1.95 && kv < 2.35 || t > 15.4 && kv > 2.15 && kv <= st.x + 0.03) : st.vu[i]; if (v){ ctx.fillStyle = qual(releve(kv).ib)[2]; ctx.fillRect(D.clamp(X(kv) - pas / 2, L, Rr), 299, pas + 0.6, 9); } } });
+      for (i = 0; i <= KM; i++) D.T(ctx, i === 0 ? "km 0" : i, i === 0 ? L - 2 : X(i), 318, {s: 12.4, w: 700, c: D.MUT, a: i === 0 ? "left" : i === KM ? "right" : "center"}); D.raw(ctx, function(){ var tx = X(st.x); ctx.fillStyle = D.nt(ctx, D.INK); ctx.beginPath(); ctx.moveTo(tx, 309); ctx.lineTo(tx - 5, 300 - 4); ctx.lineTo(tx + 5, 300 - 4); ctx.closePath(); ctx.fill(); });
+      ctx.restore();
+      /* bac de tri */
+      var ty = 336; D.card(ctx, 10, ty, W - 20, 274); D.T(ctx, sait ? "dans le filet : " + R.n + (mob ? "" : R.n > 1 ? " groupes" : " groupe") + " sur 8" : "dans le filet : ?", 22, ty + 17, {s: 14, w: 800, a: "left"}); D.fit(ctx, mob ? ["● sensibilité, 1 à 5"] : ["pastille : sensibilité, de 1 à 5"], W - 22, ty + 17, W * 0.45, {s: 12.6, w: 700, c: D.MUT, a: "right"});
+      var bx = 16, by = ty + 32, bw = W - 32, bh = 182, cw = bw / 4, rh = bh / 2; D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; } D.rr(ctx, bx, by, bw, bh, 12); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.restore(); ctx.lineWidth = 3; ctx.strokeStyle = "#5c7fae"; D.rr(ctx, bx + 1.5, by + 1.5, bw - 3, bh - 3, 11); ctx.stroke(); D.rr(ctx, bx + 6, by + 6, bw - 12, bh - 12, 8); ctx.fillStyle = D.lin(ctx, 0, by, 0, by + bh, [[0, "#dce9f3"], [0.12, "#eef5fa"], [1, "#f6fafc"]]); ctx.fill();
+        ctx.strokeStyle = "rgba(120,160,200,.22)"; ctx.lineWidth = 1.4; for (i = 0; i < 5; i++){ var rx = bx + bw * ((i * 0.41 + 0.13) % 1), ry = by + bh * ((i * 0.63 + 0.2) % 1), ru = (T * 0.25 + i * 0.2) % 1; ctx.globalAlpha = 1 - ru; ctx.beginPath(); ctx.ellipse(D.clamp(rx, bx + 50, bx + bw - 50), D.clamp(ry, by + 28, by + bh - 28), 40 * ru, 18 * ru, 0, 0, 6.2832); ctx.stroke(); } ctx.globalAlpha = 1; });
+      for (i = 0; i < 8; i++){ var cx = bx + cw * (i % 4 + 0.5), cy = by + rh * Math.floor(i / 4) + 38, la = Math.min(cw * 0.86, 98), a = on ? (R.P[i] ? D.u(st.sait * 1.6 - (i * 0.6) / 8, 0, 0.6) : 0) : st.pop[i], gh = 1 - a, CB = ["#c8372d", "#c26a14", "#a98500", "#0f7a5c", "#0f7a5c"][TX[i][2] - 1]; if (on && st.sait >= 1 && t > 8) a = st.pop[i], gh = 1 - a;
+        D.raw(ctx, function(){ ctx.save(); ctx.translate(cx, cy - 6 * (1 - D.ease(a))); ctx.rotate(i === 7 || i === 3 ? 0 : -0.12 + 0.05 * Math.sin(T * 0.7 + i)); ctx.scale(la, la); ctx.lineCap = "round"; ctx.lineJoin = "round";
+          if (a > 0){ ctx.save(); ctx.globalAlpha = a; ctx.save(); ctx.globalAlpha = a * 0.13; ell(ctx, 0.02, i === 7 ? 0.22 : 0.13, 0.34, 0.05, "#13233a"); ctx.restore(); BETES[i](ctx, T + i); ctx.restore(); } ctx.restore();
+          if (gh > 0 && a < 0.5){ ctx.save(); ctx.globalAlpha = gh * 0.6; ctx.setLineDash([4, 4]); ctx.strokeStyle = "#93a5ba"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(cx, cy, la * 0.33, 15, -0.1, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+          var pr = sait && R.P[i], ny = by + rh * (Math.floor(i / 4) + 1) - 17 + (i > 3 ? -2 : 0), bd = mob ? 0 : 18, nw = Math.min(D.tw(ctx, TX[i][0], mob ? 12.6 : 14, 800), cw - 6 - bd), nx = cx - (nw + bd) / 2; if (sait && i === R.m){ D.rr(ctx, nx - 5, ny - 10.5, nw + bd + 10, 21, 10.5); ctx.fillStyle = "rgba(26,95,168,.14)"; ctx.fill(); ctx.strokeStyle = "#1a5fa8"; ctx.lineWidth = 1.4; ctx.stroke(); }
+          var px = mob ? cx - cw / 2 + 17 : nx + 7, py = mob ? by + rh * Math.floor(i / 4) + (i > 3 ? 13 : 17) : ny; D.disc(ctx, px, py, 7.8, pr || !sait ? CB : "#aab5c3"); D.T(ctx, TX[i][2], px, py + 0.5, {s: 12.2, w: 800, c: "#ffffff"}); D.fit(ctx, TX[i][0], nx + bd, ny, cw - 6 - bd, {s: mob ? 12.6 : 14, w: 800, c: pr || !sait ? "#13233a" : "#7c8899", a: "left"}); }); }
+      /* indice et échelle de qualité */
+      var fy2 = ty + 230, P1 = sait ? [["1,5 × ", D.INK], [String(R.s), D.BLUE], [" + 0,5 × ", D.INK], [String(Math.min(5, R.n)), D.BLUE], [" = ", D.INK], [D.nz(R.ib, 1), q[3]]] : [["indice : ?", D.MUT]]; D.seg(ctx, P1, 22, fy2, mob ? 14 : 16, "left"); if (sait) D.fit(ctx, mob ? [q[1]] : ["qualité " + q[1]], W - 22, fy2, W * 0.4, {s: mob ? 14 : 16, w: 800, c: q[3], a: "right"});
+      var gy = ty + 252, gl = 24, gr = W - 24, Q = function(v){ return gl + (gr - gl) * v / 10; }; D.raw(ctx, function(){ ctx.save(); D.rr(ctx, gl, gy - 5, gr - gl, 10, 5); ctx.clip(); [[0, 3, 4], [3, 5, 3], [5, 7, 2], [7, 9, 1], [9, 10, 0]].forEach(function(z){ ctx.fillStyle = QL[z[2]][2]; ctx.fillRect(Q(z[0]), gy - 5, Q(z[1]) - Q(z[0]) - 1.5, 10); }); ctx.restore(); if (sait){ var gx = D.clamp(Q(st.ibv), gl + 13, gr - 13); D.disc(ctx, gx, gy, 14, "#ffffff"); ctx.strokeStyle = q[2]; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(gx, gy, 13, 0, 6.2832); ctx.stroke(); D.T(ctx, D.nz(R.ib, 1), gx, gy + 0.5, {s: 13, w: 800, c: "#13233a"}); } });
+      V.end();
+      /* cases et note */
+      ro.set(0, sait ? R.n + " sur 8" : "?"); ro.set(1, sait ? TX[R.m][1] + " (" + R.s + ")" : "?"); ro.set(2, sait ? D.nz(R.ib, 1) + " / 10" : "?"); ro.set(3, sait ? q[1] : "?");
+      var fo = "Indice = 1,5 × sensibilité du groupe le plus exigeant + 0,5 × nombre de groupes (5 au plus)", ca = " = 1,5 × " + R.s + " + 0,5 × " + Math.min(5, R.n) + " = " + D.nz(R.ib, 1) + ".";
+      if (!sait) nt("Le filet, ouvert face au courant, retient les petits animaux du fond. On les trie dans un bac blanc pour les reconnaître. " + fo + ".");
+      else if (st.my) nt("Rejet caché : la couleur de l'eau ne t'aide plus. Déplace le filet : l'endroit où les perles et les éphémères disparaissent d'un coup est celui du rejet. Décoche la case pour vérifier. " + fo + ca, R.ib >= 7 ? "ok" : "warn");
+      else if (st.r <= FOND) nt("Pas de rejet : l'eau reste propre tout le long du ruisseau et les huit groupes sont présents. " + fo + ca, "ok");
+      else if (!av) nt("En amont du rejet, l'eau est propre et bien oxygénée : les groupes exigeants sont là. " + fo + ca, "ok");
+      else if (R.ib < 5) nt("La pollution organique nourrit des bactéries qui consomment le dioxygène de l'eau : les groupes exigeants disparaissent, les plus tolérants restent. " + fo + ca, "warn");
+      else if (dx < 0.25) nt("Juste après le rejet, la pollution organique fait baisser le dioxygène de l'eau : les groupes les plus exigeants manquent déjà. " + fo + ca, R.ib >= 7 ? "ok" : "warn");
+      else nt("Plus loin du rejet, la pollution est diluée et dégradée : l'eau s'épure peu à peu et des groupes reviennent. " + fo + ca + " Pollution, distances et seuils : valeurs d'exemple.", R.ib >= 7 ? "ok" : "warn");
     }
-    k.draw(function(){
-      c.clear(); var g = c.ctx, p = mod.value==="e" ? po.value : hidden, W = c.W, cols = W>420 ? 4 : 2;
-      g.fillStyle = mix([200,230,245],[150,130,80],p/100); g.fillRect(8,8,W-16,TX.length/cols*58+36); 
-      var pres = [], i;
-      TX.forEach(function(q,j){ var on = p < q[2]; if (on) pres.push(q); var col = j%cols, row = Math.floor(j/cols), x = 8+ (W-16)*(col+.5)/cols - 8, y = 40+row*58; body(x,y,q[3],on,q[0],j); });
-      var gm = pres.length ? Math.max.apply(null,pres.map(function(q){ return q[1]; })) : 0, ib = Math.min(10,Math.round(1.5*gm+.5*Math.min(pres.length,5)));
-      var qual = ib>=9 ? "très bonne" : ib>=7 ? "bonne" : ib>=5 ? "moyenne" : ib>=3 ? "médiocre" : "mauvaise";
-      T(c,"pollution organique (exploration)"+(mod.value==="m"?" : cachée":" : "+p+" %"),W/2,c.H-14,{size:12,color:P.grey});
-      ro.set(0,pres.length+" / 8"); ro.set(1, gm ? (pres.filter(function(q){ return q[1]===gm; })[0][0]) : "—"); ro.set(2,ib+" / 10"); ro.set(3,qual);
-      if (mod.value==="m"){
-        if (!checked) nt.set("Relevé mystère : d'après les animaux présents, estime la pollution avec le curseur, puis clique sur « Vérifier ».","");
-        else { var err = Math.abs(po.value-hidden); nt.set("Pollution réelle : "+hidden+" %. Ton estimation : "+po.value+" % (écart de "+err+" points). "+(err<=10?"Bien lu !":"Repère les taxa sensibles : plus ils manquent, plus la pollution est forte."), err<=10 ? "ok" : "warn"); }
-        /* en mode mystère, la faune montre le relevé caché : l'indice affiché suit le relevé */
-      } else nt.set(gm>=4 ? "Des taxa sensibles sont présents : eau propre et bien oxygénée." : ib>=5 ? "Les taxa sensibles ont disparu : pollution modérée." : "Seuls des organismes très tolérants subsistent : forte pollution organique, peu de O₂.", gm>=4 ? "ok" : "warn");
-    });
+    st.ibv = 10; start(); k.draw(render);
+    k.loop(function(){ var dt = tick(), i, R; st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      R = releve(st.x); for (i = 0; i < 8; i++){ var c1 = R.P[i] && (!demo.on || st.sait >= 1) ? 1 : 0; st.pop[i] = demo.on && st.sait < 1 ? (R.P[i] ? st.sait : 0) : D.clamp(st.pop[i] + (c1 ? 1 : -1) * dt * 3.2, 0, 1); } st.ibv += (R.ib - st.ibv) * Math.min(1, dt * 9); render(); }).play();
   }
 });
+})();
+/* </v8 b3-c10-bioindicateur> */
 })();

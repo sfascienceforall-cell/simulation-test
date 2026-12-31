@@ -133,37 +133,138 @@ SFA.LX8 = LX;
 (function(){
 var B = window.B6;
 
+/* <v8 b6-c09-logistique> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : un lac en coupe qui se remplit de poissons jusqu'à sa capacité d'accueil, puis la pêche ; croissance logistique, valeurs d'exemple */
+var AM = 40, AP = 20, KX = 1200, YX = 1300, DES = 10;   /* durée (ans), année où la pêche commence, plus grand lac, haut du graphe, poissons par dessin */
 SFA.sim({
   id: "b6-c09-logistique", ch: "c09", tag: "Classique",
-  titre: "Croissance logistique, capacité d'accueil et prélèvement",
-  resume: "Une population croît d'abord vite, puis se stabilise à la capacité d'accueil K. Que se passe-t-il si l'on prélève une part chaque année ?",
-  but: "Règle le taux de croissance r, la capacité d'accueil K et l'effectif de départ. Le trait pointillé gris montre ce que donnerait une croissance exponentielle sans limite. Avec « prélèvement », tu simules une pêche ou une chasse.",
-  aRetenir: "Croissance logistique : dN/dt = r·N·(1 − N/K). La croissance est la plus rapide quand N = K/2 (valeur r·K/4) et elle s'annule à N = K. Sans limitation, une population croîtrait de façon exponentielle ; les ressources, l'espace ou les maladies la limitent. Un prélèvement trop fort (supérieur à r) mène à l'extinction ; le rendement durable maximal est obtenu pour un prélèvement de r/2 environ.",
-  piege: "K n'est pas une valeur fixe de la nature : elle dépend du milieu et change avec lui. Et prélever « la croissance maximale » n'est pas sans risque : au rendement maximal, la population est à K/2 et un aléa (mauvaise année) peut la faire s'effondrer. Modèle simplifié : pas de hasard ni de structure d'âge.",
+  titre: "Un lac se remplit de poissons : jusqu'où ?",
+  resume: "20 poissons dans un lac : la population s'emballe, ralentit, puis se stabilise à la capacité d'accueil. Et si l'on pêche ?",
+  but: "Une population de poissons grandit dans un lac. Glisse la rive pour agrandir ou réduire le lac, et le curseur du graphe pour changer d'année. À partir de l'an 20, tu peux pêcher une part de la population chaque année : jusqu'où peut-on aller sans vider le lac ?",
+  aRetenir: "Croissance logistique : dN/dt = r·N·(1 − N/K). Au début, l'effectif N augmente presque comme une exponentielle ; la nourriture et l'espace limitent ensuite la croissance, qui s'annule à la capacité d'accueil K. La croissance est maximale pour N = K/2 et vaut r·K/4. Si l'on prélève chaque année une part h, l'effectif d'équilibre est K·(1 − h/r) ; si h ≥ r, la population disparaît.",
+  piege: "K n'est pas une propriété de l'espèce seule : elle dépend du milieu et change avec lui. Pêcher la croissance maximale (h = r/2) est risqué : r et K sont mal connus, et une mauvaise année suffit à rendre la pêche excessive. Modèle simplifié : ni hasard, ni structure d'âge.",
   build: function(k, S){
-    var c = k.canvas(370), P = S.draw.palette;
-    var r = k.slider("Taux de croissance r", 0.1, 1.5, 0.05, 0.5, "/an");
-    var K = k.slider("Capacité d'accueil K", 100, 2000, 50, 1000, "individus");
-    var n0 = k.slider("Effectif de départ", 1, 500, 1, 20, "");
-    var h = k.slider("Prélèvement (part de la population par an)", 0, 80, 5, 0, "%");
-    var ro = k.readouts(["Effectif d'équilibre", "Croissance maximale (r'·K'/4)", "Prélèvement durable (individus/an)", "Maximum possible r·K/4"]);
-    var note = k.note("", "");
-    k.draw(function(){
-      c.clear(); var R = r.value, KK = K.value, N0 = n0.value, hh = h.value / 100, a = R - hh, b = R / KK;
-      function N(t){ if (Math.abs(a) < 1e-9) return N0 / (1 + b * N0 * t); return a * N0 * Math.exp(a * t) / (a + b * N0 * (Math.exp(a * t) - 1)); }
-      var T = 40, ymax = Math.max(KK * 1.15, N0 * 1.1), ax = S.draw.axes(c, {x0: 0, x1: T, y0: 0, y1: ymax, stepX: 5, xl: "temps (années)", yl: "effectif N", l: 54});
-      S.draw.fn(c, ax, function(t){ return N0 * Math.exp(R * t); }, "#aab4c0", 1.8, [6, 4]);
-      var Ne = Math.max(0, a / b); if (hh > 0 && a > 0){ S.draw.line(c, ax.L, ax.Y(Ne), ax.R, ax.Y(Ne), P.amber, 1.4, [4, 3]); }
-      S.draw.line(c, ax.L, ax.Y(KK), ax.R, ax.Y(KK), P.green, 1.4, [4, 3]); S.draw.text(c, "K", ax.L + 10, ax.Y(KK) - 9, {size: 12, color: P.green});
-      S.draw.line(c, ax.L, ax.Y(KK / 2), ax.R, ax.Y(KK / 2), "#d4dae1", 1.2, [2, 3]); S.draw.text(c, "K/2", ax.L + 14, ax.Y(KK / 2) - 9, {size: 12, color: P.grey});
-      S.draw.fn(c, ax, N, P.acc, 3);
-      S.draw.text(c, "exponentielle (sans limite)", ax.R - 4, ax.T + 12, {size: 12, color: "#7d8895", align: "right"});
-      var Ke = Math.max(0, KK * (1 - hh / R)), rr = R - hh;
-      ro.set(0, S.fmt(Ne, 0)); ro.set(1, rr > 0 ? S.fmt(rr * Ke / 4, 1) + " /an" : "0"); ro.set(2, S.fmt(hh * Ne, 1)); ro.set(3, S.fmt(R * KK / 4, 1) + " /an (pour h = " + S.fmt(R / 2 * 100, 0) + " %)");
-      note.set(a <= 0 && hh > 0 ? "Le prélèvement (" + S.fmt(hh * 100, 0) + " %/an) est supérieur ou égal à r : la population décline jusqu'à l'extinction." : hh > 0 ? "Avec un prélèvement de " + S.fmt(hh * 100, 0) + " %/an, la population se stabilise à " + S.fmt(Ne, 0) + " individus, et fournit " + S.fmt(hh * Ne, 1) + " individus par an. Essaie h = " + S.fmt(R / 2 * 100, 0) + " % pour le rendement maximal." : "Sans prélèvement : croissance presque exponentielle au début, puis ralentissement et stabilisation à K.", a <= 0 && hh > 0 ? "warn" : "");
-    });
+    var c = k.canvas(606, {studio: true}), V = D.view(c, 606), tick = D.clock(), G = {}, TF = 30;
+    var st = {K: 1000, r: 0.5, n0: 20, h: 0, an: 0, vk: 1, vx: 0, bat: 0, T: 0, play: false, drag: 0};
+    var sK = k.slider("Taille du lac : capacité d'accueil K", 200, KX, 50, 1000, "poissons", function(v){ stop(); st.K = v; }), sr = k.slider("Taux de croissance r", 0.2, 1, 0.05, 0.5, "par an", function(v){ stop(); st.r = v; });
+    var s0 = k.slider("Effectif de départ", 10, 300, 10, 20, "poissons", function(v){ stop(); st.n0 = v; }), sh = k.slider("Pêche dès l'an 20 : part pêchée par an", 0, 80, 5, 0, "%", function(v){ stop(); st.h = v / 100; });
+    k.button("Repartir de l'an 0", function(){ stop(); st.an = 0; st.play = true; }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Année", "Effectif N", "Croissance naturelle", "Prise de pêche"]), nt = D.note(k);
+    function stop(){ if (demo.on){ st.play = true; st.vk = 1; st.vx = 0; st.bat = st.h > 0 && st.an > AP ? 1 : 0; } demo.stop(); }
+    function start(){ st.K = 1000; st.r = 0.5; st.n0 = 20; sK.set(1000); sr.set(0.5); s0.set(20); st.play = false; drive(0); }
+    /* ---- modèle ---- */
+    function logi(N0, a, b, t){ if (Math.abs(a) < 1e-9) return N0 / (1 + b * N0 * t); var e = Math.exp(a * t); return a * N0 * e / (a + b * N0 * (e - 1)); }   /* dN/dt = a·N − b·N² */
+    function eff(t){ var b = st.r / st.K; return t <= AP ? logi(st.n0, st.r, b, t) : logi(logi(st.n0, st.r, b, AP), st.r - st.h, b, t - AP); }
+    /* ---- démo ---- */
+    var TMI = Math.log(49) / 0.5;   /* 7,78 ans : N = K/2 */
+    function drive(t){ var h = t < 17.2 ? 0 : t < 25 ? 0.25 : 0.8; st.h = h; sh.set(h * 100);
+      st.an = t < 6.7 ? TMI * D.u(t, 1.2, 4.9) : t < 17.2 ? TMI + (AP - TMI) * D.u(t, 6.7, 11.1) : t < 25 ? AP + (AM - AP) * D.u(t, 18, 22.4) : AP + (AM - AP) * D.u(t, 25.6, 28.6);
+      st.vk = D.u(t, 11.1, 11.7); st.vx = Math.min(D.u(t, 14, 14.4), 1 - D.u(t, 17, 17.3)); st.bat = D.ease(D.u(t, 17.2, 18.2)); }
+    function titre(t){ return D.titre(t, [[0, "20 poissons : et dans 20 ans ?", ["un lac, de la nourriture, pas de pêche"]],
+        [1.6, "Au début, tout s'accélère", ["la population double d'abord tous les 1,4 an environ", "elle double tous les 1,4 an environ"]],
+        [4.9, [["Maximum : + 125 poissons par an", D.BLUE]], ["la croissance est la plus rapide à la moitié du remplissage", "la plus rapide : lac à moitié rempli"]],
+        [6.7, "Puis la croissance ralentit", ["il reste moins de nourriture pour chaque poisson", "moins de nourriture pour chacun"]],
+        [11.1, "Stable vers 1 000 poissons", ["c'est la capacité d'accueil K de ce lac"], D.GREEN],
+        [14, "Sans limite : ≈ 440 000 !", ["la courbe « sans limite », exponentielle : impossible ici", "l'exponentielle : impossible dans ce lac"]],
+        [17.2, "Et si on pêche 25 % par an ?", ["la population baisse, jusqu'où ?"]],
+        [21.8, "Nouvel équilibre : vers 500", ["prise : environ 125 poissons par an, sans vider le lac", "prise : environ 125 poissons par an"], D.GREEN],
+        [25, [["Pêche de 80 % par an", D.RED]], ["on prend plus que ce que la population peut remplacer", "plus que la population ne peut remplacer"]],
+        [27.6, [["Le lac se vide", D.RED]], ["la part pêchée dépasse le taux de croissance r", "part pêchée > taux de croissance r"]]]); }
+    /* ---- gestes : la rive, le curseur du temps ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), a = G.riv && Math.hypot(p.x - G.riv[0], p.y - G.riv[1]) < 24, b = D.inBox(G.gr, p, 10);
+      if (type === "move"){ c.cv.style.cursor = a || b ? "ew-resize" : "default"; return; }
+      if (type === "down" && (a || b)){ stop(); if (b) st.play = false; st.drag = a ? 1 : 2; st.off = a ? p.x - G.riv[0] : 0; }
+      if (st.drag === 1 && type !== "up"){ st.K = D.clamp(Math.round((p.x - st.off - G.cx) / G.wx * KX / 50) * 50, 200, KX); sK.set(st.K); }
+      if (st.drag === 2 && type !== "up") st.an = D.clamp(G.ix(p.x), 0, AM); if (type === "up") st.drag = 0; k.redraw(); });
+    /* ---- dessin ---- */
+    function hz(i, j){ var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function tri(z){ z = z - Math.floor(z); return z < 0.5 ? 2 * z : 2 - 2 * z; }
+    /* gardon : dos gris-bleu, flanc argenté, nageoires orangées ; f : cap de −1 (gauche) à 1 (droite) */
+    function gardon(ctx, x, y, L, f, an, dk, al, bat){ var h = L * 0.19, q = Math.sin(bat) * L * 0.05; ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(an * f); ctx.scale(Math.abs(f) < 0.22 ? (f < 0 ? -0.22 : 0.22) : f, 1);
+      ctx.fillStyle = dk ? "#ff9a6b" : "#d8663a"; ctx.beginPath(); ctx.moveTo(-L * 0.33, 0); ctx.lineTo(-L * 0.54, -h * 0.95 + q); ctx.lineTo(-L * 0.46, q); ctx.lineTo(-L * 0.54, h * 0.95 + q); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(L * 0.02, -h * 0.85); ctx.lineTo(-L * 0.1, -h * 1.65); ctx.lineTo(-L * 0.17, -h * 0.75); ctx.moveTo(L * 0.12, h * 0.75); ctx.lineTo(L * 0.0, h * 1.5); ctx.lineTo(-L * 0.03, h * 0.8); ctx.moveTo(-L * 0.14, h * 0.7); ctx.lineTo(-L * 0.25, h * 1.3); ctx.lineTo(-L * 0.24, h * 0.5); ctx.fill();
+      function corps(){ ctx.beginPath(); ctx.moveTo(L * 0.46, h * 0.05); ctx.bezierCurveTo(L * 0.32, -h * 0.95, 0, -h * 1.35, -L * 0.36, -h * 0.22); ctx.lineTo(-L * 0.36, h * 0.22); ctx.bezierCurveTo(0, h * 1.3, L * 0.32, h * 0.95, L * 0.46, h * 0.05); ctx.closePath(); } corps();
+      ctx.fillStyle = dk ? "#c9d8ec" : "#e8eef4"; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = dk ? "#7f9cc6" : "#6d86a4"; ctx.beginPath(); ctx.moveTo(L * 0.5, -h * 0.1); ctx.quadraticCurveTo(0, -h * 0.55, -L * 0.4, -h * 0.05); ctx.lineTo(-L * 0.4, -h * 2); ctx.lineTo(L * 0.5, -h * 2); ctx.fill(); ctx.restore(); corps();
+      ctx.strokeStyle = dk ? "#5f7ba6" : "#4d647f"; ctx.lineWidth = 0.8; ctx.stroke(); D.disc(ctx, L * 0.33, -h * 0.12, Math.max(0.9, L * 0.045), "#1b2636"); ctx.restore(); }
+    function sapin(ctx, x, y, h, dk){ ctx.fillStyle = dk ? "#5a4a3c" : "#8a6f55"; ctx.fillRect(x - h * 0.04, y - h * 0.2, h * 0.08, h * 0.2); for (var i = 0; i < 3; i++){ ctx.fillStyle = dk ? ["#2f5b4c", "#356655", "#3c7260"][i] : ["#5f9480", "#6ba08b", "#79ac97"][i]; var b = y - h * (0.14 + i * 0.25), w = h * (0.29 - i * 0.065); ctx.beginPath(); ctx.moveTo(x - w, b); ctx.lineTo(x, b - h * 0.42); ctx.lineTo(x + w, b); ctx.closePath(); ctx.fill(); } }
+    function bateau(ctx, x, y, s, dk, al, prof, prise){ ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.scale(s, s);
+      /* chalut : câbles, bouche, poche à mailles */
+      var nx = -46, ny = prof / s, R = 15 + 12 * prise; ctx.strokeStyle = dk ? "#c3d2ea" : "#4b5b70"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-24, -6); ctx.lineTo(nx, ny - R); ctx.moveTo(-24, -6); ctx.lineTo(nx, ny + R); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(nx, ny - R); ctx.quadraticCurveTo(nx - 40, ny - R * 0.9, nx - 62, ny); ctx.quadraticCurveTo(nx - 40, ny + R * 0.9, nx, ny + R); ctx.closePath(); ctx.fillStyle = dk ? "rgba(200,215,240,.14)" : "rgba(75,91,112,.13)"; ctx.fill(); ctx.stroke(); ctx.save(); ctx.clip(); ctx.lineWidth = 0.7; ctx.beginPath(); for (var i = -12; i < 12; i++){ ctx.moveTo(nx - 64, ny + i * 8 - 30); ctx.lineTo(nx, ny + i * 8 + 30); ctx.moveTo(nx - 64, ny + i * 8 + 30); ctx.lineTo(nx, ny + i * 8 - 30); } ctx.stroke(); ctx.restore(); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(nx, ny, 4, R, 0, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = dk ? "#dfe8f6" : "#ffffff"; ctx.strokeStyle = dk ? "#8aa0c4" : "#5b6d84"; ctx.lineWidth = 1.1; D.rr(ctx, -4, -27, 20, 17, 2.5); ctx.fill(); ctx.stroke(); ctx.fillStyle = dk ? "#3b5684" : "#9cc3dc"; ctx.fillRect(1, -23, 5, 6); ctx.fillRect(8.5, -23, 5, 6);
+      ctx.strokeStyle = dk ? "#8aa0c4" : "#5b6d84"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-20, -10); ctx.lineTo(-20, -31); ctx.lineTo(-29, -17); ctx.moveTo(-20, -31); ctx.lineTo(-4, -20); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-31, -11); ctx.lineTo(33, -13); ctx.quadraticCurveTo(28, 5, 17, 6); ctx.lineTo(-24, 6); ctx.quadraticCurveTo(-30, 4, -31, -11); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, -12, 0, 6, dk ? [[0, "#e0665c"], [1, "#9d3a33"]] : [[0, "#d2473c"], [1, "#a22d24"]]); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(-30, -7.5, 61, 2.2); ctx.restore(); }
+    function nb(v){ return D.fx(Math.round(v), 0); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, i, N = eff(st.an), K = st.K, w0 = W - 20, cr = st.r * N * (1 - N / K), pec = st.an > AP - 1e-9 && st.h > 0, pr = pec ? st.h * N : 0, Ne = Math.max(0, K * (1 - st.h / st.r)), an = Math.round(st.an);
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else { var sous, cs; if (pec && st.an > AP + 0.05){ if (st.h >= st.r - 1e-9){ sous = ["part pêchée ≥ taux de croissance r : la population disparaît", "part pêchée ≥ r : elle disparaît"]; cs = D.RED; } else { sous = [Math.abs(N - Ne) < 0.02 * K ? "équilibre avec la pêche : " + nb(Ne) + " poissons" : "la population se dirige vers un nouvel équilibre : " + nb(Ne), (Math.abs(N - Ne) < 0.02 * K ? "équilibre avec la pêche : " : "vers un nouvel équilibre : ") + nb(Ne)]; cs = D.GREEN; } }
+        else if (Math.abs(N - K) < 0.02 * K){ sous = ["stable : la capacité d'accueil du lac est atteinte", "capacité d'accueil atteinte"]; cs = D.GREEN; } else if (N > K) sous = ["trop de poissons pour ce lac : l'effectif diminue", "trop de poissons : l'effectif diminue"]; else if (N < K / 2) sous = ["beaucoup de nourriture : la croissance s'accélère", "la croissance s'accélère"]; else sous = ["moins de nourriture pour chacun : la croissance ralentit", "la croissance ralentit"];
+        D.head(ctx, W, [["An " + an + " : ", D.INK], [nb(N) + (Math.round(N) > 1 ? " poissons" : " poisson"), D.BLUE]], sous, null, 1, cs); }
+      /* ---- le lac, en coupe ---- */
+      var y0 = 90, h0 = 290, ys = y0 + 80, yb = y0 + 236, cx = W / 2, wx = w0 / 2 - 20, wl = wx * K / KX; G.cx = cx; G.wx = wx; D.card(ctx, 10, y0, w0, h0);
+      function dl(v, m){ return Math.max(2, (wl - m) * Math.pow(Math.max(0, 1 - Math.pow(v, 4)), 0.25)); }
+      function bassin(){ var j, v; ctx.beginPath(); ctx.moveTo(cx - wl, ys - 7); for (j = 0; j <= 40; j++){ v = Math.sin(j / 40 * 1.5708); ctx.lineTo(cx - wl * Math.pow(1 - Math.pow(v, 4), 0.25), ys + v * (yb - ys)); } for (j = 40; j >= 0; j--){ v = Math.sin(j / 40 * 1.5708); ctx.lineTo(cx + wl * Math.pow(1 - Math.pow(v, 4), 0.25), ys + v * (yb - ys)); } ctx.lineTo(cx + wl, ys - 7); }
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, y0 + 1, w0 - 2, h0 - 2, 11); ctx.clip();
+        ctx.fillStyle = D.lin(ctx, 0, y0, 0, ys, dk ? [[0, "#16243a"], [1, "#1d3050"]] : [[0, "#ffffff"], [1, "#eaf3f9"]]); ctx.fillRect(10, y0, w0, ys - y0);
+        ctx.fillStyle = dk ? "#1b3140" : "#d3e4dc"; ctx.beginPath(); ctx.moveTo(10, ys); for (i = 0; i <= 24; i++) ctx.lineTo(10 + w0 * i / 24, ys - 16 - 9 * Math.sin(i * 0.8 + 1) - 5 * Math.sin(i * 1.9)); ctx.lineTo(W - 10, ys); ctx.fill();
+        [[0.03, 42], [0.075, 32], [0.965, 40], [0.92, 32], [0.14, 30], [0.86, 31], [0.22, 38], [0.78, 34], [0.3, 30], [0.7, 40]].forEach(function(q){ var x = 10 + w0 * q[0], al = D.clamp((Math.abs(x - cx) - wl - q[1] * 0.3) / 6, 0, 1); if (al > 0){ ctx.save(); ctx.globalAlpha = al; sapin(ctx, x, ys - 5, q[1], dk); ctx.restore(); } });
+        ctx.fillStyle = D.lin(ctx, 0, ys, 0, y0 + h0, dk ? [[0, "#4a4138"], [1, "#2c2a2c"]] : [[0, "#dccdae"], [1, "#efe6d3"]]); ctx.fillRect(10, ys - 7, w0, h0); ctx.fillStyle = dk ? "#41735f" : "#8dbb9f"; ctx.fillRect(10, ys - 8, w0, 5);
+        for (i = 0; i < 46; i++){ var gx = 14 + hz(i, 31) * (w0 - 8), gy = ys + 8 + hz(i, 32) * (h0 - 92); D.disc(ctx, gx, gy, 1 + 1.6 * hz(i, 33), dk ? "rgba(255,255,255,.06)" : "rgba(120,95,55,.16)"); }
+        /* eau */
+        bassin(); ctx.closePath(); ctx.save(); ctx.clip(); ctx.fillStyle = dk ? "#1d3050" : "#eaf3f9"; ctx.fillRect(cx - wl, ys - 9, 2 * wl, 9); ctx.fillStyle = D.lin(ctx, 0, ys, 0, yb, dk ? [[0, "#27548a"], [1, "#152c50"]] : [[0, "#cfe6f3"], [1, "#8fbfdb"]]); ctx.beginPath(); ctx.moveTo(cx - wl, yb + 2); for (i = 0; i <= 40; i++) ctx.lineTo(cx - wl + wl * i / 20, ys + 1.6 * Math.sin(i * 0.9 + st.T * 1.4)); ctx.lineTo(cx + wl, yb + 2); ctx.fill();
+        /* plancton : nourriture encore disponible */
+        var np = Math.round(190 * wl / wx), li = D.clamp(1.03 - N / K, 0.03, 1); for (i = 0; i < np; i++){ var a = D.clamp(li * np - i, 0, 1); if (a <= 0) break; var v = 0.05 + 0.88 * hz(i, 7), x = cx + (2 * hz(i, 3) - 1) * dl(v, 7) + 3 * Math.sin(st.T * 0.5 + i); D.disc(ctx, x, ys + v * (yb - ys) + 2 * Math.cos(st.T * 0.7 + i), 1.1 + 0.9 * hz(i, 9), dk ? "rgba(110,225,150," + 0.8 * a + ")" : "rgba(38,128,72," + 0.72 * a + ")"); }
+        ctx.restore();
+        if (st.bat > 0){ var sb = Math.min(mob ? 0.86 : 1.05, wl / 95), bx = cx + wl * 0.12 + Math.sin(st.T * 0.45) * wl * 0.12 - (1 - st.bat) * wl * 0.5; ctx.save(); bassin(); ctx.lineTo(cx + wl, y0); ctx.lineTo(cx - wl, y0); ctx.closePath(); ctx.clip(); bateau(ctx, bx, ys + 1.5 * Math.sin(st.T * 1.3), sb, dk, D.clamp(st.bat * 2, 0, 1), 66, st.h); ctx.restore(); }
+        /* poissons */
+        ctx.save(); bassin(); ctx.closePath(); ctx.clip(); var n = Math.ceil(N / DES), L = (mob ? 19 : 24) * Math.min(1, 0.8 + 0.2 * wl / wx); for (i = 0; i < n && N >= 0.5; i++){ var al = i === 0 ? 1 : D.clamp(N / DES - i, 0, 1), sg = hz(i, 1) < 0.5 ? -1 : 1, vit = (0.016 + 0.016 * hz(i, 2)) * 260 / Math.max(90, wl), u0 = ((i * 0.754878 + 0.31) % 1) / 2;
+          var U = function(z){ return 2 * tri(u0 + sg * vit * z) - 1; }, v1 = 0.09 + 0.8 * ((i * 0.56984 + 0.42) % 1), dv = 0.035 * Math.sin(st.T * (0.4 + 0.4 * hz(i, 5)) + 6.28 * hz(i, 6)), vv = v1 + dv, f = D.clamp((U(st.T + 0.35) - U(st.T - 0.35)) / (4 * vit * 0.35), -1, 1); gardon(ctx, cx + U(st.T) * dl(vv, L * 0.62), ys + vv * (yb - ys), L * (0.86 + 0.28 * hz(i, 8)), f, 0.12 * Math.cos(st.T * 0.6 + i), dk, al, st.T * 7 + i * 2); } ctx.restore();
+        ctx.strokeStyle = dk ? "#6f5f4c" : "#b39d74"; ctx.lineWidth = 2; ctx.beginPath(); bassin(); ctx.stroke(); ctx.restore(); });
+      /* textes de la scène */
+      D.T(ctx, "an " + an, 24, y0 + 20, {s: 15, w: 800, a: "left", c: D.MUT}); D.T(ctx, nb(N) + (Math.round(N) > 1 ? " poissons" : " poisson"), W - 24, y0 + 20, {s: mob ? 17 : 19, w: 800, a: "right", c: D.BLUE});
+      if (st.vk > 0){ ctx.save(); ctx.globalAlpha = st.vk; D.fit(ctx, ["capacité d'accueil de ce lac : K = " + nb(K) + " poissons", "capacité d'accueil : K = " + nb(K) + " poissons", "capacité d'accueil : K = " + nb(K)], cx, y0 + 254, w0 - 30, {s: 14.5, w: 800, c: D.GREEN}); ctx.restore(); }
+      D.fit(ctx, ["1 dessin = 10 poissons · points verts : nourriture disponible", "1 dessin = 10 poissons · en vert : nourriture"], cx, y0 + 274, w0 - 30, {s: 12.6, w: 700, c: dk ? D.MUT : "#5a5140"});
+      /* poignée de la rive */
+      var px = cx + wl, py = ys - 4; G.riv = [px, py]; if (!on && st.drag !== 1) D.appel(ctx, px, py, 12, D.GREEN, st.T); D.raw(ctx, function(){ D.disc(ctx, px, py, 11, dk ? "#3ecf9a" : D.GREEN); var cw = dk ? "#10202f" : "#fff"; D.line(ctx, [[px - 6, py], [px + 6, py]], cw, 1.8); D.line(ctx, [[px - 3, py - 3.4], [px - 6.4, py], [px - 3, py + 3.4]], cw, 1.8); D.line(ctx, [[px + 3, py - 3.4], [px + 6.4, py], [px + 3, py + 3.4]], cw, 1.8); });
+      /* ---- graphe ---- */
+      var yc = y0 + h0 + 8, hc = 596 - yc; D.card(ctx, 10, yc, w0, hc);
+      var P = D.plot(ctx, {L: 60, R: W - 34, T: yc + 48, B: yc + hc - 26, x0: 0, x1: AM, y0: 0, y1: YX, xt: [0, 5, 10, 15, 20, 25, 30, 35, 40].map(function(v){ return [v, mob && v % 10 || Math.abs(v - st.an) * (W - 94) / AM < 17 ? null : String(v)]; }), yt: [0, 250, 500, 750, 1000, 1250].map(function(v){ return [v, v % 500 ? null : nb(v)]; })}); G.gr = [P.L, P.T, P.R, P.B + 14]; G.ix = P.ix;
+      D.T(ctx, mob ? "effectif N" : "effectif N selon l'année", 22, yc + 17, {s: 13.5, w: 800, a: "left"});
+      var xl = W - 22, ce = st.vx > 0.5 ? D.INK : D.MUT; xl -= D.T(ctx, "sans limite", xl, yc + 17, {s: 13, w: st.vx > 0.5 ? 800 : 700, a: "right", c: ce}) + 6; D.line(ctx, [[xl - 20, yc + 17], [xl, yc + 17]], ce, 2, [5, 3]); xl -= 34; xl -= D.T(ctx, "dans le lac", xl, yc + 17, {s: 13, w: 700, a: "right", c: D.BLUE}) + 6; D.line(ctx, [[xl - 20, yc + 17], [xl, yc + 17]], D.BLUE, 3.2);
+      if (st.h > 0 && (!on || t > 17.2)){ var x2 = P.X(AP); D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,122,122,.08)" : "rgba(200,55,45,.06)"; ctx.fillRect(x2, P.T, P.R - x2, P.B - P.T); }); var xk = P.X(st.an), ph = Math.round(st.h * 100) + " %", tp = ["pêche : " + ph, "− " + ph], pz = null; tp.forEach(function(q){ if (pz) return; var w = D.tw(ctx, q, 12.8, 800); if (P.R - 4 - w > xk + 8 || xk < x2) pz = [q, P.R - 4]; else if (xk - 8 - w > x2 + 3) pz = [q, xk - 8]; }); if (pz) D.T(ctx, pz[0], pz[1], K > 1050 ? P.Y(K) + 14 : P.T + 13, {s: 12.8, w: 800, c: D.RED, a: "right"}); }
+      if (st.vk > 0){ ctx.save(); ctx.globalAlpha = st.vk; D.line(ctx, [[P.L, P.Y(K)], [P.R, P.Y(K)]], D.GREEN, 1.8, [6, 4]); D.T(ctx, "K", P.R + 9, P.Y(K), {s: 14, w: 800, c: D.GREEN, a: "left"}); ctx.restore(); }
+      /* exponentielle : 20·e^(rt), coupée en haut du graphe */
+      var Q = [], xe = Math.min(st.an, Math.log(YX / st.n0) / st.r), z; for (z = 0; z < xe; z += 0.1) Q.push([P.X(z), P.Y(st.n0 * Math.exp(st.r * z))]); Q.push([P.X(xe), P.Y(st.n0 * Math.exp(st.r * xe))]); if (xe > 0.05) D.line(ctx, Q, st.vx > 0.5 ? D.INK : "#97a3b3", st.vx > 0.5 ? 3 : 2, [6, 4]);
+      Q = []; for (z = 0; z < st.an; z += 0.2) Q.push([P.X(z), P.Y(eff(z))]); Q.push([P.X(st.an), P.Y(N)]); if (st.an > 0.05) D.line(ctx, Q, D.BLUE, 3.4);
+      if (!on && st.h > 0 && st.h < st.r && st.an > AP + 0.05) D.line(ctx, [[P.X(AP), P.Y(Ne)], [P.R, P.Y(Ne)]], D.OTX, 1.5, [3, 3]);
+      var xc = P.X(st.an); D.line(ctx, [[xc, P.T - 6], [xc, P.B]], D.INK, 1.6); D.dot(ctx, xc, P.Y(N), D.BLUE, 5.5); if (!on && !st.drag) D.appel(ctx, xc, P.B, 9, D.INK, st.T); D.raw(ctx, function(){ D.disc(ctx, xc, P.B, 8, dk ? "#e8eef8" : D.INK); D.line(ctx, [[xc - 2, P.B - 3], [xc - 2, P.B + 3]], dk ? "#16243a" : "#fff", 1.4); D.line(ctx, [[xc + 2, P.B - 3], [xc + 2, P.B + 3]], dk ? "#16243a" : "#fff", 1.4); });
+      var tj = "an " + an, wj = D.tagW(ctx, tj, 12.6); D.tag(ctx, tj, D.clamp(xc, P.L + wj / 2 - 8, W - 18 - wj / 2), P.T - 8, {s: 12.6});
+      V.end();
+      /* ---- cases et note ---- */
+      ro.set(0, String(an)); ro.set(1, nb(N)); ro.set(2, ((on ? Math.round(cr) : cr) > 0.05 ? "+ " : "") + (on ? nb(cr) : D.nz(cr, 1)) + " /an"); ro.set(3, pec ? (on ? nb(pr) : D.nz(pr, 1)) + " /an" : "aucune");
+      var mx = st.r * K / 4, fin = " Valeurs d'exemple.";
+      if (on && t < 11.1) nt("Le modèle suppose un lac fermé : les poissons naissent, grandissent et meurent sur place, avec une nourriture renouvelée chaque année en quantité limitée." + fin);
+      else if (on && t < 17.2) nt("Quand l'effectif approche de K = 1 000, les naissances compensent tout juste les morts : la croissance s'annule. Sans aucune limite, 20 × e^(0,5 × 20) ≈ 440 500 poissons en 20 ans.".replace("e^(0,5 × 20)", "e<sup>0,5 × 20</sup>") + fin, "ok");
+      else if (on && t < 21.8) nt("La pêche commence l'an 20 : chaque année, un quart de la population est prélevé." + fin);
+      else if (on && t >= 25 && t < 27.6) nt("La pêche recommence l'an 20, avec une part bien plus grande." + fin);
+      else if (pec && st.h >= st.r - 1e-9) nt("Part pêchée h = " + D.nz(st.h, 2) + " par an, taux de croissance r = " + D.nz(st.r, 2) + " par an : h ≥ r, la pêche prend plus que la population ne peut remplacer. L'effectif tend vers 0." + fin, "warn");
+      else if (pec) nt("Effectif d'équilibre : K·(1 − h/r) = " + nb(K) + " × (1 − " + D.nz(st.h, 2) + "/" + D.nz(st.r, 2) + ")" + (Math.abs(Ne - Math.round(Ne)) < 1e-6 ? " = " : " ≈ ") + nb(Ne) + " poissons, pour une prise de " + D.nz(st.h * Ne, 1) + " par an. La plus grande prise durable vaut r·K/4 = " + D.nz(mx, 1) + " par an, pour h = r/2 = " + D.nz(st.r * 50, 1) + " %." + fin, "ok");
+      else if (N > K * 1.02) nt("Il y a plus de poissons que la capacité d'accueil K = " + nb(K) + " : la nourriture manque, les morts dépassent les naissances et l'effectif redescend vers K." + fin, "warn");
+      else nt("Croissance : r·N·(1 − N/K) ≈ " + D.nz(st.r, 2) + " × " + nb(N) + " × (1 − " + nb(N) + "/" + nb(K) + ") ≈ " + nb(cr) + " poissons par an. Elle est maximale pour N = K/2 = " + nb(K / 2) + " et vaut alors " + D.nz(mx, 1) + " par an. Agrandis le lac ou ajoute de la pêche." + fin);
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { if (st.play){ st.an = Math.min(AM, st.an + dt * 5); if (st.an >= AM) st.play = false; } var bv = st.h > 0 && st.an > AP - 1e-9 ? 1 : 0; st.bat += D.clamp(bv - st.bat, -dt * 1.6, dt * 1.6); }
+      render(); }).play();
   }
 });
+})();
+/* </v8 b6-c09-logistique> */
 
 /* <v8 b6-c09-competition> */
 (function(){

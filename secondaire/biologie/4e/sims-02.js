@@ -345,53 +345,127 @@ SFA.sim({
 })();
 /* </v8 b4-c02-visite> */
 
+/* <v8 b4-c02-secretion> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une cellule du pancréas en coupe ; on suit une protéine du ribosome jusqu'à l'exocytose, puis la vague des 48 protéines marquées ; courbes tracées en même temps. Utilise D.CEL (défini avec b4-c02-visite, même fichier) */
 SFA.sim({
-  id:"b4-c02-secretion", ch:"c02", tag:"Marquage · original",
-  titre:"Le trajet d'une protéine exportée (marquage radioactif)",
-  resume:"Suis un « paquet » de protéines marquées du réticulum jusqu'à l'extérieur, et bloque une étape.",
-  but:"Fais avancer le temps après l'impulsion de marquage : où se trouve le marquage ? Change la température ou bloque le transport vers le Golgi.",
-  aRetenir:"Une protéine exportée suit toujours : ribosome du réticulum rugueux → Golgi → vésicules de sécrétion → membrane → extérieur (exocytose). Le marquage se déplace d'un compartiment au suivant, d'où le « pulse-chase ».",
-  piege:"Ce modèle est volontairement simplifié (chaque étape a un taux constant) : les temps réels dépendent des cellules. Retiens l'ORDRE des compartiments, pas les valeurs exactes.",
-  build:function(k, S){
-    var c = k.canvas(0, {ratio:.85});
-    var t = k.slider("Temps après le marquage", 0, 180, 1, 0, "min");
-    var T = k.slider("Température du milieu", 4, 37, 1, 37, "°C");
-    var blk = k.toggle("Bloquer le transport réticulum → Golgi", false);
-    var ro = k.readouts(["Réticulum", "Golgi", "Vésicules", "Extérieur"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ var v = Math.min(180, t.value + dt * 30); t.set(v); if (v >= 180) lp.pause(); k.redraw(); });
-    k.button("▶ Lancer", function(){ if (t.value >= 180) t.set(0); lp.play(); }, true);
-    k.button("❚❚ Pause", function(){ lp.pause(); });
-    k.button("↺ Zéro", function(){ lp.pause(); t.set(0); });
-    function run(tm){
-      var f = Math.pow(2, (T.value - 37) / 10), k1 = blk.value ? 0 : 0.07 * f, k2 = 0.05 * f, k3 = 0.03 * f, R = 1, G = 0, V = 0, E = 0, dt = 0.05, n = Math.round(tm / dt);
-      var hist = [[0, 1, 0, 0, 0]];
-      for (var i = 1; i <= n; i++){ var a = k1 * R * dt, b = k2 * G * dt, cc = k3 * V * dt; R -= a; G += a - b; V += b - cc; E += cc; if (i % 20 === 0) hist.push([i * dt, R, G, V, E]); }
-      return {R:R, G:G, V:V, E:E, hist:hist};
-    }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, r = run(t.value), cols = ["#0e7490", "#5B21B6", "#B45309", "#2e6b55"], names = ["Réticulum", "Golgi", "Vésicules", "Extérieur"];
-      var vals = [r.R, r.G, r.V, r.E];
-      var boxW = (W - 40) / 4, by = 14, bh = H * 0.26;
-      for (var i = 0; i < 4; i++){
-        var x = 10 + i * (boxW + 6);
-        B4.rr(c, x, by, boxW - 4, bh, 8, "rgba(" + [14, 91, 180, 46][i] + "," + [116, 33, 83, 107][i] + "," + [144, 182, 9, 85][i] + "," + (0.08 + vals[i] * 0.75) + ")", cols[i], 2);
-        B4.txt(c, names[i], x + boxW / 2 - 2, by + 14, B4.pal.ink, 12);
-        B4.txt(c, S.fmt(vals[i] * 100, 0) + " %", x + boxW / 2 - 2, by + bh / 2 + 6, B4.pal.ink, 15);
-        if (i < 3) S.draw.arrow(c, x + boxW - 2, by + bh / 2, x + boxW + 6, by + bh / 2, "#5f6b7a", 2);
-      }
-      if (blk.value) B4.txt(c, "✖ blocage", 10 + boxW + 3, by + bh + 14, B4.pal.red, 12);
-      var ax = S.draw.axes(c, {x0:0, x1:180, y0:0, y1:100, xl:"min", yl:"% du marquage", stepX:30, stepY:25, t:by + bh + 24});
-      for (i = 0; i < 4; i++){
-        (function(j){ S.draw.fn(c, ax, function(x){ var rr = run(x), v = [rr.R, rr.G, rr.V, rr.E][j]; return v * 100; }, cols[j], 2.4); })(i);
-      }
-      S.draw.line(c, ax.X(t.value), ax.T, ax.X(t.value), ax.B, "#13233a", 1.5, [4, 3]);
-      ro.set(0, S.fmt(r.R * 100, 0) + " %"); ro.set(1, S.fmt(r.G * 100, 0) + " %"); ro.set(2, S.fmt(r.V * 100, 0) + " %"); ro.set(3, S.fmt(r.E * 100, 0) + " %");
-      var imax = vals.indexOf(Math.max.apply(null, vals));
-      nt.set(blk.value ? "Transport bloqué : tout le marquage reste dans le réticulum, rien n'atteint le Golgi ni l'extérieur." : T.value < 15 ? "À basse température tout est ralenti (diffusion et enzymes) : le marquage avance beaucoup plus lentement." : "Le marquage est surtout dans : <b>" + names[imax] + "</b>.", blk.value ? "warn" : "");
-    });
+  id: "b4-c02-secretion", ch: "c02", tag: "Marquage",
+  titre: "Le trajet d'une protéine exportée (marquage radioactif)",
+  resume: "Suis une protéine dans une cellule du pancréas : ribosome, réticulum, appareil de Golgi, vésicule, puis dehors. Et bloque une étape.",
+  but: "On a marqué 48 protéines au même moment. Fais glisser le curseur sur le graphique pour avancer ou reculer dans le temps : où sont-elles ? Change la température, ou clique « bloquer » entre le réticulum et l'appareil de Golgi.",
+  aRetenir: "Une protéine exportée suit toujours : ribosome du réticulum rugueux → Golgi → vésicules de sécrétion → membrane → extérieur (exocytose). Le marquage se déplace d'un compartiment au suivant : c'est ce que montre l'expérience de marquage suivi dans le temps (pulse-chase).",
+  piege: "Ce modèle est volontairement simplifié (chaque étape a un taux constant) : les temps réels dépendent des cellules. Retiens l'ORDRE des compartiments, pas les valeurs exactes.",
+  build: function(k, S){
+    var g = D.CEL, H = 600, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TAU = 6.28319, G = {}, TF = 28.5, Y0 = 90, HS = 310, YG = 408, HG = 182;
+    var K1 = 0.07, K2 = 0.05, K3 = 0.03, NP = 48, NG = 16, FO = 28, CO = ["#147083", "#6236c4", "#a85a00", "#0f7a5c"], NOM = ["réticulum", "Golgi", "vésicules", "extérieur"], PRO = "#e8622c";
+    /* parts du marquage dans les quatre compartiments, t en min à 37 °C (solution exacte) */
+    function parts(t){ var a = Math.exp(-K1 * t), b = Math.exp(-K2 * t), d = Math.exp(-K3 * t), R = a, Go = K1 / (K2 - K1) * (a - b), Ve = K1 * K2 * (a / ((K2 - K1) * (K3 - K1)) + b / ((K1 - K2) * (K3 - K2)) + d / ((K1 - K3) * (K2 - K3))); return [R, Go, Ve, Math.max(0, 1 - R - Go - Ve)]; }
+    /* instant où la part p des protéines a quitté le compartiment n (0, 1, 2) */
+    function quand(p, n){ var a = 0, b = 900, i; for (i = 0; i < 50; i++){ var m = (a + b) / 2, q = parts(m), r = q[0] + (n > 0 ? q[1] : 0) + (n > 1 ? q[2] : 0); if (1 - r < p) a = m; else b = m; } return (a + b) / 2; }
+    var r0 = g.rng(12), PR = [], GR = [], i0; for (i0 = 0; i0 < NP; i0++){ var p0 = (i0 + 0.5) / NP; PR.push({T1: quand(p0, 0), T2: quand(p0, 1), T3: quand(p0, 2), s: (i0 * 0.618) % 1, x: r0() * 2 - 1, y: r0() * 2 - 1, a: r0(), b: r0(), c: r0()}); }
+    for (i0 = 0; i0 < NG; i0++){ var m0 = PR[3 * i0 + 1]; GR.push({T2: m0.T2, T3: m0.T3, y: ((i0 * 0.618 + 0.2) % 1) * 2 - 1, col: Math.floor(i0 / 4) % 2, row: [1, 3, 0, 2][i0 % 4]}); } var F = PR[FO], TS = [F.T1, GR[Math.floor(FO / 3)].T2, GR[Math.floor(FO / 3)].T3];
+    var st = {T: 0, z: 1, ch: 1, co: 1, pal: 1, drag: 0, jeu: 0, pris: 0};
+    var tm = k.slider("Temps après le marquage", 0, 180, 1, 0, "min", function(){ stop(); st.jeu = 0; st.pris = 1; });
+    var Te = k.slider("Température du milieu", 4, 37, 1, 37, "°C", function(){ stop(); });
+    var bl = k.toggle("Bloquer le passage réticulum → Golgi", false, function(){ stop(); }), zo = k.toggle("Zoom sur la protéine suivie", false, function(){ stop(); });
+    k.button("Laisser passer le temps", function(){ stop(); if (st.t >= 179.5) st.t = 0; st.jeu = 1; }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Réticulum", "Golgi", "Vésicules", "Extérieur"]), nt = D.note(k);
+    st.t = 0;
+    function stop(){ if (demo.on){ st.jeu = 0; st.t = Math.round(st.t); } demo.stop(); st.ch = 1; st.co = 1; st.pal = 1; st.exo = 0; st.t = st.jeu ? st.t : tm.value; }
+    function start(){ Te.set(37); bl.set(false); zo.set(false); st.jeu = 0; drive(0); }
+    function f(){ return Math.pow(2, (Te.value - 37) / 10); }
+    /* ---- démo ---- */
+    function drive(t){ var b = t >= 21; if (bl.value !== b) bl.set(b);
+      st.z = t < 5 ? 1 + 2.6 * D.ease(D.u(t, 0.7, 1.7)) * (1 - D.ease(D.u(t, 3.7, 4.8))) : 1 + 1.5 * D.ease(D.u(t, 10.2, 11)) * (1 - D.ease(D.u(t, 13.2, 14))); st.ch = D.u(t, 1.3, 3.5); st.exo = t > 9 && t < 14.1; st.pal = t < 21 ? D.ease(D.u(t, 13.9, 14.6)) : 1; st.co = t < 4.2 ? 0 : 1;
+      st.t = t < 21 ? cles(t, [[4.3, 0], [6.3, TS[0]], [8.7, TS[1]], [11.1, TS[2]], [14, TS[2] + 6], [18, 180]]) : cles(t, [[22, 0], [24.4, 180]]); tm.set(Math.round(st.t)); }
+    function cles(t, L){ if (t <= L[0][0]) return L[0][1]; for (var i = 1; i < L.length; i++) if (t < L[i][0]) return D.lerp(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; }
+    var d1 = Math.round(TS[0]), d2 = Math.round(TS[1]), d3 = Math.round(TS[2]), fin = Math.round(100 * parts(180)[3]);
+    function titre(t){ return D.titre(t, [[0, "Comment sort une protéine ?", ["une cellule du pancréas fabrique une enzyme à exporter", "une enzyme fabriquée par le pancréas"]],
+        [1.5, [["Un ribosome l'assemble", CO[0]]], ["elle entre dans le réticulum à mesure qu'elle s'allonge", "elle entre dans le réticulum"]],
+        [4.1, [["Réticulum : pendant " + d1 + " min", CO[0]]], ["elle s'y replie, puis une vésicule l'emporte", "elle s'y replie, une vésicule l'emporte"]],
+        [6.4, [["Golgi : jusqu'à " + d2 + " min", CO[1]]], ["elle y est modifiée, triée et emballée", "modifiée, triée et emballée"]],
+        [8.8, [["Vésicule : jusqu'à " + d3 + " min", CO[2]]], ["elle attend près de la membrane", "elle attend près de la membrane"]],
+        [11.1, [["Dehors après " + d3 + " min", CO[3]]], ["la vésicule fusionne avec la membrane : exocytose", "elle fusionne avec la membrane : exocytose"]],
+        [14, "Et les 47 autres ?", ["marquées en même temps, elles suivent la même route", "elles suivent la même route"]],
+        [17.8, [["À 3 h : " + fin + " % dehors", CO[3]]], ["toujours le même ordre : réticulum, Golgi, vésicules", "réticulum, Golgi, vésicules : même ordre"]],
+        [21, "Et si le Golgi est bloqué ?", ["plus aucune vésicule ne part du réticulum", "aucune vésicule ne quitte le réticulum"]],
+        [24.3, [["Rien ne sort : 0 % dehors", D.RED]], ["toutes les protéines restent dans le réticulum", "tout reste dans le réticulum"]]]); }
+    /* ---- plan de la cellule, en µm, selon la largeur ---- */
+    function plan(W){ if (G.W === W) return G.L; var mob = W < 470, q = W / (mob ? 21 : 24), L = {q: q, w: (W - 20) / q, h: (HS - 62) / 2 / q, mob: mob}; L.xm = L.w - (mob ? 4.1 : 4.7); L.n = mob ? [3.05, 0.1, 2.15] : [3.35, 0.1, 2.3]; var dr = mob ? 0.86 : 0.9, R0 = L.n[2] + 0.85;
+      L.wt = mob ? 0.46 : 0.5; L.P = g.rerP(L.n[0], L.n[1], R0, dr, 4, -1.22, 1.22, L.h * 0.93 - 0.75); L.R = g.rang(L.P, L.wt / 2 + 0.05, 0.27); L.R.dense = 1; var xr = L.n[0] + R0 + 3 * dr + 0.3; L.s = mob ? 4.4 : 4.7; L.p = L.s * 0.115; L.xg = D.lerp(xr, L.xm, mob ? 0.33 : 0.36); L.rv = mob ? 0.62 : 0.68; L.xr = xr;
+      L.C = function(om){ var P = [], A = L.h, B = L.h * 0.86, x0 = 0.55, i; function cn(x, y, r, a0){ for (var j = 0; j <= 9; j++){ var a = a0 + j / 9 * Math.PI / 2; P.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } }
+        cn(x0 + 2.6, -A + 2.6, 2.6, Math.PI); cn(L.xm - 1.1, -B + 1.1, 1.1, -Math.PI / 2); om.slice().sort(function(a, b){ return a.y - b.y; }).forEach(function(o){ var p = o.p, h = p > L.rv ? Math.sqrt(Math.max(0, L.rv * L.rv - (p - L.rv) * (p - L.rv))) : L.rv, r = (h * h + p * p) / (2 * p), cx = L.xm - p + r, a = Math.atan2(-h, p - r), b = -TAU - a; for (var j = 0; j <= 18; j++){ var z = D.lerp(a, b, j / 18); P.push([cx + r * Math.cos(z), o.y + r * Math.sin(z)]); } }); cn(L.xm - 1.1, B - 1.1, 1.1, 0); cn(x0 + 2.6, A - 2.6, 2.6, Math.PI / 2); return P; };
+      G.W = W; G.L = L; return L; }
+    function sur(P, z){ z = D.clamp(z, 0, P.length - 1.001); var i = Math.floor(z), u = z - i; return [D.lerp(P[i][0], P[i + 1][0], u), D.lerp(P[i][1], P[i + 1][1], u)]; }
+    function hero(L){ var a = sur(L.P, 156 + 33), b = sur(L.P, 156 + 33.5), l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, s = (a[0] - L.n[0]) * nx + (a[1] - L.n[1]) * ny > 0 ? 1 : -1; return {x: a[0], y: a[1], nx: nx * s, ny: ny * s}; }
+    /* où est chaque protéine à l'instant t (en min) ; renvoie [x, y, compartiment, enveloppe] */
+    function lieux(L, t, b, fz){ var o = {p: [], v: [], om: [], tr: []}, u = t * fz, i, T = st.T;
+      GR.forEach(function(q, n){ var X, Y, vie = q.T3 - q.T2, a = Math.min(5, vie * 0.3), sx = L.xm - L.rv - 0.45 - q.col * (L.rv * 2 + (L.mob ? 0.1 : 0.32)), sy = (q.row - 1.5) * L.h * 0.4 + (q.col ? L.h * 0.13 : -L.h * 0.07), gx = L.xg + 2.6 * L.p + L.s * 0.09, gy = q.y * L.s * 0.28, dy = q.y * L.h * 0.62; q.on = 0; if (b || u < q.T2) return;
+        if (u < q.T2 + a){ var e = D.ease((u - q.T2) / a); X = D.lerp(gx, sx, e); Y = D.lerp(gy, sy, e); q.on = 1; q.r = L.rv * D.clamp(0.4 + (u - q.T2) / a * 1.6, 0, 1); } else if (u < q.T3 - 4){ X = sx; Y = sy; q.on = 1; q.r = L.rv; } else if (u < q.T3){ e = D.ease((u - q.T3 + 4) / 4); X = D.lerp(sx, L.xm - L.rv, e); Y = D.lerp(sy, dy, e); q.on = 1; q.r = L.rv; } else { q.on = 2; q.e = (u - q.T3) / 5; X = L.xm - L.rv; Y = dy; if (q.e < 1) o.om.push({y: dy, p: Math.max(0.03, 2 * L.rv * (1 - D.ease(q.e)))}); }
+        if (q.on === 1){ var w = u < q.T3 - 4 ? 1 : D.clamp((q.T3 - u) / 4, 0, 1); X += 0.07 * w * Math.sin(T * 1.3 + n); Y += 0.07 * w * Math.cos(T * 1.1 + n * 2); o.v.push([X, Y, q.r]); } q.X = X; q.Y = Y; q.dy = dy; });
+      for (i = 0; i < NP; i++){ var z = PR[i], q = GR[Math.floor(i / 3)], x, y, C = 0, env = 0, dx = b ? 1e9 : Math.min(3.5, z.T1 * 0.6), s0 = i === FO ? 156 + 33 : 4 + z.s * 192, s1 = 156 + 23 + z.x * 11, th = b ? 60 : z.T1 - dx, w = b ? D.lerp(s0, s1, 0.8 * (1 - Math.exp(-u / 60))) : D.lerp(s0, s1, D.ease(u / th));
+        var S = sur(L.P, w + 0.5 * Math.sin(T * 0.8 + i)), a3 = i % 3 / 3 * TAU + T * 0.5 + i, gv = z.y * 0.78, hx = L.s * 0.46, dep = sur(L.P, s1), ge = [L.xg - 2 * L.p + L.s * 0.17 * gv * gv, gv * hx];
+        if (b || u < th){ x = S[0]; y = S[1] + 0.05 * Math.sin(T * 1.7 + i * 2); } else if (u < z.T1){ var e1 = (u - th) / dx; x = D.lerp(dep[0], ge[0] - 0.35, D.ease(e1)); y = D.lerp(dep[1], ge[1], D.ease(e1)); env = Math.min(1, e1 * 6) * Math.min(1, (1 - e1) * 5); }
+        else if (q.on === 0 || u < q.T2){ C = 1; var pg = D.clamp((u - z.T1) / Math.max(0.5, q.T2 - z.T1), 0, 0.999) * 5, j = Math.floor(pg), jj = Math.min(4, j + D.ease((pg - j - 0.6) / 0.4)); y = ge[1] + 0.05 * Math.sin(T * 1.4 + i); x = L.xg + (jj - 2) * L.p + L.s * 0.17 * gv * gv; if (u > q.T2 - 2){ var e2 = D.ease((u - q.T2 + 2) / 2); y = D.lerp(y, q.y * L.s * 0.28, e2); x = D.lerp(x, L.xg + 2.6 * L.p + L.s * 0.09, e2); } }
+        else if (q.on === 1){ C = 2; x = q.X + q.r * 0.46 * Math.cos(a3); y = q.Y + q.r * 0.46 * Math.sin(a3); }
+        else { C = 3; var e3 = D.ease(D.clamp((u - q.T3) / 12, 0, 1)), tx = L.xm + 0.75 + z.b * (L.w - L.xm - 1.5), ty = z.c * 2 * L.h * 0.9 - L.h * 0.9; x = D.lerp(q.X + L.rv * 0.4 * Math.cos(a3), tx, e3) + 0.12 * Math.sin(T * 0.6 + i); y = D.lerp(q.dy + L.rv * 0.4 * Math.sin(a3), ty, e3) + 0.12 * Math.cos(T * 0.5 + i * 1.7); }
+        o.p.push([x, y, C, env]); } return o; }
+    function prot(ctx, x, y, r, al, suivi, pl){ var p = g.dk ? ["#ffd9b8", "#ff9a5c", "#d9581f"] : ["#ffd2ae", PRO, "#a83408"], bo = g.dk ? "#5a1f06" : "#8c2b06"; if (pl != null && pl < 1){ var pa = g.dk ? ["#8f7263", "#745243", "#573a2c"] : ["#fdeee4", "#f4cbb3", "#e2a98b"]; p = p.map(function(v, i){ return D.mix(pa[i], v, pl); }); bo = D.mix(g.dk ? "#3e281d" : "#cf9474", bo, pl); } ctx.save(); ctx.globalAlpha *= al; if (suivi){ ctx.fillStyle = D.rad(ctx, x, y, r * 0.6, r * 2.6, [[0, "rgba(255,150,40,.55)"], [1, "rgba(255,150,40,0)"]]); ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, TAU); ctx.fill(); } [[0, 0, 1], [0.62, 0.34, 0.68], [-0.5, 0.52, 0.66]].forEach(function(z, i){ if (i && !suivi && r * g.q < 5) return; g.boule(ctx, x + z[0] * r, y + z[1] * r, r * z[2], p, bo, g.lw(0.02, 0.7)); }); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), on = demo.on, t = demo.t, L = plan(W), b = bl.value, fz = f(), i, u = b ? 0 : st.t * fz, P = b ? [1, 0, 0, 0] : parts(u), im = P.indexOf(Math.max.apply(null, P)), pc = P.map(function(v){ return D.fx(100 * v, 0) + " %"; });
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); } else if (b) D.head(ctx, W, [["Rien ne sort : 0 % dehors", D.RED]], ["passage bloqué : tout reste dans le réticulum", "tout reste dans le réticulum"]);
+      else D.head(ctx, W, [["À " + D.fx(st.t, 0) + " min : ", D.INK], [["surtout réticulum", "surtout Golgi", "surtout vésicules", "surtout dehors"][im], CO[im]]], [["le réticulum contient ", "l'appareil de Golgi contient ", "les vésicules contiennent ", "à l'extérieur, on trouve "][im] + pc[im] + " du marquage", pc[im] + " du marquage s'y trouve"]);
+      /* ---- la cellule ---- */
+      D.card(ctx, 10, Y0, W - 20, HS); var q = L.q, z = st.z, E = lieux(L, st.t, b, fz), fo = E.p[FO], he = hero(L), oy = Y0 + 57 + (HS - 62) / 2, e = D.clamp((z - 1) / 1.5, 0, 1), cible = st.ch < 1 ? [he.x + he.nx * 0.1, he.y + he.ny * 0.1] : st.exo ? [L.xm - 0.4, GR[Math.floor(FO / 3)].dy] : [fo[0], fo[1]], C0 = [L.w / 2, 0], C = [D.lerp(C0[0], cible[0], D.ease(e)), D.lerp(C0[1], cible[1], D.ease(e))], Oy = D.lerp(oy, Y0 + HS / 2, D.ease(e));
+      ctx.save(); D.rr(ctx, 11, Y0 + 1, W - 22, HS - 2, 12); ctx.clip(); D.raw(ctx, function(){ g.rot = 0; var p = g.set(ctx, q * z); ctx.save(); ctx.translate(W / 2, Oy); ctx.scale(q * z, q * z); ctx.translate(-C[0], -C[1]);
+        /* canal, où sortent les enzymes */
+        ctx.fillStyle = D.lin(ctx, L.xm - 1, 0, L.w, 0, dk ? [[0, "#1f3f60"], [1, "#1a3049"]] : [[0, "#d3e9f7"], [1, "#eef7fc"]]); D.rr(ctx, L.xm - 2.2, -L.h, L.w - L.xm + 3.2, 2 * L.h, 1.4); ctx.fill();
+        var CP = L.C(E.om); ctx.save(); if (!dk){ ctx.shadowColor = p.omb; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; } g.pts(ctx, CP, 1); ctx.fillStyle = D.rad(ctx, L.xm * 0.42, -L.h * 0.4, 1, L.xm * 0.72, [[0, p.cyt[0]], [0.55, p.cyt[1]], [1, p.cyt[2]]]); ctx.fill(); ctx.restore(); g.memb(ctx, CP);
+        g.noyau(ctx, L.n[0], L.n[1], L.n[2], {T: st.T, np: 18}); g.tube(ctx, L.P, L.wt, p.rer[0], p.rer[1]); g.ribs(ctx, L.R, 0.075);
+        [[L.xg + 0.2, -L.h * 0.76, 2.1, 0.8, -0.1], [2.3, L.h * 0.78, 2, 0.76, 0.5], [2.2, -L.h * 0.76, 2, 0.76, -0.45]].forEach(function(m, j){ g.mito(ctx, m[0] + 0.1 * Math.sin(st.T * 0.7 + j), m[1], m[2], m[3], m[4] + 0.05 * Math.sin(st.T + j)); });
+        g.golgi(ctx, L.xg, 0, L.s, 0);
+        E.v.forEach(function(v){ g.boule(ctx, v[0], v[1], v[2], dk ? ["#8a6a3a", "#5d4420", "#3d2b10"] : ["#fffaf0", "#fbe6bd", "#eec981"], dk ? "#ffc877" : "#a86b12", g.lw(0.06, 1.5)); });
+        if (b){ var xb = (L.xr + L.xg - 2 * L.p - L.s * 0.05) / 2; ctx.strokeStyle = dk ? "#ff8a80" : "#c8372d"; ctx.lineWidth = g.lw(0.12, 2.6); ctx.setLineDash([0.42, 0.26]); ctx.beginPath(); ctx.moveTo(xb, -L.h * 0.62); ctx.quadraticCurveTo(xb + 0.55, 0, xb, L.h * 0.62); ctx.stroke(); ctx.setLineDash([]); }
+        /* protéines marquées */
+        var rp = L.mob ? 0.17 : 0.155; E.p.forEach(function(v, j){ if (j === FO) return; if (v[3] > 0) { ctx.save(); ctx.globalAlpha *= v[3]; g.boule(ctx, v[0], v[1], 0.32, g.p.ves, g.p.ves[2], g.lw(0.04, 1.1)); ctx.restore(); } prot(ctx, v[0], v[1], rp, 1, 0, st.pal); });
+        /* le ribosome qui assemble la protéine suivie */
+        if (st.ch < 1 || on && t < 4.6){ var nb = 15, m = st.ch * nb, fold = D.ease(D.u(st.ch, 0.86, 1)), rb = 0.2, rx = he.x + he.nx * (L.wt / 2 + rb * 0.75), ry = he.y + he.ny * (L.wt / 2 + rb * 0.75), al = on ? 1 - D.u(t, 4.2, 4.6) : 1; ctx.save(); ctx.globalAlpha *= al;
+          for (i = 0; i < 7; i++){ var ph = (st.T * 0.55 + i / 7) % 1, an = Math.atan2(he.ny, he.nx) + (i % 3 - 1) * 0.55, dd = 1.5 * (1 - ph) + 0.12; if (st.ch < 0.9) g.boule(ctx, rx + Math.cos(an) * dd, ry + Math.sin(an) * dd, 0.055, dk ? ["#ffd9b8", "#ff9a5c", "#d9581f"] : ["#ffd2ae", PRO, "#a83408"]); }
+          g.boule(ctx, rx + he.nx * rb * 0.95, ry + he.ny * rb * 0.95, rb * 0.72, dk ? ["#f4f7fd", "#c3cfe6", "#8d9dbd"] : ["#7f8fae", "#46567a", "#28344f"], dk ? "#e8eefc" : "#1d2740"); g.boule(ctx, rx, ry, rb, dk ? ["#f4f7fd", "#c3cfe6", "#8d9dbd"] : ["#7f8fae", "#46567a", "#28344f"], dk ? "#e8eefc" : "#1d2740");
+          if (fold < 1){ var tx2 = -he.ny, ty2 = he.nx, B = [], fx = fo[0], fy = fo[1]; for (i = 0; i < m; i++){ var s = (m - i) * 0.085, ix = -he.nx, iy = -he.ny, sa = L.wt / 2 + 0.05, bx, by; if (s < sa){ bx = rx + ix * s; by = ry + iy * s; } else { var l2 = s - sa; bx = rx + ix * (sa + 0.1 * Math.sin(l2 * 7) + 0.05) + tx2 * l2 * 0.85; by = ry + iy * (sa + 0.1 * Math.sin(l2 * 7) + 0.05) + ty2 * l2 * 0.85; } B.push([D.lerp(bx, fx + 0.1 * Math.cos(i * 2.4), fold), D.lerp(by, fy + 0.1 * Math.sin(i * 2.4), fold)]); } if (B.length){ g.pts(ctx, B); ctx.strokeStyle = dk ? "#ffb98a" : "#b8481a"; ctx.lineWidth = 0.035; ctx.stroke(); B.forEach(function(v){ g.boule(ctx, v[0], v[1], 0.055, dk ? ["#ffd9b8", "#ff9a5c", "#d9581f"] : ["#ffd2ae", PRO, "#a83408"]); }); } } ctx.restore(); }
+        if (st.ch > 0.86){ if (fo[3] > 0){ ctx.save(); ctx.globalAlpha *= fo[3]; g.boule(ctx, fo[0], fo[1], 0.46, g.p.ves, g.p.ves[2], g.lw(0.05, 1.4)); ctx.restore(); } prot(ctx, fo[0], fo[1], L.mob ? 0.24 : 0.215, D.u(st.ch, 0.86, 1), 1); }
+        ctx.restore(); });
+      function px(x, y){ return [W / 2 + (x - C[0]) * q * z, Oy + (y - C[1]) * q * z]; }
+      /* noms et pourcentages au-dessus de chaque compartiment */
+      var X4 = [0.31, 0.525, 0.705, 0.895], al2 = 1 - D.u(e, 0, 0.5), s1 = L.mob ? 12.8 : 14.5; if (al2 > 0){ ctx.save(); ctx.globalAlpha = al2; for (i = 0; i < 4; i++){ var xx = X4[i] * W, nm = i === 3 && L.mob ? "dehors" : NOM[i], w4 = D.tw(ctx, nm, s1, 800) / 2; xx = D.clamp(xx, 16 + w4, W - 17 - w4); D.T(ctx, nm, xx, Y0 + 17, {s: s1, w: 800, c: CO[i]}); D.T(ctx, on && t < 4.3 || on && t >= 21 && t < 22 ? "?" : pc[i], xx, Y0 + 38, {s: L.mob ? 17 : 20, w: 800, c: CO[i]}); } ctx.restore(); }
+      if (e > 0.6){ var hx = px(he.x + he.nx * 0.62, he.y + he.ny * 0.62); ctx.save(); ctx.globalAlpha = D.u(e, 0.6, 1); if (on && st.ch < 1){ D.T(ctx, "ribosome", D.clamp(hx[0] + 62, 60, W - 60), hx[1] + 8, {s: 14, w: 800, c: D.INK, halo: true}); var hp = px(he.x - he.nx * L.wt * 1.5, he.y - he.ny * L.wt * 1.5); D.T(ctx, "réticulum", D.clamp(hp[0] - 40, 60, W - 60), hp[1] - 28, {s: 14, w: 800, c: CO[0], halo: true}); D.T(ctx, "acides aminés", D.clamp(hx[0] + 80, 74, W - 74), hx[1] + 62, {s: 14, w: 800, c: D.OTX, halo: true}); } else if (st.exo){ var gx = GR[Math.floor(FO / 3)], mv = px(L.xm, gx.dy - 1.9), me = px(L.xm + 1.6, gx.dy + 1.9); D.T(ctx, "membrane", mv[0] - 12, mv[1], {s: 14, w: 800, c: "#a04e24", a: "right", halo: true}); D.T(ctx, "extérieur", D.clamp(me[0], 50, W - 56), me[1], {s: 14, w: 800, c: CO[3]}); } ctx.restore(); }
+      else { var xc = px((L.xm + L.w) / 2 + 0.05, L.h - 0.62); if (al2 > 0.5){ D.T(ctx, "canal", xc[0], xc[1], {s: 12.8, w: 700, c: D.MUT}); var xn = px(L.n[0], L.n[1] - L.n[2] * 0.5); D.T(ctx, "noyau", xn[0], xn[1], {s: 13, w: 800, c: "#3c56a8", halo: dk ? "rgba(38,55,107,.9)" : "rgba(235,240,252,.95)"}); } }
+      /* étiquette de la protéine suivie */
+      if (!(on && t >= 21) && st.ch >= 1){ var pf = px(fo[0], fo[1]), tx = "protéine suivie", wx = D.tw(ctx, tx, 13, 800) / 2 + 8, up = pf[1] > oy ? -1 : 1, yx = D.clamp(pf[1] + up * (st.exo ? -52 : -34), Y0 + 66, Y0 + HS - 44), xx2 = D.clamp(pf[0], 16 + wx, W - 16 - wx); if (up > 0 && yx > pf[1] - 18) yx = pf[1] + 34; D.line(ctx, [[pf[0], pf[1] + (yx > pf[1] ? 7 : -7)], [xx2 === pf[0] ? pf[0] : D.lerp(pf[0], xx2, 0.5), yx]], D.OTX, 1.4); D.tag(ctx, tx, xx2, yx, {s: 13, c: D.OTX}); }
+      /* bouton « bloquer » dans la scène */
+      if (al2 > 0.5){ var tb = b ? "bloqué" : "bloquer", xb2 = px((L.xr + L.xg - 2 * L.p) / 2 + 0.1, 0)[0], yb2 = Y0 + HS - 20, wb = D.tagW(ctx, tb, 13.5); xb2 = D.clamp(xb2, 16 + wb / 2, W - 16 - wb / 2); if (b) D.tag(ctx, tb, xb2, yb2, {s: 13.5, bg: dk ? "#b8372e" : "#c8372d"}); else D.tag(ctx, tb, xb2, yb2, {s: 13.5, c: D.RED}); G.bb = [xb2 - wb / 2, yb2 - 12, xb2 + wb / 2, yb2 + 12]; } else G.bb = null;
+      ctx.restore();
+      /* ---- courbes ---- */
+      D.card(ctx, 10, YG, W - 20, HG); D.fit(ctx, ["où sont les 48 protéines marquées ? (en %, selon le temps en min)", "part des protéines marquées (%), temps en min", "protéines marquées (%), temps en min"], 22, YG + 17, W - 44, {s: 13.5, w: 800, a: "left"});
+      var xt = []; for (i = 0; i <= 180; i += L.mob ? 60 : 30) xt.push([i, String(i)]); var a = D.plot(ctx, {L: 58, R: W - 30, T: YG + 48, B: YG + HG - 26, x0: 0, x1: 180, y0: 0, y1: 100, xt: xt, yt: [[0, "0"], [50, "50"], [100, "100"]]}); G.a = a; if (st.co){ function cb(n, t1){ var Q = [], s; for (s = 0; s <= 90; s++){ var tt = t1 * s / 90, v = b ? [1, 0, 0, 0] : parts(tt * fz); Q.push([a.X(tt), a.Y(100 * v[n])]); } return Q; }
+        for (i = 0; i < 4; i++){ if (!on){ ctx.save(); ctx.globalAlpha = 0.28; D.line(ctx, cb(i, 180), CO[i], 2); ctx.restore(); } if (st.t > 0) D.line(ctx, cb(i, st.t), CO[i], i === im ? 3.6 : 2.6); }
+        var xc2 = a.X(st.t); D.line(ctx, [[xc2, a.T - 6], [xc2, a.B]], D.INK, 1.5, [4, 3]); for (i = 0; i < 4; i++) D.disc(ctx, xc2, a.Y(100 * P[i]), 4.4, CO[i]); var tg = D.fx(st.t, 0) + " min", wt = D.tagW(ctx, tg, 13) / 2; D.dot(ctx, xc2, a.B, D.INK, 6.5); if (!on && !st.pris) D.appel(ctx, xc2, a.B, 8, D.ORANGE, st.T); G.cu = xc2; D.tag(ctx, tg, D.clamp(xc2, a.L - 10 + wt, W - 16 - wt), a.T - 4, {s: 13, c: D.INK}); }
+      V.end();
+      var ca = on && (t < 4.3 || t >= 21 && t < 22); for (i = 0; i < 4; i++) ro.set(i, ca ? "?" : pc[i]);
+      if (on && t < 14) nt("Schéma : ribosomes et protéines sont très agrandis. La protéine suivie est l'une des 48 protéines marquées au même moment. Durées d'exemple, à 37 °C.");
+      else if (b) nt("Passage bloqué dès le départ : aucune vésicule ne quitte le réticulum, donc rien n'atteint l'appareil de Golgi ni l'extérieur. Schéma simplifié.", "warn");
+      else nt("Chaque point est une protéine marquée (48 au total). Durées moyennes d'exemple à " + D.fx(Te.value, 0) + " °C : réticulum " + D.fx(1 / K1 / fz, 0) + " min, Golgi " + D.fx(1 / K2 / fz, 0) + " min, vésicules " + D.fx(1 / K3 / fz, 0) + " min." + (Te.value < 37 ? " Au froid, tout est ralenti : ici " + D.nz(1 / fz, 1) + " fois plus lent qu'à 37 °C (modèle : deux fois plus lent tous les 10 °C)." : " Baisse la température : tout ralentit."), ""); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, z){ var p = V.pt(z), a = G.a, ig = a && p.y > a.T - 16 && p.y < a.B + 24 && p.x > a.L - 14 && p.x < a.R + 14, ib = D.inBox(G.bb, p, 5); if (type === "move"){ c.cv.style.cursor = ig ? "ew-resize" : ib ? "pointer" : "default"; return; }
+      if (type === "down"){ if (ib){ var v = !bl.value; stop(); bl.set(v); if (st.t < 1){ st.t = 0; st.jeu = 1; } } else if (ig){ stop(); st.jeu = 0; st.drag = 1; st.pris = 1; } }
+      if (type !== "up" && st.drag && a){ st.t = Math.round(D.clamp(a.ix(p.x), 0, 180)); tm.set(st.t); } if (type === "up") st.drag = 0; k.redraw(); });
+    start(); k.draw(function(){ render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else { if (st.jeu){ st.t = Math.min(180, st.t + dt * 12); tm.set(Math.round(st.t)); if (st.t >= 180) st.jeu = 0; } var zc = zo.value ? 2.6 : 1; st.z += (zc - st.z) * Math.min(1, dt * 4); if (Math.abs(zc - st.z) < 0.004) st.z = zc; } render(); }).play();
   }
 });
+})();
+/* </v8 b4-c02-secretion> */
 
 SFA.sim({
   id:"b4-c02-specialisees", ch:"c02", tag:"Comparaison · défi",

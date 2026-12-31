@@ -181,58 +181,122 @@ function solve(ped, h){
   return {ok: found, sets: sets};
 }
 
+/* <v8 b6-c03-daltonisme> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : les chromosomes X et Y des parents descendent dans quatre enfants, une même planche de points est vue par chacun ; puis 1 000 hommes et 1 000 femmes */
+var VIO = "#6a55b8", GY = "#8b8f98";
+/* planche de points : même dessin, trois jeux de couleurs (éteinte, vision normale, daltonisme simulé). Dessin et chiffre propres à SFA */
+var PL = (function(){ var im = null, M = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]], CH = [[0.30, -0.52], [-0.24, -0.52], [-0.29, -0.06], [-0.05, -0.14], [0.20, -0.07], [0.33, 0.15], [0.26, 0.40], [0.02, 0.53], [-0.30, 0.43]];
+  function s8(v){ v = Math.max(0, Math.min(1, v)); return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); } function css(q){ return "rgb(" + q.map(s8).join(",") + ")"; }
+  function dist(x, y){ var b = 9, i; for (i = 1; i < CH.length; i++){ var p = CH[i - 1], q = CH[i], dx = q[0] - p[0], dy = q[1] - p[1], u = D.clamp(((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy), 0, 1); b = Math.min(b, Math.hypot(x - p[0] - u * dx, y - p[1] - u * dy)); } return b; }
+  function faire(){ var s = 20261, rnd = function(){ s = (s * 48271) % 2147483647; return s / 2147483647; }, P = [], n, i, N = 440; for (n = 0; n < 26000 && P.length < 900; n++){ var r = n < 5000 ? 0.058 : n < 12000 ? 0.043 : 0.029, a = 6.2832 * rnd(), z = Math.sqrt(rnd()) * (0.965 - r), x = z * Math.cos(a), y = z * Math.sin(a), ok = true, ds = dist(x, y); if (Math.abs(ds - 0.125) < r * 0.55) continue; for (i = 0; i < P.length; i++) if (Math.hypot(P[i][0] - x, P[i][1] - y) < P[i][2] + r + 0.006){ ok = false; break; } if (ok) P.push([x, y, r, ds < 0.125, 0.62 + 0.62 * rnd(), rnd()]); }
+    im = [0, 1, 2].map(function(k){ var q = document.createElement("canvas"), c; q.width = q.height = N; c = q.getContext("2d"); c.fillStyle = "#f6f3ec"; c.beginPath(); c.arc(N / 2, N / 2, N / 2 - 1, 0, 6.2832); c.fill();
+      P.forEach(function(p){ var b = p[4], t = (p[3] ? 0.27 : -0.25) * b, L = [0.46 * b + t, 0.33 * b - 0.42 * t, (0.075 + 0.05 * p[5]) * b + 0.03 * t]; if (k === 0){ var g = 0.36 + 0.4 * b; L = [g * 0.88, g * 0.93, g]; } if (k === 2) L = M.map(function(m){ return m[0] * L[0] + m[1] * L[1] + m[2] * L[2]; }); c.fillStyle = css(L); c.beginPath(); c.arc(N / 2 + p[0] * N / 2, N / 2 + p[1] * N / 2, p[2] * N / 2, 0, 6.2832); c.fill(); }); return q; }); }
+  return function(ctx, x, y, r, vu, dal){ if (!im) faire(); D.raw(ctx, function(){ ctx.save(); if (!D.dk(ctx)){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; } D.disc(ctx, x, y, r, "#f6f3ec"); ctx.restore(); ctx.save(); var A = ctx.globalAlpha; function put(i, a){ if (a > 0.01){ ctx.globalAlpha = A * a; ctx.drawImage(im[i], x - r, y - r, 2 * r, 2 * r); } } put(0, 1); put(1, vu * (1 - dal)); if (dal > 0) put(2, dal < 1 ? vu * dal : vu); ctx.restore(); ctx.strokeStyle = D.dk(ctx) ? "rgba(190,210,240,.5)" : "rgba(40,60,90,.35)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); }); }; })();
 SFA.sim({
   id: "b6-c03-daltonisme", ch: "c03", tag: "Classique",
   titre: "Daltonisme : filles, garçons et chromosome X",
-  resume: "Un père et une mère aux génotypes choisis : qui est atteint, qui est porteur ? Puis passe à l'échelle d'une population.",
-  but: "Le gène du daltonisme est sur le chromosome X (Xᴰ vision normale, Xᵈ daltonisme, récessif). Choisis les parents et lis le risque pour les filles et pour les garçons. Le mode « Population » compare les fréquences chez les hommes et chez les femmes.",
-  aRetenir: "Un garçon (XY) reçoit son X de sa mère et son Y de son père : un seul allèle récessif suffit à l'atteindre. Une fille (XX) doit recevoir deux allèles récessifs. Une mère porteuse (XᴰXᵈ) a une chance sur deux de transmettre Xᵈ à chaque enfant. Si Xᵈ a la fréquence q, les hommes atteints sont une proportion q, les femmes atteintes q².",
-  piege: "Les femmes peuvent être atteintes (XᵈXᵈ) : il faut un père daltonien et une mère porteuse ou atteinte. Un père atteint ne transmet jamais son Xᵈ à ses fils : il leur donne le Y.",
+  resume: "Les chromosomes X et Y des parents descendent dans quatre enfants : la même planche de points, vue par chacun, montre qui est daltonien. Puis 1 000 hommes et 1 000 femmes.",
+  but: "Clique un chromosome X d'un parent : son allèle change (D, vision normale ; d, daltonisme, récessif) et les quatre enfants possibles sont recalculés. Clique un enfant pour lire son génotype. Le mode « Population » compare 1 000 hommes et 1 000 femmes : glisse la fréquence de l'allèle d.",
+  aRetenir: "Un garçon (XY) reçoit son X de sa mère et son Y de son père : un seul allèle récessif suffit pour qu'il soit atteint. Une fille (XX) doit recevoir deux allèles récessifs. Une mère porteuse (XᴰXᵈ) a une chance sur deux de transmettre Xᵈ à chaque enfant. Si Xᵈ a la fréquence q, la proportion d'hommes atteints est q, celle de femmes atteintes q².",
+  piege: "Une fille peut être daltonienne (XᵈXᵈ) : il faut un père daltonien et une mère porteuse ou daltonienne. Un père daltonien ne transmet jamais son Xᵈ à ses fils : il leur donne son Y.",
   build: function(k, S){
-    var c = k.canvas(400), P = S.draw.palette;
-    var mode = k.seg("Mode", [["f", "Famille"], ["p", "Population"]], "f");
-    var mo = k.select("Mère", [["DD", "XᴰXᴰ (vision normale, non porteuse)"], ["Dd", "XᴰXᵈ (vision normale, porteuse)"], ["dd", "XᵈXᵈ (daltonienne)"]], "Dd");
-    var fa = k.select("Père", [["D", "XᴰY (vision normale)"], ["d", "XᵈY (daltonien)"]], "D");
-    var q = k.slider("Fréquence de l'allèle Xᵈ (population)", 0.5, 30, 0.5, 8, "%");
-    var ro = k.readouts(["Filles atteintes", "Garçons atteints", "Filles porteuses", "Enfants atteints (au total)"]);
-    var X = function(a){ return "X" + (a === "D" ? "ᴰ" : "ᵈ"); };
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx;
-      if (mode.value === "p"){
-        var f = q.value / 100, men = f * 100, wom = f * f * 100, car = 2 * f * (1 - f) * 100;
-        S.draw.text(c, "Dans une population : % de personnes concernées", c.W / 2, 16, {size: 13});
-        B.bars(c, S, [{l: "Hommes atteints", v: men, c: P.red}, {l: "Femmes atteintes", v: wom, c: P.amber}, {l: "Femmes porteuses", v: car, c: P.teal}], 24, 44, c.W - 40, 270, Math.max(10, Math.ceil(Math.max(men, car) / 10) * 10), function(v){ return S.fmt(v, 2) + " %"; });
-        S.draw.text(c, "Il y a environ " + S.fmt(men / wom, 1) + " fois plus d'hommes atteints que de femmes atteintes (1/q).", c.W / 2, 360, {size: 12, color: P.grey});
-        ro.set(0, "—"); ro.set(1, "—"); ro.set(2, "—"); ro.set(3, "Hommes " + S.fmt(men, 1) + " % · femmes " + S.fmt(wom, 2) + " %");
-        return;
-      }
-      var m = mo.value.split(""), fa1 = fa.value, cell = 78, ox = 70, oy = 70, nF = {a: 0, c: 0, n: 0}, nM = {a: 0, n: 0};
-      S.draw.text(c, "Père →", ox - 36, oy - 38, {size: 12, color: P.grey});
-      S.draw.text(c, "Gamètes du père", ox + cell, oy - 46, {size: 12, color: P.acc});
-      S.draw.text(c, X(fa1), ox + cell * 0.5, oy - 18, {size: 15, color: P.acc}); S.draw.text(c, "Y", ox + cell * 1.5, oy - 18, {size: 15, color: P.acc});
-      for (var i = 0; i < 2; i++){
-        S.draw.text(c, X(m[i]), ox - 30, oy + cell * (i + 0.5), {size: 15, color: P.red});
-        for (var j = 0; j < 2; j++){
-          var x = ox + j * cell, y = oy + i * cell, txt, col, tc = "#fff";
-          if (j === 0){ var g = [m[i], fa1].sort().join(""); /* D avant d */ var nd = (m[i] === "d" ? 1 : 0) + (fa1 === "d" ? 1 : 0);
-            txt = X(g[0]) + X(g[1]) + " ♀"; if (nd === 2){ col = P.red; nF.a++; } else if (nd === 1){ col = P.amber; nF.c++; } else { col = P.green; nF.n++; } }
-          else { txt = X(m[i]) + "Y ♂"; if (m[i] === "d"){ col = P.red; nM.a++; } else { col = P.green; nM.n++; } }
-          ctx.fillStyle = col; ctx.fillRect(x, y, cell - 3, cell - 3);
-          S.draw.text(c, txt, x + cell / 2 - 1, y + cell / 2 - 7, {size: 14, color: tc});
-          S.draw.text(c, j === 0 ? (col === P.red ? "atteinte" : col === P.amber ? "porteuse" : "normale") : (col === P.red ? "atteint" : "normal"), x + cell / 2 - 1, y + cell / 2 + 14, {size: 12, color: tc, weight: 600});
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {rod: [], kid: [], tr: null}, TF = 29, st = {T: 0, up: 2, um: 2, rf: 1, rm: 1, dal: [0, 0, 0, 1], dp: [0, 0], sel: -1, pop: [1, 1], touche: 0, drag: 0, foc: -1, m1: "D", m2: "d", f1: "D"};
+    var mode = k.seg("Mode", [["f", "Famille"], ["p", "Population"]], "f", function(){ stop(); montre(); });
+    var mo = k.select("Mère", [["DD", "XᴰXᴰ : vision normale, non porteuse"], ["Dd", "XᴰXᵈ : vision normale, porteuse"], ["dd", "XᵈXᵈ : daltonienne"]], "Dd", function(v){ stop(); st.m1 = v[0]; st.m2 = v[1]; relance(); }), cm = k.ctrl.lastElementChild;
+    var fa = k.select("Père", [["D", "XᴰY : vision normale"], ["d", "XᵈY : daltonien"]], "D", function(v){ stop(); st.f1 = v; relance(); }), cf = k.ctrl.lastElementChild;
+    var q = k.slider("Fréquence de l'allèle Xᵈ", 0.5, 30, 0.5, 8, "%", function(){ stop(); }), cq = k.ctrl.lastElementChild;
+    var demo = D.demo(k, debut), ro = k.readouts(["Garçons, hommes atteints", "Filles, femmes atteintes", "Filles, femmes porteuses", "Au total, tous sexes"]), nt = D.note(k);
+    function montre(){ var p = mode.value === "p"; cm.style.display = cf.style.display = p ? "none" : ""; cq.style.display = p ? "" : "none"; }
+    function stop(){ if (demo.on){ demo.stop(); st.up = st.um = 2; st.rf = st.rm = 1; st.pop = [1, 1]; st.foc = -1; } st.sel = -1; }
+    function relance(){ st.up = st.um = 0; st.sel = -1; }
+    function debut(){ st.sel = -1; st.dp = [0, 0]; st.dal = [0, 0, 0, 1]; q.set(8); drive(0); }
+    /* les quatre enfants : 0 et 2 = filles, 1 et 3 = garçons ; rangée du haut : premier X de la mère */
+    function enfant(i){ var g = i % 2 === 1, a = i < 2 ? st.m1 : st.m2, nd = (a === "d" ? 1 : 0) + (!g && st.f1 === "d" ? 1 : 0); return {g: g, m: a, nd: nd, at: g ? nd === 1 : nd === 2, po: !g && nd === 1}; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var p = t >= 20.6, b = t >= 14.4; if (mode.value !== (p ? "p" : "f")){ mode.set(p ? "p" : "f"); } montre(); st.m1 = "D"; st.m2 = "d"; st.f1 = b ? "d" : "D"; if (mo.value !== "Dd") mo.set("Dd"); if (fa.value !== st.f1) fa.set(st.f1);
+      st.up = t < 14.4 ? 1.5 * D.u(t, 1.7, 4.1) : 1.5 * D.u(t, 14.8, 17.2); st.um = t < 4.3 ? 0 : t < 14.4 ? 1.5 * D.u(t, 4.3, 6.7) : 2; st.rm = D.u(t, 6.6, 7.1); st.rf = b ? D.u(t, 16.7, 17.2) : D.u(t, 10.4, 10.9) * (1 - D.u(t, 14, 14.4)); st.foc = t >= 6.8 && t < 10.4 ? 3 : t >= 17 && t < 20.6 ? 2 : -1; st.pop = [D.u(t, 21, 22.4), D.u(t, 23.6, 25)]; }
+    function titre(t){ return D.titre(t, [[0, "Qui sera daltonien ?", ["mère porteuse, père à vision normale : quatre enfants possibles", "mère porteuse, père non daltonien"]],
+      [1.6, "Le père donne X ou Y", ["son X à ses filles, son Y à ses garçons"]],
+      [4.2, "La mère donne un de ses X", ["X^{D} ou X^{d}, au hasard : une chance sur deux"]],
+      [6.8, [["1 garçon sur 2 est daltonien", D.RED]], ["son seul X porte d : il ne voit pas le 5"]],
+      [10.6, [["Aucune fille daltonienne", D.GREEN]], ["le X^{D} du père suffit ; 1 fille sur 2 est porteuse"]],
+      [14.2, "Et si le père est daltonien ?", ["il donne son X^{d} à toutes ses filles"]],
+      [17, [["1 fille sur 2 l'est aussi", D.RED]], ["X^{d}X^{d} : un allèle d reçu de chaque parent"]],
+      [20.6, "Et dans la population ?", ["8 % des chromosomes X portent l'allèle d", "8 % des X portent l'allèle d"]],
+      [22.4, [["Hommes : 80 sur 1 000", D.RED]], ["un seul X : la fréquence de l'allèle, q = 8 %"]],
+      [25, [["Femmes : environ 6 sur 1 000", D.RED]], ["il faut deux X^{d} : q² = 0,08 × 0,08 = 0,64 %"]]]); }
+    /* ---- gestes ---- */
+    function regle(x){ q.set(D.clamp(Math.round((0.5 + (x - G.tr[0]) / (G.tr[1] - G.tr[0]) * 29.5) * 2) / 2, 0.5, 30)); }
+    c.pointer(function(ty, z){ var p = V.pt(z), r = -1, e = -1; if (mode.value === "f"){ G.rod.forEach(function(b, i){ if (D.inBox(b, p, 3)) r = i; }); G.kid.forEach(function(b, i){ if (D.inBox(b, p)) e = i; }); }
+      var tr = mode.value === "p" && G.tr && Math.abs(p.y - G.tr[2]) < 18 && p.x > G.tr[0] - 16 && p.x < G.tr[1] + 16;
+      if (ty === "move"){ c.cv.style.cursor = r >= 0 || e >= 0 ? "pointer" : tr ? "ew-resize" : "default"; return; }
+      if (ty === "down"){ if (r >= 0){ stop(); st.touche = 1; if (r === 0) st.m1 = st.m1 === "D" ? "d" : "D"; if (r === 1) st.m2 = st.m2 === "D" ? "d" : "D"; if (r === 2) st.f1 = st.f1 === "D" ? "d" : "D"; mo.set(st.m1 === st.m2 ? st.m1 + st.m2 : "Dd"); fa.set(st.f1); relance(); } else if (e >= 0){ var s0 = st.sel; stop(); st.sel = s0 === e ? -1 : e; } else if (tr){ stop(); st.drag = 1; regle(p.x); } }
+      if (ty === "drag" && st.drag) regle(p.x); if (ty === "up") st.drag = 0; k.redraw(); });
+    /* ---- dessin ---- */
+    function baton(ctx, x, y, L, w, ty, al, op){ /* al : "D", "d" ou null ; le gène est au bout du grand bras du X */ if (ty === "Y"){ y += L * 0.52; L *= 0.42; } var yc = y + L * (ty === "Y" ? 0.24 : 0.39), col = D.nt(ctx, ty === "Y" ? GY : VIO); ctx.save(); if (op != null) ctx.globalAlpha *= op; D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, D.shade(col, 0.5)], [0.42, D.shade(col, 0.14)], [1, D.shade(col, -0.28)]]); D.rr(ctx, x - w / 2, y, w, yc - y - 0.6, w / 2); ctx.fill(); D.rr(ctx, x - w / 2, yc + 0.6, w, y + L - yc - 0.6, w / 2); ctx.fill(); ctx.fillRect(x - w * 0.22, yc - 2, w * 0.44, 4);
+        if (al){ var h = Math.max(9, L * 0.15), yb = y + L - h - w * 0.28, cb = D.nt(ctx, al === "d" ? D.RED : D.BLUE); D.rr(ctx, x - w / 2 - 2, yb, w + 4, h, 3); ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, D.shade(cb, 0.35)], [0.5, cb], [1, D.shade(cb, -0.22)]]); ctx.fill(); ctx.strokeStyle = D.dk(ctx) ? "#16243a" : "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke(); } }); ctx.restore(); }
+    function nom(ctx, x, y, ty, al, s){ D.T(ctx, ty === "Y" ? "Y" : "X^{" + al + "}", x, y, {s: s, w: 800, c: ty === "Y" ? D.MUT : al === "d" ? D.RED : D.BLUE}); }
+    function signe(ctx, x, y, r, g, at){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); function f(){ if (g) D.rr(ctx, x - r, y - r, 2 * r, 2 * r, r * 0.2); else { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); } } f(); ctx.fillStyle = at ? (dk ? "#dfe8f6" : "#22324d") : (dk ? "#1d2d48" : "#f4f7fa"); ctx.fill(); ctx.save(); f(); ctx.clip(); var b = at ? (dk ? "#5d7396" : "#93a7c6") : (dk ? "#5a7096" : "#b9c6d6"); D.disc(ctx, x, y - r * 0.24, r * 0.4, b); ctx.beginPath(); ctx.arc(x, y + r * 0.98, r * 0.74, 0, 6.2832); ctx.fillStyle = b; ctx.fill(); ctx.restore(); f(); ctx.strokeStyle = dk ? "#b7c6de" : "#22324d"; ctx.lineWidth = Math.max(1.4, r * 0.1); ctx.stroke(); ctx.restore(); }); }
+    function famille(ctx, W, mob){
+      var on = demo.on, hw = (W - 28) / 2, i, yP = 90, hP = 146, fz = D.u(hw, 153, 286), LP = 86, wP = D.lerp(15, 18, fz), src = [], KY0 = yP + hP + 8, hK = (610 - KY0 - 8) / 2, KD = [];
+      /* parents */
+      G.rod = []; var FP = []; [0, 1].forEach(function(j){ var x = 10 + j * (hw + 8), pr = D.lerp(28, 46, fz), rb = D.lerp(14, 21, fz), px = x + hw - pr - D.lerp(9, 22, fz), bx = x + D.lerp(25, 48, fz), rx = (bx + rb + px - pr) / 2 + 1, d = D.lerp(12.5, 20, fz), al = j ? [st.f1, null] : [st.m1, st.m2], nd = j ? (st.f1 === "d" ? 1 : 0) : (st.m1 === "d" ? 1 : 0) + (st.m2 === "d" ? 1 : 0), at = j ? nd === 1 : nd === 2; D.card(ctx, x, yP, hw, hP);
+        signe(ctx, bx, yP + 44, rb, !!j, at); D.T(ctx, j ? "père" : "mère", bx, yP + 44 + rb + 14, {s: mob ? 13 : 14.5, w: 800});
+        [0, 1].forEach(function(z){ var cx = rx + (z ? d : -d), ty = j && z ? "Y" : "X"; baton(ctx, cx, yP + 11, LP, wP, ty, al[z]); FP.push(function(){ nom(ctx, cx + (ty === "X" ? 1 : 0), yP + 11 + LP + 10, ty, al[z], mob ? 15 : 16); }); src.push([cx, yP + 11, ty, al[z]]); if (ty === "X") G.rod.push([cx - d + 1, yP + 8, cx + d - 1, yP + 118]); });
+        PL(ctx, px, yP + 60, pr, 1, st.dp[j]); FP.push(function(){ D.fit(ctx, at ? [j ? "daltonien" : "daltonienne"] : !j && nd ? ["vision normale, porteuse", "voit le 5, porteuse"] : ["vision normale"], x + hw / 2, yP + hP - 13, hw - 14, {s: 13.6, w: 800, c: at ? D.RED : !j && nd ? D.OTX : D.GREEN}); }); });
+      if (!on && !st.touche){ var a0 = src[0]; D.appel(ctx, a0[0], a0[1] + LP * 0.89, 9, D.ORANGE, st.T); }
+      /* enfants */
+      G.kid = []; var FL = []; for (i = 0; i < 4; i++){ var e = enfant(i), x = 10 + (i % 2) * (hw + 8), y = KY0 + (i >> 1) * (hK + 8), pr = Math.min(56, (hw - (mob ? 72 : 100)) / 2), px = x + (mob ? 10 : 26) + pr, py = y + 34 + (hK - 62) / 2, d = mob ? 11.5 : 21, rx = (px + pr + x + hw) / 2 + (mob ? 0 : -6), Lk = mob ? 74 : 86, wk = mob ? 13 : 16, rv = e.g ? st.rm : st.rf; D.card(ctx, x, y, hw, hK); G.kid.push([x, y, x + hw, y + hK]);
+        if (st.foc === i || st.sel === i){ ctx.strokeStyle = st.sel === i ? D.BLUE : D.RED; ctx.lineWidth = 2.6; D.rr(ctx, x + 1, y + 1, hw - 2, hK - 2, 11); ctx.stroke(); }
+        FL.push([x, y, e, rv]); signe(ctx, x + 20, y + 18, 9.5, e.g, e.at && rv >= 1); 
+        PL(ctx, px, py, pr, rv, st.dal[i]);
+        KD.push({e: e, X: [rx - d, rx + d], y: py - Lk / 2 - 8, L: Lk, w: wk});
         }
-      }
-      var lx = ox + 2 * cell + 20; if (c.W - lx > 110){ [[P.green, "normal(e)"], [P.amber, "porteuse"], [P.red, "atteint(e)"]].forEach(function(l, n2){ ctx.fillStyle = l[0]; ctx.fillRect(lx, oy + n2 * 28, 18, 18); S.draw.text(c, l[1], lx + 26, oy + 9 + n2 * 28, {align: "left", size: 12}); }); }
-      S.draw.text(c, "Chaque case = 1/4 des enfants (2 cases filles, 2 cases garçons)", c.W / 2, oy + 2 * cell + 22, {size: 12, color: P.grey});
-      var nt = nF.a + nM.a;
-      var part = function(n, tot, nom, fem){ return n === 0 ? (fem ? "aucune " : "aucun ") + nom : n === tot ? (fem ? "toutes les " : "tous les ") + nom + "s" : frac(n, tot) + " des " + nom + "s"; };
-      ro.set(0, part(nF.a, 2, "fille", true)); ro.set(1, part(nM.a, 2, "garçon", false)); ro.set(2, part(nF.c, 2, "fille", true)); ro.set(3, nt + " sur 4 (" + S.fmt(nt * 25, 0) + " %)");
-      var tx = oy + 2 * cell + 50;
-      S.draw.text(c, "Filles : " + nF.a + " atteinte, " + nF.c + " porteuse, " + nF.n + " normale", c.W / 2, tx, {size: 13});
-      S.draw.text(c, "Garçons : " + nM.a + " atteint, " + nM.n + " normal", c.W / 2, tx + 24, {size: 13});
-    });
+      /* chromosomes reçus et copies en route */
+      var vol = []; KD.forEach(function(z, i){ var e = z.e, pI = e.g ? 1 : 0, mI = e.g ? 0 : 1; [[2 + (e.g ? 1 : 0), pI, st.up, e.g ? 0.12 : 0], [i < 2 ? 0 : 1, mI, st.um, i < 2 ? 0 : 0.12]].forEach(function(f){ var s = src[f[0]], a = D.u(f[2], f[3] + (i > 1 ? 0.1 : 0), f[3] + 0.8 + (i > 1 ? 0.1 : 0)), xx = z.X[f[1]]; if (a >= 1){ baton(ctx, xx, z.y, z.L, z.w, s[2], s[3]); nom(ctx, xx + (s[2] === "X" ? 1 : 0), z.y + z.L + 11, s[2], s[3], mob ? 14.5 : 15.5); } else { ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = D.rgba(D.MUT, 0.45); ctx.lineWidth = 1.3; D.rr(ctx, xx - z.w / 2, z.y, z.w, z.L, z.w / 2); ctx.stroke(); ctx.restore(); if (a > 0) vol.push([s, xx, z, a]); } }); });
+      vol.forEach(function(v){ var s = v[0], a = D.ease(v[3]); baton(ctx, D.lerp(s[0], v[1], a), D.lerp(s[1], v[2].y, a), D.lerp(LP, v[2].L, a), D.lerp(wP, v[2].w, a), s[2], s[3], Math.min(1, v[3] * 5)); });
+      FP.forEach(function(f){ f(); });
+      FL.forEach(function(f){ var x = f[0], y = f[1], e = f[2]; D.T(ctx, e.g ? "garçon" : "fille", x + 36, y + 18.5, {s: 14.5, w: 800, a: "left"}); D.fit(ctx, ["1 enfant sur 4", "1 sur 4"], x + hw - 12, y + 18.5, hw - 108, {s: 12.8, w: 700, c: D.MUT, a: "right"});
+        ctx.save(); ctx.globalAlpha = f[3]; D.fit(ctx, e.at ? [e.g ? "daltonien : ne voit pas le 5" : "daltonienne : ne voit pas le 5", e.g ? "daltonien" : "daltonienne"] : e.po ? ["porteuse : elle voit le 5", "voit le 5, porteuse"] : ["vision normale : voit le 5", "voit le 5"], x + hw / 2, y + hK - 15, hw - 20, {s: 14.4, w: 800, c: e.at ? D.RED : e.po ? D.OTX : D.GREEN}); ctx.restore(); }); }
+    /* ordre de remplissage des 1 000 personnes, tiré une fois pour toutes */
+    var ORD = (function(){ var s = 4711, L = [], i; for (i = 0; i < 1000; i++) L.push(i); for (i = 999; i > 0; i--){ s = (s * 48271) % 2147483647; var j = s % (i + 1), z = L[i]; L[i] = L[j]; L[j] = z; } return L; })();
+    function comptes(){ var f = q.value / 100; return {f: f, h: f * 1000, a: f * f * 1000, p: 2 * f * (1 - f) * 1000}; }
+    function population(ctx, W, mob){ var n = comptes(), pw = (W - 28) / 2, nc = mob ? 20 : 25, nr = 1000 / nc, pas = Math.min((pw - 14) / nc, 352 / nr), dk = D.dk(ctx), on = demo.on; D.card(ctx, 10, 90, pw, 446); D.card(ctx, 18 + pw, 90, pw, 446);
+      [0, 1].forEach(function(j){ var x = 10 + j * (pw + 8), cx = x + pw / 2, gx = cx - pas * nc / 2, gy = 126 + (352 - pas * nr) / 2, nd = Math.round(j ? n.a : n.h), np = j ? Math.round(n.p) : 0, rv = st.pop[j]; signe(ctx, x + 20, 109, 9.5, !j, false); D.fit(ctx, j ? ["1 000 femmes, deux X", "1 000 femmes"] : ["1 000 hommes, un seul X", "1 000 hommes"], x + 36, 109.5, pw - 44, {s: 14.5, w: 800, a: "left"});
+        D.raw(ctx, function(){ var i, base = dk ? "#3b5075" : "#c9d4e2", cr = D.nt(ctx, D.RED), co = D.nt(ctx, D.ORANGE), R = pas * 0.4; for (i = 0; i < 1000; i++){ var o = ORD[i], xx = gx + (o % nc + 0.5) * pas, yy = gy + (Math.floor(o / nc) + 0.5) * pas, vu = i < (nd + np) * rv, d = i < nd && vu, p = !d && vu; ctx.fillStyle = d ? cr : p ? co : base; var r = d ? R * 1.18 : R; if (j){ ctx.beginPath(); ctx.arc(xx, yy, r, 0, 6.2832); ctx.fill(); } else ctx.fillRect(xx - r, yy - r, 2 * r, 2 * r); } });
+        var vis = !on || rv >= 1; D.fit(ctx, !vis ? ["?"] : j && !nd ? ["moins d'une daltonienne", "moins d'une atteinte", "moins d'1 cas"] : j ? [entier(n.a) + D.fx(n.a, 0) + (nd > 1 ? " daltoniennes" : " daltonienne")] : [entier(n.h) + D.fx(n.h, 0) + " daltoniens"], cx, 497, pw - 16, {s: 17, w: 800, c: vis ? D.RED : D.MUT}); D.fit(ctx, !vis ? ["?"] : j ? ["et " + entier(n.p) + D.fx(n.p, 0) + " porteuses"] : ["pas de porteur sain"], cx, 519, pw - 16, {s: 14, w: 800, c: vis && j ? D.OTX : D.MUT}); });
+      /* réglage de la fréquence */
+      D.card(ctx, 10, 544, W - 20, 66); var L = 34, Rr = W - 34, y = 588, X = L + (q.value - 0.5) / 29.5 * (Rr - L); G.tr = [L, Rr, y]; D.fit(ctx, ["fréquence de l'allèle d parmi les chromosomes X : q = " + D.nz(q.value, 1) + " %", "fréquence de l'allèle d : q = " + D.nz(q.value, 1) + " %"], W / 2, 563, W - 48, {s: 14.5, w: 800}); D.raw(ctx, function(){ D.line(ctx, [[L, y], [Rr, y]], dk ? "#3b5075" : "#cfd8e4", 6); }); D.line(ctx, [[L, y], [X, y]], D.RED, 6); D.dot(ctx, X, y, D.RED, 9); if (!on && !st.touche) D.appel(ctx, X, y, 11, D.ORANGE, st.T); }
+    function entier(v){ return Math.abs(v - Math.round(v)) < 1e-6 ? "" : "≈ "; }
+    var TF1 = ["aucune fille", "1 fille sur 2", "toutes les filles"], TG = ["aucun garçon", "1 garçon sur 2", "tous les garçons"];
+    function maj(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, P = mode.value === "p", K = [0, 1, 2, 3].map(enfant), nf = K[0].at + K[2].at, ng = K[1].at + K[3].at, np = K[0].po + K[2].po, n = comptes();
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (P) D.head(ctx, W, [["Hommes ", D.INK], [pct(n.f), D.RED], [", femmes ", D.INK], [pct(n.f * n.f), D.RED]], ["daltoniens : q chez les hommes, q² chez les femmes", "q chez les hommes, q² chez les femmes"]);
+      else if (st.sel >= 0){ var e = K[st.sel], a = st.f1, ge = e.g ? "X^{" + e.m + "}Y" : e.m === a ? "X^{" + a + "}X^{" + a + "}" : "X^{D}X^{d}"; D.head(ctx, W, [[(e.g ? "Garçon " : "Fille ") + ge + " : ", D.INK], [e.at ? (e.g ? "daltonien" : "daltonienne") : e.po ? "porteuse" : "vision normale", e.at ? D.RED : e.po ? D.OTX : D.GREEN]], e.g ? ["son seul X vient de sa mère, son Y de son père"] : ["un X^{" + a + "} de son père, un X^{" + e.m + "} de sa mère"]); }
+      else { var tous = nf + ng; D.head(ctx, W, [[!tous ? "Aucun enfant daltonien" : tous === 4 ? "Tous les enfants daltoniens" : maj(TG[ng]) + ", " + TF1[nf], tous ? D.RED : D.GREEN]], !np ? [tous && tous < 4 ? "daltoniens ; aucune fille porteuse" : "aucune fille porteuse"] : [(tous ? "daltoniens ; " : "") + TF1[np] + (np > 1 ? " sont porteuses" : " est porteuse")]); }
+      if (P) population(ctx, W, mob); else famille(ctx, W, mob);
+      V.end();
+      var va = ["aucun", "1/2", "tous"], ve = ["aucune", "1/2", "toutes"], vm = !on || t >= 22.4 || t >= 6.8 && !P, vf = !on || t >= 25 || t >= 17 && !P || t >= 10.6 && t < 14.2;
+      if (P){ ro.set(0, vm ? pct(n.f) : "?"); ro.set(1, vf ? pct(n.f * n.f) : "?"); ro.set(2, vf ? pct(2 * n.f * (1 - n.f)) : "?"); ro.set(3, vf ? pct((n.f + n.f * n.f) / 2) : "?"); }
+      else { ro.set(0, vm ? va[ng] : "?"); ro.set(1, vf ? ve[nf] : "?"); ro.set(2, vf ? ve[np] : "?"); ro.set(3, vf ? (nf + ng) + " sur 4" : "?"); }
+      var sim = "Planche dessinée pour ce site, couleurs simulées pour un daltonisme complet au vert : ce n'est pas un test médical.";
+      if (P && on && t < 25) nt("Dans cet exemple, 8 % des chromosomes X portent l'allèle d. On suppose que les couples se forment au hasard.");
+      else if (P) nt("Au total : si la population compte autant d'hommes que de femmes. On suppose que les couples se forment au hasard. En Europe, environ 8 % des hommes sont daltoniens. Chez les femmes, on observe plutôt 0,5 % environ : le daltonisme vient en fait de deux gènes voisins du chromosome X (vision du rouge, vision du vert).");
+      else nt("Chaque case est un enfant possible : elles sont équiprobables à chaque naissance, une famille de quatre enfants n'en montre pas forcément une de chaque. " + sim);
+    }
+    function pct(v){ var x = v * 100, d = x < 0.1 ? 4 : x < 1 ? 2 : 1; return (Math.abs(x - +x.toFixed(d)) < 1e-9 ? "" : "≈ ") + D.nz(x, d) + " %"; }
+    debut(); k.draw(render);
+    k.loop(function(){ var dt = tick(), i; st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; debut(); } else drive(demo.t); } else { st.up = Math.min(2, st.up + dt / 1.5); st.um = Math.min(2, st.um + dt / 1.5); var pr = D.u(Math.min(st.up, st.um), 0.95, 1.3); st.rf = st.rm = pr; }
+      for (i = 0; i < 4; i++){ var g = enfant(i).at ? 1 : 0, rv = i % 2 ? st.rm : st.rf; st.dal[i] = rv < 0.05 ? g : D.clamp(st.dal[i] + (g > st.dal[i] ? 1 : -1) * dt * 2.5, Math.min(g, st.dal[i]), Math.max(g, st.dal[i])); } [st.m1 === "d" && st.m2 === "d" ? 1 : 0, st.f1 === "d" ? 1 : 0].forEach(function(g, j){ st.dp[j] = D.clamp(st.dp[j] + (g > st.dp[j] ? 1 : -1) * dt * 2.5, Math.min(g, st.dp[j]), Math.max(g, st.dp[j])); });
+      render(); }).play();
   }
 });
+})();
+/* </v8 b6-c03-daltonisme> */
 
 /* <v8 b6-c03-arbre> */
 (function(){

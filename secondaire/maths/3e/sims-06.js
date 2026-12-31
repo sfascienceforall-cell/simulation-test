@@ -178,29 +178,133 @@ SFA.sim({
     });
   }
 });
+/* <v8 m3-c06-troiscas> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : deux trains sur deux voies parallèles, vus du dessus ; l'axe des kilomètres des voies est aussi l'axe y du graphe : chaque point est à la hauteur de l'avant du train */
+var CASES = [{m: 1, b: 7}, {m: 2, b: 6}, {m: 2, b: 2}], MA = 2, BA = 2, XM = 10;
+function n1(v){ return D.nz(v, 1); }
+function dr(m, b){ return "y = " + (m ? (m === 1 ? "" : m) + "x" + (b ? " + " + b : "") : String(b)); }
+function mb(m, b){ return dr(m, b).slice(4); }
+function std(m, b){ return (m ? (m === 1 ? "−x + " : "−" + m + "x + ") : "") + "y = " + b; }
 SFA.sim({
-  id:"m3-c06-troiscas", ch:"c06", tag:"Trois cas", titre:"Une solution, aucune, ou une infinité ?",
-  resume:"Fixe l'équation 2x + y = 6 et fais varier la seconde : 4x + m·y = k.",
-  but:"Fais varier m puis k. Trouve les valeurs qui donnent chacun des trois cas.",
-  aRetenir:"Si les droites ont des pentes différentes : une seule solution. Mêmes pentes, ordonnées différentes : aucune solution. Même droite : infinité de solutions.",
-  piege:"Un système qui mène à 0 = 5 n'a pas « x = 0 » pour solution : il est impossible.",
-  build:function(k,S){
-    var c=k.canvas(340), P=S.draw.palette;
-    var m=k.slider("m",1,4,1,2,""), kk=k.slider("k",4,16,1,12,"");
-    var ro=k.readouts(["Équation 1","Équation 2","Cas"]); var nt=k.note("");
-    k.draw(function(){
-      c.clear(); var M=m.value,K=kk.value;
-      var ax=S.draw.axes(c,{x0:-2,x1:8,y0:-10,y1:10,xl:"x",yl:"y",stepX:1,stepY:2});
-      M3.drawXY(c,ax,2,1,6,P.acc,S); M3.drawXY(c,ax,4,M,K,P.red,S);
-      S.draw.legend(c,[[P.acc,"(1) "+M3.eqXY(2,1,6,S)],[P.red,"(2) "+M3.eqXY(4,M,K,S)]],ax.R-4,ax.T+4,{align:"right"});
-      var r=M3.solve2(2,1,6,4,M,K);
-      ro.set(0,M3.eqXY(2,1,6,S)); ro.set(1,M3.eqXY(4,M,K,S));
-      if(r.kind==="one"){ if(r.x>=-2&&r.x<=8&&r.y>=-10&&r.y<=10) S.draw.dot(c,ax.X(r.x),ax.Y(r.y),7,P.green); ro.set(2,"1 solution : ("+S.fmt(r.x,2)+" ; "+S.fmt(r.y,2)+")"); nt.set("Pentes différentes : les droites se coupent en un seul point.","ok"); }
-      else if(r.kind==="inf"){ ro.set(2,"infinité de solutions"); nt.set("4x + 2y = 12 est l'équation 1 multipliée par 2 : c'est la même droite.","warn"); }
-      else { ro.set(2,"aucune solution"); nt.set("4x + 2y = "+S.fmt(K,0)+" : en divisant par 2, on obtient 2x + y = "+S.fmt(K/2,1)+", incompatible avec 2x + y = 6.","warn"); }
-    });
+  id: "m3-c06-troiscas", ch: "c06", tag: "Trois cas", titre: "Une solution, aucune, ou une infinité ?",
+  resume: "Deux trains sur deux voies parallèles : l'un rattrape l'autre une fois, jamais, ou ils roulent toujours côte à côte.",
+  but: "Le train bleu roule selon y = 2x + 2 (x en minutes, y en kilomètres). Règle la vitesse et le départ du train orange, ou fais glisser les deux points de sa droite. Trouve les réglages qui donnent chacun des trois cas.",
+  aRetenir: "Deux droites de pentes différentes sont sécantes : le système a une seule solution. Même pente, ordonnées à l'origine différentes : droites strictement parallèles, aucune solution. Même pente et même ordonnée à l'origine : droites confondues, une infinité de solutions.",
+  piege: "Un système qui mène à 2 = 6 n'a pas « x = 0 » pour solution : il est impossible. Et une égalité toujours vraie, comme 2 = 2, veut dire une infinité de solutions, pas aucune.",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 28.5, CA = D.BLUE, CB = D.ORANGE, CT = D.OTX;
+    var st = {m: 1, b: 7, x: 0, cas: 0, vu: [0, 0, 0], rev: 0, T: 0, x0: 0, y0: 0, y1: 28, drag: "", pause: 0, plein: 1};
+    var sm = k.slider("Vitesse du train orange (la pente)", 0, 3, 1, 1, "km/min", function(v){ stop(); st.m = v; reprend(); }), sb = k.slider("Départ du train orange (ordonnée à l'origine)", 0, 8, 1, 7, "km", function(v){ stop(); st.b = v; reprend(); });
+    function cas(i){ stop(); st.m = CASES[i].m; st.b = CASES[i].b; sm.set(st.m); sb.set(st.b); reprend(); }
+    k.button("Droites sécantes", function(){ cas(0); }); k.button("Strictement parallèles", function(){ cas(1); }); k.button("Confondues", function(){ cas(2); });
+    var demo = D.demo(k, start);
+    var ro = k.readouts(["Train bleu", "Train orange", "Pentes", "Solutions du système"]), nt = D.note(k);
+    function stop(){ if (demo.on){ st.m = Math.round(st.m); st.b = Math.round(st.b); sm.set(st.m); sb.set(st.b); } demo.stop(); st.plein = 1; st.vu = [1, 1, 1]; st.rev = 1; }
+    function reprend(){ st.x = 0; st.pause = 0; }
+    function start(){ st.x0 = st.y0 = 0; st.y1 = 28; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var i = t < 8.8 ? 0 : t < 16.2 ? 1 : 2, e; st.cas = i;
+      if (i === 0){ st.x = 5 * D.u(t, 0.2, 4) + 5 * D.u(t, 6.6, 8.5); st.rev = D.u(t, 4, 4.4); st.plein = D.u(t, 6.6, 8.4); }
+      else if (i === 1){ st.x = 10 * D.u(t, 9.6, 14.6); st.rev = D.u(t, 12.2, 12.6); st.plein = D.u(t, 14.4, 15); }
+      else { st.x = 10 * D.u(t, 17, 21.8); st.rev = D.u(t, 19.4, 19.8); st.plein = D.u(t, 21.6, 22.2); }
+      e = D.ease(i === 1 ? D.u(t, 8.8, 9.5) : i === 2 ? D.u(t, 16.2, 16.9) : 1); var A = CASES[Math.max(0, i - 1)], B = CASES[i]; st.m = D.lerp(A.m, B.m, e); st.b = D.lerp(A.b, B.b, e); if (i === 0){ st.m = B.m; st.b = B.b; }
+      st.vu = [D.u(t, 4, 4.4), D.u(t, 12.2, 12.6), D.u(t, 19.4, 19.8)]; sm.set(B.m); sb.set(B.b); }
+    function titre(t){ return D.titre(t, [[0, "Le bleu rattrape-t-il l'orange ?", ["deux trains, deux équations, deux droites"]],
+        [1.7, "Cas 1 : vitesses différentes", ["le bleu roule à 2 km/min, l'orange à 1 km/min", "bleu : 2 km/min, orange : 1 km/min"]],
+        [4, [["Une seule solution : (5 ; 12)", D.GREEN]], ["à 5 min, les deux trains sont au km 12"]],
+        [8.8, "Cas 2 : même vitesse", ["2 km/min tous les deux, l'orange a 4 km d'avance", "l'orange garde-t-il ses 4 km d'avance ?"]],
+        [12.2, [["Aucune solution", D.RED]], ["toujours 4 km d'écart : les droites sont parallèles", "toujours 4 km d'écart : parallèles"]],
+        [16.2, "Cas 3 : même vitesse, même départ", ["les deux trains partent du km 2, à 2 km/min", "départ du km 2, à 2 km/min"]],
+        [19.4, [["Une infinité de solutions", D.VI]], ["toujours côte à côte : c'est la même droite"]],
+        [23.4, "Une, aucune ou une infinité", ["compare les pentes, puis les ordonnées à l'origine", "compare les pentes, puis les départs"]]]); }
+    /* ---- gestes : les deux points de la droite orange, le temps, les trois vignettes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), h = "", i; if (!G.a) return;
+      (G.h || []).forEach(function(q){ if (Math.hypot(p.x - q[0], p.y - q[1]) < 20) h = q[2]; }); if (!h) (G.v || []).forEach(function(R, j){ if (D.inBox(R, p)) h = "v" + j; }); if (!h && D.inBox([G.a.L - 6, G.a.T, G.a.R + 6, G.a.B + 8], p)) h = "x"; if (!h && D.inBox(G.tr, p)) h = "y";
+      if (type === "move"){ c.cv.style.cursor = !h ? "default" : h[0] === "v" ? "pointer" : h === "x" ? "ew-resize" : "ns-resize"; return; }
+      if (type === "down"){ if (!h) return; if (h[0] === "v"){ cas(+h[1]); k.redraw(); return; } stop(); st.drag = h; }
+      if (type === "up"){ st.drag = ""; st.pause = 1.2; return; } if (!st.drag) return;
+      if (st.drag === "b"){ st.b = D.clamp(Math.round(G.a.iy(p.y)), 0, 8); sb.set(st.b); } if (st.drag === "m"){ st.m = D.clamp(Math.round((G.a.iy(p.y) - st.b) / 8), 0, 3); sm.set(st.m); }
+      if (st.drag === "x") st.x = D.clamp(G.a.ix(p.x), 0, XM); if (st.drag === "y") st.x = D.clamp((G.a.iy(p.y) - BA) / MA, 0, XM); k.redraw(); });
+    /* ---- dessin ---- */
+    /* train vu du dessus : l'avant est en (x, y), le convoi descend vers le bas */
+    function train(ctx, x, y, w, len, col){ D.raw(ctx, function(){ var dk = D.dk(ctx), h = w / 2, lc = w * 3.5, q, y2; ctx.save(); ctx.translate(x, y);
+        for (q = 0; q * (lc + 4) < len; q++){ y2 = q * (lc + 4); ctx.save(); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 2; if (q){ D.disc(ctx, 0, y2 - 2, 3, "#3a4657"); D.rr(ctx, -h, y2, w, lc, 5); } else { ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(h * 0.62, 0, h, w * 0.5, h, w * 1.05); ctx.lineTo(h, lc - 4); ctx.quadraticCurveTo(h, lc, h - 4, lc); ctx.lineTo(-h + 4, lc); ctx.quadraticCurveTo(-h, lc, -h, lc - 4); ctx.lineTo(-h, w * 1.05); ctx.bezierCurveTo(-h, w * 0.5, -h * 0.62, 0, 0, 0); ctx.closePath(); }
+          ctx.fillStyle = D.lin(ctx, -h, 0, h, 0, [[0, D.shade(col, -0.3)], [0.18, D.shade(col, 0.05)], [0.4, D.shade(col, 0.42)], [0.62, D.shade(col, 0.08)], [1, D.shade(col, -0.34)]]); ctx.fill(); ctx.restore();
+          var a = q ? y2 + w * 0.35 : w * 1.45, b = y2 + lc - w * 0.35; ctx.fillStyle = "rgba(255,255,255,.2)"; D.rr(ctx, -h * 0.5, a, h, b - a, 4); ctx.fill(); ctx.fillStyle = "rgba(15,27,45,.28)"; D.rr(ctx, -h * 0.32, a + w * 0.2, h * 0.64, w * 0.42, 2); ctx.fill(); D.rr(ctx, -h * 0.32, b - w * 0.62, h * 0.64, w * 0.42, 2); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(-h * 0.5, w * 0.62); ctx.quadraticCurveTo(0, w * 0.32, h * 0.5, w * 0.62); ctx.lineTo(h * 0.62, w * 0.98); ctx.quadraticCurveTo(0, w * 0.74, -h * 0.62, w * 0.98); ctx.closePath(); ctx.fillStyle = "#16243a"; ctx.fill(); D.line(ctx, [[-h * 0.3, w * 0.64], [-h * 0.38, w * 0.8]], "rgba(255,255,255,.6)", 1.6);
+        D.disc(ctx, -h * 0.34, w * 0.24, w * 0.055, "#fff7d6"); D.disc(ctx, h * 0.34, w * 0.24, w * 0.055, "#fff7d6"); ctx.restore(); }); }
+    function voie(ctx, x, T, B, w, d){ D.raw(ctx, function(){ var dk = D.dk(ctx), y; ctx.fillStyle = dk ? "#33425c" : "#b9a78c"; for (y = T + ((d % 11) + 11) % 11; y < B; y += 11) ctx.fillRect(x - w * 0.62, y, w * 1.24, 4); [-1, 1].forEach(function(s){ D.line(ctx, [[x + s * w * 0.36, T], [x + s * w * 0.36, B]], dk ? "#8c9cb8" : "#77859a", 2.4); }); }); }
+    function mini(ctx, i, R, al, act){ var x = (R[0] + R[2]) / 2, y = R[1] + 24, w = Math.min(34, (R[2] - R[0]) * 0.3), q = [[[-1, 0.55, 1, -0.55], [-1, -0.3, 1, 0.3]], [[-1, 0.62, 1, -0.2], [-1, 0.2, 1, -0.62]], [[-1, 0.45, 1, -0.45]]][i], col = [D.GREEN, D.RED, D.VI][i];
+      if (act){ ctx.strokeStyle = col; ctx.lineWidth = 2.4; D.rr(ctx, R[0] + 1.5, R[1] + 1.5, R[2] - R[0] - 3, R[3] - R[1] - 3, 11); ctx.stroke(); }
+      q.forEach(function(s, j){ D.line(ctx, [[x + s[0] * w, y + s[1] * 26], [x + s[2] * w, y + s[3] * 26]], j ? CB : CA, 3.4); }); if (i === 2) D.line(ctx, [[x - w, y + 11.7], [x + w, y - 11.7]], CB, 3.4, [7, 7]); if (i === 0) D.disc(ctx, x + w * 0.0, y, 4.6, D.GREEN);
+      D.T(ctx, ["sécantes", "parallèles", "confondues"][i], x, R[1] + 52, {s: 12.8, w: 700, c: D.MUT}); D.T(ctx, al > 0.5 ? ["1 solution", "0 solution", "infinité"][i] : "?", x, R[1] + 68, {s: 14.5, w: 800, c: al > 0.5 ? col : D.MUT}); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), m = st.m, b = st.b, M = Math.round(m), B0 = Math.round(b), stable = Math.abs(m - M) < 1e-6 && Math.abs(b - B0) < 1e-6, i;
+      var cs = M !== MA ? 0 : B0 !== BA ? 1 : 2, xs = cs === 0 ? (B0 - BA) / (MA - M) : null, ys = cs === 0 ? MA * xs + BA : null, ya = MA * st.x + BA, yb = m * st.x + b, ec = Math.abs(B0 - BA), SOL = cs === 0 ? "(" + n1(xs) + " ; " + n1(ys) + ")" : "";
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else if (cs === 0) D.head(ctx, W, [["Une seule solution : " + SOL, D.GREEN]], xs >= 0 ? ["à " + n1(xs) + " min, les deux trains sont au km " + n1(ys)] : ["x négatif : ils étaient côte à côte avant le chrono", "côte à côte avant le début du chrono"]);
+      else if (cs === 1) D.head(ctx, W, [["Aucune solution", D.RED]], ["toujours " + ec + " km d'écart : les droites sont parallèles", "toujours " + ec + " km d'écart : parallèles"]);
+      else D.head(ctx, W, [["Une infinité de solutions", D.VI]], ["toujours côte à côte : c'est la même droite"]);
+      /* ---- voies et graphe : même échelle verticale ---- */
+      var yc = 90, hc = 382, wT = mob ? 88 : 150, xT = 20, L = xT + wT + 32, R = W - 26, T = yc + 34, B = yc + hc - 42, sp = wT * 0.25, xA = xT + wT / 2 - sp, xB = xT + wT / 2 + sp, w = mob ? 25 : 38; D.card(ctx, 10, yc, W - 20, hc);
+      D.fit(ctx, mob ? ["vue du dessus"] : ["voies vues du dessus"], xT + wT / 2, yc + 17, wT + 4, {s: 12.8, w: 700, c: D.MUT}); D.T(ctx, "position y (km)", L - 22, yc + 17, {s: 13, w: 800, a: "left"}); D.T(ctx, "temps x (min)", R, B + 28, {s: 13, w: 800, a: "right"});
+      var pas = st.y1 - st.y0 > 30 ? 10 : 5, yt = [], xt = [], v; for (v = Math.ceil(st.y0 / pas) * pas; v <= st.y1 + 1e-6; v += pas) yt.push([v, v < 0 ? "−" + -v : String(v)]); for (v = Math.ceil(st.x0 - 1e-6); v <= XM; v++) xt.push([v, v % 2 ? null : v < 0 ? "−" + -v : String(v)]);
+      G.tr = [xT, T - 8, xT + wT, B + 26];
+      D.raw(ctx, function(){ D.rr(ctx, xT, T - 8, wT, B - T + 34, 10); ctx.fillStyle = dk ? "#1b2a42" : "#eceff0"; ctx.fill(); });
+      ctx.save(); D.rr(ctx, xT, T - 8, wT, B - T + 34, 10); ctx.clip(); voie(ctx, xA, T - 8, B + 28, w, 3); voie(ctx, xB, T - 8, B + 28, w, 8); ctx.restore();
+      var a = D.plot(ctx, {L: L, R: R, T: T, B: B, x0: st.x0, x1: XM, y0: st.y0, y1: st.y1, xt: xt, yt: yt}); G.a = a;
+      D.raw(ctx, function(){ yt.forEach(function(q){ var y = a.Y(q[0]); D.line(ctx, [[xT, y], [xT + wT, y]], dk ? "rgba(160,185,230,.22)" : "rgba(19,35,58,.16)", 1); }); if (st.x0 < -0.01) D.line(ctx, [[a.X(0), T], [a.X(0), B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); });
+      if (cs === 0 && stable && (st.rev > 0) && ys >= st.y0){ ctx.save(); ctx.globalAlpha = st.rev; D.line(ctx, [[xT, a.Y(ys)], [xT + wT, a.Y(ys)]], D.GREEN, 2, [5, 4]); D.line(ctx, [[L, a.Y(ys)], [a.X(xs), a.Y(ys)]], D.GREEN, 2, [5, 4]); D.line(ctx, [[a.X(xs), a.Y(ys)], [a.X(xs), B]], D.GREEN, 2, [5, 4]); ctx.restore(); }
+      /* droites : trait plein déjà parcouru, prolongement léger */
+      ctx.save(); ctx.beginPath(); ctx.rect(L - 1, T - 2, R - L + 4, B - T + 4); ctx.clip();
+      function droite(mm, bb, col, dash){ var P = function(x){ return [a.X(x), a.Y(mm * x + bb)]; }; ctx.save(); ctx.globalAlpha = 0.34 * st.plein; D.line(ctx, [P(st.x0), P(XM)], col, 3.4, dash); ctx.restore(); if (st.x > 0.01) D.line(ctx, [P(0), P(st.x)], col, 4, dash); }
+      droite(MA, BA, CA); droite(m, b, CB, Math.abs(m - MA) < 0.02 && Math.abs(b - BA) < 0.02 ? [11, 11] : null); ctx.restore();
+      /* trains, et liaison avec leur point */
+      ctx.save(); D.rr(ctx, xT, T - 8, wT, B - T + 34, 10); ctx.clip(); train(ctx, xA, a.Y(ya), w, 420, "#2368b5"); train(ctx, xB, a.Y(yb), w, 420, "#e08a1e"); ctx.restore();
+      [[xA, ya, CA], [xB, yb, CB]].forEach(function(q){ [[q[0] + 2, xT + wT], [L, a.X(st.x)]].forEach(function(z){ D.line(ctx, [[z[0], a.Y(q[1])], [z[1], a.Y(q[1])]], D.rgba(D.nt(ctx, q[2]), 0.8), 1.8, [3, 4]); }); });
+      D.disc(ctx, a.X(st.x), a.Y(ya), 6.5, CA); if (Math.abs(ya - yb) > 0.02) D.disc(ctx, a.X(st.x), a.Y(yb), 6.5, CB); else { D.raw(ctx, function(){ ctx.fillStyle = D.nt(ctx, CB); ctx.beginPath(); ctx.arc(a.X(st.x), a.Y(yb), 6.5, -1.57, 1.57); ctx.fill(); }); }
+      /* écart constant (droites parallèles) */
+      if (cs === 1 && stable && st.x > 0.2){ var y1 = a.Y(Math.max(ya, yb)), y2 = a.Y(Math.min(ya, yb)), xm = xT + wT / 2, xe = a.X(st.x); if (y2 - y1 > 24) [xm, xe].forEach(function(q){ D.arrow(ctx, q, (y1 + y2) / 2, q, y1 + (q === xe ? 7 : 1), D.RED, 2.2, 7); D.arrow(ctx, q, (y1 + y2) / 2, q, y2 - (q === xe ? 7 : 1), D.RED, 2.2, 7); }); D.tag(ctx, ec + " km", ya > yb ? xB : xA, Math.min((y1 + y2) / 2, y2 - 15), {s: mob ? 13 : 14.5, c: D.RED}); }
+      /* point commun */
+      if (cs === 0 && stable && st.rev > 0){ var px = a.X(xs), py = a.Y(ys), u = D.ease(st.rev); ctx.save(); ctx.globalAlpha = u; D.disc(ctx, px, py, 8 * u, D.GREEN); ctx.strokeStyle = D.GREEN; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(px, py, 8 + 5 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      /* équations des droites */
+      D.tag(ctx, dr(MA, BA), L + 8, T + 10, {s: 13.5, c: CA, a: "left"}); D.tag(ctx, stable ? dr(M, B0) : "y = …", L + 8, T + 36, {s: 13.5, c: CT, a: "left"});
+      /* poignées de la droite orange */
+      G.h = []; if (!on || t > 23.6){ [[a.X(0), a.Y(b), "b"], [a.X(8), a.Y(m * 8 + b), "m"]].forEach(function(q){ D.dot(ctx, q[0], q[1], CT, 7.5); D.appel(ctx, q[0], q[1], 9, CB, st.T + (q[2] === "m" ? 0.6 : 0)); }); } G.h = [[a.X(0), a.Y(b), "b"], [a.X(8), a.Y(m * 8 + b), "m"]]; if (on && t <= 23.6) G.h = [];
+      if (cs === 0 && stable && st.rev > 0){ var qx = a.X(xs), qy = a.Y(ys), wq = D.tagW(ctx, SOL, 14.5), best = null; [[20 + wq / 2, 18], [-20 - wq / 2, -18], [20 + wq / 2, -18], [-20 - wq / 2, 18], [wq * 0.3, 36], [-wq * 0.3, -36], [26 + wq / 2, 0], [wq * 0.45, -48]].forEach(function(z, n){ var X0 = D.clamp(qx + z[0], L + 4 + wq / 2, R - 2 - wq / 2), Y0 = qy + z[1], pn = n * 0.3; if (Y0 > B - 13) pn += 40; if (Y0 < T + 60 && X0 - wq / 2 < L + 110) pn += 30; if (Math.abs(X0 - qx) < wq / 2 + 14 && Math.abs(Y0 - qy) < 26) pn += 30;
+          G.h.concat([[a.X(0), a.Y(b)]]).forEach(function(g){ if (Math.abs(g[0] - X0) < wq / 2 + 11 && Math.abs(g[1] - Y0) < 23) pn += 12; }); for (var u0 = -1; u0 <= 1; u0 += 0.25) [[MA, BA], [M, B0]].forEach(function(l){ if (Math.abs(a.Y(l[0] * a.ix(X0 + u0 * wq / 2) + l[1]) - Y0) < 13) pn += 1; }); if (!best || pn < best[2]) best = [X0, Y0, pn]; });
+        ctx.save(); ctx.globalAlpha = D.ease(st.rev); D.tag(ctx, SOL, best[0], best[1], {s: 14.5, c: D.GREEN}); ctx.restore(); }
+      /* ---- le calcul ---- */
+      var ye = yc + hc + 7, re = st.rev > 0.5 && stable; D.card(ctx, 10, ye, W - 20, 38); var e1 = [[mb(MA, BA), CA], [" = ", D.INK], [mb(M, B0), CT]], fin;
+      if (!stable) fin = [["on change le train orange", D.MUT]]; else if (!re) fin = e1.concat([[" : pour quel x ?", D.INK]]); else if (cs === 0) fin = e1.concat([[", donc x = " + n1(xs), D.GREEN], [" et y = " + n1(ys), D.GREEN]]); else if (cs === 1) fin = e1.concat([[" donne " + BA + " = " + B0 + " : impossible", D.RED]]); else fin = e1.concat([[" : vrai pour tout x", D.VI]]);
+      var se = mob ? 15 : 18; while (se > 12.2 && D.segW(ctx, fin, se) > W - 44) se -= 0.3; D.seg(ctx, fin, W / 2, ye + 19.5, se, "center");
+      /* ---- les trois cas ---- */
+      var yv = ye + 45, wv = (W - 20 - 14) / 3; G.v = []; for (i = 0; i < 3; i++){ var Rv = [10 + i * (wv + 7), yv, 10 + i * (wv + 7) + wv, 610]; D.card(ctx, Rv[0], yv, wv, 610 - yv); G.v.push(Rv); mini(ctx, i, Rv, st.vu[i], on ? (t >= 23.4 || i === st.cas && st.vu[i] > 0.5) : i === cs); }
+      V.end();
+      /* ---- cases et note : jamais en avance sur le titre ---- */
+      ro.set(0, dr(MA, BA)); ro.set(1, dr(M, B0)); ro.set(2, MA + (M === MA ? " = " : " ≠ ") + M + (M === MA ? " : égales" : " : différentes")); ro.set(3, !re ? "?" : cs === 0 ? "une : " + SOL : cs === 1 ? "aucune" : "une infinité");
+      var f = " Le système s'écrit aussi : " + std(MA, BA) + " et " + std(M, B0) + ". Vitesses et positions d'exemple.", nk = !re ? "" : "ok";
+      if (on && t >= 23.4) nt("Pentes différentes : une solution. Même pente : regarde l'ordonnée à l'origine (le départ) ; différente, aucune solution ; égale, une infinité. À toi : fais glisser les deux points orange.", "ok");
+      else if (!re) nt("x est le temps en minutes, y la position en kilomètres. Chaque point du graphe est à la hauteur de l'avant de son train." + f);
+      else if (cs === 0) nt("Pentes différentes (2 et " + M + ") : les droites sont sécantes, un seul point commun." + (xs < 0 ? " Ici x = " + n1(xs) + " : les trains étaient côte à côte avant le début du chrono, mais la solution du système existe bien." : "") + f, nk);
+      else if (cs === 1) nt("Même pente (2), ordonnées à l'origine différentes (2 et " + B0 + ") : les droites sont strictement parallèles. Le calcul donne " + BA + " = " + B0 + ", une égalité fausse : le système est impossible." + f, "warn");
+      else nt("Même pente et même ordonnée à l'origine : les droites sont confondues. Tous les couples (x ; 2x + 2) sont solutions, par exemple (0 ; 2), (1 ; 4) et (5 ; 12)." + f, nk);
+    }
+    /* cadre du graphe : il s'élargit si le point commun est à gauche de x = 0, ou si le train orange va plus loin */
+    function cadre(){ var xs = st.m !== MA ? (st.b - BA) / (MA - st.m) : 0, ys = MA * xs + BA; return [xs < 0 ? Math.floor(xs) - 1 : 0, xs < 0 ? Math.min(0, Math.floor(ys / 2) * 2 - 2) : 0, st.m > 2 ? 42 : 30]; }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { if (!st.drag){ if (st.pause > 0) st.pause -= dt; else if (st.x < XM) st.x = Math.min(XM, st.x + dt * 2); else { st.fin = (st.fin || 0) + dt; if (st.fin > 1.6){ st.fin = 0; st.x = 0; } }
+          var q = cadre(), e = Math.min(1, dt * 6); ["x0", "y0", "y1"].forEach(function(n, i){ var d = q[i] - st[n]; st[n] = Math.abs(d) < 0.01 ? q[i] : st[n] + d * e; }); } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 m3-c06-troiscas> */
 /* <v8 m3-c06-combinaison> */
 (function(){
 var D = SFA.LX8;

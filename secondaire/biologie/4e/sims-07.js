@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biologie 4e · chapitre 7 · ATP et bilan énergétique de la cellule */
 SFA.sim({
   id:"b4-c07-cycle", ch:"c07", tag:"Cycle animé · modèle",
@@ -271,43 +402,131 @@ SFA.sim({
   }
 });
 
+/* <v8 b4-c07-plante> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une plante en coupe, de la racine à la feuille, suivie 24 h ; la loupe montre ce que font le chloroplaste et la mitochondrie ; les courbes se tracent avec le soleil */
 SFA.sim({
-  id:"b4-c07-plante", ch:"c07", tag:"Jour et nuit · modèle",
-  titre:"Une plante sur 24 heures : photosynthèse et respiration",
-  resume:"Suis l'O₂ dégagé le jour et consommé la nuit : le bilan net décide si la plante croît.",
-  but:"Choisis la durée du jour, l'éclairement maximal et la température. Lance l'horloge et lis le bilan net sur 24 h.",
-  aRetenir:"Une plante fait la photosynthèse (anabolisme : fabrication de glucose) seulement à la lumière, mais respire (catabolisme : libération d'énergie) jour et nuit. Elle ne croît que si, sur 24 h, la photosynthèse dépasse la respiration. Des nuits fraîches réduisent la respiration et améliorent le bilan.",
-  piege:"Une plante ne « respire pas le jour » est faux : la respiration continue, masquée par la photosynthèse. Modèle simplifié (O₂ en µmol/m²/s, 6 O₂ pour 1 glucose).",
-  build:function(k, S){
-    var c = k.canvas(0, {ratio:.85});
-    var dl = k.slider("Durée du jour", 6, 18, 1, 12, "h");
-    var im = k.slider("Éclairement maximal", 20, 100, 5, 80, "% du plein soleil");
-    var T = k.slider("Température", 5, 35, 1, 20, "°C");
-    var ro = k.readouts(["O₂ produit (jour)", "O₂ consommé (24 h)", "Bilan net", "Glucose net"]);
-    var nt = k.note("", "");
-    var st = {h:6};
-    var lp = k.loop(function(dt){ st.h += dt * 3; if (st.h >= 30){ st.h = 6; } k.redraw(); });
-    lp.play();
-    k.button("❚❚ Pause / ▶ Reprendre", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    function Pf(t){ var r0 = 12 - dl.value / 2; if (t < r0 || t > r0 + dl.value) return 0; var I = im.value * Math.sin(Math.PI * (t - r0) / dl.value); return 15 * I / (I + 25); }
-    function R(){ return 2 * Math.pow(2, (T.value - 20) / 10); }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, ax = S.draw.axes(c, {x0:0, x1:24, y0:-6, y1:14, xl:"heure", yl:"O₂ (µmol/m²/s)", stepX:3, stepY:4});
-      var r0 = 12 - dl.value / 2;
-      ctx.fillStyle = "rgba(15,27,45,.07)"; ctx.fillRect(ax.L, ax.T, ax.X(r0) - ax.L, ax.B - ax.T); ctx.fillRect(ax.X(r0 + dl.value), ax.T, ax.R - ax.X(r0 + dl.value), ax.B - ax.T);
-      S.draw.fn(c, ax, Pf, B4.pal.green, 2.8); S.draw.line(c, ax.X(0), ax.Y(-R()), ax.X(24), ax.Y(-R()), B4.pal.red, 2.6);
-      S.draw.fn(c, ax, function(t){ return Pf(t) - R(); }, B4.pal.ink, 2, [6, 4]);
-      B4.txt(c, "photosynthèse", ax.X(18.8), ax.Y(8), B4.pal.green, 12); B4.txt(c, "−respiration", ax.X(21), ax.Y(-R()) + 14, B4.pal.red, 12); B4.txt(c, "net (tirets)", ax.X(4), ax.Y(2), B4.pal.ink, 12);
-      var th = st.h % 24; S.draw.line(c, ax.X(th), ax.T, ax.X(th), ax.B, B4.pal.amber, 2.2); S.draw.dot(c, ax.X(th), ax.Y(Pf(th) - R()), 6, B4.pal.amber);
-      var prod = 0, cons = R() * 24 * 3.6, i;                       /* mmol/m² : µmol/s × 3600 s/h ÷ 1000 */
-      for (i = 0; i < 2400; i++){ prod += Pf(i / 100) * 0.01 * 3.6; }
-      var net = prod - cons, glc = net / 6;
-      ro.set(0, S.fmt(prod, 0) + " mmol/m²"); ro.set(1, S.fmt(cons, 0) + " mmol/m²"); ro.set(2, (net >= 0 ? "+" : "") + S.fmt(net, 0) + " mmol/m²"); ro.set(3, S.fmt(glc * 0.18, 1) + " g/m²");
-      var net_now = Pf(th) - R();
-      nt.set("À " + S.fmt(Math.floor(th), 0) + " h : " + (Pf(th) === 0 ? "nuit, seule la respiration agit : échange net " + S.fmt(-R(), 1) + " (consommation d'O₂)." : net_now >= 0 ? "photosynthèse > respiration : dégagement net d'O₂." : "la photosynthèse est encore plus faible que la respiration.") + " Bilan sur 24 h : " + (net > 0 ? "positif, la plante fabrique plus de glucose qu'elle n'en consomme : elle peut croître." : "négatif : la plante consomme ses réserves."), net > 0 ? "ok" : "warn");
-    });
+  id: "b4-c07-plante", ch: "c07", tag: "Jour et nuit · plante en coupe",
+  titre: "Une plante sur 24 heures : photosynthèse et respiration",
+  resume: "Le soleil passe, l'eau monte des racines, la feuille échange ses gaz : l'O₂ produit le jour couvre-t-il l'O₂ consommé en 24 h ?",
+  but: "Glisse le soleil (ou la lune) pour changer l'heure et regarde dans la loupe les échanges de la feuille. Règle la durée du jour, la lumière et la température : le bilan sur 24 h devient positif ou négatif.",
+  aRetenir: "Une plante fait la photosynthèse (anabolisme : fabrication de glucose) seulement à la lumière, mais elle respire (catabolisme : libération d'énergie) jour et nuit. Elle ne grandit que si, sur 24 h, la photosynthèse dépasse la respiration. Des nuits fraîches réduisent la respiration et améliorent le bilan.",
+  piege: "« Une plante ne respire pas le jour » est faux : la respiration continue, masquée par la photosynthèse. Modèle simplifié et valeurs d'exemple : O₂ en µmol par m² de feuille et par seconde, respiration doublée tous les 10 °C, température sans effet sur la photosynthèse, 6 O₂ pour 1 glucose.",
+  build: function(k, S){
+    var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 29.5, TAU = 6.28319, G = {}, SOL = 350;
+    var st = {T: 0, h: 0, run: true, drag: null, touch: false, sv: 0, cum: null, cle: ""};
+    var dl = k.slider("Durée du jour", 6, 18, 1, 12, "h", function(){ stop(); }), im = k.slider("Éclairement maximal", 20, 100, 5, 80, "% du plein soleil", function(){ stop(); }), tp = k.slider("Température", 5, 35, 1, 20, "°C", function(){ stop(); });
+    var bp = k.button("❚❚ Pause", function(){ stop(); pause(!st.run ? false : true); }), demo = D.demo(k, function(){ pause(false); tp.set(20); drive(0); });
+    var ro = k.readouts(["O₂ produit (jour)", "O₂ consommé (24 h)", "Bilan net", "Glucose net"]), nt = D.note(k);
+    function pause(p){ st.run = !p; bp.textContent = p ? "▶ Reprendre" : "❚❚ Pause"; }
+    function stop(){ if (demo.on){ demo.stop(); dl.set(Math.round(dl.value)); im.set(Math.round(im.value / 5) * 5); if (st.h >= 23.99) st.h = 0; } st.touch = true; }
+    /* ---- modèle (inchangé) ---- */
+    function lev(){ return 12 - dl.value / 2; }
+    function lum(h){ var r = lev(); return h <= r || h >= r + dl.value ? 0 : im.value * Math.sin(Math.PI * (h - r) / dl.value); }
+    function Ph(h){ var I = lum(h); return 15 * I / (I + 25); }
+    function Rs(){ return 2 * Math.pow(2, (tp.value - 20) / 10); }
+    function cumul(){ var q = dl.value + "/" + im.value; if (q !== st.cle){ st.cle = q; var L = [0], n = 960, i, a = 24 / n; for (i = 1; i <= n; i++) L.push(L[i - 1] + (Ph((i - 1) * a) + 4 * Ph((i - 0.5) * a) + Ph(i * a)) / 6 * a * 3.6); st.cum = L; } return st.cum; }   /* mmol/m² : µmol/s × 3 600 s/h ÷ 1 000 */
+    function prod(h){ var L = cumul(), x = D.clamp(h, 0, 24) / 24 * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); return D.lerp(L[i], L[i + 1], x - i); }
+    /* ---- démo : tout l'état se déduit de t ---- */
+    var KH = [[0, 0.4], [1.6, 2], [5, 6.2], [8.3, 12], [10.8, 12], [13.2, 13.4], [16.4, 24], [20.4, 24]], K2 = [[20.9, 0], [25, 24], [30, 24]];
+    function cle(t, K){ if (t <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) return D.lerp(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; }
+    function drive(t){ var b = t >= 20.7; st.h = t < 20.7 ? cle(t, KH) : cle(t, K2); dl.set(b ? 8 : 12); im.set(b ? 20 : 80); }
+    function attente(){ return demo.on && (demo.t < 16.4 || demo.t >= 20.4 && demo.t < 25); }
+    function bil(){ var p = Math.round(prod(24)), r = Math.round(Rs() * 24 * 3.6); return {p: p, r: r, n: p - r, g: (p - r) / 6 * 0.18}; }
+    function si(v, d){ return (v > 0 ? "+ " : v < 0 ? "− " : "") + D.nz(Math.abs(v), d || 0); }
+    function heure(h){ var m = Math.round(h * 60 / 5) * 5; return Math.floor(m / 60) + " h " + ("0" + m % 60).slice(-2); }
+    function bilanT(b){ return [[["Bilan : " + si(b.n) + " mmol d'O₂", b.n > 0 ? D.GREEN : b.n < 0 ? D.RED : D.OTX]], b.n > 0 ? ["en 24 h, par m² de feuille : elle peut grandir", "en 24 h, par m² : elle peut grandir"] : b.n < 0 ? ["en 24 h, par m² de feuille : elle vit sur ses réserves", "en 24 h, par m² : elle vit sur ses réserves"] : ["en 24 h, par m² de feuille : ni gain ni perte", "en 24 h, par m² : ni gain ni perte"]]; }
+    function titre(){ var t = demo.t, b = bil(); return D.titre(t, [[0, "Que fait une plante la nuit ?", ["on la suit pendant 24 heures, de la racine à la feuille", "on la suit pendant 24 heures"]], [1.6, [["La nuit, elle respire", D.RED]], ["elle consomme 2 µmol d'O₂ par m² et par seconde", "elle consomme 2 µmol d'O₂/m²/s"]], [5.2, [["Le jour, elle rejette de l'O₂", D.GREEN]], ["la photosynthèse dépasse la respiration"]], [8.4, [["À midi : 9,4 µmol d'O₂ rejetés", D.GREEN]], ["11,4 produits − 2 consommés, par m² et par seconde", "11,4 produits − 2 consommés (/m²/s)"]], [10.9, [["Elle respire aussi le jour", D.RED]], ["une part de l'O₂ va du chloroplaste à la mitochondrie", "la mitochondrie prend une part de l'O₂"]], [14.75, "Nuit : plus de photosynthèse", ["la respiration, elle, continue jusqu'au matin", "la respiration, elle, continue"]], [16.4].concat(bilanT(b)), [20.4, "Et 8 h de faible lumière ?", ["jour plus court, 20 % du plein soleil : que devient le bilan ?", "jour court, 20 % du plein soleil"]], [25].concat(bilanT(b))]); }
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), a = G.astre, g = G.a, sa = a && Math.hypot(p.x - a[0], p.y - a[1]) < 30, sg = g && p.x > g.L - 8 && p.x < g.R + 8 && p.y > g.T - 8 && p.y < g.B + 18;
+      if (ty === "move"){ c.cv.style.cursor = sa ? "grab" : sg ? "ew-resize" : "default"; return; }
+      if (ty === "down" && (sa || sg)){ stop(); pause(true); st.drag = sa ? "a" : "g"; st.dx = p.x; if (st.drag === "g") st.h = D.clamp(g.ix(p.x), 0, 23.99); }
+      if (ty === "drag" && st.drag){ if (st.drag === "g") st.h = D.clamp(g.ix(p.x), 0, 23.99); else { var jour = lum(st.h) > 0; st.h = (st.h + (p.x - st.dx) / (G.W - 76) * (jour ? dl.value : 24 - dl.value) + 24) % 24; st.dx = p.x; } }
+      if (ty === "up") st.drag = null; if (st.drag || ty === "up") k.redraw(); });
+    var RN = (function(){ var s = 11, L = [], i; function r(){ s = (s * 48271) % 2147483647; return s / 2147483647; } for (i = 0; i < 160; i++) L.push([r(), r(), r()]); return L; })();
+    /* ---- molécules ---- */
+    function o2(ctx, x, y, a, z){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(z || 1, z || 1); [-2.7, 2.7].forEach(function(d){ D.disc(ctx, d, 0, 3.9, "#9d1f18"); D.disc(ctx, d, 0, 3.3, "#e2483b"); D.disc(ctx, d - 1, -1.1, 1.1, "rgba(255,255,255,.6)"); }); ctx.restore(); }
+    function co2(ctx, x, y, a, z){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(z || 1, z || 1); [-4.6, 4.6].forEach(function(d){ D.disc(ctx, d, 0, 3, "#9d1f18"); D.disc(ctx, d, 0, 2.4, "#e2483b"); }); D.disc(ctx, 0, 0, 3.7, "#111c2c"); D.disc(ctx, 0, 0, 3.1, "#56657c"); D.disc(ctx, -0.9, -1, 1, "rgba(255,255,255,.55)"); ctx.restore(); }
+    function sur(P, u){ var L = [0], i, d; for (i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); d = u * L[L.length - 1]; for (i = 1; i < P.length - 1; i++) if (L[i] >= d) break; var f = (d - L[i - 1]) / ((L[i] - L[i - 1]) || 1); return [D.lerp(P[i - 1][0], P[i][0], f), D.lerp(P[i - 1][1], P[i][1], f)]; }
+    /* flux le long de P : douze places, dont le nombre occupé suit le débit (0,7 place par µmol) */
+    function flux(ctx, P, q, fn, ds, z){ for (var i = 0; i < 12; i++){ var al = D.clamp(q * 0.7 - (i * 5) % 12, 0, 1); if (al <= 0.02) continue; var u = (st.T * 0.24 + i / 12 + ds) % 1, p = sur(P, u); ctx.save(); ctx.globalAlpha *= al * Math.min(1, 8 * u, 8 * (1 - u)); fn(ctx, p[0], p[1], i * 1.3 + st.T * 0.9, z); ctx.restore(); } }
+    /* ---- plante ---- */
+    function feuille(ctx, x, y, a, L, jour, eauV, i){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); var w = L * 0.26, j; ctx.strokeStyle = "#4c8a3a"; ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.16, 0); ctx.stroke(); ctx.translate(L * 0.12, 0); L *= 0.88;
+      ctx.save(); ctx.shadowColor = "rgba(15,35,20,.28)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(L * 0.18, -w * 1.35, L * 0.68, -w * 1.1, L, 0); ctx.bezierCurveTo(L * 0.68, w * 1.1, L * 0.18, w * 1.35, 0, 0); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, -w, 0, w, [[0, D.mix("#3d6f4a", "#8fd06a", jour)], [0.5, D.mix("#2c5a3b", "#55a848", jour)], [1, D.mix("#1f4630", "#2f7f3b", jour)]]); ctx.fill(); ctx.restore();
+      ctx.lineWidth = 1; ctx.strokeStyle = D.rgba("#d6f0bd", 0.55); ctx.beginPath(); for (j = 1; j < 6; j++){ var v = j / 6.4, h = w * Math.sin(Math.PI * Math.pow(v, 0.8)) * 0.78; ctx.moveTo(L * v * 0.86, 0); ctx.quadraticCurveTo(L * (v * 0.86 + 0.06), -h * 0.6, L * (v * 0.86 + 0.15), -h); ctx.moveTo(L * v * 0.86, 0); ctx.quadraticCurveTo(L * (v * 0.86 + 0.06), h * 0.6, L * (v * 0.86 + 0.15), h); } ctx.stroke(); ctx.lineWidth = 2.6; ctx.strokeStyle = "#e3f4cf"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.95, 0); ctx.stroke();
+      for (j = 0; j < 3; j++){ var u = (G.sv * 0.5 + j / 3 + i * 0.17) % 1; ctx.globalAlpha = Math.min(1, 5 * (1 - u)); D.disc(ctx, L * 0.9 * u, 0, 2, "#1a6fd0"); } ctx.restore(); }
+    function racines(px){ var M = [[px, SOL - 2], [px + 2, SOL + 24], [px - 2, SOL + 48], [px + 1, SOL + 80]]; return [[M, 7]].concat([[1, 12, 30, 58], [-1, 14, 38, 60], [1, 34, 58, 48], [-1, 40, 66, 42], [1, 54, 80, 26], [-1, 58, 82, 22]].map(function(q){ return [[[px, SOL + q[1]], [px + q[0] * q[3] * 0.45, SOL + D.lerp(q[1], q[2], 0.35)], [px + q[0] * q[3] * 0.8, SOL + D.lerp(q[1], q[2], 0.75)], [px + q[0] * q[3], SOL + q[2]]], 3.6]; })); }
+    function trait(ctx, P, w, col){ ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (var i = 1; i < P.length - 1; i++) ctx.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); ctx.lineTo(P[P.length - 1][0], P[P.length - 1][1]); ctx.stroke(); }
+    function plante(ctx, px, Lf, jour){ var ht = SOL - 164, R = racines(px), i;
+      R.forEach(function(q){ trait(ctx, q[0], q[1] + 2.4, "#8a6a42"); }); R.forEach(function(q){ trait(ctx, q[0], q[1], "#ead8b4"); });
+      R.slice(1).forEach(function(q, j){ for (i = 0; i < 2; i++){ var u = (G.sv * 0.4 + i / 2 + j * 0.23) % 1, p = sur(q[0], 1 - u); D.disc(ctx, p[0], p[1], 2.1, "#1a6fd0"); } });
+      var F = [[0.24, 1, -0.32, 0.86], [0.36, -1, -0.38, 0.94], [0.52, 1, -0.46, 1], [0.66, -1, -0.52, 0.94], [0.82, 1, -0.7, 0.8], [0.9, -1, -0.86, 0.7]];
+      ctx.save(); ctx.shadowColor = "rgba(15,35,20,.25)"; ctx.shadowBlur = 6; ctx.shadowOffsetX = 2; D.rr(ctx, px - 8, SOL - ht, 16, ht + 3, 7); ctx.fillStyle = D.lin(ctx, px - 8, 0, px + 8, 0, [[0, "#5f9d48"], [0.25, "#cfe9b4"], [0.75, "#cfe9b4"], [1, "#4f8a3c"]]); ctx.fill(); ctx.restore();
+      [-2.6, 2.6].forEach(function(d){ D.line(ctx, [[px + d, SOL + 6], [px + d, SOL - ht + 8]], "#eaf4fc", 3.4); D.line(ctx, [[px + d, SOL + 6], [px + d, SOL - ht + 8]], D.rgba("#1a6fd0", 0.28), 3.4); for (i = 0; i < 11; i++){ var u = (G.sv * 0.16 + i / 11 + (d > 0 ? 0.045 : 0)) % 1; D.disc(ctx, px + d, SOL + 6 - u * (ht - 4), 2, "#1a6fd0"); } });
+      F.forEach(function(q, j){ var s = 0.035 * Math.sin(st.T * 1.1 + j * 1.4), a = q[1] > 0 ? q[2] + s : Math.PI - q[2] - s; feuille(ctx, px + q[1] * 6, SOL - ht * q[0], a, Lf * q[3], jour, 0, j); }); feuille(ctx, px, SOL - ht + 6, -1.45 + 0.03 * Math.sin(st.T), Lf * 0.42, jour, 0, 6);
+      return [px + 6 + Math.cos(-0.46) * Lf * 0.72, SOL - ht * 0.52 + Math.sin(-0.46) * Lf * 0.72]; }
+    /* ---- loupe : une cellule de la feuille, au-dessus d'un stomate ---- */
+    function loupe(ctx, x, y, r, P, R, jour, ouv, dk){ var u = r / 100, net = P - R, it = Math.min(P, R), i; ctx.save(); ctx.shadowColor = "rgba(10,25,45,.35)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5; D.disc(ctx, x, y, r + 5, "#ffffff"); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip(); ctx.translate(x, y); ctx.scale(u, u);
+      ctx.fillStyle = D.mix("#aebfd6", "#eef7fd", jour); ctx.fillRect(-100, -100, 200, 200); ctx.fillStyle = D.mix("#93a6c2", "#dcecf7", jour); ctx.fillRect(-100, 58, 200, 60);
+      /* cellules voisines */
+      [[-150, -66, 62, 98], [88, -66, 70, 98], [-98, -150, 92, 76], [2, -150, 100, 76]].forEach(function(q){ D.rr(ctx, q[0], q[1], q[2], q[3], 16); ctx.fillStyle = D.mix("#7f9c86", "#cfe8b8", jour); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = D.mix("#5d7a5c", "#8fae5e", jour); ctx.stroke(); });
+      D.rr(ctx, -80, -66, 160, 96, 22); ctx.fillStyle = D.lin(ctx, 0, -66, 0, 30, [[0, D.mix("#a9c4a6", "#f1fae2", jour)], [1, D.mix("#89a98c", "#cfe9b0", jour)]]); ctx.fill(); ctx.lineWidth = 4.4; ctx.strokeStyle = D.mix("#66824f", "#93a94f", jour); ctx.stroke();
+      /* épiderme inférieur et stomate */
+      [[-122, 50, 92], [30, 50, 92]].forEach(function(q){ D.rr(ctx, q[0], q[1], q[2], 19, 7); ctx.fillStyle = D.mix("#c2cba6", "#eef3cf", jour); ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = "#93a35a"; ctx.stroke(); }); [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.ellipse(s * (ouv + 11), 59.5, 11, 13, 0, 0, TAU); ctx.fillStyle = "#6fb457"; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = "#2f6b33"; ctx.stroke(); });
+      /* chloroplaste : allumé par la lumière */
+      ctx.save(); ctx.translate(-32, -20); if (P > 0){ ctx.shadowColor = "rgba(240,200,40," + 0.95 * D.u(P, 0, 8) + ")"; ctx.shadowBlur = 22 * u; } ctx.beginPath(); ctx.ellipse(0, 0, 33, 19, 0, 0, TAU); ctx.fillStyle = D.rad(ctx, -8, -8, 2, 36, [[0, D.mix("#6f9a72", "#c6efa8", jour)], [0.55, D.mix("#3f6f4a", "#5fb356", jour)], [1, D.mix("#234a31", "#2c7d3a", jour)]]); ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(-32, -20); ctx.lineWidth = 2; ctx.strokeStyle = "#1d5a2b"; ctx.beginPath(); ctx.ellipse(0, 0, 33, 19, 0, 0, TAU); ctx.stroke(); for (i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++){ D.rr(ctx, i * 17 - 6, j * 5.6 - 1.9 + (i ? 0 : 1), 12, 3.8, 1.6); ctx.fillStyle = "#1f6b30"; ctx.fill(); } ctx.restore();
+      /* mitochondrie : active jour et nuit */
+      ctx.save(); ctx.translate(46, -6); ctx.rotate(-0.12); ctx.shadowColor = "rgba(224,106,30," + (0.55 + 0.35 * Math.sin(st.T * 4)) + ")"; ctx.shadowBlur = 13 * u; D.rr(ctx, -22, -12, 44, 24, 12); ctx.fillStyle = D.lin(ctx, 0, -12, 0, 12, [[0, "#ffd9ad"], [0.5, "#f0a35c"], [1, "#c86a24"]]); ctx.fill(); ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.strokeStyle = "#93430c"; ctx.stroke(); ctx.beginPath(); for (i = 0; i < 5; i++){ var sg = i % 2 ? 1 : -1; ctx.moveTo(-15 + i * 7.5, sg * 9.5); ctx.lineTo(-14 + i * 7.5, -sg * 4); } ctx.lineCap = "round"; ctx.strokeStyle = "#8f3f0a"; ctx.stroke(); ctx.restore();
+      /* échanges : O₂ et CO₂ entre l'extérieur, le chloroplaste et la mitochondrie */
+      var z = Math.min(1.25, 1 / u), CH = [-30, -14], MI = [44, -4]; flux(ctx, [[-10, -16], [12, -13], [34, -9]], it, o2, 0, z); flux(ctx, [[36, 3], [14, 9], [-12, -2]], it, co2, 0.04, z); var vo = ouv * 0.5;
+      if (net > 0){ flux(ctx, [CH, [-26, 14], [-vo - 3, 40], [-vo, 60], [-20, 100]], net, o2, 0.02, z); flux(ctx, [[26, 100], [vo, 62], [vo + 3, 42], [-22, 24], [-42, -8]], net, co2, 0.06, z); } else { flux(ctx, [[-22, 100], [-vo, 62], [-2, 42], [26, 22], MI], -net, o2, 0.02, z); flux(ctx, [MI, [56, 20], [12, 44], [vo, 62], [22, 100]], -net, co2, 0.06, z); }
+      ctx.restore(); ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, TAU); ctx.lineWidth = 3.4; ctx.strokeStyle = dk ? "#8fb2e0" : "#37598a"; ctx.stroke(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), on = demo.on, att = attente(), h = st.h, hh = Math.min(h, 23.999), I = lum(hh), P = Ph(hh), R = Rs(), net = P - R, b = bil(), r0 = lev(), el = I > 0 ? I / im.value : 0, jour = D.ease(D.u(el, 0, 0.4)) * D.lerp(0.72, 1, im.value / 100), mob = W < 420, x0 = 18, x1 = W - 18, y0 = 98, y1 = 436, i; G.W = W; G.sv = st.sv || 0;
+      var h0 = on ? titre() : null; if (on) D.head(ctx, W, h0[1], h0[2]); else { var bt = bilanT(b); D.head(ctx, W, bt[0], ["à " + heure(h % 24) + " : photosynthèse " + D.nz(P, 1) + ", respiration " + D.nz(R, 1) + " µmol/m²/s", heure(h % 24) + " : photosynthèse " + D.nz(P, 1) + ", respiration " + D.nz(R, 1)]); }
+      D.card(ctx, 10, 90, W - 20, 354); var r = Math.min(104, W * 0.225), lx = x1 - 12 - r, ly = y0 + 28 + r + (mob ? 34 : 8), Lf = Math.min(94, W * 0.196), px = Math.max(x0 + 14 + Lf, W * 0.245), cib, ax, ay, u;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x0, y0, x1 - x0, y1 - y0, 10); ctx.clip(); var cr = I > 0 ? 1 - D.u(el, 0, 0.45) : 0; ctx.fillStyle = D.lin(ctx, 0, y0, 0, SOL, [[0, D.mix("#14233f", dk ? "#2f6ba3" : "#a9d5f5", jour)], [0.75, D.mix(D.mix("#2c4166", dk ? "#5b92c0" : "#e4f3fd", jour), "#f3b27a", cr * 0.75)], [1, D.mix(D.mix("#334a72", dk ? "#6ea2c9" : "#eef7fc", jour), "#f7c58f", cr * 0.8)]]); ctx.fillRect(x0, y0, x1 - x0, SOL - y0);
+        if (jour < 0.5) for (i = 0; i < 34; i++){ ctx.globalAlpha = (1 - 2 * jour) * (0.35 + 0.45 * RN[i][2]) * (0.8 + 0.2 * Math.sin(st.T * 2 + i)); D.disc(ctx, x0 + RN[i][0] * (x1 - x0), y0 + 6 + RN[i][1] * 150, 0.7 + RN[i][2], "#ffffff"); } ctx.globalAlpha = 1;
+        /* soleil ou lune */
+        if (I > 0) u = (hh - r0) / dl.value; else { u = ((hh - r0 - dl.value) % 24 + 24) % 24 / (24 - dl.value); } ax = D.lerp(x0 + 20, x1 - 20, u); ay = SOL - 38 - 178 * Math.sin(Math.PI * u); if (I > 0){ D.disc(ctx, ax, ay, 62, D.rad(ctx, ax, ay, 12, 62, [[0, "rgba(255,214,90," + 0.75 * (0.35 + 0.65 * im.value / 100) + ")"], [1, "rgba(255,214,90,0)"]])); D.disc(ctx, ax, ay, 18, D.rad(ctx, ax - 5, ay - 6, 2, 19, [[0, "#fff6cf"], [0.6, "#ffd34d"], [1, "#f3a81f"]])); var nu = D.u(im.value, 65, 25); if (nu > 0){ ctx.globalAlpha = 0.9 * nu; [[-16, 8, 15], [2, 3, 19], [20, 9, 14]].forEach(function(q){ D.disc(ctx, ax + q[0], ay + q[1], q[2], "#dfe7ef"); }); D.rr(ctx, ax - 31, ay + 6, 65, 17, 8); ctx.fillStyle = "#dfe7ef"; ctx.fill(); ctx.globalAlpha = 1; } }
+        else { D.disc(ctx, ax, ay, 15, "#e9eef7"); D.disc(ctx, ax + 6.5, ay - 4.5, 12.5, D.mix("#1d2f50", "#2c4166", 0.5)); }
+        /* sol en coupe */
+        ctx.fillStyle = D.lin(ctx, 0, SOL, 0, y1, [[0, "#8c6844"], [0.35, "#7a5838"], [1, "#54391f"]]); ctx.fillRect(x0, SOL, x1 - x0, y1 - SOL); for (i = 0; i < 74; i++){ var q = RN[i + 60]; ctx.beginPath(); ctx.ellipse(x0 + q[0] * (x1 - x0), SOL + 12 + q[1] * (y1 - SOL - 16), 1.6 + 3.6 * q[2], 1.2 + 2.2 * q[2], q[0] * 3, 0, TAU); ctx.fillStyle = i % 3 ? "rgba(45,28,12,.38)" : "rgba(214,184,140,.4)"; ctx.fill(); } ctx.fillStyle = D.mix("#3a5c38", "#79b356", jour); ctx.fillRect(x0, SOL - 3, x1 - x0, 6); if (jour < 1){ ctx.fillStyle = "rgba(10,20,40," + 0.28 * (1 - jour) + ")"; ctx.fillRect(x0, SOL, x1 - x0, y1 - SOL); }
+        for (i = 0; i < 16; i++) D.disc(ctx, px + (RN[i][0] - 0.5) * 150, SOL + 24 + RN[i][1] * 56, 2, "rgba(120,180,240,.85)");
+        cib = plante(ctx, px, Lf, jour); ctx.restore();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(cib[0], cib[1], 8, 0, TAU); ctx.moveTo(cib[0] + 4, cib[1] - 7); ctx.lineTo(lx - r * 0.72, ly - r * 0.7); ctx.moveTo(cib[0] + 4, cib[1] + 7); ctx.lineTo(lx - r * 0.78, ly + r * 0.63); ctx.stroke();
+        loupe(ctx, lx, ly, r, P, R, jour, D.lerp(3.4, 11, jour), dk);
+        ctx.strokeStyle = dk ? "rgba(150,180,230,.35)" : "rgba(15,27,45,.14)"; ctx.lineWidth = 1; D.rr(ctx, x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1, 10); ctx.stroke(); }); G.astre = [ax, ay];
+      if (!on && Math.hypot(ax - lx, ay - ly) > r + 24) D.appel(ctx, ax, ay, 21, "#f4b41f", st.T);
+      /* étiquettes de la scène */
+      D.tag(ctx, heure(Math.min(h, 24)) + (I > 0 ? " · jour" : " · nuit"), x0 + 8, y0 + 18, {s: 15, a: "left", c: I > 0 ? D.OTX : D.BLUE}); D.tag(ctx, D.nz(tp.value, 0) + " °C", x1 - 8, y0 + 18, {s: 13.5, a: "right", c: D.MUT});
+      D.raw(ctx, function(){ var o = {s: 12.4, w: 800, c: "#1d5a2b", halo: "rgba(240,250,228,.92)", hw: 4}; D.T(ctx, "chloroplaste", lx - r * 0.26, ly - r * 0.52, o); o.c = "#8f3f0a"; D.T(ctx, "mitochondrie", lx + r * (mob ? 0.48 : 0.42), ly - r * 0.28, o); });
+      var tn = net > 0.05, eq = Math.abs(net) <= 0.05, yl = ly + r + 26, a1 = eq ? "O₂ : échange nul" : tn ? "O₂ sort" : "O₂ entre", a2 = eq ? "" : tn ? "CO₂ entre" : "CO₂ sort", w1 = D.tw(ctx, a1, 13.5, 800), w2 = eq ? 0 : D.tw(ctx, a2, 13.5, 800), wt = w1 + w2 + (eq ? 40 : 76), xp = Math.min(lx - wt / 2, x1 - 6 - wt);
+      D.raw(ctx, function(){ D.rr(ctx, xp, yl - 14, wt, 28, 14); ctx.fillStyle = dk ? D.N.tag : "rgba(255,255,255,.95)"; ctx.fill(); o2(ctx, xp + 18, yl, 0, 1.1); if (!eq) co2(ctx, xp + 18 + 14 + w1 + 18, yl, 0, 1.1); }); D.T(ctx, a1, xp + 29, yl + 0.5, {s: 13.5, w: 800, a: "left", c: tn ? D.GREEN : eq ? D.INK : D.RED}); if (!eq) D.T(ctx, a2, xp + 18 + 14 + w1 + 31, yl + 0.5, {s: 13.5, w: 800, a: "left", c: D.MUT});
+      D.line(ctx, [[px + 40, SOL + 62], [px + 60, SOL + 66]], "#cfe4fb", 1.6); D.tag(ctx, "eau", px + 78, SOL + 67, {s: 12.6, c: D.BLUE});
+      /* ---- courbes, tracées jusqu'à l'heure affichée ---- */
+      D.card(ctx, 10, 452, W - 20, 158); D.fit(ctx, ["O₂ échangé par la feuille (µmol par m² et par seconde)", "O₂ échangé (µmol par m² et par s)"], 22, 468, W - 44, {s: 13.5, w: 800, a: "left"});
+      var g = D.plot(ctx, {L: 46, R: W - 28, T: 484, B: 588, x0: 0, x1: 24, y0: -6.4, y1: 13, xt: [[0, "0 h"], [6, "6 h"], [12, "12 h"], [18, "18 h"], [24, "24 h"]], yt: [[10, "10"], [5, "5"], [0, "0"], [-5, "−5"]]}); G.a = g;
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(5,10,22,.45)" : "rgba(30,50,90,.09)"; ctx.fillRect(g.L, g.T, g.X(r0) - g.L, g.B - g.T); ctx.fillRect(g.X(r0 + dl.value), g.T, g.R - g.X(r0 + dl.value), g.B - g.T); });
+      function aire(f, a, z, col, al, plein){ if (z - a < 0.02) return; var n = Math.max(2, Math.ceil((z - a) * 8)), j, u, L = []; for (j = 0; j <= n; j++){ u = D.lerp(a, z, j / n); L.push([g.X(u), g.Y(f(u))]); } if (plein){ ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(L[0][0], g.Y(0)); L.forEach(function(q){ ctx.lineTo(q[0], q[1]); }); ctx.lineTo(L[n][0], g.Y(0)); ctx.closePath(); ctx.fill(); ctx.restore(); } D.line(ctx, L, col, 2.4); }
+      var hv = on || st.run || st.drag ? Math.min(h, 24) : h, fin = on ? hv : 24; if (!on){ ctx.save(); ctx.globalAlpha = 0.35; aire(Ph, r0, r0 + dl.value, D.GREEN, 0.12, 1); aire(function(){ return -R; }, 0, 24, D.RED, 0.12, 1); ctx.restore(); }
+      aire(Ph, r0, Math.min(hv, r0 + dl.value), D.GREEN, 0.28, 1); aire(function(){ return -R; }, 0, hv, D.RED, 0.28, 1); D.line(ctx, [[g.L, g.Y(0)], [g.R, g.Y(0)]], D.MUT, 1.2);
+      var xc = g.X(hv); D.line(ctx, [[xc, g.T], [xc, g.B]], D.OTX, 1.8); if (P > 0) D.dot(ctx, xc, g.Y(P), D.GREEN, 4.6); D.dot(ctx, xc, g.Y(-R), D.RED, 4.6);
+      /* quantités cumulées, en toutes lettres à côté de chaque aire */
+      var pc = Math.round(on ? prod(hv) : b.p), rc = Math.round(on ? R * hv * 3.6 : b.r), tp1 = "photosynthèse : " + D.fx(pc, 0) + " mmol/m²", tr1 = "respiration : " + D.fx(rc, 0) + " mmol/m²", hr = g.B - g.Y(-R), yr = hr > 15 ? g.Y(-R) + 9.5 : g.Y(-R / 2), a0, a1b, wx, tx, o13 = {s: 13.2, w: 800, c: D.GREEN, halo: true};
+      a0 = g.X(r0) + 9; a1b = Math.min(on ? xc - 8 : 1e4, g.X(r0 + dl.value) - 9); tx = [tp1, D.fx(pc, 0) + " mmol/m²"].filter(function(z){ return D.tw(ctx, z, 13.2, 800) <= a1b - a0; })[0]; if (tx && pc > 0 && (!on || hv >= 11.9)){ wx = D.tw(ctx, tx, 13.2, 800) / 2; D.T(ctx, tx, Math.min(g.X(12), a1b - wx), g.Y(1.55), o13); } else if (!on) D.T(ctx, D.fx(pc, 0) + " mmol/m²", g.X(12), g.Y(Ph(12)) - 11, o13);
+      o13 = {s: 13.2, w: 800, c: D.RED, halo: true}; if (!on) D.T(ctx, tr1, g.X(12), yr, o13); else { var dr = hv < 11; a0 = dr ? xc + 10 : g.L + 8; a1b = dr ? g.R : xc - 10; tx = [tr1, D.fx(rc, 0) + " mmol/m²"].filter(function(z){ return D.tw(ctx, z, 13.2, 800) <= a1b - a0; })[0]; if (tx){ wx = D.tw(ctx, tx, 13.2, 800) / 2; D.T(ctx, tx, dr ? a0 + wx : Math.min(g.X(12), a1b - wx), yr, o13); } }
+      V.end();
+      /* ---- cases et note ---- */
+      ro.set(0, att ? "?" : "≈ " + D.fx(b.p, 0) + " mmol/m²"); ro.set(1, att ? "?" : "≈ " + D.fx(b.r, 0) + " mmol/m²"); ro.set(2, att ? "?" : "≈ " + si(b.n) + " mmol/m²"); ro.set(3, att ? "?" : "≈ " + si(b.g, 1) + " g/m²");
+      nt(att ? (I > 0 ? "Jour : le chloroplaste rejette de l'O₂, la mitochondrie en reprend une part, le reste sort par le stomate." : "Nuit : le chloroplaste est à l'arrêt, seule la mitochondrie travaille. L'O₂ entre dans la feuille, le CO₂ en sort, par un stomate presque fermé.") + " L'eau, elle, monte des racines par la tige. Valeurs d'exemple." : "Bilan : " + D.fx(b.p, 0) + " − " + D.fx(b.r, 0) + " = " + si(b.n) + " mmol d'O₂ par m² de feuille en 24 h, soit " + si(b.n / 6, 1) + " mmol de glucose (6 O₂ pour 1 glucose) : " + (b.n > 0 ? "la plante fabrique plus de matière qu'elle n'en consomme." : b.n < 0 ? "elle consomme plus de matière qu'elle n'en fabrique." : "elle en fabrique autant qu'elle en consomme.") + (b.n <= 0 && !on ? " Pour l'aider : plus de lumière, un jour plus long ou une température plus basse." : "") + " Valeurs d'exemple.", att ? "" : b.n > 0 ? "ok" : "warn");
+    }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (st.run && !st.drag) st.h = (st.h + dt * 1.6) % 24; } var j = lum(Math.min(st.h, 23.999)) / 100; st.sv += dt * (0.12 + 0.88 * D.u(j, 0, 0.4)); render(); }).play();
   }
 });
+})();
+/* </v8 b4-c07-plante> */
 
 /*B3D-LIB*/
 window.B3D = window.B3D || (function(){

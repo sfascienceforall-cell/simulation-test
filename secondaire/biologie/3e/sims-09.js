@@ -556,52 +556,161 @@ SFA.sim({
 /* </v8 b3-c09-cycle-carbone> */
 
 /* ===== 2 · Lynx et lièvre ===== */
+/* <v8 b3-c09-lynx-lievre> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 8 (31/12/2026) : une clairière vue de dessus ; les lièvres et les lynx naissent, chassent, disparaissent ; les deux courbes décalées se tracent en même temps.
+   Modèle de Lotka-Volterra : dH/dt = r H (1 − H/100 si la nourriture est limitée) − a H L ; dL/dt = a H L − m L ; Runge-Kutta 4, pas de 0,02 an */
+var H = 620, YA = 90, YF = 122, YB = 404, DT = 0.02, KC = 100;
+var CH = D.BLUE, CL = D.RED;
+function hasard(n){ var s = n; return function(){ s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
+/* trajectoire calculée d'avance, à partir de l'état (h, l) */
+function calcule(p, h, l, duree){ var n = Math.round(duree / DT), A = [h], B = [l], i, k1, k2, k3, k4, d = DT;
+  function f(x, y){ return [p.r * x * (p.lim ? 1 - x / KC : 1) - p.a * x * y, p.a * x * y - p.m * y]; }
+  for (i = 0; i < n; i++){ k1 = f(h, l); k2 = f(h + d / 2 * k1[0], l + d / 2 * k1[1]); k3 = f(h + d / 2 * k2[0], l + d / 2 * k2[1]); k4 = f(h + d * k3[0], l + d * k3[1]); h += d * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6; l += d * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6; A.push(h); B.push(l); }
+  return {h: A, l: B}; }
+/* dates des maximums, affinées par une parabole */
+function pics(L, seuil){ var o = [], i; for (i = 1; i < L.length - 1; i++) if (L[i] > L[i - 1] && L[i] >= L[i + 1] && L[i] > seuil) o.push((i + 0.5 * (L[i - 1] - L[i + 1]) / (L[i - 1] - 2 * L[i] + L[i + 1])) * DT); return o; }
 SFA.sim({
-  id:"b3-c09-lynx-lievre", ch:"c09", tag:"Modèle chiffré · classique",
-  titre:"Proies et prédateurs : lièvres et lynx",
-  resume:"Deux populations qui s'influencent : les courbes oscillent, décalées. Change les paramètres et vois ce qui se passe.",
-  but:"Règle la reproduction des proies, l'efficacité de la chasse et la mortalité des prédateurs. Observe les oscillations et le portrait de phase.",
-  aRetenir:"Plus il y a de proies, plus les prédateurs prospèrent ; plus il y a de prédateurs, plus les proies diminuent, puis les prédateurs manquent de nourriture… : les deux populations oscillent, le maximum des prédateurs suivant celui des proies. Un écosystème est en équilibre dynamique, pas figé.",
-  piege:"Le prédateur ne « détruit » pas sa proie : il la régule. Si la nourriture des proies est limitée, les oscillations s'amortissent vers un équilibre. Mais si cette limite est trop basse, les prédateurs disparaissent. (Modèle de Lotka-Volterra, simplifié ; nombres en unités arbitraires.)",
-  build:function(k,S){
-    var c1 = k.canvas(220), c2 = k.canvas(190);
-    var r = k.slider("Reproduction des lièvres", .2, 1.2, .05, .55, "/an");
-    var a = k.slider("Efficacité de la chasse", .01, .04, .0025, .02, "");
-    var m = k.slider("Mortalité des lynx", .2, 1.2, .05, .8, "/an");
-    var lim = k.toggle("Nourriture limitée pour les lièvres (plafond : 100)", false);
-    var ro = k.readouts(["Équilibre : lièvres","Équilibre : lynx","Période des cycles","Issue"]);
-    var nt = k.note("","");
-    function run(){
-      var H = 30, L = 15, dt = .02, out = [], Kc = 100, i, s;
-      function d(h,l){ return [r.value*h*(lim.value ? 1-h/Kc : 1) - a.value*h*l, a.value*h*l - m.value*l]; }
-      for (i=0;i<=3000;i++){
-        if (i%10===0) out.push([i*dt,H,L]);
-        var k1 = d(H,L), k2 = d(H+dt/2*k1[0],L+dt/2*k1[1]), k3 = d(H+dt/2*k2[0],L+dt/2*k2[1]), k4 = d(H+dt*k3[0],L+dt*k3[1]);
-        H = Math.max(1e-3,H+dt*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6); L = Math.max(1e-3,L+dt*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6);
-      }
-      return out;
-    }
-    k.draw(function(){
-      var o = run(), Hs = m.value/a.value, Ls = lim.value ? r.value*(1-Hs/100)/a.value : r.value/a.value, mx = 0, i;
-      if (lim.value && Hs >= 100){ Hs = 100; Ls = 0; }
-      o.forEach(function(q){ mx = Math.max(mx,q[1],q[2]); }); mx = Math.max(60,Math.ceil(mx/20)*20);
-      c1.clear(); var ax = D.axes(c1,{x0:0,x1:60,y0:0,y1:mx,xl:"temps (années)",yl:"effectif",stepX:10,l:46});
-      D.fn(c1,ax,function(x){ return o[Math.min(o.length-1,Math.round(x/.2))][1]; },P.amber,3);
-      D.fn(c1,ax,function(x){ return o[Math.min(o.length-1,Math.round(x/.2))][2]; },P.violet,3);
-      T(c1,"lièvres",ax.X(22),ax.T+8,{size:12,align:"left",color:P.amber}); T(c1,"lynx",ax.X(36),ax.T+8,{size:12,align:"left",color:P.violet});
-      c2.clear(); var bx = D.axes(c2,{x0:0,x1:mx,y0:0,y1:mx,xl:"lièvres",yl:"lynx",l:46,stepX:Math.max(20,mx/5),stepY:Math.max(20,mx/5)});
-      var g = c2.ctx; g.save(); g.strokeStyle = P.teal; g.lineWidth = 2; g.beginPath(); o.forEach(function(q,j){ if (j) g.lineTo(bx.X(q[1]),bx.Y(q[2])); else g.moveTo(bx.X(q[1]),bx.Y(q[2])); }); g.stroke(); g.restore();
-      D.dot(c2,bx.X(Math.min(mx,Hs)),bx.Y(Math.min(mx,Ls)),5,P.red);
-      /* période : écart entre deux maxima de lièvres */
-      var pk = []; for (i=2;i<o.length-1;i++) if (o[i][1]>o[i-1][1] && o[i][1]>=o[i+1][1] && o[i][1]>Hs*1.05) pk.push(o[i][0]);
-      var per = pk.length>=2 ? pk[1]-pk[0] : null, last = o[o.length-1], gone = last[2]<.5 || (lim.value && m.value/a.value>=100);
-      ro.set(0,S.fmt(Hs,0)); ro.set(1,S.fmt(Ls,0)); ro.set(2, per ? S.fmt(per,1)+" ans" : "—");
-      var amort = pk.length>=2 && (o[o.length-1][1]-Hs)<Hs*.05;
-      ro.set(3, gone ? "lynx disparus" : lim.value && (Math.abs(last[1]-Hs)<Hs*.05) ? "équilibre stable" : "oscillations");
-      nt.set(gone ? "La nourriture des lièvres est trop limitée pour faire vivre des lynx : les prédateurs disparaissent." : lim.value ? "Avec une nourriture limitée, les oscillations s'amortissent et les deux populations tendent vers un équilibre (point rouge)." : "Sans limite de nourriture, les cycles se répètent indéfiniment autour de l'équilibre (point rouge). Le maximum des lynx suit celui des lièvres.","ok");
-    });
+  id: "b3-c09-lynx-lievre", ch: "c09", tag: "Modèle chiffré · classique",
+  titre: "Proies et prédateurs : lièvres et lynx",
+  resume: "Une forêt vue de dessus : les lièvres se multiplient, les lynx les suivent avec un temps de retard, puis tout recommence.",
+  but: "Regarde naître et disparaître les lièvres et les lynx pendant que les courbes se tracent. Choisis ce que fait ton clic, puis clique dans la forêt pour ajouter ou retirer des animaux ; change la reproduction, la chasse et la mortalité.",
+  aRetenir: "Plus il y a de proies, plus les prédateurs prospèrent ; plus il y a de prédateurs, plus les proies diminuent, puis les prédateurs manquent de nourriture… : les deux populations oscillent, le maximum des prédateurs suivant celui des proies. Un écosystème est en équilibre dynamique, pas figé.",
+  piege: "Le prédateur ne « détruit » pas sa proie : il la régule. Des lynx plus efficaces ne sont pas plus nombreux : ils épuisent leurs proies. Si la nourriture des lièvres est limitée, les oscillations s'amortissent vers un équilibre ; si cette limite est trop basse, les lynx disparaissent. (Modèle de Lotka-Volterra, simplifié ; effectifs en unités d'exemple.)",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 29, f0 = function(v){ return D.fx(v, 0); }, f1 = function(v){ return D.nz(v, 1); }, f2 = function(v){ return D.nz(v, 2); };
+    var DEP = {r: 0.55, a: 0.02, m: 0.8, lim: false}, rnd = hasard(5), st = {p: {}, T: 0, t0: 0, tr: null, hist: [], anim: 0, q: 2, ym: 80, ymc: 80, hs: [], ls: [], fin: [], outil: "h", res: null, clic: null};
+    var sR = k.slider("Reproduction des lièvres (r)", 0.2, 1.2, 0.05, 0.55, "/an", function(v){ change("r", v); });
+    var sA = k.slider("Efficacité de la chasse (a)", 0.01, 0.04, 0.0025, 0.02, "", function(v){ change("a", v); });
+    var sM = k.slider("Mortalité des lynx (m)", 0.2, 1.2, 0.05, 0.8, "/an", function(v){ change("m", v); });
+    var tL = k.toggle("Nourriture limitée pour les lièvres (plafond : 100)", false, function(v){ change("lim", !!v); });
+    k.seg("Un clic dans la forêt", [["h", "+ 10 lièvres"], ["l", "+ 4 lynx"], ["x", "− 4 lynx"]], "h", function(v){ stop(); st.outil = v; });
+    k.button("Repartir de 30 lièvres et 15 lynx", function(){ stop(); st.hist = []; st.T = 0; pose(30, 15); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Équilibre : lièvres", "Équilibre : lynx", "Retard du pic des lynx", "Durée d'un cycle"]), nt = D.note(k);
+    /* ---- modèle ---- */
+    function etat(T){ var x = (T - st.t0) / DT, n = st.tr.h.length - 1, i = Math.min(n - 1, Math.max(0, Math.floor(x))), u = D.clamp(x - i, 0, 1); return [D.lerp(st.tr.h[i], st.tr.h[i + 1], u), D.lerp(st.tr.l[i], st.tr.l[i + 1], u)]; }
+    function pose(h, l){ var p = st.p, hs = p.m / p.a, ls = p.lim ? p.r * (1 - hs / KC) / p.a : p.r / p.a, mort = p.lim && hs >= KC, i, mx = 0, n; if (mort){ hs = KC; ls = 0; } st.t0 = st.T; st.tr = calcule(p, h, l, 130);
+      var ph = pics(st.tr.h, hs * 1.012), pl = pics(st.tr.l, ls * 1.012), c0 = null; if (!mort) for (i = 0; i < ph.length && !c0; i++) pl.forEach(function(q){ if (!c0 && q > ph[i]) c0 = [ph[i], q]; });
+      st.res = {hs: hs, ls: ls, mort: mort, ph: ph, pl: pl, ret: c0 ? c0[1] - c0[0] : null, per: !mort && ph.length > 1 ? ph[1] - ph[0] : null};
+      n = Math.min(st.tr.h.length, 60 / DT); for (i = 0; i < n; i += 5) mx = Math.max(mx, st.tr.h[i], st.tr.l[i]); st.hist.forEach(function(q){ if (q[0] > st.T - 26) mx = Math.max(mx, q[1], q[2]); });
+      st.q = [2, 5, 10, 20, 50, 100, 200, 500].filter(function(q){ return mx <= q * 46; })[0] || 1000; st.ym = Math.max(80, mx * 1.14); }
+    function change(q, v){ var fd = demo.on; stop(); var e = etat(st.T); st.p[q] = v; pose(e[0], e[1]); }
+    function stop(){ if (!demo.on) return; demo.stop(); st.p.a = Math.round(st.p.a / 0.0025) * 0.0025; sA.set(st.p.a); var e = etat(st.T); pose(e[0], e[1]); }
+    function start(){ st.p = {r: DEP.r, a: DEP.a, m: DEP.m, lim: false}; sR.set(DEP.r); sA.set(DEP.a); sM.set(DEP.m); tL.set(false); st.T = 0; st.hist = []; rnd = hasard(5); st.hs = []; st.ls = []; st.fin = []; st.ph2 = 0; pose(30, 15); st.A = st.res; st.ymc = st.ym; drive(0); }
+    function temps(t){ return t < 1 ? 0 : t < 11 ? (t - 1) * 0.9 : t < 17 ? 9 + (t - 11) * 1.75 : t < 19 ? 19.5 : Math.min(30, 19.5 + (t - 19) * 1.17); }
+    function drive(t){ if (t >= 19 && !st.ph2){ avance(19.5); st.ph2 = 1; st.p.a = 0.04; pose.apply(null, etat(19.5)); } if (t >= 18.2) sA.set(Math.round(D.lerp(0.02, 0.04, D.ease(D.u(t, 18.2, 19))) / 0.0025) * 0.0025); avance(temps(t)); }
+    function avance(T){ var x = st.hist.length ? st.hist[st.hist.length - 1][0] + 0.05 : st.T, e; while (x <= T + 1e-9){ e = etat(x); st.hist.push([x, e[0], e[1]]); x += 0.05; } st.T = T; if (st.hist.length > 700) st.hist.splice(0, st.hist.length - 700); if (T - st.t0 > 60){ e = etat(T); pose(e[0], e[1]); } }
+    function titre(t){ return D.titre(t, [[0, "Lièvres et lynx : qui suit qui ?", ["une forêt vue de dessus, année après année", "une forêt vue de dessus"]],
+        [1.6, [["Les lièvres se multiplient", CH]], ["des plantes à volonté et encore peu de lynx", "encore peu de lynx pour les chasser"]],
+        [4.95, [["Les lynx ont de quoi manger", CL]], ["ils se multiplient à leur tour, les lièvres diminuent", "les lièvres, eux, diminuent"]],
+        [7.05, "Pic des lynx : 1,9 an après", ["les prédateurs suivent les proies, avec un retard", "les prédateurs suivent les proies"], CL],
+        [9.6, "Puis les lynx ont faim", ["il reste peu de lièvres : les lynx diminuent à leur tour", "peu de proies : ils diminuent"]],
+        [11.4, "Et tout recommence", ["moins de lynx : les lièvres repartent", "moins de lynx : les lièvres repartent"]],
+        [13.6, "Un cycle dure 9,8 ans", ["d'un pic de lièvres au pic suivant", "d'un pic de lièvres au suivant"]],
+        [16, "En moyenne : 40 et 27,5", ["40 lièvres et 27,5 lynx : c'est un équilibre dynamique", "40 lièvres et 27,5 lynx"]],
+        [18.2, "Des lynx 2 fois plus efficaces ?", ["efficacité de la chasse : 0,02 → 0,04", "efficacité : 0,02 → 0,04"]],
+        [23.4, [["Résultat : 2 fois moins de lynx", CL]], ["en moyenne 20 lièvres et 13,75 lynx : les proies manquent", "en moyenne 20 lièvres, 13,75 lynx"]]]); }
+    /* ---- animaux ---- */
+    function hors(x, y, m){ return x < G.x0 + m || x > G.x1 - m || y < YF + m || y > YB - m; }
+    function gene(x, y, m){ return G.arb.some(function(a){ return Math.hypot(x - a[0], y - a[1]) < a[2] * 0.86 + m; }); }
+    function lieu(m){ var i, x, y; for (i = 0; i < 60; i++){ x = D.lerp(G.x0 + 18, G.x1 - 18, rnd()); y = D.lerp(YF + 18, YB - 18, rnd()); if (!gene(x, y, m)) break; } return [x, y]; }
+    function nait(L, esp, ou, vite){ var q, par = L.length && !ou ? L[Math.floor(rnd() * L.length)] : null, i; if (ou) q = [D.clamp(ou.x + (rnd() - 0.5) * 60, G.x0 + 14, G.x1 - 14), D.clamp(ou.y + (rnd() - 0.5) * 60, YF + 14, YB - 14)]; else if (par && !vite){ for (i = 0; i < 12; i++){ q = [par.x + (rnd() - 0.5) * 44, par.y + (rnd() - 0.5) * 44]; if (!hors(q[0], q[1], 12) && !gene(q[0], q[1], 4)) break; } if (i === 12) q = [par.x, par.y]; } else q = lieu(6); L.push({x: q[0], y: q[1], d: rnd() * 6.28, v: 0, e: rnd(), al: vite ? 1 : 0, neuf: vite ? 0 : 1, ph: rnd() * 6.28, esp: esp}); }
+    function peuple(ou, ouL){ var e = etat(st.T), nh = e[0] < 0.5 ? 0 : Math.max(1, Math.round(e[0] / st.q)), nl = e[1] < 0.5 ? 0 : Math.max(1, Math.round(e[1] / st.q)), n = 0, vh = st.hs.filter(function(a){ return !a.pris; }), vite = Math.abs(nh - vh.length) > 12 && !ou, neuf = !st.hs.length && !ou, neuf2 = !st.ls.length && !ouL && nl > 1, b, bd, prox;
+      for (n = vh.length; n < nh; n++) nait(st.hs, "h", ou, neuf || n > vh.length + 6 && !ou);
+      for (n = vh.length; n > nh; n--){ b = null; bd = 1e9; prox = null; vh.forEach(function(a){ if (a.pris) return; st.ls.forEach(function(l){ if (l.proie) return; var d = Math.hypot(a.x - l.x, a.y - l.y); if (d < bd){ bd = d; b = a; prox = l; } }); }); if (b && !vite){ b.pris = 1.1; b.par = prox; prox.proie = b; } else { b = vh.filter(function(a){ return !a.pris; })[0]; if (!b) break; b.pris = 0.01; } }
+      var vite2 = neuf2 || Math.abs(nl - st.ls.length) > 9 && !ouL; for (n = st.ls.length; n < nl; n++) nait(st.ls, "l", ouL, vite2);
+      while (st.ls.length > nl){ b = 0; if (ouL){ bd = 1e9; st.ls.forEach(function(l, i){ var d = Math.hypot(l.x - ouL.x, l.y - ouL.y); if (d < bd){ bd = d; b = i; } }); } else st.ls.forEach(function(l, i){ if (!l.proie) b = i; }); var m = st.ls.splice(b, 1)[0]; if (m.proie){ m.proie.pris = 0.01; m.proie.par = null; } m.fin = 1; st.fin.push(m); } }
+    function vers(a, but, k0){ var d = ((but - a.d + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; a.d += D.clamp(d, -k0, k0); }
+    /* prochain point de passage : loin des autres, pour occuper toute la clairière */
+    function but(a){ var L = a.esp === "l" ? st.ls : st.hs, i, q, b = null, bd = -1; for (i = 0; i < 7; i++){ q = lieu(8); var m = 1e9; L.forEach(function(z){ if (z !== a) m = Math.min(m, Math.hypot(q[0] - z.x, q[1] - z.y), z.tx == null ? 1e9 : Math.hypot(q[0] - z.tx, q[1] - z.ty)); }); m -= Math.hypot(q[0] - a.x, q[1] - a.y) * 0.12; if (m > bd || !b){ bd = m; b = q; } } a.tx = b[0]; a.ty = b[1]; a.fin2 = 6 + rnd() * 5; }
+    function bouge(dt){ var L = st.hs.concat(st.ls); L.forEach(function(a){ if (a.tx == null || (a.fin2 -= dt) < 0 || Math.hypot(a.x - a.tx, a.y - a.ty) < 10) but(a); if (a.neuf > 0){ a.neuf = Math.max(0, a.neuf - dt * 1.1); a.al = Math.min(1, a.al + dt * 2.5); } });
+      st.hs.forEach(function(a){ var l = a.par, cap = l ? Math.atan2(a.y - l.y, a.x - l.x) : Math.atan2(a.ty - a.y, a.tx - a.x); a.e -= dt; if (l) a.vv = 34; else if (a.e < 0){ if (a.vv){ a.vv = 0; a.e = 0.3 + rnd() * 1.3; } else { a.vv = 24 + rnd() * 18; a.e = 0.5 + rnd() * 0.9; } } if (a.vv) vers(a, cap, dt * 6);
+        a.v += ((a.vv || 0) - a.v) * Math.min(1, dt * 8); a.ph += dt * a.v * 0.32; if (a.pris){ a.pris -= dt; if (l && Math.hypot(a.x - l.x, a.y - l.y) < 10) a.pris = 0; } });
+      st.ls.forEach(function(l){ var b = l.proie; if (b && st.hs.indexOf(b) < 0) b = l.proie = null; vers(l, b ? Math.atan2(b.y - l.y, b.x - l.x) : Math.atan2(l.ty - l.y, l.tx - l.x), dt * (b ? 9 : 2.6)); l.vv = b ? 95 : 15; l.v += (l.vv - l.v) * Math.min(1, dt * 7); l.ph += dt * l.v * 0.28; });
+      L.forEach(function(a){ var x = a.x + Math.cos(a.d) * a.v * dt, y = a.y + Math.sin(a.d) * a.v * dt, m = a.esp === "l" ? 16 : 11, i, d;
+        if (hors(x, y, m)) vers(a, Math.atan2((YF + YB) / 2 - a.y, (G.x0 + G.x1) / 2 - a.x), dt * 6); a.x = D.clamp(x, G.x0 + m, G.x1 - m); a.y = D.clamp(y, YF + m, YB - m);
+        for (i = 0; i < G.arb.length; i++){ var q = G.arb[i], r = q[2] * 0.86 + (a.esp === "l" ? 8 : 5); d = Math.hypot(a.x - q[0], a.y - q[1]); if (d < r && d > 0.01){ a.x += (a.x - q[0]) / d * (r - d) * 0.3; a.y += (a.y - q[1]) / d * (r - d) * 0.3; } }
+        for (i = 0; i < L.length; i++){ var b = L[i]; if (b === a || a.proie === b || b.proie === a || a.pris) continue; var dx = a.x - b.x, dy = a.y - b.y, e = a.esp === "l" && b.esp === "l" ? G.ec * 36 : a.esp === b.esp ? G.ec * 21 : G.ec * 26; if (dx > e || dx < -e || dy > e || dy < -e) continue; d = Math.hypot(dx, dy); if (d < e && d > 0.01){ a.x += dx / d * (e - d) * Math.min(0.5, dt * 5); a.y += dy / d * (e - d) * Math.min(0.5, dt * 5); } } });
+      st.hs = st.hs.filter(function(a){ if (a.pris === undefined || a.pris > 0) return true; if (a.par) a.par.proie = null; a.fin = 1; a.mange = 1; st.fin.push(a); return false; }); st.fin = st.fin.filter(function(a){ a.fin -= dt * (a.mange ? 2.4 : 0.9); return a.fin > 0; }); }
+    /* un clic dans la forêt */
+    c.pointer(function(type, q){ var p = V.pt(q), dedans = p.x > G.x0 && p.x < G.x1 && p.y > YF && p.y < YB, e; if (type === "move"){ c.cv.style.cursor = dedans ? "pointer" : "default"; return; } if (type !== "down" || !dedans) return; stop(); e = etat(st.T); st.clic = {x: p.x, y: p.y, u: 0, t: st.outil};
+      if (st.outil === "h"){ pose(Math.min(600, e[0] + 10), e[1]); peuple(p, null); } else if (st.outil === "l"){ pose(e[0], Math.min(600, e[1] + 4)); peuple(null, p); } else if (e[1] > 1){ pose(e[0], Math.max(1, e[1] - 4)); peuple(null, p); } k.redraw(); });
+    /* ---- décor, dessiné une fois ---- */
+    function geo(W){ if (G.W === W) return; var r = hasard(23), x0 = 10, x1 = W - 10, w = x1 - x0, i, h = YB - YF; G = {W: W, x0: x0, x1: x1, w: w, ec: W < 420 ? 0.86 : 1.02, arb: []};
+      var n = Math.round(w / 40); for (i = 0; i <= n; i++){ G.arb.push([x0 + w * i / n + (r() - 0.5) * 12, YF + 1 + r() * 7, 17 + r() * 7]); G.arb.push([x0 + w * (i + 0.5) / n + (r() - 0.5) * 12, YB - 1 - r() * 6, 17 + r() * 7]); } for (i = 1; i < 6; i++){ G.arb.push([x0 + 1 + r() * 5, YF + h * i / 6, 15 + r() * 6]); G.arb.push([x1 - 1 - r() * 5, YF + h * (i + 0.1) / 6, 15 + r() * 6]); }
+      [[0.27, 0.36, 21], [0.66, 0.27, 18], [0.45, 0.68, 23], [0.8, 0.66, 20]].concat(W > 480 ? [[0.13, 0.7, 17], [0.52, 0.32, 15]] : []).forEach(function(q){ G.arb.push([x0 + w * q[0], YF + h * q[1], q[2]]); }); G.fond = null; st.hs = []; st.ls = []; st.fin = []; }
+    function sapin(g, x, y, r, dk, gr){ var C = dk ? ["#0f3328", "#1a4a39", "#27654d", "#3a8266"] : ["#1f5b45", "#2d7558", "#42926f", "#69b48d"], j, i, n = 11; for (j = 0; j < 4; j++){ var R = r * (1 - j * 0.23), a0 = gr + j * 0.31; g.beginPath(); for (i = 0; i < n * 2; i++){ var a = a0 + i * Math.PI / n, q = i % 2 ? R * 0.72 : R; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = C[j]; g.fill(); } g.fillStyle = dk ? "#5aa384" : "#a5dbbd"; g.beginPath(); g.arc(x - r * 0.04, y - r * 0.05, r * 0.08, 0, 6.2832); g.fill(); }
+    function fond(ctx, dk){ var e = Math.max(1, Math.abs(ctx.getTransform().a)), cle = G.W + "|" + dk + "|" + e.toFixed(3); if (G.cle === cle && G.fond) return; G.cle = cle; var w = G.w, h = YB - YF, r = hasard(77), i, j;
+      function toile(fn){ var v = document.createElement("canvas"); v.width = Math.ceil(w * e); v.height = Math.ceil(h * e); var g = v.getContext("2d"); g.scale(e, e); g.translate(-G.x0, -YF); fn(g); return v; }
+      G.fond = toile(function(g){ var q = g.createRadialGradient(G.x0 + w * 0.45, YF + h * 0.4, 20, G.x0 + w * 0.5, YF + h * 0.5, w * 0.62); (dk ? [[0, "#2c5145"], [1, "#1a3630"]] : [[0, "#e6f1dc"], [1, "#c3dcbd"]]).forEach(function(s){ q.addColorStop(s[0], s[1]); }); g.fillStyle = q; g.fillRect(G.x0, YF, w, h);
+        for (i = 0; i < 16; i++){ g.fillStyle = dk ? "rgba(90,150,115,.10)" : "rgba(120,170,120,.13)"; g.beginPath(); g.ellipse(G.x0 + r() * w, YF + r() * h, 18 + r() * 34, 10 + r() * 16, r() * 3, 0, 6.2832); g.fill(); }
+        g.strokeStyle = dk ? "rgba(140,200,160,.35)" : "rgba(80,140,90,.45)"; g.lineWidth = 1.1; for (i = 0; i < 70; i++){ var x = G.x0 + r() * w, y = YF + r() * h; g.beginPath(); for (j = -1; j < 2; j++){ g.moveTo(x, y); g.lineTo(x + j * 2.4, y - 4.5 + Math.abs(j)); } g.stroke(); }
+        for (i = 0; i < 9; i++){ var a = G.x0 + r() * w, b = YF + r() * h, s = 2 + r() * 2.4; g.fillStyle = dk ? "#55687a" : "#b4bfc8"; g.beginPath(); g.ellipse(a, b, s * 1.4, s, r() * 3, 0, 6.2832); g.fill(); }
+        G.arb.forEach(function(a){ g.fillStyle = dk ? "rgba(0,0,0,.28)" : "rgba(25,60,45,.2)"; g.beginPath(); g.ellipse(a[0] + 5, a[1] + 7, a[2] * 0.96, a[2] * 0.92, 0, 0, 6.2832); g.fill(); }); });
+      G.cime = toile(function(g){ G.arb.forEach(function(a, i){ sapin(g, a[0], a[1], a[2], dk, i * 0.7); }); }); }
+    /* ---- lièvre et lynx vus de dessus, tournés vers +x ---- */
+    function el(ctx, x, y, a, b, r, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, a, b, r || 0, 0, 6.2832); ctx.fill(); }
+    function lievre(ctx, a, s, dk){ var z = Math.max(0, Math.sin(a.ph)) * Math.min(1, a.v / 26), C = dk ? ["#b99f82", "#8d745a", "#e6d6c2"] : ["#9a7d5f", "#75593f", "#d9c3a8"]; ctx.save(); ctx.scale(s * (1 + 0.13 * z), s * (1 - 0.05 * z));
+      el(ctx, -6 - 2 * z, 4.6, 4.2, 1.7, 0.15, C[1]); el(ctx, -6 - 2 * z, -4.6, 4.2, 1.7, -0.15, C[1]); el(ctx, 5 + 2 * z, 2.8, 2.6, 1.2, 0, C[1]); el(ctx, 5 + 2 * z, -2.8, 2.6, 1.2, 0, C[1]); el(ctx, -11, 0, 2.5, 2.3, 0, "#ffffff");
+      el(ctx, -4.6, 0, 6.6, 5.2, 0, C[0]); el(ctx, 1.4, 0, 5.4, 4, 0, C[0]); el(ctx, -4.4, -1, 4, 2.4, 0, "rgba(255,255,255,.2)"); el(ctx, 7.4, 0, 4, 3.1, 0, C[0]); el(ctx, 10.4, 0, 1.3, 1.3, 0, C[2]);
+      [-1, 1].forEach(function(k0){ el(ctx, 2.4, k0 * 2.7, 5, 1.55, -k0 * 0.2, C[1]); el(ctx, 2.6, k0 * 2.6, 3.7, 0.75, -k0 * 0.2, "#e9b9a6"); el(ctx, 8.6, k0 * 2, 0.7, 0.7, 0, "#1d1a18"); }); ctx.restore(); }
+    function lynx(ctx, a, s, dk, gris){ var C = gris ? ["#b3b7bd", "#92979e", "#dde0e4", "#5a5f66"] : dk ? ["#e6b27a", "#bd8449", "#fbebd3", "#3b2814"] : ["#d6a165", "#ad763c", "#f7e6cb", "#3a2713"], p = Math.sin(a.ph) * Math.min(1, a.v / 10); ctx.save(); ctx.scale(s, s);
+      el(ctx, 7 + 3 * p, 5, 4, 1.9, 0, C[1]); el(ctx, 7 - 3 * p, -5, 4, 1.9, 0, C[1]); el(ctx, -9 - 3 * p, 5.2, 4.4, 2.1, 0, C[1]); el(ctx, -9 + 3 * p, -5.2, 4.4, 2.1, 0, C[1]);
+      el(ctx, -16, 0, 3.6, 1.7, 0, C[0]); el(ctx, -18.8, 0, 1.9, 1.8, 0, C[3]);
+      ctx.fillStyle = D.lin(ctx, 0, -6, 0, 6, [[0, C[1]], [0.3, C[0]], [0.62, C[0]], [1, C[1]]]); ctx.beginPath(); ctx.moveTo(-15.5, 0); ctx.bezierCurveTo(-15.5, -7.4, -6, -6.6, -2, -4.6); ctx.bezierCurveTo(2, -3.8, 5, -6.8, 11, -4.6); ctx.lineTo(11, 4.6); ctx.bezierCurveTo(5, 6.8, 2, 3.8, -2, 4.6); ctx.bezierCurveTo(-6, 6.6, -15.5, 7.4, -15.5, 0); ctx.closePath(); ctx.fill();
+      var ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.62; [[-11.5, 2.4], [-10, -2.6], [-6.4, 2.2], [-4.6, -2.2], [-0.4, 1.8], [2.2, -2], [5.6, 2.2]].forEach(function(q){ el(ctx, q[0], q[1], 1.05, 0.75, 0, C[3]); }); ctx.globalAlpha = ga;
+      /* tête : favoris clairs, oreilles à pinceaux noirs */
+      [-1, 1].forEach(function(k0){ ctx.fillStyle = C[2]; ctx.beginPath(); ctx.moveTo(20.5, k0 * 3.6); ctx.quadraticCurveTo(17, k0 * 8, 11.5, k0 * 9); ctx.lineTo(12.4, k0 * 3); ctx.closePath(); ctx.fill(); }); el(ctx, 16.4, 0, 6.2, 5.8, 0, C[0]); el(ctx, 21.4, 0, 2.7, 2.8, 0, C[2]); el(ctx, 23.4, 0, 1.1, 1.3, 0, C[3]);
+      [-1, 1].forEach(function(k0){ ctx.fillStyle = C[1]; ctx.beginPath(); ctx.moveTo(17, k0 * 2.2); ctx.lineTo(10.6, k0 * 6.6); ctx.lineTo(12, k0 * 1.4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = C[3]; ctx.lineWidth = 1.7; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(11, k0 * 6.2); ctx.lineTo(7.4, k0 * 8.6); ctx.stroke(); el(ctx, 19.4, k0 * 2.7, 0.95, 0.95, 0, "#1d1a18"); }); ctx.restore(); }
+    function animal(ctx, a, dk){ var s = G.ec * (a.esp === "l" ? 0.92 : 0.86) * (0.45 + 0.55 * D.ease(1 - (a.neuf || 0))), col = a.esp === "l" ? CL : CH, f = a.fin != null; ctx.save(); ctx.translate(a.x, a.y);
+      if (f && a.mange){ ctx.strokeStyle = D.rgba(D.nt(ctx, CL), a.fin); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 6 + 13 * (1 - a.fin), 0, 6.2832); ctx.stroke(); ctx.globalAlpha = a.fin * 0.7; } else if (f) ctx.globalAlpha = Math.min(1, a.fin * 1.6); else ctx.globalAlpha = a.al;
+      if (!f){ D.disc(ctx, 0, 0, (a.esp === "l" ? 18 : 13) * s / 0.9, D.rgba(D.nt(ctx, col), dk ? 0.2 : 0.13)); if (a.neuf > 0){ ctx.strokeStyle = D.rgba(D.nt(ctx, D.GREEN), a.neuf); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 8 + 14 * (1 - a.neuf), 0, 6.2832); ctx.stroke(); } }
+      ctx.rotate(a.d); if (a.esp === "l") lynx(ctx, a, s, dk, f); else lievre(ctx, a, s, dk); ctx.restore(); }
+    function n1(v){ return v > 0 && v < 0.5 ? "< 1" : f0(v); }
+    function foret(ctx, W){ var dk = D.dk(ctx), e = etat(st.T), mob = W < 420, i; fond(ctx, dk); D.card(ctx, 10, YA, G.w, YB - YA);
+      ctx.save(); D.rr(ctx, 10, YA, G.w, YB - YA, 12); ctx.clip(); D.raw(ctx, function(){ ctx.drawImage(G.fond, G.x0, YF, G.w, YB - YF); st.fin.forEach(function(a){ animal(ctx, a, dk); }); st.hs.forEach(function(a){ animal(ctx, a, dk); }); st.ls.forEach(function(a){ animal(ctx, a, dk); }); ctx.drawImage(G.cime, G.x0, YF, G.w, YB - YF); });
+      if (st.clic){ var u = st.clic.u; ctx.strokeStyle = D.rgba(st.clic.t === "h" ? CH : CL, 1 - u); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(st.clic.x, st.clic.y, 10 + 34 * u, 0, 6.2832); ctx.stroke(); D.T(ctx, st.clic.t === "h" ? "+ 10" : st.clic.t === "l" ? "+ 4" : "− 4", D.clamp(st.clic.x, 34, W - 34), Math.max(YF + 14, st.clic.y - 22 - 12 * u), {s: 16, w: 800, c: st.clic.t === "h" ? CH : CL, halo: true}); }
+      ctx.restore(); D.raw(ctx, function(){ ctx.strokeStyle = dk ? D.N.edge : "rgba(15,27,45,.12)"; ctx.lineWidth = 1; D.rr(ctx, 10.5, YA + 0.5, G.w - 1, YB - YA - 1, 12); ctx.stroke(); });
+      var y = YA + 17, s = mob ? 15.5 : 17, x = 24; x += D.seg(ctx, [["lièvres ", CH], [n1(e[0]), CH]], x, y, s, "left") + 16; D.seg(ctx, [["lynx ", CL], [n1(e[1]), CL]], x, y, s, "left"); D.T(ctx, (mob ? "an " : "année ") + D.fx(Math.floor(st.T + 1e-6), 0), W - 24, y, {s: s, w: 800, a: "right"}); }
+    /* ---- graphe ---- */
+    function graphe(ctx, W){ var y0 = YB + 8, on = demo.on, t = demo.t, dk = D.dk(ctx), mob = W < 420, e = etat(st.T), x0 = Math.max(0, st.T - (on ? 30 : 24)), yt = [], i, v, ymc = st.ymc; D.card(ctx, 10, y0, W - 20, H - 10 - y0);
+      var xt = []; for (v = Math.ceil(x0 / 5) * 5; v <= x0 + 30.001; v += 5) xt.push([v, v % 10 && mob ? null : String(v)]); for (i = xt.length - 1; i >= 0; i--) if (xt[i][1]){ xt[i][1] += " ans"; break; } var pas = D.nice(ymc / 4.6); for (v = 0; v <= ymc + 0.01; v += pas) yt.push([v, D.fx(v, 0)]);
+      D.raw(ctx, function(){ ctx.save(); ctx.translate(32, y0 + 19); lievre(ctx, {ph: 0, v: 0}, 0.8, dk); ctx.restore(); }); var xl = 46 + D.T(ctx, "lièvres", 46, y0 + 19, {s: 14, w: 800, c: CH, a: "left"}) + 26; D.raw(ctx, function(){ ctx.save(); ctx.translate(xl, y0 + 19); lynx(ctx, {ph: 0, v: 0}, 0.62, dk); ctx.restore(); }); xl += 20; xl += D.T(ctx, "lynx", xl, y0 + 19, {s: 14, w: 800, c: CL, a: "left"});
+      D.fit(ctx, ["1 animal dessiné = " + st.q + " animaux", "1 dessin = " + st.q + " animaux", "1 dessin = " + st.q], W - 24, y0 + 19, W - 40 - xl, {s: 12.6, w: 700, c: D.MUT, a: "right"});
+      var a = D.plot(ctx, {L: 52, R: W - 60, T: y0 + 54, B: H - 36, x0: x0, x1: x0 + 30, y0: -0.05 * ymc, y1: ymc, xt: xt, yt: yt}); D.T(ctx, "effectif", 24, y0 + 39, {s: 12.4, w: 700, c: D.MUT, a: "left"});
+      ctx.save(); ctx.beginPath(); ctx.rect(a.L - 1, a.T - 20, a.R - a.L + 2, a.B - a.T + 21); ctx.clip();
+      /* moyennes sur un cycle = équilibre du modèle */
+      function moy(R, xa, xb, al){ ctx.save(); ctx.globalAlpha *= al; D.line(ctx, [[xa, a.Y(R.hs)], [xb, a.Y(R.hs)]], CH, 1.6, [6, 4]); D.line(ctx, [[xa, a.Y(R.ls)], [xb, a.Y(R.ls)]], CL, 1.6, [6, 4]); ctx.restore(); }
+      var xs = a.X(19.5), aA = on ? D.u(t, 16, 16.6) : 0, aB = on ? D.u(t, 23.4, 24) : 0; if (on){ if (aA) moy(st.A, a.L, st.ph2 ? xs : a.R, aA * 0.8); if (aB) moy(st.res, xs, a.R, aB * 0.8); if (st.ph2) D.line(ctx, [[xs, a.T - 4], [xs, a.B]], D.MUT, 1.4, [3, 4]); } else moy(st.res, a.L, a.R, 0.75);
+      /* futur prévu par le modèle, en pâle */
+      if (!on){ [["h", CH], ["l", CL]].forEach(function(q){ var P = []; for (i = Math.floor((st.T - st.t0) / DT); i * DT + st.t0 <= x0 + 30 && i < st.tr.h.length; i += 5) P.push([a.X(st.t0 + i * DT), a.Y(st.tr[q[0]][i])]); if (P.length > 1) D.line(ctx, P, D.rgba(q[1], 0.25), 2.2); }); }
+      var hv = st.hist.filter(function(q){ return q[0] >= x0 - 0.1; }), E = [st.T, e[0], e[1]]; hv.push(E); [[1, CH], [2, CL]].forEach(function(q){ D.line(ctx, hv.map(function(z){ return [a.X(z[0]), a.Y(z[q[0]])]; }), q[1], 3.2); });
+      /* retard et durée du cycle, une fois les pics passés */
+      function entre(ta, tb, txt, col, yy){ var xa = a.X(ta), xb = a.X(tb), ya = a.Y(etat2(ta, 1)), yb = a.Y(etat2(tb, col === D.INK ? 1 : 2)); D.line(ctx, [[xa, yy], [xa, ya]], CH, 1.5, [3, 3]); D.line(ctx, [[xb, yy], [xb, yb]], col === D.INK ? CH : CL, 1.5, [3, 3]); if (xb - xa > 12) D.arrow(ctx, xa, yy, xb, yy, D.INK, 2, 7); var l = D.tw(ctx, txt, 13.5, 800); if (xb - xa > l + 26) D.T(ctx, txt, (xa + xb) / 2, yy - 10, {s: 13.5, w: 800, halo: true}); else D.T(ctx, txt, xb + 7 + l < a.R ? xb + 7 : xa - 7, yy - 1, {s: 13.5, w: 800, a: xb + 7 + l < a.R ? "left" : "right", halo: true}); }
+      function etat2(T, j){ var b = hv[0]; hv.forEach(function(z){ if (Math.abs(z[0] - T) < Math.abs(b[0] - T)) b = z; }); return b[j]; }
+      var R = st.res, yy = a.T - 5; if (on){ if (t >= 7.05 && t < 13.6) entre(R.ph[0], R.pl[0], "1,9 an", CL, yy); else if (t >= 13.6 && t < 18.2) entre(st.A.ph[0], st.A.ph[1], "9,8 ans", D.INK, yy); }
+      else { var pp = null; R.ph.forEach(function(q){ var g = R.pl.filter(function(z){ return z > q; })[0]; if (g != null && st.t0 + g <= st.T && st.t0 + q > x0) pp = [st.t0 + q, st.t0 + g]; }); if (pp) entre(pp[0], pp[1], f1(pp[1] - pp[0]) + (f1(pp[1] - pp[0]).replace(",", ".") >= 2 ? " ans" : " an"), CL, yy); }
+      ctx.restore();
+      if (!on || aA || aB){ var Q = on && !st.ph2 ? st.A : on ? (aB ? st.res : null) : st.res; if (Q){ var ya = a.Y(Q.hs), yb = a.Y(Q.ls); if (Math.abs(ya - yb) < 15){ var md = (ya + yb) / 2, sg = ya <= yb ? 1 : -1; ya = md - 7.5 * sg; yb = md + 7.5 * sg; } var ma = Math.max(ya, yb); if (ma > a.B - 2){ ya -= ma - a.B + 2; yb -= ma - a.B + 2; } ctx.save(); ctx.globalAlpha = on ? (st.ph2 ? aB : aA) : 1; D.fit(ctx, [f2(Q.hs)], a.R + 9, ya, 34, {s: 13.5, w: 800, c: CH, a: "left"}); D.fit(ctx, [f2(Q.ls)], a.R + 9, yb, 34, {s: 13.5, w: 800, c: CL, a: "left"}); ctx.restore(); } }
+      D.dot(ctx, a.X(st.T), a.Y(e[0]), CH, 5.5); D.dot(ctx, a.X(st.T), a.Y(e[1]), CL, 5.5); }
+    function phase(e){ var p = st.p, dh = p.r * (p.lim ? 1 - e[0] / KC : 1) - p.a * e[1], dl = p.a * e[0] - p.m; if (st.res.mort && e[1] < 0.5) return ["trop peu de nourriture : les lynx ont disparu", "les lynx ont disparu"]; if (e[1] < 0.5 || e[0] < 0.5) return ["presque disparus : en vrai, ils pourraient ne pas revenir", "presque disparus"]; if (Math.abs(dh) < 0.02 && Math.abs(dl) < 0.02) return ["équilibre : naissances et morts se compensent", "naissances et morts se compensent"];
+      return dh > 0 ? dl > 0 ? ["beaucoup de proies : les lynx augmentent aussi", "les lynx augmentent aussi"] : ["peu de lynx : les lièvres augmentent", "les lièvres augmentent"] : dl > 0 ? ["beaucoup de lynx : les lièvres diminuent", "les lièvres diminuent"] : ["les proies manquent : les lynx diminuent", "les lynx diminuent"]; }
+    function render(){ var ctx = c.ctx, W = V.begin(); geo(W); if (!st.hs.length && !st.ls.length) peuple(); var e = etat(st.T), on = demo.on, t = demo.t, R = st.res; foret(ctx, W); graphe(ctx, W);
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); } else D.head(ctx, W, [[n1(e[0]) + " lièvres", CH], [" · ", D.INK], [n1(e[1]) + " lynx", CL]], phase(e)); V.end();
+      var m1 = on && t < 16 || on && t >= 18.2 && t < 23.4, A = on && !st.ph2 ? st.A : R; ro.set(0, m1 ? "?" : f2(A.hs)); ro.set(1, m1 ? "?" : f2(A.ls)); ro.set(2, on && (t < 7.05 || t >= 18.2) ? "?" : A.ret == null ? "—" : f1(A.ret) + (+A.ret.toFixed(1) >= 2 ? " ans" : " an")); ro.set(3, on && (t < 13.6 || t >= 18.2) ? "?" : A.per == null ? "—" : f1(A.per) + " ans");
+      var u = " Modèle simplifié, effectifs en unités d'exemple ; le dessin ne montre que la variation : une naissance (anneau vert) quand l'effectif monte, une disparition quand il baisse.";
+      if (on && t < 16) nt("Chaque lièvre dessiné en compte 2, chaque lynx aussi." + u); else if (on && t < 18.2) nt("Moyennes sur un cycle entier : lièvres = m / a = 0,8 / 0,02 = 40 ; lynx = r / a = 0,55 / 0,02 = 27,5." + u, "ok"); else if (on && t < 23.4) nt("L'efficacité de la chasse passe de 0,02 à 0,04. À ton avis, y aura-t-il plus de lynx, ou moins ?" + u); else if (on) nt("Lièvres = 0,8 / 0,04 = 20 ; lynx = 0,55 / 0,04 = 13,75 : des chasseurs plus efficaces épuisent leurs proies, et il y a moins de prédateurs." + u, "ok");
+      else if (R.mort) nt("La nourriture des lièvres est trop limitée pour faire vivre des lynx (il en faudrait m / a = " + f2(st.p.m / st.p.a) + " pour les nourrir, le plafond est à 100) : les prédateurs disparaissent." + u, "warn");
+      else if (st.p.lim) nt("Avec une nourriture limitée, les oscillations s'amortissent : les effectifs tendent vers " + f2(R.hs) + " lièvres (m / a) et " + f2(R.ls) + " lynx. Le retard et la durée sont ceux du premier cycle." + u, "ok");
+      else nt("Sans limite de nourriture, les cycles se répètent autour de m / a = " + f2(R.hs) + " lièvres et r / a = " + f2(R.ls) + " lynx (tirets) : ce sont aussi les moyennes sur un cycle. Le pic des lynx suit toujours celui des lièvres." + u, "ok"); }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(), b = Math.min(0.12, dt), z; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else { var R = st.res; avance(st.T + dt * D.clamp((R.per || 10) / 8, 0.8, 2.6)); }
+      if (G.arb){ peuple(); for (z = b; z > 0; z -= 0.04) bouge(Math.min(0.04, z)); } st.ymc += (st.ym - st.ymc) * Math.min(1, dt * 4); if (Math.abs(st.ym - st.ymc) < 0.3) st.ymc = st.ym; if (st.clic && (st.clic.u += dt * 1.3) >= 1) st.clic = null; render(); }).play();
   }
 });
+})();
+/* </v8 b3-c09-lynx-lievre> */
 
 /* ===== 3 · Mini-écosystème en bocal ===== */
 SFA.sim({

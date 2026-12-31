@@ -457,7 +457,7 @@ SFA.sim({
       /* ---- cases et note ---- */
       var kA = !on || t >= 1.7, kB = !on || t >= 5.9, kR = !on || t >= 7.8 && (t < 12.1 || t >= 13.2);
       ro.set(0, kA ? sci(Math.pow(10, -A)) + " mol/L" : "?"); ro.set(1, kB ? sci(Math.pow(10, -B)) + " mol/L" : "?"); ro.set(2, kA ? sci(Math.pow(10, A - 14)) + " mol/L" : "?"); ro.set(3, kR ? eg ? "1" : html(fois(d)) : "?");
-      var ex = " <i>Échantillons d'exemple, à 25 °C : le pH d'un vrai produit varie un peu. On rince la sonde entre deux béchers (non montré).</i>";
+      var ex = " <i>Échantillons d'exemple, ramenés à 25 °C : le pH d'un vrai produit varie un peu. On rince la sonde entre deux béchers (non montré).</i>";
       if (on) nt(t < 7.8 ? "La sonde plonge dans chaque produit, puis le produit se range à son pH." + ex : t < 12.1 ? "Un seul ion H₃O⁺ à droite, 1\u202f000 à gauche, pour le même volume : c'est ce que disent trois unités de pH." + ex : "Attention : ne mélange jamais l'eau de Javel avec un acide (citron, vinaigre, détartrant), il se dégage du dichlore, un gaz toxique." + ex);
       else if (Math.min(A, B) < 0 || Math.max(A, B) > 14) nt("pH hors de 0–14 : possible pour un acide ou une base très concentrés (plus de 1 mol/L)." + ex, "warn");
       else nt("A est " + (nat(A) === "neutre" ? "neutre : [H₃O⁺] = [HO⁻] = 10<sup>−7</sup> mol/L. Neutre ne veut pas dire « sans ions »." : nat(A) === "acide" ? "acide (pH < 7) : [H₃O⁺] > [HO⁻]." : "basique (pH > 7) : [HO⁻] > [H₃O⁺].") + (ia === 4 || ib === 4 ? " Ne mélange jamais l'eau de Javel avec un acide : il se dégage du dichlore, un gaz toxique." : "") + ex, "ok");

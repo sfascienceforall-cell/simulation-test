@@ -179,8 +179,8 @@ SFA.sim({
   titre:"Mélanger deux solutions : précipité ou pas ?",
   resume:"Deux béchers se vident dans un troisième : les ions se rencontrent. Certains s'assemblent en un solide qui tombe au fond, les autres restent dissous. On les compte, et l'équation s'écrit toute seule.",
   but:"Attrape un petit bécher et tire-le vers le milieu : les deux solutions se versent. Regarde quels ions s'assemblent, puis compte : ce qui est dans le solide va dans l'équation, ce qui reste dissous est spectateur. Change les deux solutions et prévois le résultat avant de verser.",
-  aRetenir:"Règles (table simplifiée, pour des solutions d'environ 0,1 mol/L) : les nitrates et les sels de sodium sont solubles. Les chlorures sont solubles sauf AgCl (et PbCl₂, seulement peu soluble) ; les sulfates sauf BaSO₄ et PbSO₄ (CaSO₄ et Ag₂SO₄ sont peu solubles : léger trouble) ; les carbonates et hydroxydes sont peu solubles sauf avec Na⁺ (et quelques autres). Dans l'équation de la réaction (équation ionique nette), on garde seulement les ions qui forment le solide.",
-  piege:"Un précipité n'est pas n'importe quel trouble : c'est un solide formé à partir d'ions dissous. Les ions spectateurs (Na⁺, NO₃⁻) restent en solution et ne figurent pas dans l'équation. Et les charges se compensent dans le solide : il faut 2 OH⁻ pour 1 Cu²⁺.",
+  aRetenir:"Règles (table simplifiée, pour des solutions d'environ 0,1 mol/L) : les nitrates et les sels de sodium sont solubles. Les chlorures sont solubles sauf AgCl (et PbCl₂, seulement peu soluble) ; les sulfates sauf BaSO₄ et PbSO₄ (CaSO₄ et Ag₂SO₄ sont peu solubles : léger trouble) ; les carbonates et hydroxydes sont peu solubles sauf avec Na⁺ (et quelques autres). Dans l'équation de la réaction, on garde seulement les ions qui forment le solide.",
+  piege:"Un précipité n'est pas n'importe quel trouble : c'est un solide formé à partir d'ions dissous. Les ions spectateurs (Na⁺, NO₃⁻) restent en solution et ne figurent pas dans l'équation. Et les charges se compensent dans le solide : il faut 2 HO⁻ pour 1 Cu²⁺.",
   build:function(k, S){
     var c = k.canvas(616, {studio:true}), VW = D.view(c, 616), tick = D.clock(), G = {}, TF = 29.4, RF = 6.8;
     var st = {r:0, T:0, play:false, drag:null, co:1, eq:1, sp:0, wake:6};
@@ -192,13 +192,13 @@ SFA.sim({
     function libre(){ if (demo.on && st.r > 0 && st.r < RF) st.play = true; demo.stop(); st.co = st.eq = 1; st.sp = 0; st.wake = 6; }
     function start(){ st.play = false; st.drag = null; drive(0); }
     /* ---- chimie : bilan du mélange, d'après la table T ---- */
-    function bilan(){ var cc = CATS[+ca.value], aa = ANS[+an.value], info = T[cc[0]][aa[0]], cat = ionObj(cc[0], cc[1]), ani = anObj(aa[0]), s = C4.salt(cat, ani), x = s.x, y = s.y, qa = ani.q, qc = cc[1], U = x === 1 && y === 1 ? (qc === 1 ? 4 : 2) : x + y === 3 ? 2 : 1, B = {cc:cc, aa:aa, stt:info[0], x:x, y:y, U:U, nc:U * x, na:U * y, nn:U * x * qc, ns:U * y * qa, col:info[1] || "#f4f4f4", rem:info[2] || "", lc:C4.uni(cc[0]) + SUQ[qc], la:C4.ionUni(ani, 0), f:C4.uni(s.f)};
+    function bilan(){ var cc = CATS[+ca.value], aa = ANS[+an.value], info = T[cc[0]][aa[0]], cat = ionObj(cc[0], cc[1]), ani = anObj(aa[0]), s = C4.salt(cat, ani), x = s.x, y = s.y, qa = ani.q, qc = cc[1], U = x === 1 && y === 1 ? (qc === 1 ? 4 : 2) : x + y === 3 ? 2 : 1, B = {cc:cc, aa:aa, stt:info[0], x:x, y:y, U:U, nc:U * x, na:U * y, nn:U * x * qc, ns:U * y * qa, col:info[1] || "#f4f4f4", rem:info[2] || "", lc:C4.uni(cc[0]) + SUQ[qc], la:C4.ionUni(ani, 0).replace("OH⁻", "HO⁻"), f:C4.uni(s.f)};
       B.ag2o = cc[0] === "Ag" && aa[0] === "OH"; if (B.ag2o) B.f = "Ag₂O"; if (B.stt === "X") B.f = "Fe(OH)₃"; B.b = B.stt === "S" ? 0 : B.stt === "L" ? 1 : U; B.bc = B.b * x; B.ba = B.b * y; B.tot = B.nc + B.na + B.nn + B.ns; B.teinte = B.stt === "X" ? "brun" : B.rem.split(/[(,]/)[0].replace("carbonate basique", "").trim();
       B.sel1 = cc[1] === 1 ? cc[0] + "NO₃" : cc[0] + "(NO₃)" + "₀₁₂₃"[cc[1]];
-      B.sol = B.b ? B.ag2o ? [[B.lc, KC.Ag, 4], ["O²⁻", KA.OH, 2]] : B.stt === "X" ? [[B.lc, KC.Fe, 2], ["OH⁻", KA.OH, 6]] : [[B.lc, KC[cc[0]], B.bc], [B.la, KA[aa[0]], B.ba]] : [];
+      B.sol = B.b ? B.ag2o ? [[B.lc, KC.Ag, 4], ["O²⁻", KA.OH, 2]] : B.stt === "X" ? [[B.lc, KC.Fe, 2], ["HO⁻", KA.OH, 6]] : [[B.lc, KC[cc[0]], B.bc], [B.la, KA[aa[0]], B.ba]] : [];
       B.dis = [["NO₃⁻", KN, B.nn], ["Na⁺", KS, B.ns]]; if (B.nc > B.bc) B.dis.push([B.lc, KC[cc[0]], B.nc - B.bc]); if (B.na > B.ba) B.dis.push([B.la, KA[aa[0]], B.na - B.ba]);
       B.nsol = B.sol.reduce(function(z, q){ return z + q[2]; }, 0); B.ndis = B.dis.reduce(function(z, q){ return z + q[2]; }, 0);
-      var n = function(v){ return v > 1 ? v + " " : ""; }; B.eq = !B.b ? "" : B.ag2o ? "2 Ag⁺ + 2 OH⁻ → Ag₂O + H₂O" : B.stt === "X" ? "2 Fe³⁺ + 3 CO₃²⁻ + 3 H₂O → 2 Fe(OH)₃ + 3 CO₂" : n(x) + B.lc + " + " + n(y) + B.la + " → " + B.f; return B; }
+      var n = function(v){ return v > 1 ? v + " " : ""; }; B.eq = !B.b ? "" : B.ag2o ? "2 Ag⁺ + 2 HO⁻ → Ag₂O + H₂O" : B.stt === "X" ? "2 Fe³⁺ + 3 CO₃²⁻ + 3 H₂O → 2 Fe(OH)₃ + 3 CO₂" : n(x) + B.lc + " + " + n(y) + B.la + " → " + B.f; return B; }
     /* ---- démo : trois mélanges à la suite ---- */
     function drive(t){ var q = t < 15 ? 0 : t < 22.7 ? 1 : 2, w = [[0, 0], [4, 3], [4, 0]][q]; if (+ca.value !== w[0]) ca.set(w[0]); if (+an.value !== w[1]) an.set(w[1]);
       st.r = q === 0 ? D.clamp(t - 1.5, 0, RF + 1) : q === 1 ? D.clamp((t - 15.7) * 1.7, 0, RF + 1) : D.clamp((t - 23) * 2, 0, RF + 1);
@@ -209,8 +209,8 @@ SFA.sim({
         [6.6, [["Précipité blanc : AgCl", D.GREEN]], ["un solide se forme et tombe au fond"]],
         [8.6, "On compte : 4 Ag⁺ et 4 Cl⁻", ["1 pour 1, donc Ag⁺ + Cl⁻ → AgCl"]],
         [12, "Na⁺ et NO₃⁻ : spectateurs", ["toujours dissous : absents de l'équation"]],
-        [15, "Et Cu²⁺ avec OH⁻ ?", ["nitrate de cuivre et hydroxyde de sodium", "Cu(NO₃)₂ et NaOH"]],
-        [19.4, [["Précipité bleu : Cu(OH)₂", D.BLUE]], ["il faut 2 OH⁻ pour compenser 1 Cu²⁺"]],
+        [15, "Et Cu²⁺ avec HO⁻ ?", ["nitrate de cuivre et hydroxyde de sodium", "Cu(NO₃)₂ et NaOH"]],
+        [19.4, [["Précipité bleu : Cu(OH)₂", D.BLUE]], ["il faut 2 HO⁻ pour compenser 1 Cu²⁺"]],
         [22.7, "Et Cu²⁺ avec Cl⁻ ?", ["nitrate de cuivre et chlorure de sodium", "Cu(NO₃)₂ et NaCl"]],
         [26.3, "Aucun précipité", ["les quatre sortes d'ions restent dissoutes", "tous les ions restent dissous"]]]); }
     /* ---- gestes : on tire un petit bécher vers le milieu ---- */
@@ -284,8 +284,8 @@ SFA.sim({
         if (q.t === "a" && B.stt === "X"){ if (bi > 0){ var ug = D.ease(D.u(bi, 0.2, 0.6)), mo = D.u(r, 4.3 + q.i * 0.35, 6.2 + q.i * 0.35), yy2 = D.lerp(y, yh - 6, mo * mo); al = 1 - ug; if (ug > 0 && mo < 1){ ctx.save(); ctx.globalAlpha = ug * (1 - D.u(mo, 0.85, 1)); [[-1.35, "#d23b30"], [1.35, "#d23b30"], [0, "#46525f"]].forEach(function(z){ V.ball(ctx, x + z[0] * 8, yy2, z[0] ? 7.4 : 8, z[1]); }); ctx.restore(); } } }
         else if (q.b && bi > 0){ var ide = q.t === "a" && B.ag2o ? (q.i % 2 ? -1 : q.i / 2) : q.i; if (ide < 0){ al = 1 - D.ease(D.u(bi, 0.3, 0.9)); } else { var F = reseau(q.t, ide), e1 = D.ease(D.u(bi, 0.03 * q.i, 0.72 + 0.03 * q.i)), gy = F[1] - (yb - ysF) * 0.17; x = D.lerp(x, F[0], e1); y = D.lerp(D.lerp(y, gy, e1), F[1], ch); if (q.t === "a" && B.ag2o && bi > 0.5) q.lab = "O²⁻"; } }
         boule(ctx, x, y, q.ra * sc, q.col, q.lab, al); q.x = x; q.y = y; if (st.sp > 0 && (q.t === "n" || q.t === "s")){ ctx.save(); ctx.strokeStyle = D.rgba(D.ORANGE, 0.95 * st.sp); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, q.ra + 3, 0, 6.2832); ctx.stroke(); ctx.restore(); } });
-      /* Fe(OH)₃ : les OH⁻ viennent de l'eau */
-      if (B.stt === "X" && bi > 0.2) for (i = 0; i < 6; i++){ var F3 = reseau("a", i); boule(ctx, F3[0], F3[1] - (1 - ch) * (yb - ysF) * 0.17, 13, KA.OH, "OH⁻", D.u(bi, 0.45, 0.95)); }
+      /* Fe(OH)₃ : les HO⁻ viennent de l'eau */
+      if (B.stt === "X" && bi > 0.2) for (i = 0; i < 6; i++){ var F3 = reseau("a", i); boule(ctx, F3[0], F3[1] - (1 - ch) * (yb - ysF) * 0.17, 13, KA.OH, "HO⁻", D.u(bi, 0.45, 0.95)); }
       D.raw(ctx, function(){ verre(); ctx.strokeStyle = dk ? "#9fb0c8" : "#5b6e86"; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x0 - 7, yh - 3); ctx.quadraticCurveTo(x0, yh - 1, x0, yh + 7); ctx.moveTo(x1 + 7, yh - 3); ctx.quadraticCurveTo(x1, yh - 1, x1, yh + 7); ctx.stroke(); });
       if (!on && r === 0 && !st.drag){ var ax = lr[0] - sw / 2; D.appel(ctx, ax, ye - sh / 2 - 6, 26, D.ORANGE, st.T); D.arrow(ctx, lr[0] + 8, ye - sh / 2 - 8, lr[0] + (mob ? 26 : 40), ye - sh / 2 - 8, D.OTX, 3, 10); D.arrow(ctx, lr[1] - 8, ye - sh / 2 - 8, lr[1] - (mob ? 26 : 40), ye - sh / 2 - 8, D.OTX, 3, 10); }
       /* ---- on compte ---- */
@@ -300,7 +300,7 @@ SFA.sim({
       var fin = " Chaque boule représente un très grand nombre d'ions ; l'eau n'est pas dessinée.";
       if (!vu) nt("Chaque solution est limpide : ses ions sont dissous et dispersés. Verse, et regarde lesquels s'assemblent." + fin);
       else if (B.stt === "S") nt("Aucune réaction : " + B.lc + ", NO₃⁻, Na⁺ et " + B.la + " restent dissous. Ils sont tous spectateurs." + fin);
-      else nt("Équation de la réaction (sans les ions spectateurs) : " + B.eq + ". Solide : " + B.rem + "." + (B.stt === "L" ? " Ce solide est peu soluble : léger trouble si les solutions sont assez concentrées, rien si elles sont diluées." : B.stt === "X" ? " Le carbonate de fer (III) n'existe pas dans l'eau : on obtient l'hydroxyde. Les OH⁻ viennent de l'eau, les CO₃²⁻ sont partis en CO₂." : B.ag2o ? " Il se forme aussi 2 molécules d'eau." : "") + " Ions spectateurs : NO₃⁻ et Na⁺, toujours dissous." + fin, "ok");
+      else nt("Équation de la réaction (sans les ions spectateurs) : " + B.eq + ". Solide : " + B.rem + "." + (B.stt === "L" ? " Ce solide est peu soluble : léger trouble si les solutions sont assez concentrées, rien si elles sont diluées." : B.stt === "X" ? " Le carbonate de fer (III) n'existe pas dans l'eau : on obtient l'hydroxyde. Les HO⁻ viennent de l'eau, les CO₃²⁻ sont partis en CO₂." : B.ag2o ? " Il se forme aussi 2 molécules d'eau." : "") + " Ions spectateurs : NO₃⁻ et Na⁺, toujours dissous." + fin, "ok");
     }
     start(); k.draw(function(){ st.wake = 6; render(); });
     k.loop(function(){ var dt = tick(); st.T += dt;

@@ -259,13 +259,13 @@ SFA.sim({
 /* <v8 m4-c04-bicarree> */
 (function(){
 var D = SFA.LX8;
-/* refonte vague 8 (31/12/2026) : X = x² est l'aire d'un carré de côté |x| ; un point parcourt la parabole en X, deux points jumeaux parcourent la courbe en W à la même hauteur ; chaque X positif donne deux x, X = 0 en donne un, X négatif aucun */
+/* refonte vague 8 (31/12/2026) : X = x² est l'aire d'un carré de côté |x| ; un point parcourt la parabole en X, deux points jumeaux parcourent la courbe en W à la même hauteur ; chaque X > 0 donne deux x, X = 0 en donne un, X négatif aucun */
 var nz = function(v, d){ return D.nz(v, d == null ? 2 : d); }, sgn = function(v){ return v < 0 ? " − " : " + "; };
 var poly = function(b, c, h, m){ var s = h; if (b) s += sgn(b) + (Math.abs(b) === 1 ? "" : nz(Math.abs(b), 1)) + m; if (c) s += sgn(c) + nz(Math.abs(c), 1); return s; };
 SFA.sim({
   id: "m4-c04-bicarree", ch: "c04", tag: "Pour aller plus loin",
   titre: "Équation bicarrée : x⁴ + bx² + c = 0",
-  resume: "On pose X = x², l'aire d'un carré : x⁴ − 5x² + 4 = 0 devient X² − 5X + 4 = 0, et chaque X positif donne deux solutions.",
+  resume: "On pose X = x², l'aire d'un carré : x⁴ − 5x² + 4 = 0 devient X² − 5X + 4 = 0, et chaque X > 0 donne deux solutions.",
   but: "Glisse le point sur la parabole (à gauche) ou un des deux points bleus (à droite) : le carré d'aire X grandit et les deux courbes restent à la même hauteur. Change b et c, puis compte les solutions : 0, 1, 2, 3 ou 4.",
   aRetenir: "On pose X = x² (donc X ≥ 0) et on résout X² + bX + c = 0. Chaque X > 0 donne deux solutions x = √X et x = −√X, X = 0 donne x = 0, et X < 0 est rejeté.",
   piege: "Ne t'arrête pas aux valeurs de X : il faut revenir à x, et rejeter les X négatifs. Une équation bicarrée peut avoir 0, 1, 2, 3 ou 4 solutions.",
@@ -288,7 +288,7 @@ SFA.sim({
     function cle(t, K, e){ for (var i = 1; i < K.length; i++) if (t < K[i][0]){ var u = D.u(t, K[i - 1][0], K[i][0]); return D.lerp(K[i - 1][1], K[i][1], e ? D.ease(u) : u); } return K[K.length - 1][1]; }
     function drive(t){ st.run = false; st.b = cle(t, [[14.1, -5], [16.2, -4], [19.1, -4], [21, -3]], 1); st.c = -16 - 4 * st.b; st.X = t < 14.1 ? cle(t, [[0.3, 0], [3.6, 1], [6.2, 1], [8.4, 4], [12.4, 4], [13.6, 1]], 1) : t < 24.2 ? st.c / 4 : cle(t, [[24.2, -1], [25.6, 4]], 1); sync(); }
     function titre(t){ return D.titre(t, [[0, "x^{4} − 5x^{2} + 4 = 0 ?", ["degré 4 : on cherche tous les x qui conviennent"]], [1.6, [["On pose ", D.INK], ["X = x^{2}", CX]], ["X est l'aire d'un carré de côté |x|, et x^{4} = X^{2}", "X : aire d'un carré de côté |x|"]], [3.7, [["X = 1 : x = 1 ou x = −1", D.GREEN]], ["les deux courbes passent par 0 en même temps"]],
-      [6.2, "Le carré grandit encore", ["les deux points bleus s'écartent de 0"]], [8.4, [["X = 4 : x = 2 ou x = −2", D.GREEN]], ["une autre valeur de X, deux autres solutions"]], [10.6, [["4 solutions : −2, −1, 1 et 2", D.GREEN]], ["chaque X positif donne deux x opposés"]],
+      [6.2, "Le carré grandit encore", ["les deux points bleus s'écartent de 0"]], [8.4, [["X = 4 : x = 2 ou x = −2", D.GREEN]], ["une autre valeur de X, deux autres solutions"]], [10.6, [["4 solutions : −2, −1, 1 et 2", D.GREEN]], ["chaque X > 0 donne deux x opposés"]],
       [13.9, "Et si on change b et c ?", ["la petite valeur de X descend vers 0"]], [16.2, [["X = 0 : un seul x, x = 0", CX]], ["x^{4} − 4x^{2} = 0 a 3 solutions : −2, 0 et 2"]],
       [19.1, "Et si X devient négatif ?", ["la petite valeur de X passe sous 0"]], [21, [["X = −1 est rejeté", D.RED]], ["un carré n'a jamais une aire négative"]], [24.2, [["2 solutions : −2 et 2", D.GREEN]], ["pour x^{4} − 3x^{2} − 4 = 0, seul X = 4 donne des x", "seul X = 4 donne des x"]]]); }
     /* ---- gestes : à gauche on glisse X, à droite on glisse x ---- */
@@ -302,7 +302,7 @@ SFA.sim({
       var n = xs.length, ap = xs.some(function(v){ return D.sg(v, 2) === " ≈ "; }), ls = xs.map(function(v){ return nz(v); }), lst = n > 1 ? ls.slice(0, -1).join(", ").replace(/, /g, ap ? " ; " : ", ") + " et " + ls[n - 1] : ls[0], rej = R.filter(function(r){ return r < 0; });
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
       else D.head(ctx, W, n ? [[n + " solution" + (n > 1 ? "s" : "") + " : " + (ap && n > 2 ? "≈ ± " + nz(xs[n - 1]) + (n === 4 ? " et ± " + nz(xs[2]) : " et 0") : (ap && n === 2 ? "≈ ± " + nz(xs[1]) : lst)), D.GREEN]] : [["Aucune solution", D.RED]],
-        !R.length ? ["Δ < 0 : aucune valeur de X, la parabole ne touche pas l'axe", "Δ < 0 : aucune valeur de X"] : rej.length === R.length ? ["les valeurs de X sont négatives : toutes rejetées", "toutes les valeurs de X sont négatives"] : rej.length ? [(D.sg(rej[0], 2) === " ≈ " ? "X ≈ " : "X = ") + nz(rej[0]) + " est rejeté : un carré n'est jamais négatif", "X négatif rejeté : x^{2} n'est jamais négatif"] : [ap ? "valeurs arrondies à 0,01 près, deux x par valeur de X" : R[0] === 0 && R.length === 1 ? "X = 0 ne donne qu'un seul x" : R[0] === 0 ? "X = 0 donne un seul x, l'autre valeur de X en donne deux" : "chaque X positif donne deux x opposés", ap ? "valeurs arrondies à 0,01 près" : "deux x par X positif, un seul pour X = 0"]);
+        !R.length ? ["Δ < 0 : aucune valeur de X, la parabole ne touche pas l'axe", "Δ < 0 : aucune valeur de X"] : rej.length === R.length ? ["les valeurs de X sont négatives : toutes rejetées", "toutes les valeurs de X sont négatives"] : rej.length ? [(D.sg(rej[0], 2) === " ≈ " ? "X ≈ " : "X = ") + nz(rej[0]) + " est rejeté : un carré n'est jamais négatif", "X négatif rejeté : x^{2} n'est jamais négatif"] : [ap ? "valeurs arrondies à 0,01 près, deux x par valeur de X" : R[0] === 0 && R.length === 1 ? "X = 0 ne donne qu'un seul x" : R[0] === 0 ? "X = 0 donne un seul x, l'autre valeur de X en donne deux" : "chaque X > 0 donne deux x opposés", ap ? "valeurs arrondies à 0,01 près" : "deux x par X positif, un seul pour X = 0"]);
       /* ---- les deux graphiques, même échelle verticale ---- */
       var y0 = 90, hs = 334, T = y0 + 48, Bt = y0 + hs - 32, m = Math.round(W * 0.455), pyy = D.nice((F.y1 - F.y0) / 6), a, w, xt = [], yt = [], xt2 = []; D.card(ctx, 10, y0, W - 20, hs);
       function gr(lo, hi, pas){ var o = []; for (var v = Math.ceil(lo / pas - 1e-9) * pas; v <= hi + 1e-9; v += pas) o.push(Math.round(v * 100) / 100 || 0); return o; }

@@ -259,7 +259,7 @@ SFA.sim({
   resume: "Deux classes de 15 élèves, 10 de moyenne et 10 de médiane chacune : pourtant la boîte de B est deux fois plus longue que celle de A.",
   but: "Glisse un élève sur l'axe des notes : la boîte se redessine. Puis décale toute la classe B, ou étale-la, et regarde ce qui change : la position de la boîte ou sa longueur ?",
   aRetenir: "Une boîte à moustaches résume une série par cinq valeurs : minimum, Q1, médiane, Q3, maximum. La longueur de la boîte est l'écart interquartile Q3 − Q1 : elle mesure la dispersion. Décaler toutes les notes déplace la boîte sans changer sa longueur.",
-  piege: "Deux séries de même moyenne peuvent être très différentes. Et une longue boîte ne veut pas dire plus d'élèves : elle contient toujours environ la moitié des notes, plus espacées.",
+  piege: "Deux séries de même moyenne peuvent être très différentes. Et une longue boîte ne veut pas dire plus d'élèves : elle contient toujours au moins la moitié des notes, seulement plus espacées.",
   build: function(k, S){
     var VH = 612, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {p: []}, TF = 28;
     var st = {val: [serie(10, 1), serie(10, 2)], cur: null, m: 0, f: 2, op: 1, elim: 0, eq: 0, med: 1, qu: 1, bo: 1, mo: 1, ec: 1, sel: null, calme: 1, T: 0, wake: 5, drag: null};
@@ -277,7 +277,7 @@ SFA.sim({
     function drive(t){ var F = film(t), n = K.indexOf(F), A = n ? K[n - 1] : F, u = D.ease(D.u(t, F.t, F.t + DT)); st.val = F.val; st.cur = [ranger(F.val[0]), mel(ranger(A.val[1]), ranger(F.val[1]), n ? u : 1)]; st.m = F.m; st.f = F.f; s1.set(D.lerp(A.m, F.m, u)); s2.set(D.lerp(A.f, F.f, u)); st.calme = n ? (u >= 1 ? 1 : 0) : 1;
       st.op = D.u(t, 0.05, 1.7); st.elim = t < 6.2 ? D.clamp((t - 2.1) / 0.24, 0, 7) : 0; st.med = D.ease(D.u(t, 3.8, 4.2)); st.eq = t >= 6.2 && t < 8.3 ? D.clamp((t - 6.5) / 0.34, 0, 3) : 0; st.qu = D.ease(D.u(t, 7.5, 7.9)); st.bo = D.ease(D.u(t, 8.4, 9.2)); st.mo = D.ease(D.u(t, 9.2, 10)); st.ec = D.ease(D.u(t, 10.4, 10.9)); st.sel = n === 3 ? [1, 0] : null; }
     function titre(t){ return D.titre(t, [[0, "Même moyenne, mêmes classes ?", ["A et B ont toutes les deux 10 sur 20 de moyenne", "A et B : 10 sur 20 de moyenne"]], [1.9, "On cherche l'élève du milieu", ["on écarte une note à chaque bout, sept fois de suite", "une note écartée à chaque bout"]], [4.1, [["Médiane : 10 dans les deux classes", D.GREEN]], ["c'est la 8e note sur 15, une fois les notes rangées", "la 8e note sur 15, notes rangées"]],
-        [6.2, "Puis le milieu de chaque moitié", ["même méthode, à gauche et à droite de la médiane", "à gauche et à droite de la médiane"]], [7.7, [["Q1 et Q3 : 4e et 12e notes", D.OTX]], ["8 et 12 pour A, 6 et 14 pour B"]], [9.2, "Moustaches : jusqu'aux extrêmes", ["de la plus petite à la plus grande note"]],
+        [6.2, "Puis le quart et les trois quarts", ["au moins 25 % des notes, puis au moins 75 %", "au moins 25 %, puis au moins 75 %"]], [7.7, [["Q1 et Q3 : 4e et 12e notes", D.OTX]], ["8 et 12 pour A, 6 et 14 pour B"]], [9.2, "Moustaches : jusqu'aux extrêmes", ["de la plus petite à la plus grande note"]],
         [10.7, [["Non : B est deux fois plus étalée", D.VI]], ["longueur de la boîte : 8 points pour B, 4 pour A", "boîte : 8 points pour B, 4 pour A"]], [14.1, "On resserre la classe B", ["chacun se rapproche de 10, la boîte rétrécit"]], [15.8, [["Mêmes boîtes, même dispersion", D.GREEN]], ["Q3 − Q1 = 4 points pour A et pour B"]],
         [17.7, "Chaque élève de B gagne 4 points", ["toute la classe se décale, la boîte aussi"]], [19.4, [["Médiane 14, même longueur de boîte", D.GREEN]], ["décaler les notes ne change pas la dispersion"]], [22.1, "Un seul élève de B tombe à 2", ["que devient la boîte ?"]], [23.8, [["La moustache s'étire, pas la boîte", D.RED]], ["la médiane reste à 14, la moyenne descend à ≈ 13,5", "médiane 14, moyenne ≈ 13,5"]]]); }
     /* ---- gestes : glisser un élève sur l'axe ---- */
@@ -450,7 +450,7 @@ var A25 = 102, A26 = 108, YM = 112, XE = 0.95, XH = 0.45, YE = 0.9, YH = 0.4, VX
 SFA.sim({
   id: "m4-c10-trompeur", ch: "c10", tag: "Esprit critique",
   titre: "Graphiques trompeurs : axe tronqué et paradoxe de Simpson",
-  resume: "102 puis 108 abonnés : sur l'affiche, la seconde barre est 4 fois plus haute. En vrai, la hausse est de 5,9 %. Et une méthode meilleure partout peut perdre au total.",
+  resume: "102 puis 108 abonnés : sur l'affiche, la seconde barre est 4 fois plus haute. En vrai, la hausse est d'environ 5,9 %. Et une méthode meilleure partout peut perdre au total.",
   but: "Mode « axe tronqué » : tire le bas du cadre orange jusqu'à 0 et regarde l'affiche changer, sans que les données bougent. Mode « Simpson » : glisse la limite entre exercices faciles et difficiles de la méthode X et cherche quand le classement s'inverse.",
   aRetenir: "Un axe vertical qui ne commence pas à 0 exagère les écarts entre les barres. Paradoxe de Simpson : une méthode peut être meilleure dans chaque sous-groupe et pourtant moins bonne au total, quand les groupes n'ont pas la même composition.",
   piege: "Avant de comparer deux barres, lis où commence l'axe. Avant de comparer deux pourcentages globaux, regarde la composition des groupes : le total est une moyenne pondérée.",
@@ -480,7 +480,7 @@ SFA.sim({
     var C25 = "#5b7ea8", C26 = "#d2503c";
     /* ---- mode 1 : l'affiche et les barres entières ---- */
     function axe(ctx, W, mob, dk, on, t){ var y0 = st.y0, r = (A26 - y0) / (A25 - y0), i, rs2 = D.sg(r, 2) === " ≈ " ? "≈ " : "", ya = 90, hb = 424, T = G.T = ya + 44, B = G.B = ya + hb - 40;
-      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); } else D.head(ctx, W, y0 ? [["Axe à " + y0 + " : barre " + rs2 + D.nz(r, 2) + " fois plus haute", r > 1.15 ? D.RED : D.OTX]] : [["Axe à 0 : l'image dit vrai", D.GREEN]], y0 ? ["en vrai, la hausse est de 5,9 % environ : 102 → 108", "en vrai : ≈ + 5,9 %"] : ["102 → 108 abonnés : ≈ + 5,9 %, une barre à peine plus haute", "102 → 108 abonnés : ≈ + 5,9 %"]);
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); } else D.head(ctx, W, y0 ? [["Axe à " + y0 + " : barre " + rs2 + D.nz(r, 2) + " fois plus haute", r > 1.15 ? D.RED : D.OTX]] : [["Axe à 0 : l'image dit vrai", D.GREEN]], y0 ? ["en vrai, la hausse est d'environ 5,9 % environ : 102 → 108", "en vrai : ≈ + 5,9 %"] : ["102 → 108 abonnés : ≈ + 5,9 %, une barre à peine plus haute", "102 → 108 abonnés : ≈ + 5,9 %"]);
       D.card(ctx, 10, ya, W - 20, hb);
       /* à gauche : les barres entières, de 0 à 112, et le cadre de l'affiche */
       var x0 = mob ? 50 : 56, bw = mob ? 22 : 34, x1 = x0 + 8, x2 = x1 + bw + 8, xw = G.xw = x2 + bw + 8, Y = function(v){ return B - v / YM * (B - T); }; G.iy = function(p){ return (B - p) / (B - T) * YM; };

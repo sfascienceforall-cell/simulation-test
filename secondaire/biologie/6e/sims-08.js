@@ -456,7 +456,7 @@ SFA.sim({
 
 /* ---------- hominisation ---------- */
 var HOM = [
-  ["Sahelanthropus", 7.0, 360, 7, 6, 0], ["Ardipithecus ramidus", 4.4, 325, 5.8, 4.4, 0], ["A. afarensis", 3.2, 450, 3.9, 2.9, 0], ["A. africanus", 2.5, 460, 3.3, 2.1, 0],
+  ["Sahelanthropus", 7.0, 360, 7, 6, 0], ["Ardipithecus ramidus", 4.4, 325, 4.5, 4.3, 0], ["A. afarensis", 3.2, 450, 3.9, 2.9, 0], ["A. africanus", 2.5, 460, 3.3, 2.1, 0],
   ["P. boisei", 2.0, 520, 2.3, 1.2, 1], ["H. habilis", 1.9, 610, 2.4, 1.4, 2], ["H. erectus", 1.2, 950, 1.9, 0.1, 2], ["H. naledi", 0.3, 560, 0.335, 0.236, 2],
   ["H. heidelbergensis", 0.4, 1200, 0.7, 0.3, 2], ["H. neanderthalensis", 0.08, 1500, 0.4, 0.04, 2], ["H. floresiensis", 0.06, 420, 0.1, 0.05, 2], ["H. sapiens", 0.01, 1350, 0.3, 0, 2]
 ];
@@ -465,7 +465,7 @@ var HOM = [
 var D = SFA.LX8;
 /* refonte vague 8 (31/12/2026) : on fait glisser le temps, les crânes des espèces présentes apparaissent à la même échelle, la frise se remplit en buisson */
 /* lignes de la frise ; les nombres viennent du tableau HOM du fichier ; c = nom court, k = très court, x = une phrase */
-var E = [[0, "Sahelanthropus tchadensis", "Sahelanthropus", "Sahelanthropus", "Un des plus anciens hominines connus, découvert au Tchad."], [1, "Ardipithecus ramidus", "Ardipithecus", "Ardipithecus", "Hominine d'Éthiopie, encore à l'aise dans les arbres."], [2, "Australopithecus afarensis", "A. afarensis", "afarensis", "L'espèce de Lucy : bipède, avec un petit cerveau."], [3, "Australopithecus africanus", "A. africanus", "africanus", "Australopithèque d'Afrique du Sud."],
+var E = [[0, "Sahelanthropus tchadensis", "Sahelanthropus", "Sahelanthropus", "Un des plus anciens fossiles rattachés à la lignée humaine, découvert au Tchad."], [1, "Ardipithecus ramidus", "Ardipithecus", "Ardipithecus", "Fossile d'Éthiopie, encore à l'aise dans les arbres."], [2, "Australopithecus afarensis", "A. afarensis", "afarensis", "L'espèce de Lucy : bipède, avec un petit cerveau."], [3, "Australopithecus africanus", "A. africanus", "africanus", "Australopithèque d'Afrique du Sud."],
   [4, "Paranthropus boisei", "P. boisei", "boisei", "Mâchoires et molaires énormes, crête osseuse au sommet du crâne."], [5, "Homo habilis", "H. habilis", "habilis", "Un des premiers représentants du genre Homo."], [6, "Homo erectus", "H. erectus", "erectus", "Front fuyant, gros bourrelet au-dessus des yeux ; présent en Afrique et en Asie."], [8, "Homo heidelbergensis", "H. heidelbergensis", "heidelbergensis", "Présent en Afrique et en Europe."],
   [9, "Homo neanderthalensis", "Néandertal", "Néandertal", "Crâne long et bas, cerveau en moyenne aussi grand que le nôtre."], [11, "Homo sapiens", "H. sapiens", "sapiens", "Notre espèce : front droit, face courte, menton."], [7, "Homo naledi", "H. naledi", "naledi", "Récente, avec un petit cerveau (Afrique du Sud)."], [10, "Homo floresiensis", "H. floresiensis", "floresiensis", "Très récente, petit cerveau (île de Florès, Indonésie)."]].map(function(z){ var h = HOM[z[0]]; return {n: z[1], c: z[2], k: z[3], x: z[4], t: h[1], v: h[2], d: h[3], f: h[4], g: h[5]}; });
 /* embranchements [âge en Ma, ligne, vers] : nombre positif = espèce, négatif = embranchement suivant */
@@ -526,7 +526,7 @@ SFA.sim({
     /* ---- démo : la date se déduit du temps t ---- */
     function drive(t){ var P = [[0, 7], [3.9, 7], [5.2, 3.5], [7.4, 3.5], [8.8, 1.8], [12.2, 1.8], [13.6, 0.3], [17, 0.3], [17.8, 0.06], [21, 0.06], [21.7, 0], [99, 0]], i = 0; while (t >= P[i + 1][0]) i++;
       pose(D.lerp(P[i][1], P[i + 1][1], D.ease(D.u(t, P[i][0], P[i + 1][0])))); var v = t >= 24.2 ? "v" : "f"; if (v !== st.vue){ st.vue = v; sg.set(v); } }
-    function titre(t){ return D.titre(t, [[0, "Une file qui mène à nous ?", ["12 espèces d'hominines, en 7 millions d'années", "12 espèces, 7 millions d'années"]],
+    function titre(t){ return D.titre(t, [[0, "Une file qui mène à nous ?", ["12 espèces de la lignée humaine, en 7 millions d'années", "12 espèces, 7 millions d'années"]],
       [1.6, [["Il y a 7 Ma : ≈ 360 cm³", D.OTX]], ["volume crânien presque 4 fois plus petit que le nôtre", "presque 4 fois moins que nous"]],
       [5.2, [["Il y a 3,5 Ma : ≈ 450 cm³", D.OTX]], ["A. afarensis marchait debout, avec un petit cerveau", "marche debout, avec un petit cerveau"]],
       [8.8, [["Il y a 1,8 Ma : 3 espèces à la fois", D.GREEN]], ["un buisson d'espèces, pas une file"]],

@@ -490,7 +490,7 @@ SFA.sim({
 (function(){
 var D = SFA.LX8;
 /* refonte vague 8 (31/12/2026) : une voiture voit un obstacle ; la distance de réaction (orange) puis de freinage (bleu) se déroule sous la route et monte en même temps dans le graphe d(v) ; l'inéquation d(v) ≤ D donne la vitesse à ne pas dépasser */
-var ROUTE = {7: "route sèche", 4: "route mouillée", 2: "verglas"};
+var ROUTE = {7: "route sèche", 4: "route mouillée", 2: "route enneigée"};
 var dReac = function(v, t){ return v * t / 3.6; }, dFr = function(v, a){ return v * v / (25.92 * a); }, dArr = function(v, t, a){ return dReac(v, t) + dFr(v, a); };
 var vMax = function(D0, t, a){ var q = 1 / (25.92 * a), l = t / 3.6; return (-l + Math.sqrt(l * l + 4 * q * D0)) / (2 * q); };
 /* mouvement : tau = temps depuis l'instant où l'obstacle est vu ; renvoie x (pare-chocs avant), vitesse en m/s, phase et choc éventuel */
@@ -499,7 +499,7 @@ function mouv(v, t, a, D0, tau){ var u = v / 3.6, r = u * t, d = r + u * u / (2 
 SFA.sim({
   id: "m4-c05-distance-arret", ch: "c05", tag: "Sécurité routière",
   titre: "Distance d'arrêt et vitesse maximale",
-  resume: "Un obstacle à 40 m, 1 s de réaction : sur route sèche, il faut rouler à 63,6 km/h au plus ; sur route mouillée, à 51,6 km/h.",
+  resume: "Un obstacle à 40 m, 1 s de réaction : sur route sèche, il faut rouler à environ 63,6 km/h au plus ; sur route mouillée, à environ 51,6 km/h.",
   but: "Fais glisser la barrière (ou le curseur D) et le point du graphe (la vitesse). Cherche la plus grande vitesse qui évite le choc, puis change l'état de la route : de combien faut-il ralentir ?",
   aRetenir: "Distance d'arrêt = distance de réaction + distance de freinage : d(v) = v·t/3,6 + v²/(25,92·a), avec v en km/h, t le temps de réaction en s et a la décélération en m/s². S'arrêter avant l'obstacle, c'est résoudre l'inéquation du second degré d(v) ≤ D : les solutions sont les vitesses de 0 à la vitesse maximale.",
   piege: "Quand la vitesse double, la distance de réaction double, mais la distance de freinage est multipliée par 4 (terme en v²). Modèle simplifié : freinage constant, route plane, même temps de réaction pour tous.",
@@ -509,7 +509,7 @@ SFA.sim({
     var sv = k.slider("Ta vitesse v", 10, 130, 1, 50, "km/h", function(v){ st.v = v; stop(); });
     var sd = k.slider("Distance de l'obstacle D", 10, 100, 1, 40, "m", function(v){ stop(); st.D = v; });
     var sr = k.slider("Temps de réaction t", 0.5, 2, 0.1, 1, "s", function(v){ stop(); st.tr = v; });
-    var sg = k.seg("État de la route", [[7, "sèche"], [4, "mouillée"], [2, "verglas"]], 7, function(v){ stop(); st.a = +v; });
+    var sg = k.seg("État de la route", [[7, "sèche"], [4, "mouillée"], [2, "enneigée"]], 7, function(v){ stop(); st.a = +v; });
     k.button("Relancer la voiture", function(){ stop(); st.tau = -0.9; st.hold = 0; }, true);
     var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Distance d'arrêt d(v)", "Vitesse à ne pas dépasser", "Distance de réaction", "Distance de freinage"]), nt = D.note(k);
     function stop(){ if (demo.on){ st.v = Math.round(st.v); st.tr = 1; st.sol = 1; st.cv = 200; st.pts = []; } demo.stop(); sv.set(st.v); sd.set(st.D); sg.set(st.a); st.tau = 99; st.hold = 0; }
@@ -521,8 +521,8 @@ SFA.sim({
     function titre(t){ return D.titre(t, [[0, "Obstacle à 40 m : quelle vitesse ?", ["on veut s'arrêter avant de le toucher"]], [1.7, [["1 s de réaction : 13,9 m", D.OTX]], ["à 50 km/h, la voiture avance avant que tu freines", "la voiture avance avant que tu freines"]],
         [2.95, [["Puis le freinage : 13,8 m", D.BLUE]], ["la vitesse tombe de 50 km/h à 0"]], [4.7, [["À 50 km/h : 27,7 m, ça passe", D.GREEN]], ["la voiture s'arrête 12,3 m avant l'obstacle"]],
         [6.4, "Et à 90 km/h ?", ["même obstacle, même conducteur, route sèche"]], [8.7, [["À 90 km/h : choc à 73 km/h", D.RED]], ["il faudrait 69,6 m pour s'arrêter"]], [10, "Quelle vitesse, au plus ?", ["on trace d(v), puis on résout d(v) ≤ 40"]],
-        [11.4, [["Au plus 63,6 km/h", D.GREEN]], ["d(v) ≤ 40 a pour solutions les v de 0 à 63,6", "d(v) ≤ 40 : v va de 0 à 63,6"]], [16, "Et sur route mouillée ?", ["le freinage est moins efficace : la courbe monte", "on freine moins bien : la courbe monte"]],
-        [21.5, "À 50 km/h : 38 m, de justesse", ["24,1 m de freinage au lieu de 13,8 m"]], [23, [["Sous la pluie : 51,6 km/h", D.GREEN]], ["12 km/h de moins que sur route sèche"]]]); }
+        [11.4, [["Au plus ≈ 63,6 km/h", D.GREEN]], ["d(v) ≤ 40 : v va de 0 à environ 63,6 km/h", "d(v) ≤ 40 : v de 0 à ≈ 63,6"]], [16, "Et sur route mouillée ?", ["le freinage est moins efficace : la courbe monte", "on freine moins bien : la courbe monte"]],
+        [21.5, "À 50 km/h : 38 m, de justesse", ["24,1 m de freinage au lieu de 13,8 m"]], [23, [["Sous la pluie : ≈ 51,6 km/h", D.GREEN]], ["12 km/h de moins que sur route sèche"]]]); }
     /* ---- gestes : la barrière règle D, le graphe règle v ---- */
     c.pointer(function(type, q){ var p = V.pt(q), a = G.a, zo = G.px && p.y > 90 && p.y < 300 && p.x > G.x0 + 10, zg = a && p.x > a.L - 12 && p.x < a.R + 12 && p.y > a.T - 14 && p.y < a.B + 26;
       if (type === "move"){ c.cv.style.cursor = zo || zg ? "ew-resize" : "default"; return; } if (type === "down" && (zo || zg)){ stop(); st.drag = zo ? "D" : "v"; st.Rd = st.R; }

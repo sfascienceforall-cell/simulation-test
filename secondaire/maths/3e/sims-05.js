@@ -346,7 +346,7 @@ SFA.sim({
   titre: "Multiplier par un négatif retourne l'ordre",
   resume: "Une règle épinglée en 0 : multiplier par un négatif lui fait faire demi-tour, et l'ordre des deux nombres se retourne.",
   but: "Deux nombres sont piqués sur une règle qui tourne autour de 0. Attrape le bout de la règle : étire-la, fais-lui faire demi-tour, ou fais-la glisser si tu ajoutes k. Glisse aussi les deux nombres sur la droite du haut. Quand les flèches se croisent, l'ordre est retourné.",
-  aRetenir: "Ajouter ou soustraire un même nombre, ou multiplier par un nombre positif, conserve le sens de l'inégalité. Multiplier (ou diviser) par un nombre négatif inverse le sens.",
+  aRetenir: "Ajouter ou soustraire un même nombre, ou multiplier par un nombre strictement positif, conserve le sens de l'inégalité. Multiplier (ou diviser) par un nombre strictement négatif inverse le sens.",
   piege: "−2x > 6 donne x < −3 (et non x > −3) : on divise par −2, donc on inverse le sens.",
   build: function(k, S){
     var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {};

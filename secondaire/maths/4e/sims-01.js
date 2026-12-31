@@ -218,7 +218,7 @@ SFA.sim({
   titre: "Transformer une fonction : a·f(x − h) + k",
   resume: "Pars de la fonction carré et règle a, h et k jusqu'à suivre un jet d'eau : g(x) = −0,5(x − 3)² + 4,5.",
   but: "Attrape la courbe bleue ou son sommet pour changer h et k, et le point violet pour changer a. La courbe grise est f, la courbe bleue est g. Essaie ensuite avec une autre fonction de base.",
-  aRetenir: "g(x) = a·f(x − h) + k : h décale vers la droite (si h > 0), k vers le haut (si k > 0), a étire verticalement et, si a < 0, retourne la courbe par rapport à l'axe des abscisses.",
+  aRetenir: "g(x) = a·f(x − h) + k : h décale vers la droite (si h > 0), k vers le haut (si k > 0), a étire verticalement (ou aplatit, si a est entre −1 et 1) et, si a < 0, retourne la courbe par rapport à l'axe des abscisses.",
   piege: "Dans f(x − 3), la courbe se décale de 3 vers la DROITE : la parenthèse s'annule pour x = 3. Avec (x + 3), elle part vers la gauche.",
   build: function(k, S){
     var VH = 612, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 28;

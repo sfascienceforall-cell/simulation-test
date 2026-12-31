@@ -244,7 +244,7 @@ SFA.sim({
   resume: "Un gaz sous un piston : on chauffe, on comprime, les molécules réagissent et l'équilibre se déplace. Trois équilibres à comparer.",
   but: "Choisis un équilibre. Fais glisser le curseur rouge du thermomètre, puis le piston, et regarde les molécules et le rendement. Compare : lequel réagit à la pression ? Dans quel sens agit la température ? Ajoute un catalyseur : que change-t-il ?",
   aRetenir: "Si on élève T, l'équilibre se déplace dans le sens ENDOTHERMIQUE (et K change). Si on élève P, il se déplace dans le sens qui diminue le nombre de moles de gaz (K ne change pas). H₂ + I₂ ⇌ 2 HI : même nombre de moles de gaz de chaque côté, la pression n'a aucun effet.",
-  piege: "Un catalyseur ne change pas le rendement d'équilibre : il fait seulement arriver plus vite. Et la pression ne modifie jamais K : seul T le fait. Modèle simplifié : gaz parfaits, ΔH constant, mélange de départ stœchiométrique ; K_p(T) par la loi de van't Hoff avec R = 8,31 J/(mol·K).",
+  piege: "Un catalyseur ne change pas le rendement d'équilibre : il fait seulement arriver plus vite. Et la pression ne modifie jamais K : seul T le fait. Modèle simplifié : gaz parfaits (en vrai, N₂O₄ devient liquide sous 21 °C à 1 bar), ΔH constant, mélange de départ stœchiométrique ; K<sub>p</sub>(T) par la loi de van't Hoff avec R = 8,31 J/(mol·K).",
   build: function(k, S){
     var RX = C5.RX, c = k.canvas(612, {studio: true}), V = D.view(c, 612), tick = D.clock(), U = {}, TF = 28;
     var st = {id: "no2", Tc: 0, P: 1, tl: 0, th: 0, pl: 1, ph: 1, T: 0, drag: null, act: "", y0: null}, g = Cuve(7351);
@@ -252,21 +252,21 @@ SFA.sim({
     var sT = k.slider("Température", 0, 100, 5, 0, "°C", function(v){ stop(); poseT(v); }), sP = k.slider("Pression totale", 0.2, 5, 0.1, 1, "bar", function(v){ stop(); poseP(v); });
     var cat = k.toggle("Catalyseur", false, function(){ stop(); });
     var demo = D.demo(k, start);
-    var ro = k.readouts(["ΔH de la réaction directe", "K_p à cette température", "Rendement à l'équilibre", "Produit dans le mélange", "Si T monte…", "Si P monte…"]), nt = D.note(k);
+    var ro = k.readouts(["ΔH de la réaction directe", "K<sub>p</sub> à cette température", "Rendement à l'équilibre", "Produit dans le mélange", "Si T monte…", "Si P monte…"]), nt = D.note(k);
     function rend(r, T, P){ return C5.eqGas(r.nu, r.n0, C5.Kp(r, T), P); }
     function bornes(){ var r = RX[st.id]; sT.el.min = r.Tmin; sT.el.max = r.Tmax; sP.el.min = r.Pmin; sP.el.max = r.Pmax; sP.el.step = r.Pstep; }
     function choisir(id, T, P){ st.id = id; if (rx.value !== id) rx.set(id); bornes(); st.Tc = st.tl = st.th = T; st.P = st.pl = st.ph = P; sT.set(T); sP.set(P); st.act = ""; g.init(RX[id], INF[id], rend(RX[id], T, P)); }
     function poseT(v){ var r = RX[st.id]; v = D.clamp(Math.round(v / 5) * 5, r.Tmin, r.Tmax); if (v !== st.Tc) st.act = v > st.Tc ? "T+" : "T-"; st.Tc = v; st.tl = Math.min(st.tl, v); st.th = Math.max(st.th, v); sT.set(v); }
     function poseP(v){ var r = RX[st.id], p = r.Pstep; v = D.clamp(Math.round(v / p) * p, r.Pmin, r.Pmax); if (Math.abs(v - st.P) > 1e-9) st.act = v > st.P ? "P+" : "P-"; st.P = v; st.pl = Math.min(st.pl, v); st.ph = Math.max(st.ph, v); sP.set(v); }
     function stop(){ if (demo.on){ var r = RX[st.id]; st.Tc = Math.round(st.Tc / 5) * 5; st.P = D.clamp(Math.round(st.P / r.Pstep) * r.Pstep, r.Pmin, r.Pmax); st.tl = Math.min(st.tl, st.Tc); st.th = Math.max(st.th, st.Tc); st.pl = Math.min(st.pl, st.P); st.ph = Math.max(st.ph, st.P); sT.set(st.Tc); sP.set(st.P); } demo.stop(); }
-    function start(){ st.drag = null; cat.set(false); choisir("no2", 0, 1); }
+    function start(){ st.drag = null; cat.set(false); choisir("no2", 25, 1); }
     /* ---- démo : le réglage se déduit du temps t ---- */
     function drive(t){ var id = t < 8 ? "no2" : t < 20.4 ? "nh3" : "hi", e = D.ease; if (st.id !== id) choisir(id, 450, 1);
-      if (id === "no2"){ st.Tc = 100 * e(D.u(t, 1.4, 5)); st.tl = 0; st.th = st.Tc; } else if (id === "nh3"){ st.P = 1 + 299 * e(D.u(t, 9.2, 11.4)); st.pl = 1; st.ph = st.P; st.Tc = 450 + 200 * e(D.u(t, 15.4, 17.4)); st.th = st.Tc; } else { st.P = 1 + 19 * e(D.u(t, 21.6, 23.4)); st.pl = 1; st.ph = st.P; }
+      if (id === "no2"){ st.Tc = 25 + 75 * e(D.u(t, 1.4, 5)); st.tl = 25; st.th = st.Tc; } else if (id === "nh3"){ st.P = 1 + 299 * e(D.u(t, 9.2, 11.4)); st.pl = 1; st.ph = st.P; st.Tc = 450 + 200 * e(D.u(t, 15.4, 17.4)); st.th = st.Tc; } else { st.P = 1 + 19 * e(D.u(t, 21.6, 23.4)); st.pl = 1; st.ph = st.P; }
       sT.set(Math.round(st.Tc / 5) * 5); sP.set(id === "no2" ? st.P : Math.round(st.P)); }
     function titre(t){ return D.titre(t, [[0, "Chauffer, comprimer : quel effet ?", ["N_{2}O_{4}, incolore ⇌ 2 NO_{2}, brun ; piston à 1 bar", "N_{2}O_{4}, incolore ⇌ 2 NO_{2}, brun"]],
         [1.6, "On chauffe : le gaz brunit", ["N_{2}O_{4} se coupe en deux : il se forme du NO_{2}, brun", "N_{2}O_{4} se coupe en deux NO_{2}, bruns"]],
-        [5.2, [["Rendement : 7 % → 89 %", D.RED]], ["chauffer favorise le sens endothermique"]],
+        [5.2, [["Rendement : 19 % → 89 %", D.RED]], ["chauffer favorise le sens endothermique"]],
         [8, "Et la pression ? L'ammoniac", ["N_{2} + 3 H_{2} ⇌ 2 NH_{3} : 4 molécules en donnent 2", "4 molécules en donnent 2"]],
         [9.6, "On comprime à 450 °C", ["il se forme de l'ammoniac NH_{3}"]],
         [11.5, [["Rendement : 0,4 % → 47 %", D.BLUE]], ["comprimer favorise le côté qui a le moins de molécules de gaz", "vers le côté qui a le moins de molécules"]],
@@ -334,8 +334,8 @@ SFA.sim({
       ro.set(0, (r.dH > 0 ? "+" : "−") + D.nz(Math.abs(r.dH) / 1000, 1) + " kJ/mol"); ro.set(1, S.sci(kp, 3)); ro.set(2, D.fx(100 * x, 1) + " %"); ro.set(3, D.fx(100 * nn[r.idx] / nt0, 1) + " % de " + f.prod); ro.set(4, dT ? sT1 : "?"); ro.set(5, dP ? sP1 : "?");
       if (on) nt(t < 8 ? "Rendement : part de N₂O₄ dissociée à l'équilibre. Halo clair : une réaction, dans un sens ou dans l'autre. La course du piston n'est pas à l'échelle." : t < 20.4 ? "Rendement : part de N₂ transformée à l'équilibre, en partant de 1 N₂ pour 3 H₂. Compte les molécules de gaz, à droite du cylindre." : "Autant de molécules de gaz de chaque côté : comprimer rapproche les molécules, mais ne favorise aucun sens.");
       else if (cat.value) nt("Le catalyseur (grille au fond) est actif : les échanges sont plus rapides dans les deux sens, mais le rendement d'équilibre est exactement le même, " + D.fx(100 * x, 1) + " %.", "ok");
-      else if (A.charAt(0) === "P") nt(!r.dn ? "Autant de molécules de gaz de chaque côté : la pression ne change pas le rendement." : r.dn < 0 ? "4 molécules de gaz en donnent 2 : comprimer favorise la formation de NH₃. K_p ne change pas : seule la température le modifie." : "1 molécule de gaz en donne 2 : comprimer favorise le retour vers N₂O₄. Compte les NO₂ : il y en a moins quand P monte, même si le gaz comprimé, plus concentré, paraît plus foncé. K_p ne change pas.");
-      else if (A.charAt(0) === "T") nt((r.dH > 0 ? "La réaction directe est endothermique (ΔH > 0) : chauffer favorise la formation de " + f.prod + " et K_p augmente." : "La réaction directe est exothermique (ΔH < 0) : chauffer favorise le retour vers les réactifs et K_p diminue.") + (st.id === "hi" ? " L'effet est faible, car ΔH est petit." : ""));
+      else if (A.charAt(0) === "P") nt(!r.dn ? "Autant de molécules de gaz de chaque côté : la pression ne change pas le rendement." : r.dn < 0 ? "4 molécules de gaz en donnent 2 : comprimer favorise la formation de NH₃. K<sub>p</sub> ne change pas : seule la température le modifie." : "1 molécule de gaz en donne 2 : comprimer favorise le retour vers N₂O₄. Compte les NO₂ : il y en a moins quand P monte, même si le gaz comprimé, plus concentré, paraît plus foncé. K<sub>p</sub> ne change pas.");
+      else if (A.charAt(0) === "T") nt((r.dH > 0 ? "La réaction directe est endothermique (ΔH > 0) : chauffer favorise la formation de " + f.prod + " et K<sub>p</sub> augmente." : "La réaction directe est exothermique (ΔH < 0) : chauffer favorise le retour vers les réactifs et K<sub>p</sub> diminue.") + (st.id === "hi" ? " L'effet est faible, car ΔH est petit." : ""));
       else nt("Rendement : part de " + f.quoi.replace(" dissocié", " dissociée").replace(" transformé", " transformée") + " à l'équilibre. Les courbes se tracent là où tu passes ; la course du piston n'est pas à l'échelle."); }
     start(); k.draw(render);
     k.loop(function(){ var dt = tick(), d, h, r; st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }

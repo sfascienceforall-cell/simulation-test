@@ -353,8 +353,8 @@ SFA.sim({
   titre: "Quelle courbe est f′ ? La voiture mesure la pente",
   resume: "Une voiture roule sur la courbe de f : sa pente dessine f′. Laquelle des trois courbes est la bonne ?",
   but: "La route est la courbe de f. Fais rouler la voiture (glisse-la) : sa pente est reportée en dessous. Puis touche A, B ou C, la courbe de f′. Essaie d'abord de répondre sans rouler : où f a-t-elle un sommet ou un creux ? Où monte-t-elle ?",
-  aRetenir: "f′(x) est la pente de la tangente à la courbe de f. f′ > 0 là où f croît, f′ < 0 là où f décroît, et f′ vaut 0 aux abscisses des sommets et des creux de f. Pour reconnaître f′, vérifie les zéros, puis les signes.",
-  piege: "Ne choisis pas la courbe qui « ressemble » à f : f et f′ n'ont en général pas la même forme. Une courbe qui a les bons zéros mais les signes inversés est −f′, pas f′.",
+  aRetenir: "f′(x) est la pente de la tangente à la courbe de f. f′ est positive là où f est croissante, négative là où f est décroissante, et f′ vaut 0 aux abscisses des sommets et des creux de f. Pour reconnaître f′, vérifie les zéros, puis les signes.",
+  piege: "Ne choisis pas la courbe qui « ressemble » à f : f et f′ n'ont en général pas la même forme. Une courbe qui a les bons zéros mais les signes inversés n'est pas f′ : ici, c'est −f′.",
   build: function(k, S){
     var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 24.8, PL = {};
     var st = {r: 0, x: -1.7, lo: -1.7, hi: -1.7, sel: -1, el: [0, 0, 0], T: 0, wake: 5, drag: false, but: null, vit: 0};

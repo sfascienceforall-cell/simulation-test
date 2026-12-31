@@ -340,7 +340,7 @@ SFA.sim({
   titre: "Arbre généalogique : quel mode de transmission ?",
   resume: "L'arbre se construit, les chromosomes descendent des parents aux enfants : quatre modes de transmission passent à l'épreuve, un seul reste.",
   but: "Clique une personne : elle devient atteinte ou saine, et les quatre modes sont testés aussitôt. Clique un mode en bas pour voir les allèles descendre de génération en génération, ou l'endroit exact où ça bloque. Carré = homme, rond = femme, symbole plein = atteint.",
-  aRetenir: "Deux parents sains avec un enfant atteint : l'allèle de la maladie (m) est récessif. Si l'enfant atteint est une fille et que son père est sain, le gène n'est pas sur le chromosome X. Un père ne donne jamais son X à un fils. Atteints à chaque génération et père atteint qui transmet à son fils : autosomique dominant est le plus probable.",
+  aRetenir: "Deux parents sains avec un enfant atteint : l'allèle de la maladie (m) est récessif. Si, de plus, cet enfant est une fille, le gène n'est pas sur le chromosome X : son père sain lui aurait donné un Xᴺ. Un père ne donne jamais son X à un fils. Atteints à chaque génération et père atteint qui transmet à son fils : autosomique dominant est le plus probable.",
   piege: "Un arbre exclut des modes, il en prouve rarement un seul. Quand plusieurs restent possibles et que la maladie est rare, le plus probable est celui qui suppose le moins d'allèles m au départ de la famille.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {pos: {}, til: []}, TF = 27, DU = 4.4;
@@ -545,7 +545,7 @@ SFA.sim({
       V.end();
       /* ---- cases et note ---- */
       var ok = !on || mh; ro.set(0, ok ? D.fx(D0, 0) + " %" : "?"); ro.set(1, ok && q.n ? pc(q.r / tot) : "?"); ro.set(2, ok && q.n ? (D0 >= BR ? "50 cM ou plus" : D0 < 0.5 ? "0 cM" : "≈ " + D.nz(q.r / tot * 100, 1) + " cM") : "?"); ro.set(3, ok && q.n ? D.fx(q.h, 0) + " sur " + D.fx(q.n, 0) : "?");
-      var ge = " A : corps gris, a : corps noir ; B : ailes longues, b : ailes vestigiales. ", md = "Modèle : un seul crossing-over par méiose, au hasard sur un bras de 50 cM ; distances d'exemple (chez la vraie drosophile, ces deux gènes sont à 18 cM environ).";
+      var ge = " A : corps gris, a : corps noir ; B : ailes longues, b : ailes vestigiales. ", md = "Modèle : un seul crossing-over par méiose, au hasard sur un bras de 50 cM ; distances d'exemple (chez la vraie drosophile, ces deux gènes sont à 18,5 cM environ).";
       if (!ok || !q.n) nt("Le mâle ab/ab ne donne que des gamètes ab : le corps et les ailes de chaque descendant montrent donc le gamète de sa mère." + ge + md);
       else if (D0 >= BR) nt("À 50 cM, chaque méiose a un crossing-over entre A et B, mais il ne recombine que 2 gamètes sur 4 : 50 % de recombinés, comme pour des gènes indépendants. Au-delà, un seul croisement-test ne mesure plus la distance." + ge + md, "warn");
       else if (D0 < 0.5) nt("A et B au même endroit du chromosome : aucun crossing-over ne peut tomber entre eux, tous les descendants sont parentaux." + ge + md);

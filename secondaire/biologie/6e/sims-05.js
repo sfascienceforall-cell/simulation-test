@@ -378,7 +378,7 @@ SFA.sim({
   titre: "Électrophorèse : couper l'ADN et lire les bandes",
   resume: "Coupe un ADN de 6 000 pb avec des enzymes de restriction, regarde les fragments migrer vers le pôle +, puis glisse le repère pour lire leur taille.",
   but: "Clique une enzyme sur la carte : elle coupe l'ADN de 6 000 paires de bases (pb) à ses sites. Les fragments migrent dans le gel vers le pôle +, les petits devant. Glisse ensuite le repère sur une bande : l'échelle de tailles connues, à gauche, donne sa taille.",
-  aRetenir: "L'ADN, chargé négativement, migre vers le pôle positif ; plus un fragment est petit, plus il migre loin (la distance décroît à peu près comme le logarithme de la taille). Une enzyme de restriction coupe à des séquences précises : n sites de coupure dans un ADN linéaire donnent n + 1 fragments. Les positions des coupures sont fictives ici.",
+  aRetenir: "L'ADN, chargé négativement, migre vers le pôle positif ; plus un fragment est petit, plus il migre loin (la distance diminue à peu près régulièrement quand le logarithme de la taille augmente). Une enzyme de restriction coupe à des séquences précises : n sites de coupure dans un ADN linéaire donnent n + 1 fragments. Les positions des coupures sont fictives ici.",
   piege: "Deux fragments de même taille forment une seule bande, plus intense : le nombre de bandes peut être plus petit que le nombre de fragments. Et la taille se lit en comparant à l'échelle : la distance, elle, dépend aussi de la tension et de la durée.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {ch: []}, st = {T: 0, tm: 30, cut: 1, drop: 1, rep: -1, ral: 0, run: 0, drag: 0, wake: 7, fl: 0};

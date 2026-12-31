@@ -256,7 +256,7 @@ SFA.sim({
     /* fill : temps de remplissage ; la case i se remplit de DEB(i) à DEB(i) + DUR(i) */
     function deb(i){ return i ? 1.5 + (i - 1) * 0.29 : 0; } function dur(i){ return i ? 0.85 : 1.6; }
     function drive(t){ st.par = 1 - D.ease(D.u(t, 2, 2.7)); st.gam = D.u(t, 1.1, 2.6); st.fill = t < 3 ? 0 : t - 3; st.hi = t < 9.4 ? -1 : t < 10.6 ? 0 : t < 11.5 ? 1 : t < 12.4 ? 2 : t < 13.5 ? 3 : t < 22.4 ? -1 : t < 26 ? 3 : -1; st.nf = 320 * Math.pow(D.u(t, 13.8, 20.3), 1.9); st.lig = D.u(t, 13.6, 14); }
-    function titre(t, C){ return D.titre(t, [[0, "Des graines ridées et vertes ?", ["les deux parents AaBb ont donné des graines rondes et jaunes", "les deux parents sont ronds et jaunes"]],
+    function titre(t, C){ return D.titre(t, [[0, "Des graines ridées et vertes ?", ["les deux parents AaBb viennent de graines rondes et jaunes", "les deux parents sont ronds et jaunes"]],
       [1.6, "Quatre types de gamètes", ["un allèle de chaque gène : AB, Ab, aB ou ab", "un seul allèle de chaque gène"]],
       [4.4, "Une rencontre, une case", ["16 rencontres, toutes aussi probables"]],
       [9.2, [["9 : 3 : 3 : 1", D.GREEN]], ["9 rond jaune, 3 rond vert, 3 ridé jaune, 1 ridé vert", "une seule case sur 16 : ridé vert"]],

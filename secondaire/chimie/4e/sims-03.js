@@ -867,7 +867,7 @@ SFA.sim({
       /* ---- cases et note ---- */
       var q1 = on && dt < 9.7, q2 = on && (dt < 11.3 || dt > 18.4 && dt < 21.1);
       ro.set(0, fx(R.mn, 2) + " g"); ro.set(1, q1 ? "?" : fx(R.pe, 2) + " g"); ro.set(2, q2 ? "?" : R.pe < 0.004 ? "—" : fini ? String(R.q[1]) : st.run ? "…" : fx(R.x, 1) + " (trop petit)");
-      var bas = " Creuset taré : la balance affiche la masse du contenu. Durées de chauffage : valeurs d'exemple. Masses molaires : eau 18 g/mol, " + nom + " " + D.nz(R.Man, 1) + " g/mol.";
+      var bas = " Creuset taré : la balance affiche la masse du contenu. Durées de chauffage : valeurs d'exemple. Pour le sulfate de cuivre, la dernière molécule d'eau ne part que vers 200 °C. Masses molaires : eau 18 g/mol, " + nom + " " + D.nz(R.Man, 1) + " g/mol.";
       if (on && dt < 11.3) nt("Le sel hydraté enferme de l'eau dans ses cristaux. On chauffe : tant que la masse baisse, l'eau s'en va." + bas);
       else if (on && dt < 18.4 || !on && fini) nt("Masse constante : le sel est sec. Pour 1 " + nom + ", " + R.q[1] + " molécules d'eau étaient parties en vapeur : la formule est " + nom + "·" + R.q[1] + "H₂O." + (R.q[0] === "CuSO4" ? " Une goutte d'eau sur ce solide blanc le ferait redevenir bleu : c'est le test de l'eau." : " Ce sel reste blanc : seule la balance dit que c'est fini.") + bas, "ok");
       else if (on || st.t > 0 && !st.run) nt("Chauffage arrêté trop tôt : une partie de l'eau est encore dans le sel" + (on && dt < 21.1 ? "." : ", donc le x calculé est trop petit.") + " Continue jusqu'à ce que la masse ne bouge plus." + bas, "warn");

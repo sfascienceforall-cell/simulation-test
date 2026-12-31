@@ -420,7 +420,7 @@ SFA.sim({
   titre: "Priorités et signes : quel calcul d'abord ?",
   resume: "Le calcul se replie étape par étape : 2 + 3 × 4 fait 14 et non 20, −3² fait −9 et (−3)² fait 9.",
   but: "Clique l'opération qui se calcule en premier : ses morceaux se rejoignent et fusionnent. Le ticket de caisse, les tuiles ou les dalles montrent ce que donne le bon ordre, et ce que coûte le mauvais.",
-  aRetenir: "D'abord les parenthèses, puis les puissances, puis × et ÷, enfin + et −. Dans −3², le carré ne porte que sur 3 : −3² = −9. Un « − » devant une parenthèse change tous les signes à l'intérieur : 20 − (12 − 3) = 20 − 12 + 3.",
+  aRetenir: "D'abord les parenthèses, puis les puissances, puis × et ÷, enfin + et −. À priorité égale, on calcule de gauche à droite. Dans −3², le carré ne porte que sur 3 : −3² = −9. Un « − » devant une parenthèse change tous les signes à l'intérieur : 20 − (12 − 3) = 20 − 12 + 3.",
   piege: "Calculer de gauche à droite : 2 + 3 × 4 n'est pas 5 × 4 = 20. Et −3² = −9, pas 9 : pour obtenir 9, il faut écrire (−3)².",
   build: function(k, S){
     var VH = 608, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {ops: []}, TF = 28;

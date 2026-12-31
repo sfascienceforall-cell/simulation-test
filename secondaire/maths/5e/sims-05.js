@@ -252,7 +252,7 @@ SFA.sim({
   titre: "Produit, quotient, composée : la bonne règle et la fausse",
   resume: "Un rectangle de côtés u et v grandit : deux bandes, u′v et uv′, et un petit coin qui disparaît. Voilà pourquoi (uv)′ n'est pas u′ × v′.",
   but: "Tire le coin du rectangle vers l'intérieur : quand h tend vers 0, le coin rouge disparaît et il reste deux bandes. Déplace ensuite le point sur la courbe, change u et v, puis passe au quotient et à la composée.",
-  aRetenir: "(uv)′ = u′v + uv′ · (u/v)′ = (u′v − uv′)/v² · (v∘u)′(x) = v′(u(x)) × u′(x) : on n'oublie pas la dérivée intérieure. Somme : (u + v)′ = u′ + v′, la seule règle « naïve » qui est juste.",
+  aRetenir: "(uv)′ = u′v + uv′ · (u/v)′ = (u′v − uv′)/v² (là où v ne s'annule pas) · (v∘u)′(x) = v′(u(x)) × u′(x) : on n'oublie pas la dérivée intérieure (composée : en Terminale). Pour la somme, la règle « naïve » est juste : (u + v)′ = u′ + v′.",
   piege: "(uv)′ ≠ u′ × v′ et (u/v)′ ≠ u′ ÷ v′. Pour une composée, dériver seulement « l'extérieur » oublie le facteur u′(x).",
   build: function(k, S){
     var VH = 610, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 25.6;
@@ -323,8 +323,8 @@ SFA.sim({
       V.end();
       ro.set(0, nb(x) + (H > 0 ? " et " + nb(H) : " et 0")); ro.set(1, on && t < 7.4 ? "?" : nb(sec)); ro.set(2, on && t < 10.5 ? "?" : nb(good)); ro.set(3, on && t < 14.8 ? "?" : nb(bad));
       if (on && t < 10.5) nt("Δu et Δv sont les accroissements de u et de v quand x passe à x + h. Un carreau du rectangle vaut 1 unité d'aire.");
-      else if (egal) nt("Ici la règle naïve " + bn + " donne la même valeur que la bonne règle : c'est un hasard. Change x ou les fonctions, elle devient fausse.");
-      else if (o === "P") nt("Le coin vaut Δu × Δv : divisé par h, il tend vers 0. La règle naïve u′ × v′ ne garde que ce coin-là, et elle oublie les deux bandes.", "ok");
+      else if (egal) nt(o === "C" && su.value === "i" ? "Ici u(x) = x, donc u′(x) = 1 : le facteur oublié vaut 1, les deux règles donnent le même nombre pour tout x. Prends un autre u pour voir l'erreur." : "Ici la règle naïve " + bn + " donne la même valeur que la bonne règle : c'est un hasard. Change x ou les fonctions, elle devient fausse.");
+      else if (o === "P") nt("Le coin vaut Δu × Δv : divisé par h, il tend vers 0. La règle naïve u′ × v′ oublie les deux bandes, qui sont justement ce qui reste.", "ok");
       else if (o === "Q") nt("Le rectangle a pour aire u et pour hauteur v, donc sa largeur est u ÷ v. L'aire ajoutée remplit d'abord la hauteur gagnée ; le reste " + (Math.abs(good) < 1e-9 ? "est nul : la largeur ne change pas." : good < 0 ? "manque : la largeur diminue." : "élargit le rectangle.") + " À la limite : (u′v − uv′) ÷ v².", "ok");
       else nt("Une petite variation h est multipliée par u′(x), puis par v′(u(x)). Les deux agrandissements se multiplient : (v∘u)′(x) = v′(u(x)) × u′(x).", "ok");
     }

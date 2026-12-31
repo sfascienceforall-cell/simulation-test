@@ -476,7 +476,7 @@ SFA.sim({
       else D.head(ctx, W, "Il reste deux inconnues", ["il faut autant de cafés, ou de croissants, dans les deux paniers", "il faut autant de cafés des deux côtés", "vise le même nombre de cafés"]);
       /* ---- colonnes ---- */
       var wt = mob ? 82 : 116, L0 = 20, R0 = W - 22 - wt - 12, zw = (R0 - L0) / 2, X = [L0 + zw / 2, L0 + zw * 1.5], xt = W - 22 - wt, hc = 164, Y = [104, 104 + hc + 7, 104 + 2 * (hc + 7)], zh = hc - 32 - 32, yz = function(r){ return Y[r] + 33 + zh / 2; }, yl = function(r){ return Y[r] + hc - 17; }, sq0 = mob ? 17 : 20;
-      D.fit(ctx, ["x : prix d'un café", "x : un café"], X[0], 93, zw - 4, {s: 14, w: 800, c: CX}); D.fit(ctx, ["y : prix d'un croissant", "y : un croissant"], X[1], 93, zw - 2, {s: 14, w: 800, c: CY});
+      D.fit(ctx, ["x : prix d'un café", "café : x €"], X[0], 93, zw - 4, {s: 14, w: 800, c: CX}); D.fit(ctx, ["y : prix d'un croissant", "croissant : y €"], X[1], 93, zw - 2, {s: 14, w: 800, c: CY});
       for (i = 0; i < 3; i++) D.card(ctx, 10, Y[i], W - 20, hc);
       /* tailles : la même case pour toute la scène ; passage continu d'un multiplicateur au suivant */
       var f = [Math.floor(st.pf + 1e-6), Math.floor(st.qf + 1e-6)], g = [Math.ceil(st.pf - 1e-6), Math.ceil(st.qf - 1e-6)], e = D.ease(Math.max(st.pf - f[0], st.qf - f[1])), mx = function(m){ return Math.max(m[0] * a[0], m[0] * a[1], m[1] * a[2], m[1] * a[3]); }, LA = grille(mx(f), zw - 16, zh), LB = grille(mx(g), zw - 16, zh), sz = D.lerp(LA.w, LB.w, e) * 0.92;

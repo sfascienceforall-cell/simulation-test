@@ -296,7 +296,7 @@ SFA.sim({
       [4.2, [["10 % passent : 2 000 kJ", OR]], ["le reste : respiration, chaleur, parties non mangées", "le reste : respiration, chaleur, restes"]],
       [7.3, "10 % à chaque maillon", ["la grenouille, puis la couleuvre, puis la buse…", "grenouille, couleuvre, puis buse"]],
       [11.4, [["Il reste 2 kJ sur 20 000", D.RED]], ["0,01 % : voilà pourquoi les chaînes sont courtes et les buses rares", "0,01 % : les chaînes sont courtes"]],
-      [15.4, "Et un polluant persistant ?", ["il se fixe dans les graisses : ni dégradé, ni éliminé", "ni dégradé, ni éliminé"]],
+      [15.4, "Et un polluant persistant ?", ["il se fixe dans les graisses : presque pas dégradé ni éliminé", "presque pas dégradé ni éliminé"]],
       [19.4, [["× 625 chez la buse", D.VI]], ["0,05 → 31,3 mg/kg : concentré 5 fois à chaque maillon", "de 0,05 à 31,3 mg/kg"]],
       [24, [["Énergie ÷ 10", OR], [", ", D.INK], ["polluant × 5", D.VI]], ["à chaque maillon : au sommet, peu d'énergie et beaucoup de polluant", "à chaque maillon de la chaîne"]]]); }
     /* ---- gestes : cliquer un organisme de la chaîne, ou faire glisser la scène ---- */
@@ -543,7 +543,7 @@ var SC = {a: ["Émissions constantes", "constantes", D.RED], b: ["Hausse de 1 % 
 SFA.sim({
   id: "b6-c10-climat", ch: "c10", tag: "Quantitatif",
   titre: "Effet de serre : du CO₂ en plus, des degrés en plus",
-  resume: "Le CO₂ renvoie vers le sol une part de l'infrarouge : à émissions constantes, la Terre gagne environ 2,6 °C en 2100 ; à zéro émission en 2050, elle s'arrête vers 1,5 °C.",
+  resume: "Le CO₂ renvoie vers le sol une part de l'infrarouge : à émissions constantes, le réchauffement atteint environ 2,6 °C en 2100 par rapport à 1850-1900 ; à zéro émission en 2050, il s'arrête vers 1,5 °C.",
   but: "La lumière du Soleil (jaune) chauffe le sol, le sol émet de l'infrarouge (rouge) et les molécules de CO₂ en renvoient une part vers le bas. Choisis un scénario d'émissions, puis glisse l'année sur le graphique, de 2025 à 2100 : le CO₂ s'accumule, le thermomètre monte.",
   aRetenir: "Le CO₂ est un gaz à effet de serre : il absorbe une partie du rayonnement infrarouge émis par la Terre et en renvoie vers le sol. Tant que les émissions dépassent ce que l'océan et la végétation absorbent, sa concentration augmente et la température aussi. Le réchauffement est à peu près proportionnel au total de CO₂ émis : il ne s'arrête que si les émissions nettes tombent à zéro.",
   piege: "Stabiliser les émissions ne stabilise pas la température : on continue d'ajouter du CO₂. Et passer à zéro émission arrête la hausse, sans refroidir la Terre. L'effet de serre naturel est indispensable (sans lui, environ −18 °C en moyenne) : c'est son renforcement qui réchauffe le climat. Modèle très simplifié : ordres de grandeur, pas des prévisions.",
@@ -641,7 +641,7 @@ SFA.sim({
       ro.set(0, D.fx(P, 0) + " ppm" + (on && !cach || !on ? " en " + Math.round(a) : "")); ro.set(1, cach && !avant ? "?" : (avant ? "+ 1,3 °C en 2025" : "+ " + D.fx(dt, 1) + " °C en " + Math.round(a))); ro.set(2, cach ? "?" : su ? "en " + su : "pas avant 2100");
       var bas = " Modèle simplifié (ordres de grandeur) ; proportions des rayons schématiques.";
       if (on) nt("Rayons jaunes : lumière du Soleil. Rayons rouges : infrarouge émis par le sol, absorbé puis renvoyé par les gaz à effet de serre (ici le CO₂)." + bas);
-      else { var c1 = f * cumul(s, a) / 2.12, r = f * emis(s, a) / 2.12; nt((a === A0 ? "En 2025 : 425 ppm et + 1,3 °C, contre 280 ppm avant l'ère industrielle. " : "De 2025 à " + a + ", on émet " + D.fx(cumul(s, a), 0) + " Gt de carbone ; il en reste " + D.fx(f * 100, 0) + " % dans l'air, soit + " + D.fx(c1, 0) + " ppm. ") + (r > 0.005 ? "Cette année-là, le CO₂ monte encore de " + D.fx(r, 1) + " ppm par an." : "Les émissions sont nulles : le CO₂ et la température ne montent plus, mais ne redescendent pas.") + " Pointillés : émissions constantes et zéro en 2050. Pour un scénario intermédiaire, le GIEC (2021) annonce environ + 2,7 °C à la fin du siècle." + bas, dt >= 2 ? "warn" : "ok"); }
+      else { var c1 = f * cumul(s, a) / 2.12, r = f * emis(s, a) / 2.12; nt((a === A0 ? "En 2025 : 425 ppm et + 1,3 °C, contre 280 ppm avant l'ère industrielle. " : "De 2025 à " + a + ", on émet " + D.fx(cumul(s, a), 0) + " Gt de carbone ; il en reste " + D.fx(f * 100, 0) + " % dans l'air, soit + " + D.fx(c1, 0) + " ppm. ") + (r > 0.005 ? "Cette année-là, le CO₂ monte encore de " + D.fx(r, 1) + " ppm par an." : "Les émissions sont nulles : la température ne monte plus, mais ne redescend pas. Ici le CO₂ reste constant ; en réalité il baisse lentement, car l'océan et la végétation continuent d'en absorber.") + " Pointillés : émissions constantes et zéro en 2050. Pour un scénario intermédiaire, le GIEC (2021) annonce environ + 2,7 °C à la fin du siècle." + bas, dt >= 2 ? "warn" : "ok"); }
     }
     start(); k.draw(render);
     k.loop(function(){ var d = tick(); st.T += d; if (demo.on){ demo.t += d; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else st.d += (dT(sc.value, an.value, af.value, se.value) - st.d) * Math.min(1, d * 6); render(); }).play();

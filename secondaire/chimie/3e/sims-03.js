@@ -248,7 +248,7 @@ SFA.sim({
   titre: "Construis un noyau et trouve sa place sur la carte",
   resume: "Ajoute des protons et des neutrons : le noyau grossit et change de case. Certains sont stables, d'autres radioactifs, d'autres n'existent pas.",
   but: "Glisse un proton ou un neutron dans l'atome (ou touche + et −), ou clique une case de la carte. Un proton de plus : tu montes d'une ligne, c'est un autre élément. Un neutron de plus : tu avances d'une colonne, c'est un isotope du même élément. Affiche ensuite toute la carte pour voir où sont les noyaux stables.",
-  aRetenir: "Le noyau contient Z protons et N neutrons : A = Z + N. Des isotopes ont le même nombre de protons (même ligne, même élément, même chimie) mais un nombre de neutrons différent. Les petits noyaux stables ont à peu près autant de neutrons que de protons (N ≈ Z). Trop loin de cette ligne, un noyau est radioactif ou n'existe pas.",
+  aRetenir: "Le noyau contient Z protons et N neutrons : A = Z + N. Des isotopes ont le même nombre de protons (même ligne, même élément, même chimie) mais un nombre de neutrons différent (tu reverras ce mot en Seconde). Les petits noyaux stables ont à peu près autant de neutrons que de protons (N ≈ Z). Trop loin de cette ligne, un noyau est radioactif ou n'existe pas.",
   piege: "C'est le nombre de protons Z qui fixe l'élément, pas A : le carbone 12 et le carbone 14 sont deux atomes de carbone. Ne confonds pas Z (protons) et A (protons + neutrons). Le noyau est dessiné des milliers de fois trop gros par rapport à l'atome, sinon on ne le verrait pas.",
   build: function(k, S){
     var H = 620, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 28, i;

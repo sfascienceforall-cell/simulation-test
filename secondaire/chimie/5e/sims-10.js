@@ -578,12 +578,12 @@ function te(q, T){ return q ? Math.min(TS[q], T) : T; }   /* un étage n'est jam
 function dest(n, T){ if (BPX[n] > T) return 0; for (var q = 1; q < 4; q++) if (BPX[n] > te(q, T)) return q; return 4; }
 function plage(q, T){ var L = [], n; for (n = 1; n <= NM; n++) if (dest(n, T) === q) L.push(n); return L; }
 SFA.sim({
-  id: "c5-c10-raffinage", ch: "c10", tag: "Niche utile",
+  id: "c5-c10-raffinage", ch: "c10", tag: "Dans la vraie vie",
   titre: "Le raffinage : séparer le pétrole par distillation",
   resume: "Une colonne de distillation fractionnée en coupe : les molécules montent en vapeur et s'arrêtent au premier étage plus froid que leur température d'ébullition.",
   but: "Attrape la molécule suivie et monte-la ou descends-la dans la colonne : à chaque étage, est-elle vapeur ou liquide ? Lâche-la, elle rejoint son étage. Change sa longueur, clique une cuve à droite, puis baisse la température du four : quelle fraction disparaît ?",
   aRetenir: "Le pétrole est un mélange d'hydrocarbures de longueurs de chaîne très variées. Dans la colonne de distillation fractionnée, il fait de plus en plus froid quand on monte. Une molécule courte (température d'ébullition basse) reste en vapeur et sort en haut ; une longue (température d'ébullition élevée) redevient liquide plus bas. On sépare ainsi des fractions : gaz, essences, kérosène, gazole, résidus.",
-  piege: "Une fraction n'est pas une substance pure : c'est un mélange d'alcanes (et d'autres hydrocarbures) dont les températures d'ébullition sont dans un même intervalle. Les limites entre fractions et les températures des étages sont ici simplifiées. La distillation est une transformation physique : elle trie les molécules, elle ne les casse pas.",
+  piege: "Une fraction n'est pas un corps pur : c'est un mélange d'alcanes (et d'autres hydrocarbures) dont les températures d'ébullition sont dans un même intervalle. Les limites entre fractions et les températures des étages sont ici simplifiées. La distillation est une transformation physique : elle trie les molécules, elle ne les casse pas.",
   build: function(k, S){
     var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 28;
     var YT = 116, FL = [578, 438, 348, 258], YF = 505, YP = function(q){ return q === 4 ? YT + 26 : FL[q] - 10; }, YM = function(q){ return q ? FL[q] - 46 : YF; };
@@ -611,7 +611,7 @@ SFA.sim({
       [17, [["À 200 °C : vapeur jusqu'à C_{11}", D.RED]], ["C_{15} bout à 271 °C : elle reste liquide, au fond", "C_{15} bout à 271 °C : elle reste au fond"]],
       [19.4, [["À 200 °C : plus de gazole", D.RED]], ["C_{15} à C_{20} restent au fond : rien n'arrive à cet étage", "C_{15} à C_{20} restent au fond"]],
       [21.7, "On remonte le four à 350 °C", ["C_{15} repasse en vapeur : elle monte d'un étage", "C_{15} repasse en vapeur"]],
-      [24.3, [["Une fraction est un mélange", FR[1].c]], ["le gazole : C_{15} à C_{20}, pas une substance pure", "gazole : C_{15} à C_{20}, pas un corps pur"]]]); }
+      [24.3, [["Une fraction est un mélange", FR[1].c]], ["le gazole : C_{15} à C_{20}, pas un corps pur", "gazole : C_{15} à C_{20}, pas un corps pur"]]]); }
     /* ---- gestes ---- */
     function zone(p){ if (G.mol && D.inBox(G.mol, p, 12)) return "mol"; for (var q = 0; q < 5; q++) if (G.cuve && D.inBox(G.cuve[q], p, 2)) return q; return null; }
     c.pointer(function(type, e){ var p = V.pt(e), z; if (type === "move"){ z = zone(p); c.cv.style.cursor = z === "mol" ? "grab" : z !== null ? "pointer" : "default"; return; }
@@ -668,7 +668,7 @@ SFA.sim({
         G.mol = [xm - Math.max(hw, 16), st.y - 14, xm + Math.max(hw, 16), st.y + 14]; D.tag(ctx, lab, xm, ty2, {s:14, c:lo ? D.BLUE : D.RED}); if (!on && pos && !st.drag) D.appel(ctx, xm, st.y, 17, D.BLUE, st.T); }
       V.end();
       var pv = plage(0, T)[0] - 1, su = on && (t < 4.9 || t >= 14.8 && t < 17.2), rep = on && (t < 6.3 || t >= 7.7 && t < 9.9 || t >= 21.7 && t < 24); ro.set(0, su ? "—" : fm(n, 1)); ro.set(1, su ? "—" : bp); ro.set(2, su ? "—" : rep || !on && !pos ? "?" : FR[d].n); ro.set(3, su ? "—" : rep || !on && !pos ? "?" : FR[d].u[0]); ro.set(4, on && t < 1.6 ? "?" : cn(1, 1) + " à " + cn(pv, 1));
-      if (on) nt("Règle : une molécule redevient liquide dès qu'elle arrive à un étage plus froid que sa température d'ébullition. Modèle simplifié à trois étages, valeurs d'exemple ; une vraie colonne compte plusieurs dizaines de plateaux.");
+      if (on) nt("Règle : une molécule redevient liquide dès qu'elle arrive à un étage plus froid que sa température d'ébullition. Modèle simplifié à trois étages, valeurs d'exemple ; une vraie colonne compte plusieurs dizaines de plateaux. « C₈ liquide » veut dire que l'espèce est liquide à cet étage : une molécule seule n'a pas d'état physique.");
       else { var man = [1, 2, 3].filter(function(q){ return !plage(q, T).length; }).map(function(q){ return FR[q].le; }); nt("Four à " + Ts + " °C : les alcanes linéaires de " + cn(1, 1) + " à " + cn(pv, 1) + " passent en vapeur, les plus longs restent liquides au fond. " + (man.length ? "Il ne sort plus rien pour " + man.join(" ni ") + ". " : "") + (BPX[n] > T && T < 350 ? "Chauffe davantage pour vaporiser " + fm(n, 1) + " (" + bp + "). " : BPX[n] > T ? "On ne chauffe pas plus : au-delà, les grandes molécules commencent à se casser. " : "") + "Températures des étages simplifiées, valeurs d'exemple.", man.length ? "warn" : ""); }
     }
     start(); k.draw(render);

@@ -391,7 +391,7 @@ SFA.sim({
       V.end();
       ro.set(0, hm(M)); ro.set(1, on && t < 1.9 ? "?" : eu(pr)); ro.set(2, on && t < 10.4 ? "?" : eu(pl)); ro.set(3, cmp ? (D.sg(vb, 2) === " ≈ " ? "≈ " : "") + eu(vb) : "?");
       if (on && t < 10.4) nt("Tarif d'exemple. Le premier bloc (30 min) est gratuit ; ensuite chaque heure entamée est due en entier.");
-      else if (cmp) nt("Le parking B est proportionnel à la durée : 1 € par heure, compté à la minute. " + (on && t < 23.7 ? "Où est-il le moins cher ?" : "A est moins cher jusqu'à 30 min et après 9 h ; les prix sont égaux à 1 h 30 et à 9 h ; B est moins cher partout ailleurs.") + " Tarifs d'exemple.", "");
+      else if (cmp) nt("Le prix du parking B est proportionnel à la durée : 1 € par heure, compté à la minute. " + (on && t < 23.7 ? "Où est-il le moins cher ?" : "A est moins cher jusqu'à 30 min et après 9 h ; les prix sont égaux à 1 h 30 et à 9 h ; B est moins cher partout ailleurs.") + " Tarifs d'exemple.", "");
       else if (pr === 4.5 && lim) nt("3 h 30 est la durée la plus longue pour 4,50 € : rond plein, la valeur est prise. À 3 h 31, on paie 6 €. Tarif d'exemple.", "ok");
       else if (pr === 0) nt("Tarif d'exemple. Cherche la plus longue durée pour payer exactement 4,50 €.");
       else if (pr === 9) nt("9 € est le prix le plus haut : toutes les durées après 5 h 30 donnent 9 €. Au-delà de 6 h 30, les heures de plus ne coûtent rien. Tarif d'exemple.");

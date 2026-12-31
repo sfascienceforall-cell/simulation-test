@@ -209,7 +209,7 @@ SFA.sim({
   titre: "Triangle de Pascal et binôme de Newton : compter les chemins",
   resume: "Une bille descend à gauche ou à droite : 6 chemins mènent à la case du milieu, 3 + 3 = 6, et c'est le coefficient de a²b² dans (a + b)⁴.",
   but: "Clique une case du triangle : les billes parcourent tous les chemins qui y mènent. Compte ceux qui arrivent par la case du dessus à gauche (bleu) et à droite (orange), puis retrouve la ligne n dans le développement de (a + b)ⁿ.",
-  aRetenir: "Le nombre de chemins vers la case k de la ligne n est « k parmi n », noté aussi C(n ; k). On y arrive par l'une des deux cases du dessus, donc C(n ; k) = C(n − 1 ; k − 1) + C(n − 1 ; k). Ce sont les coefficients de (a + b)<sup>n</sup>. La somme de la ligne n vaut 2<sup>n</sup> et le triangle est symétrique : C(n ; k) = C(n ; n − k).",
+  aRetenir: "Le nombre de chemins vers la case k de la ligne n est « k parmi n », noté ici C(n ; k). On y arrive par l'une des deux cases du dessus, donc C(n ; k) = C(n − 1 ; k − 1) + C(n − 1 ; k) (pour k de 1 à n − 1 ; au bord, on a 1). Ce sont les coefficients de (a + b)<sup>n</sup>. La somme de la ligne n vaut 2<sup>n</sup> et le triangle est symétrique : C(n ; k) = C(n ; n − k).",
   piege: "La première ligne est la ligne n = 0 et la première case est k = 0 : « 2 parmi 4 » = 6 est donc dans la 5e ligne, 3e case. Et (a + b)² n'est pas a² + b² : deux chemins, ab et ba, donnent le terme 2ab.",
   build: function(k, S){
     var VH = 610, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 28;

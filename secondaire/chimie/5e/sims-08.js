@@ -206,7 +206,7 @@ SFA.sim({
   titre: "Deux départs différents, la même constante K",
   resume: "H₂ + I₂ ⇌ 2 HI dans deux récipients : les molécules réagissent dans les deux sens, les quantités finales diffèrent, pas K.",
   but: "À gauche, on part des réactifs. À droite, c'est toi qui choisis : fais glisser les trois poignées du graphe de droite (ou les curseurs) pour changer les concentrations de départ. Attends l'équilibre, puis compare les deux rapports [HI]²/([H₂]·[I₂]).",
-  aRetenir: "K = [HI]² / ([H₂]·[I₂]) à l'équilibre (concentrations en mol/L, à température donnée). K ne dépend pas des concentrations de départ : il ne dépend que de la réaction et de la température. Ici K ≈ 50 à environ 450 °C.",
+  aRetenir: "K = [HI]² / ([H₂]·[I₂]) à l'équilibre (concentrations en mol/L, à température donnée). K ne dépend pas des concentrations de départ : il ne dépend que de la réaction et de la température. Ici K ≈ 50 à environ 450 °C. L'équilibre chimique est au programme de Terminale.",
   piege: "K n'est pas une concentration et ne se lit pas sur les mélanges de départ : on utilise les concentrations à l'ÉQUILIBRE. K > 1 ne veut pas dire « réaction complète » : ici, même en partant de 1,0 mol/L de chaque réactif, il reste 0,22 mol/L de chacun. Les corps solides et le solvant ne figurent pas dans K.",
   build: function(k, S){
     var c = k.canvas(612, {studio: true}), V = D.view(c, 612), tick = D.clock(), U = {}, TF = 27.5, TX = 6, T2 = 15.2;

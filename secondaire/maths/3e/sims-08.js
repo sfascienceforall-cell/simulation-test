@@ -162,7 +162,7 @@ SFA.sim({
     function sync(){ SL.a.set(Math.round(st.a * 10) / 10); SL.b.set(Math.round(st.b * 10) / 10); SL.g.set(Math.round(st.g)); }
     /* ---- démo : tout l'état se déduit du temps t ---- */
     function drive(t){ st.a = 3; st.b = 4; st.anim = false; st.u = D.u(t, 1.9, 6.4); st.g = t < 10.4 ? 90 : t < 16.4 ? D.lerp(90, 120, D.ease(D.u(t, 10.6, 12.5))) : t < 22.6 ? D.lerp(120, 60, D.ease(D.u(t, 16.6, 18.7))) : D.lerp(60, 90, D.ease(D.u(t, 22.7, 24.3))); sync(); }
-    function titre(t){ return D.titre(t, [[0, "a² + b² = c² ?", ["les deux petits carrés remplissent-ils le grand ?"]], [1.6, "On découpe, on déplace", ["b² en quatre morceaux, a² en un seul : rien n'est déformé", "b² en quatre morceaux, a² en un seul"]],
+    function titre(t){ return D.titre(t, [[0, "a² + b² = c² ?", ["les carrés a² et b² remplissent-ils le carré c² ?"]], [1.6, "On découpe, on déplace", ["b² en quatre morceaux, a² en un seul : rien n'est déformé", "b² en quatre morceaux, a² en un seul"]],
         [6.6, [["9 + 16 = 25 : tout rentre", D.GREEN]], ["angle droit en C : a² + b² = c²"]], [10.4, "Et si l'angle s'ouvre ?", ["a et b gardent leur longueur, seul l'angle en C change", "a et b gardent leur longueur"]],
         [12.6, [["12 cm² de vide", D.RED]], ["angle obtus, 120° : c² = 37, plus que 9 + 16"]], [16.4, "Et si l'angle se ferme ?", ["les mêmes morceaux, un carré c² plus petit"]],
         [18.8, [["12 cm² en trop", D.RED]], ["angle aigu, 60° : c² = 13, moins que 9 + 16"]], [22.6, "Et de retour à 90° ?", ["on ramène le sommet C"]],
@@ -187,7 +187,7 @@ SFA.sim({
       if (!st.cam || on) st.cam = ti; else if (!st.drag){ var v = Math.min(1, (st.dt || 0.05) * 7); ["s", "xm", "y"].forEach(function(q){ st.cam[q] += (ti[q] - st.cam[q]) * v; }); }
       var fini = st.u >= 1, cache = on ? t < 6.6 || t > 10.4 && t < 12.6 || t > 16.4 && t < 18.8 || t > 22.6 && t < 24.5 : !fini, dr = f.G === 90, ob = f.G > 90, ec = Math.abs(f.c2 - f.s), a2 = f.a * f.a, b2 = f.b * f.b, qe = (sg(ec) === " ≈ " ? "≈ " : "") + nz(ec);
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
-      else if (cache) D.head(ctx, W, "a² + b² = c² ?", ["les deux petits carrés remplissent-ils le grand ?"]);
+      else if (cache) D.head(ctx, W, "a² + b² = c² ?", ["les carrés a² et b² remplissent-ils le carré c² ?"]);
       else if (dr) D.head(ctx, W, [[nz(a2) + " + " + nz(b2) + " = " + nz(f.s) + " : tout rentre", D.GREEN]], ["angle droit en C : a² + b² = c²"]);
       else D.head(ctx, W, [[qe + " cm² " + (ob ? "de vide" : "en trop"), D.RED]], [(ob ? "angle obtus, " : "angle aigu, ") + f.G + "° : c²" + sg(f.c2) + nz(f.c2) + (ob ? ", plus que " : ", moins que ") + nz(a2) + " + " + nz(b2), f.G + "° : c²" + sg(f.c2) + nz(f.c2) + (ob ? ", plus que " : ", moins que ") + nz(f.s)]);
       /* ---- la figure ---- */

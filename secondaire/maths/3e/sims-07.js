@@ -142,8 +142,8 @@ var D = SFA.LX8;
 /* refonte vague 8 (31/12/2026) : un passage à niveau vu du dessus ; deux rails (d₁) et (d₂), une route qui les coupe (la sécante).
    On déplace vraiment un angle d'un croisement à l'autre : il glisse (correspondants) ou fait un demi-tour (alternes), et on voit s'il se superpose */
 var RD = Math.PI / 180, PI = Math.PI;
-var NOM = {opp: "opposés par le sommet", corr: "correspondants", ai: "alternes-internes", ae: "alternes-externes", ci: "co-internes"};
-var TIT = {opp: "Opposés par le sommet", corr: "Correspondants", ai: "Alternes-internes", ae: "Alternes-externes", ci: "Co-internes"};
+var NOM = {opp: "opposés par le sommet", corr: "correspondants", ai: "alternes-internes", ae: "alternes-externes", ci: "intérieurs du même côté"};
+var TIT = {opp: "Opposés par le sommet", corr: "Correspondants", ai: "Alternes-internes", ae: "Alternes-externes", ci: "Intérieurs du même côté"};
 var DEF = {opp: ["même croisement, côtés dans le prolongement", "même croisement, l'un en face de l'autre"], corr: ["même place à chaque croisement"], ai: ["entre les rails, de part et d'autre de la route"], ae: ["hors des rails, de part et d'autre de la route"], ci: ["entre les rails, du même côté de la route"]};
 var DEB = {opp: [1, "NE"], corr: [1, "NE"], ai: [1, "SW"], ae: [1, "NW"], ci: [1, "SE"]}, OPP = {NE: "SW", SW: "NE", NW: "SE", SE: "NW"}, VIS = {NE: "SE", SE: "NE", NW: "SW", SW: "NW"};
 function dedans(z){ return z[0] === 1 ? z[1][0] === "S" : z[1][0] === "N"; }
@@ -155,12 +155,12 @@ SFA.sim({
   titre: "Deux parallèles et une sécante : quels angles sont égaux ?",
   resume: "Deux rails, une route qui les coupe : un angle glisse d'un croisement à l'autre et se superpose. Sauf si les rails ne sont pas parallèles !",
   but: "Choisis une paire d'angles et regarde le premier se déplacer sur le second. Fais tourner la route, clique sur un autre angle, puis penche le 2e rail pour voir ce qui se perd.",
-  aRetenir: "Avec deux parallèles et une sécante, les angles correspondants, alternes-internes et alternes-externes sont égaux ; les angles co-internes (entre les droites, du même côté) font 180° au total. Réciproquement, si deux angles alternes-internes ou correspondants sont égaux, les droites sont parallèles.",
+  aRetenir: "Avec deux parallèles et une sécante, les angles correspondants, alternes-internes et alternes-externes sont égaux ; les angles intérieurs du même côté (entre les droites) font 180° au total. (Alternes-externes et intérieurs du même côté : à savoir reconnaître, pas à retenir.) Réciproquement, si deux angles alternes-internes ou correspondants sont égaux, les droites sont parallèles.",
   piege: "Ces égalités ne sont vraies que si les droites sont parallèles. Seuls les angles opposés par le sommet sont toujours égaux.",
   build: function(k, S){
     var VH = 572, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 29.8;
     var st = {tp: "corr", z: [1, "NE"], th: 65, ep: 0, mv: 1, T: 0, wake: 5, drag: null, side: 1};
-    var TP = k.seg("Paire d'angles", [["opp", "Opposés par le sommet"], ["corr", "Correspondants"], ["ai", "Alternes-internes"], ["ae", "Alternes-externes"], ["ci", "Co-internes"]], "corr", function(v){ stop(); st.tp = v; st.z = DEB[v]; st.mv = 0; });
+    var TP = k.seg("Paire d'angles", [["opp", "Opposés par le sommet"], ["corr", "Correspondants"], ["ai", "Alternes-internes"], ["ae", "Alternes-externes"], ["ci", "Intérieurs, même côté"]], "corr", function(v){ stop(); st.tp = v; st.z = DEB[v]; st.mv = 0; });
     var ST = k.slider("Inclinaison de la route (sécante)", 40, 140, 1, 65, "°", function(v){ stop(); st.th = v; st.mv = 1; }), SE = k.slider("Inclinaison du 2e rail", -20, 20, 1, 0, "°", function(v){ stop(); st.ep = v; st.mv = 1; });
     k.button("Déplacer l'angle", function(){ stop(); st.mv = 0; }, true);
     var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Angle 1", "Angle 2", "Relation", "Les deux rails"]), nt = D.note(k);
@@ -169,8 +169,8 @@ SFA.sim({
     /* ---- démo : tout l'état se déduit du temps t ---- */
     function drive(t){ var e = function(a, b){ return D.ease(D.u(t, a, b)); }; st.th = D.lerp(100, 65, e(0.1, 1.5)); st.ep = 15 * e(18.6, 20);
       var p = t < 7.7 ? ["corr", 2.2, 4.2] : t < 13.2 ? ["ai", 8.1, 9.9] : t < 18.3 ? ["ci", 13.7, 15.4] : t < 25 ? ["corr", 20.2, 21.9] : ["opp", 25.4, 26.6]; st.tp = p[0]; st.z = p[0] === "opp" ? [2, "NE"] : DEB[p[0]]; st.mv = D.u(t, p[1], p[2]); sync(); }
-    function titre(t){ return D.titre(t, [[0, "Quels angles sont égaux ?", ["une route coupe deux rails parallèles"]], [1.7, [["Un angle de 65°", D.OTX], [" glisse", D.INK]], ["le long de la route, vers l'autre croisement"]], [4.3, [["Correspondants : 65° = 65°", D.GREEN]], ["même place à chaque croisement, donc égaux", "même place à chaque croisement : égaux"]],
-        [7.7, "Et de l'autre côté ?", ["l'angle fait un demi-tour autour du milieu M"]], [10, [["Alternes-internes : égaux", D.GREEN]], ["entre les rails, de part et d'autre de la route"]], [13.2, "Et du même côté ?", ["entre les rails, du même côté de la route"]], [15.5, [["115° + 65° = 180°", D.GREEN]], ["co-internes : ensemble, un angle plat"]],
+    function titre(t){ return D.titre(t, [[0, "Quels angles sont égaux ?", ["une route coupe deux rails parallèles"]], [1.7, [["Un angle de 65°", D.OTX], [" glisse", D.INK]], ["le long de la route, vers l'autre croisement"]], [4.3, [["Correspondants : 65° = 65°", D.GREEN]], ["même place, et les rails sont parallèles : égaux", "même place, rails parallèles : égaux"]],
+        [7.7, "Et de l'autre côté ?", ["l'angle fait un demi-tour autour du milieu M"]], [10, [["Alternes-internes : égaux", D.GREEN]], ["entre les rails, de part et d'autre de la route"]], [13.2, "Et du même côté ?", ["entre les rails, du même côté de la route"]], [15.5, [["115° + 65° = 180°", D.GREEN]], ["intérieurs, même côté : ensemble, un angle plat"]],
         [18.3, "Et si un rail penche ?", ["le 2e rail tourne de 15° : plus de parallèles", "le 2e rail tourne de 15°"]], [22, [["65° et 50° : plus égaux", D.RED]], ["correspondants, mais les rails ne sont plus parallèles", "les rails ne sont plus parallèles"]], [25, "Et au même croisement ?", ["un demi-tour autour du sommet"]], [26.7, [["Opposés : toujours égaux", D.GREEN]], ["50° = 50°, même sans parallèles"]]]); }
     /* ---- gestes : bout de la route, bout du 2e rail, clic sur un des huit angles ---- */
     function pointe(p){ if (!G.h) return null; if (Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 24) return "th"; if (Math.hypot(p.x - G.r[0], p.y - G.r[1]) < 24) return "ep"; for (var i = 1; i < 3; i++){ var P = G.P[i], d = Math.hypot(p.x - P[0], p.y - P[1]); if (d > 5 && d < 68){ var a = Math.atan2(P[1] - p.y, p.x - P[0]) / RD, L = ["NE", "NW", "SW", "SE"]; for (var j = 0; j < 4; j++){ var s = secteur(L[j], P[2], st.th), u = ((a - s[0]) % 360 + 360) % 360; if (u < s[1]) return [i, L[j]]; } } } return null; }
@@ -184,7 +184,7 @@ SFA.sim({
       /* bandeau */
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
       else if (!fait) D.head(ctx, W, TIT[tp] + (tp === "ci" ? " ?" : " : égaux ?"), DEF[tp]);
-      else if (tp === "ci") D.head(ctx, W, [[v1 + "° + " + v2 + "° = " + som + "°", ok ? D.GREEN : D.RED]], ok ? ["co-internes : ensemble, un angle plat"] : ["co-internes : pas 180°, les rails ne sont pas parallèles", "pas 180° : rails non parallèles"]);
+      else if (tp === "ci") D.head(ctx, W, [[v1 + "° + " + v2 + "° = " + som + "°", ok ? D.GREEN : D.RED]], ok ? ["intérieurs, même côté : ensemble, un angle plat"] : ["intérieurs, même côté : pas 180°, les rails ne sont pas parallèles", "pas 180° : rails non parallèles"]);
       else if (ok) D.head(ctx, W, [[(tp === "opp" && W < 420 ? "Opposés" : TIT[tp]) + " : égaux", D.GREEN]], [v1 + "° = " + v2 + "° : " + DEF[tp][0], v1 + "° = " + v2 + "° : " + (tp === "opp" ? "toujours vrai" : tp === "corr" ? "même place" : tp === "ai" ? "entre les rails" : "hors des rails")]);
       else D.head(ctx, W, [[v1 + "° et " + v2 + "° : pas égaux", D.RED]], [NOM[tp] + ", mais les rails ne sont pas parallèles", "les rails ne sont pas parallèles"]);
       /* ---- voie ferrée et route vues du dessus ---- */
@@ -223,7 +223,7 @@ SFA.sim({
       if (!fait) nt(on && t < 1.7 ? "La route joue le rôle de la sécante, les rails celui des droites (d₁) et (d₂). Les angles sont des valeurs d'exemple." : "L'angle orange se déplace sans changer d'ouverture. Va-t-il " + (tp === "ci" ? "compléter l'angle bleu ?" : "recouvrir exactement l'angle bleu ?"));
       else if (tp === "opp") nt("Opposés par le sommet : un demi-tour autour du sommet envoie l'un sur l'autre. C'est vrai pour toutes les droites sécantes, même si les rails ne sont pas parallèles.", "ok");
       else if (!par) nt("Le trait rouge est la parallèle à l'autre rail. Il reste " + Math.abs(Math.round(E)) + "° d'écart entre les côtés : " + (tp === "ci" ? "la somme vaut " + som + "°, pas 180°." : v1 + "° et " + v2 + "° ne sont pas égaux."), "warn");
-      else if (tp === "ci") nt("Le côté commun est le rail : les deux angles réunis forment un angle plat le long de la route. Les angles co-internes sont supplémentaires.", "ok");
+      else if (tp === "ci") nt("Le côté commun est le rail : les deux angles réunis forment un angle plat le long de la route. Ces deux angles sont supplémentaires.", "ok");
       else nt((tp === "corr" ? "L'angle a glissé le long de la route : comme (d₁) et (d₂) sont parallèles, les côtés se superposent." : "Le demi-tour autour de M, milieu des deux croisements, échange les deux parallèles : les côtés se superposent.") + (T === 90 ? " Ici la route est perpendiculaire aux rails : les huit angles valent 90°." : ""), "ok"); }
     drive(0); k.draw(function(){ st.wake = 5; render(); });
     k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.mv < 1){ st.mv = Math.min(1, st.mv + dt / 1.7); st.wake = 5; } if (demo.on || (st.wake -= dt) > 0) render(); }).play();
@@ -314,7 +314,7 @@ function bilan(m, q, g){ var c = nz(q.c, 1), b = nz(q.b, 1), a = nz(q.a, 1), R =
     R.cond = q.A >= 90 ? "BC " + (q.a > q.c ? "> AB" : "≤ AB") : g.n === 2 ? "h < BC < AB" : !g.n ? "BC < h" : q.a >= q.c ? "BC ≥ AB" : "BC = h";
     if (g.n === 2){ R.t = [["Deux triangles différents", D.OTX]]; R.s = ["même AB, même BC, même angle A : ça ne suffit pas", "même AB, même BC, même angle A"]; R.note = "CCA : l'angle A n'est pas compris entre [AB] et [BC]. L'arc coupe la demi-droite en deux points, C₁ et C₂ : ces données ne suffisent pas."; }
     else if (g.n){ R.t = un; R.s = R.cond === "BC = h" ? ["BC = h : l'arc touche la demi-droite en un point", "BC = h : l'arc la touche en un seul point"] : [q.a > q.c ? "BC > AB : l'arc coupe la demi-droite une seule fois" : "BC = AB : l'arc passe par A, il reste un seul point C", "BC " + (q.a > q.c ? ">" : "=") + " AB : un seul point C"]; R.note = "Un seul triangle ici, mais CCA ne le garantit pas : " + (R.cond === "BC = h" ? "allonge un peu BC et tu en auras deux." : q.A < 90 ? "raccourcis BC et tu en auras deux, puis aucun." : "avec un angle A aigu, on peut en avoir deux."); }
-    else { R.t = zero; R.s = [q.A < 90 ? "BC = " + a + " cm est plus petit que " + hh + " cm" : "angle A ≥ 90° : il faudrait BC > AB"]; R.note = "BC est trop court : l'arc de centre B n'atteint pas la demi-droite issue de A." + (q.A < 90 ? " Il faut au moins " + hh + " cm, la distance de B à cette demi-droite." : ""); } }
+    else { R.t = zero; R.s = [q.A < 90 ? "BC = " + a + " cm est plus petit que " + hh + " cm" : "angle A ≥ 90° : il faudrait BC > AB"]; R.note = "BC est trop court : l'arc de centre B " + (q.A >= 90 && q.a >= q.c ? "ne rencontre la demi-droite issue de A qu'en A, ce n'est pas un triangle." : "n'atteint pas la demi-droite issue de A.") + (q.A < 90 ? " Il faut au moins " + hh + " cm, la distance de B à cette demi-droite." : ""); } }
   return R; }
 SFA.sim({
   id: "m3-c07-construction", ch: "c07", tag: "Isométrie",

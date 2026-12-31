@@ -328,7 +328,7 @@ SFA.sim({
   titre:"Le calcul guidé : de la masse à la masse, en passant par les moles",
   resume:"Deux étages : en haut tu pèses des grammes, en bas tu comptes des moles. Descends, traverse avec les coefficients de l'équation, remonte : la deuxième balance donne la réponse.",
   but:"Attrape l'échantillon de gauche et fais-le glisser vers le haut ou vers le bas pour changer sa masse : les pots de moles et la balance de droite suivent. « Étape suivante » refait le calcul pas à pas. Change de réaction, d'espèce connue et d'espèce cherchée.",
-  aRetenir:"Méthode : 1) masse → quantité de matière : n = m / M ; 2) rapport des coefficients de l'équation ; 3) quantité de matière de l'espèce cherchée ; 4) quantité de matière → masse : m = n · M (ou volume d'un gaz : V = n · V_m). Le nombre d'entités vaut N = n · N_A, avec N_A = 6,02·10²³ mol⁻¹.",
+  aRetenir:"Méthode : 1) masse → quantité de matière : n = m / M ; 2) rapport des coefficients de l'équation ; 3) quantité de matière de l'espèce cherchée ; 4) quantité de matière → masse : m = n · M (ou volume d'un gaz : V = n · V<sub>m</sub>). Le nombre d'entités vaut N = n · N<sub>A</sub>, avec N<sub>A</sub> = 6,02·10²³ mol⁻¹.",
   piege:"Les coefficients comptent des moles, pas des grammes : on ne multiplie jamais directement les masses par les coefficients. 16 g de CH₄ ne donnent pas 2 × 16 = 32 g d'eau, mais 36 g.",
   build:function(k, S){
     var c = k.canvas(616, {studio:true}), VW = D.view(c, 616), tick = D.clock(), G = {}, TF = 24, fx = D.fx;
@@ -419,7 +419,7 @@ SFA.sim({
       ro.set(0, p1 >= 1 ? q3(R.n) + " mol" : "?"); ro.set(1, p1 >= 1 ? sci(R.n * NA).replace("^{", "<sup>").replace("}", "</sup>") : "?"); ro.set(2, p3 >= 1 ? q3(R.n2) + " mol" : "?"); ro.set(3, p4 >= 1 ? ms(R.m2) + " g" : "?");
       var gz = [R.g[1], R.w[1]].filter(function(f){ return !MAT[f]; }), ax = [R.g[1], R.w[1]].indexOf("HCl") >= 0, pt = "Un pot plein = " + lab + " mol, soit " + D.nz(U * R.Mg, 2) + " g de " + R.U + " ou " + D.nz(U * R.Mw, 2) + " g de " + R.Y + ". Les récipients vides sont tarés." + (ax ? " HCl est dissous dans l'eau : on ne compte que la masse de HCl." : "") + " Masses molaires arrondies.";
       if (on && st.croix > 0) nt("Multiplier 16 g par 2 donne 32 g : c'est faux, car une molécule d'eau (18 g/mol) n'a pas la même masse qu'une molécule de CH₄ (16 g/mol). Seul l'étage des moles connaît les coefficients. " + pt, "warn");
-      else if (p4 >= 1) nt(phrase(R).replace(/^./, function(z){ return z.toUpperCase(); }) + "." + (C4.GAS[R.w[1]] ? " Volume de ce gaz : V = n · V_m = " + q3(R.n2) + " × 24 ≈ " + q3(R.n2 * 24) + " L (20 °C, pression atmosphérique)." : "") + " " + pt, "ok");
+      else if (p4 >= 1) nt(phrase(R).replace(/^./, function(z){ return z.toUpperCase(); }) + "." + (C4.GAS[R.w[1]] ? " Volume de ce gaz : V = n · V<sub>m</sub> = " + q3(R.n2) + " × 24 ≈ " + q3(R.n2 * 24) + " L (20 °C, pression atmosphérique)." : "") + " " + pt, "ok");
       else nt("Étage du haut : des grammes, sur les balances. Étage du bas : des moles, rangées en pots. L'équation ne parle que de l'étage du bas. " + pt);
     }
     start(); k.draw(function(){ st.wake = 6; render(); });

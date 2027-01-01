@@ -286,7 +286,7 @@ Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, f
   /* à appeler à chaque image avec dt : retour en douceur à la vue de départ après un double-clic */
   o.pas = function(dt){ if (!o.retour) return false; var k = Math.min(1, dt * 6); o.a += -o.a * k; o.e += -o.e * k; if (Math.abs(o.a) + Math.abs(o.e) < 0.004){ o.a = o.e = 0; o.retour = false; } return true; };
   o.remet = function(){ o.retour = true; };
-  o.conseil = function(ctx, x, y, T){ if (o.fait) return; X.raw(ctx, function(){ ctx.save(); var n = X.dk(ctx), u = Math.sin((T || 0) * 2.2) * 3; ctx.globalAlpha *= 0.9; ctx.font = "800 12.5px Mulish, system-ui, sans-serif"; var t = "glisse pour tourner", w = ctx.measureText(t).width + 44; ctx.fillStyle = n ? "rgba(27,44,71,.92)" : "rgba(255,255,255,.88)"; X.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = n ? "#cfe0f6" : "#2c5d96"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, x - w / 2 + 32, y + 0.5); ctx.lineWidth = 2; ctx.lineCap = "round"; var z = x - w / 2 + 17 + u; ctx.beginPath(); ctx.ellipse(z, y, 8, 3.6, 0, 0.5, 5.6); ctx.stroke(); tete(ctx, z + 7.6, y + 3.2, 1.9, 6, 3); ctx.restore(); }); };
+  o.conseil = function(ctx, x, y, T){ if (o.fait) return; X.raw(ctx, function(){ ctx.save(); var n = X.dk(ctx), u = Math.sin((T || 0) * 2.2) * 3; ctx.globalAlpha *= 0.9; ctx.font = "800 12.5px Mulish, system-ui, sans-serif"; var t = "glisse pour tourner", w = ctx.measureText(t).width + 50; ctx.fillStyle = n ? "rgba(27,44,71,.92)" : "rgba(255,255,255,.88)"; X.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = n ? "#cfe0f6" : "#2c5d96"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, x - w / 2 + 38, y + 0.5); ctx.lineWidth = 2; ctx.lineCap = "round"; var z = x - w / 2 + 17 + u; ctx.beginPath(); ctx.ellipse(z, y, 8, 3.6, 0, 0.5, 5.6); ctx.stroke(); tete(ctx, z + 7.6, y + 3.2, 1.9, 6, 3); ctx.restore(); }); };
   return o; };
 /* étiquette blanche : lignes [[texte, couleur, corps], …], pointe vers (px, py) si donné ; (x, y) = milieu de l'étiquette ; renvoie [x0, y0, x1, y1] */
 Q.tag = function(ctx, x, y, L, px, py, W){ var n = X.dk(ctx), R; X.raw(ctx, function(){ ctx.save(); L = L.map(function(l){ return typeof l === "string" ? [l] : l; }); var w = 0, h = 9; L.forEach(function(l){ ctx.font = "800 " + (l[2] || 14.5) + "px Mulish, system-ui, sans-serif"; w = Math.max(w, ctx.measureText(l[0]).width); h += (l[2] || 14.5) * 1.28; }); w += 20; if (W) x = cl(x, w / 2 + 8, W - w / 2 - 8); var f = n ? "#1b2c47" : "#ffffff";
@@ -554,66 +554,86 @@ SFA.sim({
   }
 });
 
+/* <v8 p6-c06-ola> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau de tribune, quatre rangs de seize places ; chacun se lève un peu après son voisin, la bosse avance, personne ne change de place */
+var Q = D.Q, H = 620, N = 16, DS = 0.5, NR = 4, OR = "#b85c00", RG = "#c8372d", nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
 SFA.sim({
   id: "p6-c06-ola", ch: "c06", tag: "Niche · Stade",
   titre: "L'ola : une onde qui traverse la foule sans déplacer personne",
   resume: "Clique sur un spectateur pour lancer l'ola : chacun se lève avec un retard sur son voisin, et l'onde avance à v = distance entre sièges / retard.",
-  but: "Clique (ou touche) un spectateur pour lancer l'ola depuis son siège ; il devient le spectateur suivi (en rouge). Règle le retard entre voisins et la durée debout. La « photo » montre la bosse dans l'espace, le « film » montre ce que vit un seul spectateur dans le temps.",
+  but: "Clique (ou touche) un spectateur pour lancer l'ola depuis son siège ; il devient le spectateur suivi (en rouge). Glisse la tribune pour la tourner. Règle le retard entre voisins et la durée debout. La « photo » montre la bosse dans l'espace, le « film » montre ce que vit un seul spectateur dans le temps.",
   aRetenir: "Une onde est la propagation d'une perturbation de proche en proche. Ici, la vitesse de l'onde est v = (distance entre sièges) / (retard entre voisins), sans que personne ne se déplace. Le nombre de personnes debout en même temps vaut (durée debout) / (retard), et la « longueur » de la bosse est v × durée debout.",
   piege: "On confond souvent la vitesse de l'onde (plusieurs m/s) avec celle des spectateurs (ils font juste un aller-retour vertical). Une onde transporte de l'information et de l'énergie, pas de la matière.",
   build: function(k, S){
-    var c = k.canvas(300), g1 = k.canvas(130), g2 = k.canvas(130), P = S.draw.palette, Pm = window.PH6;
-    var dl = k.slider("Retard entre voisins", 0.04, 0.5, 0.02, 0.1, "s");
-    var du = k.slider("Durée debout", 0.3, 1.5, 0.1, 0.8, "s");
-    var dr = k.seg("Sens de l'ola", [["1", "vers la droite →"], ["-1", "← vers la gauche"]], "1");
-    var cont = k.toggle("Relancer automatiquement", true);
-    var ro = k.readouts(["Vitesse de l'onde", "Personnes debout en même temps", "Largeur de la bosse", "Mouvement horizontal d'un spectateur"]);
-    k.note("On suppose 0,50 m entre deux spectateurs voisins. Dans un vrai stade, l'ola avance à environ 10 à 12 m/s, soit 20 à 25 sièges par seconde.");
-    var N = 30, D = 0.5, t = 0, w = {t0: 0, i0: 0, dir: 1}, tr = 9, geo = {};
-    k.button("Relancer l'ola depuis le spectateur suivi", function(){ w = {t0: t, i0: tr, dir: parseInt(dr.value, 10)}; }, true);
-    function up(i, tt){ var rel = (i - w.i0) * w.dir; if (rel < 0) return 0; var s = tt - w.t0 - rel * dl.value; return (s >= 0 && s <= du.value) ? Math.sin(Math.PI * s / du.value) : 0; }
-    function endT(){ var far = w.dir > 0 ? N - 1 - w.i0 : w.i0; return w.t0 + far * dl.value + du.value + 0.6; }
-    var lp = k.loop(function(dt){ t += dt; if (cont.value && t > endT()) w = {t0: t, i0: w.dir > 0 ? 0 : N - 1, dir: w.dir}; k.redraw(); });
-    lp.play();
-    c.cv.style.touchAction = "manipulation"; c.cv.style.cursor = "pointer";
-    c.pointer(function(tp, p){
-      if (tp !== "down" || !geo.step) return;
-      var i = Math.max(0, Math.min(N - 1, Math.round((p.x - geo.x0) / geo.step))); tr = i; w = {t0: t, i0: i, dir: parseInt(dr.value, 10)};
-    });
-    function person(x, base, h, col, upv, big){
-      var ctx = c.ctx, s = big ? 1.35 : 1;
-      ctx.fillStyle = col; S.draw.rrect(c, x - 4 * s, base - h - 11 * s, 8 * s, 11 * s + h * 0.0, 3); ctx.fill();
-      ctx.beginPath(); ctx.arc(x, base - h - 15 * s, 4.2 * s, 0, 7); ctx.fillStyle = "#f2c9a0"; ctx.fill();
-      if (upv > 0.05){ ctx.strokeStyle = col; ctx.lineWidth = 2.4 * s; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 4 * s, base - h - 9 * s); ctx.lineTo(x - 8 * s, base - h - 21 * s - upv * 5); ctx.moveTo(x + 4 * s, base - h - 9 * s); ctx.lineTo(x + 8 * s, base - h - 21 * s - upv * 5); ctx.stroke(); }
-    }
-    k.draw(function(){
-      c.clear(); g1.clear(); g2.clear(); Pm.bg(c, "#f3f6fb", "#e4eaf3"); var ctx = c.ctx, W = c.W, H = c.H, x0 = 16, step = (W - 32) / (N - 1), base = H - 64; geo.step = step; geo.x0 = x0;
-      /* gradins */
-      ctx.fillStyle = "#c9d1dd"; ctx.fillRect(0, base + 8, W, 8); ctx.fillStyle = "#b5bfcd"; ctx.fillRect(0, base + 16, W, H - base);
-      ctx.fillStyle = "#dbe1ea"; ctx.fillRect(0, base - 30, W, 8);
-      for (var i = 0; i < N; i++){ var xb = x0 + (i + 0.5) * step; person(xb, base - 30 + 8, 0, "rgba(120,135,160,.45)", 0, false); }
-      var v = D / dl.value, nb = du.value / dl.value;
-      for (i = 0; i < N; i++){
-        var x = x0 + i * step, u = up(i, t), h = 4 + 52 * u, col = i === tr ? P.red : (u > 0 ? P.amber : P.acc);
-        ctx.fillStyle = "#cfd6e1"; ctx.fillRect(x - step * 0.42, base + 8, step * 0.84, 4);
-        person(x, base + 8 - 12 - 0 - 0 + 12 - 0, h, col, u, true);
-      }
-      var xt = x0 + tr * step; S.draw.arrow(c, xt, base + 40, xt, base + 22, P.red, 2.5); S.draw.label(c, "spectateur suivi (n° " + (tr + 1) + ")", Math.min(W - 70, Math.max(70, xt)), base + 46, {color: P.red, size: 11.5});
-      S.draw.label(c, "clique sur un spectateur pour lancer l'ola", W / 2, 16, {color: P.ink, size: 11.5});
-      /* photo */
-      var ax1 = S.draw.axes(g1, {x0: 0, x1: (N - 1) * D, y0: 0, y1: 1.15, xl: "x (m)", yl: "", l: 40, t: 22, b: 28, stepY: 1, stepX: 3});
-      S.draw.text(g1, "PHOTO à l'instant t : hauteur selon la place", ax1.L + 6, 10, {size: 11, color: P.ink, align: "left"});
-      var pts = []; for (i = 0; i < N; i++) pts.push([ax1.X(i * D), ax1.Y(up(i, t))]);
-      g1.ctx.beginPath(); pts.forEach(function(q, j){ j ? g1.ctx.lineTo(q[0], q[1]) : g1.ctx.moveTo(q[0], q[1]); }); g1.ctx.strokeStyle = P.amber; g1.ctx.lineWidth = 2.6; g1.ctx.stroke();
-      pts.forEach(function(q, j){ S.draw.dot(g1, q[0], q[1], j === tr ? 5 : 2.6, j === tr ? P.red : P.amber); });
-      /* film : spectateur suivi */
-      var Tw = Math.max(1.5, Math.abs(N - 1 - w.i0) * dl.value + du.value), ax2 = S.draw.axes(g2, {x0: 0, x1: Tw, y0: 0, y1: 1.15, xl: "t (s)", yl: "", l: 40, t: 22, b: 28, stepY: 1});
-      S.draw.text(g2, "FILM du spectateur n° " + (tr + 1) + " : hauteur selon le temps", ax2.L + 6, 10, {size: 11, color: P.ink, align: "left"});
-      S.draw.fn(g2, ax2, function(tt){ return up(tr, w.t0 + tt); }, P.red, 2.8);
-      var ts = t - w.t0; if (ts >= 0 && ts <= Tw) S.draw.dot(g2, ax2.X(ts), ax2.Y(up(tr, t)), 5, P.red);
-      ro.set(0, S.fmt(v, 1) + " m/s (" + S.fmt(v * 3.6, 0) + " km/h)"); ro.set(1, S.fmt(Math.min(nb, N), 1) + (nb > N ? " (toute la rangée de " + N + " : la bosse déborde)" : ""));
-      ro.set(2, S.fmt(v * du.value, 1) + " m" + (v * du.value > (N - 1) * D ? " (plus longue que la rangée de " + S.fmt((N - 1) * D, 1) + " m)" : "")); ro.set(3, "0 m");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, te = 0, w = {t0: 0, i0: 0, dir: 1}, tr = 9, mem = {}, orb = Q.orbite(c), G = {P: []}, dn = null;
+    var dl = k.slider("Retard entre voisins", 0.04, 0.5, 0.02, 0.1, "s", stop), du = k.slider("Durée debout", 0.3, 1.5, 0.1, 0.8, "s", stop), dr = k.seg("Sens de l'ola", [["1", "vers la droite →"], ["-1", "← vers la gauche"]], "1", stop), cont = k.toggle("Relancer automatiquement", true);
+    k.button("Relancer l'ola depuis le spectateur suivi", function(){ demo.stop(); lance(tr); }, true);
+    var demo = D.demo(k, function(){ du.set(0.8); dr.set && dr.set("1"); tr = 9; orb.remet(); drive(0); }), ro = k.readouts(["Vitesse de l'onde", "Personnes debout en même temps", "Largeur de la bosse", "Mouvement horizontal d'un spectateur"]), nt = D.note(k);
+    function sens(){ return parseInt(dr.value, 10) || 1; }
+    function lance(i){ w = {t0: te, i0: i, dir: sens()}; }
+    function bord(){ return sens() > 0 ? 0 : N - 1; }
+    function stop(){ demo.stop(); lance(bord()); }
+    /* hauteur du spectateur i (0 assis, 1 debout) */
+    function up(i, t){ var r = (i - w.i0) * w.dir, s = t - w.t0 - r * dl.value; return r >= 0 && s > 0 && s < du.value ? Math.sin(Math.PI * s / du.value) : 0; }
+    function fin(){ return w.t0 + (w.dir > 0 ? N - 1 - w.i0 : w.i0) * dl.value + +du.value + 0.5; }
+    /* ---- démo : suite d'olas ; celle de 12,2 s est arrêtée au milieu ---- */
+    var OL = [0.3, 2.8, 5.3, 7.8, 10, 12.2, 17.5, 21.6];
+    function drive(t){ var i = 0; while (i < OL.length - 1 && t >= OL[i + 1]) i++; w = {t0: OL[i], i0: 0, dir: 1}; te = i === 5 ? (t < 13.35 ? t : t < 16.3 ? 13.35 : t - 2.95) : t; dl.set(t < 17.2 ? 0.1 : 0.2); }
+    var TI = [[0, "Qui avance dans une ola ?", ["chacun se lève juste après son voisin"]],
+      [2.6, [["L'onde avance, "], ["pas les gens", RG]], ["5 m/s pour l'onde, 0 m pour le spectateur en rouge", "5 m/s pour l'onde, 0 m pour le rouge"]],
+      [7.6, [["Pourquoi "], ["5 m/s", OR], [" ?"]], ["0,5 m entre deux voisins, parcourus en 0,1 s de retard", "0,5 m entre voisins ÷ 0,1 s de retard"]],
+      [12.9, [["Arrêt sur image : "], ["8 debout", OR]], ["0,8 s debout ÷ 0,1 s de retard ; la bosse mesure 4 m", "0,8 ÷ 0,1 = 8 ; la bosse mesure 4 m"]],
+      [17.2, [["Retard × 2 : "], ["2,5 m/s", OR]], ["chacun réagit plus tard : l'onde va deux fois moins vite", "l'onde va deux fois moins vite"]]];
+    function cible(p){ var b = null, bd = 20; G.P.forEach(function(q){ var d = Math.hypot(p.x - q[1], p.y - q[2]); if (d < bd){ bd = d; b = q[0]; } }); return b; }
+    c.pointer(function(type, q){ var p = V.pt(q); if (type === "down") dn = p.y < 446 ? p : null;
+      if (type === "up" && dn && Math.hypot(p.x - dn.x, p.y - dn.y) < 7){ var i = cible(dn); dn = null; if (i !== null){ demo.stop(); tr = i; lance(i); } }
+      if (orb.geste(type, p, p.y > 446)) return; if (type === "move") c.cv.style.cursor = cible(p) !== null ? "pointer" : p.y < 446 ? "grab" : "default"; });
+    /* ---- maquette ---- */
+    var A0 = -1.42, PA = 2.84 / N, DB = 0.165, RZ = 0.115, B0 = -0.52, TON = ["#3f6fae", "#5f8cc6", "#dfe7f1", "#2f5a93", "#86a8d2"], PEAU = ["#f0c9a2", "#d9a577", "#a8734a", "#f3d3b3"], CHEV = ["#3a2a20", "#6b4a2e", "#1f1c1d", "#8a6a45"];
+    function xs(i){ return A0 + (i + 0.5) * PA; } function rb(r){ return B0 + (NR - 1 - r) * DB; } function rz(r){ return (r + 1) * RZ; }
+    function decor(x, Y, dk){ var r, i, bt = dk ? ["#5b6b84", "#35455f", "#2c3a52"] : ["#dfe5ec", "#b6c0cc", "#a2aebd"]; Y.socle(x, -1.47, 1.47, -0.60, 0.50, {sol: "herbe", ep: 0.13, pas: 0.245});
+      Y.poly(x, [[-1.47, 0.155, 0.001], [1.47, 0.155, 0.001], [1.47, 0.265, 0.001], [-1.47, 0.265, 0.001]], dk ? "#3b4a63" : "#c8cfd8"); Y.poly(x, [[-1.47, 0.40, 0.001], [1.47, 0.40, 0.001], [1.47, 0.418, 0.001], [-1.47, 0.418, 0.001]], dk ? "#b9c7db" : "#ffffff");
+      Y.boite(x, A0 - 0.02, B0 - 0.05, 0, 2.88, 0.05, rz(NR - 1) + 0.20, dk ? ["#6f86a8", "#2b4468", "#23395a"] : ["#f4f8fc", "#8fb0d6", "#6f95c2"]);
+      for (r = NR - 1; r >= 0; r--){ Y.boite(x, A0 - 0.02, rb(r), 0, 2.88, DB, rz(r), bt); for (i = 0; i < N; i++){ var a = xs(i), z = rz(r); Y.boite(x, a - 0.062, rb(r) + 0.012, z, 0.124, 0.018, 0.10, dk ? "#2a4a78" : "#2f5f9e"); Y.boite(x, a - 0.062, rb(r) + 0.03, z + 0.03, 0.124, 0.055, 0.014, dk ? "#33568a" : "#3b71b6"); } } }
+    /* panneaux du bord de terrain */
+    function panneaux(x, Y, dk){ var i; Y.poly(x, [[-1.47, 0.30, 0.002], [1.47, 0.30, 0.002], [1.47, 0.36, 0.002], [-1.47, 0.36, 0.002]], "#0b1626", 0.18); for (i = 0; i < 4; i++){ var a = -1.44 + i * 0.725; Y.boite(x, a, 0.275, 0, 0.705, 0.022, 0.125, i % 2 ? "#e9eef5" : "#1a5fa8"); Y.plan(x, [a, 0.297, 0.125], [0.705, 0, 0], [0, 0, -0.125], function(g){ g.scale(1 / 70.5, 1 / 12.5); g.font = "900 9.5px Mulish, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = i % 2 ? "#1a5fa8" : "#ffffff"; g.beginPath(); g.fillRect(8, 4.6, 14, 3.4); g.fillRect(49, 4.6, 14, 3.4); g.beginPath(); g.arc(35.2, 6.3, 3.6, 0, 6.2832); g.fill(); }); } }
+    /* un spectateur : jambes, buste, bras, tête ; u = 0 assis, 1 debout bras levés */
+    function spect(x, Y, a, b, z, u, col, n, suivi){ var S0 = Y.S, vz = Y.vz, hp = D.lerp(0.060, 0.160, u), q = Y.I(a, b + 0.055, z), sh = hp + 0.100, kb = 0.075 * (1 - u), h0 = Y.I(a, b + 0.055, z + hp), K = Y.I(a, b + 0.055 + kb, z + D.lerp(0.060, 0.080, u)), F = Y.I(a, b + 0.055 + kb, z), dk = Y.n, pe = PEAU[n % 4], lb = S0 * 0.036; x.lineCap = "round"; x.lineJoin = "round";
+      function tr2(P, cc, l){ x.strokeStyle = cc; x.lineWidth = l; x.beginPath(); P.forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0], p[1]); }); x.stroke(); }
+      tr2([[h0[0] - lb * 0.55, h0[1]], [K[0] - lb * 0.55, K[1]], [F[0] - lb * 0.55, F[1]]], "#2c3a52", lb); tr2([[h0[0] + lb * 0.55, h0[1]], [K[0] + lb * 0.55, K[1]], [F[0] + lb * 0.55, F[1]]], "#222d40", lb);
+      var cx = q[0], y1 = q[1] - hp * vz, y0 = q[1] - sh * vz, wb = S0 * 0.088, hx = S0 * D.lerp(0.050, 0.070, u), hy = D.lerp(y1 - S0 * 0.01, y0 - S0 * 0.135, u), ex = S0 * 0.072, ey = D.lerp((y0 + y1) / 2, y0 - S0 * 0.045, u), f = D.shade(col, -0.14), cl = D.shade(col, 0.16);
+      tr2([[cx - wb * 0.40, y0 + 1], [cx - ex, ey], [cx - hx, hy]], col, S0 * 0.030); tr2([[cx + wb * 0.40, y0 + 1], [cx + ex, ey], [cx + hx, hy]], f, S0 * 0.030); D.disc(x, cx - hx, hy, S0 * 0.017, pe); D.disc(x, cx + hx, hy, S0 * 0.017, pe);
+      tr2([[cx, y1], [cx, y0 + S0 * 0.022]], f, wb); tr2([[cx - wb * 0.13, y1], [cx - wb * 0.13, y0 + S0 * 0.022]], col, wb * 0.72); tr2([[cx - wb * 0.24, y1 - S0 * 0.01], [cx - wb * 0.24, y0 + S0 * 0.03]], cl, wb * 0.22);
+      var yh = y0 - S0 * 0.050, rh = S0 * 0.041; D.disc(x, cx, yh, rh, D.shade(pe, -0.10)); D.disc(x, cx - rh * 0.12, yh - rh * 0.06, rh * 0.88, pe); x.fillStyle = suivi ? "#7c1f16" : CHEV[(n * 7) % 4]; x.beginPath(); x.arc(cx, yh - rh * 0.10, rh * 1.03, Math.PI * 1.02, Math.PI * 1.98); x.quadraticCurveTo(cx + rh * 0.2, yh - rh * 0.55, cx - rh, yh - rh * 0.12); x.fill(); return [cx, (y0 + y1) / 2, yh - rh]; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), d = +dl.value, du0 = +du.value, v = DS / d, nb = du0 / d, lg = v * du0, plein = nb > N, i, r;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["L'ola avance à "], [nz(v) + " m/s", OR]], plein ? ["tout le rang est debout en même temps"] : [nz(nb) + (nb < 2 ? " personne" : " personnes") + " debout à la fois, bosse de " + nz(lg) + " m", nz(nb) + " debout à la fois, bosse de " + nz(lg) + " m"]);
+      var K = 1.2247449, al = Math.PI / 4 + orb.a, ep = 0.6154797 + orb.e, sa = Math.sin(al), ca = Math.cos(al), se = Math.sin(ep), ce = Math.cos(ep), lw0 = K * (3.06 * ca + 1.22 * sa), dem = (1.53 * sa + 0.60 * ca) * se, haut = K * Math.max((1.44 * sa + 0.50 * ca) * se + 0.90 * ce, dem + 0.1 * ce), bas = K * (dem + 0.14 * ce), SS = Math.min((W - 10) / lw0, 362 / (haut + bas), 140), CY = 84 + haut * SS + Math.max(0, (362 - (haut + bas) * SS) / 2), Y = Q.vue(SS, W * 0.5 + (0.05 * sa) * SS, CY, dk, orb), P = [], tete = null;
+      /* bosse : du dernier au premier spectateur debout */
+      var s0 = (te - w.t0 - du0) / d, s1 = (te - w.t0) / d, m0 = w.dir > 0 ? N - 1 - w.i0 : w.i0, z0 = D.clamp(s0, 0, m0), z1 = D.clamp(s1, 0, m0), vu = z1 - z0 > 0.02, ia = w.i0 + w.dir * z0, ib = w.i0 + w.dir * z1, aa = xs(ia), ab = xs(ib);
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y, dk); });
+        
+        var L = []; for (r = NR - 1; r >= 0; r--) for (i = 0; i < N; i++) (function(i, r){ L.push([xs(i), rb(r) + 0.07, function(){ var u = up(i, te), su = r === 0 && i === tr, n = (i * 5 + r * 11 + (i * r) % 3), base = TON[(i * 3 + r * 7 + (i * i + r) % 4) % 5]; if (dk) base = D.mix(base, "#26406a", 0.35); var g = spect(ctx, Y, xs(i), rb(r), rz(r), u, su ? "#d8402f" : D.mix(base, "#f0962e", D.clamp(u * 1.5, 0, 1)), n, su); G.P[r * N + i] = [i, g[0], g[1]]; if (su) tete = g; }]); })(i, r); Y.trie(ctx, L);
+        panneaux(ctx, Y, dk);
+        /* au bord du terrain : la bosse vue au sol, flèche dans le sens de l'onde */
+        if (vu){ var b0 = 0.325, b1 = 0.375, pt = D.clamp(ab + w.dir * 0.10, -1.46, 1.46); Y.poly(ctx, [[aa, b0, 0.003], [ab, b0, 0.003], [ab, b1, 0.003], [aa, b1, 0.003]], "#f08a1e"); Y.poly(ctx, [[ab, b0 - 0.025, 0.003], [pt, (b0 + b1) / 2, 0.003], [ab, b1 + 0.045, 0.003]], "#f08a1e"); } });
+      /* étiquettes : le spectateur suivi, puis la vitesse de la bosse */
+      if (tete && (!on || t > 2.6)){ var hx = tete[0], hy = tete[2], off = mob ? 30 : 36, rx = D.clamp(hx + (mob ? 64 : 84), 84, W - 84); Q.tag(ctx, rx, Math.max(103, Y.I(xs(tr), rb(NR - 1), rz(NR - 1) + 0.40)[1] - off), [["reste à sa place", RG, mob ? 14 : 15]], hx, hy - 3, W); }
+      if (vu && (!on || t > 2.6)){ var mid = (aa + ab) / 2, g0 = Y.I(mid, 0.37, 0), by = Y.I(mid, 0.50, -0.13); Q.tag(ctx, by[0] - (mob ? 30 : 44), Math.min(394, by[1] + (mob ? 34 : 36)), [["v = " + nz(v) + " m/s" , OR, mob ? 14.5 : 16], [nz(DS) + " m ÷ " + nz(d, 2) + " s", "#5f6b7a", 13]], g0[0], g0[1], W); }
+      if (!SFA.studio) orb.conseil(ctx, 96, 434, T0);
+      /* carte : photo du rang et film d'un spectateur */
+      var y0 = 452, x0 = 14, w0 = W - 28; Q.carte(ctx, x0, y0, w0, H - y0 - 12); var LA = x0 + 60, mi = x0 + w0 * 0.55, Tw = Math.abs(m0) * d + du0, tmax = [2.5, 4, 6, 10].filter(function(z){ return z >= Tw - 1e-9; })[0] || 10, pas = tmax <= 2.5 ? 0.5 : tmax <= 4 ? 1 : 2;
+      var xt = function(m, p){ var R = [], z; for (z = 0; z <= m + 1e-9; z += p) R.push([z, nz(z)]); return R; }, A = D.plot(ctx, {L: LA, R: mi - 10, T: y0 + 46, B: H - 47, x0: 0, x1: (N - 1) * DS, y0: 0, y1: 1.12, xt: xt(7.5, mob ? 2.5 : 2.5), yt: [[0, "assis"], [1, "debout"]]}), B = D.plot(ctx, {L: mi + 20, R: x0 + w0 - 16, T: y0 + 46, B: H - 47, x0: 0, x1: tmax, y0: 0, y1: 1.12, xt: xt(tmax, mob && tmax <= 2.5 ? 1 : pas), yt: [[0, null], [1, null]]});
+      D.T(ctx, mob ? "PHOTO du rang" : "PHOTO : le rang à cet instant", x0 + 14, y0 + 18, {s: 13.5, w: 800, c: "#a85a00", a: "left"}); D.T(ctx, mob ? "FILM du rouge" : "FILM : le spectateur rouge", mi + 14, y0 + 18, {s: 13.5, w: 800, c: D.RED, a: "left"}); D.T(ctx, "place (m)", A.R, A.B + 25, {s: 12.5, w: 700, c: D.MUT, a: "right"}); D.T(ctx, "temps (s)", B.R, B.B + 25, {s: 12.5, w: 700, c: D.MUT, a: "right"});
+      var C = []; for (i = 0; i <= 150; i++){ var z = i / 150 * (N - 1); C.push([A.X(z * DS), A.Y(up(z, te))]); } D.line(ctx, C, "#e08a1e", 2.6); for (i = 0; i < N; i++) D.disc(ctx, A.X(i * DS), A.Y(up(i, te)), i === tr ? 5 : 3, i === tr ? D.RED : "#e08a1e");
+      if (vu && !plein && (on ? t > 13.35 && t < 16.4 : true) && z1 - z0 > nb - 0.02){ var xa = A.X(Math.min(ia, ib) * DS), xb = A.X(Math.max(ia, ib) * DS), yy = A.Y(1.12) - 8; D.arrow(ctx, (xa + xb) / 2, yy, xa, yy, "#a85a00", 1.8, 7); D.arrow(ctx, (xa + xb) / 2, yy, xb, yy, "#a85a00", 1.8, 7); D.T(ctx, nz(lg) + " m", (xa + xb) / 2, yy, {s: 13.5, w: 800, c: "#a85a00", halo: true, hw: 6}); }
+      var ts = D.clamp(te - w.t0, 0, tmax), F = []; for (i = 0; i <= 160; i++){ z = ts * i / 160; F.push([B.X(z), B.Y(up(tr, w.t0 + z))]); } D.line(ctx, F, D.RED, 2.8); D.disc(ctx, B.X(ts), B.Y(up(tr, w.t0 + ts)), 5, D.RED); V.end();
+      ro.set(0, nz(v) + " m/s (" + nz(v * 3.6, 0) + " km/h)"); ro.set(1, plein ? "tout le rang (" + N + ")" : nz(nb)); ro.set(2, nz(lg) + " m" + (plein ? " (plus que le rang)" : "")); ro.set(3, "0 m");
+      nt("v = distance entre sièges / retard = 0,5/" + nz(d, 2) + D.sg(v, 1) + nz(v) + " m/s. " + (Math.abs(nb - +nb.toFixed(1)) > 1e-9 ? "Nombres arrondis. " : "") + "Dans un vrai stade, l'ola avance à environ 10 à 12 m/s, soit 20 à 25 sièges par seconde."); }
+    k.draw(render); k.loop(function(){ var z = tick(); T0 += z; orb.pas(z); if (demo.on){ demo.t += z; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { te += z; if (cont.value && te > fin()) lance(bord()); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c06-ola> */
 

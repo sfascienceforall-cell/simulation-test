@@ -478,3 +478,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 10, maquettes : c3-c01-distillation, c5-c09-haber, p5-c04-chocs, m3-c09-ombre ; manuel : champ-l-ctrostatique-, p3-c07-dessiner-force.
 - Vague 10, maquettes : b5-c03-thermostat, ch-electrode-hydrogene, ub-c10-lotka-volterra, um-c05-logistique, p3-c03-hydraulique, m5-c06-sauveteur, b3-c10-eutrophisation.
 - Vague 10 : son-decibels (maquette), c6-c02-equilibre, us-c10-droite-moindres-carres, p4-c02-profil, p6-c06-corde-onde, m4-c03-canonique, m6-c04-riemann (manuel).
+- Vague 10 : c6-c05-titrage, p6-c06-ola, m4-c03-cloture (maquettes), b6-c02-khi2, c4-c01-neutralisation, pq-structure-fine-hyperfine-21cm, b4-c05-bilan (manuel).

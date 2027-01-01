@@ -286,7 +286,7 @@ Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, f
   /* à appeler à chaque image avec dt : retour en douceur à la vue de départ après un double-clic */
   o.pas = function(dt){ if (!o.retour) return false; var k = Math.min(1, dt * 6); o.a += -o.a * k; o.e += -o.e * k; if (Math.abs(o.a) + Math.abs(o.e) < 0.004){ o.a = o.e = 0; o.retour = false; } return true; };
   o.remet = function(){ o.retour = true; };
-  o.conseil = function(ctx, x, y, T){ if (o.fait) return; X.raw(ctx, function(){ ctx.save(); var n = X.dk(ctx), u = Math.sin((T || 0) * 2.2) * 3; ctx.globalAlpha *= 0.9; ctx.font = "800 12.5px Mulish, system-ui, sans-serif"; var t = "glisse pour tourner", w = ctx.measureText(t).width + 44; ctx.fillStyle = n ? "rgba(27,44,71,.92)" : "rgba(255,255,255,.88)"; X.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = n ? "#cfe0f6" : "#2c5d96"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, x - w / 2 + 32, y + 0.5); ctx.lineWidth = 2; ctx.lineCap = "round"; var z = x - w / 2 + 17 + u; ctx.beginPath(); ctx.ellipse(z, y, 8, 3.6, 0, 0.5, 5.6); ctx.stroke(); tete(ctx, z + 7.6, y + 3.2, 1.9, 6, 3); ctx.restore(); }); };
+  o.conseil = function(ctx, x, y, T){ if (o.fait) return; X.raw(ctx, function(){ ctx.save(); var n = X.dk(ctx), u = Math.sin((T || 0) * 2.2) * 3; ctx.globalAlpha *= 0.9; ctx.font = "800 12.5px Mulish, system-ui, sans-serif"; var t = "glisse pour tourner", w = ctx.measureText(t).width + 50; ctx.fillStyle = n ? "rgba(27,44,71,.92)" : "rgba(255,255,255,.88)"; X.rr(ctx, x - w / 2, y - 12, w, 24, 12); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = n ? "#cfe0f6" : "#2c5d96"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, x - w / 2 + 38, y + 0.5); ctx.lineWidth = 2; ctx.lineCap = "round"; var z = x - w / 2 + 17 + u; ctx.beginPath(); ctx.ellipse(z, y, 8, 3.6, 0, 0.5, 5.6); ctx.stroke(); tete(ctx, z + 7.6, y + 3.2, 1.9, 6, 3); ctx.restore(); }); };
   return o; };
 /* étiquette blanche : lignes [[texte, couleur, corps], …], pointe vers (px, py) si donné ; (x, y) = milieu de l'étiquette ; renvoie [x0, y0, x1, y1] */
 Q.tag = function(ctx, x, y, L, px, py, W){ var n = X.dk(ctx), R; X.raw(ctx, function(){ ctx.save(); L = L.map(function(l){ return typeof l === "string" ? [l] : l; }); var w = 0, h = 9; L.forEach(function(l){ ctx.font = "800 " + (l[2] || 14.5) + "px Mulish, system-ui, sans-serif"; w = Math.max(w, ctx.measureText(l[0]).width); h += (l[2] || 14.5) * 1.28; }); w += 20; if (W) x = cl(x, w / 2 + 8, W - w / 2 - 8); var f = n ? "#1b2c47" : "#ffffff";
@@ -509,48 +509,89 @@ SFA.sim({
 });
 
 /* ---------- optimisation de clôture ---------- */
+/* <v8 m4-c03-cloture> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un pré contre un mur, 80 m de grillage ; on recule la clôture, la longueur fond deux fois plus vite, et l'aire se lit sur la parabole */
+var Q = D.Q, H = 620, OR = "#d9650f", VE = "#0f7a5c", BL = "#1a5fa8", RO = "#c8372d", nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
 SFA.sim({
   id:"m4-c03-cloture", ch:"c03", tag:"Optimisation",
   titre:"Enclos d'aire maximale",
   resume:"Une longueur de grillage fixée, un mur : quel rectangle a la plus grande aire ?",
-  but:"Un enclos rectangulaire s'appuie sur un mur (3 côtés à clôturer). Choisis la largeur x : la longueur est F − 2x. Trouve la largeur qui donne l'aire maximale.",
+  but:"Un enclos rectangulaire s'appuie sur un mur (3 côtés à clôturer). Glisse la clôture de devant, ou le point de la courbe, pour choisir la largeur x : la longueur est F − 2x. Trouve la largeur qui donne l'aire maximale. Glisse la maquette pour la tourner.",
   aRetenir:"L'aire A(x) = x(F − 2x) = −2x² + Fx est une fonction du 2e degré avec a < 0 : elle a un maximum au sommet, en x = F/4, qui vaut F²/8.",
   piege:"Le rectangle d'aire maximale n'est pas un carré : contre un mur, la longueur vaut le double de la largeur. Et le maximum est un sommet de parabole, pas un zéro de la fonction.",
-  build:function(k,S){
-    var c=k.canvas(0,{ratio:1.05});
-    var F=k.slider("Grillage disponible F",40,120,10,80,"m");
-    var x=k.slider("Largeur x",0,60,0.5,10,"m");
-    var ro=k.readouts(["Longueur F − 2x","Aire A(x)","Aire maximale","Largeur optimale"]);
-    var nt=k.note("","");
-    var M=window.M4, geo={};
-    M.grab(c,function(){ if(!geo.ax) return []; var Fv=F.value, X=Math.min(x.value,Fv/2); return [{id:"p",x:geo.ax.X(X),y:geo.ax.Y(X*(Fv-2*X)),r:30}]; },
-      function(id,px){ x.set(M.clamp(Math.round(geo.ax.ix(px)*2)/2,0,Math.min(60,F.value/2))); k.redraw(); });
-    k.draw(function(){
-      var Fv=F.value, X=Math.min(x.value,Fv/2), L=Fv-2*X, A=X*L, Amax=Fv*Fv/8, xo=Fv/4;
-      c.clear();
-      var W=c.W,H=c.H, ctx=c.ctx, top=H*.42;
-      /* enclos */
-      var sc=Math.min((W-40)/ (Fv), (top-40)/(Fv/2)), rw=L*sc, rh=X*sc, ox=(W-rw)/2, oy=22;
-      ctx.fillStyle="rgba(46,107,85,.2)"; ctx.fillRect(ox,oy,rw,rh);
-      ctx.strokeStyle=P.green; ctx.lineWidth=3; ctx.strokeRect(ox,oy,rw,rh);
-      S.draw.line(c,ox-8,oy,ox+rw+8,oy,P.ink,5);
-      S.draw.text(c,"mur",ox+rw+22 > W-20 ? W-18 : ox+rw+22,oy,{size:12,color:P.grey});
-      S.draw.text(c,"L = "+S.fmt(L,1)+" m",ox+rw/2,oy+rh+14,{size:13,color:P.green});
-      S.draw.text(c,"x = "+S.fmt(X,1),ox-4,oy+rh/2,{size:12,color:P.green,align:"right"});
-      /* graphe A(x) */
-      var sub={W:W,H:H,ctx:ctx}; 
-      var ax=geo.ax=S.draw.axes(c,{x0:0,x1:Fv/2,y0:0,y1:Amax*1.1,xl:"x (m)",yl:"A (m²)",l:52,t:top+10,b:30,stepX:Fv/8});
-      S.draw.fn(c,ax,function(t){return t*(Fv-2*t);},P.acc,3);
-      S.draw.dot(c,ax.X(xo),ax.Y(Amax),6,P.red); M.lab(c,"maximum "+S.fmt(Amax,0)+" m²",ax.X(xo)+(xo>Fv/4*0.9?0:0),ax.Y(Amax)-18,P.red,{size:11});
-      S.draw.line(c,ax.X(X),ax.Y(0),ax.X(X),ax.Y(A),P.amber,1.5,[4,3]);
-      M.handle(c,ax.X(X),ax.Y(A),P.amber,7);
-      ro.set(0,S.fmt(L,1)+" m"); ro.set(1,S.fmt(A,1)+" m²"); ro.set(2,S.fmt(Amax,1)+" m²"); ro.set(3,S.fmt(xo,1)+" m");
-      if(x.value>Fv/2) nt.set("Avec ce grillage, la largeur ne peut pas dépasser F/2 = "+S.fmt(Fv/2,1)+" m : on limite x.","warn");
-      else if(Math.abs(X-xo)<1e-9) nt.set("Maximum atteint ! Largeur "+S.fmt(xo,1)+" m, longueur "+S.fmt(L,1)+" m (le double), aire "+S.fmt(Amax,1)+" m².","ok");
-      else nt.set("Rapproche-toi du sommet de la parabole A(x) pour agrandir l'aire.","");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, drag = null, vu = false, orb = Q.orbite(c), X = 10;
+    var Fs = k.slider("Grillage disponible F", 40, 120, 10, 80, "m", stop), xs = k.slider("Largeur x", 0, 60, 0.5, 10, "m", stop);
+    var demo = D.demo(k, function(){ Fs.set(80); orb.remet(); drive(0); }), ro = k.readouts(["Longueur F − 2x", "Aire A(x)", "Aire maximale", "Largeur optimale"]), nt = D.note(k);
+    function lire(){ X = Math.min(+xs.value, +Fs.value / 2); }
+    function stop(){ demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ X = va(t, [[0.2, 4], [2, 10], [4.8, 10], [8.2, 30], [10, 30], [11.4, 20], [15.3, 20], [16.5, 80 / 3], [19.2, 80 / 3], [20.5, 20], [23.6, 20], [25.3, 4]]); xs.set(Math.round(X * 2) / 2); }
+    var TI = [[0, "Le plus grand enclos ?", ["80 m de grillage et un mur : 3 côtés à clôturer", "80 m de grillage, un mur"]],
+      [2.1, [["10 m de large : "], ["600 m²", VE]], ["10 × 60 : un enclos long et mince"]],
+      [4.8, "On élargit : l'aire grandit", ["mais la longueur diminue"]],
+      [6.5, "Trop large : l'aire diminue", ["la longueur fond deux fois plus vite"]],
+      [8.3, [["30 m de large : "], ["600 m²", VE]], ["autant qu'avec 10 m : le meilleur est entre les deux", "autant qu'avec 10 m"]],
+      [10, "On revient en arrière", ["le meilleur enclos est entre les deux"]],
+      [11.5, [["Maximum : "], ["800 m²", VE]], ["20 m de large et 40 m de long"]],
+      [15.3, "Et un carré ?", ["26,7 m de côté, toujours 80 m de grillage", "toujours 80 m de grillage"]],
+      [16.7, [["Un carré : "], ["711 m²", RO]], ["89 m² de moins que le meilleur enclos", "89 m² de moins"]],
+      [19.2, "Retour au sommet", ["au quart du grillage : x = 80 ÷ 4 = 20 m", "x = 80 ÷ 4 = 20 m"]],
+      [20.9, [["Longueur = "], ["2 × largeur", BL]], ["40 m = 2 × 20 m, au sommet de la parabole"]],
+      [23.6, "Trop mince : l'aire s'effondre", ["on retombe à 288 m² pour 4 m de large"]]];
+    /* ---- monde : mur le long de a, face avant en b = BW ; 1 m = u ; un carreau d'herbe = 5 m quand F = 80 m ---- */
+    var t5 = 0.175, A1 = 8.5 * t5, B0 = -1.0, BW = B0 + 2 * t5, B1 = BW + 1.4 + 0.09, HM = 0.27, AR = [[-1.18, B0 + 0.13, 0.42], [0.1, B0 + 0.12, 0.36], [0.42, B0 + 0.14, 0.44], [1.22, B0 + 0.12, 0.38]];
+    function cadre(W, nuit, y0, y1){ var U = Q.vue(1, 0, 0, nuit, orb), B = [1e9, 1e9, -1e9, -1e9]; [[-A1, B0, 0], [A1, B0, 0], [A1, B1, -0.17], [-A1, B1, -0.17], [-A1, B1, 0], [A1, B0, -0.17], [A1, B0, HM]].concat(AR.map(function(a){ return [a[0], a[1], a[2] * 1.02]; })).forEach(function(q){ var p = U.I(q[0] + D.clamp(q[0], -0.05, 0.05), q[1] + D.clamp(q[1], -0.05, 0.05), q[2]); B = [Math.min(B[0], p[0]), Math.min(B[1], p[1]), Math.max(B[2], p[0]), Math.max(B[3], p[1])]; });
+      var s = Math.min((W - 14) / (B[2] - B[0]), (y1 - y0) / (B[3] - B[1]), 122); return Q.vue(s, W / 2 - s * (B[0] + B[2]) / 2, (y0 + y1) / 2 - s * (B[1] + B[3]) / 2, nuit, orb); }
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, A = G.A; if (!Y || !A) return; var hc = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 30, hg = p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 20 && p.y < A.B + 24; if (orb.geste(type, p, hc || p.y > G.yc)) return;
+      if (type === "move"){ c.cv.style.cursor = hg ? "ew-resize" : p.y < G.yc ? "grab" : "default"; return; } if (type === "down") drag = hc ? "c" : hg ? "g" : null;
+      if (drag && (type === "drag" || type === "down" && drag === "g")){ var F = +Fs.value, x = drag === "g" ? A.ix(p.x) : (Y.inv(p.x, p.y, 0.07)[1] - BW) / G.u; demo.stop(); vu = true; xs.set(D.clamp(Math.round(x * 2) / 2, 0, F / 2)); lire(); } if (type === "up") drag = null; });
+    /* mur de pierre : face avant appareillée, chaperon */
+    function mur(x, Y){ var n = Y.n, a0 = -A1 + 0.05, a1 = A1 - 0.05, i, j, N = 4, hz = HM / N, co = n ? ["#4a566b", "#3c475a", "#313b4c"] : ["#e9dfcf", "#d8c9b2", "#bfae94"], jo = n ? "rgba(10,18,32,.55)" : "rgba(120,98,70,.42)"; Y.poly(x, [[a0, BW, 0.001], [a1, BW, 0.001], [a1, BW + 0.09, 0.001], [a0, BW + 0.09, 0.001]], n ? "#000814" : "#2c4a24", 0.22); Y.boite(x, a0, BW - 0.08, 0, a1 - a0, 0.08, HM, co); x.strokeStyle = jo; x.lineWidth = Math.max(0.7, Y.S * 0.007); x.beginPath(); function tr(p, q){ var P = Y.I.apply(null, p), R = Y.I.apply(null, q); x.moveTo(P[0], P[1]); x.lineTo(R[0], R[1]); }
+      for (i = 1; i < N; i++) tr([a0, BW, i * hz], [a1, BW, i * hz]); for (i = 0; i < N; i++) for (j = 0; j * 0.165 < a1 - a0; j++){ var z = a0 + j * 0.165 + (i % 2 ? 0.082 : 0) + 0.03 * Math.sin(j * 2.3 + i * 1.7); if (z > a0 + 0.02 && z < a1 - 0.02) tr([z, BW, i * hz], [z, BW, (i + 1) * hz]); } x.stroke(); Y.boite(x, a0 - 0.02, BW - 0.095, HM, a1 - a0 + 0.04, 0.11, 0.028, n ? ["#67768f", "#505d73", "#414c60"] : ["#fbf6ec", "#e6dac6", "#cdbda4"]); }
+    /* une travée de grillage entre deux points du sol, avec son piquet */
+    function travee(x, Y, p, q, col, fin){ var h = 0.135, n = Y.n, pc = n ? "#c9d4e6" : "#fffaf0"; Y.poly(x, [[p[0], p[1], 0.012], [q[0], q[1], 0.012], [q[0], q[1], h], [p[0], p[1], h]], col, 0.20); [0.045, 0.09].forEach(function(z){ Y.tige(x, [p[0], p[1], z], [q[0], q[1], z], 0.006, col); }); Y.tige(x, [p[0], p[1], h], [q[0], q[1], h], 0.019, col); [p].concat(fin ? [q] : []).forEach(function(z){ Y.boite(x, z[0] - 0.011, z[1] - 0.011, 0, 0.022, 0.022, h + 0.03, pc); }); }
+    function cote(Y, x, p, q, col, pas, L){ var l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / pas - 1e-6)), i; for (i = 0; i < n; i++) (function(i){ var f = Math.min(1, i * pas / l), g = Math.min(1, (i + 1) * pas / l), P = [D.lerp(p[0], q[0], f), D.lerp(p[1], q[1], f)], R = [D.lerp(p[0], q[0], g), D.lerp(p[1], q[1], g)]; L.push([(P[0] + R[0]) / 2, (P[1] + R[1]) / 2, function(){ travee(x, Y, P, R, col, i === n - 1); }]); })(i); }
+    function mouton(x, Y, a, b, i, al){ var r = 0.047 * Y.S, p = Y.I(a, b, 0.055), s = i % 2 ? 1 : -1, n = Y.n, br = Math.sin(T0 * 0.9 + i * 2.1) > 0.25 ? 0.5 : 0, kl = n ? "#8b93a3" : "#5a5147"; x.save(); x.globalAlpha *= al; Y.disque(x, a + 0.015, b + 0.015, 0.002, 0.052, n ? "#000814" : "#2c4a24", 0.28); x.strokeStyle = kl; x.lineWidth = Math.max(1, r * 0.24); x.lineCap = "round"; x.beginPath(); [-0.7, -0.35, 0.35, 0.7].forEach(function(z){ x.moveTo(p[0] + z * r, p[1] + r * 0.5); x.lineTo(p[0] + z * r, p[1] + r * 1.25); }); x.stroke();
+      x.fillStyle = n ? "#aab4c6" : "#dcd5c6"; x.beginPath(); x.ellipse(p[0], p[1] + r * 0.08, r * 1.22, r * 0.88, 0, 0, 6.2832); x.fill(); x.fillStyle = n ? "#d5dcea" : "#fdfaf3"; x.beginPath(); x.ellipse(p[0] - r * 0.1, p[1] - r * 0.14, r * 1.05, r * 0.68, 0, 0, 6.2832); x.fill(); x.fillStyle = kl; x.beginPath(); x.ellipse(p[0] + s * r * 1.22, p[1] - r * 0.16 + br * r, r * 0.40, r * 0.34, s * 0.5, 0, 6.2832); x.fill(); x.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), F = +Fs.value, L = F - 2 * X, A = X * L, Am = F * F / 8, xo = F / 4, top = Math.abs(X - xo) < 1e-9, da = on ? 0 : 1, dm = +xs.value > F / 2;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, A < 1e-9 ? [["Aire : "], ["0 m²", RO]] : [[top ? "Maximum : " : "L'aire vaut "], [nz(A) + " m²", VE]], A < 1e-9 ? X ? "tout le grillage est parti dans les deux largeurs" : "largeur 0 m : il n'y a pas d'enclos" : top ? ["largeur " + nz(X) + " m, longueur " + nz(L) + " m : le double", nz(X) + " m de large, " + nz(L) + " m de long"] : nz(X) + " m de large et " + nz(L) + " m de long");
+      var yc = G.yc = mob ? 366 : 418, Y = G.Y = cadre(W, dk, 84, yc - 8), I = Y.I, u = G.u = 2.8 / Math.max(F, 80), a2 = L * u / 2, b2 = BW + X * u, pas = 5 * u;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "s" + Math.round(Y.S * 10) + yc, function(x){ Y.socle(x, -A1, A1, B0, B1, {sol:"herbe", ep:0.14, pas:t5}); Y.trie(x, AR.map(function(a){ return [a[0], a[1], function(){ Y.arbre(x, a[0], a[1], a[2], 0); }]; })); mur(x, Y); });
+        /* sol de l'enclos, carreaux de 5 m sur 5 m */
+        if (A > 0.01){ Y.poly(ctx, [[-a2, BW, 0.001], [a2, BW, 0.001], [a2, b2, 0.001], [-a2, b2, 0.001]], dk ? "#7fae62" : "#d6f0b0", dk ? 0.45 : 0.72); ctx.strokeStyle = dk ? "rgba(220,240,200,.20)" : "rgba(70,120,50,.26)"; ctx.lineWidth = 1; ctx.beginPath(); var g, P, R; for (g = -a2 + pas; g < a2 - 0.004; g += pas){ P = I(g, BW, 0); R = I(g, b2, 0); ctx.moveTo(P[0], P[1]); ctx.lineTo(R[0], R[1]); } for (g = BW + pas; g < b2 - 0.004; g += pas){ P = I(-a2, g, 0); R = I(a2, g, 0); ctx.moveTo(P[0], P[1]); ctx.lineTo(R[0], R[1]); } ctx.stroke(); }
+        /* au sol, en pointillés : l'enclos auquel on compare */
+        var gh = function(z, al){ if (al <= 0) return; var q = (F - 2 * z) * u / 2, e = BW + z * u; ctx.save(); ctx.globalAlpha *= al; D.line(ctx, [I(-q, BW, 0), I(-q, e, 0), I(q, e, 0), I(q, BW, 0)], dk ? "#e8f1ff" : "#ffffff", 2.6, [7, 6]); ctx.restore(); };
+        if (on){ gh(10, D.u(t, 5, 5.4) * (1 - D.u(t, 11, 11.4))); gh(20, D.u(t, 15.4, 15.8) * (1 - D.u(t, 25.3, 25.8))); } else if (!top) gh(xo, 1);
+        /* clôture et moutons (un pour 50 m²), rangés du fond vers l'avant */
+        var LI = []; cote(Y, ctx, [-a2, BW + 0.012], [-a2, b2], OR, pas, LI); cote(Y, ctx, [a2, BW + 0.012], [a2, b2], OR, pas, LI); if (a2 > 0.01) cote(Y, ctx, [-a2, b2], [a2, b2], BL, pas, LI);
+        for (var i = 0; i < A / 50; i++) (function(i){ var al = D.clamp((A / 50 - i - 0.6) / 0.4, 0, 1); if (al <= 0) return; var ma = Math.min(0.085, a2 * 0.9), mb = Math.min(0.07, (b2 - BW) * 0.45), a = D.lerp(-a2 + ma, a2 - ma, (0.5 + i * 0.7549) % 1) + 0.012 * Math.sin(T0 * 0.35 + i), b = D.lerp(BW + mb, b2 - mb, (0.5 + i * 0.5698) % 1); LI.push([a, b, function(){ mouton(ctx, Y, a, b, i, al); }]); })(i);
+        Y.trie(ctx, LI);
+        /* poignée de la clôture avant, qui avance et recule */
+        var p0 = G.h = I(0, b2, 0.07), f = function(s){ Y.fleche(ctx, [0, b2 + s * 0.10, 0.07], [0, b2 + s * 0.27, 0.07], 3, dk ? "#ffffff" : "#10305c"); }; if (!on || t > 25.4 || t < 2.2){ if (X * u > 0.3 || !X) f(-1); f(1); } if (!on && !vu) D.appel(ctx, p0[0], p0[1], 11, BL, T0); D.disc(ctx, p0[0], p0[1], 10.5, "#ffffff"); ctx.strokeStyle = BL; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(p0[0], p0[1], 9, 0, 6.2832); ctx.stroke(); });
+      var fs = mob ? 14 : 15.5, m1 = I(-a2, (BW + b2) / 2, 0.10), m2 = I(a2 * 0.5, b2, 0.02); Q.tag(ctx, m1[0] - (mob ? 34 : 48), m1[1] - (mob ? 40 : 46), [["x = " + nz(X) + " m", OR, fs]], m1[0], m1[1], W); Q.tag(ctx, m2[0] - (mob ? 40 : 54), Math.min(yc - 20, m2[1] + (mob ? 40 : 48)), [["L = " + nz(L) + " m", BL, fs]], m2[0], m2[1] + 2, W);
+      /* carte : le grillage partagé en trois, puis l'aire selon x */
+      var x0 = 14, w0 = W - 28, bx = x0 + 16, bw = w0 - 32, yb = yc + 13, hb = 22; Q.carte(ctx, x0, yc, w0, H - yc - 14); 
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, bx, yb, bw, hb, 7); ctx.clip(); var w1 = bw * X / F, w2 = bw * L / F; ctx.fillStyle = dk ? "#c9692a" : "#e27a2b"; ctx.fillRect(bx, yb, bw, hb); ctx.fillStyle = dk ? "#3a78c2" : "#2a6fb8"; ctx.fillRect(bx + w1, yb, w2, hb); ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fillRect(bx + w1 - 1, yb, 2, hb); ctx.fillRect(bx + w1 + w2 - 1, yb, 2, hb); ctx.restore();
+        [[w1 / 2, w1, X], [w1 + w2 / 2, w2, L], [w1 + w2 + w1 / 2, w1, X]].forEach(function(z){ var tx = nz(z[2]) + (z[1] > 58 ? " m" : ""); if (z[1] > 92) tx = (z[0] > w1 && z[0] < w1 + w2 ? "L = " : "x = ") + tx; if (z[1] > D.tw(ctx, tx, 14, 800) + 8) D.T(ctx, tx, bx + z[0], yb + hb / 2 + 0.5, {s:14, w:800, c:"#ffffff"}); }); });
+      var ym = Am * 1.16, sy = D.nice(Am / 4.01), sx = D.nice(F / 9), yt = [], xt = [], j; for (j = 0; j <= ym; j += sy) yt.push([j, !j && X < F * 0.03 ? null : D.fx(j, 0)]); for (j = 0; j <= F / 2; j += sx) xt.push([j, Math.abs(j - X) < F * 0.03 && A < Am * 0.25 ? null : D.fx(j, 0)]);
+      var P = G.A = D.plot(ctx, {L:bx + 36, R:bx + bw - 10, T:yb + hb + 34, B:H - 50, x0:0, x1:F / 2, y0:0, y1:ym, xt:xt, yt:yt}), ai = function(z){ return z * (F - 2 * z); }; D.T(ctx, "aire (m²)", bx, yb + hb + 15, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, "grillage : x + L + x = " + nz(F, 0) + " m", bx + bw, yb + hb + 15, {s:mob ? 13 : 14, w:800, c:D.INK, a:"right"}); D.T(ctx, "largeur x (m)", P.R, P.B + 24, {s:13, w:700, c:D.MUT, a:"right"});
+      /* pendant la démo, la courbe se trace à mesure qu'on élargit ; entière dès que le maximum est trouvé */
+      var tr = function(z0, z1, col, w, ds){ var K = [], n; for (n = 0; n <= 80; n++){ var z = D.lerp(z0, z1, n / 80); K.push([P.X(z), P.Y(ai(z))]); } D.line(ctx, K, col, w, ds); }, ent = !on || t >= 11.5 && t < 25.6; if (ent) tr(0, F / 2, VE, 3); else tr(4, t < 8.2 || t >= 25.6 ? Math.max(4.01, X) : 30, VE, 3);
+      var px = P.X(X), py = P.Y(A), mxx = P.X(xo), mxy = P.Y(Am); if (ent){ D.line(ctx, [[mxx, mxy], [mxx, P.B]], D.MUT, 1.5, [4, 4]); D.disc(ctx, mxx, mxy, 5, RO); if (!top) D.T(ctx, "max " + nz(Am) + " m²", mxx, mxy - 14, {s:14, w:800, c:RO, halo:true}); }
+      D.line(ctx, [[px, P.B], [px, py]], OR, 1.8, [4, 4]); if (!on && !vu) D.appel(ctx, px, py, 9, VE, T0); D.dot(ctx, px, py, VE, 7.5); if (!ent || Math.abs(X - xo) > F * 0.10){ var dr = X > F * 0.36 || on && t > 8.2 && t < 11.5; if (ent || t < 11.5) D.T(ctx, nz(A, da) + " m²", px + (dr ? -14 : 14), py > P.B - 18 ? P.B - 20 : py + (Math.abs(X - xo) > F * 0.03 ? 13 : 20), {s:15, w:800, c:VE, a:dr ? "right" : "left", halo:true}); }
+      if (!SFA.studio) orb.conseil(ctx, W - 92, yc - 18, T0); V.end();
+      ro.set(0, nz(L) + " m"); ro.set(1, nz(A, da) + " m²"); ro.set(2, on && t < 11.5 ? "?" : nz(Am) + " m²"); ro.set(3, on && t < 11.5 ? "?" : nz(xo) + " m");
+      nt(!on && dm ? "Avec ce grillage, la largeur ne peut pas dépasser F/2 = " + nz(F / 2) + " m : on limite x." : on && t < 11.5 ? "Le mur ferme un côté : x + L + x = 80 m. Un mouton pour 50 m²." : !on && top ? "Maximum atteint ! Largeur " + nz(xo) + " m, longueur " + nz(L) + " m (le double), aire " + nz(Am) + " m²." : on ? "A(x) = x(80 − 2x) : une parabole tournée vers le bas, de sommet (20 ; 800)." : "A = " + nz(X) + " × " + nz(L) + " = " + nz(A) + " m². Rapproche-toi du sommet de la parabole pour agrandir l'aire.", !on && dm ? "warn" : !on && top ? "ok" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m4-c03-cloture> */
 
 /* ---------- trajectoire : un coup franc dans un stade ---------- */
 /* dessins du stade (aplats + légers dégradés) */

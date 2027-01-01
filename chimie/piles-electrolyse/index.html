@@ -55,14 +55,14 @@ table.t th{font:800 .72rem var(--f-ui);letter-spacing:.05em;text-transform:upper
 .half{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);min-width:0}
 .half h3{font:800 .9rem var(--f-ui);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .half h3 em{font-style:normal;font-weight:800;font-size:.74rem;padding:2px 8px;border-radius:999px}
-.half h3 em.an{background:#fbe1dc;color:#8a2a1a}.half h3 em.ca{background:#dfe9fb;color:#1e3f8f}.half h3 em.eq{background:#eceff3;color:#5f6b7a}
+.half h3 em.ca{background:#fbe1dc;color:#8a2a1a}.half h3 em.an{background:#dfe9fb;color:#1e3f8f}.half h3 em.eq{background:#eceff3;color:#5f6b7a}
 .half select{width:100%}
 .half .row{margin:6px 0!important}
 .half .gasinfo{font:600 .8rem var(--f-ui);color:var(--muted);margin-top:4px}
 .eqs{font:600 .95rem/1.85 var(--f-ui)}
 .eqs .lab{display:inline-block;min-width:118px;font-weight:800;color:var(--ink)}
 @media (max-width:520px){.eqs .lab{display:block;min-width:0}}
-.eqs .an{color:#a32d2d}.eqs .ca{color:#1e3f8f}
+.eqs .ca{color:#a32d2d}.eqs .an{color:#1e3f8f}
 .cmp td:first-child{font-weight:800;color:var(--ink)}
 h3.sub{font:800 .95rem var(--f-ui);margin:16px 0 4px}
 </style>
@@ -193,7 +193,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 
 <section class="sfa-sim">
 <script src="../../universite/physique/studio-sombre.js"></script>
-<style>.att .stats b,.att .stats span,.att .eqs,.att #cq,.att .note{filter:blur(6px)}.att2 .half em{filter:blur(5px)}</style>
+<style>.att .stats b,.att .stats span,.att .eqs,.att .note{filter:blur(6px)}.att2 .half em{filter:blur(5px)}</style>
 <div class="row"><span class="pill">Mode</span><div class="seg" id="sMode"><button class="btn on" data-k="pile">Pile : réaction spontanée</button><button class="btn" data-k="elec">Électrolyse : réaction forcée</button></div></div>
 
 <canvas id="cvm" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:transparent" aria-label="Maquette d'une pile (deux béchers, pont salin, moteur, voltmètre) ou d'une électrolyse (cuve, deux électrodes, générateur) : les électrons circulent, les lames changent, le graphe se trace dessous"></canvas>
@@ -212,8 +212,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="stats" id="stP"></div>
 <div id="notesP"></div>
 <div class="fml eqs" id="eqP"></div>
-<h3 class="sub">La pile s'use : f.é.m. en fonction de la charge débitée</h3>
-<div class="hint"><canvas id="cq" class="cv" aria-label="Force électromotrice de la pile en fonction de la charge débitée, jusqu'à l'équilibre"></canvas></div>
+<canvas id="cq" class="cv" style="display:none" aria-hidden="true"></canvas>
 <p class="hint" style="margin-top:8px">Modèle simplifié : 100 mL de solution par demi-pile ; activité = concentration (mol/L) pour les ions, 1 pour les solides, les liquides purs et l'eau ; gaz sous 1 atm ; 0,20 mol disponible pour chaque réactif non dissous (métal, gaz, Br₂, I₂). Nernst à 25 °C : RT·ln10/F = 0,0592 V ; F = 96 485 C/mol.</p>
 </div>
 
@@ -378,8 +377,8 @@ X.lin=(c,x0,y0,x1,y1,st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEac
 X.disc=(c,x,y,r,col)=>{if(r<=0)return;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();};X.line=(c,P,col,w,d)=>{c.save();c.strokeStyle=col;c.lineWidth=w||2;c.lineJoin='round';c.lineCap=d?'butt':'round';if(d)c.setLineDash(d);c.beginPath();P.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0],p[1]));c.stroke();c.restore();};return X;})();
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -522,6 +521,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -563,24 +564,22 @@ function courbePile(){const key=['c0','c1'].map(i=>$(i).value).join()+[...docume
   const pts=[];if(a.xiEnd){const g=u=>{let q=0;sp.forEach(s=>{q+=s[1]*Math.log10(Math.max(1e-300,s[0]+s[1]*u*a.xiEnd/.1));});return a.E0-.0592/a.n*q;};for(let i=0;i<=150;i++)pts.push([i/150,g(i/150)]);for(let j=3;j<9;j++)pts.push([1-Math.pow(10,-j),g(1-Math.pow(10,-j))]);pts.sort((p,q)=>p[0]-q[0]);if(a.endBy==='eq'){pts.pop();pts.push([1,0]);}}
   S().set({f});$('F').value=Math.round(f*1000);P0={key,pts,qmax:a.n*96485*a.xiEnd,Emax:pts.length?pts[0][1]:0,vide:!a.xiEnd};}
 /* ---------- démo : tout l'état vient du temps ---------- */
-const DUR={pile:24,elec:25},TP=[[0,'Zinc ou cuivre : qui cède ses électrons ?',['deux lames, deux solutions à 1 mol/L, un pont salin','deux lames dans des solutions à 1 mol/L']],
-  [2.2,[['Le zinc : '],['il s\'oxyde',ROU]],['les électrons partent du zinc, font tourner le moteur et arrivent au cuivre','ses électrons passent par le moteur','il envoie ses électrons au cuivre']],
-  [6.6,[['Pile zinc-cuivre : '],['1,10 V',VER]],['E° = E°(cathode) − E°(anode) = 0,34 − (−0,76) = 1,10 V','0,34 − (−0,76) = 1,10 V']],
-  [11,'La pile débite : elle s\'use',['le zinc se dissout, le cuivre se dépose, la solution bleue pâlit','Zn se dissout, Cu se dépose']],
-  [18.7,[['Équilibre : '],['0 V, pile vide',ROU]],['Q = K : plus de différence de potentiel, plus de courant','Q = K : plus aucun courant']],
-  [22.4,'On remet une pile neuve',['les deux solutions reviennent à 1 mol/L','solutions à 1 mol/L']]],
- TE=[[0,'Électrolyse : qu\'est-ce qui change ?',['un générateur impose le courant dans un bain de CuSO₄','un générateur impose le courant']],
-  [2,'Le générateur pousse les électrons',['il les prend à la lame de gauche et les envoie vers la clé','de la lame de gauche vers la clé']],
-  [5.6,[['L\'anode devient '],['le pôle +',ROU]],['elle reste le siège de l\'oxydation : seul le signe change','toujours l\'oxydation : seul le signe change']],
-  [9.6,[['En 30 min : '],['1,19 g de cuivre',VER]],['m = I·t·M/(n·F) = 2 × 1800 × 63,55/(2 × 96 485)','m = I·t·M/(n·F)']],
-  [14.4,'On double le courant',['le générateur passe de 2 à 4 A, toujours 30 min','de 2 à 4 A, toujours 30 min']],
-  [16.5,[['Courant × 2 : '],['2,37 g',VER]],['la masse déposée est proportionnelle à la charge Q = I·t','la masse est proportionnelle à I·t']],
-  [19.8,'L\'anode maigrit d\'autant',['le cuivre passe de la lame à la clé, la solution reste bleue','le cuivre passe de la lame à la clé']],
-  [23,'On recommence',['une lame neuve, une clé propre, 2 A']]];
-let dern='';
-function drive(t){if(mode==='pile'){const f=t<22.5?seg(t,11.3,18.5):1-seg(t,22.5,23.2),k='p'+f.toFixed(3);serre=seg(t,1,1.7);if(k!==dern){dern=k;S().set({f});$('F').value=Math.round(f*1000);}}
-  else{const T=t<23.1?Math.round(lerp(1,30,seg(t,1.8,9.3))):Math.round(lerp(30,1,seg(t,23.1,24.2))),I=Math.round(10*(t<23.1?lerp(2,4,ease(seg(t,14.8,16.3))):lerp(4,2,ease(seg(t,23.1,24.2)))))/10,k='e'+T+'/'+I;serre=1;if(k!==dern){dern=k;S().set({t:T,I,U:3});$('T').value=T;$('U').value=30;let b=0;IL.forEach((z,i)=>{if(Math.abs(z-I)<Math.abs(IL[b]-I))b=i;});$('I').value=b;}}}
-function depart(){dern='';orb.remet();if(mode==='pile')S().set({c0:'Zn',c1:'Cu',f:0});else S().set({ex:'cuiv',U:3,I:2,t:1});demo.start();}
+const DUR={pile:23.4,elec:26},TP=[[0,'Zinc ou cuivre : qui cède ses électrons ?'],
+  [3.2,[['Le zinc : '],['il s\'oxyde',BLE]],['ses électrons font tourner le moteur']],
+  [7.2,[['Pile zinc-cuivre : '],['1,10 V',VER]],['0,34 − (−0,76) = 1,10 V']],
+  [11.2,'La pile débite : elle s\'use'],
+  [18.6,[['0 V : '],['la pile est vide',OCR]],['plus rien ne pousse les électrons']]],
+ TE=[[0,'Électrolyse : qu\'est-ce qui change ?'],
+  [3.2,'Le générateur pousse les électrons'],
+  [6.4,[['L\'anode devient '],['le pôle +',ROU]],['toujours l\'oxydation : seul le signe change']],
+  [10.4,[['En 30 min : '],['1,19 g de cuivre',VER]],['m = I·t·M/(n·F)']],
+  [14.6,'On double le courant'],
+  [17,[['Courant × 2 : '],['2,37 g',VER]],['la masse est proportionnelle à I·t']],
+  [21.4,'L\'anode maigrit d\'autant',['le cuivre passe de la lame à la clé']]];
+let dern='',tour=0;  /* tour : à partir de la deuxième boucle, la pile neuve (ou la lame neuve) revient pendant la question */
+function drive(t){const ret=tour&&t<.8?1-ease(seg(t,0,.8)):0;if(mode==='pile'){const f=t<2?ret:seg(t,11.5,18.4),k='p'+f.toFixed(3);serre=seg(t,ret?1:.3,3);if(k!==dern){dern=k;S().set({f});$('F').value=Math.round(f*1000);}}
+  else{const T=t<1?Math.round(lerp(1,30,ret)):Math.round(lerp(1,30,seg(t,1.4,10.2))),I=Math.round(10*(t<1?lerp(2,4,ret):lerp(2,4,ease(seg(t,14.9,16.8)))))/10,k='e'+T+'/'+I;serre=1;if(k!==dern){dern=k;S().set({t:T,I,U:3});$('T').value=T;$('U').value=30;let b=0;IL.forEach((z,i)=>{if(Math.abs(z-I)<Math.abs(IL[b]-I))b=i;});$('I').value=b;}}}
+function depart(){dern='';tour=0;orb.remet();if(mode==='pile')S().set({c0:'Zn',c1:'Cu',f:0});else S().set({ex:'cuiv',U:3,I:2,t:1});demo.start();}
 function stop(){if(demo.on){demo.stop();serre=1;}}
 /* ---------- objets ---------- */
 function tuyau(x,Y,P,w,col,al){const e=Math.max(1.6,w*Y.S),L=P.map(p=>Y.I(p[0],p[1],p[2]));x.save();if(al!=null)x.globalAlpha*=al;D.line(x,L,D.shade(col,-.22),e);if(e>3)D.line(x,L.map(p=>[p[0]-e*.12,p[1]-e*.14]),D.shade(col,.3),e*.42);x.restore();}
@@ -601,8 +600,8 @@ function demiEq(box,cl){const e=document.querySelector('#'+box+' span.'+cl+':not
 function etiq(x,y,eq,role,col,px,py,mob){const z=mob?13:14.5;ctx.font='800 '+z+'px Mulish, system-ui, sans-serif';const ok=eq&&ctx.measureText(eq).width<W*.44;Q.tag(ctx,x,y,(ok?[[eq,null,z]]:[]).concat([[role,col,mob?13:14.5]]),px,py,W);}
 /* ======================= la pile ======================= */
 const B1=[-.45,.10],B2=[.60,.10],RB=.33,HB=.64,NV=.46,XG=-.54,XD=.72;
-function scenePile(){const on=demo.on,t=demo.t,mob=W<420,g=S().get(),f=fF(),h=titre(t,TP),k=[$('c0').value,$('c1').value],ic=g.ic,ia=1-ic,rien=P0.vide,cour=!rien&&f<1&&serre>=1,E=rien?0:f>=1&&g.endBy==='eq'?0:g.E,std=f===0&&Object.values(g.conc[0]).concat(Object.values(g.conc[1])).every(v=>v===1),dit=!on||t>=6.6,role=!on||t>=2.2,Et=fr(E,std||E===0?2:3);
-  if(on)Q.head(ctx,W,h[1],h[2],seg(t,h[0],h[0]+.3));else if(rien)Q.head(ctx,W,'Aucun courant',['les deux demi-piles ont le même potentiel','même potentiel des deux côtés']);else Q.head(ctx,W,[[f>=1?(g.endBy==='eq'?'Équilibre : ':'Réactif épuisé : '):'F.é.m. de la pile : '],[Et+' V',f>=1?ROU:VER]],['anode : '+nomC(ia)+', cathode : '+nomC(ic),'usure : '+Math.round(f*100)+' %']);
+function scenePile(){const on=demo.on,t=demo.t,mob=W<420,g=S().get(),f=fF(),h=titre(t,TP),k=[$('c0').value,$('c1').value],ic=g.ic,ia=1-ic,rien=P0.vide,cour=!rien&&f<1&&serre>=1,E=rien?0:f>=1&&g.endBy==='eq'?0:g.E,std=f===0&&Object.values(g.conc[0]).concat(Object.values(g.conc[1])).every(v=>v===1),dit=!on||t>=7.2,role=!on||t>=3.2,Et=fr(E,std||E===0?2:3);
+  if(on)Q.head(ctx,W,h[1],h[2],seg(t,h[0],h[0]+.3));else if(rien)Q.head(ctx,W,'Aucun courant',['les deux demi-piles ont le même potentiel','même potentiel des deux côtés']);else Q.head(ctx,W,[[f>=1?(g.endBy==='eq'?'Équilibre : ':'Réactif épuisé : '):'F.é.m. de la pile : '],[Et+' V',f>=1?OCR:VER]],['anode : '+nomC(ia)+', cathode : '+nomC(ic),'usure : '+Math.round(f*100)+' %']);
   const Sx=Math.min(W/3.08,150),cy=mob?252:262;let Y=Q.vue(Sx,W/2,cy,C.dk,orb);const ym=Y.I(XG,.1,1)[1];if(ym<92)Y=Q.vue(Sx,W/2,cy+92-ym,C.dk,orb);const I=Y.I,tube=C.dk?'#8fb2d8':'#cfe2f2',clip=(1-serre)*.15;
   const pont=coude([[B1[0]+.19,.10,.13],[B1[0]+.19,.10,.80],[B2[0]-.19,.10,.80],[B2[0]-.19,.10,.13]],.13),lp=longs(pont);
   Q.calque(memP,ctx,W,620,'p',x=>{Y.socle(x,-1.15,1.15,-.60,.66,{sol:'parquet',ep:.13});});
@@ -623,26 +622,26 @@ function scenePile(){const on=demo.on,t=demo.t,mob=W<420,g=S().get(),f=fF(),h=ti
   nv.forEach(q=>Y.cyl(ctx,q[1],.10,.83+(q[3]===ia?clip:0),.022,.06,'#8492a6'));
   if(cour&&role){const a=I(.20,.24,1.14),b=I(.46,.16,1.14),p=ia===0?a:b,q=ia===0?b:a;arrow(p[0],p[1]-2,q[0],q[1]-2,C.dk?'#ffc61a':'#a86a00',2.6,10);T('e^{−}',(p[0]+q[0])/2+5,(p[1]+q[1])/2-17,{s:17,w:900,c:C.dk?'#ffc61a':'#a86a00'});}
   /* étiquettes */
-  if(role&&!rien){[0,1].forEach(i=>{const an=i===ia,p=i?I(XD+.04,.10,.74):I(B1[0],B1[1],0);etiq(i?W-(mob?68:86):(mob?70:88),i?(mob?106:112):(mob?336:346),demiEq('eqP',an?'an':'ca'),(an?'oxydation : anode':'réduction : cathode'),an?ROU:BLE,i?p[0]:p[0]-RB*Y.rx*.82,i?p[1]:p[1]+RB*Y.ry*.6,mob);});}
+  if(role&&!rien){[0,1].forEach(i=>{const an=i===ia,p=i?I(XD+.04,.10,.74):I(B1[0],B1[1],0);etiq(i?W-(mob?68:86):(mob?70:88),i?(mob?106:112):(mob?336:346),demiEq('eqP',an?'an':'ca'),(an?'oxydation : anode':'réduction : cathode'),an?BLE:ROU,i?p[0]:p[0]-RB*Y.rx*.82,i?p[1]:p[1]+RB*Y.ry*.6,mob);});}
   if(dit&&!rien){const e=I(.86,-.35,.46);Q.tag(ctx,W-(mob?46:54),mob?160:186,[[Et+' V',VER,mob?17:20]],e[0],e[1]-2,W);}
-  if(role&&!rien)nv.forEach(q=>{const p=I(q[1],.10,.98);pole(ctx,[p[0]+(q[3]?19:-18),p[1]+(q[3]?8:6)],q[3]===ic,q[3]===ic?BLE:ROU);});
+  if(role&&!rien)nv.forEach(q=>{const p=I(q[1],.10,.98);pole(ctx,[p[0]+(q[3]?19:-18),p[1]+(q[3]?8:6)],q[3]===ic,q[3]===ic?ROU:BLE);});
   if(!(SD&&SD.on))orb.conseil(ctx,mob?92:96,404,clk);
   /* ---- carte : la f.é.m. pendant la décharge ---- */
   const x0=14,y0=424,w0=W-28;Q.carte(ctx,x0,y0,w0,182);const ym1=Math.max(.05,P0.Emax||1),pas=[.01,.02,.05,.1,.2,.5,1,2,5].find(z=>ym1*1.08/z<=3.4)||5,YM=Math.ceil(ym1*1.04/pas)*pas,kC=(P0.qmax||1)>=1e4,qx=(P0.qmax||1)/(kC?1000:1),px=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000].find(z=>qx/z<=5)||1e4;
-  const A={L:x0+(mob?44:50),R:x0+w0-20,T:y0+40,B:y0+138},X=u=>A.L+u*(A.R-A.L),Yy=v=>A.B-v/YM*(A.B-A.T);G.A=A;T(mob?'f.é.m. (V)':'f.é.m. de la pile (V)',x0+14,y0+18,{s:13.5,w:800,c:C.mut,a:'left'});
-  for(let v=0;v<=YM+1e-9;v+=pas){line([[A.L,Yy(v)],[A.R,Yy(v)]],C.grid,1);T(fr(v,pas<.1?2:pas<1?1:0),A.L-9,Yy(v),{s:12.5,w:600,c:C.mut,a:'right'});}for(let v=0;v<=qx+1e-9;v+=px)T(fz(v,1),X(v/qx),A.B+13,{s:12.5,w:600,c:C.mut});line([[A.L,A.T-6],[A.L,A.B],[A.R+4,A.B]],C.mut,1.5);T('charge débitée ('+(kC?'kC':'C')+')',A.R,A.B+30,{s:13,w:700,c:C.mut,a:'right'});
+  const A={L:x0+(mob?44:50),R:x0+w0-20,T:y0+40,B:y0+138},X=u=>A.L+u*(A.R-A.L),Yy=v=>A.B-v/YM*(A.B-A.T);G.A=A;T(mob?'f.é.m. (V)':'f.é.m. de la pile (V)',x0+14,y0+18,{s:14,w:800,c:C.mut,a:'left'});
+  for(let v=0;v<=YM+1e-9;v+=pas){line([[A.L,Yy(v)],[A.R,Yy(v)]],C.grid,1);T(fr(v,pas<.1?2:pas<1?1:0),A.L-9,Yy(v),{s:14,w:600,c:C.mut,a:'right'});}for(let v=0;v<=qx+1e-9;v+=px)T(fz(v,1),X(v/qx),A.B+13,{s:14,w:600,c:C.mut});line([[A.L,A.T-6],[A.L,A.B],[A.R+4,A.B]],C.mut,1.5);T('charge débitée ('+(kC?'kC':'C')+')',A.R,A.B+30,{s:14,w:700,c:C.mut,a:'right'});
   if(rien)T('même potentiel des deux côtés : E = 0',(A.L+A.R)/2,(A.T+A.B)/2,{s:14,w:800,c:C.mut});
   else{const pt=P0.pts;if(!dit)T('?',(A.L+A.R)/2+40,(A.T+A.B)/2,{s:40,w:800,c:C.line});if(!on)line(pt.map(p=>[X(p[0]),Yy(p[1])]),rgba(C.dk?'#3ecf9a':VER,.28),2.4);if(dit){const d=pt.filter(p=>p[0]<f).map(p=>[X(p[0]),Yy(p[1])]);d.push([X(f),Yy(E)]);if(d.length>1)line(d,C.green,3.4);if(!on&&!orb.tient){const u=(clk*.8)%1;ctx.strokeStyle=rgba(C.dk?'#3ecf9a':VER,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(f),Yy(E),8+8*u,0,TAU);ctx.stroke();}D.disc(ctx,X(f),Yy(E),7.5,C.dk?'#16243a':'#ffffff');ctx.strokeStyle=C.green;ctx.lineWidth=3;ctx.beginPath();ctx.arc(X(f),Yy(E),7,0,TAU);ctx.stroke();}
     /* concentrations de l'espèce dissoute principale, de chaque côté */
-    const gros=i=>{const c=g.conc[i],n=Object.keys(c),p=SOLU[k[i]]&&c[SOLU[k[i]][0]]!=null?SOLU[k[i]][0]:n[0];return p?[p,c[p]]:null;},ct=v=>v>=.0995?fr(v,2):v>=.001?fr(v,3):'≈ 0';[ia,ic].forEach((i,j)=>{const z=gros(i);if(!z||on&&t<2.2)return;T('['+z[0]+'] '+(ct(z[1])[0]==='≈'?'':'= ')+ct(z[1])+' mol/L',A.L+14,A.B-34+j*20,{s:mob?13.5:15,w:800,c:j?C.blue:C.red,a:'left',halo:true});});}}
+    const gros=i=>{const c=g.conc[i],n=Object.keys(c),p=SOLU[k[i]]&&c[SOLU[k[i]][0]]!=null?SOLU[k[i]][0]:n[0];return p?[p,c[p]]:null;},ct=v=>v>=.0995?fr(v,2):v>=.001?fr(v,3):'≈ 0';[ia,ic].forEach((i,j)=>{const z=gros(i);if(!z||on&&t<3.2)return;T('['+z[0]+'] '+(ct(z[1])[0]==='≈'?'':'= ')+ct(z[1])+' mol/L',A.L+14,A.B-34+j*20,{s:mob?14:15,w:800,c:j?C.red:C.blue,a:'left',halo:true});});}}
 /* ======================= l'électrolyse ======================= */
 const TK=[-.86,-.08,1.30,.50,.56],AN=-.70,CA=.24;
 /* clé à cuivrer, dessinée dans le plan b, c ; part = avancement du dépôt */
 function cle(x,Y,a,b,part){const col=D.mix(C.dk?'#7d8a9c':'#a9b3bf','#c9692f',clamp(part,0,1));[[-.016,D.shade(col,-.34)],[0,col]].forEach(q=>Y.plan(x,[a+q[0]+.016,b-.02,.60],[0,.34,0],[0,0,-.52],z=>{z.scale(1/30,1/50);z.fillStyle=q[1];z.beginPath();z.arc(15,11.5,11.5,0,TAU);z.arc(15,11.5,5.2,0,TAU,true);z.fill();D.rr(z,11.4,21,7.2,27,1.5);z.fill();z.fillRect(17,34,9.5,4.6);z.fillRect(17,42,7.5,4.6);}));}
 function paroi(x,Y,f){const [a,b,A,B,K]=TK;f(a,b,a+A,b+B,K+.05);}
-function sceneElec(){const on=demo.on,t=demo.t,mob=W<420,z=S().get().elec,e=z.e,k=ex(),h=titre(t,TE),I_=IL[+$('I').value],I0=z.on?z.Q/Math.max(1,z.tt):I_,tm=z.tt/60,U=+$('U').value/10,dit=!on||t>=9.6,role=!on||t>=5.6,r=z.res,unit=p=>p.type==='m'?'g':'L',val=p=>p.type==='m'?p.m:p.V,tx=p=>{const v=val(p);return fr(v,v<.1?3:2);};
+function sceneElec(){const on=demo.on,t=demo.t,mob=W<420,z=S().get().elec,e=z.e,k=ex(),h=titre(t,TE),I_=IL[+$('I').value],I0=z.on?z.Q/Math.max(1,z.tt):I_,tm=z.tt/60,U=+$('U').value/10,dit=!on||t>=10.4,role=!on||t>=6.4,r=z.res,unit=p=>p.type==='m'?'g':'L',val=p=>p.type==='m'?p.m:p.V,tx=p=>{const v=val(p);return fr(v,v<.1?3:2);};
   const court=['Cu','Cu','H₂','Na'][['cuiv','cuso4','eau','nacl'].indexOf(k)],long=['Cuivre déposé : ','Cuivre déposé : ','Dihydrogène : ','Sodium : '][['cuiv','cuso4','eau','nacl'].indexOf(k)];
-  if(on)Q.head(ctx,W,h[1],h[2],seg(t,h[0],h[0]+.3));else if(!z.on)Q.head(ctx,W,[['Aucun courant',ROU]],['U = '+fr(U,1)+' V : sous le minimum de '+(e.Umin==null?'la réaction':fr(e.Umin,2)+' V')]);else Q.head(ctx,W,[[long],[tx(r[0])+' '+unit(r[0]),VER]],[fr(I0,1)+' A pendant '+Math.round(tm)+' min : Q = I·t = '+fr(z.Q)+' C'+(k==='eau'?', et '+tx(r[1])+' L de O₂':''),fr(I0,1)+' A pendant '+Math.round(tm)+' min'+(k==='eau'?', O₂ : '+tx(r[1])+' L':'')]);
+  if(on)Q.head(ctx,W,h[1],h[2],seg(t,h[0],h[0]+.3));else if(!z.on)Q.head(ctx,W,[['Aucun courant',OCR]],['U = '+fr(U,1)+' V : sous le minimum de '+(e.Umin==null?'la réaction':fr(e.Umin,2)+' V')]);else Q.head(ctx,W,[[long],[tx(r[0])+' '+unit(r[0]),VER]],[fr(I0,1)+' A pendant '+Math.round(tm)+' min : Q = I·t = '+fr(z.Q)+' C'+(k==='eau'?', et '+tx(r[1])+' L de O₂':''),fr(I0,1)+' A pendant '+Math.round(tm)+' min'+(k==='eau'?', O₂ : '+tx(r[1])+' L':'')]);
   const Sx=Math.min(W/3.08,150),cy=mob?252:262;let Y=Q.vue(Sx,W/2,cy,C.dk,orb);const ym=Y.I(AN,.1,.9)[1];if(ym<96)Y=Q.vue(Sx,W/2,cy+96-ym,C.dk,orb);const I=Y.I,[a0,b0,A_,B_,K]=TK,a1=a0+A_,b1=b0+B_,c0=.05,nl=.42,bm=(b0+b1)/2;
   Q.calque(memE,ctx,W,620,'e',x=>{Y.socle(x,-1.15,1.15,-.60,.66,{sol:'parquet',ep:.13});});
   const Cu0=k==='cuso4'?clamp(1-r[0].n/.1,0,1):1,teinte=k==='nacl'?'#f0a95a':k==='eau'?'#cfe2f2':D.mix('#cfe2f2','#2878d7',.74*Cu0),liq=nuit(teinte),ncu=r[0].n,dep=clamp(ncu/.04,0,1);
@@ -653,7 +652,7 @@ function sceneElec(){const on=demo.on,t=demo.t,mob=W<420,z=S().get().elec,e=z.e,
     /* anode, ions, cathode */
     const th=k==='cuiv'?.055*(1-.62*dep):.04,colA=k==='cuiv'?nuit('#c46a35'):nuit('#565d67'),tige=(a,c)=>{tuyau(x,Y,[[a,bm,c],[a,bm,.72]],.020,C.dk?'#c9d6e6':'#9aa5b4');};Y.boite(x,AN-th/2,bm-.15*(k==='cuiv'?1-.18*dep:1),.10,th,.30*(k==='cuiv'?1-.18*dep:1),.50,colA);tige(AN,.60);
     if(z.on&&(k==='cuso4'||k==='eau'))bulles(x,Y,AN+.07,bm,.10,nl+c0,11,C.dk?'rgba(214,232,255,.85)':'rgba(255,255,255,.95)','rgba(60,110,160,.55)',.05);if(z.on&&k==='nacl')bulles(x,Y,AN+.07,bm,.10,nl+c0,12,'rgba(196,214,90,.9)','rgba(110,130,30,.8)',.05);
-    const ions=k==='nacl'?[['Na⁺',1],['Cl⁻',-1]]:k==='eau'?[['Na⁺',1],['SO₄²⁻',-1]]:[['Cu²⁺',1],['SO₄²⁻',-1]];for(let i=0;i<8;i++){const q=ions[i%2],u=(i/8+(z.on?ph*.075:0))%1,a=q[1]>0?lerp(AN+.12,CA-.10,u):lerp(CA-.10,AN+.12,u),p=I(a,b0+.10+.30*((i*.618)%1),.15+.24*((i*.37)%1)),nomme=q[1]>0&&!mob,rr_=nomme?12.5:mob?7.5:8.5;if(i%2&&i>5)continue;x.save();x.globalAlpha*=Math.min(1,u*9,(1-u)*9);D.disc(x,p[0],p[1],rr_+1.2,'#ffffff');D.disc(x,p[0],p[1],rr_,q[1]>0?BLE:ROU);x.fillStyle='#ffffff';if(nomme){x.font='800 11px Mulish, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(q[0],p[0],p[1]+.5);}else{x.fillRect(p[0]-3.8,p[1]-1,7.6,2);if(q[1]>0)x.fillRect(p[0]-1,p[1]-3.8,2,7.6);}x.restore();}
+    const ions=k==='nacl'?[['Na⁺',1],['Cl⁻',-1]]:k==='eau'?[['Na⁺',1],['SO₄²⁻',-1]]:[['Cu²⁺',1],['SO₄²⁻',-1]];for(let i=0;i<8;i++){const q=ions[i%2],u=(i/8+(z.on?ph*.075:0))%1,a=q[1]>0?lerp(AN+.12,CA-.10,u):lerp(CA-.10,AN+.12,u),p=I(a,b0+.10+.30*((i*.618)%1),.15+.24*((i*.37)%1)),nomme=q[1]>0&&!mob,rr_=nomme?12.5:mob?7.5:8.5;if(i%2&&i>5)continue;x.save();x.globalAlpha*=Math.min(1,u*9,(1-u)*9);D.disc(x,p[0],p[1],rr_+1.2,'#ffffff');D.disc(x,p[0],p[1],rr_,q[1]>0?ROU:BLE);x.fillStyle='#ffffff';if(nomme){x.font='800 11px Mulish, system-ui, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(q[0],p[0],p[1]+.5);}else{x.fillRect(p[0]-3.8,p[1]-1,7.6,2);if(q[1]>0)x.fillRect(p[0]-1,p[1]-3.8,2,7.6);}x.restore();}
     if(k==='cuiv'||k==='cuso4')cle(x,Y,CA,bm-.15,clamp(ncu/.017,0,1));else Y.boite(x,CA-.02,bm-.15,.10,.04,.30,.50,nuit(k==='nacl'?'#7f858d':'#565d67'));tige(CA,k==='cuiv'||k==='cuso4'?.57:.60);if(z.on&&(k==='eau'||k==='cuso4'&&r[3]&&r[3].n>0))bulles(x,Y,CA+.07,bm,.10,nl+c0,k==='eau'?20:12,C.dk?'rgba(214,232,255,.85)':'rgba(255,255,255,.95)','rgba(60,110,160,.55)',.05);
     if(k==='nacl'&&r[0].n>0)for(let i=0;i<Math.min(12,2+r[0].n*120);i++){const q=I(CA+.05+.035*Math.sin(i*2.1),bm-.13+.26*((i*.618)%1),.20+.26*((i*.37)%1));D.disc(x,q[0],q[1],Y.S*.026,'#8b94a0');D.disc(x,q[0]-1,q[1]-1,Y.S*.019,'#e6e9ee');}
     /* éprouvettes de récolte pour l'eau : deux fois plus de H₂ que de O₂ */
@@ -666,16 +665,16 @@ function sceneElec(){const on=demo.on,t=demo.t,mob=W<420,z=S().get().elec,e=z.e,
   /* fils : l'anode au +, la cathode au − */
   const fA=bez([AN,bm,.74],[-.60,.05,1.03],[.20,-.30,1.02],[.74,-.45,.64]),fC=bez([1.0,-.39,.64],[.88,-.16,.98],[.42,.10,1.0],[CA,bm,.74]);tuyau(ctx,Y,fA,.024,'#d43a2f');tuyau(ctx,Y,fC,.024,C.dk?'#8a97aa':'#2b3646');if(z.on){elec(ctx,Y,fA,16,mob?2.5:3.2);elec(ctx,Y,fC,7,mob?2.5:3.2);}[[AN],[CA]].forEach(q=>Y.cyl(ctx,q[0],bm,.70,.022,.06,'#8492a6'));
   if(z.on){const p=I(-.22,-.16,.76),q=I(.04,-.20,.76);arrow(p[0],p[1],q[0],q[1],C.dk?'#ffc61a':'#a86a00',2.6,10);T('e^{−}',q[0]+14,q[1]+5,{s:17,w:900,c:C.dk?'#ffc61a':'#a86a00'});}
-  if(role){const p=I(AN,b1,.10),q=I(CA+.03,bm,.60);etiq(mob?74:92,mob?336:346,demiEq('eqE','an'),'oxydation : anode',ROU,p[0],p[1],mob);etiq(W-(mob?70:88),mob?102:104,demiEq('eqE','ca'),'réduction : cathode',BLE,q[0],q[1],mob);}
+  if(role){const p=I(AN,b1,.10),q=I(CA+.03,bm,.60);etiq(mob?74:92,mob?336:346,demiEq('eqE','an'),'oxydation : anode',BLE,p[0],p[1],mob);etiq(W-(mob?70:88),mob?102:104,demiEq('eqE','ca'),'réduction : cathode',ROU,q[0],q[1],mob);}
   if(role){const p=I(AN,bm,.84),q=I(CA,bm,.84);pole(ctx,[p[0]-19,p[1]+6],true,ROU);pole(ctx,[q[0]+20,q[1]+4],false,BLE);}
   if(!(SD&&SD.on))orb.conseil(ctx,mob?92:96,404,clk);
   /* ---- carte : produit formé en fonction du temps ---- */
   const x0=14,y0=424,w0=W-28;Q.carte(ctx,x0,y0,w0,182);const TX=on||tm<=30?30:tm<=60?60:120,n_=(p,s)=>{const q=I0*s/96485;let n=(p.after!=null?Math.max(0,q-p.after):q)/p.ne;return p.cap!=null?Math.min(n,p.cap):n;},fv=(p,s)=>p.type==='m'?n_(p,s)*p.M:n_(p,s)*22.4,Lp=k==='eau'?[r[0],r[1]]:[r[0]],top=Math.max(1e-3,fv(Lp[0],TX*60)),nice=v=>{const d=Math.pow(10,Math.floor(Math.log10(v))),m=v/d;return(m<=1?1:m<=1.5?1.5:m<=2?2:m<=3?3:m<=5?5:10)*d;},YM=on?3:nice(top*1.02);G.ym=YM;
-  const A={L:x0+(mob?44:50),R:x0+w0-22,T:y0+40,B:y0+138},X=v=>A.L+v/TX*(A.R-A.L),Yy=v=>A.B-v/YM*(A.B-A.T),nm={cuiv:'masse de cuivre déposée (g)',cuso4:'masse de cuivre déposée (g)',eau:'volume de gaz (L, à 0 °C et 1 atm)',nacl:'masse de sodium formée (g)'}[k];G.A=A;G.TX=TX;T(nm,x0+14,y0+18,{s:13.5,w:800,c:C.mut,a:'left'});
-  const dv=Math.abs(YM/Math.pow(10,Math.floor(Math.log10(YM)+1e-9))-2)<.01?2:Math.round(YM/Math.pow(10,Math.floor(Math.log10(YM)+1e-9)))===5?5:3,ds=dv===3&&Math.abs(YM/Math.pow(10,Math.floor(Math.log10(YM)+1e-9))-1)<.01?2:dv;for(let i=0;i<=ds;i++){const v=YM*i/ds;line([[A.L,Yy(v)],[A.R,Yy(v)]],C.grid,1);T(fr(v,YM<.1?3:YM<1?2:YM<10&&Math.abs(v*1-Math.round(v))>1e-6?1:0),A.L-9,Yy(v),{s:12.5,w:600,c:C.mut,a:'right'});}for(let i=0;i<=(TX===30?3:4);i++){const v=TX*i/(TX===30?3:4);T(fr(v),X(v),A.B+13,{s:12.5,w:600,c:C.mut});}line([[A.L,A.T-6],[A.L,A.B],[A.R+4,A.B]],C.mut,1.5);T('durée (min)',A.R,A.B+30,{s:13,w:700,c:C.mut,a:'right'});
-  if(on&&t>=14.4&&t<23){const m2=30*60*2/96485/2*63.55;line([[X(0),Yy(0)],[X(30),Yy(m2)]],C.mut,1.8,[5,5]);T('2 A',X(30)-26,Yy(m2)+15,{s:14,w:800,c:C.mut});if(t>16.4)T('4 A',X(21),Yy(fv(r[0],21*60))-14,{s:15,w:800,c:C.green});}
-  if(z.on)Lp.forEach((p,i)=>{const col=i?C.red:C.green,f=u=>[X(u),Yy(fv(p,u*60))],N=60,P=[];for(let j=0;j<=N;j++)P.push(f(TX*j/N));if(!on)line(P,rgba(i?(C.dk?'#ff7a7a':'#c8372d'):(C.dk?'#3ecf9a':VER),.28),2.4);const K2=P.filter((q,j)=>TX*j/N<tm);K2.push(f(tm));line(K2,col,3.4);const q=f(tm);if(!on&&!i){const u=(clk*.8)%1;ctx.strokeStyle=rgba(C.dk?'#3ecf9a':VER,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],8+8*u,0,TAU);ctx.stroke();}D.disc(ctx,q[0],q[1],7.5,C.dk?'#16243a':'#ffffff');ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],7,0,TAU);ctx.stroke();
-    const s=(k==='eau'?(i?'O₂ : ':'H₂ : '):'')+(dit?tx(p)+' '+unit(p):'?'),w=tw(s,16,900),xe=clamp(q[0]-14,A.L+w+6,A.R-14);T(s,xe,clamp(q[1]-(i?-18:16),A.T-2,A.B-10),{s:16,w:900,c:col,a:'right',halo:true});});else T('U trop faible : aucun courant',(A.L+A.R)/2,(A.T+A.B)/2,{s:15,w:800,c:C.red});}
+  const A={L:x0+(mob?44:50),R:x0+w0-22,T:y0+40,B:y0+138},X=v=>A.L+v/TX*(A.R-A.L),Yy=v=>A.B-v/YM*(A.B-A.T),nm={cuiv:'masse de cuivre déposée (g)',cuso4:'masse de cuivre déposée (g)',eau:'volume de gaz (L, à 0 °C et 1 atm)',nacl:'masse de sodium formée (g)'}[k];G.A=A;G.TX=TX;T(nm,x0+14,y0+18,{s:14,w:800,c:C.mut,a:'left'});
+  const dv=Math.abs(YM/Math.pow(10,Math.floor(Math.log10(YM)+1e-9))-2)<.01?2:Math.round(YM/Math.pow(10,Math.floor(Math.log10(YM)+1e-9)))===5?5:3,ds=dv===3&&Math.abs(YM/Math.pow(10,Math.floor(Math.log10(YM)+1e-9))-1)<.01?2:dv;for(let i=0;i<=ds;i++){const v=YM*i/ds;line([[A.L,Yy(v)],[A.R,Yy(v)]],C.grid,1);T(fr(v,YM<.1?3:YM<1?2:YM<10&&Math.abs(v*1-Math.round(v))>1e-6?1:0),A.L-9,Yy(v),{s:14,w:600,c:C.mut,a:'right'});}for(let i=0;i<=(TX===30?3:4);i++){const v=TX*i/(TX===30?3:4);T(fr(v),X(v),A.B+13,{s:14,w:600,c:C.mut});}line([[A.L,A.T-6],[A.L,A.B],[A.R+4,A.B]],C.mut,1.5);T('durée (min)',A.R,A.B+30,{s:14,w:700,c:C.mut,a:'right'});
+  if(on&&t>=14.6){const m2=30*60*2/96485/2*63.55;line([[X(0),Yy(0)],[X(30),Yy(m2)]],C.mut,1.8,[5,5]);T('2 A',X(30)-26,Yy(m2)+15,{s:14,w:800,c:C.mut});if(t>17)T('4 A',X(21),Yy(fv(r[0],21*60))-14,{s:15,w:800,c:C.green});}
+  if(z.on)Lp.forEach((p,i)=>{const col=i?C.blue:C.green,f=u=>[X(u),Yy(fv(p,u*60))],N=60,P=[];for(let j=0;j<=N;j++)P.push(f(TX*j/N));if(!on)line(P,rgba(i?(C.dk?'#6aa8ff':'#1a5fa8'):(C.dk?'#3ecf9a':VER),.28),2.4);const K2=P.filter((q,j)=>TX*j/N<tm);K2.push(f(tm));line(K2,col,3.4);const q=f(tm);if(!on&&!i){const u=(clk*.8)%1;ctx.strokeStyle=rgba(C.dk?'#3ecf9a':VER,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],8+8*u,0,TAU);ctx.stroke();}D.disc(ctx,q[0],q[1],7.5,C.dk?'#16243a':'#ffffff');ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],7,0,TAU);ctx.stroke();
+    const s=(k==='eau'?(i?'O₂ : ':'H₂ : '):'')+(dit?tx(p)+' '+unit(p):'?'),w=tw(s,16,900),xe=clamp(q[0]-14,A.L+w+6,A.R-14);T(s,xe,clamp(q[1]-(i?-18:16),A.T-2,A.B-10),{s:16,w:900,c:col,a:'right',halo:true});});else T('U trop faible : aucun courant',(A.L+A.R)/2,(A.T+A.B)/2,{s:15,w:800,c:C.orange});}
 const titre=(t,L)=>{let h=L[0];L.forEach(z=>{if(t>=z[0])h=z;});return h;};
 /* ---------- commandes et gestes ---------- */
 const k_=()=>Math.min(1,W/335),dx_=()=>Math.max(0,(W-620)/2),loc=e=>{const q=at(e);return{x:(q.x-dx_())/k_(),y:q.y/k_()};};let tire=false;
@@ -687,9 +686,9 @@ cv.addEventListener('pointermove',e=>{const p=loc(e);if(orb.tient){orb.geste('dr
 const hote=cv.closest('section');['pointerdown','keydown','change'].forEach(n=>hote.addEventListener(n,e=>{if(e.isTrusted!==false&&e.target.closest('input,select,button')&&!e.target.closest('#sMode,#bDemo,.sh-bar,.sh-top'))stop();},true));
 $('sMode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.k;if(m!==mode){mode=m;depart();}}));$('bDemo').addEventListener('click',depart);
 /* avant la réponse de la démo, les résultats écrits sous la maquette restent flous */
-function flou(){const a=demo.on,t=demo.t;hote.classList.toggle('att',a&&t<(mode==='pile'?6.6:9.6));hote.classList.toggle('att2',a&&t<(mode==='pile'?2.2:5.6));}
+function flou(){const a=demo.on,t=demo.t;hote.classList.toggle('att',a&&t<(mode==='pile'?7.2:10.4));hote.classList.toggle('att2',a&&t<(mode==='pile'?3.2:6.4));}
 let pret=false;
-run(dt=>{clk+=dt;if(!S())return;if(!pret){pret=true;serre=0;S().set({f:0});}const m=$('pPile').hidden?'elec':'pile';if(m!==mode)mode=m;if(demo.on){if(demo.t>DUR[mode]){demo.t=0;}drive(demo.t);}orb.pas(dt);flou();if(mode==='pile')courbePile();
+run(dt=>{clk+=dt;if(!S())return;if(!pret){pret=true;serre=0;S().set({f:0});}const m=$('pPile').hidden?'elec':'pile';if(m!==mode)mode=m;if(demo.on){if(demo.t>DUR[mode]){demo.t=0;tour=1;}drive(demo.t);}orb.pas(dt);flou();if(mode==='pile')courbePile();
   const g=S().get(),E=mode==='pile'&&!P0.vide&&fF()<1&&serre>=1?Math.max(0,g.E):0;vit+=((E>0?clamp(.35+.65*E/1.1,.35,1.5):0)-vit)*(1-Math.exp(-3*dt));ang+=dt*13*vit;if(mode==='pile'?E>0:g.elec&&g.elec.on)ph+=dt;},
  ()=>{if(!S())return;const w=W,d=dx_(),k=k_();ctx.save();ctx.translate(d,0);ctx.scale(k,k);W=(w-2*d)/k;if(mode==='pile')scenePile();else sceneElec();W=w;ctx.restore();});
 window.__scene={demo,mode:m=>{$('sMode').querySelector('[data-k='+m+']').click();},arret:stop,orb};

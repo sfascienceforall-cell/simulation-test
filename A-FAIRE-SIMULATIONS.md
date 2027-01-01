@@ -489,3 +489,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : radioactivite, impulsion (maquettes), action-reaction (scène gardée) ; retouches kirchhoff-deux-mailles, ub-c10-lotka-volterra, p6-c06-ola, m6-c04-riemann.
 - Vague 11 : pendule-2D-3D (maquette), resistance-pouillet-joule (manuel), bulles-laplace (style 1) ; retouches Amortissement, c4-c01-neutralisation, us-c10-droite-moindres-carres, m6-c03-vitesse-trajet.
 - Vague 11 : condensateurs-serie-parallele, courant-alternatif (manuel), -n-rgies (style 1) ; retouches c4-c09-titrage, gaz-pressions-partielles, us-c03-prevalence, m3-c03-pente, b3-c03-surface-contact.
+- Vague 11 : chariot-poulie (maquette), Oscilateur, ph-biceps-avant-bras, regle-main-droite (style 1) ; retouches c5-c08-quotient, piles-electrolyse, um-c07-produit-scalaire, b3-c10-eutrophisation.

@@ -578,81 +578,89 @@ SFA.sim({
 })();
 /* </v8 b4-c02-specialisees> */
 
+/* <v8 b4-c02-mito> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : une fibre musculaire ouverte, en volume, qui se contracte ; ses 20 mitochondries envoient l'ATP ; dessous, l'énergie demandée et l'énergie fournie sur la même échelle */
+var H = 590, OR = "#d9731a", VI = "#7a3fb5", BLE = "#1a5fa8", ANA = 15;
 SFA.sim({
   id:"b4-c02-mito", ch:"c02", tag:"Cellule musculaire · modèle",
   titre:"Mitochondries malades : l'effort impossible",
-  resume:"Une fibre musculaire vit : ses mitochondries fournissent l'ATP. Retire-en, abîme-les et pousse l'effort.",
-  but:"Règle le nombre de mitochondries, la part défaillante et l'effort (ou glisse le point rouge sur le graphique). Cherche l'effort à partir duquel le muscle passe en fermentation, puis en épuisement.",
-  aRetenir:"Le muscle couvre sa demande en ATP surtout par respiration (mitochondries). Quand elles sont moins nombreuses ou défaillantes, la capacité aérobie baisse : à effort plus faible la cellule doit recourir à la fermentation lactique (peu rentable) et s'épuise vite.",
-  piege:"Modèle simplifié en unités relatives : 100 = capacité aérobie d'un muscle sain. La fermentation ne fournit qu'un complément limité (ici 15 unités) et fait monter le lactate.",
+  resume:"Une fibre musculaire se contracte grâce à l'énergie de ses mitochondries. Mets-en en panne, pousse l'effort : la fermentation aide un peu, puis la fibre s'épuise.",
+  but:"Clique une mitochondrie pour la mettre en panne ou la réparer, et glisse l'anneau bleu pour changer l'effort. Compare l'énergie demandée et l'énergie fournie : quand la fermentation démarre-t-elle ? Quand la fibre s'arrête-t-elle ?",
+  aRetenir:"Le muscle couvre sa demande en énergie (ATP) surtout par la respiration, dans les mitochondries. Si elles sont moins nombreuses ou en panne, la respiration fournit moins : à effort plus faible, la cellule doit recourir à la fermentation lactique, peu rentable, et elle s'épuise vite.",
+  piege:"Modèle simplifié, en unités : 100 = ce que la respiration d'un muscle sain peut fournir. La fermentation ne donne ici qu'un complément de 15 unités au plus, et elle fait monter le lactate : elle ne remplace pas les mitochondries.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.2});
-    var N = k.slider("Nombre de mitochondries (100 % = normal)", 10, 150, 5, 100, "%");
-    var dy = k.slider("Part de mitochondries défaillantes", 0, 100, 5, 0, "%");
-    var e = k.slider("Effort musculaire", 0, 100, 1, 50, "%");
-    var ro = k.readouts(["Demande en ATP", "Apport aérobie", "Apport par fermentation", "Seuil d'effort aérobie"]);
-    var nt = k.note("", "");
-    k.button("Muscle sain", function(){ N.set(100); dy.set(0); });
-    k.button("Myopathie mitochondriale (60 % défaillantes)", function(){ N.set(100); dy.set(60); });
-    var ANA = 15, rr = B4.rng(21), slots = [], parts = [], tt = 0, geo = {};
-    for (var i = 0; i < 30; i++) slots.push({x:0.04 + (i % 10) * 0.095 + (rr() - .5) * 0.02, y:i < 10 ? 0.12 : i < 20 ? 0.5 : 0.84, a:rr() * 6.28, order:rr()});
-    var order = slots.map(function(s, i){ return i; }).sort(function(a, b){ return slots[a].order - slots[b].order; });
-    function model(){ var cap = 100 * N.value / 100 * (1 - dy.value / 100), dem = 10 + 0.9 * e.value; return {cap:cap, dem:dem, aer:Math.min(dem, cap), ana:Math.min(Math.max(dem - cap, 0), ANA), def:Math.max(dem - cap - ANA, 0)}; }
-    var lp = k.loop(function(dt){
-      tt += dt; var m = model(), nm = Math.round(N.value / 100 * 20), healthy = [];
-      order.slice(0, nm).forEach(function(ix, j){ if (j >= Math.round(nm * dy.value / 100)) healthy.push(ix); });
-      if (healthy.length && rr() < m.aer / 100 * 14 * dt * 3){ var s = slots[healthy[Math.floor(rr() * healthy.length)]]; parts.push({k:"atp", x:s.x, y:s.y, tx:0.1 + rr() * 0.8, ty:0.5, t:0, d:1.2}); }
-      if (m.ana > 0 && rr() < m.ana / 15 * 3 * dt) parts.push({k:"lac", x:0.2 + rr() * 0.6, y:0.5, tx:0.2 + rr() * 0.6, ty:0.1, t:0, d:2});
-      parts.forEach(function(p){ p.t += dt; }); parts = parts.filter(function(p){ return p.t < p.d; });
-      k.redraw();
-    });
-    lp.play();
-    function ease(x){ return x * x * (3 - 2 * x); }
-    k.draw(function(){
-      var m = model(), cap = m.cap, dem = m.dem, aer = m.aer, ana = m.ana, def = m.def;
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, fh = H * 0.36, nm = Math.round(N.value / 100 * 20), nbad = Math.round(nm * dy.value / 100);
-      /* fibre musculaire */
-      var fx = 8, fw = W - 16, fy = 8;
-      S.draw.rrect(c, fx, fy, fw, fh, 22); var fg = ctx.createLinearGradient(0, fy, 0, fy + fh); fg.addColorStop(0, "#fde3df"); fg.addColorStop(1, "#f7c9c4"); ctx.fillStyle = fg; ctx.fill(); ctx.strokeStyle = def > 0 ? P.red : "#c97b73"; ctx.lineWidth = def > 0 ? 3.5 : 2.5; ctx.stroke();
-      var amp = def > 0 ? 0.15 : 0.08 + e.value / 100 * 0.45, sp = 14, sh = Math.sin(tt * (3 + e.value / 25)) * amp * (def > 0 ? 0.3 : 1);
-      ctx.save(); ctx.beginPath(); S.draw.rrect(c, fx, fy, fw, fh, 22); ctx.clip();
-      for (var x = fx + 12; x < fx + fw; x += sp + sh * 4){ ctx.fillStyle = "rgba(160,50,60,.22)"; ctx.fillRect(x, fy + 5, 3, fh - 10); ctx.fillStyle = "rgba(160,50,60,.1)"; ctx.fillRect(x + 6 + sh * 3, fy + 12, 1.5, fh - 24); }
-      ctx.restore();
-      /* mitochondries */
-      for (var i = 0; i < nm; i++){ var s = slots[order[i]], bad = i < nbad, x = fx + 14 + s.x * (fw - 40), y = fy + 16 + (s.y) * (fh - 44) * 0.98;
-        ctx.save(); ctx.translate(x + 8, y + 5); ctx.rotate(Math.sin(s.a) * 0.4); S.draw.rrect(c, -11, -6, 22, 12, 6); var mg = ctx.createLinearGradient(0, -6, 0, 6); mg.addColorStop(0, bad ? "#d5d9e0" : "#8fd6ad"); mg.addColorStop(1, bad ? "#aeb6c2" : "#4fb584"); ctx.fillStyle = mg; ctx.fill(); ctx.strokeStyle = bad ? "#6b7585" : "#1f7a52"; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(-5, 2); ctx.moveTo(0, 4); ctx.lineTo(0, -2); ctx.moveTo(5, -4); ctx.lineTo(5, 2); ctx.strokeStyle = bad ? "#6b7585" : "#1f7a52"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-        if (bad){ S.draw.text(c, "×", x + 8, y + 5, {size:12, color:P.red}); } }
-      /* particules */
-      parts.forEach(function(p){ var u = ease(p.t / p.d), x = fx + 14 + (p.x + (p.tx - p.x) * u) * (fw - 40), y = fy + 16 + (p.y + (p.ty - p.y) * u) * (fh - 44); var al = p.t > p.d - 0.3 ? (p.d - p.t) / 0.3 : 1; ctx.save(); ctx.globalAlpha = Math.max(0, al);
-        if (p.k === "atp"){ S.draw.glow(c, x, y, 8, P.yellow, 0.6); S.draw.dot(c, x, y, 3.4, "#f4c542"); } else { S.draw.dot(c, x, y, 3.6, P.pink); } ctx.restore(); });
-      S.draw.label(c, "fibre musculaire · " + nm + " mitochondries" + (nbad ? " dont " + nbad + " défaillantes" : ""), 14, fy + fh + 12, {color:P.ink, size:10.5, align:"left"});
-      S.draw.label(c, "● ATP", W - 100, fy + fh + 12, {color:P.amber, size:10}); S.draw.label(c, "● lactate", W - 50, fy + fh + 12, {color:P.pink, size:10});
-      if (def > 0) S.draw.label(c, "ÉPUISEMENT", W / 2, fy + fh / 2, {color:P.red, size:14});
-      /* barre demande / apports */
-      var by = fy + fh + 40, bw = W - 28, sc = bw / 170, bx = 14;
-      S.draw.text(c, "Demande en ATP couverte par :", bx, by - 10, {size:10.5, color:"#5f6b7a", align:"left"});
-      S.draw.rrect(c, bx, by, bw, 16, 8); ctx.fillStyle = "#eef1f5"; ctx.fill();
-      var segs = [[aer, P.green], [ana, P.amber], [def, P.red]], acc = 0; segs.forEach(function(sg){ if (sg[0] > 0.01){ ctx.fillStyle = sg[1]; ctx.fillRect(bx + acc * sc, by + 1, sg[0] * sc, 14); acc += sg[0]; } });
-      S.draw.line(c, bx + dem * sc, by - 4, bx + dem * sc, by + 20, P.ink, 2); S.draw.text(c, "demande " + S.fmt(dem, 0), Math.min(W - 40, bx + dem * sc), by + 28, {size:10, color:P.ink});
-      /* graphe */
-      var ax = S.draw.axes(c, {x0:0, x1:100, y0:0, y1:170, xl:"effort (%)", yl:"ATP (unités rel.)", stepX:20, stepY:50, t:by + 44, b:30, l:44});
-      geo = {ax:ax};
-      S.draw.line(c, ax.X(0), ax.Y(10), ax.X(100), ax.Y(100), P.red, 3);
-      S.draw.line(c, ax.X(0), ax.Y(cap), ax.X(100), ax.Y(cap), P.green, 3);
-      S.draw.line(c, ax.X(0), ax.Y(cap + ANA), ax.X(100), ax.Y(cap + ANA), P.amber, 2, [6, 4]);
-      S.draw.label(c, "demande", ax.X(80), ax.Y(10 + 0.9 * 80) - 16, {color:P.red, size:10}); S.draw.label(c, "capacité aérobie", ax.X(24), ax.Y(cap) + (cap > 140 ? 16 : -12), {color:P.green, size:10}); S.draw.label(c, "+ fermentation", ax.X(62), ax.Y(cap + ANA) - 10 + (cap + ANA > 150 ? 22 : 0), {color:P.amber, size:10});
-      S.draw.dot(c, ax.X(e.value), ax.Y(dem), 8, P.red);
-      var thr = (cap - 10) / 0.9, thr2 = (cap + ANA - 10) / 0.9;
-      ro.set(0, S.fmt(dem, 0)); ro.set(1, S.fmt(aer, 0)); ro.set(2, S.fmt(ana, 0));
-      ro.set(3, thr < 0 ? "dès le repos" : thr >= 100 ? "> 100 % (jamais)" : S.fmt(thr, 0) + " %");
-      var msg, kind;
-      if (def > 0){ msg = "Épuisement : demande " + S.fmt(dem, 0) + " > aérobie " + S.fmt(cap, 0) + " + fermentation " + ANA + ". Il manque " + S.fmt(def, 0) + " unités d'ATP : arrêt de l'effort."; kind = "bad"; }
-      else if (ana > 0){ msg = "Zone de fermentation lactique : le complément (" + S.fmt(ana, 0) + ") vient de la glycolyse seule, peu rentable ; le lactate s'accumule. L'effort est tenable peu de temps."; kind = "warn"; }
-      else { msg = "La respiration couvre toute la demande : effort durable, pas d'accumulation de lactate."; kind = "ok"; }
-      nt.set((cap < 10 ? "Même au repos (demande 10), l'apport aérobie (" + S.fmt(cap, 0) + ") est insuffisant. " : "") + msg + (thr2 >= 0 && thr2 < 100 ? " Effort maximal tenable (avec fermentation) : " + S.fmt(thr2, 0) + " %." : ""), kind);
-    });
-    c.pointer(function(type, p){ if (type === "move" || !geo.ax) return; if (type === "down" && (p.y < geo.ax.T - 6 || p.y > geo.ax.B + 6)) return; e.set(Math.max(0, Math.min(100, Math.round(geo.ax.ix(p.x))))); k.redraw(); });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, G = {m:[]}, drag = false, h3 = function(a, b, q){ var z = Math.sin(a * 127.1 + b * 311.7 + q * 74.7) * 43758.5453; return z - Math.floor(z); };
+    var N = k.slider("Nombre de mitochondries (100 % = 20, la normale)", 10, 150, 5, 100, "%", stop), dy = k.slider("Part de mitochondries en panne", 0, 100, 1, 0, "%", stop), e = k.slider("Effort musculaire", 0, 100, 1, 50, "%", stop);
+    k.button("Muscle sain", function(){ stop(); N.set(100); dy.set(0); }, true); k.button("60 % en panne", function(){ stop(); N.set(100); dy.set(60); });
+    var demo = D.demo(k, function(){ N.set(100); rang = base.slice(); drive(0); }), ro = k.readouts(["Énergie demandée", "Par la respiration", "Par la fermentation", "Effort maximal tenable"]), nt = D.note(k);
+    var base = [7, 12, 1, 18, 9, 4, 15, 10, 3, 17, 6, 0, 13, 19, 8, 2, 14, 11, 5, 16, 22, 27, 20, 25, 29, 23, 21, 26, 28, 24], rang = base.slice(), v = {d:0, e:50}, mal = [], ph = 0, am = 0.5, P = [], ac = 0, af = 0, i; for (i = 0; i < 30; i++) mal.push(0);
+    function stop(){ demo.stop(); v.d = +dy.value; v.e = +e.value; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v.d = va(t, [[7.5, 0], [8.9, 60]]); v.e = va(t, [[13.6, 50], [14.9, 80]]); dy.set(Math.round(v.d)); e.set(Math.round(v.e)); }
+    function model(){ var cap = N.value * (1 - v.d / 100), dem = 10 + 0.9 * v.e; return {cap:cap, dem:dem, aer:Math.min(dem, cap), ana:Math.min(Math.max(dem - cap, 0), ANA), def:Math.max(dem - cap - ANA, 0)}; }
+    var TI = [[0, "Mitochondries en panne : quel effet ?", null],
+      [3.2, [["Muscle sain : "], ["effort tenu", D.GREEN]], ["les mitochondries fournissent toute l'énergie demandée", "toute l'énergie vient des mitochondries"]],
+      [7.4, "12 mitochondries sur 20 en panne", null],
+      [9, [["La fermentation ajoute "], ["15", VI]], ["40 par la respiration : il en faut 55 ; le lactate s'accumule", "40 + 15 = 55 : juste assez"]],
+      [13.5, "On force : effort à 80 %", null],
+      [15, [["Il manque 27 : "], ["épuisement", D.RED]], ["82 demandés, 55 fournis : la fibre ne se contracte presque plus", "82 demandés, 55 fournis"]],
+      [19.8, "L'effort s'arrête bien plus tôt", ["12 en panne sur 20 : la limite tombe à 50 % d'effort", "limite : 50 % d'effort au lieu de 100 %"]]];
+    /* ---- gestes ---- */
+    function sous(p){ var r = null; G.m.forEach(function(m){ if (Math.abs(p.x - m[1]) < m[3] / 2 + 3 && Math.abs(p.y - m[2]) < m[4] / 2 + 3) r = m[0]; }); return r; }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, b = A && p.y > A.y0 - 14 && p.y < A.y0 + 46, m = sous(p); if (type === "move"){ c.cv.style.cursor = b ? "ew-resize" : m != null ? "pointer" : "default"; return; }
+      if (type === "down" && b) drag = true; if (type === "down" && !b && m != null){ stop(); var nm = nb(), nd = Math.round(nm * v.d / 100), j = rang.indexOf(m), z; if (j >= nd){ z = rang[nd]; rang[nd] = m; rang[j] = z; nd++; } else { nd--; z = rang[nd]; rang[nd] = m; rang[j] = z; } dy.set(Math.round(nd / nm * 100)); v.d = +dy.value; }
+      if (drag && type !== "up"){ stop(); e.set(D.clamp(Math.round((A.ix(p.x) - 10) / 0.9), 0, 100)); v.e = +e.value; } if (type === "up") drag = false; });
     c.cv.style.touchAction = "pan-y";
+    function nb(){ return Math.round(N.value / 5); }
+    /* ---- dessins ---- */
+    function gel(x, a, b, L, h){ D.rr(x, a - L / 2, b - h / 2, L, h, h / 2); }
+    function mito(x, a, b, L, h, s, dk){ var c0 = D.mix("#f2a04a", "#9aa5b3", s), i, n = Math.max(3, Math.round(L / 11)); x.save(); gel(x, a + 1.5, b + 3, L, h); x.fillStyle = "rgba(70,20,10,.22)"; x.fill(); gel(x, a, b, L, h); x.fillStyle = D.lin(x, 0, b - h / 2, 0, b + h / 2, [[0, D.shade(c0, 0.5)], [0.45, c0], [1, D.shade(c0, -0.34)]]); x.fill(); gel(x, a, b + 0.5, L - 6, h - 7); x.fillStyle = D.lin(x, 0, b - h / 2, 0, b + h / 2, [[0, D.mix("#b9530f", "#616d7d", s)], [1, D.mix("#e88a35", "#8a95a4", s)]]); x.fill(); x.clip();
+      x.strokeStyle = D.mix("#ffe2b5", "#c3cbd6", s); x.lineWidth = Math.max(1.5, h * 0.11); x.lineCap = "round"; for (i = 0; i < n; i++){ var X = a - L / 2 + 6 + (L - 12) * (i + 0.5) / n, up = i % 2; if (s > 0.5 && i % 3 === 1) continue; x.beginPath(); x.moveTo(X, b + (up ? -1 : 1) * h * 0.5); x.lineTo(X + (s > 0.5 ? 3 * (h3(i, 1, 4) - 0.5) : 0), b + (up ? 1 : -1) * h * (s > 0.5 ? -0.08 : 0.10)); x.stroke(); } x.restore(); x.save(); x.globalAlpha *= 0.55 * (1 - s * 0.5); x.strokeStyle = "#ffffff"; x.lineWidth = 1.5; x.lineCap = "round"; x.beginPath(); x.moveTo(a - L / 2 + h * 0.5, b - h / 2 + 2); x.lineTo(a + L * 0.12, b - h / 2 + 2); x.stroke(); x.restore();
+      if (s > 0.5){ x.save(); x.globalAlpha *= D.u(s, 0.5, 1); [["#ffffff", 5], ["#c8372d", 2.6]].forEach(function(q){ x.strokeStyle = q[0]; x.lineWidth = q[1]; x.lineCap = "round"; x.beginPath(); x.moveTo(a - 5, b - 5); x.lineTo(a + 5, b + 5); x.moveTo(a + 5, b - 5); x.lineTo(a - 5, b + 5); x.stroke(); }); x.restore(); } }
+    /* myofibrille : bandes sombres fixes, bandes claires qui raccourcissent */
+    function myo(x, x0, x1, y, h, ct){ var A = 19, I = 15 - 8 * ct, z = x0, g = function(a){ return D.lin(x, 0, y - h / 2, 0, y + h / 2, [[0, D.shade(a, 0.12)], [0.3, D.shade(a, 0.38)], [0.62, a], [1, D.shade(a, -0.3)]]); }, gA = g("#c84a45"), gI = g("#f3b0a6"); x.fillStyle = "rgba(90,20,20,.16)"; x.fillRect(x0, y + h / 2 - 2, x1 - x0, 6); x.save(); x.beginPath(); x.rect(x0, y - h / 2, x1 - x0, h); x.clip(); x.fillStyle = gI; x.fillRect(x0, y - h / 2, x1 - x0, h); for (z = x0 - 6; z < x1; z += A + I){ x.fillStyle = gA; x.fillRect(z + I / 2, y - h / 2, A, h); x.fillStyle = "rgba(255,215,205,.45)"; x.fillRect(z + I / 2 + A / 2 - 1.2, y - h / 2, 2.4, h); x.fillStyle = "rgba(110,25,30,.8)"; x.fillRect(z - 0.8, y - h / 2, 1.6, h); } x.restore(); }
+    function grain(x, a, b, r, al){ x.save(); x.globalAlpha *= al; D.disc(x, a, b, r * 2.3, "rgba(255,214,60,.30)"); x.fillStyle = D.rad(x, a - r * 0.3, b - r * 0.4, 0.3, r * 1.2, [[0, "#fff7cf"], [0.5, "#ffd02e"], [1, "#c98a00"]]); x.beginPath(); x.arc(a, b, r, 0, 6.2832); x.fill(); x.restore(); }
+    function lac(x, a, b, r, al){ x.save(); x.globalAlpha *= al; x.fillStyle = D.rad(x, a - r * 0.3, b - r * 0.4, 0.3, r * 1.2, [[0, "#eddcff"], [0.5, "#a067da"], [1, "#56239a"]]); x.beginPath(); x.arc(a, b, r, 0, 6.2832); x.fill(); x.restore(); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), m = model(), f1 = function(z){ return D.nz(z, 1); }, stab = !on || (t >= 9 && t < 13.5) || t >= 15 || t < 7.4, i, j;
+      var lim = (m.cap + ANA - 10) / 0.9, nm = nb(), nd = Math.round(nm * v.d / 100);
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (m.def > 0.01) D.head(ctx, W, [["Il manque " + f1(m.def) + " : "], ["épuisement", D.RED]], [f1(m.dem) + " demandés, " + f1(m.cap + ANA) + " fournis au plus : la fibre ne tient pas", f1(m.dem) + " demandés, " + f1(m.cap + ANA) + " fournis"]); else if (m.ana > 0.01) D.head(ctx, W, [["La fermentation ajoute "], [f1(m.ana), VI]], ["la respiration donne " + f1(m.cap) + ", il faut " + f1(m.dem) + " ; le lactate s'accumule", f1(m.cap) + " + " + f1(m.ana) + " = " + f1(m.dem) + " : juste assez"]); else D.head(ctx, W, [["Effort tenu : "], [f1(m.aer) + " sur " + f1(m.dem), D.GREEN]], ["la respiration couvre toute la demande", "la respiration suffit"]);
+      /* fibre : cylindre ouvert, qui raccourcit quand il se contracte */
+      var ct = am * (0.5 - 0.5 * Math.cos(ph)), x0 = 22, L0 = W - 22 - (mob ? 50 : 62), xr = x0 + L0 * (1 - 0.13 * ct), R = 109 + 5 * ct, cy = 237, rx = mob ? 24 : 30;
+      D.raw(ctx, function(){ ctx.save(); ctx.fillStyle = dk ? "rgba(0,0,0,.4)" : "rgba(25,40,70,.16)"; ctx.beginPath(); ctx.ellipse((x0 + xr) / 2 + 10, cy + R + 14, (xr - x0) / 2 + 20, 9, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+        var pe = "#e59a90"; ctx.fillStyle = D.lin(ctx, 0, cy - R, 0, cy + R, [[0, "#d9857c"], [0.1, "#f8cfc8"], [0.3, pe], [1, "#9c453f"]]); ctx.beginPath(); ctx.moveTo(x0, cy - R); ctx.lineTo(xr, cy - R); ctx.ellipse(xr, cy, rx, R, 0, -Math.PI / 2, Math.PI / 2); ctx.lineTo(x0, cy + R); ctx.ellipse(x0, cy, rx * 0.5, R, 0, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+        /* face coupée */
+        ctx.beginPath(); ctx.ellipse(xr, cy, rx, R, 0, 0, 6.2832); ctx.fillStyle = "#b9564f"; ctx.fill(); ctx.beginPath(); ctx.ellipse(xr, cy, rx - 4, R - 7, 0, 0, 6.2832); ctx.fillStyle = D.lin(ctx, xr - rx, 0, xr + rx, 0, [[0, "#ffe9e4"], [1, "#f6c8bf"]]); ctx.fill(); [[0, -0.60, 0.19], [0, 0, 0.19], [0, 0.60, 0.19], [-0.48, -0.30, 0.16], [0.48, -0.30, 0.16], [-0.48, 0.30, 0.16], [0.48, 0.30, 0.16]].forEach(function(q){ ctx.beginPath(); ctx.ellipse(xr + q[0] * rx, cy + q[1] * R, q[2] * rx * 1.25, q[2] * R * 0.95, 0, 0, 6.2832); ctx.fillStyle = D.rad(ctx, xr + q[0] * rx - 2, cy + q[1] * R - 5, 1, q[2] * R, [[0, "#ee9087"], [1, "#b53f3b"]]); ctx.fill(); }); [[0, -0.30], [0, 0.30], [-0.35, 0], [0.35, 0], [0.2, -0.83], [-0.2, 0.83]].forEach(function(q){ ctx.beginPath(); ctx.ellipse(xr + q[0] * rx, cy + q[1] * R, rx * 0.13, R * 0.07, 0, 0, 6.2832); ctx.fillStyle = "#e8913a"; ctx.fill(); });
+        /* fenêtre ouverte sur l'intérieur */
+        var fa = x0 + 8, fb = xr - rx - 2, ft = cy - R + 13, fh = 2 * R - 26; ctx.save(); D.rr(ctx, fa, ft, fb - fa, fh, 20); ctx.fillStyle = D.lin(ctx, 0, ft, 0, ft + fh, dk ? [[0, "#3a1d1e"], [0.5, "#5a3232"], [1, "#3a1d1e"]] : [[0, "#f5cdc5"], [0.4, "#fff3ef"], [1, "#f5cfc7"]]); ctx.fill(); ctx.clip();
+        var mh = 25, rh = 25, pas = (fh - 4 * mh) / 3.0, y = [], yr = []; for (i = 0; i < 4; i++) y.push(ft + mh / 2 + 3 + i * (fh - mh - 6) / 3); for (i = 0; i < 3; i++) yr.push((y[i] + y[i + 1]) / 2); rh = (fh - mh - 6) / 3 - mh - 2; yr.forEach(function(Y){ myo(ctx, fa, fb, Y, rh, ct); });
+        /* mitochondries, quatre rangées */
+        G.m = []; for (i = 0; i < nm; i++){ var li = i % 4, nr = Math.floor((nm - 1 - li) / 4) + 1, co = (i - li) / 4, pw = (fb - fa - 14) / Math.max(nr, 1), Lm = Math.min(mob ? 46 : 62, pw * 0.86), X = fa + 7 + pw * (co + 0.5) + (li % 2 ? 1 : -1) * Math.min(5, pw * 0.05) + 1.2 * Math.sin(T0 * 1.3 + i * 2); mito(ctx, X, y[li], Lm, mh, mal[i], dk); G.m.push([i, X, y[li], Lm, mh]); }
+        P.forEach(function(p){ var q = p.t / p.d, al = Math.min(1, p.t * 6, (p.d - p.t) * 4), w = D.ease(q), M0 = p.m != null && G.m[p.m]; if (p.m != null && !M0) return; if (p.k === "a"){ var ax = M0 ? M0[1] : fa + p.x * (fb - fa), ay = M0 ? M0[2] : yr[p.r] + 14; grain(ctx, D.lerp(ax, ax + p.dx, w), D.lerp(ay, yr[p.r] + p.dy, w), mob ? 4 : 4.6, al); } else lac(ctx, fa + (p.x + p.dx * 0.002 * w) * (fb - fa), D.lerp(yr[p.r], p.dy > 0 ? ft + fh + 4 : ft - 4, w * (0.2 + 0.8 * Math.abs(p.dy))), mob ? 4.4 : 5.2, al); });
+        ctx.fillStyle = D.lin(ctx, 0, ft, 0, ft + 14, [[0, "rgba(90,25,25,.35)"], [1, "rgba(90,25,25,0)"]]); ctx.fillRect(fa, ft, fb - fa, 14); ctx.restore(); D.rr(ctx, fa, ft, fb - fa, fh, 20); ctx.strokeStyle = "rgba(125,45,42,.75)"; ctx.lineWidth = 1.6; ctx.stroke(); G.F = [fa, fb, ft, fh, yr, y]; });
+      /* étiquettes : mitochondrie, myofibrille */
+      var yl = 104, M1 = G.m[Math.min(4, G.m.length - 1)] || null, lx; if (M1){ var g0 = G.m[0]; lx = D.clamp(g0[1] + 8, 78, mob ? 80 : 130); D.line(ctx, [[lx, yl + 8], [g0[1], g0[2] - 11]], OR, 1.8); D.tag(ctx, "mitochondrie", lx, yl, {s:13, c:OR}); } var mx = W - (mob ? 108 : 140); D.line(ctx, [[G.F[1] - 4, yl + 8], [G.F[1] - 4, G.F[4][0] - 2]], "#a8322d", 1.8); D.tag(ctx, mob ? "partie qui se contracte" : "fibres qui se contractent", mx, yl, {s:mob ? 12.5 : 13, c:"#a8322d"});
+      /* carte : demande et apport sur la même échelle */
+      var yc = 370, hc = H - yc - 12; D.card(ctx, 10, yc, W - 20, hc); var L = 26, Q = W - 26, A = G.A = {y0:yc + 34, X:function(z){ return L + z / 170 * (Q - L); }, ix:function(p){ return (p - L) / (Q - L) * 170; }}, hb = 26, y1 = A.y0, y2 = y1 + 62, xd = A.X(m.dem), ca = A.X(m.cap);
+      D.T(ctx, "énergie demandée", L, yc + 19, {s:14, w:800, c:BLE, a:"left"}); D.T(ctx, "effort : " + D.fx(v.e, 0) + " %", Q, yc + 19, {s:14, w:800, c:BLE, a:"right"}); D.T(ctx, "énergie fournie (ATP)", L, y2 - 14, {s:14, w:800, a:"left"}); D.T(ctx, stab ? f1(m.aer + m.ana) + " sur " + f1(m.dem) : "…", Q, y2 - 14, {s:14, w:800, c:!stab ? D.MUT : m.def > 0.01 ? D.RED : D.GREEN, a:"right"});
+      D.raw(ctx, function(){ [y1, y2].forEach(function(Y){ D.rr(ctx, L, Y, Q - L, hb, 8); ctx.fillStyle = dk ? "#22324d" : "#e9edf3"; ctx.fill(); }); function seg(Y, a, b, co, lib){ if (b - a < 0.3) return; ctx.save(); D.rr(ctx, L, Y, Q - L, hb, 8); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, Y, 0, Y + hb, [[0, D.shade(co, 0.24)], [0.5, co], [1, D.shade(co, -0.16)]]); ctx.fillRect(a, Y, b - a, hb); ctx.restore(); if (lib && D.tw(ctx, lib, 14, 800) < b - a - 8) D.T(ctx, lib, (a + b) / 2, Y + hb / 2 + 0.5, {s:14, w:800, c:"#ffffff"}); }
+        seg(y1, L, xd, dk ? "#3b7fd0" : BLE, stab && xd - L > 60 ? f1(m.dem) : ""); seg(y2, L, A.X(m.aer), dk ? "#d07a2b" : OR, stab ? f1(m.aer) : ""); seg(y2, A.X(m.aer), A.X(m.aer + m.ana), dk ? "#8f5bd0" : VI, stab ? f1(m.ana) : "");
+        if (m.def > 0.01){ var xa = A.X(m.aer + m.ana); ctx.save(); ctx.beginPath(); ctx.rect(xa, y2, xd - xa, hb); ctx.fillStyle = "rgba(200,55,45,.16)"; ctx.fill(); ctx.clip(); ctx.strokeStyle = dk ? "#ff8a80" : "#c8372d"; ctx.lineWidth = 2.4; for (i = xa - hb; i < xd; i += 9){ ctx.beginPath(); ctx.moveTo(i, y2 + hb); ctx.lineTo(i + hb, y2); ctx.stroke(); } ctx.restore(); ctx.strokeStyle = dk ? "#ff8a80" : "#c8372d"; ctx.lineWidth = 1.6; ctx.strokeRect(xa, y2 + 0.8, xd - xa, hb - 1.6); } });
+      D.line(ctx, [[xd, y1 + hb], [xd, y2 - 26]], BLE, 1.8, [4, 4]); D.line(ctx, [[xd, y2 - 5], [xd, y2 + hb + 6]], BLE, 1.8, [4, 4]); if (!on) D.appel(ctx, xd, y1 + hb / 2, 10, BLE, T0); D.dot(ctx, xd, y1 + hb / 2, BLE, 9);
+      /* repère : ce que la respiration peut donner au plus */ D.line(ctx, [[ca, y2 - 5], [ca, y2 + hb + 5]], OR, 3); var mxt = "maximum de la respiration : " + (stab ? f1(m.cap) : "…"), mw = D.tw(ctx, mxt, 13, 700); D.T(ctx, mxt, D.clamp(ca, L + mw / 2, Q - mw / 2), y2 + hb + 17, {s:13, w:700, c:D.OTX});
+      var le = [["respiration", OR], ["fermentation", VI], ["manque", D.RED]], lw = le.map(function(q){ return D.tw(ctx, q[0], 14, 700) + 20; }), gl = mob ? 9 : 28, x = (W - lw.reduce(function(a, b){ return a + b; }, 0) - 2 * gl) / 2; le.forEach(function(q, i){ D.rr(ctx, x, H - 42, 13, 13, 4); ctx.fillStyle = q[1]; ctx.fill(); D.T(ctx, q[0], x + 19, H - 35, {s:14, w:700, a:"left"}); x += lw[i] + gl; });
+      V.end();
+      ro.set(0, f1(m.dem) + " unités"); ro.set(1, stab && !(on && t < 3.2) ? f1(m.aer) : "?"); ro.set(2, stab && !(on && t < 3.2) ? f1(m.ana) : "?"); ro.set(3, on && t < 15 ? "?" : lim < 0 ? "aucun" : lim >= 100 ? "100 %" : D.fx(Math.floor(lim + 1e-6), 0) + " %");
+      nt(!stab ? "Les mitochondries en panne n'envoient plus d'ATP." : m.cap < 10 && m.def > 0.01 && !on ? "Même au repos, une cellule demande 10 unités : avec si peu de mitochondries, elle ne tient pas." : m.def > 0.01 ? "La fermentation est déjà au maximum (15). L'énergie fournie ne suffit plus : la fibre se contracte de moins en moins." : m.ana > 0.01 ? "La fermentation ne se passe pas dans les mitochondries. Elle donne peu d'ATP et produit du lactate (billes violettes) : l'effort ne tient pas longtemps." : "Chaque bille jaune est un peu d'ATP : une mitochondrie l'envoie, la fibre l'emploie pour se contracter. L'effort peut durer.", m.def > 0.01 ? "bad" : m.ana > 0.01 ? "warn" : stab ? "ok" : ""); }
+    /* ATP envoyé par les mitochondries saines ; lactate produit dans le liquide de la cellule */
+    function vie(dt){ var m = model(), nm = nb(), nd = Math.round(nm * v.d / 100), ok = [], i, tr = m.def > 0.01; for (i = 0; i < 30; i++) mal[i] += D.clamp((rang.filter(function(z){ return z < nm; }).indexOf(i) < nd && i < nm ? 1 : 0) - mal[i], -dt * 2.5, dt * 2.5); for (i = 0; i < nm; i++) if (mal[i] < 0.5) ok.push(i);
+      am += ((tr ? 0.10 : 0.30 + 0.70 * v.e / 100) - am) * Math.min(1, dt * 2.4); ph += dt * (2.2 + v.e / 28) * (tr ? 1.5 : 1); ac += m.aer * dt * 0.34; af += m.ana * dt * 0.34;
+      while (ac > 1){ ac--; if (ok.length){ var q = ok[Math.floor(Math.random() * ok.length)], li = q % 4, r = li === 0 ? 0 : li === 3 ? 2 : li - (Math.random() < 0.5 ? 1 : 0); P.push({k:"a", m:q, r:r, dx:(Math.random() - 0.5) * 70, dy:(Math.random() - 0.5) * 14, t:0, d:0.9 + 0.5 * Math.random()}); } } while (af > 1){ af--; P.push({k:"l", x:0.06 + 0.88 * Math.random(), r:Math.floor(Math.random() * 3), dx:0, dy:(Math.random() - 0.5) * 2, t:0, d:2.6}); if (Math.random() < 0.7) P.push({k:"a", x:0.06 + 0.88 * Math.random(), r:Math.floor(Math.random() * 3), dx:20 * (Math.random() - 0.5), dy:0, t:0, d:0.9}); }
+      P.forEach(function(p){ p.t += dt; }); P = P.filter(function(p){ return p.t < p.d && !(p.m != null && p.m >= nm); }); if (P.length > 140) P.splice(0, P.length - 140); }
+    k.draw(render); k.loop(function(){ var dt = Math.min(0.1, tick()); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; } drive(demo.t); } vie(dt); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c02-mito> */

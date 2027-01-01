@@ -431,59 +431,86 @@ SFA.sim({
 })();
 /* </v8 b4-c04-tph> */
 
+/* <v8 b4-c04-substrat> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une cuve de saccharase en gros plan ; chaque enzyme coupe un sucre à la fois, et la courbe plafonne quand toutes sont prises */
+var H = 620, VI = "#6236c4", BL = "#1a5fa8", OR = "#e08a1e", OT = "#a85a00";
 SFA.sim({
   id:"b4-c04-substrat", ch:"c04", tag:"Classique · saturation",
   titre:"Plus de substrat : la vitesse sature",
-  resume:"Des enzymes en solution captent le substrat, le transforment et relâchent les produits. Ajoute du substrat : quand tous les sites actifs sont occupés, la vitesse plafonne.",
-  but:"Glisse le point sur la courbe (ou règle [S]) : regarde les sites actifs se remplir et les produits sortir. Change la quantité d'enzyme et Km. Défis : atteindre 90 % de Vmax, obtenir une vitesse donnée avec le moins d'enzyme possible.",
-  aRetenir:"v = V<sub>max</sub>·[S] ÷ (K<sub>m</sub> + [S]). À faible [S], v est presque proportionnelle à [S] ; à forte [S], tous les sites actifs sont occupés : v atteint un plateau V<sub>max</sub>, proportionnel à la quantité d'enzyme. K<sub>m</sub> est la [S] pour laquelle v = V<sub>max</sub>/2 ; l'enzyme ressort intacte de chaque réaction.",
-  piege:"Doubler [S] ne double pas la vitesse (sauf à très faible [S]). Pour relever le plateau, il faut plus d'enzyme, pas plus de substrat. Animation : nombre de molécules réduit et vitesse de catalyse ralentie pour qu'on puisse suivre chaque réaction.",
+  resume:"Une enzyme coupe un sucre à la fois. Mets-en dix fois plus : la vitesse n'est même pas doublée, parce que toutes les enzymes sont déjà occupées.",
+  but:"Glisse le point sur la courbe (ou touche la cuve pour ajouter du sucre) : les enzymes se remplissent une à une, puis la vitesse plafonne. Ajoute ensuite de l'enzyme et regarde le plafond monter.",
+  aRetenir:"Quand on ajoute du substrat, la vitesse augmente, puis plafonne : tous les sites actifs sont occupés, l'enzyme est saturée. Ce plafond (la vitesse maximale V<sub>max</sub>) est proportionnel à la quantité d'enzyme ; l'enzyme ressort intacte de chaque réaction. Pour aller plus loin : v = V<sub>max</sub>·[S] ÷ (K<sub>m</sub> + [S]), et K<sub>m</sub> est la concentration qui donne la moitié du plafond.",
+  piege:"Doubler le substrat ne double pas la vitesse (sauf s'il y en a très peu). Pour relever le plafond, il faut plus d'enzyme, pas plus de substrat. Valeurs d'exemple ; peu de molécules dessinées et réaction très ralentie, pour qu'on puisse suivre chaque enzyme.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.05}); B4.adapt(c, 1.15, 0.86, 480);
-    var s = k.slider("Substrat [S]", 0, 100, 1, 10, "mmol/L");
-    var km = k.slider("Km (petit Km = forte affinité)", 1, 50, 1, 10, "mmol/L");
-    var e = k.slider("Quantité d'enzyme", 1, 10, 1, 4, "unités");
-    var ro = k.readouts(["Vitesse v", "V max", "Sites actifs occupés", "% de V max"]);
-    var nt = k.note("", ""), nd = k.note("", "");
-    var sc = B4E(11), st = {drag:false, geo:{}, defi:null, score:0, tot:0, t:0, m0:0, rate:0, hist:[]};
-    k.button("Défi : 90 % de Vmax", function(){ st.defi = {k:"90", done:false}; st.tot++; }, true);
-    k.button("Défi : vitesse imposée", function(){ var X = [15, 25, 35, 45][Math.floor(Math.random() * 4)]; km.set([5, 10, 15][Math.floor(Math.random() * 3)]); e.set(10); st.defi = {k:"v", X:X, emin:Math.floor(X / 10) + 1, done:false}; st.tot++; });
-    function model(){ var vmax = 10 * e.value, K = km.value, S0 = s.value; return {vmax:vmax, K:K, S0:S0, v:vmax * S0 / (K + S0), occ:S0 / (K + S0)}; }
-    var lp = k.loop(function(dt){ var M = model(), nE = 2 * e.value; sc.update(dt, {nE:nE, nS:Math.min(50, Math.round(M.S0 * 0.5)), tS:Math.round(nE * M.occ), tau:1.2}); st.t += dt;
-      if (st.t - (st.tl || 0) >= 1){ st.tl = st.t; st.hist.push(sc.made()); if (st.hist.length > 6) st.hist.shift(); } k.redraw(); });
-    lp.play();
-    c.pointer(function(type, p){ var a = st.geo.ax; if (!a) return;
-      if (type === "down") st.drag = p.y >= a.T - 10 && p.y <= a.B + 12;
-      if ((type === "down" || type === "drag") && st.drag){ s.set(Math.round(Math.max(0, Math.min(100, a.ix(p.x))))); k.redraw(); }
-      if (type === "up") st.drag = false; });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = false, sn = 0, P = 0, POS = [], SP = {};
+    var s = k.slider("Saccharose (le substrat)", 0, 100, 1, 10, "mmol/L", stop), e = k.slider("Quantité d'enzyme", 1, 10, 1, 4, "unités", stop), km = k.slider("Km : donne la moitié du plafond", 1, 50, 1, 10, "mmol/L", stop);
+    var demo = D.demo(k, function(){ km.set(10); drive(0); POS = []; });
+    k.button("10 fois plus de sucre", function(){ stop(); s.set(Math.min(100, Math.max(1, +s.value) * 10)); }); k.button("2 fois plus d'enzyme", function(){ stop(); e.set(Math.min(10, 2 * e.value)); });
+    var ro = k.readouts(["Vitesse", "Plafond (vitesse maximale)", "Enzymes occupées", "Moitié du plafond à"]), nt = D.note(k), v = {S:10, e:4};
+    function stop(){ if (demo.on){ demo.stop(); s.set(Math.round(v.S)); e.set(Math.round(v.e)); } }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v = {S:va(t, [[7.5, 10], [10, 100]]), e:t < 15.9 ? 4 : 8}; s.set(Math.round(v.S)); e.set(v.e); }
+    function mod(){ var K = +km.value, o = v.S / (K + v.S), M = 10 * v.e; return {K:K, o:o, M:M, v:M * o, n:Math.round(2 * v.e)}; }
+    var TI = [[0, null], [3.3, [["4 enzymes sur 8 ", VI], ["travaillent"]], ["vitesse : 20 µmol/min"]], [7.3, [["On met 10 fois plus de sucre"]], [""]], [10.2, [["Même pas "], ["2 fois plus vite", BL]], ["36 µmol/min au lieu de 20 : presque toutes sont prises", "36 µmol/min au lieu de 20"]],
+      [15.6, [["On double les enzymes"]], [""]], [18, [["Cette fois, "], ["2 fois plus vite", BL]], ["73 µmol/min : le plafond a doublé aussi"]], [22, [["Non : "], ["elles sont déjà occupées", VI]], ["enzymes saturées : il en faut plus, pas plus de sucre", "saturées : il faut plus d'enzymes"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var h = p.x > A.L - 16 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 26, cu = D.inBox(G.cu, p);
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : cu ? "pointer" : "default"; return; } if (type === "down"){ drag = h; if (cu){ stop(); s.set(Math.min(100, +s.value + 10)); G.pl = 1; } } if (drag && (type === "down" || type === "drag")){ stop(); s.set(D.clamp(Math.round(A.ix(p.x)), 0, 100)); } if (type === "up") drag = false; });
     c.cv.style.touchAction = "pan-y";
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 480, fs = wide ? 10.5 : 9.5, M = model(), sh = H * 0.46, nE = 2 * e.value, busy = Math.round(nE * M.occ);
-      sc.draw(c, 6, 18, W - 12, sh - 24, {tau:1.2});
-      S.draw.text(c, "Solution : " + nE + " enzymes, " + busy + " sites occupés", 8, 9, {size:fs, color:P.ink, align:"left"});
-      var r6 = st.hist.length > 1 ? (st.hist[st.hist.length - 1] - st.hist[0]) / (st.hist.length - 1) : 0;
-      S.draw.label(c, "≈ " + S.fmt(r6, 1) + " réaction/s à l'écran", W - 8, 9, {color:P.green, size:fs - 0.5, align:"right"});
-      S.draw.text(c, "■ substrat  ● produit  enzyme = site actif à gauche", 10, sh + 2, {size:fs - 1, color:"#5f6b7a", align:"left", weight:600});
-      var ax = S.draw.axes(c, {x0:0, x1:100, y0:0, y1:105, xl:"[S] (mmol/L) — glisse le point", yl:"v (µmol/min)", stepX:20, stepY:25, t:sh + 22, l:42, b:32});
-      st.geo.ax = ax;
-      S.draw.area(c, ax, function(x){ return M.vmax * x / (M.K + x); }, 0, M.S0, P.acc, 0.1);
-      S.draw.fn(c, ax, function(x){ return M.vmax * x / (M.K + x); }, P.acc, 2.8);
-      S.draw.line(c, ax.L, ax.Y(M.vmax), ax.R, ax.Y(M.vmax), P.red, 1.5, [6, 4]); S.draw.text(c, "Vmax = " + M.vmax, ax.R - 4, ax.Y(M.vmax) - 9, {size:10, color:P.red, align:"right"});
-      S.draw.line(c, ax.X(M.K), ax.B, ax.X(M.K), ax.Y(M.vmax / 2), "#8a95a3", 1.2, [3, 3]); S.draw.line(c, ax.L, ax.Y(M.vmax / 2), ax.X(M.K), ax.Y(M.vmax / 2), "#8a95a3", 1.2, [3, 3]); S.draw.label(c, "Km", ax.X(M.K), ax.Y(M.vmax / 2) - 12, {color:"#5f6b7a", size:9.5});
-      if (st.defi && st.defi.k === "v"){ S.draw.line(c, ax.L, ax.Y(st.defi.X), ax.R, ax.Y(st.defi.X), P.amber, 1.5, [2, 3]); }
-      S.draw.line(c, ax.X(M.S0), ax.B, ax.X(M.S0), ax.Y(M.v), P.green, 1.4, [3, 3]); S.draw.dot(c, ax.X(M.S0), ax.Y(M.v), 8, st.drag ? P.red : P.green);
-      ro.set(0, S.fmt(M.v, 1) + " µmol/min"); ro.set(1, S.fmt(M.vmax, 0) + " µmol/min"); ro.set(2, S.fmt(M.occ * 100, 0) + " %"); ro.set(3, S.fmt(M.occ * 100, 0) + " %");
-      var msg = M.S0 === 0 ? "Sans substrat, aucune réaction : v = 0, tous les sites sont libres." : M.S0 < M.K * 0.3 ? "[S] faible : beaucoup de sites libres, la vitesse est presque proportionnelle à [S]." : M.S0 < M.K * 3 ? "Zone de transition : la vitesse augmente de moins en moins vite." : "Plateau : presque tous les sites sont occupés ; ajouter du substrat n'accélère presque plus. Seule plus d'enzyme relève le plateau.";
-      nt.set(msg + " v = " + M.vmax + " × " + M.S0 + " ÷ (" + M.K + " + " + M.S0 + ") = " + S.fmt(M.v, 1) + " µmol/min.", M.occ > 0.9 ? "ok" : "");
-      if (st.defi){ var d = st.defi, ok;
-        if (d.k === "90"){ var need = 9 * M.K; ok = Math.abs(M.occ - 0.9) <= 0.01; if (ok && !d.done){ d.done = true; st.score++; }
-          nd.set("<b>Défi.</b> Atteins 90 % de Vmax (à 1 % près). " + (d.done ? "<b>Réussi :</b> il faut [S] = 9 × Km = " + S.fmt(need, 0) + " mmol/L." : need > 100 ? "Avec ce Km, il faudrait " + S.fmt(need, 0) + " mmol/L : hors curseur, diminue Km." : "Indice : v/Vmax = [S] ÷ (Km + [S]).") + " Score : " + st.score + " / " + st.tot + ".", d.done ? "ok" : "warn"); }
-        else { ok = Math.abs(M.v - d.X) <= 1 && e.value === d.emin; if (ok && !d.done){ d.done = true; st.score++; }
-          nd.set("<b>Défi.</b> Obtiens v = " + d.X + " µmol/min (±1) avec le moins d'enzyme possible (Vmax = 10 par unité). " + (d.done ? "<b>Réussi : " + d.emin + " unités</b> (Vmax = " + d.emin * 10 + ", juste au-dessus de " + d.X + ")." : Math.abs(M.v - d.X) <= 1 ? "Bonne vitesse, mais peut-on prendre moins d'enzyme ?" : "Vitesse actuelle : " + S.fmt(M.v, 1) + ".") + " Score : " + st.score + " / " + st.tot + ".", d.done ? "ok" : "warn"); }
-      } else nd.set("Choisis un défi : 90 % de Vmax, ou une vitesse imposée avec le moins d'enzyme.", "");
-    });
+    /* ---- une enzyme en volume, avec sa fente à deux alvéoles ; image gardée en mémoire ---- */
+    var A1 = [-0.33, -0.46], A2 = [0.35, -0.46], RA = 0.355;
+    function corps(x, R, d){ x.beginPath(); for (var i = 0; i <= 72; i++){ var a = i / 72 * 6.2832, r = R * (1 + 0.05 * Math.sin(2 * a + 0.9) + 0.045 * Math.sin(3 * a + 0.4) + 0.02 * Math.sin(5 * a)) + (d || 0); x[i ? "lineTo" : "moveTo"](r * Math.cos(a), r * 0.95 * Math.sin(a)); } x.closePath(); }
+    function enz(R, occ){ var r = Math.round(R * 2) / 2, kk = r + "/" + occ, w, x, z = 2.4, cv; if (SP[kk]) return SP[kk]; if (++sn > 400){ SP = {}; sn = 0; } cv = document.createElement("canvas"); w = Math.ceil(r * 2.9); cv.width = cv.height = w * z; x = cv.getContext("2d"); x.scale(z, z); x.translate(w / 2, w / 2);
+      var a = occ ? ["#9a7bea", "#6a43cf", "#43249a"] : ["#d6cdf2", "#b3a5e0", "#8c7cc4"]; corps(x, r); x.fillStyle = D.rad(x, -r * 0.35, -r * 0.1, r * 0.05, r * 1.35, [[0, a[0]], [0.55, a[1]], [1, a[2]]]); x.fill(); x.globalCompositeOperation = "source-atop";
+      x.save(); x.filter = "blur(" + r * 0.07 + "px)"; x.strokeStyle = "rgba(30,10,80,.34)"; x.lineWidth = r * 0.16; corps(x, r, r * 0.02); x.stroke(); x.fillStyle = "rgba(255,255,255,.34)"; x.beginPath(); x.ellipse(-r * 0.42, r * 0.12, r * 0.30, r * 0.16, -0.5, 0, 6.2832); x.fill(); x.restore();
+      [A1, A2].forEach(function(q){ x.beginPath(); x.arc(q[0] * r, q[1] * r, RA * r * 1.2, 0, 6.2832); x.fillStyle = occ ? "rgba(36,14,92,.42)" : "rgba(60,40,120,.30)"; x.fill(); }); x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; [A1, A2].forEach(function(q){ x.beginPath(); x.arc(q[0] * r, q[1] * r, RA * r, 0, 6.2832); x.fill(); }); x.fillRect(-0.14 * r, -1.4 * r, 0.30 * r, 1.02 * r); x.beginPath(); x.moveTo(-1.5 * r, -1.5 * r); x.lineTo(1.5 * r, -1.5 * r); x.lineTo(1.5 * r, -0.50 * r); x.quadraticCurveTo(1.0 * r, -0.64 * r, 0.62 * r, -0.66 * r); x.lineTo(-0.60 * r, -0.66 * r); x.quadraticCurveTo(-1.0 * r, -0.64 * r, -1.5 * r, -0.50 * r); x.fill();
+      return (SP[kk] = {cv:cv, w:w}); }
+    /* sucre : glucose (six côtés) et fructose (cinq côtés) */
+    function sucre(x, px, py, r, n, rot, al){ x.save(); x.globalAlpha *= al == null ? 1 : al; x.translate(px, py); x.rotate(rot); x.beginPath(); for (var i = 0; i < n; i++){ var a = (i + (n === 5 ? 0.25 : 0)) / n * 6.2832; x[i ? "lineTo" : "moveTo"](r * Math.cos(a), r * Math.sin(a)); } x.closePath(); x.lineJoin = "round"; x.fillStyle = D.rad(x, -r * 0.35, -r * 0.4, 0, r * 1.5, n === 6 ? [[0, "#ffd79a"], [0.5, "#eb9a34"], [1, "#b86a10"]] : [[0, "#ffc3a0"], [0.5, "#e2703a"], [1, "#a8431a"]]); x.fill(); x.strokeStyle = n === 6 ? "#a65e0c" : "#98390f"; x.lineWidth = Math.max(1, r * 0.13); x.stroke(); x.restore(); }
+    function paire(x, px, py, r, rot, al){ var d = r * 0.98, cs = Math.cos(rot), sn = Math.sin(rot); x.save(); x.globalAlpha *= al; x.strokeStyle = "#8a4b12"; x.lineWidth = Math.max(1.4, r * 0.3); x.beginPath(); x.moveTo(px - d * cs * 0.5, py - d * sn * 0.5); x.lineTo(px + d * cs * 0.5, py + d * sn * 0.5); x.stroke(); sucre(x, px - d * cs, py - d * sn, r, 6, rot); sucre(x, px + d * cs, py + d * sn, r, 5, rot + 3.1416); x.restore(); }
+    function vdc(i){ var r = 0, f = 0.5; i++; while (i > 0){ r += f * (i & 1); i >>= 1; f /= 2; } return r; }
+    var rnd = B4.rng(11), SU = [], OF = [], AN = [], i; for (i = 0; i < 52; i++) SU.push([rnd(), rnd(), rnd() * 6.28, 0.6 + rnd() * 0.8]); for (i = 0; i < 20; i++){ OF.push(vdc(i)); AN.push((rnd() - 0.5) * 0.7); }
+    /* sucres libres : points répartis au plus loin les uns des autres */
+    (function(){ var L = [], j, b, bd, q, d; while (L.length < 52){ b = null; bd = -1; for (j = 0; j < 14; j++){ q = [rnd(), rnd()]; d = 9; L.forEach(function(p){ d = Math.min(d, Math.hypot((p[0] - q[0]) * 1.5, p[1] - q[1])); }); if (d > bd){ bd = d; b = q; } } L.push(b); } L.forEach(function(p, i){ SU[i][0] = p[0]; SU[i][1] = p[1]; }); })();
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, n = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), m = mod(), j, ve = D.fx(m.v, 1).replace(/,0$/, "");
+      /* question sur deux lignes, puis bandeau */
+      if (on && !h[1]){ D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha = D.u(t, 0, 0.3); D.T(ctx, "10 fois plus de sucre :", 24, 32, {s:mob ? 22 : 25, w:800, a:"left"}); D.T(ctx, "coupé 10 fois plus vite ?", 24, 61, {s:mob ? 22 : 25, w:800, a:"left"}); ctx.restore(); }
+      else if (on){ if (h[2][0]) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else { D.card(ctx, 10, 10, W - 20, 72); D.seg(ctx, h[1], 24, 47, mob ? 21 : 26, "left"); } }
+      else D.head(ctx, W, [["Vitesse : "], [ve + " µmol/min", BL]], m.o === 0 ? ["sans sucre, aucune réaction"] : m.o < 0.3 ? ["peu de sucre : la plupart des enzymes attendent"] : m.o < 0.8 ? [D.fx(m.o * 100, 0) + " % des enzymes sont occupées à chaque instant", D.fx(m.o * 100, 0) + " % des enzymes sont occupées"] : ["presque saturées : " + D.fx(m.o * 100, 0) + " % des enzymes sont déjà occupées", D.fx(m.o * 100, 0) + " % des enzymes sont occupées"]);
+      /* cuve de verre */
+      var x0 = 14, x1 = W - 14, y0 = 94, y1 = 392, N = 2 * Math.round(v.e), o = m.o, sp = o > 0 ? 1 / (1.9 / o) : 0; G.cu = [x0, y0, x1, y1]; P += (dt || 0) * sp;
+      D.raw(ctx, function(){ ctx.save(); if (!n){ ctx.shadowColor = "rgba(15,27,45,.18)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5; } D.rr(ctx, x0, y0, x1 - x0, y1 - y0, 20); ctx.fillStyle = n ? "#22334d" : "#eef4fa"; ctx.fill(); ctx.restore(); D.rr(ctx, x0 + 7, y0 + 7, x1 - x0 - 14, y1 - y0 - 14, 14); ctx.fillStyle = n ? D.lin(ctx, 0, y0, 0, y1, [[0, "#152843"], [1, "#0e1c31"]]) : D.lin(ctx, 0, y0, 0, y1, [[0, "#f4fafe"], [1, "#d3e6f5"]]); ctx.fill();
+        ctx.save(); ctx.clip(); ctx.fillStyle = n ? "#22334d" : "#fbfdff"; ctx.fillRect(x0, y0, x1 - x0, 36); ctx.fillStyle = n ? "rgba(140,190,240,.35)" : "rgba(70,130,185,.30)"; ctx.fillRect(x0, y0 + 36, x1 - x0, 2); ctx.restore(); D.rr(ctx, x0 + 0.6, y0 + 0.6, x1 - x0 - 1.2, y1 - y0 - 1.2, 20); ctx.strokeStyle = n ? "#5b7599" : "#9db4cc"; ctx.lineWidth = 1.4; ctx.stroke(); D.rr(ctx, x0 + 7, y0 + 7, x1 - x0 - 14, y1 - y0 - 14, 14); ctx.strokeStyle = n ? "#3d5473" : "#c3d3e3"; ctx.stroke(); });
+      /* disposition : la grille qui donne les plus grandes enzymes */
+      var bx = x0 + 14, by = y0 + 44, bw = x1 - x0 - 28, bh = y1 - y0 - 54, best = 0, co = 4; for (j = 1; j <= N; j++){ var r0 = Math.ceil(N / j), q = Math.min(bw / j, bh / r0 * 0.92); if (q > best){ best = q; co = j; } } var li = Math.ceil(N / co), R = Math.min(best * 0.415, 62), rs = R * 0.315;
+      var ray = 1 - Math.exp(-(dt || 0) * 7); for (j = 0; j < N; j++){ var l = Math.floor(j / co), nl = l === li - 1 ? N - co * (li - 1) : co, X = bx + bw * ((j % co) + 0.5 + (co - nl) / 2) / co, Y = by + bh * (l + 0.56) / li; if (!POS[j]) POS[j] = {x:X, y:Y, R:dt && POS.length && j >= 1 && T0 > 0.5 ? 2 : R, al:T0 > 0.5 && POS.length ? 0 : 1}; var z = POS[j]; z.x += (X - z.x) * ray; z.y += (Y - z.y) * ray; z.R += (R - z.R) * ray; z.al = Math.min(1, z.al + (dt || 0) * 3); } POS.length = N;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x0 + 7, y0 + 38, x1 - x0 - 14, y1 - y0 - 45, 12); ctx.clip();
+        /* sucres libres : leur nombre suit la concentration */
+        var ns = v.S * 0.3; for (j = 0; j < SU.length; j++){ var a = D.clamp(ns - j, 0, 1); if (a <= 0) break; var u = SU[j], sx = bx + 8 + (bw - 16) * u[0], sy = by + 8 + (bh - 14) * u[1]; POS.forEach(function(z){ var dx = sx - z.x, dy = sy - z.y, d = Math.hypot(dx, dy) || 1, m = z.R * 1.28; if (d < m){ sx += dx / d * (m - d); sy += dy / d * (m - d); } }); sx = D.clamp(sx + 6 * Math.sin(T0 * 0.5 * u[3] + u[2]), bx, bx + bw); sy = D.clamp(sy + 5 * Math.cos(T0 * 0.43 * u[3] + u[2]), by + 4, by + bh); paire(ctx, sx, sy, Math.max(5, rs * 0.72), u[2] + T0 * 0.3 * u[3], a); }
+        /* enzymes : occupées pendant la part o de leur cycle */
+        POS.forEach(function(z, j){ var u = (P + OF[j]) % 1, busy = o > 0 && u < o, b = busy ? u / o : 0, an = AN[j] + 0.08 * Math.sin(T0 * 0.9 + j * 2), r = z.R, im = enz(r, busy ? 1 : 0); ctx.save(); ctx.globalAlpha *= z.al; ctx.translate(z.x, z.y); ctx.rotate(an); ctx.save(); ctx.shadowColor = n ? "rgba(0,0,0,.5)" : "rgba(40,20,100,.28)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; ctx.drawImage(im.cv, -im.w / 2, -im.w / 2, im.w, im.w); ctx.restore();
+          if (busy){ var ar = D.ease(D.u(b, 0, 0.16)), cu = D.ease(D.u(b, 0.55, 0.64)), de = D.ease(D.u(b, 0.78, 1)), al = Math.min(1, b * 12) * (1 - D.u(b, 0.94, 1)), dx = r * 0.9 * (1 - ar), dy = -r * 1.1 * (1 - ar) - r * 1.15 * de, rr = r * 0.325;
+            if (cu < 0.5){ ctx.save(); ctx.globalAlpha *= al; ctx.strokeStyle = "#8a4b12"; ctx.lineWidth = rr * 0.34; ctx.beginPath(); ctx.moveTo((A1[0] + 0.1) * r + dx, A1[1] * r + dy); ctx.lineTo((A2[0] - 0.1) * r + dx, A2[1] * r + dy); ctx.stroke(); ctx.restore(); }
+            sucre(ctx, A1[0] * r + dx - r * (0.05 * cu + 0.45 * de), A1[1] * r + dy, rr, 6, -0.9 * de, al); sucre(ctx, A2[0] * r + dx + r * (0.05 * cu + 0.45 * de), A2[1] * r + dy, rr, 5, 3.1416 + 0.9 * de, al);
+            if (cu > 0 && b < 0.76){ ctx.strokeStyle = "rgba(255,255,255," + 0.95 * (1 - D.u(b, 0.64, 0.76)) + ")"; ctx.lineWidth = Math.max(2, r * 0.07); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0.01 * r, -r * 0.92); ctx.lineTo(0.01 * r, -r * 0.1); ctx.stroke(); } } ctx.restore(); }); ctx.restore(); });
+      /* étiquettes dans la cuve */
+      var oc = N * o, ocs = Math.abs(oc - Math.round(oc)) < 0.05 ? D.fx(oc, 0) : "≈ " + D.fx(oc, 0); D.T(ctx, (mob ? "prises : " : "occupées : ") + ocs + " sur " + N, x0 + 20, y0 + 23, {s:mob ? 13.5 : 15, w:800, a:"left", c:VI}); D.T(ctx, "sucre : " + D.fx(v.S, 0) + " mmol/L", x1 - 20, y0 + 23, {s:mob ? 13.5 : 15, w:800, a:"right", c:OT});
+      /* courbe */
+      D.card(ctx, 10, 402, W - 20, H - 412); var A = G.A = D.plot(ctx, {L:54, R:W - 32, T:444, B:H - 44, x0:0, x1:100, y0:0, y1:105, xt:[0, 20, 40, 60, 80, 100].map(function(q){ return [q, "" + q]; }), yt:[0, 50, 100].map(function(q){ return [q, "" + q]; })}); D.T(ctx, "vitesse (µmol/min)", 24, 421, {s:14, w:800, c:BL, a:"left"}); D.T(ctx, "saccharose (mmol/L)", W - 26, H - 20, {s:13.5, w:700, c:D.MUT, a:"right"});
+      function cb(M, x1, col, w, da){ var L = [], x; for (x = 0; x < x1; x += 0.5) L.push([A.X(x), A.Y(M * x / (m.K + x))]); L.push([A.X(x1), A.Y(M * x1 / (m.K + x1))]); if (L.length > 1) D.line(ctx, L, col, w, da); }
+      var vu = on && t < 15.6 ? Math.max(10, v.S) : 100, pl = on ? D.u(t, 10.6, 11.4) : 1, ym = A.Y(m.M); if (on && t > 15.8) D.raw(ctx, function(){ cb(40, 100, n ? "#3c5579" : "#b8cbe2", 2.4); });
+      if (pl > 0){ ctx.save(); ctx.globalAlpha = pl; D.line(ctx, [[A.L, ym], [A.R, ym]], VI, 1.8, [6, 5]); D.T(ctx, "plafond : " + D.fx(m.M, 0), A.L + 10, ym - 11, {s:14, w:800, c:VI, a:"left", halo:true}); ctx.restore(); } cb(m.M, vu, BL, 3.4);
+      if (!on && m.K <= 100){ D.line(ctx, [[A.X(m.K), A.B], [A.X(m.K), A.Y(m.M / 2)]], D.MUT, 1.2, [3, 4]); if (A.X(m.K) - A.L > 28 && A.B - A.Y(m.M / 2) > 24) D.T(ctx, "Km", A.X(m.K) - 5, A.B - 9, {s:13, w:800, c:D.MUT, a:"right"}); }
+      var px = A.X(v.S), py = A.Y(m.v); D.line(ctx, [[px, A.B], [px, py]], OT, 1.6, [3, 4]); if (!on) D.appel(ctx, px, py, 9, BL, T0); D.dot(ctx, px, py, BL, 8); var dr = px > A.R - 60; if (!on || t > 3.3) D.T(ctx, D.fx(m.v, 0), px + (dr ? -8 : 15), Math.min(A.B - 13, py + (dr ? 20 : 15)), {s:16, w:800, c:BL, a:dr ? "right" : "left", halo:true}); V.end();
+      var q1 = on && t < 3.3; ro.set(0, q1 ? "?" : ve + " µmol/min"); ro.set(1, on && t < 10.6 ? "?" : D.fx(m.M, 0) + " µmol/min"); ro.set(2, q1 ? "?" : ocs + " sur " + N + " (" + D.fx(o * 100, 0) + " %)"); ro.set(3, on && t < 10.6 ? "?" : D.fx(m.K, 0) + " mmol/L (Km)");
+      nt((o === 0 ? "Aucun sucre : toutes les enzymes sont libres." : o < 0.3 ? "Peu de sucre : les enzymes passent leur temps à attendre. Ici, ajouter du sucre accélère presque en proportion." : o < 0.8 ? "Une enzyme pâle attend un sucre ; une enzyme foncée en coupe un. Plus il y a de sucre, moins elles attendent." : "Presque toutes sont occupées : ajouter du sucre ne change presque plus rien. Seule plus d'enzyme relève le plafond.") + " Saccharose → glucose (six côtés) + fructose (cinq côtés) ; l'enzyme ressort intacte.", o >= 0.8 ? "ok" : ""); }
+    k.draw(function(){ if (!demo.on) v = {S:+s.value, e:+e.value}; render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; POS = []; } drive(demo.t); } else { v.S += D.clamp(s.value - v.S, -dt * 90, dt * 90); v.e = +e.value; } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c04-substrat> */
 
 SFA.sim({
   id:"b4-c04-inhib", ch:"c04", tag:"Inhibition · original",

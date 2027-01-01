@@ -611,7 +611,9 @@ SFA.sim({
 (function(){
 var D = SFA.LX8;
 /* refonte du 02/01/2027, style « maquette » qu'on tourne au doigt : un pont suit la droite de f, il lui manque la plaque en x = a ; une grue la présente à la hauteur c ; la bille ne passe que si c est la limite */
-var Q = D.Q, H = 620, HC = 408, BLE = "#1a5fa8", VER = "#0f7a5c", ROU = "#c8372d", ENC = "#10305c", U = 0.56, HZ = 0.2, Z0 = 0.70, GP = 0.17, LB = 1.42, WD = 0.17, RB = 0.072;
+var Q = D.Q, H = 620, HC = 408, BLE = "#1a5fa8", VER = "#0f7a5c", ROU = "#c8372d", ENC = "#10305c", U = 0.56, HZ = 0.2, Z0 = 0.58, GP = 0.21, LB = 0.96, WD = 0.19, RB = 0.088, BS = 0.86, V1 = 0.22, AC = 0.15;
+/* durée pour rouler d'une longueur q */
+function dur(q){ return (-V1 + Math.sqrt(V1 * V1 + 4 * AC * q)) / (2 * AC); }
 SFA.sim({
   id:"m5-c04-prolongement", ch:"c04", tag:"À toi de jouer",
   titre:"Boucher le trou : prolongement par continuité",
@@ -620,82 +622,84 @@ SFA.sim({
   aRetenir:"f n'est pas définie en a, mais si f(x) s'approche d'un même nombre L des deux côtés de a, on pose f(a) = L : on a prolongé f par continuité. Si les limites à gauche et à droite sont différentes, aucune valeur ne convient.",
   piege:"On ne peut pas « boucher » un saut ni une asymptote verticale : il n'existe aucune valeur c qui convienne.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), C = 0, tb = 0, TR = 1.75;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), C = 0, tb = 0, suite = 0, touche = false;
     var ty = k.seg("Fonction", [["A", "(x² − a²)/(x − a)"], ["B", "|x − a|/(x − a)"]], "A", function(){ stop(); borne(); });
     var a = k.slider("a", -3, 3, 0.5, 1, "", function(){ stop(); borne(); }), v = k.slider("Hauteur c de la plaque en x = a", -8, 8, 0.5, 0, "", function(){ stop(); borne(); });
     k.button("● Lancer la bille", function(){ stop(); tb = 0; }, true);
-    var demo = D.demo(k, function(){ ty.set("A"); a.set(1); v.set(0); orb.remet(); drive(0); }), ro = k.readouts(["Limite en a", "Valeur choisie c", "Continue en a ?"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ ty.set("A"); a.set(1); v.set(0); orb.remet(); suite = 0; touche = false; drive(0); }), ro = k.readouts(["Limite en a", "Valeur choisie c", "Continue en a ?"]), nt = D.note(k);
     function stop(){ if (demo.on) tb = 0; demo.stop(); C = +v.value; } function off(){ return ty.value === "B" ? 0 : 2 * a.value; }
     function borne(){ var o = off(), w = D.clamp(+v.value, o - 2.5, o + 2.5); if (w !== +v.value) v.set(w); C = w; }
-    function drive(t){ C = D.lerp(0, 2, D.ease(D.u(t, 14.2, 16.2))); v.set(Math.round(C * 2) / 2); }
+    function drive(t){ C = suite && t < 1 ? 2 - 2 * D.ease(D.u(t, 0.05, 0.9)) : D.lerp(0, 2, D.ease(D.u(t, 14.2, 16.2))); v.set(Math.round(C * 2) / 2); }
     var TI = [[0, "Que mettre dans ce trou ?"],
-      [3.1, [["Plaque à 0 : "], ["la bille tombe", ROU]], ["et la formule donne 0 ÷ 0 : aucune réponse", "la formule donne 0 ÷ 0 en x = 1"]],
+      [3.1, [["Plaque à 0 : "], ["la bille tombe", ROU]]],
       [7, "On calcule juste à côté"],
-      [10.6, [["Des deux côtés, on arrive à "], ["2", VER]], "f(0,99) = 1,99 et f(1,01) = 2,01"],
+      [10.6, [["Des deux côtés, on arrive à "], ["2", VER]]],
       [14, "On monte la plaque"],
-      [18.6, [["Posée à "], ["2", VER], [" : la bille passe"]], ["on pose f(1) = 2 : la courbe devient continue", "avec f(1) = 2, la courbe est continue"]]];
+      [18.6, [["Posée à "], ["2", VER], [" : la bille passe"]]]];
     /* ---- gestes ---- */
-    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, Y = G.Y, g = A && p.x > A.L - 12 && p.x < A.R + 12 && p.y > A.T - 14 && p.y < A.B + 14, d = Y && p.y < HC - 4 && G.P && Math.abs(p.x - G.P[0]) < 34 && Math.abs(p.y - G.P[1]) < 28;
+    c.pointer(function(type, q){ if (type === "down") touche = true; var p = V.pt(q), A = G.A, Y = G.Y, g = A && p.x > A.L - 12 && p.x < A.R + 12 && p.y > A.T - 14 && p.y < A.B + 14, d = Y && p.y < HC - 4 && G.P && Math.abs(p.x - G.P[0]) < 34 && Math.abs(p.y - G.P[1]) < 28;
       if (!drag && orb.geste(type, p, g || d || p.y > HC - 4)) return; if (type === "move"){ c.cv.style.cursor = g || d ? "ns-resize" : p.y < HC - 4 ? "grab" : "default"; return; }
       if (type === "down" && (g || d)){ drag = g ? "g" : "d"; stop(); } if (drag && (type === "down" || type === "drag")){ var o = off(), y = drag === "g" ? A.iy(p.y) : o + ((Y.I(0, 0, 0)[1] - p.y) / Y.vz - Z0) / HZ, w = D.clamp(Math.round(y * 2) / 2, o - 2.5, o + 2.5); if (w !== +v.value){ v.set(w); tb = 0; } C = w; } if (type === "up") drag = false; });
     /* ---- géométrie : b décroît quand x croît ; le centre du trou est en b = 0 ---- */
     function zd(b, B){ return B ? Z0 + (b > 0 ? -1 : 1) * HZ : Z0 - b / U * HZ; }
     /* bille, s secondes après le départ : {b, z, cle} */
-    function bille(s, B){ var b = -1.34 + 0.30 * s + 0.22 * s * s, zc = Z0 + (C - off()) * HZ, e = zc - zd(-GP * 0.01, B), z, m, tg = (-0.30 + Math.sqrt(0.09 + 0.88 * (1.34 - GP - RB * 0.6))) / 0.44, d = s - tg; if (s <= 0) return {b:-1.34, z:zd(-1.34, B), cle:-1.1};
+    function bille(s, B){ var b = -BS + V1 * s + AC * s * s, zc = Z0 + (C - off()) * HZ, e = zc - zd(-GP * 0.01, B), z, m, tg = dur(BS - GP - RB * 0.6), d = s - tg; if (s <= 0) return {b:-BS, z:zd(-BS, B), cle:-0.56};
       if (d <= 0) return {b:b, z:zd(b, B), cle:b + 0.26}; if (e > 0.02) return {b:-GP - RB * 0.9 - 0.10 * Math.abs(Math.sin(Math.min(d * 3, Math.PI))) * Math.exp(-d), z:zd(-GP - RB, B), cle:0.02, mur:1};
       if (e < -0.02){ m = Math.min(-e, 0.9); var tf = Math.sqrt(2 * m / 2.6), r = d - tf; z = r < 0 ? zc + m - 1.3 * d * d : zc + 0.10 * Math.exp(-3 * r) * Math.abs(Math.sin(r * 9)); return {b:D.lerp(-GP, 0, D.u(d, 0, 0.35)), z:z, cle:0.02, bas:1}; }
-      if (!B) return {b:Math.min(b, 1.34), z:zd(Math.min(b, 1.34), B), cle:b + 0.26, ok:1}; if (b < GP) return {b:b, z:zc, cle:0.3}; var t2 = d - (-0.30 + Math.sqrt(0.09 + 0.88 * (1.34 + GP))) / 0.44 + tg, h2 = 2 * HZ; z = zc - 1.3 * t2 * t2; return {b:Math.min(GP + 0.07 + t2 * 0.3, 0.55), z:z > zc - h2 ? z : zc - h2 + 0.06 * Math.exp(-3 * t2) * Math.abs(Math.sin(t2 * 8)), cle:0.9, saut:1}; }
+      if (!B) return {b:Math.min(b, BS), z:zd(Math.min(b, BS), B), cle:b + 0.26, ok:1}; if (b < GP) return {b:b, z:zc, cle:0.3}; var t2 = d - dur(BS + GP) + tg, h2 = 2 * HZ; z = zc - 1.3 * t2 * t2; return {b:Math.min(GP + 0.07 + t2 * 0.3, 0.55), z:z > zc - h2 ? z : zc - h2 + 0.06 * Math.exp(-3 * t2) * Math.abs(Math.sin(t2 * 8)), cle:0.9, saut:1}; }
     /* ---- maquette ---- */
-    var a0 = -0.80, a1 = 0.72, b0 = -1.58, b1 = 1.58;
+    var a0 = -0.74, a1 = 0.44, b0 = -1.08, b1 = 1.08;
     function decor(x, Y){ var n = Y.n, i; Y.socle(x, a0, a1, b0, b1, {sol:"herbe", pas:0.26}); Y.poly(x, [[a0, -0.36, 0.002], [a1, -0.36, 0.002], [a1, 0.36, 0.002], [a0, 0.36, 0.002]], n ? "#8a7a52" : "#e6d3a3"); Y.poly(x, [[a0, -0.30, 0.003], [a1, -0.30, 0.003], [a1, 0.30, 0.003], [a0, 0.30, 0.003]], n ? "#1c5f92" : "#66b9e4");
       Y.poly(x, [[-WD + 0.05, -LB, 0.002], [WD + 0.1, -LB, 0.002], [WD + 0.1, LB, 0.002], [-WD + 0.05, LB, 0.002]], n ? "#000814" : "#2b3d1f", n ? 0.3 : 0.16); }
     function vagues(x, Y){ for (var i = 0; i < 9; i++){ var u = (i * 0.618 + T0 * 0.035) % 1, w = ((i * 0.382 + 0.1) % 1 - 0.5) * 0.46, aa = a0 + 0.06 + u * (a1 - a0 - 0.24), P = [], j; for (j = 0; j <= 8; j++) P.push(Y.I(aa + j * 0.016, w + 0.008 * Math.sin(j * 1.5 + T0 * 2), 0.004)); D.line(x, P, "rgba(255,255,255," + 0.65 * Math.sin(u * 3.1416) + ")", 1.5); } }
     function pile(x, Y, b, B){ var z = zd(b, B) - 0.05, k0 = Y.n ? "#6f84a5" : "#c3ccd8"; [-0.11, 0.06].forEach(function(p){ Y.boite(x, p, b - 0.025, 0, 0.05, 0.05, z, k0); }); Y.boite(x, -WD + 0.02, b - 0.035, z - 0.04, 2 * WD - 0.04, 0.07, 0.04, k0); }
     /* morceau de tablier entre deux b, avec le ruban bleu de la courbe */
     function plaque(x, Y, p, q, z1, z2, col, fin, ruban){ var e = 0.05, K = Y.col(col), m = 0.035; Y.poly(x, [[-WD, p, z1], [WD, p, z1], [WD, q, z2], [-WD, q, z2]], K[0]); Y.poly(x, [[WD, p, z1], [WD, q, z2], [WD, q, z2 - e], [WD, p, z1 - e]], K[2]); if (fin) Y.poly(x, [[-WD, q, z2], [WD, q, z2], [WD, q, z2 - e], [-WD, q, z2 - e]], K[1]); Y.poly(x, [[-m, p, z1 + 0.002], [m, p, z1 + 0.002], [m, q, z2 + 0.002], [-m, q, z2 + 0.002]], ruban); }
-    function tour(x, Y, o){ var n = Y.n, A = -0.55, w = 0.05, z, j = n ? "#c98a2a" : "#f0a92e", zt = 1.52, i; Y.ombre(x, A, 0, 0.13, 0.25); Y.boite(x, A - 0.11, -0.11, 0, 0.22, 0.22, 0.06, n ? "#64789a" : "#b6c0cd"); [[-w, -w], [w, -w], [-w, w], [w, w]].forEach(function(q){ Y.tige(x, [A + q[0], q[1], 0.06], [A + q[0], q[1], zt], 0.02, j); }); for (i = 0; i < 10; i++){ z = 0.06 + i * 0.146; Y.tige(x, [A + w, -w, z], [A + w, w, z + 0.146], 0.011, j); Y.tige(x, [A - w, w, z], [A + w, w, z + 0.146], 0.011, j); }
+    function tour(x, Y, o){ var n = Y.n, A = -0.55, w = 0.05, z, j = n ? "#c98a2a" : "#f0a92e", zt = 1.25, i; Y.ombre(x, A, 0, 0.13, 0.25); Y.boite(x, A - 0.11, -0.11, 0, 0.22, 0.22, 0.06, n ? "#64789a" : "#b6c0cd"); [[-w, -w], [w, -w], [-w, w], [w, w]].forEach(function(q){ Y.tige(x, [A + q[0], q[1], 0.06], [A + q[0], q[1], zt], 0.02, j); }); for (i = 0; i < 8; i++){ z = 0.06 + i * 0.146; Y.tige(x, [A + w, -w, z], [A + w, w, z + 0.146], 0.011, j); Y.tige(x, [A - w, w, z], [A + w, w, z + 0.146], 0.011, j); }
       Y.boite(x, A - 0.07, -0.07, zt, 0.14, 0.14, 0.05, j); Y.tige(x, [A - 0.18, 0, zt + 0.075], [0.06, 0, zt + 0.075], 0.035, j); Y.boite(x, A - 0.24, -0.05, zt + 0.01, 0.10, 0.10, 0.10, n ? "#64789a" : "#8895a7"); Y.tige(x, [A, 0, zt + 0.19], [0.04, 0, zt + 0.08], 0.011, j); Y.tige(x, [A, 0, zt + 0.05], [A, 0, zt + 0.19], 0.018, j); Y.tige(x, [A, 0, zt + 0.19], [A - 0.18, 0, zt + 0.08], 0.011, j); }
     function f(x, B){ return B ? (x > +a.value ? 1 : -1) : x + (+a.value); }
     /* ---- image ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), B = ty.value === "B", Aa = +a.value, o = off(), L = B ? null : o, win = !B && Math.abs(C - o) < 1e-6, n1 = function(z){ return D.nz(z, 1); }, n2 = function(z){ return D.nz(z, 2); }, i;
       Q.fond(ctx, c.W, c.H); var ec = C - o;
-      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (B) Q.head(ctx, W, [["Un saut : "], ["aucune plaque ne va", ROU]], "−1 à gauche et +1 à droite : deux limites différentes"); else Q.head(ctx, W, win ? [["c = " + n1(C) + " : "], ["la bille passe", VER]] : [["c = " + n1(C) + " : "], [ec < 0 ? "trop bas" : "trop haut", ROU]], win ? ["on a posé f(a) = 2a : f est continue en a"] : ["des deux côtés, la courbe arrive à " + n1(o), "la courbe arrive à " + n1(o)]);
-      var s0 = Math.min((W - 24) / 4.0, 93), ext = [[a0, b0, -0.2], [a1, b0, -0.2], [a1, b1, -0.3], [a0, b1, -0.3], [0, -LB, Z0 + 0.66], [-0.55, 0, 1.74], [0, 0, 1.62]], Y = G.Y = Q.cadre(s0, W / 2 + 0.03 * s0, HC - 14 - 1.33 * s0, dk, orb, ext, W, 84, HC - 10), I3 = Y.I, zc = Z0 + ec * HZ, P = G.P = I3(0, 0, zc), tab = dk ? "#8b9dbb" : "#eef2f7", rub = dk ? "#7db2ff" : BLE;
-      var s = on ? (t < 7 ? t - 0.3 : t < 16.5 ? -1 : t < 20.9 ? t - 16.6 : t - 21) : tb, E = bille(s, B), N = 4, obj = [], cote = on ? D.u(t, 10.6, 11.1) : 1;
+      if (on) Q.head(ctx, W, h[1], "", 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); else if (B) Q.head(ctx, W, [["Un saut : "], ["aucune plaque ne va", ROU]], "−1 à gauche et +1 à droite : deux limites différentes"); else Q.head(ctx, W, win ? [["c = " + n1(C) + " : "], ["la bille passe", VER]] : [["c = " + n1(C) + " : "], [ec < 0 ? "trop bas" : "trop haut", ROU]], win ? ["on a posé f(a) = 2a : f est continue en a"] : ["des deux côtés, la courbe arrive à " + n1(o), "la courbe arrive à " + n1(o)]);
+      var s0 = Math.min((W - 20) / 2.98, on ? 117 : 111), ext = [[a0, b0, -0.2], [a1, b0, -0.2], [a1, b1, -0.3], [a0, b1, -0.3], [0, -LB, Z0 + 0.55], [-0.79, 0, 1.42], [-0.55, 0, 1.46], [0.05, 0, 1.36]], Y = G.Y = Q.cadre(s0, W / 2 + 0.13 * s0, HC - 10 - 1.07 * s0, dk, orb, ext, W, on ? 64 : 82, HC - 10), I3 = Y.I, zc = Z0 + ec * HZ, P = G.P = I3(0, 0, zc), tab = dk ? "#8b9dbb" : "#eef2f7", rub = dk ? "#7db2ff" : BLE;
+      var tg0 = dur(BS - GP - RB * 0.6), s = on ? (t < 3.05 ? (t - 0.4) * tg0 / 2.65 : t < 7 ? tg0 + t - 3.05 : t < 16.5 ? -1 : t < 21 ? t - 16.6 : t - 21.1) : tb, E = bille(s, B), N = 3, be = GP + RB * 0.6;
+      /* « juste à côté » : une bille avance jusqu'au bord de gauche, puis une autre jusqu'au bord de droite */
+      var u1 = on && t >= 7 && t < 16.5 ? D.ease(D.u(t, 7.1, 8.6)) * (1 - D.ease(D.u(t, 14.1, 15.3))) : 0, u2 = on && t >= 7 && t < 16.5 ? D.ease(D.u(t, 8.8, 10.3)) * (1 - D.ease(D.u(t, 14.1, 15.5))) : 0, v1 = on && t >= 7 && t < 15.4; if (on && t >= 7 && t < 16.5) E = {b:-D.lerp(BS, be, u2), z:zd(-D.lerp(BS, be, u2), B), cle:-D.lerp(BS, be, u2) + 0.3}; var b1x = D.lerp(BS, be, u1), obj = [], cote = on ? D.u(t, 10.6, 11.1) : 1;
       Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "s", function(x){ decor(x, Y); }); vagues(ctx, Y);
-        obj.push([-0.55, -0.02, function(){ tour(ctx, Y, o); }]); obj.push([-0.55, -1.1, function(){ Y.arbre(ctx, -0.55, -1.1, 0.40, T0); }], [-0.5, 1.0, function(){ Y.arbre(ctx, -0.5, 1.0, 0.46, T0); }], [0.5, 0.95, function(){ Y.arbre(ctx, 0.5, 0.95, 0.34, T0); }]);
-        [-1.3, -0.86, -0.42, 0.42, 0.86, 1.3].forEach(function(b){ obj.push([0, b < 0 ? -1.5 + b * 0.01 : 0.03 + b * 0.01, function(){ pile(ctx, Y, b, B); }]); });
+        obj.push([-0.55, -0.02, function(){ tour(ctx, Y, o); }]);
+        [-0.84, -0.44, 0.44, 0.84].forEach(function(b){ obj.push([0, b < 0 ? -1.5 + b * 0.01 : 0.03 + b * 0.01, function(){ pile(ctx, Y, b, B); }]); });
         for (i = 0; i < N; i++) [-1, 1].forEach(function(g){ var p = GP + (LB - GP) * i / N, q = GP + (LB - GP) * (i + 1) / N, b2 = g < 0 ? [-q, -p] : [p, q]; obj.push([0, (b2[0] + b2[1]) / 2 + 0.03, function(){ plaque(ctx, Y, b2[0], b2[1], zd(b2[0], B), zd(b2[1], B), tab, (g < 0 && !i) || (g > 0 && i === N - 1), rub); }]); });
         /* butée et plaque suspendue */
         var cp = win ? (dk ? "#3aa87f" : "#8fd9bb") : (dk ? "#b5614f" : "#f3a596"), e = GP - 0.012, d1 = B ? 0 : e / U * HZ; obj.push([0, 0.0, function(){ plaque(ctx, Y, -e, e, zc + d1, zc - d1, cp, 1, win ? VER : ROU); }]);
-        obj.push([0, E.cle, function(){ var R = RB; if (E.b > -5){ Y.disque(ctx, 0, E.b, E.z + 0.004, R * 0.8, "#0b2038", 0.25); Y.bille(ctx, 0, E.b, E.z + R, R, "#f2a21e"); } }]);
+        obj.push([0, E.cle, function(){ var R = RB; if (E.b > -5){ Y.disque(ctx, 0, E.b, E.z + 0.004, R * 0.8, "#0b2038", 0.25); Y.bille(ctx, 0, E.b, E.z + R, R, "#f2a21e"); } }]); if (v1) obj.push([0, b1x + 0.3, function(){ ctx.save(); ctx.globalAlpha *= Math.min(D.u(t, 7, 7.3), 1 - D.u(t, 15, 15.4)); Y.disque(ctx, 0, b1x, zd(b1x, B) + 0.004, RB * 0.8, "#0b2038", 0.25); Y.bille(ctx, 0, b1x, zd(b1x, B) + RB, RB, "#f2a21e"); ctx.restore(); }]);
         Y.trie(ctx, obj);
         /* câbles, crochet, chariot : toujours au-dessus du pont */
-        var zh = zc + 0.34, zj = 1.59; D.line(ctx, [I3(0, 0, zj), I3(0, 0, zh)], dk ? "#dbe6f6" : "#44597a", 1.6); [[-WD, 0], [WD, 0]].forEach(function(q){ D.line(ctx, [I3(0, 0, zh), I3(q[0], q[1], zc)], dk ? "#dbe6f6" : "#44597a", 1.4); }); Y.boite(ctx, -0.025, -0.025, zh, 0.05, 0.05, 0.05, "#44597a");
+        var zh = zc + 0.22, zj = 1.31; D.line(ctx, [I3(0, 0, zj), I3(0, 0, zh)], dk ? "#dbe6f6" : "#44597a", 1.6); [[-WD, 0], [WD, 0]].forEach(function(q){ D.line(ctx, [I3(0, 0, zh), I3(q[0], q[1], zc)], dk ? "#dbe6f6" : "#44597a", 1.4); }); Y.boite(ctx, -0.025, -0.025, zh, 0.05, 0.05, 0.05, "#44597a");
         /* niveau commun des deux côtés */
         if (!B && cote > 0.01){ ctx.save(); ctx.globalAlpha *= cote; D.line(ctx, [I3(WD + 0.02, GP + 0.02, Z0), I3(WD + 0.02, -GP - 0.02, Z0)], dk ? "#5fd39a" : VER, 3, [5, 4]); ctx.restore(); }
         else if (B){ [1, -1].forEach(function(g){ var z = Z0 - g * HZ; D.line(ctx, [I3(WD + 0.02, g * 0.05, z), I3(WD + 0.02, g * (GP + 0.05), z)], dk ? "#5fd39a" : VER, 3); }); } });
       /* échelle des hauteurs, à gauche de la grue */
       var ts = mob ? 14 : 15; D.raw(ctx, function(){ for (i = Math.ceil(o - 2.5); i <= o + 2.5; i++){ var z = Z0 + (i - o) * HZ, p = I3(-0.60, 0.05, z); D.line(ctx, [[p[0] - 9, p[1]], [p[0] - 1, p[1]]], dk ? "#dbe6f6" : ENC, 1.8); if ((i - Math.round(o)) % 2 === 0 || !mob) D.T(ctx, D.fx(i, 0), p[0] - 13, p[1], {s:14, w:800, c:dk ? "#dbe6f6" : ENC, a:"right"}); } var p2 = I3(-0.60, 0.05, zc), cc = win ? (dk ? "#5fd39a" : VER) : (dk ? "#ff8a80" : ROU); ctx.fillStyle = cc; ctx.beginPath(); ctx.moveTo(p2[0] - 1, p2[1]); ctx.lineTo(p2[0] + 9, p2[1] - 6); ctx.lineTo(p2[0] + 9, p2[1] + 6); ctx.closePath(); ctx.fill(); });
-      Q.tag(ctx, P[0] + (mob ? 84 : 104), P[1] + (ec > 1 ? 74 : 46), [["plaque : c = " + (Math.abs(C * 2 - Math.round(C * 2)) < 0.02 ? n1(C) : D.fx(C, 1)), win ? VER : ROU, ts]], P[0] + WD * Y.rx * 0.72, P[1] + 8, W);
+      /* étiquette sur le ciel, à gauche de la règle, à la hauteur de la plaque */ var pr = I3(-0.60, 0.05, zc); Q.tag(ctx, pr[0] - (mob ? 74 : 92), pr[1], [["plaque", null, ts], ["c = " + (Math.abs(C * 2 - Math.round(C * 2)) < 0.02 ? n1(C) : D.fx(C, 1)), win ? VER : ROU, ts + 2]], pr[0] - 27, pr[1], W);
       if (!on && !drag) D.appel(ctx, P[0], P[1], 14, win ? VER : ROU, T0);
-      if (!SFA.studio) orb.conseil(ctx, W - 98, HC - 18, T0);
+      if (!SFA.studio && (!on || touche)) orb.conseil(ctx, W - 98, HC - 18, T0);
       /* ---- carte : formule, graphe, valeurs juste à côté ---- */
       Q.carte(ctx, 12, HC, W - 24, H - HC - 12); var am = D.nz(Math.abs(Aa), 1), ca = D.nz(Aa * Aa, 2), de = Aa === 0 ? "x" : "x" + (Aa > 0 ? " − " : " + ") + am, gw = Math.round((W - 24) * (mob ? 0.52 : 0.56)), fs = mob ? 15 : 17;
       var wq = D.eq(ctx, ["f(x) = ", {f:[B ? "|" + de + "|" : Aa === 0 ? "x²" : "x² − " + ca, de]}], 28, HC + 27, {s:fs, a:"left", c:BLE}); if (!B && (!on || t > 10.6)){ ctx.save(); ctx.globalAlpha *= on ? D.u(t, 10.6, 11.1) : 1; D.T(ctx, "= x" + (Aa === 0 ? "" : (Aa > 0 ? " + " : " − ") + am) + "  si x ≠ " + n1(Aa), 28 + wq + 6, HC + 27, {s:fs, w:800, c:BLE, a:"left"}); ctx.restore(); } if (B) D.T(ctx, "= −1 ou +1", 28 + wq + 6, HC + 27, {s:fs, w:800, c:BLE, a:"left"});
       var A = G.A = D.plot(ctx, {L:54, R:12 + gw - 14, T:HC + 62, B:H - 42, x0:Aa - 2.5, x1:Aa + 2.5, y0:o - 2.7, y1:o + 2.7, xt:[-2, -1, 0, 1, 2].map(function(z){ return [Aa + z, null]; }), yt:[-2, -1, 0, 1, 2].map(function(z){ return [o + z, null]; })});
-      [-2, 0, 2].forEach(function(z){ D.T(ctx, n1(Aa + z), A.X(Aa + z), A.B + 12, {s:14, w:z ? 600 : 900, c:z ? D.MUT : D.INK}); D.T(ctx, n1(o + z), A.L - 8, A.Y(o + z), {s:14, w:600, c:D.MUT, a:"right"}); });
+      [-2, 0, 2].forEach(function(z){ D.T(ctx, n1(Aa + z), A.X(Aa + z), A.B + 15, {s:14, w:z ? 600 : 900, c:z ? D.MUT : D.INK}); D.T(ctx, n1(o + z), A.L - 8, A.Y(o + z), {s:14, w:600, c:D.MUT, a:"right"}); });
       D.line(ctx, [[A.X(Aa), A.T], [A.X(Aa), A.B]], D.MUT, 1.2, [4, 4]); D.line(ctx, [[A.X(Aa - 2.5), A.Y(f(Aa - 2.5, B))], [A.X(Aa), A.Y(B ? -1 : o)]], BLE, 3.2); D.line(ctx, [[A.X(Aa), A.Y(B ? 1 : o)], [A.X(Aa + 2.5), A.Y(f(Aa + 2.5, B))]], BLE, 3.2); (B ? [-1, 1] : [o]).forEach(function(z){ D.raw(ctx, function(){ D.disc(ctx, A.X(Aa), A.Y(z), 6.5, dk ? "#16243a" : "#ffffff"); }); ctx.strokeStyle = BLE; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(A.X(Aa), A.Y(z), 5.6, 0, 6.2832); ctx.stroke(); });
-      var cw = win ? VER : ROU; if (!on) D.appel(ctx, A.X(Aa), A.Y(C), 8, cw, T0); D.disc(ctx, A.X(Aa), A.Y(C), 5.4, cw);
+      var cw = win ? VER : ROU; if (on && t >= 7 && t < 14.1) [[D.lerp(Aa - 2.2, Aa - 0.05, u1), D.u(t, 7, 7.3)], [D.lerp(Aa + 2.2, Aa + 0.05, u2), D.u(t, 8.7, 9)]].forEach(function(z){ if (z[1] <= 0) return; ctx.save(); ctx.globalAlpha *= z[1]; D.disc(ctx, A.X(z[0]), A.Y(f(z[0], B)), 5, "#e08a1e"); ctx.restore(); }); if (!on) D.appel(ctx, A.X(Aa), A.Y(C), 8, cw, T0); D.disc(ctx, A.X(Aa), A.Y(C), 5.4, cw);
       /* tableau */
-      var X0 = 12 + gw + 4, X1 = W - 26, xm = (X0 + X1) / 2 + 4, R = [-0.1, -0.01, 0, 0.01, 0.1], dl = [7.3, 8.9, 0, 9.7, 8.1], yt = HC + 62, hr = (H - 30 - yt) / 6; D.T(ctx, "x", xm - 14, yt, {s:15, w:800, c:D.MUT, a:"right"}); D.T(ctx, "f(x)", X1 - 2, yt, {s:15, w:800, c:D.MUT, a:"right"}); D.line(ctx, [[X0, yt + hr * 0.52], [X1, yt + hr * 0.52]], dk ? "#8a97aa" : "#b9c3d1", 1.2);
+      var X0 = 12 + gw + 4, X1 = W - 26, xm = (X0 + X1) / 2 + 4, R = [-0.1, -0.01, 0, 0.01, 0.1], dl = [7.8, 8.6, 0, 10.2, 9.4], yt = HC + 62, hr = (H - 30 - yt) / 6; D.T(ctx, "x", xm - 14, yt, {s:15, w:800, c:D.MUT, a:"right"}); D.T(ctx, "f(x)", X1 - 2, yt, {s:15, w:800, c:D.MUT, a:"right"}); D.line(ctx, [[X0, yt + hr * 0.52], [X1, yt + hr * 0.52]], dk ? "#8a97aa" : "#b9c3d1", 1.2);
       R.forEach(function(e, j){ var y = yt + hr * (j + 1.08), mid = !e, al = on && !mid ? D.u(t, dl[j], dl[j] + 0.3) : 1, xv = Aa + e; if (mid) D.raw(ctx, function(){ D.rr(ctx, X0 - 2, y - hr * 0.5, X1 - X0 + 4, hr, 6); ctx.fillStyle = win ? (dk ? "#16412f" : "#dff3ea") : (dk ? "#472326" : "#fbe5e2"); ctx.fill(); });
         D.T(ctx, n2(xv), xm - 14, y, {s:15, w:mid ? 900 : 700, a:"right"}); if (al < 1){ ctx.save(); ctx.globalAlpha *= 1 - al; D.T(ctx, "?", X1 - 2, y, {s:15, w:700, c:D.MUT, a:"right"}); ctx.restore(); } if (al > 0){ ctx.save(); ctx.globalAlpha *= al; D.T(ctx, mid ? (on && t < 3.1 ? "?" : "c = " + n1(Math.round(C * 2) / 2)) : n2(f(xv, B)), X1 - 2, y, {s:15, w:800, c:mid ? cw : BLE, a:"right"}); ctx.restore(); } });
       V.end();
       var q1 = on && t < 10.6; ro.set(0, q1 ? "?" : B ? "n'existe pas (−1 et +1)" : n1(o)); ro.set(1, n1(Math.round(C * 2) / 2)); ro.set(2, win ? "oui" : "non");
       nt(q1 ? "Le pont suit la courbe de f. En x = 1, la formule donne 0 ÷ 0 : f n'a pas de valeur. Le trou est dessiné en large, mais c'est un seul point." : B ? "À gauche de a, f vaut −1 ; à droite, +1. Une seule plaque ne peut pas être aux deux hauteurs : pas de prolongement possible." : win ? "x² − a² = (x − a)(x + a), donc f(x) = x + a pour x ≠ a. On pose f(a) = 2a = " + n1(o) + " : la droite est complète." : "Pour x ≠ a, f(x) = x + a : des deux côtés, f(x) s'approche de 2a = " + n1(o) + ". Avec c = " + n1(Math.round(C * 2) / 2) + ", le point reste à part.", q1 ? "" : win ? "ok" : "warn"); }
     k.draw(function(){ if (!demo.on) borne(); render(); });
-    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { tb += dt; if (tb > 5) tb = -0.4; } render(); }).play(); drive(0);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; suite = 1; } drive(demo.t); } else { tb += dt; if (tb > 5) tb = -0.4; } render(); }).play(); drive(0);
   }
 });
 })();

@@ -1103,108 +1103,93 @@ window.B3D = window.B3D || (function(){
 /*B3D-LIB-END*/
 
 /*B3D-ADD:b3-3d-coeur*/
+/* <v8 b3-3d-coeur> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : un cœur de modèle anatomique, ouvert par l'avant, qu'on tourne au doigt ; cavités, valves et sang suivent le même cycle que les courbes */
+var H = 620, INK = "#13233a", RG = "#c8372d", BU = "#2b62b8", OT = "#a85a00";
 SFA.sim({
   id:"b3-3d-coeur", ch:"c05", tag:"3D · cycle cardiaque",
   titre:"Un battement de cœur en 3D, synchronisé avec les pressions et le volume",
-  resume:"Un cœur 3D qui bat et, dessous, le diagramme de Wiggers : valves, pression du ventricule gauche, volume et ECG au même instant.",
-  but:"Lance le film (ralenti) ou avance phase par phase. Change la fréquence cardiaque : la diastole raccourcit, le ventricule se remplit moins, le débit finit par plafonner. Glisse sur le cœur pour le tourner.",
-  aRetenir:"Un cycle cardiaque a 3 temps : systole des oreillettes (elles finissent de remplir les ventricules), systole des ventricules (valves auriculo-ventriculaires fermées, puis ouverture des valves de l'aorte et de l'artère pulmonaire : éjection), puis diastole (tout le cœur se relâche et se remplit). Les valves imposent un sens unique au sang. Débit cardiaque = fréquence × volume d'éjection systolique (≈ 5 L/min au repos). Modèle simplifié du cœur gauche.",
-  piege:"Le sang rouge n'est pas « dans le cœur gauche parce qu'il est propre » : le cœur gauche reçoit le sang oxygéné des poumons, le cœur droit le sang pauvre en O₂ des organes. Et quand la fréquence monte beaucoup, c'est la diastole qui raccourcit le plus : le ventricule n'a plus le temps de se remplir, donc plus de fréquence ne veut plus dire plus de débit.",
+  resume:"Un cœur ouvert qui bat et que tu fais tourner : valves, sang, volume et pression du ventricule gauche au même instant.",
+  but:"Glisse sur le cœur pour le tourner. Glisse sur les courbes pour avancer ou reculer dans le battement. Change la fréquence cardiaque : le temps de remplissage raccourcit, et le débit augmente de moins en moins.",
+  aRetenir:"Un battement a 3 temps : les oreillettes se contractent et finissent de remplir les ventricules ; les ventricules se contractent (systole) et éjectent le sang dans l'aorte et l'artère pulmonaire ; puis tout le cœur se relâche et se remplit (diastole). Les valves imposent un sens unique au sang. Débit cardiaque = fréquence × volume éjecté à chaque battement (≈ 5 L/min au repos). Modèle simplifié du cœur gauche.",
+  piege:"Le cœur gauche ne contient pas un sang « plus propre » : il reçoit des poumons un sang riche en dioxygène, et le cœur droit reçoit des organes un sang pauvre en dioxygène (dessiné en bleu, mais il est rouge sombre). Quand la fréquence monte beaucoup, c'est le temps de remplissage qui raccourcit le plus : doubler la fréquence ne double pas le débit.",
   build:function(k, S){
-    var B = window.B3D, c = k.canvas(340), w = k.canvas(250), cam = B.cam(0.35, 0.1, 8);
-    var fc = k.slider("Fréquence cardiaque", 45, 190, 5, 75, "bpm");
-    var spd = k.slider("Vitesse du film", 0.1, 1, 0.05, 0.35, "×");
-    var rot = k.toggle("Rotation automatique", false, function(v){ cam.auto = v; });
-    var ro = k.readouts(["Phase", "Volume d'éjection", "Débit cardiaque", "Systole / diastole"]);
-    var nt = k.note("", "");
-    cam.auto = false;
-    var t = 0, playing = true, PH = ["Systole des oreillettes", "Contraction isovolumétrique", "Éjection", "Relaxation isovolumétrique", "Remplissage (diastole)"];
-    var PCOL = ["#fde68a", "#fecaca", "#fca5a5", "#bfdbfe", "#dbeafe"];
-    k.button("Lecture / pause", function(){ playing = !playing; }, true);
-    k.button("Phase suivante", function(){ var m = model(); var s = m.st, i = 0; for (var q = 0; q < 5; q++) if (t >= s[q]) i = q; t = s[(i + 1) % 5] + 0.002; playing = false; });
-    B.drag(c, cam, function(){ render(); });
-    function model(){
-      var T = 60 / fc.value, sc = Math.sqrt(T / 0.8), ta = Math.min(0.1 * sc, T * 0.14), ts = Math.min(0.3 * sc, T * 0.42);
-      var te = ta + 0.12 * ts, tc = ta + 0.7 * ts, tE = ta + ts, Td = T - tE;
-      var ESV = 55, g = function(x){ return 1 - Math.exp(-x / 0.14); };
-      var EDVpre = ESV + (130 - 20 - ESV) * g(Td), EDV = EDVpre + 20 * Math.min(1, ta / 0.1), SV = EDV - ESV;
-      var e0 = Math.exp(-(T - tc + te) / 0.6), P0 = 65 + 20.3 * e0 / (1 - e0), Pc = P0 + 20.3;
-      return {T:T, ta:ta, ts:ts, te:te, tc:tc, tE:tE, Td:Td, ESV:ESV, EDVpre:EDVpre, EDV:EDV, SV:SV, P0:P0, Pc:Pc, st:[0, ta, te, tc, tE], g:g};
-    }
-    function at(m, x){      /* valeurs à l'instant x du cycle */
-      var ph, V, Pv, Pao, a = 0;
-      if (x < m.ta){ ph = 0; a = x / m.ta; V = m.EDVpre + (m.EDV - m.EDVpre) * (1 - Math.cos(Math.PI * a)) / 2; Pv = 6 + 4 * Math.sin(Math.PI * a); }
-      else if (x < m.te){ ph = 1; V = m.EDV; var r = (x - m.ta) / (m.te - m.ta); Pv = 10 + (m.P0 - 10) * r * r; }
-      else if (x < m.tc){ ph = 2; var u = (x - m.te) / (m.tc - m.te); V = m.EDV - m.SV * (1 - Math.cos(Math.PI * u)) / 2; Pv = m.P0 + 45 * Math.sin(Math.PI * u * 0.85); }
-      else if (x < m.tE){ ph = 3; V = m.ESV; Pv = 8 + (m.Pc - 8) * Math.exp(-(x - m.tc) / 0.035); }
-      else { ph = 4; var tau = x - m.tE; V = m.ESV + (m.EDVpre - m.ESV) * m.g(tau) / m.g(m.Td); Pv = 6 + 3 * (tau / m.Td); }
-      if (ph === 2) Pao = Pv;
-      else { var tauC = (x >= m.tc ? x - m.tc : x + m.T - m.tc); Pao = 65 + (m.Pc - 65) * Math.exp(-tauC / 0.6) + (ph === 3 && x - m.tc < 0.05 ? 3 * Math.sin(Math.PI * (x - m.tc) / 0.05) : 0); }
-      return {ph:ph, V:V, Pv:Pv, Pao:Pao, a:a};
-    }
-    function ecg(m, x){
-      function bump(c0, wd, h){ return h * Math.exp(-Math.pow((x - c0) / wd, 2)); }
-      return bump(m.ta * 0.45, m.ta * 0.25, 0.15) + bump(m.ta - 0.005 > 0 ? m.ta + 0.012 : m.ta, 0.008, -0.12) + bump(m.ta + 0.03, 0.012, 1) + bump(m.ta + 0.046, 0.01, -0.22) + bump(m.ta + 0.7 * m.ts * 0.85, m.ts * 0.14, 0.3);
-    }
-    function render(){
-      var m = model(), x = t % m.T, v = at(m, x), ph = v.ph;
-      /* --- cœur 3D --- */
-      B.background(c);
-      var sc = B.scene(c, cam, Math.min(c.W / 4.6, c.H / 5.6), 4);
-      var RED = B.hex("#dc2626"), BLU = B.hex("#2563eb"), DRED = B.hex("#b91c1c"), DBLU = B.hex("#1d4ed8");
-      var atr = 0.42 - 0.12 * (ph === 0 ? Math.sin(Math.PI * v.a) : 0) + (ph >= 1 && ph <= 3 ? 0.05 : 0);
-      var vr = 0.34 + 0.46 * Math.cbrt(v.V / 125), vrR = 0.3 + 0.42 * Math.cbrt(v.V / 125);
-      var LA = [0.95, 0.95, -0.15], RA = [-0.95, 0.95, 0.1], LV = [0.6, -0.65, -0.1], RV = [-0.65, -0.55, 0.3];
-      /* vaisseaux */
-      sc.tube([-1.0, 1.2, 0.1], [-1.2, 2.0, 0.1], 0.17, DBLU); sc.label([-1.25, 2.25, 0.1], "veine cave", "#1d4ed8", 10, 0, 0);
-      sc.tube([1.0, 1.1, -0.2], [1.35, 1.7, -0.3], 0.15, DRED); sc.label([1.4, 1.95, -0.3], "veines pulm.", "#b91c1c", 10, 0, 0);
-      sc.tube([0.3, 0.1, 0.45], [0.05, 1.5, 0.5], 0.2, RED); sc.tube([0.05, 1.5, 0.5], [-0.3, 2.0, 0.5], 0.2, RED); sc.tube([-0.3, 2.0, 0.5], [-0.65, 1.8, 0.5], 0.2, RED); sc.label([0.0, 2.25, 0.5], "aorte", "#b91c1c", 10, 0, 0);
-      sc.tube([-0.3, 0.1, 0.6], [-0.25, 1.1, 0.8], 0.17, BLU); sc.tube([-0.25, 1.1, 0.8], [0.5, 1.5, 0.8], 0.17, BLU); sc.label([0.55, 1.75, 0.8], "art. pulm.", "#1d4ed8", 10, 0, 0);
-      /* cavités */
-      sc.sphere(RA, atr, BLU, 0.92); sc.sphere(LA, atr, RED, 0.92);
-      sc.sphere(RV, vrR, DBLU, 0.95); sc.sphere(LV, vr, DRED, 0.95);
-      sc.label(RA, "OD", "#fff", 11, 0, 0); sc.label(LA, "OG", "#fff", 11, 0, 0); sc.label([RV[0], RV[1], RV[2] - 0.4], "VD", "#fff", 11, 0, 0); sc.label([LV[0], LV[1], LV[2] - 0.5], "VG", "#fff", 12, 0, 0);
-      /* valves : ouverte (vert) ou fermée (rouge) */
-      var avOpen = (ph === 0 || ph === 4), aoOpen = ph === 2;
-      function valve(p, open, nm){ sc.sphere(p, 0.12, open ? B.hex("#16a34a") : B.hex("#f59e0b"), 1, "#fff"); }
-      valve([0.85, 0.25, -0.2], avOpen); valve([-0.85, 0.25, 0.1], avOpen); valve([0.35, 0.15, -0.1], aoOpen); valve([-0.35, 0.15, 0.35], aoOpen);
-      /* flux de sang */
-      var q, n;
-      if (ph === 2) for (q = 0; q < 5; q++){ n = ((t * 2 + q / 5) % 1); sc.sphere([0.4 - 0.1 * n, 0.2 + 2.0 * n, -0.15], 0.07, B.hex("#fecaca")); }
-      if (avOpen) for (q = 0; q < 4; q++){ n = ((t * 2 + q / 4) % 1); sc.sphere([0.7 - 0.2 * n, 1.0 - 1.4 * n, -0.15], 0.07, B.hex("#fecaca")); sc.sphere([-0.7 + 0.15 * n, 1.0 - 1.4 * n, 0.15], 0.07, B.hex("#bfdbfe")); }
-      sc.flush(); B.hint(c);
-      var ctx = c.ctx; ctx.save(); ctx.font = "800 12px Mulish,system-ui,sans-serif"; ctx.fillStyle = "#0f1b2d"; ctx.fillText(PH[ph], 10, 18);
-      ctx.font = "600 11px Mulish,system-ui,sans-serif"; ctx.fillStyle = "#16a34a"; ctx.fillText("● valve ouverte", 10, c.H - 44); ctx.fillStyle = "#f59e0b"; ctx.fillText("● valve fermée", 10, c.H - 28); ctx.restore();
-      /* --- diagramme de Wiggers --- */
-      w.clear(); var W = w.W, H = w.H, L = 44, R = W - 10, pw = R - L, c2 = w.ctx;
-      var rows = [{y:8, h:34, n:"ECG"}, {y:50, h:110, n:"Pression (mmHg)"}, {y:168, h:70, n:"Volume VG (mL)"}];
-      function X(tt){ return L + tt / m.T * pw; }
-      var bounds = [[0, m.ta], [m.ta, m.te], [m.te, m.tc], [m.tc, m.tE], [m.tE, m.T]];
-      bounds.forEach(function(b, i){ c2.fillStyle = PCOL[i]; c2.globalAlpha = 0.45; c2.fillRect(X(b[0]), 6, X(b[1]) - X(b[0]), 234); c2.globalAlpha = 1; });
-      c2.font = "700 10px Mulish,system-ui,sans-serif"; c2.fillStyle = "#475569"; c2.textAlign = "left";
-      rows.forEach(function(r){ c2.fillText(r.n, 4, r.y + 8); });
-      c2.strokeStyle = "#94a3b8"; c2.lineWidth = 1; rows.forEach(function(r){ c2.strokeRect(L, r.y, pw, r.h); });
-      function trace(r, f, lo, hi, col, lw){ c2.beginPath(); for (var i = 0; i <= 160; i++){ var tt = m.T * i / 160, val = f(tt), px = X(tt), py = r.y + r.h - (val - lo) / (hi - lo) * r.h; if (i) c2.lineTo(px, py); else c2.moveTo(px, py); } c2.strokeStyle = col; c2.lineWidth = lw || 2; c2.stroke(); }
-      trace(rows[0], function(tt){ return ecg(m, tt); }, -0.4, 1.2, "#0f1b2d", 1.6);
-      trace(rows[1], function(tt){ return at(m, tt).Pao; }, 0, 135, "#475569", 2);
-      trace(rows[1], function(tt){ return at(m, tt).Pv; }, 0, 135, "#dc2626", 2.2);
-      trace(rows[2], function(tt){ return at(m, tt).V; }, 40, 140, "#2563eb", 2.2);
-      c2.font = "700 10px Mulish,system-ui,sans-serif"; c2.fillStyle = "#dc2626"; c2.fillText("VG", X(m.te) + 4, rows[1].y + 22); c2.fillStyle = "#475569"; c2.fillText("aorte", X(m.T) - 36, rows[1].y + rows[1].h - ((m.P0 + 8 - 0) / 135) * rows[1].h - 6);
-      c2.fillStyle = "#64748b"; c2.fillText("0", L - 8, 248); c2.fillText(S.fmt(m.T, 2) + " s", R - 36, 248);
-      c2.strokeStyle = "#0f1b2d"; c2.lineWidth = 1.5; c2.setLineDash([4, 3]); c2.beginPath(); c2.moveTo(X(x), 4); c2.lineTo(X(x), 240); c2.stroke(); c2.setLineDash([]);
-      /* lecture */
-      ro.set(0, PH[ph]); ro.set(1, S.fmt(m.SV, 0) + " mL"); ro.set(2, S.fmt(m.SV * fc.value / 1000, 1) + " L/min"); ro.set(3, S.fmt((m.ta + m.ts), 2) + " s / " + S.fmt(m.Td, 2) + " s");
-      var msgs = ["Les oreillettes se contractent et finissent de remplir les ventricules (≈ 20 % du remplissage). Les valves auriculo-ventriculaires sont ouvertes, celles de l'aorte fermées.",
-        "Les ventricules commencent à se contracter : toutes les valves sont fermées, la pression monte sans que le volume change (isovolumétrique).",
-        "La pression du ventricule dépasse celle de l'aorte : la valve aortique s'ouvre et le sang est éjecté. Le volume chute de " + S.fmt(m.SV, 0) + " mL.",
-        "La valve aortique se referme (le « dicrote » sur la pression de l'aorte) : le ventricule se relâche, toutes les valves fermées, pression qui s'effondre.",
-        "Le cœur est relâché : les valves auriculo-ventriculaires s'ouvrent, le sang des oreillettes remplit passivement les ventricules."];
-      var warn = fc.value > 150 ? " Fréquence très élevée : la diastole ne dure plus que " + S.fmt(m.Td, 2) + " s, le remplissage est incomplet et le volume d'éjection baisse." : "";
-      nt.set(msgs[ph] + warn, warn ? "warn" : "");
-    }
-    k.draw(render);
-    var Lp = k.loop(function(dt){ B.spin(cam, dt, 0.25); if (playing) t += dt * spd.value; render(); });
-    Lp.play();
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {}, yaw = -0.42, pit = 0.16, drag = null, last = null, cy = 0, joue = true, vu = false;
+    var fc = k.slider("Fréquence cardiaque", 45, 190, 5, 75, "bpm", stop), spd = k.slider("Vitesse du film", 0.1, 1, 0.05, 0.35, "×", stop), rot = k.toggle("Rotation automatique", false);
+    k.button("Lecture / pause", function(){ var j = joue && !demo.on; stop(); joue = !j; }, true); k.button("Phase suivante", function(){ stop(); var m = model(), x = (cy % 1) * m.T, i = 0, q; for (q = 0; q < 5; q++) if (x >= m.st[q] - 1e-6) i = q; cy = Math.floor(cy) + (i === 4 ? 1 : 0) + (m.st[(i + 1) % 5] + [0.5 * m.ta, 0.5 * (m.te - m.ta), 0.5 * (m.tc - m.te), 0.4 * (m.tE - m.tc), 0.4 * m.Td][(i + 1) % 5]) / m.T; joue = false; });
+    var demo = D.demo(k, function(){ fc.set(75); yaw = -0.42; pit = 0.16; joue = true; drive(0); }), ro = k.readouts(["Phase", "Volume éjecté", "Débit cardiaque", "Contraction / relâchement"]), nt = D.note(k);
+    function stop(){ demo.stop(); } function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+    function drive(t){ cy = va(t, [[0, 0], [3.2, 2.5], [7, 3.125], [7.5, 3.125], [10.9, 3.497], [13.4, 3.499], [15.6, 6], [24.4, 17]]); }
+    var NP = ["oreillettes en contraction", "contraction, valves fermées", "éjection", "relâchement, valves fermées", "remplissage"], TI = [[0, "Combien de sang ton cœur pompe-t-il ?"], [3.2, "Il se relâche et se remplit", "les valves d'entrée sont ouvertes"], [7.3, "Il se contracte et se vide", "les valves de sortie s'ouvrent vers les artères"], [11, [["72 mL", RG], [" à chaque battement"]], ["127 mL avant, 55 mL après, dans le ventricule gauche", "127 mL avant, 55 mL après"]], [15.6, "75 battements par minute", "72 mL × 75 = 5 400 mL"], [19, [["Il pompe "], ["5,4 litres", RG], [" par minute"]], "à peu près tout le sang de ton corps"]];
+    /* ---- modèle : durées, volumes, pressions (cœur gauche, valeurs d'exemple) ---- */
+    function model(){ var T = 60 / fc.value, sc = Math.sqrt(T / 0.8), ta = Math.min(0.1 * sc, T * 0.14), ts = Math.min(0.3 * sc, T * 0.42), te = ta + 0.12 * ts, tc = ta + 0.7 * ts, tE = ta + ts, Td = T - tE, ESV = 55, g = function(x){ return 1 - Math.exp(-x / 0.14); }, EP = ESV + (130 - 20 - ESV) * g(Td), EDV = EP + 20 * Math.min(1, ta / 0.1), e0 = Math.exp(-(T - tc + te) / 0.6), P0 = 65 + 20.3 * e0 / (1 - e0); return {T:T, ta:ta, ts:ts, te:te, tc:tc, tE:tE, Td:Td, ESV:ESV, EDVpre:EP, EDV:EDV, SV:EDV - ESV, P0:P0, Pc:P0 + 20.3, st:[0, ta, te, tc, tE], g:g}; }
+    function at(m, x){ var ph, V, Pv, Pao, a = 0; if (x < m.ta){ ph = 0; a = x / m.ta; V = m.EDVpre + (m.EDV - m.EDVpre) * (1 - Math.cos(Math.PI * a)) / 2; Pv = 6 + 4 * Math.sin(Math.PI * a); } else if (x < m.te){ ph = 1; V = m.EDV; var r = (x - m.ta) / (m.te - m.ta); Pv = 10 + (m.P0 - 10) * r * r; } else if (x < m.tc){ ph = 2; var u = (x - m.te) / (m.tc - m.te); V = m.EDV - m.SV * (1 - Math.cos(Math.PI * u)) / 2; Pv = m.P0 + 45 * Math.sin(Math.PI * u * 0.85); } else if (x < m.tE){ ph = 3; V = m.ESV; Pv = 8 + (m.Pc - 8) * Math.exp(-(x - m.tc) / 0.019); } else { ph = 4; var z = x - m.tE; V = m.ESV + (m.EDVpre - m.ESV) * m.g(z) / m.g(m.Td); Pv = 6 + 3 * (z / m.Td); }
+      if (ph === 2) Pao = Pv; else Pao = 65 + (m.Pc - 65) * Math.exp(-(x >= m.tc ? x - m.tc : x + m.T - m.tc) / 0.6); return {ph:ph, V:V, Pv:Pv, Pao:Pao, a:a}; }
+    function ecg(m, x){ function b(c0, w, h){ return h * Math.exp(-Math.pow((x - c0) / w, 2)); } return b(m.ta * 0.45, m.ta * 0.25, 0.15) + b(m.ta + 0.012, 0.008, -0.12) + b(m.ta + 0.03, 0.012, 1) + b(m.ta + 0.046, 0.01, -0.22) + b(m.ta + 0.595 * m.ts, m.ts * 0.14, 0.3); }
+    /* ---- gestes : tourner le cœur, parcourir le battement ---- */
+    if (c.cv) c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, gr = A && p.y > 424; if (type === "move"){ c.cv.style.cursor = gr ? "ew-resize" : p.y > 84 ? "grab" : "default"; return; } if (type === "down"){ drag = gr ? "t" : p.y > 84 ? "r" : null; last = p; }
+      if (drag === "t" && (type === "down" || type === "drag")){ stop(); joue = false; cy = Math.floor(cy) + D.clamp((p.x - A.L) / (A.R - A.L), 0, 0.999); } if (drag === "r" && type === "drag"){ yaw = D.clamp(yaw + (p.x - last.x) * 0.009, -0.95, 0.95); pit = D.clamp(pit + (p.y - last.y) * 0.006, -0.35, 0.6); last = p; vu = true; c.cv.style.cursor = "grabbing"; } if (type === "up") drag = null; });
+    /* ---- forme du cœur (repère de coupe : x vers la droite, y vers le bas) ; dv = descente du plancher des valves, f = remplissage des ventricules ---- */
+    function forme(f, qa){ var dv = 13 * (1 - f), g = {dv:dv, f:f};
+      g.M = function(x, y, cx, K){ var w = D.clamp((y + 10) / 44, 0, 1); return [cx == null ? x : cx + (x - cx) * (1 - K * (1 - f) * w), y > -4 ? y + dv * (1 - D.clamp((y + 4) / 130, 0, 1)) : y + dv * D.clamp((y + 62) / 58, 0, 1)]; };
+      g.A = function(x, y, cx){ return y > -8 ? [x, y + dv] : [cx + (x - cx) * (1 - qa), -46 + (y + 46) * (1 - qa) + dv * D.clamp((y + 84) / 76, 0, 1)]; }; return g; }
+    function trace(x, P, fn){ x.beginPath(); P.forEach(function(s, i){ var q = [], j; for (j = 0; j < s.length; j += 2){ var z = fn(s[j], s[j + 1]); q.push(z[0], z[1]); } if (!i) x.moveTo(q[0], q[1]); else if (q.length === 2) x.lineTo(q[0], q[1]); else x.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]); }); x.closePath(); }
+    var OUT = [[-97, -8], [-108, 44, -68, 106, -12, 134], [10, 147, 30, 157, 46, 148], [98, 128, 119, 54, 103, -8], [92, -22, 62, -28, 34, -28], [-4, -32], [-46, -36], [-72, -28, -92, -24, -97, -8]], CVG = [[4, -20], [4, 4], [8, 50, 18, 92, 42, 121], [64, 104, 86, 52, 82, -4], [38, -4], [30, 3], [30, -20]], CVD = [[-84, -4], [-91, 40, -60, 92, -9, 115], [-7, 106, -10, 70, -14, 30], [-16, 10, -13, -12, -12, -32], [-38, -32], [-40, -4], [-46, -4]],
+      COD = [[-84, -4], [-106, -20, -106, -76, -72, -86], [-46, -90, -38, -60, -41, -34], [-42, -20, -46, -12, -46, -4]], COG = [[38, -4], [30, -30, 34, -68, 62, -78], [96, -82, 108, -46, 97, -24], [92, -12, 84, -8, 82, -4]];
+    var VX = {rpa:{w:19, c:0, p:[[-10, -94], [-44, -102], [-116, -100]]}, vcs:{w:24, c:0, p:[[-80, -168], [-79, -120], [-74, -74]]}, vci:{w:21, c:0, p:[[-120, 76], [-119, 36], [-113, 0], [-90, -24]]}, vp1:{w:15, c:1, p:[[146, -70], [118, -66], [88, -56]]}, vp2:{w:15, c:1, p:[[146, -36], [118, -36], [90, -38]]}, b1:{w:10, c:1, p:[[22, -138], [18, -176]]}, b2:{w:9, c:1, p:[[42, -146], [42, -178]]}, b3:{w:9, c:1, p:[[62, -146], [67, -174]]}, ao:{w:27, c:1, p:[[17, -16], [15, -58], [12, -100], [29, -134], [62, -145], [96, -130], [108, -100]], m:1}, tp:{w:26, c:0, p:[[-25, -28], [-23, -60], [-8, -90], [26, -103], [84, -101]], m:1}};
+    function liss(P, n){ var L = [], i, j; n = n || 9; for (i = 0; i < P.length - 1; i++){ var a = P[Math.max(0, i - 1)], b = P[i], d = P[i + 1], e = P[Math.min(P.length - 1, i + 2)]; for (j = 0; j < n; j++) L.push(cr(a, b, d, e, j / n)); } L.push(P[P.length - 1]); return L; }
+    function cr(a, b, d, e, u){ var u2 = u * u, u3 = u2 * u; return [0, 1].map(function(q){ return 0.5 * (2 * b[q] + (d[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * d[q] - e[q]) * u2 + (3 * b[q] - a[q] - 3 * d[q] + e[q]) * u3); }); }
+    function ligne(x, L, col, w, cap){ x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.lineCap = cap || "butt"; x.beginPath(); L.forEach(function(q, i){ x[i ? "lineTo" : "moveTo"](q[0], q[1]); }); x.stroke(); }
+    /* dos du cœur : tranches empilées, de l'arrière vers la coupe */
+    function dos(x, g, vs, z, n){ var u = z / 74, ks = Math.sqrt(Math.max(0, 1 - u * u)), co = function(h){ return D.shade(h, (n ? -0.28 : 0) - 0.40 * u + 0.06); }, mu = co("#bf5a4e"), i, kk; x.save(); x.translate(4, 62); x.scale(ks, ks); x.translate(-4, -62); trace(x, OUT, function(a, b){ return g.M(a, b, 4, 0.07); }); x.fillStyle = mu; x.fill(); x.restore();
+      if (z < 44){ kk = Math.sqrt(1 - z * z / 1936); [[COD, -70, "#c9766a"], [COG, 68, "#c9766a"]].forEach(function(o){ x.save(); x.translate(o[1], -46); x.scale(kk, kk); x.translate(-o[1], 46); trace(x, o[0], function(a, b){ return g.A(a, b, o[1]); }); x.fillStyle = x.strokeStyle = co(o[2]); x.lineWidth = 13; x.lineJoin = "round"; x.fill(); x.stroke(); x.restore(); }); }
+      for (i in vs){ var v = VX[i], r = v.w / 2 + 3.5; if (z < r) ligne(x, vs[i], co(v.c ? "#c9473d" : "#4a78c4"), 2 * Math.sqrt(r * r - z * z)); } }
+    function vaisseau(x, L, w, rouge, n){ ligne(x, L, n ? (rouge ? "#8f322c" : "#2d4f8a") : rouge ? "#b23a31" : "#3a63ab", w + 7); ligne(x, L, n ? (rouge ? "#d07a72" : "#6d90cf") : rouge ? "#f3a79f" : "#a3c0ee", w); x.save(); x.globalAlpha *= 0.5; x.translate(-w * 0.18, -w * 0.10); ligne(x, L, "#ffffff", w * 0.16); x.restore(); }
+    function cavite(x, P, fn, rouge, n, cx, cy0, r){ trace(x, P, fn); x.save(); x.fillStyle = D.rad(x, cx, cy0, r * 0.1, r, rouge ? (n ? [[0, "#a9473f"], [1, "#d07a72"]] : [[0, "#e0786e"], [1, "#f3a79f"]]) : (n ? [[0, "#4068ad"], [1, "#6d90cf"]] : [[0, "#7ba0de"], [1, "#a3c0ee"]])); x.fill(); x.clip(); trace(x, P, fn); x.strokeStyle = rouge ? "rgba(110,20,16,.38)" : "rgba(16,42,100,.36)"; x.lineWidth = 7; x.stroke(); x.restore(); trace(x, P, fn); x.strokeStyle = rouge ? "#8f2a24" : "#264c8f"; x.lineWidth = 1.3; x.stroke(); }
+    function valveE(x, x1, x2, y, o, pa, pb){ var m = (x1 + x2) / 2, a = [D.lerp(m - 0.5, x1 + 6, o), y + D.lerp(10, 27, o)], b = [D.lerp(m + 0.5, x2 - 6, o), y + D.lerp(10, 27, o)]; x.strokeStyle = "rgba(255,246,226,.85)"; x.lineWidth = 0.9; [[a, pa], [b, pb]].forEach(function(z){ [-3, 3].forEach(function(d){ x.beginPath(); x.moveTo(z[0][0], z[0][1]); x.lineTo(z[1][0] + d, z[1][1]); x.stroke(); }); }); [["#7d4a2a", 5.4], ["#fff3d6", 3.4]].forEach(function(s){ x.strokeStyle = s[0]; x.lineWidth = s[1]; x.lineCap = "round"; x.beginPath(); x.moveTo(x1, y); x.quadraticCurveTo(D.lerp(x1 + (m - x1) * 0.55, x1 + 2, o), y + D.lerp(3, 14, o), a[0], a[1]); x.moveTo(x2, y); x.quadraticCurveTo(D.lerp(x2 + (m - x2) * 0.55, x2 - 2, o), y + D.lerp(3, 14, o), b[0], b[1]); x.stroke(); }); }
+    function valveS(x, x1, x2, y, o){ var m = (x1 + x2) / 2, w = x2 - x1, yt = y - D.lerp(4, 17, o); [["#7d4a2a", 5], ["#fff3d6", 3]].forEach(function(s){ x.strokeStyle = s[0]; x.lineWidth = s[1]; x.lineCap = "round"; x.beginPath(); x.moveTo(x1, y); x.quadraticCurveTo(D.lerp(x1 + w * 0.26, x1 + 1, o), y + D.lerp(9, -8, o), D.lerp(m - 0.6, x1 + 3.5, o), yt); x.moveTo(x2, y); x.quadraticCurveTo(D.lerp(x2 - w * 0.26, x2 - 1, o), y + D.lerp(9, -8, o), D.lerp(m + 0.6, x2 - 3.5, o), yt); x.stroke(); }); }
+    /* globules : ils attendent dans l'oreillette, passent la valve au remplissage, sortent à l'éjection */
+    var CHG = [[146, -66], [68, -48], [60, 4], [47, 70], [18, -14], [13, -92], [60, -145], [109, -98]], CHD = [[-80, -166], [-70, -48], [-65, 4], [-40, 64], [-25, -26], [-21, -66], [26, -103], [86, -101]], AMP = [4, 16, 8, 17, 6, 7, 7, 6];
+    function globules(x, g, m, t, N, side, col){ var n = Math.floor((t - m.tE) / m.T), Tf = m.Td + m.ta, q, j, i, L = (side ? CHG : CHD); for (q = n - 1; q <= n + 2; q++) for (j = 0; j < N; j++){ var h = (j + 0.5) / N, t0 = m.tE + q * m.T, tv = t0 + Tf * (0.04 + 0.86 * Math.pow(h, 1.4)), ts = t0 + Tf + (m.te - m.ta) + (m.tc - m.te) * (0.06 + 0.80 * h), s, dt = Math.min(0.15, Tf * 0.3); if (t < tv) s = 1 - Math.max(0, (tv - t) - 0.06 * m.T) / (1.05 * m.T); else if (t < ts) s = 1 + 2 * D.ease((t - tv) / dt); else if (t < ts + 0.12) s = 3 + 2 * D.ease((t - ts) / 0.12); else s = 5 + (t - ts - 0.12) / (0.42 * m.T) * 2; if (s <= 0 || s >= 7) continue; i = Math.min(6, Math.floor(s)); var P = (!side && j % 2) ? [[-120, 74]].concat(L.slice(1)) : side && j % 2 ? [[146, -36]].concat(L.slice(1)) : L, p = cr(P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(7, i + 2)], s - i); if (!side && j % 2 && s < 1) p = cr([-121, 110], [-120, 74], [-112, -4], [-70, -48], s < 0.6 ? s / 0.6 : 1), p = s < 0.6 ? p : [D.lerp(-112, -70, (s - 0.6) / 0.4), D.lerp(-4, -48, (s - 0.6) / 0.4)]; var am = D.lerp(AMP[i], AMP[i + 1], s - i), a = (j * 2.4 + q * 1.3), w = T0 * 0.5 + j; p = [p[0] + Math.cos(a) * am * Math.sqrt(((j * 7) % N + 0.5) / N) + Math.sin(w) * 0.8, p[1] + Math.sin(a) * am * Math.sqrt(((j * 7) % N + 0.5) / N) + Math.cos(w) * 0.8]; if (p[1] > -32 && s > 1.6 && s < 4.4) p = g.M(p[0], p[1], side ? 46 : -42, side ? 0.40 : 0.32);
+        x.globalAlpha = Math.min(1, s * 6, (7 - s) * 4); x.beginPath(); x.ellipse(p[0], p[1], 4.6, 3.5, a, 0, 6.2832); x.fillStyle = col; x.fill(); x.beginPath(); x.ellipse(p[0], p[1], 2, 1.3, a, 0, 6.2832); x.fillStyle = "rgba(255,255,255,.38)"; x.fill(); } x.globalAlpha = 1; }
+    function coeur(x, X0, Y0, f, m, xx, v, n){ var fi = D.clamp((v.V - 55) / 71.8, 0, 1.04), qa = v.ph === 0 ? 0.20 * Math.sin(Math.PI * v.a) : v.ph >= 1 && v.ph <= 3 ? -0.05 : -0.02, g = forme(fi, qa), vs = {}, i, z, ct = Math.cos(yaw), st = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), N = 26; for (i in VX) vs[i] = liss(VX[i].p.map(function(q){ return VX[i].m && q[1] > -62 ? g.M(q[0], q[1]) : i === "vci" || i === "vcs" || i === "vp1" || i === "vp2" ? q : q; }));
+      function plan(zz){ x.setTransform(G.base); x.transform(ct * f, -(-st) * sp * f * 1, 0, cp * f, X0 + zz * st * f, Y0 - zz * ct * sp * f); } G.pt = function(a, b){ var q = g.M(a, b); return [X0 + q[0] * ct * f, Y0 + q[0] * st * sp * f + q[1] * cp * f]; };
+      x.save(); G.base = x.getTransform(); x.save(); x.filter = "blur(7px)"; x.fillStyle = n ? "rgba(0,0,0,.5)" : "rgba(30,45,70,.20)"; x.beginPath(); x.ellipse(X0 + 20 * ct * f, 406, 78 * f, 9, 0, 0, 6.2832); x.fill(); x.restore();
+      for (i = N; i >= 1; i--){ z = 73 * i / N; plan(z); dos(x, g, vs, z, n); } plan(0);
+      /* coupe */
+      vaisseau(x, vs.rpa, VX.rpa.w, 0, n); ["vcs", "vci"].forEach(function(q){ vaisseau(x, vs[q], VX[q].w, 0, n); }); ["vp1", "vp2", "b1", "b2", "b3"].forEach(function(q){ vaisseau(x, vs[q], VX[q].w, 1, n); });
+      trace(x, OUT, function(a, b){ return g.M(a, b, 4, 0.07); }); x.fillStyle = D.lin(x, -90, -20, 90, 140, n ? [[0, "#a85a4e"], [1, "#7c3a33"]] : [[0, "#dd9183"], [0.5, "#cf7566"], [1, "#b95a4d"]]); x.fill(); x.save(); x.clip(); x.strokeStyle = n ? "rgba(255,210,200,.14)" : "rgba(255,235,228,.38)"; x.lineWidth = 1.1; for (i = 0; i < 9; i++){ x.save(); x.translate(4, 62); x.scale(1 - i * 0.05, 1 - i * 0.05); x.translate(-4, -62); trace(x, OUT, function(a, b){ return g.M(a, b, 4, 0.07); }); x.stroke(); x.restore(); } x.restore(); trace(x, OUT, function(a, b){ return g.M(a, b, 4, 0.07); }); x.strokeStyle = n ? "#4f211d" : "#8a3a32"; x.lineWidth = 2; x.stroke();
+      [[COD, -70], [COG, 68]].forEach(function(o){ trace(x, o[0], function(a, b){ return g.A(a, b, o[1]); }); x.strokeStyle = n ? "#5f2a25" : "#9c463c"; x.lineWidth = 13; x.lineJoin = "round"; x.stroke(); x.strokeStyle = n ? "#a85a4e" : "#dc8f82"; x.lineWidth = 10.5; x.stroke(); });
+      cavite(x, CVD, function(a, b){ return g.M(a, b, -42, 0.32); }, 0, n, -45, 40, 80); cavite(x, CVG, function(a, b){ return g.M(a, b, 46, 0.40); }, 1, n, 46, 44, 82); cavite(x, COD, function(a, b){ return g.A(a, b, -70); }, 0, n, -70, -46, 44); cavite(x, COG, function(a, b){ return g.A(a, b, 68); }, 1, n, 68, -46, 44);
+      /* ouvertures entre cavités et vaisseaux */
+      var yv = -4 + g.dv, ya = g.M(0, -20)[1], yp = g.M(0, -32)[1], lr = n ? "#c56f67" : "#f0a097", lb = n ? "#6688c8" : "#9bbaec"; x.fillStyle = lb; x.fillRect(-83, yv - 3, 36.4, 6); x.fillStyle = lr; x.fillRect(38.8, yv - 3, 42.4, 6); [["vcs", lb], ["vci", lb], ["vp1", lr], ["vp2", lr]].forEach(function(q){ var L = vs[q[0]]; ligne(x, L.slice(-7), q[1], VX[q[0]].w - 2); });
+      vaisseau(x, vs.ao, VX.ao.w, 1, n); ligne(x, vs.b1.slice(0, 5), lr, 8); ligne(x, vs.b2.slice(0, 5), lr, 7); ligne(x, vs.b3.slice(0, 5), lr, 7); x.fillStyle = lr; x.fillRect(4.8, ya - 2, 24.4, 8);
+      var T = m.T, oe = xx < m.ta - 0.012 ? 1 : xx < m.ta + 0.012 ? 1 - D.ease((xx - m.ta + 0.012) / 0.024) : xx < m.tE ? 0 : D.ease((xx - m.tE) / 0.045), os = xx < m.te ? 0 : xx < m.tc ? D.ease((xx - m.te) / 0.03) : 1 - D.ease((xx - m.tc) / 0.022);
+      valveE(x, 38, 82, yv, oe, g.M(24, 74, 46, 0.4), g.M(69, 74, 46, 0.4)); valveS(x, 4.5, 29.5, ya, os); globules(x, g, m, cy * T, 11, 1, "#a81c16");
+      valveE(x, -84, -46, yv, oe, g.M(-66, 62, -42, 0.32), g.M(-20, 66, -42, 0.32)); vaisseau(x, vs.tp, VX.tp.w, 0, n); x.fillStyle = lb; x.fillRect(-37.4, yp - 2, 24.8, 8); valveS(x, -37.5, -12.5, yp, os); globules(x, g, m, cy * T, 11, 0, "#234f9f"); x.restore(); return {oe:oe, os:os}; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), m = model(), xx = (((cy % 1) + 1) % 1) * m.T, v = at(m, xx), ph = v.ph, deb = m.SV * fc.value / 1000, i;
+      D.head(ctx, W, on ? h[1] : joue ? [[D.fx(m.SV, 0) + " mL", RG], [" × " + D.fx(fc.value, 0) + " ≈ "], [D.fx(deb, 1) + " L/min", RG]] : [["Les oreillettes se contractent", "Les valves se ferment", "Le sang est éjecté", "Les ventricules se relâchent", "Le cœur se remplit"][ph]], on ? h[2] || "" : joue ? ["volume éjecté à chaque battement × battements par minute", "volume éjecté × battements par minute"] : ["elles finissent de remplir les ventricules", ["les ventricules se contractent, toutes les valves sont fermées", "toutes les valves sont fermées"], "les valves de sortie sont ouvertes", "toutes les valves sont fermées", "les valves d'entrée sont ouvertes"][ph], null, on ? D.u(t, h[0], h[0] + 0.3) : 1);
+      var f = mob ? 0.90 : 0.92, X0 = W / 2 - 6, Y0 = 92 + 178 * f * 1.0 + 2; D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(0, 84, W, 334); ctx.clip(); coeur(ctx, X0, Y0, f, m, xx, v, dk); ctx.restore(); });
+      /* noms, reliés aux cavités */
+      var P = G.pt, s = mob ? 13 : 14.5, nom = function(L, x, y, a, q, col, vol){ var w = 0; L.forEach(function(z){ w = Math.max(w, D.tw(ctx, z, s, 800)); }); var ex = a === "left" ? x + w / 2 : x - w / 2, up = q[1] < y, ym = y + (L.length - 1) * (s + 2) / 2, cote = Math.abs(q[1] - ym) < 46 && (a === "left" ? q[0] - x - w : x - w - q[0]) > 8; D.line(ctx, [cote ? [a === "left" ? x + w + 5 : x - w - 5, ym] : [ex, y + (up ? -10 : (L.length - 1) * (s + 2) + 10)], q], dk ? "#c4d2e8" : "#31435c", 1.3); D.raw(ctx, function(){ D.disc(ctx, q[0], q[1], 3, dk ? "#ffffff" : "#13233a"); }); L.forEach(function(z, i){ D.T(ctx, z, x, y + i * (s + 2), {s:s, w:800, c:col || INK, a:a, halo:dk ? "#0e1a2c" : "#eef1f5", hw:4}); }); if (vol) D.T(ctx, vol, x, y + L.length * (s + 2) + 3, {s:s + 4, w:900, c:INK, a:a, halo:dk ? "#0e1a2c" : "#eef1f5", hw:4}); };
+      nom(["oreillette", "droite"], 14, 104, "left", P(-82, -56), BU); nom(["ventricule", "droit"], 14, 362, "left", P(-46, 58), BU); nom(["oreillette", "gauche"], W - 14, 104, "right", P(84, -58), RG); nom(["ventricule", "gauche"], W - 14, 344, "right", P(60, 62), RG, D.fx(v.V, 0) + " mL");
+      if (!mob){ var pa = P(99, -128); D.T(ctx, "aorte", pa[0] + 20, pa[1] - 8, {s:s, w:800, c:RG, a:"left", halo:dk ? "#0e1a2c" : "#eef1f5", hw:4}); nom(["artère", "pulmonaire"], 14, 172, "left", P(-106, -100), BU); nom(["veines caves"], 14, 300, "left", P(-120, 50), BU); nom(["veines", "pulmonaires"], W - 14, 236, "right", P(130, -36), RG); } if (!SFA.studio && !vu) D.T(ctx, "glisse pour tourner", W / 2 + 4, 411, {s:12.5, w:700, c:D.MUT, halo:true});
+      /* courbes : électrocardiogramme, pression, volume */
+      var y0 = 422; D.card(ctx, 10, y0, W - 20, H - y0 - 10, 12); var L = mob ? 84 : 98, R = W - 26, X = function(z){ return L + z / m.T * (R - L); }; G.A = {L:L, R:R};
+      var B = [[0, m.ta, "#f4d58a"], [m.ta, m.tE, "#f2b3aa"], [m.tE, m.T, "#b9d2f3"]], yb = H - 34; D.raw(ctx, function(){ B.forEach(function(b){ ctx.globalAlpha = dk ? 0.20 : 0.34; ctx.fillStyle = b[2]; ctx.fillRect(X(b[0]), y0 + 8, X(b[1]) - X(b[0]), yb - y0 - 8); }); ctx.globalAlpha = 1; });
+      var RW = [{y:y0 + 12, h:24, n:["tracé", "électrique"], f:function(z){ return ecg(m, z); }, a:-0.3, b:1.1, c:"#5f6b7a"}, {y:y0 + 46, h:52, n:["pression", "(mmHg)"], f:function(z){ return at(m, z).Pv; }, a:0, b:135, c:OT}, {y:y0 + 108, h:42, n:["volume", "(mL)"], f:function(z){ return at(m, z).V; }, a:40, b:135, c:INK}]; function cb(r, fn, col, w, da){ var Q = [], i, z; for (i = 0; i <= 200; i++){ z = m.T * i / 200; Q.push([X(z), r.y + r.h - (fn(Math.min(z, m.T - 1e-6)) - r.a) / (r.b - r.a) * r.h]); } D.line(ctx, Q, col, w, da); }
+      RW.forEach(function(r, i){ D.T(ctx, r.n[0], 20, r.y + r.h / 2 - 7, {s:12.5, w:800, c:r.c, a:"left"}); D.T(ctx, r.n[1], 20, r.y + r.h / 2 + 7, {s:12.3, w:700, c:i ? D.MUT : r.c, a:"left"}); if (i === 1) cb(r, function(z){ return at(m, z).Pao; }, "#8a94a3", 2, [5, 3]); cb(r, r.f, r.c, i ? 2.8 : 1.8); });
+      [[X(m.ta / 2 + m.tE / 2), mob ? "contraction" : "contraction"], [X(m.tE / 2 + m.T / 2), "relâchement"]].forEach(function(z){ D.fit(ctx, [z[1]], z[0], yb + 12, 110, {s:13, w:800, c:INK}); });
+      D.line(ctx, [[X(xx), y0 + 8], [X(xx), yb]], INK, 1.6); D.dot(ctx, X(xx), RW[2].y + RW[2].h - (v.V - 40) / 95 * RW[2].h, INK, 5); D.dot(ctx, X(xx), RW[1].y + RW[1].h - v.Pv / 135 * RW[1].h, OT, 5); D.T(ctx, "aorte", R - 3, RW[1].y + RW[1].h * (1 - (m.P0 + 8) / 135) - 8, {s:12.5, w:800, c:D.MUT, a:"right"}); V.end();
+      ro.set(0, NP[ph]); ro.set(1, on && t < 11 ? "?" : D.fx(m.SV, 0) + " mL"); ro.set(2, on && t < 19 ? "?" : D.fx(deb, 1) + " L/min"); ro.set(3, D.fx(m.ta + m.ts, 2) + " s / " + D.fx(m.Td, 2) + " s");
+      var MS = ["Les oreillettes se contractent et finissent de remplir les ventricules (20 mL de plus au repos). Les valves d'entrée des ventricules sont ouvertes, celles des artères fermées.", "Les ventricules commencent à se contracter : toutes les valves sont fermées, la pression monte sans que le volume change.", "La pression du ventricule dépasse celle de l'aorte : la valve de l'aorte s'ouvre et le sang est éjecté.", "La valve de l'aorte se referme : le ventricule se relâche, toutes les valves sont fermées, la pression s'effondre.", "Le cœur est relâché : les valves d'entrée s'ouvrent, le sang des oreillettes remplit les ventricules."], wn = fc.value > 150;
+      nt(wn ? "Fréquence très élevée : le relâchement ne dure plus que " + D.fx(m.Td, 2) + " s, le remplissage est incomplet et le volume éjecté baisse." : on || joue ? "Le sang ne circule que dans un sens : les valves d'entrée s'ouvrent quand le cœur se relâche, les valves de sortie quand il se contracte. (Valeurs d'exemple, adulte au repos à 75 battements par minute.)" : MS[ph], wn ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; if (rot.value && drag !== "r") yaw = 0.8 * Math.sin(T0 * 0.5); else if (demo.on && !vu && drag !== "r") yaw = -0.42 + 0.14 * Math.sin(T0 * 0.5); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (joue) cy += dt * spd.value / (60 / fc.value); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-3d-coeur> */
 /*B3D-ADD-END:b3-3d-coeur*/

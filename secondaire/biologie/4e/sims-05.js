@@ -380,52 +380,91 @@ SFA.sim({
 })();
 /* </v8 b4-c05-bilan> */
 
+/* <v8 b4-c05-spectre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : l'expérience d'Engelmann en grand ; lumière blanche, prisme, éventail de couleurs sur une algue, bactéries qui vont vers le dioxygène ; la courbe d'absorption est alignée dessous */
+var Q = D.Q, H = 600, N = 220, GE = "#0f7a5c", BE = "#1a5fa8", RG = "#c8372d";
 SFA.sim({
   id:"b4-c05-spectre", ch:"c05", tag:"Classique · Engelmann",
   titre:"Spectre d'absorption et expérience d'Engelmann",
-  resume:"Quelles couleurs absorbent les pigments ? Les bactéries d'Engelmann se rassemblent là où l'O₂ est produit.",
-  but:"Active ou retire des pigments et déplace la longueur d'onde : lis l'absorption et regarde où se concentrent les bactéries sous le spectre.",
-  aRetenir:"Les chlorophylles absorbent surtout le bleu-violet (≈ 430-450 nm) et le rouge (≈ 640-680 nm) ; les caroténoïdes complètent dans le bleu-vert. Le vert est peu absorbé, il est réfléchi : c'est pourquoi les feuilles sont vertes. Le spectre d'action de la photosynthèse ressemble au spectre d'absorption.",
-  piege:"Les courbes sont schématiques (valeurs arrondies d'après l'allure connue des pigments). Le vert est un peu absorbé quand même : une feuille ne réfléchit pas 100 % du vert.",
+  resume:"On éclaire une algue avec toutes les couleurs à la fois : les bactéries avides de O₂ se groupent dans le bleu et dans le rouge.",
+  but:"Glisse le repère de gauche à droite : lis la part de lumière absorbée et regarde combien de bactéries nagent à cet endroit. Retire ensuite un pigment : la courbe, la couleur de l'algue et les bactéries changent ensemble.",
+  aRetenir:"Les chlorophylles absorbent surtout le bleu-violet (≈ 430-450 nm) et le rouge (≈ 640-680 nm) ; les caroténoïdes complètent dans le bleu-vert. Le vert est peu absorbé, il est réfléchi ou transmis : c'est pourquoi les feuilles sont vertes. Là où la lumière est absorbée, la photosynthèse dégage du O₂ : les bactéries d'Engelmann s'y rassemblent.",
+  piege:"Une feuille absorbe quand même un peu de vert, et une feuille épaisse en absorbe plus qu'une algue fine. Courbes et nombre de bactéries sont des valeurs d'exemple, d'après l'allure connue des pigments ; l'éventail de couleurs est très agrandi.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:.95});
-    var lam = k.slider("Longueur d'onde λ", 400, 700, 5, 450, "nm");
-    var pa = k.toggle("Chlorophylle a", true), pb = k.toggle("Chlorophylle b", true), pc = k.toggle("Caroténoïdes", true);
-    var ro = k.readouts(["Couleur", "Absorbé à λ", "Pigment dominant", "Photosynthèse relative"]);
-    var nt = k.note("", "");
-    function g(x, mu, sg, a){ return a * Math.exp(-Math.pow((x - mu) / sg, 2) / 2); }
-    function A(x){ return {a:g(x, 430, 12, 0.95) + g(x, 662, 13, 0.8) + g(x, 410, 10, 0.4), b:g(x, 453, 13, 0.75) + g(x, 642, 12, 0.6), c:g(x, 450, 18, 0.55) + g(x, 480, 16, 0.55)}; }
-    function tot(x){ var p = A(x), s = (pa.value ? p.a : 0) + (pb.value ? p.b : 0) + (pc.value ? p.c : 0); return (pa.value || pb.value || pc.value) ? 1 - Math.exp(-1.6 * (s + 0.04)) : 0; }
-    function rgb(l){
-      var r = 0, g2 = 0, b = 0;
-      if (l < 440){ r = -(l - 440) / 60; b = 1; } else if (l < 490){ g2 = (l - 440) / 50; b = 1; } else if (l < 510){ g2 = 1; b = -(l - 510) / 20; } else if (l < 580){ r = (l - 510) / 70; g2 = 1; } else if (l < 645){ r = 1; g2 = -(l - 645) / 65; } else r = 1;
-      var f = l < 420 ? 0.4 + 0.6 * (l - 400) / 20 : l > 680 ? 0.4 + 0.6 * (700 - l) / 20 : 1;
-      return "rgb(" + Math.round(255 * r * f) + "," + Math.round(255 * g2 * f) + "," + Math.round(255 * b * f) + ")";
-    }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, L0 = 40, R0 = W - 14, sy = 24, sh = 56;
-      function PX(l){ return L0 + (l - 400) / 300 * (R0 - L0); }
-      for (var x = L0; x < R0; x += 2){ ctx.fillStyle = rgb(400 + (x - L0) / (R0 - L0) * 300); ctx.fillRect(x, sy, 2, sh); }
-      var r = B4.rng(11), cnt = 0, tries = 0;
-      ctx.fillStyle = "rgba(15,27,45,.8)";
-      while (cnt < 260 && tries < 6000){ tries++; var l = 400 + r() * 300, y = sy + 4 + r() * (sh - 8); if (r() < tot(l) * tot(l)){ cnt++; ctx.beginPath(); ctx.arc(PX(l), y, 2.2, 0, 6.3); ctx.fill(); } }
-      B4.txt(c, "Bactéries d'Engelmann : elles vont où l'O₂ se forme", L0, 12, B4.pal.ink, 11, "left");
-      var ax = S.draw.axes(c, {x0:400, x1:700, y0:0, y1:1, xl:"λ (nm)", stepX:50, stepY:0.25, t:sy + sh + 24, l:L0, r:14});
-      if (pa.value) S.draw.fn(c, ax, function(x){ return A(x).a; }, B4.pal.green, 2.4);
-      if (pb.value) S.draw.fn(c, ax, function(x){ return A(x).b; }, B4.pal.teal, 2.4);
-      if (pc.value) S.draw.fn(c, ax, function(x){ return A(x).c; }, B4.pal.amber, 2.4);
-      S.draw.fn(c, ax, tot, B4.pal.ink, 2.2, [6, 4]);
-      B4.txt(c, "chlorophylle a", ax.X(555), ax.Y(0.9), B4.pal.green, 12); B4.txt(c, "chlorophylle b", ax.X(555), ax.Y(0.75), B4.pal.teal, 12); B4.txt(c, "caroténoïdes", ax.X(555), ax.Y(0.6), B4.pal.amber, 12); B4.txt(c, "tirets : feuille", ax.X(555), ax.Y(0.45), B4.pal.ink, 12);
-      var xm = ax.X(lam.value); S.draw.line(c, xm, ax.T, xm, ax.B, B4.pal.red, 2.4);
-      var L1 = lam.value, p = A(L1), t = tot(L1);
-      var best = [["chlorophylle a", pa.value ? p.a : 0], ["chlorophylle b", pb.value ? p.b : 0], ["caroténoïdes", pc.value ? p.c : 0]].sort(function(a, b){ return b[1] - a[1]; })[0];
-      var names = L1 < 450 ? "violet" : L1 < 495 ? "bleu" : L1 < 570 ? "vert" : L1 < 590 ? "jaune" : L1 < 620 ? "orange" : "rouge";
-      ro.set(0, names); ro.set(1, S.fmt(t * 100, 0) + " %"); ro.set(2, best[1] < 0.05 ? "aucun (lumière peu absorbée)" : best[0]);
-      var mx = 0; for (var q = 400; q <= 700; q++) mx = Math.max(mx, tot(q)); ro.set(3, mx > 0 ? S.fmt(t / mx * 100, 0) + " %" : "0 %");
-      nt.set(!(pa.value || pb.value || pc.value) ? "Sans pigment, la feuille n'absorbe presque rien : plus de photosynthèse, les bactéries se dispersent." : t < 0.3 ? "Lumière " + names + " peu absorbée : elle est surtout réfléchie ou transmise, la photosynthèse est faible. Les bactéries y sont rares." : "Lumière " + names + " bien absorbée : forte photosynthèse, beaucoup de bactéries attirées par l'O₂ dégagé.", t < 0.3 ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.4, T0 = 0, G = {}, mem = {}, drag = false, i;
+    var ls = k.slider("Longueur d'onde λ", 400, 700, 5, 450, "nm", stop), pa = k.toggle("Chlorophylle a", true, stop), pb = k.toggle("Chlorophylle b", true, stop), pc = k.toggle("Caroténoïdes", true, stop);
+    var demo = D.demo(k, function(){ [pa, pb, pc].forEach(function(z){ z.set(true); }); drive(0); }), ro = k.readouts(["Couleur", "Lumière absorbée", "Pigment qui absorbe le plus", "Photosynthèse relative"]), nt = D.note(k), lam = 450, gr = 0, tr = 1, cu = 0;
+    function stop(){ demo.stop(); lam = +ls.value; }
+    /* ---- modèle : pigments en cloches, part absorbée 1 − exp(−1,6 s) ---- */
+    function b(x, m, s, a){ return a * Math.exp(-Math.pow((x - m) / s, 2) / 2); } function pig(x){ return {a:b(x, 430, 12, 0.95) + b(x, 662, 13, 0.8) + b(x, 410, 10, 0.4), b:b(x, 453, 13, 0.75) + b(x, 642, 12, 0.6), c:b(x, 450, 18, 0.55) + b(x, 480, 16, 0.55)}; }
+    function un(){ return pa.value || pb.value || pc.value; } function tot(x){ var p = pig(x); return un() ? 1 - Math.exp(-1.6 * ((pa.value ? p.a : 0) + (pb.value ? p.b : 0) + (pc.value ? p.c : 0) + 0.04)) : 0; }
+    function hexa(r, g, bb){ return "#" + [r, g, bb].map(function(v){ return ("0" + Math.round(255 * D.clamp(v, 0, 1)).toString(16)).slice(-2); }).join(""); }
+    function pur(l){ return l < 440 ? hexa((440 - l) / 60 * 0.75 + 0.1, 0.05, 0.95) : l < 490 ? hexa(0.05, (l - 440) / 50 * 0.85, 1) : l < 510 ? hexa(0, 0.82, (510 - l) / 20) : l < 580 ? hexa((l - 510) / 70, 0.82 + (l - 510) / 70 * 0.05, 0.05) : l < 645 ? hexa(1, (645 - l) / 65 * 0.84, 0.03) : hexa(0.95, 0.03, 0.03); }
+    function bord(l){ return l < 420 ? 0.45 + 0.55 * (l - 400) / 20 : l > 680 ? 0.45 + 0.55 * (700 - l) / 20 : 1; }
+    /* bactéries : 10 % au hasard, 90 % selon le O₂ dégagé (carré de la part absorbée) ; la place d'une bactérie est lue sur la répartition cumulée */
+    var CD = null, ck = "", B = []; function cum(){ var key = [pa.value, pb.value, pc.value].join(); if (key === ck) return CD; ck = key; var s = 0, L = [], z, t2 = 0; for (z = 0; z < 300; z++){ var t = tot(400.5 + z); t2 += t * t; } for (z = 0; z < 300; z++){ var q = tot(400.5 + z); s += t2 > 0 ? 0.10 / 300 + 0.90 * q * q / t2 : 1 / 300; L.push(s); } return (CD = L); }
+    function ou(q){ var L = cum(), a = 0, z = 299; while (a < z){ var m = (a + z) >> 1; if (L[m] < q) a = m + 1; else z = m; } var p = a ? L[a - 1] : 0; return 400 + a + D.clamp((q - p) / (L[a] - p), 0, 1); }
+    function h1(i, s){ var v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }
+    for (i = 0; i < N; i++) B.push({q:(i + 0.5) / N, u:D.clamp(400 + 300 * (i + 0.5) / N + 14 * (h1(i, 9) - 0.5), 401, 699), yu:h1(i, 1) * 2 - 1, e:-Math.log(1 - 0.93 * h1(i, 2)) * 7.5, s:i % 2 ? 1 : -1, p:h1(i, 3) * 6.28, w:1.2 + 1.6 * h1(i, 4)});
+    function compte(g){ var n = [0, 0, 0]; B.forEach(function(z){ var l = D.lerp(z.u, ou(z.q), g); if (l < 500) n[0]++; else if (l < 600) n[1]++; else n[2]++; }); return n; }
+    /* ---- démo : tout vient du temps ---- */
+    function drive(t){ gr = t < TF - 0.01 ? D.ease(D.u(t, 1.4, 7.4)) : 0; tr = D.u(t, 11.1, 13.7); cu = D.u(t, 10.8, 11.1); lam = t < 13.9 ? 400 + 300 * tr : D.lerp(700, 540, D.ease(D.u(t, 13.9, 15.2))); if (t < 11.1) lam = 400; ls.set(Math.round(lam / 5) * 5); }
+    var TI = [[0, "Une plante utilise-t-elle toutes les couleurs ?"], [3.3, "Ces bactéries cherchent le dioxygène", "l'algue en rejette là où elle utilise la lumière"],
+      [7.6, [["Groupées dans "], ["le bleu", BE], [" et "], ["le rouge", RG]], "presque personne dans le vert"], [11, "Mesurons la lumière absorbée", "couleur par couleur"],
+      [15.3, [["Le vert : "], ["6 % absorbé", GE]], "le reste ressort : la plante paraît verte"], [19.8, [["Non : surtout "], ["le bleu", BE], [" et "], ["le rouge", RG]], ["ce sont les couleurs de la photosynthèse"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var ok = p.x > A.L - 16 && p.x < A.R + 16 && p.y > 226; if (type === "move"){ c.cv.style.cursor = ok ? "ew-resize" : "default"; return; } if (type === "down") drag = ok; if (drag && (type === "down" || type === "drag")){ ls.set(D.clamp(Math.round(A.ix(p.x) / 5) * 5, 400, 700)); stop(); } if (type === "up") drag = false; });
+    c.cv.style.touchAction = "pan-y";
+    function nom(l){ return l < 450 ? ["violet", "#6236c4"] : l < 495 ? ["bleu", BE] : l < 570 ? ["vert", GE] : l < 590 ? ["jaune", D.OTX] : l < 620 ? ["orange", D.OTX] : ["rouge", RG]; }
+    /* bandeau : une question sans sous-titre s'écrit en grand, sur deux lignes s'il le faut */
+    function tete(ctx, W, h, al){ if (h[2]) return D.head(ctx, W, h[1], h[2], null, al); var t = h[1], m = t.split(" "), s = W < 420 ? 22 : 25, L = [t], j, bst; D.card(ctx, 10, 10, W - 20, 72); if (D.tw(ctx, t, s, 800) > W - 50){ bst = 1e9; for (j = 1; j < m.length; j++){ var a = m.slice(0, j).join(" "), b = m.slice(j).join(" "), w = Math.max(D.tw(ctx, a, s, 800), D.tw(ctx, b, s, 800)); if (w < bst && b.length > 2){ bst = w; L = [a, b]; } } while (s > 18 && bst * s / (W < 420 ? 22 : 25) > W - 50) s -= 0.5; } ctx.save(); ctx.globalAlpha = al; L.forEach(function(z, i){ D.T(ctx, z, 24, 46.5 + (i - (L.length - 1) / 2) * s * 1.2, {s:s, w:800, a:"left"}); }); ctx.restore(); }
+    /* ---- dessin ---- */
+    var YF = 298, RF = 21, Y0 = 236, Y1 = 360;      /* axe et demi-épaisseur de l'algue ; lame de verre de Y0 à Y1 */
+    function decor(x, W, A, dk, eau){ var cx = (A.L + A.R) / 2, l, n = Math.round((A.R - A.L) / 1.5), i, fond = dk ? "#152339" : "#f2f6fa";
+      /* lumière blanche, puis éventail */
+      x.fillStyle = D.lin(x, 0, 84, 0, 130, [[0, dk ? "rgba(255,246,205,.55)" : "rgba(255,226,120,.75)"], [1, dk ? "rgba(255,246,205,.8)" : "rgba(255,232,150,.95)"]]); x.fillRect(cx - 13, 86, 26, 46);
+      for (i = 0; i < n; i++){ l = 400 + 300 * (i + 0.5) / n; var a = A.L + (A.R - A.L) * i / n, e = (A.R - A.L) / n + 0.7, u = (i + 0.5) / n - 0.5, cc = pur(l), f = bord(l); x.fillStyle = D.lin(x, 0, 160, 0, Y0, [[0, D.mix(fond, cc, (dk ? 0.85 : 0.80) * f)], [1, D.mix(fond, cc, (dk ? 0.55 : 0.52) * f)]]); x.beginPath(); x.moveTo(cx + u * 34, 158); x.lineTo(cx + u * 34 + 0.9, 158); x.lineTo(a + e, Y0 + 2); x.lineTo(a, Y0 + 2); x.closePath(); x.fill(); }
+      /* lame : eau, couleurs avant l'algue, couleurs restantes après l'algue */
+      x.save(); x.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,50,90,.22)"; x.shadowBlur = 14; x.shadowOffsetY = 5; D.rr(x, 12, Y0, W - 24, Y1 - Y0, 12); x.fillStyle = eau; x.fill(); x.restore(); x.save(); D.rr(x, 12, Y0, W - 24, Y1 - Y0, 12); x.clip();
+      for (i = 0; i < n; i++){ l = 400 + 300 * (i + 0.5) / n; a = A.L + (A.R - A.L) * i / n; e = (A.R - A.L) / n + 0.7; cc = pur(l); f = bord(l) * (dk ? 0.52 : 0.46); x.fillStyle = D.mix(eau, cc, f); x.fillRect(a, Y0, e, YF - Y0); x.fillStyle = D.mix(eau, cc, f * (1 - tot(l))); x.fillRect(a, YF, e, Y1 - YF); }
+      x.restore(); D.rr(x, 12, Y0, W - 24, Y1 - Y0, 12); x.strokeStyle = dk ? "#6f8bb3" : "#8fb0cd"; x.lineWidth = 1.6; x.stroke();
+      /* algue : file de cellules cylindriques, chloroplastes verts (leur teinte dépend des pigments) */
+      var vert = pa.value && pb.value ? "#3c9a45" : pa.value ? "#2f9a72" : pb.value ? "#8ab33a" : pc.value ? "#e0952c" : "#dfe5e0", lc = 62, d0 = -18, j; if (dk) vert = D.mix(vert, "#0d1a2c", 0.22);
+      x.save(); D.rr(x, 12, Y0, W - 24, Y1 - Y0, 12); x.clip(); x.save(); x.shadowColor = "rgba(20,40,60,.35)"; x.shadowBlur = 8; x.shadowOffsetY = 4; x.fillStyle = D.mix(eau, vert, 0.4); x.fillRect(0, YF - RF, W, 2 * RF); x.restore();
+      for (j = 0; d0 + j * lc < W; j++){ var x0 = d0 + j * lc; D.rr(x, x0 + 1, YF - RF, lc - 2, 2 * RF, 7); x.fillStyle = D.lin(x, 0, YF - RF, 0, YF + RF, [[0, D.mix("#ffffff", vert, 0.45)], [0.35, D.mix("#ffffff", vert, 0.30)], [1, D.mix("#ffffff", vert, 0.72)]]); x.fill(); x.save(); x.clip();
+        for (i = 0; i < 70; i++){ var px = x0 + 3 + (lc - 6) * h1(i, j + 11), v = (i + h1(i, j + 31)) / 70 * 2 - 1, py = YF + Math.sin(v * 1.5) * RF * 0.94, ap = Math.cos(v * 1.5); x.fillStyle = D.shade(vert, 0.16 - 0.34 * (v + 1) / 2 + 0.10 * h1(i, j)); x.beginPath(); x.ellipse(px, py, 5.4, Math.max(1.3, 3.7 * ap), 0, 0, 6.2832); x.fill(); }
+        x.fillStyle = D.lin(x, 0, YF - RF, 0, YF + RF, [[0, "rgba(255,255,255,.05)"], [0.24, "rgba(255,255,255,.50)"], [0.46, "rgba(255,255,255,0)"], [1, "rgba(10,40,25,.28)"]]); x.fillRect(x0, YF - RF, lc, 2 * RF); x.restore(); D.rr(x, x0 + 1, YF - RF, lc - 2, 2 * RF, 7); x.strokeStyle = D.shade(vert, -0.42); x.lineWidth = 1.5; x.stroke(); }
+      x.restore();
+      /* prisme : trois coins de verre collés dans une monture */
+      var w = 46, t = 122, bb = 160; x.save(); x.shadowColor = "rgba(20,40,70,.35)"; x.shadowBlur = 9; x.shadowOffsetY = 3; D.rr(x, cx - w, t - 7, 2 * w, bb - t + 14, 7); x.fillStyle = D.lin(x, cx - w, 0, cx + w, 0, [[0, "#6c7f99"], [0.22, "#dbe4ef"], [0.5, "#9fb0c6"], [0.8, "#e9eff6"], [1, "#5d6f88"]]); x.fill(); x.restore(); D.rr(x, cx - w + 8, t, 2 * w - 16, bb - t, 3); x.fillStyle = D.lin(x, cx - w, t, cx + w, bb, [[0, "#eefaff"], [0.5, "#bfe0f2"], [1, "#e4f5fd"]]); x.fill();
+      x.fillStyle = "rgba(70,135,180,.30)"; x.beginPath(); x.moveTo(cx - w + 8, bb); x.lineTo(cx - 13, t); x.lineTo(cx + 13, bb); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + 13, bb); x.lineTo(cx + w - 8, t); x.lineTo(cx + w - 8, bb); x.closePath(); x.fill(); x.strokeStyle = "rgba(50,105,150,.75)"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx - w + 8, bb); x.lineTo(cx - 13, t); x.lineTo(cx + 13, bb); x.lineTo(cx + w - 8, t); x.stroke(); x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - w + 13, t + 5); x.lineTo(cx - w + 13, bb - 6); x.stroke(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), A = {L:mob ? 46 : 56, R:W - (mob ? 28 : 34)}, eau = dk ? "#16283f" : "#eaf4fa", a0 = tot(lam), nm = nom(lam), mx = 0, z, p = pig(lam), i;
+      for (z = 400; z <= 700; z += 1) mx = Math.max(mx, tot(z)); var rel = mx > 0 ? a0 / mx : 0, pc100 = D.fx(a0 * 100, 0) + " %"; if (!on){ gr += ((un() ? 1 : 0) - gr) * 0.06; tr = 1; cu = 1; }
+      function X(l){ return A.L + (l - 400) / 300 * (A.R - A.L); }
+      D.raw(ctx, function(){ Q.calque(mem, ctx, W, H, [pa.value, pb.value, pc.value, W].join(), function(x){ decor(x, W, A, dk, eau); }, null); });
+      if (on) tete(ctx, W, h, D.u(t, h[0], h[0] + 0.3)); else if (!un()) D.head(ctx, W, "Sans pigment, rien n'est absorbé", ["plus de photosynthèse : les bactéries se dispersent", "les bactéries se dispersent"]); else D.head(ctx, W, [[nm[0].charAt(0).toUpperCase() + nm[0].slice(1) + " : ", nm[1]], [pc100 + " absorbé", D.INK]], rel < 0.3 ? "peu de bactéries : peu de photosynthèse ici" : rel < 0.7 ? "quelques bactéries : photosynthèse moyenne" : "beaucoup de bactéries : forte photosynthèse");
+      /* dioxygène, puis bactéries */
+      ctx.save(); D.rr(ctx, 12, Y0, W - 24, Y1 - Y0, 12); ctx.clip(); if (un()) D.raw(ctx, function(){ for (i = 0; i < 46; i++){ var l = ou((i * 0.618) % 1), u = (T0 * 0.34 + h1(i, 7)) % 1, s = i % 2 ? 1 : -1; if (tot(l) < 0.12) continue; ctx.globalAlpha = Math.min(1, u * 6) * (1 - u) * 0.95; ctx.beginPath(); ctx.arc(X(l) + 3 * Math.sin(u * 9 + i), YF + s * (RF + 2 + u * 34), 3.1, 0, 6.2832); ctx.fillStyle = dk ? "#8fd0ff" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? "#cfeaff" : "#1a78c2"; ctx.lineWidth = 1.3; ctx.stroke(); } ctx.globalAlpha = 1; });
+      var E = (Y1 - Y0) / 2 - RF - 7; B.forEach(function(q, i){ var l = D.lerp(q.u, ou(q.q), gr), xx = X(l) + 3.4 * Math.sin(T0 * q.w + q.p) + (1 - gr) * 7 * Math.sin(T0 * 0.5 + q.p * 2), dy = D.lerp(3 + Math.abs(q.yu) * (E - 3), 4 + Math.min(E - 5, q.e), gr) + 2.2 * Math.sin(T0 * q.w * 1.3 + q.p * 3), yy = YF + q.s * (RF + dy), an = 0.9 * Math.sin(T0 * 0.8 * q.w + q.p) + q.p; D.raw(ctx, function(){ ctx.save(); ctx.translate(D.clamp(xx, 18, W - 18), yy); ctx.rotate(an); ctx.fillStyle = dk ? "#f3f7ff" : "#22314d"; D.rr(ctx, -3.7, -1.5, 7.4, 3, 1.5); ctx.fill(); ctx.restore(); }); }); ctx.restore();
+      /* étiquettes du montage */
+      var cx = (A.L + A.R) / 2, fs = mob ? 14 : 15; D.T(ctx, "lumière blanche", cx - 24, 103, {s:fs, w:700, c:D.MUT, a:"right"}); D.T(ctx, "prisme", cx + 56, 141, {s:fs, w:700, c:D.MUT, a:"left"}); D.T(ctx, "algue verte", W - 22, Y0 - 13, {s:fs, w:800, c:GE, a:"right", halo:true}); D.T(ctx, "bactéries", 22, Y0 - 13, {s:fs, w:800, c:D.INK, a:"left", halo:true});
+      var vu = on ? D.u(t, 7.6, 8) : 1, n = compte(on ? gr : un() ? 1 : 0); if (vu > 0){ ctx.save(); ctx.globalAlpha = vu; [[450, n[0], BE], [550, n[1], GE], [650, n[2], RG]].forEach(function(q, j){ D.T(ctx, q[1] + (mob && j ? "" : " bactéries"), X(q[0]), Y1 + 17, {s:mob ? 15 : 17, w:800, c:q[2]}); }); ctx.restore(); }
+      /* graphe : aligné sur le spectre */
+      var y0 = 388; D.card(ctx, 10, y0, W - 20, H - y0 - 10); var P = G.A = D.plot(ctx, {L:A.L, R:A.R, T:y0 + 38, B:H - 56, x0:400, x1:700, y0:0, y1:100, xt:[[400, "400"], [500, "500"], [600, "600"], [700, "700"]], yt:cu > 0.5 ? [[0, "0"], [50, "50"], [100, "100"]] : [[0], [50], [100]]}); D.T(ctx, mob ? "bactéries (barres)" : "nombre de bactéries (barres)", 24, y0 + 18, {s:fs, w:800, c:D.MUT, a:"left"}); if (cu > 0){ ctx.save(); ctx.globalAlpha = cu; D.T(ctx, "lumière absorbée (%)", W - 24, y0 + 18, {s:fs, w:800, c:D.INK, a:"right"}); ctx.restore(); } D.T(ctx, mob ? "λ (nm)" : "longueur d'onde λ (nm)", P.R, P.B + 29, {s:13.5, w:700, c:D.MUT, a:"right"});
+      var l1 = 400 + 300 * tr, K = [], ba = []; for (i = 0; i < 15; i++) ba.push(0); B.forEach(function(q){ ba[Math.min(14, Math.floor((D.lerp(q.u, ou(q.q), gr) - 400) / 20))]++; }); var ec = Math.min(100 / 36, 96 / Math.max.apply(null, ba)); D.raw(ctx, function(){ ba.forEach(function(v, i){ var x0 = P.X(400 + 20 * i) + 1.5, w = (P.R - P.L) / 15 - 3, y = P.Y(v * ec), cc = D.mix(dk ? "#16243a" : "#ffffff", pur(410 + 20 * i), dk ? 0.62 : 0.50); ctx.fillStyle = cc; D.rr(ctx, x0, y, w, P.B - y, Math.min(4, (P.B - y) / 2)); ctx.fill(); if (P.B - y > 6) ctx.fillRect(x0, P.B - 5, w, 5); }); });
+      if (tr > 0){ if (!on) [["a", pa.value, GE], ["b", pb.value, "#0b7285"], ["c", pc.value, D.OTX]].forEach(function(q){ if (!q[1]) return; var L = []; for (z = 400; z <= 700; z += 2) L.push([P.X(z), P.Y(100 * (1 - Math.exp(-1.6 * pig(z)[q[0]])))]); D.line(ctx, L, q[2], 1.8, [5, 4]); });
+        for (z = 400; z <= l1 + 0.01; z += 2) K.push([P.X(z), P.Y(100 * tot(z))]); D.line(ctx, K, D.INK, 3); }
+      if (!on){ var ly = P.T + 9, j = 0; [["chlorophylle a", pa.value, GE], ["chlorophylle b", pb.value, "#0b7285"], ["caroténoïdes", pc.value, D.OTX]].forEach(function(q){ if (q[1]) D.T(ctx, q[0], P.X(561), ly + 17 * j++, {s:13.5, w:800, c:q[2]}); }); }
+      if (cu > 0){ ctx.save(); ctx.globalAlpha = cu; var xm = P.X(lam), ym = P.Y(100 * a0); D.line(ctx, [[xm, Y0 + 2], [xm, YF - RF - 1]], D.INK, 1.8, [4, 3]); D.line(ctx, [[xm, YF + RF + 1], [xm, Y1 - 1]], D.INK, 1.8, [4, 3]); D.line(ctx, [[xm, P.T - 4], [xm, P.B]], D.INK, 1.8, [4, 3]); if (!on) D.appel(ctx, xm, ym, 9, BE, T0); D.dot(ctx, xm, ym, D.INK, 7.5); ctx.restore(); }
+      V.end(); var q = [["chlorophylle a", pa.value ? p.a : 0], ["chlorophylle b", pb.value ? p.b : 0], ["caroténoïdes", pc.value ? p.c : 0]].sort(function(a, b){ return b[1] - a[1]; })[0], cache = on && t < 11;
+      ro.set(0, cache ? "?" : nm[0]); ro.set(1, cache ? "?" : pc100); ro.set(2, cache ? "?" : q[1] < 0.05 ? "aucun" : q[0]); ro.set(3, cache ? "?" : D.fx(rel * 100, 0) + " %");
+      nt(cache ? "Toutes les couleurs éclairent l'algue en même temps. Les petits bâtonnets sont des bactéries qui nagent vers le dioxygène O₂." : !un() ? "Sans pigment, l'algue n'absorbe presque rien : plus de photosynthèse, plus de O₂, les bactéries se dispersent." : "À λ = " + D.fx(lam, 0) + " nm (" + nm[0] + "), l'algue absorbe " + pc100 + " de la lumière" + (rel < 0.3 ? " : le reste est réfléchi ou la traverse, la photosynthèse y est faible et les bactéries sont rares." : rel < 0.7 ? " : la photosynthèse y est moyenne." : " : la photosynthèse y est forte, le O₂ dégagé attire beaucoup de bactéries."), !cache && rel < 0.3 ? "warn" : cache ? "" : "ok"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c05-spectre> */
 
 /* <v8 b4-c05-facteurs> */
 (function(){

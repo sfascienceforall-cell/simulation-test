@@ -505,9 +505,13 @@ var D = SFA.LX8;
 var Q = D.Q, H = 620, VE = "#0f7a5c", BL = "#1a5fa8", RO = "#c8372d", OR = "#d9650f", nz = function(v, d){ return D.nz(v, d == null ? 2 : d); };
 var R7 = Math.sqrt(76), XM = (4 - R7) / 6, Xm = (4 + R7) / 6;
 var LR = {
-  cub:{f:function(x){ return (x + 2) * (x - 1) * (x - 3) / 4; }, x0:-2.8, x1:3.6, z:[-2, 1, 3], ex:[XM, Xm], t:"−2 ; 1 ; 3", ar:[[-1.25, -0.28, 0.34], [-0.45, -0.34, 0.40], [3.42, -0.3, 0.28]]},
+  cub:{f:function(x){ return (x + 2) * (x - 1) * (x - 3) / 4; }, x0:-2.8, x1:3.6, z:[-2, 1, 3], ex:[XM, Xm], t:"−2 ; 1 ; 3", ar:[[3.42, -0.3, 0.28]]},
   abs:{f:function(x){ return Math.abs(x - 1) - 2; }, x0:-3, x1:5, z:[-1, 3], ex:[1], t:"−1 ; 3", ar:[[-2.45, -0.28, 0.36], [4.5, -0.3, 0.32]]},
-  par:{f:function(x){ return -0.5 * (x + 1) * (x + 1) + 4; }, x0:-4.6, x1:2.6, z:[-1 - Math.sqrt(8), -1 + Math.sqrt(8)], ex:[-1], t:"−1 − √8 ≈ −3,83 ; −1 + √8 ≈ 1,83", ar:[[-2, -0.3, 0.36], [-0.9, -0.34, 0.42], [0.3, -0.3, 0.32]]}};
+  par:{f:function(x){ return -0.5 * (x + 1) * (x + 1) + 4; }, x0:-4.6, x1:2.6, z:[-1 - Math.sqrt(8), -1 + Math.sqrt(8)], ex:[-1], t:"−1 − √8 ≈ −3,83 ; −1 + √8 ≈ 1,83", ar:[]}};
+/* titre en grand sur une ligne, ou sur deux si la largeur manque (ou si deux = vrai) ; L1, L2 = morceaux [[texte, couleur], …] */
+function grand(ctx, W, L1, L2, deux){ var n = D.dk(ctx), s = W < 420 ? 26 : 30; function f(z){ return "900 " + z + "px Mulish, system-ui, sans-serif"; } function w(L){ return L.reduce(function(a, q){ return a + ctx.measureText(q[0]).width; }, 0); }
+  function lig(L, y){ var x = (W - w(L)) / 2; L.forEach(function(q){ ctx.fillStyle = n ? (q[1] ? D.nt(ctx, q[1]) : "#ffffff") : q[1] || "#10305c"; ctx.fillText(q[0], x, y); x += ctx.measureText(q[0]).width; }); }
+  D.raw(ctx, function(){ ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = f(s); var U = L1.concat([[" "]], L2); if (!deux && w(U) <= W - 32) lig(U, 38); else { while (Math.max(w(L1), w(L2)) > W - 32 && s > 15){ s -= 0.5; ctx.font = f(s); } lig(L1, 28); lig(L2, 60); } ctx.restore(); }); }
 SFA.sim({
   id:"m4-c01-lecture", ch:"c01", tag:"Classique",
   titre:"Lire un graphe : un point qui se promène",
@@ -516,21 +520,21 @@ SFA.sim({
   aRetenir:"Les zéros sont les abscisses où la courbe coupe l'axe des x. Le signe de f(x) se lit sur la position par rapport à l'axe (au-dessus ou en dessous). La fonction est croissante là où la courbe monte quand x augmente.",
   piege:"« Croissante » ne veut pas dire « positive » : une fonction peut monter tout en restant négative. Et f(x) = 0 (zéros) n'est pas f(0) (ordonnée à l'origine).",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, drag = null, vu = false, orb = Q.orbite(c), X = -1;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.8, T0 = 0, G = {}, mem = {}, drag = null, vu = false, orb = Q.orbite(c), X = -1, tou = false;
     var sel = k.select("Courbe", [["cub", "Trois zéros (degré 3)"], ["abs", "Valeur absolue"], ["par", "Parabole"]], "cub", function(){ var L = LR[sel.value]; demo.stop(); borne(L); xs.set(Math.round((L.x0 + L.x1) / 2 * 10) / 10); lire(); });
     var xs = k.slider("x", -2.8, 3.6, 0.1, -1, "", function(){ demo.stop(); lire(); });
-    var demo = D.demo(k, function(){ orb.remet(); drive(0); }), ro = k.readouts(["Point (x ; f(x))", "Signe de f(x)", "Variation en ce point", "Zéros de f"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ orb.remet(); tou = false; drive(0); }), ro = k.readouts(["Point (x ; f(x))", "Signe de f(x)", "Variation en ce point", "Zéros de f"]), nt = D.note(k);
     function borne(L){ xs.el.min = L.x0; xs.el.max = L.x1; }
     function lire(){ var L = LR[sel.value]; X = D.clamp(+xs.value, L.x0, L.x1); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    function drive(t){ if (sel.value !== "cub"){ sel.set("cub"); borne(LR.cub); } X = va(t, [[0, -2.5], [3.3, -2.3], [5.8, -2], [7.9, -2], [10.2, XM], [12.4, XM], [14.6, 0.6], [15.6, 0.6], [18, Xm], [18.6, Xm], [21.2, 2.8], [30, 2.8]]); if (t < 3.3) X = D.lerp(-2.5, -2.3, t / 3.3); xs.set(Math.round(X * 10) / 10); }
-    var TI = [[0, "Monter, est-ce être positif ?", null],
-      [3.3, [["Il monte, mais "], ["sous l'eau", BL]], ["f est croissante, f(x) est négatif"]],
-      [5.9, [["À la surface : "], ["f(−2) = 0", RO]], ["le niveau de l'eau est l'axe des abscisses", "l'eau est l'axe des abscisses"]],
-      [10.1, [["Au sommet : "], ["f(x) ≈ 2,05", VE]], ["le maximum de l'île, en x ≈ −0,79"]],
-      [12.4, [["Il descend, mais "], ["au sec", VE]], ["f est décroissante, f(x) est positif"]],
-      [16.4, [["Il replonge : "], ["f(1) = 0", RO]], ["un deuxième zéro, puis f(x) est négatif"]],
-      [18.6, "Monter n'est pas être positif", ["il remonte, et il est encore sous l'eau"]]];
+    function drive(t){ if (sel.value !== "cub"){ sel.set("cub"); borne(LR.cub); } X = va(t, [[0, -2.5], [3.3, -2.3], [6.9, -2], [9.7, -2], [12.3, XM], [12.6, XM], [16.1, 1], [17, 1], [19.2, Xm], [19.7, Xm], [22, 2.8], [30, 2.8]]); if (t < 3.3) X = D.lerp(-2.5, -2.3, t / 3.3); xs.set(Math.round(X * 10) / 10); }
+    var TI = [[0],
+      [3.3, [["Le robot monte, mais "], ["sous l'eau", BL]], ["f est croissante, f(x) est négatif"]],
+      [6.9, [["À la surface : "], ["f(−2) = 0", RO]], ["le niveau de l'eau est l'axe des abscisses", "l'eau est l'axe des abscisses"]],
+      [9.7, [["Il sort de l'eau : "], ["f(x) > 0", VE]]],
+      [12.6, [["Il descend, mais "], ["au sec", VE]], ["f est décroissante, f(x) est positif"]],
+      [16.1, [["Il replonge : "], ["f(1) = 0", RO]], ["puis f(x) est de nouveau négatif"]],
+      [19.7, "Monter n'est pas être positif", ["il remonte, et il est encore sous l'eau"]]];
     /* ---- monde : x le long de a, hauteur f(x) le long de c, eau à c = 0 ---- */
     var A1 = 1.65, B1 = 0.5, SV = 0.22, BOT = -1.05, NS = 74, VU = {a:0, e:0};
     function monde(L){ var s = 2 * A1 / (L.x1 - L.x0); return {a:function(x){ return -A1 + (x - L.x0) * s; }, x:function(a){ return L.x0 + (a + A1) / s; }, s:s, g:function(a){ return L.f(L.x0 + (a + A1) / s) * SV; }}; }
@@ -538,7 +542,7 @@ SFA.sim({
       P.forEach(function(q){ var p = U.I(q[0] + D.clamp(q[0], -0.05, 0.05), q[1] + D.clamp(q[1], -0.05, 0.05), q[2]); B = [Math.min(B[0], p[0]), Math.min(B[1], p[1]), Math.max(B[2], p[0]), Math.max(B[3], p[1])]; });
       var s = Math.min((W - 16) / (B[2] - B[0]), (y1 - y0) / (B[3] - B[1]), 134); return Q.vue(s, W / 2 - s * (B[0] + B[2]) / 2, (y0 + y1) / 2 - s * (B[1] + B[3]) / 2, nuit, VU); }
     /* ---- gestes ---- */
-    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, m = G.m, L = LR[sel.value]; if (!Y) return; var hr = G.r && Math.hypot(p.x - G.r[0], p.y - G.r[1]) < 40, ht = p.y > G.yc; if (orb.geste(type, p, hr || ht)) return;
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, m = G.m, L = LR[sel.value]; if (!Y) return; var hr = G.r && Math.hypot(p.x - G.r[0], p.y - G.r[1]) < 40, ht = p.y > G.yc; if (type === "down") tou = true; if (orb.geste(type, p, hr || ht)) return;
       if (type === "move"){ c.cv.style.cursor = hr || (ht && p.x > G.L - 8) ? "ew-resize" : ht ? "default" : "grab"; return; } if (type === "down") drag = ht ? (p.x > G.L - 12 ? "t" : null) : "r";
       if (drag && (type === "drag" || type === "down" && drag === "t")){ var x = X, i, bd = 1e9; if (drag === "t") x = L.x0 + (p.x - G.L) / (G.R - G.L) * (L.x1 - L.x0); else for (i = 0; i <= 240; i++){ var a = -A1 + 2 * A1 * i / 240, P = Y.I(a, B1 - 0.16, m.g(a) + 0.07), d = Math.hypot(p.x - P[0], p.y - P[1]); if (d < bd){ bd = d; x = m.x(a); } } demo.stop(); vu = true; xs.set(D.clamp(Math.round(x * 10) / 10, L.x0, L.x1)); lire(); } if (type === "up") drag = null; });
     /* ---- relief : bandes du fond vers l'avant, eau par-dessus les bandes noyées ---- */
@@ -555,9 +559,9 @@ SFA.sim({
       function rond(u, v, w, r, col){ var o = O(u, v, w); Y.plan(x, o, [r * ct, 0, r * st], [-r * st, 0, r * ct], function(z){ z.beginPath(); z.arc(0, 0, 1, 0, 6.2832); z.fillStyle = col; z.fill(); }); }
       chenille(-0.10); box(-0.13, 0.13, -0.085, 0.085, 0.06, 0.125, OR); chenille(0.10, 1); box(-0.02, 0.085, -0.05, 0.05, 0.125, 0.185, "#f2f5f9"); face([[0.0, 0.051, 0.14], [0.065, 0.051, 0.14], [0.065, 0.051, 0.172], [0.0, 0.051, 0.172]], "#1f3a5f"); Y.tige(x, O(-0.09, -0.04, 0.125), O(-0.09, -0.04, 0.25), 0.010, n ? "#c9d4e6" : "#5b6b80"); var pt = Y.I.apply(null, O(-0.09, -0.04, 0.26)); D.disc(x, pt[0], pt[1], Math.max(2, Y.S * 0.020), T0 * 1.6 % 1 < 0.5 ? "#ff5a4a" : "#a5281c"); }
     /* ---- image ---- */
-    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, ti = D.titre(t, TI), dk = D.dk(ctx), L = LR[sel.value], f = L.f, y = f(X), m = G.m = monde(L), ze = L.z.some(function(z){ return Math.abs(z - X) < 1e-6; }) || Math.abs(y) < 1e-6, pe = L.ex.filter(function(e){ return Math.abs(e - X) < 0.055; })[0], up = f(X + 1e-3) > f(X - 1e-3), sg = ze ? RO : y > 0 ? VE : BL, tt = on ? t >= 19.5 : true, xv = on ? (tt ? L.x1 : Math.max(X, t > 10.1 && t < 12.4 ? XM : -9)) : L.x1, xa = on ? -1.99 : 0;
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, ti = D.titre(t, TI), dk = D.dk(ctx), L = LR[sel.value], f = L.f, y = f(X), m = G.m = monde(L), ze = L.z.some(function(z){ return Math.abs(z - X) < 1e-6; }) || Math.abs(y) < 1e-6, pe = L.ex.filter(function(e){ return Math.abs(e - X) < 0.055; })[0], up = f(X + 1e-3) > f(X - 1e-3), sg = ze ? RO : y > 0 ? VE : BL, tt = on ? t >= 22 : true, xv = on ? (tt ? L.x1 : X) : L.x1, xa = on ? -1.99 : 0;
       Q.fond(ctx, c.W, c.H); var mot = (ze ? "un zéro de f : la courbe coupe l'axe" : y > 0 ? "f(x) est positif" : "f(x) est négatif") + (pe != null ? (f(pe + 0.1) < f(pe) ? " ; maximum" : " ; minimum") + (sel.value === "cub" ? " local" : "") : " ; f est " + (up ? "croissante" : "décroissante"));
-      if (on) Q.head(ctx, W, ti[1], ti[2], D.u(t, ti[0] - 0.05, ti[0] + 0.25)); else Q.head(ctx, W, [["f(" + nz(X, 1) + ") " + (Math.abs(y * 100 - Math.round(y * 100)) < 1e-6 ? "= " : "≈ ") + nz(y), sg]], ze ? ["un zéro de f ; f est " + (up ? "croissante" : "décroissante")] : [mot]);
+      if (on && !ti[0]) grand(ctx, W, [["Monter, est-ce"]], [["être positif ?"]]); else if (on) Q.head(ctx, W, ti[1], ti[2], 0.5 + 0.5 * D.u(t, ti[0], ti[0] + 0.25)); else Q.head(ctx, W, [["f(" + nz(X, 1) + ") " + (Math.abs(y * 100 - Math.round(y * 100)) < 1e-6 ? "= " : "≈ ") + nz(y), sg]], ze ? ["un zéro de f ; f est " + (up ? "croissante" : "décroissante")] : [mot]);
       SV = mob ? 0.27 : 0.22; BOT = -4.41 * SV - 0.08; var yc = G.yc = mob ? 404 : 432, Y = G.Y = cadre(W, dk, 82, yc - 22, m), I = Y.I, ar = m.a(X), ip = D.clamp(Math.floor((ar + 0.17 + A1) / (2 * A1) * NS) + 1, 0, NS), th = Math.atan((m.g(ar + 0.12) - m.g(ar - 0.12)) / 0.24), i;
       if (sel.value === "abs" && Math.abs(X - 1) * m.s < 0.13) th = Math.atan(SV / m.s) * D.clamp((X - 1) * m.s / 0.13, -1, 1);
       var cr = m.g(ar) + (sel.value === "abs" && Math.abs(X - 1) * m.s < 0.13 ? 0.02 : 0);
@@ -577,7 +581,7 @@ SFA.sim({
         var pc = I(ar, B1, m.g(ar)); D.disc(ctx, pc[0], pc[1], 8, "#ffffff"); D.disc(ctx, pc[0], pc[1], 5.5, sg); });
       var pr = G.r = I(ar, B1 - 0.16, m.g(ar) + 0.10); if (!on && !vu) D.appel(ctx, pr[0], pr[1], 24, OR, T0);
       /* étiquette du robot, et niveau de l'eau */
-      var fs = mob ? 14 : 15.5, Xr = on ? Math.round(X * 10) / 10 : X, yr = f(Xr), txt = "f(" + nz(Xr, 1) + ") " + (Math.abs(yr * 10 - Math.round(yr * 10)) < 1e-6 ? "= " : "≈ ") + nz(yr, 1); if (!on || ze) txt = "f(" + nz(X, 1) + ") " + (Math.abs(y * 100 - Math.round(y * 100)) < 1e-6 ? "= " : "≈ ") + nz(y); if (on && t < 3.3) txt = "f(x) ?"; if (pe != null && on) txt = nz(f(pe)) === nz(f(pe), 1) ? txt : "f(x) ≈ " + nz(f(pe));
+      var fs = mob ? 14 : 15.5, Xr = on ? Math.round(X * 10) / 10 : X, yr = f(Xr), txt = "f(" + nz(Xr, 1) + ") " + (Math.abs(yr * 10 - Math.round(yr * 10)) < 1e-6 ? "= " : "≈ ") + nz(yr, 1); if (!on || ze) txt = "f(" + nz(X, 1) + ") " + (Math.abs(y * 100 - Math.round(y * 100)) < 1e-6 ? "= " : "≈ ") + nz(y); if (on && !ze && Math.abs(yr) < 0.05) txt = "f(x) " + (y > 0 ? "> 0" : "< 0"); if (on && t < 3.3) txt = "f(x) ?"; if (pe != null && on) txt = nz(f(pe)) === nz(f(pe), 1) ? txt : "f(x) ≈ " + nz(f(pe));
       Q.tag(ctx, pr[0] + (X > (L.x0 + L.x1) / 2 ? -(mob ? 62 : 84) : mob ? 54 : 74), Math.max(98, pr[1] - (mob ? 54 : 70)), [[txt, sg, fs]], pr[0], pr[1] - Y.S * 0.16, W);
       var nv = I(A1 - 0.02, B1, 0); Q.tag(ctx, Math.min(W - 60, nv[0] - 10), nv[1] + (mob ? 44 : 50), [["niveau 0", D.MUT, mob ? 13 : 14]], nv[0] - 4, nv[1] + 2, W);
       /* carte : tableau de signes et de variations, à l'échelle de x */
@@ -589,9 +593,9 @@ SFA.sim({
       L.z.forEach(function(z){ if (z <= xv + 0.005){ D.line(ctx, [[xp(z), y1], [xp(z), y1 + h1]], RO, 2); D.T(ctx, nz(z), xp(z), yc + 17, {s:15, w:800, c:RO}); } });
       var ya = y2 + 7, yb = y2 + h2 - 7; for (i = 0; i < Ke.length - 1; i++){ var a = Ke[i], b = Ke[i + 1], mo = f(b) > f(a), xa0 = xp(a) + (i ? 27 : 4), xb = xp(b) - (i < Ke.length - 2 ? 27 : 4), fr = D.clamp((xp(Math.min(xv, b)) - xa0) / (xb - xa0), 0, 1); if (xb - xa0 < 8) continue; if (fr > 0.08) D.arrow(ctx, xa0, mo ? yb : ya, D.lerp(xa0, xb, fr), D.lerp(mo ? yb : ya, mo ? ya : yb, fr), OR, 3.4, 11); }
       var xr = xp(X); D.line(ctx, [[xr, y1 - 4], [xr, H - 24]], sg, 2); D.dot(ctx, xr, H - 26, sg, 6.5);
-      L.ex.forEach(function(e){ if (e <= xv + 0.005){ var hau = f(e) > f(e + 0.1); D.T(ctx, nz(f(e)), xp(e), hau ? ya + 2 : yb - 2, {s:14.5, w:800, c:OR, halo:true}); D.T(ctx, nz(e), xp(e), yc + 17, {s:13.5, w:700, c:D.MUT}); } });
+      L.ex.forEach(function(e){ if (e <= xv + 0.005){ var hau = f(e) > f(e + 0.1); var te = nz(f(e)), le = D.tw(ctx, te, 14.5, 800) + 10, ye = hau ? ya + 2 : yb - 6; D.raw(ctx, function(){ ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fillRect(xp(e) - le / 2, ye - 10, le, 20); }); D.T(ctx, te, xp(e), ye, {s:14.5, w:800, c:OR}); D.T(ctx, nz(e), xp(e), yc + 17, {s:13.5, w:700, c:D.MUT}); } });
       if (on && !tt && xp(xv) < cR - 50) D.T(ctx, "?", (D.clamp(xp(xv), cL, cR) + cR) / 2, y1 + h1 / 2, {s:18, w:800, c:D.MUT});
-      if (!SFA.studio) orb.conseil(ctx, 94, yc - 16, T0); V.end();
+      if (!SFA.studio && (!on || tou)) orb.conseil(ctx, 94, yc - 16, T0); V.end();
       ro.set(0, on && t < 3.3 ? "?" : pe != null && on ? "(" + nz(pe) + " ; " + nz(f(pe)) + ")" : "(" + nz(Xr, 1) + " ; " + nz(yr) + ")"); ro.set(1, ze ? "f(x) = 0 : un zéro" : y > 0 ? "f(x) > 0" : "f(x) < 0"); ro.set(2, pe != null ? (f(pe + 0.1) < f(pe) ? "maximum" : "minimum") + (sel.value === "cub" ? " local" : "") : up ? "croissante ↗" : "décroissante ↘"); ro.set(3, on && !tt ? L.z.filter(function(z){ return z <= xv + 0.005; }).map(function(z){ return nz(z); }).concat(["?"]).join(" ; ") : L.t);
       if (on && t < 3.3){ ro.set(1, "?"); ro.set(2, "?"); }
       nt(on ? "L'axe des abscisses est le niveau de l'eau : au-dessus, f(x) > 0 ; en dessous, f(x) < 0." : "Le signe se lit par rapport au niveau de l'eau, la variation sur la pente : " + (ze ? "ici la courbe coupe l'axe." : pe != null ? "ici la courbe change de sens, c'est un " + (f(pe + 0.1) < f(pe) ? "maximum" : "minimum") + "." : (up ? "ici la courbe monte" : "ici la courbe descend") + (y > 0 ? " et elle est au-dessus de l'axe." : " et elle est sous l'axe.")), ""); }

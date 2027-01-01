@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -400,26 +402,27 @@ SFA.sim({
   aRetenir:"Le bâton et l'arbre forment avec leurs ombres deux triangles semblables : hauteur de l'arbre ÷ hauteur du bâton = ombre de l'arbre ÷ ombre du bâton.",
   piege:"Il faut mesurer les deux ombres en même temps (même position du soleil). Et plus l'ombre du bâton est courte, plus une petite erreur de mesure fausse la hauteur.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), th = 40, p1 = 1, p2 = 1, n1 = 1, n2 = 1;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), th = 40, p1 = 1, p2 = 1, n1 = 1, n2 = 1;
     var hb = k.slider("Hauteur du bâton", 1, 2, 0.5, 1.5, "m", stop), ha = k.slider("Hauteur de l'arbre (inconnue)", 5, 25, 1, 12, "m", stop), so = k.slider("Hauteur du soleil", 20, 75, 5, 40, "°", stop), rd = k.toggle("Mesurer les ombres au décimètre près", false, stop);
     var demo = D.demo(k, function(){ hb.set(1.5); ha.set(12); rd.set(false); orb.remet(); drive(0); }), ro = k.readouts(["Ombre du bâton", "Ombre de l'arbre", "Hauteur calculée"]), nt = D.note(k);
     function lire(){ th = +so.value; p1 = p2 = n1 = n2 = 1; }
     function stop(){ demo.stop(); lire(); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     /* p1, p2 : mesure des deux ombres ; n1 : ombre du bâton reportée le long de l'autre ; n2 : bâton reporté le long de l'arbre */
-    function drive(t){ th = va(t, [[0.2, 62], [2.3, 40], [14.6, 40], [17, 30], [17.9, 30], [21.6, 62]]); so.set(Math.round(th / 5) * 5); p1 = D.ease(D.u(t, 2.7, 3.4)); p2 = D.ease(D.u(t, 3.7, 5.2)); n1 = D.u(t, 5.9, 7.9); n2 = D.u(t, 8.8, 10.8); }
-    var TI = [[0, "Quelle hauteur, cet arbre ?", ["sans grimper : un bâton et deux ombres suffisent", "un bâton et deux ombres suffisent"]],
-      [2.5, "On mesure les deux ombres", ["au même moment, avec un mètre ruban", "au même moment"]],
-      [5.6, [["Ombre "], ["8 fois plus longue", BL]], ["l'ombre du bâton tient 8 fois dans celle de l'arbre", "elle tient 8 fois dans la grande"]],
-      [8.6, [["Donc arbre "], ["8 fois plus haut", BL]], ["on reporte le bâton 8 fois le long de l'arbre", "on reporte le bâton 8 fois"]],
-      [11, [["L'arbre mesure "], ["12 m", VE]], ["8 × 1,5 m = 12 m : les deux triangles sont semblables", "8 × 1,5 m = 12 m"]],
-      [14.6, "Le soleil baisse", ["les deux ombres s'allongent ensemble"]],
-      [17.9, [["Toujours 8 fois, "], ["toujours 12 m", VE]], ["le soleil remonte, le rapport des ombres ne change pas", "le rapport ne change pas"]]];
-    /* ---- monde : l'arbre en (AT, BT), le bâton devant, les ombres vers a croissant ---- */
-    var AT = -1.0, BT = -0.16, BS = 0.28, R0 = 1.08, HT = 1.1;
+    function drive(t){ th = va(t, [[0.2, 62], [2.6, 40], [16, 40], [18.4, 35], [19.8, 35], [23, 62]]); so.set(Math.round(th / 5) * 5); p1 = D.ease(D.u(t, 3.1, 3.7)); p2 = D.ease(D.u(t, 3.8, 5)); n1 = D.u(t, 5.3, 6.9); n2 = D.u(t, 8.4, 9.9); }
+    var TI = [[0, "Quelle hauteur, cet arbre ?"],
+      [3, "On mesure les deux ombres"],
+      [6.9, [["Ombre "], ["8 fois plus longue", BL]]],
+      [9.9, [["Donc arbre "], ["8 fois plus haut", BL]]],
+      [12.6, [["L'arbre mesure "], ["12 m", VE]], ["8 × 1,5 m = 12 m"]],
+      [16, "Le soleil baisse", ["les deux ombres s'allongent ensemble"]],
+      [19.2, [["Toujours 8 fois, "], ["toujours 12 m", VE]], ["le rapport ne change pas"]]];
+    /* ---- monde : l'arbre en (AT, BT), le bâton devant, les ombres vers a croissant ; pelouse [−GA ; GA] × [B0 ; B1] ---- */
+    var AT = -0.85, BT = -0.12, BS = 0.34, R0 = 1.2, HT = 1.4, GA = 1.25, B0 = -0.46, B1 = 0.62;
     function soleil(d){ var r = d * Math.PI / 180; return [AT - R0 * Math.cos(r), BT, R0 * Math.sin(r)]; }
-    function cadre(W, nuit, y0, y1){ var U = Q.vue(1, 0, 0, nuit, orb), B = [1e9, 1e9, -1e9, -1e9]; [[-1.77, -0.62, 0.02], [1.77, -0.62, 0.02], [1.77, 0.62, -0.3], [-1.77, 0.62, -0.3], [1.77, -0.62, -0.3], [AT, BT, HT + 0.06]].concat([20, 35, 50, 65, 75].map(function(d){ var s = soleil(d); return [s[0], s[1], s[2] + 0.17]; })).forEach(function(q){ var p = U.I(q[0], q[1], q[2]); B = [Math.min(B[0], p[0]), Math.min(B[1], p[1]), Math.max(B[2], p[0]), Math.max(B[3], p[1])]; });
-      var s = Math.min((W - 18) / (B[2] - B[0]), (y1 - y0) / (B[3] - B[1]), 118); return Q.vue(s, W / 2 - s * (B[0] + B[2]) / 2, (y0 + y1) / 2 - s * (B[1] + B[3]) / 2, nuit, orb); }
+    function cadre(W, nuit, y0, y1){ var U = Q.vue(1, 0, 0, nuit, orb), B = [1e9, 1e9, -1e9, -1e9]; [[-GA - 0.06, B0 - 0.06, 0.02], [GA + 0.06, B0 - 0.06, 0.02], [GA + 0.06, B1 + 0.06, -0.16], [-GA - 0.06, B1 + 0.06, -0.16], [GA + 0.06, B0 - 0.06, -0.16], [AT, BT, HT + 0.04]].concat([20, 35, 50, 65, 75].map(function(d){ var s = soleil(d); return [s[0], s[1], s[2] + 0.17]; })).forEach(function(q, i){ var p = U.I(q[0], q[1], q[2]); B = [Math.min(B[0], p[0] - (i > 5 ? 0.13 : 0)), Math.min(B[1], p[1]), Math.max(B[2], p[0]), Math.max(B[3], p[1])]; });
+      /* un peu à droite : la loupe a sa place en bas à gauche */
+      var s = Math.min((W - 18) / (B[2] - B[0]), (y1 - y0) / (B[3] - B[1]), 126), lx = W - 18 - s * (B[2] - B[0]), ly = y1 - y0 - s * (B[3] - B[1]); return Q.vue(s, W / 2 + Math.min(62, lx / 2) - s * (B[0] + B[2]) / 2, y0 + ly * 0.2 - s * B[1], nuit, orb); }
     c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y; if (!Y) return; var s = Y.I.apply(null, soleil(th)), h = Math.hypot(p.x - s[0], p.y - s[1]) < 30; if (orb.geste(type, p, h || p.y > G.yc)) return;
       if (type === "move"){ c.cv.style.cursor = h || (drag && p.y < G.yc) ? "grab" : p.y < G.yc ? "grab" : "default"; return; } if (type === "down" && h) drag = true;
       if (drag && type === "drag"){ var d, b = 1e9, m = th; for (d = 20; d <= 75; d += 5){ var z = Y.I.apply(null, soleil(d)), e = Math.hypot(p.x - z[0], p.y - z[1]); if (e < b){ b = e; m = d; } } demo.stop(); so.set(m); lire(); } if (type === "up") drag = false; });
@@ -431,37 +434,46 @@ SFA.sim({
     /* ombre portée au sol d'un seul tenant : tronc, puis un cône aplati par étage (cot = 1 ÷ tan de la hauteur du soleil) */
     function ombreSapin(x, Y, a, b, h, cot){ Y.plan(x, [a, b, 0], [1, 0, 0], [0, 1, 0], function(z){ z.fillStyle = Y.n ? "rgba(0,6,16,.62)" : "rgba(28,58,44,.42)"; z.beginPath(); z.rect(0, -h * 0.03, h * 0.3 * cot, h * 0.06); ET.forEach(function(e){ var m = e[0] * h * cot, n = e[1] * h * cot, r = e[2] * h, L = n - m; z.moveTo(m + r, 0); z.arc(m, 0, r, 0, 6.2832); if (L > r){ var g = Math.acos(r / L), u = r * Math.cos(g), w = r * Math.sin(g); z.moveTo(m + u, -w); z.lineTo(n, 0); z.lineTo(m + u, w); z.closePath(); } }); z.fill(); }); }
     function buisson(x, Y, a, b, r){ var p = Y.I(a, b, r * 0.9), v = Y.n ? ["#1d4a3a", "#26604a", "#32785b"] : ["#4c9a66", "#63b27d", "#83c998"], s = r * Y.S * 1.15; [[0.2, 0.05, 1, 0], [-0.45, 0.1, 0.72, 1], [-0.12, -0.32, 0.6, 2]].forEach(function(q){ D.disc(x, p[0] + q[0] * s, p[1] + q[1] * s, s * q[2], v[q[3]]); }); }
-    var BU = [[0.34, -0.47, 0.05], [0.5, -0.5, 0.036], [1.42, -0.42, 0.06], [-1.42, 0.42, 0.055], [1.5, 0.46, 0.042]];
+    var BU = [[0.34, -0.37, 0.05], [0.48, -0.40, 0.036], [1.12, 0.49, 0.045]];
+    /* loupe ronde posée sur le bâton : même vue, même soleil, agrandie ; un cône de lumière la relie au vrai bâton */
+    function loupe(ctx, Y, px, py, x, y, r, HB, cot, lg, dk, cone){ var e = Math.max(12, Y.S * 0.13), g = Math.atan2(py - y, px - x), d = Math.hypot(px - x, py - y), q = Math.acos(D.clamp((r - e) / d, -1, 1)), a = g - q, b = g + q, i;
+      if (cone){ ctx.beginPath(); ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); ctx.lineTo(px + e * Math.cos(a), py + e * Math.sin(a)); ctx.lineTo(px + e * Math.cos(b), py + e * Math.sin(b)); ctx.lineTo(x + r * Math.cos(b), y + r * Math.sin(b)); ctx.closePath(); ctx.fillStyle = dk ? "rgba(190,215,250,.16)" : "rgba(255,255,255,.46)"; ctx.fill(); return; } ctx.strokeStyle = dk ? "#9dbbe6" : "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, e, 0, 6.2832); ctx.stroke();
+      ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = dk ? "#6d8fc0" : "#2c5d96"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x - r * 0.72, y + r * 0.72); ctx.lineTo(x - r * 0.72 - 9, y + r * 0.72 + 9); ctx.stroke(); ctx.shadowColor = "rgba(20,60,110,.35)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; ctx.fillStyle = dk ? "#4f6b3f" : "#b3d897"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip(); var Z = Q.vue(r, x - r * 0.48, y + r * 0.16, dk, orb), k = 0.84 / Math.max(HB, 0.62 * HB * cot), hh = HB * k, L = hh * cot, w = 0.045, oc = "#f08a24"; function bd(l, c){ Z.poly(ctx, [[0, -w, 0], [l, -w, 0], [l, w, 0], [0, w, 0]], c); }
+      bd(L, dk ? "#050d18" : "#3c5a49"); if (lg > 0) bd(L * lg, oc); Z.poly(ctx, [[0, 0, 0], [0, 0, hh], [L, 0, 0]], "#ffc61a", dk ? 0.20 : 0.34); Z.boite(ctx, -w, -w, 0, 2 * w, 2 * w, hh, oc); var A = Z.I(0, 0, hh), C = Z.I(L, 0, 0); D.line(ctx, [[A[0] - (C[0] - A[0]) * 0.3, A[1] - (C[1] - A[1]) * 0.3], C], dk ? "#ffcf5e" : "#d98c0a", 2.2, [6, 4]);
+      ctx.restore(); ctx.strokeStyle = dk ? "#6d8fc0" : "#2c5d96"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = dk ? "#dfeaf9" : "#ffffff"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r - 2.6, 0, 6.2832); ctx.stroke(); }
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), HB = +hb.value, HA = +ha.value, cot = 1 / Math.tan(th * Math.PI / 180), sb = HB * cot, sa = HA * cot, ar = !!rd.value, mb = ar ? Math.round(sb * 10) / 10 : sb, ma = ar ? Math.round(sa * 10) / 10 : sa, K = ma / mb, calc = HB * K;
-      var da = ar ? 1 : ma < 10 ? 2 : 1, tb = nz(mb, ar ? 1 : 2) + " m", ta = nz(ma, da) + " m", sk = D.sg(K, 2), vu = [p1 >= 1, p2 >= 1, n1 >= 1, n2 >= 1], faux = ar && Math.abs(calc - HA) > 0.005;
+      var da = ar ? 1 : ma < 10 ? 2 : 1, tb = nz(mb, ar ? 1 : 2) + " m", ta = nz(ma, da) + " m", sk = D.sg(K, 2), vu = [p1 >= 1, p2 >= 1, n1 >= 1, n2 >= 1 && (!on || t >= 12.6)], faux = ar && Math.abs(calc - HA) > 0.005;
       Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [[faux ? "On trouve " : "L'arbre mesure "], [nz(calc) + " m", faux ? "#c8372d" : VE]], faux ? ["le vrai arbre mesure " + nz(HA) + " m : l'arrondi fausse le calcul", "au lieu de " + nz(HA) + " m : c'est l'arrondi"] : ["ombre " + nz(K) + " fois plus longue, arbre " + nz(K) + " fois plus haut", nz(K) + " fois plus long, " + nz(K) + " fois plus haut"]);
-      var yc = G.yc = 428, Y = G.Y = cadre(W, dk, 90, yc - 6), I = Y.I, u = Math.min(HT / 12, HT / HA, 2.5 / sa), LA = sa * u, LB = sb * u, top = I(AT, BT, HA * u), tip = I(AT + LA, BT, 0), P = function(a, b, z){ return I(a, b, z); };
+      var fs = mob ? 14 : 15.5, rl = mob ? 45 : 58, yc = G.yc = 440, Y = G.Y = cadre(W, dk, 86, yc - 8), I = Y.I, u = Math.min(HT / 12, HT / HA, 2.02 / sa), LA = sa * u, LB = sb * u, top = I(AT, BT, HA * u), tip = I(AT + LA, BT, 0), P = function(a, b, z){ return I(a, b, z); };
       Q.scene(ctx, function(){
         /* soleil : arc pointillé, halo, disque */
         var sp = soleil(th), sx = P(sp[0], sp[1], sp[2]), rs = Y.S * 0.105, L = [], d; for (d = 20; d <= 75; d += 2.5) L.push(P.apply(null, soleil(d)));
         ctx.fillStyle = D.rad(ctx, sx[0], sx[1], rs * 0.6, rs * 3.4, [[0, dk ? "rgba(255,196,80,.50)" : "rgba(255,206,92,.85)"], [1, "rgba(255,206,92,0)"]]); ctx.beginPath(); ctx.arc(sx[0], sx[1], rs * 3.4, 0, 6.2832); ctx.fill();
         D.line(ctx, L, dk ? "#e0b45a" : "#d99a1c", 2, [2, 6]);
         /* sol et ombres */
-        Q.calque(mem, ctx, W, H, "s" + Math.round(Y.S * 10) + yc, function(x){ Y.socle(x, -1.7, 1.7, -0.56, 0.56, {sol:"herbe", ep:0.14, pas:0.28}); });
-        ctx.save(); ctx.beginPath(); [[-1.7, -0.56], [1.7, -0.56], [1.7, 0.56], [-1.7, 0.56]].forEach(function(q, i){ var z = P(q[0], q[1], 0); ctx[i ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.clip();
+        Q.calque(mem, ctx, W, H, "s" + Math.round(Y.S * 10) + yc, function(x){ Y.socle(x, -GA, GA, B0, B1, {sol:"herbe", ep:0.14, pas:0.27}); });
+        ctx.save(); ctx.beginPath(); [[-GA, B0], [GA, B0], [GA, B1], [-GA, B1]].forEach(function(q, i){ var z = P(q[0], q[1], 0); ctx[i ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.clip();
         ombreSapin(ctx, Y, AT, BT, HA * u, cot); var so2 = dk ? "rgba(0,6,16,.62)" : "rgba(28,58,44,.42)"; BU.forEach(function(b){ Y.plan(ctx, [b[0] + b[2] * cot, b[1], 0], [1, 0, 0], [0, 1, 0], function(z){ z.fillStyle = so2; z.beginPath(); z.ellipse(0, 0, b[2] / Math.sin(th * Math.PI / 180), b[2], 0, 0, 6.2832); z.fill(); }); });
         var bande = function(a0, a1, b, w, col){ Y.poly(ctx, [[a0, b - w, 0], [a1, b - w, 0], [a1, b + w, 0], [a0, b + w, 0]], col); }, w = Math.max(0.018, 2 / Y.S), i, lb = mb * u, cr = dk ? "#e9dcc4" : "#fff6e6", oc = "#f08a24";
         bande(AT, AT + LB, BS, w, dk ? "#050d18" : "#3c5a49"); if (p1 > 0) bande(AT, AT + LB * p1, BS, w, oc);
         /* mètre ruban, puis report de l'ombre du bâton */
         if (p2 > 0){ bande(AT, AT + LA * p2, BT, w * 1.25, dk ? "#d8b23c" : "#ffd84a"); if (u * Y.S > 5) for (i = 1; i < sa * p2; i++) bande(AT + i * u - 0.004, AT + i * u + 0.004, BT, w * 1.25, "#6b5310"); }
         var nn = K * n1; for (i = 0; i < nn; i++) bande(AT + i * lb, AT + Math.min(i + 1, nn) * lb, BT, w * 1.45, i % 2 ? cr : oc); ctx.restore();
+        var bm = I(AT + LB * 0.3, BS, HB * u * 0.45); loupe(ctx, Y, bm[0], bm[1], rl + 14, yc - 34 - rl, rl, HB, cot, p1, dk, true);
         /* objets, du fond vers l'avant */
         var hb1 = HB * u, e = Math.max(0.013, 1.5 / Y.S); Y.trie(ctx, [[AT, BT, function(){ sapin(ctx, Y, AT, BT, HA * u); }], [AT + 0.25, BT - 0.25, function(){ var m = K * n2, j; for (j = 0; j < m; j++) Y.boite(ctx, AT + 0.25 - e, BT - 0.25 - e, j * hb1, 2 * e, 2 * e, Math.min(1, m - j) * hb1, j % 2 ? cr : oc); }], [AT, BS, function(){ Y.boite(ctx, AT - e, BS - e, 0, 2 * e, 2 * e, hb1, oc); }]].concat(BU.map(function(b){ return [b[0], b[1], function(){ buisson(ctx, Y, b[0], b[1], b[2]); }]; })));
         /* rayons : même direction au sommet de l'arbre et du bâton */
         var ra = th * Math.PI / 180, ray = function(b, hh, LL, e){ Y.poly(ctx, [[AT, b, 0], [AT, b, hh], [AT + LL, b, 0]], "#ffc61a", dk ? 0.16 : 0.24); var A = P(AT - e * Math.cos(ra), b, hh + e * Math.sin(ra)), B = P(AT + LL, b, 0); D.line(ctx, [A, B], dk ? "#ffcf5e" : "#e39a12", 2.4, [7, 5]); }; ray(BT, HA * u, LA, 0.2); ray(BS, HB * u, LB, 0.1);
         D.disc(ctx, sx[0], sx[1], rs, "#ffb81f"); D.disc(ctx, sx[0] - rs * 0.22, sx[1] - rs * 0.24, rs * 0.72, "#ffd45c"); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(sx[0], sx[1], rs, 0, 6.2832); ctx.stroke(); if (!on && !drag) D.appel(ctx, sx[0], sx[1], rs + 2, "#e39a12", T0); G.s = sx;
-        ctx.font = "800 15px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = dk ? "#ffd884" : "#8a5a00"; ctx.fillText(D.fx(th, 0) + "°", sx[0], sx[1] + rs + 13); });
+        ctx.font = "800 15px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = dk ? "#ffd884" : "#8a5a00"; ctx.fillText(D.fx(th, 0) + "°", sx[0], sx[1] + rs + 13);
+        loupe(ctx, Y, bm[0], bm[1], rl + 14, yc - 34 - rl, rl, HB, cot, p1, dk); });
       /* étiquettes */
-      var fs = mob ? 14 : 15.5, pa = function(al, fn){ if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; fn(); ctx.restore(); }, hs = I(AT + 0.25, BT - 0.25, HA * u), ht = n2 >= 1 ? hs : top, hx = Math.max(hs[0], top[0]) + (mob ? 56 : 70), mi = I(AT + LA * 0.62, BT, 0), ms = I(AT + LB * 0.5, BS, 0), ap = function(a, b){ return on ? D.u(t, a, b) : 1; };
+      var pa = function(al, fn){ if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; fn(); ctx.restore(); }, hs = I(AT + 0.25, BT - 0.25, HA * u), ht = n2 > 0.98 ? hs : top, hx = Math.max(hs[0], top[0]) + (mob ? 56 : 70), mi = I(AT + LA * 0.62, BT, 0), ms = I(AT + LB * 0.5, BS, 0), ap = function(a, b){ return on ? D.u(t, a, b) : 1; };
       Q.tag(ctx, hx, ht[1] + 16, [[vu[3] ? "h" + D.sg(calc, 2) + nz(calc) + " m" : "h = ?", faux ? "#c8372d" : VE, fs + 1]], ht[0] + 7, ht[1] + 5, W);
-      var ys = Math.max(mi[1] - (mob ? 40 : 52), ht[1] + 50); pa(ap(5.1, 5.4), function(){ Q.tag(ctx, mi[0] + (ys > mi[1] - 30 ? mob ? 84 : 92 : mob ? 44 : 58), ys, [["ombre : " + ta, "#10305c", fs]], mi[0] + 3, mi[1] - 4, W); }); pa(ap(3.3, 3.6), function(){ Q.tag(ctx, ms[0] - (mob ? 20 : 58), ms[1] + (mob ? 44 : 46), [["ombre : " + tb, OR, fs]], ms[0] - 3, ms[1] + 4, W); });
+      var ys = Math.max(mi[1] - (mob ? 40 : 52), ht[1] + 50); pa(ap(5.1, 5.4), function(){ Q.tag(ctx, mi[0] + (ys > mi[1] - 30 ? mob ? 84 : 92 : mob ? 44 : 58), ys, [["ombre : " + ta, "#10305c", fs]], mi[0] + 3, mi[1] - 4, W); }); pa(ap(3.5, 3.8), function(){ var wo = D.tw(ctx, "ombre : " + tb, fs, 800) / 2 + 10; Q.tag(ctx, Math.max(ms[0] + 62, 2 * rl + 20 + wo), ms[1] + (mob ? 52 : 50), [["ombre : " + tb, OR, fs]], ms[0] + 3, ms[1] + 4, W); });
       /* carte du bas : les deux triangles, même forme, à deux échelles */
-      var x0 = 14, w0 = W - 28, yb = H - 14, mx = W / 2, hm = 84, wm = mob ? 80 : 128, ta2 = Math.tan(th * Math.PI / 180), hh = Math.min(hm, wm * ta2), ww = hh / ta2, yg = yb - 56, demi = (w0 - 32) / 2; Q.carte(ctx, x0, yc, w0, yb - yc);
+      var x0 = 14, w0 = W - 28, yb = H - 14, mx = W / 2, hm = 76, wm = mob ? 80 : 128, ta2 = Math.tan(th * Math.PI / 180), hh = Math.min(hm, wm * ta2), ww = hh / ta2, yg = yb - 56, demi = (w0 - 32) / 2; Q.carte(ctx, x0, yc, w0, yb - yc);
       var cl = x0 + 16 + demi * 0.44, cr2 = x0 + 16 + demi * 1.60, bl = [0, 0], br = [0, 0]; if (mob){ cl = x0 + 12 + (ww + 46) / 2; cr2 = x0 + w0 - 12 - (ww + 46) / 2; }
       D.T(ctx, mob ? "bâton, de près" : "le bâton, vu de près", Math.max(cl, x0 + 66), yc + 19, {s:mob ? 14 : 15, w:800, c:OR}); D.T(ctx, "l'arbre", cr2, yc + 19, {s:mob ? 14 : 15, w:800, c:VE});
       var tri = function(cx, lv, cv, lh, bo){ var wl = D.tw(ctx, lv, 15, 800) + 8, xa = cx - (ww - wl) / 2; bo[0] = xa - wl; bo[1] = xa + ww; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,198,26,.16)" : "rgba(255,198,26,.24)"; ctx.beginPath(); ctx.moveTo(xa, yg - hh); ctx.lineTo(xa, yg); ctx.lineTo(xa + ww, yg); ctx.closePath(); ctx.fill(); }); D.line(ctx, [[xa, yg - hh], [xa + ww, yg]], "#e39a12", 2.2, [6, 4]); D.line(ctx, [[xa, yg], [xa + ww, yg]], "#3c5a49", 4.5); D.line(ctx, [[xa, yg - hh], [xa, yg]], cv, 5.5);
@@ -469,7 +481,7 @@ SFA.sim({
       tri(cl, nz(HB) + " m", OR, vu[0] ? tb : "?", bl); tri(cr2, vu[3] ? nz(calc) + " m" : "h ?", VE, vu[1] ? ta : "?", br);
       var xf = (bl[1] + br[0]) / 2, lf = Math.min(26, (br[0] - bl[1]) / 2 - 6), yf = yg - 46; if (vu[2]){ D.arrow(ctx, xf - lf, yf + 13, xf + lf, yf + 13, BL, 2.8, 10); D.T(ctx, "× " + nz(K), xf, yf - 4, {s:mob ? 17 : 19, w:800, c:BL}); }
       var LI = [[ta.replace(" m", "") + " ÷ " + tb.replace(" m", "") + (ar ? sk : " ≈ ") + nz(K), BL]]; if (vu[3]) LI.push(["   " + nz(K) + " × " + nz(HB) + D.sg(calc, 2) + nz(calc) + " m", VE]); if (vu[2]) D.seg(ctx, LI, mx, yb - 17, mob ? 14 : 16, "center"); else D.T(ctx, "même soleil : mêmes angles, même forme", mx, yb - 17, {s:mob ? 14 : 15, w:700, c:D.MUT});
-      if (!SFA.studio) orb.conseil(ctx, 98, yc - 18, T0); V.end();
+      if (!SFA.studio) orb.conseil(ctx, 98, yc - 16, T0); V.end();
       ro.set(0, vu[0] ? tb : "?"); ro.set(1, vu[1] ? ta : "?"); ro.set(2, vu[3] ? nz(HB) + " × " + ta.replace(" m", "") + " ÷ " + tb.replace(" m", "") + (ar ? D.sg(calc, 2) : " ≈ ") + nz(calc) + " m" : "?");
       nt(!vu[3] ? "Le bâton mesure " + nz(HB) + " m. Les rayons du soleil sont parallèles : ils font le même angle avec le sol." : ar ? (faux ? "Avec l'arrondi des ombres, on obtient " + nz(calc) + " m au lieu de " + nz(HA) + " m : l'erreur vient des mesures." : "Même avec l'arrondi, le résultat est juste ici.") : "Les deux triangles sont semblables : la hauteur calculée est " + nz(calc) + " m, quelle que soit la hauteur du soleil.", faux && vu[3] ? "warn" : ""); }
     drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });

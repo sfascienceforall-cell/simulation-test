@@ -151,22 +151,26 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH7">Lentilles et optique</a>›<b>L’astigmatisme : deux focales dans un œil</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Lentilles et optique</span><span class="sfa-chip free">Gratuit</span></div><h1>L’astigmatisme : deux focales dans un œil</h1><p>Un œil géant en 3D, à faire tourner à la souris : sa cornée est plus bombée dans un méridien. Les rayons de ce méridien convergent avant la rétine, ceux de l’autre sur la rétine. Le zoom près de la rétine montre les deux lignes focales et un écran qui balaie le faisceau (ligne, cercle, ligne). Le cadran de l’ophtalmologiste, vu à travers cet œil, n’est net que dans une direction. Mets un verre cylindrique et tourne-le jusqu’à ce que tous les traits deviennent nets.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Lentilles et optique</span><span class="sfa-chip free">Gratuit</span></div><h1>L’astigmatisme : deux focales dans un œil</h1><p>Un œil géant en 3D, à faire tourner : sa cornée est plus bombée dans un sens, et un point donne deux foyers au lieu d’un. Le cadran de l’ophtalmologiste n’est net que dans une direction. Mets un verre cylindrique et tourne-le jusqu’à ce que tous les traits deviennent nets.</p></div>
 <section class="sfa-sim">
-
-<canvas id="cv" style="width:100%;height:clamp(600px,78vh,780px);cursor:grab;touch-action:none" aria-label="Un œil géant en 3D dont la cornée est plus bombée dans un sens que dans l'autre. Un faisceau de lumière parallèle entre par la pupille : les rayons du méridien le plus bombé convergent avant la rétine, ceux de l'autre méridien sur la rétine. À droite, un zoom en 3D près de la rétine montre les deux lignes focales et un écran qui balaie le faisceau ; en dessous, le cadran de l'ophtalmologiste tel que l'œil le voit, net dans une seule direction. On peut ajouter un verre cylindrique et le faire tourner à la souris."></canvas>
-
-<div class="fml" id="fml"></div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Un œil géant en 3D dont la cornée est plus bombée de haut en bas. Les rayons du méridien le plus bombé convergent avant la rétine, les autres sur la rétine. Dessous, le cadran de l'ophtalmologiste vu par cet œil : net dans une seule direction. Un verre cylindrique bien tourné rend tous les traits nets."></canvas>
 
 <div class="row">
-  <span class="pill" style="min-width:210px;color:#a32d2d">A &nbsp;astigmatisme de l’œil</span>
-  <input type="range" id="sA" min="0" max="4" step="0.25" value="2" style="accent-color:#c0392b;">
-  <span class="val" id="vA" style="color:#a32d2d"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:210px">α &nbsp;méridien le plus bombé</span>
-  <input type="range" id="sAl" min="0" max="180" step="5" value="90" style="accent-color:#5b6b7d;">
-  <span class="val" id="vAl"></span>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn on" id="vD">Ce que voit cet œil</button>
+  <button class="btn" id="vZ">Zoom près de la rétine</button>
 </div>
 <div class="row">
   <span class="pill">Verre</span>
@@ -174,69 +178,159 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
   <button class="btn" id="bSpin">Le verre tourne tout seul</button>
   <button class="btn" id="bFix">Corriger</button>
 </div>
-<div class="row" id="rowC">
-  <span class="pill" style="min-width:210px;color:#185fa5">C &nbsp;vergence du verre (dans un méridien)</span>
-  <input type="range" id="sC" min="-4" max="0" step="0.25" value="-2" style="accent-color:#378ADD;">
-  <span class="val" id="vC" style="color:#185fa5"></span>
-</div>
-<div class="row" id="rowB">
-  <span class="pill" style="min-width:210px;color:#185fa5">β &nbsp;axe du cylindre</span>
-  <input type="range" id="sB" min="0" max="180" step="1" value="30" style="accent-color:#378ADD;">
-  <span class="val" id="vB" style="color:#185fa5"></span>
-</div>
-<div class="row"><span class="hint">Angles en convention TABO, vus par l’ophtalmologiste : 0° à sa droite, comptés dans le sens inverse des aiguilles d’une montre.</span></div>
+<div class="row sl"><span class="pill" style="color:#b3261e"><i>A</i>, &nbsp;astigmatisme de l'œil</span><input type="range" id="sA" min="0" max="4" step="0.25" value="2" style="accent-color:#c0392b"><span class="val" id="vA" style="color:#b3261e"></span></div>
+<div class="row sl"><span class="pill"><i>α</i>, &nbsp;méridien le plus bombé</span><input type="range" id="sAl" min="0" max="180" step="5" value="90" style="accent-color:#5b6b7d"><span class="val" id="vAl"></span></div>
+<div class="row sl" id="rowC"><span class="pill" style="color:#1a5fa8"><i>C</i>, &nbsp;vergence du verre</span><input type="range" id="sC" min="-4" max="0" step="0.25" value="-2" style="accent-color:#378ADD"><span class="val" id="vC" style="color:#1a5fa8"></span></div>
+<div class="row sl" id="rowB"><span class="pill" style="color:#1a5fa8"><i>β</i>, &nbsp;axe du cylindre</span><input type="range" id="sB" min="0" max="180" step="1" value="30" style="accent-color:#378ADD"><span class="val" id="vB" style="color:#1a5fa8"></span></div>
 <div class="row">
   <button class="btn" id="pp">⏸ Pause</button>
   <button class="btn" id="lab">Masquer les écritures</button>
 </div>
-<div class="row"><span class="hint">Astuce : glisse sur l’œil ou sur le zoom pour tourner la vue ; attrape le verre (ou glisse sur le cadran) pour faire tourner son axe.</span></div>
-
+<div class="row"><span class="hint">Glisse sur l'œil pour le tourner. Attrape le verre, ou glisse sur le cadran, pour faire tourner son axe.</span></div>
+<div class="fml" id="fml"></div>
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const $=id=>document.getElementById(id),D2R=Math.PI/180;
-const INK='#1f2933',GREY='#6b7680',RED='#c0392b',RED_D='#a32d2d',BLU='#2a6fdb',BLU_D='#185fa5',GRN='#1e7a4a',ORA='#b25f00';
-const fr=(v,d)=>{const s=(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('.',',');return s.replace(/^-/,'−');};
-const sg=(v,d)=>(v>0.5*Math.pow(10,-d)?'+':'')+fr(v,d);
-let W=0,H=0,dpr=1,MOB=false,noLab=false;
-function size(){const b0=cv.getBoundingClientRect();
-  if(b0.width>0&&b0.width<640){const want=Math.round(Math.max(760,Math.min(900,b0.width*2.25)));if(Math.abs(b0.height-want)>2)cv.style.height=want+'px';}
-  else if(b0.width>=640&&cv.style.height.indexOf('clamp')<0)cv.style.height='clamp(600px,78vh,780px)';
-  const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.max(260,Math.round(b.width)||800),h=Math.max(520,Math.min(1200,Math.round(b.height)||640));
-  if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);MOB=W<640;}
-let FXS,FS,FB,FT;function fonts(){FXS=(MOB?'600 10px':'600 11px')+' Mulish,system-ui,sans-serif';FS=(MOB?'600 11px':'600 12px')+' Mulish,system-ui,sans-serif';FB=(MOB?'800 11.5px':'800 13px')+' Mulish,system-ui,sans-serif';FT=(MOB?'800 12.5px':'800 14px')+' Mulish,system-ui,sans-serif';}
-
-// ---------- étiquettes : jamais deux qui se chevauchent, jamais hors du cadre ----------
-let LQ=[],RES=[];
-const pxOf=f=>{const m=/(\d+(?:\.\d+)?)px/.exec(f);return m?+m[1]:12;};
-const ov=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
-function reserve(x0,y0,x1,y1,zone){RES.push([x0,y0,x1,y1,zone]);}
-function tag(t,x,y,col,font,al,o){o=o||{};if(noLab&&!o.keep)return;LQ.push({t,x,y,col:col||INK,font:font||FS,al:al||'center',pri:o.pri||0,zone:o.zone||'scene',halo:o.halo===undefined?'rgba(255,255,255,.92)':o.halo,fixed:o.fixed,clip:o.clip});}
-function flushTags(){const placed=[],drop=[];LQ.sort((a,b)=>b.pri-a.pri);
-  for(const L of LQ){ctx.font=L.font;const w=ctx.measureText(L.t).width,h=pxOf(L.font)+3;const cl=L.clip||[0,0,W,H];if(w>cl[2]-cl[0]-8){drop.push(L.t);continue;}
-    let x0=L.al==='left'?L.x:L.al==='right'?L.x-w:L.x-w/2;x0=Math.max(cl[0]+4,Math.min(cl[2]-4-w,x0));let ok=null;
-    for(const k of (L.fixed?[0]:[0,-1,1,-2,2,-3,3])){const yc=Math.max(cl[1]+h/2+2,Math.min(cl[3]-h/2-2,L.y+k*h)),bx=[x0-2,yc-h/2,x0+w+2,yc+h/2];
-      if(placed.some(b=>ov(b,bx))||RES.some(r=>r[4]!==L.zone&&ov(r,bx)))continue;ok=[bx,yc];break;}
-    if(!ok){drop.push(L.t);continue;}const [bx,yc]=ok;placed.push([bx[0],bx[1],bx[2],bx[3],L.t]);
-    ctx.textAlign='left';ctx.textBaseline='middle';if(L.halo){ctx.lineWidth=3.5;ctx.strokeStyle=L.halo;ctx.lineJoin='round';ctx.strokeText(L.t,x0,yc);}
-    ctx.fillStyle=L.col;ctx.fillText(L.t,x0,yc);}
-  window.__lab={boxes:placed,W,H,drop};LQ=[];RES=[];}
-function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const D2R=DEG,RED='#c0392b',BLU='#2a6fdb',BLU_D='#1a5fa8',TF=25;
+design=w=>w<440?Math.round(w*.62+372):w>700?620:640;
+let noLab=false,vue='D',pulse=0,G={},L={},clk=0,cadA=1;
+const lab=(k,s,cand,c,pr)=>{if(!noLab)LAB.put(k,s,cand,{s:W<440?13.5:15,c});},TX=(s,x,y,o)=>{if(!noLab)return T(s,x,y,o);};
 function poly(P,fill,stroke,lw){if(P.length<2)return;ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
 function pline(P,col,w,dash){if(P.length<2)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineCap='round';ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.setLineDash([]);}
 const area=q=>{let a=0;for(let i=0;i<q.length;i++){const p=q[i],n=q[(i+1)%q.length];a+=p[0]*n[1]-n[0]*p[1];}return a;};
-
-// ---------- l'optique : œil réduit + verre cylindrique (vergences en δ, longueurs en mm) ----------
+/* ---------- l'optique : œil réduit + verre cylindrique (vergences en δ, longueurs en mm) ---------- */
+let run_on=true;
 const DR=17,V0=1000/DR,RP=2;          // rétine à 17 mm de l'œil réduit, vergence 58,8 δ ; rayon de la pupille 2 mm
-let A=2,al=90,lensOn=false,C=-2,be=30,spin=false,run=true,t=0,yaw=-0.5,pitch=0.3,sway=true,fixAnim=null;
+let A=2,al=90,lensOn=false,Cy=-2,be=30,spin=false,t=0,yaw=-0.5,pitch=0.3,sway=true,fixAnim=null,lensA=1;
 // (u, v) : plan perpendiculaire à l'axe, vu par la personne (u vers sa droite, v vers le haut). En 3D : y = −u, z = v.
 // Angles α et β en convention TABO (vus par l'ophtalmologiste, face à la personne) : la direction θ est (u, v) = (−cos θ, sin θ).
 const TB=th=>((180-th)%180+180)%180;   // angle (u, v) → angle TABO (et inversement)
 function optics(){const ar=al*D2R,m=[-Math.cos(ar),Math.sin(ar)];
   let a=V0+A*m[0]*m[0],b=A*m[0]*m[1],c=V0+A*m[1]*m[1];
-  if(lensOn){const nb=(be+90)*D2R,n=[-Math.cos(nb),Math.sin(nb)];a+=C*n[0]*n[0];b+=C*n[0]*n[1];c+=C*n[1]*n[1];}
+  if(lensOn){const nb=(be+90)*D2R,n=[-Math.cos(nb),Math.sin(nb)];a+=Cy*n[0]*n[0];b+=Cy*n[0]*n[1];c+=Cy*n[1]*n[1];}
   const mid=(a+c)/2,rad=Math.hypot((a-c)/2,b),l1=mid+rad,l2=mid-rad;let th=0.5*Math.atan2(2*b,a-c);
   const e1=[Math.cos(th),Math.sin(th)],e2=[-Math.sin(th),Math.cos(th)];
   const f1=1000/l1,f2=1000/l2;
@@ -248,42 +342,20 @@ let O=optics();
 // point d'un rayon : entre dans la pupille en p0 = (u, v), position à l'abscisse x (mm) derrière l'œil réduit
 function rayAt(p0,x){if(x<=0)return[p0[0],p0[1]];const k=x/1000;return[p0[0]-k*(O.a*p0[0]+O.b*p0[1]),p0[1]-k*(O.b*p0[0]+O.c*p0[1])];}
 
-// ---------- mise en page ----------
-let L={};
-function layout(){if(MOB){const h1=Math.round(H*0.4),h2=Math.round((H-h1-16)/2);L={main:[0,0,W,h1],zoom:[6,h1+4,W-12,h2],dial:[6,h1+h2+10,W-12,H-h1-h2-16]};}
-  else{const xs=Math.round(W*0.59),h2=Math.round(H*0.5);L={main:[0,0,xs,H],zoom:[xs+6,8,W-xs-14,h2-12],dial:[xs+6,h2+4,W-xs-14,H-h2-12]};}}
-
-// ---------- caméra 3D de l'œil ----------
-let C3={};
-function cam(){const [x0,y0,w,h]=L.main,s=Math.min(w/(MOB?28:28),h/(MOB?23:25));C3={s,Dc:95,cx:x0+w*(MOB?0.57:0.58),cy:y0+h*(MOB?0.54:0.47),cyw:Math.cos(yaw),syw:Math.sin(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),X0:6.5};}
+/* ---------- mise en page et caméras ---------- */
+function layout(){const mob=W<440,large=W>700;if(large)L={main:[0,80,W*.60,H-90],card:[W*.60,86,W*.40-12,H-98]};else{const hc=mob?Math.round(W*.42+74):236;L={main:[0,74,W,H-hc-88],card:[12,H-hc-10,W-24,hc]};}}
+let C3={};function cam(){const[x0,y0,w,h]=L.main,s=Math.min(w/27.5,h/21.6);C3={s,Dc:95,cx:x0+w*.575,cy:y0+h*.485,cyw:Math.cos(yaw),syw:Math.sin(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),X0:6.5};}
 function P3(x,y,z){const X=x-C3.X0,xr=X*C3.cyw-y*C3.syw,yr=X*C3.syw+y*C3.cyw,dep=C3.Dc+yr*C3.cp-z*C3.sp,k=C3.s*C3.Dc/Math.max(5,dep);return[C3.cx+xr*k,C3.cy-(z*C3.cp+yr*C3.sp)*k,dep,k];}
-const PU=(x,u,v)=>P3(x,-u,v);   // point donné en (x, u, v)
-// ---------- caméra du zoom (largeurs agrandies davantage que les longueurs) ----------
-let XA=15.6,XB=17.8;let CZ={},ZW=null;
-function zoomWin(){// fenêtre du zoom : les deux lignes focales et la rétine, avec une marge
-  const lo=Math.max(14.2,Math.min(O.f1,O.f2,DR)-0.55),hi=Math.min(19.6,Math.max(O.f1,O.f2,DR)+0.55);let a=lo,b=hi;if(b-a<1.6){const m=(a+b)/2;a=m-0.8;b=m+0.8;}
-  if(!ZW)ZW=[a,b];else{ZW[0]+=(a-ZW[0])*0.12;ZW[1]+=(b-ZW[1])*0.12;}XA=ZW[0];XB=ZW[1];
-  let m=0;[XA,XB].forEach(x=>{section(x,24).forEach(q=>{m=Math.max(m,Math.hypot(q[0],q[1]));});});return Math.max(0.05,m);}
-function camZ(){const [x0,y0,w,h]=L.zoom;const bw=zoomWin();const yz=yaw*0.5-0.38,pz=pitch*0.6+0.12;const ka=w*0.86/(XB-XA)/Math.max(0.45,Math.abs(Math.cos(yz))),kl=Math.min((h-50)*0.3/bw,ka*7);CZ={bw,ka,kl,cx:x0+w*0.5,cy:y0+38+(h-38)*(MOB?0.42:0.44),xm:(XA+XB)/2,cyw:Math.cos(yz),syw:Math.sin(yz),cp:Math.cos(pz),sp:Math.sin(pz)};}
-function PZ(x,u,v){const X=(x-CZ.xm)*CZ.ka,Y=-u*CZ.kl,Z=v*CZ.kl,xr=X*CZ.cyw-Y*CZ.syw,yr=X*CZ.syw+Y*CZ.cyw,D=1400,k=D/Math.max(200,D+yr*CZ.cp-Z*CZ.sp);return[CZ.cx+xr*k,CZ.cy-(Z*CZ.cp+yr*CZ.sp)*k,D+yr*CZ.cp-Z*CZ.sp];}
-
-// ---------- décor : cabinet de l'ophtalmologiste ----------
-function backdrop(){const [x0,y0,w,h]=L.main;ctx.save();const poster=!MOB;ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
-  let g=ctx.createLinearGradient(0,y0,0,y0+h);g.addColorStop(0,'#e9eef3');g.addColorStop(0.72,'#dfe6ec');g.addColorStop(0.73,'#c9b79c');g.addColorStop(1,'#b39d7d');ctx.fillStyle=g;ctx.fillRect(x0,y0,w,h);
-  // lambris et plinthe
-  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x0,y0+h*0.69,w,h*0.03);
-  // le cadran affiché au mur, au loin (c'est lui que l'œil regarde)
-  if(!poster){ctx.restore();return;}const R=Math.min(w,h)*0.07,cx=x0+R+14,cy=y0+R+42;
-  ctx.fillStyle='rgba(0,0,0,.12)';rr(cx-R-6+3,cy-R-6+4,2*R+12,2*R+12,6);ctx.fill();ctx.fillStyle='#fff';rr(cx-R-6,cy-R-6,2*R+12,2*R+12,6);ctx.fill();ctx.strokeStyle='#c4ccd4';ctx.stroke();
-  ctx.strokeStyle='#222';ctx.lineWidth=1;for(let k=0;k<6;k++){const a=k*Math.PI/6;for(let j=-1;j<=1;j++){const ox=-Math.sin(a)*j*1.6,oy=-Math.cos(a)*j*1.6;ctx.beginPath();ctx.moveTo(cx+ox+Math.cos(a)*R*0.25,cy+oy-Math.sin(a)*R*0.25);ctx.lineTo(cx+ox+Math.cos(a)*R*0.92,cy+oy-Math.sin(a)*R*0.92);ctx.stroke();ctx.beginPath();ctx.moveTo(cx+ox-Math.cos(a)*R*0.25,cy+oy+Math.sin(a)*R*0.25);ctx.lineTo(cx+ox-Math.cos(a)*R*0.92,cy+oy+Math.sin(a)*R*0.92);ctx.stroke();}}
-  tag('le cadran, au mur à 6 m',cx-R-4,cy+R+16,GREY,FXS,'left',{pri:1});
-  ctx.restore();}
-
-// ---------- l'œil ----------
+const PU=(x,u,v)=>P3(x,-u,v);
+let XA=15.6,XB=17.8,CZ={},ZW=null;
+function zoomWin(){const lo=Math.max(14.2,Math.min(O.f1,O.f2,DR)-.55),hi=Math.min(19.6,Math.max(O.f1,O.f2,DR)+.55);let a=lo,b=hi;if(b-a<1.6){const m=(a+b)/2;a=m-.8;b=m+.8;}if(!ZW||demo.on)ZW=[a,b];else{ZW[0]+=(a-ZW[0])*.12;ZW[1]+=(b-ZW[1])*.12;}XA=ZW[0];XB=ZW[1];let m=0;[XA,XB].forEach(x=>section(x,24).forEach(q=>{m=Math.max(m,Math.hypot(q[0],q[1]));}));return Math.max(.05,m);}
+function camZ(x0,y0,w,h){const bw=zoomWin(),yz=yaw*.35-.42,pz=.30,ka=w*.84/(XB-XA)/Math.max(.45,Math.abs(Math.cos(yz))),kl=Math.min(h*.315/bw,ka*7);CZ={bw,ka,kl,cx:x0+w*.5,cy:y0+h*.485,xm:(XA+XB)/2,cyw:Math.cos(yz),syw:Math.sin(yz),cp:Math.cos(pz),sp:Math.sin(pz)};}
+function PZ(x,u,v){const X=(x-CZ.xm)*CZ.ka,Y=-u*CZ.kl,Z=v*CZ.kl,xr=X*CZ.cyw-Y*CZ.syw,yr=X*CZ.syw+Y*CZ.cyw,D=1400,k=D/Math.max(200,D+yr*CZ.cp-Z*CZ.sp);return[CZ.cx+xr*k,CZ.cy-(Z*CZ.cp+yr*CZ.sp)*k];}
+/* ---------- l'œil ---------- */
 const EC=8,ER=9;   // globe : centre à x = 8 mm, rayon 9 mm (la rétine est au fond, à x = 17 mm)
 function globe(front){const c=P3(EC,0,0),rr_=ER*c[3];
   if(!front){// ombre portée, fond de l'œil
-    ctx.fillStyle='rgba(60,40,30,.16)';ctx.beginPath();ctx.ellipse(c[0]+rr_*0.1,c[1]+rr_*1.18,rr_*1.0,rr_*0.18,0,0,7);ctx.fill();
+    shadow(c[0]+rr_*0.06,c[1]+rr_*1.07,rr_*0.95,rr_*0.13,.30);
     const g=ctx.createRadialGradient(c[0]+rr_*0.25,c[1]+rr_*0.1,rr_*0.1,c[0],c[1],rr_);g.addColorStop(0,'rgba(240,190,170,.55)');g.addColorStop(0.8,'rgba(220,150,135,.45)');g.addColorStop(1,'rgba(185,110,100,.6)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c[0],c[1],rr_,0,7);ctx.fill();
     // rétine : calotte au fond, avec ses vaisseaux et la fovéa
     const ret=[];for(let i=0;i<=40;i++){const a=i/40*2*Math.PI;ret.push(PU(DR-0.35,4.2*Math.cos(a),4.2*Math.sin(a)));}poly(ret,'rgba(214,95,80,.42)','rgba(170,60,50,.5)',1);
@@ -300,7 +372,6 @@ function iris(){const xi=1.3,N=48,out=[],inn=[];for(let i=0;i<N;i++){const a=i/N
   ctx.beginPath();out.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();inn.slice().reverse().forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
   const c=PU(xi,0,0),g=ctx.createRadialGradient(c[0],c[1],2,c[0],c[1],5.4*c[3]);g.addColorStop(0,'rgba(60,110,90,.92)');g.addColorStop(0.6,'rgba(70,140,120,.85)');g.addColorStop(1,'rgba(40,80,70,.9)');ctx.fillStyle=g;ctx.fill('evenodd');
   ctx.strokeStyle='rgba(20,50,40,.35)';ctx.lineWidth=0.8;for(let i=0;i<N;i+=2){ctx.beginPath();ctx.moveTo(inn[i][0],inn[i][1]);ctx.lineTo(out[i][0]*0.6+inn[i][0]*0.4,out[i][1]*0.6+inn[i][1]*0.4);ctx.stroke();}}
-// cornée torique : plus bombée dans le méridien α (bombement exagéré sur le dessin)
 const RHO=5.6;
 // courbure réelle : la cornée (r = 7,8 mm, n = 1,376) a une vergence de 48,2 δ ; A δ de plus = courbure × (1 + A/48,2). Dessin : écart de courbure ×3.
 function corneaX(u,v){const ar=al*D2R,pm=-u*Math.cos(ar)+v*Math.sin(ar),pq=u*Math.sin(ar)+v*Math.cos(ar),k0=1/7.8,km=k0*(1+3*A/48.2);return -1.4+0.5*(km*pm*pm+k0*pq*pq);}
@@ -315,13 +386,12 @@ function cornea(){const NR=7,NA=36,ar=al*D2R;
   const Pm=mer(ar,RED),Pq=mer(ar+Math.PI/2,BLU);
   // reflet
   const hp=PU(corneaX(-1.6,2.2)-0.05,-1.6,2.2);const g=ctx.createRadialGradient(hp[0],hp[1],0,hp[0],hp[1],10);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hp[0],hp[1],10,0,7);ctx.fill();
-  if(A>0.01){const e=Pm[Pm.length-1],q=Pq[Pq.length-1];tag(MOB?'plus bombé':'méridien le plus bombé',e[0],e[1]-12,RED_D,FS,'center',{pri:4});tag(MOB?'moins bombé':'méridien le moins bombé',q[0],q[1]+13,BLU_D,FS,'center',{pri:3});}
-  else{const e=Pm[Pm.length-1];tag('cornée sphérique',e[0],e[1]-12,INK,FS,'center',{pri:4});}}
-
-// ---------- le verre cylindrique ----------
+  const e=Pm[Pm.length-1],q=Pq[Pq.length-1];if(pulse>0){ctx.save();ctx.globalAlpha=.55*pulse;pline(Pm,RED,8);ctx.restore();pline(Pm,RED,3.4);}
+  if(A>0.01){lab('pb','plus bombé',[[e[0],e[1]-13,'center'],[e[0]-8,e[1]-13,'right'],[e[0]+10,e[1]-13,'left']],C.red);lab('mb','moins bombé',[[q[0]-6,q[1]+15,'right'],[q[0],q[1]+17,'center'],[q[0]-6,q[1]-15,'right']],C.blue);}
+  else lab('pb','cornée ronde',[[e[0],e[1]-13,'center']],C.ink);}
 const XL=-6.5,RL=8.2;
 function lensThick(phi){// épaisseur au bord : un cylindre concave est plus épais au bord dans son méridien actif
-  const nb=(be+90)*D2R;return 0.5+0.38*Math.abs(C)*Math.pow(Math.cos(phi+nb),2);}   // phi : angle (u, v) ; méridien actif à 180° − nb dans (u, v)
+  const nb=(be+90)*D2R;return 0.5+0.38*Math.abs(Cy)*Math.pow(Math.cos(phi+nb),2);}   // phi : angle (u, v) ; méridien actif à 180° − nb dans (u, v)
 function lens(part){if(!lensOn)return;const N=72;
   const F=[],B=[];for(let i=0;i<N;i++){const a=i/N*2*Math.PI,u=RL*Math.cos(a),v=RL*Math.sin(a),h=lensThick(a)/2;F.push(PU(XL-h,u,v));B.push(PU(XL+h,u,v));}
   if(part==='back'){poly(B,'rgba(170,215,240,.22)','rgba(80,130,160,.5)',1);return;}
@@ -332,63 +402,33 @@ function lens(part){if(!lensOn)return;const N=72;
   const ba=be*D2R,ax=[PU(XL-0.6,RL*0.96*Math.cos(ba),-RL*0.96*Math.sin(ba)),PU(XL-0.6,-RL*0.96*Math.cos(ba),RL*0.96*Math.sin(ba))];pline(ax,BLU_D,2.2,[7,5]);
   const tip=ax[1];ctx.fillStyle=BLU_D;ctx.beginPath();ctx.arc(tip[0],tip[1],4.5,0,7);ctx.fill();
   const hp=PU(XL-0.7,-RL*0.45,RL*0.5);const gh=ctx.createRadialGradient(hp[0],hp[1],0,hp[0],hp[1],16);gh.addColorStop(0,'rgba(255,255,255,.7)');gh.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gh;ctx.beginPath();ctx.arc(hp[0],hp[1],16,0,7);ctx.fill();
-  tag('axe β = '+Math.round(be)+'°',tip[0]+8,tip[1]-12,BLU_D,FB,'left',{pri:5});
-  const lb=PU(XL,0,-RL);tag(MOB?'verre cylindrique':'verre cylindrique C = '+fr(C,2)+' δ',lb[0],lb[1]+16,BLU_D,FS,'center',{pri:4});}
-
-// ---------- les rayons ----------
+  G.tip=tip;if(!demo.on)grip(tip[0],tip[1],C.blue,7.5);lab('ax','axe '+Math.round(be)%180+'°',[[tip[0]+13,tip[1]-10,'left'],[tip[0]-13,tip[1]-10,'right'],[tip[0]+13,tip[1]+14,'left']],C.blue,1);
+  const lb=PU(XL,0,-RL);lab('vc','verre cylindrique',[[lb[0],lb[1]+17,'center'],[lb[0]-4,lb[1]+17,'left']],C.blue);}
+/* ---------- les rayons ---------- */
 const NRAY=16;
 function rayStarts(){const S=[];for(let i=0;i<NRAY;i++){const a=i/NRAY*2*Math.PI;S.push({p:[RP*Math.cos(a),RP*Math.sin(a)],kind:0});}
   // rayons des deux méridiens principaux (mis en couleur)
   [[O.e1,1],[O.e2,2]].forEach(([e,k])=>{[1,-1,0.5,-0.5].forEach(s=>S.push({p:[e[0]*RP*s,e[1]*RP*s],kind:k}));});return S;}
-function raysMain(){const S=rayStarts(),xs=-15;
-  // dans l'air : noir (rayons incidents)
-  S.forEach(r=>{if(r.kind===0&&S.indexOf(r)%2)return;const a=PU(xs,r.p[0],r.p[1]),b=PU(0,r.p[0],r.p[1]);pline([a,b],r.kind?'rgba(20,25,30,.95)':'rgba(20,25,30,.55)',r.kind?1.7:1.1);});
-  // dans l'œil : rouge pour le méridien le plus convergent, bleu pour l'autre
-  S.forEach(r=>{const P=[];for(let k=0;k<=12;k++){const x=DR*k/12,q=rayAt(r.p,x);P.push(PU(x,q[0],q[1]));}
-    pline(P,r.kind===1?RED:r.kind===2?BLU:'rgba(240,200,60,.75)',r.kind?1.8:1.1);});
-  // impulsions de lumière
-  const ph=(t*0.55)%1;S.forEach((r,i)=>{if(!r.kind)return;const x=-15+ph*32,q=x<0?r.p:rayAt(r.p,Math.min(DR,x));if(x>DR)return;const p=PU(x,q[0],q[1]);ctx.fillStyle=x<0?'rgba(30,30,30,.9)':r.kind===1?RED:BLU;ctx.beginPath();ctx.arc(p[0],p[1],2.6,0,7);ctx.fill();});
-  const a=PU(-12,RP*1.2,RP*1.3);tag(MOB?'lumière':'lumière venue du cadran',a[0],a[1]-14,INK,FS,'center',{pri:2});
-  const rt=PU(DR+0.5,0,-4.6);tag('rétine',rt[0],rt[1]+12,RED_D,FS,'center',{pri:3});}
-
-// ---------- le zoom près de la rétine ----------
-let scr=16;   // position de l'écran qui balaie le faisceau
+function raysMain(){const S=rayStarts(),xs=-15,ic=C.dk?'rgba(230,238,250,':'rgba(20,25,30,';S.forEach((r,i)=>{if(r.kind===0&&i%2)return;pline([PU(xs,r.p[0],r.p[1]),PU(0,r.p[0],r.p[1])],ic+(r.kind?'.95)':'.45)'),r.kind?2:1.1);});
+  S.forEach(r=>{const P=[];for(let k=0;k<=12;k++){const x=DR*k/12,q=rayAt(r.p,x);P.push(PU(x,q[0],q[1]));}pline(P,r.kind===1?'#e0402f':r.kind===2?'#2f7df0':'rgba(240,200,60,.75)',r.kind?2.2:1.1);});
+  for(let j=0;j<2;j++){const ph=(t*.42+j*.5)%1;S.forEach(r=>{if(!r.kind)return;const x=-15+ph*32,q=x<0?r.p:rayAt(r.p,Math.min(DR,x));if(x>DR)return;const p=PU(x,q[0],q[1]);ctx.fillStyle=x<0?(C.dk?'#ffffff':'#1f2933'):r.kind===1?'#e0402f':'#2f7df0';ctx.beginPath();ctx.arc(p[0],p[1],3,0,TAU);ctx.fill();});}
+  const a=PU(-11,RP*1.2,RP*1.3);if(!lensOn)lab('lu','lumière',[[a[0],a[1]-15,'center'],[a[0],a[1]+42,'center']],C.ink);const rt=PU(DR+.5,0,-4.6);lab('re','rétine',[[rt[0],rt[1]+14,'center'],[rt[0]-10,rt[1]+14,'right']],C.red);}
+let scr=16;
 function section(x,N){const P=[];for(let i=0;i<N;i++){const a=i/N*2*Math.PI;P.push(rayAt([RP*Math.cos(a),RP*Math.sin(a)],x));}return P;}
-function panel(box,title,sub){const [x,y,w,h]=box;ctx.save();ctx.shadowColor='rgba(20,30,40,.18)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;rr(x,y,w,h,12);ctx.fillStyle='rgba(255,255,255,.97)';ctx.fill();ctx.restore();
-  rr(x,y,w,h,12);ctx.strokeStyle='#cfd6de';ctx.lineWidth=1;ctx.stroke();ctx.font=FT;ctx.fillStyle=INK;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(title,x+10,y+15);
-  if(sub){ctx.font=FXS;ctx.fillStyle=GREY;ctx.fillText(sub,x+10,y+31);}reserve(x,y,x+w,y+h,box===L.zoom?'zoom':'dial');}
-function zoomView(){const box=L.zoom,[x0,y0,w,h]=box;panel(box,'Près de la rétine (zoom)',MOB?'largeurs étirées ×'+Math.round(CZ.kl/CZ.ka)+' par rapport aux longueurs':'les largeurs sont agrandies '+Math.round(CZ.kl/CZ.ka)+' fois plus que les longueurs');
-  ctx.save();ctx.beginPath();rr(x0+1,y0+38,w-2,h-39,10);ctx.clip();const zc={zone:'zoom',clip:[x0,y0+38,x0+w,y0+h]};
-  // axe optique
-  pline([PZ(XA,0,0),PZ(XB,0,0)],'rgba(31,41,51,.3)',1,[4,4]);
-  // la rétine : un plan fixe
-  const sq=(x,s,fill,stroke)=>poly([PZ(x,-s,-s),PZ(x,s,-s),PZ(x,s,s),PZ(x,-s,s)],fill,stroke,1.2);
-  const RS=CZ.bw*1.15;sq(DR,RS,'rgba(225,120,105,.22)','rgba(170,60,50,.6)');
-  // rayons : pleins jusqu'à la rétine, en pointillé au-delà (là où ils iraient si la rétine ne les arrêtait pas)
-  const S=rayStarts();
-  S.forEach(r=>{const col=r.kind===1?RED:r.kind===2?BLU:'rgba(200,150,30,.7)',P=[],Q=[];
-    for(let k=0;k<=24;k++){const x=XA+(DR-XA)*k/24,q=rayAt(r.p,x);P.push(PZ(x,q[0],q[1]));}for(let k=0;k<=10;k++){const x=DR+(XB-DR)*k/10,q=rayAt(r.p,x);Q.push(PZ(x,q[0],q[1]));}
-    pline(P,col,r.kind?1.7:1);pline(Q,col.replace(/\.7\)$/,'.35)'),1,[3,4]);});
-  // les deux lignes focales
-  const fl=(f,e,half,col,name,pri)=>{if(f<XA||f>XB){return false;}const p=PZ(f,e[0]*half,e[1]*half),q=PZ(f,-e[0]*half,-e[1]*half);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();pline([p,q],col,3.6);
-    const top=p[1]<q[1]?p:q;ctx.fillStyle=col;ctx.beginPath();ctx.arc(top[0],top[1]-9,8,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='800 11px Mulish,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,top[0],top[1]-9);return true;};
-  const foot=(i,col,txt)=>{tag(txt,x0+10,y0+h-(MOB?30:34)+i*(MOB?15:17),col,FS,'left',Object.assign({pri:7,fixed:true},zc));};
-  const dtx=f=>{const dd=f-DR;return Math.abs(dd)<0.005?'sur la rétine':fr(Math.abs(dd),2)+' mm '+(dd<0?'avant':'après')+' la rétine';};
-  const astig=Math.abs(O.l1-O.l2)>0.02;
-  if(astig){fl(O.f1,O.e2,O.L1,RED,'1',6);fl(O.f2,O.e1,O.L2,BLU,'2',5);foot(0,RED_D,'① 1re ligne focale : '+dtx(O.f1));foot(1,BLU_D,'② 2e ligne focale : '+dtx(O.f2));
-    const xc=O.xc;if(xc>XA&&xc<XB){const P=section(xc,40).map(q=>PZ(xc,q[0],q[1]));poly(P,null,'rgba(30,122,74,.8)',1.4);const b=PZ(xc,0,-0.06);if(!MOB)tag('cercle de moindre diffusion',b[0],b[1]+0.06*CZ.kl+18,GRN,FXS,'center',Object.assign({pri:2},zc));}}
-  else if(O.f1>XA&&O.f1<XB){const p=PZ(O.f1,0,0);ctx.fillStyle=GRN;ctx.beginPath();ctx.arc(p[0],p[1],5,0,7);ctx.fill();tag(Math.abs(O.f1-DR)<0.02?'un seul point, sur la rétine : net':'un seul foyer',p[0],p[1]-14,GRN,FB,'center',Object.assign({pri:6},zc));}
-  // l'écran qui balaie le faisceau
-  const sp=section(scr,48).map(q=>PZ(scr,q[0],q[1]));sq(scr,RS*0.92,'rgba(255,255,255,.55)','rgba(60,70,80,.55)');
-  const sc=PZ(scr,0,0),gg=ctx.createRadialGradient(sc[0],sc[1],0,sc[0],sc[1],30);gg.addColorStop(0,'rgba(255,190,40,.95)');gg.addColorStop(1,'rgba(255,140,0,.55)');poly(sp,gg,'rgba(180,90,0,.9)',1.2);
-  const lb=PZ(scr,0,RS*0.92);tag('écran',lb[0],lb[1]-10,GREY,FXS,'center',Object.assign({pri:1},zc));
-  const rl=PZ(DR,0,-RS);tag('rétine',rl[0],rl[1]+12,RED_D,FXS,'center',Object.assign({pri:4},zc));
-  ctx.restore();}
-
-// ---------- ce que l'œil voit : le cadran, flou selon la tache sur la rétine ----------
-const pat=document.createElement('canvas'),acc=document.createElement('canvas');let patKey='',accKey='';
-function makePattern(R,pad){const S=Math.ceil((R+pad)*2*dpr),key=S+'|'+R;if(key===patKey)return;patKey=key;pat.width=pat.height=acc.width=acc.height=S;
-  const g=pat.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);const c=R+pad;g.strokeStyle='#000';g.fillStyle='#000';g.lineCap='butt';
+/* ---------- carte du bas : zoom près de la rétine ---------- */
+const dtx=f=>{const d=f-DR;return Math.abs(d)<.005?'sur la rétine':fr(Math.abs(d),2)+' mm '+(d<0?'avant':'après')+' la rétine';};
+function zoomView(){const[x0,y0,w,h]=L.card,mob=W<440,s=mob?13.5:15;card(x0,y0,w,h);TX('Près de la rétine, agrandi',x0+16,y0+19,{s,w:800,a:'left'});const bas=mob?44:50;ctx.save();rr(x0+2,y0+32,w-4,h-32-bas,6);ctx.clip();camZ(x0,y0+32,w,h-32-bas);
+  pline([PZ(XA,0,0),PZ(XB,0,0)],C.dk?'rgba(220,230,245,.3)':'rgba(31,41,51,.3)',1,[4,4]);const sq=(x,z,f,st)=>poly([PZ(x,-z,-z),PZ(x,z,-z),PZ(x,z,z),PZ(x,-z,z)],f,st,1.4),RS=CZ.bw*1.1;sq(DR,RS,'rgba(225,120,105,.26)','rgba(190,70,55,.75)');
+  const S=rayStarts(),lw=mob?1.8:2.2;S.forEach(r=>{const c=r.kind===1?'#e0402f':r.kind===2?'#2f7df0':'rgba(215,160,30,.55)',P=[],Z=[];for(let k=0;k<=12;k++){const x=XA+(DR-XA)*k/12,q=rayAt(r.p,x);P.push(PZ(x,q[0],q[1]));}for(let k=0;k<=4;k++){const x=DR+(XB-DR)*k/4,q=rayAt(r.p,x);Z.push(PZ(x,q[0],q[1]));}ctx.save();ctx.globalAlpha=.35;pline(Z,c,1,[3,4]);ctx.restore();pline(P,c,r.kind?lw:1);});
+  const sp=section(scr,48).map(q=>PZ(scr,q[0],q[1]));sq(scr,RS*.9,C.dk?'rgba(200,220,245,.20)':'rgba(255,255,255,.50)',C.dk?'rgba(200,220,245,.6)':'rgba(60,70,80,.5)');poly(sp,'rgba(255,170,30,.85)','rgba(180,90,0,.9)',1.4);
+  const fl=(f,e,half,col,nom)=>{if(f<XA||f>XB)return;const p=PZ(f,e[0]*half,e[1]*half),q=PZ(f,-e[0]*half,-e[1]*half);pline([p,q],C.dk?'#16243a':'#ffffff',9);pline([p,q],col,5);const o=p[1]<q[1]?p:q,k=mob?9.5:11;ctx.fillStyle=col;ctx.beginPath();ctx.arc(o[0],o[1]-k-3,k,0,TAU);ctx.fill();T(nom,o[0],o[1]-k-3,{s:mob?13:14.5,w:800,c:'#ffffff'});};
+  const as=Math.abs(O.l1-O.l2)>.02;if(as){fl(O.f1,O.e2,O.L1,'#c0392b','1');fl(O.f2,O.e1,O.L2,'#2a6fdb','2');}else if(O.f1>XA&&O.f1<XB){const p=PZ(O.f1,0,0);ctx.fillStyle='#1e9a5c';ctx.beginPath();ctx.arc(p[0],p[1],7,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();}
+  ctx.restore();const y1=y0+h-bas+13,dy=mob?18:20,num=(y,n,c,tx)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x0+24,y,8.5,0,TAU);ctx.fill();T(n,x0+24,y,{s:12.5,w:800,c:'#ffffff'});TX(tx,x0+39,y,{s,w:800,a:'left',c:n==='1'?C.red:C.blue});};
+  if(as){num(y1,'1','#c0392b','1er foyer : '+dtx(O.f1));num(y1+dy,'2','#2a6fdb','2e foyer : '+dtx(O.f2));}else TX('un seul foyer, '+dtx(O.f1),x0+w/2,y1+8,{s:s+1,w:800,c:C.green});}
+/* ---------- ce que l'œil voit : le cadran, flou selon la tache sur la rétine ---------- */
+const pat=document.createElement('canvas'),acc=document.createElement('canvas');let patKey='',accKey='';const RES_=()=>(window.devicePixelRatio||1)*ZOOM;
+function makePattern(R,pad){const S=Math.ceil((R+pad)*2*RES_()),key=S+'|'+R;if(key===patKey)return;patKey=key;pat.width=pat.height=acc.width=acc.height=S;
+  const g=pat.getContext('2d');g.setTransform(RES_(),0,0,RES_(),0,0);g.clearRect(0,0,S,S);const c=R+pad;g.strokeStyle='#000';g.fillStyle='#000';g.lineCap='butt';
   const lw=Math.max(1.6,R*0.018),gap=Math.max(3.4,R*0.04);g.lineWidth=lw;
   for(let k=0;k<6;k++){const a=k*Math.PI/6;for(let j=-1;j<=1;j++){const ox=-Math.sin(a)*j*gap,oy=-Math.cos(a)*j*gap;
     [1,-1].forEach(sd=>{g.beginPath();g.moveTo(c+ox+sd*Math.cos(a)*R*0.2,c+oy-sd*Math.sin(a)*R*0.2);g.lineTo(c+ox+sd*Math.cos(a)*R*0.84,c+oy-sd*Math.sin(a)*R*0.84);g.stroke();});}}
@@ -399,90 +439,60 @@ function blurred(R,pad){makePattern(R,pad);const K=R/40,a1=O.s1/DR*1000*K,a2=O.s
   if(a1<0.25&&a2<0.25){g.drawImage(pat,0,0);return acc;}
   const N=Math.min(90,Math.max(24,Math.round((a1+a2)*3))),e1=O.e1,e2=O.e2;g.globalCompositeOperation='lighter';g.globalAlpha=1/N*1.04;
   for(let k=0;k<N;k++){const rho=Math.sqrt((k+0.5)/N),ph=k*2.399963,c1=rho*Math.cos(ph)*a1,c2=rho*Math.sin(ph)*a2;
-    const du=e1[0]*c1+e2[0]*c2,dv=e1[1]*c1+e2[1]*c2;g.drawImage(pat,du*dpr,-dv*dpr);}
+    const du=e1[0]*c1+e2[0]*c2,dv=e1[1]*c1+e2[1]*c2;g.drawImage(pat,du*RES_(),-dv*RES_());}
   g.globalCompositeOperation='source-over';g.globalAlpha=1;return acc;}
 const HOURS=th=>{let h1=Math.round(3-th/30);h1=((h1%12)+12)%12;let h2=(h1+6)%12;const f=h=>h===0?12:h;let a=Math.min(f(h1),f(h2)),b=Math.max(f(h1),f(h2));if(b===12){b=a;a=12;}return a+' h – '+b+' h';};
 function sharpness(){const K=1;const w=[];for(let k=0;k<6;k++){const th=k*30*D2R,n=[-Math.sin(th),Math.cos(th)];const d1=n[0]*O.e1[0]+n[1]*O.e1[1],d2=n[0]*O.e2[0]+n[1]*O.e2[1];w.push(Math.sqrt(Math.pow(O.s1*d1,2)+Math.pow(O.s2*d2,2))*1000);}   // µm, flou perpendiculaire aux traits
   let kmin=0,kmax=0;w.forEach((v,k)=>{if(v<w[kmin])kmin=k;if(v>w[kmax])kmax=k;});return{w,kmin,kmax};}
-function dialView(){const box=L.dial,[x0,y0,w,h]=box;panel(box,'Ce que tu vois',MOB?null:'le cadran de l’ophtalmologiste, à travers cet œil');
-  const top=y0+(MOB?28:40),R=Math.max(40,Math.min((w-24)/2,(h-(top-y0)-34)/2)/1.12),pad=Math.ceil(R*0.16+4),cx=x0+w/2,cy=top+(h-(top-y0)-26)/2;
-  ctx.fillStyle='#fbfbf8';ctx.beginPath();ctx.arc(cx,cy,R*1.12,0,7);ctx.fill();ctx.strokeStyle='#dde2e7';ctx.lineWidth=1;ctx.stroke();
-  const im=blurred(R,pad);ctx.drawImage(im,cx-R-pad,cy-R-pad,(R+pad)*2,(R+pad)*2);
-  ctx.font=FB;ctx.fillStyle=GREY;ctx.textAlign='center';ctx.textBaseline='middle';for(let hh=1;hh<=12;hh++){const a=Math.PI/2-hh*Math.PI/6;ctx.fillText(String(hh),cx+Math.cos(a)*R*1.0,cy-Math.sin(a)*R*1.0);}
-  const S=sharpness(),dz={zone:'dial',clip:[x0,y0,x0+w,y0+h]};
-  let msg,col;if(S.w[S.kmax]<6){msg='Tous les traits sont nets';col=GRN;}
-  else if(S.w[S.kmax]-S.w[S.kmin]<4){msg='Tout est flou, pareil dans toutes les directions';col=ORA;}
-  else{msg='Nets : '+HOURS(S.kmin*30)+(MOB?'':' · flous : '+HOURS(S.kmax*30));col=RED_D;}
-  tag(msg,cx,y0+h-14,col,FB,'center',Object.assign({pri:8,fixed:true},dz));
-  // la tache sur la rétine (agrandie)
-  if(!MOB||w>300){const ix=x0+w-40,iy=top+16,k=180;ctx.save();ctx.translate(ix,iy);ctx.rotate(-O.th*D2R);ctx.fillStyle='rgba(255,170,30,.8)';ctx.beginPath();ctx.ellipse(0,0,Math.max(1.2,O.s1*k),Math.max(1.2,O.s2*k),0,0,7);ctx.fill();ctx.restore();
-    tag('tache',ix,iy+28,GREY,FXS,'center',Object.assign({pri:3},dz));}}
+const HEU=k=>HOURS(k*30);
+function dialView(){const[x0,y0,w,h]=L.card,mob=W<440,haut=h>w*.95,s=mob?13.5:15;card(x0,y0,w,h);TX('Ce que voit cet œil',haut?x0+w/2:x0+16,y0+19,{s,w:800,a:haut?'center':'left'});
+  const R=haut?Math.min((w-36)/2,(h-190)/2)/1.14:(h-44)/2/1.13,pad=Math.ceil(R*.16+4),cx=haut?x0+w/2:x0+R*1.13+(mob?10:30),cy=haut?y0+38+R*1.13+Math.max(0,(h-38-2.26*R-150)/2):y0+34+R*1.13;G.dial=[cx,cy,R*1.13];ctx.fillStyle='#fdfdfa';ctx.beginPath();ctx.arc(cx,cy,R*1.13,0,TAU);ctx.fill();ctx.strokeStyle=C.dk?'#5d789f':'#cfd8e2';ctx.lineWidth=1.6;ctx.stroke();
+  const im=blurred(R,pad);ctx.drawImage(im,cx-R-pad,cy-R-pad,(R+pad)*2,(R+pad)*2);const S=sharpness(),net=S.w[S.kmax]<6,unif=S.w[S.kmax]-S.w[S.kmin]<4,nb=(R>70?12:4);
+  for(let q=1;q<=12;q++){if(nb===4&&q%3)continue;const a=Math.PI/2-q*Math.PI/6;T(String(q),cx+Math.cos(a)*R*1.0,cy-Math.sin(a)*R*1.0,{s:R>70?13:12.5,w:800,c:'#5f6b7a'});}
+  /* lecture */
+  const lx=haut?x0+w*.28:lerp(cx+R*1.13,x0+w,.5),ly=haut?cy+R*1.13+34:y0+h*(mob?.25:.24),z=mob?15.5:19;
+  if(net){TX('tout',lx,ly,{s,w:700,c:C.mut});TX('net',lx,ly+22,{s:z+3,w:800,c:C.green});}else if(unif){TX('tout',lx,ly,{s,w:700,c:C.mut});TX('flou',lx,ly+22,{s:z+3,w:800,c:C.red});}else{TX(S.w[S.kmin]<3?'traits nets':'moins flous',lx,ly,{s,w:700,c:C.mut});TX(HEU(S.kmin),lx,ly+(mob?19:23),{s:z,w:800,c:C.ink});}
+  /* image d'un point : la tache sur la rétine, agrandie */
+  const tx=haut?x0+w*.73:lx,ty=haut?ly+14:y0+h*(mob?.70:.69),k=Math.min(mob?190:250,(mob?20:30)/Math.max(O.s1,O.s2,.02));ctx.save();ctx.translate(tx,ty);ctx.fillStyle=C.dk?'#22324c':'#f1ece6';ctx.beginPath();ctx.arc(0,0,mob?25:37,0,TAU);ctx.fill();ctx.strokeStyle=C.edge;ctx.stroke();ctx.rotate(-O.th*D2R);ctx.fillStyle='#f0981c';ctx.beginPath();ctx.ellipse(0,0,Math.max(2,O.s1*k),Math.max(2,O.s2*k),0,0,TAU);ctx.fill();ctx.restore();TX('image d\'un point',tx,ty+(mob?36:52),{s:mob?12.5:14,w:700,c:C.mut});}
 
-// ---------- légende de la scène ----------
-function legend(){const [x0,y0,w,h]=L.main;if(MOB)return;const x=x0+12,y=y0+h-72;
-  const it=[[INK,'rayon incident (dans l’air)'],[RED,'rayons du méridien le plus convergent'],[BLU,'rayons du méridien le moins convergent']];
-  rr(x-6,y-12,Math.min(w-20,292),it.length*19+8,8);ctx.fillStyle='rgba(255,255,255,.88)';ctx.fill();reserve(x-6,y-12,x-6+Math.min(w-20,292),y-12+it.length*19+8,'leg');
-  it.forEach(([c,s],i)=>{ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x,y+i*19);ctx.lineTo(x+22,y+i*19);ctx.stroke();ctx.font=FXS;ctx.fillStyle=INK;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(s,x+30,y+i*19);});}
-
-// ---------- dessin ----------
-function draw(){size();fonts();layout();O=optics();ctx.clearRect(0,0,W,H);ctx.fillStyle='#f3f5f8';ctx.fillRect(0,0,W,H);
-  cam();camZ();backdrop();
-  const [mx,my,mw,mh]=L.main;ctx.save();ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
-  // l'ordre suit la profondeur : verre et cornée devant si on regarde de face
-  globe(false);if(lensOn)lens('back');raysMain();iris();globe(true);cornea();lens('front');
-  ctx.restore();legend();
-  zoomView();dialView();
-  if(!noLab){const ti=MOB?'Œil astigmate en 3D':'Un œil astigmate, en 3D';ctx.font=FT;tag(ti,mx+12,my+16,INK,FT,'left',{pri:9,fixed:true});
-    tag('bombement de la cornée exagéré ×3',mx+mw-10,my+(MOB?32:16),GREY,FXS,'right',{pri:9,fixed:true});tag('œil réduit (indice pris égal à 1 pour simplifier)',mx+mw-10,my+(MOB?46:32),GREY,FXS,'right',{pri:9,fixed:true});}
-  flushTags();}
-
-// ---------- texte ----------
-function upd(){$('vA').textContent=fr(A,2)+' δ';$('vAl').textContent=Math.round(al)+'°'+(Math.round(al)%180===90?' (vertical)':Math.round(al)%180===0?' (horizontal)':'');$('vC').textContent=fr(C,2)+' δ';$('vB').textContent=Math.round(be)+'°'+(Math.round(be)%180===0?' (horizontal)':Math.round(be)%180===90?' (vertical)':'');
-  $('bLens').classList.toggle('on',lensOn);$('bLens').textContent=lensOn?'Enlever le verre':'Mettre un verre cylindrique';$('bSpin').classList.toggle('on',spin);
-  $('rowC').style.opacity=$('rowB').style.opacity=lensOn?1:0.45;$('bSpin').disabled=$('bFix').disabled=!lensOn;
-  O=optics();const d1=O.f1-DR,d2=O.f2-DR,S=sharpness(),dA=O.l1-O.l2,sph=(O.l1+O.l2)/2-V0;
-  $('fml').innerHTML='Œil réduit : une lentille de vergence <b>V = 1/0,017 m = 58,8 δ</b> à 17 mm de la rétine. Astigmatisme : la cornée est <b>plus bombée dans un méridien</b>, où la vergence vaut V + A. Chaque méridien a son foyer, à <b>f = 1/V</b> : au lieu d’un point, le faisceau donne <b>deux lignes focales</b>, perpendiculaires entre elles. '+
-    'Un <b>verre cylindrique</b> n’a de vergence C que dans le méridien perpendiculaire à son axe. Pour corriger, il faut <b>C = −A</b> et le tourner pour que son méridien actif coïncide avec le méridien le plus bombé : <b>axe du cylindre β = α + 90°</b>.';
-  const L1=O.f1<O.f2;
-  $('info').innerHTML='Vergences principales'+(lensOn?' (œil + verre, collés : les matrices de vergence s’additionnent)':'')+' : <b>V₁ = '+fr(O.l1,2)+' δ</b> dans le méridien à '+(Math.round(TB(O.th))%180)+'° et <b>V₂ = '+fr(O.l2,2)+' δ</b> à '+(Math.round(TB(O.th)+90)%180)+'° (TABO) → foyers à f₁ = 1000/V₁ = <b>'+fr(O.f1,2)+' mm</b> et f₂ = <b>'+fr(O.f2,2)+' mm</b> '+
-    '(rétine à 17,00 mm : '+sg(d1,2)+' mm et '+sg(d2,2)+' mm).<br>'+
-    'Astigmatisme '+(lensOn?'restant':'')+' : V₁ − V₂ = <b>'+fr(dA,2)+' δ</b> ; intervalle entre les lignes focales : <b>'+fr(O.f2-O.f1,2)+' mm</b>'+(Math.abs(sph)>0.02?' ; écart moyen à l’œil normal (équivalent sphérique) : '+sg(sph,2)+' δ':'')+'.<br>'+
-    'Tache sur la rétine (pupille de 4 mm) : <b>'+Math.round(2*O.s1*1000)+' µm × '+Math.round(2*O.s2*1000)+' µm</b> (2 × 2 mm × |1 − 0,017 m × V|). '+
-    (S.w[S.kmax]<6?'Elle est minuscule : l’image est nette.':S.w[S.kmax]-S.w[S.kmin]<4?'La tache est ronde : tous les traits sont flous de la même façon, sur '+Math.round(2*S.w[S.kmax])+' µm.':'Un trait reste net quand la tache est fine perpendiculairement à lui. Largeur de la tache en travers des traits : <b>'+HOURS(S.kmin*30)+' : '+Math.round(2*S.w[S.kmin])+' µm</b>'+(S.w[S.kmin]<3?' (nets)':'')+' ; '+HOURS(S.kmax*30)+' : '+Math.round(2*S.w[S.kmax])+' µm (les plus flous).')+
-    (lensOn&&Math.abs(dA)<0.02&&Math.abs(sph)<0.02?' <b style="color:#1e7a4a">Corrigé : le verre compense exactement la cornée.</b>':'');}
-
-// ---------- commandes ----------
-$('sA').oninput=e=>{A=+e.target.value;upd();};$('sAl').oninput=e=>{al=+e.target.value;upd();};
-$('sC').oninput=e=>{C=+e.target.value;upd();};$('sB').oninput=e=>{be=+e.target.value;spin=false;fixAnim=null;upd();};
-$('bLens').onclick=()=>{lensOn=!lensOn;if(!lensOn){spin=false;fixAnim=null;}upd();};
-$('bSpin').onclick=()=>{if(!lensOn)return;spin=!spin;fixAnim=null;upd();};
-$('bFix').onclick=()=>{if(!lensOn)return;spin=false;let tb=(al+90)%180;let d=((tb-be)%180+270)%180-90;fixAnim={b0:be,b1:be+d,c0:C,c1:-A,t0:t,d:1.6};upd();};
-$('pp').onclick=()=>{run=!run;$('pp').textContent=run?'⏸ Pause':'▶ Reprendre';};
-$('lab').onclick=()=>{noLab=!noLab;$('lab').classList.toggle('on',noLab);$('lab').textContent=noLab?'Afficher les écritures':'Masquer les écritures';};
-let drag=null;
-function pos(e){const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];}
-const inBox=(p,b)=>b&&p[0]>=b[0]&&p[0]<=b[0]+b[2]&&p[1]>=b[1]&&p[1]<=b[1]+b[3];
-function lensAngle(p){const c=PU(XL,0,0),a=Math.atan2(-(p[1]-c[1]),p[0]-c[0])/D2R;return a;}
-cv.addEventListener('pointerdown',e=>{const p=pos(e);cv.setPointerCapture(e.pointerId);sway=false;
-  if(inBox(p,L.dial)){if(lensOn){drag={k:'dial',x:p[0],b:be};spin=false;fixAnim=null;}return;}
-  if(lensOn&&inBox(p,L.main)){const c=PU(XL,0,0),r=RL*c[3];if(Math.hypot(p[0]-c[0],p[1]-c[1])<r*1.1&&p[0]<c[0]+r*0.8){drag={k:'lens',a:lensAngle(p),b:be};spin=false;fixAnim=null;cv.style.cursor='grabbing';return;}}
-  drag={k:'view',p};cv.style.cursor='grabbing';});
-cv.addEventListener('pointermove',e=>{const p=pos(e);if(!drag){cv.style.cursor=inBox(p,L.dial)?(lensOn?'ew-resize':'default'):'grab';return;}
-  if(drag.k==='view'){yaw=Math.max(-1.35,Math.min(1.35,yaw+(p[0]-drag.p[0])*0.008));pitch=Math.max(-0.7,Math.min(1.1,pitch+(p[1]-drag.p[1])*0.006));drag.p=p;}
-  else if(drag.k==='lens'){let d=lensAngle(p)-drag.a;be=((drag.b+d)%180+180)%180;$('sB').value=be;upd();}
-  else if(drag.k==='dial'){be=((drag.b+(p[0]-drag.x)*0.5)%180+180)%180;$('sB').value=be;upd();}});
-cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab';});
-let last=null,swT=0;
-function frame(ts){if(last===null)last=ts;const dt=Math.min(0.05,(ts-last)/1000);last=ts;
-  if(run){t+=dt;scr=XA+0.35+(XB-0.3-XA-0.35)*0.5*(1-Math.cos(t*2*Math.PI/8));
-    if(sway){swT+=dt;yaw=-0.5+0.32*Math.sin(swT*0.35);}
-    if(spin&&lensOn){be=(be+dt*18)%180;$('sB').value=be;upd();}
-    if(fixAnim){const u=Math.min(1,(t-fixAnim.t0)/fixAnim.d),s=u*u*(3-2*u);be=((fixAnim.b0+(fixAnim.b1-fixAnim.b0)*s)%180+180)%180;C=fixAnim.c0+(fixAnim.c1-fixAnim.c0)*s;$('sB').value=be;$('sC').value=C;if(u>=1){fixAnim=null;C=Math.round(C*4)/4;be=Math.round(be)%180;}upd();}}
-  draw();requestAnimationFrame(frame);}
-window.__ast={set:o=>{if(o.A!=null){A=o.A;$('sA').value=A;}if(o.al!=null){al=o.al;$('sAl').value=al;}if(o.lens!=null)lensOn=o.lens;if(o.C!=null){C=o.C;$('sC').value=C;}if(o.be!=null){be=o.be;$('sB').value=be;}
-  if(o.yaw!=null){yaw=o.yaw;sway=false;}if(o.pitch!=null)pitch=o.pitch;if(o.run!=null)run=o.run;if(o.scr!=null)scr=o.scr;if(o.nolab!=null)noLab=o.nolab;spin=false;fixAnim=null;upd();},
-  get:()=>{O=optics();return{l1:O.l1,l2:O.l2,th:O.th,f1:O.f1,f2:O.f2,s1:O.s1,s2:O.s2,L1:O.L1,L2:O.L2,xc:O.xc,sharp:sharpness(),info:$('info').innerText};}};
-upd();requestAnimationFrame(frame);
+/* ---------- titre et démonstration ---------- */
+const TI=[[0,[['Pourquoi des traits flous ?']]],[3.6,[['Cornée plus bombée '],['de haut en bas','red']]],[7.6,[['Deux foyers','red'],[' au lieu d\'un']]],[12.4,[['On ajoute un '],['verre cylindrique','blue']]],[15.8,[['On le tourne…']]],[19.4,[['Un seul foyer : '],['tout est net','green']]]];
+function drive(q){A=2;al=90;Cy=-2;lensOn=q>12.3&&q<24.7;lensA=ease(seg(q,12.3,13.2))*(1-seg(q,24.2,24.7));be=30*(1-ease(seg(q,16,18.9)));if(Math.abs(be)<.01)be=0;vue=q>7.5&&q<12.3?'Z':'D';cadA=Math.min(seg(q,0,.3),1-seg(q,24.7,25))*Math.min(Math.abs(q-7.5)/.3,Math.abs(q-12.3)/.3,1);pulse=seg(q,3.6,4)*(1-seg(q,7,7.5))*(.6+.4*Math.sin(q*5));t=q;if(!G.main_)yaw=-.5+.20*Math.sin(q*TAU/TF);}
+const cc=c=>c?C[c]:C.ink;
+function titre(big,small,o){if(noLab)return;const w=W-20,h=small?66:54,mob=W<440;card(10,10,w,h);let s=mob?23:28;const tot=()=>big.reduce((a,q)=>a+tw(q[0],s,800),0);while(s>14&&tot()>w-30)s-=.5;ctx.save();ctx.globalAlpha*=o;let q=W/2-tot()/2;big.forEach(k=>{q+=T(k[0],q,small?33:38,{s,w:800,a:'left',c:cc(k[1])});});if(small){const z=[].concat(small).find(u=>tw(u,mob?13.5:15,600)<w-26)||[].concat(small).pop();T(z,W/2,59,{s:fit(z,mob?13.5:15,600,w-26,12),w:600,c:C.mut});}ctx.restore();}
+function entete(){if(demo.on){const q=demo.t;let h=TI[0];TI.forEach(z=>{if(q>=z[0])h=z;});titre(h[1],null,seg(q,h[0],h[0]+.3));return;}
+  const S=sharpness(),as=Math.abs(O.l1-O.l2)>.02,net=S.w[S.kmax]<6,un=S.w[S.kmax]-S.w[S.kmin]<4;titre(net?[['Tous les traits sont '],['nets','green']]:un?[['Tous les traits sont '],['flous','red']]:S.w[S.kmin]<3?[['Nets : seulement '],[HEU(S.kmin),'blue']]:[['Tout est flou, surtout '],[HEU(S.kmax),'red']],as?['deux foyers, à '+fr(Math.abs(O.f2-O.f1),2)+' mm l\'un de l\'autre','deux foyers, écartés de '+fr(Math.abs(O.f2-O.f1),2)+' mm']:'un seul foyer, '+dtx(O.f1),1);}
+function draw(){layout();O=optics();cam();const[mx,my,mw,mh]=L.main;LAB.reset([mx+8,my+2,mx+mw-8,my+mh]);
+  ctx.save();ctx.beginPath();ctx.rect(mx,my-4,mw,mh+12);ctx.clip();globe(false);const vl=f=>{if(!lensOn)return;ctx.save();ctx.globalAlpha=lensA;lens(f);ctx.restore();};vl('back');raysMain();iris();globe(true);cornea();vl('front');ctx.restore();LAB.flush();
+  ctx.save();ctx.globalAlpha=cadA;if(vue==='Z')zoomView();else dialView();ctx.restore();entete();if(!G.main_&&!noLab&&!C.dk){const mob=W<440,u=Math.sin(clk*2.2)*3,x=mx+16,y=my+mh-4;T('glisse pour tourner l\'œil',x+16+u,y-6,{s:12.5,w:700,c:C.mut,a:'left',halo:true});arrow(x+10+u,y-6,x-1+u,y-6,C.mut,1.6,6);}textes();}
+/* ---------- textes et commandes ---------- */
+let wT=-1;
+function textes(){if(clk-wT<.12&&wT>0)return;wT=clk;const S=sharpness(),dA=O.l1-O.l2,sph=(O.l1+O.l2)/2-V0,sg=v=>(v>.005?'+':'')+fr(v,2);
+  setHTML($('fml'),'Œil réduit : une lentille de vergence <b>V = 1/f = 1/0,017 m ≈ 58,8 δ</b>, à 17 mm de la rétine. Dans le méridien le plus bombé, la vergence vaut <b style="color:#b3261e">V + A</b> : ce méridien a son foyer plus près, et un point donne deux petites lignes perpendiculaires.<br>Un <b style="color:#1a5fa8">verre cylindrique</b> n\'a de vergence que dans le méridien perpendiculaire à son axe. Pour corriger : <b>C = −A</b> et <b>β = α + 90°</b>.');
+  setHTML($('info'),'V₁ ≈ '+fr(O.l1,2)+' δ dans le méridien à '+Math.round(TB(O.th))%180+'° et V₂ ≈ '+fr(O.l2,2)+' δ à '+Math.round(TB(O.th)+90)%180+'°'+(lensOn?' (œil et verre ensemble)':'')+'.<br>Foyers : f₁ = 1000/V₁ ≈ <b>'+fr(O.f1,2)+' mm</b> et f₂ ≈ <b>'+fr(O.f2,2)+' mm</b> ; rétine à 17,00 mm.<br>Astigmatisme'+(lensOn?' restant':'')+' : V₁ − V₂ = <b>'+fr(dA,2)+' δ</b>'+(Math.abs(sph)>.02?' ; écart moyen à l\'œil normal : '+sg(sph)+' δ':'')+'. Tache sur la rétine, pupille de 4 mm : <b>'+Math.round(2*O.s1*1000)+' µm × '+Math.round(2*O.s2*1000)+' µm</b>'+(S.w[S.kmax]<6?', minuscule : image nette':'')+'.<br>Angles comptés comme les voit l\'ophtalmologiste (convention TABO) : 0° à sa droite, sens inverse des aiguilles d\'une montre. Bombement de la cornée exagéré 3 fois sur le dessin, indice de l\'œil pris égal à 1, verre supposé contre l\'œil.');sync();}
+function sync(){const a=(i,v,d)=>{if(Math.abs(+$(i).value-v)>d)$(i).value=v;};a('sA',A,.01);a('sAl',al,.5);a('sC',Cy,.01);if(!(+$('sB').value===180&&be<.5))a('sB',be,.5);$('vA').textContent=fr(A,2)+' δ';$('vAl').textContent=Math.round(al)+'°';$('vC').textContent=fr(Cy,2)+' δ';$('vB').textContent=Math.round(be)+'°';
+  $('bLens').classList.toggle('on',lensOn);setHTML($('bLens'),lensOn?'Enlever le verre':'Mettre un verre cylindrique');$('bSpin').classList.toggle('on',spin);$('rowC').style.opacity=$('rowB').style.opacity=lensOn?1:.5;$('vD').classList.toggle('on',vue==='D');$('vZ').classList.toggle('on',vue==='Z');$('lab').classList.toggle('on',noLab);setHTML($('pp'),run_on?'⏸ Pause':'▶ Reprendre');}
+function stop(){if(demo.on){demo.stop();cadA=1;lensA=1;pulse=0;be=Math.round(be)%180;}touched=true;wT=-1;}
+const met=()=>{if(!lensOn)lensOn=true;};
+$('bDemo').onclick=()=>{run_on=true;spin=false;fixAnim=null;G.main_=false;pitch=.3;demo.start();wT=-1;};
+$('vD').onclick=()=>{stop();vue='D';sync();};$('vZ').onclick=()=>{stop();vue='Z';sync();};
+$('sA').addEventListener('input',e=>{const v=+e.target.value;stop();A=v;sync();});$('sAl').addEventListener('input',e=>{const v=+e.target.value;stop();al=v;sync();});
+$('sC').addEventListener('input',e=>{const v=+e.target.value;stop();met();fixAnim=null;Cy=v;sync();});$('sB').addEventListener('input',e=>{const v=+e.target.value;stop();met();spin=false;fixAnim=null;be=v;sync();});
+$('bLens').onclick=()=>{const d=demo.on,o=lensOn;stop();lensOn=d?!o:!lensOn;if(!lensOn){spin=false;fixAnim=null;}sync();};$('bSpin').onclick=()=>{stop();met();run_on=true;spin=!spin;fixAnim=null;sync();};
+$('bFix').onclick=()=>{stop();met();run_on=true;spin=false;const tb=(al+90)%180,d=((tb-be)%180+270)%180-90;fixAnim={b0:be,b1:be+d,c0:Cy,c1:-A,t0:t,d:1.6};sync();};
+$('pp').onclick=()=>{stop();run_on=!run_on;sync();};$('lab').onclick=()=>{noLab=!noLab;sync();};
+/* gestes : le verre et le cadran tournent l'axe ; l'œil se tourne sans arrêter la démo */
+let g=null;const dansCarte=p=>p.x>L.card[0]&&p.x<L.card[0]+L.card[2]&&p.y>L.card[1]&&p.y<L.card[1]+L.card[3],ang=p=>{const c=PU(XL,0,0);return Math.atan2(-(p.y-c[1]),p.x-c[0])/D2R;};
+function prise(p,touch){if(!L.card)return null;if(dansCarte(p))return lensOn&&vue==='D'&&G.dial&&near(p,G.dial[0],G.dial[1],G.dial[2])?'dial':null;if(lensOn&&G.tip){const c=PU(XL,0,0),r=RL*c[3];if(near(p,G.tip[0],G.tip[1],touch?32:22)||Math.hypot(p.x-c[0],p.y-c[1])<r*1.05&&p.x<c[0]+r*.45)return'lens';}return p.y>L.main[1]&&p.y<L.main[1]+L.main[3]&&p.x<L.main[0]+L.main[2]?'vue':null;}
+cv.addEventListener('touchstart',e=>{const k=prise(at(e.touches[0]),true);if(k==='lens'||k==='dial')e.preventDefault();},{passive:false});
+cv.addEventListener('pointerdown',e=>{const p=at(e),k=prise(p,e.pointerType!=='mouse');if(!k)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}if(k!=='vue'){stop();spin=false;fixAnim=null;}g={k,p,b:be,a:ang(p)};cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{const p=at(e);if(!g){const k=prise(p,false);cv.style.cursor=k?'grab':'default';return;}if(g.k==='vue'){G.main_=true;sway=false;yaw=clamp(yaw+(p.x-g.p.x)*.008,-1.35,1.35);pitch=clamp(pitch+(p.y-g.p.y)*.006,-.5,1);g.p=p;}else{be=((g.b+(g.k==='lens'?ang(p)-g.a:(p.x-g.p.x)*.5))%180+180)%180;sync();}});
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>{g=null;cv.style.cursor='default';}));
+let sw=0;function tick(dt){clk+=dt;if(demo.on){demo.t%=TF;drive(demo.t);}else if(run_on){t+=dt;if(!G.main_){sw+=dt;yaw+=(-.5+.2*Math.sin(sw*.35)-yaw)*Math.min(1,dt*2);}if(spin&&lensOn)be=(be+dt*18)%180;
+    if(fixAnim){const u=Math.min(1,(t-fixAnim.t0)/fixAnim.d),s=u*u*(3-2*u);be=((fixAnim.b0+(fixAnim.b1-fixAnim.b0)*s)%180+180)%180;Cy=fixAnim.c0+(fixAnim.c1-fixAnim.c0)*s;if(u>=1){fixAnim=null;Cy=Math.round(Cy*4)/4;be=Math.round(be)%180;}}}
+  scr=XA+.3+(XB-.3-XA-.3)*.5*(1-Math.cos(t*TAU/6.25));}
+window.__ast={set:o=>{stop();if(o.A!=null)A=o.A;if(o.al!=null)al=o.al;if(o.lens!=null)lensOn=o.lens;if(o.C!=null)Cy=o.C;if(o.be!=null)be=o.be;if(o.yaw!=null){yaw=o.yaw;G.main_=true;}if(o.pitch!=null)pitch=o.pitch;if(o.run!=null)run_on=o.run;if(o.vue)vue=o.vue;spin=false;fixAnim=null;sync();},get:()=>{O=optics();return{l1:O.l1,l2:O.l2,th:O.th,f1:O.f1,f2:O.f2,s1:O.s1,s2:O.s2,sharp:sharpness(),be,C:Cy,lensOn};}};
+drive(0);sync();run(tick,draw);
 })();
 </script>
 </section></main>

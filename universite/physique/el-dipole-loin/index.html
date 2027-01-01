@@ -151,258 +151,248 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH8">Électrostatique</a>›<b>Pourquoi 1/r³ : le dipôle vu de loin</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Électrostatique</span><span class="sfa-chip free">Gratuit</span></div><h1>Pourquoi 1/r³ : le dipôle vu de loin</h1><p>Deux petites billes +q et −q, écartées de d, forment un dipôle. Promène la sonde autour : la caméra recule avec elle, le dipôle devient un point, et le graphique log-log compare le champ exact à l’approximation dipolaire kp·√(1+3cos²θ)/r³. L’écart tombe sous 1 % dès que r vaut 5 à 7 fois d.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Électrostatique</span><span class="sfa-chip free">Gratuit</span></div><h1>Pourquoi 1/r³ : le dipôle vu de loin</h1><p>Deux charges opposées ne s'annulent pas tout à fait. Éloigne la sonde P : le dipôle devient un point et son champ baisse en 1/r³, plus vite que celui d'une charge seule.</p></div>
 <section class="sfa-sim">
-
-<canvas id="cv" style="width:100%;height:76vh;min-height:640px;cursor:grab;touch-action:none" aria-label="Un dipôle électrique, deux petites billes +q et −q écartées de d sur un support isolant, avec ses lignes de champ dans un plan vertical ; une sonde se promène autour et la caméra recule avec elle, si bien que le dipôle finit par ressembler à un point ; en bas, un graphique log-log compare E exact, l'approximation dipolaire (pente −3) et le champ d'une charge seule (pente −2)"></canvas>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:640px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Un dipôle, deux charges +q et −q, avec ses lignes de champ. Une sonde s'éloigne et la vue recule avec elle : le dipôle devient un point. En bas, le champ du dipôle en 1 sur r cube comparé à celui d'une charge seule en 1 sur r carré. Glisse la sonde P, ou le point sur la courbe."></canvas>
 
 <div class="fml" id="fml"></div>
 
 <div class="row">
-  <span class="pill" style="min-width:150px;color:#a32d2d">d &nbsp;écartement</span>
-  <input type="range" id="sD" min="1" max="8" step="0.5" value="4" style="accent-color:#E24B4A;">
-  <span class="val" id="vD" style="color:#a32d2d"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#a32d2d">q &nbsp;charge de chaque bille</span>
-  <input type="range" id="sQ" min="1" max="10" step="1" value="2" style="accent-color:#E24B4A;">
-  <span class="val" id="vQ" style="color:#a32d2d"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#0F6E56">r &nbsp;distance de la sonde</span>
-  <input type="range" id="sR" min="0" max="1000" step="1" value="354" style="accent-color:#0F6E56;">
-  <span class="val" id="vR" style="color:#0F6E56"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#0F6E56">θ &nbsp;angle avec l’axe</span>
-  <input type="range" id="sT" min="0" max="180" step="5" value="60" style="accent-color:#0F6E56;">
-  <span class="val" id="vT" style="color:#0F6E56"></span>
-</div>
-<div class="row">
-  <span class="pill">Mouvement</span>
-  <button class="btn on" id="bW">La sonde se promène</button>
-  <button class="btn on" id="bZ">La caméra suit la sonde</button>
-</div>
-<div class="row">
-  <span class="pill">Vue</span>
-  <button class="btn" id="v3">En biais</button>
-  <button class="btn" id="vF">De face</button>
-  <button class="btn" id="bA">Sonde sur l’axe</button>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="b2">Doubler la distance</button>
+  <button class="btn" id="bd">Diviser la distance par 2</button>
+  <button class="btn" id="bA">Sonde sur l'axe</button>
   <button class="btn" id="bM">Sonde dans le plan médian</button>
 </div>
-<div class="row"><span class="hint">Astuce : attrape la sonde (la bille verte) et promène-la dans le plan des lignes ; glisse ailleurs pour tourner autour du montage, molette pour zoomer. Quand la sonde s’éloigne, la caméra recule : le dipôle devient un point, mais son champ décroît plus vite que celui d’une charge seule.</span></div>
+<div class="row sl"><span class="pill">d &nbsp;écartement</span><input type="range" id="sD" min="1" max="8" step="0.5" value="4"><span class="val" id="vD"></span></div>
+<div class="row sl"><span class="pill" style="color:#a32d2d">q &nbsp;charge de chaque bille</span><input type="range" id="sQ" min="1" max="10" step="1" value="2" style="accent-color:#c8372d"><span class="val" id="vQ" style="color:#a32d2d"></span></div>
+<div class="row sl"><span class="pill" style="color:#0f7a5c">r &nbsp;distance de la sonde</span><input type="range" id="sR" min="0" max="1000" step="1" value="338" style="accent-color:#0f7a5c"><span class="val" id="vR" style="color:#0f7a5c"></span></div>
+<div class="row sl"><span class="pill" style="color:#0f7a5c">θ &nbsp;angle avec l'axe</span><input type="range" id="sT" min="0" max="180" step="5" value="60" style="accent-color:#0f7a5c"><span class="val" id="vT" style="color:#0f7a5c"></span></div>
+<div class="row"><span class="hint">Glisse la sonde P dans le champ : la vue recule ou avance avec elle. Tu peux aussi glisser le point sur la courbe.</span></div>
 
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
-const INK='#2c3440',RED='#E24B4A',RED_D='#a32d2d',BLU='#2f6fd6',NAVY='#1e3f8f',PUR='#534AB7',GRN='#0F6E56',GRN2='#1f9a6e',OR='#E07B00',GREY='#7c8794';
-const K=8.9875e9;
-const fr=(v,d)=>(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('.',',').replace(/^-/,'−');
-const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
-const sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
-function sig(v,n){if(v===0)return'0';const e=Math.floor(Math.log10(Math.abs(v))),dd=Math.max(0,n-1-e);return fr(v,dd);}
-function sci(v,n){if(!isFinite(v))return'∞';if(v===0)return'0';const a=Math.abs(v);if(a>=0.1&&a<1e4){let s=sig(v,n||3);if(a>=1000)s=s.replace(/^(\d)(\d{3})/,'$1 $2');return s;}
-  let e=Math.floor(Math.log10(a)),m=v/Math.pow(10,e);let ms=fr(m,(n||3)-1);if(ms==='10,0'||ms==='10,00'){e++;m=v/Math.pow(10,e);ms=fr(m,(n||3)-1);}return ms+'·10'+sup(e);}
-let W=0,H=0,dpr=1;
-function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||800,h=Math.round(b.height)||640;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-const small=()=>W<620;
-function font(w,s){return w+' '+(small()?Math.round(s*0.9):s)+'px Mulish,system-ui,sans-serif';}
-function tag(t,x,y,col,f,al,y0,y1){ctx.font=f||font(700,12);ctx.textAlign=al||'center';ctx.textBaseline='middle';const w=ctx.measureText(t).width,A=al||'center';
-  const lo=A==='left'?4:A==='right'?w+4:w/2+4,hi=A==='left'?W-w-4:A==='right'?W-4:W-w/2-4;x=Math.max(lo,Math.min(hi,x));y=Math.max((y0||0)+9,Math.min((y1||H)-9,y));
-  ctx.lineWidth=3.5;ctx.strokeStyle='rgba(255,255,255,.93)';ctx.lineJoin='round';ctx.strokeText(t,x,y);ctx.fillStyle=col||INK;ctx.fillText(t,x,y);return[x,y,w];}
-function shade(hex,k){const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255,f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return`rgb(${f(r)},${f(g)},${f(b)})`;}
-function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
-function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function ball(X,Y,r,col){const g=ctx.createRadialGradient(X-r*0.35,Y-r*0.4,r*0.08,X,Y,r);g.addColorStop(0,'#fff');g.addColorStop(0.3,col);g.addColorStop(1,shade(col,0.4));ctx.fillStyle=g;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();}
-function arrow(x0,y0,x1,y1,col,lw,dash){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const h=Math.min(12,4+lw*2.4);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*h*0.7,y1-Math.sin(a)*h*0.7);ctx.stroke();ctx.setLineDash([]);
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-0.42)*h,y1-Math.sin(a-0.42)*h);ctx.lineTo(x1-Math.cos(a+0.42)*h,y1-Math.sin(a+0.42)*h);ctx.closePath();ctx.fill();}
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const TF=23.4,KE=8.9875e9,GRN='#0f7a5c',ROU='#c8372d',VIO='#5b3fc0',RMIN=.8,RMAX=40,Y0=80,Y1=410;
+design=w=>640;
+let d=.04,q=2e-9,th=60*DEG,rD=3,clk=0,vue=null,ref=null,tient=false,G={};
+/* ---------- physique : champ exact des deux charges, formule du dipôle, charge seule ---------- */
+function champ(rd_,a){const r=rd_*d,x=r*Math.cos(a),z=r*Math.sin(a),h=d/2,r1=Math.hypot(x-h,z),r2=Math.hypot(x+h,z),k1=KE*q/r1**3,k2=KE*q/r2**3,ep=[k1*(x-h),k1*z],em=[-k2*(x+h),-k2*z],e=[ep[0]+em[0],ep[1]+em[1]],c=KE*q*d/r**3,ux=x/r,uz=z/r,g=[c*(3*ux*ux-1),c*3*ux*uz],E=Math.hypot(...e);return{ep,em,e,E,g,dip:Math.hypot(...g),err:Math.hypot(e[0]-g[0],e[1]-g[1])/E,one:KE*q/(r*r)};}
+function seuil(a){let prev=null;for(let i=0;i<=500;i++){const r=120*Math.pow(.6/120,i/500);if(champ(r,a).err>=.01){if(prev===null)return r;let lo=r,hi=prev;for(let k=0;k<40;k++){const m=Math.sqrt(lo*hi);if(champ(m,a).err>=.01)lo=m;else hi=m;}return Math.sqrt(lo*hi);}prev=r;}return .6;}
+/* lignes de champ, tracées une fois en unités de d, de +q vers −q */
+const Fu=(x,z)=>{const a=x-.5,b=x+.5,r1=Math.hypot(a,z),r2=Math.hypot(b,z);return[a/r1**3-b/r2**3,z/r1**3-z/r2**3,Math.min(r1,r2)];};
+function trace(x,z,s){const P=[];for(let i=0;i<2400;i++){P.push([x,z]);const f=Fu(x,z),m=Math.hypot(f[0],f[1]);if(f[2]<.1||Math.hypot(x,z)>140||!(m>0))break;const h=s*.03*Math.max(.03,f[2]),g=Fu(x+.5*h*f[0]/m,z+.5*h*f[1]/m),n=Math.hypot(g[0],g[1]);x+=h*g[0]/n;z+=h*g[1]/n;}return P;}
+const LIG=[];[.14,.3,.55,.95,1.6,2.8,4.8,8.2,14,24,42,72].forEach(s=>{const a=trace(0,s,-1).reverse(),b=trace(0,s,1),P=a.concat(b.slice(1)).filter((p,i)=>i%2===0||i===a.length-1);[1,-1].forEach(k=>LIG.push({P:P.map(p=>[p[0],k*p[1]]),s:k*s}));});LIG.push({P:[[.6,0],[150,0]]},{P:[[-150,0],[-.6,0]]});
 
-// ---------- état ----------
-let d=0.04,q=2e-9,th=60*Math.PI/180,rD=3,walk=true,follow=true,tw=0,t=0;
-let yaw=0.42,pitch=0.2,zoomU=1,viewT=null,drag=null,dragP=false;
-const FL=1.0;                                   // le sol est 1,0 m sous le dipôle
-const RMIN=0.8,RMAX=40;
-const s2r=v=>RMIN*Math.pow(RMAX/RMIN,v/1000),r2s=r=>Math.round(1000*Math.log(r/RMIN)/Math.log(RMAX/RMIN));
-// ---------- physique ----------
-function Eex(x,z){const a=d/2,x1=x-a,x2=x+a,r1=Math.hypot(x1,z),r2=Math.hypot(x2,z),k1=K*q/(r1*r1*r1),k2=K*q/(r2*r2*r2);return[k1*x1-k2*x2,k1*z-k2*z];}
-function Edip(x,z){const r=Math.hypot(x,z),ux=x/r,uz=z/r,p=q*d,c=K*p/(r*r*r);return[c*(3*ux*ux-1),c*(3*ux*uz)];}
-function at(rd,tt){const r=rd*d,x=r*Math.cos(tt),z=r*Math.sin(tt),e=Eex(x,z),g=Edip(x,z),me=Math.hypot(e[0],e[1]),mg=Math.hypot(g[0],g[1]);return{x,z,e,g,me,mg,err:Math.hypot(e[0]-g[0],e[1]-g[1])/me,one:K*q/(r*r)};}
-function r1pc(tt){let prev=null;const N=500;for(let i=0;i<=N;i++){const rd=120*Math.pow(0.6/120,i/N);if(at(rd,tt).err>=0.01){if(prev===null)return rd;let lo=rd,hi=prev;for(let k=0;k<40;k++){const m=Math.sqrt(lo*hi);if(at(m,tt).err>=0.01)lo=m;else hi=m;}return Math.sqrt(lo*hi);}prev=rd;}return 0.6;}
-// lignes de champ, calculées une fois en unités de d (leur forme ne dépend pas de d)
-function Fu(x,z){const x1=x-0.5,x2=x+0.5,r1=Math.hypot(x1,z),r2=Math.hypot(x2,z);return[x1/(r1*r1*r1)-x2/(r2*r2*r2),z/(r1*r1*r1)-z/(r2*r2*r2),Math.min(r1,r2)];}
-function trace(x,z,dir){const P=[];for(let i=0;i<2600;i++){P.push([x,z]);const f=Fu(x,z),m=Math.hypot(f[0],f[1]);if(f[2]<0.07||Math.hypot(x,z)>150||!(m>0))break;
-  const h=dir*0.028*Math.max(0.03,f[2]),xm=x+0.5*h*f[0]/m,zm=z+0.5*h*f[1]/m,g=Fu(xm,zm),mg=Math.hypot(g[0],g[1]);x+=h*g[0]/mg;z+=h*g[1]/mg;}return P;}
-const LINES=[];
-[0.12,0.25,0.45,0.75,1.2,2,3.3,5.5,9,15,25,42,70].forEach(s=>[1,-1].forEach(sg=>{const b=trace(0,sg*s,-1).reverse(),f=trace(0,sg*s,1);LINES.push(b.concat(f.slice(1)));}));
-LINES.push([[0.57,0],[150,0]]);LINES.push([[-150,0],[-0.57,0]]);
+/* ---------- nombres ---------- */
+const n3=v=>{const a=Math.abs(v);return a>=999500?fr(v/1e6,a>=9.995e6?1:2)+' MV/m':a>=1e5?fr(v/1000,0)+' kV/m':a>=1000?String(Number(v.toPrecision(3))).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' V/m':a>=99.95?fr(v,0)+' V/m':a>=9.995?fr(v,1)+' V/m':a>=.0995?fr(v,2)+' V/m':fr(v,3)+' V/m'},lon=m=>m>=.9995?fr(m,2)+' m':fz(rd(m*100,m<.0995?1:0),m<.0995?1:0)+' cm',ratio=v=>Math.abs(v-Math.round(v))<.05?fr(v,0):fr(v,1),nd=r=>fz(rd(r,r<9.95?1:0),r<9.95?1:0)+' d';
 
-// ---------- caméra ----------
-let C={},GH=0,GY=0,Rv=null,TX=0,TZ=0;
-function cam(){GH=small()?318:212;GY=H-GH;const S=Math.min(W*(small()?0.47:0.40),GY*0.52)*zoomU,Dc=4.2;
-  const yw=yaw+(drag||viewT?0:0.10*Math.sin(t*0.25));C={Dc,f:S*Dc,cx:W*0.5,cy:GY*(small()?0.6:0.54),cyw:Math.cos(yw),syw:Math.sin(yw),cp:Math.cos(pitch),sp:Math.sin(pitch)};}
-function pr(x,y,z){const X=(x-TX)/Rv,Y=y/Rv,Z=(z-TZ)/Rv,xr=X*C.cyw-Y*C.syw,yr=X*C.syw+Y*C.cyw,dep=C.Dc+yr*C.cp-Z*C.sp,k=C.f/Math.max(0.15,dep);return[C.cx+xr*k,C.cy-(Z*C.cp+yr*C.sp)*k,dep,k/Rv];}
-function unproj(Xs,Ys){const a=(Xs-C.cx)/C.f,b=(C.cy-Ys)/C.f,D=C.Dc,cp=C.cp,sp=C.sp,cy=C.cyw,sy=C.syw;   // plan y = 0 : inconnues xr, yr, Z
-  const M=[[1,-a*cp,a*sp],[0,sp-b*cp,cp+b*sp],[-sy,cy,0]],B=[a*D,b*D,0];
-  const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
-  const d0=det(M);if(Math.abs(d0)<1e-4)return null;const sol=[0,1,2].map(j=>det(M.map((row,i)=>row.map((v,c)=>c===j?B[i]:v)))/d0);
-  const X=sol[0]*cy+sol[1]*sy;return[X*Rv+TX,sol[2]*Rv+TZ];}
+/* ---------- démo ---------- */
+const TI=[[0,'+q et −q : le champ s\'annule-t-il ?'],[3.3,[['Presque : '],['les deux se compensent',VIO]],'il reste E = 538 V/m'],[7.4,'On recule : le dipôle devient un point'],[10.8,'On double la distance'],[13.4,[['Distance × 2 : '],['E ÷ 8',VIO]],['de 14,8 à 1,86 V/m ; une charge seule : ÷ 4','une charge seule : seulement ÷ 4']],[18.4,[['Pas nul, mais en '],['1/r³',VIO]],'une charge seule : en 1/r²']];
+function drive(t){const e=(a,b)=>ease(seg(t,a,b));d=.04;q=2e-9;th=60*DEG;rD=3*Math.pow(10/3,e(7.6,10.4))*Math.pow(2,e(11,13))*Math.pow(3/20,e(22.1,23.4));ref=t>10.9&&t<22.1?{r:10,...champ(10,th)}:null;vue=cible();}
+const nuit=c=>!C.dk?c:c===GRN?C.green:c===ROU?C.red:c===VIO?C.violet:c;
+function titre(big,small,al){const P=typeof big==='string'?[[big]]:big;let s=W<440?25:28;const tot=()=>P.reduce((a,p)=>a+tw(p[0],s,800),0);while(s>15&&tot()>W-30)s-=.5;ctx.save();ctx.globalAlpha=al==null?1:al;let x=(W-tot())/2;P.forEach(p=>{x+=T(p[0],x,32,{s,w:800,a:'left',c:p[1]?nuit(p[1]):C.ink});});if(small){const L=[].concat(small),k=L.find(z=>tw(z,15.5,700)<=W-28)||L[L.length-1];T(k,W/2,60,{s:fit(k,15.5,700,W-28,12),w:700,c:C.mut});}ctx.restore();}
+function tete(S){if(demo.on){let a=TI[0];TI.forEach(z=>{if(demo.t>=z[0])a=z;});titre(a[1],a[2],a[0]?seg(demo.t,a[0],a[0]+.3):1);return;}
+  if(ref&&Math.abs(rD/ref.r-1)>.01){const k=rD/ref.r,x=v=>v>=1?'÷ '+ratio(v):'× '+ratio(1/v);return titre([['Distance '+(k>1?'× '+ratio(k):'÷ '+ratio(1/k))+' : '],['E '+x(ref.E/S.E),VIO]],['de '+n3(ref.E)+' à '+n3(S.E)+' ; une charge seule : '+x(ref.one/S.one),'une charge seule : '+x(ref.one/S.one)]);}
+  const e=S.err*100,t=fr(e,e<.995?2:1)+' %';titre([['À '+lon(rD*d)+' : '],['E = '+n3(S.E),VIO]],S.err<.01?['formule du dipôle en 1/r³ : écart de '+t,'formule en 1/r³ : écart '+t]:['trop près : la formule en 1/r³ a '+t+' d\'écart','trop près pour 1/r³ : écart '+t]);}
 
-// ---------- décor ----------
-function room(){const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#eef2f7');g.addColorStop(1,'#d5dde6');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
-  // mur du fond (y = 2,2 m) : tableau noir et plinthe
-  const WY=2.2,bd=[pr(-1.3,WY,0.05),pr(1.3,WY,0.05),pr(1.3,WY,1.35),pr(-1.3,WY,1.35)];if(bd.every(p=>p[2]>0.3)){const fr_=[pr(-1.36,WY,-0.01),pr(1.36,WY,-0.01),pr(1.36,WY,1.41),pr(-1.36,WY,1.41)];poly(fr_,'#8a6a45');
-    const gb=ctx.createLinearGradient(bd[3][0],bd[3][1],bd[1][0],bd[1][1]);gb.addColorStop(0,'#2f4a3c');gb.addColorStop(1,'#233a2f');poly(bd,gb);
-    const kb=pr(0,WY,0.7)[3];if(kb*0.1>9){ctx.save();poly(bd);ctx.clip();ctx.fillStyle='rgba(240,240,230,.75)';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='italic 600 '+Math.round(kb*0.1)+'px "STIX Two Text",serif';
-      let p=pr(-1.1,WY,1.05);ctx.fillText('E = kq / r²   (une charge)',p[0],p[1]);p=pr(-1.1,WY,0.7);ctx.fillText('E ≈ kp / r³   (dipôle, r ≫ d)',p[0],p[1]);p=pr(-1.1,WY,0.35);ctx.fillText('p = q·d',p[0],p[1]);ctx.restore();}}
-  // sol du labo (visible seulement quand la caméra a assez reculé)
-  const al=Math.max(0,Math.min(1,(Rv*2.6-FL)/(FL*0.8)));if(al<=0.01)return;
-  const E=Math.max(3,Rv*7),cxw=TX,q4=[pr(cxw-E,-E,-FL),pr(cxw+E,-E,-FL),pr(cxw+E,WY,-FL),pr(cxw-E,WY,-FL)];
-  ctx.globalAlpha=al;const gg=ctx.createLinearGradient(0,Math.min(...q4.map(p=>p[1])),0,GY);gg.addColorStop(0,'#c9c1b3');gg.addColorStop(1,'#a99d88');poly(q4,gg);
-  const sp=Math.pow(10,Math.round(Math.log10(Rv*0.6)));ctx.save();poly(q4);ctx.clip();ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1;
-  const n=Math.min(60,Math.ceil(E/sp));for(let i=-n;i<=n;i++){const x=Math.round(cxw/sp)*sp+i*sp,a=pr(x,-E,-FL),b=pr(x,WY,-FL);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
-    const y=i*sp;if(y>-E&&y<WY){const c=pr(cxw-E,y,-FL),e=pr(cxw+E,y,-FL);ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(e[0],e[1]);ctx.stroke();}}
-  ctx.restore();ctx.globalAlpha=1;}
-function stand(){const top=pr(0,0,-0.6*d),bot=pr(0,0,-FL);const sh=pr(0,0,-FL);ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(sh[0],sh[1],Math.max(2,0.12*sh[3]),Math.max(1,0.04*sh[3]),0,0,7);ctx.fill();
-  const bs=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;bs.push(pr(0.09*Math.cos(a),0.09*Math.sin(a),-FL+0.02));}poly(bs,'#56626f','#3c4550',1);
-  ctx.strokeStyle='#e9e3d0';ctx.lineWidth=Math.max(1.5,Math.min(9,0.014*top[3]));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bot[0],bot[1]);ctx.lineTo(top[0],top[1]);ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=Math.max(0.6,Math.min(3,0.004*top[3]));ctx.beginPath();ctx.moveTo(bot[0]-1,bot[1]);ctx.lineTo(top[0]-1,top[1]);ctx.stroke();
-  // petite tige isolante horizontale qui porte les deux billes
-  const a=pr(-d/2,0,0),b=pr(d/2,0,0),m=pr(0,0,-0.6*d);ctx.strokeStyle='#d9d1bb';ctx.lineWidth=Math.max(1.2,Math.min(6,0.08*d*a[3]));ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.moveTo(m[0],m[1]);ctx.lineTo((a[0]+b[0])/2,(a[1]+b[1])/2);ctx.stroke();}
-function plane(){const hw=2.4*Rv,x0=TX-hw,x1=TX+hw,z0=Math.max(-FL,TZ-1.8*Rv),z1=TZ+1.8*Rv,P=[pr(x0,0,z0),pr(x1,0,z0),pr(x1,0,z1),pr(x0,0,z1)];
-  poly(P,'rgba(255,255,255,.34)','rgba(30,63,143,.18)',1);
-  // cercles r = d, 10 d, 100 d dans le plan
-  [[1,'r = d'],[10,'r = 10 d'],[100,'r = 100 d']].forEach(([m,lab])=>{const R=m*d;if(R<0.08*Rv||R>3.5*Rv)return;const kk=pr(0,0,0)[3];ctx.strokeStyle='rgba(15,110,86,.45)';ctx.lineWidth=1.3;ctx.setLineDash([5,5]);ctx.beginPath();
-    for(let i=0;i<=90;i++){const a=i/90*2*Math.PI,z=R*Math.sin(a);const p=pr(R*Math.cos(a),0,Math.max(-FL,z));i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}ctx.stroke();ctx.setLineDash([]);
-    const p=pr(R*Math.cos(2.2),0,R*Math.sin(2.2));if(R*kk>44)tag(lab,p[0],p[1]-8,GRN,font(800,11.5),'center',0,GY);});}
-function fieldLines(){ctx.save();ctx.beginPath();ctx.rect(0,0,W,GY);ctx.clip();ctx.lineWidth=1.4;ctx.setLineDash([9,7]);ctx.lineDashOffset=-t*26;
-  LINES.forEach(L=>{ctx.strokeStyle='rgba(30,63,143,.55)';ctx.beginPath();let on=false,last=null;
-    for(let i=0;i<L.length;i++){const x=L[i][0]*d,z=L[i][1]*d;if(z<-FL){on=false;continue;}const p=pr(x,0,z);
-      if(p[0]<-400||p[0]>W+400||p[1]<-400||p[1]>GY+400){on=false;last=p;continue;}if(last&&Math.hypot(p[0]-last[0],p[1]-last[1])<1.2&&on)continue;
-      on?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);on=true;last=p;}ctx.stroke();});
-  ctx.setLineDash([]);ctx.restore();}
-function dipole(){const A=pr(d/2,0,0),B=pr(-d/2,0,0),rb=Math.max(4,0.17*d*A[3]),sep=Math.hypot(A[0]-B[0],A[1]-B[1]);
-  const L=[[A,'#d84141','+','+q'],[B,'#3a6fd0','−','−q']].sort((u,v)=>v[0][2]-u[0][2]);
-  L.forEach(([p,c,s])=>{ball(p[0],p[1],rb,c);if(rb>8){ctx.fillStyle='#fff';ctx.font='900 '+Math.round(rb*1.1)+'px Mulish,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,p[0],p[1]+1);}});
-  if(sep>46){tag('+q',A[0]+rb+16,A[1]+rb+4,RED_D,font(800,12.5),'center',0,GY);tag('−q',B[0]-rb-14,B[1]-rb-4,NAVY,font(800,12.5),'center',0,GY);
-    // le moment dipolaire p de −q vers +q
-    arrow(B[0],B[1]+rb+12,A[0],A[1]+rb+12,PUR,2.2);tag('p = qd',(A[0]+B[0])/2,(A[1]+B[1])/2+rb+26,PUR,font(800,12),'center',0,GY);}
-  else tag('dipôle vu de loin : un point',A[0],A[1]+rb+14,PUR,font(800,12),'center',0,GY);}
-let S={},LBL=null;
-function probe(){const p=pr(S.x,0,S.z),o=pr(0,0,0);
-  // rayon r et angle θ
-  ctx.strokeStyle='rgba(15,110,86,.7)';ctx.lineWidth=1.4;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();
-  const ax=pr(Math.max(S.r*0.5,d*1.2),0,0);ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(ax[0],ax[1]);ctx.stroke();ctx.setLineDash([]);
-  const ra=Math.min(S.r*0.32,Rv*0.45);ctx.strokeStyle=GRN;ctx.lineWidth=1.6;ctx.beginPath();for(let i=0;i<=30;i++){const a=th*i/30,q_=pr(ra*Math.cos(a),0,ra*Math.sin(a));i?ctx.lineTo(q_[0],q_[1]):ctx.moveTo(q_[0],q_[1]);}ctx.stroke();
-  const qa=pr(ra*1.25*Math.cos(th/2),0,ra*1.25*Math.sin(th/2));if(ra*qa[3]>22&&th>0.35)tag('θ',qa[0],qa[1],GRN,font(800,13),'center',0,GY);
-  const mid=pr(S.x*0.55,0,S.z*0.55);LBL=null;if(Math.hypot(p[0]-o[0],p[1]-o[1])>110){const r_=tag('r = '+fr(rD,rD<10?2:1)+' d',mid[0]+(Math.sin(th)>0.3?-10:0),mid[1]-12,GRN,font(800,12),'center',0,GY);LBL=[r_[0],r_[1]];}
-  // flèches : exact (plein) et dipolaire (pointillé)
-  const ue=[S.e[0]/S.me,S.e[1]/S.me],ug=[S.g[0]/S.mg,S.g[1]/S.mg],L0=small()?52:66,eps=Rv*0.05;
-  const dirScr=u=>{const b=pr(S.x+u[0]*eps,0,S.z+u[1]*eps),l=Math.hypot(b[0]-p[0],b[1]-p[1])||1;return[(b[0]-p[0])/l,(b[1]-p[1])/l];};
-  const se=dirScr(ue),sgd=dirScr(ug),Lg=L0*Math.max(0.3,Math.min(2,S.mg/S.me));
-  arrow(p[0],p[1],p[0]+sgd[0]*Lg,p[1]+sgd[1]*Lg,'rgba(83,74,183,.95)',2.6,[6,4]);arrow(p[0],p[1],p[0]+se[0]*L0,p[1]+se[1]*L0,NAVY,3);
-  const gl=ctx.createRadialGradient(p[0],p[1],2,p[0],p[1],20);gl.addColorStop(0,'rgba(31,154,110,.45)');gl.addColorStop(1,'rgba(31,154,110,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(p[0],p[1],20,0,7);ctx.fill();
-  ball(p[0],p[1],9,GRN2);if(dragP){ctx.strokeStyle='rgba(255,176,0,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p[0],p[1],14,0,7);ctx.stroke();}
-  // étiquettes de la sonde : on choisit le coin le plus dégagé (loin des flèches, du dipôle et du rayon r)
-  const t1='E = '+sci(S.me,3)+' V/m',t2='écart '+fr(S.err*100,S.err<0.1?2:1)+' %';ctx.font=font(800,12.5);const bw=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width)+6,bh=36;
-  const pts=[];for(let i=0;i<=12;i++){pts.push([p[0]+se[0]*L0*i/12,p[1]+se[1]*L0*i/12]);pts.push([p[0]+sgd[0]*Lg*i/12,p[1]+sgd[1]*Lg*i/12]);pts.push([p[0]+(o[0]-p[0])*i/12,p[1]+(o[1]-p[1])*i/12]);}
-  const A_=pr(d/2,0,0),B_=pr(-d/2,0,0);pts.push([A_[0],A_[1]],[B_[0],B_[1]]);if(LBL)pts.push(LBL);
-  let best=null,bs=1e9;[[14,6],[-14-bw,6],[14,-6-bh],[-14-bw,-6-bh],[-bw/2,16],[-bw/2,-16-bh]].forEach(([ox,oy],k)=>{let x0=p[0]+ox,y0=p[1]+oy;x0=Math.max(4,Math.min(W-4-bw,x0));y0=Math.max(4,Math.min(GY-4-bh,y0));
-    let sc=k*0.1;pts.forEach(q_=>{if(q_[0]>x0-6&&q_[0]<x0+bw+6&&q_[1]>y0-6&&q_[1]<y0+bh+6)sc+=1;});if(Math.hypot(x0+bw/2-p[0],y0+bh/2-p[1])>90)sc+=5;if(sc<bs){bs=sc;best=[x0,y0];}});
-  tag(t1,best[0]+3,best[1]+9,NAVY,font(800,12.5),'left',0,GY);tag(t2,best[0]+3,best[1]+27,S.err<0.01?GRN:OR,font(800,12),'left',0,GY);
-  return p;}
-function scaleBar(){const k=pr(TX,0,TZ)[3],tgt=small()?90:120,raw=tgt/k,e=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/e,n=m>=5?5:m>=2?2:1,L=n*e,px=L*k;
-  const lab=L>=1?fr(L,0)+' m':L>=0.01?fr(L*100,0)+' cm':fr(L*1000,0)+' mm',x1=W-14,x0=x1-px,y=GY-16;
-  ctx.fillStyle='rgba(255,255,255,.85)';rr(x0-8,y-24,px+16,32,6);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y-5);ctx.lineTo(x0,y);ctx.lineTo(x1,y);ctx.lineTo(x1,y-5);ctx.stroke();
-  ctx.font=font(800,11.5);ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lab,(x0+x1)/2,y-13);}
+/* ---------- scène ---------- */
+const cible=()=>{const R=Math.max(2.4,.9*rD);return{R,x:.5*rD*Math.cos(th),z:.5*rD*Math.sin(th)};};
+function ecran(){const cy=(Y0+Y1)/2,S=Math.min(W*.47,166),s=S/vue.R;return{s,X:x=>W/2+(x-vue.x)*s,Y:z=>cy+6-(z-vue.z)*s,ix:p=>(p-W/2)/s+vue.x,iz:p=>(cy+6-p)/s+vue.z};}
+function charge(x,y,r,c,s){ball(x,y,r,c);if(r>7.5){ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1.8,r*.17);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-r*.42,y);ctx.lineTo(x+r*.42,y);if(s>0){ctx.moveTo(x,y-r*.42);ctx.lineTo(x,y+r*.42);}ctx.stroke();}}
+function scene(S){const mob=W<440,x0=10,w=W-20,h=Y1-Y0;card(x0,Y0,w,h);const V=ecran(),s=V.s,dk=C.dk;G.V=V;ctx.save();rr(x0+1,Y0+1,w-2,h-2,11);ctx.clip();
+  /* lignes de champ et grains qui vont de +q vers −q */
+  const lc=dk?'rgba(120,165,235,.42)':'rgba(60,110,190,.34)',pc=dk?'rgba(175,210,255,.95)':'rgba(40,95,185,.85)';
+  LIG.forEach(L=>{const P=[];let on=false,lx=0,ly=0;const tr=()=>{ctx.beginPath();P.forEach(p=>ctx[p[2]?'moveTo':'lineTo'](p[0],p[1]));};for(let i=0;i<L.P.length;i++){const X=V.X(L.P[i][0]),Y=V.Y(L.P[i][1]);if(X<-260||X>W+260||Y<Y0-260||Y>Y1+260){on=false;continue;}if(on&&i<L.P.length-1&&Math.hypot(X-lx,Y-ly)<2.5)continue;P.push([X,Y,!on]);on=true;lx=X;ly=Y;}if(P.length<2)return;
+    if(L.s&&Math.abs(L.s)*s<9)return;tr();ctx.strokeStyle=lc;ctx.lineWidth=1.4;ctx.stroke();tr();ctx.save();ctx.strokeStyle=pc;ctx.lineWidth=3;ctx.lineCap='round';ctx.setLineDash([.1,30]);ctx.lineDashOffset=-clk*30;ctx.stroke();ctx.restore();
+    if(L.s){const y=V.Y(L.s),x=V.X(0);if(y>Y0+8&&y<Y1-8&&Math.abs(L.s)*s>24)arrow(x+5,y,x-6,y,dk?'#8fb6f0':'#3b6fbe',1.6,9);}});
+  /* dipôle */
+  const o=[V.X(0),V.Y(0)],A=[V.X(.5),o[1]],B=[V.X(-.5),o[1]],rb=clamp(.19*s,5,16),sep=s,P=[V.X(rD*Math.cos(th)),V.Y(rD*Math.sin(th))];G.P=P;
+  LAB.reset([x0+8,Y0+4,x0+w-8,Y1-6]);
+  line([o,P],C.green,1.6,[5,4]);LAB.seg(o[0],o[1],P[0],P[1]);const ra=Math.min(46,rD*s*.34);if(th>.12){line([o,[o[0]+Math.max(ra+14,sep*.5+rb+6),o[1]]],C.green,1.2,[3,4]);ctx.strokeStyle=C.green;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(o[0],o[1],ra,0,-th,true);ctx.stroke();}
+  if(sep>24){line([B,A],dk?'#a9b8cf':'#7d8ba0',2.4);}[[B,'#2f6fd6',-1],[A,'#d8402f',1]].forEach(z=>{charge(z[0][0],z[0][1],rb,z[1],z[2]);LAB.block(z[0][0]-rb-2,z[0][1]-rb-2,z[0][0]+rb+2,z[0][1]+rb+2);});
+  if(sep>44){const y=o[1]+rb+15;arrow(B[0],y,A[0],y,C.violet,2.4);T('p = q·d',o[0],y+15,{s:14,w:800,c:C.violet,halo:true});LAB.block(B[0]-4,y-6,A[0]+4,y+24);T('−q',B[0]-rb-14,o[1]+2,{s:15,w:800,c:C.blue,halo:true});T('+q',A[0]+rb+15,o[1]+13,{s:15,w:800,c:C.red,halo:true});LAB.block(B[0]-rb-26,o[1]-8,B[0]-rb,o[1]+12);LAB.block(A[0]+rb,o[1]+4,A[0]+rb+28,o[1]+22);}
+  else{T('dipôle',o[0],o[1]+rb+14,{s:14.5,w:800,c:C.violet,halo:true});LAB.block(o[0]-26,o[1]+rb+4,o[0]+26,o[1]+rb+24);}
+  /* les trois champs en P : même échelle entre eux, le plus grand fait 70 px */
+  const m=Math.max(Math.hypot(...S.ep),Math.hypot(...S.em),S.E),k=70/m,tip=v=>[P[0]+v[0]*k,P[1]-v[1]*k],ap=demo.on?seg(demo.t,.2,1):1,te=demo.on?seg(demo.t,3,3.6):1;
+  const Tp=tip(S.ep),Tm=tip(S.em),Te=tip(S.e);ctx.save();ctx.globalAlpha=ap;arrow(P[0],P[1],Tp[0],Tp[1],C.red,2.6);arrow(P[0],P[1],Tm[0],Tm[1],C.blue,2.6);ctx.restore();
+  ctx.save();ctx.globalAlpha=te;line([Tp,Te],rgba(C.blue,.55),1.2,[3,3]);line([Tm,Te],rgba(C.red,.55),1.2,[3,3]);arrow(P[0],P[1],Te[0],Te[1],C.violet,4.2);ctx.restore();
+  [Tp,Tm,Te].forEach(t=>LAB.seg(P[0],P[1],t[0],t[1]));
+  if(demo.on){ctx.fillStyle=C.green;ctx.beginPath();ctx.arc(P[0],P[1],6.5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();}else grip(P[0],P[1],C.green,7.5);LAB.block(P[0]-9,P[1]-9,P[0]+9,P[1]+9);
+  const pr_=(t,l)=>{const a=Math.atan2(t[1]-P[1],t[0]-P[0]),c=Math.cos(a),n=Math.sin(a);return[[t[0]-n*17,t[1]+c*15],[t[0]+n*17,t[1]-c*15],[t[0]+c*16,t[1]+n*13],[t[0]-n*17-c*18,t[1]+c*15-n*18],[t[0]+n*17-c*18,t[1]-c*15-n*18]];};
+  const mm=[(o[0]+P[0])/2,(o[1]+P[1])/2],nx=Math.sin(th),nz=Math.cos(th);
+  if(ap>.5){LAB.place('p','E_{+}',pr_(Tp),{s:16,w:800,c:C.red});LAB.place('m','E_{−}',pr_(Tm),{s:16,w:800,c:C.blue});}
+  if(te>.5)LAB.place('e','E = '+n3(S.E),[[P[0]-16,P[1]-26,'right'],[P[0]+16,P[1]+24,'left'],[P[0]-16,P[1]+2,'right'],[P[0]+18,P[1]+2,'left'],[P[0]-16,P[1]+24,'right'],[P[0]+16,P[1]-26,'left'],[P[0]-30,P[1]-44,'right'],[P[0],P[1]+34],[P[0],P[1]-40]],{s:17,w:800,c:C.violet});
+  if(rD*s>70)LAB.place('r','r = '+lon(rD*d),[[mm[0]+nx*12,mm[1]+nz*12+8,'left'],[mm[0]-nx*12,mm[1]-nz*12-8,'right'],[mm[0]+nx*12+8,mm[1]+nz*12+26,'left'],[mm[0],mm[1]-18],[mm[0],mm[1]+20],[mm[0]-nx*14-10,mm[1]+18,'right']],{s:15,w:800,c:C.green});
+  if(th>.12&&!demo.on)LAB.place('t','θ = '+fr(th/DEG)+'°',th<.62?[[o[0]-rb-8,o[1]-rb-12,'right'],[o[0]-rb-8,o[1]-rb-30,'right']]:[[o[0]+(ra+10)*Math.cos(th/2),o[1]-(ra+12)*Math.sin(th/2),'left'],[o[0]+ra+18,o[1]-16,'left'],[o[0]-ra,o[1]-ra-12,'right']],{s:14,w:800,c:C.green});
+  /* échelle */const raw=(mob?64:84)/s*d,e=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/e>=5?5:raw/e>=2?2:1,L=n*e,px=L/d*s,xb=x0+w-16,yb=Y1-14;line([[xb-px,yb-5],[xb-px,yb],[xb,yb],[xb,yb-5]],C.ink,1.8);T(lon(L),xb-px/2,yb-12,{s:13,w:700,c:C.ink,halo:true});ctx.restore();}
 
-// ---------- panneau : graphique log-log ----------
-function panel(){ctx.fillStyle='#fff';ctx.fillRect(0,GY,W,GH);ctx.strokeStyle='#d3d9e2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,GY+0.5);ctx.lineTo(W,GY+0.5);ctx.stroke();
-  const sm=small(),r1=S.r1;
-  // lectures
-  const rows=[[NAVY,'E exact','= '+sci(S.me,3)+' V/m'],[PUR,'E dipôle = kp√(1+3cos²θ)/r³','= '+sci(S.mg,3)+' V/m'],[S.err<0.01?GRN:OR,'écart |E − E_dip| / E','= '+fr(S.err*100,S.err<0.1?2:1)+' %'],[GREY,'une charge seule : kq/r²','= '+sci(S.one,3)+' V/m']];
-  let px,py,pw,ph;
-  if(sm){const ch=100;rows.unshift([GRN,'r = '+sig(S.r*100,3)+' cm · θ = '+Math.round(th*180/Math.PI)+'°',fr(rD,rD<10?2:1)+' d']);ctx.fillStyle='#f6f7f9';rr(8,GY+6,W-16,ch,8);ctx.fill();ctx.strokeStyle='#e3e7ed';ctx.stroke();
-    rows.forEach((r_,i)=>{const y=GY+6+11+i*16.5;ctx.font=font(700,11);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=r_[0];let a=r_[1];if(i===2)a='E dipôle (formule)';if(i===3)a='écart relatif';if(i===4)a='charge seule kq/r²';ctx.fillText(a,16,y);ctx.font=font(800,11.5);ctx.textAlign='right';ctx.fillText(r_[2].replace('= ',''),W-16,y);});
-    px=50;py=GY+ch+30;pw=W-62;ph=GH-ch-62;}
-  else{const cw=Math.min(340,W*0.34),cx=W-cw-10;ctx.fillStyle='#f6f7f9';rr(cx,GY+8,cw,GH-16,8);ctx.fill();ctx.strokeStyle='#e3e7ed';ctx.stroke();
-    ctx.textAlign='left';ctx.textBaseline='middle';ctx.font=font(800,12.5);ctx.fillStyle=GRN;ctx.fillText('r = '+sci(S.r*100,3)+' cm = '+fr(rD,rD<10?2:1)+' d · θ = '+Math.round(th*180/Math.PI)+'°',cx+12,GY+24);
-    rows.forEach((r_,i)=>{const y=GY+48+i*31;ctx.font=font(700,11.5);ctx.fillStyle=r_[0];ctx.fillText(r_[1],cx+12,y);ctx.font=font(800,13);ctx.fillText(r_[2],cx+12,y+14);});
-    ctx.font=font(700,11.5);ctx.fillStyle=INK;ctx.fillText('écart < 1 % dès r ≈ '+fr(r1,1)+' d (à cet angle)',cx+12,GY+GH-22);
-    px=62;py=GY+30;pw=cx-px-22;ph=GH-62;}
-  // axes
-  const X0=Math.log10(0.5),X1=Math.log10(60),kqd=K*q/(d*d);const yt=Math.ceil(Math.log10(20*kqd)),yb=Math.floor(Math.log10(kqd/2.2e5));
-  const sx=v=>px+(Math.log10(v)-X0)/(X1-X0)*pw,sy=E=>py+(yt-Math.log10(E))/(yt-yb)*ph;
-  ctx.fillStyle='#fbfcfd';ctx.fillRect(px,py,pw,ph);ctx.strokeStyle='#e7ebf0';ctx.lineWidth=1;
-  const step=(yt-yb)>(sm?6:8)?2:1;
-  for(let e=yb;e<=yt;e++){const y=sy(Math.pow(10,e));ctx.beginPath();ctx.moveTo(px,y);ctx.lineTo(px+pw,y);ctx.stroke();if((e-yb)%step===0){ctx.font=font(600,10.5);ctx.fillStyle=GREY;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('10'+sup(e),px-5,y);}}
-  [0.5,1,2,5,10,20,50].forEach(v=>{const x=sx(v);ctx.strokeStyle=v===1||v===10?'#d3d9e2':'#eef1f4';ctx.beginPath();ctx.moveTo(x,py);ctx.lineTo(x,py+ph);ctx.stroke();ctx.font=font(600,10.5);ctx.fillStyle=GREY;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(fr(v,v<1?1:0),x,py+ph+3);});
-  ctx.strokeStyle='#9aa5b1';ctx.strokeRect(px,py,pw,ph);
-  ctx.font=font(700,10.5);ctx.fillStyle=INK;ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('r / d',px+pw,py+ph+(sm?14:15));ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('E (V/m)',px-(sm?42:56),py-9);
-  // zone r ≥ r(1 %)
-  const xr1=sx(Math.max(0.5,r1));ctx.fillStyle='rgba(31,154,110,.07)';ctx.fillRect(xr1,py,px+pw-xr1,ph);ctx.strokeStyle='rgba(15,110,86,.55)';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(xr1,py);ctx.lineTo(xr1,py+ph);ctx.stroke();ctx.setLineDash([]);
-  ctx.save();ctx.beginPath();ctx.rect(px,py,pw,ph);ctx.clip();
-  const curve=(f,col,lw,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();let on=false;for(let i=0;i<=260;i++){const v=Math.pow(10,X0+(X1-X0)*i/260),E=f(v);if(!(E>0)||!isFinite(E)){on=false;continue;}const y=Math.max(py-40,Math.min(py+ph+40,sy(E)));on?ctx.lineTo(sx(v),y):ctx.moveTo(sx(v),y);on=true;}ctx.stroke();ctx.setLineDash([]);};
-  curve(v=>K*q/(v*v*d*d),GREY,2,[2,4]);curve(v=>at(v,th).mg,PUR,2.6,[7,4]);curve(v=>{const a=at(v,th);return a.me;},NAVY,2.4);
-  // sonde
-  const mx=sx(Math.max(0.5,Math.min(60,rD))),my=sy(S.me);ball(mx,my,6,GRN2);
-  ctx.restore();
-  // pentes
-  const pl=(v,f,lab,col,off)=>{const x=sx(v),y=sy(f(v));tag(lab,x,y+off,col,font(800,11.5),'center',py,py+ph);};
-  pl(sm?12:16,v=>K*q/(v*v*d*d),'pente −2',GREY,-14);pl(sm?12:16,v=>at(v,th).mg,'pente −3',PUR,16);
-  tag('1 %',xr1+4,py+10,GRN,font(800,11),'left',py,py+ph);
-  // légende
-  const lg=[[NAVY,'E exact',[]],[PUR,'dipôle (1/r³)',[7,4]],[GREY,'charge seule (1/r²)',[2,4]]];ctx.font=font(700,11);const lw=Math.max(...lg.map(l=>ctx.measureText(l[1]).width))+36,lh=15,lx=px+6,ly=py+ph-lg.length*lh-12;
-  ctx.fillStyle='rgba(255,255,255,.92)';rr(lx,ly,lw,lg.length*lh+6,6);ctx.fill();ctx.strokeStyle='#e3e7ed';ctx.stroke();
-  lg.forEach(([c,s_,ds],i)=>{const y=ly+3+lh*(i+0.5);ctx.strokeStyle=c;ctx.lineWidth=2.4;ctx.setLineDash(ds);ctx.beginPath();ctx.moveTo(lx+6,y);ctx.lineTo(lx+26,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=INK;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(s_,lx+31,y);});}
+/* ---------- courbe en échelles logarithmiques : deux droites, deux pentes ---------- */
+function carte_(S){const mob=W<440,y0=Y1+10,x0=10,w=W-20,h=H-y0-10;card(x0,y0,w,h);const a={L:x0+48,R:x0+w-16,T:y0+32,B:y0+h-34},l10=Math.log10,u0=l10(RMIN),u1=l10(RMAX),e1=l10(champ(RMIN,th).one*1.15),e0=l10(champ(RMAX,th).dip*.8),X=r=>a.L+(a.R-a.L)*(l10(r)-u0)/(u1-u0),Y=v=>a.B-(a.B-a.T)*(l10(v)-e0)/(e1-e0);G.g={...a,inv:x=>Math.pow(10,u0+(x-a.L)/(a.R-a.L)*(u1-u0))};
+  T('champ E (V/m)',x0+12,y0+16,{s:13,w:700,a:'left',c:C.mut});for(let k=Math.ceil(e0);k<=Math.floor(e1);k++){const y=Y(10**k);line([[a.L,y],[a.R,y]],C.grid,1);if((k%2===0)||e1-e0<3.2)T(k===0?'1':k===1?'10':k===2?'100':'10^{'+(k<0?'−'+-k:k)+'}',a.L-7,y,{s:12.5,w:600,a:'right',c:C.mut});}
+  [1,2,5,10,20,40].forEach(r=>{line([[X(r),a.T],[X(r),a.B]],C.grid,1);T(r===1?'d':r===40?'40 d':r+' d',r===40?X(40)-8:X(r),a.B+13,{s:12.5,w:600,c:C.mut});});line([[a.L,a.T-4],[a.L,a.B],[a.R,a.B]],C.dk?'#6d82a3':'#97a4b5',1.5);T('distance r',a.R,a.B+27,{s:12.5,w:700,a:'right',c:C.mut});
+  const crb=(f,c,lw,da)=>{const P=[];for(let i=0;i<=120;i++){const r=Math.pow(10,u0+(u1-u0)*i/120);const y=Y(f(r));if(y>=a.T-5)P.push([X(r),Math.min(y,a.B)]);}line(P,c,lw,da);};const gr=C.dk?'#9fb0c8':'#77869b';crb(r=>champ(r,th).one,gr,2.4);crb(r=>champ(r,th).dip,rgba(C.violet,.5),1.8,[5,4]);crb(r=>champ(r,th).E,C.violet,3.2);
+  T('une charge seule : 1/r²',a.R,y0+16,{s:14,w:800,a:'right',c:gr});T('dipôle : 1/r³',a.L+10,a.B-14,{s:15,w:800,a:'left',c:C.violet});
+  const pt=(v,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(rD),Y(v),r,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();};
+  /* marches : même pas vers la droite, chutes différentes */
+  if(ref&&Math.abs(rD/ref.r-1)>.02){const dit=!demo.on||demo.t>13.1,xa=X(ref.r),xb=X(rD);[[ref.one,S.one,gr],[ref.E,S.E,C.violet]].forEach(z=>{const ya=Y(z[0]),yb=Y(z[1]);line([[xa,ya],[xb,ya]],z[2],1.5,[4,3]);ctx.fillStyle=z[2];ctx.beginPath();ctx.arc(xa,ya,4,0,TAU);ctx.fill();if(Math.abs(yb-ya)>6)arrow(xb,ya,xb,yb+(yb>ya?-8:8),z[2],2.4,8);const v=z[0]/z[1],t=v>=1?'÷ '+ratio(v):'× '+ratio(1/v),loin=v>=1,xm=(xa+xb)/2,ym=(ya+yb)/2;if(!dit)return;if(z[2]===gr)T(t,xm,ya+(loin?-12:13),{s:16,w:800,c:gr,halo:true});else if(!loin)T(t,xb-11,ym,{s:17,w:800,a:'right',c:z[2],halo:true});else if(xb>a.R-52)T(t,xm-8,Math.min(ym+17,a.B-11),{s:17,w:800,c:z[2],halo:true});else T(t,xb+10,ym,{s:17,w:800,a:'left',c:z[2],halo:true});});}
+  pt(S.one,gr,5);if(demo.on)pt(S.E,C.violet,6.5);else grip(X(rD),Y(S.E),C.violet,7);G.g.pt=[X(rD),Y(S.E)];}
 
-// ---------- dessin ----------
-function state(){const a=at(rD,th);S=Object.assign(a,{r:rD*d,r1:r1pc(th)});}
-let lastKey='';
-function draw(){size();cam();state();ctx.clearRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,0,W,GY);ctx.clip();
-  room();stand();plane();fieldLines();dipole();probe();scaleBar();
-  const l1='Loin du dipôle : E ≈ kp·√(1+3cos²θ) / r³',l2='p = qd = '+sci(q*d,3)+' C·m',sm=small();ctx.font=font(800,13);const bw=Math.min(W-16,Math.max(ctx.measureText(l1).width,sm?0:ctx.measureText(l2).width)+24),bh=sm?28:46;
-  ctx.fillStyle='rgba(255,255,255,.93)';rr(8,8,bw,bh,8);ctx.fill();ctx.strokeStyle='rgba(83,74,183,.35)';ctx.lineWidth=1.2;ctx.stroke();ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=PUR;ctx.fillText(l1,18,22);if(!sm){ctx.font=font(700,12);ctx.fillStyle=INK;ctx.fillText(l2,18,41);}
-  ctx.restore();panel();
-  const key=[d,q,rD.toFixed(3),th].join('|');if(key!==lastKey){lastKey=key;info();}}
+function draw(){const S=champ(rD,th);scene(S);carte_(S);tete(S);textes(S);}
 
-// ---------- texte ----------
-function upd(){$('vD').textContent=fr(d*100,1)+' cm';$('vQ').textContent='±'+fr(q*1e9,0)+' nC';$('vR').textContent=fr(rD,rD<10?2:1)+' d = '+sig(rD*d*100,3)+' cm';$('vT').textContent=Math.round(th*180/Math.PI)+'°';
-  $('sR').value=r2s(rD);$('sT').value=Math.round(th*180/Math.PI);
-  $('fml').innerHTML='Deux charges <b style="color:#a32d2d">+q</b> et <b style="color:#1e3f8f">−q</b> écartées de d forment un <b>dipôle</b> de moment <b style="color:#534AB7">p = qd</b>. Loin (r ≫ d), leurs champs se compensent presque : il reste <b style="color:#534AB7">E ≈ kp·√(1+3cos²θ) / r³</b>, soit 2kp/r³ sur l’axe (θ = 0°) et kp/r³ dans le plan médian (θ = 90°). Une charge seule donne kq/r² : en log-log, la droite du dipôle a une <b>pente −3</b>, celle de la charge seule une <b>pente −2</b>.';}
-function info(){const a0=at(10,0),a90=at(10,Math.PI/2);
-  $('info').innerHTML='Sonde à r = <b>'+sig(S.r*100,3)+' cm</b> (soit '+fr(rD,rD<10?2:1)+' d), θ = '+Math.round(th*180/Math.PI)+'° : E exact = <b style="color:#1e3f8f">'+sci(S.me,3)+' V/m</b>, formule dipolaire <b style="color:#534AB7">'+sci(S.mg,3)+' V/m</b>, écart <b>'+fr(S.err*100,S.err<0.1?2:1)+' %</b>. '+
-   'À cet angle, l’écart passe sous 1 % dès r ≈ <b>'+fr(S.r1,1)+' d</b> = '+sig(S.r1*d*100,3)+' cm. À r = 10 d, il vaut '+fr(a0.err*100,2)+' % sur l’axe et '+fr(a90.err*100,2)+' % dans le plan médian : l’erreur relative décroît comme (d/r)². '+
-   'Si tu doubles la distance, le champ d’une charge seule est divisé par 4, celui du dipôle par 8.';}
-$('sD').oninput=e=>{d=+e.target.value/100;upd();};$('sQ').oninput=e=>{q=+e.target.value*1e-9;upd();};
-$('sR').oninput=e=>{rD=s2r(+e.target.value);stopWalk();upd();};$('sT').oninput=e=>{th=+e.target.value*Math.PI/180;stopWalk();upd();};
-function stopWalk(){walk=false;$('bW').classList.remove('on');}
-$('bW').onclick=()=>{walk=!walk;$('bW').classList.toggle('on',walk);if(walk)tw=Math.asin(Math.max(-1,Math.min(1,2*Math.log(rD/RMIN)/Math.log(28/RMIN)-1)))/0.32;};
-$('bZ').onclick=()=>{follow=!follow;$('bZ').classList.toggle('on',follow);};
-$('v3').onclick=()=>{viewT=[0.42,0.2,1];};$('vF').onclick=()=>{viewT=[0,0,1];};
-$('bA').onclick=()=>{th=0;upd();};$('bM').onclick=()=>{th=Math.PI/2;upd();};
-function pos(e){const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];}
-function onProbe(x,y){const p=pr(S.x,0,S.z);return Math.hypot(x-p[0],y-p[1])<24;}
-cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e);if(y>GY)return;cv.setPointerCapture(e.pointerId);dragP=onProbe(x,y);if(dragP)stopWalk();drag=[x,y];cv.style.cursor='grabbing';});
-cv.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(drag){if(dragP){const u=unproj(x,y);if(u){const r=Math.hypot(u[0],u[1])/d;let a=Math.atan2(u[1],u[0]);if(a<0)a=u[0]>0?0:Math.PI;rD=Math.max(RMIN,Math.min(RMAX,r));th=Math.round(a*180/Math.PI)*Math.PI/180;upd();}}
-    else{yaw+=(x-drag[0])*0.008;pitch=Math.max(-0.2,Math.min(1.2,pitch+(y-drag[1])*0.008));viewT=null;}drag=[x,y];}
-  else cv.style.cursor=y>GY?'default':onProbe(x,y)?'pointer':'grab';});
-cv.addEventListener('pointerup',()=>{drag=null;dragP=false;cv.style.cursor='grab';});
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomU=Math.max(0.5,Math.min(3,zoomU*Math.exp(-e.deltaY*0.001)));},{passive:false});
-let last=null;
-function goalRv(){return Math.max(2.4*d,0.9*rD*d);}
-function frame(ts){if(last===null)last=ts;const dt=Math.min(0.05,(ts-last)/1000);last=ts;t+=dt;
-  if(viewT){yaw+=(viewT[0]-yaw)*0.12;pitch+=(viewT[1]-pitch)*0.12;zoomU+=(viewT[2]-zoomU)*0.12;if(Math.abs(viewT[0]-yaw)+Math.abs(viewT[1]-pitch)+Math.abs(viewT[2]-zoomU)<1e-3)viewT=null;}
-  if(walk){tw+=dt;rD=RMIN*Math.pow(28/RMIN,0.5+0.5*Math.sin(0.32*tw));upd();}
-  if(!dragP){const g=follow?goalRv():Math.max(2.4*d,6*d),tx=follow?0.5*rD*d*Math.cos(th):0,tz=follow?0.5*rD*d*Math.sin(th):0,k=Math.min(1,dt*3);
-    Rv=Rv*Math.exp(Math.log(g/Rv)*k);TX+=(tx-TX)*k;TZ+=(tz-TZ)*k;}
-  draw();requestAnimationFrame(frame);}
-window.__dl={set:o=>{if(o.d!=null)d=o.d;if(o.q!=null)q=o.q;if(o.rD!=null)rD=o.rD;if(o.th!=null)th=o.th*Math.PI/180;if(o.walk!=null){walk=o.walk;$('bW').classList.toggle('on',walk);}
-  if(o.snap){Rv=goalRv();TX=0.5*rD*d*Math.cos(th);TZ=0.5*rD*d*Math.sin(th);}upd();draw();return window.__dl.get();},
-  get:()=>{state();return{d,q,rD,th:th*180/Math.PI,me:S.me,mg:S.mg,err:S.err,one:S.one,r1:S.r1};}};
-Rv=goalRv();TX=0.5*rD*d*Math.cos(th);TZ=0.5*rD*d*Math.sin(th);
-upd();size();cam();state();info();requestAnimationFrame(frame);
+/* ---------- textes et commandes ---------- */
+let wT=-1,lk='';
+const sci=v=>{const e=Math.floor(Math.log10(v)+1e-9);return fr(v/10**e,2)+'·10'+String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);};
+function textes(S){const k=[d,q,rD.toFixed(3),th].join();if(k===lk||demo.on&&clk-wT<.15&&wT>0)return;lk=k;wT=clk;const b=(c,t)=>'<b style="color:'+c+'">'+t+'</b>',a0=champ(10,0),a9=champ(10,Math.PI/2),pc=v=>fr(v*100,v<.00995?2:1)+' %';
+  setHTML($('fml'),'Deux charges '+b('#a32d2d','+q')+' et '+b('#1a5fa8','−q')+' écartées de d forment un <b>dipôle</b> de moment '+b(VIO,'p = q·d = '+sci(q*d)+' C·m')+'. Loin (r ≫ d), leurs champs se compensent presque : il reste '+b(VIO,'E ≈ k·p·√(1 + 3cos²θ) / r³')+', soit 2kp/r³ sur l\'axe (θ = 0°) et kp/r³ dans le plan médian (θ = 90°). Une charge seule donne k·q/r².');
+  setHTML($('info'),'Sonde à r = <b>'+lon(rD*d)+'</b> (soit '+nd(rD)+'), θ = '+fr(th/DEG)+'° : E exact = '+b(VIO,n3(S.E))+', formule du dipôle '+b(VIO,n3(S.dip))+', écart <b>'+pc(S.err)+'</b> ; une charge seule : '+n3(S.one)+'.<br>À cet angle, l\'écart passe sous 1 % dès r ≈ <b>'+fr(seuil(th),1)+' d</b>. À r = 10 d, il vaut '+pc(a0.err)+' sur l\'axe et '+pc(a9.err)+' dans le plan médian.<br>Sur la courbe, les deux axes sont gradués en puissances de 10 : 1/r² donne une pente −2, 1/r³ une pente −3. Les trois flèches en P sont à la même échelle entre elles ; cette échelle change quand la sonde bouge.');sync();}
+const r2s=r=>1000*Math.log(r/RMIN)/Math.log(RMAX/RMIN),s2r=v=>RMIN*Math.pow(RMAX/RMIN,v/1000);
+function sync(){const s=(i,v,e)=>{if(Math.abs(+$(i).value-v)>e)$(i).value=v;};s('sD',d*100,.2);s('sQ',q*1e9,.4);s('sR',r2s(rD),1);s('sT',th/DEG,2.6);$('vD').textContent=fr(d*100,1)+' cm';$('vQ').textContent='±'+fr(q*1e9,0)+' nC';$('vR').textContent=lon(rD*d);$('vT').textContent=fr(th/DEG)+'°';}
+function stop(){if(demo.on){demo.stop();ref=null;}touched=true;}
+$('sD').addEventListener('input',e=>{const v=+e.target.value;stop();ref=null;d=v/100;sync();});$('sQ').addEventListener('input',e=>{const v=+e.target.value;stop();ref=null;q=v*1e-9;sync();});
+$('sR').addEventListener('input',e=>{const v=+e.target.value;stop();ref=null;rD=s2r(v);sync();});$('sT').addEventListener('input',e=>{const v=+e.target.value;stop();ref=null;th=v*DEG;sync();});
+const saut=k=>{stop();const n=rD*k;if(n>RMAX*1.001||n<RMIN*.999){const b=k>1?RMAX/k:RMIN/k;rD=b;}ref={r:rD,...champ(rD,th)};rD=clamp(rD*k,RMIN,RMAX);sync();};
+$('b2').onclick=()=>saut(2);$('bd').onclick=()=>saut(.5);$('bA').onclick=()=>{stop();ref=null;th=0;sync();};$('bM').onclick=()=>{stop();ref=null;th=Math.PI/2;sync();};$('bDemo').onclick=()=>demo.start();
+pointer((p,touch)=>{if(!G.P)return null;if(near(p,G.P[0],G.P[1],touch?32:22))return{down(){tient=true;ref=null;},move(o){const V=G.V,x=V.ix(clamp(o.x,16,W-16)),z=V.iz(clamp(o.y,Y0+8,Y1-8));rD=clamp(Math.hypot(x,z),RMIN,RMAX);th=clamp(Math.round(Math.atan2(Math.max(0,z),x)/DEG),0,180)*DEG;sync();},up(){tient=false;}};
+  const g=G.g;if(p.x>g.L-10&&p.x<g.R+10&&p.y>g.T-8&&p.y<g.B+8)return{over:'ew-resize',cur:'ew-resize',down(o){ref=null;this.move(o);},move(o){rD=clamp(g.inv(o.x),RMIN,RMAX);sync();}};return null;});
+window.__dl={p:()=>G.P,g:()=>G.g,set(o){stop();ref=null;if(o.d)d=o.d;if(o.q)q=o.q;if(o.rD)rD=o.rD;if(o.th!=null)th=o.th*DEG;vue=cible();sync();},get s(){const S=champ(rD,th);return{d,q,rD,th:th/DEG,E:S.E,dip:S.dip,err:S.err,one:S.one,s1:seuil(th)};}};
+function tick(dt){clk+=dt;if(demo.on){demo.t%=TF;drive(demo.t);return;}if(!tient){const c=cible(),k=Math.min(1,dt*3.5);vue={R:vue.R*Math.exp(Math.log(c.R/vue.R)*k),x:vue.x+(c.x-vue.x)*k,z:vue.z+(c.z-vue.z)*k};}}
+drive(0);sync();run(tick,draw);
 })();
 </script>
 </section></main>

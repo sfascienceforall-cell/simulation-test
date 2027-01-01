@@ -151,52 +151,166 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH4">Travail et énergie</a>›<b>Monter un escalier, sauter : énergie et puissance du corps</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Travail et énergie</span><span class="sfa-chip free">Gratuit</span></div><h1>Monter un escalier, sauter : énergie et puissance du corps</h1><p>Un personnage monte un long escalier, saute sur place ou pose une caisse sur une étagère. Règle la masse, la hauteur et la durée : l’énergie gagnée m·g·h, la puissance P = W/Δt en watts (comparée à une ampoule, un cycliste et un sprint) et l’énergie que consomment tes muscles avec un rendement d’environ 25 %, en kilocalories. Attrape le personnage, la caisse ou l’étagère à la souris.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Travail et énergie</span><span class="sfa-chip free">Gratuit</span></div><h1>Monter un escalier, sauter : énergie et puissance du corps</h1><p>Un personnage monte un escalier, saute ou pose une caisse sur une étagère. Règle la masse, la hauteur et la durée : tu lis l'énergie gagnée, la puissance en watts et ce que dépensent les muscles.</p></div>
 <section class="sfa-sim">
-
-<canvas id="cv" style="width:100%;height:clamp(600px,min(80vh,185vw),800px);cursor:default;touch-action:none" aria-label="Un personnage dessiné monte un long escalier, saute sur place ou soulève une caisse jusqu’à une étagère ; à côté, l’énergie gagnée, la puissance en watts sur une échelle avec une ampoule, un cycliste et un sprinteur, et l’énergie dépensée par les muscles en kilocalories"></canvas>
-
-<div class="fml" id="fml"></div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:660px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Un personnage monte un escalier, saute sur place ou soulève une caisse. Dessous, l'énergie gagnée, la puissance en watts sur une échelle avec une ampoule, un cycliste et un sprint, et ce que les muscles dépensent."></canvas>
 
 <div class="row">
-  <span class="pill">Effort</span>
-  <button class="btn on" id="mE">Monter l’escalier</button>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="mE">Monter l'escalier</button>
   <button class="btn" id="mS">Sauter sur place</button>
   <button class="btn" id="mC">Soulever une caisse</button>
+  <button class="btn" id="pp">Pause</button>
 </div>
-<div class="row">
-  <span class="pill" style="min-width:170px;color:#534AB7" id="lM">m &nbsp;masse</span>
-  <input type="range" id="sM" min="40" max="120" step="1" value="70" style="accent-color:#7F77DD;">
-  <span class="val" id="vM" style="color:#534AB7"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:170px;color:#0F6E56" id="lH">h &nbsp;hauteur</span>
-  <input type="range" id="sH" min="3" max="12" step="0.5" value="6" style="accent-color:#1D9E75;">
-  <span class="val" id="vH" style="color:#0F6E56"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:170px;color:#BA7517" id="lT">Δt &nbsp;durée</span>
-  <input type="range" id="sT" min="4" max="60" step="0.5" value="12" style="accent-color:#BA7517;">
-  <span class="val" id="vT" style="color:#9a5f0f"></span>
-</div>
-<div class="row">
-  <button class="btn" id="pp">⏸ Pause</button>
-  <button class="btn" id="re">↺ Recommencer</button>
-  <button class="btn" id="lab">Masquer les écritures</button>
-</div>
+<div class="row sl"><span class="pill" style="color:#534AB7" id="lM"></span><input type="range" id="sM" min="40" max="120" step="1" value="70" style="accent-color:#7F77DD"><span class="val" id="vM" style="color:#534AB7"></span></div>
+<div class="row sl"><span class="pill" style="color:#0F6E56" id="lH"></span><input type="range" id="sH" min="3" max="12" step="0.5" value="6" style="accent-color:#1D9E75"><span class="val" id="vH" style="color:#0F6E56"></span></div>
+<div class="row sl"><span class="pill" style="color:#9a5f0f" id="lT"></span><input type="range" id="sT" min="4" max="60" step="0.5" value="12" style="accent-color:#BA7517"><span class="val" id="vT" style="color:#9a5f0f"></span></div>
 <div class="row"><span class="hint" id="hint"></span></div>
 
+<div class="fml" id="fml"></div>
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const $=id=>document.getElementById(id);
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+/* ============ les trois scènes : escalier, saut, caisse ============ */
+const SC=(function(){
 const fr=(v,d)=>{const s=(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('.',',');return s.replace(/^-/,'−');};
-const fk=(v,d)=>{const s=fr(v,d||0),i=s.indexOf(','),e=i<0?s:s.slice(0,i),r=i<0?'':s.slice(i);return e.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+r;};
+let noLab=false;
 const INK='#13233a',MUTED='#5f6b7a',GREEN='#1D9E75',GREEN_D='#0F6E56',OR='#BA7517',OR_D='#9a5f0f',VIO='#534AB7',RED_D='#a32d2d',BLUE='#185fa5';
-let W=0,H=0,dpr=1,noLab=false;
-function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||800,h=Math.round(b.height)||640;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function arrow(x1,y1,x2,y2,col,w,halo){const L=Math.hypot(x2-x1,y2-y1);if(L<2)return;if(halo!==false)arrow(x1,y1,x2,y2,'rgba(255,255,255,.85)',(w||2)+3,false);
   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w||2;ctx.lineCap='round';const a=Math.atan2(y2-y1,x2-x1),hh=Math.min(L*0.6,7+(w||2)*1.6);
@@ -232,11 +346,7 @@ function state(){const p=T(),o=S[mode];
   else{const tf=tau-o.dt;te=o.dt;frac=1;if(tf<p.fly){y=v0()*tf-0.5*G*tf*tf;vy=v0()-G*tf;}else{const ul=(tf-p.fly)/p.land;y=ul<0.35?-s*0.6*Math.sin(ul/0.35*Math.PI/2):-s*0.6*(1-ease((ul-0.35)/0.65));}}
   return{te,frac,y,vy,s};}
 
-// ---------- mise en page ----------
-let L={};
-function layout(){const mob=W<640;L.mob=mob;
-  if(mob){L.sc={x:0,y:0,w:W,h:Math.round(H*0.52)};L.pn={x:8,y:L.sc.h+8,w:W-16,h:H-L.sc.h-14};}
-  else{const sw=Math.round(W*0.6);L.sc={x:0,y:0,w:sw,h:H};L.pn={x:sw+10,y:10,w:W-sw-20,h:H-20};}}
+let L={sc:{x:0,y:0,w:400,h:300},mob:true};
 let cam={x:0,y:0,k:100};
 const X=x=>L.sc.x+L.sc.w*0.5+(x-cam.x)*cam.k,Y=y=>L.sc.y+L.sc.h*0.5-(y-cam.y)*cam.k;
 
@@ -248,7 +358,7 @@ function seg(p,q,r,c1,c2){const A=[X(p[0]),Y(p[1])],B=[X(q[0]),Y(q[1])],R=r*cam.
 function shoe(an,dir,tilt,far){const k=cam.k,a=[X(an[0]),Y(an[1])];ctx.save();ctx.translate(a[0],a[1]);ctx.rotate(-dir*(tilt||0));ctx.scale(dir,1);
   ctx.fillStyle=far?'#c9ced6':'#f4f5f7';rr(-0.06*k,-0.03*k,0.27*k,0.085*k,0.04*k);ctx.fill();ctx.fillStyle=far?'#5d6570':'#e24b4a';ctx.fillRect(-0.06*k,0.035*k,0.27*k,0.02*k);ctx.restore();}
 // o : {hip, lean, dir, feet:[ankle back, ankle front], tilts, hands:[back, front] (ou null), m}
-function person(o){const dir=o.dir,w=Math.sqrt(o.m/70),sh=[o.hip[0]+dir*TR*Math.sin(o.lean),o.hip[1]+TR*Math.cos(o.lean)],
+let lastP=null;function person(o){const dir=o.dir,w=Math.sqrt(o.m/70),sh=[o.hip[0]+dir*TR*Math.sin(o.lean),o.hip[1]+TR*Math.cos(o.lean)],
   hd=[sh[0]+dir*0.22*Math.sin(o.lean*0.7),sh[1]+0.22*Math.cos(o.lean*0.7)];
   const skin='#eab38b',skinD='#c98d66',shirt='#2f7fd1',shirtD='#1d5f9f',pants='#2c3440',pantsD='#1b2028';
   const legs=o.feet.map(f=>ik(o.hip,f,LEG,SHIN,dir)),arms=(o.hands||[null,null]).map((h,i)=>{if(!h){const sw=(o.swing||0)*(i?1:-1);h=[sh[0]+dir*0.6*Math.sin(sw),sh[1]-0.6*Math.cos(sw)];}return ik(sh,h,UA,FA,-dir);});
@@ -259,7 +369,7 @@ function person(o){const dir=o.dir,w=Math.sqrt(o.m/70),sh=[o.hip[0]+dir*TR*Math.
   seg(sh,arms[0][0],0.05*w,'#174d82','#1d5f9f');seg(arms[0][0],arms[0][1],0.042*w,'#c08a63','#d6a27c');
   // tronc
   seg(o.hip,sh,0.14*w,shirtD,shirt);ctx.fillStyle=pantsD;const hp=[X(o.hip[0]),Y(o.hip[1])];ctx.beginPath();ctx.arc(hp[0],hp[1],0.12*w*cam.k,0,7);ctx.fill();
-  if(!noLab&&cam.k>60){ctx.save();ctx.translate((X(o.hip[0])+X(sh[0]))/2,(Y(o.hip[1])+Y(sh[1]))/2);ctx.rotate(dir*o.lean);ctx.fillStyle='rgba(255,255,255,.85)';ctx.font=F(800,Math.max(8,0.075*cam.k));ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SFA',0,0);ctx.restore();}
+  if(!noLab&&cam.k>200){ctx.save();ctx.translate((X(o.hip[0])+X(sh[0]))/2,(Y(o.hip[1])+Y(sh[1]))/2);ctx.rotate(dir*o.lean);ctx.fillStyle='rgba(255,255,255,.85)';ctx.font=F(800,Math.max(8,0.075*cam.k));ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SFA',0,0);ctx.restore();}
   // cou + tête
   seg(sh,hd,0.045,skinD,skin);const H0=[X(hd[0]),Y(hd[1])],R=0.11*cam.k;
   let g=ctx.createRadialGradient(H0[0]-R*0.3,H0[1]-R*0.35,R*0.1,H0[0],H0[1],R);g.addColorStop(0,'#f8d2b4');g.addColorStop(0.6,skin);g.addColorStop(1,skinD);ctx.fillStyle=g;ctx.beginPath();ctx.arc(H0[0],H0[1],R,0,7);ctx.fill();
@@ -270,7 +380,7 @@ function person(o){const dir=o.dir,w=Math.sqrt(o.m/70),sh=[o.hip[0]+dir*TR*Math.
   seg(o.hip,legs[1][0],0.08*w,pantsD,pants);seg(legs[1][0],legs[1][1],0.062*w,skinD,skin);shoe(legs[1][1],dir,o.tilts?o.tilts[1]:0,false);
   seg(sh,arms[1][0],0.052*w,shirtD,shirt);seg(arms[1][0],arms[1][1],0.044*w,skinD,skin);
   const hn=arms[1][1];ctx.fillStyle=skin;ctx.beginPath();ctx.arc(X(hn[0]),Y(hn[1]),0.045*cam.k,0,7);ctx.fill();
-  return{hd,sh,hip:o.hip,R};}
+  return lastP={hd,sh,hip:o.hip,R};}
 
 // ---------- scène 1 : le grand escalier ----------
 const RISE0=0.17,RUN=0.29;
@@ -301,7 +411,7 @@ function stairScene(st){const {n,r}=stairs(),o=S.E,q=st.frac*n,k=cam.k,sc=L.sc;
   ctx.fillStyle='#a9a294';ctx.fillRect(X(-8),Y(0),X(0)-X(-8),Y(-6)-Y(0));ctx.fillStyle='#f6f2ea';ctx.fillRect(X(-8),Y(0)-2,X(0)-X(-8),4);
   // palier du haut, porte et drapeau d'arrivée
   ctx.fillStyle='#ece7dd';ctx.fillRect(X(n*RUN),Y(o.h)-2,X(n*RUN+12)-X(n*RUN),4);
-  const dx=n*RUN+2.2;g=ctx.createLinearGradient(X(dx),0,X(dx+3),0);g.addColorStop(0,'#c75b3a');g.addColorStop(1,'#a8472c');ctx.fillStyle=g;ctx.fillRect(X(dx),Y(o.h+3.2),3*k,3.2*k);
+  const dx=n*RUN+6;g=ctx.createLinearGradient(X(dx),0,X(dx+3),0);g.addColorStop(0,'#c75b3a');g.addColorStop(1,'#a8472c');ctx.fillStyle=g;ctx.fillRect(X(dx),Y(o.h+3.2),3*k,3.2*k);
   ctx.fillStyle='#5a3a24';rr(X(dx+0.9),Y(o.h+2.1),1.1*k,2.1*k,4);ctx.fill();ctx.fillStyle='#e7c46a';ctx.beginPath();ctx.arc(X(dx+1.85),Y(o.h+1.05),0.05*k,0,7);ctx.fill();
   ctx.strokeStyle='#59616c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X(n*RUN+1.2),Y(o.h));ctx.lineTo(X(n*RUN+1.2),Y(o.h+2.0));ctx.stroke();
   ctx.fillStyle='#d9534f';ctx.beginPath();ctx.moveTo(X(n*RUN+1.2),Y(o.h+2.0));ctx.lineTo(X(n*RUN+1.95),Y(o.h+1.78));ctx.lineTo(X(n*RUN+1.2),Y(o.h+1.56));ctx.closePath();ctx.fill();
@@ -320,9 +430,9 @@ function stairScene(st){const {n,r}=stairs(),o=S.E,q=st.frac*n,k=cam.k,sc=L.sc;
   const ft=back[0][0]<back[1][0]?back:[back[1],back[0]];
   const P=person({hip,lean:atTop?0.05:0.22,dir:1,feet:ft,m:o.m,swing:atTop?0.1:0.5*Math.sin(Math.PI*q)});
   // règle d'altitude
-  if(!noLab){const rx=sc.x+sc.w-(L.mob?40:54);ctx.fillStyle='rgba(255,255,255,.75)';rr(rx-8,Y(Math.min(o.h,cam.y+3))-6,L.mob?34:44,Y(Math.max(0,cam.y-3))-Y(Math.min(o.h,cam.y+3))+12,6);ctx.fill();
+  if(!noLab){const rx=sc.x+sc.w-50;ctx.fillStyle='rgba(255,255,255,.78)';rr(rx-10,Y(Math.min(o.h,cam.y+3))-10,46,Y(Math.max(0,cam.y-3))-Y(Math.min(o.h,cam.y+3))+20,8);ctx.fill();
     ctx.strokeStyle=GREEN_D;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rx,Y(0));ctx.lineTo(rx,Y(o.h));ctx.stroke();
-    ctx.font=F(700,10.5);ctx.fillStyle=GREEN_D;ctx.textAlign='left';ctx.textBaseline='middle';for(let m=0;m<=o.h+1e-6;m+=0.5){const y=Y(m);if(y<sc.y-5||y>sc.h+5)continue;ctx.fillRect(rx,y-1,m%1?5:9,2);if(m%1===0)ctx.fillText(fr(m,0)+' m',rx+11,y);}
+    ctx.font=F(800,13);ctx.fillStyle=GREEN_D;ctx.textAlign='left';ctx.textBaseline='middle';for(let m=0;m<=o.h+1e-6;m+=0.5){const y=Y(m);if(y<sc.y-5||y>sc.h+5)continue;ctx.fillRect(rx,y-1,m%1?5:9,2);if(m%1===0)ctx.fillText(fr(m,0)+' m',rx+11,y);}
     const yy=Y(st.y);ctx.fillStyle=GREEN;ctx.beginPath();ctx.moveTo(rx-2,yy);ctx.lineTo(rx-10,yy-6);ctx.lineTo(rx-10,yy+6);ctx.closePath();ctx.fill();}
   return P;}
 
@@ -340,7 +450,7 @@ function jumpScene(st){const o=S.S,k=cam.k,sc=L.sc,s=st.s,p=T();
   ctx.strokeStyle='rgba(120,80,30,.25)';ctx.lineWidth=1;for(let x=-6;x<6;x+=0.5){ctx.beginPath();ctx.moveTo(X(x),Y(0));ctx.lineTo(X(x*1.5),sc.h);ctx.stroke();}
   // planche de saut graduée au mur
   const bx=X(0.75),bw=0.5*k,top=H0J+2.0;g=ctx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#fbfbf8');g.addColorStop(1,'#e2e0da');ctx.fillStyle=g;ctx.fillRect(bx,Y(top),bw,Y(0.3)-Y(top));ctx.strokeStyle='#9a9384';ctx.strokeRect(bx,Y(top),bw,Y(0.3)-Y(top));
-  ctx.fillStyle='#3c4450';ctx.font=F(700,Math.max(9,Math.min(11,0.07*k)));ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillStyle='#3c4450';ctx.font=F(700,12.5);ctx.textAlign='left';ctx.textBaseline='middle';
   for(let c=0;c<=Math.round((top-0.3)*10);c++){const y=0.3+c*0.1;ctx.fillRect(bx,Y(y)-0.5,c%5?0.08*k:0.16*k,1);if(c%5===0&&!noLab)ctx.fillText(fr(y,1),bx+0.2*k,Y(y));}
   // repères : hanche debout et sommet
   const yTop=H0J+o.h;ctx.setLineDash([6,5]);ctx.strokeStyle=GREEN_D;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(-0.7),Y(yTop));ctx.lineTo(bx+bw,Y(yTop));ctx.stroke();
@@ -355,10 +465,10 @@ function jumpScene(st){const o=S.S,k=cam.k,sc=L.sc,s=st.s,p=T();
   const P=person({hip,lean,dir:1,feet,m:o.m,swing:sw,ground:0});
   // centre de masse ≈ hanche
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(hip[0]),Y(hip[1]),5,0,7);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(X(hip[0]),Y(hip[1]),3,0,7);ctx.fill();
-  if(!noLab){const lx=X(-0.75);tag('sommet : +'+fr(o.h,2)+' m',lx-10,Y(yTop),GREEN_D,F(800,L.mob?11:12.5),'right');tag('debout',lx-10,Y(H0J),MUTED,F(700,L.mob?10.5:11.5),'right');
-    tag('accroupi : −'+fr(s,2)+' m',lx-10,Y(H0J-s),OR_D,F(800,L.mob?10.5:11.5),'right');
+  if(!noLab){const lx=X(-0.75);tag((L.xs?'+':'sommet : +')+fr(o.h,2)+' m',lx-10,Y(yTop),GREEN_D,F(800,13),'right');tag('debout',lx-10,Y(H0J),MUTED,F(700,13),'right');
+    tag((L.xs?'−':'accroupi : −')+fr(s,2)+' m',lx-10,Y(H0J-s),OR_D,F(800,13),'right');
     if(st.vy>0.05||(tau>0&&tau<o.dt+p.fly)){const vy=st.vy||0;if(Math.abs(vy)>0.05)arrow(X(0.32),Y(hip[1]),X(0.32),Y(hip[1])-vy*0.18*k,BLUE,3);}
-    if(tau>0&&tau<o.dt){tag('poussée : '+fr(tau*1000,0)+' ms / '+fr(o.dt*1000,0)+' ms',X(0)+0.4*k,Y(hip[1]+0.9),OR_D,F(800,L.mob?11:12.5),'left','rgba(255,248,235,.9)');}}
+    if(tau>0&&tau<o.dt){tag('poussée : '+fr(tau*1000,0)+' / '+fr(o.dt*1000,0)+' ms',X(0.12),Math.max(Y(hip[1]+1.12),58),OR_D,F(800,13),'center','rgba(255,248,235,.94)');}}
   return P;}
 
 // ---------- scène 3 : la réserve (caisse sur une étagère) ----------
@@ -393,11 +503,11 @@ function liftScene(st){const o=S.C,k=cam.k,sc=L.sc,p=T(),bw=0.4+0.003*o.m,bh=0.2
   const X0=X(bx-bw/2),Y0=Y(yb+bh);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(X0+4,Y0+4,bw*k,bh*k);
   g=ctx.createLinearGradient(X0,Y0,X0+bw*k,Y0+bh*k);g.addColorStop(0,'#e8bb80');g.addColorStop(1,'#b8864d');ctx.fillStyle=g;rr(X0,Y0,bw*k,bh*k,3);ctx.fill();
   ctx.fillStyle='#d9a868';ctx.fillRect(X0+bw*k*0.42,Y0,bw*k*0.16,bh*k);ctx.strokeStyle='rgba(90,60,30,.4)';ctx.lineWidth=1;ctx.strokeRect(X0,Y0,bw*k,bh*k);
-  if(!noLab){ctx.fillStyle='#5a3a1a';ctx.font=F(800,Math.max(10,0.085*k));ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(fr(o.m,0)+' kg',X0+bw*k*0.5,Y0+bh*k*0.55);}
+  if(!noLab){ctx.fillStyle='#5a3a1a';ctx.font=F(800,Math.max(13,0.085*k));ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(fr(o.m,0)+' kg',X0+bw*k*0.5,Y0+bh*k*0.55);}
   const P=person({hip:pose.hip,lean:pose.lean,dir:1,feet:[[HIPX-0.12,ANK],[HIPX+0.06,ANK]],hands:[[hand[0]-0.03,hand[1]+0.03],hand],m:70,ground:0});
   // hauteur gagnée par la caisse
   if(!noLab){const ax=X(sx1)+(L.mob?0.24:0.34)*k;ctx.strokeStyle=GREEN_D;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X(BX0+bw/2),Y(0));ctx.lineTo(ax+8,Y(0));ctx.stroke();ctx.setLineDash([]);
-    arrow(ax,Y(0),ax,Y(o.h),GREEN_D,2.5);if(L.mob)tag('h = '+fr(o.h,2)+' m',ax+6,Y(o.h)-32,GREEN_D,F(800,11.5),'right');else tag('h = '+fr(o.h,2)+' m',ax+8,Y(o.h/2),GREEN_D,F(800,13),'left');
+    arrow(ax,Y(0),ax,Y(o.h),GREEN_D,2.5);if(L.mob)tag('h = '+fr(o.h,2)+' m',ax-4,Math.min(Y(o.h)+27,Y(0)+17),GREEN_D,F(800,13.5),'right','rgba(255,255,255,.92)');else tag('h = '+fr(o.h,2)+' m',ax+8,Y(o.h/2),GREEN_D,F(800,13),'left');
     if(ph==='eff'&&yb<o.h-0.005)arrow(X0+bw*k*0.5,Y0-6,X0+bw*k*0.5,Y0-6-26,BLUE,3);}
   return P;}
 
@@ -410,97 +520,9 @@ function icon(kind,x,y,s,col){ctx.save();ctx.translate(x,y);ctx.strokeStyle=col;
     ctx.moveTo(-s*0.06,s*0.05);ctx.lineTo(-s*0.3,s*0.3);ctx.moveTo(s*0.04,-s*0.18);ctx.lineTo(s*0.3,-s*0.05);ctx.moveTo(s*0.04,-s*0.18);ctx.lineTo(-s*0.25,-s*0.12);ctx.stroke();}
   ctx.restore();}
 
-// ---------- panneau : énergie, puissance, muscles ----------
-function panel(st){const p=L.pn,mob=L.mob,o=S[mode],Wt=work(),P=pow(),Em=Wt/ETA,done=st.frac>=0.999;
-  ctx.fillStyle='#f7f9fb';rr(p.x,p.y,p.w,p.h,12);ctx.fill();ctx.strokeStyle='#dde3ea';ctx.lineWidth=1;ctx.stroke();
-  const fs=mob?11.5:Math.max(11.5,Math.min(14,p.w/29)),lh=mob?Math.max(fs*1.2,Math.min(fs*1.65,(p.h-68)/(mode==='S'?15.3:14.3))):Math.max(fs*1.65,Math.min(fs*1.95,p.h/26)),x=p.x+12,xr=p.x+p.w-12;let y=p.y+lh*0.8;
-  const line=(s,c,wt)=>{ctx.font=F(wt||700,fs);ctx.fillStyle=c||INK;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(s,x,y);y+=lh;};
-  const head=(s,c)=>{ctx.font=F(800,fs+0.5);ctx.fillStyle=c;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(s,x,y);y+=lh*0.95;};
-  // 1. énergie
-  head(mode==='E'?'1. Énergie gagnée en montant':mode==='S'?'1. Travail des jambes pendant la poussée':'1. Énergie gagnée par la caisse',GREEN_D);
-  if(mode==='S'){line('v₀ = √(2gh) = '+fr(v0(),2)+' m/s ; flexion s = v₀·Δt/2 = '+fr(sJ(),2)+' m',MUTED,600);line('W = m·g·(s + h) = '+fk(Wt,0)+' J',GREEN_D,800);}
-  else line((mode==='E'?'Ep = m·g·h = ':'Ep = M·g·h = ')+fr(o.m,0)+' × 9,81 × '+fr(o.h,mode==='C'?2:1)+' = '+fk(Wt,0)+' J',GREEN_D,800);
-  // barre de progression de l'énergie
-  const bw=p.w-24,bh=Math.max(10,fs*0.9);ctx.fillStyle='#e3e8ee';rr(x,y-bh/2,bw,bh,bh/2);ctx.fill();ctx.fillStyle=GREEN;rr(x,y-bh/2,Math.max(bh,bw*st.frac),bh,bh/2);ctx.fill();
-  ctx.font=F(800,fs-1.5);ctx.fillStyle=st.frac>0.55?'#fff':GREEN_D;ctx.textAlign=st.frac>0.55?'right':'left';ctx.textBaseline='middle';ctx.fillText(fk(Wt*st.frac,0)+' J',st.frac>0.55?x+bw*st.frac-8:x+Math.max(bh,bw*st.frac)+6,y+0.5);y+=lh*1.15;
-  // 2. puissance (échelle logarithmique 10 W → 10 kW)
-  head('2. Puissance moyenne pendant l’effort',OR_D);
-  line('P = '+(mode==='S'?'W':'Ep')+'/Δt = '+fk(Wt,0)+' J / '+fr(o.dt,mode==='E'?1:2)+' s = '+fk(P,0)+' W',OR_D,800);
-  const gx=x+6,gw=bw-12,gy=y+(mob?Math.max(14,34-lh):18),lx=v=>gx+gw*clamp((Math.log10(v)-1)/3,0,1);
-  let g=ctx.createLinearGradient(gx,0,gx+gw,0);g.addColorStop(0,'#fbe9c8');g.addColorStop(1,'#f1b45a');ctx.fillStyle=g;rr(gx,gy-6,gw,12,6);ctx.fill();
-  ctx.font=F(700,fs-2.5);ctx.fillStyle=MUTED;ctx.textAlign='center';ctx.textBaseline='top';[10,100,1000,10000].forEach(v=>{const xx=lx(v);ctx.fillRect(xx-0.5,gy+6,1,5);ctx.fillText(v>=1000?fk(v,0).replace(' 000',' k')+'W':v+' W',xx,gy+12);});
-  REF.forEach(([v,lab,ic],i)=>{const xx=lx(v),yy=gy-(mob?20:24);icon(ic,xx,yy,mob?15:19,'#5f6b7a');ctx.fillStyle='#5f6b7a';ctx.fillRect(xx-0.75,gy-8,1.5,8);});
-  const xp=lx(P);ctx.fillStyle=OR_D;ctx.beginPath();ctx.moveTo(xp,gy+7);ctx.lineTo(xp-8,gy+19);ctx.lineTo(xp+8,gy+19);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(xp,gy,7,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
-  y=gy+(mob?34:40);
-  {ctx.font=F(700,fs-2);ctx.textAlign='left';ctx.textBaseline='middle';let lx2=x;REF.forEach(([v,lab,ic])=>{icon(ic,lx2+7,y,mob?12:14,'#5f6b7a');ctx.fillStyle=MUTED;ctx.fillText(lab,lx2+17,y);lx2+=ctx.measureText(lab).width+(mob?26:30);});y+=lh;}
-  const near=REF.reduce((b,r)=>Math.abs(Math.log(P/r[0]))<Math.abs(Math.log(P/b[0]))?r:b);
-  line('soit '+fr(P/near[0],P/near[0]<10?1:0)+' × '+(near[2]==='bulb'?'une ampoule de 60 W':near[2]==='bike'?'un cycliste (≈ 200 W)':'un sprint (≈ 1 500 W)'),MUTED,600);
-  y+=lh*0.2;
-  // 3. muscles : rendement 25 %
-  head('3. Ce que dépensent tes muscles (rendement ≈ 25 %)',VIO);
-  line('E = '+(mode==='S'?'W':'Ep')+'/0,25 = '+fk(Em,0)+' J = '+fr(Em/KCAL,Em/KCAL<10?2:1)+' kcal',VIO,800);
-  const hb=Math.max(12,fs);ctx.fillStyle=GREEN;rr(x,y-hb/2,bw*0.25,hb,4);ctx.fill();ctx.fillStyle='#f0a23a';rr(x+bw*0.25+2,y-hb/2,bw*0.75-2,hb,4);ctx.fill();
-  ctx.font=F(800,fs-2);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('25 % utile',x+bw*0.125,y+0.5);ctx.fillText('75 % en chaleur : '+fk(Em*0.75,0)+' J',x+bw*0.25+(bw*0.75)/2,y+0.5);y+=lh*1.1;
-  line('puissance des muscles : P/0,25 = '+fk(P/ETA,0)+' W',MUTED,600);
-  const nb=100/(Em/KCAL);line('100 kcal (≈ une banane) : '+(nb<1.05?'moins d’une fois':'à refaire '+fk(nb,nb<10?1:0)+' fois'),MUTED,600);
-  // chronomètre
-  const ty=Math.min(p.y+p.h-lh*0.9,y+lh*0.3);ctx.font=F(800,fs+1);ctx.textAlign='left';ctx.fillStyle=INK;ctx.textBaseline='middle';
-  ctx.fillText('⏱ effort : '+fr(st.te,mode==='E'?1:2)+' s / '+fr(o.dt,mode==='E'?1:2)+' s'+(done?'  ✓':''),x,ty);
-  // graphique W(t) : la pente est la puissance
-  const gy0=ty+lh*0.9,gh=p.y+p.h-gy0-12;if(gh<110)return;
-  const ax0=x+34,ax1=xr-10,ay1=gy0+lh*0.9,ay0=p.y+p.h-28,tx2=v=>ax0+(ax1-ax0)*v/o.dt,wy=v=>ay0-(ay0-ay1)*v/(Wt*1.08);
-  ctx.fillStyle='#fff';rr(x-4,gy0-4,bw+8,p.y+p.h-gy0-6,8);ctx.fill();
-  ctx.font=F(800,fs);ctx.fillStyle=INK;ctx.textAlign='left';ctx.fillText((mode==='S'?'W':'Ep')+'(t) gagnée : la pente est la puissance',x+4,gy0+lh*0.35);
-  ctx.strokeStyle='#9aa4b0';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ax0,ay1-4);ctx.lineTo(ax0,ay0);ctx.lineTo(ax1,ay0);ctx.stroke();
-  ctx.font=F(600,fs-2);ctx.fillStyle=MUTED;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(fk(Wt,0)+' J',ax0-4,wy(Wt));ctx.fillText('0',ax0-4,ay0);
-  ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(fr(o.dt,mode==='E'?1:2)+' s',ax1,ay0+4);ctx.fillText('t',(ax0+ax1)/2,ay0+4);
-  ctx.setLineDash([5,4]);ctx.strokeStyle=OR;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(ax0,ay0);ctx.lineTo(ax1,wy(Wt));ctx.stroke();ctx.setLineDash([]);
-  ctx.strokeStyle=GREEN_D;ctx.lineWidth=3;ctx.beginPath();const N=80;for(let i=0;i<=N;i++){const tt=st.te*i/N;const X2=tx2(tt),Y2=wy(workAt(tt));i?ctx.lineTo(X2,Y2):ctx.moveTo(X2,Y2);}ctx.stroke();
-  if(st.te>0){ctx.fillStyle=GREEN_D;ctx.beginPath();ctx.arc(tx2(st.te),wy(workAt(st.te)),4.5,0,7);ctx.fill();}
-  ctx.font=F(800,fs-1);ctx.fillStyle=OR_D;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('pente moyenne = '+fk(P,0)+' W',ax0+8,ay1+4);}
-
-// ---------- dessin ----------
-function draw(){size();layout();ctx.clearRect(0,0,W,H);const st=state(),o=S[mode],sc=L.sc;
-  ctx.save();ctx.beginPath();rr(sc.x,sc.y,sc.w,sc.h,L.mob?0:10);ctx.clip();
-  if(mode==='E'){const {n,r}=stairs(),q=st.frac*n;cam.k=sc.h/(L.mob?4.3:5.4);const tx=(q-0.5)*RUN+(L.mob?0.6:0.9),ty=q*r+0.9;if(!drag||drag.k!=='char'){cam.x=tx;cam.y=ty;}stairScene(st);}
-  else if(mode==='S'){cam.k=Math.min(sc.h*0.8/(H0J+o.h+1.0),sc.w/(L.mob?2.8:3.0));cam.x=L.mob?0.15:-0.1;cam.y=0.36*sc.h/cam.k;jumpScene(st);}
-  else{cam.k=Math.min(sc.h*0.84/2.75,sc.w/(L.mob?2.75:3.0));cam.x=L.mob?0.38:0.25;cam.y=0.36*sc.h/cam.k;liftScene(st);}
-  // bandeau
-  const ttl=mode==='E'?'Monter '+fr(o.h,1)+' m de marches en '+fr(o.dt,1)+' s':mode==='S'?'Sauter de '+fr(o.h*100,0)+' cm (poussée de '+fr(o.dt*1000,0)+' ms)':'Poser '+fr(o.m,0)+' kg à '+fr(o.h,2)+' m en '+fr(o.dt,1)+' s';
-  tag(ttl,sc.x+12,sc.y+18,'#fff',F(800,L.mob?12:14),'left','rgba(19,35,58,.82)');
-  if(mode==='S')tag('ralenti ×'+SLOWJ,sc.x+12,sc.y+44,'#fff',F(700,L.mob?11:12),'left','rgba(19,35,58,.55)');
-  if(paused)tag('⏸ pause',sc.x+sc.w-12,sc.y+sc.h-16,'#fff',F(800,12),'right','rgba(19,35,58,.7)');
-  ctx.restore();panel(st);}
-
-// ---------- réglages ----------
 const RG={E:{m:[40,120,1],h:[3,12,0.5],dt:[4,60,0.5]},S:{m:[40,120,1],h:[0.1,0.8,0.01],dt:[0.1,0.7,0.01]},C:{m:[5,50,1],h:[0.3,1.8,0.05],dt:[0.5,5,0.1]}};
 function fixJump(){const o=S.S,v=v0(),lo=2*0.12/v,hi=2*0.5/v;o.dt=clamp(o.dt,Math.max(0.1,lo),Math.min(0.7,hi));}
-function syncSliders(){const r=RG[mode],o=S[mode];[['sM','m'],['sH','h'],['sT','dt']].forEach(([id,kk])=>{const e=$(id);e.min=r[kk][0];e.max=r[kk][1];e.step=r[kk][2];e.value=o[kk];});
-  $('lM').innerHTML=mode==='C'?'M &nbsp;masse de la caisse':'m &nbsp;ta masse';$('lH').innerHTML=mode==='E'?'h &nbsp;hauteur à monter':mode==='S'?'h &nbsp;hauteur du saut (centre de masse)':'h &nbsp;hauteur de l’étagère';
-  $('lT').innerHTML=mode==='E'?'Δt &nbsp;durée de la montée':mode==='S'?'Δt &nbsp;durée de la poussée des jambes':'Δt &nbsp;durée du levage';
-  $('hint').textContent=mode==='E'?'Astuce : attrape le personnage et fais-le monter ou descendre les marches à la main.':mode==='S'?'Astuce : attrape le point vert « sommet » pour changer la hauteur du saut ; attrape le sauteur pour avancer image par image.':'Astuce : attrape l’étagère orange (point vert) pour la monter ou la descendre ; attrape la caisse pour la lever à la main.';}
-function upd(){const o=S[mode];$('vM').textContent=fr(o.m,0)+' kg';$('vH').textContent=mode==='S'?fr(o.h*100,0)+' cm':fr(o.h,mode==='C'?2:1)+' m';$('vT').textContent=mode==='S'?fr(o.dt*1000,0)+' ms':fr(o.dt,1)+' s';
-  const Wt=work(),P=pow();
-  $('fml').innerHTML=(mode==='S'?'Pendant la poussée, tes jambes fournissent un travail <b style="color:#0F6E56">W = m·g·(s + h)</b> : de quoi remonter ton centre de masse de la flexion s, puis lui donner l’énergie cinétique ½·m·v₀² = m·g·h qui le fera monter de h en l’air. ':'Monter une masse m d’une hauteur h demande au moins <b style="color:#0F6E56">Ep = m·g·h</b>. ')+
-   'La <b style="color:#9a5f0f">puissance</b> dit à quelle vitesse cette énergie est fournie : <b style="color:#9a5f0f">P = W/Δt</b>, en watts (1 W = 1 J/s). Même énergie en deux fois moins de temps : deux fois plus de watts. '+
-   'Tes muscles ont un <b style="color:#534AB7">rendement ≈ 25 %</b> : pour 1 J gagné, ils consomment environ 4 J de nourriture, et les 3 autres te réchauffent.';
-  $('info').innerHTML=mode==='E'?'Escalier de '+stairs().n+' marches de '+fr(stairs().r*100,1)+' cm. On ne compte que l’énergie potentielle gagnée : m·g·h = '+fk(Wt,0)+' J, à vitesse constante (Ec ne change pas). '+
-     'Puissance moyenne '+fk(P,0)+' W ; tes muscles consomment environ '+fk(P/ETA,0)+' W pendant la montée. 1 kcal = 4 184 J. En vrai, marcher coûte aussi de l’énergie même à plat : la dépense réelle est un peu plus grande.'
-   :mode==='S'?'Modèle : pendant la poussée (Δt = '+fr(o.dt*1000,0)+' ms), la force des jambes est constante ; le centre de masse part de la position accroupie (−'+fr(sJ(),2)+' m) et quitte le sol à la hauteur « debout » avec v₀ = '+fr(v0(),2)+' m/s. '+
-     'Accélération a = v₀/Δt = '+fr(v0()/o.dt,1)+' m/s² ; force du sol F = m·(g + a) = '+fk(o.m*(G+v0()/o.dt),0)+' N ; puissance au moment de décoller F·v₀ = '+fk(o.m*(G+v0()/o.dt)*v0(),0)+' W (deux fois la moyenne). La durée de poussée est limitée pour que la flexion reste entre 12 et 50 cm.'
-   :'On ne compte que l’énergie gagnée par la caisse : Ep = M·g·h = '+fk(Wt,0)+' J, puissance moyenne '+fk(P,0)+' W. En vrai, ton propre buste descend et remonte à chaque levage : tes muscles dépensent bien plus que cela. Plie les genoux, pas le dos !';}
-function setMode(m){mode=m;['mE','mS','mC'].forEach(i=>$(i).classList.toggle('on',i==='m'+m));syncSliders();upd();t=0;hold=0;}
-$('mE').onclick=()=>setMode('E');$('mS').onclick=()=>setMode('S');$('mC').onclick=()=>setMode('C');
-$('sM').oninput=e=>{S[mode].m=+e.target.value;upd();};
-$('sH').oninput=e=>{S[mode].h=+e.target.value;if(mode==='S'){fixJump();$('sT').value=S.S.dt;}upd();t=Math.min(t,T().pre);};
-$('sT').oninput=e=>{S[mode].dt=+e.target.value;if(mode==='S'){fixJump();e.target.value=S.S.dt;}upd();t=Math.min(t,T().pre);};
-$('pp').onclick=()=>{paused=!paused;$('pp').textContent=paused?'▶ Lecture':'⏸ Pause';};
-$('re').onclick=()=>{t=0;hold=0;if(paused)$('pp').click();};
-$('lab').onclick=()=>{noLab=!noLab;$('lab').classList.toggle('on',noLab);};
-// ---------- souris ----------
-function pos(e){const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];}
 const inv=(sx,sy)=>[(sx-L.sc.x-L.sc.w*0.5)/cam.k+cam.x,cam.y-(sy-L.sc.y-L.sc.h*0.5)/cam.k];
-let lastP=null;
 function hit(x,y){if(!L.sc||x>L.sc.x+L.sc.w||y>L.sc.y+L.sc.h)return null;const w=inv(x,y),st=state(),o=S[mode];
   if(mode==='S'&&Math.hypot(w[0]+0.7,w[1]-(H0J+o.h))*cam.k<16)return{k:'hJ'};
   if(mode==='C'){const bw=0.4+0.003*o.m,bh=0.28+0.003*o.m,sx0=0.22+bw/2+0.03,sx1=sx0+(L.mob?0.62:0.95);if(w[0]>sx0-0.05&&w[0]<sx1+0.25&&Math.abs(w[1]-o.h)*cam.k<14)return{k:'shelf'};
@@ -509,22 +531,79 @@ function hit(x,y){if(!L.sc||x>L.sc.x+L.sc.w||y>L.sc.y+L.sc.h)return null;const w
 // avance « à la main » : on cherche l'instant dont la hauteur colle au pointeur
 function scrubTo(yw){const p=T(),o=S[mode];let best=t,bd=1e9;const t0=mode==='S'?0:p.pre,t1=mode==='S'?p.pre+o.dt+p.fly/2:p.pre+p.eff;
   for(let i=0;i<=240;i++){const tt=t0+(t1-t0)*i/240,sv=t;t=tt;const s=state();t=sv;const yy=mode==='S'?H0J+s.y:mode==='E'?s.y+0.9:s.y+0.15;const d=Math.abs(yy-yw);if(d<bd){bd=d;best=tt;}}t=best;hold=0;}
-cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e),h=hit(x,y);if(!h)return;cv.setPointerCapture(e.pointerId);drag=h;if(!paused)$('pp').click();if(h.k==='char'||h.k==='box')scrubTo(inv(x,y)[1]);});
-cv.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(!drag){const h=hit(x,y);cv.style.cursor=h?(h.k==='char'||h.k==='box'?'grab':'ns-resize'):'default';return;}
-  const w=inv(x,y),o=S[mode],r=RG[mode];
-  if(drag.k==='hJ'){o.h=clamp(Math.round((w[1]-H0J)*100)/100,r.h[0],r.h[1]);fixJump();syncSliders();upd();t=T().pre+o.dt+v0()/G;}
-  else if(drag.k==='shelf'){o.h=clamp(Math.round(w[1]*20)/20,r.h[0],r.h[1]);syncSliders();upd();t=T().pre+T().eff;}
-  else scrubTo(w[1]);});
-const up=()=>{if(drag&&(drag.k==='hJ'||drag.k==='shelf')){t=0;if(paused)$('pp').click();}drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-// ---------- boucle ----------
-let last=null;
-function loop(ts){if(last===null)last=ts;const dt=Math.min(0.05,(ts-last)/1000);last=ts;
-  if(!paused&&!drag){t+=dt/(mode==='S'?SLOWJ:1);if(t>tTot()){t=0;}}
-  draw();requestAnimationFrame(loop);}
-// mémorise le personnage pour la souris
-const _person=person;person=function(o){const r=_person(o);lastP=r;return r;};
-window.__pc={scr:(x,y)=>[X(x),Y(y)],get:()=>({mode,t,S:JSON.parse(JSON.stringify(S)),W:work(),P:pow(),v0:v0(),s:sJ(),st:state(),stairs:stairs()}),set:o=>{if(o.mode)setMode(o.mode);if(o.m!=null)S[mode].m=o.m;if(o.h!=null)S[mode].h=o.h;if(o.dt!=null)S[mode].dt=o.dt;if(mode==='S')fixJump();syncSliders();upd();if(o.t!=null){t=o.t;paused=true;$('pp').textContent='▶ Lecture';}},T,tTot};
-syncSliders();upd();requestAnimationFrame(loop);
+
+/* caméra, puis scène du mode choisi dans le cadre w × h (origine en haut à gauche) */
+function scene(w,h){L.sc.w=w;L.sc.h=h;L.mob=w<620;L.xs=w<400;const st=state(),o=S[mode],sc=L.sc;
+  if(mode==='E'){const {n,r}=stairs(),q=st.frac*n;cam.k=h/3.75;cam.x=(q-0.5)*RUN+Math.min(.75,w/cam.k*.16);cam.y=q*r+.95;stairScene(st);}
+  else if(mode==='S'){cam.k=Math.min(h*0.84/(H0J+o.h+1.28),w/2.5);cam.x=-.1;cam.y=0.36*h/cam.k;jumpScene(st);}
+  else{cam.k=Math.min(h*0.84/2.5,w/(L.mob?2.75:3.0));cam.x=L.mob?0.38:0.25;cam.y=0.36*h/cam.k;liftScene(st);}return st;}
+return{hip:()=>lastP,S,RG,G,ETA,KCAL,REF,SLOWJ,icon,T,tTot,work,pow,state,stairs,v0,sJ,fixJump,hit,scrubTo,inv,scene,X,Y,H0J,L,get t(){return t;},set t(v){t=v;},get mode(){return mode;},set mode(v){mode=v;}};
+
+})();
+const S=SC.S,TF=27.8,HC=212,hs=w=>Math.round(clamp((w-24)*.80,262,372)),Y0=76,sepj=v=>fr(v,0).replace(/^(−?\d)(\d{3})$/,'$1\u202f$2');
+design=w=>Y0+hs(w)+10+HC+12;
+let clk=0,pause=false,tire=false,st={e:1,p:1,m:1,f:1},G={};
+const GR=()=>C.dk?'#3ecf9a':'#0f7a5c',ORA=()=>C.dk?'#ffb454':'#a85c0c',VIO=()=>C.dk?'#b69cff':'#5b3fc0';
+/* ============ démonstration : 12 s, puis 6 s, en temps réel ============ */
+const TI=[[0,3.3,'Monter un escalier : combien de watts ?'],
+ [3.5,7,[['Chaque marche ajoute de '],['l\'énergie',GR]],'70 kg × 9,81 × 6 m = 4\u202f120 J en haut'],
+ [7.2,11.2,[['Sa puissance : '],['343 W',ORA]],'4\u202f120 J ÷ 12 s'],
+ [11.7,13.9,'Et deux fois plus vite ?'],
+ [14.1,17.8,[['En 6 s : '],['687 W',ORA]],'même énergie, deux fois plus de puissance'],
+ [18.1,22,[['Ses muscles dépensent '],['4 fois plus',VIO]],'trois quarts partent en chaleur'],
+ [22.3,27.4,[['343 W en 12 s, '],['687 W en 6 s',ORA]],'la puissance : énergie ÷ durée']];
+function drive(t){SC.mode='E';S.E.m=70;S.E.h=6;const deux=t>11.6&&t<27.6;S.E.dt=deux?6:12;const te=deux?t-12:t+2;SC.t=.6+clamp(te,0,S.E.dt)+(te>S.E.dt?.01:0);
+  st={e:1,p:t<11.6?seg(t,7.1,7.5):seg(t,14,14.4)*(1-seg(t,27.4,27.6)),m:seg(t,18,18.5)*(1-seg(t,27.3,27.6)),f:Math.min(1,Math.abs(t-11.6)/.25,t>20?(27.8-t)/.2:1)};}
+const part=(o,f)=>{if(o<=.01)return;ctx.save();ctx.globalAlpha*=o;f();ctx.restore();};
+function titre(L,small,al){const P=(typeof L==='string'?[[L]]:L).map(q=>[q[0],q[1]?q[1]():C.dk?'#ffffff':'#10305c']);let s=W<440?25:29;const tot=()=>P.reduce((a,q)=>a+tw(q[0],s,800),0);while(s>15&&tot()>W-26)s-=.5;part(al,()=>{let x=(W-tot())/2;P.forEach(q=>{x+=T(q[0],x,31,{s,w:800,a:'left',c:q[1]});});if(small)T(small,W/2,59,{s:fit(small,W<440?15:16.5,700,W-26,12),w:700,c:C.dk?'#b9cdea':'#2c5d96'});});}
+function draw(){const mob=W<440,w=W-24,h=hs(W),s=SC.state();G.h=h;
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.20)';ctx.shadowBlur=14*ZOOM;ctx.shadowOffsetY=4*ZOOM;}rr(12,Y0,w,h,14);ctx.fillStyle=C.card;ctx.fill();ctx.restore();
+  ctx.save();rr(12,Y0,w,h,14);ctx.clip();ctx.translate(12,Y0);ctx.globalAlpha*=Math.max(.02,st.f);SC.scene(w,h);chaleur(s);if(C.dk){ctx.globalAlpha=1;ctx.fillStyle='rgba(10,18,34,.26)';ctx.fillRect(0,0,w,h);}ctx.restore();
+  /* temps écoulé */
+  {const o=S[SC.mode],t=fr(s.te,SC.mode==='E'?1:2)+' s',q=SC.mode==='S'?' (ralenti 3 fois)':'';ctx.save();rr(22,Y0+10,tw(t+q,mob?15:17,800)+40,30,15);ctx.fillStyle='rgba(19,35,58,.86)';ctx.fill();ctx.restore();line([[39,Y0+18],[39,Y0+25],[43,Y0+28]],'#ffffff',1.8);ctx.strokeStyle='#ffffff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(39,Y0+25,8,0,TAU);ctx.stroke();T(t+q,54,Y0+25,{s:mob?15:17,w:800,c:'#ffffff',a:'left'});}
+  if(!demo.on&&SC.mode==='E'&&!touched){const p=SC.X(SC.state().frac*SC.stairs().n*.29-.05);/* le personnage s'attrape : halo discret */const y=SC.Y(s.y+.95);ctx.save();ctx.translate(12,Y0);ctx.strokeStyle='rgba(255,255,255,'+(.7*(1-(clk*.7%1)))+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p,y,26+22*(clk*.7%1),0,TAU);ctx.stroke();ctx.restore();}
+  carte_(mob,s);
+  if(demo.on){const t=demo.t,h=TI.find(z=>t>=z[0]&&t<z[1]);if(h)titre(h[2],h[3],Math.min(h[0]?seg(t,h[0],h[0]+.3):1,1-seg(t,h[1]-.15,h[1])));}
+  else{const o=S[SC.mode],P=SC.pow();titre([['Puissance : '],[sepj(P)+' W',ORA]],SC.mode==='S'?sepj(SC.work())+' J fournis en '+fr(o.dt,2)+' s de poussée':fr(o.m)+' kg × 9,81 × '+fz(o.h,SC.mode==='C'?2:1)+' m ÷ '+fz(o.dt,1)+' s',1);}
+  textes();}
+/* en haut : la chaleur s'échappe du corps */
+function chaleur(s){if(SC.mode!=='E'||s.frac<.999||st.m<.02)return;const P=SC.hip();if(!P)return;const k=G.h/3.75;ctx.save();ctx.lineCap='round';for(let i=0;i<7;i++){const u=(clk*.35+i*.37)%1,x0=SC.X(P.hip[0])+((i*.61)%1-.5)*k*1.0,y0=SC.Y(P.hip[1]+.15)-u*k*.8-(i%3)*k*.14;ctx.globalAlpha=st.f*st.m*Math.sin(Math.PI*u)*.95;ctx.strokeStyle='#ff7a1a';ctx.lineWidth=3.2;ctx.beginPath();for(let q=0;q<=10;q++){const y=y0-q*k*.028,x=x0+Math.sin(q*.9+clk*3+i)*k*.03;q?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}ctx.restore();}
+/* ============ carte : énergie, puissance, muscles ============ */
+function carte_(mob,s){const x=12,y=Y0+G.h+10,w=W-24,bx=x+14,bw=w-28,o=S[SC.mode],E=SC.work(),P=SC.pow(),Em=E/SC.ETA;card(x,y,w,HC);const sz=mob?14.5:16,sv=mob?18:20;
+  const lig=(yy,nom,val,c,al)=>{T(nom,bx,yy,{s:sz,w:800,c:C.ink,a:'left'});if(al<.5)part(1-2*al,()=>T('?',bx+bw,yy,{s:sv,w:800,c:C.mut,a:'right'}));part(2*al-1,()=>T(val,bx+bw,yy,{s:sv,w:800,c,a:'right'}));};
+  /* 1. énergie gagnée */
+  lig(y+21,SC.mode==='S'?'travail des jambes':SC.mode==='C'?'énergie de la caisse':'énergie gagnée',sepj(E*s.frac)+' J',GR(),1);rr(bx,y+37,bw,10,5);ctx.fillStyle=C.soft;ctx.fill();if(s.frac>.004){ctx.save();rr(bx,y+37,bw,10,5);ctx.clip();ctx.fillStyle=lin(bx,0,bx+bw,0,[[0,'#2fae86'],[1,'#12805f']]);rr(bx,y+37,bw*s.frac,10,5);ctx.fill();ctx.restore();}
+  line([[bx,y+59],[bx+bw,y+59]],C.line,1);
+  /* 2. puissance, échelle logarithmique de 10 W à 10 kW */
+  lig(y+79,'puissance',sepj(P)+' W',ORA(),st.p);const ga=y+118,X=v=>bx+6+(bw-12)*clamp((Math.log10(v)-1)/3,0,1);rr(bx,ga-5,bw,10,5);ctx.fillStyle=lin(bx,0,bx+bw,0,[[0,'#fbe5bd'],[1,'#ee9f3c']]);ctx.fill();
+  const noms=['ampoule','cycliste','sprint'];SC.REF.forEach((r,i)=>{const q=X(r[0]);line([[q,ga-5],[q,ga+6]],C.mut,1.6);SC.icon(r[2],q,ga-15,mob?15:17,C.dk?'#a3b3ca':'#4b5a6e');T((W<600?'':noms[i]+' ')+fr(r[0]).replace(/^(\d)(\d{3})$/,'$1\u202f$2')+' W',q,ga+16,{s:mob?12.5:13,w:700,c:C.mut});});
+  part(st.p,()=>{const q=lerp(bx+6,X(P),ease(st.p));ball(q,ga,8.5,'#c2700f');ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q,ga,8.5,0,TAU);ctx.stroke();});
+  line([[bx,y+147],[bx+bw,y+147]],C.line,1);
+  /* 3. muscles : rendement d'environ 25 % */
+  lig(y+166,mob?'dépense':'dépense des muscles','≈ '+fr(Em/SC.KCAL,Em/SC.KCAL<10?2:1)+' kcal',VIO(),st.m);rr(bx,y+181,bw,20,6);ctx.fillStyle=C.soft;ctx.fill();part(st.m,()=>{const g=ease(st.m),b=bw*.25;rr(bx,y+181,b,20,6);ctx.fillStyle='#17936f';ctx.fill();rr(bx+b+2,y+181,Math.max(1,(bw-b-2)*g),20,6);ctx.fillStyle='#d9760f';ctx.fill();T(mob?'25 %':'25 % utile',bx+b/2,y+191,{s:13.5,w:800,c:'#ffffff'});if(g>.9)T('75 % en chaleur',bx+b+(bw-b)/2,y+191,{s:13.5,w:800,c:'#ffffff'});});}
+/* ============ textes, commandes ============ */
+let wT=-1;
+function textes(){if(clk-wT<.15&&wT>0)return;wT=clk;const md=SC.mode,o=S[md],E=SC.work(),P=SC.pow(),Em=E/SC.ETA,k=E=>fr(E,0),v=SC.v0(),near=SC.REF.reduce((b,r)=>Math.abs(Math.log(P/r[0]))<Math.abs(Math.log(P/b[0]))?r:b),nb=100/(Em/SC.KCAL);sync();
+  setHTML($('fml'),(md==='S'?'Pendant la poussée, tes jambes fournissent <b style="color:#0F6E56">W = m·g·(s + h) = '+k(E)+' J</b> : remonter de la flexion s = '+fr(SC.sJ(),2)+' m, puis lancer le corps à v₀ = √(2·g·h) = '+fr(v,2)+' m/s. ':'Gagner une hauteur h demande au moins <b style="color:#0F6E56">E_{p} = m·g·h'.replace('E_{p}','E<sub>p</sub>')+' = '+k(E)+' J</b>. ')+'La puissance dit à quelle vitesse cette énergie est fournie : <b style="color:#9a5f0f">P = '+(md==='S'?'W':'E<sub>p</sub>')+'/Δt = '+k(E)+' / '+fr(o.dt,md==='E'?1:2)+' = '+k(P)+' W</b> (1 W = 1 J/s).');
+  setHTML($('info'),'C\'est '+fr(P/near[0],P/near[0]<10?1:0)+' fois '+(near[2]==='bulb'?'une ampoule de 60 W':near[2]==='bike'?'un cycliste (≈ 200 W)':'un sprint (≈ 1 500 W)')+'. Les muscles ont un rendement d\'environ 25 % : ils dépensent ≈ '+k(Em)+' J, soit '+fr(Em/SC.KCAL,Em/SC.KCAL<10?2:1)+' kcal (1 kcal = 4 184 J). Une banane (≈ 100 kcal) : '+(nb<1.05?'moins d\'une fois':'à refaire '+fr(nb,nb<10?1:0)+' fois')+'.<br>'+(md==='E'?'Escalier de '+SC.stairs().n+' marches de '+fr(SC.stairs().r*100,1)+' cm, à vitesse constante. En vrai, marcher coûte aussi de l\'énergie à plat : la dépense réelle est un peu plus grande.':md==='S'?'Modèle : force des jambes constante pendant la poussée. Accélération a = v₀/Δt = '+fr(v/o.dt,1)+' m/s² ; force du sol F = m·(g + a) = '+k(o.m*(SC.G+v/o.dt))+' N ; puissance au décollage F·v₀ = '+k(o.m*(SC.G+v/o.dt)*v)+' W. La durée de poussée est limitée pour que la flexion reste entre 12 et 50 cm.':'On ne compte que l\'énergie gagnée par la caisse. En vrai, ton buste descend et remonte aussi : tes muscles dépensent bien plus. Plie les genoux, pas le dos !'));}
+function sync(){const md=SC.mode,o=S[md],r=SC.RG[md];[['sM','m'],['sH','h'],['sT','dt']].forEach(([id,q])=>{const e=$(id);if(e._m!==md){e.min=r[q][0];e.max=r[q][1];e.step=r[q][2];e._m2=1;}if(Math.abs(+e.value-o[q])>1e-9)e.value=o[q];});['sM','sH','sT'].forEach(i=>$(i)._m=md);
+  const L=md==='C'?['M, &nbsp;masse de la caisse','h, &nbsp;hauteur de l\'étagère','Δt, &nbsp;durée du levage']:md==='S'?['m, &nbsp;ta masse','h, &nbsp;hauteur du saut','Δt, &nbsp;durée de la poussée']:['m, &nbsp;ta masse','h, &nbsp;hauteur à monter','Δt, &nbsp;durée de la montée'];['lM','lH','lT'].forEach((i,n)=>setHTML($(i),L[n]));
+  $('vM').textContent=fr(o.m)+' kg';$('vH').textContent=md==='S'?fr(o.h*100)+' cm':fr(o.h,md==='C'?2:1)+' m';$('vT').textContent=md==='S'?fr(o.dt*1000)+' ms':fr(o.dt,1)+' s';
+  setHTML($('hint'),md==='E'?'Attrape le personnage et fais-le monter ou descendre les marches à la main.':md==='S'?'Attrape le point vert « sommet » pour changer la hauteur du saut, ou le sauteur pour avancer image par image.':'Attrape l\'étagère (point vert) pour la monter ou la descendre, ou la caisse pour la lever à la main.');
+  ['E','S','C'].forEach(m=>$('m'+m).classList.toggle('on',m===md&&!demo.on));$('pp').textContent=pause?'Lecture':'Pause';$('pp').classList.toggle('on',pause);}
+const arr0=demo.stop.bind(demo);demo.stop=function(){arr0();st={e:1,p:1,m:1,f:1};pause=false;};
+['E','S','C'].forEach(m=>$('m'+m).onclick=()=>{const d=demo.on;demo.stop();if(d)S.E.dt=12;SC.mode=m;SC.t=0;sync();});
+$('sM').addEventListener('input',e=>{const v=+e.target.value;demo.stop();S[SC.mode].m=v;});
+$('sH').addEventListener('input',e=>{const v=+e.target.value;demo.stop();S[SC.mode].h=v;if(SC.mode==='S')SC.fixJump();SC.t=Math.min(SC.t,SC.T().pre);});
+$('sT').addEventListener('input',e=>{const v=+e.target.value;demo.stop();S[SC.mode].dt=v;if(SC.mode==='S')SC.fixJump();SC.t=Math.min(SC.t,SC.T().pre);});
+$('pp').onclick=()=>{const p=demo.on?false:pause;demo.stop();pause=!p;sync();};$('bDemo').onclick=()=>{pause=false;demo.start();};
+/* gestes : le personnage, le sommet du saut, l'étagère, la caisse */
+pointer((p,touch)=>{if(!G.h||p.x<12||p.x>W-12||p.y<Y0||p.y>Y0+G.h)return null;const h=SC.hit(p.x-12,p.y-Y0);if(!h)return null;const o=()=>S[SC.mode],r=()=>SC.RG[SC.mode];
+  return{over:h.k==='char'||h.k==='box'?'grab':'ns-resize',cur:'grabbing',down(q){tire=true;this.move(q);},up(){tire=false;if(h.k==='hJ'||h.k==='shelf')SC.t=0;},
+    move(q){const w=SC.inv(q.x-12,q.y-Y0);if(h.k==='hJ'){o().h=clamp(Math.round((w[1]-SC.H0J)*100)/100,r().h[0],r().h[1]);SC.fixJump();SC.t=SC.T().pre+o().dt+SC.v0()/SC.G;}else if(h.k==='shelf'){o().h=clamp(Math.round(w[1]*20)/20,r().h[0],r().h[1]);SC.t=SC.T().pre+SC.T().eff;}else{/* la caméra suit : on avance du déplacement du doigt */if(SC.mode==='E'){const dy=(this.y0==null?0:this.y0-q.y);this.y0=q.y;const u=S.E.dt/S.E.h*dy/(G.h/3.75);SC.t=clamp(SC.t+u,SC.T().pre,SC.T().pre+S.E.dt);}else SC.scrubTo(w[1]);}}};});
+window.__pc={get:()=>({mode:SC.mode,t:SC.t,S:JSON.parse(JSON.stringify(S)),E:SC.work(),P:SC.pow(),v0:SC.v0(),s:SC.sJ(),frac:SC.state().frac,on:demo.on}),p:()=>{const s=SC.state();return[12+SC.X(s.frac*SC.stairs().n*.29-.05),Y0+SC.Y(s.y+1)];}};
+function tick(dt){clk+=dt;if(demo.on){demo.t%=TF;drive(demo.t);}else if(!pause&&!tire){SC.t+=dt/(SC.mode==='S'?SC.SLOWJ:1);if(SC.t>SC.tTot())SC.t=0;}}
+drive(0);sync();run(tick,draw);
 })();
 </script>
 </section></main>

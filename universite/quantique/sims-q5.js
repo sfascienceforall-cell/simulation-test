@@ -1022,9 +1022,9 @@ var M = D.M, H = 620, HC = 1.23984198e-6, N2 = D.nz;
 SFA.sim({
   id:"pq-structure-fine-hyperfine-21cm", ch:"pq08", tag:"Spin",
   titre:"Zoom sur un niveau : structure fine, Lamb et raie de 21 cm",
-  resume:"On grossit le niveau 1s de l'hydrogène un million de fois : il y en a deux, séparés de 5,87 µeV. Le spin de l'électron bascule de l'un à l'autre et émet une onde de 21,1 cm.",
+  resume:"On grossit le niveau 1s de l'hydrogène 1,6 million de fois : il y en a deux, séparés de 5,87 µeV. Le spin de l'électron bascule de l'un à l'autre et émet une onde de 21,1 cm.",
   but:"Choisis où poser la loupe, puis fais glisser le diagramme vers le haut ou vers le bas pour changer le grossissement. Chaque colonne ajoute un effet : Bohr, Dirac (structure fine), Lamb, puis le spin du proton (hyperfin). En bas, l'onde émise, mesurée à la règle.",
-  aRetenir:"Structure fine ≈ α²·|Eₙ|, hyperfin encore ≈ 100 fois plus petit (facteur ≈ g_p·m_e/m_p) : 1s se coupe en F = 1 et F = 0, séparés de 5,87 µeV, soit 1 420 MHz et λ = 21,1 cm.",
+  aRetenir:"La structure fine est de l'ordre de α²·|Eₙ| ou moins : pour 1s, α²·|E₁|/4 = 181 µeV. L'écart hyperfin de 1s est encore 30 fois plus petit, car le proton, bien plus lourd que l'électron, est un aimant beaucoup plus faible : 1s se coupe en F = 1 et F = 0, séparés de 5,87 µeV, soit 1 420 MHz et λ = 21,1 cm.",
   piege:"F = 1 et F = 0 viennent de l'orientation relative des spins de l'électron et du proton, pas d'un changement d'orbite.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, vol = null, tgt = "h1s", op = 1;
@@ -1040,11 +1040,11 @@ SFA.sim({
     var TI = [[0, "Un seul niveau 1s ?", ["l'état fondamental de l'hydrogène, à −13,6 eV"]],
       [1.5, [["On grossit "], ["25 000 fois", "OR"]], ["toujours le même niveau, vu de plus près", "le même niveau, vu de plus près"]],
       [3.2, [["Il est plus bas de "], ["181 µeV", "BL"]], ["structure fine : la relativité et le spin de l'électron", "relativité et spin de l'électron"]],
-      [5.4, [["On grossit "], ["1,6 million de fois", "OR"]], ["l'effet suivant est encore 30 fois plus petit"]],
+      [5.4, [["On grossit "], ["1,6 million de fois", "OR"]], ["l'effet du spin du proton est encore 30 fois plus petit", "l'effet du proton est 30 fois plus petit"]],
       [7, [["Il y en a deux : "], ["5,87 µeV", "BL"]], ["le proton a un spin aussi : parallèle ou opposé à celui de l'électron", "spins du proton et de l'électron : parallèles ou opposés", "spins parallèles ou opposés"]],
       [9.5, [["Le "], ["spin", "VE"], [" bascule"]], ["l'atome passe de *F* = 1 à *F* = 0 et perd 5,87 µeV", "l'atome passe de *F* = 1 à *F* = 0"]],
       [11, [["Il émet une onde de "], ["21,1 cm", "RO"]], ["la largeur d'une feuille A4, à 1 mm près"]],
-      [14.8, "La raie de l'hydrogène", ["très rare pour un atome, mais la Galaxie en est remplie", "très rare, mais la Galaxie en est remplie"]],
+      [14.8, "La raie de l'hydrogène", ["très rare pour un atome, mais la Galaxie est pleine d'hydrogène", "rare, mais la Galaxie est pleine d'hydrogène"]],
       [18.5, [["Et le niveau *n* = 2 ?"]], ["on dézoome, puis on recommence"]],
       [21.8, [["Structure fine : "], ["2,74 cm", "RO"]], ["45,3 µeV entre 2p_{3/2} et 2p_{1/2}"]],
       [24.4, "Petit écart, grande onde", ["45,3 µeV donnent 2,74 cm ; 5,87 µeV donnent 21,1 cm", "45,3 µeV : 2,74 cm ; 5,87 µeV : 21,1 cm"]]];
@@ -1094,7 +1094,7 @@ SFA.sim({
       M.leg(ctx, W, H - (mob ? 26 : 24), [["Δ*E* : écart", "BL"], ["*λ* : longueur d'onde", "RO"], ["spin de l'électron", "VE"]], mob ? 14.5 : 16); V.end();
       /* cases et note */
       var ca = on && (t < 7 || (t > 18.5 && t < 21.8)), cl = on && (t < 11 || (t > 18.5 && t < 21.8)); ro.set(0, "× " + rond(Z)); ro.set(1, ca ? "?" : N2(gap * 1e6, gap * 1e6 < 10 ? 3 : 2) + " µeV"); ro.set(2, ca ? "?" : nu >= 1e10 ? N2(nu / 1e9, 2) + " GHz" : D.fx(nu / 1e6, 1) + " MHz"); ro.set(3, cl ? "?" : N2(lam, 2) + " cm");
-      nt(ca ? "Chaque colonne ajoute un effet de plus en plus petit : Bohr, puis Dirac, Lamb et le spin du proton." : tgt === "h1s" ? "1s : spins de l'électron et du proton parallèles (F = 1) ou opposés (F = 0). Dessin simplifié : F = 0 est en réalité une superposition (état singulet). hc = 1,240·10⁻⁶ eV·m." : tgt === "fs2" ? "Structure fine de n = 2 : ΔE = α²·13,6 eV/16 ≈ 45,3 µeV. Selon Dirac, 2s₁/₂ et 2p₁/₂ ont exactement la même énergie." : "Déplacement de Lamb : 2s₁/₂ est un peu au-dessus de 2p₁/₂, un effet de l'électrodynamique quantique (fluctuations du vide) absent de l'équation de Dirac.", "ok"); }
+      nt(ca ? "Chaque colonne ajoute un effet de plus en plus petit : Bohr, puis Dirac, Lamb et le spin du proton." : tgt === "h1s" ? "1s : spins de l'électron et du proton parallèles (F = 1) ou opposés (F = 0). Dessin simplifié : l'électron 1s n'a pas d'orbite, et F = 0 est en réalité une superposition (état singulet). hc = 1,240·10⁻⁶ eV·m." : tgt === "fs2" ? "Structure fine de n = 2 : ΔE = α²·13,6 eV/16 ≈ 45,3 µeV. L'onde dessinée est celle qui correspond à cet écart ; en vrai, un atome en 2p retombe presque toujours en 1s et émet de l'ultraviolet (121,6 nm). Selon Dirac, 2s₁/₂ et 2p₁/₂ ont exactement la même énergie." : "Déplacement de Lamb : 2s₁/₂ est un peu au-dessus de 2p₁/₂, un effet de l'électrodynamique quantique (fluctuations du vide) absent de l'équation de Dirac.", "ok"); }
     k.draw(render);
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (vol){ vol.t += dt; zS.set(va(vol.t, vol.L)); if (vol.t >= vol.L[vol.L.length - 1][0]) vol = null; } render(); }).play(); drive(0);
   }

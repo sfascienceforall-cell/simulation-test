@@ -504,7 +504,7 @@ SFA.sim({
   resume:"Une force se dessine en quatre temps : le point, la direction, le sens, puis la valeur mesurée à la règle.",
   but:"Regarde la flèche se construire, puis trace-la toi-même : appuie sur un des points de la figure, glisse, relâche. La règle suit ta flèche et la liste te dit ce qui est juste et ce qu'il faut corriger.",
   aRetenir:"Une force se représente par une flèche qui indique son point d'application (où elle s'exerce), sa direction (la droite), son sens et sa valeur (longueur de la flèche selon l'échelle, par exemple 1 cm pour 10 N).",
-  piege:"Le poids s'applique au centre de gravité et pointe vers le bas ; la réaction du support s'applique au contact et pointe vers le haut. Sur un objet au repos, ces deux forces ont la même valeur : une flèche trop courte ou trop longue est une erreur de valeur.",
+  piege:"Le poids s'applique au centre de gravité et pointe vers le bas ; la réaction du support s'applique au contact et pointe vers le haut. Si l'objet est au repos et ne subit que ces deux forces, elles ont la même valeur : une flèche trop courte ou trop longue est une erreur de valeur.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = null, ar = null, drag = null, wake = 5;
     var sel = k.select("Situation", [[0, "Le poids d'une caisse de 4 kg"], [1, "La réaction du sol sur la caisse"], [2, "La traction d'une corde (25 N)"], [3, "Le poids de la caisse sur la Lune"]], 0, function(){ stop(); ar = null; });

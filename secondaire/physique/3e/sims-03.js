@@ -435,11 +435,11 @@ SFA.sim({
   resume:"Une pompe, des tuyaux, un rétrécissement : visualise I = U / R comme un débit d'eau.",
   but:"Glisse la maquette pour la tourner. Tire le niveau du grand tube pour régler la pompe (la tension), visse le serre-tuyau orange (la résistance) et clique sur la vanne (l'interrupteur). Compare le débit d'eau et l'intensité.",
   aRetenir:"Tension = différence de « pression » créée par la pompe (la pile) ; intensité = débit ; résistance = rétrécissement qui freine. Pour une même tension, plus la résistance est grande, plus l'intensité est faible : I = U / R.",
-  piege:"L'eau (les charges) n'est pas consommée dans le rétrécissement : le débit est le même avant et après. Seule l'énergie est transférée. Et la tension ne « circule » pas : elle existe entre deux points, même quand la vanne est fermée.",
+  piege:"L'eau (les charges) n'est pas consommée dans le rétrécissement : le débit est le même avant et après. Seule l'énergie est transférée. Et la tension ne « circule » pas : elle existe entre deux points, même quand la vanne est fermée. Attention : une vanne fermée correspond à un interrupteur ouvert.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), v = {U:6, R:10, f:1}, ph = 0, an = 0, ap = 0;
     var U = k.slider("Tension de la pile (pression de la pompe)", 1.5, 12, 0.5, 6, "V", function(){ stop(); }), R = k.slider("Résistance (rétrécissement)", 1, 50, 1, 10, "Ω", function(){ stop(); });
-    var sw = k.seg("Interrupteur (vanne)", [["1", "Fermé : ça circule"], ["0", "Ouvert : rien ne passe"]], "1", function(){ stop(1); });
+    var sw = k.seg("Interrupteur (vanne)", [["1", "Fermé (vanne ouverte)"], ["0", "Ouvert (vanne fermée)"]], "1", function(){ stop(1); });
     var demo = D.demo(k, function(){ orb.remet(); drive(0); }), ro = k.readouts(["Intensité I = U / R", "Tension aux bornes de la vanne", "Tension aux bornes de R"]), nt = D.note(k);
     function stop(z){ if (demo.on){ if (!z) sw.set(v.f > 0.5 ? "1" : "0"); U.set(Math.round(U.value * 2) / 2); R.set(Math.round(R.value)); } demo.stop(); v.U = +U.value; v.R = +R.value; }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
@@ -449,7 +449,7 @@ SFA.sim({
       [6.2, [["Le débit, c'est l'intensité : "], ["0,6 A", CI]], ["6 V ÷ 10 Ω : les deux roues tournent à la même vitesse", "deux roues, même vitesse"]],
       [10.2, [["Résistance × 2 : "], ["0,3 A", CI]], ["tuyau plus serré : le débit est divisé par 2"]],
       [14.6, [["Tension × 2 : "], ["0,6 A", CI]], ["la pompe pousse deux fois plus : le débit double", "la pompe pousse plus : le débit double"]],
-      [19, [["Vanne fermée : "], ["0 A", CI]], ["plus de débit, mais la tension de 12 V est toujours là", "mais les 12 V sont toujours là"]],
+      [19, [["Vanne fermée : "], ["0 A", CI]], ["comme un interrupteur ouvert ; les 12 V sont toujours là", "mais les 12 V sont toujours là"]],
       [23.6, [["Intensité", CI], [" = "], ["tension", CU], [" ÷ "], ["résistance", CR]], ["plus de pression ou un tuyau moins serré : plus de débit", "plus de pression : plus de débit"]]];
     /* ---- géométrie : boucle de tuyau à la hauteur ZP ---- */
     var A0 = 1.05, B0 = 0.42, ZP = 0.20, PV = 0.068, n1 = 0.40, n0 = -0.14, nm = (n1 + n0) / 2, CH = [[-A0, -0.16], [-A0, -B0], [A0, -B0], [A0, B0], [-A0, B0], [-A0, 0.16]], LS = [0], i0; for (i0 = 1; i0 < CH.length; i0++) LS.push(LS[i0 - 1] + Math.abs(CH[i0][0] - CH[i0 - 1][0]) + Math.abs(CH[i0][1] - CH[i0 - 1][1]));
@@ -520,7 +520,7 @@ SFA.sim({
       var tr = on ? D.ease(D.u(t, 6.2, 7.6)) : 1; if (tr > 0) D.line(ctx, [[A.X(0), A.Y(0)], [A.X(12 * tr), A.Y(Math.min(ym, 12 * f / Rv * tr))]], CI, 3); var px = A.X(Uv), py = A.Y(I); if (tr > 0.5) D.line(ctx, [[px, A.B], [px, py]], CU, 1.6, [4, 4]); if (tr > 0.5){ D.line(ctx, [[A.L, py], [px, py]], CI, 1.6, [4, 4]); D.dot(ctx, px, py, CI, A.B - py < 9 ? 4.6 : 7); } else D.dot(ctx, px, A.B, CU, 4.6); if (f > 0.5 && Rv > 10.4) D.T(ctx, nz(Rv, 0) + " Ω", A.X(Uv > 9.5 ? 8.6 : 9.6), A.Y(12 / Rv * (Uv > 9.5 ? 8.6 : 9.6) / 12) + (Rv > 22 ? -13 : 14), {s:13, w:800, c:CR, halo:true});
       V.end();
       ro.set(0, on && t < 6.2 ? "?" : aI); ro.set(1, nz(Uv * (1 - f), 1) + " V"); ro.set(2, nz(p2, 1) + " V");
-      nt(ou ? "Vanne fermée : plus de débit (I = 0), mais la pompe pousse toujours. Les " + nz(Math.round(Uv * 2) / 2, 1) + " V se retrouvent entre les deux côtés de la vanne." : on ? "Le niveau dans chaque tube montre la « pression » de l'eau : il chute dans le rétrécissement, le débit, lui, ne change pas." : "I = U / R = " + nz(Uv, 1) + " ÷ " + nz(Rv, 0) + eg + aI + ". Le débit est le même avant et après le rétrécissement ; seule la pression chute.", ou ? "warn" : ""); }
+      nt(ou ? "Vanne fermée, comme un interrupteur ouvert : aucun débit (I = 0), mais la pompe pousse toujours. Les " + nz(Math.round(Uv * 2) / 2, 1) + " V se retrouvent entre les deux côtés de la vanne." : on ? "Le niveau dans chaque tube montre la « pression » de l'eau : il chute dans le rétrécissement, le débit, lui, ne change pas." : "I = U / R = " + nz(Uv, 1) + " ÷ " + nz(Rv, 0) + eg + aI + ". Le débit est le même avant et après le rétrécissement ; seule la pression chute.", ou ? "warn" : ""); }
     k.draw(render); k.loop(function(){ var dt = tick(), z; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { v.U = +U.value; v.R = +R.value; z = sw.value === "1" ? 1 : 0; v.f = Math.abs(v.f - z) < 0.01 ? z : v.f + (z - v.f) * Math.min(1, dt * 6); } z = vit(v.f * v.U / v.R) * dt; ph += z; an += z * 6; ap += dt * (1.5 + v.U * 0.55); render(); }).play(); drive(0);
   }
 });

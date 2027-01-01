@@ -111,7 +111,8 @@ Kit.prototype.slider = function(label, min, max, step, val, unit, fn){
   var o = {get value(){ return cur; }, set:function(v){ v = Math.max(parseFloat(r.min), Math.min(parseFloat(r.max), parseFloat(v))); cur = v; r.value = v; show(); }, el:r};
   r.classList.add("sfa-r");
   function show(){ out.innerHTML = S.fmt(cur, dec) + (unit ? " <i>" + unit + "</i>" : ""); fillRange(r); }
-  r.addEventListener("input", function(){ cur = parseFloat(r.value); show(); if (fn) fn(o.value); self.redraw(); });
+  /* premier geste pendant une démo : l'arrêter remet les réglages à sa valeur ; on redonne alors celle que l'élève vient de choisir */
+  r.addEventListener("input", function(){ var x = parseFloat(r.value); cur = x; show(); if (fn){ fn(x); if (cur !== x){ cur = x; r.value = x; show(); fn(x); } } self.redraw(); });
   show(); return o;
 };
 Kit.prototype.select = function(label, options, val, fn){

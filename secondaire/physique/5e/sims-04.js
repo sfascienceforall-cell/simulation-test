@@ -309,7 +309,7 @@ SFA.sim({
   resume: "Un ressort, puis de la pâte à modeler entre deux chariots : la quantité de mouvement totale ne change jamais, l'énergie cinétique si.",
   but: "Attrape une flèche de vitesse et étire-la, puis lâche : le choc part. Glisse la maquette pour la tourner. Change les masses et le type de choc (0 = choc mou, les chariots restent collés ; 1 = choc élastique) et compare p et Ec avant et après.",
   aRetenir: "Dans un système isolé, la quantité de mouvement totale p = m₁v₁ + m₂v₂ se conserve toujours. L'énergie cinétique ne se conserve que dans un choc élastique ; sinon, elle diminue (chaleur, déformation).",
-  piege: "« Rien ne se perd » ne veut pas dire que Ec se conserve : dans un choc mou, une partie de l'énergie cinétique est transformée en chaleur et en déformation. La quantité de mouvement, elle, ne change jamais.",
+  piege: "« Rien ne se perd » ne veut pas dire que Ec se conserve : dans un choc mou, une partie de l'énergie cinétique est transformée en chaleur et en déformation. La quantité de mouvement totale du système isolé, elle, ne change pas.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {h: []}, mem = {}, drag = null, orb = Q.orbite(c), tau = -1.7, TA = 1.7;
     var m1 = k.slider("Masse du chariot 1 (bleu)", 0.5, 5, 0.1, 2, "kg", stop), v1 = k.slider("Vitesse du chariot 1", -4, 6, 0.1, 3, "m/s", stop), m2 = k.slider("Masse du chariot 2 (rouge)", 0.5, 5, 0.1, 1, "kg", stop), v2 = k.slider("Vitesse du chariot 2", -4, 4, 0.1, 0, "m/s", stop), es = k.slider("Type de choc : e (0 mou … 1 élastique)", 0, 1, 0.05, 1, "", stop);

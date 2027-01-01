@@ -478,7 +478,7 @@ SFA.sim({
   resume:"On calcule Q avec les concentrations du moment, on le place à côté de K : Q marche toujours vers K, et cela donne le sens de la réaction.",
   but:"Attrape le point rouge Q et tire-le où tu veux (ou règle les trois concentrations de départ). Prévois le sens, puis regarde le mélange évoluer jusqu'à Q = K = 50.",
   aRetenir:"Q a la même forme que K mais avec les concentrations du moment. Q < K : le système évolue vers la droite (plus de produits). Q > K : vers la gauche. Q = K : équilibre. Au cours de l'évolution, Q s'approche de K et l'atteint. En Terminale, ce quotient de réaction se note aussi Qᵣ.",
-  piege:"Q et K ne sont égaux qu'à l'équilibre. Q > K ne veut pas dire que la réaction a « fini » : il y a trop de produits par rapport à l'équilibre, et la réaction inverse prend le dessus. Les vitesses de la simulation sont arbitraires (seul le résultat final compte).",
+  piege:"Q et K ne sont égaux qu'à l'équilibre. Q > K ne veut pas dire que la réaction a « fini » : il y a trop de produits par rapport à l'équilibre, et la réaction inverse prend le dessus. K dépend de la température : ici, 50 est la valeur vers 450 °C. Les vitesses de la simulation sont arbitraires (seul le résultat final compte).",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = false;
     var a = k.slider("[H₂] au départ", 0, 1.5, 0.05, 0.5, "mol/L", chg), b = k.slider("[I₂] au départ", 0, 1.5, 0.05, 0.5, "mol/L", chg), d = k.slider("[HI] au départ", 0, 2.5, 0.05, 1.5, "mol/L", chg);

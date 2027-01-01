@@ -721,7 +721,7 @@ SFA.sim({
       var q = on && !som; ro.set(0, N); ro.set(1, q || !N ? "?" : ck(chi)); ro.set(2, df); ro.set(3, q || !N ? "?" : p < 0.001 ? "< 0,001" : D.nz(p, 3));
       if (q){ nt("Effectifs observés en orange, attendus avec le modèle " + NM[mo] + " en bleu."); return; } if (!N){ nt("Aucun effectif : règle les curseurs ou glisse les barres.", "warn"); return; }
       var x1 = (mo === "t" ? " <i>Modèle 3 : 1 : seules les classes 1 et 2 comptent ; les curseurs 3 et 4 sont ignorés.</i>" : "") + (small ? " <i>Attention : un effectif attendu est inférieur à 5, le test est peu fiable.</i>" : "");
-      if (rej) nt(tx + " &gt; seuil " + D.fx(cr, 2) + " : l'écart est trop grand pour être dû au seul hasard (p &lt; 5 %). <b>On rejette le modèle</b>." + (pre.value === "dros" && mo === "u" ? " Pour un test-cross dihybride, cela signale des gènes liés." : "") + x1, "warn"); else nt(tx + " ≤ seuil " + D.fx(cr, 2) + " : l'écart est compatible avec le hasard. <b>Le modèle n'est pas rejeté.</b>" + x1, small ? "warn" : "ok"); }
+      if (rej) nt(tx + " &gt; seuil " + D.fx(cr, 2) + " : avec le hasard seul, un écart au moins aussi grand arriverait moins de 5 fois sur 100. <b>On rejette le modèle</b>." + (pre.value === "dros" && mo === "u" ? " Pour un test-cross dihybride, cela signale des gènes liés." : "") + x1, "warn"); else nt(tx + " ≤ seuil " + D.fx(cr, 2) + " : l'écart est compatible avec le hasard. <b>Le modèle n'est pas rejeté.</b>" + x1, small ? "warn" : "ok"); }
     k.draw(function(){ wake = 1; render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag >= 0) render(); }).play(); drive(0);
   }

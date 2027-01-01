@@ -339,7 +339,7 @@ SFA.sim({
   titre:"La sécante devient tangente",
   resume:"Rapproche le deuxième point : la pente de la sécante tend vers le nombre dérivé f′(a).",
   but:"Attrape le point B et rapproche-le de A : la sécante bleue tourne et se couche sur la tangente rouge. Divise h par 10, puis zoome autour de A. Tu peux aussi déplacer A.",
-  aRetenir:"Le taux d'accroissement (f(a + h) − f(a))/h est la pente de la sécante (AB). Sa limite quand h → 0 est le nombre dérivé f′(a), pente de la tangente en A : f′(a) = lim (f(a + h) − f(a))/h. Près de A, la courbe se confond presque avec sa tangente.",
+  aRetenir:"Le taux de variation (ou taux d'accroissement) (f(a + h) − f(a))/h est la pente de la sécante (AB). Sa limite quand h → 0 est le nombre dérivé f′(a), pente de la tangente en A : f′(a) = lim (f(a + h) − f(a))/h. Près de A, la courbe se confond presque avec sa tangente.",
   piege:"On ne peut pas remplacer h par 0 : on obtiendrait 0/0. La tangente est la position limite des sécantes, et f′(a) est sa pente, pas la valeur f(a).",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, wake = 5, go = null, win = null, zm = 0;

@@ -725,7 +725,7 @@ SFA.sim({
   titre: "Test de la règle qui tombe : ton temps de réaction",
   resume: "La distance de chute de la règle donne le temps de réaction : œil, cerveau, nerfs, muscles de la main.",
   but: "Mode « Jouer » : touche la page pour lâcher la règle, puis retouche-la dès qu'elle tombe ; recommence plusieurs fois et regarde ta moyenne. Mode « Calculer » : glisse le point de la courbe pour choisir la distance de chute et lis le temps.",
-  aRetenir: "La règle tombe d'une hauteur d = ½·g·t², donc t = √(2d/g). Le temps de réaction comprend : détection par la rétine, trajet vers le cortex visuel, décision, trajet vers les muscles de la main, contraction. C'est une action volontaire : bien plus longue qu'un réflexe (≈ 20–30 ms).",
+  aRetenir: "La règle tombe d'une hauteur d = ½·g·t², donc t = √(2d/g). Le temps de réaction comprend : détection par la rétine, trajet vers le cortex visuel, décision, trajet vers les muscles de la main, contraction. C'est une action volontaire : bien plus longue qu'un réflexe (≈ 20–40 ms).",
   piege: "Plus la règle tombe bas, plus la réaction est lente, mais ce n'est pas proportionnel : d augmente comme t². Une réaction deux fois plus lente fait tomber la règle quatre fois plus loin.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, wake = 3, drag = false;
@@ -803,7 +803,7 @@ SFA.sim({
       var cache = on ? t < 1.5 || t >= 22.5 : !(d > 0); ro.set(0, cache ? "?" : st === "miss" && !on ? "plus de 40 cm" : D.nz(d, on || st === "calc" ? 0 : 1) + " cm"); ro.set(1, cache ? "?" : st === "miss" && !on ? "plus de 900 ms" : D.fx(tt * 1000, 0) + " ms");
       var mo = res.length ? res.reduce(function(a, b){ return a + b; }, 0) / res.length : 0; ro.set(2, res.length ? D.fx(mo * 1000, 0) + " ms (" + res.length + (res.length > 1 ? " essais)" : " essai)") : "—");
       if (on) nt("Démonstration au ralenti (une vraie chute de 20 cm dure 0,2 s). La règle est lâchée sans vitesse, g = 9,81 m/s².");
-      else if (st === "calc") nt("t = √(2 × " + fm(d) + " / 9,81) ≈ " + D.fx(tt, 3) + " s, soit " + D.fx(tt * 1000, 0) + " ms. Un réflexe (20 à 30 ms) arrêterait la règle en moins de 1 cm.", hab ? "ok" : "");
+      else if (st === "calc") nt("t = √(2 × " + fm(d) + " / 9,81) ≈ " + D.fx(tt, 3) + " s, soit " + D.fx(tt * 1000, 0) + " ms. Un réflexe (20 à 40 ms) arrêterait la règle en moins de 1 cm.", hab ? "ok" : "");
       else if (st === "done") nt("Attrapée à " + D.nz(d, 1) + " cm : " + D.fx(tt * 1000, 0) + " ms. " + (tt < 0.1 ? "Aussi vite, tu l'as sans doute anticipée : recommence." : hab ? "C'est dans la fourchette habituelle." : tt < 0.15 ? "Très rapide." : "Un écran et une souris ajoutent souvent quelques centièmes de seconde : recommence plusieurs fois."), tt < 0.1 ? "warn" : "ok");
       else if (st === "late") nt("En " + D.fx(tt * 1000, 0) + " ms, une règle tombe de " + D.nz(d, 0) + " cm : celle-ci, longue de 40 cm, est déjà passée. Recommence.", "warn");
       else if (st === "early" || st === "miss") nt(st === "early" ? "Trop tôt : tu as touché la page avant la chute. Attends que la règle bouge." : "La règle est tombée sans être attrapée.", "warn"); else nt(st === "idle" ? "Touche la page (ou « Lâcher la règle »), puis retouche-la dès que la règle tombe. Fais plusieurs essais : la moyenne compte plus qu'un seul." : "La règle tombe sans prévenir, en temps réel."); }

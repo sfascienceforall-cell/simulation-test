@@ -1332,7 +1332,7 @@ SFA.sim({
   resume:"Un train de 400 m file devant un quai couvert d'horloges à 60 % de la vitesse de la lumière : vu du quai, il mesure 320 m et son horloge de tête retarde sur celle de queue.",
   but:"Règle β = v/c et lis sur la règle au sol la longueur du train. Glisse la maquette pour la tourner. Déplace la balise rouge, ou le point E du diagramme, pour choisir un événement : ses coordonnées s'affichent dans les deux référentiels. La ligne verte du diagramme fait défiler le temps.",
   aRetenir:"x′ = γ(x − βct) et ct′ = γ(ct − βx), avec γ = 1/√(1 − β²) : durées dilatées, longueurs contractées, simultanéité relative.",
-  piege:"Deux événements simultanés pour le quai ne le sont pas pour le train : l'horloge de tête du train retarde sur celle de queue.",
+  piege:"Deux événements simultanés pour le quai, mais à deux endroits différents de la voie, ne le sont pas pour le train : vue du quai, l'horloge de tête du train retarde sur celle de queue.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c);
     var bS = k.slider("Vitesse du train β = v/c", 0, 0.95, 0.01, 0.6, "", stop), spS = k.seg("Défilement", [["0.5", "Lent"], ["1", "Normal"], ["0", "Pause"]], "1", stop);

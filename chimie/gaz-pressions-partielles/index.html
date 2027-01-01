@@ -210,7 +210,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
   <div class="fml" id="gFml"></div>
   <div class="tw"><table class="t" id="gTab"></table></div>
   <div class="warn" id="gWarn"></div>
-  <p class="hint">Glisse le piston pour changer le volume. <span id="gUnit"></span> Modèle du gaz parfait : molécules ponctuelles, sans interaction, jamais de liquéfaction ni de condensation (un gaz réel se condense quand sa pression partielle dépasse sa pression de vapeur saturante, ce qui arrive vite pour l'eau à basse température). Les vitesses dessinées suivent la distribution de Maxwell-Boltzmann : elles dépendent de T et de M, pas de n ni de V.</p>
+  <p class="hint">Glisse le piston pour changer le volume. <span id="gUnit"></span> Le mélange « Air sec » laisse de côté l'argon (environ 1 %) : x(O₂) vaut donc 0,212 et non 0,21. Modèle du gaz parfait : molécules ponctuelles, sans interaction, jamais de liquéfaction ni de condensation (un gaz réel se condense quand sa pression partielle dépasse sa pression de vapeur saturante, ce qui arrive vite pour l'eau à basse température). Les vitesses dessinées suivent la distribution de Maxwell-Boltzmann : elles dépendent de T et de M, pas de n ni de V.</p>
 </div>
 
 <!-- ============ vitesses ============ -->
@@ -624,7 +624,7 @@ const curves=()=>[{g:VV.A,T:VV.T1,c:'BL',h:GAU},VV.mode==='gas'?{g:VV.B,T:VV.T1,
 const ms=v=>fs(v,3)+' m/s',TV=[[0,'N_{2} ou H_{2} : qui va plus vite ?',['même température, 298 K : même énergie cinétique moyenne','même température : 298 K']],
   [4.5,[['N_{2} : '],['515 m/s','BL']],['vitesse quadratique moyenne, avec *M* = 28,02 g/mol','vitesse quadratique moyenne']],
   [9,[['H_{2} : '],['1920 m/s','OR']],['*M* est 14 fois plus petite, la vitesse 3,7 fois plus grande','*M* ÷ 14, vitesse × 3,7']],
-  [14,'On chauffe de 298 à 600 K',['toutes les molécules accélèrent, les courbes s\'étalent','tout accélère, les courbes s\'étalent']],
+  [14,'On chauffe de 298 à 600 K',['en moyenne, les molécules vont plus vite ; les courbes s\'étalent','plus vite en moyenne, courbes étalées']],
   [16.6,[['À 600 K : '],['731','BL'],[' et '],['2725 m/s','OR']],['chaque vitesse est multipliée par √(600/298) ≈ 1,42','vitesses × √(600/298) ≈ 1,42']]];
 function driveV(t){VV.mode='gas';VV.A='N2';VV.B='H2';VV.T1=Math.round(suite(t,[[14.2,298],[16.4,600],[20.6,600],[21.8,298]]));$('vA').value='N2';$('vB').value='H2';pose('vT1',VV.T1);updV();}
 function updV(){document.querySelectorAll('[data-vm]').forEach(b=>b.classList.toggle('on',b.dataset.vm===VV.mode));const tm=VV.mode==='temp';$('vB').style.display=$('vBl').style.display=tm?'none':'';$('vT2r').style.display=tm?'':'none';$('vT1l').textContent=tm?'T₁':'T';

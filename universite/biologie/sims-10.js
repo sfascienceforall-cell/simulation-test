@@ -820,7 +820,7 @@ SFA.sim({
     var al = k.slider("α (croissance des proies)", 0.2, 1.2, 0.05, 0.6, "", stop), be = k.slider("β (prédation)", 0.01, 0.05, 0.005, 0.025, "", stop), ga = k.slider("γ (mortalité des prédateurs)", 0.2, 1, 0.05, 0.5, "", stop), de = k.slider("δ (conversion)", 0.005, 0.02, 0.001, 0.01, "", stop), x0 = k.slider("Proies initiales", 10, 100, 1, 40, "", stop), y0 = k.slider("Prédateurs initiaux", 5, 60, 1, 15, "", stop);
     var kk = k.toggle("Proies : capacité de charge K", false, stop), Ks = k.slider("K", 60, 400, 10, 150, "", stop), vue = k.seg("Sous la maquette", [["t", "Au fil du temps"], ["p", "Portrait de phase"]], "t", function(){ demo.stop(); });
     var bP = k.button("Pause", function(){ play = !play; }, true); k.button("Revenir à t = 0", function(){ demo.stop(); tm = 0; });
-    var demo = D.demo(k, function(){ al.set(0.6); be.set(0.025); ga.set(0.5); de.set(0.01); x0.set(40); y0.set(15); kk.set(false); Ks.set(150); play = true; orb.remet(); calc(); drive(0); }), ro = k.readouts(["Temps t", "Proies · prédateurs", "Équilibre x*, y*", "Période ≈ 2π/√(αγ)"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ al.set(0.6); be.set(0.025); ga.set(0.5); de.set(0.01); x0.set(40); y0.set(15); kk.set(false); Ks.set(150); play = true; orb.remet(); calc(); drive(0); }), ro = k.readouts(["Temps t", "Proies · prédateurs", "Équilibre x*, y*", "Période près de l'équilibre : 2π/√(αγ)"]), nt = D.note(k);
     function stop(){ demo.stop(); tm = 0; }
     function drive(t){ tm = t * RYT; vue.set(t >= 19.6 ? "p" : "t"); }
     /* ---- calcul : Runge-Kutta d'ordre 4, pas 0,01 ---- */

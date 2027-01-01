@@ -411,7 +411,7 @@ SFA.sim({
   id:"us-c10-droite-moindres-carres", ch:"c10", tag:"Classique · P1",
   titre:"Ajuster la droite à la main : les moindres carrés",
   resume:"Chaque écart à la droite devient un vrai carré. Déplace la droite avec deux poignées : la meilleure est celle qui donne la plus petite aire totale.",
-  but:"Dix patients : dose d'un médicament (x, mg) et baisse de pression (y, mmHg), valeurs d'exemple. Fais glisser les deux poignées bleues pour rendre la somme des carrés des résidus (le grand carré orange) la plus petite possible.",
+  but:"Dix patients : dose d'un médicament (x, mg) et baisse de pression (y, mmHg), valeurs d'exemple. Fais glisser les deux poignées bleues pour rendre la somme des carrés des résidus (le carré orange du bas, dessiné à échelle réduite) la plus petite possible.",
   aRetenir:"La droite des moindres carrés minimise Σ(y<sub>i</sub> − ŷ<sub>i</sub>)². Pente a = s<sub>xy</sub>/s<sub>x</sub>² = r·s<sub>y</sub>/s<sub>x</sub> ; ordonnée b = ȳ − a·x̄ ; la droite passe par (x̄ ; ȳ).",
   piege:"La droite ne doit pas être utilisée hors de l'étendue des x observés (extrapolation). La pente de y sur x n'est pas l'inverse de la pente de x sur y.",
   build:function(k, S){
@@ -427,7 +427,7 @@ SFA.sim({
     var TI = [[0, "Quelle est la meilleure droite ?", ["dix patients : dose d'un médicament, baisse de pression", "dix patients : dose, baisse de pression"]],
       [2.1, [["Un écart par point"]], ["entre la mesure et la droite, à la verticale"]],
       [4.4, [["On élève chaque écart "], ["au carré", "OR"]], ["en vrai : un carré dont le côté est l'écart"]],
-      [6.6, [["Total des dix carrés : "], ["156,7", "OR"]], ["c'est l'aire du grand carré orange"]],
+      [6.6, [["Total des dix carrés : "], ["156,7", "OR"]], ["le carré du bas a cette aire, dessiné à échelle réduite", "le carré du bas, à échelle réduite"]],
       [8.8, [["On déplace "], ["la droite", "BL"]], ["les carrés rétrécissent, le total fond"]],
       [11.3, [["Le plus petit total : "], ["10,3", "VE"]], ["c'est la droite des moindres carrés"]],
       [15.2, "Trop raide : le total remonte", ["pente 1,4 au lieu de 1,07 : 31,3 au lieu de 10,3"]],

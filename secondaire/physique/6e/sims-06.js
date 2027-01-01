@@ -564,13 +564,13 @@ SFA.sim({
   titre: "L'ola : une onde qui traverse la foule sans déplacer personne",
   resume: "Clique sur un spectateur pour lancer l'ola : chacun se lève avec un retard sur son voisin, et l'onde avance à v = distance entre sièges / retard.",
   but: "Clique (ou touche) un spectateur pour lancer l'ola depuis son siège ; il devient le spectateur suivi (en rouge). Glisse la tribune pour la tourner. Règle le retard entre voisins et la durée debout. La « photo » montre la bosse dans l'espace, le « film » montre ce que vit un seul spectateur dans le temps.",
-  aRetenir: "Une onde est la propagation d'une perturbation de proche en proche. Ici, la vitesse de l'onde est v = (distance entre sièges) / (retard entre voisins), sans que personne ne se déplace. Le nombre de personnes debout en même temps vaut (durée debout) / (retard), et la « longueur » de la bosse est v × durée debout.",
+  aRetenir: "Une onde est la propagation d'une perturbation de proche en proche. Ici, la vitesse de l'onde est v = (distance entre sièges) / (retard entre voisins), sans que personne ne se déplace. Dans un rang, le nombre de personnes debout en même temps vaut (durée debout) / (retard), et la « longueur » de la bosse est v × durée debout.",
   piege: "On confond souvent la vitesse de l'onde (plusieurs m/s) avec celle des spectateurs (ils font juste un aller-retour vertical). Une onde transporte de l'information et de l'énergie, pas de la matière.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, te = 0, w = {t0: 0, i0: 0, dir: 1}, tr = 9, mem = {}, orb = Q.orbite(c), G = {P: []}, dn = null;
     var dl = k.slider("Retard entre voisins", 0.04, 0.5, 0.02, 0.1, "s", stop), du = k.slider("Durée debout", 0.3, 1.5, 0.1, 0.8, "s", stop), dr = k.seg("Sens de l'ola", [["1", "vers la droite →"], ["-1", "← vers la gauche"]], "1", stop), cont = k.toggle("Relancer automatiquement", true);
     k.button("Relancer l'ola depuis le spectateur suivi", function(){ demo.stop(); lance(tr); }, true);
-    var demo = D.demo(k, function(){ du.set(0.8); dr.set && dr.set("1"); tr = 9; orb.remet(); drive(0); }), ro = k.readouts(["Vitesse de l'onde", "Personnes debout en même temps", "Largeur de la bosse", "Mouvement horizontal d'un spectateur"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ du.set(0.8); dr.set && dr.set("1"); tr = 9; orb.remet(); drive(0); }), ro = k.readouts(["Vitesse de l'onde", "Personnes debout par rang", "Largeur de la bosse", "Mouvement horizontal d'un spectateur"]), nt = D.note(k);
     function sens(){ return parseInt(dr.value, 10) || 1; }
     function lance(i){ w = {t0: te, i0: i, dir: sens()}; }
     function bord(){ return sens() > 0 ? 0 : N - 1; }
@@ -584,7 +584,7 @@ SFA.sim({
     var TI = [[0, "Qui avance dans une ola ?", ["chacun se lève juste après son voisin"]],
       [2.6, [["L'onde avance, "], ["pas les gens", RG]], ["5 m/s pour l'onde, 0 m pour le spectateur en rouge", "5 m/s pour l'onde, 0 m pour le rouge"]],
       [7.6, [["Pourquoi "], ["5 m/s", OR], [" ?"]], ["0,5 m entre deux voisins, parcourus en 0,1 s de retard", "0,5 m entre voisins ÷ 0,1 s de retard"]],
-      [12.9, [["Arrêt sur image : "], ["8 debout", OR]], ["0,8 s debout ÷ 0,1 s de retard ; la bosse mesure 4 m", "0,8 ÷ 0,1 = 8 ; la bosse mesure 4 m"]],
+      [12.9, [["Arrêt sur image : "], ["8 debout par rang", OR]], ["0,8 s debout ÷ 0,1 s de retard ; la bosse mesure 4 m", "0,8 ÷ 0,1 = 8 ; la bosse mesure 4 m"]],
       [17.2, [["Retard × 2 : "], ["2,5 m/s", OR]], ["chacun réagit plus tard : l'onde va deux fois moins vite", "l'onde va deux fois moins vite"]]];
     function cible(p){ var b = null, bd = 20; G.P.forEach(function(q){ var d = Math.hypot(p.x - q[1], p.y - q[2]); if (d < bd){ bd = d; b = q[0]; } }); return b; }
     c.pointer(function(type, q){ var p = V.pt(q); if (type === "down") dn = p.y < 446 ? p : null;
@@ -608,7 +608,7 @@ SFA.sim({
       tr2([[cx, y1], [cx, y0 + S0 * 0.022]], f, wb); tr2([[cx - wb * 0.13, y1], [cx - wb * 0.13, y0 + S0 * 0.022]], col, wb * 0.72); tr2([[cx - wb * 0.24, y1 - S0 * 0.01], [cx - wb * 0.24, y0 + S0 * 0.03]], cl, wb * 0.22);
       var yh = y0 - S0 * 0.050, rh = S0 * 0.041; D.disc(x, cx, yh, rh, D.shade(pe, -0.10)); D.disc(x, cx - rh * 0.12, yh - rh * 0.06, rh * 0.88, pe); x.fillStyle = suivi ? "#7c1f16" : CHEV[(n * 7) % 4]; x.beginPath(); x.arc(cx, yh - rh * 0.10, rh * 1.03, Math.PI * 1.02, Math.PI * 1.98); x.quadraticCurveTo(cx + rh * 0.2, yh - rh * 0.55, cx - rh, yh - rh * 0.12); x.fill(); return [cx, (y0 + y1) / 2, yh - rh]; }
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), d = +dl.value, du0 = +du.value, v = DS / d, nb = du0 / d, lg = v * du0, plein = nb > N, i, r;
-      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["L'ola avance à "], [nz(v) + " m/s", OR]], plein ? ["tout le rang est debout en même temps"] : [nz(nb) + (nb < 2 ? " personne" : " personnes") + " debout à la fois, bosse de " + nz(lg) + " m", nz(nb) + " debout à la fois, bosse de " + nz(lg) + " m"]);
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["L'ola avance à "], [nz(v) + " m/s", OR]], plein ? ["tout le rang est debout en même temps"] : [nz(nb) + (nb < 2 ? " personne" : " personnes") + " debout par rang, bosse de " + nz(lg) + " m", nz(nb) + " debout à la fois, bosse de " + nz(lg) + " m"]);
       var K = 1.2247449, al = Math.PI / 4 + orb.a, ep = 0.6154797 + orb.e, sa = Math.sin(al), ca = Math.cos(al), se = Math.sin(ep), ce = Math.cos(ep), lw0 = K * (3.06 * ca + 1.22 * sa), dem = (1.53 * sa + 0.60 * ca) * se, haut = K * Math.max((1.44 * sa + 0.50 * ca) * se + 0.90 * ce, dem + 0.1 * ce), bas = K * (dem + 0.14 * ce), SS = Math.min((W - 10) / lw0, 362 / (haut + bas), 140), CY = 84 + haut * SS + Math.max(0, (362 - (haut + bas) * SS) / 2), Y = Q.vue(SS, W * 0.5 + (0.05 * sa) * SS, CY, dk, orb), P = [], tete = null;
       /* bosse : du dernier au premier spectateur debout */
       var s0 = (te - w.t0 - du0) / d, s1 = (te - w.t0) / d, m0 = w.dir > 0 ? N - 1 - w.i0 : w.i0, z0 = D.clamp(s0, 0, m0), z1 = D.clamp(s1, 0, m0), vu = z1 - z0 > 0.02, ia = w.i0 + w.dir * z0, ib = w.i0 + w.dir * z1, aa = xs(ia), ab = xs(ib);

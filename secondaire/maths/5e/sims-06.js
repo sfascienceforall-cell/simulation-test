@@ -525,7 +525,7 @@ SFA.sim({
   titre:"Le sauveteur : courir ou nager ?",
   resume:"Où entrer dans l'eau pour arriver le plus vite ? Le temps T(x) a un minimum, là où sa dérivée s'annule.",
   but:"Le sauveteur part à 30 m de l'eau ; le nageur est à 20 m du bord, 100 m plus loin le long de la plage. Glisse le point d'entrée le long du bord (ou sur la courbe) et cherche le temps le plus court. Glisse la maquette pour la tourner.",
-  aRetenir:"T(x) = √(30² + x²)/v₁ + √(20² + (100 − x)²)/v₂. Au minimum T′(x) = 0 : T décroît avant, croît après. Ici T′(x) = sin θ₁/v₁ − sin θ₂/v₂, donc sin θ₁/v₁ = sin θ₂/v₂, comme la loi de Snell-Descartes pour la lumière. Le chemin le plus court n'est pas le plus rapide.",
+  aRetenir:"T(x) = √(30² + x²)/v₁ + √(20² + (100 − x)²)/v₂. Au minimum T′(x) = 0 : T décroît avant, croît après. Ici T′(x) = sin θ₁/v₁ − sin θ₂/v₂ (angles mesurés à partir de la perpendiculaire au bord) : au minimum, sin θ₁/v₁ = sin θ₂/v₂, comme la loi de Snell-Descartes pour la lumière. Le chemin le plus court n'est pas le plus rapide.",
   piege:"La ligne droite est le chemin le plus court, pas le plus rapide : on gagne du temps en courant plus loin sur le sable, car on nage moins longtemps.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), X = 50, lib = 0;

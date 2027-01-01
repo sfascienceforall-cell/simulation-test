@@ -445,7 +445,7 @@ SFA.sim({
   titre:"Courbe de titrage : équivalence et demi-équivalence",
   resume:"Une paillasse en miniature : la burette coule goutte à goutte, le pH-mètre suit, la courbe se trace. On lit l'équivalence et, à mi-chemin, le pKa.",
   but:"Touche la burette pour ouvrir ou fermer le robinet, ou glisse le point sur la courbe. Repère le volume à l'équivalence V_eq et le pH à V_eq/2, puis change d'acide ou de base. La paillasse se tourne au doigt.",
-  aRetenir:"À l'équivalence, les réactifs ont été mélangés dans les proportions de l'équation : n(titrant versé) = n(titré) soit c_t·V_eq = c_a·V_a. Pour un acide faible titré par une base forte, le pH à la demi-équivalence est égal au pKa, et le pH à l'équivalence est supérieur à 7.",
+  aRetenir:"À l'équivalence, les réactifs ont été mélangés dans les proportions stœchiométriques : n(titrant versé) = n(titré) soit c_t·V_eq = c_a·V_a. Pour un acide faible titré par une base forte, le pH à la demi-équivalence est égal au pKa, et le pH à l'équivalence est supérieur à 7.",
   piege:"L'équivalence n'est pas toujours à pH 7 : acide faible + base forte → pH > 7 (la base conjuguée A⁻ est une base) ; base faible + acide fort → pH < 7. Elle n'est à 7 que pour un acide fort et une base forte.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), drag = false, bas = null, coule = false, debit = 0, K = {};

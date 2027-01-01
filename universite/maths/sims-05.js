@@ -761,7 +761,7 @@ SFA.sim({
       [12.3, [["Nouvel équilibre : ", 0], ["72 poissons", VERT]], ["la croissance naturelle compense juste la pêche", "la croissance compense juste la pêche"]],
       [14.6, [["On pêche 30 : ", 0], ["trop", ROUGE]], ["la croissance ne dépasse jamais 25 par u.t.", "la croissance plafonne à 25 par u.t."]],
       [17.9, [["Le lac se vide", ROUGE]], ["il n'existe plus aucun équilibre"]],
-      [20.5, [["Maximum durable : ", 0], ["25 par u.t.", VERT]], ["rK/4, avec 50 poissons ; au-delà, tout s'effondre", "rK/4 ; au-delà, tout s'effondre"]]];
+      [20.5, [["Maximum durable : ", 0], ["25 par u.t.", VERT]], ["lac repeuplé à 50 : rK/4 ; au-delà, tout s'effondre", "lac repeuplé à 50 poissons : limite rK/4"]]];
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, B = G.B, cb = null; if (!A) return; var bas = p.y > G.yc; if (bas && p.x > B.L - 10 && p.x < B.R + 16) cb = "h"; else if (bas && p.x > A.L - 20 && p.x < A.R + 8) cb = "y"; if (orb.geste(type, p, bas)) return;
       if (type === "move"){ c.cv.style.cursor = cb === "h" ? "ew-resize" : cb ? "ns-resize" : bas ? "default" : "grab"; return; } if (type === "down" && cb){ stop(); drag = cb; }
       if (drag && (type === "down" || type === "drag")){ if (drag === "h") Hh.set(D.clamp(Math.round(B.ix(p.x) * 2) / 2, 0, 40)); else { st.y = D.clamp(Math.round(A.iy(p.y)), 0, 150); st.hist.push([st.s, st.y]); } } if (type === "up") drag = null; render(); });

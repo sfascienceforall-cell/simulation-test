@@ -481,3 +481,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 10 : c6-c05-titrage, p6-c06-ola, m4-c03-cloture (maquettes), b6-c02-khi2, c4-c01-neutralisation, pq-structure-fine-hyperfine-21cm, b4-c05-bilan (manuel).
 - Vague 10 : b6-c08-miller, c4-c09-titrage, us-c03-prevalence, p4-c01-voiture, m6-c03-vitesse-trajet (maquettes), Relation-v-f, gaz-pressions-partielles (manuel). Aides : fond de page sans bande à 360 px, « glisse pour tourner » mieux écrit.
 - Vague 10 finie (48 pages) : kirchhoff-deux-mailles, piles-electrolyse, pq-lorentz-horloges, b4-c05-facteurs ; réglage perdu au premier geste corrigé sur m4-c03-abc, ch-minimum-g, ub-c05-michaelis-menten, p5-c07-kepler.
+- Relecture scientifique des 48 pages de la vague 10 : 30 pages corrigées (textes). secondaire/_lib/sfa-sec.js : pendant une démo, le premier geste sur un curseur n'est plus perdu (18 pages touchées). Style : aides v3, Q.cadre.

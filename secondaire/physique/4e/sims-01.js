@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -517,7 +519,7 @@ SFA.sim({
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), Tr = Math.round(T * 10) / 10, X = xx + vv * T, Xr = Math.round((Math.round(xx) + vv * Tr) * 10) / 10, sXr = nz(Xr, 1), st = pas(hi - lo), i, pe = on ? t >= 11.4 && t < 15.8 : true, sn = vv < 0 ? -1 : 1;
       ctx.save(); ctx.translate(-V.ox, 0); Q.fond(ctx, c.W / V.sc, c.H / V.sc); ctx.restore();
       if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, vv === 0 ? [["Immobile à "], [nz(xx, 0) + " m", CX]] : [["À " + nz(Tr, 1) + " s, elle est à "], [sXr + " m", CX]], vv === 0 ? ["v = 0 : la droite est horizontale"] : [nz(vv, 0) + " m/s, soit " + nz(vv * 3.6, 1) + " km/h : la droite " + (vv > 0 ? "monte" : "descend"), nz(vv, 0) + " m/s = " + nz(vv * 3.6, 1) + " km/h"]);
-      var SS = Math.min(W / 3.76, 113), Y = Q.vue(SS, W * 0.5, mob ? 232 : 238, dk, orb), I = Y.I, ac = ax(X), e0 = I(0, 0, 0), e1 = I(1, 0, 0), bl = dk ? "#7db2ff" : "#1a5fa8"; G.E = [e1[0] - e0[0], e1[1] - e0[1]];
+      var SS = Math.min(W / 3.76, 113), Y = Q.cadre(SS, W * 0.5, mob ? 232 : 238, dk, orb, [[-1.55, -0.55, 0.42], [1.55, -0.55, 0.42], [-1.55, 0.55, 0], [-1.55, 0.55, -0.24], [1.55, 0.55, -0.24], [1.55, -0.55, -0.24]], W, 84, 410), I = Y.I, ac = ax(X), e0 = I(0, 0, 0), e1 = I(1, 0, 0), bl = dk ? "#7db2ff" : "#1a5fa8"; G.E = [e1[0] - e0[0], e1[1] - e0[1]];
       Q.scene(ctx, function(){
         Q.calque(mem, ctx, W, H, lo.toFixed(2) + "/" + hi.toFixed(2), function(x){ Y.socle(x, -1.5, 1.5, -B1, B1, {sol:"herbe", ep:EP}); var z, r = dk ? "#2a3a52" : "#8793a3", bd = dk ? "#8fa5c4" : "#f4f7fa";
           Y.poly(x, [[-1.5, -0.25, 0], [1.5, -0.25, 0], [1.5, 0.25, 0], [-1.5, 0.25, 0]], r); [-0.235, 0.22].forEach(function(b){ Y.poly(x, [[-1.5, b, 0], [1.5, b, 0], [1.5, b + 0.015, 0], [-1.5, b + 0.015, 0]], bd); });

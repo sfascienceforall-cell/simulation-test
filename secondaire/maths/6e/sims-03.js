@@ -453,7 +453,7 @@ SFA.sim({
   titre:"Du compteur de vitesse à la distance parcourue",
   resume:"La distance parcourue est la primitive de la vitesse qui vaut 0 au départ : elle se lit comme une aire sous v(t).",
   but:"Lance le trajet, ou glisse la voiture (ou le point de la courbe). Chaque tranche de 5 s sous la courbe a la même couleur que le bout de route parcouru pendant ces 5 s. Glisse la maquette pour la tourner.",
-  aRetenir:"Position s(t) = primitive de la vitesse v(t) : s′(t) = v(t), et la distance entre t₁ et t₂ est s(t₂) − s(t₁) = aire sous la courbe de v (ici v ≥ 0). La vitesse est elle-même la dérivée de la position.",
+  aRetenir:"La distance parcourue s(t) est la primitive de la vitesse v(t) qui vaut 0 au départ : s′(t) = v(t), et la distance entre t₁ et t₂ est s(t₂) − s(t₁) = aire sous la courbe de v (ici v ≥ 0). La vitesse est elle-même la dérivée de la position.",
   piege:"Un compteur de vitesse n'affiche jamais de valeur négative et cache le sens du déplacement : ici v ≥ 0, donc la distance parcourue égale le déplacement. Avec une vitesse algébrique, les deux peuvent différer.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), T = 0, run = false, hl = 0;

@@ -388,8 +388,8 @@ SFA.sim({
   titre:"Forme canonique : place le sommet, lis les coefficients",
   resume:"Place le sommet (h ; k) et l'ouverture a : l'équation s'écrit toute seule, sous sa forme canonique et sous sa forme développée.",
   but:"Attrape le sommet rouge pour changer h et k, la poignée bleue pour changer a. Regarde l'équation y = a(x − h)² + k, puis b = −2ah et c = ah² + k de la forme développée y = ax² + bx + c.",
-  aRetenir:"a(x − h)² + k = ax² − 2ah·x + (ah² + k). Le sommet est (h ; k). Inversement, h = −b/(2a) et k = f(h).",
-  piege:"Dans a(x − h)², l'abscisse du sommet est h, avec le signe changé : (x + 3)² a son sommet en x = −3. Et (x − h)² = x² − 2hx + h², pas x² + h².",
+  aRetenir:"a(x − h)² + k = ax² − 2ah·x + (ah² + k). Le sommet est (h ; k). Inversement, h = −b/(2a) et k = f(h). Beaucoup de livres notent α et β au lieu de h et k : a(x − α)² + β.",
+  piege:"Dans a(x − h)², l'abscisse du sommet est h : on change le signe du nombre écrit dans la parenthèse. (x + 3)² a son sommet en x = −3. Et (x − h)² = x² − 2hx + h², pas x² + h².",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {dt:0.05}, drag = null, vu = false, wake = 5, win = null, v = {};
     var a = k.slider("a", -3, 3, 0.5, 1, "", stop), h = k.slider("h (abscisse du sommet)", -5, 5, 0.5, 2, "", stop), kk = k.slider("k (ordonnée du sommet)", -6, 6, 0.5, -1, "", stop);
@@ -519,7 +519,7 @@ SFA.sim({
   titre:"Enclos d'aire maximale",
   resume:"Une longueur de grillage fixée, un mur : quel rectangle a la plus grande aire ?",
   but:"Un enclos rectangulaire s'appuie sur un mur (3 côtés à clôturer). Glisse la clôture de devant, ou le point de la courbe, pour choisir la largeur x : la longueur est F − 2x. Trouve la largeur qui donne l'aire maximale. Glisse la maquette pour la tourner.",
-  aRetenir:"L'aire A(x) = x(F − 2x) = −2x² + Fx est une fonction du 2e degré avec a < 0 : elle a un maximum au sommet, en x = F/4, qui vaut F²/8.",
+  aRetenir:"L'aire A(x) = x(F − 2x) = −2x² + Fx est une fonction du second degré avec a = −2 < 0 : elle a un maximum au sommet, en x = F/4, qui vaut F²/8.",
   piege:"Le rectangle d'aire maximale n'est pas un carré : contre un mur, la longueur vaut le double de la largeur. Et le maximum est un sommet de parabole, pas un zéro de la fonction.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, drag = null, vu = false, orb = Q.orbite(c), X = 10;

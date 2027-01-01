@@ -317,7 +317,7 @@ SFA.sim({
   titre:"Eutrophisation d'un étang : engrais, algues, manque d'oxygène",
   resume:"Dix fois plus de phosphore : l'eau verdit, et à l'aube il ne reste plus de O₂ pour les poissons.",
   but:"Glisse la barre du phosphore (engrais, lessives) et le point de la courbe pour changer l'heure ; règle aussi la température de l'eau. Glisse la maquette pour la tourner. Quels poissons passent la nuit ?",
-  aRetenir:"Les engrais et rejets riches en phosphore et azote nourrissent les algues : elles prolifèrent. De jour, elles produisent du O₂ ; la nuit, elles respirent, et en mourant elles sont décomposées par des bactéries qui consomment beaucoup de O₂. Le O₂ dissous chute (surtout au petit matin), jusqu'à étouffer poissons et invertébrés sensibles. La capacité de l'eau à dissoudre O₂ diminue quand l'eau se réchauffe.",
+  aRetenir:"Les engrais et rejets riches en phosphore et azote nourrissent les algues : elles prolifèrent. Elles respirent jour et nuit ; le jour, la photosynthèse produit plus de O₂ qu'elles n'en consomment, la nuit elle s'arrête. En mourant, elles sont décomposées par des bactéries qui consomment beaucoup de O₂. Le O₂ dissous chute (surtout au petit matin), jusqu'à étouffer poissons et invertébrés sensibles. La capacité de l'eau à dissoudre O₂ diminue quand l'eau se réchauffe.",
   piege:"L'eau verte et riche en algues semble « vivante » : c'est un signe de déséquilibre. Et le danger n'est pas en plein jour mais la nuit et à l'aube, quand les algues respirent sans produire de O₂. (Relations simplifiées, valeurs d'exemple.)",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c);

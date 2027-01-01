@@ -547,3 +547,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : m6-c03-condition-initiale, m6-c05-droite-deux-points, m6-c06-parametre (manuel), m6-c09-test-medical (maquette), b3-c01-regimes (manuel).
 - Vague 11 : m5-c10-travail, m6-c04-aire-algebrique, b3-c03-tube (maquettes), m6-c07-nuage-droite (manuel), b3-c05-air-inspire-expire. Lot W66 fini.
 - Vague 11 : m6-c01-echelle-log, m6-c05-droite-plan, m6-c08-arrangement-combinaison (maquettes), m6-c10-binomiale (manuel), b3-c01-reseau, b3-c03-voyage-repas, b3-c05-effort. Lot W64 fini ; avis des deux commentateurs sur 70 pages de maths du lycée, 24 à retoucher (T18, T19).
+- Vague 11 : m6-c01-demi-vie, b3-c01-retire-espece, b3-3d-villosite, b3-c05-thorax-modele (maquettes), b3-c07-comptage-stomates (manuel), m6-c05-plan-normal, m6-c08-galton, m6-c10-normale ; retouches m3-c03-ab, m5-c01-restriction, b3-c05-effort.

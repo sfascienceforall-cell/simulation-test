@@ -711,47 +711,78 @@ SFA.sim({
 })();
 /* </v8 m6-c01-echelle-log> */
 
+/* <v8 m6-c01-demi-vie> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un foyer préhistorique au fond de la fouille ; une couche de terre = une demi-vie ; sur le charbon, 100 noyaux qui se désintègrent */
+var Q = D.Q, H = 620, LN2 = Math.LN2, NU = {"5730":{T:5730, u:"ans", d:0, n:"carbone 14", o:"charbon", dt:"le reste est devenu de l'azote"}, "8.02":{T:8.02, u:"jours", d:2, n:"iode 131", o:"flacon"}, "6.01":{T:6.01, u:"heures", d:2, n:"technétium 99m", o:"flacon"}};
 SFA.sim({
   id:"m6-c01-demi-vie", ch:"c01", tag:"Pour aller plus loin",
-  titre:"Datation : de la demi-vie au « âge » d'un échantillon",
-  resume:"Fixe le pourcentage restant d'un noyau radioactif et lis l'âge, avec une marge d'erreur.",
-  but:"Choisis un noyau puis le pourcentage de noyaux restants (curseur, ou glisse le point sur la courbe) : la simulation résout (1/2)^(t/T) = p avec un logarithme et donne l'âge.",
+  titre:"Datation : de la demi-vie à l'âge d'un échantillon",
+  resume:"Un charbon préhistorique, 100 noyaux de carbone 14 : lis le pourcentage restant, retrouve l'âge.",
+  but:"Glisse la maquette pour la tourner. Choisis un noyau puis le pourcentage de noyaux restants (curseur, ou glisse le point sur la courbe) : la simulation résout (1/2)^(t/T) = p avec un logarithme et donne l'âge.",
   aRetenir:"N(t) = N₀·(1/2)<sup>t/T</sup>. Pour trouver t, on prend le logarithme : t = T·log₂(N₀/N) = T·ln(N₀/N)/ln 2. Après 10 demi-vies il reste environ 0,1 % des noyaux.",
   piege:"Avec peu de noyaux restants, une petite erreur de mesure sur le pourcentage donne une grosse erreur sur l'âge. Le carbone 14 ne sert que jusqu'à environ 50 000 ans (≈ 9 demi-vies).",
-  build:function(k,S){
-    var c=M6.canvas(k,.82,340), P=S.draw.palette;
-    var nuc=k.select("Noyau",[["5730","Carbone 14 (T = 5 730 ans)"],["8.02","Iode 131 (T = 8,02 jours)"],["6.01","Technétium 99m (T = 6,01 h)"]],"5730");
-    var unit={"5730":"ans","8.02":"jours","6.01":"heures"};
-    var p=k.slider("Pourcentage restant p",0.5,100,0.5,25,"%",null);
-    var ro=k.readouts(["Demi-vies écoulées","Âge t","Âge si p−1 %","Âge si p+1 %"]);
-    var nt=k.note("","warn"), ax=null;
-    function age(T,pp){return T*Math.log(100/pp)/Math.log(2);}
-    k.draw(function(){
-      c.clear(); var T=parseFloat(nuc.value), u=unit[nuc.value], pp=p.value, fs=M6.fs(c,12), H=c.H, W=c.W, ctx=c.ctx;
-      var gh=Math.round(H*0.7);
-      var sub={W:W,H:gh,ctx:ctx,clear:c.clear};
-      ax=S.draw.axes(sub,{x0:0,x1:10,y0:0,y1:100,xl:"demi-vies",yl:"% restant",stepX:1,stepY:25,b:30});
-      S.draw.area(sub,ax,function(n){return 100*Math.pow(0.5,n);},0,10,P.mat,0.08);
-      S.draw.fn(sub,ax,function(n){return 100*Math.pow(0.5,n);},P.mat,3);
-      [0,1,2,3,4].forEach(function(q){ var yv=100/Math.pow(2,q); S.draw.dot(c,ax.X(q),ax.Y(yv),3.5,P.grey); if(q>0&&q<4&&Math.abs(q-Math.log(100/pp)/Math.log(2))>0.5) S.draw.text(c,S.fmt(yv,1)+" %",ax.X(q)+6,ax.Y(yv)-10,{size:10.5,color:P.grey,align:"left",weight:700}); });
-      var n=Math.log(100/pp)/Math.log(2), lo=Math.min(100,pp+1), hi=pp-1>0?pp-1:null;
-      var nlo=Math.log(100/lo)/Math.log(2), nhi=hi?Math.log(100/hi)/Math.log(2):10;
-      ctx.save(); ctx.fillStyle=S.draw.tint(P.red,0.14); var xa=ax.X(Math.min(nlo,nhi)), xb=ax.X(Math.max(nlo,nhi)); ctx.fillRect(xa,ax.T,Math.max(2,xb-xa),ax.B-ax.T); ctx.restore();
-      S.draw.line(c,ax.X(0),ax.Y(pp),ax.X(n),ax.Y(pp),P.red,1.5,[4,4]);
-      S.draw.line(c,ax.X(n),ax.Y(pp),ax.X(n),ax.Y(0),P.red,1.5,[4,4]);
-      M6.handle(S,c,ax.X(n),ax.Y(pp),P.red,false,8);
-      S.draw.label(c,"n = "+S.fmt(n,2)+" demi-vies",ax.X(Math.min(Math.max(n,0.4),6))+14,Math.max(ax.Y(pp)-16,ax.Y(100)+16),{size:fs,color:P.red,align:"left"});
-      /* 100 noyaux : ceux qui restent sont pleins, les autres sont désintégrés */
-      var cols=25, rows=4, cell=Math.min(15,(W-24)/cols), oy=gh+14, ox=(W-cols*cell)/2, remain=Math.round(pp);
-      for(var i=0;i<100;i++){ var r=Math.floor(i/cols), q=i%cols, x=ox+q*cell+cell/2, y=oy+r*cell+cell/2; ctx.beginPath(); ctx.arc(x,y,cell*0.36,0,6.2832); if(i<pp){ ctx.fillStyle=P.mat; ctx.fill(); } else { ctx.strokeStyle="#c9d1dc"; ctx.lineWidth=1; ctx.stroke(); } }
-      S.draw.text(c,"100 noyaux au départ : "+S.fmt(pp,1)+" restent (pleins), les autres se sont désintégrés (vides)",W/2,oy+rows*cell+13,{size:M6.fs(c,11),color:P.grey,weight:600});
-      var t=age(T,pp), hiA=hi?age(T,hi):null, loA=age(T,lo);
-      ro.set(0,S.fmt(n,2)); ro.set(1,S.fmt(t,T>100?0:2)+" "+u);
-      ro.set(2,hiA===null?"—":S.fmt(hiA,T>100?0:2)); ro.set(3,S.fmt(loA,T>100?0:2));
-      if(pp<1) nt.set("Moins de 1 % restant : la marge d'erreur explose, la datation n'est plus fiable.","warn");
-      else if(n>9) nt.set("Plus de 9 demi-vies : il reste très peu de noyaux, la mesure devient imprécise.","warn");
-      else nt.set("Essaie p = 50 % (1 demi-vie), 25 % (2 demi-vies), 12,5 % (3 demi-vies). La bande rouge montre l'incertitude d'une mesure à ±1 %.","ok");
-    });
-    M6.drag(c,function(){ if(!ax) return []; var n=Math.log(100/p.value)/Math.log(2); return [{x:ax.X(n),y:ax.Y(p.value)}]; },function(i,pt){ var n=M6.clamp(ax.ix(pt.x),0.01,7.5); p.set(M6.clamp(Math.round(100*Math.pow(0.5,n)*2)/2,0.5,100)); k.redraw(); },{r:30,miss:function(pt,ph){ if(ph==="up"||!ax) return; var n=M6.clamp(ax.ix(pt.x),0.01,7.5); p.set(M6.clamp(Math.round(100*Math.pow(0.5,n)*2)/2,0.5,100)); k.redraw(); }});
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 21, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), nn = 2, SP = {};
+    var nuc = k.select("Noyau", [["5730", "Carbone 14 (T = 5 730 ans)"], ["8.02", "Iode 131 (T = 8,02 jours)"], ["6.01", "Technétium 99m (T = 6,01 h)"]], "5730", function(){ stop(); }), ps = k.slider("Pourcentage restant p", 0.5, 100, 0.5, 25, "%", function(){ stop(); });
+    var demo = D.demo(k, function(){ nuc.set("5730"); orb.remet(); drive(0); }), ro = k.readouts(["Demi-vies écoulées", "Âge t", "Âge si p − 1 %", "Âge si p + 1 %"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ nn = va(t, [[6.1, 2], [7.7, 0], [8.5, 0], [10.2, 1], [12.7, 1], [14.3, 2]]); ps.set(Math.round(200 * Math.pow(0.5, nn)) / 2); }
+    var BL = "#1a5fa8", VE = "#0f7a5c", TI = [[0, "Quel âge a ce charbon ?", ""],
+      [3.4, [["Il reste "], ["25 %", BL], [" du carbone 14"]], ["le reste est devenu de l'azote"]],
+      [6, "On remonte le temps", ["à la mort de l'arbre : 100 % du carbone 14", "à la mort de l'arbre : 100 %"]],
+      [8.4, [["On laisse passer "], ["5 730 ans", VE]], ["une couche de terre recouvre le foyer"]],
+      [10.3, [["Il en reste "], ["la moitié", BL]], ["5 730 ans, c'est la demi-vie du carbone 14", "5 730 ans : c'est la demi-vie"]],
+      [12.6, [["Encore "], ["5 730 ans", VE]], ["la moitié de la moitié"]],
+      [14.5, [["Ce charbon a "], ["11 460 ans", VE]], ["25 %, c'est 2 demi-vies de 5 730 ans", "25 % = 2 demi-vies"]]];
+    /* rang de désintégration de chaque noyau, mélangé une fois pour toutes */
+    var RG = []; (function(){ var i, j, z, r = 7; for (i = 0; i < 100; i++) RG.push(i + 1); for (i = 99; i > 0; i--){ r = (r * 1103 + 12345) % 65536; j = r % (i + 1); z = RG[i]; RG[i] = RG[j]; RG[j] = z; } })();
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.y > A.T - 14 && p.y < A.B + 20 && p.x > A.L - 12 && p.x < A.R + 14; if (orb.geste(type, p, h || p.y > G.y0)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < G.y0 ? "grab" : "default"; return; }
+      if (type === "down" && h) drag = true; if (drag && type !== "up"){ stop(); ps.set(D.clamp(Math.round(200 * Math.pow(0.5, D.clamp(A.ix(p.x), 0, 7.7))) / 2, 0.5, 100)); } if (type === "up") drag = false; });
+    function texte(ctx, L, x, y, sz, col, a){ return D.T(ctx, L, x, y, {s:sz, w:800, c:col, a:a || "center"}); }
+    /* noyau dessiné une fois, puis recopié cent fois */
+    function bille(ctx, x, y, R, col){ var r = ctx.getTransform().a, key = col + R.toFixed(1) + r.toFixed(2), s = SP[key]; if (!s){ if (Object.keys(SP).length > 40) SP = {}; var w = Math.ceil((2 * R + 4) * r); s = SP[key] = document.createElement("canvas"); s.width = s.height = w; var g = s.getContext("2d"); g.scale(r, r); var m = R + 2; g.fillStyle = D.rad(g, m - R * 0.35, m - R * 0.4, R * 0.1, R * 1.25, [[0, D.shade(col, 0.72)], [0.45, D.shade(col, 0.1)], [1, D.shade(col, -0.38)]]); g.beginPath(); g.arc(m, m, R, 0, 6.2832); g.fill(); } ctx.drawImage(s, x - R - 2, y - R - 2, 2 * R + 4, 2 * R + 4); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), N = NU[nuc.value], c14 = N.T === 5730, n = nn, pp = on ? 100 * Math.pow(0.5, n) : +ps.value, age = N.T * n, i, j, fa = function(a){ return D.fx(a, N.d); }, su = on && t < 14.5;
+      var reste = Math.round(pp + 1e-9), ptx = D.nz(pp, 1) + " %"; Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.3) : 1); else Q.head(ctx, W, [["Il reste " + ptx + " : "], [(Math.abs(n - Math.round(n)) < 1e-9 ? "" : "≈ ") + fa(age) + " " + N.u, VE]], D.nz(n, 2) + (n < 2 ? " demi-vie de " : " demi-vies de ") + D.nz(N.T, 2) + " " + N.u + " depuis le départ");
+      var SS = Math.min((W - 20) / 3.58, 108), CX = W / 2, CY = 86 + 2.12 * SS, bas = CY + 1.16 * SS, Y = Q.cadre(SS, CX, CY, dk, orb, [[-1, -1, 1.3], [-1, 1, 1.2], [1, -1, 1.2], [1, 1, -0.2], [-1, 1, -0.2], [1, -1, -0.2]], W, 82, bas + 4), I = Y.I, hc = n > 4.2 ? 1.05 / n : 0.25, zt = n * hc;
+      var TR = dk ? ["#5b4430", "#7a5d3c", "#4f3f30", "#846844", "#614b39", "#8d7450", "#57432f", "#7e6342"] : ["#96714c", "#bd935f", "#846a50", "#c9a06b", "#9d7b5c", "#d3b181", "#8d6e4e", "#c29c69"], ME = dk ? ["#33496d", "#3f597f"] : ["#c8d7e8", "#dfe9f3"];
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "f" + c14 + SS.toFixed(2), function(x){ Y.socle(x, -1, 1, -1, 1, {sol:c14 ? (dk ? "#4a3a2a" : "#c6a57a") : "carrelage", ep:0.14, tranche:c14 ? (dk ? ["#5b4430", "#2e2318", "#3a2c1f"] : ["#a98259", "#7d5d3f", "#93704c"]) : null}); });
+        /* couches : une par demi-vie, la dernière incomplète */
+        for (i = 0; i < Math.ceil(n - 1e-9); i++){ var z0 = i * hc, dz = Math.min(1, n - i) * hc, cc = c14 ? TR[i % 8] : ME[i % 2]; Y.boite(ctx, -1, -1, z0, 2, 0.56, dz, cc); Y.boite(ctx, -1, -0.44, z0, 0.56, 1.44, dz, cc);
+          if (c14) for (j = 0; j < 7; j++){ var ca = ((i * 37 + j * 53) % 97) / 97, cb = ((i * 29 + j * 71) % 89) / 89; if (dz < hc * 0.95) continue; var q1 = I(-0.38 + 1.32 * ca, -0.44, z0 + dz * (0.2 + 0.6 * cb)), q2 = I(-0.44, -0.38 + 1.32 * cb, z0 + dz * (0.2 + 0.6 * ca)); D.disc(ctx, q1[0], q1[1], 1.6 + cb, D.shade(cc, -0.34)); D.disc(ctx, q2[0], q2[1], 1.4 + ca, D.shade(cc, -0.42)); } }
+        var he = c14 ? (dk ? ["#3f6b46", "#345a3b", "#2b4b31"] : ["#9fcb80", "#7fae62", "#6c9a52"]) : dk ? ["#4d6a93", "#3a5580", "#2c4468"] : ["#f6f9fc", "#d5e1ed", "#c3d3e3"]; Y.boite(ctx, -1, -1, zt, 2, 0.56, 0.035, he); Y.boite(ctx, -1, -0.44, zt, 0.56, 1.44, 0.035, he);
+        /* durée écrite sur chaque couche complète */
+        if (Math.min(17, hc * 84) * SS > 1120) for (i = 0; i < Math.floor(n + 1e-6); i++) Y.plan(ctx, [-0.30, -0.439, (i + 1) * hc], [1, 0, 0], [0, 0, -hc], function(x){ x.scale(0.01, 0.01 / hc); texte(x, D.nz(N.T, 2) + " " + N.u, 0, hc * 52, Math.min(17, hc * 84), c14 ? (i % 2 ? "#3b2916" : "#fff6e8") : dk ? "#dbe8fa" : "#2c5d96", "left"); });
+        /* arbres (ou flacon) sur le sol actuel */
+        ctx.save(); ctx.translate(0, -(zt + 0.035) * Y.vz); if (c14){ var at = 1 - 0.25 * D.u(n, 2.5, 3.4); if (n < 3.6){ Y.arbre(ctx, 0.55, -0.74, 0.36 * at, T0); Y.arbre(ctx, -0.74, -0.70, 0.42 * at, T0 + 2); } } else { Y.ombre(ctx, 0.45, -0.72, 0.15, 0.18); Y.cyl(ctx, 0.45, -0.72, 0, 0.15, 0.16, dk ? "#5b6b82" : "#8795a8"); Y.verre(ctx, 0.45, -0.72, 0.10, 0.10, 0.26, 0.17, "#5bb4e6"); } ctx.restore();
+        /* pierres du foyer et bloc de charbon (ou conteneur plombé) */
+        var L = [], a0 = -0.26, b0 = -0.26, C = 1.14, e = 0.13, cs = c14 ? (dk ? ["#3a3f49", "#23262d", "#1a1c22"] : ["#50545e", "#34373f", "#26282f"]) : dk ? ["#4f5d73", "#364154", "#2a3342"] : ["#9aa7b8", "#76849a", "#64718a"]; if (c14) for (i = 0; i < 15; i++){ var u = i / 15 * 4, s0 = Math.floor(u), f = u - s0, r0 = 0.055 + 0.018 * ((i * 7) % 5) / 5, k1 = a0 - 0.075, k2 = a0 + C + 0.075, pa = s0 === 0 ? [D.lerp(k1, k2, f), k1] : s0 === 1 ? [k2, D.lerp(k1, k2, f)] : s0 === 2 ? [D.lerp(k2, k1, f), k2] : [k1, D.lerp(k2, k1, f)]; (function(pa, r0, i){ L.push([pa[0], pa[1], function(){ Y.ombre(ctx, pa[0], pa[1], r0, 0.25); Y.bille(ctx, pa[0], pa[1], r0 * 0.55, r0, dk ? "#6d7889" : i % 3 ? "#a9a8a4" : "#8f9298"); }]); })(pa, r0, i); }
+        L.push([a0 + C / 2, b0 + C / 2, function(){ Y.poly(ctx, [[a0, b0, 0.004], [a0 + C + 0.1, b0 + 0.06, 0.004], [a0 + C + 0.1, b0 + C + 0.08, 0.004], [a0 + 0.06, b0 + C + 0.08, 0.004]], "#1c120a", 0.22); Y.boite(ctx, a0, b0, 0, C, C, e, cs); if (c14) for (var q = 0; q < 9; q++){ var z = 0.02 + 0.09 * ((q * 5) % 9) / 9, m = a0 + C * q / 9; D.line(ctx, [I(m, b0 + C, z), I(m + C * 0.1, b0 + C, z + 0.01)], "rgba(255,255,255,.10)", 1.2); D.line(ctx, [I(a0 + C, m, 0.12 - z), I(a0 + C, m + C * 0.09, 0.11 - z)], "rgba(255,255,255,.07)", 1.2); }
+          /* les 100 noyaux */
+          var R = 0.046 * Y.S, B = []; for (i = 0; i < 100; i++){ var a = a0 + C * (0.055 + 0.0989 * (i % 10)), b = b0 + C * (0.055 + 0.0989 * Math.floor(i / 10)); B.push([Y.prof(a, b), a, b, RG[i]]); } B.sort(function(p, q){ return p[0] - q[0]; }); var nc = on && t < 3.4 ? Math.round(25 * D.u(t, 0.3, 3)) : 1e9, vu = 0;
+          B.forEach(function(z){ var vif = z[3] <= reste, p = I(z[1], z[2], e + 0.035), nr = Math.log(100 / (z[3] - 0.5)) / LN2, d = n - nr; if (vif) vu++; if (!vif){ bille(ctx, p[0], p[1] + R * 0.25, R * 0.66, c14 ? "#6b6f78" : dk ? "#3b465a" : "#6c788c"); if (d >= 0 && d < 0.07 && n > 0.02 && (!on || t > 8)){ ctx.strokeStyle = D.rgba("#ffd75e", 1 - d / 0.07); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], R * (1 + d * 16), 0, 6.2832); ctx.stroke(); } return; }
+            var pu = 1 + 0.07 * Math.sin(T0 * 3 + z[3]); bille(ctx, p[0], p[1], R * pu, "#3d9bff"); if (on && t < 3.4 && vu <= nc){ ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], R + 2.4, 0, 6.2832); ctx.stroke(); } }); }]);
+        Y.trie(ctx, L);
+      });
+      /* étiquettes : ce qu'on compte, ce qu'on cherche */
+      var p1 = I(-0.72, 0.30, zt + 0.04), p2 = I(0.88, 0.40, 0.10), s1 = mob ? 15 : 16, cpt = on && t < 3.4 ? Math.round(25 * D.u(t, 0.3, 3)) : reste;
+      Q.tag(ctx, Math.max(p1[0] - 6, 66), p1[1] - 40, [[on && t < 6 ? "âge : ?" : fa(age) + " " + N.u, VE, s1]], p1[0], p1[1], W); Q.tag(ctx, Math.min(W - 62, p2[0] + (mob ? 74 : 92)), Math.min(p2[1] + (mob ? 56 : 50), bas + (mob ? 20 : 12) - 30), [[cpt + (cpt > 1 ? " noyaux" : " noyau"), BL, s1], ["sur 100", "#41536b", 13.5]], p2[0], p2[1], W);
+      if (!SFA.studio) orb.conseil(ctx, 96, bas - 8, T0);
+      /* carte : la formule, puis la courbe */
+      var y0 = G.y0 = bas + (mob ? 20 : 12), cx = 14, cw = W - 28, hk = H - y0 - 12; Q.carte(ctx, cx, y0, cw, hk); var vd = su ? "?" : fa(age) + " " + N.u, eg = su ? " = " : Math.abs(n - Math.round(n)) < 1e-9 ? " = " : " ≈ "; D.eq(ctx, [["t = "], [D.nz(N.T, 2)], [" × "], {f:[[["ln(100/" + D.nz(on ? 25 : pp, 1) + ")", BL]], ["ln 2"]]}, [eg], [vd, VE]], cx + cw / 2, y0 + 27, {s:mob ? 15.5 : 17, a:"center", mx:cw - 24});
+      var A = G.A = D.plot(ctx, {L:cx + 54, R:cx + cw - 18, T:y0 + 60, B:H - 40, x0:0, x1:8, y0:0, y1:100, xt:[0, 2, 4, 6, 8].map(function(z){ return [z, z === 8 ? null : z ? D.fx(N.T * z, N.d) : "0"]; }), yt:[[0, "0"], [50, "50 %"], [100, "100 %"]]}); if (n < 6.9) D.T(ctx, N.u, A.R + 2, A.B + 11, {s:13, w:700, c:D.MUT, a:"right"});
+      function cb(u0, u1){ var K = [], z; for (z = 0; z <= 90; z++){ var v = D.lerp(u0, u1, z / 90); K.push([A.X(v), A.Y(100 * Math.pow(0.5, v))]); } return K; } D.raw(ctx, function(){ D.line(ctx, cb(0, 8), dk ? "#3a5580" : "#b9cfe6", 2.4); });
+      if (!on){ var lo = Math.min(100, pp + 1), hi = pp - 1, x0 = Math.log(100 / lo) / LN2, x1 = hi > 0 ? Math.log(100 / hi) / LN2 : 8; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,122,122,.20)" : "rgba(200,55,45,.15)"; ctx.fillRect(A.X(x0), A.T, Math.max(2, A.X(Math.min(8, x1)) - A.X(x0)), A.B - A.T); }); }
+      var px = A.X(n), py = A.Y(pp); if (n > 0.001) D.line(ctx, cb(0, n), D.BLUE, 3.6); D.line(ctx, [[A.X(0), py], [px, py]], D.BLUE, 1.5, [4, 4]); D.line(ctx, [[px, py], [px, A.B]], D.GREEN, 2, [4, 4]); if (!on) D.appel(ctx, px, py, 8, D.BLUE, T0); D.dot(ctx, px, py, D.BLUE, 7); D.disc(ctx, px, A.B, 4, D.GREEN);
+      V.end();
+      var hiA = pp - 1 > 0 ? N.T * Math.log(100 / (pp - 1)) / LN2 : null, loA = N.T * Math.log(100 / Math.min(100, pp + 1)) / LN2; ro.set(0, su ? "?" : D.nz(n, 2)); ro.set(1, su ? "?" : fa(age) + " " + N.u); ro.set(2, su ? "?" : hiA === null ? "—" : fa(hiA) + " " + N.u); ro.set(3, su ? "?" : fa(loA) + " " + N.u);
+      nt(on ? "Une couche de terre représente une demi-vie (épaisseurs schématiques). Le carbone 14 disparaît par moitiés : 100 %, 50 %, 25 %, …" : pp < 1 ? "Moins de 1 % restant : la marge d'erreur explose, la datation n'est plus fiable." : n > 6.5 ? "Plus de 6 demi-vies : il reste très peu de noyaux, la bande rouge (mesure à ± 1 %) devient énorme." : "La bande rouge montre l'incertitude d'une mesure à ± 1 %. Essaie p = 50 % (1 demi-vie), 25 % (2 demi-vies), 12,5 % (3 demi-vies).", !on && n > 6.5 ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var g = Math.log(100 / ps.value) / LN2; nn = drag || Math.abs(g - nn) < 0.01 ? g : nn + (g - nn) * Math.min(1, dt * 9); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c01-demi-vie> */

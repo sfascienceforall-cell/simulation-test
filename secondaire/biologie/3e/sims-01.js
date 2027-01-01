@@ -530,79 +530,119 @@ SFA.sim({
 /* </v8 b3-c01-reseau> */
 
 /* ===== 2 · Retire une espèce ===== */
+/* <v8 b3-c01-retire-espece> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un pré en miniature que l'on tourne ; chaque espèce y est aussi nombreuse que le modèle le dit, et les cinq courbes se tracent dessous */
+var Q = D.Q, H = 620, NM = ["herbe", "sauterelles", "souris", "grenouilles", "buses"], COL = ["#2c8a3a", "#c77700", "#8a5a3a", "#0e7f8c", "#6236c4"], BASE = [62, 8, 6, 5, 3];
 SFA.sim({
   id:"b3-c01-retire-espece", ch:"c01", tag:"Modèle chiffré",
   titre:"Retire une espèce : que deviennent les autres ?",
-  resume:"Au bout de 10 ans, retire une espèce du réseau et suis les populations des quatre autres.",
-  but:"Choisis une espèce et la part qui disparaît, puis fais défiler les années : la taille de chaque être vivant dans le réseau suit sa population (en % de sa valeur d'équilibre). Les courbes résument les 60 ans.",
+  resume:"Un pré en miniature : au bout de 10 ans, retire une espèce et regarde les quatre autres se multiplier ou disparaître.",
+  but:"Choisis une espèce (ou touche-la dans le pré) et la part qui disparaît : le film saute à l'année 10, puis les années défilent. Le nombre d'animaux dessinés et la hauteur de l'herbe suivent les effectifs, en % de l'équilibre. Glisse la maquette pour la tourner, glisse sur le graphe pour changer d'année.",
   aRetenir:"Dans un réseau, tout est relié. Sans producteurs, tout s'effondre. Sans le prédateur de tête, ses proies augmentent d'abord, puis épuisent leurs ressources. Une perte partielle est souvent encaissée : les populations reviennent vers l'équilibre.",
-  piege:"« Supprimer le prédateur, c'est bon pour les proies » est faux à long terme. Les effets sont indirects et décalés dans le temps. (Modèle simplifié à 5 espèces, unités arbitraires.)",
-  build:function(k,S){
-    var cn = k.canvas(0,{ratio:.98});
-    var c = k.canvas(250);
-    var NM = ["Herbe","Sauterelles","Souris","Grenouilles","Buses"], COL = [P.green,P.amber,P.grey,P.teal,P.violet];
-    var which = k.seg("Espèce touchée", [[-1,"Aucune"],[0,"Herbe"],[1,"Sauterelles"],[2,"Souris"],[3,"Grenouilles"],[4,"Buses"]], -1);
-    var frac = k.slider("Part qui disparaît", 10, 100, 10, 100, "%");
-    var yr = k.slider("Année affichée", 0, 60, 1, 8, "ans");
-    var play=false;
-    k.button("Lancer le film (60 ans)", function(){ if (yr.value>=60) yr.set(0); play=true; lp.play(); }, true);
-    var lp = k.loop(function(dt){ if (play){ var ny=yr.value+dt*6; if (ny>=60){ ny=60; play=false; } yr.set(ny); k.redraw(); } else lp.pause(); });
-    var ro = k.readouts(NM.map(function(n){ return n+" à 60 ans"; }));
-    var nt = k.note("","");
-    /* modèle : herbe logistique, deux herbivores, deux prédateurs intermédiaires, un prédateur de tête */
-    var Kg=10, r=1, cS=.1, cM=.15, cF=.15, cB1=.3, cB2=.2, e=.6, eB=.5, dS=.09, dM=.24, dF=.03, dB=.35, sS=.03, sM=.03, sF=.05, sB=.1;
-    function der(x){ var G=x[0],Sa=x[1],M=x[2],Fr=x[3],B=x[4];
-      return [G*(r*(1-G/Kg)-cS*Sa-cM*M), Sa*(e*cS*G-cF*Fr-dS-sS*Sa), M*(e*cM*G-cB1*B-dM-sM*M), Fr*(e*cF*Sa-cB2*B-dF-sF*Fr), B*(eB*(cB1*M+cB2*Fr)-dB-sB*B)]; }
-    function add(x,d,h){ return x.map(function(v,i){ return v+d[i]*h; }); }
-    function run(){
-      var x=[5,2,2,1,.5], x0=x.slice(), dt=.05, out=[], t;
-      for (var s=0; s<=1200; s++){
-        t = s*dt;
-        if (s===200 && which.value>=0) x[which.value] *= 1 - frac.value/100;
-        if (s%4===0) out.push([t].concat(x.map(function(v,i){ return 100*v/x0[i]; })));
-        var k1=der(x), k2=der(add(x,k1,dt/2)), k3=der(add(x,k2,dt/2)), k4=der(add(x,k3,dt));
-        x = x.map(function(v,i){ return Math.max(0, v+dt*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6); });
-      }
-      return out;
-    }
-    var NP=[[.5,.1,"buse"],[.2,.5,"grenouille"],[.8,.5,"souris"],[.2,.84,"sauterelle"],[.5,.84,"herbe"]], NE=[[4,3],[4,2],[3,1],[2,0],[1,0]];  /* herbe>sauterelle... (indices dans NM) */
-    var ORD=[4,3,2,1,0];   /* index NM -> nœud */
-    function web(out){
-      var g=cn.ctx, W=cn.W, H=cn.H; cn.clear(); var bgc=g.createLinearGradient(0,0,0,H); bgc.addColorStop(0,"#f2f8ee"); bgc.addColorStop(1,"#e4efdc"); g.fillStyle=bgc; g.fillRect(0,0,W,H);
-      var yi=Math.min(out.length-1,Math.round(yr.value/.2)), row=out[yi];
-      var POS={0:[.5,.8],1:[.18,.8],2:[.82,.5],3:[.18,.5],4:[.5,.14]}, ICN=["herbe","sauterelle","souris","grenouille","buse"];
-      function rad(i){ return Math.max(6,Math.min(34,24*Math.sqrt(row[i+1]/100))); }
-      [[0,1],[0,2],[1,3],[3,4],[2,4]].forEach(function(e){ var a=POS[e[0]], b=POS[e[1]], x1=a[0]*W,y1=a[1]*H,x2=b[0]*W,y2=b[1]*H, d=Math.hypot(x2-x1,y2-y1), ux=(x2-x1)/d, uy=(y2-y1)/d; var ra=rad(e[0])+3,rb=rad(e[1])+3; D.arrow(cn,x1+ux*ra,y1+uy*ra,x2-ux*rb,y2-uy*rb,"#7b8aa0",2.2); });
-      for (var i=0;i<5;i++){ var p=POS[i], pc=row[i+1], r=Math.max(6,Math.min(34,24*Math.sqrt(pc/100))), x=p[0]*W, y=p[1]*H, dead=pc<1;
-        g.save(); g.shadowColor="rgba(15,27,45,.2)"; g.shadowBlur=7; g.beginPath(); g.arc(x,y,r,0,6.3); g.fillStyle=dead?"#eee":"#fffdf6"; g.fill(); g.restore();
-        g.save(); g.beginPath(); g.arc(x,y,r-1,0,6.3); g.clip(); if (!dead) B3H.draw(ICN[i],cn,x,y+(i===0?3:0),r*1.5,1); g.restore();
-        g.beginPath(); g.arc(x,y,r,0,6.3); g.strokeStyle=which.value===i?P.red:COL[i]; g.lineWidth=which.value===i?4:2.5; g.stroke();
-        if (which.value===i && yr.value>=10){ g.strokeStyle=P.red; g.lineWidth=2; g.beginPath(); g.moveTo(x-r*.5,y-r*.5); g.lineTo(x+r*.5,y+r*.5); g.moveTo(x+r*.5,y-r*.5); g.lineTo(x-r*.5,y+r*.5); g.stroke(); }
-        D.label(cn,NM[i]+" "+(dead?"0":S.fmt(pc,0))+" %",x,y+r+12,{size:11.5,color:pc>115?P.green:pc<85?P.red:P.ink}); }
-      D.label(cn,"année "+Math.round(yr.value)+(yr.value<10?" · avant le changement":""),8,13,{size:11.5,color:P.ink,align:"left"});
-      D.text(cn,"flèche : de l'être mangé vers le mangeur",W/2,H-6,{size:10.5,color:P.grey});
-    }
-    k.draw(function(){
-      c.clear(); var out = run(), ym = 120;
-      out.forEach(function(r){ for (var i=1;i<6;i++) ym = Math.max(ym, r[i]); });
-      ym = Math.min(600, Math.ceil(ym/50)*50);
-      web(out);
-      var ax = D.axes(c,{x0:0,x1:60,y0:0,y1:ym,xl:"temps (années)",yl:"% de l'équilibre",stepX:10,l:50,t:50});
-      var g = c.ctx; g.save(); g.setLineDash([5,4]); g.strokeStyle=P.grey; g.beginPath(); g.moveTo(ax.X(10),ax.T); g.lineTo(ax.X(10),ax.B); g.stroke(); g.restore();
-      T(c,"changement",ax.X(10)+4,ax.B-34,{size:12,color:P.grey,align:"left"}); D.line(c,ax.X(yr.value),ax.B,ax.X(yr.value),ax.T,P.violet,1.5,[4,4]);
-      for (var i=0;i<5;i++){
-        (function(i){ D.fn(c,ax,function(x){ var j=Math.min(out.length-1,Math.max(0,Math.round(x/.2))); return out[j][i+1]; },COL[i],which.value===i?4:2.4,which.value===i?[6,4]:null); })(i);
-      }
-      var last = out[out.length-1], gone = [];
-      for (i=0;i<5;i++){ ro.set(i, last[i+1]<1 ? "disparue" : S.fmt(last[i+1],0)+" %"); if (last[i+1]<15 && i!==which.value) gone.push(NM[i]); }
-      var lx = 8; NM.forEach(function(n,i){ var row = i<3?0:1, col = i<3?i:i-3, w = c.W/3; rect(c,6+col*w,8+row*18,10,10,COL[i]); T(c,n,20+col*w,13+row*18,{size:12,align:"left",color:P.ink}); });
-      if (which.value<0) nt.set("Rien ne change : l'écosystème est à l'équilibre (les cinq courbes restent à 100 %).","ok");
-      else if (gone.length) nt.set("Effet en cascade : <b>"+gone.join(", ")+"</b> disparaî"+(gone.length>1?"ssent":"t")+" aussi (ou "+(gone.length>1?"sont":"est")+" au bord de la disparition), faute de nourriture.","bad");
-      else if (frac.value<100 && Math.abs(last[which.value+1]-100)<15) nt.set("L'écosystème a <b>encaissé</b> la perte : l'espèce touchée est revenue près de son équilibre.","ok");
-      else nt.set("Les autres espèces se réorganisent : certaines augmentent, d'autres diminuent. Compare les courbes à 100 %.","warn");
-    });
+  piege:"« Supprimer le prédateur, c'est bon pour les proies » est faux à long terme. Les effets sont indirects et décalés dans le temps. (Modèle simplifié à 5 espèces, valeurs d'exemple.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), HIT = [], O = [], key = "", film = false, part = 0, tap = null, focus = -1;
+    var which = k.seg("Espèce touchée", [[-1, "Aucune"], [0, "Herbe"], [1, "Sauterelles"], [2, "Souris"], [3, "Grenouilles"], [4, "Buses"]], -1, lance), frac = k.slider("Part qui disparaît", 10, 100, 10, 100, "%", lance), yr = k.slider("Année affichée", 0, 60, 1, 8, "ans", function(){ stop(); part = yr.value > 10 ? 1 : 0; });
+    var bF = k.button("Lancer le film (60 ans)", function(){ if (!demo.on && film){ film = false; return; } stop(); if (yr.value >= 60){ yr.set(6); part = 0; } film = true; }, true);
+    var demo = D.demo(k, function(){ frac.set(100); film = false; orb.remet(); drive(0); }), ro = k.readouts(["Herbe", "Sauterelles", "Souris", "Grenouilles", "Buses"]), nt = D.note(k), an = 8;      /* an : année affichée, avec décimales */
+    function stop(){ if (demo.on){ demo.stop(); an = Math.round(an); yr.set(an); } film = false; focus = -1; an = yr.value; }
+    function lance(){ stop(); an = 7; yr.set(7); part = 0; film = which.value >= 0; }
+    function drive(t){ which.set(4); frac.set(100); part = D.ease(D.u(t, 4.2, 5.6)); an = t < 4 ? D.lerp(6, 10, t / 4) : t < 9 ? D.lerp(10, 20, D.ease(D.u(t, 5.8, 9))) : D.lerp(20, 30, D.ease(D.u(t, 12.4, 15.4))); yr.set(Math.round(an)); focus = t < 3.4 ? -1 : t < 5.8 ? 4 : t < 9 ? -1 : t < 12.4 ? 2 : t < 15.4 ? -1 : 1; }
+    var TI = [[0, "Sans la buse, qui y perd ?"],
+      [3.4, [["On retire "], ["les buses", COL[4]]]],
+      [5.8, "Dix ans passent"],
+      [9, [["Les souris : "], ["1,7 fois plus", COL[2]]], ["plus personne ne les chasse"]],
+      [12.4, "Encore dix ans"],
+      [15.4, [["Les sauterelles : "], ["4 fois moins", COL[1]]], ["20 ans avec plus de grenouilles et moins d'herbe", "plus de grenouilles et moins d'herbe"]],
+      [19.4, [["La perdante : "], ["la sauterelle", COL[1]]], ["sans la manger, la buse la protégeait des autres", "la buse la protégeait des autres"]]];
+    /* ---- modèle : herbe logistique, deux herbivores, grenouille, buse ; Runge-Kutta d'ordre 4, pas 0,05 an ; part retirée à l'année 10 ---- */
+    var Kg = 10, r = 1, cS = .1, cM = .15, cF = .15, cB1 = .3, cB2 = .2, e = .6, eB = .5, dS = .09, dM = .24, dF = .03, dB = .35, sS = .03, sM = .03, sF = .05, sB = .1, X0 = [5, 2, 2, 1, .5];
+    function der(x){ var g = x[0], a = x[1], m = x[2], f = x[3], b = x[4]; return [g * (r * (1 - g / Kg) - cS * a - cM * m), a * (e * cS * g - cF * f - dS - sS * a), m * (e * cM * g - cB1 * b - dM - sM * m), f * (e * cF * a - cB2 * b - dF - sF * f), b * (eB * (cB1 * m + cB2 * f) - dB - sB * b)]; }
+    function calc(){ var q = which.value + "|" + frac.value; if (q === key) return; key = q; var x = X0.slice(), h = .05, n; function add(x, d, h){ return x.map(function(v, i){ return v + d[i] * h; }); } if (which.value >= 0) x[which.value] *= 1 - frac.value / 100; O = [x.map(function(v, i){ return 100 * v / X0[i]; })];
+      for (n = 1; n <= 1000; n++){ var a = der(x), b = der(add(x, a, h / 2)), d = der(add(x, b, h / 2)), f = der(add(x, d, h)); x = x.map(function(v, i){ return Math.max(0, v + h * (a[i] + 2 * b[i] + 2 * d[i] + f[i]) / 6); }); if (n % 4 === 0) O.push(x.map(function(v, i){ return 100 * v / X0[i]; })); } }
+    /* effectif de l'espèce i à l'année y, en % ; à l'année 10 pile, la part retirée s'en va peu à peu */
+    function val(i, y){ if (y < 10) return 100; if (y <= 10) return i === which.value ? 100 - frac.value * part : 100; var u = Math.min((y - 10) * 5, 249.999), j = Math.floor(u); return D.lerp(O[j][i], O[j + 1][i], u - j); }
+    /* ---- gestes : tourner, toucher une espèce, parcourir les années ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 14 && p.x < A.R + 16 && p.y > A.T - 16 && p.y < A.B + 18;
+      if (type === "down" && p.y < G.y0 - 6) tap = [p.x, p.y]; if (type === "up" && tap){ if (Math.hypot(p.x - tap[0], p.y - tap[1]) < 6){ var m = 22, b = -1; HIT.forEach(function(z){ var d = Math.hypot(z[0] - p.x, z[1] - p.y); if (d < m){ m = d; b = z[2]; } }); if (b >= 0){ which.set(b); lance(); } } tap = null; }
+      if (orb.geste(type, p, p.y > G.y0 - 6)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < G.y0 - 6 ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); drag = true; } if (drag && (type === "down" || type === "drag")){ an = D.clamp(Math.round(A.ix(p.x)), 0, 60); yr.set(an); part = an > 10 ? 1 : 0; } if (type === "up") drag = null; });
+    /* ---- décor ---- */
+    var A1 = 1.12, B1 = 0.92, ARB = [[-0.96, -0.74, 0.50], [-0.50, -0.80, 0.40], [0.94, -0.76, 0.42], [-1.00, 0.10, 0.38]], MA = [-0.52, 0.48, 0.27], OB = ARB.map(function(a){ return [a[0], a[1], 0.10]; }), CEN = [[], [], [], []];
+    (function(){ var s = [[0, 0, 0], [0.31, 0.72, 1], [0.64, 0.17, 1], [0.12, 0.43, 0]], j, i; for (j = 1; j < 4; j++) for (i = 0; CEN[j].length < 40 && i < 3000; i++){ var a = -1.0 + 2.0 * ((i * 0.754878 + s[j][0]) % 1), b = -0.80 + 1.62 * ((i * 0.569840 + s[j][1]) % 1); if (OB.some(function(o){ return Math.hypot(a - o[0], b - o[1]) < o[2] + 0.07; }) || Math.hypot(a - MA[0], b - MA[1]) < MA[2] + 0.06) continue; if (j === 3 && CEN[3].length < 8 && Math.hypot(a - MA[0], b - MA[1]) > MA[2] + 0.42) continue; CEN[j].push([a, b]); } })();
+    var HER = []; (function(){ for (var i = 0; HER.length < 125; i++){ var a = -1.06 + 2.12 * ((i * 0.754878 + 0.11) % 1), b = -0.86 + 1.72 * ((i * 0.56984 + 0.73) % 1); if (Math.hypot(a - MA[0], b - MA[1]) > MA[2] + 0.05 && Math.hypot(a + 0.5, b + 0.8) > 0.1) HER.push([a, b, 0.8 + 0.4 * ((i * 0.618) % 1)]); } })();
+    function decor(x, W, sec){ var n = W.n; W.socle(x, -A1, A1, -B1, B1, {sol:"herbe", ep:0.14, pas:0.184}); if (sec > 0.01) W.poly(x, [[-A1, -B1, 0], [A1, -B1, 0], [A1, B1, 0], [-A1, B1, 0]], n ? "#5b4a2c" : "#d9c08a", 0.86 * sec);
+      W.disque(x, MA[0], MA[1], 0, MA[2] + 0.03, n ? "#40553a" : "#d9c79a"); W.disque(x, MA[0], MA[1], 0, MA[2], n ? "#1f4a6b" : "#6fbfe6"); W.disque(x, MA[0] - 0.04, MA[1] - 0.05, 0, MA[2] * 0.6, n ? "#2a5f86" : "#a5daf2", 0.8); }
+    /* ---- êtres vivants ---- */
+    function bete(a, b, h, s, z){ var ca = Math.cos(h), sa = Math.sin(h); return function(d, l, e){ return [a + (d * ca - l * sa) * s, b + (d * sa + l * ca) * s, e * s + (z || 0)]; }; }
+    function rond(x, W, p, r, col){ var q = W.I(p[0], p[1], p[2]); D.disc(x, q[0], q[1], r * W.S, col); }
+    function pied(x, W, a, b, r, i, s){ var vif = focus === i ? 1 + 0.22 * Math.sin(T0 * 5) : 0.92; W.disque(x, a, b, 0, r * vif * s, COL[i], focus === i ? 0.62 : 0.34); }
+    function sens(W, h){ return [W.prof(Math.cos(h), Math.sin(h)) > 0, W.prof(-Math.sin(h), Math.cos(h)) > 0 ? 1 : -1]; }
+    function touffe(x, W, a, b, h, i){ var p = W.I(a, b, 0), y = h * W.vz, n = W.n, C = n ? ["#4f8a45", "#3f7539", "#62a153"] : ["#4f9a3a", "#3c8530", "#74b94e"], j, w = Math.sin(T0 * 1.3 + i) * 0.05 * y; x.lineCap = "round"; for (j = 0; j < 5; j++){ var u = [-1, 1, -0.5, 0.5, 0][j]; x.strokeStyle = C[(j + i) % 3]; x.lineWidth = Math.max(1.3, 0.016 * W.S); x.beginPath(); x.moveTo(p[0] + u * 0.022 * W.S, p[1]); x.quadraticCurveTo(p[0] + u * 0.03 * W.S, p[1] - y * 0.6, p[0] + u * 0.062 * W.S + w, p[1] - y * (1 - 0.3 * Math.abs(u))); x.stroke(); } }
+    function sauterelle(x, W, a, b, h, s, z){ var g = bete(a, b, h, s, z), v = sens(W, h), sd = v[1], c1 = W.n ? "#a7ba3f" : "#b9cf3e", c2 = W.n ? "#6d8430" : "#7f9a2b"; pied(x, W, a, b, 0.088, 1, s);
+      function patte(q){ W.tige(x, g(0.005, 0.02 * q, 0.055), g(-0.050, 0.032 * q, 0.135), 0.024 * s, c2); W.tige(x, g(-0.050, 0.032 * q, 0.135), g(-0.088, 0.034 * q, 0.005), 0.013 * s, c2); W.tige(x, g(0.045, 0.02 * q, 0.045), g(0.062, 0.04 * q, 0.004), 0.011 * s, c2); }
+      patte(-sd); W.tige(x, g(-0.085, 0, 0.058), g(0.035, 0, 0.062), 0.046 * s, c1); W.tige(x, g(0.050, 0, 0.070), g(0.064, 0, 0.066), 0.052 * s, c1); W.tige(x, g(0.070, 0.008, 0.085), g(0.135, 0.030, 0.128), 0.007 * s, c2); W.tige(x, g(0.070, -0.008, 0.085), g(0.140, -0.020, 0.122), 0.007 * s, c2); rond(x, W, g(0.068, 0.022 * sd, 0.078), 0.0095 * s, "#2a1c10"); patte(sd); }
+    function souris(x, W, a, b, h, s, z){ var g = bete(a, b, h, s, z), v = sens(W, h), sd = v[1], c1 = W.n ? "#9a7048" : "#b08357", c2 = W.n ? "#c9a589" : "#e3b9a0", m = Math.sin(T0 * 3 + a * 9) * 0.02; pied(x, W, a, b, 0.092, 2, s);
+      function queue(){ W.tige(x, g(-0.082, 0, 0.030), g(-0.130, 0.02 + m, 0.014), 0.014 * s, c2); W.tige(x, g(-0.130, 0.02 + m, 0.014), g(-0.190, -0.01 - m, 0.020), 0.010 * s, c2); } function corps(){ W.tige(x, g(-0.040, 0, 0.050), g(0.020, 0, 0.050), 0.096 * s, c1); } function tete(){ W.tige(x, g(0.050, 0, 0.054), g(0.072, 0, 0.050), 0.068 * s, c1); W.tige(x, g(0.084, 0, 0.046), g(0.102, 0, 0.042), 0.030 * s, c1); [-sd, sd].forEach(function(q){ rond(x, W, g(0.046, 0.034 * q, 0.100), 0.024 * s, c1); rond(x, W, g(0.049, 0.035 * q, 0.100), 0.015 * s, c2); }); rond(x, W, g(0.116, 0, 0.042), 0.0085 * s, "#c9786a"); rond(x, W, g(0.082, 0.024 * sd, 0.066), 0.0088 * s, "#1c1512"); }
+      if (v[0]){ queue(); corps(); tete(); } else { tete(); corps(); queue(); } }
+    function grenouille(x, W, a, b, h, s, z){ var g = bete(a, b, h, s, z), v = sens(W, h), sd = v[1], c1 = W.n ? "#2f8a4f" : "#3aa35c", c2 = W.n ? "#246e3f" : "#2b8549"; pied(x, W, a, b, 0.092, 3, s);
+      function cuisse(q){ W.tige(x, g(-0.055, 0.046 * q, 0.030), g(0.000, 0.064 * q, 0.022), 0.040 * s, c2); W.tige(x, g(-0.010, 0.072 * q, 0.008), g(-0.066, 0.076 * q, 0.006), 0.016 * s, c2); } function avant(q){ W.tige(x, g(0.045, 0.034 * q, 0.045), g(0.064, 0.052 * q, 0.006), 0.018 * s, c2); }
+      function yeux(){ [-sd, sd].forEach(function(q){ rond(x, W, g(0.050, 0.028 * q, 0.106), 0.020 * s, c1); rond(x, W, g(0.056, 0.031 * q, 0.109), 0.0125 * s, "#f3d36a"); rond(x, W, g(0.059, 0.032 * q, 0.110), 0.0072 * s, "#16202b"); }); }
+      cuisse(-sd); avant(-sd); W.tige(x, g(-0.042, 0, 0.046), g(0.034, 0, 0.062), 0.094 * s, c1); if (v[0]) W.tige(x, g(0.060, -0.018, 0.048), g(0.060, 0.018, 0.048), 0.022 * s, "#d9ecb8"); yeux(); cuisse(sd); avant(sd); }
+    function buse(x, W, a, b, z, h, s, i){ var g = bete(a, b, h, s, z), f = Math.sin(T0 * 2.1 + i * 2) * 0.030 + 0.022, c1 = W.n ? "#8a6340" : "#9c7048", c2 = W.n ? "#5d4028" : "#6b4a2e", c3 = "#e9d3ab"; [-1, 1].forEach(function(q){ W.poly(x, [g(0.060, 0.02 * q, 0), g(0.078, 0.13 * q, f), g(0.040, 0.27 * q, f * 2.1), g(-0.015, 0.285 * q, f * 2.2), g(-0.040, 0.15 * q, f), g(-0.048, 0.02 * q, 0)], q > 0 ? c1 : D.shade(c1, -0.12)); W.poly(x, [g(0.040, 0.27 * q, f * 2.1), g(-0.015, 0.285 * q, f * 2.2), g(-0.024, 0.225 * q, f * 1.7), g(0.046, 0.215 * q, f * 1.7)], c2); W.poly(x, [g(-0.020, 0.06 * q, 0.004), g(-0.012, 0.19 * q, f * 1.3), g(-0.034, 0.185 * q, f * 1.3), g(-0.044, 0.05 * q, 0.002)], c3); });
+      W.poly(x, [g(-0.070, -0.012, 0), g(-0.070, 0.012, 0), g(-0.165, 0.055, 0), g(-0.165, -0.055, 0)], c1); W.poly(x, [g(-0.145, -0.046, 0.001), g(-0.145, 0.046, 0.001), g(-0.165, 0.055, 0), g(-0.165, -0.055, 0)], c2); W.tige(x, g(-0.070, 0, 0.004), g(0.060, 0, 0.004), 0.056 * s, c1); rond(x, W, g(0.088, 0, 0.012), 0.030 * s, c2); rond(x, W, g(0.117, 0, 0.008), 0.0105 * s, "#e8b93c"); }
+    /* ---- le pré : chaque espèce garde ses distances ---- */
+    function pre(ctx, W, P){ var L = [], A = [], i, j, n; HIT = []; ARB.forEach(function(a){ L.push([a[0], a[1], function(){ W.arbre(ctx, a[0], a[1], a[2], T0); }]); });
+      n = BASE[0] * P[0] / 100; HER.forEach(function(z, i){ var s = D.ease(D.clamp(n - i, 0, 1)) * D.clamp(0.55 + 0.45 * P[0] / 100, 0.5, 1.25); if (s > 0.03) L.push([z[0], z[1], function(){ touffe(ctx, W, z[0], z[1], 0.135 * z[2] * s, i); }]); });
+      function troupe(t){ var R = []; for (j = 1; j < 4; j++){ n = BASE[j] * P[j] / 100; for (i = 0; i < n; i++){ var q = CEN[j][i % 40], f = i * 2.399 + j * 1.7, v = [0, 0.055, 0.085, 0.05][j]; R.push([q[0] + v * Math.sin(t * 0.42 + f) + v * 0.5 * Math.sin(t * 0.97 + f * 1.7), q[1] + v * Math.cos(t * 0.37 + f * 1.3) + v * 0.5 * Math.cos(t * 0.88 + f), j, i, D.ease(Math.min(1, n - i))]); } }
+        for (var z = 0; z < 2; z++) for (i = 1; i < R.length; i++) for (j = 0; j < i; j++){ var dx = R[i][0] - R[j][0], dy = R[i][1] - R[j][1], d = Math.hypot(dx, dy) || 1e-3, m = 0.215; if (d < m){ var w = (m - d) * 0.48 / d * R[i][4] * R[j][4]; R[i][0] += dx * w; R[i][1] += dy * w; R[j][0] -= dx * w; R[j][1] -= dy * w; } }
+        R.forEach(function(p){ OB.concat([MA]).forEach(function(o){ var dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy) || 1e-3, r = o[2] + 0.07; if (d < r){ p[0] = o[0] + dx / d * r; p[1] = o[1] + dy / d * r; } }); p[0] = D.clamp(p[0], -A1 + 0.11, A1 - 0.11); p[1] = D.clamp(p[1], -B1 + 0.11, B1 - 0.11); }); return R; }
+      var R1 = troupe(T0), R2 = troupe(T0 + 0.15); R1.forEach(function(p, i){ var q = R2[i] || p, h = Math.atan2(q[1] - p[1], q[0] - p[0]), s = p[4], saut = p[2] === 2 ? 0 : Math.pow(Math.max(0, Math.sin(T0 * (p[2] === 1 ? 1.5 : 1.1) + p[3] * 2.3 + p[2])), 14) * (p[2] === 1 ? 0.13 : 0.08); if (s < 0.03) return; var F = [0, sauterelle, souris, grenouille][p[2]]; L.push([p[0], p[1], function(){ F(ctx, W, p[0], p[1], h, [0, 1.30, 1.28, 1.24][p[2]] * s * (G.mob ? 1.12 : 1), saut); }]); var e = W.I(p[0], p[1], 0.05); HIT.push([e[0], e[1], p[2]]); });
+      /* buses : ombre au sol d'abord, puis le vol au-dessus de tout */
+      var BU = []; n = BASE[4] * P[4] / 100; var va = which.value === 4 && an <= 10 ? part : 0; for (i = 0; i < Math.max(n, va > 0 && va < 1 ? BASE[4] : 0); i++){ var s = va > 0 ? (i < BASE[4] * (1 - frac.value / 100) ? 1 : 1 - D.ease(D.u(va, 0.35, 1))) : D.ease(Math.min(1, n - i)), ph = T0 * 0.42 + i * 2.094, rr = 0.46 + 0.16 * (i % 3) + 0.5 * va; if (s > 0.02) BU.push([0.10 + rr * Math.cos(ph), -0.02 + rr * 0.78 * Math.sin(ph), 0.50 + 0.07 * (i % 3) + 0.3 * va, Math.atan2(0.78 * Math.cos(ph), -Math.sin(ph)), s, i]); }
+      BU.forEach(function(z){ ctx.save(); ctx.globalAlpha *= z[4]; if (focus === 4) W.disque(ctx, z[0], z[1], 0, 0.15 * (1 + 0.15 * Math.sin(T0 * 5)), COL[4], 0.35); W.disque(ctx, z[0], z[1], 0, 0.105, W.n ? "#000814" : "#274018", 0.24); ctx.restore(); });
+      W.trie(ctx, L); BU.forEach(function(z){ ctx.save(); ctx.globalAlpha *= z[4]; buse(ctx, W, z[0], z[1], z[2], z[3], 1.12, z[5]); ctx.restore(); var e2 = W.I(z[0], z[1], z[2]); HIT.push([e2[0], e2[1], 4]); }); }
+    /* ---- dessin ---- */
+    function maj(z){ return z.charAt(0).toUpperCase() + z.slice(1); } function pct(v){ return v < 0.5 ? "0\u00a0%" : D.fx(v, 0) + "\u00a0%"; }
+    function render(){ calc(); var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), ti = D.titre(t, TI), yc = G.y0 = (G.mob = mob) ? 358 : 404, w = which.value, P = NM.map(function(z, i){ return val(i, an); }), i, haut = -1, bas = -1, chute = 0, calme = true; Q.fond(ctx, c.W, c.H);
+      for (i = 0; i < 5; i++){ if (i === w) continue; if (haut < 0 || P[i] > P[haut]) haut = i; if (bas < 0 || P[i] < P[bas]) bas = i; if (P[i] < 20) chute++; if (Math.abs(P[i] - 100) > 12) calme = false; }
+      var dep = w < 0 ? "" : frac.value === 100 ? "sans " + NM[w] : "après la perte de " + frac.value + " % des " + NM[w], ag = Math.round(an); if (w === 0 && frac.value < 100) dep = "après la perte de " + frac.value + " % de l'herbe";
+      if (on) Q.head(ctx, W, ti[1], ti[2], D.u(t, ti[0], ti[0] + 0.3));
+      else if (w < 0) Q.head(ctx, W, [["Rien ne bouge : "], ["équilibre", "#0f7a5c"]], ["touche une espèce du pré pour la retirer"]);
+      else if (an <= 10) Q.head(ctx, W, part > 0 ? [["On retire "], [frac.value === 100 ? (w ? "les " : "l'") + NM[w] : frac.value + " % " + (w ? "des " : "de l'") + NM[w], COL[w]]] : [["Année " + ag + " : "], ["équilibre", "#0f7a5c"]], part > 0 ? null : ["le changement arrive à l'année 10"]);
+      else if (chute >= 3) Q.head(ctx, W, [["Année " + ag + " : "], ["tout s'effondre", "#c8372d"]], [dep + ", plus rien à manger"]);
+      else if (calme && Math.abs(P[w] - 100) < 15) Q.head(ctx, W, [["Année " + ag + " : "], ["le choc est encaissé", "#0f7a5c"]], [dep + ", retour vers l'équilibre", "retour vers l'équilibre"]);
+      else Q.head(ctx, W, P[haut] > 112 && P[bas] < 88 ? [[maj(NM[haut]) + " " + pct(P[haut]), COL[haut]], [", "], [NM[bas] + " " + pct(P[bas]), COL[bas]]] : P[haut] - 100 > 100 - P[bas] ? [[maj(NM[haut]) + " : "], [pct(P[haut]), COL[haut]]] : [[maj(NM[bas]) + " : "], [pct(P[bas]), COL[bas]]], ["année " + ag + ", " + dep + " (100 % = l'équilibre)", "année " + ag + ", " + dep]);
+      /* la maquette, aussi grande que possible */
+      var kS = 1.2247449, h0 = 80, h1 = yc - 12, SS = Math.min((W - 24) / (kS * 2 * Math.hypot(A1, B1) * 0.99), (h1 - h0) / 2.62), cy = h1 - (1.02 + 0.16) * SS, COIN = []; [-1, 1].forEach(function(u){ [-1, 1].forEach(function(v){ COIN.push([u * A1, v * B1, -0.2], [u * A1, v * B1, 0.42]); }); }); if (mob) cy = (h0 + h1) / 2 + 0.16 * SS; var M3 = Q.cadre(SS, W / 2 - (A1 - B1) * 0.5 * SS * 0, cy, dk, orb, COIN, W, h0, h1);
+      var sec = D.clamp(1 - P[0] / 100, 0, 1); Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "pre" + Math.round(sec * 20), function(z){ decor(z, M3, Math.round(sec * 20) / 20); }); pre(ctx, M3, P); });
+      Q.tag(ctx, mob ? 56 : 66, mob ? 102 : 106, [["année " + ag, null, mob ? 15 : 17]]); if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0);
+      /* ---- carte du bas : effectifs du moment, puis les courbes ---- */
+      var bx = 14, bw = W - 28, xm = on ? 34 : 60, top = 0, yy, xx, s = mob ? 13.5 : 14.5; Q.carte(ctx, bx, yc, bw, H - yc - 14); O.forEach(function(o, j){ if (10 + j / 5 <= xm) o.forEach(function(v){ top = Math.max(top, v); }); }); top = top <= 145 ? 150 : Math.ceil(top / 50 + 0.1) * 50;
+      var deux = W < 520, RG = deux ? [[0, 1, 2], [3, 4]] : [[0, 1, 2, 3, 4]]; RG.forEach(function(L, j){ var g = deux ? (mob ? 14 : 22) : 15, ss = mob ? 14 : deux ? 15 : 13.6, lw = L.map(function(i){ return D.tw(ctx, NM[i] + " " + pct(P[i]), ss, 800); }), tt = lw.reduce(function(a, b){ return a + b; }, 0) + g * (L.length - 1); while (tt > bw - 24 && ss > 12.2){ ss -= 0.2; lw = L.map(function(i){ return D.tw(ctx, NM[i] + " " + pct(P[i]), ss, 800); }); g = Math.max(9, g - 0.4); tt = lw.reduce(function(a, b){ return a + b; }, 0) + g * (L.length - 1); } xx = W / 2 - tt / 2; yy = yc + 20 + j * 21; L.forEach(function(i, m){ if (focus === i){ ctx.save(); D.raw(ctx, function(){ D.rr(ctx, xx - 7, yy - 11, lw[m] + 14, 22, 8); ctx.fillStyle = D.rgba(COL[i], dk ? 0.34 : 0.15); ctx.fill(); }); ctx.restore(); } D.T(ctx, NM[i] + " " + pct(P[i]), xx, yy, {s:ss, w:800, c:COL[i], a:"left"}); xx += lw[m] + g; }); });
+      var A = G.A = D.plot(ctx, {L:bx + 50, R:bx + bw - 18, T:yc + (deux ? 64 : 46), B:H - 48, x0:0, x1:xm, y0:0, y1:top, xt:(on ? [0, 10, 20, 30] : [0, 10, 20, 30, 40, 50, 60]).map(function(z){ return [z, String(z)]; }), yt:(top > 220 ? [0, 100, 200, 300].filter(function(z){ return z <= top; }) : top > 150 ? [0, 50, 100, 150, 200].filter(function(z){ return z <= top; }) : [0, 50, 100, 150]).map(function(z){ return [z, z + " %"]; })}); D.T(ctx, "années", A.R, A.B + 27, {s:13.5, w:700, c:D.MUT, a:"right"});
+      D.line(ctx, [[A.X(10), A.T - 2], [A.X(10), A.B]], D.MUT, 1.3, [4, 4]); if (w >= 0) D.T(ctx, "retrait", A.X(10), A.B + 27, {s:13.5, w:700, c:D.MUT});
+      function trace(i, y1, al, lw){ var R = [], j, f = A.Y(O[0][i]); ctx.save(); ctx.globalAlpha *= al; if (y1 > 10 || i === w && part > 0){ if (i === w) D.line(ctx, [[A.X(10), A.Y(100)], [A.X(10), y1 > 10 ? f : A.Y(val(i, 10))]], COL[i], lw * 0.8, [3, 3]); for (j = 0; j <= (y1 - 10) * 5; j++) R.push([A.X(10 + j / 5), A.Y(O[j][i])]); if (y1 > 10){ R.push([A.X(y1), A.Y(val(i, y1))]); D.line(ctx, R, COL[i], lw); } } ctx.restore(); }
+      D.line(ctx, [[A.X(0), A.Y(100)], [A.X(Math.min(10, an)), A.Y(100)]], D.INK, 3); var ORD = [0, 1, 2, 3, 4].sort(function(a, b){ return (a === focus) - (b === focus); }); if (!on && w >= 0) ORD.forEach(function(i){ trace(i, 60, 0.28, 2); }); ORD.forEach(function(i){ trace(i, an, focus >= 0 && focus !== i && on ? 0.45 : 1, focus === i ? 4.2 : 3); });
+      if (!on) D.line(ctx, [[A.X(an), A.T - 2], [A.X(an), A.B]], D.INK, 1.5); if (an <= 10) D.dot(ctx, A.X(an), A.Y(100), D.INK, 5); ORD.forEach(function(i){ if (an > 10 || i === w && part > 0) D.dot(ctx, A.X(an), A.Y(P[i]), COL[i], i === focus && i !== w ? 6.5 : 4.4); }); V.end();
+      /* cases et note */
+      P.forEach(function(v, i){ ro.set(i, pct(v)); }); bF.textContent = film ? "Pause" : an > 0 && an < 60 && !on ? "Lancer le film (jusqu'à 60 ans)" : "Lancer le film (60 ans)";
+      var fin = NM.map(function(z, i){ return val(i, 60); }), perdu = NM.filter(function(z, i){ return i !== w && fin[i] < 15; });
+      if (on) nt("Effectifs en % de l'équilibre de départ. Modèle simplifié à 5 espèces, valeurs d'exemple.");
+      else if (w < 0) nt("Rien ne change : l'écosystème est à l'équilibre (les cinq effectifs restent à 100 %).", "ok");
+      else if (an < 60) nt("Année " + ag + ". Le trait pâle montre la suite. Modèle simplifié à 5 espèces, valeurs d'exemple.");
+      else if (perdu.length) nt("Effet en cascade après 50 ans : <b>" + perdu.join(", ") + "</b> disparaî" + (perdu.length > 1 || perdu[0] !== "herbe" ? "ssent" : "t") + " aussi, ou presque, alors qu'on n'y a pas touché.", "bad");
+      else if (frac.value < 100 && Math.abs(fin[w] - 100) < 15) nt("L'écosystème a <b>encaissé</b> la perte : l'espèce touchée est revenue près de son équilibre.", "ok");
+      else nt("Les autres espèces se réorganisent : certaines augmentent, d'autres diminuent. Compare les courbes à 100 %.", "warn"); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); orb.pas(dt); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else if (film){ if (an < 10) an = Math.min(10, an + dt * 4); else if (part < 1 && which.value >= 0) part = Math.min(1, part + dt / 1.1); else an += dt * 4; if (an >= 60){ an = 60; film = false; } yr.set(Math.round(an)); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c01-retire-espece> */
 
 /* ===== 3 · Régimes alimentaires ===== */
 /* <v8 b3-c01-regimes> */

@@ -391,45 +391,87 @@ SFA.sim({
 })();
 /* </v8 m6-c10-binomiale> */
 
+/* <v8 m6-c10-normale> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : des bouteilles remplies par une machine passent devant le capteur ; l'écart à 500 mL tombe dans le graphe, 1 000 écarts font une cloche, et l'aire entre a et b donne la part de bouteilles acceptées */
+var H = 620, BL = "#1f5fbf", OR = "#c9660a", VE = "#1f7a4d", LIQ = "#3f8be0", LIO = "#ee9a3c";
+function alea(s){ return function(){ s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+var ZZ = (function(){ var r = alea(1019), L = []; while (L.length < 1000){ var u = Math.sqrt(-2 * Math.log(1 - r())), v = 6.283185307179586 * r(); L.push(u * Math.cos(v), u * Math.sin(v)); } return L; })();
 SFA.sim({
   id:"m6-c10-normale", ch:"c10", tag:"Classique",
   titre:"La loi normale : cloche, μ, σ et aires",
-  resume:"Fais varier μ et σ, choisis un intervalle : l'aire colorée est la probabilité.",
-  but:"Règle la moyenne μ et l'écart-type σ. Tire les poignées de la cloche (le sommet pour μ, les deux bornes pour a et b) ou choisis un bouton μ ± σ, 2σ, 3σ : l'aire sous la cloche entre a et b est P(a ≤ X ≤ b).",
-  aRetenir:"Pour X de loi N(μ ; σ), la courbe est une cloche symétrique centrée en μ ; σ mesure l'étalement. Règle 68-95-99,7 : P(|X − μ| ≤ σ) ≈ 68,3 % ; ≤ 2σ ≈ 95,4 % ; ≤ 3σ ≈ 99,7 %. On centre-réduit : Z = (X − μ)/σ suit N(0 ; 1), ce qui ramène tout calcul à la table (ou à la calculatrice).",
-  piege:"La hauteur de la courbe n'est pas une probabilité : c'est la densité. La probabilité d'une valeur précise est nulle ; seule l'aire sur un intervalle compte. Et si σ double, la cloche s'aplatit mais l'aire totale reste 1.",
-  build:function(k,S){
-    var c=S.studioDark(M6.canvas(k,.72,340)), P=S.draw.palette;
-    var mu=k.slider("Moyenne μ",-5,5,0.5,0,"",null), sg=k.slider("Écart-type σ",0.5,4,0.1,1.5,"",null);
-    var a=k.slider("Borne a",-12,12,0.1,-1.5,"",null), b=k.slider("Borne b",-12,12,0.1,1.5,"",null);
-    var seg=k.seg("Raccourci",[[1,"μ ± σ"],[2,"μ ± 2σ"],[3,"μ ± 3σ"]],1,function(m){ a.set(Math.round((mu.value-m*sg.value)*10)/10); b.set(Math.round((mu.value+m*sg.value)*10)/10); });
-    var fix=k.toggle("Garder la même échelle verticale",false);
-    var ro=k.readouts(["P(a ≤ X ≤ b)","z de a","z de b","Densité en μ"]);
-    var nt=k.note("","ok"), ax=null;
-    function span(){ return {A:Math.min(a.value,b.value),B:Math.max(a.value,b.value)}; }
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, M=mu.value, s=sg.value, sp=span(), A=sp.A, Bv=sp.B, fs=M6.fs(c,12);
-      var f=function(x){return phi((x-M)/s)/s;}, peak=f(M), top=fix.value?0.85:Math.max(0.12,peak*1.75);
-      ax=S.draw.axes(c,{x0:-12,x1:12,y0:0,y1:top,xl:"x",yl:"densité",stepX:2});
-      S.draw.area(c,ax,f,A,Bv,P.mat,0.28);
-      if(!fix.value||true){ S.draw.fn(c,ax,function(x){return phi(x);},"#c5ccd8",1.6,[4,4]); }
-      S.draw.fn(c,ax,f,P.mat,3.2);
-      /* repères σ */
-      [-1,1].forEach(function(q){ var xx=M+q*s; S.draw.line(c,ax.X(xx),ax.Y(0),ax.X(xx),ax.Y(f(xx)),P.grey,1,[3,3]); });
-      S.draw.line(c,ax.X(M),ax.Y(0),ax.X(M),ax.Y(peak),P.green,1.8,[5,4]);
-      S.draw.line(c,ax.X(A),ax.Y(0),ax.X(A),ax.Y(f(A)),P.red,1.8); S.draw.line(c,ax.X(Bv),ax.Y(0),ax.X(Bv),ax.Y(f(Bv)),P.red,1.8);
-      M6.handle(S,c,ax.X(M),ax.Y(peak),P.green,false,7); M6.handle(S,c,ax.X(a.value),ax.Y(0),P.red,false,7); M6.handle(S,c,ax.X(b.value),ax.Y(0),P.red,false,7);
-      var pr=Phi((Bv-M)/s)-Phi((A-M)/s);
-      var mxp=M6.clamp((A+Bv)/2,-11,11); S.draw.label(c,S.fmt(pr*100,1)+" %",ax.X(mxp),ax.Y(Math.min(f(mxp)*0.45,top*0.4)),{size:M6.fs(c,14),color:P.mat});
-      S.draw.legend(c,[[P.mat,"N("+S.fmt(M,1)+" ; "+S.fmt(s,1)+")"],["#c5ccd8","N(0 ; 1) de référence",true]],ax.R-8,ax.T+4,{align:"right"});
-      ro.set(0,pc(S,pr,2)); ro.set(1,S.fmt((A-M)/s,2)); ro.set(2,S.fmt((Bv-M)/s,2)); ro.set(3,S.fmt(f(M),3));
-      nt.set("P("+S.fmt(A,1)+" ≤ X ≤ "+S.fmt(Bv,1)+") = Φ("+S.fmt((Bv-M)/s,2)+") − Φ("+S.fmt((A-M)/s,2)+") = "+S.fmt(Phi((Bv-M)/s),4)+" − "+S.fmt(Phi((A-M)/s),4)+" = "+S.fmt(pr,4)+".","ok");
-    });
-    M6.drag(c,function(){ if(!ax) return []; var M=mu.value,s=sg.value; return [{x:ax.X(M),y:ax.Y(phi(0)/s)},{x:ax.X(a.value),y:ax.Y(0)},{x:ax.X(b.value),y:ax.Y(0)}]; },function(i,pt){ var x=ax.ix(pt.x);
-      if(i===0){ var d=mu.value; mu.set(M6.clamp(Math.round(x*2)/2,-5,5)); a.set(M6.clamp(Math.round((a.value+mu.value-d)*10)/10,-12,12)); b.set(M6.clamp(Math.round((b.value+mu.value-d)*10)/10,-12,12)); }
-      else if(i===1) a.set(M6.clamp(Math.round(x*10)/10,-12,12)); else b.set(M6.clamp(Math.round(x*10)/10,-12,12)); k.redraw(); },{r:26});
+  resume:"1 000 bouteilles, 1 000 petits écarts : une cloche apparaît, et l'aire sous la courbe est une probabilité.",
+  but:"Une machine remplit des bouteilles de 500 mL ; X est l'écart en millilitres (valeurs d'exemple). Glisse le sommet de la cloche pour changer μ, le point orange pour changer σ, et les deux bornes bleues a et b : l'aire bleue est P(a ≤ X ≤ b), la part des bouteilles acceptées.",
+  aRetenir:"Si X suit une loi normale de moyenne μ et d'écart-type σ, notée ici N(μ ; σ) (on écrit aussi N(μ ; σ²)), sa courbe est une cloche symétrique centrée en μ ; σ mesure l'étalement. P(μ − σ ≤ X ≤ μ + σ) ≈ 68,3 % ; à 2σ près ≈ 95,4 % ; à 3σ près ≈ 99,7 %. On centre et on réduit : Z = (X − μ)/σ suit N(0 ; 1), ce qui ramène tout calcul à la table ou à la calculatrice.",
+  piege:"La hauteur de la courbe n'est pas une probabilité : c'est une densité. La probabilité d'une valeur précise est nulle ; seule l'aire sur un intervalle compte. Et si σ double, la cloche s'aplatit mais l'aire totale reste égale à 1.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, sb = 0, R = 6, TP = 0.33;
+    var mu = k.slider("Moyenne μ", -5, 5, 0.5, 0, "mL", stop), sg = k.slider("Écart-type σ", 0.5, 4, 0.1, 1.5, "mL", stop), a = k.slider("Borne a", -12, 12, 0.1, -1.5, "mL", stop), b = k.slider("Borne b", -12, 12, 0.1, 1.5, "mL", stop);
+    var seg = k.seg("Raccourci", [[1, "μ ± σ"], [2, "μ ± 2σ"], [3, "μ ± 3σ"]], 1, function(m){ demo.stop(); bornes(m); });
+    var fix = k.toggle("Garder la même échelle verticale", false, stop), his = k.toggle("Montrer les 1 000 bouteilles", true, stop);
+    var demo = D.demo(k, function(){ mu.set(0); sg.set(1.5); seg.set && seg.set(1); drive(0); }), ro = k.readouts(["P(a ≤ X ≤ b)", "z de a", "z de b", "Densité en μ"]), nt = D.note(k), v = {m:0, s:1.5, a:-1.5, b:1.5};
+    function stop(){ demo.stop(); }
+    function r1(z){ return Math.round(z * 10) / 10; }
+    function bornes(m){ a.set(D.clamp(r1(+mu.value - m * sg.value), -12, 12)); b.set(D.clamp(r1(+mu.value + m * sg.value), -12, 12)); }
+    function drive(t){ var w = D.lerp(1.5, 3, D.ease(D.u(t, 12.3, 13.9))), s = D.lerp(1.5, 2.5, D.ease(D.u(t, 18.6, 20.2))); v = {m:0, s:s, a:-w, b:w}; if (r1(s) !== +sg.value) sg.set(r1(s)); if (r1(w) !== +b.value){ a.set(-r1(w)); b.set(r1(w)); } }
+    var TI = [[0, "Combien de bouteilles bien remplies ?", ""],
+      [3.2, "On en mesure 1 000", ["l'écart à 500 mL tombe dans le graphe", "l'écart tombe dans le graphe"]],
+      [8, [["À 1,5 mL près : "], ["68,3 %", BL]], ["l'aire sous la cloche, entre μ − σ et μ + σ", "l'aire entre μ − σ et μ + σ"]],
+      [12.2, "On accepte 3 mL d'écart", ""],
+      [14, [["À 3 mL près : "], ["95,4 %", BL]], ["l'aire entre μ − 2σ et μ + 2σ"]],
+      [18.5, "Une machine moins précise", ""],
+      [20.3, [["Plus que "], ["77 %", BL], [" bien remplies"]], ["σ = 2,5 mL au lieu de 1,5 : la cloche s'étale", "σ passe de 1,5 à 2,5 mL"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = null, bd = 30; if (!A) return; (G.h || []).forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]); if (d < bd){ bd = d; h = z[0]; } });
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } if (type === "down"){ drag = h; if (h) demo.stop(); }
+      if (type === "drag" && drag){ var x = A.ix(p.x), d; if (drag === "m"){ d = +mu.value; mu.set(D.clamp(Math.round(x * 2) / 2, -5, 5)); d = mu.value - d; a.set(D.clamp(r1(+a.value + d), -12, 12)); b.set(D.clamp(r1(+b.value + d), -12, 12)); } else if (drag === "s") sg.set(D.clamp(r1(x - mu.value), 0.5, 4)); else (drag === "a" ? a : b).set(D.clamp(r1(x), -12, 12)); render(0); }
+      if (type === "up") drag = null; });
+    function mL(x, d){ return (x > 0 ? "+" : "") + D.fx(x, d == null ? 1 : d); }
+    /* bouteille de verre : (x, y) = milieu du fond ; niv = ordonnée du niveau dans le col */
+    function bouteille(ctx, x, y, niv, col, dk){ var w = 25, n = 9.5, yc = y - 52, ye = y - 68, yh = y - 122; function forme(g){ var W0 = w - g, N0 = n - g; ctx.beginPath(); ctx.moveTo(x - W0 + 5, y - g); ctx.quadraticCurveTo(x - W0, y - g, x - W0, y - g - 6); ctx.lineTo(x - W0, yc); ctx.bezierCurveTo(x - W0, ye, x - N0, yc - 4, x - N0, ye - 8); ctx.lineTo(x - N0, yh); ctx.lineTo(x + N0, yh); ctx.lineTo(x + N0, ye - 8); ctx.bezierCurveTo(x + N0, yc - 4, x + W0, ye, x + W0, yc); ctx.lineTo(x + W0, y - g - 6); ctx.quadraticCurveTo(x + W0, y - g, x + W0 - 5, y - g); ctx.closePath(); }
+      D.raw(ctx, function(){ ctx.save(); ctx.fillStyle = "rgba(15,30,55,.20)"; ctx.beginPath(); ctx.ellipse(x + 3, y + 1.5, w + 3, 4, 0, 0, 6.2832); ctx.fill(); forme(0); ctx.fillStyle = dk ? "#24385a" : "#f3f8fd"; ctx.fill(); ctx.save(); forme(2); ctx.clip(); ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, D.shade(col, -0.18)], [0.28, D.shade(col, 0.32)], [0.55, col], [1, D.shade(col, -0.28)]]); ctx.fillRect(x - w, niv, 2 * w, y - niv); ctx.fillStyle = D.shade(col, 0.5); ctx.fillRect(x - w, niv, 2 * w, 1.8); ctx.restore();
+        ctx.fillStyle = "rgba(255,255,255,.55)"; D.rr(ctx, x - w + 5, yc + 6, 4, 34, 2); ctx.fill(); forme(0); ctx.strokeStyle = dk ? "#8fb0dc" : "#6f8dad"; ctx.lineWidth = 1.5; ctx.stroke(); D.rr(ctx, x - n - 2, yh - 3, 2 * n + 4, 6, 2.5); ctx.fillStyle = dk ? "#c9d7ea" : "#5d7390"; ctx.fill(); ctx.restore(); }); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, dk = D.dk(ctx), i; if (!on) v = {m:+mu.value, s:+sg.value, a:+a.value, b:+b.value};
+      var m = v.m, s = v.s, A0 = Math.min(v.a, v.b), B0 = Math.max(v.a, v.b), f = function(x){ return phi((x - m) / s) / s; }, pk = f(m), pr = Phi((B0 - m) / s) - Phi((A0 - m) / s), pt = pr > 0.9995 ? "plus de 99,9 %" : pr < 0.0005 ? "moins de 0,1 %" : D.pc(pr, 1);
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["Entre " + D.nz(A0, 1) + " et " + D.nz(B0, 1) + " mL : "], [pt, BL]], ["l'aire sous la cloche, μ = " + D.nz(m, 1) + " mL et σ = " + D.nz(s, 1) + " mL", "μ = " + D.nz(m, 1) + " mL ; σ = " + D.nz(s, 1) + " mL"]);
+      /* échelles : fenêtre large comme la cloche */
+      var Rv = on ? 6 : Math.max(6, Math.ceil(Math.abs(m) + 2.8 * s), Math.ceil(Math.max(Math.abs(A0), Math.abs(B0)) + 0.5)), Tv = on ? 0.33 : fix.value ? 0.85 : Math.max(0.12, pk * 1.24), ka = dt ? Math.min(1, dt * 9) : 1; R += (Rv - R) * ka; TP += (Tv - TP) * ka;
+      /* ---- la chaîne de remplissage ---- */
+      var y0 = 92, hc = 176, yb = y0 + hc - 18, yr = yb - 98, ppm = Math.min(4.4, 22 / Math.max(5.4, 2.4 * s + Math.abs(m) * 0.6)), niv = function(x){ return yr - D.clamp(x * ppm, -21, 21); }, pas = mob ? 76 : 84; D.card(ctx, 10, y0, W - 20, hc); ctx.save(); D.rr(ctx, 10.5, y0 + 0.5, W - 21, hc - 1, 12); ctx.clip();
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(90,140,215,.20)" : "rgba(63,139,224,.14)"; ctx.fillRect(10, niv(B0), W - 20, Math.max(2, niv(A0) - niv(B0))); ctx.fillStyle = D.lin(ctx, 0, yb, 0, yb + 18, dk ? [[0, "#54698a"], [0.2, "#33486a"], [1, "#22344f"]] : [[0, "#c6d0dc"], [0.2, "#9fadbf"], [1, "#7e8ea3"]]); ctx.fillRect(10, yb, W - 20, 18); for (i = -1; i < W / 26 + 1; i++) D.disc(ctx, 10 + i * 26 + ((-sb * pas) % 26 + 26) % 26, yb + 10, 5, dk ? "#1b2b45" : "#68788e"); });
+      D.line(ctx, [[10, yr], [W - 10, yr]], VE, 1.6, [6, 4]);
+      var j0 = Math.floor(sb), cx = W / 2; for (i = j0 - 4; i <= j0 + 5; i++){ var z = ZZ[((i % 1000) + 1000) % 1000], X = m + s * z, xb = cx - (sb - i) * pas; if (xb < -40 || xb > W + 40) continue; bouteille(ctx, xb, yb, niv(X), X >= A0 && X <= B0 ? LIQ : LIO, dk); } ctx.restore();
+      /* capteur au milieu : il lit l'écart de la bouteille la plus proche */
+      var jm = Math.round(sb), xm = m + s * ZZ[((jm % 1000) + 1000) % 1000], dx = cx - (sb - jm) * pas, lit = Math.abs(sb - jm) < 0.33, oku = xm >= A0 && xm <= B0, vite = on && t >= 3.4 && t < 7.2;
+      D.raw(ctx, function(){ D.rr(ctx, cx - 46, y0 + 7, 92, 25, 6); ctx.fillStyle = "#16263f"; ctx.fill(); D.T(ctx, vite ? D.fx(Math.round(nbr(t)), 0) + " mesures" : lit ? mL(xm) + " mL" : "…", cx, y0 + 20, {s:vite ? 13 : 15, w:800, c:vite ? "#dfe9f7" : oku ? "#8cc4ff" : "#ffb46a"}); }); D.T(ctx, mob ? "visé : 500 mL" : "niveau visé : 500 mL", 22, y0 + 20, {s:13.5, w:800, c:VE, a:"left"}); D.T(ctx, mob ? "niveau grossi" : "niveau grossi dans le col", W - 22, y0 + 20, {s:12.5, w:700, c:D.MUT, a:"right"});
+      /* ---- la cloche ---- */
+      var yg = y0 + hc + 10; D.card(ctx, 10, yg, W - 20, H - yg - 10); var px = D.nice(R / 3.6), xt = [], yt = [], q, sy = D.nice(TP / 3.2); for (q = -Math.floor(R / px) * px; q <= R; q += px) xt.push([q, D.nz(Math.abs(q) < 1e-9 ? 0 : q, 1)]); for (q = 0; q < TP; q += sy) yt.push([q, D.nz(q, 2)]);
+      var A = G.A = D.plot(ctx, {L:54, R:W - 26, T:yg + 34, B:H - 54, x0:-R, x1:R, y0:0, y1:TP, xt:xt, yt:yt}); D.T(ctx, "densité", 22, yg + 17, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, mob ? "écart X (mL)" : "écart X à 500 mL (en mL)", A.R, A.B + 30, {s:13.5, w:700, c:D.MUT, a:"right"});
+      ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 6, A.R - A.L, A.B - A.T + 6); ctx.clip();
+      /* 1 000 écarts mesurés, rangés par classes d'un tiers d'écart-type */
+      var nb = on ? Math.round(nbr(t)) : his.value ? 1000 : 0, cla = s / 3, C = {}; for (i = 0; i < nb; i++){ q = Math.floor(ZZ[i] * 3); C[q] = (C[q] || 0) + 1; } if (nb > 3) D.raw(ctx, function(){ for (q in C){ var xl = A.X(m + q * cla), xr = A.X(m + (+q + 1) * cla), yh = A.Y(C[q] / 1000 / cla); ctx.fillStyle = dk ? "#3b4f70" : "#d3dce8"; ctx.fillRect(xl + 0.6, yh, xr - xl - 1.2, A.B - yh); } });
+      var ac = on ? D.u(t, 6.9, 7.9) : 1, aa = on ? D.u(t, 8, 8.6) : 1; if (aa > 0){ var P = [[A.X(A0), A.B]]; for (i = 0; i <= 80; i++){ q = D.lerp(A0, B0, i / 80); P.push([A.X(q), A.Y(f(q))]); } P.push([A.X(B0), A.B]); D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = aa; ctx.fillStyle = dk ? "rgba(95,155,240,.50)" : "rgba(47,111,196,.42)"; ctx.beginPath(); P.forEach(function(z, j){ ctx[j ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); ctx.fill(); ctx.restore(); }); }
+      if (on && ac < 1){ P = []; for (i = 0; i <= 120; i++){ q = -R + 2 * R * i / 120; P.push([A.X(q), A.Y(f(q))]); } ctx.save(); ctx.globalAlpha = 1 - ac; D.line(ctx, P, dk ? "#5b7096" : "#b3bfce", 2, [5, 5]); D.T(ctx, "?", A.X(0), A.Y(pk * 0.5), {s:34, w:900, c:dk ? "#8fa3c4" : "#8a97a8"}); ctx.restore(); if (nb < 4) for (i = 0; i < nb; i++) D.dot(ctx, A.X(m + s * ZZ[i]), A.B - 7, Math.abs(ZZ[i]) <= 1 ? BL : OR, 5); }
+      if (ac > 0){ P = []; for (i = 0; i <= 200 * ac; i++){ q = -R + 2 * R * i / 200; P.push([A.X(q), A.Y(f(q))]); } if (P.length > 1) D.line(ctx, P, D.INK, 3); } ctx.restore();
+      /* la mesure lue par le capteur descend dans le graphe */
+      if (!vite && Math.abs(xm) < R){ var fr = D.clamp((sb - jm + 0.5), 0, 1), w = D.ease(D.u(fr, 0.42, 0.95)); if (fr > 0.42) D.dot(ctx, D.lerp(cx, A.X(xm), w), D.lerp(y0 + 34, A.B - 7, w * w), oku ? BL : OR, 5); }
+      var xu = A.X(m), yu = A.Y(pk), xs = A.X(m + s), ys = A.Y(f(m + s));
+      /* repères : μ en vert, σ en orange, bornes en bleu */
+      if (ac >= 1){ ctx.save(); if (on) ctx.globalAlpha = D.u(t, 7.9, 8.5); D.line(ctx, [[xu, A.B], [xu, yu]], VE, 1.8, [5, 4]); ctx.restore(); }
+      if (aa > 0){ ctx.save(); ctx.globalAlpha = aa; [[v.a, "a"], [v.b, "b"]].forEach(function(z){ var xx = A.X(z[0]); D.line(ctx, [[xx, A.B], [xx, A.Y(f(z[0]))]], BL, 2.4); if (on) D.dot(ctx, xx, A.B - 4, BL, 6); }); var g0 = Math.max(A0, m - 1.8 * s), g1 = Math.min(B0, m + 1.8 * s), mi = D.clamp(g1 > g0 ? (g0 + g1) / 2 : (A0 + B0) / 2, -R * 0.9, R * 0.9), ins = A.X(B0) - A.X(A0) > (mob ? 70 : 84) && f(mi) > TP * 0.3, yp = ins ? A.Y(Math.min(f(mi) * 0.30, TP * 0.3)) : A.T + 14, montre = !on || t >= 8 && t < 12.2 || t >= 14 && t < 18.5 || t >= 20.3; var xp = A.X(mi); if (!ins){ var tw = D.tw(ctx, pt, mob ? 21 : 25, 900), gd = A.X(m) > W * 0.56 ? -1 : 1; xp = D.clamp(A.X(m) + gd * (tw / 2 + 48), A.L + tw / 2 + 4, A.R - tw / 2 + 8); yp = A.T + 10; D.line(ctx, [[xp - gd * 16, yp + 15], [A.X(mi), A.Y(Math.max(f(mi) * 0.55, TP * 0.02))]], BL, 1.6); D.disc(ctx, A.X(mi), A.Y(Math.max(f(mi) * 0.55, TP * 0.02)), 3.4, BL); } D.T(ctx, montre ? pt : "?", xp, yp, {s:mob ? 21 : 25, w:900, c:dk && ins ? D.INK : BL, halo:true, hw:5}); ctx.restore(); }
+      if (ac >= 1){ ctx.save(); if (on) ctx.globalAlpha = D.u(t, 7.9, 8.5); D.T(ctx, on ? "μ = 0" : "μ", xu, yu - 18, {s:16, w:800, c:VE, halo:true});
+        var dro = xs + 82 < A.R; D.line(ctx, [[xu, ys], [xs, ys]], OR, 2.4); D.arrow(ctx, xs - 9, ys, xs, ys, OR, 2.4, 9); D.T(ctx, "σ = " + D.nz(s, 1), dro ? xs + 15 : xu - 12, dro ? ys - 9 : ys, {s:15, w:800, c:OR, a:dro ? "left" : "right", halo:true}); ctx.restore(); }
+      if (!on){ G.h = [["m", xu, yu], ["s", xs, ys], ["a", A.X(v.a), A.B - 4], ["b", A.X(v.b), A.B - 4]]; G.h.forEach(function(z, j){ var co = [VE, OR, BL, BL][j]; if (!drag) D.appel(ctx, z[1], z[2], 5, co, T0 + j * 0.3); D.dot(ctx, z[1], z[2], co, j > 1 ? 6 : 7); }); } else G.h = [];
+      V.end();
+      var za = (A0 - m) / s, zb = (B0 - m) / s, vu = !on || montre; ro.set(0, vu ? (pr > 0.99995 ? "≈ 100 %" : D.pc(pr, 2)) : "?"); ro.set(1, D.fx(za, 2)); ro.set(2, D.fx(zb, 2)); ro.set(3, D.fx(pk, 3));
+      var nin = 0; for (i = 0; i < 1000; i++){ q = m + s * ZZ[i]; if (q >= A0 && q <= B0) nin++; } nt(!vu ? "En bleu, les bouteilles acceptées ; en orange, celles qui s'écartent trop de 500 mL (valeurs d'exemple)." : "P(" + D.nz(A0, 1) + " ≤ X ≤ " + D.nz(B0, 1) + ") = Φ(" + D.fx(zb, 2) + ") − Φ(" + D.fx(za, 2) + ") ≈ " + D.fx(Phi(zb), 4) + " − " + D.fx(Phi(za), 4) + " ≈ " + D.fx(pr, 4) + ". Parmi les 1 000 bouteilles tirées au sort, " + D.fx(nin, 0) + " sont dans l'intervalle."); }
+    function nbr(t){ return t < 3.2 ? Math.min(3, Math.floor(t)) : t < 7 ? 3 + 997 * Math.pow(D.u(t, 3.2, 6.9), 1.6) : 1000; }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; var t = demo.t; drive(t); sb = t < 3.2 ? t * 0.95 : t < 7.2 ? 3.04 + 24 * D.ease(D.u(t, 3.2, 7.2)) : 27.04 + (t - 7.2) * 0.75; } else sb += dt * 0.75; render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c10-normale> */
 
 SFA.sim({
   id:"m6-c10-binom-normale", ch:"c10", tag:"Approximation",

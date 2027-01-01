@@ -303,45 +303,95 @@ X.M = M; X.Q = Q;
 function inCube(X){ return Math.abs(X[0])<=5+1e-9&&Math.abs(X[1])<=5+1e-9&&Math.abs(X[2])<=5+1e-9; }
 var PL=[[[1,1,1],3,"x + y + z = 3"],[[2,-1,1],2,"2x − y + z = 2"],[[1,2,-1],2,"x + 2y − z = 2"]];
 
+/* <v8 m6-c05-plan-normal> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : un plateau de verre monté sur un axe ; les coefficients de l'équation descendent dans le vecteur normal, une équerre fait le tour et balaie tout le plan */
+var M = D.M, H = 620, CN = "#1a5fa8", CD = "#c8640c", RA = 2.25, TAU = 6.283185;
+function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function add(a, b, k){ return [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]]; } function mul(a, k){ return [a[0] * k, a[1] * k, a[2] * k]; } function nor(a){ return Math.sqrt(dot(a, a)); } function cro(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function rd(v, n){ var z = Math.round(v * n) / n; return z === 0 ? 0 : z; } function n1(v){ return D.nz(rd(v, 10), 1); } function n2(v){ return D.nz(rd(v, 100), 2); }
 SFA.sim({
   id:"m6-c05-plan-normal", ch:"c05", tag:"Classique · 3D",
   titre:"Un plan, son équation et son vecteur normal",
-  resume:"Règle a, b, c, d : le plan tourne, le vecteur normal (a ; b ; c) reste perpendiculaire.",
-  but:"Fais varier les coefficients du plan ax + by + cz = d (curseurs, ou glisse le point violet au bout du vecteur n). Glisse ailleurs sur le dessin pour tourner la vue. Le vecteur normal n = (a ; b ; c) est toujours perpendiculaire au plan.",
-  aRetenir:"Le plan d'équation ax + by + cz = d a pour vecteur normal n = (a ; b ; c) : n est perpendiculaire à tous les vecteurs du plan. Changer d translate le plan sans le tourner. 6 h : la distance de l'origine au plan vaut |d| / ‖n‖, c'est le rayon de la sphère centrée en O tangente au plan.",
-  piege:"Le vecteur normal n'est pas un vecteur directeur du plan, c'est le contraire : il est perpendiculaire au plan. Et ax + by = c, sans z, est un plan (parallèle à l'axe z) et non une droite dans l'espace.",
-  build:function(k,S){
-    var c=M6.canvas(k,.9,380), P=S.draw.palette, v=M6.cam3(c,S,{L:5});
-    var a=k.slider("a",-3,3,1,1,"",null), b=k.slider("b",-3,3,1,2,"",null), cc=k.slider("c",-3,3,1,1,"",null), d=k.slider("d",-6,6,1,3,"",null);
-    var sp=k.toggle("Montrer la sphère tangente centrée en O (6 h)",false);
-    var ro=k.readouts(["Équation","Vecteur normal","Distance de O au plan (6 h)","Pied H de la perpendiculaire"]);
-    var nt=k.note("Glisse sur le dessin pour tourner la vue.","ok");
-    v.attach(k,function(){ return [{p:[a.value,b.value,cc.value],fix:2,set:function(g){ a.set(M6.clamp(Math.round(g[0]),-3,3)); b.set(M6.clamp(Math.round(g[1]),-3,3)); }}]; });
-    k.draw(function(){
-      c.clear(); var n=[a.value,b.value,cc.value], D=d.value, nn=Math.hypot(n[0],n[1],n[2]), ctx=c.ctx;
-      v.box();
-      var N=[n[0],n[1],n[2]];
-      if(nn===0){ nt.set(D===0?"a = b = c = 0 et d = 0 : 0 = 0 est vrai pour tout point, ce n'est pas un plan.":"a = b = c = 0 : l'équation 0 = d n'a aucune solution, ce n'est pas un plan.","warn"); ro.set(0,"—"); ro.set(1,"(0 ; 0 ; 0)"); ro.set(2,"—"); ro.set(3,"—"); return; }
-      var H=[D*n[0]/(nn*nn),D*n[1]/(nn*nn),D*n[2]/(nn*nn)], dist=Math.abs(D)/nn;
-      if(sp.value&&dist>0){ var o=v.P([0,0,0]), r=dist*v.u()*0.98; ctx.save(); var g=ctx.createRadialGradient(o.x-r*0.3,o.y-r*0.3,r*0.1,o.x,o.y,r); g.addColorStop(0,"rgba(14,127,150,.22)"); g.addColorStop(1,"rgba(14,127,150,.06)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(o.x,o.y,r,0,6.2832); ctx.fill(); ctx.strokeStyle=P.teal; ctx.lineWidth=1.6; ctx.setLineDash([5,4]); ctx.stroke(); ctx.restore(); }
-      v.plane(n,D,P.mat);
-      v.dot([0,0,0],4,P.ink); v.text([0,0,0],"O",{dx:-10,dy:12,size:12});
-      v.line([0,0,0],H,P.violet,1.6,[4,3]); v.dot(H,5,P.violet);
-      var s=2.4/nn, tip=[H[0]+n[0]*s,H[1]+n[1]*s,H[2]+n[2]*s];
-      v.arrow(H,tip,P.red,3); v.text(tip,"n",{dx:12,dy:-8,size:15,color:P.red,math:true,italic:true});
-      /* le vecteur (a ; b ; c) depuis O : poignée à déplacer */
-      v.line([0,0,0],n,S.draw.tint(P.violet,0.55),1.4,[2,3]); var hp=v.P(n); M6.handle(S,c,hp.x,hp.y,P.violet,v.active===0,7);
-      S.draw.label(c,"("+S.fmt(n[0],0)+" ; "+S.fmt(n[1],0)+" ; "+S.fmt(n[2],0)+")",hp.x+12,hp.y-16,{color:P.violet,align:"left",size:M6.fs(c,11.5)});
-      v.hint("Glisse pour tourner · tire le point violet pour changer (a ; b)");
-      M6.tag(S,c,M6.eq3(S,n[0],n[1],n[2],D),10,18,P.mat,{math:true,size:M6.fs(c,13)});
-      ro.set(0,M6.eq3(S,n[0],n[1],n[2],D)); ro.set(1,M6.v3(S,n));
-      ro.set(2,S.fmt(dist,3)+" = "+S.fmt(Math.abs(D),0)+" / "+S.fmt(nn,3)); ro.set(3,M6.v3(S,H,2));
-      if(n[0]===0||n[1]===0||n[2]===0) nt.set("Un coefficient nul : le plan est parallèle à l'axe correspondant.","warn");
-      else nt.set("Pour vérifier un point (x ; y ; z) : remplace-le dans "+M6.eq3(S,n[0],n[1],n[2],D)+".","ok");
-      if(Math.abs(D)>0&&dist>5) nt.set("Le plan est hors du cube dessiné (|d|/‖n‖ &gt; 5) : on ne le voit plus.","warn");
-    });
+  resume:"Dans ax + by + cz = d, les nombres a, b, c donnent la flèche perpendiculaire au plan ; d le fait glisser sans le tourner.",
+  but:"Change a, b, c ou tire le bout de la flèche bleue : le plan tourne et reste perpendiculaire à la flèche. Change d ou tire l'anneau orange : le plan glisse le long de la flèche. Glisse ailleurs pour tourner la figure.",
+  aRetenir:"Le plan d'équation ax + by + cz = d (on écrit aussi ax + by + cz − d = 0) a pour vecteur normal n\u20D7(a ; b ; c) : n\u20D7 est orthogonal à tous les vecteurs du plan. Changer d translate le plan sans le tourner. La distance de l'origine au plan vaut |d| / ‖n\u20D7‖ : c'est OH, où H est le projeté orthogonal de O sur le plan.",
+  piege:"Le vecteur normal n'est pas un vecteur directeur du plan, c'est le contraire : il lui est orthogonal. Et ax + by = c, sans z, est un plan (parallèle à l'axe z) et non une droite dans l'espace.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = null, drag = null, cle = "", az1 = null, AZ = -1.40, EL = 0.50, az = AZ, el = EL, et = {n:[1, 2, 1], d:3}, ps = 0;
+    var sn = ["a", "b", "c"].map(function(q, i){ return k.slider(q, -3, 3, 1, [1, 2, 1][i], "", stop); }), sd = k.slider("d", -6, 6, 1, 3, "", stop), sp = k.toggle("Montrer la sphère de centre O tangente au plan", false, stop);
+    var demo = D.demo(k, function(){ az = AZ; el = EL; sp.set(false); drive(0); }), ro = k.readouts(["Équation", "Vecteur normal", "Distance de O au plan", "H, projeté orthogonal de O"]), nt = D.note(k);
+    function stop(){ if (demo.on){ sn.forEach(function(s, i){ s.set(Math.round(et.n[i])); }); sd.set(Math.round(et.d)); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ et = {n:[1, va(t, [[17, 2], [18.6, -1], [20.2, -1], [21.6, 2]]), va(t, [[17, 1], [18.6, 2], [20.2, 2], [21.6, 1]])], d:va(t, [[12.4, 3], [14, 0], [15.2, 0], [16.6, 3]])}; ps = t < 7.8 ? t * 0.55 : t < 12.1 ? 7.8 * 0.55 + TAU * D.ease(D.u(t, 7.9, 11.6)) : 7.8 * 0.55 + TAU + 3.8 * D.ease(D.u(t, 12.1, 16.4)) + 0.4 * Math.sin(Math.max(0, t - 16.4)); sn.forEach(function(s, i){ var q = Math.round(et.n[i]); if (+s.value !== q) s.set(q); }); var q = Math.round(et.d); if (+sd.value !== q) sd.set(q); }
+    var TI = [[0, [["Quelle flèche est à 90° du plan ?"]], ""],
+      [3.5, [["On la lit : "], ["(1 ; 2 ; 1)", CN]], ["les nombres devant x, y et z, dans l'ordre"]],
+      [7.8, [["Elle fait 90° avec "], ["tout le plan", "#8a6410"]], ["l'équerre fait le tour : l'angle reste droit"]],
+      [12.2, [["On change "], ["3", CD], [" : le plan glisse"]], ["avec 0, il passe par O ; la flèche ne change pas", "avec 0, il passe par l'origine O"]],
+      [16.8, [["La "], ["flèche", CN], [" fait tourner le plan"]], ["l'équation change avec elle"]],
+      [21.8, [["La flèche à 90° : "], ["(1 ; 2 ; 1)", CN]], ["ce sont les coefficients de x, y et z dans l'équation", "les coefficients de x, y et z"]]];
+    c.pointer(function(type, z){ var p = V.pt(z), m = null, bd = 30; if (!G) return; [["n", G.hn], ["d", G.hd]].forEach(function(h){ if (!h[1]) return; var d = Math.hypot(p.x - h[1][0], p.y - h[1][1]); if (d < bd){ bd = d; m = h[0]; } }); var zo = p.y > 172;
+      if (type === "move"){ c.cv.style.cursor = m || zo ? "grab" : "default"; return; }
+      if (type === "down"){ if (m){ stop(); drag = {k:m, g:G, x:p.x, y:p.y, d:+sd.value}; } else if (zo) { drag = {k:"v", x:p.x, y:p.y, a:az, e:el}; az1 = null; } }
+      if (type === "drag" && drag){ if (drag.k === "v"){ az = drag.a + (p.x - drag.x) * 0.009; el = D.clamp(drag.e + (p.y - drag.y) * 0.007, -0.2, 1.35); } else if (drag.k === "n"){ var g = drag.g, q = g.sol(p.x, p.y, g.T[2]), r = g.nn / g.lg, a = D.clamp(Math.round((q[0] - g.H[0]) * r), -3, 3), b = D.clamp(Math.round((q[1] - g.H[1]) * r), -3, 3); if (a || b || +sn[2].value){ sn[0].set(a); sn[1].set(b); } } else { var w = drag.g.dn, l = w[0] * w[0] + w[1] * w[1]; if (l > 20) sd.set(D.clamp(Math.round(drag.d + ((p.x - drag.x) * w[0] + (p.y - drag.y) * w[1]) / l * drag.g.nn * drag.g.nn), -6, 6)); } rendu(); }
+      if (type === "up") drag = null; });
+    function eqt(n, d){ var s = "", N = ["x", "y", "z"]; n.forEach(function(v, i){ if (!v) return; var a = Math.abs(v); s += (v < 0 ? (s ? " − " : "−") : s ? " + " : "") + (a === 1 ? "" : a) + N[i]; }); return (s || "0") + " = " + n2(d); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), i, j, nb = sn.map(function(s){ return +s.value; }), db = +sd.value, nul = !on && !nb[0] && !nb[1] && !nb[2], n = et.n, d = et.d, nn = nor(n) || 1, nh = mul(n, 1 / nn), HH = mul(n, d / (nn * nn)), lit = !on || t >= 3.5;
+      var nbn = nor(nb) || 1, dist = Math.abs(db) / nbn, Hb = mul(nb, db / (nbn * nbn));
+      if (on) D.head(ctx, W, h[1], h[2], null, 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.25)); else if (nul) D.head(ctx, W, [["a = b = c = 0 : pas de plan"]], "choisis au moins un nombre non nul devant x, y ou z"); else D.head(ctx, W, [["Vecteur normal "], ["(" + nb.join(" ; ").replace(/-/g, "−") + ")", CN]], ["distance de O au plan : " + n2(Math.abs(db)) + "/√{" + dot(nb, nb) + "}" + D.sg(dist, 2) + n2(dist), "distance de O :" + D.sg(dist, 2) + n2(dist)]);
+      /* ---- équation : trois coefficients bleus qui descendent dans le vecteur ---- */
+      var s0 = mob ? 29 : 34, y0 = 112, LT = [], w = 0, VX = ["*x*", "*y*", "*z*"], pr = on ? n1 : n2; n.forEach(function(q, k2){ var v = on ? q : nb[k2], r = rd(v, 10); LT.push([k2 ? (r < 0 ? " − " : " + ") : r < 0 ? "−" : "", "EN"], [pr(Math.abs(v)), "BL", k2], [VX[k2], "EN"]); }); LT.push([" = ", "EN"], [pr(on ? d : db), "OR"]); LT.forEach(function(q){ q.w = M.w(ctx, q[0], s0); w += q.w; });
+      var x = (W - w) / 2, pe = []; LT.forEach(function(q){ if (q[2] != null) pe[q[2]] = x; M.T(ctx, q[0], x, y0, {s:s0, c:q[1]}); x += q.w; });
+      var s1 = mob ? 24 : 27, y1 = 154, fo = on ? D.u(t, 3.5, 3.9) : 1, fl = on ? D.ease(D.u(t, 3.6, 4.7)) : 1, VN = n.map(function(v, k2){ return pr(on ? v : nb[k2]); }), wn = M.w(ctx, "*n*", s1), w1 = wn + M.w(ctx, " ( " + VN.join(" ; ") + " )", s1), xa = (W - w1) / 2;
+      if (fo > 0 && !nul){ ctx.save(); ctx.globalAlpha *= fo; M.nomvec(ctx, "n", null, xa, y1, s1, "BL", "left"); var xb = xa + wn; xb += M.T(ctx, " ( ", xb, y1, {s:s1}); VN.forEach(function(z, k2){ var f = D.clamp(fl * 1.5 - k2 * 0.25, 0, 1); M.T(ctx, z, D.lerp(pe[k2], xb, f), D.lerp(y0, y1, f), {s:D.lerp(s0, s1, f), c:"BL"}); xb += M.w(ctx, z, s1); if (k2 < 2) xb += M.T(ctx, " ; ", xb, y1, {s:s1}); }); M.T(ctx, " )", xb, y1, {s:s1}); ctx.restore(); }
+      if (nul){ V.end(); G = null; for (i = 0; i < 4; i++) ro.set(i, "—"); nt(db ? "a = b = c = 0 : l'équation 0 = " + n2(db) + " n'a aucune solution, ce n'est pas un plan." : "a = b = c = 0 et d = 0 : tout point convient, ce n'est pas un plan.", "warn"); return; }
+      /* ---- vue ---- */
+      var aa = az + (on ? 0.12 * Math.sin(t * TAU / TF) : 0), ca = Math.cos(aa), sa = Math.sin(aa), ce = Math.cos(el), sf = Math.sin(el), e = [-sa * ce, -ca * ce, sf], R0 = function(q){ return [q[0] * ca - q[1] * sa, q[2] * ce + (q[0] * sa + q[1] * ca) * sf]; };
+      function base(m){ var mm = nor(m) || 1, z = mul(m, 1 / mm), a = Math.hypot(z[0], z[1]) > 0.02 ? cro([0, 0, 1], z) : [1, 0, 0]; a = mul(a, 1 / nor(a)); return [a, cro(z, a), z]; }
+      var LGB = D.clamp(nn, 1.5, 2.15), bx = [0, 0, 0, 0]; function vu(q){ var z = R0(q); bx = [Math.min(bx[0], z[0]), Math.min(bx[1], z[1]), Math.max(bx[2], z[0]), Math.max(bx[3], z[1])]; }
+      function cadre(L){ bx = [0, 0, 0, 0]; L.forEach(function(q){ var B = base(q[0]), m = nor(q[0]), h0 = mul(q[0], q[1] / (m * m)); for (var a = 0; a < 16; a++) vu(add(add(h0, B[0], RA * Math.cos(a / 16 * TAU)), B[1], RA * Math.sin(a / 16 * TAU))); vu(add(h0, B[2], D.clamp(m, 1.5, 2.15) + 0.2)); }); [[1.9, 0, 0], [0, 2.1, 0], [0, 0, 2.3]].forEach(vu); return bx; }
+      if (on){ var bA = cadre([[[1, 2, 1], 3], [[1, 2, 1], 0]]), bB = cadre([[[1, -1, 2], 3]]), mx = D.ease(D.u(t, 17, 18.6)) * (1 - D.ease(D.u(t, 20.2, 21.6))); bx = bA.map(function(v, q){ return D.lerp(v, bB[q], mx); }); } else { cadre([[n, d]]); if (sp.value){ var rs = Math.abs(d) / nn + 0.1; bx = [Math.min(bx[0], -rs), Math.min(bx[1], -rs), Math.max(bx[2], rs), Math.max(bx[3], rs)]; } }
+      var yh = 182, yb = H - 20, U = Math.min((W - 76) / (bx[2] - bx[0]), (yb - yh) / (bx[3] - bx[1]), 92), ox = W / 2 - U * (bx[0] + bx[2]) / 2, oy = (yh + yb) / 2 + U * (bx[1] + bx[3]) / 2; function p(q){ var z = R0(q); return [ox + z[0] * U, oy - z[1] * U]; }
+      var B = base(n), e1 = B[0], e2 = B[1], dv = dot(nh, e), dev = dv >= 0 ? 1 : -1, T = add(HH, nh, LGB), pH = p(HH), pT = p(T), pO = p([0, 0, 0]); function C(a, r, z){ return p(add(add(add(HH, e1, r * Math.cos(a)), e2, r * Math.sin(a)), nh, z || 0)); }
+      var ar = [], av = []; function seg(a, b, fn){ var u = (dot(nh, a) - d / nn) * dev, v = (dot(nh, b) - d / nn) * dev; if (u * v < -1e-9){ var m = add(a, add(b, a, -1), u / (u - v)); (u < 0 ? ar : av).push(function(){ fn(a, m, 0); }); (v < 0 ? ar : av).push(function(){ fn(m, b, 1); }); } else (u + v < -1e-6 ? ar : av).push(function(){ fn(a, b, 1); }); }
+      /* axes */
+      var ca0 = dk ? "#9fb2cc" : "#4a5a70"; [[[1.9, 0, 0], "x"], [[0, 2.1, 0], "y"], [[0, 0, 2.3], "z"]].forEach(function(q){ seg([0, 0, 0], q[0], function(a, b, f){ var A = p(a), Z = p(b); if (f && Math.hypot(Z[0] - A[0], Z[1] - A[1]) > 9) D.arrow(ctx, A[0], A[1], Z[0], Z[1], ca0, 1.8, 10); else D.line(ctx, [A, Z], ca0, 1.8); }); });
+      /* distance de O au plan, sphère */
+      if (Math.abs(d) > 0.02) seg([0, 0, 0], HH, function(a, b){ D.line(ctx, [p(a), p(b)], dk ? "#ffa25c" : CD, 3, [6, 4]); }); ar.push(function(){ D.disc(ctx, pO[0], pO[1], 5, dk ? "#dfe8f5" : "#22324a"); });
+      var oS = !on && sp.value && Math.abs(d) > 0.02, RS = Math.abs(d) / nn * U;
+      function sphere(){ var g = ctx.createRadialGradient(pO[0] - RS * 0.35, pO[1] - RS * 0.4, RS * 0.05, pO[0], pO[1], RS); g.addColorStop(0, dk ? "rgba(160,225,235,.55)" : "rgba(225,247,250,.85)"); g.addColorStop(1, dk ? "rgba(30,120,140,.50)" : "rgba(70,165,185,.50)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pO[0], pO[1], RS, 0, TAU); ctx.fill(); ctx.strokeStyle = dk ? "#7fd0de" : "#1f8296"; ctx.lineWidth = 1.5; ctx.stroke(); }
+      /* équerre : angle droit en H, un côté sur l'axe, l'autre dans le plan */
+      var we = add(mul(e1, Math.cos(ps)), e2, Math.sin(ps)), LE = Math.min(1.9, RA - 0.2), HE = Math.min(1.45, LGB - 0.35), oE = on ? (t < 3.6 ? 0 : D.u(t, 7.8, 8.1)) : 1, d0 = 0.07; function Eq(a, b){ var q = add(add(HH, we, d0 + a), nh, 0.03 + b); return p(q); }
+      function equerre(){ if (oE <= 0) return; ctx.save(); ctx.globalAlpha *= oE; var A = Eq(0, 0), Bq = Eq(LE, 0), Cq = Eq(0, HE), a = Eq(0.26, 0.26), b = Eq(LE * 0.60, 0.26), g = Eq(0.26, HE * 0.52); ctx.beginPath(); [[A, Bq, Cq], [a, g, b]].forEach(function(P){ P.forEach(function(z, m){ ctx[m ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); }); ctx.fillStyle = dk ? "rgba(255,205,90,.55)" : "rgba(246,190,60,.62)"; ctx.fill("evenodd"); ctx.strokeStyle = dk ? "#ffd978" : "#a87a12"; ctx.lineWidth = 1.5; ctx.lineJoin = "round"; ctx.stroke(); for (var m = 1; m < 10; m++){ var l = LE * m / 10; D.line(ctx, [Eq(l, 0), Eq(l, m % 5 ? 0.07 : 0.13)], dk ? "#ffe6a8" : "#7a5808", 1); } D.line(ctx, [Eq(0.17, 0), Eq(0.17, 0.17), Eq(0, 0.17)], dk ? "#ffe6a8" : "#7a5808", 1.8); ctx.restore(); }
+      /* axe métallique terminé en flèche : le vecteur normal */
+      function tige(){ var a = Math.atan2(pT[1] - pH[1], pT[0] - pH[0]), l = Math.hypot(pT[0] - pH[0], pT[1] - pH[1]), cx = Math.cos(a), sx = Math.sin(a), hd = Math.min(22, l * 0.5), q = [pT[0] - cx * hd * 0.8, pT[1] - sx * hd * 0.8]; if (l < 3) return; ctx.save(); ctx.lineCap = "butt"; [[9, dk ? "#1e4f8c" : "#12457e", 0], [6, dk ? "#4f8fdc" : "#2f74c2", -0.8], [2, "rgba(255,255,255,.75)", -2.2]].forEach(function(z){ ctx.strokeStyle = z[1]; ctx.lineWidth = z[0]; ctx.beginPath(); ctx.moveTo(pH[0] + sx * z[2] * -1, pH[1] + cx * z[2]); ctx.lineTo(q[0] - sx * z[2], q[1] + cx * z[2]); ctx.stroke(); }); ctx.fillStyle = D.lin(ctx, pT[0] + sx * 10, pT[1] - cx * 10, pT[0] - sx * 10, pT[1] + cx * 10, [[0, dk ? "#8fbcf2" : "#5b9be0"], [1, dk ? "#1e4f8c" : "#0f3d70"]]); ctx.beginPath(); ctx.moveTo(pT[0], pT[1]); ctx.lineTo(pT[0] - cx * hd + sx * 10, pT[1] - sx * hd - cx * 10); ctx.lineTo(pT[0] - cx * hd - sx * 10, pT[1] - sx * hd + cx * 10); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      function moyeu(){ var P = [], m; for (m = 0; m < 24; m++) P.push(C(m / 24 * TAU, 0.17, 0.02)); ctx.fillStyle = dk ? "#8fa6c4" : "#8296b0"; ctx.beginPath(); P.forEach(function(z, a){ ctx[a ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); ctx.fill(); }
+      function plateau(){ var P = [], Pb = [], m, N = 72, ep = -0.11 * dev; for (m = 0; m < N; m++){ P.push(C(m / N * TAU, RA)); Pb.push(C(m / N * TAU, RA, ep)); } function ch(L){ ctx.beginPath(); L.forEach(function(z, a){ ctx[a ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); }
+        ctx.save(); if (!dk){ ctx.shadowColor = "rgba(20,40,70,.28)"; ctx.shadowBlur = 20; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 12; } ch(Pb); ctx.fillStyle = dk ? "#2a5588" : "#6fa3d8"; ctx.globalAlpha *= dk ? 0.3 : 0.4; ctx.fill(); ctx.restore(); for (m = 0; m < N; m++){ var o = (m + 1) % N; ch([P[m], P[o], Pb[o], Pb[m]]); ctx.fillStyle = dk ? "#3a6aa3" : "#5b92cc"; ctx.fill(); }
+        var g1 = C(Math.PI / 2, RA), g2 = C(-Math.PI / 2, RA); ch(P); ctx.fillStyle = D.lin(ctx, g1[0], g1[1], g2[0], g2[1], dk ? [[0, "#4c7fbd"], [1, "#27507f"]] : [[0, "#eaf4fd"], [1, "#b5d3f0"]]); ctx.save(); ctx.globalAlpha *= 0.80; ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#a9cbf7" : "#3c78b8"; ctx.lineWidth = 1.8; ctx.stroke();
+        if (on && t > 7.8 && t < 12.3){ var a0 = 7.8 * 0.55, a1 = Math.min(ps, a0 + TAU), sc = [C(0, 0)]; for (m = 0; m <= 60; m++) sc.push(C(D.lerp(a0, a1, m / 60), LE + d0)); ch(sc); ctx.fillStyle = dk ? "rgba(255,205,90,.34)" : "rgba(246,190,60,.40)"; ctx.save(); ctx.globalAlpha *= 1 - D.u(t, 11.8, 12.3); ctx.fill(); ctx.restore(); }
+        [0.75, 1.5].forEach(function(r){ var L = []; for (m = 0; m <= 48; m++) L.push(C(m / 48 * TAU, r)); D.line(ctx, L, dk ? "rgba(190,215,245,.35)" : "rgba(60,110,165,.25)", 1); }); for (m = 0; m < 72; m++) D.line(ctx, [C(m / 72 * TAU, RA - 0.04), C(m / 72 * TAU, RA - (m % 9 ? 0.11 : 0.22))], dk ? "rgba(210,228,250,.6)" : "rgba(40,90,145,.55)", m % 9 ? 0.9 : 1.6); }
+      D.raw(ctx, function(){ var oT = on ? D.ease(D.u(t, 3.6, 4.6)) : 1, dehors = function(){ moyeu(); if (dot(we, e) < 0) equerre(); if (oT > 0){ ctx.save(); ctx.globalAlpha *= oT; tige(); ctx.restore(); } if (dot(we, e) >= 0) equerre(); };
+        if (dev < 0) dehors(); var cs = -d * dev > 0; if (oS && cs) { ar.forEach(function(f){ f(); }); sphere(); } else ar.forEach(function(f){ f(); }); plateau(); if (oS && !cs) sphere(); av.forEach(function(f){ f(); }); if (dev > 0) dehors(); });
+      /* lettres ; pâles quand le plateau les cache */
+      function cache(q){ if (Math.abs(dv) < 1e-4) return false; var l = (d / nn - dot(nh, q)) / dv; return l > 1e-4 && nor(add(add(q, e, l), HH, -1)) < RA; } function let2(q, s, x, y, z){ ctx.save(); if (cache(q)) ctx.globalAlpha *= 0.4; M.T(ctx, s, x, y, {s:z, a:"center"}); ctx.restore(); }
+      [[[1.9, 0, 0], "*x*"], [[0, 2.1, 0], "*y*"], [[0, 0, 2.3], "*z*"]].forEach(function(q){ var z = p(q[0]), l = Math.hypot(z[0] - pO[0], z[1] - pO[1]); if (l > 14) let2(q[0], q[1], z[0] + (z[0] - pO[0]) / l * 13, z[1] + (z[1] - pO[1]) / l * 13, 20); }); let2([0, 0, 0], "*O*", pO[0] - 14, pO[1] + 13, 19);
+      if (!on || t > 4.2){ var l = Math.hypot(pT[0] - pH[0], pT[1] - pH[1]) || 1, nx = (pT[1] - pH[1]) / l, ny = -(pT[0] - pH[0]) / l; if (ny > 0){ nx = -nx; ny = -ny; } M.nomvec(ctx, "n", null, D.clamp(pT[0] + nx * 24, 24, W - 24), D.clamp(pT[1] + ny * 22 + 3, 192, H - 24), 27, "BL", "center"); }
+      if (oS && RS > 16) M.T(ctx, "*H*", pH[0] + 15, pH[1] + 17, {s:19, c:"OR", a:"center"});
+      G = null; if (!on){ D.dot(ctx, pT[0], pT[1], CN, 8); D.dot(ctx, pH[0], pH[1], CD, 8); if (!drag){ D.appel(ctx, pT[0], pT[1], 9, CN, T0); D.appel(ctx, pH[0], pH[1], 9, CD, T0 + 0.6); } var pu = p(add(HH, n, 1)); G = {hn:pT, hd:pH, T:T, H:HH, nn:nn, lg:LGB, dn:[pu[0] - pH[0], pu[1] - pH[1]], sol:function(X, Y, z){ var a = (X - ox) / U, b = ((oy - Y) / U - z * ce) / (Math.abs(sf) < 0.15 ? 0.15 : sf); return [a * ca + b * sa, -a * sa + b * ca]; }}; } else G = {};
+      V.end();
+      /* cases et note */
+      var z0 = nb.filter(function(v){ return !v; }).length, NA = ["x", "y", "z"]; ro.set(0, eqt(nb, db)); ro.set(1, lit ? "(" + nb.join(" ; ").replace(/-/g, "−") + ")" : "?"); ro.set(2, n2(Math.abs(db)) + "/√" + dot(nb, nb) + D.sg(dist, 3) + D.nz(dist, 3)); ro.set(3, "(" + Hb.map(n2).join(" ; ") + ")");
+      nt(on ? (t < 3.5 ? "Le plateau représente le plan d'équation x + 2y + z = 3 : on cherche une flèche qui lui est perpendiculaire." : t < 12.2 ? "Le vecteur normal a pour coordonnées les coefficients de x, y et z. Il est orthogonal à toutes les directions du plan." : t < 16.8 ? "Le vecteur normal ne dépend pas de d : tous ces plans sont parallèles." : "Dès que a, b ou c change, le vecteur normal change de direction et le plan tourne avec lui.") : z0 ? "Coefficient nul : le plan est parallèle à l'axe " + nb.map(function(v, m){ return v ? "" : NA[m]; }).filter(Boolean).join(" et à l'axe ") + "." : "Pour savoir si un point est dans le plan, remplace x, y et z par ses coordonnées dans " + eqt(nb, db) + ".", !on && z0 ? "warn" : ""); }
+    /* quand la flèche est vue en bout ou cachée par le plateau, la figure tourne d'elle-même */
+    function vise(b){ var z = mul(b, 1 / nor(b)), L = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, 3.14], i, a, v; for (i = 0; i < L.length; i++){ a = az + L[i]; v = (-z[0] * Math.sin(a) - z[1] * Math.cos(a)) * Math.cos(el) + z[2] * Math.sin(el); if (v > 0.24 && v < 0.82) return a; } return az; }
+    k.draw(function(){ rendu(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ cle = "1,2,1"; demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { ps += dt * 0.7; var b = sn.map(function(s){ return +s.value; }), a = Math.min(1, dt * 8); if (nor(b) > 0){ if (cle !== b.join() && (!drag || drag.k !== "n")){ cle = b.join(); az1 = vise(b); } if (az1 !== null){ az += (az1 - az) * Math.min(1, dt * 4); if (Math.abs(az1 - az) < 0.003) az1 = null; } et = {n:et.n.map(function(v, i){ return v + (b[i] - v) * a; }), d:et.d + (+sd.value - et.d) * a}; if (nor(add(et.n, b, -1)) + Math.abs(et.d - sd.value) < 0.004) et = {n:b, d:+sd.value}; if (nor(et.n) < 0.05) et.n = b; } } rendu(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c05-plan-normal> */
 
 /* <v8 m6-c05-droite-deux-points> */
 (function(){

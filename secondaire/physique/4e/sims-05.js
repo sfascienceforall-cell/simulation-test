@@ -316,21 +316,23 @@ SFA.sim({
   aRetenir:"Le travail d'une force constante est W = F·d·cos θ (joules). Dans le cas simple θ = 0° : W = F·d. Une force perpendiculaire au déplacement (θ = 90°) ne travaille pas. Sans déplacement, pas de travail.",
   piege:"« Plus je me fatigue, plus je travaille » : faux. Tenir une charge immobile fatigue les muscles, mais le travail physique de la force exercée sur la charge est nul (d = 0). Porter horizontalement : la force du bras est verticale, perpendiculaire au déplacement : W = 0.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.5, T0 = 0, G = {}, drag = null, lib = 0, x = 0, ang = 30, al = 1;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.8, tour = 0, T0 = 0, G = {}, drag = null, lib = 0, x = 0, ang = 30, al = 1;
     var F = k.slider("Force F exercée", 10, 200, 10, 100, "N", stop), d = k.slider("Distance parcourue d", 1, 20, 1, 10, "m", stop), th = k.slider("Angle θ (force / déplacement)", 0, 90, 5, 30, "°", stop);
     k.button("▶ Déplacer la valise", function(){ stop(); lib = 0; }, true);
-    var demo = D.demo(k, function(){ F.set(100); d.set(10); drive(0); }), ro = k.readouts(["Force utile F·cos θ", "Travail W", "Part verticale F·sin θ"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ F.set(100); d.set(10); tour = 0; drive(0); }), ro = k.readouts(["Force utile F·cos θ", "Travail W", "Part verticale F·sin θ"]), nt = D.note(k);
     function stop(){ demo.stop(); ang = +th.value; lib = Math.min(lib, 0.25); al = 1; }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    /* trois marches de 10 m : à 30°, à plat, portée ; entre deux, le graphe s'efface et repart de zéro */
-    function drive(t){ ang = va(t, [[13.2, 30], [14, 0], [18.9, 0], [19.8, 90], [28.9, 90], [29.5, 30]]); th.set(Math.round(ang / 5) * 5);
-      x = t < 13.4 ? 10 * D.u(t, 0, 9.8) : t < 19.3 ? 10 * D.u(t, 14, 17.3) : 10 * D.u(t, 19.9, 23.2); al = t < 13.4 ? 1 - D.u(t, 13, 13.4) : t < 19.3 ? 1 - D.u(t, 18.9, 19.3) : 1 - D.u(t, 29.1, 29.5); }
-    var TI = [[0, "Toute ta force est-elle utile ?"],
-      [3.3, [["87 N", "OR"], [" sur 100 font avancer"]], ["le reste, vers le haut, soulève un peu la valise", "le reste tire vers le haut"]],
-      [10, [["Après 10 m : "], ["866 J", "RO"]], ["c'est l'aire balayée sous la force utile"]],
-      [13.5, [["On tire à plat"]]], [17.4, [["On tire à plat : "], ["1 000 J", "RO"]], ["toute la force sert à avancer"]],
-      [19.4, [["On la porte"]]], [23.3, [["On la porte : "], ["0 J", "RO"]]],
-      [25.2, [["Non : seule la part "], ["horizontale", "OR"]], ["tirer vers le haut ne travaille pas quand on avance à plat", "tirer vers le haut ne travaille pas"]]];
+    /* trois marches de 10 m : à 30°, à plat, portée ; le titre change quand la poignée repart ; la remise à zéro se fait sous la question, au début de la boucle */
+    function drive(t){ ang = t < 0.8 && tour ? D.lerp(90, 30, D.ease(D.u(t, 0, 0.7))) : va(t, [[10.8, 30], [11.6, 0], [18.4, 0], [19.3, 90]]); th.set(Math.round(ang / 5) * 5);
+      x = t < 10.8 ? 10 * D.u(t, tour ? 0.7 : 0, 7.4) : t < 18.4 ? 10 * D.u(t, 11.6, 14.8) : 10 * D.u(t, 19.3, 22.4); al = 1; }
+    var TI = [[0, ["Valise : toute ta force", "la fait-elle avancer ?"]],
+      [3.4, [["87 N", "OR"], [" sur 100 font avancer"]], ["le reste tire vers le haut"]],
+      [7.4, [["Après 10 m : "], ["866 J", "RO"]], ["c'est l'aire balayée"]],
+      [10.8, [["On tire à plat"]]], [14.8, [["On tire à plat : "], ["1 000 J", "RO"]], ["toute la force sert à avancer"]],
+      [18.4, [["On la porte"]]], [22.4, [["On la porte : "], ["0 J", "RO"]]],
+      [25.4, [["Non : seule la part "], ["horizontale", "OR"]], ["tirer vers le haut ne travaille pas quand on avance à plat", "tirer vers le haut ne travaille pas"]]];
+    /* question de départ en grand, sur deux lignes */
+    function question(ctx, W, L){ var s = W < 420 ? 27 : 31; while (Math.max(M.w(ctx, L[0], s, "b"), M.w(ctx, L[1], s, "b")) > W - 40) s -= 0.5; M.T(ctx, L[0], 20, 30, {s:s, st:"b"}); M.T(ctx, L[1], 20, 64, {s:s, st:"b"}); }
     function prise(p){ var A = G.a, r = null; if (!A) return r; if (Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 26) r = "th"; else if (p.y > A.T - 16 && p.y < A.B + 22 && Math.abs(p.x - A.X(+d.value)) < 20) r = "d"; return r; }
     c.pointer(function(type, q){ var p = V.pt(q), r = prise(p); if (type === "move"){ c.cv.style.cursor = r ? "grab" : "default"; return; } if (type === "down" && r){ drag = r; stop(); }
       if (drag && (type === "down" || type === "drag")){ if (drag === "th"){ th.set(D.clamp(Math.round(Math.atan2(G.A[1] - p.y, Math.max(0.01, p.x - G.A[0])) * 180 / Math.PI / 5) * 5, 0, 90)); ang = +th.value; } else d.set(D.clamp(Math.round(G.a.ix(p.x)), 1, 20)); x = +d.value; lib = 1e3; }
@@ -353,10 +355,10 @@ SFA.sim({
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, f = +F.value, dd = +d.value, a = ang, ar = a * Math.PI / 180, aq = Math.round(a / 5) * 5, droit = Math.abs(a - 90) < 0.5, Fx = droit ? 0 : f * Math.cos(ar), Fy = f * Math.sin(ar), FX = aq === 90 ? 0 : f * Math.cos(aq * Math.PI / 180), FY = f * Math.sin(aq * Math.PI / 180), Wt = FX * dd, xx = Math.min(x, dd), fini = xx >= dd - 1e-6, fixe = Math.abs(a - aq) < 0.01;
       var ja = function(v, n){ return D.nz(v, n); }, W0 = Math.round(Wt), deg = aq + "°";
       M.page(ctx, W, H);
-      if (on) M.head(ctx, W, h[1], h[2], h[0] === 17.4 || h[0] === 23.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Sur " + dd + " m : "], [ja(W0, 0) + " J", "RO"]], aq === 90 ? ["la force est verticale : elle ne travaille pas"] : aq === 0 ? ["toute la force sert à avancer"] : ["force utile : " + ja(FX, 1) + " N sur " + f + " N, dans le sens de la marche", ja(FX, 1) + " N utiles sur " + f + " N"]);
+      if (on && !h[0]) question(ctx, W, h[1]); else if (on) M.head(ctx, W, h[1], h[2], h[0] === 14.8 || h[0] === 22.4 ? 1 : 0.4 + 0.6 * D.u(t, h[0], h[0] + 0.25)); else M.head(ctx, W, [["Sur " + dd + " m : "], [ja(W0, 0) + " J", "RO"]], aq === 90 ? ["la force est verticale : elle ne travaille pas"] : aq === 0 ? ["toute la force sert à avancer"] : ["force utile : " + ja(FX, 1) + " N sur " + f + " N, dans le sens de la marche", ja(FX, 1) + " N utiles sur " + f + " N"]);
       /* l'équation, puis ses nombres */
-      M.eq(ctx, [["*W*", "RO"], " = ", ["*F*", "OR"], " × ", ["*d*", "VE"], " × ", ["cos *θ*", "BL"]], W / 2, 108, {s:mob ? 34 : 40, mx:W - 36}); var num = on ? Math.max(D.u(t, 10, 10.4) * (1 - D.u(t, 13, 13.3)), D.u(t, 17.4, 17.7) * (1 - D.u(t, 18.9, 19.2)), D.u(t, 23.3, 23.6) * (1 - D.u(t, 29, 29.3))) : 1;
-      if (num > 0){ ctx.save(); ctx.globalAlpha *= num; M.eq(ctx, [[ja(W0, 0) + " J", "RO"], Math.abs(Wt - W0) < 1e-6 ? " = " : " ≈ ", [f + " N", "OR"], " × ", [dd + " m", "VE"], " × ", ["cos " + deg, "BL"]], W / 2, 147, {s:mob ? 20 : 23, mx:W - 36}); ctx.restore(); }
+      M.eq(ctx, [["*W*", "RO"], " = ", ["*F*", "OR"], " × ", ["*d*", "VE"], " × ", ["cos *θ*", "BL"]], W / 2, 112, {s:mob ? 34 : 40, mx:W - 36}); var num = on ? Math.max(D.u(t, 7.4, 7.7) * (t < 10.8 ? 1 : 0), D.u(t, 14.8, 15.1) * (t < 18.4 ? 1 : 0), D.u(t, 22.4, 22.7)) : 1;
+      if (num > 0){ ctx.save(); ctx.globalAlpha *= num; M.eq(ctx, [[ja(W0, 0) + " J", "RO"], Math.abs(Wt - W0) < 1e-6 ? " = " : " ≈ ", [f + " N", "OR"], " × ", [dd + " m", "VE"], " × ", ["cos " + deg, "BL"]], W / 2, 150, {s:mob ? 20 : 23, mx:W - 36}); ctx.restore(); }
       /* la scène : 1 m = u pixels ; le sol défile sous le voyageur */
       var u = 112, gy = 404, lift = D.ease(D.u(a, 84, 90)) * 9, ax = W * 0.5 - 0.34 * u, ay = gy - 0.745 * u - lift, Ls = D.lerp(0.42, 0.12, D.ease(D.u(a, 60, 90))) * u, mx = ax + Ls * Math.cos(ar), my = ay - Ls * Math.sin(ar), haut = (gy - my) / u, off = a < 60 ? Math.min(0.48, Math.sqrt(Math.max(0.02, 0.37 - Math.pow(1.305 - haut, 2)))) : D.lerp(0.48, 0.33, D.ease(D.u(a, 60, 90))), lean = 0.05 * Math.cos(ar), px = mx + (off - lean) * u, ph = xx / 0.68 + 0.25, i, X = function(m){ return px + (m - xx) * u; };
       G.A = [ax, ay]; G.h = [mx, my];
@@ -369,25 +371,25 @@ SFA.sim({
       [0, dd].forEach(function(z){ var gx = X(z); if (z || gx > -40){ M.line(ctx, [[gx, gy], [gx, gy - 62]], "VE", 1.6); M.zone(ctx, function(q){ q.moveTo(gx, gy - 62); q.lineTo(gx + 24, gy - 54); q.lineTo(gx, gy - 46); q.closePath(); }, "VE", z ? 1 : 0.35); } });
       valise(ctx, ax, ay, u, gy, lift); voyageur(ctx, px, gy, u, ph, [mx, my], lean); M.line(ctx, [[ax, ay], [mx, my]], "EN", 4.5); M.line(ctx, [[ax, ay], [mx, my]], "FD", 1.6);
       /* la force et sa part horizontale, à l'échelle */
-      var e = 0.72, tx = ax + f * e * Math.cos(ar), ty = ay - f * e * Math.sin(ar), dec = on ? D.u(t, 3.3, 4.1) : 1;
+      var e = 0.72, tx = ax + f * e * Math.cos(ar), ty = ay - f * e * Math.sin(ar), dec = on ? D.u(t, 3.4, 4) : 1;
       if (a > 2){ M.angle(ctx, ax, ay, 31, 0, -ar, "BL"); M.line(ctx, [[ax, ay], [ax + 44, ay]], "BL", 1, [3, 3]); }
       if (dec > 0 && a > 2){ ctx.save(); ctx.globalAlpha *= dec; M.line(ctx, [[tx, ty], [ax + Fx * e, ay]], "OR", 1.5, [4, 4]); if (Fx * e > 3) M.fl(ctx, ax, ay, ax + Fx * e, ay, "OR", 5, 14); ctx.restore(); }
       M.fl(ctx, ax, ay, tx, ty, "OR", 3, 13); var lm = Math.min(f * e, 78) / 2, lx = ax + Math.cos(ar) * lm - Math.sin(ar) * 15, ly = ay - Math.sin(ar) * lm - Math.cos(ar) * 21 - (a > 60 ? 12 : 0); M.T(ctx, "*F* = " + f + " N", lx, ly, {s:18, c:"OR", a:"right"}); if (fixe) M.T(ctx, "*θ* = " + deg, lx, ly - 22, {s:18, c:"BL", a:"right"});
       if (dec > 0 && Fx > 0 && a > 2 && fixe){ ctx.save(); ctx.globalAlpha *= dec; M.T(ctx, D.fx(FX, 0) + " N", ax + 9, ay + 18, {s:18, c:"OR", st:"b"}); ctx.restore(); } ctx.restore();
-      if (on && t < 27) M.cercle(ctx, mx, my, 9, "OR", 2); else M.poi(ctx, mx, my, "OR", 8, on ? null : T0);
+      if (on && t < 26) M.cercle(ctx, mx, my, 9, "OR", 2); else M.poi(ctx, mx, my, "OR", 8, on ? null : T0);
       /* graphe : force utile en fonction de la distance ; l'aire balayée est le travail */
       var ym = f <= 100 ? 120 : 230, xm = (dd <= 10 ? 11 : 22) * (mob ? 1.14 : 1), yp = f <= 100 ? 50 : 100, xs = dd <= 10 ? 2 : 5, xt = [], yt = [], A; for (i = xs; i < xm; i += xs) xt.push([i, "" + i]); for (i = yp; i < ym; i += yp) yt.push([i, "" + i]);
       A = G.a = M.axes(ctx, {L:58, R:W - 34, T:470, B:564, x0:0, x1:xm, y0:0, y1:ym, xt:xt, yt:yt, nx:"*d* (m)", ny:"force utile (N)"}); ctx.save(); ctx.globalAlpha *= al; var xr = A.X(xx), yr = A.Y(Fx);
-      if (on && t > 13.4) M.line(ctx, [[A.X(0), A.Y(86.6)], [A.X(10), A.Y(86.6)], [A.X(10), A.Y(0)]], M.pale(ctx, "OR", 0.45), 1.5, [4, 4]);
+      if (on && t >= 10.8) M.line(ctx, [[A.X(0), A.Y(86.6)], [A.X(10), A.Y(86.6)], [A.X(10), A.Y(0)]], M.pale(ctx, "OR", 0.45), 1.5, [4, 4]);
       if (!on) M.line(ctx, [[A.X(0), A.Y(f)], [A.X(dd), A.Y(f)]], M.pale(ctx, "OR", 0.45), 1.5, [4, 4]);
       if (xx > 0.02 && Fx > 0) M.zone(ctx, function(z){ z.rect(A.X(0), yr, xr - A.X(0), A.Y(0) - yr); }, "RO", 0.15);
       if (xx > 0.02) M.line(ctx, [[A.X(0), yr], [xr, yr]], "OR", 3.4); M.line(ctx, [[xr, A.Y(0)], [xr, yr]], "VE", 2); M.pt(ctx, xr, yr, "OR", 5.5);
-      if (fini && fixe) { var la = "aire = " + ja(W0, 0) + " J", lw = M.w(ctx, la, 19), ok = xr - A.X(0) > lw + 16; M.T(ctx, la, ok ? (A.X(0) + xr) / 2 : xr + 14, Fx * (A.B - A.T) / ym > 30 ? (yr + A.Y(0)) / 2 : Math.min(yr, A.Y(0)) - 17, {s:19, c:"RO", a:ok ? "center" : "left"}); }; ctx.restore();
+      if (fini && fixe) { var la = (Math.abs(Wt - W0) < 1e-6 ? "aire = " : "aire ≈ ") + ja(W0, 0) + " J", lw = M.w(ctx, la, 19), ok = xr - A.X(0) > lw + 16; M.T(ctx, la, ok ? (A.X(0) + xr) / 2 : xr + 14, Fx * (A.B - A.T) / ym > 30 ? (yr + A.Y(0)) / 2 : Math.min(yr, A.Y(0)) - 17, {s:19, c:"RO", a:ok ? "center" : "left"}); }; ctx.restore();
       if (!on){ M.line(ctx, [[A.X(dd), A.T - 4], [A.X(dd), A.B]], "VE", 1.4, [4, 4]); M.poi(ctx, A.X(dd), A.B, "VE", 7); }
       M.leg(ctx, W, H - 18, [["*F* : force", "OR"], ["*d* : distance", "VE"], ["*θ* : angle", "BL"], ["*W* : travail", "RO"]].slice(0, mob ? 3 : 4), mob ? 14.5 : 16); V.end();
-      var cache = on && (t < 3.3 || !fixe); ro.set(0, cache ? "?" : ja(FX, 1) + " N"); ro.set(1, on && (!fixe || !fini || t < 10) ? "?" : ja(W0, 0) + " J"); ro.set(2, cache ? "?" : ja(FY, 1) + " N");
+      var cache = on && (t < 3.4 || !fixe); ro.set(0, cache ? "?" : ja(FX, 1) + " N"); ro.set(1, on && (!fixe || !fini || t < 7.4) ? "?" : ja(W0, 0) + " J"); ro.set(2, cache ? "?" : ja(FY, 1) + " N");
       nt(on ? "Même force de 100 N, même distance de 10 m : seul l'angle change." : aq === 90 ? "θ = 90° : la force est perpendiculaire au déplacement, son travail est nul, même si porter fatigue les muscles." : aq === 0 ? "θ = 0° : toute la force sert à avancer, W = F·d = " + ja(W0, 0) + " J." : "W = " + f + " × " + dd + " × cos " + deg + (Math.abs(Wt - W0) < 1e-6 ? " = " : " ≈ ") + ja(W0, 0) + " J. La part verticale (" + ja(FY, 1) + " N) ne travaille pas.", !on && aq === 90 ? "warn" : ""); }
-    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag){ /* marche libre : aller, pause, et on recommence */
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; tour++; } drive(demo.t); } else if (!drag){ /* marche libre : aller, pause, et on recommence */
         var D0 = +d.value, TM = Math.max(2.5, D0 / 2.6); lib += dt; if (lib > TM + 4) lib = 0; x = D0 * D.u(lib, 0.2, TM); } render(); }).play(); drive(0);
   }
 });

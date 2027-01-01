@@ -572,55 +572,74 @@ SFA.sim({
 /* </v8 m4-c04-bicarree> */
 
 /* ---------- rectangle d'or ---------- */
+/* <v8 m4-c04-nombre-or> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : une plaque sur un banc gradué ; on coupe le carré, on tourne le reste, on le pose dans le coin : même forme si les deux diagonales se superposent */
+var H = 530, PHI = (1 + Math.sqrt(5)) / 2, BLE = "#1a5fa8", ORA = "#b85c00", VER = "#0f7a5c", ROU = "#c8372d";
 SFA.sim({
   id:"m4-c04-nombre-or", ch:"c04", tag:"Manipuler",
   titre:"Le rectangle d'or et une équation du 2e degré",
-  resume:"Retire un carré d'un rectangle : à quel rapport a/b le petit rectangle restant est-il semblable au grand ?",
-  but:"Règle le rapport r = a/b (curseur, ou tire le bord droit du rectangle, ou le repère de la règle). On retire un carré de côté b : il reste un rectangle de rapport 1/(r − 1). Cherche r pour que ce rapport soit égal à r (rectangle d'or).",
+  resume:"Coupe un carré dans un rectangle, tourne le reste et pose-le dans le coin : pour un seul rapport, il a la même forme que le grand.",
+  but:"Tire le bord droit de la plaque (ou le curseur) pour changer le rapport r = a/b. Le reste, de côtés b et a − b, est posé dans le coin : cherche r pour que les deux diagonales se superposent. Essaie aussi « coupes à la suite ».",
   aRetenir:"Le rectangle restant est semblable au premier si r = 1/(r − 1), soit r² − r − 1 = 0. Δ = 5 et r = (1 + √5)/2 ≈ 1,618 (nombre d'or φ). L'autre solution (1 − √5)/2 ≈ −0,618 est négative : rejetée pour un rapport de longueurs.",
   piege:"Une équation du 2e degré peut avoir une solution sans signification géométrique : un rapport de longueurs est positif, donc on rejette (1 − √5)/2.",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt;
-    var c=k.canvas(0,{ratio:.7});
-    var r=k.slider("Rapport r = a/b",1.2,2.2,0.001,1.4,"");
-    var ro=k.readouts(["Rapport du petit rectangle","r² − r − 1","Écart"]);
-    var nt=k.note("","");
-    var PHI=(1+Math.sqrt(5))/2, geo={};
-    M.grab(c,function(){ return geo.h?[{id:"e",x:geo.x+geo.w,y:geo.y+geo.h/2,r:30},{id:"g",x:geo.G(r.value),y:geo.gy,r:26}]:[]; },
-      function(id,px,py){ var v=id==="e"?(px-geo.x)/geo.h:geo.iG(px); r.set(M.clamp(Math.round(v*1000)/1000,1.2,2.2)); k.redraw(); });
-    k.draw(function(){
-      M.adapt(c,.9,.7,520);
-      var R=r.value, W=c.W,H=c.H, ctx=c.ctx; c.clear();
-      var stripH=80, h=Math.min((H-stripH-30)*.98,(W-40)/2.2), w=h*R, x=(W-w)/2-0, y=14+((H-stripH-30)-h)/2;
-      var ok=Math.abs(R-PHI)<0.0015, rp=1/(R-1), g=R*R-R-1;
-      geo.h=h; geo.w=w; geo.x=x; geo.y=y;
-      /* carrés retirés successivement */
-      var cols=[P.acc,P.amber,P.green,P.violet], X=x,Y=y,Wd=w,Ht=h;
-      for(var i=0;i<6;i++){
-        var s=Math.min(Wd,Ht); if(s<5) break; var sx,sy,k4=i%4;
-        if(k4===0){ sx=X; sy=Y; X+=s; Wd-=s; } else if(k4===1){ sx=X; sy=Y; Y+=s; Ht-=s; } else if(k4===2){ sx=X+Wd-s; sy=Y; Wd-=s; } else { sx=X; sy=Y+Ht-s; Ht-=s; }
-        ctx.fillStyle=S.draw.tint(cols[k4],i===0?.20:.22); ctx.fillRect(sx,sy,s,s); ctx.strokeStyle=P.ink; ctx.lineWidth=1.1; ctx.strokeRect(sx,sy,s,s);
-        if(i===0) S.draw.text(c,"carré b × b",sx+s/2,sy+s/2,{size:Math.max(11,Math.min(15,s/8)),color:P.ink,weight:700});
-      }
-      /* petit rectangle restant (pointillés) */
-      ctx.save(); ctx.strokeStyle=ok?P.green:P.red; ctx.lineWidth=3; ctx.setLineDash([7,5]); ctx.strokeRect(x+h,y,w-h,h); ctx.restore();
-      ctx.strokeStyle=P.ink; ctx.lineWidth=2.2; ctx.strokeRect(x,y,w,h);
-      M.lab(c,"a = "+F(R,3)+" b",x+w/2,y-12,P.ink,{size:11.5}); M.lab(c,"b",x-14,y+h/2,P.ink,{size:11.5});
-      M.lab(c,"b × (a − b)",x+h+(w-h)/2,y+h+14,ok?P.green:P.red,{size:11});
-      M.handle(c,x+w,y+h/2,P.acc,7);
-      if(ok) S.draw.glow(c,x+w/2,y+h/2,Math.max(w,h)*.7,P.yellow,.28);
-      /* règle du rapport */
-      var gx0=26,gx1=W-26,gy=H-26, G=function(v){return gx0+(v-1.2)/1.0*(gx1-gx0);}; geo.G=G; geo.gy=gy; geo.iG=function(px){return 1.2+(px-gx0)/(gx1-gx0)*1.0;};
-      S.draw.panel(c,6,H-stripH+6,W-12,stripH-10,{shadow:false});
-      S.draw.text(c,"r (rapport a/b)  —  rapport du petit rectangle = "+F(rp,3),14,H-stripH+19,{size:11,color:P.grey,align:"left"});
-      S.draw.line(c,gx0,gy,gx1,gy,P.axis,2);
-      for(var v=1.2;v<=2.2001;v+=0.2){ S.draw.line(c,G(v),gy-4,G(v),gy+4,P.axis,1); S.draw.text(c,F(v,1),G(v),gy+15,{size:10.5,color:P.grey}); }
-      ctx.save(); ctx.fillStyle=P.amber; ctx.beginPath(); ctx.moveTo(G(PHI),gy-9); ctx.lineTo(G(PHI)+7,gy); ctx.lineTo(G(PHI),gy+9); ctx.lineTo(G(PHI)-7,gy); ctx.closePath(); ctx.fill(); ctx.restore();
-      S.draw.text(c,"φ",G(PHI),gy-19,{size:12,color:P.amber,math:true});
-      M.handle(c,G(R),gy,ok?P.green:P.red,6.5);
-      ro.set(0,F(rp,3)+" (grand : "+F(R,3)+")"); ro.set(1,F(g,4)); ro.set(2,F(Math.abs(R-PHI),4));
-      nt.set(ok ? "Rectangle d'or : r ≈ 1,618 ! Le petit rectangle (pointillés) est semblable au grand, et le motif se répète à l'infini." : (R<PHI?"r trop petit : le petit rectangle est trop allongé (son rapport dépasse r).":"r trop grand : le petit rectangle est trop trapu (son rapport est inférieur à r)."), ok?"ok":"");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 23.4, T0 = 0, G = {}, drag = false, wake = 5, po = 1;
+    var r = k.slider("Rapport r = a/b", 1.2, 2.2, 0.001, 1.4, "", stop), vue = k.seg("Le rectangle restant", [["pose", "posé dans le coin"], ["suite", "coupes à la suite"]], "pose", stop);
+    var demo = D.demo(k, function(){ vue.set("pose"); drive(0); }), ro = k.readouts(["Grand rectangle : a/b", "Reste : b/(a − b)", "Écart entre les deux", "r² − r − 1"]), nt = D.note(k);
+    function stop(){ if (demo.on){ if (Math.abs(r.value - PHI) > 1e-9) r.set(Math.round(r.value * 1000) / 1000); } demo.stop(); wake = 3; }
+    function drive(t){ r.set(D.lerp(1.4, PHI, D.ease(D.u(t, 9, 10.7)))); vue.set(t >= 18.3 ? "suite" : "pose"); po = t < 18.3 ? D.ease(D.u(t, 3.3, 4.7)) : 1 - D.ease(D.u(t, 18.4, 19.3)); }
+    var TI = [[0, "Un rectangle moins un carré :", "même forme ?", 1],
+      [3.2, "On tourne le reste", "et on le pose dans le coin"],
+      [4.9, [["Rapport 1,4 : "], ["pas la même forme", ROU]], "le reste a un rapport de 2,5"],
+      [8.9, "On allonge le rectangle", ""],
+      [10.9, [["Rapport ≈ 1,618 : "], ["même forme", VER]], "les deux diagonales se superposent"],
+      [14.3, "Une équation : r² − r − 1 = 0", ["r = a/b ; solution positive : (1 + √{5})/2", "solution positive : (1 + √{5})/2"]],
+      [18.3, [["Oui, si "], ["a ≈ 1,618 × b", VER]], ["le nombre d'or : on peut recommencer sans fin", "on peut recommencer sans fin"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), on = G.xa && Math.abs(p.x - G.xa) < 24 && p.y > G.yt - 20 && p.y < G.yb + 74; if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
+      if (type === "down" && on){ stop(); drag = true; G.dx = p.x - G.xa; } if (type === "drag" && drag){ var v = (p.x - G.dx - G.x0) / G.B; if (v > 1.75) v = D.clamp(v, 1.2, 2.2); r.set(D.clamp(Math.round(v * 200) / 200 === 1.62 ? PHI : Math.round(v * 200) / 200, 1.2, 2.2)); } if (type === "up") drag = false; render(); });
+    /* plaque : rectangle de centre (x, y), tourné de an, avec chant et ombre ; lev = hauteur au-dessus du banc */
+    function plaque(ctx, x, y, w, h, col, an, lev, dk, al){ D.raw(ctx, function(){ ctx.save(); if (al != null) ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(an || 0); ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.6)" : "rgba(20,40,75," + (0.28 - 0.1 * lev) + ")"; ctx.shadowBlur = 7 + 18 * lev; ctx.shadowOffsetX = 2 + 8 * lev; ctx.shadowOffsetY = 4 + 15 * lev; ctx.fillStyle = D.shade(col, -0.3); ctx.fillRect(-w / 2, -h / 2, w, h); ctx.restore();
+      var g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); [[0, 0.26], [0.45, 0.05], [0.55, 0.12], [1, -0.08]].forEach(function(s){ g.addColorStop(s[0], D.shade(col, s[1])); }); ctx.fillStyle = g; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeStyle = D.shade(col, -0.34); ctx.lineWidth = 1.2; ctx.strokeRect(-w / 2 + 0.6, -h / 2 + 0.6, w - 1.2, h - 1.2); ctx.strokeStyle = "rgba(255,255,255," + (dk ? 0.16 : 0.5) + ")"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-w / 2 + 2, h / 2 - 2); ctx.lineTo(-w / 2 + 2, -h / 2 + 2); ctx.lineTo(w / 2 - 2, -h / 2 + 2); ctx.stroke(); ctx.restore(); }); }
+    /* molette de coupe */
+    function molette(ctx, x, y, dk){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.rotate(1.25); ctx.fillStyle = D.lin(ctx, -7, 0, 7, 0, [[0, "#4b5a70"], [0.4, "#8b9bb2"], [1, "#39465a"]]); D.rr(ctx, -6.5, -52, 13, 44, 6); ctx.fill(); ctx.restore(); D.disc(ctx, x, y, 12, dk ? "#c9d6e8" : "#aab6c6"); D.disc(ctx, x - 1.5, y - 1.5, 10, "#e9eef5"); D.disc(ctx, x, y, 3.2, "#4b5a70"); }); }
+    function regle(ctx, x0, y, B, W, dk){ var x1 = W - 14, i, X; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,40,75,.2)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; D.rr(ctx, x0 - 14, y, x1 - x0 + 14, 27, 4); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + 27, dk ? [[0, "#4a5d78"], [1, "#2c3b52"]] : [[0, "#fdfefe"], [0.5, "#e6ebf2"], [1, "#cfd8e4"]]); ctx.fill(); ctx.restore(); });
+      for (i = 0; x0 + i * B / 10 < x1 - 6; i++){ X = x0 + i * B / 10; D.raw(ctx, function(){ D.line(ctx, [[X, y + 1], [X, y + (i % 10 === 0 ? 11 : i % 5 === 0 ? 9 : 6)]], dk ? "#cfdcee" : "#3d4a5d", i % 5 === 0 ? 1.5 : 1); }); if (i % 5 === 0 && X < x1 - 14 && Math.abs(X - G.xa) > 22) D.raw(ctx, function(){ D.T(ctx, D.nz(i / 10, 1), X, y + 19, {s:12.5, w:800, c:dk ? "#e6eefa" : "#2a3648"}); }); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), R = +r.value, B = Math.min(232, (W - 62) / Math.max(1.68, R)), a = R * B, x0 = Math.max(38, (W - 1.66 * B) / 2), yt = Math.max(90 + (H - 92 - 90 - B - 68) / 2, 98 + (R - 2) * B), yb = yt + B, rp = 1 / (R - 1), ok = Math.abs(R - PHI) < 0.0015, suite = vue.value === "suite", mob = W < 420, cb = dk ? "#3f6ea8" : "#a9c5e6", co = dk ? "#b06a25" : "#f2b878";
+      if (x0 + a > W - 22) x0 = Math.max(34, W - 22 - a); G = {x0:x0, xa:x0 + a, yt:yt, yb:yb, B:B, dx:G.dx || 0};
+      if (on && h[3]){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, h[1], 24, 34, W - 46, {s:mob ? 20 : 25, w:800, a:"left"}); D.fit(ctx, h[2], 24, 62, W - 46, {s:mob ? 20 : 25, w:800, a:"left"}); }
+      else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.25));
+      else D.head(ctx, W, ok ? [["Rapport ≈ 1,618 : "], ["même forme", VER]] : [["Rapport " + D.nz(R, 3) + " : "], ["pas la même forme", ROU]], ok ? "c'est le rectangle d'or, r = (1 + √{5})/2" : R > 2.0005 ? "reste trop haut : son rapport est " + D.nz(rp, 3) : Math.abs(R - 2) < 0.0005 ? "le reste est un carré : rapport 1" : "reste trop " + (R < PHI ? "allongé" : "trapu") + " : son rapport est " + D.nz(rp, 3));
+      regle(ctx, x0, yb + 15, B, W, dk);
+      var cut = on ? D.u(t, 0.5, 1.8) : 1, sep = on ? (t < 18.3 ? D.ease(D.u(t, 1.9, 2.6)) * (1 - po) : 0) * 12 : 0, w = a - B;
+      if (suite && po < 0.02){ /* carrés retirés l'un après l'autre */
+        var nb = on ? Math.floor(1 + (t - 19.3) / 0.42) : 9, X = x0, Y = yt, Wd = a, Ht = B, i, tons = dk ? ["#3f6ea8", "#36608f", "#4b7bb5", "#2f5581"] : ["#a9c5e6", "#bcd2ec", "#9dbbe0", "#cbdcf0"]; plaque(ctx, x0 + a / 2, yt + B / 2, a, B, co, 0, 0, dk);
+        for (i = 0; i < Math.min(9, nb + 1); i++){ var s = Math.min(Wd, Ht), k4 = i % 4, sx, sy; if (s < 5) break; if (k4 === 0){ sx = X; sy = Y; X += s; Wd -= s; } else if (k4 === 1){ sx = X; sy = Y; Y += s; Ht -= s; } else if (k4 === 2){ sx = X + Wd - s; sy = Y; Wd -= s; } else { sx = X; sy = Y + Ht - s; Ht -= s; } var q = on && i === nb && i ? D.u((t - 19.3) / 0.42 % 1, 0, 0.6) : 1; (function(sx, sy, s, i, q){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= q; ctx.fillStyle = D.lin(ctx, sx, sy, sx + s, sy + s, [[0, D.shade(tons[i % 4], 0.2)], [1, tons[i % 4]]]); ctx.fillRect(sx, sy, s, s); ctx.strokeStyle = D.shade(tons[0], -0.4); ctx.lineWidth = 1.1; ctx.strokeRect(sx + 0.5, sy + 0.5, s - 1, s - 1); ctx.restore(); }); })(sx, sy, s, i, q); if (Wd < 1 || Ht < 1) break; }
+        D.T(ctx, "carré", x0 + B / 2, yt + B / 2, {s:16, w:800, c:BLE}); }
+      else { if (cut < 1) plaque(ctx, x0 + a / 2, yt + B / 2, a, B, cb, 0, 0, dk);
+        else { plaque(ctx, x0 + B / 2, yt + B / 2, B, B, cb, 0, 0, dk);
+          if (po > 0.02) D.raw(ctx, function(){ D.rr(ctx, x0 + B + 1, yt + 1, w - 2, B - 2, 2); ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = dk ? "#8fa9cc" : "#7f93ad"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); });
+          
+          var X0 = x0 + B + w / 2 + sep, Y0 = yt + B / 2, X1 = x0 + B / 2, Y1 = yb - w / 2, lev = Math.sin(Math.PI * po); plaque(ctx, D.lerp(X0, X1, po), D.lerp(Y0, Y1, po) - 26 * lev, w, B, co, -Math.PI / 2 * po, lev, dk); }
+        if (on && t < 3.2) D.T(ctx, "carré", x0 + B / 2, yt + B / 2, {s:17, w:800, c:BLE}); if (cut < 1){ var yc = D.lerp(yt - 8, yb + 2, cut); D.raw(ctx, function(){ D.line(ctx, [[x0 + B, yt], [x0 + B, yb]], dk ? "rgba(230,240,255,.5)" : "rgba(25,50,90,.45)", 1.4, [5, 5]); if (cut > 0.05) D.line(ctx, [[x0 + B, yt], [x0 + B, Math.min(yc, yb)]], dk ? "#0c1524" : "#ffffff", 3); }); molette(ctx, x0 + B, yc, dk); }
+        /* les deux diagonales, depuis le coin du bas à gauche */
+        var dg = on ? D.ease(D.u(t, 4.9, 5.7)) : suite ? 0 : po; if (dg > 0.01 && po > 0.98){ var xa = x0 + a * dg, yA = yb - B * dg, yR = yb - a * (R - 1) * dg, tt = yR < yb - 1.24 * B ? 1.24 * B / (yb - yR) : 1, xr = x0 + a * dg * tt; yR = yb - (yb - yR) * tt;
+          if (!ok) D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(xa, yA); ctx.lineTo(xr, yR); ctx.closePath(); ctx.fillStyle = dk ? "rgba(255,120,105,.28)" : "rgba(200,55,45,.20)"; ctx.fill(); });
+          D.line(ctx, [[x0, yb], [xa, yA]], ok ? VER : BLE, ok ? 5 : 3.4); if (!ok){ var ui = Math.min(1, B * dg / (xr - x0)); D.line(ctx, [[x0, yb], [x0 + (xr - x0) * ui, yb - (yb - yR) * ui]], ORA, 3.4); if (ui < 1) D.line(ctx, [[x0 + (xr - x0) * ui, yb - (yb - yR) * ui], [xr, yR]], ORA, 2.4, [7, 5]); }
+          else if (on && t < 13){ var gl = (t * 0.9) % 1; D.raw(ctx, function(){ D.disc(ctx, x0 + a * gl, yb - B * gl, 5.5, dk ? "#b6f2d8" : "#ffffff"); }); ctx.strokeStyle = VER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0 + a * gl, yb - B * gl, 5.5, 0, 6.3); ctx.stroke(); } } }
+      /* repères : b à gauche, a sous la règle, poignée au bord droit */
+      D.raw(ctx, function(){ D.arrow(ctx, x0 - 11, yt + B / 2 - 14, x0 - 11, yt, dk ? "#a3b6d2" : "#5f6b7a", 1.5, 7); D.arrow(ctx, x0 - 11, yt + B / 2 + 14, x0 - 11, yb, dk ? "#a3b6d2" : "#5f6b7a", 1.5, 7); }); D.T(ctx, "b", x0 - 11, yt + B / 2, {s:17, w:800});
+      D.line(ctx, [[x0 + a, sep > 0.5 || (on && t > 3.2 && t < 4.7) ? yb + 4 : yt], [x0 + a, yb + 28]], BLE, 1.8); if (!on && !drag) D.appel(ctx, x0 + a, yb + 28, 9, BLE, T0); D.dot(ctx, x0 + a, yb + 28, BLE, 8.5); var ta = "a = " + D.nz(R, 3) + " × b"; if (ok) ta = "a ≈ 1,618 × b"; if (on && t >= 8.9 && t < 10.9) ta = "a"; D.T(ctx, ta, D.clamp(x0 + a, 20 + D.tw(ctx, ta, 15, 800) / 2, W - 16 - D.tw(ctx, ta, 15, 800) / 2), yb + 57, {s:15, w:800, c:BLE});
+      /* carte du bas : les deux rapports, puis l'équation */
+      var y0 = H - 82; D.card(ctx, 10, y0, W - 20, 70); var q0 = !on || t >= 4.9, sg = ok ? " ≈ " : " = ", sr = ok ? " ≈ " : Math.abs(rp * 1000 - Math.round(rp * 1000)) < 1e-6 ? " = " : " ≈ ", bo = !on || t < 8.9 || t >= 10.9, L = on && t >= 14.3 && t < 18.3 ? ["r = ", {f:[["1"], ["r − 1"]]}, "   donc   ", ["r² − r − 1 = 0", VER]] : [[mob ? "" : "grand ", BLE], {f:[["a"], ["b"]], c:BLE}, [sg + D.nz(R, 3), BLE], ["    "], [mob ? "" : "reste ", ORA], {f:[["b"], ["a − b"]], c:ORA}, [q0 && bo ? sr + D.nz(rp, 3) : " = ?", ORA]];
+      if (on && !bo) L[2] = [" = ?", BLE]; D.eq(ctx, L, W / 2, y0 + 35, {s:mob ? 19.5 : 22, a:"center", mx:W - 44}); V.end();
+      var qq = function(v){ return q0 && bo ? v : "?"; }; ro.set(0, bo ? (ok ? "≈ 1,618" : D.nz(R, 3)) : "?"); ro.set(1, qq((sr === " ≈ " ? "≈ " : "") + D.nz(rp, 3))); ro.set(2, qq(ok ? "≈ 0" : D.nz(Math.abs(R - rp), 3))); var g = R * R - R - 1; ro.set(3, qq(ok ? "≈ 0" : D.nz(g, 3)));
+      nt(on ? "On retire un carré de côté b : il reste un rectangle de côtés b et a − b." : ok ? "Rectangle d'or : le reste a la même forme que le grand. On peut recommencer sans fin." : R < PHI ? "r est trop petit : le reste est plus allongé que le grand. Allonge la plaque." : "r est trop grand : le reste est moins allongé que le grand. Raccourcis la plaque.", ok && !on ? "ok" : ""); }
+    k.draw(function(){ wake = Math.max(wake, 2); render(); });
+    k.loop(function(){ var dt = tick(), cible = vue.value === "suite" ? 0 : 1; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { if (po !== cible){ po += D.clamp(cible - po, -dt * 1.3, dt * 1.3); wake = Math.max(wake, 0.1); } if ((wake -= dt) > 0 || drag) render(); } }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c04-nombre-or> */
 })();

@@ -578,56 +578,80 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c09-echelle> */
+/* <v8 m3-c09-semblables> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : le petit triangle se pose dans les coins du grand, puis s'agrandit et le recouvre ; petit en bleu, grand en orange, angles en vert, rapport en rouge */
+var M = D.M, H = 620, nz = function(v, d){ return D.nz(v, d == null ? 2 : d); }, RD = Math.PI / 180;
 SFA.sim({
-  id:"m3-c09-semblables", ch:"c09", tag:"Cas AA", titre:"Triangles semblables : deux angles suffisent",
-  resume:"Deux triangles ayant les mêmes angles ont leurs côtés proportionnels.",
-  but:"Règle les angles α et β et le rapport k (ou tire sur le sommet B' du grand triangle). Puis modifie un angle du second triangle pour casser la ressemblance. Active la superposition pour voir les côtés correspondants se « suivre ».",
-  aRetenir:"Deux triangles qui ont deux angles égaux (cas AA) sont semblables : leurs côtés correspondants sont dans le même rapport k, et leurs angles sont égaux.",
-  piege:"Semblables ne veut pas dire isométriques : même forme, pas forcément même taille. Les côtés correspondants sont ceux situés face aux angles égaux.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.78}), P=S.draw.palette, T=S.draw.tint;
-    var al=k.slider("Angle α (A)",30,80,5,55,"°"), be=k.slider("Angle β (B)",30,80,5,65,"°"), kk=k.slider("Rapport k",0.5,2,0.1,1.5,"");
-    var dl=k.slider("Changer β' du 2e triangle de",-20,20,5,0,"°");
-    var ov=k.toggle("Superposer depuis A (homothétie)",false);
-    var ro=k.readouts(["Côté c'/c","Côté a'/a","Côté b'/b","Angles"]); var nt=k.note(""); var geo={};
-    function tri(base,A,B){ var C=Math.PI-A-B, ac=base*Math.sin(B)/Math.sin(C), cp=[ac*Math.cos(A),ac*Math.sin(A)]; return {A:[0,0],B:[base,0],C:cp,a:Math.hypot(base-cp[0],cp[1]),b:ac,c:base}; }
-    M3.drag(c,function(){ return geo.h?[geo.h]:[]; },function(id,p){ kk.set(M3.snap((p.x-geo.ax)/(4*geo.sc),0.1,0.5,2)); k.redraw(); });
-    window.M3.fit(c,0.62,.78);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, A=al.value*Math.PI/180, B=be.value*Math.PI/180, K=kk.value, D=dl.value, B2=(be.value+D)*Math.PI/180, fs=M3.sz(c,13), over=ov.value;
-      if(A+B>=Math.PI-0.05||A+B2>=Math.PI-0.05){ for(var q=0;q<4;q++) ro.set(q,"—"); nt.set("α + β (ou α + β') atteint 180° : le triangle n'existe plus. Diminue un angle.","warn"); return; }
-      var T1=tri(4,A,B), T2=tri(4*K,A,B2), gap=over?0:1.4;
-      var totW=over?Math.max(T1.B[0],T2.B[0],T1.C[0],T2.C[0],T2.C[0]):(Math.max(T1.B[0],T1.C[0])+gap+Math.max(T2.B[0],T2.C[0],0));
-      var maxY=Math.max(T1.C[1],T2.C[1]), sc=Math.min((c.W-56)/totW,(c.H-78)/maxY), ox=22, oy=c.H-34;
-      var o2=over?ox:ox+(Math.max(T1.B[0],T1.C[0])+gap)*sc;
-      function Tr(p,o){ return [o+p[0]*sc, oy-p[1]*sc]; }
-      var cols=[P.red,P.acc,P.green];
-      function drawT(t,o,col,fill,lw,ang,pr){
-        var a=Tr(t.A,o),b=Tr(t.B,o),cc=Tr(t.C,o); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(cc[0],cc[1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); ctx.lineJoin="round"; ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.stroke();
-        if(ang){ var vs=[[a,b,cc,0],[b,cc,a,1],[cc,a,b,2]]; vs.forEach(function(v){ var p=v[0],q1=v[1],q2=v[2], a1=Math.atan2(q1[1]-p[1],q1[0]-p[0]), a2=Math.atan2(q2[1]-p[1],q2[0]-p[0]); var d=a2-a1; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; var r=Math.min(26,sc*0.5);
-          ctx.strokeStyle=cols[v[3]]; ctx.fillStyle=T(cols[v[3]],.3); ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.arc(p[0],p[1],r,a1,a1+d,d<0); ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
-        return [a,b,cc]; }
-      if(over){ var g=drawT(T2,o2,T(P.red,.7),T(P.red,.07),2.2,false); /* rayons homothétie */ }
-      var d2=!over&&drawT(T2,o2,P.red,T(P.red,.08),2.8,false);
-      var d1=drawT(T1,ox,P.acc,T(P.acc,.14),2.8,false);
-      /* arcs d'angles colorés (triangle 1 et 2) */
-      function arcs(t,o,ang2){ var a=Tr(t.A,o),b=Tr(t.B,o),cc=Tr(t.C,o); [[a,b,cc,0],[b,cc,a,1],[cc,a,b,2]].forEach(function(v){ var p=v[0],q1=v[1],q2=v[2], a1=Math.atan2(q1[1]-p[1],q1[0]-p[0]), a2=Math.atan2(q2[1]-p[1],q2[0]-p[0]), d=a2-a1; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; var r=Math.min(24,sc*0.45)*(ang2&&v[3]===1&&D!==0?1.0:1);
-        ctx.fillStyle=T(cols[v[3]],ang2&&v[3]===1&&D!==0?.55:.35); ctx.strokeStyle=cols[v[3]]; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.arc(p[0],p[1],r,a1,a1+d,d<0); ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
-      arcs(T1,ox,false); arcs(T2,o2,true);
-      if(over){ [T2.B,T2.C].forEach(function(p,i){ var a=Tr([0,0],ox), b=Tr(p,o2); S.draw.line(c,a[0],a[1],b[0],b[1],T(P.grey,.6),1.2,[4,4]); }); }
-      /* sommets */
-      function names(t,o,pr,col){ var a=Tr(t.A,o),b=Tr(t.B,o),cc=Tr(t.C,o); [["A",a,-13,12],["B",b,12,12],["C",cc,0,-14]].forEach(function(q){ S.draw.dot(c,q[1][0],q[1][1],3.6,col); S.draw.text(c,q[0]+pr,q[1][0]+q[2],q[1][1]+q[3],{size:fs,color:col,math:true}); }); }
-      names(T1,ox,"",P.acc); names(T2,o2,"'",P.red);
-      /* longueurs des côtés (unités arbitraires : 1 u = 1 cm) */
-      function sideL(t,o,pr,col,off){ var a=Tr(t.A,o),b=Tr(t.B,o),cc=Tr(t.C,o);
-        [[b,cc,"a",t.a,1],[a,cc,"b",t.b,-1],[a,b,"c",t.c,0]].forEach(function(s){ var mx=(s[0][0]+s[1][0])/2,my=(s[0][1]+s[1][1])/2; var nx=s[0][1]-s[1][1], ny=s[1][0]-s[0][0], L=Math.hypot(nx,ny)||1; var sg=s[4]===1?1:s[4]===-1?-1:-1; var ox2=sg*nx/L*17, oy2=sg*ny/L*17; if(s[4]===0){ ox2=0; oy2=17; }
-          S.draw.label(c,s[2]+pr+" = "+S.fmt(s[3],1),mx+ox2,my+oy2,{color:col,size:fs-2.5}); }); }
-      if(!over){ sideL(T1,ox,"",P.acc); sideL(T2,o2,"'",P.red); }
-      geo.h={id:"k",x:Tr(T2.B,o2)[0],y:Tr(T2.B,o2)[1],r:28}; geo.ax=o2; geo.sc=sc; M3.handle(c,geo.h.x,geo.h.y,P.red,false,7);
-      ro.set(0,S.fmt(T2.c/T1.c,2)); ro.set(1,S.fmt(T2.a/T1.a,2)); ro.set(2,S.fmt(T2.b/T1.b,2));
-      var simil=D===0;
-      ro.set(3,simil?"A, B égaux : "+S.fmt(180-al.value-be.value,0)+"° pour C aussi":"β ≠ β' : "+be.value+"° et "+(be.value+D)+"°");
-      nt.set(simil?"Trois rapports égaux à k = "+S.fmt(K,1)+" : les triangles sont semblables.":"Les rapports ne sont plus égaux : les triangles ne sont plus semblables (il leur manque un angle égal).",simil?"ok":"warn");
-    });
+  id:"m3-c09-semblables", ch:"c09", tag:"Deux angles égaux", titre:"Triangles semblables : deux angles suffisent",
+  resume:"Deux triangles qui ont deux angles égaux ont la même forme : leurs côtés sont proportionnels.",
+  but:"Glisse le sommet C pour changer la forme, B′ pour changer la taille. Puis tire sur C′ pour changer un seul angle du grand triangle : les trois rapports ne sont plus égaux.",
+  aRetenir:"Si deux triangles ont deux angles égaux, le troisième l'est aussi (la somme vaut 180°) : ils sont semblables. Leurs côtés correspondants sont alors dans le même rapport k.",
+  piege:"Semblables ne veut pas dire égaux : même forme, pas forcément même taille. Les côtés correspondants sont ceux situés face aux angles égaux.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, v = {}, su = 0, lay = null, rl = false, wake = 3;
+    var al = k.slider("Angle α (en A)", 30, 80, 5, 55, "°", stop), be = k.slider("Angle β (en B)", 30, 80, 5, 65, "°", stop), kk = k.slider("Rapport k", 0.5, 2, 0.1, 1.5, "", stop), dl = k.slider("Changer l'angle en B′ de", -20, 20, 5, 0, "°", stop), ov = k.toggle("Poser le petit dans le coin A′", false, stop);
+    var demo = D.demo(k, function(){ al.set(55); be.set(65); kk.set(1.5); dl.set(0); ov.set(false); drive(0); }), ro = k.readouts(["Rapport c′ ÷ c", "Rapport a′ ÷ a", "Rapport b′ ÷ b", "Angles"]), nt = D.note(k);
+    function lire(){ v = {lu:1, A:+al.value, B:+be.value, K:+kk.value, d:+dl.value, a:1, b:1, g:1, r:1, l:1, cp:null}; wake = 2; }
+    function stop(){ demo.stop(); lire(); }
+    function e(t, a, b){ return D.ease(D.u(t, a, b)); }
+    /* démo : cp = copie du petit triangle [départ, coin d'arrivée, avance, agrandissement] ; a, b, g = angles lus ; l = longueurs lues ; r = rapport lu */
+    function drive(t){ v = {A:55, B:65, K:1.5, d:0, lu:1 - Math.max.apply(null, [[6.2, 7.5], [9.4, 10.7], [12.8, 15.5]].map(function(z){ return Math.min(D.u(t, z[0], z[0] + 0.15), 1 - D.u(t, z[1], z[1] + 0.2)); })), a:t >= 3 ? 1 : 0, b:t >= 7.5 ? 1 : 0, g:t >= 10.7 ? 1 : 0, l:D.u(t, 15.8, 16.4), r:t >= 15.8 ? 1 : 0, cp:null};
+      v.cp = t < 3.2 ? ["0", "A", e(t, 0.6, 2.8), 1] : t < 6.4 ? ["A", "A", 1, 1] : t < 9.6 ? ["A", "B", e(t, 6.3, 7.5), 1] : t < 12.8 ? ["B", "C", e(t, 9.5, 10.7), 1] : t < 20.2 ? ["C", "A", e(t, 12.8, 13.8), 1 + 0.5 * e(t, 13.9, 15.5)] : ["A", "A", 1, 1.5]; v.ca = Math.min(D.u(t, 0.2, 0.6), 1 - D.u(t, 24.3, 24.9)); }
+    var TI = [[0, "Même forme : combien d'angles égaux ?"],
+      [3, [["Premier angle : "], ["55° et 55°", "VE"]], "le coin A est le même"],
+      [6.2, [["Deuxième angle : "], ["65° et 65°", "VE"]], "le coin B est le même", 7.5],
+      [9.4, [["Le troisième suit : "], ["60°", "VE"]], ["180° − 55° − 65° = 60° : il n'a pas le choix", "180° − 55° − 65° = 60°"], 10.7],
+      [12.8, [["On agrandit "], ["le petit", "BL"]]],
+      [15.8, [["Il recouvre le grand : "], ["× 1,5", "RO"]], "les trois côtés sont multipliés par 1,5"],
+      [20.2, [["Deux angles égaux "], ["suffisent", "VE"]], ["même forme, côtés proportionnels : triangles semblables", "ces triangles sont semblables"]]];
+    /* triangle de base n, angles A et B en degrés : sommets (y vers le haut) et longueurs */
+    function tri(n, A, B){ var C = (180 - A - B) * RD, b = n * Math.sin(B * RD) / Math.sin(C), x = b * Math.cos(A * RD), y = b * Math.sin(A * RD); return {A:[0, 0], B:[n, 0], C:[x, y], a:Math.hypot(n - x, y), b:b, c:n, x0:Math.min(0, x), x1:Math.max(n, x), h:y}; }
+    /* mise en page : en diagonale ou côte à côte, la plus grande des deux échelles ; un triangle trop pointu est coupé en haut */
+    function place(W, t1, t2){ var T = 182, B = H - 74, h1 = Math.min(t1.h, 11), h2 = Math.min(t2.h, 11 * v.K), g = null, s;
+      function bord(t, s){ var u = t.h > 11 ? 0.35 : 0.5; return [Math.max(32 - t.x0 * s, 86 - t.C[0] * u * s), Math.max(t.x1 * s + 34, D.lerp(t.c, t.C[0], u) * s + 92)]; }
+      /* côte à côte seulement si la diagonale demanderait une échelle nettement plus petite */
+      function cote(q){ var a = bord(t1, q), b = bord(t2, q); return !((h1 + h2) * q + 74 <= B - T && a[0] + a[1] <= W && b[0] + b[1] <= W); }
+      for (s = 80; s > 3 && !g; s *= 0.97){ var a = bord(t1, s), b = bord(t2, s), m; if ((h1 + h2) * s + 74 <= B - T && a[0] + a[1] <= W && b[0] + b[1] <= W){ m = Math.min(W < 420 ? 0 : 16, (W - a[0] - a[1]) / 2, (W - b[0] - b[1]) / 2); g = [s, a[0] + m, T + 14 + h1 * s, W - m - b[1], B]; } else if (Math.max(h1, h2) * s + 20 <= B - T && cote(s * 0.85) && a[0] + a[1] + b[0] + b[1] <= W){ m = (W - a[0] - a[1] - b[0] - b[1]) / 3; g = [s, a[0] + m, B, W - m - b[1], B]; } } if (!g) g = [3, 60, B, W / 2 + 40, B];
+      if (!lay || demo.on || (!drag && !rl)) lay = g; else if (!drag){ rl = false; lay = lay.map(function(z, i){ var d = (g[i] - z) * 0.2; if (Math.abs(d) > 0.02){ wake = Math.max(wake, 0.3); rl = true; } return Math.abs(d) < 0.02 ? g[i] : z + d; }); } return lay; }
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; wake = 2; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
+      if (type === "drag" && drag){ var s = lay[0], r5 = function(z, a, b){ return D.clamp(Math.round(z / 5) * 5, a, b); }, x, y; if (drag === "C"){ x = (p.x - lay[1]) / s; y = Math.max(0.3, (lay[2] - p.y) / s); al.set(r5(Math.atan2(y, x) / RD, 30, 80)); be.set(r5(Math.atan2(y, 4 - x) / RD, 30, 80)); } if (drag === "B") kk.set(D.clamp(Math.round((p.x - lay[3]) / s / 0.4) / 10, 0.5, 2)); if (drag === "D"){ x = (p.x - lay[3]) / s; y = Math.max(0.3, (lay[4] - p.y) / s); dl.set(r5(Math.atan2(y, 4 * v.K - x) / RD - v.B, -20, 20)); } lire(); }
+      if (type === "up" && drag){ drag = null; rl = true; } });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), K = v.K, B2 = v.B + v.d, mort = v.A + B2 > 172, same = v.d === 0, t1 = tri(4, v.A, v.B), t2 = tri(4 * K, v.A, mort ? 172 - v.A : B2), g = place(W, t1, t2), s = g[0], fs = mob ? 17 : 19, C1 = 180 - v.A - v.B, C2 = 180 - v.A - B2, TT = 160, hc = on ? 17 : 22;
+      M.page(ctx, W, H); G.h = [];
+      if (on) M.head(ctx, W, h[3] && t < h[3] ? [h[1][0], ["?", "GR"]] : h[1], h[3] && t < h[3] ? null : h[2], D.u(t, h[0], h[0] + 0.3)); else if (mort) M.head(ctx, W, [[v.A + B2 >= 180 ? "Côtés parallèles : pas de triangle" : "Côtés presque parallèles", "RO"]], v.A + B2 >= 180 ? v.A + "° + " + B2 + "° = 180° : rien pour le troisième angle" : "ils se croisent bien trop loin : diminue un angle"); else if (!same) M.head(ctx, W, [["Un angle change : "], ["autre forme", "RO"]], ["les trois rapports ne sont plus égaux"]); else M.head(ctx, W, K === 1 ? [["Même forme, "], ["même taille", "RO"]] : [["Même forme, "], ["côtés × " + nz(K), "RO"]], K === 1 ? "*k* = 1 : les deux triangles sont égaux" : ["deux angles égaux suffisent : triangles semblables", "deux angles égaux suffisent"]);
+      /* les trois rapports */
+      var ra = [t2.a / t1.a, t2.b / t1.b, K], F = function(l){ return {f:[["*" + l + "*′", "OR"], ["*" + l + "*", "BL"]]}; }, es = mob ? 31 : 37;
+      if (same || mort) M.eq(ctx, [F("a"), " = ", F("b"), " = ", F("c"), " = ", mort || !v.r ? ["?", "GR"] : [nz(K), "RO"]], W / 2, 122, {s:es, mx:W - 40}); else ["a", "b", "c"].forEach(function(l, i){ M.eq(ctx, [F(l), D.sg(ra[i], 2), [nz(ra[i]), "RO"]], W * (0.19 + 0.31 * i), 122, {s:es * 0.82, mx:W * 0.29}); });
+      function pt(o, p, m){ return [o[0] + p[0] * s * (m || 1), o[1] - p[1] * s * (m || 1)]; }
+      /* un triangle : o = place de A ; ang = [A, B, C] visibles ; val = valeurs ; lg = étiquettes des côtés */
+      function des(T, o, m, col, w, q){ var a = pt(o, T.A, m), b = pt(o, T.B, m), cc = pt(o, T.C, m), P = [a, b, cc], tx = q.tx, ba = T.c * m * s, fv = ba < 108 ? 15 : fs - 1; if (!tx){ ctx.save(); ctx.beginPath(); ctx.rect(0, TT, W, H); ctx.clip();
+        M.zone(ctx, function(x){ x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(cc[0], cc[1]); x.closePath(); }, col, q.z == null ? 0.07 : q.z); M.line(ctx, [a, b, cc, a], col, w); ctx.restore(); }
+        P.forEach(function(p, i){ if (!q.ang || !q.ang[i]) return; var u = P[(i + 1) % 3], z = P[(i + 2) % 3], a1 = Math.atan2(u[1] - p[1], u[0] - p[0]), a2 = Math.atan2(z[1] - p[1], z[0] - p[0]), d = a2 - a1, r = Math.min(q.r || 30, ba * 0.22), j, cx = q.cx && q.cx[i] || "VE"; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (p[1] < TT) return;
+          if (!tx){ M.zone(ctx, function(x){ x.moveTo(p[0], p[1]); x.arc(p[0], p[1], r, a1, a1 + d, d < 0); x.closePath(); }, cx, 0.16); for (j = 0; j <= i; j++) M.angle(ctx, p[0], p[1], r - j * Math.min(4, r * 0.16), a1, a1 + d, cx); return; }
+          if (q.val && v.lu > 0.01 && (i === 2 || ba > 84)){ ctx.save(); if (q.fl) ctx.globalAlpha *= v.lu; var mi = a1 + d / 2, y = r + fv * 0.95, et = i === 2 && Math.abs(d) < 0.68; M.T(ctx, q.val[i], et ? p[0] + 34 : p[0] + Math.cos(mi) * y, et ? p[1] - hc : p[1] + Math.sin(mi) * (y - 2), {s:fv, c:cx, a:"center"}); ctx.restore(); } });
+        if (!tx) return P;
+        if (q.nom) [["A", a, -14, 10], ["B", b, 15, 10], ["C", cc, 0, -hc]].forEach(function(n){ if (n[1][1] > TT) M.T(ctx, "*" + n[0] + "*" + q.nom[0], n[1][0] + n[2], n[1][1] + n[3], {s:fs, c:col, a:"center"}); });
+        if (q.lg > 0){ ctx.save(); ctx.globalAlpha *= q.lg; var pr = q.nom[0], yv = function(p0, p1, u){ return [D.lerp(p0[0], p1[0], u), D.lerp(p0[1], p1[1], u)]; }, ua = cc[1] < TT ? 0.35 : 0.5, n1 = yv(a, cc, ua), n2 = yv(b, cc, ua); M.T(ctx, "*b*" + pr + " = " + nz(T.b * m, 1), n1[0] - 12, n1[1] - 4, {s:fs, c:col, a:"right"}); M.T(ctx, "*a*" + pr + " = " + nz(T.a * m, 1), n2[0] + 12, n2[1] - 4, {s:fs, c:col}); M.T(ctx, "*c*" + pr + " = " + nz(T.c * m, 1), (a[0] + b[0]) / 2, a[1] + 19, {s:fs, c:col, a:"center"}); ctx.restore(); }
+        return P; }
+      /* deux angles trop grands : la base et deux côtés qui ne se croisent pas sur la page */
+      function raies(o){ var b = [o[0] + 4 * K * s, o[1]], hy = Math.min(o[1] - TT - 50, 200), u = [o[0] + hy / Math.tan(v.A * RD), o[1] - hy], z = [b[0] - hy / Math.tan(B2 * RD), o[1] - hy]; M.line(ctx, [o, b], "OR", 2.8); M.fl(ctx, o[0], o[1], u[0], u[1], "OR", 2.4, 11); M.fl(ctx, b[0], b[1], z[0], z[1], "OR", 2.4, 11); M.T(ctx, v.A + "°", o[0] - 10, o[1] - 16, {s:fs - 1, c:"VE", a:"right"}); M.T(ctx, B2 + "°", b[0] + 10, b[1] - 16, {s:fs - 1, c:"RO"}); M.T(ctx, "*A*′", o[0] - 14, o[1] + 10, {s:fs, c:"OR", a:"center"}); M.T(ctx, "*B*′", b[0] + 15, b[1] + 10, {s:fs, c:"OR", a:"center"}); return [o, b, [0, 0]]; }
+      var o1 = [g[1], g[2]], o2 = [g[3], g[4]], A3 = [v.a, v.b, v.g], q2 = {ang:A3, val:[v.A + "°", B2 + "°", mort ? "" : C2 + "°"], nom:"′", lg:v.l, fl:1, r:34, cx:same ? null : [null, "RO", "RO"]}, q1 = {ang:A3, val:[v.A + "°", v.B + "°", C1 + "°"], nom:[""], lg:v.l, r:30}, P2 = mort ? raies(o2) : des(t2, o2, 1, "OR", 2.8, q2), P1 = des(t1, o1, 1, "BL", 2.8, q1);
+      /* la copie du petit triangle : elle glisse d'un coin à l'autre, puis grandit */
+      if (!on){ var but = ov.value && !mort ? 1 : 0; su += (but - su) * 0.14; if (Math.abs(but - su) > 0.004) wake = Math.max(wake, 0.3); else su = but; if (su > 0) v.cp = ["0", "A", su, 1]; else v.cp = null; v.ca = Math.min(1, su * 3); }
+      if (v.cp){ var coin = {"0":o1, A:o2, B:[P2[1][0] - t1.c * s, P2[1][1]], C:[P2[2][0] - t1.C[0] * s, P2[2][1] + t1.C[1] * s]}, p = coin[v.cp[0]], q = coin[v.cp[1]]; ctx.save(); ctx.globalAlpha *= v.ca; des(t1, [D.lerp(p[0], q[0], v.cp[2]), D.lerp(p[1], q[1], v.cp[2])], v.cp[3], "BL", 3.4, {z:0.2}); ctx.restore(); }
+      q1.tx = q2.tx = 1; if (!mort) des(t2, o2, 1, "OR", 2.8, q2); des(t1, o1, 1, "BL", 2.8, q1);
+      /* poignées : C la forme, B′ la taille, C′ un seul angle */
+      if (!on){ [["C", P1[2], "BL"], ["B", P2[1], "OR"], ["D", P2[2], "RO"]].forEach(function(z){ if (z[1][1] < TT || (mort && z[0] === "D")) return; M.poi(ctx, z[1][0], z[1][1], z[2], 7.5, drag ? null : T0); G.h.push([z[0], z[1][0], z[1][1]]); }); }
+      M.leg(ctx, W, H - 24, [["petit triangle", "BL"], ["grand triangle", "OR"], ["angles", "VE"]].map(function(z){ return !on && z[1] === "OR" && K <= 1 ? [K < 1 ? "image réduite" : "image", "OR"] : z; }), mob ? 15 : 16.5); V.end();
+      ro.set(0, mort || !v.r ? "?" : nz(K)); ro.set(1, mort || !v.r ? "?" : nz(ra[0])); ro.set(2, mort || !v.r ? "?" : nz(ra[1]));
+      ro.set(3, mort ? v.A + "° + " + B2 + "° = " + (v.A + B2) + "°" : !same ? v.B + "° en B, " + B2 + "° en B′" : on && !v.g ? (v.a ? v.A + "°" : "?") + ", " + (v.b ? v.B + "°" : "?") + ", ?" : v.A + "°, " + v.B + "° et " + C1 + "°");
+      nt(mort ? "La somme des trois angles vaut 180° : avec " + v.A + "° et " + B2 + "°, il ne reste " + (v.A + B2 >= 180 ? "rien" : "que " + (180 - v.A - B2) + "°") + " pour le troisième. Diminue un angle." : !same ? "Il manque un deuxième angle égal : les rapports ne sont plus égaux, les triangles ne sont pas semblables." : on && t < 10.7 ? "On pose le petit triangle dans les coins du grand pour comparer leurs angles." : on && t < 15.8 ? "Les trois angles sont égaux deux à deux : la somme des angles vaut 180° dans chaque triangle." : "Trois rapports égaux à k = " + nz(K, 1) + " : les triangles sont semblables.", mort || !same ? "warn" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play();
   }
 });
+})();
+/* </v8 m3-c09-semblables> */

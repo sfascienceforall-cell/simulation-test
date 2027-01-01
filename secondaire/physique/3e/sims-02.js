@@ -377,14 +377,15 @@ SFA.sim({
   piege:"Deux piles montées en opposition s'annulent. Et une pile reliée à une lampe par un seul fil ne suffit pas : il faut une boucle complète. (Modèle simplifié : lampe de 10 Ω prévue pour 3 V, électrons dessinés bien plus rapides qu'en vrai.)",
   build:function(k, S){
     var OPT = [["fil", "Fil"], ["p1", "Pile 1,5 V (sens ↻)"], ["p2", "Pile 1,5 V (sens ↺)"], ["l", "Lampe 3 V – 0,3 A"], ["so", "Interrupteur ouvert"], ["sf", "Interrupteur fermé"], ["is", "Morceau de plastique"]], IDS = OPT.map(function(o){ return o[0]; });
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {m:[], s:[]}, mem = {}, orb = Q.orbite(c), ph = 0, el = ["p1", "l", "so", "fil"], pop = [0, 0, 0, 0], lev = [0, 0, 1, 0], lum = 0, chaud = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, G = {m:[], s:[]}, mem = {}, orb = Q.orbite(c), ph = 0, el = ["p1", "l", "so", "fil"], pop = [0, 0, 0, 0], lev = [0, 0, 1, 0], lum = 0, chaud = 0;
     var sel = ["Côté 1 (en haut du schéma)", "Côté 2 (à droite)", "Côté 3 (en bas)", "Côté 4 (à gauche)"].map(function(n, i){ return k.select(n, OPT, ["p1", "l", "sf", "fil"][i], function(){ stop(); }); });
     var demo = D.demo(k, function(){ orb.remet(); drive(0); }), ro = k.readouts(["Tension du générateur", "Intensité", "Éclat de la lampe"]), nt = D.note(k);
     function stop(){ demo.stop(); }
     function met(i, e){ if (el[i] === e) return; if (!(el[i][0] === "s" && e[0] === "s")) pop[i] = 1; el[i] = e; if (sel[i].value !== e) sel[i].set(e); }
-    function drive(t){ var L = ["p1", "l", t < 1.5 || t > 27.6 ? "so" : t > 7.3 && t < 11.2 ? "so" : "sf", t < 11.2 ? "fil" : t < 15 ? "is" : t < 19.4 ? "p1" : t < 23.4 ? "p2" : "fil"]; L.forEach(function(e, i){ met(i, e); }); }
+    function drive(t){ var L = ["p1", "l", t < 2.75 ? "so" : t > 7.3 && t < 11.2 ? "so" : "sf", t < 11.2 ? "fil" : t < 15 ? "is" : t < 19.4 ? "p1" : t < 23.4 ? "p2" : "fil"]; L.forEach(function(e, i){ met(i, e); }); }
+    /* la boucle finit sur la réponse ; l'interrupteur se rouvre sous la question, au début de la suivante */
     var TI = [[0, "Que faut-il pour allumer la lampe ?"],
-      [3.2, [["Circuit fermé : "], ["elle brille", "#0f7a5c"]], ["pile, lampe et fils forment une boucle"]],
+      [3, [["Circuit fermé : "], ["elle brille", "#0f7a5c"]], ["pile, lampe et fils forment une boucle"]],
       [7.3, [["Une coupure : "], ["plus rien", "#c8372d"]], ["les électrons s'arrêtent partout à la fois", "les électrons s'arrêtent partout"]],
       [11.2, [["Du plastique : "], ["plus rien", "#c8372d"]], ["un isolant coupe le circuit, lui aussi", "un isolant coupe aussi le circuit"]],
       [15, [["Deux piles : "], ["3 V, plein éclat", "#0f7a5c"]], ["dans le même sens, leurs tensions s'ajoutent", "même sens : les tensions s'ajoutent"]],
@@ -427,12 +428,15 @@ SFA.sim({
       else if (e === "l"){ D.raw(ctx, function(){ if (L > 0.01) D.disc(ctx, 0, 0, 30, D.rad(ctx, 0, 0, 10, 30, [[0, "rgba(255,200,50," + (0.25 + 0.5 * L) + ")"], [1, "rgba(255,200,50,0)"]])); D.disc(ctx, 0, 0, 14, L > 0.01 ? D.mix(fd, "#ffd75e", 0.35 + 0.65 * Math.min(1, L)) : fd); }); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.stroke(); D.line(ctx, [[-9.9, -9.9], [9.9, 9.9]], col, 2); D.line(ctx, [[9.9, -9.9], [-9.9, 9.9]], col, 2); }
       else if (e[0] === "s"){ gomme(16); D.line(ctx, e === "sf" ? [[-16, 0], [16, 0]] : [[-16, 0], [13, -15]], col, 2.4); D.raw(ctx, function(){ D.disc(ctx, -16, 0, 4, fd); D.disc(ctx, 16, 0, 4, fd); }); [-16, 16].forEach(function(z){ ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z, 0, 3.4, 0, TAU); ctx.stroke(); }); }
       else if (e === "is"){ D.raw(ctx, function(){ ctx.fillStyle = D.dk(ctx) ? "#b06a8a" : "#f3c3d6"; ctx.fillRect(-15, -8, 30, 16); }); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(-15, -8, 30, 16); } ctx.restore(); }
+    /* question en grand : deux lignes de longueurs voisines si une seule ne tient pas à sa taille normale */
+    function question(ctx, W, q){ var dk = D.dk(ctx), s = W < 420 ? 25 : 29, m = W - 32, L = [q], i, a, b, best = 1e9, M = q.replace(" ?", "\u00a0?").split(" "); if (D.tw(ctx, q, s, 900) > m) for (i = 1; i < M.length; i++){ a = M.slice(0, i).join(" "); b = M.slice(i).join(" "); var w = Math.max(D.tw(ctx, a, s, 900), D.tw(ctx, b, s, 900)); if (w < best){ best = w; L = [a, b]; } } while (s > 15 && L.some(function(z){ return D.tw(ctx, z, s, 900) > m; })) s -= 0.5;
+      D.raw(ctx, function(){ L.forEach(function(z, j){ D.T(ctx, z, W / 2, L.length > 1 ? 29 + j * 31 : 42, {s:s, w:900, c:dk ? "#ffffff" : "#10305c"}); }); }); }
     /* ---- image ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), o = ana(), pret = pop.every(function(p){ return p < 0.05; }) && !el.some(function(e, i){ return e === "sf" && lev[i] > 0.05; }), sg = o.E > 0 ? 1 : -1, co1 = o.I > 0, i;
       /* tant qu'un objet tombe ou que l'interrupteur bouge, rien ne circule et le titre attend */
       if (pret) G.h = [o.h, o.p]; else { o.I = 0; o.b = 0; o.sc = o.grille = false; co1 = false; if (!G.h) G.h = [o.h, o.p]; }
       ctx.save(); ctx.translate(-V.ox, 0); Q.fond(ctx, c.W / V.sc, c.H / V.sc); ctx.restore();
-      if (on) Q.head(ctx, W, h[1], h[2], t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, G.h[0], G.h[1]);
+      if (on && !h[2]) question(ctx, W, h[1]); else if (on) Q.head(ctx, W, h[1], h[2], 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, G.h[0], G.h[1]);
       var SS = Math.min(W / 3.76, 142), a1 = 1.10, b1 = 0.92, Y = Q.cadre(SS, W * 0.5, mob ? 262 : 256, dk, orb, [[-a1, -b1, 0], [a1, -b1, 0], [a1, b1, -0.16], [-a1, b1, -0.16], [-A, -B, 0.5], [A, -B, 0.5]], W, 84, 408);
       Q.scene(ctx, function(){
         Q.calque(mem, ctx, W, H, "d" + Y.S.toFixed(1), function(x){ Y.socle(x, -a1, a1, -b1, b1, {sol:"parquet", ep:0.14}); });
@@ -441,7 +445,7 @@ SFA.sim({
         var fc = D.mix(dk ? "#56698a" : "#cfd8e3", "#ff6a3a", chaud * 0.9), fb = D.mix(dk ? "#a9c1e2" : "#7d8da3", "#c2301a", chaud), LL = []; for (i = 0; i < 4; i++){ var z = ZF; if (el[i] === "fil") LL.push([pr(i, -LG[i] / 2, z), pr(i, LG[i] / 2, z)]); else { var hh = el[i] === "l" ? 0.13 : hl; LL.push([pr(i, -LG[i] / 2, z), pr(i, -hh, z)], [pr(i, hh, z), pr(i, LG[i] / 2, z)]); } }
         LL.forEach(function(l){ var p = Y.I(l[0][0], l[0][1], 0.004), q = Y.I(l[1][0], l[1][1], 0.004); D.line(ctx, [p, q], "rgba(50,35,15,.22)", Y.S * 0.075); }); LL.forEach(function(l){ D.line(ctx, l.map(function(p){ return Y.I(p[0], p[1], p[2]); }), fb, Y.S * 0.098); }); LL.forEach(function(l){ D.line(ctx, l.map(function(p){ return Y.I(p[0], p[1], p[2]); }), fc, Y.S * 0.074); });
         var N = 30, er = Math.max(2.6, Y.S * 0.034), E1 = []; function elec(p){ D.disc(ctx, p[0], p[1], er + 1, "#ffffff"); D.disc(ctx, p[0], p[1], er, CE); }
-        for (i = 0; i < N; i++){ var s = (((i / N + ph) % 1) + 1) % 1 * PE, j = 0; while (s > LG[j]){ s -= LG[j]; j++; } var u = s - LG[j] / 2, e = el[j], g = e === "is" ? 0.34 : e === "so" ? 0.29 : 0; if (Math.abs(u) < g) continue; var a = co(j, s), w = Math.sin(T0 * 7 + i * 2) * (co1 ? 0 : 0.8); if (e === "sf" && Math.abs(u) < 0.42) E1.push([j, a, w]); else if (e === "fil" || Math.abs(u) > (e === "l" ? 0.15 : 0.40)){ var p = Y.I(a[0], a[1], ZF + 0.01); elec([p[0] + w, p[1]]); } }
+        for (i = 0; i < N; i++){ var s = (((i / N + ph) % 1) + 1) % 1 * PE, j = 0; while (s > LG[j]){ s -= LG[j]; j++; } var u = s - LG[j] / 2, e = el[j], g = e === "is" ? 0.34 : e === "so" ? 0.29 : 0; if (Math.abs(u) < g) continue; var a = co(j, s), w = Math.sin(T0 * 7 + i * 2) * (co1 ? 0 : 1.7); if (e === "sf" && Math.abs(u) < 0.42) E1.push([j, a, w]); else if (e === "fil" || Math.abs(u) > (e === "l" ? 0.15 : 0.40)){ var p = Y.I(a[0], a[1], ZF + 0.01); elec([p[0] + w, p[1]]); } }
         /* sens du courant : flèches orange posées sur la platine, devant les fils */
         if (co1) [0, 2].forEach(function(i){ var z0 = i ? 0.34 : -0.84, z1 = i ? 0.86 : -0.26, p0 = pr(i, sg > 0 ? z0 : z1, 0.01), p1 = pr(i, sg > 0 ? z1 : z0, 0.01); p0[1] += i ? 0.11 : 0.25; p1[1] += i ? 0.11 : 0.25; Y.fleche(ctx, p0, p1, mob ? 3.6 : 4.8, dk ? "#ffa25c" : CI); });
         /* numéros des côtés, peints sur la platine */

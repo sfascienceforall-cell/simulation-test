@@ -478,42 +478,91 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c01-carre> */
+/* <v8 m3-c01-tuiles> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : douze pièces sur un plateau (un grand carré x², des barres x, des petits carrés 1) ; on essaie 1 et 6, puis 2 et 3, pour former un rectangle plein */
+var Q = D.Q, H = 620, BX = "#2f6fbe", BO = "#e58a24", BV = "#2f9d6e", TB = "#1a5fa8", TO = "#b35c00", TV = "#0f7a5c", RG = "#c8372d", AM = 1.45, BM = 1.24, EP = 0.30, DA = -0.10, DB = -0.14;
+var DF = [0, 5, 7, 6, 8], PF = [0, 6, 12, 8, 15];
+function sg(n, un, pl){ return n + " " + (n > 1 ? pl : un); }
 SFA.sim({
   id:"m3-c01-tuiles", ch:"c01", tag:"Factorisation", titre:"Tuiles algébriques : un trinôme devient un rectangle",
-  resume:"Construis le rectangle (x + m)(x + n) et lis le trinôme développé.",
-  but:"Choisis m et n (curseurs ou poignées), puis relève le défi : trouve les deux nombres pour fabriquer le trinôme demandé.",
-  aRetenir:"x² + (m + n)x + mn = (x + m)(x + n). Pour factoriser, cherche deux nombres de somme (m + n) et de produit mn.",
-  piege:"Chercher deux nombres de bon produit mais de mauvaise somme : x² + 5x + 6 = (x + 2)(x + 3), pas (x + 1)(x + 6).",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.95}), P=S.draw.palette;
-    var m=k.slider("m",1,6,1,2,""), n=k.slider("n",1,6,1,3,""), x=k.slider("x (longueur de la tuile)",2,6,0.5,4,"");
-    var tg=k.seg("Défi",[[0,"Libre"],[1,"x²+5x+6"],[2,"x²+7x+12"],[3,"x²+6x+8"],[4,"x²+8x+15"]],0);
-    var nt=k.note("Mode libre : change m, n et x.");
-    var ro=k.readouts(["Forme développée","Forme factorisée","Aire pour ce x"]);
-    var T={1:[5,6],2:[7,12],3:[6,8],4:[8,15]}, geo={h:[],x0:0,y0:0,u:1};
-    M3.drag(c,function(){return geo.h;},function(id,p){
-      if(id==="n") n.set(M3.snap((p.x-geo.x0)/geo.u-x.value,1,1,6)); else m.set(M3.snap((p.y-geo.y0)/geo.u-x.value,1,1,6)); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, M=m.value, N=n.value, X=x.value, W=X+N, H=X+M, fs=M3.sz(c,14);
-      var u=Math.min((c.W-90)/(X+6),(c.H-110)/(X+6)), x0=(c.W-W*u)/2+14, y0=46; geo.x0=x0; geo.y0=y0; geo.u=u;
-      function tile(xx,yy,w,h,col,t,labelSize){ ctx.fillStyle=col; ctx.fillRect(x0+xx*u,y0+yy*u,w*u,h*u); ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.strokeRect(x0+xx*u,y0+yy*u,w*u,h*u);
-        if(t) S.draw.text(c,t,x0+(xx+w/2)*u,y0+(yy+h/2)*u,{size:labelSize||fs,color:"#fff",math:true,italic:true}); }
-      tile(0,0,X,X,P.acc,"x²",fs+4);
-      for(var i=0;i<N;i++) tile(X+i,0,1,X,P.amber,"x",Math.max(12,Math.min(fs,u*0.7)));   /* N tuiles « x » debout */
-      for(var j=0;j<M;j++) tile(0,X+j,X,1,P.amber,"x",Math.max(12,Math.min(fs,u*0.7)));   /* M tuiles « x » couchées */
-      for(i=0;i<N;i++) for(j=0;j<M;j++) tile(X+i,X+j,1,1,P.green,"1",Math.max(11,Math.min(fs,u*0.6)));
-      M3.dim(c,x0,y0-16,x0+X*u,y0-16,"x",P.acc); M3.dim(c,x0+X*u,y0-16,x0+W*u,y0-16,"n = "+N,P.amber);
-      M3.dim(c,x0-18,y0,x0-18,y0+X*u,"x",P.acc); M3.dim(c,x0-18,y0+X*u,x0-18,y0+H*u,"m = "+M,P.amber);
-      geo.h=[{id:"n",x:x0+W*u,y:y0+X*u/2,r:28},{id:"m",x:x0+X*u/2,y:y0+H*u,r:28}];
-      M3.handle(c,geo.h[0].x,geo.h[0].y,P.amber,false,8); M3.handle(c,geo.h[1].x,geo.h[1].y,P.amber,false,8);
-      S.draw.text(c,"(x + "+M+")(x + "+N+") = x² + "+(M+N)+"x + "+(M*N),c.W/2,Math.min(c.H-18,y0+H*u+34),{size:fs,color:P.ink,math:true});
-      ro.set(0,"x² + "+(M+N)+"x + "+(M*N)); ro.set(1,"(x + "+M+")(x + "+N+")"); ro.set(2,S.fmt(W*H,2));
-      var d=+tg.value; if(!d){nt.set("Mode libre : change m, n et x. Compte les tuiles : 1 carré x², "+(M+N)+" tuiles x, "+(M*N)+" petits carrés.","");}
-      else{ var t=T[d]; if(M+N===t[0]&&M*N===t[1]) nt.set("Bravo : "+M+" + "+N+" = "+t[0]+" et "+M+" × "+N+" = "+t[1]+".","ok");
-        else nt.set("Il faut m + n = "+t[0]+" et m × n = "+t[1]+". Pour l'instant : "+(M+N)+" et "+(M*N)+".","warn"); }
-    });
+  resume:"Un grand carré x², 5 barres x et 6 petits carrés : avec 2 et 3, ils forment un rectangle plein de côtés x + 2 et x + 3.",
+  but:"Choisis un trinôme à factoriser, puis tire les deux poignées (ou règle m et n) jusqu'à ce que toutes les pièces forment un rectangle, sans trou ni pièce en trop. Glisse dans le vide pour tourner le plateau.",
+  aRetenir:"x² + (m + n)x + mn = (x + m)(x + n). Pour factoriser, cherche deux nombres dont la somme est m + n et le produit mn.",
+  piege:"Un bon produit ne suffit pas : 1 × 6 = 6, mais 1 + 6 = 7 et il faudrait 7 barres au lieu de 5. Donc x² + 5x + 6 = (x + 2)(x + 3), pas (x + 1)(x + 6).",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, G = {age:{}}, drag = null, vu = false, orb = Q.orbite(c);
+    var m = k.slider("m", 1, 6, 1, 2, "", stop), n = k.slider("n", 1, 6, 1, 3, "", stop), x = k.slider("x (longueur d'une barre)", 2, 6, 0.5, 4, "", stop);
+    var tg = k.seg("Trinôme à factoriser", [[0, "Libre"], [1, "x²+5x+6"], [2, "x²+7x+12"], [3, "x²+6x+8"], [4, "x²+8x+15"]], 0, stop);
+    var demo = D.demo(k, function(){ tg.set(0); orb.remet(); drive(0); }), ro = k.readouts(["Forme développée", "Forme factorisée", "Aire pour ce x"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    /* ---- position des pièces (en unités du dessin, centrées) : rectangle m × n avec s barres et p petits carrés disponibles ---- */
+    function pose(M, N, X, s, p){ var L = [], T = [], i, j, r = 0, lb = Math.max(0, s - M - N), lu = Math.max(0, p - M * N), A = Math.max(X + N, lu ? X + 0.6 + 1.25 * Math.ceil(lu / 4) : 0), oy = lb || lu ? 1.55 : 0, B = X + M + oy;
+      function put(t, i, cx, cy, g, h){ L.push({k:t + i, t:t, x:cx - A / 2, y:cy - B / 2, g:g || 0, h:h || 0}); } put("c", 0, X / 2, oy + X / 2);
+      for (j = 0; j < M + N; j++){ var bas = j < M, cx = bas ? X / 2 : X + j - M + 0.5, cy = oy + (bas ? X + j + 0.5 : X / 2); if (j < s) put("b", j, cx, cy, bas ? 1 : 0); else T.push({x:cx - A / 2, y:cy - B / 2, w:bas ? X : 1, h:bas ? 1 : X}); } for (; j < s; j++) put("b", j, X / 2, 0.5, 1, j - M - N);
+      for (j = 0; j < M; j++) for (i = 0; i < N; i++, r++) if (r < p) put("u", r, X + i + 0.5, oy + X + j + 0.5); else T.push({x:X + i + 0.5 - A / 2, y:oy + X + j + 0.5 - B / 2, w:1, h:1}); for (i = 0; r < p; r++, i++) put("u", r, X + 1.1 + 1.25 * Math.floor(i / 4), 0.5, 0, i % 4);
+      return {L:L, T:T, A:A, B:B, oy:oy, lb:lb, lu:lu, hb:Math.max(0, M + N - s), hu:Math.max(0, M * N - p)}; }
+    function range(){ var L = [{k:"c0", t:"c", x:-2.9, y:-0.85, g:0, h:0}], i; for (i = 0; i < 5; i++) L.push({k:"b" + i, t:"b", x:0.02 + i * 1.14, y:-0.85, g:0, h:0}); for (i = 0; i < 6; i++) L.push({k:"u" + i, t:"u", x:-4.4 + i * 1.5, y:2.35, g:0, h:0}); return {L:L, T:[]}; }
+    var R0 = range();
+    function drive(t){ if (t < 3.3 || t >= 9.3){ m.set(2); n.set(3); } else { m.set(1); n.set(6); } x.set(t < 21.1 ? 4 : t < 23.5 ? 2 : 4.5); }
+    var TI = [[0, "12 pièces : un rectangle plein ?"],
+      [3.3, "On essaie avec 1 et 6"],
+      [6, [["Il manque "], ["2 barres", RG]], ["1 + 6 = 7 barres, mais on n'en a que 5"]],
+      [9.3, "On essaie avec 2 et 3"],
+      [12, [["2 et 3 : "], ["rectangle plein", TV]], ["2 + 3 = 5 barres et 2 × 3 = 6 petits carrés"]],
+      [16, [["Ses côtés : "], ["x + 2", TO], [" et "], ["x + 3", TO]]],
+      [20, [["Oui : x² + 5x + 6 = (x + 2)(x + 3)"]], ["somme 5, produit 6, quelle que soit la longueur x"]]];
+    /* ---- gestes : les deux poignées du rectangle, sinon on tourne le plateau ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
+      if (orb.geste(type, p, !!best || p.y > 424)) return; if (type === "move"){ c.cv.style.cursor = best || p.y < 424 ? "grab" : "default"; return; }
+      if (type === "down" && best){ var z = G.Y.inv(p.x, p.y, 0); stop(); vu = true; drag = {id:best, z:z, v0:best === "n" ? +n.value : +m.value, e:G.e, Y:G.Y}; }
+      if (type === "drag" && drag){ var w = drag.Y.inv(p.x, p.y, 0); if (drag.id === "n") n.set(D.clamp(Math.round(drag.v0 + (w[0] - drag.z[0]) / drag.e), 1, 6)); else m.set(D.clamp(Math.round(drag.v0 + (w[1] - drag.z[1]) / drag.e), 1, 6)); }
+      if (type === "up") drag = null; });
+    /* ---- une pièce : prisme posé, tourné de g quarts de tour ; lettre écrite à plat sur le dessus ---- */
+    function piece(ctx, Y, o, X, e, al){ var w = (o.t === "c" ? X : 1) - 0.07, h = (o.t === "u" ? 1 : X) - 0.07, th = EP * e, z0 = (o.h || 0) * EP * 1.05 * e + (o.z || 0), g = o.g * Math.PI / 2, cg = Math.cos(g), sn = Math.sin(g), col = o.t === "c" ? BX : o.t === "b" ? BO : BV, i, P; if (Y.n) col = D.shade(col, -0.18);
+      P = [[-w, -h], [w, -h], [w, h], [-w, h]].map(function(q){ return [(o.x + (q[0] * cg - q[1] * sn) / 2) * e + DA, (o.y + (q[0] * sn + q[1] * cg) / 2) * e + DB]; }); ctx.save(); if (al != null) ctx.globalAlpha *= al;
+      if (z0 > 0.01 && !o.h) Y.poly(ctx, P.map(function(q){ return [q[0] + z0 * 0.25, q[1] + z0 * 0.25, 0.004]; }), Y.n ? "#000814" : "#1c2f4a", 0.16);
+      for (i = 0; i < 4; i++){ var a = P[i], b = P[(i + 1) % 4], nx = b[1] - a[1], ny = -(b[0] - a[0]), L = Math.hypot(nx, ny); if (Y.prof(nx, ny) <= 1e-6) continue; Y.poly(ctx, [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z0 + th], [a[0], a[1], z0 + th]], D.shade(col, -0.14 - 0.17 * Math.max(0, nx / L))); }
+      Y.poly(ctx, P.map(function(q){ return [q[0], q[1], z0 + th]; }), D.shade(col, 0.13)); ctx.strokeStyle = D.shade(col, 0.42); ctx.lineWidth = 1; ctx.beginPath(); P.forEach(function(q, j){ var r = Y.I(q[0], q[1], z0 + th); ctx[j ? "lineTo" : "moveTo"](r[0], r[1]); }); ctx.closePath(); ctx.stroke();
+      var s = (o.t === "c" ? Math.min(1.7, X * 0.42) : o.t === "b" ? 0.86 : 0.7) * e * 100; if (s * 0.0088 * Y.S > 9) Y.plan(ctx, [o.x * e + DA, o.y * e + DB, z0 + th], [0.01, 0, 0], [0, 0.01, 0], function(q){ q.font = (o.t === "u" ? "800 " : "italic 800 ") + s + "px Mulish, system-ui, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#ffffff"; q.fillText(o.t === "c" ? "x²" : o.t === "b" ? "x" : "1", 0, s * 0.04); }); ctx.restore(); }
+    /* ---- image complète ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), d = +tg.value, e0 = function(p, q){ return D.ease(D.u(t, p, q)); };
+      var M = +m.value, N = +n.value, X = +x.value, s, p, P, e, qq = false, mv = false, i;
+      if (on){ s = 5; p = 6; X = 4 - 2 * e0(21.1, 21.9) + 2.5 * e0(23.5, 24.5); mv = t > 21.1 && t < 21.95 || t > 23.5 && t < 24.55; e = 0.222 + 0.06 * e0(9.5, 11.5); var A1 = pose(1, 6, 4, 5, 6), A2 = pose(2, 3, X, 5, 6), deA = t < 9.3 ? R0 : A1, aB = t < 9.3 ? A1 : A2, t0 = t < 9.3 ? 3.3 : 9.3; P = {T:t >= 5.9 && t < 9.3 ? A1.T : [], A:aB.A, B:aB.B, oy:0, lb:0, lu:0, hb:t < 9.3 ? 2 : 0, hu:0};
+        P.L = deA.L.map(function(o, j){ var f = aB.L[j], u = D.u(t, t0 + 0.05 + j * 0.13, t0 + 0.75 + j * 0.13), w = D.ease(u), sa = t < 3.3 ? Math.sin(Math.PI * D.u(t, 0.25 + j * 0.2, 0.65 + j * 0.2)) * 0.13 : 0; return {k:o.k, t:o.t, x:D.lerp(o.x, f.x, w), y:D.lerp(o.y, f.y, w), g:D.lerp(o.g, f.g, w), h:0, z:Math.sin(Math.PI * u) * 0.34 + sa}; }); qq = t < 3.3; }
+      else { s = d ? DF[d] : M + N; p = d ? PF[d] : M * N; P = pose(M, N, X, s, p); var eT = Math.min(2.2 / Math.max(7.8, P.A), 1.86 / Math.max(6.5, P.B)); e = G.e = drag || !G.e ? G.e || eT : G.e + (eT - G.e) * Math.min(1, G.dt * 7); }
+      G.e = e; var ok = !P.hb && !P.hu && !P.lb && !P.lu, fac = "(x + " + M + ")(x + " + N + ")", dev = "x² + " + s + "x + " + p, pb = [];
+      if (P.hb) pb.push("il manque " + sg(P.hb, "barre", "barres")); if (P.lb) pb.push(sg(P.lb, "barre", "barres") + " en trop"); if (P.hu) pb.push("il manque " + sg(P.hu, "petit carré", "petits carrés")); if (P.lu) pb.push(sg(P.lu, "petit carré", "petits carrés") + " en trop");
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.25)); else if (ok) Q.head(ctx, W, [[dev + " = ", 0], [fac, TV]], [d ? "rectangle plein, sans trou ni pièce en trop" : "1 grand carré, " + sg(s, "barre", "barres") + ", " + sg(p, "petit carré", "petits carrés"), "rectangle plein"]); else Q.head(ctx, W, [[pb[0].charAt(0).toUpperCase() + pb[0].slice(1), RG]], pb.length > 1 ? "et " + pb[1] : "avec " + M + " et " + N + ", le rectangle n'est pas plein");
+      /* ---- le plateau ---- */
+      var SS = Math.min((W - 22) / 4.66, 112), Y = G.Y = Q.cadre(SS, W * 0.5, mob ? 240 : 242, dk, orb, [[-AM, -BM, 0.2], [AM, -BM, 0.2], [AM, BM, 0.1], [-AM, BM, 0.1], [AM, BM, -0.3]], W, 84, 412), bois = dk ? ["#7d6547", "#574430", "#483725"] : ["#dcb888", "#b98d58", "#a37844"], r = 0.07, hr = 0.10;
+      Q.scene(ctx, function(){ Y.socle(ctx, -AM, AM, -BM, BM, {sol:dk ? "#8797ad" : "#f1f5f9", ep:0.12, tranche:bois}); Y.boite(ctx, -AM, -BM, 0, 2 * AM, r, hr, bois); Y.boite(ctx, -AM, -BM, 0, r, 2 * BM, hr, bois);
+        P.T.forEach(function(o){ var a = o.x - o.w / 2, b = o.y - o.h / 2, q = [[a + 0.06, b + 0.06], [a + o.w - 0.06, b + 0.06], [a + o.w - 0.06, b + o.h - 0.06], [a + 0.06, b + o.h - 0.06]].map(function(z){ return [z[0] * e + DA, z[1] * e + DB, 0.003]; }); Y.poly(ctx, q, "#e0452f", 0.20); q.push(q[0]); D.line(ctx, q.map(function(z){ return Y.I(z[0], z[1], z[2]); }), RG, 2, [5, 4]); });
+        var vus = {}; var Z = P.L.map(function(o){ if (!on){ if (G.age[o.k + d] == null) G.age[o.k + d] = T0; var u = D.u(T0 - G.age[o.k + d], 0, 0.3); o.z = (1 - D.ease(u)) * 0.35; vus[o.k + d] = 1; } return o; }); if (!on) for (i in G.age) if (!vus[i]) delete G.age[i];
+        Z.sort(function(a, b){ return ((a.z > 0.02 ? 50 : 0) + a.h * 0.6 + Y.prof(a.x, a.y)) - ((b.z > 0.02 ? 50 : 0) + b.h * 0.6 + Y.prof(b.x, b.y)); }); Z.forEach(function(o){ piece(ctx, Y, o, X, e); });
+        /* côtés du rectangle, tracés sur le plateau */
+        var cote = on ? t < 9.3 ? D.u(t, 5.7, 6.1) : D.u(t, 11.8, 12.3) : 1, a0 = -P.A / 2 * e + DA, b0 = (P.oy - P.B / 2) * e + DB, a1 = a0 + X * e, b1 = b0 + X * e, a2 = a1 + N * e, b2 = b1 + M * e, oc = 0.10, fs = mob ? 15 : 18, gr = on && t >= 16 && t < 20 ? 1.25 + 0.12 * Math.sin(T0 * 5) : 1, tx = function(s, a, b, col){ var q = Y.I(a, b, 0); D.T(ctx, s, q[0], q[1], {s:fs * gr, w:800, c:dk ? D.nt(ctx, col) : col}); };
+        if (cote > 0){ ctx.save(); ctx.globalAlpha = cote; var tr = function(p, q, col){ D.line(ctx, [Y.I(p[0], p[1], 0), Y.I(q[0], q[1], 0)], col, 3.4); }; var bb = b2 + oc, aa = a2 + oc, of = mob ? 0.16 : 0.13;
+          tr([a0, bb], [a1 - 0.015, bb], TB); tr([a1 + 0.015, bb], [a2, bb], BO); tr([aa, b0], [aa, b1 - 0.015], TB); tr([aa, b1 + 0.015], [aa, b2], BO); tx("x", (a0 + a1) / 2, bb + of, TB); tx(String(N), (a1 + a2) / 2, bb + of, TO); tx("x", aa + of, (b0 + b1) / 2, TB); tx(String(M), aa + of, (b1 + b2) / 2, TO); ctx.restore(); }
+        Y.boite(ctx, -AM, BM - r, 0, 2 * AM, r, 0.06, bois); Y.boite(ctx, AM - r, -BM, 0, r, 2 * BM, 0.06, bois);
+        /* poignées */
+        G.h = []; if (!on || t >= 12){ var h1 = Y.I(a2, b0 + X * e * 0.84, EP * e * 0.5), h2 = Y.I(a0 + X * e * 0.84, b2, EP * e * 0.5); G.h = [["n", h1[0], h1[1]], ["m", h2[0], h2[1]]]; G.h.forEach(function(q){ if (!on && !vu) D.appel(ctx, q[1], q[2], 9, BO, T0); D.dot(ctx, q[1], q[2], BO, 7); }); } });
+      if (!SFA.studio) orb.conseil(ctx, 94, 405, T0);
+      /* ---- la carte : l'égalité, puis les deux conditions ---- */
+      var y0 = 424, w0 = W - 28, xl = 32, xr = W - 32, st = on ? t < 3.3 ? 0 : t < 6 ? 1 : t < 9.3 ? 2 : t < 12 ? 1 : 3 : ok ? 3 : 2, es = mob ? 20 : 25; Q.carte(ctx, 14, y0, w0, H - y0 - 14);
+      var eq = [["x²", TB], [" + ", D.INK], [s + "x", TO], [" + ", D.INK], [String(p), TV], [st === 2 ? " ≠ " : " = ", st === 2 ? RG : D.INK]].concat(st === 0 ? [["(x + ?)(x + ?)", D.MUT]] : [["(x + ", D.INK], [String(M), TO], [")(x + ", D.INK], [String(N), TO], [")", D.INK]]).concat(st === 1 ? [[" ?", D.MUT]] : []); D.seg(ctx, eq, W / 2, y0 + 32, es, "center"); D.raw(ctx, function(){ D.line(ctx, [[xl, y0 + 57], [xr, y0 + 57]], dk ? "rgba(150,180,230,.22)" : "rgba(19,35,58,.10)", 1.2); });
+      var fx = mob ? 15 : 17, la = function(y, op, r1, a, un, pl, col, ic){ var bon = r1 === a, cc = st === 0 || st === 1 ? D.INK : bon ? D.GREEN : D.RED; D.raw(ctx, function(){ D.rr(ctx, xl, y - (ic ? 5 : 8), ic ? 30 : 16, ic ? 10 : 16, 2.5); ctx.fillStyle = D.nt(ctx, col); ctx.fill(); }); D.T(ctx, st === 0 ? "? " + op + " ? = " + a : M + " " + op + " " + N + " = " + (st === 1 ? "?" : r1), xl + 42, y, {s:fx + 2, w:800, a:"left", c:cc}); D.T(ctx, "on a " + sg(a, un, pl), xr, y, {s:fx, w:700, a:"right", c:st < 2 || bon ? D.INK : D.RED}); };
+      la(y0 + 84, "+", M + N, s, "barre", "barres", BO, 1); la(y0 + 116, "×", M * N, p, "petit carré", "petits carrés", BV, 0);
+      var Xn = D.nz(X, 1), ai = (X + M) * (X + N), lg = st < 3 ? null : mv ? "x change de longueur…" : "x = " + Xn + " : " + D.nz(X + M, 1) + " × " + D.nz(X + N, 1) + " = " + D.nz(ai, 2) + " et " + D.nz(X * X, 2) + " + " + D.nz(s * X, 2) + " + " + p + " = " + D.nz(X * X + s * X + p, 2);
+      if (lg) D.fit(ctx, [lg, mv ? lg : lg.split(" et ")[0] + " = aire du rectangle"], W / 2, y0 + 154, w0 - 24, {s:mob ? 14 : 15.5, w:700, c:D.MUT}); else D.fit(ctx, [st === 0 ? "deux nombres : bonne somme et bon produit" : st === 1 ? "il faut autant de places que de pièces" : pb.join(", ")], W / 2, y0 + 154, w0 - 24, {s:mob ? 14 : 15.5, w:700, c:st === 2 ? D.RED : D.MUT}); V.end();
+      ro.set(0, dev); ro.set(1, st === 0 || st === 1 ? "?" : ok && st === 3 ? fac : "pas " + fac); ro.set(2, st !== 3 || mv ? "?" : D.nz(ai, 2));
+      nt(on ? (st === 0 ? "Un grand carré x², 5 barres de longueur x et de largeur 1, 6 petits carrés de côté 1." : st === 1 ? "On range les pièces avec " + M + " et " + N + "." : st === 2 ? "Avec 1 et 6, il faudrait 7 barres : il reste deux trous." : "Avec 2 et 3, toutes les pièces sont placées : l'aire du rectangle est (x + 2)(x + 3).") : ok ? dev + " = " + fac + " : " + M + " + " + N + " = " + s + " et " + M + " × " + N + " = " + p + "." : "Pour " + dev + ", il faut m + n = " + s + " et m × n = " + p + ". Ici " + (M + N) + " et " + M * N + " : " + pb.join(", ") + ".", on ? "" : ok ? "ok" : "warn"); }
+    drive(0); k.draw(render); k.loop(function(){ var dt = tick(); G.dt = dt; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m3-c01-tuiles> */
 SFA.sim({
   id:"m3-c01-mental", ch:"c01", tag:"Calcul mental", titre:"Calcul mental avec les produits remarquables",
   resume:"47 × 53, 98², 101 × 99 : calcule de tête en choisissant une bonne base.",

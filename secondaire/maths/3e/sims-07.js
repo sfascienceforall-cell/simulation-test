@@ -429,69 +429,91 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c07-construction> */
+/* <v8 m3-c07-pavage> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 (labo épuré clair) : de vrais carreaux de céramique que l'on pose autour d'un point ; il faut exactement 360° */
+var H = 610;
 SFA.sim({
-  id:"m3-c07-pavage", ch:"c07", tag:"Pavage", titre:"Quels polygones recouvrent le plan ?",
-  resume:"Autour d'un sommet, il faut que les angles des polygones totalisent 360°.",
-  but:"Choisis un polygone régulier (nombre de côtés n) et le nombre de copies autour d'un sommet : la jauge du bas doit atteindre exactement 360°. Passe ensuite en « Pavage complet » pour voir ce que donne le polygone sur tout le plan.",
-  aRetenir:"L'angle intérieur d'un polygone régulier à n côtés vaut 180° × (n − 2) ÷ n. Il pave le plan à lui seul seulement si un nombre entier de copies fait exactement 360° : triangle, carré, hexagone.",
-  piege:"Trois pentagones laissent un trou de 36° ; quatre se chevauchent. Un pentagone régulier ne pave pas le plan.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.92}), P=S.draw.palette, T=S.draw.tint;
-    var n=k.slider("Nombre de côtés n",3,12,1,6,""), q=k.slider("Copies autour du sommet",1,8,1,3,"");
-    var md=k.seg("Vue",[["som","Autour d'un sommet"],["pav","Pavage complet"]],"som");
-    var df=k.seg("Défi",[[0,"Libre"],[1,"Trouve les 3 polygones qui pavent"]],0);
-    var ro=k.readouts(["Angle intérieur","Total autour du sommet","Écart avec 360°"]); var nt=k.note("");
-    var found={};
-    var cols=[P.acc,P.green,P.amber,P.violet,P.teal,P.red,P.grey,P.yellow];
-    function poly(ctx,cx,cy,R,ph,N){ ctx.beginPath(); for(var j=0;j<N;j++){ var a=ph+j*2*Math.PI/N; var x=cx+R*Math.cos(a), y=cy-R*Math.sin(a); j?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.closePath(); }
-    window.M3.fit(c,0.66,.92);
-    k.draw(function(){
-      c.clear(); var N=n.value, K=q.value, ctx=c.ctx, al=180*(N-2)/N, ex=360/N, fs=M3.sz(c,13);
-      var gaugeY=c.H-26, areaH=c.H-70;
-      var s=0.9*0.5*Math.min(c.W,areaH)*Math.sin(Math.PI/N); s=Math.max(14,s);
-      var cx=c.W/2, cy=areaH/2+8;
-      var tot=K*al, gap=360-tot, perfect=Math.abs(gap)<0.01;
-      if(md.value==="som"){
-        for(var i=0;i<K;i++){ var th=i*al, X=cx, Y=cy, mx=0, my=0; ctx.beginPath(); ctx.moveTo(X,Y);
-          for(var j=0;j<N;j++){ var r=(th+j*ex)*Math.PI/180; X+=s*Math.cos(r); Y-=s*Math.sin(r); ctx.lineTo(X,Y); }
-          ctx.closePath(); var g=ctx.createLinearGradient(cx-s,cy-s,cx+s,cy+s); g.addColorStop(0,T(cols[i%8],.55)); g.addColorStop(1,T(cols[i%8],.8));
-          ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=2.6; ctx.lineJoin="round"; ctx.stroke();
-          var mid=(th+al/2)*Math.PI/180, rr=s*0.42; S.draw.text(c,S.fmt(al,al%1?1:0)+"°",cx+Math.cos(mid)*rr*1.1,cy-Math.sin(mid)*rr*1.1,{size:fs-1,color:"#fff",weight:800,halo:"rgba(15,27,45,.45)"}); }
-        if(gap>0.01){ M3.wedge(c,cx,cy,K*al,gap,s*0.7,"rgba(192,50,29,.14)"); ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle=P.red; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,s*0.7,-(K*al)*Math.PI/180,-360*Math.PI/180,true); ctx.closePath(); ctx.stroke(); ctx.restore();
-          var mg=(K*al+gap/2)*Math.PI/180; S.draw.label(c,"trou "+S.fmt(gap,1)+"°",cx+Math.cos(mg)*s*0.95,cy-Math.sin(mg)*s*0.95,{color:P.red,size:fs-1}); }
-        if(gap<-0.01){ S.draw.label(c,"chevauchement "+S.fmt(-gap,1)+"°",cx,cy-s*1.0-10,{color:P.red,size:fs-1}); }
-        if(perfect){ ctx.save(); ctx.strokeStyle=P.green; ctx.lineWidth=3; ctx.setLineDash([2,5]); ctx.lineCap="round"; ctx.beginPath(); ctx.arc(cx,cy,s*0.3,0,7); ctx.stroke(); ctx.restore(); }
-      } else {
-        /* pavage : on étend de proche en proche par symétrie centrale par rapport au milieu de chaque côté */
-        var Ra=0.115*Math.min(c.W,areaH)*(N===3?1.15:1), ap=Ra*Math.cos(Math.PI/N), ph0=Math.PI/2+Math.PI/N+(N%2?0:0);
-        var seen={}, q0=[{x:cx,y:areaH/2+8,ph:ph0}], out=[], depth=0, key=function(x,y){ return Math.round(x/3)+","+Math.round(y/3); };
-        seen[key(q0[0].x,q0[0].y)]=1; out.push(q0[0]);
-        var front=q0, maxD=N===3?9:N===4?9:6;
-        if(!(N===3||N===4||N===6)) maxD=2;
-        for(depth=0;depth<maxD;depth++){ var nf=[]; front.forEach(function(p){ for(var e=0;e<N;e++){ var an=p.ph+Math.PI/N+e*2*Math.PI/N; var mxx=p.x+ap*Math.cos(an), myy=p.y-ap*Math.sin(an); var nx=2*mxx-p.x, ny=2*myy-p.y, kk=key(nx,ny);
-            if(!seen[kk]){ seen[kk]=1; var np={x:nx,y:ny,ph:p.ph+Math.PI}; nf.push(np); out.push(np); } } }); front=nf; }
-        ctx.save(); ctx.beginPath(); ctx.rect(6,6,c.W-12,areaH-4); ctx.clip();
-        var ok=(N===3||N===4||N===6);
-        out.forEach(function(p,i){ poly(ctx,p.x,p.y,Ra,p.ph,N); ctx.fillStyle=ok?T(cols[(i*7+ (Math.round(p.x/ap)+Math.round(p.y/ap))*3)%3===0?0:1],.6):T(P.acc,.28); if(ok){ var cc=(Math.abs(Math.round(p.x/(ap*.9)))+Math.abs(Math.round(p.y/(ap*.9))))%3; ctx.fillStyle=T(cols[cc],.62); } ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke(); });
-        ctx.restore();
-        if(!ok){ S.draw.label(c,"n = "+N+" : "+(N===5?"des trous apparaissent":"ça ne se raccorde pas")+" au 2e anneau",c.W/2,16,{color:P.red,size:fs-1}); }
-      }
-      /* jauge des 360° */
-      var gx=18, gw=c.W-36, gh=14; S.draw.rrect(c,gx,gaugeY-gh/2,gw,gh,7); ctx.fillStyle="#eef1f6"; ctx.fill();
-      ctx.save(); S.draw.rrect(c,gx,gaugeY-gh/2,gw,gh,7); ctx.clip();
-      for(var z=0;z<K;z++){ var a0=gx+gw*Math.min(1,z*al/360), a1=gx+gw*Math.min(1,(z+1)*al/360); if(a1>a0){ ctx.fillStyle=T(cols[z%8],.85); ctx.fillRect(a0,gaugeY-gh/2,a1-a0-1.5,gh); } }
-      ctx.restore();
-      ctx.strokeStyle=P.ink; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(gx+gw,gaugeY-gh/2-5); ctx.lineTo(gx+gw,gaugeY+gh/2+5); ctx.stroke();
-      S.draw.text(c,"360°",gx+gw,gaugeY-gh/2-12,{size:fs-2,color:P.ink,align:"right"});
-      if(tot>360) S.draw.label(c,"+"+S.fmt(tot-360,1)+"°",gx+gw-4,gaugeY+gh/2+12,{color:P.red,size:fs-3,align:"right"});
-      S.draw.text(c,K+" × "+S.fmt(al,al%1?1:0)+"° = "+S.fmt(tot,tot%1?1:0)+"°",gx,gaugeY-gh/2-12,{size:fs-1,color:perfect?P.green:P.ink,align:"left",math:true});
-      ro.set(0,S.fmt(al,2)+"°"); ro.set(1,S.fmt(tot,2)+"°"); ro.set(2,perfect?"0° : parfait":gap>0?"trou de "+S.fmt(gap,2)+"°":"recouvrement de "+S.fmt(-gap,2)+"°");
-      if(perfect&&Math.round(K)===K){ found[N]=1; }
-      var nf=Object.keys(found).filter(function(x){return +x<=6;}).length;
-      if(+df.value===1){ nt.set("Défi : "+nf+"/3 polygones qui pavent trouvés ("+Object.keys(found).sort(function(a,b){return a-b;}).map(function(x){return x+" côtés";}).join(", ")+"). "+(nf===3?"Bravo : triangle, carré, hexagone, et personne d'autre !":"Cherche n et le nombre de copies qui donnent 360°."),nf===3?"ok":"");
-      } else if(perfect) nt.set(K+" copies × "+S.fmt(al,2)+"° = 360° : ces polygones se raccordent sans trou ni chevauchement autour du sommet.","ok");
-      else if(gap>0) nt.set("Il reste un trou de "+S.fmt(gap,2)+"° : essaie une copie de plus (ou un autre polygone).","warn");
-      else nt.set("Les polygones se chevauchent de "+S.fmt(-gap,2)+"° : il y en a trop.","warn");
-    });
+  id:"m3-c07-pavage", ch:"c07", tag:"Pavage", titre:"Quels polygones réguliers recouvrent le plan ?",
+  resume:"Trois pentagones autour d'un point laissent un trou de 36°. Trois hexagones font 360° pile : le sol est recouvert.",
+  but:"Choisis un carreau en bas du dessin ou avec le curseur. Clique dans le trou pour poser un carreau de plus, clique sur un carreau pour l'enlever : le total des angles doit faire exactement 360°. Passe ensuite en « Sol entier ».",
+  aRetenir:"L'angle d'un polygone régulier à n côtés vaut 180° × (n − 2) ÷ n. Il recouvre le plan à lui seul seulement si un nombre entier de copies fait exactement 360° : triangle (6 × 60°), carré (4 × 90°), hexagone (3 × 120°).",
+  piege:"Trois pentagones laissent un trou de 36° ; quatre se chevauchent de 72°. Un pentagone régulier ne recouvre pas le plan.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {th:[]}, wake = 4, AN = [0, 0, 0, 0, 0, 0, 0, 0, 0], ZP = 0, RAD = Math.PI / 180;
+    var NOM = {3:"triangle", 4:"carré", 5:"pentagone", 6:"hexagone", 7:"heptagone", 8:"octogone", 9:"ennéagone", 10:"décagone", 11:"hendécagone", 12:"dodécagone"};
+    var nk = k.slider("Nombre de côtés n", 3, 12, 1, 6, "", function(){ stop(); AN = AN.map(function(v, i){ return -i * 0.45; }); ZP = md.value === "pav" ? 0 : ZP; plein(); }), qk = k.slider("Carreaux autour du point", 1, 8, 1, 3, "", function(){ stop(); md.set("som"); });
+    var md = k.seg("Vue", [["som", "Autour d'un point"], ["pav", "Sol entier"]], "som", function(){ stop(); ZP = 0; plein(); });
+    function plein(){ if (md.value === "pav") qk.set(Math.floor(360 / ang(+nk.value) + 1e-6)); }
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Angle d'un carreau", "Total autour du point", "Écart avec 360°"]), nt = D.note(k), st = {n:5, a:[], z:0, al:1, som:0, res:false};
+    function stop(){ if (demo.on){ demo.stop(); nk.set(st.n); qk.set(D.clamp(st.a.filter(function(v){ return v > 0.5; }).length, 1, 8)); md.set(st.z > 0 ? "pav" : "som"); AN = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function(i){ return st.a[i] || 0; }); ZP = st.z; } wake = 4; }
+    /* ---- démo ---- */
+    function drive(t){ var e = function(a, b){ return D.u(t, a, b); }; st = {n:5, a:[1, 1, e(0.7, 1.9), e(8.4, 9.4)], z:0, al:1, som:3 * e(3.4, 5), res:t >= 5.2, ok:0};
+      if (t > 9.5) st.som = 4; if (t >= 8.4 && t < 9.5) st.res = false; if (t >= 11.7){ st.al = 1 - e(11.7, 12.1); }
+      if (t >= 12.1) st = {n:6, a:[e(12.1, 12.8), e(12.4, 13.1), e(12.7, 13.4)], z:e(15.8, 18.8), al:t < 19.3 ? 1 : 1 - e(19.3, 19.6), som:3 * e(13.2, 14.2), res:t >= 14.3};
+      if (t >= 19.6) st = {n:4, a:[1, 1, 1, 1], z:0.15 + 0.85 * e(19.6, 21.4), al:t < 22.8 ? e(19.6, 19.9) : 1 - e(22.8, 23.1), som:4, res:true};
+      if (t >= 23.1) st = {n:3, a:[1, 1, 1, 1, 1, 1], z:0.15 + 0.85 * e(23.1, 24.9), al:t < TF - 0.3 ? e(23.1, 23.4) : 1 - e(TF - 0.3, TF), som:6, res:true};
+      if (t < 0.25) st.al = e(0, 0.25) * 0.5 + 0.5; nk.set(st.n); qk.set(D.clamp(st.a.filter(function(v){ return v > 0.5; }).length, 1, 8)); }
+    var TI = [[0, "Peut-on carreler un sol avec des pentagones ?", "", "Carreler avec des pentagones ?"], [3.2, "On additionne les angles"], [5.2, [["Trois pentagones : il manque "], ["36°", "#c8372d"]], ["3 × 108° = 324°, mais un tour complet fait 360°", "3 × 108° = 324°, un tour fait 360°"]], [8.4, "Un quatrième ne rentre pas"],
+      [11.7, "On essaie des hexagones"], [14.3, [["Trois hexagones : "], ["360° pile", "#0f7a5c"]], ["ni trou ni chevauchement : le sol se remplit", "ni trou ni chevauchement"]], [19.3, "Seuls triangle, carré et hexagone y arrivent", ["pas le pentagone : ses angles ne font jamais 360°", "pas le pentagone : jamais 360°"], "Triangle, carré, hexagone : oui"]];
+    /* ---- géométrie, côté = 1, point commun en (0, 0), y vers le haut ---- */
+    function ang(n){ return 180 * (n - 2) / n; }
+    function tuile(n, th){ var P = [[0, 0]], j, x = 0, y = 0, r; for (j = 0; j < n - 1; j++){ r = (th + j * 360 / n) * RAD; x += Math.cos(r); y += Math.sin(r); P.push([x, y]); } return P; }
+    function depart(n){ var al = ang(n), K = Math.floor(360 / al + 1e-6); return 90 - (K * al + 360) / 2 + (n === 3 ? 30 : n === 4 ? 45 : n === 6 ? 180 : 0); }
+    function centre(P){ var x = 0, y = 0; P.forEach(function(p){ x += p[0]; y += p[1]; }); return [x / P.length, y / P.length]; }
+    function separes(A, B){ var i, j, s; for (s = 0; s < 2; s++){ var P = s ? B : A, Q = s ? A : B; for (i = 0; i < P.length; i++){ var p = P[i], q = P[(i + 1) % P.length], nx = q[1] - p[1], ny = p[0] - q[0], ok = true; for (j = 0; j < Q.length; j++) if ((Q[j][0] - p[0]) * nx + (Q[j][1] - p[1]) * ny < -0.02){ ok = false; break; } if (ok) return true; } } return false; }
+    var SOL = {}; /* sol entier : on ajoute de proche en proche un carreau contre chaque côté libre, sans chevauchement */
+    function sol(n){ if (SOL[n]) return SOL[n]; var al = ang(n), K = Math.floor(360 / al + 1e-6), i, L = [], f0 = depart(n), e1 = etendue(n), XM = 300 / ech(n) + e1 * 0.5, YM = 176 / ech(n) + e1 * 0.5, ap = 0.5 / Math.tan(Math.PI / n); function met(P){ var C = centre(P); L.push({P:P, c:C, d:Math.hypot(C[0], C[1]), t:0}); } for (i = 0; i < K; i++) met(tuile(n, f0 + i * al));
+      for (i = 0; i < L.length && L.length < 260; i++) for (var j = 0; j < n; j++){ var a = L[i].P[j], b = L[i].P[(j + 1) % n], Q = L[i].P.map(function(p){ return [a[0] + b[0] - p[0], a[1] + b[1] - p[1]]; }), C = centre(Q); if (Math.abs(C[0]) > XM || Math.abs(C[1]) > YM) continue; var libre = L.every(function(o){ return Math.hypot(o.c[0] - C[0], o.c[1] - C[1]) > 4 * ap + 1 || separes(o.P, Q); }); if (libre) met(Q); }
+      L.forEach(function(o, m){ var pris = {}; L.forEach(function(q, r){ if (r < m && Math.hypot(o.c[0] - q.c[0], o.c[1] - q.c[1]) < 2 * ap + 0.05) pris[q.t] = 1; }); while (pris[o.t]) o.t++; }); return (SOL[n] = L); }
+    function ech(n){ return n === 3 ? 62 : n === 4 ? 50 : n === 6 ? 32 : n === 5 ? 36 : 109 / etendue(n); }
+    function etendue(n){ return n % 2 ? 0.5 / Math.sin(Math.PI / 2 / n) : 1 / Math.sin(Math.PI / n); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), F = G.F, h = null; if (!F) return; wake = 4; G.th.forEach(function(z){ if (D.inBox(z[1], p, 2)) h = z; }); var d = Math.hypot(p.x - F.x, p.y - F.y), dans = D.inBox(F.R, p, 0) && d < F.r && st.z === 0;
+      if (type === "move"){ c.cv.style.cursor = h || dans ? "pointer" : "default"; return; } if (type !== "down") return; if (h){ stop(); nk.set(h[0]); AN = AN.map(function(v, i){ return -i * 0.45; }); ZP = 0; qk.set(Math.floor(360 / ang(h[0]) + 1e-6)); return; }
+      if (dans){ stop(); var n = +nk.value, K = +qk.value, a = (((Math.atan2(F.y - p.y, p.x - F.x) / RAD - depart(n)) % 360) + 360) % 360; if (a > K * ang(n) && K < 8){ qk.set(K + 1); AN[K] = 0; } else if (K > 1) qk.set(K - 1); } });
+    /* ---- un carreau : tranche, émail en dégradé, biseau, reflet ---- */
+    function carreau(ctx, P, col, lift, fin){ var C = centre(P), e = fin ? 1.6 : 3.4, g = fin ? 0.95 : 0.968, R = 0, I = P.map(function(p){ var q = [C[0] + (p[0] - C[0]) * g, C[1] + (p[1] - C[1]) * g]; R = Math.max(R, Math.hypot(q[0] - C[0], q[1] - C[1])); return q; }); function tr(L, dy, f){ ctx.beginPath(); L.forEach(function(p, i){ var x = C[0] + (p[0] - C[0]) * (f || 1), y = C[1] + (p[1] - C[1]) * (f || 1) + dy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); }
+      ctx.save(); ctx.lineJoin = "round"; if (!fin){ ctx.shadowColor = "rgba(20,30,50,.38)"; ctx.shadowBlur = 5 + lift * 16; ctx.shadowOffsetX = (1 + lift * 8) * 1.2; ctx.shadowOffsetY = (2 + lift * 13) * 1.2; } tr(I, e - lift * 8); ctx.fillStyle = D.shade(col, -0.42); ctx.fill(); ctx.restore();
+      tr(I, -lift * 8); ctx.fillStyle = D.lin(ctx, C[0] - R * 0.6, C[1] - R * 0.9, C[0] + R * 0.6, C[1] + R * 0.9, [[0, D.shade(col, 0.34)], [0.45, col], [1, D.shade(col, -0.16)]]); ctx.fill(); if (fin) return;
+      ctx.save(); ctx.lineJoin = "round"; tr(I, -lift * 8, 0.955); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.5; ctx.stroke(); tr(I, -lift * 8); ctx.clip(); ctx.beginPath(); ctx.ellipse(C[0] - R * 0.42, C[1] - R * 0.62 - lift * 8, R * 0.72, R * 0.30, -0.5, 0, 6.2832); ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fill(); ctx.restore(); }
+    function secteur(ctx, x, y, r, a0, a1){ ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -a0 * RAD, -a1 * RAD, true); ctx.closePath(); }
+    function hach(ctx, x, y, r, a0, a1, col){ ctx.save(); secteur(ctx, x, y, r, a0, a1); ctx.fillStyle = D.rgba(col, 0.20); ctx.fill(); ctx.clip(); ctx.strokeStyle = D.rgba(col, 0.55); ctx.lineWidth = 1.4; ctx.beginPath(); for (var i = -r; i < r * 2; i += 8){ ctx.moveTo(x - r + i, y + r); ctx.lineTo(x + r + i, y - r); } ctx.stroke(); ctx.restore(); ctx.save(); secteur(ctx, x, y, r, a0, a1); ctx.setLineDash([6, 4]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+    function petit(ctx, n, x, y, r, col){ var P = [], j, a; for (j = 0; j < n; j++){ a = Math.PI / 2 + Math.PI / n * (n % 2 ? 0 : 1) + j * 2 * Math.PI / n; P.push([x + r * Math.cos(a), y - r * Math.sin(a)]); } carreau(ctx, P, col, 0, false); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, dk = D.dk(ctx), n = on ? st.n : +nk.value, K = on ? st.a.filter(function(v){ return v > 0; }).length : +qk.value, al = ang(n), pav = n === 3 || n === 4 || n === 6, i;
+      if (!on){ st.n = n; st.a = []; for (i = 0; i < K; i++) st.a.push(D.clamp(AN[i], 0, 1)); st.z = md.value === "pav" ? Math.max(0.001, ZP) : 0; st.al = 1; }
+      var tot = K * al, gap = 360 - tot, juste = Math.abs(gap) < 1e-6, TON = dk ? ["#2f65a0", "#6f9bc9", "#b9cbe0"] : ["#3f7cba", "#8fb7de", "#e3ebf3"], f = function(v){ return D.nz(v, 2) + "°"; }, sg = function(v){ return D.sg(v, 2); }, nm = NOM[n], z = st.z;
+      if (on) D.head(ctx, W, mob && h[3] || h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (z > 0) D.head(ctx, W, pav ? [["Des " + nm + "s : "], ["aucun trou", "#0f7a5c"]] : [["Des " + nm + "s : "], ["des trous partout", "#c8372d"]], pav ? Math.round(360 / al) + " × " + f(al) + " = 360° autour de chaque point" : "360 n'est pas un multiple de " + D.nz(al, 2));
+      else D.head(ctx, W, [[K + " × " + f(al) + sg(tot) + f(tot) + (mob ? "" : " : "), null]].concat(mob ? [] : [[juste ? "pile un tour" : gap > 0 ? "un trou" : "trop", juste ? "#0f7a5c" : "#c8372d"]]), juste ? "ni trou ni chevauchement autour du point" : gap > 0 ? ["il manque " + f(gap) + " : clique dans le trou pour poser un carreau", "il manque " + f(gap) + " : clique dans le trou"] : [f(-gap) + " de trop : clique sur un carreau pour l'enlever", f(-gap) + " de trop : clique sur un carreau"]);
+      /* sol : lit de mortier peigné */
+      var x0 = 10, y0 = 92, w0 = W - 20, h0 = 346, cx = W / 2, cy = y0 + h0 / 2, Rm = Math.min(h0 / 2, w0 / 2) - 12, s0 = Rm / etendue(n), s1 = ech(n), s = D.lerp(s0, s1, D.ease(z > 0 ? (on && t > 19 ? 1 : D.u(z, 0, 0.45)) : 0));
+      if (n === 5 && !z) cy += 12; if (n === 3 && !z) cy += 0; var X = function(p){ return [cx + p[0] * s, cy - p[1] * s]; }; G.F = {x:cx, y:cy, r:Rm, R:[x0, y0, x0 + w0, y0 + h0]};
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.14)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } D.rr(ctx, x0, y0, w0, h0, 12); ctx.fillStyle = dk ? "#1a2539" : "#e4dfd6"; ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, x0, y0, w0, h0, 12); ctx.clip();
+        ctx.strokeStyle = dk ? "rgba(150,175,215,.06)" : "rgba(120,105,80,.13)"; ctx.lineWidth = 2; ctx.beginPath(); for (i = 0; i < h0 + 20; i += 9){ ctx.moveTo(x0, y0 + i); ctx.quadraticCurveTo(cx, y0 + i - 14 * Math.sin(i * 0.05), x0 + w0, y0 + i + 3); } ctx.stroke(); ctx.globalAlpha = st.al; var f0 = depart(n);
+        if (z > 0){ var L = sol(n), rmax = Math.hypot(w0, h0) / 2 / s + 1; L.forEach(function(o, m){ var u = m < Math.floor(360 / al + 1e-6) ? 1 : D.clamp((z * (rmax + 1.2) - o.d) / 1.1, 0, 1); if (u <= 0) return; var C = X(o.c); if (C[0] < x0 - s * 1.6 * etendue(n) || C[0] > x0 + w0 + s * 1.6 * etendue(n)) return; ctx.save(); ctx.globalAlpha = st.al * u; carreau(ctx, o.P.map(function(p){ var q = X(p), g = 0.75 + 0.25 * D.ease(u); return [C[0] + (q[0] - C[0]) * g, C[1] + (q[1] - C[1]) * g]; }), TON[o.t % 3], 0, s < 45); ctx.restore(); }); }
+        else for (i = 0; i < K; i++){ var a = D.ease(st.a[i]), P = tuile(n, f0 + i * al), C0 = centre(P), dx = C0[0] * 0.7 * (1 - a), dy = C0[1] * 0.7 * (1 - a) + (1 - a) * 0.3; if (a <= 0) continue; ctx.save(); ctx.globalAlpha = st.al * Math.min(1, a * 3); var sur = (i + 1) * al > 360.01; if (sur) ctx.globalAlpha *= 0.88; carreau(ctx, P.map(function(p){ return X([p[0] + dx, p[1] + dy]); }), TON[sur ? 1 : juste && n !== 6 ? i % 2 : i % 3], (1 - a) * 1.4 + (sur ? 0.35 : 0), false); ctx.restore(); }
+        /* angles au point commun */
+        if (!z){ var rs = Math.min(s * 0.46, 64), nb = on ? st.som : st.a.filter(function(v){ return v >= 1; }).length; rs = Math.max(rs, 30); for (i = 0; i < K; i++){ var q = D.clamp(nb - i, 0, 1); if (q <= 0) continue; var sur2 = (i + 1) * al > 360.01; if (sur2 && i * al >= 360) continue; var a0 = f0 + i * al, a1 = a0 + Math.min(al, 360 - i * al) * q; secteur(ctx, cx, cy, rs, a0, a1); ctx.fillStyle = "rgba(255,255,255,.62)"; ctx.fill(); ctx.strokeStyle = "#d9650f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, rs, -a0 * RAD, -a1 * RAD, true); ctx.stroke(); }
+          for (i = 0; i < K; i++) if (nb - i >= 1 && (i + 1) * al <= 360.01 && !(nb >= K && gap < -0.01 && i * al < -gap - 20)){ var mi = (f0 + (i + 0.5) * al) * RAD, rt = rs + 20 + 9 * Math.abs(Math.cos(mi)); D.T(ctx, (n > 6 && Math.round(al) !== al ? "≈ " + Math.round(al) : D.nz(al, 2)) + "°", cx + Math.cos(mi) * rt, cy - Math.sin(mi) * rt, {s:mob ? 15 : 17, w:800, c:"#13233a", halo:"rgba(255,255,255,.85)", hw:5}); }
+          if (nb >= K && (!on || st.res)){ var rg = Math.min(Rm * 0.94, s * 1.12); if (gap > 0.01){ hach(ctx, cx, cy, rg, f0 + tot, f0 + 360, "#c8372d"); var mg = (f0 + tot + gap / 2) * RAD, rl = gap > 80 ? rg * 0.62 : rg * 0.86; D.tag(ctx, "trou de " + f(gap), cx + Math.cos(mg) * rl, cy - Math.sin(mg) * rl, {s:mob ? 14 : 16, bg:"#c8372d"}); } if (gap < -0.01){ hach(ctx, cx, cy, rg, f0, f0 + Math.min(360, -gap), "#c8372d"); var mh = (f0 + Math.min(360, -gap) / 2) * RAD; D.tag(ctx, f(-gap) + " de trop", D.clamp(cx + Math.cos(mh) * rg * 0.78, x0 + 70, x0 + w0 - 70), cy - Math.sin(mh) * rg * 0.78, {s:mob ? 14 : 16, bg:"#c8372d"}); } }
+          D.disc(ctx, cx, cy, 6.5, "#ffffff"); D.disc(ctx, cx, cy, 4.5, juste && nb >= K ? "#0f7a5c" : "#d9650f"); if (juste && nb >= K && (!on || st.res)){ ctx.strokeStyle = "rgba(15,122,92,.9)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, rs, 0, 6.2832); ctx.stroke(); } }
+        ctx.restore(); });
+      /* carte du bas : la somme, la jauge du tour complet, les carreaux à choisir */
+      var yb = 448, hb = H - yb - 10, xl = 26, gw = W - 52, E = 480, xx = function(v){ return xl + gw * Math.min(1, v / E); }, cnt = on ? Math.min(K, Math.floor(st.som + 1e-6)) : K, vu = on ? st.som > 0 : true, fini = !on || st.res; D.card(ctx, 10, yb, W - 20, hb);
+      var eq = !vu ? [[mob ? "total : ?" : "angles autour du point : ?", D.MUT]] : fini ? [[K + " × " + f(al) + sg(tot) + f(tot), juste ? D.GREEN : D.RED]] : [[cnt < 1 ? "?" : Array.apply(null, Array(Math.min(cnt, 4))).map(function(){ return f(al); }).join(" + "), D.INK]]; D.seg(ctx, eq, xl, yb + 22, mob ? 17 : 20, "left"); D.T(ctx, "un tour : 360°", W - 26, yb + 22, {s:mob ? 13 : 14.5, w:700, c:D.MUT, a:"right"});
+      D.raw(ctx, function(){ var yj = yb + 39, hj = 15; D.rr(ctx, xl, yj, gw, hj, 7); ctx.fillStyle = dk ? "#22324c" : "#e8edf3"; ctx.fill(); ctx.save(); D.rr(ctx, xl, yj, gw, hj, 7); ctx.clip(); var som = on ? st.som : K; for (i = 0; i < K; i++){ var q = D.clamp(som - i, 0, 1); if (q <= 0) break; ctx.fillStyle = (i + 1) * al > 360.01 && i * al >= 359.9 ? "#c8372d" : ["#d9650f", "#ee9a52"][i % 2]; ctx.fillRect(xx(i * al), yj, xx((i + q) * al) - xx(i * al) - 1, hj); if (i * al < 360 && (i + q) * al > 360.01){ ctx.fillStyle = "#c8372d"; ctx.fillRect(xx(360), yj, xx((i + q) * al) - xx(360), hj); } } ctx.restore(); ctx.strokeStyle = juste && fini ? "#0f7a5c" : dk ? "#eef2f8" : "#13233a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xx(360), yj - 5); ctx.lineTo(xx(360), yj + hj + 5); ctx.stroke(); });
+      /* quatre carreaux à choisir */
+      var cw = gw / 4, su = {5:[5.2, "3 × 108°", 0], 6:[14.3, "3 × 120°", 1], 4:[19.9, "4 × 90°", 1], 3:[19.9, "6 × 60°", 1]}; G.th = []; [3, 4, 5, 6].forEach(function(m, j){ var xa = xl + j * cw, ym = yb + 86, sel = n === m, su2 = !on || t >= su[m][0]; G.th.push([m, [xa + 2, yb + 62, xa + cw - 2, yb + hb - 4]]); D.raw(ctx, function(){ if (sel){ D.rr(ctx, xa + 2, yb + 62, cw - 4, hb - 67, 9); ctx.fillStyle = dk ? "rgba(90,140,210,.20)" : "#e9f1fa"; ctx.fill(); ctx.strokeStyle = dk ? "#7db2ff" : "#3f7cba"; ctx.lineWidth = 1.6; ctx.stroke(); } petit(ctx, m, xa + cw / 2 - (su2 ? 12 : 0), ym + (m === 3 ? 3 : 0), m === 3 ? 18 : m === 4 ? 18 : 16, TON[sel ? 0 : 1]);
+          if (su2){ var xi = xa + cw / 2 + 20; D.disc(ctx, xi, ym, 9, su[m][2] ? "#0f7a5c" : "#c8372d"); D.line(ctx, su[m][2] ? [[xi - 4, ym], [xi - 1, ym + 3.5], [xi + 4.5, ym - 3.5]] : [[xi - 3.5, ym - 3.5], [xi + 3.5, ym + 3.5]], "#ffffff", 2.2); if (!su[m][2]) D.line(ctx, [[xi + 3.5, ym - 3.5], [xi - 3.5, ym + 3.5]], "#ffffff", 2.2); } });
+        D.T(ctx, su2 ? su[m][1] : "?", xa + cw / 2, yb + hb - 20, {s:mob ? 13 : 14.5, w:800, c:su2 ? (su[m][2] ? D.GREEN : D.RED) : D.MUT}); });
+      V.end();
+      var R0 = !on || t >= 3.9; ro.set(0, R0 ? D.nz(al, 2) + "°" : "?"); ro.set(1, fini ? D.nz(tot, 2) + "°" : "?"); ro.set(2, !fini ? "?" : juste ? "0° : pile" : gap > 0 ? "trou de " + D.nz(gap, 2) + "°" : D.nz(-gap, 2) + "° de trop");
+      nt(R0 ? "Angle d'un " + (n === 3 ? "triangle équilatéral" : n === 4 ? "carré" : nm + " régulier") + " : 180° × (" + n + " − 2) ÷ " + n + sg(al) + D.nz(al, 2) + "°. " + (pav ? "360 ÷ " + D.nz(al, 2) + " = " + Math.round(360 / al) + " : un nombre entier de carreaux." : "360 ÷ " + D.nz(al, 2) + " ≈ " + D.fx(360 / al, 2) + " : pas un nombre entier.") : "Un carreau régulier a tous ses côtés égaux et tous ses angles égaux.", R0 && fini ? (pav ? "ok" : "warn") : ""); }
+    k.draw(function(){ wake = 4; render(); });
+    k.loop(function(){ var dt = tick(), i; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { for (i = 0; i < 9; i++) AN[i] = i < +qk.value ? Math.min(1, AN[i] + dt * 1.7) : 0; if (md.value === "pav") ZP = Math.min(1, ZP + dt * 0.45); if ((wake -= dt) > 0) render(); } }).play(); drive(0);
   }
 });
+})();
+/* </v8 m3-c07-pavage> */

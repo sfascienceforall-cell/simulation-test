@@ -190,7 +190,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 </div>
 <div class="row"><span class="hint">Attrape la poignée violette et secoue la chaîne à la main · clique une masse pour la mettre sous la loupe.</span></div>
 
-<div class="fml" id="fml">Chaque masse est tirée par ses deux voisines : <b style="color:#185fa5">F₁ = −k(yᵢ − yᵢ₋₁)</b> et <b style="color:#a32d2d">F₂ = −k(yᵢ − yᵢ₊₁)</b>, donc <b>m·ÿᵢ = k(yᵢ₊₁ − 2yᵢ + yᵢ₋₁)</b>. Quand δx est petit, le membre de droite vaut ≈ k·δx²·∂²y/∂x² : on obtient l’<b>équation des ondes</b> ∂²y/∂t² = c²·∂²y/∂x², avec <b style="color:#5b3fc0">c = δx·√(k/m)</b>.</div>
+<div class="fml" id="fml">Chaque masse est tirée par ses deux voisines (ressorts déjà tendus, longueur à vide négligeable) : <b style="color:#185fa5">F₁ = −k(yᵢ − yᵢ₋₁)</b> et <b style="color:#a32d2d">F₂ = −k(yᵢ − yᵢ₊₁)</b>, donc <b>m·ÿᵢ = k(yᵢ₊₁ − 2yᵢ + yᵢ₋₁)</b>. Quand δx est petit, le membre de droite vaut ≈ k·δx²·∂²y/∂x² : on obtient l’<b>équation des ondes</b> ∂²y/∂t² = c²·∂²y/∂x², avec <b style="color:#5b3fc0">c = δx·√(k/m)</b>.</div>
 <div class="info" id="info"></div>
 
 <script>
@@ -366,7 +366,7 @@ function chain(B,lbl){
   const yk=Y(S.y[0]);knob(xl,yk,mob?.85:1);ctx.restore();
   /* repère de la crête calculée : x = c·t */
   const ch=chrono(S),x=S.c*ch;if(ch>0&&!noLab){const u=Math.min(x,len(S)),px=xl+u*ps;ctx.fillStyle=C.violet;ctx.beginPath();ctx.moveTo(px,yr-2);ctx.lineTo(px-6,yr-11);ctx.lineTo(px+6,yr-11);ctx.closePath();ctx.fill();}
-  if(ch>=-2*S.tau&&S.src==='pulse'){const tv=clamp(ch,0,len(S)/S.c);T('t = '+fr(tv,2)+' s',B.x+B.w-14,B.y+20,{s:mob?16:18,w:800,a:'right',c:C.violet});}
+  if(ch>=-2*S.tau&&S.src==='pulse'){const tv=clamp(ch,0,len(S)/S.c);T((ch>len(S)/S.c?'arrivée : ':'t = ')+fr(tv,2)+' s',B.x+B.w-14,B.y+20,{s:mob?16:18,w:800,a:'right',c:C.violet});}
   if(!noLab){T((slow||demo.on?(W<400?'ralenti, ':'ralenti 3 fois, '):'')+'hauteurs agrandies',B.x+14,B.y+20,{s:12.5,w:700,a:'left',c:C.mut});
     if(lbl&&Gh&&chrono(Gh)>.5){const u=Gh.c*chrono(Gh),v=S.c*chrono(S),y=Y(A0*.3),fin=u>.52;if(v<.4)T('50 g',fin?xr-8:xl+u*ps,y,{s:mob?14:16,w:800,c:C.orange,a:fin?'right':'center',halo:true});T('200 g',xl+v*ps,y,{s:mob?14:16,w:800,c:C.blue});}
     if(S.end==='fix'&&!demo.on)T('fixé',xr-2,cy+am*.55+13,{s:12.5,w:800,c:C.mut,halo:true});if(S.end==='lib')T('libre',xr-10,bot-8,{s:12.5,w:800,c:C.mut,a:'right',halo:true});if(S.end==='abs')T('absorbant',xr-20,bot-8,{s:12.5,w:800,c:C.violet,a:'right',halo:true});}

@@ -354,12 +354,12 @@ function scene(B){const mob=W<440,gr=W>=700,kv=mob?3.1:gr?5:4.6,bw=mob?92:gr?150
   bloc(cx,y,bw,bh);dyna(x1,yh,rope,c,db,B.x+B.w);
   /* forces, toutes à la même échelle */
   const ny=N*kv,gx=cx+(mob?2:0),nx=gx+(mob?16:20);ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(gx,y-bh/2,3.6,0,TAU);ctx.fill();
-  arrow(gx,y-bh/2,gx,y-bh/2+ny,C.blue,mob?3.4:4);arrow(nx,y,nx,y-ny,C.violet,mob?3.4:4);T('mḡ',gx-9,y-bh/2+ny-7,{s:mob?15:17,w:800,c:C.blue,a:'right',halo:true});T('F̄_{N}',nx+9,y-ny+4,{s:mob?15:17,w:800,c:C.violet,a:'left',halo:true});
+  arrow(gx,y-bh/2,gx,y-bh/2+ny,C.blue,mob?3.4:4);arrow(nx,y,nx,y-ny,C.violet,mob?3.4:4);T('mḡ',gx-9,y-bh/2+ny-7,{s:mob?15:17,w:800,c:C.blue,a:'right',halo:true});T('N̄',nx+9,y-ny+4,{s:mob?15:17,w:800,c:C.violet,a:'left',halo:true});
   if(s.Fa>.15){arrow(x1+2,yh,x1+2+s.Fa*kv,yh,C.green,mob?4:5);T('F̄_{a}',x1+12,yh-(mob?16:19),{s:mob?15:17,w:800,c:C.green,a:'left',halo:true});}
   if(f>.15){const col=sl?C.orange:C.red,xf=cx-bw/2,yy=y-(mob?6:7);arrow(xf,yy,xf-f*kv,yy,col,mob?4:5);T(sl?'F̄_{fc}':'F̄_{fs}',Math.max(B.x+12,xf-Math.max(f*kv+2,mob?30:36)),yy-(mob?15:17),{s:mob?15:17,w:800,c:col,a:'left',halo:true});}
   const vy=B.y+(mob?24:28),vx=B.x+B.w-14;if(sl){const L=clamp(v*(mob?22:34),0,mob?70:110);T('v = '+fr(v,2)+' m/s',vx,vy,{s:mob?14:17,w:800,a:'right'});if(L>4)arrow(vx-(mob?96:124),vy+20,vx-(mob?96:124)+L,vy+20,C.ink,3.4);}
   else T('immobile',vx,vy,{s:mob?14:17,w:800,c:C.mut,a:'right'});
-  T('F_{N} = mg = 19,6 N',vx,B.y+B.h-(mob?14:18),{s:mob?12.5:14,w:700,c:C.mut,a:'right'});
+  T('N = mg = 19,6 N',vx,B.y+B.h-(mob?14:18),{s:mob?12.5:14,w:700,c:C.mut,a:'right'});
   if(voile>0){ctx.fillStyle=rgba(C.card,voile);ctx.fillRect(B.x,B.y,B.w,B.h);}ctx.restore();}
 
 /* ---------- graphique : F_f selon F_a, tracé pendant que l'on tire ---------- */
@@ -392,7 +392,7 @@ function titre(){const u=demo.t%LOOP,f=fr(Ff(),1),a=rd((rd(s.Fa,2)-rd(Fc(),2))/M
 function draw(){const mob=W<440,gr=W>=700,top=86,hs=gr?H-96:mob?250:282,w1=gr?Math.round((W-20)*.56):W-20,B={x:10,y:top,w:w1,h:hs},Q=gr?{x:20+w1,y:top,w:W-30-w1,h:hs}:{x:10,y:top+hs+10,w:W-20,h:H-top-hs-20};
   card(B.x,B.y,B.w,B.h);card(Q.x,Q.y,Q.w,Q.h);const t=titre();head(t[0],t[1]);scene(B);graphe(Q);info();}
 function info(){const fs=Fs(),fc=Fc(),a=(s.Fa-fc)/M;
-  setHTML($('info'),'F<sub>N</sub> = m·g = 2 × 9,81 = 19,62 N. Seuil : <b style="color:#c8372d">μ<sub>s</sub>·N = '+fr(s.mus,2)+' × 19,62 = '+fr(fs,2)+' N</b> ; en glissant : <b style="color:#b0610c">μ<sub>c</sub>·N = '+fr(s.muc,2)+' × 19,62 = '+fr(fc,2)+' N</b>.<br>'+(glisse?'Il glisse : a = (F<sub>a</sub> − F<sub>fc</sub>)/m = ('+fr(s.Fa,2)+' − '+fr(fc,2)+')/2 = <b>'+fr(rd((rd(s.Fa,2)-rd(fc,2))/M,2)+0,2)+' m/s²</b>. '+(s.Fa<=fs&&a>0?'À l’arrêt, cette même force ne suffirait pas à le faire partir. ':'')+'Film ralenti 4 fois.':'Immobile : le frottement statique s’ajuste à F<sub>a</sub>. μ<sub>s</sub>·N est son maximum, pas sa valeur : ici F<sub>fs</sub> = <b style="color:#c8372d">'+fr(s.Fa,1)+' N</b>.'));}
+  setHTML($('info'),'N = m·g = 2 × 9,81 = 19,62 N (réaction normale). Seuil : <b style="color:#c8372d">μ<sub>s</sub>·N = '+fr(s.mus,2)+' × 19,62 = '+fr(fs,2)+' N</b> ; en glissant : <b style="color:#b0610c">μ<sub>c</sub>·N = '+fr(s.muc,2)+' × 19,62 = '+fr(fc,2)+' N</b>.<br>'+(glisse?'Il glisse : a = (F<sub>a</sub> − F<sub>fc</sub>)/m = ('+fr(s.Fa,2)+' − '+fr(fc,2)+')/2 = <b>'+fr(rd((rd(s.Fa,2)-rd(fc,2))/M,2)+0,2)+' m/s²</b>. '+(s.Fa<=fs&&a>0?'À l’arrêt, cette même force ne suffirait pas à le faire partir. ':'')+'Film ralenti 4 fois.':'Immobile : le frottement statique s’ajuste à F<sub>a</sub>. μ<sub>s</sub>·N est son maximum, pas sa valeur : ici F<sub>fs</sub> = <b style="color:#c8372d">'+fr(s.Fa,1)+' N</b>.'));}
 
 /* ---------- mouvement ---------- */
 const key=(t,K)=>{for(let i=1;i<K.length;i++)if(t<K[i][0])return lerp(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1];};

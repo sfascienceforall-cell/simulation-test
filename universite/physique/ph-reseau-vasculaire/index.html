@@ -433,7 +433,7 @@ function titre(){const mob=W<440,i=sel,pc=Math.round(f[i]*100),q=fr(S.q[i],2),re
   const ch=f.map((x,j)=>x!==1?j:-1).filter(j=>j>=0);
   if(!ch.length&&!demo.on)return[['Débit total : Q = '+fr(S.Q,2)+' L/min',C.ink],['au repos : cerveau 15 %, reins 25 %,','muscles et reste du corps 60 %']];
   const a=f[i]===1?'rayon inchangé : ':'rayon '+pc+' % : résistance × '+fois(i),b=f[i]===1?'ce sont les autres organes qui ont changé ;':'';
-  return[[O[i].N+' : '+q+' L/min',col(i)],f[i]===1?['rayon inchangé, mais les autres ont changé ;','au repos : '+rep+' L/min']:[a+' ;','au repos : '+rep+' L/min']];}
+  return[[(i===2?'Muscles et reste':O[i].N)+' : '+q+' L/min',col(i)],f[i]===1?['rayon inchangé, mais les autres ont changé ;','au repos : '+rep+' L/min']:[a+' ;','au repos : '+rep+' L/min']];}
 function draw(){const mob=W<440,hh=mob?76:66,bh=mob?112:114,B={x:10,y:hh+20,w:W-20,h:H-hh-20-10-bh-10};S=solve(f,mode);
   card(B.x,B.y,B.w,B.h);scene(B);bars(H-10-bh,bh);const t=titre();head([t[0]],mob?t[1]:t[1].join(' '),null,null,hh);}
 

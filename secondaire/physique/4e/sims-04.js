@@ -504,66 +504,77 @@ SFA.sim({
   }
 });
 
+/* <v8 p4-c04-pendule> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D plat » : une grosse boule, ses positions à intervalles de temps égaux, et dessous le puits d'énergie aligné sur elle */
+var H = 620, g0 = 9.8, CV = "#1a5fa8", CC = "#b5590a", CQ = "#f08a24", CP = "#0f7a5c", CG = "#22a874", nz = D.nz;
 SFA.sim({
   id:"p4-c04-pendule", ch:"c04", tag:"Animation",
   titre:"Le pendule : Ec et Ep qui s'échangent",
-  resume:"Amplitude, longueur et masse : qu'est-ce qui change la vitesse en bas ?",
-  but:"Attrape la boule et écarte-la (amplitude), choisis la longueur du fil et la masse. Compare la vitesse au point bas avec la formule.",
+  resume:"Lâchée à 40°, la boule passe en bas à 2,62 m/s, qu'elle pèse 0,5 kg ou 2 kg : seule la hauteur de départ compte.",
+  but:"Attrape la boule, écarte-la et lâche-la. Dessous, la barre se partage entre énergie cinétique et énergie potentielle. Change la longueur du fil et la masse : qu'est-ce qui change la vitesse en bas ?",
   aRetenir:"Au point bas, E<sub>p</sub> est minimale et E<sub>c</sub> maximale : v = √(2·g·L·(1 − cos θ₀)). Cette vitesse ne dépend pas de la masse. À l'amplitude maximale, v = 0 et E<sub>p</sub> est maximale.",
   piege:"« Un pendule plus lourd va plus vite » : faux, la masse s'élimine dans ½·m·v² = m·g·h. La période, pour de petites amplitudes, ne dépend ni de la masse ni de l'amplitude (T ≈ 2π·√(L/g)).",
-  build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.85, 1.12), st = {th:0, w:0, trail:[], hint:true}, geo = {};
-    var th0, L, m;
-    function reset(){ st.th = (th0 ? th0.value : 40) * Math.PI / 180; st.w = 0; st.trail = []; }
-    th0 = k.slider("Amplitude θ₀", 5, 80, 5, 40, "°", function(){ st.hint = false; reset(); });
-    L = k.slider("Longueur du fil L", 0.5, 3, 0.1, 1.5, "m", reset);
-    m = k.slider("Masse de la boule", 0.1, 2, 0.1, 0.5, "kg");
-    var ro = k.readouts(["v au point bas (formule)", "v maintenant", "Période T (valeur exacte)", "T ≈ 2π√(L/g)"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ var n = Math.ceil(dt / 0.004), d = dt / n, i, g = G / L.value; for (i = 0; i < n; i++){ st.w += -g * Math.sin(st.th) * d; st.th += st.w * d; } st.trail.push([st.th, 0]); if (st.trail.length > 16) st.trail.shift(); k.redraw(); });
-    k.button("▶ / ❚❚", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    k.button("↺ Relâcher", function(){ reset(); lp.play(); });
-    reset(); lp.play();
-    PX.drag(k, c, function(){ return [{x:geo.bx, y:geo.by, r:geo.r + 6, set:function(px, py){ st.hint = false; lp.pause(); var a = Math.atan2(px - geo.px, py - geo.py); a = Math.max(-1.4, Math.min(1.4, a)); var deg = Math.max(5, Math.min(80, Math.round(Math.abs(a) * 180 / Math.PI / 5) * 5)); th0.set(deg); st.th = Math.sign(a || 1) * deg * Math.PI / 180; st.w = 0; st.trail = []; }}]; }, function(){ lp.play(); });
-    k.draw(function(){
-      var Lm = L.value, M = m.value, T0 = th0.value * Math.PI / 180, th = st.th, ph = PX.phone(c);
-      var pw = c.W * (ph ? 0.3 : 0.3), aw = c.W - pw, px = aw / 2, py = 34;
-      var pxm = Math.min(110, (c.H - 80) / Lm, (aw / 2 - 22) / (Lm * Math.sin(Math.max(0.3, T0)))), r = Lm * pxm, br = 9 + M * 6;
-      var bx = px + r * Math.sin(th), by = py + r * Math.cos(th);
-      geo.bx = bx; geo.by = by; geo.px = px; geo.py = py; geo.r = br;
-      c.clear(); var ctx = c.ctx;
-      PX.bg(c, "#f4f6fa", "#e6ebf3");
-      ctx.fillStyle = "#6b7787"; ctx.fillRect(px - 70, py - 12, 140, 10);
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.5; for (var i = -64; i <= 64; i += 12){ ctx.beginPath(); ctx.moveTo(px + i, py - 12); ctx.lineTo(px + i - 6, py - 20); ctx.stroke(); }
-      /* position la plus basse, amplitude, trace */
-      S.draw.line(c, px, py, px, py + r + br + 8, "#c9d1dc", 1.4, [4, 4]);
-      ctx.save(); ctx.strokeStyle = P.green; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(px, py, r, Math.PI / 2 - T0, Math.PI / 2 + T0); ctx.stroke(); ctx.restore();
-      S.draw.line(c, px - r * Math.sin(T0) - 14, py + r * Math.cos(T0), px + r * Math.sin(T0) + 14, py + r * Math.cos(T0), "rgba(36,119,90,.35)", 1, [2, 4]);
-      st.trail.forEach(function(q, j){ var a = q[0]; ctx.fillStyle = "rgba(192,50,29," + (0.04 + 0.025 * j) + ")"; ctx.beginPath(); ctx.arc(px + r * Math.sin(a), py + r * Math.cos(a), br * 0.8, 0, 6.2832); ctx.fill(); });
-      var Em = M * G * Lm * (1 - Math.cos(T0)), Ep = M * G * Lm * (1 - Math.cos(th)), Ec = Math.max(0, Em - Ep), v = Math.sqrt(2 * Ec / M), f = Em > 0 ? Ec / Em : 0;
-      S.draw.line(c, px, py, bx, by, "#46515f", 2.2);
-      ctx.beginPath(); ctx.arc(px, py, 4, 0, 6.2832); ctx.fillStyle = "#13233a"; ctx.fill();
-      PX.ball(c, bx, by, br, "rgb(" + Math.round(192 - 156 * (1 - f)) + "," + Math.round(50 + 70 * (1 - f)) + "," + Math.round(29 + 61 * (1 - f)) + ")", {shadowY:py + r + br + 8, shadowA:0.12 + 0.1 * f});
-      PX.dimh = null;
-      var hh = Lm * (1 - Math.cos(th));
-      PX.dim(c, px - r * Math.sin(T0) - 14, py + r, px - r * Math.sin(T0) - 14, py + r - hh * pxm, "h = " + S.fmt(hh, 2) + " m", P.green, [-8, 0]);
-      if (v > 0.05){ var dir = st.w >= 0 ? 1 : -1; S.draw.arrow(c, bx, by, bx + dir * Math.cos(th) * Math.min(90, 8 + v * 11), by - dir * Math.sin(th) * Math.min(90, 8 + v * 11), P.amber, 3.2); }
-      if (st.hint) PX.grip(c, bx, by, P.red, "attrape", br);
-      S.draw.label(c, "L = " + S.fmt(Lm, 1) + " m", px + 8, py + r / 2, {color:P.grey, size:11, align:"left"});
-      /* réservoirs d'énergie */
-      var tx = aw + 6, tw = pw - 10, ty0 = 40, ty1 = c.H - 38, bw = tw / 3 - 6, cols = [["Ep", Ep, P.green], ["Ec", Ec, P.red], ["Em", Em, P.acc]];
-      S.draw.panel(c, tx - 4, 6, tw + 4, c.H - 12, {title:"Énergie", shadow:false});
-      cols.forEach(function(q, j){ var x = tx + j * (bw + 6) + 2, hgt = Em > 0 ? (ty1 - ty0) * q[1] / Em : 0;
-        ctx.fillStyle = "#eef1f5"; PX.rr(ctx, x, ty0, bw, ty1 - ty0, 5); ctx.fill();
-        ctx.save(); PX.rr(ctx, x, ty0, bw, ty1 - ty0, 5); ctx.clip(); ctx.fillStyle = q[2]; ctx.fillRect(x, ty1 - hgt, bw, hgt); ctx.restore();
-        S.draw.label(c, q[0], x + bw / 2, ty1 + 12, {color:q[2], size:11.5});
-        S.draw.label(c, S.fmt(q[1], 1), x + bw / 2, ty0 - 10 + 0, {color:q[2], size:ph ? 10 : 11, fill:"rgba(255,255,255,.0)"}); });
-      var vb = Math.sqrt(2 * G * Lm * (1 - Math.cos(T0))), T = 2 * Math.PI * Math.sqrt(Lm / G), Tex = T / agm(1, Math.cos(T0 / 2));
-      ro.set(0, S.fmt(vb, 2) + " m/s"); ro.set(1, S.fmt(v, 2) + " m/s"); ro.set(2, S.fmt(Tex, 2) + " s"); ro.set(3, S.fmt(T, 2) + " s");
-      nt.set("La masse (" + S.fmt(M, 1) + " kg) n'intervient pas dans v ni dans T. Plus l'amplitude est grande, plus T exacte s'écarte de la formule des petits angles (" + S.fmt((Tex / T - 1) * 100, 1) + " % ici).", "");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, P = {}, drag = false, run = true, ph = 0, sg = 1, mv = 0.5, ad = 40, tab = {k:""}, zo = null;
+    var th0 = k.slider("Amplitude θ₀", 5, 80, 5, 40, "°", function(){ stop(); relache(); }), L = k.slider("Longueur du fil L", 0.5, 3, 0.1, 1.5, "m", function(){ stop(); relache(); }), m = k.slider("Masse de la boule", 0.1, 2, 0.1, 0.5, "kg", function(){ stop(); });
+    k.button("▶ / ❚❚", function(){ stop(); run = !run; }, true); k.button("↺ Relâcher", function(){ stop(); relache(); });
+    var demo = D.demo(k, function(){ th0.set(40); L.set(1.5); sg = 1; run = true; drive(0); }), ro = k.readouts(["v au point bas (formule)", "v maintenant", "Période T (valeur exacte)", "T ≈ 2π√(L/g)"]), nt = D.note(k);
+    function stop(){ if (demo.on){ m.set(Math.round(mv * 10) / 10); th0.set(ad > 50 ? 60 : 40); } demo.stop(); mv = +m.value; ad = +th0.value; } function relache(){ ph = 0; run = true; }
+    /* ---- mouvement exact : une période intégrée une fois (Runge-Kutta), puis lue selon la phase ---- */
+    function agm(a, b){ for (var i = 0; i < 30; i++){ var z = (a + b) / 2; b = Math.sqrt(a * b); a = z; } return a; }
+    function mouv(a0, l){ var ky = a0 + "/" + l; if (tab.k !== ky){ var T = 2 * Math.PI * Math.sqrt(l / g0) / agm(1, Math.cos(a0 / 2)), N = 800, d = T / N, a = a0, w = 0, A = [a0], i, q = g0 / l, f = function(z){ return -q * Math.sin(z); }; for (i = 0; i < N; i++){ var k1 = w, l1 = f(a), k2 = w + d / 2 * l1, l2 = f(a + d / 2 * k1), k3 = w + d / 2 * l2, l3 = f(a + d / 2 * k2), k4 = w + d * l3, l4 = f(a + d * k3); a += d / 6 * (k1 + 2 * k2 + 2 * k3 + k4); w += d / 6 * (l1 + 2 * l2 + 2 * l3 + l4); A.push(a); } tab = {k:ky, T:T, A:A, N:N}; } return tab; }
+    function theta(M, p){ p -= Math.floor(p); var x = p * M.N, i = Math.min(M.N - 1, Math.floor(x)); return M.A[i] + (M.A[i + 1] - M.A[i]) * (x - i); }
+    /* ---- démo : la phase (en périodes) suit le temps ; arrêts en haut et en bas ---- */
+    var KF = [[0, 0], [3.8, 1.5], [7.4, 1.5], [8.6, 1.75], [11.4, 1.75], [12.2, 2], [13.4, 2], [15.2, 2.25], [18.2, 2.25], [19, 2.5], [20.4, 2.5], [21.6, 2.75], [23.2, 2.75], [28, 2.75 + 4.8 / 2.638]];
+    function drive(t){ var i = 1; while (i < KF.length - 1 && t > KF[i][0]) i++; ph = D.lerp(KF[i - 1][1], KF[i][1], D.u(t, KF[i - 1][0], KF[i][0])); mv = D.lerp(0.5, 2, D.ease(D.u(t, 12.3, 13.2))); ad = D.lerp(40, 60, D.ease(D.u(t, 19.1, 20.3))); var d5 = Math.round(ad / 5) * 5; if (+th0.value !== d5) th0.set(d5); var z = Math.round(mv * 10) / 10; if (+m.value !== z) m.set(z); }
+    var TI = [[0, ["Plus lourde, va-t-elle plus vite ?"]],
+      [3.8, [["En haut, "], ["elle s'arrête", CP]], ["là, toute l'énergie est potentielle : 1,72 J", "là, l'énergie est potentielle : 1,72 J"]],
+      [8.6, [["En bas : "], ["2,62 m/s", CV]], ["là, toute l'énergie est cinétique : 1,72 J", "là, l'énergie est cinétique : 1,72 J"]],
+      [11.5, "On passe de 0,5 kg à 2 kg"],
+      [15.2, [["En bas : encore "], ["2,62 m/s", CV]], ["4 fois plus d'énergie, mais 4 fois plus de masse", "énergie × 4, masse × 4"]],
+[18.3, "Et lâchée de plus haut ?"],
+      [21.6, [["Non : "], ["seule la hauteur compte", CP]], ["lâchée à 60°, elle passe en bas à 3,83 m/s", "à 60° : 3,83 m/s en bas"]]];
+    /* ---- geste : la boule ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), on = P.b && Math.hypot(p.x - P.b[0], p.y - P.b[1]) < P.r + 14; if (type === "move"){ c.cv.style.cursor = on ? "grab" : "default"; return; }
+      if (type === "down" && on){ stop(); drag = true; c.cv.style.cursor = "grabbing"; } if (type === "drag" && drag){ var a = Math.atan2(p.x - P.p[0], p.y - P.p[1]), d = D.clamp(Math.round(Math.abs(a) * 36 / Math.PI) * 5, 5, 80); sg = a < 0 ? -1 : 1; th0.set(d); ad = d; ph = 0; } if (type === "up" && drag){ drag = false; relache(); } });
+    function boule(ctx, x, y, r, al){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; D.disc(ctx, x, y, r, "#b23a2b"); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip(); D.disc(ctx, x - r * 0.16, y - r * 0.2, r, "#d9503d"); D.disc(ctx, x - r * 0.34, y - r * 0.4, r * 0.34, "rgba(255,255,255,.38)"); ctx.restore(); }); }
+    /* ---- image ---- */
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), l = +L.value, A0 = ad * Math.PI / 180, M = mouv(A0, l), hm = l * (1 - Math.cos(A0)), vb = Math.sqrt(2 * g0 * hm), a = sg * (drag ? A0 : theta(M, ph)), hh = l * (1 - Math.cos(a)), Em = mv * g0 * hm, Ep = Math.min(Em, mv * g0 * hh), Ec = Em - Ep, v = Math.sqrt(2 * Ec / mv), fp = ph - Math.floor(ph), sens = sg * (fp < 0.5 ? -1 : 1), mJ = Em < 0.1, nE = mJ ? 1 : Em < 9.995 ? 2 : 1, J = function(z){ z *= mJ ? 1000 : 1; return (z < 0.5 * Math.pow(10, -nE) ? "0" : D.fx(z, nE)) + (mJ ? " mJ" : " J"); }, sh = hm < 0.1 ? D.fx(hm * 100, 1) + " cm" : D.fx(hm, 2) + " m", i; if (v < 0.004 * vb) v = 0;
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); var tx = typeof h[1] === "string" ? h[1] : h[1][0], hs = mob ? 23 : 27; while (hs > 15 && D.tw(ctx, tx, hs, 800) > W - 46) hs -= 0.5; ctx.save(); ctx.globalAlpha = D.u(t, h[0], h[0] + 0.3); D.T(ctx, tx, 24, 46, {s:hs, w:800, a:"left"}); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["En bas : "], [D.fx(vb, 2) + " m/s", CV]], ["v = √{2·g·h} avec h = " + sh + " : la masse n'y est pas", "v = √{2·g·h}, h = " + sh]);
+      /* échelle : le pendule entier tient dans la largeur ; elle glisse doucement quand on change un réglage */
+      var R0 = mob ? 21 : 25, rb = R0 * D.clamp(Math.pow(mv / 0.5, 1 / 3), 0.68, 1.5), px = W / 2, py = mob ? 116 : 108, y0 = 394, but = Math.min(Math.min(mob ? 236 : 252, (W / 2 - R0 * 1.5 - 8) / Math.sin(Math.max(A0, 0.6))) * (0.72 + 0.28 * Math.sqrt((l - 0.5) / 2.5)), y0 - py - rb - 28); zo = zo == null || on ? but : zo + (but - zo) * Math.min(1, (dt || 0.02) * 9); var r = zo, e = r / l, bx = px + r * Math.sin(a), by = py + r * Math.cos(a), yb = py + r, xm = r * Math.sin(A0); P = {b:[bx, by], r:rb, p:[px, py]};
+      /* niveau du point bas, verticale, trajectoire, angle */
+      D.line(ctx, [[18, yb], [W - 18, yb]], CP, 1.4, [3, 5]); D.line(ctx, [[px, py], [px, yb]], "#aab4c2", 1.5, [5, 5]);
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#5d7aa3" : "#b9c3d0"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(px, py, r, Math.PI / 2 - A0, Math.PI / 2 + A0); ctx.stroke(); ctx.setLineDash([]); });
+      for (i = 0; i <= 7; i++){ var g = theta(M, i / 14), gx = px + r * Math.sin(g), gy = py + r * Math.cos(g); D.line(ctx, [[px, py], [gx, gy]], dk ? "rgba(150,175,215,.20)" : "rgba(95,107,122,.16)", 1); boule(ctx, gx, gy, rb, dk ? 0.20 : 0.15); }
+      var ra = mob ? 46 : 54; D.raw(ctx, function(){ ctx.strokeStyle = D.nt(ctx, D.INK); ctx.lineWidth = 2; ctx.beginPath(); if (sg > 0) ctx.arc(px, py, ra, Math.PI / 2 - A0, Math.PI / 2); else ctx.arc(px, py, ra, Math.PI / 2, Math.PI / 2 + A0); ctx.stroke(); }); D.T(ctx, nz(ad, 0) + "°", px + sg * Math.sin(Math.min(1.45, A0 + 0.27)) * (ra + 11), py + Math.cos(Math.min(1.45, A0 + 0.27)) * (ra + 11), {s:15, w:800, c:D.INK, halo:D.dk(ctx) ? "#0f1a2c" : "#f0f3f7"});
+      /* plafond hachuré */
+      var lp = mob ? 62 : 80; D.line(ctx, [[px - lp, py - 8], [px + lp, py - 8]], D.INK, 3); for (i = -lp + 8; i <= lp; i += 11) D.line(ctx, [[px + i, py - 9], [px + i - 7, py - 17]], D.MUT, 1.3);
+      /* hauteur au-dessus du point bas */
+      var hx = px + sg * xm, hy = py + r * Math.cos(A0), hl = yb + rb + 13, ht = "h = " + sh, hw = D.tw(ctx, ht, 15, 800) / 2; if (yb - hy > 12){ D.arrow(ctx, hx, hy + 2, hx, yb, CP, 2.6, 9); D.arrow(ctx, hx, yb - 2, hx, hy, CP, 2.6, 9); } D.T(ctx, ht, D.clamp(hx, 16 + hw, W - 16 - hw), hl, {s:15, w:800, c:CP, halo:true});
+      D.line(ctx, [[px, py], [bx, by]], D.INK, 3.2); D.disc(ctx, px, py, 5.5, D.INK); boule(ctx, bx, by, rb, 1); D.raw(ctx, function(){ D.T(ctx, nz(Math.round(mv * 10) / 10, 1) + " kg", bx, by + 0.5, {s:rb < 19 ? 12.5 : mob ? 13 : 14, w:800, c:"#ffffff", halo:"rgba(120,30,20,.55)", hw:3}); });
+      /* vitesse : tangente au cercle */
+      if (v > 0.03 * vb){ var lv = v * 86 / Math.max(vb, 2.6), cx = Math.cos(a) * sens, cy = -Math.sin(a) * sens, x1 = bx + cx * (rb + lv * 0.72), y1 = by + cy * (rb + lv * 0.72); D.arrow(ctx, bx + cx * (rb + 1), by + cy * (rb + 1), x1, y1, CV, 5, 15); if (lv > 36) D.T(ctx, "v", x1 - cy * sens * 15 - cx * 6, y1 - 15, {s:18, w:800, c:CV, halo:true}); } else if (!drag) D.T(ctx, "v = 0", bx - (bx > px ? 1 : -1) * (rb + 10), by - rb - 2, {s:16, w:800, c:CV, a:bx > px ? "right" : "left", halo:true});
+      if (!on && !run || drag) D.appel(ctx, bx, by, rb + 3, CV, T0);
+      /* ---- carte : le puits d'énergie, aligné sur la boule ---- */
+      var B = 588, T = 446, eb = Em / 1, Y = function(z){ return B - z / eb * (B - T); }, C = [], n = 48; D.card(ctx, 14, y0, W - 28, H - y0 - 12, 14); D.T(ctx, "Ec = " + J(Ec), 30, y0 + 21, {s:mob ? 16 : 18, w:800, c:CC, a:"left"}); D.T(ctx, "Ep = " + J(Ep), W - 30, y0 + 21, {s:mob ? 16 : 18, w:800, c:CP, a:"right"});
+      for (i = -n; i <= n; i++){ var z = A0 * i / n; C.push([px + r * Math.sin(z), Y(mv * g0 * l * (1 - Math.cos(z)))]); }
+      D.raw(ctx, function(){ ctx.beginPath(); C.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "rgba(240,138,36,.20)" : "rgba(240,138,36,.16)"; ctx.fill(); ctx.beginPath(); ctx.moveTo(C[0][0], B); C.forEach(function(q){ ctx.lineTo(q[0], q[1]); }); ctx.lineTo(C[2 * n][0], B); ctx.closePath(); ctx.fillStyle = dk ? "rgba(34,168,116,.24)" : "rgba(34,168,116,.17)"; ctx.fill(); });
+      D.line(ctx, [[26, B], [W - 26, B]], D.MUT, 1.5); D.line(ctx, [[26, Y(Em)], [W - 26, Y(Em)]], CV, 2.6); D.line(ctx, C, CG, 3.2);
+      D.T(ctx, "total : " + J(Em), px, T - 12, {s:14.5, w:800, c:CV});
+      if (on && t >= 13.2 && t < 18.3){ D.line(ctx, [[26, Y(Em / 4)], [W - 26, Y(Em / 4)]], CV, 1.6, [6, 5]); var xq = px - r * Math.sin(Math.acos(1 - (1 - Math.cos(A0)) / 4)); D.T(ctx, D.pick(ctx, ["avant : 1,72 J", "1,72 J"], 14, 800, xq - 34), xq - 2, Y(Em / 4) + 14, {s:14, w:800, c:CV, a:"right"}); }
+      /* la barre sous la boule : Ep en bas, Ec au-dessus */
+      var bw = mob ? 20 : 24, yp = Y(Ep); if (y0 - by - rb > 12) D.line(ctx, [[bx, by + rb + 4], [bx, y0 - 3]], dk ? "#5d7aa3" : "#aab4c2", 1.5, [3, 4]); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, bx - bw / 2, Y(Em), bw, B - Y(Em), 5); ctx.clip(); ctx.fillStyle = CQ; ctx.fillRect(bx - bw / 2, Y(Em), bw, yp - Y(Em)); ctx.fillStyle = CG; ctx.fillRect(bx - bw / 2, yp, bw, B - yp); ctx.restore(); ctx.strokeStyle = dk ? "#0f1a2c" : "#ffffff"; ctx.lineWidth = 2; D.rr(ctx, bx - bw / 2 - 1, Y(Em) - 1, bw + 2, B - Y(Em) + 2, 6); ctx.stroke(); }); D.dot(ctx, bx, yp, CG, 5.5); V.end();
+      var Tp = 2 * Math.PI * Math.sqrt(l / g0); ro.set(0, on && t < 8.6 ? "?" : D.fx(vb, 2) + " m/s"); ro.set(1, D.fx(v, 2) + " m/s"); ro.set(2, D.fx(M.T, 2) + " s"); ro.set(3, D.fx(Tp, 2) + " s");
+      nt(on && t < 8.6 ? "Les images pâles sont prises à intervalles de temps égaux : en bas elles sont plus écartées, la boule y va plus vite." : "La masse (" + nz(Math.round(mv * 10) / 10, 1) + " kg) n'intervient pas dans v ni dans T. Plus l'amplitude est grande, plus T exacte s'écarte de la formule des petits angles (" + D.fx((M.T / Tp - 1) * 100, 1) + " % ici).", ""); }
+    k.draw(function(){ if (!demo.on){ mv = +m.value; ad = +th0.value; } render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run && !drag) ph += dt / mouv(+th0.value * Math.PI / 180, +L.value).T; render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c04-pendule> */
 
 SFA.sim({
   id:"p4-c04-ec-vitesse", ch:"c04", tag:"Piège",

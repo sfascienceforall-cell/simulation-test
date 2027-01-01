@@ -1931,7 +1931,7 @@ SFA.sim({
   piege: "Vérifier un milliard de cas ne démontre rien : une conjecture reste une conjecture tant qu'elle n'est pas prouvée pour tous les entiers.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = "", wake = 5, pas = 0, joue = false, CZS = {}, nu = {};
-    var inp = k.input("Départ n (entier de 1 à 10⁹)", 27, function(){ choix(); }, "number"), logy = k.toggle("Échelle logarithmique en ordonnée", false), NN = k.slider("Nuage des temps de vol : entiers jusqu'à N", 200, 30000, 100, 5000, "", function(){ fixe(); });
+    var inp = k.input("Départ n (entier de 1 à 10⁹)", 27, function(){ choix(); }, "number"); inp.el.addEventListener("focus", function(){ if (demo.on) fixe(); }); var logy = k.toggle("Échelle logarithmique en ordonnée", false), NN = k.slider("Nuage des temps de vol : entiers jusqu'à N", 200, 30000, 100, 5000, "", function(){ fixe(); });
     [27, 97, 871, 6171, 77031, 837799].forEach(function(v){ k.button(FN(v), function(){ inp.set(v); choix(); }); });
     var demo = D.demo(k, function(){ NN.set(5000); joue = false; }), ro = k.readouts(["Étapes jusqu'à 1", "Altitude maximale", "Étapes en 3n + 1", "Plus long vol jusqu'à N"]), nt = D.note(k);
     function nval(){ var v = Math.floor(parseFloat(inp.value)); if (!(v >= 1)) v = 1; return Math.min(v, 1e9); }
@@ -1980,7 +1980,7 @@ SFA.sim({
       var sait = !on || fini; ro.set(0, sait ? FN(s.e) : "?"); ro.set(1, !on || i0 >= s.m ? FN(s.mx) : "?"); ro.set(2, sait ? FN(s.o) : "?"); ro.set(3, !on || t >= 18.6 ? FN(best) + " (pour " + FN(bm) + ")" : "?");
       nt(on && t >= 23 ? "Tous les départs essayés par ordinateur arrivent à 1, mais aucune démonstration ne couvre tous les entiers : c'est une conjecture." : fini && s.e ? "Départ " + FN(E.n) + " : " + s.o + " étape" + (s.o > 1 ? "s" : "") + " × 3 + 1 (orange) et " + (s.e - s.o) + " étape" + (s.e - s.o > 1 ? "s" : "") + " ÷ 2 (bleu) avant d'arriver à 1." : "Orange : le nombre est impair, il monte (3n + 1). Bleu : il est pair, il est divisé par 2.", ""); }
     k.draw(function(){ wake = Math.max(wake, 1); render(); });
-    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; render(); } else { if (joue){ var e = suite(nval()).e; pas += dt * Math.max(2.5, e / 7); if (pas >= e){ pas = e; joue = false; } wake = 1; } if ((wake -= dt) > 0 || drag) render(); } }).play();
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; var nd = etat(demo.t).n; if (+inp.value !== nd && document.activeElement !== inp.el) inp.set(nd); render(); } else { if (joue){ var e = suite(nval()).e; pas += dt * Math.max(2.5, e / 7); if (pas >= e){ pas = e; joue = false; } wake = 1; } if ((wake -= dt) > 0 || drag) render(); } }).play();
   }
 });
 })();

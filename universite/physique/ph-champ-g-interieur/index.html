@@ -483,7 +483,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const M=D.M,TF=28.4;
+const M=D.M,TF=29.6;
 design=w=>w<440?600:640;
 fond=()=>{if(!C.dk){ctx.fillStyle='#ffffff';ctx.fillRect(0,-OY,W,H+2*OY);}};
 /* ---------- physique (valeurs réelles de la Terre) ---------- */
@@ -521,20 +521,21 @@ function draw(){const Z=geo(),{P,cx,cy,mob,k}=Z,r=rOf(),gv=gOf(r),dedans=r<R*.99
   if(model==='C')M.courbe(ctx,x=>gOf(x*R,'H'),A,0,2.42,'GR',1.4,[4,4],200);M.courbe(ctx,x=>gOf(x*R),A,Math.min(rmin,2.41),2.42,'OR',3,null,240);if(rmin<=.001||r/R<1.02){const gm=model==='H'?g0:gOf(RC),xm=model==='H'?1:RC/R;if(model==='H'||Math.abs(gx-A.X(xm))>27)M.T(ctx,fr(gm,2),A.X(xm)+(model==='H'?8:0),A.Y(gm)-13,{s:mob?15:17,c:'OR',a:model==='H'?'left':'center'});}
   M.pt(ctx,gx,gy,'OR',6.5);
   /* distance r, champ g, pomme */
-  if(d===0){const y=cy+hT+(mob?11:13);if(pr>12){M.fl(ctx,(cx+px)/2,y,cx,y,'VE',1.4,8);M.fl(ctx,(cx+px)/2,y,px,y,'VE',1.4,8);}const q=mob?14:16.5,tx='*r* = '+fr(r/R,2)+' *R*',w=M.w(ctx,tx,q);if(pr>P*.3){const de=pr-P>w+16;M.T(ctx,tx,de?cx+(P+pr)/2:s<0?px+7:Math.min(px,cx+P)-(dedans?7:12),y+q*.95,{s:q,c:'VE',a:de?'center':s<0?'left':'right'});}}else if(pr>6){M.line(ctx,[[cx,cy],[px,py]],'VE',1.8);M.pt(ctx,cx,cy,'EN',3);}
+  if(d===0){const y=cy+hT+(mob?11:13);if(pr>12){M.fl(ctx,(cx+px)/2,y,cx,y,'VE',1.4,8);M.fl(ctx,(cx+px)/2,y,px,y,'VE',1.4,8);}const q=mob?14:16.5,tx='*r* = '+fr(r/R,2)+' *R*',w=M.w(ctx,tx,q);if(pr>P*.3){const de=pr-P>w+16;const ax_=de?cx+(P+pr)/2-w/2:s<0?px+7:Math.min(px,cx+P)-(dedans?7:12)-w;/* fond blanc : le nom ne se mêle pas au bord de la boule */if(!de){ctx.save();ctx.fillStyle=M.col(ctx,'FD');rr(ax_-3,y+q*.95-q*.72,w+6,q*1.44,4);ctx.fill();ctx.restore();}M.T(ctx,tx,ax_,y+q*.95,{s:q,c:'VE',a:'left'});}}else if(pr>6){M.line(ctx,[[cx,cy],[px,py]],'VE',1.8);M.pt(ctx,cx,cy,'EN',3);}
   if(d===0)M.pt(ctx,cx,cy,'EN',3.4);
   const Lg=gv*(mob?4.4:7),dg=(mob?9:11)+5,ux=r>1?-s/r:0,uy=r>1?d/r:0;if(Lg>6&&pr>dg+8){M.fl(ctx,px+ux*dg,py+uy*dg,px+ux*(Lg+dg),py+uy*(Lg+dg),'OR',3.4);M.nomvec(ctx,'g','',px+ux*(Lg*.5+dg)-(d?16:0),py+uy*(Lg*.5+dg)-(d?0:hT+(mob?12:15)),mob?18:21,'OR','center');}
   const rp=mob?9:11,ho=!demo.on&&mode==='m';pomme(px,py,rp);if(!touched||ho){ctx.save();ctx.strokeStyle=M.col(ctx,'VE');ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,rp+5,0,TAU);ctx.stroke();if(!touched){const u=(clk*.6)%1;ctx.globalAlpha*=.5*(1-u);ctx.beginPath();ctx.arc(px,py,rp+5+10*u,0,TAU);ctx.stroke();}ctx.restore();}
   /* lectures, en haut à droite */
-  const x1=Z.X0+Z.Wd-(mob?14:20),y1=mob?166:182,s1=mob?15:18;if(mode==='c'||chute>.01){ctx.save();if(demo.on)ctx.globalAlpha*=chute;M.T(ctx,'*t* = '+mins(t),x1,y1,{s:s1,a:'right',c:demo.on&&demo.t>22.5?'RO':'EN'});M.T(ctx,'*v* = '+fr(Math.abs(vs)/1000,2)+' km/s',x1,y1+s1*1.45,{s:s1,a:'right'});ctx.restore();}
+  const x1=Z.X0+Z.Wd-(mob?14:20),y1=mob?166:182,s1=mob?15:18;if(mode==='c'||chute>.01){ctx.save();if(demo.on)ctx.globalAlpha*=chute;M.T(ctx,'*t* = '+mins(t),x1,y1,{s:s1,a:'right',c:demo.on&&demo.t>23.7?'RO':'EN'});M.T(ctx,'*v* = '+fr(Math.abs(vs)/1000,2)+' km/s',x1,y1+s1*1.45,{s:s1,a:'right'});ctx.restore();}
   else if(val_>.01){ctx.save();ctx.globalAlpha*=val_;M.T(ctx,mob?km(r):'*r* = '+km(r),x1,y1,{s:s1,c:'VE',a:'right'});M.T(ctx,(mob?'':'*M*(*r*) = ')+fr(mEnc(r)/MT*100,r>=R||r<1?0:1)+' % de *M*',x1,y1+s1*1.45,{s:s1,c:'BL',a:'right'});ctx.restore();}
   /* équation, toujours la même */
   M.eq(ctx,[['*g*','OR'],' = ',{f:[['*G* ',dedans?['*M*(*r*)','BL']:['*M*','BL']],['*r*^{2}','VE']]},' = ',[fin>.5?(gv<.005?'0':fr(gv,2)+' m/s²'):'?','OR']],W/2,116,{s:mob?30:36,mx:W-34});
   titre(r,gv);M.leg(ctx,W,H-20,[['*g* : champ','OR'],['*r* : distance au centre','VE'],['*M*(*r*) : masse qui attire','BL']],mob?13.2:15.5);textes(r,gv);}
 
 /* ---------- titres ---------- */
-const RO='RO',TI=[[0,'Au centre de la Terre : *g* énorme ?'],[3.5,[['À 2 rayons : '],['2,45 m/s²',RO]],'quatre fois moins qu\'au sol'],[7.2,[['Au sol : '],['9,82 m/s²',RO]],'toute la Terre attire la pomme'],[11,[['À mi-chemin : '],['4,91 m/s²',RO]],'seule la boule bleue compte'],[15.2,[['Au centre : '],['*g* = 0',RO]],['la Terre tire autant de tous les côtés','elle tire autant de tous les côtés']],[18.6,'Lâchée, elle traverse la Terre'],[24,[['*g* : maximal au sol, '],['nul au centre',RO]],'pour une Terre homogène']];
-function titre(r,gv){if(demo.on){let z=TI[0];TI.forEach(q=>{if(demo.t>=q[0])z=q;});M.head(ctx,W,z[1],z[2],z[0]?seg(demo.t,z[0],z[0]+.3):1);return;}
+const RO='RO',/* [instant, titre, sous-titre, instant d'arrivée] : le titre change quand la pomme part, le nombre s'écrit quand elle arrive */
+TI=[[0,'Au centre de la Terre : *g* énorme ?'],[3.3,[['À 2 rayons : '],['2,45 m/s²',RO]],'quatre fois moins qu\'au sol'],[6.5,[['Au sol : '],['9,82 m/s²',RO]],'toute la Terre attire la pomme',7.8],[11,[['À mi-chemin : '],['4,91 m/s²',RO]],'seule la boule bleue compte',12.2],[15.5,[['Au centre : '],['*g* = 0',RO]],['la Terre tire autant de tous les côtés','elle tire autant de tous les côtés'],16.7],[20,'Lâchée, elle traverse la Terre'],[24.8,[['*g* : maximal au sol, '],['nul au centre',RO]],'pour une Terre homogène']];
+function titre(r,gv){if(demo.on){let z=TI[0];TI.forEach(q=>{if(demo.t>=q[0])z=q;});const at_=z[3]&&demo.t<z[3];M.head(ctx,W,at_?[z[1][0],['…',RO]]:z[1],at_?null:z[2],z[0]?seg(demo.t,z[0],z[0]+.3):1);return;}
   if(mode==='c'){return M.head(ctx,W,[['Aller simple : '],[mins(half),RO]],model==='H'?['la même durée pour tous les tunnels et tous les départs','la même durée pour tous les tunnels']:['au plus '+fr(vmax/1000,2)+' km/s, au milieu du tunnel']);}
   const x=r/R,gt=gv<.005?'*g* = 0':fr(gv,2)+' m/s²';if(x<.004)return M.head(ctx,W,[['Au centre : '],['*g* = 0',RO]],'la Terre tire autant de tous les côtés');
   if(Math.abs(x-1)<.004)return M.head(ctx,W,[['Au sol : '],[gt,RO]],'toute la Terre attire la pomme');
@@ -543,10 +544,10 @@ function titre(r,gv){if(demo.on){let z=TI[0];TI.forEach(q=>{if(demo.t>=q[0])z=q;
 
 /* ---------- démo ---------- */
 const W0=Math.sqrt(g0/R);
-function drive(tt){const e=(a,b)=>ease(seg(tt,a,b));model='H';d=0;mode='m';let x=2.4-.4*Math.sin(Math.min(1,tt/3.3)*Math.PI/2);x=lerp(x,1,e(5.7,7.1));x=lerp(x,.5,e(9.6,10.9));x=lerp(x,0,e(13.8,15.1));
-  if(tt>=18.4){const u=clamp((tt-18.9)/3.7,0,1);x=Math.cos(Math.PI*u);t=u*Math.PI/W0;vs=-R*W0*Math.sin(Math.PI*u);}
-  if(tt>=24){x=1-e(24.2,26.4);}
-  s=x*R;rmin=tt<15.1?Math.max(0,x):0;chute=tt<18.4?0:tt<23.8?1:1-seg(tt,23.8,24);val_=tt<2.8?0:tt<18.2?seg(tt,2.8,3.4):tt<24?0:seg(tt,24,24.4);fin=tt>3.3?1:0;}
+function drive(tt){const e=(a,b)=>ease(seg(tt,a,b));model='H';d=0;mode='m';let x=2.4-.4*Math.sin(Math.min(1,tt/3.2)*Math.PI/2);x=lerp(x,1,e(6.5,7.8));x=lerp(x,.5,e(11,12.2));x=lerp(x,0,e(15.5,16.7));
+  if(tt>=19.9){const u=clamp((tt-20.3)/3.5,0,1);x=Math.cos(Math.PI*u);t=u*Math.PI/W0;vs=-R*W0*Math.sin(Math.PI*u);}
+  if(tt>=24.8){x=1-e(25,27.2);}
+  s=x*R;rmin=tt<16.7?Math.max(0,x):0;chute=tt<19.9?0:tt<24.6?1:1-seg(tt,24.6,24.8);val_=tt<2.8?0:tt<19.7?seg(tt,2.8,3.3):tt<24.8?0:seg(tt,24.8,25.2);fin=tt>3.2?1:0;}
 /* ---------- textes et commandes ---------- */
 let wT=-1;
 function textes(r,gv){if(wT>=0&&clk-wT<.15)return;wT=clk;const c=(k,v)=>'<b style="color:'+k+'">'+v+'</b>';

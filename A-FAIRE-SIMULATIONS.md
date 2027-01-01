@@ -514,3 +514,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : um-c11-collatz, um-c11-marche-aleatoire, p3-c04-code-couleur, p3-c10-ludion ; retouches potentiel-electronvolt, MCUA, circuit-rc.
 - Vague 11 : ma-sup-plafond (manuel), p4-c02-freinage (maquette), p4-c02-dragsters, p4-c03-tube-vide, p4-c05-sankey ; retouches Oscilateur, Resonance, diagramme-forces.
 - Vague 11 : p3-c06-joule, p4-c04-lancer-energie (maquettes), ma-integrale-impropre (manuel), um-c11-epicycles, p3-c02-materiaux, p4-c06-pendule-frottement ; retouche lentille-image.
+- Vague 11 : p4-c04-pendule ; retouches org-plan-amide-ramachandran, ch-kirchhoff, oeil, impulsion, ph-biceps-avant-bras, ph-champ-g-interieur, ph-irm-principe, forces-magn-tique-sur-fils-. Université : toutes les pages à améliorer sont refaites.

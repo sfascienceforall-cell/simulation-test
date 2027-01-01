@@ -511,7 +511,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const M=D.M,TF=27.8,HL=8.2,YA0=-.58,PI0=.40;
+let HL=8.2;const M=D.M,TF=27.8,YA0=-.58,PI0=.40;
 design=w=>w<440?636:676;
 fond=()=>{if(!C.dk){ctx.fillStyle='#ffffff';ctx.fillRect(0,-OY,W,H+2*OY);}};
 /* ---------- physique : I en A, d en cm ; x vers la droite, y vers le haut, z vers toi ; I > 0 : vers toi ---------- */
@@ -521,19 +521,19 @@ const cam={y:YA0,p:PI0,ty:YA0,tp:PI0};
 
 /* ---------- démonstration ---------- */
 const RO='RO',TI=[[0,3.2,'Deux courants voisins : s\'attirent-ils ?',null,'Deux courants s\'attirent-ils ?'],
- [3.4,7.2,[['Le fil 1 crée un '],['champ magnétique','EN']],['40 µT à 5 cm de lui, là où passe le fil 2','40 µT là où passe le fil 2']],
- [7.5,12.9,[['Même sens : '],['ils s\'attirent',RO]],['chaque fil subit la même force, vers l\'autre fil','la même force sur chaque fil']],
- [13,16.3,[['Deux fois plus loin : '],['force ÷ 2',RO]],'160 µN par mètre de fil, au lieu de 320'],
+ [3.4,7.2,[['Le fil 1 crée un '],['champ magnétique','EN']],null],
+ [7.5,12.9,[['Même sens : '],['ils s\'attirent',RO]],null],
+ [13,16.3,[['Deux fois plus loin : '],['force ÷ 2',RO]],null],
  [16.4,18.4,'Et en sens opposés ?'],
- [18.6,22,[['Sens opposés : '],['ils se repoussent',RO]],['la même force qu\'au début, mais vers l\'extérieur','la même force, mais vers l\'extérieur']],
- [23.2,27.5,[['Oui, si les courants ont '],['le même sens',RO]],'en sens opposés, ils se repoussent',[['Oui, si leur '],['sens est le même',RO]]]];
+ [18.5,22.95,[['Sens opposés : '],['ils se repoussent',RO]],null],
+ [23,27.5,[['Oui, si les courants ont '],['le même sens',RO]],'en sens opposés, ils se repoussent',[['Oui, si leur '],['sens est le même',RO]]]];
 function drive(t){const e=(a,b)=>ease(seg(t,a,b));I1=10;Lm=1;ch1=true;ch2=false;plie=true;
-  d=5+5*e(11.6,12.8)-5*e(16.5,17.3);I2=8-16*e(17.3,18.3)+16*e(22.1,23.1);
+  d=5+5*e(11.6,12.8)-5*e(16.5,17.3);I2=8-16*e(17.3,18.3)+16*e(22.6,23.4);
   const fin=1-seg(t,27.4,27.8),on=(a,b)=>t>=a&&t<b?1:0;st={c:seg(t,3.3,4.1)*fin,b:seg(t,4.1,4.6)*fin,f:seg(t,7.3,8.1)*fin,eq:t<3.3?0:t<7.3?1:t<11.6?2:0,
-    ok:t<3.3?0:t<7.3?on(4.3,7.3):t<11.6?on(7.9,11.6):1-on(11.6,12.8)-on(16.5,18.3)-on(22.1,23.1)-on(27.4,28)};}
+    ok:t<3.3?0:t<7.3?on(4.3,7.3):t<11.6?on(7.9,11.6):1-on(11.6,12.8)-on(16.5,18.3)-on(22.6,23.4)-on(27.4,28)};}
 
 /* ---------- mise en page et projection (sans fuite : les fils restent parallèles) ---------- */
-function geo(){const mob=W<440,Wd=Math.min(W,660),X0=(W-Wd)/2,y0=mob?158:174,y1=mob?408:446,h=(y1-y0)/2;const cy=Math.abs(Math.cos(cam.y)),sy=Math.abs(Math.sin(cam.y)),sp=Math.abs(Math.sin(cam.p)),S=Math.min(25.4,(Wd/2-(mob?16:20))/(Math.max(d,10)*.418+HL*.548),(Wd/2-(mob?16:20))/(d/2*cy+HL*sy+.01),(h-10)/(HL*cy*sp+d/2*sy*sp+1.5*Math.cos(cam.p)));return{mob,Wd,X0,y0,y1,h,S,cx:W/2,cy:(y0+y1)/2,gt:mob?440:482,gb:H-(mob?72:72),gl:X0+(mob?50:62),gr:X0+Wd-(mob?28:40)};}
+function geo(){const mob=W<440;HL=mob?6.9:8.2;const Wd=Math.min(W,660),X0=(W-Wd)/2,y0=mob?158:184,y1=mob?424:496,h=(y1-y0)/2;const cy=Math.abs(Math.cos(cam.y)),sy=Math.abs(Math.sin(cam.y)),sp=Math.abs(Math.sin(cam.p)),S=Math.min(32,(Wd/2-(mob?16:20))/(Math.max(d,8)*.418+HL*.548),(Wd/2-(mob?16:20))/(d/2*cy+HL*sy+.01),(h-10)/(HL*cy*sp+d/2*sy*sp+1.5*Math.cos(cam.p)));return{mob,Wd,X0,y0,y1,h,S,cx:W/2,cy:(y0+y1)/2,gt:mob?446:512,gb:H-(mob?72:72),gl:X0+(mob?50:62),gr:X0+Wd-(mob?28:40)};}
 let Z;const P=(x,y,z)=>{const c=Math.cos(cam.y),s=Math.sin(cam.y),n=-x*s+z*c;return[Z.cx+Z.S*(x*c+z*s),Z.cy-Z.S*(y*Math.cos(cam.p)-n*Math.sin(cam.p))];};
 let CUT=0;const xf=(i,z)=>(i?d/2:-d/2)+(i?-1:1)*del*(1-CUT)*(1-(z/HL)**2);   // position du fil i à la cote z
 const alpha=(a,f)=>{if(a<=.01)return;ctx.save();ctx.globalAlpha*=a;f();ctx.restore();};
@@ -548,10 +548,10 @@ function fil(i,I,z0,z1,ph,rw,pale){const c=[],n=26;for(let k=0;k<=n;k++){const z
 /* lignes de champ d'un fil, dans le plan perpendiculaire du milieu : un cercle tous les 20 µT */
 function cercles(i,I,u,tirets){if(Math.abs(I)<.5)return;const x0=xf(i,0),s=Math.sign(I),cer=(r,col,w,dash,phi)=>{const c=[];for(let k=0;k<=72;k++){const a=k/72*TAU;c.push(P(x0+r*Math.cos(a),r*Math.sin(a),0));}M.line(ctx,c,col,w,dash);
     phi.forEach(a=>{const e=.02*s,p=P(x0+r*Math.cos(a-e),r*Math.sin(a-e),0),q=P(x0+r*Math.cos(a+e),r*Math.sin(a+e),0),t=Math.atan2(q[1]-p[1],q[0]-p[0]),m=P(x0+r*Math.cos(a),r*Math.sin(a),0);M.fl(ctx,m[0]-Math.cos(t)*5,m[1]-Math.sin(t)*5,m[0]+Math.cos(t)*5,m[1]+Math.sin(t)*5,col,w,10);});};
-  const fort=demo.on&&st.eq===1&&!tirets,pa=demo.on?st.f:1;for(let k=1;k<=4;k++){const r=Math.abs(I)/k;if(r<1||r*Z.S>Z.h*1.02)continue;if(Math.abs(r-d)<.05&&fort)continue;cer(r*u,M.pale(ctx,'GR',.48*pa),1.3,tirets?[6,4]:null,[i?Math.PI*.30:Math.PI*.72,i?-Math.PI*.30:-Math.PI*.72]);}
+  const fort=demo.on&&st.eq===1&&!tirets,pa=demo.on?st.f:1;for(let k=1;k<=4;k++){const r=Math.abs(I)/k;if(r<1||r*Z.S>Z.h*.97)continue;if(Math.abs(r-d)<.05&&fort)continue;cer(r*u,M.pale(ctx,'GR',.48*pa),1.3,tirets?[6,4]:null,[i?Math.PI*.30:Math.PI*.72,i?-Math.PI*.30:-Math.PI*.72]);}
   /* le cercle qui passe par l'autre fil, tant que les fils sont droits */
   if(fort)cer(d*u,'EN',2,null,[Math.PI*.60,-Math.PI*.60]);}
-function scene(){const cut=CUT=1-clamp(Math.hypot(cam.y,cam.p)/.28,0,1),mob=Z.mob,rw=lerp(mob?.42:.36,mob?.66:.54,cut),s=Math.sign(I1*I2),F=Fl(),att=s>0;
+function scene(){const cut=CUT=1-clamp(Math.hypot(cam.y,cam.p)/.28,0,1),mob=Z.mob,rw=lerp(mob?.44:.40,mob?.66:.54,cut),s=Math.sign(I1*I2),F=Fl(),att=s>0;
   ctx.save();ctx.beginPath();ctx.rect(0,Z.y0-4,W,Z.y1-Z.y0+8);ctx.clip();
   const ord=[0,1].sort((a,b)=>Math.sin(cam.y)*((a?1:-1)-(b?1:-1))),II=[I1,I2],ph=[f1,f2];
   ord.forEach(i=>{bout(i,0,-HL,rw);fil(i,II[i],-HL,0,ph[i],rw,true);});
@@ -562,8 +562,8 @@ function scene(){const cut=CUT=1-clamp(Math.hypot(cam.y,cam.p)/.28,0,1),mob=Z.mo
   const vB=(i,I,nm)=>{const B=Bt(I,d);if(B<.5)return;const l=clamp(B*.054,.95,3.7),sy=Math.sign(I)*(i?1:-1),q=P(xf(i,0),sy*l,0);M.fl(ctx,o[i][0],o[i][1],q[0],q[1],'EN',2.8);if(l<1.7)M.nomvec(ctx,'B',nm,q[0]+3,q[1]-sy*(sy>0?13:23),N,'EN','center');else M.nomvec(ctx,'B',nm,q[0]+(i?10:-10),q[1]+sy*-2+(sy<0?4:0),N,'EN',i?'left':'right');};
   if(ch1)alpha(st.b,()=>vB(1,I1,'1'));if(ch2)alpha(st.b,()=>vB(0,I2,'2'));
   if(F>0)alpha(st.f,()=>{const zf_=[3.4*(1-cut),0],cs=Math.max(.35,Math.cos(cam.y)),gap=(d-1.8*del)*Z.S*cs,A=[0,1].map(i=>P(xf(i,zf_[i]),0,zf_[i])),bord=Math.min(A[0][0]-Z.X0-22,Z.X0+Z.Wd-22-A[1][0]),lg=clamp(F*.0076*Z.S,14,att?Math.max(13,gap*lerp(.74,.40,cut)-rw*Z.S):clamp(bord,24,74));
-    [0,1].forEach(i=>{const k=(i?-1:1)*(att?1:-1),e=k*(rw+lg/Z.S/cs),p=P(xf(i,zf_[i])+k*rw,0,zf_[i]),q=P(xf(i,zf_[i])+e,0,zf_[i]);M.fl(ctx,p[0],p[1],q[0],q[1],'OR',mob?4:4.6,Math.min(lg*.62,mob?14:17));const um=i||cut>.5?.5:.16,m=[lerp(p[0],q[0],um),lerp(p[1],q[1],um)],n=mob?19:23;
-      if(!att)M.nomvec(ctx,'F',i?'2':'1',clamp(q[0]+k*4,26,W-26),q[1]+(i&&cut<.5?n+3:-n+4),N,'OR','center');else if(gap<(mob?44:62))M.nomvec(ctx,'F',i?'2':'1',A[i][0]-k*(rw*Z.S+(mob?15:18)),A[i][1]+(i?n-3:-n+9),N,'OR','center');else M.nomvec(ctx,'F',i?'2':'1',m[0],m[1]+(i?-n+3:n+3),N,'OR','center');});});
+    [0,1].forEach(i=>{const k=(i?-1:1)*(att?1:-1),e=k*(rw+lg/Z.S/cs),p=P(xf(i,zf_[i])+k*rw,0,zf_[i]),q=P(xf(i,zf_[i])+e,0,zf_[i]);M.fl(ctx,p[0],p[1],q[0],q[1],'OR',mob?5:6.2,Math.min(lg*.62,mob?16:20));const um=i||cut>.5?.5:.16,m=[lerp(p[0],q[0],um),lerp(p[1],q[1],um)],n=mob?19:23;
+      if(!att)M.nomvec(ctx,'F',i?'2':'1',clamp(q[0]+k*4,26,W-26),q[1]+(i&&cut<.5?n+3:-n+4),N,'OR','center');else M.nomvec(ctx,'F',i?'2':'1',A[i][0]-k*(rw*Z.S+(mob?14:19)),A[i][1]+(i&&cut<.5?n-3:-n+9),N,'OR','center');});});
   ctx.restore();
   /* cote de la distance, du côté libre */
   const yc=lerp(1.35,-2.5,cut),zc=-HL,s1=Math.sign(yc)||1,a=P(-d/2,yc,zc),b=P(d/2,yc,zc),ea=P(-d/2,s1*(rw+.15),zc),eb=P(d/2,s1*(rw+.15),zc);M.line(ctx,[ea,[a[0],a[1]-5*s1]],M.pale(ctx,'VE',.35),1);M.line(ctx,[eb,[b[0],b[1]-5*s1]],M.pale(ctx,'VE',.35),1);const sd=mob?15:17,td='*d* = '+fz(d,1)+' cm',tl=M.w(ctx,td,sd),lb=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -572,13 +572,13 @@ function scene(){const cut=CUT=1-clamp(Math.hypot(cam.y,cam.p)/.28,0,1),mob=Z.mo
   /* noms des fils */
   const t=(n,I)=>'*I*_{'+n+'}'+(demo.on&&!st.ok&&n===2?'':' = '+fr(I)+' A'),si=mob?16:18.5,u1=G.b[0],u2=G.b[1],w1=M.w(ctx,t(1,I1),si),w2=M.w(ctx,t(2,I2),si),r=rw*Z.S;
   M.T(ctx,t(1,I1),Math.max(13,u1[0]+lerp(mob?8:14,-10,cut)-w1),u1[1]+r+lerp(mob?14:16,6,cut),{s:si,c:'BL'});
-  {const e1=P(d/2,0,HL),e2=P(d/2,0,-HL),g=e1[0]<e2[0]?e1:e2,h=g===e1?e2:e1,yw=x=>lerp(g[1],h[1],clamp((x-g[0])/(h[0]-g[0]||1),0,1)),xl=Math.min(W-13-w2,lerp(h[0]-(mob?14:20),u2[0]+10,cut)),y=Math.max(yw(xl),yw(Math.min(xl+w2,h[0])))+r+lerp(mob?13:16,6,cut);if(s<0&&d>9&&cut<.5)M.T(ctx,t(2,I2),Math.min(W-13-w2,u2[0]-14),u2[1]+r+(mob?14:16),{s:si,c:'BL'});else M.T(ctx,t(2,I2),xl,y,{s:si,c:'BL'});}
+  {const e1=P(d/2,0,HL),e2=P(d/2,0,-HL),g=e1[0]<e2[0]?e1:e2,h=g===e1?e2:e1,yw=x=>lerp(g[1],h[1],clamp((x-g[0])/(h[0]-g[0]||1),0,1)),xl=Math.min(W-13-w2,lerp(h[0]-(mob?14:20),u2[0]+10,cut)),y=Math.max(yw(xl),yw(Math.min(xl+w2,h[0])))+r+lerp(mob?13:16,6,cut);if((mob||s<0&&d>9)&&cut<.5)M.T(ctx,t(2,I2),Math.min(W-13-w2,u2[0]-14),u2[1]+r+(mob?14:16),{s:si,c:'BL'});else M.T(ctx,t(2,I2),xl,y,{s:si,c:'BL'});}
   if(Math.abs(del)>.05&&st.f>.5&&cut<.5)M.T(ctx,'courbure exagérée',Z.X0+Z.Wd-(mob?14:20),Z.y1+(mob?4:6),{s:mob?13:14,st:'i',c:'GR',a:'right'});}
 
 /* ---------- équation ---------- */
 const ju=(v,n)=>Math.abs(v-rd(v,n))<1e-9*Math.max(1,v)?' = ':' ≈ ',pr=v=>v<10?2:v<100?1:0,zf=(v,n)=>fr(v,n).replace(/,?0+$/,m=>m[0]===','?'':n?'':m),val=v=>v===0?'0':pr(v)?zf(v,pr(v)):fr(v);
 function sci(v){if(!v)return'0';const k=Math.floor(Math.log10(v)+1e-9);return zf(v/10**k,2)+'·10^{'+(k<0?'−':'')+Math.abs(k)+'}';}
-function equation(){const mob=Z.mob,y=mob?108:118,s=mob?25:33,yn=mob?146:160,o={s,mx:W-30},mu='*μ*_{0}',i1=['*I*_{1}','BL'],i2=['*I*_{2}','BL'],dm=zf(d/100,3),F=Fl(),B=Bt(I1,d),sn=mob?14.5:16.5,num=t=>{if(st.ok)M.T(ctx,t,W/2,yn,{s:sn,c:'GR',a:'center',mx:W-28});},q=t=>[st.ok?t:'?',RO],a1=Math.round(Math.abs(I1)),a2=Math.round(Math.abs(I2));
+function equation(){const mob=Z.mob,y=mob?104:112,s=mob?25:33,yn=mob?143:157,o={s,mx:W-30},mu='*μ*_{0}',i1=['*I*_{1}','BL'],i2=['*I*_{2}','BL'],dm=zf(d/100,3),F=Fl(),B=Bt(I1,d),sn=mob?14.5:16.5,num=t=>{if(st.ok)M.T(ctx,t,W/2,yn,{s:sn,c:'GR',a:'center',mx:W-28});},q=t=>[st.ok?t:'?',RO],a1=Math.round(Math.abs(I1)),a2=Math.round(Math.abs(I2));
   if(st.eq===1){M.eq(ctx,['*B*_{1}',' = ',{f:[[mu,' · ',i1],['2*π* · ',['*d*','VE']]]},st.ok?ju(B,pr(B)):' = ',q(val(B)+' µT')],W/2,y,o);num('2·10^{−7} × '+a1+' / '+dm+(ju(B,1))+sci(B*1e-6)+' T');return;}
   const g={f:[['*F*','OR'],'*L*']};
   if(st.eq===2){M.eq(ctx,[g,' = ',i2,' · ','*B*_{1}',st.ok?ju(F,pr(F)):' = ',q(val(F)+' µN/m')],W/2,y,o);num(a2+' A × '+val(B)+' µT');return;}
@@ -587,7 +587,7 @@ function equation(){const mob=Z.mob,y=mob?108:118,s=mob?25:33,yn=mob?146:160,o={
 /* ---------- courbe F/L selon d ---------- */
 const pasg=q=>{const p=10**Math.floor(Math.log10(q)+1e-9),m=q/p;return(m<=1.0001?1:m<=2.0001?2:m<=5.0001?5:10)*p;};
 function graphe(){const mob=Z.mob,K=20*Math.abs(I1*I2),K0=20*Math.max(1,Math.abs(Math.round(demo.on?80:I1*I2))),py=pasg(K0/2/4),ym=Math.ceil(K0/2/py-1e-6)*py,yt=[];for(let v=mob?2*py:py;v<=ym+1e-9;v+=mob?2*py:py)yt.push([v,fr(v,py<1?1:0)]);
-  const A=M.axes(ctx,{L:Z.gl,R:Z.gr,T:Z.gt,B:Z.gb,x0:0,x1:17,y0:0,y1:ym,xt:mob?[[5,'5'],[10,'10']]:[[5,'5'],[10,'10'],[15,'15']],yt,quad:true,s:14});M.T(ctx,'*F* / *L* (µN/m)',Z.gl+12,Z.gt-10,{s:mob?15:16,c:'OR'});M.T(ctx,'*d* (cm)',Z.gr+12,Z.gb+(mob?17:17),{s:mob?15:16,c:'VE',a:'right'});
+  const A=M.axes(ctx,{L:Z.gl,R:Z.gr,T:Z.gt,B:Z.gb,x0:0,x1:17,y0:0,y1:ym,xt:mob?[[5,'5'],[10,'10']]:[[5,'5'],[10,'10'],[15,'15']],yt,quad:true,s:14});M.T(ctx,'*F* / *L* (µN/m)',A.X(2)+14,Z.gt-10,{s:mob?15:16,c:'OR'});M.T(ctx,'*d* (cm)',Z.gr+12,Z.gb+(mob?17:17),{s:mob?15:16,c:'VE',a:'right'});
   if(K>0)M.courbe(ctx,x=>K/x,A,2,17,'OR',2.8,null,200);const x=A.X(d),y=A.Y(Math.min(ym,K/d));G.A=A;G.p=[x,y];const fo=demo.on?st.f:1;if(fo<.01||!K)return;ctx.save();ctx.globalAlpha*=fo;if(K>0){M.line(ctx,[[x,Z.gb],[x,y]],'VE',1.4,[4,3]);M.line(ctx,[[Z.gl,y],[x,y]],'OR',1.2,[4,3]);}M.poi(ctx,x,y,'OR',mob?6.5:7.5,touched?null:clk);
   const t=val(K/d)+' µN/m';if(st.ok&&K>0){const w=M.w(ctx,t,mob?15:17),bo=x+13+w>Z.gr+10;M.T(ctx,t,bo?Z.gr+10-w:x+15,bo?y-23:Math.max(y-(mob?12:13),Z.gt+9),{s:mob?15:17,c:RO});}ctx.restore();}
 

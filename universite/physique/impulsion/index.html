@@ -519,16 +519,16 @@ function draw(){const mob=W<440,dk=C.dk,pts=[[-1.65,-.69,-.14],[1.65,-.69,-.14],
   Y.trie(ctx,[[E.x1,0,()=>palet(ctx,Y,E.x1,m1,P1,fade)],[E.x2,0,()=>palet(ctx,Y,E.x2,m2,P2,fade)]]);
   const ty=y=>Math.max(mob?92:95,y),q1=Y.I(E.x1,0,zf),q2=Y.I(E.x2,0,zf),col1=dk?'#8cc0ff':B1,col2=dk?'#ffb868':B2,dy=mob?50:58,sx=mob?26:40;
   if(ph==='ct'){/* impulsions reçues : opposées */const k=ease(clamp(ct/.35,0,1)),L=(.16+.05*Math.min(c.J,12))*k,z=Y.I(0,0,HT+HP),vi=dk?'#c3aeff':VIO;ctx.save();ctx.globalAlpha=.55*Math.max(0,1-ct*1.6);ctx.fillStyle='#ffd84a';ctx.beginPath();ctx.arc(z[0],z[1]+10,16+40*Math.min(1,ct*1.6),0,TAU);ctx.fill();ctx.restore();
-    Y.fleche(ctx,[-.03,0,zf],[-.03-L,0,zf],6,vi);Y.fleche(ctx,[.03,0,zf],[.03+L,0,zf],6,vi);if(k>.6&&c.J>.005){const a=Y.I(-.03-L,0,zf),b=Y.I(.03+L,0,zf);Q.tag(ctx,a[0]-sx*.4,ty(a[1]-dy*.85),[['reçoit',VIO,12.5],['−'+nb(c.J)+' N·s',VIO,mob?14.5:17]],a[0],a[1]-5,W);Q.tag(ctx,b[0]+sx*.7,ty(b[1]-dy*.95),[['reçoit',VIO,12.5],['+'+nb(c.J)+' N·s',VIO,mob?14.5:17]],b[0],b[1]-5,W);}}
-  else{const f=(x,v,col)=>{if(Math.abs(v)>.004)Y.fleche(ctx,[x,0,zf],[x+v*KF+Math.sign(v)*.05,0,zf],mob?4.5:5.5,col);};ctx.save();ctx.globalAlpha=fade;if(e===0&&ph==='ap')f((E.x1+E.x2)/2,E.w1,dk?'#ffffff':'#10305c');else{f(E.x1,E.w1,col1);f(E.x2,E.w2,col2);}
-    const col=e===0&&ph==='ap',t1=[[nb(E.w1)+' m/s',B1,mob?15:18]],t2=[[nb(E.w2)+' m/s',B2,mob?15:18]];if(col)Q.tag(ctx,(q1[0]+q2[0])/2,ty(Math.min(q1[1],q2[1])-dy*.8),[[nb(rd(E.w1,2))+' m/s',null,mob?15:18]],(q1[0]+q2[0])/2,(q1[1]+q2[1])/2-8,W);else{Q.tag(ctx,q1[0]+(E.w1<0?lerp(-sx,sx,ease(clamp((q2[0]-q1[0]-110)/60,0,1))):-sx),ty(q1[1]-dy*.8),t1,q1[0],q1[1]-7,W);Q.tag(ctx,q2[0]+sx,ty(q2[1]-dy*.8),t2,q2[0],q2[1]-7,W);}ctx.restore();
+    Y.fleche(ctx,[-.03,0,zf],[-.03-L,0,zf],6,vi);Y.fleche(ctx,[.03,0,zf],[.03+L,0,zf],6,vi);if(k>.6&&c.J>.005){const a=Y.I(-.03-L,0,zf),b=Y.I(.03+L,0,zf);Q.tag(ctx,a[0]-sx*.4,ty(a[1]-dy*.85),[['reçoit',VIO,14],['−'+nb(c.J)+' N·s',VIO,mob?14.5:17]],a[0],a[1]-5,W);Q.tag(ctx,b[0]+sx*.7,ty(b[1]-dy*.95),[['reçoit',VIO,14],['+'+nb(c.J)+' N·s',VIO,mob?14.5:17]],b[0],b[1]-5,W);}}
+  else{const f=(x,v,col)=>{if(Math.abs(v)>.004)Y.fleche(ctx,[x,0,zf],[x+v*KF+Math.sign(v)*.05,0,zf],mob?4.5:5.5,col);};ctx.save();ctx.globalAlpha=fade;if(e===0&&ph==='ap'){/* collés : flèche posée sur la table, devant les deux palets (longueur minimale pour rester visible) */const xm=(E.x1-r1+E.x2+r2)/2,L=E.w1*KF+Math.sign(E.w1)*.16,b=Math.max(r1,r2)+.07;if(Math.abs(E.w1)>.004)Y.fleche(ctx,[xm-L/2,b,HT+.06],[xm+L/2,b,HT+.06],mob?5.5:7,dk?'#ffffff':'#10305c');}else{f(E.x1,E.w1,col1);f(E.x2,E.w2,col2);}
+    const col=e===0&&ph==='ap',t1=[[nb(E.w1)+' m/s',B1,mob?15:18]],t2=[[nb(E.w2)+' m/s',B2,mob?15:18]];if(col)Q.tag(ctx,(q1[0]+q2[0])/2,ty(Math.min(q1[1],q2[1])-dy*.8),[[nb(rd(E.w1,2))+' m/s',null,mob?15:18]],(q1[0]+q2[0])/2,(q1[1]+q2[1])/2+18,W);else{Q.tag(ctx,q1[0]+(E.w1<0?lerp(-sx,sx,ease(clamp((q2[0]-q1[0]-110)/60,0,1))):-sx),ty(q1[1]-dy*.8),t1,q1[0],q1[1]-7,W);Q.tag(ctx,q2[0]+sx,ty(q2[1]-dy*.8),t2,q2[0],q2[1]-7,W);}ctx.restore();
     G.h=[];if(ph==='av'&&!demo.on)[[E.x1,u1,col1,1],[E.x2,u2,col2,2]].forEach(k=>{const p=Y.I(k[0]+k[1]*KF+(k[3]===1?.13:-.13),0,zf);grip(p[0],p[1],k[2],7);G.h.push([p[0],p[1],k[3]]);});}
   titre(c);if(!C.dk)orb.conseil(ctx,mob?90:98,392,clk);carte_(mob,c);textes(c);}
 
 /* ---------- carte : quantités de mouvement bout à bout, puis énergie ---------- */
 function carte_(mob,c){const y0=408,x0=14,w0=W-28,xl=x0+62,xr=x0+w0-22;Q.carte(ctx,x0,y0,w0,H-y0-12);
   const V=[0,c.a1,c.P,m1*(c.p-m2*(u1-u2))/c.M,m1*c.p/c.M],mn=Math.min(...V,-1),mx=Math.max(...V,1),pas=[.5,1,2,5,10].filter(z=>(mx-mn)/z<=(mob?6:9))[0]||10,X=v=>xl+14+(xr-xl-28)*(v-mn)/(mx-mn),ya=y0+55,yb=y0+99,yx=y0+135;
-  T(mob?'masse × vitesse (kg·m/s)':'quantité de mouvement p = masse × vitesse (kg·m/s)',x0+14,y0+17,{s:mob?13:14,w:800,c:C.mut,a:'left'});
+  T(mob?'masse × vitesse (kg·m/s)':'quantité de mouvement p = masse × vitesse (kg·m/s)',x0+14,y0+17,{s:14,w:800,c:C.mut,a:'left'});
   for(let v=Math.ceil(mn/pas-1e-6)*pas;v<=mx+1e-6;v+=pas){line([[X(v),y0+32],[X(v),yx-6]],C.grid,1);if(cAv<=.95||Math.abs(X(v)-X(c.P))>24)T(fr(v,pas<1&&Math.abs(v%1)>.1?1:0),X(v),yx+3,{s:12.5,w:700,c:C.mut});}
   line([[X(0),y0+32],[X(0),yx-6]],C.dk?'#6d82a3':'#97a4b5',1.6);
   const k1=C.dk?'#8cc0ff':B1,k2=C.dk?'#ffb868':B2;
@@ -539,12 +539,12 @@ function carte_(mob,c){const y0=408,x0=14,w0=W-28,xl=x0+62,xr=x0+w0-22;Q.carte(c
   if(cAv>.95)line([[X(c.P),y0+34],[X(c.P),yx-6]],C.green,2,[5,4]);rang(ya,'avant',c.a1,cAv);rang(yb,'après',c.b1,cAp);
   if(cAv>.95)T(nb(c.P),X(c.P),yx+2,{s:17,w:800,c:C.green});
   /* énergie cinétique */
-  const ye=y0+167,bx=x0+14,bw=w0-28,f=c.E0>0?c.E1/c.E0:0,hE=17;T(cE>.01?'énergie cinétique':'énergie cinétique avant le choc',bx,ye-7,{s:mob?13:14,w:800,c:C.mut,a:'left'});
+  const ye=y0+167,bx=x0+14,bw=w0-28,f=c.E0>0?c.E1/c.E0:0,hE=17;T(cE>.01?'énergie cinétique':'énergie cinétique avant le choc',bx,ye-7,{s:14,w:800,c:C.mut,a:'left'});
   ctx.fillStyle=C.dk?'#22324c':'#e6ebf2';rr(bx,ye+4,bw,hE,6);ctx.fill();const w=bw*(cE>.01?lerp(1,f,ease(cE)):1);if(cE>.01&&c.Ep>.004){ctx.fillStyle=rgba(C.red,.28);rr(bx,ye+4,bw,hE,6);ctx.fill();}if(w>1&&c.E0>0){ctx.fillStyle=C.dk?'#3b6fb0':'#5b87bd';rr(bx,ye+4,Math.max(4,w),hE,6);ctx.fill();}
-  const fin=cE>.9;T(!fin?nb(c.E0)+' J':c.Ep>.004?nb(c.E0)+' J, puis '+nb(c.E1)+' J':'toujours '+nb(c.E0)+' J',bx+bw,ye-7,{s:mob?13:14,w:800,c:fin&&c.Ep>.004?C.red:C.ink,a:'right'});}
+  const fin=cE>.9;T(!fin?nb(c.E0)+' J':c.Ep>.004?nb(c.E0)+' J, puis '+nb(c.E1)+' J':'toujours '+nb(c.E0)+' J',bx+bw,ye-7,{s:14,w:800,c:fin&&c.Ep>.004?C.red:C.ink,a:'right'});}
 
 /* ---------- titres ---------- */
-const TI=[[0,'Un choc : qu\'est-ce qui se conserve ?'],[3.5,[['Impulsions : '],['−7,2 et +7,2 N·s',VIO]],['ils se poussent aussi fort']],[7.8,[['Avant : 1. '],['Après : encore 1',VER]],['la somme des masses × vitesses']],[11,'Et s\'ils se collent ?'],[14.4,[['Ensemble : '],['0,2 m/s',VER]],['5 kg qui avancent très lentement']],[18,[['Énergie : '],['5,4 J perdus sur 5,5',ROU]],['changés en chaleur et en déformation']],[22,[['La somme des m·v, '],['pas l\'énergie',ROU]],['collés ou non : 1 kg·m/s']]];
+const TI=[[0,'Deux palets : qui pousse le plus fort ?'],[3.5,[['Ils se poussent '],['aussi fort',VIO]],['7,2 N·s chacun, en sens opposés']],[7.8,[['Masse × vitesse : '],['1 avant, 1 après',VER]]],[11,'Et s\'ils se collent ?'],[14.4,[['Ensemble : '],['0,2 m/s',VER]]],[18,[['Énergie : '],['5,4 J perdus sur 5,5',ROU]],['changés en chaleur et en déformation']],[22,[['Poussées égales : '],['total inchangé',VER]],['masse × vitesse : 1 kg·m/s, collés ou non','masse × vitesse : toujours 1 kg·m/s']]];
 function titre(c){if(demo.on){let h=TI[0];TI.forEach(z=>{if(demo.t>=z[0])h=z;});Q.head(ctx,W,h[1],h[2],h[0]?seg(demo.t,h[0],h[0]+.3):1);return;}
   const pk=nb(c.P)+' kg·m/s';if(u1===0&&u2===0)return Q.head(ctx,W,'Aucun palet ne bouge','donne une vitesse à l\'un des deux');
   if(ph==='av')return Q.head(ctx,W,[['Avant le choc : '],[pk,VER]],[nb(m1)+' kg × '+nb(u1)+' m/s + '+nb(m2)+' kg × ('+nb(u2)+' m/s)','somme des masses × vitesses']);

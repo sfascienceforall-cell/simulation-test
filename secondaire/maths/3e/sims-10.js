@@ -300,53 +300,79 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 /* </v10 styles> */
 /* Chapitre 10 : trigonométrie du triangle rectangle */
+/* <v8 m3-c10-rapports> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : une équerre transparente qu'on agrandit ; les longueurs changent, le rapport reste le même tant que l'angle ne bouge pas */
+var H = 620, OR = "#c25a0c", VE = D.GREEN, BL = D.BLUE, RO = D.RED, RD = Math.PI / 180, nz = function(v, d){ return D.nz(v, d == null ? 2 : d); };
 SFA.sim({
   id:"m3-c10-rapports", ch:"c10", tag:"Sinus, cosinus, tangente", titre:"Le rapport ne dépend que de l'angle",
-  resume:"Change l'angle et la taille du triangle : sin, cos et tan restent les mêmes quand seule la taille change.",
-  but:"Fais glisser le sommet C : l'angle change, les rapports changent. Fais varier la taille seule (curseur) : ils ne bougent pas. Passe de l'angle α à l'angle β pour voir les rôles « opposé » et « adjacent » s'échanger.",
+  resume:"Agrandis l'équerre sans changer l'angle : les côtés grandissent, mais sin, cos et tan restent les mêmes.",
+  but:"Glisse le sommet de l'équerre : l'angle change, les rapports changent. Change la taille seule (curseur) : ils ne bougent pas. Passe de l'angle α à l'angle β pour voir les rôles « opposé » et « adjacent » s'échanger.",
   aRetenir:"sin α = opposé ÷ hypoténuse ; cos α = adjacent ÷ hypoténuse ; tan α = opposé ÷ adjacent. Ces rapports ne dépendent que de α.",
   piege:"« Opposé » et « adjacent » dépendent de l'angle choisi : si tu changes d'angle, les rôles s'échangent. Et sin, cos ne dépassent jamais 1.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:1.18}), P=S.draw.palette, T=S.draw.tint;
-    var al=k.slider("Angle α",5,85,1,35,"°"), sz=k.slider("Taille de l'hypoténuse",3,8,0.5,6,"");
-    var wh=k.seg("Angle observé",[["a","α (en A)"],["b","β (en C)"]],"a");
-    var gh=k.toggle("Montrer des triangles plus petits (même angle)",true);
-    var ro=k.readouts(["Opposé","Adjacent","Hypoténuse","sin","cos","tan"]); var geo={};
-    M3.drag(c,function(){ return geo.C?[{id:"c",x:geo.C[0],y:geo.C[1],r:34}]:[]; },function(id,p){
-      var dx=p.x-geo.o[0], dy=geo.o[1]-p.y; if(dx<1) dx=1; var a=Math.atan2(dy,dx)*180/Math.PI, h=Math.hypot(dx,dy)/geo.sc;
-      al.set(M3.snap(a,1,5,85)); sz.set(M3.snap(h,0.5,3,10)); k.redraw(); });
-    window.M3.fit(c,0.74,1.18);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, A=al.value*Math.PI/180, H=sz.value, fs=M3.sz(c,13), obs=wh.value;
-      var Ad=H*Math.cos(A), Op=H*Math.sin(A);   /* adjacent et opposé à α */
-      var sc=Math.min((c.W-130)/8,(c.H-190)/8), ox=44, oy=c.H-124; geo.sc=sc; geo.o=[ox,oy];
-      function Tr(x,y){ return [ox+x*sc,oy-y*sc]; }
-      function tri(h,col,fill,lw,dash){ var a=Tr(0,0), b=Tr(h*Math.cos(A),0), cc=Tr(h*Math.cos(A),h*Math.sin(A)); ctx.save(); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(cc[0],cc[1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.lineJoin="round"; if(dash) ctx.setLineDash(dash); ctx.stroke(); ctx.restore(); var s=Math.min(11,Math.abs(b[0]-a[0])*0.2); ctx.strokeStyle=col; ctx.lineWidth=1.3; ctx.strokeRect(b[0]-s,b[1]-s,s,s); }
-      if(gh.value){ tri(H*0.4,P.grey,"rgba(138,149,163,.10)",1.6,[4,3]); tri(H*0.7,P.grey,"rgba(138,149,163,.10)",1.6,[4,3]); }
-      tri(H,P.acc,T(P.acc,0.12),2.8);
-      var a=Tr(0,0), b=Tr(Ad,0), cc=Tr(Ad,Op); geo.C=cc;
-      var oppN=obs==="a"?"opposé":"adjacent", adjN=obs==="a"?"adjacent":"opposé";
-      var cb=obs==="a"?P.amber:P.green, cl=obs==="a"?P.green:P.amber;   /* couleur du côté AB (bas) et BC (vertical) */
-      S.draw.line(c,a[0],a[1],b[0],b[1],cl,5); S.draw.line(c,b[0],b[1],cc[0],cc[1],cb,5); S.draw.line(c,a[0],a[1],cc[0],cc[1],P.acc,5);
-      S.draw.label(c,adjN,(a[0]+b[0])/2,a[1]+20,{color:cl,size:fs}); S.draw.label(c,oppN,b[0]+(b[0]<c.W-80?42:-42),(b[1]+cc[1])/2,{color:cb,size:fs});
-      S.draw.label(c,"hypoténuse",Math.max(48,Math.min(c.W-48,(a[0]+cc[0])/2-Math.sin(A)*30)),(a[1]+cc[1])/2-Math.cos(A)*30,{color:P.acc,size:fs});
-      /* angle observé */
-      var ang=obs==="a"?a:cc;
-      ctx.save(); ctx.strokeStyle=P.red; ctx.lineWidth=2.6; ctx.beginPath();
-      if(obs==="a") ctx.arc(a[0],a[1],30,0,-A,true); else ctx.arc(cc[0],cc[1],30,Math.PI/2,Math.PI-A,false);
-      ctx.stroke(); ctx.restore();
-      if(obs==="a") S.draw.text(c,"α",a[0]+46*Math.cos(A/2),a[1]-46*Math.sin(A/2),{size:fs+3,color:P.red,math:true,italic:true}); else S.draw.text(c,"β",cc[0]-10-6*Math.sin(A),cc[1]+46,{size:fs+3,color:P.red,math:true,italic:true});
-      M3.handle(c,cc[0],cc[1],P.red,false,8);
-      /* rapports en barres */
-      var O2=obs==="a"?Op:Ad, J2=obs==="a"?Ad:Op, vals=[["sin",O2/H,P.amber],["cos",J2/H,P.green],["tan",O2/J2,P.violet]], by=c.H-84, bw=c.W-120;
-      vals.forEach(function(v,i){ var yy=by+i*28; S.draw.text(c,v[0],14,yy+9,{size:fs,color:v[2],align:"left"}); S.draw.rrect(c,54,yy,bw,18,9); ctx.fillStyle="#eef1f5"; ctx.fill();
-        var f=Math.min(1,v[1]/(i===2?3:1)); S.draw.rrect(c,54,yy,Math.max(6,bw*f),18,9); ctx.fillStyle=v[2]; ctx.fill();
-        S.draw.text(c,S.fmt(v[1],3)+(i===2&&v[1]>3?" (barre coupée)":""),54+bw+8,yy+9,{size:fs,color:P.ink,align:"left",weight:800}); });
-      S.draw.text(c,"barres : sin, cos de 0 à 1 ; tan de 0 à 3",c.W-8,by-9,{size:10.5,color:P.grey,align:"right",weight:600});
-      ro.set(0,S.fmt(O2,2)); ro.set(1,S.fmt(J2,2)); ro.set(2,S.fmt(H,1)); ro.set(3,S.fmt(O2/H,3)); ro.set(4,S.fmt(J2/H,3)); ro.set(5,S.fmt(O2/J2,3));
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 23, T0 = 0, G = {}, drag = false, v = {};
+    var al = k.slider("Angle α", 5, 85, 1, 30, "°", stop), sz = k.slider("Longueur de l'hypoténuse", 3, 8, 0.5, 6, "cm", stop), wh = k.seg("Angle observé", [["a", "α (en bas)"], ["b", "β (en haut)"]], "a", stop), gh = k.toggle("Montrer des équerres plus petites (même angle)", true, stop);
+    var demo = D.demo(k, function(){ wh.set("a"); gh.set(true); drive(0); }), ro = k.readouts(["Opposé", "Adjacent", "Hypoténuse", "sin", "cos", "tan"]), nt = D.note(k);
+    function lire(){ v = {a:+al.value, h:+sz.value, s:1, ct:1, fx:1, an:1, f:gh.value ? 1 : 0}; }
+    function stop(){ demo.stop(); lire(); }
+    function e(t, a, b){ return D.ease(D.u(t, a, b)); }
+    /* démo : fx = longueurs lisibles (rien ne bouge) ; s, ct = sinus, cosinus et tangente connus ; an = angle lisible ; fan = contours des équerres à venir */
+    function drive(t){ v = {a:30 + 30 * e(t, 12.2, 13.7) - 30 * e(t, 22.2, 22.9), h:6 + 2 * e(t, 6.8, 8.6) - 2 * e(t, 22.2, 22.9), s:t >= 3 ? 1 : 0, ct:t >= 17.2 ? 1 : 0, fx:((t >= 3 && t < 6.6) || (t >= 8.8 && t < 12) || (t >= 13.8 && t < 22.1)) ? 1 : 0, an:t < 12 || (t >= 13.8 && t < 22.1) ? 1 : 0, f:t >= 6.6 && t < 12 ? 1 : 0, fan:t < 6.8 ? 2 * e(t, 0.4, 2.7) : 0}; al.set(Math.round(v.a)); sz.set(D.clamp(Math.round(v.h * 2) / 2, 3, 8)); }
+    var TI = [[0, "Triangle plus grand : sinus plus grand ?"],
+      [3, [["Opposé 3 cm", OR], [", "], ["hypoténuse 6 cm", BL]], ["3 ÷ 6 = 0,5 : c'est le sinus de 30°"]],
+      [6.6, "On agrandit, même angle"],
+      [8.8, [["4 cm", OR], [" ÷ "], ["8 cm", BL], [" : encore 0,5"]], ["3 ÷ 6 et 4 ÷ 8 : plus grand, mais le même rapport", "plus grand, mais le même rapport"]],
+      [12, [["On ouvre "], ["l'angle", RO]]],
+      [13.8, [["60°", RO], [" : le sinus passe à 0,87"]], ["6,93 ÷ 8 ≈ 0,87, avec la même hypoténuse", "6,93 ÷ 8 ≈ 0,87"]],
+      [17.2, [["Non : seul "], ["l'angle", RO], [" compte"]], ["cos et tan non plus ne dépendent pas de la taille", "cos et tan aussi, quelle que soit la taille"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.C && Math.hypot(p.x - G.C[0], p.y - G.C[1]) < 36; if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; }
+      if (drag && type === "drag"){ var x = Math.max(1, p.x - G.o[0]), y = G.o[1] - p.y, a = D.clamp(Math.round(Math.atan2(y, x) / RD), 5, 85); al.set(a); sz.set(D.clamp(Math.round(Math.hypot(x, y) / ech(G.W, a) * 2) / 2, 3, 8)); lire(); } if (type === "up") drag = false; });
+    /* pixels par cm : ne dépend que de l'angle, jamais de la taille */
+    function ech(W, a){ var L = W - (W < 420 ? 114 : 130); return Math.min(L / 6.93, L / (8 * Math.cos(a * RD)), 288 / (8 * Math.sin(a * RD))); }
+    function tra(ctx, L){ L.forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); }
+    /* équerre en plastique transparent : bord biseauté, ouverture au milieu, graduations en cm */
+    function equerre(ctx, o, h, a, sc, g){ var dk = D.dk(ctx), C = Math.cos(a * RD), N = Math.sin(a * RD), A = o, B = [o[0] + h * C * sc, o[1]], P = [B[0], o[1] - h * N * sc], la = h * N * sc, lb = h * sc, lc = h * C * sc, pe = la + lb + lc, I = [(la * A[0] + lb * B[0] + lc * P[0]) / pe, (la * A[1] + lb * B[1] + lc * P[1]) / pe], r = la * lc / pe, t = Math.min(30, r * 0.62), q = 1 - t / r, X = [A, B, P], Y = X.map(function(z){ return [I[0] + (z[0] - I[0]) * q, I[1] + (z[1] - I[1]) * q]; }), i;
+      D.raw(ctx, function(){ ctx.save(); if (!dk && !g){ ctx.shadowColor = "rgba(20,45,80,.26)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7; } ctx.beginPath(); tra(ctx, X); tra(ctx, Y); ctx.lineJoin = "round"; ctx.fillStyle = D.lin(ctx, A[0], P[1], B[0], A[1], dk ? [[0, g ? "rgba(90,140,200,.16)" : "#2b4a72"], [1, g ? "rgba(90,140,200,.16)" : "#1f3858"]] : [[0, g ? "rgba(150,195,240,.30)" : "#dcebfa"], [0.5, g ? "rgba(150,195,240,.24)" : "#c3dcf5"], [1, g ? "rgba(150,195,240,.34)" : "#aecff0"]]); ctx.fill("evenodd"); ctx.restore();
+        ctx.save(); ctx.beginPath(); tra(ctx, X); tra(ctx, Y); ctx.clip("evenodd"); if (!g){ ctx.fillStyle = dk ? "rgba(255,255,255,.07)" : "rgba(255,255,255,.55)"; [[0.18, 0.07], [0.30, 0.025]].forEach(function(z){ var x = A[0] + (lc + la) * z[0], w = (lc + la) * z[1]; ctx.beginPath(); ctx.moveTo(x, A[1] + 4); ctx.lineTo(x + w, A[1] + 4); ctx.lineTo(x + w + la * 0.9, A[1] - la); ctx.lineTo(x + la * 0.9, A[1] - la); ctx.closePath(); ctx.fill(); }); } ctx.restore();
+        ctx.lineJoin = "round"; ctx.strokeStyle = dk ? "rgba(170,205,250,.75)" : g ? "rgba(70,115,165,.55)" : "#6b93bf"; ctx.lineWidth = g ? 1.4 : 1.8; ctx.beginPath(); tra(ctx, X); ctx.stroke(); ctx.lineWidth = 1.2; ctx.beginPath(); tra(ctx, Y); ctx.stroke(); });
+      if (g || t < 11) return {A:A, B:B, P:P};
+      /* graduations : tous les 0,5 cm, nombres tous les cm si la place le permet */
+      var cot = function(x0, y0, ux, uy, nx, ny, L, num, lib){ for (i = 1; i < L * 2 - 0.05; i++){ var s = i * 0.5 * sc, l = i % 2 ? 4 : 8, x = x0 + ux * s, y = y0 + uy * s; D.line(ctx, [[x + nx * 3, y + ny * 3], [x + nx * (3 + l), y + ny * (3 + l)]], "#3d5878", i % 2 ? 1 : 1.5); if (!(i % 2) && num && t > 23 && s > 46 && L * sc - s > 15 && lib(s)) D.T(ctx, String(i / 2), x + nx * 18, y + ny * 18, {s:12.2, w:800, c:"#3d5878"}); } };
+      cot(A[0], A[1], C, -N, N, C, h, a > 16, function(s){ return (h * sc - s) * C > 52 && s * N > 40; }); cot(B[0], B[1], 0, -1, -1, 0, h * N, true, function(s){ return (la - s) * C / N > 46; }); cot(A[0], A[1], 1, 0, 0, -1, h * C, a > 16, function(s){ return lc - s > 30 && s * N / C > 44; }); return {A:A, B:B, P:P}; }
+    function render(){ var ctx = c.ctx, W = G.W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, hd = D.titre(t, TI), a = v.a, h = v.h, bt = wh.value === "b", C = Math.cos(a * RD), N = Math.sin(a * RD), op = bt ? h * C : h * N, ad = bt ? h * N : h * C, g = bt ? 90 - a : a, nom = bt ? "β" : "α", si = op / h, co = ad / h, ta = op / ad, dk = D.dk(ctx), cOp = OR, cAd = VE, gr = Math.round(g);
+      if (on) D.head(ctx, W, hd[1], hd[2] || "", null, D.u(t, hd[0], hd[0] + 0.3)); else D.head(ctx, W, [["sin "], [gr + "°", RO], [D.sg(si, 3) + nz(si, 3)]], ["change la taille seule : les trois rapports ne bougent pas", "change la taille : rien ne bouge ici"]);
+      var sc = ech(W, a), larg = 8 * C * sc, ox = mob ? 30 : Math.max(34, (W - larg - 70) / 2), oy = 404 - Math.max(0, (288 - 8 * N * sc) * 0.34), o = [ox, oy]; G.o = o;
+      /* plan de travail */
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, oy, 0, 446, dk ? [[0, "#22344e"], [1, "#16243a"]] : [[0, "#dde4ec"], [1, "#eef2f6"]]); ctx.fillRect(0, oy + 1, W, 446 - oy); D.line(ctx, [[0, oy + 1], [W, oy + 1]], dk ? "#52688a" : "#a9b6c5", 1.6); });
+      /* contours à venir (démo), puis l'équerre et ses petites sœurs posées dans le même coin */
+      if (v.fan > 0.05){ [1].forEach(function(z){ var q = h + v.fan * z; ctx.save(); ctx.globalAlpha *= 0.8; D.line(ctx, [o, [ox + q * C * sc, oy], [ox + q * C * sc, oy - q * N * sc], o], "#7d93ad", 1.6, [6, 5]); ctx.restore(); }); }
+      var E = equerre(ctx, o, h, a, sc, false); if (v.f) (on ? [4, 6].filter(function(z){ return z < h - 0.4; }) : [h * 2 / 3, h / 3]).forEach(function(z){ var x = ox + z * C * sc, y = oy - z * N * sc; D.line(ctx, [[x, oy], [x, y]], "#3d5878", 1.8, [5, 4]); D.disc(ctx, x, y, 3.6, "#3d5878"); }); G.C = E.P;
+      /* les trois côtés */
+      D.line(ctx, [E.A, E.B], bt ? OR : VE, 5); D.line(ctx, [E.B, E.P], bt ? VE : OR, 5); D.line(ctx, [E.A, E.P], BL, 5);
+      var fs = mob ? 14 : 16, n2 = function(z){ return nz(z, 2) + " cm"; }, sL = function(z, f){ return v.fx ? D.sg(z, 2) === " = " ? n2(z) : "≈ " + n2(z) : "?"; };
+      var nb = bt ? "opposé" : "adjacent", nv = bt ? "adjacent" : "opposé", m = (E.A[0] + E.B[0]) / 2, tb = D.seg; D.T(ctx, nb + "  " + sL(h * C), Math.max(m, ox + (mob ? 62 : 72)), oy + 20, {s:fs, w:800, c:bt ? OR : VE});
+      var yv = D.clamp((E.B[1] + E.P[1]) / 2, 110, oy - 26); D.T(ctx, nv, E.B[0] + 11, yv - 10, {s:fs, w:800, c:bt ? VE : OR, a:"left"}); D.T(ctx, sL(h * N), E.B[0] + 11, yv + 10, {s:fs - (mob ? 1 : 0), w:800, c:bt ? VE : OR, a:"left"});
+      ctx.save(); ctx.translate((E.A[0] + E.P[0]) / 2 - N * 17, (E.A[1] + E.P[1]) / 2 - C * 17); ctx.rotate(-a * RD); D.T(ctx, (h * sc > 190 ? "hypoténuse  " : "hyp.  ") + sL(h), 0, 0, {s:fs, w:800, c:BL}); ctx.restore();
+      /* angle observé et angle droit */
+      var ra = Math.max(13, Math.min(40, 0.62 * (bt ? h * N * sc : h * C * sc))), pet = (bt ? h * N * sc : h * C * sc) < 50, poi = function(x, y, t0){ D.T(ctx, t0, x, y, {s:fs + 1, w:800, c:RO, halo:true}); }; if (bt){ ctx.strokeStyle = RO; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(E.P[0], E.P[1], ra, Math.PI / 2, Math.PI - a * RD, false); ctx.stroke(); var mi = (Math.PI * 1.5 - a * RD) / 2; if (pet) poi(E.P[0] - 9, E.P[1] - 24, gr + "°"); else if (g < 24) poi(E.P[0] + 30, E.P[1] + 8, gr + "°"); else poi(E.P[0] + Math.cos(mi) * (ra + 18), E.P[1] + Math.sin(mi) * (ra + 18), gr + "°"); }
+      else { ctx.strokeStyle = RO; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ox, oy, ra, 0, -a * RD, true); ctx.stroke(); if (pet && a > 70) poi(E.B[0] + 26, oy - 15, gr + "°"); else if (a > 19) poi(ox + Math.cos(a * RD / 2) * (ra + 20), oy - Math.sin(a * RD / 2) * (ra + 20), v.an ? gr + "°" : "α"); }
+      var sq = Math.min(12, h * C * sc * 0.3, h * N * sc * 0.3); D.line(ctx, [[E.B[0] - sq, oy], [E.B[0] - sq, oy - sq], [E.B[0], oy - sq]], D.INK, 1.5);
+      if (!on) D.appel(ctx, E.P[0], E.P[1], 10, RO, T0); D.dot(ctx, E.P[0], E.P[1], RO, 7.5);
+      /* ---- les trois rapports ---- */
+      var yc = 444; D.card(ctx, 14, yc, W - 28, H - 12 - yc, 14); var s = mob ? 13.5 : 16, yy = yc + 31, lg = function(y, f, nu, cn, no, cu, vn, vd, val, vu){ var q = vu && v.fx && v.an, x = 14 + (mob ? 12 : 22), ang = [v.an ? gr + "°" : nom, RO], col = function(z){ return z === OR ? OR : z; };
+        x += D.eq(ctx, [f + " ", ang, " = "], x, y, {s:s + (mob ? 0.3 : 1), a:"left"}); x = 14 + (mob ? 80 : 104); D.eq(ctx, [{f:[[[nu, col(cn)]], [[no, col(cu)]]]}, " = "], x, y, {s:s, a:"left"}); x += mob ? 99 : 126; D.eq(ctx, [{f:[[[vu && v.fx ? nz(vn) : "?", cn]], [[vu && v.fx ? nz(vd) : "?", cu]]]}], x + (mob ? 22 : 28), y, {s:s, a:"center"}); D.T(ctx, q ? D.sg(val, 3).trim() + " " + nz(val, 3) : "= ?", x + (mob ? 46 : 66), y, {s:mob ? 17 : 22, w:800, c:q ? D.INK : D.MUT, a:"left"}); };
+      lg(yy, "sin", "opposé", cOp, "hypoténuse", BL, op, h, si, v.s); lg(yy + 51, "cos", "adjacent", cAd, "hypoténuse", BL, ad, h, co, v.ct); lg(yy + 102, "tan", "opposé", cOp, "adjacent", cAd, op, ad, ta, v.ct);
+      [1, 2].forEach(function(i){ D.line(ctx, [[30, yy - 25.5 + 51 * i], [W - 30, yy - 25.5 + 51 * i]], dk ? "rgba(150,180,230,.20)" : "#e3e8ef", 1); }); V.end();
+      var qv = v.fx && v.an; ro.set(0, v.fx ? n2(op) : "?"); ro.set(1, v.fx ? n2(ad) : "?"); ro.set(2, v.fx ? n2(h) : "?"); ro.set(3, qv && v.s ? nz(si, 3) : "?"); ro.set(4, qv && v.ct ? nz(co, 3) : "?"); ro.set(5, qv && v.ct ? nz(ta, 3) : "?");
+      nt(on ? (t < 6.6 ? "L'équerre a un angle de 30° : on mesure le côté opposé et l'hypoténuse, puis on divise." : t < 12 ? "Les deux équerres ont la même forme : leurs côtés sont proportionnels, donc les rapports sont égaux." : "Quand l'angle s'ouvre, le côté opposé grandit pour la même hypoténuse : le sinus augmente.") : bt ? "Vu depuis β, le côté opposé est celui du bas : les rôles « opposé » et « adjacent » sont échangés, et sin β = cos α." : "sin, cos et tan de " + gr + "° ne dépendent pas de la taille de l'équerre : change l'hypoténuse pour le vérifier.", ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m3-c10-rapports> */
 /* <v8 m3-c10-clinometre> */
 (function(){
 var D = SFA.LX8;

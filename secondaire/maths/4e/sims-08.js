@@ -452,53 +452,81 @@ SFA.sim({
 /* </v8 m4-c08-translation> */
 
 /* ---------- Chasles ---------- */
+/* <v8 m4-c08-chasles> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un drone passe par B et C, un autre va tout droit ; les coordonnées des vecteurs s'additionnent dans la carte */
+var Q = D.Q, M = D.M, H = 620, K = 0.2, F = function(z){ return D.fx(z, 0); }, CO = function(v){ return "(" + F(v[0]) + " ; " + F(v[1]) + ")"; };
 SFA.sim({
   id:"m4-c08-chasles", ch:"c08", tag:"Manipuler",
   titre:"La relation de Chasles : AB + BC + CD = AD",
-  resume:"Quatre points mobiles : la chaîne de vecteurs aboutit toujours au vecteur direct AD.",
-  but:"Déplace A, B, C, D. Le trajet A → B → C → D donne la même somme que le saut direct A → D, quelle que soit la forme du chemin. Lance le parcours, et teste aussi le mode « piège » : AB + CB n'est pas AC.",
-  aRetenir:"Relation de Chasles : AB + BC = AC, et plus généralement AB + BC + CD = AD. Les composantes de AB sont (xB − xA ; yB − yA) : arrivée moins départ. BA = −AB.",
-  piege:"Les points « intermédiaires » doivent s'enchaîner : la fin d'un vecteur est le début du suivant. AB + CB n'est pas égal à AC : il faut écrire AB + BC.",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt;
-    var c=k.canvas(0,{ratio:.92});
-    var init=function(){ return [{x:-5,y:-2},{x:-1,y:4},{x:3,y:2},{x:5,y:-4}]; };
-    var pts=init(), ax=null, nm=["A","B","C","D"], prog=1;
-    var mode=k.seg("Chaîne",[["3","AB + BC + CD"],["2","AB + BC"],["trap","Piège AB + CB"]],"3");
-    var lp=k.loop(function(dt){ prog+=dt*0.4; if(prog>=1){ prog=1; lp.pause(); } k.redraw(); });
-    k.button("Parcourir le chemin",function(){ prog=0; lp.play(); },true);
-    k.button("Remettre",function(){ pts=init(); });
-    var ro=k.readouts(["1er vecteur","2e vecteur","3e vecteur","Somme des composantes","Vecteur direct","Verdict"]);
-    var nt=k.note("","");
-    M.grab(c,function(){ return ax?pts.map(function(q,i){ return {id:i,x:ax.X(q.x),y:ax.Y(q.y)}; }):[]; },
-      function(i,px,py){ pts[i].x=M.snap(ax.ix(px),-8,8); pts[i].y=M.snap(ax.iy(py),-8,8); prog=1; k.redraw(); });
-    function V(a,b){ return [b.x-a.x,b.y-a.y]; }
-    k.draw(function(){
-      var m=mode.value, A=pts[0],B=pts[1],C=pts[2],D=pts[3]; c.clear();
-      var ab=V(A,B), bc=V(B,C), cd=V(C,D), cb=V(C,B), ac=V(A,C), ad=V(A,D);
-      var tail=m==="trap"?[B.x+cb[0],B.y+cb[1]]:null;
-      ax=M.plane(c,7,{b:10,fit:pts.map(function(q){return [q.x,q.y];}).concat(tail?[tail]:[]),pad:1.6});
-      var X=ax.X,Y=ax.Y;
-      function arr(a,b,col,w){ if(a[0]!==b[0]||a[1]!==b[1]) S.draw.arrow(c,X(a[0]),Y(a[1]),X(b[0]),Y(b[1]),col,w); }
-      var pa=[A.x,A.y],pb=[B.x,B.y],pc=[C.x,C.y],pd=[D.x,D.y];
-      var sum,direct,ok,verdict;
-      if(m==="3"){ arr(pa,pb,P.red,3); arr(pb,pc,P.green,3); arr(pc,pd,P.amber,3); arr(pa,pd,P.violet,4.4); sum=[ab[0]+bc[0]+cd[0],ab[1]+bc[1]+cd[1]]; direct=ad; }
-      else if(m==="2"){ arr(pa,pb,P.red,3); arr(pb,pc,P.green,3); arr(pa,pc,P.violet,4.4); sum=[ab[0]+bc[0],ab[1]+bc[1]]; direct=ac; }
-      else { arr(pa,pb,P.red,3); arr(pb,tail,P.green,3); arr(pa,pc,P.violet,4.4); S.draw.line(c,X(B.x),Y(B.y),X(C.x),Y(C.y),P.grey,1.4,[4,4]); sum=[ab[0]+cb[0],ab[1]+cb[1]]; direct=ac; }
-      ok=sum[0]===direct[0]&&sum[1]===direct[1];
-      /* jeton qui suit le chemin */
-      if(prog<1&&m!=="trap"){ var segs=m==="3"?[[pa,pb],[pb,pc],[pc,pd]]:[[pa,pb],[pb,pc]], n=segs.length, f=prog*n, i=Math.min(n-1,Math.floor(f)), g=f-i, s=segs[i];
-        S.draw.dot(c,X(s[0][0]+(s[1][0]-s[0][0])*g),Y(s[0][1]+(s[1][1]-s[0][1])*g),8,P.ink); }
-      pts.forEach(function(q,i){ M.handle(c,X(q.x),Y(q.y),P.ink,6); S.draw.text(c,nm[i],X(q.x)+11,Y(q.y)-13,{size:14,color:P.ink,halo:true}); });
-      if(m==="trap"&&tail){ S.draw.dot(c,X(tail[0]),Y(tail[1]),4.5,P.green); M.lab(c,"AB + CB",X(tail[0]),Y(tail[1])+(tail[1]>=B.y?-17:17),P.green,{size:11}); }
-      M.lab(c,m==="3"?"AD":"AC",(X(pa[0])+X(m==="3"?pd[0]:pc[0]))/2,(Y(pa[1])+Y(m==="3"?pd[1]:pc[1]))/2-14,P.violet,{size:11.5});
-      ro.set(0,"AB "+M.comp(ab[0],ab[1])); ro.set(1,m==="trap"?"CB "+M.comp(cb[0],cb[1]):"BC "+M.comp(bc[0],bc[1])); ro.set(2,m==="3"?"CD "+M.comp(cd[0],cd[1]):"—");
-      ro.set(3,M.comp(sum[0],sum[1])); ro.set(4,(m==="3"?"AD ":"AC ")+M.comp(direct[0],direct[1])); ro.set(5,ok?"égaux ✓":"différents ✗");
-      if(m==="trap") nt.set(ok?"Ici AB + CB = AC seulement parce que B et C coïncident. Déplace un point : en général, ils diffèrent.":"AB + CB ≠ AC : la fin de AB (le point B) n'est pas le début de CB (le point C). Il faut écrire AB + BC.",ok?"warn":"bad");
-      else nt.set("Chasles : "+(m==="3"?"AB + BC + CD = AD":"AB + BC = AC")+". Les composantes de la somme et du vecteur direct sont identiques, quels que soient les points.","ok");
-    });
+  resume:"Un drone passe par B et C, un autre vole tout droit de A à D : leurs déplacements sont égaux.",
+  but:"Glisse les balises A, B, C, D sur les champs. Le drone qui passe par toutes les balises et celui qui va tout droit ont toujours le même déplacement total. Essaie aussi « Piège » : le vecteur AB suivi du vecteur CB ne donne pas AC. Glisse la maquette pour la tourner.",
+  aRetenir:"Relation de Chasles, avec des vecteurs : AB + BC = AC, et plus généralement AB + BC + CD = AD. Les coordonnées de AB sont (xB − xA ; yB − yA) : arrivée moins départ. BA = −AB.",
+  piege:"Les vecteurs doivent s'enchaîner : la fin de l'un est le début du suivant. AB + CB n'est pas égal à AC : il faut AB + BC. Et attention, l'égalité porte sur les vecteurs, pas sur les longueurs : le détour reste plus long.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, TL = 0, G = {}, mem = {}, drag = -1, orb = Q.orbite(c), nm = ["A", "B", "C", "D"];
+    var init = function(){ return [{x:-5, y:-2}, {x:-1, y:4}, {x:3, y:2}, {x:5, y:-4}]; }, pts = init();
+    var mode = k.seg("Chaîne", [["3", "AB + BC + CD"], ["2", "AB + BC"], ["trap", "Piège AB + CB"]], "3", function(){ stop(); TL = 0; });
+    k.button("Remettre les balises", function(){ stop(); pts = init(); });
+    var demo = D.demo(k, function(){ orb.remet(); mode.set && mode.set("3"); drive(0); }), ro = k.readouts(["1er vecteur", "2e vecteur", "3e vecteur", "Somme", "Vecteur direct", "Verdict"]), nt = D.note(k);
+    function stop(){ if (demo.on){ pts.forEach(function(q){ q.x = Math.round(q.x); q.y = Math.round(q.y); }); TL = 0; } demo.stop(); }
+    /* étapes de la démo : trois vols, le vol direct, puis B qui se déplace */
+    var E = [[3.4, 5.2], [5.5, 6.9], [7.2, 9.2]], DI = [10.5, 12.7], MB = [18.9, 20.6];
+    function drive(t){ var u = D.ease(D.u(t, MB[0], MB[1])); pts = init(); pts[1] = {x:-1 + 3 * u, y:4 + u}; }
+    var TI = [[0, "Trois vols ou un seul ?", ""], [3.1, "De A à B, puis C, puis D", ""], [10, "Un autre drone va tout droit", ""], [13.2, [["Même total : "], ["(10 ; −2)", "#c8372d"]], ["4 + 4 + 2 = 10 et 6 − 2 − 6 = −2"]], [18.6, "On déplace B", ""], [21, "Le total ne change pas", ["seuls les deux premiers vecteurs ont changé", "seuls deux vecteurs ont changé"]], [23.8, "Trois vols valent un seul", "de A à D : c'est la relation de Chasles"]];
+    c.pointer(function(type, e){ var p = V.pt(e), best = -1, bd = 26; (G.h || []).forEach(function(h, i){ var d = Math.hypot(p.x - h[0], p.y - h[1]); if (d < bd){ bd = d; best = i; } });
+      if (orb.geste(type, p, best >= 0 || drag >= 0 || p.y > 408)) return; if (type === "move"){ c.cv.style.cursor = best >= 0 ? "pointer" : p.y < 408 ? "grab" : "default"; return; } if (type === "down" && best >= 0){ stop(); drag = best; }
+      if (type === "drag" && drag >= 0 && G.Y){ var w = G.Y.inv(p.x, p.y, 0); pts[drag] = {x:D.clamp(Math.round(w[0] / K), -6, 6), y:D.clamp(Math.round(-w[1] / K), -6, 6)}; } if (type === "up") drag = -1; });
+    function colonne(ctx, a, b, cx, y, s, col){ var z = s * 0.82, w = Math.max(M.w(ctx, a, z), M.w(ctx, b, z), s * 0.4), q = s * 0.3, h = s * 0.98, x = cx - w / 2 - q; M.T(ctx, a, cx, y - s * 0.46, {s:z, c:col, a:"center"}); M.T(ctx, b, cx, y + s * 0.46, {s:z, c:col, a:"center"}); D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, col); ctx.lineWidth = Math.max(1.5, s * 0.055); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + q * 0.8, y - h); ctx.quadraticCurveTo(x - q * 0.35, y, x + q * 0.8, y + h); ctx.moveTo(x + q * 1.2 + w, y - h); ctx.quadraticCurveTo(x + q * 2.35 + w, y, x + q * 1.2 + w, y + h); ctx.stroke(); ctx.restore(); }); }
+    /* drone à quatre rotors, à l'altitude z */
+    function drone(x, Y, a, b, z, col, T){ var n = Y.n, g = n ? "#6f83a3" : "#2f3b4f", r = 0.17, i, L = [], w; Y.ombre(x, a, b, 0.17, 0.30 - 0.3 * z); z += 0.06; for (i = 0; i < 4; i++){ w = Math.PI / 4 + i * Math.PI / 2; L.push([a + r * Math.cos(w), b + r * Math.sin(w), i]); }
+      function bras(p){ Y.tige(x, [a, b, z + 0.03], [p[0], p[1], z + 0.05], 0.034, g); Y.cyl(x, p[0], p[1], z + 0.035, 0.022, 0.045, n ? "#cfe0f6" : "#55657f"); }
+      function helice(p){ Y.disque(x, p[0], p[1], z + 0.085, 0.108, n ? "#cfe0f6" : "#ffffff", 0.42); var q = Y.I(p[0], p[1], z + 0.085), s = T * 19 + p[2] * 1.3, u = 0.104; x.strokeStyle = n ? "rgba(207,224,246,.75)" : "rgba(47,59,79,.55)"; x.lineWidth = 1; x.beginPath(); x.ellipse(q[0], q[1], 0.108 * Y.rx, 0.108 * Y.ry, 0, 0, 6.2832); x.stroke(); Y.tige(x, [p[0] - u * Math.cos(s), p[1] - u * Math.sin(s), z + 0.09], [p[0] + u * Math.cos(s), p[1] + u * Math.sin(s), z + 0.09], 0.016, g); }
+      L.sort(function(p, q){ return Y.prof(p[0], p[1]) - Y.prof(q[0], q[1]); }); L.slice(0, 2).forEach(bras); L.slice(0, 2).forEach(helice); Y.cyl(x, a, b, z - 0.055, 0.04, 0.05, n ? "#93a4bd" : "#3a475c"); Y.boite(x, a - 0.075, b - 0.06, z, 0.15, 0.12, 0.075, col); Y.boite(x, a - 0.045, b - 0.035, z + 0.075, 0.09, 0.07, 0.02, D.shade(col, 0.35)); L.slice(2).forEach(bras); L.slice(2).forEach(helice); }
+    function champs(x, Y){ var n = Y.n, f = function(h){ return n ? D.shade(h, -0.55) : h; }, a = 1.32; Y.socle(x, -a, a, -a, a, {sol:"#a9cf86", ep:0.14});
+      [[-1.24, -1.24, -0.42, -0.30, "#e6d48c"], [-0.36, -1.24, 0.46, -0.46, "#b9d98f"], [0.52, -1.24, 1.24, -0.16, "#d9c38a"], [-1.24, -0.24, -0.62, 0.62, "#9cc777"], [-0.56, -0.40, 0.46, 0.34, "#c8e0a0"], [0.52, -0.10, 1.24, 0.66, "#a5cf84"], [-1.24, 0.68, -0.10, 1.24, "#d8cf95"], [-0.04, 0.40, 0.46, 1.24, "#a9d18c"], [0.52, 0.72, 1.24, 1.24, "#e3d08a"]].forEach(function(r){ Y.poly(x, [[r[0], r[1], 0], [r[2], r[1], 0], [r[2], r[3], 0], [r[0], r[3], 0]], f(r[4])); });
+      for (var i = -6; i <= 6; i++) [[[i * K, -1.2], [i * K, 1.2]], [[-1.2, i * K], [1.2, i * K]]].forEach(function(l){ D.line(x, [Y.I(l[0][0], l[0][1], 0), Y.I(l[1][0], l[1][1], 0)], n ? "rgba(190,215,245," + (i ? 0.16 : 0.55) + ")" : "rgba(255,255,255," + (i ? 0.42 : 0.95) + ")", i ? 1 : 2.2); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), m = on ? "3" : mode.value, n = m === "3" ? 3 : 2, A = pts[0], B = pts[1], C = pts[2], DD = pts[3];
+      var vec = function(a, b){ return [b.x - a.x, b.y - a.y]; }, seg = m === "3" ? [[A, B], [B, C], [C, DD]] : m === "2" ? [[A, B], [B, C]] : [[A, B], [C, B]], fin = m === "3" ? DD : C, VS = seg.map(function(s){ return vec(s[0], s[1]); }), so = VS.reduce(function(a, v){ return [a[0] + v[0], a[1] + v[1]]; }, [0, 0]), di = vec(A, fin), ok = Math.abs(so[0] - di[0]) + Math.abs(so[1] - di[1]) < 1e-6, flou = on && t > 18.6 && t < 20.9;
+      var NS = m === "3" ? ["AB", "BC", "CD", "AD"] : m === "2" ? ["AB", "BC", "AC"] : ["AB", "CB", "AC"], CJ = ["#1f5fbf", "#c2570a", "#6236c4"], CN = ["#7db2ff", "#ffa25c", "#b79bff"], cs = function(i){ return i === n ? (dk ? "#ff8a80" : "#c8372d") : (dk ? CN : CJ)[i]; };
+      /* avancement : vu[i] = part dessinée du vecteur i, vd = vecteur direct */
+      var fl = function(a){ return D.ease(D.u(t, a[0], a[1])); }, vu = seg.map(function(s, i){ return on ? fl(E[i]) : 1; }), vd = on ? fl(DI) : 1, kn = seg.map(function(s, i){ return !on || (t >= E[i][1] && !(flou && i < 2)); }), kd = !on || t >= DI[1], kt = !on || t >= 13.2;
+      Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (m === "trap" && !ok) Q.head(ctx, W, [["La chaîne est cassée", "#c8372d"]], ["le premier vecteur finit en B, le second commence en C", "l'un finit en B, l'autre commence en C"]); else Q.head(ctx, W, [["Même total : "], [CO(di), "#c8372d"]], m === "trap" ? "ici B et C sont au même endroit" : n === 3 ? "par B et C, ou tout droit de A à D" : "par B, ou tout droit de A à C");
+      var SS = Math.min(W / 4.66, 128), a1 = 1.32, Y = G.Y = Q.cadre(SS, W * 0.5, mob ? 238 : 246, dk, orb, [[-a1, -a1, 0.3], [a1, -a1, 0.3], [a1, a1, -0.14], [-a1, a1, -0.14]], W, 84, 404), g3 = function(p, z){ return [p.x * K, -p.y * K, z || 0]; };
+      function trait(p, q, u, col){ var a = g3(p), b = g3(q), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.1 || u * l < 0.14) return; var e = 0.1 / l, s = [D.lerp(a[0], b[0], e), D.lerp(a[1], b[1], e), 0.004], f = Math.min(u, 1 - e * 0.9), r = [D.lerp(a[0], b[0], f), D.lerp(a[1], b[1], f), 0.004]; D.line(ctx, [Y.I(s[0], s[1], s[2]), Y.I(r[0], r[1], r[2])], dk ? "rgba(10,20,36,.8)" : "rgba(255,255,255,.9)", mob ? 6.6 : 8); Y.fleche(ctx, s, r, mob ? 3.6 : 4.4, col); }
+      /* position des drones */
+      var route, direct = null, hau = 0.32, hd = 0.66, alt = function(u){ return Math.min(1, u / 0.1); }, long = function(L, u){ var z = Math.min(L.length - 1e-6, u * L.length), i = Math.floor(z), f = D.ease(z - i); return {x:D.lerp(L[i][0].x, L[i][1].x, f), y:D.lerp(L[i][0].y, L[i][1].y, f)}; };
+      if (on && t < 23.8){ if (t < E[0][0]) route = [A, hau * (0.55 + 0.08 * Math.sin(T0 * 2.4))]; else { var j = t < E[1][0] ? 0 : t < E[2][0] ? 1 : 2, f = vu[j]; route = [{x:D.lerp(seg[j][0].x, seg[j][1].x, f), y:D.lerp(seg[j][0].y, seg[j][1].y, f)}, hau * D.lerp(0.55, 1, D.u(t, E[0][0], E[0][0] + 0.5))]; } if (t >= 9.9) direct = [{x:D.lerp(A.x, fin.x, vd), y:D.lerp(A.y, fin.y, vd)}, hd * D.u(t, 9.9, 10.5)]; }
+      else { var u = on ? D.u(t, 23.9, 26.9) : D.u(TL % 7.5, 0.6, 6.4); if (m === "trap" && !ok){ var u1 = Math.min(1, u * 2); route = [long([seg[0]], u1), hau * Math.min(1, u / 0.06)]; } else route = [long(seg, u), hau * alt(u)]; direct = [long([[A, fin]], u), hd * alt(u)]; }
+      var bal = n === 3 ? pts : pts.slice(0, 3);
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d", function(x){ champs(x, Y); });
+        [["x", 6.5, 0.45], ["y", 0.5, 6.35]].forEach(function(z){ var q = Y.I(z[1] * K, -z[2] * K, 0); ctx.save(); ctx.font = "italic 700 15px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = dk ? "#cfe0f6" : "#3d5a34"; ctx.fillText(z[0], q[0], q[1]); ctx.restore(); });
+        bal.forEach(function(q){ var p = g3(q); Y.disque(ctx, p[0], p[1], 0.002, 0.115, dk ? "#0c1830" : "#ffffff"); Y.disque(ctx, p[0], p[1], 0.003, 0.09, dk ? "#9db7d3" : "#10305c"); Y.disque(ctx, p[0], p[1], 0.004, 0.055, dk ? "#0c1830" : "#ffffff"); });
+        trait(A, fin, vd, cs(n)); seg.forEach(function(s, i){ trait(s[0], s[1], vu[i], cs(i)); });
+        var L = [[-1.22, -1.20, 0.26], [-0.96, -1.26, 0.18], [1.26, -1.25, 0.24], [-1.26, 1.18, 0.2], [0.49, -1.27, 0.17]].map(function(z){ return [z[0], z[1], function(){ Y.arbre(ctx, z[0], z[1], z[2], T0); }]; });
+        Y.trie(ctx, L); var ds = [[route, dk ? "#4f7fc4" : "#2f6fd0"]]; if (direct) ds.push([direct, dk ? "#c4564e" : "#d8463a"]); Y.trie(ctx, ds.map(function(d, i){ var p = g3(d[0][0]); return [p[0], p[1] + i * 0.001, function(){ drone(ctx, Y, p[0], p[1], D.clamp(d[0][1], 0, Math.max(0.1, (Y.I(p[0], p[1], 0)[1] - 112) / Y.vz)), d[1], T0); }]; })); });
+      /* noms des balises, vers l'extérieur du trajet */
+      var P2 = bal.map(function(q){ var p = g3(q); return Y.I(p[0], p[1], 0); }), mx = 0, my = 0; P2.forEach(function(p){ mx += p[0] / P2.length; my += p[1] / P2.length; }); G.h = P2; if (!on) P2.forEach(function(p, i){ D.appel(ctx, p[0], p[1], 10, dk ? "#cfe0f6" : "#10305c", T0 + i * 0.25); });
+      var ET = P2.map(function(p, i){ var dx = p[0] - mx, dy = (p[1] - my) * 1.3, l = Math.hypot(dx, dy) || 1, mv = on && i === 1 && flou, tx = nm[i] + (mv ? "" : " " + CO([bal[i].x, bal[i].y])), s = mob ? 13 : 14.5, w = tx.length * s * 0.28 + 10; if (l < 2){ dx = 0; dy = -1; l = 1; } var gx = D.clamp(p[0] + dx / l * (24 + w), w + 6, W - w - 6), serre = Math.abs(gx - p[0]) < w + 10, sg = dy < -l * 0.5 ? -1 : 1; return {p:p, x:gx, y:p[1] + (serre ? (sg < 0 ? -36 : 33) : dy / l * 34), w:w, t:tx, s:s, px:serre ? 0 : dx / l * 11, py:serre ? 9 * sg : dy / l * 8}; });
+      /* deux noms qui se touchent : celui du point le plus haut passe au-dessus */
+      ET.forEach(function(e, i){ ET.forEach(function(f, j){ if (j > i && Math.abs(e.x - f.x) < e.w + f.w && Math.abs(e.y - f.y) < 27){ var q = e.p[1] < f.p[1] ? e : f, r = q === e ? f : e; q.y = q.p[1] - 36; q.px = 0; q.py = -9; if (Math.abs(q.y - r.y) < 27){ r.y = r.p[1] + 33; r.px = 0; r.py = 9; } } }); });
+      ET.forEach(function(e){ Q.tag(ctx, e.x, D.clamp(e.y, 92, 398), [[e.t, 0, e.s]], e.p[0] + e.px, e.p[1] + e.py, W); });
+      if (!SFA.studio) orb.conseil(ctx, 92, 398, T0);
+      /* carte : vecteurs, puis leurs coordonnées en colonnes */
+      var x0 = 14, y0 = 414, w0 = W - 28, cx = function(i){ return x0 + w0 * (n === 3 ? 0.125 + 0.25 * i : 0.17 + 0.33 * i); }, s1 = mob ? 24 : 27, s2 = mob ? 25 : 28, op = function(i){ return i < n - 1 ? "+" : ok || !kt ? "=" : "≠"; }, yA = y0 + 38, yB = y0 + 105; Q.carte(ctx, x0, y0, w0, H - y0 - 14);
+      for (var i = 0; i <= n; i++){ var co = cs(i), v = i < n ? VS[i] : di, kk = i < n ? kn[i] : kd; M.eq(ctx, [{v:NS[i], c:co}], cx(i), yA, {s:s1}); colonne(ctx, kk ? F(v[0]) : "?", kk ? F(v[1]) : "?", cx(i), yB, s2, co); if (i < n){ var xo = (cx(i) + cx(i + 1)) / 2, cc = op(i) === "≠" ? "RO" : "EN"; M.T(ctx, op(i), xo, yA, {s:s1, a:"center", c:cc}); M.T(ctx, op(i), xo, yB, {s:s2, a:"center", c:cc}); } }
+      var som = function(j){ return VS.map(function(v, i){ var z = v[j]; return i ? (z < 0 ? " − " : " + ") + F(Math.abs(z)) : F(z); }).join("") + " = " + F(so[j]); }, ligne = flou ? "B se déplace" : !kt ? "arrivée moins départ" : som(0) + "     " + som(1); D.T(ctx, ligne, W / 2, y0 + 167, {s:kt && !flou ? (mob ? 15.5 : 17) : 14.5, w:kt && !flou ? 800 : 700, c:kt && !flou ? (ok ? D.INK : D.RED) : D.MUT});
+      V.end();
+      for (i = 0; i < 3; i++) ro.set(i, i >= n ? "—" : NS[i] + " " + (kn[i] ? CO(VS[i]) : "?")); ro.set(3, kt && !flou ? CO(so) : "?"); ro.set(4, NS[n] + " " + (kd ? CO(di) : "?")); ro.set(5, !kt || flou ? "?" : ok ? "égaux" : "différents");
+      nt(!kt ? "Chaque vecteur se lit « arrivée moins départ » : pour le vecteur AB, on fait (xB − xA ; yB − yA)." : m === "trap" ? (ok ? "Ici l'égalité n'est vraie que parce que B et C coïncident. Déplace une balise : en général, elle est fausse." : "Avec ces vecteurs, AB + CB donne " + CO(so) + ", et AC vaut " + CO(di) + " : la fin de AB (le point B) n'est pas le début de CB (le point C). Il faut écrire AB + BC.") : "Le drone qui fait le détour vole plus longtemps, mais son déplacement total est le même vecteur, où que soient les balises.", kt && m === "trap" ? (ok ? "warn" : "bad") : kt ? "ok" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; TL += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c08-chasles> */
 
 /* ---------- colinéarité ---------- */
 SFA.sim({

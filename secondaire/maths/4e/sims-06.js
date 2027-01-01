@@ -407,68 +407,92 @@ SFA.sim({
 /* </v8 m4-c06-cercle> */
 
 /* ---------- enroulement ---------- */
+/* <v8 m4-c06-enroulement> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : un disque de rayon 1 et un ruban gradué en rayons ; le ruban s'enroule, la longueur enroulée est l'angle en radians */
+var H = 600, PI = Math.PI, TW = 2 * PI, BL = "#1a5fa8", VE = "#0f7a5c", OR = "#b85c00", BW = 19;
+/* multiples de π/2 : « π », « 3π/2 »… ; sinon null */
+function mpi(v){ var n = Math.round(v / (PI / 2)); if (Math.abs(v - n * PI / 2) > 1e-6) return null; if (!n) return "0"; var a = Math.abs(n), s = n < 0 ? "−" : ""; return s + (a % 2 ? (a === 1 ? "" : a) + "π/2" : (a === 2 ? "" : a / 2) + "π"); }
 SFA.sim({
   id:"m4-c06-enroulement", ch:"c06", tag:"Animation",
   titre:"Enrouler la droite réelle autour du cercle",
-  resume:"Un nombre t sur la droite devient un arc de longueur t sur le cercle : c'est l'angle en radians.",
-  but:"Fais varier t (curseur, ou glisse le repère sur la droite graduée). Le bouton « Dérouler / enrouler » montre la droite qui s'enroule : l'arc du cercle a pour longueur t. Quand fait-on un demi-tour ? Un tour complet ? Que se passe-t-il pour t négatif ?",
+  resume:"Un ruban gradué en rayons s'enroule sur un disque : la longueur enroulée, c'est l'angle en radians. Un tour : 2π ≈ 6,28 rayons.",
+  but:"Glisse le point vert sur le disque ou sur la droite graduée du bas : le ruban s'enroule d'une longueur t. Quand fait-on un demi-tour ? Un tour complet ? Que se passe-t-il pour t négatif ? Le bouton « Dérouler / enrouler » remet le ruban droit, puis l'enroule.",
   aRetenir:"1 radian = angle qui intercepte un arc de longueur 1 sur le cercle de rayon 1. Un tour complet mesure 2π rad = 360°, donc π rad = 180° et 1 rad ≈ 57,3°. Le sens positif est antihoraire ; t et t + 2π désignent le même point.",
   piege:"π rad = 180°, pas 3,14°. Pour convertir : degrés = radians × 180/π. Ne confonds pas t = 2 (rad) avec un angle de 2°.",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt, PI=Math.PI, TW=2*PI;
-    var c=k.canvas(0,{ratio:1});
-    var t=k.slider("Nombre t",-7,14,0.05,4,"");
-    var wr=k.slider("Enroulement",0,100,1,100,"%");
-    var dir=1, lp=k.loop(function(dt){ var v=wr.value+dir*45*dt; if(v>=100){ v=100; lp.pause(); } if(v<=0){ v=0; lp.pause(); } wr.set(v); k.redraw(); });
-    k.button("Dérouler / enrouler",function(){ if(wr.value>=99.9) dir=-1; else if(wr.value<=0.1) dir=1; else dir=dir; lp.play(); },true);
-    k.button("t = π/2",function(){ t.set(PI/2); }); k.button("t = π",function(){ t.set(PI); }); k.button("t = 2π",function(){ t.set(TW); }); k.button("t = −π",function(){ t.set(-PI); });
-    var ro=k.readouts(["t (rad)","Angle en degrés","Nombre de tours","t modulo 2π"]);
-    var geo={};
-    M.grab(c,function(){ if(!geo.r) return []; var T=t.value, a=T;
-        return [{id:"line",x:geo.NX(T),y:geo.ny,r:26},{id:"pt",x:geo.cx+geo.r*Math.cos(a),y:geo.cy-geo.r*Math.sin(a),r:22}]; },
-      function(id,px,py){ var T;
-        if(id==="line") T=Math.round((px-geo.x0)/geo.sc*20)/20-7;
-        else { var a=Math.atan2(-(py-geo.cy),px-geo.cx); T=a+TW*Math.round((t.value-a)/TW); }
-        t.set(M.clamp(T,-7,14)); k.redraw(); });
-    k.draw(function(){
-      M.adapt(c,1.08,.9,520);
-      var T=t.value, w=wr.value/100, W=c.W,H=c.H, ctx=c.ctx; c.clear();
-      var ny=H-30, r=Math.min(W*.27,(ny-52)*.34), cx=W*.42, cy=(ny-30)*.5+4;
-      var x0=16, x1=W-16, sc=(x1-x0)/21, NX=function(v){return x0+(v+7)*sc;};
-      geo={r:r,cx:cx,cy:cy,ny:ny,x0:x0,sc:sc,NX:NX};
-      /* cercle et axes */
-      S.draw.line(c,cx-r*1.35,cy,cx+r*1.6,cy,P.axis,1.2); S.draw.line(c,cx,cy-r*1.35,cx,cy+r*1.35,P.axis,1.2);
-      ctx.save(); ctx.strokeStyle="#cfd6e0"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(cx,cy,r,0,TW); ctx.stroke(); ctx.restore();
-      [[0,"0"],[PI/2,"π/2"],[PI,"π"],[3*PI/2,"3π/2"]].forEach(function(m){ var a=m[0], px=cx+(r+15)*Math.cos(a), py=cy-(r+13)*Math.sin(a); S.draw.line(c,cx+(r-4)*Math.cos(a),cy-(r-4)*Math.sin(a),cx+(r+4)*Math.cos(a),cy-(r+4)*Math.sin(a),P.grey,1.5);
-        S.draw.text(c,m[1],px+(m[0]===0?6:0),py,{size:11,color:P.grey,math:true}); });
-      S.draw.text(c,"1",cx+r/2,cy+11,{size:11,color:P.grey});
-      /* corde qui s'enroule : arc de longueur w·|t| puis tangente de longueur (1 − w)·|t| */
-      var sg=T>=0?1:-1, th=w*T, steps=Math.max(2,Math.ceil(Math.abs(th)/0.05));
-      ctx.save(); ctx.strokeStyle=P.acc; ctx.lineWidth=4.2; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.beginPath();
-      for(var i=0;i<=steps;i++){ var a=th*i/steps, rr=r*(1+0.035*Math.abs(a)/TW); i?ctx.lineTo(cx+rr*Math.cos(a),cy-rr*Math.sin(a)):ctx.moveTo(cx+rr,cy); } ctx.stroke(); ctx.restore();
-      var rend=r*(1+0.035*Math.abs(th)/TW), ex=cx+rend*Math.cos(th), ey=cy-rend*Math.sin(th), rest=(1-w)*Math.abs(T)*r;
-      var tx=-Math.sin(th)*sg, ty=-Math.cos(th)*sg*-1; /* direction dans le repère écran (y vers le bas) */
-      var dX=-Math.sin(th)*sg, dY=-Math.cos(th)*sg;
-      var px2=ex+dX*rest, py2=ey+dY*rest;
-      if(rest>0.5){ ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,ny-22); ctx.clip(); S.draw.line(c,ex,ey,px2,py2,P.acc,4.2); ctx.restore(); }
-      /* le point */
-      var onc=[cx+rend*Math.cos(th),cy-rend*Math.sin(th)];
-      S.draw.line(c,cx,cy,onc[0],onc[1],P.ink,1.5);
-      M.sector(c,cx,cy,r*.28,0,th*1,P.amber,.25); M.arc(c,cx,cy,r*.28,0,Math.max(-9,Math.min(9,th)),P.amber,2);
-      var P0=[cx+r*Math.cos(T),cy-r*Math.sin(T)];
-      if(w>=0.999) M.handle(c,P0[0],P0[1],P.red,8); else S.draw.dot(c,Math.max(8,Math.min(W-8,px2)),Math.max(8,Math.min(ny-30,py2)),6,P.red);
-      M.lab(c,"arc = "+F(Math.abs(T)*w,2),cx,cy+r+28,P.acc,{size:11.5});
-      /* droite réelle */
-      S.draw.line(c,x0,ny,x1,ny,P.ink,2);
-      for(var v=-7;v<=14;v++){ S.draw.line(c,NX(v),ny-4,NX(v),ny+4,P.ink,1); if(v%2===0) S.draw.text(c,String(v).replace("-","−"),NX(v),ny+16,{size:11,color:P.grey}); }
-      [[PI,"π"],[TW,"2π"],[3*PI,"3π"],[4*PI,"4π"],[-PI,"−π"]].forEach(function(m){ S.draw.line(c,NX(m[0]),ny-9,NX(m[0]),ny+9,P.amber,2.4); S.draw.text(c,m[1],NX(m[0]),ny-19,{size:11.5,color:P.amber,math:true}); });
-      S.draw.line(c,NX(0),ny,NX(T),ny,P.acc,5); M.handle(c,NX(T),ny,P.red,8);
-      M.lab(c,"t = "+F(T,2),NX(T),ny-38,P.red,{size:11.5});
-      ro.set(0,F(T,2)); ro.set(1,F(T*180/PI,1)+"°"); ro.set(2,F(T/TW,2)+" tour"+(Math.abs(T/TW)>=2?"s":""));
-      var m=((T%TW)+TW)%TW; ro.set(3,F(m,2)+" ("+F(m*180/PI,1)+"°)");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 21.8, T0 = 0, G = {}, drag = null, wake = 5, sens = 0;
+    var tt = k.slider("Nombre t", -7, 14, 0.05, 4, "", stop), wr = k.slider("Enroulement", 0, 100, 1, 100, "%", function(){ stop(); sens = 0; });
+    k.button("Dérouler / enrouler", function(){ stop(); sens = wr.value > 50 ? -1 : 1; }, true);
+    [["t = π/2", PI / 2], ["t = π", PI], ["t = 2π", TW], ["t = −π", -PI]].forEach(function(q){ k.button(q[0], function(){ stop(); sens = 0; wr.set(100); tt.set(q[1]); }); });
+    var demo = D.demo(k, function(){ sens = 0; drive(0); }), ro = k.readouts(["t (rad)", "Angle en degrés", "Nombre de tours", "Ramené entre 0 et 2π"]), nt = D.note(k);
+    function stop(){ demo.stop(); wake = 3; }
+    function drive(t){ wr.set(100); tt.set(t < 9 ? D.ease(D.u(t, 3.5, 5.5)) : t < 14.3 ? D.lerp(1, PI, D.ease(D.u(t, 9, 10.8))) : D.lerp(PI, TW, D.ease(D.u(t, 14.3, 16.5)))); }
+    var TI = [[0, "Combien de rayons pour", "faire le tour ?", 1],
+      [3.2, "On enroule un ruban", ["une graduation = un rayon du disque", "une graduation = un rayon"]],
+      [5.6, [["Un rayon enroulé : "], ["1 radian", VE]], "un angle d'environ 57,3°"],
+      [9, "On continue d'enrouler", ""],
+      [10.9, [["Demi-tour : "], ["π ≈ 3,14", VE]], "π radians = 180°"],
+      [14.3, "Encore un demi-tour", ""],
+      [16.6, [["Le tour : "], ["2π ≈ 6,28", VE], [" rayons"]], "2π radians = 360°"]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G, sur = null; if (!g.r) return; if (g.M && Math.hypot(p.x - g.M[0], p.y - g.M[1]) < 26) sur = "M"; else if (p.y > g.y0 + 34 && p.y < g.y0 + 92) sur = "L"; else if (Math.hypot(p.x - g.cx, p.y - g.cy) < g.r + 2 * BW && Math.hypot(p.x - g.cx, p.y - g.cy) > g.r * 0.5) sur = "D";
+      if (type === "move"){ c.cv.style.cursor = sur === "L" ? "ew-resize" : sur ? "grab" : "default"; return; } if (type === "down" && sur){ stop(); sens = 0; drag = sur; if (sur !== "L") wr.set(100); }
+      if (drag && (type === "down" || type === "drag")){ if (drag === "L") tt.set(D.clamp(Math.round(g.iv(p.x) * 20) / 20, -7, 14)); else { var a = Math.atan2(g.cy - p.y, p.x - g.cx), v = a + TW * Math.round((tt.value - a) / TW); tt.set(D.clamp(Math.round(v * 20) / 20, -7, 14)); } } if (type === "up") drag = null; render(); });
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), mob = W < 420, T = +tt.value, w = on ? 1 : wr.value / 100, u = T * w, tot = on ? TW : T, sg = tot < 0 ? -1 : 1, au = Math.abs(u), y0 = G.y0 = H - 118, r = G.r = Math.min(122, W / 2 - 60), cx = G.cx = W / 2, cy = G.cy = 92 + (y0 - 92) / 2 + 2, calme = !on || (t >= 5.6 && t < 9) || (t >= 10.9 && t < 14.3) || t >= 16.6, enc = dk ? "#e6eefa" : "#15243a", ve = dk ? "#5fd39a" : "#14805f", bl = dk ? "#7db2ff" : BL;
+      var nT = D.nz(T, 2), pT = mpi(T), dg = T * 180 / PI, sd = Math.abs(dg * 10 - Math.round(dg * 10)) < 1e-6 ? "" : "≈ ", dgs = sd + D.nz(dg, 1) + "°";
+      if (on && h[3]){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, h[1], 24, 34, W - 46, {s:mob ? 21 : 25, w:800, a:"left"}); D.fit(ctx, h[2], 24, 62, W - 46, {s:mob ? 21 : 25, w:800, a:"left"}); }
+      else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.25));
+      else if (w < 0.995) D.head(ctx, W, [["Enroulé : "], [D.nz(au, 2) + " rayon" + (au >= 2 ? "s" : ""), VE]], "sur un ruban de longueur " + D.nz(Math.abs(T), 2));
+      else D.head(ctx, W, [["t = " + (pT && T ? pT : nT) + " : "], [dgs, VE]], (pT && T ? "t ≈ " + D.fx(T, 2) + " ; " : "") + (T < 0 ? "sens des aiguilles d'une montre" : T > TW + 1e-6 ? "plus d'un tour : le ruban repasse sur lui-même" : "longueur enroulée = angle en radians"));
+      /* position d'une graduation s du ruban, à la distance off du disque */
+      var aT = Math.abs(tot); function lay(s){ var a = Math.abs(s), v = 0, n; for (n = 1; n < 3; n++) if (aT > n * TW) v += D.ease(D.u(aT - n * TW, 0, 0.45)) * D.ease(D.u(a - n * TW, -0.55, 0.05)); return BW * v; }
+      function pos(s, off){ var a = Math.abs(s), e = Math.min(a, au) * sg, R = r + lay(e) + off, x = cx + R * Math.cos(e), y = cy - R * Math.sin(e), d = Math.max(0, a - au) * r; return [x - Math.sin(e) * sg * d, y - Math.cos(e) * sg * d, e]; }
+      D.raw(ctx, function(){
+        /* droite des nombres, tangente au disque : rappel discret */
+        ctx.save(); ctx.beginPath(); ctx.rect(-500, 88, W + 1000, y0 - 92); ctx.clip(); D.line(ctx, [[cx + r, 80], [cx + r, y0]], dk ? "rgba(160,185,225,.35)" : "rgba(95,110,135,.4)", 1.4, [5, 5]);
+        /* disque */
+        ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.6)" : "rgba(20,40,75,.28)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 9; D.disc(ctx, cx, cy, r, dk ? "#2b3c57" : "#dbe3ec"); ctx.restore();
+        ctx.fillStyle = D.lin(ctx, cx - r, cy - r, cx + r, cy + r, dk ? [[0, "#4a6084"], [0.5, "#31445f"], [1, "#22324a"]] : [[0, "#ffffff"], [0.5, "#edf1f6"], [1, "#cdd7e3"]]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TW); ctx.fill(); ctx.strokeStyle = dk ? "#8fa5c4" : "#7c8ba0"; ctx.lineWidth = 2; ctx.stroke(); ctx.strokeStyle = dk ? "rgba(200,218,245,.14)" : "rgba(90,110,140,.16)"; ctx.lineWidth = 1; [0.94, 0.52].forEach(function(z){ ctx.beginPath(); ctx.arc(cx, cy, r * z, 0, TW); ctx.stroke(); });
+        /* angle balayé */
+        if (au > 0.01){ var full = au >= TW; ctx.fillStyle = dk ? "rgba(95,211,154,.26)" : "rgba(20,128,95,.18)"; ctx.beginPath(); if (!full) ctx.moveTo(cx, cy); ctx.arc(cx, cy, r * 0.52, 0, full ? TW : -u, !full && sg > 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ve; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(cx, cy, r * 0.52, 0, full ? TW : -u, !full && sg > 0); ctx.stroke(); }
+        /* repères du disque */
+        for (var i = 0; i < 4; i++){ var a = i * PI / 2; D.line(ctx, [[cx + r * 0.95 * Math.cos(a), cy - r * 0.95 * Math.sin(a)], [cx + (r - 1) * Math.cos(a), cy - (r - 1) * Math.sin(a)]], enc, 2); }
+        /* ruban */
+        var P = [], s, n = Math.max(1, Math.ceil(Math.min(au, aT) / 0.05)); for (i = 0; i <= n; i++) P.push(i / n * Math.min(au, aT)); if (aT > au + 1e-4) P.push(aT);
+        if (aT > 0.005){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(60,45,0,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; ctx.beginPath(); P.forEach(function(s, j){ var q = pos(s * sg, 0.5); ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); P.slice().reverse().forEach(function(s){ var q = pos(s * sg, BW); ctx.lineTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "#e2b23a" : "#ffd75e"; ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#8d6a14" : "#c0921c"; ctx.lineWidth = 1; ctx.stroke();
+          for (i = 0; i <= Math.floor(aT * 10 + 1e-6); i++){ s = i / 10 * sg; if (i > au * 10 + 75) break; var ent = i % 10 === 0, l = ent ? 9 : i % 5 === 0 ? 8 : 5, p = pos(s, 1), q = pos(s, l); D.line(ctx, [[p[0], p[1]], [q[0], q[1]]], "#3a2c05", ent ? 1.9 : 1); if (ent && i){ var m = pos(s - 0.10 * sg, BW * 0.54); if (m[1] > 96 && m[1] < y0 - 12 && m[0] > 20 && m[0] < W - 20){ ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(-m[2] + PI / 2); ctx.font = "800 13px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2b2003"; ctx.fillText(String(i / 10), 0, 0.5); ctx.restore(); } } }
+          /* longueur enroulée, contre le disque */
+          var A = []; for (i = 0; i <= n; i++){ var z = pos(i / n * au * sg, 0); A.push([z[0], z[1]]); } if (au > 0.01) D.line(ctx, A, ve, 4.5); }
+        /* le rayon sert d'étalon : il pivote et se pose sur le ruban */
+        if (on && t < 9){ var pv = D.ease(D.u(t, 0.9, 2.3)), e0; if (pv < 1){ var aa = PI - pv * PI / 2; D.line(ctx, [[cx + r, cy], [cx + r + r * Math.cos(aa), cy - r * Math.sin(aa)]], bl, 6); } else { var K = []; for (i = 0; i <= 24; i++){ e0 = pos(i / 24, BW + 3.5); K.push([e0[0], e0[1]]); } D.line(ctx, K, bl, 6); } }
+        ctx.restore();
+        D.line(ctx, [[cx, cy], [cx + r - 1, cy]], bl, 3.4); var E = pos(u, 0); if (au > 0.01) D.line(ctx, [[cx, cy], [E[0], E[1]]], enc, 2.2); D.disc(ctx, cx, cy, 8, dk ? "#c9d6e8" : "#5d6c80"); D.disc(ctx, cx, cy, 3, dk ? "#22324a" : "#ffffff");
+        /* un point parcourt la longueur enroulée pendant les pauses */
+        if (on && calme){ var gl = pos(u * ((t * 0.55) % 1), 0); D.disc(ctx, gl[0], gl[1], 6.5, "#ffffff"); D.disc(ctx, gl[0], gl[1], 4, ve); }
+        G.M = null; var F = pos(tot, 0); if (on){ if (au > 0.01){ D.disc(ctx, E[0], E[1], 8, dk ? "#16243a" : "#ffffff"); D.disc(ctx, E[0], E[1], 5.6, ve); } } else { var vis = F[1] > 96 && F[1] < y0 - 10 && F[0] > 8 && F[0] < W - 8; if (vis){ if (w > 0.995) G.M = [F[0], F[1]]; D.disc(ctx, F[0], F[1], 9, ve); D.disc(ctx, F[0], F[1], 6, dk ? "#16243a" : "#ffffff"); } } });
+      if (!on && G.M && !drag) D.appel(ctx, G.M[0], G.M[1], 10, VE, T0);
+      /* textes du disque */
+      [["0", 0], ["π/2", PI / 2], ["π", PI], ["3π/2", 3 * PI / 2]].forEach(function(q){ var a = q[1], g = q[1] ? sg : -sg, o = a % PI ? 17 : 13; D.T(ctx, q[0], cx + r * 0.82 * Math.cos(a) - Math.sin(a) * g * o, cy - r * 0.82 * Math.sin(a) - Math.cos(a) * g * o, {s:14, w:700, c:D.MUT}); });
+      D.T(ctx, "rayon", cx + r * 0.42, cy + (sg > 0 ? 13 : -13) * (TW - au % TW > 0.05 && TW - au % TW < 0.75 && au > 1 ? -1 : 1), {s:14.5, w:800, c:BL});
+      if (calme && au > 0.05){ var la = (pT && w > 0.995 ? pT : D.nz(u, 2)) + " rad", md, rl, mo = au % TW; if (au > 4.4){ rl = 0.29; md = [PI / 2, 3 * PI / 2, PI].filter(function(z){ return Math.abs(Math.atan2(Math.sin(z - mo), Math.cos(z - mo))) > 0.75; })[0]; } else if (au > 2.4){ rl = 0.30; md = au / 2; } else { rl = 0.75; md = au < 0.95 ? au + 0.33 : au / 2; }
+        D.T(ctx, la, cx + r * rl * Math.cos(md * sg), cy - r * rl * Math.sin(md * sg), {s:mob ? 16 : 18, w:800, c:VE}); }
+      /* carte du bas : la même longueur sur la droite graduée */
+      D.card(ctx, 10, y0, W - 20, 106); var xa = 34, xb = W - 34, sc = (xb - xa) / 21, X = function(v){ return xa + (v + 7) * sc; }, yl = y0 + 62; G.iv = function(x){ return (x - xa) / sc - 7; };
+      var L = calme ? [["t = " + (pT && T ? pT + " ≈ " + D.fx(T, 2) : nT), VE], ["   soit   "], [dgs], ["   soit   "], [(Math.abs(T / TW * 100 - Math.round(T / TW * 100)) < 1e-6 ? "" : "≈ ") + D.nz(T / TW, 2) + " tour" + (Math.abs(T / TW) >= 2 ? "s" : "")]] : [["longueur enroulée : t = ?", VE]]; var sz = mob ? 16 : 18; while (sz > 12.5 && D.segW(ctx, L, sz) > W - 44) sz -= 0.25; D.seg(ctx, L, W / 2, y0 + 23, sz, "center");
+      D.raw(ctx, function(){ var v; D.line(ctx, [[xa - 8, yl], [xb + 8, yl]], dk ? "#8fa5c4" : "#5f6b7a", 1.6); for (v = -7; v <= 14; v++) D.line(ctx, [[X(v), yl - 4], [X(v), yl + 4]], dk ? "#8fa5c4" : "#5f6b7a", 1); [-2, -1, 1, 2, 3, 4].forEach(function(m){ D.line(ctx, [[X(m * PI), yl - 9], [X(m * PI), yl + 9]], dk ? "#ffa25c" : "#d9650f", 2.2); }); D.line(ctx, [[X(0), yl - 9], [X(0), yl + 9]], enc, 2); if (w < 0.995) D.line(ctx, [[X(0), yl], [X(T), yl]], dk ? "rgba(95,211,154,.35)" : "rgba(20,128,95,.3)", 6); D.line(ctx, [[X(0), yl], [X(u), yl]], ve, 6); });
+      [[-2, "−2π"], [-1, "−π"], [0, "0"], [1, "π"], [2, "2π"], [3, "3π"], [4, "4π"]].forEach(function(m){ D.T(ctx, m[1], X(m[0] * PI), yl + 24, {s:14.5, w:800, c:m[0] ? OR : D.INK}); });
+      if (!on && !drag) D.appel(ctx, X(T), yl, 9, VE, T0 + 0.6); D.dot(ctx, X(T), yl, VE, 8); V.end();
+      var q = function(z){ return calme ? z : "?"; }, md2 = ((T % TW) + TW) % TW; if (TW - md2 < 1e-9) md2 = 0; var pm = mpi(md2);
+      ro.set(0, q(pT && T ? pT + " ≈ " + D.fx(T, 2) : nT)); ro.set(1, q(dgs)); ro.set(2, q((Math.abs(T / TW * 100 - Math.round(T / TW * 100)) < 1e-6 ? "" : "≈ ") + D.nz(T / TW, 2))); ro.set(3, q(T >= 0 && T < TW && !pT ? nT : pm ? pm + (pm === "0" ? "" : " ≈ " + D.fx(md2, 2)) : "≈ " + D.fx(md2, 2)));
+      nt(on ? "Le ruban est gradué avec le rayon du disque : la longueur enroulée est l'angle, en radians." : T < 0 ? "t négatif : on enroule dans l'autre sens, celui des aiguilles d'une montre." : T >= TW ? "Après 2π, le ruban repasse aux mêmes points : t et t − 2π donnent le même point du cercle." : "Degrés = radians × 180/π : ici " + D.nz(T, 2) + " × 180/π " + (sd ? "≈ " : "= ") + D.nz(dg, 1) + "°."); }
+    k.draw(function(){ wake = Math.max(wake, 2); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; }
+      if (sens){ var v = wr.value + sens * 42 * dt; if (v >= 100){ v = 100; sens = 0; } if (v <= 0){ v = 0; sens = 0; } wr.set(v); wake = Math.max(wake, 1); } if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c06-enroulement> */
 
 /* ---------- angles associés ---------- */
 SFA.sim({

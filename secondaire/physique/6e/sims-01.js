@@ -687,93 +687,78 @@ SFA.sim({
 })();
 /* </v8 p6-c01-solenoide> */
 
+/* <v8 p6-c01-boussole-terre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la Terre en coupe, le champ qui la traverse, la boussole d'inclinaison et la courbe I(φ) ; une couleur par grandeur : φ vert, I orange, B bleu */
+var M = D.M, H = 622, BE = 31, RD = Math.PI / 180;
 SFA.sim({
   id: "p6-c01-boussole-terre", ch: "c01", tag: "Niche · Terre",
   titre: "Une boussole qui plonge : l'inclinaison du champ terrestre",
-  resume: "Glisse la boussole sur la Terre, du pôle à l'équateur : le champ s'incline de 90° à 0°. Défi : retrouve une inclinaison donnée.",
-  but: "Fais glisser le point rouge autour de la Terre (ou règle la latitude). La boussole d'inclinaison montre l'angle entre l'aiguille et l'horizontale. Lance le défi pour trouver la latitude qui donne une inclinaison imposée.",
+  resume: "Promène une boussole du pôle à l'équateur : le champ de la Terre s'incline de 90° à 0°, et l'aiguille plonge avec lui.",
+  but: "Attrape le point vert et fais-le glisser autour de la Terre, ou tire le point sur la courbe. La boussole d'inclinaison, en bas à gauche, montre l'angle I entre l'aiguille et l'horizontale.",
   aRetenir: "La Terre agit comme un énorme aimant. Aux pôles le champ est vertical (inclinaison 90°), à l'équateur il est horizontal (0°). Dans le modèle du dipôle : tan I = 2·tan φ. Chez nous, I ≈ 66° : une boussole ordinaire ne montre que la composante horizontale.",
   piege: "Le « pôle Nord magnétique » situé près du pôle Nord géographique est, physiquement, un pôle SUD d'aimant : c'est lui qui attire le pôle Nord de l'aiguille. Modèle du dipôle centré simplifié : le champ réel est irrégulier et les pôles se déplacent.",
   build: function(k, S){
-    var c = k.canvas(520), P = S.draw.palette, Pm = window.PH6;
-    var lat = k.slider("Latitude magnétique φ", -90, 90, 1, 50, "°");
-    var side = 1, goal = null, tried = false;
-    k.button("Équateur", function(){ lat.set(0); }); k.button("Lille (≈ 50°)", function(){ lat.set(50); }); k.button("Pôle Nord", function(){ lat.set(90); });
-    k.button("Défi : trouve l'inclinaison…", function(){ var c0 = [20, 35, 45, 60, 72, -40, -65]; goal = c0[Math.floor(Math.random() * c0.length)]; tried = false; }, true);
-    var ro = k.readouts(["Inclinaison I", "Champ total", "Composante horizontale", "Composante verticale"]);
-    var nt = k.note("Valeurs avec B<sub>équateur</sub> ≈ 31 µT (ordre de grandeur réel). Inclinaison positive = l'aiguille plonge vers le sol.");
-    var geo = {};
-    c.cv.style.touchAction = "none"; c.cv.style.cursor = "pointer";
-    c.pointer(function(t, p){
-      if (t === "move" || t === "up") return;
-      var dx = p.x - geo.cx, dy = p.y - geo.cy; if (dx * dx + dy * dy < 9) return;
-      side = dx < 0 ? -1 : 1; lat.set(Math.round(Math.atan2(-dy, Math.abs(dx)) * 180 / Math.PI)); tried = true; k.redraw();
-    });
-    function inclin(l){ return Math.atan(2 * Math.tan(l)) * 180 / Math.PI; }
-    k.draw(function(){
-      c.clear(); Pm.bg(c); var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 560;
-      var Re = Math.min(W * 0.165, H * 0.2);
-      var cx = W / 2, cy = H * 0.27; geo.cx = cx; geo.cy = cy;
-      var l = lat.value * Math.PI / 180, absl = Math.abs(l), sd = side;
-      function pt(r, la){ return [cx + sd * r * Math.cos(la), cy - r * Math.sin(la)]; }
-      /* lignes de champ du dipôle (r = r0·cos²λ), des deux côtés */
-      [1.5, 2.1, 2.8].forEach(function(r0){ [1, -1].forEach(function(s2){
-        ctx.beginPath(); var st = false;
-        for (var la = -1.52; la <= 1.52; la += 0.02){ var r = r0 * Re * Math.cos(la) * Math.cos(la); if (r < Re * 1.01) { st = false; continue; } var x = cx + s2 * r * Math.cos(la), y = cy - r * Math.sin(la); if (!st){ ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y); }
-        ctx.strokeStyle = "rgba(31,75,158,.30)"; ctx.lineWidth = 1.5; ctx.stroke();
-      }); });
-      /* flèches de sens sur une ligne (de S vers N de l'aimant : sortent près de l'équateur, rentrent au pôle Nord géographique) */
-      [1, -1].forEach(function(s2){ var r0 = 2.1, la = 0.55, r = r0 * Re * Math.cos(la) * Math.cos(la), x = cx + s2 * r * Math.cos(la), y = cy - r * Math.sin(la);
-        /* tangente (vers le nord géographique en haut) : dérivée de (r cos la, r sin la) par rapport à la */
-        var dr = -2 * r0 * Re * Math.cos(la) * Math.sin(la), tx = dr * Math.cos(la) - r * Math.sin(la), ty = dr * Math.sin(la) + r * Math.cos(la), tl = Math.hypot(tx, ty);
-        /* sur la ligne, le champ va de l'équateur vers le pôle Nord géographique pour la branche supérieure : sens de la croissance de la ... non : à l'extérieur il va du pôle Sud géographique vers le Nord */
-        var ux = s2 * tx / tl, uy = -ty / tl; S.draw.arrow(c, x - ux * 7, y - uy * 7, x + ux * 7, y + uy * 7, "rgba(31,75,158,.75)", 2); });
-      /* Terre */
-      var gr = ctx.createRadialGradient(cx - Re * 0.35, cy - Re * 0.4, Re * 0.1, cx, cy, Re * 1.05); gr.addColorStop(0, "#d9ecfa"); gr.addColorStop(0.6, "#8fc1e6"); gr.addColorStop(1, "#4f8fc4");
-      ctx.beginPath(); ctx.arc(cx, cy, Re, 0, 7); ctx.fillStyle = gr; ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Re, 0, 7); ctx.clip();
-      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
-      for (var q = -60; q <= 60; q += 30){ var yy = cy - Re * Math.sin(q * Math.PI / 180); ctx.beginPath(); ctx.moveTo(cx - Re, yy); ctx.lineTo(cx + Re, yy); ctx.stroke(); }
-      ctx.restore(); ctx.beginPath(); ctx.arc(cx, cy, Re, 0, 7); ctx.lineWidth = 2.2; ctx.strokeStyle = P.ink; ctx.stroke();
-      /* aimant intérieur : pôle S (bleu) en haut, pôle N (rouge) en bas */
-      Pm.magnet(c, cx, cy, Re * 1.25, Re * 0.34, Math.PI / 2, {letters: true});
-      S.draw.text(c, "Nord géographique", cx, cy - Re - 14, {size: 12.5, color: P.ink});
-      /* ligne de champ passant par le point */
-      if (absl > 0.12 && absl < 1.55){
-        var r0 = Re / (Math.cos(l) * Math.cos(l)); ctx.beginPath(); var s3 = false;
-        for (var la2 = -absl; la2 <= absl + 1e-9; la2 += 0.01){ var rr = r0 * Math.cos(la2) * Math.cos(la2), pp2 = pt(rr, la2); if (!s3){ ctx.moveTo(pp2[0], pp2[1]); s3 = true; } else ctx.lineTo(pp2[0], pp2[1]); }
-        ctx.strokeStyle = P.acc; ctx.lineWidth = 2.6; ctx.stroke();
-      }
-      /* point, horizontale locale et aiguille */
-      var pp = pt(Re, l), er = [sd * Math.cos(l), -Math.sin(l)], eN = [-sd * Math.sin(l), -Math.cos(l)];
-      var Br = -2 * Math.sin(l), Bn = Math.cos(l), vx = Br * er[0] + Bn * eN[0], vy = Br * er[1] + Bn * eN[1], vl = Math.hypot(vx, vy), ux = vx / vl, uy = vy / vl, nl = Re * 0.62;
-      S.draw.line(c, pp[0] - eN[0] * nl, pp[1] - eN[1] * nl, pp[0] + eN[0] * nl, pp[1] + eN[1] * nl, P.grey, 1.5, [3, 3]);
-      S.draw.line(c, pp[0] - ux * nl * 0.6, pp[1] - uy * nl * 0.6, pp[0], pp[1], P.acc, 5);
-      S.draw.arrow(c, pp[0], pp[1], pp[0] + ux * nl * 0.7, pp[1] + uy * nl * 0.7, P.red, 5);
-      S.draw.dot(c, pp[0], pp[1], 7, P.red);
-      var incl = Math.abs(lat.value) === 90 ? (lat.value > 0 ? 90 : -90) : inclin(l);
-      var bt = 31 * Math.sqrt(1 + 3 * Math.sin(l) * Math.sin(l)), bh = 31 * Math.cos(l), bv = 2 * 31 * Math.sin(l);
-      S.draw.label(c, "φ = " + S.fmt(lat.value, 0) + " °", pp[0] + sd * (Re * 0.35 + 36), pp[1] + (pp[1] < cy ? -18 : 18), {color: P.red, size: 12.5});
-      /* boussole d'inclinaison (zoom) */
-      var R2 = Math.min(74, W * 0.19), bx = W / 2, by = H - R2 - 48;
-      S.draw.panel(c, bx - R2 - 14, by - R2 - 30, 2 * R2 + 28, 2 * R2 + 56, {title: "Inclinaison (nord à droite)"});
-      ctx.beginPath(); ctx.arc(bx, by, R2, 0, 7); var g2 = ctx.createRadialGradient(bx, by - R2 * 0.3, R2 * 0.1, bx, by, R2); g2.addColorStop(0, "#fff"); g2.addColorStop(1, "#e3ebf5"); ctx.fillStyle = g2; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = P.ink; ctx.stroke();
-      S.draw.line(c, bx - R2 * 0.92, by, bx + R2 * 0.92, by, P.grey, 1.5, [4, 4]);
-      /* aiguille : angle I sous l'horizontale (I > 0 : plonge) */
-      var ia = incl * Math.PI / 180, nx = Math.cos(ia), ny = Math.sin(ia);
-      S.draw.line(c, bx - nx * R2 * 0.72, by - ny * R2 * 0.72, bx, by, P.acc, 6);
-      S.draw.arrow(c, bx, by, bx + nx * R2 * 0.8, by + ny * R2 * 0.8, P.red, 6);
-      ctx.beginPath(); ctx.arc(bx, by, R2 * 0.38, 0, ia, ia < 0); ctx.strokeStyle = P.amber; ctx.lineWidth = 3; ctx.stroke();
-      S.draw.dot(c, bx, by, 4, "#fff");
-      S.draw.label(c, "I = " + S.fmt(incl, 0) + " °", bx, by + R2 + 18, {color: P.amber, size: 13});
-      ro.set(0, S.fmt(incl, 1) + " °"); ro.set(1, S.fmt(bt, 1) + " µT"); ro.set(2, S.fmt(bh, 1) + " µT"); ro.set(3, S.fmt(bv, 1) + " µT");
-      /* défi */
-      if (goal !== null){
-        var ok = Math.abs(incl - goal) <= 1.5;
-        nt.set("<b>Défi :</b> place la boussole là où l'inclinaison vaut <b>" + S.fmt(goal, 0) + " °</b> (à 1,5° près)." + (tried ? (ok ? " Bravo : φ = " + S.fmt(lat.value, 0) + " ° convient." : " Pour l'instant : I = " + S.fmt(incl, 1) + " °. Rappel : tan I = 2·tan φ.") : ""), ok && tried ? "ok" : "warn");
-      }
-      Pm.hint(c, "Glisse sur le dessin pour déplacer la boussole");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, side = 1, f = 50, th = 0, om = 0;
+    var lat = k.slider("Latitude magnétique φ", -90, 90, 1, 50, "°", stop);
+    k.button("Équateur", function(){ stop(); lat.set(0); f = 0; }); k.button("Lille (≈ 50°)", function(){ stop(); lat.set(50); f = 50; }); k.button("Pôle Nord", function(){ stop(); lat.set(90); f = 90; });
+    var demo = D.demo(k, function(){ side = 1; th = 0; om = 0; drive(0); }), ro = k.readouts(["Inclinaison I", "Champ total", "Composante horizontale", "Composante verticale"]), nt = D.note(k);
+    function stop(){ demo.stop(); f = +lat.value; } function inc(l){ return Math.abs(l) > 89.99 ? (l > 0 ? 90 : -90) : Math.atan(2 * Math.tan(l * RD)) / RD; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ f = va(t, [[7.3, 50], [9, 0], [12.2, 0], [13.8, 90], [17, 90], [19, -50], [22, -50], [23.4, 50]]); lat.set(Math.round(f)); }
+    var TI = [[0, "Une boussole plonge-t-elle ?"],
+      [3, [["À Lille, elle "], ["plonge de 67°", "OR"]], ["latitude 50° : le champ de la Terre entre dans le sol", "latitude 50° : le champ entre dans le sol"], 7.2],
+      [9, [["À l'équateur, elle "], ["reste à plat", "OR"]], ["le champ y est parallèle au sol"], 12.1],
+      [13.8, [["Au pôle, elle "], ["est verticale", "OR"]], ["*I* = 90° : le champ entre tout droit dans le sol", "*I* = 90° : le champ est vertical"], 16.9],
+      [19, [["Au sud, elle "], ["montre le ciel", "OR"]], ["là-bas, le champ sort du sol : *I* ≈ −67°"], 21.9],
+      [23.4, [["Oui : elle suit "], ["le champ", "BL"]], ["il plonge dans le sol, sauf à l'équateur", "il plonge, sauf à l'équateur"]]];
+    c.pointer(function(type, q){ if (!G.R) return; var p = V.pt(q), A = G.A, dx = p.x - G.cx, dy = p.y - G.cy, d = Math.hypot(dx, dy), sT = d > 8 && d < G.R + 46 && p.y > 160 && p.y < 424, sA = D.inBox([A.L - 10, A.T - 10, A.R + 10, A.B + 10], p);
+      if (type === "move"){ c.cv.style.cursor = Math.hypot(p.x - G.p[0], p.y - G.p[1]) < 24 ? "grab" : sT ? "pointer" : sA ? "ew-resize" : "default"; return; }
+      if (type === "down"){ drag = sT ? "T" : sA ? "A" : null; if (drag) stop(); } if (type === "up"){ drag = null; return; }
+      if (drag === "T" && d > 8){ side = dx < 0 ? -1 : 1; lat.set(Math.round(Math.atan2(-dy, Math.abs(dx)) / RD)); f = +lat.value; } if (drag === "A"){ lat.set(D.clamp(Math.round(A.ix(p.x)), -90, 90)); f = +lat.value; } render(); });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), I = inc(f), fr = Math.round(f), Ir = Math.round(inc(fr)), eg = fr === 0 || Math.abs(fr) === 90 ? " = " : " ≈ ", mn = function(z){ return D.fx(z, 0); }, l = f * RD;
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], (h[0] ? D.u(t, h[0], h[0] + 0.3) : 1) * (h[3] ? 1 - D.u(t, h[3], h[3] + 0.25) : 1)); else M.head(ctx, W, [["*φ* = " + mn(fr) + "°", "VE"], [" : "], ["*I*" + eg + mn(Ir) + "°", "OR"]], fr === 0 ? "l'aiguille reste horizontale" : Math.abs(fr) === 90 ? "l'aiguille est verticale" : fr > 0 ? "le bout nord de l'aiguille plonge vers le sol" : "le bout nord de l'aiguille se relève vers le ciel");
+      /* équation et application */
+      M.eq(ctx, [["tan *I*", "OR"], " = 2 tan ", ["*φ*", "VE"]], W / 2, 106, {s: mob ? 34 : 40});
+      var app = Math.abs(fr) === 90 ? [["*φ* = " + mn(fr) + "°", "VE"], " : aiguille verticale, ", ["*I* = " + mn(Ir) + "°", "OR"]] : [["2 tan ", "EN"], [fr < 0 ? "(" + mn(fr) + "°)" : mn(fr) + "°", "VE"], (fr === 0 ? " = 0" : " ≈ " + D.fx(2 * Math.tan(fr * RD), 2)) + "   donc   ", ["*I*" + eg + mn(Ir) + "°", "OR"]]; if (!on || t > 2.6) M.eq(ctx, app, W / 2, 146, {s: mob ? 18 : 20, mx: W - 36});
+      /* la Terre en coupe */
+      var R = Math.min(W * 0.265, 110), cx = W / 2, cy = 296, sd = side, y0 = 166, y1 = 428; G.R = R; G.cx = cx; G.cy = cy; var P = function(r, a, s){ return [cx + (s || sd) * r * R * Math.cos(a), cy - r * R * Math.sin(a)]; };
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, y1 - y0); ctx.clip();
+      [1.35, 1.85, 2.7, 4.6].forEach(function(r0, j){ [-1, 1].forEach(function(s){ var am = Math.acos(Math.sqrt(1 / r0)), L = [], i, a; for (i = 0; i <= 60; i++){ a = -am + 2 * am * i / 60; L.push(P(r0 * Math.cos(a) * Math.cos(a), a, s)); } M.line(ctx, L, M.pale(ctx, "BL", 0.55), 1.3); var m = [34, 40, 47, 53][j]; M.fl(ctx, L[m][0], L[m][1], L[m + 1][0], L[m + 1][1], M.pale(ctx, "BL", 0.35), 1.3, 9); }); });
+      M.line(ctx, [[cx, cy - R - 24], [cx, cy + R + 24]], "GR", 1, [6, 3, 1.5, 3]); M.line(ctx, [[cx - R - 10, cy], [cx + R + 10, cy]], "GR", 1, [6, 3, 1.5, 3]);
+      M.cercle(ctx, cx, cy, R, "EN", 2, M.pale(ctx, "BL", 0.90)); M.line(ctx, [[cx, cy - R], [cx, cy + R]], "GR", 1, [6, 3, 1.5, 3]); M.line(ctx, [[cx - R, cy], [cx + R, cy]], "GR", 1, [6, 3, 1.5, 3]);
+      /* aimant équivalent : pôle Sud sous l'Arctique */
+      var mw = R * 0.125, mh = R * 0.38; M.zone(ctx, function(x){ x.rect(cx - mw, cy - mh, 2 * mw, 2 * mh); }, "FD", 1); M.zone(ctx, function(x){ x.rect(cx - mw, cy, 2 * mw, mh); }, "GR", 0.28); M.line(ctx, [[cx - mw, cy - mh], [cx + mw, cy - mh], [cx + mw, cy + mh], [cx - mw, cy + mh], [cx - mw, cy - mh]], "EN", 1.4); M.line(ctx, [[cx - mw, cy], [cx + mw, cy]], "EN", 1.2); M.T(ctx, "S", cx, cy - mh * 0.5, {s: 18, st: "b", a: "center"}); M.T(ctx, "N", cx, cy + mh * 0.5, {s: 18, st: "b", a: "center"});
+      /* ligne de champ du lieu */
+      if (Math.abs(f) > 4 && Math.abs(f) < 88){ var r0 = 1 / (Math.cos(l) * Math.cos(l)), L = [], i, al = Math.abs(l); for (i = 0; i <= 90; i++){ var a = -al + 2 * al * i / 90; L.push(P(r0 * Math.cos(a) * Math.cos(a), a)); } M.line(ctx, L, "BL", 2.2); }
+      /* latitude φ */
+      var p = P(1, l); G.p = p; M.line(ctx, [[cx + sd * mw, cy - Math.tan(l) * mw], p].map(function(q){ return Math.abs(f) > 74 ? [D.lerp(cx, p[0], q === p ? 1 : 0.56), D.lerp(cy, p[1], q === p ? 1 : 0.56)] : q; }), "VE", 1.8);
+      if (Math.abs(f) > 6) M.angle(ctx, cx, cy, R * 0.45, sd > 0 ? 0 : Math.PI, sd > 0 ? -l : Math.PI + l, "VE"); if (Math.abs(f) > 12){ var am2 = l / 2; M.T(ctx, "*φ*", cx + sd * R * 0.60 * Math.cos(am2), cy - R * 0.60 * Math.sin(am2), {s: 20, c: "VE", a: "center"}); }
+      ctx.restore();
+      /* au point : horizontale, champ, inclinaison */
+      var eN = [-sd * Math.sin(l), -Math.cos(l)], er = [sd * Math.cos(l), -Math.sin(l)], Br = -2 * Math.sin(l), Bn = Math.cos(l), vl = Math.hypot(Br, Bn), u = [(Br * er[0] + Bn * eN[0]) / vl, (Br * er[1] + Bn * eN[1]) / vl], hl = R * 0.62, vL = f < -55 ? 0.40 : 0.54;
+      M.line(ctx, [[p[0] - eN[0] * hl * 0.8, p[1] - eN[1] * hl * 0.8], [p[0] + eN[0] * hl, p[1] + eN[1] * hl]], "EN", 1.5); M.vec(ctx, p[0], p[1], p[0] + u[0] * R * vL, p[1] + u[1] * R * vL, "BL", null, {w: 3.2});
+      var aN = Math.atan2(eN[1], eN[0]), aB = Math.atan2(u[1], u[0]), da = Math.atan2(Math.sin(aB - aN), Math.cos(aB - aN)); if (Math.abs(I) > 9){ M.angle(ctx, p[0], p[1], R * 0.33, aN, aN + da, "OR"); var mi = aN + da / 2; M.T(ctx, "*I*", p[0] + Math.cos(mi) * R * 0.47, p[1] + Math.sin(mi) * R * 0.47, {s: 20, c: "OR", a: "center"}); }
+      var bx = p[0] + u[0] * R * vL, by = p[1] + u[1] * R * vL; if (f > 78 || f < -55) M.nomvec(ctx, "B", "", p[0] + u[0] * R * 0.3 + (f > 0 ? sd : -sd) * 15, p[1] + u[1] * R * 0.34, 19, "BL", "center"); else M.nomvec(ctx, "B", "", bx + u[0] * 13, by + u[1] * 15 + (f > 12 ? -6 : 0), 19, "BL", "center");
+      if (on) M.pt(ctx, p[0], p[1], "VE", 6.5); else M.poi(ctx, p[0], p[1], "VE", 8, T0);
+      M.T(ctx, "pôle Nord", cx + (sd > 0 ? -8 : 8), cy - R - 15, {s: 14.5, st: "i", c: "GR", a: sd > 0 ? "right" : "left"}); M.T(ctx, "équateur", cx - sd * (R + (mob ? 8 : 15)), cy - 11, {s: mob ? 13.5 : 14.5, st: "i", c: "GR", a: sd > 0 ? "right" : "left"});
+      /* boussole d'inclinaison : cadran vertical, pied sur le sol */
+      var zx = mob ? 82 : W * 0.235, r = mob ? 52 : 55, zy = 438 + r, ys = 572, q; M.sol(ctx, zx - r - 10, zx + r + 10, ys, "EN"); M.line(ctx, [[zx - 20, ys], [zx, zy + r], [zx + 20, ys]], "EN", 1.8); M.cercle(ctx, zx, zy, r, "EN", 1.8, true);
+      for (q = 0; q < 36; q++){ var g = q * 10 * RD, k0 = q % 9 ? 5 : 9; M.line(ctx, [[zx + Math.cos(g) * r, zy + Math.sin(g) * r], [zx + Math.cos(g) * (r - k0), zy + Math.sin(g) * (r - k0)]], "EN", q % 9 ? 0.9 : 1.6); }
+      M.line(ctx, [[zx - r + 11, zy], [zx + r - 11, zy]], "GR", 1.1, [5, 4]); var li = r - 13, e = 5.5, ct = Math.cos(th), st = Math.sin(th); if (Math.abs(th) > 0.12) M.angle(ctx, zx, zy, r * 0.44, 0, th, "OR"); if (Math.abs(th) > 0.3) M.T(ctx, "*I*", zx + Math.cos(th / 2) * r * 0.66, zy + Math.sin(th / 2) * r * 0.66, {s: 18, c: "OR", a: "center"});
+      M.zone(ctx, function(x){ x.moveTo(zx - ct * li, zy - st * li); x.lineTo(zx - st * e, zy + ct * e); x.lineTo(zx + st * e, zy - ct * e); x.closePath(); }, "FD", 1); M.line(ctx, [[zx - st * e, zy + ct * e], [zx - ct * li, zy - st * li], [zx + st * e, zy - ct * e]], "EN", 1.3); M.zone(ctx, function(x){ x.moveTo(zx + ct * li, zy + st * li); x.lineTo(zx - st * e, zy + ct * e); x.lineTo(zx + st * e, zy - ct * e); x.closePath(); }, "EN", 1); M.pt(ctx, zx, zy, "EN", 2.4);
+      M.T(ctx, "N", zx + ct * (r + 11), zy + st * (r + 11), {s: 15, st: "b", a: "center"});
+      /* courbe I(φ) */
+      var A = G.A = M.axes(ctx, {L: mob ? 176 : W * 0.49, R: W - 34, T: 452, B: 574, x0: -94, x1: 118, y0: -90, y1: 90, xt: [[-90, f < -68 ? null : "−90°"], [90, "90°"]], yt: [[-90, null], [90, "90°"]], nx: "*φ*", ny: "*I*", s: 14}); M.courbe(ctx, inc, A, -90, 90, "EN", 2.2); var px = A.X(f), py = A.Y(I); M.line(ctx, [[px, A.Y(0)], [px, py]], "VE", 1.6, [4, 3]); M.line(ctx, [[A.X(0), py], [px, py]], "OR", 1.6, [4, 3]); if (on) M.pt(ctx, px, py, "OR", 6); else M.poi(ctx, px, py, "OR", 7);
+      M.leg(ctx, W, H - 17, [["*φ* : latitude", "VE"], ["*I* : inclinaison", "OR"], ["*B* : champ", "BL"]], mob ? 14.5 : 15.5); V.end();
+      var sl = Math.sin(fr * RD), cl = Math.abs(fr) === 90 ? 0 : Math.cos(fr * RD); ro.set(0, D.nz(inc(fr), 1) + " °"); ro.set(1, D.nz(BE * Math.sqrt(1 + 3 * sl * sl), 1) + " µT"); ro.set(2, D.nz(BE * cl, 1) + " µT"); ro.set(3, D.nz(2 * BE * sl, 1) + " µT");
+      nt("Valeurs avec B ≈ 31 µT à l'équateur (ordre de grandeur réel). Inclinaison positive : le bout nord de l'aiguille plonge vers le sol. Aimant centré, aligné sur l'axe de la Terre : c'est un modèle."); }
+    k.draw(function(){ if (!demo.on) f = +lat.value; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } var n = Math.max(1, Math.ceil(Math.min(dt, 0.1) / 0.01)), h = Math.min(dt, 0.1) / n, ci = inc(f) * RD, i; for (i = 0; i < n; i++){ om += (-46 * (th - ci) - 4.2 * om) * h; th += om * h; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c01-boussole-terre> */
 

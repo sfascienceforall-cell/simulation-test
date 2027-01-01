@@ -385,151 +385,204 @@ SFA.sim({
 })();
 /* </v8 p6-c02-particule-champ> */
 
+/* <v8 p6-c02-rail-laplace> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : générateur, deux rails, une rangée d'aimants et une tige qui file ; on incline la tige pour faire varier l'angle avec le champ */
+var Q = D.Q, H = 620, VI = "#6236c4", BL = "#1a5fa8", ORG = "#d9650f", VE = "#0f7a5c";
 SFA.sim({
   id: "p6-c02-rail-laplace", ch: "c02", tag: "Animation",
   titre: "Le rail de Laplace : un courant dans un champ pousse la tige",
-  resume: "F = B·I·L·sin θ : change B, I, L, la masse de la tige et le sens du courant, et vois la tige partir.",
-  but: "Une tige conductrice posée sur deux rails, dans un champ vertical sortant. Règle les grandeurs : la force, l'accélération et la durée pour parcourir 1 m s'affichent. Le schéma du bas montre l'effet de l'angle θ entre le fil et le champ sur la force (pour les mêmes B, I et L).",
+  resume: "F = B·I·L·sin θ : une tige posée sur deux rails part toute seule dès que le courant passe. Double le courant, inverse-le, incline la tige.",
+  but: "Une tige conductrice est posée sur deux rails, au-dessus d'aimants : le champ B est vertical. Glisse la maquette pour la tourner. Tire l'anneau vert pour incliner la tige par rapport au champ, touche le générateur pour inverser le courant, attrape la tige pour la replacer.",
   aRetenir: "La force de Laplace sur un fil rectiligne : F = B·I·L·sin θ. Elle est maximale quand le fil est perpendiculaire au champ (θ = 90°), nulle quand il lui est parallèle. En inversant le courant ou le champ, on inverse la force. C'est le principe des moteurs et des haut-parleurs.",
-  piege: "La force n'est ni dans la direction du champ ni dans celle du courant : elle est perpendiculaire aux deux. Dans la simulation il n'y a pas de frottement et le courant est supposé constant (en réalité l'induction le modifie : chapitre suivant). L'animation est ralentie ou accélérée : regarde la durée réelle.",
+  piege: "La force n'est ni dans la direction du champ ni dans celle du courant : elle est perpendiculaire aux deux. Dans la simulation il n'y a pas de frottement et le courant est supposé constant (en réalité l'induction le modifie : chapitre suivant). Le film est ralenti ou accéléré, et l'écart entre les rails est agrandi : lis les valeurs.",
   build: function(k, S){
-    var c = k.canvas(240), g = k.canvas(190), P = S.draw.palette;
-    var B = k.slider("Champ B", 0.05, 0.5, 0.05, 0.2, "T");
-    var I = k.slider("Intensité I", 0.5, 10, 0.5, 5, "A");
-    var L = k.slider("Largeur des rails L", 5, 30, 1, 10, "cm");
-    var m = k.slider("Masse de la tige m", 20, 200, 10, 50, "g");
-    var th = k.slider("Angle θ fil–champ (schéma du bas)", 0, 90, 5, 90, "°");
-    var sg = k.seg("Sens du courant dans la tige", [["up", "vers le haut (↑)"], ["down", "vers le bas (↓)"]], "up");
-    var ro = k.readouts(["Force F", "Accélération", "Durée pour 1 m", "Vitesse après 1 m"]);
-    var tau = 0, D = 2;
-    function calc(){
-      var F = B.value * I.value * (L.value / 100), a = F / (m.value / 1000);
-      return {F: F, a: a, t1: a > 0 ? Math.sqrt(2 / a) : Infinity, v1: Math.sqrt(2 * a)};
-    }
-    var lp = k.loop(function(dt){ tau += dt; if (tau > D + 0.6) tau = 0; k.redraw(); });
-    lp.play();
-    k.draw(function(){
-      c.clear(); g.clear(); var ctx = c.ctx, W = c.W, H = c.H, q = calc(), dir = sg.value === "up" ? 1 : -1;
-      D = Math.max(1.5, Math.min(5, q.t1));
-      var x0 = 40, x1 = W - 40, top = 40, bot = H - 40, u = Math.min(1, tau / D), pos = u * u * (q.F > 0 ? 1 : 0);
-      var xr = x0 + 30 + pos * (x1 - x0 - 60) * (dir > 0 ? 1 : 1);
-      /* champ sortant */
-      for (var gx = x0 + 20; gx < x1; gx += 50) for (var gy = top + 20; gy < bot; gy += 50){ ctx.strokeStyle = "#cdd4de"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(gx, gy, 5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(gx, gy, 1.4, 0, 7); ctx.fillStyle = "#cdd4de"; ctx.fill(); }
-      S.draw.line(c, x0, top, x1, top, "#6b7686", 5); S.draw.line(c, x0, bot, x1, bot, "#6b7686", 5);
-      /* tige : le sens positif du déplacement est vers la droite si F > 0 pour courant ↑ ; inversé sinon */
-      var rx = dir > 0 ? xr : (x1 - (xr - x0));
-      S.draw.line(c, rx, top, rx, bot, P.amber, 8);
-      var fx = dir > 0 ? 1 : -1;
-      var fl = 18 + 70 * Math.min(1, q.F / 1.5);
-      S.draw.arrow(c, rx, (top + bot) / 2, rx + fx * fl, (top + bot) / 2, P.red, 4);
-      S.draw.text(c, "F", rx + fx * (fl + 14), (top + bot) / 2 - 10, {size: 14, color: P.red, math: true});
-      if (dir > 0) S.draw.arrow(c, rx + 22, bot - 6, rx + 22, top + 6, P.acc, 2); else S.draw.arrow(c, rx + 22, top + 6, rx + 22, bot - 6, P.acc, 2);
-      S.draw.text(c, "I", rx + 36, (top + bot) / 2 + 30, {size: 14, color: P.acc, math: true});
-      S.draw.text(c, "B ⊙ (vers toi)", x0 + 4, H - 14, {size: 12, align: "left", color: P.grey});
-      S.draw.text(c, "1 m", x1, H - 14, {size: 12, align: "right", color: P.grey});
-      ro.set(0, S.fmt(q.F, 3) + " N"); ro.set(1, S.fmt(q.a, 2) + " m/s²");
-      ro.set(2, isFinite(q.t1) ? S.fmt(q.t1, 2) + " s" : "∞"); ro.set(3, S.fmt(q.v1, 1) + " m/s");
-      /* schéma 2 : angle */
-      var cx = g.W * 0.28, cy = g.H / 2, ctx2 = g.ctx, a = th.value * Math.PI / 180;
-      for (var j = -1; j <= 1; j++) S.draw.arrow(g, cx - 80, cy + j * 34, cx + 80, cy + j * 34, "#9fb0c8", 2);
-      S.draw.text(g, "B", cx + 90, cy, {size: 14, math: true, color: P.acc});
-      S.draw.line(g, cx - Math.cos(a) * 60, cy + Math.sin(a) * 60, cx + Math.cos(a) * 60, cy - Math.sin(a) * 60, P.amber, 6);
-      S.draw.text(g, "fil", cx + Math.cos(a) * 70, cy - Math.sin(a) * 70 - 8, {size: 12, color: P.amber});
-      ctx2.beginPath(); ctx2.arc(cx, cy, 26, 0, -a, true); ctx2.strokeStyle = P.ink; ctx2.lineWidth = 2; ctx2.stroke();
-      S.draw.text(g, "θ", cx + 40, cy - 12, {size: 14, math: true});
-      var ax = S.draw.axes(g, {x0: 0, x1: 90, y0: 0, y1: 1, xl: "θ (°)", yl: "F / F max", l: 40 + g.W * 0.45, r: 14, t: 16, b: 30, stepX: 30, stepY: 0.5});
-      S.draw.fn(g, ax, function(x){ return Math.sin(x * Math.PI / 180); }, P.red);
-      S.draw.dot(g, ax.X(th.value), ax.Y(Math.sin(a)), 6, P.ink);
-      S.draw.text(g, "F(θ) = " + S.fmt(q.F * Math.sin(a), 3) + " N", ax.X(45), ax.Y(0.2), {size: 12, color: P.ink});
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c);
+    var B = k.slider("Champ B", 0.05, 0.5, 0.05, 0.2, "T", stop), I = k.slider("Intensité I", 0.5, 10, 0.5, 5, "A", stop), L = k.slider("Largeur des rails L", 5, 30, 1, 10, "cm", stop), m = k.slider("Masse de la tige m", 20, 200, 10, 50, "g", stop), th = k.slider("Angle θ entre la tige et le champ", 0, 90, 5, 90, "°", stop), sg = k.seg("Sens du courant dans la tige", [["up", "vers le fond"], ["down", "vers l'avant"]], "up", stop);
+    var demo = D.demo(k, function(){ B.set(0.2); L.set(10); m.set(50); orb.remet(); drive(0); }), ro = k.readouts(["Force F", "Accélération", "Durée pour 1 m", "Vitesse après 1 m"]), nt = D.note(k);
+    var st = {I: 5, th: 90, dir: 1, p: 0, al: 1, run: 0}, lib = {t: 0, x0: 0, hold: 0};
+    function stop(){ if (demo.on){ I.set(Math.round(st.I * 2) / 2); th.set(Math.round(st.th / 5) * 5); } demo.stop(); lib.t = 0; lib.x0 = 0; lib.hold = 0; }
+    /* ---- démo : [départ, durée à l'écran, I, sens, θ] ; le film est ralenti 2 fois ---- */
+    var RU = [[0.5, 2, 5, 1, 90], [3.9, 2, 5, 1, 90], [8.3, 1.414, 10, 1, 90], [10.4, 1.414, 10, 1, 90], [13, 2, 5, -1, 90], [18.2, 2.828, 5, 1, 30], [22.9, 2, 5, 1, 90]];
+    function drive(t){ var i, r = RU[0], n; for (i = 0; i < RU.length; i++) if (t >= RU[i][0] - 0.45) r = RU[i]; n = RU[RU.indexOf(r) + 1]; var u = D.clamp((t - r[0]) / r[1], 0, 1);
+      st.p = u * u; st.run = u; st.al = Math.min(t < 0.4 ? 1 : D.u(t, r[0] - 0.45, r[0] - 0.2), n ? 1 - D.u(t, n[0] - 0.7, n[0] - 0.45) : 1); st.dir = t >= 12.3 && t < 15.7 ? -1 : 1;
+      st.I = t < 7.1 ? 5 : t < 12.3 ? D.lerp(5, 10, D.ease(D.u(t, 7.1, 7.8))) : 5; st.th = t < 21 ? D.lerp(90, 30, D.ease(D.u(t, 16.1, 17.4))) : D.lerp(30, 90, D.ease(D.u(t, 21.7, 22.5)));
+      var a = Math.round(st.I * 2) / 2, b = Math.round(st.th / 5) * 5, d = st.dir > 0 ? "up" : "down"; if (+I.value !== a) I.set(a); if (+th.value !== b) th.set(b); if (sg.value !== d) sg.set(d); }
+    var TI = [[0, "Un courant peut-il pousser une tige ?", null],
+      [3.6, [["Oui : "], ["0,10 N", ORG]], ["le courant traverse un champ magnétique : la tige part", "courant et champ : la tige part"]],
+      [8, [["Courant × 2 : "], ["force × 2", ORG]], ["10 A au lieu de 5 A : la tige file plus vite", "10 A au lieu de 5 A"]],
+      [12.3, [["Courant inversé : "], ["force inversée", ORG]], ["la tige repart dans l'autre sens"]],
+      [15.7, "Et si on incline la tige ?", null],
+      [17.8, [["À 30° du champ : "], ["force ÷ 2", ORG]], ["0,05 N : la force est maximale à angle droit", "0,05 N : maximum à angle droit"]],
+      [22, [["Courant + champ = "], ["force", ORG]], ["c'est elle qui fait tourner les moteurs électriques", "c'est ce qui fait tourner un moteur"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.h, on = h && Math.hypot(p.x - h[0], p.y - h[1]) < 24, og = G.g && Math.hypot(p.x - G.g[0], p.y - G.g[1]) < 30, ot = G.t && Math.hypot(p.x - G.t[0], p.y - G.t[1]) < 30, i, best, bd;
+      if (type === "down" && og && !on){ stop(); sg.set(sg.value === "up" ? "down" : "up"); return; }
+      if (orb.geste(type, p, on || ot || p.y > 412)) return;
+      if (type === "move"){ c.cv.style.cursor = on || ot ? "grab" : og ? "pointer" : p.y < 412 ? "grab" : "default"; return; }
+      if (type === "down"){ if (on){ stop(); drag = "h"; } else if (ot){ stop(); drag = "t"; } }
+      if (type === "drag" && drag === "h"){ bd = 1e9; for (i = 0; i <= 90; i += 5){ var z = G.hp(i), d = Math.hypot(z[0] - p.x, z[1] - p.y); if (d < bd){ bd = d; best = i; } } th.set(best); }
+      if (type === "drag" && drag === "t"){ var w = G.Y.inv(p.x, p.y, 0.45), x = D.clamp((w[0] + 0.9) / 2, 0, 1); lib.x0 = sg.value === "up" ? Math.min(0.9, x) : Math.min(0.9, 1 - x); lib.t = 0; }
+      if (type === "up") drag = null; });
+    function nA(a){ return a < 1e-9 ? "0" : D.fx(a, a < 0.1 ? 4 : a < 9.995 ? 2 : 1); }
+    function f2(v, d){ return D.fx(v, d); }
+    function nF(F){ if (F < 1e-9) return "0"; var d = 2; while (d < 4 && F > 0 && (F < 2 * Math.pow(10, -d) || Math.abs(F * Math.pow(10, d) - Math.round(F * Math.pow(10, d))) > 1e-6 && F < 10 * Math.pow(10, -d))) d++; return D.fx(F, d); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), Bv = +B.value, Iv = on ? st.I : +I.value, Id = Math.round(Iv * 2) / 2, Lv = L.value / 100, mv = m.value / 1000, tv = on ? st.th : +th.value, si = Math.sin(tv * Math.PI / 180), dir = on ? st.dir : sg.value === "up" ? 1 : -1;
+      var F = Bv * Iv * Lv * (tv === 0 ? 0 : si), ac = F / mv, t1 = ac > 0 ? Math.sqrt(2 / ac) : Infinity, v1 = Math.sqrt(2 * ac), Dd = isFinite(t1) ? D.clamp(2 * t1, 1.6, 6) : 4, cache = on && t < 3.6, flou = on && (t > 7 && t < 7.9 || t > 15.7 && t < 17.6 || t > 21.6 && t < 22.6);
+      var pos = on ? st.p : Math.min(1, lib.x0 + (ac > 0 ? Math.pow(lib.t / Dd, 2) : 0)), al = on ? st.al : lib.hold > 0.55 ? 1 - D.u(lib.hold, 0.55, 0.8) : lib.x0 ? 1 : D.u(lib.t, -0.3, 0), run = on ? st.run * 1 : ac > 0 ? Math.sqrt(Math.max(0, pos - lib.x0)) : 0;
+      if (!on && lib.t < 0) pos = lib.x0;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, F > 0 ? [["Force : "], [nF(F) + " N", ORG]] : [["Tige parallèle au champ : "], ["0 N", ORG]], F > 0 ? ["la tige parcourt 1 m en " + f2(t1, 2) + " s et arrive à " + f2(v1, 1) + " m/s", "1 m en " + f2(t1, 2) + " s, arrivée à " + f2(v1, 1) + " m/s"] : ["le courant passe, mais aucune force ne pousse la tige", "aucune force ne la pousse"]);
+      var SS = Math.min(W / 3.58, 114), Lu = 0.52 + 0.34 * (L.value - 5) / 25, bf = Lu / 2, c0 = 0.4, bb = bf - Lu * si, cb = c0 + Lu * Math.cos(tv * Math.PI / 180), Y = G.Y = Q.cadre(SS, W * 0.5, mob ? 262 : 272, dk, orb, [[-1.47, -0.67, -0.16], [1.47, -0.67, -0.16], [1.47, 0.67, -0.16], [-1.47, 0.67, -0.16], [-1.3, -0.3, 1], [1.2, -0.3, 1]], W, 84, 412), I3 = Y.I;
+      var X = function(u){ return dir > 0 ? -0.9 + 2 * u : 1.1 - 2 * u; }, xr = X(pos), r0 = 0.055, acier = dk ? "#93a6c2" : "#8794a6", cuiv = "#d07a35", AR = [-0.62, -0.2, 0.22, 0.64, 1.04], A0 = -1.02, A1 = 1.24;
+      G.hp = function(i){ var a = i * Math.PI / 180; return I3(A1, bf - Lu * Math.sin(a), c0 + Lu * Math.cos(a)); };
+      function poteau(x, a, b, hh){ Y.boite(x, a - 0.045, b - 0.045, 0, 0.09, 0.09, 0.03, dk ? "#31496d" : "#5f7088"); Y.tige(x, [a, b, 0.03], [a, b, hh], 0.032, acier); }
+      function fl(a){ Y.fleche(ctx, [a, 0, 0.17], [a, 0, 0.17 + 0.62], mob ? 2.2 : 2.8, D.nt(ctx, VI)); }
+      Q.scene(ctx, function(){
+        /* décor fixe : plateau, règle, aimants, générateur */
+        Q.calque(mem, ctx, W, H, "d" + Y.S.toFixed(2) + Y.CX.toFixed(1) + Y.CY.toFixed(1), function(x){ Y.socle(x, -1.42, 1.42, -0.62, 0.62, {sol: "parquet", ep: 0.14}); var i;
+          /* règle graduée, à plat devant les rails */
+          Y.poly(x, [[-0.94, 0.49, 0.004], [1.14, 0.49, 0.004], [1.14, 0.59, 0.004], [-0.94, 0.59, 0.004]], dk ? "#c9b98a" : "#fff6d8"); for (i = 0; i <= 20; i++) Y.poly(x, [[-0.903 + i * 0.1, 0.49, 0.006], [-0.897 + i * 0.1, 0.49, 0.006], [-0.897 + i * 0.1, i % 10 ? 0.525 : 0.56, 0.006], [-0.903 + i * 0.1, i % 10 ? 0.525 : 0.56, 0.006]], "#4a4230");
+          Y.poly(x, [[-0.96, -0.2, 0.003], [1.24, -0.2, 0.003], [1.24, 0.32, 0.003], [-0.96, 0.32, 0.003]], dk ? "#0d1830" : "#c9a877");
+          for (i = 0; i < 7; i++){ var a = -0.92 + i * 0.3; Y.boite(x, a, -0.24, 0, 0.27, 0.48, 0.08, dk ? "#2b5aa0" : "#2f6fc0"); Y.boite(x, a, -0.24, 0.08, 0.27, 0.48, 0.08, dk ? "#b8402f" : "#dc4b38"); Y.plan(x, [a + 0.135, 0.1, 0.161], [0.1, 0, 0], [0, 0.1, 0], function(z){ z.scale(0.05, 0.05); z.fillStyle = "#ffffff"; z.font = "800 30px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillText("N", 0, 0); }); } });
+        /* générateur : la borne + est rouge, la borne − bleue ; elles changent de place quand on inverse */
+        Y.ombre(ctx, -1.18, 0, 0.24, 0.2); Y.boite(ctx, -1.38, -0.2, 0, 0.32, 0.4, 0.34, dk ? "#8a6428" : "#e0a53f"); Y.plan(ctx, [-1.06, 0.17, 0.29], [0, -0.34, 0], [0, 0, -0.17], function(z){ z.fillStyle = "#b9832a"; z.fillRect(0.1, 0.1, 0.8, 0.14); z.fillRect(0.1, 0.44, 0.8, 0.14); z.fillRect(0.1, 0.78, 0.8, 0.14); });
+        Y.plan(ctx, [-1.35, 0.2, 0.29], [0.26, 0, 0], [0, 0, -0.17], function(z){ z.fillStyle = "#10241f"; z.fillRect(0, 0, 1, 1); z.scale(1 / 26, 1 / 17); z.fillStyle = "#7df0c0"; z.font = "800 12.5px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillText(D.nz(Id, 1) + " A", 13, 9.3, 24); });
+        var bor = [[0.1, dir > 0], [-0.1, dir < 0]], bt = bor.map(function(b){ Y.cyl(ctx, -1.16, b[0], 0.34, 0.035, 0.07, b[1] ? "#d23b2c" : "#2f6fc0"); return I3(-1.16, b[0], 0.41); });
+        /* rail du fond, sur ses pieds */
+        [-0.84, 0.13, 1.1].forEach(function(a){ poteau(ctx, a, bb, cb - 0.015); }); Y.tige(ctx, [A0, bb, cb], [A1, bb, cb], 0.04, acier);
+        D.line(ctx, [bt[1], I3(-1.1, (bb - 0.1) / 2, Math.max(0.5, cb + 0.06)), I3(A0, bb, cb)], dk ? "#4d6a93" : "#2f6fc0", mob ? 2.4 : 3);
+        /* tige entre les flèches du champ */
+        var mi = [xr, (bf + bb) / 2, (c0 + cb) / 2 + r0], e1 = 0.05, db = (bf - bb) / Lu, dc = (c0 - cb) / Lu, P1 = [xr, bf + db * e1, c0 + dc * e1 + r0], P2 = [xr, bb - db * e1, cb - dc * e1 + r0];
+        AR.forEach(function(a){ if (a < xr) fl(a); });
+        ctx.save(); ctx.globalAlpha *= al; Y.poly(ctx, [[xr - 0.03, bf - 0.02, 0.005], [xr + 0.05, bf - 0.02, 0.005], [xr + 0.05, bb + 0.02, 0.005], [xr - 0.03, bb + 0.02, 0.005]], "#2a1c0e", 0.16); Y.tige(ctx, P2, P1, 0.11, cuiv); ctx.restore();
+        AR.forEach(function(a){ if (a >= xr) fl(a); });
+        /* rail de devant */
+        [-0.84, 0.13, 1.1].forEach(function(a){ poteau(ctx, a, bf, c0 - 0.015); }); Y.tige(ctx, [A0, bf, c0], [A1, bf, c0], 0.04, acier); D.line(ctx, [bt[0], I3(-1.08, (bf + 0.1) / 2, 0.5), I3(A0, bf, c0)], dk ? "#a04a3c" : "#d23b2c", mob ? 2.4 : 3); if (dir < 0) D.line(ctx, [bt[0], I3(-1.08, (bf + 0.1) / 2, 0.5), I3(A0, bf, c0)], "#2f6fc0", mob ? 2.4 : 3); if (dir < 0) D.line(ctx, [bt[1], I3(-1.1, (bb - 0.1) / 2, Math.max(0.5, cb + 0.06)), I3(A0, bb, cb)], "#d23b2c", mob ? 2.4 : 3);
+        ctx.save(); ctx.globalAlpha *= al; Y.tige(ctx, [xr, bf - db * 0.05, c0 - dc * 0.05 + r0], P1, 0.11, cuiv); ctx.restore();
+        /* sens du courant : chevrons bleus le long du circuit, jusqu'à la tige seulement */
+        var C = [[A0, bf, c0 + 0.03], [xr, bf, c0 + 0.03], [xr, bf, c0 + 0.09], [xr, bb, cb + 0.09], [xr, bb, cb + 0.03], [A0, bb, cb + 0.03]].map(function(p){ return I3(p[0], p[1], p[2]); }), tot = [0], i; if (dir < 0) C.reverse(); for (i = 1; i < C.length; i++) tot.push(tot[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]));
+        var lg = tot[C.length - 1], pa = mob ? 24 : 30, dec = (T0 * (10 + 5 * Iv)) % pa, z = mob ? 4.4 : 5.4; ctx.save(); ctx.globalAlpha *= al; for (i = 0; i * pa + dec < lg; i++){ var s = i * pa + dec, j = 1; while (j < tot.length - 1 && tot[j] < s) j++; var u = (s - tot[j - 1]) / Math.max(1e-6, tot[j] - tot[j - 1]), x = D.lerp(C[j - 1][0], C[j][0], u), y = D.lerp(C[j - 1][1], C[j][1], u), an = Math.atan2(C[j][1] - C[j - 1][1], C[j][0] - C[j - 1][0]), w; for (w = 0; w < 2; w++) D.line(ctx, [[x - Math.cos(an - 0.75) * z, y - Math.sin(an - 0.75) * z], [x, y], [x - Math.cos(an + 0.75) * z, y - Math.sin(an + 0.75) * z]], w ? (dk ? "#8fc0ff" : BL) : (dk ? "#0c1830" : "#ffffff"), w ? 2.6 : 5); } ctx.restore();
+        /* force */
+        var fL = F > 0 ? D.clamp(5 * F, 0.14, 1) * dir : 0, pm = I3(mi[0], mi[1], mi[2]); G.t = pm; if (fL && !flou && !cache || on && cache && t > 0.5 && F) { ctx.save(); ctx.globalAlpha *= al; Y.fleche(ctx, [xr + 0.05 * dir, mi[1], mi[2]], [xr + 0.05 * dir + fL, mi[1], mi[2]], mob ? 5 : 6.5, dk ? "#ffa25c" : ORG); ctx.restore(); }
+        G.g = I3(-1.22, 0, 0.3); });
+      /* étiquettes */
+      D.T(ctx, "B : champ", W - 18, 96, {s: 14, w: 800, c: VI, a: "right"}); D.T(ctx, "I : courant", W - 18, 115, {s: 14, w: 800, c: BL, a: "right"}); var pf = I3(xr, (bf + bb) / 2, (c0 + cb) / 2 + 0.05), ty = Math.min(pf[1] - (mob ? 62 : 72), I3(xr, bb, cb)[1] - 34); ctx.save(); ctx.globalAlpha *= al; Q.tag(ctx, pf[0], Math.max(104, ty), [[cache ? "F = ?" : flou ? "F" : "F = " + nF(F) + " N", ORG, mob ? 15 : 17]], pf[0], pf[1] - 6, W); ctx.restore();
+      var q1 = I3(A1 + 0.05, bf, c0); D.T(ctx, "L = " + D.nz(+L.value, 0) + " cm", Math.min(W - 44, q1[0] + 2), q1[1] + 22, {s: 14, w: 800, c: VE, halo: true});
+      var g0 = I3(-1.03, 0.54, 0), g1 = I3(1.27, 0.54, 0); D.raw(ctx, function(){ var cr = dk ? "#f0dfc2" : "#3d2c12"; D.T(ctx, "0", g0[0], g0[1], {s: 14, w: 800, c: cr}); D.T(ctx, "1 m", g1[0], g1[1], {s: 14, w: 800, c: cr}); });
+      /* angle entre la tige et le champ */
+      if (tv < 89.5){ ctx.save(); ctx.globalAlpha *= al; var ar = [], i9, zz = c0 + r0; for (i9 = 0; i9 <= 12; i9++){ var f9 = tv * Math.PI / 180 * i9 / 12; ar.push(I3(xr, bf - 0.34 * Math.sin(f9), zz + 0.34 * Math.cos(f9))); } D.line(ctx, [I3(xr, bf, zz), I3(xr, bf, zz + 0.62)], VI, 2, [5, 4]); D.line(ctx, ar, VE, 2.4); var q9 = I3(xr, bf, zz + 0.44); D.T(ctx, "θ = " + D.fx(tv, 0) + "°", q9[0] - 6, q9[1], {s: 15.5, w: 800, c: VE, a: "right", halo: true}); ctx.restore(); }
+      var qh = G.h = G.hp(tv); D.raw(ctx, function(){ D.disc(ctx, qh[0], qh[1], 7.5, "#ffffff"); }); ctx.save(); ctx.strokeStyle = D.GREEN; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(qh[0], qh[1], 7.5, 0, 6.2832); ctx.stroke(); ctx.restore(); if (!on) D.appel(ctx, qh[0], qh[1], 9, "#0f7a5c", T0);
+      if (!SFA.studio) orb.conseil(ctx, 96, 402, T0);
+      /* carte : calcul, puis vitesse de la tige au cours du temps */
+      var x0 = 14, y0 = 420, w0 = W - 28, by = x0 + 16, un = W > 440, c1 = mob ? 13.8 : 15.5; Q.carte(ctx, x0, y0, w0, H - y0 - 12);
+      var P = [["F = ", ORG], [D.nz(Bv, 2) + (un ? " T" : ""), VI], [" × ", D.MUT], [D.nz(Id, 1) + (un ? " A" : ""), BL], [" × ", D.MUT], [f2(Lv, 2) + (un ? " m" : ""), VE], [" × ", D.MUT], ["sin " + D.fx(tv, 0) + "°", VE], [" = ", D.MUT], [cache || flou ? "?" : nF(F) + " N", ORG]]; while (D.segW(ctx, P, c1) > w0 - 28) c1 -= 0.2; D.seg(ctx, P, by, y0 + 20, c1, "left");
+      var xm = on ? 1.5 : isFinite(t1) ? D.nice(t1 * 0.999) * (D.nice(t1 * 0.999) / 2 >= t1 ? 0.5 : 1) : 2, ym = on ? 3 : v1 > 0 ? D.nice(v1 * 0.999) : 1, gr = function(M, n){ var o = [], i; for (i = 0; i <= n; i++) o.push([M * i / n, D.nz(M * i / n, M < 0.5 ? 2 : M < 1 ? 2 : 1)]); return o; };
+      var A = D.plot(ctx, {L: by + 30, R: x0 + w0 - 24, T: y0 + 62, B: H - 54, x0: 0, x1: xm, y0: 0, y1: ym, xt: on ? gr(1.5, 3) : gr(xm, xm / Math.pow(10, Math.floor(Math.log10(xm) + 1e-9)) > 1.5 && xm / Math.pow(10, Math.floor(Math.log10(xm) + 1e-9)) < 2.5 ? 4 : 5), yt: on ? gr(3, 3) : gr(ym, 2)});
+      D.T(ctx, "vitesse de la tige (m/s)", by, y0 + 43, {s: 13.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "durée (s)", A.R, A.B + 25, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+      var ref = on && (t > 8 && t < 12.3 || t > 17.8 && t < 21.8); if (ref){ D.line(ctx, [[A.X(0), A.Y(0)], [A.X(1), A.Y(2)]], D.MUT, 1.8, [5, 4]); D.T(ctx, t < 13 ? "5 A" : "90°", A.X(1) + 7, A.Y(2) - 2, {s: 13.5, w: 800, c: D.MUT, a: "left"}); }
+      var tr = isFinite(t1) ? t1 * run : 0, vr = ac * tr, px = A.X(Math.min(xm, tr)), py = A.Y(Math.min(ym, vr)); if (F > 0 && !flou){ ctx.save(); ctx.globalAlpha *= al; D.line(ctx, [[A.X(0), A.Y(0)], [px, py]], BL, 3.2); if (run > 0.02) D.dot(ctx, px, py, BL, 6); if (run > 0.995 && !cache) { var dr = px + 78 < W - 16; D.T(ctx, D.fx(vr, 1) + " m/s", dr ? px + 13 : px + 6, dr ? py : py + 21, {s: 15, w: 800, c: BL, a: dr ? "left" : "right", halo: true}); } ctx.restore(); }
+      V.end();
+      ro.set(0, cache ? "?" : nF(F) + " N"); ro.set(1, cache ? "?" : nA(ac) + " m/s²"); ro.set(2, cache ? "?" : isFinite(t1) ? f2(t1, 2) + " s" : "elle ne part pas"); ro.set(3, cache ? "?" : F > 0 ? f2(v1, 1) + " m/s" : "0 m/s");
+      var ra = Dd / t1; nt(cache ? "Le générateur débite 5 A, les aimants donnent un champ vertical de 0,2 T. Regarde la tige." : F > 0 ? "F = B·I·L·sin θ = " + nF(F) + " N ; a = F/m = " + nA(ac) + " m/s². " + (Math.abs(ra - 1) < 0.05 ? "Film en vitesse réelle." : ra > 1 ? "Film ralenti " + D.nz(ra, 1) + " fois." : "Film accéléré " + D.nz(1 / ra, 1) + " fois.") : "La tige est parallèle au champ : sin 0° = 0, donc F = 0, même avec un grand courant.", F > 0 ? "" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag){ var F = B.value * I.value * L.value / 100 * Math.sin(th.value * Math.PI / 180), t1 = F > 1e-9 ? Math.sqrt(2 * m.value / 1000 / F) : 0, Dd = D.clamp(2 * t1, 1.6, 6); if (!t1) lib.t = 0; else if (lib.x0 + Math.pow(Math.max(0, lib.t) / Dd, 2) >= 1){ lib.hold += dt; if (lib.hold > 0.8){ lib.hold = 0; lib.t = -0.3; lib.x0 = 0; } } else lib.t += dt; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c02-rail-laplace> */
 
+/* <v8 p6-c02-moteur-cc> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : le moteur en miniature, ouvert : aimants, spire, bagues, balais et pile ; on tourne la maquette, on attrape la spire */
+var Q = D.Q, H = 622, Z0 = 0.70, WB = 0.51, LB = 0.60, AIRE = 0.01, JM = 0.005, FR = 0.02;
 SFA.sim({
   id: "p6-c02-moteur-cc", ch: "c02", tag: "Moteur",
   titre: "Le moteur à courant continu et son commutateur",
   resume: "Une spire dans un champ : le couple change avec l'angle. Lâche le moteur, saisis la spire à la main, compare avec et sans commutateur.",
-  but: "Vue de bout : la spire a deux côtés actifs (⊙ et ⊗) qui subissent des forces opposées. Lâche le moteur et compare avec et sans commutateur ; tu peux aussi attraper la spire avec la souris ou le doigt pour la tourner. Le graphe montre le couple selon l'angle.",
+  but: "Deux forces opposées font tourner la spire entre les aimants. Attrape-la pour la placer à un angle, puis lâche-la, avec et sans commutateur : le graphe montre le couple selon l'angle. Glisse dans le vide pour tourner la maquette.",
   aRetenir: "Une spire de N tours, d'aire A, dans un champ B : couple Γ = N·B·I·A·cos α (α = angle entre le plan de la spire et B). Sans commutateur, le couple s'inverse après 90° et la spire se stabilise (plan perpendiculaire à B). Le commutateur inverse le courant à chaque demi-tour : le couple garde le même sens, la spire tourne.",
   piege: "Le couple n'est pas constant : il s'annule quand le plan de la spire est perpendiculaire au champ (« point mort »). Un vrai moteur utilise plusieurs bobines décalées pour lisser le couple. La vitesse est calculée avec un frottement visqueux simple (modèle simplifié).",
   build: function(k, S){
-    var c = k.canvas(330), g = k.canvas(190), P = S.draw.palette, Pm = window.PH6;
-    var N = k.slider("Nombre de spires N", 20, 200, 10, 100, "");
-    var B = k.slider("Champ B", 0.05, 0.5, 0.05, 0.1, "T");
-    var I = k.slider("Intensité I", 0.5, 5, 0.5, 2, "A");
-    var comm = k.seg("Collecteur", [["avec", "Avec commutateur"], ["sans", "Sans commutateur"]], "avec");
-    var run = true, alpha = 0.35, om = 0, hold = false, A = 0.01, Jm = 0.005, fr = 0.02;
-    k.button("Lâcher / arrêter le moteur", function(){ run = !run; if (run) hold = false; else om = 0; }, true);
-    k.button("Remettre à 20°", function(){ alpha = 0.35; om = 0; });
-    var ro = k.readouts(["Couple maximal", "Couple moyen sur un tour", "Vitesse de rotation", "Couple à l'instant"]);
-    var lp = k.loop(function(dt){
-      if (run && !hold){
-        var T0 = N.value * B.value * I.value * A, n = 4, h = dt / n;
-        for (var i = 0; i < n; i++){
-          var cs = Math.cos(alpha), gam = comm.value === "avec" ? T0 * Math.abs(cs) : T0 * cs;
-          om += (gam - fr * om) / Jm * h; alpha += om * h;
-        }
-        alpha = ((alpha % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-      }
-      k.redraw();
-    });
-    lp.play();
-    var geo = {};
-    c.cv.style.touchAction = "none"; c.cv.style.cursor = "grab";
-    c.pointer(function(t, p){
-      if (t === "down"){ hold = true; om = 0; }
-      if (t === "down" || t === "drag"){ if (!hold) return; var dx = p.x - geo.cx, dy = -(p.y - geo.cy); if (dx * dx + dy * dy > 16) alpha = (Math.atan2(dy, dx) + 2 * Math.PI) % (2 * Math.PI); }
-      if (t === "up"){ hold = false; }
-    });
-    k.draw(function(){
-      c.clear(); g.clear(); Pm.bg(c); var ctx = c.ctx, W = c.W, H = c.H, cx = W / 2, cy = H / 2 - 6; geo.cx = cx; geo.cy = cy;
-      var w = Math.min(78, W * 0.2), tm = N.value * B.value * I.value * A, cosA = Math.cos(alpha), avec = comm.value === "avec";
-      var sgn = avec ? (cosA >= 0 ? 1 : -1) : 1;
-      /* pôles de l'aimant */
-      var pw = Math.max(34, W * 0.1), ph = H * 0.62;
-      [[8, P.red, "N"], [W - 8 - pw, P.acc, "S"]].forEach(function(m){
-        var gr = ctx.createLinearGradient(m[0], 0, m[0] + pw, 0); gr.addColorStop(0, Pm.mix(m[1], "#ffffff", 0.3)); gr.addColorStop(1, Pm.mix(m[1], "#000000", 0.25));
-        S.draw.rrect(c, m[0], cy - ph / 2, pw, ph, 8); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.6)"; ctx.lineWidth = 1.3; ctx.stroke();
-        S.draw.text(c, m[2], m[0] + pw / 2, cy, {size: 22, color: "#fff", weight: 800});
-      });
-      /* lignes de champ de N vers S */
-      for (var j = -3; j <= 3; j++){ var yy = cy + j * ph / 8; S.draw.arrow(c, 8 + pw + 6, yy, 8 + pw + 30, yy, "#aebfdc", 2); S.draw.arrow(c, W - 8 - pw - 32, yy, W - 8 - pw - 6, yy, "#aebfdc", 2); S.draw.line(c, 8 + pw + 34, yy, W - 8 - pw - 36, yy, "rgba(150,170,205,.35)", 1.5); }
-      S.draw.label(c, "B →", cx, cy - ph / 2 - 8, {color: P.acc});
-      /* collecteur : bague fendue, balais à gauche (+) et à droite (−) */
-      var rr = 19, a1 = alpha;
-      if (avec){
-        [[a1 - Math.PI / 2, a1 + Math.PI / 2, "#d68a2f"], [a1 + Math.PI / 2, a1 + 3 * Math.PI / 2, "#a85f12"]].forEach(function(h){
-          ctx.beginPath(); ctx.arc(cx, cy, rr, -h[1], -h[0]); ctx.lineWidth = 9; ctx.strokeStyle = h[2]; ctx.lineCap = "butt"; ctx.stroke(); });
-        ctx.beginPath(); ctx.arc(cx, cy, rr + 5, 0, 7); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(19,35,58,.5)"; ctx.stroke();
-      } else { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.lineWidth = 9; ctx.strokeStyle = "#d68a2f"; ctx.stroke(); }
-      [[-1, "+", P.red], [1, "−", P.acc]].forEach(function(b){ Pm.metal(c, cx + b[0] * (rr + 6) - (b[0] < 0 ? 12 : 0), cy - 6, 12, 12, 2, "#5b6573"); S.draw.text(c, b[1], cx + b[0] * (rr + 26), cy - 15, {size: 14, color: b[2], weight: 800}); });
-      /* spire */
-      var x1 = cx + w * Math.cos(alpha), y1 = cy - w * Math.sin(alpha), x2 = 2 * cx - x1, y2 = 2 * cy - y1;
-      S.draw.line(c, x1, y1, x2, y2, "#e0953a", 7); S.draw.line(c, x1, y1, x2, y2, "#f3c585", 2.5);
-      S.draw.dot(c, cx, cy, 4, P.ink);
-      function sym(x, y, out){ ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = P.ink; ctx.lineWidth = 2; ctx.stroke();
-        if (out) S.draw.dot(c, x, y, 3.8, P.ink); else { S.draw.line(c, x - 5, y - 5, x + 5, y + 5, P.ink, 2.2); S.draw.line(c, x - 5, y + 5, x + 5, y - 5, P.ink, 2.2); } }
-      sym(x1, y1, sgn > 0); sym(x2, y2, sgn < 0);
-      /* forces */
-      var fl = 18 + 40 * Math.min(1, tm / 4);
-      if (Math.abs(cosA) > 0.04 || !avec){ var dirF = (sgn > 0 ? 1 : -1);
-        S.draw.arrow(c, x1, y1 - dirF * 16, x1, y1 - dirF * (16 + fl), P.red, 3.5); S.draw.arrow(c, x2, y2 + dirF * 16, x2, y2 + dirF * (16 + fl), P.red, 3.5); }
-      S.draw.label(c, "F", x1 + 14, y1 - (sgn > 0 ? 1 : -1) * (16 + fl / 2), {color: P.red, size: 12});
-      var ad = alpha * 180 / Math.PI;
-      S.draw.label(c, "α = " + S.fmt(ad, 0) + " °", cx, H - 16, {color: P.ink, size: 13});
-      if (hold) S.draw.label(c, "tu tiens la spire", cx, 18, {color: P.amber, size: 12});
-      var inst = tm * cosA * sgn, mean = avec ? 2 / Math.PI * tm : 0;
-      ro.set(0, S.fmt(tm, 3) + " N·m"); ro.set(1, avec ? S.fmt(mean, 3) + " N·m" : "0 (sur un tour)");
-      ro.set(2, S.fmt(Math.abs(om) * 60 / (2 * Math.PI), 0) + " tr/min"); ro.set(3, S.fmt(inst, 3) + " N·m");
-      /* graphe */
-      var ax = S.draw.axes(g, {x0: 0, x1: 360, y0: -tm * 1.15, y1: tm * 1.15, xl: "α (°)", yl: "Γ (N·m)", l: 56, t: 22, stepX: 90});
-      S.draw.fn(g, ax, function(x){ return tm * Math.cos(x * Math.PI / 180); }, P.acc, 2.2, [6, 4]);
-      S.draw.fn(g, ax, function(x){ return tm * Math.abs(Math.cos(x * Math.PI / 180)); }, P.red, 3);
-      S.draw.dot(g, ax.X(ad), ax.Y(inst), 7, P.ink);
-      S.draw.legend(g, [[P.red, "avec commutateur"], [P.acc, "sans commutateur", true]], g.W - 10, 4, {align: "right"});
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.2, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), al = 0, om = 0, omf = 0, hold = false, run = true, ph = 0, RA = Math.PI / 180;
+    var N = k.slider("Nombre de spires N", 20, 200, 10, 100, "", stop), B = k.slider("Champ B", 0.05, 0.5, 0.05, 0.1, "T", stop), I = k.slider("Intensité I", 0.5, 5, 0.5, 2, "A", stop);
+    var comm = k.seg("Collecteur", [["avec", "Avec commutateur"], ["sans", "Sans commutateur"]], "avec", function(){ stop(); if (Math.abs(om) < 0.3) om = 0.6; });
+    k.button("Lâcher / arrêter le moteur", function(){ stop(); run = !run; if (!run) om = 0; }, true); k.button("Remettre à 20°", function(){ stop(); al = 20 * RA; om = omf = 0; });
+    var demo = D.demo(k, function(){ N.set(100); B.set(0.1); I.set(2); orb.remet(); run = true; drive(0); }), ro = k.readouts(["Couple maximal", "Couple moyen sur un tour", "Vitesse de rotation", "Couple à l'instant"]), nt = D.note(k);
+    function stop(){ if (demo.on){ om = omf = 2; run = true; } demo.stop(); }
+    /* angle de la démo, en degrés */
+    function aD(t){ if (t < 3.2){ var u = t / 3.2; return -400 + 348 * (1 - Math.pow(1 - u, 1.7)); } if (t < 6.4) return -52 + 62 * (t - 3.2) / 3.2; if (t < 7.4) return 10 + 80 * D.ease(t - 6.4); if (t < 11) return 90; if (t < 16){ var s = t - 11; return 90 + 78 * Math.exp(-0.85 * s) * Math.sin(4.6 * s); } if (t < 21.2) return 90 + 272 * Math.pow((t - 16) / 5.2, 1.25); return 362 + 1758 * (0.38 * (t - 21.2) / 6 + 0.62 * Math.pow((t - 21.2) / 6, 2)); }
+    function drive(t){ var w = t >= 11 && t < 16 ? "sans" : "avec"; if (comm.value !== w) comm.set(w); al = aD(t) * RA; }
+    var TI = [[0, "Pourquoi un moteur tourne-t-il ?"],
+      [3.2, [["Deux forces opposées : "], ["elle tourne", "#c2570c"]], ["dans la spire, le courant va puis revient"], 7.1],
+      [7.5, [["À 90° : "], ["le couple est nul", "#c8372d"]], ["les deux forces tirent sur la même ligne"], 10.8],
+      [11.3, [["Sans commutateur, "], ["elle se bloque", "#c8372d"]], ["après 90°, les forces la ramènent en arrière", "après 90°, les forces la ramènent"], 15.7],
+      [16, [["Le commutateur "], ["inverse le courant", "#0f7a5c"]], ["à chaque demi-tour, au point mort"], 21],
+      [21.4, [["Il tourne : "], ["le couple garde son sens", "#0f7a5c"]], ["jusqu'à 0,2 N·m, et zéro deux fois par tour", "jusqu'à 0,2 N·m"]]];
+    /* ---- gestes : la spire s'attrape dans le plan vertical qui passe par b = 0 ---- */
+    function plan(p){ var Y = G.Y, o = Y.I(0, 0, Z0), a = Y.I(1, 0, Z0), z = Y.I(0, 0, Z0 + 1), ax = a[0] - o[0], ay = a[1] - o[1], zx = z[0] - o[0], zy = z[1] - o[1], dt = ax * zy - zx * ay, X = p.x - o[0], Yy = p.y - o[1]; return [(X * zy - zx * Yy) / dt, (ax * Yy - ay * X) / dt]; }
+    c.pointer(function(type, q){ if (!G.Y) return; var p = V.pt(q), o = G.Y.I(0, 0, Z0), pr = Math.hypot(p.x - o[0], p.y - o[1]) < G.Y.S * 0.66, sA = G.A && D.inBox([G.A.L - 8, G.A.T - 10, G.A.R + 8, G.A.B + 14], p); if (orb.geste(type, p, pr || sA || hold || p.y > 424)) return;
+      if (type === "move"){ c.cv.style.cursor = sA ? "ew-resize" : p.y < 424 ? "grab" : "default"; return; } if (type === "down" && (pr || sA)){ stop(); hold = pr ? "s" : "g"; om = 0; }
+      if (hold && type !== "up"){ if (hold === "s"){ var z = plan(p); if (Math.hypot(z[0], z[1]) > 0.06) al = Math.atan2(z[1], z[0]); } else al = D.clamp(G.A.ix(p.x), 0, 359.5) * RA; } if (type === "up") hold = false; });
+    /* ---- dessins ---- */
+    function mag(x, Y, a, col, L, al2){ x.save(); x.globalAlpha *= al2; Y.boite(x, a, -0.46, 0.08, 0.30, 0.92, 1.08, [D.shade(col, 0.22), D.shade(col, -0.04), D.shade(col, -0.20)]); x.restore(); var E = [[a, 0.46, 0.08], [a + 0.30, 0.46, 0.08], [a + 0.30, 0.46, 1.16], [a, 0.46, 1.16], [a, 0.46, 0.08]], F = [[a + 0.30, 0.46, 1.16], [a + 0.30, -0.46, 1.16], [a + 0.30, -0.46, 0.08], [a + 0.30, 0.46, 0.08]], T = [[a, 0.46, 1.16], [a, -0.46, 1.16], [a + 0.30, -0.46, 1.16]]; x.save(); x.globalAlpha *= al2 < 1 ? 0.85 : 0.35; [E, F, T].forEach(function(P){ D.line(x, P.map(function(p){ return Y.I(p[0], p[1], p[2]); }), al2 < 1 ? D.shade(col, Y.n ? 0.35 : -0.15) : "#ffffff", 1.4); }); x.restore();
+      function let_(o, u, v){ Y.plan(x, o, u, v, function(z){ z.scale(0.01, 0.01); z.fillStyle = "#ffffff"; z.font = "900 30px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillText(L, 0, 1); }); } if (al2 === 1){ if (orb.a > 0.2) let_([a + 0.302, 0.30, 0.98], [0, -1, 0], [0, 0, -1]); else let_([a + 0.15, 0.462, 0.96], [1, 0, 0], [0, 0, -1]); } if (al2 < 1) let_([a + 0.302, 0.20, 0.92], [0, -1.3, 0], [0, 0, -1.3]); }
+    function decor(x, Y, n){ Y.socle(x, -1.28, 1.28, -0.86, 1.56, {sol: "beton", ep: 0.14}); Y.poly(x, [[-1.0, -0.42, 0.001], [1.16, -0.42, 0.001], [1.16, 0.56, 0.001], [-1.0, 0.56, 0.001]], n ? "#000814" : "#1c2f4a", 0.2); Y.boite(x, -1.08, -0.46, 0, 2.16, 0.92, 0.08, n ? "#5a6f90" : "#98a4b4"); Y.boite(x, -0.07, -0.74, 0, 0.14, 0.09, Z0 + 0.07, n ? "#5a6f90" : "#8793a5"); mag(x, Y, -1.06, n ? "#c43a2c" : "#dd4534", "N", 1); }
+    function chev(x, px, py, an, e){ x.save(); x.translate(px, py); x.rotate(an); x.fillStyle = "#ffe14a"; x.strokeStyle = "#6b3608"; x.lineWidth = 1; x.beginPath(); x.moveTo(e, 0); x.lineTo(-e * 0.7, -e * 0.85); x.lineTo(-e * 0.25, 0); x.lineTo(-e * 0.7, e * 0.85); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+    function suite(x, L, s0, dir, pas, e){ var tot = [0], i, m = 1; for (i = 1; i < L.length; i++) tot.push(tot[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); var lg = tot[tot.length - 1], d = ((s0 * dir) % pas + pas) % pas; for (; d < lg; d += pas){ while (m < tot.length - 1 && tot[m] < d) m++; while (m > 1 && tot[m - 1] > d) m--; var f = (d - tot[m - 1]) / Math.max(1e-6, tot[m] - tot[m - 1]), A = L[m - 1], Z = L[m]; if (Math.hypot(Z[0] - A[0], Z[1] - A[1]) < 2) continue; chev(x, D.lerp(A[0], Z[0], f), D.lerp(A[1], Z[1], f), Math.atan2(Z[1] - A[1], Z[0] - A[0]) + (dir < 0 ? Math.PI : 0), e); } }
+    function barre(x, A, Z, col, w){ x.save(); x.strokeStyle = D.shade(col, -0.45); x.lineWidth = w + 2; x.lineCap = "butt"; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(Z[0], Z[1]); x.stroke(); x.restore(); D.line(x, [A, Z], col, w); D.line(x, [[A[0] - w * 0.16, A[1] - w * 0.16], [Z[0] - w * 0.16, Z[1] - w * 0.16]], D.shade(col, 0.42), w * 0.3); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), avec = comm.value === "avec", tm = N.value * B.value * I.value * AIRE, ca = Math.cos(al), sa = Math.sin(al), sg = avec ? (ca >= -1e-9 ? 1 : -1) : 1, inst = tm * ca * sg; if (Math.abs(inst) < tm * 1e-6) inst = 0; var deg = ((al / RA) % 360 + 360) % 360, n3 = function(z){ return D.nz(z, tm < 0.0995 ? 3 : 2); };
+      Q.fond(ctx, c.W, c.H); var rpm = Math.abs(omf) * 60 / 6.28318;
+      if (on) Q.head(ctx, W, h[1], h[2], (h[0] ? D.u(t, h[0], h[0] + 0.3) : 1) * (h[3] ? 1 - D.u(t, h[3], h[3] + 0.25) : 1));
+      else if (hold || !run) Q.head(ctx, W, [["Couple : "], [n3(inst) + " N·m", Math.abs(ca) < 0.1 ? "#c8372d" : "#c2570c"]], ["spire " + (hold ? "tenue" : "arrêtée") + " à α = " + D.fx(Math.round(deg) % 360, 0) + "°" + (Math.abs(ca) < 0.1 ? " : point mort" : "")]);
+      else if (avec) Q.head(ctx, W, [["Elle tourne à "], [D.fx(rpm, 0) + " tr/min", "#0f7a5c"]], ["le commutateur inverse le courant à chaque demi-tour", "le courant s'inverse à chaque demi-tour"]);
+      else Q.head(ctx, W, Math.abs(om) < 0.25 && Math.abs(ca) < 0.2 ? [["Elle se bloque à "], ["90°", "#c8372d"]] : "Elle oscille autour de 90°", ["sans commutateur, le couple change de sens"]);
+      var SS = Math.min(W / 4.55, 92), CX = W / 2 + 0.30 * SS, CY = 82 + 1.90 * SS + Math.max(0, 332 - 3.50 * SS) * 0.5, PT = [[-1.33, -0.91, 0.05], [1.33, -0.91, 0.05], [1.33, 1.61, -0.3], [-1.33, 1.61, -0.3], [-1.33, 1.61, 0], [1.33, -0.91, -0.3], [-1.06, -0.46, 1.2], [1.06, -0.46, 1.2], [1.06, 0.46, 1.2], [-1.06, 0.46, 1.2]], Y = G.Y = Q.cadre(SS, CX, CY, dk, orb, PT, W, 82, 412), P = Y.I, U = Y.S, ep = 0.6154797 + orb.e, prof = function(a, b, z){ return (Y.prof(a, b) / (1.2247449 * Y.S)) * Math.cos(ep) * 1.2247449 * 1 + z * Math.sin(ep) * 1.2247449; }, bleu = dk ? "#7db2ff" : "#1f5fbf", cuiv = "#d27f2c", lw = Math.max(5, U * 0.085), fil = Math.max(2.6, U * 0.036), px1;
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y, dk); });
+        /* champ B : du pôle N vers le pôle S */
+        [[-0.30, 0.34], [0.30, 0.34], [-0.30, 0.98], [0.30, 0.98]].forEach(function(q){ var s; ctx.save(); ctx.globalAlpha *= 0.62; Y.fleche(ctx, [-0.72, q[0], q[1]], [0.70, q[0], q[1]], 2, bleu); ctx.restore(); });
+        /* axe, spire, bagues, balais : rangés du fond vers l'avant */
+        var s1 = [WB * ca, WB * sa], s2 = [-WB * ca, -WB * sa], L = [], i, pt = function(s, b){ return [s[0], b, Z0 + s[1]]; };
+        function seg(p, q, col, w){ var n = 4, j; for (j = 0; j < n; j++)(function(j){ var A = p.map(function(v, m){ return D.lerp(v, q[m], j / n); }), Z = p.map(function(v, m){ return D.lerp(v, q[m], (j + 1) / n); }); L.push([prof((A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2, (A[2] + Z[2]) / 2), function(){ barre(ctx, P(A[0], A[1], A[2]), P(Z[0], Z[1], Z[2]), col, w); }]); })(j); }
+        seg([0, -0.70, Z0], [0, 1.16, Z0], dk ? "#9db1cf" : "#9aa6b6", fil * 1.5); seg(pt(s1, -LB), pt(s1, LB), cuiv, lw); seg(pt(s2, -LB), pt(s2, LB), cuiv, lw); seg(pt(s1, -LB), pt(s2, -LB), cuiv, lw);
+        [[s1, 1], [s2, -1]].forEach(function(q){ var s = q[0], e = [s[0] * 0.22, s[1] * 0.22]; seg(pt(s, LB), pt(e, LB), cuiv, lw); seg(pt(e, LB), pt(e, 0.76), cuiv, lw * 0.6); });
+        /* bagues : un anneau fendu (avec) ou deux anneaux entiers (sans) */
+        var RB = 0.145; function bague(b0, b1, c0, demi){ var n = 24, j, FC = []; for (j = 0; j < n; j++){ var g0 = j / n * 6.28319, g1 = (j + 1) / n * 6.28319, gm = (g0 + g1) / 2, m = Math.cos(gm - al), col = demi ? (Math.abs(m) < 0.13 ? "#2b3646" : m > 0 ? c0 : "#a85f12") : c0, pts = [[RB * Math.cos(g0), b0, Z0 + RB * Math.sin(g0)], [RB * Math.cos(g1), b0, Z0 + RB * Math.sin(g1)], [RB * Math.cos(g1), b1, Z0 + RB * Math.sin(g1)], [RB * Math.cos(g0), b1, Z0 + RB * Math.sin(g0)]]; if (prof(Math.cos(gm), 0, Math.sin(gm)) > 0) Y.poly(ctx, pts, D.shade(col, 0.34 * Math.sin(gm) + 0.05)); FC.push([[RB * Math.cos(g0), b1, Z0 + RB * Math.sin(g0)], [RB * Math.cos(g1), b1, Z0 + RB * Math.sin(g1)], [0.06 * Math.cos(g1), b1, Z0 + 0.06 * Math.sin(g1)], [0.06 * Math.cos(g0), b1, Z0 + 0.06 * Math.sin(g0)], D.shade(col, -0.08)]); } FC.forEach(function(f){ Y.poly(ctx, f.slice(0, 4), f[4]); }); }
+        L.push([prof(0, 0.86, Z0), function(){ if (avec) bague(0.74, 0.98, "#eda04a", true); else { bague(0.74, 0.84, "#a85f12"); bague(0.89, 0.99, "#eda04a"); } }]);
+        /* balais et leurs supports : + à gauche, − à droite */
+        var gb = avec ? [0.86, 0.86] : [0.79, 0.94]; [[-1, gb[0], "#d6402f"], [1, gb[1], "#2f6bd0"]].forEach(function(q){ var a = q[0], b = q[1]; L.push([prof(a * 0.22, b, Z0) + (a < 0 ? -0.05 : 0.05), function(){ Y.boite(ctx, a * 0.245 - 0.035, b - 0.035, 0, 0.07, 0.07, Z0 - 0.05, dk ? "#3a4e6b" : "#4a5a70"); Y.boite(ctx, a > 0 ? 0.15 : -0.28, b - 0.05, Z0 - 0.05, 0.13, 0.10, 0.10, q[2]); }]); });
+        L.sort(function(p, q){ return p[0] - q[0]; }).forEach(function(q){ q[1](); });
+        /* sens du courant dans la spire (chevrons) */
+        var loop = [pt(s2, LB), pt(s2, -LB), pt(s1, -LB), pt(s1, LB)].map(function(p){ return P(p[0], p[1], p[2]); }), ech = D.clamp(U * 0.07, 5, 7); suite(ctx, loop, ph, sg, 36, ech * 0.92);
+        /* étincelle au moment où le courant s'inverse */
+        if (avec && Math.abs(ca) < 0.16 && (on ? t > 15.9 : run && !hold)) [-0.155, 0.155].forEach(function(a){ var p = P(a, 0.90, Z0 + 0.02); D.disc(ctx, p[0], p[1], U * 0.10, "rgba(255,225,74,.55)"); D.disc(ctx, p[0], p[1], U * 0.045, "#ffffff"); });
+        /* support avant de l'axe, aimant S ouvert (transparent) */
+        Y.boite(ctx, -0.055, 1.08, 0, 0.11, 0.07, Z0 + 0.06, dk ? "#5a6f90" : "#8793a5"); mag(ctx, Y, 0.76, dk ? "#3d78d6" : "#2f6bd0", "S", 0.34);
+        /* forces sur les deux côtés */
+        var lf = 0.30 + 0.16 * Math.min(1, tm / 0.4), of = "#f07a13"; [[s1, sg], [s2, -sg]].forEach(function(q){ var s = q[0], A = [s[0], 0, Z0 + s[1] + q[1] * 0.05], Z = [s[0], 0, Z0 + s[1] + q[1] * (0.05 + lf)]; var p = P(A[0], A[1], A[2]), z = P(Z[0], Z[1], Z[2]); ctx.save(); ctx.lineWidth = 8; Y.fleche(ctx, A, Z, 5.4, of); ctx.restore(); });
+        /* pile et fils */
+        [[-1, gb[0]], [1, gb[1]]].forEach(function(q){ var a = q[0], M = [[a * 0.245, q[1] + 0.03, 0.02], [a * 0.46, q[1] + 0.10, 0.02], [a * 0.46, 1.26, 0.02], [a * 0.20, 1.30, 0.20], [a * 0.20, 1.34, 0.36]], R = [], j, u; for (j = 0; j < M.length - 1; j++) for (u = 0; u < 1; u += 0.125) R.push(P(D.lerp(M[j][0], M[j + 1][0], u), D.lerp(M[j][1], M[j + 1][1], u), D.lerp(M[j][2], M[j + 1][2], u))); R.push(P(M[4][0], M[4][1], M[4][2])); D.line(ctx, R, a < 0 ? "#8f2117" : "#1d4079", fil + 1.4); D.line(ctx, R, a < 0 ? "#e0604f" : "#5f93e6", fil * 0.7); suite(ctx, R, ph, a, 27, ech * 0.82); });
+        Y.ombre(ctx, 0.05, 1.42, 0.26, 0.2); Y.boite(ctx, -0.36, 1.27, 0, 0.72, 0.22, 0.30, dk ? ["#3a4e6b", "#22324c", "#1a2740"] : ["#56657c", "#2e3b4f", "#222c3c"]); Y.poly(ctx, [[-0.36, 1.491, 0.05], [0, 1.491, 0.05], [0, 1.491, 0.25], [-0.36, 1.491, 0.25]], "#d6402f"); Y.poly(ctx, [[0, 1.491, 0.05], [0.36, 1.491, 0.05], [0.36, 1.491, 0.25], [0, 1.491, 0.25]], "#2f6bd0"); [[-0.20, "#d6402f", 1], [0.20, "#2f6bd0", 0]].forEach(function(q){ Y.cyl(ctx, q[0], 1.36, 0.30, 0.045, 0.06, q[1]); var p = orb.a > 0.3 ? P(q[0], 1.36, 0.36).map(function(v, m){ return m ? v : v - 15; }) : P(q[0] + (q[2] ? 0.02 : -0.02), 1.495, 0.15); if (orb.a > 0.3) D.disc(ctx, p[0], p[1], 8, q[1]); D.line(ctx, [[p[0] - 5, p[1]], [p[0] + 5, p[1]]], "#ffffff", 2.6); if (q[2]) D.line(ctx, [[p[0], p[1] - 5], [p[0], p[1] + 5]], "#ffffff", 2.6); });
+        px1 = [P(s1[0], 0, Z0 + s1[1] + sg * (0.05 + lf)), P(s2[0], 0, Z0 + s2[1] - sg * (0.05 + lf))]; });
+      /* noms des vecteurs */
+      function nom(t2, x, y, col){ D.T(ctx, t2, x, y, {s: 17, w: 900, c: col, halo: dk ? "#101a2b" : "#ffffff", hw: 4}); } nom("F", px1[0][0] + 14, D.clamp(px1[0][1], 92, 400), "#c2570c"); nom("F", px1[1][0] - 14, D.clamp(px1[1][1], 92, 400), "#c2570c"); var pb = P(0.60, -0.30, 0.98); nom("B", pb[0] + 2, pb[1] - 13, "#1a5fa8"); if (on ? t > 16 && t < 21 : false){ var pc = P(0.06, 0.94, Z0 - 0.06), pt2 = P(0.52, 1.20, 0.16); ctx.save(); ctx.globalAlpha *= D.u(t, 16, 16.3) * (1 - D.u(t, 20.8, 21)); Q.tag(ctx, pt2[0], pt2[1], [["commutateur", "#a85a00", 14.5]], pc[0], pc[1], W); ctx.restore(); }
+      if (!S.studio) orb.conseil(ctx, 94, 404, T0);
+      /* carte : couple selon l'angle */
+      var x0 = 14, y0 = 424; Q.carte(ctx, x0, y0, W - 28, H - y0 - 12); var mx = tm * 1.18, A = G.A = D.plot(ctx, {L: x0 + 54, R: W - 32, T: y0 + 34, B: H - 50, x0: 0, x1: 360, y0: -mx, y1: mx, xt: [[0, "0°"], [90, "90°"], [180, "180°"], [270, "270°"], [360, "360°"]], yt: [[-tm, "−" + n3(tm)], [0, "0"], [tm, n3(tm)]]});
+      D.T(ctx, "couple (N·m)", x0 + 12, y0 + 17, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "angle de la spire α", A.R, A.B + 27, {s: 14, w: 700, c: D.MUT, a: "right"}); D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], D.MUT, 1.3);
+      function courbe(f, a1, col, w, da){ var K = [], x; for (x = 0; x <= a1 + 0.01; x += 2) K.push([A.X(x), A.Y(f(x))]); if (K.length > 1) D.line(ctx, K, col, w, da); } var fs = function(x){ return tm * Math.cos(x * RA); }, fa = function(x){ return Math.abs(fs(x)); }, rouge = "#c8372d", bl = "#1a5fa8", vert = "#0f7a5c", dd = deg, cp = avec ? vert : bl, mont = true;
+      if (on && t < 3.2){ mont = false; D.T(ctx, "?", (A.L + A.R) / 2, A.Y(0) - 22, {s: 30, w: 900, c: "#b6c0cd"}); } else if (on && t < 11){ { var ad = aD(t), Kv = [], xv; for (xv = 308; xv <= Math.min(360, 360 + ad) + 0.01; xv += 1) Kv.push([A.X(xv), A.Y(fa(xv))]); if (Kv.length > 1) D.line(ctx, Kv, vert, 3.2); if (ad > 0) courbe(fa, ad, vert, 3.2); } } else if (on && t < 16) courbe(fs, 360, bl, 3); else { courbe(fs, 360, bl, avec ? 1.8 : 3, avec ? [6, 5] : null); if (avec) courbe(fa, on && t < 21.2 ? Math.min(360, aD(t)) : 360, vert, 3.2); }
+      if (!on || t >= 11){ var lb = avec ? [["avec", vert], ["sans commutateur", bl]] : [["sans commutateur", bl]], xr = A.R; lb.slice().reverse().forEach(function(q){ xr -= D.T(ctx, q[0], xr, y0 + 17, {s: 14, w: 800, c: q[1], a: "right"}) + 16; }); }
+      if (mont){ var gx = A.X(dd), gy = A.Y(inst); D.line(ctx, [[gx, A.Y(0)], [gx, gy]], cp, 2, [4, 3]); if (!on && !run || hold) D.appel(ctx, gx, gy, 8, cp, T0); D.dot(ctx, gx, gy, cp, 7); if (on && t > 7.4 && t < 10.9) D.T(ctx, "couple nul", gx + 12, A.Y(0) - 16, {s: 15, w: 900, c: rouge, a: "left", halo: true}); }
+      V.end();
+      ro.set(0, D.nz(tm, 3) + " N·m"); ro.set(1, avec ? D.fx(2 / Math.PI * tm, 3) + " N·m" : "0 (sur un tour)"); ro.set(2, on ? "démo au ralenti" : D.fx(rpm, 0) + " tr/min"); ro.set(3, D.nz(inst, 3) + " N·m");
+      nt("Γ max = N·B·I·A = " + D.fx(N.value, 0) + " × " + D.nz(B.value, 2) + " × " + D.nz(I.value, 1) + " × 0,01 = " + D.nz(tm, 3) + " N·m (spire de 100 cm²). Chevrons jaunes : sens conventionnel du courant. L'aimant S est dessiné transparent pour voir la spire."); }
+    k.draw(render);
+    k.loop(function(){ var dt = Math.min(tick(), 0.1); T0 += dt; ph += dt * 30 * Math.min(2, 0.5 + I.value / 4); orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else if (run && !hold){ var t0 = N.value * B.value * I.value * AIRE, n = 10, h = dt / n, i; for (i = 0; i < n; i++){ var cs = Math.cos(al), gm = comm.value === "avec" ? t0 * Math.abs(cs) : t0 * cs; om += (gm - FR * om) / JM * h; al += om * h; } al = ((al % 6.283185) + 6.283185) % 6.283185; omf += (om - omf) * Math.min(1, dt * 1.4); } else omf = 0; render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c02-moteur-cc> */
 
 SFA.sim({
   id: "p6-c02-spectrometre", ch: "c02", tag: "Niche · Chimie",

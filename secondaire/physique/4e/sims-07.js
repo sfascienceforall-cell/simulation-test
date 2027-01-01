@@ -464,96 +464,109 @@ SFA.sim({
 })();
 /* </v8 p4-c07-eclairement> */
 
+/* <v8 p4-c07-eclipses> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un planétaire de table ; l'anneau penché de la Lune tourne au fil des mois, les ombres sont des cônes, la carte montre la vue depuis la Terre et l'année entière */
+var Q = D.Q, H = 620;
 SFA.sim({
   id:"p4-c07-eclipses", ch:"c07", tag:"Astronomie",
   titre:"Éclipses : pourquoi pas tous les mois ?",
-  resume:"Une éclipse exige un alignement presque parfait : la Lune doit être près du plan de l'orbite terrestre.",
-  but:"Glisse la Lune vers le haut ou le bas (ou règle sa hauteur) et regarde si les ombres atteignent la cible. En bas, les 24 alignements d'une année : clique sur un point pour le voir en grand et compte les vraies éclipses. Schéma non à l'échelle.",
+  resume:"L'orbite de la Lune est penchée : presque chaque mois, la Lune passe au-dessus ou en dessous de l'alignement, et les ombres manquent leur cible.",
+  but:"Glisse la Lune vers le haut ou vers le bas et regarde si les ombres atteignent leur cible. Dans la carte du bas, clique sur une nouvelle lune ou une pleine lune de l'année pour la voir en grand et compte les vraies éclipses. Glisse dans le vide pour tourner la maquette.",
   aRetenir:"Éclipse de Soleil : Lune entre Soleil et Terre (nouvelle lune). Éclipse de Lune : Terre entre Soleil et Lune (pleine lune). L'orbite de la Lune est inclinée d'environ 5° sur l'orbite de la Terre : la plupart du temps, la Lune passe trop haut ou trop bas, donc pas d'éclipse chaque mois.",
   piege:"Toutes les nouvelles lunes ne donnent pas d'éclipse de Soleil, et toutes les pleines lunes ne donnent pas d'éclipse de Lune. Les ombres sont aussi bien plus petites que la Terre (ombre de la Lune ≈ quelques centaines de km de large sur la Terre).",
-  build:function(k,S){
-    var P = S.draw.palette, D2R = Math.PI / 180, c = PX.canvas(k, 0.64, 0.95), g1 = PX.canvas(k, 0.36, 0.55), st = {sel:-1, hint:true}, geo = {}, ZM = 5.4, TH = 1.55;
-    var typ = k.seg("Phase", [["pl","Pleine lune"],["nl","Nouvelle lune"]], "pl", function(){ st.sel = -1; });
-    var z = k.slider("Hauteur de la Lune au-dessus du plan", -6, 6, 0.1, 0.3, "R<sub>T</sub>", function(){ st.sel = -1; st.hint = false; });
-    var u0 = k.slider("Orientation de l'orbite lunaire au 1er janvier", 0, 350, 10, 40, "°");
-    k.button("Orbite sans inclinaison (z = 0)", function(){ st.sel = -1; z.set(0); });
-    var ro = k.readouts(["Latitude de la Lune", "Résultat", "Alignements avec éclipse (sur 24)"]);
-    var nt = k.note("Repère : avec l'inclinaison réelle de 5°, z varie entre −5,4 et +5,4 R<sub>T</sub> au cours d'un mois (1 R<sub>T</sub> = rayon de la Terre).", "");
-    function zAt(i){ return ZM * Math.sin((u0.value + 360 * (i * 14.765) / 27.2122) * D2R); }
-    PX.drag(k, c, function(){ return geo.mx == null ? [] : [{x:geo.mx, y:geo.my, r:14, set:function(px, py){ st.sel = -1; st.hint = false; z.set(Math.round(Math.max(-6, Math.min(6, (geo.cy - py) / geo.RE)) * 10) / 10); }}]; });
-    g1.pointer(function(type, p){
-      if (type !== "down" || !geo.gx) return; var best = -1, bd = 24;
-      for (var i = 0; i < 24; i++){ var d = Math.abs(geo.gx(i) - p.x); if (d < bd){ bd = d; best = i; } }
-      if (best >= 0){ st.sel = best; st.hint = false; typ.set(best % 2 ? "pl" : "nl"); z.set(Math.round(zAt(best) * 10) / 10); k.redraw(); }
-    });
-    k.draw(function(){
-      var Z = z.value, T = typ.value, a = Math.abs(Z), ph = PX.phone(c), ctx, res, kind;
-      var RE = Math.min(24, (c.H / 2 - 26) / 6.3), cx = c.W * 0.5, cy = c.H / 2, md = Math.min(170, c.W * 0.34), rm = Math.max(5, RE * 0.28);
-      geo.RE = RE; geo.cy = cy;
-      c.clear(); ctx = c.ctx; PX.bg(c, "#0e1428", "#1b2342");
-      for (var s = 0; s < 40; s++){ ctx.fillStyle = "rgba(255,255,255," + (0.25 + 0.5 * ((s * 37) % 10) / 10) + ")"; ctx.fillRect((s * 97) % c.W, (s * 53) % c.H, 1.3, 1.3); }
-      var sx = ph ? 24 : 34; S.draw.glow(c, sx, cy, 64, P.yellow, 0.5); PX.ball(c, sx, cy, ph ? 15 : 20, "#ffd24a");
-      S.draw.label(c, "Soleil", sx, cy - (ph ? 28 : 34), {color:"#ffd24a", fill:"rgba(255,255,255,.1)", size:11.5});
-      /* lumière du Soleil */
-      ctx.fillStyle = "rgba(255,226,130,.07)"; ctx.fillRect(sx + 10, cy - 6.3 * RE, c.W, 12.6 * RE);
-      S.draw.line(c, sx + 22, cy, c.W - 6, cy, "rgba(200,210,235,.25)", 1, [3, 4]);
-      var rx, ry, ex;
-      if (T === "pl"){
-        var xm = cx + md, ym = cy - Z * RE; geo.mx = xm; geo.my = ym; ex = xm;
-        var g = ctx.createLinearGradient(cx, 0, xm, 0); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,.2)");
-        ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.moveTo(cx, cy - RE); ctx.lineTo(xm, cy - RE * 1.28); ctx.lineTo(xm, cy + RE * 1.28); ctx.lineTo(cx, cy + RE); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy - RE); ctx.lineTo(xm, cy - RE * 0.72); ctx.lineTo(xm, cy + RE * 0.72); ctx.lineTo(cx, cy + RE); ctx.closePath(); ctx.fill();
-        S.draw.label(c, "ombre", (cx + xm) / 2, cy + RE * 0.9 + 4, {color:"#c9d3df", fill:"rgba(255,255,255,.1)", size:11});
-        PX.ball(c, cx, cy, RE, "#2f7fd1"); S.draw.label(c, "Terre", cx, cy + RE + 14, {color:"#9cc3ee", fill:"rgba(255,255,255,.1)", size:11.5});
-        res = a + 0.2725 <= 0.72 ? "Éclipse TOTALE de Lune" : a < 0.72 + 0.2725 ? "Éclipse PARTIELLE de Lune" : a < 1.28 + 0.2725 ? "Éclipse de Lune par la pénombre (peu visible)" : "Pas d'éclipse de Lune";
-        PX.ball(c, xm, ym, rm, "#cfd3da"); kind = "L";
-      } else {
-        var xl = cx - md, yl = cy - Z * RE; geo.mx = xl; geo.my = yl; ex = xl;
-        ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.beginPath(); ctx.moveTo(xl, yl - rm); ctx.lineTo(cx, yl - RE * 0.55); ctx.lineTo(cx, yl + RE * 0.55); ctx.lineTo(xl, yl + rm); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.beginPath(); ctx.moveTo(xl, yl - rm); ctx.lineTo(cx, yl); ctx.lineTo(xl, yl + rm); ctx.closePath(); ctx.fill();
-        PX.ball(c, cx, cy, RE, "#2f7fd1"); S.draw.label(c, "Terre", cx, cy + RE + 14, {color:"#9cc3ee", fill:"rgba(255,255,255,.1)", size:11.5});
-        PX.ball(c, xl, yl, rm, "#8a95a3");
-        res = a <= 1.0 ? "Éclipse CENTRALE de Soleil (totale ou annulaire)" : a < TH ? "Éclipse PARTIELLE de Soleil" : "Pas d'éclipse de Soleil"; kind = "S";
-      }
-      S.draw.label(c, "Lune", geo.mx, geo.my - rm - 12, {color:"#e6e9ef", fill:"rgba(255,255,255,.12)", size:11.5});
-      PX.grip(c, geo.mx, geo.my, a < TH ? P.green : P.red, st.hint ? "glisse la Lune" : null, 6);
-      S.draw.label(c, "z = " + S.fmt(Z, 1) + " R" + "T", geo.mx + (T === "pl" ? 0 : 0), c.H - 12, {color:"#e6e9ef", fill:"rgba(255,255,255,.12)", size:11});
-      /* vignette : vue depuis la Terre */
-      var R = ph ? 20 : 26, ix = c.W - R - 14, iy = R + 18, hit = a < TH;
-      S.draw.panel(c, ix - R - 8, iy - R - 14, 2 * R + 16, 2 * R + 28, {fill:"rgba(10,16,34,.8)", stroke:"rgba(255,255,255,.18)", shadow:false});
-      ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, R, 0, 6.2832); ctx.clip();
-      if (kind === "L"){
-        ctx.fillStyle = "#e9e4d2"; ctx.fillRect(ix - R, iy - R, 2 * R, 2 * R);
-        var off = Z / 0.2725 * R * 0.55, ur = 0.72 / 0.2725 * R; ctx.fillStyle = "rgba(120,40,20,.82)"; ctx.beginPath(); ctx.arc(ix, iy + off, ur, 0, 6.2832); ctx.fill();
-      } else {
-        S.draw.glow(c, ix, iy, R * 1.6, "#ffd24a", .9); ctx.fillStyle = "#ffd96b"; ctx.fillRect(ix - R, iy - R, 2 * R, 2 * R);
-        var off2 = a <= 1 ? 0 : Math.min(3, (a - 1) / 0.55 * 2) * R; ctx.fillStyle = "#14192b"; ctx.beginPath(); ctx.arc(ix, iy + off2 * (Z < 0 ? 1 : -1), R * 1.02, 0, 6.2832); ctx.fill();
-      }
-      ctx.restore(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ix, iy, R, 0, 6.2832); ctx.stroke();
-      S.draw.text(c, "vu de la Terre", ix, iy + R + 8, {size:9.5, color:"#c9d3df", weight:700});
-      S.draw.label(c, res, c.W / 2, 16, {color:hit ? P.green : P.red, size:ph ? 11 : 12.5, fill:"rgba(255,255,255,.92)"});
-      /* frise des 24 alignements de l'année */
-      g1.clear(); var gc = g1.ctx, L = 34, Rr = g1.W - 12, T0 = 18, B = g1.H - 22, i, n = 0;
-      var gx = function(j){ return L + (j + 0.5) * (Rr - L) / 24; }, gy = function(v){ return (T0 + B) / 2 - v / 6.2 * (B - T0) / 2; }; geo.gx = gx;
-      gc.fillStyle = "rgba(36,119,90,.14)"; gc.fillRect(L, gy(TH), Rr - L, gy(-TH) - gy(TH));
-      S.draw.line(g1, L, gy(0), Rr, gy(0), "#a3adba", 1);
-      S.draw.text(g1, "z (R" + "T)", 18, 8, {size:10, color:"#5f6b7a"}); S.draw.text(g1, "zone d'éclipse", Rr - 44, gy(TH) - 7, {size:10, color:P.green});
-      [-5, 0, 5].forEach(function(v){ S.draw.text(g1, String(v), L - 12, gy(v), {size:10, color:"#8a95a3"}); });
-      var mo = ["J","F","M","A","M","J","J","A","S","O","N","D"];
-      for (i = 0; i < 24; i++){
-        var zi = zAt(i), ok = Math.abs(zi) < TH; if (ok) n++;
-        if (i % 2 === 0) S.draw.text(g1, mo[i / 2], gx(i) + (Rr - L) / 48, B + 12, {size:10, color:"#8a95a3"});
-        gc.fillStyle = ok ? P.green : "#b6bfcb"; gc.strokeStyle = i === st.sel ? P.ink : (i % 2 ? "#7a8594" : "#5f6b7a"); gc.lineWidth = i === st.sel ? 3 : 1.4;
-        gc.beginPath(); gc.arc(gx(i), gy(zi), ok ? 6 : 4.5, 0, 6.2832); gc.fill(); gc.stroke();
-        if (i % 2 === 0){ gc.fillStyle = "#0f1b2d"; gc.beginPath(); gc.arc(gx(i), gy(zi), 1.8, 0, 6.2832); gc.fill(); }
-      }
-      S.draw.text(g1, "● nouvelle lune   ○ pleine lune", (L + Rr) / 2, 8, {size:10, color:"#5f6b7a"});
-      var lat = Math.asin(Math.max(-1, Math.min(1, Z / 60.3))) / D2R;
-      ro.set(0, S.fmt(lat, 1) + " °"); ro.set(1, res); ro.set(2, n + " éclipses");
-      nt.set(hit ? "Alignement suffisant : l'ombre ou la pénombre atteint la cible." : "La Lune passe trop haut ou trop bas : son ombre (ou la Terre) la manque. C'est la situation de la plupart des mois. Sur l'année : " + n + " alignements sur 24 donnent une éclipse.", hit ? "" : "warn");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {}, drag = false, orb = Q.orbite(c), DR = Math.PI / 180, ZM = 5.4, TH = 1.55, RT = 0.155, RO = 1.08, RL = 0.10, sel = -1, plat = false, v = null;
+    var typ = k.seg("Phase", [["pl", "Pleine lune"], ["nl", "Nouvelle lune"]], "pl", function(){ stop(); sel = -1; lire(); }), z = k.slider("Hauteur de la Lune au-dessus du plan", -6, 6, 0.1, 0.3, "R<sub>T</sub>", function(){ stop(); sel = -1; plat = false; lire(); }), u0 = k.slider("Orientation de l'orbite lunaire au 1er janvier", 0, 350, 10, 40, "°", function(){ stop(); plat = false; if (sel >= 0) z.set(Math.round(zAt(sel) * 10) / 10); lire(); });
+    k.button("Orbite sans inclinaison (z = 0)", function(){ stop(); sel = -1; plat = true; z.set(0); lire(); });
+    var demo = D.demo(k, function(){ u0.set(40); sel = -1; plat = false; orb.remet(); drive(0); }), ro = k.readouts(["Latitude de la Lune", "Résultat", "Alignements avec éclipse (sur 24)"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    /* i = numéro de l'alignement (pair : nouvelle lune, impair : pleine lune), un tous les 14,765 jours ; u = position sur l'orbite, comptée depuis le plan */
+    function uAt(i){ return u0.value + 360 * (i * 14.765) / 27.2122; } function zAt(i){ return plat ? 0 : ZM * Math.sin(uAt(i) * DR); }
+    function lire(){ var pl = typ.value === "pl", Z = +z.value, f = pl ? 180 : 0, am = plat ? 0 : Math.max(ZM, Math.abs(Z)), u = sel >= 0 ? uAt(sel) : am ? Math.asin(Z / am) / DR : 0; v = {f:f, Z:Z, am:am, ps:u - f, al:true, pl:pl, n:24}; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ var i = va(t, [[0, 0.25], [3.3, 1], [7.2, 1], [9.3, 2], [12.6, 2], [17.1, 9]]), r = Math.round(i), al = Math.abs(i - r) < 0.003, u = uAt(i); v = {f:180 * i, Z:ZM * Math.sin(u * DR), am:ZM, ps:u - 180 * i, al:al, pl:r % 2 === 1, n:t > 21.6 ? 24 : al ? r + 1 : Math.floor(i) + 1, i:i}; if (al){ sel = r; typ.set(v.pl ? "pl" : "nl"); z.set(Math.round(v.Z * 10) / 10); } }
+    var RG = "#c8372d", TI = [[0, "Pourquoi pas d'éclipse chaque mois ?", null],
+      [3.3, [["Pleine lune : "], ["pas d'éclipse", RG]], ["la Lune passe trop bas, sous l'ombre de la Terre", "elle passe sous l'ombre de la Terre"]],
+      [7.1, "Deux semaines plus tard", null],
+      [9.3, [["Nouvelle lune : "], ["pas d'éclipse", RG]], ["son ombre passe au-dessus de la Terre"]],
+      [12.5, "Les mois passent…", null],
+      [17.1, [["Cette fois : "], ["éclipse totale de Lune", "#0f7a5c"]], ["elle traverse le plan juste à la pleine lune", "pleine lune, juste dans le plan"]],
+      [21.6, "Son orbite est penchée de 5°", ["sur 24 alignements de l'année, 4 éclipses seulement", "24 alignements, 4 éclipses"]]];
+    function res(Z, pl){ var a = Math.abs(Z); return pl ? a + 0.2725 <= 0.72 ? "éclipse totale de Lune" : a < 0.72 + 0.2725 ? "éclipse partielle de Lune" : a < TH ? "éclipse de Lune par la pénombre" : "pas d'éclipse" : a <= 1 ? "éclipse centrale de Soleil" : a < TH ? "éclipse partielle de Soleil" : "pas d'éclipse"; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), A = G.A, m = A && v.al && Math.hypot(p.x - G.ml[0], p.y - G.ml[1]) < 30, f = A && p.x > A.L - 10 && p.x < A.R + 10 && p.y > A.T - 12 && p.y < A.B + 20; if (!A || orb.geste(type, p, m || p.y > 404)) return;
+      if (type === "move"){ c.cv.style.cursor = m ? "ns-resize" : f ? "pointer" : p.y < 404 ? "grab" : "default"; return; }
+      if (type === "down" && f){ var b = -1, bd = 1e9, i; for (i = 0; i < 24; i++){ var q = Math.hypot((A.x(i) - p.x) * 2, A.y(zAt(i)) - p.y); if (q < bd){ bd = q; b = i; } } stop(); sel = b; typ.set(b % 2 ? "pl" : "nl"); z.set(Math.round(zAt(b) * 10) / 10); lire(); return; }
+      if (type === "down" && m){ stop(); lire(); drag = true; } if (type === "up") drag = false; if (drag && type === "drag"){ sel = -1; plat = false; var Y = G.Y; z.set(D.clamp(Math.round((Y.I(0, v.pl ? -RO : RO, 0)[1] - p.y) / (RT * Y.vz) * 10) / 10, -6, 6)); lire(); } });
+    /* ---- dessin en volume ---- */
+    function anneau(Y, b, c0, r, n){ var L = [], i; for (i = 0; i < n; i++) L.push(Y.I(r * Math.cos(6.2832 * i / n), b, c0 + r * Math.sin(6.2832 * i / n))); return L; }
+    function enveloppe(P){ P = P.slice().sort(function(p, q){ return p[0] - q[0] || p[1] - q[1]; }); function moitie(R){ var h = []; R.forEach(function(p){ while (h.length > 1){ var a = h[h.length - 2], b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0) h.pop(); else break; } h.push(p); }); h.pop(); return h; } return moitie(P).concat(moitie(P.slice().reverse())); }
+    /* cône de lumière ou d'ombre, d'axe parallèle aux rayons : de (b0, rayon r0) à (b1, rayon r1), à la hauteur h */
+    function cone(ctx, Y, b0, r0, b1, r1, h, col, al){ var P = enveloppe(anneau(Y, b0, h, r0, 28).concat(anneau(Y, b1, h, Math.max(0.001, r1), 28))); ctx.save(); ctx.globalAlpha *= al; ctx.fillStyle = col; ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    /* astre éclairé par le Soleil (qui est du côté b > 0) */
+    function astre(ctx, Y, a, b, h, r, col, dessus, ombre, doux){ var p = Y.I(a, b, h), R = r * Y.S * 1.2247, o = Y.I(0, 0, 0), l = Y.I(0, 1, 0), lx = (l[0] - o[0]) / (Y.S * 1.2247), ly = (l[1] - o[1]) / (Y.S * 1.2247); ctx.save(); ctx.beginPath(); ctx.arc(p[0], p[1], R, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); ctx.save(); ctx.clip(); if (dessus) dessus(p, R); ctx.fillStyle = D.rad(ctx, p[0] + lx * R * 0.55, p[1] + ly * R * 0.55, 0, R * 1.62, [[0, "rgba(255,255,255,.42)"], [0.28, "rgba(255,255,255,0)"], [0.55, "rgba(8,18,40,.18)"], [0.82, "rgba(8,18,40,.72)"], [1, "rgba(8,18,40,.85)"]]); if (doux) ctx.globalAlpha *= 0.3; ctx.fillRect(p[0] - R, p[1] - R, 2 * R, 2 * R); if (ombre) ombre(p, R); ctx.restore(); ctx.restore(); return p; }
+    function terre(ctx, p, R){ ctx.fillStyle = "#58b27c"; [[0.0, -0.35, 0.34, 0.24], [0.22, 0.2, 0.2, 0.36], [0.95, -0.2, 0.42, 0.3], [1.1, 0.35, 0.2, 0.2], [1.55, -0.42, 0.26, 0.16], [1.72, 0.3, 0.18, 0.28]].forEach(function(q){ for (var j = -1; j < 2; j++){ var x = ((q[0] + T0 * 0.05) % 2.2) * 1.0 - 1.1 + j * 2.2; if (Math.abs(x) > 1.4) continue; ctx.beginPath(); ctx.ellipse(p[0] + x * R, p[1] + q[1] * R, q[2] * R * Math.max(0.25, Math.sqrt(Math.max(0, 1.1 - x * x * 0.6))), q[3] * R, 0.3, 0, 6.2832); ctx.fill(); } }); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(p[0], p[1] - R * 0.98, R * 0.42, R * 0.15, 0, 0, 6.2832); ctx.fill(); }
+    /* la Lune vue de la Terre : f = angle depuis la nouvelle lune */
+    var MER = [[-0.30, -0.35, 0.28], [0.25, -0.22, 0.22], [0.10, 0.25, 0.28], [-0.38, 0.18, 0.18], [0.48, 0.10, 0.13], [-0.05, -0.44, 0.13]];
+    function lune(ctx, x, y, R, f){ f = ((f % 360) + 360) % 360; var w = f <= 180, kk = Math.cos((w ? f : 360 - f) * DR), s = w ? 1 : -1; ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fillStyle = "#33405a"; ctx.fill(); ctx.clip(); ctx.beginPath(); ctx.arc(x, y, R, -Math.PI / 2, Math.PI / 2, s < 0); ctx.ellipse(x, y, Math.abs(kk) * R, R, 0, Math.PI / 2, -Math.PI / 2, (kk > 0) === (s > 0)); ctx.closePath(); ctx.fillStyle = "#f2ecda"; ctx.fill(); ctx.clip(); MER.forEach(function(q){ D.disc(ctx, x + q[0] * R, y + q[1] * R, q[2] * R, "rgba(140,136,124,.42)"); }); ctx.restore(); }
+    function vueTerre(ctx, x, y, R, Z){ var a = Math.abs(Z), i; ctx.save(); ctx.beginPath(); D.rr(ctx, x - R * 1.28, y - R * 1.28, R * 2.56, R * 2.56, 12); ctx.clip(); ctx.fillStyle = "#0c1730"; ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4); for (i = 0; i < 16; i++) D.disc(ctx, x - R * 1.28 + ((i * 47) % 100) / 100 * R * 2.56, y - R * 1.28 + ((i * 71) % 100) / 100 * R * 2.56, 0.8, "rgba(255,255,255,.55)");
+      if (!v.al) lune(ctx, x, y, R, v.f); else if (v.pl){ lune(ctx, x, y, R, 180); var px = R / 0.2725; ctx.beginPath(); ctx.arc(x, y, R + 0.5, 0, 6.2832); ctx.save(); ctx.clip(); D.disc(ctx, x, y + Z * px, 1.28 * px, "rgba(40,30,40,.28)"); D.disc(ctx, x, y + Z * px, 0.72 * px, "rgba(128,42,18,.80)"); ctx.restore(); }
+      else { ctx.fillStyle = D.rad(ctx, x, y, R * 0.9, R * 1.9, [[0, "rgba(255,214,90,.9)"], [1, "rgba(255,214,90,0)"]]); ctx.fillRect(x - R * 2, y - R * 2, R * 4, R * 4); D.disc(ctx, x, y, R * 0.94, "#ffd34d"); var of = a <= 1 ? 0 : Math.min(4, (a - 1) / 0.55 * 1.94) * R; if (of < 2 * R) D.disc(ctx, x, y + of * (Z < 0 ? 1 : -1), R * 0.97, "#111b33"); }
+      ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), mob = W < 420, Z = v.Z, a = Math.abs(Z), rz = res(Z, v.pl), ec = a < TH, i, n = 0, omb = v.al && v.pl ? a + 0.2725 <= 0.72 ? 1 : a < 0.9925 ? 0.5 : a < TH ? 0.18 : 0 : 0; for (i = 0; i < 24; i++) if (Math.abs(zAt(i)) < TH) n++;
+      Q.fond(ctx, c.W, c.H); var ou = a < 0.05 ? "exactement dans le plan" : D.fx(a, 1) + " R_{T} " + (Z > 0 ? "au-dessus du plan" : "sous le plan");
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [[v.pl ? "Pleine lune : " : "Nouvelle lune : "], [ec ? rz.replace(" de Lune", "").replace(" de Soleil", "") : "pas d'éclipse", ec ? "#0f7a5c" : RG]], ec ? v.pl ? omb === 1 ? ["la Lune est tout entière dans l'ombre de la Terre", "toute la Lune est dans l'ombre"] : omb === 0.5 ? ["une partie de la Lune traverse l'ombre de la Terre", "une partie est dans l'ombre"] : ["elle traverse seulement la pénombre et pâlit à peine", "dans la pénombre : elle pâlit à peine"] : a <= 1 ? ["totale ou annulaire, selon la distance de la Lune"] : ["seule la pénombre de la Lune touche la Terre"] : [v.pl ? "la Lune passe " + (Z > 0 ? "au-dessus" : "en dessous") + " de l'ombre de la Terre" : "l'ombre de la Lune passe " + (Z > 0 ? "au-dessus" : "en dessous") + " de la Terre", "la Lune passe trop " + (Z > 0 ? "haut" : "bas")]);
+      var SS = Math.min(W / 3.62, 109) * (!on && !v.pl && Z < -4 ? 1 + 0.07 * (Z + 4) : 1), pts = [[0, 2.0, 0.30], [0, 2.1, -0.30], [0.45, 0.45, -0.95], [-0.45, 0.45, -0.95], [0, RO, -1.1], [0, RO, 1.1], [0, -RO, 1.1], [RO, 0, 0.9], [-RO, 0, 0.9], [1.3, 0, 0], [-1.3, 0, 0]], Y = G.Y = Q.cadre(SS, W * (mob ? 0.555 : 0.54), mob ? 250 : 246, dk, orb, pts, W, 84, 404), SUN = 1.85, I3 = Y.I;
+      function pos(f){ var r = f * DR; return [RO * Math.sin(r), RO * Math.cos(r), v.am * RT * Math.sin((f + v.ps) * DR)]; }
+      var ml = pos(v.f); ml[2] = Z * RT; var mp = G.ml = I3(ml[0], ml[1], ml[2]);
+      Q.scene(ctx, function(){
+        /* socle en bois, colonne et bras de laiton */
+        var la = dk ? "#9a7a3a" : "#d2a545"; Y.disque(ctx, 0.08, 0.08, -0.92, 0.52, dk ? "#000814" : "#1c426e", 0.22); Y.cyl(ctx, 0, 0, -0.90, 0.46, 0.07, dk ? "#5b3d26" : "#9a6a42", {haut:dk ? "#70503a" : "#b98558"}); Y.cyl(ctx, 0, 0, -0.83, 0.09, 0.05, la); Y.tige(ctx, [0, 0, -0.8], [0, 0, -RT], 0.045, la); Y.tige(ctx, [0, 0, -0.44], [0, SUN, -0.44], 0.035, la); Y.tige(ctx, [0, SUN, -0.44], [0, SUN, -0.25], 0.035, la); var q = I3(0, 0, -0.44); D.disc(ctx, q[0], q[1], Y.S * 0.045, la);
+        /* anneau de la Lune : morceaux sous le plan, puis derrière la Terre, puis devant */
+        var seg = [[], [], []], f; for (f = 0; f < 360; f += 4){ var A = pos(f), B = pos(f + 4); seg[A[2] + B[2] < -0.001 ? 0 : Y.prof(A[0], A[1]) < 0 ? 1 : 2].push([A, B]); } function arc(L){ L.forEach(function(s){ D.line(ctx, [I3(s[0][0], s[0][1], s[0][2]), I3(s[1][0], s[1][1], s[1][2])], dk ? "#cfe0f6" : "#4c6a92", 2.6); }); }
+        function mLune(){ cote(); astre(ctx, Y, ml[0], ml[1], ml[2], RL, omb ? D.mix("#e9e4d6", "#c65a30", omb) : "#e9e4d6", function(p, R){ MER.forEach(function(m){ D.disc(ctx, p[0] + m[0] * R, p[1] + m[1] * R, m[2] * R, "rgba(120,116,106,.35)"); }); }, null, omb === 1); }
+        function cote(){ if (!v.al || a < 1.6) return; var o = I3(ml[0], ml[1], 0); D.line(ctx, [o, mp], RG, 2, [4, 3]); D.disc(ctx, o[0], o[1], 3, RG); }
+        function ombreLune(){ var s = Math.abs(ml[0]) < 0.35 && ml[1] > 0 ? 1 : 0.5, L = (RO - (a < 1 && v.al && !v.pl ? RT * Math.sqrt(1 - a * a) * 0.98 : 0)) * (s < 1 ? 0.5 : 1); cone(ctx, Y, ml[1], RL, ml[1] - L - (a < 1 ? 0 : 0.15), RL * 1.0, ml[2], "#10203c", 0.16 * s); cone(ctx, Y, ml[1], RL * 0.98, ml[1] - L, 0.002, ml[2], "#10203c", 0.55 * s); }
+        function oL(){ ctx.save(); var d = I3(ml[0], 0, 0), e = I3(0, 0, 0); ctx.translate(d[0] - e[0], d[1] - e[1]); ombreLune(); ctx.restore(); }
+        arc(seg[0]); var bas = Z < -1.5; if (bas){ if (ml[1] > 0) oL(); mLune(); }
+        /* plan de l'orbite de la Terre : plaque de verre */
+        Y.disque(ctx, 0, 0, 0, 1.3, dk ? "#5f9be0" : "#3f86d6", dk ? 0.20 : 0.20); Y.plan(ctx, [0, 0, 0], [1, 0, 0], [0, 1, 0], function(x){ x.strokeStyle = dk ? "rgba(190,215,250,.7)" : "rgba(255,255,255,.95)"; x.lineWidth = 0.022; x.beginPath(); x.arc(0, 0, 1.3, 0, 6.2832); x.stroke(); });
+        /* lumière du Soleil, jusqu'à la Terre */
+        cone(ctx, Y, SUN, 0.24, 0, RT, 0, "#ffc933", dk ? 0.22 : 0.34); for (i = 0; i < 15; i++){ var w = (T0 * 0.16 + i * 0.3819) % 1, k0 = (i % 3 - 1) * 0.11, g = I3(k0 * 0.8, D.lerp(SUN - 0.3, RT * 0.8, w), k0 * 0.3); D.disc(ctx, g[0], g[1], 2.3, "rgba(240,150,20," + 0.9 * Math.sin(Math.PI * w) + ")"); }
+        /* ombre et pénombre de la Terre, du côté opposé au Soleil */
+        cone(ctx, Y, 0, RT, -RO - 0.34, RT * 1.38, 0, "#10203c", 0.16); cone(ctx, Y, 0, RT, -RO - 0.34, RT * 0.62, 0, "#0b1730", 0.58);
+        arc(seg[1]); var dv = Y.prof(ml[0], ml[1]) > 0; if (!bas && !dv) mLune();
+        astre(ctx, Y, 0, 0, 0, RT, "#3b86d8", function(p, R){ terre(ctx, p, R); }, function(p, R){ if (v.al && !v.pl && a < TH){ var q = I3(0, a < 1 ? RT * Math.sqrt(1 - a * a) : 0, D.clamp(Z, -1, 1) * RT); D.disc(ctx, q[0], q[1], R * 0.46, "rgba(8,18,40,.45)"); if (a < 1) D.disc(ctx, q[0], q[1], R * 0.15, "#050b1a"); } });
+        arc(seg[2]); if (!bas && dv){ if (ml[1] > 0) oL(); mLune(); }
+        /* Soleil : globe lumineux */
+        var s = I3(0, SUN, 0), R = Y.S * 0.27 * 1.2247 * 0.82; ctx.fillStyle = D.rad(ctx, s[0], s[1], R * 0.7, R * 1.7, [[0, "rgba(255,205,70,.75)"], [1, "rgba(255,205,70,0)"]]); ctx.beginPath(); ctx.arc(s[0], s[1], R * 1.7, 0, 6.2832); ctx.fill(); ctx.fillStyle = D.rad(ctx, s[0] - R * 0.25, s[1] - R * 0.3, 0, R * 1.3, [[0, "#fff6cf"], [0.5, "#ffd34d"], [1, "#f2a41c"]]); ctx.beginPath(); ctx.arc(s[0], s[1], R, 0, 6.2832); ctx.fill(); G.so = [s[0], s[1], R]; });
+      /* noms */
+      var hl = dk ? "#101a2b" : "rgba(226,239,251,.95)", nc = dk ? "#dbe7f8" : "#10305c", te = I3(0, 0, 0), T = function(tx, x, y, s, col, al){ D.raw(ctx, function(){ D.T(ctx, tx, x, y, {s:s, w:800, c:col, a:al || "center", halo:hl, hw:3.5}); }); };
+      T("Soleil", G.so[0], G.so[1] + G.so[2] + 13, 14.5, nc); T("Terre", te[0] - 4, te[1] - RT * Y.S * 1.2247 - 11, 14.5, nc);
+      if (v.al && a >= 1.6){ var o = I3(ml[0], ml[1], 0), my = (o[1] + mp[1]) / 2, gau = mp[0] > W - 92; T(D.fx(a, 1) + " R_{T}", mp[0] + (gau ? -9 : 9), a < 3 ? o[1] - (o[1] - mp[1]) * 0.12 : my, 15, dk ? "#ff9c92" : RG, gau ? "right" : "left"); }
+      if (!on && v.al) D.appel(ctx, mp[0], mp[1], RL * Y.S * 1.25 + 4, "#1a5fa8", T0);
+      if (v.al){ var rl = RL * Y.S * 1.25 + 3, TG = [[v.pl ? "pleine lune" : "nouvelle lune", "#10305c", mob ? 14 : 15]], cot = mp[1] < 138 ? -1 : !v.pl && Z < -0.05 ? 1 : 0, ht = v.pl && Z < -1.5 ? 1 : -1; if (cot) Q.tag(ctx, mp[0] + cot * 78, mp[1] + (cot > 0 ? Z < -4 ? -14 : 10 : 0), TG, mp[0] + cot * rl, mp[1], W); else Q.tag(ctx, mp[0], mp[1] + ht * 36, TG, mp[0], mp[1] + ht * rl, W); }
+      if (!SFA.studio) orb.conseil(ctx, W - 90, 394, T0); D.raw(ctx, function(){ D.T(ctx, "inclinaison exagérée", 16, 87, {s:12.5, w:700, c:dk ? "#b9cdea" : "#2c5d96", a:"left"}); });
+      /* ---- carte : à gauche la vue depuis la Terre, à droite l'année ---- */
+      var y0 = 410, x0 = 14, w0 = W - 28, ch = H - y0 - 12; Q.carte(ctx, x0, y0, w0, ch); var Ri = mob ? 36 : 47, xi = x0 + 12 + Ri * 1.28, yi = y0 + 32 + Ri * 1.28; D.T(ctx, "vu de la Terre", xi, y0 + 17, {s:13.5, w:800, c:D.MUT}); D.raw(ctx, function(){ vueTerre(ctx, xi, yi, Ri, Z); });
+      var leg = !v.al ? "" : v.pl ? omb === 1 ? "Lune rouge" : omb === 0.5 ? "Lune entamée" : omb ? "un peu plus sombre" : "Lune entière" : a <= 1 ? "Soleil caché" : ec ? "Soleil entamé" : "Soleil entier"; D.fit(ctx, leg, xi, yi + Ri * 1.28 + 17, Ri * 2.56 + 14, {s:14, w:800, c:D.INK});
+      var xl = xi + Ri * 1.28 + (mob ? 34 : 42), xr = x0 + w0 - 14, yt = y0 + 38, yb = H - 64, AX = G.A = {L:xl, R:xr, T:yt, B:yb}; AX.x = function(j){ return xl + (j * 14.765 + 7) / 358 * (xr - xl); }; AX.y = function(s){ return (yt + yb) / 2 - s / 6.2 * (yb - yt) / 2; };
+      D.fit(ctx, ["hauteur de la Lune à chaque alignement", "hauteur à chaque alignement", "hauteur de la Lune (R_{T})"], xl - 18, y0 + 17, xr - xl + 18, {s:13.5, w:800, c:D.MUT, a:"left"});
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(60,190,140,.20)" : "rgba(15,122,92,.14)"; ctx.fillRect(xl, AX.y(TH), xr - xl, AX.y(-TH) - AX.y(TH)); }); D.line(ctx, [[xl, AX.y(0)], [xr, AX.y(0)]], D.MUT, 1.2); [-5, 5].forEach(function(s){ D.T(ctx, (s > 0 ? "+" : "−") + "5", xl - 7, AX.y(s), {s:12.5, w:700, c:D.MUT, a:"right"}); }); D.T(ctx, "0", xl - 7, AX.y(0), {s:12.5, w:700, c:D.MUT, a:"right"});
+      "JFMAMJJASOND".split("").forEach(function(m, j){ D.T(ctx, m, xl + (j + 0.5) / 12 * (xr - xl), yb + 13, {s:12.5, w:700, c:D.MUT}); });
+      for (i = 0; i < 24; i++){ if (i >= v.n) break; var zi = zAt(i), ok = Math.abs(zi) < TH, r = mob ? 3.6 : 4.6, X = AX.x(i), yy = AX.y(zi); if (ok) r += 1.2; (function(X, yy, r, ok, i){ D.raw(ctx, function(){ var co = ok ? dk ? "#4fd3a3" : "#0f7a5c" : dk ? "#9db0cc" : "#7c8ba1"; D.disc(ctx, X, yy, r, i % 2 ? dk ? "#16243a" : "#ffffff" : co); ctx.strokeStyle = co; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, yy, r, 0, 6.2832); ctx.stroke(); if (i === sel && v.al){ ctx.strokeStyle = dk ? "#ff8a80" : RG; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(X, yy, r + 4.5, 0, 6.2832); ctx.stroke(); } }); })(X, yy, r, ok, i); }
+      var ly = H - 29, gx = (xl + xr) / 2; D.fit(ctx, mob ? "● nouvelle   ○ pleine lune" : "● nouvelle lune   ○ pleine lune   vert : éclipse", gx - 6, ly + 1, xr - xl + 20, {s:12.5, w:700, c:D.MUT}); V.end();
+      ro.set(0, v.al ? D.fx(Math.asin(D.clamp(Z / 60.3, -1, 1)) / DR, 1) + " °" : "…"); ro.set(1, v.al ? rz.charAt(0).toUpperCase() + rz.slice(1) : "…"); ro.set(2, on && t < 21.6 ? "?" : n + " éclipse" + (n > 1 ? "s" : ""));
+      nt((plat ? "Sans inclinaison, chaque nouvelle lune et chaque pleine lune donnerait une éclipse. " : "") + "R<sub>T</sub> = rayon de la Terre. Hauteurs et cônes d'ombre à l'échelle de la Terre ; distances très raccourcies, Lune agrandie, Soleil réduit. L'année dessinée est un exemple."); }
+    lire(); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c07-eclipses> */
 
 SFA.sim({
   id:"p4-c07-phases", ch:"c07", tag:"Astronomie",

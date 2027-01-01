@@ -650,137 +650,93 @@ SFA.sim({
 })();
 /* </v8 p5-c02-poutre> */
 
+/* <v8 p5-c02-train> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : le wagon ouvert en coupe, un grand pendule au plafond, le paysage qui défile ; dessous, la vitesse du train ou l'angle selon l'accélération, et les forces sur la boule */
+var Q = D.Q, H = 620, g0 = P5.g, CT = "#0f7a5c", CA = "#d9650f", CB = "#1a5fa8", CP = "#10305c", DG = 180 / Math.PI;
 SFA.sim({
   id: "p5-c02-train", ch: "c02", tag: "Référentiels",
   titre: "Le pendule dans un train qui accélère",
-  resume: "Accélération du train → inclinaison du fil.",
-  but: "Fais accélérer ou freiner le train (curseur, ou attrape la boule et déplace-la). Observe l'angle du fil, puis change la masse : l'angle change-t-il ? Les poignées suspendues au plafond penchent du même angle. Relève le défi pour retrouver l'accélération à partir de l'angle. Glisse ailleurs sur la scène pour tourner la vue.",
-  aRetenir: "Vu du quai (référentiel galiléen), la boule accélère avec le train : T + P = m·a, d'où tan θ = a/g. L'angle ne dépend pas de la masse. La tension vaut T = m·√(g² + a²).",
-  piege: "Dans le train, on dit « une force pousse la boule vers l'arrière » : c'est une force d'inertie, apparente, qui n'existe que dans un référentiel qui accélère. Dans un référentiel galiléen, aucune force ne pousse vers l'arrière.",
+  resume: "Le train accélère : la boule part vers l'arrière. Il freine : elle part vers l'avant. À vitesse constante, le fil reste vertical.",
+  but: "Attrape la boule, ou glisse le point sur la courbe, pour choisir l'accélération du train ; glisse ailleurs pour tourner la maquette. Change ensuite la masse : l'angle change-t-il ? Les poignées suspendues penchent toutes du même angle.",
+  aRetenir: "Vu du quai (référentiel galiléen), la boule accélère avec le train : P + T = m·a (vecteurs), d'où tan θ = a/g. L'angle ne dépend pas de la masse. La tension du fil vaut T = m·√(g² + a²).",
+  piege: "Dans le train, on dit « une force pousse la boule vers l'arrière » : c'est une force d'inertie, apparente, qui n'existe que dans un référentiel qui accélère. Vu du quai, aucune force ne pousse la boule vers l'arrière : c'est le fil qui l'entraîne vers l'avant.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.72});
-    if (c.W < 470){ c.ratio = 0.8; c.resize(); }
-    var a = k.slider("Accélération du train (+ : accélère, − : freine)", -6, 6, 0.1, 2, "m/s²");
-    var m = k.slider("Masse de la boule", 0.1, 2, 0.1, 0.5, "kg");
-    var seg = k.seg("Vue", [["quai", "Vue du quai"], ["train", "Vue du train"]], "quai");
-    var ro = k.readouts(["Angle avec la verticale", "Tangente de l'angle (= a/g)", "Tension du fil", "Poids de la boule", "ΣF = m·a"]);
-    var tg = [8, 18, 25], di = 0, nt = k.note("", "");
-    k.button("Nouveau défi", function(){ di = (di + 1) % tg.length; });
-    var L = 1.75, HL = [0.55, 0.55, 0.55, 0.55], hx = [-3.1, -1.9, 1.9, 3.1];
-    var st = {th: Math.atan(a.value / P5.g), om: 0, sth: hx.map(function(){ return Math.atan(a.value / P5.g); }), som: hx.map(function(){ return 0; }), v: 22, x: 0, yaw: 0, pitch: 0.1};
-    /* le fil se met en mouvement puis s'amortit vers l'angle d'équilibre : tan θ = a/g (même chose pour chaque poignée) */
-    function pend(th, om, Lp, dt){ var g = P5.g, A = a.value, n = 4, h = dt / n; for (var i = 0; i < n; i++){ var al = (A * Math.cos(th) - g * Math.sin(th)) / Lp - 3.2 * om; om += al * h; th += om * h; } return [th, om]; }
-    var lp = k.loop(function(dt){
-      var r = pend(st.th, st.om, L, dt); st.th = r[0]; st.om = r[1];
-      for (var j = 0; j < hx.length; j++){ r = pend(st.sth[j], st.som[j], HL[j], dt); st.sth[j] = r[0]; st.som[j] = r[1]; }
-      /* défilement du paysage : la vitesse du train varie avec a (décor seulement : elle reste entre 6 et 40 m/s) */
-      st.v += a.value * dt; if (st.v > 40) st.v = 6; if (st.v < 6) st.v = 40;
-      st.x += st.v * dt; k.redraw();
-    });
-    lp.play();
-    var PIV = [0, 3.38, -0.1], cam0 = null, drag = null;
-    function bobAt(th){ return [PIV[0] - Math.sin(th) * L, PIV[1] - Math.cos(th) * L, PIV[2]]; }
-    c.pointer(function(type, q){
-      if (!cam0) return;
-      if (type === "down"){ var b = cam0.p(bobAt(st.th)); drag = Math.hypot(b.x - q.x, b.y - q.y) < 36 ? {bob: true} : {x: q.x, y: q.y, yaw: st.yaw, pitch: st.pitch}; }
-      else if (type === "drag" && drag){
-        if (drag.bob){ var best = 0, bd = 1e9; for (var t = -0.55; t <= 0.55; t += 0.005){ var p = cam0.p(bobAt(t)), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd){ bd = d; best = t; } } a.set(Math.round(P5.g * Math.tan(best) * 10) / 10); }
-        else { st.yaw = Math.max(-1, Math.min(1, drag.yaw - (q.x - drag.x) * 0.008)); st.pitch = Math.max(0, Math.min(0.9, drag.pitch + (q.y - drag.y) * 0.006)); }
-        k.redraw();
-      } else if (type === "up") drag = null;
-    });
-    c.cv.style.touchAction = "none";
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, g = P5.g, A = a.value, eq = Math.atan(A / g), small = c.W < 470, i;
-      var cam = {yaw: st.yaw, pitch: st.pitch, dist: small ? 11.5 : 12.5, target: [0, 2.0, 0], focal: Math.min(c.W * 1.5, c.H * 2.2), cx: c.W / 2, cy: c.H * 0.5};
-      var C0 = new P5d.Cam(cam); cam0 = C0;
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, c.H, [[0, "#8ec3ec"], [0.6, "#d4e9f7"], [1, "#e8f2ea"]]); ctx.fillRect(0, 0, c.W, c.H);
-      var hz = C0.p([0, 0, -3000]).y;
-      /* collines lointaines (défilent lentement : parallaxe) */
-      [[0.02, "#b9d7b0", 26, 90], [0.06, "#a3c99a", 18, 55]].forEach(function(Lh){
-        ctx.fillStyle = Lh[1]; ctx.beginPath(); ctx.moveTo(0, hz + 2);
-        for (var x = 0; x <= c.W + 10; x += 10){ var u = x + st.x * Lh[0] * 8; ctx.lineTo(x, hz - Lh[2] * (0.55 + 0.45 * Math.sin(u / Lh[3])) - 6 * Math.sin(u / 23)); }
-        ctx.lineTo(c.W, hz + 2); ctx.fill(); });
-      ctx.fillStyle = "#9cc58a"; ctx.fillRect(0, hz, c.W, c.H - hz);
-      /* 1. sol, ballast, traverses et rails */
-      var G = P5d.scene(c, cam), off = ((st.x % 0.8) + 0.8) % 0.8;
-      G.poly([[-60, -0.02, -40], [60, -0.02, -40], [60, -0.02, 20], [-60, -0.02, 20]], "#9cc58a", {flat: true});
-      G.poly([[-60, 0, -1.9], [60, 0, -1.9], [60, 0, 1.9], [-60, 0, 1.9]], "#a89f92", {flat: true});
-      for (var x = -30 - off; x < 30; x += 0.8) G.poly([[x - 0.13, 0.01, -1.3], [x + 0.13, 0.01, -1.3], [x + 0.13, 0.01, 1.3], [x - 0.13, 0.01, 1.3]], "#6b5a4a", {flat: true});
-      G.draw();
-      var sc = P5d.scene(c, cam);
-      [-0.72, 0.72].forEach(function(z){ sc.tube([-40, 0.08, z], [40, 0.08, z], 0.09, "#8a95a3", {plain: true, bias: 2}); });
-      /* poteaux de caténaire et arbres (défilent) */
-      var po = ((st.x % 24) + 24) % 24;
-      for (x = -36 - po; x < 36; x += 24){ sc.tube([x, 0, -2.6], [x, 5.6, -2.6], 0.2, "#7d6a58"); sc.tube([x, 5.3, -2.6], [x, 5.3, 0.4], 0.12, "#7d6a58"); }
-      sc.tube([-40, 5.0, 0], [40, 5.0, 0], 0.03, "#3b3328", {plain: true});
-      var to = ((st.x % 17) + 17) % 17;
-      for (x = -40 - to; x < 40; x += 17){ var tz = -7 - 3 * Math.abs(Math.sin(Math.floor((x + st.x) / 17) * 1.7)); sc.tube([x, 0, tz], [x, 1.8, tz], 0.4, "#7a5a3a"); sc.ball([x, 3.2, tz], 1.7, "#5d9c4f"); }
-      /* wagons voisins (fermés) */
-      [-11, 11].forEach(function(cx){
-        sc.box([cx, 2.05, 0], [6.4, 1.35, 1.4], ["#1f4b9e", "#1f4b9e", "#1f4b9e", "#1f4b9e", "#d6dde6", null]);
-        for (var w = -2; w <= 2; w++) sc.poly([[cx + w * 2.4 - 0.8, 2.35, 1.41], [cx + w * 2.4 + 0.8, 2.35, 1.41], [cx + w * 2.4 + 0.8, 3.0, 1.41], [cx + w * 2.4 - 0.8, 3.0, 1.41]], "#bfdcf2", {bias: -0.02});
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 23.6, T0 = 0, G = {}, mem = {}, mem2 = {}, orb = Q.orbite(c), prise = null, th = 0, om = 0, xs = 0, vs = 12;
+    var a = k.slider("Accélération du train (+ : accélère, − : freine)", -6, 6, 0.1, 2, "m/s²", stop), m = k.slider("Masse de la boule", 0.1, 2, 0.1, 0.5, "kg", stop), vue = k.seg("Forces vues", [["quai", "depuis le quai"], ["train", "depuis le train"]], "quai");
+    var demo = D.demo(k, function(){ m.set(0.5); orb.remet(); th = om = 0; drive(0); }), ro = k.readouts(["Angle avec la verticale", "a/g = tan θ", "Tension du fil", "Poids de la boule", "ΣF = m·a"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    var PH = [[0, 0], [1, 2], [7.5, 0], [13, -3], [13 + 13 / 3, 0], [18.2, 2]];
+    function acc(t){ var r = 0; PH.forEach(function(p){ if (t >= p[0]) r = p[1]; }); return r; }
+    function vit(t){ var v = 0, i, e; for (i = 0; i < PH.length; i++){ e = i + 1 < PH.length ? PH[i + 1][0] : 1e9; if (t > PH[i][0]) v += PH[i][1] * (Math.min(t, e) - PH[i][0]); } return Math.max(0, v); }
+    function drive(t){ var z = acc(t); if (Math.abs(a.value - z) > 1e-6) a.set(z); }
+    var TI = [[0, "Le train démarre : où part la boule ?"],
+      [3.3, [["Vers l'arrière : "], ["11,5°", CT]], ["le train avance, la boule prend du retard"]],
+      [7.5, "La vitesse se stabilise"],
+      [9.3, [["Vitesse constante : "], ["fil vertical", CT]], ["pourtant, le train roule à 47 km/h"]],
+      [13, "Le train freine"],
+      [14.9, [["Vers l'avant : "], ["17°", CT]], ["la boule continue sur sa lancée, le fil la retient", "la boule continue, le fil la retient"]],
+      [17.5, "À l'opposé de l'accélération", ["tan θ = a/g, quelle que soit la masse de la boule", "tan θ = a/g, quelle que soit la masse"]]];
+    var A0 = -1.34, A1 = 1.34, B0 = -0.80, B1 = 0.64, ZF = 0.26, ZT = 1.30, L = 0.76, PV = [0, 0.03, ZT], EX = [[A0, B0, 0], [A1, B0, 0], [A1, B1, -0.3], [A0, B1, -0.3], [-1.24, -0.42, 1.40], [1.24, -0.42, 1.40]];
+    function bob(z){ return [PV[0] - Math.sin(z) * L, PV[1], PV[2] - Math.cos(z) * L]; }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, hb = G.b && Math.hypot(p.x - G.b[0], p.y - G.b[1]) < 38, hg = A && A.th && p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 22; if (orb.geste(type, p, hb || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = hb ? "grab" : hg ? "ew-resize" : p.y < G.yc ? "move" : "default"; return; }
+      if (type === "down"){ prise = hb ? "b" : hg ? "g" : null; if (prise) stop(); } if (prise && type !== "up"){ var z = +a.value; if (prise === "g") z = A.ix(p.x); else if (type === "drag"){ var best = 0, bd = 1e9, i, s, d; for (i = -56; i <= 56; i++){ s = bob(i / 100); s = G.Y.I(s[0], s[1], s[2]); d = Math.hypot(s[0] - p.x, s[1] - p.y); if (d < bd){ bd = d; best = i / 100; } } z = g0 * Math.tan(best); } a.set(D.clamp(Math.round(z * 10) / 10, -6, 6)); } if (type === "up") prise = null; });
+    /* ---- paysage qui défile ---- */
+    function sol(x, Y, dk){ var i, u, pas = 0.17, w = (((xs % pas) + pas) % pas); Y.poly(x, [[A0, -0.44, 0.002], [A1, -0.44, 0.002], [A1, 0.44, 0.002], [A0, 0.44, 0.002]], dk ? "#4a4f5a" : "#b9b2a6"); for (i = 0; i < 18; i++){ u = A0 - w + i * pas; var u0 = Math.max(A0, u), u1 = Math.min(A1, u + 0.07); if (u1 > u0) Y.poly(x, [[u0, -0.38, 0.006], [u1, -0.38, 0.006], [u1, 0.38, 0.006], [u0, 0.38, 0.006]], dk ? "#5d4a38" : "#8a6a4c"); } [-0.27, 0.27].forEach(function(b){ Y.boite(x, A0, b - 0.012, 0.006, A1 - A0, 0.024, 0.03, dk ? "#8a97aa" : "#8f9bab"); }); }
+    function decor(x, Y, dk){ var P = 2.9, i, n = 6, l = []; for (i = 0; i < n; i++){ var u = ((((i * P / n - xs) % P) + P) % P) - P / 2, k1 = D.clamp((1.28 - Math.abs(u)) / 0.14, 0, 1); if (k1 > 0.02) l.push([u, i, k1]); } Y.trie(x, l.map(function(o){ return [o[0], -0.64, function(){ if (o[1] % 3 === 2){ var z = 1.15 * o[2]; Y.tige(x, [o[0], -0.60, 0], [o[0], -0.60, z], 0.030, dk ? "#7d8ba0" : "#7c6a58"); Y.tige(x, [o[0], -0.66, z * 0.92], [o[0], -0.54, z * 0.92], 0.022, dk ? "#7d8ba0" : "#7c6a58"); } else Y.arbre(x, o[0], -0.66 + 0.05 * (o[1] % 3), (0.58 + 0.10 * (o[1] % 2)) * o[2], T0); }]; })); }
+    /* ---- wagon : chaque morceau fixe une seule fois ---- */
+    var WN = [[-1.04, -0.60], [-0.50, -0.06], [0.06, 0.50], [0.60, 1.04]], BW = -0.40;
+    function caisse(x, Y, dk){ var mu = dk ? "#8fa3c0" : "#f3f6fa", mb = dk ? "#7389a8" : "#dfe8f2", bl = dk ? "#2b62b0" : "#2f74c9", i; function pan(u0, u1, z0, z1, col){ Y.poly(x, [[u0, BW, z0], [u1, BW, z0], [u1, BW, z1], [u0, BW, z1]], col); }
+      pan(-1.2, 1.2, ZF, 0.60, mu); pan(-1.2, 1.2, 1.08, ZT, mu); var E = [-1.2].concat([].concat.apply([], WN)).concat([1.2]); for (i = 0; i < 5; i++) pan(E[2 * i], E[2 * i + 1], 0.60, 1.08, mu);
+      WN.forEach(function(w){ x.save(); x.globalAlpha = 0.20; pan(w[0], w[1], 0.60, 1.08, "#bfe2ff"); x.restore(); var P = [[w[0], 0.60], [w[1], 0.60], [w[1], 1.08], [w[0], 1.08], [w[0], 0.60]].map(function(p){ return Y.I(p[0], BW, p[1]); }); D.line(x, P, dk ? "#54688a" : "#9fb0c4", Math.max(1.4, Y.S * 0.014)); });
+      pan(-1.2, 1.2, ZF, 0.32, bl); pan(-1.2, 1.2, 0.545, 0.57, bl); Y.poly(x, [[-1.2, BW, ZF], [-1.2, 0.03, ZF], [-1.2, 0.03, ZT], [-1.2, BW, ZT]], mb); Y.poly(x, [[-1.2, -0.28, ZF], [-1.2, -0.06, ZF], [-1.2, -0.06, 0.92], [-1.2, -0.28, 0.92]], dk ? "#5f7596" : "#c3d2e2"); }
+    function plancher(x, Y, dk){ var bl = dk ? "#2459a3" : "#2f74c9"; Y.boite(x, -1.14, 0.30, 0.10, 2.28, 0.06, 0.08, dk ? "#2b3442" : "#4a5666"); Y.boite(x, -1.22, -0.42, ZF - 0.09, 2.44, 0.84, 0.09, [dk ? "#9a8a72" : "#d9cbb4", bl, D.shade(bl, -0.2)]); Y.poly(x, [[-1.22, 0.422, 0.20], [1.22, 0.422, 0.20], [1.22, 0.422, 0.215], [-1.22, 0.422, 0.215]], "#ffffff"); }
+    function siege(x, Y, u, s, dk){ var b = dk ? "#3a63a0" : "#3c6fb5"; Y.boite(x, u - 0.10, -0.38, ZF, 0.20, 0.17, 0.12, dk ? "#33435c" : "#56657a"); if (s < 0) Y.boite(x, u - 0.12, -0.38, ZF + 0.12, 0.05, 0.17, 0.26, b); Y.boite(x, u - 0.10, -0.38, ZF + 0.12, 0.20, 0.17, 0.04, b); if (s > 0) Y.boite(x, u + 0.07, -0.38, ZF + 0.12, 0.05, 0.17, 0.26, b); }
+    function voyageur(x, Y, u, s, col, ch){ var z = ZF + 0.16, w = -th * 0.25; Y.tige(x, [u - s * 0.02, -0.24, z + 0.03], [u - s * 0.15, -0.23, z + 0.03], 0.065, "#33435c"); Y.tige(x, [u - s * 0.15, -0.23, z + 0.02], [u - s * 0.15, -0.23, ZF + 0.03], 0.055, "#33435c"); Y.tige(x, [u + s * 0.01, -0.28, z + 0.06], [u + s * 0.01 + Math.sin(w) * 0.15, -0.28, z + 0.20], 0.125, col); Y.bille(x, u + s * 0.005 + Math.sin(w) * 0.28, -0.28, z + 0.325, 0.056, "#e3b48f"); var h = Y.I(u + s * 0.005 + Math.sin(w) * 0.28, -0.28, z + 0.34), r = 0.056 * Y.S * 1.16; D.disc(x, h[0], h[1], 0, ch); x.fillStyle = ch; x.beginPath(); x.arc(h[0], h[1], r, Math.PI * 1.02, Math.PI * 1.98); x.closePath(); x.fill(); }
+    function roue(x, Y, u){ var b = 0.335, z = 0.115, r = 0.085; Y.plan(x, [u, b, z], [1, 0, 0], [0, 0, 1], function(y){ y.fillStyle = "#2b3442"; y.beginPath(); y.arc(0, 0, r, 0, 6.2832); y.fill(); y.fillStyle = "#aeb9c8"; y.beginPath(); y.arc(0, 0, r * 0.74, 0, 6.2832); y.fill(); y.strokeStyle = "#4a5666"; y.lineWidth = 0.014; for (var i = 0; i < 3; i++){ var q = -xs / r + i * 1.0472; y.beginPath(); y.moveTo(Math.cos(q) * r * 0.7, -Math.sin(q) * -r * 0.7); y.lineTo(-Math.cos(q) * r * 0.7, Math.sin(q) * -r * 0.7); y.stroke(); } y.fillStyle = "#2b3442"; y.beginPath(); y.arc(0, 0, r * 0.2, 0, 6.2832); y.fill(); }); }
+    function nomv(ctx, n, x, y, s, col, al){ var w = D.tw(ctx, n, s, 800), x0 = al === "right" ? x - w : al === "center" ? x - w / 2 : x; D.T(ctx, n, x0, y, {s: s, w: 800, c: col, a: "left"}); var l = Math.min(w, s * 0.8); D.arrow(ctx, x0 + w - l, y - s * 0.72, x0 + w + 1, y - s * 0.72, col, 1.5, 5); return w; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), A = +a.value, ms = +m.value, eq = Math.atan(A / g0), P = ms * g0, T = ms * Math.sqrt(g0 * g0 + A * A), yc = G.yc = mob ? 398 : 428, fin = on && t >= 17.5, qu = on && t < 3.3, dg = function(z){ return D.nz(Math.abs(z) * DG, 1) + "°"; };
+      Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (Math.abs(A) < 0.05) Q.head(ctx, W, [["Vitesse constante : "], ["fil vertical", CT]], ["pas d'accélération, le fil ne penche pas"]); else Q.head(ctx, W, [[A > 0 ? "Vers l'arrière : " : "Vers l'avant : "], [dg(eq), CT]], ["le train " + (A > 0 ? "accélère" : "freine") + " de " + D.nz(Math.abs(A), 1) + " m/s² : tan θ = a/g"]);
+      /* vue de départ un peu tournée vers la gauche : le wagon s'étale sur toute la largeur et le pendule se voit de face */
+      var O = {a: -0.40 + (orb.a < 0 ? orb.a * 0.48 : orb.a), e: -0.06 + orb.e * 0.9}, SS = Math.min((W - 14) / 3.42, 158), Y = G.Y = Q.cadre(SS, W * 0.5, mob ? 286 : 306, dk, O, EX, W, 82, yc - 6), b = bob(th), p0, p1, rb = 0.118 * Math.pow(ms / 0.5, 1 / 3);
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "s" + Y.S.toFixed(2) + Y.CY.toFixed(1), function(x){ Y.socle(x, A0, A1, B0, B1, {sol: "herbe", ep: 0.15}); });
+        sol(ctx, Y, dk); decor(ctx, Y, dk); Y.poly(ctx, [[-1.2, -0.38, 0.008], [1.26, -0.38, 0.008], [1.26, 0.50, 0.008], [-1.2, 0.50, 0.008]], "rgba(20,30,45,.26)");
+        [-0.96, -0.66, 0.66, 0.96].forEach(function(u){ roue(ctx, Y, u); });
+        Q.calque(mem2, ctx, W, H, "w" + Y.S.toFixed(2) + Y.CY.toFixed(1), function(x){ plancher(x, Y, dk); caisse(x, Y, dk); });
+        [[-0.96, -1, "#c0476f", "#3a2a1e"], [0.96, 1, "#3f9468", "#7a5230"]].forEach(function(z){ siege(ctx, Y, z[0], z[1], dk); if (z[2]) voyageur(ctx, Y, z[0], z[1], z[2], z[3]); });
+        Y.tige(ctx, [-1.18, -0.16, ZT - 0.08], [1.18, -0.16, ZT - 0.08], 0.016, "#aeb9c8"); [-0.66, -0.48, 0.48, 0.66].forEach(function(u){ var l = 0.20, e = [u - Math.sin(th) * l, -0.16, ZT - 0.08 - Math.cos(th) * l], q = Y.I(e[0], e[1], e[2] - 0.03); Y.tige(ctx, [u, -0.16, ZT - 0.08], e, 0.014, "#5f6b7a"); ctx.strokeStyle = "#e9b93a"; ctx.lineWidth = Math.max(2, Y.S * 0.020); ctx.beginPath(); ctx.arc(q[0], q[1], Y.S * 0.034, 0, 6.2832); ctx.stroke(); });
+        /* demi-toit, coupé dans l'axe du wagon */
+        var bl = dk ? "#2459a3" : "#2f74c9"; Y.boite(ctx, -1.24, -0.44, ZT, 2.48, 0.46, 0.07, [dk ? "#4d6a93" : "#e7eef6", bl, D.shade(bl, -0.2)]);
+        /* pendule */
+        Y.boite(ctx, -0.07, 0.0, ZT - 0.035, 0.14, 0.06, 0.035, "#4a5666"); p0 = Y.I(PV[0], PV[1], PV[2] - 0.03); p1 = Y.I(b[0], b[1], b[2]); var pv = Y.I(PV[0], PV[1], PV[2] - L - 0.10); ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = dk ? "rgba(230,240,255,.75)" : "rgba(16,48,92,.65)"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(pv[0], pv[1]); ctx.stroke(); ctx.restore();
+        if (Math.abs(th) > 0.025){ var R = L * 0.60, K = [[p0[0], p0[1]]], i; for (i = 0; i <= 14; i++) K.push(Y.I(PV[0] - Math.sin(th * i / 14) * R, PV[1], PV[2] - Math.cos(th * i / 14) * R)); ctx.beginPath(); K.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "rgba(70,220,160,.38)" : "rgba(15,150,100,.32)"; ctx.fill(); D.line(ctx, K.slice(1), dk ? "#4fe0aa" : CT, 2.6); }
+        D.line(ctx, [p0, p1], "#1d2735", Math.max(2, Y.S * 0.016)); var om0 = Y.I(b[0], b[1], ZF); ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = "#1d2735"; ctx.beginPath(); ctx.ellipse(om0[0], om0[1], rb * Y.rx * 0.9, rb * Y.ry * 0.9, 0, 0, 6.2832); ctx.fill(); ctx.restore(); Y.bille(ctx, b[0], b[1], b[2], rb, "#e8912d");
+        /* accélération du train, le long du wagon */
+        if (Math.abs(A) > 0.05){ var l = A * 0.15; Y.fleche(ctx, [-l / 2, 0.54, 0.05], [l / 2, 0.54, 0.05], mob ? 5 : 7, dk ? "#ffb070" : CA); }
       });
-      /* wagon central, en coupe : paroi du fond, plancher, plafond, sièges, voyageurs */
-      sc.poly([[-4.2, 0.7, -1.4], [4.2, 0.7, -1.4], [4.2, 3.4, -1.4], [-4.2, 3.4, -1.4]], "#eef2f7", {bias: 1});
-      for (var w2 = -1; w2 <= 1; w2++) sc.poly([[w2 * 2.4 - 0.85, 1.75, -1.39], [w2 * 2.4 + 0.85, 1.75, -1.39], [w2 * 2.4 + 0.85, 2.75, -1.39], [w2 * 2.4 - 0.85, 2.75, -1.39]], "#a9d2ef", {bias: 0.9, stroke: "#8a95a3"});
-      sc.box([0, 0.62, 0], [4.2, 0.1, 1.4], ["#1f4b9e", "#1f4b9e", "#1f4b9e", "#1f4b9e", "#b7a993", "#333"]);
-      sc.box([0, 3.45, -0.1], [4.2, 0.06, 1.3], ["#d6dde6", "#d6dde6", "#d6dde6", "#d6dde6", "#c4ccd6", "#f4f6f8"]);
-      sc.box([0, 3.6, 0], [4.2, 0.12, 1.45], ["#1f4b9e", "#1f4b9e", "#1f4b9e", "#1f4b9e", "#9aa6b6", null]);
-      sc.box([0, 0.42, 1.38], [4.2, 0.28, 0.04], "#173a7c");
-      sc.tube([-4.2, 0.7, 1.38], [-4.2, 3.55, 1.38], 0.12, "#173a7c"); sc.tube([4.2, 0.7, 1.38], [4.2, 3.55, 1.38], 0.12, "#173a7c");
-      sc.tube([-4.1, 3.3, -0.1], [4.1, 3.3, -0.1], 0.05, "#c7ced8");
-      var COL = ["#c43a7a", "#24775a", "#e07a1f", "#6236c4"];
-      [-3.5, -2.3, 2.3, 3.5].forEach(function(sx, j){
-        sc.box([sx, 1.0, -0.9], [0.55, 0.22, 0.45], ["#3b4a63", "#3b4a63", "#3b4a63", "#3b4a63", "#2f7fd1", null]);
-        sc.box([sx + 0.5 * (j < 2 ? -1 : 1), 1.55, -0.9], [0.08, 0.55, 0.45], "#2f7fd1");
-        P5d.person(sc, {at: [sx + 0.12 * (j < 2 ? -1 : 1), 0.72, -0.9], face: j < 2 ? Math.PI / 2 : -Math.PI / 2, h: 1.65, shirt: COL[j], pants: "#2c3a4e", hair: ["#3a2a1e", "#d9b26a", "#1f1a17", "#a0612b"][j], shadow: false,
-          pose: {footL: [-0.08, 0, 0.3], footR: [0.08, 0, 0.3], kneeL: [-0.08, 0.27, 0.3], kneeR: [0.08, 0.27, 0.3], hipL: [-0.07, 0.29, 0.02], hipR: [0.07, 0.29, 0.02], shL: [-0.13, 0.6, -0.02], shR: [0.13, 0.6, -0.02], elL: [-0.15, 0.45, 0.06], elR: [0.15, 0.45, 0.06], haL: [-0.1, 0.38, 0.2], haR: [0.1, 0.38, 0.2], head: [0, 0.71, 0]}});
-      });
-      /* poignées suspendues : de petits pendules */
-      hx.forEach(function(px, j){ var t = st.sth[j], top = [px, 3.3, 0.3], bot = [px - Math.sin(t) * HL[j], 3.3 - Math.cos(t) * HL[j], 0.3]; sc.tube(top, bot, 0.03, "#5f6b7a", {plain: true}); sc.ball(bot, 0.08, "#f4c542"); });
-      /* le pendule étudié */
-      var bob = bobAt(st.th), rb = 0.12 + m.value * 0.045;
-      sc.box([PIV[0], PIV[1] + 0.05, PIV[2]], [0.18, 0.05, 0.08], "#8a95a3");
-      var Vp = C0.p(PIV), Vv = C0.p([PIV[0], PIV[1] - L - 0.15, PIV[2]]);
-      sc.add(-1e3, function(cx){ cx.save(); cx.strokeStyle = "rgba(15,27,45,.35)"; cx.lineWidth = 1.3; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(Vp.x, Vp.y); cx.lineTo(Vv.x, Vv.y); cx.stroke(); cx.restore(); });
-      sc.tube(PIV, bob, 0.022, "#0f1b2d", {plain: true, bias: -0.5});
-      sc.ball(bob, rb, pal.amber, {bias: -0.6});
-      /* bogies et roues qui tournent */
-      [-2.8, 2.8].forEach(function(bx){
-        sc.box([bx, 0.48, 0.9], [1.2, 0.12, 0.08], "#2c3340");
-        [-0.75, 0.75].forEach(function(dx){ var c0 = [bx + dx, 0.45, 1.0]; sc.tube(c0, [c0[0], c0[1], 1.1], 0.86, "#1f2329", {plain: true});
-          var P0 = C0.p([c0[0], c0[1], 1.12]), rr = 0.36 * P0.s, an = -st.x / 0.43;
-          sc.add(P0.d - 0.2, function(cx){ cx.save(); cx.strokeStyle = "#9aa6b6"; cx.lineWidth = 2; cx.beginPath(); for (var q = 0; q < 3; q++){ var aa = an + q * Math.PI / 3; cx.moveTo(P0.x - Math.cos(aa) * rr, P0.y - Math.sin(aa) * rr); cx.lineTo(P0.x + Math.cos(aa) * rr, P0.y + Math.sin(aa) * rr); } cx.stroke(); cx.restore(); });
-        });
-      });
-      /* forces sur la boule (1 N ↔ 0,1 m) */
-      var P = m.value * g, T = m.value * Math.sqrt(g * g + A * A), u = 0.95 / P;
-      var dxu = (PIV[0] - bob[0]) / L, dyu = (PIV[1] - bob[1]) / L;
-      sc.arrow(bob, [bob[0], bob[1] - P * u, bob[2]], pal.ink, "P", {w: 3.6});
-      sc.arrow(bob, [bob[0] + dxu * T * u, bob[1] + dyu * T * u, bob[2]], pal.red, "T", {w: 3.6});
-      if (Math.abs(A) > 0.05){
-        if (seg.value === "quai") sc.arrow([bob[0], bob[1], bob[2] + 0.02], [bob[0] + m.value * A * u, bob[1], bob[2] + 0.02], pal.green, "m·a", {w: 3.6, dy: 14, size: 12});
-        else sc.arrow([bob[0], bob[1], bob[2] + 0.02], [bob[0] - m.value * A * u, bob[1], bob[2] + 0.02], pal.violet, "−m·a", {w: 3.6, dy: 14, size: 12});
-        sc.arrow([-1.1, 0.95, 1.2], [-1.1 + Math.max(-2.2, Math.min(2.2, A * 0.35)), 0.95, 1.2], pal.green, "a du train", {w: 4.4, size: 11.5});
-      }
-      sc.draw();
-      /* angle θ */
-      var Pp = C0.p(PIV), Pb = C0.p(bob), rA = Math.hypot(Pb.x - Pp.x, Pb.y - Pp.y) * 0.45, aV = Math.PI / 2, aB = Math.atan2(Pb.y - Pp.y, Pb.x - Pp.x);
-      ctx.save(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(Pp.x, Pp.y, rA, Math.min(aV, aB), Math.max(aV, aB)); ctx.stroke(); ctx.restore();
-      if (Math.abs(st.th) > 0.04) S.draw.text(c, "θ", Pp.x + Math.cos((aV + aB) / 2) * (rA + 12), Pp.y + Math.sin((aV + aB) / 2) * (rA + 12), {size: 14, color: pal.ink, math: true, italic: true});
-      P5x.handle(c, Pb.x, Pb.y - rb * Pb.s - 8, pal.amber, 6);
-      /* bandeau */
-      var d = Math.abs(eq * 180 / Math.PI), ok = Math.abs(d - tg[di]) < 0.6;
-      P5d.card(c, 10, 10, seg.value === "quai" ? "Vue du quai : T + P = m·a" : "Vue du train : T + P + (−m·a) = 0", [A > 0.05 ? "Le train accélère : le fil penche vers l'arrière" : A < -0.05 ? "Le train freine : le fil penche vers l'avant" : "Vitesse constante : le fil reste vertical", "tan θ = a/g = " + S.fmt(Math.abs(A / g), 3) + " → θ = " + S.fmt(d, 1) + " °"], seg.value === "quai" ? pal.green : pal.violet, {size: small ? 10.5 : 11.5});
-      S.draw.label(c, "sens de marche →", c.W - 12, small ? c.H - 30 : 18, {align: "right", color: "#2c3a4e", size: 11.5});
-      S.draw.text(c, small ? "Glisse : vue · attrape la boule" : "Attrape la boule pour régler a · glisse ailleurs pour tourner la vue", c.W - 10, c.H - 11, {align: "right", size: 10.5, color: "rgba(44,58,78,.75)", weight: 600});
-      ro.set(0, S.fmt(d, 1) + " °" + (A > 0 ? " vers l'arrière" : A < 0 ? " vers l'avant" : "")); ro.set(1, S.fmt(Math.abs(A / g), 3));
-      ro.set(2, S.fmt(T, 2) + " N"); ro.set(3, S.fmt(P, 2) + " N"); ro.set(4, S.fmt(m.value * A, 2) + " N");
-      nt.set("<b>Défi " + (di + 1) + "/3.</b> Règle l'accélération pour que le fil fasse " + tg[di] + " ° avec la verticale. " + (ok ? "Réussi : a = g·tan θ = " + S.fmt(g * Math.tan(tg[di] * Math.PI / 180), 2) + " m/s² (calcule-le).": "Pas encore."), ok ? "ok" : "");
-    });
+      G.b = p1; if (!on) D.appel(ctx, p1[0], p1[1], rb * Y.S * 1.1 + 4, CA, T0);
+      if (Math.abs(th) > 0.02 && !qu){ var sg = th > 0 ? 1 : -1, q = Y.I(-Math.sin(th / 2) * L * 0.4, PV[1], PV[2] - L * 0.4); Q.tag(ctx, q[0] + sg * (mob ? 52 : 68), q[1] - (mob ? 6 : 12), [[dg(th), CT, mob ? 15 : 18]], q[0] + sg * 4, q[1] + 2, W); }
+      var qa = Y.I(0, 0.54, 0.05), ta = Math.abs(A) < 0.05 ? (on && vit(t) < 0.01 ? "à l'arrêt" : "vitesse constante") : (A > 0 ? "accélère : " : "freine : ") + D.nz(Math.abs(A), 1) + " m/s²"; Q.tag(ctx, qa[0], Math.min(qa[1] + (mob ? 24 : 27), yc - 18), [[ta, Math.abs(A) < 0.05 ? CP : CA, 14]], null, null, W);
+      if (!SFA.studio) orb.conseil(ctx, W - 96, mob ? 88 : 92, T0);
+      /* carte : à gauche le graphe, à droite les forces */
+      var x0 = 14, w0 = W - 28, xm = x0 + w0 * (mob ? 0.62 : 0.60), gB = H - 50, gT = yc + 42, ax; Q.carte(ctx, x0, yc, w0, H - yc - 12);
+      if (on && !fin){ ax = G.A = D.plot(ctx, {L: x0 + 42, R: xm - 18, T: gT, B: gB, x0: 0, x1: 18, y0: 0, y1: 60, xt: [[0, "0"], [6, "6"], [12, "12"], [18, "18"]], yt: [[0, "0"], [30, "30"], [60, "60"]]}); D.T(ctx, "vitesse du train (km/h)", x0 + 14, yc + 19, {s: mob ? 13 : 14, w: 800, c: CB, a: "left"}); D.T(ctx, "temps (s)", ax.R + 6, gB + 26, {s: 13, w: 700, c: D.MUT, a: "right"}); var K2 = [], z; for (z = 0; z < t; z += 0.1) K2.push([ax.X(z), ax.Y(vit(z) * 3.6)]); K2.push([ax.X(t), ax.Y(vit(t) * 3.6)]); D.line(ctx, K2, CB, 3.2); D.dot(ctx, ax.X(t), ax.Y(vit(t) * 3.6), CB, 5.5); }
+      else { ax = G.A = D.plot(ctx, {L: x0 + 42, R: xm - 18, T: gT, B: gB, x0: -6, x1: 6, y0: -35, y1: 35, xt: [[-6, "−6"], [-3, "−3"], [0, "0"], [3, "3"], [6, "6"]], yt: [[-30, "−30"], [0, "0"], [30, "30"]]}); ax.th = 1; D.T(ctx, "angle θ (degrés)", x0 + 14, yc + 19, {s: mob ? 13 : 14, w: 800, c: CT, a: "left"}); D.T(ctx, mob ? "accélération a" : "accélération a (m/s²)", ax.R + 6, gB + 26, {s: 13, w: 700, c: D.MUT, a: "right"}); D.line(ctx, [[ax.X(0), ax.T], [ax.X(0), ax.B]], D.MUT, 1); D.line(ctx, [[ax.L, ax.Y(0)], [ax.R, ax.Y(0)]], D.MUT, 1); var K3 = [], i3, x1 = fin ? D.lerp(-6, 6, D.ease(D.u(t, 17.7, 19.4))) : 6; for (i3 = 0; i3 <= 60; i3++) K3.push([ax.X(D.lerp(-6, x1, i3 / 60)), ax.Y(Math.atan(D.lerp(-6, x1, i3 / 60) / g0) * DG)]); D.line(ctx, K3, CT, 3.2); var pq = [ax.X(A), ax.Y(eq * DG)]; if (!on) D.appel(ctx, pq[0], pq[1], 9, CT, T0); if (!fin || t > 19.4){ D.line(ctx, [[pq[0], ax.Y(0)], pq], CA, 1.5, [4, 4]); D.dot(ctx, pq[0], pq[1], CT, 7); } }
+      /* triangle des forces : P, puis T ; leur somme est m·a */
+      var hp = gB - gT - 2, ox = (xm + x0 + w0) / 2 - (A > 0.05 ? 1 : A < -0.05 ? -1 : 0) * (mob ? 12 : 22), oy = gT + 4, ex = ox + hp * A / g0, nul = Math.abs(A) < 0.05, s3 = A >= 0 ? 1 : -1, tr = vue.value === "train", fs = mob ? 16 : 18; D.raw(ctx, function(){ D.line(ctx, [[xm - 2, yc + 14], [xm - 2, H - 26]], dk ? "rgba(150,180,230,.22)" : "rgba(15,48,92,.12)", 1.2); });
+      D.T(ctx, mob ? "forces" : "forces sur la boule", (xm + x0 + w0) / 2, yc + 19, {s: mob ? 13 : 14, w: 800, c: CP}); D.arrow(ctx, ox - (nul ? 5 : 0), oy, ox - (nul ? 5 : 0), oy + hp, CP, 3.6, 12); D.arrow(ctx, ox + (nul ? 5 : 0), oy + hp, ex + (nul ? 5 : 0), oy, CP, 3.6, 12); if (!nul){ if (tr) D.arrow(ctx, ex, oy, ox, oy, CA, 4.6, 12); else D.arrow(ctx, ox, oy, ex, oy, CA, 4.6, 12); }
+      nomv(ctx, "P", ox - s3 * (nul ? 14 : 9), oy + hp * 0.55, fs, CP, s3 > 0 ? "right" : "left"); nomv(ctx, "T", (nul ? ox + 14 : (ox + ex) / 2 + s3 * 12), oy + hp * 0.60, fs, CP, s3 > 0 ? "left" : "right"); var tx = (xm + x0 + w0) / 2; D.T(ctx, nul ? (mob ? "elles s'annulent" : "elles se compensent") : tr ? (mob ? "avec −m·a" : "avec −m·a : équilibre") : mob ? "somme : m·a" : "somme : m·a, comme a", tx, gB + 24, {s: mob ? 12.5 : 14, w: 800, c: nul ? CP : CA});
+      V.end(); ro.set(0, qu ? "?" : dg(eq) + (A > 0.05 ? " vers l'arrière" : A < -0.05 ? " vers l'avant" : "")); ro.set(1, nul ? "0" : D.fx(Math.abs(A / g0), 3)); ro.set(2, D.fx(T, 2) + " N"); ro.set(3, D.fx(P, 2) + " N"); ro.set(4, (nul ? "0" : D.fx(Math.abs(ms * A), 2)) + " N");
+      nt(nul ? "Accélération nulle : le poids et la tension se compensent, le fil est vertical. Dans le train, impossible de savoir s'il roule ou s'il est à l'arrêt." : tr ? "Dans le train, la boule est immobile : on ajoute la force d'inertie −m·a, apparente, pour que la somme soit nulle. Elle n'existe pas pour un observateur sur le quai." : "Vu du quai, le fil doit entraîner la boule : P + T = m·a. Donc tan θ = a/g = " + D.nz(Math.abs(A), 1) + "/9,81 et θ ≈ " + dg(eq) + ", pour n'importe quelle masse.", ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(), i, n = 6, e = dt / n, A; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; th = om = 0; } drive(demo.t); vs = vit(demo.t); } A = +a.value; if (!demo.on) vs = D.clamp(vs + A * dt, 5, 22);
+      for (i = 0; i < n; i++){ om += ((A * Math.cos(th) - g0 * Math.sin(th)) / 1.0 - 4.6 * om) * e; th += om * e; } xs += vs * 0.07 * dt; render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c02-train> */
 
 /* <v8 p5-c02-nappe> */
 (function(){

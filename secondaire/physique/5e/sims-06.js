@@ -517,157 +517,95 @@ SFA.sim({
 })();
 /* </v8 p5-c06-rupture> */
 
+/* <v8 p5-c06-virage> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la voiture vue de l'arrière sur la route inclinée, P et N qui s'ajoutent, et le graphe (vitesse, pente) où l'on voit ce qui tient ; bleu = vitesse, vert = pente, orange = force vers le centre */
+var M = D.M, H = 620, TAU = 2 * Math.PI, g = 9.81, RD = Math.PI / 180, nz = function(v, d){ return D.nz(v, d == null ? 2 : d); };
 SFA.sim({
   id: "p5-c06-virage", ch: "c06", tag: "Application",
   titre: "Le virage relevé : à quelle vitesse tient-on sans frottement ?",
-  resume: "Angle du virage, rayon, adhérence → vitesses limites.",
-  but: "La voiture roule dans un virage relevé (on la suit, vue de l'arrière ; le centre du virage est à gauche). Fais varier l'angle du virage, le rayon, l'adhérence et la vitesse. Trouve la vitesse idéale (sans frottement). Dans quelle plage de vitesse la voiture reste-t-elle sur sa trajectoire ? Glisse sur la scène pour tourner la vue.",
-  aRetenir: "Sans frottement : tan θ = v²/(R·g), donc v = √(R·g·tan θ). La résultante de N et P est horizontale et pointe vers le centre : c'est elle la force centripète. En dessous : le véhicule glisse vers l'intérieur ; au-dessus : vers l'extérieur ; le frottement élargit la plage.",
-  piege: "Il n'y a pas de force vers l'extérieur qui « pousse la voiture dehors » : c'est l'inertie (tendance à aller tout droit) qui fait déraper vers l'extérieur quand la force centripète disponible est insuffisante.",
+  resume: "Une route inclinée pousse la voiture vers le centre du virage : à la bonne vitesse, elle tourne sans aucun frottement.",
+  but: "La voiture est vue de l'arrière ; le centre du virage est à gauche. Glisse le bout de la route pour l'incliner, et glisse le point du graphe pour changer la vitesse. Trouve le réglage qui tient sur le verglas (adhérence 0), puis ajoute de l'adhérence : la zone verte s'élargit.",
+  aRetenir: "Sans frottement : tan θ = v²/(R·g), donc v = √(R·g·tan θ). La somme de N et de P est horizontale et pointe vers le centre : c'est elle la force centripète. Moins vite, la voiture glisse vers l'intérieur ; plus vite, vers l'extérieur. Le frottement élargit la plage de vitesses.",
+  piege: "Aucune force vers l'extérieur ne « pousse la voiture dehors » : elle tend à continuer tout droit (inertie), et elle sort quand la force vers le centre est trop petite. La masse n'intervient pas.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.72});
-    if (c.W < 470){ c.ratio = 0.95; c.resize(); }
-    var gr = k.canvas(110);
-    var th = k.slider("Angle du virage θ", 0, 30, 1, 10, "°");
-    var R = k.slider("Rayon R du virage", 20, 200, 5, 80, "m");
-    var mu = k.slider("Adhérence μ (statique)", 0, 1, 0.05, 0.4, "");
-    var vk = k.slider("Vitesse du véhicule", 10, 150, 1, 60, "km/h", function(){ st.d = 0; st.dv = 0; st.out = 0; });
-    var fo = k.toggle("Forces sur la voiture", true);
-    var ro = k.readouts(["Vitesse idéale (f = 0)", "Vitesse minimale", "Vitesse maximale", "Réaction N", "Frottement requis f", "Frottement maximal"]);
-    var nt = k.note("", "");
-    var st = {d: 0, dv: 0, dist: 0, out: 0, yaw: 0, pitch: 0.1, wheel: 0};
-    function calc(){
-      var g = P5.g, T = th.value * Math.PI / 180, V = vk.value / 3.6, a = V * V / R.value, t = Math.tan(T);
-      var N = g * Math.cos(T) + a * Math.sin(T), f = g * Math.sin(T) - a * Math.cos(T);   /* par kg ; f > 0 : vers l'extérieur du virage (vers le haut de la pente) */
-      var vi = Math.sqrt(R.value * g * t), vmax = (1 - mu.value * t) > 0 ? Math.sqrt(R.value * g * (t + mu.value) / (1 - mu.value * t)) : Infinity, vmin = t > mu.value ? Math.sqrt(R.value * g * (t - mu.value) / (1 + mu.value * t)) : 0;
-      return {N: N, f: f, fmax: mu.value * N, vi: vi, vmax: vmax, vmin: vmin, a: a, V: V, T: T};
-    }
-    var HW = 4.5;   /* demi-largeur de la piste (m) */
-    k.button("↺ Remettre la voiture sur sa voie", function(){ st.d = 0; st.dv = 0; st.out = 0; });
-    var lp = k.loop(function(dt){
-      var r = calc(); st.dist += r.V * dt; st.wheel += r.V / 0.33 * dt;
-      if (st.out > 0){ st.out += dt; if (st.out > 1.3){ st.out = 0; st.d = 0; st.dv = 0; } }
-      else {
-        var ins = r.V >= r.vmin - 0.14 && r.V <= r.vmax + 0.14, ex = Math.max(0.4, Math.abs(r.f) - r.fmax);
-        if (!ins){ st.dv += (r.f > 0 ? -1 : 1) * ex * dt; st.d += st.dv * dt; }   /* glissement : frottement de glissement ≈ μ·N (modèle simplifié) */
-        else { st.dv = 0; st.d *= Math.max(0, 1 - 0.8 * dt); }
-        if (Math.abs(st.d) > HW - 1.1) st.out = 0.001;
-      }
-      k.redraw();
-    });
-    lp.play();
-    P5d.orbit(c, k, st, {p0: 0.04, p1: 0.9, y0: -1.3, y1: 1.3});
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, r = calc(), T = r.T, cT = Math.cos(T), sT = Math.sin(T), Rv = R.value, g = P5.g;
-      var inside = vk.value / 3.6 >= r.vmin - 0.14 && vk.value / 3.6 <= r.vmax + 0.14;   /* tolérance = demi-pas du curseur (1 km/h ≈ 0,28 m/s) */
-      /* repère lié à la voiture : x vers l'extérieur du virage, y vers le haut, z vers l'arrière ; centre du virage en (−R, 0, 0) */
-      function road(s, d){ var ph = s / Rv, ox = Math.cos(ph), oz = -Math.sin(ph); return [-Rv + Rv * ox + d * cT * ox, d * sT, Rv * oz + d * cT * oz]; }
-      function flat(s, d, y){ var ph = s / Rv, ox = Math.cos(ph), oz = -Math.sin(ph); return [-Rv + (Rv + d) * ox, y, (Rv + d) * oz]; }
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, c.H, [[0, "#9cc8ee"], [0.6, "#dcebf8"], [1, "#eef4f9"]]); ctx.fillRect(0, 0, c.W, c.H);
-      var cam = {yaw: st.yaw, pitch: st.pitch, dist: 26, target: [0.3, 0.2, -1], focal: Math.min(c.W, c.H * 1.3) * 2.45, cx: c.W / 2, cy: c.H * 0.6};
-      var cm = new P5d.Cam(cam), hz = cm.p([0, 0, -2000]).y;
-      /* collines au loin */
-      ctx.fillStyle = "#b7d3a8"; ctx.beginPath(); ctx.moveTo(0, hz + 4); for (var x = 0; x <= c.W; x += 16) ctx.lineTo(x, hz - 10 - 14 * Math.sin(x / 70 + 1) - 8 * Math.sin(x / 23)); ctx.lineTo(c.W, hz + 4); ctx.fill();
-      ctx.fillStyle = "#a9c79a"; ctx.fillRect(0, hz, c.W, c.H - hz);
-      var sMax = Math.min(140, Rv * 2.2), sMin = -3.2, ds = sMax > 80 ? 4 : 2.5;
-      var yin = -HW * sT, d0 = st.dist;
-      /* 1. sol : intérieur (pelouse, plat), piste relevée, talus extérieur */
-      var L = P5d.scene(c, cam), s;
-      for (s = sMin; s < sMax; s += ds){
-        var s1 = s + ds, alt = Math.floor((s + d0) / 6) % 2 === 0;
-        L.poly([flat(s, -HW * cT - 40, yin), flat(s1, -HW * cT - 40, yin), flat(s1, -HW * cT, yin), flat(s, -HW * cT, yin)], "#8fbf7a", {flat: true});
-        L.poly([flat(s, -HW * cT - 0.01, yin + 0.01), flat(s1, -HW * cT - 0.01, yin + 0.01), road(s1, -HW + 0.01), road(s, -HW + 0.01)], "#9fc98a", {flat: true});
-        L.poly([road(s, -HW), road(s1, -HW), road(s1, HW), road(s, HW)], "#596273", {flat: true});
-        /* bordures rouges et blanches */
-        var kerb = Math.floor((s + d0) / 3) % 2 === 0 ? "#c0321d" : "#f4f4f4";
-        L.poly([road(s, -HW), road(s1, -HW), road(s1, -HW + 0.5), road(s, -HW + 0.5)], kerb, {flat: true, bias: -0.01});
-        L.poly([road(s, HW - 0.5), road(s1, HW - 0.5), road(s1, HW), road(s, HW)], kerb, {flat: true, bias: -0.01});
-        /* talus extérieur et mur */
-        var yo = HW * sT;
-        L.poly([road(s, HW), road(s1, HW), flat(s1, HW * cT + 30, yo + 6), flat(s, HW * cT + 30, yo + 6)], "#a7c793", {flat: true});
-      }
-      /* marquage central (tirets qui défilent) */
-      var off = ((d0 % 6) + 6) % 6;
-      for (s = sMin - off; s < sMax; s += 6){ if (s + 3 < sMin) continue; L.poly([road(s, -0.12), road(s + 3, -0.12), road(s + 3, 0.12), road(s, 0.12)], "#f1f3f5", {flat: true, bias: -0.02}); }
-      L.draw();
-      /* coupe de la piste (face avant du remblai) : on y lit l'angle θ */
-      var Lc = P5d.scene(c, cam), yb = yin - 1.1, ci = road(sMin, -HW), co = road(sMin, HW);
-      Lc.poly([flat(sMin, -HW * cT - 40, yin), ci, [ci[0], yb, ci[2]], flat(sMin, -HW * cT - 40, yb)], "#7a6248", {flat: true});
-      Lc.poly([ci, co, [co[0], yb, co[2]], [ci[0], yb, ci[2]]], "#8a6d4f", {flat: true});
-      Lc.poly([ci, co, [co[0], co[1] - 0.25, co[2]], [ci[0], ci[1] - 0.25, ci[2]]], "#3b414c", {flat: true, bias: -0.1});
-      Lc.poly([co, flat(sMin, HW * cT + 30, HW * sT + 6), flat(sMin, HW * cT + 30, yb), [co[0], yb, co[2]]], "#7a6248", {flat: true});
-      Lc.draw();
-      if (th.value > 0){
-        var P0 = cm.p(ci), PH = cm.p([ci[0] + 7, ci[1], ci[2]]), PR = cm.p(road(sMin, -HW + 7));
-        ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(P0.x, P0.y); ctx.lineTo(PH.x, PH.y); ctx.stroke(); ctx.setLineDash([]);
-        var a0 = Math.atan2(PH.y - P0.y, PH.x - P0.x), a1 = Math.atan2(PR.y - P0.y, PR.x - P0.x), rA = Math.hypot(PH.x - P0.x, PH.y - P0.y) * 0.55;
-        ctx.strokeStyle = "#f4c542"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P0.x, P0.y, rA, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke(); ctx.restore();
-        S.draw.label(c, "θ = " + S.fmt(th.value, 0) + " °", PH.x + 4, PH.y + 14, {color: "#8a5a00", size: 12, align: "left"});
-      }
-      /* 2. objets : rail extérieur, poteaux, arbres, voiture */
-      var sc = P5d.scene(c, cam), po = ((d0 % 10) + 10) % 10;
-      for (s = sMin - po; s < sMax; s += 10){
-        var b0 = road(s, HW + 0.3), b1 = road(s + 10, HW + 0.3);
-        sc.tube(b0, [b0[0], b0[1] + 0.9, b0[2]], 0.12, "#8a95a3");
-        sc.tube([b0[0], b0[1] + 0.8, b0[2]], [b1[0], b1[1] + 0.8, b1[2]], 0.18, "#cfd6df", {plain: true});
-        sc.tube([b0[0], b0[1] + 0.45, b0[2]], [b1[0], b1[1] + 0.45, b1[2]], 0.18, "#cfd6df", {plain: true});
-      }
-      var to = ((d0 % 18) + 18) % 18;
-      for (s = sMin - to; s < sMax; s += 18){ var tp = flat(s, -HW * cT - 9 - 4 * Math.sin(s * 0.7 + Math.floor((s + d0) / 18)), yin); sc.tube(tp, [tp[0], tp[1] + 1.6, tp[2]], 0.35, "#7a5a3a"); sc.ball([tp[0], tp[1] + 3.1, tp[2]], 1.6, "#4f8f4a"); }
-      /* voiture : repère local incliné (roulis θ) et décalé de st.d sur la pente */
-      var slip = st.out > 0 ? st.out : 0, dd = st.d + (st.d > 0 ? 1 : st.d < 0 ? -1 : 0) * slip * slip * 6, yawC = (st.dv || 0) * 0.04 + (st.d > 0 ? 1 : -1) * slip * 0.5 * (st.out > 0 ? 1 : 0);
-      var base = road(0, dd), cy0 = Math.cos(yawC), sy0 = Math.sin(yawC);
-      function CT(q){ var x = q[0] * cy0 + q[2] * sy0, z = -q[0] * sy0 + q[2] * cy0, y = q[1]; return [base[0] + x * cT - y * sT, base[1] + x * sT + y * cT, base[2] + z]; }
-      var body = "#d23b2e";
-      sc.boxT(CT, [0, 0.62, 0], [0.92, 0.3, 2.15], [P5d.lit(body, 0.9), body, body, body, body, "#333"]);
-      sc.boxT(CT, [0, 1.12, 0.25], [0.84, 0.22, 1.2], [P5d.lit("#2c3a4e", 1.2), "#2c3a4e", "#3d5068", "#3d5068", body, null], {taper: [0.9, 0.7, 0.1]});
-      sc.boxT(CT, [0, 0.62, 2.16], [0.9, 0.12, 0.02], "#2b2f36");
-      [-0.62, 0.62].forEach(function(x){ sc.boxT(CT, [x, 0.78, 2.16], [0.17, 0.07, 0.02], "#ff5a4a", {bias: -0.05}); });
-      [[-0.9, -1.35], [0.9, -1.35], [-0.9, 1.35], [0.9, 1.35]].forEach(function(w){
-        var a1 = CT([w[0] * 0.86, 0.33, w[1]]), a2 = CT([w[0] * 1.08, 0.33, w[1]]);
-        sc.tube(a1, a2, 0.66, "#1f2329", {butt: true, plain: true});
-        var hub = CT([w[0] * 1.09, 0.33, w[1]]); sc.ball(hub, 0.12, "#8a95a3");
-      });
-      sc.shadow(base, 1.3, 2.4, 0.22);
-      /* forces au centre de masse (par kg ; 1 m·g ↔ 1,6 m) */
-      if (fo.value){
-        var G = CT([0, 0.8, 0]), u = 1.6 / g, nN = [-sT, cT, 0], sl = [cT, sT, 0];
-        var fA = Math.max(-r.fmax, Math.min(r.fmax, r.f)), Rx = -r.N * sT + fA * cT, Ry = r.N * cT + fA * sT - g;
-        sc.arrow(G, [G[0], G[1] - g * u, G[2]], pal.ink, "P", {w: 4});
-        sc.arrow(G, [G[0] + nN[0] * r.N * u, G[1] + nN[1] * r.N * u, G[2]], pal.green, "N", {w: 4});
-        if (Math.abs(fA) > 0.05 * g) sc.arrow([G[0] + sl[0] * 0.1, G[1] - 0.5, G[2]], [G[0] + sl[0] * (0.1 + fA * u), G[1] - 0.5 + sl[1] * fA * u, G[2]], pal.red, "f", {w: 4});
-        if (Math.hypot(Rx, Ry) > 0.05 * g) sc.arrow([G[0], G[1] + 2.0, G[2]], [G[0] + Rx * u, G[1] + 2.0 + Ry * u, G[2]], pal.violet, "résultante", {w: 3.6, size: 11});
-      }
-      sc.draw();
-      /* tableau de bord */
-      var small = c.W < 470, ttl;
-      if (st.out > 0 || !inside) ttl = vk.value / 3.6 > r.vmax + 0.14 ? ["Trop vite : dérapage vers l'extérieur", pal.red] : ["Trop lent : glisse vers l'intérieur", pal.red];
-      else if (Math.abs(vk.value / 3.6 - r.vi) < 0.5) ttl = ["Vitesse idéale : N et P suffisent", pal.green];
-      else ttl = ["Ça tient grâce au frottement", pal.acc];
-      P5d.card(c, 10, 10, ttl[0], ["N = " + S.fmt(r.N / g, 2) + " m·g", "f requis = " + S.fmt(Math.abs(r.f) / g, 2) + " m·g " + (Math.abs(r.f) <= r.fmax + 1e-9 ? "≤" : ">") + " μ·N = " + S.fmt(r.fmax / g, 2) + " m·g"], ttl[1], {size: small ? 11 : 12});
-      S.draw.label(c, "← centre du virage", 10, c.H - 14, {align: "left", color: pal.grey, size: 11.5});
-      S.draw.label(c, S.fmt(vk.value, 0) + " km/h", c.W / 2, c.H - 14, {color: pal.ink, size: 12.5});
-      P5d.grabHint(c, small ? "Glisse : vue" : "Glisse pour tourner la vue");
-      /* bandes de vitesse */
-      gr.clear(); var gx = gr.ctx;
-      var vm = 150, X = function(v){ return 20 + v / vm * (gr.W - 40); };
-      var lo = r.vmin * 3.6, hi = Math.min(r.vmax * 3.6, vm);
-      gx.fillStyle = "#fbe3df"; P5x.rr(gx, X(0), 40, X(vm) - X(0), 26, 6); gx.fill();
-      gx.fillStyle = "#cfe9db"; if (hi > lo) { P5x.rr(gx, X(Math.min(lo, vm)), 40, Math.max(0, X(hi) - X(Math.min(lo, vm))), 26, 6); gx.fill(); }
-      S.draw.line(gr, 20, 66, gr.W - 20, 66, pal.grey, 1.5);
-      for (var q = 0; q <= 150; q += 25){ S.draw.line(gr, X(q), 66, X(q), 72, pal.grey, 1.5); S.draw.text(gr, "" + q, X(q), 86, {size: 12, color: pal.grey}); }
-      S.draw.text(gr, "plage sans dérapage (km/h) · trait bleu : vitesse idéale", gr.W / 2, 18, {size: 12, color: pal.green});
-      if (r.vi * 3.6 <= vm) S.draw.line(gr, X(r.vi * 3.6), 34, X(r.vi * 3.6), 66, pal.acc, 3);
-      S.draw.dot(gr, X(vk.value), 53, 8, inside ? pal.green : pal.red);
-      ro.set(0, S.fmt(r.vi * 3.6, 0) + " km/h"); ro.set(1, S.fmt(r.vmin * 3.6, 0) + " km/h"); ro.set(2, isFinite(r.vmax) ? S.fmt(r.vmax * 3.6, 0) + " km/h" : "illimitée");
-      ro.set(3, S.fmt(r.N / P5.g, 2) + " m·g"); ro.set(4, S.fmt(r.f / P5.g, 2) + " m·g"); ro.set(5, S.fmt(r.fmax / P5.g, 2) + " m·g");
-      if (inside && Math.abs(vk.value / 3.6 - r.vi) < 0.5) nt.set("Vitesse idéale : N et P suffisent, le frottement n'est pas nécessaire.", "ok");
-      else if (inside) nt.set("Le véhicule tient grâce au frottement : il faut f = " + S.fmt(Math.abs(r.f) / P5.g, 2) + " m·g (vers " + (r.f > 0 ? "l'extérieur de la courbe" : "le centre du virage") + ") et il peut aller jusqu'à μ·N = " + S.fmt(r.fmax / P5.g, 2) + " m·g.", "");
-      else if (vk.value / 3.6 > r.vmax + 0.14) nt.set("Trop vite : le frottement ne suffit plus, le véhicule dérape vers l'extérieur du virage (il tend à aller tout droit).", "bad");
-      else nt.set("Trop lentement pour cette inclinaison et cette adhérence : le véhicule glisse vers l'intérieur du virage (sur le verglas par exemple).", "bad");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, G = {}, drag = null, d = 0, dv = 0, out = 0, ph = 2.2, st = {th: 10, R: 80, mu: 0.4, v: 60};
+    var ts = k.slider("Angle du virage θ", 0, 30, 0.5, 10, "°", stop), Rs = k.slider("Rayon R du virage", 20, 200, 5, 80, "m", stop), ms = k.slider("Adhérence μ (0 = verglas)", 0, 1, 0.05, 0.4, "", stop), vs = k.slider("Vitesse du véhicule", 10, 150, 1, 60, "km/h", stop), fo = k.toggle("Forces sur la voiture", true, stop);
+    k.button("Mettre la vitesse idéale", function(){ stop(); vs.set(D.clamp(Math.round(calc(lis()).vi * 3.6), 10, 150)); stop(); }, true);
+    var demo = D.demo(k, function(){ Rs.set(80); ms.set(0); drive(0); }), ro = k.readouts(["Vitesse idéale (sans frottement)", "Vitesse minimale", "Vitesse maximale", "Réaction N", "Frottement nécessaire", "Frottement maximal"]), nt = D.note(k);
+    function lis(){ return (st = {th: +ts.value, R: +Rs.value, mu: +ms.value, v: +vs.value}); }
+    function stop(){ if (demo.on){ ts.set(Math.round(st.th * 2) / 2); vs.set(Math.round(st.v)); demo.stop(); } d = dv = out = 0; lis(); }
+    /* par kg ; f > 0 : vers le haut de la pente (extérieur du virage) ; φ = angle de frottement : ça tient si la pente idéale est à moins de φ de la pente réelle */
+    function calc(s){ var T = s.th * RD, v = s.v / 3.6, a = v * v / s.R, t = Math.tan(T), N = g * Math.cos(T) + a * Math.sin(T), f = g * Math.sin(T) - a * Math.cos(T), vi = Math.sqrt(s.R * g * t), vmax = 1 - s.mu * t > 1e-9 ? Math.sqrt(s.R * g * (t + s.mu) / (1 - s.mu * t)) : Infinity, vmin = t > s.mu ? Math.sqrt(s.R * g * (t - s.mu) / (1 + s.mu * t)) : 0; return {T: T, v: v, a: a, N: N, f: f, fm: s.mu * N, vi: vi, vmax: vmax, vmin: vmin, trop: v > vmax + 0.14, lent: v < vmin - 0.14}; }
+    /* ---- démo : 60 km/h, rayon 80 m, verglas ---- */
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ st = {th: va(t, [[3.2, 19.5], [4, 0], [7, 0], [9.2, 19.5]]), R: 80, mu: 0, v: va(t, [[18.8, 60], [19.8, 80], [22.8, 80], [23.6, 60]])}; ts.set(Math.round(st.th * 2) / 2); vs.set(Math.round(st.v)); ms.set(0); d = 0; out = 0; function part(t0, t1, ac){ if (t >= t0 && t < t1){ var x = t - t0; d = Math.min(3, ac * x * x / 2); } } part(4, 5.5, 3.47); part(5.5, 6.95, 3.47); part(19.9, 21.3, 2.54); part(21.3, 22.8, 2.54); }
+    var TI = [[0, "Pourquoi incliner un virage ?"],
+      [3.2, [["Route plate et verglas : "], ["dehors", "RO"]]],
+      [6.9, "On incline la route"],
+      [9.5, [["La route pousse "], ["vers le centre", "OR"]], ["la force *N* penche avec la route"]],
+      [14, [["À 60 km/h, il faut "], ["19,5°", "VE"]], ["virage de 80 m de rayon, aucun frottement", "rayon de 80 m, aucun frottement"]],
+      [19.6, [["À 80 km/h : "], ["elle sort", "RO"]], ["la force vers le centre est trop petite"]],
+      [23, [["Incliner : "], ["tourner sans frottement", "OR"]], ["à chaque vitesse sa pente"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; (G.h || []).forEach(function(h){ var z = Math.hypot(p.x - h[1], p.y - h[2]); if (z < bd){ bd = z; best = h[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
+      if (type === "drag" && drag === "r") ts.set(D.clamp(Math.round(Math.atan2(G.cy - p.y, p.x - G.cx) / RD * 2) / 2, 0, 30));
+      if (type === "drag" && drag === "g"){ vs.set(D.clamp(Math.round(G.A.ix(p.x)), 10, 150)); ts.set(D.clamp(Math.round(G.A.iy(p.y) * 2) / 2, 0, 30)); }
+      if (drag){ d = dv = out = 0; lis(); } if (type === "up") drag = null; render(); });
+    /* ---- voiture vue de l'arrière, q px par mètre, posée en (0, 0) ---- */
+    function voiture(ctx, q){ D.raw(ctx, function(){ var en = M.pale(ctx, "EN", 0.42).slice(1), fd = M.col(ctx, "FD"), p1 = M.pale(ctx, "GR", 0.84).slice(1), p2 = M.pale(ctx, "GR", 0.62).slice(1); ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = en; ctx.lineWidth = 2;
+      function F(L, col, w){ ctx.beginPath(); L.forEach(function(z, i){ if (z.length === 2) ctx[i ? "lineTo" : "moveTo"](z[0] * q, -z[1] * q); else ctx.quadraticCurveTo(z[0] * q, -z[1] * q, z[2] * q, -z[3] * q); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); if (w !== 0){ ctx.lineWidth = w || 2; ctx.stroke(); } }
+      function R(x, y, w, h, r, col, lw){ D.rr(ctx, x * q, -(y + h) * q, w * q, h * q, r * q); ctx.fillStyle = col; ctx.fill(); if (lw !== 0){ ctx.lineWidth = lw || 2; ctx.stroke(); } }
+      [-1, 1].forEach(function(s){ R(s * 0.70 - 0.12, 0, 0.24, 0.52, 0.06, en, 0); R(s * 0.70 - 0.07, 0.02, 0.02, 0.2, 0.01, p2, 0); R(s * 0.70 + 0.05, 0.02, 0.02, 0.2, 0.01, p2, 0); });
+      F([[-0.66, 0.88], [-0.60, 1.30, -0.50, 1.38], [0, 1.43, 0.50, 1.38], [0.60, 1.30, 0.66, 0.88]], p1); F([[-0.56, 0.90], [-0.50, 1.26, -0.44, 1.29], [0, 1.33, 0.44, 1.29], [0.50, 1.26, 0.56, 0.90]], p2, 1.5); F([[-0.30, 0.92], [-0.18, 1.28], [-0.02, 1.29], [-0.14, 0.92]], fd, 0);
+      F([[-0.84, 0.34], [-0.92, 0.60, -0.84, 0.84], [-0.80, 0.93, -0.66, 0.93], [0.66, 0.93], [0.80, 0.93, 0.84, 0.84], [0.92, 0.60, 0.84, 0.34], [0.82, 0.24, 0.72, 0.24], [-0.72, 0.24], [-0.82, 0.24, -0.84, 0.34]], fd); R(-0.84, 0.24, 1.68, 0.17, 0.06, p1, 1.5);
+      [-1, 1].forEach(function(s){ R(s < 0 ? -0.80 : 0.54, 0.62, 0.26, 0.15, 0.05, p2, 1.5); }); R(-0.21, 0.48, 0.42, 0.14, 0.03, fd, 1.4); ctx.beginPath(); ctx.moveTo(-0.5 * q, -0.84 * q); ctx.lineTo(0.5 * q, -0.84 * q); ctx.lineWidth = 1.2; ctx.stroke(); R(0.42, 0.20, 0.13, 0.07, 0.03, p2, 1.2);
+      [[-1, 1.02], [1, 1.02]].forEach(function(z){ R(z[0] * 0.75 - 0.07, 0.93, 0.14, 0.10, 0.03, p1, 1.5); }); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, r = calc(st), i, al = function(a0, a1, z0, z1){ return Math.min(D.u(t, a0, a1), 1 - D.u(t, z0, z1)); }, part = function(o, fx){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fx(); ctx.restore(); } };
+      var ok = !r.trop && !r.lent, ideal = Math.abs(r.v - r.vi) < 0.14, tk = Math.tan(r.T), ti = r.a / g, vi = nz(r.vi * 3.6, 0), vx = isFinite(r.vmax) ? nz(r.vmax * 3.6, 0) : null, vn = nz(r.vmin * 3.6, 0);
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else { var pl = st.mu > 0 ? [vx ? "ça tient de " + vn + " à " + vx + " km/h" : "ça tient à partir de " + vn + " km/h"] : st.th > 0 ? ["sur le verglas, seule vitesse possible : " + vi + " km/h", "verglas : seulement à " + vi + " km/h"] : ["route plate et verglas : impossible de tourner"]; M.head(ctx, W, ideal && st.th > 0 ? [["Ça tient "], ["sans frottement", "OR"]] : ok ? [["Ça tient "], ["grâce au frottement", "OR"]] : r.trop ? [["Trop vite : "], ["elle sort du virage", "RO"]] : [["Trop lent : "], ["elle glisse vers le bas", "RO"]], pl); }
+      /* ---- route inclinée, coupe ---- */
+      var q = mob ? 62 : 82, L = mob ? 142 : 196, cx = G.cx = W / 2 + (mob ? 12 : 18), cy = G.cy = 378 - Math.max(0, L * Math.sin(r.T) - (mob ? 48 : 72)), co = Math.cos(r.T), si = Math.sin(r.T), pt = function(s, z){ return [cx + s * co - z * si, cy - s * si - z * co]; }, e0 = pt(-L, 0), e1 = pt(L, 0), ver = st.mu < 1e-9;
+      M.zone(ctx, function(x){ var a = pt(-L, 0), b = pt(L, 0), b2 = pt(L, -11), a2 = pt(-L, -11); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(b2[0], b2[1]); x.lineTo(a2[0], a2[1]); x.closePath(); }, ver ? "BL" : "GR", ver ? 0.22 : 0.35); var h0 = pt(-L, -11), h1 = pt(L, -11); M.appui(ctx, h1[0], h1[1], h0[0], h0[1], "EN"); M.line(ctx, [e0, e1], ver ? "BL" : "EN", 2.4);
+      if (r.T > 0.01){ var x1 = h0[0] + L * 0.86, yy = h0[1]; M.line(ctx, [[h0[0], yy], [x1, yy]], "GR", 1.2, [5, 4]); var ra = mob ? 62 : 74; M.angle(ctx, h0[0], yy, ra, -r.T, 0, "VE"); var ta = "*θ* = " + D.fx(st.th, Math.abs(st.th * 2 % 2) < 1e-9 ? 0 : 1) + "°"; M.T(ctx, on && t > 4 && t < 9.2 || on && t < 3.2 ? "*θ*" : ta, d < -0.12 ? x1 + 8 : mob || ra * Math.tan(r.T) < 25 ? h0[0] + 22 : h0[0] + ra + 9, d < -0.12 ? yy - 2 : mob || ra * Math.tan(r.T) < 25 ? yy + 14 : yy - 12, {s: mob ? 17 : 18, c: "VE"}); }
+      M.T(ctx, ver ? d < -0.12 ? "verglas" : "verglas, aucun frottement" : "adhérence *μ* = " + nz(st.mu), W - 20, 462, {s: 14.5, st: "i", c: ver ? "BL" : "GR", a: "right", mx: W * 0.55});
+      /* ---- vu de dessus : la voiture tourne autour du centre ---- */
+      var rr = mob ? 34 : 46, xo = mob ? 54 : 74, yo = mob ? 222 : 226, lim = (L - 0.9 * q) / q, sort = D.clamp(d / lim, -1, 1.6), rk = rr + (d > 0 ? sort * sort * 20 : sort * 7), al2 = Math.abs(d) > lim ? D.clamp(1 - (Math.abs(d) - lim) / 0.6, 0, 1) : 1;
+      M.cercle(ctx, xo, yo, rr + 7, "GR", 1.2, M.pale(ctx, "CL", 0.45)); M.cercle(ctx, xo, yo, rr - 7, "GR", 1.2, true); M.line(ctx, [[xo - 4, yo], [xo + 4, yo]], "GR", 1.3); M.line(ctx, [[xo, yo - 4], [xo, yo + 4]], "GR", 1.3); var px = xo + rk * Math.cos(ph), py = yo - rk * Math.sin(ph);
+      part(al2, function(){ D.raw(ctx, function(){ ctx.save(); ctx.translate(px, py); ctx.rotate(-ph - Math.PI / 2); D.rr(ctx, -8, -4.5, 16, 9, 3); ctx.fillStyle = M.col(ctx, "EN"); ctx.fill(); ctx.fillStyle = M.col(ctx, "FD"); ctx.fillRect(1.5, -3, 3, 6); ctx.restore(); }); }); part(D.clamp(1 + (d + 0.25) * 3, 0, 1), function(){ M.T(ctx, "vu de dessus", xo, yo + rr + 23, {s: 13.5, st: "i", c: "GR", a: "center"}); });
+      var yc = mob ? 322 : 330; part(mob && r.a / g > 0.6 && d < 0.3 ? 0 : D.clamp(1 + (d + 0.25) * 3, 0, 1), function(){ M.fl(ctx, mob ? 46 : 60, yc, 18, yc, "GR", 1.6, 9); M.T(ctx, "centre", mob ? 52 : 67, yc, {s: 14.5, st: "i", c: "GR"}); });
+      /* ---- voiture et forces ---- */
+      var vib = 0.6 * Math.sin(T0 * 31) + 0.4 * Math.sin(T0 * 47), pc = pt(d * q, 0);
+      part(al2, function(){ ctx.save(); ctx.translate(pc[0], pc[1]); ctx.rotate(-r.T); ctx.translate(0, vib); voiture(ctx, q); ctx.restore(); });
+      var fA = D.clamp(r.f, -r.fm, r.fm), sc = Math.min(mob ? 92 : 112, (mob ? 128 : 142) / (r.N / g)) / g, Gp = pt(d * q, 0.62 * q), Fx = -r.N * si + fA * co, Fy = r.N * co + fA * si - g, mo = on || fo.value, FF = Math.hypot(Fx, Fy), nb = on ? t > 3.4 ? 1 : 0 : 1;
+      part(mo ? al2 * (on ? D.u(t, 3.9, 4.2) : 1) : 0, function(){ var P1 = [Gp[0], Gp[1] + g * sc], N1 = [Gp[0] - r.N * si * sc, Gp[1] - r.N * co * sc], R1 = [Gp[0] + Fx * sc, Gp[1] - Fy * sc]; M.fl(ctx, Gp[0], Gp[1], P1[0], P1[1], "EN", 2.8); M.nomvec(ctx, "P", "", P1[0] + 14, P1[1] - 8, 20, "EN"); M.fl(ctx, Gp[0], Gp[1], N1[0], N1[1], "EN", 2.8); M.nomvec(ctx, "N", "", N1[0] + 16, Math.max(178, N1[1] + 8), 20, "EN");
+        if (r.fm > 0 && Math.abs(fA) > 0.03 * g){ var c0 = pt(d * q, 8), c1 = pt(d * q + fA * sc, 8); M.fl(ctx, c0[0], c0[1], c1[0], c1[1], "EN", 2.8); var c2 = pt(d * q + fA * sc * 0.6, -30); M.nomvec(ctx, "f", "", c2[0] + (fA > 0 ? 10 : -10), c2[1], 20, "EN", "center"); }
+        else if (FF > 0.05 * g){ M.line(ctx, [N1, R1], "GR", 1.2, [4, 3]); M.line(ctx, [P1, R1], "GR", 1.2, [4, 3]); }
+        if (FF > 0.04 * g){ M.fl(ctx, Gp[0], Gp[1], R1[0], R1[1], "OR", 4.2, 13); var fx = Math.abs(Fx * sc); M.nomvec(ctx, "F", "", fx > 24 ? (Gp[0] + R1[0]) / 2 - 4 : R1[0] - 13, fx > 24 ? (Gp[1] + R1[1]) / 2 - 16 : Gp[1] - 2, 21, "OR", "center"); } M.pt(ctx, Gp[0], Gp[1], "EN", 4); });
+      if (!on) M.poi(ctx, e1[0], e1[1], "VE", 7.5, drag ? null : T0);
+      /* ---- graphe : pente nécessaire selon la vitesse ---- */
+      var A = G.A = M.axes(ctx, {L: 50, R: W - 32, T: 498, B: 562, x0: 0, x1: mob ? 212 : 194, y0: 0, y1: 31, xt: [[0, "0"], [50, "50"], [100, "100"], [150, "150"]], yt: [[0, "0"], [15, "15°"], [30, "30°"]], nx: "*v* (km/h)", nxb: true, ny: "pente *θ*"}), id = function(z){ return Math.atan(Math.pow(z / 3.6, 2) / st.R / g) / RD; }, fi = Math.atan(st.mu) / RD, cv = on ? D.u(t, 14, 16) : 1;
+      if (fi > 0) M.zone(ctx, function(x){ var z, n = 0; x.rect; for (z = 0; z <= 150; z += 2){ x[n++ ? "lineTo" : "moveTo"](A.X(z), A.Y(D.clamp(id(z) + fi, 0, 31))); } for (z = 150; z >= 0; z -= 2) x.lineTo(A.X(z), A.Y(D.clamp(id(z) - fi, 0, 31))); x.closePath(); }, "VE", 0.2);
+      var gxv = A.X(st.v); if (cv > 0) M.courbe(ctx, function(z){ var y = id(z); return y > 31.5 ? NaN : y; }, A, 0, 150 * cv, "EN", 2.4); if (on && t > 15.6 || !on){ var vS = Math.sqrt(st.R * g * Math.tan(Math.min(89, 9 + fi) * RD)) * 3.6, vG = Math.sqrt(Math.max(0, st.R * g * Math.tan(Math.max(0, 26 - fi) * RD))) * 3.6; if (A.X(vS) + 14 < W - 84 && Math.abs(st.th - 9) > 4.5 | st.v < vS - 4) M.T(ctx, "trop vite", W - 24, A.Y(9), {s: 15, c: "RO", a: "right", st: "i"}); if (A.X(vG) - A.L > 76 && !(gxv < A.L + 74 && st.th > 16) && Math.abs(st.th - 26) > 4.5) M.T(ctx, "trop lent", A.L + 8, A.Y(26), {s: 15, c: "RO", st: "i"}); }
+      var gx = A.X(st.v), gy = A.Y(st.th); M.line(ctx, [[gx, A.B], [gx, gy]], "BL", 1.4, [4, 3]); M.line(ctx, [[A.L, gy], [gx, gy]], "VE", 1.4, [4, 3]); if (on) M.pt(ctx, gx, gy, t > 14 && !ok ? "RO" : "VE", 6.5); else M.poi(ctx, gx, gy, ok ? "VE" : "RO", 7.5, drag ? null : T0);
+      G.h = [["r", e1[0], e1[1]], ["g", gx, gy]];
+      /* ---- équation ---- */
+      var s = mob ? 30 : 36, f3 = function(z){ return z < 0.0005 ? "0" : D.fx(z, 3); }, E, vq = {f: [[["*v*^{2}", "BL"]], "*R*·*g*"]}, tt = ["tan *θ*", "VE"];
+      if (on && t < 3.2) E = [["*θ*", "VE"], " = ?"]; else if (on && t < 7) E = [{v: "P"}, " + ", {v: "N"}, " = ", {v: "0"}]; else if (on && t < 14) E = [{v: "P"}, " + ", {v: "N"}, " = ", {v: "F", c: "OR"}];
+      else if (on && t < 18.8) E = [tt, " = ", vq, " = ", {f: [[["16,67^{2}", "BL"]], "80 × 9,81"]}, " ≈ ", "0,354"]; else if (on && t > 19.8 && t < 22.8) E = [tt, " < ", vq, " : ", [f3(tk), "VE"], " < ", [f3(ti), "BL"]]; else if (on) E = [tt, t < 22.8 ? "   " : " = ", vq];
+      else E = [tt, ideal && st.th > 0 ? " ≈ " : tk < ti ? " < " : " > ", vq, " : ", [f3(tk), "VE"], ideal && st.th > 0 ? " ≈ " : tk < ti ? " < " : " > ", [f3(ti), "BL"]];
+      M.eq(ctx, E, W / 2, 122, {s: s, mx: W - 32});
+      M.leg(ctx, W, H - 17, [["*v* = " + nz(st.v, 0) + " km/h", "BL"], ["*θ* : pente", "VE"], [mob ? "*F* : vers le centre" : "*F* : force vers le centre", "OR"]], mob ? 13.8 : 15.5); V.end();
+      var u = function(z){ return nz(z / g) + " m·g"; }, ca = on && t < 14; ro.set(0, ca ? "?" : vi + " km/h"); ro.set(1, ca ? "?" : vn + " km/h"); ro.set(2, ca ? "?" : vx ? vx + " km/h" : "aucune"); ro.set(3, u(r.N)); ro.set(4, u(Math.abs(r.f))); ro.set(5, u(r.fm));
+      nt(on ? (t < 7 ? "Sur une route plate et verglacée, N et P se compensent : rien ne pousse la voiture vers le centre, elle continue tout droit." : t < 14 ? "Route inclinée : N penche. La somme de N et de P est une force horizontale, vers le centre du virage." : "Rayon 80 m, aucun frottement : 60 km/h = 16,67 m/s demande une pente de 19,5°. Plus vite, il faudrait une pente plus forte.") : ideal && st.th > 0 ? "v = √(R·g·tan θ) ≈ " + vi + " km/h : N et P suffisent, aucun frottement n'est nécessaire." : ok ? "Le frottement fait le complément : il faut " + u(Math.abs(r.f)) + " vers " + (r.f > 0 ? "l'extérieur" : "le centre") + ", et il peut aller jusqu'à μ·N = " + u(r.fm) + ". Sans frottement, il faudrait rouler à " + vi + " km/h." : r.trop ? "La force vers le centre est trop petite pour cette vitesse : la voiture s'écarte vers l'extérieur du virage." : "La pente est trop forte pour cette vitesse : la voiture glisse vers l'intérieur du virage.", on ? "" : ok ? "ok" : "warn"); }
+    k.draw(function(){ if (!demo.on) lis(); render(); });
+    k.loop(function(){ var dt = Math.min(0.1, tick()); T0 += dt; ph += dt * 1.25 * (st.v / 60) * Math.sqrt(80 / st.R); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var r = calc(st), L = (c.W < 420 ? 142 : 196) / (c.W < 420 ? 62 : 82) - 0.9; if (drag || !r.trop && !r.lent){ dv = 0; d *= Math.max(0, 1 - 3 * dt); } else { var ex = Math.max(0.5, Math.abs(r.f) - r.fm); dv += (r.trop ? 1 : -1) * ex * dt; d += dv * dt; if (Math.abs(d) > L + 1.2){ d = dv = 0; } } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c06-virage> */
 
 SFA.sim({
   id: "p5-c06-rotor", ch: "c06", tag: "Pour aller plus loin",

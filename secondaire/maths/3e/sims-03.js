@@ -348,7 +348,7 @@ SFA.sim({
   aRetenir:"Sur une droite, a = Δy ÷ Δx = (y₂ − y₁) ÷ (x₂ − x₁), quels que soient les deux points choisis. Ce nombre a est la pente de la droite, son coefficient directeur : quand x augmente de 1, y varie de a.",
   piege:"On divise la variation de y par la variation de x, pas l'inverse : Δx ÷ Δy est une erreur très fréquente.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {dt:0.05}, drag = null, vu = false, wake = 3, win = null, v = {};
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {dt:0.05}, drag = null, vu = false, wake = 3, win = null, v = {};
     var a = k.slider("a (pente)", -2, 2, 0.5, 1.5, "", stop), b = k.slider("b", -3, 3, 0.5, -1, "", stop), x1 = k.slider("Point 1 : x₁", -2, 2, 0.5, -2, "", stop), dx = k.slider("Largeur Δx", -4, 4, 0.5, 3, "", stop);
     var demo = D.demo(k, function(){ a.set(1.5); b.set(-1); drive(0); }), ro = k.readouts(["Δx = x₂ − x₁", "Δy = y₂ − y₁", "Δy ÷ Δx", "Piège : Δx ÷ Δy"]), nt = D.note(k);
     function lire(){ v = {a:+a.value, b:+b.value, x1:+x1.value, dx:+dx.value, px:1, py:1, al:1, q:1, n:0}; }
@@ -356,17 +356,18 @@ SFA.sim({
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     /* ---- démo : tout l'état vient du temps ---- */
     function drive(t){ var e = function(p, q){ return D.ease(D.u(t, p, q)); };
-      v = {a:1.5, b:-1, x1:va(t, [[12.3, -2], [14.4, 1]]), dx:va(t, [[8.5, 2], [10.6, 4], [12.3, 4], [14.4, 2]]), px:e(3, 4), py:e(4.1, 5.1), al:1, q:1, n:0};
-      if (t >= 16.2 && t < 20.6){ v.x1 = 2; v.dx = -2; v.px = e(16.7, 17.6); v.py = e(17.7, 18.6); }
-      if (t >= 20.6){ var z = (t - 20.9) / 0.72, i = D.clamp(Math.floor(z), 0, 4), f = D.clamp(z - i, 0, 1); v.x1 = -2 + i; v.dx = 1; v.n = i; v.px = D.ease(f / 0.42); v.py = D.ease((f - 0.42) / 0.42); v.al = 1 - D.ease(D.u(t, 25.6, 26)); }
+      v = {a:1.5, b:-1, x1:va(t, [[12.3, -2], [14.4, 1]]), dx:va(t, [[8.5, 2], [10.6, 4], [12.3, 4], [14.4, 2]]), px:e(0.7, 1.7), py:e(1.8, 2.8), al:1, q:1, n:0};
+      if (t >= 15.4 && t < 21.4){ v.x1 = 2; v.dx = -2; v.px = e(15.7, 16.5); v.py = e(16.6, 17.4); }
+      if (t >= 21.4){ var z = (t - 21.7) / 0.72, i = D.clamp(Math.floor(z), 0, 4), f = D.clamp(z - i, 0, 1); v.x1 = -2 + i; v.dx = 1; v.n = i; v.px = D.ease(f / 0.42); v.py = D.ease((f - 0.42) / 0.42); v.al = 1 - D.ease(D.u(t, 26.6, 27)); }
       x1.set(D.clamp(Math.round(v.x1 * 2) / 2, -2, 2)); dx.set(Math.round(v.dx * 2) / 2); }
     var TI = [[0, "Grand triangle, grande pente ?"],
-      [3, [["On avance de 2", "OR"], [", "], ["on monte de 3", "VE"]]],
-      [5.7, [["3 ÷ 2 = "], ["1,5", "BL"]], ["c'est la pente"]],
+      /* un titre qui donne un résultat n'arrive qu'une fois les flèches posées */
+      [3, [["On avance de 2", "OR"], [", "], ["on monte de 3", "VE"]], ["3 ÷ 2 = 1,5 : c'est la pente"]],
       [8.3, [["Le triangle grandit : "], ["encore 1,5", "BL"]]],
       [12.2, [["On le déplace : "], ["toujours 1,5", "BL"]]],
-      [16.2, [["On recule de 2", "OR"], [", "], ["on descend de 3", "VE"]], ["−3 ÷ (−2) = 1,5"]],
-      [20.6, [["Un pas de 1, on monte de "], ["1,5", "BL"]], ["grand ou petit triangle, même pente"]]];
+      [15.4, "Et si on recule ?"],
+      [17.5, [["On recule de 2", "OR"], [", "], ["on descend de 3", "VE"]], ["−3 ÷ (−2) = 1,5"]],
+      [21.4, [["Un pas de 1, on monte de "], ["1,5", "BL"]], ["grand ou petit triangle, même pente"]]];
     /* ---- gestes : P1 déplace le triangle, P2 l'agrandit ; le pointeur est ramené sur la droite ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null, bd = 30; if (!A) return;
       (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
@@ -375,19 +376,19 @@ SFA.sim({
       if (type === "up"){ drag = null; wake = 2; } render(); });
     /* ---- dessin ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, r = function(z, n){ return Math.round(z * n) / n; }, f = function(x){ return v.a * x + v.b; };
-      var DX = on ? r(v.dx, 10) : v.dx, DY = r(v.a * DX, 100), nul = Math.abs(v.dx) < 1e-6, X2 = v.x1 + v.dx, Y1 = f(v.x1), Y2 = f(X2), su = on && t < 20.6 && (v.px < 1 || v.py < 1);
+      var DX = on ? r(v.dx, 10) : v.dx, DY = r(v.a * DX, 100), nul = Math.abs(v.dx) < 1e-6, X2 = v.x1 + v.dx, Y1 = f(v.x1), Y2 = f(X2), su = on && t < 21.4 && (v.px < 1 || v.py < 1);
       M.page(ctx, W, H);
       if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (nul) M.head(ctx, W, [["Δ*x* = 0", "RO"], [" : pas de triangle"]], "les deux points sont confondus"); else M.head(ctx, W, [["La pente vaut "], [nz(v.a), "BL"]], ["tu " + (DX > 0 ? "avances" : "recules") + " de " + nz(Math.abs(DX)) + (DY ? " et tu " + (DY > 0 ? "montes" : "descends") + " de " + nz(Math.abs(DY)) : " et tu restes à la même hauteur"), (DX > 0 ? "tu avances" : "tu recules") + ", même hauteur"]);
       /* l'égalité : a = Δy/Δx = nombres = a ; places fixes pendant la démo, pour que rien ne tremble */
       var s = mob ? 33 : 40, ye = 122, E1 = [["*a*", "BL"], " = ", {f:[["Δ*y*", "VE"], ["Δ*x*", "OR"]]}, " = "], F = {f:[[su && v.py < 1 ? "?" : nz(DY), "VE"], [su && v.px < 1 ? "?" : nz(DX), "OR"]]}, E3 = [" = ", [nz(v.a), "BL"]];
       if (nul) M.eq(ctx, [["*a*", "BL"], " = ", {f:[["Δ*y*", "VE"], ["Δ*x*", "OR"]]}, "  ", ["on ne divise pas par 0", "RO"]], W / 2, ye, {s:s * 0.8, mx:W - 40});
-      else { var w1 = M.eqb(ctx, E1, s).w, w2 = Math.max(M.eqb(ctx, F, s).w, on ? M.eqb(ctx, {f:[t >= 8.3 && t < 16.2 ? "3,15" : "−3", "2"]}, s).w : 0), w3 = M.eqb(ctx, E3, s).w, x0 = (W - w1 - w2 - w3) / 2; M.eq(ctx, E1, x0, ye, {s:s, a:"left"}); M.eq(ctx, F, x0 + w1 + w2 / 2, ye, {s:s}); M.eq(ctx, su ? [" = ", ["?", "GR"]] : E3, x0 + w1 + w2, ye, {s:s, a:"left"}); }
+      else { var w1 = M.eqb(ctx, E1, s).w, w2 = Math.max(M.eqb(ctx, F, s).w, on ? M.eqb(ctx, {f:[t >= 8.3 && t < 15.4 ? "3,15" : "−3", "2"]}, s).w : 0), w3 = M.eqb(ctx, E3, s).w, x0 = (W - w1 - w2 - w3) / 2; M.eq(ctx, E1, x0, ye, {s:s, a:"left"}); M.eq(ctx, F, x0 + w1 + w2 / 2, ye, {s:s}); M.eq(ctx, su ? [" = ", ["?", "GR"]] : E3, x0 + w1 + w2, ye, {s:s, a:"left"}); }
       /* repère à la même échelle sur les deux axes ; il recule ou glisse si le triangle est grand */
       var T = 188, B = H - 60, L = 24, R = W - 30, n0 = Math.min(0, Y1, Y2) - 1, n1 = Math.max(0, Y1, Y2) + 1, hi = Math.max(4.7, n1), lo = Math.min(-4.9, n0); if (hi > 4.7) lo = Math.min(n0, hi - 9.6); else if (lo < -4.9) hi = Math.max(n1, lo + 9.6);
       var U = Math.min((B - T) / (hi - lo), (R - L) / 8.6), hx = (R - L) / U / 2, lb = (on ? mob ? 84 : 92 : mob ? 105 : 110) / U, xm = on ? Math.max(0, 3 + lb - hx) : v.dx >= 0 ? Math.max(0, X2 + lb - hx) : Math.min(0, X2 - lb + hx), g = [U, (hi + lo) / 2, xm];
       /* la fenêtre reste figée pendant qu'on glisse un point, puis se recale en douceur */
       if (!win || on) win = g; else if (!drag) win = win.map(function(z, i){ var d = (g[i] - z) * Math.min(1, G.dt * 9); return Math.abs(d) < 0.001 ? g[i] : z + d; }); U = win[0]; xm = win[2]; hx = (R - L) / U / 2; var ym = win[1], hy = (B - T) / U / 2;
-      var px = function(x){ return (L + R) / 2 + (x - xm) * U; }, py = function(y){ return (T + B) / 2 - (y - ym) * U; }, no = Math.sqrt(1 + v.a * v.a), up = v.a * v.dx >= 0 ? 1 : -1, ox = -v.a / no * up * (on ? 22 : 27), oy = -1 / no * up * 21, sg = v.dx < 0 ? -1 : 1, x0p = px(v.x1), y0p = py(Y1), x1p = px(X2), y1p = py(Y2), mar = on && t >= 20.6, ls = (mob ? 18 : 20) - (mar ? 2 : 0), dr = mar ? mob ? 7 : 11 : 13;
+      var px = function(x){ return (L + R) / 2 + (x - xm) * U; }, py = function(y){ return (T + B) / 2 - (y - ym) * U; }, no = Math.sqrt(1 + v.a * v.a), up = v.a * v.dx >= 0 ? 1 : -1, ox = -v.a / no * up * (on ? 22 : 27), oy = -1 / no * up * 21, sg = v.dx < 0 ? -1 : 1, x0p = px(v.x1), y0p = py(Y1), x1p = px(X2), y1p = py(Y2), mar = on && t >= 21.4, ls = (mob ? 18 : 20) - (mar ? 2 : 0), dr = mar ? mob ? 7 : 11 : 13;
       var tx = mar ? "1" : "Δ*x* = " + nz(DX), ty = mar ? "1,5" : "Δ*y* = " + nz(DY), wx = M.w(ctx, tx, ls), wy = M.w(ctx, ty, ls), cx = sg > 0 ? Math.max((x0p + x1p) / 2, x0p + wx / 2 + 7) : Math.min((x0p + x1p) / 2, x0p - wx / 2 - 7), mh = function(y){ return Math.abs(y + 13 - py(0)) < 12; }, cy = y0p + (mar ? 13 : up > 0 ? 19 : -18), ex = x1p + sg * dr, ey = mar ? y0p - 13 : Math.abs(DY) < 0.4 ? y1p - 20 : (y0p + y1p) / 2;
       /* une étiquette qui tomberait sur un axe glisse le long de son côté ; P₁ et P₂ cherchent une place libre autour du point */
       var aX = px(0), aY = py(0), dX = wx / 2 + 6, coup = function(p, w){ return p[0] - w < aX + 2 && p[0] + w > aX - 2 || p[1] - 10 < aY + 2 && p[1] + 10 > aY - 2; }; if (mar && mh(y0p)){ cx += U * 0.2; cy = y0p - 12; } else if (!mar && Math.abs(cx - aX) < dX) cx = aX + (cx <= aX + 0.5 ? -dX : dX); if (!mar && Math.abs(cy - aY) < 14) cy = aY + (cy > y0p ? 15 : -14); if (!mar && Math.abs(ey - aY) < 14) ey = aY + (ey <= aY ? -14 : 14);
@@ -400,14 +401,14 @@ SFA.sim({
       M.courbe(ctx, f, A, A.ix(L), D.lerp(A.ix(L), A.ix(R), q), "BL", 3);
       /* triangle : Δx à plat, puis Δy, et les marches déjà montées */
       
-      ctx.save(); ctx.globalAlpha *= on ? Math.min(v.al, t < 20.6 ? 1 : D.u(t, 20.6, 20.9)) : 1;
+      ctx.save(); ctx.globalAlpha *= on ? Math.min(v.al, t < 21.4 ? 1 : D.u(t, 21.4, 21.7)) : 1;
       for (i = 0; i < v.n; i++){ M.line(ctx, [[A.X(-2 + i), A.Y(f(-2 + i))], [A.X(-1 + i), A.Y(f(-2 + i))]], "OR", 2.6); M.line(ctx, [[A.X(-1 + i), A.Y(f(-2 + i))], [A.X(-1 + i), A.Y(f(-1 + i))]], "VE", 2.6); M.pt(ctx, A.X(-2 + i), A.Y(f(-2 + i)), "EN", 4.5); var m1 = mh(A.Y(f(-2 + i))); M.T(ctx, "1", A.X(-1.5 + i) + (m1 ? U * 0.2 : 0), A.Y(f(-2 + i)) + (m1 ? -12 : 13), {s:ls, c:"OR", a:"center"}); M.T(ctx, "1,5", A.X(-1 + i) + dr, A.Y(f(-2 + i)) - 13, {s:ls, c:"VE"}); }
       if (!nul){ if (v.px > 0 && !on || v.py >= 1) M.zone(ctx, function(x){ x.moveTo(x0p, y0p); x.lineTo(x1p, y0p); x.lineTo(x1p, y1p); x.closePath(); }, "BL", 0.08);
         if (!mar && v.py > 0 && Math.abs(DY) > 0.4 && Math.abs(v.dx) > 0.4) M.line(ctx, [[x1p - sg * 10, y0p], [x1p - sg * 10, y0p + (y1p < y0p ? -10 : 10)], [x1p, y0p + (y1p < y0p ? -10 : 10)]], "GR", 1.2);
         if (v.px > 0) M.fl(ctx, x0p, y0p, D.lerp(x0p, x1p, v.px), y0p, "OR", 3.2, 12); if (v.py > 0 && Math.abs(y1p - y0p) > 1) M.fl(ctx, x1p, y0p, x1p, D.lerp(y0p, y1p, v.py), "VE", 3.2, 12);
         if (v.px >= 1) M.T(ctx, tx, cx, cy, {s:ls, c:"OR", a:"center", fond:!mar && fx}); if (v.py >= 1) M.T(ctx, ty, ex, ey, {s:ls, c:"VE", a:sg > 0 ? "left" : "right", fond:!mar && fy}); }
-      { G.h = on ? [["1", x0p, y0p], ["2", x1p, y1p]] : [["1", x0p, y0p], ["2", x1p, y1p]]; if (t < 20.6 || !on){ if (nul) M.T(ctx, "*P*_{1} = *P*_{2}", x0p + ox * 1.6, y0p + oy * 1.3, {s:19, a:"center", fond:1}); else { M.T(ctx, "*P*_{1}", L1[0], L1[1], {s:19, a:"center"}); M.T(ctx, "*P*_{2}", L2[0], L2[1], {s:19, a:"center"}); } }
-        if (on){ M.pt(ctx, x0p, y0p, "EN", 6); if (t < 20.6 || v.py >= 1) M.pt(ctx, x1p, y1p, "EN", 6); } else { M.poi(ctx, x0p, y0p, "EN", 8); M.poi(ctx, x1p, y1p, "EN", 8, vu ? null : T0); } }
+      { G.h = on ? [["1", x0p, y0p], ["2", x1p, y1p]] : [["1", x0p, y0p], ["2", x1p, y1p]]; if (t < 21.4 || !on){ if (nul) M.T(ctx, "*P*_{1} = *P*_{2}", x0p + ox * 1.6, y0p + oy * 1.3, {s:19, a:"center", fond:1}); else { M.T(ctx, "*P*_{1}", L1[0], L1[1], {s:19, a:"center"}); M.T(ctx, "*P*_{2}", L2[0], L2[1], {s:19, a:"center"}); } }
+        if (on){ M.pt(ctx, x0p, y0p, "EN", 6); if (t < 21.4 || v.py >= 1) M.pt(ctx, x1p, y1p, "EN", 6); } else { M.poi(ctx, x0p, y0p, "EN", 8); M.poi(ctx, x1p, y1p, "EN", 8, vu ? null : T0); } }
       ctx.restore();
       M.leg(ctx, W, H - 22, [["Δ*x* : avancée", "OR"], ["Δ*y* : montée", "VE"], ["*a* : pente", "BL"]], mob ? 15.5 : 17); V.end();
       /* cases */

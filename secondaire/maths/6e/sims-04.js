@@ -471,43 +471,95 @@ SFA.sim({
 })();
 /* </v8 m6-c04-aire-entre-courbes> */
 
+/* <v8 m6-c04-aire-algebrique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un engin aplanit un terrain de profil f ; la bosse remplit sa benne (+), le trou la vide (−) ; la benne contient l'intégrale de 0 à b */
+var Q = D.Q, H = 620, KA = 0.43, XM = 1.1, BL = "#1d66c4", VE = "#0f7a5c", RO = "#c8372d";
 SFA.sim({
   id:"m6-c04-aire-algebrique", ch:"c04", tag:"Aire algébrique",
   titre:"L'intégrale compte les aires sous l'axe en négatif",
-  resume:"Fais glisser la borne b : l'intégrale et l'aire géométrique ne sont pas la même chose.",
-  but:"Fais glisser b (curseur, ou directement sur le graphique). En haut, l'aire algébrique de 0 à b (vert au-dessus de l'axe, rouge en dessous). En bas, la fonction A(b) = ∫₀ᵇ f : sa pente en b est f(b).",
-  aRetenir:"∫<sub>a</sub><sup>b</sup> f est une aire <i>algébrique</i> : positive au-dessus de l'axe, négative en dessous. Pour l'aire géométrique, on découpe aux zéros de f et on prend les valeurs absolues. De plus A(b) = ∫₀ᵇ f est une primitive de f : A'(b) = f(b) (théorème fondamental, démontré en 6 h).",
-  piege:"Une intégrale nulle ne veut pas dire que l'aire est nulle : pour f(x) = x(x − 2)(x − 4), ∫<sub>0</sub><sup>4</sup> f = 0 car les deux bosses se compensent, mais l'aire géométrique vaut 8.",
-  build:function(k,S){
-    var c=M6.canvas(k,1.0,400), P=S.draw.palette;
-    var sel=k.seg("Fonction",[["p","f(x) = x(x − 2)(x − 4)"],["s","f(x) = sin x"]],"p");
-    var b=k.slider("Borne b",0,4,0.05,2.5,"",null);
-    var ro=k.readouts(["∫₀ᵇ f","Aire géométrique","f(b)","Pente de A en b"]);
-    var ax=null, ax2=null, h1=0;
-    function f(x){return sel.value==="p"?x*(x-2)*(x-4):Math.sin(x);}
-    function A(x){return sel.value==="p"?x*x*x*x/4-2*x*x*x+4*x*x:1-Math.cos(x);}
-    function geo(x){ var n=Math.max(1,Math.round(x/0.002)), h=x/n, s=0; for(var i=0;i<n;i++){ s+=Math.abs(f((i+0.5)*h))*h; } return s; }
-    k.draw(function(){
-      c.clear(); var B=b.value, ctx=c.ctx, W=c.W, H=c.H, fs=M6.fs(c,12); h1=Math.round(H*0.55);
-      var ymax=sel.value==="p"?3.5:1.3, s1={W:W,H:h1,ctx:ctx,clear:c.clear};
-      ax=S.draw.axes(s1,{x0:-0.2,x1:4.3,y0:-ymax,y1:ymax,xl:"x",yl:"f(x)",stepX:1,stepY:sel.value==="p"?1:0.5,b:26});
-      var N=Math.max(2,Math.round(B/0.02));
-      [[1,P.green,0.32],[-1,P.red,0.3]].forEach(function(qq){ ctx.save(); ctx.beginPath(); if(qq[0]>0) ctx.rect(ax.L,ax.T,ax.R-ax.L,ax.Y(0)-ax.T); else ctx.rect(ax.L,ax.Y(0),ax.R-ax.L,ax.B-ax.Y(0)); ctx.clip();
-        ctx.beginPath(); ctx.moveTo(ax.X(0),ax.Y(0)); for(var i=0;i<=N;i++){ var xx=B*i/N; ctx.lineTo(ax.X(xx),ax.Y(f(xx))); } ctx.lineTo(ax.X(B),ax.Y(0)); ctx.closePath(); ctx.fillStyle=S.draw.tint(qq[1],qq[2]); ctx.fill(); ctx.restore(); });
-      S.draw.fn(s1,ax,f,P.mat,3); S.draw.line(c,ax.X(B),ax.Y(0),ax.X(B),ax.Y(f(B)),P.ink,1.5); M6.handle(S,c,ax.X(B),ax.Y(f(B)),P.ink,false,8);
-      S.draw.label(c,"b = "+S.fmt(B,2),ax.X(B),ax.Y(0)+(f(B)>=0?18:-18),{size:fs,color:P.ink});
-      ctx.save(); ctx.translate(0,h1+8); var s2={W:W,H:H-h1-8,ctx:ctx,clear:c.clear};
-      ax2=S.draw.axes(s2,{x0:-0.2,x1:4.3,y0:sel.value==="p"?-1:-0.3,y1:sel.value==="p"?5:2.3,xl:"b",yl:"A(b)",stepX:1,stepY:sel.value==="p"?1:0.5,b:26});
-      S.draw.fn(s2,ax2,function(x){return x>=0?A(x):NaN;},P.violet,3);
-      var m=f(B); S.draw.line(s2,ax2.X(B-0.5),ax2.Y(A(B)-0.5*m),ax2.X(B+0.5),ax2.Y(A(B)+0.5*m),P.red,2);
-      S.draw.line(s2,ax2.X(B),ax2.Y(0),ax2.X(B),ax2.Y(A(B)),P.grey,1,[3,3]);
-      M6.handle(S,s2,ax2.X(B),ax2.Y(A(B)),P.red,false,8); S.draw.label(s2,"tangente de pente f(b) = "+S.fmt(m,2),ax2.R-6,ax2.T+12,{size:fs,color:P.red,align:"right"});
-      ctx.restore();
-      ro.set(0,S.fmt(A(B),3)); ro.set(1,S.fmt(geo(B),3)); ro.set(2,S.fmt(m,3)); ro.set(3,S.fmt(m,3));
-    });
-    c.pointer(function(type,p){ if(!ax) return; if(type==="down"||type==="drag"){ var X=(p.y<h1?ax:ax2).ix(p.x); b.set(M6.clamp(Math.round(X*20)/20,0,4)); k.redraw(); } if(type==="move") c.cv.style.cursor="ew-resize"; });
+  resume:"Un engin aplanit une bosse et un trou : la bosse remplit sa benne, le trou la vide. Ce qui reste dans la benne, c'est l'intégrale.",
+  but:"Fais avancer l'engin jusqu'à x = b (attrape-le, ou glisse sur le graphique). La terre de la bosse compte en plus, celle du trou en moins. En bas, A(b) = ∫₀ᵇ f : sa pente en b est f(b).",
+  aRetenir:"∫<sub>a</sub><sup>b</sup> f est une aire <i>algébrique</i> : positive au-dessus de l'axe, négative en dessous. Pour l'aire géométrique, on découpe aux zéros de f et on prend les valeurs absolues. De plus A(b) = ∫₀ᵇ f est une primitive de f : A′(b) = f(b) (théorème fondamental).",
+  piege:"Une intégrale nulle ne veut pas dire que l'aire est nulle : pour f(x) = x(x − 2)(x − 4), ∫<sub>0</sub><sup>4</sup> f = 0 car les deux parties se compensent, mais l'aire géométrique vaut 8.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), xb = 0, vit = 0, dern = 0, ob = {get a(){ return Math.max(-0.74, orb.a - 0.60); }, get e(){ return orb.e; }};
+    var FN = {p:{z:2, h:3.08, M:4, kz:0.28, yt:[0, 1, 2, 3, 4], ym:4.7, n:"x(x − 2)(x − 4)", f:function(x){ return x * (x - 2) * (x - 4); }, A:function(x){ return x * x * x * x / 4 - 2 * x * x * x + 4 * x * x; }}, s:{z:Math.PI, h:1, M:2, kz:0.74, yt:[0, 0.5, 1, 1.5, 2], ym:2.35, n:"sin x", f:Math.sin, A:function(x){ return 1 - Math.cos(x); }}};
+    var sel = k.seg("Fonction", [["p", "f(x) = x(x − 2)(x − 4)"], ["s", "f(x) = sin x"]], "p", function(){ stop(); }), b = k.slider("Borne b", 0, 4, 0.05, 2.5, "", function(z){ stop(); xb = z; });
+    var demo = D.demo(k, function(){ sel.set("p"); orb.remet(); drive(0); }), ro = k.readouts(["∫₀ᵇ f", "Aire géométrique", "f(b)", "Pente de A en b"]), nt = D.note(k);
+    function stop(){ if (demo.on){ xb = D.clamp(Math.round(xb * 20) / 20, 0, 4); b.set(xb); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]){ var u = D.u(t, L[i - 1][0], L[i][0]); r = D.lerp(L[i - 1][1], L[i][1], L[i][2] ? u : D.ease(u)); } return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ xb = va(t, [[0.2, 0], [3.2, 0.9, 1], [7.6, 2, 1], [9.9, 2], [14.9, 4, 1]]); b.set(xb); }
+    var TI = [[0, "Bosse et trou : reste-t-il de la terre ?"],
+      [3.2, [["La bosse ", VE], ["remplit la benne", 0]], ["au-dessus du niveau 0, l'aire compte en plus", "au-dessus de 0, l'aire compte en plus"]],
+      [7.6, [["Terre enlevée : ", 0], ["+4", VE]], ["c'est l'aire sous la courbe de 0 à 2", "l'aire sous la courbe, de 0 à 2"]],
+      [9.9, [["Le trou ", RO], ["vide la benne", 0]], ["sous le niveau 0, l'aire compte en moins", "sous 0, l'aire compte en moins"]],
+      [15, [["Il ne reste rien : ", 0], ["intégrale 0", BL]], ["+4 et −4 se compensent"]],
+      [19.2, [["Mais l'engin a remué ", 0], ["8", "#9a5b00"]], ["aire géométrique : 4 + 4, sans le signe"]],
+      [23, [["Intégrale 0", BL], [", mais aire 8", 0]], ["l'intégrale compte les aires sous l'axe en négatif", "sous l'axe, l'aire compte en négatif"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = null; if (A && p.y > G.yc){ if (p.x < A.R + 16) h = "g"; } else if (G.mb && D.inBox(G.mb, p, 10)) h = "m"; if (!drag && orb.geste(type, p, h || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < G.yc ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); drag = {h:h, x:p.x, b:xb}; } if (drag && type !== "up"){ xb = D.clamp(Math.round((drag.h === "g" ? A.ix(p.x) : drag.b + (p.x - drag.x) / G.pa) * 20) / 20, 0, 4); b.set(xb); } if (type === "up") drag = null; });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), d = FN[sel.value], B = xb, AB = d.A(B), pos = d.A(Math.min(B, d.z)), neg = pos - AB, geo = pos + neg, fb = d.f(B), su = on && t < 3.2, yc = G.yc = 456, i, j;
+      if (Math.abs(AB) < 1e-9) AB = 0; if (neg < 1e-9) neg = 0; if (Math.abs(fb) < 1e-9) fb = 0; function sgn(q, v){ var z = D.nz(v, 2); return z === "0" ? z : q + z; } function ap(v){ return Math.abs(v - +v.toFixed(2)) < 1e-9 ? "" : "≈ "; }
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["Intégrale " + ap(AB) + D.nz(AB, 2), BL], [", aire " + ap(geo) + D.nz(geo, 2), 0]], ["de 0 à " + D.nz(B, 2) + " : " + D.nz(pos, 2) + " au-dessus de l'axe, " + D.nz(neg, 2) + " en dessous", sgn("+", pos) + " au-dessus, " + sgn("−", neg) + " en dessous"]);
+      /* échelles : g étire la hauteur sur téléphone */
+      var S0 = Math.min(134, (W - 20) / 3.66), g = D.clamp((356 / S0 - 0.92) / 1.86, 0.95, 1.65), Z0 = 0.96 * g, kz = d.kz * g, a0 = (-2.15 - XM) * KA, a1 = (4.35 - XM) * KA, bo = 0.33, cm = 0.21 * g, hb = d.M / 1.6 * kz, Y = Q.cadre(S0, W * 0.5, yc - 10 - S0 * 0.55, n, ob, [[a0 - 0.1, -bo - 0.1, -0.14], [a1 + 0.1, -bo - 0.1, -0.14], [a0 - 0.1, bo + 0.1, -0.14], [a1 + 0.1, bo + 0.1, -0.14], [a0, -bo, Z0 + cm + hb], [a1, -bo, Z0 + d.h * kz]], W, 82, yc - 12, 8), I = Y.I;
+      function X(x){ return (x - XM) * KA; } function pr(x){ return x <= 0 || x >= 4 ? 0 : d.f(x); } function Z(x){ return Z0 + kz * pr(x); } function P2(x, z){ return [X(x), bo, z]; }
+      function zone(u, v, fx){ var L = [], m; for (m = 0; m <= 40; m++){ var q = u + (v - u) * m / 40; L.push(P2(q, fx(q))); } return L; }
+      var so = n ? "#7d6246" : "#c99b68", sf = n ? "#5d4631" : "#b07f4d", rf = n ? "#a8483f" : "#dd7466", bin = [X(B - 1.66), X(B - 0.06)];
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, [Math.round(Y.CX), Math.round(Y.CY), Y.S.toFixed(1)].join(), function(z){ Y.socle(z, a0 - 0.05, a1 + 0.05, -bo - 0.05, bo + 0.05, {sol:n ? "#22344f" : "#e9eef5", ep:0.12}); });
+        /* dessus du terrain : aplani jusqu'à b, intact ensuite */
+        function dessus(u, v, fz, m){ for (var q = 0; q < m; q++){ var x0 = u + (v - u) * q / m, x1 = u + (v - u) * (q + 1) / m, z0 = fz(x0), z1 = fz(x1), s = (z1 - z0) / (x1 - x0) / KA; Y.poly(ctx, [[X(x0), -bo, z0], [X(x1), -bo, z1], [X(x1), bo, z1], [X(x0), bo, z0]], D.shade(so, D.clamp(0.16 + s * 0.13, -0.28, 0.42))); } }
+        dessus(-2.15, 0, function(){ return Z0; }, 1); if (B > 0) dessus(0, B, function(){ return Z0; }, 1); if (B < 4) dessus(B, 4, function(q){ return q <= B + 1e-9 ? Z0 + kz * d.f(B) : q > 3.9999 ? Z0 + kz * d.f(4) : Z(q); }, Math.max(4, Math.round((4 - B) * 16)));
+        if (B > d.z && B < 4) Y.poly(ctx, [[X(B), -bo, Z(B)], [X(B), bo, Z(B)], [X(B), bo, Z0], [X(B), -bo, Z0]], D.shade(rf, -0.12)); dessus(4, 4.35, function(){ return Z0; }, 1);
+        /* coupe : terre, couches, cailloux */
+        var top = [P2(-2.15, Z0), P2(0, Z0)]; if (B > 0) top.push(P2(B, Z0)); for (i = 0; i <= 64; i++){ var q = B + (4 - B) * i / 64; top.push(P2(q, Z0 + kz * d.f(q))); } top.push(P2(4, Z0), P2(4.35, Z0)); if (B > d.z){ top = [P2(-2.15, Z0), P2(0, Z0), P2(d.z, Z0)]; for (i = 0; i <= 64; i++){ q = d.z + (4 - d.z) * i / 64; top.push(P2(q, Z0 + kz * d.f(q))); } top.push(P2(4, Z0), P2(4.35, Z0)); }
+        var fc = top.concat([P2(4.35, 0), P2(-2.15, 0)]); Y.poly(ctx, [[a1, -bo, 0], [a1, bo, 0], [a1, bo, Z0], [a1, -bo, Z0]], D.shade(sf, -0.22)); Y.poly(ctx, fc, sf); ctx.save(); ctx.beginPath(); fc.forEach(function(p, m){ var r = I(p[0], p[1], p[2]); ctx[m ? "lineTo" : "moveTo"](r[0], r[1]); }); ctx.closePath(); ctx.clip();
+        [[0.44, -0.12], [0.22, -0.24]].forEach(function(l){ var L = [[a0, bo, 0], [a0, bo, l[0] * g]], m; for (m = 0; m <= 30; m++){ var a = a0 + (a1 - a0) * m / 30; L.push([a, bo, (l[0] + 0.02 * Math.sin(m * 0.9 + l[0] * 9)) * g]); } L.push([a1, bo, 0]); Y.poly(ctx, L, D.shade(sf, l[1])); });
+        for (i = 0; i < 46; i++){ var pa = I(a0 + (a1 - a0) * ((i * 0.618) % 1), bo, Z0 * ((i * 0.37 + 0.05) % 0.95)); ctx.beginPath(); ctx.ellipse(pa[0], pa[1], 1.6 + i % 3, 1.2 + (i % 3) * 0.6, 0, 0, 6.2832); ctx.fillStyle = D.shade(sf, i % 2 ? 0.26 : -0.36); ctx.fill(); } ctx.restore();
+        /* ce qui a été fait : trou rebouché en rouge, bosse enlevée en vert transparent */
+        if (B > d.z + 1e-6) Y.poly(ctx, zone(d.z, B, function(q){ return Z0 + kz * d.f(q); }).concat([P2(B, Z0), P2(d.z, Z0)]), rf);
+        var zo = Math.min(B, d.z); if (zo > 0.02){ var gh = zone(0, zo, function(q){ return Z0 + kz * d.f(q); }); ctx.save(); ctx.globalAlpha = n ? 0.34 : 0.26; Y.poly(ctx, gh.concat([P2(zo, Z0), P2(0, Z0)]), n ? "#45c79b" : VE, 1); ctx.restore(); D.line(ctx, gh.map(function(p){ return I(p[0], p[1], p[2]); }), n ? "#45c79b" : VE, 2, [6, 4]); }
+        /* profil f devant l'engin, niveau 0 */
+        if (B < 4){ var L = []; for (i = 0; i <= 60; i++){ q = B + (4 - B) * i / 60; L.push(I(X(q), bo, Z0 + kz * d.f(q))); } D.line(ctx, L, n ? "#ffffff" : "#13233a", 2.8); } D.line(ctx, [I(a0, bo, Z0), I(a1, bo, Z0)], n ? "#7db2ff" : BL, 2, [7, 4]);
+        /* graduations de x au pied de la coupe */
+        for (i = 0; i <= 4; i++){ D.line(ctx, [I(X(i), bo, 0), I(X(i), bo, 0.06)], "#ffffff", 1.8); var pn = I(X(i), bo, 0.14 * Math.min(g, 1.25)); D.T(ctx, String(i), pn[0], pn[1], {s:13.5, w:800, c:"#ffffff"}); }
+        /* ---- l'engin ---- */
+        var ya = n ? "#c98f1f" : "#f2b632", gr = n ? "#2c3b55" : "#39475a", rr = 0.062 * g, tr = [X(B - 2.08), X(B - 0.12)], rot = X(B) / rr;
+        function chenille(y){ Y.boite(ctx, tr[0], y, Z0 + 0.012, tr[1] - tr[0], 0.11, 0.13 * g, gr); for (var m = 0; m < 5; m++){ var ax = tr[0] + 0.075 + m * (tr[1] - tr[0] - 0.15) / 4; Y.plan(ctx, [ax, y + 0.112, Z0 + 0.012 + 0.065 * g], [1, 0, 0], [0, 0, 1], function(z){ z.beginPath(); z.arc(0, 0, rr, 0, 6.2832); z.fillStyle = "#8d9bb0"; z.fill(); z.beginPath(); z.arc(0, 0, rr * 0.45, 0, 6.2832); z.fillStyle = "#56647a"; z.fill(); z.beginPath(); z.moveTo(0, 0); z.lineTo(Math.cos(-rot) * rr * 0.9, Math.sin(-rot) * rr * 0.9); z.lineWidth = rr * 0.24; z.strokeStyle = "#39475a"; z.stroke(); }); } }
+        chenille(-0.28); Y.boite(ctx, tr[0], -0.26, Z0 + 0.13 * g, tr[1] - tr[0], 0.52, 0.07 * g, n ? "#43546f" : "#66758a");
+        /* cabine */
+        Y.boite(ctx, X(B - 2.06), -0.2, Z0 + 0.2 * g, 0.36 * KA, 0.40, 0.40 * g, ya); Y.poly(ctx, [[X(B - 2.0), 0.201, Z0 + 0.38 * g], [X(B - 1.76), 0.201, Z0 + 0.38 * g], [X(B - 1.76), 0.201, Z0 + 0.55 * g], [X(B - 2.0), 0.201, Z0 + 0.55 * g]], n ? "#8fc4f2" : "#a9d8f7"); Y.boite(ctx, X(B - 2.1), -0.23, Z0 + 0.6 * g, 0.44 * KA, 0.46, 0.03, D.shade(ya, -0.2));
+        /* benne vitrée : l'aire de terre y est à la même échelle que le terrain */
+        var zb = Z0 + cm, lv = AB / 1.6 * kz, bw = 0.24, gl = n ? "rgba(170,205,245,.16)" : "rgba(255,255,255,.34)"; Y.poly(ctx, [[bin[0], -bw, zb], [bin[1], -bw, zb], [bin[1], -bw, zb + hb], [bin[0], -bw, zb + hb]], gl); Y.poly(ctx, [[bin[0], -bw, zb], [bin[1], -bw, zb], [bin[1], bw, zb], [bin[0], bw, zb]], n ? "#33435c" : "#7b8a9f"); if (lv > 0.004) Y.boite(ctx, bin[0] + 0.006, -bw + 0.01, zb, bin[1] - bin[0] - 0.012, 2 * bw - 0.02, lv, [D.shade(so, 0.22), D.shade(so, -0.06), D.shade(so, -0.2)]);
+        Y.poly(ctx, [[bin[0], bw, zb], [bin[1], bw, zb], [bin[1], bw, zb + hb], [bin[0], bw, zb + hb]], gl); [[[bin[0], bw, zb], [bin[1], bw, zb], [bin[1], bw, zb + hb + 0.03], [bin[0], bw, zb + hb + 0.03], [bin[0], bw, zb]], [[bin[0], bw, zb + hb + 0.03], [bin[0], -bw, zb + hb + 0.03], [bin[1], -bw, zb + hb + 0.03], [bin[1], bw, zb + hb + 0.03]], [[bin[1], -bw, zb + hb + 0.03], [bin[1], -bw, zb]]].forEach(function(l){ D.line(ctx, l.map(function(p){ return I(p[0], p[1], p[2]); }), n ? "#a9c4e6" : "#4d6078", 2.2); });
+        for (i = 1; i < 4; i++) D.line(ctx, [I(bin[0], bw, zb + hb * i / 4), I(bin[0] + 0.07, bw, zb + hb * i / 4)], n ? "#a9c4e6" : "#4d6078", 1.6);
+        chenille(0.17);
+        /* lame, et terre en mouvement */
+        var lh = Math.max(0.3 * g, 0.16 * g + Math.max(0, fb) * kz * 0.55); Y.boite(ctx, X(B) - 0.035, -bo + 0.01, Z0 - 0.005, 0.03, 2 * bo - 0.02, lh, n ? "#8fa5c4" : "#7c8da3"); var mv = D.clamp(vit * 2.4, 0, 1);
+        if (mv > 0.05) for (i = 0; i < 16; i++){ var u = (T0 * 1.25 + i / 16) % 1, yy = -0.2 + 0.4 * ((i * 0.618) % 1), p0, r0 = (0.016 + 0.008 * (i % 3)) * Y.S; if (fb > 0.02) p0 = I(X(B) + 0.03 - 0.26 * u, yy, Z0 + lerp(0.3 * fb * kz, cm + hb + 0.03 - u * (hb - lv) * 0.0, D.ease(u)) + 0.5 * u * (1 - u) * g * 0.5); else if (fb < -0.02) p0 = I(X(B) + 0.01 + 0.10 * u, yy, Z0 + 0.10 * g - u * u * (0.10 * g - kz * fb)); else continue; ctx.globalAlpha = mv; D.disc(ctx, p0[0], p0[1], r0, D.shade(so, i % 2 ? -0.18 : 0.1)); ctx.globalAlpha = 1; }
+        function lerp(p, q2, w){ return p + (q2 - p) * w; } });
+      /* valeurs écrites sur les deux zones, quand l'engin les a dégagées */
+      function val(x, z, tx, col){ var p = I(X(x), bo, z); D.raw(ctx, function(){ D.T(ctx, tx, p[0], p[1], {s:mob ? 19 : 22, w:900, c:col === RO ? "#ffffff" : n ? "#7df0c4" : "#0b5c45"}); }); } var xp = d.z / 2 * 0.9, xn = (d.z + 4) / 2; if (B - 2.1 > xp + 0.3) val(xp, Z0 + kz * d.f(xp) * 0.42, "+" + D.nz(pos, 2), VE); if (neg > 0.28 * d.M) val(xn > B - 0.3 ? d.z + 0.6 * (B - d.z) : xn, Z0 + kz * d.f(xn > B - 0.3 ? d.z + 0.6 * (B - d.z) : xn) * 0.45, "−" + D.nz(neg, 2), RO);
+      var pm = I((bin[0] + bin[1]) / 2, 0, Z0 + cm + hb + 0.03), m0 = I(X(B - 2.1), bo, Z0), m1 = I(X(B), -bo, Z0 + cm + hb); G.mb = [m0[0], m1[1] - 20, m1[0] + 16, m0[1] + 8]; G.pa = (I(1, 0, 0)[0] - I(0, 0, 0)[0]) * KA;
+      Q.tag(ctx, pm[0], Math.max(pm[1] - (mob ? 30 : 34), 92), [["benne" + (su ? " : ?" : (ap(AB) ? " ≈ " : " : ") + D.nz(AB, 2)), BL, mob ? 14.5 : 16]], pm[0], pm[1] - 2, W); var pz = I(a0, bo, Z0); D.raw(ctx, function(){ D.T(ctx, "niveau 0", pz[0] + 8, pz[1] + 16, {s:mob ? 13.5 : 14.5, w:800, c:"#ffffff", a:"left"}); });
+      if (!on){ var pb = I(X(B), bo, Z0); D.appel(ctx, pb[0], pb[1], 9, BL, T0); D.dot(ctx, pb[0], pb[1], BL, 7.5); } if (!SFA.studio) orb.conseil(ctx, 96, yc - 19, T0);
+      /* carte : A(b) et le compte */
+      Q.carte(ctx, 12, yc, W - 24, H - yc - 14); var xr = W - (mob ? 158 : 222), A = G.A = D.plot(ctx, {L:44, R:xr - 24, T:yc + 34, B:H - 42, x0:0, x1:4, y0:0, y1:d.ym, xt:[0, 1, 2, 3, 4].map(function(z){ return [z, String(z)]; }), yt:d.yt.map(function(z){ return [z, D.nz(z, 1)]; })}); D.T(ctx, mob ? "A(b) : benne" : "A(b) : terre dans la benne", 24, yc + 16, {s:14, w:800, c:D.nt(ctx, BL), a:"left"});
+      function cv(u){ var P = [], m; for (m = 0; m <= 80; m++) P.push([A.X(u * m / 80), A.Y(d.A(u * m / 80))]); return P; } if (!on){ ctx.save(); ctx.globalAlpha = 0.3; D.line(ctx, cv(4), BL, 2.6); ctx.restore(); } D.line(ctx, cv(B), BL, 3.2); var px = A.X(B), py = A.Y(AB), pu = fb * (A.Y(0) - A.Y(1)) / (A.X(1) - A.X(0)), l = 24 / Math.hypot(1, pu), cs = fb > 0.005 ? VE : fb < -0.005 ? RO : D.INK, xg = Math.max(A.L, px - l), xd = Math.min(A.R + 10, px + l); D.line(ctx, [[xg, py + pu * (px - xg)], [xd, py - pu * (xd - px)]], cs, 3); if (!on) D.appel(ctx, px, py, 9, BL, T0); D.dot(ctx, px, py, BL, 7);
+      var fo = on && t >= 19.2, R = [[mob ? "bosse" : "bosse enlevée", sgn("+", pos), VE], [mob ? "trou" : "trou rebouché", sgn("−", neg), RO], [mob ? "intégrale" : "reste (intégrale)", D.nz(AB, 2), BL]]; if (!on || fo) R.push([mob ? "aire" : "remué (aire)", D.nz(geo, 2), "#9a5b00"]); R.forEach(function(r, m){ var y = yc + 24 + m * 27; if (m === 2) D.line(ctx, [[xr, y - 14], [W - 28, y - 14]], n ? "rgba(160,190,230,.4)" : "rgba(19,35,58,.25)", 1.4); D.fit(ctx, r[0], xr, y, W - 28 - xr - (mob ? 48 : 58), {s:mob ? 14.5 : 15, w:700, c:D.INK, a:"left"}); D.T(ctx, su ? "?" : r[1], W - 28, y, {s:mob ? 16 : 18, w:800, c:r[2], a:"right"}); });
+      V.end();
+      ro.set(0, su ? "?" : D.nz(AB, 3)); ro.set(1, su ? "?" : D.nz(geo, 3)); ro.set(2, D.nz(fb, 3)); ro.set(3, D.nz(fb, 3));
+      nt(su ? "Le profil du terrain est la courbe de f. L'engin met le terrain au niveau 0 : il ramasse la bosse, puis rebouche le trou." : "f(x) = " + d.n + ". Dans la benne : ∫₀ᵇ f" + (ap(AB) ? " ≈ " : " = ") + D.nz(AB, 2) + ". Elle se remplit quand f(b) > 0 et se vide quand f(b) < 0 : la pente de A en b est f(b)" + (ap(fb) ? " ≈ " : " = ") + D.nz(fb, 2) + "."); }
+    k.draw(function(){ if (!demo.on) xb = +b.value; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; dern = 0; } drive(demo.t); } var s = Math.min(2, Math.abs(xb - dern) / Math.max(0.005, dt)); vit += (s - vit) * Math.min(1, dt * 8); dern = xb; render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c04-aire-algebrique> */
 
 /* <v8 m6-c04-revolution> */
 (function(){

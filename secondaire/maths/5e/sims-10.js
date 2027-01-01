@@ -557,72 +557,100 @@ SFA.sim({
 /* </v8 m5-c10-distance> */
 
 /* 4. Travail d'une force */
+/* <v8 m5-c10-travail> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une piste de neige que l'on tourne, une luge tirée par une corde, une valise portée ; dessous, le travail qui se trace avec le déplacement */
+var Q = D.Q, M = D.M, H = 600, RD = Math.PI / 180, CF = "#d9650f", CW = "#1a5fa8", CD = "#0f7a5c", SF = 0.0125;   /* unités par newton */
 SFA.sim({
   id:"m5-c10-travail", ch:"c10", tag:"Animation",
   titre:"Le travail d'une force : W = F·d·cos θ",
-  resume:"Pourquoi celui qui porte une valise sur un sol horizontal ne « travaille » pas (au sens physique).",
-  but:"Tire sur la pointe de la flèche rouge pour changer la force F et l'angle θ, glisse la luge, ou lance l'animation : le travail se construit. Défi : obtiens W = 300 J. Teste aussi θ = 90° (valise) et θ = 180° (frottement).",
-  aRetenir:"Le travail de la force F pour un déplacement d est le produit scalaire W = F·d = ‖F‖·‖d‖·cos θ (en joules, si F en N et d en m). θ < 90° : W > 0 (la force aide) · θ = 90° : W = 0 · θ > 90° : W < 0 (la force freine).",
-  piege:"Une grande force ne fournit pas forcément un grand travail : seule la composante de F dans la direction du déplacement compte. Porter une valise à vitesse constante sur un sol plat : θ = 90°, donc W = 0.",
+  resume:"Même force, même trajet, mais pas le même travail : tout dépend de l'angle. Et celui qui porte une valise sur un sol horizontal ne « travaille » pas.",
+  but:"Attrape la poignée de la corde pour changer la force F\u20D7 et son angle θ, glisse la luge le long de la piste, et glisse ailleurs pour tourner la maquette. Essaie aussi θ = 90° (valise) et θ = 180° (frottement) : que devient le travail ?",
+  aRetenir:"Le travail de la force F\u20D7 pour un déplacement d\u20D7 est le produit scalaire W = F\u20D7·d\u20D7 = F × d × cos θ (en joules, si F est en newtons et d en mètres). θ < 90° : W > 0 (la force aide) · θ = 90° : W = 0 · θ > 90° : W < 0 (la force freine).",
+  piege:"Une grande force ne fournit pas forcément un grand travail : seule la composante de F\u20D7 dans la direction du déplacement compte. Porter une valise à vitesse constante sur un sol plat : θ = 90°, donc W = 0.",
   build:function(k, S){
-    var c = k.canvas(480);
-    var pre = k.seg("Situation", [["L", "Tirer une luge"], ["V", "Porter une valise"], ["F", "Frottement"], ["X", "Libre"]], "L", function(v){ if (v === "L"){ th.set(30); } else if (v === "V"){ th.set(90); } else if (v === "F"){ th.set(180); } xa = di.value; });
-    var fo = k.slider("Force F", 0, 100, 5, 60, "N", function(){ pre.set("X"); }), th = k.slider("Angle θ (F, déplacement)", 0, 180, 5, 30, "°", function(){ pre.set("X"); }), di = k.slider("Déplacement d", 1, 10, 1, 8, "m");
-    var ro = k.readouts(["W total", "F·cos θ (composante utile)", "W déjà fourni", "Position"]); var nt = k.note("", "ok");
-    var xa = 8, geo = null, mode = "";
-    var anim = k.loop(function(dt){ xa += dt * 2.5; if (xa >= di.value){ xa = di.value; anim.pause(); } k.redraw(); });
-    k.button("▶ Déplacer", function(){ xa = 0; anim.play(); }, true); k.button("↺ Recommencer", function(){ anim.pause(); xa = 0; });
-    c.pointer(function(type, p){
-      if (!geo) return;
-      if (type === "down"){ mode = Math.hypot(p.x - geo.tx, p.y - geo.ty) < 30 ? "f" : (p.y < geo.gy + 10 ? "s" : ""); anim.pause(); }
-      if ((type === "down" || type === "drag") && mode === "f"){
-        var vx = p.x - geo.ax, vy = geo.ay - p.y, ang = Math.atan2(vy, vx) * 180 / PI, len = Math.hypot(vx, vy);
-        if (vy < 0) ang = vx >= 0 ? 0 : 180;
-        th.set(Math.round(ang / 5) * 5); fo.set(Math.round(Math.max(0, Math.min(100, (len - 14) / 0.6)) / 5) * 5); pre.set("X"); k.redraw();
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, cad = null, orb = Q.orbite(c), prise = "", xa = 8, roule = false, v = {th:30, x:0, val:false};
+    var pre = k.seg("Situation", [["L", "Tirer une luge"], ["V", "Porter une valise"], ["F", "Frottement"], ["X", "Libre"]], "L", function(z){ stop(); if (z === "L") th.set(30); if (z === "V") th.set(90); if (z === "F") th.set(180); xa = 0; roule = true; });
+    var fo = k.slider("Force F", 0, 100, 5, 60, "N", libre), th = k.slider("Angle θ (force, déplacement)", 0, 180, 5, 30, "°", libre), di = k.slider("Déplacement d", 1, 10, 1, 8, "m", function(){ stop(); xa = Math.min(xa, +di.value); });
+    k.button("▶ Déplacer", function(){ stop(); xa = 0; roule = true; }, true);
+    var demo = D.demo(k, function(){ orb.remet(); fo.set(60); di.set(8); drive(0); }), ro = k.readouts(["Travail W sur tout le trajet", "Part utile F·cos θ", "W déjà fourni", "Position"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); xa = v.x; roule = false; } }
+    function libre(){ stop(); pre.set("X"); }
+    /* ---- démo : trois trajets de 8 m avec 60 N, à 30°, à 0°, puis à la verticale ---- */
+    function pas(t, a, b){ var u = D.u(t, a, b); return 8 * (u < 0.15 ? u * u / 0.255 : u > 0.85 ? 1 - (1 - u) * (1 - u) / 0.255 : (u - 0.075) / 0.85); }
+    function drive(t){ v = t < 7.7 ? {th:30, x:pas(t, 0.2, 3.8), n:0} : t < 14.3 ? {th:30 * (1 - D.ease(D.u(t, 7.7, 8.5))), x:t < 8.5 ? 8 * (1 - D.ease(D.u(t, 7.7, 8.4))) : pas(t, 8.6, 11.3), n:1} : {th:90, x:pas(t, 14.7, 18.1), n:2, val:true}; v.ar = t >= 7.7 && t < 8.5; th.set(Math.round(v.th / 5) * 5); pre.set(t < 14.3 ? (v.th === 30 ? "L" : "X") : "V"); }
+    var TI = [[0, ["Même force, même trajet :", "même travail ?"]],
+      [4, [["Corde à 30° : "], ["416 joules", CW]], ["seuls 52 N sur 60 tirent vers l'avant"]],
+      [7.7, "On tire à l'horizontale"],
+      [11.4, [["À l'horizontale : "], ["480 joules", CW]], ["toute la force sert à avancer"]],
+      [14.3, "On porte une valise"],
+      [18.2, [["Porter la valise : "], ["0 joule", CW]], ["la force est verticale, le trajet horizontal"]],
+      [21.8, [["Non : "], ["l'angle", CF], [" décide du travail"]], ["plus la force est couchée vers l'avant, plus elle travaille", "force couchée vers l'avant : plus de travail"]]];
+    var A0 = -0.92, B = 0.78;
+    c.pointer(function(type, q){ var p = V.pt(q), z = ""; if (G.t && Math.hypot(p.x - G.t[0], p.y - G.t[1]) < 30) z = "f"; else if (G.s && Math.hypot(p.x - G.s[0], p.y - G.s[1]) < G.r) z = "s";
+      if (orb.geste(type, p, z || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = z ? "grab" : p.y < G.yc ? "move" : "default"; return; }
+      if (type === "down" && z){ stop(); roule = false; prise = z; }
+      if (type === "drag" && prise && G.Y){ if (prise === "s") xa = D.clamp(G.Y.inv(p.x, p.y, 0.25)[0] / G.mt, 0, +di.value); else { var o = G.Y.I(0, 0, 0), e = G.Y.I(1, 0, 0), ex = e[0] - o[0], ey = e[1] - o[1]; if (Math.abs(ex) < 12) return; var da = (p.x - G.a[0]) / ex, dc = (da * ey - (p.y - G.a[1])) / G.Y.vz, an = Math.atan2(Math.max(0, dc), da) / RD; if (dc < 0) an = da >= 0 ? 0 : 180; th.set(D.clamp(Math.round(an / 5) * 5, 0, 180)); fo.set(D.clamp(Math.round(Math.max(0, Math.hypot(da, Math.max(0, dc)) - 0.13) / SF / 5) * 5, 0, 100)); pre.set("X"); } }
+      if (type === "up") prise = ""; });
+    function question(ctx, W, L){ D.raw(ctx, function(){ var s = W < 420 ? 27 : 32; ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; do { ctx.font = "900 " + s + "px Mulish, system-ui, sans-serif"; s -= 0.5; } while (ctx.measureText(L[0]).width > W - 28); ctx.fillStyle = D.dk(ctx) ? "#ffffff" : "#10305c"; ctx.fillText(L[0], W / 2, 28); ctx.fillText(L[1], W / 2, 63); ctx.restore(); }); }
+    function sapin(x, Y, a, b, h){ var n = Y.n, p = Y.I(a, b, 0), R = h * 0.33 * Y.S, hh = h * Y.vz, i; Y.ombre(x, a, b, h * 0.24, 0.16); Y.tige(x, [a, b, 0], [a, b, h * 0.2], h * 0.08, n ? "#4b3826" : "#7d5a3c"); for (i = 0; i < 3; i++){ var y0 = p[1] - hh * (0.14 + i * 0.25), y1 = p[1] - hh * (0.56 + i * 0.22), r = R * (1 - i * 0.25), C = n ? ["#1f4f40", "#163b30", "#7f93ad"] : ["#3f8468", "#2f6a53", "#ffffff"]; x.fillStyle = C[0]; x.beginPath(); x.moveTo(p[0], y1); x.lineTo(p[0] - r, y0); x.quadraticCurveTo(p[0], y0 + r * 0.42, p[0] + r, y0); x.closePath(); x.fill(); x.fillStyle = C[1]; x.beginPath(); x.moveTo(p[0], y1); x.lineTo(p[0] + r, y0); x.quadraticCurveTo(p[0] + r * 0.5, y0 + r * 0.24, p[0] + r * 0.12, y0 + r * 0.2); x.closePath(); x.fill(); x.fillStyle = C[2]; x.beginPath(); x.moveTo(p[0], y1 - 1); x.lineTo(p[0] - r * 0.42, y1 + (y0 - y1) * 0.42); x.quadraticCurveTo(p[0] - r * 0.1, y1 + (y0 - y1) * 0.34, p[0] + r * 0.06, y1 + (y0 - y1) * 0.48); x.quadraticCurveTo(p[0] + r * 0.2, y1 + (y0 - y1) * 0.32, p[0] + r * 0.42, y1 + (y0 - y1) * 0.42); x.closePath(); x.fill(); } }
+    function fanion(x, Y, a, b, col, s){ Y.ombre(x, a, b, 0.05, 0.2); Y.tige(x, [a, b, 0], [a, b, 0.72], 0.03, Y.n ? "#8a97aa" : "#5b6b80"); var w = Math.sin(T0 * 3 + a) * 0.02; Y.poly(x, [[a, b, 0.72], [a + 0.28, b, 0.62 + w], [a, b, 0.50]], col); }
+    /* luge en bois chargée d'une caisse ; x = position de son milieu sur la piste */
+    function luge(x, Y){ var a = 0, bo = Y.n ? "#a9793f" : "#c98d4b", pa = Y.n ? "#7d5a2f" : "#8f6231", i, cot = [-0.17, 0.17].sort(function(p, q){ return Y.prof(0, p) - Y.prof(0, q); });
+      Y.poly(x, [[a - 0.46, -0.2, 0.002], [a + 0.5, -0.2, 0.002], [a + 0.54, 0.26, 0.002], [a - 0.42, 0.26, 0.002]], Y.n ? "#000814" : "#2a4a70", 0.20);
+      cot.forEach(function(b, j){ var P = [[-0.47, 0.035], [0.34, 0.035], [0.45, 0.065], [0.52, 0.13], [0.53, 0.20]]; for (i = 1; i < P.length; i++) Y.tige(x, [a + P[i - 1][0], b, P[i - 1][1]], [a + P[i][0], b, P[i][1]], 0.045, pa); [-0.3, 0.02, 0.3].forEach(function(u){ Y.tige(x, [a + u, b, 0.04], [a + u, b, 0.17], 0.035, pa); }); });
+      Y.tige(x, [a + 0.53, -0.17, 0.2], [a + 0.53, 0.17, 0.2], 0.04, pa); for (i = 0; i < 4; i++) Y.boite(x, a - 0.46, -0.21 + i * 0.11, 0.17, 0.84, 0.09, 0.03, bo);
+      Y.boite(x, a - 0.30, -0.15, 0.20, 0.46, 0.30, 0.27, Y.n ? "#8a6a45" : "#b98a58"); [-0.19, 0.04].forEach(function(u){ var q = a + u, e = 0.05, k1 = Y.n ? "#3d4f6b" : "#55688a", k2 = Y.n ? "#2f3f58" : "#43547a"; Y.poly(x, [[q, -0.15, 0.471], [q + e, -0.15, 0.471], [q + e, 0.15, 0.471], [q, 0.15, 0.471]], k1); Y.poly(x, [[q, 0.151, 0.2], [q + e, 0.151, 0.2], [q + e, 0.151, 0.471], [q, 0.151, 0.471]], k2); }); }
+    function valise(x, Y){ var a = 0, z = 0.24, cu = Y.n ? "#4a7bb0" : "#3f74ad"; Y.poly(x, [[a - 0.28, -0.05, 0.002], [a + 0.36, -0.05, 0.002], [a + 0.36, 0.17, 0.002], [a - 0.28, 0.17, 0.002]], Y.n ? "#000814" : "#2a4a70", 0.18);
+      Y.boite(x, a - 0.33, -0.10, z, 0.66, 0.20, 0.44, cu); var k1 = Y.n ? "#1f3a5c" : "#2b5587", k2 = Y.n ? "#1a3250" : "#234a78"; [-0.23, 0.18].forEach(function(u){ var q = a + u, e = 0.05; Y.poly(x, [[q, -0.10, z + 0.441], [q + e, -0.10, z + 0.441], [q + e, 0.10, z + 0.441], [q, 0.10, z + 0.441]], k1); Y.poly(x, [[q, 0.101, z], [q + e, 0.101, z], [q + e, 0.101, z + 0.441], [q, 0.101, z + 0.441]], k2); }); Y.poly(x, [[a - 0.33, 0.102, z + 0.30], [a + 0.33, 0.102, z + 0.30], [a + 0.33, 0.102, z + 0.312], [a - 0.33, 0.102, z + 0.312]], k1); Y.poly(x, [[a + 0.331, -0.10, z + 0.30], [a + 0.331, 0.10, z + 0.30], [a + 0.331, 0.10, z + 0.312], [a + 0.331, -0.10, z + 0.312]], k1); [-0.13, 0.13].forEach(function(u){ Y.poly(x, [[a + u - 0.025, 0.103, z + 0.275], [a + u + 0.025, 0.103, z + 0.275], [a + u + 0.025, 0.103, z + 0.335], [a + u - 0.025, 0.103, z + 0.335]], Y.n ? "#cdb98a" : "#e7c873"); }); var col = Y.n ? "#9fb2cc" : "#2c3a4e"; Y.tige(x, [a - 0.09, 0, z + 0.44], [a - 0.09, 0, z + 0.53], 0.035, col); Y.tige(x, [a + 0.09, 0, z + 0.44], [a + 0.09, 0, z + 0.53], 0.035, col); Y.tige(x, [a - 0.09, 0, z + 0.53], [a + 0.09, 0, z + 0.53], 0.045, col); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), F0 = +fo.value, d = +di.value, an = on ? v.th : +th.value, x = on ? v.x : Math.round(xa * 10) / 10, val = on ? !!v.val : pre.value === "V", fr = !on && pre.value === "F", cs = Math.cos(an * RD), sn = Math.sin(an * RD); if (Math.abs(cs) < 1e-9) cs = 0; if (Math.abs(sn) < 1e-9) sn = 0;
+      var Wt = F0 * d * cs, Wx = F0 * x * cs, qu = on && !h[2], yc = G.yc = mob ? 374 : 416, n0 = function(z){ return D.fx(z, 0); };
+      Q.fond(ctx, c.W, c.H);
+      if (on && !h[0]) question(ctx, W, h[1]); else if (on) Q.head(ctx, W, h[1], h[2], 0.4 + 0.6 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, [["Sur " + d + " m : "], [(F0 && cs && D.sg(Wt, 0) === " ≈ " ? "≈ " : "") + n0(Wt) + " J", CW]], !F0 ? ["sans force, pas de travail"] : !cs ? ["force perpendiculaire au déplacement : travail nul", "force perpendiculaire : travail nul"] : cs > 0 ? ["la force aide le mouvement : travail positif"] : ["la force s'oppose au mouvement : travail négatif", "la force freine : travail négatif"]);
+      /* vue : la piste presque de face, pour que l'angle de la corde se lise ; cadrage gardé pendant qu'on tire la corde */
+      var MT = G.mt = mob ? 0.19 : 0.235, KL = val ? 1.2 : 1.5, A1 = 10 * MT + 0.98, ob2 = {a:D.clamp(orb.a - 0.42, -0.72, 0.68), e:orb.e - 0.12}, at = val ? [0, 0.77 * KL] : fr ? [-0.5 * KL, 0.08 * KL] : [0.53 * KL * cs, (0.20 + 0.10 * sn) * KL], L = F0 * SF, i;
+      function cadre(o, EX){ var y1 = Q.vue(1, 0, 0, dk, o), q = EX.map(function(p){ return y1.I(p[0], p[1], p[2]); }), xs = q.map(function(p){ return p[0]; }), ys = q.map(function(p){ return p[1]; }), m = [Math.min.apply(null, xs), Math.max.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, ys)], sc = Math.min((W - 12) / (m[1] - m[0]), (yc - 10 - 104) / (m[3] - m[2])); return [sc, W / 2 - sc * (m[0] + m[1]) / 2, yc - 8 - sc * m[3], m]; }
+      var EX = [[A0, -B, 0], [A1, -B, 0], [A1, B, -0.22], [A0, B, -0.22], [0, 0, 1.80], [8 * MT, 0, 1.80], on ? [8 * MT + 1.66, 0, 0.3] : [d * MT + at[0] + (L + 0.16) * cs, 0, at[1] + (L + 0.16) * sn], [on ? 0 : at[0] + (L + 0.16) * Math.min(0, cs), 0, at[1]]];
+      if (!prise || !cad || cad.W !== W){ var c0 = cadre({a:-0.42, e:-0.12}, EX), c1 = cadre(ob2, EX), sc = Math.min(c0[0], c1[0]); cad = {W:W, s:sc, x:W / 2 - sc * (c1[3][0] + c1[3][1]) / 2, y:yc - 8 - sc * c1[3][3]}; cad.y -= Math.max(0, (cad.y + sc * c1[3][2] - 104) * 0.35); }
+      var Y = G.Y = Q.vue(cad.s, cad.x, cad.y, dk, ob2), a = x * MT; at[0] += a; var tip = [at[0] + L * cs, at[1] + L * sn], poi = [at[0] + (L + 0.13) * cs, at[1] + (L + 0.13) * sn], cf = dk ? "#ffa25c" : CF;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, ["m", Y.S.toFixed(2), Y.CX.toFixed(1), Y.CY.toFixed(1), W].join(), function(z){ Y.socle(z, A0, A1, -B, B, {sol:dk ? "#7c93b3" : "#f4f8fc", ep:0.18});
+          Y.poly(z, [[A0 + 0.12, -0.37, 0.001], [A1 - 0.12, -0.37, 0.001], [A1 - 0.12, 0.37, 0.001], [A0 + 0.12, 0.37, 0.001]], dk ? "#4b6285" : "#dfeaf5"); for (var j = 0; j <= 10; j++){ var p = Y.I(j * MT, 0.44, 0.001), q = Y.I(j * MT, j % 2 ? 0.48 : 0.51, 0.001); D.line(z, [p, q], dk ? "#c3d2e6" : "#4b6285", j % 2 ? 1.1 : 1.8); } }, ob2);
+        /* traces des patins et distance parcourue */
+        if (!val) [-0.17 * KL, 0.17 * KL].forEach(function(b){ var p = Y.I(-0.46 * KL, b, 0.002), q = Y.I(a, b, 0.002); D.line(ctx, [p, q], dk ? "#2f4464" : "#b4c8dd", Math.max(2.4, 0.04 * Y.S)); });
+        if (x > 0.02) Y.fleche(ctx, [0, 0.44, 0.004], [a, 0.44, 0.004], mob ? 3 : 4, dk ? "#5fe3b4" : CD);
+        var ob = [[-2.3, 0.84], [3.6, 1.0], [6.2, 0.8], [11.6, 1.04]].map(function(z){ return [z[0] * MT, -0.57, function(w){ sapin(w, Y, z[0] * MT, -0.57, z[1]); }]; }).concat([[0, -0.45, function(z){ fanion(z, Y, 0, -0.45, dk ? "#8a97aa" : "#8b9bb0"); }], [d * MT, -0.45, function(z){ fanion(z, Y, d * MT, -0.45, dk ? "#3fbf93" : CD); }], [a, 0.1, function(z){ var g = Y.I(a, 0, 0), K = Q.vue(Y.S * KL, g[0], g[1], dk, ob2); (val ? valise : luge)(z, K); }]]);
+        Y.trie(ctx, ob);
+        /* corde, angle, composante utile, force */
+        if (!fr && !val && F0 >= 0) Y.tige(ctx, [at[0], 0, at[1]], [poi[0], 0, poi[1]], 0.022, dk ? "#d6c6a4" : "#7a6242");
+        if (F0 > 0){ if (an > 2){ D.line(ctx, [Y.I(at[0], 0, at[1]), Y.I(at[0] + 0.78, 0, at[1])], dk ? "#c3d2e6" : "#51627a", 1.5, [5, 4]); var P = [], r = 0.42, n = 24; for (i = 0; i <= n; i++){ var g = an * RD * i / n; P.push(Y.I(at[0] + r * Math.cos(g), 0, at[1] + r * Math.sin(g))); } D.line(ctx, P, dk ? "#e6edf7" : "#10305c", 2); }
+          if (cs && sn && !qu){ Y.fleche(ctx, [at[0], 0, at[1]], [at[0] + L * cs, 0, at[1]], mob ? 3.4 : 4.6, dk ? "#c98a5c" : "#f0a873"); D.line(ctx, [Y.I(at[0] + L * cs, 0, at[1]), Y.I(tip[0], 0, tip[1])], dk ? "#c98a5c" : "#e39a63", 1.6, [4, 4]); }
+          Y.fleche(ctx, [at[0], 0, at[1]], [tip[0], 0, tip[1]], mob ? 4.6 : 6.2, cf); } });
+      /* repères en mètres */
+      for (i = 0; i <= 10; i += 2){ var gp = Y.I(i * MT, 0.655, 0); D.T(ctx, i + (i === 10 ? " m" : ""), gp[0], gp[1], {s:mob ? 12.5 : 14, w:800, c:D.INK}); }
+      var sg = Y.I(a, 0, 0.25); G.s = sg; G.r = 0.45 * KL * Y.S; G.a = Y.I(at[0], 0, at[1]); G.t = fr || on && val ? null : Y.I(poi[0], 0, poi[1]); var Tp = !on && !fr ? G.t : Y.I(tip[0], 0, tip[1]);
+      if (!on && !fr){ D.dot(ctx, G.t[0], G.t[1], CF, 8); D.appel(ctx, G.t[0], G.t[1], 10, CF, T0); } if (!on && !roule) D.appel(ctx, sg[0], sg[1], 16, CW, T0 + 0.6);
+      /* étiquettes : la force, l'angle, la part utile */
+      if (F0 > 0){ if (an > 12){ var mi = an * RD / 2, al = Y.I(at[0] + 0.62 * Math.cos(mi), 0, at[1] + 0.62 * Math.sin(mi)); D.T(ctx, n0(an) + "°", al[0], al[1], {s:mob ? 15 : 17, w:900, c:D.INK, halo:dk ? "#1b2c47" : "#e6f0f9", hw:4}); }
+        var up = an > 120, fx = Tp[0] + (up ? -10 : 8), fy = Math.max(96, an > 150 && !fr ? Tp[1] + 33 : Tp[1] - (an < 20 || an > 160 ? 30 : 26) - (!on && !fr ? 5 : 0)), ns = mob ? 18 : 21, tx = n0(F0) + " N"; D.raw(ctx, function(){ ctx.font = "800 15px Mulish, system-ui, sans-serif"; var w2 = ctx.measureText(tx).width, wv = M.w(ctx, "*F*", ns), w = wv + w2 + 28, X0 = D.clamp(fx - w / 2, 8, W - w - 8); ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,60,110,.28)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; D.rr(ctx, X0, fy - 15, w, 29, 9); ctx.fillStyle = dk ? "#1b2c47" : "#ffffff"; ctx.fill(); ctx.restore(); M.nomvec(ctx, "F", "", X0 + 10, fy + 2, ns, "=" + cf); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "800 15px Mulish, system-ui, sans-serif"; ctx.fillStyle = cf; ctx.fillText(tx, X0 + 18 + wv, fy); });
       }
-      if ((type === "down" || type === "drag") && mode === "s"){ xa = Math.max(0, Math.min(di.value, (p.x - geo.x0) / geo.sc)); k.redraw(); }
-      if (type === "up") mode = "";
-    });
-    k.draw(function(){
-      c.clear(); var F0 = fo.value, T = th.value * PI / 180, D = di.value, ctx = c.ctx, sceneH = 196, gy = 134, sc = (c.W - 100) / 10, x0 = 56;
-      if (xa > D) xa = D;
-      /* décor */
-      var sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, "#e6f1fb"); sky.addColorStop(1, "#f6fafd"); ctx.fillStyle = sky; ctx.fillRect(0, 0, c.W, gy);
-      ctx.fillStyle = "#eef3f7"; ctx.fillRect(0, gy, c.W, sceneH - gy); S.draw.line(c, 0, gy, c.W, gy, "#b9c6d2", 2);
-      for (var i = 0; i <= 10; i++){ var gx = x0 + i * sc; S.draw.line(c, gx, gy, gx, gy + (i % 5 ? 5 : 9), P.grey, 1.4); if (i % 2 === 0 || c.W > 460) S.draw.text(c, i + " m", gx, gy + 22, {size:11.5, color:P.grey}); }
-      S.draw.line(c, x0, gy + 38, x0 + D * sc, gy + 38, S.draw.tint(P.green, 0.5), 5);
-      S.draw.text(c, "d = " + F(D, 0) + " m", x0 + D * sc / 2, gy + 56, {size:12, color:P.green});
-      S.draw.line(c, x0 + D * sc, gy - 30, x0 + D * sc, gy, P.ink, 2); poly3(c, [[x0 + D * sc, gy - 30], [x0 + D * sc + 20, gy - 24], [x0 + D * sc, gy - 18]], P.red);
-      var bx = x0 + xa * sc, anchor = [bx + 22, gy - 26];
-      /* traces + luge fantôme */
-      if (xa > 0){ ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(138,149,163,.6)"; ctx.strokeRect(x0 - 22, gy - 36, 44, 32); ctx.restore(); }
-      ctx.save(); ctx.fillStyle = "rgba(15,27,45,.12)"; ctx.beginPath(); ctx.ellipse(bx, gy + 1, 30, 4, 0, 0, 7); ctx.fill(); ctx.restore();
-      S.draw.rrect(c, bx - 22, gy - 36, 44, 30, 6); ctx.fillStyle = P.amber; ctx.fill(); ctx.strokeStyle = "#8e4b05"; ctx.lineWidth = 1.5; ctx.stroke();
-      S.draw.line(c, bx - 28, gy - 3, bx + 28, gy - 3, "#6b3a05", 3);
-      var len = 14 + F0 * 0.6, fx = Math.cos(T), fy = Math.sin(T), tx = anchor[0] + fx * len, ty = anchor[1] - fy * len;
-      if (F0 > 0){
-        S.draw.line(c, anchor[0], anchor[1], tx, anchor[1], S.draw.tint(P.green, 0.9), 3.5, [6, 4]);
-        if (Math.abs(fy) > 0.02) S.draw.line(c, tx, anchor[1], tx, ty, S.draw.tint(P.grey, 0.8), 1.6, [3, 3]);
-        S.draw.arrow(c, anchor[0], anchor[1], tx, ty, P.red, 3.5);
-        S.draw.glow(c, tx, ty, 16, P.red, 0.4);
-        S.draw.label(c, "F = " + F(F0, 0) + " N", tx + (fx >= -0.3 && tx < c.W - 100 ? 12 : -12), Math.max(14, ty - 12), {color:P.red, align:fx >= -0.3 && tx < c.W - 100 ? "left" : "right", size:12});
-      }
-      S.draw.label(c, "θ = " + F(th.value, 0) + "°", Math.min(anchor[0] + 38, c.W - 62), anchor[1] + 16, {color:P.ink, align:"left", size:11.5});
-      geo = {ax:anchor[0], ay:anchor[1], tx:tx, ty:ty, gy:gy, x0:x0, sc:sc};
-      S.draw.label(c, "↔ tire la flèche · glisse la luge", 12, 20, {color:P.grey, align:"left", size:11.5});
-      /* graphe W(x) */
-      var Wmax = Math.max(50, Math.ceil(F0 * 10 * 1.15 / 50) * 50), W = F0 * D * Math.cos(T), Wp = F0 * xa * Math.cos(T), Fu = F0 * Math.cos(T);
-      var ax = S.draw.axes(c, {x0:0, x1:10, y0:-Wmax, y1:Wmax, xl:"position (m)", yl:"W (J)", t:sceneH + 18, b:30, l:54, stepX:1});
-      S.draw.line(c, ax.X(0), ax.Y(0), ax.X(10), ax.Y(Fu * 10), S.draw.tint(P.acc, 0.3), 1.6, [4, 4]);
-      var wc = Math.abs(Math.cos(T)) < 1e-9 ? P.grey : Math.cos(T) > 0 ? P.green : P.red;
-      S.draw.line(c, ax.X(0), ax.Y(0), ax.X(xa), ax.Y(Wp), wc, 3.2);
-      S.draw.glow(c, ax.X(xa), ax.Y(Wp), 14, wc, 0.4); S.draw.dot(c, ax.X(xa), ax.Y(Wp), 6, wc);
-      S.draw.label(c, "W = " + F(Wp, 0) + " J", Math.min(ax.R - 8, ax.X(xa) + 10), ax.Y(Wp) + (Wp >= 0 ? -16 : 16), {color:wc, align:ax.X(xa) > ax.R - 90 ? "right" : "left", size:12});
-      ro.set(0, F(W, 1) + " J"); ro.set(1, F(Fu, 1) + " N"); ro.set(2, F(Wp, 1) + " J"); ro.set(3, F(xa, 1) + " m");
-      var sgn = Math.abs(Math.cos(T)) < 1e-9 ? "θ = 90° : F ⟂ d, donc W = 0" : Math.cos(T) > 0 ? "θ < 90° : W > 0, la force aide le mouvement" : "θ > 90° : W < 0, la force s'oppose au mouvement";
-      var hitW = Math.abs(W - 300) < 10;
-      nt.set((hitW ? "<b>Défi réussi : W ≈ 300 J.</b> " : "") + "W = F·d·cos θ = " + F(F0, 0) + " × " + F(D, 0) + " × cos " + F(th.value, 0) + "° = <b>" + F(W, 1) + " J</b>. Seule la composante F cos θ = " + F(Fu, 1) + " N (flèche verte) agit dans la direction du déplacement. " + sgn + ".", hitW ? "ok" : Math.abs(Math.cos(T)) < 1e-9 || Math.cos(T) < 0 ? "warn" : "ok");
-    });
+      if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0);
+      /* carte : le travail en fonction de la position */
+      var x0 = 14, w0 = W - 28; Q.carte(ctx, x0, yc, w0, H - yc - 12); var fin = on ? t >= 21.8 : false, txt = fin ? [["480, 416 ou 0 joules"]] : [["travail : "], [qu ? "?" : (D.sg(Wx, 0) === " ≈ " && Math.abs(Wx) > 0.5 ? "≈ " : "") + n0(Wx) + " J", CW]], s1 = mob ? 19 : 22; D.seg(ctx, txt, x0 + 16, yc + 23, s1, "left", 900);
+      var xs2 = qu ? "8" : D.nz(x, 1), es = mob ? 13 : 16; if (!fin) D.T(ctx, D.pick(ctx, [n0(F0) + " N × " + xs2 + " m × cos " + n0(an) + "°", n0(F0) + " × " + xs2 + " × cos " + n0(an) + "°"], es, 700, w0 - 46 - D.segW(ctx, txt, s1, 900)), x0 + w0 - 14, yc + 24, {s:es, w:700, c:D.MUT, a:"right"});
+      var ng = !on && cs < 0, ym = on ? 500 : Math.max(50, D.nice(F0 * d / 5 + 1e-6) * 5), yl = on ? 250 : ym / 2, pl = D.plot(ctx, {L:x0 + (mob ? 50 : 56), R:x0 + w0 - 18, T:yc + 52, B:H - 46, x0:0, x1:10.6, y0:ng ? -ym : 0, y1:ng ? 0 : ym, xt:[0, 2, 4, 6, 8, 10].map(function(z){ return [z, z + (z === 10 ? " m" : "")]; }), yt:(ng ? [-ym, -yl, 0] : [0, yl, ym]).map(function(z){ return [z, D.nz(z, 1)]; })});
+      if (!ng) D.T(ctx, "W (J)", pl.L + 6, pl.T - 4, {s:13, w:700, c:CW, a:"left"}); else { D.line(ctx, [[pl.L, pl.Y(0)], [pl.R, pl.Y(0)]], D.MUT, 1.4); D.T(ctx, "W (J)", pl.L + 6, pl.B - 12, {s:13, w:700, c:CW, a:"left"}); }
+      function trait(an, X1, al, nom, dy){ var w = 60 * Math.cos(an * RD); if (Math.abs(w) < 1e-6) w = 0; ctx.save(); ctx.globalAlpha *= al; D.line(ctx, [[pl.X(0), pl.Y(0)], [pl.X(X1), pl.Y(w * X1)]], CW, 3); D.disc(ctx, pl.X(X1), pl.Y(w * X1), 5, CW); ctx.restore(); if (nom) D.T(ctx, nom, pl.X(X1) + 10, pl.Y(w * X1) + dy, {s:mob ? 12.5 : 14, w:800, c:CW, a:"left", halo:true}); }
+      if (on){ if (t >= 7.7) trait(30, 8, fin ? 0.9 : 0.35, "30° : 416", 5); if (t >= 14.3) trait(0, 8, fin ? 0.9 : 0.35, "0° : 480", -5); if (fin) trait(90, 8, 0.9, "90° : 0", -11); }
+      if (!fin && !v.ar){ if (!on) D.line(ctx, [[pl.X(0), pl.Y(0)], [pl.X(d), pl.Y(Wt)]], dk ? "#5b6f8c" : "#a9bfd6", 1.8, [5, 4]); D.line(ctx, [[pl.X(0), pl.Y(0)], [pl.X(x), pl.Y(Wx)]], CW, 4); D.line(ctx, [[pl.X(x), pl.Y(0)], [pl.X(x), pl.Y(Wx)]], CD, 1.5, [4, 4]); D.dot(ctx, pl.X(x), pl.Y(Wx), CW, 6.5); }
+      V.end();
+      var f1 = function(z){ return D.nz(z, 1); }; ro.set(0, qu ? "?" : f1(Wt) + " J"); ro.set(1, qu ? "?" : f1(F0 * cs) + " N"); ro.set(2, qu ? "?" : f1(Wx) + " J"); ro.set(3, f1(x) + " m");
+      nt(qu ? "La force vaut 60 N et le trajet 8 m, à chaque essai. Seul l'angle entre les deux change." : "W = F × d × cos θ = " + F0 + " × " + d + " × cos " + n0(an) + "°" + D.sg(Wt, 1) + "<b>" + f1(Wt) + " J</b>. " + (!F0 ? "Pas de force, pas de travail." : !cs ? "θ = 90° : F\u20D7 est perpendiculaire au déplacement, donc W = 0." : cs > 0 ? "Seule la part dirigée vers l'avant, F × cos θ" + D.sg(F0 * cs, 1) + f1(F0 * cs) + " N, travaille." : "θ > 90° : la force s'oppose au mouvement, W est négatif."), cs <= 0 && !qu ? "warn" : ""); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (roule){ xa += dt * 2.5; if (xa >= +di.value){ xa = +di.value; roule = false; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c10-travail> */
 })();

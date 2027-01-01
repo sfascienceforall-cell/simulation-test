@@ -436,66 +436,102 @@ SFA.sim({
 });
 
 /* ===== 3 · Digestion en tube ===== */
+/* <v8 b3-c03-tube> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : la paillasse de la digestion en tube, qu'on tourne au doigt ; on prélève toutes les 5 minutes, l'eau iodée puis la liqueur de Fehling montrent l'amidon qui devient du sucre */
+var Q = D.Q, H = 620, IN = "#3f35a0", BR = "#b0361b", BL = "#1a5fa8", GS = "#66717f";
 SFA.sim({
   id:"b3-c03-tube", ch:"c03", tag:"Expérience virtuelle",
   titre:"Digestion en tube : qui digère quoi ? (iode et liqueur de Fehling)",
-  resume:"Mélange un substrat et une enzyme dans des conditions choisies, puis teste avec l'iode et la liqueur de Fehling.",
-  but:"Choisis le substrat, l'enzyme, les conditions et le temps. Compare les tubes « avant » et « après » avec les deux tests.",
-  aRetenir:"Une enzyme est spécifique : l'amylase ne digère que l'amidon. L'iode devient bleu-noir en présence d'amidon ; la liqueur de Fehling (chauffée) devient rouge brique en présence de sucres simples comme le maltose ou le glucose. Quand l'amidon est digéré, l'iode ne bleuit plus et le Fehling devient positif.",
-  piege:"Un test négatif ne prouve pas qu'il ne s'est rien passé : l'iode et le Fehling ne détectent ni les protéines ni les lipides. Un tube sans enzyme (témoin) doit toujours rester inchangé. Le saccharose (sucre de table) est un sucre qui ne réagit pas à la liqueur de Fehling.",
-  build:function(k,S){
-    var c = k.canvas(0,{ratio:.8});
-    var sub = k.select("Substrat", [["a","Empois d'amidon"],["m","Maltose (sucre simple)"],["p","Blanc d'œuf cuit (protéines)"],["l","Huile (lipides)"]], "a");
-    var en = k.select("Enzyme ajoutée", [["am","Amylase"],["pe","Pepsine"],["li","Lipase"],["no","Eau (tube témoin)"]], "am");
-    var cd = k.select("Conditions", [["opt","Température et pH adaptés à l'enzyme (37 °C)"],["cold","4 °C (bain de glace)"],["boil","Enzyme bouillie, puis remise à 37 °C"],["ph","37 °C mais mauvais pH"]], "opt");
-    var te = k.seg("Test", [["i","Iode"],["f","Fehling (chauffé)"]], "i");
-    var tm = k.slider("Temps", 0, 30, 1, 15, "min");
-    var ro = k.readouts(["Amidon restant","Sucre simple formé","Résultat du test"]);
-    var nt = k.note("","");
-    var F_ = {opt:1, cold:Math.pow(2,-3.3), boil:0, ph:.003};
-    function state(t){
-      var st = 1, su = 0;
-      if (sub.value==="a"){ var kv = en.value==="am" ? .35*F_[cd.value] : 0; st = Math.exp(-kv*t); su = 1-st; }
-      else if (sub.value==="m"){ st = 0; su = 1; }
-      else { st = 0; su = 0; }
-      return {st:st, su:su};
-    }
-    function tube(x,y,w,h,col,lab,val){
-      var g = c.ctx; g.save();
-      var gl=g.createLinearGradient(x,0,x+w,0); gl.addColorStop(0,"rgba(255,255,255,.9)"); gl.addColorStop(1,"rgba(225,235,245,.9)");
-      g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+h-w/2); g.arc(x+w/2,y+h-w/2,w/2,Math.PI,0,true); g.lineTo(x+w,y); g.closePath(); g.fillStyle=gl; g.fill();
-      g.save(); g.clip(); var ly=y+h*.26; g.fillStyle=col; g.fillRect(x,ly,w,h); g.fillStyle="rgba(255,255,255,.35)"; g.fillRect(x+3,ly,w*.18,h); g.fillStyle="rgba(255,255,255,.4)"; g.beginPath(); g.ellipse(x+w/2,ly,w/2,3,0,0,6.3); g.fill(); g.restore();
-      g.strokeStyle="#7f93aa"; g.lineWidth=2.4; g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+h-w/2); g.arc(x+w/2,y+h-w/2,w/2,Math.PI,0,true); g.lineTo(x+w,y); g.stroke();
-      g.lineWidth=3.4; g.beginPath(); g.moveTo(x-3,y); g.lineTo(x+w+3,y); g.stroke(); g.restore();
-      T(c,lab,x+w/2,y-14,{size:12,color:P.ink}); T(c,val,x+w/2,y+h+14,{size:12,color:P.grey});
-    }
-    function colI(st){ return mix([196,125,40],[22,18,70],st); }
-    function colF(su){ return mix([40,110,205],[176,52,30],su); }
-    k.draw(function(){
-      c.clear(); var s0 = state(0), s1 = state(tm.value), isI = te.value==="i";
-      var h = c.H*.5, w = Math.min(60,c.W*.16), y = c.H*.12, cx = c.W/2;
-      tube(cx-w-34,y,w,h,isI?colI(s0.st):colF(s0.su),"Avant (0 min)","");
-      tube(cx+34,y,w,h,isI?colI(s1.st):colF(s1.su),"Après "+tm.value+" min","");
-      D.arrow(c,cx-26,y+h*.55,cx+26,y+h*.55,P.grey,2.5);
-      /* bain */
-      var g2=c.ctx, by=y+h*.62, bh=h*.5, bc=cd.value==="cold"?"#bfe3f5":cd.value==="boil"?"#f6c27a":"#cfe6c8", bl=cd.value==="cold"?"bain de glace · 4 °C":cd.value==="boil"?"enzyme bouillie, puis 37 °C":"bain-marie · 37 °C";
-      g2.save(); g2.globalAlpha=.55; g2.fillStyle=bc; D.rrect(c,c.W*.08,by,c.W*.84,bh,10); g2.fill(); g2.restore(); g2.strokeStyle="#8fa3b8"; g2.lineWidth=1.5; D.rrect(c,c.W*.08,by,c.W*.84,bh,10); g2.stroke();
-      T(c,bl,c.W/2,by+bh+14,{size:11.5,color:P.grey});
-      if (!isI){ D.label(c,"puis chauffé à la flamme (Fehling)",c.W/2,by+bh+34,{size:11,color:"#b4560c"}); for (var fi=0;fi<3;fi++){ var fx=cx+34+w/2+(fi-1)*10, fy=by+bh+2; g2.fillStyle="rgba(240,130,40,.85)"; g2.beginPath(); g2.moveTo(fx-4,fy+10); g2.quadraticCurveTo(fx-5,fy-2,fx,fy-8-(Date.now()/90+fi*5)%4); g2.quadraticCurveTo(fx+5,fy-2,fx+4,fy+10); g2.fill(); } }
-      var res = isI ? (s1.st>.5?"bleu-noir : amidon présent":s1.st>.12?"bleu-violet : un peu d'amidon":"brun-orangé : pas d'amidon") : (s1.su>.5?"rouge brique : sucres simples":s1.su>.12?"orangé : un peu de sucre":"bleu : pas de sucre simple");
-      ro.set(0,S.fmt(s1.st*100,0)+" %"); ro.set(1,S.fmt(s1.su*100,0)+" %"); ro.set(2,res);
-      var msg, kd = "ok";
-      if (sub.value==="p"||sub.value==="l"){ msg = "L'iode et le Fehling ne détectent ni les protéines ni les lipides : les deux tests restent négatifs, <b>même si une enzyme les digérait</b>. Pour ce substrat, il faudrait un autre test."; kd = "warn"; }
-      else if (sub.value==="m") msg = "Le maltose est déjà un sucre simple : Fehling positif et iode négatif dès le départ, avec ou sans enzyme.";
-      else if (en.value!=="am") msg = "Cette enzyme n'agit pas sur l'amidon (spécificité) : le tube reste comme le témoin.";
-      else if (cd.value==="boil") msg = "Enzyme bouillie : <b>dénaturée</b>, donc inactive, même remise à 37 °C.";
-      else if (cd.value==="ph") msg = "Mauvais pH : l'amylase est presque inactive.";
-      else if (cd.value==="cold") msg = "À 4 °C, l'amylase est très ralentie, pas détruite : il faudrait attendre bien plus longtemps.";
-      else msg = "Amylase, 37 °C, bon pH : l'amidon est transformé en sucres simples. Compare l'iode (qui s'éclaircit) et le Fehling (qui rougit).";
-      nt.set(msg,kd);
-    });
+  resume:"Une paillasse en miniature : deux tubes au bain-marie, un prélèvement toutes les 5 minutes, et deux tests colorés qui montrent l'amidon devenir du sucre.",
+  but:"Choisis le substrat, l'enzyme et les conditions, puis laisse digérer. Touche un flacon pour changer de test, ou glisse le point sur la courbe pour changer le temps. La paillasse se tourne au doigt.",
+  aRetenir:"Une enzyme est spécifique : l'amylase ne digère que l'amidon. L'eau iodée devient bleu-noir en présence d'amidon ; la liqueur de Fehling, chauffée, devient rouge brique en présence de petits sucres comme le maltose ou le glucose. Quand l'amidon est digéré, l'eau iodée ne bleuit plus et le test de Fehling devient positif.",
+  piege:"Un test négatif ne prouve pas qu'il ne s'est rien passé : l'eau iodée et la liqueur de Fehling ne détectent ni les protéines ni les lipides. Il faut toujours un tube témoin sans enzyme, dans les mêmes conditions. Le saccharose (sucre de table) est un sucre qui ne réagit pas à la liqueur de Fehling.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), drag = false, bas = null, joue = false, T = 15, fz = 1;
+    var sub = k.select("Substrat", [["a", "Empois d'amidon"], ["m", "Maltose (un petit sucre)"], ["p", "Blanc d'œuf cuit (protéines)"], ["l", "Huile (lipides)"]], "a", stop), en = k.select("Enzyme ajoutée", [["am", "Amylase (salive)"], ["pe", "Pepsine (estomac)"], ["li", "Lipase (pancréas)"], ["no", "Aucune : eau (témoin)"]], "am", stop),
+      cd = k.select("Conditions", [["opt", "37 °C et pH adapté à l'enzyme"], ["cold", "4 °C (bain de glace)"], ["boil", "Enzyme bouillie, puis remise à 37 °C"], ["ph", "37 °C mais mauvais pH"]], "opt", stop), te = k.seg("Test", [["i", "Eau iodée"], ["f", "Fehling (chauffé)"]], "i", function(){ stop(); fz = 0; }), tm = k.slider("Temps de digestion", 0, 30, 1, 15, "min", stop);
+    k.button("▶ Laisser digérer 30 min", function(){ stop(); T = 0; tm.set(0); joue = true; }, true);
+    var demo = D.demo(k, function(){ orb.remet(); joue = false; sub.set("a"); en.set("am"); cd.set("opt"); drive(0); }), ro = k.readouts(["Amidon restant", "Sucre formé", "Résultat du test"]), nt = D.note(k);
+    var KV = {opt:1, cold:Math.pow(2, -3.3), boil:0, ph:0.003};
+    function stop(){ if (demo.on) fz = 1; demo.stop(); joue = false; T = +tm.value; }
+    function drive(t){ T = 15 * D.clamp((t - 1) / 7, 0, 1); tm.set(Math.round(T)); var f = t >= 12.4; te.set(f ? "f" : "i"); fz = f ? D.u(t, 12.9, 15.5) : 1; }
+    function etat(t, e){ var z; if (sub.value === "a"){ z = Math.exp(-(e === "am" ? 0.35 * KV[cd.value] : 0) * t); return {st:z, su:1 - z}; } return sub.value === "m" ? {st:0, su:1} : {st:0, su:0}; }
+    var TI = [[0, "Pourquoi le pain mâché est-il sucré ?"], [3.2, "L'eau iodée bleuit l'amidon du pain", ["on en prélève toutes les 5 minutes", "un test toutes les 5 minutes"]],
+      [8.2, [["Avec la salive, "], ["l'amidon disparaît", IN]], "sans salive, rien ne change"], [12.4, "On chauffe avec la liqueur de Fehling", "elle rougit s'il y a du sucre"],
+      [15.6, [["Rouge brique : "], ["du sucre est apparu", BR]], "seulement avec la salive"], [19.8, [["La salive change "], ["l'amidon", IN], [" en "], ["sucre", BR]], "grâce à une enzyme : l'amylase"]];
+    function nu(W, a, b){ return W.n ? b : a; }
+    function colI(s){ return D.mix("#d6892b", "#1d1650", Math.pow(s, 0.5)); }
+    function colF(s){ var L = ["#2f72d6", "#5f8f5a", "#d98a2c", "#c1441f", "#a8301a"], u = D.clamp(s, 0, 1) * 4, i = Math.min(3, Math.floor(u)); return D.mix(L[i], L[i + 1], u - i); }
+    var PA = function(j){ return -1.02 + 0.34 * j; }, BS = 0.20, BE = 0.52;      /* colonnes de la plaque ; rangée sans enzyme, rangée avec */
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, m = A && p.x > A.L - 14 && p.x < A.R + 16 && p.y > A.T - 16 && p.y < A.B + 24, fl = G.fl && G.fl.filter(function(b){ return D.inBox(b, p, 4); })[0], pu = null, d = 22; (G.pu || []).forEach(function(z){ var e = Math.hypot(p.x - z[1], p.y - z[2]); if (e < d){ d = e; pu = z; } });
+      if (type === "down") bas = {x:p.x, y:p.y, m:0}; else if (type === "drag" && bas) bas.m = Math.max(bas.m, Math.hypot(p.x - bas.x, p.y - bas.y));
+      if (type === "up" && bas && bas.m < 5){ if (fl && te.value !== fl[4]){ stop(); te.set(fl[4]); fz = 0; } else if (pu && !fl){ stop(); tm.set(pu[0]); T = pu[0]; } }
+      if (orb.geste(type, p, m || p.y > 414 || drag)) return; if (type === "move"){ c.cv.style.cursor = m ? "ew-resize" : fl || pu ? "pointer" : p.y < 414 ? "grab" : "default"; return; }
+      if (type === "down" && m) drag = true; if (drag && (type === "down" || type === "drag")){ var z = Math.round(D.clamp(A.ix(p.x), 0, 30)); tm.set(z); stop(); } if (type === "up") drag = false; });
+    /* ---- objets ---- */
+    function bain(z, W, s1, e1){ var a = -1.20, b = -0.68, A = 1.16, B = 0.48, h = 0.40, n = 0.33, froid = cd.value === "cold", eau = froid ? "#a9dcf2" : "#6fb9e6", i;
+      W.ombre(z, a + A / 2, b + B / 2 + 0.05, 0.56, 0.16); W.boite(z, a, b, 0, A, B, 0.05, nu(W, "#9fb0c4", "#4b5f80")); W.poly(z, [[a, b, 0.05], [a + A, b, 0.05], [a + A, b, h], [a, b, h]], nu(W, "#dcebf7", "#2b405f")); W.poly(z, [[a, b, 0.05], [a, b + B, 0.05], [a, b + B, h], [a, b, h]], nu(W, "#cfe1f0", "#243753"));
+      var tb = [[-0.90, GS, e1.st0], [-0.42, BL, s1]]; tb.forEach(function(t){ W.cyl(z, t[0], b + B / 2, 0.06, 0.105, 0.28, D.mix("#dcecf3", "#fffdf3", t[2])); });
+      W.poly(z, [[a, b, n], [a + A, b, n], [a + A, b + B, n], [a, b + B, n]], eau, 0.55);
+      if (froid) [[-1.08, -0.56], [-0.66, -0.58], [-0.68, -0.30], [-0.20, -0.56], [-0.24, -0.30], [-1.10, -0.32]].forEach(function(g, j){ W.boite(z, g[0] - 0.05, g[1] - 0.05, n - 0.03 + 0.008 * Math.sin(T0 * 1.5 + j), 0.11, 0.10, 0.08, nu(W, ["#f7fcff", "#d5ecf8", "#bcdcee"], ["#c8e2f2", "#8fb4cc", "#7398b3"])); });
+      else for (i = 0; i < 3; i++){ var u = (T0 * 0.35 + i / 3) % 1, p0 = W.I([-1.06, -0.66, -0.2][i], b + 0.26 + 0.1 * (i % 2), n); z.save(); z.globalAlpha *= 0.7 * (1 - u); z.strokeStyle = "#ffffff"; z.lineWidth = 1.3; z.beginPath(); z.ellipse(p0[0], p0[1], W.rx * 0.10 * u, W.ry * 0.10 * u, 0, 0, 6.2832); z.stroke(); z.restore(); }
+      tb.forEach(function(t){ var bb = b + B / 2; W.verre(z, t[0], bb, n, 0.11, 0.40, 0.10, D.mix("#dcecf3", "#fffdf3", t[2])); W.cyl(z, t[0], bb, 0.56, 0.116, 0.07, t[1], {haut:"rgba(0,0,0,0)"}); var q = W.I(t[0], bb, 0.63); z.save(); z.beginPath(); z.ellipse(q[0], q[1], 0.116 * W.rx, 0.116 * W.ry, 0, 0, 6.2832); z.fillStyle = D.shade(t[1], -0.35); z.fill(); z.beginPath(); z.ellipse(q[0], q[1], 0.095 * W.rx, 0.095 * W.ry, 0, 0, 6.2832); z.fillStyle = nu(W, "#e9f1f8", "#31496d"); z.fill(); z.restore(); });
+      /* thermomètre */
+      W.tige(z, [-0.14, -0.58, 0.20], [-0.14, -0.58, 0.78], 0.036, nu(W, "#f4f8fc", "#b7c9e4")); W.tige(z, [-0.14, -0.58, 0.24], [-0.14, -0.58, froid ? 0.42 : 0.64], 0.016, "#d2372c");
+      /* parois de devant et eau vue au travers */
+      W.poly(z, [[a, b + B, 0.05], [a + A, b + B, 0.05], [a + A, b + B, n], [a, b + B, n]], eau, 0.45); W.poly(z, [[a + A, b, 0.05], [a + A, b + B, 0.05], [a + A, b + B, n], [a + A, b, n]], D.shade(eau, -0.15), 0.50);
+      var L = nu(W, "#7c94b0", "#8fa9cc"), e = [[a, b + B], [a + A, b + B], [a + A, b]].map(function(o){ return [W.I(o[0], o[1], 0.05), W.I(o[0], o[1], h)]; }); e.forEach(function(o){ D.line(z, o, L, 1.6); }); D.line(z, [W.I(a, b, h), W.I(a, b + B, h), W.I(a + A, b + B, h), W.I(a + A, b, h), W.I(a, b, h)], L, 2.2); }
+    function flacon(z, W, a, b, nom, col, on){ var r = 0.215, p; W.ombre(z, a, b, r * 1.2, 0.22); W.cyl(z, a, b, 0, r, 0.34, col); W.cyl(z, a, b, 0.34, r * 0.48, 0.06, D.shade2(col)); W.cyl(z, a, b, 0.40, r * 0.45, 0.09, nu(W, "#24364e", "#55678a")); p = W.I(a, b, 0.17); var w = r * W.rx * 0.97, yb = p[1] + r * W.ry, hh = W.S * 0.085, e = W.S * 0.01; z.save(); z.beginPath(); z.moveTo(p[0] - w, p[1] - hh + e); z.quadraticCurveTo(p[0], yb - hh + r * W.ry * 0.72, p[0] + w, p[1] - hh + e); z.lineTo(p[0] + w, p[1] + hh); z.quadraticCurveTo(p[0], yb + hh + r * W.ry * 0.72, p[0] - w, p[1] + hh); z.closePath(); z.fillStyle = nu(W, "#ffffff", "#dfe8f4"); z.fill(); z.restore(); D.T(z, nom, p[0], p[1] + r * W.ry * 0.62, {s:Math.max(11.2, Math.min(W.S * 0.14, 2 * w / (nom.length * 0.67))), w:900, c:on ? "#10305c" : "#5f6b7a"}); var t = W.I(a, b, 0.50), q = W.I(a, b, 0); if (!on && !demo.on) D.appel(z, t[0], (t[1] + q[1]) / 2, r * W.rx * 1.25, "#1a5fa8", T0); return [q[0] - w, t[1], q[0] + w, q[1] + r * W.ry]; }
+    D.shade2 = function(h){ return D.mix(h, "#101820", 0.25); };
+    function pip(z, W, a, b, f, col){ var c0 = 0.27, g, q; W.tige(z, [a, b, c0], [a, b, c0 + 0.10], 0.022, nu(W, "#8fa3b8", "#9fb6d4")); W.tige(z, [a, b, c0 + 0.10], [a, b, c0 + 0.34], 0.054, nu(W, "#c9d6e3", "#9fb6d4")); W.tige(z, [a, b, c0 + 0.11], [a, b, c0 + 0.24], 0.036, col); W.tige(z, [a, b, c0 + 0.37], [a, b, c0 + 0.48], 0.082, nu(W, "#3b4d66", "#6f86aa")); if (f > 0.72 && f < 1){ g = (f - 0.72) / 0.28; q = W.I(a, b, D.lerp(c0 - 0.02, 0.08, g * g)); D.disc(z, q[0], q[1], W.S * 0.024, col); } }
+    function plaque(z, W, n){ var j; W.poly(z, [[-1.27, 0.06, 0.001], [1.34, 0.06, 0.001], [1.34, 0.74, 0.001], [-1.27, 0.74, 0.001]], nu(W, "#31496d", "#000814"), 0.14); W.boite(z, -1.30, 0.01, 0, 2.60, 0.68, 0.07, nu(W, ["#ffffff", "#dbe3ec", "#c6d0dc"], ["#c9d6e6", "#8fa3bd", "#7d91ad"]));
+      [[BS, GS], [BE, BL]].forEach(function(r){ W.poly(z, [[-1.29, r[0] - 0.13, 0.071], [-1.235, r[0] - 0.13, 0.071], [-1.235, r[0] + 0.13, 0.071], [-1.29, r[0] + 0.13, 0.071]], r[1]); });
+      for (j = 0; j < 7; j++) [[BS, "no"], [BE, en.value]].forEach(function(r){ var s = etat(5 * j, r[1]), ok = j <= n, q = W.I(PA(j), r[0], 0.071); z.save(); z.beginPath(); z.ellipse(q[0], q[1], 0.128 * W.rx, 0.128 * W.ry, 0, 0, 6.2832); z.fillStyle = nu(W, "#b3bfcd", "#6b7f9c"); z.fill(); z.beginPath(); z.ellipse(q[0], q[1] + W.S * 0.008, 0.113 * W.rx, 0.113 * W.ry, 0, 0, 6.2832); var co = colI(s.st); z.fillStyle = ok ? D.lin(z, q[0] - 0.11 * W.rx, 0, q[0] + 0.11 * W.rx, 0, [[0, D.shade(co, 0.16)], [1, D.shade(co, -0.12)]]) : nu(W, "#e3e9f0", "#a9b8cc"); z.fill(); if (ok){ z.fillStyle = "rgba(255,255,255,.5)"; z.beginPath(); z.ellipse(q[0] - 0.045 * W.rx, q[1] - 0.035 * W.ry, 0.036 * W.rx, 0.022 * W.ry, -0.3, 0, 6.2832); z.fill(); } z.restore(); }); }
+    function cuve(z, W, n){ var j, a = -1.30, b = 0.01, A = 2.60, B = 0.68, h = 0.17; W.poly(z, [[-1.27, 0.06, 0.001], [1.34, 0.06, 0.001], [1.34, 0.74, 0.001], [-1.27, 0.74, 0.001]], nu(W, "#31496d", "#000814"), 0.14); W.boite(z, a, b, 0, A, B, h, nu(W, ["#c3cedb", "#aab8c8", "#8d9db1"], ["#7288a8", "#4b5f80", "#3a4d6c"])); W.poly(z, [[a + 0.05, b + 0.05, h + 0.001], [a + A - 0.05, b + 0.05, h + 0.001], [a + A - 0.05, b + B - 0.05, h + 0.001], [a + 0.05, b + B - 0.05, h + 0.001]], nu(W, "#9fd0ec", "#35648c"));
+      W.poly(z, [[a + 0.10, b + B + 0.001, 0.03], [a + A - 0.10, b + B + 0.001, 0.03], [a + A - 0.10, b + B + 0.001, 0.075], [a + 0.10, b + B + 0.001, 0.075]], D.mix("#7d8b9d", "#ff6a2b", Math.min(1, fz * 2.5)));
+      var L = []; for (j = 0; j < 7; j++) [[BS, "no", GS], [BE, en.value, BL]].forEach(function(r){ L.push([PA(j), r[0], (function(j, r){ return function(){ var s = etat(5 * j, r[1]), ok = j <= n, co = colF(s.su * fz); W.verre(z, PA(j), r[0], h - 0.01, 0.088, 0.40, ok ? 0.25 : 0, co); if (ok){ W.cyl(z, PA(j), r[0], h - 0.01, 0.080, 0.25, co, {haut:D.shade(co, 0.25)}); } var q = W.I(PA(j), r[0], h + 0.39); z.save(); z.strokeStyle = r[2]; z.lineWidth = Math.max(2, W.S * 0.022); z.beginPath(); z.ellipse(q[0], q[1], 0.09 * W.rx, 0.09 * W.ry, 0, 0, 6.2832); z.stroke(); z.restore(); }; })(j, r)]); }); W.trie(z, L);
+      var al = Math.min(1, fz * 1.6); for (j = 0; j < 9; j++){ var u = (T0 * 0.28 + j * 0.37) % 1, p = W.I(-1.1 + (j * 0.61) % 2.2, j % 2 ? 0.36 : 0.05, h + 0.1); D.disc(z, p[0] + Math.sin(T0 + j) * 4, p[1] - u * W.S * 0.50, W.S * (0.05 + 0.09 * u), (W.n ? "rgba(170,195,230," : "rgba(255,255,255,") + (al * 0.42 * Math.sin(Math.PI * u)) + ")"); } }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), iode = te.value === "i", s1 = etat(T, en.value), n = Math.floor(T / 5 + 1e-6), pr = sub.value === "p" || sub.value === "l", no = en.value === "no";
+      Q.fond(ctx, c.W, c.H); var sec = {am:"avec amylase", pe:"avec pepsine", li:"avec lipase", no:"eau seule"}[en.value], ou = {opt:"à 37 °C", cold:"à 4 °C", boil:"enzyme bouillie", ph:"au mauvais pH"}[cd.value];
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else Q.head(ctx, W, iode ? (s1.st > 0.5 ? [["Bleu-noir : "], ["amidon présent", IN]] : s1.st > 0.12 ? [["Violet : "], ["un peu d'amidon", IN]] : [["Brun : "], ["pas d'amidon", "#a85a00"]]) : (s1.su * fz > 0.5 ? [["Rouge brique : "], ["sucre présent", BR]] : fz < 1 ? "On chauffe les tubes" : s1.su > 0.12 ? [["Verdâtre à orangé : "], ["un peu de sucre", "#a85a00"]] : [["Bleu : "], ["pas de sucre", BL]]), sec + ", après " + D.nz(T, 0) + " min, " + (no ? (cd.value === "cold" ? "à 4 °C" : "à 37 °C") : ou));
+      var EX = [[-1.4, -0.85, 0.3], [1.4, -0.85, 0.3], [1.4, 0.85, -0.2], [-1.4, 0.85, -0.2], [-0.9, -0.44, 0.75], [-0.14, -0.58, 0.79], [1, -0.4, 0.5]], SS = Math.min((W - 10) / 3.9, 116), Y = Q.cadre(SS, W / 2, 410 - 1.32 * SS - (mob ? 20 : 0), dk, orb, EX, W, 84, 410), I3 = Y.I;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d", function(z){ Y.socle(z, -1.35, 1.35, -0.80, 0.80, {sol:"carrelage", ep:0.13, pas:0.30}); });
+        bain(ctx, Y, s1.st, {st0:sub.value === "a" ? 1 : 0}); G.fl = [flacon(ctx, Y, 0.36, -0.44, "IODE", "#9a5a22", iode).concat("i"), flacon(ctx, Y, 0.96, -0.44, "FEHLING", "#2f72d6", !iode).concat("f")];
+        if (iode){ plaque(ctx, Y, n); var u = Math.min(6, T / 5), j = Math.floor(u + 1e-6), f = Math.max(0, u - j), a = D.lerp(PA(j), PA(Math.min(6, j + 1)), D.ease(f / 0.6)); [BS, BE].forEach(function(b){ pip(ctx, Y, a, b, f, "#b5651d"); }); } else cuve(ctx, Y, n);
+      });
+      /* temps des prélèvements, sur le bord de la paillasse */
+      G.pu = []; var ze = iode ? 0.07 : 0.17, i; for (i = 0; i < 7; i++){ var q = I3(PA(i), 0.80, 0), e = I3(PA(i), BE, ze), e2 = I3(PA(i), BS, ze); G.pu.push([5 * i, e[0], e[1]], [5 * i, e2[0], e2[1]]); D.T(ctx, (i === 6 ? "30 min" : String(5 * i)), q[0] + (i === 6 ? 8 : 0), q[1] + 3, {s:mob ? 12.5 : 14, w:800, c:i <= n ? "#10305c" : "#66717f", halo:dk ? "#1b2c47" : "#eef3f8", hw:4}); }
+      var sz = mob ? 14 : 15.5, p1 = I3(-1.16, BS, ze + (iode ? 0 : 0.3)), p2 = I3(-1.16, BE, ze), pb = I3(-0.2, -0.3, 0.38), tb = no ? ["sans enzyme", "sans enzyme"] : on ? ["sans salive", "avec salive"] : ["sans enzyme", sec];
+      Q.tag(ctx, p1[0] - Y.S * 0.5, p1[1] - Y.S * (iode ? 0.58 : 0.30), [[tb[0], GS, sz]], p1[0], p1[1] - 4, W); Q.tag(ctx, p2[0] + Y.S * D.lerp(mob ? 0.1 : 0.2, -1.0, D.clamp(orb.a / 0.65, 0, 1)), I3(-1.16, BE, 0.07)[1] + Y.S * (mob ? 1.2 : 1.04), [[tb[1], no ? GS : BL, sz]], p2[0] + 2, p2[1] + 5, W);
+      Q.tag(ctx, pb[0] + Y.S * 0.72, Math.max(108, pb[1] - Y.S * 0.66), [[cd.value === "cold" ? "bain de glace : 4 °C" : "bain à 37 °C", "#10305c", sz]].concat(no || cd.value === "opt" || cd.value === "cold" ? [] : [[cd.value === "boil" ? "enzyme bouillie avant" : "pH inadapté", "#c8372d", sz - 0.5]]), pb[0] + 4, pb[1] - 4, W); if (!SFA.studio) orb.conseil(ctx, 92, 398, T0);
+      /* carte : amidon restant et sucre formé */
+      var y0 = 418, su = on ? D.u(t, 15.6, 16.2) : 1; Q.carte(ctx, 14, y0, W - 28, H - y0 - 14); var A = G.A = D.plot(ctx, {L:78, R:W - 36, T:y0 + 46, B:H - 52, x0:0, x1:30, y0:0, y1:100, xt:[[0, "0"], [10, "10"], [20, "20"], [30, "30"]], yt:[[0, "0 %"], [50, "50 %"], [100, "100 %"]]}); D.T(ctx, "temps (min)", A.R, A.B + 25, {s:13, w:700, c:D.MUT, a:"right"});
+      D.T(ctx, mob ? "amidon restant" : "amidon restant" + (no ? "" : " (" + tb[1] + ")"), 32, y0 + 19, {s:14.5, w:800, c:IN, a:"left"}); ctx.save(); ctx.globalAlpha *= su; D.T(ctx, "sucre formé", A.R + 8, y0 + 19, {s:14.5, w:800, c:BR, a:"right"}); ctx.restore();
+      var K = [[], []], kk, pas = 0.25, fin = on ? T : 30; for (kk = 0; kk <= fin + 1e-9; kk += pas){ var s = etat(kk, en.value); K[0].push([A.X(kk), A.Y(100 * s.st)]); K[1].push([A.X(kk), A.Y(100 * s.su)]); } K[0].push([A.X(Math.max(T, fin)), A.Y(100 * etat(Math.max(T, fin), en.value).st)]);
+      if (pr) D.T(ctx, mob ? "ni amidon, ni sucre ici" : "ces tests ne voient ni les protéines ni les lipides", (A.L + A.R) / 2, (A.T + A.B) / 2, {s:14.5, w:800, c:D.MUT, halo:true});
+      else { if (!no && sub.value === "a"){ D.line(ctx, [[A.L, A.Y(100)], [A.X(fin), A.Y(100)]], "#8a94a3", 2, [6, 5]); if (fin > 11) D.T(ctx, on ? "sans salive" : "sans enzyme", on ? A.X(fin) + 13 : A.R - 4, A.Y(100) + (on ? (su > 0.02 ? 13 : 0) : 13), {s:13, w:800, c:GS, a:on ? "left" : "right", halo:true}); }
+        ctx.save(); ctx.globalAlpha *= su; D.line(ctx, K[1], BR, 3); ctx.restore(); D.line(ctx, K[0], IN, 3.2); }
+      var hx = A.X(T), hy = A.Y(100 * (iode || su < 0.5 ? s1.st : s1.su)), hc = iode || su < 0.5 ? IN : BR; if (!on){ D.line(ctx, [[hx, A.B], [hx, hy]], hc, 1.5, [4, 4]); D.appel(ctx, hx, hy, 9, hc, T0); } D.dot(ctx, hx, Math.min(hy, A.B - 1.5), hc, 6.5); V.end();
+      var qa = on && t < 8.2, qs = on && t < 15.6, pc = function(v){ v *= 100; return v > 0.05 && v < 1 ? "< 1 %" : v > 99 && v < 99.95 ? "> 99 %" : D.fx(v, 0) + " %"; };
+      ro.set(0, qa ? "?" : pc(s1.st)); ro.set(1, qs ? "?" : pc(s1.su)); ro.set(2, qa || (on && !iode && qs) ? "?" : iode ? (s1.st > 0.5 ? "bleu-noir : amidon présent" : s1.st > 0.12 ? "violet : un peu d'amidon" : "brun : pas d'amidon") : fz < 1 ? "?" : s1.su > 0.5 ? "rouge brique : sucre présent" : s1.su > 0.12 ? "verdâtre à orangé : un peu de sucre" : "bleu : pas de sucre");
+      var m, kd = "ok"; if (on && t < 8.2){ m = "Deux tubes d'amidon au bain-marie, l'un avec de la salive, l'autre sans. Toutes les 5 minutes, une goutte de chaque va dans la plaque, avec de l'eau iodée."; kd = ""; }
+      else if (pr){ m = "L'eau iodée et la liqueur de Fehling ne détectent ni les protéines ni les lipides : les deux tests restent négatifs, <b>même si une enzyme les digère</b>. Il faudrait un autre test."; kd = "warn"; }
+      else if (sub.value === "m") m = "Le maltose est déjà un petit sucre : test de Fehling positif et eau iodée négative dès le départ, avec ou sans enzyme.";
+      else if (no) m = "Sans enzyme, rien ne change en 30 minutes : c'est le tube témoin."; else if (en.value !== "am") m = "Cette enzyme n'agit pas sur l'amidon (elle est <b>spécifique</b> d'un autre aliment) : le tube reste comme le témoin.";
+      else if (cd.value === "boil") m = "Enzyme bouillie : elle est <b>détruite</b> (dénaturée), donc inactive, même remise à 37 °C."; else if (cd.value === "ph") m = "Mauvais pH : l'amylase est presque inactive."; else if (cd.value === "cold") m = "À 4 °C, l'amylase est très ralentie, mais pas détruite : il faudrait attendre environ 10 fois plus longtemps.";
+      else m = "Amylase, 37 °C, bon pH : l'amidon est découpé en petits sucres. L'eau iodée ne bleuit plus, la liqueur de Fehling rougit. (Vitesse d'exemple.)"; nt(m, kd); }
+    k.draw(function(){ if (!demo.on && !joue && !drag) T = +tm.value; render(); });
+    k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (fz < 1) fz = Math.min(1, fz + dt / 1.6); if (joue){ T = Math.min(30, T + dt * 3); tm.set(Math.round(T)); if (T >= 30) joue = false; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c03-tube> */
 
 /* ===== 4 · Mastication et bile : surface de contact ===== */
 /* <v8 b3-c03-surface-contact> */

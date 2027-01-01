@@ -396,7 +396,7 @@ SFA.sim({
       /* l'égalité, toujours centrée à la même place */
       var hM = {h:"AMB", c:cM}, hO = {h:"AOB", c:"OR"}; egal(ctx, nul || !sM ? [hM, " = ", "?"] : !sO ? [hM, " = ", [nz(an), cM]] : petit ? [hM, " = 180° − ", {f:[[nz(a), "OR"], "2"]}, " = ", [nz(an), cM]] : [hM, " = ", {f:[hO, "2"]}, " = ", {f:[[nz(a), "OR"], "2"]}, " = ", [nz(an), cM]], W, 116, mob ? 30 : 34);
       /* cercle, arc AB vu par les deux angles */
-      M.cercle(ctx, cx, cy, r, "EN", 1.8); D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "VE"); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r, -gA * RD, -gB * RD, petit); ctx.stroke(); ctx.restore(); });
+      M.cercle(ctx, cx, cy, r, "EN", 1.8); D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "VE"); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r, -gA * RD, -gB * RD, dB < a && !nul); ctx.stroke(); ctx.restore(); });
       /* positions précédentes de M, en pâle : même angle */
       var fa = on ? Math.min(D.u(t, 3.4, 4), 1 - D.u(t, 7.5, 7.8)) : 0; if (fa > 0) [203, 337].forEach(function(g){ var q = pt(g), u = Math.atan2(A[1] - q[1], A[0] - q[0]), v = Math.atan2(B[1] - q[1], B[0] - q[0]), cp = M.pale(ctx, "BL", 0.66); ctx.save(); ctx.globalAlpha *= fa; M.line(ctx, [A, q, B], cp, 1.5); if (v < u - Math.PI) v += 2 * Math.PI; if (v > u + Math.PI) v -= 2 * Math.PI; M.angle(ctx, q[0], q[1], 34, u, v, cp); M.pt(ctx, q[0], q[1], cp, 4.5); ctx.restore(); });
       /* angle au centre */

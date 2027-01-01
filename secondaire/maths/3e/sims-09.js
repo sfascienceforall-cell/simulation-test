@@ -525,9 +525,11 @@ SFA.sim({
     function dedans(p, x, y){ var ok = false, d = 1e9; p.forEach(function(a, i){ var b = p[(i + 1) % p.length], ux = b[0] - a[0], uy = b[1] - a[1], u = D.clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy), 0, 1); d = Math.min(d, Math.hypot(x - a[0] - u * ux, y - a[1] - u * uy)); if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) ok = !ok; }); return ok ? d : -d; }
     function vue(W, nuit, y0, y1, A, B){ var U = Q.vue(1, 0, 0, nuit, orb), b = [1e9, 1e9, -1e9, -1e9]; [[-0.45, -0.45, 0.5], [A, -0.45, 0.1], [A, B, 0], [-0.45, B, 0.1], [A, -0.45, -0.4], [A, B, -0.4], [-0.45, B, -0.4]].forEach(function(q){ var p = U.I(q[0], q[1], q[2]); b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; });
       var s = Math.min((W - 20) / (b[2] - b[0]), (y1 - y0) / (b[3] - b[1])); return Q.vue(s, W / 2 - s * (b[0] + b[2]) / 2, (y0 + y1) / 2 - s * (b[1] + b[3]) / 2, nuit, orb); }
+    /* rapport k sous le doigt, mesuré le long de la ligne coin du fond → piquet */
+    function proj(Y, p){ var g = PG[v.f], z = Y.inv(p.x, p.y, 0); return (z[0] * g[0] + z[1] * g[1]) / (g[0] * g[0] + g[1] * g[1]); }
     c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y; if (!Y) return; var h = Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 32; if (orb.geste(type, p, h || p.y > G.yc)) return;
-      if (type === "move"){ c.cv.style.cursor = p.y < G.yc ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; }
-      if (drag && type === "drag"){ var g = PG[v.f], z = Y.inv(p.x, p.y, 0), n = (z[0] * g[0] + z[1] * g[1]) / (g[0] * g[0] + g[1] * g[1]); kk.set(D.clamp(Math.round(n * 10) / 10, 0.5, 3)); lire(); } if (type === "up") drag = false; });
+      if (type === "move"){ c.cv.style.cursor = p.y < G.yc ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; G.Yd = Y; G.k0 = v.K; G.n0 = proj(Y, p); }
+      if (drag && type === "drag"){ kk.set(D.clamp(Math.round((G.k0 + proj(G.Yd, p) - G.n0) * 10) / 10, 0.5, 3)); lire(); } if (type === "up") drag = false; });
     /* salade : rosette de feuilles posée à plat, cœur clair */
     function salade(x, Y, a, b, g){ if (g < 0.03) return; var p = Y.I(a, b, 0.1 * g), R = 0.3 * g, rx = R * Y.rx, ry = R * Y.ry * 1.12, C = Y.n ? ["#1f5a3c", "#2f7a50", "#4d9c68", "#8cc48e"] : ["#2f8a52", "#4fae69", "#7fcb80", "#c5ebae"], i, j;
       Y.disque(x, a + 0.05, b + 0.05, 0, R * 1.05, "#1d1208", 0.28);

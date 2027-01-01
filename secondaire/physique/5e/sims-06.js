@@ -397,121 +397,125 @@ SFA.sim({
 /* </v8 p5-c06-pierre> */
 
 
+/* <v8 p5-c06-rupture> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une pierre de curling tourne autour d'un piquet sur une patinoire ; on coupe la corde, elle file tout droit ; le même mouvement vu de dessus dans la carte */
+var Q = D.Q, H = 620, TAU = 2 * Math.PI, R = 1.5, HA = 2.75, HB = 1.95, RC = 0.8, BL = "#1a5fa8", VE = "#0f7a5c", RO = "#c8372d", nz = function(v){ return D.nz(v, 2); };
 SFA.sim({
-  id: "p5-c06-rupture", ch: "c06", tag: "Défi",
+  id: "p5-c06-rupture", ch: "c06", tag: "Inertie",
   titre: "Rupture de corde : la pierre part tout droit, tangente au cercle",
-  resume: "Coupe la corde au bon instant pour toucher la cible.",
-  but: "Le lanceur fait tourner une pierre au-dessus de sa tête, dans le sens anti-horaire (vu d'en haut). Coupe la corde (bouton ou appui sur la scène) pour qu'elle touche la cible. Où doit se trouver la pierre quand tu coupes ? Active « Montrer la tangente » pour t'aider, puis essaie sans. Glisse sur la scène pour tourner la vue.",
-  aRetenir: "Sans force, plus de courbure : la pierre repart en ligne droite, dans la direction de sa vitesse au moment de la coupure, c'est-à-dire tangente au cercle (principe d'inertie).",
-  piege: "La pierre ne part jamais « vers l'extérieur », en direction radiale. Elle ne continue pas non plus sur le cercle : elle suit la tangente avec la même vitesse. (Ici on regarde le mouvement dans le plan horizontal : on ne s'occupe pas de la chute de la pierre.)",
+  resume: "Coupe la corde au bon instant pour envoyer la pierre dans le but : elle file tout droit, le long de la tangente.",
+  but: "Une pierre glisse sur la glace, attachée à un piquet par une corde. Touche la patinoire (ou le bouton) pour couper la corde : où faut-il couper pour que la pierre entre dans le but ? Glisse le but le long du bord pour changer de cible, glisse la patinoire pour la tourner.",
+  aRetenir: "Sans force, plus de virage : la pierre repart en ligne droite, avec la même vitesse, dans la direction qu'elle avait au moment de la coupure, c'est-à-dire tangente au cercle (principe d'inertie).",
+  piege: "La pierre ne part jamais « vers l'extérieur », dans le prolongement de la corde. Elle ne continue pas non plus en rond : elle suit la tangente. (Modèle : la glace porte la pierre, et on néglige les frottements.)",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.72});
-    if (c.W < 470){ c.ratio = 0.95; c.resize(); }
-    var w = k.slider("Vitesse angulaire ω", 0.5, 3, 0.1, 1.2, "rad/s");
-    var tg = k.toggle("Montrer la tangente", true), sol = k.toggle("Montrer la meilleure position de coupe", false);
-    var cibles = [[5, 2.5], [-4.5, 2.8], [0.5, -3.4], [4.5, -2.5]], ci = 0;
-    k.button("Nouvelle cible", function(){ ci = (ci + 1) % cibles.length; reset(); });
-    var th = 0, free = false, px = 0, py = 0, vx = 0, vy = 0, hit = null, R = 1.5, trail = [], wins = 0, tries = 0, cutA = 0, HY = 2.05;
-    var cam = {yaw: 0, pitch: 0.92};
-    function reset(){ th = 0; free = false; hit = null; trail = []; lp.play(); }
-    var lp = k.loop(function(dt){
-      if (!free){ th += w.value * dt; }
-      else {
-        var n = 4; for (var i = 0; i < n; i++){
-          px += vx * dt / n; py += vy * dt / n; if (i === 0) trail.push([px, py]);
-          var T = cibles[ci]; if (Math.abs(px - T[0]) < 0.55 && Math.abs(py - T[1]) < 0.55 && hit === null){ hit = true; wins++; }
-        }
-        if ((Math.abs(px) > 7.5 || Math.abs(py) > 5) && hit === null) hit = false;
-        if (hit !== null) lp.pause();
-      }
-      k.redraw();
-    });
-    function cut(){ if (!free){ free = true; tries++; cutA = th; px = R * Math.cos(th); py = R * Math.sin(th); vx = -w.value * R * Math.sin(th); vy = w.value * R * Math.cos(th); } }
-    k.button("Couper la corde !", cut, true);
-    k.button("Recommencer", reset);
-    P5d.orbit(c, k, cam, {p0: 0.35, p1: 1.4}, function(){ if (!free) cut(); k.redraw(); });   /* un appui (sans glisser) sur la scène coupe la corde */
-    lp.play();
-    var nt = k.note("", ""), ro = k.readouts(["Vitesse de la pierre", "Angle de la pierre au moment du lancer", "Direction après coupure"]);
-    function best(){
-      var T = cibles[ci], bt = 0, bd = 1e9;
-      for (var a = 0; a < 360; a += 0.5){
-        var A = a * Math.PI / 180, Px = R * Math.cos(A), Py = R * Math.sin(A), dx = -Math.sin(A), dy = Math.cos(A), rx = T[0] - Px, ry = T[1] - Py, tt = rx * dx + ry * dy;
-        if (tt <= 0) continue; var d = Math.abs(rx * dy - ry * dx); if (d < bd){ bd = d; bt = a; }
-      }
-      return bt;
-    }
-    /* plan du mouvement (x, y) → monde (x, hauteur, −y) */
-    function Wp(x, y, h){ return [x, h == null ? HY : h, -y]; }
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, small = c.W < 470;
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, c.H, [[0, "#a8d0f0"], [1, "#e6f1fa"]]); ctx.fillRect(0, 0, c.W, c.H);
-      var cm = {yaw: cam.yaw, pitch: cam.pitch, dist: 17.5, target: [0, 0.6, -0.3], focal: Math.min(c.W * 1.55, c.H * 2.3), cx: c.W / 2, cy: c.H * 0.52};
-      var C0 = new P5d.Cam(cm), hz = C0.p([0, 0, -900]).y;
-      if (hz > 0){ ctx.fillStyle = "#9cc58a"; ctx.fillRect(0, hz, c.W, c.H - hz); }
-      /* pelouse tondue en bandes */
-      var L = P5d.scene(c, cm), i;
-      for (i = -12; i < 12; i++) L.poly([[i * 1.5, 0, -14], [i * 1.5 + 1.5, 0, -14], [i * 1.5 + 1.5, 0, 14], [i * 1.5, 0, 14]], i % 2 ? "#8dc07a" : "#9acb86", {flat: true});
-      L.draw();
-      var G = P5d.scene(c, cm);
-      /* cercle de la trajectoire projeté au sol et anneaux de distance */
-      for (var q = 1; q <= 5; q++) for (i = 0; i < 48; i++){ var a0 = i / 48 * 2 * Math.PI, a1 = (i + 1) / 48 * 2 * Math.PI; G.tube(Wp(q * Math.cos(a0), q * Math.sin(a0), 0.01), Wp(q * Math.cos(a1), q * Math.sin(a1), 0.01), 0.025, "#f4f8ef", {plain: true, alpha: 0.45, butt: true}); }
-      G.draw();
-      var sc = P5d.scene(c, cm), T = cibles[ci];
-      /* cible : disque vertical tourné vers le lanceur, sur un pied */
-      var tx = T[0], ty = T[1], tl = Math.hypot(tx, ty), nx = -tx / tl, ny = -ty / tl, ux = -ny, uy = nx;
-      sc.tube(Wp(tx, ty, 0), Wp(tx, ty, HY - 0.5), 0.1, "#7a5a3a");
-      sc.tube(Wp(tx - nx * 0.6, ty - ny * 0.6, 0), Wp(tx, ty, HY - 0.9), 0.07, "#7a5a3a");
-      [0.7, 0.52, 0.34, 0.14].forEach(function(rr, j){
-        var pts = []; for (var m = 0; m < 20; m++){ var a = m / 20 * 2 * Math.PI; pts.push(Wp(tx + ux * rr * Math.cos(a) + nx * 0.02 * j, ty + uy * rr * Math.cos(a) + ny * 0.02 * j, HY + rr * Math.sin(a))); }
-        sc.poly(pts, hit === true ? (j % 2 ? "#e5f4ec" : "#2f9e6f") : (j % 2 ? "#ffffff" : "#c0321d"), {flat: true, bias: -0.02 * j});
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25.6, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), drag = null, tap = null;
+    var ws = k.slider("Vitesse angulaire ω", 0.5, 3, 0.1, 1.2, "rad/s", function(){ stop(); if (cut) relance(); });
+    var tg = k.toggle("Montrer la tangente", true, stop), sol = k.toggle("Montrer la meilleure position de coupe", false, stop);
+    var BUTS = [[-2.25, -0.85], [1.2, -1.5], [2.25, 0.85], [-1.2, 1.5]], bi = 0, but = {a: -2.25, b: -0.85};
+    k.button("Couper la corde !", function(){ stop(); if (cut) relance(); coupe(); }, true); k.button("Recommencer", function(){ stop(); relance(); }); k.button("Déplacer le but", function(){ stop(); bi = (bi + 1) % 4; pose(BUTS[bi][0], BUTS[bi][1]); relance(); });
+    var demo = D.demo(k, function(){ orb.remet(); drive(0); }), ro = k.readouts(["Vitesse avant la coupure", "Vitesse après la coupure", "Angle entre la corde et la vitesse", "Trajectoire après la coupure"]), nt = D.note(k);
+    var th = 0.6, cut = false, s = 0, tc = 0, W0 = 1.2, tr = {len: 9, hit: false}, fade = 1;
+    /* ---- but : posé contre un bord, tourné vers l'intérieur ; f = normale vers la glace, LB largeur, PB profondeur ---- */
+    var LB = 1.24, PB = 0.40;
+    function pose(a, b){ var g = (HA - Math.abs(a)) < (HB - Math.abs(b)) * 1.05; but = g ? {a: a < 0 ? -2.25 : 2.25, b: D.clamp(b, -1.0, 1.0), f: [a < 0 ? 1 : -1, 0]} : {a: D.clamp(a, -1.75, 1.75), b: b < 0 ? -1.5 : 1.5, f: [0, b < 0 ? 1 : -1]}; }
+    pose(-2.25, -0.85);
+    function P(a){ return [R * Math.cos(a), -R * Math.sin(a)]; } function dir(a){ return [-Math.sin(a), -Math.cos(a)]; }
+    /* angle où couper : la tangente, dans le sens du mouvement, passe par le milieu du but */
+    function mieux(){ var r = Math.hypot(but.a, but.b); return Math.atan2(-but.b, but.a) - Math.acos(Math.min(1, R / r)); }
+    function dehors(a, b){ var x = Math.abs(a), y = Math.abs(b), h = HA - 0.2, l = HB - 0.2, r = RC - 0.2; if (x > h || y > l) return true; return x > HA - RC && y > HB - RC && Math.hypot(x - HA + RC, y - HB + RC) > r; }
+    function trajet(a){ var p = P(a), d = dir(a), f = but.f, z, u0 = 9, x, y, u, w, dans = false; for (z = 0; z < 7; z += 0.01){ x = p[0] + d[0] * z; y = p[1] + d[1] * z; u = (x - but.a) * f[0] + (y - but.b) * f[1]; w = Math.abs((x - but.a) * f[1] - (y - but.b) * f[0]); if (dans){ if (u < 0.2 - PB) return {len: z, hit: true}; } else if (u <= 0.0 && u > -PB - 0.1 && w < LB / 2 + 0.1){ if (u0 > 0 && w < LB / 2 - 0.08) dans = true; else return {len: z, hit: false}; } if (!dans && dehors(x, y)) return {len: z, hit: false}; u0 = u; } return {len: 7, hit: false}; }
+    function coupe(){ if (cut) return; cut = true; s = 0; tc = 0; W0 = +ws.value; tr = trajet(th); }
+    function relance(){ cut = false; s = 0; tc = 0; fade = 0; }
+    function stop(){ if (demo.on){ demo.stop(); fade = 1; } }
+    /* ---- démo : trois coupures ; tout se déduit de t ---- */
+    var A1 = 330 * Math.PI / 180;
+    function drive(t){ pose(-2.25, -0.85); bi = 0; ws.set(1.2); W0 = 1.2; var z = t < 9 ? [3.6, A1, 0] : t < 20.6 ? [16.6, mieux(), 9] : [22.1, A1, 20.6], x = t - z[0]; cut = x >= 0; th = cut ? z[1] : z[1] + 1.2 * x; tc = Math.max(0, x); tr = trajet(z[1]); s = Math.min(tr.len, tc * 1.8); fade = z[2] ? D.u(t, z[2], z[2] + 0.35) : 1; }
+    var TI = [[0, "La corde casse : où part la pierre ?"],
+      [3.3, "On coupe la corde"],
+      [5.5, [["Elle part "], ["tout droit", VE]], ["pas vers l'extérieur, pas en rond"]],
+      [9, [["La vitesse est à "], ["90° de la corde", BL]], ["cette direction s'appelle la tangente"]],
+      [12.8, "Quand couper pour marquer ?"],
+      [17.1, [["Quand la tangente "], ["vise le but", VE]]],
+      [20.8, [["Sans corde : "], ["tout droit, à 1,8 m/s", VE]], ["plus rien ne dévie la pierre : c'est l'inertie", "plus rien ne dévie la pierre"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.but, h = !!g && Math.hypot(p.x - g[0], p.y - g[1]) < 30, bas = p.y > 414;
+      if (type === "down") tap = bas || h ? null : [p.x, p.y, performance.now()];
+      if (type === "up" && tap){ if (Math.hypot(p.x - tap[0], p.y - tap[1]) < 6 && performance.now() - tap[2] < 400){ stop(); if (cut) relance(); else coupe(); } tap = null; }
+      if (orb.geste(type, p, h || bas)) return; if (type === "move"){ c.cv.style.cursor = h ? "move" : bas ? "default" : "grab"; return; }
+      if (type === "down" && h){ stop(); drag = 1; if (cut) relance(); } if (type === "drag" && drag && G.Y){ var z = G.Y.inv(p.x, p.y, 0); pose(D.clamp(z[0], -HA, HA), D.clamp(z[1], -HB, HB)); } if (type === "up") drag = null; render(); });
+    /* ---- dessin de la patinoire ---- */
+    function contour(e){ var L = [], i, j, q = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; for (i = 0; i < 4; i++) for (j = 0; j <= 7; j++){ var g = (i + j / 7) * Math.PI / 2; L.push([q[i][0] * (HA - RC) + Math.cos(g) * (RC + e), q[i][1] * (HB - RC) + Math.sin(g) * (RC + e)]); } return L; }
+    var C0 = contour(0), C1 = contour(0.085), HT = 0.27;
+    function bandes(x, Y, avant){ var n = Y.n, bl = n ? "#c3d2e6" : "#ffffff", ba = n ? "#3b6cae" : "#2f6fc4"; C0.forEach(function(p, i){ var j = (i + 1) % C0.length, q = C0[j], u = C1[i], w = C1[j], na = q[1] - p[1], nb = p[0] - q[0], L = Math.hypot(na, nb) || 1, f = Y.prof(na, nb) > 0; if (f !== avant || L < 1e-6) return; var o = D.clamp(na / L * 0.5 - nb / L * 0.5, -1, 1), A = f ? [u, w] : [p, q];
+        function face(z0, z1, col){ Y.poly(x, [[A[0][0], A[0][1], z0], [A[1][0], A[1][1], z0], [A[1][0], A[1][1], z1], [A[0][0], A[0][1], z1]], D.shade(col, -0.10 - 0.10 * (o + 0.5))); } face(0, HT, bl); face(0, 0.055, "#f0b429"); face(0.19, 0.225, ba); Y.poly(x, [[p[0], p[1], HT], [q[0], q[1], HT], [w[0], w[1], HT], [u[0], u[1], HT]], n ? "#7f9cc4" : "#4f8ad6"); }); }
+    function trait(x, Y, L, col, w, dash, al){ D.raw(x, function(){ x.save(); if (al != null) x.globalAlpha *= al; D.line(x, L.map(function(p){ return Y.I(p[0], p[1], p[2] || 0); }), col, w, dash); x.restore(); }); }
+    function cercle(x, Y, r, col, w, dash, a0, a1, al){ var L = [], i, n = 60; a0 = a0 == null ? 0 : a0; a1 = a1 == null ? TAU : a1; for (i = 0; i <= n; i++){ var g = a0 + (a1 - a0) * i / n; L.push([r * Math.cos(g), -r * Math.sin(g)]); } trait(x, Y, L, col, w, dash, al); }
+    function decor(x, Y, n){ Y.socle(x, -HA - 0.2, HA + 0.2, -HB - 0.2, HB + 0.2, {sol: n ? "#22324c" : "#cfd9e4", ep: 0.16}); Y.poly(x, C0.map(function(p){ return [p[0], p[1], 0]; }), n ? "#36587c" : "#eef7fd"); x.save(); x.beginPath(); C0.forEach(function(p, i){ var q = Y.I(p[0], p[1]); x[i ? "lineTo" : "moveTo"](q[0], q[1]); }); x.closePath(); x.clip();
+      var i, L = [[-2.2, 1.4], [-1.9, 0.2], [0.9, 1.5], [1.9, -1.3], [2.1, 0.4], [-0.6, -0.5], [0.4, 0.7], [0.7, -0.8]]; L.forEach(function(p){ for (i = 0; i < 3; i++) trait(x, Y, [[p[0] + i * 0.10, p[1] + i * 0.02], [p[0] + i * 0.10 + 0.30, p[1] - 0.34 + i * 0.02]], n ? "#5f86ad" : "#ffffff", 1.6); });
+      trait(x, Y, [[0, -HB], [0, HB]], n ? "#a8524b" : "#eea29b", 4); [-1.05, 1.05].forEach(function(a){ trait(x, Y, [[a, -HB], [a, HB]], n ? "#5b86c4" : "#a9c8ef", 4); }); [-2.25, 2.25].forEach(function(a){ trait(x, Y, [[a, -HB], [a, HB]], n ? "#a8524b" : "#f1b7b1", 1.6); }); x.restore(); }
+    function filet(x, Y, n, vibre){ var f = but.f, g = [-f[1], f[0]], w = LB / 2, h = 0.52, col = n ? "#ffb35c" : "#e8761a", i, j; function pt(u, v, z){ return [but.a + f[0] * u + g[0] * v, but.b + f[1] * u + g[1] * v, z]; } var d = vibre * 0.05 * Math.sin(T0 * 22);
+      Y.poly(x, [pt(0, -w, 0.002), pt(0, w, 0.002), pt(-PB, w, 0.002), pt(-PB, -w, 0.002)], "#5f86ad", 0.28);
+      function ligne(a, b){ trait(x, Y, [a, b], n ? "#dbe7f5" : "#7f95ad", 0.9, null, 0.75); } for (i = 0; i <= 10; i++){ var v = -w + LB * i / 10; ligne(pt(0, v, h), pt(-PB * 0.7 - d, v, h * 0.86)); ligne(pt(-PB * 0.7 - d, v, h * 0.86), pt(-PB - d, v, 0)); } for (j = 1; j <= 4; j++){ var z = j / 5, u = -PB + 0.3 * PB * z; ligne(pt(u - d, -w, h * 0.86 * z), pt(u - d, w, h * 0.86 * z)); [-w, w].forEach(function(q){ ligne(pt(0, q, h * z), pt(u, q, h * 0.86 * z)); }); } for (j = 1; j < 4; j++) [-w, w].forEach(function(q){ ligne(pt(-PB * j / 4, q, 0), pt(-PB * j / 4 * 0.72, q, h * (1 - 0.14 * j / 4))); });
+      [[pt(0, -w, 0), pt(0, -w, h)], [pt(0, w, 0), pt(0, w, h)], [pt(0, -w, h), pt(0, w, h)], [pt(0, -w, 0), pt(-PB, -w, 0)], [pt(-PB, -w, 0), pt(-PB, w, 0)], [pt(-PB, w, 0), pt(0, w, 0)]].forEach(function(z, i){ Y.tige(x, z[0], z[1], i < 3 ? 0.065 : 0.035, col); }); }
+    function pierre(x, Y, a, b){ Y.disque(x, a + 0.06, b + 0.06, 0.002, 0.22, "#1c426e", 0.28); Y.cyl(x, a, b, 0, 0.20, 0.07, "#67717f", {haut: "#8d97a5"}); Y.cyl(x, a, b, 0.07, 0.20, 0.06, "#828d9b", {haut: "#b9c2cd"}); Y.cyl(x, a, b, 0.13, 0.115, 0.03, "#2f6fc4", {haut: "#5b93e0"}); Y.tige(x, [a - 0.06, b, 0.19], [a + 0.07, b, 0.19], 0.055, "#1f5296"); }
+    var CO = "#b06a1e";
+    function corde(x, Y, L, w){ var n = Y.n; trait(x, Y, L, n ? "#5d3a12" : "#7a4712", w + 1.6); trait(x, Y, L, n ? "#f0b777" : "#e0a25a", w); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), w = on ? 1.2 : cut ? W0 : +ws.value, v = w * R, p0 = P(th), d = dir(th), p = cut ? [p0[0] + d[0] * s, p0[1] + d[1] * s] : p0, fini = cut && s >= tr.len - 1e-6, al = function(a0, a1, z0, z1){ return Math.min(D.u(t, a0, a1), 1 - D.u(t, z0, z1)); }, vt = nz(v) + " m/s", i;
+      Q.fond(ctx, c.W, c.H); var dl = th - mieux(); dl = dl - TAU * Math.round(dl / TAU);
+      if (on) Q.head(ctx, W, h[1], h[2], t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (!cut) Q.head(ctx, W, [["Coupe quand "], ["la tangente vise le but", VE]], ["touche la patinoire pour couper la corde"]); else if (!fini) Q.head(ctx, W, [["Elle file tout droit, "], ["à " + vt, VE]], ["elle suit la tangente au cercle"]); else if (tr.hit) Q.head(ctx, W, [["Dans le but !", VE]], ["la tangente passait par le but : touche pour recommencer", "touche pour recommencer"]); else Q.head(ctx, W, [["À côté : "], ["coupée trop " + (dl < 0 ? "tôt" : "tard"), RO]], ["elle est partie tout droit, le long de la tangente : recommence", "touche pour recommencer"]);
+      var SS = (W - 12) / 8.86, Y = G.Y = Q.cadre(SS, W * 0.5, mob ? 240 : 236, n, orb, [[-3, -2.2, 0.3], [3, -2.2, 0.3], [3, 2.2, -0.2], [-3, 2.2, -0.2], [3, 2.2, 0.3], [-3, -2.2, -0.2]], W, 82, 408), LV = 0.32 * (on && cut && fini ? 0 : v);
+      var vis = on ? Math.max(al(9.2, 9.6, 20.4, 20.6), 0) : tg.value && !cut ? 1 : 0, faux = on ? al(5.6, 6, 8.8, 9) : 0, droit = on ? Math.max(al(5.6, 5.9, 8.8, 9), al(17.1, 17.4, 20.4, 20.6), D.u(t, 23, 23.3)) : cut ? 1 : 0;
+      function bord(z){ var q = 0; while (q < 6 && !dehors(p0[0] + d[0] * (q + 0.02) * z, p0[1] + d[1] * (q + 0.02) * z)) q += 0.02; return q; }
+      var l1 = bord(1), l0 = bord(-1), TP = [], m, pas = w * 0.25; if (cut){ for (m = 5; m >= 0; m--) TP.push(P(th - m * pas)); for (m = 1; m * 0.25 * v <= s + 1e-6; m++) TP.push([p0[0] + d[0] * m * 0.25 * v, p0[1] + d[1] * m * 0.25 * v]); } else { var q0 = Math.floor(th / pas); for (m = 5; m >= 0; m--) TP.push(P((q0 - m) * pas)); }
+      var bd = [p0[0] * 1, p0[1] * 1], nr = Math.hypot(p0[0], p0[1]), er = [p0[0] / nr, p0[1] / nr], le = 0; while (le < 3 && !dehors(p0[0] + er[0] * (le + 0.02), p0[1] + er[1] * (le + 0.02))) le += 0.02;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d" + SS.toFixed(2), function(x){ decor(x, Y, n); });
+        cercle(ctx, Y, R, n ? "#9db7d3" : "#5d7fa6", 1.8, [6, 5]);
+        TP.forEach(function(q, j){ Y.disque(ctx, q[0], q[1], 0.003, 0.075, n ? "#9fd0ff" : "#1a5fa8", 0.30 + 0.45 * j / TP.length); });
+        /* tangente et trajectoire, à plat sur la glace */
+        ctx.save(); ctx.globalAlpha *= fade; if (vis > 0) trait(ctx, Y, [[p0[0] - d[0] * l0, p0[1] - d[1] * l0], [p0[0] + d[0] * l1, p0[1] + d[1] * l1]], n ? "#5fd39a" : VE, 2.4, [8, 6], vis);
+        if (droit > 0) trait(ctx, Y, [p0, p], n ? "#5fd39a" : VE, 4, null, droit); if (faux > 0) trait(ctx, Y, [p0, [p0[0] + er[0] * le, p0[1] + er[1] * le]], RO, 3, [7, 6], faux);
+        if (vis > 0 && !cut || on && t > 17.1 && t < 20.6){ var e = 0.24, g = P(th), b = [g[0] - er[0] * e, g[1] - er[1] * e], K = [b, [b[0] + d[0] * e, b[1] + d[1] * e], [g[0] + d[0] * e, g[1] + d[1] * e]]; if (!cut) K = K.map(function(z){ return [z[0], z[1], 0.06]; }); trait(ctx, Y, K, n ? "#ffffff" : "#13233a", 2); } ctx.restore();
+        if (!on && sol.value && !cut){ var mi = P(mieux()); Y.disque(ctx, mi[0], mi[1], 0.004, 0.20, "#8a5cd6", 0.55); }
+        bandes(ctx, Y, false);
+        var L = [[but.a - but.f[0] * 0.05, but.b - but.f[1] * 0.05, function(){ filet(ctx, Y, n, cut && tr.hit && fini ? Math.max(0, 1 - (tc * v - tr.len) / v / 0.7) : 0); }], [0, 0, function(){ Y.disque(ctx, 0.05, 0.05, 0.002, 0.11, "#1c426e", 0.28); Y.cyl(ctx, 0, 0, 0, 0.10, 0.05, "#5d6f88"); Y.cyl(ctx, 0, 0, 0.05, 0.05, 0.36, "#d9dfe7", {haut: "#f4f7fa"}); Y.cyl(ctx, 0, 0, 0.16, 0.052, 0.09, "#e8902a"); Y.cyl(ctx, 0, 0, 0.09, 0.075, 0.03, "#8fa0b6"); }]], zc = 0.10;
+        /* corde entière, ou ses deux morceaux */
+        if (!cut) L.push([p[0] * 0.5, p[1] * 0.5, function(){ ctx.save(); ctx.globalAlpha *= fade; corde(ctx, Y, [[er[0] * 0.075, er[1] * 0.075, zc], [p[0] - er[0] * 0.18, p[1] - er[1] * 0.18, 0.09]], mob ? 2 : 2.8); ctx.restore(); }]);
+        else { var z1 = D.ease(tc / 0.5), A = [], B = [], LC = 0.68; for (i = 0; i <= 12; i++){ var u = i / 12; A.push([er[0] * (0.075 + 0.60 * u) + d[0] * 0.09 * z1 * Math.sin(u * 6), er[1] * (0.075 + 0.60 * u) + d[1] * 0.09 * z1 * Math.sin(u * 6), zc * (1 - z1 * Math.min(1, u * 3)) + 0.01]); } var bx = [D.lerp(-er[0], -d[0], z1), D.lerp(-er[1], -d[1], z1)], bl = Math.hypot(bx[0], bx[1]) || 1; for (i = 0; i <= 12; i++){ u = i / 12; var ro2 = LC * u / bl, si = 0.05 * z1 * Math.sin(u * 7); B.push([p[0] + bx[0] / bl * 0.17 + bx[0] * ro2 + er[0] * si, p[1] + bx[1] / bl * 0.17 + bx[1] * ro2 + er[1] * si, 0.08 * (1 - z1 * Math.min(1, u * 3)) + 0.01]); }
+          L.push([er[0] * 0.3, er[1] * 0.3, function(){ corde(ctx, Y, A, mob ? 2 : 2.8); }]); L.push([p[0] + bx[0] * 0.4, p[1] + bx[1] * 0.4, function(){ corde(ctx, Y, B, mob ? 2 : 2.8); }]); }
+        L.push([p[0], p[1], function(){ ctx.save(); ctx.globalAlpha *= fade; pierre(ctx, Y, p[0], p[1]); ctx.restore(); }]); if (faux > 0){ var zf = ((t - 5.8) % 1.6) / 1.1, pf = [p0[0] + er[0] * le * Math.min(1, zf), p0[1] + er[1] * le * Math.min(1, zf)]; L.push([pf[0], pf[1], function(){ ctx.save(); ctx.globalAlpha *= 0.38 * faux; pierre(ctx, Y, pf[0], pf[1]); ctx.restore(); }]); }
+        Y.trie(ctx, L);
+        if (!fini){ ctx.save(); ctx.globalAlpha *= fade; Y.fleche(ctx, [p[0] + d[0] * 0.14, p[1] + d[1] * 0.14, 0.12], [p[0] + d[0] * (0.20 + LV), p[1] + d[1] * (0.20 + LV), 0.12], mob ? 3.6 : 4.6, n ? "#7db2ff" : "#1a5fa8"); ctx.restore(); }
+        bandes(ctx, Y, true);
+        /* éclat à l'endroit de la coupure */
+        if (cut && tc < 0.45){ var ec = Y.I(p0[0] * 0.5, p0[1] * 0.5, 0.1), r1 = SS * (0.12 + tc * 0.7); ctx.save(); ctx.globalAlpha = 1 - tc / 0.45; for (i = 0; i < 9; i++){ var g9 = i * TAU / 9 + 0.3; D.line(ctx, [[ec[0] + Math.cos(g9) * r1 * 0.55, ec[1] + Math.sin(g9) * r1 * 0.55], [ec[0] + Math.cos(g9) * r1, ec[1] + Math.sin(g9) * r1]], "#e8761a", 3); } ctx.restore(); }
       });
-      sc.shadow(Wp(tx, ty, 0.005), 0.8, 0.35, 0.18);
-      [[-6.8, 4.6], [2.2, 5.8], [7.8, 4.9], [-7.6, -1.5]].forEach(function(t, j){ var b = Wp(t[0], t[1], 0); sc.shadow(b, 1.3, 1.0, 0.16); sc.tube(b, [b[0], 1.7, b[2]], 0.3, "#7a5a3a"); sc.ball([b[0], 2.9 + 0.3 * (j % 2), b[2]], 1.25 + 0.2 * (j % 2), j % 2 ? "#4f8f4a" : "#5d9c4f"); });
-      /* lanceur : bras droit levé, la main décrit un petit cercle */
-      var hx = 0.12 * Math.cos(th), hy = 0.12 * Math.sin(th);
-      var who = P5d.person(sc, {at: [-0.1, 0, 0.3], face: 0.35, h: 1.75, shirt: "#2f7fd1", pants: "#3b4a63", hair: "#3a2a1e",
-        pose: {elR: [0.2, 0.98, -0.02], haR: [0.08 + hx / 1.75, 1.17, -0.14 + hy / 1.75 * -1], elL: [-0.2, 0.62, 0.06], haL: [-0.16, 0.5, 0.16]}});
-      var hand = who.J("haR");
-      var sx, sy;
-      if (!free){ sx = R * Math.cos(th); sy = R * Math.sin(th); sc.tube(hand, Wp(sx, sy), 0.025, "#6b5a45", {plain: true}); }
-      else { sx = px; sy = py; sc.tube(hand, [hand[0] + 0.25 * Math.cos(cutA), HY - 0.35, hand[2] - 0.25 * Math.sin(cutA)], 0.025, "#6b5a45", {plain: true}); }
-      /* trajectoire circulaire à hauteur de la pierre */
-      for (i = 0; i < 64; i += 2){ var b0 = i / 64 * 2 * Math.PI, b1 = (i + 1) / 64 * 2 * Math.PI; sc.tube(Wp(R * Math.cos(b0), R * Math.sin(b0)), Wp(R * Math.cos(b1), R * Math.sin(b1)), 0.03, "#4b5868", {plain: true, alpha: 0.55}); }
-      if (sol.value && !free){
-        var A = best() * Math.PI / 180, bx = R * Math.cos(A), by = R * Math.sin(A), B0 = C0.p(Wp(bx, by)), B1 = C0.p(Wp(T[0], T[1]));
-        sc.add(-4e5, function(cx){ cx.save(); cx.strokeStyle = "rgba(98,54,196,.5)"; cx.lineWidth = 2; cx.setLineDash([6, 5]); cx.beginPath(); cx.moveTo(B0.x, B0.y); cx.lineTo(B1.x, B1.y); cx.stroke(); cx.restore(); });
-        sc.ball(Wp(bx, by), 0.11, pal.violet, {bias: -3e5}); sc.label(Wp(bx * 1.45, by * 1.45), "coupe ici", pal.violet, {size: 11.5});
-      }
-      if (tg.value && !free){
-        var tdx = -Math.sin(th), tdy = Math.cos(th), Q0 = C0.p(Wp(sx - tdx * 9, sy - tdy * 9)), Q1 = C0.p(Wp(sx + tdx * 9, sy + tdy * 9));
-        sc.add(-3.5e5, function(cx){ cx.save(); cx.strokeStyle = "rgba(98,54,196,.6)"; cx.lineWidth = 1.8; cx.setLineDash([7, 5]); cx.beginPath(); cx.moveTo(Q0.x, Q0.y); cx.lineTo(Q1.x, Q1.y); cx.stroke(); cx.restore(); });
-        /* angle droit rayon-tangente */
-        var ux2 = Math.cos(th), uy2 = Math.sin(th), d0 = 0.25, r1 = C0.p(Wp(sx - ux2 * d0, sy - uy2 * d0)), r2 = C0.p(Wp(sx - ux2 * d0 + tdx * d0, sy - uy2 * d0 + tdy * d0)), r3 = C0.p(Wp(sx + tdx * d0, sy + tdy * d0));
-        sc.add(-3.6e5, function(cx){ cx.save(); cx.strokeStyle = pal.violet; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(r1.x, r1.y); cx.lineTo(r2.x, r2.y); cx.lineTo(r3.x, r3.y); cx.stroke(); cx.restore(); });
-      }
-      if (free && trail.length > 1){
-        var tp = [C0.p(Wp(R * Math.cos(cutA), R * Math.sin(cutA)))].concat(trail.map(function(p){ return C0.p(Wp(p[0], p[1])); }));
-        sc.add(-3e5, function(cx){ cx.save(); cx.strokeStyle = pal.amber; cx.lineWidth = 2.6; cx.setLineDash([6, 4]); cx.beginPath(); tp.forEach(function(p, j){ if (j) cx.lineTo(p.x, p.y); else cx.moveTo(p.x, p.y); }); cx.stroke(); cx.restore(); });
-      }
-      /* la pierre et son ombre */
-      sc.ball(Wp(sx, sy), 0.2, "#8a7a68");
-      sc.shadow(Wp(sx, sy, 0.005), 0.18, 0.18, 0.25);
-      var vX = free ? vx : -w.value * R * Math.sin(th), vY = free ? vy : w.value * R * Math.cos(th), Ls = 0.55;
-      sc.arrow(Wp(sx, sy), Wp(sx + vX * Ls, sy + vY * Ls), pal.acc, "v", {w: 4, size: 13});
-      if (!free) sc.arrow(Wp(sx, sy), Wp(sx - Math.cos(th) * 0.9, sy - Math.sin(th) * 0.9), pal.red, "T", {w: 3.2, size: 12});
-      sc.draw();
-      P5x.hint(c, free ? (small ? "Pierre libre : ligne droite" : "Plus de corde : la pierre file en ligne droite") : (small ? "Appuie pour couper" : "Appuie sur la scène (ou le bouton) pour couper la corde"), {y: 14, size: 12, color: "#2c3a4e"});
-      P5x.hint(c, "touché " + wins + " / " + tries, {x: c.W - 10, y: 14, align: "right", size: 12, color: pal.green});
-      P5d.grabHint(c, small ? "Glisse : vue" : "Glisse pour tourner la vue");
-      if (hit === true) P5x.banner(c, "Touché !", pal.green, c.H - 34); else if (hit === false) P5x.banner(c, "Raté : relâchée trop tôt ou trop tard", pal.red, c.H - 34);
-      var deg = (((th * 180 / Math.PI) % 360) + 360) % 360;
-      ro.set(0, S.fmt(w.value * R, 2) + " m/s"); ro.set(1, free ? "—" : S.fmt(deg, 0) + " °"); ro.set(2, free ? S.fmt(((Math.atan2(vy, vx) * 180 / Math.PI) + 360) % 360, 0) + " ° (constante)" : "tangente : " + S.fmt((deg + 90) % 360, 0) + " °");
-      if (hit === true) nt.set("Touché ! La direction après la coupure est celle de la tangente : la pierre garde sa vitesse, en ligne droite.", "ok");
-      else if (hit === false) nt.set("Raté : la pierre est sortie sans toucher la cible. Elle est partie en ligne droite le long de la tangente. Recommence.", "warn");
-      else nt.set(free ? "La pierre file en ligne droite…" : "Vise : la tangente au cercle au point où tu coupes doit passer par la cible. (Angles mesurés vu d'en haut, à partir de la direction « droite » de l'écran de départ.)", "");
-    });
+      /* but à glisser */
+      var gb = Y.I(but.a, but.b, 0.26); G.but = gb; if (!on && !cut && !drag) D.appel(ctx, gb[0], gb[1], 15, "#e8761a", T0); if (!on && !cut){ D.raw(ctx, function(){ D.disc(ctx, gb[0], gb[1], 8, n ? "#1b2c47" : "#ffffff"); }); D.dot(ctx, gb[0], gb[1], "#e8761a", 7); }
+      if (faux > 0.5){ var ff = Y.I(p0[0] + er[0] * le, p0[1] + er[1] * le, 0.1); Q.tag(ctx, ff[0] - 74, ff[1] - 2, [["pas par là", RO, 14]], ff[0] - 10, ff[1], W); }
+      if (on && t > 9.5 && t < 12.6){ var mt = Y.I(p[0], p[1], 0.3); Q.tag(ctx, D.clamp(mt[0], 50, W - 50), mt[1] - 36, [[vt, BL, 15]], mt[0], mt[1] - 4, W); }
+      if (!SFA.studio) orb.conseil(ctx, 92, 399, T0);
+      /* ---- carte : vue de dessus ---- */
+      var x0 = 14, y0 = 418, w0 = W - 28, h0 = H - y0 - 14, mk = Math.min(141 / (2 * HB), w0 * (mob ? 0.57 : 0.50) / (2 * HA)), X0 = x0 + 14 + HA * mk, Y0 = y0 + 30 + HB * mk + (141 - 2 * HB * mk) / 2, X = function(q){ return [X0 + q[0] * mk, Y0 + q[1] * mk]; }; Q.carte(ctx, x0, y0, w0, h0); D.T(ctx, "vu de dessus", x0 + 15, y0 + 17, {s: 14, w: 700, c: D.MUT, a: "left"});
+      D.raw(ctx, function(){ ctx.beginPath(); C0.forEach(function(q, i){ var z = X(q); ctx[i ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); ctx.fillStyle = n ? "#22405f" : "#eef6fc"; ctx.fill(); ctx.strokeStyle = n ? "#7f9cc4" : "#4f8ad6"; ctx.lineWidth = 2; ctx.stroke(); ctx.save(); ctx.strokeStyle = n ? "#9db7d3" : "#5d7fa6"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(X0, Y0, R * mk, 0, TAU); ctx.stroke(); ctx.restore(); });
+      var f = but.f, g2 = [-f[1], f[0]], GB = [[0, -1], [-1, -1], [-1, 1], [0, 1]].map(function(z){ return X([but.a + f[0] * z[0] * PB + g2[0] * z[1] * LB / 2, but.b + f[1] * z[0] * PB + g2[1] * z[1] * LB / 2]); }); D.line(ctx, GB, "#e8761a", 3);
+      TP.forEach(function(q){ var z = X(q); D.disc(ctx, z[0], z[1], 2.4, D.rgba(n ? "#9fd0ff" : "#1a5fa8", 0.55)); });
+      ctx.save(); ctx.globalAlpha *= fade; if (vis > 0){ ctx.save(); ctx.globalAlpha *= vis; D.line(ctx, [X([p0[0] - d[0] * l0, p0[1] - d[1] * l0]), X([p0[0] + d[0] * l1, p0[1] + d[1] * l1])], VE, 1.8, [6, 5]); ctx.restore(); } if (droit > 0){ ctx.save(); ctx.globalAlpha *= droit; D.line(ctx, [X(p0), X(p)], VE, 3); ctx.restore(); } if (faux > 0){ ctx.save(); ctx.globalAlpha *= faux; D.line(ctx, [X(p0), X([p0[0] + er[0] * le, p0[1] + er[1] * le])], RO, 2.2, [5, 4]); ctx.restore(); }
+      if (!on && sol.value && !cut){ var mz = X(P(mieux())); D.disc(ctx, mz[0], mz[1], 6, "rgba(138,92,214,.6)"); }
+      var z0 = X(p), zo = X([0, 0]); if (!cut || on && (t < 9 || t > 17.1 && t < 20.6)) D.line(ctx, [zo, X(p0)], cut ? "rgba(176,106,30,.45)" : CO, 2.2, cut ? [3, 3] : null); D.disc(ctx, zo[0], zo[1], 3.6, D.INK);
+      if (vis > 0 && !cut || on && t > 17.1 && t < 20.6){ var e2 = 0.24, s0 = X([p0[0] - er[0] * e2, p0[1] - er[1] * e2]), s1 = X([p0[0] - er[0] * e2 + d[0] * e2, p0[1] - er[1] * e2 + d[1] * e2]), s2 = X([p0[0] + d[0] * e2, p0[1] + d[1] * e2]); D.line(ctx, [s0, s1, s2], D.INK, 1.5); }
+      if (!fini) D.arrow(ctx, z0[0], z0[1], z0[0] + d[0] * mk * (0.20 + LV), z0[1] + d[1] * mk * (0.20 + LV), BL, 2.6, 8); D.disc(ctx, z0[0], z0[1], 0.2 * mk, D.INK); ctx.restore();
+      /* lectures à droite du plan */
+      var xr = X0 + HA * mk + (mob ? 14 : 24), wr = x0 + w0 - 10 - xr, mont = !on || t > 9.2; [[["vitesse avant la coupure", "vitesse avant", "avant"], vt, BL], [["vitesse après la coupure", "vitesse après", "après"], cut && tc > 0.3 ? vt : "?", VE], [["angle corde-vitesse", "angle"], mont ? "90°" : "?", D.INK]].forEach(function(l, i){ var y = y0 + 30 + i * 52; D.fit(ctx, l[0], xr, y, wr, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, l[1], xr, y + 21, {s: mob ? 18 : 20, w: 800, c: l[1] === "?" ? D.MUT : l[2], a: "left"}); });
+      V.end();
+      ro.set(0, vt); ro.set(1, cut && tc > 0.3 ? vt : "?"); ro.set(2, mont ? "90°" : "?"); ro.set(3, cut ? "droite (tangente)" : mont ? "la tangente" : "?");
+      nt(!cut ? (on && t < 9 ? "La corde tire sans cesse la pierre vers le piquet : c'est elle qui la fait tourner. v = ω·R = " + nz(w) + " × 1,5 = " + vt + "." : "La vitesse est tangente au cercle, à angle droit avec la corde. v = ω·R = " + nz(w) + " × 1,5 = " + vt + ". Coupe quand la tangente passe par le but.") : tr.hit && fini ? "Dans le but : au moment de la coupure, la tangente au cercle passait par le but. La pierre a gardé sa vitesse, en ligne droite." : fini && !on ? "La pierre est partie tout droit le long de la tangente, mais cette droite ne passait pas par le but. Recommence." : "Plus de corde, plus de force vers le centre : la pierre garde sa vitesse de " + vt + " et va tout droit. Les points bleus sont espacés de la même distance : un tous les quarts de seconde.", !on && fini ? (tr.hit ? "ok" : "warn") : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { fade = Math.min(1, fade + dt * 3); if (!cut) th += +ws.value * dt; else { tc += dt; s = Math.min(tr.len, tc * W0 * R); } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c06-rupture> */
 
 SFA.sim({
   id: "p5-c06-virage", ch: "c06", tag: "Application",

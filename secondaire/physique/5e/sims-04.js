@@ -490,70 +490,101 @@ SFA.sim({
   }
 });
 
+/* <v8 p5-c04-canon> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un canon de rempart sur son affût ; tir réel, puis film très ralenti et arrêt sur image ; p et Ec dans la carte */
+var Q = D.Q, H = 620, CB = "#c8372d", CC = "#1a5fa8";
 SFA.sim({
   id: "p5-c04-canon", ch: "c04", tag: "Pour aller plus loin",
   titre: "Le recul du canon : même p, énergies très différentes",
-  resume: "Masse du projectile → vitesse de recul et répartition de l'énergie.",
-  but: "Tire un projectile avec un canon libre de reculer. Fais varier les masses et la vitesse de sortie : compare la quantité de mouvement et l'énergie cinétique du projectile et du canon.",
+  resume: "Un boulet de 5 kg part à 400 m/s, le canon de 500 kg recule à 4 m/s : même quantité de mouvement, 100 fois moins d'énergie.",
+  but: "Touche le canon pour tirer, touche la pile de boulets pour en changer la masse, glisse la maquette pour la tourner. Fais varier les masses et la vitesse de sortie : compare la quantité de mouvement et l'énergie cinétique du boulet et du canon.",
   aRetenir: "Système canon + projectile initialement immobile : p total = 0, donc M·V = m·v (recul V opposé). L'énergie cinétique se répartit en sens inverse des masses : Ec(canon)/Ec(projectile) = m/M, très petit pour un canon lourd.",
   piege: "Même quantité de mouvement ne veut pas dire même énergie : Ec = p²/(2m) est bien plus grande pour la petite masse. C'est pourquoi le canon recule lentement alors que le projectile emporte presque toute l'énergie.",
   build: function(k, S){
-    var c = k.canvas(230), gr = k.canvas(230);
-    var M = k.slider("Masse du canon M", 50, 2000, 10, 500, "kg");
-    var m = k.slider("Masse du projectile m", 0.5, 20, 0.5, 5, "kg");
-    var v = k.slider("Vitesse du projectile v", 100, 800, 10, 400, "m/s");
-    var ro = k.readouts(["Vitesse de recul V", "Quantité de mvt du projectile", "Quantité de mvt du canon", "Ec projectile", "Ec canon", "Ec canon / Ec proj."]);
-    var nt = k.note("", ""), t = 0.01;
-    var lp = k.loop(function(d){ t += d; if (t > 3) lp.pause(); k.redraw(); });
-    k.button("Tirer !", function(){ t = 0; lp.play(); }, true);
-    t = 0; lp.play();
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, V = m.value * v.value / M.value, Ep = 0.5 * m.value * v.value * v.value, Ec = 0.5 * M.value * V * V, tot = Ep + Ec;
-      P5x.sky(c, "#eef5fb", "#f8fbff"); var gy = c.H - 46;
-      P5x.ground(c, gy, {col: "#d3dbe6"});
-      var s = 0.8 + 0.5 * Math.sqrt(M.value / 2000), cx0 = c.W * 0.42;
-      var rec = t > 0.1 ? (1 - Math.exp(-(t - 0.1) * 3)) * Math.min(120, 22 + V * 14) : 0;
-      var cx = cx0 - rec;
-      /* traces des roues pour sentir le recul */
-      ctx.fillStyle = "rgba(15,27,45,.22)"; for (var q = cx0; q > cx; q -= 12) ctx.fillRect(q, gy + 6, 5, 2);
-      /* canon : tube incliné + affût + roue */
-      var ang = -0.2; ctx.save(); ctx.translate(cx + 8, gy - 52 * s); ctx.rotate(ang);
-      ctx.fillStyle = P5x.lin(ctx, 0, -9 * s, 0, 9 * s, [[0, "#7c879b"], [0.5, "#4d576b"], [1, "#2e364a"]]); P5x.rr(ctx, -14, -9 * s, 100 * s, 18 * s, 5); ctx.fill();
-      ctx.fillStyle = "#2e364a"; ctx.fillRect(86 * s - 4, -11 * s, 8, 22 * s); ctx.restore();
-      ctx.fillStyle = "#566176"; P5x.rr(ctx, cx - 34 * s, gy - 52 * s, 62 * s, 22 * s, 6); ctx.fill();
-      S.draw.dot(c, cx - 4, gy - 18 * s, 20 * s, "#6b4a2b"); S.draw.dot(c, cx - 4, gy - 18 * s, 12 * s, "#8a6840"); S.draw.dot(c, cx - 4, gy - 18 * s, 4, "#2e364a");
-      /* flash et fumée */
-      var mx = cx + 8 + Math.cos(ang) * 86 * s, my = gy - 52 * s + Math.sin(ang) * 86 * s;
-      if (t < 0.25 && t > 0.02) S.draw.glow(c, mx + 10, my, 46 * (1 - t * 2.5), "#ffb02e", 0.9);
-      if (t > 0.05){ for (var j = 0; j < 4; j++){ var tt = t - 0.05; ctx.fillStyle = "rgba(180,190,205," + Math.max(0, 0.45 - tt * 0.18).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(mx + 10 + j * 12 + tt * 16, my - 4 - tt * 10 - j * 4, 8 + tt * 8 + j * 3, 0, 7); ctx.fill(); } }
-      /* projectile */
-      if (t > 0.05 && t < 1.6){ var d = (t - 0.05) * 320; P5x.ball(c, mx + Math.cos(ang) * d, my + Math.sin(ang) * d + (t - 0.05) * (t - 0.05) * 22, 3 + m.value / 3, "#c0321d"); }
-      /* flèches de quantité de mouvement (longueurs égales) et de vitesse */
-      var L = Math.min(110, c.W / 2 - 70), ay = 50;
-      P5.vec(c, c.W / 2, ay, c.W / 2 + L, ay, pal.red, "p proj.", {dy: -1, dx: 22, size: 12.5, w: 3.4});
-      P5.vec(c, c.W / 2, ay, c.W / 2 - L, ay, pal.acc, "p canon", {dy: -1, dx: -22, size: 12.5, w: 3.4});
-      P5x.tag(c, "p totale = 0 : égales et opposées", c.W / 2, 20, pal.ink, {size: 12.5});
-      P5x.tag(c, "V = " + S.fmt(V, 2) + " m/s · v = " + S.fmt(v.value, 0) + " m/s", c.W / 2, c.H - 14, "#4b5868", {size: 11.5});
-      /* bilan en barres */
-      gr.clear(); var W = gr.W, H = gr.H, g2 = gr.ctx, half = W / 2, pp = m.value * v.value;
-      S.draw.text(gr, "Quantité de mouvement", half / 2, 16, {size: 12.5}); S.draw.text(gr, "Énergie cinétique", half + half / 2, 16, {size: 12.5});
-      var base1 = H / 2 + 14, hh = (H - 70) / 2, bw = Math.min(56, half / 4);
-      g2.fillStyle = "#e3e7ed"; g2.fillRect(14, base1, half - 28, 2);
-      g2.fillStyle = pal.red; P5x.rr(g2, half / 2 + 12, base1 - hh, bw, hh, 5); g2.fill(); g2.fillStyle = pal.acc; P5x.rr(g2, half / 2 - 12 - bw, base1 + 2, bw, hh, 5); g2.fill();
-      S.draw.text(gr, "+" + S.fmt(pp, 0), half / 2 + 12 + bw / 2, base1 - hh - 10, {size: 12, color: pal.red}); S.draw.text(gr, "−" + S.fmt(pp, 0), half / 2 - 12 - bw / 2, base1 + hh + 14, {size: 12, color: pal.acc});
-      S.draw.text(gr, "proj.", half / 2 + 12 + bw / 2, base1 + 14, {size: 11.5, color: pal.red}); S.draw.text(gr, "canon", half / 2 - 12 - bw / 2, base1 - 12, {size: 11.5, color: pal.acc});
-      S.draw.text(gr, "(kg·m/s)", half / 2, 32, {size: 11, color: pal.grey});
-      var b2 = H - 36, hmax = H - 80, hp = hmax * Ep / tot, hc = Math.max(1.5, hmax * Ec / tot);
-      g2.fillStyle = "#e3e7ed"; g2.fillRect(half + 14, b2, half - 28, 2);
-      g2.fillStyle = pal.red; P5x.rr(g2, half + half / 2 + 12, b2 - hp, bw, hp, 5); g2.fill(); g2.fillStyle = pal.acc; g2.fillRect(half + half / 2 - 12 - bw, b2 - hc, bw, hc);
-      S.draw.text(gr, S.fmt(Ep / 1000, 1) + " kJ", half + half / 2 + 12 + bw / 2, b2 - hp - 10, {size: 12, color: pal.red}); S.draw.text(gr, S.fmt(Ec / 1000, 2) + " kJ", half + half / 2 - 12 - bw / 2, b2 - hc - 10, {size: 12, color: pal.acc});
-      S.draw.text(gr, "canon", half + half / 2 - 12 - bw / 2, b2 + 14, {size: 11.5, color: pal.acc}); S.draw.text(gr, "proj.", half + half / 2 + 12 + bw / 2, b2 + 14, {size: 11.5, color: pal.red});
-      ro.set(0, S.fmt(V, 3) + " m/s"); ro.set(1, S.fmt(pp, 0) + " kg·m/s"); ro.set(2, S.fmt(-M.value * V, 0) + " kg·m/s");
-      ro.set(3, S.fmt(Ep / 1000, 1) + " kJ"); ro.set(4, S.fmt(Ec / 1000, 2) + " kJ"); ro.set(5, S.fmt(Ec / Ep, 4));
-      nt.set("M·V = m·v donne V = " + S.fmt(V, 3) + " m/s. Le rapport des énergies vaut m/M = " + S.fmt(m.value / M.value, 4) + " : le projectile emporte presque toute l'énergie. (Modèle simplifié : on néglige les gaz et le frottement.)" + (V > 20 ? " Recul de " + S.fmt(V, 0) + " m/s : un canon aussi léger serait projeté vers l'arrière, le modèle reste valable mais n'a plus rien de réaliste." : ""), V > 20 ? "warn" : "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), z = 0, ML = 500, down = null;
+    var M = k.slider("Masse du canon M", 50, 2000, 10, 500, "kg", tir), m = k.slider("Masse du projectile m", 0.5, 20, 0.5, 5, "kg", tir), v = k.slider("Vitesse du projectile v", 100, 800, 10, 400, "m/s", tir);
+    k.button("Tirer !", tir, true);
+    var demo = D.demo(k, function(){ m.set(5); v.set(400); orb.remet(); drive(0); }), ro = k.readouts(["Vitesse de recul V", "Quantité de mvt du projectile", "Quantité de mvt du canon", "Ec projectile", "Ec canon", "Ec canon / Ec proj."]), nt = D.note(k);
+    function tir(){ demo.stop(); z = 0; }
+    /* ---- état du film : u = trajet du boulet hors du canon (0 à 1), r = part du recul, fx = âge de l'éclair, fum = âge de la fumée, p = flèches visibles ---- */
+    function reel(x){ return x < 0 ? 0 : x > 1.2 ? 1 : 1 - Math.pow(1 - x / 1.2, 2.2); }
+    function film(x){ /* mode libre : tir ralenti, arrêt sur image, recul, remise en place */ var s = {u: -1, r: 0, fx: -1, fum: -1, p: 0, ec: 1}; if (x < 0.5) return s; x -= 0.5; s.fx = x; s.fum = Math.min(x, 1.2) + Math.max(0, x - 3.8); s.u = x < 4 ? D.ease(Math.min(1, x / 1.3)) * 0.999 : 2; s.p = D.u(x, 0.9, 1.3); s.r = x < 3.8 ? 0 : reel(x - 3.8); if (x > 6.6) { s.r = 1 - D.ease(D.u(x, 6.6, 7.6)); s.p = 1 - D.u(x, 6.6, 6.9); } return s; }
+    function drive(t){ var s = {u: -1, r: 0, fx: -1, fum: -1, p: 0, pc: 0, ec: t >= 14.5 ? 1 : 0}, x;
+      if (t < 3.3){ x = t - 0.9; if (x > 0){ s.fx = x; s.fum = x; s.u = x < 0.1 ? x * 12 : 2; s.r = reel(x) * (1 - D.ease(D.u(t, 2.6, 3.3))); } }
+      else if (t < 18.4){ x = t - 3.5; if (x > 0){ s.fx = x * 0.6; s.fum = Math.min(x, 2.6) * 0.5 + Math.max(0, t - 14.6); s.u = t < 14.6 ? D.ease(Math.min(1, x / 2.4)) * 0.999 : 2; s.p = D.u(t, 4.6, 5.2); s.pc = D.u(t, 7, 7.6); s.r = reel(t - 14.6); if (t > 17.5){ s.r *= 1 - D.ease(D.u(t, 17.5, 18.4)); s.p = s.pc = 1 - D.u(t, 17.5, 17.9); } } }
+      else if (t < 23){ x = t - 19.3; if (x > 0){ s.fx = x; s.fum = x; s.u = x < 0.1 ? x * 12 : 2; s.r = reel(x) * (1 - D.ease(D.u(t, 22.3, 23))); s.p = s.pc = D.u(x, 0, 0.3) * (1 - D.u(t, 22.2, 22.6)); } }
+      else { x = t - 23.3; if (x > 0){ s.fx = x * 0.8; s.fum = Math.min(x, 1.8) * 0.7; s.u = D.ease(Math.min(1, x / 1.5)) * 0.999; s.p = s.pc = D.u(x, 0.5, 1); } }
+      ML = t < 18.4 ? 500 : t < 18.9 ? D.lerp(500, 250, D.ease(D.u(t, 18.4, 18.9))) : t < 22.4 ? 250 : D.lerp(250, 500, D.ease(D.u(t, 22.4, 23))); var w = t >= 18.6 && t < 22.8 ? 250 : 500; if (+M.value !== w) M.set(w); return s; }
+    var TI = [[0, "Pourquoi un canon recule-t-il ?"],
+      [3.3, [["Le boulet part à "], ["400 m/s", CB]], ["quantité de mouvement : 5 × 400 = 2 000 kg·m/s", "p = 5 × 400 = 2 000 kg·m/s"]],
+      [7, [["Le canon recule à "], ["4 m/s", CC]], ["quantité de mouvement : 500 × 4 = 2 000 kg·m/s", "p = 500 × 4 = 2 000 kg·m/s"]],
+      [10.8, "Au total : toujours zéro", ["avant le tir aussi, rien ne bougeait"]],
+      [14.5, [["Le boulet prend "], ["99 % de l'énergie", CB]], ["400 kJ pour lui, 4 kJ pour le canon"]],
+      [18.6, [["Canon 2 fois plus léger : "], ["8 m/s", CC]], ["même boulet, recul 2 fois plus rapide"]],
+      [23, "Il compense l'élan du boulet", ["même quantité de mouvement, en sens opposé"]]];
+    /* ---- gestes ---- */
+    var CY = [1, 2, 5, 10, 20];
+    function sur(p){ return G.can && Math.hypot(p.x - G.can[0], p.y - G.can[1]) < G.can[2] ? "c" : G.pile && Math.hypot(p.x - G.pile[0], p.y - G.pile[1]) < 30 ? "b" : null; }
+    c.pointer(function(type, q){ var p = V.pt(q), n = sur(p); if (type === "down") down = {n: n, x: p.x, y: p.y}; if (type === "up" && down && down.n && Math.hypot(p.x - down.x, p.y - down.y) < 8){ var n0 = down.n; down = null; orb.geste(type, p, false); if (n0 === "b"){ var i = 0; while (i < 5 && CY[i] <= +m.value) i++; m.set(CY[i % 5]); } tir(); return; } if (orb.geste(type, p, p.y > 446)) return; if (type === "move") c.cv.style.cursor = n ? "pointer" : p.y < 446 ? "grab" : "default"; });
+    /* ---- maquette : le canon tire vers −b (en haut à droite), recule vers +b ---- */
+    var BM = -1.20, AX = 0.47;
+    function prof(s){ /* rayon du fût, s de 0 (culasse) à 1 (bouche) */ var R = s < 0.04 ? 0.205 : s < 0.34 ? 0.185 : s < 0.37 ? 0.20 : s < 0.62 ? 0.168 - (s - 0.37) * 0.05 : s < 0.645 ? 0.172 : s < 0.90 ? 0.150 - (s - 0.645) * 0.07 : s < 0.97 ? 0.133 + (s - 0.90) * 0.55 : 0.168 - (s - 0.97) * 0.4; return R; }
+    function disque(x, Y, a, b, cz, R, col, hl){ Y.plan(x, [a, b, cz], [R, 0, 0], [0, 0, R], function(w){ w.fillStyle = D.lin(w, -0.5, 1, 0.4, -1, [[0, D.shade(col, 0.22)], [0.22, D.shade(col, hl || 0.52)], [0.5, col], [1, D.shade(col, -0.48)]]); w.beginPath(); w.arc(0, 0, 1, 0, 6.2832); w.fill(); }); }
+    function roue(x, Y, a, b, R, e, ang, dk){ var n = 6, i; for (i = 0; i <= n; i++) Y.plan(x, [a + e * i / n, b, R], [0, R, 0], [0, 0, R], function(w){ w.fillStyle = i < n ? (dk ? "#3b2a1a" : "#5d3d20") : (dk ? "#8a6336" : "#b07a42"); w.beginPath(); w.arc(0, 0, 1, 0, 6.2832); w.fill(); if (i === n){ w.fillStyle = dk ? "#5d4122" : "#875728"; w.lineWidth = 0.10; w.strokeStyle = dk ? "#4b3219" : "#6b431e"; for (var j = 0; j < 3; j++){ w.beginPath(); w.moveTo(Math.cos(ang + j * 1.047) * 0.9, Math.sin(ang + j * 1.047) * 0.9); w.lineTo(-Math.cos(ang + j * 1.047) * 0.9, -Math.sin(ang + j * 1.047) * 0.9); w.stroke(); } w.fillStyle = "#39455a"; w.beginPath(); w.arc(0, 0, 0.27, 0, 6.2832); w.fill(); w.fillStyle = "#9fb0c6"; w.beginPath(); w.arc(0, 0, 0.11, 0, 6.2832); w.fill(); } }); }
+    function canon(x, Y, kk, rec, dk){ var L = 1.62 * kk, b0 = BM + L + rec, cz = AX * kk, wd = dk ? "#8a6336" : "#b9814a", i, ang = rec / (0.13 * kk), J = [[-0.98, -0.44, 0.43], [-0.44, -0.14, 0.34], [-0.14, 0.16, 0.25]];
+      Y.poly(x, [[-0.33 * kk, b0 - 1.05 * kk, 0.004], [0.38 * kk, b0 - 1.05 * kk, 0.004], [0.38 * kk, b0 + 0.22 * kk, 0.004], [-0.33 * kk, b0 + 0.22 * kk, 0.004]], "#0b1626", 0.26); Y.poly(x, [[-0.08 * kk, BM + rec, 0.004], [0.18 * kk, BM + rec, 0.004], [0.18 * kk, b0 - 1.0 * kk, 0.004], [-0.08 * kk, b0 - 1.0 * kk, 0.004]], "#0b1626", 0.18);
+      function joue(a){ J.forEach(function(j){ Y.boite(x, a, b0 + j[0] * kk, 0.14 * kk, 0.075 * kk, (j[1] - j[0]) * kk, (j[2] - 0.14) * kk, wd); }); }
+      [-0.82, -0.02].forEach(function(s){ roue(x, Y, -0.335 * kk, b0 + s * kk, 0.13 * kk, 0.06 * kk, ang, dk); }); joue(-0.275 * kk);
+      [-0.82, -0.02].forEach(function(s){ Y.boite(x, -0.27 * kk, b0 + (s - 0.05) * kk, 0.09 * kk, 0.54 * kk, 0.10 * kk, 0.09 * kk, D.shade(wd, -0.25)); }); Y.boite(x, -0.20 * kk, b0 - 0.5 * kk, 0.16 * kk, 0.40 * kk, 0.62 * kk, 0.05 * kk, D.shade(wd, -0.12));
+      var fer = dk ? "#54627a" : "#4a566b"; var e0 = Y.I(0, b0, cz), e1 = Y.I(0, b0 - L, cz), N = Math.round(D.clamp(Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) / 1.5, 64, 170)); for (i = N; i >= 0; i--){ var s = i / N; disque(x, Y, 0, b0 - s * L, cz, prof(s) * kk, s > 0.335 && s < 0.372 || s > 0.617 && s < 0.648 || s < 0.04 || s > 0.968 ? D.shade(fer, 0.10) : fer); }
+      disque(x, Y, 0, b0 + 0.03 * kk, cz, 0.15 * kk, fer); disque(x, Y, 0, b0 + 0.06 * kk, cz, 0.09 * kk, fer); Y.bille(x, 0, b0 + 0.14 * kk, cz, 0.062 * kk, fer); var lu = Y.I(0, b0 - 0.10 * kk, cz + 0.19 * kk); D.disc(x, lu[0], lu[1], Math.max(1.6, 0.022 * Y.S), "#10151e");
+      joue(0.20 * kk); Y.boite(x, 0.19 * kk, b0 - 0.72 * kk, 0.40 * kk, 0.095 * kk, 0.11 * kk, 0.05 * kk, "#39455a"); for (i = 0; i < 2; i++){ var bo = Y.I(0.277 * kk, b0 + (-0.86 + i * 0.28) * kk, 0.27 * kk); D.disc(x, bo[0], bo[1], Math.max(1.3, 0.017 * Y.S * kk), dk ? "#c0cde0" : "#39455a"); }
+      [-0.82, -0.02].forEach(function(s){ roue(x, Y, 0.28 * kk, b0 + s * kk, 0.13 * kk, 0.06 * kk, ang, dk); }); G.b0 = b0; G.cz = cz; return b0; }
+    function decor(x, Y, dk){ var i, j, pi = dk ? "#56627a" : "#c9bfae", A = 0.66, B0 = -1.42, B1 = 1.36; Y.socle(x, -A, A, B0, B1, {sol: pi, ep: 0.2, tranche: dk ? ["#6a7690", "#2c3850", "#3a4862"] : ["#e9e1d3", "#a1927a", "#b9aa91"]});
+      for (i = 0; i < 12; i++) for (j = 0; j < 5; j++){ var b = B0 + i * 0.2317, a = -A + j * 0.264 + (i % 2 ? 0.132 : 0), a1 = Math.min(A, a + 0.25); if (a < A) Y.poly(x, [[a + 0.008, b + 0.008, 0.001], [a1, b + 0.008, 0.001], [a1, b + 0.222, 0.001], [a + 0.008, b + 0.222, 0.001]], D.shade(pi, [0.10, 0.02, 0.15, 0.06][(i * 3 + j * 5) % 4])); }
+      /* chemin de bois sous les roues */
+      [-0.34, 0.24].forEach(function(a){ Y.boite(x, a, -1.12, 0, 0.11, 2.40, 0.014, dk ? "#6b4d2a" : "#a3713d"); for (i = 0; i <= 24; i++) Y.poly(x, [[a, -1.10 + i * 0.1, 0.0155], [a + (i % 5 ? 0.04 : 0.11), -1.10 + i * 0.1, 0.0155], [a + (i % 5 ? 0.04 : 0.11), -1.092 + i * 0.1, 0.0155], [a, -1.092 + i * 0.1, 0.0155]], dk ? "#e9dcc2" : "#fff3dc"); }); }
+    /* mur de pierre à embrasure, au fond */
+    function mur(x, Y, a0, a1, dk){ var i, j, pi = dk ? "#68758f" : "#d8cebc", b = -1.42, e = 0.2, h = 0.58; Y.boite(x, a0, b, 0, a1 - a0, e, h, pi); for (i = 0; i < 4; i++){ var z0 = i * h / 4; Y.poly(x, [[a0, b + e, z0], [a1, b + e, z0], [a1, b + e, z0 + 0.008], [a0, b + e, z0 + 0.008]], D.shade(pi, -0.32)); var u = a0 + (i % 2 ? 0.13 : 0.24); Y.poly(x, [[u, b + e, z0], [u + 0.009, b + e, z0], [u + 0.009, b + e, z0 + h / 4], [u, b + e, z0 + h / 4]], D.shade(pi, -0.32)); } Y.boite(x, a0 - 0.02, b - 0.02, h, a1 - a0 + 0.04, e + 0.04, 0.05, D.shade(pi, 0.14)); }
+    function pile(x, Y, a, b, R, dk){ Y.ombre(x, a, b, R * 2.6, 0.22); var n = 1, i, j, l; for (l = 0; l <= n; l++) for (i = 0; i <= n - l; i++) for (j = 0; j <= n - l; j++) Y.bille(x, a + (i - (n - l) / 2) * 2 * R, b + (j - (n - l) / 2) * 2 * R, R + l * R * 1.35, R * 0.92, dk ? "#9a4a44" : "#a8403a"); }
+    function tonneau(x, Y, a, b, dk){ var i, r = 0.10; Y.ombre(x, a, b, 0.13, 0.24); for (i = 0; i < 9; i++) Y.cyl(x, a, b, i * 0.034, r * (0.84 + 0.20 * Math.sin(Math.PI * (i + 0.5) / 9)), 0.036, i === 1 || i === 7 ? "#4a566b" : dk ? "#7d5a33" : "#a8743f", {haut: dk ? "#94703f" : "#c9955a"}); }
+    function fumee(x, Y, age, dk){ for (var i = 0; i < 16; i++){ var s = (i * 0.618) % 1, w = (i * 0.383) % 1, u = 1 - Math.exp(-age * 2.4), p = Y.I((w - 0.5) * 0.5 * u, -1.36 - s * 0.62 * u, 0.47 + (i % 4 - 1) * 0.07 * u + age * 0.05), al = 0.62 * (1 - D.u(age, 0.9, 2.6)); if (al > 0.01) D.disc(x, p[0], p[1], Y.S * (0.05 + 0.13 * u * (0.6 + 0.4 * w)), (dk ? "rgba(165,185,215," : "rgba(250,251,253,") + al + ")"); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), s = on ? drive(t) : film(z), MM = +M.value, mm = +m.value, vv = +v.value; if (!on){ ML = MM; s.pc = s.p; }
+      var U = mm * vv / MM, P = mm * vv, Ep = mm * vv * vv / 2000, Ec = MM * U * U / 2000, part = Ep / (Ep + Ec) * 100, f = function(x, d){ return D.nz(x, d); }, fU = f(U, U < 0.1 ? 3 : U < 10 ? 2 : 1), fE = function(E){ return E >= 1000 ? f(E / 1000, 2) + " MJ" : E < 0.1 ? f(E * 1000, E < 0.01 ? 2 : 0) + " J" : f(E, E < 1 ? 3 : E < 10 ? 2 : E < 100 ? 1 : 0) + " kJ"; };
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["Le canon recule à "], [fU + " m/s", CC]], ["le boulet, " + D.nz(MM / mm, MM / mm < 20 ? 1 : 0) + " fois plus léger, part à " + D.fx(vv, 0) + " m/s", "boulet : " + D.fx(vv, 0) + " m/s"]);
+      var SS = Math.min((W - 8) / 3.66, 114), pts = [[-0.72, -1.48, -0.3], [0.72, -1.48, -0.3], [0.72, 1.42, -0.3], [-0.72, 1.42, -0.3], [-0.72, -1.48, 0.66], [0.72, -1.48, 0.66], [-0.3, 1.2, 0.95], [0, -2.05, 0.5]], Y = Q.cadre(SS, W * (mob ? 0.475 : 0.48), mob ? 298 : 304, dk, orb, pts, W, 82, 438);
+      var kk = D.clamp(Math.cbrt(ML / 500), 0.52, 1.17), L = 1.62 * kk, rm = Math.min(0.17 + 0.075 * Math.min(6, U), 1.10 - (BM + L + 0.2 * kk)), ub = Math.min(1, Math.max(0, s.u)), b1 = BM - ub * 0.50, rec = Math.max(0, rm) * s.r + (s.u > 0 && s.u <= 1 ? 0.50 * ub * Math.min(0.2, mm / MM) * (s.r ? 0 : 1) : 0), Rb = Math.min(0.088 * Math.cbrt(mm / 5), 0.125 * kk);
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y, dk); });
+        if (rec > 0.01) [-0.285, 0.295].forEach(function(a){ Y.poly(ctx, [[a - 0.02, BM + L - 0.02 * kk, 0.017], [a + 0.02, BM + L - 0.02 * kk, 0.017], [a + 0.02, BM + L - 0.02 * kk + rec, 0.017], [a - 0.02, BM + L - 0.02 * kk + rec, 0.017]], "#2a1c0e", 0.5); });
+        var IT = [[-0.45, -1.32, function(){ mur(ctx, Y, -0.66, -0.25, dk); }], [0.45, -1.32, function(){ mur(ctx, Y, 0.25, 0.66, dk); }]]; if (s.fum >= 0) IT.push([0, -1.9, function(){ fumee(ctx, Y, s.fum, dk); }]);
+        if (s.u >= 0 && s.u <= 1) IT.push([0, b1 - 0.02, function(){ var q = Y.I(0, b1, AX * kk), a = Y.I(0, BM, AX * kk); D.line(ctx, [a, q], "rgba(255,170,60,.55)", Rb * Y.S * 1.5); Y.bille(ctx, 0, b1, AX * kk, Rb, "#b8453c"); }]);
+        Y.trie(ctx, IT); Y.trie(ctx, [[0.02, 0.1 + rec, function(){ canon(ctx, Y, kk, rec, dk); }], [-0.50, 0.98, function(){ tonneau(ctx, Y, -0.53, 0.90, dk); }], [0.50, 1.18, function(){ pile(ctx, Y, 0.50, 1.18, D.clamp(Rb * 0.80, 0.036, 0.088), dk); }]]);
+        /* éclair */
+        if (s.fx >= 0 && s.fx < 0.34){ var e = Y.I(0, BM - 0.12, AX * kk), R = Y.S * (0.55 - 0.9 * s.fx); ctx.fillStyle = D.rad(ctx, e[0], e[1], 0, R, [[0, "rgba(255,250,220," + (1 - s.fx * 2.6) + ")"], [0.3, "rgba(255,190,70," + 0.9 * (1 - s.fx * 2.8) + ")"], [1, "rgba(255,120,30,0)"]]); ctx.beginPath(); ctx.arc(e[0], e[1], R, 0, 6.2832); ctx.fill(); } });
+      /* flèches p, de même longueur, et étiquettes */
+      var LA = 0.40, zf = AX * kk, bc = G.b0 + 0.20 * kk, cen = Y.I(0, G.b0 - 0.7 * kk, 0.35 * kk), pq = Y.I(0.50, 1.18, 0.08); G.can = [cen[0], cen[1], 0.62 * kk * Y.S]; G.pile = pq; Q.scene(ctx, function(){ function fl(p, q, col, al){ if (al < 0.01) return; ctx.save(); ctx.globalAlpha = al; D.line(ctx, [Y.I.apply(null, p), Y.I.apply(null, [p[0], D.lerp(p[1], q[1], 0.88), p[2]])], dk ? "#0c1830" : "#ffffff", 9); Y.fleche(ctx, p, q, 5, col); ctx.restore(); }
+        if (s.u >= 0.5 && s.u <= 1) fl([0, b1 - Rb - 0.03, zf], [0, b1 - Rb - 0.03 - LA, zf], dk ? "#ff8a80" : CB, s.p); fl([0, bc, zf], [0, bc + LA, zf], dk ? "#7db2ff" : CC, s.pc); });
+      var gs = mob ? 14.5 : 16; if (s.u >= 0.4 && s.u <= 1 && s.p > 0.4){ var qb = Y.I(0, b1, zf + Rb); Q.tag(ctx, qb[0] - (mob ? 34 : 44), qb[1] - (mob ? 42 : 46), [[D.fx(vv, 0) + " m/s", CB, gs], ["boulet, " + f(mm, 1) + " kg", "#5f6b7a", 13.5]], qb[0], qb[1] - 2, W); }
+      if (s.pc > 0.4){ var qc = Y.I(0, G.b0 - 0.05 * kk, zf + 0.2 * kk); Q.tag(ctx, qc[0] - (mob ? 30 : 40), qc[1] - (mob ? 46 : 54), [[fU + " m/s", CC, gs], ["canon, " + D.fx(MM, 0) + " kg", "#5f6b7a", 13.5]], qc[0], qc[1] - 2, W); }
+      if (!on && s.u < 0){ D.appel(ctx, cen[0], cen[1], 15, "#e0641e", T0); } if (!SFA.studio) orb.conseil(ctx, mob ? 92 : 100, 100, T0);
+      var vf = on ? (t < 3.3 || t >= 14.6 && t < 23 ? "vitesse réelle" : t < 5.9 ? "film très ralenti" : t < 14.6 ? "arrêt sur image" : "film très ralenti") : z < 0.5 ? "" : z < 1.8 ? "film très ralenti" : z < 4.3 ? "arrêt sur image" : "vitesse réelle"; D.T(ctx, vf, W - 18, 430, {s: 13, w: 700, a: "right", c: dk ? "#b9cdea" : "#2c5d96"});
+      /* ---- carte : p de part et d'autre de zéro, puis l'énergie partagée ---- */
+      var y0 = 446, x0 = 14, w0 = W - 28, bx = x0 + 14, bw = w0 - 28, mx = bx + bw / 2, hb = 26; Q.carte(ctx, x0, y0, w0, H - y0 - 10); var s15 = mob ? 14 : 15, gp = s.p, gc = s.pc, yA = y0 + 20;
+      D.T(ctx, mob ? "quantité de mouvement p" : "quantité de mouvement p (kg·m/s)", bx, yA, {s: s15, w: 800, a: "left"}); var tot = on ? t >= 10.8 : gc > 0.9; if (tot) D.T(ctx, "total : 0", bx + bw, yA, {s: s15, w: 800, a: "right", c: D.GREEN});
+      D.raw(ctx, function(){ D.rr(ctx, bx, yA + 13, bw, hb, 5); ctx.fillStyle = dk ? "rgba(140,170,215,.12)" : "#edf2f8"; ctx.fill(); var l = bw / 2 - 2; ctx.fillStyle = dk ? "#3f86dc" : "#2f6fc4"; ctx.fillRect(mx - l * gc, yA + 13, l * gc, hb); ctx.fillStyle = dk ? "#d5584c" : "#d8503f"; ctx.fillRect(mx, yA + 13, l * gp, hb); ctx.fillStyle = dk ? "#dfe9f8" : "#13233a"; ctx.fillRect(mx - 1.2, yA + 13, 2.4, hb + 5); if (gc > 0.95) D.T(ctx, "canon −" + f(P, 0), mx - l / 2, yA + 13 + hb / 2 + 0.5, {s: 14, w: 800, c: "#ffffff"}); if (gp > 0.95) D.T(ctx, "boulet +" + f(P, 0), mx + l / 2, yA + 13 + hb / 2 + 0.5, {s: 14, w: 800, c: "#ffffff"}); });
+      var yB = yA + 67, ge = on ? D.u(t, 14.6, 15.4) : 1; D.T(ctx, "énergie cinétique", bx, yB, {s: s15, w: 800, a: "left"}); if (ge < 0.05) D.raw(ctx, function(){ D.rr(ctx, bx, yB + 13, bw, hb, 5); ctx.fillStyle = dk ? "rgba(140,170,215,.12)" : "#edf2f8"; ctx.fill(); D.T(ctx, "?", bx + bw / 2, yB + 13 + hb / 2, {s: 15, w: 800, c: dk ? "#a3aec0" : "#5f6b7a"}); });
+      else { var lc = Math.max(3, bw * (100 - part) / 100), lb = bw - lc, tb = "boulet : " + fE(Ep) + " (" + f(part, part > 99.5 ? 2 : part > 90 ? 1 : 0) + " %)", tc = "canon : " + fE(Ec); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, bx, yB + 13, bw, hb, 5); ctx.clip(); ctx.fillStyle = dk ? "rgba(140,170,215,.12)" : "#edf2f8"; ctx.fillRect(bx, yB + 13, bw, hb); ctx.fillStyle = dk ? "#d5584c" : "#d8503f"; ctx.fillRect(bx + lc, yB + 13, lb * ge, hb); ctx.fillStyle = dk ? "#3f86dc" : "#2f6fc4"; ctx.fillRect(bx, yB + 13, lc, hb); ctx.restore(); if (ge > 0.95 && D.tw(ctx, tb, 14, 800) < lb - 10) D.T(ctx, tb, bx + lc + lb / 2, yB + 13 + hb / 2 + 0.5, {s: 14, w: 800, c: "#ffffff"}); });
+        D.T(ctx, tc, bx + Math.min(lc, 40) * 0, yB + 13 + hb + 14, {s: 14.5, w: 800, a: "left", c: CC}); if (!mob) D.T(ctx, "même p, mais Ec = p²/(2m)", bx + bw, yB + 13 + hb + 14, {s: 14, w: 700, a: "right", c: D.MUT}); }
+      V.end(); var q = on && t < 3.3, q2 = on && t < 7, q3 = on && t < 14.6, pro = Ec / Ep;
+      ro.set(0, q2 ? "?" : fU + " m/s"); ro.set(1, q ? "?" : f(P, 0) + " kg·m/s"); ro.set(2, q2 ? "?" : "−" + f(P, 0) + " kg·m/s"); ro.set(3, q3 ? "?" : fE(Ep)); ro.set(4, q3 ? "?" : fE(Ec)); ro.set(5, q3 ? "?" : f(pro, pro < 0.001 ? 5 : pro < 0.01 ? 4 : 3));
+      nt(q2 ? "Avant le tir, canon et boulet sont immobiles : p totale = 0. (Gaz et frottements négligés au moment du tir.)" : "M·V = m·v donne V = " + D.nz(mm, 1) + " × " + D.fx(vv, 0) + " / " + D.fx(MM, 0) + D.sg(U, U < 0.1 ? 3 : U < 10 ? 2 : 1) + fU + " m/s." + (U > 20 ? " Un canon aussi léger serait projeté vers l'arrière : le calcul reste valable, mais personne ne s'en servirait." : " Ensuite, les frottements arrêtent le canon. (Gaz négligés.)"), U > 20 ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } else { z += dt; if (z > 9) z = 0; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c04-canon> */
 
 /* <v8 p5-c04-airbag> */
 (function(){

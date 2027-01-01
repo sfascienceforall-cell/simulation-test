@@ -524,97 +524,93 @@ SFA.sim({
 })();
 /* </v8 p4-c09-fenetre-snell> */
 
+/* <v8 p4-c09-fibre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : la fibre en coupe, une loupe sur le contact avec la paroi, et la jauge de l'angle limite ; fibreGeom et fibreTrace viennent du haut du fichier */
+var H = 620, D2R = Math.PI / 180, U = 40;
 SFA.sim({
   id:"p4-c09-fibre", ch:"c09", tag:"Technologie",
   titre:"Fibre optique : piéger la lumière",
-  resume:"La lumière avance en rebondissant par réflexion totale ; trop inclinée, elle s'échappe.",
-  but:"Règle l'indice de la gaine (le cœur a n = 1,50), la forme de la fibre et l'angle d'entrée du rayon (tourne le laser à la souris ou au doigt). Observe s'il reste guidé ou s'échappe : le cône vert montre les angles acceptés (fibre droite).",
-  aRetenir:"Dans une fibre, le cœur (n₁) est entouré d'une gaine (n₂ < n₁). Si l'angle d'incidence sur la paroi dépasse l'angle limite, il y a réflexion totale : le rayon est guidé, même si la fibre est courbée. Angle d'acceptation : sin α<sub>max</sub> = √(n₁² − n₂²).",
+  resume:"La lumière avance en rebondissant par réflexion totale ; trop inclinée, ou dans un virage trop serré, elle s'échappe.",
+  but:"Tourne le laser dans le dessin, change la forme de la fibre ou l'indice de la gaine (le cœur a n = 1,50). La loupe montre le contact avec la paroi : au-dessus de l'angle limite, la lumière reste dans le cœur ; en dessous, elle fuit.",
+  aRetenir:"Dans une fibre, le cœur (n₁) est entouré d'une gaine (n₂ < n₁). Si l'angle d'incidence sur la paroi dépasse l'angle limite, il y a réflexion totale : le rayon est guidé, même si la fibre est courbée. Angle d'acceptation (fibre droite) : sin α<sub>max</sub> = √(n₁² − n₂²).",
   piege:"Plus l'indice de la gaine est proche de celui du cœur, plus l'angle d'acceptation est petit : la fibre « accepte » moins de lumière. Il faut aussi une gaine : sans elle, une fibre sale ou en contact avec un objet perdrait la lumière.",
-  build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.8, 0.82), st = {s:0, hint:true, sweep:false, ts:0}, geo = {}, cache = {};
-    var n2s = k.slider("Indice de la gaine n₂", 1.30, 1.49, 0.01, 1.32, "");
-    var al = k.slider("Angle du rayon à l'entrée α", 0, 60, 1, 15, "°", function(){ st.hint = false; st.sweep = false; });
-    var fo = k.seg("Forme de la fibre", [["0", "Droite"], ["22", "Virage large"], ["7", "Virage serré"]], "22");
-    k.button("▶ Balayer l'angle α", function(){ st.sweep = !st.sweep; st.ts = Math.acos(Math.max(-1, Math.min(1, 1 - al.value / 30))) / 0.7; }, true);
-    var ro = k.readouts(["Angle d'acceptation α<sub>max</sub>", "Angle limite cœur/gaine", "Incidence sur la paroi (la plus faible)", "État du rayon"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ st.s += dt * 240; if (st.sweep){ st.ts += dt; al.set(Math.round(30 - 30 * Math.cos(st.ts * 0.7))); } k.redraw(); }); lp.play();
-    PX.drag(k, c, function(){ return [{x:geo.hx, y:geo.hy, r:16, set:function(px, py){ st.hint = false; st.sweep = false; var a = Math.atan2(py - geo.cy, Math.max(2, geo.x0 - px)) * R2D; al.set(Math.max(0, Math.min(60, Math.round(a)))); }}]; });
-    function path(ctx, g){ ctx.beginPath(); ctx.moveTo(g.x0 - 2, g.y0); ctx.lineTo(g.x0 + g.L1, g.y0); if (g.bend) ctx.arc(g.Cx, g.Cy, g.Rb, Math.PI / 2, Math.PI / 2 - g.phi, true); ctx.lineTo(g.Ex + g.dx * g.L2, g.Ey + g.dy * g.L2); }
-    k.draw(function(){
-      var n1 = 1.5, n2 = n2s.value, A = al.value * D2R, ctx = c.ctx, ph = PX.phone(c), W = c.W, H = c.H, kap = +fo.value, phi = 60 * D2R, i, j;
-      var NA = Math.sqrt(n1 * n1 - n2 * n2), amax = NA >= 1 ? 90 : Math.asin(NA) * R2D, r1 = Math.asin(Math.sin(A) / n1), thc = Math.asin(n2 / n1);
-      /* géométrie (en unités de w : demi-largeur du cœur) */
-      var x0 = ph ? 104 : 150, y0 = kap ? H * 0.8 : H * 0.55;
-      var w = Math.max(6, Math.min(16, (W - x0 - 70) / (10 + 22 * Math.sin(phi) + 3), (H * 0.8 - 50) / (22 * (1 - Math.cos(phi)) + 6 * Math.sin(phi))));
-      var g;
-      if (!kap){ w = Math.min(w * 1.5, H * 0.07); g = fibreGeom(x0, y0, W - x0 - 64, 0, 0, 0); }
-      else { g = fibreGeom(x0, y0, 10 * w, kap * w, phi, 0); g.L2 = Math.max(20, Math.min((W - 84 - g.Ex) / g.dx, (g.Ey - 66) / -g.dy)); g = fibreGeom(x0, y0, 10 * w, kap * w, phi, g.L2); }
-      var key = [W, H, n2, al.value, kap].join("|"), tr = cache.k === key ? cache.v : (cache.k = key, cache.v = fibreTrace(g, w, n1, n2, r1));
-      var guided = tr.leaks.length === 0, col = "#ffcf3a";
-      geo.x0 = x0; geo.cy = y0;
-      c.clear();
-      /* table optique (breadboard) */
-      PX.bg(c, "#2f3642", "#1c2129");
-      ctx.fillStyle = "rgba(0,0,0,.45)"; for (var hx = 14; hx < W; hx += 26) for (var hy = 14; hy < H; hy += 26){ ctx.beginPath(); ctx.arc(hx, hy, 3, 0, 6.2832); ctx.fill(); }
-      ctx.fillStyle = "rgba(255,255,255,.06)"; for (hx = 14; hx < W; hx += 26) for (hy = 15.5; hy < H; hy += 26){ ctx.beginPath(); ctx.arc(hx, hy, 3, 0.2, Math.PI - 0.2); ctx.fill(); }
-      /* fibre : gaine de protection, gaine optique, cœur (vue en coupe) */
-      ctx.save(); ctx.lineCap = "butt"; ctx.lineJoin = "round";
-      path(ctx, g); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 2 * w * 2.0 + 8; ctx.stroke();
-      path(ctx, g); ctx.strokeStyle = "#e0761c"; ctx.lineWidth = 2 * w * 2.0; ctx.stroke();
-      path(ctx, g); ctx.strokeStyle = "#f59a3c"; ctx.lineWidth = 2 * w * 1.75; ctx.stroke();
-      path(ctx, g); ctx.strokeStyle = "#9fb4cc"; ctx.lineWidth = 2 * w * 1.5; ctx.stroke();
-      path(ctx, g); ctx.strokeStyle = "#b9cbe0"; ctx.lineWidth = 2 * w * 1.25; ctx.stroke();
-      path(ctx, g); ctx.strokeStyle = "#e9f3ff"; ctx.lineWidth = 2 * w; ctx.stroke();
-      path(ctx, g); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.stroke();
-      ctx.restore();
-      /* connecteur d'entrée */
-      ctx.fillStyle = PX.lin(c, 0, y0 - w * 2.3, 0, y0 + w * 2.3, [[0, "#d7dde6"], [0.5, "#8e99a8"], [1, "#596372"]]); PX.rr(ctx, x0 - 8, y0 - w * 2.3, 14, w * 4.6, 3); ctx.fill();
-      ctx.fillStyle = "#e9f3ff"; ctx.fillRect(x0 - 2, y0 - w, 3, 2 * w);
-      if (!ph || W > 380){ S.draw.label(c, "cœur n₁ = 1,50", x0 + Math.min(g.L1, 10 * w) * 0.55 + 14, y0 + w * 2 + 16, {color:"#2c3a4e", fill:"rgba(255,255,255,.9)", size:PX.fs(c, 11)}); S.draw.label(c, "gaine n₂ = " + S.fmt(n2, 2), x0 + Math.min(g.L1, 10 * w) * 0.55 + 14, y0 + w * 2 + 38, {color:"#2c3a4e", fill:"rgba(255,255,255,.9)", size:PX.fs(c, 11)}); }
-      /* cône d'acceptation */
-      var cone = ph ? 50 : 62, am = Math.min(amax, 80) * D2R;
-      ctx.fillStyle = "rgba(60,200,140,.16)"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.arc(x0, y0, cone, Math.PI - am, Math.PI + am); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(60,200,140,.7)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - cone * Math.cos(am), y0 - cone * Math.sin(am)); ctx.moveTo(x0, y0); ctx.lineTo(x0 - cone * Math.cos(am), y0 + cone * Math.sin(am)); ctx.stroke(); ctx.setLineDash([]);
-      S.draw.label(c, "α max = " + S.fmt(amax, 1) + "°", x0 - cone * 0.55, Math.max(16, y0 - cone - 10), {color:P.green, fill:"rgba(255,255,255,.9)", size:10.5});
-      /* rayon dans le cœur (intensité = opacité) */
-      ctx.save(); ctx.lineCap = "round"; ctx.shadowColor = col; ctx.shadowBlur = 10;
-      tr.segs.forEach(function(sg){ ctx.globalAlpha = Math.max(0.12, Math.min(1, 0.25 + sg[4])); ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(sg[0], sg[1]); ctx.lineTo(sg[2], sg[3]); ctx.stroke(); });
-      ctx.restore();
-      /* fuites : la fibre s'illumine là où la lumière s'échappe */
-      tr.leaks.forEach(function(L){ var a2 = Math.max(0.35, Math.min(1, L[4] * 1.4)); S.draw.glow(c, L[0] + L[2] * w * 1.4, L[1] + L[3] * w * 1.4, 26, "#ff5a3c", 0.7 * a2);
-        ctx.save(); ctx.globalAlpha = a2; ctx.strokeStyle = "#ff6b4a"; ctx.lineWidth = 2.4; ctx.shadowColor = "#ff5a3c"; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.lineTo(L[0] + L[2] * 80, L[1] + L[3] * 80); ctx.stroke(); ctx.restore(); });
-      if (tr.leaks.length){ var L0 = tr.leaks[0]; S.draw.label(c, "fuite", L0[0] + L0[2] * 92, L0[1] + L0[3] * 92, {color:P.red, size:11.5}); }
-      /* impulsions de lumière qui voyagent */
-      var tot = 0, lens = tr.segs.map(function(sg){ var d = Math.hypot(sg[2] - sg[0], sg[3] - sg[1]); tot += d; return d; });
-      if (tot > 0){ for (var pk = 0; pk < 6; pk++){ var s = (st.s + pk * 150) % (tot + 150), acc = 0; if (s > tot) continue;
-        for (j = 0; j < lens.length; j++){ if (s <= acc + lens[j]){ var f = (s - acc) / (lens[j] || 1), sg = tr.segs[j]; S.draw.glow(c, sg[0] + (sg[2] - sg[0]) * f, sg[1] + (sg[3] - sg[1]) * f, 16, "#fff3b0", Math.min(1, 0.2 + sg[4])); break; } acc += lens[j]; } } }
-      /* incidence la plus faible : normale et angle */
-      if (tr.hits.length){ var hm = tr.hits.reduce(function(a, b){ return b[2] < a[2] ? b : a; }), nb = fibreNear(g, hm[0], hm[1]), nx = hm[0] - nb[1], ny = hm[1] - nb[2], nn = Math.hypot(nx, ny) || 1; nx /= nn; ny /= nn;
-        S.draw.line(c, hm[0] - nx * 22, hm[1] - ny * 22, hm[0] + nx * 22, hm[1] + ny * 22, "#c9d3df", 1.2, [3, 3]);
-        S.draw.label(c, "i = " + S.fmt(hm[2], 1) + "°", hm[0] + nx * (w * 2 + 22) + (ph ? 0 : 6), hm[1] + ny * (w * 2 + 22), {color:hm[2] >= thc * R2D - 1e-9 ? P.violet : P.red, size:11}); }
-      /* récepteur en sortie */
-      var ex = g.Ex + g.dx * g.L2, ey = g.Ey + g.dy * g.L2, ang = Math.atan2(g.dy, g.dx), pct = tr.out * 100;
-      ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang); ctx.fillStyle = PX.lin(c, 0, -w * 2.6, 0, w * 2.6, [[0, "#6b7787"], [1, "#2f3946"]]); PX.rr(ctx, 0, -w * 2.6, 34, w * 5.2, 5); ctx.fill(); ctx.fillStyle = "#11161d"; ctx.fillRect(0, -w, 4, 2 * w); ctx.restore();
-      S.draw.glow(c, ex, ey, 30, "#ffe27a", Math.min(0.9, pct / 100));
-      S.draw.display(c, S.fmt(pct, 0) + " %", kap ? Math.max(56, W * 0.3) : Math.min(W - 52, ex - 10), kap ? 44 : ey - w * 2 - 40, {w:ph ? 78 : 92, h:ph ? 36 : 42, caption:"LUMIÈRE REÇUE", size:ph ? 14 : 17});
-      /* laser orientable */
-      var Lr = ph ? 54 : 70, sx = x0 - Lr * Math.cos(A), sy = y0 + Lr * Math.sin(A); geo.hx = sx; geo.hy = sy;
-      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x0, y0); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-A); ctx.fillStyle = PX.lin(c, 0, -11, 0, 11, [[0, "#5d6878"], [0.5, "#323a46"], [1, "#1b2028"]]); PX.rr(ctx, -46, -11, 46, 22, 5); ctx.fill(); ctx.fillStyle = "#c0321d"; ctx.fillRect(-38, -11, 6, 22); ctx.fillStyle = "#11161d"; ctx.fillRect(-3, -5, 4, 10); ctx.restore();
-      S.draw.glow(c, sx, sy, 12, col, 0.9);
-      PX.grip(c, sx - 26 * Math.cos(A), sy + 26 * Math.sin(A), P.amber, st.hint && !ph ? "tourne le laser" : null, 7);
-      geo.hx = sx - 26 * Math.cos(A); geo.hy = sy + 26 * Math.sin(A);
-      S.draw.label(c, "α = " + al.value + "°", x0 - 30, Math.min(H - 12, y0 + (ph ? 46 : 56) + 14), {color:P.amber, size:11.5});
-      S.draw.label(c, guided ? "rayon guidé : réflexion totale" : "fuites : la lumière s'échappe", W - 8, 16, {color:guided ? P.green : P.red, fill:"rgba(255,255,255,.92)", align:"right", size:12});
-      ro.set(0, S.fmt(amax, 1) + " °"); ro.set(1, S.fmt(thc * R2D, 1) + " °"); ro.set(2, tr.hits.length ? S.fmt(tr.minI, 1) + " °" : "aucun contact"); ro.set(3, guided ? "guidé (100 %)" : "fuites (reçu : " + S.fmt(pct, pct < 10 ? 1 : 0) + " %)");
-      var inA = al.value <= amax + 1e-9;
-      nt.set(guided ? (tr.hits.length ? "Incidence la plus faible sur la paroi : " + S.fmt(tr.minI, 1) + " ° ≥ angle limite " + S.fmt(thc * R2D, 1) + " ° : réflexion totale à chaque rebond, aucune perte (modèle idéal)." : "Rayon dans l'axe : il ne touche pas la paroi, aucune perte.") + (kap ? " Le rayon suit la fibre même dans le virage." : "")
-        : "Incidence sur la paroi : " + S.fmt(tr.minI, 1) + " ° &lt; angle limite " + S.fmt(thc * R2D, 1) + " ° : une partie de la lumière passe dans la gaine et s'échappe (le reste est réfléchi, formules de Fresnel)." + (inA && kap ? " Ici, c'est le <b>virage</b> qui fait fuir la lumière : dans une courbe serrée, le rayon frappe la paroi extérieure moins obliquement. (Modèle 2D très agrandi : une vraie fibre a un cœur de quelques µm et supporte des courbes de quelques cm.)" : " Diminue α (&lt; " + S.fmt(amax, 1) + " °)" + (kap ? " ou adoucis le virage." : ".")), guided ? "" : "warn");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = false, FO = {0:[0, 22.6], 22:[22, 7], 7:[7, 20]}, cache = {};
+    var n2s = k.slider("Indice de la gaine n₂", 1.30, 1.49, 0.01, 1.32, "", stop), al = k.slider("Angle du laser à l'entrée α", 0, 60, 1, 15, "°", stop), fo = k.seg("Forme de la fibre", [["0", "Droite"], ["22", "Virage large"], ["7", "Virage serré"]], "22", stop);
+    var demo = D.demo(k, function(){ n2s.set(1.32); drive(0); }), ro = k.readouts(["Angle d'acceptation α<sub>max</sub>", "Angle limite cœur/gaine", "Angle sur la paroi (loupe)", "Lumière reçue"]), nt = D.note(k), v = {n2:1.32, a:15, R:22, L:7, forme:"22"};
+    function lire(){ var f = FO[fo.value]; v = {n2:+n2s.value, a:+al.value, R:f[0], L:f[1], forme:String(fo.value)}; }
+    function stop(){ if (!demo) return; demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var u = va(t, [[13.6, 0], [15.1, 1], [19.4, 1], [20.6, 0]]), f = u > 0.5 ? "7" : "22"; v = {n2:1.32, a:va(t, [[8, 15], [9.6, 50], [13.6, 50], [14.9, 15]]), R:D.lerp(22, 7, u), L:D.lerp(7, 20, u), forme:f}; al.set(Math.round(v.a)); if (fo.value !== f) fo.set(f); }
+    var RD = "#c8372d", GN = "#0f7a5c", TI = [[0, "Comment guider la lumière ?", ""],
+      [3.2, [["Elle "], ["rebondit", GN], [" sur la paroi"]], ["réflexion totale : l'angle dépasse 61,6°", "l'angle dépasse 61,6° : réflexion totale"]],
+      [8, "On penche le laser", ["l'angle d'entrée passe de 15° à 50°"]],
+      [9.8, [["À 50° : "], ["la lumière fuit", RD]], ["59,3° sur la paroi : moins que la limite, 61,6°", "59,3° sur la paroi, sous la limite"]],
+      [13.6, "On serre le virage", ["le laser revient à 15°"]],
+      [15.3, [["Trop serré : "], ["elle fuit aussi", RD]], ["50,1° sur la paroi dans le virage", "50,1° sur la paroi"]],
+      [20.6, [["Guidée par "], ["réflexion totale", GN]], ["tant que l'angle sur la paroi dépasse 61,6°", "si l'angle sur la paroi dépasse 61,6°"]]];
+    c.pointer(function(type, q){ var p = V.pt(q); if (!G.lz) return; var h = Math.hypot(p.x - G.lz[0], p.y - G.lz[1]) < 30; if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down" && h){ drag = true; stop(); } if (type === "drag" && drag){ al.set(D.clamp(Math.round(Math.atan2(p.y - G.y0, Math.max(2, G.x0 - p.x)) / D2R), 0, 60)); lire(); } if (type === "up") drag = false; });
+    /* trajet calculé une fois pour toutes dans une fibre de demi-cœur U, puis mis à l'échelle : mêmes valeurs à toutes les largeurs d'écran */
+    function trace(){ var q = [v.n2, v.a.toFixed(2), v.R.toFixed(3), v.L.toFixed(3)].join(); if (cache.q !== q){ var g = fibreGeom(0, 0, 7 * U, v.R * U, v.R ? Math.PI / 3 : 0, v.L * U); cache = {q:q, g:g, r:fibreTrace(g, U, 1.5, v.n2, Math.asin(Math.sin(v.a * D2R) / 1.5))}; } return cache; }
+    function chemin(ctx, g, x0, y0, f, d0, d1){ ctx.beginPath(); ctx.moveTo(x0 - (d0 || 0), y0); ctx.lineTo(x0 + g.L1 * f, y0); if (g.bend) ctx.arc(x0 + g.Cx * f, y0 + g.Cy * f, g.Rb * f, Math.PI / 2, Math.PI / 2 - g.phi, true); ctx.lineTo(x0 + (g.Ex + g.dx * g.L2) * f + g.dx * (d1 || 0), y0 + (g.Ey + g.dy * g.L2) * f + g.dy * (d1 || 0)); }
+    function A1(z){ return D.fx(z, 1) + "°"; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), C = trace(), g = C.g, tr = C.r, thc = tr.thc, NA = Math.sqrt(2.25 - v.n2 * v.n2), amax = NA >= 1 ? 90 : Math.asin(NA) / D2R, guide = !tr.leaks.length, pct = tr.out * 100, pt = pct >= 99.95 ? "100 %" : pct < 0.95 ? "moins de 1 %" : D.nz(pct, pct < 10 ? 1 : 0) + " %";
+      /* contact montré par la loupe : la première fuite, sinon le contact le moins rasant */
+      var hm = null; tr.hits.forEach(function(z){ if (!guide){ if (!hm && z[2] < thc - 1e-9) hm = z; } else if (!hm || z[2] < hm[2] - 1e-6) hm = z; });
+      var stable = !on || !((t > 7.9 && t < 9.8) || (t > 13.5 && t < 15.3) || (t > 19.3 && t < 20.6)), dit = !on || t >= 3.2;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, guide ? [["Guidée : "], ["100 % reçus", GN]] : [["Elle fuit : "], [pct < 0.95 ? "presque rien ne sort" : pt + " reçus", RD]], hm ? [A1(hm[2]) + " sur la paroi, angle limite " + A1(thc), A1(hm[2]) + " pour une limite de " + A1(thc)] : ["le rayon reste dans l'axe, sans toucher la paroi"], null);
+      var w = mob ? (W - 84 - 24) / 29.6 : Math.min(11.2, (W - 150) / 29.6), f = w / U, x0 = mob ? 84 : Math.max(98, (W - 29.6 * w) / 2 + 22), y0 = 356, yc = 438, X = function(z){ return x0 + z * f; }, Y = function(z){ return y0 + z * f; }; G = {x0:x0, y0:y0};
+      var P = dk ? {ombre:"rgba(0,0,0,.5)", g0:"#3f5b80", g1:"#4b6a94", g2:"#2f4668", c0:"#16324f", c1:"#1c3d5f", lum:"#ffcf3a", fuite:"#ff7468", ax:"#8fa5c4"} : {ombre:"rgba(20,45,80,.20)", g0:"#7fa6cb", g1:"#a9c8e4", g2:"#5d86ae", c0:"#dff0fb", c1:"#f6fbff", lum:"#f59a00", fuite:"#d8392b", ax:"#5f6b7a"};
+      D.raw(ctx, function(){
+        /* cône d'entrée accepté */
+        var cr = mob ? 46 : 56, am = Math.min(amax, 88) * D2R; ctx.fillStyle = dk ? "rgba(61,220,155,.16)" : "rgba(15,122,92,.13)"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.arc(x0, y0, cr, Math.PI - am, Math.PI + am); ctx.closePath(); ctx.fill(); D.line(ctx, [[x0 - cr - 8, y0], [x0, y0]], P.ax, 1.2, [4, 4]);
+        /* fibre en volume : ombre, gaine, cœur, reflets */
+        ctx.save(); ctx.lineCap = "butt"; ctx.lineJoin = "round"; ctx.save(); ctx.translate(0, 7); ctx.filter = "blur(5px)"; chemin(ctx, g, x0, y0, f); ctx.strokeStyle = P.ombre; ctx.lineWidth = 4 * w; ctx.stroke(); ctx.restore();
+        [[P.g2, 4], [P.g0, 3.7], [P.g1, 3.1], [P.g0, 2.3], [P.c0, 2], [P.c1, 1.1]].forEach(function(z){ chemin(ctx, g, x0, y0, f); ctx.strokeStyle = z[0]; ctx.lineWidth = z[1] * w; ctx.stroke(); }); ctx.restore();
+        /* rayon : l'épaisseur et l'opacité suivent ce qui reste de lumière */
+        ctx.save(); ctx.lineCap = "round"; tr.segs.forEach(function(s){ var L = [[X(s[0]), Y(s[1])], [X(s[2]), Y(s[3])]], I = D.clamp(s[4], 0, 1); ctx.globalAlpha = 0.16 + 0.14 * I; D.line(ctx, L, P.lum, w * 0.75); ctx.globalAlpha = I < 0.02 ? 0.12 : 0.3 + 0.7 * I; D.line(ctx, L, P.lum, mob ? 2.4 : 3); }); ctx.restore();
+        /* fuites */
+        tr.leaks.forEach(function(l){ var q = Math.min(1, l[4] * 1.5); if (q < 0.04) return; ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * q; var px = X(l[0]), py = Y(l[1]), z = (mob ? 44 : 60) * (0.55 + 0.45 * q); D.arrow(ctx, px, py, px + l[2] * z, py + l[3] * z, P.fuite, mob ? 2.6 : 3.2, 10); ctx.fillStyle = D.rad(ctx, px, py, 0, 20, [[0, D.rgba(P.fuite, 0.5)], [1, D.rgba(P.fuite, 0)]]); ctx.beginPath(); ctx.arc(px, py, 20, 0, 6.2832); ctx.fill(); ctx.restore(); });
+        /* impulsions */
+        var tot = 0, ln = tr.segs.map(function(s){ var d = Math.hypot(s[2] - s[0], s[3] - s[1]) * f; tot += d; return d; }), i, j; for (i = 0; i < 5; i++){ var s = (T0 * (mob ? 95 : 130) + i * tot / 5) % tot, a = 0; for (j = 0; j < ln.length; j++){ if (s <= a + ln[j]){ var u = (s - a) / (ln[j] || 1), sg = tr.segs[j], I = Math.min(1, sg[4]); if (I > 0.03){ ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * I; var qx = X(D.lerp(sg[0], sg[2], u)), qy = Y(D.lerp(sg[1], sg[3], u)); ctx.fillStyle = D.rad(ctx, qx, qy, 0, 11, [[0, "rgba(255,190,30,.9)"], [1, "rgba(255,190,30,0)"]]); ctx.beginPath(); ctx.arc(qx, qy, 11, 0, 6.2832); ctx.fill(); D.disc(ctx, qx, qy, 3.4, "#fffbe6"); ctx.restore(); } break; } a += ln[j]; } }
+        /* sortie : le bout de la fibre s'allume */
+        var ex = X(g.Ex + g.dx * g.L2), ey = Y(g.Ey + g.dy * g.L2), ga = Math.pow(tr.out, 0.5); if (ga > 0.02){ var rg = mob ? 34 : 46; ctx.save(); ctx.globalAlpha = ga * (0.85 + 0.15 * Math.sin(T0 * 5)); ctx.fillStyle = D.rad(ctx, ex, ey, 0, rg, [[0, "rgba(255,214,80,.95)"], [0.4, "rgba(255,196,40,.45)"], [1, "rgba(255,196,40,0)"]]); ctx.beginPath(); ctx.arc(ex, ey, rg, 0, 6.2832); ctx.fill(); ctx.restore(); }
+        /* bague d'entrée */
+        D.rr(ctx, x0 - 5, y0 - w * 2.5, 10, w * 5, 3); ctx.fillStyle = D.lin(ctx, 0, y0 - w * 2.5, 0, y0 + w * 2.5, dk ? [[0, "#8fa5c4"], [0.5, "#54698a"], [1, "#31435f"]] : [[0, "#eef2f6"], [0.5, "#a9b5c3"], [1, "#6d7b8d"]]); ctx.fill(); ctx.fillStyle = P.c1; ctx.fillRect(x0 - 5, y0 - w, 10, 2 * w);
+        /* laser orientable */
+        var A = v.a * D2R, ca = Math.cos(A), sa = Math.sin(A), lr = mob ? 30 : 36, lb = mob ? 40 : 46, lx = x0 - lr * ca, ly = y0 + lr * sa; D.line(ctx, [[lx, ly], [x0 + 2, y0]], D.rgba(P.lum, 0.3), 8); D.line(ctx, [[lx, ly], [x0 + 2, y0]], P.lum, mob ? 2.8 : 3.4);
+        ctx.save(); ctx.translate(lx, ly); ctx.rotate(-A); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.rr(ctx, -lb, -10, lb, 20, 5); ctx.fillStyle = D.lin(ctx, 0, -10, 0, 10, [[0, "#6f7f95"], [0.45, "#3c4a5e"], [1, "#202a39"]]); ctx.fill(); ctx.shadowColor = "transparent"; ctx.fillStyle = "#d8392b"; ctx.fillRect(-lb + 7, -10, 5, 20); ctx.fillStyle = "#ffcf3a"; D.rr(ctx, -3, -4, 5, 8, 2); ctx.fill(); ctx.restore(); G.lz = [lx - lb * 0.48 * ca, ly + lb * 0.48 * sa];
+        D.disc(ctx, G.lz[0], G.lz[1], 7, "#ffffff"); ctx.strokeStyle = "#e08a1e"; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(G.lz[0], G.lz[1], 7, 0, 6.2832); ctx.stroke(); });
+      if (!on) D.appel(ctx, G.lz[0], G.lz[1], 10, "#e08a1e", T0);
+      D.T(ctx, "α = " + D.fx(v.a, 0) + "°", x0 - (mob ? 42 : 48), y0 - (mob ? 58 : 68), {s:mob ? 15 : 16, w:800, c:"#a85a00"});
+      /* légende du cœur et de la gaine, sous la fibre */
+      var xg = X(g.L1 * 0.62), xl = mob ? 176 : xg + 70, yl = y0 + (mob ? 44 : 48); D.line(ctx, [[xg + 14, y0 + w * 0.55], [xl - 4, yl]], D.MUT, 1.2); D.line(ctx, [[xg - 6, y0 + w * 1.5], [xg + 2, yl + 20], [xl - 4, yl + 20]], D.MUT, 1.2); D.T(ctx, "cœur n₁ = 1,50", xl, yl, {s:14, w:800, a:"left"}); D.T(ctx, "gaine n₂ = " + D.fx(v.n2, 2), xl, yl + 20, {s:14, w:800, c:D.BLUE, a:"left"});
+      /* ---- loupe sur la paroi : normale verticale, gaine en haut, cœur en bas ---- */
+      var r = mob ? 68 : 80, lxo = mob ? 84 : Math.max(98, x0), lyo = 92 + r + 6; if (hm){ var hx = X(hm[0]), hy = Y(hm[1]), an = Math.atan2(hy - lyo, hx - lxo), rr = 9, LT = 0.55; D.raw(ctx, function(){ [-1, 1].forEach(function(s){ D.line(ctx, [[lxo + r * Math.cos(an + s * LT), lyo + r * Math.sin(an + s * LT)], [hx + rr * Math.cos(an + s * LT), hy + rr * Math.sin(an + s * LT)]], dk ? "rgba(160,185,220,.55)" : "rgba(70,95,130,.40)", 1.2); }); ctx.strokeStyle = dk ? "#cfe0f6" : "#13233a"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(hx, hy, rr, 0, 6.2832); ctx.stroke(); }); }
+      var i0 = hm ? hm[2] : 90, lk = hm && i0 < thc - 1e-9, yi = lyo - r * 0.18; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.6)" : "rgba(15,27,45,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; D.disc(ctx, lxo, lyo, r, P.c0); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.arc(lxo, lyo, r, 0, 6.2832); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, yi, 0, lyo + r, [[0, P.c1], [1, P.c0]]); ctx.fillRect(lxo - r, yi, 2 * r, 2 * r); ctx.fillStyle = D.lin(ctx, 0, lyo - r, 0, yi, [[0, P.g0], [1, P.g1]]); ctx.fillRect(lxo - r, lyo - r, 2 * r, yi - lyo + r); D.line(ctx, [[lxo - r, yi], [lxo + r, yi]], P.g2, 2.2);
+          if (hm){ var si = Math.sin(i0 * D2R), co = Math.cos(i0 * D2R), q = 2 * r; D.line(ctx, [[lxo, lyo - r], [lxo, lyo + r * 0.44]], P.ax, 1.2, [4, 4]); if (dit) D.line(ctx, [[lxo, yi], [lxo - q * Math.sin(thc * D2R), yi + q * Math.cos(thc * D2R)]], dk ? "#ffa25c" : "#a85a00", 1.6, [3, 4]); D.line(ctx, [[lxo - q * si, yi + q * co], [lxo, yi]], D.rgba(P.lum, 0.28), 10); D.line(ctx, [[lxo - q * si, yi + q * co], [lxo, yi]], P.lum, 3.4); ctx.save(); if (lk) ctx.globalAlpha = 0.35; D.line(ctx, [[lxo, yi], [lxo + q * si, yi + q * co]], P.lum, 3.4); ctx.restore();
+            if (lk){ var st = Math.min(1, 1.5 * si / v.n2), tt = Math.asin(st), ll = Math.min(r * 1.02, (yi - lyo + r * 0.82) / Math.max(0.05, Math.cos(tt))); D.arrow(ctx, lxo, yi, lxo + ll * Math.sin(tt), yi - ll * Math.cos(tt), P.fuite, 3.6, 12); }
+            ctx.strokeStyle = lk ? P.fuite : dk ? "#3ddc9b" : GN; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(lxo, yi, r * 0.42, Math.PI / 2, Math.PI / 2 + i0 * D2R); ctx.stroke(); var u = (T0 * 0.7) % 1, z = (u - 0.5) * 2 * r * 1.1, po = z < 0 ? [lxo + z * si, yi - z * co] : [lxo + z * si, yi + z * co]; ctx.globalAlpha = z > 0 && lk ? 0.4 : 1; D.disc(ctx, po[0], po[1], 4.6, "#fffbe6"); ctx.strokeStyle = P.lum; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(po[0], po[1], 4.6, 0, 6.2832); ctx.stroke(); }
+          ctx.restore(); ctx.strokeStyle = dk ? "#8fa5c4" : "#ffffff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(lxo, lyo, r, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = dk ? "#31435f" : "#8496ab"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(lxo, lyo, r + 2.6, 0, 6.2832); ctx.stroke(); });
+      if (hm && dit) D.T(ctx, "i = " + (stable ? A1(i0) : "…"), lxo, lyo + r * 0.66, {s:mob ? 15 : 16.5, w:800, c:lk ? RD : GN}); D.T(ctx, "gaine", lxo - r * 0.46, lyo - r * 0.62, {s:13, w:800, c:D.INK});
+      /* ---- carte : angle sur la paroi face à l'angle limite, puis lumière reçue ---- */
+      D.card(ctx, 10, yc, W - 20, H - yc - 10); var gx = mob ? 28 : 40, gw = W - 2 * gx, gy = yc + 58, XA = function(z){ return gx + gw * (D.clamp(z, 30, 90) - 30) / 60; }; D.T(ctx, mob ? "angle sur la paroi" : "angle entre le rayon et la normale, à chaque contact", gx, yc + 18, {s:14, w:700, c:D.MUT, a:"left"});
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, gx, gy - 9, gw, 18, 9); ctx.clip(); ctx.fillStyle = dk ? "#7c2f2c" : "#f6cfcb"; ctx.fillRect(gx, gy - 9, gw, 18); ctx.fillStyle = dk ? "#1d6b52" : "#c5e8da"; ctx.fillRect(XA(thc), gy - 9, gw, 18); ctx.restore(); D.line(ctx, [[XA(thc), gy - 13], [XA(thc), gy + 13]], dk ? "#ffa25c" : "#a85a00", 2.6); });
+      [30, 45, 60, 75, 90].forEach(function(z){ if (!dit || Math.abs(XA(z) - XA(thc)) > 54) D.T(ctx, z + "°", XA(z), gy + 24, {s:12.5, w:600, c:D.MUT}); });
+      if (dit){ D.T(ctx, "limite " + A1(thc), D.clamp(XA(thc), gx + 40, W - gx - 40), gy + 24, {s:14, w:800, c:"#a85a00"}); if (XA(thc) - gx > 60) D.T(ctx, "fuit", (gx + XA(thc)) / 2, gy + 0.5, {s:13.5, w:800, c:RD}); if (W - gx - XA(thc) > 66) D.T(ctx, "rebondit", (XA(thc) + W - gx) / 2, gy + 0.5, {s:13.5, w:800, c:GN});
+        if (stable) tr.hits.forEach(function(z, i){ var s = tr.segs[i], lum = s ? s[4] : 1; if (lum < 0.02) return; var q = z === hm; var xx = XA(z[2]), cl = z[2] < thc - 1e-9 ? RD : GN; D.line(ctx, [[xx, gy - 9], [xx, gy - 20]], cl, q ? 2.6 : 1.8); D.dot(ctx, xx, gy - 21, cl, q ? 6.5 : 4.4); }); }
+      var by = yc + 142, bh = 20; D.T(ctx, "lumière reçue au bout", gx, by - 22, {s:14, w:700, c:D.MUT, a:"left"}); D.raw(ctx, function(){ D.rr(ctx, gx, by - bh / 2, gw, bh, bh / 2); ctx.fillStyle = dk ? "#24364f" : "#e6ebf1"; ctx.fill(); var q = gw * D.clamp(tr.out, 0, 1); if (q > 1){ ctx.save(); D.rr(ctx, gx, by - bh / 2, gw, bh, bh / 2); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, by - bh / 2, 0, by + bh / 2, [[0, "#ffd75e"], [1, "#f2a100"]]); ctx.fillRect(gx, by - bh / 2, q, bh); ctx.restore(); } }); D.T(ctx, stable ? pt : "…", W - gx, by - 23, {s:17, w:800, c:guide ? GN : RD, a:"right"});
+      V.end();
+      ro.set(0, A1(amax)); ro.set(1, dit ? A1(thc) : "?"); ro.set(2, !dit ? "?" : !stable ? "…" : hm ? A1(i0) : "aucun contact"); ro.set(3, stable ? pt : "…");
+      var inA = v.a <= amax + 1e-9; nt(on ? t < 8 ? "Modèle en coupe, très agrandi : le cœur d'une vraie fibre est plus fin qu'un cheveu." : "La loupe suit le contact où l'angle est le plus petit, ou la première fuite." : guide ? hm ? "Chaque contact se fait à " + A1(i0) + " au moins, au-dessus de l'angle limite " + A1(thc) + " : réflexion totale, aucune perte (modèle idéal)." : "Le rayon suit l'axe : il ne touche pas la paroi, aucune perte." : A1(i0) + " &lt; " + A1(thc) + " : une partie de la lumière passe dans la gaine à chaque contact. " + (inA ? "Ici, c'est le virage qui fait fuir la lumière : élargis-le." : "Diminue α : une fibre droite n'accepte que " + A1(amax) + " au plus."), on || guide ? "" : "warn"); }
+    k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c09-fibre> */
 
 var VERRES = {crown:[1.5046, 0.0042, "Crown"], flint:[1.600, 0.010, "Flint"], fort:[1.45, 0.035, "Verre à dispersion exagérée"]};
 var COUL = [[0.68, "#e11d1d", "rouge"], [0.62, "#f59e0b", "orange"], [0.58, "#e5c800", "jaune"], [0.53, "#16a34a", "vert"], [0.49, "#0ea5e9", "cyan"], [0.45, "#2563eb", "bleu"], [0.41, "#7c3aed", "violet"]];

@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 2 · Équilibre statique et première loi de Newton */
 /* ---- aides du lot F (13/12/2026) ---- */
 /* LABC : aides de dessin du lot refonte-phys-c, style « labo épuré » et « schéma 2D » (décision du 12/12/2026) ; même bloc dans chaque fichier, le premier chargé sert */
@@ -476,138 +607,98 @@ SFA.sim({
   }
 });
 
+/* <v8 p5-c02-nappe> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : table et verre en volume, barre que l'on tire soi-même, positions de la nappe et du verre qui se tracent au ralenti */
+var H = 606, CN = "#9c3f63", CV = "#1a5fa8", CF = "#d9650f", CR = "#c8372d", g0 = P5.g, MU2 = 0.3, d0 = 0.20, w0 = 0.35, ED = d0 + w0;
 SFA.sim({
   id: "p5-c02-nappe", ch: "c02", tag: "Pour aller plus loin",
   titre: "Le tour de la nappe : inertie en action",
-  resume: "Tire la nappe d'un coup sec : le verre, presque immobile, reste sur la table. Tire doucement : il part avec la nappe.",
-  but: "Règle l'accélération A de la traction puis « Tirer la nappe ! » : la scène se rejoue au ralenti, avec les forces sur le verre et les positions x(t) du verre et de la nappe. Défi : réussis le tour avec un verre déplacé de moins de 5 cm.",
-  aRetenir: "Le verre n'est entraîné que par le frottement de la nappe, une force limitée (μ₁·m·g) qui ne lui donne au plus qu'une accélération μ₁·g. Si on tire plus vite que ça, la nappe glisse sous le verre ; plus A est grand, plus ce glissement est bref et plus le verre reste en place : D = μ₁·g·d·(1 + μ₁/μ₂) / (A − μ₁·g).",
-  piege: "Ce n'est pas « il n'y a pas de force sur le verre » : il y a bien du frottement, vers l'avant. L'inertie signifie qu'une force limitée, agissant très peu de temps, ne change presque pas la vitesse du verre.",
+  resume: "Tire la nappe d'un coup sec : le verre reste presque en place. Tire doucement : il part avec la nappe et tombe.",
+  but: "Attrape la barre et tire toi-même, vite ou lentement : ton geste fixe l'accélération. Tu peux aussi la régler au curseur, puis « Tirer la nappe ! ». La scène se rejoue au ralenti et les positions du verre et de la nappe se tracent.",
+  aRetenir: "Le verre au repos tend à rester au repos : c'est l'inertie. Seul le frottement de la nappe peut l'entraîner, et cette force est limitée : elle ne lui donne au plus qu'une accélération μ₁·g. Si on tire plus fort, la nappe glisse sous le verre ; plus c'est bref, moins le verre a le temps de prendre de la vitesse.",
+  piege: "Il y a bien une force horizontale sur le verre : le frottement, vers l'avant. L'inertie ne veut pas dire « aucune force », mais qu'une force limitée, pendant un temps très court, change à peine la vitesse.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.56}), g2 = k.canvas(190);
-    var A = k.slider("Accélération de la nappe A", 1, 200, 1, 20, "m/s²");
-    var mu1 = k.slider("Frottement verre/nappe μ₁", 0.1, 0.8, 0.05, 0.4, "");
-    var gv = k.seg("Graphe", [["xt", "Positions x(t)"], ["DA", "Déplacement D(A)"]], "DA");
-    var ro = k.readouts(["Accélération max du verre μ₁·g", "Durée du glissement", "Déplacement D du verre", "Résultat"]);
-    var nt = k.note("", "");
-    var MU2 = 0.3, d0 = 0.20, w0 = 0.35, g = P5.g, edge = d0 + w0;
-    var fr = null, tp = 0, scale = 1, tries = 0, wins = 0, defiOk = 0;
-    /* intégration pas à pas (dt = 1 ms) ; frames : [t, x nappe, x verre, chute, v verre] */
-    function run(){
-      var a1 = A.value, m1 = mu1.value, xe = 0, ve = 0, xg = d0, vg = 0, t = 0, dt = 0.0005, out = [], fall = 0, yg = 0, vy = 0, tslip = 0, guard = 0;
-      while (guard++ < 80000){
-        var slip = a1 > m1 * g, under = xe < xg, ag;
-        if (fall) ag = 0; else if (under) ag = slip ? m1 * g : a1; else ag = vg > 0 ? -MU2 * g : 0;
-        if (under && !fall) tslip = t;
-        if (!fall){ vg = Math.max(0, vg + ag * dt); if (!under && vg === 0){ out.push([t, xe, xg, yg, vg]); break; } xg += vg * dt; }
-        ve += a1 * dt; xe += ve * dt; t += dt;
-        if (xg > edge && !fall) fall = 1;
-        if (fall){ vy += g * dt; yg += vy * dt; xg += vg * dt; if (yg > 0.62){ out.push([t, xe, xg, yg, vg]); break; } }
-        if (guard % 10 === 0) out.push([t, xe, xg, yg, vg]);
-      }
-      fr = {frames: out, fell: !!fall, shift: xg - d0, A: a1, mu: m1, tslip: tslip, T: out[out.length - 1][0]};
-      tp = 0; scale = Math.max(1, Math.min(400, 2.5 / fr.T)); tries++; gv.set("xt"); if (!fall) wins++;
-      if (!fall && fr.shift < 0.05) defiOk++;
-      lp.play();
-    }
-    var lp = k.loop(function(dt){ if (!fr){ lp.pause(); return; } tp += dt / scale; k.redraw(); if (tp > fr.T + 0.6 / scale) lp.pause(); });
-    k.button("Tirer la nappe !", run, true);
-    function frameAt(t){ var F = fr.frames, i = 0; while (i < F.length - 1 && F[i][0] < t) i++; return F[i]; }
-    function Dcm(a, m1){ return a > m1 * g ? m1 * g * d0 * (1 + m1 / MU2) / (a - m1 * g) * 100 : Infinity; }
-    var gx = null;
-    P5x.drag(g2, k, function(){ return gx && gv.value === "DA" ? [{x: gx.X(A.value), y: gx.Y(Math.min(Dcm(A.value, mu1.value), 40)), r: 34, set: function(px){ A.set(Math.round(P5.clamp(gx.ix(px), 1, 200))); }}] : null; });
-    function glass(ctx, x, y, s, tilt){
-      ctx.save(); ctx.translate(x, y); ctx.rotate(tilt || 0);
-      var w = 30 * s, h = 50 * s;
-      ctx.beginPath(); ctx.moveTo(-w / 2, -h); ctx.lineTo(w / 2, -h); ctx.lineTo(w / 2 - 5 * s, 0); ctx.lineTo(-w / 2 + 5 * s, 0); ctx.closePath();
-      ctx.fillStyle = "rgba(205,228,247,.55)"; ctx.fill();
-      ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(70,150,225,.6)"; ctx.fillRect(-w, -h * 0.62, 2 * w, h); ctx.restore();
-      ctx.strokeStyle = "#3f7fbf"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w / 2, -h); ctx.lineTo(-w / 2 + 5 * s, 0); ctx.lineTo(w / 2 - 5 * s, 0); ctx.lineTo(w / 2, -h); ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(-w / 2 + 5 * s, -h + 5 * s, 3 * s, h * 0.68);
-      ctx.restore();
-    }
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, W = c.W, H = c.H, a1 = A.value, m1 = mu1.value, s = Math.max(0.75, Math.min(1.2, W / 480));
-      if (fr && (fr.A !== a1 || fr.mu !== m1)){ fr = null; lp.pause(); tp = 0; }
-      var floor = H - 16, ty = H * 0.45, X0 = 18, sx = (W - 36) / 0.95, X = function(x){ return X0 + (x + 0.18) * sx; };
-      var st = fr ? frameAt(tp) : [0, 0, d0, 0, 0], xe = st[1], xg = st[2], yg = st[3], onCloth = xe < xg, sliding = fr && onCloth && a1 > m1 * g;
-      /* salle */
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, H, [[0, "#f6efe4"], [1, "#eadfcd"]]); ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(160,120,80,.10)"; for (var b = 0; b < W; b += 46) ctx.fillRect(b, 0, 2, floor);
-      P5x.ground(c, floor, {col: "#cdb592"});
-      /* table */
-      var tx0 = X(-0.15), tx1 = X(edge);
-      ctx.fillStyle = P5x.lin(ctx, 0, ty, 0, ty + 14, [[0, "#c79d6a"], [1, "#9d7448"]]); P5x.rr(ctx, tx0, ty, tx1 - tx0, 13, 3); ctx.fill();
-      ctx.fillStyle = "#8a6440"; ctx.fillRect(tx0 + 10, ty + 13, 10, floor - ty - 13); ctx.fillRect(tx1 - 20, ty + 13, 10, floor - ty - 13);
-      /* nappe : de son bout arrière (xe) jusqu'au bord, puis pend et est tirée par les mains */
-      var cl = Math.max(X(xe), tx0), hx = tx1, drop = Math.min(floor - ty - 30, 60 + 0), pull = Math.max(0, (xe) * sx);
-      if (cl < hx){ ctx.fillStyle = "#d9534f"; ctx.fillRect(cl, ty - 4, hx - cl, 5); ctx.fillStyle = "rgba(255,255,255,.7)"; for (var q = cl + 3; q < hx - 4; q += 12) ctx.fillRect(q, ty - 3, 6, 3); }
-      var handX = Math.min(W - 18, tx1 + 30 + pull), handY = ty + 30;
-      ctx.fillStyle = "#c9443f"; ctx.beginPath(); ctx.moveTo(Math.max(cl, hx - 1), ty - 4); ctx.lineTo(hx + 4, ty + 1); ctx.quadraticCurveTo(hx + 12, handY - 4, handX - 6, handY - 6); ctx.lineTo(handX - 6, handY + 6); ctx.quadraticCurveTo(hx + 4, handY + 10, hx, ty + 6); ctx.closePath(); ctx.fill();
-      /* mains */
-      ctx.fillStyle = "#f0c8a0"; ctx.strokeStyle = "#c79a74"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(handX, handY, 9, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#3f5f9f"; ctx.fillRect(handX + 7, handY - 6, Math.max(0, W - handX), 12);
-      P5.vec(c, Math.min(handX + 12, W - 60), handY - 22, Math.min(handX + 12, W - 60) + 18 + Math.min(1, a1 / 200) * 34, handY - 22, pal.red, "", {w: 3});
-      P5x.tag(c, "A = " + S.fmt(a1, 0) + " m/s²", Math.min(handX + 6, W - 64), handY - 40, pal.red, {size: 11.5});
-      S.draw.line(c, tx1, ty - 70 * s, tx1, ty - 6, "rgba(15,27,45,.35)", 1.3, [4, 4]);
-      P5x.tag(c, "bord", tx1, ty - 76 * s, "#4b5868", {size: 11});
-      /* chronophotographie du verre (fantômes) */
-      if (fr){ for (var f = 1; f <= 5; f++){ var sf = frameAt(tp * f / 6); if (sf[3] > 0.01) continue; ctx.globalAlpha = 0.14; glass(ctx, X(sf[2]), (sf[1] < sf[2] ? ty - 4 : ty), s); } ctx.globalAlpha = 1; }
-      /* verre */
-      var surf = onCloth ? ty - 4 : ty, fell = fr && fr.fell && yg > 0.01, gyy = surf + yg * (floor - surf) / 0.62;
-      if (fell && yg > 0.6){
-        ctx.fillStyle = "rgba(120,170,225,.85)"; for (var e = 0; e < 10; e++){ var an = e * 0.65; ctx.beginPath(); ctx.arc(X(xg) + Math.cos(an) * (8 + e * 3), floor - 3 - Math.abs(Math.sin(an)) * 5, 2.4, 0, 7); ctx.fill(); }
-        ctx.fillStyle = "rgba(70,150,225,.35)"; ctx.beginPath(); ctx.ellipse(X(xg), floor + 1, 34, 4, 0, 0, 7); ctx.fill();
-        P5x.banner(c, "Le verre tombe et se brise !", pal.red, 20);
-      } else {
-        glass(ctx, X(xg), gyy, s, fell ? Math.min(1.2, yg * 3) : 0);
-        var gc = X(xg), gm = gyy - 25 * s;
-        if (fr && !fell && (sliding || st[4] > 0.005)){
-          /* forces sur le verre : poids, réaction, frottement */
-          P5.vec(c, gc, gm, gc, gm + 30, pal.ink, "P", {w: 2, size: 11});
-          P5.vec(c, gc, gyy, gc, gyy - 52 * s - 26, pal.green, "N", {w: 2, size: 11, dx: 8});
-          var fdir = sliding ? 1 : -1, fl = 14 + (sliding ? m1 : MU2) * 40;
-          P5.vec(c, gc, gyy - 2, gc + fdir * fl, gyy - 2, pal.amber, "f", {w: 2.6, size: 11});
-        }
-      }
-      if (fr && !fell && tp >= fr.T) P5x.banner(c, "Réussi : le verre a glissé de " + S.fmt(fr.shift * 100, 1) + " cm", pal.green, 20);
-      if (!fr) P5x.hint(c, "Règle A puis « Tirer la nappe ! » · réussites : " + wins + "/" + tries, {y: 16, size: 11.5});
-      else P5x.hint(c, "Ralenti ×" + S.fmt(scale, 0) + " · t = " + S.fmt(Math.min(tp, fr.T) * 1000, 0) + " ms", {y: 16, size: 11.5});
-      /* graphes */
-      g2.clear();
-      var slip = a1 > m1 * g, D = Dcm(a1, m1);
-      if (gv.value === "DA"){
-        gx = S.draw.axes(g2, {x0: 0, x1: 200, y0: 0, y1: 40, xl: "A (m/s²)", yl: "D (cm)", stepX: 50, stepY: 10, l: 46});
-        S.draw.area(g2, gx, function(){ return 40; }, 0, 200, pal.red, 0.07, w0 * 100);
-        S.draw.line(g2, gx.X(0), gx.Y(w0 * 100), gx.X(200), gx.Y(w0 * 100), pal.red, 1.6, [6, 4]);
-        P5x.tag(g2, "au-dessus de 35 cm : il tombe", gx.X(196), gx.Y(w0 * 100) + 13, pal.red, {align: "right", size: 11});
-        S.draw.line(g2, gx.X(0), gx.Y(5), gx.X(200), gx.Y(5), pal.green, 1.4, [3, 3]);
-        P5x.tag(g2, "défi : moins de 5 cm", gx.X(196), gx.Y(5) - 11, pal.green, {align: "right", size: 11});
-        S.draw.fn(g2, gx, function(x){ var d = Dcm(x, m1); return isFinite(d) ? d : 1e4; }, pal.acc, 2.8);
-        P5x.handle(g2, gx.X(a1), slip ? gx.Y(Math.min(D, 40)) : gx.Y(40), slip && D <= 5 ? pal.green : slip && D <= 35 ? pal.amber : pal.red, 7);
-        P5x.hint(g2, "Glisse le point pour régler A", {x: g2.W - 10, y: 12, align: "right", size: 11});
-      } else {
-        gx = null;
-        var Tm = fr ? fr.T : 0.4, ax = S.draw.axes(g2, {x0: 0, x1: Tm * 1000, y0: 0, y1: 1.0, xl: "t (ms)", yl: "x (m)", stepY: 0.25, l: 46});
-        S.draw.line(g2, ax.X(0), ax.Y(edge), ax.X(Tm * 1000), ax.Y(edge), pal.red, 1.4, [6, 4]); P5x.tag(g2, "bord de la table", ax.X(Tm * 1000) - 4, ax.Y(edge) - 11, pal.red, {align: "right", size: 11});
-        if (fr){
-          var F = fr.frames, cx2 = g2.ctx;
-          [[1, "#d9534f", "nappe (bout arrière)", d0 * 0], [2, pal.acc, "verre", 0]].forEach(function(sr){
-            cx2.strokeStyle = sr[1]; cx2.lineWidth = 2.6; cx2.beginPath(); var st0 = true;
-            for (var i = 0; i < F.length && F[i][0] <= tp; i++){ var yv = Math.min(F[i][sr[0]] + (sr[0] === 1 ? d0 * 0 : 0), 1.0); if (st0){ cx2.moveTo(ax.X(F[i][0] * 1000), ax.Y(yv)); st0 = false; } else cx2.lineTo(ax.X(F[i][0] * 1000), ax.Y(yv)); }
-            cx2.stroke();
-          });
-          if (fr.tslip > 0) { S.draw.line(g2, ax.X(fr.tslip * 1000), ax.Y(0), ax.X(fr.tslip * 1000), ax.Y(1), pal.amber, 1.2, [3, 3]); P5x.tag(g2, "fin du glissement", ax.X(fr.tslip * 1000) + 4, ax.T + 10, "#8a5200", {align: "left", size: 11}); }
-          S.draw.legend(g2, [["#d9534f", "nappe"], [pal.acc, "verre"]], 52, ax.T + 22, {});
-        } else P5x.hint(g2, "Tire la nappe : les courbes se tracent en même temps que la scène", {x: g2.W / 2, y: g2.H / 2 - 10, align: "center", size: 11.5});
-      }
-      ro.set(0, S.fmt(m1 * g, 2) + " m/s²");
-      ro.set(1, slip ? S.fmt(Math.sqrt(2 * d0 / (a1 - m1 * g)) * 1000, 0) + " ms" : "pas de glissement");
-      ro.set(2, slip ? (D > 99 ? "> 99 cm" : S.fmt(D, 1) + " cm") : "il suit la nappe");
-      ro.set(3, fr ? (fr.fell ? "tombe" : "reste (" + S.fmt(fr.shift * 100, 1) + " cm)") : "—");
-      var dok = slip && D < 5;
-      if (!slip) nt.set("A ≤ μ₁·g = " + S.fmt(m1 * g, 2) + " m/s² : le frottement suffit à entraîner le verre avec la nappe, sans glissement : il part avec elle et tombe.", "warn");
-      else nt.set("<b>Défi</b> : verre déplacé de moins de 5 cm. Prévision : D = " + (D > 99 ? "plus de 99" : S.fmt(D, 1)) + " cm " + (D > w0 * 100 ? "> 35 cm : il atteint le bord et tombe." : dok ? "< 5 cm : défi réussi si tu tires !" : "< 35 cm : il reste sur la table, mais il glisse encore trop.") + (defiOk ? " · Défi réussi " + defiOk + " fois." : ""), D > w0 * 100 ? "warn" : dok ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {}, run = null, grab = null, glis = false, keep = 0, DUR = 3.0;
+    var A = k.slider("Accélération de la nappe A", 1, 200, 1, 20, "m/s²", stop), mu = k.slider("Frottement verre/nappe μ₁", 0.1, 0.8, 0.05, 0.4, "", stop), gv = k.seg("Graphe", [["xt", "Positions au cours du temps"], ["DA", "Glissement selon A"]], "xt");
+    k.button("Tirer la nappe !", function(){ demo.stop(); run = 0; }, true);
+    var demo = D.demo(k, function(){ mu.set(0.4); drive(0); }), ro = k.readouts(["Accélération max du verre μ₁·g", "Durée du glissement", "Déplacement du verre", "Résultat"]), nt = D.note(k);
+    function stop(){ demo.stop(); if (keep) return; run = null; }
+    function fixe(a){ if (+A.value !== a){ keep = 1; A.set(a); keep = 0; } }
+    /* mouvement exact, phase par phase : entraînement ou glissement sur la nappe, glissement sur la table, chute ; hf = hauteur de chute à l'écran (m) */
+    function calc(a, m, hf){ var am = m * g0, q = {a: a, am: am, slip: a > am, hf: hf}, t1, x1, v1; q.ag = q.slip ? am : a; t1 = q.slip ? Math.sqrt(2 * d0 / (a - am)) : Infinity; q.ts = t1; x1 = q.slip ? 0.5 * am * t1 * t1 : Infinity;
+      q.D = q.slip ? am * d0 * (1 + m / MU2) / (a - am) : Infinity; if (x1 >= w0){ q.te = Math.sqrt(2 * w0 / q.ag); q.ve = q.ag * q.te; q.sur = true; } else { v1 = am * t1; q.x1 = x1; q.v1 = v1; var z = v1 * v1 - 2 * MU2 * g0 * (w0 - x1); if (z > 1e-9){ q.ve = Math.sqrt(z); q.te = t1 + (v1 - q.ve) / (MU2 * g0); } else q.T = t1 + v1 / (MU2 * g0); }
+      q.tombe = q.te != null; if (q.tombe){ q.tf = Math.sqrt(2 * hf / g0); q.T = q.te + q.tf; } return q; }
+    function etat(q, t){ var s = {xn: 0.5 * q.a * t * t, x: 0, y: 0, ac: 0}, u; if (t <= 0) return s; if (q.tombe && t > q.te){ u = Math.min(t, q.T) - q.te; s.x = w0 + q.ve * u; s.y = 0.5 * g0 * u * u; s.ch = u / q.tf; return s; }
+      if (q.sur || t <= q.ts){ s.x = 0.5 * q.ag * t * t; s.ac = q.ag; s.f = q.ag; return s; } if (!q.tombe && t >= q.T){ s.x = q.D; return s; } u = t - q.ts; s.x = q.x1 + q.v1 * u - 0.5 * MU2 * g0 * u * u; s.ac = -MU2 * g0; s.f = -MU2 * g0; return s; }
+    function drive(t){ fixe(t < 9.6 ? 2 : 50); }
+    var TI = [[0, "Tirer la nappe sans renverser le verre ?"],
+      [3.2, "On tire doucement"],
+      [5.7, [["Le verre suit la nappe "], ["et tombe", CR]], ["le frottement suffit à l'entraîner", "le frottement l'entraîne"]],
+      [9.6, "On tire d'un coup sec"],
+      [12.9, [["Il glisse de "], ["4 cm", CV], [" seulement"]], ["le frottement n'a eu que 0,09 s pour l'entraîner", "le frottement n'a agi que 0,09 s"]],
+      [18.4, [["Oui, "], ["d'un coup sec", CV]], ["plus c'est bref, moins le verre prend de vitesse", "plus c'est bref, moins le verre bouge"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), B = G.bar, hb = B && Math.hypot(p.x - B[0], p.y - B[1]) < 40, ax = G.A, hg = ax && ax.da && p.x > ax.L - 14 && p.x < ax.R + 14 && p.y > ax.T - 14 && p.y < ax.B + 20; if (type === "move"){ c.cv.style.cursor = hb ? "grab" : hg ? "ew-resize" : "default"; return; }
+      if (type === "down" && hb){ demo.stop(); run = null; grab = {x: p.x, t: performance.now(), d: 0}; } else if (type === "down" && hg) glis = true;
+      if (grab && type === "drag"){ if (p.x - grab.x < 2) grab.t = performance.now(); grab.d = Math.max(0, p.x - grab.x); if (grab.d > 34){ var dt = Math.max(0.02, (performance.now() - grab.t) / 1000); fixe(D.clamp(Math.round(2 * grab.d / G.s / dt / dt), 1, 200)); grab = null; run = 0; } }
+      if (glis && type !== "up"){ demo.stop(); run = null; fixe(D.clamp(Math.round(ax.ix(p.x)), 1, 200)); } if (type === "up"){ grab = null; glis = false; } });
+    function verre(ctx, x, y, h, rot, pen, o){ o = o || {}; var w = h * 0.29, b = h * 0.215, e = 0.22, lv = h * 0.60, i; ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+      function corps(){ ctx.beginPath(); ctx.moveTo(-w, -h); ctx.lineTo(-b, 0); ctx.ellipse(0, 0, b, b * e, 0, Math.PI, 0, true); ctx.lineTo(w, -h); ctx.ellipse(0, -h, w, w * e, 0, 0, Math.PI, false); ctx.closePath(); }
+      if (o.trait){ ctx.globalAlpha *= 0.75; ctx.strokeStyle = o.trait; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(-w, -h); ctx.lineTo(-b, 0); ctx.ellipse(0, 0, b, b * e, 0, Math.PI, 0, true); ctx.lineTo(w, -h); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -h, w, w * e, 0, 0, 6.2832); ctx.stroke(); ctx.restore(); return; }
+      corps(); ctx.fillStyle = D.lin(ctx, -w, 0, w, 0, [[0, "rgba(150,185,215,.55)"], [0.18, "rgba(235,245,252,.45)"], [0.55, "rgba(215,232,245,.35)"], [1, "rgba(130,165,200,.60)"]]); ctx.fill();
+      if (!o.vide){ var tn = Math.tan(pen || 0), wl = b + (w - b) * 0.60; ctx.save(); corps(); ctx.clip(); ctx.beginPath(); ctx.moveTo(-w * 1.2, -lv - w * 1.2 * tn); ctx.lineTo(w * 1.2, -lv + w * 1.2 * tn); ctx.lineTo(w * 1.2, h * 0.2); ctx.lineTo(-w * 1.2, h * 0.2); ctx.closePath(); ctx.fillStyle = D.lin(ctx, -w, 0, w, 0, [[0, "rgba(40,120,195,.88)"], [0.3, "rgba(105,180,235,.82)"], [0.65, "rgba(70,150,220,.82)"], [1, "rgba(25,95,165,.90)"]]); ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(0, -lv); ctx.rotate(pen || 0); ctx.beginPath(); ctx.ellipse(0, 0, wl / Math.cos(pen || 0), wl * e, 0, 0, 6.2832); ctx.fillStyle = "rgba(170,218,248,.95)"; ctx.fill(); ctx.restore(); }
+      ctx.beginPath(); ctx.ellipse(0, 0, b * 0.96, b * e * 0.9, 0, 0, Math.PI); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = h * 0.035; ctx.stroke(); corps(); ctx.strokeStyle = "rgba(60,105,150,.85)"; ctx.lineWidth = Math.max(1.4, h * 0.018); ctx.lineJoin = "round"; ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -h, w, w * e, 0, 0, 6.2832); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-w * 0.70, -h * 0.90); ctx.lineTo(-b * 0.66, -h * 0.10); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = h * 0.045; ctx.lineCap = "round"; ctx.stroke(); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), a = +A.value, m = +mu.value;
+      var s = G.s = (W - 20) / 0.90, X = function(x, z){ return 10 + W * 0 + (x + 0.07) * s * (1 - 0.06 * z) + 0.03 * W * z; }, yF = 300, dp = mob ? 40 : 50, sol = 378, Yz = function(z){ return yF - z * dp; }, hv = Math.max(s * 0.215, 92), q = calc(a, m, (sol - 6 - Yz(0.5)) / s), fin = on && t >= 18.4;
+      /* temps réel de la scène : l'animation dure 3 s */
+      var ta = 0, du = on ? (t < 9.6 ? 4.2 : 2.7) : DUR, pr = Math.max(0, on ? (t < 9.6 ? t - 1.2 : t - 10.1) / du : run === null ? 0 : run / du); ta = pr * q.T; var e = etat(q, ta), fini = pr >= 1, mis = pr > 0, ral = du / q.T, pen = e.ac ? Math.atan(e.ac / g0) * Math.min(1, pr * 9) : fini ? 0.05 * Math.sin((pr - 1) * 22) * Math.exp(-(pr - 1) * 3.5) : 0;
+      var dcm = q.D * 100, tD = D.nz(dcm, 1) + " cm";
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (!mis) D.head(ctx, W, "Prêt à tirer : " + D.fx(a, 0) + " m/s²", ["attrape la barre et tire, vite ou lentement", "attrape la barre et tire"]); else if (!fini) D.head(ctx, W, "On tire à " + D.fx(a, 0) + " m/s²", [q.slip ? "la nappe glisse sous le verre" : "le verre part avec la nappe"]); else if (q.tombe) D.head(ctx, W, [["Le verre "], ["tombe", CR]], [q.slip ? "il atteint le bord avant de s'arrêter" : "le frottement suffit : il suit la nappe"]); else D.head(ctx, W, [["Il glisse de "], [tD, CV]], ["le frottement de la nappe n'a agi que " + D.nz(q.ts, q.ts < 0.095 ? 3 : 2) + " s", "frottement : " + D.nz(q.ts, q.ts < 0.095 ? 3 : 2) + " s"]);
+      D.raw(ctx, function(){ var n = dk, bois = n ? ["#a9825a", "#8b6743", "#6d4f33"] : ["#f0dcbd", "#dcbf95", "#b8935f"], x0 = X(-0.045, 0), x1 = X(ED, 0), ep = 15, j;
+        /* sol et ombre */
+        ctx.fillStyle = D.rad(ctx, (x0 + x1) / 2, sol + 2, 10, (x1 - x0) * 0.6, [[0, n ? "rgba(0,0,0,.5)" : "rgba(40,50,70,.22)"], [1, "rgba(40,50,70,0)"]]); ctx.save(); ctx.translate(0, sol); ctx.scale(1, 0.07); ctx.translate(0, -sol); ctx.beginPath(); ctx.arc((x0 + x1) / 2, sol, (x1 - x0) * 0.6, 0, 6.2832); ctx.fill(); ctx.restore(); D.line(ctx, [[14, sol], [W - 14, sol]], n ? "#4a5a74" : "#b9c3d0", 1.6);
+        /* pieds */
+        [[x0 + 20, 1], [x1 - 36, 1]].forEach(function(z){ ctx.fillStyle = D.lin(ctx, z[0], 0, z[0] + 17, 0, [[0, bois[1]], [0.35, bois[0]], [1, bois[2]]]); ctx.beginPath(); ctx.moveTo(z[0], yF + 8); ctx.lineTo(z[0] + 17, yF + 8); ctx.lineTo(z[0] + 14, sol); ctx.lineTo(z[0] + 3, sol); ctx.fill(); });
+        /* plateau */
+        ctx.beginPath(); ctx.moveTo(x0, yF); ctx.lineTo(X(-0.045, 1), Yz(1)); ctx.lineTo(X(ED, 1), Yz(1)); ctx.lineTo(x1, yF); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, Yz(1), 0, yF, [[0, bois[1]], [1, bois[0]]]); ctx.fill(); for (j = 1; j < 5; j++) D.line(ctx, [[X(-0.045, j / 5), Yz(j / 5)], [X(ED, j / 5), Yz(j / 5)]], n ? "rgba(50,30,10,.25)" : "rgba(140,100,55,.22)", 1);
+        ctx.fillStyle = D.lin(ctx, 0, yF, 0, yF + ep, [[0, bois[1]], [1, bois[2]]]); D.rr(ctx, x0, yF, x1 - x0, ep, 2); ctx.fill(); D.line(ctx, [[x0, yF + 0.8], [x1, yF + 0.8]], n ? "rgba(255,230,190,.35)" : "rgba(255,255,255,.75)", 1.6);
+        /* nappe : de son bord libre jusqu'à la barre */
+        var xn = e.xn + (grab ? grab.d * 0.25 / s : 0), xb = ED + 0.085 + xn, lg = 0.10, z0 = lg, z1 = 1 - lg, L = [], R = [], N = 46, xa = xn, i, pli = mis && !fini ? 1 : 0, pt = function(x, z){ return [X(x, z), Yz(z) - 2.5 - (pli ? 1.6 * Math.sin(x * 90 - T0 * 16) * D.clamp((x - xa) * 12, 0, 1) : 0)]; };
+        if (X(xa, 0) < W + 60){ var poly = function(u, v, col){ var P = [], i; for (i = 0; i <= N; i++) P.push(pt(D.lerp(xa, xb, i / N), u)); for (i = N; i >= 0; i--) P.push(pt(D.lerp(xa, xb, i / N), v)); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+          ctx.save(); ctx.translate(2, 4); ctx.globalAlpha = 0.20; poly(z0, z1, "#20140a"); ctx.restore(); poly(z0, z1, D.lin(ctx, 0, Yz(z1), 0, Yz(z0), [[0, D.shade(CN, -0.10)], [1, D.shade(CN, 0.16)]])); poly(z0 + 0.07, z0 + 0.13, "rgba(255,255,255,.85)"); poly(z1 - 0.13, z1 - 0.08, "rgba(255,255,255,.75)");
+          for (i = 0; i <= 1; i++) D.line(ctx, [pt(xa + 0.008 + i * 0.008, z0 + 0.02), pt(xa + 0.008 + i * 0.008, z1 - 0.02)], "rgba(255,255,255,.55)", 1.2);
+          /* barre de traction */
+          var b0 = pt(xb, -0.06), b1 = pt(xb, 1.06); D.line(ctx, [b0, b1], n ? "#3a2a1a" : "#6d4a28", mob ? 9 : 11); D.line(ctx, [[b0[0] - 2, b0[1]], [b1[0] - 2, b1[1]]], n ? "#a9825a" : "#c9975c", mob ? 3.5 : 4.5); G.bar = [(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2]; } else G.bar = null;
+      });
+      var xv = X(d0 + e.x, 0.5), yv = Yz(0.5) - (e.xn < d0 + e.x ? 2 : 0) + e.y * s, x00 = X(d0, 0.5), couche = e.ch != null, rot = couche ? Math.min(1, e.ch) * 1.5708 : 0;
+      if (!on && !mis && G.bar){ D.appel(ctx, G.bar[0], G.bar[1], 20, CN, T0); }
+      if (G.bar && !fini && (mis || (!on && !grab))) D.raw(ctx, function(){ if (G.bar[0] < W - 30) D.arrow(ctx, G.bar[0] + 9, G.bar[1], Math.min(W - 8, G.bar[0] + 48), G.bar[1], n2(dk, CN), 4, 13); });
+      D.raw(ctx, function(){ if (mis && !couche && e.x * s > 5) verre(ctx, x00, Yz(0.5), hv, 0, 0, {trait: dk ? "#b9cdea" : "#46607f"});
+        if (!couche){ ctx.save(); ctx.translate(xv + hv * 0.10, yv + 1); ctx.scale(1, 0.24); ctx.fillStyle = D.rad(ctx, 0, 0, 2, hv * 0.34, [[0, "rgba(20,15,30,.45)"], [1, "rgba(20,15,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, hv * 0.34, 0, 6.2832); ctx.fill(); ctx.restore(); verre(ctx, xv, yv, hv, 0, pen); }
+        else { var bx = Math.min(xv - hv * 0.36 * e.ch, W - 12 - hv * (0.29 * Math.cos(rot) + Math.sin(rot))), by = yv - e.ch * (hv * 0.25 - 6), fl = D.clamp((pr - 1) * 4, 0, 1); if (fini){ ctx.fillStyle = "rgba(70,150,220,.55)"; ctx.beginPath(); ctx.ellipse(bx + hv * 0.52, sol + 3, hv * (0.25 + 0.38 * fl), 5 + 3 * fl, 0, 0, 6.2832); ctx.fill(); } verre(ctx, bx, by, hv, rot, 0, {vide: e.ch >= 1}); } });
+      /* frottement exercé par la nappe (ou la table) sur le verre */
+      if (mis && !fini && e.f && !couche){ var sg = e.f > 0 ? 1 : -1, lf = 26 + 34 * Math.abs(e.f) / g0 / 0.8 * 1.4; D.raw(ctx, function(){ var x2 = xv + sg * hv * 0.24, y2 = yv + 3; D.arrow(ctx, x2, y2, x2 + sg * lf, y2, "#ffffff", 8, 17); D.arrow(ctx, x2 + sg, y2, x2 + sg * (lf - 2), y2, CF, 4.6, 13); }); D.T(ctx, "frottement", xv + sg * hv * 0.24 + (sg > 0 ? 0 : 0), yF + 31, {s: 14.5, w: 800, c: CF, a: sg > 0 ? "left" : "right", halo: true}); }
+      if (mis) D.T(ctx, "ralenti × " + D.fx(Math.max(1, ral), 0) + "   ·   " + D.fx(Math.min(ta, q.T), 2) + " s", W - 16, 101, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+      /* cote du déplacement, une fois le verre arrêté */
+      if (fini && !q.tombe){ var yc = Yz(0.5) - hv - 24, xA = x00, xB = xv; D.line(ctx, [[xA, yc - 6], [xA, yc + 14]], D.MUT, 1.3); D.line(ctx, [[xB, yc - 6], [xB, yc + 14]], D.MUT, 1.3); if (xB - xA > 30){ D.arrow(ctx, xA + 10, yc, xA, yc, CV, 2.2, 8); D.arrow(ctx, xB - 10, yc, xB, yc, CV, 2.2, 8); D.line(ctx, [[xA + 6, yc], [xB - 6, yc]], CV, 2.2); } else { D.arrow(ctx, xA - 20, yc, xA, yc, CV, 2.2, 8); D.arrow(ctx, xB + 20, yc, xB, yc, CV, 2.2, 8); } D.T(ctx, tD, (xA + xB) / 2, yc - 18, {s: 19, w: 900, c: CV, halo: true}); }
+      /* graphe */
+      var da = on ? fin : gv.value === "DA", y0 = 394; D.card(ctx, 10, y0, W - 20, H - y0 - 10); var ax;
+      if (!da){ var TM = q.T, px = D.nice(TM / 3.2), xt = [], i; for (i = 0; i * px <= TM * 1.001; i++) xt.push([i * px, D.nz(i * px, 3)]); ax = G.A = D.plot(ctx, {L: 60, R: W - 30, T: y0 + 44, B: H - 46, x0: 0, x1: TM, y0: 0, y1: 60, xt: xt, yt: [[0, "0"], [20, "20"], [40, "40"], [60, "60"]]}); D.T(ctx, "distance (cm)", 24, y0 + 20, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "temps réel (s)", ax.R + 6, ax.B + 27, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+        var lx = W - 30; lx -= D.T(ctx, "verre", lx, y0 + 20, {s: 15, w: 800, c: CV, a: "right"}) + 18; D.T(ctx, "nappe", lx, y0 + 20, {s: 15, w: 800, c: CN, a: "right"});
+        D.line(ctx, [[ax.L, ax.Y(35)], [ax.R, ax.Y(35)]], CR, 1.4, [6, 4]); D.T(ctx, "bord de la table", ax.L + 8, ax.Y(35) - 11, {s: 13.5, w: 700, c: CR, a: "left"});
+        if (mis){ var P = [], R2 = [], tt, st, n2t = 120, tm = Math.min(ta, q.T); for (i = 0; i <= n2t; i++){ tt = tm * i / n2t; st = etat(q, tt); if (st.xn <= 0.6) P.push([ax.X(tt), ax.Y(st.xn * 100)]); if (st.x <= 0.6) R2.push([ax.X(tt), ax.Y(st.x * 100)]); } D.line(ctx, P, CN, q.slip ? 3 : 7); D.line(ctx, R2, CV, 3.2); var lp = R2[R2.length - 1]; D.dot(ctx, lp[0], lp[1], CV, 5); } else D.T(ctx, mob ? "tire : les courbes se tracent" : "tire la nappe : les deux courbes se tracent", (ax.L + ax.R) / 2, ax.Y(16), {s: 14, w: 700, c: D.MUT}); }
+      else { ax = G.A = D.plot(ctx, {L: 60, R: W - 30, T: y0 + 44, B: H - 46, x0: 0, x1: 200, y0: 0, y1: 50, xt: [[0, "0"], [50, "50"], [100, "100"], [150, "150"], [200, "200"]], yt: [[0, "0"], [25, "25"], [50, "50"]]}); ax.da = 1; D.T(ctx, "glissement du verre (cm)", 24, y0 + 20, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "accélération de la nappe (m/s²)", ax.R + 6, ax.B + 27, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+        D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,120,110,.14)" : "rgba(200,55,45,.08)"; ctx.fillRect(ax.L, ax.T, ax.R - ax.L, ax.Y(35) - ax.T); }); D.line(ctx, [[ax.L, ax.Y(35)], [ax.R, ax.Y(35)]], CR, 1.4, [6, 4]); D.T(ctx, "le verre tombe", ax.R - 6, (ax.T + ax.Y(35)) / 2 + 1, {s: 14, w: 800, c: CR, a: "right"});
+        var K = [], z; for (z = m * g0 + 0.05; z <= 200; z += z < 30 ? 0.25 : 1){ var dz = m * g0 * d0 * (1 + m / MU2) / (z - m * g0) * 100; if (dz <= 50) K.push([ax.X(z), ax.Y(dz)]); } if (fin){ var kk = D.ease(D.u(t, 18.8, 20.4)); K = K.slice(0, Math.max(2, Math.round(K.length * kk))); } D.line(ctx, K, CV, 3.2);
+        if (!fin || t > 20.4){ var py = ax.Y(Math.min(50, dcm)); if (!on) D.appel(ctx, ax.X(a), py, 9, CV, T0); D.line(ctx, [[ax.X(a), ax.B], [ax.X(a), py]], CV, 1.4, [4, 4]); D.dot(ctx, ax.X(a), py, q.tombe ? CR : CV, 7); if (!q.tombe) D.T(ctx, tD, ax.X(a) + (a > 150 ? 4 : 12), py - (a > 150 ? 19 : 14), {s: 15.5, w: 800, c: CV, a: a > 150 ? "right" : "left", halo: true}); } }
+      V.end(); if (!(on && t < 12.9 && t >= 9.6) && !(on && t < 5.7)){ ro.set(1, q.slip ? (q.tombe && q.sur ? "jusqu'au bord" : D.nz(q.ts, q.ts < 0.095 ? 3 : 2) + " s") : "pas de glissement"); ro.set(2, q.tombe ? "jusqu'au bord (35 cm)" : tD); ro.set(3, q.tombe ? "il tombe" : "il reste sur la table"); } else { ro.set(1, "?"); ro.set(2, "?"); ro.set(3, "?"); }
+      ro.set(0, D.fx(m * g0, 2) + " m/s²");
+      nt(!q.slip ? "A ≤ μ₁·g = " + D.fx(m * g0, 2) + " m/s² : le frottement suffit à donner au verre la même accélération que la nappe. Il part avec elle." : q.tombe ? "La nappe glisse sous le verre, mais trop lentement : le verre a le temps de prendre de la vitesse et atteint le bord, à 35 cm." : "Dès que A dépasse μ₁·g = " + D.fx(m * g0, 2) + " m/s², la nappe glisse sous le verre. Calcul : D = μ₁·g·d·(1 + μ₁/μ₂) / (A − μ₁·g), avec d = 20 cm et μ₂ = 0,3 entre verre et table (valeurs d'exemple).", q.tombe ? "warn" : ""); }
+    function n2(dk, col){ return dk ? "#e58fb0" : col; }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run !== null) run += dt; render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c02-nappe> */

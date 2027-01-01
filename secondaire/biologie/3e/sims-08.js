@@ -140,47 +140,82 @@ function rng(seed){ var s=seed>>>0; return function(){ s=(s+0x6D2B79F5)>>>0; var
 function fT(t){ return t<=30 ? Math.pow(2,(t-30)/10) : Math.max(0,1-Math.pow((t-30)/15,2)); }
 
 /* ===== 1 · Plante aquatique ===== */
+/* <v8 b3-c08-plante-aquatique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : un grand bécher vu de face, trois tiges d'élodée, des chapelets de bulles ; la lampe se glisse, s'éteint, et le point suit sur la courbe */
+var H = 600, VE = D.GREEN, OR = "#c9660f", JA = "#a86f00";
 SFA.sim({
   id:"b3-c08-plante-aquatique", ch:"c08", tag:"Classique · tombe souvent",
   titre:"L'élodée et ses bulles de dioxygène",
-  resume:"Rapproche la lampe, ajoute du CO₂ dissous : combien de bulles de O₂ par minute ?",
-  but:"Règle la distance de la lampe et la quantité d'hydrogénocarbonate (source de CO₂ dissous). Compte les bulles. Éteins la lampe pour comparer.",
+  resume:"Rapproche la lampe, éteins-la, ajoute du CO₂ dissous : combien de bulles de dioxygène par minute ?",
+  but:"Glisse la lampe vers le bécher, ou touche-la pour l'éteindre. Règle aussi la quantité d'hydrogénocarbonate (source de CO₂ dissous). Compte les bulles et suis le point sur la courbe.",
   aRetenir:"À la lumière, une plante verte aquatique rejette du dioxygène (bulles) : c'est la photosynthèse. Plus on rapproche la lampe, plus l'éclairement augmente (il varie comme 1 / distance²) et plus il y a de bulles, jusqu'à un plateau. Sans CO₂ dissous ou sans lumière, la production s'arrête.",
-  piege:"Les bulles ne sont pas du CO₂ : c'est du dioxygène, produit à partir du CO₂ et de l'eau. L'éclairement ne diminue pas de moitié quand on double la distance : il est divisé par 4. Dans le noir, la plante respire : elle ne dégage plus de bulles. (Modèle simplifié, valeurs indicatives.)",
-  build:function(k,S){
-    var c = k.canvas(300);
-    var ds = k.slider("Distance de la lampe", 10, 100, 5, 30, "cm");
-    var cb = k.slider("CO₂ dissous (hydrogénocarbonate)", 0, 10, .5, 3, "g/L");
-    var on = k.toggle("Lampe allumée", true);
-    var ro = k.readouts(["Éclairement (20 cm = 100 %)","Bulles par minute","O₂ produit en 1 h"]);
-    var nt = k.note("","");
-    var bubbles = [], acc = 0;
-    function rate(){ if (!on.value) return 0; var I = Math.pow(20/ds.value,2), C = .15 + cb.value; return 40*(I/(I+1))*(C/(C+1)); }
-    var lp = k.loop(function(dt){
-      acc += rate()/60*6*dt; while (acc >= 1){ acc -= 1; bubbles.push({x:0,y:0,s:.6+Math.random()*.8,ph:Math.random()*6}); }
-      bubbles.forEach(function(b){ b.y += 40*b.s*dt; }); bubbles = bubbles.filter(function(b){ return b.y < 130; }); k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      c.clear(); var g = c.ctx, r = rate(), bx = c.W*.55, by = 70, bw = Math.min(150,c.W*.42), bh = 170;
-      /* bécher */
-      rect(c,bx-bw/2,by,bw,bh,"rgba(170,215,245,.45)",P.ink,2.5,6);
-      /* plante */
-      g.save(); g.strokeStyle = "#2e8b57"; g.lineWidth = 3; g.beginPath(); g.moveTo(bx,by+bh-8); g.lineTo(bx,by+bh-80); g.stroke();
-      for (var i=0;i<7;i++){ var yy = by+bh-14-i*10; g.fillStyle = "#3fa664"; g.beginPath(); g.ellipse(bx-9,yy,10,3.2,-.3,0,6.2832); g.fill(); g.beginPath(); g.ellipse(bx+9,yy-4,10,3.2,.3,0,6.2832); g.fill(); } g.restore();
-      /* lampe et rayons */
-      var lx = Math.max(18, bx-bw/2-12-(ds.value-10)/90*(bx-bw/2-40)), ly = by+bh*.45;
-      if (on.value){ var nR = Math.max(1,Math.round(6/ (ds.value/20))); for (i=-2;i<=2;i++) D.line(c,lx+10,ly+i*10,bx-bw/2,ly+i*12,"rgba(244,197,66,.75)",1.5); }
-      circ(c,lx,ly,12,on.value?"#ffe27a":"#ddd",P.ink,2); D.line(c,lx-5,ly+12,lx-5,ly+30,P.ink,3);
-      T(c,"lampe",lx,ly+44,{size:12,color:P.grey}); T(c,"distance : "+ds.value+" cm",c.W/2,18,{size:13,color:P.ink});
-      bubbles.forEach(function(b){ circ(c,bx+Math.sin(b.ph+b.y/18)*6, by+bh-72-b.y*1.0, 2.5*b.s+1.5,"rgba(255,255,255,.8)","#4a90c2",1.2); });
-      T(c,"film accéléré ×6",c.W-8,c.H-8,{size:12,align:"right",color:P.grey});
-      var I = Math.pow(20/ds.value,2)*100;
-      ro.set(0,S.fmt(I,0)+" %"); ro.set(1,S.fmt(r,0)+" / min"); ro.set(2,S.fmt(r*60*.003,1)+" mL");
-      nt.set(!on.value ? "Lampe éteinte : plus de photosynthèse, donc plus de bulles (la plante respire seulement)." : cb.value===0 ? "Presque pas de CO₂ dissous : la plante manque de matière première, la production est très faible." : r>=25 ? "Plateau : un autre facteur limite maintenant (ici, la capacité de la plante)." : "Rapproche la lampe ou ajoute du CO₂ : le nombre de bulles augmente.","ok");
-    });
+  piege:"Les bulles ne sont pas du CO₂ : c'est du dioxygène, produit à partir du CO₂ et de l'eau. L'éclairement ne diminue pas de moitié quand on double la distance : il est divisé par 4. Dans le noir, la plante respire : elle ne dégage plus de bulles. (Modèle simplifié, valeurs indicatives ; film accéléré 20 fois, distance pas à l'échelle.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.4, T0 = 0, G = {}, drag = null, mv = 0;
+    var ds = k.slider("Distance de la lampe", 10, 100, 5, 30, "cm", stop), cb = k.slider("CO₂ dissous (hydrogénocarbonate)", 0, 10, .5, 3, "g/L", stop), on = k.toggle("Lampe allumée", true, stop);
+    var demo = D.demo(k, function(){ cb.set(3); bul = []; ond = []; drive(0); }), ro = k.readouts(["Éclairement (20 cm = 100 %)", "Bulles par minute", "O₂ produit en 1 h"]), nt = D.note(k), d = 30, br = 1, sait = true, vu = [10, 100], bul = [], ond = [], acc = 0, gr = 11, ns = 0, vis = 1;
+    function stop(){ demo.stop(); sait = true; vu = [10, 100]; vis = 1; }
+    function R(x, C, lum){ if (!lum) return 0; var I = Math.pow(20 / x, 2), z = 0.15 + C; return 40 * (I / (I + 1)) * (z / (z + 1)); }
+    /* ---- démo ---- */
+    function drive(t){ var u = D.ease(D.u(t, 9.6, 11.6)); on.set(t < 3.9 || t >= 9.0); br = t < 9 ? 1 - D.u(t, 3.9, 4.2) : D.u(t, 9.0, 9.3); d = D.lerp(30, 10, u); ds.set(Math.round(d / 5) * 5); sait = t >= 5.6 && t < 9 || t >= 12; vu = t >= 16.6 ? [10, D.lerp(30, 100, D.ease(D.u(t, 16.6, 18.4)))] : t >= 9.6 ? [d, 30] : null; vis = 1; }
+    var TI = [[0, "D'où viennent ces bulles ?", ""], [3.4, "On éteint la lampe", ""], [5.6, [["Dans le noir : "], ["aucune bulle", D.RED]], "sans lumière, la plante n'en fabrique plus"], [9, [["On rallume, et on "], ["approche la lampe", JA]], ""], [12, [["Tout près : "], [D.fx(R(10, 3, 1), 0) + " bulles par minute", VE]], ["à 30 cm, il y en avait " + D.fx(R(30, 3, 1), 0) + " par minute"]], [16.6, [["La plante fabrique du "], ["dioxygène", VE]], ["avec la lumière, l'eau et le CO₂ : c'est la photosynthèse", "grâce à la lumière : c'est la photosynthèse"]]];
+    /* ---- gestes : glisser la lampe ou le point, toucher la lampe ---- */
+    c.cv.style.touchAction = "pan-y"; c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var hl = Math.abs(p.x - G.lx) < 36 && p.y > 196 && p.y < 436, hg = p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 16 && p.y < A.B + 20;
+      if (type === "move"){ c.cv.style.cursor = hl || hg ? "ew-resize" : "default"; return; } if (type === "down"){ drag = hl ? "l" : hg ? "g" : null; mv = 0; G.dx = p.x - G.lx; G.px = p.x; if (drag) stop(); }
+      if (drag && (type === "drag" || type === "down" && drag === "g")){ mv = Math.max(mv, Math.abs(p.x - G.px)); if (drag === "g" || mv > 4) ds.set(D.clamp(Math.round((drag === "g" ? A.ix(p.x) : G.inv(p.x - G.dx)) / 5) * 5, 10, 100)); } if (type === "up"){ if (drag === "l" && mv <= 4) on.set(!on.value); drag = null; } });
+    /* ---- dessin ---- */
+    function feuille(ctx, x, y, a, l, w, c1, c2){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(l * 0.25, -w, l * 0.72, -w * 0.9, l, w * 0.25); ctx.bezierCurveTo(l * 0.66, w * 0.75, l * 0.25, w * 0.8, 0, 0); ctx.fillStyle = c1; ctx.fill(); ctx.strokeStyle = c2; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(l * 0.08, 0); ctx.quadraticCurveTo(l * 0.5, -w * 0.18, l * 0.92, w * 0.16); ctx.stroke(); ctx.restore(); }
+    function brin(ctx, x0, y0, h, pen, ph, k0){ var N = Math.round(h / 12.5), i, f = function(u){ return [x0 + pen * u * u + 5 * Math.sin(T0 * 0.8 + ph + u * 2.2) * u, y0 - h * u]; }, P = [], fo = ["#1f6b36", "#2a8543", "#3f9f52", "#62bb62"]; for (i = 0; i <= 20; i++) P.push(f(i / 20)); D.line(ctx, P, "#2e7a3c", 6); D.line(ctx, P.map(function(p){ return [p[0] - 1, p[1]]; }), "#7cc46e", 2.2);
+      [0, 1].forEach(function(av){ for (i = 1; i <= N; i++){ var u = i / (N + 0.7), q = f(u), l = k0 * (25 - 7 * u), w = 4.3 * k0, s = Math.sin(i * 2.1 + ph) * 0.12 + 0.03 * Math.sin(T0 * 1.6 + i); if (!av){ feuille(ctx, q[0], q[1], -0.62 + s, l * 0.86, w, fo[0], "#3f8f4e"); feuille(ctx, q[0], q[1], Math.PI + 0.62 + s, l * 0.86, -w, fo[0], "#3f8f4e"); } else { feuille(ctx, q[0], q[1], -0.12 + s, l, w, i % 2 ? fo[2] : fo[1], "#9bd68a"); feuille(ctx, q[0], q[1], Math.PI + 0.12 + s, l, -w, i % 2 ? fo[1] : fo[2], "#9bd68a"); feuille(ctx, q[0], q[1], (i % 2 ? 1.0 : 2.05) + s, l * 0.56, w * 0.95, fo[3], "#b5e5a0"); } } }); return f(1); }
+    function render(){ var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), mob = W < 420, dem = demo.on, t = demo.t, i; if (!dem) d = D.lerp(d, ds.value, 0.25), br = D.lerp(br, on.value ? 1 : 0, 0.2); if (!dem && Math.abs(d - ds.value) < 0.05) d = ds.value; var lum = on.value, C = cb.value, r = R(dem ? d : ds.value, C, lum), rs = D.fx(r, 0), I = Math.pow(20 / (dem ? d : ds.value), 2), ti = D.titre(t, TI); ctx.save(); ctx.globalAlpha *= vis;
+      if (dem) D.head(ctx, W, ti[1], ti[2], null, D.u(t, ti[0], ti[0] + 0.3)); else D.head(ctx, W, !lum ? [["Dans le noir : "], ["aucune bulle", D.RED]] : [["À " + ds.value + " cm : "], [rs + (rs === "1" || rs === "0" ? " bulle" : " bulles") + " par minute", VE]], !lum ? "sans lumière, pas de photosynthèse" : C < 0.5 ? ["presque pas de CO₂ : la plante manque de matière première", "presque pas de CO₂ dissous : elle en manque"] : I >= 2.9 ? "la lumière ne limite presque plus" : C < 2 ? "rapproche la lampe, ou ajoute du CO₂" : "rapproche la lampe : la plante reçoit plus de lumière");
+      /* ---- scène ---- */
+      var X0 = 10, Y0 = 92, LW = W - 20, LH = 356, BW = Math.min(mob ? 186 : 250, W * 0.56), bx = W - 26 - BW / 2, xg = bx - BW / 2, xd = bx + BW / 2, yb = 414, yt = 128, ye = 168, sol = 414, lmax = xg - (mob ? 24 : 30), lmin = 40; D.card(ctx, X0, Y0, LW, LH);
+      var pos = function(z){ return D.lerp(lmax, lmin, Math.pow((z - 10) / 90, 0.62)); }; G.inv = function(x){ return 10 + 90 * Math.pow(D.clamp((lmax - x) / (lmax - lmin), 0, 1), 1 / 0.62); }; var lx = G.lx = pos(d), ly = 250, f = br * D.clamp(0.30 + 0.24 * Math.log(1 + 6 * I), 0.30, 1);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, X0, Y0, LW, LH, 12); ctx.clip(); ctx.fillStyle = dk ? D.lin(ctx, 0, Y0, 0, sol, [[0, "#16263f"], [1, "#1d3352"]]) : D.lin(ctx, 0, Y0, 0, sol, [[0, "#fbfcfe"], [1, "#e9eff6"]]); ctx.fillRect(X0, Y0, LW, LH); ctx.fillStyle = dk ? D.lin(ctx, 0, sol - 12, 0, Y0 + LH, [[0, "#33476a"], [1, "#22324e"]]) : D.lin(ctx, 0, sol - 12, 0, Y0 + LH, [[0, "#dfe6ee"], [1, "#c6d1de"]]); ctx.fillRect(X0, sol - 12, LW, LH);
+        /* ombres */
+        ctx.save(); ctx.filter = "blur(6px)"; ctx.fillStyle = "rgba(20,40,70,.30)"; ctx.beginPath(); ctx.ellipse(bx + 14, yb + 2, BW * 0.52, 11, 0, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.ellipse(lx - 4, sol + 2, 30, 7, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+        /* faisceau */
+        if (br > 0.02){ var a0 = 0.62 * f, hx = lx + 21; ctx.beginPath(); ctx.moveTo(hx, ly - 24); ctx.lineTo(xd - 4, ly - 24 - (xd - hx) * 0.20); ctx.lineTo(xd - 4, ly + 24 + (xd - hx) * 0.34); ctx.lineTo(hx, ly + 24); ctx.closePath(); ctx.save(); ctx.clip(); ctx.fillStyle = D.lin(ctx, hx, 0, xd, 0, [[0, "rgba(255,214,84," + (0.85 * br).toFixed(3) + ")"], [0.45, "rgba(255,222,110," + a0.toFixed(3) + ")"], [1, "rgba(255,230,140," + (a0 * 0.35).toFixed(3) + ")"]]); ctx.fillRect(hx, Y0, xd - hx, LH); ctx.restore(); ctx.fillStyle = D.rad(ctx, hx, ly, 4, 66, [[0, "rgba(255,232,140," + (0.8 * br).toFixed(3) + ")"], [1, "rgba(255,232,140,0)"]]); ctx.fillRect(hx - 66, ly - 66, 132, 132); }
+        /* lampe */
+        ctx.fillStyle = D.lin(ctx, lx - 24, 0, lx + 24, 0, [[0, "#8ea0b6"], [0.35, "#dfe7f0"], [1, "#73859d"]]); D.rr(ctx, lx - 25, sol - 9, 50, 11, 5); ctx.fill(); ctx.fillStyle = D.lin(ctx, lx - 4, 0, lx + 4, 0, [[0, "#7e90a8"], [0.4, "#e6edf5"], [1, "#7e90a8"]]); ctx.fillRect(lx - 4, ly + 10, 8, sol - ly - 18); ctx.beginPath(); ctx.arc(lx - 3, ly, 9, 0, 6.2832); ctx.fillStyle = "#4b5d76"; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(lx - 22, ly - 10); ctx.quadraticCurveTo(lx - 6, ly - 15, lx + 19, ly - 30); ctx.lineTo(lx + 19, ly + 30); ctx.quadraticCurveTo(lx - 6, ly + 15, lx - 22, ly + 10); ctx.quadraticCurveTo(lx - 27, ly, lx - 22, ly - 10); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, ly - 30, 0, ly + 30, [[0, "#5d86b6"], [0.35, "#2f6098"], [1, "#173a66"]]); ctx.fill(); ctx.beginPath(); ctx.ellipse(lx + 19, ly, 6, 30, 0, 0, 6.2832); ctx.fillStyle = D.mix("#9aa8ba", "#fff3b0", br); ctx.fill(); ctx.strokeStyle = "#173a66"; ctx.lineWidth = 1.6; ctx.stroke();
+        /* eau */
+        ctx.save(); D.rr(ctx, xg + 5, ye, BW - 10, yb - ye - 6, 15); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, ye, 0, yb, dk ? [[0, "rgba(70,140,195,.55)"], [1, "rgba(40,95,150,.72)"]] : [[0, "rgba(176,221,244,.80)"], [1, "rgba(112,180,222,.85)"]]); ctx.fillRect(xg, ye, BW, yb - ye); if (br > 0.02){ ctx.fillStyle = D.rad(ctx, xg + 4, ly + 20, 8, BW * 1.05, [[0, "rgba(255,240,150," + (0.85 * f).toFixed(3) + ")"], [0.5, "rgba(255,240,150," + (0.34 * f).toFixed(3) + ")"], [1, "rgba(255,240,150,0)"]]); ctx.fillRect(xg, ye, BW, yb - ye); }
+        /* CO₂ dissous */
+        var nc = Math.round(3 + C * 4.2); for (i = 0; i < (C ? nc : 1); i++){ var h1 = (i * 0.61803 + 0.13) % 1, h2 = (i * 0.41421 + 0.37) % 1, px = xg + 16 + (BW - 32) * h1 + 7 * Math.sin(T0 * 0.5 + i * 1.7), py = ye + 16 + (yb - ye - 40) * h2 + 6 * Math.cos(T0 * 0.43 + i * 2.3); D.disc(ctx, px, py, 3.4, "#e07a22"); D.disc(ctx, px - 1, py - 1, 1.1, "rgba(255,255,255,.7)"); }
+        /* gravier et élodée */
+        for (i = 0; i < 34; i++){ var gx = xg + 8 + (BW - 16) * ((i * 0.618 + 0.3) % 1), gy = yb - 10 - 7 * ((i * 0.414) % 1); ctx.beginPath(); ctx.ellipse(gx, gy, 6.5, 4.4, i, 0, 6.2832); ctx.fillStyle = ["#a9a093", "#c3bbae", "#8f887d", "#d3ccbf"][i % 4]; ctx.fill(); }
+        var kb = mob ? 0.86 : 1.05; G.src = [brin(ctx, bx - BW * 0.22, yb - 14, mob ? 128 : 136, -12, 0.3, kb), brin(ctx, bx + BW * 0.23, yb - 14, mob ? 140 : 148, 12, 2.2, kb), brin(ctx, bx + 2, yb - 12, mob ? 164 : 170, 2, 4.1, kb * 1.08)];
+        /* bulles */
+        bul.forEach(function(b){ var s = G.src[b.s], y = s[1] - 4 + (ye - s[1] + 4) * b.u, x = s[0] + b.x * Math.min(1, b.u * 3) + 3.2 * Math.sin(b.u * 13 + b.p), q = b.r * (0.72 + 0.38 * b.u) * Math.min(1, b.u * 9 + 0.35); ctx.beginPath(); ctx.arc(x, y, q, 0, 6.2832); ctx.fillStyle = D.rad(ctx, x - q * 0.3, y - q * 0.35, q * 0.1, q, [[0, "rgba(255,255,255,.95)"], [0.55, "rgba(236,248,255,.62)"], [1, "rgba(150,205,236,.75)"]]); ctx.fill(); ctx.strokeStyle = dk ? "#d8eeff" : "#2c7cb0"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.beginPath(); ctx.arc(x - q * 0.34, y - q * 0.36, q * 0.24, 0, 6.2832); ctx.fillStyle = "#ffffff"; ctx.fill(); });
+        if (br < 0.99){ ctx.fillStyle = "rgba(10,24,56," + (0.42 * (1 - br)).toFixed(3) + ")"; ctx.fillRect(xg, ye, BW, yb - ye); } ctx.restore();
+        /* surface, ondes, verre */
+        ctx.beginPath(); ctx.ellipse(bx, ye, BW / 2 - 5, 8, 0, 0, 6.2832); ctx.fillStyle = dk ? "rgba(140,200,240,.45)" : "rgba(214,239,251,.92)"; ctx.fill(); ctx.strokeStyle = dk ? "#9fcdf0" : "#7fb6d8"; ctx.lineWidth = 1.3; ctx.stroke(); ond.forEach(function(o){ ctx.beginPath(); ctx.ellipse(o.x, ye, 4 + 22 * o.t, 1.4 + 5 * o.t, 0, 0, 6.2832); ctx.strokeStyle = "rgba(44,124,176," + (0.8 * (1 - o.t)).toFixed(3) + ")"; ctx.lineWidth = 1.5; ctx.stroke(); });
+        var gl = dk ? "rgba(190,215,245,.85)" : "rgba(88,120,155,.85)"; ctx.strokeStyle = gl; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xg - 5, yt); ctx.quadraticCurveTo(xg + 2, yt + 3, xg + 2, yt + 14); ctx.lineTo(xg + 2, yb - 18); ctx.quadraticCurveTo(xg + 2, yb, xg + 20, yb); ctx.lineTo(xd - 20, yb); ctx.quadraticCurveTo(xd - 2, yb, xd - 2, yb - 18); ctx.lineTo(xd - 2, yt + 14); ctx.quadraticCurveTo(xd - 2, yt + 3, xd + 5, yt); ctx.stroke(); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(bx, yt, BW / 2 + 5, 7, 0, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255," + (dk ? 0.20 : 0.55) + ")"; D.rr(ctx, xg + 12, yt + 26, 6, 226, 3); ctx.fill(); D.rr(ctx, xg + 22, yt + 26, 2.5, 190, 1); ctx.fill(); D.rr(ctx, xd - 14, yt + 40, 3, 200, 1.5); ctx.fill();
+        if (br < 0.99){ ctx.fillStyle = "rgba(10,24,56," + (0.34 * (1 - br)).toFixed(3) + ")"; ctx.fillRect(X0, Y0, LW, LH); } ctx.restore(); });
+      /* compteur, distance, légende */
+      var blanc = !dk && br < 0.5, ct = blanc ? "#ffffff" : VE; D.raw(ctx, function(){ D.T(ctx, "bulles par minute", 24, 112, {s:14.5, w:800, c:blanc ? "#ffffff" : D.nt(ctx, VE), a:"left"}); D.T(ctx, sait ? rs : "?", 24, 142, {s:38, w:900, c:blanc ? "#ffffff" : D.nt(ctx, VE), a:"left"}); });
+      var yc = 192, x1 = bx, tx = D.fx(dem ? d : ds.value, 0) + " cm", cc = blanc ? "#ffe29a" : JA; D.raw(ctx, function(){ var q = blanc ? "#ffe29a" : D.nt(ctx, JA), xe = xg - 3; if (xe - lx - 19 > 14) D.line(ctx, [[lx + 19, yc - 4], [lx + 19, yc + 12]], q, 1.4); D.T(ctx, tx, Math.min(Math.max(lx + 6, 40), xg - 38), 178, {s:17, w:900, c:q, a:mob ? "center" : "center"}); if (xe - lx - 19 > 14) D.arrow(ctx, xe, yc + 4, lx + 20, yc + 4, q, 1.8, 8); });
+      if (!dem || t > 1){ if (!dem) D.appel(ctx, lx, sol - 3, 9, "#1a5fa8", T0); } D.dot(ctx, lx, sol - 3, D.BLUE, 7);
+      D.raw(ctx, function(){ var q = blanc || dk ? "#e6eef8" : "#3d4c61"; D.disc(ctx, 28, 434, 4.4, "#e07a22"); D.T(ctx, "CO₂ dissous", 38, 435, {s:13.5, w:700, c:q, a:"left"}); ctx.beginPath(); ctx.arc(mob ? 136 : 146, 434, 5, 0, 6.2832); ctx.fillStyle = "#eef8ff"; ctx.fill(); ctx.strokeStyle = "#2c7cb0"; ctx.lineWidth = 1.4; ctx.stroke(); D.T(ctx, "bulle", mob ? 146 : 156, 435, {s:13.5, w:700, c:q, a:"left"}); D.T(ctx, mob ? "film × 20" : "film accéléré 20 fois", W - 24, 435, {s:13.5, w:700, c:q, a:"right"}); });
+      /* ---- courbe ---- */
+      D.card(ctx, 10, 456, W - 20, 134); var A = G.A = D.plot(ctx, {L:48, R:W - 30, T:484, B:556, x0:10, x1:100, y0:0, y1:33, xt:[[10, null], [25, null], [50, null], [75, null], [100, null]], yt:[[0, null], [10, null], [20, null], [30, null]]}); [10, 25, 50, 75, 100].forEach(function(z){ D.T(ctx, String(z), A.X(z), A.B + 12, {s:13.5, w:600, c:D.MUT}); }); [0, 15, 30].forEach(function(z){ D.T(ctx, String(z), A.L - 9, A.Y(z), {s:13.5, w:600, c:D.MUT, a:"right"}); });
+      D.T(ctx, "bulles par minute", 24, 471, {s:13.5, w:800, c:VE, a:"left"}); D.T(ctx, "distance de la lampe (cm)", W - 24, 581, {s:13.5, w:700, c:D.MUT, a:"right"});
+      if (vu){ var K = []; for (i = 0; i <= 90; i++){ var z = vu[0] + (vu[1] - vu[0]) * i / 90; K.push([A.X(z), A.Y(R(z, C, 1))]); } if (vu[1] - vu[0] > 0.5) D.line(ctx, K, lum ? VE : D.MUT, lum ? 3.2 : 2, lum ? null : [5, 4]); } var qx = A.X(dem ? d : ds.value), qy = A.Y(dem && br > 0 && br < 1 ? r * br : r); D.line(ctx, [[qx, A.B], [qx, qy]], JA, 1.6, [4, 4]); if (!dem) D.appel(ctx, qx, qy, 9, "#0f7a5c", T0); D.dot(ctx, qx, qy, lum ? VE : D.RED, 7); if (sait && lum) D.T(ctx, rs, qx > A.R - 24 ? qx - 13 : qx + 14, Math.max(qy - 8, 489), {s:16, w:900, c:VE, a:qx > A.R - 24 ? "right" : "left", halo:true});
+      ctx.restore(); V.end();
+      ro.set(0, lum ? (I * 100 % 1 ? "≈ " : "") + D.fx(I * 100, 0) + " %" : "0 %"); ro.set(1, sait ? (r ? "≈ " : "") + rs + " / min" : "?"); ro.set(2, sait ? (r ? "≈ " + D.fx(r * 0.18, 1) : "0") + " mL" : "?");
+      nt(dem && !sait ? (t < 3.4 ? "Cette plante verte, l'élodée, vit sous l'eau. À la lumière, des bulles sortent de ses tiges. Film accéléré 20 fois." : "On ne change qu'une chose à la fois : la lumière.") : !lum ? "Lampe éteinte : plus de photosynthèse, donc plus de bulles (la plante respire seulement)." : C < 0.5 ? "Presque pas de CO₂ dissous : la plante manque de matière première, la production est très faible." : I >= 2.9 ? "Près de la lampe, la courbe s'aplatit : la lumière ne limite presque plus, un autre facteur prend le relais (le CO₂, ou la plante elle-même)." : "Rapproche la lampe ou ajoute du CO₂ : le nombre de bulles augmente. À 2 fois plus loin, la plante reçoit 4 fois moins de lumière.", lum ? "ok" : ""); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } var r = R(demo.on ? d : ds.value, cb.value, on.value); acc += r / 3 * dt; function al(){ gr = (gr * 16807) % 2147483647; return gr / 2147483647; } while (acc >= 1){ acc -= 1; ns = (ns + 1) % 4; bul.push({s:[2, 0, 1, 2][ns], u:0, x:(al() - 0.5) * 22, p:al() * 6, r:5.4 + 2.8 * al(), v:0.30 + 0.09 * al()}); }
+      bul.forEach(function(b){ b.u += b.v * dt * (0.55 + b.u); if (b.u >= 1 && G.src){ ond.push({x:G.src[b.s][0] + b.x, t:0}); } }); bul = bul.filter(function(b){ return b.u < 1; }); ond.forEach(function(o){ o.t += dt * 1.6; }); ond = ond.filter(function(o){ return o.t < 1; }); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c08-plante-aquatique> */
 
 /* ===== 2 · Facteurs limitants ===== */
 SFA.sim({

@@ -481,40 +481,40 @@ SFA.sim({
   aRetenir:"Dans un cercle de rayon 1, le point M a pour coordonnées (cos α ; sin α). Comme le rayon est 1, Pythagore donne sin² α + cos² α = 1.",
   piege:"sin α et cos α ne dépassent jamais 1 (ce sont les côtés d'un triangle dont l'hypoténuse est 1), alors que tan α devient très grand quand α approche 90°.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, v = {}, wake = 3;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, v = {}, wake = 3, tour = 0;
     var al = k.slider("Angle α", 0, 89, 1, 40, "°", stop); [30, 45, 60].forEach(function(a){ k.button(a + "°", function(){ al.set(a); stop(); }); }); var gd = k.toggle("Cercle en grand, sans les courbes", false, stop), zz = 1;
-    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["cos α", "sin α", "tan α", "sin² α + cos² α"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ tour = 0; drive(0); }), ro = k.readouts(["cos α", "sin α", "tan α", "sin² α + cos² α"]), nt = D.note(k);
     function lire(){ v = {a:+al.value, s:1, c:1, t:1, m:90, id:1, z:gd.value ? 0 : 1}; wake = 2; }
     function stop(){ demo.stop(); lire(); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    /* démo : s, c, t = grandeurs montrées ; m = plus grand angle déjà tracé sur la courbe */
-    var PA = [[0.3, 14], [2.8, 30], [11.9, 30], [14.4, 90], [18.1, 90], [19.3, 45], [20.9, 45], [21.9, 60], [26.6, 60]];
-    function drive(t){ v = {a:va(t, PA), s:t >= 3 ? 1 : 0, c:t >= 7 ? 1 : 0, t:t >= 18 ? Math.min(D.u(t, 18.6, 19.2), 1 - D.u(t, 26.4, 26.8)) : 0, id:t >= 22.4 ? 1 : 0, z:t < 26.6 ? D.ease(D.u(t, 11, 12)) : 1 - D.ease(D.u(t, 26.6, 27))}; v.m = t > 14.4 ? 90 : Math.max(14, v.a); al.set(Math.min(89, Math.round(v.a))); }
+    /* démo : s, c, t = grandeurs montrées ; m = plus grand angle déjà tracé sur la courbe ; le cercle reste en grand jusqu'à la tangente ; remise à zéro sous la question (w : 1 → 0 au début de la boucle suivante) */
+    var PA = [[0.9, 14], [3, 30], [11, 30], [14.6, 90], [18.1, 90], [19.4, 45], [20.9, 45], [21.9, 60], [27, 60]];
+    function drive(t){ var w = tour ? 1 - D.ease(D.u(t, 0, 0.9)) : 0; v = {a:w ? D.lerp(14, 60, w) : va(t, PA), s:t >= 3 ? 1 : 0, c:t >= 7 ? 1 : 0, t:t >= 18 ? D.u(t, 18.7, 19.3) : tour ? 1 - D.u(t, 0, 0.4) : 0, id:0, z:t < 3 ? w : D.ease(D.u(t, 18.1, 19.2))}; v.m = t > 14.4 ? 90 : Math.max(14, v.a); al.set(Math.min(89, Math.round(v.a))); }
     var TI = [[0, [["Un "], ["sinus", "OR"], [" peut-il dépasser 1 ?"]]],
       [3, [["Rayon 1 : "], ["sin α est la hauteur", "OR"]], ["sin 30° = opposé ÷ hypoténuse = 0,5 ÷ 1", "opposé ÷ hypoténuse = 0,5 ÷ 1"]],
       [7, [["Et "], ["cos α est la largeur", "VE"]], ["cos 30° = adjacent ÷ hypoténuse ≈ 0,87 ÷ 1", "adjacent ÷ hypoténuse ≈ 0,87 ÷ 1"]],
       [11, "On tourne jusqu'à 90°"],
-      [14.6, [["Le sinus "], ["s'arrête à 1", "OR"]], ["la hauteur ne dépasse pas le rayon du cercle", "jamais plus haut que le rayon"]],
-      [18.1, [["La "], ["tangente", "BL"], [", elle, dépasse 1"]], ["tan 45° = 1, et après 45° elle continue de monter", "après 45°, tan α est plus grande que 1"]],
-      [22.4, [["Non : "], ["sin", "OR"], [" et "], ["cos", "VE"], [" ≤ 1"]], ["ni la hauteur ni la largeur ne dépassent le rayon", "ni hauteur ni largeur au-delà du rayon"]]];
+      [14.6, [["Le sinus "], ["s'arrête à 1", "OR"]], "jamais plus haut que le rayon"],
+      [18.1, [["La "], ["tangente", "BL"], [", elle, dépasse 1"]], "après 45°, tan α est plus grande que 1"],
+      [22.4, [["Non : "], ["un sinus", "OR"], [" ne dépasse pas 1"]], ["un cosinus non plus, car le rayon vaut 1", "un cosinus non plus : le rayon vaut 1"]]];
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null; if (!G.p) return; wake = 2;
       if (Math.hypot(p.x - G.p[0], p.y - G.p[1]) < 34) best = "M"; else if (A && p.x > A.L - 12 && p.y > G.T - 10 && p.y < G.oy + 26) best = "C"; else if (Math.abs(Math.hypot(p.x - G.ox, p.y - G.oy) - G.R) < 16 && p.x > G.ox - 8 && p.y < G.oy + 8) best = "M";
       if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
       if ((type === "drag" || type === "down") && drag){ al.set(D.clamp(Math.round(drag === "M" || !A ? Math.atan2(G.oy - p.y, Math.max(1, p.x - G.ox)) / RD : A.ix(p.x)), 0, 89)); lire(); } if (type === "up") drag = null; });
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), a = v.a, r = a * RD, si = Math.sin(r), co = Math.cos(r), ta = Math.tan(r), fs = mob ? 18 : 20, ar = Math.round(a), sa = D.sg(Math.sin(ar * RD), 2), ca = D.sg(Math.cos(ar * RD), 2), tt = Math.tan(ar * RD), at = Math.abs(a - ar) < 0.02;
       M.page(ctx, W, H);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["*M* ("], [n2(co), "VE"], [" ; "], [D.nz(si, si > 0.99 && si < 1 ? 4 : 2), "OR"], [")"]], ["la largeur est cos α, la hauteur est sin α", "largeur cos α, hauteur sin α"]);
+      if (on) M.head(ctx, W, h[1], h[2], h[0] ? 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25) : 1); else M.head(ctx, W, [["*M* ("], [n2(co), "VE"], [" ; "], [D.nz(si, si > 0.99 && si < 1 ? 4 : 2), "OR"], [")"]], ["la largeur est cos α, la hauteur est sin α", "largeur cos α, hauteur sin α"]);
       /* z : 0 = le cercle seul, en grand ; 1 = le cercle et les courbes ; q : place laissée à la tangente */
       if (on) zz = v.z; else { zz += (v.z - zz) * 0.16; if (Math.abs(v.z - zz) > 0.003) wake = Math.max(wake, 0.3); else zz = v.z; } var z = zz, q = v.t * z, R1 = Math.min(190, W * 0.405), R0 = Math.min(340, W - (mob ? 84 : 120) - 36 * v.t), R = G.R = D.lerp(R0, R1, z), ox = G.ox = D.lerp((W - R0 - 36 * v.t) / 2 - (mob ? 2 : 8), mob ? 30 : 42, z), T0y = 178, b0 = H - 76, oy = G.oy = D.lerp(Math.min(b0, (T0y + b0) / 2 + R / 2 + 10), b0, q), y1 = oy - R, T = G.T = D.lerp(Math.max(T0y, y1 - 40), T0y, q), mx = (oy - T) / R, pl = D.lerp(W + 10, (mob ? 30 : 42) + R1 + (mob ? 64 : 84), z), pr = pl + W - (mob ? 26 : 34) - (mob ? 30 : 42) - R1 - (mob ? 64 : 84), xr = D.lerp(ox + R + (mob ? 20 : 34), pr, z), P = G.p = [ox + R * co, oy - R * si], es = mob ? 25 : 31;
       /* égalités : mêmes places du début à la fin */
       var eg = function(nom, val, vu, col, x, y){ M.eq(ctx, [[nom + " " + (at ? ar + "°" : "α"), col], [vu && at ? val : " = ?", vu && at ? col : "GR"]], x, y, {s:es, mx:W * 0.43}); }, lib = !on || t >= 18.1;
-      if (on && t < 3) M.eq(ctx, [["sin α", "OR"], " > 1 ?"], W / 2, 118, {s:mob ? 32 : 38}); else if (on && t >= 22.4) M.eq(ctx, [["sin", "OR"], "² α + ", ["cos", "VE"], "² α = ", ["1", "RO"]], W / 2, 118, {s:mob ? 32 : 38}); else if (on && lib) eg("tan", D.sg(tt, 2) + n2(tt), v.t > 0, "BL", W / 2, 118);
+      if (on && t < 3) M.eq(ctx, [["sin α", "OR"], " > 1 ?"], W / 2, 118, {s:mob ? 32 : 38}); else if (on && t >= 22.4){ M.eq(ctx, [["sin α", "OR"], " ≤ 1"], W * 0.255, 118, {s:mob ? 29 : 36}); M.eq(ctx, [["cos α", "VE"], " ≤ 1"], W * 0.75, 118, {s:mob ? 29 : 36}); } else if (on && lib) eg("tan", D.sg(tt, 2) + n2(tt), v.t > 0, "BL", W / 2, 118);
       else { eg("sin", sa + n2(si), v.s, "OR", W * 0.255, lib ? 104 : 118); eg("cos", ca + n2(co), v.c, "VE", W * 0.75, lib ? 104 : 118); if (lib) eg("tan", D.sg(tt, 2) + (tt > 999 ? D.fx(tt, 0) : n2(tt)), 1, "BL", W / 2, 144); }
       /* quart de cercle, axes, ligne de hauteur 1 */
       M.zone(ctx, function(x){ x.moveTo(ox, oy); x.arc(ox, oy, R, 0, -Math.PI / 2, true); x.closePath(); }, "GR", 0.06); M.fl(ctx, ox - 8, oy, ox + R + (mob ? 26 : 40), oy, "EN", 1.3, 9); M.fl(ctx, ox, oy + 8, ox, Math.max(T, y1 - 34), "EN", 1.3, 9); M.angle(ctx, ox, oy, R, -Math.PI / 2, 0, "EN");
-      M.line(ctx, [[ox, y1], [xr, y1]], "RO", 1.5, [6, 5]); M.T(ctx, "1", ox - (a > 80 ? mob ? 17 : 19 : 13), y1, {s:fs, c:"RO", a:"center"}); M.T(ctx, "1", ox + R, oy + 17, {s:fs - 2, c:"GR", a:"center"});
+      M.line(ctx, [[ox, y1], [xr, y1]], "RO", 1.5, [6, 5]); M.T(ctx, "1", Math.max(16.5, ox - (a > 80 ? mob ? 17 : 19 : 13)), y1, {s:fs, c:"RO", a:"center"}); M.T(ctx, "1", ox + R, oy + 17, {s:fs - 2, c:"GR", a:"center"});
       /* courbes à côté, à la même échelle verticale */
-      var plot = function(fn){ var o = D.u(z, 0.55, 1); if (o <= 0) return; ctx.save(); ctx.globalAlpha *= o; fn(); ctx.restore(); }, A = G.A = null, F = [[Math.sin, "OR", v.s || on], [Math.cos, "VE", v.c], [Math.tan, "BL", v.t]];
+      var plot = function(fn){ var o = D.u(z, 0.84, 1); if (o <= 0) return; ctx.save(); ctx.globalAlpha *= o; fn(); ctx.restore(); }, A = G.A = null, F = [[Math.sin, "OR", v.s || on], [Math.cos, "VE", v.c], [Math.tan, "BL", v.t]];
       plot(function(){ A = G.A = M.axes(ctx, {L:pl, R:pr, T:T + 6, B:oy, x0:0, x1:90, y0:0, y1:(oy - T - 6) / R, xt:(mob ? [45, 90] : [30, 60, 90]).map(function(z){ return [z, z + "°"]; }), yt:[], nx:"α"});
       F.forEach(function(f){ if (!f[2]) return; var g = function(z){ var y = f[0](z * RD); return y > mx + 0.2 || z > 89.5 && f[1] === "BL" ? NaN : y; }; ctx.save(); ctx.globalAlpha *= +f[2]; if (v.m > a + 0.5) M.courbe(ctx, g, A, 0, v.m, M.pale(ctx, f[1], 0.62), 1.8); M.courbe(ctx, g, A, 0, Math.max(0.5, a), f[1], 3); ctx.restore(); }); });
       /* tangente au cercle, au point (1 ; 0) */
@@ -527,12 +527,13 @@ SFA.sim({
       if (a > 13) M.T(ctx, "sin α", a < 46 ? P[0] - 9 : P[0] + 9, (oy + P[1]) / 2 + (a < 46 ? 8 : 0), {s:fs, c:"OR", a:a < 46 ? "right" : "left"}); if (vc && a < 76) M.T(ctx, "cos α", ox + R * co / 2, oy + 17, {s:fs, c:"VE", a:"center"});
       /* points : M sur le cercle, et les valeurs sur les courbes */
       plot(function(){ if (v.t > 0 && ta <= mx && a < 89) M.pt(ctx, A.X(a), A.Y(ta), "BL", 5); if (vc) M.pt(ctx, A.X(a), A.Y(co), "VE", 5); if (on) M.pt(ctx, A.X(a), A.Y(si), "OR", 6.5); else M.poi(ctx, A.X(a), A.Y(si), "OR", 7); });
-      M.poi(ctx, P[0], P[1], "EN", 8, on || drag ? null : T0); M.T(ctx, "*M*", P[0] + (a > 70 ? 15 : co * 21), P[1] - (a > 70 ? 17 : 8 + si * 12), {s:fs, a:"center"});
-      M.leg(ctx, W, H - 24, [["sin α : hauteur", "OR"], ["cos α : largeur", "VE"]].concat(v.t > 0 ? [[mob ? "tan α : tangente" : "tan α : sur la tangente", "BL"]] : []), mob ? 14 : 16.5); V.end();
+      M.poi(ctx, P[0], P[1], "EN", 8, on || drag ? null : T0); /* nom du point : à l'intérieur du quart de cercle, à gauche de M, puis à droite quand le rayon est presque vertical */
+      var um = D.u(a, 64, 74), dm = um < 0.5 ? r + 2.36 : -0.62; ctx.save(); ctx.globalAlpha *= Math.abs(um * 2 - 1); M.T(ctx, "*M*", P[0] + 24 * Math.cos(dm) + (um < 0.5 ? 0 : 3), P[1] - 24 * Math.sin(dm), {s:fs, a:"center"}); ctx.restore();
+      M.leg(ctx, W, H - 24, [["sin α : hauteur", "OR"], ["cos α : largeur", "VE"]].concat(v.t > 0 ? [["tan α : tangente", "BL"]] : []), mob ? 14 : 16.5); V.end();
       var f3 = function(z){ return D.nz(z, z > 0.999 && z < 1 ? 4 : 3); }; ro.set(0, v.c ? f3(co) : "?"); ro.set(1, v.s ? f3(si) : "?"); ro.set(2, v.t ? (a > 89.5 ? "n'existe pas" : f3(ta)) : "?"); ro.set(3, v.id ? "1" : "?");
       nt(on ? (t < 11 ? "L'hypoténuse est le rayon du cercle : elle vaut 1. Les deux autres côtés du triangle sont donc sin α et cos α." : t < 18.1 ? "Le point M reste sur le cercle : sa hauteur ne peut pas dépasser le rayon, qui vaut 1." : "tan α = opposé ÷ adjacent se lit sur la droite bleue, tangente au cercle.") : a === 0 ? "α = 0° : le triangle est aplati, sin α = 0 et cos α = 1." : ta > mx ? "tan α ≈ " + D.nz(ta, 1) + " sort de la page : elle grandit sans limite quand α approche 90°, alors que sin α et cos α restent sous 1." : "M a pour coordonnées (cos α ; sin α) et sin² α + cos² α = 1, quel que soit l'angle.", ""); }
     drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
-    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play();
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; tour++; } drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play();
   }
 });
 })();

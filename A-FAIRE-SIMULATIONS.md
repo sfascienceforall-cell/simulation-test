@@ -550,3 +550,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : m6-c01-demi-vie, b3-c01-retire-espece, b3-3d-villosite, b3-c05-thorax-modele (maquettes), b3-c07-comptage-stomates (manuel), m6-c05-plan-normal, m6-c08-galton, m6-c10-normale ; retouches m3-c03-ab, m5-c01-restriction, b3-c05-effort.
 - Vague 11 : b4-c01-microscope (maquette), b3-c04-circuit, b3-c06-bilan, m6-c10-binom-normale (manuel), b3-c03-amylase, b3-c07-stomates ; retouche m5-c01-symetrie-reciproque. Lots W68, W70 finis.
 - Vague 11 : b4-c03-pompe, b3-c07-transpiration (maquettes), b4-c01-zoom, m6-c05-plans-secants (manuel), m6-c02-croissance ; retouches m3-c03-tarifs, m3-c08-encadrement. Lots W65, W67 finis.
+- Vague 11 : m6-c10-tcl, b3-c06-levures (maquettes), b3-c08-plante-aquatique, b4-c04-tph (manuel) ; retouches m3-c10-cercle, m5-c03-indetermination, m5-c03-saut, b3-c04-circuit. Lot W69 fini : les maths du lycée sont toutes refaites.

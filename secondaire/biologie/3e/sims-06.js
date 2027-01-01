@@ -588,46 +588,82 @@ SFA.sim({
 /* </v8 b3-c06-bilan> */
 
 /* ===== 2 · Levures ===== */
+/* <v8 b3-c06-levures> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : trois flacons identiques dans trois bains (glace, tiède, brûlant) ; les ballons ont leur vrai volume, les courbes se tracent dans la carte */
+var Q = D.Q, H = 620, TF = 28, UC = 15.5, CB = "#1f6fc4", CM = "#d2700f", CH = "#c8372d";   /* UC : centimètres par unité de la maquette */
+function actL(t){ return t <= 35 ? Math.pow(2, (t - 35) / 10) : Math.max(0, 1 - Math.pow((t - 35) / 20, 2)); }
+/* sucre consommé (g) : vitesse 0,25 g/min à 35 °C, qui baisse quand il reste peu de sucre ; volume de CO₂ à la température du bain */
+function serie(T, s0){ var v = 0.25 * actL(T), s = s0, out = [], dt = 0.05, Vm = 22.41 * (T + 273.15) / 273.15, i, m, r; for (i = 0; i <= 2400; i++){ if (i % 20 === 0) out.push([(s0 - s) / 180.16 * 2 * Vm, s, v * s / (1 + s) / 180.16 * 2 * Vm * 1000]); r = v * s / (1 + s) * dt / 2; m = Math.max(0, s - r); s = Math.max(0, s - v * m / (1 + m) * dt); } return out; }
+function lit(L, t){ var j = Math.min(119, Math.floor(t)), f = t - j; return [0, 1, 2].map(function(n){ return L[j][n] + (L[j + 1][n] - L[j][n]) * f; }); }
 SFA.sim({
   id:"b3-c06-levures", ch:"c06", tag:"Expérience virtuelle",
   titre:"Levures dans un flacon : le ballon qui se gonfle",
-  resume:"Sucre, température, temps : combien de CO₂ les levures produisent-elles dans un flacon fermé ?",
-  but:"Règle la quantité de sucre et la température. Fais avancer le temps : le ballon se gonfle selon le CO₂ produit.",
+  resume:"Même sucre, mêmes levures, trois bains : en une heure, 1,4 L de CO₂ à 35 °C, 0,4 L à 5 °C et rien à 60 °C.",
+  but:"Glisse le point le long des courbes pour faire avancer le temps. Règle le sucre et la température du bain du milieu, et compare avec la glace (5 °C) et le bain brûlant (60 °C). Glisse la maquette pour la tourner.",
   aRetenir:"Les levures libèrent de l'énergie en dégradant le sucre et rejettent du CO₂ qui gonfle le ballon. Sans dioxygène (flacon fermé), c'est une fermentation : glucose → alcool + CO₂ + peu d'énergie. La vitesse dépend de la température (optimum vers 35 °C), et la quantité totale de CO₂ dépend du sucre disponible.",
-  piege:"Le ballon ne se gonfle pas plus vite à 60 °C : la chaleur tue les levures. Une température plus basse ralentit la production sans la supprimer. Et sans sucre, il n'y a presque pas de CO₂ : les levures n'ont plus de « carburant ». (Modèle simplifié ; CO₂ dissous négligé.)",
-  build:function(k,S){
-    var c1 = k.canvas(225), c2 = k.canvas(190);
-    var su = k.slider("Sucre au départ", 0, 10, .5, 5, "g");
-    var tp = k.slider("Température", 0, 70, 1, 35, "°C");
-    var tm = k.slider("Temps écoulé", 0, 120, 5, 60, "min");
-    var ro = k.readouts(["CO₂ produit","Sucre restant","Vitesse de production","Levures"]);
-    var nt = k.note("","");
-    function run(){
-      var v = .25*actY(tp.value), s = su.value, out = [], dt = .1, co = 0, Vm = 22.41*(tp.value+273.15)/273.15;
-      for (var i=0;i<=1200;i++){
-        var r = v*s/(1+s);
-        if (i%10===0) out.push([i*dt,co,s,r]);
-        var d = Math.min(s,r*dt); s -= d; co += d/180.16*2*Vm*1000;
-      }
-      return out;
-    }
-    k.draw(function(){
-      var out = run(), cur = out[Math.min(120,Math.round(tm.value))], vmax = su.value/180.16*2*22.41*(tp.value+273.15)/273.15*1000;
-      c2.clear(); var ax = D.axes(c2,{x0:0,x1:120,y0:0,y1:Math.max(100,Math.ceil(vmax/100)*100*1.0),xl:"temps (min)",yl:"CO₂ (mL)",stepX:20,l:56});
-      D.fn(c2,ax,function(x){ var j = Math.min(119,Math.floor(x)), f = x-j; return out[j][1]+(out[j+1][1]-out[j][1])*f; },P.green,3);
-      D.dot(c2,ax.X(tm.value),ax.Y(cur[1]),6,P.violet);
-      /* flacon + ballon */
-      c1.clear(); var cx = c1.W/2, g = c1.ctx, r = 10 + 38*Math.sqrt(Math.min(1,cur[1]/2900));
-      rect(c1,cx-45,128,90,78,"rgba(244,210,122,.6)",P.ink,2.5,10); rect(c1,cx-14,98,28,36,"rgba(255,255,255,.6)",P.ink,2.5);
-      for (var j=0;j<14;j++){ var rr = rng(j+3); circ(c1,cx-38+rr()*76,146+rr()*52,2+rr()*2,"#b5651d"); }
-      g.save(); g.fillStyle = "rgba(240,140,130,.8)"; g.strokeStyle = "#b8473c"; g.lineWidth = 2; g.beginPath(); g.ellipse(cx,98-r*.9,r*.8,r,0,0,6.2832); g.fill(); g.stroke(); g.restore();
-      T(c1,"flacon : eau + sucre + levures",c1.W/2,216,{size:12,color:P.grey});
-      ro.set(0,S.fmt(cur[1],0)+" mL"); ro.set(1,S.fmt(cur[2],1)+" g"); ro.set(2,S.fmt(cur[3]/180.16*2*(22.41*(tp.value+273.15)/273.15)*1000,0)+" mL/min");
-      ro.set(3, tp.value>=55 ? "mortes" : tp.value<8 ? "très lentes" : "actives");
-      nt.set(tp.value>=55 ? "À 55 °C et plus, les levures sont tuées : aucune production de CO₂." : su.value===0 ? "Sans sucre, pas de CO₂ : rien à fermenter." : cur[2]<.05 && tm.value>0 ? "Le sucre est épuisé : le ballon cesse de grossir (la quantité de CO₂ dépend du sucre de départ)." : tp.value<10 ? "Au froid, les levures travaillent très lentement." : "Le ballon se gonfle d'autant plus vite que la température est proche de 35 °C.","ok");
-    });
+  piege:"Le ballon ne se gonfle pas plus vite à 60 °C : la chaleur tue les levures. Une température plus basse ralentit la production sans la supprimer. Et sans sucre, il n'y a presque pas de CO₂ : les levures n'ont plus de « carburant ». (Modèle simplifié, valeurs d'exemple ; CO₂ dissous négligé.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), T0 = 0, mem = {}, orb = Q.orbite(c), G = {}, drag = false, tc = 60, cle = "", LL = [];
+    var su = k.slider("Sucre au départ", 0, 10, 0.5, 5, "g", stop), tp = k.slider("Température du bain du milieu", 0, 70, 1, 35, "°C", stop), tm = k.slider("Temps écoulé", 0, 120, 1, 60, "min", stop);
+    var demo = D.demo(k, function(){ su.set(5); tp.set(35); orb.remet(); drive(0); }), ro = k.readouts(["CO₂ produit (milieu)", "Sucre restant", "Vitesse de production", "Levures"]), nt = D.note(k);
+    function stop(){ demo.stop(); tc = +tm.value; }
+    function drive(t){ tc = t < 6.4 ? 4 * t / 6.4 : D.lerp(4, 60, D.ease(D.u(t, 6.4, 12.3))); tm.set(Math.round(tc)); }
+    var TI = [[0, "Quel ballon va gonfler ?", ""],
+      [3.2, "Même sucre, mêmes levures", ["seule la température du bain change", "seul le bain change"]],
+      [6.5, "Une heure passe", ""],
+      [12.5, [["À 35 °C : "], ["1,4 L de CO₂", CM]], ["les levures consomment le sucre et rejettent ce gaz", "gaz rejeté par les levures"]],
+      [16.5, [["À 5 °C : "], ["0,4 L seulement", CB]], ["le froid ralentit les levures", "le froid les ralentit"]],
+      [20, [["À 60 °C : "], ["rien", CH]], ["la chaleur a tué les levures", "la chaleur les a tuées"]],
+      [23.3, [["Celui du "], ["bain tiède, à 35 °C", CM]], ["comme la pâte à pain, qui lève grâce à ce gaz", "la pâte à pain lève grâce à ce gaz"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 14 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 24; if (orb.geste(type, p, h || drag || p.y > 424)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < 424 ? "grab" : "default"; return; } if (type === "down" && h) drag = true;
+      if (drag && (type === "down" || type === "drag")){ demo.stop(); tm.set(D.clamp(Math.round(A.ix(p.x)), 0, 120)); tc = +tm.value; render(); } if (type === "up") drag = false; });
+    var X = [-1.06, 0, 1.06], HF = 0.82, RF = 0.24, ZP = 0.13;   /* flacons : position, hauteur, rayon ; ZP hauteur du bloc chauffant */
+    function prof(z){ return z < 0.52 ? RF : z < 0.68 ? RF - (RF - 0.085) * D.ease((z - 0.52) / 0.16) : 0.085; }
+    function silh(x, Y, a, c0, z1){ var p = Y.I(a, 0, c0), i, n = 26; x.beginPath(); for (i = 0; i <= n; i++) x[i ? "lineTo" : "moveTo"](p[0] - prof(z1 * i / n) * Y.rx, p[1] - z1 * i / n * Y.vz); x.ellipse(p[0], p[1] - z1 * Y.vz, prof(z1) * Y.rx, prof(z1) * Y.ry, 0, Math.PI, 0); for (i = n; i >= 0; i--) x.lineTo(p[0] + prof(z1 * i / n) * Y.rx, p[1] - z1 * i / n * Y.vz); x.ellipse(p[0], p[1], RF * Y.rx, RF * Y.ry, 0, 0, Math.PI); x.closePath(); }
+    /* un poste : bloc, bain, flacon, ballon ; v = volume (L), r = vitesse relative */
+    function poste(ctx, Y, j, T, v, r, col, dk){ var a = X[j], I = Y.I, i, zb = ZP + 0.02, f = D.clamp(r / 90, 0, 1);
+      Y.ombre(ctx, a, 0, 0.50, 0.2); Y.boite(ctx, a - 0.42, -0.42, 0, 0.84, 0.84, ZP, dk ? ["#46597a", "#2c3d5a", "#22314b"] : ["#eef2f7", "#c3ccd8", "#9eaaba"]);
+      Y.poly(ctx, [[a - 0.30, 0.421, 0.03], [a + 0.30, 0.421, 0.03], [a + 0.30, 0.421, 0.10], [a - 0.30, 0.421, 0.10]], D.shade(col, dk ? -0.3 : 0)); Y.poly(ctx, [[a + 0.421, -0.30, 0.03], [a + 0.421, 0.30, 0.03], [a + 0.421, 0.30, 0.10], [a + 0.421, -0.30, 0.10]], D.shade(col, dk ? -0.45 : -0.2));
+      var eau = dk ? "#3a78a8" : "#8ccbec", RB = 0.385, HB = 0.34, NV = 0.26;
+      Y.verre(ctx, a, 0, ZP, RB, HB, NV, eau, function(x){
+        /* flacon */
+        silh(x, Y, a, zb, HF); x.fillStyle = dk ? "rgba(190,215,240,.22)" : "rgba(255,255,255,.62)"; x.fill(); x.save(); silh(x, Y, a, zb, HF); x.clip(); var p = I(a, 0, zb), nl = 0.40, q = I(a, 0, zb + nl), rx = RF * Y.rx, ry = RF * Y.ry; x.fillStyle = D.lin(x, p[0] - rx, 0, p[0] + rx, 0, [[0, "#d9b978"], [0.35, "#f4dfae"], [1, "#b8924f"]]); x.fillRect(p[0] - rx, q[1], 2 * rx, p[1] - q[1] + ry); x.beginPath(); x.ellipse(q[0], q[1], rx, ry, 0, 0, 6.2832); x.fillStyle = f > 0.02 ? "#fbf3dc" : "#ecd39b"; x.fill();
+        for (i = 0; i < 34; i++){ var g = i * 2.39996, u = Math.sqrt((i * 0.618) % 1) * 0.88, w = (i * 0.7548) % 1, px = p[0] + Math.cos(g) * u * rx, py = D.lerp(p[1] + ry * 0.6, q[1] + ry * 1.05, w); D.disc(x, px, py, 1.5, "rgba(138,90,36,.62)"); }
+        if (f > 0.01){ var nb = Math.round(4 + 14 * Math.sqrt(f)); for (i = 0; i < nb; i++){ var w2 = (T0 * (0.35 + 0.25 * ((i * 0.37) % 1)) + i * 0.618) % 1, bx = p[0] + Math.sin(i * 2.4) * rx * 0.78 + Math.sin(T0 * 3 + i) * 1.5; x.beginPath(); x.arc(bx, D.lerp(p[1] + ry * 0.5, q[1] + ry * 0.4, w2), 1.6 + 1.5 * w2, 0, 6.2832); x.fillStyle = "rgba(255,255,255,.55)"; x.fill(); x.strokeStyle = "rgba(255,255,255,.95)"; x.lineWidth = 1; x.stroke(); } for (i = 0; i < 9; i++){ var g2 = i * 2.4; D.disc(x, q[0] + Math.cos(g2) * rx * 0.72 * Math.sqrt((i + 1) / 9), q[1] + Math.sin(g2) * ry * 0.72 * Math.sqrt((i + 1) / 9), 2.6 + Math.sin(T0 * 2 + i) * 0.7, "#ffffff"); } }
+        x.restore(); silh(x, Y, a, zb, HF); x.strokeStyle = dk ? "rgba(200,222,246,.8)" : "#7d9cbd"; x.lineWidth = 1.6; x.stroke(); x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 3; x.lineCap = "round"; x.beginPath(); x.moveTo(p[0] - rx * 0.66, p[1] - 0.10 * Y.vz); x.lineTo(p[0] - rx * 0.66, p[1] - 0.48 * Y.vz); x.stroke();
+        /* glace, puis l'eau devant le flacon */
+        var W0 = I(a, 0, ZP + NV); x.save(); var b0 = I(a, 0, ZP); x.beginPath(); x.ellipse(W0[0], W0[1], RB * 0.94 * Y.rx, RB * 0.94 * Y.ry, 0, Math.PI, 0, true); x.lineTo(b0[0] + RB * 0.94 * Y.rx, b0[1]); x.ellipse(b0[0], b0[1], RB * 0.94 * Y.rx, RB * 0.94 * Y.ry, 0, 0, Math.PI); x.closePath(); x.fillStyle = D.rgba(eau, 0.42); x.fill(); x.restore();
+        if (T < 9) Y.trie(x, [[0.27, 0.12], [-0.05, 0.29], [0.13, 0.25], [-0.26, 0.15], [0.29, -0.08], [-0.28, -0.08]].map(function(z, n){ return [a + z[0], z[1], function(){ Y.boite(x, a + z[0] - 0.045, z[1] - 0.045, ZP + NV - 0.05 + Math.sin(T0 * 1.3 + n) * 0.006, 0.09, 0.09, 0.09, ["#ffffff", "#d3ebfa", "#b4d9f0"]); }]; })); });
+      if (T > 48) for (i = 0; i < 6; i++){ var z = (T0 * 0.28 + i / 6) % 1, sd = i % 2 ? 1 : -1, pv = I(a, 0, ZP + NV); D.disc(ctx, pv[0] + sd * (RB * 0.8 * Y.rx) + Math.sin(T0 + i * 2) * 3, pv[1] - z * 0.55 * Y.S, 4 + 8 * z, (dk ? "rgba(190,210,235," : "rgba(255,255,255,") + (0.55 * Math.sin(Math.PI * z)) + ")"); }
+      /* ballon : sphère du volume réel, couchée quand elle est vide */
+      var rr = Math.pow(3 * v * 1000 / (4 * Math.PI), 1 / 3) / UC, vide = D.clamp(1 - rr / 0.17, 0, 1), R = Math.max(rr, 0.075) * Y.rx, N = I(a, 0, zb + HF), L = R * (1 + 0.5 * vide), ha = R * 1.02 + L + 3; ctx.save(); ctx.translate(N[0], N[1]); ctx.rotate(0.95 * vide); ctx.beginPath(); ctx.moveTo(-5.5, 2); ctx.bezierCurveTo(-6.5, -6, -R, -ha * 0.24, -R, -ha * 0.53); ctx.bezierCurveTo(-R, -ha * 0.86, -R * 0.56, -ha, 0, -ha); ctx.bezierCurveTo(R * 0.56, -ha, R, -ha * 0.86, R, -ha * 0.53); ctx.bezierCurveTo(R, -ha * 0.24, 6.5, -6, 5.5, 2); ctx.closePath();
+      ctx.fillStyle = D.rad(ctx, -R * 0.35, -ha * 0.68, 0, R * 1.75, [[0, D.shade(col, 0.62)], [0.45, D.shade(col, 0.16)], [1, D.shade(col, -0.24)]]); ctx.fill(); ctx.strokeStyle = D.shade(col, -0.34); ctx.lineWidth = 1.5; ctx.stroke(); if (R > 15){ ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(-R * 0.45, -ha * 0.76, R * 0.13, R * 0.22, 0.6, 0, 6.2832); ctx.fill(); } ctx.restore(); D.raw(ctx, function(){ D.rr(ctx, N[0] - 8.5, N[1] - 2.5, 17, 7, 3); ctx.fillStyle = D.shade(col, -0.3); ctx.fill(); });
+      return {x: N[0], y: N[1] - ha * 0.53, R: R, h: N[1] - ha}; }
+    function vol(v){ return v < 0.005 ? "0 L" : v < 0.095 ? D.fx(v, 2) + " L" : D.fx(v, 1) + " L"; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), s0 = +su.value, Tm = +tp.value, TT = [5, Tm, 60], C = [CB, CM, CH], i;
+      var kk = s0 + "/" + Tm; if (kk !== cle){ cle = kk; LL = TT.map(function(T){ return serie(T, s0); }); } var E = LL.map(function(L){ return lit(L, tc); }), vu = on ? [t >= 16.5, t >= 12.5, t >= 20] : [1, 1, 1];
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["À " + Tm + " °C : "], [vol(E[1][0]) + " de CO₂", CM]], s0 ? ["en " + D.fx(tc, 0) + " min, avec " + D.nz(s0, 1) + " g de sucre ; il en reste " + D.fx(E[1][1], 1) + " g", "en " + D.fx(tc, 0) + " min, avec " + D.nz(s0, 1) + " g de sucre"] : ["sans sucre, les levures n'ont rien à consommer", "sans sucre, rien à consommer"]);
+      var SS = Math.min(W / 4.0, 94), Y = Q.cadre(SS, W * 0.5, 416 - 1.28 * SS, dk, orb, [[-1.7, -0.6, -0.2], [1.7, -0.6, -0.2], [1.7, 0.6, -0.2], [-1.7, 0.6, -0.2], [-1.06, 0, 1.9], [0, 0, 2.05], [1.06, 0, 1.6]], W, 76, 424), B = [];
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ Y.socle(x, -1.62, 1.62, -0.56, 0.56, {sol: "parquet", ep: 0.14}); }); Y.trie(ctx, [0, 1, 2].map(function(j){ return [X[j], 0, function(){ B[j] = poste(ctx, Y, j, TT[j], E[j][0], E[j][2], C[j], dk); }]; })); });
+      /* volume écrit dans le ballon, ou à côté s'il est trop petit ; température au pied du bain */
+      B.forEach(function(b, j){ if (!vu[j]) return; var tx = vol(E[j][0]), fs = b.R > 44 ? 21 : 16, rec = j ? 0 : Math.max(0, b.R + B[1].R - Math.hypot(b.x - B[1].x, b.y - B[1].y)) / 2; if (b.R > 27) D.raw(ctx, function(){ D.T(ctx, tx, b.x - rec * (B[1].x > b.x ? 1 : -1), b.y, {s: fs, w: 800, c: "#ffffff", halo: D.shade(C[j], -0.3), hw: 4}); }); else Q.tag(ctx, b.x, b.h - 22, [[tx, C[j], 15]], b.x, b.h - 2, W); });
+      TT.forEach(function(T, j){ var p = Y.I(X[j], 0.66, 0.02); Q.tag(ctx, p[0] + 2, p[1], [[T + " °C", C[j], mob ? 15 : 17]], null, null, W); });
+      if (!SFA.studio) orb.conseil(ctx, W - 92, 92, T0);
+      /* carte : les trois courbes, tracées jusqu'à l'instant choisi */
+      var x0 = 14, y0 = 432, w0 = W - 28, h0 = H - y0 - 12, vx = Math.max(LL[0][120][0], LL[1][120][0], 0.1), pas = vx > 1.5 ? 1 : vx > 0.5 ? 0.5 : 0.1, ym = Math.max(pas, Math.ceil(vx * 1.02 / pas) * pas), yt = []; for (i = 0; i * pas <= ym + 1e-9; i++) yt.push([i * pas, D.nz(i * pas, 1)]); Q.carte(ctx, x0, y0, w0, h0);
+      var A = G.A = D.plot(ctx, {L: x0 + 44, R: W - 32, T: y0 + 36, B: H - 48, x0: 0, x1: 120, y0: 0, y1: ym, xt: [[0, null], [30, "30"], [60, "60"], [90, "90"], [120, "120"]], yt: yt}); D.T(ctx, mob ? "CO₂ (L)" : "CO₂ dans le ballon (L)", x0 + 14, y0 + 17, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "temps (min)", A.R, H - 24, {s: 13.5, w: 700, c: D.MUT, a: "right"}); D.T(ctx, D.fx(tc, 0) + " min", A.R, y0 + 17, {s: 17, w: 800, a: "right"});
+      [2, 0, 1].forEach(function(j){ var P = [], m; if (!on) D.line(ctx, LL[j].map(function(z, n){ return [A.X(n), A.Y(z[0])]; }), D.rgba(C[j], 0.28), 2, [4, 4]); for (m = 0; m < tc; m++) P.push([A.X(m), A.Y(LL[j][m][0])]); P.push([A.X(tc), A.Y(E[j][0])]); D.line(ctx, P, C[j], 3.2); }); D.line(ctx, [[A.X(tc), A.T], [A.X(tc), A.B]], D.MUT, 1.3, [4, 4]);
+      [2, 0, 1].forEach(function(j){ if (j === 1 && !on) D.appel(ctx, A.X(tc), A.Y(E[j][0]), 9, C[j], T0); D.dot(ctx, A.X(tc), A.Y(E[j][0]), C[j], j === 1 ? 7 : 5); });
+      V.end();
+      var e = E[1], q = on && t < 12.5, mort = Tm >= 55; ro.set(0, q ? "?" : D.fx(e[0] * 1000, 0) + " mL"); ro.set(1, q ? "?" : D.fx(e[1], 1) + " g"); ro.set(2, q ? "?" : D.fx(e[2], 0) + " mL/min"); ro.set(3, mort ? "mortes" : Tm < 8 ? "très lentes" : !s0 ? "sans sucre" : e[1] < 0.05 ? "plus de sucre" : "actives");
+      nt(q ? "Trois flacons identiques : eau, " + D.nz(s0, 1) + " g de sucre et levures, fermés par un ballon. Seule la température du bain change." : mort ? "À 55 °C et plus, les levures sont tuées : aucune production de CO₂." : !s0 ? "Sans sucre, pas de CO₂ : rien à fermenter." : e[1] < 0.05 && tc > 0 ? "Dans le bain du milieu, le sucre est épuisé : le ballon cesse de grossir. Le volume final dépend du sucre de départ, la vitesse dépend de la température." : Tm < 10 ? "Au froid, les levures travaillent très lentement." : "Le ballon se gonfle d'autant plus vite que la température est proche de 35 °C."); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c06-levures> */
 
 /* ===== 3 · Effort et énergie ===== */
 SFA.sim({

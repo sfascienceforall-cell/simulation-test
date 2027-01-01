@@ -535,64 +535,92 @@ SFA.sim({
 })();
 /* </v8 m6-c10-binom-normale> */
 
+/* <v8 m6-c10-tcl> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : des dés lancés dans un plateau ; la moyenne de chaque lancer monte une colonne, et les colonnes dessinent une cloche, deux fois plus serrée avec quatre fois plus de dés */
+var Q = D.Q, H = 620, BL = "#2f6fc4", VE = "#1f8a58", OR = "#e08a1e", ORT = "#b25c00", VET = "#1f7a4d";
+function alea(s){ return function(){ s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+var LOI = {
+  d:{n:"un dé", v:[[1, 1 / 6], [2, 1 / 6], [3, 1 / 6], [4, 1 / 6], [5, 1 / 6], [6, 1 / 6]], un:"dés"},
+  a:{n:"un tirage", v:[[0, 0.5], [1, 0.3], [2, 0.12], [5, 0.06], [12, 0.02]], un:"jetons"},
+  b:{n:"un tirage", v:[[0, 0.9], [1, 0.1]], un:"jetons"}
+};
+Object.keys(LOI).forEach(function(z){ var L = LOI[z]; L.mu = L.v.reduce(function(a, q){ return a + q[0] * q[1]; }, 0); L.sg = Math.sqrt(L.v.reduce(function(a, q){ return a + q[1] * (q[0] - L.mu) * (q[0] - L.mu); }, 0)); });
+function tirage(L, m, g){ var r = alea(g), V = [], s = 0, i, j, u, c; for (i = 0; i < m; i++){ u = r(); c = 0; for (j = 0; j < L.v.length - 1; j++){ c += L.v[j][1]; if (u < c) break; } V.push(L.v[j][0]); s += L.v[j][0]; } return {V:V, s:s}; }
 SFA.sim({
   id:"m6-c10-tcl", ch:"c10", tag:"Théorème central limite",
   titre:"La moyenne de beaucoup de tirages devient normale",
-  resume:"Quelle que soit la loi de départ, la distribution des moyennes d'échantillons devient une cloche.",
-  but:"Choisis une loi de départ et la taille m des échantillons. Chaque échantillon est la moyenne de m tirages : elle tombe dans l'histogramme, comparé à la cloche N(μ ; σ/√m). Lance l'animation et augmente m : la cloche apparaît.",
-  aRetenir:"Si on moyenne m tirages indépendants d'une même loi (moyenne μ, écart-type σ), la moyenne a pour espérance μ et pour écart-type σ/√m ; et pour m grand sa distribution est proche d'une loi normale, quelle que soit la loi de départ (théorème central limite, admis). Il faut quadrupler m pour diviser l'écart-type de la moyenne par 2.",
-  piege:"Le théorème porte sur la distribution des <i>moyennes</i>, pas sur les données individuelles : les tirages eux-mêmes restent asymétriques. Et pour une loi très asymétrique il faut un m plus grand pour que la cloche apparaisse.",
-  build:function(k,S){
-    var c=M6.canvas(k,.85,370), P=S.draw.palette;
-    var D={
-      d:{n:"Dé équilibré (1 à 6)",v:[[1,1/6],[2,1/6],[3,1/6],[4,1/6],[5,1/6],[6,1/6]]},
-      a:{n:"Loi très asymétrique",v:[[0,0.5],[1,0.3],[2,0.12],[5,0.06],[12,0.02]]},
-      b:{n:"Pile ou face très biaisé (1 avec p = 0,1)",v:[[0,0.9],[1,0.1]]}
-    };
-    var means=[], lastS=[], lastM=null, run=false, rng=M6.rng(5);
-    function reset(){ means=[]; lastS=[]; lastM=null; sim(300); }
-    var sel=k.select("Loi de départ",[["d","Dé équilibré (1 à 6)"],["a","Loi très asymétrique"],["b","Pile ou face biaisé : 1 avec p = 0,1"]],"d",function(){ reset(); });
-    var m=k.slider("Taille m de l'échantillon",1,100,1,12,"",function(){ reset(); });
-    function draw1(d){ var u=Math.random(),s=0; for(var i=0;i<d.v.length;i++){ s+=d.v[i][1]; if(u<s) return d.v[i][0]; } return d.v[d.v.length-1][0]; }
-    function sim(N){ var d=D[sel.value], mm=m.value; for(var i=0;i<N;i++){ var s=0, arr=[]; for(var j=0;j<mm;j++){ var x=draw1(d); s+=x; if(j<30) arr.push(x); } means.push(s/mm); lastS=arr; lastM=s/mm; } }
-    var lp=k.loop(function(dt){ sim(Math.max(1,Math.round(dt*90))); k.redraw(); if(!run||means.length>=20000) lp.pause(); });
-    k.button("+ 100 échantillons",function(){ sim(100); },true); k.button("+ 2 000 échantillons",function(){ sim(2000); });
-    k.button("Lancer / arrêter l'animation",function(){ run=!run; if(run) lp.play(); });
-    k.button("Remise à zéro",function(){ means=[]; lastS=[]; lastM=null; });
-    var ro=k.readouts(["Échantillons","Moyenne des moyennes","Écart-type observé","Écart-type théorique"]);
-    var nt=k.note("Lance des échantillons pour voir l'histogramme.","ok");
-    sim(300);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, d=D[sel.value], mm=m.value, W=c.W, H=c.H, fs=M6.fs(c,12);
-      var mu=0; d.v.forEach(function(q){mu+=q[0]*q[1];}); var va=0; d.v.forEach(function(q){va+=q[1]*Math.pow(q[0]-mu,2);}); var sg=Math.sqrt(va), sm=sg/Math.sqrt(mm);
-      var lo=mu-4.2*sm, hi=mu+4.2*sm, vmin=d.v[0][0], vmax=d.v[d.v.length-1][0]; lo=Math.max(vmin-0.3,lo); hi=Math.min(vmax+0.3,hi); if(mm===1){ lo=vmin-0.5; hi=vmax+0.5; }
-      var nb, bw;
-      if(mm===1){ nb=vmax-vmin+1; bw=(hi-lo)/nb; }
-      else { var kq=Math.max(1,Math.round((hi-lo)*mm/40)); bw=kq/mm; lo=Math.floor(lo*mm)/mm-0.5/mm; nb=Math.ceil((hi-lo)/bw); hi=lo+nb*bw; }
-      var cnt=new Array(nb).fill(0);
-      means.forEach(function(x){ var i=Math.floor((x-lo)/bw); if(i>=0&&i<nb) cnt[i]++; });
-      var tot=means.length, dens=cnt.map(function(q){return tot?q/(tot*bw):0;}), top=Math.max.apply(null,dens.concat([phi(0)/sm]))*1.15;
-      var ih=Math.round(H*0.24), sub={W:W,H:H-ih-6,ctx:ctx,clear:c.clear};
-      ctx.save(); ctx.translate(0,ih+6);
-      var ax=S.draw.axes(sub,{x0:lo,x1:hi,y0:0,y1:top,xl:"moyenne des "+mm+" tirages",yl:"densité"});
-      for(var i2=0;i2<nb;i2++){ ctx.fillStyle=S.draw.tint(P.mat,0.42); ctx.fillRect(ax.X(lo+i2*bw)+0.5,ax.Y(dens[i2]),Math.max(1,ax.X(lo+(i2+1)*bw)-ax.X(lo+i2*bw)-1),ax.Y(0)-ax.Y(dens[i2])); }
-      S.draw.fn(sub,ax,function(x){return phi((x-mu)/sm)/sm;},P.red,2.8);
-      if(lastM!==null){ var lx=ax.X(M6.clamp(lastM,lo,hi)); ctx.fillStyle=P.amber; ctx.beginPath(); ctx.moveTo(lx,ax.B-2); ctx.lineTo(lx-7,ax.B+9); ctx.lineTo(lx+7,ax.B+9); ctx.closePath(); ctx.fill(); }
-      S.draw.legend(sub,[[P.mat,"moyennes obtenues"],[P.red,"cloche N(μ ; σ/√m)"]],ax.R-6,ax.T+2,{align:"right"});
-      ctx.restore();
-      /* loi de départ et dernier échantillon */
-      S.draw.panel(c,6,4,W-12,ih,{shadow:false});
-      var pw=Math.min(230,W*0.45), px=16, pb=ih-18, ph=ih-34, pmax=Math.max.apply(null,d.v.map(function(q){return q[1];}));
-      var vals=d.v, xr=function(v){ return px+(v-(vmin-0.6))/((vmax+0.6)-(vmin-0.6))*pw; };
-      S.draw.text(c,"loi de départ",px,14,{size:11,align:"left",color:P.grey,weight:800});
-      vals.forEach(function(q){ var h=ph*q[1]/pmax; ctx.fillStyle="#9fb4e3"; ctx.fillRect(xr(q[0])-4,pb-h+4,8,h); S.draw.text(c,String(q[0]),xr(q[0]),pb+11,{size:10,color:P.grey}); });
-      var sx=px+pw+22; S.draw.text(c,"dernier échantillon (m = "+mm+")",sx,14,{size:11,align:"left",color:P.grey,weight:800});
-      var show=lastS.slice(0,Math.floor((W-sx-10)/11)), rr=Math.max(3,Math.min(5,(W-sx-12)/Math.max(14,show.length)/2.2));
-      show.forEach(function(v,i){ var xx=sx+8+i*rr*2.2, yy=pb-((v-vmin)/Math.max(1e-9,(vmax-vmin)))*(ph-6); S.draw.dot(c,xx,yy,rr,P.mat); });
-      if(lastM!==null) S.draw.label(c,"moyenne = "+S.fmt(lastM,2),W-14,ih-4,{size:11.5,align:"right",color:P.amber});
-      var mo=0; means.forEach(function(x){mo+=x;}); mo=tot?mo/tot:0; var so=0; means.forEach(function(x){so+=(x-mo)*(x-mo);}); so=tot>1?Math.sqrt(so/(tot-1)):0;
-      ro.set(0,String(tot)); ro.set(1,tot?S.fmt(mo,3)+" (μ = "+S.fmt(mu,3)+")":"—"); ro.set(2,tot>1?S.fmt(so,3):"—"); ro.set(3,S.fmt(sm,3));
-      nt.set(mm===1?"m = 1 : l'histogramme reproduit la loi de départ (ici "+d.n.toLowerCase()+"), qui n'est pas une cloche.":(mm<10?"m est encore petit : la cloche est approximative, surtout si la loi de départ est asymétrique.":"m = "+mm+" : la distribution des moyennes est déjà proche de la cloche N("+S.fmt(mu,2)+" ; "+S.fmt(sm,2)+")."),"ok");
-    });
+  resume:"Un dé tombe sur 1 à 6 à égalité ; la moyenne de douze dés, elle, suit une cloche.",
+  but:"À chaque lancer, on calcule la moyenne des m dés : elle monte une colonne de la maquette. Change le nombre de dés m ou la loi de départ, ajoute des lancers, et compare les colonnes à la cloche verte. Glisse la maquette pour la tourner, touche le plateau pour relancer.",
+  aRetenir:"Si on moyenne m tirages indépendants d'une même loi (moyenne μ, écart-type σ), la moyenne a pour espérance μ et pour écart-type σ/√m ; et pour m grand sa distribution est proche d'une loi normale, quelle que soit la loi de départ (théorème central limite, admis). Il faut quatre fois plus de tirages pour une moyenne deux fois plus précise.",
+  piege:"Le théorème porte sur la distribution des <i>moyennes</i>, pas sur les tirages eux-mêmes : un dé reste plat. Et si la loi de départ est très asymétrique, il faut un m plus grand pour que la cloche apparaisse.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), C = {}, tot = 0, cible = 0, so = 0, so2 = 0, cur = null, pc = 0, gr = 1, ajout = false;
+    var sel = k.select("Loi de départ", [["d", "Dé équilibré (1 à 6)"], ["a", "Loi très asymétrique"], ["b", "Pile ou face biaisé : 1 avec p = 0,1"]], "d", change), ms = k.slider("Nombre de tirages m par lancer", 1, 100, 1, 12, "", change);
+    k.button("+ 100 lancers", function(){ stop(); cible = Math.min(20000, cible + 100); }, true); k.button("+ 2 000 lancers", function(){ stop(); cible = Math.min(20000, cible + 2000); }); k.button("Remise à zéro", function(){ stop(); raz(0); });
+    var demo = D.demo(k, function(){ sel.set("d"); ms.set(12); orb.remet(); drive(0); }), ro = k.readouts(["Lancers", "Moyenne des moyennes", "Écart-type observé", "Écart-type théorique σ/√m"]), nt = D.note(k);
+    function raz(n){ C = {}; tot = so = so2 = 0; cible = n; cur = null; pc = 0; for (var i = 0; i < n; i++) ajoute(tirage(LOI[sel.value], +ms.value, Math.floor(Math.random() * 2e9)).s); }
+    function change(){ demo.stop(); raz(300); }
+    function stop(){ if (demo.on){ var d = dem(demo.t); demo.stop(); if (d.m !== +ms.value) ms.set(d.m); raz(0); DEM[d.m].slice(0, Math.max(3, d.n)).forEach(function(z){ ajoute(z); }); cible = tot; } }
+    function classe(m){ var L = LOI[sel.value], kq = Math.max(1, Math.round(0.45 * L.sg / Math.sqrt(m) * m)); if (kq % 2 === 0) kq--; return {kq:kq, c0:Math.round(L.mu * m + 1e-9)}; }
+    function ajoute(s){ var m = +ms.value, K = classe(m), j = Math.floor((s - K.c0 + (K.kq - 1) / 2) / K.kq); C[j] = (C[j] || 0) + 1; tot++; so += s / m; so2 += s / m * s / m; }
+    /* lancers de la démo, tirés une fois pour toutes */
+    var DEM = {12:[], 48:[]}; [12, 48].forEach(function(m){ for (var i = 0; i < 2000; i++) DEM[m].push(tirage(LOI.d, m, GR(m, i)).s); }); function GR(m, i){ return m * 1000003 + i * 7919 + 77; }
+    function dem(t){ var m = t < 12.1 ? 12 : 48; return {m:m, n:t < 3.2 ? Math.min(2, Math.floor((t + 0.15) / 1.6)) : t < 6.8 ? Math.round(2 + 1998 * Math.pow(D.u(t, 3.2, 6.7), 1.6)) : t < 12.1 ? 2000 : Math.round(2000 * D.ease(D.u(t, 12.3, 13.7))), vite:t >= 3.2 && t < 6.7 || t >= 12.3 && t < 13.7, bas:t >= 11.5 && t < 12.1 ? 1 - D.ease(D.u(t, 11.5, 12.05)) : 1}; }
+    var vu = null; function drive(t){ var d = dem(t); if (+ms.value !== d.m) ms.set(d.m); if (!vu || vu.m !== d.m || d.n < vu.n){ C = {}; tot = so = so2 = 0; vu = {m:d.m, n:0}; } while (vu.n < d.n){ ajoute(DEM[d.m][vu.n]); vu.n++; } cible = tot; }
+    var TI = [[0, "12 dés lancés : quelle moyenne ?", ""],
+      [3.2, "On relance 2 000 fois", ["chaque moyenne fait monter une colonne", "chaque moyenne monte une colonne"]],
+      [7, [["Une cloche, "], ["centrée sur 3,5", VET]], ["un dé seul donne pourtant 1 à 6 à égalité", "un dé seul : 1 à 6 à égalité"]],
+      [11.5, "On passe à 48 dés", ""],
+      [13.9, [["48 dés : "], ["cloche 2 fois plus serrée", VET]], ["écart-type : 0,49 avec 12 dés, 0,25 avec 48", "écart-type : 0,49, puis 0,25"]],
+      [18.6, [["Presque toujours "], ["près de 3,5", VET]], ["avec 48 dés, environ 95 % des moyennes entre 3,0 et 4,0", "48 dés : environ 95 % entre 3,0 et 4,0"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), pr = D.inBox(G.T, p, 0); if (type === "move"){ c.cv.style.cursor = pr ? "pointer" : p.y < 424 ? "grab" : "default"; } if (type === "down") G.d = pr ? [p.x, p.y] : null; if (type === "up" && G.d && Math.hypot(p.x - G.d[0], p.y - G.d[1]) < 8){ stop(); pc = 1.6; cur = null; } if (orb.geste(type, p, p.y > 424)) return; });
+    /* dé en volume, n'importe comment tourné : centre o, demi-arête h, matrice R (colonnes = axes du dé), valeur v dessus */
+    var PIP = {1:[[0, 0]], 2:[[-1, -1], [1, 1]], 3:[[-1, -1], [0, 0], [1, 1]], 4:[[-1, -1], [1, 1], [-1, 1], [1, -1]], 5:[[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6:[[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]}, VOIS = {1:[2, 3], 2:[3, 1], 3:[1, 2], 4:[5, 1], 5:[1, 4], 6:[3, 2]};
+    function rot(y, x){ var cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x); return [[cy, sy, 0], [-sy * cx, cy * cx, sx], [sy * sx, -cy * sx, cx]]; }
+    function de(x, Y, o, h, R, v){ var w = VOIS[v], X = R[0], Z = R[1], U = R[2], ng = function(a){ return [-a[0], -a[1], -a[2]]; }, z0 = Y.I(0, 0, 0), dir = function(a){ var q = Y.I(a[0], a[1], a[2]); return [q[0] - z0[0], q[1] - z0[1]]; };
+      [[v, U, X, Z], [7 - v, ng(U), Z, X], [w[0], X, Z, U], [7 - w[0], ng(X), U, Z], [w[1], Z, U, X], [7 - w[1], ng(Z), X, U]].forEach(function(f){ var u = dir(f[2]), e = dir(f[3]); if (u[0] * e[1] - u[1] * e[0] <= 0.5) return; var n = f[1], lum = D.clamp(0.62 + 0.38 * n[2] - 0.20 * n[0] + 0.10 * n[1], 0, 1), q = Y.I(o[0] + n[0] * h, o[1] + n[1] * h, o[2] + n[2] * h); x.save(); x.transform(u[0] * h, u[1] * h, e[0] * h, e[1] * h, q[0], q[1]); x.beginPath(); x.rect(-1, -1, 2, 2); x.fillStyle = D.mix(Y.n ? "#7f93b3" : "#93a5bf", Y.n ? "#e8eff9" : "#ffffff", lum); x.fill(); x.fillStyle = Y.n ? "#13233a" : "#1d2b42"; x.beginPath(); PIP[f[0]].forEach(function(g){ x.moveTo(g[0] * 0.52 + 0.19, g[1] * 0.52); x.arc(g[0] * 0.52, g[1] * 0.52, 0.19, 0, 6.2832); }); x.fill(); x.restore(); }); }
+    function jeton(x, Y, o, h, v){ Y.cyl(x, o[0], o[1], o[2] - h * 0.5, h, h * 0.7, v ? OR : Y.n ? "#9db1cd" : "#e6ecf3"); if (h * Y.S < 7.5) return; Y.plan(x, [o[0], o[1], o[2] + h * 0.2], [h, 0, 0], [0, h, 0], function(z){ z.scale(0.02, 0.02); z.rotate(-0.6); z.font = "800 62px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillStyle = v ? "#ffffff" : "#33465f"; z.fillText("" + v, 0, 4); }); }
+    var GRI = {}; function grille(m){ if (GRI[m]) return GRI[m]; var b = 0, R = 1, i, j; for (i = 1; i <= 8; i++){ var ce = Math.min(2.34 / Math.ceil(m / i), 0.68 / i); if (ce > b + 1e-9){ b = ce; R = i; } } var co = Math.ceil(m / R), r = alea(m * 31 + 5), P = []; b = Math.min(b, 0.34); for (i = 0; i < m; i++){ j = Math.floor(i / co); var nl = Math.min(co, m - j * co); P.push([(i % co - (nl - 1) / 2) * b + (r() - 0.5) * b * 0.14, 0.44 + (j - (R - 1) / 2) * b + (r() - 0.5) * b * 0.14, (r() - 0.5) * 1.3, r()]); } return (GRI[m] = {P:P, h:b * 0.335}); }
+    function fen(L, m){ var s = sel.value; return s === "d" ? [0.5, 6.5, [1, 2, 3, 4, 5, 6]] : s === "a" ? (m < 4 ? [-0.6, 12.6, [0, 2, 4, 6, 8, 10, 12]] : m < 12 ? [-0.3, 6, [0, 1, 2, 3, 4, 5]] : [-0.15, 3.8, [0, 1, 2, 3]]) : m < 5 ? [-0.3, 1.3, [0, 1]] : m < 20 ? [-0.12, 0.72, [0, 0.2, 0.4, 0.6]] : [-0.03, 0.36, [0, 0.1, 0.2, 0.3]]; }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, dk = D.dk(ctx), L = LOI[sel.value], m = +ms.value, sm = L.sg / Math.sqrt(m), K = classe(m), bw = K.kq / m, F = fen(L, m), d = on ? dem(t) : {vite:tot < cible, bas:1}, i, j;
+      /* le lancer en cours */
+      var per = 1.6, ph, tc = on ? t : pc, no = Math.floor(tc / per), cle = m + sel.value + no + (d.vite ? "v" + Math.floor(T0 * 9) : ""); if (!cur || cur.cle !== cle){ cur = on && !d.vite ? (t < 3.2 ? tirage(LOI.d, 12, GR(12, Math.min(1, no))) : tirage(LOI.d, m, GR(m, 900 + no))) : tirage(L, m, Math.floor(Math.random() * 2e9)); cur.cle = cle; cur.mis = on; } ph = tc / per - no; if (d.vite) ph = (T0 * 9) % 1 * 0.3 + 0.1; if (!on && !d.vite && !cur.mis && ph > 0.86){ cur.mis = true; if (tot < 20000){ ajoute(cur.s); cible = tot; } } var moy = cur.s / m;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, m === 1 ? "Un seul tirage : pas de cloche" : [["Moyennes autour de "], [D.nz(L.mu, 2), VET]], m === 1 ? ["les colonnes reproduisent la loi de départ"] : ["écart-type des moyennes : " + D.fx(sm, sm < 0.1 ? 3 : 2) + " avec m = " + m, "écart-type : " + D.fx(sm, sm < 0.1 ? 3 : 2) + ", m = " + m]);
+      var SS = Math.min((W - 12) / 4.34, 112), CY = 90 + 1.36 * SS + Math.max(0, (322 - 2.76 * SS) * 0.42), Y = Q.cadre(SS, W * 0.5, CY, dk, orb, [[-1.5, -0.95, -0.2], [1.5, -0.95, -0.2], [1.5, 0.95, -0.2], [-1.5, 0.95, -0.2], [0, -0.5, 1.12], [-0.9, -0.5, 1], [0.9, -0.5, 1]], W, 86, 418), I = Y.I, HB = 0.98, top = phi(0) / sm, AX = function(v){ return -1.32 + (v - F[0]) / (F[1] - F[0]) * 2.64; }, base = 0.05, B0 = -0.64, B1 = -0.36;
+      var nn = on ? (t < 11.5 ? Math.max(tot, 2000) : 2000) : Math.max(tot, 300), haut = function(j){ return (C[j] || 0) / nn / bw / top * HB * d.bas; };
+      var ech = 1, lim = function(v, z){ var q = I(AX(v), B0, base); if (z > 0.01) ech = Math.min(ech, (q[1] - 88) / Y.vz / z); }, zb = function(v){ return HB * Math.exp(-(v - L.mu) * (v - L.mu) / (2 * sm * sm)); }; Object.keys(C).forEach(function(j){ var v = (K.c0 + j * K.kq) / m; if (v > F[0] && v < F[1]) lim(v, (C[j] / nn / bw / top) * HB); }); if (m > 1) for (i = 0; i <= 20; i++){ j = F[0] + (F[1] - F[0]) * i / 20; lim(j, zb(j)); } lim(L.mu, HB); HB *= ech;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, sel.value + F.join(), function(x){ Y.socle(x, -1.5, 1.5, -0.95, 0.95, {sol:"parquet", ep:0.13}); Y.poly(x, [[-1.36, -0.60, 0.002], [1.46, -0.60, 0.002], [1.46, -0.24, 0.002], [-1.36, -0.24, 0.002]], "#1c2f4d", 0.16); Y.boite(x, -1.38, B0 - 0.06, 0, 2.76, B1 - B0 + 0.12, base, dk ? ["#4d6a93", "#1b3558", "#264a78"] : ["#f4f8fc", "#b9c7d8", "#d3dde9"]);
+          Y.poly(x, [[-1.28, 0.12, 0.002], [1.34, 0.12, 0.002], [1.34, 0.92, 0.002], [-1.28, 0.92, 0.002]], "#1c2f4d", 0.18); var bo = dk ? "#6f5638" : "#c98f58"; Y.boite(x, -1.32, 0.04, 0, 2.64, 0.05, 0.10, bo); Y.boite(x, -1.32, 0.04, 0, 0.05, 0.82, 0.10, bo); Y.poly(x, [[-1.27, 0.09, 0.02], [1.27, 0.09, 0.02], [1.27, 0.81, 0.02], [-1.27, 0.81, 0.02]], dk ? "#22395c" : "#3d5576"); });
+        /* colonnes, du fond vers l'avant */
+        var J = Object.keys(C).map(Number).filter(function(j){ var v = (K.c0 + j * K.kq) / m; return v > F[0] && v < F[1]; }).sort(function(a, b){ return Y.prof(AX((K.c0 + a * K.kq) / m), 0) - Y.prof(AX((K.c0 + b * K.kq) / m), 0); }), la = bw / (F[1] - F[0]) * 2.64; J.forEach(function(j){ var a = AX((K.c0 + j * K.kq) / m), z = haut(j); if (z > 0.002) Y.boite(ctx, a - la * 0.46, B0, base, la * 0.92, B1 - B0, z, BL); });
+        /* la cloche : un fil vert devant les colonnes */
+        var cl = on ? (t < 11.5 ? D.u(t, 6.9, 8.1) : t < 12.1 ? d.bas : D.u(t, 13.5, 14.3)) : m > 1 ? 1 : 0; if (cl > 0){ var P = [], v; for (i = 0; i <= 120 * cl; i++){ v = F[0] + (F[1] - F[0]) * i / 120; P.push(I(AX(v), B1 + 0.005, base + HB * Math.exp(-(v - L.mu) * (v - L.mu) / (2 * sm * sm)))); } if (P.length > 1){ D.line(ctx, P, dk ? "rgba(0,10,25,.5)" : "rgba(255,255,255,.75)", 6); D.line(ctx, P, dk ? "#5fd39a" : VE, 3.4); } }
+        /* graduations au pied des colonnes */
+        F[2].forEach(function(v){ var q = I(AX(v), B1 + 0.13, 0); D.T(ctx, D.nz(v, 1), q[0], q[1], {s:mob ? 13 : 15, w:800, c:dk ? "#e7eefb" : "#10305c", halo:dk ? "rgba(22,36,58,.9)" : "rgba(255,255,255,.85)", hw:3}); });
+        /* rebord avant du plateau, dés */
+        var gd = grille(m), ro1 = D.clamp(ph / 0.44, 0, 1), L2 = gd.P.map(function(q, i){ return [q[0], q[1], function(){ var de0 = D.clamp(ro1 * 1.25 - q[3] * 0.25, 0, 1), f = 1 - de0, z = gd.h + 0.02 + (d.vite ? 0.3 : 0.9) * Math.abs(Math.sin(de0 * Math.PI * 2)) * f * 0.55; Y.disque(ctx, q[0] + 0.03, q[1] + 0.03, 0.021, gd.h * 1.25, "#0b1a30", 0.35 - 0.15 * f); if (sel.value === "d") de(ctx, Y, [q[0], q[1], z], gd.h, rot(q[2] + f * 5, f * f * 9.42), cur.V[i]); else jeton(ctx, Y, [q[0], q[1], z], gd.h * 1.15, cur.V[i]); }]; }); Y.trie(ctx, L2);
+        var bo = dk ? "#6f5638" : "#c98f58", av = [[0, 0.83, function(){ Y.boite(ctx, -1.32, 0.81, 0, 2.64, 0.05, 0.10, bo); }], [1.3, 0.45, function(){ Y.boite(ctx, 1.27, 0.09, 0, 0.05, 0.72, 0.10, bo); }]]; av.forEach(function(z){ z[2](); });
+        if (on && t > 1.5 && t < 4){ var s0 = GR(12, 0), c0 = tirage(LOI.d, 12, s0).s, a0 = AX((K.c0 + Math.floor((c0 - K.c0 + (K.kq - 1) / 2) / K.kq) * K.kq) / m); ctx.save(); ctx.globalAlpha *= 1 - D.u(t, 3.4, 4); Y.boite(ctx, a0 - la * 0.46, (B0 + B1) / 2 - la * 0.46, base, la * 0.92, la * 0.92, la * 0.92, OR); ctx.restore(); }
+        /* le cube orange : la moyenne du lancer va se poser sur sa colonne */
+        if (!d.vite && ph > 0.56 && moy > F[0] && moy < F[1] && !(on && t > 11.4 && t < 12.3)){ var w = D.ease(D.u(ph, 0.56, 0.9)), jc = Math.floor((cur.s - K.c0 + (K.kq - 1) / 2) / K.kq), ac = AX((K.c0 + jc * K.kq) / m), zc = base + haut(jc), s2 = D.clamp(la * 0.46, 0.055, 0.08), A1 = D.lerp(0, ac, w), B2 = D.lerp(0.44, (B0 + B1) / 2, w), Z2 = D.lerp(0.34, zc, w) + Math.sin(Math.PI * w) * 0.65; ctx.save(); ctx.globalAlpha *= 1 - D.u(ph, 0.94, 1); Y.boite(ctx, A1 - s2, B2 - s2, Z2, 2 * s2, 2 * s2, 2 * s2, OR); ctx.restore(); }
+      });
+      D.raw(ctx, function(){ if (on && t < 4.4){ var qv = I(AX(3.5), (B0 + B1) / 2, 0.52); ctx.save(); ctx.globalAlpha *= 1 - D.u(t, 3.4, 4.3); D.T(ctx, "?", qv[0], qv[1], {s:mob ? 46 : 60, w:900, c:dk ? "#8fb4ea" : BL, halo:dk ? "rgba(16,26,43,.8)" : "rgba(255,255,255,.9)", hw:6}); ctx.restore(); } });
+      var ta = I(-1.32, 0.04, 0), tb = I(1.32, 0.86, 0), tg = I(-1.32, 0.86, 0), td = I(1.32, 0.04, 0); G.T = [Math.min(ta[0], tg[0]) + 20, Math.min(ta[1], td[1]) + 24, Math.max(tb[0], td[0]) - 20, tb[1]];
+      var f0 = mob ? 14 : 15.5, pt = I(0.95, 0.86, 0.08), pose = ph > 0.46 || d.vite; Q.tag(ctx, W - (mob ? 74 : 92), 392, d.vite ? [[D.fx(tot, 0) + " lancers", "#10305c", f0]] : [[pose ? D.fx(cur.s, 0) + " ÷ " + m + D.sg(moy, 2).replace(/ $/, "") : "moyenne", "#10305c", f0], [pose ? D.fx(moy, 2) : "?", ORT, f0 + 2]], pt[0], pt[1], W); if (!SFA.studio) orb.conseil(ctx, 90, 408, T0);
+      /* carte du bas : un tirage seul, et la moyenne de m */
+      var x0 = 12, y0 = 428, w0 = W - 24, hc = H - y0 - 10; Q.carte(ctx, x0, y0, w0, hc); var ymax = sel.value === "d" && on ? 1.8 : Math.max(m > 1 ? top : 0, sel.value === "b" && m > 1 ? 0 : L.v[0][1]) * 1.12, syy = D.nice(ymax / 3), yt = []; for (i = 0; i <= ymax + 1e-9; i += syy) yt.push([i, D.nz(i, 2)]); var A = D.plot(ctx, {L:x0 + 44, R:x0 + w0 - 18, T:y0 + 42, B:H - 46, x0:F[0], x1:F[1], y0:0, y1:ymax, xt:F[2].map(function(v){ return [v, D.nz(v, 1)]; }), yt:yt});
+      var dv = 0.5, den = function(q){ return q[1]; }; ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 4, A.R - A.L, A.B - A.T + 4); ctx.clip(); if (sel.value !== "b") D.raw(ctx, function(){ L.v.forEach(function(q){ var xa = A.X(q[0] - dv), xb = A.X(q[0] + dv), yh = A.Y(den(q)); ctx.fillStyle = dk ? "#44597b" : "#c3cedd"; ctx.fillRect(xa + 1, yh, xb - xa - 2, A.B - yh); }); });
+      function cloche(s, col, w, dash, al){ var P = [], i, v; for (i = 0; i <= 160; i++){ v = F[0] + (F[1] - F[0]) * i / 160; P.push([A.X(v), A.Y(phi((v - L.mu) / s) / s)]); } ctx.save(); ctx.globalAlpha *= al; D.line(ctx, P, col, w, dash); ctx.restore(); }
+      if (on && t > 12.1) cloche(L.sg / Math.sqrt(12), D.MUT, 2, [5, 4], D.u(t, 12.1, 12.6)); var c2 = on ? (t < 12.1 ? D.u(t, 7, 7.8) * d.bas + (1 - d.bas) * 0 : D.u(t, 13.7, 14.3)) : m > 1 ? 1 : 0; if (on && t >= 11.5 && t < 12.1) cloche(sm, D.MUT, 2, [5, 4], 1); if (c2 > 0) cloche(sm, VET, 3.2, null, c2); ctx.restore();
+      var dt2 = m === 1 ? "m = 1 : même loi" : "moyenne de " + m + " " + L.un, pl = w0 - 46 - (c2 > 0 || !on ? D.tw(ctx, dt2, 14.5, 800) : 0), su = {d:": 1 à 6 à égalité", a:": 0, 1, 2, 5 ou 12", b:": 0 (90 %) ou 1 (10 %)"}[sel.value]; D.T(ctx, D.pick(ctx, [L.n + " seul " + su, L.n + " seul"], 14.5, 800, pl), x0 + 16, y0 + 21, {s:14.5, w:800, c:dk ? "#9db1cd" : "#6b7a90", a:"left"}); if (c2 > 0 || !on) D.T(ctx, dt2, x0 + w0 - 16, y0 + 21, {s:14.5, w:800, c:VET, a:"right"}); if (on && t > 13.9) D.T(ctx, "12 dés", A.X(4.45), A.Y(0.46), {s:14, w:800, c:D.MUT, halo:true, a:"left"}); D.T(ctx, "moyenne", A.R, A.B + 27, {s:13, w:700, c:D.MUT, a:"right"}); D.T(ctx, "densité", A.L - 30, A.B + 27, {s:13, w:700, c:D.MUT, a:"left"}); V.end();
+      var mo = tot ? so / tot : 0, ec = tot > 1 ? Math.sqrt(Math.max(0, (so2 - so * so / tot) / (tot - 1))) : 0; ro.set(0, D.fx(tot, 0)); ro.set(1, tot ? D.fx(mo, 3) + " (μ = " + D.nz(L.mu, 3) + ")" : "—"); ro.set(2, tot > 1 ? D.fx(ec, 3) : "—"); ro.set(3, D.fx(sm, 3));
+      nt(on && t < 7 ? "À chaque lancer, on additionne les " + m + " dés et on divise par " + m + "." : m === 1 ? "m = 1 : la moyenne d'un seul tirage, c'est le tirage lui-même. Les colonnes reproduisent la loi de départ." : "σ/√m = " + D.fx(L.sg, 2) + " / √" + m + " ≈ " + D.fx(sm, 3) + ". " + (sel.value === "d" ? (m < 5 ? "Avec si peu de dés, la cloche est encore approximative." : "Les colonnes suivent de près la cloche de moyenne 3,5.") : m * 0.1 < 5 && sel.value === "b" || sel.value === "a" && m < 60 ? "La loi de départ est très asymétrique : les colonnes penchent encore, augmente m." : "Même partie d'une loi asymétrique, la moyenne suit presque une cloche."), ""); }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (tot < cible){ var nb = Math.min(cible - tot, Math.max(1, Math.ceil(dt * (cible - tot > 200 ? 1400 : 120)))), L = LOI[sel.value]; while (nb--) ajoute(tirage(L, +ms.value, Math.floor(Math.random() * 2e9)).s); } else pc += dt; } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c10-tcl> */

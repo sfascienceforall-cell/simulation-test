@@ -488,10 +488,10 @@ const WL=[10,20,40,100,200,400,1000,2000],UL=[1,2,5,10,20,50,100,200,400];
 const fen=()=>gel?gel[0]:(WL.find(v=>v/1000>=2/f-1e-9)||2000)/1000,uax=()=>gel?gel[1]:UL.find(v=>v>=Um-1e-9)||400;
 
 /* ---------- démo ---------- */
-const SW=3.2,TI=[[0,['Prise de ',['230 V','RO'],' : pourquoi ',['325 V','BL'],' ?']],[3.4,[['*u*','BL'],' oscille entre ',['−325 V','BL'],' et ',['325 V','BL']],'un aller-retour dure 20 ms'],[6.4,['La puissance ',['*p*','OR'],' suit ',['*u*^{2}','BL']],'elle varie de 0 à 200 W'],[9.8,['Les bosses comblent les creux']],[13,['En moyenne : ',['100 W','RO'],', la moitié'],'la moitié de 200 W'],[16.4,['En continu, même chaleur : ',['230 V','RO']],'même résistance, 100 W aussi'],[20.4,['La prise donne sa ',['valeur efficace','RO']],'325 V ÷ √2 = 230 V']];
+const SW=3.2,TI=[[0,{l:[['Prise de ',['230 V','RO'],' :'],['pourquoi des pointes à ',['325 V','BL'],' ?']]}],[3.4,[['*u*','BL'],' oscille entre ',['−325 V','BL'],' et ',['325 V','BL']]],[6.4,['La puissance ',['*p*','OR'],' suit ',['*u*^{2}','BL']],'elle varie de 0 à 200 W'],[9.8,['Les bosses comblent les creux']],[13,['En moyenne : ',['100 W','RO']],'la moitié de 200 W'],[16.4,['En continu, même chaleur : ',['230 V','RO']],'même résistance, 100 W aussi'],[20.4,{l:[[['230 V','RO'],' : la tension continue'],['qui chauffe autant']]}]];
 let E={u:1,p:1,d:1,ph:3};
 function drive(t){Um=230*S2;f=50;Rr=529;tS=(t/SW%1)*.04;plie=ease(seg(t,10.2,12.6));E={u:t<SW?t/SW:1,p:t<6.4?0:seg(t,6.4,6.4+SW),vp:seg(t,6.2,6.8),d:seg(t,16.2,17),ph:t<6.4?0:t<9.8?1:t<15.9?2:3,m:t>=12.8,ue:seg(t,15.9,16.6)};}
-function tete(){if(demo.on){let a=TI[0];TI.forEach(z=>{if(demo.t>=z[0])a=z;});M.head(ctx,W,a[1].map(z=>Array.isArray(z)?z:[z]),a[2],a[0]?seg(demo.t,a[0],a[0]+.3):1);return;}
+function tete(){if(demo.on){let a=TI[0];TI.forEach(z=>{if(demo.t>=z[0])a=z;});const sg=L=>L.map(z=>Array.isArray(z)?z:[z]);if(a[1].l){const al=a[0]?seg(demo.t,a[0],a[0]+.3):1,L=a[1].l.map(sg);if(W>=700)return M.head(ctx,W,L[0].concat([[' ']],L[1]),null,al);let s=W<420?25:29;const la=q=>q.reduce((n,z)=>n+M.w(ctx,z[0],s,'b'),0);while(s>15&&Math.max(...L.map(la))>W-40)s-=.5;ctx.save();ctx.globalAlpha*=al;L.forEach((q,i)=>{let x=20;q.forEach(z=>{x+=M.T(ctx,z[0],x,33+i*(s+4),{s,st:'b',c:z[1]});});});ctx.restore();return;}M.head(ctx,W,a[1].map(z=>Array.isArray(z)?z:[z]),a[2],a[0]?seg(demo.t,a[0],a[0]+.3):1);return;}
   const Ue=Um/S2;M.head(ctx,W,[['*U*_{eff}','RO'],[' = '],[n3(Ue)+' V','RO'],[' pour '],['*U*_{max}','BL'],[' = '],[n3(Um)+' V','BL']],['en alternatif ou en continu sous '+n3(Ue)+' V : '+fP(Ue*Ue/Rr)+' en moyenne','même chaleur qu\'en continu sous '+n3(Ue)+' V']);}
 
 function equation(Ue,Pm){const o={s:W<440?28:34,a:'center',mx:W-36},y=121,a=demo.on?TI.map(z=>z[0]).filter(z=>z<=demo.t):[0];let L;
@@ -519,9 +519,10 @@ function draw(){const Te=1/f,Ue=Um/S2,Pm=Ue*Ue/Rr,pm=2*Pm,w=TAU*f,win=fen(),ua=u
   for(let i=1;i<=4;i++){const t=win*i/4;M.line(ctx,[[X(t),pb-3.5],[X(t),pb+3.5]],'EN',1.2);M.T(ctx,String(rd(win>=1?t:t*1000,2)).replace('.',',')+(i===4?(win>=1?' s':' ms'):''),X(t)-(i===4?6:0),pb+16,{s:14.5,c:'GR',a:'center'});}ctx.restore();
   if(E.p>0){/* aire sous la courbe ; les bosses au-dessus de la moyenne tournent d'un demi-tour et tombent dans les creux */
     const aire=(a,b,F)=>c=>{const P=pts(F,a,b);c.moveTo(X(a),pb);P.forEach(q=>c.lineTo(q[0],q[1]));c.lineTo(X(b),pb);c.closePath();},z=E.p*win;
+    /* la courbe s'efface, sous les bosses, pendant qu'elles tournent */if(plie>.001)M.line(ctx,pts(t=>Yp(p(t)),0,z),M.pale(ctx,'OR',lerp(.5,.88,Math.min(1,plie*(1-plie)*9))),1.5);
     if(plie<=.001)M.zone(ctx,aire(0,z,t=>Yp(p(t))),'OR',.20);else{M.zone(ctx,aire(0,z,t=>Math.max(ym,Yp(p(t)))),'OR',.20);ctx.save();ctx.beginPath();ctx.rect(Lf,pt-30,Rt-Lf,pb-pt+30);ctx.clip();
       for(let k=-1;k*Te/2<win;k++){const a=Te/8+k*Te/2,b=a+Te/4,px=X(b);ctx.save();ctx.translate(px,ym);ctx.rotate(plie*Math.PI);ctx.translate(-px,-ym);const P=[];for(let i=0;i<=30;i++){const t=a+(b-a)*i/30;P.push([X(t),Yp(p(t))]);}ctx.beginPath();P.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));ctx.closePath();ctx.save();ctx.globalAlpha*=.42;ctx.fillStyle=M.col(ctx,'OR');ctx.fill();ctx.restore();M.line(ctx,P.concat([P[0]]),'OR',1.2);ctx.restore();}ctx.restore();}
-    M.line(ctx,pts(t=>Yp(p(t)),0,z),plie>.5?M.pale(ctx,'OR',.45):'OR',plie>.5?1.6:2.6);
+    if(plie<=.001)M.line(ctx,pts(t=>Yp(p(t)),0,z),'OR',2.6);
     if(E.m||E.ph>2){M.line(ctx,[[Lf,ym],[Rt,ym]],'RO',2.2);M.T(ctx,G.fa(Pm),Lf-9,ym,{s:15,c:'RO',a:'right'});}else if(plie>.001)M.line(ctx,[[Lf,ym],[Rt,ym]],'GR',1.2,[5,4]);}
   else M.line(ctx,pts(t=>Yp(p(t)),0,win),M.pale(ctx,'OR',.78),1.4);
   /* instant suivi */const un=u(tS),pn=p(tS),xc=X(tS);M.line(ctx,[[xc,Yu(un)],[xc,yu]],M.pale(ctx,'BL',.3),1.3,[3,3]);M.pt(ctx,xc,Yu(un),'BL',5.5);if(E.p>0&&(E.p>=1||tS<=E.p*win+1e-9)&&plie<.02)M.pt(ctx,xc,Yp(pn),'OR',5.5);
@@ -535,7 +536,7 @@ function draw(){const Te=1/f,Ue=Um/S2,Pm=Ue*Ue/Rr,pm=2*Pm,w=TAU*f,win=fen(),ua=u
       /* courant conventionnel, dans le fil du bas : il revient vers la source */if(Math.abs(i)>.06){const c=(xs+xr+hw+(mob?8:12))/2+8,l=17*i;M.fl(ctx,c+l,y1,c-l,y1,'BL',2.4,9);}
       const tx=xr+hw+(mob?14:20);M.T(ctx,isDC?'continu':'alternatif',tx,y0-4,{s:15,st:'i',c:isDC?'RO':'BL',mx:x+cw-tx});if(isDC||!demo.on||E.vp>.5)M.T(ctx,isDC?'*U* = '+n3(Ue)+' V':'*p* = '+fP(pi),tx,y0+15,{s:15,c:isDC?'RO':'OR',mx:x+cw-tx});if(isDC||E.m||E.ph>2)M.T(ctx,(isDC?'*P* = ':mob?'moy. ':'moyenne ')+fP(Pm),tx,y0+33,{s:15,c:isDC?'OR':'RO',mx:x+cw-tx});ctx.restore();};
   const dd=E.d,x1=lerp(W/2-(mob?66:96),14,ease(dd));ch(x1,false,1);ch(14+cw,true,seg(dd,.7,1));
-  M.leg(ctx,W,622,[['*u* : tension','BL'],['*p* : puissance','OR'],['*T* : période','VE']],W<320?13:mob?14.5:15.5);
+  M.leg(ctx,W,622,E.ph===3?(mob?[]:[['*u* : tension','BL']]).concat([['*p* : puissance','OR'],['*U*_{eff} : valeur efficace','RO']]):[['*u* : tension','BL'],['*p* : puissance','OR'],['*T* : période','VE']],W<320?13:mob?14.5:15.5);
   textes(Te,Ue,Pm,pm);}
 
 /* ---------- textes et commandes ---------- */

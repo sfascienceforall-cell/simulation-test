@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 3 · Deuxième loi de Newton */
 SFA.sim({
   id: "p5-c03-chariot", ch: "c03", tag: "Classique",
@@ -347,116 +478,117 @@ SFA.sim({
   }
 });
 
+/* <v8 p5-c03-fusee> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 : la fusée en grand, réservoir ouvert ; la poussée reste la même, la masse baisse, a(t) se trace */
+var H = 620, CF = "#c9590a", CA = "#c8372d", CP = "#13233a", CV = "#1a5fa8", g = 9.81;
 SFA.sim({
   id: "p5-c03-fusee", ch: "c03", tag: "Pour aller plus loin",
   titre: "La fusée : masse qui diminue, accélération qui augmente",
-  resume: "Poussée, masse et débit de carburant → accélération, vitesse et altitude.",
-  but: "Règle la poussée, la masse à vide et le carburant. Trouve des réglages où la fusée décolle, puis cherche l'altitude maximale. Observe l'accélération pendant la combustion.",
+  resume: "1 200 N pour 32 kg au départ, puis pour 20 kg : l'accélération passe de 27,7 à 50,2 m/s².",
+  but: "Regarde le réservoir se vider et la courbe de l'accélération monter. Tire la pointe de la flèche orange pour régler la poussée, glisse le point du graphique pour choisir l'instant. Trouve des réglages où la fusée décolle, puis cherche l'altitude maximale.",
   aRetenir: "ΣF = F − m·g = m·a, donc a = F/m − g. Comme la masse m diminue (le carburant brûle) alors que F reste constante, l'accélération augmente pendant la poussée. La fusée ne décolle que si F > m·g, où m est sa masse à cet instant (carburant compris).",
-  piege: "Une poussée égale au poids ne fait pas « monter lentement » : la résultante est nulle et la fusée reste au sol (ou à vitesse constante). Après la fin de la poussée, la fusée monte encore (elle garde sa vitesse), puis retombe : seule la gravité agit.",
+  piege: "Une poussée égale au poids ne fait pas « monter lentement » : la résultante est nulle et la fusée reste au sol (ou à vitesse constante). Après la fin de la poussée, la fusée monte encore (elle garde sa vitesse), puis retombe : seul son poids agit.",
   build: function(k, S){
-    var sc1 = k.canvas(310), gr = k.canvas(170);
-    var F = k.slider("Poussée F", 200, 3000, 50, 1200, "N");
-    var m0 = k.slider("Masse à vide", 5, 40, 1, 20, "kg");
-    var mc = k.slider("Masse de carburant", 2, 30, 1, 12, "kg");
-    var q = k.slider("Débit de carburant", 0.5, 5, 0.1, 2, "kg/s");
-    var ro = k.readouts(["a au départ", "a avant l'extinction", "Durée de poussée", "Vitesse max", "Altitude max"]);
-    var nt = k.note("", ""), tr = null, tp = 0;
-    function simulate(){
-      var g = P5.g, dt = 0.02, t = 0, h = 0, v = 0, fuel = mc.value, out = [[0, 0, 0, 0, fuel]], vmax = 0, hmax = 0, tb = mc.value / q.value, ground = true, tLift = 0;
-      while (t < 400){
-        var burn = fuel > 1e-9, m = m0.value + Math.max(fuel, 0), a = (burn ? F.value : 0) / m - g;
-        if (ground){
-          if (a <= 0){
-            if (burn){ fuel -= q.value * dt; t += dt; continue; }
-            break;
-          }
-          ground = false; tLift = t;
-          out.push([t, 0, 0, 0, Math.max(fuel, 0)]);
-        }
-        v += a * dt; h += v * dt; if (burn){ fuel -= q.value * dt; } t += dt;
-        if (h <= 0){ h = 0; out.push([t, 0, v, a, Math.max(fuel, 0)]); break; }
-        vmax = Math.max(vmax, v); hmax = Math.max(hmax, h);
-        out.push([t, h, v, a, Math.max(fuel, 0)]);
-      }
-      return {pts: out, tb: tb, vmax: vmax, hmax: hmax, launched: !ground, T: ground ? 0 : t, tLift: tLift};
-    }
-    function key(){ return [F.value, m0.value, mc.value, q.value].join("|"); }
-    var lp = k.loop(function(dt){ tp += dt * 2; if (tr && tp > tr.T + 1.5) lp.pause(); k.redraw(); });
-    function launch(){ tr = simulate(); tr.key = key(); tp = 0; lp.play(); }
-    k.button("Lancer (temps ×2)", launch, true);
-    var tip = {x: 0, y: 0, base: 0};
-    P5x.drag(sc1, k, function(){ return [{x: tip.x, y: tip.y, r: 30, set: function(px, py){ F.set(Math.round(P5.clamp(200 + (py - tip.base - 14) / 60 * 2800, 200, 3000) / 50) * 50); }}]; });
-    function rocket(c, x, yb, s, flame, flick){
-      var ctx = c.ctx, w = 22 * s, h = 62 * s;
-      if (flame > 0){ var fl = (flame * 70 + 10) * s * (1 + 0.12 * Math.sin(flick * 40)); var g = ctx.createLinearGradient(0, yb, 0, yb + fl); g.addColorStop(0, "#fff3b0"); g.addColorStop(0.35, "#ffb02e"); g.addColorStop(1, "rgba(224,80,30,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w * 0.42, yb); ctx.quadraticCurveTo(x, yb + fl * 1.3, x + w * 0.42, yb); ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = "#c0321d"; ctx.beginPath(); ctx.moveTo(x - w / 2, yb - h * 0.3); ctx.lineTo(x - w, yb + 2); ctx.lineTo(x - w / 2, yb - 3); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + w / 2, yb - h * 0.3); ctx.lineTo(x + w, yb + 2); ctx.lineTo(x + w / 2, yb - 3); ctx.fill();
-      ctx.fillStyle = P5x.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, "#eef2f8"], [0.5, "#ffffff"], [1, "#b9c4d3"]]); P5x.rr(ctx, x - w / 2, yb - h, w, h, w * 0.3); ctx.fill(); ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = "#c0321d"; ctx.beginPath(); ctx.moveTo(x - w / 2, yb - h * 0.8); ctx.quadraticCurveTo(x, yb - h * 1.45, x + w / 2, yb - h * 0.8); ctx.closePath(); ctx.fill();
-      S.draw.dot(c, x, yb - h * 0.55, w * 0.22, "#2f7fd1"); ctx.fillStyle = "#6b7685"; ctx.fillRect(x - w * 0.38, yb - 1, w * 0.76, 4);
-    }
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = sc1.ctx, g = P5.g, mt = m0.value + mc.value;
-      if (!tr || tr.key !== key()){ tr = simulate(); tr.key = key(); tp = 0; if (!lp.running) tp = 0; }
-      var R = tr, pts = R.pts, T = Math.max(R.T, 5), hmax = Math.max(R.hmax, 10);
-      sc1.clear(); gr.clear();
-      var H = sc1.H, W = sc1.W, split = Math.min(190, W * 0.42);
-      /* ciel qui fonce avec l'altitude */
-      var idx = 0; while (idx < pts.length - 1 && pts[idx][0] < tp) idx++; var pc = R.launched ? pts[Math.min(idx, pts.length - 1)] : [0, 0, 0, 0, mc.value];
-      var frac = Math.sqrt(Math.min(1, pc[1] / (hmax * 1.05)));
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, H, [[0, "#1b2f55"], [Math.max(0.15, 0.6 - frac * 0.5), "#6aa7de"], [1, "#d6eaf8"]]); ctx.fillRect(0, 0, split, H);
-      ctx.fillStyle = "#6fa27a"; ctx.fillRect(0, H - 34, split, 34); ctx.fillStyle = "#4d7d58"; ctx.fillRect(0, H - 34, split, 4);
-      ctx.fillStyle = "#98a4b3"; ctx.fillRect(split / 2 - 34, H - 40, 68, 8);
-      var cx = split / 2, groundY = H - 40, topY = 78, yb = groundY - frac * (groundY - topY - 70) - 0;
-      /* traînée de fumée */
-      if (R.launched){ for (var i = 0; i < pts.length && pts[i][0] <= tp; i += 3){ var f2 = Math.sqrt(Math.min(1, pts[i][1] / (hmax * 1.05))), yy = groundY - f2 * (groundY - topY - 70); if (pts[i][4] > 0){ ctx.fillStyle = "rgba(255,255,255," + (0.5 - 0.4 * (tp - pts[i][0]) / Math.max(tp, 1)).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(cx + Math.sin(i) * 5, yy + 8, 5 + (tp - pts[i][0]) * 2, 0, 7); ctx.fill(); } } }
-      var burning = pc[4] > 1e-6 && (R.launched ? pc[0] <= (R.tLift + mc.value / q.value + 0.05) : true);
-      var lift = R.launched;
-      var flame = (pc[4] > 1e-6) ? F.value / 3000 : 0;
-      if (!lift && tp > 0.1) flame = 0.35 * F.value / 3000;
-      rocket(sc1, cx, yb, 0.95, flame, tp);
-      tip.x = cx; tip.y = yb + (flame > 0 ? 18 + F.value / 3000 * 60 : 24); tip.base = yb;
-      if (!lp.running || !lift) P5x.handle(sc1, cx, yb + 14 + 2 + (F.value - 200) / 2800 * 60, "#e07a1f", 7.5);
-      /* jauge de carburant */
-      ctx.fillStyle = "rgba(255,255,255,.9)"; P5x.rr(ctx, 12, 40, 14, 96, 4); ctx.fill(); ctx.strokeStyle = "#9aa6b6"; ctx.stroke();
-      var fl = Math.max(0, pc[4]) / mc.value; ctx.fillStyle = fl > 0.25 ? "#2f9e6f" : "#c0321d"; P5x.rr(ctx, 14, 42 + 92 * (1 - fl), 10, 92 * fl, 3); ctx.fill();
-      S.draw.text(sc1, "carburant", 8, 148, {size: 11, color: "#fff", align: "left"});
-      S.draw.text(sc1, S.fmt(Math.max(0, pc[4]), 1) + " kg", 8, 32, {size: 11.5, color: "#fff", align: "left"});
-      P5x.hint(sc1, "Tire la flamme pour régler F", {x: 8, y: 14, align: "left", size: 11, color: "#fff"});
-      /* graphe altitude */
-      var ax = S.draw.axes(sc1, {x0: 0, x1: T * 1.02, y0: 0, y1: hmax * 1.1, xl: "t (s)", yl: "altitude (m)", l: split + 56, r: 14, t: 26});
-      ctx.save(); ctx.beginPath(); ctx.rect(split + 4, 0, W, H); ctx.clip();
-      var fin = R.launched ? R.tb : 0;
-      if (R.launched){
-        S.draw.line(sc1, ax.X(fin), ax.Y(0), ax.X(fin), ax.Y(hmax * 1.1), pal.amber, 1.6, [5, 4]);
-        P5x.tag(sc1, "fin de poussée", ax.X(fin) + 4, ax.T + 40, "#8a5200", {align: "left", size: 11});
-        S.draw.area(sc1, ax, function(t){ var j = 0; while (j < pts.length - 1 && pts[j][0] < t) j++; return pts[j][1]; }, 0, Math.min(tp, R.T), pal.acc, 0.1);
-        ctx.strokeStyle = pal.acc; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath(); var st0 = false;
-        pts.forEach(function(p){ if (p[0] > tp) return; if (!st0){ ctx.moveTo(ax.X(p[0]), ax.Y(p[1])); st0 = true; } else ctx.lineTo(ax.X(p[0]), ax.Y(p[1])); }); ctx.stroke();
-        S.draw.dot(sc1, ax.X(pc[0]), ax.Y(pc[1]), 6.5, pal.red);
-      }
-      ctx.restore();
-      if (!R.launched) P5x.banner(sc1, "F ≤ m·g : la fusée reste au sol", pal.red, 44); 
-      var a0 = F.value / mt - g, a1 = F.value / m0.value - g;
-      /* graphe accélération */
-      var ymax = Math.max(F.value / m0.value - g, 10) * 1.1, ymin = Math.min(-12, -g - 2);
-      var ax2 = S.draw.axes(gr, {x0: 0, x1: T * 1.02, y0: ymin, y1: ymax, xl: "t (s)", yl: "a (m/s²)", l: 60});
-      if (R.launched){
-        S.draw.line(gr, ax2.X(0), ax2.Y(-g), ax2.X(T * 1.02), ax2.Y(-g), "rgba(192,50,29,.5)", 1.4, [5, 4]); P5x.tag(gr, "−g (chute libre)", ax2.X(T * 0.55), ax2.Y(-g) - 12, pal.red, {align: "center", size: 11});
-        gr.ctx.strokeStyle = pal.green; gr.ctx.lineWidth = 3; gr.ctx.beginPath(); var s2 = false;
-        pts.forEach(function(p){ if (p[0] > tp) return; if (!s2){ gr.ctx.moveTo(ax2.X(p[0]), ax2.Y(p[3])); s2 = true; } else gr.ctx.lineTo(ax2.X(p[0]), ax2.Y(p[3])); }); gr.ctx.stroke();
-        S.draw.dot(gr, ax2.X(pc[0]), ax2.Y(pc[3]), 5.5, pal.green);
-      }
-      ro.set(0, a0 > 0 ? S.fmt(a0, 2) + " m/s²" : "0 (reste au sol)"); ro.set(1, a1 > 0 ? S.fmt(a1, 2) + " m/s²" : "0 (reste au sol)"); ro.set(2, S.fmt(mc.value / q.value, 1) + " s");
-      ro.set(3, R.launched ? S.fmt(R.vmax, 1) + " m/s" : "0"); ro.set(4, R.launched ? S.fmt(R.hmax, 0) + " m" : "0 m");
-      if (!R.launched) nt.set("F = " + S.fmt(F.value, 0) + " N ≤ m·g, même avec le réservoir vide (m₀·g = " + S.fmt(m0.value * g, 0) + " N) : la résultante n'est jamais positive, la fusée reste au sol (le sol compense la différence).", "warn");
-      else if (R.tLift > 0.05) nt.set("F = " + S.fmt(F.value, 0) + " N est inférieure au poids initial (" + S.fmt(mt * g, 0) + " N) : la fusée reste posée pendant " + S.fmt(R.tLift, 1) + " s, le temps que le carburant brûlé l'allège jusqu'à m·g < F, puis elle décolle (modèle simplifié : g constant, pas de frottement de l'air).", "warn");
-      else nt.set("Poussée " + S.fmt(F.value, 0) + " N pour un poids initial de " + S.fmt(mt * g, 0) + " N. L'accélération passe de " + S.fmt(a0, 1) + " à " + S.fmt(a1, 1) + " m/s² pendant la combustion (modèle simplifié : g constant, pas de frottement de l'air).", "");
-    });
-    launch();
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, tau = 0, play = true, hold = 0, pad0 = 0;
+    var F = k.slider("Poussée F", 200, 3000, 50, 1200, "N", relance), m0 = k.slider("Masse à vide", 5, 40, 1, 20, "kg", relance), mc = k.slider("Masse de carburant", 2, 30, 1, 12, "kg", relance), q = k.slider("Débit de carburant", 0.5, 5, 0.1, 2, "kg/s", relance);
+    k.button("Lancer", relance, true);
+    var demo = D.demo(k, function(){ F.set(1200); m0.set(20); mc.set(12); q.set(2); drive(0); }), ro = k.readouts(["a au départ", "a avant l'extinction", "Durée de poussée", "Vitesse max", "Altitude max"]), nt = D.note(k);
+    function relance(){ demo.stop(); tau = 0; play = true; hold = 0; pad0 = 0.5; }
+    /* ---- modèle exact : m = m₀ + mc − q·t, v et h par intégration ---- */
+    function calc(){ var M = {F: +F.value, m0: +m0.value, mc: +mc.value, q: +q.value}; M.mt = M.m0 + M.mc; M.tb = M.mc / M.q; M.fly = M.F > M.m0 * g + 1e-9; M.tL = M.fly ? Math.max(0, (M.mt - M.F / g) / M.q) : M.tb; M.mL = M.mt - M.q * M.tL; M.u = M.F / M.q;
+      var s = M.tb - M.tL, ln = Math.log(M.mL / M.m0); M.vb = M.fly ? M.u * ln - g * s : 0; M.hb = M.fly ? M.u * (s - M.m0 / M.q * ln) - g * s * s / 2 : 0; M.hm = M.hb + M.vb * M.vb / (2 * g); M.Tr = M.fly ? M.tb + (M.vb + Math.sqrt(M.vb * M.vb + 2 * g * M.hb)) / g : 0; M.x1 = pas(M.tb * 1.7); M.fin = M.fly ? Math.min(M.x1, M.Tr) : M.x1; M.a0 = M.F / M.mt - g; M.a1 = M.F / M.m0 - g; return M; }
+    function pas(z){ var d = Math.pow(10, Math.floor(Math.log10(z))), m = z / d; return (m <= 1 ? 1 : m <= 1.2 ? 1.2 : m <= 1.6 ? 1.6 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 3 ? 3 : m <= 4 ? 4 : m <= 5 ? 5 : m <= 6 ? 6 : m <= 8 ? 8 : 10) * d; }
+    function etat(M, t){ var o = {m: M.mt - M.q * Math.min(t, M.tb), on: t < M.tb - 1e-9, h: 0, v: 0, a: 0}; o.fu = Math.max(0, o.m - M.m0); o.sol = !M.fly || t < M.tL - 1e-9; if (o.sol) return o; if (t <= M.tb + 1e-9 && o.on){ var s = t - M.tL, ln = Math.log(M.mL / o.m); o.v = M.u * ln - g * s; o.h = M.u * (s - o.m / M.q * ln) - g * s * s / 2; o.a = M.F / o.m - g; } else { var z = Math.min(t, M.Tr) - M.tb; o.v = M.vb - g * z; o.h = Math.max(0, M.hb + M.vb * z - g * z * z / 2); o.a = -g; o.bas = t >= M.Tr - 1e-9; } return o; }
+    /* ---- démo : tout vient du temps ---- */
+    function drive(t){ tau = t < 1.6 ? 0 : t < 13.6 ? (t - 1.6) * 0.5 : t < 16.8 ? 5.99999 : t < 20.4 ? 6 + (t - 16.8) : D.clamp(t - 20.7, 0, 5.99999); }
+    var TI = [[0, ["Pourquoi la fusée accélère-t-elle", "de plus en plus ?"]],
+      [3.4, [["Au départ : "], ["27,7 m/s²", CA]], ["1 200 N poussent une fusée de 32 kg", "1 200 N pour pousser 32 kg"]],
+      [6.9, [["La poussée "], ["reste la même", CF]], ["toujours 1 200 N"]],
+      [10, [["Mais le carburant brûle"]], ["il y a de moins en moins de masse à pousser", "moins de masse à pousser"]],
+      [13.6, [["Réservoir vide : "], ["50,2 m/s²", CA]], ["1 200 N ne poussent plus que 20 kg", "1 200 N pour 20 kg"]],
+      [16.8, "Moteur éteint : elle ralentit", ["il ne reste que son poids : −9,81 m/s²"]],
+      [20.4, [["Parce qu'elle "], ["s'allège", CA]], ["même poussée, moins de masse : de 27,7 à 50,2 m/s²", "même poussée : de 27,7 à 50,2 m/s²"]]];
+    /* ---- gestes : pointe de F, graphique ---- */
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, z){ var p = V.pt(z), A = G.A, n = G.fx && Math.hypot(p.x - G.fx, p.y - G.fy) < 30 ? "F" : A && p.x > A.L - 12 && p.x < A.R + 12 && p.y > A.T - 12 && p.y < A.B + 20 ? "t" : null; if (type === "move"){ c.cv.style.cursor = n === "F" ? "ns-resize" : n ? "ew-resize" : "default"; return; }
+      if (type === "down" && n){ drag = n; demo.stop(); G.y0 = p.y; G.F0 = +F.value; if (n === "F"){ play = true; } }
+      if (drag === "F" && type === "drag") { F.set(D.clamp(Math.round((G.F0 + (G.y0 - p.y) * 10) / 50) * 50, 200, 3000)); if (tau > calc().tb) tau = 0; } if (drag === "t" && (type === "down" || type === "drag")){ play = false; tau = D.clamp(A.ix(p.x), 0, calc().fin); } if (type === "up") drag = null; });
+    /* ---- dessin de la fusée : (x, yb) bas de la tuyère, s échelle, hauteur 236·s ---- */
+    function fusee(ctx, x, yb, s, M, e, dk, T){ var w = 28 * s, y = function(v){ return yb - v * s; }, ac = dk ? ["#8fa3c2", "#dbe6f5", "#5c7096"] : ["#c3cedd", "#ffffff", "#8c9bb1"], body = D.lin(ctx, x - w, 0, x + w, 0, [[0, ac[0]], [0.32, ac[1]], [0.62, ac[1]], [1, ac[2]]]), bl = D.lin(ctx, x - w * 2, 0, x + w * 2, 0, [[0, "#2c6fc0"], [0.5, "#3f8be0"], [1, "#1b4f93"]]);
+      /* tuyère */
+      ctx.fillStyle = D.lin(ctx, x - 16 * s, 0, x + 16 * s, 0, [[0, "#4b5566"], [0.35, "#98a4b6"], [1, "#2c3442"]]); ctx.beginPath(); ctx.moveTo(x - 9 * s, y(22)); ctx.lineTo(x + 9 * s, y(22)); ctx.quadraticCurveTo(x + 11 * s, y(8), x + 17 * s, y(0)); ctx.lineTo(x - 17 * s, y(0)); ctx.quadraticCurveTo(x - 11 * s, y(8), x - 9 * s, y(22)); ctx.fill(); ctx.fillStyle = "#232a36"; ctx.beginPath(); ctx.ellipse(x, y(0), 17 * s, 3.4 * s, 0, 0, 6.2832); ctx.fill();
+      /* ailerons */
+      [-1, 1].forEach(function(d){ ctx.fillStyle = bl; ctx.beginPath(); ctx.moveTo(x + d * w * 0.96, y(78)); ctx.quadraticCurveTo(x + d * w * 1.9, y(50), x + d * w * 2, y(10)); ctx.lineTo(x + d * w * 1.62, y(13)); ctx.quadraticCurveTo(x + d * w * 1.35, y(24), x + d * w * 0.96, y(24)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + d * w * 0.98, y(76)); ctx.quadraticCurveTo(x + d * w * 1.86, y(49), x + d * w * 1.97, y(12)); ctx.stroke(); });
+      /* corps et ogive */
+      ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(x - w * 0.86, y(18)); ctx.lineTo(x - w, y(30)); ctx.lineTo(x - w, y(176)); ctx.bezierCurveTo(x - w * 0.98, y(206), x - w * 0.42, y(229), x, y(238)); ctx.bezierCurveTo(x + w * 0.42, y(229), x + w * 0.98, y(206), x + w, y(176)); ctx.lineTo(x + w, y(30)); ctx.lineTo(x + w * 0.86, y(18)); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.fillStyle = bl; ctx.fillRect(x - w, y(240), 2 * w, 40 * s); ctx.fillRect(x - w, y(184), 2 * w, 5 * s); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(x - w * 0.5, y(240), w * 0.28, 42 * s); ctx.restore();
+      /* hublot */
+      D.disc(ctx, x, y(163), 9.5 * s, dk ? "#5c7096" : "#8796ac"); D.disc(ctx, x, y(163), 7.3 * s, "#16365f"); D.disc(ctx, x - 2 * s, y(165), 2.4 * s, "rgba(190,225,255,.85)");
+      /* réservoir ouvert */
+      var rx = x - w * 0.74, rw = w * 1.48, yt = y(144), yh = 106 * s, fr = D.clamp(e.fu / M.mc, 0, 1), yn = yt + yh * (1 - fr); D.rr(ctx, rx - 2.5, yt - 2.5, rw + 5, yh + 5, 9 * s); ctx.fillStyle = dk ? "#43557a" : "#7f8ea6"; ctx.fill(); D.rr(ctx, rx, yt, rw, yh, 7 * s); ctx.fillStyle = "#22304a"; ctx.fill(); ctx.save(); D.rr(ctx, rx, yt, rw, yh, 7 * s); ctx.clip();
+      if (fr > 0.002){ var wv = e.on && !G.fige ? 1.6 : 0.5; ctx.fillStyle = D.lin(ctx, rx, 0, rx + rw, 0, [[0, "#f0942c"], [0.35, "#ffc063"], [1, "#d9730f"]]); ctx.beginPath(); ctx.moveTo(rx, yt + yh); for (var i = 0; i <= 12; i++) ctx.lineTo(rx + rw * i / 12, yn + Math.sin(i * 1.1 + T * 9) * wv * Math.min(1, fr * 8)); ctx.lineTo(rx + rw, yt + yh); ctx.fill(); ctx.strokeStyle = "rgba(255,240,210,.9)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (i = 0; i <= 12; i++) ctx[i ? "lineTo" : "moveTo"](rx + rw * i / 12, yn + Math.sin(i * 1.1 + T * 9) * wv * Math.min(1, fr * 8)); ctx.stroke();
+        for (i = 0; i < 5; i++){ var z = (i * 0.37 + T * 0.35) % 1, by = yt + yh - z * yh; if (by > yn + 5) D.disc(ctx, rx + rw * (0.2 + 0.15 * i), by, 1.5, "rgba(255,255,255,.45)"); } }
+      ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(rx + rw * 0.12, yt, rw * 0.14, yh); ctx.restore();
+      ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.2; for (i = 1; i < 4; i++){ ctx.beginPath(); ctx.moveTo(rx + rw - 7 * s, yt + yh * i / 4); ctx.lineTo(rx + rw, yt + yh * i / 4); ctx.stroke(); }
+      G.res = [rx, yt, rw, yh, yn]; }
+    function flamme(ctx, x, y, L, s, T){ if (L < 3) return; var f = 1 + 0.05 * Math.sin(T * 47) + 0.04 * Math.sin(T * 31), l = L * f; [[1, 19, "rgba(255,130,40,", 0.5], [0.82, 15, "rgba(255,170,50,", 0.9], [0.55, 9.5, "rgba(255,246,205,", 1]].forEach(function(p){ var w = p[1] * s, h = l * p[0]; ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, [[0, p[2] + p[3] + ")"], [0.55, p[2] + p[3] * 0.8 + ")"], [1, p[2] + "0)"]]); ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.bezierCurveTo(x - w * 1.25, y + h * 0.35, x - w * 0.5, y + h * 0.8, x, y + h); ctx.bezierCurveTo(x + w * 0.5, y + h * 0.8, x + w * 1.25, y + h * 0.35, x + w * 0.8, y); ctx.fill(); }); }
+    function nuage(ctx, x, y, r, col){ ctx.fillStyle = col; ctx.beginPath(); [[0, 0, 1], [-1.05, 0.28, 0.68], [1.1, 0.24, 0.74], [-0.45, -0.42, 0.72], [0.52, -0.36, 0.7], [1.85, 0.5, 0.42], [-1.8, 0.52, 0.4]].forEach(function(p){ ctx.moveTo(x + p[0] * r + p[2] * r, y + p[1] * r * 0.8); ctx.arc(x + p[0] * r, y + p[1] * r * 0.8, p[2] * r, 0, 6.2832); }); ctx.fill(); }
+    function mod(a, b){ return ((a % b) + b) % b; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), M = calc(), e = etat(M, tau), h = D.titre(t, TI), f1 = function(v){ return D.fx(v, 1); }, sg = function(v){ return D.fx(v, Math.abs(v) >= 99.95 ? 0 : 1); }; G.fige = on && t > 13.6 && t < 16.8;
+      /* bandeau */
+      if (on && h === TI[0]){ var al = D.u(t, 0, 0.3); D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha = Math.max(0.25, al); if (W > 520) D.fit(ctx, h[1].join(" "), 24, 46, W - 46, {s: 27, w: 800, a: "left"}); else { D.T(ctx, h[1][0], 24, 33, {s: mob ? 18.5 : 22, w: 800, a: "left"}); D.T(ctx, h[1][1], 24, 59, {s: mob ? 18.5 : 22, w: 800, a: "left", c: CA}); } ctx.restore(); }
+      else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3));
+      else if (e.sol) D.head(ctx, W, M.fly ? "Encore trop lourde" : "Elle reste au sol", M.fly ? ["poids " + D.fx(e.m * g, 0) + " N, plus grand que la poussée", "poids " + D.fx(e.m * g, 0) + " N > poussée"] : ["même vide, son poids (" + D.fx(M.m0 * g, 0) + " N) dépasse la poussée", "même vide, elle est trop lourde"], {t: "t = " + f1(tau) + " s"});
+      else if (e.bas) D.head(ctx, W, "Elle est retombée", ["montée à " + D.fx(M.hm, M.hm < 10 ? 1 : 0) + " m seulement", "après " + f1(M.Tr) + " s"], {t: "t = " + f1(tau) + " s"});
+      else D.head(ctx, W, [["a = "], [e.on ? sg(e.a) + " m/s²" : "−9,81 m/s²", CA]], e.on ? [D.fx(M.F, 0) + " N pour pousser " + f1(e.m) + " kg"] : [e.v > 0 ? "moteur éteint : elle monte encore, mais ralentit" : "moteur éteint : elle retombe", e.v > 0 ? "moteur éteint : elle ralentit" : "elle retombe"], {t: "t = " + f1(tau) + " s"});
+      /* ---- scène ---- */
+      var X0 = 10, Y0 = 92, SW = W - 20, SH = 306, cx = Math.round(W * 0.5), yb = Y0 + 242, hh = e.h, vmx = Math.max(1, M.vb), sky = D.clamp(hh / 6000, 0, 0.5);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, X0, Y0, SW, SH, 14); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, Y0, 0, Y0 + SH, dk ? [[0, "#0d1a31"], [1, "#274469"]] : [[0, D.mix("#a9d2f3", "#4f8fd0", sky)], [1, D.mix("#e9f5fd", "#a9d0ee", sky)]]); ctx.fillRect(X0, Y0, SW, SH);
+        /* nuages, collines : décor qui descend */
+        var r = Math.min(1, 220 / vmx), sc = hh * r, i; for (i = 0; i < 5; i++){ var per = 760, yy = mod(i * 167 + sc * (0.9 + 0.16 * i) + 60, per) - 120, xx = X0 + SW * [0.14, 0.86, 0.30, 0.74, 0.97][i]; nuage(ctx, xx, Y0 + yy, (mob ? 17 : 24) + 5 * (i % 3), dk ? "rgba(120,150,200,.16)" : "rgba(255,255,255,.72)"); }
+        var gy = Y0 + 280 + hh * 2.2; if (gy < Y0 + SH + 90){ ctx.fillStyle = dk ? "#1c3a3a" : "#a7cfa4"; ctx.beginPath(); ctx.moveTo(X0, gy + 60); ctx.lineTo(X0, gy - 10); ctx.bezierCurveTo(X0 + SW * 0.2, gy - 34, X0 + SW * 0.36, gy - 20, X0 + SW * 0.5, gy - 4); ctx.bezierCurveTo(X0 + SW * 0.7, gy - 22, X0 + SW * 0.85, gy - 36, X0 + SW, gy - 16); ctx.lineTo(X0 + SW, gy + 200); ctx.lineTo(X0, gy + 200); ctx.fill(); }
+        /* pas de tir */
+        var py = Y0 + 268 + hh * 9; if (py < Y0 + SH + 260){ ctx.fillStyle = dk ? "#23463c" : "#82b884"; ctx.fillRect(X0, py + 20, SW, 400); ctx.fillStyle = D.lin(ctx, 0, py, 0, py + 20, dk ? [[0, "#61728f"], [1, "#3c4a63"]] : [[0, "#c9d1db"], [1, "#98a4b3"]]); ctx.fillRect(cx - 78, py + 6, 156, 16); ctx.fillStyle = dk ? "#8193b0" : "#dfe5ec"; ctx.fillRect(cx - 78, py + 4, 156, 4); [-1, 1].forEach(function(d){ ctx.fillStyle = dk ? "#4b5b78" : "#6d7a8d"; ctx.beginPath(); ctx.moveTo(cx + d * 30, py + 5); ctx.lineTo(cx + d * 48, py + 5); ctx.lineTo(cx + d * 52, py - 30); ctx.lineTo(cx + d * 46, py - 30); ctx.closePath(); ctx.fill(); }); }
+        /* fumée : au sol puis en traînée */
+        var ig = e.on ? (on && t < 1.6 ? D.ease(D.u(t, 0.1, 1)) : 1) : 0, sp = Math.min(1, e.v / 60); if (e.on){ for (i = 0; i < 26; i++){ var u = mod(T0 * (0.5 + sp * 0.9) + i / 26 * 3.7, 1), dd = (i % 2 ? 1 : -1) * (0.3 + (i * 0.618) % 1), gr = Math.max(0, 1 - hh / 26); if (gr > 0.02){ D.disc(ctx, cx + dd * (12 + 118 * Math.pow(u, 0.7)), py + 2 - 16 * u * (1 - u) - (i % 3) * 7 * u, (6 + 19 * u) * ig, (dk ? "rgba(170,190,220," : "rgba(255,255,255,") + 0.72 * (1 - u) * gr * ig + ")"); } if (hh > 2) D.disc(ctx, cx + dd * 15 * u, yb + 52 + u * 90, 7 + 14 * u, (dk ? "rgba(170,190,220," : "rgba(255,255,255,") + 0.5 * (1 - u) * Math.min(1, hh / 30) + ")"); } }
+        /* traits de vitesse */
+        if (!e.sol && e.v > 12) for (i = 0; i < 16; i++){ var ln = 8 + 44 * Math.min(1, e.v / vmx), sx = X0 + 62 + ((i * 0.618) % 1) * (SW - 70), ys = mod(i * 71 + sc * 2.1 + T0 * 60 * Math.min(1, e.v / vmx), SH + 70) - 60; if (Math.abs(sx - cx) > 62 && (sx < cx || sx > cx + 168)) D.line(ctx, [[sx, Y0 + ys], [sx, Y0 + ys + ln]], dk ? "rgba(190,215,250,.25)" : "rgba(255,255,255,.85)", 1.6); }
+        var vib = e.on && !G.fige ? Math.sin(T0 * 61) * 0.5 : 0; flamme(ctx, cx + vib, yb - 1, ig * (26 + 62 * Math.sqrt(M.F / 3000)), 1, T0); fusee(ctx, cx + vib, yb, 1, M, e, dk, T0);
+        ctx.restore(); });
+      /* altimètre, à gauche */
+      var ax = X0 + 8, ay = Y0 + 34, aw = 46, ah = 176, am = ay + ah * 0.62, pa = D.nice(Math.max(1, vmx / 3)), ppm = 46 / pa, j0 = Math.floor((hh - (ah) / ppm) / pa), j; D.raw(ctx, function(){ D.rr(ctx, ax, ay, aw, ah, 8); ctx.fillStyle = dk ? "rgba(12,24,46,.72)" : "rgba(255,255,255,.82)"; ctx.fill(); ctx.save(); D.rr(ctx, ax, ay, aw, ah, 8); ctx.clip(); for (j = j0; j < j0 + 12; j++){ var v = j * pa, yv = am - (v - hh) * ppm; if (v < 0 || yv < ay - 10 || yv > ay + ah + 10) continue; D.line(ctx, [[ax + aw - 9, yv], [ax + aw, yv]], dk ? "#9fb4d6" : "#5f6b7a", 1.6); D.line(ctx, [[ax + aw - 5, yv - 23], [ax + aw, yv - 23]], dk ? "#9fb4d6" : "#5f6b7a", 1.1); } ctx.restore(); });
+      for (j = j0; j < j0 + 12; j++){ var v2 = j * pa, y2 = am - (v2 - hh) * ppm; if (v2 < 0 || y2 < ay + 9 || y2 > ay + ah - 9 || Math.abs(y2 - am) < 21) continue; D.T(ctx, v2 >= 1e4 ? D.nz(v2 / 1e3, 1) + "k" : D.fx(v2, 0), ax + aw - 12, y2, {s: 12.2, w: 700, c: D.MUT, a: "right"}); }
+      D.T(ctx, "altitude", ax, ay - 12, {s: 13, w: 800, a: "left"}); D.tag(ctx, hh >= 1e4 ? D.fx(hh / 1e3, 1) + " km" : D.fx(hh, 0) + " m", ax + 1, am, {s: 13.5, a: "left", bg: dk ? "#2f6fbe" : CV});
+      /* réservoir : combien il reste */
+      var R = G.res, lx = ax + aw + 8, lw = R[0] - 12 - lx, sxx = mob ? 13 : 14, ty = R[1] + R[3] + 2; D.T(ctx, mob ? "reste" : "carburant", R[0] - 14, ty - 70, {s: sxx - 0.5, w: 700, a: "right"}); D.T(ctx, f1(e.fu) + " kg", R[0] - 14, ty - 52, {s: sxx + 1.5, w: 800, a: "right", c: CF}); 
+      /* forces : même échelle, depuis un même point */
+      var Lf = M.F <= 1250 ? M.F * 0.118 : 147.5 + (M.F - 1250) * 0.02, ks = Lf / M.F, fx = cx + 74, fo = Y0 + 190, P = e.m * g, Fe = e.on ? M.F * ig2() : 0; function ig2(){ return 1; }
+      if (Fe > 0) D.arrow(ctx, fx, fo, fx, fo - Lf, CF, 6, 17); D.arrow(ctx, fx, fo, fx, fo + Math.max(16, P * ks), CP, 6, Math.min(15, Math.max(11, P * ks * 0.5))); D.disc(ctx, fx, fo, 5, CP); G.fx = fx; G.fy = e.on ? fo - Lf : -99;
+      if (Fe > 0){ var ly = Math.min(fo - Lf + 20, fo - 42); D.T(ctx, "poussée", fx + 13, ly, {s: 13, w: 700, a: "left"}); D.T(ctx, D.fx(M.F, 0) + " N", fx + 13, ly + 19, {s: 16.5, w: 800, a: "left", c: CF}); } else D.T(ctx, "moteur éteint", Math.min(fx + 88, X0 + SW - 12), fo - 24, {s: 13, w: 800, a: "right"});
+      D.T(ctx, "poids", fx + 13, fo + 11, {s: 13, w: 700, a: "left"}); D.T(ctx, D.fx(P, 0) + " N", fx + 13, fo + 29, {s: 16.5, w: 800, a: "left"}); D.T(ctx, "masse", fx + 13, fo + 60, {s: 13, w: 700, a: "left"}); D.T(ctx, f1(e.m) + " kg", fx + 13, fo + 78, {s: 16.5, w: 800, a: "left", c: CV});
+      if (!on && e.on && !drag) D.appel(ctx, fx, fo - Lf + 2, 9, CF, T0); if (!on && e.on){ D.dot(ctx, fx, fo - Lf + 1, CF, 7); }
+      if (on && t > 1.6 && t < 20.4) D.T(ctx, t < 13.6 ? "film ralenti 2 fois" : G.fige ? "arrêt sur image" : "vitesse réelle", X0 + SW - 12, Y0 + 15, {s: 12.5, w: 700, a: "right", c: D.MUT}); else if (on && t >= 20.4) D.T(ctx, "vitesse réelle", X0 + SW - 12, Y0 + 15, {s: 12.5, w: 700, a: "right", c: D.MUT});
+      /* ---- carte : formule vivante et a(t) ---- */
+      var gy0 = 406, gh = H - gy0 - 10; D.card(ctx, 10, gy0, W - 20, gh); var fs = mob ? 16 : 18, ey = gy0 + 26;
+      if (e.sol) D.fit(ctx, ["poussée " + D.fx(M.F, 0) + " N, poids " + D.fx(P, 0) + " N : elle ne bouge pas", D.fx(M.F, 0) + " N contre " + D.fx(P, 0) + " N : immobile"], W / 2, ey, W - 50, {s: 15.5, w: 800}); else if (!e.on) D.eq(ctx, ["a = −", "g", " = ", ["−9,81 m/s²", CA]], W / 2, ey, {s: fs + 1, a: "center"});
+      else D.eq(ctx, ["a = ", {f: [[["F", CF]], [["m", CV]]]}, " − g = ", {f: [[[D.fx(M.F, 0), CF]], [[f1(e.m), CV]]]}, " − 9,81 = ", [sg(e.a) + " m/s²", CA]], W / 2, ey, {s: fs, a: "center", mx: W - 44});
+      var ymx = Math.max(10, M.fly ? M.a1 : 10) * 1.12, st = D.nice(ymx / 2.6), yt = [], xs = D.nice(M.x1 / 4.1), xt = [], i; for (i = 0; i <= ymx; i += st) yt.push([i, D.nz(i, 1)]); for (i = 0; i <= M.x1 + 1e-9; i += xs) xt.push([i, D.nz(i, 2)]); var mn = -Math.max(14, ymx * 0.27);
+      var A = G.A = D.plot(ctx, {L: 54, R: W - 28, T: gy0 + 72, B: H - 42, x0: 0, x1: M.x1, y0: mn, y1: ymx, xt: xt, yt: yt}); D.T(ctx, mob ? "accél. (m/s²)" : "accélération (m/s²)", 24, gy0 + 57, {s: 12.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "temps (s)", W - 26, H - 20, {s: 12.5, w: 700, c: D.MUT, a: "right"}); D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], D.MUT, 1.2);
+      var tr = on && t >= 20.4 ? M.tb - 1e-6 : tau; function courbe(x1, col, w){ var pts = [], n = 90, z; if (M.fly){ if (M.tL > 0) D.line(ctx, [[A.X(0), A.Y(0)], [A.X(Math.min(x1, M.tL)), A.Y(0)]], col, w); for (z = 0; z <= n; z++){ var x = D.lerp(M.tL, Math.min(x1, M.tb - 1e-6), z / n); if (x1 >= M.tL) pts.push([A.X(x), A.Y(M.F / (M.mt - M.q * x) - g)]); } if (pts.length) D.line(ctx, pts, col, w); if (x1 > M.tb) D.line(ctx, [[A.X(M.tb), A.Y(-g)], [A.X(Math.min(x1, M.Tr)), A.Y(-g)]], col, w); } else D.line(ctx, [[A.X(0), A.Y(0)], [A.X(x1), A.Y(0)]], col, w); }
+      if (!on && M.fly) courbe(M.fin, D.rgba(CA, 0.25), 2.4); courbe(tr, CA, 3.4); if (M.fly && tr > M.tb) D.line(ctx, [[A.X(M.tb), A.Y(M.a1)], [A.X(M.tb), A.Y(-g)]], D.rgba(CA, 0.45), 1.4, [3, 4]);
+      if (M.fly && M.a0 > 0 && (on ? t > 3.4 : true)){ D.dot(ctx, A.X(0), A.Y(M.a0), CA, 4.5); D.T(ctx, sg(M.a0), A.X(0) + 9, A.Y(M.a0) + (A.Y(M.a0) + 34 > A.Y(0) ? -14 : 15), {s: 14.5, w: 800, c: CA, a: "left", halo: true}); } if (M.fly && tr >= M.tb - 1e-4){ D.dot(ctx, A.X(M.tb), A.Y(M.a1), CA, 4.5); D.T(ctx, sg(M.a1), A.X(M.tb) + 11, A.Y(M.a1) + 2, {s: 14.5, w: 800, c: CA, a: "left", halo: true}); } if (M.fly && tr > M.tb) D.T(ctx, D.pick(ctx, ["moteur éteint : −9,81", "−9,81"], 13.5, 800, A.R - A.X(M.tb) - 12), A.R, A.Y(0) - 12, {s: 13.5, w: 800, c: CA, a: "right"});
+      if (!e.bas) { if (!on && !play) D.appel(ctx, A.X(tau), A.Y(e.a), 9, CA, T0); D.dot(ctx, A.X(Math.min(tau, M.x1)), A.Y(e.a), CA, 7); }
+      V.end();
+      var N0 = M.a0 > 0, N1 = M.fly; ro.set(0, N0 ? D.fx(M.a0, 1) + " m/s²" : "0 (au sol)"); ro.set(1, N1 ? D.fx(M.a1, 1) + " m/s²" : "0 (au sol)"); ro.set(2, D.fx(M.tb, 1) + " s"); ro.set(3, M.fly ? D.fx(M.vb, M.vb < 1 ? 2 : M.vb < 10 ? 1 : 0) + " m/s" : "0 m/s"); ro.set(4, !M.fly ? "0 m" : M.hm >= 1e5 ? D.fx(M.hm / 1e3, 0) + " km" : D.fx(M.hm, M.hm < 1 ? 2 : M.hm < 10 ? 1 : 0) + " m");
+      if (!M.fly) nt("F = " + D.fx(M.F, 0) + " N ne dépasse pas m·g = " + D.fx(M.m0 * g, 0) + " N, même réservoir vide : la fusée reste posée, le sol la porte.", "warn"); else if (M.hm >= 1e5) nt("Plus de 100 km d'altitude : en vrai, l'air freinerait beaucoup cette fusée et g diminuerait. Le calcul les ignore, c'est un cas théorique.", "warn"); else if (M.tL > 0.05) nt("Au départ, le poids vaut " + D.fx(M.mt * g, 0) + " N, plus que F = " + D.fx(M.F, 0) + " N. La fusée attend " + D.fx(M.tL, 1) + " s, le temps de brûler assez de carburant, puis décolle. (Modèle simplifié : g constant, pas de frottement de l'air.)", "warn"); else nt("ΣF = F − m·g = m·a. Poussée " + D.fx(M.F, 0) + " N, poids au départ " + D.fx(M.mt * g, 0) + " N. (Modèle simplifié : F et g constants, pas de frottement de l'air.)", ""); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (play && drag !== "t"){ var M = calc(); if (pad0 > 0) pad0 -= dt; else if (tau < M.fin) tau = Math.min(M.fin, tau + dt * (M.tb / D.clamp(M.tb, 4, 8))); else if ((hold += dt) > 2.2){ hold = 0; tau = 0; pad0 = 0.5; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c03-fusee> */
 
 SFA.sim({
   id: "p5-c03-ascenseur", ch: "c03", tag: "Poids apparent",

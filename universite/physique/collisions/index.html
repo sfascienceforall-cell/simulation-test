@@ -312,7 +312,7 @@ const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
 function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
 const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
 /* ---------- physique : deux chariots sur un rail horizontal ; u avant, w après ; e = coefficient de restitution ---------- */
-const X1=-1.6,X2=.4,RAIL=3.35,LENT=.35,TF=25.6,half=m=>.42+.05*Math.sqrt(m);
+const X1=-1.6,X2=.4,RAIL=3.35,TF=23.6,half=m=>.42+.05*Math.sqrt(m);
 let m1=1,m2=1,u1=2,u2=0,e=1,x1=X1,x2=X2,w1=2,w2=0,etat='pret',flash=0,sq=0,a1=0,a2=0,hitX=0,heurt=false,clk=0,vu=true,voile=0,G={};
 const apres=(M1=m1,M2=m2,U1=u1,U2=u2,E=e)=>{const P=M1*U1+M2*U2,M=M1+M2;return[(P-M2*E*(U1-U2))/M,(P+M1*E*(U1-U2))/M];};
 const choc=()=>u1>u2&&!(etat==='fin'&&!heurt);   // sinon ils ne se rapprochent pas
@@ -322,19 +322,21 @@ function avance(dt){if(etat==='pret'||etat==='fin')return;x1+=w1*dt;x2+=w2*dt;a1
   if(etat==='va'&&x2-x1<=half(m1)+half(m2)){const[a,b]=apres();w1=a;w2=b;etat='apres';heurt=true;flash=sq=1;hitX=x2-half(m2);x1=Math.min(x1,x2-half(m1)-half(m2));}
   if(x1-half(m1)<-RAIL||x2+half(m2)>RAIL){const d=Math.max(-RAIL-(x1-half(m1)),0),g=Math.max(x2+half(m2)-RAIL,0);x1+=d;x2-=g;if(x2-x1<half(m1)+half(m2)){if(d)x2=x1+half(m1)+half(m2);else x1=x2-half(m1)-half(m2);}etat='fin';}}
 
-/* ---------- démonstration : 2 passages élastiques, puis 3 passages où les chariots restent collés, au ralenti ---------- */
-const PAS=[[0,5,1],[5,10.1,1],[10.1,15.3,0],[15.3,20.3,0],[20.3,25.6,0]],TC=1.06/2/LENT+.3;
+/* ---------- démonstration, au ralenti : un choc élastique (arrêt sur image juste avant), puis un choc où les chariots restent collés jusqu'à la fin.
+   PAS = [début, fin, e, [[t, temps physique], …]] ; le choc a lieu au temps physique 0,53 s ---------- */
+const PAS=[[0,9.6,1,[[0,0],[1.6,.41],[3.3,.41],[3.6,.53],[9.6,1.3]]],[9.6,TF,0,[[0,0],[.3,0],[2.7,.53],[14,2.9]]]],ARRET=t=>t>1.6&&t<3.3;
+const phys=(L,q)=>{for(let i=1;i<L.length;i++)if(q<=L[i][0])return lerp(L[i-1][1],L[i][1],seg(q,L[i-1][0],L[i][0]));return L[L.length-1][1];};
 const TI=[[0,3.3,()=>[['Un choc : ',C.ink],['qu\'est-ce qui se conserve ?',C.ink]],''],
- [3.3,6.8,()=>[['Élastique : ',C.ink],['ils échangent leurs vitesses',C.blue]],'même masse : le 1 s\'arrête, le 2 part à 2 m/s'],
- [6.8,10.1,()=>[['Ici, ',C.ink],['tout est conservé',C.green]],'2 kg·m/s et 2 J, avant comme après'],
- [10.1,12.5,()=>[['Et s\'ils restent collés ?',C.ink]],''],
- [12.5,16.2,()=>[['Collés : ',C.ink],['énergie divisée par 2',C.red]],'1 J perdu en chaleur et en déformation'],
- [16.2,20,()=>[['Mais toujours ',C.ink],['2 kg·m/s',C.green]],'2 kg au lieu de 1, mais 1 m/s au lieu de 2'],
- [20,25.6,()=>[['Toujours : ',C.ink],['la quantité de mouvement',C.green]],['l\'énergie cinétique, seulement si le choc est élastique','l\'énergie, seulement si le choc est élastique','l\'énergie, seulement en choc élastique']]];
+ [3.3,6.5,()=>[['Ils rebondissent : ',C.ink],['vitesses échangées',C.blue]],''],
+ [6.5,9.6,()=>[['Ici, ',C.ink],['tout est conservé',C.green]],''],
+ [9.6,12.3,()=>[['Et s\'ils restent collés ?',C.ink]],''],
+ [12.3,15.5,()=>[['Collés : ',C.ink],['énergie divisée par 2',C.red]],''],
+ [15.5,18.4,()=>[['Mais toujours ',C.ink],['2 kg·m/s',C.green]],''],
+ [18.4,TF,()=>[['Toujours : ',C.ink],['la quantité de mouvement',C.green]],['l\'énergie cinétique, seulement si le choc est élastique','l\'énergie, seulement si le choc est élastique','l\'énergie, seulement en choc élastique']]];
 let pass=-1;const cam={yaw:-.2,pitch:.3,ty:-.2,tp:.3,D:7.5,f:600,cx:0,cy:0,x:0,y:.3,span:3.4,ok:false};
-function drive(t){m1=m2=1;u1=2;u2=0;const i=PAS.findIndex(p=>t<p[1]),p=PAS[i<0?4:i];if(i!==pass){pass=i;cam.ok=false;cam.cyl=null;}e=p[2];const q=t-p[0],s=Math.max(0,q-.3)*LENT,tc=(X2-X1-2*half(1))/2,[a,b]=apres();
-  if(s<tc){etat='va';x1=X1+2*s;x2=X2;w1=2;w2=0;flash=sq=0;}else{etat='apres';heurt=true;const r=s-tc;x1=X1+2*tc+a*r;x2=X2+b*r;w1=a;w2=b;hitX=X2-half(1);flash=Math.max(0,1-r/LENT*1.4);sq=Math.max(0,1-r/LENT*4);}
-  a1=(x1-X1)/.09;a2=(x2-X2)/.09;vu=t>TC&&t<10.1||t>10.1+TC;voile=Math.max(1-seg(q,0,.25),seg(t,p[1]-.25,p[1]));if(t<.25)voile=0;}
+function drive(t){m1=m2=1;u1=2;u2=0;const i=PAS.findIndex(p=>t<p[1]),p=PAS[i<0?1:i];if(i!==pass){pass=i;cam.ok=false;cam.cyl=null;}e=p[2];const q=t-p[0],s=phys(p[3],q),tc=(X2-X1-2*half(1))/2,tq=p[3].find(z=>z[1]>=tc-1e-6)[0],[a,b]=apres();
+  if(s<tc-1e-6){etat='va';heurt=false;x1=X1+2*s;x2=X2;w1=2;w2=0;flash=sq=0;}else{etat='apres';heurt=true;const r=s-tc;x1=X1+2*tc+a*r;x2=X2+b*r;w1=a;w2=b;hitX=X2-half(1);flash=Math.max(0,1-(q-tq)*1.1);sq=Math.max(0,1-(q-tq)*3);}
+  a1=(x1-X1)/.09;a2=(x2-X2)/.09;vu=etat==='apres';voile=Math.max(1-seg(q,0,.25),seg(t,p[1]-.25,p[1]));if(t<.25)voile=0;}
 
 /* ---------- petite 3D en perspective ---------- */
 function P3(x,y,z){const c=Math.cos(cam.yaw),s=Math.sin(cam.yaw),k=Math.cos(cam.pitch),n=Math.sin(cam.pitch);y-=cam.y;x-=cam.x;const X=x*c+z*s,Z1=-x*s+z*c,Y=y*k-Z1*n,Z=y*n+Z1*k,d=cam.D-Z;return{x:cam.cx+cam.f*X/d,y:cam.cy-cam.f*Y/d,d,k:cam.f/d};}
@@ -378,7 +380,7 @@ function scene(dt){const mob=W<440,la=W>=700,y0=82,y1=yc(W)-8;const vv=etat==='p
   /* étiquettes des vitesses, sans chevauchement */
   const s=mob?14.5:17,L=[r1,r2];L.forEach(r=>{r.w=tw(r.t,s,800);r.x=clamp(r.x,12+r.w/2,W-12-r.w/2);r.y=Math.max(r.y,y0+12);});if(Math.abs(r1.x-r2.x)<(r1.w+r2.w)/2+8&&Math.abs(r1.y-r2.y)<22){const m=(r1.x+r2.x)/2,d=(r1.w+r2.w)/2+10;let g=r1.x<=r2.x?r1:r2,q=g===r1?r2:r1;g.x=clamp(m-d/2,12+g.w/2,W-12-d-q.w/2+0);q.x=g.x+d;}L.forEach(r=>T(r.t,r.x,r.y,{s,w:800,c:r.c,halo:true}));
   G.t1=r1;G.t2=r2;if(!demo.on&&etat==='pret')[[r1,C.blue],[r2,C.orange]].forEach(q=>grip(q[0].tip[0],q[0].tip[1],q[1],mob?7:8));
-  if(demo.on){const t='au ralenti',l=tw(t,13,800)+18;rr(W-12-l,y0+4,l,23,11.5);ctx.fillStyle=C.dk?'rgba(27,44,71,.95)':'#13233a';ctx.fill();T(t,W-12-l/2,y0+15.5,{s:13,w:800,c:'#ffffff'});}
+  if(demo.on){const t=ARRET(demo.t)?'arrêt sur image':'au ralenti',l=tw(t,13,800)+18;rr(W-12-l,y0+4,l,23,11.5);ctx.fillStyle=C.dk?'rgba(27,44,71,.95)':'#13233a';ctx.fill();T(t,W-12-l/2,y0+15.5,{s:13,w:800,c:'#ffffff'});}
   if(voile>0){const o=ctx.globalAlpha;ctx.globalAlpha=voile*.96;ctx.fillStyle=C.dk?'#0e1828':'#eef2f6';ctx.fillRect(0,y0-2,W,y1-y0+6);ctx.globalAlpha=o;}}
 
 /* ---------- carte : quantités de mouvement mises bout à bout, puis énergies ---------- */

@@ -153,12 +153,21 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH7">Lentilles et optique</a>›<b>L&#x27;œil et sa correction</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Lentilles et optique</span><span class="sfa-chip free">Gratuit</span></div><h1>L&#x27;œil et sa correction</h1><p>Accommodation, myopie, hypermétropie et verres correcteurs</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Lentilles et optique</span><span class="sfa-chip free">Gratuit</span></div><h1>L&#x27;œil et sa correction</h1><p>Suis la lumière jusqu'à la rétine : net si l'image tombe dessus, flou si elle se forme devant ou derrière. Change d'œil, éloigne l'objet, puis ajoute un verre correcteur.</p></div>
 <section class="sfa-sim">
-
-
-
-<canvas id="cv" style="width:100%;height:62vh;min-height:400px;" aria-label="Œil en coupe : fais glisser l'objet sur la règle des distances, en bas"></canvas>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Œil en coupe : la lumière traverse la cornée et le cristallin puis converge vers la rétine. En bas, le tableau de lettres que voit la personne, l'agrandissement de la rétine et la règle des distances. Glisse l'objet sur la règle ou le verre correcteur."></canvas>
 
 <div class="verdict" id="verdict"></div>
 
@@ -170,287 +179,249 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="fml" id="fml"></div>
 
 <div class="row">
-  <span class="pill">Œil</span>
-  <button class="btn on" data-t="normal">Normal</button>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" data-t="normal">Normal</button>
   <button class="btn" data-t="myope">Myope</button>
   <button class="btn" data-t="hyper">Hypermétrope</button>
   <button class="btn" data-t="presbyte">Presbyte</button>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#185fa5">D &nbsp;distance de l'objet</span>
-  <input type="range" id="dd" min="0" max="100" value="100" step="1" style="accent-color:#378ADD;">
-  <span class="val" id="ddv" style="color:#185fa5">infini</span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#5a52b8">C &nbsp;verre correcteur</span>
-  <input type="range" id="cc" min="-6" max="6" value="0" step="0.25" style="accent-color:#7F77DD;">
-  <span class="val" id="ccv" style="color:#5a52b8">0,00 δ</span>
-</div>
-<div class="row">
   <button class="btn" id="bNo">Retirer le verre</button>
-  <button class="btn" id="bPause">Pause</button>
-  <span class="hint">Astuce : fais glisser l'objet (flèche bleue) sur la règle des distances. Le verre est supposé accolé à l'œil : les vergences s'additionnent.</span>
 </div>
+<div class="row sl"><span class="pill" style="color:#185fa5">D &nbsp;distance de l'objet</span><input type="range" id="dd" min="0" max="100" value="100" step="1" style="accent-color:#1a5fa8"><span class="val" id="ddv" style="color:#185fa5"></span></div>
+<div class="row sl"><span class="pill" style="color:#5a52b8">C &nbsp;verre correcteur</span><input type="range" id="cc" min="-6" max="6" value="0" step="0.25" style="accent-color:#5b3fc0"><span class="val" id="ccv" style="color:#5a52b8"></span></div>
+<div class="row"><span class="hint">Glisse l'objet sur la règle des distances ; tire la poignée du verre vers le haut (convergent) ou vers le bas (divergent). Le verre est supposé accolé à l'œil : les vergences s'additionnent.</span></div>
 
 <div class="info" id="info"></div>
 
 <script>
-(()=>{
-const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',RED_D='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',VIO='#7F77DD',VIO_D='#5a52b8',GREY='#9aa0a6',AX='#c8ccd0';
-let W=0,H=0,dpr=1;
-// ---------- modèle : œil réduit, rétine à 1,7 cm du centre optique ----------
-const d=0.017, V0=1/d;                      // vergence d'un œil normal au repos (δ)
-const TYPES={
-  normal:{nom:'Œil normal',def:0,A:4},
-  myope:{nom:'Œil myope',def:4,A:4},       // trop convergent de 4 δ : PR = 25 cm
-  hyper:{nom:'Œil hypermétrope',def:-3,A:4},// pas assez convergent de 3 δ
-  presbyte:{nom:'Œil presbyte',def:0,A:1}   // le cristallin n'accommode presque plus
-};
-let type='normal',D=Infinity,C=0,acc=0,paused=false,phase=0,t0=0,drag=false,hover=false,G={};
-const SHARP=0.2;                            // profondeur de champ : ±0,2 δ
-const PUP=0.004;                            // diamètre de pupille (m)
-
-const fr=(x,n=2)=>(x<0?'−':x>0?'+':'')+Math.abs(x).toFixed(n).replace('.',',');
-const frn=(x,n=1)=>(x<0?'−':'')+Math.abs(x).toFixed(n).replace('.',',');
-const dist=m=>!isFinite(m)?'infini':m>=1?frn(m,m>=10?0:2)+' m':frn(m*100,m<0.2?1:0)+' cm';
-function syncSize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
-  const nW=Math.round(r.width)||700,nH=Math.round(r.height)||420;
-  if(nW!==W||nH!==H){W=nW;H=nH;cv.width=W*dpr;cv.height=H*dpr;}
-  ctx.setTransform(dpr,0,0,dpr,0,0);}
-function head(x,y,ang,col,s){ctx.fillStyle=col;ctx.save();ctx.translate(x,y);ctx.rotate(ang);
-  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*0.8,-s*0.6);ctx.lineTo(-s*0.8,s*0.6);ctx.closePath();ctx.fill();ctx.restore();}
-// ---------- étiquettes sans chevauchement ----------
-let LB=[],OB=[];
-function lab(t,x,y,col,o={}){LB.push({t,x,y,col,font:o.font||'700 13px Mulish,system-ui,sans-serif',c:o.c||[[0,0]],p:o.p||0});}
-function obs(x1,y1,x2,y2){OB.push([Math.min(x1,x2),Math.min(y1,y2),Math.max(x1,x2),Math.max(y1,y2)]);}
-const ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
-function drawLabels(){const placed=[];LB.sort((a,b)=>b.p-a.p);
-  for(const L of LB){ctx.font=L.font;const w=ctx.measureText(L.t).width+6,hh=17;let best=null,bs=1e18;
-    for(let i=0;i<L.c.length;i++){let cx=L.x+L.c[i][0],cy=L.y+L.c[i][1];
-      cx=Math.max(4+w/2,Math.min(W-4-w/2,cx));cy=Math.max(4+hh/2,Math.min(H-4-hh/2,cy));
-      const r=[cx-w/2,cy-hh/2,cx+w/2,cy+hh/2];let s=i*0.5;
-      for(const q of placed)s+=ov(r,q)*50;for(const q of OB)s+=ov(r,q)*8;
-      if(s<bs){bs=s;best=r;}if(s<1)break;}
-    placed.push(best);const cx=(best[0]+best[2])/2,cy=(best[1]+best[3])/2;
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-    ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(L.t,cx,cy);ctx.fillStyle=L.col;ctx.fillText(L.t,cx,cy);}
-  ctx.textBaseline='alphabetic';}
-
-// ---------- physique ----------
-function state(){const T=TYPES[type],Vr=V0+T.def;
-  const need=V0+(isFinite(D)?1/D:0);                 // vergence totale qu'il faudrait (δ)
-  const target=Math.max(0,Math.min(T.A,need-C-Vr));   // l'œil accommode dans la limite de son amplitude
-  const Veye=Vr+acc, Vt=Veye+C;
-  const xi=1/(Vt-(isFinite(D)?1/D:0));               // OA' (m) par 1/OA' − 1/OA = V
-  const dV=Vt-need;                                   // > 0 : trop convergent → image devant la rétine
-  const lo=Vr+C-V0, hi=Vr+T.A+C-V0;                   // 1/D vus nets : de lo (PR) à hi (PP)
-  return {T,Vr,need,target,Veye,Vt,xi,dV,lo,hi,sharp:Math.abs(dV)<SHARP};}
-
-// ---------- vignette « ce que voit la personne » ----------
-const chart=document.createElement('canvas');let chartW=0;
-function makeChart(w,h){chart.width=w*dpr;chart.height=h*dpr;const c=chart.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
-  c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#0f1b2d';c.textAlign='center';c.textBaseline='middle';
-  const lines=[['E',0.30],['F  P',0.17],['T  O  Z',0.12],['L  P  E  D',0.085]];let y=h*0.2;
-  lines.forEach(([t,k])=>{c.font='800 '+Math.round(h*k)+'px Mulish,system-ui,sans-serif';c.fillText(t,w/2,y);y+=h*k*1.05+h*0.04;});
-  chartW=w;}
-
-// ---------- dessin ----------
-function draw(ts){
-  syncSize();
-  const dt=Math.min(0.05,(ts-(t0||ts))/1000);t0=ts;if(!paused)phase+=dt;
-  let S=state();acc+=(S.target-acc)*Math.min(1,dt*7);if(Math.abs(S.target-acc)<1e-4)acc=S.target;S=state();
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);LB=[];OB=[];
-  const RH=98;                                // hauteur de la règle des distances
-  const narrow=W<600;
-  const s=Math.min((W-24)/(narrow?3.6:5.4),(H-RH-46)/2.75);
-  const X0=W-14-(narrow?2.35:2.5)*s, cy=(H-RH)/2+4;         // X0 = centre optique O
-  const X=x=>X0+x*s, Y=y=>cy-y*s;
-  G={X,Y,s,cy,RH};
-  // axe optique
-  ctx.strokeStyle=AX;ctx.lineWidth=1;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(10,cy);ctx.lineTo(W-10,cy);ctx.stroke();ctx.setLineDash([]);
-  // globe oculaire
-  const ec=0.55,R=1.15;
-  ctx.fillStyle='#fbf7f2';ctx.strokeStyle='#b9a99a';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(X(ec),cy,R*s,0,7);ctx.fill();ctx.stroke();
-  // rétine (fond de l'œil)
-  ctx.strokeStyle='#e7a3a2';ctx.lineWidth=5;ctx.beginPath();ctx.arc(X(ec),cy,R*s-3,-0.95,0.95);ctx.stroke();
-  // cornée
-  const cc=0.0374,cr=0.787,ca=Math.atan2(0.66,-0.392-cc);
-  ctx.fillStyle='rgba(55,138,221,.07)';ctx.strokeStyle='#7fa9d4';ctx.lineWidth=2.2;
-  ctx.beginPath();ctx.arc(X(cc),cy,cr*s,ca,2*Math.PI-ca);ctx.fill();ctx.stroke();
-  // iris
-  ctx.strokeStyle='#8a6d4f';ctx.lineWidth=4;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(X(-0.12),Y(0.66));ctx.lineTo(X(-0.12),Y(0.34));ctx.moveTo(X(-0.12),Y(-0.66));ctx.lineTo(X(-0.12),Y(-0.34));ctx.stroke();
-  // cristallin : il se bombe quand l'œil accommode
-  const lw=(0.11+0.055*acc)*s, lhh=0.46*s;
-  ctx.fillStyle='rgba(55,138,221,.22)';ctx.strokeStyle=BLUE;ctx.lineWidth=2;
-  ctx.beginPath();ctx.ellipse(X(0),cy,lw,lhh,0,0,7);ctx.fill();ctx.stroke();
-  obs(X(0)-lw,cy-lhh,X(0)+lw,cy-lhh*0.4);obs(X(0)-lw,cy+lhh*0.4,X(0)+lw,cy+lhh);
-  // verre correcteur (accolé à l'œil)
-  if(Math.abs(C)>1e-9){const gx=X(-0.95),gh=0.62*s,k=Math.min(1,Math.abs(C)/6);
-    const tc=C>0?5+10*k:3, te=C>0?3:5+10*k;      // épaisseur au centre / au bord (px)
-    ctx.fillStyle='rgba(127,119,221,.22)';ctx.strokeStyle=VIO;ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(gx-te/2,cy-gh);ctx.quadraticCurveTo(gx-tc+te/2-(tc-te)/2,cy,gx-te/2,cy+gh);
-    ctx.lineTo(gx+te/2,cy+gh);ctx.quadraticCurveTo(gx+tc-te/2+(tc-te)/2,cy,gx+te/2,cy-gh);ctx.closePath();ctx.fill();ctx.stroke();
-    obs(gx-8,cy-gh,gx+8,cy+gh);
-    lab((C>0?'verre convergent ':'verre divergent ')+fr(C)+' δ',gx,cy-gh-14,VIO_D,{c:[[0,0],[0,-18],[-30,0],[-30,-18]],p:5});}
-  // rayons issus du point objet (sur l'axe) qui traversent la pupille
-  const a=0.27, hs=[a,a/2,-a/2,-a], xi=S.xi*100, ret=1.7;
-  const xStart=(10-X0)/s;
-  const P=[];
-  hs.forEach((h,k)=>{const col=k===0||k===3?ORANGE:'#d69a3c';
-    const yS=isFinite(D)?h*(xStart+D*100)/(D*100):h;
-    // avant l'œil
-    ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(X(xStart),Y(yS));ctx.lineTo(X(0),Y(h));ctx.stroke();
-    // dans l'œil : vers A', jusqu'à la rétine
-    const yR=h*(1-ret/xi);
-    ctx.beginPath();ctx.moveTo(X(0),Y(h));ctx.lineTo(X(ret),Y(yR));ctx.stroke();
-    if(xi>ret){ctx.setLineDash([4,4]);ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(X(ret),Y(yR));ctx.lineTo(X(xi),Y(0));ctx.stroke();ctx.setLineDash([]);}
-    P.push([[X(xStart),Y(yS)],[X(0),Y(h)],[X(ret),Y(yR)]]);
-    if(k===0)head((X(xStart)+X(-0.75))/2,Y(isFinite(D)?h*((xStart-0.75)/2+D*100)/(D*100):h),Math.atan2(-(h-yS)*s,(0-xStart)*s),ORANGE,6);});
-  // impulsions lumineuses
-  P.forEach((pts,k)=>{const L=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(l);tot+=l;}
-    ctx.fillStyle=ORANGE;ctx.globalAlpha=0.85;
-    for(let q=(phase*90+k*17)%60;q<tot;q+=60){let r=q,i=0;while(i<L.length-1&&r>L[i]){r-=L[i];i++;}
-      const A=pts[i],B=pts[i+1],u=L[i]?r/L[i]:0;ctx.beginPath();ctx.arc(A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,2.3,0,7);ctx.fill();}
-    ctx.globalAlpha=1;});
-  // tache sur la rétine + point image A'
-  const spot=Math.abs(a*(1-ret/xi))*s;
-  ctx.strokeStyle=S.sharp?GREEN:RED;ctx.lineWidth=6;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(X(ret),cy-Math.max(2,spot));ctx.lineTo(X(ret),cy+Math.max(2,spot));ctx.stroke();
-  ctx.fillStyle=S.sharp?GREEN_D:ORANGE;ctx.beginPath();ctx.arc(X(xi),cy,4.2,0,7);ctx.fill();
-  const dmm=(xi-ret)*10;
-  const where=S.sharp?"A' sur la rétine":dmm<0?"A' devant la rétine":"A' derrière la rétine";
-  lab(where,X(xi),cy,S.sharp?GREEN_D:RED_D,{c:[[0,-26-spot],[0,26+spot],[0,-44-spot],[0,44+spot],[-40,-26-spot],[-40,26+spot]],p:6});
-  // repères
-  lab('cornée',X(-0.62),Y(0.72),'#4f7fb0',{font:'600 12px Mulish,system-ui,sans-serif',c:[[-14,-10],[-30,-22],[-14,-28]],p:2});
-  lab('cristallin',X(0.1),Y(-0.62),BLUE_D,{font:'600 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,14],[24,0],[24,14],[0,28]],p:2});
-  lab('rétine',X(ec)+R*s*Math.cos(0.75)+10,cy-R*s*Math.sin(0.75)-6,'#b5524f',{font:'600 12px Mulish,system-ui,sans-serif',c:[[0,0],[-8,-12],[-20,-14]],p:2});
-  // cote : 1,7 cm entre O et la rétine
-  const yd=Y(-1.27);ctx.strokeStyle=GREY;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(0),yd);ctx.lineTo(X(ret),yd);ctx.stroke();
-  [[X(0),0],[X(ret),Math.PI]].forEach(([x,an])=>{head(x+(an?-4:4),yd,an,GREY,5);ctx.beginPath();ctx.moveTo(x,yd-5);ctx.lineTo(x,yd+5);ctx.stroke();});
-  ctx.strokeStyle='#d6dade';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(X(0),cy);ctx.lineTo(X(0),yd);ctx.stroke();ctx.setLineDash([]);
-  lab('OA\' = 1,7 cm (fixe)',X(ret/2),yd+12,GREY,{font:'600 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,6]],p:1});
-  lab('O',X(0)-10,cy+12,INK,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[-6,4]],p:1});
-  // texte : d'où vient la lumière
-  const src=narrow?(isFinite(D)?'lumière de l\'objet ('+dist(D)+')':'objet lointain : rayons parallèles'):isFinite(D)?'lumière venant de l\'objet, à '+dist(D):'lumière venant d\'un objet très lointain (rayons parallèles)';
-  ctx.font='600 12px Mulish,system-ui,sans-serif';
-  const sw=ctx.measureText(src).width;
-  if(narrow)lab(src,W/2,yd+34,ORANGE,{font:'600 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,18]],p:3});
-  else lab(src,Math.max(14+sw/2,Math.min(X(-0.9)-sw/2,X(xStart)+14+sw/2)),cy+a*s+20,ORANGE,{font:'600 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,16],[0,32],[0,-2*a*s-40],[0,-2*a*s-56]],p:3});
-
-  // ---------- vignette ----------
-  const vw=Math.round(Math.min(170,W*0.3)),vh=Math.round(vw*0.72),vx=12,vy=28;
-  if(chartW!==vw)makeChart(vw,vh);
-  ctx.font='700 12px Mulish,system-ui,sans-serif';ctx.textAlign='left';ctx.fillStyle=INK;ctx.fillText('Ce que voit la personne',vx,vy-9);
-  ctx.save();ctx.beginPath();ctx.rect(vx,vy,vw,vh);ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(vx,vy,vw,vh);
-  const blur=S.sharp?0:Math.min(14,Math.abs(S.dV)*2.6)*vw/170;
-  if(blur<0.3)ctx.drawImage(chart,vx,vy,vw,vh);
-  else if('filter' in ctx){ctx.filter='blur('+(blur*0.55).toFixed(2)+'px)';ctx.drawImage(chart,vx,vy,vw,vh);ctx.filter='none';}
-  else{let n=0;const rings=[[0,1],[blur*0.5,8],[blur,14]];
-    rings.forEach(([r,m])=>{for(let i=0;i<m;i++){const an=i/m*2*Math.PI+r;ctx.globalAlpha=1/(++n);ctx.drawImage(chart,vx+r*Math.cos(an),vy+r*Math.sin(an),vw,vh);}});
-    ctx.globalAlpha=1;}
-  ctx.restore();
-  ctx.strokeStyle=S.sharp?GREEN:RED;ctx.lineWidth=2;ctx.strokeRect(vx,vy,vw,vh);
-  ctx.font='800 11px Mulish,system-ui,sans-serif';const tag=S.sharp?'NET':'FLOU';const tw=ctx.measureText(tag).width+10;
-  ctx.fillStyle=S.sharp?GREEN_D:RED_D;ctx.fillRect(vx+vw-tw,vy+vh-17,tw,17);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(tag,vx+vw-tw/2,vy+vh-5);
-  obs(vx,vy-22,vx+vw,vy+vh);
-
-  // ---------- règle des distances (échelle logarithmique) ----------
-  ruler(S);
-  drawLabels();
-  panel(S);
-  requestAnimationFrame(draw);
+(function(){
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
-// position sur la règle : 10 cm → 10 m en logarithmique, puis l'infini
-function U(Dm){return isFinite(Dm)?Math.log10(Dm/0.1)/2:1.13;}
-function ruler(S){const y=H-34,x0=22,x1=W-26,ux=u=>x0+(x1-x0)*u/1.13;G.ry=y;G.ux=ux;G.x0=x0;G.x1=x1;
-  ctx.fillStyle='#f6f7f9';ctx.fillRect(0,H-G.RH,W,G.RH);ctx.strokeStyle='#e3e7ed';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,H-G.RH);ctx.lineTo(W,H-G.RH);ctx.stroke();
-  // zone vue nette
-  let uA=null,uB=null,ppTxt,prTxt;
-  if(S.hi>0){const Dpp=1/S.hi;uA=Dpp<0.1?0:U(Dpp);
-    uB=S.lo>1e-9?U(1/S.lo):1.13;if(1/Math.max(S.lo,1e-12)<0.1)uB=null;}
-  if(uA!==null&&uB!==null){ctx.fillStyle='rgba(29,158,117,.18)';ctx.fillRect(ux(uA),y-12,ux(uB)-ux(uA),12);
-    ctx.fillStyle=GREEN_D;ctx.fillRect(ux(uA),y-3,ux(uB)-ux(uA),3);}
-  ctx.strokeStyle='#9aa3ad';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(ux(1.0),y);ctx.stroke();
-  ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(ux(1.0),y);ctx.lineTo(ux(1.13),y);ctx.stroke();ctx.setLineDash([]);
-  const ticks=W<600?[[0.1,'10 cm'],[0.25,'25'],[1,'1 m'],[3,'3 m'],[Infinity,'∞']]:[[0.1,'10 cm'],[0.25,'25 cm'],[0.5,'50 cm'],[1,'1 m'],[2,'2 m'],[5,'5 m'],[10,'10 m'],[Infinity,'∞']];
-  ctx.font='600 11px Mulish,system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#7a8592';
-  const xob=ux(U(D));
-  ticks.forEach(([m,t])=>{const x=ux(U(m));ctx.strokeStyle='#9aa3ad';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+5);ctx.stroke();
-    const tw=ctx.measureText(t).width;if(Math.abs(x-xob)>tw/2+28)ctx.fillText(t,Math.max(4+tw/2,Math.min(W-4-tw/2,x)),y+17);});
-  [0.2,0.3,0.4,0.6,0.7,0.8,0.9,2,3,4,5,6,7,8,9].forEach(m=>{if(m*1<10){const x=ux(U(m));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+3);ctx.stroke();}});
-  ctx.textAlign='left';ctx.font='600 11px Mulish,system-ui,sans-serif';ctx.fillStyle='#7a8592';ctx.fillText('distance œil–objet',x0-12,H-G.RH+13);obs(x0-12,H-G.RH+2,x0-8+ctx.measureText('distance œil–objet').width,H-G.RH+18);
-  // PP et PR
-  if(S.hi>0){const Dpp=1/S.hi;const x=ux(Dpp<0.1?0:U(Dpp));
-    ctx.fillStyle=RED_D;ctx.beginPath();ctx.moveTo(x,y-12);ctx.lineTo(x-5,y-21);ctx.lineTo(x+5,y-21);ctx.fill();
-    lab('PP '+(Dpp<0.1?'< 10 cm':dist(Dpp)),x,y-30,RED_D,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,-18],[34,0],[-34,0],[34,-18],[-34,-18],[60,0],[-60,0]],p:8});}
-  {let x,t;if(S.lo>1e-9){const Dpr=1/S.lo;x=ux(Dpr<0.1?0:U(Dpr));t='PR '+(Dpr<0.1?'< 10 cm':dist(Dpr));}
-    else if(S.lo>-1e-9){x=ux(1.13);t='PR à l\'infini';}
-    else{x=ux(1.13);t='PR virtuel';}
-    ctx.fillStyle=GREEN_D;ctx.beginPath();ctx.moveTo(x,y-12);ctx.lineTo(x-5,y-21);ctx.lineTo(x+5,y-21);ctx.fill();
-    lab(t,x,y-30,GREEN_D,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,-18],[-34,0],[-34,-18],[34,0],[34,-18],[-60,0],[-60,-18]],p:7});}
-  // objet (déplaçable)
-  const xo=ux(U(D));G.xo=xo;
-  ctx.fillStyle=drag||hover?'rgba(55,138,221,.28)':'rgba(55,138,221,.13)';ctx.beginPath();ctx.arc(xo,y-2,13,0,7);ctx.fill();
-  ctx.strokeStyle=BLUE;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(xo,y+2);ctx.lineTo(xo,y-9);ctx.stroke();head(xo,y-12,-Math.PI/2,BLUE,7);
-  lab('objet',xo,y+17,BLUE_D,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,14]],p:9});obs(xo-8,y-26,xo+8,y+4);
-}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const TF=26.5,OBJ='#1a5fa8',VER='#5b3fc0',LUM='#d9760f';
+design=w=>620;
+/* ---------- modèle : œil réduit, rétine à 1,7 cm du centre optique ---------- */
+const RET=.017,V0=1/RET,SHARP=.2;
+const TYPES={normal:{nom:'Œil normal',def:0,A:4},myope:{nom:'Œil myope',def:4,A:4},hyper:{nom:'Œil hypermétrope',def:-3,A:4},presbyte:{nom:'Œil presbyte',def:0,A:1}};
+let type='myope',def=4,D=Infinity,Cv=0,acc=0,clk=0,G={};
+const sg=(x,d)=>(x<-1e-9?'−':x>1e-9?'+':'')+fr(Math.abs(x),d==null?2:d),dist=m=>!isFinite(m)?'infini':m>=1?fr(m,m>=10?0:2)+' m':fr(m*100,m<.2?1:0)+' cm',dio=c=>sg(c,Math.abs(c-Math.round(c))<1e-6?0:2)+' δ';
+const inv=()=>isFinite(D)?1/D:0;
+function etat(){const A=TYPES[type].A,Vr=V0+def,need=V0+inv(),target=clamp(need-Cv-Vr,0,A),Veye=Vr+acc,Vt=Veye+Cv,xi=1/(Vt-inv()),dV=Vt-need,lo=Vr+Cv-V0,hi=lo+A;return{T:TYPES[type],A,Vr,need,target,Veye,Vt,xi,dV,lo,hi,mm:(xi-RET)*1000,sharp:Math.abs(dV)<SHARP};}
 
-// ---------- textes ----------
-let lastKey='';
-function panel(S){
-  const key=[type,D,C,acc.toFixed(3)].join('|');if(key===lastKey)return;lastKey=key;
-  const T=S.T,dmm=(S.xi*100-1.7)*10;
-  const b1=`<span class="bd" style="color:${S.sharp?GREEN_D:RED_D}">${S.sharp?'Vision nette':'Vision floue'}</span>`;
-  const b2=`<span class="bd" style="color:${S.sharp?GREEN_D:RED_D}">${S.sharp?'Image sur la rétine':dmm<0?'Image devant la rétine ('+frn(-dmm,2)+' mm)':'Image derrière la rétine ('+frn(dmm,2)+' mm)'}</span>`;
-  const b3=`<span class="bd" style="color:${BLUE_D}">Accommodation : ${frn(acc,1)} δ sur ${frn(T.A,0)} δ possibles</span>`;
-  let why='';
-  if(type==='normal')why='<b>Œil normal</b> : au repos, il est réglé pour l\'infini (PR à l\'infini). Pour voir plus près, le cristallin se bombe : la vergence augmente, jusqu\'au PP ≈ 25 cm. Plus près que le PP, il ne peut plus compenser.';
-  if(type==='myope')why='<b>Œil myope</b> : trop convergent (ici +4 δ de trop). Au repos, l\'image d\'un objet lointain se forme <b>devant</b> la rétine : il voit flou de loin, net seulement entre PP et PR. Correction : un verre <b>divergent</b> qui renvoie le PR à l\'infini, C = 1/OA<sub>PR</sub> (en m, avec le signe).';
+/* ---------- démo ---------- */
+const GRN='#0f7a5c',ROU='#c8372d',TI=[[0,'Myope : pourquoi flou de loin ?'],[3.4,[['Image '],['devant la rétine',ROU]],['œil trop convergent : 1,1 mm trop tôt']],[7.4,'On ajoute un verre divergent'],[9.6,[['Verre de −4 δ : '],['image sur la rétine',GRN]],['et le tableau lointain devient net']],[13.1,[['Hypermétrope : '],['image derrière',ROU]],['de près, à 25 cm : pas assez convergent']],[18.6,[['Verre de +3 δ : '],['net de nouveau',GRN]],['un verre convergent']],[21.6,[['Net quand l\'image est '],['sur la rétine',GRN]],['myope : verre divergent ; hypermétrope : convergent','verre divergent ou convergent']]];
+function drive(t){const e=(a,b)=>ease(seg(t,a,b)),m=e(13,14.2);type=m<.5?'myope':'hyper';def=4-7*m;D=m<=0?Infinity:.25/m;Cv=-4*e(7.8,9.4)*(1-m)+3*e(16.9,18.4);acc=etat().target;}
+function titre(big,small,al){const P=typeof big==='string'?[[big]]:big;let s=W<440?25:28;const tot=()=>P.reduce((a,p)=>a+tw(p[0],s,800),0);while(s>15&&tot()>W-30)s-=.5;ctx.save();ctx.globalAlpha=al==null?1:al;let x=(W-tot())/2;P.forEach(p=>{x+=T(p[0],x,32,{s,w:800,a:'left',c:!p[1]?C.ink:C.dk?(p[1]===GRN?C.green:p[1]===ROU?C.red:C.orange):p[1]});});
+  if(small){const L=[].concat(small),q=L.find(z=>tw(z,15.5,700)<=W-28)||L[L.length-1];T(q,W/2,60,{s:fit(q,15.5,700,W-28,12),w:700,c:C.mut});}ctx.restore();}
+function tete(S){if(demo.on){let a=TI[0];TI.forEach(z=>{if(demo.t>=z[0])a=z;});titre(a[1],a[2],a[0]?seg(demo.t,a[0],a[0]+.3):1);return;}
+  const mm=fr(Math.abs(S.mm),Math.abs(S.mm)<.095?2:1)+' mm',q=Math.abs(S.dV),e=fr(q,q<1?2:1);if(S.sharp)titre([['Net : '],['image sur la rétine',GRN]],acc>.05?'le cristallin s\'est bombé : accommodation de '+fr(acc,1)+' δ':'cristallin au repos');
+  else titre([['Flou : '],['image '+mm+' '+(S.mm<0?'devant':'derrière'),ROU]],S.mm<0?['trop convergent de '+e+' δ pour cette distance','trop convergent de '+e+' δ']:['pas assez convergent : il manque '+e+' δ']);}
+
+/* ---------- l'œil en coupe ---------- */
+const EC=.55,RI=1.15,RO=1.265,LIM=2.53,AP=.36;
+function oeil(S){const top=78,bas=406,s=Math.min((W-18)/3.13,(bas-top)/(2*RO+.06)),X0=Math.min(W-10-1.90*s,W*.5+.25*s),cy=(top+bas)/2,X=x=>X0+x*s,Y=y=>cy-y*s,dk=C.dk,ex=X(EC);G.s=s;G.X=X;G.Y=Y;G.cy=cy;
+  decor('oeil',0,top-8,W,bas-top+14,()=>{const c=ctx;
+    shadow(ex,cy+RO*s*.97,RO*s*.9,RO*s*.10,.28);
+    /* nerf optique */c.save();c.translate(ex,cy);c.rotate(.36);const nx=RI*s,nl=.28*s,nh=.13*s;c.fillStyle=lin(0,-nh,0,nh,dk?[[0,'#9a8455'],[.5,'#c8ad72'],[1,'#7d6a42']]:[[0,'#f6e3b4'],[.5,'#f3d491'],[1,'#cfa85d']]);c.beginPath();c.moveTo(nx,-nh);c.lineTo(nx+nl,-nh*.8);c.quadraticCurveTo(nx+nl+nh*.35,0,nx+nl,nh*.8);c.lineTo(nx,nh);c.closePath();c.fill();c.strokeStyle='rgba(120,85,30,.45)';c.lineWidth=1;[-.4,0,.4].forEach(k=>{c.beginPath();c.moveTo(nx+2,nh*k);c.lineTo(nx+nl,nh*k*.8);c.stroke();});c.restore();
+    /* cornée : dôme transparent */const ccx=X(.0374),ca=Math.atan2(.66,-.4294);c.beginPath();c.arc(ccx,cy,.80*s,ca,TAU-ca);c.closePath();c.fillStyle=lin(X(-.78),0,X(-.35),0,dk?[[0,'rgba(120,175,235,.50)'],[1,'rgba(90,140,200,.18)']]:[[0,'rgba(120,186,240,.55)'],[1,'rgba(190,222,248,.35)']]);c.fill();
+    /* sclérotique, choroïde, rétine : trois enveloppes */const env=(r0,r1,a,f)=>{c.beginPath();c.arc(ex,cy,r1*s,-a,a);c.arc(ex,cy,r0*s,a,-a,true);c.closePath();c.fillStyle=f;c.fill();};
+    env(RI+.05,RO,LIM,rad(ex-.3*s,cy-.6*s,.3*s,2*s,dk?[[0,'#e6edf7'],[.6,'#a9b8cf'],[1,'#6f819d']]:[[0,'#ffffff'],[.62,'#eceff4'],[1,'#b9c3d1']]));c.strokeStyle=dk?'rgba(200,215,240,.35)':'rgba(70,90,120,.35)';c.lineWidth=1.2;c.beginPath();c.arc(ex,cy,RO*s,-LIM,LIM);c.stroke();
+    /* corps vitré */c.beginPath();c.arc(ex,cy,(RI+.02)*s,0,TAU);c.fillStyle=rad(ex-.35*s,cy-.42*s,.1*s,1.6*s,dk?[[0,'#33496b'],[.7,'#22344f'],[1,'#1a2940']]:[[0,'#fffdf9'],[.62,'#fdeee0'],[1,'#f6d3bb']]);c.fill();
+    env(RI+.035,RI+.062,LIM-.06,dk?'#7e2b2b':'#a8403a');env(RI,RI+.04,2.05,lin(ex,cy-RI*s,ex,cy+RI*s,dk?[[0,'#d9776a'],[.5,'#f09a86'],[1,'#c2625a']]:[[0,'#ef8f7e'],[.5,'#ffb19c'],[1,'#dd7467']]));
+    /* vaisseaux */c.strokeStyle=dk?'rgba(255,130,120,.45)':'rgba(190,60,55,.42)';c.lineWidth=1.3;c.lineCap='round';[[.36,1.25],[.36,-.95],[.5,1.75],[.2,-.55]].forEach((v,i)=>{c.beginPath();for(let k=0;k<=18;k++){const a=v[0]+(v[1]-v[0])*k/18,r=(RI-.016-.05*Math.sin(k/18*Math.PI)*(i%2?.9:.6))*s;c[k?'lineTo':'moveTo'](ex+r*Math.cos(a),cy+r*Math.sin(a));}c.stroke();});
+    /* corps ciliaire et iris, en haut et en bas */[-1,1].forEach(k=>{const P=(x,y)=>[X(x),cy+k*y*s];c.fillStyle=dk?'#7a4a42':'#c98a78';c.beginPath();c.moveTo(...P(-.34,.735));c.quadraticCurveTo(...P(-.12,.58),...P(-.01,.64));c.quadraticCurveTo(...P(.06,.82),...P(.12,1.06));c.quadraticCurveTo(...P(-.10,.98),...P(-.34,.735));c.fill();
+      c.fillStyle=lin(0,cy+k*.38*s,0,cy+k*.78*s,dk?[[0,'#2f6f8f'],[1,'#24506b']]:[[0,'#4f9cc0'],[1,'#2b6a8c']]);c.beginPath();c.moveTo(...P(-.33,.735));c.quadraticCurveTo(...P(-.27,.55),...P(-.215,.40));c.quadraticCurveTo(...P(-.17,.385),...P(-.165,.42));c.quadraticCurveTo(...P(-.17,.60),...P(-.20,.72));c.closePath();c.fill();});
+    /* paroi et reflet de la cornée */c.beginPath();c.arc(ccx,cy,.80*s,ca,TAU-ca);c.arc(ccx,cy,.735*s,TAU-ca,ca,true);c.closePath();c.fillStyle=dk?'rgba(170,210,250,.40)':'rgba(96,160,220,.42)';c.fill();c.strokeStyle=dk?'rgba(190,220,250,.8)':'rgba(50,110,170,.75)';c.lineWidth=1.5;c.beginPath();c.arc(ccx,cy,.80*s,ca,TAU-ca);c.stroke();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=.035*s;c.beginPath();c.arc(ccx,cy,.70*s,Math.PI+.28,Math.PI+.62);c.stroke();});
+  /* fibres puis cristallin, qui se bombe quand l'œil accommode */
+  const lw_=(.155+.040*acc)*s,lh=(.52-.012*acc)*s;[-1,1].forEach(k=>{for(let i=-1;i<=1;i++)line([[X(.02+i*.05),cy+k*.66*s],[X(i*.03),cy+k*lh]],dk?'rgba(200,215,240,.55)':'rgba(110,80,70,.55)',1);});
+  /* verre correcteur */const gx=X(-1.00),gh=.60*s,c0=Math.abs(Cv)>1e-6,k=Math.min(1,Math.abs(Cv)/6),tc=Cv>0?6+13*k:4,te=Cv>0?3:4+13*k,ga=demo.on?clamp(Math.abs(Cv)*2,0,1):c0?1:.35;G.v=[gx,cy-gh];
+  if(ga>0){ctx.save();ctx.globalAlpha=ga;ctx.beginPath();ctx.moveTo(gx-te/2,cy-gh);ctx.quadraticCurveTo(gx-tc+te/2,cy,gx-te/2,cy+gh);ctx.lineTo(gx+te/2,cy+gh);ctx.quadraticCurveTo(gx+tc-te/2,cy,gx+te/2,cy-gh);ctx.closePath();ctx.fillStyle=lin(gx-10,0,gx+10,0,dk?[[0,'rgba(190,175,255,.55)'],[1,'rgba(130,110,220,.35)']]:[[0,'rgba(170,155,240,.60)'],[.5,'rgba(225,218,255,.55)'],[1,'rgba(140,120,225,.60)']]);ctx.fill();ctx.strokeStyle=C.violet;ctx.lineWidth=1.8;ctx.stroke();ctx.restore();}
+  /* rayons : ils viennent d'un point de l'objet, sur l'axe ; hauteurs exactes devant et derrière le verre */
+  const xi=S.xi*100,r=1.7,xs=(0-X0)/s-.1,eq=inv()-Cv,hv=h=>h*(1-1.00*eq/100),hs=h=>hv(h)*(1+(-1.00-xs)*-inv()/100/(1)),col=C.orange,A=[AP,AP/2,0,-AP/2,-AP],yR=h=>h*(1-r/xi);
+  ctx.save();ctx.beginPath();ctx.moveTo(X(xs),Y(hs(AP)));ctx.lineTo(gx,Y(hv(AP)));ctx.lineTo(X(0),Y(AP));if(xi<r){ctx.lineTo(X(xi),cy);ctx.lineTo(X(r),Y(yR(AP)));ctx.lineTo(X(r),Y(yR(-AP)));ctx.lineTo(X(xi),cy);}else{ctx.lineTo(X(r),Y(yR(AP)));ctx.lineTo(X(r),Y(yR(-AP)));}ctx.lineTo(X(0),Y(-AP));ctx.lineTo(gx,Y(hv(-AP)));ctx.lineTo(X(xs),Y(hs(-AP)));ctx.closePath();ctx.fillStyle=dk?'rgba(255,190,70,.20)':'rgba(255,186,50,.30)';ctx.fill();ctx.restore();
+  const Pz=A.map(h=>[[X(xs),Y(hs(h))],[gx,Y(hv(h))],[X(0),Y(h)],[X(r),Y(yR(h))]]);Pz.forEach((P,i)=>line(P,col,i===0||i===4?2.1:1.4));
+  Pz.forEach((P,i)=>{const L=[],q0=(clk*80+i*13)%48;let t=0;for(let j=1;j<4;j++){const l=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]);L.push(l);t+=l;}for(let q=q0;q<t;q+=48){let a=q,j=0;while(j<2&&a>L[j]){a-=L[j];j++;}const u=a/L[j];ctx.fillStyle=dk?'#ffe3a8':'#b85b00';ctx.beginPath();ctx.arc(P[j][0]+(P[j+1][0]-P[j][0])*u,P[j][1]+(P[j+1][1]-P[j][1])*u,2.3,0,TAU);ctx.fill();}});
+  /* cristallin par-dessus les rayons, translucide */ctx.beginPath();ctx.ellipse(X(0),cy,lw_,lh,0,0,TAU);ctx.fillStyle=rad(X(0)-lw_*.4,cy-lh*.45,1,lh*1.2,dk?[[0,'rgba(205,230,255,.55)'],[.6,'rgba(110,165,225,.38)'],[1,'rgba(60,110,180,.55)']]:[[0,'rgba(255,255,255,.78)'],[.55,'rgba(165,208,246,.42)'],[1,'rgba(70,135,205,.55)']]);ctx.fill();ctx.strokeStyle=dk?'#8fc0f5':'#2f74b8';ctx.lineWidth=1.8;ctx.stroke();line([[X(0)-lw_*.45,cy-lh*.62],[X(0)-lw_*.66,cy-lh*.25]],'rgba(255,255,255,.85)',Math.max(2,s*.028));
+  /* point image et tache */const ok=S.sharp,cc=ok?C.green:C.red;if(xi<2.02){ctx.fillStyle=cc;ctx.beginPath();ctx.arc(X(xi),cy,4.6,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.4;ctx.stroke();}
+  /* étiquettes */const et=(t,x,y,px,py,c,a)=>{line([[px,py],[x+(a==='left'?-4:a==='right'?4:0),y+(a?0:y<py?8:-8)]],rgba(c,.55),1.1);T(t,x,y,{s:13.5,w:800,c,a,halo:true});};
+  const mob=W<440;et('cornée',X(-.66),cy-1.06*s,X(-.50),cy-.575*s,C.blue);et('cristallin',X(.50),cy+.72*s,X(.07),cy+.40*s,C.blue,'left');et('rétine',X(1.10),cy-.74*s,X(EC)+RI*s*Math.cos(.66),cy-RI*s*Math.sin(.66),C.red,'right');
+  const sr=isFinite(D)?'à '+dist(D):'très loin';T('objet',14,cy+.84*s-8,{s:13.5,w:800,a:'left',c:C.blue});T(sr,14,cy+.84*s+9,{s:13.5,w:800,a:'left',c:C.blue});
+  if(ga>.3&&(c0||!demo.on))T(c0?(mob?'':'verre ')+dio(demo.on?Math.round(Cv*4)/4:Cv):'verre : 0 δ',Math.max(gx,mob?40:56),cy-gh-17,{s:14,w:800,c:C.violet,halo:true});
+  if(!demo.on)grip(gx,cy-gh,C.violet,7);
+  /* loupe : petit cercle sur la rétine */ctx.strokeStyle=cc;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(X(1.66),cy,.205*s,0,TAU);ctx.stroke();G.l=[X(1.66),cy,.205*s];}
+
+/* ---------- tableau de lettres, flou comme la personne le voit ---------- */
+const ch=document.createElement('canvas'),c2=document.createElement('canvas');let chk='';
+function tableau(x,y,w,h,S){const k=ctx.getTransform().a,key=[w,h,k].join();if(chk!==key){chk=key;[ch,c2].forEach(o=>{o.width=Math.round(w*k);o.height=Math.round(h*k);});const c=ch.getContext('2d');c.scale(k,k);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);c.fillStyle='#0f1b2d';c.textAlign='center';c.textBaseline='middle';[['E',.34,.22],['F  P',.20,.53],['T  O  Z',.14,.745],['L  P  E  D',.095,.905]].forEach(q=>{c.font='800 '+h*q[1]+'px Mulish,system-ui,sans-serif';c.fillText(q[0],w/2,h*q[2]);});}
+  /* étalement en disque : moyenne de copies décalées, comme la tache sur la rétine */const r=S.sharp?0:Math.min(11,Math.abs(S.dV)*1.75)*w/150*k;let im=ch;if(r>.4){const c=c2.getContext('2d'),n=30;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#ffffff';c.fillRect(0,0,c2.width,c2.height);for(let i=0;i<n;i++){const u=Math.sqrt((i+.5)/n)*r,f=i*2.39996;c.globalAlpha=1/(i+1);c.drawImage(ch,u*Math.cos(f),u*Math.sin(f));}c.globalAlpha=1;im=c2;}
+  ctx.save();rr(x,y,w,h,8);ctx.clip();ctx.drawImage(im,x,y,w,h);ctx.restore();rr(x,y,w,h,8);ctx.strokeStyle=S.sharp?C.green:C.red;ctx.lineWidth=2.4;ctx.stroke();}
+/* ---------- agrandissement : où les rayons se croisent par rapport à la rétine ---------- */
+function zoom(x,y,w,h,S){const xr=x+w*(w<160?.62:.56),cy=y+h/2,Z=w/.60,X=v=>xr+(v-1.7)*Z,Y=v=>cy-v*Z,xi=S.xi*100,ok=S.sharp,cc=ok?C.green:C.red;ctx.save();rr(x,y,w,h,8);ctx.clip();ctx.fillStyle=C.dk?'#1b2b45':'#fff8f1';ctx.fillRect(x,y,w,h);
+  ctx.fillStyle=lin(xr,0,xr+16,0,C.dk?[[0,'#f09a86'],[1,'#b85a50']]:[[0,'#ffb9a6'],[1,'#e2806f']]);ctx.fillRect(xr,y,12,h);ctx.fillStyle=C.dk?'#7e2b2b':'#a8403a';ctx.fillRect(xr+12,y,5,h);ctx.fillStyle=C.dk?'#2b3c58':'#e3e8ef';ctx.fillRect(xr+17,y,w,h);
+  const yy=(h_,v)=>h_*(1-v/xi),x0=1.7-(xr-x)/Z;ctx.beginPath();ctx.moveTo(X(x0),Y(yy(AP,x0)));if(xi<1.7){ctx.lineTo(X(xi),cy);}ctx.lineTo(xr,Y(yy(AP,1.7)));ctx.lineTo(xr,Y(yy(-AP,1.7)));if(xi<1.7)ctx.lineTo(X(xi),cy);ctx.lineTo(X(x0),Y(yy(-AP,x0)));ctx.closePath();ctx.fillStyle=C.dk?'rgba(255,190,70,.22)':'rgba(255,186,50,.34)';ctx.fill();
+  [AP,AP/2,-AP/2,-AP].forEach((a,i)=>{line([[X(x0),Y(yy(a,x0))],[xr,Y(yy(a,1.7))]],C.orange,i%3?1.3:2);if(xi>1.7&&!ok)line([[xr,Y(yy(a,1.7))],[X(xi),cy]],C.orange,1.2,[4,3]);});
+  const sp=Math.max(3.5,Math.abs(yy(AP,1.7))*Z);line([[xr,cy-sp],[xr,cy+sp]],cc,6);const xa=ok?xr:X(xi);ctx.fillStyle=cc;ctx.beginPath();ctx.arc(xa,cy,5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();rr(x,y,w,h,8);ctx.strokeStyle=cc;ctx.lineWidth=2.4;ctx.stroke();
+  if(!ok){const yq=y+h-18;if(xa<x+w-4)line([[xa,cy+8],[xa,yq+5]],cc,1.1,[3,3]);line([[xr,cy+sp+3],[xr,yq+5]],cc,1.1,[3,3]);const xd=clamp(xa,x+4,x+w-5);if(Math.abs(xd-xr)>16)dim(xd,yq,xr,yq,cc);const t=fr(Math.abs(S.mm),1)+' mm';if(S.mm<0)T(t,Math.max(Math.min(xa,xr)-6,x+6+tw(t,13.5,800)),yq,{s:13.5,w:800,c:cc,a:'right',halo:true});else if(w<160)T(t,x+8,y+15,{s:13.5,w:800,c:cc,a:'left',halo:true});else T(t,x+w-8,y+17,{s:13.5,w:800,c:cc,a:'right'});}
+  return[xr,cy];}
+const U=m=>isFinite(m)?Math.log10(m/.1)/2:1.13;
+function bas(S){const y0=412,x0=10,w=W-20,h=H-y0-10,mob=W<440;card(x0,y0,w,h);const py=y0+25,ph=102,pw=mob?Math.round((w-34)*.47):150,zx=x0+12+pw+12,zw=x0+w-12-zx;
+  T(mob?'rétine, agrandie':'la rétine, agrandie',zx+1,y0+14,{s:12.5,w:700,a:'left',c:C.mut});tableau(x0+12,py,pw,ph,S);zoom(zx,py,zw,ph,S);{const l=T('vision : ',x0+13,y0+14,{s:12.5,w:700,a:'left',c:C.mut});T(S.sharp?'nette':'floue',x0+13+l,y0+14,{s:13.5,w:800,a:'left',c:S.sharp?C.green:C.red});}
+  const L=G.l;if(L)line([[L[0]+L[2]*.3,L[1]+L[2]],[zx+zw*(zw<160?.62:.56),py]],rgba(C.mut,.45),1.1,[4,4]);
+  /* règle des distances : 10 cm → 10 m en échelle logarithmique, puis l'infini */
+  const y=H-38,a=x0+20,b=x0+w-22,ux=u=>a+(b-a)*u/1.13;G.r={y,a,b};let uA=null,uB=null;if(S.hi>0){const p=1/S.hi;uA=p<.1?0:Math.min(1.13,p>10?1.13:U(p));uB=S.lo>1e-9?U(1/S.lo):1.13;if(S.lo>10)uB=null;}
+  line([[a,y],[ux(1),y]],C.line,5);line([[ux(1),y],[ux(1.13),y]],C.line,2.5,[3,4]);if(uA!=null&&uB!=null&&uB>=uA)line([[ux(uA),y],[ux(uB),y]],C.green,6);
+  const xo=ux(U(D));G.xo=xo;(mob?[[.1,'10 cm'],[.25,'25'],[1,'1 m'],[3,'3 m'],[Infinity,'∞']]:[[.1,'10 cm'],[.25,'25 cm'],[.5,'50 cm'],[1,'1 m'],[2,'2 m'],[5,'5 m'],[Infinity,'infini']]).forEach(q=>{const x=ux(U(q[0])),l=tw(q[1],12.5,600),xx=clamp(x,x0+10+l/2,x0+w-10-l/2);line([[x,y-3],[x,y+3]],C.mut,1.2);T(q[1],xx,y+18,{s:12.5,w:600,c:C.mut});});
+  /* PP et PR */const rep=[];if(S.hi>0){const p=1/S.hi;if(p<=10)rep.push([ux(p<.1?0:U(p)),'PP '+(p<.1?'< 10 cm':dist(p)),C.red]);}if(S.lo>1e-9){const p=1/S.lo;rep.push([ux(p<.1?0:U(p)),'PR '+(p<.1?'< 10 cm':dist(p)),C.green]);}else rep.push([ux(1.13),S.lo>-1e-9?'PR à l\'infini':'PR virtuel',C.green]);
+  const ws=rep.map(q=>tw(q[1],13,800));let xs=rep.map((q,i)=>clamp(q[0],x0+12+ws[i]/2,x0+w-12-ws[i]/2));if(rep.length>1&&xs[1]-xs[0]<(ws[0]+ws[1])/2+10){const m=(xs[0]+xs[1])/2,g=(ws[0]+ws[1])/2+10;xs=[m-g/2-(ws[1]-ws[0])*0,m+g/2];const d0=Math.max(0,x0+12-(xs[0]-ws[0]/2)),d1=Math.max(0,xs[1]+ws[1]/2-(x0+w-12));xs=xs.map(v=>v+d0-d1);}
+  rep.forEach((q,i)=>{ctx.fillStyle=q[2];ctx.beginPath();ctx.moveTo(q[0],y-5);ctx.lineTo(q[0]-5,y-13);ctx.lineTo(q[0]+5,y-13);ctx.fill();T(q[1],xs[i],y-21,{s:13,w:800,c:q[2]});});
+  if(demo.on){ctx.fillStyle=C.blue;ctx.beginPath();ctx.arc(xo,y,7.5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();}else grip(xo,y,C.blue,8);}
+
+function draw(){const S=etat();oeil(S);bas(S);tete(S);panel(S);}
+
+/* ---------- textes sous le canevas ---------- */
+let lastKey='',lt=0;
+function panel(S){const key=[type,D,Cv.toFixed(3),acc.toFixed(3),def.toFixed(2)].join('|');if(key===lastKey||demo.on&&clk-lt<.15&&lt)return;lastKey=key;lt=clk;sync();
+  const b=(c,s)=>'<b style="color:'+c+'">'+s+'</b>',bd=(c,s)=>'<span class="bd" style="color:'+c+'">'+s+'</span>',q=S.sharp?'#0F6E56':'#a32d2d',BD='#185fa5',V='#5a52b8',O='#a85608',GD='#0F6E56',RD='#a32d2d';
+  let why='';if(type==='normal')why='<b>Œil normal</b> : au repos, il est réglé pour l\'infini (PR à l\'infini). Pour voir plus près, le cristallin se bombe : la vergence augmente, jusqu\'au PP ≈ 25 cm. Plus près que le PP, il ne peut plus compenser.';
+  if(type==='myope')why='<b>Œil myope</b> : trop convergent (ici 4 δ de trop). Au repos, l\'image d\'un objet lointain se forme <b>devant</b> la rétine : il voit flou de loin, net seulement entre PP et PR. Correction : un verre <b>divergent</b> qui renvoie le PR à l\'infini, C = 1/OA<sub>PR</sub> (en m, avec le signe).';
   if(type==='hyper')why='<b>Œil hypermétrope</b> : pas assez convergent (ici 3 δ de moins). Sans accommoder, l\'image d\'un objet lointain se formerait <b>derrière</b> la rétine : il doit accommoder même pour voir loin, et il ne voit plus net de près (PP éloigné). Son PR est virtuel, derrière l\'œil. Correction : un verre <b>convergent</b>, C = 1/OA<sub>PR</sub> (en m, avec le signe).';
   if(type==='presbyte')why='<b>Œil presbyte</b> : avec l\'âge, le cristallin durcit et n\'accommode presque plus (ici 1 δ). Le PR reste à l\'infini, mais le PP s\'éloigne (1 m) : la lecture devient floue. Correction : des verres <b>convergents</b> pour lire, qui ramènent le PP vers 25 cm, C = 1/0,25 − 1/PP.';
-  const pr=S.lo>1e-9?'à '+dist(1/S.lo):S.lo>-1e-9?'à l\'infini':'virtuel (à '+dist(-1/S.lo)+' derrière l\'œil)';
-  const pp=S.hi>0?'à '+dist(1/S.hi):'aucun (rien n\'est net)';
-  let res=` &nbsp;Avec ${Math.abs(C)>1e-9?'ce verre':'cet œil, sans verre'} : <b style="color:${GREEN_D}">PR ${pr}</b>, <b style="color:${RED_D}">PP ${pp}</b>.`;
-  if(Math.abs(C)>1e-9){
-    if(type==='myope'&&Math.abs(S.lo)<1e-9)res+=' <b style="color:'+GREEN_D+'">Bien corrigé : le PR est revenu à l\'infini.</b>';
-    else if(type==='hyper'&&Math.abs(S.lo)<1e-9)res+=' <b style="color:'+GREEN_D+'">Bien corrigé : il voit l\'infini sans accommoder.</b>';
-    else if(type==='presbyte'&&S.hi>0&&Math.abs(1/S.hi-0.25)<0.005)res+=' <b style="color:'+GREEN_D+'">Bien corrigé pour la lecture.</b> Mais de loin, avec ces verres, c\'est flou : d\'où les verres progressifs.';
-    else if(S.lo<-1e-9&&type!=='hyper')res+=' Pas assez convergent : avec ce verre, l\'œil se comporte comme un œil hypermétrope.';
-    else if(S.lo>1e-9&&type!=='myope')res+=' Trop convergent : l\'œil est devenu « myope » avec ce verre.';
-  }
-  $('verdict').innerHTML=b1+b2+b3+`<span class="why">${why}${res}</span>`;
-  const invD=isFinite(D)?1/D:0;
-  $('fml').innerHTML=`Œil + verre : <b style="color:${ORANGE}">1/OA'</b> − <b style="color:${BLUE_D}">1/OA</b> = <b style="color:${BLUE_D}">V<sub>œil</sub></b> + <b style="color:${VIO_D}">C</b>, avec <b style="color:${ORANGE}">OA'</b> = +0,017 m (rétine)`+
-    `<br>Il faudrait : 1/0,017 − 1/(<b style="color:${BLUE_D}">${isFinite(D)?fr(-D,3):'−∞'}</b>) = ${frn(V0,1)} + ${frn(invD,1)} = <b>${frn(S.need,1)} δ</b> &nbsp;|&nbsp; l'œil fournit <b style="color:${BLUE_D}">${frn(S.Veye,1)} δ</b>${Math.abs(C)>1e-9?` + verre <b style="color:${VIO_D}">${fr(C)} δ</b>`:''} = <b>${frn(S.Vt,1)} δ</b>`;
-  $('info').innerHTML=`D = ${dist(D)} &nbsp;|&nbsp; V au repos = ${frn(S.Vr,1)} δ, amplitude = ${frn(T.A,0)} δ &nbsp;|&nbsp; V<sub>œil</sub> = ${frn(S.Veye,2)} δ &nbsp;|&nbsp; C = ${fr(C)} δ &nbsp;|&nbsp; <b style="color:${S.sharp?GREEN_D:RED_D}">OA' = ${frn(S.xi*100,3)} cm (rétine : 1,700 cm) &nbsp;|&nbsp; écart de vergence = ${Math.abs(S.dV)<0.005?'0,00':fr(S.dV,2)} δ</b>`;
-}
+  const nz=Math.abs(Cv)>1e-9,pr=S.lo>1e-9?'à '+dist(1/S.lo):S.lo>-1e-9?'à l\'infini':'virtuel (à '+dist(-1/S.lo)+' derrière l\'œil)',pp=S.hi>1e-9?'à '+dist(1/S.hi):'aucun (rien n\'est net)';
+  let res=' &nbsp;Avec '+(nz?'ce verre':'cet œil, sans verre')+' : '+b(GD,'PR '+pr)+', '+b(RD,'PP '+pp)+'.';if(nz){if(type==='myope'&&Math.abs(S.lo)<1e-9)res+=b(GD,' Bien corrigé : le PR est revenu à l\'infini.');else if(type==='hyper'&&Math.abs(S.lo)<1e-9)res+=b(GD,' Bien corrigé : il voit l\'infini sans accommoder.');else if(type==='presbyte'&&S.hi>0&&Math.abs(1/S.hi-.25)<.005)res+=b(GD,' Bien corrigé pour la lecture.')+' Mais de loin, avec ces verres, c\'est flou : d\'où les verres progressifs.';else if(S.lo<-1e-9&&type!=='hyper')res+=' Pas assez convergent : avec ce verre, l\'œil se comporte comme un œil hypermétrope.';else if(S.lo>1e-9&&type!=='myope')res+=' Trop convergent : l\'œil est devenu « myope » avec ce verre.';}
+  setHTML($('verdict'),bd(q,S.sharp?'Vision nette':'Vision floue')+bd(q,S.sharp?'Image sur la rétine':S.mm<0?'Image devant la rétine ('+fr(-S.mm,2)+' mm)':'Image derrière la rétine ('+fr(S.mm,2)+' mm)')+bd(BD,'Accommodation : '+fr(acc,1)+' δ sur '+fr(S.A,0)+' δ possibles')+'<span class="why">'+why+res+'</span>');
+  setHTML($('fml'),'Œil + verre : '+b(O,'1/OA\'')+' − '+b(BD,'1/OA')+' = '+b(BD,'V<sub>œil</sub>')+' + '+b(V,'C')+', avec '+b(O,'OA\'')+' = +0,017 m (rétine)<br>Il faudrait : 1/0,017 − 1/('+b(BD,isFinite(D)?sg(-D,D<1?3:2):'−∞')+') = '+fr(V0,1)+' + '+fr(inv(),1)+' = <b>'+fr(S.need,1)+' δ</b> &nbsp;|&nbsp; l\'œil fournit '+b(BD,fr(S.Veye,1)+' δ')+(nz?' + verre '+b(V,sg(Cv)+' δ'):'')+' = <b>'+fr(S.Vt,1)+' δ</b>');
+  setHTML($('info'),'D = '+dist(D)+' &nbsp;|&nbsp; V au repos = '+fr(S.Vr,1)+' δ, amplitude = '+fr(S.A,0)+' δ &nbsp;|&nbsp; C = '+(nz?sg(Cv):'0,00')+' δ &nbsp;|&nbsp; '+b(q,'OA\' = '+fr(S.xi*100,3)+' cm (rétine : 1,700 cm) &nbsp;|&nbsp; écart de vergence = '+(Math.abs(S.dV)<.005?'0,00':sg(S.dV))+' δ')+'<br>Modèle : œil réduit (une seule lentille à 1,7 cm de la rétine), valeurs d\'exemple ; net si l\'écart est inférieur à 0,2 δ.');}
 
-// ---------- réglages ----------
-const dFromV=v=>v>=97?Infinity:0.1*Math.pow(10,v/48);
-const vFromD=Dm=>isFinite(Dm)?Math.round(Math.log10(Dm/0.1)*48):100;
-function setD(Dm,fromSlider){D=Dm;if(isFinite(D))D=Math.max(0.1,Math.min(10,D));
-  if(!fromSlider)$('dd').value=vFromD(D);$('ddv').textContent=dist(D);}
-function setC(c){C=Math.round(c*4)/4;if(Math.abs(C)<1e-9)C=0;$('cc').value=C;$('ccv').textContent=(C===0?'0,00':fr(C))+' δ'+(C===0?' (sans)':'');}
-$('dd').addEventListener('input',e=>setD(dFromV(+e.target.value),true));
-$('cc').addEventListener('input',e=>setC(+e.target.value));
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));setC(0);});
-$('bNo').onclick=()=>setC(0);
-$('bPause').onclick=()=>{paused=!paused;$('bPause').classList.toggle('on',paused);$('bPause').textContent=paused?'Reprendre':'Pause';};
-// glisser l'objet sur la règle
-function pt(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
-function hit(p){return G.ry&&Math.abs(p.x-G.xo)<22&&Math.abs(p.y-G.ry)<26;}
-function moveTo(p){const u=(p.x-G.x0)/(G.x1-G.x0)*1.13;setD(u>1.06?Infinity:0.1*Math.pow(10,2*Math.max(0,Math.min(1,u))));}
-cv.addEventListener('pointerdown',e=>{const p=pt(e);if(hit(p)||(G.ry&&p.y>H-G.RH)){drag=true;moveTo(p);cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';e.preventDefault();}});
-cv.addEventListener('pointermove',e=>{const p=pt(e);if(drag)moveTo(p);else{hover=hit(p);cv.style.cursor=hover?'grab':(G.ry&&p.y>H-G.RH?'pointer':'default');}});
-const rel=()=>{drag=false;cv.style.cursor='default';};
-cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);
-window.__oe={pos:()=>({x:G.xo,y:G.ry}),set:o=>{if(o.type)document.querySelector(`[data-t="${o.type}"]`).click();if('D'in o)setD(o.D);if('C'in o)setC(o.C);if(o.settle)acc=state().target;},get s(){return state();}};
-setD(0.5);setC(0);
-requestAnimationFrame(draw);
+/* ---------- commandes ---------- */
+const dV_=v=>v>=97?Infinity:.1*Math.pow(10,v/48),vD=m=>isFinite(m)?Math.min(96,Math.round(Math.log10(m/.1)*48)):100;
+function sync(){const v=vD(D);if(Math.abs(+$('dd').value-v)>1)$('dd').value=v;$('ddv').textContent=dist(D);if(Math.abs(+$('cc').value-Cv)>.13)$('cc').value=Cv;$('ccv').textContent=(Math.abs(Cv)<.005?'0,00 δ (sans)':sg(Cv)+' δ');document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===type));}
+function stop(){if(demo.on){demo.stop();def=TYPES[type].def;Cv=Math.round(Cv*4)/4;if(isFinite(D)&&D>10)D=Infinity;}touched=true;}
+function setD(m){D=m;if(isFinite(D))D=clamp(D,.1,10);sync();}function setC(c){Cv=clamp(Math.round(c*4)/4,-6,6);if(Math.abs(Cv)<1e-9)Cv=0;sync();}
+$('dd').addEventListener('input',e=>{const v=+e.target.value;stop();setD(dV_(v));});$('cc').addEventListener('input',e=>{const v=+e.target.value;stop();setC(v);});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{stop();type=b.dataset.t;def=TYPES[type].def;setC(0);});$('bNo').onclick=()=>{stop();setC(0);};$('bDemo').onclick=()=>demo.start();
+pointer((p,touch)=>{const r=G.r;if(!r)return null;if(p.y>r.y-20&&p.y<r.y+28||Math.hypot(p.x-G.xo,p.y-r.y)<24){const f=q=>{const u=(q.x-r.a)/(r.b-r.a)*1.13;setD(u>1.06?Infinity:.1*Math.pow(10,2*clamp(u,0,1)));};return{over:'ew-resize',cur:'ew-resize',down:f,move:f};}
+  const v=G.v;if(v&&Math.abs(p.x-v[0])<(touch?26:18)&&p.y>v[1]-26&&p.y<2*G.cy-v[1]+6){const c0=Cv;return{over:'ns-resize',cur:'ns-resize',move(q){setC(c0+(p.y-q.y)/14);}};}return null;});
+window.__oe={pos:()=>({x:G.xo,y:G.r.y}),v:()=>G.v,set(o){stop();if(o.type){type=o.type;def=TYPES[type].def;Cv=0;}if('D'in o)setD(o.D);if('C'in o)setC(o.C);acc=etat().target;},get s(){const S=etat();return{type,D,C:Cv,acc,xi:S.xi,mm:S.mm,dV:S.dV,lo:S.lo,hi:S.hi,need:S.need,Vt:S.Vt,sharp:S.sharp};}};
+function tick(dt){clk+=dt;if(demo.on){demo.t%=TF;drive(demo.t);}else{const t=etat().target;acc+=(t-acc)*Math.min(1,dt*7);if(Math.abs(t-acc)<1e-3)acc=t;}}
+drive(0);sync();run(tick,draw);
 })();
 </script>
 </section></main>

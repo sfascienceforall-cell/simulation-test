@@ -496,3 +496,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : ph-diagramme-energie, refraction (maquettes) ; retouches b5-c03-thermostat, ch-electrode-hydrogene, p3-c03-hydraulique, m3-c03-pente.
 - Vague 11 : lewis-vsepr (manuel), moment_de_force, uc-c03-dipole-champ (maquettes), org-aldolisation-3d (3D gardée) ; retouches pq-structure-fine-hyperfine-21cm, p4-c02-profil.
 - Vague 11 : ch-corrosion-goutte (maquette), ch-charge-effective, org-ordre-synthese-aromatique, ph-dilatation (manuel), org-basicite-amines-3d, gaz-piston (scènes gardées). Les 48 retouches de la vague 10 sont finies. Test complet du site à 13 h 19 : 0 problème.
+- Vague 11 : ph-irm-principe, loi-de-lenz, titrage-tampon (maquettes), uc-c07-mecanisme-etape-lente, ch-force-acide-structure (manuel), ub-c01-3d-helice-alpha (3D gardée).

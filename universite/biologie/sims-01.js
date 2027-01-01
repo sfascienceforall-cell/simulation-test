@@ -935,64 +935,89 @@ function V3(c, S, o){
   return v;
 }
 
+/* <v8 ub-c01-3d-helice-alpha> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027 : hélice α en 3D, vrais atomes du squelette (géométrie calculée avec φ = −62°, ψ = −44°, puis chaîne étirée) ; on la tourne, on tire sur le bout, les liaisons H cèdent */
+var H = 620, ON = [1, 3, 2, 4, 5], BL = "#2f6fd0", OR = "#f0861a", VE = "#12906a";
+/* squelette en coordonnées cylindriques (nm, degrés, nm) : N, H, Cα, C, O, Cβ ; quatre états, de l'hélice (0) à la chaîne étirée (3) */
+var KR = [[.157, .150, .231, .172, .201, .337], [.083, .086, .175, .128, .208, .304], [.047, .110, .132, .092, .198, .276], [.046, .137, .096, .057, .173, .245]],
+  KA = [[-26, -18, 0, 27, 23, 16], [-17, 27, 0, 33, 34, 16], [17, 67, 0, 43, 53, 13], [57, 85, 0, 66, 87, 12]],
+  KZ = [[-.091, -.190, 0, .104, .223, -.077], [-.108, -.186, 0, .118, .211, -.051], [-.117, -.166, 0, .123, .180, -.026], [-.122, -.142, 0, .124, .145, -.003]], RD = Math.PI / 180;
+function mul(A, B){ var R = [], i, j; for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) R.push(A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]); return R; }
+function rx(a){ var c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; } function ry(a){ var c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; } function rz(a){ var c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; }
+/* bille : image gardée en mémoire, une par couleur */
+var SP = {}; function bille(ctx, x, y, r, col){ var s = SP[col]; if (!s){ s = SP[col] = document.createElement("canvas"); s.width = s.height = 128; var g = s.getContext("2d"); g._raw = true; D.disc(g, 64, 64, 62, D.rad(g, 44, 38, 4, 88, [[0, D.shade(col, 0.72)], [0.28, D.shade(col, 0.2)], [0.62, col], [1, D.shade(col, -0.5)]])); } ctx.drawImage(s, x - r, y - r, 2 * r, 2 * r); }
 SFA.sim({
   id:"ub-c01-3d-helice-alpha", ch:"c01", tag:"Protéines · 3D",
   titre:"L'hélice α en 3D : un ressort tenu par des liaisons H",
-  resume:"Fais tourner l'hélice, étire-la, casse ses liaisons hydrogène : 3,6 acides aminés par tour, liaison i → i+4.",
-  but:"Glisse pour faire pivoter la molécule. Ajoute des acides aminés, puis augmente la dénaturation (chaleur, urée) : les liaisons H se rompent et la chaîne s'étire.",
+  resume:"Fais tourner l'hélice, tire sur son bout, casse ses liaisons hydrogène : 3,6 acides aminés par tour, liaison i → i+4.",
+  but:"Glisse pour faire pivoter la molécule. Attrape l'anneau au bout de la chaîne et tire (ou augmente la dénaturation : chaleur, urée) : les liaisons H se rompent et la chaîne s'étire.",
   aRetenir:"Dans l'hélice α, chaque C=O forme une liaison hydrogène avec le N–H situé 4 acides aminés plus loin (i → i+4). Il y a 3,6 résidus par tour, un pas de 0,54 nm (0,15 nm par résidu) et les chaînes latérales pointent vers l'extérieur. Ce sont des liaisons faibles mais nombreuses : leur somme stabilise la structure secondaire.",
-  piege:"Ce ne sont pas les chaînes latérales qui tiennent l'hélice, mais les liaisons H du squelette peptidique (donc possibles pour presque tous les acides aminés). Dénaturer ne casse pas les liaisons peptidiques : la séquence (structure primaire) reste intacte. Les distances sont à l'échelle, mais les atomes sont simplifiés (seuls les Cα et les groupes C=O sont figurés).",
-  build:function(k,S){
-    var c = k.canvas(380), pal = P(S), v = V3(c, S, {yaw:0.6, pit:0.25, D:9});
-    var n = k.slider("Acides aminés dans la chaîne", 8, 30, 1, 18, "");
-    var den = k.slider("Dénaturation (chaleur, urée)", 0, 100, 1, 0, "%");
-    var hb = k.toggle("Montrer les liaisons hydrogène", true);
-    var sc = k.toggle("Montrer les chaînes latérales", true);
-    var ro = k.readouts(["Longueur", "Tours", "Liaisons H", "Structure"]);
-    var cols = [pal.acc, pal.teal, pal.violet, pal.amber, pal.green];
-    k.note("Modèle simplifié : la transition hélice → chaîne étirée est représentée de façon continue ; en réalité elle est coopérative (« tout ou presque rien »).", "warn");
-    function pos(i, d, N){
-      var th = i * 100 * Math.PI / 180, hel = [0.23 * Math.cos(th), i * 0.15, 0.23 * Math.sin(th)];
-      var ext = [(i % 2 ? 0.1 : -0.1) * Math.cos(0.5), i * 0.33, (i % 2 ? 0.07 : -0.07)];
-      var cy = ((N - 1) * (0.15 * (1 - d) + 0.33 * d)) / 2;
-      return [hel[0] * (1 - d) + ext[0] * d, hel[1] * (1 - d) + ext[1] * d - cy, hel[2] * (1 - d) + ext[2] * d];
-    }
-    function R(){
-      c.clear(); var N = n.value, d = den.value / 100;
-      var len = (N - 1) * (0.15 * (1 - d) + 0.33 * d);
-      v.sc = Math.min(c.H * 0.8 / Math.max(len + 0.8, 2.5), 150);
-      var pts = []; for (var i = 0; i < N; i++) pts.push(pos(i, d, N));
-      var nH = 0;
-      for (i = 0; i < N - 1; i++) v.seg(pts[i], pts[i + 1], 0.07, "#8a95a3", 1);
-      for (i = 0; i < N; i++){
-        var th = i * 100 * Math.PI / 180, p = pts[i];
-        v.ball(p[0], p[1], p[2], 0.09, "#4b5563");
-        var oc = [p[0], p[1] + 0.1 * (1 - d), p[2]];
-        v.ball(oc[0] + 0.08 * Math.cos(th) * (1 - d), oc[1] + 0.05, oc[2] + 0.08 * Math.sin(th) * (1 - d), 0.075, pal.red);
-        if (sc.value){
-          var r = 0.26 + 0.12 * (1 - d) * 0 , out = [p[0] + Math.cos(th) * 0.3, p[1], p[2] + Math.sin(th) * 0.3];
-          if (d > 0.5) out = [p[0] + (i % 2 ? 0.28 : -0.28), p[1], p[2] + (i % 2 ? 0.2 : -0.2)];
-          v.seg(p, out, 0.04, "#8a95a3", 0.9);
-          v.ball(out[0], out[1], out[2], 0.11, cols[i % 5]);
-        }
-      }
-      var formed = d < 0.5;
-      if (hb.value) for (i = 0; i + 4 < N; i++){
-        var a = pts[i], b = pts[i + 4], dist = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
-        if (formed){ nH++; v.seg([a[0], a[1] + 0.1, a[2]], [b[0], b[1] - 0.02, b[2]], 0.03, pal.amber, 0.9, [3, 3]); }
-        else if (d < 0.8) v.seg([a[0], a[1] + 0.1, a[2]], [b[0], b[1], b[2]], 0.02, pal.amber, 0.25, [2, 6]);
-      }
-      if (!hb.value && formed) nH = N - 4;
-      v.flush();
-      S.draw.text(c, "Cα gris · C=O rouge", c.W / 2, c.H - 28, {size:11, color:pal.grey});
-      S.draw.text(c, "liaison H i → i+4 : pointillés orange", c.W / 2, c.H - 12, {size:11, color:pal.grey});
-      ro.set(0, S.fmt(len, 2) + " nm"); ro.set(1, formed ? S.fmt(N / 3.6, 1) : "—"); ro.set(2, nH + " / " + Math.max(0, N - 4)); 
-      ro.set(3, d < 0.05 ? "hélice α" : d < 0.5 ? "hélice qui s'étire" : "chaîne dénaturée");
-    }
-    k.draw(R);
-    var lp = k.loop(function(dt){ v.spin(dt); R(); }); lp.play();
+  piege:"Ce ne sont pas les chaînes latérales qui tiennent l'hélice, mais les liaisons H du squelette peptidique (donc possibles pour presque tous les acides aminés). Dénaturer ne casse pas les liaisons peptidiques : la séquence (structure primaire) reste intacte. Distances et angles du squelette sont à l'échelle ; chaque chaîne latérale est figurée par une seule bille.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = null, px0 = 0, py0 = 0, U = [1, 0, 0, 0, 1, 0, 0, 0, 1], spin = 0, rep = 0, prevOn = true, cam = null;
+    var n = k.slider("Acides aminés dans la chaîne", 8, 30, 1, 18, "", stop), den = k.slider("Dénaturation (chaleur, urée)", 0, 100, 1, 0, "%", stop);
+    var hb = k.toggle("Montrer les liaisons hydrogène", true), sc = k.toggle("Montrer les chaînes latérales", true), rb = k.toggle("Montrer le ruban", true);
+    var demo = D.demo(k, function(){ n.set(18); U = [1, 0, 0, 0, 1, 0, 0, 0, 1]; drive(0); }), ro = k.readouts(["Longueur", "Tours d'hélice", "Liaisons H", "Structure"]), nt = D.note(k), st = {d:0, N:18};
+    k.note("Modèle simplifié : l'hélice se déroule ici par ses deux bouts, peu à peu ; en réalité la transition est coopérative (« tout ou presque rien »).", "warn");
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    var A0 = -623 * RD + 4 * Math.PI;
+    function drive(t){ st.d = va(t, [[18.6, 0], [22.6, 1], [27, 1], [28.4, 0]]); st.spin = va(t, [[0, A0 - 4.6], [6.8, A0 - 0.35], [10.4, A0 + 0.3], [14.4, A0 + 2.6], [18.2, A0 + 3.7], [28.5, A0 - 4.6 + 4 * Math.PI]]); st.pit = va(t, [[14.2, 0], [15.6, 1.5], [17.2, 1.5], [18.5, 0]]); st.zo = va(t, [[6, 0], [7.2, 1], [9.9, 1], [10.9, 0]]); st.hb = D.u(t, 3.3, 5.4); st.tour = Math.min(D.u(t, 10.9, 11.4), 1 - D.u(t, 13.9, 14.3)); den.set(Math.round(st.d * 100)); }
+    var TI = [[0, "Qu'est-ce qui tient une hélice α ?", ""], [3.2, [["Des "], ["liaisons hydrogène", D.OTX]], ["une attache entre deux spires voisines"]], [6.2, [["Du n° 7 "], ["au n° 11", D.OTX]], ["toujours 4 acides aminés plus loin"]], [10.5, [["Un tour : "], ["3,6 acides aminés", D.GREEN]], ["l'hélice monte de 0,54 nm"]], [14.2, "Vue du bout", ["les chaînes latérales pointent vers l'extérieur", "chaînes latérales vers l'extérieur"]], [18.2, "On chauffe : tout se déroule", ["les liaisons cèdent une à une, la chaîne s'étire", "les liaisons cèdent, la chaîne s'étire"]], [23, [["14 liaisons H", D.OTX], [" la tenaient"]], ["l'ordre des acides aminés, lui, n'a pas changé", "la séquence, elle, n'a pas changé"]]];
+    /* ---- géométrie de la chaîne ---- */
+    function chaine(N, d){ var tr = .003 + .011 * Math.min(1, d * 8), w = [], at = [], y = [0], th = [0], i, j, nU = d * N / 2; for (i = 0; i < N; i++) w.push(D.clamp(nU - Math.min(i, N - 1 - i), 0, 1)); for (i = 1; i < N; i++){ var m = (w[i] + w[i - 1]) / 2; y.push(y[i - 1] + D.lerp(.15, .33, m)); th.push(th[i - 1] + D.lerp(100, 180, m)); } var L = y[N - 1];
+      for (i = 0; i < N; i++){ var q = w[i] * 3, a = Math.min(2, Math.floor(q)), f = q - a, R = []; for (j = 0; j < 6; j++){ var r = D.lerp(KR[a][j], KR[a + 1][j], f), t = (th[i] + D.lerp(KA[a][j], KA[a + 1][j], f)) * RD; R.push([r * Math.sin(t) + tr * Math.sin(T0 * 9 + i * 2.1 + j), y[i] + D.lerp(KZ[a][j], KZ[a + 1][j], f) - L / 2 + tr * Math.sin(T0 * 11 + i * 1.3 + j * 2), r * Math.cos(t) + tr * Math.cos(T0 * 10 + i * 1.7 + j)]); } var ro = (r + .075), cb = R[5]; R.push([cb[0] / r * ro, cb[1], cb[2] / r * ro]); at.push(R); }
+      var h = [], nh = 0; for (i = 0; i + 4 < N; i++){ var mx = 0; for (j = 0; j < 5; j++) mx = Math.max(mx, w[i + j]); h.push(D.clamp(1 - mx * 2.2, 0, 1)); if (mx < 0.45) nh++; } var hel = w.filter(function(z){ return z < 0.5; }).length; return {at:at, w:w, y:y, th:th, L:L, h:h, nh:nh, hel:hel}; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), b = G.bout, sur = b && Math.hypot(p.x - b[0], p.y - b[1]) < 24; if (type === "move"){ c.cv.style.cursor = sur ? "pointer" : "grab"; return; }
+      if (type === "down"){ drag = sur ? "bout" : "tour"; if (sur) stop(); px0 = p.x; py0 = p.y; c.cv.style.cursor = "grabbing"; }
+      if (type === "drag" && drag){ var dx = p.x - px0, dy = p.y - py0; px0 = p.x; py0 = p.y; if (drag === "tour"){ U = mul(mul(rx(dy * 0.011), ry(dx * 0.011)), U); rep = T0 + 3; } else den.set(D.clamp(+den.value + (dx * b[2] + dy * b[3]) / 2.2, 0, 100)); }
+      if (type === "up"){ drag = null; c.cv.style.cursor = "grab"; } k.redraw(); });
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), N = +n.value, d = on ? st.d : den.value / 100, C = chaine(N, d), yh = on ? st.hb : 1, x0 = 0, yA = 90, yB = 500, i, j;
+      if (!on) { st.spin = spin; st.pit = 0; st.zo = 0; st.tour = 0; } else spin = st.spin;
+      /* inclinaison de l'axe qui remplit le mieux le cadre, puis échelle */
+      var bw = W - 24, bh = yB - yA - 8, ll = C.L + .2, la = .84, best = 0, a = 0, z; for (z = 0.35; z < 1.25; z += .02){ var e = Math.min(bw / (2.75 * Math.sin(z) + la * Math.cos(z)), bh / (2.75 * Math.cos(z) + la * Math.sin(z))); if (e > best){ best = e; a = z; } }
+      var s1 = Math.min(bw / (ll * Math.sin(a) + la * Math.cos(a)), bh / (ll * Math.cos(a) + la * Math.sin(a))), sE = Math.min(s1 * 1.75, Math.min(bw, bh) / 1.42), sc0 = D.lerp(s1, sE, Math.sin(st.pit)) * D.lerp(1, 1.85, st.zo);
+      var M = mul(U, mul(rz(-a), mul(rx(st.pit), ry(st.spin)))), CX = W / 2, CY = (yA + yB) / 2 + 2, cy = 0, ct = [0, 0, 0]; if (st.zo > 0 && N > 10){ var o7 = C.at[6][4], h11 = C.at[10][1]; ct = [0, (o7[1] + h11[1]) / 2 * st.zo, 0]; }
+      function P(p){ var x = p[0] - ct[0], y = p[1] - ct[1], zz = p[2] - ct[2], X = M[0] * x + M[1] * y + M[2] * zz, Y = M[3] * x + M[4] * y + M[5] * zz, Z = M[6] * x + M[7] * y + M[8] * zz, f = 7 / (7 - Z); return [CX + X * sc0 * f, CY - Y * sc0 * f, Z, sc0 * f]; }
+      var BG = dk ? "#12203a" : "#eef1f6", zm = 0.55 + (C.L / 2) * Math.abs(M[7]) * .9, fog = function(col, Z){ return D.mix(col, BG, Math.round(D.clamp((zm - Z) / (2 * zm), 0, 1) * 6) / 6 * 0.62); }, K = [];
+      var cC = dk ? "#8794a8" : "#4c5868", cN = "#2f6fe0", cO = "#dd3a2e", cH = "#f2f4f7", cR = dk ? "#3bb8a4" : "#2a9c8b";
+      var gk = D.clamp(150 / sc0, 1, 1.75); function boule(p, r, col){ var q = P(p); r *= gk; K.push([q[2], function(){ bille(ctx, q[0], q[1], r * q[3], fog(col, q[2])); }]); }
+      function baton(p, q, r, c1, c2){ var m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; [[p, m, c1], [m, q, c2]].forEach(function(b){ var A = P(b[0]), B = P(b[1]), zz = (A[2] + B[2]) / 2; K.push([zz - .012, function(){ var w = r * 2 * gk * A[3], co = fog(b[2], zz); ctx.lineCap = "round"; ctx.strokeStyle = D.shade(co, -0.34); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); ctx.strokeStyle = D.shade(co, 0.14); ctx.lineWidth = w * .56; ctx.beginPath(); ctx.moveTo(A[0] - w * .1, A[1] - w * .12); ctx.lineTo(B[0] - w * .1, B[1] - w * .12); ctx.stroke(); }]); }); }
+      /* ruban : bande qui suit l'axe du squelette ; un tour en vert quand on le mesure */
+      if (rb.value){ var n0 = 10, prev = null, t7 = 7; for (i = 0; i <= (N - 1) * n0; i++){ var s = i / n0, i0 = Math.min(N - 2, Math.floor(s)), f = s - i0, w = D.lerp(C.w[i0], C.w[i0 + 1], f), an = D.lerp(C.th[i0], C.th[i0 + 1], f) * RD, r = D.lerp(.2, .035, D.ease(w)), hw = D.lerp(.105, .05, w), y = D.lerp(C.y[i0], C.y[i0 + 1], f) - C.L / 2, sx = r * Math.sin(an), cz = r * Math.cos(an), A = P([sx, y - hw, cz]), B = P([sx, y + hw, cz]), nz = M[6] * Math.sin(an) + M[8] * Math.cos(an), cur = [A, B, nz, s];
+          if (prev) (function(A0, B0, A1, B1, nz, s){ var zz = (A0[2] + B0[2] + A1[2] + B1[2]) / 4; K.push([zz - .06, function(){ var vert = st.tour > 0 && s > t7 && s <= t7 + 3.6, base = nz > 0 ? (vert ? "#22b07c" : "#7fa9ea") : (vert ? "#1f8f68" : "#5b86cc"), co = fog(D.mix(base, nz > 0 ? "#ffffff" : "#1d3d78", nz > 0 ? 0.36 * nz * nz : 0.22), zz); ctx.save(); ctx.globalAlpha *= nz > 0 ? (vert ? .92 : .62) : .9; ctx.fillStyle = co; ctx.beginPath(); ctx.moveTo(A0[0], A0[1]); ctx.lineTo(A1[0], A1[1]); ctx.lineTo(B1[0], B1[1]); ctx.lineTo(B0[0], B0[1]); ctx.closePath(); ctx.fill(); ctx.restore(); [[A0, A1], [B0, B1]].forEach(function(z){ D.line(ctx, [[z[0][0], z[0][1]], [z[1][0], z[1][1]]], fog(vert ? VE : "#3f6fbd", zz), 1.5); }); }]); })(prev[0], prev[1], A, B, nz, s); prev = cur; } }
+      /* atomes */
+      var gr = on && st.zo > 0 ? st.zo : 0; for (i = 0; i < N; i++){ var R = C.at[i]; if (i) baton(C.at[i - 1][3], R[0], .021, cC, cN); baton(R[0], R[1], .016, cN, cH); baton(R[0], R[2], .021, cN, cC); baton(R[2], R[3], .021, cC, cC); baton(R[3], R[4], .023, cC, cO); boule(R[0], .042, cN); boule(R[1], .028, cH); boule(R[2], .044, cC); boule(R[3], .038, cC); boule(R[4], .047, cO); if (sc.value){ baton(R[2], R[6], .02, cC, cR); boule(R[6], .082, cR); } }
+      /* liaisons H : O de i vers H de i + 4 */
+      var nv = 0; if (hb.value) C.h.forEach(function(al, i){ var vu = D.clamp(yh * C.h.length - i, 0, 1) * al, fo = gr && i !== 6 ? 1 - .75 * gr : 1; if (on && yh * C.h.length - i >= .5 && al > .5) nv++; if (vu <= 0) return; var A = C.at[i][4], B = C.at[i + 4][1], m = 7; for (var j = 1; j < m; j++){ var u = .2 + .62 * (j - 1) / (m - 1), v = u + .062; (function(a, b){ K.push([(a[2] + b[2]) / 2 + .03, function(){ ctx.save(); ctx.globalAlpha *= vu * fo; D.line(ctx, [[a[0], a[1]], [b[0], b[1]]], fog(OR, a[2] + .25), Math.max(3, .034 * a[3])); ctx.restore(); }]); })(P([D.lerp(A[0], B[0], u), D.lerp(A[1], B[1], u), D.lerp(A[2], B[2], u)]), P([D.lerp(A[0], B[0], v), D.lerp(A[1], B[1], v), D.lerp(A[2], B[2], v)])); } });
+      K.sort(function(a, b){ return a[0] - b[0]; }); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(-60, yA - 4, W + 120, yB - yA + 8); ctx.clip(); K.forEach(function(q){ q[1](); });
+        ctx.restore(); });
+      /* repères de la démo */
+      if (gr > .6){ ctx.save(); ctx.globalAlpha = D.u(gr, .6, 1); var cs = P([0, ct[1], 0]); [6, 7, 8, 9, 10].forEach(function(i){ var q = P(C.at[i][2]), dx = q[0] - cs[0], dy = q[1] - cs[1], l = Math.hypot(dx, dy) || 1, ext = i === 6 || i === 10; D.tag(ctx, ext ? "n° " + (i + 1) : String(i + 1), D.clamp(q[0] + dx / l * 34, 40, W - 40), D.clamp(q[1] + dy / l * 30, yA + 14, yB - 14), {s:ext ? 17 : 14, c:ext ? D.OTX : D.MUT}); }); ctx.restore(); }
+      if (st.tour > 0){ ctx.save(); ctx.globalAlpha = st.tour; var ya = C.y[7] - C.L / 2, A = P([0, ya, 0]), B = P([0, ya + .54, 0]), l = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / l, uy = (B[1] - A[1]) / l, of = .56 * sc0, nx = uy, ny = -ux; if (ny < 0){ nx = -nx; ny = -ny; } var a1 = [A[0] + nx * of, A[1] + ny * of], b1 = [B[0] + nx * of, B[1] + ny * of], vc = D.nt(ctx, VE); [[A, a1], [B, b1]].forEach(function(z){ D.line(ctx, [[z[0][0] + nx * of * .5, z[0][1] + ny * of * .5], [z[1][0] + nx * 8, z[1][1] + ny * 8]], VE, 1.6, [4, 4]); }); D.arrow(ctx, (a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2, b1[0], b1[1], VE, 3, 11); D.arrow(ctx, (a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2, a1[0], a1[1], VE, 3, 11); D.tag(ctx, "0,54 nm", D.clamp((a1[0] + b1[0]) / 2 + nx * 30, 50, W - 50), D.clamp((a1[1] + b1[1]) / 2 + ny * 24, yA, yB - 12), {s:17, c:VE}); ctx.restore(); }
+      /* anneau au bout de la chaîne */
+      var e1 = P(C.at[N - 1][2]), e0 = P([0, 0, 0]), ld = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) || 1; G.bout = [e1[0], e1[1], (e1[0] - e0[0]) / ld, (e1[1] - e0[1]) / ld]; if (!on){ ctx.strokeStyle = D.OTX; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e1[0], e1[1], 17, 0, 6.2832); ctx.stroke(); D.appel(ctx, e1[0], e1[1], 17, OR, T0); }
+      /* bandeau */
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + .3)); else D.head(ctx, W, C.nh ? [[d < .02 ? "Hélice α : " : "Elle se déroule : "], [C.nh + " liaison" + (C.nh > 1 ? "s" : "") + " H", D.OTX]] : [["Chaîne étirée : "], ["plus de liaison H", D.RED]], d < .02 ? ["chaque C=O est lié au N–H, 4 acides aminés plus loin", "C=O lié au N–H, 4 acides aminés plus loin"] : ["l'hélice s'ouvre par ses deux bouts ; la séquence reste intacte", "la séquence, elle, reste intacte"]);
+      /* carte du bas : liaisons et longueur */
+      var yc = 508, hc = H - yc - 10, gx = mob ? 100 : 112, gd = W - (mob ? 102 : 108), nL = Math.max(1, N - 4), pw = (gd - gx) / nL, nb = on ? (yh < 1 ? nv : C.nh) : C.nh, q = on && t < 3.3; D.card(ctx, 10, yc, W - 20, hc);
+      D.T(ctx, "liaisons H", 24, yc + 21, {s:14, w:800, c:D.OTX, a:"left"}); D.raw(ctx, function(){ for (var i = 0; i < nL; i++){ var ok = !q && (on && yh < 1 ? yh * nL - i >= .5 : C.h[i] > .2); D.rr(ctx, gx + i * pw + 1, yc + 14, Math.max(3, pw - 2.5), 14, 4); ctx.fillStyle = ok ? OR : dk ? "#2a3a55" : "#dfe5ed"; ctx.fill(); } }); D.T(ctx, q ? "?" : nb + " sur " + nL, W - 24, yc + 21, {s:15, w:800, a:"right"});
+      D.T(ctx, "longueur", 24, yc + 47, {s:14, w:800, c:VE, a:"left"}); D.raw(ctx, function(){ D.rr(ctx, gx, yc + 40, gd - gx, 14, 5); ctx.fillStyle = dk ? "#2a3a55" : "#dfe5ed"; ctx.fill(); D.rr(ctx, gx, yc + 40, (gd - gx) * C.L / ((N - 1) * .33), 14, 5); ctx.fillStyle = VE; ctx.fill(); }); D.T(ctx, D.fx(C.L, 2) + " nm", W - 24, yc + 47, {s:15, w:800, a:"right"});
+      var le = [["C", cC], ["N", cN], ["O", cO], ["H", dk ? cH : "#c3ccd8"], [mob ? "chaîne lat." : "chaîne latérale", cR], [mob ? "liaison H" : "liaison hydrogène", OR]], tw = le.reduce(function(a, l){ return a + D.tw(ctx, l[0], 13, 700) + 16; }, 0), gp = Math.min(20, (W - 48 - tw) / (le.length - 1)), xx = (W - tw - gp * (le.length - 1)) / 2; le.forEach(function(l, i){ D.raw(ctx, function(){ if (i === 5) D.line(ctx, [[xx, yc + 79], [xx + 11, yc + 79]], OR, 3.4, [4, 3]); else bille(ctx, xx + 5, yc + 79, 5.5, l[1]); }); xx += 15; xx += D.T(ctx, l[0], xx, yc + 79, {s:13, w:700, c:D.MUT, a:"left"}) + gp + 1; });
+      V.end();
+      ro.set(0, D.fx(C.L, 2) + " nm"); ro.set(1, C.hel > 3 ? D.fx(C.hel / 3.6, 1) : "aucun"); ro.set(2, q ? "?" : nb + " sur " + nL); ro.set(3, d < .02 ? "hélice α" : C.nh ? "hélice qui se déroule" : "chaîne dénaturée");
+      nt(d < .02 ? (q ? "Une chaîne de " + N + " acides aminés enroulée en hélice droite : qu'est-ce qui la garde enroulée ?" : "Chaque O d'un C=O (rouge) attire le H d'un N–H (blanc) placé 4 acides aminés plus loin : " + N + " − 4 = " + nL + " liaisons.") : C.nh ? "Les liaisons H cèdent par les bouts : il en reste " + C.nh + " sur " + nL + "." : "Plus aucune liaison H de l'hélice : la chaîne mesure jusqu'à 0,33 nm par acide aminé au lieu de 0,15. Les liaisons peptidiques, elles, tiennent.", C.nh ? "" : "warn"); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag && T0 > rep) spin += dt * .45; render(); }).play();
   }
 });
+})();
+/* </v8 ub-c01-3d-helice-alpha> */
 
 })();
 /* BIO3D-END:s_c01_helice.js */

@@ -559,188 +559,107 @@ function faAlphaTxt(k){
   var a = faAlpha(D.pKa, 0.1); return a > 0.995 ? "≈ 100 %" : a < 0.001 ? ceFmt(a * 100, 3) + " %" : a < 0.1 ? ceFmt(a * 100, 1) + " %" : ceFmt(a * 100, 0) + " %";
 }
 
+/* <v8 ch-force-acide-structure> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 11 (01/01/2027), style « page de manuel » : l'équation de l'acide en grand, la molécule à l'échelle dont on tire le H, et le pKa de la série qui se trace ; une couleur par grandeur (liaison verte, ion bleu, H⁺ orange, pKa rouge) */
 SFA.sim({
   id:"ch-force-acide-structure", ch:"L12", tag:"Acides et bases",
   titre:"Pourquoi HI est plus fort que HF : taille, électronégativité, oxacides",
-  resume:"Des molécules en 3D colorées par leur densité électronique (rouge : riche en électrons, bleu : pauvre). Descends la colonne HF → HI, avance sur la période CH₄ → HF ou ajoute des O à HClO jusqu'à HClO₄ : le H⁺ part plus ou moins facilement et le pKa suit, sur l'échelle.",
-  but:"Choisis une série, puis une molécule (ou clique sa graduation sur l'échelle des pKa). Regarde le H⁺ partir et revenir : plus il reste parti, plus l'acide est ionisé. Compare la couleur du H (sa charge partielle) et la taille de l'ion conjugué. Glisse sur la molécule pour la tourner.",
+  resume:"Une molécule dessinée à l'échelle, son équation dans l'eau et la courbe des pKa. Descends la colonne HF → HI, avance sur la période CH₄ → HF ou ajoute des O à HClO jusqu'à HClO₄ : le H⁺ part plus ou moins facilement et le pKa suit.",
+  but:"Tire le H avec la souris ou le doigt : il revient si l'acide est faible, il passe à l'eau si l'acide est fort. Choisis une série, puis une molécule (ou clique son point sur la courbe). Compare la longueur de la liaison et la taille de l'ion, toujours dessinées à la même échelle.",
   aRetenir:"La force d'un acide H–A dépend surtout de la stabilité de sa base conjuguée A⁻. Dans une colonne, c'est la taille qui gagne : la liaison H–X s'allonge et s'affaiblit (HF 570 kJ/mol, HI 298 kJ/mol) et la charge de X⁻ s'étale sur un plus gros ion, donc HF (pKa 3,2) < HCl < HBr < HI. Sur une période, la taille change peu : c'est l'électronégativité de l'atome qui porte la charge qui gagne, donc CH₄ (≈ 50) < NH₃ (≈ 38) < H₂O (14) < HF (3,2). Pour les oxacides, chaque O sans H attire les électrons (effet inductif) et partage la charge du conjugué : HClO (7,5) < HClO₂ (2,0) < HClO₃ (≈ −1) < HClO₄ (≈ −8).",
-  piege:"La liaison la plus polaire ne donne pas l'acide le plus fort : HF a le H le plus positif (δ ≈ 0,41) et c'est pourtant le plus faible des acides halogénés. Dans l'eau, HCl, HBr, HI, HClO₃ et HClO₄ sont tous totalement ionisés (effet nivelant) : leurs pKa négatifs sont des estimations faites dans d'autres solvants, d'où le « ≈ ». Les charges des nuages sont qualitatives, sauf δ des HX, tiré du moment dipolaire.",
+  piege:"La liaison la plus polaire ne donne pas l'acide le plus fort : HF a le H le plus positif (δ ≈ 0,41) et c'est pourtant le plus faible des acides halogénés. Dans l'eau, HCl, HBr, HI, HClO₃ et HClO₄ sont tous totalement ionisés (effet nivelant) : leurs pKa négatifs sont des estimations faites dans d'autres solvants, d'où le « ≈ ». Le bleu des nuages est qualitatif ; les longueurs de liaison et les rayons des ions halogénure sont à l'échelle.",
   build:function(k, S){
-    var c = ceCanvas(k, 0.95, 1.25);
-    var st = {t:0, a:0.5, b:0.32, idle:9, cyc:0};
-    var cur = {col:"HF", per:"CH4", oxo:"HClO"};
-    var mS = k.seg("Comparer", [["col", "Une colonne : HF → HI"], ["per", "Une période : CH₄ → HF"], ["oxo", "Des oxacides : HClO → HClO₄"]], "col", function(){ st.cyc = 0; });
-    var segs = {}, segEl = {};
-    ["col", "per", "oxo"].forEach(function(m){
-      segs[m] = k.seg("Molécule", FA_SERIES[m].map(function(s){ return [s, FA_DATA[s].f]; }), cur[m], function(v){ cur[m] = v; st.cyc = 0; });
-      segEl[m] = k.ctrl.lastElementChild;
-    });
-    var vS = k.seg("Vue", [["anim", "Le H⁺ part et revient"], ["acide", "Acide HA"], ["base", "Base conjuguée A⁻"]], "anim");
-    var ros = {}, roEl = {};
+    var M = D.M, H = 620, c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), G = {}, TF = 26.4, T0 = 0, E = D.ease, uu = D.u;
+    var cur = {col:"HF", per:"CH4", oxo:"HClO"}, st = {f:0, tire:false, cyc:0, pos:0, vu:4}, segs = {}, segEl = {}, ros = {}, roEl = {};
+    var mS = k.seg("Comparer", [["col", "Une colonne : HF → HI"], ["per", "Une période : CH₄ → HF"], ["oxo", "Des oxacides : HClO → HClO₄"]], "col", function(){ stop(); st.cyc = 0; st.pos = rang(); });
+    ["col", "per", "oxo"].forEach(function(m){ segs[m] = k.seg("Molécule", FA_SERIES[m].map(function(s){ return [s, FA_DATA[s].f]; }), cur[m], function(v){ stop(); cur[m] = v; st.cyc = 0; }); segEl[m] = k.ctrl.lastElementChild; });
+    var vS = k.seg("Vue", [["anim", "Le H⁺ part et revient"], ["acide", "Acide HA"], ["base", "Base conjuguée A⁻"]], "anim", function(){ stop(); });
+    var demo = D.demo(k, function(){ mS.set("col"); vS.set("anim"); drive(0); });
     ros.col = k.readouts(["Longueur de la liaison H–X", "Énergie de la liaison H–X", "Charge partielle du H (δ = μ / e·d)", "pKa dans l'eau"]); roEl.col = ros.col.el;
     ros.per = k.readouts(["Électronégativité de l'atome lié à H", "Écart Δχ avec H (χ = 2,20)", "Base conjuguée", "pKa"]); roEl.per = ros.per.el;
     ros.oxo = k.readouts(["O sans H autour du Cl", "Nombre d'oxydation du Cl", "Charge par O dans le conjugué", "pKa dans l'eau"]); roEl.oxo = ros.oxo.el;
-    var nt = k.note("", "ok");
-    var ticks = [];
-    st.onPtr = function(type, p){
-      if (type !== "down") return false;
-      var best = null, bd = 22;
-      ticks.forEach(function(t){ var d = Math.hypot(p.x - t.x, p.y - t.y); if (d < bd || (Math.abs(p.y - t.y) < 11 && p.x > t.x - 12 && p.x < t.x + t.w)){ bd = Math.min(bd, d); best = t; } });
-      if (best){ cur[mS.value] = best.k; segs[mS.value].set(best.k); st.cyc = 0; k.redraw(); return true; }
-      return false;
-    };
-    ceDrag(c, st);
-    var lp = k.loop(function(dt){
-      st.t += dt; st.cyc += dt; st.idle += dt;
-      if (!st.drag && st.idle > 2.5) st.a += dt * 0.38;
-      k.redraw();
-    });
-    lp.play();
+    var nt = D.note(k);
+    function rang(){ return FA_SERIES[mS.value].indexOf(cur[mS.value]); }
+    function stop(){ if (!demo.on) return; demo.stop(); st.vu = 4; st.cyc = 0; }
+    function choisir(s){ stop(); cur[mS.value] = s; segs[mS.value].set(s); st.cyc = 0; }
+    /* ---- démo ---- */
+    function drive(t){ var p = E(uu(t, 7.5, 8.2)) + E(uu(t, 9.3, 10)) + E(uu(t, 11.1, 11.8)) - 3 * E(uu(t, 25.7, 26.3)), n = FA_SERIES.col[Math.round(p)]; st.pos = p; if (cur.col !== n){ cur.col = n; segs.col.set(n); } st.vu = t < 5.6 ? 0 : t < 8.2 ? 1 : t < 10 ? 2 : t < 14.6 ? 3 : 4;
+      st.f = t < 7 ? 0.34 * (essai(uu(t, 3.7, 5.3)) + 0.8 * essai(uu(t, 5.5, 6.9))) : E(uu(t, 13, 14.5)) * (1 - uu(t, 25.3, 25.7)); }
+    function essai(u){ return Math.pow(Math.sin(Math.PI * u), 1.4) || 0; }
+    /* hors démo : le H⁺ d'un acide fort part et reste presque tout le temps, celui d'un acide faible revient vite */
+    function cycle(key){ if (vS.value === "acide") return 0; if (vS.value === "base") return 1; var q = FA_DATA[key], u = (st.cyc % 6) / 6, sh = q.solv ? 0 : ceClamp(faAlpha(q.pKa, 0.1), 0.1, 0.8) * 0.55; if (!sh) return 0.16 * essai(uu(u, 0.3, 0.6)); return E(uu(u, 0.22, 0.34)) * (1 - E(uu(u, 0.36 + sh, 0.48 + sh))); }
+    function mf(s){ var I = "₀₁₂₃₄₅₆₇₈₉"; return s.replace(/[₀-₉]/g, function(x){ return "_{" + I.indexOf(x) + "}"; }).replace("⁻", "^{−}"); }
+    function pk(s){ return faPk(s).replace("-", "−"); }
+    function titre(t){ return D.titre(t, [[0, "HF ou HI : quel acide est le plus fort ?"], [3.2, [["HF : liaison courte, "], ["le H revient", "OR"]]], [7.3, [["Plus gros atome, "], ["liaison plus longue", "VE"]]], [12.6, [["HI : "], ["le H^{+} part", "OR"]]], [16.2, [["La charge s'étale "], ["sur un gros ion", "BL"]]], [20.6, [["Le plus fort : HI", "RO"]], ["liaison plus faible, charge mieux étalée", "liaison faible, charge étalée"]]]); }
+    var MAN = {HF:["liaison courte et solide, petit ion : acide faible", "petit ion : acide faible"], HCl:["liaison plus longue que HF : acide fort", "acide fort"], HBr:["liaison plus longue que HCl : acide fort", "acide fort"], HI:["liaison la plus longue, charge étalée : le plus fort", "charge étalée : le plus fort"], CH4:["le carbone retient mal une charge négative", "C retient mal la charge"], NH3:["l'azote retient un peu mieux la charge que le carbone", "N la retient mieux que C"], H2O:["l'oxygène retient bien la charge de OH^{−}", "O retient bien la charge"], HClO:["la charge reste sur un seul oxygène", "charge sur un seul O"], HClO2:["la charge se partage entre deux oxygènes", "charge partagée sur 2 O"], HClO3:["la charge se partage entre trois oxygènes", "charge partagée sur 3 O"], HClO4:["la charge se partage entre quatre oxygènes", "charge partagée sur 4 O"]};
+    /* ---- gestes : tirer le H, choisir un point de la courbe ---- */
+    c.pointer(function(type, z){ var p = V.pt(z), h = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 30, a = G.a, g = a && p.y > a.T - 16 && p.y < a.B + 30 && p.x > a.L;
+      if (type === "move"){ c.cv.style.cursor = h ? "grab" : g ? "pointer" : "default"; return; }
+      if (type === "down"){ if (h){ stop(); vS.set("anim"); st.tire = true; } else if (g) choisir(FA_SERIES[mS.value][D.clamp(Math.floor((p.x - a.L) / (a.R - a.L) * 4), 0, 3)]); }
+      if (type === "drag" && st.tire){ var A = G.h0, B = G.h1, dx = B[0] - A[0], dy = B[1] - A[1]; st.f = D.clamp(((p.x - A[0]) * dx + (p.y - A[1]) * dy) / (dx * dx + dy * dy), 0, 1); }
+      if (type === "up" && st.tire){ st.tire = false; var q = FA_DATA[cur[mS.value]]; st.lache = q.pKa < 0 ? 1 : 0; st.cyc = 0; } k.redraw(); });
+    /* ---- dessin ---- */
+    function atome(ctx, x, y, r, n, col, al){ M.cercle(ctx, x, y, r, "EN", 1.8, true); M.zone(ctx, function(q){ q.arc(x, y, r - 0.8, 0, 6.2832); }, col, al == null ? 0.2 : al); if (n) M.T(ctx, n, x, y + 0.5, {s:Math.max(15, Math.min(24, r * 0.95)), a:"center", c:"EN"}); }
+    function hh(ctx, x, y, r, acide, al){ M.cercle(ctx, x, y, r, acide ? "OR" : "EN", acide ? 2.4 : 1.6, true); M.zone(ctx, function(q){ q.arc(x, y, r - 1, 0, 6.2832); }, acide ? "OR" : "GR", acide ? 0.28 : 0.08); M.T(ctx, "H", x, y + 0.5, {s:15.5, a:"center", c:acide ? "OR" : "EN"}); }
+    function trait(ctx, x0, y0, x1, y1, dbl){ if (!dbl) return M.line(ctx, [[x0, y0], [x1, y1]], "EN", 2.6); var L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * 3.2, ny = (x1 - x0) / L * 3.2; [1, -1].forEach(function(s){ M.line(ctx, [[x0 + nx * s, y0 + ny * s], [x1 + nx * s, y1 + ny * s]], "EN", 2); }); }
+    function nuage(ctx, x, y, r, al, dens){ if (al < 0.02) return; ctx.save(); ctx.globalAlpha *= al; M.zone(ctx, function(q){ q.arc(x, y, r, 0, 6.2832); }, "BL", dens); M.cercle(ctx, x, y, r, "BL", 1.8); ctx.restore(); }
 
-    /* état de départ du H⁺ (0 : lié, 1 : parti) */
-    function leave(key){
-      if (vS.value === "acide") return 0;
-      if (vS.value === "base") return 1;
-      var D = FA_DATA[key], T = 6, u = (st.cyc % T) / T;
-      var share = D.solv ? 0 : ceClamp(faAlpha(D.pKa, 0.1), 0.1, 0.8) * 0.55;
-      if (share === 0){ return u > 0.3 && u < 0.55 ? -Math.sin((u - 0.3) / 0.25 * PI) : 0; }   /* < 0 : simple étirement */
-      if (u < 0.25) return 0;
-      if (u < 0.35) return ceSmooth((u - 0.25) / 0.1);
-      if (u < 0.35 + share) return 1;
-      if (u < 0.45 + share) return 1 - ceSmooth((u - 0.35 - share) / 0.1);
-      return 0;
-    }
-
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, mode = mS.value, key = cur[mode], D = FA_DATA[key];
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, mode = mS.value, key = cur[mode], q = FA_DATA[key], ser = FA_SERIES[mode], ix = ser.indexOf(key), pos = on ? st.pos : st.pos, f = st.f, i, vu = on ? st.vu : 4, h = on ? titre(t) : null;
       ["col", "per", "oxo"].forEach(function(m){ ceHide(segEl[m], m === mode); ceHide(roEl[m], m === mode); });
-      ctx.clearRect(0, 0, W, H);
-      var strip = ph ? 118 : 150, aw = W - strip;
-      /* décor : solution aqueuse vue au microscope, molécules d'eau floues en fond */
-      var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d2340"); bg.addColorStop(1, "#173a63");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      for (var i = 0; i < 18; i++){
-        var wx = ((ceHash(i, 1) * aw + st.t * (6 + 5 * ceHash(i, 3))) % (aw + 40)) - 20, wy = ceHash(i, 2) * H, wr = 4 + 4 * ceHash(i, 4);
-        var wa = 0.14 + 0.1 * ceHash(i, 5);
-        ceBall(ctx, wx, wy, wr * 1.3, "#c8463c", wa); ceBall(ctx, wx - wr * 1.2, wy + wr * 0.9, wr * 0.8, "#dfe7ef", wa); ceBall(ctx, wx + wr * 1.2, wy + wr * 0.9, wr * 0.8, "#dfe7ef", wa);
-      }
-      var gl = ctx.createRadialGradient(aw / 2, H * 0.48, 10, aw / 2, H * 0.48, Math.min(aw, H) * 0.6);
-      gl.addColorStop(0, "rgba(120,170,230,.22)"); gl.addColorStop(1, "rgba(120,170,230,0)"); ctx.fillStyle = gl; ctx.fillRect(0, 0, aw, H);
-
-      /* molécule */
-      var M = faMol(key), f = leave(key), fp = Math.max(0, f), stretch = Math.min(0, f);
-      var sc = Math.min(aw, H * 0.92) * 0.56 / FA_SC[mode], cx = aw / 2, cy = H * 0.47;
-      function P(p){ var q = ceRot(p, st.a, st.b), s = 1 / (1 - q[2] * 0.06); return {x:cx + q[0] * sc * s, y:cy - q[1] * sc * s, z:q[2], s:s}; }
-      var xa = M.A[M.xA].p, ha = M.A[M.hA].p, dir = vNrm(vSub(ha, xa));
-      var hPos = vAdd(ha, vMul(dir, fp * 3.1 - stretch * 0.35));
-      var pts = M.A.map(function(a, i){ return P(i === M.hA ? hPos : a.p); });
-      ceShadow(ctx, cx, cy + sc * 2.0, sc * 1.6, sc * 0.28, 0.25);
-      /* liaisons (sauf celle du H qui part) */
-      var bonds = M.B.slice().sort(function(u, v){ return (pts[u[0]].z + pts[u[1]].z) - (pts[v[0]].z + pts[v[1]].z); });
-      bonds.forEach(function(bd){
-        var isH = bd[1] === M.hA || bd[0] === M.hA, al = isH ? 1 - ceSmooth(fp * 3) : 1;
-        if (al <= 0.02) return;
-        var p1 = pts[bd[0]], p2 = pts[bd[1]], w = Math.max(4, sc * 0.16);
-        if (bd[2] === 2){
-          var dx = p2.x - p1.x, dy = p2.y - p1.y, L = Math.hypot(dx, dy) || 1, ox = -dy / L * w * 0.42, oy = dx / L * w * 0.42;
-          ceStick(ctx, {x:p1.x + ox, y:p1.y + oy}, {x:p2.x + ox, y:p2.y + oy}, w * 0.7, "#b9c3cf", al);
-          ceStick(ctx, {x:p1.x - ox, y:p1.y - oy}, {x:p2.x - ox, y:p2.y - oy}, w * 0.7, "#b9c3cf", al);
-        } else ceStick(ctx, p1, p2, w, isH ? ceMix("#b9c3cf", "#ffffff", stretch * -1) : "#b9c3cf", al);
-      });
-      /* atomes puis nuages, du fond vers l'avant */
-      var order = pts.map(function(p, i){ return i; }).sort(function(u, v){ return pts[u].z - pts[v].z; });
-      order.forEach(function(i){
-        var a = M.A[i], p = pts[i], isH = i === M.hA, rb = (a.e === "H" ? 0.3 : 0.24 + FA_RVDW[a.e] * 0.14) * sc * p.s;
-        /* charge : interpolation acide → base conjuguée */
-        var q = a.q;
-        if (!isH && M.conj[i] != null) q = a.q + (M.conj[i] - a.q) * fp;
-        var R = FA_RVDW[a.e] * 0.82;
-        if (mode === "col" && !isH && FA_RION[a.e]) R = R + (FA_RION[a.e] * 0.85 - R) * fp;
-        var inten = Math.min(1, Math.abs(q) * Math.pow(1.45 / R, 2));
-        if (isH){
-          if (vS.value === "base") return;
-          ceBall(ctx, p.x, p.y, rb * (1 - 0.25 * fp), fp > 0.5 ? "#9cc3ff" : FA_COL.H);
-          if (fp < 0.6) ceCloud(ctx, p.x, p.y, R * sc * p.s * 0.85, inten, q < 0, 1 - fp);
-          if (fp > 0.35) ceTag(ctx, "H⁺ → eau", p.x, ceClamp(p.y - rb - 14, 14, H - 14), {clampW:aw, size:ph ? 10 : 11, bg:"rgba(47,111,224,.92)", color:"#fff", alpha:Math.min(1, (fp - 0.35) * 3)});
-        } else {
-          ceBall(ctx, p.x, p.y, rb, FA_COL[a.e]);
-          ceCloud(ctx, p.x, p.y, R * sc * p.s, inten, q < 0);
-          if (rb > 11) ceText(ctx, a.e, p.x, p.y + 1, {size:Math.min(15, rb * 0.7), color:a.e === "H" ? "#334155" : "#fff", w:800, halo:"rgba(0,0,0,.25)", hw:2});
-        }
-      });
-      /* charges partagées dans l'ion oxygéné */
-      if (mode === "oxo" && fp > 0.6){
-        var share = M.conj.share;
-        Object.keys(M.conj).forEach(function(ix){
-          if (ix === "share") return;
-          var p = pts[+ix], lab = share === 1 ? "−1" : "−1/" + share;
-          ceTag(ctx, lab, p.x + sc * 0.42, p.y - sc * 0.42, {size:ph ? 10 : 11.5, bg:"rgba(224,51,43,.92)", color:"#fff", alpha:Math.min(1, (fp - 0.6) * 3)});
-        });
-      }
-      if (mode !== "oxo" && fp > 0.6){
-        var px = pts[M.xA];
-        ceTag(ctx, mode === "col" ? D.b + " : r = " + ceFmt(FA_RION[D.x] * 100, 0) + " pm" : D.b + " : charge sur " + D.x + " (χ = " + ceFmt(FA_CHI[D.x], 2) + ")", ceClamp(px.x, 70, aw - 70), Math.min(H - 52, px.y + sc * 1.25), {size:ph ? 10 : 11.5, bg:"rgba(224,51,43,.92)", color:"#fff", alpha:Math.min(1, (fp - 0.6) * 3), clampW:aw});
-      }
-      /* en-tête : nom et équation */
-      ceTag(ctx, D.f + " · " + D.nom, 10, 20, {align:"left", size:ph ? 11 : 13, bg:"rgba(255,255,255,.95)", clampW:aw});
-      var eq = D.f + " + H₂O ⇌ " + D.b + " + H₃O⁺";
-      ceTag(ctx, eq, aw / 2, H - 20, {size:ph ? 10.5 : 12, bg:"rgba(15,27,45,.85)", color:"#fff", clampW:aw});
-      /* légende des couleurs */
-      var ly = 44, lx = 12;
-      ceCloud(ctx, lx + 6, ly, 7, 0.9, true); ceText(ctx, "riche en e⁻", lx + 17, ly, {align:"left", size:ph ? 9.5 : 10.5, color:"#ffd2cc", w:700});
-      ceCloud(ctx, lx + 6, ly + 18, 7, 0.9, false); ceText(ctx, "pauvre en e⁻", lx + 17, ly + 18, {align:"left", size:ph ? 9.5 : 10.5, color:"#cfe0ff", w:700});
-
-      /* ---------- échelle des pKa (acides forts en bas) ---------- */
-      var sx0 = aw + 6, sy0 = 12;
-      ctx.save(); ceRR(ctx, sx0, sy0, strip - 12, H - 24, 12); ctx.fillStyle = "rgba(245,248,252,.96)"; ctx.fill(); ctx.restore();
-      var rg = FA_RANGE[mode], yT = sy0 + 34, yB = H - 40, xL = sx0 + (ph ? 26 : 32);
-      function Y(v){ return yB - (v - rg[0]) / (rg[1] - rg[0]) * (yB - yT); }
-      ceText(ctx, "pKa", xL, sy0 + 15, {size:ph ? 11 : 12.5, w:800, color:"#334155"});
-      var gr = ctx.createLinearGradient(0, yT, 0, yB); gr.addColorStop(0, "#3f7fe0"); gr.addColorStop(1, "#e2643a");
-      ctx.save(); ctx.strokeStyle = gr; ctx.lineCap = "round"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(xL, yT); ctx.lineTo(xL, yB); ctx.stroke(); ctx.restore();
-      var step = mode === "per" ? 10 : 5;
-      for (var v = Math.ceil(rg[0] / step) * step; v <= rg[1]; v += step){
-        var yy = Y(v); ctx.fillStyle = "#94a3b8"; ctx.fillRect(xL - 9, yy - 0.5, 5, 1);
-        ceText(ctx, ceFmt(v, 0), xL - 11, yy, {align:"right", size:ph ? 8.5 : 9.5, color:"#64748b", w:600});
-      }
-      /* repère H₃O⁺ : pKa 0 */
-      var y0 = Y(0);
-      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(xL - 6, y0); ctx.lineTo(sx0 + strip - 18, y0); ctx.stroke(); ctx.restore();
-      ceText(ctx, "H₃O⁺", sx0 + strip - 18, y0 - 7, {align:"right", size:ph ? 8.5 : 9.5, color:"#0f766e", w:800});
-      ticks = [];
-      FA_SERIES[mode].forEach(function(s){
-        var DD = FA_DATA[s], yy = Y(DD.pKa), on = s === key, lab = DD.f + "  " + faPk(s);
-        if (on) ceBall(ctx, xL, yy, 7.5, "#f59e0b"); else ceBall(ctx, xL, yy, 5, "#475569");
-        var fs = ph ? (on ? 10 : 9) : (on ? 11.5 : 10.5), tw = ceTw(ctx, lab, fs, on ? 800 : 700);
-        ceText(ctx, lab, xL + 12, yy, {align:"left", size:fs, w:on ? 800 : 700, color:on ? "#9a3412" : "#334155"});
-        ticks.push({k:s, x:xL, y:yy, w:tw + 16});
-      });
-      ceText(ctx, "acides plus forts ↓", sx0 + (strip - 12) / 2, H - 22, {size:ph ? 8.5 : 9.5, color:"#9a3412", w:800});
-
-      /* ---------- afficheurs et note ---------- */
-      var r = ros[mode];
-      if (mode === "col"){
-        var dl = faDelta(key);
-        r.set(0, ceFmt(D.d, 1) + " pm"); r.set(1, ceFmt(D.D, 0) + " kJ/mol"); r.set(2, "δ = " + ceFmt(dl, 2) + " e"); r.set(3, faPk(key));
-        var dens = Math.pow(FA_RION.F / FA_RION[D.x], 2);
-        nt.set("Liaison " + D.f + " : " + ceFmt(D.d, 1) + " pm et " + ceFmt(D.D, 0) + " kJ/mol. Le H porte δ = μ/(e·d) = " + ceFmt(D.mu, 2) + " × 3,336·10⁻³⁰ / (1,602·10⁻¹⁹ × " + ceFmt(D.d, 1) + "·10⁻¹²) = <b>" + ceFmt(dl, 2) + "</b>. " +
-          "L'ion " + D.b + " a un rayon de " + ceFmt(FA_RION[D.x] * 100, 0) + " pm : sa charge est " + (D.x === "F" ? "la plus concentrée de la série." : "étalée, densité (133/" + ceFmt(FA_RION[D.x] * 100, 0) + ")² = " + ceFmt(dens, 2) + " fois celle de F⁻.") +
-          " Ionisé à 0,1 mol/L : <b>" + faAlphaTxt(key) + "</b>. " + (key === "HF" ? "HF a le H le plus positif, mais la liaison la plus solide et l'ion le plus petit : c'est l'acide le plus faible de la colonne." : "Plus bas dans la colonne, la liaison est plus longue et plus faible : l'acide est plus fort, même si le H est moins positif."), key === "HF" ? "warn" : "ok");
-      } else if (mode === "per"){
-        var chi = FA_CHI[D.x];
-        r.set(0, "χ(" + D.x + ") = " + ceFmt(chi, 2)); r.set(1, "Δχ = " + ceFmt(chi - FA_CHI.H, 2)); r.set(2, D.b); r.set(3, faPk(key));
-        nt.set("Sur une période, les atomes ont presque la même taille : c'est l'électronégativité qui décide. " + D.x + " (χ = " + ceFmt(chi, 2) + ", Δχ = " + ceFmt(chi, 2) + " − 2,20 = " + ceFmt(chi - 2.2, 2) + ") garde " + (chi > 3.3 ? "bien" : "mal") + " la charge négative de " + D.b + ". " +
-          (D.solv === "non" ? D.f + " (pKa " + faPk(key) + ") ne cède pratiquement pas de H⁺ à l'eau : son pKa est mesuré dans d'autres solvants." : D.solv === "eau" ? "H₂O (pKa 14) est le solvant lui-même : l'autoprotolyse donne [H₃O⁺] = 10⁻⁷ mol/L à 25 °C." : "HF (pKa 3,17) : ionisé à <b>" + faAlphaTxt(key) + "</b> à 0,1 mol/L, c'est un acide faible."), "ok");
-      } else {
-        var share2 = D.nO + 1;
-        r.set(0, String(D.nO)); r.set(1, "+" + D.no); r.set(2, share2 === 1 ? "−1 (un seul O)" : "−1/" + share2); r.set(3, faPk(key));
-        nt.set(D.f + " : " + D.nO + " O sans H, Cl au nombre d'oxydation +" + D.no + ". Dans " + D.b + ", la charge −1 " + (share2 === 1 ? "reste concentrée sur un seul O." : "se répartit sur " + share2 + " O (formes limites) : −1/" + share2 + " chacun.") +
-          " Ionisé à 0,1 mol/L : <b>" + faAlphaTxt(key) + "</b>" + (D.approx ? " (acide fort, nivelé par l'eau)." : " (α = (−Ka + √(Ka² + 4·Ka·C)) / 2C, Ka = 10^−" + ceFmt(D.pKa, 2) + ")."), "ok");
-      }
-    });
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], uu(t, h[0], h[0] + 0.25)); else M.head(ctx, W, [[mf(q.f) + " : "], ["p*K*_{a} " + (q.approx ? "≈ " : "= ") + pk(key).replace("≈ ", ""), "RO"]], mode === "per" && key === "HF" ? ["le fluor est le plus électronégatif : il garde la charge", "F garde le mieux la charge"] : MAN[key]);
+      /* ---- équation, puis sa constante ---- */
+      var fort = q.pKa < 0, su = vu > ix || !on, A0 = mf(q.f), eqA = A0.charAt(0) === "H" && key !== "H2O" ? [["H", "OR"], [A0.slice(1), "BL"]] : [[A0, "BL"]];
+      M.eq(ctx, on && t < 3.2 ? [["H", "OR"], ["A", "BL"], " + H_{2}O ⇌ ", ["A^{−}", "BL"], " + H_{3}O^{+}"] : eqA.concat([" + H_{2}O " + (fort ? "→ " : "⇌ "), [mf(q.b), "BL"], " + H_{3}O^{+}"]), W / 2, 110, {s:mob ? 29 : 35, mx:W - 36});
+      var al = faAlphaTxt(key), t2 = q.solv === "non" ? "il ne cède pas son H^{+} à l'eau" : q.solv === "eau" ? "l'eau réagit avec elle-même" : al.charAt(0) === "≈" ? "totalement ionisé" : "ionisé à " + al + " (0,1 mol/L)"; M.eq(ctx, su ? [["p*K*_{a} " + (q.approx ? "≈ " : "= ") + pk(key).replace("≈ ", ""), "RO"], ["   " + t2, "EN"]] : [["p*K*_{a} = ?", "RO"]], W / 2, 146, {s:mob ? 17.5 : 20, mx:W - 32});
+      /* ---- la molécule, à l'échelle ---- */
+      var U = mob ? 40 : 46, duo = on ? 1 - E(uu(t, 2.7, 3.3)) : 0, cx = D.lerp(mob ? W * 0.375 : W * 0.39, W * 0.2, duo), cy = 264, wx = W - (mob ? 48 : 74), wy = 222, rH = mob ? 14 : 16, fp = D.clamp(f, 0, 1), vib = Math.sin(T0 * 7) * 1.5 * (1 - fp), i0 = Math.min(3, Math.floor(pos)), up = pos - i0, hx, hy, base = uu(fp, 0.55, 0.95);
+      function itp(fn){ return D.lerp(fn(ser[i0]), fn(ser[Math.min(3, i0 + 1)]), up); }
+      var w1 = [wx - 0.96 * U * 0.97, wy + 0.96 * U * 0.45];
+      if (mode === "col"){ var d = itp(function(s){ return FA_DATA[s].d / 100; }), rI = itp(function(s){ return FA_RION[FA_DATA[s].x]; }), rx = 0.5 * rI * U; hx = cx + d * U + vib; hy = cy;
+        nuage(ctx, cx, cy, rI * U, base, 0.46 * Math.pow(1.33 / rI, 2)); if (on && ix === 3 && t > 16.2){ ctx.save(); ctx.globalAlpha *= uu(t, 16.3, 17); fantome(ctx, cx, cy, 1.33 * U); ctx.restore(); } }
+      else if (mode === "per"){ var ch = itp(function(s){ return FA_CHI[FA_DATA[s].x]; }), dd = {CH4:1.09, NH3:1.01, H2O:0.96, HF:0.917}[key], AN = {CH4:[105, 180, 255], NH3:[125, 235], H2O:[104], HF:[]}[key]; rx = 0.62 * U; hx = cx + Math.max(dd * U, rx + rH - 3) + vib; hy = cy; nuage(ctx, cx, cy, 1.62 * U, base, 0.08 + 0.38 * (ch - 2.55) / 1.43); AN.forEach(function(a){ var r = Math.max(dd * U, rx + rH - 1); a *= Math.PI / 180; trait(ctx, cx, cy, cx + r * Math.cos(a), cy + r * Math.sin(a)); }); }
+      else { var n = q.nO, AO = [[], [125], [125, 235], [90, 180, 270]][n], ro1 = (n ? 1.64 : 1.69) * U, PO = [[cx + ro1, cy]]; rx = 0.62 * U; AO.forEach(function(a){ a *= Math.PI / 180; var r = 1.52 * U; PO.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }); hx = PO[0][0] + 0.25 * U * 1.1 + vib; hy = cy - 0.98 * U * 1.05; PO.forEach(function(p, j){ nuage(ctx, p[0], p[1], 0.98 * U, base, 0.5 / (n + 1)); trait(ctx, cx, cy, p[0], p[1], j > 0); }); }
+      G.h0 = [hx - vib, hy]; G.h1 = w1; var px = D.lerp(hx, w1[0], fp), py = D.lerp(hy, w1[1], fp) - Math.sin(Math.PI * fp) * 20; G.h = [px, py];
+      /* liaison H–A : elle se rompt quand le H s'éloigne */
+      var ax = mode === "oxo" ? PO[0][0] : cx, ay = cy, lb = 1 - uu(fp, 0.12, 0.4); if (lb > 0.02){ ctx.save(); ctx.globalAlpha *= lb; if (fp > 0.05) M.line(ctx, [[ax, ay], [px, py]], "EN", 2, [5, 4]); else trait(ctx, ax, ay, px, py); ctx.restore(); }
+      if (mode === "per") AN.forEach(function(a){ var r = Math.max(dd * U, rx + rH - 1); a *= Math.PI / 180; hh(ctx, cx + r * Math.cos(a), cy + r * Math.sin(a), rH); });
+      if (mode === "oxo"){ PO.forEach(function(p){ atome(ctx, p[0], p[1], 0.5 * U, "O", "BL", 0.12); }); }
+      atome(ctx, cx, cy, rx, mode === "oxo" ? "Cl" : q.x, mode === "oxo" ? "GR" : "BL", 0.2);
+      if (duo > 0.02){ var xI = W * 0.62 + (1 - duo) * 60, rI2 = 1.1 * U; ctx.save(); ctx.globalAlpha *= duo; trait(ctx, xI, cy, xI + 1.609 * U - vib, cy); atome(ctx, xI, cy, rI2, "I", "BL", 0.2); hh(ctx, xI + 1.609 * U - vib, cy, rH, true); ctx.restore(); }
+      /* l'eau, puis H₃O⁺ */
+      ctx.save(); ctx.globalAlpha *= 1 - duo;
+      var ro2 = 0.5 * U, HW = [[wx + 0.96 * U * 0.72, wy + 0.96 * U * 0.62], [wx + 0.96 * U * 0.2, wy - 0.96 * U * 0.96]]; HW.forEach(function(p){ trait(ctx, wx, wy, p[0], p[1]); }); if (fp > 0.97) trait(ctx, wx, wy, w1[0], w1[1]); HW.forEach(function(p){ hh(ctx, p[0], p[1], rH * 0.92); }); atome(ctx, wx, wy, ro2, "O", "GR", 0.1);
+      M.T(ctx, fp > 0.97 ? "H_{3}O^{+}" : "H_{2}O", wx, wy + 0.96 * U + 26, {s:18, a:"center", c:fp > 0.97 ? "OR" : "GR"}); ctx.restore();
+      if (!on && !st.tire && fp < 0.05) M.poi(ctx, px, py, "OR", rH, T0); hh(ctx, px, py, rH, true); if (fp > 0.3 && fp < 0.97) M.T(ctx, "H^{+}", px, py - rH - 12, {s:18, a:"center", c:"OR"});
+      /* mesures : liaison en vert, ion en bleu */
+      ctx.save(); ctx.globalAlpha *= (1 - uu(fp, 0.05, 0.3)) * (on && t < 3.2 ? 0 : 1) * (up > 0.05 && up < 0.95 ? 0 : 1); if (mode === "col"){ var yc = cy + rx + 20; M.line(ctx, [[cx, cy + rx + 4], [cx, yc + 5]], "VE", 1.1); M.line(ctx, [[cx + d * U, cy + rH + 4], [cx + d * U, yc + 5]], "VE", 1.1); M.cote(ctx, cx, yc, cx + d * U, yc, "", "VE"); M.T(ctx, "*d* = " + D.fx(q.d, 0) + " pm", cx + d * U / 2, yc + 21, {s:18, c:"VE", a:"center"}); M.T(ctx, D.fx(q.D, 0) + " kJ/mol", cx + d * U / 2, yc + 42, {s:16, c:"VE", a:"center"}); } ctx.restore();
+      ctx.save(); ctx.globalAlpha *= base; var bx = W - 14; if (mode === "col"){ M.T(ctx, mf(q.b) + " : *r* = " + D.fx(FA_RION[q.x] * 100, 0) + " pm", bx, cy + 66, {s:18, c:"BL", a:"right"}); if (on && ix === 3 && t > 16.2){ ctx.globalAlpha *= uu(t, 16.6, 17.2); M.T(ctx, "F^{−} : 133 pm", bx, cy + 90, {s:17, c:"GR", a:"right"}); } }
+      if (mode === "per") M.T(ctx, "charge sur " + q.x, bx, cy + 74, {s:17, c:"BL", a:"right"}); if (mode === "oxo") M.T(ctx, q.nO ? "−1/" + (q.nO + 1) + " par O" : "−1 sur un seul O", bx, cy + 74, {s:18, c:"BL", a:"right"}); ctx.restore();
+      if (mode === "per") M.T(ctx, "*χ*(" + q.x + ") = " + D.fx(FA_CHI[q.x], 2), 18, 176, {s:18, c:"BL"}); if (mode === "oxo") M.T(ctx, q.nO ? q.nO + " O sans H" : "aucun O sans H", W - 14, cy + 98, {s:17, c:"BL", a:"right"});
+      /* ---- la courbe des pKa ---- */
+      var a = G.a = {L:50, R:W - 18, T:404, B:546}, rg = {col:[-11.5, 5], per:[-3, 54], oxo:[-10, 9]}[mode], step = mode === "per" ? 10 : 5, X = function(j){ return a.L + (a.R - a.L) * (j + 0.5) / 4; }, Y = function(v){ return a.B - (v - rg[0]) / (rg[1] - rg[0]) * (a.B - a.T); }, v;
+      for (v = Math.ceil(rg[0] / step) * step; v <= rg[1]; v += step) if (v % (mode === "per" ? 20 : 5) === 0){ M.line(ctx, [[a.L, Y(v)], [a.R, Y(v)]], v === 0 ? "GR" : M.pale(ctx, "CL", 0.35), 1, v === 0 ? [5, 4] : null); M.T(ctx, D.fx(v, 0), a.L - 9, Y(v), {s:15, c:"GR", a:"right"}); }
+      M.fl(ctx, a.L, a.B + 4, a.L, a.T - 14, "EN", 1.3, 9); M.T(ctx, "p*K*_{a}", a.L + 9, a.T - 12, {s:17, c:"RO"}); M.T(ctx, "acide faible", a.R, a.T - 10, {s:16, st:"i", c:"GR", a:"right"}); M.T(ctx, "acide fort", a.L + 9, a.B - 25, {s:16, st:"i", c:"GR"});
+      var nv = on ? vu : 4, PT = ser.map(function(s, j){ return [X(j), Y(FA_DATA[s].pKa)]; }), tr = []; for (i = 0; i < nv; i++) tr.push(PT[i]); if (on && vu >= 1 && vu < 4 && up > 0 && i0 + 1 >= vu) tr.push([D.lerp(PT[i0][0], PT[i0 + 1][0], up), D.lerp(PT[i0][1], PT[i0 + 1][1], up)]); if (tr.length > 1) M.line(ctx, tr, "RO", 2.2);
+      ser.forEach(function(s, j){ var see = j < nv, cu = j === ix; if (see){ if (cu) M.poi(ctx, PT[j][0], PT[j][1], "RO", 8, on ? null : T0); else M.pt(ctx, PT[j][0], PT[j][1], "RO", 5); M.T(ctx, pk(s), PT[j][0] + (j < 2 ? 11 : j === 3 ? 2 : 0), PT[j][1] - (j < 2 ? 14 : 18), {s:16.5, c:"RO", a:j < 2 ? "left" : "center"}); } else M.T(ctx, "?", PT[j][0], (a.T + a.B) / 2, {s:22, c:"GR", a:"center"}); M.T(ctx, mf(FA_DATA[s].f), X(j), a.B + 17, {s:cu ? 20 : 17, st:cu ? "b" : "", c:cu ? "EN" : "GR", a:"center"}); });
+      M.leg(ctx, W, mob ? 594 : 596, mode === "col" ? [["*d* : liaison H–X", "VE"], ["*r* : rayon de l'ion", "BL"], ["p*K*_{a} : bas = fort", "RO"]] : mode === "per" ? [["*χ* : électronégativité", "BL"], ["p*K*_{a} : bas = fort", "RO"]] : [["O sans H, charge partagée", "BL"], ["p*K*_{a} : bas = fort", "RO"]], mob ? 14.5 : 15.5);
+      V.end(); lectures(mode, key, q, su); }
+    function fantome(ctx, x, y, r){ D.raw(ctx, function(){ ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = M.col(ctx, "GR"); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.restore(); }); }
+    function lectures(mode, key, D1, su){ var r = ros[mode];
+      if (mode === "col"){ var dl = faDelta(key); r.set(0, ceFmt(D1.d, 1) + " pm"); r.set(1, ceFmt(D1.D, 0) + " kJ/mol"); r.set(2, "δ = " + ceFmt(dl, 2) + " e"); r.set(3, su ? faPk(key) : "?"); if (!su){ nt("La liaison " + D1.f + " mesure " + ceFmt(D1.d, 1) + " pm : plus elle est courte, plus il faut d'énergie pour en arracher le H."); return; } var dens = Math.pow(FA_RION.F / FA_RION[D1.x], 2);
+        nt("Liaison " + D1.f + " : " + ceFmt(D1.d, 1) + " pm et " + ceFmt(D1.D, 0) + " kJ/mol. Le H porte δ = μ/(e·d) = " + ceFmt(D1.mu, 2) + " × 3,336·10⁻³⁰ / (1,602·10⁻¹⁹ × " + ceFmt(D1.d, 1) + "·10⁻¹²) ≈ <b>" + ceFmt(dl, 2) + "</b>. L'ion " + D1.b + " a un rayon de " + ceFmt(FA_RION[D1.x] * 100, 0) + " pm : sa charge est " + (D1.x === "F" ? "la plus concentrée de la série." : "étalée, densité (133/" + ceFmt(FA_RION[D1.x] * 100, 0) + ")² ≈ " + ceFmt(dens, 2) + " fois celle de F⁻.") + " Ionisé à 0,1 mol/L : <b>" + faAlphaTxt(key) + "</b>. " + (key === "HF" ? "HF a le H le plus positif, mais la liaison la plus solide et l'ion le plus petit : c'est l'acide le plus faible de la colonne." : "Plus bas dans la colonne, la liaison est plus longue et plus faible : l'acide est plus fort, même si le H est moins positif."), key === "HF" ? "warn" : "ok"); }
+      else if (mode === "per"){ var chi = FA_CHI[D1.x]; r.set(0, "χ(" + D1.x + ") = " + ceFmt(chi, 2)); r.set(1, "Δχ = " + ceFmt(chi - FA_CHI.H, 2)); r.set(2, D1.b); r.set(3, faPk(key));
+        nt("Sur une période, les atomes ont presque la même taille : c'est l'électronégativité qui décide. " + D1.x + " (χ = " + ceFmt(chi, 2) + ", Δχ = " + ceFmt(chi, 2) + " − 2,20 = " + ceFmt(chi - 2.2, 2) + ") garde " + (chi > 3.3 ? "bien" : "mal") + " la charge négative de " + D1.b + ". " + (D1.solv === "non" ? D1.f + " (pKa " + faPk(key) + ") ne cède pratiquement pas de H⁺ à l'eau : son pKa est mesuré dans d'autres solvants." : D1.solv === "eau" ? "H₂O (pKa 14) est le solvant lui-même : l'autoprotolyse donne [H₃O⁺] = 10⁻⁷ mol/L à 25 °C." : "HF (pKa 3,17) : ionisé à <b>" + faAlphaTxt(key) + "</b> à 0,1 mol/L, c'est un acide faible."), "ok"); }
+      else { var s2 = D1.nO + 1; r.set(0, String(D1.nO)); r.set(1, "+" + D1.no); r.set(2, s2 === 1 ? "−1 (un seul O)" : "−1/" + s2); r.set(3, faPk(key));
+        nt(D1.f + " : " + D1.nO + " O sans H, Cl au nombre d'oxydation +" + D1.no + ". Dans " + D1.b + ", la charge −1 " + (s2 === 1 ? "reste concentrée sur un seul O." : "se répartit sur " + s2 + " O (formes limites) : −1/" + s2 + " chacun.") + " Ionisé à 0,1 mol/L : <b>" + faAlphaTxt(key) + "</b>" + (D1.approx ? " (acide fort, nivelé par l'eau)." : " (α = (−Ka + √(Ka² + 4·Ka·C)) / 2C, Ka = 10^−" + ceFmt(D1.pKa, 2) + ")."), "ok"); } }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var r = rang(), e = r - st.pos; st.pos = Math.abs(e) < 0.01 ? r : st.pos + e * (1 - Math.exp(-7 * dt)); if (!st.tire){ st.cyc += dt; if (st.lache != null){ var g = st.lache - st.f; st.f += g * (1 - Math.exp(-5 * dt)); if (st.cyc > 2){ st.cyc = st.lache ? 2.4 : 0; st.lache = null; } } else { var ci = cycle(cur[mS.value]); st.f += (ci - st.f) * (1 - Math.exp(-14 * dt)); } } } render(); }).play();
   }
 });
+})();
+/* </v8 ch-force-acide-structure> */
 
 /* =====================================================================
    2. Le tampon bicarbonate : le sang et les poumons (L13)

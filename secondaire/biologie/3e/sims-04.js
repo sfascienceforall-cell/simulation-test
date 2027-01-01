@@ -533,10 +533,10 @@ SFA.sim({
       [7.6, "Foie et muscles le captent", ["l'insuline agit : le glucose s'y enchaîne en glycogène", "il s'y enchaîne en glycogène"]],
       [11.2, [["À 3 h : " + F2(at(RN.g, 180)) + " g/L", D.GREEN]], ["49 g sur 50 sont rangés ou utilisés : rien n'a disparu", "49 g sur 50 rangés ou utilisés"]],
       [14.3, "Et un repas riche en fibres ?", ["même quantité, 50 g, mais digérée plus lentement", "50 g aussi, mais digérés lentement"]],
-      [TPF, [["Pic : " + F2(RF.pk) + " g/L à " + D.fx(RF.tp, 0) + " min", D.GREEN]], ["plus bas et plus tard : le glucose arrive peu à peu", "plus bas et plus tard"]],
+      [TPF, [["Fibres : pic à " + F2(RF.pk) + " g/L", D.GREEN]], ["à " + D.fx(RF.tp, 0) + " min : plus bas et plus tard, le glucose arrive peu à peu", "à " + D.fx(RF.tp, 0) + " min : plus bas et plus tard"]],
       [21.2, "Et en cas de diabète ?", ["la boisson sucrée, avec trop peu d'insuline", "avec trop peu d'insuline"]],
       [TPD + 0.6, [["Diabète : pic à " + F2(RD.pk) + " g/L", D.RED]], ["le glucose reste dans le sang, il est rangé lentement", "le glucose reste dans le sang"]],
-      [27, [["Après 5 h : encore " + F2(at(RD.g, TM)) + " g/L", D.RED]], ["la glycémie reste trop haute", "la glycémie reste trop haute"]]]); }
+      [27, [["Diabète : encore " + F2(at(RD.g, TM)) + " g/L après 5 h", D.RED]], ["la glycémie reste trop haute", "la glycémie reste trop haute"]]]); }
     /* ---- gestes ---- */
     c.pointer(function(ty, z){ var p = V.pt(z), g = GE.ax, inG = g && D.inBox([g.L - 8, g.T - 8, g.R + 12, g.B + 14], p), inP = D.inBox(GE.pan, p, 6), inI = D.inBox(GE.int, p, 2);
       if (ty === "move"){ c.cv.style.cursor = inG ? "ew-resize" : inP || inI ? "pointer" : "default"; return; }
@@ -574,15 +574,20 @@ SFA.sim({
         ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 1.3; ctx.beginPath(); for (x = x0 + dx / 2; x < x1; x += dx){ ctx.moveTo(x, b[0] + b[1] * 3); ctx.lineTo(x, b[0] + b[1] * (ep + hv - 5)); } ctx.stroke(); }); }
     /* ---- hexagones du sang : un par gramme ; ils entrent par l'intestin, sortent vers le foie ou le muscle ---- */
     var gold = 0.61803399;
+    /* trajet imposé : point à la fraction u d'une ligne brisée */
+    function chemin(L, u){ var d = [], t = 0, i, q; for (i = 1; i < L.length; i++){ q = Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); d.push(q); t += q; } u = D.clamp(u, 0, 1) * t; for (i = 0; i < d.length - 1 && u > d[i]; i++) u -= d[i]; q = d[i] ? u / d[i] : 0; return [D.lerp(L[i][0], L[i + 1][0], q), D.lerp(L[i][1], L[i + 1][1], q)]; }
+    function entree(g, b){ var q = on(g, b.s, b.l * g.am); return chemin([b.f, [b.x, g.y0 + 13], [b.x, g.yb + 12], q], D.ease(b.u)); }
+    /* sortie : l'hexagone suit le sang jusqu'au petit vaisseau de l'organe, puis s'y engage */
+    function sortie(g, b){ var T1 = b.ds / 0.34, u = b.t / Math.max(T1, 1e-3); if (b.t < T1) return on(g, b.s + b.ds * u, D.lerp(b.l, 0, D.ease(u)) * g.am); return chemin([on(g, b.s + b.ds, T1 > 0.05 ? 0 : b.l * g.am), b.m, g.ran(b.i)], D.ease((b.t - T1) / 0.75)); }
     function sync(R, g, n0, nIn, nOut, dt){ var P = st.P, key = R.a + "|" + R.tau + "|" + R.r + "|" + Math.round(g.x1), i, j, b;
       if (!P || P.key !== key || nIn < P.i || nOut < P.o || nIn - P.i > 9 || nOut - P.o > 9){ P = st.P = {key: key, i: nIn, o: nOut, B: [], tr: []}; for (i = 0; i < n0 + nIn - nOut; i++) P.B.push({s: i * gold % 1, l: 2 * (i * 0.7548777 % 1) - 1, u: 1, v: 0.095 + 0.028 * (i * 0.5698403 % 1)}); }
-      while (P.i < nIn){ b = g.lum(R.a - P.i - 1); P.B.push({s: sBas(g, b[0]) - 0.02, l: 2 * (P.i * 0.7548777 % 1) - 1, u: 0, f: b, v: 0.09 + 0.034 * (P.i * 0.5698403 % 1)}); P.i++; }
-      while (P.o < nOut){ var but = g.ran(P.o), sp = P.o % 2 ? sBas2(g, but[0]) : sHaut(g, but[0]), bd = 9, bj = -1; for (j = 0; j < P.B.length; j++) if (P.B[j].u >= 1){ var d = Math.abs(((P.B[j].s - sp) % 1 + 1.5) % 1 - 0.5); if (d < bd){ bd = d; bj = j; } } if (bj < 0) bj = 0; b = P.B.splice(bj, 1)[0]; if (b) P.tr.push({f: on(g, b.s, b.l * g.am), i: P.o, u: 0}); P.o++; }
-      P.B.forEach(function(b){ b.s = (b.s + dt * b.v) % 1; b.u = Math.min(1, b.u + dt / 0.75); }); P.tr.forEach(function(b){ b.u += dt / 0.7; }); P.tr = P.tr.filter(function(b){ return b.u < 1; }); return P; }
+      while (P.i < nIn){ b = g.lum(R.a - P.i - 1); var vx = g.vi.reduce(function(a, z){ return Math.abs(z - b[0]) < Math.abs(a - b[0]) ? z : a; }); P.B.push({s: sBas(g, vx) + 0.004, l: 2 * (P.i * 0.7548777 % 1) - 1, u: 0, f: b, x: vx, v: 0.09 + 0.034 * (P.i * 0.5698403 % 1)}); P.i++; }
+      while (P.o < nOut){ var ve = P.o % 2 ? g.vm : g.vf, ex = ve[(P.o >> 1) % 2], sp = P.o % 2 ? sBas2(g, ex[0]) : sHaut(g, ex[0]), bd = 9, bj = -1; for (j = 0; j < P.B.length; j++) if (P.B[j].u >= 1){ var d = ((sp - P.B[j].s) % 1 + 1) % 1; if (d < bd){ bd = d; bj = j; } } if (bj < 0) bj = 0; b = P.B.splice(bj, 1)[0]; if (b) P.tr.push({s: b.s, l: b.l, ds: ((sp - b.s) % 1 + 1) % 1, m: ex, i: P.o, t: 0}); P.o++; }
+      P.B.forEach(function(b){ if (b.u >= 1) b.s = (b.s + dt * b.v) % 1; b.u = Math.min(1, b.u + dt / 1.1); }); P.tr.forEach(function(b){ b.t += dt; }); P.tr = P.tr.filter(function(b){ return b.t < b.ds / 0.34 + 0.75; }); return P; }
     function sBas2(g, x){ return 1 - Math.max(0, x - (g.x0 + g.x1) / 2) / per(g); }
     /* insuline : dessin qualitatif, suit l'excès de glucose */
-    var IN = []; function insul(g, cible, dt, pan){ while (IN.length > 40) IN.pop(); var viv = IN.filter(function(q){ return !q.fin; }).length; if (viv < cible && (st.ti = (st.ti || 0) - dt) <= 0){ var b = pan[2 + Math.floor(st.T * 7) % 6]; IN.push({s: sHaut(g, b[0]) + 0.012, l: 2 * ((st.T * 3.7) % 1) - 1, u: 0, f: [b[0], b[1]], a: 1}); st.ti = 0.16; } if (viv > cible) for (var j = 0; j < IN.length; j++) if (!IN[j].fin){ IN[j].fin = true; break; }
-      IN.forEach(function(q){ q.s = (q.s + dt * 0.105) % 1; q.u = Math.min(1, q.u + dt / 0.7); if (q.fin) q.a -= dt / 0.6; }); IN = IN.filter(function(q){ return q.a > 0; }); }
+    var IN = []; function insul(g, cible, dt, pan){ while (IN.length > 40) IN.pop(); var viv = IN.filter(function(q){ return !q.fin; }).length; if (viv < cible && (st.ti = (st.ti || 0) - dt) <= 0){ var n = 2 + Math.floor(st.T * 7) % 7, b = pan[n], x = n < 6 ? pan[4][0] : pan[7][0]; IN.push({s: sHaut(g, x) + 0.004, l: 2 * ((st.T * 3.7) % 1) - 1, u: 0, f: [b[0], b[1]], x: x, a: 1}); st.ti = 0.16; } if (viv > cible) for (var j = 0; j < IN.length; j++) if (!IN[j].fin){ IN[j].fin = true; break; }
+      IN.forEach(function(q){ if (q.u >= 1) q.s = (q.s + dt * 0.105) % 1; q.u = Math.min(1, q.u + dt / 0.8); if (q.fin) q.a -= dt / 0.6; }); IN = IN.filter(function(q){ return q.a > 0; }); }
     function render(dt){
       var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), dem = demo.on, t = demo.t, R = run(A.value, +v.value, reg.value), T0 = st.t, G = at(R.g, T0), rem = at(R.q, T0), ab = abso(R, T0), mal = R.r === "d", i, p, col = mal ? D.RED : R.tau === 60 ? D.GREEN : D.BLUE, end = T0 >= TM - 0.5;
       /* ---- bandeau ---- */
@@ -591,7 +596,9 @@ SFA.sim({
         D.head(ctx, W, [[F2(G) + " g/L", col], [" à " + D.fx(T0, 0) + " min", D.INK]], ph, null); }
       /* ---- scène ---- */
       var Y0 = 90, HS = 324, yb = Y0 + HS; D.card(ctx, 10, Y0, W - 20, HS);
-      var hr = mob ? (R.a > 60 ? 3.7 : 4.5) : 5, m = mob ? 32 : 64, g = {x0: m, x1: W - m, yt: 215, yb: 301, r: 43, am: 8.5}, xi = mob ? W * 0.53 : W * 0.52, y0 = 327, y1 = 391, fw = mob ? W * 0.45 : 226, fx = W - (mob ? 20 : 44) - fw, fy = 111, fh = 92, mx = mob ? W * 0.57 : W * 0.58, mw = W - (mob ? 16 : 36) - mx, my = 325, mh = 66;
+      var hr = mob ? (R.a > 60 ? 3.7 : 4.5) : 5, m = mob ? 32 : 64, g = {x0: m, x1: W - m, yt: 215, yb: 301, r: 43, am: 8.5}, xi = mob ? W * 0.53 : W * 0.52, y0 = 327, y1 = 391, fw = mob ? W * 0.45 : 226, fx = W - (mob ? 16 : 24) - fw, fy = 111, fh = 92, mx = mob ? W * 0.57 : W * 0.58, mw = W - (mob ? 16 : 36) - mx, my = 325, mh = 66;
+      g.y0 = y0; g.vi = [0.2, 0.45, 0.7, 0.92].map(function(z){ return D.lerp(m + 34, xi - 10, z); });   /* petits vaisseaux : intestin → sang, puis sang → foie et sang → muscle */
+      g.vf = [[fx + fw * 0.27, fy + fh * 0.74], [fx + fw * 0.52, fy + fh * 0.66]]; g.vm = [[mx + mw * 0.3, my + 14], [mx + mw * 0.52, my + 10]];
       var LX0 = 14, LX1 = xi - 6, sp = hr * 2.15, nc = Math.max(1, Math.floor((LX1 - LX0 - hr * 2) / sp)), arr = st.arr;
       var pas = [7, 11, 5, 13].filter(function(z){ return nc % z; })[0]; g.sl = function(i){ return [Math.floor(i / nc), (i % nc) * pas % nc]; };
       g.lum = function(i){ var z = g.sl(i), r = z[0], q = z[1], w = R.tau === 60 ? 0 : 1; return [LX0 + hr + 2 + q * sp + (r % 2 ? sp / 2 : 0) + w * 1.3 * Math.sin(st.T * 2.1 + i * 1.7) - (1 - arr) * (xi + 12), y1 - 15 - hr - r * hr * 1.9 + w * 1.1 * Math.cos(st.T * 1.8 + i * 2.3)]; };
@@ -603,9 +610,9 @@ SFA.sim({
       D.raw(ctx, function(){
         ctx.save(); D.rr(ctx, 11, Y0 + 1, W - 22, HS - 2, 11); ctx.clip();
         /* organes */
-        var pw = mob ? W * 0.34 : 176, px = mob ? 26 : 48; pan = pancreas(ctx, px, 121, pw, 66, act, mal); GE.pan = [px - 6, 98, px + pw, 196]; foie(ctx, fx, fy, fw, fh); muscle(ctx, mx, my, mw, mh); intestin(ctx, 9, xi, y0, y1, dk); GE.int = [10, y0 - 2, xi, y1 + 18];
+        var pw = mob ? W * 0.31 : 158, px = mob ? 26 : 48; pan = pancreas(ctx, px, 121, pw, 66, act, mal); GE.pan = [px - 6, 98, px + pw, 196]; foie(ctx, fx, fy, fw, fh); muscle(ctx, mx, my, mw, mh); intestin(ctx, 9, xi, y0, y1, dk); GE.int = [10, y0 - 2, xi, y1 + 18];
         /* petits vaisseaux de liaison */
-        ctx.lineCap = "butt"; [[0.2, 1], [0.45, 1], [0.7, 1], [0.92, 1]].forEach(function(z){ var x = D.lerp(m + 34, xi - 10, z[0]); D.line(ctx, [[x, g.yb + 10], [x, y0 + 5]], "#a83232", 7); D.line(ctx, [[x, g.yb + 8], [x, y0 + 4]], dk ? "#8e3a40" : "#f3b5b0", 4); }); [pan[4][0], pan[7][0]].forEach(function(x, j){ D.line(ctx, [[x, g.yt - 10], [x, pan[j ? 7 : 4][1] + 8]], "#a83232", 7); D.line(ctx, [[x, g.yt - 8], [x, pan[j ? 7 : 4][1] + 8]], dk ? "#8e3a40" : "#f3b5b0", 4); }); [mx + mw * 0.36, mx + mw * 0.62].forEach(function(x){ D.line(ctx, [[x, g.yb + 10], [x, my + 7]], "#a83232", 7); D.line(ctx, [[x, g.yb + 8], [x, my + 7]], dk ? "#8e3a40" : "#f3b5b0", 4); });
+        ctx.lineCap = "butt"; g.vf.forEach(function(z){ D.line(ctx, [[z[0], g.yt - 10], z], "#7c2626", 7); D.line(ctx, [[z[0], g.yt - 8], z], dk ? "#8e3a40" : "#f3b5b0", 4); }); g.vi.forEach(function(x){ D.line(ctx, [[x, g.yb + 10], [x, y0 + 5]], "#a83232", 7); D.line(ctx, [[x, g.yb + 8], [x, y0 + 4]], dk ? "#8e3a40" : "#f3b5b0", 4); }); [pan[4][0], pan[7][0]].forEach(function(x, j){ D.line(ctx, [[x, g.yt - 10], [x, pan[j ? 7 : 4][1] + 8]], "#a83232", 7); D.line(ctx, [[x, g.yt - 8], [x, pan[j ? 7 : 4][1] + 8]], dk ? "#8e3a40" : "#f3b5b0", 4); }); g.vm.forEach(function(z){ var x = z[0]; D.line(ctx, [[x, g.yb + 10], [x, my + 7]], "#a83232", 7); D.line(ctx, [[x, g.yb + 8], [x, my + 7]], dk ? "#8e3a40" : "#f3b5b0", 4); });
         /* vaisseau */
         function voie(w, s, o){ D.rr(ctx, g.x0, g.yt + (o || 0), g.x1 - g.x0, g.yb - g.yt, g.r); ctx.strokeStyle = s; ctx.lineWidth = w; ctx.stroke(); }
         ctx.save(); ctx.shadowColor = "rgba(80,20,20,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; voie(33, "#a83232"); ctx.restore(); voie(28, dk ? "#6e2c34" : "#f4bcb6"); voie(14, dk ? "#7d333b" : "#f9d3ce", -3);
@@ -617,8 +624,8 @@ SFA.sim({
         /* réserves : glucoses enchaînés */
         var vol = {}; P.tr.forEach(function(q){ vol[q.i] = 1; }); ctx.strokeStyle = "#dbe9f8"; ctx.lineWidth = 2; ctx.beginPath(); for (i = 2; i < nOut; i++) if (!vol[i] && !vol[i - 2]){ var e = g.ran(i - 2), f = g.ran(i); ctx.moveTo(e[0], e[1]); ctx.lineTo(f[0], f[1]); } ctx.stroke(); for (i = 0; i < nOut; i++) if (!vol[i]){ p = g.ran(i); gl(ctx, p[0], p[1], hr); }
         /* dans le sang et en transit */
-        P.B.forEach(function(b){ var q = on(g, b.s, b.l * g.am), u = D.ease(b.u); if (b.u < 1) q = [D.lerp(b.f[0], q[0], u), D.lerp(b.f[1], q[1], u)]; gl(ctx, q[0], q[1], hr); }); P.tr.forEach(function(b){ var q = g.ran(b.i), u = D.ease(b.u); gl(ctx, D.lerp(b.f[0], q[0], u), D.lerp(b.f[1], q[1], u), hr); });
-        insul(g, mal ? 1 : Math.round(2 + 14 * D.clamp((G - R.G0) / 0.6, 0, 1)), dt, pan); IN.forEach(function(q){ var z = on(g, q.s, q.l * 9), u = D.ease(q.u); ctx.globalAlpha = q.a; ins(ctx, D.lerp(q.f[0], z[0], u), D.lerp(q.f[1], z[1], u), hr + 0.6); ctx.globalAlpha = 1; });
+        P.B.forEach(function(b){ var q = on(g, b.s, b.l * g.am); if (b.u < 1) q = entree(g, b); gl(ctx, q[0], q[1], hr); }); P.tr.forEach(function(b){ var q = sortie(g, b); gl(ctx, q[0], q[1], hr); });
+        insul(g, mal ? 1 : Math.round(2 + 14 * D.clamp((G - R.G0) / 0.6, 0, 1)), dt, pan); IN.forEach(function(q){ var z = on(g, q.s, q.l * 9); if (q.u < 1) z = chemin([q.f, [q.x, pan[q.x < pan[5][0] ? 4 : 7][1] + 6], [q.x, g.yt - 10], z], D.ease(q.u)); ctx.globalAlpha = q.a; ins(ctx, z[0], z[1], hr + 0.6); ctx.globalAlpha = 1; });
         ctx.restore(); });
       /* textes de la scène */
       var cx = W / 2, ri = R.a - nIn, w1 = D.T(ctx, "pancréas", 22, 106, {s: 13.5, w: 800, a: "left"}); D.T(ctx, "insuline", 22 + w1 + 24, 106, {s: 13, w: 700, a: "left", c: D.OTX}); D.T(ctx, "foie", W - 22, 106, {s: 13.5, w: 800, a: "right"}); D.T(ctx, "muscle", W - 22, 403, {s: 13.5, w: 800, a: "right"});

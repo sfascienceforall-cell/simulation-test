@@ -420,8 +420,8 @@ SFA.sim({
 /* <v8 ub-c10-derive> */
 (function(){
 var D = SFA.LX8;
-/* refonte du 01/01/2027, style « maquette » : vingt îles identiques au départ ; la couleur des fleurs donne la part de chaque allèle ; par le seul hasard, les îles finissent d'une seule couleur */
-var Q = D.Q, H = 620, R = 20, GM = 100, BL = "#2563c9", JA = "#f2b01e", OC = "#a86a00", TAU = 6.2832;
+/* refonte du 01/01/2027, style « maquette » : vingt îles identiques au départ ; dix plantes rangées par île, leur couleur donne la part de chaque allèle ; par le seul hasard, les îles finissent d'une seule couleur */
+var Q = D.Q, H = 620, R = 20, GM = 100, BL = "#3a6ea8", JA = "#d8a441", OC = "#96650f", TAU = 6.2832;
 function rng(seed){ var a = seed >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 SFA.sim({
   id:"ub-c10-derive", ch:"c10", tag:"Dérive",
@@ -429,29 +429,26 @@ SFA.sim({
   resume:"Vingt îles identiques au départ : à chaque génération, les allèles sont tirés au hasard. Certaines îles deviennent toutes bleues, d'autres toutes jaunes. Fixation, perte, goulot d'étranglement.",
   but:"Regarde les vingt îles : la couleur des fleurs donne la part de chaque allèle. Change l'effectif N et compare la vitesse à laquelle les îles perdent une couleur. Touche une île pour suivre sa courbe, glisse sur le graphique pour remonter le temps, glisse la maquette pour la tourner.",
   aRetenir:"Dérive : variation aléatoire des fréquences alléliques due à l'échantillonnage des gamètes, d'autant plus forte que l'effectif N est petit (variance ≈ p(1−p)/2N par génération). Sans sélection, la probabilité de fixation d'un allèle égale sa fréquence initiale ; l'hétérozygotie décroît comme H<sub>t</sub> = H<sub>0</sub>(1 − 1/2N)<sup>t</sup> (divisée par 2 en ≈ 1,4·N générations). Effet fondateur et goulot d'étranglement : réduction brutale et aléatoire de la diversité.",
-  piege:"La dérive ne favorise pas l'allèle « le plus adapté » : elle est aveugle. Ce n'est pas de la sélection. Des populations identiques au départ divergent. Modèle de Wright-Fisher simplifié : effectif constant (sauf goulot), générations séparées, pas de sélection, de mutation ni de migration entre les îles. Dix fleurs au plus sont dessinées par île : elles montrent les proportions, pas l'effectif.",
+  piege:"La dérive ne favorise pas l'allèle « le plus adapté » : elle est aveugle. Ce n'est pas de la sélection. Des populations identiques au départ divergent. Modèle de Wright-Fisher simplifié : effectif constant (sauf goulot), générations séparées, pas de sélection, de mutation ni de migration entre les îles. Dix plantes au plus sont dessinées par île : elles montrent les proportions, pas l'effectif.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), seed = 4242, cache = {}, tr = null, cur = 0, play = true, hl = 7, drag = null, dn = null;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.8, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), seed = 4242, cache = {}, tr = null, cur = 0, play = true, hl = 7, drag = null, dn = null;
     var N = k.slider("Effectif N (individus diploïdes par île)", 5, 300, 5, 50, "", stop), p0 = k.slider("Fréquence initiale p₀ (allèle A, bleu)", 0.1, 0.9, 0.05, 0.5, "", stop), gob = k.toggle("Goulot d'étranglement (générations 40 à 49 : N = 5)", false, stop), vit = k.seg("Vitesse", [["l", "Lente"], ["r", "Rapide"]], "r", function(){ demo.stop(); });
     var bP = k.button("Pause", function(){ if (!demo.on && cur >= GM) cur = 0, play = true; else play = !play; }, true); k.button("Revenir au départ", function(){ demo.stop(); cur = 0; play = true; }); k.button("Nouveau tirage", function(){ seed += 1013; stop(); });
     var demo = D.demo(k, function(){ seed = 4242; hl = 7; p0.set(0.5); gob.set(false); vit.set("r"); play = true; orb.remet(); drive(0); }), ro = k.readouts(["Génération", "Part de A (île suivie)", "Îles toutes bleues · toutes jaunes", "H moyenne : observée · théorie"]), nt = D.note(k);
     function stop(){ demo.stop(); cur = 0; play = true; }
-    function drive(t){ N.set(t < 13 ? 50 : 10); cur = t < 13 ? GM * D.u(t, 0.8, 10) : GM * D.u(t, 14.6, 20.2); }
+    function drive(t){ N.set(t < 13 ? 50 : 10); cur = t < 13 ? GM * D.u(t, 0.8, 10) : GM * D.u(t, 15.2, 20.8); }
     function Ng(g){ return gob.value && g >= 40 && g < 50 ? 5 : +N.value; }
     /* ---- tirages de Wright-Fisher : 2N allèles par génération, même générateur et mêmes graines que l'ancienne page ---- */
     function calc(){ var key = [N.value, p0.value, gob.value, seed].join("|"); if (cache[key]){ tr = cache[key]; return; } if (Object.keys(cache).length > 30) cache = {}; var rnd = rng(seed + N.value * 7 + Math.round(p0.value * 100) + (gob.value ? 5 : 0)), r, g, i; tr = cache[key] = [];
       for (r = 0; r < R; r++){ var n0 = 2 * Ng(0), a = [Math.round(p0.value * n0) / n0]; for (g = 1; g <= GM; g++){ var p = a[g - 1], n2 = 2 * Ng(g), y = 0; if (p > 0 && p < 1){ for (i = 0; i < n2; i++) if (rnd() < p) y++; } else y = p >= 1 ? n2 : 0; a.push(y / n2); } tr.push(a); } }
     function val(r, g){ var i = Math.min(GM - 1, Math.floor(g)); return D.lerp(tr[r][i], tr[r][i + 1], g - i); }
-    var TI = [[0, "Vingt îles identiques : même fin ?"],
-      [3.2, "Chaque île part de son côté", ["à chaque génération, les allèles sont tirés au hasard", "les allèles sont tirés au hasard"]],
-      [10, [["10 îles", "#b3261e"], [" n'ont plus qu'une couleur", 0]], ["après 100 générations, sans aucune sélection"]],
-      [13, "Et avec 10 plantes par île ?"],
-      [16.4, "Tout va beaucoup plus vite"],
-      [20.2, [["Les 20 îles", "#b3261e"], [" n'ont plus qu'une couleur", 0]], ["12 toutes bleues, 8 toutes jaunes"]],
-      [23.6, [["Non : petite population, ", 0], ["grand hasard", "#b3261e"]], ["c'est la dérive : aucune couleur n'était meilleure"]]];
+    var TI = [[0, "Vingt îles identiques : même fin ?"], [3.2, "Chaque île change au hasard"],
+      [10, [["10 îles", "#b3261e"], [" n'ont plus qu'une couleur", 0]], ["sans aucune sélection"]], [13, "Et avec 10 plantes par île ?"], [15.2, "Tout va beaucoup plus vite"],
+      [20.8, [["Les 20 îles", "#b3261e"], [" n'ont plus qu'une couleur", 0]], ["12 bleues, 8 jaunes"]], [24, [["Non : petite île, ", 0], ["grand hasard", "#b3261e"]], ["c'est la dérive : aucune couleur n'était meilleure"]]];
     /* ---- place des îles : 5 × 4 ---- */
     var PA = 0.93, A1 = 2.5 * PA + 0.06, B1 = 2 * PA + 0.06, RI = 0.425, IL = []; (function(){ for (var i = 0; i < R; i++) IL.push([((i % 5) - 2) * PA, (Math.floor(i / 5) - 1.5) * PA]); })();
-    var FL = []; (function(){ for (var i = 0; i < 10; i++){ var r = 0.325 * Math.sqrt((i + 0.45) / 10), a = i * 2.39996; FL.push([r * Math.cos(a), r * Math.sin(a), 0.16 + 0.05 * ((i * 7) % 5) / 4]); } })();
+    /* dix plantes en trois rangs (3, 4, 3) ; les bleues d'abord : la part de chaque couleur se lit d'un coup d'œil */
+    var FL = []; [[-1, 3], [0, 4], [1, 3]].forEach(function(r){ for (var i = 0; i < r[1]; i++) FL.push([(i - (r[1] - 1) / 2) * 0.19, r[0] * 0.19]); });
     /* ---- gestes ---- */
     c.pointer(function(type, pt){ var p = V.pt(pt), bas = p.y > G.y0 - 6, A = G.A;
       if (type === "down") dn = p; if (type === "up" && dn && !bas && Math.hypot(p.x - dn.x, p.y - dn.y) < 6 && G.Y){ var bd = 34, b = -1; IL.forEach(function(q, i){ var s = G.Y.I(q[0], q[1], 0.1), d = Math.hypot(s[0] - p.x, (s[1] - p.y) * 1.5); if (d < bd){ bd = d; b = i; } }); if (b >= 0) hl = b; }
@@ -462,8 +459,7 @@ SFA.sim({
       x.strokeStyle = n ? "rgba(150,200,235,.30)" : "rgba(255,255,255,.55)"; x.lineWidth = 1.2; x.lineCap = "round"; for (i = 0; i < 46; i++){ var a = -A1 + 0.15 + (2 * A1 - 0.3) * ((i * 0.754878 + 0.2) % 1), b = -B1 + 0.15 + (2 * B1 - 0.3) * ((i * 0.56984 + 0.61) % 1); if (IL.some(function(q){ return Math.hypot(q[0] - a, q[1] - b) < RI + 0.10; })) continue; var p = W.I(a, b, 0); x.beginPath(); x.moveTo(p[0] - 5, p[1]); x.quadraticCurveTo(p[0] - 2.5, p[1] - 2.6, p[0], p[1]); x.quadraticCurveTo(p[0] + 2.5, p[1] - 2.6, p[0] + 5, p[1]); x.stroke(); }
       IL.forEach(function(q){ W.disque(x, q[0], q[1], 0, RI + 0.045, n ? "#58a5cf" : "#9bd6f0"); }); }
     function ile(x, W, q){ var n = W.n; W.cyl(x, q[0], q[1], 0, RI - 0.01, 0.045, n ? "#8d7a52" : "#e6cf9a", {haut:n ? "#a08c62" : "#f2e0b4"}); W.cyl(x, q[0], q[1], 0.045, RI - 0.06, 0.075, n ? "#3b6434" : "#79ad58", {haut:n ? "#477a3f" : "#a3d07f"}); }
-    function fleur(x, W, a, b, h, r, bleu){ var p = W.I(a, b, 0.11), q = W.I(a, b, 0.11 + h), i, col = bleu ? BL : JA; x.strokeStyle = W.n ? "#2f5a2c" : "#3f7a35"; x.lineWidth = Math.max(1.1, W.S * 0.022); x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke();
-      x.fillStyle = D.shade(col, -0.30); x.beginPath(); for (i = 0; i < 5; i++){ var g = i / 5 * TAU - 1.57, u = q[0] + Math.cos(g) * r * 0.62, v = q[1] + Math.sin(g) * r * 0.56 + 0.8; x.moveTo(u + r * 0.56, v); x.arc(u, v, r * 0.56, 0, TAU); } x.fill(); x.fillStyle = col; x.beginPath(); for (i = 0; i < 5; i++){ g = i / 5 * TAU - 1.57; u = q[0] + Math.cos(g) * r * 0.60; v = q[1] + Math.sin(g) * r * 0.54; x.moveTo(u + r * 0.54, v); x.arc(u, v, r * 0.54, 0, TAU); } x.fill(); D.disc(x, q[0], q[1], r * 0.34, bleu ? "#ffe9a8" : "#8a4b12"); }
+    function plante(x, W, a, b, r, bleu){ var p = W.I(a, b, 0.11), q = W.I(a, b, 0.23), col = bleu ? BL : JA; x.strokeStyle = W.n ? "#2f5a2c" : "#4a7d3e"; x.lineWidth = Math.max(1.2, W.S * 0.024); x.lineCap = "round"; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); D.disc(x, q[0], q[1], r, D.shade(col, -0.26)); D.disc(x, q[0] - r * 0.14, q[1] - r * 0.18, r * 0.82, col); }
     function anneau(x, W, q, r, col, w){ var p = W.I(q[0], q[1], 0); x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.ellipse(p[0], p[1], r * W.rx, r * W.ry, 0, 0, TAU); x.stroke(); }
     /* ---- dessin ---- */
     function render(){ calc(); var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), yc = G.y0 = mob ? 372 : 408, r, i, g0 = Math.round(cur), fb = 0, fj = 0, hs = 0, Ht = 2 * tr[0][0] * (1 - tr[0][0]); Q.fond(ctx, c.W, c.H);
@@ -473,21 +469,23 @@ SFA.sim({
       var haut = 82, bas = yc - 10, SS = Math.min((W - 22) / ((A1 + B1 + 0.1) * 2 * 0.8660), (bas - haut) / ((A1 + B1 + 0.1) + 0.55)), CY = haut + (A1 + B1) * 0.5 * SS + 0.42 * SS + ((bas - haut) - ((A1 + B1 + 0.1) + 0.55) * SS) / 2, pts = [[-A1, -B1, 0.3], [A1, -B1, 0.3], [A1, B1, -0.25], [-A1, B1, 0.3], [A1, -B1, -0.25], [-A1, B1, -0.25]], Y = G.Y = Q.cadre(SS, W / 2 - (A1 - B1) * 0.5 * 0.8660 * SS * 0, CY, dk, orb, pts, W, haut, bas);
       Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "mer", function(z){ decor(z, Y); });
         Y.trie(ctx, IL.map(function(q, r){ return [q[0], q[1], function(){ var v = val(r, cur), nf = Math.min(10, gob.value && cur >= 39.5 && cur < 49.5 ? 5 : N.value), nb = v <= 0 ? 0 : v >= 1 ? nf : D.clamp(Math.round(v * nf), 1, nf - 1), L = [], f = v >= 1 ? BL : v <= 0 ? JA : null;
-          if (f){ anneau(ctx, Y, q, RI + 0.035, D.rgba("#ffffff", 0.9), 5); anneau(ctx, Y, q, RI + 0.035, f, 3.2); } if (r === hl){ anneau(ctx, Y, q, RI + 0.085, dk ? "#ffffff" : "#10305c", 2.2); } ile(ctx, Y, q);
-          for (var i = 0; i < nf; i++) (function(i){ var z = FL[i], rg = (i * 7 + r * 3) % 10, rang = 0, j; for (j = 0; j < nf; j++) if ((j * 7 + r * 3) % 10 < rg) rang++; L.push([q[0] + z[0], q[1] + z[1], function(){ fleur(ctx, Y, q[0] + z[0], q[1] + z[1], z[2], Math.max(3.4, Y.S * 0.088), rang < nb); }]); })(i); Y.trie(ctx, L); }]; })); });
+          if (r === hl){ anneau(ctx, Y, q, RI + 0.045, dk ? "#101a2b" : "#ffffff", 9); anneau(ctx, Y, q, RI + 0.045, dk ? "#ffffff" : "#12161c", 5); } else if (f){ anneau(ctx, Y, q, RI + 0.035, D.rgba("#ffffff", 0.9), 5); anneau(ctx, Y, q, RI + 0.035, f, 3.2); } ile(ctx, Y, q);
+          for (var i = 0; i < nf; i++) (function(i){ var z = FL[nf === 5 ? i * 2 : i]; L.push([q[0] + z[0], q[1] + z[1], function(){ plante(ctx, Y, q[0] + z[0], q[1] + z[1], Math.max(2.9, Y.S * 0.066), i < nb); }]); })(i); Y.trie(ctx, L); }]; })); });
+      /* l'île suivie : son nom dans le coin libre, relié par un trait fin */
+      var ph = Y.I(IL[hl][0], IL[hl][1], 0.1), gd = ph[0] >= W / 2 - 4, tx = gd ? W - (mob ? 54 : 62) : (mob ? 54 : 62), ty = haut + (mob ? 16 : 22), an2 = Math.atan2(ty + 12 - ph[1], tx - ph[0]), ex = ph[0] + Math.cos(an2) * (RI + 0.07) * Y.rx, ey = ph[1] + Math.sin(an2) * (RI + 0.07) * Y.ry; D.raw(ctx, function(){ D.line(ctx, [[tx, ty + 10], [ex, ey]], dk ? "#101a2b" : "#ffffff", 4.6); D.line(ctx, [[tx, ty + 10], [ex, ey]], dk ? "#ffffff" : "#12161c", 2); }); Q.tag(ctx, tx, ty, [["cette île", 0, mob ? 14 : 15]], null, null, W);
       if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0);
       /* ---- carte : les vingt courbes ---- */
       var bx = 14, bw = W - 28; Q.carte(ctx, bx, yc, bw, H - yc - 14); D.T(ctx, "part du bleu", bx + 14, yc + 19, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, Ng(Math.min(g0, GM)) + " plantes par île", bx + bw - 14, yc + 19, {s:15, w:800, c:D.INK, a:"right"});
       var A = G.A = D.plot(ctx, {L:bx + 50, R:bx + bw - 92, T:yc + 42, B:H - 58, x0:0, x1:GM, y0:0, y1:1, xt:[0, 20, 40, 60, 80, 100].map(function(z){ return [z, null]; }), yt:[0, 0.5, 1].map(function(z){ return [z, null]; })}); [0, 50, 100].forEach(function(z){ D.T(ctx, String(z), A.X(z), A.B + 14, {s:14, w:600, c:D.MUT}); }); [[0, "0 %"], [0.5, "50 %"], [1, "100 %"]].forEach(function(z){ D.T(ctx, z[1], A.L - 6, A.Y(z[0]), {s:z[0] === 1 ? 12.6 : 13.5, w:600, c:D.MUT, a:"right"}); });
       D.T(ctx, "générations", A.X(50), A.B + 30, {s:14, w:700, c:D.MUT}); if (gob.value){ ctx.fillStyle = "rgba(200,55,45,.12)"; ctx.fillRect(A.X(40), A.T, A.X(50) - A.X(40), A.B - A.T); }
       function courbe(r, col, w, al){ var P = [], i; for (i = 0; i <= Math.floor(cur); i++) P.push([A.X(i), A.Y(tr[r][i])]); if (cur > Math.floor(cur)) P.push([A.X(cur), A.Y(val(r, cur))]); ctx.save(); ctx.globalAlpha *= al; if (P.length > 1) D.line(ctx, P, col, w); ctx.restore(); }
-      for (r = 0; r < R; r++) if (r !== hl){ v = val(r, cur); courbe(r, v >= 1 ? BL : v <= 0 ? "#d99200" : D.MUT, 1.5, v >= 1 || v <= 0 ? 0.75 : 0.55); } courbe(hl, D.INK, 3.2, 1); if (gob.value) D.T(ctx, "goulot", A.X(45), A.T - 10, {s:14, w:800, c:D.RED});
+      for (r = 0; r < R; r++) if (r !== hl){ v = val(r, cur); courbe(r, v >= 1 ? BL : v <= 0 ? JA : D.MUT, 1.5, v >= 1 || v <= 0 ? 0.75 : 0.55); } courbe(hl, D.INK, 3.2, 1); if (gob.value) D.T(ctx, "goulot", A.X(45), A.T - 10, {s:14, w:800, c:D.RED});
       D.line(ctx, [[A.X(cur), A.T - 3], [A.X(cur), A.B]], D.MUT, 1.2, [4, 4]); D.dot(ctx, A.X(cur), A.Y(val(hl, cur)), D.INK, 6);
       var xr = bx + bw - 12; D.T(ctx, fb + (fb > 1 ? " bleues" : " bleue"), xr, A.T + 1, {s:15, w:800, c:BL, a:"right"}); D.T(ctx, (R - uni) + (R - uni > 1 ? " mêlées" : " mêlée"), xr, (A.T + A.B) / 2, {s:15, w:800, c:D.MUT, a:"right"}); D.T(ctx, fj + (fj > 1 ? " jaunes" : " jaune"), xr, A.B - 2, {s:15, w:800, c:OC, a:"right"});
       V.end();
       /* cases et note */
       bP.textContent = !demo.on && cur >= GM ? "▶ Rejouer" : play ? "Pause" : "Reprendre"; ro.set(0, g0 + " / " + GM); ro.set(1, D.fx(tr[hl][g0], 2)); ro.set(2, tr.filter(function(a){ return a[g0] >= 1; }).length + " · " + tr.filter(function(a){ return a[g0] <= 0; }).length + " (sur 20)"); ro.set(3, D.fx(hs / R, 3) + " · " + D.fx(Ht, 3));
-      nt("Bleu : allèle A ; jaune : allèle a. Trait épais : l'île cerclée. " + (on ? "Les deux essais partent de 50 % de bleu partout ; seul l'effectif change." : "Une île devient toute bleue avec une probabilité égale à la part de bleu au départ : ici " + D.nz(p0.value * 100, 0) + " %.")); }
+      nt("Bleu : allèle A ; jaune : allèle a. Trait noir : l'île cerclée de noir. " + (on ? "Les deux essais partent de 50 % de bleu partout ; seul l'effectif change." : "Une île devient toute bleue avec une probabilité égale à la part de bleu au départ : ici " + D.nz(p0.value * 100, 0) + " %.")); }
     k.draw(render);
     k.loop(function(){ var dt = tick(); orb.pas(dt); if (play){ T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag && cur < GM) cur = Math.min(GM, cur + dt * (vit.value === "l" ? 3 : 13)); } render(); }).play(); drive(0);
   }

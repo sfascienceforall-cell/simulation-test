@@ -690,113 +690,101 @@ SFA.sim({
 })();
 /* </v8 p5-c09-accelerateur> */
 
+/* <v8 p5-c09-rc> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une vraie platine (pile, interrupteur à deux positions, résistance, condensateur ouvert à deux armatures, voltmètre) et la courbe de U_C ou de I qui se trace dessous */
+var Q = D.Q, H = 620, COD = ["#1c1c1c", "#7a4a21", "#d23a2e", "#ee7d22", "#f2c81f", "#3a9a4b", "#2d6fd0", "#8a4bb8", "#8d949c", "#f5f5f5"], CU = "#0f7a5c", CI = "#1a5fa8";
 SFA.sim({
   id: "p5-c09-rc", ch: "c09", tag: "Charge et décharge",
   titre: "Charge et décharge d'un condensateur : la constante de temps RC",
-  resume: "Bascule l'interrupteur : les charges s'accumulent sur les armatures, la tension monte en 1 − e^(−t/τ), le courant s'effondre. Règle R et C pour atteindre une constante de temps donnée.",
-  but: "Touche l'interrupteur du circuit pour charger puis décharger le condensateur. Regarde les charges s'accumuler sur les armatures et les courbes U_C(t) et I(t) se tracer. Glisse le curseur de lecture sur les graphes. Défis : règle R et C pour obtenir le comportement demandé.",
+  resume: "Bascule l'interrupteur : les charges s'accumulent sur les deux armatures, la tension monte vite puis de plus en plus lentement, et le courant s'éteint.",
+  but: "Touche l'interrupteur pour charger, puis décharger le condensateur. Regarde les charges s'accumuler sur les armatures pendant que la courbe se trace. Glisse le point de la courbe pour revenir en arrière. Double R, puis C : combien de temps dure la charge ?",
   aRetenir: "Charge : U<sub>C</sub> = E·(1 − e<sup>−t/τ</sup>) et I = (E − U<sub>C</sub>)/R décroît ; décharge : U<sub>C</sub> = U₀·e<sup>−t/τ</sup>. τ = R·C : à t = τ, on a atteint 63 % de la charge (ou il reste 37 %) ; après 5τ, on est à moins de 1 % de la valeur finale. Charge stockée Q = C·U, énergie ½·C·U².",
   piege: "Le condensateur ne se charge pas instantanément et le courant n'est pas constant : il est maximal (E/R) au début et tend vers 0. τ n'est pas la durée totale de la charge : il faut environ 5τ. Et aucune charge ne traverse l'isolant entre les armatures : le courant circule dans les fils.",
   build: function(k, S){
-    var c = k.canvas(260), gu = k.canvas(160), gi = k.canvas(140);
-    function restart(){ tt = 0; tc = null; hist = [[0, Uc, ((mode === "charge" ? E.value : 0) - Uc) / (R.value * 1e3)]]; }
-    var R = k.slider("Résistance R", 1, 100, 1, 10, "kΩ", restart);
-    var C = k.slider("Capacité C", 10, 1000, 10, 100, "µF", restart);
-    var E = k.slider("Tension du générateur E", 1, 12, 0.5, 9, "V", restart);
-    var ro = k.readouts(["τ = R·C", "t", "Tension U_C", "Courant I", "Charge Q = C·U_C", "Énergie ½·C·U_C²"]);
-    var nt = k.note("", "");
-    var Uc = 0, tt = 0, mode = "charge", hist = [[0, 0, 0]], flow = 0, tc = null, di = -1, won = [0, 0, 0];
-    var DEF = [[1.0, "τ = 1,0 s", "τ = R·C = 1,0 s"], [0.4, "chargé à 99 % en 2,0 s", "5τ = 2,0 s, donc τ = 0,40 s"], [1 / Math.LN2, "U_C = 50 % de E à t = 1,0 s", "e^(−1/τ) = 0,5, donc τ = 1/ln 2 ≈ 1,44 s"]];
-    function go(m){ mode = m; restart(); lp.play(); }
-    k.button("Basculer l'interrupteur", function(){ go(mode === "charge" ? "decharge" : "charge"); }, true);
-    k.button("Défi suivant", function(){ di = (di + 1) % 3; });
-    var lp = k.loop(function(dt){
-      var tau = R.value * 1e3 * C.value * 1e-6, ts = dt * Math.max(tau, 0.05) * 0.9;
-      var Ef = mode === "charge" ? E.value : 0; Uc = Ef + (Uc - Ef) * Math.exp(-ts / tau); tt += ts;
-      hist.push([tt, Uc, (Ef - Uc) / (R.value * 1e3)]); if (tt > 6 * tau) lp.pause();
-      var Iv = (Ef - Uc) / (R.value * 1e3), Im = E.value / (R.value * 1e3); flow += Iv / Im * 90 * dt; k.redraw();
-    });
-    var SW = {x: 0, y: 0}, axU = null, axI = null;
-    c.pointer(function(type, p){ if (type === "down" && Math.hypot(p.x - SW.x, p.y - SW.y) < 44) go(mode === "charge" ? "decharge" : "charge"); });
-    function cursorDrag(ax){ return function(){ return ax() ? [{x: ax().X(tc === null ? Math.min(tt, 5 * tau0()) : tc), y: ax().T + 14, r: 40, set: function(px){ tc = P5.clamp(ax().ix(px), 0, Math.min(tt, 5 * tau0())); }}] : null; }; }
-    function tau0(){ return R.value * 1e3 * C.value * 1e-6; }
-    P5x.drag(gu, k, cursorDrag(function(){ return axU; })); P5x.drag(gi, k, cursorDrag(function(){ return axI; }));
-    function polyAt(pts, s){ var L = 0, seg = []; for (var i = 0; i < pts.length - 1; i++){ var l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(l); L += l; }
-      s = ((s % L) + L) % L; for (i = 0; i < seg.length; i++){ if (s <= seg[i]){ var f = s / seg[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; } s -= seg[i]; } return pts[0]; }
-    function polyLen(pts){ var L = 0; for (var i = 0; i < pts.length - 1; i++) L += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); return L; }
-    function at(t, col){ /* valeur interpolée de l'historique */ var h = hist, i = 0; while (i < h.length - 1 && h[i + 1][0] < t) i++; return h[i][col]; }
-    go("charge");
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, W = c.W, H = c.H, tau = tau0();
-      var Ef = mode === "charge" ? E.value : 0, Ee = E.value, I = (Ef - Uc) / (R.value * 1e3), Imax = Ee / (R.value * 1e3);
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, H, [[0, "#f8fafd"], [1, "#edf2f8"]]); ctx.fillRect(0, 0, W, H);
-      var x1 = 34, x2 = 74, x3 = 112, x6 = W - 46, yt = 46, yb = H - 26, yc = (yt + yb) / 2, rw = Math.min(110, (x6 - x3) * 0.5), xr0 = x3 + (x6 - x3 - rw) / 2 + 10, xr1 = xr0 + rw;
-      var wire = "#4b5563", lw = 2.6, c2y = yt + 44;
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      /* fils */
-      S.draw.line(c, x1, yt, x2, yt, wire, lw); S.draw.line(c, x3, yt, xr0, yt, wire, lw); S.draw.line(c, xr1, yt, x6, yt, wire, lw);
-      S.draw.line(c, x6, yt, x6, yc - 9, wire, lw); S.draw.line(c, x6, yc + 9, x6, yb, wire, lw); S.draw.line(c, x1, yb, x6, yb, wire, lw);
-      S.draw.line(c, x2, c2y, x2, yb, wire, lw); S.draw.line(c, x1, yt, x1, yc - 12, wire, lw); S.draw.line(c, x1, yc + 3, x1, yb, wire, lw);
-      /* générateur (symbole : grand trait = borne +) */
-      S.draw.line(c, x1 - 16, yc - 12, x1 + 16, yc - 12, pal.red, 3); S.draw.line(c, x1 - 8, yc + 6 - 6, x1 + 8, yc + 6 - 6, "#13233a", 6);
-      S.draw.text(c, "+", x1 + 22, yc - 18, {size: 13, color: pal.red});
-      P5x.tag(c, "E = " + S.fmt(Ee, 1) + " V", x1 + 2, yc + 26, pal.red, {size: 11});
-      /* interrupteur à deux positions : 1 = générateur (charge), 2 = court-circuit (décharge) */
-      S.draw.dot(c, x2, yt, 4.5, "#13233a"); S.draw.dot(c, x2, c2y, 4.5, "#13233a"); S.draw.dot(c, x3, yt, 5, "#13233a");
-      var tipY = mode === "charge" ? yt : c2y; S.draw.line(c, x3, yt, x2 + 3, tipY - (mode === "charge" ? 3 : 0), mode === "charge" ? pal.green : pal.amber, 4);
-      S.draw.text(c, "1", x2 - 10, yt - 10, {size: 11, color: "#4b5868"}); S.draw.text(c, "2", x2 - 10, c2y, {size: 11, color: "#4b5868"});
-      SW.x = (x2 + x3) / 2; SW.y = (yt + c2y) / 2; S.draw.glow(c, SW.x, SW.y, 30, mode === "charge" ? pal.green : pal.amber, 0.18);
-      P5x.tag(c, mode === "charge" ? "K en 1 : charge" : "K en 2 : décharge", (x2 + x3) / 2 + 6, yt - 20, mode === "charge" ? pal.green : pal.amber, {size: 11});
-      /* résistance (symbole européen : rectangle) avec anneaux de couleur */
-      ctx.fillStyle = "#efe2c6"; P5x.rr(ctx, xr0, yt - 9, rw, 18, 4); ctx.fill(); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2; ctx.stroke();
-      var bands = ["#7a4a1f", "#13233a", "#d4562b", "#c9a227"]; bands.forEach(function(bc, i){ ctx.fillStyle = bc; ctx.fillRect(xr0 + rw * (0.18 + i * 0.17), yt - 9, 5, 18); });
-      P5x.tag(c, "R = " + S.fmt(R.value, 0) + " kΩ", (xr0 + xr1) / 2, yt + 22, "#13233a", {size: 11});
-      /* condensateur : armatures, charges, champ */
-      var q = Math.max(0, Math.min(1, Uc / Math.max(Ee, 0.01))), pw = 30;
-      ctx.fillStyle = S.draw.tint(pal.violet, 0.05 + 0.18 * q); ctx.fillRect(x6 - pw, yc - 8, 2 * pw, 16);
-      for (var j = 0; j < 5; j++){ var fx = x6 - pw + 6 + j * (2 * pw - 12) / 4; ctx.globalAlpha = 0.15 + 0.85 * q; S.draw.arrow(c, fx, yc - 6, fx, yc + 6, pal.violet, 1.2); } ctx.globalAlpha = 1;
-      S.draw.line(c, x6 - pw, yc - 9, x6 + pw, yc - 9, "#c0321d", 4); S.draw.line(c, x6 - pw, yc + 9, x6 + pw, yc + 9, "#1f4b9e", 4);
-      var nq = Math.round(q * 7);
-      for (j = 0; j < 7; j++){ var on = j < nq; ctx.globalAlpha = on ? 1 : 0.12; S.draw.text(c, "+", x6 - pw + 3 + j * (2 * pw - 6) / 6, yc - 19, {size: 12, color: pal.red}); S.draw.text(c, "−", x6 - pw + 3 + j * (2 * pw - 6) / 6, yc + 20, {size: 13, color: pal.acc}); } ctx.globalAlpha = 1;
-      P5x.tag(c, "C = " + S.fmt(C.value, 0) + " µF", x6, yc + 38, "#13233a", {size: 11});
-      /* porteurs de charge animés (sens conventionnel du courant) */
-      var pts = mode === "charge" ? [[x1, yb], [x1, yt], [x3, yt], [x6, yt], [x6, yc - 9]] : [[x6, yc - 9], [x6, yt], [x3, yt], [x2, c2y], [x2, yb], [x6, yb], [x6, yc + 9]];
-      var pts2 = mode === "charge" ? [[x6, yc + 9], [x6, yb], [x1, yb]] : null;
-      var rel = Math.abs(I) / Math.max(Imax, 1e-12);
-      [pts, pts2].forEach(function(P){ if (!P || rel < 0.01) return; var L = polyLen(P), n = Math.max(2, Math.round(L / 24));
-        for (var i = 0; i < n; i++){ var pp = polyAt(P, ((flow * (mode === "charge" ? 1 : -1)) % (L / n) + L / n) % (L / n) + i * L / n); if (Math.abs(pp[1] - yc) < 10 && Math.abs(pp[0] - x6) < 2) continue; S.draw.dot(c, pp[0], pp[1], 3.2, "rgba(224,122,31," + Math.min(1, 0.3 + rel).toFixed(2) + ")"); } });
-      /* afficheurs au centre de la boucle */
-      var dxp = (x3 + x6 - pw) / 2 + 4, dw = Math.min(84, (x6 - pw - x3) * 0.62);
-      S.draw.display(c, Uc.toFixed(2).replace(".", ","), dxp, yc - 18, {w: dw, h: 42, caption: "U_C (V)"});
-      S.draw.display(c, (I * 1000).toFixed(2).replace(".", ",").replace("-", "−"), dxp, yc + 34, {w: dw, h: 42, caption: "I (mA)"});
-      P5x.hint(c, "Touche l'interrupteur K", {x: 8, y: 14, size: 11});
-      /* graphes */
-      gu.clear(); gi.clear();
-      var tmax = 5 * tau, tl = tc === null ? Math.min(tt, tmax) : tc;
-      axU = S.draw.axes(gu, {x0: 0, x1: tmax, y0: 0, y1: Ee * 1.18, xl: "t (s)", yl: "U_C (V)", l: 46});
-      S.draw.line(gu, axU.X(0), axU.Y(Ee), axU.X(tmax), axU.Y(Ee), pal.grey, 1, [4, 4]); P5x.tag(gu, "E", axU.X(tmax) - 8, axU.Y(Ee) - 10, "#4b5868", {size: 11});
-      S.draw.line(gu, axU.X(tau), axU.Y(0), axU.X(tau), axU.Y(Ee * 1.18), pal.amber, 1.3, [4, 4]); P5x.tag(gu, "τ", axU.X(tau) + 8, axU.B - 12, "#8a5200", {size: 11});
-      if (di === 2) { S.draw.line(gu, axU.X(1), axU.Y(0), axU.X(1), axU.Y(Ee * 1.18), pal.violet, 1.3, [2, 3]); S.draw.line(gu, axU.X(0), axU.Y(Ee / 2), axU.X(tmax), axU.Y(Ee / 2), pal.violet, 1.3, [2, 3]); }
-      var u0 = hist[0][1], lineU = gu.ctx; lineU.strokeStyle = pal.acc; lineU.lineWidth = 3; lineU.beginPath(); hist.forEach(function(p, i){ if (p[0] > tmax) return; if (i === 0) lineU.moveTo(axU.X(p[0]), axU.Y(p[1])); else lineU.lineTo(axU.X(p[0]), axU.Y(p[1])); }); lineU.stroke();
-      var t63 = mode === "charge" ? Ee - (Ee - u0) * Math.exp(-1) : u0 * Math.exp(-1);
-      if (tt >= tau && (mode === "charge" || u0 > 0.01)){ S.draw.dot(gu, axU.X(tau), axU.Y(t63), 4.5, pal.amber); P5x.tag(gu, mode === "charge" ? "63 %" : "37 %", axU.X(tau) + 8, axU.Y(t63) + (mode === "charge" ? 12 : -12), "#8a5200", {align: "left", size: 11}); }
-      var Im = Math.max(Imax, Math.abs(hist[0][2])) * 1000 * 1.15;
-      axI = S.draw.axes(gi, {x0: 0, x1: tmax, y0: -Im, y1: Im, xl: "t (s)", yl: "I (mA)", l: 46});
-      var lineI = gi.ctx; lineI.strokeStyle = pal.red; lineI.lineWidth = 3; lineI.beginPath(); hist.forEach(function(p, i){ if (p[0] > tmax) return; if (i === 0) lineI.moveTo(axI.X(p[0]), axI.Y(p[2] * 1000)); else lineI.lineTo(axI.X(p[0]), axI.Y(p[2] * 1000)); }); lineI.stroke();
-      /* curseur de lecture commun */
-      var uL = at(tl, 1), iL = at(tl, 2);
-      [[gu, axU, uL, pal.acc], [gi, axI, iL * 1000, pal.red]].forEach(function(z){ S.draw.line(z[0], z[1].X(tl), z[1].T, z[1].X(tl), z[1].B, "rgba(98,54,196,.55)", 1.5); S.draw.dot(z[0], z[1].X(tl), z[1].Y(z[2]), 5.5, z[3]); P5x.handle(z[0], z[1].X(tl), z[1].T + 14, pal.violet, 6); });
-      P5x.tag(gu, "t = " + S.fmt(tl, 2) + " s · U = " + S.fmt(uL, 2) + " V", gu.W - 10, 12, "#4b2a99", {align: "right", size: 11});
-      P5x.tag(gi, "I = " + S.fmt(iL * 1000, 2) + " mA", gi.W - 10, 12, "#4b2a99", {align: "right", size: 11});
-      ro.set(0, S.fmt(tau, 3) + " s"); ro.set(1, S.fmt(tt, 2) + " s"); ro.set(2, S.fmt(Uc, 2) + " V"); ro.set(3, S.fmt(I * 1000, 2) + " mA");
-      ro.set(4, S.fmt(C.value * Uc * 1e-3, 2) + " mC"); ro.set(5, S.fmt(0.5 * C.value * 1e-6 * Uc * Uc * 1e3, 2) + " mJ");
-      if (di >= 0){
-        var D = DEF[di], ok = Math.abs(tau - D[0]) / D[0] <= 0.03; if (ok) won[di] = 1;
-        nt.set("<b>Défi " + (di + 1) + "/3 : " + D[1] + ".</b> " + (ok ? "Réussi avec R = " + S.fmt(R.value, 0) + " kΩ et C = " + S.fmt(C.value, 0) + " µF : τ = " + S.fmt(tau, 3) + " s (" + D[2] + "). Lance une charge pour vérifier sur la courbe." : "Ici τ = " + S.fmt(tau, 3) + " s. Règle R et C (indice : " + D[2].split(",")[0] + ").") + " · " + (won[0] + won[1] + won[2]) + "/3 réussis.", ok ? "ok" : "");
-      } else nt.set(mode === "charge" ? "Charge : I démarre à E/R = " + S.fmt(Imax * 1000, 2) + " mA puis diminue ; à t = τ, U_C atteint 63 % de E, soit " + S.fmt(0.632 * Ee, 2) + " V (si on part de 0). Après 5τ = " + S.fmt(5 * tau, 2) + " s, c'est pratiquement fini." : "Décharge : le condensateur joue le rôle du générateur, le courant circule en sens inverse (I < 0). À t = τ, il reste 37 % de la tension initiale.", "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = {}, drag = false, mem = {}, orb = Q.orbite(c), Z = [{t: 0, U: 0, m: 1}], tt = 0, lev = 1;
+    var R = k.slider("Résistance R", 1, 100, 1, 10, "kΩ", neuf), C = k.slider("Capacité C", 10, 1000, 10, 100, "µF", neuf), E = k.slider("Tension de la pile E", 1, 12, 0.5, 9, "V", neuf), vue = k.seg("Courbe tracée", [["u", "Tension U_C"], ["i", "Courant I"]], "u", function(){ });
+    k.button("Basculer l'interrupteur", bascule, true); k.button("Vider et recharger", neuf);
+    var demo = D.demo(k, function(){ R.set(10); C.set(100); E.set(9); vue.set("u"); orb.remet(); drive(0); }), ro = k.readouts(["τ = R·C", "t", "Tension U_C", "Courant I", "Charge Q = C·U_C", "Énergie ½·C·U_C²"]), nt = D.note(k);
+    function tau(){ return R.value * C.value * 1e-3; }
+    function ph(t){ var i, z = Z[0]; for (i = 0; i < Z.length; i++) if (t >= Z[i].t - 1e-9) z = Z[i]; return z; }
+    function uc(t){ var z = ph(t), f = z.m ? E.value : 0; return f + (z.U - f) * Math.exp(-(t - z.t) / tau()); }
+    function neuf(){ demo.stop(); Z = [{t: 0, U: 0, m: 1}]; tt = 0; }
+    function bascule(){ demo.stop(); var z = ph(tt), u = uc(tt), T = tau(); Z = Z.filter(function(q){ return q.t <= tt; }); if (tt > 5.6 * T){ Z = [{t: 0, U: u, m: z.m ? 0 : 1}]; tt = 0; } else Z.push({t: tt, U: u, m: z.m ? 0 : 1}); }
+    /* ---- démo : temps du circuit (s) en fonction du temps à l'écran ; R·C = 1 s ---- */
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = L[i - 1][1] + (L[i][1] - L[i - 1][1]) * D.u(t, L[i - 1][0], L[i][0]); return r; }
+    function drive(t){ tt = va(t, [[0.7, 0], [4.6, 1], [8.4, 1], [13, 5], [16.8, 5], [19.6, 6], [23, 6], [26.5, 10]]); Z = [{t: 0, U: 0, m: 1}]; if (t >= 16.3) Z.push({t: 5, U: 9 * (1 - Math.exp(-5)), m: 0}); }
+    var TI = [[0, "Condensateur : chargé d'un coup ?"],
+      [4.6, [["Après 1 s : "], ["63 % de la tension", CU]], ["cette durée vaut R × C : 10 kΩ × 100 µF = 1 s", "R × C = 10 kΩ × 100 µF = 1 s"]],
+      [8.4, "Puis la charge ralentit", ["plus il est chargé, moins le courant passe"]],
+      [13, [["Après 5 s : "], ["99 %", CU]], ["en pratique, il est chargé ; le courant est presque nul", "en pratique, il est chargé"]],
+      [16.3, "On bascule : il se vide", ["le courant repart dans l'autre sens"]],
+      [19.6, [["1 s plus tard : "], ["il reste 37 %", CU]], ["encore la même durée, R × C"]],
+      [23, [["Non : il faut "], ["5 fois R × C", CU]], ["ici 5 s ; avec R deux fois plus grande, 10 s", "ici 5 s ; R doublée, 10 s"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 14 && p.x < A.R + 16 && p.y > A.T - 16 && p.y < A.B + 22, s = G.sw && Math.hypot(p.x - G.sw[0], p.y - G.sw[1]) < 32; if (type === "down" && s){ bascule(); return; } if (orb.geste(type, p, h || s || drag || p.y > 412)) return; if (type === "move"){ c.cv.style.cursor = s ? "pointer" : h ? "ew-resize" : p.y < 412 ? "grab" : "default"; return; }
+      if (type === "down" && h){ demo.stop(); drag = true; } if (drag && (type === "down" || type === "drag")) tt = D.clamp(A.ix(p.x), 0, 10 * tau()); if (type === "up") drag = false; });
+    /* ---- circuit : points (a, b) du fil, à la hauteur HF ---- */
+    var HF = 0.045, P1 = [-0.74, -0.44], P2 = [-0.74, -0.08], PV = [-0.38, -0.26], XR = 0.50, XB = 0.90, BF = 0.45;
+    var F1 = [[-1.08, -0.2], [-1.08, -0.44], P1, PV, [XR, -0.26]], F2 = [[XB, 0.1], [XB, BF], [-1.08, BF], [-1.08, 0.2]], F3 = [[XR, -0.26], PV, P2, [-0.74, BF], [XB, BF], [XB, 0.1]];
+    function long(P){ var l = 0, i; for (i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; }
+    function ici(P, s){ var i, l; for (i = 1; i < P.length; i++){ l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s <= l) return [D.lerp(P[i - 1][0], P[i][0], s / l), D.lerp(P[i - 1][1], P[i][1], s / l)]; s -= l; } return P[P.length - 1]; }
+    function pile(x, Y, a, b, e){ var n = Y.n, cc = n ? ["#33476b", "#1a2944", "#223556"] : ["#3c5275", "#20304c", "#2a3d5e"], cap = n ? ["#a8402f", "#7d2a1d", "#933423"] : ["#e2604c", "#b93a28", "#cf4a37"], A = 0.15, B = 0.25, h = 0.30; Y.poly(x, [[a - A + 0.05, b - B + 0.05, 0], [a + A + 0.08, b - B + 0.05, 0], [a + A + 0.08, b + B + 0.08, 0], [a - A + 0.05, b + B + 0.08, 0]], n ? "#000814" : "#3b2a17", 0.22); Y.boite(x, a - A, b - B, 0, 2 * A, 0.15, h, cap); Y.boite(x, a - A, b - B + 0.15, 0, 2 * A, 2 * B - 0.15, h, cc);
+      [[-B + 0.075, 1], [B - 0.08, 0]].forEach(function(q){ Y.cyl(x, a - 0.07, b + q[0], h, 0.032, 0.04, "#c3cad4"); Y.plan(x, [a + 0.06, b + q[0], h + 0.001], [1, 0, 0], [0, 1, 0], function(z){ z.fillStyle = "#ffffff"; z.fillRect(-0.05, -0.012, 0.10, 0.024); if (q[1]) z.fillRect(-0.012, -0.05, 0.024, 0.10); }); });
+      Y.plan(x, [a + A + 0.001, b + B, h], [0, -2 * B + 0.15, 0], [0, 0, -h], function(z){ z.scale(1 / 35, 1 / 30); z.font = "900 " + (e.length > 4 ? 10.5 : 14) + "px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillStyle = "#ffffff"; z.fillText(e, 17.5, 16); }); }
+    function resi(x, Y, a0, a1, b, r){ var n = Y.n, be = n ? "#a8916a" : "#ecd7ab", w = 0.16, L = function(u, v, col, l, cap){ var p = Y.I(D.lerp(a0, a1, u), b, 0.10), q = Y.I(D.lerp(a0, a1, v), b, 0.10); x.save(); x.strokeStyle = col; x.lineWidth = l * Y.S; x.lineCap = cap || "butt"; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); x.restore(); }; x.save(); x.globalAlpha *= 0.24; D.line(x, [Y.I(a0 + 0.08, b + 0.05, 0), Y.I(a1, b + 0.05, 0)], n ? "#000814" : "#3b2a17", w * Y.S * 0.9); x.restore();
+      L(-0.16, 1.16, n ? "#9aa8bd" : "#b9c2cf", 0.03); L(0.1, 0.9, D.shade(be, -0.2), w, "round"); L(0.1, 0.9, be, w * 0.84, "round"); var d = r < 10 ? [r, 0, 2] : r < 100 ? [Math.floor(r / 10), r % 10, 3] : [1, 0, 4]; [[0.16, COD[d[0]]], [0.33, COD[d[1]]], [0.50, COD[d[2]]], [0.82, "#c9a227"]].forEach(function(q){ L(q[0] - 0.045, q[0] + 0.045, q[1], w * 0.97); }); var p = Y.I(D.lerp(a0, a1, 0.1), b, 0.10), q = Y.I(D.lerp(a0, a1, 0.9), b, 0.10); D.line(x, [[p[0], p[1] - w * Y.S * 0.27], [q[0], q[1] - w * Y.S * 0.27]], "rgba(255,255,255,.5)", w * Y.S * 0.13); }
+    function plot(x, Y, a, b){ Y.ombre(x, a, b, 0.06, 0.25); Y.cyl(x, a, b, 0, 0.052, 0.07, "#c9982f"); Y.cyl(x, a, b, 0.07, 0.034, 0.05, "#e6c15c"); }
+    var CB0 = -0.34, CB1 = 0.24, CH = 0.66, GRI = [[0.18, 0.2], [0.5, 0.2], [0.82, 0.2], [0.18, 0.5], [0.5, 0.5], [0.82, 0.5], [0.18, 0.8], [0.5, 0.8], [0.82, 0.8]], ORD = [4, 1, 7, 3, 5, 0, 8, 2, 6];
+    /* armature : plaque métallique et ses charges, qui apparaissent une à une */
+    function arma(x, Y, a, plus, f){ var n = Y.n, m = n ? ["#7d8ca3", "#4b5a72", "#5f7089"] : ["#eef2f6", "#9eabbb", "#c3ccd8"]; Y.boite(x, a - 0.02, CB0, 0.03, 0.04, CB1 - CB0, CH, m); Y.boite(x, a - 0.05, CB0 + 0.2, 0, 0.10, 0.18, 0.04, n ? "#3a4a66" : "#5f6f88"); var col = plus ? "#c8372d" : "#1f5fbf"; ORD.forEach(function(j, i){ var on = D.clamp(f * 9.001 - i, 0, 1); if (on <= 0) return; var g = GRI[j]; Y.plan(x, [a + 0.021, D.lerp(CB1, CB0, g[0]), 0.03 + CH * g[1]], [0, -1, 0], [0, 0, -1], function(z){ z.globalAlpha *= on; z.fillStyle = col; z.beginPath(); z.arc(0, 0, 0.078, 0, 6.2832); z.fill(); z.fillStyle = "#ffffff"; z.fillRect(-0.044, -0.011, 0.088, 0.022); if (plus) z.fillRect(-0.011, -0.044, 0.022, 0.088); }); }); }
+    function num(x, d){ return D.fx(x, d); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), e = +E.value, T = tau(), z = ph(tt), u = uc(tt), I = ((z.m ? e : 0) - u) / R.value, pc = u / e * 100, i, mA = Math.abs(I) < 0.0005 ? 0 : I;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else { var dt0 = tt - z.t; Q.head(ctx, W, [[z.m ? "Charge : " : "Décharge : "], [num(u, 2) + " V", CU]], [num(dt0, dt0 < 10 ? 2 : 1) + " s après avoir basculé, soit " + D.nz(dt0 / T, 1) + " fois R × C", "après " + D.nz(dt0 / T, 1) + " fois R × C"]); }
+      var SS = Math.min(W / 3.42, 134), Y = Q.cadre(SS, W * 0.5 + SS * 0.05, mob ? 262 : 268, dk, orb, [[-1.38, -0.66, -0.2], [1.2, -0.66, -0.2], [1.2, 0.66, -0.2], [-1.38, 0.66, -0.2], [0.9, -0.34, 0.75], [-1.2, -0.2, 0.35]], W, 92, 404), I3 = Y.I; lev += (z.m - lev) * (on && t < 0.1 ? 1 : 0.25);
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "p", function(x){ Y.socle(x, -1.32, 1.14, -0.60, 0.60, {sol: dk ? "#22436b" : "#e4edf7", ep: 0.13}); for (var a = -1.2; a < 1.1; a += 0.12) for (var b = -0.54; b < 0.56; b += 0.12) Y.disque(x, a, b, 0.001, 0.012, dk ? "#0c1a30" : "#a9bdd6"); });
+        /* fils : ombre, gaine, reflet */
+        var fils = [F1.slice(0, 3), [PV, [XR, -0.26]], F2, [P2, [-0.74, BF]]], g = dk ? "#8296b5" : "#46566f"; fils.forEach(function(P){ ctx.save(); ctx.globalAlpha *= 0.2; D.line(ctx, P.map(function(p){ return I3(p[0] + 0.025, p[1] + 0.025, 0); }), dk ? "#000814" : "#3b2a17", 0.05 * SS); ctx.restore(); }); fils.forEach(function(P){ var q = P.map(function(p){ return I3(p[0], p[1], HF); }); D.line(ctx, q, g, 0.056 * SS); D.line(ctx, q.map(function(w){ return [w[0] - 0.6, w[1] - 0.011 * SS]; }), D.shade(g, 0.35), 0.016 * SS); });
+        /* charges dans les fils : avancée proportionnelle à la charge déjà déplacée, donc vitesse proportionnelle à I */
+        var av = u / e * 3.4, bi = function(P, s, al){ var L = long(P), n = Math.round(L / 0.17), es = L / n; for (var j = 0; j < n; j++){ var q = ici(P, (((j * es + s) % L) + L) % L), p = I3(q[0], q[1], HF + 0.012); D.disc(ctx, p[0], p[1], 0.036 * SS, dk ? "#7a4d00" : "#a86b00"); D.disc(ctx, p[0], p[1], 0.028 * SS, "#ffc61a"); } void al; };
+        if (z.m){ bi(F1.slice(0, 4).concat([F1[4]]), av); bi(F2, av); bi([P2, [-0.74, BF]], 0); } else { bi(F3, -av); bi(F1.slice(0, 3), 0); bi([[-0.74, BF], [-1.08, BF], [-1.08, 0.2]], 0); }
+        /* repères 1 et 2 de l'interrupteur, écrits sur la platine */
+        [["1", -0.50, -0.53], ["2", -0.62, 0.02]].forEach(function(q){ Y.plan(ctx, [q[1], q[2], 0.002], [1, 0, 0], [0, 1, 0], function(w){ w.scale(0.01, 0.01); w.font = "900 " + (mob ? 17 : 15) + "px Mulish, system-ui, sans-serif"; w.textAlign = "center"; w.textBaseline = "middle"; w.fillStyle = dk ? "#cfe0f6" : "#1d3354"; w.fillText(q[0], 0, 0); }); });
+        var vm = [-0.22, -0.14];
+        Y.trie(ctx, [[-1.08, 0, function(){ pile(ctx, Y, -1.08, 0, D.nz(e, 1) + " V"); }], [0.17, BF, function(){ resi(ctx, Y, -0.06, 0.40, BF, +R.value); }],
+          [P1[0], P1[1], function(){ plot(ctx, Y, P1[0], P1[1]); }], [P2[0], P2[1], function(){ plot(ctx, Y, P2[0], P2[1]); }],
+          [PV[0] - 0.02, PV[1] + 0.02, function(){ plot(ctx, Y, PV[0], PV[1]); var la = D.lerp(P2[0], P1[0], lev), lb = D.lerp(P2[1], P1[1], lev), lh = 0.14 + 0.10 * Math.sin(Math.PI * lev); Y.tige(ctx, [PV[0], PV[1], 0.14], [la, lb, lh], 0.062, "#d9dfe8"); Y.tige(ctx, [D.lerp(PV[0], la, 0.55), D.lerp(PV[1], lb, 0.55), D.lerp(0.14, lh, 0.55)], [D.lerp(PV[0], la, 0.82), D.lerp(PV[1], lb, 0.82), D.lerp(0.14, lh, 0.82) + 0.005], 0.10, "#e07a2e"); }],
+          [XR, 0, function(){ arma(ctx, Y, XR, true, u / e); }],
+          [XR + 0.2, 0, function(){ ctx.save(); ctx.globalAlpha *= dk ? 0.28 : 0.42; Y.boite(ctx, XR + 0.10, CB0 + 0.05, 0.03, XB - XR - 0.20, CB1 - CB0 - 0.10, CH - 0.08, dk ? ["#a8c4e8", "#6d8db8", "#86a5cf"] : ["#ffffff", "#bcd6ee", "#d8e8f7"]); ctx.restore(); }],
+          [XB, 0, function(){ arma(ctx, Y, XB, false, u / e); }],
+          [vm[0] + 0.2, vm[1] + 0.13, function(){ [["#c8372d", [0.20, -0.06, 0.10], [XR, -0.02, 0.05]], ["#2b3443", [0.20, 0.05, 0.06], [XB, 0.20, 0.05]]].forEach(function(f, j){ var p = I3(f[1][0], f[1][1], f[1][2]), q = I3(f[2][0], f[2][1], f[2][2]), m = I3((f[1][0] + f[2][0]) / 2, f[1][1] + (j ? 0.14 : 0.08), 0.0); ctx.save(); ctx.strokeStyle = dk && j ? "#9db1cc" : f[0]; ctx.lineWidth = Math.max(2, SS * 0.022); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(m[0], m[1], q[0], q[1]); ctx.stroke(); ctx.restore(); });
+            Y.poly(ctx, [[vm[0] + 0.05, vm[1] + 0.05, 0], [vm[0] + 0.50, vm[1] + 0.05, 0], [vm[0] + 0.50, vm[1] + 0.34, 0], [vm[0] + 0.05, vm[1] + 0.34, 0]], dk ? "#000814" : "#3b2a17", 0.2); Y.boite(ctx, vm[0], vm[1], 0, 0.44, 0.26, 0.24, dk ? ["#c48a35", "#8a5c18", "#a8701f"] : ["#ffcf70", "#e39a2c", "#f0ae45"]); Y.plan(ctx, [vm[0], vm[1] + 0.261, 0.24], [0.44, 0, 0], [0, 0, -0.24], function(w){ w.scale(1 / 44, 1 / 24); w.fillStyle = "#14233a"; w.fillRect(3, 4, 38, 16); w.font = "900 11.5px Mulish, system-ui, sans-serif"; w.textAlign = "center"; w.textBaseline = "middle"; w.fillStyle = "#8ff0b4"; w.fillText(num(u, 2) + " V", 22, 12.6); }); }]]);
+      });
+      /* étiquettes : courant, condensateur */
+      G.sw = I3((PV[0] + D.lerp(P2[0], P1[0], lev)) / 2, (PV[1] + D.lerp(P2[1], P1[1], lev)) / 2, 0.16); if (!on) D.appel(ctx, G.sw[0], G.sw[1], 17, "#e07a2e", T0);
+      Q.tag(ctx, G.sw[0] + (mob ? 42 : 60), Math.max(mob ? 102 : 104, G.sw[1] - (mob ? 54 : 70)), [[z.m ? "position 1 : charge" : "position 2 : décharge", "#a85a00", mob ? 13.5 : 15]], G.sw[0], G.sw[1] - 8, W);
+      var pr = I3(0.17, BF, 0.02); Q.tag(ctx, pr[0] - (mob ? 58 : 84), pr[1] + (mob ? 46 : 58), [["I = " + num(mA, Math.abs(E.value / R.value) < 0.1 ? 3 : 2) + " mA", CI, mob ? 14.5 : 16.5], ["dans R", "#10305c", mob ? 12.5 : 13.5]], pr[0], pr[1] + 4, W);
+      var pc1 = I3(XB, CB1, 0.10); Q.tag(ctx, Math.min(pc1[0] + 26, W - 50), pc1[1] + (mob ? 40 : 52), [["condensateur", "#10305c", mob ? 13.5 : 14.5]], pc1[0] + 6, pc1[1] + 6, W); if (!SFA.studio) orb.conseil(ctx, 96, 404, T0);
+      /* ---- carte : courbe ---- */
+      var cu = vue.value !== "i", Im = e / R.value, ndI = Im >= 1 ? 1 : Im >= 0.1 ? 2 : 3, col = cu ? CU : CI; Q.carte(ctx, 14, 420, W - 28, H - 434); D.T(ctx, cu ? mob ? "tension U_{C} (V)" : "tension U_{C} du condensateur (V)" : "courant I (mA)", 30, 438, {s: 14, w: 800, c: col, a: "left"}); D.T(ctx, "R × C = " + D.nz(T, T < 1 ? 2 : 1) + " s", W - 32, 438, {s: mob ? 13.5 : 15, w: 800, c: D.INK, a: "right"});
+      var sx = D.nice(2 * T * 0.999), xt = []; for (i = 0; i * sx <= 10 * T * 1.001; i++) xt.push([i * sx, D.nz(i * sx, 3)]); var A = G.A = D.plot(ctx, {L: cu ? 54 : 66, R: W - 36, T: 460, B: H - 50, x0: 0, x1: 10 * T, y0: cu ? 0 : -Im * 1.05, y1: cu ? e * 1.1 : Im * 1.05, xt: xt, yt: (cu ? [0, e / 2, e] : [-Im, 0, Im]).map(function(w){ return [w, cu ? D.nz(w, 2) : num(w, ndI)]; })}); D.T(ctx, "temps (s)", A.R + 4, A.B + 25, {s: 13, w: 700, c: D.MUT, a: "right"});
+      var f = function(x){ return cu ? uc(x) : ((ph(x).m ? e : 0) - uc(x)) / R.value; }; if (!cu) D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], D.MUT, 1.2); if (cu) D.line(ctx, [[A.L, A.Y(e)], [A.R, A.Y(e)]], D.MUT, 1.3, [5, 4]);
+      /* fin de course : la suite, en gris, seulement pour l'élève qui revient en arrière */
+      Z.forEach(function(q, j){ var a = q.t, b = Math.min(tt, j + 1 < Z.length ? Z[j + 1].t : 1e9); if (b <= a) return; var K = [], n = 90, w; for (i = 0; i <= n; i++){ w = a + (b - a) * i / n; var uu = (q.m ? e : 0) + (q.U - (q.m ? e : 0)) * Math.exp(-(w - a) / T); K.push([A.X(w), A.Y(cu ? uu : ((q.m ? e : 0) - uu) / R.value)]); } D.line(ctx, K, col, 3.2); });
+      /* repères à τ de chaque phase */
+      if (cu) Z.forEach(function(q){ var x = q.t + T, us = (q.m ? e : 0) + (q.U - (q.m ? e : 0)) * Math.exp(-1); if (tt < x - 1e-6 || x > 10 * T || j2(q, x)) return; D.line(ctx, [[A.X(x), A.B], [A.X(x), A.Y(us)]], "#b85f00", 1.6, [4, 4]); D.dot(ctx, A.X(x), A.Y(us), "#b85f00", 4.5); var jus = q.m ? q.U < 0.01 : Math.abs(q.U - e) < 0.02 * e, tx = q.m ? "63 %" : "37 %"; if (jus) D.T(ctx, tx, A.X(x) + 10, A.Y(us) + (q.m ? 9 : -9), {s: mob ? 15 : 17, w: 800, c: "#b85f00", a: "left", halo: true}); });
+      function j2(q, x){ var n = Z.indexOf(q); return n + 1 < Z.length && Z[n + 1].t < x; }
+      if (tt >= 5 * T - 1e-6 && cu && Z[0].m && Z[0].U < 0.01 && (!Z[1] || Z[1].t >= 5 * T - 1e-6)){ D.T(ctx, "99 %", A.X(5 * T) - 4, A.Y(e) + 17, {s: mob ? 15 : 17, w: 800, c: CU, a: "right", halo: true}); }
+      var X = A.X(Math.min(tt, 10 * T)), yy = A.Y(f(tt)); if (!on) D.appel(ctx, X, yy, 9, col, T0); D.dot(ctx, X, yy, col, 7.5); V.end();
+      var qq = C.value * u * 1e-3, en = 0.5 * C.value * u * u * 1e-3; ro.set(0, D.nz(T, 3) + " s"); ro.set(1, num(tt, T < 0.2 ? 3 : 2) + " s"); ro.set(2, num(u, 2) + " V (" + num(pc, 0) + " %)"); ro.set(3, num(mA, Im < 0.1 ? 3 : 2) + " mA"); ro.set(4, num(qq, qq < 0.1 ? 3 : 2) + " mC"); ro.set(5, num(en, en < 0.1 ? 3 : 2) + " mJ");
+      nt(z.m ? "Interrupteur en 1 : la pile charge le condensateur. Le courant part de E/R = " + num(Im, ndI + 1) + " mA, puis diminue : I = (E − U_C)/R. Armatures écartées pour montrer les charges ; temps ralenti ou accéléré à l'écran." : "Interrupteur en 2 : le condensateur se vide dans la résistance. Le courant change de sens (I < 0). Aucune charge ne traverse l'isolant."); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag && tt < 10 * tau()){ tt = Math.min(10 * tau(), tt + dt * tau() * 0.55); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c09-rc> */
 
 
 SFA.sim({

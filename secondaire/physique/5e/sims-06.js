@@ -607,148 +607,83 @@ SFA.sim({
 })();
 /* </v8 p5-c06-virage> */
 
+/* <v8 p5-c06-rotor> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : la scène 3D du manège est gardée et agrandie ; démo en boucle (plancher ouvert, forces au ralenti, glissade), jauge de rotation que l'on glisse */
+var H = 620, TAU = 2 * Math.PI, nz = function(v, d){ return D.nz(v, d == null ? 2 : d); }, NO = "#1f3a5f", OR = "#d9650f", VE = "#0f7a5c", RO = "#c8372d";
 SFA.sim({
   id: "p5-c06-rotor", ch: "c06", tag: "Pour aller plus loin",
   titre: "Le manège Rotor : plaqué à la paroi, sans plancher",
-  resume: "Vitesse de rotation → « gravité » ressentie et condition pour ne pas glisser.",
-  but: "Le cylindre tourne avec ses passagers adossés à la paroi. Ouvre le plancher : il descend. Restent-ils collés au mur ? Baisse la rotation (ou arrête le manège) jusqu'à ce qu'ils glissent, puis modifie le rayon et l'adhérence. Glisse sur la scène pour tourner autour du manège.",
+  resume: "Le manège tourne, le plancher s'ouvre : au-dessus d'une certaine rotation, les passagers restent collés au mur.",
+  but: "Touche le manège (ou le bouton) pour ouvrir le plancher : les passagers restent-ils collés au mur ? Glisse ensuite le curseur sous le manège pour ralentir la rotation et trouve la limite. Change le rayon et l'adhérence, et glisse la scène pour tourner autour.",
   aRetenir: "La paroi pousse la personne vers le centre avec N = m·ω²·R (c'est la force centripète). Le frottement statique vertical, f ≤ μ·N, doit équilibrer le poids : on ne glisse pas si μ·ω²·R ≥ g, c'est-à-dire ω ≥ √(g/(μ·R)).",
-  piege: "La personne n'est pas « poussée contre le mur par la force centrifuge » : c'est le mur qui la pousse vers le centre. Ce qu'elle ressent comme une gravité vers l'extérieur est la réaction N de la paroi. Et la masse n'intervient pas dans la vitesse minimale.",
+  piege: "La personne n'est pas « poussée contre le mur par la force centrifuge » : c'est le mur qui la pousse vers le centre. Ce qu'elle ressent comme une gravité vers l'extérieur est la réaction N de la paroi. Et la masse n'intervient pas dans la rotation minimale.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.8});
-    if (c.W < 600){ c.ratio = 1.05; c.resize(); }
-    var gr = k.canvas(170);
-    var R = k.slider("Rayon du cylindre", 2, 5, 0.1, 3, "m");
-    var tr = k.slider("Rotation", 5, 40, 1, 32, "tr/min");
-    var mu = k.slider("Adhérence μ (vêtement/paroi)", 0.1, 0.8, 0.05, 0.4, "");
-    var sp = k.seg("Temps", [[1, "Réel"], [0.35, "Ralenti"]], 1);
-    var fo = k.toggle("Forces sur le passager en jaune", true);
-    var ro = k.readouts(["Vitesse angulaire", "Vitesse linéaire", "Accélération centripète", "Réaction / poids", "Frottement requis / maximal", "Rotation minimale"]);
-    var nt = k.note("", "");
-    var g = P5.g, DROP = 1.4, TOP = 2.6, BOT = -1.7, SK = -1.55, NP = 6;
-    var st = {w: tr.value * 2 * Math.PI / 60, on: true, fT: 0, f: 0, ang: 0.35, yaw: 0, pitch: 0.52, t: 0};
-    var pas = []; for (var i = 0; i < NP; i++) pas.push({h: 0, v: 0});
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 26.6, T0 = 0, G = {}, g = 9.81, DROP = 1.3, TOP = 2.25, BOT = -1.55, NP = 6, RPM = TAU / 60, cam = {yaw: 0, pitch: 0.44}, dr = null;
+    var R = k.slider("Rayon du cylindre", 2, 5, 0.1, 3, "m", stop), tr = k.slider("Rotation", 5, 40, 1, 32, "tr/min", stop), mu = k.slider("Adhérence μ (vêtement/paroi)", 0.1, 0.8, 0.05, 0.4, "", stop), sp = k.seg("Temps", [[1, "Réel"], [0.2, "Ralenti ×5"]], 1, stop), fo = k.toggle("Forces sur le passager en jaune", true, stop);
+    var bF = k.button("Ouvrir le plancher", function(){ stop(); plancher(); }, true), demo = D.demo(k, function(){ R.set(3); mu.set(0.4); cam.yaw = 0; cam.pitch = 0.44; drive(0); }), ro = k.readouts(["Vitesse angulaire", "Vitesse linéaire", "Accélération centripète", "Réaction / poids", "Frottement nécessaire / maximal", "Rotation minimale"]), nt = D.note(k);
+    var st = {w: 32 * RPM, ang: 0, f: 0, fT: 0, h: 0, v: 0, sf: 1};
+    function plancher(){ st.fT = st.fT < 0 ? 0 : -DROP; bF.textContent = st.fT < 0 ? "Remonter le plancher" : "Ouvrir le plancher"; }
+    function stop(){ if (demo.on){ demo.stop(); tr.set(Math.round(st.w / RPM)); bF.textContent = st.fT < 0 ? "Remonter le plancher" : "Ouvrir le plancher"; } }
+    /* un pas de calcul : rotation, plancher, glissade (glissement : même μ qu'à l'arrêt) */
+    function pas(s, dt, wT, rr, m){ var dw = 1.4 * dt; s.w += D.clamp(wT - s.w, -dw, dw); s.ang += s.w * dt; var df = 1.0 * dt; s.f += D.clamp(s.fT - s.f, -df, df); var a = s.w * s.w * rr; if (s.h > s.f + 1e-6){ if (m * a >= g - 1e-9 && s.v === 0) s.v = 0; else { s.v = Math.min(0, s.v - (g - m * a) * dt); s.h += s.v * dt; } } if (s.h <= s.f){ s.h = s.f; s.v = 0; } }
+    /* ---- démo calculée une fois, puis lue à l'instant t ---- */
+    var TB = [], DT = 0.01; (function(){ var s = {w: 32 * RPM, ang: 0, f: 0, fT: 0, h: 0, v: 0}, i, n = Math.round(TF / DT), t, sf; for (i = 0; i <= n; i++){ t = i * DT; sf = t < 6 ? 1 : t < 7 ? D.lerp(1, 0.06, t - 6) : t < 15.3 ? 0.06 : t < 16 ? D.lerp(0.06, 1, (t - 15.3) / 0.7) : 1; TB.push([s.ang, s.w, s.f, s.h, s.v, sf]); s.fT = t < 3.8 || t > 21.2 ? 0 : -DROP; var q = sf < 1 && t < 7 ? 1 : sf; pas(s, DT * q, (t > 15.9 && t < 21.6 ? 25 : 32) * RPM, 3, 0.4); }
+      var a7 = TB[700][0], dec = 168 / 180 * Math.PI - 0.3 - a7, fin = TB[n][0], co = Math.round(fin / TAU) * TAU - fin; TB.forEach(function(z, i){ z[0] += dec + co * D.ease(D.u(i * DT, 16, TF)); }); })();
+    function drive(t){ var z = TB[Math.min(TB.length - 1, Math.round(t / DT))]; st.ang = z[0]; st.w = z[1]; st.f = z[2]; st.h = z[3]; st.v = z[4]; st.sf = z[5]; st.fT = t < 3.8 || t > 21.2 ? 0 : -DROP; tr.set(Math.round(st.w / RPM)); }
+    var TI = [[0, "Sans plancher, tombe-t-on ?", ""],
+      [3.2, "On ouvre le plancher", ""],
+      [6, [["Ils restent "], ["collés au mur", VE]], ["le mur les pousse vers le centre : 3,4 fois leur poids", "le mur les pousse : 3,4 fois leur poids"]],
+      [11, [["Le frottement "], ["porte leur poids", VE]], ["il pourrait porter jusqu'à 1,37 fois ce poids"]],
+      [15.5, "On ralentit le manège", ""],
+      [17.9, [["À 25 tours par minute : "], ["ils glissent", RO]], ["le mur ne pousse plus assez fort"]],
+      [21.2, [["Non, "], ["au-dessus de 27,3 tours/min", VE]], ["pour ce manège : rayon 3 m, adhérence 0,4"]]];
+    function jauge(p){ var A = G.J; return !!A && p.y > A.y - 24 && p.y < A.y + 30 && p.x > A.x - 16 && p.x < A.x + A.w + 16; }
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, q){ var p = V.pt(q), J = jauge(p), sc = p.y > 88 && p.y < 468; if (type === "move"){ c.cv.style.cursor = J ? "ew-resize" : sc ? "grab" : "default"; return; }
+      if (type === "down"){ if (J){ stop(); dr = {j: 1}; } else if (sc) dr = {x: p.x, y: p.y, yaw: cam.yaw, pitch: cam.pitch, t: performance.now(), m: false}; }
+      if (dr && dr.j && type !== "up") tr.set(D.clamp(Math.round(5 + (p.x - G.J.x) / G.J.w * 35), 5, 40));
+      if (dr && !dr.j && type === "drag"){ if (Math.hypot(p.x - dr.x, p.y - dr.y) > 5) dr.m = true; if (dr.m){ cam.yaw = dr.yaw - (p.x - dr.x) * 0.008; cam.pitch = D.clamp(dr.pitch + (p.y - dr.y) * 0.006, 0.14, 1.1); cam.fait = true; } }
+      if (type === "up"){ if (dr && !dr.j && !dr.m && performance.now() - dr.t < 400){ stop(); plancher(); } dr = null; } render(); });
     var COL = ["#f4c542", "#2f7fd1", "#c43a7a", "#24775a", "#e07a1f", "#6236c4"], PANTS = ["#2c3a4e", "#3b4a63", "#4a3b2f", "#2c3a4e", "#1f2937", "#5f6b7a"], HAIR = ["#5b3b25", "#1f1a17", "#a0612b", "#2b2118", "#d9b26a", "#3a2a1e"];
-    var bFloor = k.button("⬇ Ouvrir le plancher", function(){ st.fT = st.fT < 0 ? 0 : -DROP; bFloor.textContent = st.fT < 0 ? "⬆ Remonter le plancher" : "⬇ Ouvrir le plancher"; }, true);
-    var bMot = k.button("Arrêter le manège", function(){ st.on = !st.on; bMot.textContent = st.on ? "Arrêter le manège" : "Relancer le manège"; });
-    function wTarget(){ return st.on ? tr.value * 2 * Math.PI / 60 : 0; }
-    var lp = k.loop(function(dt){
-      dt *= sp.value; st.t += dt;
-      var wt = wTarget(), dw = 1.4 * dt; st.w += Math.max(-dw, Math.min(dw, wt - st.w));
-      st.ang += st.w * dt;
-      var df = 1.2 * dt; st.f += Math.max(-df, Math.min(df, st.fT - st.f));
-      var a = st.w * st.w * R.value, holds = mu.value * a >= g - 1e-9;
-      pas.forEach(function(p){
-        if (p.h > st.f + 1e-6){
-          if (holds) p.v = 0;
-          else { p.v -= (g - mu.value * a) * dt; p.h += p.v * dt; }
-        }
-        if (p.h <= st.f){ p.h = st.f; p.v = 0; }
-      });
-      k.redraw();
-    });
-    lp.play();
-    P5d.orbit(c, k, st, {p0: 0.12, p1: 1.2});
-    function arrowsFor(sc, base, uIn, Nmg, state){
-      var s = 0.42, cen = [base[0], base[1] + 1.05, base[2]], pal = S.draw.palette;
-      var Ln = Math.min(2.4, Nmg * s);
-      sc.arrow(cen, [cen[0] + uIn[0] * Ln, cen[1], cen[2] + uIn[2] * Ln], pal.red, "N", {w: 4});
-      sc.arrow([cen[0] - uIn[0] * 0.06, cen[1] - 0.05, cen[2] - uIn[2] * 0.06], [cen[0] - uIn[0] * 0.06, cen[1] - 0.05 - s, cen[2] - uIn[2] * 0.06], pal.ink, "P", {w: 4, dx: 4});
-      if (state === "floor") sc.arrow([base[0] + uIn[0] * 0.12, base[1] + 0.02, base[2] + uIn[2] * 0.12], [base[0] + uIn[0] * 0.12, base[1] + 0.02 + s, base[2] + uIn[2] * 0.12], pal.green, "plancher", {w: 3.4, size: 11});
-      else { var fl = state === "hold" ? 1 : Math.min(1, mu.value * Nmg); sc.arrow([cen[0] - uIn[0] * 0.2, cen[1] + 0.05, cen[2] - uIn[2] * 0.2], [cen[0] - uIn[0] * 0.2, cen[1] + 0.05 + fl * s, cen[2] - uIn[2] * 0.2], pal.green, "f", {w: 4}); }
-    }
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, Rv = R.value, Rr = Math.max(Rv, 2.6);
-      var w = tr.value * 2 * Math.PI / 60, a = w * w * Rv, N = a / g, wmin = Math.sqrt(g / (mu.value * Rv)), trmin = wmin * 60 / (2 * Math.PI);
-      var holds = mu.value * a >= g - 1e-9;
-      var aC = st.w * st.w * Rv, Nc = aC / g, holdsC = mu.value * aC >= g - 1e-9;
-      /* décor : ciel, fête foraine lointaine */
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, c.H, [[0, "#bcd9f2"], [0.55, "#e9f2fb"], [1, "#f4efe6"]]); ctx.fillRect(0, 0, c.W, c.H);
-      var dist = 3.3 * Rr + 5, focal = Math.min(c.W * 0.95, c.H * 1.1) * dist / (2 * Rr + 2.2);
-      var cam = {yaw: st.yaw, pitch: st.pitch, dist: dist, target: [0, 0.35, 0], focal: focal, cx: c.W / 2, cy: c.H * 0.53};
-      /* horizon : sol lointain */
-      var hz = new P5d.Cam(cam).p([0, BOT, -400]).y;
-      ctx.fillStyle = P5x.lin(ctx, 0, hz, 0, c.H, [[0, "#d9d2c4"], [1, "#cbbfa9"]]); ctx.fillRect(0, hz, c.W, c.H - hz);
-      for (var q = 0; q < 7; q++){ var bx = ((q * 0.17 + 0.05) % 1) * c.W, bh = 18 + (q * 37) % 30; ctx.fillStyle = ["rgba(196,58,122,.22)", "rgba(47,127,209,.22)", "rgba(224,122,31,.22)"][q % 3]; ctx.beginPath(); ctx.moveTo(bx - 22, hz); ctx.lineTo(bx, hz - bh); ctx.lineTo(bx + 22, hz); ctx.fill(); }
-      /* 1. sol, socle */
-      var L1 = P5d.scene(c, cam);
-      L1.disc([0, BOT, 0], Rv + 3.2, 40, "#d8cdb9", {flat: true});
-      L1.disc([0, BOT + 0.001, 0], Rv + 1.1, 40, "#b9b2a6", {flat: true});
-      L1.draw();
-      /* 2. fosse et bas de paroi (sous le plancher) */
-      var L2 = P5d.scene(c, cam);
-      L2.disc([0, BOT + 0.05, 0], Rv, 32, "#3b4556", {flat: true});
-      L2.wall([0, 0, 0], Rv, BOT + 0.05, st.f - 0.05, 32, function(){ return "#5d6878"; }, {cull: true});
-      L2.draw();
-      /* 3. plancher (tourne avec le cylindre) */
-      var L3 = P5d.scene(c, cam), n = 24, fy = st.f;
-      for (i = 0; i < n; i++){ var a0 = st.ang + i / n * 2 * Math.PI, a1 = st.ang + (i + 1) / n * 2 * Math.PI;
-        L3.poly([[0, fy, 0], [Rv * 0.985 * Math.cos(a0), fy, Rv * 0.985 * Math.sin(a0)], [Rv * 0.985 * Math.cos(a1), fy, Rv * 0.985 * Math.sin(a1)]], i % 2 ? "#8b9bb3" : "#a3b2c7", {flat: true}); }
-      L3.disc([0, fy + 0.005, 0], 0.35, 16, "#5d6878", {flat: true});
-      pas.forEach(function(p, j){ var phi = st.ang + j * 2 * Math.PI / NP + 0.3, rr = Rv - 0.35, gap = p.h - fy; L3.shadow([rr * Math.cos(phi), fy + 0.01, rr * Math.sin(phi)], 0.3 + gap * 0.12, 0.3 + gap * 0.12, Math.max(0.06, 0.24 - gap * 0.09)); });
-      L3.draw();
-      /* 4. paroi intérieure du fond : panneaux rouges et crème qui tournent */
-      var L4 = P5d.scene(c, cam);
-      if (fy < -0.02) L4.wall([0, 0, 0], Rv, fy, 0, 36, function(j){ return j % 2 ? "#7b8696" : "#6d7888"; }, {cull: true, rot: st.ang});
-      L4.wall([0, 0, 0], Rv, Math.max(fy, 0), TOP, 36, function(j){ return (Math.floor(j / 2) % 2) ? "#f3e6cf" : "#cf4a3c"; }, {cull: true, rot: st.ang});
-      for (i = 0; i < 36; i++){ var e0 = i / 36 * 2 * Math.PI, e1 = (i + 1) / 36 * 2 * Math.PI; L4.tube([Rv * 0.995 * Math.cos(e0), 0, Rv * 0.995 * Math.sin(e0)], [Rv * 0.995 * Math.cos(e1), 0, Rv * 0.995 * Math.sin(e1)], 0.05, "#e8c35a", {butt: true, plain: true}); }
-      L4.draw();
-      /* 5. scène triée : passagers, paroi avant vitrée, anneaux */
-      var sc = P5d.scene(c, cam), yel = null;
-      pas.forEach(function(p, j){
-        var phi = st.ang + j * 2 * Math.PI / NP + 0.3, rr = Rv - 0.2, x = rr * Math.cos(phi), z = rr * Math.sin(phi);
-        var face = Math.atan2(-Math.cos(phi), -Math.sin(phi)), onFloor = p.h <= st.f + 1e-4, sliding = p.v < -0.01;
-        var pose = onFloor && st.f > -0.05 ? {haL: [-0.19, 0.5, -0.04], haR: [0.19, 0.5, -0.04], elL: [-0.17, 0.64, -0.05], elR: [0.17, 0.64, -0.05]}
-          : sliding ? {elL: [-0.24, 0.9, -0.08], elR: [0.24, 0.9, -0.08], haL: [-0.3, 1.04, -0.1], haR: [0.3, 1.04, -0.1], footL: [-0.11, 0, 0.04], footR: [0.11, 0, 0.04]}
-          : {elL: [-0.26, 0.76, -0.1], elR: [0.26, 0.76, -0.1], haL: [-0.36, 0.84, -0.12], haR: [0.36, 0.84, -0.12], footL: [-0.1, 0, -0.02], footR: [0.1, 0, -0.02], kneeL: [-0.08, 0.27, 0.01], kneeR: [0.08, 0.27, 0.01]};
-        P5d.person(sc, {at: [x, p.h, z], face: face, h: 1.68, lean: -0.04, shirt: COL[j], pants: PANTS[j], hair: HAIR[j], pose: pose, shadow: false});
-        if (j === 0) yel = {base: [x, p.h, z], uIn: [-Math.cos(phi), 0, -Math.sin(phi)], state: onFloor ? "floor" : (holdsC ? "hold" : "slide")};
-      });
-      /* paroi extérieure : vitrée à l'avant (on voit à l'intérieur), socle opaque */
-      for (i = 0; i < 36; i++){ var b0 = st.ang + i / 36 * 2 * Math.PI, b1 = st.ang + (i + 1) / 36 * 2 * Math.PI;
-        var p0 = [Rv * Math.cos(b0), 0, Rv * Math.sin(b0)], p1 = [Rv * Math.cos(b1), 0, Rv * Math.sin(b1)];
-        sc.poly([[p1[0], SK, p1[2]], [p0[0], SK, p0[2]], [p0[0], TOP, p0[2]], [p1[0], TOP, p1[2]]], "#8fb3dd", {cull: true, alpha: 0.16, stroke: i % 3 ? null : "rgba(70,95,130,.28)", lw: 1});
-        sc.poly([[p1[0], BOT, p1[2]], [p0[0], BOT, p0[2]], [p0[0], SK, p0[2]], [p1[0], SK, p1[2]]], i % 2 ? "#a93a2f" : "#b8463a", {cull: true});
-        sc.tube([p0[0], TOP, p0[2]], [p1[0], TOP, p1[2]], 0.12, "#4b5563", {butt: true, plain: true});
-        sc.tube([p0[0] * 1.005, SK, p0[2] * 1.005], [p1[0] * 1.005, SK, p1[2] * 1.005], 0.07, "#e8c35a", {butt: true, plain: true});
-      }
-      /* axe et moteur au-dessus */
-      if (fo.value && yel) arrowsFor(sc, yel.base, yel.uIn, Nc, yel.state);
-      /* sens de rotation */
-      var A0 = sc.cam.p([0, fy, 0]), A1 = sc.cam.p([0, TOP + 1.1, 0]);
-      sc.add(-5e5, function(cx2){ cx2.save(); cx2.strokeStyle = "rgba(98,54,196,.55)"; cx2.lineWidth = 1.6; cx2.setLineDash([6, 5]); cx2.beginPath(); cx2.moveTo(A0.x, A0.y); cx2.lineTo(A1.x, A1.y); cx2.stroke(); cx2.restore(); });
-      var rp = []; for (i = 0; i <= 20; i++){ var aa = 0.4 + i * 0.22; rp.push([0.75 * Math.cos(aa), TOP + 0.85, 0.75 * Math.sin(aa)]); }
-      for (i = 0; i < 18; i++) sc.tube(rp[i], rp[i + 1], 0.06, pal.violet, {plain: true, bias: -6e5});
-      sc.arrow(rp[18], rp[20], pal.violet, "ω", {w: 3, size: 12});
-      sc.draw();
-      /* tableau de bord */
-      var small = c.W < 470;
-      var stat = st.f > -0.02 ? (holdsC ? ["Plancher en place", pal.grey] : ["Plancher en place · rotation trop lente", pal.amber]) : (pas[0].h <= st.f + 1e-4 ? ["Ils ont glissé jusqu'au plancher", pal.red] : holdsC ? ["Ça tient : plaqués à la paroi !", pal.green] : ["Ça glisse !", pal.red]);
-      P5d.card(c, 10, 10, stat[0], ["N = m·ω²·R = " + S.fmt(Nc, 2) + " m·g (paroi → centre)", "f max = μ·N = " + S.fmt(mu.value * Nc, 2) + " m·g " + (holdsC ? "≥" : "<") + " P = m·g"], stat[1], {size: small ? 11 : 12});
-      /* jauge de frottement (à la rotation actuelle) */
-      var need = aC > 1e-6 ? g / (mu.value * aC) : Infinity, gw = small ? 124 : 150, gx = c.W - gw - 10, gy = small ? c.H - 92 : 10;
-      S.draw.panel(c, gx, gy, gw, 52, {radius: 9});
-      S.draw.text(c, "f requis / f max", gx + 10, gy + 13, {align: "left", size: 10.5, color: "#5f6b7a", weight: 700});
-      P5x.rr(ctx, gx + 10, gy + 24, gw - 20, 9, 4.5); ctx.fillStyle = "#e7ebf0"; ctx.fill();
-      var fr = Math.min(1, isFinite(need) ? need / 1.25 : 1); P5x.rr(ctx, gx + 10, gy + 24, Math.max(4, (gw - 20) * fr), 9, 4.5); ctx.fillStyle = need <= 1 ? pal.green : pal.red; ctx.fill();
-      ctx.fillStyle = pal.ink; ctx.fillRect(gx + 10 + (gw - 20) / 1.25 - 1, gy + 21, 2, 15);
-      S.draw.text(c, isFinite(need) ? (need > 9.99 ? "> 999 %" : S.fmt(need * 100, 0) + " %") : "∞", gx + 10, gy + 43, {align: "left", size: 11, color: need <= 1 ? pal.green : pal.red, weight: 800});
-      S.draw.text(c, "100 %", gx + 10 + (gw - 20) / 1.25, gy + 43, {size: 9.5, color: "#5f6b7a", weight: 700});
-      S.draw.label(c, S.fmt(st.w * 60 / (2 * Math.PI), 0) + " tr/min · ω = " + S.fmt(st.w, 2) + " rad/s", 10, c.H - 14, {align: "left", color: pal.violet, size: 11.5});
-      P5d.grabHint(c, small ? "Glisse : tourner" : "Glisse pour tourner autour du manège");
-      /* graphe : adhérence nécessaire selon la rotation */
-      gr.clear();
-      var ax = S.draw.axes(gr, {x0: 5, x1: 40, y0: 0, y1: 1, xl: "rotation (tr/min)", yl: "μ nécessaire", stepX: 5, stepY: 0.25});
-      var muMin = function(n){ var ww = n * 2 * Math.PI / 60; return g / (ww * ww * Rv); };
-      S.draw.area(gr, ax, function(x){ return Math.min(1, Math.max(0, mu.value)); }, Math.max(5, trmin), 40, pal.green, 0.12, function(x){ return Math.min(mu.value, muMin(x)); });
-      S.draw.fn(gr, ax, function(x){ var m0 = muMin(x); return m0 > 1.02 ? NaN : m0; }, pal.acc, 2.4);
-      S.draw.line(gr, ax.X(5), ax.Y(mu.value), ax.X(40), ax.Y(mu.value), pal.amber, 2, [6, 4]);
-      S.draw.text(gr, "μ = " + S.fmt(mu.value, 2), ax.X(40) - 4, ax.Y(mu.value) - 9, {align: "right", size: 11, color: pal.amber});
-      if (trmin <= 40){ S.draw.line(gr, ax.X(trmin), ax.Y(0), ax.X(trmin), ax.Y(mu.value), pal.grey, 1.2, [3, 3]); S.draw.text(gr, "min " + S.fmt(trmin, 1), ax.X(trmin), ax.Y(0) - 9, {size: 10.5, color: pal.ink}); }
-      S.draw.dot(gr, ax.X(tr.value), ax.Y(Math.min(1, muMin(tr.value))), 6, holds ? pal.green : pal.red);
-      ro.set(0, S.fmt(w, 2) + " rad/s"); ro.set(1, S.fmt(w * Rv, 1) + " m/s"); ro.set(2, S.fmt(a, 1) + " m/s² (" + S.fmt(N, 1) + " g)"); ro.set(3, S.fmt(N, 2));
-      ro.set(4, S.fmt(g / (mu.value * a) * 100, 0) + " %"); ro.set(5, S.fmt(trmin, 1) + " tr/min");
-      nt.set((holds ? "μ·N = " + S.fmt(mu.value * N, 2) + " m·g ≥ m·g : le frottement statique peut compenser le poids (il n'en utilise que " + S.fmt(g / (mu.value * a) * 100, 0) + " %). Plancher ouvert, les passagers restent collés." : "μ·N = " + S.fmt(mu.value * N, 2) + " m·g < m·g : le frottement maximal ne compense pas le poids, les passagers glissent dès que le plancher descend. Il faut au moins " + S.fmt(trmin, 1) + " tr/min.") + " <small>(Glissade : modèle simplifié, même μ qu'à l'arrêt.)</small>", holds ? "ok" : "warn");
-    });
+    /* ---- scène 3D (moteur P5d du cours) : rend la position à l'écran des flèches ---- */
+    function manege(ctx, W, y0, y1, Rv, n, flech){ var i, Rr = Math.max(Rv, 2.6), dist = 3.3 * Rr + 5, hs = (TOP - BOT + 0.35) * Math.cos(cam.pitch) + 2 * Rr * 1.12 * Math.sin(cam.pitch), px = Math.min((W - 14) / (2 * Rr * 1.13), (y1 - y0) / hs), o = {yaw: cam.yaw, pitch: cam.pitch, dist: dist, target: [0, (TOP + BOT) / 2 + 0.05, 0], focal: px * dist, cx: W / 2, cy: (y0 + y1) / 2 + 4}, L, fy = st.f, SK = BOT + 0.14;
+      function cer(a, r, y){ return [r * Math.cos(a), y, r * Math.sin(a)]; }
+      L = P5d.scene(c, o); L.disc([0.25, BOT, 0.2], Rv * 1.17 + 0.25, 44, n ? "#0a1526" : "#c3ccd8", {flat: true, alpha: 0.55}); L.disc([0, BOT + 0.002, 0], Rv * 1.10 + 0.1, 44, n ? "#2a3a52" : "#aeb9c7", {flat: true}); L.draw();
+      L = P5d.scene(c, o); L.disc([0, BOT + 0.05, 0], Rv, 32, "#2b3445", {flat: true}); L.wall([0, 0, 0], Rv, BOT + 0.05, fy - 0.05, 36, function(j){ return j % 2 ? "#566173" : "#5f6b7e"; }, {cull: true, rot: st.ang}); L.draw();
+      L = P5d.scene(c, o); for (i = 0; i < 24; i++) L.poly([[0, fy, 0], cer(st.ang + i / 24 * TAU, Rv * 0.985, fy), cer(st.ang + (i + 1) / 24 * TAU, Rv * 0.985, fy)], i % 2 ? "#8b9bb3" : "#a9b7ca", {flat: true}); L.disc([0, fy + 0.005, 0], 0.35, 18, "#5d6878", {flat: true});
+      for (i = 0; i < NP; i++){ var gp = st.h - fy; L.shadow(cer(st.ang + i * TAU / NP + 0.3, Rv - 0.35, fy + 0.01), 0.3 + gp * 0.12, 0.3 + gp * 0.12, Math.max(0.06, 0.26 - gp * 0.1)); } L.draw();
+      L = P5d.scene(c, o); if (fy < -0.02) L.wall([0, 0, 0], Rv, fy, 0, 36, function(j){ return j % 2 ? "#76828f" : "#6a7585"; }, {cull: true, rot: st.ang}); L.wall([0, 0, 0], Rv, Math.max(fy, 0), TOP, 36, function(j){ return (Math.floor(j / 2) % 2) ? "#f5ead6" : "#d2503f"; }, {cull: true, rot: st.ang}); for (i = 0; i < 36; i++) L.tube(cer(i / 36 * TAU, Rv * 0.995, 0), cer((i + 1) / 36 * TAU, Rv * 0.995, 0), 0.05, "#e8c35a", {butt: true, plain: true}); L.draw();
+      var sc = P5d.scene(c, o), phi0 = st.ang + 0.3;
+      for (i = 0; i < NP; i++){ var phi = phi0 + i * TAU / NP, po = cer(phi, Rv - 0.2, st.h), face = Math.atan2(-Math.cos(phi), -Math.sin(phi)), sol = st.h <= st.f + 1e-4, gl = st.v < -0.01;
+        var pose = sol ? {haL: [-0.19, 0.5, -0.04], haR: [0.19, 0.5, -0.04], elL: [-0.17, 0.64, -0.05], elR: [0.17, 0.64, -0.05]} : gl ? {elL: [-0.24, 0.9, -0.08], elR: [0.24, 0.9, -0.08], haL: [-0.3, 1.04, -0.1], haR: [0.3, 1.04, -0.1], footL: [-0.11, 0, 0.04], footR: [0.11, 0, 0.04]} : {elL: [-0.26, 0.76, -0.1], elR: [0.26, 0.76, -0.1], haL: [-0.36, 0.84, -0.12], haR: [0.36, 0.84, -0.12], footL: [-0.1, 0, -0.02], footR: [0.1, 0, -0.02], kneeL: [-0.08, 0.27, 0.01], kneeR: [0.08, 0.27, 0.01]};
+        P5d.person(sc, {at: po, face: face, h: 1.68, lean: -0.04, shirt: COL[i], pants: PANTS[i], hair: HAIR[i], pose: pose, shadow: false}); }
+      for (i = 0; i < 36; i++){ var b0 = st.ang + i / 36 * TAU, b1 = st.ang + (i + 1) / 36 * TAU, p0 = cer(b0, Rv, 0), p1 = cer(b1, Rv, 0); sc.poly([[p1[0], SK, p1[2]], [p0[0], SK, p0[2]], [p0[0], TOP, p0[2]], [p1[0], TOP, p1[2]]], "#8fb3dd", {cull: true, alpha: 0.13, stroke: i % 3 ? null : "rgba(70,95,130,.28)", lw: 1}); sc.poly([[p1[0], BOT, p1[2]], [p0[0], BOT, p0[2]], [p0[0], SK, p0[2]], [p1[0], SK, p1[2]]], i % 2 ? "#a93a2f" : "#b8463a", {cull: true}); sc.tube([p0[0], TOP, p0[2]], [p1[0], TOP, p1[2]], 0.12, "#4b5563", {butt: true, plain: true}); sc.tube([p0[0], SK, p0[2]], [p1[0], SK, p1[2]], 0.07, "#e8c35a", {butt: true, plain: true}); }
+      sc.draw(); var C0 = sc.cam, ux = [-Math.cos(phi0), 0, -Math.sin(phi0)], q = cer(phi0, Rv - 0.2, st.h + 1.0), E = function(z){ var w = C0.p(z); return [w.x, w.y]; }, K = 0.62, aC = st.w * st.w * Rv / g, Ln = Math.min(Rv * 0.9, aC * K), mv = D.clamp(st.h <= st.f + 1e-4 ? 1 : mu.value * aC, 0, 1);
+      return {c: E(q), N: E([q[0] + ux[0] * Ln, q[1], q[2] + ux[2] * Ln]), P: E([q[0], q[1] - K, q[2]]), f: E([q[0], q[1] + K * mv, q[2]]), tete: E(cer(phi0, Rv - 0.2, st.h + 1.9)), sol: st.h <= st.f + 1e-4, axe: [W / 2, Math.max(y0 + 2, Math.min(C0.p(cer(Math.atan2(-Math.cos(cam.yaw), -Math.sin(cam.yaw)), Rv, TOP)).y - 15, 400))], px: px, r1: 62, r2: 8}; }
+    function fleche(ctx, a, b, col, w){ D.raw(ctx, function(){ D.arrow(ctx, a[0], a[1], b[0], b[1], "#ffffff", w + 3.5, 14 + w); var L = Math.hypot(b[0] - a[0], b[1] - a[1]); D.arrow(ctx, a[0], a[1], b[0], b[1], col, w, Math.min(L * 0.6, 8 + w * 1.6)); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, n = D.dk(ctx), Rv = +R.value, m = +mu.value, wr = st.w / RPM, trn = on ? wr : +tr.value, w = on ? st.w : trn * RPM, a = w * w * Rv, N = a / g, wm = Math.sqrt(g / (m * Rv)), tm = wm / RPM, tient = m * a >= g - 1e-9, ouv = st.f < -0.05, sol = st.h <= st.f + 1e-4, al = function(a0, a1, z0, z1){ return Math.min(D.u(t, a0, a1), 1 - D.u(t, z0, z1)); }, tx = nz(tm, 1);
+      if (on) D.head(ctx, W, h[1], h[2], null, t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (!ouv) D.head(ctx, W, nz(trn, 0) + " tours par minute", ["le plancher est en place : ouvre-le, que se passe-t-il ?", "ouvre le plancher : que se passe-t-il ?"]); else if (!sol && st.v === 0) D.head(ctx, W, [["Ils restent "], ["collés au mur", VE]], ["le frottement pourrait porter " + nz(m * N) + " fois leur poids"]); else if (sol && tient) D.head(ctx, W, "Ils sont sur le plancher", ["assez vite maintenant : remonte le plancher, puis rouvre-le", "remonte le plancher, puis rouvre-le"]); else D.head(ctx, W, sol ? [["Ils sont "], ["retombés sur le plancher", RO]] : [["Trop lent : "], ["ils glissent", RO]], tm > 40 ? ["il faudrait au moins " + tx + " tours par minute"] : ["il faut au moins " + tx + " tours par minute"]);
+      var F; D.raw(ctx, function(){ F = manege(ctx, W, mob ? 104 : 100, 444, Rv, n); });
+      /* sens de rotation, au-dessus du manège */
+      var A = F.axe, e = D.mix("#6236c4", "#b9a4f2", n ? 1 : 0), i, L = []; for (i = 0; i <= 24; i++){ var z = 0.5 + i / 24 * 4.3; L.push([A[0] + F.r1 * Math.cos(z), A[1] + F.r2 * Math.sin(z)]); } D.raw(ctx, function(){ D.line(ctx, L, e, 3.4); D.arrow(ctx, L[22][0], L[22][1], L[24][0], L[24][1], e, 3.4, 12); });
+      /* forces sur le passager en jaune */
+      var fo1 = on ? al(6.9, 7.3, 15.2, 15.5) : fo.value ? 1 : 0, fo2 = on ? al(11.2, 11.6, 15.2, 15.5) : fo1; function nom(s, p, q, col, d){ var l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; D.T(ctx, s, q[0] + (q[0] - p[0]) / l * d, q[1] + (q[1] - p[1]) / l * d, {s: 18, w: 900, c: col, halo: n ? "#0e1a2e" : "rgba(255,255,255,.95)", hw: 5}); }
+      if (fo2 > 0){ ctx.save(); ctx.globalAlpha = fo2; fleche(ctx, F.c, F.P, n ? "#9db7d3" : NO, 4.5); nom("P", F.c, F.P, NO, 13); if (Math.hypot(F.f[0] - F.c[0], F.f[1] - F.c[1]) > 6){ fleche(ctx, F.c, F.f, n ? "#5fd39a" : VE, 4.5); nom(F.sol && !on ? "sol" : "f", F.c, F.f, VE, 13); } ctx.restore(); }
+      if (fo1 > 0){ ctx.save(); ctx.globalAlpha = fo1; fleche(ctx, F.c, F.N, n ? "#ffa25c" : OR, 5.5); nom("N", F.c, F.N, OR, 15); ctx.restore(); }
+      if (on && t > 6.6 && t < 15.6) D.tag(ctx, "ralenti", W - 18, 104, {a: "right", s: 14, c: D.MUT}); if (!SFA.studio && !cam.fait) D.T(ctx, "glisse pour tourner, touche pour ouvrir le plancher", W / 2, 465, {s: 12.5, w: 700, c: D.MUT, halo: n ? "#0e1a2e" : "rgba(240,243,248,.95)"});
+      /* ---- carte : poids et frottement possible, puis jauge de rotation ---- */
+      var x0 = 12, y0 = 476, w0 = W - 24, xb = x0 + (mob ? 126 : 156), vis = !on || t > 11.2, mn = m * N, mx = Math.max(1.75, mn * 1.05), bw = x0 + w0 - 14 - xb, yb = y0 + 12, su = on ? D.u(t, 21.2, 21.8) : 1; D.card(ctx, x0, y0, w0, 134);
+      function barre(y, lab, v, col, txt){ D.T(ctx, lab, x0 + 14, y + 8, {s: 14, w: 700, c: D.INK, a: "left"}); D.raw(ctx, function(){ D.rr(ctx, xb, y, bw, 16, 5); ctx.fillStyle = n ? "#22324c" : "#edf1f6"; ctx.fill(); if (v > 0){ D.rr(ctx, xb, y, Math.max(5, bw * v / mx), 16, 5); ctx.fillStyle = col; ctx.fill(); } }); var q = xb + bw * v / mx, l = D.tw(ctx, txt, 14, 800); if (v <= 0) D.T(ctx, txt, xb + 12, y + 8.5, {s: 14, w: 800, c: D.MUT, a: "left"}); else if (bw * v / mx > l + 14) D.raw(ctx, function(){ D.T(ctx, txt, xb + 8 + (v > 1 && bw / mx < l + 12 ? bw / mx : 0), y + 8.5, {s: 14, w: 800, c: "#ffffff", a: "left"}); }); else D.T(ctx, txt, Math.max(q, xb + bw / mx) + 7, y + 8.5, {s: 14, w: 800, c: D.INK, a: "left"}); }
+      barre(yb, "poids", 1, n ? "#4f7fb5" : NO, "1"); barre(yb + 23, mob ? "frottement max" : "frottement maximal", vis ? mn : 0, tient ? "#12815f" : "#cf4332", vis ? nz(mn) + (mob ? " fois" : " fois le poids") : "?"); D.line(ctx, [[xb + bw / mx, yb - 3], [xb + bw / mx, yb + 42]], D.INK, 1.5, [4, 3]);
+      var J = G.J = {x: x0 + 20, y: y0 + 92, w: w0 - 40}, X = function(v){ return J.x + (D.clamp(v, 5, 40) - 5) / 35 * J.w; }, xs = X(tm); D.raw(ctx, function(){ D.rr(ctx, J.x, J.y - 6, J.w, 12, 6); ctx.fillStyle = n ? "#31496d" : "#d9e0e9"; ctx.fill(); if (su > 0){ ctx.save(); ctx.globalAlpha *= su; D.rr(ctx, J.x, J.y - 6, J.w, 12, 6); ctx.clip(); ctx.fillStyle = n ? "#8a4038" : "#f0b5ac"; ctx.fillRect(J.x, J.y - 6, xs - J.x, 12); ctx.fillStyle = n ? "#1f7a5c" : "#8fd1b6"; ctx.fillRect(xs, J.y - 6, J.x + J.w - xs, 12); ctx.restore(); } });
+      D.T(ctx, "rotation : " + nz(trn, 0) + " tr/min", J.x - 6, J.y + 26, {s: 14, w: 800, c: D.BLUE, a: "left"}); if (su > 0.5){ if (tm <= 40) D.line(ctx, [[xs, J.y - 9], [xs, J.y + 9]], D.INK, 2); D.T(ctx, "minimum : " + tx, J.x + J.w + 6, J.y + 26, {s: 14, w: 800, c: VE, a: "right"}); }
+      if (!on) D.appel(ctx, X(trn), J.y, 10, "#1a5fa8", T0); D.dot(ctx, X(trn), J.y, D.BLUE, 9); V.end();
+      var q1 = on && t < 7, q2 = on && t < 11.2, q3 = on && t < 21.2; ro.set(0, nz(w) + " rad/s"); ro.set(1, nz(w * Rv, 1) + " m/s"); ro.set(2, nz(a, 1) + " m/s²"); ro.set(3, q1 ? "?" : nz(N)); ro.set(4, q2 ? "?" : nz(g / (m * a) * 100, 0) + " %"); ro.set(5, q3 ? "?" : tx + " tr/min");
+      nt(on ? (t < 11 ? "Le mur courbe pousse chaque passager vers le centre : c'est cette force N qui le fait tourner." : t < 15.5 ? "f, le frottement, est dirigé vers le haut et équilibre le poids P. Il peut aller jusqu'à μ·N = 0,4 × 3,43 = 1,37 fois le poids." : t < 21.2 ? "N dépend du carré de la rotation : en ralentissant, le frottement maximal passe sous le poids." : "ω minimale = √(g/(μ·R)) = √(9,81/(0,4 × 3)) ≈ 2,86 rad/s, soit 27,3 tours par minute. La masse n'intervient pas.") : tient ? "μ·N = " + nz(m * N) + " fois le poids : le frottement peut porter le passager (il en utilise " + nz(g / (m * a) * 100, 0) + " %). ω minimale = √(g/(μ·R)) ≈ " + nz(wm) + " rad/s, soit " + tx + " tr/min." : "μ·N = " + nz(m * N) + " fois le poids : c'est trop peu. " + (tm > 40 ? "Même à 40 tr/min, ils glisseraient : il faudrait " + tx + " tr/min." : "Il faut au moins " + tx + " tr/min."), on ? "" : tient ? "ok" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(), i; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else for (i = 0; i < 4; i++) pas(st, dt * sp.value / 4, tr.value * RPM, +R.value, +mu.value); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c06-rotor> */

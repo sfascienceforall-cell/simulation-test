@@ -344,8 +344,8 @@ SFA.sim({
     /* force : toujours en 10²⁰ N entre 0,1 et 999, sinon puissance de dix */
     function fN(F){ var q = F / 1e20; return q >= 0.1 && q < 1000 ? D.fx(q, q >= 100 ? 0 : q >= 10 ? 1 : q >= 0.9995 ? 2 : 3) + "·10^{20}" : sci(F, 2); }
     c.pointer(function(type, q){ var p = V.pt(q), A = P.A, h = null; if (!A) return; if (Math.hypot(p.x - P.mx, p.y - P.my) < P.rl + 16) h = "lune"; else if (p.x > A.L - 10 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 20) h = "courbe";
-      if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down"){ drag = h; if (h) stop(); }
-      if (drag && (type === "drag" || type === "down")){ if (drag === "courbe") d.set(D.clamp(Math.round(A.ix(p.x)), 50, 800)); else if (type === "drag") d.set(D.clamp(Math.round(Math.hypot(p.x - P.ex, p.y - P.ey) / P.ech), 50, 800)); lire(); } if (type === "up") drag = null; });
+      if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down"){ drag = h; P.dx = p.x - P.mx; if (h) stop(); }
+      if (drag && (type === "drag" || type === "down")){ if (drag === "courbe") d.set(D.clamp(Math.round(A.ix(p.x)), 50, 800)); else if (type === "drag"){ var xl = p.x - P.dx, rr = 2 * (xl - P.W / 2) + P.rl - P.rt; if (P.W / 2 - (rr + P.rl - P.rt) / 2 < 14 + P.rt) rr = xl - 14 - P.rt; d.set(D.clamp(Math.round(rr / P.ech), 50, 800)); } lire(); } if (type === "up") drag = null; });
     /* ---- astres au trait ---- */
     function terre(ctx, x, y, R, rot){ M.cercle(ctx, x, y, R, "BL", 2, M.pale(ctx, "BL", 0.86)); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 1, 0, 6.2832); ctx.clip(); ctx.translate(x, y); ctx.fillStyle = M.pale(ctx, "VE", 0.55).slice(1); ctx.strokeStyle = M.col(ctx, "VE"); ctx.lineWidth = Math.max(0.7, R / 70); ctx.lineJoin = "round";
         TERRES.forEach(function(L){ ctx.beginPath(); L.forEach(function(p, i){ var q = L[(i + 1) % L.length], n = Math.ceil(Math.max(1, Math.abs(q[0] - p[0]) / 8)), j; for (j = 0; j < n; j++){ var lo = (p[0] + (q[0] - p[0]) * j / n) * Math.PI / 180 + rot, la = Math.cos((p[1] + (q[1] - p[1]) * j / n) * Math.PI / 180) * R; ctx[i + j ? "lineTo" : "moveTo"](Math.cos(lo) * la, -Math.sin(lo) * la); } }); ctx.closePath(); ctx.fill(); ctx.stroke(); });
@@ -356,7 +356,7 @@ SFA.sim({
       M.eq(ctx, [["*F*", "OR"], " = ", {f: [["*G* ", ["*m*_{1}", "BL"], " ", ["*m*_{2}", "BL"]], [["*r*^{2}", "VE"]]]}, " = ", cache ? ["?", "OR"] : [fN(F) + " N", "OR"]], W / 2, 122, {s: mob ? 33 : 37, mx: W - 30});
       /* géométrie : rayons des astres agrandis, distances à l'échelle entre elles */
       var RTm = mob ? W * 0.143 : Math.min(84, W * 0.157), e0 = (W - 30 - RTm * 1.3) / 800, rp = v.r * e0, RT = RTm * Math.pow(D.clamp(v.a, 0.5, 1.4), 1 / 3), RL = RTm * 0.273 * Math.pow(v.b, 1 / 3), kk = Math.min(1, rp * 0.86 / (RT + RL)), cy = 303; RT *= kk; RL = Math.max(3.5, RL * kk);
-      var ca = Math.cos(an), sa = Math.sin(an), ex = D.clamp(W / 2 - (rp * ca + RL - RT) / 2, 14 + RT, W), ey = cy + rp * sa * 0.5, mx = ex + rp * ca, my = ey - rp * sa; P.ex = ex; P.ey = ey; P.mx = mx; P.my = my; P.rl = RL; P.ech = e0;
+      var ca = Math.cos(an), sa = Math.sin(an), ex = D.clamp(W / 2 - (rp * ca + RL - RT) / 2, 14 + RT, W), ey = cy + rp * sa * 0.5, mx = ex + rp * ca, my = ey - rp * sa; P.ex = ex; P.ey = ey; P.mx = mx; P.my = my; P.rl = RL; P.rt = RT; P.W = W; P.ech = e0;
       /* orbite, puis astres */
       D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(0, 190, W, 224); ctx.clip(); ctx.strokeStyle = M.col(ctx, "CL"); ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(ex, ey, rp, -0.62, 0.62); ctx.stroke(); ctx.restore(); });
       terre(ctx, ex, ey, RT, T0 * 0.6283); lune(ctx, mx, my, RL, an);

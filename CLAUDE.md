@@ -56,6 +56,10 @@ deux styles, et beaucoup moins de « scènes » chargées en 3D avec décor et p
   (dégradé doux, ombre portée), lecture de mesures nette ; référence : `gaz-piston` et les pages de mécanique des fluides ;
 - **style 3, schéma 2D plat** : le phénomène seul, en 2D propre (objets, vecteurs, trajectoires, graphe qui se trace),
   comme au tableau mais animé ; idéal pour pendules, chocs, ressorts, ondes, rebonds.
+**Deux styles en plus, décision d'Enzo du 01/01/2027** (« J'aime bien manuel et maquette. Tu gardes ce qu'on a pour le moment et tu rajoutes manuel et maquette un petit peu partout ») : les styles 1 et 3 restent, et on met aussi, dans chaque cours :
+- **style « manuel »** : page blanche, trait fin, vraie équation en grand avec une police à empattements, une couleur par grandeur ; pour les formules, les courbes, la géométrie, les schémas ; référence : `m4-c03-abc` ;
+- **style « maquette »** : petit monde vu en coupe sous un angle isométrique fixe, avec le résultat dans une carte dessous ; pour un montage entier, une machine, un paysage, un organe ; référence : `p6-c04-ligne-ht`.
+Aides de dessin : `SFA.LX8.M` (manuel) et `SFA.LX8.Q` (maquette), posées dans les fichiers `sims-*.js` ; police mathématique dans `kit/fonts/` (licence OFL). Écartés par Enzo : trait de lumière, croquis au crayon, plongée. Montrés et pas choisis pour l'instant : 3D réaliste, illustration, typographie géante.
 Planches de référence : `audit/styles-2026-12-12/` (si absent, demander au chef). Les points 2 à 8 restent valables :
 ça bouge dès l'ouverture, on agit à la souris, valeurs justes, lisible à 420 px.
 

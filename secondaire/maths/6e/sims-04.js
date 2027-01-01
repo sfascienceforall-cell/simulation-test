@@ -509,61 +509,96 @@ SFA.sim({
   }
 });
 
+/* <v8 m6-c04-revolution> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un tour ; la courbe tourne autour de l'axe des x et engendre une pièce de bois, qu'on découpe ensuite en disques */
+var Q = D.Q, H = 620, CF = "#1a5fa8", CV = "#c8372d", CO = "#d9650f", TAU = 6.283185;
 SFA.sim({
   id:"m6-c04-revolution", ch:"c04", tag:"Volumes · 3D",
   titre:"Solide de révolution : des disques empilés",
-  resume:"Fais tourner une courbe autour de l'axe des x : le volume est une somme de disques, à tourner dans l'espace.",
-  but:"Choisis une courbe, la borne b et le nombre de disques n. Glisse sur le dessin pour tourner le solide. La somme des volumes des disques s'approche de V = π∫ f(x)² dx.",
+  resume:"Une courbe tourne autour de l'axe des x et engendre une pièce. Découpe-la en disques : leur somme donne son volume.",
+  but:"Choisis une courbe, la borne b et le nombre de disques n. Tire l'anneau bleu pour changer b, glisse sur la maquette pour la tourner. La somme des volumes des disques s'approche de V = π∫ f(x)² dx.",
   aRetenir:"Le volume engendré par la rotation de y = f(x) autour de l'axe des x, de a à b, vaut V = π ∫<sub>a</sub><sup>b</sup> [f(x)]² dx : on empile des disques de rayon f(x) et d'épaisseur dx. Contrôle : pour f(x) = x/2 et b = 4, on retrouve le cône de rayon 2 et de hauteur 4 : V = ⅓π·2²·4 = 16π/3 ≈ 16,76.",
   piege:"Le rayon est f(x), mais on intègre π·f(x)² : le carré est sur f, pas sur l'intégrale. Le carré de l'intégrale (∫f)² est autre chose.",
-  build:function(k,S){
-    var c=M6.canvas(k,.8,340), P=S.draw.palette;
-    var v=M6.cam3(c,S,{L:4.6,yaw:-0.6,pitch:0.3,dist:8,zoom:1.85});
-    var D={
-      a:{f:function(x){return x/2;},V:function(b){return Math.PI*b*b*b/12;},n:"cône : f(x) = x/2",ym:3},
-      b:{f:function(x){return Math.sqrt(x);},V:function(b){return Math.PI*b*b/2;},n:"f(x) = √x",ym:2.4},
-      c:{f:function(x){return Math.sin(x);},V:function(b){return Math.PI*(b/2-Math.sin(2*b)/4);},n:"f(x) = sin x",ym:1.4},
-      d:{f:function(x){return x*x/4;},V:function(b){return Math.PI*Math.pow(b,5)/80;},n:"f(x) = x²/4",ym:4.2}
-    };
-    var sel=k.select("Courbe",[["a","cône : f(x) = x/2"],["b","f(x) = √x"],["c","f(x) = sin x"],["d","f(x) = x²/4"]],"a");
-    var b=k.slider("Borne b",0.5,4,0.1,3,"",null);
-    var n=k.slider("Nombre de disques n",1,40,1,6,"",null);
-    k.button("Vue de profil (coupe)",function(){ v.yaw=0; v.pitch=0; },false);
-    k.button("Vue en perspective",function(){ v.yaw=-0.75; v.pitch=0.32; });
-    v.attach(k);
-    var ro=k.readouts(["Somme des disques","Volume exact V","Erreur","Rayon en b"]);
-    var SEG=40, LIGHT=(function(){ var l=[-0.45,0.6,-0.66], m=Math.hypot(l[0],l[1],l[2]); return [l[0]/m,l[1]/m,l[2]/m]; })();
-    function shade(nv,bo){ var d=Math.max(0,nv[0]*LIGHT[0]+nv[1]*LIGHT[1]+nv[2]*LIGHT[2]), t=0.18+0.82*d; t=t+(1-t)*(bo||0); return "rgb("+Math.round(28+t*108)+","+Math.round(58+t*118)+","+Math.round(140+t*100)+")"; }
-    k.draw(function(){
-      c.clear(); var d=D[sel.value], B=b.value, N=n.value, dx=B/N, ctx=c.ctx, fs=M6.fs(c,12), OFF=2.0;
-      var Q=function(x,y,z){ return [x-OFF,y,z]; };
-      /* repère : axe des x gradué, plan de référence léger */
-      v.line(Q(-0.3,0,0),Q(4.9,0,0),"#8a95a3",1.4); S.draw.arrow(c,v.P(Q(4.6,0,0)).x,v.P(Q(4.6,0,0)).y,v.P(Q(5.1,0,0)).x,v.P(Q(5.1,0,0)).y,"#8a95a3",1.4);
-      for(var t=0;t<=4;t++) v.text(Q(t,0,0),String(t),{dy:12,dx:0,size:10.5,color:"#7b8694"});
-      v.text(Q(5.3,0,0),"x",{size:14,color:"#5f6b7a",math:true,italic:true});
-      /* caméra dans le repère du solide (pour l'ordre de dessin et l'élimination des faces cachées) */
-      var cy=Math.cos(v.yaw), sy=Math.sin(v.yaw), cp=Math.cos(v.pitch), sp=Math.sin(v.pitch), yy=-v.dist*cp, camW=[yy*sy+OFF,yy*cy,v.dist*sp];
-      var sum=0, slabs=[]; for(var i=0;i<N;i++){ var xm=(i+0.5)*dx, r=d.f(xm); sum+=Math.PI*r*r*dx; slabs.push({x0:i*dx,x1:(i+1)*dx,r:r}); }
-      var cxw=camW[0]; var order=slabs.slice().sort(function(a,b2){ var ca=(a.x0+a.x1)/2, cb=(b2.x0+b2.x1)/2; return Math.abs(cb-cxw)-Math.abs(ca-cxw); });
-      order.forEach(function(sl){
-        var quads=[];
-        for(var j=0;j<SEG;j++){ var a0=j/SEG*6.2832, a1=(j+1)/SEG*6.2832, am=(a0+a1)/2, ny=Math.cos(am), nz=Math.sin(am);
-          var cen=[(sl.x0+sl.x1)/2,sl.r*ny,sl.r*nz], toC=[camW[0]-(cen[0]-OFF+OFF),camW[1]-cen[1],camW[2]-cen[2]];
-          if(toC[1]*ny+toC[2]*nz<=0) continue;   /* face cachée */
-          var nv=v.tr([0,ny,nz]), col=shade(nv);
-          ctx.beginPath(); [[sl.x0,a0],[sl.x1,a0],[sl.x1,a1],[sl.x0,a1]].forEach(function(q2,ii){ var pp=v.P(Q(q2[0],sl.r*Math.cos(q2[1]),sl.r*Math.sin(q2[1]))); ii?ctx.lineTo(pp.x,pp.y):ctx.moveTo(pp.x,pp.y); }); ctx.closePath();
-          ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle=col; ctx.lineWidth=0.7; ctx.stroke(); }
-        [[sl.x1,1],[sl.x0,-1]].forEach(function(cap){ if((cxw-(cap[0]))*cap[1]<=0) return; ctx.beginPath(); for(var j2=0;j2<=SEG;j2++){ var aa=j2/SEG*6.2832, pp=v.P(Q(cap[0],sl.r*Math.cos(aa),sl.r*Math.sin(aa))); j2?ctx.lineTo(pp.x,pp.y):ctx.moveTo(pp.x,pp.y); } ctx.closePath();
-          ctx.fillStyle=shade(v.tr([cap[1],0,0]),0.45); ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=N>25?0.6:1.1; ctx.stroke(); });
-      });
-      /* courbe génératrice (rouge) et son symétrique */
-      ctx.save(); ctx.lineWidth=2.8; ctx.lineJoin="round"; [1,-1].forEach(function(sg){ ctx.strokeStyle=sg>0?P.red:S.draw.tint(P.red,0.7); ctx.setLineDash(sg>0?[]:[5,4]); ctx.beginPath(); for(var i2=0;i2<=60;i2++){ var xx=B*i2/60, pp=v.P(Q(xx,sg*d.f(xx),0)); i2?ctx.lineTo(pp.x,pp.y):ctx.moveTo(pp.x,pp.y); } ctx.stroke(); }); ctx.restore();
-      var rb=d.f(B); ctx.save(); ctx.strokeStyle=P.violet; ctx.lineWidth=2; ctx.beginPath(); for(var j3=0;j3<=SEG;j3++){ var a3=j3/SEG*6.2832, pq=v.P(Q(B,rb*Math.cos(a3),rb*Math.sin(a3))); j3?ctx.lineTo(pq.x,pq.y):ctx.moveTo(pq.x,pq.y); } ctx.stroke(); ctx.restore();
-      v.line(Q(B,0,0),Q(B,rb,0),P.violet,1.6,[3,3]); v.text(Q(B,rb/2,0),"r = "+S.fmt(rb,2),{dx:22,size:fs,color:P.violet});
-      v.hint("Glisse pour tourner le solide");
-      M6.tag(S,c,d.n+" · "+N+" disque"+(N>1?"s":""),10,18,P.ink,{size:M6.fs(c,12.5)});
-      var V=d.V(B);
-      ro.set(0,S.fmt(sum,3)); ro.set(1,S.fmt(V,3)); ro.set(2,S.fmt(sum-V,3)); ro.set(3,S.fmt(d.f(B),3));
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), prise = null, vise = null, ec = null;
+    var FN = {
+      a:{f:function(x){ return x / 2; }, V:function(b){ return Math.PI * b * b * b / 12; }, n:"cône : f(x) = x/2", ym:2.25, y0:0, m:function(b){ return b / 2; }},
+      b:{f:function(x){ return Math.sqrt(x); }, V:function(b){ return Math.PI * b * b / 2; }, n:"f(x) = √{x}", ym:2.25, y0:0, m:Math.sqrt},
+      c:{f:function(x){ return Math.sin(x); }, V:function(b){ return Math.PI * (b / 2 - Math.sin(2 * b) / 4); }, n:"f(x) = sin x", ym:1.25, y0:-0.9, m:function(b){ return b > 1.5708 ? 1 : Math.sin(b); }},
+      d:{f:function(x){ return x * x / 4; }, V:function(b){ return Math.PI * Math.pow(b, 5) / 80; }, n:"f(x) = x^{2}/4", ym:4.4, y0:0, m:function(b){ return b * b / 4; }}};
+    var sel = k.select("Courbe", [["a", "cône : f(x) = x/2"], ["b", "f(x) = √x"], ["c", "f(x) = sin x"], ["d", "f(x) = x²/4"]], "a", stop), bo = k.slider("Borne b", 0.5, 4, 0.1, 3, "", stop), nn = k.slider("Nombre de disques n", 1, 40, 1, 6, "", stop);
+    k.button("Vue de profil (coupe)", function(){ orb.retour = false; vise = [-0.70, -0.35]; }); k.button("Vue en perspective", function(){ vise = null; orb.remet(); });
+    var demo = D.demo(k, function(){ vise = null; orb.remet(); sel.set("a"); bo.set(3); nn.set(6); ec = null; }), ro = k.readouts(["Somme des disques", "Volume exact V", "Erreur", "Rayon en b"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    var TI = [[0, [["Quel volume a cette pièce ?"]], ""],
+      [3.4, [["Une courbe "], ["tourne", CF], [" autour de l'axe"]], ["ici f(x) = x/2, de 0 à 3 : elle dessine la pièce", "f(x) = x/2, de 0 à 3"]],
+      [7.5, [["On découpe en 6 disques"]], ""],
+      [11, [["Un disque : "], ["π r² × épaisseur", CO]], ["π × 1,375² × 0,5 ≈ 2,97 pour le plus grand", "π × 1,375² × 0,5 ≈ 2,97"]],
+      [15.4, [["Les 6 disques ensemble : "], ["7,02", CO]], "on additionne leurs volumes"],
+      [19, [["On coupe de plus en plus fin"]], ""],
+      [21.8, [["Volume de la pièce : "], ["7,07", CV]], ["π fois l'intégrale de f², de 0 à 3", "π fois l'intégrale de f²"]]];
+    c.pointer(function(type, z){ var p = V.pt(z), m = null; [["g", G.g], ["s", G.s]].forEach(function(h){ if (h[1] && Math.hypot(p.x - h[1][0], p.y - h[1][1]) < 28) m = h[0]; });
+      if (type === "down") vise = null; if (orb.geste(type, p, m || p.y > G.yc || prise)) return; if (type === "move"){ c.cv.style.cursor = m ? "ew-resize" : p.y < G.yc ? "move" : "default"; return; }
+      if (type === "down" && m){ stop(); prise = m; } if (type === "drag" && prise){ var x = prise === "g" ? G.ix(p.x) : G.ia(p); bo.set(D.clamp(Math.round(x * 10) / 10, 0.5, 4)); rendu(); } if (type === "up") prise = null; });
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), F = FN[on ? "a" : sel.value], B = on ? 3 : +bo.value, i, j;
+      var N = on ? (t < 7.5 ? 40 : t < 19.2 ? 6 : Math.round(D.lerp(6, 40, D.ease(D.u(t, 19.2, 21.6))))) : +nn.value, dx = B / N, som = 0, Vx = F.V(B), f = function(x){ return Math.abs(F.f(x)); }; for (i = 0; i < N; i++) som += Math.PI * f((i + 0.5) * dx) * f((i + 0.5) * dx) * dx;
+      var v2 = function(v){ return D.fx(v, 2); }, yc = G.yc = mob ? 446 : 452, lisse = on && t < 7.5, dit = !on || t >= 15.4 && (t < 19 || t >= 21.8), exact = !on || t >= 21.8;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], 0.35 + 0.65 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, [["Volume ≈ "], [v2(Vx), CV]], [F.n.replace("√{x}", "√x").replace("^{2}", "²") + ", de 0 à " + D.nz(B, 1) + " ; " + N + " disque" + (N > 1 ? "s" : "") + " : " + v2(som), N + " disque" + (N > 1 ? "s" : "") + " : " + v2(som)]);
+      /* échelle : la pièce remplit le tour */
+      var sc = Math.min(1.5 / Math.max(B, 2), 0.64 / Math.max(F.m(B), 0.3)); if (ec == null || on) ec = sc; var s = ec, A0 = -0.80, C0 = 0.74, EX = [[-1.3, -0.82, 0], [1.3, -0.82, 0], [1.3, 0.82, -0.3], [-1.3, 0.82, -0.3], [-1.2, 0, 1.42], [0.6, 0, 1.42]];
+      var SS = Math.min((W - 8) / 3.72, (yc - 92) / 3.02), Y = Q.cadre(SS, W * 0.5 - SS * 0.06, 86 + SS * 1.80, dk, orb, EX, W, 86, yc - 6), al = Math.PI / 4 + orb.a, ep = 0.6154797 + orb.e, vu = [Math.sin(al) * Math.cos(ep), Math.cos(al) * Math.cos(ep), Math.sin(ep)];
+      var gap = on ? 0.042 * D.ease(D.u(t, 7.7, 9)) * (1 - D.ease(D.u(t, 15.5, 16.6))) : 0, rot = T0 * 1.1, bois = dk ? ["#a87743", "#8f6236"] : ["#e2ad70", "#cf9455"], L0 = [-0.30, 0.42, 0.86];
+      function P(x, r, th, g){ return [A0 + x * s + (g || 0), r * s * Math.cos(th), C0 + r * s * Math.sin(th)]; } function I(p){ return Y.I(p[0], p[1], p[2]); }
+      function ton(col, th){ var l = Math.max(0, Math.cos(th) * L0[1] + Math.sin(th) * L0[2]); return D.shade(col, -0.36 + 0.56 * l); }
+      var G1 = 36, TH = []; for (j = 0; j < G1; j++) TH.push((j + 0.5) / G1 * TAU);
+      function flanc(x0, x1, r0, r1, g, col, o, dos, lim){ TH.forEach(function(th){ var d = Math.cos(th) * vu[1] + Math.sin(th) * vu[2], e = TAU / G1 / 2; if (lim != null && (th - 1.5708 + TAU) % TAU > lim) return; if (dos ? d > 0 : d <= 0) return; Y.poly(ctx, [P(x0, r0, th - e, g), P(x1, r1, th - e, g), P(x1, r1, th + e, g), P(x0, r0, th + e, g)], ton(col, th), o); }); }
+      function face(x, r, g, col, o, marque){ var L1 = [], m; for (m = 0; m <= 44; m++) L1.push(I(P(x, r, m / 44 * TAU, g))); ctx.save(); if (o != null) ctx.globalAlpha *= o; ctx.beginPath(); L1.forEach(function(p, q){ ctx[q ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = D.shade(col, 0.16); ctx.fill(); ctx.strokeStyle = D.shade(col, -0.38); ctx.lineWidth = marque ? 1.6 : N > 20 ? 0.5 : 1; ctx.stroke();
+        if (marque && r * s > 0.05){ ctx.strokeStyle = D.rgba("#6b4420", dk ? 0.5 : 0.34); [0.28, 0.5, 0.72, 0.88].forEach(function(z, q){ ctx.lineWidth = q % 2 ? 1.5 : 1; ctx.beginPath(); for (m = 0; m <= 36; m++){ var p = I(P(x, r * z * (1 + 0.025 * Math.sin(3 * m / 36 * TAU + q)), m / 36 * TAU + rot, g)); ctx[m ? "lineTo" : "moveTo"](p[0], p[1]); } ctx.stroke(); }); [0, 2.3, 4.1].forEach(function(z){ D.line(ctx, [I(P(x, r * 0.5, z + rot, g)), I(P(x, r * 0.94, z + rot, g))], D.rgba("#6b4420", 0.5), 1.4); }); } ctx.restore(); }
+      var la = B * s + gap * (N - 1), op = !on ? 1 : t < 3.4 ? 1 : t < 7.5 ? 1 - D.u(t, 3.4, 3.9) : 1, hi = on && t >= 11 && t < 15.4 ? Math.min(D.u(t, 11, 11.4), 1 - D.u(t, 15.1, 15.4)) : 0;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "r" + Y.S.toFixed(2), function(x){ Y.socle(x, -1.3, 1.3, -0.82, 0.82, {sol:"beton", pas:0.325});
+          /* banc du tour : deux glissières et une poupée avec son moteur */
+          Y.poly(x, [[-1.2, -0.28, 0.003], [1.2, -0.28, 0.003], [1.2, 0.44, 0.003], [-1.2, 0.44, 0.003]], dk ? "#000814" : "#27415f", 0.14); [-0.20, 0.12].forEach(function(b){ Y.boite(x, -1.16, b, 0, 2.3, 0.10, 0.09, dk ? "#5b6f8c" : "#9fb0c4"); });
+          Y.boite(x, -1.18, -0.27, 0.09, 0.27, 0.54, 0.95, dk ? "#33517a" : "#3f79b8"); Y.boite(x, -1.14, -0.21, 1.04, 0.19, 0.42, 0.05, dk ? "#44638f" : "#5c93cd"); for (var q = 0; q < 4; q++) Y.poly(x, [[-0.909, -0.17, 0.24 + q * 0.05], [-0.909, 0.17, 0.24 + q * 0.05], [-0.909, 0.17, 0.26 + q * 0.05], [-0.909, -0.17, 0.26 + q * 0.05]], dk ? "#1b3558" : "#2c5d96"); });
+        /* ombre de la pièce, règle au sol */
+        Y.poly(ctx, [[A0, -0.05, 0.095], [A0 + la, -0.62 * F.m(B) * s, 0.095], [A0 + la, 0.62 * F.m(B) * s + 0.1, 0.095], [A0, 0.05, 0.095]], dk ? "#000814" : "#27415f", 0.2);
+        Y.tige(ctx, [A0, 0.66, 0.012], [A0 + 1.85, 0.66, 0.012], 0.016, dk ? "#9fb2cc" : "#3c4d63"); for (i = 0; i <= 4; i++){ var ax = A0 + i * s; if (ax > 1.08) break; Y.tige(ctx, [ax, 0.60, 0.012], [ax, 0.72, 0.012], 0.02, dk ? "#9fb2cc" : "#3c4d63"); }
+        /* broche */
+        function disqueAcier(a, r, e, col){ var m, L1 = []; for (j = 0; j < 24; j++){ var th = (j + 0.5) / 24 * TAU, d = Math.cos(th) * vu[1] + Math.sin(th) * vu[2], w = TAU / 48; if (d > 0) Y.poly(ctx, [[a, r * Math.cos(th - w), C0 + r * Math.sin(th - w)], [a + e, r * Math.cos(th - w), C0 + r * Math.sin(th - w)], [a + e, r * Math.cos(th + w), C0 + r * Math.sin(th + w)], [a, r * Math.cos(th + w), C0 + r * Math.sin(th + w)]], ton(col, th)); } for (m = 0; m < 30; m++) L1.push([a + e, r * Math.cos(m / 30 * TAU), C0 + r * Math.sin(m / 30 * TAU)]); Y.poly(ctx, L1, D.shade(col, 0.2)); }
+        disqueAcier(-0.91, 0.17, 0.05, dk ? "#6d83a3" : "#8fa3ba"); disqueAcier(-0.86, 0.09, 0.05, dk ? "#8297b5" : "#b4c2d2");
+        var ac = dk ? "#9fb2cc" : "#7d8fa6"; Y.tige(ctx, [-0.81, 0, C0], [A0 + la, 0, C0], 0.045, ac);
+        /* la pièce */
+        if (on && t >= 3.4 && t < 7.5){ var fi = TAU * D.ease(D.u(t, 3.9, 6.7)), M1 = 14, K = [], ph = 1.5708 + fi; for (i = 0; i < M1; i++) K.push([B * i / M1, B * (i + 1) / M1]);
+          if (op < 1){ K.forEach(function(z){ flanc(z[0], z[1], f(z[0]), f(z[1]), 0, bois[0], 0.30, true, fi); }); var PL = [P(0, 0, 0)]; for (i = 0; i <= 24; i++) PL.push(P(B * i / 24, f(B * i / 24), ph)); PL.push(P(B, 0, 0)); Y.poly(ctx, PL, "#5b9be0", 0.62); K.forEach(function(z){ flanc(z[0], z[1], f(z[0]), f(z[1]), 0, bois[0], 0.42, false, fi); });
+            var C1 = []; for (i = 0; i <= 24; i++) C1.push(I(P(B * i / 24, f(B * i / 24), ph))); D.line(ctx, C1, dk ? "#7db2ff" : CF, 4.5); var ar = []; for (i = 0; i <= 40; i++) ar.push(I(P(B, f(B), 1.5708 + fi * i / 40))); D.line(ctx, ar, dk ? "#7db2ff" : CF, 2, [5, 4]); } }
+        if (op > 0.01){ ctx.save(); ctx.globalAlpha *= op; for (i = 0; i < N; i++){ var r = f((i + 0.5) * dx), g = gap * i, der = i === N - 1, col = bois[N > 20 ? 0 : i % 2], ob = hi && !der ? 1 - 0.72 * hi : 1, cc = hi && der ? D.mix(bois[i % 2], "#ef8a3c", hi) : col; ctx.save(); ctx.globalAlpha *= ob; flanc(i * dx, (i + 1) * dx, r, r, g, cc); face((i + 1) * dx, r, g, cc, null, der); ctx.restore(); if (gap > 0.01 && !der) Y.tige(ctx, [A0 + (i + 1) * dx * s + g, 0, C0], [A0 + (i + 1) * dx * s + g + gap, 0, C0], 0.045, ac); }
+          /* la courbe, portée par la pièce */
+          if (gap < 0.01){ var cur = [], th = rot, d = Math.cos(th) * vu[1] + Math.sin(th) * vu[2]; if (d > 0){ for (i = 0; i <= 40; i++) cur.push(I(P(B * i / 40, f(B * i / 40), th))); D.line(ctx, cur, dk ? "#7db2ff" : CF, 3.6); } } ctx.restore(); }
+        /* bout de l'axe des x */
+        Y.fleche(ctx, [A0 + la, 0, C0], [Math.max(1.22, A0 + la + 0.3), 0, C0], 3.4, dk ? "#cfe0f6" : "#3c4d63");
+        if (hi){ var rr = f(B - dx / 2), q0 = I(P(B, 0, 0, gap * (N - 1))), q1 = I(P(B, rr, 2.2, gap * (N - 1))); ctx.save(); ctx.globalAlpha *= hi; D.line(ctx, [q0, q1], "#ffffff", 6); D.line(ctx, [q0, q1], dk ? "#ffb27a" : "#a8480a", 3.4); D.disc(ctx, q0[0], q0[1], 4, dk ? "#ffb27a" : "#a8480a"); ctx.restore(); G.r = [(q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2]; } });
+      var xe = I([Math.max(1.22, A0 + la + 0.3), 0, C0]); D.T(ctx, "x", Math.min(W - 16, xe[0] + 9), xe[1] + 12, {s:17, w:800, c:"#10305c"}); for (i = 0; i <= 4; i++){ var bx = A0 + i * s; if (bx > 1.08) break; var lb = I([bx, 0.79, 0.01]); D.T(ctx, String(i), lb[0] - 3, lb[1] + 5, {s:13, w:800, c:"#3c4d63"}); }
+      if (hi > 0.5){ Q.tag(ctx, W - 74, 128, [["rayon r = 1,375", CO], ["épaisseur 0,5", "#10305c"]], G.r[0], G.r[1], W); }
+      G.s = null; if (!on){ var e0 = I(P(B, f(B), 1.5708)); G.s = e0; D.raw(ctx, function(){ D.disc(ctx, e0[0], e0[1], 9.5, "#ffffff"); ctx.strokeStyle = CF; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e0[0], e0[1], 8, 0, TAU); ctx.stroke(); }); if (!prise) D.appel(ctx, e0[0], e0[1], 10, CF, T0); var o0 = I([A0, 0, C0]), o1 = I([A0 + s, 0, C0]), ux = o1[0] - o0[0], uy = o1[1] - o0[1]; G.ia = function(p){ return B + ((p.x - e0[0]) * ux + (p.y - e0[1]) * uy) / (ux * ux + uy * uy); }; }
+      if (!SFA.studio) orb.conseil(ctx, 90, yc - 15, T0);
+      /* carte : la courbe et ses rectangles, la formule, les deux volumes */
+      var x0 = 14, w0 = W - 28, hc = H - yc - 14, ga = {L:x0 + 30, R:x0 + w0 * (mob ? 0.46 : 0.50), T:yc + 26, B:H - 40}; Q.carte(ctx, x0, yc, w0, hc); var a = D.plot(ctx, {L:ga.L, R:ga.R, T:ga.T, B:ga.B, x0:0, x1:4.2, y0:F.y0, y1:F.ym, xt:[0, 1, 2, 3, 4].map(function(z){ return [z, String(z)]; }), yt:(F.ym > 3 ? [2, 4] : F.ym > 2 ? [1, 2] : [0, 1]).map(function(z){ return [z, String(z)]; })}); G.ix = a.ix;
+      D.T(ctx, "rayon f(x)", ga.L + 6, yc + 15, {s:14, w:800, c:CF, a:"left"}); if (F.y0 < 0) D.line(ctx, [[ga.L, a.Y(0)], [ga.R, a.Y(0)]], D.MUT, 1.2);
+      if (!lisse) for (i = 0; i < N; i++){ var xa = a.X(i * dx), xb = a.X((i + 1) * dx), ym = a.Y(F.f((i + 0.5) * dx)); D.raw(ctx, function(){ ctx.fillStyle = hi && i === N - 1 ? "#ef8a3c" : D.rgba(bois[0], dk ? 0.75 : 0.62); ctx.fillRect(xa, Math.min(ym, a.Y(0)), xb - xa, Math.abs(a.Y(0) - ym)); }); if (N <= 20) D.line(ctx, [[xa, a.Y(0)], [xa, ym], [xb, ym], [xb, a.Y(0)]], "#9a6a35", 1); }
+      var cg = []; for (i = 0; i <= 60; i++) cg.push([a.X(B * i / 60), a.Y(F.f(B * i / 60))]); D.line(ctx, cg, CF, 3.2); D.line(ctx, [[a.X(B), a.Y(0)], [a.X(B), a.Y(F.f(B))]], CF, 1.5, [4, 3]); G.g = null; if (on) D.disc(ctx, a.X(B), a.Y(F.f(B)), 4.5, CF); else { G.g = [a.X(B), a.Y(F.f(B))]; D.dot(ctx, G.g[0], G.g[1], CF, 7.5); }
+      var xt = ga.R + (mob ? 12 : 26), xr = x0 + w0 - 12, mm = xr - xt; D.M.eq(ctx, [["*V* = π ", "EN"], {g:"∫", b:"0", h:D.nz(B, 1)}, ["*f*(*x*)^{2} d*x*", "EN"]], xt, yc + 44, {s:mob ? 20 : 25, a:"left", mx:mm});
+      var la1 = N + (N > 1 ? " disques" : " disque"), y1 = yc + hc - 56, y2 = yc + hc - 26; D.T(ctx, lisse ? "disques" : la1, xt, y1, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, dit ? v2(som) : "?", xr, y1, {s:mob ? 18 : 21, w:900, c:CO, a:"right"}); D.T(ctx, mob ? "intégrale" : "par l'intégrale", xt, y2, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, exact ? v2(Vx) : "?", xr, y2, {s:mob ? 18 : 21, w:900, c:CV, a:"right"}); D.line(ctx, [[xt, (y1 + y2) / 2], [xr, (y1 + y2) / 2]], "#dfe5ec", 1);
+      V.end();
+      ro.set(0, dit ? "≈ " + D.fx(som, 3) : "?"); ro.set(1, exact ? "≈ " + D.fx(Vx, 3) : "?"); ro.set(2, exact ? (Math.abs(som - Vx) < 5e-4 ? "≈ 0" : "≈ " + D.fx(som - Vx, 3)) : "?"); ro.set(3, D.sg(f(B), 3).trim() === "=" ? D.nz(f(B), 3) : "≈ " + D.fx(f(B), 3));
+      nt(on ? (t < 7.5 ? "Chaque point de la courbe décrit un cercle autour de l'axe des x : son rayon est f(x)." : t < 15.4 ? "Chaque disque a pour rayon f au milieu de la tranche et pour épaisseur 3/6 = 0,5. Volume d'un disque : π × rayon² × épaisseur." : t < 21.8 ? "La somme des disques est une somme de Riemann. Avec des disques plus fins, elle se rapproche du volume exact." : "V = π∫₀³ (x/2)² dx = π × 27/12 ≈ 7,069 unités de volume. Avec 40 disques, l'écart est d'environ 0,001.") : "Disques de rayon f au milieu de chaque tranche, d'épaisseur " + D.nz(B, 1) + "/" + N + D.sg(dx, 3) + D.nz(dx, 3) + ". " + (F === FN.c && B > 3.14 ? "Au-delà de π, sin x est négatif : le rayon est sa valeur absolue, et f(x)² reste positif." : N < 40 ? "Augmente n : la somme se rapproche du volume exact." : "Avec 40 disques, la somme est déjà très proche du volume exact.")); }
+    k.draw(rendu);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (!orb.pas(dt) && vise && !orb.tient){ var q = Math.min(1, dt * 5); orb.a += (vise[0] - orb.a) * q; orb.e += (vise[1] - orb.e) * q; }
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; var n0 = demo.t < 19.2 ? 6 : demo.t < 21.6 ? Math.round(D.lerp(6, 40, D.ease(D.u(demo.t, 19.2, 21.6)))) : 40; if (+nn.value !== n0) nn.set(n0); }
+      else { var F = FN[sel.value], B = +bo.value, sc = Math.min(1.5 / Math.max(B, 2), 0.64 / Math.max(F.m(B), 0.3)); ec = ec == null ? sc : ec + (sc - ec) * Math.min(1, dt * 7); }
+      rendu(); }).play();
   }
 });
+})();
+/* </v8 m6-c04-revolution> */

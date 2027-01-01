@@ -470,38 +470,91 @@ SFA.sim({
 /* </v8 m5-c10-projection> */
 
 /* 3. Distance d'un point à une droite */
+/* <v8 m5-c10-distance> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat » : une carte marine, un bateau P, une côte droite ; la longueur du trajet PQ se trace pendant que Q longe la côte */
+var M = D.M, H = 620, CP = "#1a5fa8", CQ = "#c2600a", CH = "#0f7a5c", f2 = function(z){ return D.nz(z, 2); };
 SFA.sim({
   id:"m5-c10-distance", ch:"c10", tag:"Classique",
   titre:"Distance d'un point à une droite",
-  resume:"La perpendiculaire donne le plus court chemin : d = |ax₀ + by₀ + c|/√(a² + b²).",
-  but:"Choisis la droite ax + by + c = 0 puis glisse P. Déplace aussi Q sur la droite : PQ est-il jamais plus court que PH ? Défi : place P à la distance exacte 2 de la droite.",
-  aRetenir:"Le vecteur (a ; b) est normal à la droite ax + by + c = 0. La distance de P(x₀ ; y₀) à la droite vaut |ax₀ + by₀ + c|/√(a² + b²) : c'est la longueur de l'ombre de AP sur le vecteur normal, où A est un point de la droite. Le pied H de la perpendiculaire est le point de la droite le plus proche de P.",
-  piege:"Oublier la valeur absolue (une distance est positive) ou la racine du dénominateur. Et (a ; b) est un vecteur normal, pas directeur : un directeur est (−b ; a).",
+  resume:"Le plus court chemin est perpendiculaire à la droite : d = |ax₀ + by₀ + c| / √(a² + b²).",
+  but:"Le bateau P veut rejoindre la côte, la droite d'équation ax + by + c = 0. Fais glisser Q (orange) le long de la côte : PQ est-il jamais plus court que PH ? Déplace aussi le bateau, puis change la droite. Sur la carte, 1 carreau = 1 km (valeurs d'exemple).",
+  aRetenir:"Le vecteur de coordonnées (a ; b) est normal à la droite ax + by + c = 0. La distance de P(x₀ ; y₀) à la droite vaut |ax₀ + by₀ + c| / √(a² + b²). Le projeté orthogonal H de P sur la droite est le point de la droite le plus proche de P.",
+  piege:"Oublier la valeur absolue (une distance est positive) ou la racine du dénominateur. Et (a ; b) est un vecteur normal, pas directeur : un vecteur directeur est (−b ; a).",
   build:function(k, S){
-    var c = k.canvas(420), ax;
-    var a = k.slider("a", -4, 4, 1, 3, ""), b = k.slider("b", -4, 4, 1, -4, ""), cc = k.slider("c", -10, 10, 1, 5, "");
-    var px = k.slider("x₀ (point P)", -5, 5, 0.5, 4, ""), py = k.slider("y₀ (point P)", -5, 5, 0.5, 2, ""), tq = k.slider("Position de Q sur la droite", -8, 8, 0.25, 3, "");
-    var ro = k.readouts(["ax₀ + by₀ + c", "Distance PH", "Pied H", "PQ"]); var nt = k.note("", "ok");
-    dragTips(c, function(){ return ax; }, [{x:function(){ return px.value; }, y:function(){ return py.value; }, set:function(x, y){ px.set(x); py.set(y); }}], function(){ k.redraw(); });
-    k.draw(function(){
-      c.clear(); ax = sqAxes(c, 6, 1);
-      var A = a.value, B = b.value, C = cc.value, X0 = px.value, Y0 = py.value, n2 = A * A + B * B;
-      if (n2 === 0){ nt.set("a = b = 0 : ce n'est pas une droite. Choisis a ou b non nul.", "warn"); ro.set(0, "—"); ro.set(1, "—"); ro.set(2, "—"); ro.set(3, "—"); return; }
-      var nn = Math.sqrt(n2), val = A * X0 + B * Y0 + C, dist = Math.abs(val) / nn, hx = X0 - val / n2 * A, hy = Y0 - val / n2 * B;
-      var q0x = -C / n2 * A, q0y = -C / n2 * B, dx = -B / nn, dy = A / nn, qx = q0x + tq.value * dx, qy = q0y + tq.value * dy;
-      clipAx(c, ax, function(){ S.draw.line(c, ax.X(q0x - 30 * dx), ax.Y(q0y - 30 * dy), ax.X(q0x + 30 * dx), ax.Y(q0y + 30 * dy), P.ink, 2.4); });
-      S.draw.arrow(c, ax.X(hx), ax.Y(hy), ax.X(hx + A / nn * 1.6), ax.Y(hy + B / nn * 1.6), P.violet, 2);
-      S.draw.line(c, ax.X(X0), ax.Y(Y0), ax.X(hx), ax.Y(hy), P.green, 3);
-      S.draw.line(c, ax.X(X0), ax.Y(Y0), ax.X(qx), ax.Y(qy), P.amber, 1.6, [5, 4]);
-      S.draw.dot(c, ax.X(X0), ax.Y(Y0), 7, P.red); S.draw.dot(c, ax.X(hx), ax.Y(hy), 5, P.green); S.draw.dot(c, ax.X(qx), ax.Y(qy), 5, P.amber);
-      S.draw.label(c, "P (glisse-moi)", ax.X(X0) + 12, ax.Y(Y0) - 14, {color:P.red, align:"left"}); S.draw.text(c, "H", ax.X(hx) + 11, ax.Y(hy) + 9, {color:P.green}); S.draw.text(c, "Q", ax.X(qx) + 11, ax.Y(qy) - 9, {color:P.amber});
-      var pq = Math.hypot(X0 - qx, Y0 - qy);
-      ro.set(0, F(val, 2)); ro.set(1, F(dist, 3)); ro.set(2, "(" + F(hx, 2) + " ; " + F(hy, 2) + ")"); ro.set(3, F(pq, 3));
-      var hitD = Math.abs(dist - 2) < 0.03;
-      nt.set((hitD ? "<b>Défi réussi : d = 2.</b> " : "") + "Droite " + F(A, 0) + "x " + (B < 0 ? "− " : "+ ") + F(Math.abs(B), 0) + "y " + (C < 0 ? "− " : "+ ") + F(Math.abs(C), 0) + " = 0. d = |" + F(val, 2) + "|/√" + F(n2, 0) + " = " + F(dist, 3) + ". PQ = " + F(pq, 3) + " ≥ PH = " + F(dist, 3) + " : la perpendiculaire est le plus court chemin. (Flèche violette : vecteur normal (" + F(A, 0) + " ; " + F(B, 0) + ").)" + (Math.abs(hx) > ax.x1 || Math.abs(hy) > ax.y1 || Math.abs(qx) > ax.x1 || Math.abs(qy) > ax.y1 ? " <b>Le pied H ou le point Q est hors du cadre</b> : les valeurs restent justes, change c ou la position de Q pour le voir." : ""), hitD ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = 0, cad = null, P = [4, 2], tq0 = 1.8, vu = 1.8, bouge = false;
+    var a = k.slider("a", -4, 4, 1, 3, "", calc), b = k.slider("b", -4, 4, 1, -4, "", calc), cc = k.slider("c", -10, 10, 1, 5, "", calc), px = k.slider("x₀ (bateau P)", -5, 5, 0.5, 4, "", calc), py = k.slider("y₀ (bateau P)", -5, 5, 0.5, 2, "", calc), tq = k.slider("Position de Q sur la côte", -8, 8, 0.05, 3, "", traj), bas = k.seg("Sous la carte", [["t", "Le trajet PQ"], ["c", "Le calcul"]], "t", stop);
+    k.button("Mettre Q au plus court", function(){ traj(); var g = geo(); if (g) tq.set(Math.round(g.th * 20) / 20); });
+    var demo = D.demo(k, function(){ a.set(3); b.set(-4); cc.set(5); drive(0); }), ro = k.readouts(["ax₀ + by₀ + c", "Distance PH", "Point H", "Trajet PQ"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function calc(){ stop(); bas.set("c"); }
+    function traj(){ stop(); bas.set("t"); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function geo(){ var A = +a.value, B = +b.value, C = +cc.value, n2 = A * A + B * B, on = demo.on, x = on ? P[0] : +px.value, y = on ? P[1] : +py.value; if (!n2) return null; var n = Math.sqrt(n2), v = A * x + B * y + C, o = [-C / n2 * A, -C / n2 * B], u = [-B / n, A / n], s = on ? tq0 : +tq.value, h = [x - v / n2 * A, y - v / n2 * B], th = (h[0] - o[0]) * u[0] + (h[1] - o[1]) * u[1], g = {A:A, B:B, C:C, n:n, n2:n2, x:x, y:y, v:Math.abs(v) < 1e-9 ? 0 : v, d:Math.abs(v) / n, h:h, th:th, o:o, u:u, s:s, sd:v < 0 ? -1 : 1}; if (!on && Math.abs(s - th) < 0.0251) g.s = s = th; g.q = [o[0] + s * u[0], o[1] + s * u[1]]; g.pq = Math.hypot(g.q[0] - x, g.q[1] - y); g.pile = Math.abs(s - th) < 1e-6; return g; }
+    /* ---- démo : Q longe la côte, revient au plus court, puis le bateau s'éloigne ---- */
+    function drive(t){ var y = va(t, [[16.7, 2], [18.5, 1], [25.9, 1], [26.8, 2]]); bouge = t > 16.7 && t < 18.5 || t > 25.9; P = [4, y]; /* abscisse de H sur la côte pour P(4 ; y) */ var th = ((4 - 0.12 * (17 - 4 * y)) + 0.6) / 0.8; tq0 = t < 7.2 ? va(t, [[0, 1.8], [5.2, 7], [5.6, 7], [7.2, 4.4]]) : t < 25.9 ? th : D.lerp(th, 1.8, D.ease(D.u(t, 25.9, 26.9))); vu = t < 5.2 ? tq0 : 9; px.set(4); py.set(Math.round(y * 2) / 2); tq.set(Math.round(tq0 * 20) / 20); bas.set(t < 11.8 ? "t" : "c"); }
+    var TI = [[0, ["Quel est le plus court", "chemin vers la côte ?"]],
+      [3.4, "On longe la côte avec Q"],
+      [7.4, [["Le plus court : "], ["à angle droit", CH]], ["1,8 km, jusqu'au point H"]],
+      [11.8, [["Le calcul : 9 ÷ 5 = "], ["1,8 km", CH]], ["la position du bateau dans l'équation de la côte", "le bateau dans l'équation de la côte"]],
+      [16.6, "Le bateau s'éloigne"],
+      [18.6, [["Maintenant : 13 ÷ 5 = "], ["2,6 km", CH]], ["même calcul, et toujours l'angle droit"]],
+      [22, [["Le plus court est "], ["perpendiculaire", CH]], ["et l'équation de la droite donne sa longueur", "et l'équation donne sa longueur"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), z = 0; if (!G.P) return; var dq = Math.hypot(p.x - G.Q[0], p.y - G.Q[1]), dp = Math.hypot(p.x - G.P[0], p.y - G.P[1]); if (p.y < G.yc) z = dq < 30 && dq <= dp ? 2 : dp < 36 ? 1 : dq < 30 ? 2 : 0;
+      if (type === "move"){ c.cv.style.cursor = z ? "grab" : "default"; return; } if (type === "down" && z){ if (z === 1) calc(); else traj(); drag = z; }
+      if (type === "drag" && drag){ var x = (p.x - G.ox) / G.U, y = (G.oy - p.y) / G.U, g = geo(); if (drag === 1){ px.set(D.clamp(Math.round(x * 2) / 2, -5, 5)); py.set(D.clamp(Math.round(y * 2) / 2, -5, 5)); } else if (g){ var s = (x - g.o[0]) * g.u[0] + (y - g.o[1]) * g.u[1]; if (Math.abs(s - g.th) < 0.09) s = g.th; tq.set(D.clamp(Math.round(s * 20) / 20, -8, 8)); } } if (type === "up") drag = 0; render(); });
+    function coe(A, B, C){ var s = "", f = 1; [[A, "x"], [B, "y"], [C, ""]].forEach(function(z){ if (!z[0]) return; var m = Math.abs(z[0]); s += (f ? (z[0] < 0 ? "−" : "") : z[0] < 0 ? " − " : " + ") + (m === 1 && z[1] ? "" : m) + z[1]; f = 0; }); return s + " = 0"; }
+    function par(z){ return z < 0 ? "(" + f2(z) + ")" : f2(z); }
+    /* coque vue de dessus, tournée vers son cap */
+    function bateau(ctx, x, y, an, L, dk){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.rotate(an); function coq(k){ ctx.beginPath(); ctx.moveTo(L * 0.58 * k, 0); ctx.quadraticCurveTo(L * 0.22 * k, -L * 0.26 * k, -L * 0.42 * k, -L * 0.19 * k); ctx.lineTo(-L * 0.42 * k, L * 0.19 * k); ctx.quadraticCurveTo(L * 0.22 * k, L * 0.26 * k, L * 0.58 * k, 0); ctx.closePath(); } coq(1); ctx.fillStyle = dk ? "#7db2ff" : CP; ctx.fill(); coq(0.76); ctx.fillStyle = dk ? "#e8f0fb" : "#ffffff"; ctx.fill(); D.rr(ctx, -L * 0.20, -L * 0.085, L * 0.24, L * 0.17, 3); ctx.fillStyle = dk ? "#7db2ff" : CP; ctx.fill(); ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), g = geo(), qh = on && t < 7.4, qd = on && (t < 11.8 || bouge), yt = 92, yc = G.yc = H - 186, x0 = 10, x1 = W - 10;
+      var tit = function(){ if (on && typeof h[1][1] === "string" && typeof h[1] !== "string"){ D.card(ctx, 10, 10, W - 20, 72); h[1].forEach(function(z, i){ D.T(ctx, z, W / 2, 31 + i * 29, {s:mob ? 24 : 26, w:900}); }); } else if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); var s = mob ? 24 : 29; while (D.tw(ctx, h[1], s, 800) > W - 48) s -= 0.5; ctx.save(); ctx.globalAlpha *= 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.3); D.T(ctx, h[1], 24, 47, {s:s, w:800, a:"left"}); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.3)); else if (!g) D.head(ctx, W, "Ce n'est pas une droite", "a et b ne peuvent pas être nuls tous les deux"); else if (!g.v) D.head(ctx, W, [["Distance : "], ["0 km", CH]], "le bateau est sur la côte"); else if (g.pile) D.head(ctx, W, [["Le plus court : "], [f2(g.d) + " km", CH]], "Q est en H : le trajet est perpendiculaire à la côte"); else D.head(ctx, W, [["Trajet : "], [f2(g.pq) + " km", CQ]], ["le plus court, à angle droit, mesure " + f2(g.d) + " km", "au plus court : " + f2(g.d) + " km"]); };
+      if (!g){ tit(); D.T(ctx, "Donne une valeur non nulle à a ou à b.", W / 2, H / 2, {s:16}); ro.set(0, "–"); ro.set(1, "–"); ro.set(2, "–"); ro.set(3, "–"); nt("a = b = 0 : ce n'est pas une droite. Donne une valeur non nulle à a ou à b.", "warn"); G.P = null; V.end(); return; }
+      /* cadrage de la carte */
+      var hh = yc - 8 - yt, B = on ? [2.5, 2.42] : [(Math.min(g.x, g.h[0], g.q[0]) + Math.max(g.x, g.h[0], g.q[0])) / 2, (Math.min(g.y, g.h[1], g.q[1]) + Math.max(g.y, g.h[1], g.q[1])) / 2], ex = [Math.abs(g.x - g.q[0]), Math.abs(g.x - g.h[0]), Math.abs(g.q[0] - g.h[0])], ey = [Math.abs(g.y - g.q[1]), Math.abs(g.y - g.h[1]), Math.abs(g.q[1] - g.h[1])], U = on ? hh / 5.75 : Math.min(hh / Math.max(5.2, Math.max.apply(null, ey) + 1.9), (x1 - x0) / Math.max(5, Math.max.apply(null, ex) + 1.9)), ci = [U, (x0 + x1) / 2 - B[0] * U, yt + hh / 2 + B[1] * U, W];
+      if (!on) ci[1] = D.clamp(ci[1], -1e4, 1e4); if (!cad || on || cad[3] !== W) cad = ci; else if (!drag) cad = cad.map(function(z, i){ return Math.abs(ci[i] - z) < 0.3 ? ci[i] : z + (ci[i] - z) * 0.2; }); U = G.U = cad[0]; var ox = G.ox = cad[1], oy = G.oy = cad[2], X = function(p){ return [ox + p[0] * U, oy - p[1] * U]; }, i;
+      var nv = [g.A / g.n * g.sd, g.B / g.n * g.sd], pt = function(s, m){ return X([g.o[0] + s * g.u[0] + m * nv[0], g.o[1] + s * g.u[1] + m * nv[1]]); };   /* nv pointe vers le bateau */
+      ctx.save(); D.rr(ctx, x0, yt, x1 - x0, hh, 12); ctx.clip();
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, yt, 0, yt + hh, dk ? [[0, "#123250"], [1, "#0f2a45"]] : [[0, "#d9ecf8"], [1, "#c6e1f3"]]); ctx.fillRect(x0, yt, x1 - x0, hh);
+        function terre(m, col){ ctx.beginPath(); [[-40, m], [40, m], [40, -40], [-40, -40]].forEach(function(p, j){ var q = pt(p[0], p[1]); ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+        var on1 = 0.10 + 0.05 * Math.sin(T0 * 1.5); terre(on1 + 0.16, dk ? "rgba(150,200,240,.10)" : "rgba(255,255,255,.45)"); terre(on1, dk ? "rgba(150,200,240,.16)" : "rgba(255,255,255,.75)"); terre(0, dk ? "#5b5138" : "#ecdcb0"); terre(-0.30, dk ? "#2c4436" : "#cfe0b8");
+        ctx.strokeStyle = dk ? "rgba(160,190,230,.16)" : "rgba(30,70,110,.13)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = Math.ceil((x0 - ox) / U); ox + i * U < x1; i++){ ctx.moveTo(ox + i * U, yt); ctx.lineTo(ox + i * U, yt + hh); } for (i = Math.ceil((oy - yt - hh) / U); oy - i * U > yt; i++){ ctx.moveTo(x0, oy - i * U); ctx.lineTo(x1, oy - i * U); } ctx.stroke(); });
+      var gx = D.dk(ctx) ? D.MUT : "#4b5a6d"; if (ox > x0 && ox < x1) D.arrow(ctx, ox, yt + hh, ox, yt + 6, gx, 1.4, 9); if (oy > yt && oy < yt + hh) D.arrow(ctx, x0, oy, x1 - 6, oy, gx, 1.4, 9);
+      var Pp = X([g.x, g.y]), Qq = X(g.q), Hh = X(g.h), e0 = pt(-40, 0), e1 = pt(40, 0); G.P = Pp; G.Q = Qq;
+      D.line(ctx, [e0, e1], D.INK, 3.2);
+      /* le plus court : segment et angle droit */
+      if (!qh && g.d > 0.02){ D.line(ctx, [Pp, Hh], CH, 5); var w = Math.min(0.28, g.d * 0.4), sg = g.s > g.th ? -1 : 1; D.line(ctx, [pt(g.th + w * sg, 0), pt(g.th + w * sg, w), pt(g.th, w)], CH, 2.2); }
+      if (!(g.pile && !qh)) { D.line(ctx, [Pp, Qq], CQ, 3.6, [9, 6]); }
+      var cap = Math.atan2(Qq[1] - Pp[1], Qq[0] - Pp[0]); if (g.pq > 0.05) G.cap = cap; bateau(ctx, Pp[0], Pp[1], G.cap || 0, mob ? 40 : 46, dk); if (!on) D.appel(ctx, Pp[0], Pp[1], mob ? 22 : 25, CP, T0);
+      if (!qh){ D.disc(ctx, Hh[0], Hh[1], 7.5, CH); D.raw(ctx, function(){ D.disc(ctx, Hh[0], Hh[1], 3, "#ffffff"); }); } if (!g.pile || qh || !on){ D.dot(ctx, Qq[0], Qq[1], CQ, 8); if (!on) D.appel(ctx, Qq[0], Qq[1], 10, CQ, T0 + 0.6); }
+      /* noms et longueurs, du côté libre */
+      var hl = D.halo(ctx), dir = function(p, q, m){ var l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l * m, (q[1] - p[1]) / l * m]; }, bo = function(p, mx){ return [D.clamp(p[0], x0 + (mx || 16), x1 - (mx || 16)), D.clamp(p[1], yt + 14, yt + hh - 14)]; };
+      var vt = [pt(0, -1)[0] - pt(0, 0)[0], pt(0, -1)[1] - pt(0, 0)[1]], vl = Math.hypot(vt[0], vt[1]), lt = [vt[0] / vl, vt[1] / vl]; function nom(s, p, col, m){ var q = bo([p[0] + lt[0] * m, p[1] + lt[1] * m]); D.T(ctx, s, q[0], q[1], {s:mob ? 18 : 20, w:800, c:col, halo:hl}); }
+      var pr = Math.hypot(Hh[0] - Qq[0], Hh[1] - Qq[1]) < 24; if (qh || !pr) nom("Q", Qq, CQ, 25); if (!qh) nom(pr && !g.pile ? "H, Q" : "H", Hh, CH, 25); var pn = bo([Pp[0] - lt[0] * (mob ? 32 : 36), Pp[1] - lt[1] * (mob ? 32 : 36)]); D.T(ctx, "P", pn[0], pn[1], {s:mob ? 18 : 20, w:800, c:CP, halo:hl});
+      function lon(q, s, col, cote){ var m = [(Pp[0] + q[0]) / 2, (Pp[1] + q[1]) / 2], l = Math.hypot(q[0] - Pp[0], q[1] - Pp[1]); if (l < 44) return; var n = [-(q[1] - Pp[1]) / l * cote, (q[0] - Pp[0]) / l * cote], wt = D.tagW(ctx, s, mob ? 14.5 : 16), o = Math.abs(n[0]) * wt / 2 + Math.abs(n[1]) * 13 + 9, z = bo([m[0] + n[0] * o, m[1] + n[1] * o], wt / 2 + 4); D.tag(ctx, s, z[0], z[1], {s:mob ? 14.5 : 16, c:col}); }
+      var ct = ((Hh[0] - Pp[0]) * (Qq[1] - Pp[1]) - (Hh[1] - Pp[1]) * (Qq[0] - Pp[0])) >= 0 ? 1 : -1; if (qh || !g.pile) lon(Qq, f2(g.pq) + " km", CQ, qh && Math.abs(g.s - g.th) < 0.6 ? 1 : ct); if (!qh) lon(Hh, bouge && on ? "? km" : f2(g.d) + " km", CH, g.pile ? 1 : -ct);
+      ctx.restore();
+      var loin = function(x, y, dw){ return Math.min.apply(null, [Pp, Qq, Hh, pn, [Hh[0] + lt[0] * 25, Hh[1] + lt[1] * 25], [Qq[0] + lt[0] * 25, Qq[1] + lt[1] * 25]].map(function(p){ return Math.hypot(Math.max(0, Math.abs(p[0] - x) - dw), p[1] - y); })); }, eq = coe(g.A, g.B, g.C); es = mob ? 14 : 15.5, ew = D.tagW(ctx, eq, es), co = [[0, 0], [1, 0], [0, 1], [1, 1]].map(function(z){ var X0 = z[0] ? x1 - 10 - ew : x0 + 10; if (!z[0] && ox > x0 - 4 && ox < X0 + ew + 8) X0 = ox + 11; if (z[0] && ox > X0 - 8 && ox < x1) X0 = ox - 11 - ew; var xm = X0 + ew / 2, ym = z[1] ? yt + hh - 20 : yt + 20; return [((xm - ox) / U - g.o[0]) * nv[0] + ((oy - ym) / U - g.o[1]) * nv[1] + (!on && loin(xm, ym, ew / 2) < 24 ? 100 : 0), X0, ym, z]; }).sort(function(p, q){ return p[0] - q[0]; })[0]; D.tag(ctx, eq, co[1], co[2], {s:es, a:"left", c:D.INK}); var tc = "1 carreau = 1 km", tw = D.tw(ctx, tc, 13, 700), cs = on ? [0, x1 - 10 - tw / 2, yt + hh - 13] : [[1, 1], [0, 1], [1, 0], [0, 0]].filter(function(z){ return z[0] !== co[3][0] || z[1] !== co[3][1]; }).map(function(z, n){ var X0 = z[0] ? x1 - 10 - tw / 2 : x0 + 10 + tw / 2, Y0 = z[1] ? yt + hh - 13 : yt + 15; if (Math.abs(oy - Y0) < 11) Y0 = oy + (z[1] ? -14 : 14); return [(z[1] === co[3][1] && Math.abs(X0 - co[1] - ew / 2) < (tw + ew) / 2 + 8 ? 500 : 0) + (loin(X0, Y0, tw / 2) < 22 ? 100 : 0) + n, X0, Y0]; }).sort(function(p, q){ return p[0] - q[0]; })[0]; D.T(ctx, tc, cs[1], cs[2], {s:13, w:700, c:gx, halo:hl});
+      /* carte du bas : le calcul, puis la longueur du trajet selon la position de Q */
+      D.card(ctx, 10, yc, W - 20, H - yc - 10); var mc = on && bouge, CB = "=" + D.nt(ctx, CP), CG = "=" + D.nt(ctx, CH), s1 = function(z){ return z < 0 ? " − " : " + "; }, num = [], f = 1; [[g.A, mc ? "*x*" : par(g.x)], [g.B, mc ? "*y*" : par(g.y)], [g.C, null]].forEach(function(z){ if (!z[0]) return; num.push((f ? (z[0] < 0 ? "−" : "") : s1(z[0])) + Math.abs(z[0]) + (z[1] === null ? "" : " × ")); if (z[1] !== null) num.push([z[1], CB]); f = 0; });
+      var den = [g.A, g.B].filter(function(z){ return z; }).map(function(z){ return par(z) + "^{2}"; }).join(" + "), ent = Math.abs(g.n - Math.round(g.n)) < 1e-9, hc = H - yc - 10;
+      if (bas.value === "c"){ var gr = mob ? 20 : 23; M.eq(ctx, [["PH", CG], " = ", {f:[["|*a*", ["*x*_{0}", CB], " + *b*", ["*y*_{0}", CB], " + *c*|"], [{q:["*a*^{2} + *b*^{2}"]}]]}], W / 2, yc + 42, {s:gr, mx:W - 44}); M.eq(ctx, [["PH", CG], " = ", {f:[["|"].concat(num, ["|"]), [{q:[den]}]]}, " = ", {f:[[mc ? "?" : f2(Math.abs(g.v))], [ent ? f2(g.n) : {q:[f2(g.n2)]}]]}, qd ? " = " : D.sg(g.d, 2), [qd ? "?" : f2(g.d) + " km", CG]], W / 2, yc + 120, {s:mob ? 27 : 31, mx:W - 44}); }
+      else { var lo = on ? 1.5 : Math.min(g.th - 3.2, g.s - 0.4), hi = on ? 7.3 : Math.max(g.th + 3.2, g.s + 0.4), fn = function(s){ return Math.sqrt(g.d * g.d + (s - g.th) * (s - g.th)); }, yh = Math.max(fn(lo), fn(hi)), ya = Math.max(0, Math.floor(g.d * 2 - 0.3) / 2), pa = D.nice((yh - ya) / 4), A, yb2; ya = Math.floor(ya / pa + 1e-9) * pa; yb2 = Math.ceil(yh / pa - 1e-9) * pa; if (on){ ya = 1.5; yb2 = 3.5; pa = 0.5; } A = {L:54, R:W - 28, T:yc + 42, B:H - 38};
+        var gX = function(s){ return A.L + (s - lo) / (hi - lo) * (A.R - A.L); }, gY = function(z){ return A.B - (z - ya) / (yb2 - ya) * (A.B - A.T); }, yy; D.raw(ctx, function(){ for (yy = ya + pa; yy < yb2 + 1e-6; yy += pa) D.line(ctx, [[A.L, gY(yy)], [A.R, gY(yy)]], dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)", 1); D.line(ctx, [[A.L, A.T - 6], [A.L, A.B], [A.R, A.B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); for (yy = ya; yy < yb2 + 1e-6; yy += pa) D.T(ctx, f2(yy), A.L - 9, gY(yy), {s:13, w:600, c:D.MUT, a:"right"});
+        D.T(ctx, "longueur du trajet PQ (km)", 24, yc + 19, {s:14, w:700, c:CQ, a:"left"}); D.T(ctx, "position de Q sur la côte", A.R, A.B + 15, {s:13, w:700, c:D.MUT, a:"right"});
+        var Z = [], fi = on ? Math.min(7, vu) : hi; for (i = 0; i <= 90; i++){ var s = D.lerp(on ? 1.8 : lo, fi, i / 90); Z.push([gX(s), gY(fn(s))]); } D.line(ctx, Z, CQ, 3.4);
+        if (!qh){ D.line(ctx, [[A.L, gY(g.d)], [gX(g.th), gY(g.d)], [gX(g.th), A.B]], CH, 1.6, [5, 4]); D.disc(ctx, gX(g.th), gY(g.d), 7, CH); var lx = D.clamp(gX(g.th), A.L + 74, A.R - 74); D.T(ctx, (mob ? "" : "le plus court : ") + f2(g.d) + " km", lx, gY(g.d) - 40, {s:15, w:800, c:CH, halo:hl}); } if (!g.pile || qh) D.dot(ctx, gX(g.s), gY(g.pq), CQ, 7); }
+      tit(); V.end();
+      /* cases et note */
+      ro.set(0, mc ? "?" : f2(g.v)); ro.set(1, qd && !(on && t >= 7.4 && !bouge) ? "?" : f2(g.d) + " km"); ro.set(2, qh || mc ? "?" : "(" + f2(g.h[0]) + " ; " + f2(g.h[1]) + ")"); ro.set(3, mc ? "?" : f2(g.pq) + " km");
+      nt(qh ? "Q parcourt la côte : la longueur du trajet PQ change. Où est-elle la plus petite ?" : mc ? "Le bateau change de place : H le suit, toujours à angle droit." : "Côte : " + eq + ". PH = |" + f2(g.v) + "| / √" + f2(g.n2) + D.sg(g.d, 2) + f2(g.d) + " km et PQ" + D.sg(g.pq, 2) + f2(g.pq) + " km. " + (g.v ? "Le vecteur de coordonnées (" + f2(g.A) + " ; " + f2(g.B) + ") est perpendiculaire à la côte : (PH) a cette direction." : "Le bateau est sur la côte : H et P sont confondus."), ""); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c10-distance> */
 
 /* 4. Travail d'une force */
 SFA.sim({

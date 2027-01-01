@@ -543,48 +543,102 @@ SFA.sim({
 })();
 /* </v8 m6-c01-famille> */
 
+/* <v8 m6-c01-reciproque> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une feuille quadrillée que l'on plie en deux le long de y = x ; la courbe de a^x se pose sur celle du logarithme */
+var H = 620, X0 = -2.6, X1 = 5.4, R2 = Math.SQRT2;
 SFA.sim({
   id:"m6-c01-reciproque", ch:"c01", tag:"Classique",
   titre:"Exponentielle et logarithme : deux courbes en miroir",
-  resume:"Glisse un point sur y = a^x : son symétrique par rapport à y = x est sur y = log_a(x).",
-  but:"Glisse le point P sur la courbe exponentielle (souris ou curseur). Son symétrique Q par rapport à la droite y = x est sur la courbe du logarithme. Le bouton « Plier » fait basculer la courbe bleue sur la verte.",
+  resume:"Plie la feuille le long de y = x : la courbe de a^x se pose exactement sur celle de log_a(x).",
+  but:"Glisse le point P sur la courbe bleue (ou Q sur la verte) : les deux bougent en miroir, abscisse et ordonnée échangées. Attrape le coin en haut à gauche et plie la feuille le long de la droite y = x : la courbe bleue se pose sur la verte.",
   aRetenir:"y = log<sub>a</sub>(x) signifie a<sup>y</sup> = x. Les courbes de a<sup>x</sup> et de log<sub>a</sub>(x) sont symétriques par rapport à la droite y = x : si P(t ; a<sup>t</sup>) est sur l'une, Q(a<sup>t</sup> ; t) est sur l'autre. Le logarithme n'existe que pour x > 0.",
   piege:"Le domaine de log<sub>a</sub> est ]0 ; +∞[ : on ne peut pas prendre le logarithme d'un nombre négatif ou nul. Et log<sub>a</sub>(x) n'est pas 1/a<sup>x</sup> : c'est la réciproque, pas l'inverse.",
-  build:function(k,S){
-    var c=S.studioDark(M6.canvas(k,.88,340)), P=S.draw.palette;
-    var base=k.select("Base",[["2","a = 2"],["e","a = e (logarithme népérien)"],["10","a = 10 (logarithme décimal)"],["0.5","a = 1/2"]],"2");
-    var t=k.slider("Abscisse t de P",-3,3,0.05,1,"",null);
-    var fold=0, dir=0, lp=k.loop(function(dt){ fold=M6.clamp(fold+dir*dt*0.8,0,1); if(fold<=0||fold>=1) lp.pause(); k.redraw(); });
-    k.button("Plier le papier le long de y = x",function(){ dir=fold>=0.99?-1:1; lp.play(); },true);
-    var ro=k.readouts(["P (t ; a^t)","Q (a^t ; t)","log_a(a^t)","Domaine de log"]);
-    var nt=k.note("",""), ax=null;
-    function B(){return base.value==="e"?Math.E:parseFloat(base.value);}
-    k.draw(function(){
-      c.clear(); var a=B(), T=t.value, fs=M6.fs(c,12);
-      var half=4.5, L=46,R=16,Tp=16,Bt=34, w=c.W-L-R, h=c.H-Tp-Bt;
-      var yspan=2*half*h/w; ax=S.draw.axes(c,{x0:-half+1,x1:half+1,y0:1-yspan/2,y1:1+yspan/2,xl:"x",yl:"y",stepX:1,stepY:1});
-      S.draw.line(c,ax.X(-10),ax.Y(-10),ax.X(10),ax.Y(10),P.grey,1.5,[6,5]);
-      var f=function(x){return Math.pow(a,x);}, g=function(x){return x>0?Math.log(x)/Math.log(a):NaN;};
-      S.draw.fn(c,ax,g,P.green,3);
-      if(fold>0&&fold<1){ /* courbe en cours de pliage : (x ; a^x) glisse vers (a^x ; x) */
-        var ctx=c.ctx; ctx.save(); ctx.beginPath(); ctx.rect(ax.L,ax.T,ax.R-ax.L,ax.B-ax.T); ctx.clip(); ctx.strokeStyle=P.violet; ctx.lineWidth=2.4; ctx.setLineDash([5,4]); ctx.beginPath(); var on=false;
-        for(var i=0;i<=200;i++){ var x=-4+8*i/200, y=f(x), px=x+(y-x)*fold, py=y+(x-y)*fold; if(!isFinite(py)||Math.abs(py)>60){on=false;continue;} on?ctx.lineTo(ax.X(px),ax.Y(py)):ctx.moveTo(ax.X(px),ax.Y(py)); on=true; } ctx.stroke(); ctx.restore(); }
-      else S.draw.fn(c,ax,f,P.mat,3);
-      var py=f(T), Pp={x:T+(py-T)*fold,y:py+(T-py)*fold};
-      S.draw.line(c,ax.X(T),ax.Y(py),ax.X(py),ax.Y(T),P.violet,1.5,[3,3]);
-      S.draw.line(c,ax.X(T),ax.Y(py),ax.X(T),ax.Y(0),P.mat,1,[2,3]); S.draw.line(c,ax.X(py),ax.Y(T),ax.X(py),ax.Y(0),P.green,1,[2,3]);
-      S.draw.dot(c,ax.X(py),ax.Y(T),6,P.green);
-      M6.handle(S,c,ax.X(Pp.x),ax.Y(Pp.y),fold>0.5?P.green:P.mat,false,8);
-      S.draw.label(c,"P",ax.X(T)-14,ax.Y(py)-14,{color:P.mat,size:fs}); S.draw.label(c,"Q",ax.X(py)+14,ax.Y(T)+14,{color:P.green,size:fs});
-      S.draw.legend(c,[[P.mat,"y = a^x"],[P.green,"y = log_a(x)"],[P.grey,"y = x",true]],ax.L+8,ax.T+6);
-      ro.set(0,"("+S.fmt(T,2)+" ; "+S.fmt(py,3)+")"); ro.set(1,"("+S.fmt(py,3)+" ; "+S.fmt(T,2)+")");
-      ro.set(2,S.fmt(Math.log(py)/Math.log(a),2)); ro.set(3,"x > 0");
-      var outv=py>ax.y1||py>ax.x1||py<ax.y0;
-      nt.set(outv?"P ou Q sort du cadre (a^t trop grand ou trop petit) : les valeurs affichées restent justes, rapproche t de 0 pour voir les deux points.":"Q est le symétrique de P par rapport à y = x : abscisse et ordonnée sont échangées.",outv?"warn":"ok");
-    });
-    M6.drag(c,function(){ return ax?[{x:ax.X(t.value),y:ax.Y(Math.pow(B(),t.value))}]:[]; },function(i,p){ t.set(M6.clamp(Math.round(ax.ix(p.x)*20)/20,-3,3)); k.redraw(); },{r:30,cursor:"default",miss:function(p,ph){ if(ph==="up")return; if(ax){ t.set(M6.clamp(Math.round(ax.ix(p.x)*20)/20,-3,3)); k.redraw(); } }});
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, wake = 5, L3 = Math.log(3) / Math.log(2);
+    var base = k.select("Base", [["2", "a = 2"], ["e", "a = e (logarithme népérien)"], ["10", "a = 10 (logarithme décimal)"], ["0.5", "a = 1/2"]], "2", stop), ts = k.slider("Abscisse t de P", -3, 3, 0.05, 1, "", stop);
+    k.button("Plier le long de y = x", function(){ stop(); dir = fold > 0.5 ? -1 : 1; if (fold > 0 && fold < 1) dir = -dir; }, true);
+    var demo = D.demo(k, function(){ base.set("2"); dir = 0; drive(0); }), ro = k.readouts(["P (t ; a^t)", "Q (a^t ; t)", "log_a(a^t)", "Domaine de log"]), nt = D.note(k), fold = 0, dir = 0, tt = 1, ink = 1;
+    function B(){ return base.value === "e" ? Math.E : +base.value; }
+    function stop(){ if (demo.on){ demo.stop(); ts.set(Math.round(tt * 20) / 20); if (fold > 0) dir = -1; } demo.stop(); ink = 1; tt = +ts.value; wake = 3; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ tt = va(t, [[0, -1.6], [2.5, L3], [16.2, L3], [18, -1.5], [20.4, 2.2], [21.8, L3]]); fold = va(t, [[7.3, 0], [9.3, 1], [10.5, 1], [11.9, 0]]); ink = t < 9.3 ? 0 : D.u(t, 9.3, 10.4); ts.set(Math.round(tt * 20) / 20); }
+    var BL = D.BLUE, VE = D.GREEN, TI = [[0, "2 puissance combien donne 3 ?", ""],
+      [3.3, [["2^{1,58}", BL], [" ≈ 3"]], ["on part de 3 et on lit la courbe à l'envers", "on lit la courbe à l'envers"]],
+      [7.3, "On plie la feuille en deux", ["le pli suit la droite y = x"]],
+      [11.9, [["La courbe verte", VE], [" répond tout de suite"]], ["on entre 3, elle donne 1,58 : c'est le logarithme", "on entre 3, elle donne 1,58"]],
+      [16.2, "Chaque point a son reflet", ["il suffit d'échanger x et y"]],
+      [21.8, [["log_{2}(3) ≈ 1,58", VE], [" : réponse trouvée"]], ["le logarithme répond à « 2 puissance combien ? »", "log₂ répond à « 2 puissance combien ? »"]]];
+    /* ---- pli : d le long de y = x, e vers le coin en haut à gauche ; renvoie la position à l'écran ---- */
+    function plan(W){ var mob = W < 420, a = mob ? W - 28 : Math.min(W - 60, 432), L = (W - a) / 2, U = a / (X1 - X0), T = 106; return {a:a, L:L, T:T, U:U, X:function(x){ return L + (x - X0) * U; }, Y:function(y){ return T + a - (y - X0) * U; }, mob:mob}; }
+    function F(P, x, y, th){ if (th <= 0 || y <= x) return [P.X(x), P.Y(y), 0]; var d = (x + y) / R2, e = (y - x) / R2, z = e * Math.sin(th), q = e * Math.cos(th), s = 1 / (1 - z / 40), cx = P.L + P.a / 2, cy = P.T + P.a / 2, sx = P.X((d - q) / R2), sy = P.Y((d + q) / R2) - 0.27 * z * P.U; return [cx + (sx - cx) * s, cy + (sy - cy) * s, z]; }
+    c.pointer(function(type, q){ var p = V.pt(q), P = G.P, x, y, a = B(); if (!P) return; wake = 6; x = X0 + (p.x - P.L) / P.U; y = X0 + (P.T + P.a - p.y) / P.U; var k0 = F(P, X0, X1, fold * Math.PI), coin = Math.hypot(p.x - k0[0] - (fold > 0.5 ? -10 : 10), p.y - k0[1] - (fold > 0.5 ? -10 : 10)) < 34, ins = x > X0 && x < X1 && y > X0 && y < X1;
+      if (type === "move"){ c.cv.style.cursor = coin || ins ? "grab" : "default"; return; }
+      if (type === "down"){ if (coin){ stop(); dir = 0; drag = "coin"; } else if (ins){ stop(); var fq = Math.pow(a, tt); drag = Math.hypot(x - fq, y - tt) < Math.hypot(x - tt, y - fq) ? "Q" : "P"; } }
+      if (drag === "coin" && type !== "up"){ var e = (y - x) / R2, em = (X1 - X0) / R2; fold = Math.acos(D.clamp(e / em, -1, 1)) / Math.PI; }
+      else if (drag && type !== "up"){ if (fold > 0) dir = -1; ts.set(D.clamp(Math.round((drag === "P" ? x : y) * 20) / 20, -3, 3)); tt = +ts.value; }
+      if (type === "up"){ if (drag === "coin") dir = fold > 0.5 ? 1 : -1; drag = null; } render(); });
+    function flog(){ return {"2":"log_{2}", "e":"ln", "10":"log", "0.5":"log_{1/2}"}[base.value]; } function fexp(u){ return {"2":"2", "e":"e", "10":"10", "0.5":"0,5"}[base.value] + "^{" + u + "}"; }
+    function nb(z){ return D.nz(z, Math.abs(z) < 0.1 && Math.abs(z) > 1e-9 ? 3 : 2); } function sg(z){ return D.sg(z, Math.abs(z) < 0.1 ? 3 : 2); }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), P = G.P = plan(W), a = B(), dk = D.dk(ctx), fy = Math.pow(a, tt), th = fold * Math.PI, X = P.X, Y = P.Y, U = P.U, plie = fold > 0.0005, mob = P.mob, f = function(x){ return Math.pow(a, x); }, g = function(x){ return x > 0 ? Math.log(x) / Math.log(a) : NaN; };
+      var pap = dk ? "#1b2a42" : "#ffffff", gr = dk ? "rgba(140,170,215,.20)" : "rgba(40,80,130,.13)", bord = dk ? "#3d5475" : "#c9d3df";
+      if (on) D.head(ctx, W, h[1], h[2], null, h[0] ? D.u(t, h[0], h[0] + 0.3) : 1); else D.head(ctx, W, plie ? (fold > 0.995 ? "Les deux courbes se superposent" : "La feuille se plie le long de y = x") : [["P (" + nb(tt) + " ; " + nb(fy) + ")", BL], ["  ↔  "], ["Q (" + nb(fy) + " ; " + nb(tt) + ")", VE]], plie ? ["ce qui est au-dessus de y = x se pose sur ce qui est dessous", "le dessus se pose sur le dessous"] : ["abscisse et ordonnée échangées : Q est le reflet de P", "x et y échangés : Q est le reflet de P"]);
+      function poly(L){ ctx.beginPath(); L.forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); }
+      var A0 = [X(X0), Y(X0)], A1 = [X(X1), Y(X1)], BD = [X(X1), Y(X0)], HG = [X(X0), Y(X1)];
+      /* table, ombre et feuille (la moitié basse seule quand la feuille est pliée) */
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.55)" : "rgba(25,50,85,.24)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8; poly(plie ? [A0, A1, BD] : [A0, HG, A1, BD]); ctx.fillStyle = pap; ctx.fill(); ctx.restore(); ctx.strokeStyle = bord; ctx.lineWidth = 1; ctx.stroke(); if (plie){ ctx.save(); ctx.setLineDash([3, 5]); poly([A0, HG, A1]); ctx.strokeStyle = bord; ctx.stroke(); ctx.restore(); } });
+      /* contenu d'une moitié : haut = vrai → côté du coin plié */
+      function moitie(haut, ang){ var i, z, M = function(x, y){ return F(P, x, y, ang); }, al = ang > 1.86 ? 0.55 : 1;
+        function seg(x0, y0, x1, y1, col, w, dash){ D.line(ctx, [M(x0, y0), M(x1, y1)], col, w, dash); }
+        D.raw(ctx, function(){ for (i = Math.ceil(X0); i < X1; i++){ if (i === 0) continue; if (haut){ seg(i, i, i, X1, gr, 1); seg(X0, i, i, i, gr, 1); } else { seg(i, X0, i, i, gr, 1); seg(i, i, X1, i, gr, 1); } } });
+        ctx.save(); ctx.globalAlpha *= al; var ga = dk ? "#8fa3c0" : "#5f6b7a"; if (haut){ D.arrow(ctx, M(0, 0)[0], M(0, 0)[1], M(0, X1 - 0.12)[0], M(0, X1 - 0.12)[1], ga, 1.5, 9); seg(X0, 0, 0, 0, ga, 1.5); } else { D.arrow(ctx, X(0), Y(0), X(X1 - 0.12), Y(0), ga, 1.5, 9); seg(0, X0, 0, 0, ga, 1.5); } ctx.restore();
+        function courbe(fn, col, w, dash, x1, par){ var L = [], x, y, n = 260; function pose(){ if (L.length > 1) D.line(ctx, L, col, w, dash); L = []; } for (i = 0; i <= n; i++){ z = D.lerp(X0, x1, i / n); x = par ? f(z) : z; y = par ? z : fn(z); if (!isFinite(y) || y > X1 + 0.02 || y < X0 - 0.02 || x > X1 + 0.02 || x < X0 || (haut ? y < x : y > x)){ pose(); continue; } L.push(M(x, y)); } pose(); }
+        ctx.save(); ctx.globalAlpha *= al; courbe(f, BL, 3.6, null, X1); if (ink > 0){ ctx.globalAlpha *= 1; courbe(null, VE, 3.6, null, D.lerp(X0, X1, ink), 1); } ctx.restore(); }
+      function clipper(L, fn){ ctx.save(); poly(L); ctx.clip(); fn(); ctx.restore(); }
+      clipper([A0, A1, BD], function(){ moitie(false, 0); }); if (!plie) clipper([A0, HG, A1], function(){ moitie(true, 0); });
+      /* graduations */
+      var vP = fy < X1 && fy > X0 && tt > X0, lp = "P (" + nb(tt) + " ; " + nb(fy) + ")", lq = "Q (" + nb(fy) + " ; " + nb(tt) + ")", sl = mob ? 14.5 : 16, wl = D.tw(ctx, lp, sl, 800) / 2 + 12, noms = vP && !plie && (!on || t > 16.3 && t < 21.8), BO = [], LP = pose(X(tt), Y(fy), a > 1 ? -1 : 1, -1, f), LQ = pose(X(fy), Y(tt), a > 1 ? 1 : -1, 1, g);
+      /* place d'un nom : à côté du point, du côté libre de la courbe ; sinon au-dessus (ou au-dessous) de toute la portion qu'il couvre */
+      function pose(px, py, dx, dy, fn){ var cx = px + dx * (wl + 1), y = py + dy * 13, v1, v2; if (cx - wl < A0[0] - 4 || cx + wl > A1[0] + 4){ cx = D.clamp(px, A0[0] + wl, A1[0] - wl); v1 = fn(X0 + (cx - wl + 8 - P.L) / U); v2 = fn(X0 + (cx + wl - 8 - P.L) / U); [v1, v2].forEach(function(z){ if (isFinite(z)) y = dy < 0 ? Math.min(y, Y(z) - 13) : Math.max(y, Y(z) + 14); }); y = dy < 0 ? Math.min(y, py - 20) : Math.max(y, py + 22); } if (dy > 0 && Math.abs(y - Y(0)) < 14){ cx = D.clamp(px, A0[0] + wl, A1[0] - wl); y = py - 21; } return [cx, D.clamp(y, HG[1] + 13, A0[1] - 12)]; }
+      function libre(x, y, w2){ return !BO.some(function(b){ return Math.abs(x - b[0][0]) < b[1] + w2 && Math.abs(y - b[0][1]) < b[2]; }); }
+      if (noms) BO.push([LP, wl, 20], [LQ, wl, 20]); if (vP) BO.push([[X(tt), Y(fy)], 15, 15], [[X(fy), Y(tt)], 15, 15]); if (on && t < 7.3) BO.push([[X(0) - 20, Y(3)], 22, 14], [[X(L3), Y(0) + 15], 30, 14]); if (on && (t > 11.9 && t < 16.3 || t > 21.8)) BO.push([[X(3), Y(0) + 15], 16, 14], [[X(0) - 27, Y(L3)], 40, 20]);
+      function gradue(z, x, y){ if (!libre(x, y, 4)) return; D.T(ctx, D.fx(z, 0), x, y, {s:13, w:700, c:D.MUT}); }
+      if (!plie) [-2, -1, 1, 2, 3, 4, 5].forEach(function(z){ if (mob && Math.abs(z) % 2 && z !== 3) return; if (z !== 1) gradue(z, X(0) - 12, Y(z)); gradue(z, X(z), Y(0) + 14); });
+      if (!plie && libre(A1[0] - 12, Y(0) - 14, 6)) D.T(ctx, "x", A1[0] - 12, Y(0) - 14, {s:15, w:800}); if (!plie && libre(X(0) + 14, HG[1] + 14, 8)) D.T(ctx, "y", X(0) + 14, HG[1] + 14, {s:15, w:800});
+      /* le pli : droite y = x */
+      D.line(ctx, [A0, A1], dk ? "#b69cff" : D.VI, 2, [8, 6]); function nomxy(){ var g = fold > 0.62; D.T(ctx, "y = x", X(4.15) + (g ? -14 : 12), Y(4.15) + (g ? -15 : 15), {s:mob ? 14 : 15.5, w:800, c:D.VI, a:g ? "right" : "left"}); } if (!plie) nomxy();
+      /* noms des courbes */
+      var xe = D.clamp(Math.log(X1) / Math.log(a), X0, X1), dpl = Math.abs(fy - 4.9) < 1.5; var sn = mob ? 15 : 17, ng = "y = " + flog() + "(x)", xg = A1[0] - 10 - D.tw(ctx, ng, sn, 800), gg = g(X0 + (xg - P.L) / U), g9 = g(5.2); if (!plie && !dpl && libre(X(xe) + 40, HG[1] + 17, 26)) D.T(ctx, "y = " + fexp("x"), X(xe) + 14, HG[1] + 17, {s:sn, w:800, c:BL, a:"left"});
+      var yg = gg > 1 ? Y(gg) + 18 : Y(Math.max(gg, g9)) - 17; if (ink >= 1 && !plie && libre(xg + 40, yg, 40)) D.T(ctx, ng, xg, yg, {s:sn, w:800, c:VE, a:"left"});
+      /* lectures et points */
+      var al = function(a0, a1, z0, z1){ return Math.min(D.u(t, a0, a1), 1 - D.u(t, z0, z1)); }, part = function(o, fx){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= o; fx(); ctx.restore(); } };
+      function puce(tx, x, y, col, d){ D.tag(ctx, tx, x, y, {s:mob ? 14 : 15, c:col, bg:dk ? D.mix(D.nt(ctx, col).length === 7 ? D.nt(ctx, col) : "#2f5f9e", "#0d1421", 0.5) : col}); }
+      var OR = "#b8560c"; if (on){ part(1 - D.u(t, 7, 7.3), function(){ var q = D.ease(D.u(t, 0.2, 1.4)); D.line(ctx, [[X(0), Y(3)], [D.lerp(X(0), X(L3), q), Y(3)]], OR, 2.2, [6, 4]); puce("3", X(0) - 20, Y(3), OR); if (t > 2.5) { var w = D.ease(D.u(t, 2.5, 3.1)); D.line(ctx, [[X(L3), Y(3)], [X(L3), D.lerp(Y(3), Y(0), w)]], BL, 2.4, [6, 4]); if (w > 0.98) puce("1,58", X(L3), Y(0) + 15, BL); } });
+        part(Math.max(al(11.8, 11.9, 16, 16.3), D.u(t, 21.8, 22.2)), function(){ var w = t > 20 ? 1 : D.ease(D.u(t, 11.9, 12.4)), w2 = t > 20 ? 1 : D.ease(D.u(t, 12.4, 12.9)); D.line(ctx, [[X(3), Y(0)], [X(3), D.lerp(Y(0), Y(L3), w)]], OR, 2.2, [6, 4]); D.line(ctx, [[X(3), Y(L3)], [D.lerp(X(3), X(0), w2), Y(L3)]], VE, w2 > 0 ? 2.4 : 0.01, [6, 4]); puce("3", X(3), Y(0) + 15, OR); if (w2 > 0.98) puce("1,58", X(0) - 27, Y(L3), VE); }); }
+      var pq = on ? Math.max(al(16.3, 16.7, 21.5, 21.8), 0) : plie ? 0 : 1; if (vP) part(pq, function(){ var mx = (tt + fy) / 2; D.line(ctx, [[X(tt), Y(fy)], [X(fy), Y(tt)]], dk ? "#b69cff" : D.VI, 2, [3, 4]); if (!on){ D.line(ctx, [[X(tt), Y(fy)], [X(tt), Y(0)]], D.rgba(BL, 0.55), 1.4, [3, 4]); D.line(ctx, [[X(fy), Y(tt)], [X(fy), Y(0)]], D.rgba(VE, 0.6), 1.4, [3, 4]); } D.disc(ctx, X(mx), Y(mx), 3.5, D.VI); });
+      if (vP && ink >= 1 && !plie && (!on || t > 11.9)){ if (!on) D.appel(ctx, X(fy), Y(tt), 8, VE, T0 + 0.5); D.dot(ctx, X(fy), Y(tt), VE, 7.5); } if (vP && !plie){ if (!on) D.appel(ctx, X(tt), Y(fy), 8, BL, T0); D.dot(ctx, X(tt), Y(fy), BL, 7.5); }
+      if (noms){ D.T(ctx, lp, LP[0], LP[1], {s:sl, w:800, c:BL, halo:dk ? pap : true}); D.T(ctx, lq, LQ[0], LQ[1], {s:sl, w:800, c:VE, halo:dk ? pap : true}); }
+      /* la moitié pliée, en relief */
+      if (plie){ var C = F(P, X0, X1, th), e1 = (X1 - X0) / R2, zc = e1 * Math.sin(th), ob = [P.X((2 * 1.4 / R2 - e1 * Math.cos(th)) / R2), P.Y((2 * 1.4 / R2 + e1 * Math.cos(th)) / R2)]; var verso = th > 1.86;
+        ob = [A0[0] + P.a / 2 - e1 * Math.cos(th) / R2 * U, A0[1] - P.a / 2 - e1 * Math.cos(th) / R2 * U]; D.raw(ctx, function(){ ctx.save(); ctx.filter = "blur(" + (2 + zc * 1.6).toFixed(1) + "px)"; ctx.globalAlpha = 0.24 * (1 - zc / 14); poly([A0, [ob[0] + 6, ob[1] + 8], A1]); ctx.fillStyle = dk ? "#000814" : "#1b3454"; ctx.fill(); ctx.restore();
+          poly([A0, C, A1]); ctx.save(); ctx.globalAlpha = verso ? (fold > 0.97 ? 0.80 : 0.90) : 1; var mi = [(A0[0] + A1[0]) / 2, (A0[1] + A1[1]) / 2], sb = Math.sin(th); ctx.fillStyle = D.lin(ctx, mi[0], mi[1], C[0], C[1], dk ? [[0, D.mix("#1b2a42", "#0b1424", 0.6 * sb)], [1, D.mix(verso ? "#22344f" : "#1b2a42", "#31486b", sb)]] : [[0, D.mix("#ffffff", "#b9c6d6", 0.75 * sb)], [0.35, D.mix("#ffffff", "#e3eaf2", 0.8 * sb)], [1, verso ? "#f4f8fc" : "#ffffff"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = bord; ctx.lineWidth = 1.2; ctx.stroke(); });
+        clipper([A0, C, A1], function(){ moitie(true, th); }); var pp = F(P, tt, fy, th); if (vP && fy > tt) D.dot(ctx, pp[0], pp[1], BL, 7); nomxy(); }
+      /* coin à attraper */
+      var K = F(P, X0, X1, th); if (!on){ var s0 = fold > 0.5 ? -1 : 1, kx = K[0] + 13 * s0, ky = K[1] + 13 * s0; D.raw(ctx, function(){ poly([K, [K[0] + 34 * s0, K[1]], [K[0], K[1] + 34 * s0]]); ctx.fillStyle = dk ? "#31486b" : "#e6edf6"; ctx.fill(); }); if (fold < 0.01 && drag !== "coin") D.appel(ctx, kx, ky, 7, D.VI, T0 + 0.3); D.dot(ctx, kx, ky, D.VI, 6); if (!plie) D.T(ctx, "attrape ce coin et plie la feuille", K[0], K[1] - 11, {s:13, w:700, c:D.VI, a:"left"}); }
+      /* les deux calculs, l'un défait l'autre */
+      var q1 = on && t < 3.3, q2 = on && t < 12.9, cy = P.T + P.a + (mob ? 20 : 14), ch = mob ? 66 : H - cy - 12, cw = mob ? W - 28 : (P.a - 12) / 2, s = mob ? 21 : 22, tc = on && (t < 16.2 || t > 21.8), vv = tc ? 3 : fy, tu = tc ? "1,58" : nb(tt);
+      [[BL, q1 ? [["2^{?}", BL], [" = 3"]] : [[fexp(tu), BL], [(tc ? " ≈ " : sg(fy)) + nb(vv)]], "courbe bleue"], [VE, q2 ? [["?", VE]] : [[flog(), VE], ["(" + nb(vv) + ")"], [(tc || sg(fy) === " ≈ " ? " ≈ " : " = ")], [tu, VE]], "courbe verte"]].forEach(function(z, i){ var x = P.L + (mob ? 0 : i * (cw + 12)), y = cy + (mob ? i * (ch + 10) : 0); D.card(ctx, x, y, cw, ch, 10); D.raw(ctx, function(){ D.rr(ctx, x, y + 8, 4, ch - 16, 2); ctx.fillStyle = D.nt(ctx, z[0]); ctx.fill(); }); if (mob){ D.T(ctx, D.pick(ctx, [z[2], z[2].split(" ")[1]], 14.5, 700, cw - 52 - D.segW(ctx, z[1], s)), x + 18, y + ch / 2, {s:14.5, w:700, c:D.MUT, a:"left"}); D.seg(ctx, z[1], x + cw - 16, y + ch / 2, s, "right"); } else { var sz = s; while (sz > 15 && D.segW(ctx, z[1], sz) > cw - 32) sz -= 0.5; D.seg(ctx, z[1], x + cw / 2 + 2, y + ch / 2, sz, "center"); } });
+      V.end();
+      var r3 = function(z){ return D.nz(z, 3); }, tv = on ? D.nz(tt, 2) : nb(tt); ro.set(0, q1 ? "?" : "(" + tv + " ; " + r3(fy) + ")"); ro.set(1, q2 ? "?" : "(" + r3(fy) + " ; " + tv + ")"); ro.set(2, q2 ? "?" : tv); ro.set(3, "x > 0");
+      nt(!vP && !on ? "P ou Q sort de la feuille : les valeurs affichées restent justes, rapproche t de 0 pour revoir les deux points." : on && t < 11.9 ? "Sur la courbe bleue, on entre l'exposant et on lit le résultat. Ici, on connaît le résultat et on cherche l'exposant." : "Q est le symétrique de P par rapport à y = x : abscisse et ordonnée sont échangées.", !vP && !on ? "warn" : ""); }
+    k.draw(function(){ if (!demo.on) tt = +ts.value; wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; } if (dir){ fold = D.clamp(fold + dir * dt * 0.75, 0, 1); if (fold <= 0 || fold >= 1) dir = 0; wake = 3; } if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c01-reciproque> */
 
 SFA.sim({
   id:"m6-c01-echelle-log", ch:"c01", tag:"Échelle log",

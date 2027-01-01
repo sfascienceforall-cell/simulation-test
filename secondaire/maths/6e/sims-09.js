@@ -135,55 +135,101 @@ function drawDie(c,x,y,s,face,col){ var ctx=c.ctx; ctx.save(); ctx.fillStyle="#f
   var pos={1:[[.5,.5]],2:[[.25,.25],[.75,.75]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.25,.25],[.75,.25],[.25,.75],[.75,.75]],5:[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]],6:[[.25,.22],[.75,.22],[.25,.5],[.75,.5],[.25,.78],[.75,.78]]};
   ctx.fillStyle=col; (pos[face]||[]).forEach(function(q){ ctx.beginPath(); ctx.arc(x+q[0]*s,y+q[1]*s,s*0.085,0,6.2832); ctx.fill(); }); ctx.restore(); }
 
+/* <v8 m6-c09-grands-nombres> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une pièce (ou des dés) lancée en vrai, et la courbe de la fréquence qui se resserre autour de la probabilité ; 1, 10, 100 puis 10 000 lancers */
+var H = 620, NM = 20000, BL = "#1f5fbf", VE = "#1f7a4d", OR = "#c9660a", GRC = "#8a95a3";
+function alea(s){ return function(){ s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function six(r){ return Math.floor(r * 6) + 1; }
+var EX = {
+  p:{p:1 / 2, t:"1/2", s:"pile", m:"piles", deux:0, y1:1, yt:[0, 0.25, 0.5, 0.75, 1], run:function(a){ return a < 0.5; }},
+  d:{p:1 / 6, t:"1/6", s:"six", m:"six", deux:0, y1:0.5, yt:[0, 0.1, 0.2, 0.3, 0.4, 0.5], run:function(a){ return six(a) === 6; }},
+  u:{p:11 / 36, t:"11/36", s:"succès", m:"succès", deux:1, y1:0.8, yt:[0, 0.2, 0.4, 0.6, 0.8], run:function(a, b){ return six(a) === 6 || six(b) === 6; }},
+  s:{p:1 / 36, t:"1/36", s:"double six", m:"doubles six", deux:1, y1:0.2, yt:[0, 0.05, 0.1, 0.15, 0.2], run:function(a, b){ return six(a) === 6 && six(b) === 6; }}
+};
 SFA.sim({
   id:"m6-c09-grands-nombres", ch:"c09", tag:"Classique",
   titre:"La fréquence se stabilise : loi des grands nombres",
-  resume:"Répète une expérience 10, 100, 10 000 fois : la fréquence se rapproche de la probabilité.",
-  but:"Choisis une expérience, puis lance-la de plus en plus de fois. Trois séries indépendantes sont tracées : la fréquence du succès après chaque lancer (échelle logarithmique en abscisse). La bande grise est l'enveloppe ±2·√(p(1−p)/n).",
-  aRetenir:"La probabilité théorique d'un événement est la valeur vers laquelle la fréquence se stabilise quand le nombre d'essais augmente (loi des grands nombres). Les fluctuations diminuent comme 1/√n : pour avoir 10 fois plus de précision, il faut 100 fois plus d'essais.",
-  piege:"La loi des grands nombres ne « compense » pas le passé : après 5 piles de suite, la probabilité de pile reste 1/2 (erreur du joueur). C'est la proportion qui se stabilise, pas l'écart absolu entre piles et faces.",
-  build:function(k,S){
-    var c=M6.canvas(k,.8,360), P=S.draw.palette;
-    var EX={
-      p:{n:"Pièce : obtenir pile",p:0.5,run:function(r){return r<0.5;}},
-      d:{n:"Un dé : obtenir 6",p:1/6,run:function(r){return Math.floor(r*6)===5;}},
-      u:{n:"Deux dés : au moins un 6",p:11/36,run:function(r,r2){return Math.floor(r*6)===5||Math.floor(r2*6)===5;}},
-      s:{n:"Deux dés : somme égale à 12",p:1/36,run:function(r,r2){return Math.floor(r*6)===5&&Math.floor(r2*6)===5;}}
-    };
-    var sel=k.select("Expérience",[["p","Pièce : obtenir pile (p = 1/2)"],["d","Un dé : obtenir 6 (p = 1/6)"],["u","Deux dés : au moins un 6 (p = 11/36)"],["s","Deux dés : double six (p = 1/36)"]],"p",function(){ reset(); go(200); });
-    var env=k.toggle("Montrer l'enveloppe ±2√(p(1−p)/n)",true);
-    var runs=[{n:0,h:0,f:[],last:null},{n:0,h:0,f:[],last:null},{n:0,h:0,f:[],last:null}];
-    function reset(){ runs.forEach(function(r){ r.n=0; r.h=0; r.f=[]; r.last=null; }); }
-    function go(m){ var e=EX[sel.value]; runs.forEach(function(r){ for(var i=0;i<m&&r.n<20000;i++){ var a=Math.random(), b=Math.random(); r.n++; var ok=e.run(a,b); if(ok) r.h++; r.f[r.n]=r.h/r.n; r.last=[a,b,ok]; } }); }
-    k.button("+ 1",function(){go(1);},true); k.button("+ 10",function(){go(10);}); k.button("+ 100",function(){go(100);}); k.button("+ 1 000",function(){go(1000);}); k.button("+ 10 000",function(){go(10000);}); k.button("Remise à zéro",function(){ reset(); });
-    go(120);
-    var ro=k.readouts(["Essais n","Succès (série 1)","Fréquence observée (série 1)","Probabilité théorique"]);
-    var nt=k.note("","ok");
-    var cols=[P.mat,P.green,P.violet];
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, e=EX[sel.value], W=c.W,H=c.H,L=46,R=14,T=14,B=36, fs=M6.fs(c,12), n=runs[0].n;
-      var emax=Math.max(2,Math.ceil(Math.log10(Math.max(100,n)))), X=function(m){ return L+Math.log10(m)/emax*(W-L-R); };
-      var lo=Math.max(0,e.p-0.4), hi=Math.min(1,e.p+0.4); if(e.p<0.2){ lo=0; hi=0.4; } if(e.p>0.8){ lo=0.6; hi=1; }
-      var Y=function(y){ return H-B-(y-lo)/(hi-lo)*(H-T-B); };
-      ctx.save(); ctx.font="600 "+(fs-1)+"px Mulish, sans-serif"; ctx.fillStyle="#5f6b7a"; ctx.strokeStyle="#edf0f4"; ctx.textAlign="center"; ctx.textBaseline="top";
-      for(var q=0;q<=emax;q++){ ctx.beginPath(); ctx.moveTo(X(Math.pow(10,q)),T); ctx.lineTo(X(Math.pow(10,q)),H-B); ctx.stroke(); ctx.fillText(M6.int(Math.pow(10,q)),X(Math.pow(10,q)),H-B+6); }
-      ctx.textAlign="right"; ctx.textBaseline="middle"; for(var j=0;j<=4;j++){ var yy=lo+(hi-lo)*j/4; ctx.beginPath(); ctx.moveTo(L,Y(yy)); ctx.lineTo(W-R,Y(yy)); ctx.stroke(); ctx.fillText(S.fmt(yy,2),L-6,Y(yy)); }
-      ctx.strokeStyle="#a3adba"; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(L,T); ctx.lineTo(L,H-B); ctx.lineTo(W-R,H-B); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.rect(L,T,W-L-R,H-T-B); ctx.clip();
-      if(env.value){ ctx.fillStyle="rgba(138,149,163,.2)"; ctx.beginPath(); for(var m=1;m<=Math.pow(10,emax)*1.001;m*=1.1){ var d=2*Math.sqrt(e.p*(1-e.p)/m); m===1?ctx.moveTo(X(m),Y(e.p+d)):ctx.lineTo(X(m),Y(e.p+d)); } for(m=Math.pow(10,emax);m>=1;m/=1.1){ d=2*Math.sqrt(e.p*(1-e.p)/m); ctx.lineTo(X(m),Y(e.p-d)); } ctx.closePath(); ctx.fill(); }
-      ctx.strokeStyle=P.red; ctx.lineWidth=2; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(L,Y(e.p)); ctx.lineTo(W-R,Y(e.p)); ctx.stroke(); ctx.setLineDash([]);
-      runs.forEach(function(r,ri){ if(r.n>0){ ctx.strokeStyle=cols[ri]; ctx.lineWidth=ri?1.6:2.4; ctx.globalAlpha=ri?0.8:1; ctx.beginPath(); var step=Math.max(1,Math.floor(r.n/700)); for(var i=1;i<=r.n;i+=step){ i===1?ctx.moveTo(X(i),Y(r.f[i])):ctx.lineTo(X(i),Y(r.f[i])); } ctx.lineTo(X(r.n),Y(r.f[r.n])); ctx.stroke(); ctx.globalAlpha=1; } });
+  resume:"Lance une pièce ou des dés 10, 100, 10 000 fois : la fréquence se rapproche de la probabilité.",
+  but:"Touche la pièce pour la lancer une fois, ou utilise les boutons pour aller plus loin. La courbe bleue donne la fréquence du succès après chaque lancer ; glisse son point pour revenir en arrière. En gris, l'entonnoir où restent environ 95 % des séries.",
+  aRetenir:"Quand le nombre de lancers n augmente, la fréquence d'un événement se rapproche de sa probabilité p : c'est la loi des grands nombres. L'écart habituel diminue comme 1/√n : pour être 10 fois plus précis, il faut 100 fois plus de lancers.",
+  piege:"La loi des grands nombres ne « compense » pas le passé : après 5 piles de suite, la probabilité de pile reste 1/2 (erreur du joueur). C'est la proportion qui se stabilise, pas l'écart entre le nombre de piles et le nombre de faces.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = false, wake = 3, nu = 0, cible = 0, v0 = 0, hist = 0;
+    var sel = k.select("Expérience", [["p", "Pièce : obtenir pile (p = 1/2)"], ["d", "Un dé : obtenir 6 (p = 1/6)"], ["u", "Deux dés : au moins un 6 (p = 11/36)"], ["s", "Deux dés : double six (p = 1/36)"]], "p", function(){ demo.stop(); neuf(); va(200); });
+    var env = k.toggle("Montrer l'entonnoir ±2√(p(1−p)/n)", true), R = [];
+    function serie(graine, e){ var r = alea(graine), q = {h:new Uint16Array(NM + 1), a:new Uint8Array(NM + 1), b:new Uint8Array(NM + 1)}, i; for (i = 1; i <= NM; i++){ var a = r(), b = r(), o = e.run(a, b); q.h[i] = q.h[i - 1] + (o ? 1 : 0); q.a[i] = e === EX.p ? (o ? 1 : 0) : six(a); q.b[i] = six(b); } return q; }
+    function series(g){ var e = EX[sel.value]; R = g.map(function(z){ return serie(z, e); }); }
+    function neuf(){ series([0, 1, 2].map(function(){ return Math.floor(Math.random() * 2e9); })); nu = cible = 0; }
+    function va(m){ cible = Math.min(NM, Math.round(Math.max(cible, nu)) + m); v0 = Math.max(1.7, (cible - nu) / (m > 300 ? 2.2 : 1.6)); hist = nu; wake = 5; }
+    function plus(m){ return function(){ demo.stop(); va(m); }; }
+    k.button("+ 1", plus(1), true); k.button("+ 10", plus(10)); k.button("+ 100", plus(100)); k.button("+ 1 000", plus(1000)); k.button("+ 10 000", plus(10000)); k.button("Remise à zéro", function(){ demo.stop(); neuf(); wake = 3; });
+    var demo = D.demo(k, function(){ if (sel.value !== "p") sel.set("p"); series([414, 299, 147]); drive(0); }), st0 = demo.stop, ro = k.readouts(["Lancers n", "Succès", "Fréquence observée", "Probabilité p"]), nt = D.note(k);
+    demo.stop = function(){ if (demo.on){ nu = cible = Math.floor(nu); } st0(); };
+    series([414, 299, 147]);
+    /* ---- démo : le nombre de lancers vient du temps ---- */
+    function drive(t){ nu = cible = t < 3.2 ? t / 3.2 * 10 : t < 6.8 ? 10 : t < 9 ? Math.pow(10, 1 + D.ease(D.u(t, 6.8, 9))) : t < 12.6 ? 100 : t < 16.4 ? Math.pow(10, 2 + 2 * D.ease(D.u(t, 12.6, 16.4))) : 10000; if (Math.abs(nu - Math.round(nu)) < 1e-6) nu = cible = Math.round(nu); }
+    var TI = [[0, "Pile : vraiment une fois sur deux ?", ""],
+      [3.2, [["10 lancers : "], ["7 piles", BL]], ["70 % de piles : loin de la moitié", "70 % : loin de la moitié"]],
+      [6.8, "On continue jusqu'à 100", ""],
+      [9, [["100 lancers : "], ["55 piles", BL]], ["55 % : la fréquence se rapproche de 50 %", "55 % : on se rapproche"]],
+      [12.6, "On va jusqu'à 10 000", ""],
+      [16.4, [["10 000 lancers : "], ["50,3 %", BL]], ["5 031 piles : l'écart est devenu minuscule", "5 031 piles : écart minuscule"]],
+      [20.6, [["Oui, mais "], ["à la longue", VE]], ["trois séries au hasard, toutes serrées autour de 1/2", "trois séries, toutes autour de 1/2"]]];
+    /* ---- gestes : toucher la pièce, glisser le point de la courbe ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && G.P && Math.hypot(p.x - G.P[0], p.y - G.P[1]) < 30, m = D.inBox(G.K, p, 0); if (!A) return; wake = 4;
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : m ? "pointer" : "default"; return; }
+      if (type === "down"){ if (h){ demo.stop(); drag = true; } else if (m) plus(1)(); }
+      if (type === "drag" && drag){ nu = cible = D.clamp(Math.round(Math.pow(10, A.ix(p.x))), 1, NM); render(); } if (type === "up") drag = false; });
+    /* ---- pièce en volume : (x, y) centre, r rayon, th angle de rotation, pile = 1 si la face du dessus à th = 0 est pile ---- */
+    function piece(ctx, x, y, r, th, pile){ var e = 0.95, s = Math.sin(e + th), up = (s < 0 ? -1 : 1) * Math.cos(e + th), q = Math.max(0.03, Math.abs(s)), ep = r * 0.10 * up, f = (s < 0) !== !!pile, dk = D.dk(ctx);
+      D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.fillStyle = D.lin(ctx, -r, 0, r, 0, [[0, "#6f7c8f"], [0.25, "#c3ccd8"], [0.5, "#8c98aa"], [0.8, "#aeb9c8"], [1, "#5f6b7d"]]); ctx.beginPath(); ctx.ellipse(0, ep, r, r * q, 0, 0, 6.2832); ctx.fill(); ctx.fillRect(-r, -Math.abs(ep), 2 * r, 2 * Math.abs(ep)); ctx.translate(0, -ep); ctx.scale(1, q);
+        D.disc(ctx, 0, 0, r, f ? "#a9c2e6" : "#d3dae3"); ctx.fillStyle = f ? D.lin(ctx, -r, -r, r, r, [[0, "#6a9be0"], [0.45, "#2f6cc4"], [1, "#174a96"]]) : D.lin(ctx, -r, -r, r, r, [[0, "#ffffff"], [0.5, "#e3e8ef"], [1, "#b4bfcd"]]); ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = f ? "rgba(255,255,255,.5)" : "rgba(70,85,110,.35)"; ctx.lineWidth = r * 0.03; ctx.beginPath(); ctx.arc(0, 0, r * 0.76, 0, 6.2832); ctx.stroke(); D.T(ctx, f ? "P" : "F", 0, r * 0.03, {s:r * 0.95, w:900, c:f ? "#ffffff" : "#4a586e"}); ctx.restore(); }); }
+    /* dé en volume : valeur v sur le dessus, a demi-arête, (ax, az) basculement pendant le vol, sp orientation au repos */
+    var PIP = {1:[[0, 0]], 2:[[-1, -1], [1, 1]], 3:[[-1, -1], [0, 0], [1, 1]], 4:[[-1, -1], [1, 1], [-1, 1], [1, -1]], 5:[[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6:[[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]};
+    var VOIS = {1:[2, 3], 2:[3, 1], 3:[1, 2], 4:[5, 1], 5:[1, 4], 6:[3, 2]};
+    function de(ctx, x, y, a, v, ax, az, sp){ var cx = Math.cos(ax), sx = Math.sin(ax), cz = Math.cos(az), sz = Math.sin(az), cs = Math.cos(sp), ss = Math.sin(sp), e = 0.72, ce = Math.cos(e), se = Math.sin(e), w = VOIS[v];
+      function rot(p){ var X = p[0], Y = p[1], Z = p[2], t = Y * cx - Z * sx; Z = Y * sx + Z * cx; Y = t; t = X * cz - Z * sz; Z = X * sz + Z * cz; X = t; t = X * cs - Y * ss; Y = X * ss + Y * cs; X = t; return [X, -(Y * se + Z * ce), Z * se - Y * ce]; }
+      var F = [[v, [0, 0, 1], [1, 0, 0], [0, 1, 0]], [7 - v, [0, 0, -1], [1, 0, 0], [0, 1, 0]], [w[0], [0, -1, 0], [1, 0, 0], [0, 0, 1]], [7 - w[0], [0, 1, 0], [1, 0, 0], [0, 0, 1]], [w[1], [1, 0, 0], [0, 1, 0], [0, 0, 1]], [7 - w[1], [-1, 0, 0], [0, 1, 0], [0, 0, 1]]];
+      D.raw(ctx, function(){ F.forEach(function(f){ var n = rot(f[1]); if (n[2] <= 0.02) return; var u = rot(f[2]), z = rot(f[3]), lum = D.clamp(0.52 + 0.5 * (-n[1]) * 0.75 + 0.22 * n[2] - 0.18 * n[0], 0, 1), bleu = f[0] === 6; ctx.save(); ctx.translate(x + n[0] * a, y + n[1] * a); ctx.transform(u[0], u[1], z[0], z[1], 0, 0); D.rr(ctx, -a, -a, 2 * a, 2 * a, a * 0.24); ctx.fillStyle = bleu ? D.mix("#123f82", "#4f8ade", lum) : D.mix("#9aa7ba", "#ffffff", lum); ctx.fill(); ctx.lineWidth = a * 0.04; ctx.strokeStyle = bleu ? "#123f82" : "#8f9db2"; ctx.stroke(); PIP[f[0]].forEach(function(q){ D.disc(ctx, q[0] * a * 0.52, q[1] * a * 0.52, a * 0.17, bleu ? "#ffffff" : "#1d2b42"); }); ctx.restore(); }); }); }
+    /* petits résultats alignés */
+    function jeton(ctx, x, y, s, a){ D.raw(ctx, function(){ if (s === "p"){ D.disc(ctx, x, y, 12, a ? BL : "#aab4c2"); if (!a) D.disc(ctx, x, y, 10.6, "#ffffff"); D.T(ctx, a ? "P" : "F", x, y + 0.5, {s:13.5, w:900, c:a ? "#ffffff" : "#5f6b7a"}); return; }
+      var f = a === 6; D.rr(ctx, x - 6.6, y - 6.6, 13.2, 13.2, 3); ctx.fillStyle = f ? BL : "#ffffff"; ctx.fill(); ctx.strokeStyle = f ? BL : "#8f9db2"; ctx.lineWidth = 1.1; ctx.stroke(); PIP[a].forEach(function(q){ D.disc(ctx, x + q[0] * 3.5, y + q[1] * 3.5, 1.35, f ? "#ffffff" : "#1d2b42"); }); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, s = sel.value, e = EX[s], n = Math.floor(nu + 1e-6), fr = nu - n, q = R[0], f = n ? q.h[n] / n : 0, dk = D.dk(ctx), vite = on ? nu > 10.001 && nu < 10000 && Math.abs(nu - 100) > 1e-6 : cible > nu && v0 > 9, i;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (!n) D.head(ctx, W, "À toi de lancer", ["touche la pièce ou un bouton", "touche la pièce"].map(function(z){ return s === "p" ? z : z.replace("la pièce", e.deux ? "les dés" : "le dé"); })); else D.head(ctx, W, [[D.fx(n, 0) + (n > 1 ? " lancers : " : " lancer : ")], [D.pc(f, n < 1000 ? 1 : 2), BL]], ["fréquence attendue à la longue : p = " + e.t + D.sg(e.p * 100, 1) + D.pc(e.p, 1), "attendu à la longue : " + D.pc(e.p, 1)]);
+      /* la paillasse et l'objet lancé */
+      var y0 = 92, hh = 158, xk = mob ? 78 : 112, sol = y0 + 105, r = mob ? 46 : 56; D.card(ctx, 10, y0, W - 20, hh); G.K = [14, y0, mob ? 150 : 205, y0 + hh];
+      ctx.save(); D.rr(ctx, 10.5, y0 + 0.5, W - 21, hh - 1, 12); ctx.clip(); D.raw(ctx, function(){ var xb = mob ? 146 : 204, cb = dk ? "40,64,102" : "205,216,229"; ctx.fillStyle = D.lin(ctx, 10, 0, xb, 0, [[0, "rgba(" + cb + ",.75)"], [0.72, "rgba(" + cb + ",.55)"], [1, "rgba(" + cb + ",0)"]]); ctx.fillRect(10, sol - 32, xb - 10, hh); }); ctx.restore();
+      var vol = vite ? 0.55 + 0.35 * Math.sin(T0 * 9) : fr > 0 ? Math.sin(Math.PI * fr) : 0, up = vol * 62; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = 0.34 - 0.2 * vol; ctx.fillStyle = D.rad(ctx, 0, 0, 0, 1, [[0, "#0b1a30"], [0.6, "rgba(11,26,48,.6)"], [1, "rgba(11,26,48,0)"]]); ctx.translate(xk, sol + 9); ctx.scale(r * (1.16 + 0.25 * vol), r * (0.5 + 0.1 * vol)); ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill(); ctx.restore(); });
+      var nn = Math.max(1, fr > 0 && !vite ? n + 1 : n), bascule = fr > 0 && fr < 0.5 || !fr ? n : nn;
+      if (s === "p"){ var a0 = q.a[Math.max(1, n)], a1 = q.a[nn], th = vite ? T0 * 31 : fr > 0 ? (a0 === a1 || !n ? 4 : 3) * Math.PI * D.lerp(fr, D.ease(fr), 0.4) : 0; if (vite){ ctx.save(); ctx.globalAlpha = 0.22; piece(ctx, xk, sol - up + 9, r, th - 0.7, 1); ctx.restore(); } piece(ctx, xk, sol - up, r, th, fr > 0 && !vite ? (n ? a0 : a1) : n ? a1 : 1); }
+      else { var da = r * (e.deux ? 0.46 : 0.62), ro1 = vite ? T0 * 17 : fr > 0 ? (1 - fr) * 9.42 : 0, ro2 = vite ? T0 * 11 : fr > 0 ? (1 - fr) * 6.28 : 0; (e.deux ? [[-1, q.a], [1, q.b]] : [[0, q.a]]).forEach(function(z, j){ de(ctx, xk + z[0] * r * 0.66, sol - up * (j ? 0.86 : 1) - da * 0.25 + z[0] * 5, da, (bascule ? z[1][bascule] : j ? 3 : 5), ro1 * (j ? -1 : 1), ro2, j ? 0.95 : 0.55); }); }
+      if (!on && !drag && cible <= nu) D.appel(ctx, xk, sol, r + 2, BL, T0);
+      /* les derniers résultats */
+      var xr = mob ? 152 : 214, wr = W - 24 - xr, pas = Math.min(36, wr / 5), nb = Math.min(10, n), d0 = n - nb, yt = y0 + 27; sg = [[D.fx(n ? q.h[n] : 0, 0) + " " + (n && q.h[n] > 1 ? e.m : e.s), BL], [" sur " + D.fx(n, 0), D.INK]], tl = mob ? 17 : 20; while (tl > 13 && D.segW(ctx, sg, tl) > W - 22 - xr) tl -= 0.5; D.seg(ctx, sg, xr, yt, tl, "left");
+      D.T(ctx, n > 10 ? "les 10 derniers" : "les résultats", xr, yt + 24, {s:13, w:700, c:D.MUT, a:"left"}); for (i = 0; i < 10; i++){ var X = xr + pas * (i % 5) + (e.deux ? 15 : 13), Y = yt + 51 + 33 * Math.floor(i / 5); if (i < nb){ var g = d0 + i + 1; if (e.deux){ jeton(ctx, X - 7.4, Y, s, q.a[g]); jeton(ctx, X + 7.4, Y, s, q.b[g]); } else jeton(ctx, X, Y, s, q.a[g]); } else D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#45597a" : "#c3ccd8"; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(X, Y, 11.4, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }); }
+      /* le graphe : fréquence après chaque lancer */
+      var yg = y0 + hh + 10; D.card(ctx, 10, yg, W - 20, H - yg - 10); var mx = nu > 10000.5 || cible > 10000 ? Math.log10(NM) : 4, tk = [1, 10, 100, 1000, 10000].map(function(z){ return [Math.log10(z), D.fx(z, 0)]; }), A = G.A = D.plot(ctx, {L:58, R:W - 32, T:yg + 46, B:H - 52, x0:-0.05, x1:mx, y0:-0.05 * e.y1, y1:e.y1, xt:tk, yt:e.yt.map(function(z){ return [z, D.nz(z, 2)]; })});
+      D.T(ctx, e.deux || s === "d" ? "fréquence du succès" : "fréquence de pile", 24, yg + 20, {s:14, w:800, c:BL, a:"left"}); D.T(ctx, mob ? "nombre de lancers" : "nombre de lancers n (échelle logarithmique)", A.R, A.B + 30, {s:13, w:700, c:D.MUT, a:"right"});
+      ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 3, A.R - A.L + 2, A.B - A.T + 3); ctx.clip();
+      if (env.value){ var P1 = [], P2 = [], z, x; for (i = 0; i <= 90; i++){ x = mx * i / 90; z = 2 * Math.sqrt(e.p * (1 - e.p) / Math.pow(10, x)); P1.push([A.X(x), A.Y(e.p + z)]); P2.push([A.X(x), A.Y(e.p - z)]); } D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(140,165,205,.16)" : "rgba(110,130,160,.16)"; ctx.beginPath(); P1.concat(P2.reverse()).forEach(function(z, j){ ctx[j ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); ctx.fill(); }); }
+      D.line(ctx, [[A.L, A.Y(e.p)], [A.R, A.Y(e.p)]], VE, 2.2, [8, 5]);
+      function trace(z, m, col, w){ var P = [], j, l = 0, g; for (j = 1; j <= Math.min(m, 24); j++) P.push([A.X(Math.log10(j)), A.Y(z.h[j] / j)]); l = Math.min(m, 24); for (x = A.X(Math.log10(24)) + 1; l < m && x <= A.R + 1; x += 1){ g = Math.min(m, Math.round(Math.pow(10, A.ix(x)))); if (g > l){ P.push([A.X(Math.log10(g)), A.Y(z.h[g] / g)]); l = g; } } if (P.length > 1) D.line(ctx, P, col, w); }
+      if (n){ var m2 = on ? (t > 20.6 ? Math.pow(10, 4 * D.ease(D.u(t, 20.6, 23.4))) : 0) : n; if (m2){ trace(R[2], Math.floor(m2), dk ? "#8aa0c0" : "#9fb0c8", 1.8); trace(R[1], Math.floor(m2), dk ? "#6f8fc4" : "#7fa0d6", 1.8); } trace(q, n, BL, 3); }
       ctx.restore();
-      S.draw.text(c,"nombre d'essais n (échelle logarithmique)",W-R,H-8,{size:11,align:"right",color:P.grey}); S.draw.label(c,"p = "+S.fmt(e.p,3),L+8,Y(e.p)-14,{size:fs,align:"left",color:P.red});
-      S.draw.legend(c,[[cols[0],"série 1"],[cols[1],"série 2"],[cols[2],"série 3"]],W-R-4,T+4,{align:"right"});
-      /* dernier résultat de la série 1 */
-      var last=runs[0].last; if(last){ var two=sel.value==="u"||sel.value==="s"; if(sel.value==="p"){ var side=last[0]<0.5; ctx.fillStyle=side?P.amber:"#cbd5e1"; ctx.beginPath(); ctx.arc(L+26,T+30,16,0,6.2832); ctx.fill(); S.draw.text(c,side?"P":"F",L+26,T+30.5,{size:16,color:"#fff",weight:800}); }
-        else { drawDie(c,L+10,T+14,30,Math.floor(last[0]*6)+1,P.ink); if(two) drawDie(c,L+46,T+14,30,Math.floor(last[1]*6)+1,P.ink); } }
-      var r1=runs[0]; ro.set(0,M6.int(r1.n)); ro.set(1,M6.int(r1.h)); ro.set(2,r1.n?S.fmt(r1.h/r1.n,4):"—"); ro.set(3,S.fmt(e.p,4));
-      nt.set(r1.n===0?"Lance l'expérience pour commencer.":(r1.n<30?"Avec si peu d'essais, la fréquence bouge beaucoup : écart = "+S.fmt(Math.abs(r1.h/r1.n-e.p),3)+".":"Après "+M6.int(r1.n)+" essais, l'écart entre la fréquence (série 1) et la probabilité est "+S.fmt(Math.abs(r1.h/r1.n-e.p),4)+". Les trois séries se resserrent autour de p."),"ok");
-    });
+      D.T(ctx, "p = " + e.t, A.R - 2, A.Y(e.p) + (f >= e.p || n < 120 ? 17 : -17), {s:15, w:800, c:VE, a:"right", halo:true}); if (env.value) D.T(ctx, s === "s" ? (mob ? "entonnoir à 2σ" : "entonnoir : ± 2√{p(1−p)/n}") : mob ? "entonnoir à 95 %" : "entonnoir : environ 95 % des séries", A.R, yg + 20, {s:13, w:700, c:D.MUT, a:"right"});
+      if (n){ G.P = [A.X(Math.log10(n)), A.Y(Math.min(e.y1, f))]; if (!on && !drag) D.appel(ctx, G.P[0], G.P[1], 8, BL, T0); D.dot(ctx, G.P[0], G.P[1], BL, 7); var lf = D.fx(f, 3), gx = D.clamp(G.P[0] + (G.P[0] > A.R - 70 ? -40 : 34), A.L + 24, A.R - 26), dy = f >= e.p ? -20 : 22; if (A.Y(f) + dy < A.T + 6) dy = 22; if (!vite) D.T(ctx, lf, n === 1 ? A.L + 32 : gx, D.clamp(G.P[1] + dy, A.T + 8, A.B - 10), {s:15, w:800, c:BL, halo:true}); } else G.P = null;
+      V.end();
+      ro.set(0, D.fx(n, 0)); ro.set(1, D.fx(n ? q.h[n] : 0, 0)); ro.set(2, n ? D.fx(f, 4) : "—"); ro.set(3, e.t + D.sg(e.p, 4) + D.fx(e.p, 4));
+      var ec = Math.abs(f - e.p); nt(!n ? "Lance pour commencer : la fréquence est le nombre de succès divisé par le nombre de lancers." : n < 30 ? "Avec si peu de lancers, la fréquence bouge beaucoup : ici l'écart à p est de " + D.fx(ec, 3) + "." : "Après " + D.fx(n, 0) + " lancers, l'écart à p est de " + D.fx(ec, 4) + " ; l'entonnoir fait ± " + D.fx(2 * Math.sqrt(e.p * (1 - e.p) / n), 4) + ". Trois séries indépendantes sont tracées, la première en bleu vif."); }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { if (nu < cible){ nu = Math.min(cible, nu + v0 * dt); wake = 4; } if ((wake -= dt) > 0 || drag) render(); } }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c09-grands-nombres> */
 
 /* <v8 m6-c09-arbre> */
 (function(){

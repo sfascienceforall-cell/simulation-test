@@ -577,45 +577,79 @@ SFA.sim({
 /* </v8 m5-c05-regles> */
 
 /* 4. Vitesse instantanée */
+/* <v8 m5-c05-vitesse> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 02/01/2027, style « labo épuré » : une bille tombe dans un tube vidé de son air ; deux portes lumineuses donnent une vitesse moyenne, on les rapproche, la sécante devient la tangente */
+var H = 612, SM = 62, GG = 9.8;
 SFA.sim({
   id:"m5-c05-vitesse", ch:"c05", tag:"Animation",
   titre:"Vitesse moyenne, vitesse instantanée",
-  resume:"Une bille tombe : s(t) = 4,9·t². Rétrécis l'intervalle de temps.",
-  but:"Lance la chute (▶). Puis glisse le point bleu (t₀) et tire le point rouge vers lui (Δt → 0) : la vitesse moyenne sur [t₀ ; t₀ + Δt] tend vers la vitesse instantanée s′(t₀).",
-  aRetenir:"Vitesse moyenne = Δs/Δt = pente de la sécante. Vitesse instantanée = s′(t₀) = limite de la vitesse moyenne quand Δt → 0 : pente de la tangente à la courbe s(t). Ici s′(t) = 9,8·t (m/s), sans frottements.",
+  resume:"Une bille tombe : s(t) = 4,9·t². Rapproche deux portes de mesure : la vitesse moyenne devient la vitesse à un instant précis.",
+  but:"Glisse la porte bleue pour choisir l'instant t₀, puis rapproche la porte orange (ou les deux points du graphe). Regarde la vitesse moyenne et la droite orange.",
+  aRetenir:"Vitesse moyenne = Δs/Δt = pente de la sécante. Vitesse instantanée = s′(t₀) = limite de la vitesse moyenne quand Δt tend vers 0 : pente de la tangente à la courbe s(t). Ici s′(t) = 9,8·t (en m/s), sans frottements.",
   piege:"La vitesse moyenne entre 0 et t₀ (s(t₀)/t₀ = 4,9·t₀) vaut la moitié de la vitesse instantanée à t₀, car la bille accélère.",
   build:function(k, S){
-    var c = k.canvas(430);
-    var t0 = k.slider("t₀", 0.5, 3, 0.1, 2, "s");
-    var z = k.slider("Rapprochement z (Δt = 10^−z s)", -0.3, 3, 0.1, 0, "");
-    var ro = k.readouts(["Vitesse moyenne", "Vitesse instantanée", "Écart", "Vit. moy. [0 ; t₀]"]);
-    var tt = 0, axv = null, dm = "";
-    c.pointer(function(ty, q){
-      if (!axv) return;
-      if (ty === "down"){ var T0 = t0.value, dT = Math.pow(10, -z.value); dm = Math.hypot(q.x - axv.X(T0 + dT), q.y - axv.Y(4.9 * (T0 + dT) * (T0 + dT))) < 26 && dT > 0.02 ? "z" : "t"; }
-      if ((ty === "down" || ty === "drag") && dm === "z"){ var dd = Math.max(0.001, axv.ix(q.x) - t0.value); z.set(Math.max(-0.3, Math.min(3, -Math.log10(dd)))); k.redraw(); }
-      else if ((ty === "down" || ty === "drag") && dm === "t"){ t0.set(Math.max(0.5, Math.min(3, Math.round(axv.ix(q.x) * 10) / 10))); k.redraw(); }
-      if (ty === "up") dm = "";
-    });
-    var anim = k.loop(function(dt){ tt += dt * 0.8; if (tt > 3.2){ tt = 3.2; anim.pause(); } k.redraw(); });
-    k.button("▶ Lancer la chute", function(){ tt = 0; anim.play(); }, true);
-    k.button("Arrêter", function(){ anim.pause(); });
-    k.draw(function(){
-      c.clear(); var s = function(t){ return 4.9 * t * t; }, T0 = t0.value, dT = Math.pow(10, -z.value);
-      var ax = axv = S.draw.axes(c, {x0:0, x1:3.5, y0:0, y1:60, l:46, r:116, xl:"t (s)", yl:"s (m)", stepX:0.5, stepY:10});
-      S.draw.fn(c, ax, s, P.acc, 2.6);
-      var vm = (s(T0 + dT) - s(T0)) / dT, vi = 9.8 * T0;
-      clipped(c, ax, function(){ line(c, ax, T0, s(T0), vm, P.red, null, 2); line(c, ax, T0, s(T0), vi, P.green, [6, 5], 2); });
-      S.draw.dot(c, ax.X(T0), ax.Y(s(T0)), 6, P.acc); clipped(c, ax, function(){ S.draw.dot(c, ax.X(T0 + dT), ax.Y(s(T0 + dT)), 5.5, P.red); });
-      S.draw.label(c, "t₀ = " + F(T0, 1) + " s", ax.X(T0) - 10, ax.Y(s(T0)) - 14, {color:P.acc, align:"right", size:11});
-      if (dT > 0.02) S.draw.label(c, "↔ Δt = " + F(dT, 2) + " s", Math.min(ax.R - 6, ax.X(T0 + dT) + 10), Math.min(ax.B - 14, ax.Y(s(T0 + dT)) + 22), {color:P.red, align:ax.X(T0 + dT) + 100 > ax.R ? "right" : "left", size:11});
-      var cx = c.W - 58, top = ax.T + 6, bot = ax.B - 6;
-      S.draw.line(c, cx, top, cx, bot, P.light, 3);
-      var yy = top + (bot - top) * (s(tt) / 60);
-      S.draw.dot(c, cx, yy, 9, P.amber); S.draw.dot(c, ax.X(tt), ax.Y(s(tt)), 4, P.amber);
-      S.draw.text(c, "t = " + F(tt, 2) + " s", cx, bot + 4, {size:12, base:"top"});
-      ro.set(0, F(vm, 3) + " m/s"); ro.set(1, F(vi, 3) + " m/s"); ro.set(2, F(vm - vi, 3) + " m/s"); ro.set(3, F(4.9 * T0, 2) + " m/s (moy.)");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, drag = null, tb = 0, t0 = 2, dt = 1;
+    var s0 = k.slider("Instant t₀", 0.5, 3, 0.1, 2, "s", stop), sd = k.slider("Écart de temps Δt", 0.001, 1.5, 0.001, 1, "s", stop);
+    k.button("Δt ÷ 10", function(){ stop(); sd.set(Math.max(0.001, Math.round(sd.value * 100) / 1000)); dt = +sd.value; }, true); k.button("● Relâcher la bille", function(){ stop(); tb = 0; });
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Vitesse moyenne", "Vitesse à t₀", "Écart", "Moyenne de 0 à t₀"]), nt = D.note(k);
+    function f(t){ return 4.9 * t * t; } function stop(){ if (demo.on) tb = 0; demo.stop(); lire(); } function lire(){ t0 = +s0.value; dt = Math.min(+sd.value, Math.round((3.5 - t0) * 1000) / 1000); if (dt < +sd.value - 1e-9) sd.set(dt); }
+    function drive(t){ t0 = 2; var u = t < 11.2 ? 0 : t < 17 ? D.ease(D.u(t, 11.2, 13.6)) : 1 + 2 * D.ease(D.u(t, 17.2, 18.8)); dt = Math.pow(10, -u); s0.set(2); sd.set(dt); tb = t < 3.9 ? t - 0.3 : t < 11 ? t - 4.1 : (t - 11.4) % 4.6; }
+    var TI = [[0, "Quelle vitesse, pile à 2 s ?"],
+      [3.9, "On chronomètre entre deux portes"],
+      [7.2, [["En moyenne : "], ["24,5 m/s", D.OTX]], "24,5 m parcourus en 1 s"],
+      [11, "On rapproche les deux portes"],
+      [13.8, [["Sur 0,1 s : "], ["20,09 m/s", D.OTX]], ["la droite orange se rapproche de la tangente", "la droite orange a tourné"]],
+      [17, "On les rapproche encore"],
+      [19, [["Pile à 2 s : "], ["19,6 m/s", D.GREEN]], ["c'est la pente de la tangente : s′(2) = 9,8 × 2", "pente de la tangente : s′(2) = 19,6"]]];
+    /* ---- gestes ---- */
+    function pose(q, t){ if (q === "0"){ s0.set(D.clamp(Math.round(t * 10) / 10, 0.5, 3)); } else sd.set(D.clamp(Math.round((t - t0) * 100) / 100, 0.001, 1.5)); lire(); }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, Z = G.Z, best = null, bd = 30; if (!A) return;
+      if (p.x < Z.x1){ var y1 = Z.Y(f(t0)), y2 = Z.Y(f(t0 + dt)); if (y2 - y1 < 26 ? p.y < y1 + 2 : Math.abs(p.y - y1) < Math.abs(p.y - y2)) best = Math.abs(p.y - y1) < 34 ? "t0" : null; else best = Math.abs(p.y - y2) < 40 ? "t1" : null; }
+      else { [["g1", t0 + dt], ["g0", t0]].forEach(function(z){ var d = Math.hypot(p.x - A.X(z[1]), p.y - A.Y(f(z[1]))); if (d < bd - 0.5){ bd = d; best = z[0]; } }); }
+      if (type === "move"){ c.cv.style.cursor = best ? (best[0] === "t" ? "ns-resize" : "grab") : "default"; return; }
+      if (type === "down" && best){ stop(); drag = best; } if (type === "drag" && drag) pose(drag[1], drag[0] === "t" ? Math.sqrt(Math.max(0, Z.iY(p.y)) / 4.9) : A.ix(p.x)); if (type === "up") drag = null; });
+    /* ---- le tube de chute ---- */
+    function tube(ctx, Z, dk){ var x = Z.cx, r = Z.r, t = Z.T, b = Z.B; D.raw(ctx, function(){
+        D.rr(ctx, x - r - 9, t - 30, 2 * r + 18, b - t + 64, 9); ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,40,70,.22)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5; ctx.fillStyle = D.lin(ctx, x - r - 9, 0, x + r + 9, 0, dk ? [[0, "#4c6184"], [0.2, "#7d93b6"], [0.8, "#3d5072"], [1, "#2a3a57"]] : [[0, "#c2ccd9"], [0.2, "#f4f7fa"], [0.8, "#c9d2de"], [1, "#a3afc0"]]); ctx.fill(); ctx.restore();
+        ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, dk ? [[0, "#0f1a2e"], [0.3, "#1b2c49"], [1, "#0d1728"]] : [[0, "#dbe7f2"], [0.25, "#f8fbfe"], [0.7, "#e6eff7"], [1, "#c6d5e4"]]); ctx.fillRect(x - r, t - 12, 2 * r, b - t + 38);
+        /* électroaimant en haut, bac d'arrivée en bas */
+        ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, [[0, "#5b6f90"], [0.35, "#8fa2c0"], [1, "#31425e"]]); ctx.fillRect(x - r + 4, t - 26, 2 * r - 8, 12); ctx.fillStyle = "#c8742a"; ctx.fillRect(x - 6, t - 15, 12, 5);
+        D.rr(ctx, x - r + 1, b + 9, 2 * r - 2, 17, 4); ctx.fillStyle = D.lin(ctx, 0, b + 9, 0, b + 26, dk ? [[0, "#8296b8"], [1, "#4d6285"]] : [[0, "#ffffff"], [1, "#a9b7c9"]]); ctx.fill(); [14.5, 20].forEach(function(z){ D.line(ctx, [[x - r + 4, b + z], [x + r - 4, b + z]], dk ? "rgba(20,35,60,.45)" : "rgba(70,95,130,.30)", 1.2); }); }); }
+    function porte(ctx, Z, y, col, al, dk, act){ ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ var cc = D.nt(ctx, col); D.line(ctx, [[Z.cx - Z.r, y], [Z.cx + Z.r, y]], D.rgba(col, act ? 0.55 : 0.22), act ? 9 : 6); D.line(ctx, [[Z.cx - Z.r, y], [Z.cx + Z.r, y]], cc, 2); [-1, 1].forEach(function(g){ var x = Z.cx + g * (Z.r + 8); ctx.save(); ctx.shadowColor = "rgba(10,25,50,.3)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.rr(ctx, x - 8, y - 8, 16, 16, 4); ctx.fillStyle = D.lin(ctx, 0, y - 8, 0, y + 8, [[0, D.shade(col, 0.25)], [1, D.shade(col, -0.22)]]); ctx.fill(); ctx.restore(); D.disc(ctx, x, y, 2.6, act ? "#ffffff" : "rgba(255,255,255,.65)"); }); }); ctx.restore(); }
+    function bille(ctx, x, y, r, al){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.25, [[0, "#fff3d6"], [0.35, "#f6b64a"], [1, "#a85c0c"]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore(); }); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), y0 = f(t0), y1 = f(t0 + dt), ds = y1 - y0, vm = 4.9 * (2 * t0 + dt), vi = GG * t0, dec = 3, nd = function(v){ return D.nz(v, 3); }, tau = D.clamp(tb, 0, 3.5), i;
+      var bouge = on && ((t >= 11 && t < 13.8) || (t >= 17 && t < 19)), p2 = on ? D.u(t, 3.9, 4.3) : 1, mes = !on || t >= 7.2, fin = !on || t >= 19, AP = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-7 ? " = " : " ≈ "; };
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, dt < 0.0105 ? [["À " + nd(t0) + " s : "], [D.nz(vi, 2) + " m/s", D.GREEN]] : [["En moyenne : "], [D.nz(vm, 3) + " m/s", D.OTX]], dt < 0.0105 ? ["la moyenne sur " + nd(dt) + " s est presque la pente de la tangente", "moyenne sur " + nd(dt) + " s : " + D.nz(vm, 3) + " m/s"] : ["entre " + nd(t0) + " s et " + nd(t0 + dt) + " s ; à " + nd(t0) + " s pile : " + D.nz(vi, 2) + " m/s", "pile à " + nd(t0) + " s : " + D.nz(vi, 2) + " m/s"]);
+      /* ---- à gauche : le tube ---- */
+      var TW = mob ? 140 : 186, Z = G.Z = {x1:10 + TW, cx:10 + (mob ? 58 : 74), r:mob ? 16 : 21, T:142, B:H - 72}; Z.Y = function(s){ return Z.T + s / SM * (Z.B - Z.T); }; Z.iY = function(p){ return (p - Z.T) / (Z.B - Z.T) * SM; }; D.card(ctx, 10, 94, TW, H - 106); tube(ctx, Z, dk);
+      for (i = 0; i <= 60; i += 5){ var yy = Z.Y(i), xl = Z.cx - Z.r - 10; D.line(ctx, [[xl - (i % 10 ? 4 : 8), yy], [xl, yy]], D.MUT, 1.3); if (i % 20 === 0) D.T(ctx, "" + i, xl - 10, yy, {s:13.5, w:700, c:D.MUT, a:"right"}); } D.T(ctx, "m", Z.cx - Z.r - 20, Z.Y(0) - 20, {s:13.5, w:700, c:D.MUT, a:"right"});
+      D.T(ctx, mob ? "tube sans air" : "tube vidé de son air", 10 + TW / 2, H - 21, {s:13.5, w:600, c:D.MUT});
+      /* passages tous les 0,5 s, portes, bille */
+      for (i = 1; i < 7; i++) if (tau >= i * 0.5) bille(ctx, Z.cx, Z.Y(f(i * 0.5)), mob ? 8 : 10, 0.22); var ya = Z.Y(y0), yb = Z.Y(y1), act0 = Math.abs(tau - t0) < 0.09, act1 = Math.abs(tau - t0 - dt) < 0.09; porte(ctx, Z, ya, D.BLUE, 1, dk, act0); porte(ctx, Z, yb, D.ORANGE, p2, dk, act1); var tbY = Z.Y(f(tau)); bille(ctx, Z.cx, tb < 3.5 ? tbY : Z.B - 1, mob ? 11 : 13, 1);
+      var pr = yb - ya < 26, xr = Z.cx + Z.r + 20; D.T(ctx, nd(t0) + " s", xr, ya - (pr ? 9 : 0), {s:mob ? 15 : 16.5, w:800, c:D.BLUE, a:"left"}); if (p2 > 0){ ctx.save(); ctx.globalAlpha *= p2; D.T(ctx, pr ? "+" + (dt < 0.0095 && mob ? D.nz(dt * 1000, 1) + " ms" : nd(dt) + " s") : nd(Math.round((t0 + dt) * 1000) / 1000) + " s", xr, yb + (pr ? 11 : 0), {s:pr && mob ? 14 : mob ? 15 : 16.5, w:800, c:D.OTX, a:"left"}); if (yb - ya > 62){ var xb = mob ? xr + 15 : xr + 20; D.arrow(ctx, xb, (ya + yb) / 2 - 12, xb, ya + 13, D.MUT, 1.8, 8); D.arrow(ctx, xb, (ya + yb) / 2 + 12, xb, yb - 13, D.MUT, 1.8, 8); D.T(ctx, mes ? D.nz(ds, 1) + " m" : "?", mob ? xr + 15 : xr + 20, (ya + yb) / 2, {s:mob ? 14 : 16, w:800}); } ctx.restore(); }
+      if (!on && !drag){ D.appel(ctx, Z.cx + Z.r + 8, yb, 10, D.ORANGE, T0); }
+      /* ---- à droite, en haut : le calcul ---- */
+      var X0 = 18 + TW, CW = W - 10 - X0, CH = 172; D.card(ctx, X0, 94, CW, CH); var xg = X0 + 14, chr = on && !mes, run = chr ? (t < 4.1 ? null : tau < t0 ? null : Math.min(tau - t0, dt)) : dt, fs = mob ? 16 : 19;
+      D.T(ctx, "vitesse moyenne", xg, 113, {s:mob ? 14.5 : 16, w:800, c:D.OTX, a:"left"}); var ne = {f:[[[mes ? (dt < 0.0995 ? D.nz(ds, 4) : D.nz(ds, 3)) + " m" : "? m", D.INK]], [[run === null ? "? s" : (chr ? D.fx(run, 2) : nd(dt)) + " s", D.INK]]]}; D.eq(ctx, [ne, mes && !bouge ? AP(vm, dec) : " = ", [mes && !bouge ? D.nz(vm, dec) + " m/s" : "?", D.OTX]], xg - 2, 149, {s:fs, mx:CW - 22});
+      D.line(ctx, [[xg, 190], [X0 + CW - 14, 190]], dk ? "#8a97aa" : "#c9d1dc", 1); D.T(ctx, "vitesse pile à " + nd(t0) + " s", xg, 210, {s:mob ? 14.5 : 16, w:800, c:D.GREEN, a:"left"}); D.T(ctx, fin ? D.nz(vi, 2) + " m/s" : "?", xg, 241, {s:mob ? 23 : 27, w:800, c:D.GREEN, a:"left"});
+      /* ---- à droite, en bas : la courbe, la sécante, la tangente ---- */
+      var yc = 94 + CH + 8; D.card(ctx, X0, yc, CW, H - 12 - yc); var A = G.A = D.plot(ctx, {L:X0 + 34, R:X0 + CW - 14, T:yc + 38, B:H - 62, x0:0, x1:3.6, y0:0, y1:62, xt:[0, 1, 2, 3].map(function(v){ return [v, null]; }), yt:[0, 20, 40, 60].map(function(v){ return [v, null]; })}); [0, 1, 2, 3].forEach(function(v){ D.T(ctx, "" + v, A.X(v), A.B + 12, {s:13.5, w:600, c:D.MUT}); }); [0, 20, 40, 60].forEach(function(v){ D.T(ctx, "" + v, A.L - 7, A.Y(v), {s:13.5, w:600, c:D.MUT, a:"right"}); });
+      D.T(ctx, mob ? "distance s (m)" : "distance parcourue s (m)", X0 + 12, yc + 17, {s:13.5, w:700, c:D.MUT, a:"left"}); D.T(ctx, "temps t (s)", A.R + 4, A.B + 30, {s:13.5, w:700, c:D.MUT, a:"right"});
+      function arc(a, b, col, w){ var P = []; for (var j = 0; j <= 80; j++){ var z = a + (b - a) * j / 80; P.push([A.X(z), A.Y(f(z))]); } D.line(ctx, P, col, w); } D.raw(ctx, function(){ arc(0, 3.5, dk ? "#3d5478" : "#cdd6e2", 2.6); }); arc(0, on && t >= 3.9 || !on ? 3.5 : Math.max(0.001, tau), D.INK, 3.2);
+      function droite(m, col, w, dash, al){ if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; ctx.beginPath(); ctx.rect(A.L, A.T - 4, A.R - A.L, A.B - A.T + 4); ctx.clip(); D.line(ctx, [[A.X(0), A.Y(y0 - m * t0)], [A.X(3.6), A.Y(y0 + m * (3.6 - t0))]], col, w, dash); ctx.restore(); }
+      var as = on ? D.u(t, 7.2, 7.7) : 1; if (as > 0 && A.X(t0 + dt) - A.X(t0) > 18){ ctx.save(); ctx.globalAlpha *= as; D.line(ctx, [[A.X(t0), A.Y(y0)], [A.X(t0 + dt), A.Y(y0)], [A.X(t0 + dt), A.Y(y1)]], D.OTX, 1.5, [4, 4]); ctx.restore(); } droite(vi, D.GREEN, 3, null, on ? D.u(t, 19, 19.5) : 1); droite(vm, D.ORANGE, dt < 0.02 ? 2.4 : 3, dt < 0.02 && fin ? [7, 7] : null, as);
+      var ax = A.X(t0), ay = A.Y(y0), bx = A.X(t0 + dt), by = A.Y(y1); if (on && t < 7.2) D.line(ctx, [[ax, ay], [ax, A.B]], D.BLUE, 1.5, [4, 4]); if (p2 > 0){ ctx.save(); ctx.globalAlpha *= p2; if (!on && !drag) D.appel(ctx, bx, by, 8, D.ORANGE, T0); D.dot(ctx, bx, by, D.ORANGE, 6.5); ctx.restore(); } D.dot(ctx, ax, ay, D.BLUE, 6.5); if (tb >= 0 && tb < 3.5) bille(ctx, A.X(tau), A.Y(f(tau)), 6, 1);
+      if (fin){ var vx = A.L + 10; D.T(ctx, "tangente", vx, A.T + 10, {s:14.5, w:800, c:D.GREEN, a:"left"}); D.T(ctx, "sécante", vx, A.T + 30, {s:14.5, w:800, c:D.OTX, a:"left"}); } else if (as > 0){ ctx.save(); ctx.globalAlpha *= as; D.T(ctx, "sécante", A.L + 10, A.T + 10, {s:14.5, w:800, c:D.OTX, a:"left"}); ctx.restore(); }
+      V.end();
+      ro.set(0, mes && !bouge ? (AP(vm, 3) === " ≈ " ? "≈ " : "") + D.nz(vm, 3) + " m/s" : "?"); ro.set(1, fin ? D.nz(vi, 2) + " m/s" : "?"); ro.set(2, fin ? (AP(vm - vi, 3) === " ≈ " ? "≈ " : "") + D.nz(vm - vi, 3) + " m/s" : "?"); ro.set(3, fin ? D.nz(4.9 * t0, 2) + " m/s" : "?");
+      nt(!mes ? "La bille tombe sans frottements : s(t) = 4,9 t². Les ombres marquent sa place toutes les 0,5 s." : !fin ? "Vitesse moyenne = distance parcourue ÷ durée : c'est la pente de la droite orange (la sécante)." : "Moyenne sur " + nd(dt) + " s : " + D.nz(vm, 3) + " m/s. Elle dépasse la vitesse à t₀ de 4,9 × Δt : quand Δt tend vers 0, il reste 9,8 × t₀ = " + D.nz(vi, 2) + " m/s.", fin ? "ok" : ""); }
+    k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var d = tick(); T0 += d; if (demo.on){ demo.t += d; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { tb += d; if (tb > 4.6) tb = -0.4; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c05-vitesse> */
 })();

@@ -384,61 +384,104 @@ var PL = {
          "<b>Points de repère :</b> (−2 ; 0), (−√2 ; −2), (0 ; 0), (√2 ; 2), (2 ; 0) : la courbe est une sorte de « S » couché."],
      tab:[["x", "−2", "−√2", "√2", "2"], ["f′", "−", "0 +", "0 −", ""], ["f", "0 ↘", "−2 ↗", "2 ↘", "0"]]}
 };
+/* <v8 m5-c07-plan> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat » : la courbe finie s'efface, puis se reconstruit indice par indice (symétrie, zéros, bouts, tangentes, sens de variation), pendant que le tableau se remplit */
+var H = 620, R2 = Math.SQRT2, R3 = Math.sqrt(3);
+/* win : fenêtre ; xt, yt : graduations ; z : zéros ; va, ob : asymptotes ; cr : [x, y, 1 sommet | −1 creux, étiquette, décalage] ; bo : bouts de courbe, du dedans vers le dehors ; rp : points calculés ; fl : flèches du squelette ;
+   T : tableau (x, zéros de f′, signes, valeurs, hauteur 1 en haut 0 en bas ; "|" double barre) ; ti : titres des sept étapes ; st : explications */
+var PP = {
+  a:{n:"f(x) = x³ − 3x", f:function(x){ return x * x * x - 3 * x; }, win:[-2.8, 2.8, -5, 5], xt:[-2, -1, 1, 2], yt:[-4, -2, 2, 4], dom:[-9, 9], imp:1, z:[[-R3, "−1,73", -25, -15], [0, "0", -13, 18], [R3, "1,73", 25, 17]], va:[], ob:[], cr:[[-1, 2, 1, "(−1 ; 2)", 0, -24], [1, -2, -1, "(1 ; −2)", 0, 25]], bo:[[-2.02, -2.26], [2.02, 2.26]], rp:[[-2, -2], [2, 2]], tr:[[-2.8, 2.8]],
+     T:{x:["−∞", "−1", "1", "+∞"], z:["", "0", "0", ""], s:["+", "−", "+"], v:["−∞", "2", "−2", "+∞"], h:[0, 1, 0, 1], l:1},
+     ti:[["Définie partout, et impaire", ["f(−x) = −f(x) : symétrique autour de l'origine", "symétrique autour de l'origine"]], ["Elle coupe l'axe en 3 points", ["x(x² − 3) = 0 : x = 0 ou x = ±√{3} ≈ ±1,73", "x = 0 ou x = ±√{3} ≈ ±1,73"]], ["Un bout en bas, l'autre en haut", ["limite −∞ à gauche, +∞ à droite (terme x³)", "−∞ à gauche, +∞ à droite"]], ["Tangente horizontale en −1 et 1", ["f′(x) = 3x² − 3 = 3(x − 1)(x + 1)"]], ["Elle monte, descend, remonte", ["f′ est positive, puis négative, puis positive", "signe de f′ : +, puis −, puis +"]], ["Deux points calculés en plus", ["f(−2) = −2 et f(2) = 2"]]],
+     st:["<b>Domaine :</b> f est un polynôme, définie sur ℝ. <b>Parité :</b> f(−x) = −f(x) : f est impaire, la courbe est symétrique par rapport à l'origine.", "<b>Zéros :</b> x³ − 3x = x(x² − 3) = 0 ⇔ x = 0 ou x = ±√3 ≈ ±1,73. Signe : f > 0 sur ]−√3 ; 0[ et ]√3 ; +∞[, f < 0 sur ]−∞ ; −√3[ et ]0 ; √3[.", "<b>Limites :</b> +∞ en +∞ et −∞ en −∞ (terme x³). Aucune asymptote (polynôme).", "<b>Dérivée :</b> f′(x) = 3x² − 3 = 3(x − 1)(x + 1). Elle s'annule en x = −1 et x = 1.", "<b>Signe de f′ :</b> + sur ]−∞ ; −1[, − sur ]−1 ; 1[, + sur ]1 ; +∞[. Maximum local f(−1) = 2, minimum local f(1) = −2.", "<b>Points de repère :</b> zéros, extrema et deux points calculés, f(−2) = −2 et f(2) = 2."]},
+  b:{n:"f(x) = x/(x² + 1)", f:function(x){ return x / (x * x + 1); }, win:[-6, 6, -0.8, 0.8], xt:[-4, -2, 2, 4], yt:[-0.5, 0.5], dom:[-99, 99], imp:1, z:[[0, "0", -14, -15]], va:[], ob:[[0, 0]], cr:[[-1, -0.5, -1, "(−1 ; −0,5)", -14, 25], [1, 0.5, 1, "(1 ; 0,5)", 14, -24]], bo:[[-4.5, -5.9], [4.5, 5.9]], rp:[[-3, -0.3], [3, 0.3]], tr:[[-6, 6]],
+     T:{x:["−∞", "−1", "1", "+∞"], z:["", "0", "0", ""], s:["−", "+", "−"], v:["0", "−0,5", "0,5", "0"], h:[1, 0, 1, 0], l:1},
+     ti:[["Définie partout, et impaire", ["x² + 1 > 0 pour tout x ; symétrique autour de l'origine", "symétrique autour de l'origine"]], ["Elle coupe l'axe en 0 seulement", ["f(x) a le signe de x, car x² + 1 > 0", "f(x) a le signe de x"]], ["Aux deux bouts, elle frôle l'axe", ["limite 0 en −∞ et en +∞ : asymptote y = 0", "limite 0 : asymptote y = 0"]], ["Tangente horizontale en −1 et 1", ["f′(x) = (1 − x²)/(x² + 1)²"]], ["Elle descend, monte, redescend", ["f′ est négative, puis positive, puis négative", "signe de f′ : −, puis +, puis −"]], ["Deux points calculés en plus", ["f(−3) = −0,3 et f(3) = 0,3"]]],
+     st:["<b>Domaine :</b> x² + 1 > 0 pour tout x : ℝ. <b>Parité :</b> f(−x) = −f(x) : impaire.", "<b>Zéros :</b> f(x) = 0 ⇔ x = 0 (seul). Signe de f = signe de x, car x² + 1 > 0.", "<b>Limites :</b> degré du numérateur < degré du dénominateur : la limite est 0 en −∞ et en +∞. Asymptote horizontale y = 0 ; la courbe la coupe en x = 0 !", "<b>Dérivée :</b> f′(x) = ((x² + 1) − x·2x)/(x² + 1)² = (1 − x²)/(x² + 1)². Elle s'annule en x = ±1.", "<b>Signe de f′ :</b> − sur ]−∞ ; −1[, + sur ]−1 ; 1[, − sur ]1 ; +∞[. Minimum local f(−1) = −1/2, maximum local f(1) = 1/2.", "<b>Points de repère :</b> l'origine, les deux extrema, et f(−3) = −0,3, f(3) = 0,3 ; la courbe revient vers y = 0 aux deux bouts."]},
+  c:{n:"f(x) = (x² + 1)/(x − 1)", f:function(x){ return (x * x + 1) / (x - 1); }, win:[-6, 8, -8, 12], xt:[-4, -2, 2, 4, 6], yt:[-5, 5, 10], dom:[-99, 99], imp:0, z:[], va:[1], ob:[[1, 1]], cr:[[1 - R2, 2 - 2 * R2, 1, "(−0,41 ; −0,83)", -56, 76], [1 + R2, 2 + 2 * R2, -1, "(2,41 ; 4,83)", 34, 24]], bo:[[-4.2, -5.9], [0.55, 0.79], [1.45, 1.21], [6.2, 7.8]], rp:[[0, -1], [3, 5]], tr:[[-6, 0.97], [1.03, 8]],
+     T:{x:["−∞", "1 − √{2}", "1", "1 + √{2}", "+∞"], z:["", "0", "|", "0", ""], s:["+", "−", "−", "+"], v:["−∞", "−0,83", "|", "4,83", "+∞"], h:[0, 1, 0, 0, 1], l:1},
+     ti:[["Une valeur interdite : x = 1", ["le dénominateur x − 1 ne doit pas valoir 0", "x − 1 ne doit pas valoir 0"]], ["Elle ne coupe jamais l'axe", ["x² + 1 > 0 : f(x) a le signe de x − 1", "f(x) a le signe de x − 1"]], ["Deux droites la guident", ["asymptotes x = 1 et y = x + 1"]], ["Deux tangentes horizontales", ["f′(x) = (x² − 2x − 1)/(x − 1)², nulle en 1 ± √{2}", "f′ s'annule en 1 ± √{2}"]], ["Un sommet, puis un creux", ["f′ : +, puis − de part et d'autre de 1, puis +", "signe de f′ : +, −, −, +"]], ["Deux points calculés en plus", ["f(0) = −1 et f(3) = 5"]]],
+     st:["<b>Domaine :</b> x − 1 ≠ 0 : ℝ \\ {1}. Le domaine n'est pas symétrique par rapport à 0 : f n'est ni paire ni impaire.", "<b>Zéros :</b> x² + 1 > 0 : le numérateur ne s'annule jamais, f n'a pas de zéro. Signe de f = signe de x − 1 : négatif pour x < 1, positif pour x > 1.", "<b>Limites :</b> en 1⁺ : +∞ ; en 1⁻ : −∞ : asymptote verticale x = 1. En ±∞ : f(x) = x + 1 + 2/(x − 1), asymptote oblique y = x + 1 (courbe au-dessus pour x > 1, en dessous pour x < 1).", "<b>Dérivée :</b> f′(x) = (2x(x − 1) − (x² + 1))/(x − 1)² = (x² − 2x − 1)/(x − 1)². Zéros : x = 1 ± √2, soit ≈ 2,41 et ≈ −0,41.", "<b>Signe de f′ :</b> + sur ]−∞ ; 1 − √2[, − sur ]1 − √2 ; 1[ et ]1 ; 1 + √2[, + sur ]1 + √2 ; +∞[. Maximum local f(1 − √2) = 2 − 2√2 ≈ −0,83, minimum local f(1 + √2) = 2 + 2√2 ≈ 4,83.", "<b>Points de repère :</b> les deux extrema, f(0) = −1 et f(3) = 5 ; les asymptotes x = 1 et y = x + 1 encadrent les deux branches."]},
+  d:{n:"f(x) = x√{4 − x²}", o:"f(x) = x·√(4 − x²)", f:function(x){ return x * Math.sqrt(Math.max(0, 4 - x * x)); }, win:[-3, 3, -2.9, 2.9], xt:[-1, 1], yt:[-2, -1, 1, 2], dom:[-2, 2], imp:1, z:[[-2, "−2", -17, 17], [0, "0", -14, -15], [2, "2", 14, 18]], va:[], ob:[], cr:[[-R2, -2, -1, "(−1,41 ; −2)", 0, 25], [R2, 2, 1, "(1,41 ; 2)", 0, -24]], bo:[], rp:[[-1, -R3], [1, R3]], tr:[[-2, 2]],
+     T:{x:["−2", "−√{2}", "√{2}", "2"], z:["|", "0", "0", "|"], s:["−", "+", "−"], v:["0", "−2", "2", "0"], h:[1, 0, 1, 0], l:0},
+     ti:[["Définie de −2 à 2, et impaire", ["il faut 4 − x² ≥ 0 ; symétrique autour de l'origine", "il faut 4 − x² ≥ 0"]], ["Elle coupe l'axe en 3 points", ["x = −2, x = 0 et x = 2"]], ["Pas de bout à l'infini", ["le domaine s'arrête : f(−2) = 0 et f(2) = 0", "f(−2) = 0 et f(2) = 0"]], ["Tangente horizontale en ±√{2}", ["f′(x) = (4 − 2x²)/√{4 − x²}"]], ["Elle descend, monte, redescend", ["f′ est négative, puis positive, puis négative", "signe de f′ : −, puis +, puis −"]], ["Deux points calculés en plus", ["f(−1) ≈ −1,73 et f(1) ≈ 1,73"]]],
+     st:["<b>Domaine :</b> 4 − x² ≥ 0 ⇔ x ∈ [−2 ; 2]. <b>Parité :</b> f(−x) = −f(x) : impaire.", "<b>Zéros :</b> f(x) = 0 ⇔ x = 0 ou 4 − x² = 0, soit x ∈ {−2 ; 0 ; 2}. Signe de f = signe de x sur ]−2 ; 2[.", "<b>Limites :</b> le domaine est borné : pas de limite en ±∞, donc aucune asymptote. Aux bornes f(±2) = 0.", "<b>Dérivée :</b> f′(x) = √(4 − x²) − x²/√(4 − x²) = (4 − 2x²)/√(4 − x²) sur ]−2 ; 2[. Zéros : x = ±√2 ≈ ±1,41. Près des bornes, f′ tend vers −∞ : la courbe y arrive à la verticale.", "<b>Signe de f′ :</b> − sur ]−2 ; −√2[, + sur ]−√2 ; √2[, − sur ]√2 ; 2[. Minimum f(−√2) = −2, maximum f(√2) = 2.", "<b>Points de repère :</b> (−2 ; 0), (−√2 ; −2), (0 ; 0), (√2 ; 2), (2 ; 0), et f(1) = √3 ≈ 1,73, f(−1) ≈ −1,73."]}
+};
 SFA.sim({
   id:"m5-c07-plan", ch:"c07", tag:"Méthode",
   titre:"Le plan d'étude : la courbe se construit étape par étape",
-  resume:"Domaine, zéros, limites, dérivée, tableau : chaque étape ajoute un morceau du dessin.",
-  but:"Avance étape par étape (boutons, curseur ou pastilles en haut du dessin). À chaque étape, regarde ce qui apparaît sur le graphique et dans le tableau de variations. Seule la dernière étape trace la courbe complète.",
+  resume:"Domaine, zéros, limites, dérivée, variations : chaque étape ajoute un indice, puis on relie.",
+  but:"Avance étape par étape : touche un numéro en haut du dessin, glisse le long des numéros, ou touche le graphique pour passer à la suite. Regarde ce que chaque étape ajoute au graphique et au tableau de variations. Essaie les quatre fonctions.",
   aRetenir:"Plan : 1) domaine et parité ; 2) zéros et signe ; 3) limites et asymptotes ; 4) dérivée ; 5) signe de f′ et tableau de variations ; 6) points de repère ; 7) tracé. Le tableau et la courbe doivent raconter la même histoire.",
   piege:"Ne place pas une asymptote verticale sans calculer les limites de chaque côté, et n'oublie pas un zéro de f′ : chaque oubli fausse le tableau et donc la courbe.",
   build:function(k, S){
-    var c = k.canvas(535);
-    var sel = k.select("Fonction", Object.keys(PL).map(function(q){ return [q, PL[q].n]; }), "a");
-    var st = k.slider("Étape", 1, 7, 1, 1, "/ 7");
-    var auto = k.loop(function(dt, t){ if (!auto._acc) auto._acc = 0; auto._acc += dt; if (auto._acc > 1.4){ auto._acc = 0; if (st.value >= 7){ auto.pause(); } else st.set(st.value + 1); k.redraw(); } });
-    k.button("◀ Précédente", function(){ auto.pause(); st.set(Math.max(1, st.value - 1)); });
-    k.button("Suivante ▶", function(){ auto.pause(); st.set(Math.min(7, st.value + 1)); }, true);
-    k.button("↻ Dérouler", function(){ st.set(1); auto._acc = 0; auto.play(); });
-    var nt = k.note("", "ok");
-    var NAMES = ["Domaine", "Zéros", "Limites", "Dérivée", "Variations", "Repères", "Tracé"], pills = [];
-    c.pointer(function(type, p){ if (type === "down"){ pills.forEach(function(q){ if (p.x >= q.x && p.x <= q.x + q.w && p.y >= 4 && p.y <= 34){ auto.pause(); st.set(q.i); k.redraw(); } }); } });
-    sel.el.addEventListener("change", function(){ st.set(1); });
-    k.draw(function(){
-      var d = PL[sel.value], s = st.value, w = d.win; c.clear();
-      /* pastilles d'étapes */
-      pills = []; var pw = (c.W - 8) / 7, ctx = c.ctx;
-      NAMES.forEach(function(nm, i){
-        var on = i + 1 === s, done = i + 1 < s, px = 4 + i * pw;
-        pills.push({x:px, w:pw, i:i + 1});
-        S.draw.panel(c, px + 1.5, 5, pw - 3, 28, {fill:on ? P.acc : done ? S.draw.tint(P.acc, 0.12) : "#f3f5f8", stroke:on ? P.acc : "#e3e7ed", radius:8, shadow:false});
-        S.draw.text(c, pw > 56 ? (i + 1) + " " + nm : String(i + 1), px + pw / 2, 20, {size:pw > 56 ? 11 : 13, color:on ? "#fff" : done ? P.acc : P.grey, weight:800});
-      });
-      var gb = 332, ax = S.draw.axes(c, {x0:w[0], x1:w[1], y0:w[2], y1:w[3], xl:"x", yl:"y", t:46, b:c.H - gb, l:40});
-      var lo = w[0], inD = d.dom;
-      ctx.save(); ctx.fillStyle = "rgba(138,149,163,.22)"; var cur = lo;
-      inD.slice().sort(function(a, b){ return a[0] - b[0]; }).forEach(function(iv){ if (iv[0] > cur) ctx.fillRect(ax.X(cur), ax.T, ax.X(Math.min(iv[0], w[1])) - ax.X(cur), ax.B - ax.T); cur = Math.max(cur, iv[1]); });
-      if (cur < w[1]) ctx.fillRect(ax.X(cur), ax.T, ax.X(w[1]) - ax.X(cur), ax.B - ax.T);
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, drag = false, wake = 5, id = "a", s = 1, ts = -9;
+    var sel = k.select("Fonction", Object.keys(PP).map(function(q){ return [q, PP[q].o || PP[q].n]; }), "a", function(v){ demo.stop(); id = v; va2(1); }), sl = k.slider("Étape", 1, 7, 1, 1, "/ 7", function(){ demo.stop(); va2(Math.round(+sl.value)); });
+    k.button("◀ Précédente", function(){ pas(-1); }); k.button("Suivante ▶", function(){ pas(1); }, true);
+    var demo = D.demo(k, function(){ drive(0); }), nt = D.note(k), NOM = ["Domaine", "Zéros", "Limites", "Dérivée", "Variations", "Repères", "Tracé"];
+    function va2(n){ n = D.clamp(n, 1, 7); if (n !== s) ts = T0; s = n; if (Math.round(+sl.value) !== n) sl.set(n); wake = 4; }
+    function pas(d){ var on = demo.on; demo.stop(); va2(s + (on && demo.t < 3 ? 1 - s : d)); k.redraw(); }
+    /* ---- démo : tout l'état vient du temps ; début de chaque étape ---- */
+    var DE = [3, 6, 9, 12, 15, 18.6, 19.6];
+    function drive(t){ id = "a"; if (sel.value !== "a") sel.set("a"); s = t < 1.2 ? 7 : 1; DE.forEach(function(d, i){ if (t >= d) s = i + 1; }); if (Math.round(+sl.value) !== s) sl.set(s); }
+    var QU = "Comment tracer cette courbe ?", FI = ["On relie : voilà la courbe", ["sept étapes, sans calculatrice"]];
+    /* part visible de ce qu'ajoute l'étape n (0 à 1) */
+    function vu(n){ if (demo.on){ var t = demo.t; return t < 3 ? 1 - D.u(t, 1.2 + 0.1 * n, 1.9 + 0.1 * n) : D.u(t, DE[n - 1], DE[n - 1] + 0.6); } return s > n ? 1 : s === n ? D.u(T0 - ts, 0, 0.6) : 0; }
+    c.pointer(function(type, q){ var p = V.pt(q), i, n = 0; if (!G.px) return; for (i = 0; i < 7; i++) if (Math.abs(p.x - G.px[i]) < G.dx / 2 && p.y > 88 && p.y < 138) n = i + 1; var g = p.y > G.y0 && p.y < G.y1;
+      if (type === "move"){ c.cv.style.cursor = n || g ? "pointer" : "default"; return; } if (type === "down"){ if (n){ demo.stop(); drag = true; va2(n); } else if (g) pas(s < 7 ? 1 : -6); } else if (type === "drag" && drag){ va2(1 + Math.round((p.x - G.px[0]) / G.dx)); } else if (type === "up") drag = false; render(); });
+    function part(ctx, al, fn){ if (al <= 0.01) return; ctx.save(); ctx.globalAlpha *= al; fn(); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), F = PP[id], w = F.win, i, ORG = D.OTX, VE = D.GREEN, RO = D.RED, BL = D.BLUE, TI = F.ti.concat([FI]), q = on && t < 3, h = TI[s - 1]; if (on && s >= 6) h = FI;
+      if (q){ D.card(ctx, 10, 10, W - 20, 72); var qs = mob ? 21 : 25; while (D.tw(ctx, QU, qs, 800) > W - 46) qs -= 0.5; D.T(ctx, QU, 24, 46, {s:qs, w:800, a:"left"}); } else D.head(ctx, W, h[0], h[1], null, on ? D.u(t, s >= 6 ? DE[5] : DE[s - 1], (s >= 6 ? DE[5] : DE[s - 1]) + 0.3) : 1);
+      /* ---- les sept étapes ---- */
+      var dx = G.dx = (W - 20) / 7, yy = 106, sa = q && t > 1.2 ? 0 : s; G.px = NOM.map(function(z, j){ return 10 + dx * (j + 0.5); }); D.line(ctx, [[G.px[0], yy], [G.px[6], yy]], D.rgba(D.INK, 0.16), 4); if (sa > 1) D.line(ctx, [[G.px[0], yy], [G.px[sa - 1], yy]], BL, 4);
+      NOM.forEach(function(z, j){ var x = G.px[j], cu = j + 1 === sa, fa = j + 1 < sa || sa === 7, r = cu ? 15 : 12.5; D.raw(ctx, function(){ D.disc(ctx, x, yy, r + 1.5, dk ? "#101a2b" : "#eef1f6"); D.disc(ctx, x, yy, r, cu || fa ? D.nt(ctx, BL) : dk ? "#1b2c47" : "#ffffff"); }); if (!(cu || fa)){ ctx.strokeStyle = D.rgba(D.MUT, 0.55); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, yy, r, 0, 6.2832); ctx.stroke(); } D.raw(ctx, function(){ D.T(ctx, String(j + 1), x, yy + 0.5, {s:cu ? 16 : 14, w:800, c:cu || fa ? (dk ? "#0f1b2e" : "#ffffff") : D.nt(ctx, D.MUT)}); }); if (!mob || cu) D.T(ctx, z, D.clamp(x, 12 + D.tw(ctx, z, mob ? 14 : 12.5, 800) / 2, W - 12 - D.tw(ctx, z, mob ? 14 : 12.5, 800) / 2), yy + 26, {s:mob ? 14 : 12.5, w:800, c:cu ? BL : D.MUT}); });
+      /* ---- le graphique ---- */
+      var y0 = G.y0 = 144, y1 = G.y1 = 432, L = 24, R = W - 26, Tp = y0 + 20, B = y1 - 12, X = function(x){ return L + (x - w[0]) / (w[1] - w[0]) * (R - L); }, Y = function(y){ return B - (y - w[2]) / (w[3] - w[2]) * (B - Tp); }, X0 = X(0), Y0 = Y(0), v1 = vu(1), v2 = vu(2), v3 = vu(3), v4 = vu(4), v5 = vu(5), v6 = vu(6); D.card(ctx, 10, y0, W - 20, y1 - y0);
+      var gr = dk ? "rgba(130,160,210,.15)" : "rgba(19,35,58,.08)"; D.raw(ctx, function(){ F.xt.forEach(function(x){ D.line(ctx, [[X(x), Tp], [X(x), B]], gr, 1); }); F.yt.forEach(function(y){ D.line(ctx, [[L, Y(y)], [R, Y(y)]], gr, 1); }); });
+      /* étape 1 : hors du domaine, hachuré */
+      function interdit(a, b){ part(ctx, v1, function(){ D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(160,175,200,.16)" : "rgba(95,107,122,.15)"; ctx.fillRect(a, Tp - 6, b - a, B - Tp + 10); }); }); } if (F.dom[0] > w[0]) interdit(L - 6, X(F.dom[0])); if (F.dom[1] < w[1]) interdit(X(F.dom[1]), R + 6);
+      D.arrow(ctx, L - 6, Y0, R + 10, Y0, D.INK, 1.5, 9); D.arrow(ctx, X0, B + 6, X0, Tp - 10, D.INK, 1.5, 9); D.T(ctx, "x", R + 3, Y0 - 13, {s:14, w:800}); D.T(ctx, "y", X0 + 12, Tp - 5, {s:14, w:800});
+      F.xt.forEach(function(x){ if (v2 > 0.5 && F.z.some(function(z){ return Math.abs(z[0] - x) < 0.5; })) return; D.T(ctx, D.nz(x, 1), X(x), Y0 + (v4 > 0.3 && F.cr.some(function(z){ return Math.abs(z[0] - x) < 0.01 && z[1] < 0; }) ? -13 : 13), {s:13, w:600, c:D.MUT}); }); F.yt.forEach(function(y){ if (v4 > 0.3 && F.cr.some(function(z){ return Math.abs(z[1] - y) < 0.01 && Math.abs(X(z[0]) - X0) < 62; })) return; D.T(ctx, D.nz(y, 1), X0 - 8, Y(y), {s:13, w:600, c:D.MUT, a:"right"}); });
+      D.fit(ctx, F.n, 22, y0 + 17, X0 - 32, {s:mob ? 14.5 : 16, w:800, c:BL, a:"left", halo:true});
+      ctx.save(); ctx.beginPath(); ctx.rect(L - 8, Tp - 8, R - L + 16, B - Tp + 14); ctx.clip();
+      /* symétrie : un point et son image, de part et d'autre de l'origine */
+      if (F.imp && sa === 1 && !q) part(ctx, v1, function(){ var an = -0.5 + 0.55 * Math.sin((on ? t : T0) * 1.1), rr = (R - L) * 0.27, a = Math.cos(an) * rr, b = Math.sin(an) * rr; D.line(ctx, [[X0 - a, Y0 - b], [X0 + a, Y0 + b]], ORG, 2, [6, 5]); D.dot(ctx, X0 - a, Y0 - b, ORG, 6); D.dot(ctx, X0 + a, Y0 + b, ORG, 6); D.disc(ctx, X0, Y0, 5, ORG); });
+      F.va.forEach(function(x){ if (v3 < 0.99) part(ctx, v1 * (1 - v3), function(){ D.line(ctx, [[X(x), Tp - 6], [X(x), B + 4]], D.MUT, 2, [3, 5]); }); part(ctx, v3, function(){ D.line(ctx, [[X(x), Tp - 6], [X(x), B + 4]], VE, 2.2, [8, 6]); }); });
+      F.ob.forEach(function(o){ part(ctx, v3, function(){ D.line(ctx, [[X(w[0]), Y(o[0] * w[0] + o[1])], [X(w[1]), Y(o[0] * w[1] + o[1])]], VE, 2.2, [8, 6]); }); });
+      /* étape 5 : le squelette, montées et descentes, d'un point connu au suivant */
+      var fin = vu(7), ef = q ? 1 - D.ease(D.u(t, 1.2, 2.7)) : on ? D.ease(D.u(t, 19.6, 22)) : s === 7 ? D.ease(D.u(T0 - ts, 0.1, 2.2)) : 0, bouts = []; (function(){ var P = []; F.tr.forEach(function(r){ var e = F.cr.filter(function(z){ return z[0] > r[0] && z[0] < r[1]; }).map(function(z){ return [z[0], z[1]]; }), A = [D.clamp(r[0], w[0], w[1]), 0], Z = [D.clamp(r[1], w[0], w[1]), 0]; F.bo.forEach(function(b){ if (b[1] >= r[0] && b[1] <= r[1]){ if (b[1] < (r[0] + r[1]) / 2) A = [b[1], F.f(b[1])]; else Z = [b[1], F.f(b[1])]; } }); P.push([A].concat(e).concat([Z])); }); bouts = P; })();
+      part(ctx, v5 * (1 - ef) * (q ? 0 : 1), function(){ bouts.forEach(function(P){ for (i = 1; i < P.length; i++){ var a = [X(P[i - 1][0]), Y(P[i - 1][1])], b = [X(P[i][0]), Y(P[i][1])], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, g = Math.min(12, l * 0.2), gg = on && !q ? D.u(t, 15 + 0.7 * i, 15.7 + 0.7 * i) : 1; if (gg > 0.05) D.arrow(ctx, a[0] + ux * g, a[1] + uy * g, a[0] + ux * (g + (l - 2 * g) * gg), a[1] + uy * (g + (l - 2 * g) * gg), D.rgba(BL, 0.42), 4, 13); } }); });
+      /* étape 3 : les bouts de la courbe */
+      F.bo.forEach(function(b){ part(ctx, v3 * (ef > 0.98 ? 0 : 1), function(){ var P = [], n, x; for (n = 0; n <= 20; n++){ x = D.lerp(b[0], b[1], n / 20 * v3); P.push([X(x), Y(F.f(x))]); } D.line(ctx, P, VE, 4); var e = P[20], z = P[14], l = Math.hypot(e[0] - z[0], e[1] - z[1]) || 1; D.arrow(ctx, e[0] - (e[0] - z[0]) / l * 3, e[1] - (e[1] - z[1]) / l * 3, e[0] + (e[0] - z[0]) / l * 8, e[1] + (e[1] - z[1]) / l * 8, VE, 4, 13); }); });
+      /* étape 7 : le tracé, de gauche à droite */
+      if (ef > 0){ var xf = D.lerp(w[0], w[1], ef), der = null; F.tr.forEach(function(r){ var P = [], n, x, N = 260; for (n = 0; n <= N; n++){ x = D.lerp(r[0], r[1], n / N); if (x > xf) break; P.push([X(x), D.clamp(Y(F.f(x)), Tp - 300, B + 300)]); } if (P.length > 1){ D.line(ctx, P, BL, 4); der = P[P.length - 1]; } }); if (der && ef < 0.999) D.disc(ctx, der[0], der[1], 7, BL); }
+      /* étape 4 : tangentes horizontales ; étape 5 : sommet et creux */
+      F.cr.forEach(function(z){ var x = X(z[0]), y = Y(z[1]); part(ctx, v4, function(){ D.line(ctx, [[x, Y0], [x, y]], D.rgba(RO, 0.7), 1.6, [4, 4]); D.line(ctx, [[x - 30, y], [x + 30, y]], RO, 3); }); part(ctx, v5, function(){ D.dot(ctx, x, y, RO, 6); }); });
       ctx.restore();
-      if (sel.value === "c" && s >= 1) S.draw.line(c, ax.X(1), ax.T, ax.X(1), ax.B, P.grey, 1.2, [3, 3]);
-      if (s >= 2) d.zeros.forEach(function(z){ S.draw.dot(c, ax.X(z), ax.Y(0), 6, P.amber); });
-      if (s >= 3){ d.va.forEach(function(x){ S.draw.line(c, ax.X(x), ax.T, ax.X(x), ax.B, P.red, 1.6, [6, 5]); }); d.lines.forEach(function(l){ S.draw.line(c, ax.L, ax.Y(l.m * w[0] + l.p), ax.R, ax.Y(l.m * w[1] + l.p), P.violet, 1.6, [6, 5]); }); }
-      if (s >= 4) d.crit.forEach(function(q){ S.draw.line(c, ax.X(q[0]), ax.Y(0), ax.X(q[0]), ax.Y(q[1]), P.light, 1.2, [3, 3]); });
-      if (s >= 5) d.crit.forEach(function(q){ S.draw.dot(c, ax.X(q[0]), ax.Y(q[1]), 6, q[2] === "max" ? P.red : P.green); clipped(c, ax, function(){ S.draw.line(c, ax.X(q[0]) - 18, ax.Y(q[1]), ax.X(q[0]) + 18, ax.Y(q[1]), q[2] === "max" ? P.red : P.green, 2); }); });
-      if (s === 6){
-        var pts = d.zeros.map(function(z){ return [z, 0]; }).concat(d.crit.map(function(q){ return [q[0], q[1]]; })).sort(function(a, b){ return a[0] - b[0]; });
-        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = P.grey; ctx.beginPath(); pts.forEach(function(p, i){ var cut = i && d.va.some(function(v){ return v > pts[i - 1][0] && v < p[0]; }); if (i && !cut) ctx.lineTo(ax.X(p[0]), ax.Y(p[1])); else ctx.moveTo(ax.X(p[0]), ax.Y(p[1])); }); ctx.stroke(); ctx.restore();
-      }
-      if (s < 7) S.draw.fn(c, ax, d.f, "rgba(31,75,158,.12)", 3, [2, 5]);
-      S.draw.label(c, d.n, ax.L + 10, ax.T + 14, {color:P.acc, align:"left", size:12, math:true});
-      if (s === 7){ S.draw.fn(c, ax, d.f, P.acc, 3); }
-      var leg = [];
-      if (s >= 2) leg.push([P.amber, "zéros"]); if (s >= 3 && (d.va.length || d.lines.length)) leg.push([P.red, "asymptotes", true]); if (s >= 5) leg.push([P.green, "extrema"]);
-      if (leg.length) S.draw.legend(c, leg, ax.R - 118, ax.T + 4);
-      plTable(c, S, gb + 22, TVD[sel.value], s);
-      nt.set("<b>Étape " + s + " / 7.</b> " + (s <= 6 ? d.st[s - 1] : "<b>Tracé :</b> on relie les points de repère par une courbe lisse qui respecte les variations et les asymptotes. Contrôle : les extrema du tableau sont bien aux sommets de la courbe."), "ok");
-    });
+      F.cr.forEach(function(z){ part(ctx, v5, function(){ var gx = D.clamp(X(z[0]) + z[4], 64, W - 64); if (z[5] > 40) D.line(ctx, [[X(z[0]) - 4, Y(z[1]) + 9], [gx + 16, Y(z[1]) + z[5] - 11]], RO, 1.4); D.tag(ctx, z[3], gx, Y(z[1]) + z[5], {s:13.5, c:RO}); }); });
+      /* étape 2 : les zéros */
+      F.z.forEach(function(z){ part(ctx, v2, function(){ D.dot(ctx, X(z[0]), Y0, ORG, 6.5); D.T(ctx, z[1], X(z[0]) + z[2], Y0 + z[3], {s:14, w:800, c:ORG, halo:true}); }); });
+      if (id === "c") part(ctx, v3, function(){ D.T(ctx, "x = 1", X(1) + 7, B - 4, {s:14, w:800, c:VE, a:"left", halo:true}); D.T(ctx, "y = x + 1", R + 2, Y(4.3), {s:14, w:800, c:VE, a:"right", halo:true}); }); if (id === "b") part(ctx, v3, function(){ D.T(ctx, "y = 0", R - 4, Y0 + 19, {s:14, w:800, c:VE, a:"right", halo:true}); });
+      F.rp.forEach(function(z){ part(ctx, v6, function(){ D.raw(ctx, function(){ D.disc(ctx, X(z[0]), Y(z[1]), 6.5, dk ? "#16243a" : "#ffffff"); }); D.disc(ctx, X(z[0]), Y(z[1]), 4.6, D.INK); }); });
+      /* ---- le tableau de variations ---- */
+      var tb = 440, a1 = tb + 34, a2 = a1 + 34, a3 = H - 10, lw = mob ? 46 : 54, xl = 10 + lw, N = F.T.x.length, cx = function(j){ return D.lerp(xl + 26, W - 36, j / (N - 1)); }, ya = a2 + 20, yb = a3 - 18, fs = mob ? 14 : 15.5; D.card(ctx, 10, tb, W - 20, a3 - tb);
+      var ac = sa === 1 ? [tb, a1] : sa === 3 ? [a2, a3] : sa === 4 ? [a1, a2] : sa === 5 ? [a1, a3] : null; if (ac) D.raw(ctx, function(){ D.rr(ctx, 12, ac[0] + 2, W - 24, ac[1] - ac[0] - 4, 9); ctx.fillStyle = D.rgba(D.nt(ctx, BL), dk ? 0.16 : 0.07); ctx.fill(); });
+      var tl = dk ? "rgba(150,180,230,.35)" : "rgba(19,35,58,.22)"; D.raw(ctx, function(){ D.line(ctx, [[10, a1], [W - 10, a1]], tl, 1.3); D.line(ctx, [[10, a2], [W - 10, a2]], tl, 1.3); D.line(ctx, [[xl, tb], [xl, a3]], tl, 1.3); }); [["x", (tb + a1) / 2], ["f′(x)", (a1 + a2) / 2], ["f(x)", (a2 + a3) / 2]].forEach(function(z){ D.T(ctx, z[0], 10 + lw / 2, z[1], {s:fs, w:800}); });
+      function barre(x, u, v){ D.line(ctx, [[x - 2, u], [x - 2, v]], D.INK, 1.5); D.line(ctx, [[x + 2, u], [x + 2, v]], D.INK, 1.5); } function q0(x, y, al){ part(ctx, 2 * al - 1, function(){ D.T(ctx, "?", x, y, {s:19, w:800, c:dk ? "#56698a" : "#b9c3d1"}); }); }
+      F.T.x.forEach(function(z, j){ var bo = j === 0 || j === N - 1, br = F.T.z[j] === "|"; part(ctx, bo || br ? v1 : v4, function(){ D.T(ctx, z, cx(j), (tb + a1) / 2, {s:fs, w:800, c:bo || br ? D.INK : RO}); }); if (F.T.z[j] === "0") part(ctx, v4, function(){ D.T(ctx, "0", cx(j), (a1 + a2) / 2, {s:fs, w:800, c:RO}); }); if (br) part(ctx, v1, function(){ barre(cx(j), a1 + 1, bo ? a2 - 1 : a3 - 2); }); });
+      F.T.s.forEach(function(z, j){ var x = (cx(j) + cx(j + 1)) / 2; q0(x, (a1 + a2) / 2, 1 - v5); part(ctx, v5, function(){ D.T(ctx, z, x, (a1 + a2) / 2, {s:fs + 5, w:800}); }); });
+      q0((cx(0) + cx(N - 1)) / 2 + (F.va.length ? 22 : 0), (ya + yb) / 2, 1 - v5); F.T.v.forEach(function(z, j){ var bo = j === 0 || j === N - 1, x = cx(j), y = F.T.h[j] ? ya : yb; if (z === "|"){ part(ctx, v3, function(){ D.T(ctx, "−∞", x - 18, yb, {s:fs, w:800, c:VE}); D.T(ctx, "+∞", x + 18, ya, {s:fs, w:800, c:VE}); }); return; } part(ctx, bo ? v3 : v5, function(){ D.T(ctx, z, x, y, {s:mob && N > 4 ? 13 : fs, w:800, c:bo ? VE : RO}); }); });
+      part(ctx, v5, function(){ for (i = 0; i < N - 1; i++){ var up = F.T.s[i] === "+", b0 = F.T.v[i] === "|", b1 = F.T.v[i + 1] === "|", g = mob ? (N > 4 ? 21 : 18) : 24, xa = cx(i) + (b0 ? 31 : g), xb = cx(i + 1) - (b1 ? 31 : g), ga = on && !q ? D.u(t, 15 + 0.7 * (i + 1), 15.7 + 0.7 * (i + 1)) : 1;  if (ga > 0.08) D.arrow(ctx, xa, up ? yb : ya, D.lerp(xa, xb, ga), D.lerp(up ? yb : ya, up ? ya : yb, ga), BL, 2.6, 10); } });
+      V.end();
+      nt(q ? "Les sept étapes de l'étude d'une fonction suffisent pour retrouver l'allure de la courbe." : "<b>Étape " + s + " / 7.</b> " + (s < 7 ? F.st[s - 1] : "<b>Tracé :</b> on relie les points de repère par une courbe lisse qui respecte les variations, les limites et les asymptotes. Contrôle : les extrema du tableau sont bien aux sommets et aux creux de la courbe."), s === 7 && !q ? "ok" : ""); }
+    k.draw(function(){ wake = 4; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag || s === 1) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c07-plan> */
 
 /* 2. f' dessinée -> f */
 var KX = [-2, -1, 0, 1, 2];

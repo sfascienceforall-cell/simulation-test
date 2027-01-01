@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -653,32 +655,30 @@ SFA.sim({
   titre: "Le test du khi-deux : l'écart est-il dû au hasard ?",
   resume: "Compare des effectifs observés aux effectifs attendus : le khi-deux (χ²) additionne les écarts et le seuil décide.",
   but: "Choisis un jeu de données (Mendel, Morgan…) ou modifie toi-même les effectifs observés : glisse le sommet d'une barre. Sous chaque barre, lis sa part de χ² = Σ (O − E)²/E ; la somme se place sur la courbe de la loi du χ², face au seuil de 5 %.",
-  aRetenir: "Si χ² est inférieur au seuil (3,84 pour 1 degré de liberté, 7,81 pour 3), l'écart est compatible avec le hasard : on ne rejette pas le modèle. Au-dessus, le modèle est rejeté. Pour les données de Morgan, un χ² énorme signale que les gènes ne sont pas indépendants : ils sont liés.",
+  aRetenir: "Si χ² est inférieur au seuil (3,84 pour 2 classes, 7,81 pour 4 classes), l'écart est compatible avec le hasard : on ne rejette pas le modèle. Au-dessus, le modèle est rejeté. Pour les données de Morgan, un χ² énorme signale que les gènes ne sont pas indépendants : ils sont liés.",
   piege: "« Ne pas rejeter » ne veut pas dire « prouver » : on dit que les données sont compatibles avec le modèle. Le test exige des effectifs attendus d'au moins 5 par classe.",
   build: function(k, S){
-    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {b: []}, drag = -1, vfix = 0, wake = 3;
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {b: []}, drag = -1, vfix = 0, wake = 3;
     var DATA = {pois: {m: "d", v: [315, 108, 101, 32], t: "Pois de Mendel (rond/ridé, jaune/vert)", n: [["rond jaune"], ["rond vert"], ["ridé jaune"], ["ridé vert"]]},
       mois: {m: "t", v: [787, 277, 0, 0], t: "Pois de Mendel (tige haute/naine)", n: [["tige haute"], ["tige naine"], ["classe 3"], ["classe 4"]]},
-      dros: {m: "u", v: [965, 944, 206, 185], t: "Drosophile, test-cross de Morgan", n: [["corps gris", "ailes longues", "gris", "longues"], ["corps noir", "vestigiales", "noir", "vestigiales"], ["corps gris", "vestigiales", "gris", "vestigiales"], ["corps noir", "ailes longues", "noir", "longues"]]},
+      dros: {m: "u", v: [965, 944, 206, 185], t: "Drosophile, test-cross de Morgan", n: [["corps gris", "ailes longues", "gris", "longues"], ["corps noir", "ailes courtes", "noir", "courtes"], ["corps gris", "ailes courtes", "gris", "courtes"], ["corps noir", "ailes longues", "noir", "longues"]]},
       perso: {m: "d", v: [90, 30, 30, 10], t: "Données personnalisées", n: [["classe 1"], ["classe 2"], ["classe 3"], ["classe 4"]]}};
     var FR = {d: [9 / 16, 3 / 16, 3 / 16, 1 / 16], u: [0.25, 0.25, 0.25, 0.25], t: [0.75, 0.25]}, NM = {d: "9 : 3 : 3 : 1", u: "1 : 1 : 1 : 1", t: "3 : 1"};
     var pre = k.select("Jeu de données", Object.keys(DATA).map(function(x){ return [x, DATA[x].t]; }), "pois", function(v){ stop(); charge(v); });
     var model = k.seg("Modèle attendu", [["d", "9:3:3:1"], ["u", "1:1:1:1"], ["t", "3:1"]], "d", stop), sl = [0, 1, 2, 3].map(function(i){ return k.slider("Effectif de la classe " + (i + 1), 0, 1000, 1, DATA.pois.v[i], "", function(){ stop(); pre.set("perso"); }); });
-    var demo = D.demo(k, function(){ vu = ""; drive(0); }), ro = k.readouts(["Total", "χ²", "Degrés de liberté", "Probabilité (p)"]), nt = D.note(k), vu = "";
+    var demo = D.demo(k, function(){ vu = ""; drive(0); }), ro = k.readouts(["Total", "χ²", "Seuil à 5 %", "Probabilité (p)"]), nt = D.note(k), vu = "";
     function stop(){ demo.stop(); wake = 2; }
     function charge(v){ var d = DATA[v], i; pre.set(v); model.set(d.m); for (i = 0; i < 4; i++) sl[i].set(d.v[i]); }
-    function drive(t){ var v = t < 14 ? "pois" : "dros"; if (v !== vu){ vu = v; charge(v); } }
+    function drive(t){ var v = t < 14.2 ? "pois" : "dros"; if (v !== vu){ vu = v; charge(v); } }
     function erfc(x){ var t = 1 / (1 + 0.5 * x), y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return y; }
     function ck(v){ return v >= 99.995 ? D.fx(v, 0) : D.fx(v, 2); }
-    var TI = [[0, "Simple hasard, ou pas ?", ["Mendel compte 556 pois dans quatre classes", "556 pois comptés par Mendel"]],
-      [1.6, [["Attendu : "], ["9 : 3 : 3 : 1", "BL"]], ["sur 556 pois, 9/16 devraient être ronds et jaunes", "9/16 devraient être ronds et jaunes"]],
-      [4.6, [["L'écart de chaque classe", "VE"]], ["(*O* − *E*)²/*E* : plus l'écart est grand, plus il pèse", "(*O* − *E*)²/*E* pour chaque classe"]],
-      [8, [["χ² ≈ 0,47", "VE"], [" : sous le seuil"]], ["le seuil est de 7,81 pour 4 classes (3 degrés de liberté)", "seuil de 7,81 pour 4 classes"]],
-      [11, "Compatible avec le hasard", ["un écart au moins aussi grand : 93 fois sur 100"]],
-      [14, "Et les mouches de Morgan ?", ["2 300 drosophiles, modèle 1 : 1 : 1 : 1"]],
-      [16.8, [["χ² ≈ 1 003", "VE"], [" : hors du graphe"]], ["le seuil est toujours de 7,81"]],
-      [20, [["Modèle rejeté", "RO"]], ["le hasard donne un tel écart moins d'une fois sur 1 000", "moins d'une chance sur 1 000"]],
-      [23.2, "Les deux gènes sont liés", ["trop de types parentaux, pas assez de recombinés", "trop de types parentaux"]]];
+    var TI = [[0, "Mendel : un écart dû au hasard ?"],
+      [3.2, [["Sa loi prévoit "], ["9 : 3 : 3 : 1", "BL"]]],
+      [5.8, [["On additionne les écarts", "VE"]]],
+      [9.2, [["χ² ≈ 0,47", "VE"], [" : le hasard suffit"]], ["sous le seuil de 7,81 : on garde la loi"]],
+      [14.2, "Et les mouches de Morgan ?"],
+      [17, [["χ² ≈ 1 003", "VE"], [" : loin du seuil"]]],
+      [20.6, [["Le hasard ne suffit plus", "RO"]], ["les deux gènes sont souvent transmis ensemble : ils sont liés", "les deux gènes sont liés"]]];
     /* ---- gestes : le sommet d'une barre ---- */
     c.pointer(function(type, q){ var p = V.pt(q), b = -1; G.b.forEach(function(z, i){ if (Math.abs(p.x - z.x) < z.w / 2 + 12 && Math.abs(p.y - z.y) < 26) b = i; });
       if (type === "move"){ c.cv.style.cursor = b >= 0 ? "ns-resize" : "default"; return; } if (type === "down" && b >= 0){ stop(); drag = b; vfix = G.m; }
@@ -686,17 +686,17 @@ SFA.sim({
     /* pois dessiné au trait : rond ou ridé, vert = hachuré */
     function pois(ctx, x, y, r, i){ var ri = i > 1, v = i % 2, P = function(q){ for (var a = 0; a <= 48; a++){ var g = a / 48 * 6.2832, e = ri ? r * (1 + 0.10 * Math.cos(7 * g) + 0.05 * Math.sin(4 * g)) : r; q[a ? "lineTo" : "moveTo"](x + e * Math.cos(g), y + e * Math.sin(g)); } }; if (v) M.hach(ctx, P, "EN", 4, [x - r * 1.3, y - r * 1.3, x + r * 1.3, y + r * 1.3]); D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.beginPath(); P(ctx); ctx.stroke(); ctx.restore(); }); if (ri && !v) M.line(ctx, [[x - r * 0.45, y - r * 0.2], [x - r * 0.1, y + r * 0.1], [x + r * 0.3, y - r * 0.15]], "EN", 1); }
     /* ---- dessin ---- */
-    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), mo = model.value, fr = FR[mo], nc = fr.length, O = [], N = 0, i, set = DATA[pre.value] || DATA.perso, u = function(a, b){ return on ? D.u(t, a, b) : 1; }, mor = on && t >= 14;
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), mo = model.value, fr = FR[mo], nc = fr.length, O = [], N = 0, i, set = DATA[pre.value] || DATA.perso, u = function(a, b){ return on ? D.u(t, a, b) : 1; }, mor = on && t >= 14.2;
       for (i = 0; i < nc; i++){ O.push(+sl[i].value); N += O[i]; } var E = fr.map(function(f){ return f * N; }), K = O.map(function(o, i){ return E[i] > 0 ? (o - E[i]) * (o - E[i]) / E[i] : 0; }), chi = K.reduce(function(a, b){ return a + b; }, 0), df = nc - 1, cr = df === 1 ? 3.84 : 7.81, z = Math.sqrt(chi / 2), p = df === 1 ? erfc(z) : erfc(z) + Math.sqrt(2 * chi / Math.PI) * Math.exp(-chi / 2), small = N > 0 && E.some(function(e){ return e < 5; }), rej = chi > cr; if (N === 0) p = 1;
       ctx.save(); ctx.translate(-V.ox, 0); M.page(ctx, c.W / V.sc, H + 2); ctx.restore();
       var tx = "χ² " + (Math.abs(chi - +chi.toFixed(2)) < 1e-9 ? "=" : "≈") + " " + ck(chi);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (!N) M.head(ctx, W, "Aucun effectif", "glisse un sommet de barre vers le haut"); else M.head(ctx, W, rej ? [[tx, "VE"], [" : "], ["modèle rejeté", "RO"]] : [[tx, "VE"], [" : non rejeté"]], rej ? ["au-dessus du seuil de " + D.fx(cr, 2) + " : le hasard seul ne suffit pas", "au-dessus du seuil de " + D.fx(cr, 2)] : ["sous le seuil de " + D.fx(cr, 2) + " : écart compatible avec le hasard", "sous le seuil de " + D.fx(cr, 2)]);
+      if (on) M.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.3) : 1); else if (!N) M.head(ctx, W, "Aucun effectif", "glisse un sommet de barre vers le haut"); else M.head(ctx, W, rej ? [[tx, "VE"], [" : "], ["modèle rejeté", "RO"]] : [[tx, "VE"], [" : non rejeté"]], rej ? ["au-dessus du seuil de " + D.fx(cr, 2) + " : le hasard seul ne suffit pas", "au-dessus du seuil de " + D.fx(cr, 2)] : ["sous le seuil de " + D.fx(cr, 2) + " : écart compatible avec le hasard", "sous le seuil de " + D.fx(cr, 2)]);
       /* instants d'apparition : attendu, termes, somme */
-      var tE = mor ? [15, 15.5] : [1.8, 2.4], t1 = mor ? 15.6 : 4.9, pas = mor ? 0.22 : 0.7, tS = mor ? 16.8 : 8, som = !on || t >= tS;
-      M.eq(ctx, [["χ²", "VE"], " = ", {g: "∑"}, {f: [{p: [["*O*", "OR"], " − ", ["*E*", "BL"]], e: "2"}, ["*E*", "BL"]]}, som && N ? (tx.indexOf("≈") > 0 ? " ≈ " : " = ") : " = ", [som && N ? ck(chi) : "?", "VE"]], W / 2, 120, {s: mob ? 34 : 39, mx: W - 30});
+      var tE = mor ? [15.1, 15.6] : [3.4, 4], t1 = mor ? 15.8 : 6.1, pas = mor ? 0.22 : 0.7, tS = mor ? 17 : 9.2, som = !on || t >= tS;
+      M.eq(ctx, [["χ²", "VE"], " = ", {g: "∑"}, {f: [{p: [["*O*", "OR"], " − ", ["*E*", "BL"]], e: "2"}, ["*E*", "BL"]]}, som && N ? (tx.indexOf("≈") > 0 ? " ≈ " : " = ") : " = ", [som && N ? ck(chi) : "?", "VE"]], W / 2, 128, {s: mob ? 34 : 39, mx: W - 30});
       /* barres : observé (plein), attendu (trait pointillé) */
-      var xl = 18, cw = (W - 36) / nc, bw = Math.min(64, cw * 0.56), yb = G.yb = 332, yt = G.yt = 190, vm = vfix || Math.max(20, Math.max.apply(0, O.concat(E))) * 1.02; G.m = vm; G.b = []; var gr = on ? D.ease(mor ? D.u(t, 14, 15) : D.u(t, 0, 1.3)) : 1, yv = function(v){ return yb - (yb - yt) * Math.min(1.04, v / vm); };
-      for (i = 0; i < nc; i++){ var x = xl + cw * (i + 0.5), yo = yb - (yb - yv(O[i])) * gr, ye = yv(E[i]), oE = u(tE[0], tE[1]), oK = u(t1 + i * pas, t1 + i * pas + 0.4), ac = on && !mor && t >= t1 + i * pas && t < t1 + (i + 1) * pas && t < 8;
+      var xl = 18, cw = (W - 36) / nc, bw = Math.min(64, cw * 0.56), yb = G.yb = 332, yt = G.yt = 198, vm = vfix || Math.max(20, Math.max.apply(0, O.concat(E))) * 1.02; G.m = vm; G.b = []; var gr = on ? (mor ? D.ease(D.u(t, 14.2, 15.1)) : 0.8 + 0.2 * D.ease(D.u(t, 0, 1.4))) : 1, yv = function(v){ return yb - (yb - yt) * Math.min(1.04, v / vm); };
+      for (i = 0; i < nc; i++){ var x = xl + cw * (i + 0.5), yo = yb - (yb - yv(O[i])) * gr, ye = yv(E[i]), oE = u(tE[0], tE[1]), oK = u(t1 + i * pas, t1 + i * pas + 0.4), ac = on && !mor && t >= t1 + i * pas && t < t1 + (i + 1) * pas && t < 9.2;
         M.zone(ctx, function(q){ q.rect(x - bw / 2, yo, bw, yb - yo); }, "OR", 0.22); M.line(ctx, [[x - bw / 2, yb], [x - bw / 2, yo], [x + bw / 2, yo], [x + bw / 2, yb]], "OR", 2.2);
         if (oE > 0 && N){ ctx.save(); ctx.globalAlpha *= oE; M.line(ctx, [[x - bw / 2 - 9, ye], [x + bw / 2 + 9, ye]], "BL", 2.4, [6, 4]); ctx.restore(); }
         /* écart entre l'observé et l'attendu, s'il se voit */
@@ -712,16 +712,17 @@ SFA.sim({
       ctx.save(); var A = M.axes(ctx, {L: mob ? 30 : 40, R: W - (mob ? 42 : 52), T: 446, B: 556, x0: 0, x1: 14, y0: 0, y1: ym, xt: [0, 2, 4, 6, 8, 10, 12].map(function(v){ return [v, Math.abs(v - cr) < 0.9 ? null : "" + v]; }), yt: [], nx: loin && som ? null : "χ²"}), sous = function(a, b){ return function(q){ q.moveTo(A.X(a), A.B); for (var j = 0; j <= 60; j++){ var v = a + (b - a) * j / 60; q.lineTo(A.X(v), A.Y(Math.min(ym, f(v)))); } q.lineTo(A.X(b), A.B); q.closePath(); }; };
         M.zone(ctx, sous(cr, 14), "RO", 0.40); M.courbe(ctx, function(v){ return Math.min(ym * 1.2, f(v)); }, A, 0.001, 14, "EN", 2.4); M.line(ctx, [[A.X(cr), A.T + 4], [A.X(cr), A.B + 4]], "RO", 2, [6, 4]); M.T(ctx, D.fx(cr, 2), A.X(cr), A.B + 15, {s: 16, c: "RO", a: "center"});
         M.T(ctx, "seuil", A.X(cr) + 7, A.T + 10, {s: 16, c: "RO", st: "i"}); M.T(ctx, "5 % au-delà", A.X(cr) + 7, A.T + 30, {s: mob ? 14 : 15.5, c: "RO", st: "i"});
-        if (N && som){ var w = on ? D.ease(mor ? D.u(t, 16.8, 18) : D.u(t, 8, 9.2)) : 1, xx = A.X(Math.min(13.7, chi) * w), op = on ? (mor ? 0 : D.u(t, 11, 11.5)) : 1;
+        if (N && som){ var w = on ? D.ease(mor ? D.u(t, 17, 18.2) : D.u(t, 9.2, 10.4)) : 1, xx = A.X(Math.min(13.7, chi) * w), op = on ? (mor ? 0 : D.u(t, 10.8, 11.3)) : 1, bout = loin && w > 0.86;
           if (chi < 10 && op > 0){ ctx.save(); ctx.globalAlpha *= op; M.hach(ctx, sous(chi, 14), "VE", 7, [A.L, A.T, A.R, A.B]); if (p > 0.15) M.T(ctx, D.fx(p * 100, 0) + " %", A.X(Math.max(chi + 1.2, df === 1 ? 1.5 : 2.2)), A.B - (df === 1 ? 14 : 24), {s: 18, c: "VE", a: "center", fond: 1}); ctx.restore(); }
-          M.line(ctx, [[A.X(0), A.B], [xx, A.B]], "VE", 5); if (loin) M.fl(ctx, xx - 30, A.B, xx + 14, A.B, "VE", 5, 17); else { M.line(ctx, [[xx, A.B], [xx, A.Y(Math.min(ym, f(Math.max(0.05, chi * w))))]], "VE", 2); M.pt(ctx, xx, A.B, "VE", 7); } if (loin && w > 0.9) M.T(ctx, tx, A.R + 12, A.B - 21, {s: 18, c: "VE", a: "right", fond: 1}); }
+          /* valeur hors du graphe : une flèche au bout, au-dessus de l'axe, qui reste lisible ainsi que le seuil */
+          if (bout){ M.fl(ctx, A.R - 44, A.B - 15, A.R + 12, A.B - 15, "VE", 4, 15); M.T(ctx, tx, A.R + 12, A.B - 35, {s: 18, c: "VE", a: "right"}); } else { if (!loin) M.line(ctx, [[xx, A.B], [xx, A.Y(Math.min(ym, f(Math.max(0.05, chi * w))))]], "VE", 2); M.pt(ctx, xx, A.B, "VE", 7); } }
         ctx.restore();
       M.leg(ctx, W, H - 22, [["*O* : observé", "OR"], ["*E* : attendu", "BL"], ["χ² : écart total", "VE"]], mob ? 14 : 16); V.end();
       /* cases et note */
-      var q = on && !som; ro.set(0, N); ro.set(1, q || !N ? "?" : ck(chi)); ro.set(2, df); ro.set(3, q || !N ? "?" : p < 0.001 ? "< 0,001" : D.nz(p, 3));
+      var q = on && !som; ro.set(0, N); ro.set(1, q || !N ? "?" : ck(chi)); ro.set(2, D.fx(cr, 2)); ro.set(3, q || !N ? "?" : p < 0.001 ? "< 0,001" : D.nz(p, 3));
       if (q){ nt("Effectifs observés en orange, attendus avec le modèle " + NM[mo] + " en bleu."); return; } if (!N){ nt("Aucun effectif : règle les curseurs ou glisse les barres.", "warn"); return; }
       var x1 = (mo === "t" ? " <i>Modèle 3 : 1 : seules les classes 1 et 2 comptent ; les curseurs 3 et 4 sont ignorés.</i>" : "") + (small ? " <i>Attention : un effectif attendu est inférieur à 5, le test est peu fiable.</i>" : "");
-      if (rej) nt(tx + " &gt; seuil " + D.fx(cr, 2) + " : avec le hasard seul, un écart au moins aussi grand arriverait moins de 5 fois sur 100. <b>On rejette le modèle</b>." + (pre.value === "dros" && mo === "u" ? " Pour un test-cross dihybride, cela signale des gènes liés." : "") + x1, "warn"); else nt(tx + " ≤ seuil " + D.fx(cr, 2) + " : l'écart est compatible avec le hasard. <b>Le modèle n'est pas rejeté.</b>" + x1, small ? "warn" : "ok"); }
+      if (rej) nt(tx + " &gt; seuil " + D.fx(cr, 2) + " : avec le hasard seul, un écart au moins aussi grand arriverait moins de 5 fois sur 100. <b>On rejette le modèle</b>." + (pre.value === "dros" && mo === "u" ? " Pour un test-cross dihybride, cela signale des gènes liés. Ailes courtes : mutation <i>vestigial</i>." : "") + x1, "warn"); else nt(tx + " ≤ seuil " + D.fx(cr, 2) + " : l'écart est compatible avec le hasard. <b>Le modèle n'est pas rejeté.</b>" + x1, small ? "warn" : "ok"); }
     k.draw(function(){ wake = 1; render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag >= 0) render(); }).play(); drive(0);
   }

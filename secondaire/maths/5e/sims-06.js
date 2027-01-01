@@ -416,49 +416,81 @@ var TG = {
   b:{n:"f(x) = x³ (piège)", f:function(x){ return x*x*x; }, d:function(x){ return 3*x*x; }, cr:[[0, "aucun"]], w:[-12, 12], wd:[-2, 16]},
   c:{n:"f(x) = x⁴ − 4x²", f:function(x){ return Math.pow(x, 4) - 4*x*x; }, d:function(x){ return 4*x*x*x - 8*x; }, cr:[[-Math.SQRT2, "min"], [0, "max"], [Math.SQRT2, "min"]], w:[-5, 6], wd:[-26, 26]}
 };
+/* <v8 m5-c06-tangente-tourne> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la tangente roule sur la courbe, le tableau de variations s'écrit juste dessous, colonne par colonne ; sommet, creux, et le piège de x³ */
+var M = D.M, H = 620, R2 = Math.SQRT2, sg = function(v){ return (v > 0 ? "+" : "") + D.nz(v, 2); };
+/* crit : [abscisse, 1 sommet | −1 creux | 0 ni l'un ni l'autre] ; M : demi-hauteur du graphe */
+var TG = {
+  a:{n:"f(x) = x³ − 3x", e:"*y* = *x*^{3} − 3*x*", p:"3*x*^{2} − 3", f:function(x){ return x * x * x - 3 * x; }, d:function(x){ return 3 * x * x - 3; }, cr:[[-1, 1], [1, -1]], M:4.4, g:2},
+  b:{n:"f(x) = x³ (piège)", e:"*y* = *x*^{3}", p:"3*x*^{2}", f:function(x){ return x * x * x; }, d:function(x){ return 3 * x * x; }, cr:[[0, 0]], M:7.4, g:3},
+  c:{n:"f(x) = x⁴ − 4x²", e:"*y* = *x*^{4} − 4*x*^{2}", p:"4*x*^{3} − 8*x*", f:function(x){ return Math.pow(x, 4) - 4 * x * x; }, d:function(x){ return 4 * x * x * x - 8 * x; }, cr:[[-R2, -1], [0, 1], [R2, -1]], M:5, g:2}
+};
 SFA.sim({
   id:"m5-c06-tangente-tourne", ch:"c06", tag:"Classique",
   titre:"La tangente qui tourne : signe de f′ et variations",
-  resume:"Fais glisser x : pente de la tangente, signe de f′, tableau de variations.",
-  but:"Glisse x. Repère les endroits où la tangente est horizontale. En x³, f′ s'annule en 0 : y a-t-il un extremum ?",
+  resume:"La tangente roule sur la courbe : sa pente donne le signe de f′, et le tableau de variations s'écrit dessous.",
+  but:"Fais rouler la tangente : glisse le point le long de la courbe. Arrête-toi là où la pente vaut 0 : est-ce un sommet, un creux, ou ni l'un ni l'autre ? Essaie les trois fonctions, surtout x³.",
   aRetenir:"f′ > 0 : f croît ; f′ < 0 : f décroît. Un extremum local apparaît quand f′ s'annule <b>en changeant de signe</b> : + puis − (maximum), − puis + (minimum).",
-  piege:"f′(a) = 0 n'implique pas un extremum : pour f(x) = x³, f′(0) = 0 mais f est croissante partout (point d'inflexion à tangente horizontale).",
+  piege:"f′(a) = 0 n'implique pas un extremum : pour f(x) = x³, f′(0) = 0 mais f est croissante sur ℝ. La tangente est horizontale en 0, et pourtant la courbe continue de monter.",
   build:function(k, S){
-    var c1 = k.canvas(250), c2 = k.canvas(210);
-    var sel = k.select("Fonction", Object.keys(TG).map(function(q){ return [q, TG[q].n]; }), "a", function(){ x.set(-1.5); found = {}; });
-    var x = k.slider("x", -2.2, 2.2, 0.05, -1.5, "");
-    var ro = k.readouts(["f(x)", "f′(x)", "Signe de f′", "f est"]);
-    var nt = k.note("", "ok"), ax1, ax2, found = {};
-    function drag(type, p){ if (type === "down" || type === "drag"){ x.set(Math.max(-2.2, Math.min(2.2, Math.round(ax1.ix(p.x) / 0.05) * 0.05))); k.redraw(); } }
-    c1.pointer(drag); c2.pointer(function(t, p){ drag(t, p); });
-    k.draw(function(){
-      var d = TG[sel.value], X = x.value; c1.clear(); c2.clear();
-      ax1 = S.draw.axes(c1, {x0:-2.5, x1:2.5, y0:d.w[0], y1:d.w[1], xl:"x", yl:"f", stepX:0.5, b:26});
-      ax2 = S.draw.axes(c2, {x0:-2.5, x1:2.5, y0:d.wd[0], y1:d.wd[1], xl:"x", yl:"f′", stepX:0.5, b:26});
-      S.draw.fn(c1, ax1, d.f, P.acc, 2.6);
-      var yy = d.f(X), m = d.d(X);
-      S.draw.fn(c2, ax2, d.d, "rgba(180,35,24,.4)", 2.2);
-      clipped(c1, ax1, function(){ line(c1, ax1, X, yy, m, P.green, null, 2); });
-      d.cr.forEach(function(q){ if (q[1] !== "aucun") S.draw.dot(c1, ax1.X(q[0]), ax1.Y(d.f(q[0])), 4, q[1] === "max" ? P.red : P.violet); });
-      S.draw.dot(c1, ax1.X(X), ax1.Y(yy), 7, P.acc); S.draw.dot(c2, ax2.X(X), ax2.Y(m), 6, P.red);
-      S.draw.line(c2, ax2.X(X), ax2.Y(0), ax2.X(X), ax2.Y(m), P.red, 1.5);
-      d.cr.forEach(function(q, qi){ if (q[1] !== "aucun" && Math.abs(X - q[0]) < 0.06) found[sel.value + qi] = 1; });
-      var nTot = d.cr.filter(function(q){ return q[1] !== "aucun"; }).length, nFound = Object.keys(found).length;
-      S.draw.label(c1, "extrema trouvés : " + nFound + " / " + nTot, ax1.R - 8, ax1.T + 12, {color:nFound >= nTot ? P.green : P.grey, align:"right", size:11.5});
-      var tol = 0.02, sgn = m > tol ? "+" : m < -tol ? "−" : "0";
-      ro.set(0, F(yy, 3)); ro.set(1, F(m, 3)); ro.set(2, sgn); ro.set(3, sgn === "+" ? "croissante ↗" : sgn === "−" ? "décroissante ↘" : "tangente horizontale");
-      var iv = 0, pts = d.cr.map(function(q){ return q[0]; }), i;
-      for (i = 0; i < pts.length; i++) if (X > pts[i] + 1e-9) iv = i + 1;
-      var mids = []; for (i = 0; i <= pts.length; i++){ var lo = i ? pts[i - 1] : -10, hi = i < pts.length ? pts[i] : 10; mids.push((lo + hi) / 2); }
-      var row = "", arr = "";
-      mids.forEach(function(mx, j){ var s = d.d(mx) > 0 ? "+" : "−", on = j === iv; row += "<td style='border:1px solid #ccd;padding:4px;" + (on ? "background:#fff3d6;font-weight:800" : "") + "'>" + s + "</td>"; arr += "<td style='border:1px solid #ccd;padding:4px;" + (on ? "background:#fff3d6;font-weight:800" : "") + "'>" + (s === "+" ? "↗" : "↘") + "</td>"; });
-      var txt = "<b>Tableau de variations</b> (intervalle actuel en jaune) : f′ vaut " + mids.map(function(mx, j){ return (d.d(mx) > 0 ? "+" : "−"); }).join(" puis ") + ", points critiques en x = " + pts.map(function(p){ return F(p, 2); }).join(" ; ") + ".<br>";
-      var kinds = d.cr.map(function(q){ return F(q[0], 2) + " : " + (q[1] === "max" ? "maximum local" : q[1] === "min" ? "minimum local" : "pas d'extremum (f′ ne change pas de signe)"); }).join(" · ");
-      nt.set((nFound >= nTot && nTot > 0 ? "<b>Bravo : tu as repéré tous les extrema (tangente horizontale).</b><br>" : "Défi : fais rouler la tangente jusqu'à ce qu'elle soit horizontale, partout où elle peut l'être.<br>") + txt + kinds + "<br><table style='border-collapse:collapse;margin-top:4px;font-size:13px'><tr><td style='padding:4px'>f′</td>" + row + "</tr><tr><td style='padding:4px'>f</td>" + arr + "</tr></table>", "ok");
-    });
-    sel.el.dispatchEvent(new Event("change"));
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = false, vu = false, wake = 5, X = -1.5, hi = -9, id = "a";
+    var sel = k.select("Fonction", Object.keys(TG).map(function(q){ return [q, TG[q].n]; }), "a", function(){ stop(); }), xs = k.slider("x", -2.2, 2.2, 0.05, -1.5, "", stop);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["f(x)", "f′(x)", "Signe de f′", "f est"]), nt = D.note(k);
+    /* le point s'accroche aux abscisses où f′ s'annule (√2 n'est pas sur la grille du curseur) */
+    function lire(){ id = sel.value; X = +xs.value; TG[id].cr.forEach(function(q){ if (Math.abs(X - q[0]) < 0.026) X = q[0]; }); }
+    function stop(){ demo.stop(); lire(); wake = 2; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ; hi = jusqu'où le tableau est écrit ---- */
+    function drive(t){ id = t < 14.8 ? "a" : "b"; X = t < 14.8 ? va(t, [[0.1, -2.1], [3, -1], [6, -1], [9.3, 1], [12, 1], [14.3, 2.1]]) : va(t, [[14.9, -1.9], [17, 0], [17.7, 0], [18.9, 1.9], [19.1, 1.9], [20.4, 0]]); hi = X; if (t >= 14.3 && t < 14.8 || t >= 18.9) hi = 9; xs.set(Math.round(X * 20) / 20); if (sel.value !== id) sel.set(id); }
+    var TI = [[0, [["Pente 0", "BL"], [" : sommet ou creux ?"]]],
+      [3.1, [["Pente 0", "BL"], [" : "], ["un sommet", "RO"]], "la courbe montait, la pente était positive"],
+      [6, [["Puis la pente devient "], ["négative", "BL"]], "la courbe descend"],
+      [9.4, [["Pente 0", "BL"], [" : "], ["un creux", "RO"]], "la courbe descendait, la pente était négative"],
+      [12, [["Puis la pente redevient "], ["positive", "BL"]], "la courbe remonte"],
+      [14.8, [["Et la courbe de "], ["*x*^{3}"], [" ?"]]],
+      [20.5, [["Pente 0", "BL"], [" : "], ["ni sommet ni creux", "RO"]], ["la pente reste positive, elle ne change pas de signe", "la pente ne change pas de signe"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var z = p.y > A.T - 14 && p.y < G.bt && p.x > A.L - 24 && p.x < A.R + 24; wake = 4;
+      if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : "default"; return; } if (type === "down" && z){ if (demo.on){ xs.set(D.clamp(Math.round(A.ix(p.x) * 20) / 20, -2.2, 2.2)); demo.stop(); } drag = vu = true; }
+      if (drag && type !== "up"){ xs.set(D.clamp(Math.round(A.ix(p.x) * 20) / 20, -2.2, 2.2)); lire(); } if (type === "up") drag = false; render(); });
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, F = TG[id], y = F.f(X), m = F.d(X), nul = Math.abs(m) < 0.005, ici = null, i; F.cr.forEach(function(q){ if (Math.abs(X - q[0]) < 1e-3) ici = q; }); if (ici){ m = 0; nul = true; }
+      M.page(ctx, W, H); var w = on ? hi : 9, fx = F.cr.map(function(q){ return D.nz(q[0], 2); });
+      if (on) M.head(ctx, W, h[1], h[2], h === TI[0] ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (ici) M.head(ctx, W, [["Pente 0", "BL"], [" : "], [ici[1] > 0 ? "un sommet" : ici[1] < 0 ? "un creux" : "ni sommet ni creux", "RO"]], ici[1] ? ["la pente change de signe : " + (ici[1] > 0 ? "maximum" : "minimum") + " local " + D.nz(y, 2), (ici[1] > 0 ? "maximum" : "minimum") + " local " + D.nz(y, 2)] : ["la pente est positive avant et après : elle ne change pas de signe", "la pente ne change pas de signe"]);
+      else M.head(ctx, W, [["Pente "], [sg(m), "BL"], [m > 0 ? " : la courbe monte" : " : la courbe descend"]], m > 0 ? "*f* ′(*x*) > 0 : *f* est croissante" : "*f* ′(*x*) < 0 : *f* est décroissante");
+      /* la dérivée, avec sa valeur du moment ; ancrée à gauche pour ne pas trembler */
+      var es = mob ? 29 : 36, E = function(n){ return [["*f* ′(*x*)", "BL"], [" = " + F.p + " = ", "EN"], [n, "BL"]]; }, ew = M.eqb(ctx, E("−10,23"), es).w; while (ew > W - 36){ es -= 0.5; ew = M.eqb(ctx, E("−10,23"), es).w; } M.eq(ctx, E(nul ? "0" : sg(m)), (W - ew) / 2, 110, {s:es, a:"left"});
+      /* graphe ; les colonnes du tableau tombent juste sous les points de la courbe */
+      var tx = mob ? 60 : 74, A = G.A = M.axes(ctx, {L:tx + 16, R:W - 30, T:158, B:412, x0:-2.2, x1:2.2, y0:-F.M, y1:F.M, quad:true, xt:[-2, -1, 1, 2].map(function(z){ return [z, z === -1 && id === "b" || z === -2 && id !== "b" || z === 2 && id === "c" ? null : D.fx(z, 0)]; }), yt:[-2, -1, 1, 2].map(function(z){ return [z * F.g, Math.abs(y - m * X - z * F.g) * 254 / (2 * F.M) < 13 && Math.abs(X) * (W - tx - 46) / 4.4 < 100 ? null : D.fx(z * F.g, 0)]; }), nxb:true, nx:"*x*", ny:"*y*"}), al = on && t > 14.8 ? D.u(t, 14.8, 15.2) : 1, px = A.X(X), py = A.Y(y);
+      ctx.save(); ctx.globalAlpha *= al; M.courbe(ctx, F.f, A, -2.2, 2.2, "EN", 3); ctx.restore(); M.T(ctx, F.e, A.L + 12, A.T - 2, {s:mob ? 18 : 20});
+      /* petites tangentes laissées derrière le point */
+      var kx = (A.R - A.L) / 4.4, ky = (A.B - A.T) / (2 * F.M); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(A.L - 4, A.T - 4, A.R - A.L + 8, A.B - A.T + 8); ctx.clip(); }); for (i = -8; i <= 8; i++){ var z = i / 4; if (on ? z > hi - 0.12 : Math.abs(z - X) < 0.12) continue; var zc = A.X(z), zy = A.Y(F.f(z)), dx = kx, dy = -F.d(z) * ky, n = 17 / Math.hypot(dx, dy); M.line(ctx, [[zc - dx * n, zy - dy * n], [zc + dx * n, zy + dy * n]], M.pale(ctx, "BL", 0.45), 2); }
+      /* la tangente, fléchée dans le sens des x croissants */
+      var lt = mob ? 70 : 96, ux = kx, uy = -m * ky, nn = lt / Math.hypot(ux, uy); M.fl(ctx, px - ux * nn, py - uy * nn, px + ux * nn, py + uy * nn, "BL", 3.2, 13); ctx.restore();
+      /* colonnes : du point de la courbe jusqu'au tableau */
+      var y1 = 434, y2 = 464, y3 = 498, y4 = 572; G.bt = y4; F.cr.forEach(function(q){ if (w < q[0] - 1e-3) return; var qx = A.X(q[0]), qy = A.Y(F.f(q[0])); M.line(ctx, [[qx, qy + 9], [qx, y1]], M.pale(ctx, "RO", 0.35), 1.4, [4, 4]); if (q[1]) M.pt(ctx, qx, qy, "RO", 6); });
+      if (!ici){ M.line(ctx, [[px, py], [px, y1]], "GR", 1.2, [2, 4]); }
+      if (on) M.pt(ctx, px, py, "BL", 7); else M.poi(ctx, px, py, "BL", 8, vu ? null : T0);
+      /* ---- tableau de variations ---- */
+      var xl = A.L - 8, xr = W - 16; M.line(ctx, [[16, y1], [xr, y1]], "EN", 1.5); M.line(ctx, [[16, y2], [xr, y2]], "EN", 1); M.line(ctx, [[16, y3], [xr, y3]], "EN", 1); M.line(ctx, [[16, y4], [xr, y4]], "EN", 1.5); M.line(ctx, [[xl - 12, y1], [xl - 12, y4]], "EN", 1.2);
+      var ls = mob ? 16 : 18, lx = (16 + xl - 12) / 2; M.T(ctx, "*x*", lx, (y1 + y2) / 2, {s:ls, a:"center"}); M.T(ctx, "*f* ′(*x*)", lx, (y2 + y3) / 2, {s:ls, c:"BL", a:"center"}); M.T(ctx, "*f*(*x*)", lx, (y3 + y4) / 2, {s:ls, a:"center"});
+      var B = [-2.2].concat(F.cr.map(function(q){ return q[0]; })).concat([2.2]), N = B.length, ya = y3 + 16, yb = y4 - 16, cx = function(v){ return v <= -2.2 ? xl + 6 : v >= 2.2 ? xr - 16 : A.X(v); }, iv = 0; for (i = 1; i < N - 1; i++) if (X > B[i]) iv = i;
+      if (!ici){ var s0 = cx(B[iv]), s1 = iv === N - 2 ? xr : cx(B[iv + 1]); if (!iv) s0 = xl - 12; M.zone(ctx, function(q){ q.rect(s0, y2, s1 - s0, y3 - y2); }, "BL", 0.10); }
+      M.T(ctx, "−∞", cx(-2.2), (y1 + y2) / 2, {s:ls, a:"center"}); M.T(ctx, "+∞", cx(2.2), (y1 + y2) / 2, {s:ls, a:"center"}); F.cr.forEach(function(q, j){ M.T(ctx, fx[j], A.X(q[0]), (y1 + y2) / 2, {s:ls, a:"center"}); });
+      F.cr.forEach(function(q){ if (w < q[0] - 1e-3) return; var qx = A.X(q[0]); M.line(ctx, [[qx, y2], [qx, y2 + 6]], "GR", 1); M.line(ctx, [[qx, y3 - 6], [qx, y3]], "GR", 1); M.T(ctx, "0", qx, (y2 + y3) / 2, {s:ls + 1, c:"BL", a:"center"}); });
+      /* signes et flèches : x³ n'a qu'une flèche, d'un bout à l'autre */
+      var seg = []; for (i = 0; i < N - 1; i++){ var up = F.d((Math.max(-2.1, B[i]) + Math.min(2.1, B[i + 1])) / 2) > 0; if (w > B[i] + 0.25) M.T(ctx, up ? "+" : "−", (cx(B[i]) + cx(B[i + 1])) / 2, (y2 + y3) / 2, {s:ls + 7, st:"b", c:"BL", a:"center"}); if (seg.length && !F.cr[i - 1][1]) seg[seg.length - 1][1] = B[i + 1]; else seg.push([B[i], B[i + 1], up]); }
+      seg.forEach(function(q){ var g0 = cx(q[0]) + (q[0] > -2.2 ? 17 : -2), g1 = cx(q[1]) - (q[1] < 2.2 ? 17 : -2), u = D.clamp((w - q[0]) / (Math.min(2.1, q[1]) - q[0]), 0, 1), a0 = q[2] ? yb : ya, a1 = q[2] ? ya : yb; if (u > 0.2) M.fl(ctx, g0, a0, D.lerp(g0, g1, u), D.lerp(a0, a1, u), "EN", 2, 10); });
+      F.cr.forEach(function(q){ if (q[1] && w >= q[0] - 1e-3) M.T(ctx, D.nz(F.f(q[0]), 2), A.X(q[0]), q[1] > 0 ? ya : yb, {s:ls + 1, st:"b", c:"RO", a:"center"}); });
+      M.leg(ctx, W, H - 22, [["*f* ′ : pente de la tangente", "BL"], ["sommet ou creux de *f*", "RO"]], mob ? 14.5 : 15.5); V.end();
+      var s = nul ? "0" : m > 0 ? "+" : "−"; ro.set(0, D.nz(y, 2)); ro.set(1, nul ? "0" : sg(m)); ro.set(2, s); ro.set(3, nul ? ici && ici[1] ? ici[1] > 0 ? "à un maximum local" : "à un minimum local" : "croissante" : m > 0 ? "croissante" : "décroissante");
+      nt(on ? id === "b" ? "f′(x) = 3x² vaut 0 en x = 0, mais reste positive avant et après : f(x) = x³ est croissante sur ℝ, sans extremum." : "Le tableau de variations se lit sous la courbe : signe de f′, puis sens de f. f′ s'annule en −1 et en 1, en changeant de signe." : "f′ s'annule en x = " + fx.join(" ; ").replace(/−1,41/, "−√2 ≈ −1,41").replace(/; 1,41/, "; √2 ≈ 1,41") + ". " + (id === "b" ? "Elle ne change pas de signe : pas d'extremum, f est croissante sur ℝ." : "Elle change de signe à chaque fois : " + F.cr.map(function(q, j){ return (q[1] > 0 ? "maximum" : "minimum") + " local en " + fx[j]; }).join(", ") + "."), ""); }
+    k.draw(function(){ if (!demo.on) lire(); wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag || !vu) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c06-tangente-tourne> */
 
 /* 3. Clôture */
 SFA.sim({

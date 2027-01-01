@@ -738,14 +738,14 @@ SFA.sim({
     function stop(){ demo.stop(); V0 = +v0.value; T = Math.min(T, 2 * V0 / g0); } function lance(){ T = 0; fin = 0; run = true; }
     /* ---- démo : montée, sommet, descente avec un arrêt à mi-hauteur, retour, puis un second lancer ---- */
     var TS = 20 / g0, TM = TS * (1 + Math.SQRT1_2);
-    function drive(t){ T = t < 9 ? D.clamp((t - 0.8) * 0.4, 0, TS) : t < 16.2 ? Math.min(TM, TS + (t - 9) * 0.4) : t < 21 ? Math.min(2 * TS, TM + (t - 16.2) * 0.4) : Math.min(2 * TS, (t - 21) * 0.85); }
+    function drive(t){ T = t < 9 ? D.clamp((t - 0.8) * 0.4, 0, TS) : t < 16.2 ? Math.min(TM, TS + (t - 9) * 0.4) : t < 21 ? Math.min(2 * TS, TM + (t - 16.2) * 0.8) : Math.min(2 * TS, (t - 21) * 0.85); }
     var TI = [[0, "Où va l'énergie de la balle ?"],
       [3, [["En montant, "], ["elle ralentit", CC]], ["l'énergie de vitesse devient de l'énergie de hauteur", "la vitesse se change en hauteur"]],
-      [6, [["Au sommet : "], ["vitesse nulle", CP]], ["Ec = 0 J, Ep = 100 J : rien n'est perdu"]],
+      [6, [["Au sommet : "], ["vitesse nulle", CP]], ["100 J de hauteur, 0 J de vitesse"]],
       [9.1, "Elle retombe : l'échange s'inverse"],
-      [12.7, [["À mi-hauteur : "], ["50 J", CC], [" et "], ["50 J", CP]], ["Ec = Ep, et elle va encore à 14,1 m/s"]],
-      [17.8, [["Au retour : de nouveau "], ["20 m/s", CC]], ["Ec = 100 J, Ep = 0 J, comme au départ"]],
-      [21, [["Le total reste "], ["100 J", CM]], ["Ec + Ep = Em : l'énergie change de forme, sans se perdre", "Ec + Ep = Em : rien ne se perd"]]];
+      [12.7, [["À mi-hauteur : "], ["50 J", CC], [" et "], ["50 J", CP]], ["autant en vitesse qu'en hauteur"]],
+      [16.2, [["Au retour : de nouveau "], ["20 m/s", CC]], ["100 J de vitesse, comme au départ"]],
+      [21, [["Le total reste "], ["100 J", CM]], ["l'énergie change de forme, sans se perdre"]]];
     /* ---- gestes : la balle, le graphique, sinon on tourne ---- */
     function pose(f){ f = D.clamp(f, 0, 1); T = (1 - Math.sqrt(1 - f)) * V0 / g0; }
     c.pointer(function(type, q){ var p = V.pt(q), A = P.A, n = null; if (!A) return; if (Math.hypot(p.x - P.b[0], p.y - P.b[1]) < 30) n = "b"; else if (p.y > 440) n = p.x > A.L - 14 && p.x < A.R + 16 ? "g" : "c";
@@ -755,10 +755,13 @@ SFA.sim({
     /* ---- réservoir de verre, niveau = énergie ---- */
     function cuve(ctx, Y, a, b, r, ht, nv, col, full){ var dk = Y.n, p, k0 = 0.07; Y.ombre(ctx, a, b, r * 1.25, 0.24); Y.cyl(ctx, a, b, 0, r + 0.045, k0, dk ? "#3a5580" : "#56697f"); Y.verre(ctx, a, b, k0, r, ht, nv, col);
       [0.25, 0.5, 0.75, 1].forEach(function(f){ p = Y.I(a, b, k0 + full * f); ctx.save(); ctx.strokeStyle = f === 1 ? (dk ? "#7db2ff" : CM) : dk ? "rgba(200,220,245,.55)" : "rgba(40,70,110,.55)"; ctx.lineWidth = f === 1 ? 2.6 : 1.4; ctx.beginPath(); ctx.ellipse(p[0], p[1], r * Y.rx, r * Y.ry, 0, f === 1 ? 0 : 0.9, f === 1 ? Math.PI : 1.6); ctx.stroke(); ctx.restore(); }); }
+    /* question en grand : deux lignes de longueurs voisines si une seule ne tient pas à sa taille normale */
+    function question(ctx, W, q){ var dk = D.dk(ctx), s = W < 420 ? 25 : 29, m = W - 32, L = [q], i, a, b, best = 1e9, N = q.replace(" ?", "\u00a0?").replace(" :", "\u00a0:").split(" "); if (D.tw(ctx, q, s, 900) > m) for (i = 1; i < N.length; i++){ a = N.slice(0, i).join(" "); b = N.slice(i).join(" "); var w = Math.max(D.tw(ctx, a, s, 900), D.tw(ctx, b, s, 900)); if (w < best){ best = w; L = [a, b]; } } while (s > 15 && L.some(function(z){ return D.tw(ctx, z, s, 900) > m; })) s -= 0.5;
+      D.raw(ctx, function(){ L.forEach(function(z, j){ D.T(ctx, z, W / 2, L.length > 1 ? 29 + j * 31 : 42, {s:s, w:900, c:dk ? "#ffffff" : "#10305c"}); }); }); }
     /* ---- image ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), mm = +m.value, hm = V0 * V0 / (2 * g0), Em = mm * V0 * V0 / 2, tt = D.clamp(T, 0, 2 * V0 / g0), y = D.clamp(V0 * tt - g0 * tt * tt / 2, 0, hm), v = V0 - g0 * tt, Ep = mm * g0 * y, Ec = Math.max(0, Em - Ep), f = Ep / Em, dE = Em < 10 ? 2 : Em < 100 - 1e-9 ? 1 : 0, J = function(z){ return nz(z, dE) + " J"; };
       ctx.save(); ctx.translate(-V.ox, 0); Q.fond(ctx, c.W / V.sc, c.H / V.sc); ctx.restore();
-      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["Le total reste "], [J(Em), CM]], ["sommet à " + nz(hm, 1) + " m : là, toute l'énergie est potentielle", "sommet à " + nz(hm, 1) + " m"]);
+      if (on && !h[2] && typeof h[1] === "string") question(ctx, W, h[1]); else if (on) Q.head(ctx, W, h[1], h[2], 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, [["Le total reste "], [J(Em), CM]], ["sommet à " + nz(hm, 1) + " m : là, toute l'énergie est potentielle", "sommet à " + nz(hm, 1) + " m"]);
       var S0 = mob ? W / 4.05 : 104, CY = 430 - 1.21 * S0, z0 = 0.40, Zh = (CY - z0 * S0 - 106) / S0, u = 0.66, e = 1.02, ht = Zh * 0.98, full = ht * 0.9, r = 0.25, rb = D.clamp(0.145 * Math.pow(mm / 0.5, 1 / 3), 0.10, 0.18);
       var Y = Q.cadre(S0, W / 2, CY, dk, orb, [[-e, -e, 0], [e, -e, 0], [-e, e, 0], [-e, e, -0.14], [e, e, -0.14], [e, -e, -0.14], [0, 0, z0 + Zh + 0.18], [-u, u, ht + 0.25], [u, -u, ht + 0.25]], W, 88, 432), I = Y.I, zb = z0 + Zh * y / hm, pb = I(0, 0, zb); P.b = pb; P.px = Zh * Y.vz / hm;
       Q.scene(ctx, function(){ var i;
@@ -777,7 +780,7 @@ SFA.sim({
       var R = rb * Y.S * 1.1, st = D.nice(hm / 5), z, hx = mob ? 13 : 14;
       for (z = st; z <= hm + 1e-6; z += st){ var pz = I(0.22, -0.22, z0 + Zh * z / hm); (function(tx, x, y){ D.raw(ctx, function(){ D.T(ctx, tx, x, y, {s:hx, w:800, c:dk ? "#e6eefb" : "#23405f", a:"left", halo:dk ? "rgba(12,24,48,.7)" : "rgba(255,255,255,.75)", hw:3.5}); }); })(nz(z, 1) + (z + st > hm + 1e-6 ? " m" : ""), pz[0] + 9, pz[1]); }
       /* vitesse */
-      var lv = v / 30 * 62, vx = pb[0] - R - 10; if (Math.abs(lv) > 3){ D.arrow(ctx, vx, pb[1], vx, pb[1] - lv, CM, 4, 12); D.T(ctx, "v", vx - 15, pb[1] - lv / 2, {s:17, w:800, c:CM, halo:true}); } else D.T(ctx, "v = 0", vx - 4, pb[1], {s:16, w:800, c:CM, a:"right", halo:true});
+      var lv = v / 30 * 62, vx = pb[0] - R - 10; if (Math.abs(lv) > 3){ D.arrow(ctx, vx, pb[1], vx, pb[1] - lv, CM, 4, 12); var yv = pb[1] - lv / 2; D.T(ctx, "v", vx - 17, yv + 3, {s:18, w:800, c:CM, halo:true}); D.arrow(ctx, vx - 24, yv - 9, vx - 10, yv - 9, CM, 1.8, 6); } else D.T(ctx, "v = 0", vx - 4, pb[1], {s:16, w:800, c:CM, a:"right", halo:true});
       if (!on && !run) D.appel(ctx, pb[0], pb[1], R + 2, "#1a5fa8", T0);
       [[-u, u, "Ec = " + J(Ec), "cinétique", CC], [u, -u, "Ep = " + J(Ep), "potentielle", CP]].forEach(function(q){ var p = I(q[0], q[1], 0), yt = p[1] + (r + 0.045) * Y.ry; Q.tag(ctx, p[0], yt + 33, [[q[2], q[4], mob ? 16 : 18], [(mob ? "" : "énergie ") + q[3], dk ? "#5f6b7a" : "#4a5c72", 14]], p[0], yt - 3, W); });
       if (!SFA.studio) orb.conseil(ctx, 92, 424, T0);

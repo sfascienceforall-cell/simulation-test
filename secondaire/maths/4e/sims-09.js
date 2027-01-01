@@ -425,55 +425,72 @@ SFA.sim({
 /* </v8 m4-c09-angle-inscrit> */
 
 /* ---------- lieu d'un point mobile ---------- */
+/* <v8 m4-c09-lieu> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une manivelle tire un élastique fixé à un clou, le stylo accroché au milieu dessine le lieu sur du papier quadrillé */
+var H = 620, RD = Math.PI / 180, BL = D.BLUE, OR = "#d9650f", VE = D.GREEN, R0 = 3, nz = function(v){ return D.nz(v, 2); };
 SFA.sim({
   id:"m4-c09-lieu", ch:"c09", tag:"Manipuler",
   titre:"Le lieu d'un point mobile",
   resume:"Un point P tourne sur un cercle ; M est construit à partir de P : quel chemin M parcourt-il ?",
-  but:"Choisis une construction, déplace P sur le cercle (curseur ou doigt) et active la trace de M. Reconnais la courbe obtenue, puis compare avec le cercle annoncé (centre et rayon).",
+  but:"Tourne la manivelle : P fait le tour de O, et le stylo M, accroché au milieu de l'élastique [AP], laisse une trace. Déplace le clou A, puis change la construction. Pour chaque courbe, donne son centre et son rayon.",
   aRetenir:"Le lieu de M est l'ensemble de toutes les positions de M quand P parcourt son cercle. Ici : milieu de [AP] → cercle de rayon R/2 ; M = symétrique de A par rapport à P → cercle de rayon 2R ; pied de la perpendiculaire → cercle de diamètre [OA] (angle droit : Thalès).",
   piege:"Un lieu se décrit complètement : « cercle de centre … et de rayon … », pas juste « une courbe ronde ». Et il faut parfois préciser quelle partie du cercle est atteinte.",
-  build:function(k,S){
-    var c=k.canvas(0,{ratio:.9});
-    var cons=k.select("Construction de M",[["mil","M milieu de [AP]"],["sym","M symétrique de A par rapport à P"],["pied","M pied de la perpendiculaire à (AP) issue de O"]],"mil");
-    var t=k.slider("Position de P sur le cercle",0,359,1,40,"°");
-    var d=k.slider("Distance OA",1,5,0.5,3,"");
-    var tr=k.toggle("Afficher la trace de M",true);
-    var pr=k.toggle("Afficher le cercle annoncé (pointillés)",false);
-    var ro=k.readouts(["Lieu de M","Centre","Rayon"]);
-    var geo={};
-    c.pointer(function(tt,p){ if(tt==="move"||!geo.ax) return; var X=geo.ax.ix(p.x),Y=geo.ax.iy(p.y); var a=Math.atan2(Y,X)/D2R; if(a<0)a+=360; t.set(Math.round(a)%360); k.redraw(); });
-    var R=3;
-    function Mof(ang,A,type){ var Pp=[R*Math.cos(ang*D2R),R*Math.sin(ang*D2R)];
-      if(type==="mil") return [(Pp[0]+A[0])/2,(Pp[1]+A[1])/2];
-      if(type==="sym") return [2*Pp[0]-A[0],2*Pp[1]-A[1]];
-      var ux=Pp[0]-A[0], uy=Pp[1]-A[1], n2=ux*ux+uy*uy; /* projection de O sur (AP) : A + s·u avec s = (O−A)·u/|u|² */
-      if(n2<1e-12) return [A[0],A[1]];
-      var s=((-A[0])*ux+(-A[1])*uy)/n2; return [A[0]+s*ux,A[1]+s*uy]; }
-    k.draw(function(){
-      c.clear(); var W0=cons.value==='sym'?12:6.5; var ax=S.draw.axes(c,{x0:-W0,x1:W0,y0:-W0,y1:W0,stepX:cons.value==='sym'?2:1,stepY:cons.value==='sym'?2:1,equal:true}); geo.ax=ax; var ctx=c.ctx;
-      var A=[d.value,0], ty=cons.value;
-      ctx.strokeStyle=P.acc; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ax.X(0),ax.Y(0),R*(ax.X(1)-ax.X(0)),0,2*PI); ctx.stroke();
-      if(tr.value){ ctx.save(); ctx.strokeStyle=P.red; ctx.lineWidth=2.2; ctx.beginPath(); for(var a=0;a<=360;a+=2){ var q=Mof(a,A,ty); if(a===0) ctx.moveTo(ax.X(q[0]),ax.Y(q[1])); else ctx.lineTo(ax.X(q[0]),ax.Y(q[1])); } ctx.stroke(); ctx.restore(); }
-      var cen,rad,desc;
-      if(ty==="mil"){ cen=[A[0]/2,0]; rad=R/2; desc="cercle de rayon R/2"; }
-      else if(ty==="sym"){ cen=[-A[0],0]; rad=2*R; desc="cercle de rayon 2R"; }
-      else { cen=[A[0]/2,0]; rad=A[0]/2; desc="cercle de diamètre [OA]"+(A[0]>R?" (seulement un arc est atteint)":""); }
-      if(pr.value){ ctx.save(); ctx.strokeStyle=P.green; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.arc(ax.X(cen[0]),ax.Y(cen[1]),rad*(ax.X(1)-ax.X(0)),0,2*PI); ctx.stroke(); ctx.restore(); }
-      var Pp=[R*Math.cos(t.value*D2R),R*Math.sin(t.value*D2R)], M=Mof(t.value,A,ty);
-      S.draw.line(c,ax.X(A[0]),ax.Y(A[1]),ax.X(Pp[0]),ax.Y(Pp[1]),P.grey,1.8,[4,3]);
-      if(ty==="pied"){ S.draw.line(c,ax.X(0),ax.Y(0),ax.X(M[0]),ax.Y(M[1]),P.amber,1.8,[4,3]); }
-      S.draw.line(c,ax.X(0),ax.Y(0),ax.X(Pp[0]),ax.Y(Pp[1]),P.acc,1.2,[2,4]);
-      var M4=window.M4;
-      S.draw.dot(c,ax.X(0),ax.Y(0),4,P.ink); M4.lab(c,"O",ax.X(0)-12,ax.Y(0)+13,P.ink,{size:11});
-      S.draw.dot(c,ax.X(A[0]),ax.Y(A[1]),6,P.ink); M4.lab(c,"A",ax.X(A[0]),ax.Y(A[1])+16,P.ink,{size:11});
-      M4.handle(c,ax.X(Pp[0]),ax.Y(Pp[1]),P.acc,7.5); M4.lab(c,"P",ax.X(Pp[0])+(Pp[0]>=0?14:-14),ax.Y(Pp[1])-12,P.acc,{size:11});
-      S.draw.glow(c,ax.X(M[0]),ax.Y(M[1]),20,P.red,.5);
-      S.draw.dot(c,ax.X(M[0]),ax.Y(M[1]),7,P.red); M4.lab(c,"M",ax.X(M[0])+(M[0]>=cen[0]?14:-14),ax.Y(M[1])-12,P.red,{size:11});
-      S.draw.legend(c,[[P.acc,"cercle de P"],[P.red,"trace de M"]].concat(pr.value?[[P.green,"lieu annoncé",true]]:[]),ax.R-8,ax.T+6,{align:"right"});
-      ro.set(0,desc); ro.set(1,"("+F(cen[0],2)+" ; 0)"); ro.set(2,F(rad,2));
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {n:{}}, drag = null, vu = false, th = 40, d = 3, ty = "mil";
+    var cs = k.select("Construction de M", [["mil", "M milieu de [AP]"], ["sym", "M symétrique de A par rapport à P"], ["pied", "M pied de la perpendiculaire à (AP) issue de O"]], "mil", stop), ts = k.slider("Position de P sur le cercle", 0, 359, 1, 40, "°", stop), ds = k.slider("Distance OA", 1, 5, 0.5, 3, "", stop);
+    var tr = k.toggle("Afficher la trace de M", true, stop), pr = k.toggle("Afficher le cercle annoncé (pointillés)", false, stop), demo = D.demo(k, function(){ cs.set && cs.set("mil"); tr.set && tr.set(true); pr.set && pr.set(false); drive(0); }), ro = k.readouts(["Lieu de M", "Centre", "Rayon"]), nt = D.note(k);
+    function lire(){ th = +ts.value; d = +ds.value; ty = cs.value; }
+    function stop(){ if (demo.on) demo.stop(); lire(); }
+    function va(t, P){ var i, r = P[0][1]; for (i = 1; i < P.length; i++) if (t > P[i - 1][0]) r = D.lerp(P[i - 1][1], P[i][1], D.ease(D.u(t, P[i - 1][0], P[i][0]))); return r; }
+    function drive(t){ ty = "mil"; th = 40 + 40 * t; d = va(t, [[17, 3], [18.7, 5], [26, 5], [27, 3]]); ts.set(Math.round(th) % 360); ds.set(Math.round(d * 2) / 2); }
+    var TI = [[0, "Où va le milieu de l'élastique ?"], [3.4, "La manivelle fait un tour"], [9.1, [["Le milieu dessine "], ["un cercle", VE]]], [12.8, [["Rayon "], ["divisé par 2", VE]]], [17, [["On déplace "], ["le clou A", OR]]], [18.8, [["Même rayon", VE], [" : le centre a glissé"]]], [22.6, [["Un cercle, "], ["deux fois plus petit", VE]]]];
+    function Mde(g, A){ var x = R0 * Math.cos(g * RD), y = R0 * Math.sin(g * RD); if (ty === "mil") return [(x + A) / 2, y / 2]; if (ty === "sym") return [2 * x - A, 2 * y]; var ux = x - A, n2 = ux * ux + y * y; if (n2 < 1e-9) return [A, 0]; var s = -A * ux / n2; return [A + s * ux, s * y]; }
+    c.pointer(function(type, q){ var p = V.pt(q); if (!G.u) return; var dP = Math.hypot(p.x - G.P[0], p.y - G.P[1]), dA = Math.hypot(p.x - G.A[0], p.y - G.A[1]), b = dP < 30 && dP <= dA ? "P" : dA < 26 ? "A" : D.inBox(G.F, p) ? "F" : null; if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; }
+      if (type === "down") drag = b; if (drag && type !== "up" && (type === "drag" || drag === "F")){ stop(); vu = true; if (drag === "A") ds.set(D.clamp(Math.round((p.x - G.O[0]) / G.u * 2) / 2, 1, 5)); else ts.set((Math.round(Math.atan2(G.O[1] - p.y, p.x - G.O[0]) / RD) + 360) % 360); lire(); } if (type === "up") drag = null; });
+    function tete(ctx, W, big, small, al){ var mob = W < 420, s = mob ? 24 : 29; if (typeof big === "string") big = [[big]]; D.card(ctx, 10, 10, W - 20, 72); while (s > 15 && D.segW(ctx, big, s) > W - 48) s -= 0.5; ctx.save(); if (al != null) ctx.globalAlpha *= al; D.seg(ctx, big, 24, small ? 37.5 : 47, s, "left"); if (small) D.fit(ctx, small, 24, 65, W - 46, {s:mob ? 14 : 15.5, w:700, a:"left", c:D.MUT}); ctx.restore(); }
+    /* ---- pièces du montage ---- */
+    function barre(ctx, a, b, w, cl, cf){ var L = Math.hypot(b[0] - a[0], b[1] - a[1]), g = Math.atan2(b[1] - a[1], b[0] - a[0]); D.raw(ctx, function(){ ctx.save(); ctx.translate(a[0] + 3, a[1] + 5); ctx.rotate(g); D.rr(ctx, -w / 2, -w / 2, L + w, w, w / 2); ctx.fillStyle = "rgba(20,35,60,.16)"; ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(g); D.rr(ctx, -w / 2, -w / 2, L + w, w, w / 2); ctx.fillStyle = D.lin(ctx, 0, -w / 2, 0, w / 2, [[0, D.shade(cl, 0.45)], [0.4, cl], [1, cf]]); ctx.fill(); ctx.strokeStyle = D.rgba(cf, 0.9); ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }); }
+    function rond(ctx, p, r, cl){ D.raw(ctx, function(){ D.disc(ctx, p[0] + 2, p[1] + 3.5, r, "rgba(20,35,60,.20)"); ctx.fillStyle = D.rad(ctx, p[0] - r * 0.35, p[1] - r * 0.4, r * 0.1, r * 1.25, [[0, D.shade(cl, 0.65)], [0.5, cl], [1, D.shade(cl, -0.35)]]); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.2832); ctx.fill(); }); }
+    function stylo(ctx, p, col){ var g = -58 * RD; D.raw(ctx, function(){ ctx.save(); ctx.translate(p[0] + 8, p[1] + 9); ctx.rotate(g + 0.34); D.rr(ctx, 4, -4, 50, 8, 4); ctx.fillStyle = "rgba(20,35,60,.14)"; ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(g); ctx.fillStyle = D.lin(ctx, 0, -5, 0, 5, [[0, "#f2f5f9"], [1, "#8c98a9"]]); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(13, -4.5); ctx.lineTo(13, 4.5); ctx.closePath(); ctx.fill(); D.rr(ctx, 12, -5.5, 42, 11, 4); ctx.fillStyle = D.lin(ctx, 0, -5.5, 0, 5.5, [[0, D.shade(col, 0.5)], [0.45, col], [1, D.shade(col, -0.3)]]); ctx.fill(); ctx.fillStyle = D.shade(col, -0.35); ctx.fillRect(44, -5.5, 2.5, 11); ctx.restore(); D.disc(ctx, p[0], p[1], 3.4, D.shade(col, -0.2)); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), M = Mde(th, d), I = ty === "sym" ? [-d, 0] : [d / 2, 0], r = ty === "mil" ? R0 / 2 : ty === "sym" ? 2 * R0 : d / 2, part = ty === "pied" && d > R0, s1 = !on || t >= 9.1, s2 = !on || t >= 12.8, cen = ty === "sym" ? "symétrique de A par rapport à O" : "milieu de [OA]";
+      if (on) tete(ctx, W, h[1], null, D.u(t, h[0], h[0] + 0.25)); else tete(ctx, W, [["Lieu de M : "], [part ? "un arc de cercle" : "un cercle", VE]], ["rayon " + nz(r) + ", centre I(" + nz(I[0]) + " ; 0) : " + cen, "rayon " + nz(r) + ", centre I(" + nz(I[0]) + " ; 0)"]);
+      /* feuille quadrillée : un carreau = une unité */
+      var yc = mob ? 428 : 486, F = G.F = [14, 92, W - 14, yc - 12], x0 = ty === "sym" ? -d - 6.5 : -3.55, x1 = ty === "sym" ? Math.max(3, d) + 1.1 : 5.5, y1 = ty === "sym" ? 7.3 : 3.5, u = G.u = Math.min((F[2] - F[0] - 14) / (x1 - x0), (F[3] - F[1] - 8) / (2 * y1)), O = G.O = [(F[0] + F[2]) / 2 - u * (x0 + x1) / 2, (F[1] + F[3]) / 2], X = function(v){ return O[0] + v * u; }, Y = function(v){ return O[1] - v * u; }, i, cv = dk ? "#4fd0a4" : VE;
+      D.card(ctx, F[0], F[1], F[2] - F[0], F[3] - F[1], 12); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, F[0], F[1], F[2] - F[0], F[3] - F[1], 12); ctx.clip(); ctx.strokeStyle = dk ? "rgba(130,160,210,.16)" : "rgba(40,95,165,.13)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = Math.ceil((F[0] - O[0]) / u); X(i) < F[2]; i++){ ctx.moveTo(X(i), F[1]); ctx.lineTo(X(i), F[3]); } for (i = Math.ceil((O[1] - F[3]) / u); Y(i) > F[1]; i++){ ctx.moveTo(F[0], Y(i)); ctx.lineTo(F[2], Y(i)); } ctx.stroke(); ctx.restore(); });
+      var P = G.P = [X(R0 * Math.cos(th * RD)), Y(R0 * Math.sin(th * RD))], A = G.A = [X(d), Y(0)], m = [X(M[0]), Y(M[1])], c0 = [X(I[0]), Y(0)];
+      /* cercle de P, gravé en pointillés */
+      ctx.save(); ctx.setLineDash([3, 6]); ctx.strokeStyle = D.rgba(BL, 0.55); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(O[0], O[1], R0 * u, 0, 6.2832); ctx.stroke(); ctx.restore();
+      /* trace de M */
+      if (on || tr.value){ var pas = on && t < 9, K = [], n = pas ? Math.max(2, Math.ceil((th - 40) / 3)) : 180; for (i = 0; i <= n; i++){ var g = pas ? D.lerp(40, th, i / n) : 2 * i, z = Mde(g, d); if (ty !== "pied" || Math.abs(d - R0) > 1e-9 || g % 360) K.push([X(z[0]), Y(z[1])]); } ctx.save(); if (on) ctx.globalAlpha *= 1 - D.u(t, 26, 26.9); if (!pas && !part){ ctx.fillStyle = D.rgba(VE, 0.08); ctx.beginPath(); ctx.arc(c0[0], c0[1], r * u, 0, 6.2832); ctx.fill(); } D.line(ctx, K, VE, 4); ctx.restore(); }
+      if (on && t > 17 && t < 26){ ctx.save(); ctx.globalAlpha = 0.45 * Math.min(D.u(t, 17, 17.5), 1 - D.u(t, 25.4, 26)); ctx.setLineDash([5, 5]); ctx.strokeStyle = VE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(1.5), O[1], 1.5 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      if (!on && pr.value){ ctx.save(); ctx.strokeStyle = D.INK; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.arc(c0[0], c0[1], r * u, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      /* le triangle qui explique : O, A, P et le centre I */
+      var ex = on ? D.u(t, 12.6, 13.1) * (1 - D.u(t, 26, 26.6)) : 1; if (ex > 0){ ctx.save(); ctx.globalAlpha *= ex; D.line(ctx, [O, [X(ty === "sym" ? -d : d), O[1]], A], D.MUT, 1.8, [6, 5]); ctx.restore(); }
+      /* manivelle, élastique (ou tige), clou, stylo */
+      barre(ctx, O, P, mob ? 11 : 15, "#b7c3d3", "#7d8ca1"); rond(ctx, O, mob ? 7 : 9, "#8795aa");
+      var ela = function(a, b, w){ D.raw(ctx, function(){ D.line(ctx, [[a[0] + 2, a[1] + 4], [b[0] + 2, b[1] + 4]], "rgba(20,35,60,.14)", w); D.line(ctx, [a, b], dk ? "#e8843a" : OR, w); D.line(ctx, [[a[0], a[1] - w * 0.18], [b[0], b[1] - w * 0.18]], dk ? "#ffc59a" : "#f5a566", w * 0.34); }); }, lg = Math.hypot(P[0] - A[0], P[1] - A[1]) / u;
+      if (ty === "pied"){ var ux = Math.cos(Math.atan2(P[1] - A[1], P[0] - A[0])), uy = Math.sin(Math.atan2(P[1] - A[1], P[0] - A[0])), far = lg < 0.05 ? [A[0], A[1] - 1] : null, q0 = (m[0] - A[0]) * ux + (m[1] - A[1]) * uy, a0 = Math.min(0, q0) - 26, a1 = Math.max(lg * u, q0) + 26; if (!far) D.line(ctx, [[A[0] + ux * a0, A[1] + uy * a0], [A[0] + ux * a1, A[1] + uy * a1]], OR, 2.4); D.line(ctx, [O, m], VE, 2.6); var om = Math.hypot(m[0] - O[0], m[1] - O[1]), am = Math.hypot(m[0] - A[0], m[1] - A[1]); if (om > 18 && am > 18){ var v1 = [(O[0] - m[0]) / om * 12, (O[1] - m[1]) / om * 12], v2 = [(A[0] - m[0]) / am * 12, (A[1] - m[1]) / am * 12]; D.line(ctx, [[m[0] + v1[0], m[1] + v1[1]], [m[0] + v1[0] + v2[0], m[1] + v1[1] + v2[1]], [m[0] + v2[0], m[1] + v2[1]]], D.INK, 1.8); } }
+      else ela(A, ty === "sym" ? m : P, D.clamp(8 - lg * 0.7, 4, 7));
+      if (ex > 0 && ty !== "pied"){ ctx.save(); ctx.globalAlpha *= ex; D.line(ctx, [c0, m], VE, mob ? 3.4 : 4.2); ctx.restore(); }
+      rond(ctx, A, mob ? 6.5 : 8, "#c9783a"); rond(ctx, P, mob ? 9 : 11, dk ? "#4f95dd" : "#2a6fb8"); if (!on && !vu) D.appel(ctx, P[0], P[1], mob ? 11 : 13, BL, T0); if (ex > 0){ ctx.save(); ctx.globalAlpha *= ex; D.dot(ctx, c0[0], c0[1], VE, 5); ctx.restore(); } stylo(ctx, m, cv);
+      /* noms : chacun glisse vers la place la plus dégagée autour de son point */
+      var fs = mob ? 16 : 18, ray = mob ? 19 : 23, T = function(tx, x, y, cc){ D.T(ctx, tx, x, y, {s:fs, w:800, c:cc, halo:true}); }, SG = [[O, P], [A, ty === "sym" ? m : P], [m, [m[0] + 30, m[1] - 48]]]; if (ex > 0.5) SG.push([c0, m], [O, [X(ty === "sym" ? -d : d), O[1]]]); if (ty === "sym") SG.push([O, A]);
+      function dsg(x, y, l){ var ax = l[1][0] - l[0][0], ay = l[1][1] - l[0][1], f = D.clamp(((x - l[0][0]) * ax + (y - l[0][1]) * ay) / (ax * ax + ay * ay || 1), 0, 1); return Math.hypot(x - l[0][0] - f * ax, y - l[0][1] - f * ay); }
+      function nom(tx, p, cc){ var q = G.n[tx] || (G.n[tx] = {k:-1}), bv = -1, bi = 0, i, e; for (i = 0; i < 12; i++){ var g = i * 30 * RD, x = p[0] + ray * Math.cos(g), y = p[1] + ray * Math.sin(g); e = Math.min.apply(null, SG.map(function(l){ return dsg(x, y, l); })); e = Math.min(e, Math.abs(Math.hypot(x - c0[0], y - c0[1]) - r * u), x - F[0] - 12, F[2] - x - 12); PL.forEach(function(z){ e = Math.min(e, Math.hypot(x - z[0], y - z[1]) * 0.6); }); e += i === q.k ? 3.5 : 0; if (e > bv + 1e-6){ bv = e; bi = i; } } q.k = bi; var tx0 = ray * Math.cos(bi * 30 * RD), ty0 = ray * Math.sin(bi * 30 * RD); if (q.x == null){ q.x = tx0; q.y = ty0; } q.x = D.lerp(q.x, tx0, 0.16); q.y = D.lerp(q.y, ty0, 0.16); PL.push([p[0] + tx0, p[1] + ty0]); T(tx, p[0] + q.x, p[1] + q.y, cc); }
+      var PL = [[P[0] + Math.cos(th * RD) * (ray + 2), P[1] - Math.sin(th * RD) * (ray + 1)]]; tas = !on && Math.hypot(P[0] - A[0], P[1] - A[1]) < 16; if (tas) D.T(ctx, "A = P = M", Math.min(A[0] + 15, F[2] - 14 - D.tw(ctx, "A = P = M", fs - 2, 800)), A[1] + 19, {s:fs - 2, w:800, c:OR, a:"left", halo:true}); else { T("P", PL[0][0], PL[0][1], BL); nom("M", m, VE); nom("A", A, OR); } nom("O", O, D.INK); if (ex > 0.5 && Math.abs(c0[0] - O[0]) > 26) nom("I", c0, VE);
+      /* carte : les deux longueurs à la même échelle */
+      var hc = H - yc - 14; D.card(ctx, 14, yc, W - 28, hc); var lx = 28, bx = mob ? 138 : 196, ub = (W - 14 - 58 - bx) / 6, y2 = yc + hc * 0.24, y3 = yc + hc * 0.52, hb = mob ? 20 : 19, ba = function(y, nom, v, cc, sait){ D.T(ctx, nom, lx, y, {s:mob ? 14 : 15.5, w:800, c:cc, a:"left"}); D.raw(ctx, function(){ D.rr(ctx, bx, y - hb / 2, 6 * ub, hb, 6); ctx.fillStyle = dk ? "rgba(140,170,220,.12)" : "rgba(19,35,58,.06)"; ctx.fill(); }); if (sait){ D.rr(ctx, bx, y - hb / 2, v * ub, hb, 6); ctx.fillStyle = cc; ctx.fill(); } D.T(ctx, sait ? nz(v) : "?", bx + (sait ? v * ub : 0) + 9, y, {s:16, w:800, c:cc, a:"left"}); };
+      ba(y2, mob ? "manivelle OP" : "manivelle OP = R", R0, BL, true); ba(y3, mob ? "rayon de M" : "rayon du cercle de M", r, VE, s2); D.T(ctx, s2 ? (mob ? "centre I : " + (ty === "sym" ? "symétrique de A" : "milieu de [OA]") : "centre I(" + nz(on ? Math.round(I[0] * 10) / 10 : I[0]) + " ; 0), " + cen) : s1 ? "centre : ?" : "un carreau = une unité", W / 2, yc + hc * 0.81, {s:mob ? 15 : 16.5, w:800, c:s2 ? VE : D.MUT}); V.end();
+      var gl = on && (t > 17 && t < 18.7 || t > 26); ro.set(0, s1 ? (ty === "mil" ? (s2 ? "cercle de rayon R/2" : "cercle") : ty === "sym" ? "cercle de rayon 2R" : "cercle de diamètre [OA]" + (part ? " (un arc seulement)" : "")) : "?"); ro.set(1, s2 ? gl ? "…" : "(" + nz(I[0]) + " ; 0)" : "?"); ro.set(2, s2 ? nz(r) : "?");
+      nt(on && t < 12.8 ? "A est un clou, P le bout de la manivelle (OP = 3). Le stylo M est accroché au milieu de l'élastique." : ty === "mil" ? "Dans le triangle OAP, I est le milieu de [OA] et M celui de [AP] : IM = OP/2 = 1,5, quelle que soit la position de P." : ty === "sym" ? "Dans le triangle IAM, O est le milieu de [AI] et P celui de [AM] : IM = 2 × OP = 6, quelle que soit la position de P." : "L'angle OMA est droit : M reste sur le cercle de diamètre [OA]." + (part ? " Comme OA > R, la droite (AP) ne prend pas toutes les directions : seul un arc est atteint." : ""), ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m4-c09-lieu> */
 
 /* ---------- tangentes ---------- */
 SFA.sim({

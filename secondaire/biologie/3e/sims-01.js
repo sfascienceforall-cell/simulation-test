@@ -377,103 +377,157 @@ window.B3H = (function(){
 /*B3H-END*/
 
 /* ===== 1 · Construis ton réseau ===== */
+/* <v8 b3-c01-reseau> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D » : la prairie en coupe, de vrais êtres vivants, et des flèches où la matière avance vers le mangeur */
+var H = 600;
+/* bêtes et plantes à plat, lumière du haut : repère de 100 unités, centre (0, 0), regard à droite. FA(ctx, nom, x, y, taille, {f: -1 pour retourner, t: temps, al}) */
+var FA = (function(){
+  var B = {}, PC = {}, TAU = 6.2832;
+  function P(s){ return PC[s] || (PC[s] = new Path2D(s)); }
+  function fl(ctx, s, c){ ctx.fillStyle = c; ctx.fill(P(s)); }
+  function st(ctx, s, c, w){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(P(s)); }
+  function el(ctx, x, y, a, b, r, c){ ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, a, b, r || 0, 0, TAU); ctx.fill(); }
+  function vg(ctx, y0, y1, L){ return D.lin(ctx, 0, y0, 0, y1, L); }
+  function oeil(ctx, x, y, r, iris){ el(ctx, x, y, r, r, 0, iris); el(ctx, x + r * 0.08, y, r * 0.58, r * 0.58, 0, "#17202c"); el(ctx, x - r * 0.25, y - r * 0.3, r * 0.22, r * 0.22, 0, "#ffffff"); }
+  B.herbe = function(ctx, o){ var t = o.t || 0, i, C = ["#4f8f36", "#6fae45", "#8cc458", "#5c9d3c", "#7dba4e"], L = [[-20, -30, 58], [-12, -12, 82], [-4, -14, 68], [2, 5, 96], [8, 20, 74], [14, 16, 88], [20, 38, 55], [-8, -34, 74], [5, 34, 66]];
+    L.forEach(function(z, j){ var w = Math.sin(t * 1.4 + j * 0.9 + (o.k || 0)) * 3.5, x = z[0] * 0.5, tx = z[1] + w, ty = 50 - z[2]; ctx.fillStyle = C[j % 5]; ctx.beginPath(); ctx.moveTo(x - 3.4, 50); ctx.quadraticCurveTo(x - 3, 50 - z[2] * 0.6, tx, ty); ctx.quadraticCurveTo(x + 4.4, 50 - z[2] * 0.5, x + 3.4, 50); ctx.closePath(); ctx.fill(); }); };
+  B.criquet = function(ctx, o){ var a = "#4d7a2c";
+    st(ctx, "M24 5 L31 14 L25 25 M12 7 L12 16 L4 25", "#5d8a35", 3); st(ctx, "M43 -13 C50 -20 56 -24 64 -25 M41 -14 C46 -23 50 -28 57 -32", a, 1.7);
+    fl(ctx, "M22 7 C0 12 -26 10 -50 2 C-46 -3 -30 -7 -10 -8 Z", vg(ctx, -8, 12, [[0, "#c5d488"], [1, "#8fa94c"]])); st(ctx, "M-8 -4 L-7 9 M-18 -4 L-18 9 M-28 -4 L-28 7.5 M-37 -3 L-38 5.5", "rgba(70,96,30,.45)", 1.2);
+    fl(ctx, "M20 -14 C-4 -20 -36 -15 -58 -5 C-38 0 -6 3 18 -1 Z", vg(ctx, -18, 2, [[0, "#7fae45"], [1, "#a08a4a"]])); st(ctx, "M14 -8 C-8 -11 -32 -9 -52 -5", "rgba(70,96,30,.5)", 1);
+    fl(ctx, "M36 -17 C28 -21 14 -20 8 -15 C9 -5 11 4 16 9 L32 8 C36 0 38 -9 36 -17 Z", vg(ctx, -20, 9, [[0, "#9cc95a"], [1, "#5f9136"]])); fl(ctx, "M34 -16 C44 -18 50 -11 48 -2 C47 6 41 9 34 7 Z", vg(ctx, -17, 9, [[0, "#a8d264"], [1, "#6b9d3d"]])); oeil(ctx, 42.5, -9.5, 3.8, "#5c3f1d");
+    st(ctx, "M-19 -31 L-33 24 M-33 24 L-41 26", "#6f8f3a", 3); fl(ctx, "M8 5 C2 -4 -10 -24 -17 -33 C-21 -34 -23 -31 -22 -28 C-16 -12 -4 4 4 10 C8 11 10 8 8 5 Z", vg(ctx, -33, 10, [[0, "#8fbf4e"], [1, "#4f7f2d"]])); };
+  B.grenouille = function(ctx, o){ var g = Math.max(0, Math.sin((o.t || 0) * 3.2)) * 2.2;
+    fl(ctx, "M-14 26 C-26 24 -34 27 -38 31 C-28 33 -10 33 4 32 C2 28 -6 26 -14 26 Z", "#5f8d36"); el(ctx, 33, 6, 11, 7 + g, 0.3, "#eef0cf");
+    fl(ctx, "M48 -12 C43 -25 28 -31 16 -25 C-8 -19 -31 -4 -42 15 C-45 24 -36 29 -20 29 L8 29 C27 27 40 13 47 0 C50 -4 50 -8 48 -12 Z", D.lin(ctx, -10, -30, 14, 32, [[0, "#6f9e3d"], [0.5, "#8cba52"], [0.72, "#cfdc99"], [1, "#eef0cf"]]));
+    [[-6, -12, 5, 3.4], [6, -17, 3.4, 2.6], [-20, -2, 4.6, 3.2], [-6, 0, 3.6, 2.6]].forEach(function(z){ el(ctx, z[0], z[1], z[2], z[3], -0.5, "rgba(56,86,28,.6)"); });
+    st(ctx, "M48 -6 C40 -1 32 -1 25 -4", "#486c24", 1.8); st(ctx, "M18 12 C22 18 20 24 21 30 M21 30 L31 32 M21 30 L27 33.5", "#6f9e3d", 6);
+    el(ctx, -21, 16, 21, 12.5, -0.35, "#76a643"); st(ctx, "M-38 22 C-30 30 -14 28 -4 18", "rgba(56,86,28,.55)", 1.8); [[-27, 12, 4, 2.6], [-15, 14, 3.4, 2.4]].forEach(function(z){ el(ctx, z[0], z[1], z[2], z[3], -0.4, "rgba(56,86,28,.55)"); });
+    el(ctx, 27, -25, 9, 8.4, 0, "#8cba52"); oeil(ctx, 28.5, -25.5, 6, "#e6bb35"); };
+  B.couleuvre = function(ctx, o){ var t = o.t || 0, i, N = 46, A = [], w; for (i = 0; i <= N; i++){ var u = i / N, x = -50 + 90 * u, am = 13 * (1 - 0.55 * u); A.push([x, 6 + am * Math.sin(u * 11 - t * 3), 0.3 + 7.4 * Math.pow(Math.sin(Math.min(1, u * 1.18) * 1.62), 0.7) * (u > 0.93 ? 0.86 : 1)]); }
+    function peau(k, col, dy){ ctx.fillStyle = col; ctx.beginPath(); A.forEach(function(q, j){ if (j) ctx.lineTo(q[0], q[1] - q[2] * k + dy); else ctx.moveTo(q[0], q[1] - q[2] * k + dy); }); for (i = N; i >= 0; i--) ctx.lineTo(A[i][0], A[i][1] + A[i][2] * k + dy); ctx.closePath(); ctx.fill(); }
+    peau(1, "#5e6f52", 0); peau(0.55, "#7c8f69", -1.4); for (i = 4; i < N - 5; i += 3) el(ctx, A[i][0], A[i][1] + A[i][2] * 0.55, 1.3, 1.6, 0, "#39452f"); w = A[N]; el(ctx, w[0] - 3.5, w[1], 3.2, 6.4, 0, "#f0d264"); el(ctx, w[0] - 7.5, w[1], 2.2, 6.2, 0, "#2d3727");
+    fl(ctx, "M" + (w[0] - 1) + " " + (w[1] - 6).toFixed(1) + " c8 -2 14 2 15 6 c-1 4 -7 7 -15 6 Z", "#66785a"); oeil(ctx, w[0] + 6.5, w[1] - 2.2, 1.9, "#e6bb35"); if (Math.sin(t * 5) > 0.2) st(ctx, "M" + (w[0] + 14) + " " + w[1].toFixed(1) + " l7 0 l4 -2.4 m-4 2.4 l4 2.4", "#c03a2b", 1); };
+  B.buse = function(ctx, o){ var b = 1 - 0.07 * (1 + Math.sin((o.t || 0) * 2.2)); [1, -1].forEach(function(s){ ctx.save(); ctx.scale(s * b, 1);
+      fl(ctx, "M3 -12 C12 -19 24 -22 33 -19 L50 -21 L45 -16 L53 -14 L46 -11 L53 -7 L45 -6 L50 -1 L42 -2 C32 2 16 5 4 8 Z", D.lin(ctx, 0, -20, 8, 8, [[0, "#6d4a2c"], [0.55, "#9c7248"], [1, "#c9a67a"]])); fl(ctx, "M5 -5 C16 -11 27 -11 37 -9 C28 -3 16 1 5 3 Z", "rgba(243,228,203,.75)"); el(ctx, 34, -14, 3.6, 2.2, 0.2, "#4b3018"); st(ctx, "M12 3 L13 -2 M19 1.5 L20 -3 M26 -0.5 L27 -4", "rgba(75,48,24,.55)", 1); ctx.restore(); });
+    fl(ctx, "M-5 14 L-13 33 C-6 37 6 37 13 33 L5 14 Z", vg(ctx, 14, 36, [[0, "#d8bc93"], [1, "#9c7248"]])); st(ctx, "M-10.5 29 C-4 32 4 32 10.5 29 M-9 24.5 C-4 27 4 27 9 24.5", "rgba(75,48,24,.6)", 1.2);
+    fl(ctx, "M0 -26 C6 -25 8 -17 8 -8 C8 6 5 17 0 21 C-5 17 -8 6 -8 -8 C-8 -17 -6 -25 0 -26 Z", D.lin(ctx, -8, 0, 8, 0, [[0, "#e8d2ac"], [0.5, "#f6ead2"], [1, "#d3b588"]])); st(ctx, "M-4 -4 l1 3 M3 -6 l1 3 M-2 4 l1 3 M4 3 l-1 3 M0 -11 l0 3 M-4 -11 l0 2 M1 11 l0 3", "#7c5633", 1.5); fl(ctx, "M-5 -20 C-5 -28 5 -28 5 -20 C3 -17 -3 -17 -5 -20 Z", "#7c5633"); fl(ctx, "M-2 -26 L0 -31 L2 -26 Z", "#e2b33c"); };
+  B.souris = function(ctx, o){ var t = o.t || 0, m = Math.sin(t * 9) * (Math.sin(t * 1.1) > 0.2 ? 1 : 0), q = Math.sin(t * 1.7) * 3;
+    st(ctx, "M-30 17 C-40 24 -46 " + (16 + q).toFixed(1) + " -56 " + (19 + q).toFixed(1) + " C-64 " + (21 + q * 1.4).toFixed(1) + " -68 " + (13 + q).toFixed(1) + " -74 " + (11 - q).toFixed(1), "#b98a72", 2.6); el(ctx, 24, -15, 7, 7.6, 0.2, "#8c6442");
+    el(ctx, -14, 23.5, 9, 2.8, 0, "#d9a894"); el(ctx, 19, 21.5, 6, 2.4, 0, "#d9a894");
+    fl(ctx, "M-35 14 C-37 -2 -23 -16 -3 -17 C9 -18 20 -16 28 -11 C37 -7 45 1 49 8 C50 12 47 15 41 16 C34 18 28 20 21 20 L-16 23 C-28 24 -34 21 -35 14 Z", vg(ctx, -18, 24, [[0, "#a37449"], [0.55, "#bd8d5f"], [0.74, "#e9d4b8"], [1, "#f4e9d8"]]));
+    st(ctx, "M-6 18 C-14 20 -26 17 -28 8 C-29 0 -22 -6 -15 -6", "rgba(96,62,34,.35)", 1.8); el(ctx, 14, -16, 8.6, 9.2, -0.15, "#a37449"); el(ctx, 14.4, -15, 5.6, 6.3, -0.15, "#e2b49c"); el(ctx, 33.5, -2, 3.5, 3.5, 0, "#1c1a1a"); el(ctx, 32.6, -3.2, 1.1, 1.1, 0, "#ffffff");
+    el(ctx, 48.6, 8.6 + m * 0.5, 2.4, 2, 0, "#c9796f"); st(ctx, "M44 10 L57 " + (6 + m) + " M44 11 L58 " + (12 + m) + " M43 12 L55 " + (17 + m), "rgba(70,48,30,.55)", 0.9); };
+  /* champignons des bois : pied en (0, 0), chapeau vers le haut */
+  B.champi = function(ctx, o){ [[14, 0.62], [-8, 1]].forEach(function(z){ ctx.save(); ctx.translate(z[0], 0); ctx.scale(z[1], z[1]); fl(ctx, "M-9 2 C-8 -10 -6 -22 -7 -34 L7 -34 C6 -22 9 -10 10 2 Z", D.lin(ctx, -9, 0, 10, 0, [[0, "#fbf3e4"], [0.6, "#eddcc0"], [1, "#cdb48f"]])); fl(ctx, "M-25 -31 C-27 -52 -13 -62 1 -62 C16 -62 28 -51 26 -31 C12 -26 -12 -26 -25 -31 Z", D.lin(ctx, -14, -62, 10, -28, [[0, "#c98a57"], [0.6, "#a2653a"], [1, "#7d4a28"]])); fl(ctx, "M-25 -31 C-12 -27 12 -27 26 -31 C14 -24 -13 -24 -25 -31 Z", "#e6d3b3"); st(ctx, "M-14 -49 C-10 -55 -4 -57 1 -57", "rgba(255,255,255,.45)", 2.6); ctx.restore(); }); };
+  B.ver = function(ctx, o){ var t = o.t || 0, i, N = 22, p, q; for (i = 0; i <= N; i++){ var u = i / N, x = -44 + 88 * u + 2.2 * Math.sin(t * 2.4 - u * 9), y = 9 * Math.sin(u * 7.5 - t * 1.2) * (0.55 + 0.45 * u), r = 5.4 * Math.pow(Math.sin(Math.min(1, 0.10 + u * 0.92) * 3.0), 0.45) || 1; el(ctx, x, y, 3.6, Math.max(2, r), 0, i > 14 && i < 18 ? "#e6a796" : i % 2 ? "#c9786a" : "#d48878"); } };
+  return function(ctx, n, x, y, s, o){ o = o || {}; D.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale(s / 100 * (o.f || 1), s / 100); B[n](ctx, o); ctx.restore(); }); };
+})();
 SFA.sim({
   id:"b3-c01-reseau", ch:"c01", tag:"Classique · tombe souvent",
   titre:"Construis ton réseau alimentaire",
-  resume:"Glisse d'un être vivant vers celui qui le mange : la flèche suit la matière. Le programme vérifie le sens.",
-  but:"Relie les êtres vivants de la prairie : glisse le doigt (ou la souris) de l'être mangé vers celui qui le mange. Vise les 7 flèches essentielles, sans erreur, puis ferme la boucle avec les décomposeurs.",
+  resume:"Dans la prairie, glisse d'un être vivant vers celui qui le mange : la flèche suit la matière, et la page vérifie le sens.",
+  but:"Relie les êtres vivants de la prairie : glisse le doigt (ou la souris) de l'être mangé vers celui qui le mange. Pose les 7 flèches essentielles, puis ferme la boucle avec les décomposeurs du sol.",
   aRetenir:"La flèche indique le transfert de matière et d'énergie : elle part de l'être mangé et pointe vers le mangeur (herbe → sauterelle). Les décomposeurs reçoivent la matière morte de tous les êtres vivants et rendent les sels minéraux aux producteurs.",
   piege:"La flèche ne veut pas dire « mange » : écrire sauterelle → herbe est faux. Un animal appartient souvent à plusieurs chaînes, et les décomposeurs ne sont jamais « inutiles ».",
-  build:function(k,S){
-    var c = k.canvas(0,{ratio:1.12});
-    var N = [
-      {id:"buse", nom:"Buse", fx:.5, fy:.095, role:"c", ic:"buse"},
-      {id:"couleuvre", nom:"Couleuvre", fx:.5, fy:.32, role:"c", ic:"couleuvre"},
-      {id:"grenouille", nom:"Grenouille", fx:.17, fy:.52, role:"c", ic:"grenouille"},
-      {id:"souris", nom:"Souris", fx:.83, fy:.52, role:"c", ic:"souris"},
-      {id:"sauterelle", nom:"Sauterelle", fx:.17, fy:.72, role:"c", ic:"sauterelle"},
-      {id:"herbe", nom:"Herbe", fx:.5, fy:.72, role:"p", ic:"herbe"},
-      {id:"decomp", nom:"Décomposeurs", fx:.83, fy:.87, role:"d", ic:"champignon"}
-    ];
-    var REQ = ["herbe>sauterelle","herbe>souris","sauterelle>grenouille","grenouille>couleuvre","souris>buse","couleuvre>buse","souris>couleuvre"];
-    var OPT = ["grenouille>buse"];
-    var byId = {}; N.forEach(function(n){ byId[n.id]=n; });
-    var edges = [], sel = null, drag = null, flash = null;
-    function isDecomp(a,b){ return b==="decomp" && a!=="decomp"; }
-    function kind(e){
-      var key = e[0]+">"+e[1], rev = e[1]+">"+e[0];
-      if (REQ.indexOf(key)>=0 || OPT.indexOf(key)>=0) return "ok";
-      if (isDecomp(e[0],e[1]) || (e[0]==="decomp" && e[1]==="herbe")) return "ok";
-      if (REQ.indexOf(rev)>=0 || OPT.indexOf(rev)>=0 || isDecomp(e[1],e[0])) return "rev";
-      return "bad";
-    }
-    function R(){ return Math.max(24, Math.min(34, c.W*.082)); }
-    function pos(n){ var r=R(); return {x:Math.max(r+6,Math.min(c.W-r-6,n.fx*c.W)), y:n.fy*c.H, r:r}; }
-    function hit(p){ for (var i=0;i<N.length;i++){ var q=pos(N[i]); if (Math.hypot(p.x-q.x,p.y-q.y)<=q.r+8) return N[i]; } return null; }
-    function toggle(a,b){
-      var i=-1; edges.forEach(function(e,j){ if (e[0]===a && e[1]===b) i=j; });
-      if (i>=0) edges.splice(i,1); else { edges.push([a,b]); flash={e:[a,b],t:0}; }
-    }
-    var ro = k.readouts(["Flèches posées","Essentielles justes","À retourner","Plus longue chaîne"]);
-    var nt = k.note("", "");
-    c.pointer(function(type,p){
-      if (type==="down"){ var n = hit(p); if (!n){ sel=null; drag=null; k.redraw(); return; }
-        if (sel && sel!==n.id){ toggle(sel,n.id); sel=null; drag=null; k.redraw(); return; }
-        drag={from:n.id,x:p.x,y:p.y,moved:false}; k.redraw(); }
-      else if (type==="drag" && drag){ drag.x=p.x; drag.y=p.y; if (Math.hypot(p.x-pos(byId[drag.from]).x,p.y-pos(byId[drag.from]).y)>14) drag.moved=true; k.redraw(); }
-      else if (type==="up" && drag){ var m = hit(p);
-        if (drag.moved && m && m.id!==drag.from) { toggle(drag.from,m.id); sel=null; }
-        else if (!drag.moved) sel = (sel===drag.from) ? null : drag.from;
-        drag=null; k.redraw(); }
-    });
-    k.button("Retourner les flèches inversées", function(){ edges = edges.map(function(e){ return kind(e)==="rev" ? [e[1],e[0]] : e; }); }, true);
-    k.button("Montrer le réseau complet", function(){ edges = REQ.concat(OPT).map(function(s){ return s.split(">"); }); edges.push(["herbe","decomp"],["souris","decomp"],["decomp","herbe"]); });
-    k.button("Tout effacer", function(){ edges = []; sel = null; });
-    function edgePt(a,b,off){ var A=pos(a),B=pos(b),dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1, nx=-dy/d*off, ny=dx/d*off;
-      return [A.x+dx/d*(A.r+4)+nx, A.y+dy/d*(A.r+4)+ny]; }
-    var lp = k.loop(function(dt){ if (flash){ flash.t+=dt; if (flash.t>.6) flash=null; } k.redraw(); }); lp.play();
-    k.draw(function(){
-      c.clear(); var g = c.ctx, W=c.W, H=c.H, tt = Date.now()/1000;
-      B3H.prairie(c,.58);
-      /* bandeaux de niveaux */
-      [["Niveau 3",.1],["Niveau 2",.35],["Niveau 1",.77]].forEach(function(b){});
-      
-      edges.forEach(function(e){
-        var a = byId[e[0]], b = byId[e[1]], kd = kind(e);
-        var p1 = edgePt(a,b,0), p2 = edgePt(b,a,0);
-        var col = kd==="ok" ? "#1d7a46" : kd==="rev" ? P.red : P.amber;
-        var dsh = e[0]==="decomp" || e[1]==="decomp";
-        if (dsh){ g.save(); g.setLineDash([6,5]); g.strokeStyle="#8a5a2b"; g.lineWidth=2; g.beginPath(); g.moveTo(p1[0],p1[1]); g.lineTo(p2[0],p2[1]); g.stroke(); g.restore(); D.arrow(c,p2[0]-(p2[0]-p1[0])*.02,p2[1]-(p2[1]-p1[1])*.02,p2[0],p2[1],"#8a5a2b",2); }
-        else D.arrow(c,p1[0],p1[1],p2[0],p2[1],col,kd==="ok"?3:2.6);
-        if (kd==="ok"){ for (var j=0;j<3;j++){ var u=((tt*.45+j/3)%1); D.dot(c,p1[0]+(p2[0]-p1[0])*u,p1[1]+(p2[1]-p1[1])*u,2.6,dsh?"#c9a27a":"#7ddf9f"); } }
-        else { var mx=(p1[0]+p2[0])/2, my=(p1[1]+p2[1])/2; D.label(c,kd==="rev"?"sens ?":"✕",mx,my,{color:col,size:11}); }
-      });
-      if (drag && drag.moved){ var q0=pos(byId[drag.from]); g.save(); g.setLineDash([5,5]); g.strokeStyle=P.violet; g.lineWidth=2.5; g.beginPath(); g.moveTo(q0.x,q0.y); g.lineTo(drag.x,drag.y); g.stroke(); g.restore(); var h=hit({x:drag.x,y:drag.y}); if(h&&h.id!==drag.from){ var qh=pos(h); g.strokeStyle=P.violet; g.lineWidth=3; g.beginPath(); g.arc(qh.x,qh.y,qh.r+5,0,6.3); g.stroke(); } }
-      N.forEach(function(n){
-        var q = pos(n), ring = n.role==="p" ? "#2d8a4f" : n.role==="d" ? "#8a5a2b" : P.acc, active = (sel===n.id)||(drag&&drag.from===n.id);
-        if (active) D.glow(c,q.x,q.y,q.r*2,P.violet,.5);
-        g.save(); g.shadowColor="rgba(15,27,45,.18)"; g.shadowBlur=8; g.shadowOffsetY=2; g.beginPath(); g.arc(q.x,q.y,q.r,0,6.3); g.fillStyle="#fffdf6"; g.fill(); g.restore();
-        g.save(); g.beginPath(); g.arc(q.x,q.y,q.r-1,0,6.3); g.clip(); B3H.draw(n.ic,c,q.x,q.y+(n.ic==="herbe"?4:1),q.r*1.5,1); g.restore();
-        g.beginPath(); g.arc(q.x,q.y,q.r,0,6.3); g.strokeStyle=active?P.violet:ring; g.lineWidth=active?4:2.6; g.stroke();
-        D.label(c,n.nom,q.x,q.y+q.r+11,{size:11.5,color:P.ink,fill:"rgba(255,255,255,.88)"});
-      });
-      D.legend(c,[["#2d8a4f","Producteur"],[P.acc,"Consommateur"],["#8a5a2b","Décomposeur"]],6,6,{});
-      var good=0, rev=0;
-      edges.forEach(function(e){ if (kind(e)==="rev") rev++; });
-      REQ.forEach(function(s){ var a=s.split(">"); edges.forEach(function(e){ if (e[0]===a[0]&&e[1]===a[1]) good++; }); });
-      var bw=Math.min(W*.5,200); D.rrect(c,10,H-16,bw,8,4); g.fillStyle="rgba(255,255,255,.7)"; g.fill(); D.rrect(c,10,H-16,Math.max(8,bw*good/REQ.length),8,4); g.fillStyle=good===REQ.length?"#1d7a46":P.acc; g.fill();
-      var adj = {}; edges.forEach(function(e){ if (kind(e)==="ok" && e[0]!=="decomp" && e[1]!=="decomp"){ (adj[e[0]]=adj[e[0]]||[]).push(e[1]); } });
-      function depth(id,seen){ var m=1; (adj[id]||[]).forEach(function(x){ if (seen.indexOf(x)<0) m=Math.max(m,1+depth(x,seen.concat([x]))); }); return m; }
-      var L = 0; if (Object.keys(adj).length) N.forEach(function(n){ L=Math.max(L,depth(n.id,[n.id])); });
-      ro.set(0,edges.length+""); ro.set(1,good+" / "+REQ.length); ro.set(2,rev+""); ro.set(3,L? L+" maillons":"—");
-      var firstRev = null, firstBad = null; edges.forEach(function(e){ var kd=kind(e); if (kd==="rev"&&!firstRev) firstRev=e; if (kd==="bad"&&!firstBad) firstBad=e; });
-      if (firstRev) nt.set("Flèche <b>"+byId[firstRev[0]].nom+" → "+byId[firstRev[1]].nom+"</b> : sens inversé. La matière va de l'être mangé vers le mangeur.", "bad");
-      else if (firstBad) nt.set("<b>"+byId[firstBad[0]].nom+" → "+byId[firstBad[1]].nom+"</b> : ces deux espèces n'ont pas de relation alimentaire dans ce milieu.", "warn");
-      else if (good===REQ.length) nt.set("Bravo : les "+REQ.length+" flèches essentielles sont posées dans le bon sens ("+L+" maillons au plus). Ajoute les décomposeurs pour fermer la boucle.", "ok");
-      else nt.set("Glisse d'un <b>être mangé</b> vers <b>celui qui le mange</b> (ou touche les deux l'un après l'autre). Il manque encore "+(REQ.length-good)+" flèche(s) essentielle(s).", "");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, mem = {}, drag = null, sel = null, dernier = null, W = 335, q = 1;
+    /* êtres vivants : x en part de la largeur, y en px ; demi-axes de la zone évitée par les flèches ; étiquette (dx, dy) */
+    var VE = "#1d7a46", BR = "#8a5a2b", BE = "#1a5fa8", N = [
+      {id:"buse", nom:"buse", fx:0.50, y:152, s:138, rx:50, ry:42, tx:0.50, ty:-38, col:BE, de:"de la buse"},
+      {id:"couleuvre", nom:"couleuvre", fx:0.52, y:268, s:124, rx:58, ry:21, tx:0, dx:-18, ty:31, col:BE, de:"de la couleuvre"},
+      {id:"grenouille", nom:"grenouille", fx:0.17, y:274, s:88, rx:40, ry:31, tx:0, ty:-42, col:BE, f:1, de:"de la grenouille"},
+      {id:"souris", nom:"souris", fx:0.815, y:376, s:92, rx:42, ry:27, tx:0, ty:33, col:BE, f:-1, de:"de la souris"},
+      {id:"sauterelle", nom:"sauterelle", fx:0.15, y:386, s:84, rx:42, ry:27, tx:0, ty:35, col:BE, f:1, de:"de la sauterelle"},
+      {id:"herbe", nom:"herbe", fx:0.42, y:396, s:102, rx:32, ry:44, tx:0, ty:-55, col:VE, de:"de l'herbe"},
+      {id:"decomp", nom:"décomposeurs", fx:0.66, y:502, s:76, rx:46, ry:20, tx:0, ty:31, col:BR, de:"des décomposeurs"}], ID = {};
+    N.forEach(function(n){ ID[n.id] = n; n.saut = -9; });
+    var REQ = ["herbe>sauterelle", "herbe>souris", "sauterelle>grenouille", "grenouille>couleuvre", "souris>buse", "couleuvre>buse", "souris>couleuvre"], OPT = ["grenouille>buse"], ARC = {"herbe>sauterelle":-0.10, "herbe>souris":0.10, "sauterelle>grenouille":-0.14, "grenouille>couleuvre":-0.16, "souris>buse":0.20, "couleuvre>buse":-0.12, "souris>couleuvre":0.16, "grenouille>buse":-0.16, "souris>decomp":-0.24, "herbe>decomp":0.30, "decomp>herbe":0.12, "sauterelle>decomp":0.26, "buse>decomp":-0.42, "couleuvre>decomp":0.20, "grenouille>decomp":0.30};
+    var FIN = {"souris>buse":[36, 15], "grenouille>buse":[-36, 15], "decomp>herbe":[13, 66], "herbe>decomp":[-34, -6]};
+    var A = [];      /* flèches posées : [de, vers, instant de pose ou avancée 0 à 1 dans la démo] */
+    function sorte(e){ var a = e[0] + ">" + e[1], b = e[1] + ">" + e[0]; if (REQ.indexOf(a) >= 0 || OPT.indexOf(a) >= 0 || e[1] === "decomp" || a === "decomp>herbe") return "ok"; return REQ.indexOf(b) >= 0 || OPT.indexOf(b) >= 0 || e[0] === "decomp" ? "rev" : "bad"; }
+    k.button("Montrer le réseau complet", function(){ stop(); A = REQ.concat(OPT, ["souris>decomp", "sauterelle>decomp", "decomp>herbe"]).map(function(s, i){ return s.split(">").concat(T0 + i * 0.12); }); dernier = null; }, true);
+    k.button("Retourner les flèches inversées", function(){ stop(); A = A.map(function(e){ return sorte(e) === "rev" ? [e[1], e[0], T0] : e; }).filter(function(e, i, L){ return L.findIndex(function(o){ return o[0] === e[0] && o[1] === e[1]; }) === i; }); dernier = null; });
+    k.button("Tout effacer", function(){ stop(); A = []; sel = null; dernier = null; });
+    var demo = D.demo(k, function(){ sel = drag = dernier = null; drive(0); }), ro = k.readouts(["Flèches posées", "Essentielles justes", "À retourner", "Plus longue chaîne"]), nt = D.note(k);
+    function stop(){ if (!demo.on) return; demo.stop(); A = A.filter(function(e){ return e[2] > 0.5; }).map(function(e){ return [e[0], e[1], -9]; }); }
+    /* ---- démo : chaque flèche arrive à son heure ---- */
+    var PLAN = [["herbe>sauterelle", 3.6], ["sauterelle>grenouille", 6.3], ["grenouille>couleuvre", 7.2], ["couleuvre>buse", 8.1], ["herbe>souris", 12.5], ["souris>couleuvre", 13.3], ["souris>buse", 14.1], ["souris>decomp", 16.6], ["sauterelle>decomp", 17.1], ["decomp>herbe", 18.2]];
+    function drive(t){ A = []; PLAN.forEach(function(p){ if (t > p[1]) A.push(p[0].split(">").concat(D.ease(D.u(t, p[1], p[1] + 0.8)))); }); N.forEach(function(n){ n.saut = -9; PLAN.forEach(function(p){ if (p[0].split(">")[1] === n.id && t > p[1] + 0.8) n.saut = T0 - (t - p[1] - 0.8); }); }); }
+    var TI = [[0, "La flèche pointe vers qui ?"],
+      [3.4, [["L'herbe "], ["nourrit la sauterelle", VE]], ["un peu de sa matière passe dans la sauterelle", "sa matière passe dans la sauterelle"]],
+      [6.2, "On suit la matière"],
+      [8.9, [["Une chaîne : "], ["5 maillons", VE]], ["herbe, sauterelle, grenouille, couleuvre, buse"]],
+      [12.4, [["Avec la souris : "], ["un réseau", VE]], ["plusieurs chaînes qui se croisent"]],
+      [16.5, [["Les restes "], ["retournent au sol", BR]], ["les décomposeurs rendent des sels minéraux à l'herbe", "des sels minéraux retournent à l'herbe"]],
+      [20.8, [["La flèche va "], ["vers le mangeur", VE]], ["elle part de l'être mangé et suit la matière"]]];
+    /* ---- gestes : glisser d'un être à l'autre, ou toucher l'un puis l'autre ---- */
+    function pos(n){ return [n.fx * W, n.y]; } function sous(p){ var b = null, m = 1.45; N.forEach(function(n){ var z = pos(n), d = Math.hypot((p.x - z[0]) / (n.rx * q), (p.y - z[1]) / (n.ry * q)); if (d < m){ m = d; b = n; } }); return b; }
+    function relie(a, b){ var i = A.findIndex(function(e){ return e[0] === a && e[1] === b; }); if (i >= 0){ A.splice(i, 1); dernier = null; } else { A = A.filter(function(e){ return !(e[0] === b && e[1] === a) || a === "decomp" || b === "decomp"; }); A.push([a, b, T0]); dernier = [a, b]; if (sorte(dernier) === "ok") ID[b].saut = T0 + 0.5; } }
+    c.pointer(function(type, r){ var p = V.pt(r), n = sous(p);
+      if (type === "move"){ c.cv.style.cursor = n ? "grab" : "default"; return; }
+      if (type === "down"){ if (!n){ sel = null; return; } stop(); if (sel && sel !== n.id){ relie(sel, n.id); sel = null; return; } drag = {de:n.id, x:p.x, y:p.y, b:false}; }
+      if (type === "drag" && drag){ drag.x = p.x; drag.y = p.y; var z = pos(ID[drag.de]); if (Math.hypot(p.x - z[0], p.y - z[1]) > 20 && n !== ID[drag.de]) drag.b = true; }
+      if (type === "up" && drag){ if (drag.b){ if (n && n.id !== drag.de) relie(drag.de, n.id); sel = null; } else sel = sel === drag.de ? null : drag.de; drag = null; } });
+    /* ---- géométrie et dessin d'une flèche : arc entre deux zones, pointe du côté du mangeur ---- */
+    function arc(a, b, w){ var p = pos(a), r = pos(b), dx = r[0] - p[0], dy = r[1] - p[1], m = [(p[0] + r[0]) / 2 - dy * w, (p[1] + r[1]) / 2 + dx * w]; m[1] = Math.min(m[1], 560); function bord(n, z){ var ax = m[0] - z[0], ay = m[1] - z[1], l = Math.hypot(ax / (n.rx * q + 3), ay / (n.ry * q + 3)) || 1; return [z[0] + ax / l, z[1] + ay / l]; } var f = FIN[a.id + ">" + b.id]; return [bord(a, p), m, f ? [r[0] + f[0] * q, r[1] + f[1] * (b.id === "herbe" ? 1 : q)] : bord(b, r)]; }
+    function pt(B, u){ var v = 1 - u; return [v * v * B[0][0] + 2 * v * u * B[1][0] + u * u * B[2][0], v * v * B[0][1] + 2 * v * u * B[1][1] + u * u * B[2][1]]; }
+    function fleche(ctx, B, g, col, w, tir, grains, al){ if (g <= 0.02) return; var P = [], i, n = 26, e = pt(B, g), e1 = pt(B, Math.max(0, g - 0.06)), an = Math.atan2(e[1] - e1[1], e[0] - e1[0]), h = 7 + w * 2.1, L = Math.hypot(B[2][0] - B[0][0], B[2][1] - B[0][1]); for (i = 0; i <= n; i++) P.push(pt(B, g * i / n)); while (P.length > 2 && Math.hypot(P[P.length - 1][0] - e[0], P[P.length - 1][1] - e[1]) < h * 0.72) P.pop();
+      ctx.save(); if (al != null) ctx.globalAlpha *= al; function tete(d, cc){ ctx.fillStyle = ctx.strokeStyle = cc; ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(e[0] - h * Math.cos(an - 0.46), e[1] - h * Math.sin(an - 0.46)); ctx.lineTo(e[0] - h * Math.cos(an + 0.46), e[1] - h * Math.sin(an + 0.46)); ctx.closePath(); if (d){ ctx.lineWidth = d; ctx.lineJoin = "round"; ctx.stroke(); } ctx.fill(); }
+      var bl = D.dk(ctx) ? "rgba(14,24,42,.85)" : "rgba(255,255,255,.92)"; D.line(ctx, P, bl, w + 5); tete(5, bl); D.line(ctx, P, col, w, tir); tete(0, col);
+      if (grains && g > 0.3){ var m = Math.max(2, Math.round(L / 34)); for (i = 0; i < m; i++){ var u = ((i / m) + T0 * 26 / Math.max(60, L)) % 1; if (u < g - 0.1 && u > 0.03){ var z = pt(B, u); D.disc(ctx, z[0], z[1], w * 0.5 + 2, "#fff6cf"); D.disc(ctx, z[0], z[1], w * 0.5 + 0.7, tir ? "#d9a04a" : "#f2b632"); } } } ctx.restore(); }
+    /* ---- décor fixe : ciel, collines, pré vu en coupe, sol et racines ---- */
+    function decor(x, W, n){ var i, j, sol = 446, g = function(a, b){ return n ? b : a; }; function pente(y0, a, f, d, col){ x.fillStyle = col; x.beginPath(); x.moveTo(-2, 592); for (i = 0; i <= 40; i++) x.lineTo(W * i / 40, y0 + a * Math.sin(i / 40 * f + d)); x.lineTo(W + 2, 592); x.closePath(); x.fill(); }
+      x.fillStyle = D.lin(x, 0, 92, 0, 230, [[0, g("#cfe6f7", "#12233d")], [1, g("#f2f9fd", "#1f3850")]]); x.fillRect(0, 92, W, 150); pente(214, 9, 5.2, 0.6, g("#cbe3cf", "#1e3c3f")); pente(228, 6, 7.1, 2.4, g("#b7d8b0", "#214639"));
+      x.fillStyle = D.lin(x, 0, 236, 0, sol, [[0, g("#dcefc6", "#274a35")], [1, g("#b3d892", "#1e3d2a")]]); x.beginPath(); x.moveTo(0, 240); x.quadraticCurveTo(W / 2, 228, W, 242); x.lineTo(W, sol); x.lineTo(0, sol); x.closePath(); x.fill();
+      for (i = 0; i < 60; i++){ var a = W * ((i * 0.754878 + 0.2) % 1), b = 250 + 186 * ((i * 0.56984 + 0.1) % 1), h = 4 + 5 * (b - 250) / 186; x.strokeStyle = g("rgba(96,146,66,.5)", "rgba(112,160,96,.35)"); x.lineWidth = 1.4; x.lineCap = "round"; x.beginPath(); for (j = -1; j < 2; j++){ x.moveTo(a + j * 1.5, b); x.lineTo(a + j * 3.6, b - h); } x.stroke(); }
+      x.fillStyle = D.lin(x, 0, sol, 0, 592, [[0, g("#a87c50", "#4d3a2a")], [0.3, g("#c09a6c", "#43321f")], [1, g("#a98257", "#33261a")]]); x.fillRect(0, sol - 2, W, 592 - sol + 2); for (i = 0; i < 34; i++){ x.fillStyle = i % 3 ? g("rgba(96,64,36,.24)", "rgba(0,0,0,.28)") : g("rgba(255,240,214,.34)", "rgba(210,180,140,.14)"); x.beginPath(); x.ellipse(W * ((i * 0.754878 + 0.4) % 1), sol + 16 + 120 * ((i * 0.56984 + 0.3) % 1), 2 + i % 4, 1.5 + i % 3, i, 0, 6.2832); x.fill(); }
+      /* racines de l'herbe, filaments des champignons */ x.strokeStyle = g("#f1e3c6", "#b9a888"); [[-10, 46], [-4, 34], [3, 50], [9, 36], [-15, 26], [15, 27]].forEach(function(z){ x.lineWidth = 1.7; x.beginPath(); x.moveTo(0.42 * W + z[0] * 0.5, sol); x.quadraticCurveTo(0.42 * W + z[0] * 0.6, sol + z[1] * 0.6, 0.42 * W + z[0] * 1.6, sol + z[1]); x.stroke(); });
+      x.strokeStyle = g("rgba(255,250,238,.85)", "rgba(222,212,190,.55)"); x.lineWidth = 1.1; for (i = 0; i < 13; i++){ var u = -1 + i / 6, xx = 0.645 * W + u * 8; x.beginPath(); x.moveTo(xx, sol); x.bezierCurveTo(xx + u * 12, sol + 14, xx + u * 30, sol + 16 + 10 * (i % 3), xx + u * 48 * q, sol + 24 + 11 * ((i * 7) % 4)); x.stroke(); } }
+    function etiq(ctx, n, x, y){ var s = W < 420 ? 13.5 : 14.5, w = D.tagW(ctx, n.nom, s); x = D.clamp(x, w / 2 + 12, W - w / 2 - 12); D.tag(ctx, n.nom, x, y, {s:s, c:n.col}); }
+    function render(){ var ctx = c.ctx, on = demo.on, t = demo.t, ti = D.titre(t, TI), dk = D.dk(ctx), i; W = V.begin(); q = W < 420 ? 0.82 : 1.06;
+      /* lecture des flèches */
+      var bon = 0, rev = [], mal = [], adj = {}, L = 0, ch = 0; A.forEach(function(e){ var s = sorte(e), a = e[0] + ">" + e[1]; if (s === "rev") rev.push(e); if (s === "bad") mal.push(e); if (REQ.indexOf(a) >= 0) bon++; if (s === "ok" && e[0] !== "decomp" && e[1] !== "decomp") (adj[e[0]] = adj[e[0]] || []).push(e[1]); });
+      function prof(id){ var m = 1; (adj[id] || []).forEach(function(z){ m = Math.max(m, 1 + prof(z)); }); return m; } function voies(id){ return adj[id] ? adj[id].reduce(function(a, z){ return a + voies(z); }, 0) : 1; } N.forEach(function(n){ if (adj[n.id]) L = Math.max(L, prof(n.id)); }); ch = adj.herbe ? voies("herbe") : 0;
+      var df = dernier && A.some(function(e){ return e[0] === dernier[0] && e[1] === dernier[1]; }) ? sorte(dernier) : "", nf = bon + " flèche" + (bon > 1 ? "s" : "") + " juste" + (bon > 1 ? "s" : "") + " sur " + REQ.length;
+      if (on) D.head(ctx, W, ti[1], ti[2] || "", null, D.u(t, ti[0], ti[0] + 0.3));
+      else if (df === "rev") D.head(ctx, W, [["Sens inversé : "], ["retourne la flèche", D.RED]], ["la matière va de l'être mangé vers le mangeur", "elle va vers le mangeur"]);
+      else if (df === "bad") D.head(ctx, W, [["Pas de repas ici", D.OTX]], [ID[dernier[0]].nom + " et " + ID[dernier[1]].nom + " ne se mangent pas dans cette prairie", ID[dernier[0]].nom + " et " + ID[dernier[1]].nom + " ne se mangent pas"]);
+      else if (bon === REQ.length) D.head(ctx, W, [["Réseau complet : "], [ch + " chaînes", VE]], ["la plus longue a " + L + " maillons"]);
+      else if (!A.length) D.head(ctx, W, "Relie chaque être à son mangeur", ["glisse de l'être mangé vers celui qui le mange", "glisse du mangé vers le mangeur"]);
+      else D.head(ctx, W, [[nf, VE]], [L ? "plus longue chaîne : " + L + " maillons" : "glisse de l'être mangé vers son mangeur"]);
+      /* scène */
+      D.card(ctx, 10, 92, W - 20, 498); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, 92, W - 20, 498, 12); ctx.clip(); D.Q.calque(mem, ctx, W, H, "pre", function(x){ decor(x, W, dk); }, {a:0, e:0});
+        for (i = 0; i < Math.ceil(W / 22); i++) FA(ctx, "herbe", 10 + i * 22, 437, 25 + i * 7 % 9, {t:T0, k:i, al:dk ? 0.72 : 0.9}); N.forEach(function(n){ if (n.id === "buse" || n.id === "decomp" || n.id === "herbe") return; var z = pos(n); ctx.fillStyle = dk ? "rgba(0,0,0,.34)" : "rgba(56,86,40,.24)"; ctx.beginPath(); ctx.ellipse(z[0], z[1] + n.ry * q * (n.id === "couleuvre" ? 0.75 : 0.88), n.rx * q * 0.86, 4.6, 0, 0, 6.2832); ctx.fill(); }); ctx.restore(); });
+      /* bêtes : petit bond quand la matière arrive */ ctx.save(); D.rr(ctx, 10, 92, W - 20, 498, 12); ctx.clip();
+      N.forEach(function(n){ var z = pos(n), b = T0 - n.saut, s = b > 0 && b < 0.5 ? Math.sin(b / 0.5 * Math.PI) : 0, e = n.s * q * (1 + 0.09 * s), x = z[0], y = z[1] - (n.id === "herbe" || n.id === "decomp" ? 0 : 7 * s), sl = sel === n.id || drag && drag.de === n.id || drag && drag.b && sous(drag) === n;
+        if (sl){ ctx.save(); ctx.strokeStyle = D.VI; ctx.lineWidth = 2.6; ctx.fillStyle = D.rgba(D.VI, 0.10); ctx.beginPath(); ctx.ellipse(z[0], z[1], n.rx * q + 5, n.ry * q + 5, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        if (n.id === "decomp"){ FA(ctx, "champi", 0.645 * W, 449, 66 * q, {}); FA(ctx, "ver", x - 12 * q, y + 4, 58 * q, {t:T0}); FA(ctx, "ver", x + 26 * q, y - 9, 40 * q, {t:T0 * 0.8 + 3, f:-1}); return; }
+        if (n.id === "buse"){ x += 5 * Math.sin(T0 * 0.5); y += 3 * Math.sin(T0 * 0.83); FA(ctx, "buse", x, y, e, {t:T0, rot:0.06 * Math.sin(T0 * 0.5)}); return; } if (n.id === "herbe"){ FA(ctx, "herbe", x - 15 * q, y + 6, e * 0.8, {t:T0, k:2}); FA(ctx, "herbe", x + 15 * q, y + 7, e * 0.76, {t:T0, k:5}); }
+        FA(ctx, n.id === "sauterelle" ? "criquet" : n.id, x, y, e, {t:T0, f:n.f}); }); ctx.restore();
+      /* flèches */
+      if (on && t < 3.7){ var B0 = arc(ID.herbe, ID.sauterelle, ARC["herbe>sauterelle"]), m0 = pt(B0, 0.5), P0 = [], al = 1 - D.u(t, 3.4, 3.7); for (i = 0; i <= 14; i++) P0.push(pt(B0, i / 14)); ctx.save(); ctx.globalAlpha *= al; D.line(ctx, P0, dk ? "rgba(14,24,42,.85)" : "rgba(255,255,255,.92)", 9); D.line(ctx, P0, VE, 4, [7, 6]); D.tag(ctx, "?", m0[0], m0[1], {s:19, c:VE}); ctx.restore(); }
+      A.forEach(function(e){ var s = sorte(e), de = e[0] === "decomp" || e[1] === "decomp", col = s === "rev" ? D.RED : s === "bad" ? D.ORANGE : de ? BR : VE, g = on ? e[2] : D.ease(D.clamp((T0 - e[2]) / 0.5, 0, 1)), w = ARC[e[0] + ">" + e[1]], B; if (w == null) w = ARC[e[1] + ">" + e[0]] != null ? -ARC[e[1] + ">" + e[0]] : 0.18; B = arc(ID[e[0]], ID[e[1]], w); fleche(ctx, B, g, col, W < 420 ? 4 : 4.8, null, s === "ok"); if (g > 0.9 && s !== "ok"){ var z = pt(B, 0.5); D.tag(ctx, s === "rev" ? "à retourner" : "pas de repas", z[0], z[1] - 20, {s:13, c:s === "rev" ? D.RED : D.OTX}); } });
+      if (drag && drag.b){ var a = pos(ID[drag.de]); D.line(ctx, [a, [drag.x, drag.y]], D.VI, 3, [7, 6]); D.arrow(ctx, a[0] + (drag.x - a[0]) * 0.9, a[1] + (drag.y - a[1]) * 0.9, drag.x, drag.y, D.VI, 3, 13); }
+      /* noms, puis légende des trois rôles */
+      N.forEach(function(n){ var z = pos(n); etiq(ctx, n, z[0] + (n.dx || 0) * q + (n.tx ? (n.rx * q + 34) : 0), z[1] + (n.ty > 0 ? n.ty * (W < 420 ? 0.92 : 1.04) : n.ty * (W < 420 ? 0.86 : 1.05))); });
+      var LG = [["producteur", VE], ["consommateurs", BE], ["décomposeurs", BR]], sl2 = W < 420 ? 12.4 : 13.5, ec = W < 420 ? 7 : 17, lw = LG.reduce(function(a, l){ return a + D.tw(ctx, l[0], sl2, 800) + 13; }, 0) + 2 * ec, xl = (W - lw) / 2; D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, 92, W - 20, 498, 12); ctx.clip(); ctx.fillStyle = dk ? D.N.card : "#ffffff"; ctx.fillRect(10, 560, W - 20, 31); ctx.restore(); }); LG.forEach(function(l){ D.disc(ctx, xl + 4.5, 574.5, 4.5, l[1]); xl += 13 + D.T(ctx, l[0], xl + 13, 575, {s:sl2, w:800, c:l[1], a:"left"}) + ec; }); V.end();
+      /* cases et note */
+      ro.set(0, String(A.length)); ro.set(1, bon + " / " + REQ.length); ro.set(2, String(rev.length)); ro.set(3, L ? L + " maillons" : "—");
+      if (rev.length) nt("Flèche <b>" + ID[rev[0][0]].nom + " → " + ID[rev[0][1]].nom + "</b> : sens inversé. La matière va de l'être mangé vers le mangeur.", "bad");
+      else if (mal.length) nt("<b>" + ID[mal[0][0]].nom + " → " + ID[mal[0][1]].nom + "</b> : ces deux espèces n'ont pas de relation alimentaire dans ce milieu.", "warn");
+      else if (on && t < 3.4) nt("Réseau simplifié : 5 animaux, une plante et les décomposeurs du sol. Glisse d'un être vivant à un autre pour poser une flèche.");
+      else if (on) nt("Une flèche veut dire « est mangé par » : elle suit la matière. Réseau simplifié.");
+      else if (bon === REQ.length) nt("Les " + REQ.length + " flèches essentielles sont posées dans le bon sens : " + ch + " chaînes partent de l'herbe, la plus longue a " + L + " maillons. Relie aussi les décomposeurs pour fermer la boucle.", "ok");
+      else nt("Glisse d'un <b>être mangé</b> vers <b>celui qui le mange</b> (ou touche les deux l'un après l'autre). Il manque encore " + (REQ.length - bon) + " flèche" + (REQ.length - bon > 1 ? "s" : "") + " essentielle" + (REQ.length - bon > 1 ? "s" : "") + "."); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c01-reseau> */
 
 /* ===== 2 · Retire une espèce ===== */
 SFA.sim({

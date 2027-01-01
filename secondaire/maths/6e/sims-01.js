@@ -640,50 +640,76 @@ SFA.sim({
 })();
 /* </v8 m6-c01-reciproque> */
 
+/* <v8 m6-c01-echelle-log> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : onze tours posées devant un mur gradué ; quand le mur passe en échelle logarithmique, les sommets de l'exponentielle s'alignent */
+var Q = D.Q, H = 620, A0 = -0.36, A1 = 0.50, B0 = -1.68, B1 = 1.68, HM = 1.34;
 SFA.sim({
   id:"m6-c01-echelle-log", ch:"c01", tag:"Échelle log",
   titre:"Échelle logarithmique : l'exponentielle devient une droite",
-  resume:"Bascule l'axe vertical en échelle logarithmique et compare exponentielle et polynôme.",
-  but:"Choisis un modèle, puis bascule l'axe vertical entre linéaire et logarithmique (l'axe se déforme sous tes yeux). Qui devient une droite ?",
+  resume:"Passe le mur gradué en échelle logarithmique : les tours de l'exponentielle s'alignent, celles de x³ non.",
+  but:"Glisse la maquette pour la tourner, touche une tour pour lire sa valeur. Choisis un modèle, puis change l'échelle du mur (l'axe se déforme sous tes yeux). Quelles tours s'alignent ?",
   aRetenir:"Si y = C·b<sup>x</sup>, alors log y = log C + x·log b : en échelle logarithmique verticale, une exponentielle est une droite de pente log b. Une puissance comme x³ n'est jamais une droite dans ce repère. Le temps de doublement vaut ln 2 / ln b.",
   piege:"Sur une échelle logarithmique, des graduations égales signifient des multiplications égales (×10, ×10…), pas des additions égales. Et le zéro n'existe pas sur cet axe.",
-  build:function(k,S){
-    var c=M6.canvas(k,.74,320), P=S.draw.palette;
-    var mod=k.seg("Modèle",[["exp","y = 2·b^x"],["pol","y = 2·x³"]],"exp");
-    var b=k.slider("Facteur b par unité de x",1.1,3,0.05,1.5,"",null);
-    var tgt=0, s=0, lp=k.loop(function(dt){ var d=tgt-s; s+= Math.sign(d)*Math.min(Math.abs(d),dt*1.6); if(Math.abs(tgt-s)<1e-4){ s=tgt; lp.pause(); } k.redraw(); });
-    var ech=k.seg("Axe vertical",[["lin","Linéaire"],["log","Logarithmique"]],"lin",function(v){ tgt=v==="log"?1:0; lp.play(); });
-    var dbl=k.toggle("Marquer les doublements (exponentielle)",false);
-    var ro=k.readouts(["y(10)","Doublement (ln 2/ln b)","Pente log₁₀ b","Rapport y(10)/y(5)"]);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, fs=M6.fs(c,11);
-      function f(x){return mod.value==="exp"?2*Math.pow(b.value,x):2*x*x*x;}
-      var N=10, ymax=f(N), L=58,R=16,T=22,B=34, W=c.W,H=c.H, X=function(x){return L+x/N*(W-L-R);};
-      var top=ymax*1.05, hi=Math.max(2,Math.ceil(Math.log10(ymax*1.05)));
-      var Yl=function(y){return H-B-y/top*(H-T-B);}, Yg=function(y){return H-B-(Math.log10(Math.max(y,1e-9)))/hi*(H-T-B);};
-      var Y=function(y){ return Yl(y)*(1-s)+Yg(y)*s; };
-      /* graduations : linéaires qui s'effacent, logarithmiques qui apparaissent */
-      ctx.save(); ctx.font="600 "+fs+"px Mulish, sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
-      var st=Math.pow(10,Math.floor(Math.log10(top/4))); st*=(top/st>16?5:(top/st>8?2:1));
-      if(s<1){ ctx.globalAlpha=1-s; for(var v=0;v<=top;v+=st){ ctx.strokeStyle="#edf0f4"; ctx.beginPath(); ctx.moveTo(L,Yl(v)); ctx.lineTo(W-R,Yl(v)); ctx.stroke(); ctx.fillStyle="#5f6b7a"; ctx.fillText(S.fmt(v,0),L-6,Yl(v)); } }
-      if(s>0){ ctx.globalAlpha=s; for(var e=0;e<=hi;e++){ for(var m=1;m<10;m++){ var y=m*Math.pow(10,e); if(y>Math.pow(10,hi)) break; ctx.strokeStyle=m===1?"#d3d9e2":"#f0f2f6"; ctx.beginPath(); ctx.moveTo(L,Yg(y)); ctx.lineTo(W-R,Yg(y)); ctx.stroke(); } ctx.fillStyle="#2c3a4e"; ctx.font="700 "+fs+"px Mulish, sans-serif"; ctx.fillText(S.fmt(Math.pow(10,e),0),L-6,Yg(Math.pow(10,e))); } }
-      ctx.globalAlpha=1; ctx.textAlign="center"; ctx.textBaseline="top"; ctx.fillStyle="#5f6b7a"; ctx.font="600 "+fs+"px Mulish, sans-serif";
-      for(var x=0;x<=N;x++){ ctx.fillText(String(x),X(x),H-B+6); }
-      ctx.strokeStyle="#a3adba"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(L,T); ctx.lineTo(L,H-B); ctx.lineTo(W-R,H-B); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.rect(L,T-4,W-L-R,H-T-B+4); ctx.clip(); ctx.strokeStyle=P.mat; ctx.lineWidth=3.2; ctx.lineJoin="round"; ctx.beginPath(); var on=false;
-      for(var i=0;i<=240;i++){ var xx=N*i/240, yy=f(xx); if(yy<=0.02&&s>0.02){ on=false; continue; } var px=X(xx), py=Y(yy); on?ctx.lineTo(px,py):ctx.moveTo(px,py); on=true; } ctx.stroke(); ctx.restore();
-      if(dbl.value&&mod.value==="exp"){ var td=Math.log(2)/Math.log(b.value), y0=2; for(var q=0;y0*Math.pow(2,q)<=ymax*1.02;q++){ var xq=q*td; if(xq>N) break; var yq=2*Math.pow(2,q); S.draw.dot(c,X(xq),Y(yq),5,P.amber); S.draw.line(c,X(xq),Y(yq),X(xq),H-B,P.amber,1,[3,3]); if(q>0) S.draw.label(c,"×2",X(xq),Y(yq)-14,{color:P.amber,size:fs}); } }
-      for(var j=0;j<=N;j++){ if(f(j)<=0.02&&s>0.02) continue; S.draw.dot(c,X(j),Y(f(j)),4,P.red); }
-      S.draw.label(c,s<0.5?"axe vertical : linéaire":"axe vertical : logarithmique (×10 par graduation)",L+8,T+2,{align:"left",size:M6.fs(c,12),color:P.ink});
-      if(s>0.98&&mod.value==="exp") S.draw.label(c,"droite de pente log₁₀ b = "+S.fmt(Math.log10(b.value),3),W-R-8,H-B-16,{align:"right",size:M6.fs(c,12),color:P.green});
-      if(s>0.98&&mod.value==="pol") S.draw.label(c,"courbe : jamais une droite",W-R-8,H-B-16,{align:"right",size:M6.fs(c,12),color:P.red});
-      ro.set(0,S.fmt(f(10),1));
-      ro.set(1,mod.value==="exp"?S.fmt(Math.log(2)/Math.log(b.value),2)+" unités":"—");
-      ro.set(2,mod.value==="exp"?S.fmt(Math.log10(b.value),3):"—");
-      ro.set(3,S.fmt(f(10)/f(5),2));
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), s = 0, m = 0, sel = 10;
+    var mod = k.seg("Modèle", [["exp", "y = 2·b^x"], ["pol", "y = 2·x³"]], "exp", function(){ stop(); }), bs = k.slider("Facteur b par unité de x", 1.1, 3, 0.05, 1.5, "", function(){ stop(); }), ech = k.seg("Axe vertical", [["lin", "Linéaire"], ["log", "Logarithmique"]], "lin", function(){ stop(); }), dbl = k.toggle("Marquer les doublements (exponentielle)", false, function(){ stop(); });
+    var demo = D.demo(k, function(){ mod.set("exp"); ech.set("lin"); bs.set(1.5); dbl.set(false); orb.remet(); drive(0); }), ro = k.readouts(["y(10)", "Doublement (ln 2/ln b)", "Pente log₁₀ b", "Rapport y(10)/y(5)"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ s = va(t, [[7.4, 0], [9.6, 1], [14.2, 1], [15, 0], [17.4, 0], [19.4, 1], [29.4, 1], [30, 0]]); m = va(t, [[15, 0], [16, 1], [23.4, 1], [24.4, 0]]); ech.set(t > 7.4 && t < 14.2 || t > 17.4 ? "log" : "lin"); mod.set(t > 15 && t < 23.4 ? "pol" : "exp"); }
+    var BL = "#2f6fb5", OR = "#e08a2e", VE = "#0f7a5c", TI = [[0, "Comment reconnaître une exponentielle ?", ""],
+      [3.5, [["Chaque tour : "], ["× 1,5", "#1a5fa8"]], ["les premières tours sont si petites qu'on ne les voit pas", "les premières sont presque invisibles"]],
+      [7.4, "On change l'échelle du mur", ["chaque graduation multiplie par 10"]],
+      [9.7, [["Les sommets "], ["s'alignent", VE]], ["multiplier par 1,5 fait toujours la même marche", "× 1,5 fait toujours la même marche"]],
+      [14.2, [["Et avec "], ["2 × x^3", "#a85a00"], [" ?"]], ["de loin, les tours se ressemblent"]],
+      [19.5, [["Ici, "], ["rien ne s'aligne", "#c8372d"]], ["les marches rétrécissent : ce n'est pas une exponentielle", "les marches rétrécissent"]],
+      [24.4, [["Sommets alignés : ", VE], ["exponentielle"]], ["à vérifier sur une échelle logarithmique", "sur une échelle logarithmique"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), best = -1, bd = 15, i; (G.t || []).forEach(function(z, j){ var d = Math.abs(p.x - z[0]) + (p.y < z[1] ? z[1] - p.y : p.y > z[2] ? p.y - z[2] : 0); if (d < bd){ bd = d; best = j; } }); var bt = (G.b || []).filter(function(z){ return D.inBox(z[0], p, 4); })[0], carte = p.y > G.y0;
+      if (type === "down" && bt){ stop(); ech.set(bt[1]); return; } if (type === "down") G.d = {x:p.x, y:p.y, i:best}; if (type === "up" && G.d){ if (G.d.i >= 0 && Math.hypot(p.x - G.d.x, p.y - G.d.y) < 7){ sel = G.d.i; stop(); } G.d = null; }
+      if (orb.geste(type, p, carte)) return; if (type === "move") c.cv.style.cursor = bt || best >= 0 ? "pointer" : carte ? "default" : "grab"; });
+    function texte(ctx, L, x, y, sz, col, a){ D.raw(ctx, function(){ D.T(ctx, L, x, y, {s:sz, w:800, c:D.dk(ctx) ? D.nt(ctx, col) : col, a:a || "center"}); }); }
+    /* un modèle : valeur, haut du mur en linéaire et nombre de puissances de dix en logarithmique */
+    function modele(f){ var y = f(10), o = {f:f, top:y * 1.05, hi:Math.max(2, Math.ceil(Math.log10(y * 1.05)))}; o.z = function(v){ return D.lerp(v / o.top, v > 1 ? Math.log10(v) / o.hi : 0, s) * HM; }; return o; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), b = on ? 1.5 : +bs.value, E = modele(function(x){ return 2 * Math.pow(b, x); }), C3 = modele(function(x){ return 2 * x * x * x; }), pol = mod.value === "pol", log = ech.value === "log", cal = s > 0.999 && m < 0.001, i, x;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1].map ? h[1].map(function(z){ return [z[0].replace("x^3", "x³"), z[1]]; }) : h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.3) : 1);
+      else Q.head(ctx, W, log ? (pol ? [["Échelle log : "], ["encore courbée", "#c8372d"]] : [["Échelle log : "], ["une droite", VE]]) : [["Échelle ordinaire : "], ["une courbe", pol ? "#a85a00" : "#1a5fa8"]], log ? (pol ? "les marches rétrécissent de tour en tour" : ["même marche à chaque tour : log " + D.nz(b, 2) + " ≈ " + D.fx(Math.log10(b), 3), "chaque marche : log " + D.nz(b, 2) + " ≈ " + D.fx(Math.log10(b), 3)]) : pol ? "2 × x³ : les marches grandissent" : "chaque tour vaut " + D.nz(b, 2) + " fois la précédente");
+      var lg = (mob ? 51 : 52) + (!pol && E.top >= 1e5 ? 11 : 0), SS = Math.min((W - 18 - lg) / 3.72, 101), CX = lg + 5 + (W - lg - 13 - 3.72 * SS) / 2 + 1.80 * SS, CY = 82 + 2.40 * SS, bas = CY + 1.28 * SS, Y = Q.cadre(SS, CX, CY, dk, orb, [[A0, B0, HM + 0.1], [A0, B1, HM + 0.1], [A1, B0, 0], [A1, B1, -0.2], [A0, B1, -0.2], [A0, B0, -0.2]], W, 80, bas + 4, mob ? 40 : 46), I = Y.I, bx = function(x){ return 1.5 - 0.3 * x; }, AM = 0.10;
+      function zt(x){ return Math.max(0, D.lerp(E.z(E.f(x)), C3.z(C3.f(x)), m)); }
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d" + SS.toFixed(2), function(g){ Y.socle(g, A0, A1, B0, B1, {sol:dk ? "#22334f" : "#eef3f8", ep:0.14}); Y.poly(g, [[A0, B0, 0], [A0, B1, 0], [A0, B1, HM + 0.08], [A0, B0, HM + 0.08]], dk ? "#1b2c47" : "#fbfdff"); Y.boite(g, A0 - 0.06, B0, 0, 0.06, B1 - B0, HM + 0.08, dk ? ["#4d6a93", "#31496d", "#1b2c47"] : ["#ffffff", "#cfdfef", "#fbfdff"]);
+          for (var j = 0; j <= 10; j++) Y.poly(g, [[AM - 0.12, bx(j) - 0.115, 0.001], [AM + 0.12, bx(j) - 0.115, 0.001], [AM + 0.12, bx(j) + 0.115, 0.001], [AM - 0.12, bx(j) + 0.115, 0.001]], dk ? "#2c4163" : "#dbe5ef"); });
+        /* graduations du mur : elles glissent d'une échelle à l'autre */
+        [[E, 1 - m], [C3, m]].forEach(function(q){ var M = q[0], al = q[1], st = D.nice(M.top / 4.6), v, n; if (al < 0.02) return; function trait(v, txt, o, maj){ var z = M.z(v), p, w; if (z > HM + 0.06 || o * al < 0.03) return; ctx.save(); ctx.globalAlpha *= o * al; p = I(A0, B1, z); w = I(A0, B0, z); D.line(ctx, [p, w], dk ? (maj ? "#5d7aa3" : "#34496b") : maj ? "#9fb4cc" : "#dfe7f0", maj ? 1.6 : 1); if (txt && al > 0.5) texte(ctx, txt, p[0] - 8, p[1], mob ? 13 : 14, maj && s > 0.5 ? VE : "#41536b", "right"); ctx.restore(); }
+          for (v = 0; v <= M.top; v += st) trait(v, s > 0.34 ? "" : D.fx(v, st < 1 ? 1 : 0), 1 - D.u(s, 0, 0.7), 0); for (n = 0; n <= M.hi; n++){ for (v = 2; v < 10 && n < M.hi; v++) trait(v * Math.pow(10, n), "", D.u(s, 0.3, 1), 0); trait(Math.pow(10, n), s > 0.5 ? (M.hi > 4 ? "10^{" + n + "}" : D.fx(Math.pow(10, n), 0)) : "", D.u(s, 0.15, 0.8), 1); } });
+        /* les tours */
+        var col = D.mix(dk ? "#3f7fc8" : "#3f82cc", dk ? "#c8782a" : "#e8963c", m), L = []; G.t = []; for (i = 0; i <= 10; i++) (function(i){ var z = zt(i), B = bx(i), p = I(AM, B, z), q = I(AM + 0.1, B, 0); G.t[i] = [p[0], p[1] - 6, q[1] + 8]; L.push([AM, B, function(){ if (z < 0.002 && s > 0.5) return; var on1 = !on && i === sel, k0 = on1 ? D.shade(col, 0.22) : col; D.raw(ctx, function(){ Y.poly(ctx, [[AM - 0.1, B - 0.1, 0.002], [AM + 0.34, B - 0.02, 0.002], [AM + 0.34, B + 0.14, 0.002], [AM - 0.1, B + 0.1, 0.002]], dk ? "#000814" : "#1b3454", 0.13 * Math.min(1, z * 4)); }); Y.boite(ctx, AM - 0.1, B - 0.1, 0, 0.2, 0.2, Math.max(0.006, z), [D.shade(k0, 0.38), D.shade(k0, 0.02), D.shade(k0, -0.24)]); }]); })(i); Y.trie(ctx, L);
+      });
+      /* numéros des tours, au pied */
+      for (i = 0; i <= 10; i++){ var pi = I(A1 - 0.1, bx(i), 0); texte(ctx, String(i), pi[0], pi[1], mob ? 12.5 : 14, "#41536b"); } var px = I(A1 + 0.16, 0.9, 0); texte(ctx, "x", px[0], px[1] + 8, 15, "#10305c");
+      /* la ligne des sommets */
+      var P = [], n = 120, x0 = Math.max(0, m > 0.5 && s > 0 ? Math.pow(0.5 * D.lerp(0.002, 1, s), 1 / 3) : 0), cl = cal ? VE : dk ? "#dbe8fa" : "#10305c"; for (i = 0; i <= n; i++){ x = D.lerp(x0, 10, i / n); P.push(I(AM, bx(x), zt(x))); } Q.scene(ctx, function(){ if (cal){ var e0 = I(AM, bx(-0.55), zt(0) - 0.55 * (zt(1) - zt(0))), e1 = I(AM, bx(10.55), zt(10) + 0.55 * (zt(10) - zt(9))); D.line(ctx, [e0, e1], dk ? "#5fd39a" : VE, 2, [6, 4]); } D.line(ctx, P, dk ? "rgba(8,16,30,.55)" : "rgba(255,255,255,.75)", 6); D.line(ctx, P, dk && cal ? "#5fd39a" : cl, 3.2); for (i = 0; i <= 10; i++) if (i >= x0 - 1e-9){ var q = I(AM, bx(i), zt(i)); D.disc(ctx, q[0], q[1], 4.4, "#ffffff"); D.disc(ctx, q[0], q[1], 2.9, dk && cal ? "#1f8f6c" : cl); } });
+      /* la bille qui suit la ligne des sommets */
+      if (on && (t < 3.5 || t > 9.7 && t < 14 || t > 19.5 && t < 23.4 || t > 24.6)){ var tb = t < 3.5 ? t / 3.3 : t < 14 ? (t - 9.7) / 3 : t < 23.4 ? (t - 19.5) / 3 : (t - 24.6) / 3, xb = D.lerp(x0, 10, D.clamp(tb, 0, 1)), q2 = I(AM, bx(xb), zt(xb)); Q.scene(ctx, function(){ Y.bille(ctx, AM, bx(xb), zt(xb) + 0.055, 0.055, cal ? "#1f9d78" : "#f2b632"); }); }
+      /* étiquettes */
+      function etiq(i, L, dy){ var q = I(AM, bx(i), zt(i)); Q.tag(ctx, q[0] - (i > 5 ? 74 : mob ? 6 : 30), Math.max(mob ? 102 : 106, q[1] - dy), L, q[0], q[1] - 6, W); } var u = s < 0.5;
+      if (on){ if (t > 3.6 && t < 5.4) etiq(1, [["2 × 1,5 = 3", "#1a5fa8", 15]], 46); if (t > 5.5 && t < 7.4) etiq(10, [["76,9 × 1,5 ≈ 115", "#1a5fa8", 15]], 30); if (t > 19.6 && t < 23.3){ etiq(1, [["× 8", "#c8372d", 15]], 50); etiq(10, [["× 1,37", "#c8372d", 15]], 32); } }
+      else { var M0 = pol ? C3 : E, y0 = M0.f(sel); etiq(sel, [["x = " + sel, "#41536b", 13.5], ["y" + D.sg(y0, y0 < 100 ? 2 : 0) + D.nz(y0, y0 < 100 ? 2 : 0), pol ? "#a85a00" : "#1a5fa8", 15.5]], sel > 5 ? 34 : 54); }
+      if (!on && dbl.value && !pol){ var td = Math.log(2) / Math.log(b), j; for (j = 1; j * td <= 10 && j < 18; j++){ var r = I(AM, bx(j * td), zt(j * td)); D.raw(ctx, function(){ D.disc(ctx, r[0], r[1], 6, "#ffffff"); D.disc(ctx, r[0], r[1], 4.2, "#e08a1e"); }); if (td * 0.3 * 0.866 * SS > 24 || j % 2) texte(ctx, "×2", r[0] - 9, r[1] - 16, 14, "#a85a00"); } }
+      if (!SFA.studio) orb.conseil(ctx, W - 96, mob ? bas + 14 : bas - 12, T0);
+      /* carte : échelle choisie et hauteur de chaque marche */
+      var y0 = G.y0 = Math.max(bas + 10, mob ? 408 : 472), hc = H - y0 - 12, cx = 14, cw = W - 28, bw = mob ? 118 : 96; Q.carte(ctx, cx, y0, cw, hc); G.b = [["lin", "ordinaire"], ["log", "log"]].map(function(z, i){ var X = cx + 12 + i * (bw + 8), R = [X, y0 + 11, X + bw, y0 + 37], act = ech.value === z[0]; D.raw(ctx, function(){ D.rr(ctx, X, y0 + 11, bw, 26, 13); ctx.fillStyle = act ? (z[0] === "log" ? "#0f7a5c" : "#2c5d96") : dk ? "#22344f" : "#e8eef5"; ctx.fill(); }); D.raw(ctx, function(){ D.T(ctx, z[1], X + bw / 2, y0 + 24.5, {s:14, w:800, c:act ? "#ffffff" : dk ? "#b9cdea" : "#41536b"}); }); return [R, z[0]]; });
+      var yb = H - 36, yh = y0 + (mob ? 68 : 52), hm = yb - yh, F = [], mx = 0; for (i = 0; i < 10; i++){ F.push(Math.max(0, zt(i + 1) - zt(i))); mx = Math.max(mx, F[i] * (ega || (s > 0.5 && m < 0.5) ? D.lerp(1, 1.5, D.u(s, 0.5, 1)) : 1)); } var xg = cx + 14, wg = (cw - 28) / 10; if (mob) texte(ctx, "hauteur des marches", xg, y0 + 53, 14, "#41536b", "left"); var ega = cal, mot = ega ? "toutes égales" : s > 0.999 && m > 0.999 ? "elles rétrécissent" : s < 0.001 ? "elles grandissent" : ""; if (!mob) mot = mot.replace("elles", "les marches").replace("toutes", "marches toutes"); if (mot && (!on || t > 3.5)) texte(ctx, mot, cx + cw - 14, y0 + (mob ? 53 : 24.5), 14.5, ega ? VE : s > 0.5 ? "#c8372d" : pol ? "#a85a00" : "#1a5fa8", "right");
+      var ref = HM * D.lerp(D.lerp(1 / 2.9, 0.30, m), D.lerp(0.062 * 2.2, 0.26, m), s); ref = Math.max(mx, on ? ref : 0); Q.scene(ctx, function(){ F.forEach(function(z, i){ if (!i && s > 0.5 && m > 0.5) return; var hh = Math.max(1.5, z / ref * (hm - 4)); ctx.fillStyle = ega ? (dk ? "#2fae86" : "#1f9d78") : D.mix(dk ? "#3f7fc8" : "#3f82cc", dk ? "#c8782a" : "#e8963c", m); D.rr(ctx, xg + i * wg + 3, yb - hh, wg - 6, hh, Math.min(4, hh / 2)); ctx.fill(); }); D.line(ctx, [[xg, yb], [xg + 10 * wg, yb]], dk ? "#5d7aa3" : "#9fb4cc", 1.4); });
+      for (i = 0; i < 10; i++) if (!mob || i % 3 === 0 || i === 9) texte(ctx, i + "→" + (i + 1), xg + (i + 0.5) * wg, yb + 13, 12.5, "#5f6b7a"); V.end();
+      var fm = pol ? C3.f : E.f; ro.set(0, D.fx(fm(10), fm(10) > 1e4 ? 0 : 1)); ro.set(1, pol ? "—" : D.fx(Math.log(2) / Math.log(b), 2) + " unités"); ro.set(2, pol ? "—" : D.fx(Math.log10(b), 3)); ro.set(3, D.fx(fm(10) / fm(5), 2));
+      nt(pol ? "y = 2·x³ : d'une tour à l'autre, on ne multiplie pas par le même nombre (× 8, puis × 3,375, … puis × 1,37). Aucune échelle logarithmique verticale ne les aligne. En x = 0, y = 0 : cette valeur n'existe pas sur l'échelle log." : "log y = log 2 + x·log b : à chaque pas de 1, log y augmente de log b" + D.sg(Math.log10(b), 3) + D.fx(Math.log10(b), 3) + ", toujours la même marche. Valeurs d'exemple.", ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var a = ech.value === "log" ? 1 : 0, z = mod.value === "pol" ? 1 : 0, v = dt * 0.9; s += D.clamp(a - s, -v, v); m += D.clamp(z - m, -v * 1.4, v * 1.4); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c01-echelle-log> */
 
 SFA.sim({
   id:"m6-c01-demi-vie", ch:"c01", tag:"Pour aller plus loin",

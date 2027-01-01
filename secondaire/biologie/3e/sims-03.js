@@ -311,66 +311,113 @@ function actT(t){ return t<=37 ? Math.pow(2,(t-37)/10) : Math.max(0,1-Math.pow((
 function actPH(ph,opt,sd){ return Math.exp(-Math.pow((ph-opt)/sd,2)/2); }
 
 /* ===== 1 · Voyage d'un repas ===== */
+/* <v8 b3-c03-voyage-repas> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : le tube digestif en grand, le repas qu'on suit ou qu'on attrape, et la part digérée dans chaque organe */
+var H = 620;
 SFA.sim({
   id:"b3-c03-voyage-repas", ch:"c03", tag:"Classique · tombe souvent",
   titre:"Le voyage d'un repas dans le tube digestif",
-  resume:"Suis un aliment de la bouche au gros intestin : durée, pH, enzymes et part déjà digérée.",
-  but:"Choisis un aliment et fais avancer le curseur (ou lance la lecture). Observe l'organe traversé, son pH, les enzymes actives et le pourcentage digéré.",
-  aRetenir:"La digestion mécanique (mastication, brassage de l'estomac) fragmente l'aliment ; la digestion chimique découpe ses molécules (amidon, protéines, lipides) en nutriments plus petits, grâce à des enzymes. Chaque enzyme travaille à un endroit précis, à un pH précis. La plus grande partie de la digestion se termine dans l'intestin grêle.",
-  piege:"L'estomac ne digère que les protéines (début) : ce n'est pas lui qui absorbe l'essentiel des nutriments. Digestion ≠ élimination : les selles sont les restes non digérés, l'urine est une autre voie. (Durées et pH : valeurs indicatives.)",
-  build:function(k,S){
-    var c = k.canvas(400);
-    var food = k.seg("Aliment", [["pain","Pain (amidon)"],["viande","Œuf, viande (protéines)"],["beurre","Beurre (lipides)"],["pomme","Pomme (sucres, fibres)"]], "pain");
-    var pr = k.slider("Avancement dans le tube", 0, 100, 1, 20, "%");
-    var lp = k.loop(function(dt){ var v = pr.value + dt*9; if (v >= 100){ v = 100; lp.pause(); } pr.set(v); k.redraw(); });
-    k.button("▶ Lecture / pause", function(){ if (lp.running) lp.pause(); else { if (pr.value >= 100) pr.set(0); lp.play(); } }, true);
-    var ro = k.readouts(["Organe","pH","Temps écoulé","Digéré (nutriments prêts)"]);
-    var nt = k.note("","");
-    var PATH = [
-      {n:"Bouche",   a:0,  b:8,  pH:6.8, p:[[.5,.04],[.5,.10]], lab:[.5,.04,"left"], w:16},
-      {n:"Œsophage", a:8,  b:14, pH:6.8, p:[[.5,.10],[.5,.22]], lab:[.5,.16,"left"], w:9},
-      {n:"Estomac",  a:14, b:40, pH:2.0, p:[[.5,.22],[.40,.28],[.44,.36],[.58,.37],[.66,.33]], lab:[.36,.30,"right"], w:24},
-      {n:"Intestin grêle", a:40, b:70, pH:8.0, p:[[.66,.33],[.70,.49],[.30,.54],[.70,.60],[.30,.66],[.70,.72],[.62,.80]], lab:[.5,.57,"mid"], w:10},
-      {n:"Gros intestin", a:70, b:100, pH:6.5, p:[[.62,.80],[.88,.82],[.88,.42],[.12,.42],[.12,.88],[.5,.95]], lab:[.90,.62,"gi"], w:17}
-    ];
-    var TIME = [[0,0],[8,1],[14,1.5],[40,180],[70,420],[100,1440]];   /* % d'avancement → minutes */
-    var DIG = {
-      pain:[[0,0],[8,5],[40,6],[70,100],[100,100]],
-      viande:[[0,0],[14,0],[40,30],[70,100],[100,100]],
-      beurre:[[0,0],[14,0],[40,8],[70,100],[100,100]],
-      pomme:[[0,0],[40,0],[70,90],[100,90]]
-    };
+  resume:"Suis un aliment de la bouche au gros intestin : durée, pH, enzymes, et la part digérée dans chaque organe.",
+  but:"Attrape le repas et fais-le avancer dans le tube digestif, ou touche un organe à droite. Change d'aliment : où est-il digéré ? La loupe montre ses molécules.",
+  aRetenir:"La digestion mécanique (mastication, brassage de l'estomac) fragmente l'aliment ; la digestion chimique découpe ses molécules (amidon, protéines, lipides) en nutriments plus petits, grâce à des enzymes. Chaque enzyme travaille à un endroit précis, à un pH précis. La plus grande partie de la digestion se fait dans l'intestin grêle.",
+  piege:"L'estomac ne fait que commencer la digestion des protéines : ce n'est pas lui qui absorbe l'essentiel des nutriments. Digestion ≠ élimination : les selles sont les restes non digérés, l'urine est une autre voie. (Durées, pH et parts digérées : valeurs indicatives.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = false, joue = false, pv = 20;
+    var food = k.seg("Aliment", [["pain", "Pain (amidon)"], ["viande", "Œuf, viande (protéines)"], ["beurre", "Beurre (lipides)"], ["pomme", "Pomme (sucres, fibres)"]], "pain", stop), pr = k.slider("Avancement dans le tube", 0, 100, 1, 20, "%", stop);
+    k.button("▶ Avancer / pause", function(){ var j = joue; stop(); joue = !j; if (joue && pv >= 100){ pv = 0; pr.set(0); } }, true);
+    var demo = D.demo(k, function(){ joue = false; food.set("pain"); drive(0); }), ro = k.readouts(["Organe", "pH", "Temps écoulé", "Digéré (nutriments prêts)"]), nt = D.note(k);
+    function stop(){ demo.stop(); joue = false; pv = +pr.value; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+    function drive(t){ pv = va(t, [[0, 1], [3.4, 7.9], [4.9, 7.96], [6.8, 14], [11.2, 40], [16.6, 69.9], [20.8, 69.95], [21.2, 71], [26, 99]]); pr.set(Math.round(pv)); }
+    var OG = [{n:"Bouche", a:0, b:8, pH:6.8, d:"1 min"}, {n:"Œsophage", a:8, b:14, pH:6.8, d:"30 s"}, {n:"Estomac", a:14, b:40, pH:2, d:"3 h"}, {n:"Intestin grêle", a:40, b:70, pH:8, d:"4 h"}, {n:"Gros intestin", a:70, b:100, pH:6.5, d:"17 h"}],
+      TIME = [[0, 0], [8, 1], [14, 1.5], [40, 180], [70, 420], [100, 1440]], DIG = {pain:[[0, 0], [8, 5], [14, 5], [40, 6], [70, 100], [100, 100]], viande:[[0, 0], [14, 0], [40, 30], [70, 100], [100, 100]], beurre:[[0, 0], [14, 0], [40, 8], [70, 100], [100, 100]], pomme:[[0, 0], [40, 0], [70, 90], [100, 90]]};
+    var FC = {pain:["#d9a04a", "#f0cd8c", "#e8912a"], viande:["#a9503c", "#d99a80", "#7a4fc4"], beurre:["#e3b93a", "#f8e39a", "#c79a12"], pomme:["#9fb54a", "#dbe3a0", "#e8912a"]}, VT = "#0f7a5c";
+    var NOM = {pain:["amidon", "glucose"], viande:["protéines", "acides aminés"], beurre:["lipides", "acides gras"], pomme:["fibres", "sucres"]}, QUI = {pain:"pain", viande:"viande", beurre:"beurre", pomme:"pomme"};
     var TXT = {
-      pain:["Mastication (digestion mécanique) et amylase salivaire : début de découpe de l'amidon.","Transport par ondes de contraction (péristaltisme) : aucune digestion.","Brassage ; l'acide arrête l'amylase de la salive : presque plus de digestion de l'amidon.","Amylase du pancréas puis enzymes de l'intestin : amidon → glucose. Le glucose est absorbé.","Il reste surtout des fibres : absorption d'eau, action des bactéries."],
-      viande:["Mastication seulement : aucune enzyme de la bouche ne digère les protéines.","Transport par péristaltisme.","Acide (pH ≈ 2) et pepsine : les protéines sont coupées en morceaux (peptides).","Enzymes du pancréas (trypsine) et de l'intestin : peptides → acides aminés, absorbés.","Peu de nutriments restants : absorption d'eau, formation des selles."],
-      beurre:["Le beurre fond à 37 °C, mais aucune digestion chimique ici.","Transport par péristaltisme.","Brassage ; très peu de digestion (lipase gastrique faible).","La bile émulsionne la graisse (gouttelettes), puis la lipase du pancréas : lipides → acides gras + glycérol, absorbés.","Peu de nutriments restants : absorption d'eau."],
-      pomme:["Mastication : les cellules de la pomme sont broyées, glucose et fructose libérés.","Transport par péristaltisme.","Brassage ; les sucres simples n'ont pas besoin d'être digérés.","Glucose et fructose, déjà petits, sont absorbés directement. Les fibres ne sont pas digérées.","Les fibres nourrissent les bactéries du microbiote ; l'eau est absorbée."]
-    };
-    function interp(tab,x){ for (var i=1;i<tab.length;i++) if (x<=tab[i][0]) return tab[i-1][1] + (tab[i][1]-tab[i-1][1])*(x-tab[i-1][0])/(tab[i][0]-tab[i-1][0] || 1); return tab[tab.length-1][1]; }
-    function along(pts,u){ var L=[0],i; for (i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot((pts[i][0]-pts[i-1][0])*c.W,(pts[i][1]-pts[i-1][1])*c.H)); var d=u*L[L.length-1]; for (i=1;i<pts.length;i++) if (d<=L[i]){ var t=(d-L[i-1])/((L[i]-L[i-1])||1); return [(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t)*c.W,(pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t)*c.H]; } var q=pts[pts.length-1]; return [q[0]*c.W,q[1]*c.H]; }
-    function fmtT(m){ return m<2 ? S.fmt(m*60,0)+" s" : m<120 ? S.fmt(m,0)+" min" : S.fmt(m/60,1)+" h"; }
-    k.draw(function(){
-      c.clear(); var g = c.ctx, p = pr.value, idx = 0, i;
-      for (i=0;i<PATH.length;i++) if (p>=PATH[i].a) idx = i;
-      for (i=PATH.length-1;i>=0;i--){
-        var o = PATH[i], act = i===idx;
-        g.save(); g.lineCap="round"; g.lineJoin="round"; g.strokeStyle = act ? (o.pH<4 ? "#e9a99c" : "#f2c99a") : "#ecdcd6"; g.lineWidth = o.w+(act?5:0);
-        g.beginPath(); o.p.forEach(function(q,j){ if (j) g.lineTo(q[0]*c.W,q[1]*c.H); else g.moveTo(q[0]*c.W,q[1]*c.H); }); g.stroke();
-        g.strokeStyle = act ? "#b56a50" : "#c9b2aa"; g.lineWidth = 1.5; g.stroke(); g.restore();
-      }
-      PATH.forEach(function(o,i){ var q = o.lab, x = q[0]*c.W, al = q[2]==="right" ? "right" : "left"; if (q[2]==="mid"){ x = c.W*.5; al="center"; } if (q[2]==="gi"){ x = c.W-6; al="right"; }
-        if (q[2]==="left") x += 14; if (q[2]==="right") x -= 16;
-        T(c,i===4?"Gros intestin":o.n,x,q[1]*c.H,{size:12,align:al,color:i===idx?P.violet:P.grey,bg:q[2]==="mid"?"rgba(255,255,255,.85)":null}); });
-      var o = PATH[idx], u = (p-o.a)/(o.b-o.a), pos = along(o.p,Math.max(0,Math.min(1,u)));
-      var col = {pain:"#d9a441",viande:"#c0392b",beurre:"#f4d03f",pomme:"#c0392b"}[food.value];
-      D.dot(c,pos[0],pos[1],8,col); circ(c,pos[0],pos[1],8,null,P.ink,1.5);
-      var dg = interp(DIG[food.value],p);
-      rect(c,12,c.H-24,c.W-24,10,"#eee",P.grey,1,5); rect(c,12,c.H-24,(c.W-24)*dg/100,10,P.green,null,0,5);
-      ro.set(0,o.n); ro.set(1,S.fmt(o.pH,1)); ro.set(2,fmtT(interp(TIME,p))); ro.set(3,S.fmt(dg,0)+" %");
-      nt.set("<b>"+o.n+".</b> "+TXT[food.value][idx], "ok");
-    });
+      pain:["Mastication (digestion mécanique) et amylase de la salive : la découpe de l'amidon commence.", "Transport par des ondes de contraction (péristaltisme) : aucune digestion.", "Brassage ; l'acide arrête l'amylase de la salive : presque plus de digestion de l'amidon.", "Amylase du pancréas puis enzymes de l'intestin : amidon → glucose. Le glucose passe dans le sang.", "Il reste surtout des fibres : absorption d'eau, action des bactéries."],
+      viande:["Mastication seulement : aucune enzyme de la bouche ne digère les protéines.", "Transport par des ondes de contraction (péristaltisme).", "Acide (pH ≈ 2) et pepsine : les protéines sont coupées en morceaux.", "Enzymes du pancréas et de l'intestin : morceaux de protéines → acides aminés, qui passent dans le sang.", "Peu de nutriments restants : absorption d'eau, formation des selles."],
+      beurre:["Le beurre fond à 37 °C, mais presque aucune digestion chimique ici.", "Transport par des ondes de contraction (péristaltisme).", "Brassage ; très peu de digestion des lipides.", "La bile disperse la graisse en gouttelettes, puis la lipase du pancréas agit : lipides → acides gras et glycérol, absorbés.", "Peu de nutriments restants : absorption d'eau."],
+      pomme:["Mastication : les cellules de la pomme sont broyées, glucose et fructose sont libérés.", "Transport par des ondes de contraction (péristaltisme).", "Brassage ; le glucose et le fructose n'ont pas besoin d'être découpés.", "Glucose et fructose, déjà petits, passent directement dans le sang. Les fibres ne sont pas digérées.", "Les fibres nourrissent les bactéries du microbiote ; l'eau est absorbée."]};
+    var COURT = {pain:["la salive commence à couper l'amidon", "il descend, sans être digéré", "il est brassé dans l'acide", "les enzymes coupent l'amidon en glucose", "il ne reste que des fibres et de l'eau"], viande:["elle est mâchée, sans être digérée", "elle descend, sans être digérée", "la pepsine commence à couper les protéines", "les protéines deviennent des acides aminés", "il ne reste que peu de chose, et de l'eau"], beurre:["il fond, sans être digéré", "il descend, sans être digéré", "il est brassé, très peu digéré", "la bile le disperse, la lipase le coupe", "il ne reste que peu de chose, et de l'eau"], pomme:["elle est broyée, ses sucres sortent", "elle descend, sans être digérée", "elle est brassée dans l'acide", "ses sucres passent dans le sang", "ses fibres nourrissent les bactéries"]};
+    var TI = [[0, "Où ton repas est-il vraiment digéré ?"], [3.4, "La salive commence", "5 % du pain digéré dans la bouche"], [6.8, "L'estomac brasse pendant 3 heures", "son acide arrête l'enzyme de la salive"], [11.2, "L'intestin grêle découpe l'amidon", "avec les enzymes du pancréas"],
+      [16.6, [["94 % digérés", VT], [" dans l'intestin grêle"]], "le glucose passe dans le sang"], [21, [["Surtout dans "], ["l'intestin grêle", VT], [""]], "l'estomac n'a digéré que 1 % du pain"]];
+    function interp(tab, x){ for (var i = 1; i < tab.length; i++) if (x <= tab[i][0]) return tab[i - 1][1] + (tab[i][1] - tab[i - 1][1]) * (x - tab[i - 1][0]) / (tab[i][0] - tab[i - 1][0] || 1); return tab[tab.length - 1][1]; }
+    function fmtT(m){ return m < 1 ? S.fmt(m * 60, 0) + " s" : m < 120 ? S.fmt(m, 0) + " min" : S.fmt(m / 60, 1) + " h"; }
+    /* ---- anatomie : lignes lissées (repère du corps : 0 au milieu, y de 0 au sommet du crâne à 490) ---- */
+    function lisse(P, n){ var L = [], i, j; n = n || 10; for (i = 0; i < P.length - 1; i++){ var a = P[Math.max(0, i - 1)], b = P[i], d = P[i + 1], e = P[Math.min(P.length - 1, i + 2)]; for (j = 0; j < n; j++){ var u = j / n, u2 = u * u, u3 = u2 * u; L.push([0, 1].map(function(q){ return 0.5 * (2 * b[q] + (d[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * d[q] - e[q]) * u2 + (3 * b[q] - a[q] - 3 * d[q] + e[q]) * u3); })); } } L.push(P[P.length - 1]); return L; }
+    function mes(L){ var s = [0], i; for (i = 1; i < L.length; i++) s.push(s[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); L.s = s; L.l = s[s.length - 1]; return L; }
+    function en(L, d){ d = D.clamp(d, 0, L.l); var i = 1; while (i < L.length - 1 && L.s[i] < d) i++; var u = (d - L.s[i - 1]) / (L.s[i] - L.s[i - 1] || 1); return [D.lerp(L[i - 1][0], L[i][0], u), D.lerp(L[i - 1][1], L[i][1], u)]; }
+    function part(L, a, b){ a = D.clamp(a, 0, L.l); b = D.clamp(b, 0, L.l); var P = [en(L, a)], i; for (i = 0; i < L.length; i++) if (L.s[i] > a && L.s[i] < b) P.push(L[i]); P.push(en(L, b)); return P; }
+    var GR = [[-12, 300], [-34, 302], [-43, 318], [-38, 340], [-18, 346], [12, 338], [36, 344], [52, 356], [42, 371], [22, 366], [0, 374], [-22, 367], [-44, 372], [-53, 385], [-42, 395], [-20, 390], [0, 397], [22, 390], [44, 394], [54, 407], [43, 418], [22, 414], [0, 421], [-20, 414], [-40, 418], [-56, 430], [-74, 432]];
+    var CH = [[[-44, 93], [-24, 89], [-4, 92], [6, 106], [7, 120]], [[7, 120], [6, 150], [7, 190], [9, 240]], [[9, 240], [34, 252], [54, 274], [48, 298], [22, 306], [-12, 300]], GR, [[-74, 432], [-86, 418], [-87, 385], [-86, 350], [-74, 327], [-40, 326], [0, 332], [40, 326], [74, 320], [89, 338], [90, 380], [88, 418], [74, 444], [48, 452], [24, 440], [4, 450], [0, 488]]].map(function(p){ return mes(lisse(p)); }), CO = mes(lisse([[-80, 446]].concat([[-87, 418], [-87, 385], [-86, 350], [-74, 327], [-40, 326], [0, 332], [40, 326], [74, 320], [89, 338], [90, 380], [88, 418], [74, 444], [48, 452], [24, 440], [4, 450], [0, 492]])));
+    function ou(p){ var i = 0, j; for (j = 0; j < 5; j++) if (p >= OG[j].a) i = j; var o = OG[i]; return {i:i, u:D.clamp((p - o.a) / (o.b - o.a), 0, 1)}; }
+    function pos(p){ var o = ou(p), L = CH[o.i]; return en(L, o.u * L.l); }
+    function proche(q){ var b = 1e9, r = 0, i, j; for (i = 0; i < 5; i++) for (j = 0; j <= 60; j++){ var z = en(CH[i], j / 60 * CH[i].l), d = Math.hypot(z[0] - q.x, z[1] - q.y); if (d < b){ b = d; r = OG[i].a + (OG[i].b - OG[i].a) * j / 60; } } return [r, b]; }
+    /* ---- gestes : le repas s'attrape, les organes se touchent ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), z = {x:(p.x - G.cx) / G.f, y:(p.y - G.cy) / G.f}, r = (G.ro || []).filter(function(b){ return D.inBox(b, p, 0); })[0], P = pos(pv), h = Math.hypot(P[0] - z.x, P[1] - z.y) < 30, m = proche(z), pr0 = m[1] < 16;
+      if (type === "move"){ c.cv.style.cursor = h ? "grab" : r || pr0 ? "pointer" : "default"; return; } if (type === "down"){ if (r){ stop(); pv = r[4]; pr.set(pv); } else if (h || pr0) drag = true; }
+      if (drag && (type === "down" || type === "drag")){ demo.stop(); joue = false; var t = m[0]; if (type === "drag" && Math.abs(t - pv) > 22) t = pv + (t > pv ? 1 : -1); pv = t; pr.set(Math.round(t)); c.cv.style.cursor = "grabbing"; } if (type === "up") drag = false; });
+    /* ---- dessin ---- */
+    function tr(x, P, col, w, al){ x.save(); if (al != null) x.globalAlpha *= al; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = x.lineCap = "round"; x.beginPath(); P.forEach(function(q, i){ x[i ? "lineTo" : "moveTo"](q[0], q[1]); }); x.stroke(); x.restore(); }
+    function tuyau(x, P, w, col, act){ var b = D.shade(col, -0.36); tr(x, P, b, w + 2.6); tr(x, P, D.shade(col, -0.06), w); x.save(); x.translate(-w * 0.1, -w * 0.13); tr(x, P, D.shade(col, 0.20), w * 0.58); x.translate(-w * 0.06, -w * 0.09); tr(x, P, D.shade(col, 0.55), w * 0.17, 0.8); x.restore(); }
+    function forme(x, fn, g, b, lw){ x.beginPath(); fn(x); x.closePath(); x.fillStyle = g; x.fill(); if (b){ x.strokeStyle = b; x.lineWidth = lw || 1.5; x.lineJoin = "round"; x.stroke(); } }
+    function silhouette(x){ x.moveTo(-114, 640); x.lineTo(-116, 452); x.bezierCurveTo(-116, 404, -102, 372, -102, 330); x.bezierCurveTo(-102, 300, -106, 262, -116, 222); x.bezierCurveTo(-122, 196, -118, 176, -96, 168); x.bezierCurveTo(-62, 156, -26, 160, -25, 138); x.quadraticCurveTo(-26, 128, -32, 121); x.quadraticCurveTo(-46, 121, -51, 113); x.quadraticCurveTo(-53, 106, -51, 102); x.quadraticCurveTo(-57, 99, -52, 94); x.lineTo(-52, 91); x.quadraticCurveTo(-59, 87, -54, 80); x.quadraticCurveTo(-68, 78, -65, 70); x.quadraticCurveTo(-57, 60, -53, 49); x.quadraticCurveTo(-57, 40, -52, 28); x.bezierCurveTo(-42, 4, -14, -4, 8, -1); x.bezierCurveTo(42, 3, 58, 26, 57, 54); x.bezierCurveTo(56, 78, 40, 92, 36, 112); x.bezierCurveTo(33, 128, 32, 142, 42, 149); x.bezierCurveTo(54, 158, 76, 160, 96, 168); x.bezierCurveTo(118, 176, 122, 196, 116, 222); x.bezierCurveTo(106, 262, 102, 300, 102, 330); x.bezierCurveTo(102, 372, 116, 404, 116, 452); x.lineTo(114, 640); }
+    function estomac(x, e){ var a = Math.sin(T0 * 2.6) * 3.2 * e, b = Math.sin(T0 * 2.6 + 1.7) * 3.2 * e, d = Math.sin(T0 * 2.6 + 3.2) * 2.6 * e; x.moveTo(2, 236); x.bezierCurveTo(6, 246, 14, 226, 34, 224); x.bezierCurveTo(62, 220, 82 + a, 240, 83 + a, 266); x.bezierCurveTo(84 + b, 294, 64 + b, 322 + d, 32, 322 + d); x.bezierCurveTo(14, 322 + d, 4, 312, -12, 309); x.lineTo(-12, 291); x.bezierCurveTo(4, 292, 22 + d, 294, 27 + d, 281); x.bezierCurveTo(33, 266, 18, 258, 2, 240); }
+    function corps(x, dk, o, dg, al2){ var i, j, pi = o.i, u = o.u, L, f = FC[food.value], dim = function(j, col){ return j === pi ? col : D.mix(col, dk ? "#3a4560" : "#dccbc6", dk ? 0.42 : 0.38); };
+      forme(x, silhouette, D.lin(x, -110, 0, 116, 0, dk ? [[0, "#22334f"], [0.45, "#2e4264"], [1, "#1c2b46"]] : [[0, "#e9dacf"], [0.42, "#f7ede6"], [1, "#e0cfc3"]]), dk ? "#4a628a" : "#cdb7a9", 1.6);
+      x.fillStyle = dk ? "#9fb0cc" : "#8d7769"; x.beginPath(); x.ellipse(-42, 52, 4.2, 2.1, 0.1, 0, 6.2832); x.fill(); x.strokeStyle = dk ? "#4a628a" : "#cdb7a9"; x.lineWidth = 1.6; x.beginPath(); x.ellipse(14, 62, 7, 11, 0.15, -2.2, 1.9); x.stroke();
+      /* foie, vésicule, pancréas */
+      var li = dim(3, "#9a4a3c"); forme(x, function(x){ x.moveTo(-94, 258); x.bezierCurveTo(-92, 226, -60, 222, -24, 227); x.bezierCurveTo(4, 231, 26, 234, 40, 242); x.bezierCurveTo(22, 262, -10, 268, -34, 282); x.bezierCurveTo(-60, 298, -94, 300, -94, 258); }, D.lin(x, -60, 224, -40, 300, [[0, D.shade(li, 0.26)], [0.5, li], [1, D.shade(li, -0.25)]]), D.shade(li, -0.4), 1.5); x.save(); x.globalAlpha *= 0.3; x.fillStyle = "#ffffff"; x.beginPath(); x.ellipse(-62, 240, 20, 5, -0.25, 0, 6.2832); x.fill(); x.restore();
+      forme(x, function(x){ x.ellipse(-48, 289, 7, 12, 0.5, 0, 6.2832); }, dim(3, "#5d9a4a"), dim(3, "#3f6e33"), 1.3);
+      /* gros intestin : bosselures, puis bandelette */
+      var co = dim(4, "#c98d72"), n = Math.round(CO.l / 15); [3, 0].forEach(function(e){ for (i = 0; i <= n; i++){ var q = en(CO, i / n * CO.l), r = (i > n - 4 ? 9.5 : 13) * (i % 1 ? 1 : 1); x.beginPath(); x.arc(q[0], q[1], r + e / 2, 0, 6.2832); x.fillStyle = e ? D.shade(co, -0.38) : co; x.fill(); } }); x.save(); x.translate(-3.4, -3.8); for (i = 0; i <= n; i++){ var q2 = en(CO, i / n * CO.l); x.beginPath(); x.arc(q2[0], q2[1], i > n - 4 ? 4 : 6.4, 0, 6.2832); x.fillStyle = D.shade(co, 0.20); x.fill(); } x.restore(); tr(x, part(CO, 8, CO.l - 30), D.shade(co, -0.14), 2.2, 0.75);
+      for (i = 0; i < n; i++){ q = en(CO, (i + 0.5) / n * CO.l); var q3 = en(CO, (i + 0.5) / n * CO.l + 1.5), an = Math.atan2(q3[1] - q[1], q3[0] - q[0]) + Math.PI / 2, rr = i > n - 5 ? 8 : 11.5; x.save(); x.globalAlpha *= 0.4; x.strokeStyle = D.shade(co, -0.42); x.lineWidth = 1.2; x.beginPath(); x.moveTo(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr); x.lineTo(q[0] + Math.cos(an) * rr * 0.35, q[1] + Math.sin(an) * rr * 0.35); x.moveTo(q[0] - Math.cos(an) * rr, q[1] - Math.sin(an) * rr); x.lineTo(q[0] - Math.cos(an) * rr * 0.35, q[1] - Math.sin(an) * rr * 0.35); x.stroke(); x.restore(); }
+      var pa = dim(3, "#e3b55c"); forme(x, function(x){ x.moveTo(-36, 312); x.bezierCurveTo(-30, 302, -8, 306, 16, 306); x.bezierCurveTo(44, 306, 62, 292, 84, 288); x.bezierCurveTo(88, 296, 70, 312, 44, 318); x.bezierCurveTo(14, 326, -10, 322, -22, 332); x.bezierCurveTo(-34, 332, -40, 322, -36, 312); }, D.lin(x, 0, 296, 0, 330, [[0, D.shade(pa, 0.3)], [1, D.shade(pa, -0.14)]]), D.shade(pa, -0.35), 1.2);
+      /* œsophage, estomac, intestin grêle */
+      tuyau(x, CH[1].concat([[12, 246]]), 11, dim(1, "#e08f80")); var ec = dim(2, "#e58e80"), sh = function(x){ estomac(x, pi === 2 ? 1 : 0.15); }; forme(x, sh, D.rad(x, 42, 250, 4, 80, [[0, D.shade(ec, 0.36)], [0.55, ec], [1, D.shade(ec, -0.22)]]), D.shade(ec, -0.42), 1.8);
+      if (pi === 2 || (pi === 3 && u < 0.16)){ var lv = pi === 2 ? D.lerp(298, 252, Math.min(1, u * 5)) + Math.max(0, u - 0.55) * 90 : 310; x.save(); x.beginPath(); sh(x); x.closePath(); x.clip(); x.beginPath(); x.moveTo(-20, 330); for (i = -20; i <= 90; i += 6) x.lineTo(i, lv + Math.sin(i * 0.12 + T0 * 4) * 2.6); x.lineTo(90, 330); x.closePath(); x.globalAlpha *= 0.9; x.fillStyle = D.lin(x, 0, lv, 0, 325, [[0, D.mix(f[1], "#e9d27a", 0.35)], [1, D.mix(f[0], "#b98b3a", 0.3)]]); x.fill(); for (i = 0; i < 12; i++){ var a = i * 2.4 + T0 * (0.9 + 0.1 * (i % 3)), rx = 22 * Math.sqrt((i + 1) / 12); x.globalAlpha = 0.9; x.fillStyle = i % 2 ? f[0] : f[1]; x.beginPath(); x.arc(46 + Math.cos(a) * rx * 1.15, Math.max(lv + 5, 288 + Math.sin(a) * rx), D.lerp(4.4, 2, u), 0, 6.2832); x.fill(); } x.restore(); forme(x, sh, "rgba(0,0,0,0)", D.shade(ec, -0.42), 1.8); }
+      tuyau(x, CH[3], 15, dim(3, "#eda596")); for (i = 1; i < CH[3].l / 9; i++){ var g0 = en(CH[3], i * 9), g1 = en(CH[3], i * 9 + 1), ag = Math.atan2(g1[1] - g0[1], g1[0] - g0[0]) + Math.PI / 2; x.save(); x.globalAlpha *= 0.22; tr(x, [[g0[0] - Math.cos(ag) * 6, g0[1] - Math.sin(ag) * 6], [g0[0] + Math.cos(ag) * 2, g0[1] + Math.sin(ag) * 2]], "#8a3b30", 1.1); x.restore(); }
+      /* bouche en coupe : cavité, langue, dents, pharynx */
+      forme(x, function(x){ x.moveTo(-51, 92); x.bezierCurveTo(-42, 80, -10, 76, 4, 86); x.bezierCurveTo(13, 94, 13, 108, 13, 122); x.lineTo(1, 122); x.bezierCurveTo(0, 112, -6, 108, -16, 108); x.bezierCurveTo(-34, 110, -46, 104, -51, 94); }, dim(0, "#b04a44"), dim(0, "#7c2f2c"), 1.3); forme(x, function(x){ x.moveTo(-42, 101); x.bezierCurveTo(-36, 94, -12, 92, -3, 102); x.bezierCurveTo(-4, 110, -36, 110, -42, 101); }, dim(0, "#e58e86"), null);
+      var mc = pi === 0 ? Math.abs(Math.sin(T0 * 5)) * 2.4 : 0; x.fillStyle = dk ? "#dfe8f4" : "#ffffff"; [[-46, 85.5, 5], [-39, 83, 5], [-32, 81.5, 5]].forEach(function(t){ x.fillRect(t[0], t[1], 5.6, 5); }); [[-45, 99], [-38, 102], [-31, 103]].forEach(function(t){ x.fillRect(t[0], t[1] - mc, 5.6, 5); });
+      /* le repas */
+      L = CH[pi]; var d = u * L.l, P = pos(pv), rest = D.clamp(1 - dg / 100, 0, 1); if (pi === 0){ for (i = 0; i < 7; i++){ var r0 = D.lerp(5.6, 3.6, u), g = i * 2.4 + T0 * 0.6; x.beginPath(); x.arc(P[0] + Math.cos(g) * 5.4 * Math.sqrt(i / 7), P[1] + Math.sin(g) * 3.6 * Math.sqrt(i / 7), r0, 0, 6.2832); x.fillStyle = i % 2 ? f[0] : f[1]; x.fill(); } }
+      else if (pi === 1){ tr(x, part(L, d - 9, d + 9), dim(1, "#e08f80"), 19); tr(x, part(L, d - 9, d + 9), f[0], 11.5); tr(x, part(L, d - 6, d + 4), f[1], 5, 0.8); tr(x, part(L, d - 22, d - 19), "#8a3b30", 7, 0.5); }
+      else if (pi === 3){ var hw = 30; tr(x, part(L, d - hw, d + hw), D.shade("#eda596", 0.1), 17.5); tr(x, part(L, d - hw, d + hw), D.mix(f[1], f[0], 0.4), 10.5, 0.45 + 0.55 * rest); for (i = 0; i < 9; i++){ var z = en(L, d - hw + 2 * hw * ((i + 0.5) / 9)); x.beginPath(); x.arc(z[0] + Math.sin(i * 7) * 2.4, z[1] + Math.cos(i * 5) * 2.4, 1 + 2.4 * rest, 0, 6.2832); x.fillStyle = i % 2 ? f[0] : D.shade(f[1], 0.2); x.fill(); }
+        for (i = 0; i < 10; i++){ var v = (T0 * 0.55 + i / 10) % 1, z0 = en(L, d - hw + 2 * hw * ((i * 0.37) % 1)), az = i * 2.1; x.save(); x.globalAlpha *= Math.sin(Math.PI * v); x.beginPath(); x.arc(z0[0] + Math.cos(az) * 24 * v, z0[1] + Math.sin(az) * 24 * v, 3, 0, 6.2832); x.fillStyle = f[2]; x.fill(); x.strokeStyle = "#ffffff"; x.lineWidth = 0.9; x.stroke(); x.restore(); }
+        if (u < 0.42) for (i = 0; i < 7; i++){ var w = (T0 * 0.6 + i / 7) % 1, de = [D.lerp(60, -36, w), D.lerp(300, 318, w) + Math.sin(w * 3) * 3]; x.save(); x.globalAlpha *= Math.min(1, 4 * w * (1 - w)); x.fillStyle = VT; x.beginPath(); x.arc(de[0], de[1], 2.5, 0, 6.2832); x.fill(); x.restore(); } }
+      else if (pi === 4){ for (i = 0; i < 3; i++){ var zz = en(L, d - 11 + i * 11); x.beginPath(); x.arc(zz[0], zz[1], 7.5, 0, 6.2832); x.fillStyle = D.mix(f[0], "#7a5230", 0.45 + 0.5 * u); x.fill(); x.beginPath(); x.arc(zz[0] - 2, zz[1] - 2.4, 3, 0, 6.2832); x.fillStyle = "rgba(255,255,255,.25)"; x.fill(); } for (i = 0; i < 6; i++){ var vv = (T0 * 0.5 + i / 6) % 1, y0 = en(L, d - 16 + 32 * ((i * 0.41) % 1)), ay = i * 2.3; x.save(); x.globalAlpha *= Math.sin(Math.PI * vv) * 0.95; x.fillStyle = "#3d8fd6"; x.beginPath(); x.arc(y0[0] + Math.cos(ay) * 22 * vv, y0[1] + Math.sin(ay) * 22 * vv, 2.6, 0, 6.2832); x.fill(); x.restore(); } }
+      /* anneau : on peut l'attraper */
+      x.strokeStyle = dk ? "#ffffff" : "#13233a"; x.lineWidth = 2; x.globalAlpha *= 0.85; x.beginPath(); x.arc(P[0], P[1], 15, 0, 6.2832); x.stroke(); if (!demo.on){ var ap = (T0 * 0.8) % 1; x.globalAlpha *= 1 - ap; x.beginPath(); x.arc(P[0], P[1], 15 + 8 * ap, 0, 6.2832); x.stroke(); } }
+    /* loupe : les molécules, attachées puis séparées */
+    function loupe(ctx, x, y, r, dg, dk){ var f = FC[food.value], po = food.value === "pomme", i, j; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(15,27,45,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; D.disc(ctx, x, y, r + 4, dk ? "#8fa5c4" : "#31517a"); ctx.restore(); D.disc(ctx, x, y, r, dk ? "#16243a" : "#fbfcfe"); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip();
+        var N = 5, R = r * 0.125, px = r * 0.37; for (j = 0; j < 3; j++){ var M = []; for (i = 0; i < N; i++){ var id = j * N + i, fib = po && j === 1, cut = po ? (fib ? 0 : 1) : D.clamp((dg / 100 * 1.25 - ((id * 7) % 15) / 15 * 0.25 - ((id * 7) % 15) / 15 * 0.75) * 6, 0, 1), g = T0 * 0.7 + id * 1.9; M.push([x + (i - 2) * px + Math.cos(g) * (1.5 + cut * r * 0.07), y + (j - 1) * r * 0.52 + Math.sin(i * 1.3 + j) * r * 0.08 + Math.sin(g * 1.3) * (1.2 + cut * r * 0.09), cut]); }
+          for (i = 1; i < N; i++){ var ct = Math.max(M[i][2], M[i - 1][2]); if (ct < 0.5) D.line(ctx, [M[i - 1], M[i]], dk ? "#c4d2e8" : "#4b5a70", Math.max(2.4, r * 0.05)); }
+          M.forEach(function(m){ var fc = po && j === 1 ? "#6f9a4a" : D.mix(f[0], f[2], m[2]); ctx.beginPath(); if (food.value === "pain" || po) for (var a = 0; a < 6; a++) ctx[a ? "lineTo" : "moveTo"](m[0] + Math.cos(a * Math.PI / 3) * R * 1.18, m[1] + Math.sin(a * Math.PI / 3) * R * 1.18); else ctx.arc(m[0], m[1], R, 0, 6.2832); ctx.closePath(); ctx.fillStyle = D.lin(ctx, m[0], m[1] - R, m[0], m[1] + R, [[0, D.shade(fc, 0.3)], [1, D.shade(fc, -0.12)]]); ctx.fill(); ctx.strokeStyle = D.shade(fc, -0.4); ctx.lineWidth = 1.1; ctx.stroke(); }); } ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), o = ou(pv), O = OG[o.i], fo = food.value, dg = interp(DIG[fo], pv), tm = interp(TIME, pv), i;
+      var f = G.f = mob ? 0.92 : 1.05, cx = G.cx = mob ? 102 : Math.min(W * 0.29, 168), cy = G.cy = mob ? 112 : 96;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, 90, W - 20, H - 100, 14); ctx.clip(); ctx.translate(cx, cy); ctx.scale(f, f); corps(ctx, dk, o, dg); ctx.restore(); });
+      D.head(ctx, W, on ? h[1] : [[O.n + " : "], [D.fx(dg, 0) + " % digéré", VT]], on ? h[2] || "" : COURT[fo][o.i], null, on ? D.u(t, h[0], h[0] + 0.3) : 1);
+      /* colonne de droite : la part digérée dans chaque organe */
+      var x0 = mob ? 204 : Math.max(W * 0.57, 300), w0 = W - 12 - x0, y0 = 96, hl = mob ? 62 : 62;
+      var ly = y0 + 5 * hl + 32, r = Math.min(mob ? 56 : 62, (w0 - 10) / 2), lx = x0 + w0 / 2, by = ly + r + (mob ? 10 : 12); var P = pos(pv), q0 = [cx + P[0] * f, cy + P[1] * f]; var an = Math.atan2(by - q0[1], lx - q0[0]); D.line(ctx, [[q0[0] + Math.cos(an) * 15 * f, q0[1] + Math.sin(an) * 15 * f], [lx - Math.cos(an) * (r + 3), by - Math.sin(an) * (r + 3)]], dk ? "#8fa5c4" : "#31517a", 1.6, [5, 4]);
+      D.card(ctx, x0, y0, w0, 5 * hl + 32, 12); D.T(ctx, mob ? "digéré ici" : "part digérée ici", x0 + 12, y0 + 17, {s:13.5, w:800, c:D.MUT, a:"left"}); G.ro = [];
+      OG.forEach(function(g, j){ var y = y0 + 32 + j * hl, act = j === o.i, fait = pv >= g.b - 0.15, da = Math.max(0, interp(DIG[fo], Math.min(pv, g.b)) - interp(DIG[fo], g.a)), vu = pv > g.a + 0.01, su = fait && !(on && j === 3 && t < 16.6); G.ro.push([x0, y, x0 + w0, y + hl, g.b - 0.0001 * 0 - (j < 4 ? 0.02 : 0)]);
+        if (act) D.raw(ctx, function(){ D.rr(ctx, x0 + 4, y + 1, w0 - 8, hl - 3, 8); ctx.fillStyle = dk ? "rgba(120,160,230,.16)" : "#eaf2fb"; ctx.fill(); });
+        D.T(ctx, g.n, x0 + 12, y + 14, {s:mob ? 14 : 15, w:800, c:act ? D.BLUE : D.INK, a:"left"}); D.fit(ctx, ["pH " + D.nz(g.pH, 1) + " · " + g.d], x0 + 12, y + 31, w0 - 20, {s:13, w:700, c:D.MUT, a:"left"}); var bw = w0 - 24 - 40; D.raw(ctx, function(){ D.rr(ctx, x0 + 12, y + 42, bw, 9, 4.5); ctx.fillStyle = dk ? "#2a3b58" : "#e3e8ef"; ctx.fill(); if (da > 0.2){ D.rr(ctx, x0 + 12, y + 42, Math.max(5, bw * da / 100), 9, 4.5); ctx.fillStyle = dk ? "#35c98f" : VT; ctx.fill(); } });
+        D.T(ctx, su ? D.fx(Math.round(interp(DIG[fo], g.b)) - Math.round(interp(DIG[fo], g.a)), 0) + " %" : act ? "…" : "?", x0 + w0 - 10, y + 46, {s:14, w:800, c:su ? VT : D.MUT, a:"right"}); });
+      /* loupe et légende des molécules */
+      loupe(ctx, lx, by, r, dg, dk);
+      var nm = NOM[fo], yy = by + r + 17, LB = fo === "pomme" ? ["sucres", "et fibres"] : dg < 1 ? [nm[0]] : dg > 99 ? [nm[1]] : [nm[0] + " →", nm[1]], un = LB.join(" "); if (D.tw(ctx, un, 13.5, 800) < w0 - 8) LB = [un]; LB.forEach(function(z, q){ D.T(ctx, z, lx, yy + 16 * q - (LB.length > 1 ? 1 : 0), {s:13.5, w:800, c:D.INK}); });
+      V.end(); var wait = on && t < 16.6 && o.i === 3; ro.set(0, O.n); ro.set(1, S.fmt(O.pH, 1)); ro.set(2, fmtT(tm)); ro.set(3, wait ? "?" : S.fmt(dg, 0) + " %"); nt("<b>" + O.n + ".</b> " + TXT[fo][o.i], "ok"); }
+    k.draw(function(){ if (!demo.on && !joue && !drag && Math.round(pv) !== +pr.value) pv = +pr.value; render(); });
+    k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (joue){ pv = Math.min(100, pv + dt * 7); pr.set(Math.round(pv)); if (pv >= 100) joue = false; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c03-voyage-repas> */
 
 /* ===== 2 · Activité de l'amylase ===== */
 SFA.sim({

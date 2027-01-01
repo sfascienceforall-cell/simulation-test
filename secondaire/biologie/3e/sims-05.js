@@ -498,79 +498,92 @@ SFA.sim({
 /* </v8 b3-c05-air-inspire-expire> */
 
 /* ===== 3 · Effort physique ===== */
+/* <v8 b3-c05-effort> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D » : poumons, cœur et muscle reliés par le sang ; à l'effort tout accélère ensemble ; dessous, dix secondes d'enregistrement et la réglette du cœur */
+var H = 640, TF = 24.5, RG = "#d5453d", BP = "#4b6fb8", VT = "#0f7a5c", AI = "#0b7d8e", MU = "#8a2f31";
+function hasard(s){ return function(){ s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* contours des deux poumons : x = distance au milieu du corps, y de 0 (sommet) à 1 (base) ; 0 : poumon droit (à gauche de l'écran, trois lobes), 1 : poumon gauche (place du cœur, deux lobes) */
+var CT0 = [[[0.20, 0]], [[0.35, 0.01], [0.49, 0.30], [0.54, 0.62]], [[0.565, 0.80], [0.575, 0.92], [0.56, 0.99]], [[0.47, 0.89], [0.29, 0.83], [0.13, 0.91]], [[0.085, 0.90], [0.10, 0.72], [0.10, 0.60]], [[0.10, 0.50], [0.065, 0.44], [0.07, 0.33]], [[0.075, 0.14], [0.11, 0.01], [0.20, 0]]],
+    CT1 = [[[0.20, 0]], [[0.35, 0.01], [0.49, 0.30], [0.54, 0.62]], [[0.565, 0.80], [0.575, 0.92], [0.56, 0.99]], [[0.48, 0.89], [0.34, 0.84], [0.215, 0.92]], [[0.16, 0.91], [0.27, 0.80], [0.235, 0.66]], [[0.20, 0.53], [0.065, 0.49], [0.07, 0.33]], [[0.075, 0.14], [0.11, 0.01], [0.20, 0]]],
+    FIS = [[[[0.095, 0.40], [0.25, 0.40], [0.38, 0.47], [0.525, 0.53]], [[0.10, 0.47], [0.24, 0.56], [0.36, 0.72], [0.44, 0.895]]], [[[0.075, 0.36], [0.24, 0.46], [0.42, 0.66], [0.47, 0.90]]]];
+function poly(C){ var P = [], i, j; for (i = 1; i < C.length; i++){ var a = C[i - 1][C[i - 1].length - 1], b = C[i]; for (j = 0; j < 12; j++){ var u = j / 12, v = 1 - u; P.push([v * v * v * a[0] + 3 * v * v * u * b[0][0] + 3 * v * u * u * b[1][0] + u * u * u * b[2][0], v * v * v * a[1] + 3 * v * v * u * b[0][1] + 3 * v * u * u * b[1][1] + u * u * u * b[2][1]]); } } return P; }
+function dans(P, x, y){ var k = false, i, j; for (i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; }
+/* arbre des bronches : nœuds {x, y, p parent, w largeur}, et chemins de la trachée à chaque extrémité */
+var ARB = (function(){ var R = hasard(23), N = [{x: 0, y: -0.24, p: -1, w: 0.07}, {x: 0, y: 0.20, p: 0, w: 0.07}], F = [], PO = [poly(CT0), poly(CT1)];
+  [0, 1].forEach(function(k){ var s = k ? 1 : -1; N.push({x: s * 0.115, y: 0.335, p: 1, w: 0.046}); var h = N.length - 1;
+    function pousse(i, a, l, w, d){ var n = N[i], x = n.x + s * Math.sin(a) * l, y = n.y + Math.cos(a) * l; if (d < 0 || !dans(PO[k], Math.abs(x) + 0.018, y + 0.02) || !dans(PO[k], Math.abs(x) - 0.012, y) || !dans(PO[k], Math.abs(x), y - 0.03)){ F.push(i); return; } N.push({x: x, y: y, p: i, w: w}); var j = N.length - 1, e = 0.36 + R() * 0.16; pousse(j, a + e, l * (0.80 + R() * 0.06), w * 0.70, d - 1); pousse(j, a - e, l * (0.80 + R() * 0.06), w * 0.70, d - 1); }
+    (k ? [[2.45, 0.13], [1.55, 0.12], [0.95, 0.15], [0.42, 0.13]] : [[2.45, 0.13], [1.6, 0.13], [0.85, 0.15], [0.22, 0.14]]).forEach(function(b){ pousse(h, b[0], b[1], 0.026, 5); }); });
+  var C = F.filter(function(f, i){ return F.indexOf(f) === i; }).map(function(f){ var L = [], i = f; while (i >= 0){ L.unshift([N[i].x, N[i].y]); i = N[i].p; } var z = [0]; for (i = 1; i < L.length; i++) z.push(z[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); return {L: L, z: z}; });
+  return {N: N, C: C}; })();
 SFA.sim({
-  id:"b3-c05-effort", ch:"c05", tag:"Défi",
+  id:"b3-c05-effort", ch:"c05", tag:"Cœur et poumons",
   titre:"À l'effort : respiration et cœur s'emballent",
-  resume:"Cœur, fréquence respiratoire, débits et O₂ consommé quand l'intensité augmente. Place ton cœur dans la zone d'endurance.",
-  but:"Règle l'intensité de l'effort et l'âge. Les barres bougent avec un temps de réaction. Défi : amener la fréquence cardiaque entre 60 et 70 % de la fréquence maximale.",
+  resume:"Cours à 60 % : le cœur passe de 70 à 151 battements par minute et les muscles consomment près de 7 fois plus de O₂.",
+  but:"Glisse le point sur la réglette du cœur (ou règle l'intensité) : poumons, cœur et sang accélèrent ensemble pour nourrir le muscle. Change l'âge et regarde la zone d'endurance, entre 60 et 70 % de la fréquence cardiaque maximale.",
   aRetenir:"À l'effort, les muscles consomment plus de dioxygène et produisent plus de CO₂ : la fréquence cardiaque, la fréquence respiratoire et le volume d'air inspiré augmentent ensemble. Poumons et cœur forment un système : l'air n'apporte du O₂ qu'à condition que le sang le transporte jusqu'aux muscles.",
-  piege:"La fréquence cardiaque maximale diminue avec l'âge (environ 220 − âge, valeur moyenne approximative). Le cœur bat plus vite, mais chaque battement envoie aussi plus de sang (volume d'éjection plus grand). (Valeurs moyennes simplifiées.)",
-  build:function(k,S){
-    var cs = k.canvas(0,{ratio:.5});
-    var c = k.canvas(300);
-    var it = k.slider("Intensité de l'effort", 0, 100, 5, 20, "%");
-    var ag = k.slider("Âge", 12, 60, 1, 15, "ans");
-    var ro = k.readouts(["Fréquence cardiaque","Fréquence respiratoire","Air brassé","Débit cardiaque","O₂ consommé"]);
-    var nt = k.note("","");
-    var cur = {fc:70,fr:14,vt:.5,vent:7,q:4.9,vo2:.245};
-    function target(){
-      var I = it.value/100, fcmax = 220 - ag.value, fc = 70 + (fcmax-70)*I, fr = 14 + 26*I, vt = .5 + 1.5*I, q = fc*(70+50*I)/1000, vo2 = q*(50+100*I)/1000;
-      return {fc:fc, fr:fr, vt:vt, vent:fr*vt, q:q, vo2:vo2, fcmax:fcmax};
-    }
-    var lp = k.loop(function(dt){
-      var tg = target(); if (!cur) cur = {fc:70,fr:14,vt:.5,vent:7,q:4.9,vo2:.245};
-      var a = 1-Math.exp(-dt*8/20);   /* temps accéléré ×8, constante ≈ 20 s */
-      ["fc","fr","vt","vent","q","vo2"].forEach(function(n){ cur[n] += (tg[n]-cur[n])*a; });
-      var I=it.value/100; ph.run += dt*(I>0.02? 2.2+I*7 : 0); ph.hb += dt*cur.fc/60*.9; ph.br += dt*cur.fr/60*.9; k.redraw();
-    });
-    var ph = {run:0,hb:0,br:0};
-    lp.play();
-    function scene(tg){
-      var g=cs.ctx, W=cs.W, H=cs.H, I=it.value/100; cs.clear(); var bgc=g.createLinearGradient(0,0,0,H); bgc.addColorStop(0,"#eaf3fb"); bgc.addColorStop(1,"#f4f8f1"); g.fillStyle=bgc; g.fillRect(0,0,W,H);
-      g.fillStyle="#b8d9a0"; g.fillRect(0,H*.86,W,H*.14);
-      /* coureur */
-      var rx=W*.2, ry=H*.52, u=H*.0085, sw=Math.sin(ph.run), lean=.05+I*.25;
-      g.save(); g.translate(rx,ry+Math.abs(Math.sin(ph.run*2))*-3*I); g.lineCap="round"; g.lineJoin="round";
-      g.strokeStyle="#334155"; g.lineWidth=5; var hip=[0,0], sh=[Math.sin(lean)*30*u/ (H*.0085) *.0+lean*28,-32];
-      function limb(x0,y0,a1,l1,a2,l2){ var kx=x0+Math.sin(a1)*l1, ky=y0+Math.cos(a1)*l1, ex=kx+Math.sin(a2)*l2, ey=ky+Math.cos(a2)*l2; g.beginPath(); g.moveTo(x0,y0); g.lineTo(kx,ky); g.lineTo(ex,ey); g.stroke(); }
-      var amp=.15+I*.9; limb(0,0,sw*amp,22,sw*amp-.35-I*.5*Math.max(0,Math.cos(ph.run)),22); limb(0,0,-sw*amp,22,-sw*amp-.35-I*.5*Math.max(0,-Math.cos(ph.run)),22);
-      g.strokeStyle="#4a7fc1"; g.lineWidth=9; g.beginPath(); g.moveTo(0,0); g.lineTo(sh[0],sh[1]); g.stroke();
-      g.strokeStyle="#f2c9a0"; g.lineWidth=4.5; var sa=-sw*(.2+I*.9); g.beginPath(); g.moveTo(sh[0],sh[1]+4); g.lineTo(sh[0]+Math.sin(sa)*14,sh[1]+4+Math.cos(sa)*14); g.lineTo(sh[0]+Math.sin(sa)*14+Math.sin(sa-1+I*.4)*13,sh[1]+4+Math.cos(sa)*14+Math.cos(sa-1+I*.4)*13); g.stroke();
-      g.fillStyle="#f2c9a0"; g.strokeStyle="#2a3340"; g.lineWidth=1.2; g.beginPath(); g.arc(sh[0]+4,sh[1]-10,8,0,6.3); g.fill(); g.stroke();
-      g.restore();
-      /* sueur */
-      if (I>.5){ g.fillStyle="rgba(90,170,230,.8)"; for (var i=0;i<Math.round((I-.4)*8);i++){ var q=((ph.run*.4+i*.37)%1); g.beginPath(); g.arc(rx+16+i*3,ry-52+q*20,1.8,0,6.3); g.fill(); } }
-      /* coeur */
-      var hx=W*.5, hy=H*.45, pul=Math.pow(Math.max(0,Math.sin(ph.hb*2*Math.PI)),6), hs=H*.3*(1+.16*pul);
-      g.save(); g.translate(hx,hy); g.scale(hs/60,hs/60); g.fillStyle="#d4455b"; g.strokeStyle="#8f2338"; g.lineWidth=2; g.beginPath(); g.moveTo(0,28); g.bezierCurveTo(-42,0,-26,-34,0,-14); g.bezierCurveTo(26,-34,42,0,0,28); g.fill(); g.stroke(); g.restore();
-      D.glow(cs,hx,hy,hs*.9,"#ff5a73",.25*pul);
-      D.label(cs,S.fmt(cur.fc,0)+" bpm",hx,H*.88,{size:12,color:P.red});
-      /* poumons */
-      var lx=W*.8, ly=H*.45, bs=1+.18*Math.sin(ph.br*2*Math.PI)*(.4+I*.9);
-      g.save(); g.translate(lx,ly); g.scale(bs,bs); [-1,1].forEach(function(sd){ g.fillStyle="#f1a9ad"; g.strokeStyle="#c97078"; g.lineWidth=1.6; g.beginPath(); g.moveTo(sd*4,-H*.12); g.bezierCurveTo(sd*H*.2,-H*.12,sd*H*.22,H*.1,sd*H*.12,H*.18); g.bezierCurveTo(sd*H*.04,H*.2,sd*3,H*.1,sd*4,-H*.12); g.fill(); g.stroke(); }); g.restore();
-      D.label(cs,S.fmt(cur.fr,0)+" resp./min",lx,H*.88,{size:12,color:P.acc});
-      D.label(cs,I<.02?"au repos":"effort "+it.value+" %",rx,H*.88,{size:12,color:P.ink});
-      D.label(cs,"film ralenti",W-8,12,{size:10.5,color:P.grey,align:"right"});
-    }
-    k.draw(function(){
-      scene(target());
-      c.clear(); var tg = target(); if (!cur) cur = {fc:70,fr:14,vt:.5,vent:7,q:4.9,vo2:.245};
-      var items = [["Fréq. cardiaque (bpm)",cur.fc,tg.fcmax,P.red,0],["Fréq. respiratoire (/min)",cur.fr,45,P.acc,0],["Air brassé (L/min)",cur.vent,90,P.teal,1],["Débit cardiaque (L/min)",cur.q,28,P.violet,1],["O₂ consommé (L/min)",cur.vo2,4,P.green,2]];
-      var y = 16, h = 22, x0 = 16, w = c.W-32;
-      items.forEach(function(q,i){
-        var yy = y + i*50; T(c,q[0],x0,yy,{size:12,align:"left",color:P.ink});
-        rect(c,x0,yy+10,w,h,"#eef1f5",P.light); rect(c,x0,yy+10,Math.max(2,w*Math.min(1,q[1]/q[2])),h,q[3],null);
-        T(c,S.fmt(q[1],q[4]),x0+8,yy+10+h/2,{size:13,align:"left",color:"#fff",bg:"rgba(0,0,0,.35)"});
-      });
-      var z0 = .6*tg.fcmax, z1 = .7*tg.fcmax;
-      c.ctx.save(); c.ctx.fillStyle = "rgba(46,107,85,.35)"; c.ctx.fillRect(x0+w*z0/tg.fcmax,y+10,w*(z1-z0)/tg.fcmax,h); c.ctx.restore();
-      T(c,"zone d'endurance",Math.min(x0+w*z0/tg.fcmax,c.W-112),y+10+h+9,{size:12,align:"left",color:P.green});
-      ro.set(0,S.fmt(tg.fc,0)+" bpm"); ro.set(1,S.fmt(tg.fr,0)+" /min"); ro.set(2,S.fmt(tg.vent,0)+" L/min"); ro.set(3,S.fmt(tg.q,1)+" L/min"); ro.set(4,S.fmt(tg.vo2,2)+" L/min");
-      var pc = tg.fc/tg.fcmax*100;
-      nt.set(pc>=60&&pc<=70 ? "Zone d'endurance atteinte ("+S.fmt(pc,0)+" % de la fréquence maximale de "+tg.fcmax+" bpm). Défi réussi." : pc<60 ? "À "+S.fmt(pc,0)+" % de ta fréquence maximale ("+tg.fcmax+" bpm) : augmente l'effort pour entrer dans la zone d'endurance (60 à 70 %)." : "À "+S.fmt(pc,0)+" % de ta fréquence maximale : effort intense, au-dessus de la zone d'endurance.", pc>=60&&pc<=70 ? "ok" : "warn");
-    });
+  piege:"La fréquence cardiaque maximale diminue avec l'âge (environ 220 − âge, valeur moyenne approximative). Le cœur bat plus vite, mais chaque battement envoie aussi plus de sang. (Valeurs moyennes simplifiées.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), T0 = 0, HI = [], hb = 0, br = 0, run = 0, flux = 0, Ie = 0, tire = false, G = {};
+    var it = k.slider("Intensité de l'effort", 0, 100, 5, 20, "%", function(){ demo.stop(); }), ag = k.slider("Âge", 12, 60, 1, 15, "ans", function(){ demo.stop(); });
+    k.button("Zone d'endurance", function(){ var m = 220 - ag.value; demo.stop(); it.set(Math.round((0.65 * m - 70) / (m - 70) * 20) * 5); }, true);
+    var demo = D.demo(k, function(){ ag.set(15); debut(); }), ro = k.readouts(["Fréquence cardiaque", "Fréquence respiratoire", "Air brassé", "Sang envoyé par le cœur", "O₂ consommé"]), nt = D.note(k);
+    /* modèle : I de 0 à 1 */
+    function mod(I){ var m = 220 - ag.value, fc = 70 + (m - 70) * I, fr = 14 + 26 * I, vt = 0.5 + 1.5 * I, q = fc * (70 + 50 * I) / 1000; return {fc: fc, fr: fr, vt: vt, vent: fr * vt, q: q, o: q * (50 + 100 * I) / 1000, m: m}; }
+    function avance(dt){ var K = mod(Ie); hb += dt * K.fc / 60; br += dt * K.fr / 60; run += dt * (Ie > 0.02 ? 3 + 7 * Ie : 0); flux += dt * K.q * 7.2; T0 += dt; HI.push([T0, hb, br, K.vt]); while (HI.length > 2 && HI[1][0] < T0 - 10.2) HI.shift(); }
+    function debut(){ HI = []; Ie = 0; for (var i = 0; i < 206; i++) avance(0.05); drive(0); }
+    function drive(t){ Ie = 0.6 * D.ease(D.u(t, 6.9, 10.3)); it.set(Math.round(Ie * 20) * 5); }
+    var TI = [[0, "Courir : pourquoi le cœur s'emballe ?", ""],
+      [3.3, [["Au repos : "], ["70 battements par minute", RG]], ["et 14 respirations par minute", "et 14 respirations"]],
+      [6.8, "Tu te mets à courir", ""],
+      [10.5, [["Le cœur : "], ["151 battements par minute", RG]], ["plus de 2 fois plus vite qu'au repos", "2 fois plus vite qu'au repos"]],
+      [14.2, [["Les poumons : "], ["6 fois plus d'air", AI]], ["30 respirations au lieu de 14, et plus profondes", "30 respirations, plus profondes"]],
+      [18.2, [["Pour livrer "], ["7 fois plus de dioxygène", MU]], ["le muscle en consomme 1,66 L par minute au lieu de 0,25 L (× 6,8)", "1,66 L par minute au lieu de 0,25 L"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.g, h = g && Math.abs(p.y - g.y) < 30 && p.x > g.L - 20 && p.x < g.R + 20; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } if (type === "down" && h){ tire = true; demo.stop(); }
+      if (tire && (type === "down" || type === "drag")){ var m = 220 - ag.value, f = g.v0 + (p.x - g.L) / (g.R - g.L) * (g.v1 - g.v0); it.set(D.clamp(Math.round((f - 70) / (m - 70) * 20) * 5, 0, 100)); Ie = it.value / 100; render(); } if (type === "up") tire = false; });
+    function trace(ctx, C, m, s){ ctx.beginPath(); C.forEach(function(q, i){ var a = q.map(function(z){ return m(s * z[0], z[1]); }); if (!i) ctx.moveTo(a[0][0], a[0][1]); else ctx.bezierCurveTo(a[0][0], a[0][1], a[1][0], a[1][1], a[2][0], a[2][1]); }); ctx.closePath(); }
+    function poumons(ctx, cx, y0, E, v){ var e = 1 + v; function m(x, y){ return [cx + x * E * (1 + v * 0.55), y0 + (y < 0.2 ? y : 0.2 + (y - 0.2) * e) * E]; }
+      var tw = 0.05 * E; ctx.fillStyle = "#f3d9c4"; ctx.strokeStyle = "#a8616a"; ctx.lineWidth = 1.5; D.rr(ctx, cx - tw, y0 - 0.16 * E, 2 * tw, 0.4 * E, 3); ctx.fill(); ctx.stroke();
+      [CT0, CT1].forEach(function(C, j){ var s = j ? 1 : -1; trace(ctx, C, m, s); ctx.fillStyle = "#f4a7a6"; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(190,70,84,.16)"; ctx.beginPath(); var a = m(s * 0.60, 0.75); ctx.ellipse(a[0], a[1], 0.2 * E, 0.62 * E, 0, 0, 6.2832); ctx.fill(); ctx.restore(); trace(ctx, C, m, s); ctx.strokeStyle = "#a8434f"; ctx.lineWidth = 2; ctx.stroke(); });
+      ctx.lineCap = "round"; ARB.N.forEach(function(n, i){ if (i < 2 || n.w < 0.0085) return; var p = ARB.N[n.p], A = m(p.x, p.y), B = m(n.x, n.y); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.strokeStyle = "#fff1e4"; ctx.lineWidth = Math.max(1, n.w * E * 1.15); ctx.stroke(); }); }
+    /* cœur : moitié bleue (sang pauvre), moitié rouge (sang riche), la pointe vers la droite de l'écran */
+    function coeur(ctx, x, y, R, pu){ ctx.save(); ctx.translate(x, y); ctx.scale(1 + 0.11 * pu, 1 + 0.11 * pu); function forme(){ ctx.beginPath(); ctx.moveTo(-0.05 * R, -0.62 * R); ctx.bezierCurveTo(-0.5 * R, -0.95 * R, -1.02 * R, -0.62 * R, -0.95 * R, -0.08 * R); ctx.bezierCurveTo(-0.9 * R, 0.42 * R, -0.25 * R, 0.78 * R, 0.24 * R, 1.06 * R); ctx.bezierCurveTo(0.62 * R, 0.7 * R, 1.0 * R, 0.3 * R, 0.96 * R, -0.15 * R); ctx.bezierCurveTo(0.95 * R, -0.66 * R, 0.42 * R, -0.95 * R, -0.05 * R, -0.62 * R); ctx.closePath(); }
+      forme(); ctx.fillStyle = "#c43a3a"; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = "#4463a6"; ctx.beginPath(); ctx.moveTo(-1.2 * R, -1.2 * R); ctx.lineTo(-0.05 * R, -1.2 * R); ctx.lineTo(-0.05 * R, -0.1 * R); ctx.bezierCurveTo(-0.05 * R, 0.4 * R, 0.1 * R, 0.8 * R, 0.24 * R, 1.2 * R); ctx.lineTo(-1.2 * R, 1.2 * R); ctx.fill(); ctx.restore();
+      function cav(px, py, rx, ry, a, col){ ctx.beginPath(); ctx.ellipse(px * R, py * R, rx * R, ry * R, a, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); } var s = 1 - 0.28 * pu; cav(-0.52, -0.42, 0.25 + 0.05 * pu, 0.2 + 0.05 * pu, -0.3, "#86a2d8"); cav(0.44, -0.44, 0.25 + 0.05 * pu, 0.2 + 0.05 * pu, 0.3, "#f09a90"); cav(-0.40, 0.14, 0.25 * s, 0.34 * s, -0.55, "#86a2d8"); cav(0.42, 0.2, 0.22 * s, 0.38 * s, 0.35, "#f09a90");
+      forme(); ctx.strokeStyle = "#5c1f2a"; ctx.lineWidth = 2.2 / (1 + 0.11 * pu); ctx.stroke(); ctx.restore(); }
+    function muscle(ctx, x, y, L, h, ct, tend){ var l = L * (1 - 0.09 * ct), e = h * (1 + 0.22 * ct), i; if (tend){ ctx.save(); ctx.translate(x, y); ctx.lineCap = "round"; [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(s * l * 0.42, 0); ctx.lineTo(s * L * 0.66, 0); ctx.strokeStyle = "#a9a08c"; ctx.lineWidth = h * 0.24; ctx.stroke(); ctx.strokeStyle = "#f4ecd9"; ctx.lineWidth = h * 0.24 - 3; ctx.stroke(); }); ctx.restore(); return; } ctx.save(); ctx.translate(x, y); function f(){ ctx.beginPath(); ctx.moveTo(-l / 2, 0); ctx.bezierCurveTo(-l * 0.34, -e * 0.68, l * 0.34, -e * 0.68, l / 2, 0); ctx.bezierCurveTo(l * 0.34, e * 0.68, -l * 0.34, e * 0.68, -l / 2, 0); ctx.closePath(); } f(); ctx.fillStyle = "#c4504c"; ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(255,205,195,.38)"; ctx.lineWidth = 1.6; for (i = -4; i <= 4; i++){ ctx.beginPath(); ctx.moveTo(-l / 2, 0); ctx.bezierCurveTo(-l * 0.3, i * e * 0.15, l * 0.3, i * e * 0.15, l / 2, 0); ctx.stroke(); } ctx.restore(); f(); ctx.strokeStyle = "#7d2a2c"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+    function bz(B, n){ var P = [], i, j, u, v; for (j = 1; j < B.length; j++){ var a = B[j - 1][B[j - 1].length - 1], b = B[j]; for (i = j > 1 ? 1 : 0; i <= n; i++){ u = i / n; v = 1 - u; P.push([v * v * v * a[0] + 3 * v * v * u * b[0][0] + 3 * v * u * u * b[1][0] + u * u * u * b[2][0], v * v * v * a[1] + 3 * v * v * u * b[0][1] + 3 * v * u * u * b[1][1] + u * u * u * b[2][1]]); } } var z = [0]; for (i = 1; i < P.length; i++) z.push(z[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return {P: P, z: z, l: z[z.length - 1]}; }
+    function ecg(p){ function g(a, w, h){ var d = (p - a) / w; return h * Math.exp(-d * d); } return g(0.18, 0.035, 0.14) + g(0.255, 0.018, -0.14) + g(0.30, 0.026, 1) + g(0.35, 0.02, -0.26) + g(0.52, 0.055, 0.26); }
+    function bloc(ctx, x, y, a, n, l, col, mob){ D.T(ctx, n, x, y, {s: mob ? 24 : 29, w: 800, c: col, a: a, halo: true}); l.forEach(function(z, i){ D.T(ctx, z, x, y + (mob ? 20 : 23) + i * 16, {s: mob ? 13 : 14, w: 700, c: D.INK, a: a, halo: true}); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), K = mod(Ie), pc = K.fc / K.m * 100, cx = W / 2, i, zo = pc >= 60 && pc <= 70;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [[Ie < 0.005 ? "Au repos : " : "Effort " + D.fx(Ie * 100, 0) + " % : "], [D.fx(K.fc, 0) + " battements/min", RG]], [D.fx(pc, 0) + " % du maximum à " + ag.value + " ans (" + K.m + ")" + (zo ? " : zone d'endurance" : ""), D.fx(pc, 0) + " % du maximum (" + K.m + ")" + (zo ? " : endurance" : "")]);
+      /* organes : bat, respire, se contracte */
+      var f = hb % 1, pu = Math.exp(-Math.pow((f - 0.36) / 0.10, 2)), resp = (1 - Math.cos(6.28318 * br)) / 2, am = 0.03 + 0.055 * (K.vt - 0.5), ct = Ie > 0.02 ? (1 - Math.cos(run)) / 2 : 0, yP = 112, EP = mob ? 112 : 122, yC = 284, RC = mob ? 40 : 45, yM = 386, LM = mob ? 170 : 200, bx = mob ? 122 : 150;
+      var bP = yP + 0.86 * EP, kL = LM / 2;
+      var VA = [bz([[[cx - 0.5 * RC, yC - 0.55 * RC]], [[cx - 0.85 * RC, yC - 1.25 * RC], [cx - 0.95 * RC, bP + 10], [cx - 0.36 * EP, bP - 14]]], 18), bz([[[cx + 0.36 * EP, bP - 14]], [[cx + 0.95 * RC, bP + 10], [cx + 0.85 * RC, yC - 1.25 * RC], [cx + 0.5 * RC, yC - 0.55 * RC]]], 18), bz([[[cx + 0.55 * RC, yC + 0.1 * RC]], [[cx + bx * 0.95, yC + 4], [cx + bx * 1.10, yM - 12], [cx + kL * 0.62, yM - 9]]], 26), bz([[[cx - kL * 0.62, yM - 9]], [[cx - bx * 1.10, yM - 12], [cx - bx * 0.95, yC + 4], [cx - 0.55 * RC, yC + 0.1 * RC]]], 26)], CO = [BP, RG, RG, BP];
+      D.raw(ctx, function(){ muscle(ctx, cx, yM, LM, 58, ct * (0.35 + 0.65 * Ie), 1); var fd = dk ? 0.34 : 0.62; VA.forEach(function(v, j){ D.line(ctx, v.P, dk ? "#0d1626" : "#ffffff", 21); D.line(ctx, v.P, D.shade(CO[j], dk ? -0.2 : -0.12), 17); D.line(ctx, v.P, dk ? D.shade(CO[j], -0.5) : D.shade(CO[j], fd), 13); });
+        VA.forEach(function(v, j){ var n = Math.round(v.l / 15), i, pas = v.l / n; for (i = 0; i < n; i++){ var z = ((i * pas + flux) % v.l + v.l) % v.l, m = 1; while (m < v.z.length - 1 && v.z[m] < z) m++; var u = (z - v.z[m - 1]) / (v.z[m] - v.z[m - 1]), x = D.lerp(v.P[m - 1][0], v.P[m][0], u), y = D.lerp(v.P[m - 1][1], v.P[m][1], u); D.disc(ctx, x, y, 4.6, CO[j]); D.disc(ctx, x, y, 1.9, D.shade(CO[j], 0.35)); } });
+        poumons(ctx, cx, yP, EP, am * resp * 2); muscle(ctx, cx, yM, LM, 58, ct * (0.35 + 0.65 * Ie)); coeur(ctx, cx, yC, RC, pu);
+        D.T(ctx, D.fx(K.o, 2) + " L de O_{2}/min", cx, yM + 0.5, {s: mob ? 15 : 17, w: 800, c: "#ffffff", halo: "#8a2f31", hw: 4}); });
+      var mg = mob ? 14 : Math.max(18, cx - 232), md = W - mg; bloc(ctx, mg, 112, "left", D.fx(K.fr, 0), ["respirations", "par minute"], AI, mob); bloc(ctx, md, 112, "right", D.fx(K.vent, K.vent < 9.95 ? 1 : 0) + " L", ["d'air", "par minute"], AI, mob); bloc(ctx, mg, 246, "left", D.fx(K.fc, 0), ["battements", "par minute"], RG, mob); bloc(ctx, md, 246, "right", D.fx(K.q, 1) + " L", ["de sang", "par minute"], RG, mob);
+      D.T(ctx, "pauvre en O_{2}", mg, 428, {s: 13.5, w: 800, c: BP, a: "left", halo: true}); D.T(ctx, "muscle", cx, 428, {s: 14, w: 800, c: MU, halo: true}); D.T(ctx, "riche en O_{2}", md, 428, {s: 13.5, w: 800, c: RG, a: "right", halo: true});
+      /* carte : 10 s d'enregistrement, puis la réglette */
+      var yc = 444, x0 = 26, x1 = W - 26, n = Math.round((x1 - x0) * 2.5), bas = [yc + 58, yc + 104], ix = 1, L1 = [], L2 = []; D.card(ctx, 10, yc, W - 20, H - yc - 10);
+      for (i = 0; i <= n; i++){ var tt = T0 - 10 + 10 * i / n; while (ix < HI.length - 1 && HI[ix][0] < tt) ix++; var a = HI[ix - 1], b = HI[ix], u = D.clamp((tt - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1), x = D.lerp(x0, x1, i / n); L1.push([x, bas[0] - 30 * ecg(((a[1] + (b[1] - a[1]) * u) % 1 + 1) % 1)]); L2.push([x, bas[1] - 13 * D.lerp(a[3], b[3], u) * (1 - Math.cos(6.28318 * (a[2] + (b[2] - a[2]) * u))) / 2]); }
+      D.line(ctx, [[x0, bas[0] + 11], [x1, bas[0] + 11]], "#e3e7ed", 1); D.line(ctx, L1, RG, 1.9); D.line(ctx, L2, AI, 2.2); D.T(ctx, "cœur", x0, yc + 16, {s: 14, w: 800, c: RG, a: "left"}); D.T(ctx, "les 10 dernières secondes", x1, yc + 16, {s: 13, w: 600, c: D.MUT, a: "right"}); D.T(ctx, "respiration", x0, bas[0] + 21, {s: 14, w: 800, c: AI, a: "left", halo: true});
+      var g = G.g = {L: x0 + 8, R: x1 - 8, y: yc + 142, v0: 60, v1: 210}, GX = function(v){ return D.lerp(g.L, g.R, (v - g.v0) / (g.v1 - g.v0)); }; D.raw(ctx, function(){ D.rr(ctx, g.L - 5, g.y - 5, g.R - g.L + 10, 10, 5); ctx.fillStyle = dk ? "#2b3c58" : "#e3e8ef"; ctx.fill(); D.rr(ctx, GX(70), g.y - 5, GX(K.fc) - GX(70), 10, 4); ctx.fillStyle = D.rgba(RG, dk ? 0.75 : 0.55); ctx.fill(); ctx.fillStyle = dk ? "rgba(95,211,154,.45)" : "rgba(15,122,92,.30)"; ctx.fillRect(GX(0.6 * K.m), g.y - 10, GX(0.7 * K.m) - GX(0.6 * K.m), 20); });
+      D.line(ctx, [[GX(0.6 * K.m), g.y - 11], [GX(0.6 * K.m), g.y + 11]], VT, 2); D.line(ctx, [[GX(0.7 * K.m), g.y - 11], [GX(0.7 * K.m), g.y + 11]], VT, 2); D.line(ctx, [[GX(K.m), g.y - 11], [GX(K.m), g.y + 11]], D.INK, 2.4);
+      if (!on) D.appel(ctx, GX(K.fc), g.y, 11, RG, T0); D.dot(ctx, GX(K.fc), g.y, RG, 9); var xz = GX(0.65 * K.m); D.T(ctx, "70", GX(70), g.y + 23, {s: 13, w: 700, c: D.MUT}); D.T(ctx, "max " + K.m, Math.min(GX(K.m), g.R - 18), g.y + 23, {s: 13, w: 700, c: D.INK}); D.T(ctx, mob ? "endurance" : "zone d'endurance", xz, g.y + 23, {s: 13, w: 800, c: VT});
+      V.end();
+      ro.set(0, D.fx(K.fc, 0) + " bpm"); ro.set(1, D.fx(K.fr, 0) + " /min"); ro.set(2, D.fx(K.vent, K.vent < 9.95 ? 1 : 0) + " L/min"); ro.set(3, D.fx(K.q, 1) + " L/min"); ro.set(4, D.fx(K.o, 2) + " L/min");
+      nt(Ie < 0.005 ? "Au repos : 70 battements × 70 mL ≈ 4,9 L de sang par minute. Le muscle consomme peu : 0,25 L de O₂ par minute." : zo ? "Zone d'endurance : " + D.fx(pc, 0) + " % de la fréquence maximale (220 − âge = " + K.m + " battements par minute). Tu peux tenir longtemps." : pc < 60 ? D.fx(pc, 0) + " % de la fréquence maximale (" + K.m + ") : effort léger, sous la zone d'endurance (60 à 70 %)." : D.fx(pc, 0) + " % de la fréquence maximale (" + K.m + ") : effort intense, au-dessus de la zone d'endurance (60 à 70 %).", zo ? "ok" : ""); }
+    debut(); k.draw(render);
+    k.loop(function(){ var dt = tick(); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; debut(); } drive(demo.t); } else { var d = it.value / 100 - Ie; Ie = Math.abs(d) < 0.004 ? it.value / 100 : Ie + d * (1 - Math.exp(-dt / 0.8)); } avance(dt); render(); }).play();
   }
 });
+})();
+/* </v8 b3-c05-effort> */
 
 /* ===== 4 · Altitude, tabac et hémoglobine ===== */
 SFA.sim({

@@ -630,285 +630,152 @@ function haworth(e, x, y, s, o){
   return out;
 }
 
+/* <v8 org-polyosides-3d> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 11 (01/01/2027), style « labo épuré » : la chaîne de glucoses en très grand et toujours dans son cadre ; dessous, la liaison en gros plan, dont l'oxygène se lève d'un clic (α devient β) ; à la fin, amidon et cellulose face à face */
+/* ---- molécules en 3D : billes, bâtons, lobes et nuages, dessinés à la main ; couleurs de nuit comprises ---- */
+var RAY = {C:0.47, H:0.31, O:0.47, N:0.47, S:0.58, Zn:0.62, R:0.62, I:0.72};
+function tons(dk){ return dk ? {C:"#8794a9", H:"#e6ecf4", O:"#e0574a", N:"#5b8cf0", S:"#dfae35", Zn:"#a08be0", R:"#a08be0", I:"#9a6be0", l:"#9aa7bb"} : {C:"#46546a", H:"#eef2f7", O:"#d6392f", N:"#2f62d8", S:"#d9a520", Zn:"#8672c9", R:"#9a83d6", I:"#7440b8", l:"#8f9bab"}; }
+function tourne(p, a, b){ var x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a), y = p[1]; return [x, y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]; }
+function boule(ctx, x, y, r, col, al){ ctx.save(); if (al != null) ctx.globalAlpha *= al; ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.08, [[0, D.shade(col, 0.66)], [0.42, col], [1, D.shade(col, -0.42)]]); ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.9; ctx.stroke(); ctx.restore(); }
+function baton(ctx, x0, y0, x1, y1, w, col, dash){ var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 0.5) return; var nx = -dy / L * w / 2, ny = dx / L * w / 2, q = nx + ny < 0 ? 1 : -1, g = ctx.createLinearGradient(x0 + nx * q, y0 + ny * q, x0 - nx * q, y0 - ny * q); g.addColorStop(0, D.shade(col, -0.1)); g.addColorStop(0.3, D.shade(col, 0.5)); g.addColorStop(0.65, col); g.addColorStop(1, D.shade(col, -0.42)); ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); }
+/* boîte à l'écran (en Å) de points [[p, rayon], …] pour plusieurs orientations a et une inclinaison b */
+function boite3(L, As, b, per){ per = per == null ? 0.022 : per; var B = [99, -99, 99, -99]; As.forEach(function(a){ L.forEach(function(q){ var r = tourne(q[0], a, b), z = 1 / (1 - r[2] * per), h = q[1] * z; B[0] = Math.min(B[0], r[0] * z - h); B[1] = Math.max(B[1], r[0] * z + h); B[2] = Math.min(B[2], r[1] * z - h); B[3] = Math.max(B[3], r[1] * z + h); }); }); return B; }
+/* caméra qui fait tenir la boîte B dans le rectangle R (px), échelle bornée à mx */
+function camera(B, R, a, b, mx){ var sc = Math.min((R[2] - R[0]) / (B[1] - B[0]), (R[3] - R[1]) / (B[3] - B[2]), mx || 1e9); return {a:a, b:b, sc:sc, cx:(R[0] + R[2]) / 2 - (B[0] + B[1]) / 2 * sc, cy:(R[1] + R[3]) / 2 + (B[2] + B[3]) / 2 * sc}; }
+function scene3(ctx, K, dk){ var it = [], S = {co:tons(dk), K:K};
+  S.P = function(p){ var r = tourne(p, K.a, K.b), z = 1 / (1 - r[2] * (K.per == null ? 0.022 : K.per)); return {x:K.cx + r[0] * K.sc * z, y:K.cy - r[1] * K.sc * z, z:r[2], k:z}; };
+  S.add = function(z, f){ it.push([z, f]); };
+  /* atome : o = {c couleur, r rayon en Å, al, t texte, halo couleur} ; renvoie sa position à l'écran */
+  S.at = function(p, el, o){ o = o || {}; var q = S.P(p); q.r = (o.r || RAY[el]) * K.sc * q.k; if (o.al === 0) return q; S.add(q.z, function(){ if (o.halo){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; ctx.fillStyle = D.rad(ctx, q.x, q.y, q.r * 0.7, q.r * 1.75, [[0, D.rgba(o.halo, 0.55)], [1, D.rgba(o.halo, 0)]]); ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 1.75, 0, 6.2832); ctx.fill(); ctx.restore(); } boule(ctx, q.x, q.y, q.r, o.c || S.co[el], o.al); if (o.t){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; D.T(ctx, o.t, q.x, q.y + 0.5, {s:D.clamp(q.r * 0.95, 12.2, 24), w:800, c:o.tc || "#ffffff"}); ctx.restore(); } }); return q; };
+  /* liaison entre deux atomes : o = {n ordre, al, dash, c couleur, ra, rb rayons à dégager, lu lueur, dz} */
+  S.li = function(a, b, o){ o = o || {}; if (o.al != null && o.al < 0.03) return; var p = S.P(a), q = S.P(b), L = len(sub(a, b)), fa = Math.min(0.48, (o.ra == null ? 0.38 : o.ra) / L), fb = Math.min(0.48, (o.rb == null ? 0.38 : o.rb) / L); S.add((p.z + q.z) / 2 - 0.05 + (o.dz || 0), function(){ var x0 = D.lerp(p.x, q.x, fa), y0 = D.lerp(p.y, q.y, fa), x1 = D.lerp(q.x, p.x, fb), y1 = D.lerp(q.y, p.y, fb), l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l, w = K.sc * 0.17 * (p.k + q.k) / 2 * (o.w || 1), n = o.n || 1, db = D.clamp(n - 1, 0, 1), of = w * 0.64 * db, col = o.c || S.co.l, ds = o.dash ? [Math.max(4, w * 0.9), Math.max(3, w * 0.6)] : null; if (l < 1) return;
+      ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al; if (o.lu){ ctx.save(); ctx.globalAlpha *= 0.34; ctx.strokeStyle = o.lu; ctx.lineWidth = w * 2.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); } (db > 0.03 ? [1, -1] : [0]).forEach(function(s){ baton(ctx, x0 + nx * of * s, y0 + ny * of * s, x1 + nx * of * s, y1 + ny * of * s, w * (db > 0.03 ? D.lerp(1, 0.66, db) : 1), col, ds); }); ctx.restore(); }); };
+  /* lobe d'orbitale : base, direction unitaire, longueur, demi-largeur en Å ; e = vrai : les deux électrons du doublet */
+  S.lobe = function(base, dir, L, w, col, al, e, T){ if (al < 0.02 || L < 0.05) return; var A = S.P(base), B = S.P(add(base, mul(dir, L))), M0 = S.P(add(base, mul(dir, L * 0.58))); S.add(M0.z, function(){ var ax = B.x - A.x, ay = B.y - A.y, l = Math.hypot(ax, ay), ww = w * K.sc * M0.k, an = l > 2 ? Math.atan2(ay, ax) : -1.5708, h = Math.max(l, ww * 1.5); ctx.save(); ctx.globalAlpha *= al; ctx.translate(A.x + ax * 0.5, A.y + ay * 0.5); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(-h / 2, 0); ctx.bezierCurveTo(-h * 0.28, -ww * 0.55, -h * 0.1, -ww, h * 0.16, -ww); ctx.bezierCurveTo(h * 0.38, -ww, h / 2, -ww * 0.55, h / 2, 0); ctx.bezierCurveTo(h / 2, ww * 0.55, h * 0.38, ww, h * 0.16, ww); ctx.bezierCurveTo(-h * 0.1, ww, -h * 0.28, ww * 0.55, -h / 2, 0); ctx.closePath(); ctx.fillStyle = D.rad(ctx, h * 0.12, 0, ww * 0.1, Math.max(h * 0.62, ww), [[0, D.rgba(D.shade(col, 0.45), 0.96)], [0.6, D.rgba(col, 0.86)], [1, D.rgba(D.shade(col, -0.22), 0.9)]]); ctx.fill(); ctx.strokeStyle = D.rgba(D.shade(col, -0.35), 0.55); ctx.lineWidth = 1.2; ctx.stroke(); if (e){ var r = Math.max(2.6, K.sc * 0.065); [-1, 1].forEach(function(s){ boule(ctx, h * (0.16 + s * 0.13) + Math.sin((T || 0) * 3 + s) * ww * 0.06, Math.cos((T || 0) * 2.3 + s * 2) * ww * 0.10, r, "#9a4a00"); }); } ctx.restore(); }); };
+  /* nuage doux le long de points */
+  S.nu = function(Pts, rad, col, al){ if (al < 0.02) return; Pts.forEach(function(p){ var q = S.P(p), R = rad * K.sc * q.k; S.add(q.z, function(){ ctx.fillStyle = D.rad(ctx, q.x, q.y, 1, R, [[0, D.rgba(col, 0.30 * al)], [0.6, D.rgba(col, 0.15 * al)], [1, D.rgba(col, 0)]]); ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, 6.2832); ctx.fill(); }); }); };
+  S.fin = function(){ it.sort(function(p, q){ return p[0] - q[0]; }); D.raw(ctx, function(){ it.forEach(function(z){ z[1](); }); }); it = []; };
+  return S; }
+/* pastille de charge (signe dessiné) à côté d'un atome projeté */
+function charge(ctx, x, y, sg, r, col){ r = r || 10; D.raw(ctx, function(){ D.disc(ctx, x, y, r, col); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); D.line(ctx, [[x - r * 0.46, y], [x + r * 0.46, y]], "#ffffff", r * 0.25); if (sg > 0) D.line(ctx, [[x, y - r * 0.46], [x, y + r * 0.46]], "#ffffff", r * 0.25); }); }
+/* flèche courbe : départ, arrivée, flèche (px, signe = côté), avancement u */
+function courbe(ctx, x0, y0, x1, y1, h, col, u, w){ if (u <= 0.03) return; u = Math.min(1, u); var l = Math.hypot(x1 - x0, y1 - y0) || 1, mx = (x0 + x1) / 2 - (y1 - y0) / l * h, my = (y0 + y1) / 2 + (x1 - x0) / l * h, P = [], i, n = 30; for (i = 0; i <= n; i++){ var t = u * i / n, s = 1 - t; P.push([s * s * x0 + 2 * s * t * mx + t * t * x1, s * s * y0 + 2 * s * t * my + t * t * y1]); } var q = P[n], p = P[n - 4], an = Math.atan2(q[1] - p[1], q[0] - p[0]), z = Math.min(13, l * 0.4); w = w || 3.4;
+  D.raw(ctx, function(){ ctx.save(); [[D.halo(ctx), w + 3.6], [D.nt(ctx, col), w]].forEach(function(k, j){ ctx.strokeStyle = ctx.fillStyle = k[0]; ctx.lineWidth = k[1]; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); P.slice(0, n - 2).forEach(function(r, m){ ctx[m ? "lineTo" : "moveTo"](r[0], r[1]); }); ctx.stroke(); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] - Math.cos(an - 0.46) * z, q[1] - Math.sin(an - 0.46) * z); ctx.lineTo(q[0] - Math.cos(an + 0.46) * z, q[1] - Math.sin(an + 0.46) * z); ctx.closePath(); if (!j){ ctx.lineWidth = 4; ctx.stroke(); } else ctx.fill(); }); ctx.restore(); }); }
+/* bandeau : titre seul centré en hauteur, ou titre et phrase */
+function tete(ctx, W, big, small, sc){ if (small) return D.head(ctx, W, big, small, null, 1, sc); var L = typeof big === "string" ? [[big]] : big, z = W < 420 ? 24 : 29; D.card(ctx, 10, 10, W - 20, 72); while (z > 15 && D.segW(ctx, L, z) > W - 48) z -= 0.5; D.seg(ctx, L, 24, 46, z, "left"); }
+/* fond d'une carte de scène : dégradé bleu doux */
+function fondScene(ctx, W, y, h, dk){ D.card(ctx, 10, y, W - 20, h); D.raw(ctx, function(){ D.rr(ctx, 11, y + 1, W - 22, h - 2, 11); ctx.fillStyle = D.rad(ctx, W / 2, y + h / 2, 20, W * 0.62, dk ? [[0, "rgba(70,110,170,.30)"], [1, "rgba(70,110,170,.04)"]] : [[0, "#f6f9fd"], [1, "#c6d8ed"]]); ctx.fill(); }); }
+PS.cellulose.nDef = 8;
 SFA.sim({
   id:"org-polyosides-3d", ch:"L16", tag:"Glucides",
   titre:"Amidon, glycogène, cellulose : une liaison change tout",
-  resume:"Des glucoses s'assemblent un à un en 3D. Liés en α(1→4), ils s'enroulent en hélice (amylose) ; en β(1→4), ils forment des chaînes droites qui s'accrochent par liaisons H (cellulose). Ajoute des branchements α(1→6) pour obtenir l'amylopectine et le glycogène.",
-  but:"Choisis le polysaccharide : les glucoses arrivent un à un et se lient en libérant une molécule d'eau (condensation). Regarde la forme obtenue : hélice, chaîne droite ou arbre. Glisse sur la molécule pour la tourner, regarde l'hélice dans l'axe pour voir l'iode qui s'y loge. En dessous, la liaison en représentation de Haworth.",
+  resume:"Des glucoses s'accrochent un à un en 3D. Liés en α(1→4), ils s'enroulent en hélice (amidon) ; lève un seul oxygène, et la liaison β(1→4) donne des chaînes droites qui s'accrochent entre elles (cellulose du bois). Avec des branchements α(1→6), tu obtiens l'amylopectine et le glycogène.",
+  but:"Choisis le polysaccharide : les glucoses arrivent un à un et se lient en libérant une molécule d'eau (condensation). Glisse sur la chaîne pour la tourner. Dans la carte du bas, clique l'oxygène rouge de la liaison : il passe du bas (α) vers le haut (β), et la chaîne change de forme.",
   aRetenir:"Un polyoside est une chaîne de glucoses unis par des liaisons glycosidiques (acétals) : chaque liaison libère une molécule d'H₂O, donc M = n × 180,16 − (n − 1) × 18,02 g/mol. Avec des liaisons α(1→4), l'O de C1 est axial : la chaîne tourne et s'enroule en hélice gauche d'environ 6 glucoses par tour (amylose de l'amidon). Avec des liaisons β(1→4), l'O de C1 est équatorial : la chaîne reste droite, un glucose sur deux est retourné, et les chaînes parallèles se lient par liaisons H en fibres solides (cellulose). Des branchements α(1→6) donnent l'amylopectine (environ 1 tous les 24 à 30 glucoses) et le glycogène (1 tous les 8 à 12) : plus de branches, donc plus d'extrémités non réductrices pour libérer vite le glucose.",
   piege:"α et β ne désignent pas deux sucres différents : c'est le même D-glucose, seule la position de l'O du carbone anomère C1 change. Nos enzymes (amylases) coupent les liaisons α mais pas les liaisons β : on digère l'amidon, pas la cellulose. Et l'eau iodée ne colore en bleu-noir que les longues hélices (amylose) : le glycogène, très ramifié, donne seulement une teinte brun-rouge.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.72}); ratioCanvas(c, 0.72, 0.88);
-    var g = k.canvas(160); fixedCanvas(g, 168, 300);
-    var st = {a:-0.12, b:0.22, spin:0, kind:"amylose", n:18, shown:0, play:true, hold:0, t:0, sc:null, cx:null, cy:null, water:[], last:-1, auto:true};
-    viewDrag(c, st);
-    var polS = k.seg("Polysaccharide", [["amylose", "amylose"], ["amylopectine", "amylopectine"], ["glycogene", "glycogène"], ["cellulose", "cellulose"]], "amylose", function(v){ st.kind = v; nS.set(PS[v].nDef); st.n = PS[v].nDef; rebuild(true); });
-    var nS = k.slider("Nombre de glucoses n", 4, 60, 1, 18, "", function(v){ st.n = Math.round(v); rebuild(false); });
-    k.button("Réassembler", function(){ rebuild(true); }, true);
-    var atS = k.seg("Atomes", [["cyc", "cycles et ponts O"], ["all", "tous (sauf H)"]], "cyc");
-    var ioT = k.toggle("Eau iodée (test de l'amidon)", true);
-    var hbT = k.toggle("Liaisons H (cellulose)", true);
-    var spT = k.toggle("Rotation automatique", true, function(v){ st.auto = v; });
-    var ro = k.readouts(["Liaison glycosidique", "Glucoses liés", "Liaisons formées · H₂O libérées", "Masse molaire", "Forme", "Eau iodée"]);
-    var nt = k.note("", "ok");
-    var G = null, R = null, AX = [], order = [], solv = seeded(10, 21);
-    function rebuild(replay){
-      R = buildPoly(st.kind, st.n); G = polyGeom(R, st.kind); AX = helixAxis(R);
-      /* ordre d'arrivée : par chaîne, de l'extrémité réductrice vers l'extrémité non réductrice */
-      order = R.map(function(r, i){ return i; });
-      var rank = {}; order.forEach(function(i, q){ rank[i] = q; }); G.rank = rank;
-      /* centre et rayon (pour le cadrage) */
-      var m = [0, 0, 0]; G.atoms.forEach(function(a){ m = add(m, a.p); }); m = mul(m, 1 / G.atoms.length);
-      var rad = 0; G.atoms.forEach(function(a){ rad = Math.max(rad, dist(a.p, m)); }); G.ctr = m; G.rad = rad;
-      /* axe principal approximatif (pour la rotation automatique sur l'axe de la chaîne) */
-      if (st.kind === "amylose" || st.kind === "cellulose"){
-        var a0 = R[0].pos.C3, a1 = R[st.kind === "cellulose" ? st.n - 1 : R.length - 1].pos.C3;
-        if (AX.length > 1) { a0 = AX[0].p; a1 = AX[AX.length - 1].p; }
-        G.axis = nrm(sub(a1, a0));
-      } else G.axis = null;
-      if (replay){ st.shown = 0; st.water = []; st.last = -1; st.play = true; }
-      else { st.shown = Math.min(st.shown, R.length); st.water = st.water.filter(function(w){ return w.res < R.length; }); if (st.last >= R.length) st.last = -1; }
-      st.sc = null;
-    }
-    rebuild(true);
-    /* orientation du modèle : l'axe de la chaîne couché à l'horizontale, puis rotation autour de cet axe */
-    function orient(p, spin){
-      var q = sub(p, G.ctr);
-      if (G.axis){
-        var ax = G.axis, tgt = [1, 0, 0], k1 = cross(ax, tgt), s1 = len(k1), c1 = dot(ax, tgt);
-        if (s1 > 1e-6) q = rotAx(q, k1, Math.atan2(s1, c1));
-        q = rotAx(q, [1, 0, 0], spin);
-      } else q = rotAx(q, [0, 1, 0], spin);
-      return q;
-    }
-    var lp = k.loop(function(dt){
-      st.t += dt;
-      if (st.auto && !st.drag) st.spin += dt * 0.35;
-      var tot = R.length;
-      if (st.play && st.shown < tot){
-        var rate = st.kind === "cellulose" ? 4.5 : st.kind === "amylose" ? 3.2 : 6;
-        var prev = Math.floor(st.shown); st.shown = Math.min(tot, st.shown + dt * rate);
-        var now = Math.floor(st.shown);
-        for (var q = prev; q < now; q++){ var r = R[order[q]]; if (r.parent){ st.water.push({res:order[q], t:0, dir:[Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]}); } st.last = order[q]; }
-      }
-      st.water = st.water.filter(function(w){ w.t += dt; return w.t < 1.6; });
-      k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, ps = PS[st.kind], cell = st.kind === "cellulose";
-      c.clear(); bgScene(ctx, W, H, "#ffffff", "#e8edf5"); solvent(ctx, W, H, solv, st.t, 0.08);
-      var shownN = Math.floor(st.shown), frac = st.shown - shownN;
-      var V = {a:st.a, b:st.b, sc:1, cx:0, cy:0, cam:G.rad * 4.2};
-      /* cadrage lissé sur la molécule entière */
-      var mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
-      for (var i = 0; i < G.atoms.length; i += 2){ var p0 = proj(orient(G.atoms[i].p, st.spin), V); mnx = Math.min(mnx, p0.x); mxx = Math.max(mxx, p0.x); mny = Math.min(mny, p0.y); mxy = Math.max(mxy, p0.y); }
-      var topPad = ph ? 40 : 38, botPad = ph ? 34 : 30, scT = Math.min((W - 40) / Math.max(1, mxx - mnx), (H - topPad - botPad) / Math.max(1, mxy - mny));
-      scT = Math.min(scT, ph ? 30 : 34);
-      st.sc = st.sc ? st.sc + (scT - st.sc) * 0.12 : scT;
-      var cxT = W / 2 - (mnx + mxx) / 2 * st.sc, cyT = topPad + (H - topPad - botPad) / 2 - (mny + mxy) / 2 * st.sc;
-      st.cx = st.cx == null ? cxT : st.cx + (cxT - st.cx) * 0.12; st.cy = st.cy == null ? cyT : st.cy + (cyT - st.cy) * 0.12;
-      V.sc = st.sc; V.cx = st.cx; V.cy = st.cy;
-      /* positions affichées (résidu en vol vers sa place) */
-      var shownRes = {}, flyOff = {};
-      for (var q = 0; q < R.length; q++){
-        var ri = order[q];
-        if (q < shownN) shownRes[ri] = 1;
-        else if (q === shownN && st.play && frac > 0){ shownRes[ri] = ease(frac); }
-      }
-      var pr = G.atoms.map(function(a){
-        var al = shownRes[a.res]; if (!al) return null;
-        var p = a.p;
-        if (al < 1){ var rp = R[a.res].pos.C3, out = nrm(sub(rp, G.ctr)); p = add(rotAx(sub(p, rp), [0.3, 1, 0.2], (1 - al) * 2.5), add(rp, mul(out, (1 - al) * G.rad * 0.9))); }
-        var o = proj(orient(p, st.spin), V); o.al = al; return o;
-      });
-      var items = [], sc = V.sc, isNew = function(ri){ return ri === st.last && st.shown < R.length + 0.001; };
-      /* cycles : plaques colorées */
-      var colA = cell ? "#5fa86a" : "#d9a441", colB = "#e0715f";
-      R.forEach(function(r, ri){
-        if (!shownRes[ri]) return;
-        var pts = G.ring[ri].map(function(j){ return pr[j]; });
-        if (pts.some(function(p){ return !p; })) return;
-        var zc = pts.reduce(function(s2, p){ return s2 + p.z; }, 0) / 6, al = pts[0].al, op = atS.value === "all" ? 0.55 : 0.8;
-        var col = r.chain > 0 && !cell ? colB : colA;
-        items.push({z:zc - 0.4, f:function(){
-          ctx.save(); ctx.globalAlpha = op * al; var gg = ctx.createLinearGradient(pts[3].x, pts[3].y, pts[0].x, pts[0].y);
-          gg.addColorStop(0, shade(col, 0.45)); gg.addColorStop(1, col);
-          ctx.fillStyle = gg; ctx.beginPath(); pts.forEach(function(p, u){ if (u === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }); ctx.closePath(); ctx.fill();
-          ctx.globalAlpha = 0.8 * al; ctx.strokeStyle = shade(col, -0.35); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-        }});
-      });
-      G.bonds.forEach(function(b){
-        var p = pr[b.a], q2 = pr[b.b]; if (!p || !q2) return;
-        if (atS.value !== "all"){ var kA = G.atoms[b.a], kB = G.atoms[b.b]; if ([kA, kB].some(function(x){ return (x.k === "O2" || x.k === "O3" || (x.k === "O6" && !x.bridge) || (x.k === "O4" && !x.bridge)); })) return; }
-        var al = Math.min(p.al, q2.al), A1 = G.atoms[b.a], B1 = G.atoms[b.b], br = A1.bridge || B1.bridge;
-        items.push({z:(p.z + q2.z) / 2 - 0.05, f:function(){
-          var w = Math.max(1.4, sc * 0.2) * (p.s + q2.s) / 2;
-          ctx.save(); ctx.globalAlpha = al; ctx.lineCap = "round"; ctx.strokeStyle = br ? (br === "16" ? "#b0306e" : "#c0392b") : "#7d8a9b"; ctx.lineWidth = br ? w * 1.25 : w;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
-          ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(p.x, p.y - w * 0.2); ctx.lineTo(q2.x, q2.y - w * 0.2); ctx.stroke(); ctx.restore();
-        }});
-      });
-      var allAt = atS.value === "all";
-      /* fil qui suit les centres des cycles : montre la forme d'ensemble (hélice, chaîne droite, arbre) */
-      var ctrs = R.map(function(r, ri){ var pts = G.ring[ri].map(function(j){ return pr[j]; }); if (pts.some(function(p){ return !p; })) return null; var o = {x:0, y:0, z:0, s:0, al:pts[0].al}; pts.forEach(function(p){ o.x += p.x / 6; o.y += p.y / 6; o.z += p.z / 6; o.s += p.s / 6; }); return o; });
-      R.forEach(function(r, ri){
-        if (!r.parent) return; var p = ctrs[ri], q2 = ctrs[R.indexOf(r.parent)]; if (!p || !q2) return;
-        var colR = r.link === "16" ? "#b0306e" : cell ? "#3f8f4c" : r.chain > 0 ? "#d0604e" : "#c98a1a";
-        items.push({z:(p.z + q2.z) / 2 - 0.6, f:function(){ ctx.save(); ctx.globalAlpha = 0.28 * Math.min(p.al, q2.al); ctx.strokeStyle = colR; ctx.lineCap = "round"; ctx.lineWidth = Math.max(4, sc * 1.5 * (p.s + q2.s) / 2); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q2.x, q2.y); ctx.stroke(); ctx.restore(); }});
-      });
-      G.atoms.forEach(function(a, j){
-        var p = pr[j]; if (!p) return;
-        if (!allAt && (a.k === "O2" || a.k === "O3" || (a.k === "O6" && !a.bridge) || (a.k === "O4" && !a.bridge) || (a.k === "O1" && !a.bridge && !(!R[a.res].parent)))) return;
-        var r = Math.max(2, (a.el === "O" ? 0.36 : 0.34) * sc * p.s * (a.bridge ? 1.35 : 1));
-        var col = a.el === "O" ? (a.bridge === "16" ? "#b0306e" : "#d6392f") : "#4a5568";
-        items.push({z:p.z, f:function(){
-          if (a.bridge && (isNew(a.res) || (a.bridge === "16" && isNew(a.bres)))){ var gg = ctx.createRadialGradient(p.x, p.y, r * 0.4, p.x, p.y, r * 3.2); gg.addColorStop(0, "rgba(255,200,60,.85)"); gg.addColorStop(1, "rgba(255,200,60,0)"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.2, 0, 7); ctx.fill(); }
-          ball(ctx, p.x, p.y, r, col, p.al);
-        }});
-      });
-      /* liaisons H de la cellulose */
-      if (cell && hbT.value) G.hb.forEach(function(h){
-        var p = pr[h.a], q2 = pr[h.b]; if (!p || !q2) return;
-        items.push({z:(p.z + q2.z) / 2 + 0.1, f:function(){ ctx.save(); ctx.globalAlpha = Math.min(p.al, q2.al) * 0.95; ctx.setLineDash([3, 3]); ctx.strokeStyle = h.inter ? "#1f6fd1" : "#16a3a3"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q2.x, q2.y); ctx.stroke(); ctx.restore(); }});
-      });
-      /* iode : chaîne de I logée dans l'axe des hélices assez longues */
-      var iodOn = ioT.value && !cell;
-      if (iodOn) AX.forEach(function(x, j){
-        if (j % 2 || x.clen < 18) return;
-        if (!shownRes[x.res] || shownRes[x.res] < 1) return;
-        var p = proj(orient(x.p, st.spin), V), r = Math.max(2.5, 0.8 * sc * p.s);
-        items.push({z:p.z + 0.01, f:function(){ ball(ctx, p.x, p.y, r, "#6b3fa0", 0.95); }});
-      });
-      items.sort(function(x, y){ return x.z - y.z; }); items.forEach(function(it){ it.f(); });
+    var VH = 620, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), G0 = {}, TF = 31.5, MEM = {}, st = {T:0, sv:1e3, da:0, db:0, drag:false, be:0};
+    var AMB = "#dd9426", VEG = "#3a9d5d", ROU = "#d6392f", FUS = "#b0306e", BLH = "#2b7de0";
+    var polS = k.seg("Polysaccharide", [["amylose", "amylose"], ["amylopectine", "amylopectine"], ["glycogene", "glycogène"], ["cellulose", "cellulose"]], "amylose", function(v){ stop(); nS.set(PS[v].nDef); st.sv = 1; });
+    var nS = k.slider("Nombre de glucoses n", 4, 60, 1, 18, "", function(){ stop(); st.sv = 1e3; });
+    k.button("Réassembler", function(){ stop(); st.sv = 1; }, true);
+    var atS = k.seg("Atomes", [["cyc", "cycles et ponts O"], ["all", "tous (sauf H)"]], "cyc", function(){ stop(); });
+    var ioT = k.toggle("Eau iodée (test de l'amidon)", true, function(){ stop(); }), hbT = k.toggle("Liaisons H (cellulose)", true, function(){ stop(); }), spT = k.toggle("Rotation automatique", true);
+    var demo = D.demo(k, start), ro = k.readouts(["Liaison glycosidique", "Glucoses liés", "Liaisons formées · H₂O libérées", "Masse molaire", "Forme", "Eau iodée"]), nt = D.note(k);
+    function stop(){ if (demo.on){ st.sv = 1e3; if (polS.value === "cellulose") nS.set(PS.cellulose.nDef); } demo.stop(); }
+    function choisir(v){ stop(); polS.set(v); nS.set(PS[v].nDef); st.sv = 1; }
+    function start(){ st.da = st.db = 0; atS.set("cyc"); polS.set("amylose"); nS.set(18); drive(0); }
+    /* ---- démo : tout vient du temps. sv = nombre de glucoses posés, al opacité, ch chaînes voisines, be position de l'oxygène (0 bas, 1 haut) ---- */
+    function drive(t){ var z = st.z = {al:1, ch:1, hb:1, rot:0}, cel = t >= 15.9 && t < 26.4; var v = cel ? "cellulose" : "amylose"; if (polS.value !== v){ polS.set(v); nS.set(cel ? 6 : 18); }
+      st.be = D.ease(D.u(t, 14.8, 15.9)) * (t < 26.4 ? 1 : 1);
+      if (t < 3.9){ st.sv = 1e3; z.al = 1 - D.u(t, 3.5, 3.9); } else if (t < 15.9){ st.sv = 1 + (t - 3.9) * 3.5; z.al = Math.min(D.u(t, 3.9, 4.2), 1 - D.u(t, 15.3, 15.9)); } else if (t < 26.4){ st.sv = 1 + (t - 15.9) * 3; z.ch = D.ease(D.u(t, 21.4, 23)); z.hb = D.u(t, 23, 23.8); z.al = 1 - D.u(t, 26, 26.4); } else { st.sv = 1e3; z.fin = D.u(t, 26.4, 26.9); } }
+    function titre(t){ return D.titre(t, [
+      [0, "Amidon, bois : qu'est-ce qui change ?", ""],
+      [3.6, "Les glucoses s'accrochent un à un", ["chaque liaison libère une molécule d'eau", "chaque liaison libère une H_{2}O"]],
+      [9.5, [["Liaison α : ", D.INK], ["la chaîne s'enroule", D.OTX]], ["son oxygène est en bas ; 6 glucoses par tour", "oxygène en bas ; 6 glucoses par tour"]],
+      [14.3, "On lève un seul oxygène", ""],
+      [17.6, [["Liaison β : ", D.INK], ["la chaîne reste droite", D.GREEN]], "un glucose sur deux est retourné"],
+      [22.2, "Les chaînes s'accrochent", ["par des liaisons H (en bleu) : des fibres solides", "des liaisons H (en bleu) les tiennent"]],
+      [26.5, [["Une seule liaison : ", D.INK], ["α", D.OTX], [" ou ", D.INK], ["β", D.GREEN]], ["nos enzymes coupent α, pas β", "nos enzymes coupent α, pas β"]]]); }
+    /* ---- polymère construit une fois : atomes posés avec l'axe de la chaîne à l'horizontale ---- */
+    function poly(kind, n){ var key = kind + n; if (MEM[key]) return MEM[key]; var R = buildPoly(kind, n), g = polyGeom(R, kind), AX = helixAxis(R), m = [0, 0, 0], ax = null, rad = 0; g.atoms.forEach(function(a){ m = add(m, mul(a.p, 1 / g.atoms.length)); });
+      if (kind === "amylose" || kind === "cellulose"){ var a0 = R[0].pos.C3, a1 = R[kind === "cellulose" ? n - 1 : R.length - 1].pos.C3; if (AX.length > 1){ a0 = AX[0].p; a1 = AX[AX.length - 1].p; } ax = nrm(sub(a1, a0)); }
+      var k1 = ax ? cross(ax, [1, 0, 0]) : null, an = ax ? Math.atan2(len(k1), ax[0]) : 0; function po(p){ var q = sub(p, m); return ax && an > 1e-6 ? rotAx(q, k1, an) : q; }
+      var P = g.atoms.map(function(a){ return po(a.p); }), C = R.map(function(r, i){ var s = [0, 0, 0]; g.ring[i].forEach(function(j){ s = add(s, mul(P[j], 1 / 6)); }); return s; }); if (kind === "cellulose"){ var ec = sub(C[2 * n], C[0]), g0 = PI / 2 - Math.atan2(ec[2], ec[1]) - PI / 2, rt = function(p){ return [p[0], p[1] * Math.cos(g0) - p[2] * Math.sin(g0), p[1] * Math.sin(g0) + p[2] * Math.cos(g0)]; }; P = P.map(rt); C = C.map(rt); } P.forEach(function(p){ rad = Math.max(rad, len(p)); });
+      R.forEach(function(r, i){ r.i = i; }); return (MEM[key] = {R:R, g:g, P:P, C:C, AX:AX.map(function(x){ return {p:po(x.p), res:x.res, clen:x.clen}; }), ax:!!ax, rad:rad, n:n, kind:kind}); }
+    function pas(kind){ return kind === "cellulose" ? 4.5 : kind === "amylose" ? 3.2 : 6; }
+    /* ---- dessin d'un polymère dans le cadre B ; o = {sv, al, ch, hb, io, a, b, mx} ; renvoie le nombre de glucoses posés ---- */
+    function chaine(ctx, B, M0, o){ var cell = M0.kind === "cellulose", dk = D.dk(ctx), sp = o.spin, a = o.a, b = o.b, L = [], c1 = Math.cos(sp), s1 = Math.sin(sp), all = o.tous, tot = M0.R.length, i;
+      function tr(p){ return M0.ax ? [p[0], p[1] * c1 - p[2] * s1, p[1] * s1 + p[2] * c1] : [p[0] * c1 + p[2] * s1, p[1], -p[0] * s1 + p[2] * c1]; }
+      /* cadre qui contient la molécule entière pendant tout le tour : elle ne sort jamais et ne « respire » pas */
+      M0.C.forEach(function(p, j){ if (cell && !o.ch && M0.R[j].chain !== 1) return; if (cell && o.fixe){ L.push([tr(p), 3.0]); return; } for (var q = 0; q < 8; q++){ var w = q * PI / 4, r = M0.ax ? Math.hypot(p[1], p[2]) : Math.hypot(p[0], p[2]); L.push([M0.ax ? [p[0], r * Math.cos(w), r * Math.sin(w)] : [r * Math.cos(w), p[1], r * Math.sin(w)], 2.4]); } });
+      var K = camera(boite3(L, [a], b, 0.006), B, a, b, o.mx || 26); K.per = 0.006; var Z = scene3(ctx, K, dk), sc = K.sc, brume = dk ? "#1a2a44" : "#dbe6f3", mn = 99, mx = -99; M0.C.forEach(function(p){ var z = Z.P(tr(p)).z; mn = Math.min(mn, z); mx = Math.max(mx, z); }); function fog(col, z){ return D.mix(col, brume, 0.52 * D.clamp((mx - z) / Math.max(6, mx - mn), 0, 1)); }
+      var nS0 = Math.min(tot, Math.floor(o.sv)), fr = o.sv < tot ? o.sv - nS0 : 0, AL = M0.R.map(function(r, j){ var v = j < nS0 ? 1 : j === nS0 && fr > 0.25 ? D.ease((fr - 0.25) / 0.75) : 0; return cell && r.chain !== 1 ? v * o.ch : v; });
+      if (cell && o.cent){ var nn = M0.n; AL = M0.R.map(function(r, j){ var q = j - nn; return r.chain === 1 ? (q < Math.floor(o.sv) ? 1 : q === Math.floor(o.sv) && o.sv % 1 > 0.25 ? D.ease((o.sv % 1 - 0.25) / 0.75) : 0) : o.ch; }); }
+      var Q3 = M0.P.map(function(p, j){ var ri = M0.g.atoms[j].res, v = AL[ri]; if (v <= 0) return null; var q = p; if (v < 1 && !(cell && M0.R[ri].chain !== 1 && o.cent)){ var cc = M0.C[ri], out = M0.ax ? nrm([1.2, 0.5, 0]) : nrm(cc); q = add(add(rotAx(sub(p, cc), [0.3, 1, 0.2], (1 - v) * 2.4), cc), mul(out, (1 - v) * 9)); } else if (cell && o.cent && M0.R[ri].chain !== 1) q = add(p, [0, 0, 0]); return tr(q); }), col = cell ? VEG : AMB;
+      ctx.save(); ctx.globalAlpha *= o.al == null ? 1 : o.al;
+      var gd = tot > 44, al0 = ctx.globalAlpha;   /* grandes molécules : atomes de quelques pixels, sans dégradé, pour rester fluide */
+      /* ruban qui relie les cycles, puis plaques des cycles */
+      M0.R.forEach(function(r, ri){ if (!r.parent || AL[ri] <= 0 || AL[r.parent.i] <= 0) return; var p = Z.P(tr(M0.C[ri])), q = Z.P(tr(M0.C[r.parent.i])), v = Math.min(AL[ri], AL[r.parent.i]), z = (p.z + q.z) / 2; if (v < 0.9 && !(cell && o.cent)) return; var cr = r.link === "16" ? FUS : r.chain > 0 && !cell ? "#d8694f" : col; Z.add(z - 1.4, function(){ ctx.save(); ctx.globalAlpha *= 0.30 * v; D.line(ctx, [[p.x, p.y], [q.x, q.y]], fog(cr, z), Math.max(5, sc * 1.7)); ctx.restore(); }); });
+      M0.R.forEach(function(r, ri){ if (AL[ri] <= 0) return; var pts = M0.g.ring[ri].map(function(j){ return Z.P(Q3[j]); }), z = pts.reduce(function(s, p){ return s + p.z / 6; }, 0), cr = fog(r.chain > 0 && !cell ? "#e0715f" : col, z); Z.add(z - 0.3, function(){ ctx.save(); ctx.globalAlpha *= AL[ri] * 0.9; ctx.beginPath(); pts.forEach(function(p, u){ ctx[u ? "lineTo" : "moveTo"](p.x, p.y); }); ctx.closePath(); ctx.fillStyle = D.lin(ctx, pts[3].x, pts[3].y, pts[0].x, pts[0].y, [[0, D.shade(cr, 0.35)], [1, cr]]); ctx.fill(); ctx.restore(); }); });
+      function cache(x){ return !all && (x.k === "O2" || x.k === "O3" || x.k === "O6" && !x.bridge || x.k === "O4" && !x.bridge || x.k === "O1" && !x.bridge && M0.R[x.res].parent); }
+      M0.g.bonds.forEach(function(w){ var A = M0.g.atoms[w.a], E = M0.g.atoms[w.b]; if (!Q3[w.a] || !Q3[w.b] || cache(A) || cache(E)) return; var v = Math.min(AL[A.res], AL[E.res]), br = A.bridge || E.bridge, z = (Z.P(Q3[w.a]).z + Z.P(Q3[w.b]).z) / 2; if (A.res !== E.res && v < 0.97 && !o.cent) return; if (gd){ var g1 = Z.P(Q3[w.a]), g2 = Z.P(Q3[w.b]), cg = fog(br ? (br === "16" ? FUS : ROU) : dk ? "#9aa7bb" : "#6f7c8e", z); Z.add(z, function(){ ctx.globalAlpha = al0 * v; ctx.strokeStyle = cg; ctx.lineWidth = Math.max(1.2, sc * 0.26); ctx.beginPath(); ctx.moveTo(g1.x, g1.y); ctx.lineTo(g2.x, g2.y); ctx.stroke(); ctx.globalAlpha = al0; }); return; } Z.li(Q3[w.a], Q3[w.b], {al:v, c:fog(br ? (br === "16" ? FUS : ROU) : dk ? "#9aa7bb" : "#6f7c8e", z), w:br ? 1.9 : 1.45, ra:0.1, rb:0.1}); });
+      M0.g.atoms.forEach(function(x, j){ if (!Q3[j] || cache(x)) return; var z = Z.P(Q3[j]).z; if (gd){ var g0 = Z.P(Q3[j]), cb = fog(x.el === "O" ? (x.bridge === "16" ? FUS : ROU) : dk ? "#8794a9" : "#4d5a6e", z), rg = (x.bridge ? 0.72 : x.el === "O" ? 0.5 : 0.40) * sc; Z.add(z, function(){ ctx.globalAlpha = al0 * AL[x.res]; D.disc(ctx, g0.x, g0.y, rg, cb); D.disc(ctx, g0.x - rg * 0.3, g0.y - rg * 0.35, rg * 0.35, "rgba(255,255,255,.55)"); ctx.globalAlpha = al0; }); return; } var nv = x.bridge && M0.R[x.res] && !o.cent && Math.abs(o.sv - 0.6 - x.res) < 1 && o.sv < tot + 1; Z.at(Q3[j], x.el, {al:AL[x.res], c:fog(x.el === "O" ? (x.bridge === "16" ? FUS : ROU) : dk ? "#8794a9" : "#4d5a6e", z), r:x.bridge ? 0.72 : x.el === "O" ? 0.5 : 0.40, halo:nv ? "#ffc23c" : null}); });
+      if (cell && o.hb > 0) M0.g.hb.forEach(function(h){ if (!Q3[h.a] || !Q3[h.b]) return; var p = Z.P(Q3[h.a]), q = Z.P(Q3[h.b]), v = Math.min(AL[M0.g.atoms[h.a].res], AL[M0.g.atoms[h.b].res]) * (h.inter ? o.hb : o.hb * 0.8); Z.add((p.z + q.z) / 2 + 0.3, function(){ ctx.save(); ctx.globalAlpha *= v; D.line(ctx, [[p.x, p.y], [q.x, q.y]], h.inter ? BLH : "#25a5a5", Math.max(2, sc * 0.26), [Math.max(2.5, sc * 0.3), Math.max(2.5, sc * 0.28)]); ctx.restore(); }); });
+      /* iode : chaîne logée dans le creux des longues hélices */
+      if (o.io && !cell) M0.AX.forEach(function(x, j){ if (j % 2 || x.clen < 18 || AL[x.res] < 1) return; var p = Z.P(tr(x.p)); Z.at(tr(x.p), "I", {r:1.05, c:fog("#7440b8", p.z)}); });
+      Z.fin();
       /* eau libérée à chaque liaison formée */
-      st.water.forEach(function(w){
-        var r = R[w.res], b = r.link === "16" ? r.parent.pos.O6 : r.pos.O1, u = w.t / 1.6;
-        var p = proj(orient(add(b, mul(nrm(add(w.dir, mul(nrm(sub(b, G.ctr)), 1.2))), u * G.rad * 0.7)), st.spin), V);
-        var rO = Math.max(3, 0.42 * sc * p.s), al = 1 - u;
-        ctx.save(); ctx.globalAlpha = al; ball(ctx, p.x, p.y, rO, "#d6392f"); ball(ctx, p.x - rO * 0.9, p.y + rO * 0.6, rO * 0.62, "#e8edf3"); ball(ctx, p.x + rO * 0.9, p.y + rO * 0.6, rO * 0.62, "#e8edf3"); ctx.restore();
-        if (u < 0.7) label(ctx, "H₂O", p.x, p.y - rO - 9, {size:10.5, col:"#2a6fdb", alpha:al});
-      });
-      /* étiquettes : liaison de la dernière arrivée ou d'un pont central */
-      var rects = [];
-      var titleTxt = ps.n + (cell ? " : 3 chaînes β(1→4)" : st.kind === "amylose" ? " : α(1→4)" : " : α(1→4) + α(1→6)");
-      rects.push(tag(ctx, titleTxt, 8 + textW(ctx, titleTxt, ph ? 11.5 : 13) / 2 + 6, 17, W, H, {size:ph ? 11.5 : 13, col:"#13233a", bg:"rgba(255,255,255,.88)"}));
-      function linkTag(ri, txt, col){
-        var r = R[ri]; if (!r || !shownRes[ri]) return;
-        var key = r.link === "16" ? R.indexOf(r.parent) + ":O6" : ri + ":O1", j = G.atoms.findIndex(function(a){ return a.res === (r.link === "16" ? R.indexOf(r.parent) : ri) && a.k === (r.link === "16" ? "O6" : "O1"); });
-        var p = pr[j]; if (!p) return;
-        var dx = p.x < W / 2 ? 1 : -1, ty = p.y - 34;
-        if (ty < 46) ty = p.y + 34;
-        var w = textW(ctx, txt, 11.5) + 12, tx = p.x + dx * 26;
-        tx = clamp(tx, w / 2 + 3, W - w / 2 - 3);
-        for (var z = 0; z < rects.length; z++){ var R2 = rects[z]; if (Math.abs(tx - (R2.x + R2.w / 2)) < (w + R2.w) / 2 && Math.abs(ty - (R2.y + R2.h / 2)) < 20){ ty = R2.y + R2.h + 14; } }
-        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.restore();
-        rects.push(tag(ctx, txt, tx, ty, W, H, {size:11.5, col:col, border:col}));
-      }
-      var linkName = cell ? "β(1→4)" : "α(1→4)";
-      if (st.shown < R.length && st.last >= 0 && R[st.last].parent) linkTag(st.last, R[st.last].link === "16" ? "α(1→6) : branchement" : linkName, R[st.last].link === "16" ? "#b0306e" : "#c0392b");
-      else {
-        var mid = cell ? Math.floor(st.n / 2) : Math.min(R.length - 1, 3);
-        if (cell) mid = st.n * 2 + Math.floor(st.n / 2);   /* chaîne du dessus */
-        linkTag(Math.min(mid, R.length - 1), linkName, "#c0392b");
-        var bri = R.findIndex(function(r){ return r.link === "16"; }); if (bri >= 0) linkTag(bri, "α(1→6)", "#b0306e");
-      }
-      /* tube d'eau iodée */
-      if (ioT.value){
-        var tw = ph ? 22 : 26, th = ph ? 64 : 78, tx2 = W - tw - 14, ty2 = ph ? 46 : 40, done = clamp(st.shown / R.length, 0, 1);
-        var colT = done > 0.25 ? ps.iodeCol : "#d7a53a";
-        ctx.save();
-        var gT = ctx.createLinearGradient(tx2, 0, tx2 + tw, 0); gT.addColorStop(0, "rgba(255,255,255,.95)"); gT.addColorStop(0.5, "rgba(230,236,244,.6)"); gT.addColorStop(1, "rgba(200,210,224,.9)");
-        rr(ctx, tx2, ty2, tw, th, [2, 2, tw / 2, tw / 2]); ctx.fillStyle = gT; ctx.fill();
-        var lq = ctx.createLinearGradient(tx2, 0, tx2 + tw, 0); lq.addColorStop(0, shade(colT, 0.25)); lq.addColorStop(0.5, colT); lq.addColorStop(1, shade(colT, -0.3));
-        rr(ctx, tx2 + 2, ty2 + th * 0.35, tw - 4, th * 0.65 - 2, [1, 1, tw / 2 - 2, tw / 2 - 2]); ctx.fillStyle = lq; ctx.fill();
-        ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.3; rr(ctx, tx2, ty2, tw, th, [2, 2, tw / 2, tw / 2]); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(tx2 + 4, ty2 + 6, 3, th - 18);
-        ctx.restore();
-        label(ctx, "I₂/KI", tx2 + tw / 2, ty2 + th + 10, {size:10.5, col:"#5f6b7a", weight:700});
-      }
-      if (!ph) label(ctx, "glisse pour tourner", W - 10, H - 13, {size:11, align:"right", col:"#8a95a3", weight:600});
-      label(ctx, "H non représentés · C gris · O rouge", 10, H - 13, {size:ph ? 10 : 11, align:"left", col:"#8a95a3", weight:600});
-
-      /* ---- panneau du bas : la liaison en Haworth ---- */
-      drawLinkPanel(g, st.kind);
-
-      /* ---- valeurs ---- */
-      var nb = Math.min(R.length, Math.floor(st.shown + 1e-6));
-      var stt = polyStats(st.kind, st.n);
-      var linked = cell ? nb : nb;   /* nb glucoses visibles */
-      var chainsShown = cell ? Math.ceil(nb / st.n) : 1;
-      var linksNow = Math.max(0, nb - chainsShown);
-      var brNow = 0; for (var u = 0; u < nb; u++) if (R[order[u]].link === "16") brNow++;
-      ro.set(0, cell ? "β(1→4)" : st.kind === "amylose" ? "α(1→4)" : "α(1→4) + α(1→6)");
-      ro.set(1, cell ? nb + " (3 chaînes de " + st.n + ")" : nb + " / " + R.length);
-      ro.set(2, linksNow + " · " + linksNow + (brNow ? " (dont " + brNow + " α(1→6))" : ""));
-      var nM = cell ? st.n : nb, Mnow = nM > 0 ? nM * M_GLC - (nM - 1) * M_H2O : 0;
-      ro.set(3, F(Mnow, 0).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " g/mol" + (cell ? " par chaîne" : ""));
-      var forme;
-      if (st.kind === "amylose") forme = "hélice : " + F(st.n / 6, 1) + " tours ≈ " + F(st.n / 6 * 0.8, 1) + " nm";
-      else if (cell) forme = "droite : ≈ " + F(st.n * 0.528, 1) + " nm";   /* montée du modèle : 5,28 Å par glucose */
-      else forme = stt.br + " branche" + (stt.br > 1 ? "s" : "") + " α(1→6) · " + F(100 * stt.br / st.n, 1) + " %";
-      ro.set(4, forme);
-      ro.set(5, ps.iode);
-      var msg = {
-        amylose:"α(1→4) : l'O qui part de C1 est axial (vers le bas du cycle). Chaque liaison fait tourner la chaîne d'environ 60° : six glucoses font un tour d'hélice gauche (pas ≈ 0,8 nm), creuse au centre. Les ions polyiodure s'y alignent : c'est la couleur bleu-noir du test à l'eau iodée.",
-        amylopectine:"Amylopectine : des chaînes α(1→4) en hélice, reliées par un branchement α(1→6) environ tous les 24 à 30 glucoses (ici une branche toutes les " + PS.amylopectine.Lc + "). L'amidon des plantes, c'est 20 à 30 % d'amylose et 70 à 80 % d'amylopectine.",
-        glycogene:"Glycogène : la réserve de glucose du foie et des muscles. Même liaison α(1→4) que l'amidon, mais un branchement α(1→6) tous les 8 à 12 glucoses (ici une branche toutes les " + PS.glycogene.Lc + ") : une boule compacte avec beaucoup d'extrémités non réductrices, où les enzymes détachent le glucose en même temps.",
-        cellulose:"β(1→4) : l'O qui part de C1 est équatorial. La chaîne reste droite et chaque glucose est retourné de 180° par rapport au précédent. Liaisons H dans la chaîne (O3–H···O5, en turquoise) et entre chaînes voisines (par exemple O6–H···O3, en bleu) : les chaînes forment des feuillets puis des fibres très solides (bois, coton)."
-      }[st.kind];
-      if (stt.br) msg += " Ici : " + stt.br + " branchement" + (stt.br > 1 ? "s" : "") + " pour " + st.n + " glucoses, donc " + (stt.br + 1) + " extrémités non réductrices et une seule extrémité réductrice.";
-      if (cell) msg += " Ici : 3 chaînes de " + st.n + " glucoses, " + G.hb.filter(function(h){ return h.inter; }).length + " liaisons H entre chaînes et " + G.hb.filter(function(h){ return !h.inter; }).length + " dans les chaînes.";
-      nt.set(msg + " <i>Modèle idéalisé : glucoses en chaise ⁴C₁ ; H non représentés ; les grandes molécules réelles comptent des milliers de glucoses.</i>", "ok");
-    });
-    /* panneau Haworth : liaison du polymère (et α(1→6) pour les formes ramifiées) */
-    function drawLinkPanel(g, kind){
-      g.clear(); var e = g.ctx, GW = g.W, GH = g.H, ph = GW < 480;
-      e.fillStyle = "#fbfcfe"; e.fillRect(0, 0, GW, GH);
-      var two = true, cell = kind === "cellulose", branched = kind === "amylopectine" || kind === "glycogene";
-      var panels = [{t:cell ? "β(1→4) : cellobiose" : "α(1→4) : maltose", beta:cell, main:true}];
-      panels.push(branched ? {t:"α(1→6) : point de branchement", b16:true, main:true} : {t:cell ? "à comparer : α(1→4) de l'amidon" : "à comparer : β(1→4) de la cellulose", beta:!cell, main:false});
-      panels.forEach(function(pn, i){
-        var x0, y0, w, h;
-        if (ph){ x0 = 0; w = GW; h = GH / 2; y0 = i * h; } else { w = GW / 2; h = GH; x0 = i * w; y0 = 0; }
-        e.save(); e.globalAlpha = pn.main ? 1 : 0.55;
-        if (i === 1){ e.strokeStyle = "#e2e7ee"; e.lineWidth = 1; e.beginPath(); if (ph){ e.moveTo(10, y0); e.lineTo(GW - 10, y0); } else { e.moveTo(x0, 10); e.lineTo(x0, GH - 10); } e.stroke(); }
-        label(e, pn.t, x0 + w / 2, y0 + 14, {size:11.5, col:pn.b16 ? "#b0306e" : "#c0392b", weight:800});
-        var s = Math.min(w * 0.2, h * 0.36), cy = y0 + h * 0.56;
-        if (!pn.b16){
-          var xa = x0 + w * 0.27, xb = x0 + w * 0.73;
-          var r1 = haworth(e, xa, cy, s, {c1up:pn.beta, c1txt:"", c4txt:"HO", small:true});
-          var r2 = haworth(e, xb, cy, s, {c1up:pn.beta, c1txt:"OH", c4txt:"", small:true, c6txt:"CH₂OH"});
-          /* pont O : de C1 (cycle 1) vers C4 (cycle 2), toujours en bas à C4 */
-          var oy = pn.beta ? cy - s * 0.02 : r1.C1[1] + 2, ox = (r1.C1[0] + r2.C4[0]) / 2;
-          e.save(); e.strokeStyle = "#c0392b"; e.lineWidth = 2.4; e.lineJoin = "round"; e.beginPath();
-          if (pn.beta){ e.moveTo(r1.C1[0], r1.C1[1]); e.lineTo(ox, oy); e.lineTo(r2.C4[0], r2.C4[1]); }
-          else { e.moveTo(r1.C1[0], r1.C1[1]); e.lineTo(ox, oy + 4); e.lineTo(r2.C4[0], r2.C4[1]); }
-          e.stroke(); e.restore();
-          label(e, "O", ox, (pn.beta ? oy : oy + 4), {size:12, col:"#c0392b", weight:800, bg:"#fff"});
-          label(e, "1", r1.P.C1[0] - s * 0.2, r1.P.C1[1], {size:9.5, col:"#8a6d3b", weight:800});
-          label(e, "4", r2.P.C4[0] + s * 0.2, r2.P.C4[1], {size:9.5, col:"#8a6d3b", weight:800});
-          var cap = pn.beta ? "O de C1 en haut (équatorial)" : "O de C1 en bas (axial)";
-          if (h > 120 || !ph) label(e, cap, x0 + w / 2, y0 + h - 10, {size:10.5, col:"#5f6b7a", weight:700});
-        } else {
-          /* résidu de la branche (en haut à gauche) lié par son C1 à l'O6 d'un résidu de la chaîne (en bas à droite) */
-          var s2 = Math.min(w * 0.15, h * 0.25), xb2 = x0 + w * 0.6, yb2 = y0 + h * 0.62;
-          var rB = haworth(e, xb2, yb2, s2, {c1up:false, c1txt:"", c4txt:"", small:true, noC6:true});
-          var xa2 = xb2 - s2 * 1.95, ya2 = yb2 - s2 * 0.95;
-          var rA = haworth(e, xa2, ya2, s2, {c1up:false, c1txt:"", c4txt:"HO", small:true});
-          var c6 = rB.C6, ox2 = rA.C1[0] + (c6[0] - rA.C1[0]) * 0.55, oy2 = Math.max(rA.C1[1], c6[1] - 4);
-          e.save(); e.strokeStyle = "#b0306e"; e.lineWidth = 2.4; e.beginPath(); e.moveTo(rA.C1[0], rA.C1[1]); e.lineTo(ox2, oy2); e.lineTo(c6[0], c6[1]); e.stroke(); e.restore();
-          label(e, "O", ox2, oy2, {size:12, col:"#b0306e", weight:800, bg:"#fff"});
-          label(e, "CH₂", c6[0] + 2, c6[1] - 9, {size:10.5, col:"#2c3a4e", weight:700});
-          label(e, "6", c6[0] + 20, c6[1] - 2, {size:9.5, col:"#8a6d3b", weight:800});
-          label(e, "1", rA.P.C1[0] - s2 * 0.2, rA.P.C1[1], {size:9.5, col:"#8a6d3b", weight:800});
-          if (h > 120 || !ph) label(e, "C1 (α) lié à l'O de C6", x0 + w / 2, y0 + h - 10, {size:10.5, col:"#5f6b7a", weight:700});
-        }
-        e.restore();
-      });
+      if (!o.cent) for (i = 1; i < Math.min(tot, nS0 + 1); i++){ var age = (o.sv - i) / o.pas; if (age < 0 || age > 1.7 || !M0.R[i].parent) continue; var j0 = M0.g.idx[(M0.R[i].link === "16" ? M0.R[i].parent.i + ":O6" : i + ":O1")]; if (j0 == null || !Q3[j0]) continue; var p0 = Z.P(Q3[j0]), h1 = Math.sin(i * 12.99) * 43758.5; h1 -= Math.floor(h1); var w = -PI / 2 + (h1 - 0.5) * 1.3, d = 16 + 62 * age, x = p0.x + Math.cos(w) * d, y = p0.y + Math.sin(w) * d, ro2 = Math.max(8, sc * 0.55), y1 = Math.max(B[1] - 6 + ro2, y); D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= Math.min(1, age * 6) * (1 - D.u(age, 0.9, 1.7)); boule(ctx, x - ro2 * 0.85, y1 + ro2 * 0.62, ro2 * 0.6, dk ? "#e6ecf4" : "#eef2f7"); boule(ctx, x + ro2 * 0.85, y1 + ro2 * 0.62, ro2 * 0.6, dk ? "#e6ecf4" : "#eef2f7"); boule(ctx, x, y1, ro2, dk ? "#e0574a" : ROU); ctx.restore(); }); }
+      ctx.restore(); return Math.min(tot, nS0); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), O = G0.o, sO = O && Math.hypot(p.x - O[0], p.y - O[1]) < 30, sc = D.inBox(G0.R, p); if (type === "move"){ c.cv.style.cursor = sO ? "pointer" : sc ? "grab" : "default"; return; }
+      if (type === "down"){ if (sO) choisir(polS.value === "cellulose" ? "amylose" : "cellulose"); else if (sc){ st.drag = true; st.lx = p.x; st.ly = p.y; } } if (type === "drag" && st.drag){ st.da += (p.x - st.lx) * 0.010; st.db = D.clamp(st.db + (p.y - st.ly) * 0.010, -1.4, 1.2); st.lx = p.x; st.ly = p.y; } if (type === "up") st.drag = false; render(); });
+    /* ---- la liaison en gros plan (Haworth) ---- */
+    var HV = {O5:[0.42, -0.34], C1:[0.86, 0.02], C2:[0.46, 0.38], C3:[-0.4, 0.38], C4:[-0.82, 0.02], C5:[-0.38, -0.34]}, HO = ["C1", "C2", "C3", "C4", "C5", "O5"];
+    function cycle(ctx, x, y, s, col, no){ var dk = D.dk(ctx), P = {}, h; for (h in HV) P[h] = [x + HV[h][0] * s, y + HV[h][1] * s]; D.raw(ctx, function(){ var t = dk ? "#dbe5f4" : "#33445c"; ctx.beginPath(); HO.forEach(function(z, i){ ctx[i ? "lineTo" : "moveTo"](P[z][0], P[z][1]); }); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, y - s * 0.4, 0, y + s * 0.4, [[0, D.rgba(col, dk ? 0.28 : 0.16)], [1, D.rgba(col, dk ? 0.62 : 0.55)]]); ctx.fill(); HO.forEach(function(z, i){ var a = P[z], b = P[HO[(i + 1) % 6]]; D.line(ctx, [a, b], t, z === "C1" || z === "C2" || z === "C3" ? Math.max(3.5, s * 0.085) : 2); });
+        var l = s * 0.30; (no || []).concat([["C5", -1], ["C2", 1], ["C3", -1]]).forEach(function(z){ D.line(ctx, [P[z[0]], [P[z[0]][0], P[z[0]][1] + z[1] * l]], t, 2); }); }); D.T(ctx, "O", P.O5[0], P.O5[1], {s:15, w:800, c:D.RED, halo:true, hw:6}); return P; }
+    function gros(ctx, W, yB, kind, be, on){ var mob = W < 420, bra = kind === "amylopectine" || kind === "glycogene", s = mob ? 62 : 72, cy = yB + 90, l = s * 0.30, col = D.mix(AMB, VEG, be);
+      if (!bra){ var xa = W / 2 - s * 1.34, xb = W / 2 + s * 1.34, A = cycle(ctx, xa, cy, s, col), E = cycle(ctx, xb, cy, s, col), y1 = D.lerp(A.C1[1] + l, A.C1[1] - l, be), y2 = E.C4[1] + l, ox = W / 2, oy = D.lerp(cy + l + 10, cy + 1, be); D.raw(ctx, function(){ D.line(ctx, [A.C1, [A.C1[0], y1], [ox, oy], [E.C4[0], y2], E.C4], D.nt(ctx, ROU), 3.4); }); D.T(ctx, "C1", A.C1[0] - 17, A.C1[1] - 1, {s:13, w:800, c:D.MUT}); D.T(ctx, "C4", E.C4[0] + 17, E.C4[1] - 1, {s:13, w:800, c:D.MUT}); D.raw(ctx, function(){ boule(ctx, ox, oy, 13, D.dk(ctx) ? "#e0574a" : ROU); D.T(ctx, "O", ox, oy + 0.5, {s:15, w:800, c:"#ffffff"}); }); if (!on) D.appel(ctx, ox, oy, 14, ROU, st.T); G0.o = [ox, oy];
+        var fl = on ? 0 : 1; if (fl) D.T(ctx, be < 0.5 ? "clique : lève l'oxygène" : "clique : baisse l'oxygène", W / 2, yB + 151, {s:13.5, w:700, c:D.MUT}); D.T(ctx, be < 0.5 ? "liaison α(1→4)" : "liaison β(1→4)", 24, yB + 19, {s:16, w:800, a:"left", c:be < 0.5 ? D.OTX : D.GREEN}); D.T(ctx, be < 0.5 ? "oxygène en bas" : "oxygène en haut", W - 24, yB + 19, {s:14.5, w:800, a:"right", c:D.RED}); }
+      else { G0.o = null; s = mob ? 54 : 60; var xh = W / 2 - s * 1.15, yh = yB + 69, xc = W / 2 + s * 1.15, yc = yB + 117, H = cycle(ctx, xh, yh, s, "#e0715f"), K = cycle(ctx, xc, yc, s, AMB), c6 = [K.C5[0], K.C5[1] - s * 0.42], ob = [(H.C1[0] + c6[0]) / 2 + 2, Math.max(H.C1[1] + s * 0.30, c6[1]) - 1]; D.raw(ctx, function(){ D.line(ctx, [H.C1, [H.C1[0], H.C1[1] + s * 0.28], ob, c6, K.C5], D.nt(ctx, FUS), 3.4); boule(ctx, ob[0], ob[1], 11, D.dk(ctx) ? "#d9649c" : FUS); D.T(ctx, "O", ob[0], ob[1] + 0.5, {s:13.5, w:800, c:"#ffffff"}); }); D.T(ctx, "C6", c6[0] + 15, c6[1] - 4, {s:13, w:800, c:D.MUT, a:"center", halo:true}); D.T(ctx, "C1", H.C1[0] - 17, H.C1[1] - 1, {s:13, w:800, c:D.MUT}); D.T(ctx, "branchement α(1→6)", 24, yB + 19, {s:16, w:800, a:"left", c:D.nt(ctx, FUS) === FUS ? FUS : FUS}); D.T(ctx, mob ? "la branche" : "la branche", 24, yh + s * 0.38 + 30, {s:13.5, w:700, a:"left", c:D.MUT}); D.T(ctx, "la chaîne", W - 24, yc - s * 0.34 - 20, {s:13.5, w:700, a:"right", c:D.MUT}); } }
+    function mille(v){ return D.fx(v, 0); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, kind = polS.value, n = Math.round(nS.value), ps = PS[kind], cell = kind === "cellulose", court = (kind === "amylose" || kind === "amylopectine") && n < 18, M0 = poly(kind, n), tot = M0.R.length, z = on ? st.z : {al:1, ch:1, hb:hbT.value ? 1 : 0}, sp = st.T * (cell ? 0 : 0.42) * (spT.value ? 1 : 0), fin = on && t >= 26.4;
+      if (!on) st.be += ((cell ? 1 : 0) - st.be) * 0.16; var nb = cell && on && !fin ? Math.min(n, Math.floor(st.sv)) : Math.min(tot, Math.floor(st.sv)), stt = polyStats(kind, n);
+      if (on){ var h = titre(t); tete(ctx, W, h[1], h[2], h[3]); }
+      else { var pos = nb < tot, TT = {amylose:[["Amylose : ", "une hélice"], ["α(1→4) : environ 6 glucoses par tour", "environ 6 glucoses par tour"]], amylopectine:[["Amylopectine : ", stt.br ? "un arbre" : "sans branche"], !stt.br ? ["il faut plus de " + PS.amylopectine.Lc + " glucoses pour un branchement ici", "ajoute des glucoses"] : ["un branchement α(1→6) tous les " + PS.amylopectine.Lc + " glucoses ici", "α(1→6) tous les " + PS.amylopectine.Lc + " glucoses"]], glycogene:[["Glycogène : ", stt.br ? "très ramifié" : "sans branche"], !stt.br ? ["il faut plus de " + PS.glycogene.Lc + " glucoses pour un branchement ici", "ajoute des glucoses"] : ["un branchement α(1→6) tous les " + PS.glycogene.Lc + " glucoses ici", "α(1→6) tous les " + PS.glycogene.Lc + " glucoses"]], cellulose:[["Cellulose : ", "chaînes droites"], ["β(1→4), et des liaisons H entre les chaînes", "liées entre elles par liaisons H"]]}[kind]; D.head(ctx, W, [[TT[0][0], D.INK], [TT[0][1], cell ? D.GREEN : D.OTX]], pos ? "assemblage : " + nb + " glucoses sur " + tot : TT[1], null, 1); }
+      /* ---- la scène ---- */
+      var yA = 90, hA = 330, R = G0.R = [10, yA, W - 10, yA + hA], a = -0.42 + st.da + 0.06 * Math.sin(st.T * 0.5), b = 0.26 + st.db; fondScene(ctx, W, yA, hA, dk); ctx.save(); D.rr(ctx, 11, yA + 1, W - 22, hA - 2, 11); ctx.clip();
+      if (fin){ var m = yA + hA / 2, xb = W * (mob ? 0.63 : 0.66); ctx.save(); ctx.globalAlpha = z.fin; D.raw(ctx, function(){ D.line(ctx, [[26, m], [W - 26, m]], dk ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.14)", 1.4); });
+        [["amylose", 18, [20, yA + 12, xb, m - 10], "amidon", "α : hélice", "digéré", D.OTX], ["cellulose", 6, [20, m + 12, xb, yA + hA - 12], "bois, coton", "β : droite", "non digéré", D.GREEN]].forEach(function(g, j){ chaine(ctx, g[2], poly(g[0], g[1]), {sv:1e3, ch:1, hb:1, al:1, a:a, b:j ? 0.15 + 0.3 * Math.sin(st.T * 0.6) : b, spin:j ? 0 : st.T * 0.42, pas:3, fixe:j}); var x = xb + 12, y = yA + hA * (0.25 + 0.5 * j); D.fit(ctx, g[3], x, y - 27, W - 22 - x, {s:mob ? 16 : 20, w:800, a:"left"}); D.fit(ctx, g[4], x, y + 1, W - 22 - x, {s:mob ? 17.5 : 22, w:800, a:"left", c:g[6]}); D.fit(ctx, g[5], x, y + 28, W - 22 - x, {s:mob ? 15 : 18, w:800, a:"left", c:D.MUT}); }); ctx.restore(); }
+      else { var box = [18, yA + 38, W - 18, yA + hA - 32]; chaine(ctx, box, M0, {sv:st.sv, al:z.al, ch:z.ch, hb:z.hb * (hbT.value || on ? 1 : 0), a:a, b:cell ? 0.20 + st.db + 0.45 * Math.sin(st.T * 0.45) : b, spin:sp, pas:on ? 3.5 : pas(kind), tous:atS.value === "all", io:!on && ioT.value, cent:cell && on, fixe:cell});
+        D.T(ctx, on ? (cell ? "cellulose" : "amylose de l'amidon") : cell ? "3 × " + n + " glucoses" : nb + " glucoses", 24, yA + 20, {s:15.5, w:800, a:"left"}); if (on && t > 3.9 && !cell) D.T(ctx, nb + (nb > 1 ? " glucoses" : " glucose"), W - 24, yA + 20, {s:15.5, w:800, a:"right", c:D.OTX});
+        if (!on && ioT.value){ var ci = court ? "#d7a53a" : ps.iodeCol, ti = court ? (mob ? "iode : reste jaune" : "trop courte : l'iode reste jaune") : mob ? {amylose:"iode : bleu-noir", amylopectine:"iode : violet-rouge", glycogene:"iode : brun-rouge", cellulose:"iode : reste jaune"}[kind] : {amylose:"eau iodée : bleu-noir", amylopectine:"eau iodée : violet-rouge", glycogene:"eau iodée : brun-rouge", cellulose:"eau iodée : reste jaune"}[kind], wi = D.T(ctx, ti, W - 24, yA + 20, {s:14, w:800, a:"right", c:D.MUT}); D.raw(ctx, function(){ D.disc(ctx, W - 24 - wi - 13, yA + 20, 7.5, ci); ctx.strokeStyle = dk ? "#dbe5f4" : "#ffffff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(W - 24 - wi - 13, yA + 20, 7.5, 0, 7); ctx.stroke(); }); }
+        D.T(ctx, "glisse pour tourner", W - 24, yA + hA - 16, {s:12.6, w:700, a:"right", c:D.MUT}); D.T(ctx, "C gris, O rouge ; H absents", 24, yA + hA - 16, {s:12.6, w:700, a:"left", c:D.MUT}); }
+      ctx.restore();
+      /* ---- carte : la liaison ---- */
+      var yB = 428, hB = 182; D.card(ctx, 10, yB, W - 20, hB); if (fin) deux(ctx, W, yB); else gros(ctx, W, yB, kind, st.be, on);
+      var nb2 = cell ? Math.min(nb, n) : nb, li = cell ? (on && !fin ? Math.max(0, nb - 1) : Math.max(0, nb - Math.ceil(nb / n))) : Math.max(0, nb - 1), txt = li + " liaison" + (li > 1 ? "s" : "") + ", " + li + " H_{2}O libérée" + (li > 1 ? "s" : ""); if (!fin) D.T(ctx, txt, W / 2, yB + hB - 12, {s:14, w:800, c:D.BLUE});
+      V.end();
+      /* ---- cases et note ---- */
+      var brn = 0; if (!cell) M0.R.forEach(function(r, j){ if (j < nb && r.link === "16") brn++; }); var nM = cell ? Math.min(n, nb) : nb, Mn = nM > 0 ? nM * M_GLC - (nM - 1) * M_H2O : 0;
+      ro.set(0, fin ? "α(1→4) ou β(1→4)" : cell ? "β(1→4)" : kind === "amylose" ? "α(1→4)" : "α(1→4) + α(1→6)"); ro.set(1, fin ? "18 · 3 chaînes de 6" : cell ? (on ? nb + " par chaîne" : nb + " (3 chaînes de " + n + ")") : nb + " / " + tot); ro.set(2, fin ? "17 · 17 et 15 · 15" : li + " · " + li + (brn ? " (dont " + brn + " α(1→6))" : "")); ro.set(3, fin ? "2 937 et 991 g/mol" : mille(Mn) + " g/mol" + (cell ? " par chaîne" : "")); ro.set(4, fin ? "hélice ou chaîne droite" : kind === "amylose" ? "hélice : " + F(n / 6, 1) + (n < 12 ? " tour ≈ " : " tours ≈ ") + F(n / 6 * 0.8, 1) + " nm" : cell ? "droite : ≈ " + F(n * 0.528, 1) + " nm" : stt.br + " branche" + (stt.br > 1 ? "s" : "") + " α(1→6) · " + F(100 * stt.br / n, 1) + " %"); ro.set(5, fin ? "bleu-noir ou jaune" : court ? "chaîne trop courte : reste jaune" : ps.iode);
+      var msg = {amylose:"α(1→4) : l'O qui part de C1 est axial (vers le bas du cycle). Chaque liaison fait tourner la chaîne d'environ 60° : six glucoses font un tour d'hélice gauche (pas ≈ 0,8 nm), creuse au centre. Les ions polyiodure s'y alignent (en violet) : c'est la couleur bleu-noir du test à l'eau iodée.", amylopectine:"Amylopectine : des chaînes α(1→4) en hélice, reliées par un branchement α(1→6) environ tous les 24 à 30 glucoses (ici une branche toutes les " + PS.amylopectine.Lc + "). L'amidon des plantes, c'est 20 à 30 % d'amylose et 70 à 80 % d'amylopectine.", glycogene:"Glycogène : la réserve de glucose du foie et des muscles. Même liaison α(1→4) que l'amidon, mais un branchement α(1→6) tous les 8 à 12 glucoses (ici une branche toutes les " + PS.glycogene.Lc + ") : une boule compacte avec beaucoup d'extrémités non réductrices, où les enzymes détachent le glucose en même temps.", cellulose:"β(1→4) : l'O qui part de C1 est équatorial. La chaîne reste droite et chaque glucose est retourné de 180° par rapport au précédent. Liaisons H dans la chaîne (O3–H···O5, en turquoise) et entre chaînes voisines (par exemple O6–H···O3, en bleu) : les chaînes forment des feuillets puis des fibres très solides (bois, coton)."}[kind];
+      if (stt.br) msg += " Ici : " + stt.br + " branchement" + (stt.br > 1 ? "s" : "") + " pour " + n + " glucoses, donc " + (stt.br + 1) + " extrémités non réductrices et une seule extrémité réductrice."; if (cell && !on) msg += " Ici : 3 chaînes de " + n + " glucoses, " + M0.g.hb.filter(function(q){ return q.inter; }).length + " liaisons H entre chaînes et " + M0.g.hb.filter(function(q){ return !q.inter; }).length + " dans les chaînes."; if (fin) msg = "Même glucose, même masse par maillon : seule la position de l'oxygène de C1 change. Les amylases coupent les liaisons α(1→4) ; aucune enzyme humaine ne coupe les β(1→4) de la cellulose.";
+      nt(msg + " <i>Modèle idéalisé : glucoses en chaise ⁴C₁ ; H non représentés ; les grandes molécules réelles comptent des milliers de glucoses.</i>", "ok");
     }
+    /* conclusion : les deux liaisons côte à côte */
+    function deux(ctx, W, yB){ var mob = W < 420, s = mob ? 30 : 42, l = s * 0.34; [[W * 0.27, 0, "α", "oxygène en bas", AMB, D.OTX], [W * 0.73, 1, "β", "oxygène en haut", VEG, D.GREEN]].forEach(function(g){ var cy = yB + 92, A = cycle2(ctx, g[0] - s * 1.36, cy, s, g[4]), E = cycle2(ctx, g[0] + s * 1.36, cy, s, g[4]), y1 = g[1] ? A.C1[1] - l : A.C1[1] + l, oy = g[1] ? cy + 1 : cy + l + 8; D.raw(ctx, function(){ D.line(ctx, [A.C1, [A.C1[0], y1], [g[0], oy], [E.C4[0], E.C4[1] + l], E.C4], D.nt(ctx, ROU), 3); boule(ctx, g[0], oy, mob ? 9 : 11, D.dk(ctx) ? "#e0574a" : ROU); }); D.T(ctx, "liaison " + g[2], g[0], yB + 30, {s:mob ? 18 : 21, w:800, c:g[5]}); D.T(ctx, g[3], g[0], yB + 152, {s:mob ? 14.5 : 16.5, w:800, c:D.RED}); }); D.raw(ctx, function(){ D.line(ctx, [[W / 2, yB + 18], [W / 2, yB + 164]], D.dk(ctx) ? "rgba(150,180,230,.25)" : "rgba(19,35,58,.14)", 1.4); }); }
+    function cycle2(ctx, x, y, s, col){ var dk = D.dk(ctx), P = {}, h; for (h in HV) P[h] = [x + HV[h][0] * s, y + HV[h][1] * s]; D.raw(ctx, function(){ var t = dk ? "#dbe5f4" : "#33445c"; ctx.beginPath(); HO.forEach(function(z, i){ ctx[i ? "lineTo" : "moveTo"](P[z][0], P[z][1]); }); ctx.closePath(); ctx.fillStyle = D.rgba(col, 0.42); ctx.fill(); HO.forEach(function(z, i){ D.line(ctx, [P[z], P[HO[(i + 1) % 6]]], t, z === "C1" || z === "C2" || z === "C3" ? 3.4 : 1.8); }); D.disc(ctx, P.O5[0], P.O5[1], 3.6, D.nt(ctx, ROU)); }); return P; }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (st.sv < 900) st.sv += dt * pas(polS.value); render(); }).play();
   }
 });
+})();
+/* </v8 org-polyosides-3d> */
 
 /* ====================================================================== */
 /* 2. Électrophorèse des acides aminés sur papier                         */

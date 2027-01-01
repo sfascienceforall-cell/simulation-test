@@ -503,3 +503,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : ub-c04-propagation-myeline, org-polyalkylation-amines (maquettes), ch-kirchhoff, pq-masse-reduite-hydrogenoides (manuel), uc-L18-sn1-racemisation, ub-c02-3d-cellule-organites, ub-c06-jeune (style 1).
 - Vague 11 : ub-c04-potentiel-action, forces-magn-tique-sur-fils- (manuel).
 - Vague 11 : ub-c06-photosynthese (maquette), ub-c03-diffusion-fick (manuel), org-bromonium-3d, org-snar-meisenheimer, pq-helium-ortho-para, ub-c06-bilan-glucose (style 1).
+- Vague 11 : ub-c06-chimiosmose (maquette), ub-c10-hardy-weinberg (manuel), org-polyosides-3d, ub-c04-synapse-sommation, ub-c08-3d-mitose-fuseau, us-c02-frequence (style 1).

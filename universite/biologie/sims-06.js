@@ -415,86 +415,99 @@ SFA.sim({
 /* </v8 ub-c06-bilan-glucose> */
 
 /* 2. Chimiosmose */
+/* <v8 ub-c06-chimiosmose> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau de mitochondrie découpé ; trois pompes, une fuite et l'ATP synthase sur la tranche de la membrane ; la maquette se tourne */
+var Q = D.Q, H = 620, TAU = 6.283185307, F = 96.485, NH = 3.7, B = 1.15, M0 = 0.86, M1 = 1.09, HT = 1.74, ROT = -0.36, HP = "#dd4438", CB = "#2f6fb5", CO = "#dd8418";
 SFA.sim({
   id:"ub-c06-chimiosmose", ch:"c06", tag:"Chimiosmose",
   titre:"Force protonmotrice et ATP synthase",
-  resume:"Δp = ΔΨ + 61,5·ΔpH : assez d'énergie pour fabriquer l'ATP ? Découplant, oligomycine, cyanure.",
-  but:"Règle le gradient de la membrane interne, ajoute un inhibiteur ou un découplant, et compare l'énergie fournie par les protons à celle qu'exige la synthèse d'ATP.",
+  resume:"Un bloc de mitochondrie découpé : des pompes chassent les protons, leur retour fait tourner l'ATP synthase. Δp = ΔΨ + 61,5·ΔpH : assez d'énergie pour fabriquer l'ATP ? Découplant, oligomycine, cyanure.",
+  but:"Tourne la maquette, puis touche le complexe IV (cyanure), la fuite (découplant) ou l'ATP synthase (oligomycine). Glisse la poignée de la barre pour changer la tension : sous le seuil, l'ATP synthase s'arrête.",
   aRetenir:"Force protonmotrice (37 °C) : Δp = ΔΨ + 2,303·RT/F·ΔpH = ΔΨ + 61,5 mV × ΔpH, avec ΔΨ la valeur absolue du potentiel (matrice négative) et ΔpH = pH matrice − pH espace intermembranaire. Les protons qui rentrent fournissent n·F·Δp par ATP (n ≈ 3,7 H⁺ : ≈ 2,7 pour l'ATP synthase humaine + 1 pour le transport du phosphate). Même pont qu'en chimie avec l'équation de Nernst (électrochimie).",
   piege:"Un découplant (DNP, UCP1) ne bloque pas la chaîne : il la fait tourner plus vite (plus d'O₂ consommé) mais l'énergie part en chaleur. L'oligomycine, elle, bloque l'ATP synthase : Δp monte et la respiration ralentit (contrôle respiratoire). Modèle simplifié : le gradient est imposé, pas calculé à partir des flux.",
-  build:function(k,S){
-    var c = k.canvas(440), pal = P(S), B = S.bio, ps = [], cloud = [], acc = {p:0, s:0, l:0}, rot = 0, atps = [], rnd = Math.random;
-    for (var q = 0; q < 34; q++) cloud.push({x:rnd(), y:rnd(), vx:rnd() - .5, vy:rnd() - .5});
-    var dph = k.slider("ΔpH (matrice − espace)", 0, 1.2, 0.05, 0.5, "");
-    var dpsi = k.slider("ΔΨ (valeur absolue)", 0, 200, 5, 150, "mV");
-    var dnp = k.slider("Découplant (fuite de protons)", 0, 100, 5, 0, "%");
-    var dg = k.slider("ΔG de synthèse de l'ATP (cellule)", 40, 70, 1, 55, "kJ/mol");
-    var cond = k.seg("Condition", [["n","Normale"],["o","Oligomycine"],["c","Cyanure"]], "n");
-    var ro = k.readouts(["Δp","n·F·Δp par ATP","Marge","État"]);
-    var note = k.note("", "ok");
-    function frame(dt){
-      var ctx = c.ctx, W = c.W, H = c.H; c.clear();
-      var d = dnp.value / 100, n = 3.7, F = 96.485;
-      var dp = (dpsi.value + 61.5 * dph.value) * (1 - d); if (cond.value === "c") dp = 0;
-      var E = n * F * dp / 1000, marge = E - dg.value;
-      /* géométrie */
-      var my = H * .42, mh = 26, mx0 = 8, mx1 = W - 8;
-      var xI = W * .17, xIII = W * .34, xIV = W * .5, xU = W * .64, xS = W * .82;
-      /* fond */
-      var g1 = ctx.createLinearGradient(0, 0, 0, my); g1.addColorStop(0, "#fff7e6"); g1.addColorStop(1, "#ffecc9"); ctx.fillStyle = g1; ctx.fillRect(mx0, 8, mx1 - mx0, my - mh / 2 - 8);
-      var g2 = ctx.createLinearGradient(0, my, 0, my + 170); g2.addColorStop(0, "#e1ecfb"); g2.addColorStop(1, "#cfdff5"); ctx.fillStyle = g2; ctx.fillRect(mx0, my + mh / 2, mx1 - mx0, H * .3);
-      S.draw.text(c, "Espace intermembranaire · pH bas, charge +", mx0 + 8, 22, {align:"left", size:11, color:"#a2650c"});
-      S.draw.text(c, "Matrice · pH plus haut, charge −", mx0 + 8, my + mh / 2 + 30, {align:"left", size:11, color:"#2c5aa0"});
-      /* membrane */
-      ctx.fillStyle = "#f2e3b8"; ctx.fillRect(mx0, my - mh / 2, mx1 - mx0, mh); for (var x = mx0 + 6; x < mx1; x += 12){ B.ball(c, x, my - mh / 2 + 2, 3.6, "#e8b94a"); B.ball(c, x, my + mh / 2 - 2, 3.6, "#e8b94a"); }
-      /* complexes */
-      var blocked = cond.value === "c";
-      function cplx(x, w, h, col, lab){ ctx.fillStyle = blocked && lab === "IV" ? "#9aa6b6" : col; S.draw.rrect(c, x - w / 2, my - h / 2, w, h, 8); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1.5; ctx.stroke(); S.draw.text(c, lab, x, my, {size:12, color:"#fff"}); }
-      cplx(xI, 40, 56, pal.violet, "I"); cplx(xIII, 40, 56, pal.acc, "III"); cplx(xIV, 40, 56, pal.teal, "IV");
-      if (blocked) S.draw.text(c, "✕ CN⁻", xIV, my - 42, {size:11, color:pal.red});
-      /* UCP */
-      ctx.fillStyle = d > 0 ? pal.amber : "#c9d3df"; S.draw.rrect(c, xU - 11, my - mh / 2 - 2, 22, mh + 4, 5); ctx.fill(); S.draw.text(c, "fuite", xU, my + mh / 2 + 14, {size:9.5, color:d > 0 ? pal.amber : pal.grey});
-      /* ATP synthase : stator + rotor */
-      var run = cond.value === "n" && marge >= 0, spin = run ? 3 * (1 - d * .3) : 0; rot += dt * spin;
-      ctx.fillStyle = "#c9d3df"; S.draw.rrect(c, xS - 15, my - mh / 2 - 4, 30, mh + 8, 6); ctx.fill();
-      ctx.fillStyle = pal.green; S.draw.rrect(c, xS - 7, my + mh / 2, 14, 24, 3); ctx.fill();
-      ctx.save(); ctx.translate(xS, my + mh / 2 + 52); for (var q = 0; q < 3; q++){ var a = rot + q * 2.0944; ctx.fillStyle = [pal.green, "#4aa383", "#7cc3a8"][q]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 30, a, a + 1.75); ctx.closePath(); ctx.fill(); } ctx.restore();
-      S.draw.text(c, "ATP synthase", xS, my + mh / 2 + 98, {size:10.5, color:pal.green}); S.draw.text(c, "ADP + Pi → ATP", xS, my + mh / 2 + 112, {size:9.5, color:pal.grey});
-      /* particules H+ */
-      var pump = blocked ? 0 : cond.value === "o" ? 3 : 6, flow = run ? 7 * (1 - d) : 0, leak = blocked ? 0 : d * 8;
-      acc.p += dt * pump; acc.s += dt * flow; acc.l += dt * leak;
-      while (acc.p > 1){ acc.p--; ps.push({k:"p", x:[xI, xIII, xIV][Math.floor(rnd() * 3)] + (rnd() - .5) * 14, y:my, t:0, ty:30 + rnd() * (my - 70)}); }
-      while (acc.s > 1){ acc.s--; ps.push({k:"s", x:xS, y:my - mh / 2 - 36, t:0}); }
-      while (acc.l > 1){ acc.l--; ps.push({k:"l", x:xU, y:my - mh / 2 - 36, t:0}); }
-      ps.forEach(function(p){ p.t += dt * 1.1; var u = Math.min(1, p.t), y;
-        if (p.k === "p"){ y = p.y + (p.ty - p.y) * u; } else { y = p.y + (mh + 90) * u; }
-        p.draw = [p.x, y, p.k === "p" ? 1 : 1 - u * .3]; });
-      ps = ps.filter(function(p){ if (p.t >= 1){ if (p.k === "s" && rnd() < .5) atps.push({x:xS + 20, y:my + 80, t:0}); if (p.k === "p") cloud.push({x:Math.max(0, Math.min(1, (p.x - 8) / (W - 16))), y:Math.max(0, Math.min(1, (p.ty - 20) / (my - 40))), vx:rnd() - .5, vy:rnd() - .5}); return false; } return true; });
-      var nC = blocked ? 4 : Math.round(8 + 26 * Math.min(1, dp / 250)); while (cloud.length > nC) cloud.shift();
-      cloud.forEach(function(p){ p.x += p.vx * dt * .08; p.y += p.vy * dt * .08; if (p.x < 0 || p.x > 1) p.vx *= -1; if (p.y < 0 || p.y > 1) p.vy *= -1; p.vx += (rnd() - .5) * dt * 3; p.vy += (rnd() - .5) * dt * 3; B.ball(c, mx0 + 6 + p.x * (mx1 - mx0 - 12), 34 + p.y * (my - mh / 2 - 48), 5.2, pal.red, {text:"H⁺", size:6.5}); });
-      ps.forEach(function(p){ B.ball(c, p.draw[0], p.draw[1], 5.2, pal.red, {text:"H⁺", size:6.5, alpha:p.draw[2]}); });
-      atps.forEach(function(a){ a.t += dt; a.x += dt * 24; S.draw.label(c, "ATP", a.x, a.y + 10 * Math.sin(a.t * 3), {color:pal.green, size:10}); }); atps = atps.filter(function(a){ return a.t < 2.2; });
-      /* flèches de légende */
-      S.draw.arrow(c, xI, my - 36, xI, my - 62, pal.red, 2); S.draw.text(c, "pompes à H⁺ (chaîne respiratoire)", xIII, my - 80 > 40 ? 38 : 38, {size:10, color:pal.grey}); 
-      /* barres d'énergie */
-      var by = H - 50, bx = 110, bw = W - bx - 26, sc = bw / 100;
-      S.draw.text(c, "fournie", 14, by, {align:"left", size:11, color:pal.ink});
-      ctx.fillStyle = "#e3e7ed"; S.draw.rrect(c, bx, by - 9, bw, 18, 9); ctx.fill(); ctx.fillStyle = marge >= 0 ? pal.green : pal.red; S.draw.rrect(c, bx, by - 9, Math.max(14, Math.min(100, E) * sc), 18, 9); ctx.fill();
-      S.draw.text(c, S.fmt(E, 0) + " kJ/mol", E < 25 ? bx + Math.max(14, E * sc) + 8 : bx + 8, by, {align:"left", size:10.5, color:E < 25 ? pal.ink : "#fff"});
-      S.draw.line(c, bx + dg.value * sc, by - 20, bx + dg.value * sc, by + 20, pal.ink, 2, [4, 3]);
-      S.draw.text(c, "exigée : " + dg.value, bx + dg.value * sc, by + 30, {size:11, color:pal.ink});
-      var state = cond.value === "o" ? "ATP synthase bloquée" : (marge >= 0 ? "Synthèse d'ATP" : "Synthèse impossible (hydrolyse)");
-      ro.set(0, S.fmt(dp, 0) + " mV"); ro.set(1, S.fmt(E, 1) + " kJ"); ro.set(2, S.fmt(marge, 1) + " kJ"); ro.set(3, state);
-      if (cond.value === "o") note.set("Oligomycine : les protons ne peuvent plus rentrer par l'ATP synthase. Δp reste élevé, la chaîne se heurte à ce gradient et l'O₂ consommé chute (contrôle respiratoire).", "warn");
-      else if (cond.value === "c") note.set("Cyanure : le complexe IV est bloqué, plus de pompage de H⁺ en aval : Δp s'effondre, plus d'ATP mitochondrial.", "warn");
-      else if (marge < 0) note.set("Avec cette fuite, n·F·Δp est inférieur au ΔG exigé : l'ATP synthase ne peut plus synthétiser (elle pourrait même hydrolyser l'ATP).", "warn");
-      else if (d > 0) note.set("Découplage partiel : la chaîne tourne, le gradient est dissipé ; l'énergie de l'oxydation part en chaleur (thermogenèse).", "warn");
-      else note.set("Situation normale : l'énergie des protons dépasse celle exigée pour synthétiser l'ATP.", "ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp = k.loop(function(dt){ frame(dt); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), orb = Q.orbite(c), TF = 28, T0 = 0, G = {}, mem = {}, drag = false, pp = 0, ps = 0, pl = 0, pa = 0, rot = 0, nuage = 10, v = {psi:60, ph:0.2, d:0};
+    var dph = k.slider("ΔpH (matrice − espace)", 0, 1.2, 0.05, 0.5, "", function(){ stop("h"); }), dpsi = k.slider("ΔΨ (valeur absolue)", 0, 200, 5, 150, "mV", function(){ stop("p"); }), dnp = k.slider("Découplant (fuite de protons)", 0, 100, 5, 0, "%", function(){ stop("d"); }), dg = k.slider("ΔG de synthèse de l'ATP (cellule)", 40, 70, 1, 55, "kJ/mol", function(){ stop(); }), cond = k.seg("Condition", [["n", "Normale"], ["o", "Oligomycine"], ["c", "Cyanure"]], "n", function(){ stop(); });
+    var demo = D.demo(k, function(){ dg.set(55); cond.set("n"); orb.remet(); drive(0); }), ro = k.readouts(["Δp", "n·F·Δp par ATP", "Marge", "État"]), nt = D.note(k);
+    /* la démo s'arrête : la commande touchée garde sa valeur, les autres reprennent leur réglage de départ */
+    function stop(q){ if (!demo.on) return; demo.stop(); if (q !== "p") dpsi.set(150); if (q !== "h") dph.set(0.5); if (q !== "d") dnp.set(0); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v.psi = va(t, [[0.8, 60], [7, 150]]); v.ph = va(t, [[0.8, 0.2], [7, 0.5]]); v.d = va(t, [[16, 0], [17.8, 0.6], [21.6, 0.6], [22.6, 0]]); dpsi.set(Math.round(v.psi / 5) * 5); dph.set(Math.round(v.ph * 20) / 20); dnp.set(Math.round(v.d * 20) * 5); }
+    var TI = [[0, "D'où vient l'énergie de l'ATP ?", null],
+      [3.4, [["Des pompes chassent les "], ["protons", HP]], ["l'énergie vient des électrons du NADH et du FADH₂", "elles utilisent les électrons du NADH"]],
+      [7.3, [["Les protons poussent : "], ["181 mV", "#1f5fa8"]], ["150 mV de tension + 31 mV dus à la différence de pH", "150 mV de tension + 31 mV dus au pH"]],
+      [11.6, [["En rentrant, ils "], ["font tourner la roue", "#1c7a58"]], ["65 kJ fournis par mole d'ATP, pour 55 exigés"]],
+      [15.9, "On perce la membrane", null],
+      [18, [["Fuite : 72 mV, "], ["plus d'ATP", "#b3261e"]], ["sous 154 mV, la roue s'arrête ; l'énergie part en chaleur", "sous 154 mV, la roue s'arrête"]],
+      [22.8, [["L'ATP vient du "], ["retour des protons", HP]], ["et il faut plus de 154 mV à travers la membrane", "il faut plus de 154 mV"]]];
+    /* ---- gestes : objets à toucher, poignée de la barre, sinon la maquette tourne ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), b = G.h && Math.abs(p.y - G.h[1]) < 24 && p.x > G.b0 - 12 && p.x < G.b1 + 12, o = null; (G.z || []).forEach(function(z){ if (Math.hypot(p.x - z[0], (p.y - z[1]) * 0.7) < z[2]) o = z[3]; }); if (type === "move" && !orb.tient){ c.cv.style.cursor = b ? "ew-resize" : o ? "pointer" : p.y < 434 ? "grab" : "default"; return; }
+      if (type === "down" && o){ stop(); if (o === "l"){ cond.set("n"); dnp.set(+dnp.value > 0 ? 0 : 60); } else cond.set(cond.value === o ? "n" : o); return; }
+      if (orb.geste(type, p, b || p.y > 440)) return; if (type === "down") drag = b; if (drag && (type === "down" || type === "drag")){ stop(); dpsi.set(D.clamp(Math.round((p.x - G.b0) / (G.b1 - G.b0) * 280 / Math.max(0.05, G.k) / 5) * 5, 0, 200)); } if (type === "up") drag = false; });
+    function plus(ctx, x, y, r){ ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.2, r * 0.32); ctx.beginPath(); ctx.moveTo(x - r * 0.5, y); ctx.lineTo(x + r * 0.5, y); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x, y + r * 0.5); ctx.stroke(); }
+    function prot(ctx, Y, a, b, z, al, r){ if (al <= 0.02) return; ctx.save(); ctx.globalAlpha *= Math.min(1, al); Y.bille(ctx, a, b, z, r || 0.068, HP); var p = Y.I(a, b, z); plus(ctx, p[0], p[1], (r || 0.068) * Y.S * 1.1); ctx.restore(); }
+    /* protéine : capsule qui traverse la membrane, entière, posée sur la tranche */
+    function caps(ctx, Y, a, b, z0, z1, r, col, t){ Y.bille(ctx, a, b, z0, r * 1.1135, D.shade(col, -0.12)); Y.cyl(ctx, a, b, z0, r, z1 - z0, col); Y.bille(ctx, a, b, z1, r * 1.1135, col); if (t){ var p = Y.I(a, b, (z0 + z1) / 2 - 0.02); D.T(ctx, t, p[0], p[1], {s:Math.max(14, Y.S * 0.2), w:800, c:"#ffffff"}); } }
+    function decor(x, Y, A){ var n = Y.n, st = 0.15, i, j, cA = n ? "#2b2a3c" : "#fde3bd", cB = n ? "#242336" : "#f8d3a0", mA = n ? "#1d3350" : "#cfe3f7", mB = n ? "#182b45" : "#b6d3ee";
+      Y.socle(x, 0, A, 0, B, {sol:n ? "#1c3a5c" : "#dcebfa"}); Y.poly(x, [[0, 0, 0], [A, 0, 0], [A, 0, M0], [0, 0, M0]], mA); Y.poly(x, [[0, 0, 0], [0, B, 0], [0, B, M0], [0, 0, M0]], mB); Y.poly(x, [[0, 0, M1], [A, 0, M1], [A, 0, HT], [0, 0, HT]], cA); Y.poly(x, [[0, 0, M1], [0, B, M1], [0, B, HT], [0, 0, HT]], cB);
+      var cr = n ? ["#6b5a48", "#55473a", "#40362d"] : ["#ffffff", "#f3e4cf", "#e6d2b4"]; Y.boite(x, -0.05, -0.05, HT, A + 0.05, 0.05, 0.03, cr); Y.boite(x, -0.05, -0.05, HT, 0.05, B + 0.05, 0.03, cr);
+      /* bicouche : têtes dessus et sur la tranche, queues entre les deux */
+      Y.boite(x, 0, 0, M0, A, B, M1 - M0, n ? ["#a8894a", "#6e5a33", "#5c4a2a"] : ["#f3d48d", "#f0dcae", "#dfc489"]);
+      for (j = 0; j < B / st - 0.3; j++) for (i = 0; i < A / st - 0.3; i++){ var p = Y.I((i + 0.5) * st, (j + 0.5) * st, M1); x.fillStyle = n ? "#8a7040" : "#e4b85a"; x.beginPath(); x.ellipse(p[0], p[1], 0.062 * Y.rx, 0.062 * Y.ry, 0, 0, TAU); x.fill(); x.fillStyle = n ? "#b8985a" : "#fae7b8"; x.beginPath(); x.ellipse(p[0] - 0.006 * Y.S, p[1] - 0.012 * Y.S, 0.048 * Y.rx, 0.046 * Y.ry, 0, 0, TAU); x.fill(); }
+      function tete(a, b){ var h = (M1 - M0), q = Y.I(a, b, M1 - 0.035), w = Y.I(a, b, M0 + 0.035), r = 0.052 * Y.S; x.strokeStyle = n ? "#c0a468" : "#c99a3f"; x.lineWidth = Math.max(1, Y.S * 0.014); x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[0], q[1] + h * 0.42 * Y.vz); x.moveTo(w[0], w[1]); x.lineTo(w[0], w[1] - h * 0.42 * Y.vz); x.stroke(); [q, w].forEach(function(e){ D.disc(x, e[0], e[1], r, n ? "#a07c35" : "#cf9227"); D.disc(x, e[0] - r * 0.2, e[1] - r * 0.25, r * 0.72, n ? "#d3ac5c" : "#f1bf57"); }); }
+      for (j = 0; j < B / 0.125 - 0.4; j++) tete(A, (j + 0.5) * 0.125); for (i = 0; i < A / 0.125 - 0.4; i++) tete((i + 0.5) * 0.125, B); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, n = D.dk(ctx), h = D.titre(t, TI), mob = W < 420, i, psi = on ? v.psi : +dpsi.value, ph = on ? v.ph : +dph.value, d = on ? v.d : dnp.value / 100, cd = cond.value, DG = +dg.value, cy = cd === "c", ol = cd === "o", kk = cy ? 0 : 1 - d, dp = (psi + 61.5 * ph) * kk, E = NH * F * dp / 1000, mg = E - DG, seuil = DG / (NH * F) * 1000, run = cd === "n" && mg >= 0;
+      pp += dt * (cy ? 0 : ol ? 0.22 : 0.5 + 0.25 * d); ps += dt * (run ? 0.75 : 0); pl += dt * (cy ? 0 : 0.8 * Math.min(1, d * 1.5)); pa += dt * (run ? 0.75 * 4 / NH / 3 : 0); rot += dt * (run ? 0.75 * 4 / NH / 3 * TAU : 0); nuage += ((cy ? 4 : 8 + 26 * Math.min(1, dp / 250)) - nuage) * (dt ? Math.min(1, dt * 2) : 0);
+      Q.fond(ctx, W, H);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (ol) Q.head(ctx, W, [["Oligomycine : "], ["la roue est bloquée", "#b3261e"]], ["les protons ne rentrent plus, et les pompes ralentissent", "les pompes ralentissent"]); else if (cy) Q.head(ctx, W, [["Cyanure : "], ["plus de pompage", "#b3261e"]], ["le complexe IV est bloqué : plus de gradient, plus d'ATP", "plus de gradient, plus d'ATP"]); else Q.head(ctx, W, mg >= 0 ? [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["l'ATP se forme", "#1c7a58"]] : [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["pas assez d'énergie", "#b3261e"]], [D.nz(E, 0) + " kJ fournis par mole d'ATP, pour " + D.nz(DG, 0) + " exigés", D.nz(E, 0) + " kJ/mol fournis, " + D.nz(DG, 0) + " exigés"]);
+      /* ---- cadrage : la maquette s'allonge avec la largeur ---- */
+      var al = Math.PI / 4 + ROT, ca = Math.cos(al) * 1.2247, sa = Math.sin(al) * 1.2247, h0 = 112, h1 = 420, A = 3.3, Sz = function(a){ return Math.min((W - 26) / (a * ca + B * sa), (h1 - h0) / (HT + 0.2 + (a * sa + B * ca) * 0.577)); }; while (A < 6 && (h1 - h0) / (HT + 0.2 + (A * sa + B * ca) * 0.577) < (W - 26) / (A * ca + B * sa)) A += 0.05; var s = Sz(A), ow = {a:D.clamp(orb.a + ROT, -0.74, 0.34), e:orb.e}, a2 = Math.PI / 4 + ow.a, e2o = 0.6154797 + ow.e, c2 = Math.cos(a2) * 1.2247, s2 = Math.sin(a2) * 1.2247, vz = Math.cos(e2o) * 1.2247, CX = W / 2 - (A * c2 - B * s2) * s / 2, hh = ((HT + 0.2) * vz + (A * s2 + B * c2) * Math.sin(e2o)) * s, CY = h0 + Math.max(0, h1 - h0 - hh) * 0.55 + (HT + 0.03) * vz * s;
+      var Y = Q.cadre(s, CX, CY, n, ow, [[-0.05, -0.05, HT], [A, -0.05, HT], [-0.05, B, HT], [A, B, -0.2], [-0.05, B, -0.2], [A, 0, -0.2]], W, h0 - 6, h1 + 8);
+      var aI = A * 0.13, a3 = A * 0.31, a4 = A * 0.49, aU = A * 0.655, aS = A * 0.845, re = A > 4 ? 0.19 : 0.165, bF = B - 0.02;
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "m" + A.toFixed(2) + "/" + Y.S.toFixed(2) + "/" + Y.CX.toFixed(1) + "/" + Y.CY.toFixed(1), function(x){ decor(x, Y, A); }, ow);
+        /* matrice : quelques protons sur le sol, devant */
+        for (i = 0; i < 4; i++){ prot(ctx, Y, A * (0.06 + 0.17 * i) + 0.07 * Math.sin(T0 * 0.6 + i * 2), B * 0.72 + 0.1 * Math.cos(T0 * 0.5 + i), 0.16 + 0.08 * Math.sin(T0 * 0.8 + i * 1.7), 1); }
+        var L = [], N = Math.max(0, nuage); for (i = 0; i < N; i++) (function(i){ var a = 0.12 + (A - 0.24) * ((i * 0.618034 + 0.21 + 0.012 * Math.sin(T0 * 0.9 + i * 2.1)) % 1), b = 0.1 + (B - 0.34) * ((i * 0.754878 + 0.37) % 1) + 0.04 * Math.sin(T0 * 0.8 + i * 1.3), z = M1 + 0.1 + (HT - M1 - 0.16) * ((i * 0.569840 + 0.13) % 1) + 0.035 * Math.sin(T0 * 1.1 + i); L.push([a, b, function(){ prot(ctx, Y, a, b, z, D.clamp(N - i, 0, 1)); }]); })(i);
+        /* pompes : les protons montent à travers */
+        [[aI, "#7a5bc0", "I", 0.06], [a3, CB, "III", 0], [a4, cy ? "#8d97a6" : "#1f8c9a", "IV", 0.02]].forEach(function(z, j){ L.push([z[0], bF, function(){ caps(ctx, Y, z[0], bF, M0 - 0.10 - z[3], M1 + 0.16 + z[3], re, z[1], z[2]); for (var q = 0; q < 2; q++){ var u = (pp + j * 0.31 + q * 0.5) % 1, zz = D.lerp(0.34, HT - 0.12, u); prot(ctx, Y, z[0] + re * 1.05, bF + 0.10, zz, cy ? 0 : Math.min(D.u(u, 0, 0.12), 1 - D.u(u, 0.86, 1))); } }]); });
+        /* fuite (découplant) */
+        L.push([aU, bF, function(){ var w = d > 0.01; Y.cyl(ctx, aU, bF, M0 - 0.05, 0.115, M1 - M0 + 0.10, w ? CO : "#b9c4d2", {haut:w ? "#7a3f05" : "#7d8a9c"}); if (w && !cy) for (var q = 0; q < 3; q++){ var u = (pl + q / 3) % 1; prot(ctx, Y, aU, bF + 0.05, D.lerp(M1 + 0.42, 0.28, u), Math.min(D.u(u, 0, 0.1), 1 - D.u(u, 0.85, 1)) * Math.min(1, d * 4)); } }]);
+        /* ATP synthase : anneau dans la membrane, axe qui tourne, tête à six lobes */
+        L.push([aS, bF + 0.01, function(){ var g, z, rr = 0.19, zh = 0.40, LB = [], ve = ["#2f9a70", "#7cc7a4"], be = Math.floor(rot * 3 / TAU) % 3; for (g = 0; g < 6; g++) LB.push([aS + rr * Math.cos(g * TAU / 6 + 0.3), bF + rr * Math.sin(g * TAU / 6 + 0.3), g]); LB.sort(function(p, q){ return Y.prof(p[0], p[1]) - Y.prof(q[0], q[1]); }); LB.slice(0, 3).forEach(function(q){ Y.bille(ctx, q[0], q[1], zh, 0.155, ol ? "#98a4b0" : ve[q[2] % 2]); });
+          Y.cyl(ctx, aS, bF, zh, 0.055, M0 - zh, "#d9a520"); var cm = Y.I(aS + 0.06 * Math.cos(rot), bF + 0.06 * Math.sin(rot), 0.66); D.disc(ctx, cm[0], cm[1], 0.055 * Y.S, "#f6cf52");
+          LB.slice(3).forEach(function(q){ var ac = run && q[2] % 2 === 0 && q[2] / 2 === be; if (ac){ var e = Y.I(q[0], q[1], zh); D.disc(ctx, e[0], e[1], 0.24 * Y.S, "rgba(255,214,90,.55)"); } Y.bille(ctx, q[0], q[1], zh, 0.155, ol ? "#98a4b0" : ve[q[2] % 2]); });
+          /* bras fixe */ Y.tige(ctx, [aS + 0.28, bF + 0.02, M1 - 0.02], [aS + 0.33, bF + 0.02, zh + 0.05], 0.05, "#5b7f73"); Y.tige(ctx, [aS + 0.33, bF + 0.02, zh + 0.05], [aS + 0.22, bF + 0.04, zh - 0.02], 0.05, "#5b7f73");
+          Y.cyl(ctx, aS, bF, M0 - 0.04, 0.175, M1 - M0 + 0.11, ol ? "#98a4b0" : "#1f8a62"); var p0 = Y.I(aS, bF, M0 - 0.03), p1 = Y.I(aS, bF, M1 + 0.06); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = Math.max(1.2, Y.S * 0.022); for (g = 0; g < 8; g++){ z = -rot + g * TAU / 8; if (Math.sin(z) > 0.05){ var xx = Math.cos(z) * 0.175 * Y.rx, yy = Math.sin(z) * 0.175 * Y.ry; ctx.beginPath(); ctx.moveTo(p0[0] + xx, p0[1] + yy); ctx.lineTo(p1[0] + xx, p1[1] + yy); ctx.stroke(); } }
+          for (g = 0; g < 4; g++){ var u = (ps + g / 4) % 1; prot(ctx, Y, aS - 0.20 * (1 - u * 0.2), bF + 0.13, D.lerp(HT - 0.1, 0.70, u), run ? Math.min(D.u(u, 0, 0.12), 1 - D.u(u, 0.85, 1)) : 0); }
+          if (ol){ var bo = Y.I(aS, bF, M1 + 0.16); Y.bille(ctx, aS, bF, M1 + 0.13, 0.13, "#b3261e"); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.4; z = 0.05 * Y.S; ctx.beginPath(); ctx.moveTo(bo[0] - z, bo[1] - z + 2); ctx.lineTo(bo[0] + z, bo[1] + z + 2); ctx.moveTo(bo[0] + z, bo[1] - z + 2); ctx.lineTo(bo[0] - z, bo[1] + z + 2); ctx.stroke(); } }]);
+        Y.trie(ctx, L);
+        /* électrons qui passent de complexe en complexe */
+        if (!cy) for (i = 0; i < 4; i++){ var ue = (pp * 0.7 + i / 4) % 1; Y.bille(ctx, D.lerp(aI, a4, ue), bF + 0.19, 0.97, 0.034, "#ffc928"); }
+        if (cy){ var bc = Y.I(a4, bF, M1 + 0.2); ctx.save(); D.rr(ctx, bc[0] - 21, bc[1] - 34, 42, 21, 7); ctx.fillStyle = "#b3261e"; ctx.fill(); D.T(ctx, "CN⁻", bc[0], bc[1] - 23, {s:14, w:800, c:"#ffffff"}); ctx.restore(); }
+        /* ATP qui s'éloigne de la tête */
+        for (i = 0; i < 2; i++){ var ua = (pa + i / 2) % 1, q = Y.I(aS - 0.30 - 1.35 * ua, B + 0.02, 0.30 - 0.12 * ua); ctx.save(); ctx.globalAlpha *= run || ua > 0.05 ? (run ? 1 : 0) * Math.min(D.u(ua, 0, 0.12), 1 - D.u(ua, 0.8, 1)) : 0; D.rr(ctx, q[0] - 20, q[1] - 10, 40, 20, 10); ctx.fillStyle = "#1c7a58"; ctx.fill(); D.T(ctx, "ATP", q[0], q[1] + 0.5, {s:14, w:800, c:"#ffffff"}); ctx.restore(); } });
+      /* ---- étiquettes ---- */
+      var e1 = Y.I(A * 0.10, 0.25, HT - 0.18), e2 = Y.I(A * 0.20, B - 0.02, 0.14), e3 = Y.I(aS, bF + 0.2, 0.27), yb = Math.min(424, Math.max(e3[1] + 46, 392)); Q.tag(ctx, mob ? 78 : e1[0] + 62, mob ? 103 : 96, mob ? [["espace", "#9a5a06", 14], ["intermembranaire", "#9a5a06", 14]] : [["espace intermembranaire", "#9a5a06", 14]], e1[0], e1[1], W); Q.tag(ctx, e2[0] - 4, Math.min(e2[1] + 46, 392), [["matrice", "#1f5fa8", 14]], e2[0], e2[1], W); Q.tag(ctx, e3[0] - (mob ? 92 : 120), yb, [["ATP synthase", "#1c7a58", 14]], e3[0] - 6, e3[1] + 4, W);
+      if (!SFA.studio) orb.conseil(ctx, W - 92, 98, T0);
+      var z4 = Y.I(a4, bF, 0.98), zU = Y.I(aU, bF, 0.98), zS = Y.I(aS, bF, 0.75); G.z = [[z4[0], z4[1], 26, "c"], [zU[0], zU[1], 20, "l"], [zS[0], zS[1], 30, "o"]]; if (!on) D.raw(ctx, function(){ var u = T0 * 0.5 % 3, r = G.z[Math.floor(u)], w = u % 1; ctx.strokeStyle = "rgba(255,255,255," + (0.9 * (1 - w)).toFixed(2) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r[0], r[1], r[2] * (0.7 + 0.5 * w), 0, TAU); ctx.stroke(); });
+      /* ---- carte : la force protonmotrice face au seuil ---- */
+      var cY = 446, b0 = 26, b1 = W - 26, X = function(m){ return b0 + (b1 - b0) * m / 280; }, by = cY + 42, bh = 26, x1 = X(psi * kk), x2 = X(dp); Q.carte(ctx, 10, cY, W - 20, H - cY - 10); G.b0 = b0; G.b1 = b1; G.k = kk; G.h = [x1, by + bh / 2];
+      D.seg(ctx, [[mob ? "Force des protons : " : "Force protonmotrice Δp : "], [D.nz(dp, 0) + " mV", cy || mg < 0 ? "#b3261e" : "#1c7a58"]], b0, cY + 20, 16, "left"); ctx.save(); D.rr(ctx, b0, by, b1 - b0, bh, 7); ctx.clip(); ctx.fillStyle = "#e6ebf2"; ctx.fillRect(b0, by, b1 - b0, bh); if (kk < 1){ ctx.fillStyle = "#f4c9c4"; ctx.fillRect(x2, by, X(psi + 61.5 * ph) - x2, bh); } ctx.fillStyle = CB; ctx.fillRect(b0, by, x1 - b0, bh); ctx.fillStyle = CO; ctx.fillRect(x1, by, x2 - x1, bh); ctx.restore();
+      if (x1 - b0 > 74) D.raw(ctx, function(){ D.T(ctx, "tension", b0 + 10, by + bh / 2 + 0.5, {s:14, w:800, c:"#ffffff", a:"left"}); }); if (kk < 1 && X(psi + 61.5 * ph) - x2 > 62) D.T(ctx, cy ? "perdu" : "chaleur", x2 + 14, by + bh / 2 + 0.5, {s:14, w:800, c:"#b3261e", a:"left"});
+      var xs = X(seuil); D.line(ctx, [[xs, by - 6], [xs, by + bh + 8]], D.INK, 2.6); D.T(ctx, "seuil : " + D.nz(seuil, 0) + " mV", xs, by + bh + 21, {s:14, w:800}); if (kk > 0){ D.dot(ctx, x1, by + bh / 2, CB, 8); if (!on) D.appel(ctx, x1, by + bh / 2, 9, CB, T0); }
+      var yL = by + bh + 47, l1 = "tension : " + D.nz(psi * kk, 0) + " mV", p2 = 61.5 * ph * kk, l2 = mob || kk < 1 ? "pH : " + D.nz(p2, 0) + " mV" : "pH : 61,5 × " + D.nz(ph, 2) + D.sg(p2, 0) + D.nz(p2, 0) + " mV"; if (kk < 1 && !cy) D.T(ctx, (mob ? "fuite " : "fuite : ") + D.nz(d * 100, 0) + " %", b1, cY + 20, {s:14, w:800, c:"#b3261e", a:"right"}); D.disc(ctx, b0 + 5, yL, 5.5, CB); D.T(ctx, l1, b0 + 16, yL, {s:14, c:CB, a:"left"}); D.disc(ctx, b0 + (mob ? 142 : 170), yL, 5.5, CO); D.T(ctx, l2, b0 + (mob ? 153 : 181), yL, {s:14, c:D.OTX, a:"left"});
+      D.T(ctx, (mob ? "3,7 H⁺ par ATP : " : "3,7 protons par ATP, soit ") + D.nz(E, 0) + " kJ/mol fournis" + (mob ? "" : " pour " + D.nz(DG, 0) + " exigés"), b0, yL + 25, {s:14, w:800, c:mg >= 0 && !cy ? "#1c7a58" : "#b3261e", a:"left"});
+      V.end();
+      ro.set(0, D.fx(dp, 0) + " mV"); ro.set(1, D.fx(E, 1) + " kJ/mol"); ro.set(2, D.fx(mg, 1) + " kJ/mol"); ro.set(3, ol ? "ATP synthase bloquée" : mg >= 0 ? "Synthèse d'ATP" : "Synthèse impossible");
+      nt(ol ? "Oligomycine : les protons ne peuvent plus rentrer par l'ATP synthase. Δp reste élevé, la chaîne se heurte à ce gradient et l'O₂ consommé chute (contrôle respiratoire)." : cy ? "Cyanure : le complexe IV est bloqué, le pompage de H⁺ s'arrête : Δp s'effondre, plus d'ATP mitochondrial." : mg < 0 ? "n·F·Δp est inférieur au ΔG exigé : l'ATP synthase ne peut plus synthétiser (elle pourrait même hydrolyser l'ATP)." : d > 0 ? "Découplage partiel : la chaîne tourne, une partie du gradient est dissipée ; l'énergie de l'oxydation part en chaleur (thermogenèse)." : "L'énergie des protons dépasse celle qu'exige la synthèse. Maquette schématique : le complexe II, qui ne pompe pas, n'est pas représenté.", ol || cy || mg < 0 ? "warn" : ""); }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c06-chimiosmose> */
 
 /* 3. Fermentation contre respiration */
 SFA.sim({

@@ -319,119 +319,102 @@ function touch(c){ c.cv.style.touchAction = "none"; }
 function playLabel(b, on){ if (b) b.textContent = on ? "⏸ Pause" : "▶ Lancer"; }
 
 /* 1. Hardy-Weinberg */
+/* <v8 ub-c10-hardy-weinberg> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : un carré de côté p + q = 1 ; ses aires sont p², 2pq et q². Chaque enfant est un point du carré ; pour q = 0,02 le carré devient 50 × 50 = 2 500 personnes, dont 1 malade et 98 porteurs */
+var M = D.M, H = 620, TAU = 6.2832;
+function rng(seed){ var a = seed >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 SFA.sim({
   id:"ub-c10-hardy-weinberg", ch:"c10", tag:"Génétique des populations",
-  titre:"Hardy-Weinberg : porteurs, incidence et test d'équilibre",
-  resume:"Un échiquier dont les aires valent p², 2pq et q² : glisse q, regarde naître 100 enfants, relève les défis porteurs/malades et teste un échantillon par le χ².",
-  but:"Glisse la frontière A | a de l'échiquier (ou le trait vertical du graphique) pour régler q. Les cases ont l'aire des fréquences génotypiques ; 100 naissances tirées au hasard montrent la fluctuation. Relève les défis, puis entre un échantillon observé : s'il est à l'équilibre, ses trois points tombent sur les courbes.",
-  aRetenir:"À l'équilibre (population grande, panmixie, sans mutation, migration ni sélection) : p + q = 1 ; fréquences AA = p², Aa = 2pq, aa = q². Incidence q² → q = √incidence. Les porteurs sont bien plus nombreux que les malades : rapport 2pq / q² = 2p/q. Mucoviscidose (incidence ≈ 1/2 500) : q = 0,02, porteurs 2pq ≈ 3,9 % (≈ 1 sur 25,5). 2pq vaut au plus 50 % (p = q = 0,5). Test d'équilibre : χ² sur 3 classes avec 1 degré de liberté (3 classes − 1 − 1 paramètre estimé), seuil à 5 % = 3,84.",
-  piege:"Ne pas confondre q (fréquence de l'allèle) et q² (fréquence des malades). Les attendus se calculent avec les fréquences alléliques estimées sur l'échantillon, d'où 1 seul degré de liberté. L'équilibre n'est pas une preuve d'absence de sélection : il est atteint en une génération de panmixie.",
-  build:function(k,S){
-    var pal = S.draw.palette, c = k.canvas(560), di = 0, born = [], tb = 0, bseed = 7, geo = null, drag = null, keyq = null;
-    touch(c);
-    var qs = k.slider("q (fréquence de l'allèle a)", 0.005, 0.95, 0.005, 0.3, "");
-    var a1 = k.slider("Échantillon observé : AA", 0, 1000, 10, 640, "");
-    var a2 = k.slider("Échantillon observé : Aa", 0, 1000, 10, 310, "");
-    var a3 = k.slider("Échantillon observé : aa", 0, 1000, 10, 50, "");
-    k.button("Défi suivant", function(){ di = (di + 1) % DEF.length; }, true);
-    k.button("100 nouvelles naissances", function(){ bseed += 31; newBirths(); });
-    var ro = k.readouts(["p · q", "AA · Aa · aa", "Incidence aa", "Porteurs / malades", "χ² de l'échantillon (1 ddl)"]);
-    var note = k.note("", "");
-    var DEF = [
-      {t:"trouve q pour que les porteurs (Aa) soient 10 fois plus nombreux que les malades (aa).", ok:function(q){ return Math.abs(2 * (1 - q) / q - 10) <= 0.5; }, sol:"2p/q = 10 ⇒ q = 1/6 ≈ 0,167."},
-      {t:"mucoviscidose : 1 nouveau-né sur 2 500 est atteint. Règle q.", ok:function(q){ return q * q >= 1 / 2700 && q * q <= 1 / 2300; }, sol:"q = √(1/2 500) = 0,02 ; porteurs 2pq ≈ 3,9 %, soit 1 personne sur 25,5."},
-      {t:"rends les hétérozygotes aussi fréquents que possible.", ok:function(q){ return Math.abs(q - 0.5) < 0.006; }, sol:"2pq = 2q(1 − q) est maximal pour q = 0,5 : 50 % d'hétérozygotes, jamais plus."},
-      {t:"trouve q pour qu'une personne sur 10 soit porteuse hétérozygote.", ok:function(q){ return Math.abs(2 * q * (1 - q) - 0.1) <= 0.006; }, sol:"2q(1 − q) = 0,1 ⇒ q ≈ 0,053."}
-    ];
-    function newBirths(){ var r = rng(bseed), q = qs.value; born = []; for (var i = 0; i < 100; i++) born.push([r() < 1 - q ? 1 : 0, r() < 1 - q ? 1 : 0]); tb = 0; }
-    function setQ(v){ v = Math.max(0.005, Math.min(0.95, Math.round(v * 1000) / 1000)); qs.set(v); }
-    c.pointer(function(t, p){
-      if (!geo) return;
-      if (t === "down"){
-        if (Math.abs(p.x - geo.sx) < 14 && p.y > geo.y - 16 && p.y < geo.y + geo.s + 8) drag = "sq";
-        else if (Math.abs(p.y - geo.sy) < 14 && p.x > geo.x - 16 && p.x < geo.x + geo.s) drag = "sq2";
-        else if (p.y > geo.ax.T - 6 && p.y < geo.ax.B + 6 && p.x > geo.ax.L - 6 && p.x < geo.ax.R + 6) drag = "gr";
-        else drag = null;
-      }
-      if ((t === "down" || t === "drag") && drag){
-        if (drag === "sq") setQ(1 - (p.x - geo.x) / geo.s);
-        else if (drag === "sq2") setQ(1 - (p.y - geo.y) / geo.s);
-        else setQ(geo.ax.ix(p.x));
-        k.redraw();
-      }
-      if (t === "up") drag = null;
-    });
-    function render(dt){
-      var ctx = c.ctx, W = c.W, H = c.H, q = qs.value, p = 1 - q, f = [p * p, 2 * p * q, q * q];
-      if (keyq !== q){ keyq = q; newBirths(); }
-      tb += dt || 0;
-      c.clear();
-      /* ---- échiquier de Punnett aux aires proportionnelles ---- */
-      var s = Math.max(120, Math.min(W * 0.5 - 40, 210)), x0 = 34, y0 = 44, sx = x0 + s * p, sy = y0 + s * p;
-      S.draw.text(c, "Échiquier des gamètes", 6, 12, {size:11.5, align:"left", color:pal.ink});
-      S.draw.text(c, "♀", x0 - 20, y0 - 14, {size:12, color:pal.grey});
-      var cols = {AA:"#cfe0f8", Aa:"#e6dcf4", aa:"#f8e3b8"};
-      var cells = [[x0, y0, s * p, s * p, "AA", "p²", cols.AA], [sx, y0, s * q, s * p, "Aa", "pq", cols.Aa], [x0, sy, s * p, s * q, "Aa", "pq", cols.Aa], [sx, sy, s * q, s * q, "aa", "q²", cols.aa]];
-      cells.forEach(function(r){ ctx.fillStyle = r[6]; ctx.fillRect(r[0], r[1], r[2], r[3]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(r[0], r[1], r[2], r[3]);
-        if (r[2] > 30 && r[3] > 26){ S.draw.text(c, r[4], r[0] + r[2] / 2, r[1] + r[3] / 2 - 7, {size:12, math:true}); S.draw.text(c, r[5], r[0] + r[2] / 2, r[1] + r[3] / 2 + 9, {size:10.5, color:pal.grey, math:true}); } });
-      /* bordure gamètes */
-      ctx.fillStyle = CA; ctx.fillRect(x0, y0 - 9, s * p, 6); ctx.fillStyle = Ca; ctx.fillRect(sx, y0 - 9, s * q, 6);
-      ctx.fillStyle = CA; ctx.fillRect(x0 - 9, y0, 6, s * p); ctx.fillStyle = Ca; ctx.fillRect(x0 - 9, sy, 6, s * q);
-      S.draw.text(c, "A (p)", x0 + Math.max(16, s * p / 2), y0 - 20, {size:10.5, color:CA});
-      if (s * q > 24) S.draw.text(c, "a", sx + s * q / 2, y0 - 20, {size:10.5, color:"#a8740c"}); else S.draw.text(c, "a", sx + 6, y0 - 20, {size:10.5, color:"#a8740c"});
-      S.draw.text(c, "♂", x0 - 22, y0 + s + 10, {size:12, color:pal.grey});
-      /* poignée */
-      S.draw.line(c, sx, y0 - 14, sx, y0 + s + 6, pal.ink, 2);
-      S.draw.dot(c, sx, y0 + s + 8, 6.5, pal.mat || pal.acc);
-      S.draw.text(c, "↔ q = " + S.fmt(q, 3), Math.min(x0 + s - 34, Math.max(x0 + 34, sx)), y0 + s + 24, {size:10.5, color:pal.ink});
-      geo = {x:x0, y:y0, s:s, sx:sx, sy:sy, ax:null};
-      /* ---- 100 naissances ---- */
-      var gx = x0 + s + 18, gw = W - gx - 6, cell = Math.min(gw / 10, 19), gy = y0 - 2;
-      S.draw.text(c, W < 420 ? "100 naissances" : "100 naissances tirées au hasard", gx, 12, {size:11, align:"left", color:pal.ink});
-      var shown = Math.min(100, Math.floor(tb / 0.025)), obs = [0, 0, 0];
-      for (var i = 0; i < 100; i++){
-        var cx = gx + cell * (i % 10 + .5), cy = gy + cell * (Math.floor(i / 10) + .5), b = born[i];
-        if (i < shown){ var g = b[0] + b[1]; obs[2 - g]++; ind(c, cx, cy, cell * 0.38, b[0], b[1]); if (g === 0) { ctx.save(); ctx.strokeStyle = pal.red; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.46, 0, PI2); ctx.stroke(); ctx.restore(); } }
-        else { ctx.fillStyle = "#eef1f5"; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.2, 0, PI2); ctx.fill(); }
-      }
-      var ty = gy + cell * 10 + 12;
-      S.draw.text(c, "AA " + obs[0] + " · Aa " + obs[1] + " · aa " + obs[2], gx, ty, {size:10.5, align:"left", color:pal.ink});
-      S.draw.text(c, "attendu " + S.fmt(f[0] * 100, 0) + " · " + S.fmt(f[1] * 100, 0) + " · " + S.fmt(f[2] * 100, 1), gx, ty + 15, {size:10, align:"left", color:pal.grey});
-      alleleKey(c, S, gx + 6, ty + 31, "A", "a");
-      /* ---- courbes p², 2pq, q² ---- */
-      var top = Math.max(y0 + s + 36, ty + 44), ax = axIn(S, c, {x:0, y:top, w:W, h:H - top}, {x0:0, x1:1, y0:0, y1:1, stepX:0.1, stepY:0.25, xl:"q", yl:"fréquence"});
-      geo.ax = ax;
-      S.draw.fn(c, ax, function(x){ return (1 - x) * (1 - x); }, CA, 2.4);
-      S.draw.fn(c, ax, function(x){ return 2 * x * (1 - x); }, pal.violet, 2.4);
-      S.draw.fn(c, ax, function(x){ return x * x; }, "#c9850e", 2.4);
-      S.draw.text(c, "AA = p²", ax.X(0.13), ax.Y(0.88), {size:10.5, color:CA, halo:true});
-      S.draw.text(c, "Aa = 2pq", ax.X(0.5), ax.Y(0.5) - 11, {size:10.5, color:pal.violet, halo:true});
-      S.draw.text(c, "aa = q²", ax.X(0.98), ax.Y(0.68), {size:10.5, color:"#a8740c", halo:"#fff", align:"right"});
-      S.draw.line(c, ax.X(q), ax.T, ax.X(q), ax.B, pal.ink, 1.6, [4, 3]);
-      [f[0], f[1], f[2]].forEach(function(v, j){ S.draw.dot(c, ax.X(q), ax.Y(v), 5, [CA, pal.violet, "#c9850e"][j]); });
-      /* échantillon observé */
-      var n = a1.value + a2.value + a3.value, chi = NaN, lowE = false;
-      if (n > 0){
-        var ph = (2 * a1.value + a2.value) / (2 * n), qh = 1 - ph, ex = [ph * ph * n, 2 * ph * qh * n, qh * qh * n], ob = [a1.value, a2.value, a3.value];
-        chi = 0; for (i = 0; i < 3; i++){ if (ex[i] > 0) chi += Math.pow(ob[i] - ex[i], 2) / ex[i]; if (ex[i] < 5) lowE = true; }
-        ob.forEach(function(o, j){ var X = ax.X(qh), Y = ax.Y(o / n); ctx.save(); ctx.strokeStyle = [CA, pal.violet, "#c9850e"][j]; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.rect(X - 5, Y - 5, 10, 10); ctx.stroke(); ctx.restore(); });
-        S.draw.label(c, "□ échantillon : q̂ = " + S.fmt(qh, 3), ax.R - 4, ax.T + 4, {size:10, align:"right", color:pal.ink, fill:"rgba(255,255,255,.92)"});
-      }
-      /* lectures */
-      ro.set(0, S.fmt(p, 3) + " · " + S.fmt(q, 3));
-      ro.set(1, S.fmt(f[0] * 100, 1) + " · " + S.fmt(f[1] * 100, 1) + " · " + S.fmt(f[2] * 100, 2) + " %");
-      ro.set(2, "1 sur " + (f[2] > 0 ? S.fmt(1 / f[2], f[2] > 0.01 ? 1 : 0) : "—"));
-      ro.set(3, S.fmt(2 * p / q, 1));
-      ro.set(4, isNaN(chi) ? "—" : S.fmt(chi, 2) + (chi > 3.841 ? " &gt; 3,84" : " ≤ 3,84"));
-      var d = DEF[di], ok = d.ok(q);
-      var chiTxt = isNaN(chi) ? " Échantillon vide." : chi > 3.841 ? " Échantillon : χ² = " + S.fmt(chi, 2) + " &gt; 3,84 : écart significatif à l'équilibre (p &lt; 0,05)." : " Échantillon : χ² = " + S.fmt(chi, 2) + " ≤ 3,84 : compatible avec l'équilibre (points □ sur les courbes).";
-      if (lowE) chiTxt += " Un effectif attendu est inférieur à 5 : test peu fiable.";
-      note.set((ok ? "✓ <b>Défi " + (di + 1) + "/4 réussi</b> : " + d.sol : "◎ <b>Défi " + (di + 1) + "/4</b> : " + d.t) + chiTxt, ok ? "ok" : "");
-    }
-    k.draw(function(){ render(0); });
-    var lp = k.loop(function(dt){ if (tb < 3 || drag) render(dt); }); lp.play();
+  titre:"Hardy-Weinberg : malades, porteurs et test d'équilibre",
+  resume:"Un carré dont les aires valent p², 2pq et q² : fais varier q et compare les malades et les porteurs, puis teste un échantillon par le χ².",
+  but:"Glisse le point orange pour changer q, la fréquence de l'allèle a : les aires donnent la part de chaque génotype, et 100 enfants tirés au hasard tombent dans le carré. Passe aux courbes pour placer un échantillon observé : s'il est à l'équilibre, ses trois carrés tombent sur les courbes.",
+  aRetenir:"À l'équilibre (population grande, panmixie, sans mutation, migration ni sélection) : p + q = 1 ; fréquences AA = p², Aa = 2pq, aa = q². Incidence q² → q = √incidence. Si l'allèle est rare, les porteurs sont bien plus nombreux que les malades : rapport 2pq / q² = 2p/q. Mucoviscidose (incidence ≈ 1/2 500) : q = 0,02, porteurs 2pq ≈ 3,9 % (≈ 1 sur 25,5). 2pq vaut au plus 50 % (p = q = 0,5). Test d'équilibre : χ² sur 3 classes avec 1 degré de liberté (3 classes − 1 − 1 paramètre estimé), seuil à 5 % = 3,84.",
+  piege:"Ne pas confondre q (fréquence de l'allèle) et q² (fréquence des malades). Les attendus se calculent avec les fréquences alléliques estimées sur l'échantillon, d'où 1 seul degré de liberté. Être à l'équilibre ne prouve pas l'absence de sélection : il est atteint en une seule génération de panmixie.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, seed = 7, tb = 9, mem = {}, qv = 0.3;
+    var qs = k.slider("q (fréquence de l'allèle a)", 0.005, 0.95, 0.005, 0.3, "", function(){ stop(); });
+    function ech(){ stop(); vue.set("c"); }
+    var a1 = k.slider("Échantillon observé : AA", 0, 1000, 10, 640, "", ech), a2 = k.slider("Échantillon observé : Aa", 0, 1000, 10, 310, "", ech), a3 = k.slider("Échantillon observé : aa", 0, 1000, 10, 50, "", ech);
+    var vue = k.seg("Dessin", [["r", "Le carré"], ["c", "Courbes et échantillon"]], "r", function(){ demo.stop(); lire(); });
+    k.button("100 nouvelles naissances", function(){ stop(); vue.set("r"); seed += 31; tb = 0; });
+    var demo = D.demo(k, function(){ seed = 7; a1.set(640); a2.set(310); a3.set(50); drive(0); }), ro = k.readouts(["p · q", "AA · Aa · aa", "Malades (aa)", "Porteurs pour 1 malade", "χ² de l'échantillon (1 ddl)"]), nt = D.note(k);
+    function stop(){ if (demo.on) qs.set(Math.round(qv * 200) / 200); demo.stop(); lire(); }
+    function lire(){ qv = +qs.value; tb = Math.max(tb, 3); }
+    function drive(t){ vue.set("r"); qv = t < 13.3 ? 0.3 : t < 15.7 ? D.lerp(0.3, 0.02, D.ease(D.u(t, 13.3, 15.7))) : 0.02; qs.set(Math.round(qv * 200) / 200); tb = Math.max(0, t - 0.5) * 0.62; }
+    var TI = [[0, [["1 malade", "OR"], [" : combien de "], ["porteurs", "VE"], [" ?"]]],
+      [3.2, "Chaque enfant reçoit deux allèles", ["un de sa mère, un de son père : ici, 100 enfants"]],
+      [6.7, [["Malades : "], ["*q*^{2} = 0,09", "OR"]], ["deux allèles *a* : l'aire du petit carré"]],
+      [9.9, [["Porteurs sains : "], ["2*pq* = 0,42", "VE"]], ["un seul allèle *a* : les deux rectangles"]],
+      [13.1, [["Et si l'allèle *a* est rare ?"]]],
+      [16.2, [["Sur 2 500 personnes : "], ["1 malade", "OR"]], ["*q* = 0,02 : une seule case du carré"]],
+      [19.6, [["1 malade", "OR"], [", mais "], ["98 porteurs sains", "VE"]], ["par exemple la mucoviscidose : près de 4 personnes sur 100 sont porteuses", "la mucoviscidose, par exemple"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, pt){ var p = V.pt(pt), h = false; if (G.sq){ var s = G.sq; h = Math.hypot(p.x - s.xs, p.y - s.T) < 24 || (Math.abs(p.x - s.xs) < 13 && p.y > s.T - 20 && p.y < s.T + s.s + 6) ? "x" : Math.abs(p.y - s.ys) < 13 && p.x > s.L - 10 && p.x < s.L + s.s + 6 ? "y" : false; } else if (G.A) h = p.x > G.A.L - 12 && p.x < G.A.R + 14 && p.y > G.A.T - 14 && p.y < G.A.B + 20 ? "c" : false;
+      if (type === "move"){ c.cv.style.cursor = h ? (h === "y" ? "ns-resize" : "ew-resize") : "default"; return; }
+      if (type === "down" && h){ stop(); drag = h; } if (type === "up") drag = null;
+      if (drag && (type === "down" || type === "drag")){ var q = drag === "x" ? 1 - (p.x - G.sq.L) / G.sq.s : drag === "y" ? 1 - (p.y - G.sq.T) / G.sq.s : G.A.ix(p.x); qs.set(D.clamp(Math.round(q * 200) / 200, 0.005, 0.95)); lire(); } });
+    /* ---- 100 enfants : le tirage donne le génotype (même tirage que la page d'avant), puis une place libre dans la bonne zone, hors des textes ---- */
+    function points(q, L, T, s, B){ var key = [q.toFixed(4), L.toFixed(1), T.toFixed(1), s.toFixed(1), seed].join(); if (mem.k === key) return mem.P; var r = rng(seed), g = rng(seed * 13 + 5), P = [], n = [0, 0, 0], i, j, m = Math.min(5, s * q / 2, s * (1 - q) / 2);
+      for (i = 0; i < 100; i++){ var x = r() < 1 - q ? 1 : 0, y = r() < 1 - q ? 1 : 0, ax = x ? L : L + s * (1 - q), bx = x ? L + s * (1 - q) : L + s, ay = y ? T : T + s * (1 - q), by = y ? T + s * (1 - q) : T + s, best = null, bd = -2; n[2 - x - y]++;
+        for (j = 0; j < 160; j++){ var u = ax + m + g() * Math.max(0, bx - ax - 2 * m), v = ay + m + g() * Math.max(0, by - ay - 2 * m), d = 99; B.forEach(function(b){ if (u > b[0] - 6 && u < b[2] + 6 && v > b[1] - 6 && v < b[3] + 6) d = -1; }); if (d > 0) P.forEach(function(z){ d = Math.min(d, Math.hypot(z[0] - u, z[1] - v)); }); if (d > bd){ bd = d; best = [u, v]; } if (d > 15) break; }
+        if (best) P.push([best[0], best[1], 2 - x - y]); }
+      mem = {k:key, P:P, n:n}; return P; }
+    var COL = ["BL", "VE", "OR"], NOM = ["AA", "Aa", "aa"];
+    function pc(v){ return D.nz(v * 100, v < 0.0002 ? 4 : v < 0.01 ? 2 : 1) + " %"; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, q = qv, p = 1 - q, f = [p * p, 2 * p * q, q * q], rare = Math.abs(q - 0.02) < 1e-6, i, trans = on && t > 13.1 && t < 15.8;
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else M.head(ctx, W, [["Malades "], [pc(f[2]), "OR"], [", porteurs "], [pc(f[1]), "VE"]], [(2 * p / q >= 1.95 ? D.nz(2 * p / q, 1) + " porteurs pour 1 malade" : D.nz(2 * p / q, 2) + " porteur pour 1 malade")]);
+      /* l'égalité, et ses nombres dessous */
+      var foc = on ? (t >= 6.7 && t < 9.9 ? 2 : t >= 9.9 && t < 13.1 ? 1 : t >= 16.2 && t < 19.6 ? 2 : -1) : -1, C = function(j){ return foc < 0 || foc === j ? COL[j] : M.pale(ctx, COL[j], 0.55); }, gr = foc < 0 ? "EN" : M.pale(ctx, "EN", 0.55), d = Math.abs(q * 100 - Math.round(q * 100)) > 0.01 ? 6 : 4, nb = function(v){ return D.nz(v, d); };
+      M.eq(ctx, [["*p*^{2}", C(0)], [" + ", gr], ["2*pq*", C(1)], [" + ", gr], ["*q*^{2}", C(2)], [" = 1", gr]], W / 2, 114, {s:mob ? 37 : 42});
+      if (!trans) M.eq(ctx, [[nb(f[0]), C(0)], [" + ", gr], [nb(f[1]), C(1)], [" + ", gr], [nb(f[2]), C(2)], [" = 1", gr]], W / 2, 154, {s:mob ? 21 : 23, mx:W - 36});
+      G = {}; if (vue.value === "r") carre(); else courbes();
+      M.leg(ctx, W, mob ? H - 42 : H - 20, [["AA : non porteurs", "BL"], ["Aa : porteurs", "VE"], ["aa : malades", "OR"]], mob ? 14.5 : 16);
+      function carre(){ var s = Math.min(W - 92, 314), L = (W - s) / 2 + 16, T = 228 + (314 - s) * 0.30, xs = L + s * p, ys = T + s * p, Z = [[L, T, xs, ys, 0], [xs, T, L + s, ys, 1], [L, ys, xs, T + s, 1], [xs, ys, L + s, T + s, 2]], B = [], al; G.sq = {L:L, T:T, s:s, xs:xs, ys:ys};
+        Z.forEach(function(z){ var w = z[2] - z[0], hh = z[3] - z[1], g = z[4], fo = foc < 0 || foc === g; M.zone(ctx, function(x){ x.rect(z[0], z[1], w, hh); }, COL[g], foc === g ? 0.36 : fo ? 0.17 : 0.08);
+          if (w > 56 && hh > 56 && !(rare && g === 0) && !(s < 260 && Math.min(s * q, s * p) <= 56 && g !== 1)){ var X = (z[0] + z[2]) / 2, Y = (z[1] + z[3]) / 2, e = ["*p*^{2}", "*pq*", "*q*^{2}"][g]; B.push([X - (w > 90 ? 27 : 17), Y - 23, X + (w > 90 ? 27 : 17), Y + 23]); M.T(ctx, NOM[g], X, Y - 12, {s:21, st:"b", c:fo ? COL[g] : M.pale(ctx, COL[g], 0.5), a:"center"}); M.T(ctx, e, X, Y + 13, {s:21, c:fo ? COL[g] : M.pale(ctx, COL[g], 0.5), a:"center"}); } });
+        if (!rare && Math.min(s * q, s * p) <= 56){ var xb = L + s * (q < 0.5 ? 0.50 : 0.56) + (q < 0.5 ? -20 : 6); [q < 0.5 ? 0.24 : 0.30, q < 0.5 ? 0.66 : 0.72].forEach(function(e){ B.push([xb - 78, T + s * e - 17, xb + 92, T + s * e + 17]); }); }
+        /* 2 500 cases pour q = 0,02 */
+        al = rare ? (on ? D.u(t, 15.7, 16.3) : 1) : 0; if (al > 0) D.raw(ctx, function(){ var e = s / 50, a, b; ctx.save(); ctx.globalAlpha *= al; for (a = 0; a < 50; a++) for (b = 0; b < 50; b++){ var g = (a === 49 ? 1 : 0) + (b === 49 ? 1 : 0), pal = on && t < 19.6 && g === 1; ctx.fillStyle = M.col(ctx, pal ? M.pale(ctx, "VE", 0.55) : g ? COL[g] : M.pale(ctx, "BL", 0.62)); ctx.fillRect(L + a * e + 0.6, T + b * e + 0.6, e - 1.2, e - 1.2); } ctx.restore(); });
+        /* 100 enfants */
+        al = on ? (t < 13.1 ? 1 : 1 - D.u(t, 13.1, 13.4)) : rare ? 0 : 1; if (al > 0){ var P = points(on ? 0.3 : q, L, T, s, B), n = Math.min(100, tb * 100 / 3); ctx.save(); ctx.globalAlpha *= al; for (i = 0; i < n; i++){ var z = P[i], u = D.ease(D.clamp(n - i, 0, 3) / 3), fo = foc < 0 || foc === z[2]; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= u * (fo ? 1 : 0.35); D.disc(ctx, z[0], z[1], (mob ? 3 : 3.7) * (2.2 - 1.2 * u), M.col(ctx, COL[z[2]])); ctx.restore(); }); }
+          if (n >= 100) M.T(ctx, M.pick(ctx, ["100 enfants tirés au hasard : " + mem.n[0] + " AA, " + mem.n[1] + " Aa, " + mem.n[2] + " aa", "100 enfants : " + mem.n[0] + " AA, " + mem.n[1] + " Aa, " + mem.n[2] + " aa"], 16, "i", W - 30), W / 2, T + s + 22, {s:16, st:"i", c:"GR", a:"center"}); ctx.restore(); }
+        /* contours et côtés : p en bleu, q en orange */
+        M.line(ctx, [[L, T], [L + s, T], [L + s, T + s], [L, T + s], [L, T]], "EN", 1.8); M.line(ctx, [[xs, T], [xs, T + s]], "EN", 1.3); M.line(ctx, [[L, ys], [L + s, ys]], "EN", 1.3);
+        M.line(ctx, [[L, T - 7], [xs - 1, T - 7]], "BL", 4); M.line(ctx, [[xs + 1, T - 7], [L + s, T - 7]], "OR", 4); M.line(ctx, [[L - 7, T], [L - 7, ys - 1]], "BL", 4); M.line(ctx, [[L - 7, ys + 1], [L - 7, T + s]], "OR", 4);
+        var tp = "*p* = " + D.nz(p, 3), tq = "*q* = " + D.nz(q, 3), sz = 18, wp = M.w(ctx, tp, sz), wq = M.w(ctx, tq, sz), cq = Math.min(Math.max(xs + s * q / 2, L + wp + 14 + wq / 2), L + s - wq / 2 + (q < 0.12 ? 14 : 0)), cp = Math.min(L + s * p / 2, cq - wq / 2 - 14 - wp / 2); M.T(ctx, tp, cp, T - 29, {s:sz, c:"BL", a:"center"}); M.T(ctx, tq, cq, T - 29, {s:sz, c:"OR", a:"center"});
+        M.T(ctx, "allèle de la mère", L + s / 2, T - 50, {s:15, st:"i", c:"GR", a:"center"}); ctx.save(); ctx.translate(L - 41, T + s / 2); ctx.rotate(-Math.PI / 2); M.T(ctx, "allèle du père", 0, 0, {s:15, st:"i", c:"GR", a:"center"}); ctx.restore();
+        M.T(ctx, "*p*", L - 24, Math.max(T + 8, T + s * p / 2), {s:19, c:"BL", a:"center"}); M.T(ctx, "*q*", L - 24, Math.min(T + s - 6, ys + s * q / 2), {s:19, c:"OR", a:"center"});
+        if (!on) M.poi(ctx, xs, T - 7, "OR", 8.5, drag ? null : T0);
+        /* zones trop fines : texte avec flèche */
+        if (!trans && Math.min(s * q, s * p) <= 56){ var bas = q < 0.5, X0 = L + s * (bas ? 0.50 : 0.56), a1b = on ? D.u(t, 16.4, 16.9) : 1, a2b = on ? D.u(t, 19.6, 20.1) : 1, al1 = bas ? (rare ? "1 malade" : "aa : " + pc(f[2])) : "AA : " + pc(f[0]), al2 = bas && rare ? "98 porteurs" : "Aa : " + pc(f[1]);
+          function bulle(tx, x, y, col, fl, o){ if (o <= 0) return; ctx.save(); ctx.globalAlpha *= o; var w = M.w(ctx, tx, 22, "b"); D.raw(ctx, function(){ ctx.fillStyle = M.col(ctx, "FD"); D.rr(ctx, x - w / 2 - 10, y - 17, w + 20, 34, 6); ctx.fill(); }); M.T(ctx, tx, x, y, {s:22, st:"b", c:col, a:"center"}); fl.forEach(function(z){ M.fl(ctx, z[0], z[1], z[2], z[3], col, 2.2, 10); }); ctx.restore(); }
+          var w1 = M.w(ctx, al1, 22, "b"), w2 = M.w(ctx, al2, 22, "b"), xf, x1;
+          if (bas){ xf = X0 - 20 - w2 / 2 + 6; x1 = xf + 24 + w1 / 2; bulle(al1, x1, T + s * 0.66, "OR", [[Math.min(x1 + 24, L + s * 0.9), T + s * 0.66 + 21, L + s - s * q - 3, T + s - s * q - 3]], a1b); bulle(al2, X0 - 20, T + s * 0.24, "VE", [[X0 - 20 + w2 / 2 + 14, T + s * 0.24, xs - 2, T + s * 0.24], [xf, T + s * 0.24 + 21, xf, ys - 2]], a2b); }
+          else { xf = X0 + 6 + w2 / 2 - 6; x1 = xf - 24 - w1 / 2; bulle(al1, x1, T + s * 0.30, "BL", [[x1 - 24, T + s * 0.30 - 20, xs + 3, ys + 3]], 1); bulle(al2, X0 + 6, T + s * 0.72, "VE", [[X0 + 6 - w2 / 2 - 14, T + s * 0.72, xs + 2, T + s * 0.72], [xf, T + s * 0.72 - 21, xf, ys + 2]], 1); } }
+        if (rare && al <= 0) M.T(ctx, "1 case = 1 personne sur 2 500", W / 2, T + s + 22, {s:16, st:"i", c:"GR", a:"center"}); }
+      function courbes(){ var A = G.A = M.axes(ctx, {L:50, R:W - 40, T:206, B:mob ? H - 138 : H - 114, x0:0, x1:1, y0:0, y1:1, quad:true, xt:[[0, "0"], [0.25, "0,25"], [0.5, "0,5"], [0.75, "0,75"], [1, "1"]].map(function(z){ return Math.abs(z[0] - q) < 0.21 ? [z[0], null] : z; }), yt:[[0.25, "0,25"], [0.5, "0,5"], [0.75, "0,75"], [1, "1"]], ny:"part de la population"}), X = A.X(q); M.T(ctx, "*q*", A.R + 19, A.B, {s:18, a:"center"});
+        M.line(ctx, [[X, A.T], [X, A.B]], "OR", 1.4, [5, 4]); M.courbe(ctx, function(x){ return (1 - x) * (1 - x); }, A, 0, 1, "BL", 2.8); M.courbe(ctx, function(x){ return 2 * x * (1 - x); }, A, 0, 1, "VE", 2.8); M.courbe(ctx, function(x){ return x * x; }, A, 0, 1, "OR", 2.8);
+        M.T(ctx, "AA", A.X(0.045) + 8, A.Y(0.73), {s:18, st:"b", c:"BL", a:"center"}); M.T(ctx, "aa", A.X(0.955) - 8, A.Y(0.73), {s:18, st:"b", c:"OR", a:"center"}); M.T(ctx, "*q* = " + D.nz(q, 3), D.clamp(X, A.L + 14, A.R - 34), A.B + 21, {s:17, c:"OR", a:"center"}); M.T(ctx, "Aa", A.X(Math.abs(q - 0.64) < 0.07 ? 0.36 : 0.64), A.Y(0.53), {s:18, st:"b", c:"VE", a:"center"});
+        f.forEach(function(v, j){ M.pt(ctx, X, A.Y(v), COL[j], 5.5); }); M.poi(ctx, X, A.B, "OR", 8.5, drag ? null : T0);
+        if (E.n){ E.ob.forEach(function(o, j){ M.line(ctx, [[A.X(E.q) - 7, A.Y(o / E.n) - 7], [A.X(E.q) + 7, A.Y(o / E.n) - 7], [A.X(E.q) + 7, A.Y(o / E.n) + 7], [A.X(E.q) - 7, A.Y(o / E.n) + 7], [A.X(E.q) - 7, A.Y(o / E.n) - 7]], COL[j], 2.4); }); }
+        M.T(ctx, E.n ? M.pick(ctx, ["échantillon (carrés) : *q* = " + D.nz(E.q, 3) + ", *χ*^{2} = " + D.fx(E.chi, 2) + (E.chi > 3.841 ? " > 3,84 : pas à l'équilibre" : " ≤ 3,84 : compatible"), "échantillon : *χ*^{2} = " + D.fx(E.chi, 2) + (E.chi > 3.841 ? " > 3,84 : hors équilibre" : " ≤ 3,84 : compatible"), "*χ*^{2} = " + D.fx(E.chi, 2) + (E.chi > 3.841 ? " > 3,84 : hors équilibre" : " ≤ 3,84 : compatible")], 16.5, "", W - 30) : "échantillon vide", W / 2, mob ? H - 84 : H - 56, {s:16.5, c:E.chi > 3.841 ? "RO" : "EN", a:"center"}); }
+      V.end();
+      /* cases et note */
+      ro.set(0, D.nz(p, 3) + " · " + D.nz(q, 3)); ro.set(1, pc(f[0]) + " · " + pc(f[1]) + " · " + pc(f[2])); ro.set(2, "1 sur " + D.nz(1 / f[2], f[2] > 0.01 ? 1 : 0)); ro.set(3, D.nz(2 * p / q, 2 * p / q < 1.95 ? 2 : 1)); ro.set(4, E.n ? D.fx(E.chi, 2) + (E.chi > 3.841 ? " &gt; 3,84" : " ≤ 3,84") : "aucun individu");
+      if (vue.value === "c") nt(!E.n ? "Entre un échantillon : au moins un individu." : "Échantillon de " + D.fx(E.n, 0) + " individus : " + (E.chi > 3.841 ? "l'écart à l'équilibre est significatif (p &lt; 0,05)." : "pas d'écart significatif à l'équilibre, les carrés tombent près des courbes.") + (E.low ? " Attention : un effectif attendu est inférieur à 5, le test est peu fiable." : ""), !E.n || E.chi > 3.841 ? "warn" : "");
+      else nt(rare || trans ? "q = √(1/2 500) = 0,02. Les porteurs (2pq ≈ 3,9 %) sont 98 fois plus nombreux que les malades (q² = 0,04 %)." : "Les aires donnent les fréquences attendues. 100 enfants tirés au hasard s'en écartent un peu : c'est le hasard de l'échantillonnage."); }
+    var E = {}; function test(){ var o = [+a1.value, +a2.value, +a3.value], n = o[0] + o[1] + o[2]; E = {n:n, ob:o, chi:0}; if (!n) return; var ph = (2 * o[0] + o[1]) / (2 * n), qh = 1 - ph, ex = [ph * ph * n, 2 * ph * qh * n, qh * qh * n]; E.q = qh; ex.forEach(function(e, i){ if (e > 1e-9) E.chi += (o[i] - e) * (o[i] - e) / e; if (e < 5) E.low = true; }); }
+    k.draw(function(){ test(); if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else tb += dt; test(); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c10-hardy-weinberg> */
 
 /* 2. Dérive génétique */
 SFA.sim({

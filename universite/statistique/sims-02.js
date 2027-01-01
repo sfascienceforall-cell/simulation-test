@@ -136,65 +136,102 @@ var rng = ST.rng;
 function frac(num, den){ return num + "/" + den; }
 
 /* 1 ---------------------------------------------------------------- */
+/* <v8 us-c02-frequence> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : chaque essai est un point lâché au hasard sur un disque dont une part p est verte ; la fréquence de points verts se trace en direct, avec six autres séries */
+var NM = 5000, NR = 7, GR = 17063, VERT = "#1f9a73", GRIS = "#8fa3bb";   /* graine de la démo : 5 succès sur 10, 36 sur 100, 313 sur 1 000, 1 527 sur 5 000 (p = 0,3), une série ordinaire */
+var PTS = (function(){ var L = [], i, q = 1; for (i = 1; i <= NM; i = Math.max(i + 1, Math.round(i * 1.012))) L.push(i); if (L[L.length - 1] !== NM) L.push(NM); return L; })();
 SFA.sim({
   id: "us-c02-frequence", ch: "c02", tag: "Loi des grands nombres",
   titre: "La fréquence se stabilise : jusqu'à quand les écarts durent-ils ?",
-  resume: "Lance des essais de probabilité p : sept séries en parallèle, la fréquence converge, lentement et sans monotonie.",
-  but: "Choisis p (par exemple la probabilité qu'un traitement guérisse) et lance l'animation : la série en rouge est la tienne, les six autres montrent que chaque série a sa propre trajectoire.",
+  resume: "Des points tombent au hasard sur un disque dont 30 % est vert : la fréquence de points verts saute, puis se resserre lentement autour de p.",
+  but: "Chaque point est un essai (par exemple un patient traité) : c'est un succès s'il tombe dans la zone verte, dont la part vaut p. Glisse le bord de la zone verte pour changer p, glisse sur le graphique pour revenir en arrière, puis lance une autre série.",
   aRetenir: "La fréquence relative tend vers p quand n grandit (loi des grands nombres). Les fluctuations sont de l'ordre de √(p(1−p)/n) : 100 fois plus d'essais pour 10 fois moins d'écart.",
-  piege: "La loi des grands nombres ne « rattrape » pas les écarts passés : après une série de succès, la probabilité du prochain essai reste p.",
+  piege: "La loi des grands nombres ne « rattrape » pas les écarts passés : après une série de succès, la probabilité du prochain essai reste p. Le nombre de succès en trop peut même grandir pendant que la fréquence se rapproche de p.",
   build: function(k, S){
-    var c = ST.canvas(k, 330, .85, 460), N = 5000, NR = 7, runs, last, acc = 0, streak, bestStreak;
-    function reset(){ runs = []; for (var i = 0; i < NR; i++) runs.push([0]); last = []; streak = 0; bestStreak = 0; acc = 0; }
-    reset();
-    var p = k.slider("Probabilité p de succès", 0.05, 0.95, 0.05, 0.3, "", function(){ reset(); });
-    var speed = k.seg("Vitesse", [[15, "lent"], [150, "normal"], [1500, "rapide"]], 150);
-    function step(m){ var pv = p.value;
-      for (var i = 0; i < m && runs[0].length <= N; i++){
-        runs.forEach(function(r, q){ var ok = Math.random() < pv ? 1 : 0; r.push(r[r.length - 1] + ok); if (q === 0){ last.push(ok); if (last.length > 60) last.shift(); streak = ok ? streak + 1 : 0; if (streak > bestStreak) bestStreak = streak; } });
-      } }
-    var ani = k.loop(function(dt){ acc += dt * speed.value; var m = Math.floor(acc); acc -= m; if (m) step(m); if (runs[0].length > N) ani.pause(); k.redraw(); });
-    k.button("Lancer / pause", function(){ if (ani.running) ani.pause(); else if (runs[0].length <= N) ani.play(); }, true);
-    k.button("+ 10 essais", function(){ step(10); }); k.button("+ 1000", function(){ step(1000); }); k.button("Recommencer", function(){ ani.pause(); reset(); });
-    var ro = k.readouts(["Essais n", "Succès", "Fréquence f", "|f − p|"]);
-    var nt = k.note("Lance l'animation : chaque série démarre à 0 ou 1 (la fréquence saute) puis se resserre autour de p.", "");
-    k.draw(function(){
-      c.clear();
-      var L = 48, R = 14, T = 14, B = 62, W = c.W, H = c.H, ctx = c.ctx, pv = p.value;
-      function X(n){ return L + Math.log(Math.max(1, n)) / Math.log(N) * (W - L - R); }
-      function Y(f){ return H - B - f * (H - T - B); }
-      ctx.save(); ctx.font = "600 11.5px Mulish, system-ui"; ctx.fillStyle = "#6b7685"; ctx.strokeStyle = P.grid; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      for (var g = 0; g <= 1.0001; g += 0.2){ ctx.beginPath(); ctx.moveTo(L, Math.round(Y(g)) + .5); ctx.lineTo(W - R, Math.round(Y(g)) + .5); ctx.stroke(); ctx.fillText(F(g, 1), L - 7, Y(g)); }
-      ctx.textAlign = "center"; ctx.textBaseline = "top";
-      [1, 10, 100, 1000, 5000].forEach(function(n){ ctx.beginPath(); ctx.moveTo(Math.round(X(n)) + .5, T); ctx.lineTo(Math.round(X(n)) + .5, H - B); ctx.stroke(); ctx.fillText(n, X(n), H - B + 6); });
-      ctx.restore();
-      S.draw.text(c, "nombre d'essais n (échelle logarithmique)", W - R, H - B + 28, {size: 11.5, align: "right", color: "#3d4b5f"});
-      /* couloir ±2√(p(1−p)/n) */
-      ctx.save(); ctx.fillStyle = S.draw.tint(P.mat, .13); ctx.beginPath();
-      var n, e, st = 1.12;
-      for (n = 1; n <= N; n = Math.ceil(n * st)){ e = 2 * Math.sqrt(pv * (1 - pv) / n); var yy = Y(Math.min(1, pv + e)); if (n === 1) ctx.moveTo(X(n), yy); else ctx.lineTo(X(n), yy); }
-      ctx.lineTo(X(N), Y(Math.min(1, pv + 2 * Math.sqrt(pv * (1 - pv) / N))));
-      for (n = N; n >= 1; n = Math.floor(n / st)){ e = 2 * Math.sqrt(pv * (1 - pv) / n); ctx.lineTo(X(n), Y(Math.max(0, pv - e))); if (n === 1) break; }
-      ctx.closePath(); ctx.fill(); ctx.restore();
-      S.draw.line(c, L, Y(pv), W - R, Y(pv), P.ink, 1.5, [6, 4]);
-      S.draw.label(c, "p = " + F(pv, 2), W - R - 4, Y(pv) - 12, {color: P.ink, align: "right", size: 11});
-      var m = runs[0].length - 1;
-      function path(r, col, w){
-        var mm = r.length - 1; if (mm < 1) return; ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = "round"; ctx.beginPath();
-        var stp = Math.max(1, Math.floor(mm / 600)); for (var i = 1; i <= mm; i += stp){ var f = r[i] / i; if (i === 1) ctx.moveTo(X(i), Y(f)); else ctx.lineTo(X(i), Y(f)); } ctx.lineTo(X(mm), Y(r[mm] / mm)); ctx.stroke(); ctx.restore(); }
-      for (var q = 1; q < NR; q++) path(runs[q], S.draw.tint(P.mat, .5), 1.4);
-      path(runs[0], P.red, 2.4);
-      if (m >= 1) S.draw.dot(c, X(m), Y(runs[0][m] / m), 5, P.red);
-      S.draw.legend(c, [[P.red, "ta série"], [S.draw.tint(P.mat, .7), "6 autres séries"], [S.draw.tint(P.mat, .3), "couloir ± 2 écarts typiques"]], W - R - 4, T + 20, {align: "right"});
-      /* bande des 60 derniers essais */
-      var ty = H - 20, cw = Math.min(10, (W - L - R) / 60);
-      S.draw.text(c, "derniers essais :", L, ty - 11, {size: 10.5, align: "left", color: "#6b7685"});
-      last.forEach(function(o, i){ ctx.fillStyle = o ? P.green : S.draw.tint(P.grey, .45); S.draw.rrect(c, L + i * cw, ty - 3, cw - 1.5, 13, 3); ctx.fill(); });
-      ro.set(0, m); ro.set(1, m ? runs[0][m] : "—"); ro.set(2, m ? F(runs[0][m] / m, 4) : "—"); ro.set(3, m ? F(Math.abs(runs[0][m] / m - pv), 4) : "—");
-      if (m) nt.set("Après " + m + " essais : fréquence " + F(runs[0][m] / m, 3) + " pour p = " + F(pv, 2) + ". Écart typique attendu : " + F(Math.sqrt(pv * (1 - pv) / m), 4) + " (couloir = ± 2 écarts typiques). Plus longue série de succès : " + bestStreak + " — mais le prochain essai reste à p.", "ok");
-    });
+    var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 26.5;
+    var st = {n: 0, go: false, acc: 0, T: 0, wake: 6, drag: "", A: [], R: null, C: [], mx: [], pv: -1, ping: 0}, off = document.createElement("canvas"), OF = {n: 0, key: ""};
+    var p = k.slider("Probabilité p de succès", 0.05, 0.95, 0.05, 0.3, "", function(){ stop(); });
+    var sp = k.seg("Vitesse", [[15, "lent"], [150, "normal"], [1500, "rapide"]], 150, function(){ stop(); });
+    k.button("Lancer / pause", function(){ stop(); if (st.n >= NM) neuf(); st.go = !st.go; st.acc = 0; }, true);
+    k.button("+ 10 essais", function(){ stop(); va(st.n + 10); }); k.button("+ 1000", function(){ stop(); va(st.n + 1000); }); k.button("Nouvelle série", function(){ stop(); neuf(); st.go = true; });
+    var demo = D.demo(k, start), ro = k.readouts(["Essais n", "Succès", "Fréquence f", "|f − p|"]), nt = D.note(k);
+    function stop(){ demo.stop(); st.go = false; st.wake = 6; }
+    function va(n){ st.n = D.clamp(n, 0, NM); st.ping = st.T; }
+    function neuf(){ tire(Math.floor(Math.random() * 4294967296)); st.n = 0; st.acc = 0; }
+    function tire(seed){ var r = ST.rng(seed), q, i; st.A = []; st.R = new Float32Array(NM); for (q = 0; q < NR; q++){ var a = new Float64Array(NM); for (i = 0; i < NM; i++){ a[i] = r(); if (!q) st.R[i] = Math.sqrt(r()); } st.A.push(a); } st.pv = -1; st.seed = seed; }
+    /* succès cumulés : un point est un succès si son angle est dans la zone verte */
+    function compte(){ if (st.pv === p.value) return; st.pv = p.value; st.C = st.A.map(function(a){ var C = new Uint16Array(NM + 1), i; for (i = 0; i < NM; i++) C[i + 1] = C[i] + (a[i] < st.pv ? 1 : 0); return C; }); st.mx = new Uint16Array(NM + 1); var s = 0, b = 0; for (var i = 0; i < NM; i++){ s = st.A[0][i] < st.pv ? s + 1 : 0; if (s > b) b = s; st.mx[i + 1] = b; } }
+    function start(){ st.go = false; p.set(0.3); if (st.seed !== GR) tire(GR); drive(0); }
+    /* n se déduit du temps : 10 essais un par un, puis 100, puis 5 000 */
+    function drive(t){ var n, L = function(a, b, u){ return Math.round(a * Math.pow(b / a, u)); }; n = t < 3.5 ? Math.min(10, 2 + Math.floor(t / 0.4)) : t < 7.2 ? 10 : t < 9.5 ? L(10, 100, D.u(t, 7.2, 9.4)) : t < 13.2 ? 100 : L(100, NM, D.u(t, 13.2, 16.4)); if (n !== st.n){ st.n = n; st.ping = st.T; } }
+    var TI = [[0, "La fréquence va-t-elle se stabiliser ?"],
+      [3.7, [["10 essais : ", D.INK], ["50 % de succès", D.RED]], ["la zone verte vaut 30 % : loin du compte, rien d'anormal", "zone verte : 30 % ; rien d'anormal"]],
+      [7.2, "Et avec 100 essais ?"],
+      [9.6, [["100 essais : ", D.INK], ["36 % de succès", D.RED]], ["l'écart avec les 30 % est passé de 20 à 6 points", "écart : 20 points, puis 6 points"]],
+      [13.2, "Et avec 5 000 essais ?"],
+      [16.6, [["5 000 essais : ", D.INK], ["30,5 % de succès", D.RED]], ["les 7 séries se resserrent toutes autour de 30 %", "les 7 séries se resserrent vers 30 %"]],
+      [20.8, [["Oui", D.GREEN], [", mais sans rien rattraper", D.INK]], ["succès en trop : 2 sur 10, 6 sur 100, 27 sur 5 000", "en trop : 2 sur 10, puis 27 sur 5 000"]]];
+    /* bandeau : sans sous-titre, le titre est centré en hauteur */
+    function tete(ctx, W, big, small){ if (small) return D.head(ctx, W, big, small); var s = W < 420 ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); if (big.length > 30 && D.tw(ctx, big, s, 800) > W - 46){ var m = big.split(" "), L = ["", ""]; m.forEach(function(w){ L[L[1] || L[0].length + w.length > big.length * 0.58 ? 1 : 0] += w + " "; }); D.fit(ctx, L[0].trim(), 24, 34, W - 46, {s: 21.5, w: 800, a: "left"}); D.fit(ctx, L[1].trim(), 24, 60, W - 46, {s: 21.5, w: 800, a: "left"}); return; } D.T(ctx, big, 24, 47, {s: s, w: 800, a: "left"}); }
+    /* ---- gestes ---- */
+    function pdisq(q){ var a = Math.atan2(q.x - G.cx, G.cy - q.y) / (2 * Math.PI); if (a < 0) a += 1; return a; }
+    c.pointer(function(type, z){ var q = V.pt(z); if (type !== "move") st.wake = 6; if (!G.ax) return; var ar = Math.hypot(q.x - G.hp[0], q.y - G.hp[1]) < 23, gr = q.x > G.ax.L - 12 && q.x < G.ax.R + 12 && q.y > G.ax.T - 8 && q.y < G.ax.B + 20;
+      if (type === "move"){ c.cv.style.cursor = ar ? "grab" : gr ? "ew-resize" : "default"; return; }
+      if (type === "down"){ st.drag = ar ? "p" : gr ? "n" : ""; if (st.drag) stop(); }
+      if ((type === "down" || type === "drag") && st.drag === "n") va(Math.round(Math.pow(NM, D.clamp(G.ax.ix(q.x), 0, 1)))); if (type === "drag" && st.drag === "p"){ var v = pdisq(q); if (Math.abs(v - p.value) < 0.5) p.set(D.clamp(Math.round(v * 20) / 20, 0.05, 0.95)); }
+      if (type === "up") st.drag = ""; k.redraw(); });
+    /* points accumulés sur un canevas à part : on n'ajoute que les nouveaux */
+    function taille(n, r){ return (n <= 30 ? 4 : n <= 300 ? 3 : n <= 1500 ? 2 : 1.25) * r / 100; }
+    function nuage(ctx, r){ var dk = D.dk(ctx), e = 2, tp = taille(st.n, r), key = [r, dk, st.pv, tp, st.seed].join(), g = off.getContext("2d"), i, w = Math.ceil(2 * r * e) + 4; if (key !== OF.key || st.n < OF.n){ off.width = off.height = w; OF.key = key; OF.n = 0; } g.setTransform(e, 0, 0, e, w / 2, w / 2);
+      for (i = OF.n; i < st.n; i++){ var a = st.A[0][i] * 2 * Math.PI, d = st.R[i] * (r - 5); g.fillStyle = st.A[0][i] < st.pv ? (dk ? "#d8fff0" : "#0a5a41") : (dk ? "#c3d2e6" : "#3e4f66"); g.globalAlpha = tp < 2 ? 0.72 : 0.9; g.beginPath(); g.arc(Math.sin(a) * d, -Math.cos(a) * d, tp, 0, 6.2832); g.fill(); } OF.n = st.n; D.raw(ctx, function(){ ctx.drawImage(off, G.cx - w / 2 / e, G.cy - w / 2 / e, w / e, w / e); }); }
+    function poignee(ctx, x, y, col, an){ D.raw(ctx, function(){ var cn = D.nt(ctx, col); ctx.save(); ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.disc(ctx, x, y, 12, D.dk(ctx) ? "#0d1421" : "#ffffff"); ctx.restore(); ctx.strokeStyle = cn; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.2832); ctx.stroke(); ctx.fillStyle = cn; ctx.save(); ctx.translate(x, y); ctx.rotate(an); [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(s * 8, 0); ctx.lineTo(s * 2.2, -4.6); ctx.lineTo(s * 2.2, 4.6); ctx.closePath(); ctx.fill(); }); ctx.restore(); }); }
+    function f3(v){ return D.fx(v, 3); }
+    function render(){
+      compte(); var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, n = st.n, pv = p.value, s = st.C[0][n], f = n ? s / n : 0, ec = f - pv, et = n ? Math.sqrt(pv * (1 - pv) / n) : 0, ex = s - n * pv, i, P2 = D.fx(pv, 2), N = D.fx(n, 0);
+      /* ---- bandeau ---- */
+      if (on){ var h = D.titre(t, TI); tete(ctx, W, h[1], h[2]); }
+      else if (!n) D.head(ctx, W, "Zone verte : p = " + P2, ["clique « Lancer » : les points tombent au hasard", "clique « Lancer »"]);
+      else D.head(ctx, W, [[N + (n > 1 ? " essais : " : " essai : "), D.INK], ["f" + D.sg(f, 3) + f3(f), D.RED]], ["p = " + P2 + " ; écart" + D.sg(ec, 3) + f3(Math.abs(ec)) + " ; écart typique" + D.sg(et, 3) + f3(et), "écart à p" + D.sg(ec, 3) + f3(Math.abs(ec)) + " ; typique" + D.sg(et, 3) + f3(et)]);
+      /* ---- disque ---- */
+      var y0 = 90, hA = 244, r = mob ? 84 : 98, cx = mob ? 110 : 142, cy = y0 + hA / 2 + 1, a1 = pv * 2 * Math.PI, ang = a1 - Math.PI / 2; G.cx = cx; G.cy = cy; D.card(ctx, 10, y0, W - 20, hA);
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7; } D.disc(ctx, cx, cy, r + 8, dk ? "#33486b" : "#dfe7f1"); ctx.restore(); ctx.fillStyle = D.lin(ctx, cx - r, cy - r, cx + r, cy + r, dk ? [[0, "#5b76a3"], [1, "#22314c"]] : [[0, "#ffffff"], [1, "#b4c3d6"]]); ctx.beginPath(); ctx.arc(cx, cy, r + 8, 0, 6.2832); ctx.fill();
+        D.disc(ctx, cx, cy, r, dk ? "#3b4c68" : "#d3dce8"); ctx.fillStyle = dk ? "#16785a" : "#62c9a2"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -Math.PI / 2, ang); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = D.rad(ctx, cx - r * 0.3, cy - r * 0.4, r * 0.1, r * 1.5, [[0, "rgba(255,255,255," + (dk ? 0.1 : 0.34) + ")"], [0.6, "rgba(255,255,255,0)"], [1, "rgba(10,20,40,.16)"]]); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill(); });
+      nuage(ctx, r); D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#dfe8f6" : "#ffffff"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke(); });
+      if (n && n <= 60){ var a = st.A[0][n - 1] * 2 * Math.PI, d = st.R[n - 1] * (r - 5), px = cx + Math.sin(a) * d, py = cy - Math.cos(a) * d, u = D.clamp((st.T - st.ping) / 0.45, 0, 1), okk = st.A[0][n - 1] < pv; ctx.save(); ctx.strokeStyle = okk ? D.GREEN : D.INK; ctx.globalAlpha = 1 - 0.55 * u; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(px, py, 7 + 16 * (1 - u), 0, 6.2832); ctx.stroke(); ctx.restore(); }
+      G.hp = [cx + Math.cos(ang) * (r + 4), cy + Math.sin(ang) * (r + 4)]; poignee(ctx, G.hp[0], G.hp[1], D.GREEN, ang + Math.PI / 2); if (!on) D.appel(ctx, G.hp[0], G.hp[1], 13, D.GREEN, st.T);
+      /* ---- compteurs ---- */
+      var xl = mob ? 216 : 282, xr = W - 24, lg = xr - xl, ys = y0 + 34; function lig(y, L, v, col, sz){ D.fit(ctx, L, xl, y, lg - D.tw(ctx, v, sz, 800) - 8, {s: mob ? 13 : 14.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, v, xr, y, {s: sz, w: 800, c: col, a: "right"}); }
+      lig(ys, ["zone verte : p", "p (vert)"], P2, D.GREEN, mob ? 16 : 18); lig(ys + 32, ["essais n", "essais"], N, D.INK, mob ? 16 : 18); lig(ys + 64, ["succès", "succès"], D.fx(s, 0), D.GREEN, mob ? 16 : 18);
+      D.raw(ctx, function(){ D.line(ctx, [[xl, ys + 83], [xr, ys + 83]], dk ? "rgba(130,160,210,.25)" : "rgba(19,35,58,.13)", 1); });
+      D.T(ctx, n ? f3(f) : "?", xr, ys + 110, {s: mob ? 29 : 36, w: 800, c: D.RED, a: "right"}); D.fit(ctx, ["fréquence f", "f"], xl, ys + 111, lg - (mob ? 82 : 102), {s: mob ? 15 : 15.5, w: 800, c: D.RED, a: "left"});
+      if (n){ var x1 = Math.abs(ex) < 0.05 ? "0" : (ex > 0 ? "+ " : "− ") + D.nz(Math.abs(ex), 1), x2 = D.fx(n * pv, Math.abs(n * pv - Math.round(n * pv)) < 1e-6 ? 0 : 1); lig(ys + 145, ["attendu : n·p", "n·p"], x2, D.INK, mob ? 15 : 17); lig(ys + 175, ["succès en trop", "en trop"], x1, D.OTX, mob ? 15 : 17); }
+      /* ---- graphique ---- */
+      var yg = y0 + hA + 8; D.card(ctx, 10, yg, W - 20, VH - 10 - yg); var ly = [0, 0.2, 0.4, 0.6, 0.8, 1], LN = Math.log(NM), ax = D.plot(ctx, {L: 50, R: W - 30, T: yg + 36, B: VH - 36, x0: 0, x1: 1, y0: 0, y1: 1, xt: [1, 10, 100, 1000, 5000].map(function(v){ return [Math.log(v) / LN, D.fx(v, 0)]; }), yt: ly.map(function(v){ return [v, D.nz(v, 1)]; })}); G.ax = ax;
+      D.T(ctx, "fréquence f", 22, yg + 17, {s: 13.5, w: 800, c: D.RED, a: "left"}); D.fit(ctx, ["nombre d'essais n (échelle logarithmique)", "essais n (échelle log.)"], W - 22, yg + 17, W - 150, {s: 13, w: 700, c: D.MUT, a: "right"});
+      function X(m){ return ax.X(Math.log(m) / LN); }
+      var hh = [], bb = []; for (i = 0; i <= 90; i++){ var m = Math.exp(LN * i / 90), e2 = 2 * Math.sqrt(pv * (1 - pv) / m); hh.push([X(m), ax.Y(Math.min(1, pv + e2))]); bb.unshift([X(m), ax.Y(Math.max(0, pv - e2))]); } D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, D.BLUE), dk ? 0.2 : 0.12); ctx.beginPath(); hh.concat(bb).forEach(function(q, j){ j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); });
+      function trace(C, col, w){ var P = [], j; for (j = 0; j < PTS.length && PTS[j] <= n; j++) P.push([X(PTS[j]), ax.Y(C[PTS[j]] / PTS[j])]); P.push([X(n), ax.Y(C[n] / n)]); D.line(ctx, P, col, w); }
+      if (n) for (i = 1; i < NR; i++) trace(st.C[i], D.rgba(D.BLUE, 0.42), 1.4); D.line(ctx, [[ax.L, ax.Y(pv)], [ax.R, ax.Y(pv)]], D.GREEN, 2, [7, 5]);
+      if (n){ trace(st.C[0], D.RED, 3); var xn = X(n), yn = ax.Y(f); D.line(ctx, [[xn, ax.B], [xn, ax.T]], D.rgba(D.RED, 0.35), 1.2, [3, 4]); D.dot(ctx, xn, yn, D.RED, 7); if (!on) D.appel(ctx, xn, yn, 9, D.RED, st.T + 0.5); }
+      var fin = on ? D.u(t, 20.8, 21.4) : 0; if (fin){ ctx.save(); ctx.globalAlpha = fin; [10, 100, NM].forEach(function(m, j){ var e = st.C[0][m] - m * pv, xm = X(m), ym = ax.Y(st.C[0][m] / m); D.dot(ctx, xm, ym, D.ORANGE, 6.5); D.T(ctx, "+ " + D.nz(e, 1), xm - (j === 2 ? 4 : 0), ym - 19, {s: 17, w: 800, c: D.OTX, halo: true}); }); ctx.restore(); }
+      /* légende : du côté où la place est libre */
+      var ha = pv <= 0.5, yl = ha ? ax.T + 12 : ax.B - 52, xs = ax.R - 6, LG = [["ta série", D.RED, 3], ["6 autres séries", D.BLUE, 1.6], ["p ± 2 écarts typiques", D.BLUE, 0]]; LG.forEach(function(q, j){ var y = yl + j * 19, w = D.tw(ctx, q[0], 13, 700); D.T(ctx, q[0], xs, y, {s: 13, w: 700, c: q[1], a: "right", halo: true}); if (q[2]) D.line(ctx, [[xs - w - 26, y], [xs - w - 7, y]], q[1], q[2]); else D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, D.BLUE), 0.28); ctx.fillRect(xs - w - 26, y - 6, 19, 12); }); });
+      D.T(ctx, "p = " + P2, ax.R - 4, ax.Y(pv) + (ha && ax.Y(pv) < ax.B - 32 || ax.Y(pv) < ax.T + 32 ? 1 : -1) * Math.max(15, (ax.B - ax.T) * 2 * Math.sqrt(pv * (1 - pv) / NM) + 14), {s: 14, w: 800, c: D.GREEN, a: "right", halo: true});
+      V.end();
+      ro.set(0, N); ro.set(1, n ? D.fx(s, 0) : "—"); ro.set(2, n ? f3(f) : "—"); ro.set(3, n ? f3(Math.abs(ec)) : "—");
+      var se = " Plus longue suite de succès : " + st.mx[n] + ", et le prochain essai garde la même probabilité p."; if (!n) nt("Chaque point tombe n'importe où sur le disque, avec la même chance partout. La zone verte occupe une part p = " + P2 + " de l'aire : c'est la probabilité d'un succès.");
+      else nt((on ? "" : "Après " + N + (n > 1 ? " essais" : " essai") + ", écart typique attendu : √(p(1 − p)/n)" + D.sg(et, 4) + D.fx(et, 4) + " ; écart observé" + D.sg(ec, 4) + D.fx(Math.abs(ec), 4) + (Math.abs(ec) > 2 * et + 1e-9 ? ", hors du couloir : cela arrive pour environ une série sur vingt." : ", dans le couloir de ± 2 écarts typiques.")) + (on ? "Couloir bleu : p ± 2 écarts typiques, avec un écart typique √(p(1 − p)/n)." : "") + se, n && Math.abs(ec) > 2 * et + 1e-9 ? "warn" : "ok");
+    }
+    start(); k.draw(function(){ st.wake = Math.max(st.wake, 1.5); render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (st.go){ st.acc += dt * sp.value; var m = Math.floor(st.acc); if (m){ st.acc -= m; va(st.n + m); } if (st.n >= NM) st.go = false; st.wake = 6; }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c02-frequence> */
 
 /* 2 ---------------------------------------------------------------- */
 /* <v8 us-c02-venn> */

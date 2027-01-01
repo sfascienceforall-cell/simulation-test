@@ -620,88 +620,81 @@ var nS = mob ? 5 : 7; for (i = 0; i < nS; i++){ var q = (pk - 0.05) * 1.17 * nS,
 })();
 /* </v8 ub-c04-cascade-amplification> */
 
+/* <v8 ub-c04-synapse-sommation> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : un grand neurone, des boutons qu'on active, et l'oscilloscope qui montre la somme */
+var H = 620, VERT = "#178a5a", ROUGE = "#d0402f";
 SFA.sim({
   id:"ub-c04-synapse-sommation", ch:"c04", tag:"Synapse · sommation",
   titre:"Sommation spatiale et temporelle de potentiels post-synaptiques",
   resume:"Un neurone et ses boutons synaptiques : les PPSE (verts) et PPSI (rouges) voyagent jusqu'au soma et s'additionnent ; au seuil, l'axone décharge.",
-  but:"Règle le nombre et la fréquence des synapses excitatrices et inhibitrices, ou touche un bouton synaptique pour l'activer toi-même (tapote vite : sommation temporelle). L'oscilloscope montre Vm au cône d'émergence, ralenti 20 fois.",
+  but:"Touche un bouton synaptique pour l'activer toi-même (tapote vite : sommation temporelle), ou active-les tous ensemble (sommation spatiale). Règle ensuite le nombre et la fréquence des synapses excitatrices et inhibitrices : l'oscilloscope montre V au cône d'émergence, ralenti 20 fois.",
   aRetenir:"Le neurone intègre : chaque PPSE (+) ou PPSI (−) décroît avec la constante de temps τ ; ils s'additionnent dans l'espace (plusieurs synapses simultanées) et dans le temps (arrivées rapprochées). Dépolarisation moyenne ≈ (Σ n·f·a)·τ. Seuil ≈ −55 mV depuis −70 mV (15 mV).",
   piege:"Un seul PPSE de 1 mV est loin d'un seuil de 15 mV : c'est la sommation qui compte. Une synapse inhibitrice ne « bloque » pas : elle soustrait.",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(600);
-    var ne=k.slider("Synapses excitatrices",0,30,1,6,"");
-    var fe=k.slider("Fréquence de chaque synapse excitatrice",1,100,1,40,"Hz");
-    var ae=k.slider("Amplitude d'un PPSE",0.2,3,0.1,1,"mV");
-    var ni=k.slider("Synapses inhibitrices",0,15,1,0,"");
-    var fi=k.slider("Fréquence de chaque synapse inhibitrice",1,100,1,40,"Hz");
-    var tau=k.slider("Constante de temps τ",2,30,1,10,"ms");
-    var ro=k.readouts(["Dépolarisation moyenne prévue","Fréquence de décharge (calcul sur 1 s)","Potentiels d'action à l'écran"]);
-    var nt=k.note("","");
-    var rest=-70, th=-55, tm=0, V=rest, ref=0, buf=[], spikes=[], waves=[], flash={}, man=[], cache={}, bt=[], rnd=B.rng(41);
-    function offline(n1,n2){ var key=[n1,fe.value,ae.value,n2,fi.value,tau.value].join(); if(cache[key]!=null) return cache[key];
-      var ev=[], T=1000, i, t2; for(i=0;i<n1;i++){ var per=1000/fe.value, ph=((i*0.618034)%1)*per; for(t2=ph;t2<T;t2+=per) ev.push([t2,ae.value]); }
-      for(i=0;i<n2;i++){ var p2=1000/fi.value, h2=((i*0.381966+0.17)%1)*p2; for(t2=h2;t2<T;t2+=p2) ev.push([t2,-ae.value]); }
-      ev.sort(function(a,b){ return a[0]-b[0]; }); var v=rest, ei=0, rf=0, sp=0;
-      for(var s=0;s<=T*10;s++){ var t=s/10; v=rest+(v-rest)*Math.exp(-0.1/tau.value); while(ei<ev.length&&ev[ei][0]<=t){ if(rf<=0) v=Math.max(-85,v+ev[ei][1]); ei++; } rf-=0.1; if(v>=th&&rf<=0){ sp++; v=rest; rf=3; } }
-      return (cache[key]=sp); }
-    var df=B.defi(k,function(n){ return [{id:0,txt:"fais décharger le neurone à 40 Hz (± 5 Hz)"},{id:1,txt:"sans inhibition et avec au plus 3 synapses excitatrices, obtiens au moins 20 potentiels d'action par seconde"},{id:2,txt:"ajoute juste assez de synapses inhibitrices pour faire taire un neurone qui reçoit 20 synapses excitatrices"}][n%3]; },
-      function(d){ var f=offline(ne.value,ni.value);
-        if(d.id===0) return {ok:Math.abs(f-40)<=5}; if(d.id===1) return {ok:ni.value===0&&ne.value<=3&&f>=20};
-        return {ok:ne.value===20&&f===0&&ni.value>0&&offline(ne.value,ni.value-1)>0}; });
-    k.button("Tout réinitialiser",function(){ ne.set(6); fe.set(40); ae.set(1); ni.set(0); fi.set(40); tau.set(10); });
-    c.pointer(function(tp,p){ if(tp!=="down") return; bt.forEach(function(b){ if(Math.hypot(p.x-b.x,p.y-b.y)<14){ man.push({tm:tm,amp:b.exc?ae.value:-ae.value}); flash[b.k]=0.25; waves.push({b:b,u:0}); } }); });
-    function syncEvents(t0,t1,fn){ /* événements des trains réguliers dans ]t0, t1] */
-      [[ne.value,fe.value,1,0.618034,0],[ni.value,fi.value,-1,0.381966,0.17]].forEach(function(g){ var per=1000/g[1];
-        for(var i=0;i<g[0];i++){ var ph=((i*g[3]+g[4])%1)*per, n=Math.floor((t1-ph)/per); if(n<0) continue; var te=ph+n*per; if(te>t0) fn(g[2],i); } }); }
-    function frame(dt){
-      var ctx=c.ctx, W=c.W, L=B.split(c,.5), D=L.d, dm=dt*50, t0=tm; tm+=dm;
-      /* intégration à pas de 0,1 ms */
-      var nE=0;
-      for(var s=t0;s<tm;s+=0.1){ var s1=Math.min(tm,s+0.1); V=rest+(V-rest)*Math.exp(-(s1-s)/tau.value);
-        syncEvents(s,s1,function(sg,i){ if(ref<=0) V=Math.max(-85,V+sg*ae.value); var key=(sg>0?"e":"i")+(i%10); flash[key]=0.18; if(nE++<6){ var b=bt.filter(function(q){ return q.k===key; })[0]; if(b) waves.push({b:b,u:0}); } });
-        man=man.filter(function(m){ if(m.tm<=s1){ if(ref<=0) V=Math.max(-85,V+m.amp); return false; } return true; });
-        ref-=(s1-s); if(V>=th&&ref<=0){ spikes.push({t:s1,u:0}); V=rest; ref=3; buf.push([s1,30]); } buf.push([s1,V]); }
-      while(buf.length&&buf[0][0]<tm-200) buf.shift(); spikes=spikes.filter(function(q){ return q.t>tm-200; });
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+40, sx=D.x+D.w*.58, sy=top+(D.h-40)*.5, sr=Math.min(30,D.h*.13);
-      /* dendrites */
-      var den=[[-1,-.9],[-1,-.35],[-1,.3],[-1,.85],[-.3,-1.1],[-.4,1.1]], tips=[];
-      ctx.save(); ctx.strokeStyle="#c9b2e8"; ctx.lineCap="round";
-      den.forEach(function(d){ var ex=sx+d[0]*D.w*.48, ey=sy+d[1]*(D.h-60)*.42; ex=Math.max(D.x+16,ex); ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo((sx+ex)/2,(sy+ey)/2+(d[1]>0?-14:14),ex,ey); ctx.stroke(); tips.push([ex,ey]); });
-      /* axone */
-      var axx1=D.x+D.w-10; ctx.lineWidth=6; ctx.strokeStyle="#c9b2e8"; ctx.beginPath(); ctx.moveTo(sx+sr,sy); ctx.lineTo(axx1,sy); ctx.stroke(); ctx.restore();
-      for(var m=0;m<4;m++){ var mx=sx+sr+22+m*(axx1-sx-sr-30)/4; ctx.fillStyle="rgba(46,107,85,.35)"; S.draw.rrect(c,mx,sy-7,(axx1-sx-sr-30)/4-8,14,6); ctx.fill(); }
-      /* soma coloré selon Vm */
-      var f=Math.max(0,Math.min(1,(V-rest)/(th-rest))), scol=V<rest?"#6c8fd6":"rgb("+Math.round(150+105*f)+","+Math.round(120-40*f)+","+Math.round(210-150*f)+")";
-      S.draw.glow(c,sx,sy,sr*1.8,f>0.7?P.red:P.violet,.25+.3*f); B.ball(c,sx,sy,sr,scol); B.ball(c,sx-sr*.2,sy-sr*.15,sr*.38,"#5b3fa0");
-      S.draw.text(c,S.fmt(V,0)+" mV",sx,sy+sr+12,{size:10.5,color:P.ink,halo:true});
-      /* boutons synaptiques : 10 dessinés au plus par type */
-      bt=[]; var nEd=Math.min(10,ne.value), nId=Math.min(10,ni.value);
-      for(var i=0;i<nEd+nId;i++){ var exc=i<nEd, j=exc?i:i-nEd, tp=tips[(j*2+(exc?0:1))%tips.length], u=0.55+0.4*((j*0.37+(exc?0:.2))%1), bx=sx+(tp[0]-sx)*u, by=sy+(tp[1]-sy)*u+(exc?-9:9);
-        bt.push({x:bx,y:by,exc:exc,k:(exc?"e":"i")+j}); }
-      bt.forEach(function(b){ var fl=flash[b.k]||0; if(fl>0) S.draw.glow(c,b.x,b.y,16,b.exc?P.green:P.red,.6); B.ball(c,b.x,b.y,7.5,b.exc?P.green:P.red,{text:b.exc?"+":"−",size:10}); });
-      Object.keys(flash).forEach(function(q){ flash[q]-=dt; });
-      if(ne.value>10) S.draw.text(c,"1 bouton vert = "+S.fmt(ne.value/10,1)+" synapses",D.x+8,D.y+D.h-12,{size:9.5,color:P.green,align:"left"});
-      /* ondes PPSE / PPSI vers le soma */
-      waves.forEach(function(w){ w.u+=dt*2.2; var x=w.b.x+(sx-w.b.x)*w.u, y=w.b.y+(sy-w.b.y)*w.u; ctx.save(); ctx.globalAlpha=1-w.u*.6; B.ball(c,x,y,3.4,w.b.exc?"#4fbf7f":"#e06a5a"); ctx.restore(); });
-      waves=waves.filter(function(w){ return w.u<1; }); if(waves.length>60) waves=waves.slice(-60);
-      /* potentiels d'action sur l'axone */
-      spikes.forEach(function(q){ var u=(tm-q.t)/6; if(u>1) return; var x=sx+sr+u*(axx1-sx-sr); S.draw.glow(c,x,sy,14,P.amber,.8); B.ball(c,x,sy,5,P.amber); });
-      S.draw.text(c,"touche un bouton (+ ou −) pour l'activer",D.x+D.w/2,top+6,{size:9.5,color:P.grey,halo:true});
-      /* oscilloscope */
-      var ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:42,x0:-200,x1:0,y0:-90,y1:40,stepX:50,stepY:20,xl:"temps (ms, 0 = maintenant)",yl:"Vm au cône d'émergence (mV)"});
-      S.draw.line(c,ax.L,ax.Y(th),ax.R,ax.Y(th),P.red,1.3,[6,4]); S.draw.text(c,"seuil −55",ax.L+6,ax.Y(th)-8,{size:9.5,color:P.red,align:"left",halo:true});
-      S.draw.line(c,ax.L,ax.Y(rest),ax.R,ax.Y(rest),"#c8d1de",1,[3,4]);
-      B.poly(c,ax,buf.map(function(q){ return [q[0]-tm,q[1]]; }),P.acc,1.8);
-      var mean=(ne.value*fe.value*ae.value-ni.value*fi.value*ae.value)/1000*tau.value, fr=offline(ne.value,ni.value);
-      var d=df.banner(c,13);
-      ro.set(0,(mean>=0?"+":"")+S.fmt(mean,1)+" mV"); ro.set(1,S.fmt(fr,0)+" Hz"); ro.set(2,String(spikes.length));
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+"Modèle d'intégrateur à fuite : repos −70 mV, seuil −55 mV, retour à −70 mV après chaque potentiel d'action (pics dessinés à +30 mV), réfractaire 3 ms, hyperpolarisation limitée à −85 mV. Trains réguliers déphasés ; l'animation est ralentie 20 fois.",d&&d.ok?"ok":"ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.5, T0 = 0, G = {b:[]}, REST = -70, TH = -55, tm = 0, v = REST, ref = 0, buf = [], sp = [], man = [], cache = {}, LEAD = 27, KD = 12, KF = 50;
+    var ne = k.slider("Synapses excitatrices", 0, 30, 1, 6, "", stop), fe = k.slider("Fréquence de chaque synapse excitatrice", 1, 100, 1, 40, "Hz", stop), ae = k.slider("Amplitude d'un PPSE", 0.2, 3, 0.1, 1, "mV", stop), ni = k.slider("Synapses inhibitrices", 0, 15, 1, 0, "", stop), fi = k.slider("Fréquence de chaque synapse inhibitrice", 1, 100, 1, 40, "Hz", stop), tau = k.slider("Constante de temps τ", 2, 30, 1, 10, "ms", stop);
+    k.button("Activer toutes les excitatrices ensemble", function(){ stop(); for (var i = 0; i < ne.value; i++) man.push({te:tm + LEAD, sg:1, i:i}); }, true);
+    k.button("Tout réinitialiser", function(){ stop(); ne.set(6); fe.set(40); ae.set(1); ni.set(0); fi.set(40); tau.set(10); });
+    var demo = D.demo(k, function(){ fe.set(40); ae.set(1); fi.set(40); tau.set(10); man = []; drive(0); }), ro = k.readouts(["V au cône d'émergence", "Il manque pour le seuil", "Dépolarisation moyenne prévue", "Fréquence de décharge (calcul sur 1 s)"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); tm = 0; v = REST; ref = 0; buf = []; sp = []; man = []; } }
+    /* ---- démo : salves à des instants choisis (ms), 1 mV par synapse, τ = 10 ms ; trace calculée une fois ---- */
+    var EV = [], PV = [], PS = []; (function(){ function salve(t, n, m, d0){ var i; for (i = 0; i < n; i++) EV.push({te:t * KD, sg:1, i:i + (d0 || 0)}); for (i = 0; i < (m || 0); i++) EV.push({te:t * KD, sg:-1, i:i}); }
+      salve(1.7, 1, 0, 2); salve(4.6, 1, 0, 2); salve(7.9, 18); salve(10.6, 18); [0, 1, 2, 3].forEach(function(j){ salve(13.7 + j * 0.25, 6); salve(16.4 + j * 0.25, 6); }); salve(20.0, 18, 5); salve(22.4, 18, 5); salve(25.3, 18); salve(27.9, 18);
+      var u = REST, rf = 0, e = 0, L = EV.slice().sort(function(a, b){ return a.te - b.te; }), s; for (s = 0; s <= TF * KD * 10; s++){ var t = s / 10; u = REST + (u - REST) * Math.exp(-0.01); rf -= 0.1; while (e < L.length && L[e].te <= t + 1e-6){ if (rf <= 0) u += L[e].sg; e++; } if (u >= TH && rf <= 0){ PS.push(t); PV.push(30); u = REST; rf = 3; } else PV.push(u); } })();
+    function drive(t){ tm = t * KD; var a = t < 6.3 ? 6 : t < 12.6 ? 18 : t < 18.9 ? 6 : 18, b = t > 18.9 && t < 24.3 ? 5 : 0; if (+ne.value !== a) ne.set(a); if (+ni.value !== b) ni.set(b); }
+    var TI = [[0, "Un seul message suffit-il ?"], [3.2, [["Un seul : ", 0], ["+1 mV", VERT]], ["il en faudrait 15 au même moment pour atteindre le seuil", "il en faudrait 15 au même moment"]], [8.1, [["18 ensemble : ", 0], ["il décharge", "#c8372d"]], ["sommation spatiale : 18 × 1 mV, c'est plus que 15 mV", "sommation spatiale : 18 mV, plus que 15"]], [12.6, "Six seulement, mais coup sur coup", [""]],
+      [14.6, [["Six, coup sur coup : ", 0], ["il décharge", "#c8372d"]], ["sommation temporelle : 4 salves à 3 ms d'écart", "sommation temporelle : 4 salves"]], [18.9, "18 excitent, 5 freinent", [""]], [20.3, [["18 − 5 = 13 mV : ", 0], ["silence", "#1a5fa8"]], ["une synapse inhibitrice soustrait : seuil non atteint", "l'inhibition soustrait : seuil non atteint"]], [24.3, [["Non : ", 0], ["c'est la somme qui décide", "#c8372d"]], ["à +15 mV, le message part ; en dessous, rien", "à +15 mV, le message part"]]];
+    /* ---- mode libre : trains réguliers déphasés ---- */
+    function train(sg){ return sg > 0 ? [+ne.value, 1000 / fe.value, 0.618034, 0] : [+ni.value, 1000 / fi.value, 0.381966, 0.17]; }
+    function phase(g, i){ return ((i * g[2] + g[3]) % 1) * g[1]; }
+    function offline(){ var key = [ne.value, fe.value, ae.value, ni.value, fi.value, tau.value].join(); if (cache[key] != null) return cache[key]; var ev = [], i, t; [1, -1].forEach(function(sg){ var g = train(sg); for (i = 0; i < g[0]; i++) for (t = phase(g, i); t < 1000; t += g[1]) ev.push([t, sg * ae.value]); }); ev.sort(function(a, b){ return a[0] - b[0]; }); var u = REST, e = 0, rf = 0, n = 0; for (var s = 0; s <= 10000; s++){ t = s / 10; u = REST + (u - REST) * Math.exp(-0.1 / tau.value); while (e < ev.length && ev[e][0] <= t){ if (rf <= 0) u = Math.max(-85, u + ev[e][1]); e++; } rf -= 0.1; if (u >= TH && rf <= 0){ n++; u = REST; rf = 3; } } return (cache[key] = n); }
+    function avance(dt){ var t1 = tm + dt * KF, s, s1; for (s = tm; s < t1 - 1e-9; s = s1){ s1 = Math.min(t1, s + 0.1); v = REST + (v - REST) * Math.exp(-(s1 - s) / tau.value); [1, -1].forEach(function(sg){ var g = train(sg); for (var i = 0; i < g[0]; i++){ var p = phase(g, i), n = Math.floor((s1 - p) / g[1]); if (n >= 0 && p + n * g[1] > s && ref <= 0) v = Math.max(-85, v + sg * ae.value); } }); man = man.filter(function(q){ if (q.te <= s1){ if (ref <= 0) v = Math.max(-85, v + q.sg * ae.value); return false; } return true; }); ref -= s1 - s; if (v >= TH && ref <= 0){ sp.push(s1); buf.push([s1, 30]); v = REST; ref = 3; } buf.push([s1, v]); } tm = t1; while (buf.length && buf[0][0] < tm - 205) buf.shift(); sp = sp.filter(function(q){ return q > tm - 205; }); }
+    c.pointer(function(type, q){ var p = V.pt(q), b = null, m = 17; (G.b || []).forEach(function(z){ var d = Math.hypot(p.x - z.x, p.y - z.y); if (d < m){ m = d; b = z; } }); if (type === "move"){ c.cv.style.cursor = b ? "pointer" : "default"; return; } if (type === "down" && b){ if (demo.on) stop(); man.push({te:tm + LEAD * 0.7, sg:b.sg, i:b.i}); } });
+    /* ---- neurone ---- */
+    function bez(P, u){ var w = 1 - u; return [w * w * P[0][0] + 2 * w * u * P[1][0] + u * u * P[2][0], w * w * P[0][1] + 2 * w * u * P[1][1] + u * u * P[2][1]]; }
+    function branche(ctx, P, w0, w1, cols){ [[1, cols[0]], [0.78, cols[1]], [0.26, cols[2]]].forEach(function(z, j){ var L = [], R = [], i, n = 22; for (i = 0; i <= n; i++){ var u = i / n, a = bez(P, u), b = bez(P, Math.min(1, u + 0.01)), c0 = bez(P, Math.max(0, u - 0.01)), dx = b[0] - c0[0], dy = b[1] - c0[1], l = Math.hypot(dx, dy) || 1, w = D.lerp(w0, w1, Math.pow(u, 0.6)) / 2 * z[0], ox = j === 2 ? -w0 * 0.10 * (1 - u * 0.6) : 0, oy = j === 2 ? -w0 * 0.14 * (1 - u * 0.6) : 0; L.push([a[0] - dy / l * w + ox, a[1] + dx / l * w + oy]); R.push([a[0] + dy / l * w + ox, a[1] - dx / l * w + oy]); } ctx.fillStyle = z[1]; ctx.beginPath(); L.concat(R.reverse()).forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.closePath(); ctx.fill(); var e = bez(P, 1); if (j < 2) D.disc(ctx, e[0], e[1], w1 / 2 * z[0], z[1]); }); }
+    function bouton(ctx, b, act, n){ var col = b.sg > 0 ? VERT : ROUGE, r = G.rb, x1 = b.x + b.nx * 22, y1 = b.y + b.ny * 22; ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = D.rgba(col, n ? 0.55 : 0.42); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x + b.nx * 14, b.y + b.ny * 14, x1 - b.ny * 7, y1 + b.nx * 7); ctx.stroke(); ctx.restore(); if (act > 0) D.disc(ctx, b.x, b.y, r * 2.5, D.rad(ctx, b.x, b.y, r * 0.5, r * 2.5, [[0, D.rgba(col, 0.55 * act)], [1, D.rgba(col, 0)]]));
+      D.disc(ctx, b.x, b.y, r, D.rad(ctx, b.x - r * 0.35, b.y - r * 0.4, 0, r * 1.5, [[0, D.shade(col, 0.55)], [0.5, D.shade(col, 0.08)], [1, D.shade(col, -0.3)]])); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.9; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(b.x - r * 0.45, b.y); ctx.lineTo(b.x + r * 0.45, b.y); if (b.sg > 0){ ctx.moveTo(b.x, b.y - r * 0.45); ctx.lineTo(b.x, b.y + r * 0.45); } ctx.stroke(); }
+    function render(dt){ if (!demo.on && dt) avance(dt); var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), i, now = on ? PV[Math.min(PV.length - 1, Math.round(tm * 10))] : v, spk = on ? PS.filter(function(q){ return q <= tm && q > tm - 110; }) : sp, lastS = spk.length ? tm - spk[spk.length - 1] : 1e9, kd = on ? KD : KF, fr = on ? 0 : offline(), mean = (ne.value * fe.value - ni.value * fi.value) * ae.value / 1000 * tau.value, vis = now > 0 ? TH : now;
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, fr > 0 ? [["Il décharge : ", 0], [fr + " fois par seconde", "#c8372d"]] : [["Silence : ", 0], [(mean >= 0 ? "+" : "") + D.nz(mean, 1) + " mV en moyenne", "#1a5fa8"]], fr > 0 ? ["dépolarisation moyenne prévue : " + (mean >= 0 ? "+" : "") + D.nz(mean, 1) + " mV ; le seuil est à +15 mV", "le seuil est à +15 mV"] : ["il faut +15 mV pour atteindre le seuil : active plus de synapses", "il faut +15 mV pour atteindre le seuil"]);
+      var y0 = 90, y1 = 384; D.card(ctx, 10, y0, W - 20, y1 - y0); var sx = W * 0.56, sy = y0 + 140, r = mob ? 40 : 47, x0 = 24, xe = W - 18; G.rb = mob ? 7.5 : 8.5;
+      var DN = [[[sx, sy], [sx - r * 1.6, sy - 92], [x0 + 20, y0 + 30]], [[sx, sy], [sx - r * 1.9, sy - 20], [x0 + 4, sy - 46]], [[sx, sy], [sx - r * 1.9, sy + 30], [x0 + 4, sy + 42]], [[sx, sy], [sx - r * 1.5, sy + 92], [x0 + 22, y1 - 44]], [[sx, sy], [sx + 4, sy - 80], [sx - r * 0.9, y0 + 28]], [[sx, sy], [sx + 6, sy + 80], [sx - r * 0.8, y1 - 38]], [[sx, sy], [sx + r * 0.9, sy - 66], [sx + r * 1.9, y0 + 36]], [[sx, sy], [sx + r * 0.9, sy + 68], [sx + r * 2.0, y1 - 48]]];
+      var f = D.clamp((vis - REST) / 15, -1, 1), pa = lastS < 0.45 * kd ? 1 - lastS / (0.45 * kd) : 0, base = f < 0 ? D.mix("#8d7ad6", "#4f7fd0", -f) : D.mix("#8d7ad6", "#f08a3c", f * f), CO = n ? ["#4a3f86", "#6a5bb5", "#8f80d8"] : ["#a596dd", "#c6bbef", "#e4ddfa"];
+      /* boutons : excitateurs loin sur les dendrites, inhibiteurs près du soma */
+      var B = G.b = []; function pose(sg, i, d, s, side){ var P = DN[d], a = bez(P, s), b = bez(P, s + 0.01), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * side, ny = dx / l * side, w = D.lerp(17, 6, Math.pow(s, 0.6)) / 2 + G.rb + 1.5; B.push({x:a[0] + nx * w, y:a[1] + ny * w, nx:nx, ny:ny, sg:sg, i:i, d:d, s:s}); }
+      var OR = [1, 4, 2, 6, 3, 7, 0, 5]; for (i = 0; i < ne.value; i++){ var cr = Math.floor(i / 8), dd = OR[i % 8]; pose(1, i, dd, dd < 4 ? [0.62, 0.86, 0.74, 0.97][cr] : [0.80, 0.97, 0.62, 0.68][cr], (cr % 2 ? -1 : 1) * (dd < 4 ? (dd < 2 ? 1 : -1) : dd % 2 ? -1 : 1)); } for (i = 0; i < ni.value; i++){ var d2 = [2, 1, 3, 0, 6, 7, 5, 4][i % 8]; pose(-1, i, d2, i < 8 ? 0.45 : 0.33, d2 < 4 ? (d2 < 2 ? 1 : -1) : d2 % 2 ? 1 : -1); }
+      function but(sg, i){ for (var j = 0; j < B.length; j++) if (B[j].sg === sg && B[j].i === i) return B[j]; return null; }
+      /* messages en route : u = 0 au bouton, 1 au soma */
+      var lead = on ? 0.55 * KD : LEAD, MS = [], AC = {}; function msg(te, sg, i){ var u = 1 - (te - tm) / lead; if (u < 0 || u > 1.25) return; var b = but(sg, i); if (!b) return; AC[sg + "/" + i] = Math.max(AC[sg + "/" + i] || 0, u < 0.4 ? 1 : Math.max(0, 1 - (u - 0.4) / 0.5)); if (u < 1) MS.push([b, D.clamp((u - 0.15) / 0.85, 0, 1)]); } if (on) EV.forEach(function(e){ msg(e.te, e.sg, e.i); }); else { [1, -1].forEach(function(sg){ var g = train(sg); for (var i = 0; i < g[0]; i++){ var p = phase(g, i), m0 = Math.max(0, Math.ceil((tm - 0.3 * lead - p) / g[1])), te; for (te = p + m0 * g[1]; te < tm + lead; te += g[1]) msg(te, sg, i); } }); man.forEach(function(q){ msg(q.te, q.sg, q.i); }); }
+      D.raw(ctx, function(){
+        /* axone gainé, cône d'émergence */
+        var ya = sy + 6, g = D.lin(ctx, 0, ya - 7, 0, ya + 7, [[0, CO[2]], [0.5, CO[1]], [1, CO[0]]]); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx + r * 0.55, sy - r * 0.62); ctx.quadraticCurveTo(sx + r * 1.15, ya - 9, sx + r * 1.55, ya - 5); ctx.lineTo(xe, ya - 5); ctx.lineTo(xe, ya + 5); ctx.lineTo(sx + r * 1.55, ya + 5); ctx.quadraticCurveTo(sx + r * 1.15, ya + 11, sx + r * 0.55, sy + r * 0.72); ctx.closePath(); ctx.fill();
+        var gx = sx + r * 1.62, ng = mob ? 2 : 3, lg = (xe - gx) / ng; for (i = 0; i < ng; i++){ D.rr(ctx, gx + i * lg + 3, ya - 10, lg - 7, 20, 9); ctx.fillStyle = D.lin(ctx, 0, ya - 10, 0, ya + 10, n ? [[0, "#b7a671"], [0.35, "#d9c894"], [1, "#7d6f45"]] : [[0, "#f3e6bf"], [0.35, "#fffaf0"], [1, "#d3bd83"]]); ctx.fill(); ctx.strokeStyle = n ? "#6d6038" : "#cdb67a"; ctx.lineWidth = 1; ctx.stroke(); }
+        DN.forEach(function(P){ branche(ctx, P, 20, 6, CO); });
+        if (pa > 0) D.disc(ctx, sx, sy, r * 2.1, D.rad(ctx, sx, sy, r * 0.7, r * 2.1, [[0, "rgba(255,120,40," + 0.6 * pa + ")"], [1, "rgba(255,120,40,0)"]]));
+        ctx.save(); if (!n){ ctx.shadowColor = "rgba(40,30,90,.30)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; } D.disc(ctx, sx, sy, r, D.rad(ctx, sx - r * 0.35, sy - r * 0.45, r * 0.1, r * 1.5, [[0, D.shade(base, 0.52)], [0.5, D.shade(base, 0.06)], [1, D.shade(base, -0.34)]])); ctx.restore(); D.rr(ctx, sx - r * 0.84, sy - 14, r * 1.68, 28, 14); ctx.fillStyle = "rgba(18,16,44,.62)"; ctx.fill(); D.T(ctx, (now > 0 || pa > 0.45 ? "+30" : D.fx(vis, 0)) + " mV", sx, sy + 0.5, {s:mob ? 16 : 18, w:900, c:"#ffffff"});
+        B.forEach(function(b){ bouton(ctx, b, AC[b.sg + "/" + b.i] || 0, n); });
+        MS.forEach(function(m){ var s = m[0].s * (1 - m[1]), a = bez(DN[m[0].d], Math.max(0.04, s)); if (Math.hypot(a[0] - sx, a[1] - sy) < r * 1.04) return; var cl = m[0].sg > 0 ? VERT : ROUGE; D.disc(ctx, a[0], a[1], 9, D.rad(ctx, a[0], a[1], 0, 9, [[0, D.rgba(cl, 0.8)], [1, D.rgba(cl, 0)]])); D.disc(ctx, a[0], a[1], 4.2, "#ffffff"); D.disc(ctx, a[0], a[1], 3.2, cl); });
+        /* potentiel d'action sur l'axone */
+        spk.forEach(function(q){ var u = (tm - q) / (0.9 * kd); if (u > 1) return; var x = D.lerp(sx + r * 1.4, xe - 8, u); D.disc(ctx, x, ya, 22, D.rad(ctx, x, ya, 0, 22, [[0, "rgba(240,60,20,.95)"], [0.4, "rgba(245,110,30,.55)"], [1, "rgba(245,120,40,0)"]])); }); });
+      if (pa > 0.05) D.tag(ctx, mob ? "décharge" : "potentiel d'action", W - 24, sy - 34, {s:14, a:"right", bg:"#c8372d"});
+      D.T(ctx, "+ excite", 22, y1 - 13, {s:14, w:800, c:VERT, a:"left"}); if (ni.value > 0) D.T(ctx, "− freine", 22 + 70, y1 - 13, {s:14, w:800, c:ROUGE, a:"left"}); if (!on) D.T(ctx, mob ? "touche un bouton" : "touche un bouton pour l'activer", W - 22, y1 - 13, {s:14, w:700, c:D.MUT, a:"right"});
+      /* oscilloscope : l'échelle change au-dessus de −50 mV */
+      var oy = 392, win = on ? 100 : 200; D.card(ctx, 10, oy, W - 20, H - oy - 10); var L = 56, R = W - 28, T = oy + 38, Bb = H - 46, mm = function(u){ return u <= -50 ? Bb - (u + 80) / 30 * (Bb - T) * 0.80 : T + (30 - u) / 80 * (Bb - T) * 0.20; }, X = function(q){ return R - (tm - q) / win * (R - L); };
+      D.T(ctx, "V (mV)", 24, oy + 18, {s:14, w:700, c:D.MUT, a:"left"}); D.raw(ctx, function(){ [0, 0.25, 0.5, 0.75, 1].forEach(function(u){ D.line(ctx, [[L + (R - L) * u, T], [L + (R - L) * u, Bb]], n ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)", 1); }); D.line(ctx, [[L, T - 4], [L, Bb], [R, Bb]], n ? "#8a97aa" : "#5f6b7a", 1.4); D.line(ctx, [[L - 6, mm(-50) + 1], [L + 6, mm(-50) - 5]], n ? "#8a97aa" : "#5f6b7a", 1.4); D.line(ctx, [[L - 6, mm(-50) + 6], [L + 6, mm(-50)]], n ? "#8a97aa" : "#5f6b7a", 1.4); });
+      [[30, "+30"], [TH, "−55"], [REST, "−70"]].forEach(function(q){ D.T(ctx, q[1], L - 10, mm(q[0]), {s:13, w:700, c:q[0] === TH ? "#c8372d" : D.MUT, a:"right"}); }); [0, 0.5, 1].forEach(function(u){ D.T(ctx, D.fx(-win * (1 - u), 0), L + (R - L) * u, Bb + 12, {s:13, w:600, c:D.MUT}); }); D.T(ctx, "temps (ms, 0 = maintenant)", R + 4, Bb + 27, {s:13, w:700, c:D.MUT, a:"right"});
+      D.line(ctx, [[L, mm(REST)], [R, mm(REST)]], D.MUT, 1.2, [3, 4]); D.line(ctx, [[L, mm(TH)], [R, mm(TH)]], "#c8372d", 1.8, [7, 5]);
+      var P = []; if (on){ var a0 = Math.max(0, Math.ceil((tm - win) * 10)), a1 = Math.min(PV.length - 1, Math.round(tm * 10)); for (i = a0; i <= a1; i++) P.push([X(i / 10), mm(PV[i])]); } else buf.forEach(function(q){ if (q[0] >= tm - win) P.push([X(q[0]), mm(q[1])]); }); if (P.length > 1){ D.line(ctx, P, "#1a5fa8", 2.6); } D.T(ctx, "seuil", L + 8, mm(TH) - 11, {s:14, w:800, c:"#c8372d", a:"left", halo:true, hw:6}); D.dot(ctx, R, mm(now), "#1a5fa8", 5.5); V.end();
+      ro.set(0, now > 0 ? "potentiel d'action" : D.nz(now, 1) + " mV"); ro.set(1, now > 0 ? "0 mV" : D.nz(Math.max(0, TH - now), 1) + " mV"); ro.set(2, on ? "—" : (mean >= 0 ? "+" : "") + D.nz(mean, 1) + " mV"); ro.set(3, on ? "—" : D.nz(fr, 0) + " Hz");
+      nt("Modèle d'intégrateur à fuite : repos −70 mV, seuil −55 mV, retour à −70 mV après chaque potentiel d'action (pics dessinés à +30 mV), réfractaire 3 ms, hyperpolarisation limitée à −85 mV. " + (on ? "Démo : 1 mV par synapse, τ = 10 ms, ralentie environ 80 fois." : "Trains réguliers déphasés ; l'animation est ralentie 20 fois.")); }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(0); } else render(Math.min(dt, 0.1)); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c04-synapse-sommation> */
 
 /* <v8 ub-c04-homeostasie-retroaction> */
 (function(){

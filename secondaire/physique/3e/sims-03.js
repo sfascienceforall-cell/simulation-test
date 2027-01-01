@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une flèche : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -356,7 +356,7 @@ SFA.sim({
   id:"p3-c03-multimetre", ch:"c03", tag:"Classique",
   titre:"Le multimètre : bien le brancher, bien le régler",
   resume:"Ampèremètre en série, voltmètre en dérivation : teste les bons et les mauvais branchements.",
-  but:"Clique sur un calibre du multimètre, puis fais glisser les cordons de la coupure du fil (en série) aux bornes de la lampe (en dérivation). Regarde l'afficheur et la lampe.",
+  but:"Clique sur un calibre du multimètre, puis fais glisser les cordons de la coupure du fil (en série) aux bornes de la lampe (en dérivation). Regarde l'afficheur et la lampe. Les grains jaunes montrent le sens du courant.",
   aRetenir:"L'ampèremètre se branche en série : tout le courant passe dedans. Le voltmètre se branche en dérivation, aux bornes du dipôle. On commence par le plus grand calibre, puis on descend, en gardant un calibre plus grand que la valeur mesurée.",
   piege:"Un ampèremètre en dérivation fait un court-circuit : son fusible fond. Un voltmètre en série laisse la lampe éteinte : il ne laisse presque pas passer de courant, et il affiche à peu près la tension de la pile.",
   build:function(k, S){
@@ -648,7 +648,7 @@ SFA.sim({
   id:"p3-c03-pile-citron", ch:"c03", tag:"Pour aller plus loin",
   titre:"Une pile avec un citron : tension, montage, DEL",
   resume:"Choisis les métaux, le nombre de fruits et le montage : la DEL s'allume-t-elle ?",
-  but:"Glisse la maquette pour la tourner. Ajoute ou retire des fruits avec les boutons + et − de la carte, change les métaux et le montage. Une DEL rouge a besoin d'environ 1,8 V pour s'allumer.",
+  but:"Glisse la maquette pour la tourner. Ajoute ou retire des fruits avec les boutons + et − de la carte, change les métaux et le montage. Une DEL rouge a besoin d'environ 1,8 V pour s'allumer. Les grains jaunes montrent le sens du courant.",
   aRetenir:"La tension d'un fruit dépend des deux métaux (le plus réactif est le pôle −), pas de la taille du fruit. En série, les tensions s'additionnent ; en dérivation, la tension reste celle d'un seul fruit (mais l'intensité disponible augmente).",
   piege:"Deux électrodes identiques ne donnent aucune tension. Mettre les fruits en dérivation n'augmente pas la tension : la DEL ne s'allume pas. Valeurs : ordres de grandeur d'expériences en classe (± 0,2 V), pas des mesures exactes.",
   build:function(k, S){

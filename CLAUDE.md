@@ -30,6 +30,7 @@ La liste du travail en cours est dans `A-FAIRE-SIMULATIONS.md`. Lis-la au début
       et son vocabulaire. Correspondance affichée : `3e` → 3e (fin de collège), `4e` → Seconde, `5e` → Première, `6e` → Terminale.
       Les dossiers `secondaire/3e…6e`, les `id` et les URL **ne changent pas** (règle 4) ; seuls les noms affichés et le contenu changent.
     - **Université** : inchangée (BA1, français de Belgique).
+    - **Vecteurs (décision d'Enzo du 01/01/2027, 18 h 48 : « barre »)** : un vecteur nommé porte une **barre** au-dessus de la lettre (F̄, v̄, ū), jamais une flèche, à l'université et au lycée, dans les dessins, les formules et les textes. Aide : `D.M.nomvec`, `{v:"F"}` dans `D.M.eq`.
 
 ## 2. Le niveau de qualité attendu
 

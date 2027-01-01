@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une flèche : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -490,57 +490,94 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c09-ombre> */
+/* <v8 m3-c09-echelle> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un potager qu'on agrandit ; la clôture suit les longueurs (× k), les salades suivent l'aire (× k²) */
+var Q = D.Q, H = 620, OR = "#c25a0c", VE = "#0f7a5c", nz = function(v, d){ return D.nz(v, d == null ? 2 : d); };
 SFA.sim({
   id:"m3-c09-echelle", ch:"c09", tag:"Facteur d'échelle", titre:"Agrandir ou réduire : k pour les longueurs, k² pour les aires",
-  resume:"Quand les longueurs sont multipliées par k, le périmètre est multiplié par k, mais l'aire par k².",
-  but:"Fais glisser la poignée rouge de l'image (ou le curseur) pour changer k. Les carreaux de l'image sont des agrandissements des carreaux de départ : compte-les. Change de figure, puis essaie les boutons A4 → A3 et A3 → A4.",
-  aRetenir:"Rapport k de similitude : longueurs et périmètres × k ; aires × k². Pour doubler l'aire, il faut multiplier les longueurs par √2 ≈ 1,414 (141 %).",
+  resume:"Un potager deux fois plus long et deux fois plus large : 2 fois plus de clôture, mais 4 fois plus de salades.",
+  but:"Glisse le piquet rouge (ou le curseur) pour changer k, et regarde la clôture et la surface. Glisse à côté pour tourner la maquette. Change de figure, puis essaie A4 → A3 et A3 → A4.",
+  aRetenir:"Agrandissement ou réduction de rapport k : les longueurs et les périmètres sont multipliés par k, les aires par k². Pour doubler l'aire, il faut multiplier les longueurs par √2 ≈ 1,414 (141 %).",
   piege:"Agrandir à 200 % ne double pas l'aire : elle est multipliée par 4. Un agrandissement de 141 % double l'aire (A4 → A3).",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.82}), P=S.draw.palette, T=S.draw.tint;
-    var SH={
-      rect:{n:"Rectangle 3 × 2",pts:[[0,0],[3,0],[3,2],[0,2]]},
-      L:{n:"Figure en L",pts:[[0,0],[3,0],[3,1],[1,1],[1,2],[0,2]]},
-      tri:{n:"Triangle rectangle",pts:[[0,0],[3,0],[0,2]]},
-      maison:{n:"Maison",pts:[[0,0],[3,0],[3,1.5],[1.5,2.5],[0,1.5]]}
-    };
-    function area(p){ var s=0; for(var i=0;i<p.length;i++){ var q=p[(i+1)%p.length]; s+=p[i][0]*q[1]-q[0]*p[i][1]; } return Math.abs(s)/2; }
-    function perim(p){ var s=0; for(var i=0;i<p.length;i++){ var q=p[(i+1)%p.length]; s+=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]); } return s; }
-    var fg=k.seg("Figure",[["rect","Rectangle"],["L","En L"],["tri","Triangle"],["maison","Maison"]],"rect");
-    var kk=k.slider("Rapport k",0.5,3,0.1,2,"");
-    k.button("A4 → A3 (141 %)",function(){ kk.set(1.4); });
-    k.button("A3 → A4 (71 %)",function(){ kk.set(0.7); });
-    k.button("200 %",function(){ kk.set(2); });
-    var ro=k.readouts(["Périmètre","Aire","Rapport des aires"]); var nt=k.note(""); var geo={};
-    M3.drag(c,function(){ return geo.h?[geo.h]:[]; },function(id,p){ kk.set(M3.snap((p.x-geo.X2)/(3*geo.u),0.1,0.5,3)); k.redraw(); });
-    function path(ctx,pts,ox,oy,u){ ctx.beginPath(); pts.forEach(function(p,i){ var x=ox+p[0]*u, y=oy-p[1]*u; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.closePath(); }
-    window.M3.fit(c,0.62,.82);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, K=kk.value, sh=SH[fg.value], pts=sh.pts, fs=M3.sz(c,13), w=3, h=(fg.value==="maison"?2.5:2);
-      var u=Math.min((c.W-44)/(w+w*3+0.8),(c.H-86)/(h*3)), ox=16, oy=c.H-26, X2=ox+w*u+u*0.8; geo.u=u; geo.X2=X2;
-      /* figure de départ + carreaux unitaires */
-      ctx.save(); path(ctx,pts,ox,oy,u); ctx.fillStyle=T(P.acc,0.22); ctx.fill(); ctx.clip();
-      ctx.strokeStyle=T(P.acc,.55); ctx.lineWidth=1; ctx.beginPath(); for(var i=0;i<=w;i++){ ctx.moveTo(ox+i*u,oy-h*u); ctx.lineTo(ox+i*u,oy); } for(var j=0;j<=Math.ceil(h);j++){ ctx.moveTo(ox,oy-j*u); ctx.lineTo(ox+w*u,oy-j*u); } ctx.stroke(); ctx.restore();
-      path(ctx,pts,ox,oy,u); ctx.strokeStyle=P.acc; ctx.lineWidth=2.8; ctx.lineJoin="round"; ctx.stroke();
-      /* image agrandie : carreaux de côté k */
-      var uk=u*K;
-      ctx.save(); path(ctx,pts,X2,oy,uk); ctx.fillStyle=T(P.red,0.18); ctx.fill(); ctx.clip();
-      ctx.strokeStyle=T(P.red,.6); ctx.lineWidth=1.2; ctx.beginPath(); for(i=0;i<=w;i++){ ctx.moveTo(X2+i*uk,oy-Math.ceil(h)*uk); ctx.lineTo(X2+i*uk,oy); } for(j=0;j<=Math.ceil(h);j++){ ctx.moveTo(X2,oy-j*uk); ctx.lineTo(X2+w*uk,oy-j*uk); } ctx.stroke(); ctx.restore();
-      path(ctx,pts,X2,oy,uk); ctx.strokeStyle=P.red; ctx.lineWidth=2.8; ctx.stroke();
-      /* cotes */
-      M3.dim(c,ox,oy+14,ox+w*u,oy+14,"3",P.acc); M3.dim(c,X2,oy+14,X2+w*uk,oy+14,S.fmt(3*K,1),P.red);
-      geo.h={id:"k",x:X2+w*uk,y:oy-h*uk*0+oy-oy,r:30}; var hy=oy-(fg.value==="tri"?0:h)*uk; geo.h.x=X2+(fg.value==="tri"?w*uk:w*uk); geo.h.y=oy-(fg.value==="tri"?0:(fg.value==="maison"?1.5:fg.value==="L"?1:h))*uk; if(fg.value==="L") geo.h.y=oy-uk;
-      M3.handle(c,geo.h.x,geo.h.y,P.red,false,8);
-      var A0=area(pts), A1=A0*K*K;
-      S.draw.label(c,"départ",ox+w*u/2,oy-h*u-14,{color:P.acc,size:fs}); S.draw.label(c,"image × "+S.fmt(K,1),X2+w*uk/2,Math.max(16,oy-h*uk-14),{color:P.red,size:fs});
-      /* grosse mention des copies */
-      S.draw.label(c,"aire : "+S.fmt(A0,A0%1?1:0)+" → "+S.fmt(A0*K*K,2)+" carreaux de départ",c.W/2,14,{color:P.ink,size:fs-1.5});
-      var per0=perim(pts);
-      ro.set(0,S.fmt(per0,1)+" → "+S.fmt(per0*K,1)+"  (×"+S.fmt(K,1)+")"); ro.set(1,S.fmt(A0,A0%1?1:0)+" → "+S.fmt(A1,2)+"  (×"+S.fmt(K*K,2)+")"); ro.set(2,"k² = "+S.fmt(K,1)+"² = "+S.fmt(K*K,2));
-      nt.set(Math.abs(K*K-2)<0.1?"Quasi doublement de l'aire : k ≈ √2 ≈ 1,414. C'est le passage A4 → A3.":Math.abs(K*K-0.5)<0.05?"Aire divisée par 2 : réduction A3 → A4 (k ≈ 0,707).":"Longueurs ×"+S.fmt(K,1)+", aire ×"+S.fmt(K*K,2)+" : chaque carreau devient un carreau "+S.fmt(K,1)+" fois plus long, donc "+S.fmt(K*K,2)+" fois plus grand.",Math.abs(K*K-2)<0.1||Math.abs(K*K-0.5)<0.05?"ok":"");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 20.5, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), v = {}, KF = 2;
+    var SH = {rect:[[0, 0], [3, 0], [3, 2], [0, 2]], L:[[0, 0], [3, 0], [3, 1], [1, 1], [1, 2], [0, 2]], tri:[[0, 0], [3, 0], [0, 2]], maison:[[0, 0], [3, 0], [3, 1.5], [1.5, 2.5], [0, 1.5]]}, PG = {rect:[3, 2], L:[3, 1], tri:[3, 0], maison:[3, 1.5]};
+    var fg = k.seg("Figure", [["rect", "Rectangle"], ["L", "En L"], ["tri", "Triangle"], ["maison", "Maison"]], "rect", function(){ if (demo.on && v.K < 2) kk.set(2); stop(); }), kk = k.slider("Rapport k", 0.5, 3, 0.1, 2, "", stop);
+    function met(z){ return function(){ kk.set(z); stop(); }; }
+    k.button("A4 → A3 (141 %)", met(1.4)); k.button("A3 → A4 (71 %)", met(0.7)); k.button("200 %", met(2));
+    var demo = D.demo(k, function(){ fg.set("rect"); orb.remet(); drive(0); }), ro = k.readouts(["Périmètre (clôture)", "Aire (surface)", "Rapport des aires"]), nt = D.note(k);
+    function lire(){ v = {K:+kk.value, f:fg.value, per:1, aire:1, pl:9, fan:0, tour:0, cop:0}; }
+    function stop(){ demo.stop(); lire(); }
+    function e(t, a, b){ return D.ease(D.u(t, a, b)); }
+    /* démo : per et aire = réponses affichées ; pl = nombre de copies plantées ; fan = contour du futur potager ; tour = parcours de la clôture ; cop = copies soulignées */
+    function drive(t){ v = {K:1 + e(t, 3.1, 5.2), f:"rect", per:t >= 5.6 && t < 20 ? 1 : 0, aire:t >= 11.8 ? 1 : 0, pl:1 + 3 * D.u(t, 9.1, 11.6), fan:t < 5.2 ? e(t, 0.5, 2.3) : 0, tour:t >= 5.6 && t < 8.8 ? D.u(t, 5.7, 7.4) : 0, cop:t >= 15.2 ? D.u(t, 15.3, 17.3) * 4 : 0}; kk.set(Math.round(v.K * 10) / 10); }
+    var TI = [[0, "Côtés × 2 : combien de salades ?"],
+      [3, [["On double "], ["chaque côté", OR]]],
+      [5.6, [["Clôture : "], ["2 fois plus longue", OR]], ["10 m au départ, 20 m maintenant"]],
+      [8.8, "On plante : 1 salade par m²"],
+      [11.8, [["24 salades : "], ["4 fois plus", VE]], ["6 m² au départ, 24 m² maintenant"]],
+      [15.2, [["Côtés × 2, donc "], ["aire × 2 × 2", VE]], ["avec un rapport k : longueurs × k, aires × k²", "longueurs × k, aires × k²"]]];
+    function aire(p){ var s = 0; p.forEach(function(a, i){ var b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; }); return Math.abs(s) / 2; }
+    function peri(p){ var s = 0; p.forEach(function(a, i){ var b = p[(i + 1) % p.length]; s += Math.hypot(b[0] - a[0], b[1] - a[1]); }); return s; }
+    /* distance signée au bord (positive dedans) */
+    function dedans(p, x, y){ var ok = false, d = 1e9; p.forEach(function(a, i){ var b = p[(i + 1) % p.length], ux = b[0] - a[0], uy = b[1] - a[1], u = D.clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy), 0, 1); d = Math.min(d, Math.hypot(x - a[0] - u * ux, y - a[1] - u * uy)); if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) ok = !ok; }); return ok ? d : -d; }
+    function vue(W, nuit, y0, y1, A, B){ var U = Q.vue(1, 0, 0, nuit, orb), b = [1e9, 1e9, -1e9, -1e9]; [[-0.45, -0.45, 0.5], [A, -0.45, 0.1], [A, B, 0], [-0.45, B, 0.1], [A, -0.45, -0.4], [A, B, -0.4], [-0.45, B, -0.4]].forEach(function(q){ var p = U.I(q[0], q[1], q[2]); b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; });
+      var s = Math.min((W - 20) / (b[2] - b[0]), (y1 - y0) / (b[3] - b[1])); return Q.vue(s, W / 2 - s * (b[0] + b[2]) / 2, (y0 + y1) / 2 - s * (b[1] + b[3]) / 2, nuit, orb); }
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y; if (!Y) return; var h = Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 32; if (orb.geste(type, p, h || p.y > G.yc)) return;
+      if (type === "move"){ c.cv.style.cursor = p.y < G.yc ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; }
+      if (drag && type === "drag"){ var g = PG[v.f], z = Y.inv(p.x, p.y, 0), n = (z[0] * g[0] + z[1] * g[1]) / (g[0] * g[0] + g[1] * g[1]); kk.set(D.clamp(Math.round(n * 10) / 10, 0.5, 3)); lire(); } if (type === "up") drag = false; });
+    /* salade : rosette de feuilles posée à plat, cœur clair */
+    function salade(x, Y, a, b, g){ if (g < 0.03) return; var p = Y.I(a, b, 0.1 * g), R = 0.3 * g, rx = R * Y.rx, ry = R * Y.ry * 1.12, C = Y.n ? ["#1f5a3c", "#2f7a50", "#4d9c68", "#8cc48e"] : ["#2f8a52", "#4fae69", "#7fcb80", "#c5ebae"], i, j;
+      Y.disque(x, a + 0.05, b + 0.05, 0, R * 1.05, "#1d1208", 0.28);
+      for (j = 0; j < 3; j++){ var n = [7, 6, 4][j], r = [1, 0.66, 0.34][j]; x.fillStyle = C[j]; for (i = 0; i < n; i++){ var w = i / n * 6.2832 + j * 0.5 + a, u = Math.cos(w), s = Math.sin(w); x.beginPath(); x.ellipse(p[0] + u * rx * r * 0.6, p[1] + s * ry * r * 0.6 - j * ry * 0.16, rx * r * 0.46, ry * r * 0.46, 0, 0, 6.2832); x.fill(); } }
+      x.fillStyle = C[3]; x.beginPath(); x.ellipse(p[0], p[1] - ry * 0.34, rx * 0.2, ry * 0.2, 0, 0, 6.2832); x.fill(); }
+    function chemin(x, Y, P){ x.beginPath(); P.forEach(function(q, i){ var z = Y.I(q[0], q[1], 0); x[i ? "lineTo" : "moveTo"](z[0], z[1]); }); x.closePath(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), K = v.K, P0 = SH[v.f], P = P0.map(function(q){ return [q[0] * K, q[1] * K]; }), a0 = aire(P0), p0 = peri(P0), A1 = a0 * K * K, P1 = p0 * K, sp = D.sg(P1, 1), i, j;
+      var hm = v.f === "maison" ? 2.5 : 2, kf = Math.max(on ? 2 : 1.25, K); KF = on || Math.abs(KF - kf) < 0.004 ? kf : KF + (kf - KF) * 0.16; if (drag) KF = Math.max(KF, kf); var AX = 3 * KF + 0.5, BX = hm * KF + 0.5;
+      Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, K === 1 ? "k = 1 : rien ne change" : [["Longueurs × " + nz(K), OR], [", "], ["aire × " + nz(K * K), VE]], Math.abs(K * K - 2) < 0.1 ? ["l'aire double presque : c'est le passage de A4 à A3", "l'aire double presque (A4 → A3)"] : Math.abs(K * K - 0.5) < 0.05 ? ["l'aire est presque divisée par 2 : de A3 à A4", "l'aire presque divisée par 2"] : K === 1 ? "glisse le piquet rouge pour agrandir ou réduire" : "parce que " + nz(K) + " × " + nz(K) + " = " + nz(K * K));
+      var yc = G.yc = 462, Y = G.Y = vue(W, dk, mob ? 96 : 86, yc - 14, AX, BX), I = Y.I, hh = 0.42;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, [Y.S.toFixed(2), AX.toFixed(2), BX.toFixed(2)].join(), function(x){ Y.socle(x, -0.45, AX, -0.45, BX, {sol:"herbe", ep:0.34, pas:1}); });
+        /* terre : carreaux de 1 m², coupés au bord */
+        var n = Math.ceil(3 * K), m = Math.ceil(hm * K), T = dk ? ["#4a3524", "#433020"] : ["#a8774a", "#9d6d42"];
+        ctx.save(); chemin(ctx, Y, P); ctx.clip(); for (i = 0; i < n; i++) for (j = 0; j < m; j++) Y.poly(ctx, [[i, j, 0], [i + 1, j, 0], [i + 1, j + 1, 0], [i, j + 1, 0]], T[(i + j) % 2]);
+        /* copies du potager de départ, une teinte sur deux */
+        if (v.cop > 0) for (i = 0; i < 4; i++){ var z = D.clamp(v.cop - i, 0, 1), ca = (i % 2) * 3, cb = i > 1 ? 2 : 0; if (z > 0) Y.poly(ctx, [[ca, cb, 0], [ca + 3, cb, 0], [ca + 3, cb + 2, 0], [ca, cb + 2, 0]], dk ? ["#8a6a44", "#5d4630", "#5d4630", "#8a6a44"][i] : ["#f0cb96", "#cf9a62", "#cf9a62", "#f0cb96"][i], z * 0.85); }
+        ctx.restore();
+        /* contour de départ, et contour à venir */
+        var trait = function(L, col, w, da){ ctx.save(); ctx.setLineDash(da); ctx.strokeStyle = col; ctx.lineWidth = w; chemin(ctx, Y, L); ctx.stroke(); ctx.restore(); };
+        if (v.fan > 0) trait(P0.map(function(q){ return [q[0] * (1 + v.fan), q[1] * (1 + v.fan)]; }), dk ? "#e8f1ff" : "#ffffff", 2.6, [8, 6]);
+        /* objets : salades, piquets et lisses, du fond vers l'avant */
+        var L = [], rc = [];
+        for (i = 0; i < n; i++) for (j = 0; j < m; j++) (function(x, y){ var g, d = dedans(P, x, y); if (on){ var q = (x > 3 ? 1 : 0) + (y > 2 ? 2 : 0), r = ((Math.floor(x) % 3) + 3 * (Math.floor(y) % 2)) / 6; g = q ? D.ease(D.u(v.pl - q, r * 0.8, r * 0.8 + 0.2)) : 1; if (d < 0.1) g = 0; } else g = D.ease(D.u(d, 0.02, 0.3)) * D.clamp(0.6 + d, 0.6, 1); L.push([x, y, function(){ salade(ctx, Y, x, y, g); }]); })(i + 0.5, j + 0.5);
+        var bo = dk ? "#b98a55" : "#e2b27a", bv = "#f08a24", tot = 0; P.forEach(function(a, s){ var b = P[(s + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(l / (KF > 2.3 ? 0.75 : 0.5))), g; for (g = 0; g < nb; g++) (function(u0, u1, s0){ var xa = D.lerp(a[0], b[0], u0), ya = D.lerp(a[1], b[1], u0), xb = D.lerp(a[0], b[0], u1), yb = D.lerp(a[1], b[1], u1), cl = v.tour > 0 && s0 / P1 < v.tour ? bv : bo; L.push([(xa + xb) / 2, (ya + yb) / 2, function(){ [0.16, 0.32].forEach(function(z){ Y.tige(ctx, [xa, ya, z], [xb, yb, z], 0.06, cl); }); }]); L.push([xa + 0.001, ya + 0.001, function(){ Y.boite(ctx, xa - 0.05, ya - 0.05, 0, 0.1, 0.1, hh, cl); }]); })(g / nb, (g + 1) / nb, tot + l * g / nb); tot += l; });
+        Y.trie(ctx, L);
+        if (v.cop > 0) for (i = 0; i < Math.min(4, Math.ceil(v.cop)); i++) trait([[0, 0], [3, 0], [3, 2], [0, 2]].map(function(q){ return [q[0] + (i % 2) * 3, q[1] + (i > 1 ? 2 : 0)]; }), "#ffffff", 2.6, []);
+        else if (K !== 1) trait(P0, "#ffffff", 2.6, [7, 5]);
+        /* piquet rouge : on le glisse */
+        var g = PG[v.f], ph = G.h = I(g[0] * K, g[1] * K, hh + 0.12); Y.tige(ctx, [g[0] * K, g[1] * K, 0], [g[0] * K, g[1] * K, hh + 0.1], 0.13, "#c8372d"); ctx.beginPath(); ctx.arc(ph[0], ph[1], mob ? 8 : 9, 0, 6.2832); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 3.4; ctx.stroke(); if (!on && !drag) D.appel(ctx, ph[0], ph[1], 11, "#c8372d", T0); });
+      /* étiquettes des côtés, contre la clôture */
+      var fs = mob ? 14 : 15.5, s1 = I(1.5 * K, -0.32, 0.55), s2 = I(-0.32, (v.f === "maison" ? 0.75 : 1) * K, 0.55), cb = v.f === "maison" ? 1.5 : 2;
+      ctx.save(); if (on) ctx.globalAlpha *= Math.max(1 - D.u(t, 3, 3.2), D.u(t, 5.3, 5.6)); Q.tag(ctx, s1[0] + (mob ? 24 : 32), s1[1] - (mob ? 18 : 22), [[nz(3 * K, 1) + " m", OR, fs]], s1[0], s1[1] + 6, W); Q.tag(ctx, s2[0] - (mob ? 24 : 32), s2[1] - (mob ? 18 : 22), [[nz(cb * K, 2) + " m", OR, fs]], s2[0], s2[1] + 6, W); ctx.restore();
+      /* carte : deux bandes coupées en parts égales au départ */
+      var x0 = 14, w0 = W - 28, yb = H - 14; Q.carte(ctx, x0, yc, w0, yb - yc);
+      var kx = Math.max(4, K * K), bw = w0 - (mob ? 92 : 116), u = bw / kx, ligne = function(y, nom, dep, fin, f, col, su){ var xb = x0 + 16;
+        D.seg(ctx, [[nom + "  ", D.MUT], [su ? dep + " → " + fin : dep + " → ?", col]], xb, y, mob ? 14 : 15.5, "left"); D.raw(ctx, function(){ D.rr(ctx, xb, y + 13, bw, 18, 5); ctx.fillStyle = dk ? "rgba(255,255,255,.07)" : "#eef2f7"; ctx.fill(); });
+        var z, q = su ? f : 1; for (z = 0; z < q - 1e-6; z++){ var l = Math.min(1, q - z) * u; D.raw(ctx, function(){ D.rr(ctx, xb + z * u, y + 13, Math.max(1, l - 2), 18, 4); ctx.fillStyle = D.nt(ctx, col); ctx.globalAlpha = z ? 0.62 : 1; ctx.fill(); ctx.globalAlpha = 1; }); }
+        D.T(ctx, su ? "× " + nz(f) : "× ?", x0 + w0 - 14, y + 22, {s:mob ? 20 : 24, w:800, c:su ? col : D.MUT, a:"right"}); };
+      ligne(yc + 24, "clôture", nz(p0, 1) + " m", nz(P1, 1) + " m", K, OR, v.per); ligne(yc + 86, "surface", nz(a0) + " m²", nz(A1) + " m²", K * K, VE, v.aire);
+      if (!SFA.studio) orb.conseil(ctx, 98, yc - 16, T0); V.end();
+      ro.set(0, v.per ? nz(p0, 1) + " m → " + nz(P1, 1) + " m (× " + nz(K, 1) + ")" : nz(p0, 1) + " m → ?"); ro.set(1, v.aire ? nz(a0) + " m² → " + nz(A1) + " m² (× " + nz(K * K) + ")" : nz(a0) + " m² → ?"); ro.set(2, v.aire ? "k² = " + nz(K, 1) + "² = " + nz(K * K) : "?");
+      nt(on && t < 5.6 ? "Le potager de départ mesure 3 m sur 2 m. Le contour blanc montre le potager deux fois plus long et deux fois plus large." : on ? (v.aire ? "Le potager de départ tient 4 fois dans le grand : 2 fois en longueur, 2 fois en largeur." : "Le contour blanc est celui du potager de départ : 3 m sur 2 m.") : K === 1 ? "k = 1 : le potager garde sa taille." : Math.abs(K * K - 2) < 0.1 ? "L'aire double presque : il faudrait exactement k = √2 ≈ 1,414. C'est le passage de A4 à A3." : Math.abs(K * K - 0.5) < 0.05 ? "L'aire est presque divisée par 2 (k ≈ 0,707) : réduction de A3 à A4." : (K > 1 ? "Agrandissement" : "Réduction") + " : chaque carreau de 1 m² devient un carreau de " + nz(K, 1) + " m de côté, donc de " + nz(K * K) + " m².", ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m3-c09-echelle> */
 SFA.sim({
   id:"m3-c09-semblables", ch:"c09", tag:"Cas AA", titre:"Triangles semblables : deux angles suffisent",
   resume:"Deux triangles ayant les mêmes angles ont leurs côtés proportionnels.",

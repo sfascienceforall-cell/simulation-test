@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -539,7 +541,7 @@ SFA.sim({
   aRetenir: "1) Orbite elliptique dont l'étoile occupe un foyer ; 2) aires balayées égales en durées égales (plus rapide près de l'étoile) ; 3) T²/a³ est constant pour un même astre central : T² = a³/M (T en années, a en UA, M en masses solaires).",
   piege: "La période ne dépend pas de l'excentricité : elle est fixée par le demi-grand axe a et par la masse de l'étoile. Et l'étoile est au foyer, pas au centre de l'ellipse.",
   build: function(k, S){
-    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, G = {}, drag = null, F = 0, FR = 0, v = {a: 1, e: 0.5, m: 1};
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, F = 0, FR = 0, v = {a: 1, e: 0.5, m: 1};
     var as = k.slider("Demi-grand axe a", 0.4, 5, 0.1, 1, "UA", function(){ stop("a"); }), es = k.slider("Excentricité e", 0, 0.8, 0.01, 0.5, "", stop), ms = k.slider("Masse de l'étoile", 0.5, 2, 0.1, 1, "M☉", stop);
     var sp = k.seg("Vitesse du temps", [[0.1, "0,1 an/s"], [0.25, "0,25 an/s"], [1, "1 an/s"]], 0.25, stop), secs = k.toggle("Montrer deux aires balayées pendant la même durée (T/12)", true, stop);
     var demo = D.demo(k, function(){ es.set(0.5); ms.set(1); drive(0); }), ro = k.readouts(["Période T", "T²/a³ (an²/UA³)", "Distance mini", "Distance maxi", "Vitesse au plus près", "Vitesse au plus loin"]), nt = D.note(k);
@@ -548,14 +550,14 @@ SFA.sim({
     /* ---- mouvement : f = nombre de tours depuis le passage au plus près (le temps), E = anomalie excentrique (la position) ---- */
     function kep(f, e){ var m = (f - Math.floor(f)) * TAU, E = m + e * Math.sin(m), i; for (i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - m) / (1 - e * Math.cos(E)); return E; }
     function pos(a, e, E){ return [a * (Math.cos(E) - e), a * Math.sqrt(1 - e * e) * Math.sin(E)]; }
-    function phase(t){ var q = 1 / 24; if (t < 7.8333) return 1 + t / 4; if (t < 9.6333) return D.lerp(3 - q, 3 + q, (t - 7.8333) / 1.8); if (t < 11.2) return D.lerp(3 + q, 3.5 - q, (t - 9.6333) / 1.5667); if (t < 13) return D.lerp(3.5 - q, 3.5 + q, (t - 11.2) / 1.8); if (t < 16.6) return 3.5 + q + (t - 13) / 4; if (t < 18.8) return D.lerp(3.5 + q + 0.9, 5, (t - 16.6) / 2.2); return 5 + (t - 18.8) / 6.4; }
-    function drive(t){ v = {a: t < 16.8 ? 1 : D.lerp(1, 4, D.ease(D.u(t, 16.8, 18.6))), e: 0.5, m: 1}; F = phase(t); FR = t < 18.8 ? F : 5 + 8 * (t - 18.8) / 6.4; as.set(Math.round(v.a * 10) / 10); }
-    var TI = [[0, "Comment tournent les planètes ?", ["trois lois, publiées par Kepler en 1609 et 1619"]],
-      [2.6, "1. L'orbite est une ellipse", ["l'étoile est à un foyer, pas au centre"]],
-      [7.6, "2. Aires égales, durées égales", ["en un mois, la planète balaie partout la même aire", "la même aire balayée chaque mois"]],
-      [13.2, [["Au plus près, "], ["3 fois plus vite", "RO"]], ["pour la même aire, le chemin à parcourir est plus long", "pour la même aire, plus de chemin"]],
-      [16.8, [["3. Une orbite "], ["4 fois plus grande", "BL"]], ["combien de temps dure un tour ?"]],
-      [25.2, [["Un tour en "], ["8 ans", "VE"], [" : 8 fois plus long"]], ["mais *T*^{2}/*a*^{3} n'a pas changé"]]];
+    function phase(t){ var q = 1 / 24; if (t < 7.8333) return 1 + t / 4; if (t < 9.6333) return D.lerp(3 - q, 3 + q, (t - 7.8333) / 1.8); if (t < 11.2) return D.lerp(3 + q, 3.5 - q, (t - 9.6333) / 1.5667); if (t < 13) return D.lerp(3.5 - q, 3.5 + q, (t - 11.2) / 1.8); if (t < 16.6) return 3.5 + q + (t - 13) / 4; if (t < 17.8) return D.lerp(3.5 + q + 0.9, 5, (t - 16.6) / 1.2); if (t < 22) return 5 + (t - 17.8) / 4.2; return 6 + (t - 22) / 9; }
+    function drive(t){ v = {a: t < 16.6 ? 1 : D.lerp(1, 4, D.ease(D.u(t, 16.6, 17.8))), e: 0.5, m: 1}; F = phase(t); FR = t < 17.8 ? F : 5 + 8 * (F - 5); as.set(Math.round(v.a * 10) / 10); }
+    var TI = [[0, "Comment tournent les planètes ?"],
+      [3, "1. L'orbite est une ellipse", ["l'étoile est à un foyer, pas au centre"]],
+      [7.6, "2. Aires égales, durées égales", ["la même aire balayée chaque mois"]],
+      [13.2, [["Au plus près, "], ["3 fois plus vite", "RO"]]],
+      [16.6, [["3. Une orbite "], ["4 fois plus grande", "BL"]], ["combien de temps dure un tour ?"]],
+      [22, [["Un tour en "], ["8 ans", "VE"], [" : 8 fois plus long"]], ["mais *T*^{2}/*a*^{3} n'a pas changé"]]];
     c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
       if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
       if (type === "drag" && drag === "e"){ es.set(D.clamp(Math.round((p.x - G.cx) / (v.a * G.u) * 100) / 100, 0, 0.8)); lire(); }
@@ -574,42 +576,43 @@ SFA.sim({
       var re = Math.min(mob ? 10.5 : 13, 0.27 * rn * u), rp = Math.min(mob ? 12 : 15, 0.36 * rn * u), ref = Math.abs(a - 1) > 0.045, i, pts; G.cx = cx; G.cy = cy; G.u = u;
       var al = function(a0, a1, z0, z1){ return Math.min(D.u(t, a0, a1), 1 - D.u(t, z0, z1)); }, part = function(o, fx){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= o; fx(); ctx.restore(); } };
       function orbite(aa, f0, f1, col, w, dash){ var L = [], j, n = 220; for (j = 0; j <= n; j++) L.push(X(pos(aa, e, D.lerp(f0, f1, j / n) * TAU))); M.line(ctx, L, col, w, dash); }
-      function secteur(f0, f1, nom){ var L = [X([0, 0])], j, E0 = kep(f0, e), E1 = kep(f1, e), mi; if (E1 < E0) E1 += TAU; for (j = 0; j <= 40; j++) L.push(X(pos(a, e, D.lerp(E0, E1, j / 40)))); var ch = function(z){ L.forEach(function(q, n){ z[n ? "lineTo" : "moveTo"](q[0], q[1]); }); z.closePath(); }; M.zone(ctx, ch, "OR", 0.22); M.hach(ctx, ch, "OR", 8, [0, cy - 210, W, cy + 210]); M.line(ctx, L.concat([L[0]]), "OR", 2); if (nom){ mi = X(pos(a, e, nom === 1 ? kep(f1 * 0.62, e) : Math.PI)); var z = nom === 1 ? 0.66 : 0.72, hh = Math.abs(L[1][1] - cy) * z, x = D.lerp(sx, mi[0], z), y = D.lerp(sy, mi[1], z); if (rn * u > 34) M.T(ctx, "*A*_{" + nom + "}", x, nom === 2 && hh < 17 ? y - hh - 13 : y, {s: 20, c: "OR", a: "center", fond: nom === 1 || hh >= 17}); } }
+      function secteur(f0, f1, nom){ var L = [X([0, 0])], j, E0 = kep(f0, e), E1 = kep(f1, e), mi; if (E1 < E0) E1 += TAU; for (j = 0; j <= 40; j++) L.push(X(pos(a, e, D.lerp(E0, E1, j / 40)))); var ch = function(z){ L.forEach(function(q, n){ z[n ? "lineTo" : "moveTo"](q[0], q[1]); }); z.closePath(); }; M.zone(ctx, ch, "OR", 0.22); M.hach(ctx, ch, "OR", 8, [0, cy - 210, W, cy + 210]); M.line(ctx, L.concat([L[0]]), "OR", 2); if (nom){ mi = X(pos(a, e, nom === 1 ? kep(f1 * 0.62, e) : Math.PI)); var z = nom === 1 ? 0.66 : 0.72, hh = Math.abs(L[1][1] - cy) * z, x = D.lerp(sx, mi[0], z), y = D.lerp(sy, mi[1], z); if (rn * u > 34){ if (nom === 1 || hh >= 17) D.raw(ctx, function(){ D.rr(ctx, x - 15, y - 13, 30, 26, 13); ctx.fillStyle = M.col(ctx, M.pale(ctx, "OR", 0.84)); ctx.fill(); }); M.T(ctx, "*A*_{" + nom + "}", x, nom === 2 && hh < 17 ? y - hh - 13 : y, {s: 20, c: "OR", a: "center"}); } } }
+      /* nom d'une distance, à côté du trait qui va de A à P, du côté s */
+      function nomr(n, A, sd){ var dx = P[0] - A[0], dy = P[1] - A[1], l = Math.hypot(dx, dy) || 1; if (l > 34) M.T(ctx, n, (A[0] + P[0]) / 2 - sd * dy / l * 15, (A[1] + P[1]) / 2 + sd * dx / l * 15, {s: 21, c: "BL", a: "center"}); }
       /* orbite de repère : a = 1 UA, même étoile */
       if (ref){ orbite(1, 0, 1, "GR", 1.5, [4, 4]); var pr = X(pos(1, e, kep(FR, e))), rr = Math.min(7, 0.3 * (1 - e) * u); }
       /* axe, centre, foyers */
-      var ax = on ? al(2.6, 3, 7.3, 7.6) : 1; part(ax, function(){ M.line(ctx, [[cx - a * u, cy], [cx + a * u, cy]], "GR", 1, [7, 4, 1.5, 4]); M.line(ctx, [[cx, cy - 6], [cx, cy + 6]], "GR", 1.4); });
+      var ax = on ? al(3, 3.4, 7.3, 7.6) : 1; part(ax, function(){ M.line(ctx, [[cx - a * u, cy], [cx + a * u, cy]], "GR", 1, [7, 4, 1.5, 4]); M.line(ctx, [[cx, cy - 6], [cx, cy + 6]], "GR", 1.4); });
       /* aires balayées pendant une même durée */
       var q = 1 / 24, s1 = on ? al(7.8, 7.85, 16.2, 16.7) : secs.value ? 1 : 0, s2 = on ? al(11.2, 11.25, 16.2, 16.7) : secs.value ? 1 : 0;
       part(s1, function(){ secteur(-q, on ? -q + 2 * q * D.u(t, 7.8333, 9.6333) + 1e-5 : q, !on || t > 9.3 ? 1 : 0); }); part(s2, function(){ secteur(0.5 - q, on ? 0.5 - q + 2 * q * D.u(t, 11.2, 13) + 1e-5 : 0.5 + q, !on || t > 12.5 ? 2 : 0); });
-      /* orbite, tracée par la planète au début */
-      if (on && t < 4) orbite(a, 0, kep(F, e) / TAU, "EN", 2.4); else orbite(a, 0, 1, "EN", 2.4);
+      orbite(a, 0, 1, "EN", 2.4);
       /* loi 1 : r + r′ = 2a */
-      part(on ? al(2.7, 3.1, 7.3, 7.6) : 0, function(){ var f2 = [sx - 2 * a * e * u, cy]; M.line(ctx, [[sx, sy], P, f2], "BL", 2.2); M.pt(ctx, f2[0], f2[1], "GR", 4); M.T(ctx, "2ᵉ foyer".replace("ᵉ", "^{e}"), f2[0], cy + 17, {s: 14.5, c: "GR", a: "center", fond: 1}); M.T(ctx, "*r*", (sx + P[0]) / 2 + 2, (sy + P[1]) / 2, {s: 20, c: "BL", a: "center", fond: 1}); M.T(ctx, "*r*′", (f2[0] + P[0]) / 2, (f2[1] + P[1]) / 2, {s: 20, c: "BL", a: "center", fond: 1}); });
-      part(on && t < 2.7 ? 1 - D.u(t, 2.4, 2.7) : 0, function(){ M.line(ctx, [[sx, sy], P], "BL", 2.2); });
-      part(ax, function(){ if (e > 0.06 && (on ? t < 8 : b > 50)) M.T(ctx, "centre", cx, cy + (on ? 17 : 30), {s: 14.5, c: "GR", a: "center", fond: 1}); });
-      etoile(ctx, sx, sy, re); if (on && t > 2.8 && t < 7.4) M.T(ctx, "étoile", sx, sy + re * 2 + 15, {s: 14.5, a: "center", fond: 1});
+            var bs = P[1] < cy ? 1 : -1; part(on ? al(3, 3.4, 7.3, 7.6) : 0, function(){ var f2 = [sx - 2 * a * e * u, cy]; M.line(ctx, [P, f2], "BL", 2.2); M.pt(ctx, f2[0], f2[1], "GR", 4); M.T(ctx, "2^{e} foyer", f2[0], cy + 17, {s: 14.5, c: "GR", a: "center"}); nomr("*r*′", f2, -bs); });
+      part(on && t < 7.6 ? 1 - D.u(t, 7.3, 7.6) : 0, function(){ M.line(ctx, [[sx, sy], P], "BL", 2.2); nomr("*r*", [sx, sy], bs); });
+      part(ax, function(){ if (e > 0.06 && (on ? t < 8 : b > 50)) M.T(ctx, "centre", cx, cy + (on ? 17 : 30), {s: 14.5, c: "GR", a: "center"}); });
+      etoile(ctx, sx, sy, re); if (on && t < 7.4) M.T(ctx, "étoile", sx, sy + re * 2 + 15, {s: 14.5, a: "center"});
       if (ref) planete(ctx, pr[0], pr[1], rr, sx, sy, 1.6);
       /* loi 2 : les deux vitesses */
       function vit(x, y, vx, vy, vv){ var nn = Math.hypot(vx, vy), dx = vx / nn, dy = -vy / nn, l = (mob ? 70 : 92) * vv / vp + 7, x0 = x + dx * rp, y0 = y + dy * rp, h = Math.abs(dx) > Math.abs(dy); M.fl(ctx, x0, y0, x0 + dx * l, y0 + dy * l, "EN", 2.8); M.nomvec(ctx, "v", "", D.clamp(x0 + dx * (l + (h ? 14 : 0)) + (h ? 0 : x > W / 2 ? 16 : -16), 22, W - 22), D.clamp(y0 + dy * (l + 8), 184, 560), 20, "EN", "center"); }
-      var s3 = on ? al(13.2, 13.5, 16.3, 16.7) : 0; part(s3, function(){ var A1 = X([rn, 0]), A2 = X([-rx, 0]), l = mob ? 93 : 123; M.fl(ctx, A1[0], A1[1], A1[0], A1[1] - l, "EN", 3); M.fl(ctx, A2[0], A2[1], A2[0], A2[1] + l / 3, "EN", 3); M.pt(ctx, A1[0], A1[1], "EN", 4.5); M.pt(ctx, A2[0], A2[1], "EN", 4.5); M.T(ctx, D.nz(vp, 1) + " km/s", W - 20, cy - l - 18, {s: 18, a: "right"}); M.T(ctx, D.nz(va, 1) + " km/s", A2[0] + (mob ? 14 : 20), cy + (mob ? 44 : 56), {s: 18, fond: 1}); });
+      var s3 = on ? al(13.2, 13.5, 16.3, 16.7) : 0; part(s3, function(){ var A1 = X([rn, 0]), A2 = X([-rx, 0]), l = mob ? 93 : 123; M.fl(ctx, A1[0], A1[1], A1[0], A1[1] - l, "EN", 3); M.fl(ctx, A2[0], A2[1], A2[0], A2[1] + l / 3, "EN", 3); M.pt(ctx, A1[0], A1[1], "EN", 4.5); M.pt(ctx, A2[0], A2[1], "EN", 4.5); M.T(ctx, D.nz(vp, 1) + " km/s", W - 20, cy - l - 18, {s: 18, a: "right"}); M.T(ctx, D.nz(va, 1) + " km/s", A2[0] + (mob ? 20 : 27), cy + (mob ? 46 : 59), {s: 18}); });
       if (!on) vit(P[0], P[1], -Math.sin(E), q1 * Math.cos(E), VS * Math.sqrt(v.m * (2 / r - 1 / a)));
       planete(ctx, P[0], P[1], rp, sx, sy); G.h = [["p", P[0], P[1]], ["e", sx, sy]];
       if (!on && !drag){ D.raw(ctx, function(){ var z = (T0 * 0.8) % 1; ctx.save(); ctx.globalAlpha = 0.5 * (1 - z); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 2; [[P[0], P[1], rp], [sx, sy, re * 1.9]].forEach(function(w){ ctx.beginPath(); ctx.arc(w[0], w[1], w[2] + 3 + 8 * z, 0, TAU); ctx.stroke(); }); ctx.restore(); }); }
       /* durée : un douzième de tour */
       var bas = cy + am * q1 * u; part(on ? al(7.6, 7.9, 16.2, 16.7) : 0, function(){ horloge(ctx, W - (mob ? 58 : 60), bas - (mob ? 2 : 24), mob ? 22 : 25, t < 10.6 ? D.u(t, 7.8333, 9.6333) : D.u(t, 11.2, 13), "Δ*t* = 1 mois"); });
       /* cote du demi-grand axe */
-      part(on ? Math.max(al(2.9, 3.3, 7.3, 7.6), al(16.9, 17.3, 40, 41)) : 1, function(){ var y = bas + 24, z = on && t < 8 ? cx - a * u : cx; if (a * u > 12){ var tc = on && t < 8 ? "2*a* = 2 UA" : "*a* = " + N2(Math.round(a * 10) / 10) + " UA", pt = a * u < 112; [z, cx + a * u].forEach(function(x){ M.line(ctx, [[x, cy + (x === cx ? b + 4 : 6)], [x, y + 6]], "BL", 0.9); }); M.cote(ctx, z, y, cx + a * u, y, pt ? "" : tc, "BL", 17); if (pt) M.T(ctx, tc, cx - 9, y, {s: 17, c: "BL", a: "right"}); } });
+      part(on ? Math.max(al(3.2, 3.6, 7.3, 7.6), al(17.7, 17.9, 40, 41)) : 1, function(){ var y = bas + 24, z = on && t < 8 ? cx - a * u : cx; if (a * u > 12){ var tc = on && t < 8 ? "2*a* = 2 UA" : "*a* = " + N2(Math.round(a * 10) / 10) + " UA", pt = a * u < 112; [z, cx + a * u].forEach(function(x){ M.line(ctx, [[x, cy + (x === cx ? b + 4 : 6)], [x, y + 6]], "BL", 0.9); }); M.cote(ctx, z, y, cx + a * u, y, pt ? "" : tc, "BL", 17); if (pt) M.T(ctx, tc, cx - 9, y, {s: 17, c: "BL", a: "right"}); } });
       /* loi 3 : le temps s'écoule */
-      var yb = bas + 48; part(on ? al(18.7, 19, 40, 41) : 0, function(){ var n = Math.min(1, F - 5), nr = Math.min(8, Math.floor(FR - 5 + 1e-6)); M.T(ctx, "temps écoulé : " + D.fx(8 * n, 1) + " ans", 22, yb - 24 > bas + 20 ? yb - 24 : yb, {s: 17, c: "VE", mx: W / 2 - 30}); });
-      if (ref) M.T(ctx, M.pick(ctx, ["en pointillés : orbite de 1 UA, un tour en " + an(TR), "pointillés : 1 UA, un tour en " + an(TR)], 15, "i", W - 40), W / 2, yb + 2, {s: 15, st: "i", c: "GR", a: "center", mx: W - 40});
+      var yb = bas + 48; part(on ? al(17.8, 18.1, 40, 41) : 0, function(){ var n = Math.min(1, F - 5), nr = Math.min(8, Math.floor(FR - 5 + 1e-6)); M.T(ctx, "temps écoulé : " + D.fx(8 * n, 1) + " ans", 22, yb - 24 > bas + 20 ? yb - 24 : yb, {s: 17, c: "VE", mx: W / 2 - 30}); });
+      if (ref) M.T(ctx, M.pick(ctx, ["en pointillés : orbite de 1 UA, un tour en " + an(TR), "pointillés : 1 UA, un tour en " + an(TR)], 15, "i", W - 40), W / 2, yb + 2, {s: 15, st: "i", c: "GR", a: "center", mx: W - 40}); else if (v.a === 1) M.T(ctx, "1 UA = distance Terre-Soleil", W / 2, yb + (mob ? 15 : 3), {s: 15.5, st: "i", c: "BL", a: "center"});
       /* l'équation */
       var L, s = mob ? 30 : 36, ex = function(z, d){ return Math.abs(z - +z.toFixed(d)) < 1e-9; }, r2 = Math.round(r * 100) / 100;
-      if (on && t < 2.6) L = [["*r* = " + D.fx(r2, 2) + " UA", "BL"]];
+      if (on && t < 3) L = [["*r* = " + D.fx(r2, 2) + " UA", "BL"]];
       else if (on && t < 7.6) L = [["*r* + *r*′ = " + D.fx(r2, 2) + " + " + D.fx(2 * a - r2, 2), "BL"], [" = ", "EN"], ["2 UA", "RO"]];
-      else if (on && t < 13.2){ var k1 = D.u(t, 7.8333, 9.6333), k2 = D.u(t, 11.2, 13); L = t < 11.2 ? [["*A*_{1} = " + D.fx(air * k1, 2) + " UA^{2}", "OR"]] : k2 < 1 ? [["*A*_{1} = " + D.fx(air, 2), "OR"], ["   "], ["*A*_{2} = " + D.fx(air * k2, 2), "OR"]] : [["*A*_{1}", "OR"], [" = ", "EN"], ["*A*_{2}", "OR"], [" = ", "EN"], [D.fx(air, 2) + " UA^{2}", "OR"]]; }
+      else if (on && t < 13.2){ var k1 = D.u(t, 7.8333, 9.6333), k2 = D.u(t, 11.2, 13); L = t < 11.2 ? [["*A*_{1} = " + D.fx(air * k1, 2) + " UA^{2}", "OR"]] : k2 < 1 ? [["*A*_{1} = " + D.fx(air, 2), "OR"], ["   "], ["*A*_{2} = …", "OR"]] : [["*A*_{1}", "OR"], [" = ", "EN"], ["*A*_{2}", "OR"], [" = ", "EN"], [D.fx(air, 2) + " UA^{2}", "OR"]]; }
       else if (on && t < 16.8) L = [{f: ["*v*_{1}", "*v*_{2}"]}, " = ", {f: [D.nz(vp, 1), D.nz(va, 1)]}, " = ", ["3", "RO"]];
-      else { var fini = !on || t >= 25.2, aa = Math.round(a * 10) / 10, et = on || ex(T, 2), rap = 1 / v.m; L = [{f: [["*T*^{2}", "VE"], ["*a*^{3}", "BL"]]}, " = ", {f: [[(fini ? N2(T) : "?") + "^{2}", "VE"], [N2(aa) + "^{3}", "BL"]]}]; if (!et) L[1] = " ≈ "; if (on && fini) L.push(" = ", {f: [["64", "VE"], ["64", "BL"]]}); if (fini) L.push(et && ex(rap, 2) ? " = " : " ≈ ", [N2(rap), "RO"]); }
+      else { var fini = !on || t >= 22, aa = on ? 4 : Math.round(a * 10) / 10, et = on || ex(T, 2), rap = 1 / v.m; L = [{f: [["*T*^{2}", "VE"], ["*a*^{3}", "BL"]]}, " = ", {f: [[(fini ? N2(T) : "?") + "^{2}", "VE"], [N2(aa) + "^{3}", "BL"]]}]; if (!et) L[1] = " ≈ "; if (on && fini) L.push(" = ", {f: [["64", "VE"], ["64", "BL"]]}); if (fini) L.push(et && ex(rap, 2) ? " = " : " ≈ ", [N2(rap), "RO"]); }
       M.eq(ctx, L, W / 2, 124, {s: s, mx: W - 36});
       M.leg(ctx, W, H - 24, [["*a*, *r* : distances", "BL"], [mob ? "*A* : aires" : "*A* : aires balayées", "OR"], ["*T*, Δ*t* : durées", "VE"]], mob ? 14.5 : 16); V.end();
       ro.set(0, an(T)); ro.set(1, N2(1 / v.m) + " = 1/M"); if (!ex(1 / v.m, 2)) ro.set(1, "≈ " + N2(1 / v.m) + " (1/M)"); ro.set(2, N2(rn) + " UA"); ro.set(3, N2(rx) + " UA"); ro.set(4, D.nz(vp, 1) + " km/s"); ro.set(5, D.nz(va, 1) + " km/s");

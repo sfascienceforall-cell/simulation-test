@@ -179,7 +179,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="row sl" id="l2"><span class="pill" style="color:#6b3fa0"><i>Q</i>₃, &nbsp;troisième charge</span><input type="range" id="q2" min="-5" max="5" step="0.5" value="2" style="accent-color:#6b3fa0"><span class="val" id="q2v" style="color:#6b3fa0"></span></div>
 <div class="row"><span class="hint">Glisse le point P ou une charge. Le nombre de lignes dessinées est proportionnel à la charge : 4 lignes par nanocoulomb.</span></div>
 <div class="fml" id="fml"></div>
-<div class="info">Le champ <b>s'éloigne</b> d'une charge positive et <b>va vers</b> une charge négative. Il est tangent aux lignes de champ, et il est le plus grand là où elles sont serrées. Constante : k = 1/(4πε₀) ≈ 9·10⁹ N·m²/C².</div>
+<div class="info">Le champ <b>s'éloigne</b> d'une charge positive et <b>va vers</b> une charge négative. À la même distance d'une charge seule, il a la même valeur tout autour. Il est tangent aux lignes de champ, et il est le plus grand là où elles sont serrées. Constante : k = 1/(4πε₀) ≈ 9·10⁹ N·m²/C².</div>
 
 <script>
 (function(){
@@ -313,8 +313,8 @@ X.lin=(c,x0,y0,x1,y1,st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEac
 X.disc=(c,x,y,r,col)=>{if(r<=0)return;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();};X.line=(c,P,col,w,d)=>{c.save();c.strokeStyle=col;c.lineWidth=w||2;c.lineJoin='round';c.lineCap=d?'butt':'round';if(d)c.setLineDash(d);c.beginPath();P.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0],p[1]));c.stroke();c.restore();};return X;})();
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -457,6 +457,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -479,7 +481,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const M=D.M,K=9e9,TF=27,R0=1.35,VI='#6b3fa0',COL=['BL','OR',VI];
+const M=D.M,K=9e9,TF=26.4,R0=1.35,VI='#6b3fa0',COL=['BL','OR',VI];
 design=w=>620;
 fond=()=>{if(!C.dk){ctx.fillStyle='#ffffff';ctx.fillRect(0,-OY,W,H+2*OY);}};
 /* positions en cm (y vers le haut), charges en nC */
@@ -513,40 +515,39 @@ function figure(F){const S=F.S,X=F.X,Y=F.Y;
   /* cercle de même valeur */
   if(show.c>0){ctx.globalAlpha=show.c;const r=Math.hypot(P.x-ch[0].x,P.y-ch[0].y)*S;ctx.setLineDash([6,5]);M.cercle(ctx,X(ch[0].x),Y(ch[0].y),r,'VE',1.8);ctx.setLineDash([]);ctx.globalAlpha=1;}
   ctx.restore();}
-function echelle(E){/* longueur des flèches : 10,5 cm pour 2 700 N/C avec une charge, 13 cm avec plusieurs ; réduite si une flèche devient trop longue */
-  const k0=(nb>1?13:10.5)/2700,mx=Math.max(E.E,...E.L.map(l=>nb>1?l.E:0),1e-9);return Math.min(k0,(nb>1?8:ch[0].q<0&&E.L[0].E?clamp(E.L[0].r-R0-1,1,13):13)/mx);}
+function echelle(E){/* longueur des flèches : 17 cm pour 2 700 N/C avec une charge, 13 cm avec plusieurs ; réduite si une flèche devient trop longue ou sortait de la figure */
+  const F=G.F,k0=(nb>1?13:17)/2700,mx=Math.max(E.E,...E.L.map(l=>nb>1?l.E:0),1e-9),ux=E.X/(E.E||1),uy=E.Y/(E.E||1),pl=Math.min(ux>.01?(F.R-F.X(P.x))/ux:ux<-.01?(F.X(P.x)-F.L)/-ux:1e9,uy>.01?(F.Y(P.y)-F.T)/uy:uy<-.01?(F.B-F.Y(P.y))/-uy:1e9)/F.S-1.2;
+  return Math.min(k0,(nb>1?8:ch[0].q<0&&E.L[0].E?clamp(E.L[0].r-R0-1,1,13):clamp(pl,1.5,17))/mx);}
 function tete_(){const E=G.E,t=demo.t,on=demo.on;
   if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});M.head(ctx,W,h[1],h[2],seg(t,h[0],h[0]+.3));return;}
   if(nb===1){const q=ch[0].q,r=u2(E.L[0].r);if(!q)M.head(ctx,W,[['*Q* = 0 : '],['pas de champ','RO']],'aucune charge, aucune ligne');else M.head(ctx,W,[['À '+r+' cm : '],['*E* = '+nf(E.E)+' N/C','RO']],q>0?['charge positive : le champ s\'éloigne de *Q*']:['charge négative : le champ va vers *Q*']);}
   else if(!E.E)M.head(ctx,W,[['En *P* : '],['*E* = 0','RO']],E.L.some(l=>l.E>0)?['les champs se compensent exactement','les champs se compensent']:'aucune charge, aucun champ');
   else M.head(ctx,W,[['En *P* : '],['*E* = '+nf(E.E)+' N/C','RO']],['on additionne les vecteurs, pas les nombres','une somme de vecteurs']);}
-const TI=[[0,[['Quel champ autour de '],['*Q*','BL'],[' ?']],['les lignes montrent sa direction']],
- [2.2,[['À 10 cm : '],['*E* = 2\u202f700 N/C','RO']],['*Q* est positive : le champ s\'en éloigne']],
- [5.4,'On double la distance',['le point *P* passe de 10 cm à 20 cm']],
- [7.9,[['*r* × 2, donc '],['*E* ÷ 4','RO']],['2\u202f700 ÷ 4 = 675 N/C à 20 cm']],
- [11.6,'Même distance, même valeur',['675 N/C partout sur le cercle ; seule la direction change','675 N/C partout sur le cercle']],
- [15.4,[['*Q*','BL'],[' négative : le champ se retourne']],['il va maintenant vers la charge']],
- [18.8,'Deux charges : deux champs en *P*',['chacune donne 1\u202f200 N/C, comme si l\'autre n\'existait pas','chacune donne 1\u202f200 N/C']],
- [22.2,[['La somme : '],['*E* = 1\u202f920 N/C','RO']],['et non 2\u202f400 : on additionne des vecteurs','et non 2\u202f400 : ce sont des vecteurs']]];
-function drive(t){const e=(a,b)=>ease(seg(t,a,b));show={r:seg(t,1.5,2.1),E:seg(t,1.9,2.4),P:seg(t,1.1,1.6),g:seg(t,5.4,5.9)*(1-seg(t,11.2,11.7)),c:seg(t,11.6,12.2)*(1-seg(t,15,15.5)),grow:.08+.92*e(0,1.3),nq:0};al.l=1;show.som=1;
-  if(t<18.7){nb=1;ch[0].x=ch[0].y=0;let q=3;if(t>15.3){q=lerp(3,-3,e(15.4,16.6));show.nq=12;al.l=Math.min(1,Math.abs(q)/2.2);}ch[0].q=Math.abs(q)<.02?.02:q;const r=lerp(10,20,e(5.5,7.7)),a=lerp(0,TAU,e(12,15.1));P={x:r*Math.cos(a),y:r*Math.sin(a)};const f=seg(t,18.3,18.7);al.l*=1-f;show.P*=1-f;show.E*=1-f;show.r*=1-f;show.q=1-f;}
-  else{nb=2;ch[0]={x:-12,y:0,q:3};ch[1]={x:12,y:0,q:-3};P={x:0,y:9};const g=1-seg(t,26.6,27);al.l=seg(t,18.8,19.3)*g;show.q=seg(t,18.7,19.1)*g;show.P=seg(t,19,19.4)*g;show.e1=seg(t,19.4,20)*g;show.e2=seg(t,20.3,20.9)*g;show.som=e(22.1,23.2)*g;show.E=show.som;show.grow=1;}}
+const TI=[[0,'Deux fois plus loin : quel champ ?'],
+ [3.2,[['À 10 cm : '],['*E* = 2\u202f700 N/C','RO']]],
+ [6.4,'On double la distance'],
+ [8.8,[['*r* × 2, donc '],['*E* ÷ 4','RO']],['2\u202f700 ÷ 4 = 675 N/C à 20 cm']],
+ [13.4,[['*Q*','BL'],[' négative : le champ se retourne']]],
+ [17.1,'Deux charges : deux champs en *P*'],
+ [21.1,[['La somme : '],['*E* = 1\u202f920 N/C','RO']],['et non 2\u202f400 : on additionne des vecteurs','et non 2\u202f400 : ce sont des vecteurs']]];
+function drive(t){const e=(a,b)=>ease(seg(t,a,b));show={r:seg(t,1.3,1.9),E:seg(t,3.2,3.7),P:seg(t,.9,1.4),g:seg(t,6.4,6.9)*(1-seg(t,12.9,13.4)),q4:seg(t,8.8,9.4),c:0,grow:.08+.92*e(0,1.3),nq:0};al.l=1;show.som=1;
+  if(t<17){nb=1;ch[0].x=ch[0].y=0;let q=3;if(t>13.4){q=lerp(3,-3,e(13.5,14.8));show.nq=12;al.l=Math.min(1,Math.abs(q)/2.2);}ch[0].q=Math.abs(q)<.02?.02:q;P={x:lerp(10,20,e(6.6,8.7)),y:0};const f=seg(t,16.6,17);al.l*=1-f;show.P*=1-f;show.E*=1-f;show.r*=1-f;show.q=1-f;}
+  else{nb=2;ch[0]={x:-12,y:0,q:3};ch[1]={x:12,y:0,q:-3};P={x:0,y:9};const g=1-seg(t,26,26.4);al.l=seg(t,17.1,17.6)*g;show.q=seg(t,17,17.4)*g;show.P=seg(t,17.3,17.7)*g;show.e1=seg(t,17.7,18.3)*g;show.e2=seg(t,18.7,19.3)*g;show.som=e(20,21.1)*g;show.E=show.som;show.grow=1;}}
 const lab=(t,x,y,o)=>{/* étiquette gardée dans la figure */const F=G.F,w=M.w(ctx,t,o.s||18);const a=o.a||'center';let x0=a==='center'?x-w/2:a==='right'?x-w:x;x0=clamp(x0,F.L+12,F.R-12-w);M.T(ctx,t,x0,clamp(y,F.T+12,F.B-12),Object.assign({fond:1},o,{a:'left'}));};
 const part=(o,f)=>{if(o<=.01)return;ctx.save();ctx.globalAlpha*=o;f();ctx.restore();};
 function nom(n,i,x,y,c){const F=G.F,s=20,w=M.w(ctx,'*'+n+'*'+(i?'_{'+i+'}':''),s);x=clamp(x,F.L+14+w/2,F.R-14-w/2);y=clamp(y,F.T+20,F.B-14);ctx.save();ctx.fillStyle=M.col(ctx,'FD');ctx.globalAlpha*=.86;ctx.fillRect(x-w/2-3,y-17,w+7,29);ctx.restore();M.nomvec(ctx,n,i,x,y,s,c,'center');}
-function draw(){M.page(ctx,W,H);const mob=W<440,on=demo.on,E=G.E=champ(),S=nb>1?Math.min((W-8)/36,12.5):Math.min((W-8)/46,9),T=176,B=H-(mob?74:60),F=G.F={L:0,R:W,T,B,S};const cx=W/2,cy=(T+B)/2+(nb>1?10:6);F.X=x=>cx+x*S;F.Y=y=>cy-y*S;const X=F.X,Y=F.Y,q1=show.q==null?1:show.q;
+function draw(){M.page(ctx,W,H);const mob=W<440,on=demo.on,E=G.E=champ(),S=nb>1?Math.min((W-8)/36,12.5):Math.min((W-8)/46,9),T=176,B=H-(mob?74:60),F=G.F={L:0,R:W,T,B,S};/* une charge seule : décalée à gauche au téléphone, pour que la flèche à 10 cm tienne à droite de P */const cx=nb>1?W/2:Math.min(W/2,Math.max(.36*W,W-29.5*S)),cy=(T+B)/2+(nb>1?10:6);F.X=x=>cx+x*S;F.Y=y=>cy-y*S;const X=F.X,Y=F.Y,q1=show.q==null?1:show.q;
   figure(F);tete_();
   /* équation */
-  const ye=126,sz=mob?33:38;if(nb===1)M.eq(ctx,[['*E*','RO'],' = ',{f:[['*k*·|',['*Q*','BL'],'|'],[['*r*','VE'],['^{2}','VE']]]},' = ',[on&&t_(1.9)?'…':nf(E.E)+' N/C','RO']],W/2,ye,{s:sz,mx:W-36});
+  const ye=126,sz=mob?33:38;if(nb===1)M.eq(ctx,[['*E*','RO'],' = ',{f:[['*k*·|',['*Q*','BL'],'|'],[['*r*','VE'],['^{2}','VE']]]},' = ',[on&&t_(3.2)?'…':nf(E.E)+' N/C','RO']],W/2,ye,{s:sz,mx:W-36});
   else{const L=[{v:'E',c:'RO'},' = ',{v:'E',i:'1',c:'BL'},' + ',{v:'E',i:'2',c:'OR'}];if(nb>2)L.push(' + ',{v:'E',i:'3',c:VI});M.eq(ctx,L,W/2,ye,{s:sz+2,mx:W-36});}
   const kv=echelle(E)*S,px=X(P.x),py=Y(P.y);
-  /* rayon r */
-  /* n : côté (vers le haut) où l'on écrit P, E et r */
-  const c0=ch[0],vx=px-X(c0.x),vy=py-Y(c0.y),L0=Math.hypot(vx,vy)||1;let n0=[vy/L0,-vx/L0];if(n0[1]>.05||(Math.abs(n0[1])<=.05&&n0[0]<0))n0=[-n0[0],-n0[1]];const u0=[vx/L0,vy/L0],e1=E.E*kv,sg0=Math.sign(c0.q),tx=px+(e1+32)*u0[0]*sg0,ty=py+(e1+30)*u0[1]*sg0,court=e1<44||tx<F.L+8||tx>F.R-8||ty<F.T+6||ty>F.B-6,ne=c0.q<0||Math.abs(u0[1])>.75?[-n0[0],-n0[1]]:n0,proche=nb===1&&L0<(mob?104:124);
-  if(nb===1)part(show.r,()=>{M.line(ctx,[[X(c0.x),Y(c0.y)],[px,py]],'VE',2.2);const s=mob?(show.g>.02?15:16):L0<124?17:18,t='*r* = '+u2(E.L[0].r)+' cm',w=M.w(ctx,t,s),k0=show.g>.02?(mob?.745:.73):.5,near_=L0*(1-k0)-w/2<(mob?6:11)||L0<(mob?104:124)||(c0.q<0&&!court),k=near_?(c0.q<0&&!proche?.5:e1<44?.41:mob?.44:.46):k0,o=near_?Math.abs(n0[1])*19+Math.abs(n0[0])*(w/2+9):0;if(L0<46)return;lab(t,X(c0.x)+vx*k+n0[0]*o,Y(c0.y)+vy*k+n0[1]*o,{s,c:'VE'});});
+  /* rayon r. n0 : normale vers le haut ; nr : côté de r ; −nr : côté de P ; *Q* est écrit au-dessus, sauf si P monte */
+  const c0=ch[0],vx=px-X(c0.x),vy=py-Y(c0.y),L0=Math.hypot(vx,vy)||1;let n0=[vy/L0,-vx/L0];if(n0[1]>.05||(Math.abs(n0[1])<=.05&&n0[0]<0))n0=[-n0[0],-n0[1]];const u0=[vx/L0,vy/L0],e1=E.E*kv,sg0=Math.sign(c0.q),tx=px+(e1+32)*u0[0]*sg0,ty=py+(e1+30)*u0[1]*sg0,court=e1<30||tx<F.L+8||tx>F.R-8||ty<F.T+6||ty>F.B-6,Qh=vy>-.25*Math.abs(vx),nr=Qh?[-n0[0],-n0[1]]:n0,nP=[-nr[0],-nr[1]],ne=c0.q<0?(Math.abs(u0[1])>.6&&L0>110?nr:nP):nr;
+  if(nb===1)part(show.r,()=>{M.line(ctx,[[X(c0.x),Y(c0.y)],[px,py]],'VE',2.2);if(L0<46)return;const s=mob?16:18,t='*r* = '+u2(E.L[0].r)+' cm',w=M.w(ctx,t,s),c=Math.max(.5*L0,Math.min(.62*L0,w/2*Math.abs(u0[0])+13)),o=Math.abs(nr[1])*(L0<100?21:19)+Math.abs(nr[0])*(w/2+9);lab(t,X(c0.x)+u0[0]*c+nr[0]*o,Y(c0.y)+u0[1]*c+nr[1]*o,{s,c:'VE'});});
   else ch.slice(0,nb).forEach((c,i)=>part(show.P,()=>M.line(ctx,[[X(c.x),Y(c.y)],[px,py]],M.pale(ctx,COL[i],.35),1.4,[5,5])));
-  /* souvenir du champ à 10 cm */
-  part(show.g,()=>{const x0=X(10),y0=Y(0),d=y0+30;M.line(ctx,[[x0,y0-6],[x0,y0+6]],'VE',2);M.fl(ctx,x0,d,x0+2700*kv,d,M.pale(ctx,'RO',.45),3,13);lab('2\u202f700 N/C à 10 cm',x0+2700*kv/2,d+20,{s:mob?15:17,c:'RO'});});
+  /* souvenir du champ à 10 cm, puis coupé en quatre parts égales */
+  part(show.g,()=>{const x0=X(10),y0=Y(0),L=2700*kv,d=y0+45;M.fl(ctx,x0,d,x0+L,d,M.pale(ctx,'RO',.45),3.4,14);part(show.q4,()=>{for(let i=0;i<=4;i++)M.line(ctx,[[x0+L*i/4,d-7],[x0+L*i/4,d+7]],'RO',1.5);});lab('à 10 cm : 2\u202f700 N/C',x0+L/2,d+22,{s:mob?16:18,c:'RO'});});
   /* vecteurs */
   let noms=()=>{};if(nb>1){const tips=[];E.L.forEach((l,i)=>{if(!ch[i].q)return;const o=i===0&&show.e1!=null?show.e1:i===1&&show.e2!=null?show.e2:1;part(o,()=>{M.fl(ctx,px,py,px+l.ex*kv,py-l.ey*kv,COL[i],3,13);});tips.push([i,l,o]);});
     if(nb===2&&E.E&&ch[0].q&&ch[1].q)part(show.som==null?1:show.som,()=>{const a=E.L[0],b=E.L[1],x=px+E.X*kv,y=py-E.Y*kv;M.line(ctx,[[px+a.ex*kv,py-a.ey*kv],[x,y]],'GR',1.3,[4,4]);M.line(ctx,[[px+b.ex*kv,py-b.ey*kv],[x,y]],'GR',1.3,[4,4]);});
@@ -554,29 +555,29 @@ function draw(){M.page(ctx,W,H);const mob=W<440,on=demo.on,E=G.E=champ(),S=nb>1?
   noms=()=>{/* noms, chacun du côté extérieur de sa flèche */
     tips.forEach(([i,l,o])=>{const x=l.ex*kv,y=-l.ey*kv,n=Math.hypot(x,y);if(n<9)return;let sx=x/n,sy=y/n,c=E.E&&nb>1?(sx*-E.Y-sy*E.X):0;/* côté opposé à la somme */let nx=-sy,ny=sx;if(E.E?nx*E.X-ny*E.Y>0:ny>0){nx=-nx;ny=-ny;}part(o,()=>nom('E',String(i+1),px+x+sx*9+nx*16,py+y+sy*9+ny*16,COL[i]));});
     if(E.E)part(show.E,()=>{const x=E.X*kv,y=-E.Y*kv,n=Math.hypot(x,y)||1;nom('E','',px+x+x/n*19,py+y+y/n*19+2,'RO');});};}
-  else if(E.E)part(show.E,()=>{const x=E.X*kv,y=-E.Y*kv,n=Math.hypot(x,y)||1;M.fl(ctx,px,py,px+x,py+y,'RO',4,16);if(n>5)court||c0.q<0?nom('E','',px+(c0.q>0?(n>44?n*.6:Math.max(15,n)):-Math.max(15,n*.5))*u0[0]+ne[0]*21,py+(c0.q>0?(n>44?n*.6:Math.max(15,n)):-Math.max(15,n*.5))*u0[1]+ne[1]*21+2,'RO'):nom('E','',px+x+x/n*18,py+y+y/n*18+1,'RO');});
+  else if(E.E)part(show.E,()=>{const x=E.X*kv,y=-E.Y*kv,n=Math.hypot(x,y)||1;M.fl(ctx,px,py,px+x,py+y,'RO',4,16);if(n>5)court||c0.q<0?nom('E','',px+(c0.q>0?(n>44?n*.6:Math.max(15,n)):-17)*u0[0]+ne[0]*22,py+(c0.q>0?(n>44?n*.6:Math.max(15,n)):-17)*u0[1]+ne[1]*21+2,'RO'):nom('E','',px+x+x/n*18,py+y+y/n*18+1,'RO');});
   /* charges */
   ch.slice(0,nb).forEach((c,i)=>part(q1,()=>{const x=X(c.x),y=Y(c.y),r=Math.max(12,R0*S),k=COL[i];M.cercle(ctx,x,y,r,k,2.6,M.pale(ctx,k,.84));const q=c.q,w=r*.48;if(Math.abs(q)>.2){M.line(ctx,[[x-w,y],[x+w,y]],k,2.8);if(q>0)M.line(ctx,[[x,y-w],[x,y+w]],k,2.8);}
     if(!on){const u=(clk*.7+i*.3)%1;if(!touched)part(.5*(1-u),()=>M.cercle(ctx,x,y,r+12*u,k,1.8));}
-    const dy=py-y,up=nb>1?dy>10&&Math.abs(px-x)<90:proche?dy>.6*L0:dy>10&&Math.abs(px-x)<190;lab('*Q*'+(nb>1?'_{'+(i+1)+'}':'')+' = '+qs(Math.round(q*2)/2),x,up?y-r-16:y+r+16,{s:mob?16:18,c:k});}));
+    const dy=py-y,up=nb>1?dy>10&&Math.abs(px-x)<90:Qh&&!(L0<46&&dy<.3*L0);lab('*Q*'+(nb>1?'_{'+(i+1)+'}':'')+' = '+qs(Math.round(q*2)/2),x,up?y-r-16:y+r+16,{s:mob?16:18,c:k});}));
   noms();
   /* point P */
-  part(show.P,()=>{if(on)M.pt(ctx,px,py,'EN',5.5);else M.poi(ctx,px,py,'EN',7.5,touched?null:clk);let nx=n0[0],ny=n0[1],de=0;if(nb>1){if(E.E){nx=E.Y*kv/(e1||1);ny=E.X*kv/(e1||1);if(ny<0){nx=-nx;ny=-ny;}}else{nx=0;ny=1;}}else if(e1<44&&E.E)de=c0.q>0?-15:9;else if(E.E&&c0.q>0&&L0<124)de=mob?9:7;lab('*P*',px+nx*19+u0[0]*de,py+ny*19+u0[1]*de,{s:19});});
+  part(show.P,()=>{if(on)M.pt(ctx,px,py,'EN',5.5);else M.poi(ctx,px,py,'EN',7.5,touched?null:clk);let nx=nP[0],ny=nP[1],de=0;if(nb>1){if(E.E){nx=E.Y*kv/(e1||1);ny=E.X*kv/(e1||1);if(ny<0){nx=-nx;ny=-ny;}}else{nx=0;ny=1;}}else if(c0.q<0)de=9;lab('*P*',px+nx*19+u0[0]*de,py+ny*19+u0[1]*de,{s:19});});
   /* échelle des flèches et légende */
-  if(!on||t_(2.2)===false){const ks=[100,200,500,1000,2000,5000,10000,20000,50000,1e5,2e5,5e5].find(v=>v*kv>=26)||5e5,L=ks*kv,x=18,y=B-10,tx=nf(ks)+' N/C',w=M.w(ctx,tx,14.5);ctx.save();ctx.fillStyle=M.col(ctx,'FD');ctx.fillRect(x-4,y-12,L+w+18,24);ctx.restore();M.fl(ctx,x,y,x+L,y,'GR',2,9);M.T(ctx,tx,x+L+8,y,{s:14.5,c:'GR'});}
+  if(!on||t_(3.2)===false){const ks=[100,200,500,1000,2000,5000,10000,20000,50000,1e5,2e5,5e5].find(v=>v*kv>=26)||5e5,L=ks*kv,tx=nf(ks)+' N/C',w=M.w(ctx,tx,14.5),y=B-10,x=px<190&&py>B-95?W-L-w-26:18;ctx.save();ctx.fillStyle=M.col(ctx,'FD');ctx.fillRect(x-4,y-12,L+w+18,24);ctx.restore();M.fl(ctx,x,y,x+L,y,'GR',2,9);M.T(ctx,tx,x+L+8,y,{s:14.5,c:'GR'});}
   const l=nb===1?[['*Q* : charge source','BL'],['*r* : distance à *P*','VE'],['*E* : champ en *P*','RO']]:E.L.map((z,i)=>['*E*_{'+(i+1)+'} = '+nf(z.E)+' N/C',COL[i]]).concat([['*E* = '+nf(E.E)+' N/C','RO']]);
   const cache=on&&nb===2?[show.e1>.3,show.e2>.3,show.som>.6]:null;M.leg(ctx,W,H-(mob?32:26),cache?l.map((z,i)=>cache[i]?z:[z[0].replace(/= .*/,'= …'),z[1]]):l,mob?14.5:16);
   textes(E);}
 const t_=a=>demo.on&&demo.t<a;
 let wT=0;
 function textes(E){if(demo.on&&clk-wT<.12)return;wT=clk;const c=ch.map(z=>Math.round(z.q*2)/2),cl=['#1f5fbf','#b9530a','#6b3fa0'],b=(k,s)=>'<b style="color:'+k+'">'+s+'</b>';let h;
-  if(nb===1)h=b('#c22f2f','E')+' = k·|'+b(cl[0],'Q')+'|/'+b('#1f7a4d','r')+'² = 9·10⁹ × '+b(cl[0],fz(Math.abs(c[0]),1)+'·10⁻⁹')+' / '+b('#1f7a4d',fr(E.L[0].r/100,3))+'² = '+b('#c22f2f',nf(E.E)+' N/C')+(demo.on&&demo.t>15.3&&demo.t<16.7?'':c[0]?', '+(c[0]>0?'vers l\'extérieur':'vers la charge'):'');
+  if(nb===1)h=b('#c22f2f','E')+' = k·|'+b(cl[0],'Q')+'|/'+b('#1f7a4d','r')+'² = 9·10⁹ × '+b(cl[0],fz(Math.abs(c[0]),1)+'·10⁻⁹')+' / '+b('#1f7a4d',fr(E.L[0].r/100,3))+'² = '+b('#c22f2f',nf(E.E)+' N/C')+(demo.on&&demo.t>13.4&&demo.t<14.9?'':c[0]?', '+(c[0]>0?'vers l\'extérieur':'vers la charge'):'');
   else{h=E.L.map((l,i)=>b(cl[i],'E'+'₁₂₃'[i])+' = 9·10⁹ × '+fz(Math.abs(c[i]),1)+'·10⁻⁹ / '+fr(l.r/100,4)+'² = '+b(cl[i],nf(l.E)+' N/C')).join('<br>');const z=v=>(v<-.5?'−':'')+nf(Math.abs(v)<.5?0:v);h+='<br>Somme des composantes : E<sub>x</sub> = '+z(E.X)+' N/C et E<sub>y</sub> = '+z(E.Y)+' N/C, donc '+b('#c22f2f','E = √(E<sub>x</sub>² + E<sub>y</sub>²) = '+nf(E.E)+' N/C');}
   setHTML($('fml'),h);sync();}
 function sync(){for(let i=0;i<3;i++){const q=Math.round(ch[i].q*2)/2;if(+$('q'+i).value!==q)$('q'+i).value=q;$('q'+i+'v').textContent=qs(q);$('l'+i).style.display=i<nb?'':'none';$('nb'+(i+1)).classList.toggle('on',!demo.on&&nb===i+1);}$('un').style.display=nb>1?'':'none';}
 /* limites : tout reste dans la figure, P à 3 cm au moins d'une charge, deux charges à 4 cm au moins */
-const lim=()=>{const F=G.F;return{x:(F.R-F.L)/2/F.S-2.2,y:(F.B-F.T)/2/F.S-1.8};};
-function borne(o,mg){const l=lim();o.x=clamp(o.x,-l.x,l.x);o.y=clamp(o.y,-l.y+mg,l.y-mg);}
+const lim=()=>{const F=G.F;return{x:(F.R-F.X(0))/F.S-2.2,x0:(F.L-F.X(0))/F.S+2.2,y:(F.B-F.T)/2/F.S-1.8};};
+function borne(o,mg){const l=lim();o.x=clamp(o.x,l.x0,l.x);o.y=clamp(o.y,-l.y+mg,l.y-mg);}
 function ecarte(o,L,d){for(let k=0;k<6;k++)L.forEach(c=>{const x=o.x-c.x,y=o.y-c.y,r=Math.hypot(x,y);if(r<d){const a=r<.01?0:Math.atan2(y,x);o.x=c.x+d*Math.cos(a);o.y=c.y+d*Math.sin(a);}});}
 function libre(){show={r:1,E:1,P:1,g:0,c:0,grow:1,nq:0};al.l=1;ch.forEach(c=>c.q=Math.round(c.q*2)/2);}
 function stop(){if(demo.on){demo.stop();libre();P.x=rd(P.x,1);P.y=rd(P.y,1);}touched=true;}
@@ -589,7 +590,7 @@ pointer((p,touch)=>{const F=G.F;if(!F)return null;const w=o=>({x:(o.x-F.X(0))/F.
   if(show.P>.5&&near(p,F.X(P.x),F.Y(P.y),r))return{down(){stop();},move:mvP};
   for(let i=0;i<nb;i++)if(near(p,F.X(ch[i].x),F.Y(ch[i].y),r+2))return{down(){stop();},move(o){const c=ch[i];Object.assign(c,w(o));borne(c,1.5);ecarte(c,cur().filter(z=>z!==c),4);ecarte(P,cur(),3);borne(P,0);}};
   if(!touch&&p.y>F.T+6&&p.y<F.B-6)return{over:'crosshair',down(o){stop();mvP(o);},move:mvP};return null;});
-window.__ch={set:o=>{stop();if(o.nb)choix(o.nb);if(o.q)o.q.forEach((q,i)=>ch[i].q=q);if(o.c)o.c.forEach((c,i)=>{ch[i].x=c[0];ch[i].y=c[1];});if(o.P)P={x:o.P[0],y:o.P[1]};sync();},get:()=>champ(),lim};
+window.__ch={set:o=>{stop();if(o.nb)choix(o.nb);if(o.q)o.q.forEach((q,i)=>ch[i].q=q);if(o.c)o.c.forEach((c,i)=>{ch[i].x=c[0];ch[i].y=c[1];});if(o.P){P={x:o.P[0],y:o.P[1]};borne(P,0);ecarte(P,ch.slice(0,nb),3);}sync();},get:()=>champ(),lim};
 function tick(dt){clk+=dt;if(demo.on){demo.t%=TF;drive(demo.t);}}
 drive(0);sync();run(tick,draw);
 })();

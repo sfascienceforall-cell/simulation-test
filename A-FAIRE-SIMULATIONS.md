@@ -483,3 +483,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 10 finie (48 pages) : kirchhoff-deux-mailles, piles-electrolyse, pq-lorentz-horloges, b4-c05-facteurs ; réglage perdu au premier geste corrigé sur m4-c03-abc, ch-minimum-g, ub-c05-michaelis-menten, p5-c07-kepler.
 - Relecture scientifique des 48 pages de la vague 10 : 30 pages corrigées (textes). secondaire/_lib/sfa-sec.js : pendant une démo, le premier geste sur un curseur n'est plus perdu (18 pages touchées). Style : aides v3, Q.cadre.
 - Vague 11 : Travail-gravite (style 3) ; retouches b6-c02-khi2, b6-c08-miller, pq-lorentz-horloges, p4-c01-voiture. CLAUDE.md : règle « plateforme d'éducation », 3 styles écartés.
+- Vague 11 : yung (maquette ; réglages en unités SI : d = 0,20 mm, λ = 650 nm, D = 2,0 m), onde-stationnaire-somme (manuel) ; retouches champ-l-ctrostatique-, c3-c08-ions, p5-c07-kepler, m5-c05-secante, m5-c06-sauveteur.

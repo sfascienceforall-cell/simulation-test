@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -347,7 +349,7 @@ SFA.sim({
   aRetenir:"La formule d'un composé ionique est neutre : (nombre de cations × charge +) + (nombre d'anions × charge −) = 0. On écrit le cation d'abord. L'indice d'un ion est la valeur de la charge de l'autre (« croisement » des charges), puis on simplifie si possible. Un ion polyatomique (OH, SO₄, NO₃…) s'écrit entre parenthèses quand il y en a plus d'un. Le nom commence par l'anion : « chlorure de sodium ». La formule donne seulement les proportions : dans le solide, un très grand nombre d'ions sont empilés, il n'y a pas de molécule.",
   piege:"Les charges ne sont pas des indices dans la formule finale (Al³⁺ et O²⁻ donnent Al₂O₃, pas Al₃O₂). N'oublie pas les parenthèses : Ca(OH)₂ et non CaOH₂. Pour le fer et le cuivre, la charge est indiquée en chiffres romains dans le nom : fer(II) ou fer(III). L'ion hydroxyde se note HO⁻, mais on écrit OH dans les formules.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, wake = 5;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.5, T0 = 0, G = {}, wake = 5;
     function opts(m, an){ return Object.keys(m).map(function(q){ return [q, (an && q === "OH" ? "HO" : m[q][0]) + chg(m[q][2]) + " · " + m[q][1]]; }); }
     var ca = k.select("Cation (charge +)", opts(CAT), "Ca", choix), an = k.select("Anion (charge −)", opts(AN, 1), "OH", choix);
     k.button("Trouver la formule", function(){ resoudre(); }, true);
@@ -360,20 +362,16 @@ SFA.sim({
     function suite(a, b, t0, pas){ var s = 0, C = [], A = [], t = t0, p = CAT[a][2], n = -AN[b][2]; do { if (s <= 0){ C.push(t); s += p; } else { A.push(t); s -= n; } t += pas; } while (s !== 0); return {ca:a, an:b, C:C, A:A}; }
     function resoudre(){ demo.stop(); E = suite(ca.value, an.value, 0.05, 0.8); T = 0; wake = 9; render(); }
     function choix(){ if (ca.value !== E.ca || an.value !== E.an || demo.on) resoudre(); }
-    /* ---- démo : trois couples, tout l'état vient du temps ---- */
-    var CAS = [[0, {ca:"Ca", an:"OH", C:[-2], A:[1.5, 4.4]}], [9.6, {ca:"Al", an:"O", C:[9.6, 15], A:[10.9, 12.8, 17]}], [23, {ca:"Ca", an:"SO4", C:[23], A:[24.3]}]];
+    /* ---- démo : deux couples, tout l'état vient du temps ---- */
+    var CAS = [[0, {ca:"Ca", an:"OH", C:[-2], A:[1.5, 5.1]}], [9.4, {ca:"Al", an:"O", C:[8.9, 14.3], A:[11, 13.3, 15.3]}]];
     function drive(t){ var q = CAS[0]; CAS.forEach(function(z){ if (t >= z[0]) q = z; }); E = q[1]; T = t; if (ca.value !== E.ca) ca.set(E.ca); if (an.value !== E.an) an.set(E.an); }
-    var TI = [[0, [["Combien de "], ["HO^{−}", "OR"], [" pour un "], ["Ca^{2+}", "BL"], [" ?"]], ["un composé ionique est neutre : autant de charges + que de charges −", "autant de charges + que de charges −"]],
-      [2.2, [["Un seul "], ["HO^{−}", "OR"], [" : il reste "], ["+1", "RO"]], ["une charge + est encore seule : ce n'est pas neutre", "une charge + est encore seule"]],
-      [5.1, [["Il en faut deux : "], ["Ca", "BL"], ["(OH)_{2}", "OR"]], ["hydroxyde de calcium ; OH pris deux fois : parenthèses", "OH pris deux fois : parenthèses"]],
-      [9.6, [["Et "], ["Al^{3+}", "BL"], [" avec "], ["O^{2−}", "OR"], [" ?"]], ["trois charges + contre deux charges −"]],
-      [11.6, [["Il reste "], ["+1", "RO"], [" : un "], ["O^{2−}", "OR"], [" de plus"]], ["on ajoute toujours l'ion du signe qui manque", "on ajoute le signe qui manque"]],
-      [13.5, [["On passe à "], ["−1", "RO"], [" : un "], ["Al^{3+}", "BL"], [" de plus"]], ["une charge − est seule : il manque des charges +", "une charge − est seule"]],
-      [15.8, [["Il reste "], ["+2", "RO"], [" : un "], ["O^{2−}", "OR"], [" de plus"]], ["deux charges + attendent encore"]],
-      [17.7, [["Neutre : "], ["Al_{2}", "BL"], ["O_{3}", "OR"]], ["oxyde d'aluminium : 6 charges + et 6 charges −", "6 charges + et 6 charges −"]],
-      [20.2, "On croise les charges", ["la charge de l'un est l'indice de l'autre : 3+ va sous O, 2− sous Al", "la charge de l'un est l'indice de l'autre"]],
-      [23, [["Et "], ["Ca^{2+}", "BL"], [" avec "], ["SO_{4}^{2−}", "OR"], [" ?"]], ["deux charges + contre deux charges −"]],
-      [25, [["Charges égales : "], ["Ca", "BL"], ["SO_{4}", "OR"]], ["sulfate de calcium : un ion de chaque suffit", "un ion de chaque suffit"]]];
+    var TI = [[0, [["Combien de "], ["HO^{−}", "OR"], [" pour un "], ["Ca^{2+}", "BL"], [" ?"]]],
+      [3.2, [["Un seul "], ["HO^{−}", "OR"], [" : il reste "], ["+1", "RO"]]],
+      [5.8, [["Il en faut deux : "], ["Ca", "BL"], ["(OH)_{2}", "OR"]], ["OH pris deux fois : parenthèses"]],
+      [9.4, [["Et "], ["Al^{3+}", "BL"], [" avec "], ["O^{2−}", "OR"], [" ?"]]],
+      [12, "Un de chaque ne suffit pas"],
+      [16.1, [["Neutre : "], ["Al_{2}", "BL"], ["O_{3}", "OR"]], ["6 charges + et 6 charges −"]],
+      [19.5, "On croise les charges", ["la charge de l'un est l'indice de l'autre"]]];
     /* ---- gestes : ⊕ ajoute un ion, toucher une pièce la retire ---- */
     c.pointer(function(type, q){ var p = V.pt(q), h = null; (G.h || []).forEach(function(z){ if (D.inBox(z[2], p)) h = z; }); if (type === "move"){ c.cv.style.cursor = h ? "pointer" : "default"; return; }
       if (type === "down" && !h && demo.on){ demo.stop(); E = {ca:E.ca, an:E.an, C:E.C.filter(function(t){ return t <= T; }), A:E.A.filter(function(t){ return t <= T; })}; wake = 4; render(); return; }
@@ -394,16 +392,16 @@ SFA.sim({
     var us = 0;
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, mob = W < 420, h = D.titre(demo.t, TI), q1 = qc(), q2 = qa(), pc = E.C.map(vu), pa = E.A.map(vu), cnt = function(L){ return L.filter(function(z){ return z > 0.8; }).length; }, n = cnt(pc), m = cnt(pa), s = n * q1 - m * q2, r = build(E.ca, E.an), ok = s === 0 && n > 0, K = ok ? n / r.n : 1, f = formule(r), nom = r.nom.split(" (")[0];
       M.page(ctx, W, H); G.h = [];
-      if (on) M.head(ctx, W, h[1], h[2], D.u(demo.t, h[0], h[0] + 0.3));
+      if (on) M.head(ctx, W, h[1], h[2], h[0] ? D.u(demo.t, h[0], h[0] + 0.3) : 1);
       else if (ok) M.head(ctx, W, [["Neutre : "]].concat(f), K > 1 ? ["proportions simplifiées : on garde les plus petits nombres", "on garde les plus petits nombres"] : [nom + (r.n > 1 && CAT[E.ca][3] || r.m > 1 && AN[E.an][3] ? " ; ion répété : parenthèses" : ""), nom]);
       else M.head(ctx, W, [["Charge totale : "], [(s > 0 ? "+" : "−") + Math.abs(s), "RO"]], s > 0 ? ["une charge + est seule : ajoute un anion avec ⊕".replace("une charge + est seule", s > 1 ? s + " charges + sont seules" : "une charge + est seule"), "il manque des charges −"] : [(s < -1 ? -s + " charges − sont seules" : "une charge − est seule") + " : ajoute un cation avec ⊕", "il manque des charges +"]);
       /* équation de formation : les nombres suivent les ions présents */
       var co = function(z){ return z > 1 ? z + " " : ""; }, L = [[co(n) + ion(E.ca, 1), "BL"], [" + ", "EN"], [m ? co(m) + ion(E.an, 0) : "…", "OR"], [" → ", "EN"]].concat(ok ? (K > 1 ? [[K + " ", "EN"]] : []).concat(f) : [["?", "RO"]]), fs = mob ? 35 : 41, lw = function(){ return L.reduce(function(a, p){ return a + M.w(ctx, p[0], fs); }, 0); }, tw = lw(), ye = 132, X = [], x;
       while (tw > W - 40 && fs > 15){ fs -= 0.5; tw = lw(); } x = (W - tw) / 2; L.forEach(function(p){ X.push(x); x += M.T(ctx, p[0], x, ye, {s:fs, c:p[1]}); });
       /* croisement des charges */
-      var cr = on ? Math.min(D.u(demo.t, 20.4, 21.3), 1 - D.u(demo.t, 22.7, 23)) : 0;
+      var cr = on ? D.u(demo.t, 19.8, 20.9) : 0;
       if (cr > 0 && ok && r.n > 1 && r.m > 1){ var bout = function(i){ return X[i] + M.w(ctx, L[i][0], fs); }, sA = X[0] + M.w(ctx, "2 Al", fs) + fs * 0.20, sO = X[2] + M.w(ctx, "3 O", fs) + fs * 0.20, iA = bout(4) - fs * 0.18, iO = bout(5) - fs * 0.16;
-        [[sA, iO, "BL", 50], [sO, iA, "OR", 30]].forEach(function(z){ var P = [], i, N = 40, hh = z[3]; for (i = 0; i <= N * cr; i++){ var v = i / N, a = 1 - v, y0 = ye - fs * 0.68, y1 = ye - fs * 0.03; P.push([a * a * a * z[0] + 3 * a * a * v * (z[0] + 6) + 3 * a * v * v * z[1] + v * v * v * z[1], a * a * a * y0 + 3 * a * a * v * (y0 - hh * 0.62) + 3 * a * v * v * (y0 - hh * 0.62) + v * v * v * y1]); } if (P.length > 3){ M.line(ctx, P.slice(0, -1), z[2], 2); var e = P[P.length - 1], d = P[P.length - 3]; M.fl(ctx, d[0], d[1], e[0], e[1], z[2], 2, 10); } }); }
+        [[sA, iO, "BL", 50], [sO, iA, "OR", 30]].forEach(function(z){ var P = [], i, N = 40, hh = z[3]; for (i = 0; i <= N * cr; i++){ var v = i / N, a = 1 - v, y0 = ye - fs * 0.68, y1 = ye - fs * 0.13; P.push([a * a * a * z[0] + 3 * a * a * v * (z[0] + 6) + 3 * a * v * v * z[1] + v * v * v * z[1], a * a * a * y0 + 3 * a * a * v * (y0 - hh * 0.62) + 3 * a * v * v * (y0 - hh * 0.62) + v * v * v * y1]); } if (P.length > 3){ M.line(ctx, P.slice(0, -1), z[2], 2); var e = P[P.length - 1], d = P[P.length - 3]; M.fl(ctx, d[0], d[1], e[0], e[1], z[2], 2, 10); } }); }
       if (ok) M.T(ctx, nom, W / 2, 174, {s:mob ? 19 : 22, st:"i", a:"center", mx:W - 40}); else M.T(ctx, "pas encore neutre", W / 2, 174, {s:mob ? 17 : 19, st:"i", a:"center", c:"GR"});
       /* pièces : cations en haut, anions dessous, chaque charge + face à une charge − */
       var U = Math.max(r.n * q1, E.C.length * q1, E.A.length * q2), cible = Math.min((W - 100) / U, 132); us = on || !us ? cible : us + (cible - us) * 0.2; if (Math.abs(us - cible) < 0.3) us = cible; else wake = Math.max(wake, 0.5);
@@ -420,11 +418,11 @@ SFA.sim({
       /* ⊕ : ajouter un ion */
       if (!on) [["c", E.C.length, q1, yc + hc * 0.5, "BL"], ["a", E.A.length, q2, ya + ha * 0.56, "OR"]].forEach(function(z){ if (z[1] >= MAXN[z[2]]) return; var manq = s && (s > 0) === (z[0] === "a"), xx = xg + z[1] * z[2] * u + (manq ? Math.abs(s) * u / 2 : 27); M.poi(ctx, xx, z[3], z[4], 12, manq ? T0 : null); signe(ctx, xx, z[3], 5, 1, z[4]); G.h.push(["+", z[0], [xx - (manq ? Math.max(24, Math.abs(s) * u / 2) : 24), z[3] - (manq ? 46 : 26), xx + (manq ? Math.max(24, Math.abs(s) * u / 2) : 24), z[3] + (manq ? 46 : 26)]]); });
       /* bilan des charges */
-      M.eq(ctx, [[n + " × (+" + q1 + ")", "BL"], [" + ", "EN"], [m + " × (−" + q2 + ")", "OR"], [" = ", "EN"], [ok ? "0" : (s > 0 ? "+" : "−") + Math.abs(s), ok ? "VE" : "RO"]], W / 2, 510, {s:mob ? 27 : 31, mx:W - 40});
+      M.eq(ctx, [[n + " × (+" + q1 + ")", "BL"], [" + ", "EN"], [m + " × (−" + q2 + ")", "OR"], [" = ", "EN"], [ok || !s ? "0" : (s > 0 ? "+" : "−") + Math.abs(s), ok ? "VE" : "RO"]], W / 2, 510, {s:mob ? 27 : 31, mx:W - 40});
       M.leg(ctx, W, H - 32, [["cations : charges +", "BL"], ["anions : charges −", "OR"], ["neutre : total 0", "VE"]], mob ? 15 : 16.5); V.end();
       /* cases et note */
       ro.set(0, ok ? r.f : "?"); ro.set(1, ok ? r.nom : "?"); ro.set(2, ok ? r.fam : "?"); ro.set(3, plat(n, m, s)); var g = gcd(q1, q2), cl = CAT[E.ca][0] + chg(q1), al = (E.an === "OH" ? "HO" : AN[E.an][0]) + chg(-q2), par = (r.n > 1 && CAT[E.ca][3]) || (r.m > 1 && AN[E.an][3]);
-      nt(!ok ? "Somme des charges : " + (s > 0 ? "+" : "−") + Math.abs(s) + ". Il manque des " + (s > 0 ? "anions (−)." : "cations (+).") : E.ca === "H" ? "L'ion H⁺ associé à un anion donne " + (r.fam === "eau" ? "de l'eau." : "un <b>acide</b>.") + " " + plat(n, m, s) + "." : "Croisement des charges : " + cl + " porte " + q1 + ", " + al + " porte " + q2 + " ; donc " + (g > 1 ? "indices " + q2 + " et " + q1 + ", simplifiés par " + g + " : " : "") + r.n + " cation" + (r.n > 1 ? "s" : "") + " pour " + r.m + " anion" + (r.m > 1 ? "s" : "") + "." + (par ? " L'ion polyatomique répété se met entre parenthèses." : ""), ok ? "ok" : ""); }
+      nt(!ok ? "Somme des charges : " + (s > 0 ? "+" : s < 0 ? "−" : "") + Math.abs(s) + ". Il manque des " + (s > 0 ? "anions (−)." : "cations (+).") : E.ca === "H" ? "L'ion H⁺ associé à un anion donne " + (r.fam === "eau" ? "de l'eau." : "un <b>acide</b>.") + " " + plat(n, m, s) + "." : "Croisement des charges : " + cl + " porte " + q1 + ", " + al + " porte " + q2 + " ; donc " + (g > 1 ? "indices " + q2 + " et " + q1 + ", simplifiés par " + g + " : " : "") + r.n + " cation" + (r.n > 1 ? "s" : "") + " pour " + r.m + " anion" + (r.m > 1 ? "s" : "") + "." + (par ? " L'ion polyatomique répété se met entre parenthèses." : ""), ok ? "ok" : ""); }
     k.draw(function(){ wake = Math.max(wake, 1); render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { T += dt; wake -= dt; var nn = E.C.length * qc() - E.A.length * qa(); if (wake > 0 || nn) render(); } }).play(); drive(0);
   }

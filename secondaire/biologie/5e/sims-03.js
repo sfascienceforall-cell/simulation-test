@@ -461,7 +461,7 @@ SFA.sim({
   aRetenir: "Type 1 : les cellules β du pancréas sont détruites (maladie auto-immune) : plus d'insuline, la glycémie s'envole. Type 2 : l'insuline est présente, parfois même en excès, mais les cellules cibles y répondent mal (résistance) ; la sécrétion finit par s'épuiser. Ce qui compte, c'est le produit insuline × sensibilité. Critère OMS : glycémie à jeun ≥ 1,26 g/L (à confirmer) = diabète.",
   piege: "Le diabète n'est pas « trop de sucre mangé », et « beaucoup d'insuline » ne veut pas dire « bien réglé » : dans le type 2, l'insuline est haute et la glycémie aussi. Le type 1 n'est pas causé par l'alimentation. Valeurs d'un modèle simplifié (plafonné à 6 g/L), non diagnostiques.",
   build: function(k, S){
-    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 26.2, T0 = 0, G = {}, drag = "", TT = 300, REP = 30;
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25.6, T0 = 0, G = {}, drag = "", TT = 300, REP = 30;
     var res, cap, lib = false;
     var pr = k.select("Profil", [["n", "En bonne santé"], ["1", "Diabète de type 1 (non traité)"], ["2", "Diabète de type 2"], ["p", "Prédiabète"], ["x", "Réglage libre"]], "2", function(v){ var m = {n: [0, 100], 1: [0, 0], 2: [70, 40], p: [60, 70]}[v]; lib = !m; if (m){ res.set(m[0]); cap.set(m[1]); } stop(); });
     res = k.slider("Résistance à l'insuline", 0, 90, 5, 70, "%", function(){ libre(); }); cap = k.slider("Capacité de sécrétion d'insuline", 0, 100, 5, 40, "%", function(){ libre(); });
@@ -479,16 +479,16 @@ SFA.sim({
     var SAIN = calc(0, 100), IREF = SAIN.Im;
     function pc(m){ return Math.round(m.Im / IREF * 100); }
     /* ---- démonstration ---- */
-    var PH = [[3.6, "n"], [9.2, "1"], [15, "2"], [21, "2"]];
-    function drive(t){ var p = PH[0], i; for (i = 0; i < PH.length; i++) if (t >= PH[i][0]) p = PH[i]; var dep = t < 3.6 ? "n" : p[1];
-      if (pr.value !== dep){ pr.set(dep); } var pp = PROF[dep]; if (+res.value !== pp[0]) res.set(pp[0]); if (+cap.value !== pp[1]) cap.set(pp[1]); G.st = t < 3.6 ? 0 : D.u(t, p[0] + 0.3, p[0] + 0.9); G.bil = t >= 21; tm = t < 3.6 ? D.clamp((t - 0.9) * 80, 0, TT) : D.clamp((t - p[0] - 0.9) * 80, 0, TT); }
+    var PH = [[0, "n", 3.4], [7.4, "1", 10.6], [14, "2", 17.2], [20.6, "2", 20.6]];
+    function drive(t){ var p = PH[0], i; for (i = 0; i < PH.length; i++) if (t >= PH[i][0]) p = PH[i]; var dep = p[1];
+      if (pr.value !== dep){ pr.set(dep); } var pp = PROF[dep]; if (+res.value !== pp[0]) res.set(pp[0]); if (+cap.value !== pp[1]) cap.set(pp[1]); G.st = t >= p[2] ? 1 : 0; G.bil = t >= 21; tm = D.clamp((t - p[0] - 0.9) * 75, 0, 150); }
     var TI = [[0, "Le sucre reste dans le sang : pourquoi ?"],
-      [3.6, [["En bonne santé : "], ["1,02 g/L", "BL"]], ["deux heures après le repas, tout est rentré dans l'ordre", "deux heures après, tout est rentré dans l'ordre"]],
-      [9.2, "Type 1 : le pancréas ne produit rien", ["les cellules qui fabriquent l'insuline sont détruites"]],
-      [12.4, [["Le sucre s'accumule : "], ["4,10 g/L", "RO"]], ["à jeun déjà, sans insuline rien n'entre dans les cellules", "à jeun déjà : sans insuline, rien n'entre"]],
-      [15, "Type 2 : de l'insuline, et même trop", ["le pancréas sécrète plus que la normale"]],
-      [18, [["Les cellules n'écoutent plus : "], ["1,41 g/L", "RO"]], ["elles ne laissent entrer que le tiers du sucre habituel", "elles laissent entrer trois fois moins de sucre"]],
-      [21, "Ce qui compte, c'est le produit des deux", ["beaucoup d'insuline sur des cellules sourdes ne sert à rien", "beaucoup d'insuline sur des cellules sourdes"]]];
+      [3.4, [["En bonne santé : "], ["1,02 g/L", "BL"]], ["deux heures après le repas, tout est rentré dans l'ordre", "deux heures après, tout est rentré dans l'ordre"]],
+      [7.4, "Type 1 : le pancréas ne produit rien", ["les cellules qui fabriquent l'insuline sont détruites"]],
+      [10.6, [["Deux heures après : "], ["6,00 g/L", "RO"]], ["à jeun, elle était déjà à 4,10 g/L", "à jeun : déjà 4,10 g/L"]],
+      [14, "Type 2 : de l'insuline, et même trop", ["le pancréas sécrète plus que la normale"]],
+      [17.2, [["Les cellules n'écoutent plus : "], ["1,47 g/L", "RO"]], ["deux heures après, la glycémie n'est toujours pas redescendue", "deux heures après, elle n'est pas redescendue"]],
+      [20.6, "Ce qui compte, c'est le produit des deux", ["beaucoup d'insuline sur des cellules sourdes ne sert à rien", "beaucoup d'insuline sur des cellules sourdes"]]];
     /* ---- gestes ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, B = G.B, hb = B && p.y > B.y - 16 && p.y < B.y + 16 && p.x > B.L - 30 && p.x < B.R + 40, ha = A && p.y > A.T - 12 && p.y < A.B + 16 && p.x > A.L - 14 && p.x < A.R + 14;
       if (type === "down"){ drag = hb ? "s" : ha ? "t" : ""; if (drag) stop(); }
@@ -517,7 +517,7 @@ SFA.sim({
       if (rs || cp < 100) trace(SAIN, TT, M.pale(ctx, "BL", 0.62), 1.8, [4, 4]);
       trace(m, Math.max(1, tm), "BL", 3);
       /* la courbe sort du cadre : on le dit */
-      if (tm > 14 && (!on || pret)){ var yv = A.Y(Math.min(ym, g)), hb = g > ym - 0.5 || (g < 1.26 && g > 1.26 - 0.34 * ym / 3), dr2 = tm > TT * 0.72; M.T(ctx, F2(g) + " g/L", A.X(tm) + (dr2 ? -12 : 12), yv + (hb ? 19 : -17), {s: mob ? 15 : 17, c: "BL", a: dr2 ? "right" : "left"}); }
+      if (tm > 14 && (!on || pret)){ var yv = A.Y(Math.min(ym, g)), dr2 = tm > TT * 0.62, ye = yv - (mob ? 19 : 21); if (ye < A.T + 12) ye = yv + (mob ? 20 : 22); M.T(ctx, F2(g) + " g/L", A.X(tm) + (dr2 ? -4 : 4), ye, {s: mob ? 15 : 17, c: "BL", a: dr2 ? "right" : "left", fond: 1}); }
       M.pt(ctx, A.X(tm), A.Y(Math.min(ym, g)), "BL", 5.5);
       /* ---- les deux barres ---- */
       var bl = mob ? 86 : 96, br = W - (mob ? 54 : 62), y0 = mob ? 466 : 476, dy = mob ? 38 : 40, sc = function(v){ return bl + (br - bl) * D.clamp(v, 0, 150) / 150; };
@@ -537,7 +537,7 @@ SFA.sim({
       ro.set(0, cch ? "?" : F2(m.jeun) + " g/L"); ro.set(1, cch ? "?" : F2(m.pic) + " g/L"); ro.set(2, cch ? "?" : F2(m.h2) + " g/L");
       ro.set(3, cch ? "?" : m.jeun >= 1.26 ? "≥ 1,26 : diabète" : m.jeun >= 1.10 ? "1,10–1,25 : anormale" : "normale");
       var fort = sen <= 50 && ins >= 100;
-      if (on && t < 3.6) nt("Soixante grammes de glucides arrivent dans le sang : regarde la glycémie monter, puis redescendre."); else if (cch) nt("Le repas apporte 60 g de glucides : regarde la glycémie monter, puis ce que l'insuline arrive à en faire.");
+      if (on && t < 3.4) nt("Soixante grammes de glucides arrivent dans le sang : regarde la glycémie monter, puis redescendre."); else if (cch) nt("Le repas apporte 60 g de glucides : regarde la glycémie monter, puis ce que l'insuline arrive à en faire.");
       else if (cp === 0) nt("Aucune insuline produite : le glucose ne peut pas entrer dans les cellules, la glycémie s'envole (modèle plafonné à 6 g/L). C'est le diabète de type 1 non traité.", "warn");
       else if (m.jeun >= 1.26) nt(fort ? "L'insuline dépasse la normale (" + ins + " %), mais les cellules n'en écoutent que " + sen + " % : l'action réelle tombe à " + act + " %, et la glycémie à jeun reste au-dessus de 1,26 g/L. À la longue, les cellules β s'épuisent." : "Glycémie à jeun ≥ 1,26 g/L : critère de diabète. L'action réelle de l'insuline n'est que de " + act + " % de la normale.", "warn");
       else if (m.jeun >= 1.10) nt("Glycémie à jeun entre 1,10 et 1,25 g/L : prédiabète. L'action réelle de l'insuline est descendue à " + act + " % de la normale ; le pancréas compense encore en sécrétant " + ins + " %.", "warn");

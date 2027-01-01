@@ -508,50 +508,75 @@ function sir(R0, cov, ve, days){
   }
   return {out: out, Im: Im, tm: tm, s0: s0, fin: 1 - cov * ve - S};
 }
+/* <v8 b5-c05-collective> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : R = R₀ × (1 − p) ; l'arbre des contagions coupé par les immunisés, et la courbe de l'épidémie */
+var M = D.M, H = 620;
 SFA.sim({
   id: "b5-c05-collective", ch: "c05", tag: "Épidémie",
   titre: "Immunité collective : combien faut-il vacciner ?",
-  resume: "R₀, couverture vaccinale, efficacité → courbe épidémique et nombre de personnes touchées.",
-  but: "Une population de 400 personnes (chaque point). Choisis la contagiosité (R₀), la proportion de vaccinés et l'efficacité du vaccin. Déplace le jour ou lance l'animation : qui est protégé, infecté, guéri ? Trouve la couverture qui empêche l'épidémie.",
+  resume: "Un malade en contamine 3, puis 9, puis 27. Combien d'immunisés faut-il pour couper toutes les chaînes de contagion ?",
+  but: "Glisse l'anneau vert pour vacciner plus ou moins de monde, et change la contagiosité R₀ : chaque branche orange est une contagion, chaque anneau vert une personne immunisée qui l'arrête. Cherche la part d'immunisés à partir de laquelle R passe sous 1, et compare la courbe de l'épidémie à celle sans vaccin.",
   aRetenir: "Une épidémie ne démarre que si chaque cas en infecte plus d'un autre : R₀ × (part de personnes sensibles) > 1. Il suffit donc que la proportion de personnes immunisées dépasse 1 − 1/R₀ pour protéger aussi les non-vaccinés (immunité collective). Pour une maladie très contagieuse (R₀ = 12–18, comme la rougeole), il faut environ 92–95 % de la population immunisée.",
   piege: "L'immunité collective protège ceux qui ne peuvent pas être vaccinés seulement si la couverture est suffisante. Et elle dépend de R₀ : le seuil n'est pas le même pour toutes les maladies. Modèle SIR simplifié (période infectieuse 5 jours, population homogène).",
   build: function(k, S){
-    var c = k.canvas(190), g = k.canvas(250), pal = S.draw.palette;
-    var R0 = k.slider("R₀ (nombre moyen de personnes infectées par un cas)", 1, 18, 0.5, 3, "");
-    var cov = k.slider("Couverture vaccinale", 0, 100, 1, 40, "%");
-    var ve = k.slider("Efficacité du vaccin", 50, 100, 5, 95, "%");
-    var day = k.slider("Jour", 0, 200, 1, 40, "j");
-    var ro = k.readouts(["Seuil d'immunité collective", "Part immunisée", "Pic d'infectés", "Total infectés"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ day.set(Math.min(200, day.value + dt * 25)); if (day.value >= 200) lp.pause(); k.redraw(); });
-    k.button("Lecture / pause", function(){ if (lp.running) lp.pause(); else { if (day.value >= 200) day.set(0); lp.play(); } }, true);
-    var order = null;
-    k.draw(function(){
-      var m = sir(R0.value, cov.value / 100, ve.value / 100, 200), pc = (1 - 1 / R0.value) / (ve.value / 100);
-      var imm = cov.value / 100 * ve.value / 100;
-      c.clear();
-      var ax = S.draw.axes(c, {x0: 0, x1: 200, y0: 0, y1: Math.max(10, Math.min(100, Math.ceil(m.Im * 100 / 10) * 10 + 10)), xl: "jours", yl: "% infectés", stepX: 40});
-      B5.poly(c, ax, m.out.filter(function(p, i){ return i % 5 === 0; }).map(function(p){ return [p[0], p[2] * 100]; }), pal.red, 2.8);
-      S.draw.line(c, ax.X(day.value), ax.T, ax.X(day.value), ax.B, pal.ink, 1.4, [5, 4]);
-      /* grille des 400 personnes */
-      g.clear();
-      var N = 400, cols = 40, rows = 10, cw = (g.W - 20) / cols, ch = 14, idx = Math.min(m.out.length - 1, Math.round(day.value * 10)), row = m.out[idx];
-      if (!order){ var rnd = B5.rng(7), a = []; for (var i = 0; i < N; i++) a.push(i); for (i = N - 1; i > 0; i--){ var j = Math.floor(rnd() * (i + 1)), tmp = a[i]; a[i] = a[j]; a[j] = tmp; } order = a; }
-      var nImm = Math.round(imm * N), nI = Math.round(row[2] * N), nR = Math.round(row[3] * N + 0), pos = {}, q;
-      for (q = 0; q < N; q++){
-        var who = order[q], color;
-        if (q < nImm) color = pal.green; else { var r2 = q - nImm; color = r2 < nR ? "#2f6fd6" : (r2 < nR + nI ? pal.red : "#c8ceda"); }
-        var X = 10 + (who % cols) * cw + cw / 2, Y = 12 + Math.floor(who / cols) * (ch + 7);
-        B5.circ(g, X, Y, Math.min(cw, ch) / 2 - 1, color);
-      }
-      B5.leg(g, [["immunisés (vaccin)", pal.green], ["sensibles", "#c8ceda"], ["infectés", pal.red], ["guéris", "#2f6fd6"]], 10, 236);
-      ro.set(0, R0.value <= 1 ? "pas d'épidémie (R₀ ≤ 1)" : S.fmt(100 * (1 - 1 / R0.value), 0) + " % immunisés"); ro.set(1, S.fmt(imm * 100, 0) + " %"); ro.set(2, S.fmt(m.Im * 100, 1) + " %"); ro.set(3, S.fmt(m.fin * 100, 1) + " %");
-      var eff = R0.value * (1 - imm);
-      if (eff <= 1) nt.set("R effectif = R₀ × (1 − part immunisée) = " + S.fmt(eff, 2) + " ≤ 1 : chaque cas infecte moins d'une personne, l'épidémie ne décolle pas : immunité collective atteinte.", "ok");
-      else nt.set("R effectif = " + S.fmt(eff, 2) + " > 1 : l'épidémie démarre. Il faudrait " + S.fmt(100 * pc, 0) + " % de vaccinés (avec cette efficacité) pour la bloquer" + (pc > 1 ? " : impossible avec ce vaccin seul." : "."), "warn");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, G = {}, drag = "", z = {p: 0, n: 0, j: 0}, lec = false;
+    var R0 = k.slider("R₀ (nombre moyen de personnes infectées par un cas)", 1, 18, 0.5, 3, "", stop), cov = k.slider("Couverture vaccinale", 0, 100, 1, 40, "%", stop), ve = k.slider("Efficacité du vaccin", 50, 100, 5, 95, "%", stop), day = k.slider("Jour", 0, 200, 1, 40, "j", function(){ stop(); lec = false; });
+    k.button("Lecture / pause des jours", function(){ var d = demo.on; stop(); lec = d || !lec; if (lec && (d || day.value >= 200)) day.set(0); }, true);
+    var demo = D.demo(k, function(){ R0.set(3); ve.set(95); lec = false; drive(0); }), ro = k.readouts(["Seuil d'immunité collective", "Part immunisée", "Pic de malades", "Total des malades"]), nt = D.note(k);
+    function stop(){ if (!demo.on) return; demo.stop(); cov.set(Math.round(cov.value)); day.set(Math.round(day.value)); }
+    /* ---- modèle SIR : 5 jours de contagion, un malade sur 10 000 au départ ---- */
+    var memo = {}, nm = 0;
+    function sir(r, im){ var q = r + "/" + im.toFixed(5); if (memo[q]) return memo[q]; var g = 0.2, b = r * g, s = 1 - im - 1e-4, I = 1e-4, R = 0, dt = 0.02, P = [], mx = 0, i, a, e; for (i = 0; i <= 10000; i++){ if (i % 50 === 0) P.push(I * 100); if (I > mx) mx = I; a = b * s * I * dt; e = g * I * dt; s -= a; I += a - e; R += e; } if (++nm > 60){ memo = {}; nm = 0; } return (memo[q] = {P: P, mx: mx * 100, fin: (1 - im - s) * 100}); }
+    /* ---- arbre : rangs 0 à n ; chaque malade a R₀ contacts ; les immunisés sont répartis au plus juste parmi les contacts ---- */
+    function arbre(r, p){ var n = r <= 2 ? 4 : r <= 3.25 ? 3 : r <= 5 ? 2 : 1, L = [[{i: 2, m: -1}]], d, acc = 0.5, e1 = 0.5, e2 = 0.5, N = [1]; for (d = 1; d <= n; d++){ var W0 = [], nc = 0; L[d - 1].forEach(function(o, j){ acc += r; while (acc >= 1 - 1e-9){ acc -= 1; var exp = o.i === 2, im; if (exp){ e1 += p; im = e1 >= 1 - 1e-9; if (im) e1 -= 1; } else { e2 += p; im = e2 >= 1 - 1e-9; if (im) e2 -= 1; } W0.push({m: j, i: exp ? im ? 1 : 2 : im ? -1 : 0}); if (exp && !im) nc++; } }); L.push(W0); N.push(nc); } return {n: n, L: L, N: N}; }
+    /* ---- démo ---- */
+    function drive(t){ var cv = t < 14 ? 40 * D.ease(D.u(t, 7.8, 9.4)) : D.lerp(40, 71, D.ease(D.u(t, 14.2, 15.9))); z = {p: cv * 0.95 / 100, n: D.u(t, 0.2, 3.1) * 3.2, j: 200 * D.u(t, 0.3, 5.2), eq: t >= 3.4, s: t >= 16.2}; cov.set(cv); day.set(40); }
+    var TI = [[0, "Faut-il vacciner tout le monde ?"],
+      [3.4, [["Un malade en contamine "], ["3", "OR"]], "puis 9, puis 27 : l'épidémie s'emballe"],
+      [7.7, "On vaccine 40 % des gens"],
+      [9.8, [["R = 1,86", "BL"], [" : ça grandit encore"]], ["chaque malade en contamine presque deux", "presque deux cas par malade"]],
+      [14, "On monte à 71 % de vaccinés"],
+      [16.2, [["R = 0,98", "BL"], [" : elle ne s'emballe plus"]], ["moins d'un nouveau cas par malade, l'épidémie s'éteint", "moins d'un nouveau cas par malade"]],
+      [21.6, [["Non : "], ["2 immunisés sur 3", "VE"], [" suffisent"]], ["pour cette maladie, et ils protègent les autres (en gris)", "ils protègent les autres (en gris)"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), J = G.J, A = G.A; if (!J) return; var hj = Math.abs(p.y - J.y) < 20 && p.x > J.x0 - 16 && p.x < J.x1 + 16, ha = p.x > A.L - 12 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 20; if (type === "move"){ c.cv.style.cursor = hj || ha ? "ew-resize" : "default"; return; } if (type === "up"){ drag = ""; return; } if (type === "down"){ drag = hj ? "j" : ha ? "a" : ""; if (drag){ stop(); lec = false; } } if (!drag) return;
+      if (drag === "j") cov.set(D.clamp(Math.round((p.x - J.x0) / (J.x1 - J.x0) / ve.value * 1e4), 0, 100)); else day.set(D.clamp(Math.round(A.ix(p.x)), 0, 200)); k.redraw(); });
+    /* personne au trait : buste, ou simple rond quand la place manque ; i : 2 malade, 1 immunisé, 0 et − 1 jamais exposés */
+    function pers(ctx, x, y, r, i, a){ D.raw(ctx, function(){ ctx.save(); var col = i === 2 ? "OR" : i === 1 ? "VE" : i === -1 ? M.pale(ctx, "VE", 0.45) : "CL", f = i === 2 ? M.col(ctx, "OR") : i === 1 ? M.col(ctx, M.pale(ctx, "VE", 0.80)) : M.col(ctx, "FD"); ctx.globalAlpha *= a; ctx.strokeStyle = M.col(ctx, col); ctx.fillStyle = f; ctx.lineWidth = i === 2 ? 1.2 : i === 1 ? Math.max(1.6, r * 0.2) : 1.3; ctx.lineJoin = "round";
+      if (r < 5.6){ ctx.beginPath(); ctx.arc(x, y, r * 0.86, 0, 6.2832); ctx.fill(); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(x - r * 0.92, y + r); ctx.bezierCurveTo(x - r * 0.92, y + r * 0.2, x - r * 0.5, y + r * 0.08, x, y + r * 0.08); ctx.bezierCurveTo(x + r * 0.5, y + r * 0.08, x + r * 0.92, y + r * 0.2, x + r * 0.92, y + r); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - r * 0.46, r * 0.52, 0, 6.2832); ctx.fill(); ctx.stroke(); } ctx.restore(); }); }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, r0 = +R0.value, p = on ? z.p : cov.value * ve.value / 1e4, pc = Math.round(p * 100 + 1e-6), r = r0 * (1 - p), se = 1 - 1 / r0, pv = se / (ve.value / 100), K = sir(r0, p), K0 = sir(r0, 0), i, d, q1 = on && !z.eq, q3 = on && t >= 7.7 && t < 9.7 || on && t >= 14 && t < 16.1, q2 = on && !z.s, ok = r <= 1;
+      ctx.save(); ctx.translate(-V.ox, 0); M.page(ctx, c.W / V.sc, H + 2); ctx.restore();
+      if (on && t < 3.4){ var tq = h[1], sq = 29; if (M.w(ctx, tq, 23, "b") <= W - 40){ while (M.w(ctx, tq, sq, "b") > W - 40) sq -= 0.5; M.T(ctx, tq, 20, 42, {s: sq, st: "b"}); } else { M.T(ctx, "Faut-il vacciner", 20, 30, {s: 25, st: "b"}); M.T(ctx, "tout le monde ?", 20, 61, {s: 25, st: "b"}); } }
+      else if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else M.head(ctx, W, [["R = " + D.fx(r, 2), "BL"], [ok ? " : pas d'épidémie" : " : l'épidémie grandit"]], r0 === 1 ? ["un malade n'en contamine qu'un : rien ne s'emballe", "elle ne peut pas s'emballer"] : pv > 1 ? ["seuil : " + D.fx(se * 100, 0) + " % d'immunisés, hors de portée de ce vaccin", "seuil hors de portée de ce vaccin"] : ["seuil : " + D.fx(se * 100, 0) + " % d'immunisés, soit " + D.fx(Math.ceil(pv * 100 - 1e-9), 0) + " % de vaccinés", "seuil : " + D.fx(se * 100, 0) + " % d'immunisés"]);
+      /* formule, puis les nombres */
+      M.eq(ctx, [["*R*", "BL"], " = ", ["*R*_{0}", "OR"], " × (1 − ", ["*p*", "VE"], ")"], W / 2, 104, {s: mob ? 29 : 32}); M.eq(ctx, [[D.fx(r, 2), "BL"], " = ", [D.nz(r0, 1), "OR"], " × (1 − ", [D.fx(pc / 100, 2), "VE"], ")"].map(function(e, n){ return n === 0 && (q1 || q3) ? ["?", "BL"] : e; }), W / 2, 142, {s: mob ? 25 : 28});
+      /* jauge des immunisés, à glisser ; seuil */
+      var J = G.J = {y: 180, x0: mob ? 118 : 146, x1: W - 66}, xj = D.lerp(J.x0, J.x1, p), xs = D.lerp(J.x0, J.x1, se); M.T(ctx, mob ? "immunisés" : "immunisés (*p*)", 20, J.y, {s: 16, st: "i", c: "VE"}); M.line(ctx, [[J.x0, J.y], [J.x1, J.y]], "CL", 5); M.line(ctx, [[J.x0, J.y], [xj, J.y]], "VE", 5); M.T(ctx, pc + " %", W - 16, J.y, {s: 16.5, c: "VE", a: "right"});
+      if (!q2 && r0 > 1){ M.line(ctx, [[xs, J.y - 11], [xs, J.y + 11]], "EN", 1.8); M.T(ctx, "seuil " + D.fx(se * 100, 0) + " %", D.clamp(xs, J.x0 + 30, J.x1 - 20), J.y + 21, {s: 14.5, st: "i", a: "center"}); } if (on) M.pt(ctx, xj, J.y, "VE", 7); else M.poi(ctx, xj, J.y, "VE", 8, T0);
+      /* arbre des contagions */
+      var A0 = arbre(r0, p), n = A0.n, ya = 226, yz = 386, dy = (yz - ya) / n, x0 = mob ? 58 : 74, x1 = W - 16, X = function(d, j){ return x0 + (j + 0.5) / A0.L[d].length * (x1 - x0); }, rr = A0.L.map(function(l){ return Math.min(mob ? 13 : 14, (x1 - x0) / l.length * 0.43); }), av = on ? z.n : 99;
+      for (d = 1; d <= n; d++) A0.L[d].forEach(function(o, j){ var xa = X(d - 1, o.m), ya1 = ya + dy * (d - 1) + Math.max(rr[d - 1], 5) + 2, xb = X(d, j), yb = ya + dy * d - Math.max(rr[d], 5) - 3, u = D.clamp(av - (d - 1), 0, 1); if (o.i <= 0){ M.line(ctx, [[xa, ya1], [xb, yb]], M.pale(ctx, "CL", 0.35), 1); return; } M.line(ctx, [[xa, ya1], [xb, yb]], M.pale(ctx, "CL", 0.2), 1); var xe = D.lerp(xa, xb, u), ye = D.lerp(ya1, yb, u); if (o.i === 2){ if (u > 0) M.line(ctx, [[xa, ya1], [xe, ye]], "OR", 1.8); if (u >= 1){ var f = (T0 * 0.55 + d * 0.3 + o.m * 0.13) % 1; M.pt(ctx, D.lerp(xa, xb, f), D.lerp(ya1, yb, f), "OR", 2.2); } } else if (u > 0){ var ua = Math.min(u, 0.80); M.line(ctx, [[xa, ya1], [D.lerp(xa, xb, ua), D.lerp(ya1, yb, ua)]], M.pale(ctx, "OR", 0.35), 1.4, [3, 3]); if (u >= 0.8){ var aa = Math.atan2(yb - ya1, xb - xa), bx = D.lerp(xa, xb, 0.84), by = D.lerp(ya1, yb, 0.84), l = Math.min(7, rr[d] * 0.8 + 1.5); M.line(ctx, [[bx - Math.sin(aa) * l, by + Math.cos(aa) * l], [bx + Math.sin(aa) * l, by - Math.cos(aa) * l]], "VE", 2.6); } } });
+      for (d = 0; d <= n; d++){ A0.L[d].forEach(function(o, j){ var vu = av >= d - 0.05, et = vu ? o.i : o.i === 1 || o.i === -1 ? -1 : 0; pers(ctx, X(d, j), ya + dy * d, rr[d], et, 1); }); if (av >= d - 0.05) M.T(ctx, A0.N[d] + " cas", 16, ya + dy * d, {s: mob ? 14.5 : 16.5, st: "i", c: "OR"}); }
+      /* courbe de l'épidémie */
+      var my = K0.mx, pas = my > 40 ? 20 : my > 18 ? 10 : my > 8 ? 5 : my > 3 ? 2 : 1, y1 = Math.max(pas * 2, Math.ceil(my * 1.06 / pas) * pas), A = G.A = M.axes(ctx, {L: 50, R: W - 32, T: 434, B: 540, x0: 0, x1: 200, y0: 0, y1: y1, quad: true, xt: [0, 50, 100, 150].map(function(v){ return [v, "" + v]; }), yt: (function(){ var a = [], v; for (v = 0; v <= y1 + 1e-9; v += pas * (y1 / pas > 4 ? 2 : 1)) a.push([v, v ? v + " %" : "0"]); return a; })(), nx: "jours", nxb: true, s: 14}), jm = on && t < 7.7 ? z.j : 200;
+      function courbe(P, b, col, w, ds){ var L = []; for (i = 0; i <= Math.min(200, b); i++) L.push([A.X(i), A.Y(P[i])]); if (L.length > 1) M.line(ctx, L, col, w, ds); }
+      M.T(ctx, mob ? "malades (%)" : "part de malades dans la population", 20, 412, {s: 15, c: "GR"}); if (p > 0.005){ courbe(K0.P, 200, "GR", 1.5, [4, 4]); var ip = K0.P.indexOf(Math.max.apply(0, K0.P)); if (r0 > 1.9) M.T(ctx, "sans vaccin", Math.min(A.X(ip) + 20, A.R - 76), A.Y(K0.mx * 0.9), {s: 14.5, st: "i", c: "GR"}); } courbe(K.P, jm, "OR", 3);
+      if (on && p > 0.3 || !on && p > 0.005) { if (!q3){ var ik = K.P.indexOf(Math.max.apply(0, K.P)), pl = K.mx < 0.02 * y1; M.T(ctx, pl ? K.mx < 0.05 ? "pas d'épidémie" : "pic à " + D.nz(K.mx, 1) + " %" : "pic à " + D.nz(K.mx, K.mx < 9.95 ? 1 : 0) + " %", pl ? A.R + 6 : Math.min(A.X(ik) + 20, A.R - 74), pl ? A.Y(0) - 16 : A.Y(K.mx) + (K0.mx - K.mx < 0.25 * y1 && r0 > 1.9 ? 30 : K.mx < 0.3 * y1 ? -17 : -6), {s: 15.5, st: "i", c: "OR", a: pl ? "right" : "left"}); } }
+      if (on && t < 7.7){ if (jm > 1 && jm < 200) M.pt(ctx, A.X(jm), A.Y(K.P[Math.round(jm)]), "OR", 5); } else if (!on){ i = Math.round(day.value); M.line(ctx, [[A.X(i), A.Y(K.P[i])], [A.X(i), A.B]], "GR", 1, [3, 3]); M.poi(ctx, A.X(i), A.Y(K.P[i]), "OR", 7, T0); }
+      M.leg(ctx, W, H - 24, [["*R* : cas par malade", "BL"], ["*R*_{0} : sans immunité", "OR"], ["*p* : part immunisée", "VE"]], mob ? 14 : 15); V.end();
+      /* cases et note */
+      ro.set(0, q2 ? "?" : r0 <= 1 ? "aucun (R₀ = 1)" : D.fx(se * 100, 0) + " % d'immunisés"); ro.set(1, pc + " %"); ro.set(2, q1 || q3 ? "?" : D.fx(K.mx, 1) + " %"); ro.set(3, q1 || q3 ? "?" : D.fx(K.fin, 1) + " %");
+      if (on) nt("Exemple : R₀ = 3, vaccin efficace à 95 %. Anneau vert : immunisé, il arrête la contagion. Silhouette grise : ni vaccinée ni contaminée, protégée par les autres.");
+      else { i = Math.round(day.value); var jr = " Jour " + i + " : " + D.fx(K.P[i], 1) + " % de malades."; if (r0 <= 1) nt("R₀ = 1 : chaque malade n'en contamine qu'un, l'épidémie ne peut pas s'emballer." + jr, "ok"); else if (ok) nt("R = " + D.fx(r, 2) + " : chaque malade contamine " + (r > 0.995 ? "au plus une personne" : "moins d'une personne") + " en moyenne. L'immunité collective est atteinte." + jr, "ok"); else nt("R = " + D.fx(r, 2) + ", plus grand que 1 : l'épidémie démarre. " + (pv > 1 ? "Avec ce vaccin efficace à " + ve.value + " %, le seuil de " + D.fx(se * 100, 0) + " % d'immunisés ne peut pas être atteint." : "Il faudrait vacciner " + D.fx(Math.ceil(pv * 100 - 1e-9), 0) + " % des gens (vaccin efficace à " + ve.value + " %) pour la bloquer.") + jr, "warn"); } }
+    drive(0); k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (lec){ day.set(Math.min(200, day.value + dt * 25)); if (day.value >= 200) lec = false; } render(); }).play();
   }
 });
+})();
+/* </v8 b5-c05-collective> */
 
 /* ---------- VIH ---------- */
 /* <v8 b5-c05-vih> */

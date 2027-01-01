@@ -809,7 +809,7 @@ var D = SFA.LX8;
 var Q = D.Q, H = 620, CP = "#2b9482", CH = "#2a66c8", CT = "#e58a2b", CO = "#cf3b31", CHT = "#1f57b0", COT = "#b85c00";
 SFA.sim({
   id: "b4-3d-atp", ch: "c07", tag: "3D · la turbine à ATP",
-  titre: "La mitochondrie fabrique l'ATP : des pompes et une turbine",
+  titre: "La mitochondrie fabrique l'ATP\u00a0: des pompes et une turbine",
   resume: "Dans la membrane de la mitochondrie, des pompes entassent des H⁺ ; ils repassent par une turbine, l'ATP synthase, qui fabrique l'ATP. Coupe l'oxygène : tout s'arrête.",
   but: "Glisse la maquette pour la tourner. Glisse le bouton « O₂ disponible » sous la maquette : regarde la réserve de H⁺, la turbine et l'ATP fabriqué. Essaie ensuite le cyanure (qui bloque la dernière pompe) et la membrane percée.",
   aRetenir: "La respiration cellulaire se termine dans la membrane interne de la mitochondrie. L'énergie du glucose actionne des pompes qui entassent des H⁺ d'un côté de la membrane ; les H⁺ reviennent par l'ATP synthase, qui tourne et fabrique l'ATP (ADP + Pi → ATP). Le dioxygène récupère les électrons à la sortie des pompes et devient de l'eau : sans lui, tout s'arrête. Bilan : environ 30 ATP par glucose, contre 2 par la fermentation.",

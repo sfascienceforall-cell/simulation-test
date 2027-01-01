@@ -558,3 +558,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : b4-c04-lactase (maquette), b4-c10-adn, b5-c01-refractaire, b5-c04-fievre, b5-c05-vaccin (manuel) ; retouches m4-c08-translation, m4-c08-chasles, m3-c10-cercle, m4-c04-delta, m5-c01-composee, b4-c03-pompe. Lot W75 fini.
 - Vague 11 : b4-c06-levures, b4-c07-mb, b5-c01-blocage, b5-c05-vih, b5-c08-gametes-age, b6-c01-abo ; retouche m5-c08-equation. Lot T18 fini.
 - Vague 11 : b4-c06-effort, b4-c08-adn, b4-c10-cancer, b5-3d-synapse, b5-c03-diabete, b5-c04-temperature ; retouche m5-c09-cavaliere.
+- Vague 11 : b4-c06-etapes, b5-c09-cycle, c3-c01-atelier (maquettes), b5-c05-collective, b6-c01-echiquier (manuel), b6-c03-ecaille ; retouches b4-c10-cancer, b5-c03-diabete, b4-3d-atp, b5-c01-refractaire. **Pause demandée par Enzo à 22 h 24, reprise demain** : agents arrêtés, lots en cours W78, W80 à W85 et T19.

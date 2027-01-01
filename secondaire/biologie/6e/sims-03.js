@@ -559,53 +559,100 @@ SFA.sim({
 })();
 /* </v8 b6-c03-recombinaison> */
 
+/* <v8 b6-c03-ecaille> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma animé » : une vraie chatte écaille de tortue ; on remonte à l'embryon, chaque cellule éteint un X au hasard, puis ses cellules filles colorent le pelage */
+var H = 620, OR = "#e8872b", NO = "#2a272c", OT = "#b65a00", GX = "#9aa6b6", PW = 400, PH = 236;
 SFA.sim({
   id: "b6-c03-ecaille", ch: "c03", tag: "Originale",
   titre: "Chats écaille de tortue : l'inactivation d'un chromosome X",
-  resume: "Chez une chatte XᴼXᴺ, chaque cellule de l'embryon inactive au hasard l'un de ses deux X : le pelage devient une mosaïque.",
-  but: "Le gène de la couleur orange est porté par le chromosome X (Xᴼ orange, Xᴺ non-orange, noir). Choisis un génotype, le nombre de cellules fondatrices et fais avancer le développement pour voir se former les plages de couleur.",
+  resume: "Pourquoi cette chatte est-elle orange et noire ? Remonte à l'embryon : chaque cellule y éteint au hasard l'un de ses deux X.",
+  but: "Le gène de la couleur orange est porté par le chromosome X (Xᴼ orange, Xᴺ non-orange, noir). Touche une plage du pelage pour voir toutes les cellules nées de la même cellule de départ. Change le génotype, le nombre de cellules de départ ou le stade du développement.",
   aRetenir: "Dans chaque cellule d'une femelle, un des deux X est inactivé au hasard très tôt dans l'embryon ; toutes les cellules filles gardent le même choix. Une chatte XᴼXᴺ est donc une mosaïque de plages orange et noires. Il y a peu de cellules fondatrices : plages grandes ; beaucoup : plages petites.",
   piege: "Ce n'est pas un mélange de couleurs dans chaque cellule : chaque cellule exprime un seul X. Les mâles écaille de tortue sont rares et ont un chromosome X en trop (XᴼXᴺY), ils sont souvent stériles. Modèle simplifié : le motif réel dépend aussi d'un autre gène (taches blanches).",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.95}), P = S.draw.palette;
-    var gt = k.select("Génotype", [["f", "Femelle XᴼXᴺ (écaille de tortue)"], ["o", "Femelle XᴼXᴼ (orange)"], ["n", "Femelle XᴺXᴺ (noire)"], ["mo", "Mâle XᴼY (orange)"], ["mn", "Mâle XᴺY (noir)"], ["kl", "Mâle XᴼXᴺY (rare, stérile)"]], "f");
-    var N = k.slider("Cellules fondatrices (au moment de l'inactivation)", 2, 64, 1, 12, "");
-    var st = k.slider("Stade du développement", 5, 100, 5, 100, "%");
-    var seed = 1; k.button("Nouvel embryon", function(){ seed++; });
-    var ro = k.readouts(["Cellules orange", "Plages (zones d'une couleur)"]);
-    var note = k.note("", "");
-    var G = 30;
-    function build(){
-      var r = B.rng(seed * 8191 + N.value * 31), col = new Array(G * G), order = [], fr = [], i, mosaic = gt.value === "f" || gt.value === "kl";
-      for (i = 0; i < G * G; i++) col[i] = -1;
-      var sc = gt.value === "o" || gt.value === "mo" ? 1 : 0;
-      function nb(i2){ var x = i2 % G, y = Math.floor(i2 / G), a = []; if (x > 0) a.push(i2 - 1); if (x < G - 1) a.push(i2 + 1); if (y > 0) a.push(i2 - G); if (y < G - 1) a.push(i2 + G); return a; }
-      var n = 0; while (n < N.value){ var s = Math.floor(r() * G * G); if (col[s] < 0){ col[s] = mosaic ? (r() < 0.5 ? 1 : 0) : sc; order.push(s); n++; } }
-      order.slice().forEach(function(s){ nb(s).forEach(function(q){ fr.push(q); }); });
-      while (order.length < G * G){
-        var j = Math.floor(r() * fr.length), q = fr[j]; fr[j] = fr[fr.length - 1]; fr.pop();
-        if (col[q] >= 0) continue;
-        var nbs = nb(q).filter(function(z){ return col[z] >= 0; }); col[q] = col[nbs[Math.floor(r() * nbs.length)]]; order.push(q);
-        nb(q).forEach(function(z){ if (col[z] < 0) fr.push(z); });
-      }
-      return {col: col, order: order};
-    }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, M = build(), shown = Math.ceil(st.value / 100 * G * G), cs = Math.min((c.W - 16) / G, (c.H - 16) / G), ox = (c.W - cs * G) / 2, oy = (c.H - cs * G) / 2;
-      var vis = new Array(G * G), i; for (i = 0; i < G * G; i++) vis[i] = -1;
-      for (i = 0; i < shown; i++) vis[M.order[i]] = M.col[M.order[i]];
-      for (i = 0; i < G * G; i++){ var x = i % G, y = Math.floor(i / G); ctx.fillStyle = vis[i] < 0 ? "#e9edf2" : vis[i] === 1 ? "#e8872b" : "#23262b"; ctx.fillRect(ox + x * cs, oy + y * cs, cs + 0.6, cs + 0.6); }
-      /* comptages */
-      var orange = 0, tot = 0, seen = new Array(G * G), plages = 0;
-      for (i = 0; i < G * G; i++){ if (vis[i] < 0) continue; tot++; if (vis[i] === 1) orange++; }
-      for (i = 0; i < G * G; i++){ if (vis[i] < 0 || seen[i]) continue; plages++; var stack = [i]; seen[i] = 1;
-        while (stack.length){ var z = stack.pop(), zx = z % G, zy = Math.floor(z / G), a = []; if (zx > 0) a.push(z - 1); if (zx < G - 1) a.push(z + 1); if (zy > 0) a.push(z - G); if (zy < G - 1) a.push(z + G);
-          a.forEach(function(w){ if (!seen[w] && vis[w] === vis[i]){ seen[w] = 1; stack.push(w); } }); } }
-      if (gt.value === "o" || gt.value === "n" || gt.value === "mo" || gt.value === "mn") plages = tot > 0 ? 1 : 0;
-      ro.set(0, S.fmt(orange / tot * 100, 0) + " %"); ro.set(1, plages);
-      var g = gt.value;
-      note.set(g === "f" || g === "kl" ? "Mosaïque : chaque plage descend d'une cellule fondatrice qui a inactivé l'un des deux X. Environ la moitié des plages sont orange en moyenne." : "Un seul type d'allèle (ou un seul X actif) : pelage uniforme, aucune mosaïque, même s'il y a inactivation d'un X chez les femelles homozygotes.", g === "f" || g === "kl" ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 0, G = {}, seed = 2, sel = -1, tsel = 0, memo = {}, im = null;
+    var gt = k.select("Génotype", [["f", "Femelle XᴼXᴺ (écaille de tortue)"], ["o", "Femelle XᴼXᴼ (orange)"], ["n", "Femelle XᴺXᴺ (noire)"], ["mo", "Mâle XᴼY (orange)"], ["mn", "Mâle XᴺY (noir)"], ["kl", "Mâle XᴼXᴺY (rare, stérile)"]], "f", stop);
+    var N = k.slider("Cellules fondatrices (au moment de l'inactivation)", 2, 64, 1, 12, "", stop), st = k.slider("Stade du développement", 5, 100, 5, 100, "%", stop);
+    k.button("Nouvel embryon", function(){ stop(); seed++; }, true);
+    var demo = D.demo(k, function(){ gt.set("f"); N.set(12); st.set(100); seed = 2; sel = -1; }), ro = k.readouts(["Cellules orange", "Plages (zones d'une couleur)"]), nt = D.note(k);
+    function stop(){ demo.stop(); sel = -1; }
+    /* ---- la chatte : contours dans une boîte de 400 × 236 ---- */
+    var TETE = "M49 55 C46 40 45 26 47 13 C59 18 69 27 75 36 C81 34 91 34 97 36 C103 27 113 17 125 12 C127 26 126 41 122 55 C133 69 132 90 120 102 C110 112 98 117 85 117 C72 117 60 112 50 102 C38 90 38 69 49 55 Z",
+      CORPS = "M112 60 C150 58 186 76 228 74 C272 71 306 62 332 80 C352 95 357 122 352 146 C349 160 352 170 357 181 C362 194 355 206 354 218 C355 228 350 233 340 233 L322 233 C312 233 311 224 320 221 C329 217 331 206 327 193 C322 178 306 172 295 159 C262 173 212 175 180 166 C179 186 176 204 174 219 C174 229 169 233 160 233 L140 233 C131 233 131 224 139 221 C146 217 146 198 143 182 C137 158 116 150 108 128 C100 106 92 76 112 60 Z",
+      LOIN = "M150 150 C152 172 128 190 122 219 C117 222 104 222 104 230 C104 234 110 235 116 235 L134 235 C140 235 143 231 144 226 C148 206 172 184 176 160 Z M286 150 C286 176 280 190 290 203 C294 210 292 217 290 221 C282 222 274 223 274 230 C274 234 279 235 285 235 L303 235 C310 235 312 230 312 223 C313 207 306 200 308 188 C312 176 330 168 332 150 Z";
+    var pT, pC, pL; function chemins(){ if (!pT){ pT = new Path2D(TETE); pC = new Path2D(CORPS); pL = new Path2D(LOIN); } }
+    /* queue : bande de largeur variable le long d'une courbe, qui se balance */
+    function queue(T){ var P = [], Q = [], i, a = Math.sin(T * 1.3) * 7, B = [[334, 94], [382, 104], [392 + a * 0.5, 62], [374 + a, 22]], n = 18; function pt(u){ var v = 1 - u; return [0, 1].map(function(j){ return v * v * v * B[0][j] + 3 * v * v * u * B[1][j] + 3 * v * u * u * B[2][j] + u * u * u * B[3][j]; }); }
+      for (i = 0; i <= n; i++){ var p = pt(i / n), q = pt(Math.min(1, i / n + 0.02)), r = pt(Math.max(0, i / n - 0.02)), L = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, w = 12.5 - 3 * i / n; if (i > n - 4) w *= Math.sqrt(1 - Math.pow((i - n + 4) / 4.2, 2)); P.push([p[0] - (q[1] - r[1]) / L * w, p[1] + (q[0] - r[0]) / L * w]); Q.unshift([p[0] + (q[1] - r[1]) / L * w, p[1] - (q[0] - r[0]) / L * w]); }
+      var z = new Path2D(); P.concat(Q).forEach(function(p, j){ z[j ? "lineTo" : "moveTo"](p[0], p[1]); }); z.closePath(); return z; }
+    /* ---- le pelage : chaque point appartient au descendant de la cellule de départ la plus proche (contours irréguliers) ---- */
+    function h2(a, b, s){ var n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 974634777) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+    function bruit(x, y, s){ var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (h2(i, j, s) * (1 - u) + h2(i + 1, j, s) * u) * (1 - v) + (h2(i, j + 1, s) * (1 - u) + h2(i + 1, j + 1, s) * u) * v - 0.5; }
+    var masque; function masq(){ if (masque) return masque; chemins(); var e = document.createElement("canvas"); e.width = PW; e.height = PH; var x = e.getContext("2d", {willReadFrequently: true}); x.fillStyle = "#000"; x.fill(pT); x.fill(pC); x.fill(pL); x.fill(queue(0)); var d = x.getImageData(0, 0, PW, PH).data, m = new Uint8Array(PW * PH), i; for (i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0; return (masque = m); }
+    function motif(s, n, mo){ var key = s + "/" + n + "/" + mo; if (memo[key]) return memo[key]; var m = masq(), r = window.B6.rng(s * 8191 + n * 31), P = [], i, j, q, x, y, best, bd, d, tries; while (P.length < n){ best = null; bd = -1; for (tries = 0; tries < 10; tries++){ do { x = r() * PW; y = r() * PH; } while (!m[Math.floor(y) * PW + Math.floor(x)]); d = 1e9; P.forEach(function(p){ d = Math.min(d, Math.hypot(p.x - x, p.y - y)); }); if (d > bd){ bd = d; best = {x: x, y: y}; } } best.c = r() < 0.5 ? 1 : 0; P.push(best); }
+      if (mo !== "x") P.forEach(function(p){ p.c = mo === "o" ? 1 : 0; }); var id = new Uint8Array(PW * PH), ds = new Float32Array(PW * PH), mx = 1;
+      for (j = 0; j < PH; j++) for (i = 0; i < PW; i++){ x = i + 34 * bruit(i / 27, j / 27, 3) + 15 * bruit(i / 9, j / 9, 5) + 7 * bruit(i / 3, j / 3, 7); y = j + 34 * bruit(i / 27, j / 27, 11) + 15 * bruit(i / 9, j / 9, 13) + 7 * bruit(i / 3, j / 3, 17); bd = 1e9; best = 0; for (q = 0; q < n; q++){ d = (P[q].x - x) * (P[q].x - x) + (P[q].y - y) * (P[q].y - y); if (d < bd){ bd = d; best = q; } } q = j * PW + i; id[q] = best; ds[q] = Math.sqrt(bd); if (m[q] && ds[q] > mx) mx = ds[q]; }
+      if (Object.keys(memo).length > 12) memo = {}; return (memo[key] = {P: P, id: id, ds: ds, mx: mx}); }
+    /* part d'orange et nombre de plages parmi les cellules déjà en place */
+    function compte(M, g){ var k0 = "c" + g.toFixed(3); if (M[k0]) return M[k0]; var m = masq(), R = g * M.mx, or = 0, tot = 0, i, j, p = 4, w = PW / p, h = PH / p, a = new Int8Array(w * h).fill(-1), vu = new Uint8Array(w * h), n = 0; for (i = 0; i < m.length; i++) if (m[i] && M.ds[i] <= R){ tot++; or += M.P[M.id[i]].c; }
+      for (j = 0; j < h; j++) for (i = 0; i < w; i++){ var q = (j * p + 2) * PW + i * p + 2; if (m[q] && M.ds[q] <= R) a[j * w + i] = M.P[M.id[q]].c; }
+      for (i = 0; i < a.length; i++) if (a[i] >= 0 && !vu[i]){ var S0 = [i], t = 0; vu[i] = 1; while (S0.length){ var z = S0.pop(), x = z % w; t++; [[z - 1, x > 0], [z + 1, x < w - 1], [z - w, z >= w], [z + w, z < w * h - w]].forEach(function(e){ if (e[1] && !vu[e[0]] && a[e[0]] === a[i]){ vu[e[0]] = 1; S0.push(e[0]); } }); } if (t >= 6) n++; }
+      return (M[k0] = {or: tot ? or / tot : 0, n: n}); }
+    function peau(M, g, s, dk){ var key = [seed, M.P.length, gt.value, g.toFixed(3), s, dk].join(); if (!im){ im = document.createElement("canvas"); im.width = PW; im.height = PH; } if (im.key === key) return im; im.key = key; var x = im.getContext("2d"), I = x.createImageData(PW, PH), d = I.data, R = g * M.mx, i, q, v, f; for (i = 0; i < M.id.length; i++){ q = i * 4; f = (h2(i % PW, Math.floor(i / PW / 3), 23) - 0.5) * 20; if (M.ds[i] > R) v = dk ? [92, 108, 134] : [217, 223, 231]; else if (M.P[M.id[i]].c) v = [228 + f * 0.6, 132 + f, 44 + f]; else v = [(dk ? 50 : 44) + f * 0.6, (dk ? 46 : 39) + f * 0.6, (dk ? 54 : 45) + f * 0.6];
+        if (s >= 0 && M.id[i] !== s && M.ds[i] <= R) v = v.map(function(z, j){ return z * 0.3 + [200, 207, 218][j] * (dk ? 0.35 : 0.7); }); d[q] = v[0]; d[q + 1] = v[1]; d[q + 2] = v[2]; d[q + 3] = 255; } x.putImageData(I, 0, 0); return im; }
+    function chat(x, X0, Y0, s, M, g, T, o){ chemins(); var q = queue(T), dk = D.dk(x), ct = dk ? "#c3cee0" : "#4b3f3a", img = peau(M, g, o.sel, dk); x.save(); x.translate(X0, Y0); x.scale(s, s); if (o.al != null) x.globalAlpha *= o.al;
+      x.fillStyle = D.rad(x, 0, 0, 20, 150, [[0, "rgba(20,25,40,.26)"], [1, "rgba(20,25,40,0)"]]); x.save(); x.translate(232, 234); x.scale(1, 0.085); x.beginPath(); x.arc(0, 0, 150, 0, 6.2832); x.fill(); x.restore();
+      function pan(p, sombre, hb){ x.save(); x.clip(p); x.drawImage(img, 0, 0); if (sombre){ x.fillStyle = "rgba(20,16,24," + sombre + ")"; x.fillRect(0, 0, PW, PH); } x.fillStyle = D.lin(x, 0, hb[0], 0, hb[1], [[0, "rgba(255,255,255,.24)"], [0.4, "rgba(255,255,255,0)"], [1, "rgba(10,6,14,.34)"]]); x.fillRect(0, 0, PW + 20, PH); x.restore(); x.strokeStyle = ct; x.lineWidth = 1.5; x.lineJoin = "round"; x.stroke(p); }
+      pan(pL, 0.34, [150, 235]); pan(q, 0.08, [10, 110]); pan(pC, 0, [58, 235]);
+      /* modelé : épaule, cuisse, ombre de la tête */
+      x.save(); x.clip(pC); x.fillStyle = D.rad(x, 104, 104, 20, 62, [[0, "rgba(8,5,12,.42)"], [1, "rgba(8,5,12,0)"]]); x.fillRect(40, 40, 140, 140); x.strokeStyle = "rgba(8,5,12,.28)"; x.lineWidth = 2; x.lineCap = "round"; x.beginPath(); x.moveTo(300, 160); x.bezierCurveTo(286, 140, 290, 112, 306, 100); x.moveTo(178, 168); x.bezierCurveTo(182, 148, 178, 128, 168, 116); x.stroke(); x.restore();
+      pan(pT, 0, [12, 120]);
+      /* visage : oreilles, yeux, museau, moustaches */
+      [["M54 50 C52 38 51 30 52 22 C60 27 66 33 70 39 C64 42 58 46 54 50 Z"], ["M117 50 C120 38 121 29 120 21 C112 26 106 33 102 39 C108 42 113 46 117 50 Z"]].forEach(function(e){ x.fillStyle = "rgba(236,176,170,.75)"; x.fill(new Path2D(e[0])); });
+      var bl = (T % 4.6) < 0.16 ? 0.12 : 1; [[67, 74], [104, 74]].forEach(function(e, j){ x.save(); x.translate(e[0], e[1]); x.rotate(j ? -0.14 : 0.14); x.beginPath(); x.moveTo(-10.5, 1); x.quadraticCurveTo(0, -11.5 * bl, 10.5, 1); x.quadraticCurveTo(0, 9.5 * bl, -10.5, 1); x.closePath(); x.fillStyle = D.rad(x, 0, -1, 1, 11, [[0, "#e9e27a"], [0.6, "#b9c04a"], [1, "#6f7d28"]]); x.fill(); x.save(); x.clip(); x.fillStyle = "#15110f"; x.beginPath(); x.ellipse(0, 0, 2.7, 7.2 * bl, 0, 0, 6.2832); x.fill(); x.fillStyle = "rgba(255,255,255,.9)"; x.beginPath(); x.arc(-2.6, -3, 1.5 * bl, 0, 6.2832); x.fill(); x.restore(); x.strokeStyle = "#171214"; x.lineWidth = 1.7; x.stroke(); x.restore(); });
+      x.fillStyle = "rgba(255,246,236,.34)"; x.beginPath(); x.ellipse(78, 98, 9.5, 7.5, 0.1, 0, 6.2832); x.ellipse(93, 98, 9.5, 7.5, -0.1, 0, 6.2832); x.fill(); x.fillStyle = "#d98a86"; x.beginPath(); x.moveTo(79.5, 88); x.lineTo(91.5, 88); x.quadraticCurveTo(90, 93.6, 85.5, 95); x.quadraticCurveTo(81, 93.6, 79.5, 88); x.fill(); x.strokeStyle = "#171214"; x.lineWidth = 1.3; x.beginPath(); x.moveTo(85.5, 95); x.lineTo(85.5, 99); x.quadraticCurveTo(80, 104, 75, 100.5); x.moveTo(85.5, 99); x.quadraticCurveTo(91, 104, 96, 100.5); x.stroke();
+      x.strokeStyle = dk ? "rgba(240,246,255,.8)" : "rgba(255,255,255,.95)"; x.lineWidth = 1; x.beginPath(); [[72, 97, 38, 92], [72, 100, 37, 102], [73, 103, 42, 112], [99, 97, 134, 92], [99, 100, 135, 102], [98, 103, 130, 112]].forEach(function(e){ x.moveTo(e[0], e[1]); x.quadraticCurveTo((e[0] + e[2]) / 2, e[1] - 4, e[2], e[3]); }); x.stroke(); if (!dk){ x.strokeStyle = "rgba(90,80,80,.45)"; x.lineWidth = 0.7; x.stroke(); }
+      x.restore(); }
+    /* ---- chromosomes et cellules ---- */
+    function xactif(x, a, b, h, al, o){ var w = h * 0.24, y0 = b - h / 2, yc = y0 + h * 0.40, k0 = al === "Y" ? "#7d8a9c" : al ? OR : NO, n = D.dk(x), g = n ? "#a9b7cc" : "#c3ccd8"; if (al === "Y"){ h *= 0.46; w *= 0.95; y0 = b - h / 2; yc = y0 + h * 0.3; } x.save(); if (o && o.al != null) x.globalAlpha *= o.al; x.fillStyle = D.lin(x, a - w / 2, 0, a + w / 2, 0, [[0, D.shade(g, 0.05)], [0.35, D.shade(g, 0.55)], [1, D.shade(g, -0.22)]]); D.rr(x, a - w / 2, y0, w, yc - y0 + 1.5, w / 2); x.fill(); D.rr(x, a - w / 2, yc, w, y0 + h - yc, w / 2); x.fill(); D.disc(x, a, yc, w * 0.3, D.shade(g, -0.3)); if (al !== "Y"){ x.fillStyle = k0; x.fillRect(a - w / 2, y0 + h * 0.60, w, h * 0.2); if (n && !al){ x.strokeStyle = "#c3cee0"; x.lineWidth = 1; x.strokeRect(a - w / 2, y0 + h * 0.60, w, h * 0.2); } } x.restore(); }
+    function eteint(x, a, b, r, al){ x.save(); x.globalAlpha *= al; x.fillStyle = D.rad(x, a - r * 0.3, b - r * 0.3, 1, r * 1.2, [[0, "#8d98a8"], [1, "#56616f"]]); x.beginPath(); for (var i = 0; i <= 22; i++){ var t = i / 22 * 6.2832, q = r * (1 + 0.09 * Math.sin(t * 5)); x[i ? "lineTo" : "moveTo"](a + Math.cos(t) * q, b + Math.sin(t) * q); } x.fill(); x.restore(); }
+    /* état d'une cellule : u = 0 deux X actifs, u = 1 un X éteint ; act = allèle resté actif */
+    function cellule(x, a, b, R, A, act, u, T, y, cache){ var dk = D.dk(x), ac = A[act], t0 = ac ? [255, 226, 196] : [196, 194, 202], bs = dk ? [44, 62, 92] : [232, 239, 247], z = t0.map(function(v, j){ return Math.round(D.lerp(bs[j], dk ? v * (ac ? 0.55 : 0.5) : v, u)); }), i; x.save(); if (!dk){ x.shadowColor = "rgba(20,40,70,.2)"; x.shadowBlur = 12; x.shadowOffsetY = 4; } x.fillStyle = D.rad(x, a - R * 0.35, b - R * 0.4, R * 0.1, R * 1.25, [[0, dk ? "rgb(" + z.map(function(v){ return Math.min(255, v + 34); }) + ")" : "#ffffff"], [1, "rgb(" + z + ")"]]); x.beginPath(); x.arc(a, b, R, 0, 6.2832); x.fill(); x.restore(); x.strokeStyle = u > 0.5 ? (ac ? OT : dk ? "#c3cee0" : NO) : D.nt(x, "#8fa0b6"); x.lineWidth = 2.2; x.beginPath(); x.arc(a, b, R, 0, 6.2832); x.stroke();
+      /* pigment : grains orange ou noirs qui partent de l'X actif */
+      if (u > 0.3) for (i = 0; i < 16; i++){ var v = (T * 0.16 + i * 0.137) % 1, th = i * 2.4 + 0.4, rr = R * (0.30 + 0.58 * v); x.save(); x.globalAlpha *= Math.sin(Math.PI * v) * (u - 0.3) / 0.7; D.disc(x, a + Math.cos(th) * rr, b + Math.sin(th) * rr, R * 0.045 + 0.6, ac ? OR : dk ? "#0d0b10" : NO); x.restore(); }
+      if (cache) return; var e = R * (y ? 0.40 : 0.26), pos = y ? [-e, 0, e] : A.length > 1 ? [-e, e] : [0], L = y ? A.concat("Y") : A; L.forEach(function(al, j){ var f = al !== "Y" && A.length > 1 && j !== act, h = R * 0.95; if (!f) xactif(x, a + pos[j], b, h, al); else { if (u < 1) xactif(x, a + pos[j], b, h * (1 - 0.5 * u), al, {al: 1 - u}); if (u > 0) eteint(x, a + pos[j], b + 4, R * 0.17, u); } }); }
+    /* ---- démonstration ---- */
+    var TI = [[0, 0], [3.5, "On remonte à l'embryon", ["12 cellules, avec chacune un X orange et un X noir", "12 cellules : un X orange, un X noir"]], [7.4, [["Chacune "], ["éteint un X au hasard", OT]], ["l'orange ou le noir, et ce choix est définitif", "l'orange ou le noir, pour toujours"]], [12.4, "Les cellules filles gardent ce choix", ["elles se multiplient et colorent le pelage", "elles colorent le pelage"]], [18.2, [["Chaque cellule n'utilise "], ["qu'un seul X", OT]], ["l'orange ici, le noir là : une mosaïque, pas un mélange", "l'orange ici, le noir là : une mosaïque"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), B = G.B; if (!B) return; var x = (p.x - B[0]) / B[2], y = (p.y - B[1]) / B[2], m = x >= 0 && y >= 0 && x < PW && y < PH && masq()[Math.floor(y) * PW + Math.floor(x)]; if (type === "move"){ c.cv.style.cursor = m ? "pointer" : "default"; return; } if (type === "down" && m){ var s = sel; if (demo.on){ stop(); s = -1; } var M = motif(seed, +N.value, mode()), i = M.id[Math.floor(y) * PW + Math.floor(x)]; sel = s === i ? -1 : i; tsel = T0; } else if (type === "down" && !demo.on) sel = -1; });
+    function mode(){ var g = gt.value; return g === "f" || g === "kl" ? "x" : g === "o" || g === "mo" ? "o" : "n"; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), g0 = gt.value, n = +N.value, M = motif(seed, n, mode()), g = on ? 1 : +st.value / 100, em = 0, cu = 1, i;
+      if (on){ g = t < 3.5 ? 1 : t < 5 ? 1 - D.ease(D.u(t, 3.5, 4.9)) : t < 13.4 ? 0 : D.ease(D.u(t, 13.4, 17.8)); em = D.ease(D.u(t, 4.8, 5.9)) * (1 - D.ease(D.u(t, 12.4, 13.5))); cu = t < 5 ? 1 : D.ease(D.u(t, 8, 9)); } var r = compte(M, Math.max(0.05, g)), al = sel >= 0 && !on ? M.P[sel].c : -1;
+      /* titre */
+      if (on && h[1] === 0){ D.card(ctx, 10, 10, W - 20, 72); D.T(ctx, "Pourquoi cette chatte", W / 2, 32, {s: mob ? 22 : 24.5, w: 800}); D.seg(ctx, [["est-elle "], ["orange", OT], [" et noire ?"]], W / 2, 61, mob ? 22 : 24.5, "center", 800); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3));
+      else if (sel >= 0) D.head(ctx, W, [["Toutes nées "], ["d'une seule cellule", al ? OT : D.INK]], mode() === "x" ? ["elles ont toutes éteint le même X : ici l'X " + (al ? "noir" : "orange"), "X éteint partout ici : le " + (al ? "noir" : "orange")] : ["même couleur que le reste : un seul allèle", "même couleur partout"]);
+      else if (g0 === "f") D.head(ctx, W, [["X^{O}X^{N} : "], [D.fx(r.or * 100, 0) + " % orange", OT]], n <= 14 ? [n + " cellules de départ : de grandes plages", "peu de cellules : grandes plages"] : n < 30 ? n + " cellules de départ : plages moyennes" : [n + " cellules de départ : de petites plages mêlées", n + " cellules : petites plages"]);
+      else if (g0 === "kl") D.head(ctx, W, [["X^{O}X^{N}Y : "], ["un mâle écaille", OT]], ["très rare : il a un X en trop, et il est souvent stérile", "très rare : il a un X en trop"]); else if (g0 === "o" || g0 === "n") D.head(ctx, W, [[g0 === "o" ? "X^{O}X^{O} : " : "X^{N}X^{N} : "], [g0 === "o" ? "toute orange" : "toute noire", g0 === "o" ? OT : D.INK]], ["un X est éteint aussi, mais l'autre porte la même couleur", "les deux X ont la même couleur"]); else D.head(ctx, W, [[g0 === "mo" ? "X^{O}Y : " : "X^{N}Y : "], [g0 === "mo" ? "tout orange" : "tout noir", g0 === "mo" ? OT : D.INK]], ["un mâle n'a qu'un X : rien à éteindre, pas de mosaïque", "un seul X : rien à éteindre"]);
+      /* ---- la chatte ---- */
+      var y1 = mob ? 356 : 386, s = Math.min((W - (mob ? 26 : 44)) / 400, 1.14), X0 = (W - 400 * s) / 2 - (mob ? 1 : 6) * s, Y0 = y1 - 20 - 236 * s; G.B = [X0, Y0, s]; D.card(ctx, 10, 92, W - 20, y1 - 92);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 14, 96, W - 28, y1 - 100, 10); ctx.clip(); ctx.fillStyle = dk ? D.lin(ctx, 0, 96, 0, y1, [[0, "#2c4164"], [1, "#22344f"]]) : D.lin(ctx, 0, 96, 0, y1, [[0, "#f4f8fc"], [0.78, "#e6edf5"], [0.79, "#d9e2ec"], [1, "#e4ebf3"]]); ctx.fillRect(10, 92, W, y1); chat(ctx, X0, Y0, s, M, g, T0, {sel: on ? -1 : sel, al: 1 - 0.82 * em}); ctx.restore();
+        /* cellules de départ : sur le corps, puis réunies en embryon */
+        var vi = on ? (t < 3.5 ? 0 : D.u(t, 4.3, 4.9) * (1 - D.u(t, 14.6, 15.6))) : (1 - D.u(g, 0.3, 0.6)) * 0.95; if (vi > 0){ var CX = W / 2, CY = mob ? 232 : 244, RC = mob ? 74 : 84, NN = M.P.length; if (em > 0.4){ ctx.save(); ctx.globalAlpha = (em - 0.4) / 0.6; ctx.fillStyle = dk ? "rgba(120,150,200,.16)" : "rgba(120,150,190,.16)"; ctx.beginPath(); ctx.arc(CX, CY, RC * 1.28, 0, 6.2832); ctx.fill(); ctx.strokeStyle = dk ? "#7f95b8" : "#9db0c8"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+          ctx.save(); ctx.globalAlpha = vi; M.P.forEach(function(p, j){ var a = j * 2.39996, rr = RC * Math.sqrt((j + 0.5) / NN), x = D.lerp(X0 + p.x * s, CX + Math.cos(a) * rr, em) + Math.sin(T0 * 1.2 + j) * 1.5 * em, y = D.lerp(Y0 + p.y * s, CY + Math.sin(a) * rr, em) + Math.cos(T0 * 1.1 + j * 2) * 1.5 * em, R = D.lerp(6.5, mob ? 20 : 22.5, em), u = on ? (t < 12 ? D.ease(D.u(t, 7.9 + j * 0.27, 8.4 + j * 0.27)) : 1) : 1;
+            var cl = D.mix(dk ? "#40577e" : "#f5f8fc", p.c ? "#f2a75c" : dk ? "#2d2a31" : "#4b474f", u); D.disc(ctx, x, y + 1.5, R + 1, "rgba(20,35,60,.22)"); ctx.fillStyle = D.rad(ctx, x - R * 0.3, y - R * 0.35, 1, R * 1.3, [[0, D.shade(cl, 0.35)], [1, cl]]); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.fill(); ctx.strokeStyle = u > 0.5 ? (p.c ? "#a85200" : dk ? "#b9c6da" : "#1b181d") : "#8fa0b6"; ctx.lineWidth = 1.6; ctx.stroke();
+            if (R > 12) [1, 0].forEach(function(al2, q){ var xx = x + (q ? 1 : -1) * R * 0.32, ok = al2 === p.c, hh = R * 0.95; if (ok || u < 1){ ctx.save(); ctx.globalAlpha *= ok ? 1 : 1 - u; ctx.fillStyle = al2 ? "#e07a14" : dk ? "#0c0a0e" : "#1d1a20"; D.rr(ctx, xx - R * 0.13, y - hh / 2, R * 0.26, hh, R * 0.13); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } if (!ok && u > 0){ ctx.save(); ctx.globalAlpha *= u; D.disc(ctx, xx, y + 1, R * 0.15, "#8a95a5"); ctx.restore(); } }); }); ctx.restore(); } });
+      if (on && em > 0.6) D.T(ctx, "embryon", W / 2, mob ? 111 : 112, {s: 15, w: 800, c: D.MUT}); if (!on && !SFA.studio) D.T(ctx, sel >= 0 ? "touche à nouveau pour tout revoir" : "touche une plage du pelage", W / 2, 112, {s: 13, w: 700, c: D.BLUE}); if (!on && g < 0.995) D.T(ctx, "stade : " + D.fx(g * 100, 0) + " %", W - 24, mob ? 134 : 112, {s: 13.5, w: 800, c: D.MUT, a: "right"});
+      /* ---- zoom : une cellule de chaque couleur ---- */
+      var yz = y1 + 10; D.card(ctx, 10, yz, W - 20, H - yz - 10); var A = g0 === "f" || g0 === "kl" ? [1, 0] : g0 === "o" ? [1, 1] : g0 === "n" ? [0, 0] : g0 === "mo" ? [1] : [0], Yc = g0[0] === "m" || g0 === "kl", x1 = W * 0.27, x2 = W * 0.73, R = mob ? 68 : 62, yc = yz + (mob ? 112 : 100), cache = on && t < 4.9; D.T(ctx, "zoom sur deux cellules", W / 2, yz + 19, {s: 14, w: 800, c: D.MUT});
+      [x1, x2].forEach(function(x, j){ var act = A.length > 1 ? j : 0, u = A.length > 1 ? cu : 1, ac = A[act], ds = on && t < 3.5 ? 0.9 : 1; D.raw(ctx, function(){ cellule(ctx, x, yc, R, A, act, u, T0 + j * 1.7, Yc, cache); if (cache) D.T(ctx, "?", x, yc, {s: 46, w: 800, c: ac ? OT : dk ? "#ffffff" : NO}); if (sel >= 0 && !on && A[act] !== al && mode() === "x"){ ctx.save(); ctx.globalAlpha = 0.62; D.disc(ctx, x, yc, R + 2, dk ? "#16243a" : "#ffffff"); ctx.restore(); } });
+        if (u < 0.5) D.seg(ctx, [["X orange", OT], [" + ", D.MUT], ["X noir"]], x, yc + R + 22, mob ? 13.5 : 15, "center"); else { D.T(ctx, ac ? "orange" : "noire", x, yc + R + 18, {s: 16, w: 800, c: ac ? OT : D.INK}); D.T(ctx, cache ? "pourquoi ?" : A.length < 2 ? "un seul X" : "X " + (A[0] === A[1] ? "n° " + (2 - j) : ac ? "noir" : "orange") + " éteint", x, yc + R + 37, {s: 13.5, w: 700, c: D.MUT}); } });
+      V.end(); var rs = !on || g > 0.9; ro.set(0, rs ? D.fx(r.or * 100, 0) + " %" : "?"); ro.set(1, rs ? r.n : "?");
+      if (on) nt("Xᴼ porte l'allèle orange, Xᴺ l'allèle noir. Dans chaque cellule, l'X éteint se condense (boule grise) et ne sert plus."); else nt(mode() === "x" ? "Mosaïque : chaque plage descend d'une ou de plusieurs cellules de départ voisines qui ont éteint le même X. En moyenne, la moitié des cellules sont orange." : "Un seul type d'allèle (ou un seul X) : pelage uniforme, aucune mosaïque, même si un X est éteint chez les femelles homozygotes.", mode() === "x" ? "ok" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } render(); }).play();
   }
 });
+})();
+/* </v8 b6-c03-ecaille> */
 })();

@@ -524,101 +524,80 @@ SFA.sim({
 })();
 /* </v8 b4-c06-effort> */
 
+/* <v8 b4-c06-etapes> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau de cellule avec une mitochondrie ouverte, qu'on tourne au doigt ; un glucose y passe, on compte à chaque étape le CO₂ qui sort, le O₂ consommé et les ATP gagnés */
+var Q = D.Q, H = 620, VE = "#0f7a5c", BE = "#1a5fa8", OR = "#a85a00", RG = "#c8372d", VI = "#7a3fb0", JA = "#8a6200";
 SFA.sim({
-  id:"b4-c06-etapes", ch:"c06", tag:"Cellule animée · défi",
+  id:"b4-c06-etapes", ch:"c06", tag:"Cellule animée · trois étapes",
   titre:"Où le CO₂ est-il libéré ? Où le dioxygène est-il consommé ?",
-  resume:"Suis un glucose dans la cellule : glycolyse, matrice, chaîne respiratoire. Bloque le dioxygène ou la chaîne avec du cyanure.",
-  but:"Regarde les molécules circuler (glucose, ATP, CO₂, O₂). Touche une zone de la cellule pour lire son bilan. Active ou non le dioxygène et le cyanure et observe ce qui s'arrête.",
-  aRetenir:"Glycolyse (cytoplasme) : 2 ATP, pas de CO₂, pas d'O₂. Décarboxylation du pyruvate et cycle de Krebs (matrice) : 6 CO₂ en tout, 2 ATP. Chaîne respiratoire (membrane interne) : c'est là que O₂ est consommé (il devient H₂O) et que ≈ 26 ATP sont produits. Total : ≈ 30 ATP, 6 CO₂, 6 O₂ par glucose.",
-  piege:"L'O₂ n'est pas utilisé dans la glycolyse : il est consommé à la toute fin, dans la chaîne respiratoire. Si cette chaîne est bloquée (cyanure, absence d'O₂), tout l'aval s'arrête et la cellule se rabat sur la fermentation (2 ATP).",
+  resume:"Suis un glucose dans une mitochondrie ouverte : le CO₂ sort de l'intérieur (la matrice), le O₂ est consommé sur les replis (les crêtes), où se forment presque tous les ATP.",
+  but:"Glisse la maquette pour la tourner et touche une étape pour lire son bilan. Retire le dioxygène ou ajoute du cyanure : qu'est-ce qui s'arrête ?",
+  aRetenir:"Étape 1, dans le cytoplasme (glycolyse) : 2 ATP, pas de CO₂, pas de O₂. Étape 2, dans la matrice de la mitochondrie (pyruvate puis cycle de Krebs) : 6 CO₂ en tout, 2 ATP. Étape 3, sur les crêtes, c'est-à-dire la membrane interne (chaîne respiratoire) : c'est là que O₂ est consommé (il devient de l'eau) et que ≈ 26 ATP sont produits. Total : ≈ 30 ATP, 6 CO₂, 6 O₂ par glucose.",
+  piege:"Le O₂ n'est pas utilisé au début : il est consommé à la toute fin, sur les crêtes. Si cette dernière étape est bloquée (cyanure, absence de O₂), la mitochondrie s'arrête tout entière et la cellule se rabat sur la fermentation (2 ATP). Tailles et nombre de molécules simplifiés.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.02});
-    var n = k.slider("Glucose consommé", 1, 10, 1, 2, "molécules", function(){ reset(); });
-    var ox = k.toggle("Dioxygène disponible", true, function(){ reset(); });
-    var cn = k.toggle("Cyanure présent (bloque la chaîne respiratoire)", false, function(){ reset(); });
-    var ro = k.readouts(["ATP total", "CO₂ libéré", "O₂ consommé", "Lactate formé"]);
-    var nt = k.note("", "");
-    var st = {sel:0, tt:0, ev:[], parts:[], cnt:[0, 0, 0], done:false}, zones = {};
-    var STG = [
-      {n:"Glycolyse", lieu:"cytoplasme", atp:2, co2:0, o2:0, txt:"Un glucose (6 C) est coupé en 2 pyruvates (3 C). Bilan : 2 ATP nets, 2 NADH. Aucun CO₂, aucun O₂ : elle fonctionne aussi sans dioxygène."},
-      {n:"Pyruvate + Krebs", lieu:"matrice", atp:2, co2:6, o2:0, txt:"Les pyruvates perdent chacun un CO₂, puis le cycle de Krebs en libère 4 de plus : 6 CO₂ par glucose, 2 ATP et beaucoup de NADH et FADH₂. Le cycle a besoin que la chaîne respiratoire régénère NAD⁺ : sans elle, il s'arrête."},
-      {n:"Chaîne respiratoire", lieu:"membrane interne", atp:26, co2:0, o2:6, txt:"NADH et FADH₂ cèdent leurs électrons à une chaîne de protéines ; l'accepteur final est O₂, qui devient H₂O (6 O₂ → 12 H₂O). L'énergie libérée sert à fabriquer ≈ 26 ATP."}
-    ];
-    function run(){ return ox.value && !cn.value; }
-    function spawn(path, o){ o.path = path; o.t0 = st.tt; st.parts.push(o); }
-    function reset(){
-      st.tt = 0; st.parts = []; st.cnt = [0, 0, 0]; st.ev = []; st.done = false;
-      var gap = 1.5;
-      for (var i = 0; i < n.value; i++){ (function(t0){
-        st.ev.push([t0, function(){ spawn([[0, 0.05, 0.16], [1.2, 0.2, 0.3]], {k:"glc", life:1.2}); }]);
-        st.ev.push([t0 + 1.2, function(){
-          st.cnt[0] += 2;
-          for (var q = 0; q < 2; q++){ spawn([[0, 0.2 + q * .03, 0.3], [1.8, 0.1 + q * 0.2, 0.12 - q * .02]], {k:"atp", life:1.8}); }
-          if (run()){ for (q = 0; q < 2; q++) spawn([[0, 0.2, 0.3 + q * .03], [1.0, 0.36, 0.5 + q * .04]], {k:"pyr", life:1.0}); }
-          else for (q = 0; q < 2; q++) spawn([[0, 0.2, 0.3 + q * .03], [1.0, 0.18 + q * .06, 0.46]], {k:"lac", life:6});
-        }]);
-        if (run()){
-          st.ev.push([t0 + 2.2, function(){ st.cnt[1] += 2;
-            for (var q = 0; q < 6; q++){ spawn([[0, 0.48 + (q % 3) * 0.05, 0.5 + (q % 2) * 0.05], [2.0, 0.95, 0.08 + q * 0.03]], {k:"co2", life:2.0}); }
-            for (q = 0; q < 2; q++) spawn([[0, 0.5 + q * .08, 0.52], [1.6, 0.6 + q * 0.1, 0.14]], {k:"atp", life:1.6});
-          }]);
-          st.ev.push([t0 + 1.2, function(){ for (var q = 0; q < 6; q++) spawn([[0, 0.02, 0.88 - q * .02], [2.4, 0.56 + q * 0.04, 0.72]], {k:"o2", life:2.4}); }]);
-          st.ev.push([t0 + 3.6, function(){ st.cnt[2] += 26; for (var q = 0; q < 13; q++) spawn([[0, 0.46 + q * 0.03, 0.72], [2.0, 0.55 + (q % 5) * 0.07, 0.95]], {k:"atp", life:2.0}); }]);
-        }
-      })(i * gap); }
-      st.ev.sort(function(a, b){ return a[0] - b[0]; }); st.end = (n.value - 1) * gap + 6.5;
-      if (typeof lp !== "undefined") lp.play();
-    }
-    var lp = k.loop(function(dt){
-      st.tt += dt; while (st.ev.length && st.ev[0][0] <= st.tt){ st.ev.shift()[1](); }
-      st.parts = st.parts.filter(function(p){ return st.tt - p.t0 < p.life + 0.4; });
-      if (st.tt > st.end) lp.pause();
-      k.redraw();
-    });
-    reset(); lp.play();
-    k.button("↺ Relancer", function(){ reset(); lp.play(); }, true);
-    c.pointer(function(type, p){ if (type !== "down") return; Object.keys(zones).forEach(function(z){ var b = zones[z]; if (p.x >= b[0] && p.x <= b[2] && p.y >= b[1] && p.y <= b[3]) st.sel = +z; }); k.redraw(); });
-    function ease(x){ return x * x * (3 - 2 * x); }
-    function hex(x, y, r, col){ var ctx = c.ctx; ctx.beginPath(); for (var i = 0; i < 6; i++){ var a = i * Math.PI / 3; i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#7a5b12"; ctx.lineWidth = 1.4; ctx.stroke(); }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, N = n.value, rn = run();
-      function X(u){ return u * W; } function Y(v){ return v * H; }
-      /* cellule */
-      S.draw.rrect(c, 6, 6, W - 12, H - 12, 46); var cg = ctx.createLinearGradient(0, 0, W, H); cg.addColorStop(0, "#fff6ee"); cg.addColorStop(1, "#fde9e0"); ctx.fillStyle = cg; ctx.fill(); ctx.strokeStyle = "#c97b63"; ctx.lineWidth = 3; ctx.stroke();
-      S.draw.label(c, "CYTOPLASME", 22, Y(0.46), {color:"#a35a44", size:10, align:"left"});
-      /* mitochondrie */
-      var mx = X(0.34), my = Y(0.38), mw = W * 0.6, mh = H * 0.5;
-      S.draw.rrect(c, mx, my, mw, mh, mh / 2); var og = ctx.createLinearGradient(mx, my, mx, my + mh); og.addColorStop(0, rn ? "#8fd0a8" : "#c9cfd8"); og.addColorStop(1, rn ? "#5eb584" : "#a8b0bc"); ctx.fillStyle = og; ctx.fill(); ctx.strokeStyle = rn ? "#2a7a55" : "#7b8594"; ctx.lineWidth = 3; ctx.stroke();
-      S.draw.rrect(c, mx + 9, my + 9, mw - 18, mh - 18, (mh - 18) / 2); ctx.fillStyle = rn ? "#e4f6ea" : "#eceff3"; ctx.fill(); ctx.strokeStyle = rn ? "#2a7a55" : "#7b8594"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.save(); ctx.strokeStyle = rn ? "#2a7a55" : "#7b8594"; ctx.lineWidth = 2; ctx.lineCap = "round";
-      for (var i = 0; i < 4; i++){ var cxx = mx + mw * (0.34 + i * 0.12); ctx.beginPath(); ctx.moveTo(cxx, my + mh - 9); ctx.lineTo(cxx, my + mh * 0.52); ctx.quadraticCurveTo(cxx + 3, my + mh * 0.46, cxx + 6, my + mh * 0.52); ctx.lineTo(cxx + 6, my + mh - 9); ctx.stroke(); } ctx.restore();
-      S.draw.label(c, "MITOCHONDRIE", mx + mw / 2, my - 10, {color:rn ? P.green : P.grey, size:10});
-      S.draw.text(c, "matrice", mx + mw * 0.3, my + mh * 0.3, {size:10, color:rn ? "#2a7a55" : "#7b8594"}); S.draw.text(c, "membrane interne (crêtes)", mx + mw * 0.55, my + mh * 0.86 - 2, {size:9.5, color:rn ? "#2a7a55" : "#7b8594"});
-      zones = {0:[6, 6, mx - 4, H - 6], 1:[mx + 9, my + 9, mx + mw - 9, my + mh * 0.5], 2:[mx + 9, my + mh * 0.5, mx + mw - 9, my + mh - 9]};
-      var zc = [[X(0.2), Y(0.3), P.acc], [X(0.58), Y(0.5), P.green], [X(0.62), Y(0.78), P.amber]][st.sel];
-      S.draw.glow(c, zc[0], zc[1], 46, zc[2], 0.35);
-      /* particules */
-      st.parts.forEach(function(p){
-        var a = st.tt - p.t0, pa = p.path, x, y; if (a < 0) return;
-        if (a >= pa[pa.length - 1][0]){ x = pa[pa.length - 1][1]; y = pa[pa.length - 1][2]; }
-        else for (var j = 0; j < pa.length - 1; j++) if (a >= pa[j][0] && a < pa[j + 1][0]){ var u = ease((a - pa[j][0]) / (pa[j + 1][0] - pa[j][0])); x = pa[j][1] + (pa[j + 1][1] - pa[j][1]) * u; y = pa[j][2] + (pa[j + 1][2] - pa[j][2]) * u; break; }
-        var al = Math.max(0, Math.min(1, (p.life + 0.4 - a) / 0.4)); ctx.save(); ctx.globalAlpha = al;
-        if (p.k === "glc") hex(X(x), Y(y), 9, "#f7dc7a");
-        else if (p.k === "pyr"){ S.draw.dot(c, X(x), Y(y), 5, P.orange); }
-        else if (p.k === "lac"){ S.draw.dot(c, X(x), Y(y), 5, P.pink); }
-        else if (p.k === "atp"){ S.draw.glow(c, X(x), Y(y), 9, P.yellow, 0.6); ctx.beginPath(); ctx.arc(X(x), Y(y), 4, 0, 6.2832); ctx.fillStyle = "#f4c542"; ctx.fill(); ctx.strokeStyle = "#a9780a"; ctx.lineWidth = 1; ctx.stroke(); }
-        else if (p.k === "co2"){ ctx.beginPath(); ctx.arc(X(x), Y(y), 5, 0, 6.2832); ctx.fillStyle = "#9aa4b2"; ctx.fill(); S.draw.text(c, "CO₂", X(x), Y(y) - 9, {size:8, color:"#5f6b7a"}); }
-        else if (p.k === "o2"){ ctx.beginPath(); ctx.arc(X(x), Y(y), 5, 0, 6.2832); ctx.fillStyle = "#5aa0e8"; ctx.fill(); S.draw.text(c, "O₂", X(x), Y(y) - 9, {size:8, color:P.blue}); }
-        ctx.restore();
-      });
-      /* compteurs */
-      S.draw.label(c, "ATP : " + st.cnt[0], X(0.2), Y(0.12) - 6, {color:P.acc, size:11}); S.draw.label(c, "ATP : " + st.cnt[1], X(0.66), Y(0.26), {color:P.green, size:11}); S.draw.label(c, "ATP : " + st.cnt[2], X(0.72), Y(0.97) - 7, {color:P.amber, size:11});
-      S.draw.text(c, "glucose →", 14, Y(0.22), {size:10, color:"#8a6d1a", align:"left"}); S.draw.text(c, "O₂ →", 14, Y(0.8), {size:10, color:P.blue, align:"left"}); S.draw.text(c, "→ CO₂", W - 14, Y(0.04) + 12, {size:10, color:"#5f6b7a", align:"right"});
-      if (!rn){ S.draw.label(c, cn.value ? "chaîne bloquée (cyanure) : ARRÊT" : "sans O₂ : chaîne à l'arrêt", mx + mw / 2, my + mh / 2 - 4, {color:P.red, size:11}); }
-      var atp = 2 * N + (rn ? (2 + 26) * N : 0), co2 = rn ? 6 * N : 0, o2 = rn ? 6 * N : 0, lac = rn ? 0 : 2 * N;
-      ro.set(0, S.fmt(atp, 0) + " ATP"); ro.set(1, S.fmt(co2, 0)); ro.set(2, S.fmt(o2, 0)); ro.set(3, lac ? S.fmt(lac, 0) : "0");
-      var s2 = STG[st.sel];
-      nt.set("<b>" + s2.n + " (" + s2.lieu + ").</b> " + s2.txt + (rn ? "" : (cn.value ? " <b>Cyanure :</b> la chaîne respiratoire est bloquée, NADH ne se régénère plus : Krebs s'arrête. La cellule fait de la fermentation lactique : seulement 2 ATP par glucose, " : " <b>Sans dioxygène :</b> la chaîne n'a plus d'accepteur final : mêmes conséquences, ") + "ici " + S.fmt(2 * N, 0) + " ATP pour " + S.fmt(N, 0) + " glucose(s) au lieu de " + S.fmt(30 * N, 0) + "."), rn ? "" : "warn");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.8, T0 = 0, TT = 0, G = {}, mem = {}, orb = Q.orbite(c), bas = null, sel = 0, E = [], pf = [], cnt, hs = [0, 0, 0], ii;
+    var n = k.slider("Glucose consommé", 1, 10, 1, 2, "molécules", ch), ox = k.toggle("Dioxygène disponible", true, ch), cn = k.toggle("Cyanure présent (bloque les crêtes)", false, ch);
+    k.button("Relancer un glucose", function(){ stop(); raz(); }); var demo = D.demo(k, function(){ orb.remet(); ox.set(true); cn.set(false); n.set(1); raz(); }), ro = k.readouts(["ATP total", "CO₂ libéré", "O₂ consommé", "Lactate formé"]), nt = D.note(k);
+    function raz(){ TT = 0; E = []; pf = []; cnt = [0, 0, 0, 0, 0, 0]; prog(); } function stop(){ if (demo.on){ demo.stop(); raz(); } } function ch(){ demo.stop(); raz(); } function marche(){ return ox.value && !cn.value; }
+    /* ---- géométrie : mitochondrie ovale AX × BX, ouverte à la hauteur HW ; crêtes = replis de la membrane interne ---- */
+    var SA = 1.52, SB = 0.94, MX = 0.30, MY = 0.02, AX = 1.08, BX = 0.66, HW = 0.30, EI = 0.90, CR = [[-0.62, 1], [-0.34, -1], [-0.06, 1], [0.22, -1], [0.50, 1], [0.74, -1]], GX = [-1.10, 0.30];
+    function bord(a){ return BX * EI * Math.sqrt(Math.max(0, 1 - Math.pow((a - MX) / (AX * EI), 2))); } function ligneInt(){ var P = [], N = 40, i, j; function arc(a0, a1, s){ for (i = 0; i <= N; i++){ var a = D.lerp(a0, a1, i / N); P.push([MX + a, MY + s * bord(MX + a)]); } } function crete(a, s){ var e = 0.045, b0 = bord(MX + a), lg = b0 * 1.18; for (j = 0; j <= 4; j++) P.push([MX + a - s * 0 - e, MY + s * (b0 - lg * j / 4)]); for (j = 1; j < 6; j++) P.push([MX + a - e * Math.cos(j / 6 * Math.PI), MY + s * (b0 - lg - e * 1.2 * Math.sin(j / 6 * Math.PI))]); for (j = 4; j >= 0; j--) P.push([MX + a + e, MY + s * (b0 - lg * j / 4)]); }
+      var R = AX * EI * 0.9995, pr = -R; CR.filter(function(q){ return q[1] > 0; }).forEach(function(q){ arc(pr, q[0] - 0.045, 1); crete(q[0], 1); pr = q[0] + 0.045; }); arc(pr, R, 1); pr = R; CR.filter(function(q){ return q[1] < 0; }).reverse().forEach(function(q){ var m = P.length; arc(pr, q[0] + 0.045, -1); var t = P.length; crete(q[0], -1); var s = P.splice(t); P = P.concat(s.reverse()); pr = q[0] - 0.045; }); arc(pr, -R, -1); return P; }
+    var LI = ligneInt(), LE = []; for (ii = 0; ii < 90; ii++) LE.push([MX + AX * Math.cos(-ii / 90 * 6.28319), MY + BX * Math.sin(-ii / 90 * 6.28319)]);
+    /* ---- déroulé d'un glucose : tout part de la même horloge ---- */
+    var D1 = 4.0, D2 = 7.1, D3 = 13.6; function aj(t, f){ E.push([t, f]); } function part(k2, L, d, o){ o = o || {}; pf.push({k:k2, L:L, t:TT + (o.dl || 0), d:d, fin:o.fin, reste:o.reste || 0, r:o.r || 1}); }
+    function prog(){ var N = demo.on ? 1 : +n.value, ry = demo.on ? 1 : 2.1, ok = marche(), i; for (i = 0; i < N; i++) (function(t0, gi){ var T = function(t){ return t0 + t / ry; }; function du(d){ return d / ry; }
+        aj(T(0), function(){ part("glc", [[-1.42, 0.86, 0.34], [-1.26, 0.60, 0.20], [GX[0], GX[1], 0.10]], du(3.0), {reste:du(0.5)}); });
+        aj(T(D1 - 0.7), function(){ [-1, 1].forEach(function(s){ part("moi", ok ? [[GX[0] + s * 0.05, GX[1], 0.10], [GX[0] + 0.10 + s * 0.02, GX[1] + s * 0.09, 0.12]] : [[GX[0] + s * 0.05, GX[1], 0.10], [-1.12 + (gi % 3) * 0.17 + s * 0.05, 0.62 - Math.floor(gi / 3) * 0.16 + 0.03 * s, 0.08]], du(ok ? 1 : 1.4), {reste:ok ? du(D2 - D1 - 0.6) : 60, lac:1}); }); for (var q = 0; q < 2; q++) part("atp", [[GX[0], GX[1], 0.14], [GX[0] - 0.05 + q * 0.14, GX[1] - 0.25, 0.75]], du(1.6), {dl:du(0.2 + q * 0.2), fin:0}); if (!ok) cnt[5] += 2; });
+        if (!ok) return;
+        aj(T(D2 - 0.7), function(){ [-1, 1].forEach(function(s){ part("moi", [[GX[0] + 0.10 + s * 0.02, GX[1] + s * 0.09, 0.12], [-0.72, 0.18 + s * 0.05, 0.42], [-0.46, 0.06 + s * 0.05, 0.24], [-0.20 + 0.16 * s, 0.03, 0.24]], du(2.4), {dl:s > 0 ? du(0.4) : 0}); }); });
+        aj(T(D2 + 1.6), function(){ for (var q = 0; q < 6; q++){ var x = [-0.14, 0.10, 0.36, 0.60, 0.84, -0.30][q], y = [0.14, -0.10, 0.12, -0.10, 0.06, -0.12][q]; part("co2", [[x, y, 0.24], [x + 0.10, y, 0.60], [x + 0.28, y - 0.10, 1.05]], du(2.7), {dl:du(q * 0.38), fin:2}); } for (q = 0; q < 2; q++) part("atp", [[0.10 + q * 0.3, 0, 0.12], [0.02 + q * 0.4, -0.2, 0.80]], du(1.6), {dl:du(0.9 + q * 0.5), fin:1}); });
+        aj(T(D3 - 0.6), function(){ for (var q = 0; q < 6; q++){ var m = CR[q], y = MY + m[1] * (bord(MX + m[0]) * 0.20 + 0.03); part("o2", [[MX + m[0] + 0.25, m[1] > 0 ? 1.02 : -1.02, 0.85], [MX + m[0] + 0.10, MY + m[1] * 0.55, 0.60], [MX + m[0], y, HW + 0.05]], du(1.9), {dl:du(q * 0.34), fin:3, cr:q}); } });
+        aj(T(D3 + 1.0), function(){ for (var q = 0; q < 26; q++){ var m = CR[q % 6], b = bord(MX + m[0]), y = MY + m[1] * (b - b * 1.18 * (((q * 0.618) % 1) * 0.9 + 0.05)); part("atp", [[MX + m[0], y, HW + 0.04], [MX + m[0] + 0.10 * ((q % 3) - 1), y, 0.75], [MX + m[0] + 0.16 * ((q % 3) - 1), y - 0.1, 1.02]], du(1.7), {dl:du(q * 0.13), fin:4}); if (q % 4 === 1) part("eau", [[MX + m[0], y, HW + 0.03], [MX + m[0] + 0.06, y + m[1] * 0.06, 0.02]], du(1.3), {dl:du(q * 0.13)}); } });
+      })(0.1 + i * 2.4, i); if (demo.on) for (i = 0; i < 9; i++) (function(q){ aj(22.6 + q * 0.5, function(){ var x = [-0.14, 0.36, 0.10, 0.84, 0.60][q % 5], y = [0.14, 0.12, -0.10, 0.06, -0.10][q % 5]; part("co2", [[x, y, 0.24], [x + 0.10, y, 0.60], [x + 0.28, y - 0.10, 1.05]], 2.7); }); })(i); E.sort(function(a, b){ return a[0] - b[0]; }); G.fin = 0.1 + (N - 1) * 2.4 + 20 / ry; }
+    function step(h){ TT += h; while (E.length && E[0][0] <= TT) E.shift()[1](); pf.forEach(function(p){ if (p.fin != null && !p.ok && TT >= p.t + p.d * (p.fin === 3 ? 0.9 : 0.4)){ p.ok = 1; cnt[[0, 1, 3, 4, 2][p.fin]] += 1; } }); pf = pf.filter(function(p){ return TT < p.t + p.d + p.reste; }); }
+    /* cnt = ATP étape 1, ATP étape 2, ATP étape 3, CO₂, O₂, lactate */
+    var TI = [[0, "Le CO₂ que tu souffles : d'où vient-il ?"], [3.5, [["Le glucose "], ["est coupé en deux", OR]], ["dans le cytoplasme : 2 ATP, aucun CO₂"]], [8, [["Le CO₂ sort "], ["de la matrice", VE]], ["l'intérieur de la mitochondrie s'appelle la matrice", "c'est l'intérieur de la mitochondrie"]], [13.2, [["Le O₂, lui, sert "], ["sur les replis", BE]], ["il y devient de l'eau, tout à la fin"]], [18.8, [["Là se forment "], ["26 ATP sur 30", JA]], ["l'énergie utilisable par la cellule"]], [23, [["Du cœur de "], ["tes mitochondries", VE]], ["le carbone de ton sucre repart en CO₂"]]];
+    var ET = [["Étape 1 : cytoplasme", "2 ATP, ni CO₂ ni O₂", 2, 0, 0, OR], ["Étape 2 : matrice", "6 CO₂ libérés, 2 ATP", 2, 6, 0, VE], ["Étape 3 : crêtes", "6 O₂ consommés, 26 ATP", 26, 0, 6, BE]];
+    c.pointer(function(type, q){ var p = V.pt(q), z = -1; (G.li || []).forEach(function(r, i){ if (D.inBox(r, p, 1)) z = i; }); if (type === "down") bas = {x:p.x, y:p.y, m:0}; else if (type === "drag" && bas) bas.m = Math.max(bas.m, Math.hypot(p.x - bas.x, p.y - bas.y)); if (type === "up" && bas){ if (bas.m < 6 && z >= 0){ stop(); sel = z; } bas = null; } if (orb.geste(type, p, p.y > 412)) return; if (type === "move") c.cv.style.cursor = z >= 0 ? "pointer" : p.y < 412 ? "grab" : "default"; });
+    function nu(Y, a, b){ return Y.n ? b : a; }
+    /* paroi dressée le long d'une ligne, du fond vers l'avant ; av = seulement les pans tournés vers l'élève (ou l'inverse) */
+    function paroi(x, Y, P, h0, h1, col, int){ var L = [], i, N = P.length; for (i = 0; i < N; i++){ var a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-5) continue; L.push([Y.prof((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), a, b, dx / l, dy / l]); } L.sort(function(p, q){ return p[0] - q[0]; }); return L.map(function(s){ return {a:(s[1][0] + s[2][0]) / 2, b:(s[1][1] + s[2][1]) / 2, go:function(){ var A = Y.I(s[1][0], s[1][1], h0), B = Y.I(s[2][0], s[2][1], h0), C = Y.I(s[2][0], s[2][1], h1), E2 = Y.I(s[1][0], s[1][1], h1), li = Math.abs(s[3]) * 0.10 - Math.abs(s[4]) * 0.16 + (int || 0); x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.lineTo(E2[0], E2[1]); x.closePath(); x.fillStyle = x.strokeStyle = D.shade(col, li); x.lineWidth = 0.8; x.fill(); x.stroke(); }}; }); }
+    function trace(x, Y, P, h){ x.beginPath(); P.forEach(function(p, i){ var q = Y.I(p[0], p[1], h); x[i ? "lineTo" : "moveTo"](q[0], q[1]); }); x.closePath(); }
+    function bil(x, X, Y, r, col){ x.fillStyle = D.rad(x, X - r * 0.35, Y - r * 0.4, 0, r * 1.5, [[0, D.shade(col, 0.55)], [0.5, col], [1, D.shade(col, -0.3)]]); x.beginPath(); x.arc(X, Y, r, 0, 6.2832); x.fill(); x.strokeStyle = D.shade(col, -0.45); x.lineWidth = 0.9; x.stroke(); }
+    function poly(x, X, Y, P, col){ x.beginPath(); P.forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](X + p[0], Y + p[1]); }); x.closePath(); x.fillStyle = D.lin(x, 0, Y - 9, 0, Y + 9, [[0, D.shade(col, 0.42)], [1, col]]); x.fill(); x.strokeStyle = D.shade(col, -0.45); x.lineWidth = 1.5; x.lineJoin = "round"; x.stroke(); }
+    function mol(x, t, X, Y, r, i, lac){ if (t === "glc"){ var R = r * 1.9; poly(x, X, Y, [0, 1, 2, 3, 4, 5].map(function(j){ return [R * Math.cos(j * 1.0472), R * Math.sin(j * 1.0472)]; }), "#f0a13a"); } else if (t === "moi"){ var s = i, q = r * 1.9; poly(x, X, Y, [[-s * q * 0.3, -q * 0.87], [s * q * 0.2, -q * 0.87], [s * q * 0.7, 0], [s * q * 0.2, q * 0.87], [-s * q * 0.3, q * 0.87]], lac ? "#a77be0" : "#f0a13a"); } else if (t === "co2"){ bil(x, X - r * 1.15, Y, r * 0.84, "#35a87f"); bil(x, X + r * 1.15, Y, r * 0.84, "#35a87f"); bil(x, X, Y, r * 0.95, "#3c4350"); } else if (t === "o2"){ bil(x, X - r * 0.66, Y, r, "#3f8fe0"); bil(x, X + r * 0.66, Y, r, "#3f8fe0"); } else if (t === "eau"){ bil(x, X - r * 0.6, Y + r * 0.5, r * 0.45, "#dfe9f5"); bil(x, X + r * 0.6, Y + r * 0.5, r * 0.45, "#dfe9f5"); bil(x, X, Y, r * 0.7, "#6fb0ea"); } else { x.save(); x.fillStyle = D.rad(x, X, Y, 0, r * 2.2, [[0, "rgba(255,205,60,.75)"], [1, "rgba(255,205,60,0)"]]); x.beginPath(); x.arc(X, Y, r * 2.2, 0, 6.2832); x.fill(); x.restore(); bil(x, X, Y, r * 0.78, "#f2b91d"); } }
+    function pos(L, u){ var s = [0], i, t; for (i = 1; i < L.length; i++) s.push(s[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1], L[i][2] - L[i - 1][2])); t = u * s[s.length - 1]; i = 1; while (i < L.length - 1 && s[i] < t) i++; var v = (t - s[i - 1]) / Math.max(1e-6, s[i] - s[i - 1]); return [0, 1, 2].map(function(j){ return D.lerp(L[i - 1][j], L[i][j], v); }); }
+    function titre2(ctx, W, t, al){ var nn = D.dk(ctx), m = t.split(" "), s = W < 420 ? 23 : 27, L = [t], b = 1e9, j; if (D.tw(ctx, t, s, 900) > W - 36){ for (j = 1; j < m.length - 1; j++){ var u = m.slice(0, j).join(" "), v = m.slice(j).join(" "), w = Math.max(D.tw(ctx, u, s, 900), D.tw(ctx, v, s, 900)) + (/ :$/.test(u) ? -60 : 0); if (w < b){ b = w; L = [u, v]; } } while (s > 18 && Math.max.apply(null, L.map(function(z){ return D.tw(ctx, z, s, 900); })) > W - 32) s -= 0.5; } D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; L.forEach(function(z, i){ D.T(ctx, z, W / 2, (L.length > 1 ? 29 : 40) + i * s * 1.2, {s:s, w:900, c:nn ? "#ffffff" : "#10305c"}); }); ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), ok = marche(), N = on ? 1 : +n.value, fs = mob ? 14 : 15, i, et = on ? (t < 3.5 ? -1 : t < 8 ? 0 : t < 13.2 ? 1 : t < 23 ? 2 : 1) : sel;
+      for (i = 0; i < 3; i++) hs[i] += ((i === et ? 1 : 0) - hs[i]) * 0.12; Q.fond(ctx, c.W, c.H); var al = on ? D.u(t, h[0], h[0] + 0.3) : 1, tot = cnt[0] + cnt[1] + cnt[2];
+      if (on) h[2] ? Q.head(ctx, W, h[1], h[2], al) : titre2(ctx, W, h[1], al); else if (!ok) Q.head(ctx, W, [[cn.value ? "Avec du cyanure : " : "Sans O₂ : "], ["2 ATP par glucose", RG]], cn.value ? ["les crêtes sont bloquées : la mitochondrie s'arrête", "la mitochondrie s'arrête"] : ["la mitochondrie s'arrête, la cellule fermente"]); else Q.head(ctx, W, [[ET[sel][0], ET[sel][5]]], "par glucose : " + ET[sel][1]);
+      var ov = {a:-0.44 + orb.a * (orb.a < 0 ? 0.36 : 1.5), e:Math.min(0.64, orb.e + (mob ? 0.40 : 0.24))}, EX = [[-SA, -SB, 0], [SA, -SB, 0], [-SA, SB, -0.18], [SA, SB, -0.18], [0.2, -0.64, 0.62]], X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9, h0 = 98, h1 = 394, Y = Q.vue(1, 0, 0, dk, ov); EX.forEach(function(p){ var q = Y.I(p[0], p[1], p[2]); X0 = Math.min(X0, q[0]); X1 = Math.max(X1, q[0]); Y0 = Math.min(Y0, q[1]); Y1 = Math.max(Y1, q[1]); }); var f = Math.min((W - 14) / (X1 - X0), (h1 - h0) / (Y1 - Y0)); Y = Q.vue(f, W / 2 - f * (X0 + X1) / 2, (h0 + h1) / 2 + 4 - f * (Y0 + Y1) / 2, dk, ov); var r0 = Math.max(5.4, f * 0.060);
+      var cm = ok ? nu(Y, "#e48a55", "#b5653a") : nu(Y, "#a9afb8", "#5f6a7c"), ce = ok ? nu(Y, "#d9703e", "#a3552e") : nu(Y, "#98a0ab", "#566173");
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, [f.toFixed(1), ok, Math.round(hs[1] * 8)].join(), function(x){ Y.socle(x, -SA, SA, -SB, SB, {sol:dk ? "#3f4f6b" : "#f6e6d4", ep:0.14}); for (i = 0; i < 120; i++){ var q = Y.I(-SA + 2 * SA * ((i * 0.618) % 1), -SB + 2 * SB * ((i * 0.414) % 1), 0); D.disc(x, q[0], q[1], 1.5, nu(Y, "rgba(150,95,60,.28)", "rgba(200,220,250,.20)")); }
+            Y.plan(x, [MX, MY, 0.002], [1, 0, 0], [0, 1, 0], function(z){ z.fillStyle = "rgba(70,30,10,.22)"; z.beginPath(); z.ellipse(0.06, 0.07, AX * 1.03, BX * 1.06, 0, 0, 6.2832); z.fill(); }); trace(x, Y, LE, 0.01); x.fillStyle = nu(Y, ok ? "#fbd9bf" : "#d8dce2", ok ? "#6b4030" : "#3f4a5c"); x.fill(); trace(x, Y, LI, 0.02); x.fillStyle = ok ? D.mix(nu(Y, "#fff0d2", "#4a3a33"), nu(Y, "#7fd6ac", "#1f7a5a"), Math.round(hs[1] * 8) / 8 * 0.85) : nu(Y, "#e8ebef", "#39445a"); x.fill();
+            /* murs : du fond vers l'avant, puis le dessus coupé des deux membranes */
+            var M = paroi(x, Y, LE, 0, HW, ce, 0.02).concat(paroi(x, Y, LI, 0.02, HW, cm, 0.16)); M.sort(function(p, q){ return Y.prof(p.a, p.b) - Y.prof(q.a, q.b); }).forEach(function(s){ s.go(); });
+            x.lineJoin = "round"; trace(x, Y, LE, HW); x.strokeStyle = D.shade(ce, -0.25); x.lineWidth = Math.max(4.5, f * 0.055); x.stroke(); x.strokeStyle = D.shade(ce, 0.45); x.lineWidth = Math.max(2, f * 0.024); x.stroke(); trace(x, Y, LI, HW); x.strokeStyle = D.shade(cm, -0.30); x.lineWidth = Math.max(4, f * 0.046); x.stroke(); x.strokeStyle = D.shade(cm, 0.55); x.lineWidth = Math.max(1.7, f * 0.018); x.stroke(); }, ov);
+        /* mise en valeur de l'étape : cytoplasme, matrice, crêtes */
+        if (hs[0] > 0.02){ ctx.save(); ctx.globalAlpha *= hs[0] * (0.55 + 0.2 * Math.sin(T0 * 3)); Y.plan(ctx, [GX[0], GX[1], 0.004], [1, 0, 0], [0, 1, 0], function(z){ z.strokeStyle = nu(Y, "#e08a1e", "#ffb454"); z.lineWidth = 0.022; z.setLineDash([0.07, 0.05]); z.beginPath(); z.arc(0, 0, 0.25, 0, 6.2832); z.stroke(); }); ctx.restore(); }
+        if (hs[2] > 0.02 && ok){ ctx.save(); ctx.globalAlpha *= hs[2] * (0.75 + 0.2 * Math.sin(T0 * 4)); trace(ctx, Y, LI, HW); ctx.strokeStyle = dk ? "#7cc0ff" : "#2f86dc"; ctx.lineWidth = Math.max(3, f * 0.032); ctx.lineJoin = "round"; ctx.stroke(); ctx.restore(); }
+        pf.map(function(p, j){ var u = D.clamp((TT - p.t) / p.d, 0, 1), q = pos(p.L, p.k === "glc" || p.k === "moi" ? D.ease(u) : u); return [p, u, q, Y.prof(q[0], q[1]) + q[2] * 0.2, j]; }).filter(function(z){ return TT >= z[0].t; }).sort(function(a, b){ return a[3] - b[3]; }).forEach(function(z){ var p = z[0], q = Y.I(z[2][0], z[2][1], z[2][2]), a = Math.min(1, (TT - p.t) * 5); if (p.k === "co2" || p.k === "atp" || p.k === "eau") a = Math.min(a, (1 - z[1]) * 5); if (p.k === "o2") a = Math.min(a, (1 - z[1]) * 9); if (q[1] < 82) a = 0; if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a; mol(ctx, p.k, q[0], q[1], p.k === "atp" ? r0 * 0.86 : r0, p.L[0][0] > GX[0] + 0.1 ? (p.L[0][1] > 0.3 ? 1 : -1) : (p.L[0][0] > GX[0] || p.L[0][1] > GX[1] + 0.01 ? 1 : -1), p.reste > 50 && z[1] > 0.9); ctx.restore(); });
+        if (cn.value) CR.forEach(function(m){ var b = bord(MX + m[0]), q = Y.I(MX + m[0], MY + m[1] * b * 0.25, HW + 0.03); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 6; ctx.lineCap = "round"; for (var s = 0; s < 2; s++){ ctx.beginPath(); ctx.moveTo(q[0] - 6, q[1] - 6); ctx.lineTo(q[0] + 6, q[1] + 6); ctx.moveTo(q[0] + 6, q[1] - 6); ctx.lineTo(q[0] - 6, q[1] + 6); ctx.stroke(); ctx.strokeStyle = RG; ctx.lineWidth = 3; } }); });
+      /* étiquettes */
+      var e1 = Y.I(GX[0] + 0.02, GX[1] + 0.22, 0.02), e2 = Y.I(0.24, 0.10, 0.03), e3 = Y.I(MX + 0.74, MY - 0.30, HW), e4 = Y.I(MX + 0.5, MY + BX * 0.86, 0.1); Q.tag(ctx, e1[0] - (mob ? 6 : 4), e1[1] + (mob ? 44 : 56), ok ? [["cytoplasme", OR, fs]] : [["cytoplasme", OR, fs], ["lactate", VI, fs]], e1[0], e1[1], W); var e5 = Y.I(MX - 0.52, MY - BX * 0.84, HW), a2 = on ? D.u(t, 8, 8.4) : 1, a3 = on ? D.u(t, 13.2, 13.6) : 1; Q.tag(ctx, Math.max(mob ? 64 : 80, e5[0] - f * 0.55), Math.max(mob ? 98 : 96, e5[1] - (mob ? 44 : 34)), [["mitochondrie", dk ? "#ffb48a" : "#a3441a", fs]], e5[0], e5[1], W); ctx.save(); ctx.globalAlpha = a2; if (a2) Q.tag(ctx, e2[0] - f * 0.10, Math.min(388, e4[1] + (mob ? 44 : 40)), [["matrice", VE, fs]], e2[0], e2[1], W); ctx.globalAlpha = a3; if (a3) Q.tag(ctx, e3[0] + f * 0.30, e3[1] - (mob ? 46 : 58), [["crêtes (replis)", BE, fs]], e3[0], e3[1], W); ctx.restore();
+      if (!on && !SFA.studio) orb.conseil(ctx, 92, 399, T0);
+      /* carte : bilan de chaque étape */
+      var y0 = 418, hh = H - y0 - 14, cols = mob ? [0.50, 0.68, 0.87] : [0.56, 0.72, 0.88], xw = W - 28, yl = y0 + 20, pl = 33; Q.carte(ctx, 14, y0, xw, hh); [["ATP", JA], ["CO₂", VE], ["O₂", BE]].forEach(function(z, j){ D.T(ctx, z[0], 14 + xw * cols[j], yl, {s:15, w:800, c:z[1]}); }); D.T(ctx, "pour " + N + " glucose" + (N > 1 ? "s" : ""), 30, yl, {s:14, w:700, c:D.MUT, a:"left"}); G.li = []; var vu = on ? [t >= 3.5, t >= 8, t >= 13.2] : [1, 1, 1];
+      [["1. cytoplasme", cnt[0], 0, 0, OR, "aucun"], ["2. matrice", cnt[1], cnt[3], 0, VE], ["3. crêtes", cnt[2], 0, cnt[4], BE]].forEach(function(z, j){ var y = yl + 29 + j * pl; G.li.push([18, y - pl / 2, W - 18, y + pl / 2]); D.raw(ctx, function(){ if (hs[j] > 0.02){ ctx.save(); ctx.globalAlpha *= hs[j]; D.rr(ctx, 20, y - 14.5, xw - 12, 29, 8); ctx.fillStyle = dk ? "rgba(120,160,220,.18)" : "rgba(26,95,168,.09)"; ctx.fill(); ctx.restore(); } }); D.T(ctx, z[0], 30, y, {s:mob ? 15 : 16, w:800, c:z[4], a:"left"}); [z[1], z[2], z[3]].forEach(function(v, m){ D.T(ctx, vu[j] ? D.fx(v, 0) : "?", 14 + xw * cols[m], y, {s:v ? 19 : 16, w:v ? 800 : 700, c:!v || !vu[j] ? D.MUT : [JA, VE, BE][m]}); }); });
+      var yt = yl + 29 + 3 * pl + 3; D.line(ctx, [[28, yt - 17], [W - 28, yt - 17]], D.MUT, 1.2); D.T(ctx, "total", 30, yt + 2, {s:mob ? 15 : 16, w:800, c:D.INK, a:"left"}); var tu = 1; [tot, cnt[3], cnt[4]].forEach(function(v, m){ var vv = on && (m === 0 ? t < 18.8 : m === 1 ? t < 8 : t < 13.2) ? "?" : D.fx(v, 0); D.T(ctx, vv, 14 + xw * cols[m], yt + 2, {s:19, w:900, c:vv === "?" ? D.MUT : [JA, VE, BE][m]}); }); V.end();
+      var ca = on && t < 18.8; ro.set(0, ca ? "?" : D.fx(tot, 0) + " ATP"); ro.set(1, on && t < 8 ? "?" : D.fx(cnt[3], 0)); ro.set(2, on && t < 13.2 ? "?" : D.fx(cnt[4], 0)); ro.set(3, D.fx(cnt[5], 0));
+      var TX = ["<b>Étape 1, dans le cytoplasme (glycolyse).</b> Le glucose, à 6 carbones, est coupé en deux moitiés à 3 carbones : 2 ATP. Aucun CO₂, aucun O₂ : elle marche aussi sans dioxygène.", "<b>Étape 2, dans la matrice.</b> Les deux moitiés sont démontées carbone par carbone : 6 CO₂ par glucose, et 2 ATP.", "<b>Étape 3, sur les crêtes.</b> Le O₂ est consommé et devient de l'eau. L'énergie libérée fabrique ≈ 26 ATP."];
+      nt(!ok ? (cn.value ? "<b>Cyanure :</b> il bloque les crêtes, et toute la mitochondrie s'arrête. " : "<b>Sans dioxygène :</b> les crêtes s'arrêtent, puis la matrice. ") + "La cellule fermente : ses moitiés de glucose deviennent du lactate, et elle gagne 2 ATP par glucose au lieu de 30." : et < 0 ? "Un glucose entre dans la cellule. Suis-le : cytoplasme, matrice, puis crêtes de la mitochondrie." : TX[et], ok ? "" : "warn"); }
+    raz(); k.draw(render); k.loop(function(){ var dt = Math.min(tick(), 0.4), q; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; raz(); } } else if (TT > G.fin + 2.5 && marche()) raz(); for (q = dt; q > 1e-6; q -= 0.05) step(Math.min(0.05, q)); render(); }).play();
   }
 });
+})();
+/* </v8 b4-c06-etapes> */

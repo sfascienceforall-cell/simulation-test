@@ -491,3 +491,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : condensateurs-serie-parallele, courant-alternatif (manuel), -n-rgies (style 1) ; retouches c4-c09-titrage, gaz-pressions-partielles, us-c03-prevalence, m3-c03-pente, b3-c03-surface-contact.
 - Vague 11 : chariot-poulie (maquette), Oscilateur, ph-biceps-avant-bras, regle-main-droite (style 1) ; retouches c5-c08-quotient, piles-electrolyse, um-c07-produit-scalaire, b3-c10-eutrophisation.
 - Vague 11 : Resonance (maquette), circuit-rc (manuel), el-dipole-loin, ph-astigmatisme, ph-puissance-corps (style 1) ; retouches c5-c09-haber, m3-c09-ombre, b4-c05-bilan.
+- Vague 11 : ph-champ-g-interieur (manuel), centre-de-masse- (scène gardée) ; retouches c6-c02-equilibre, ch-minimum-g, um-c05-logistique, m4-c03-canonique, b4-c05-facteurs ; finitions de 8 pages publiées plus tôt.

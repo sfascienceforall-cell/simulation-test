@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -984,10 +986,10 @@ SFA.sim({
   aRetenir:"À T et p constantes, une réaction avance tant que G diminue. La pente de G(ξ) est ΔrG = ΔrG° + RT·ln Q : négative, la réaction avance (→) ; positive, elle recule (←) ; nulle au minimum, c'est l'équilibre, où Q = K et ΔrG° = −RT·ln K. Pour A ⇌ B, ξ<sub>éq</sub> = K/(1 + K). ΔrG° < 0 place le minimum du côté des produits (K > 1), ΔrG° > 0 du côté des réactifs (K < 1).",
   piege:"Le signe de ΔrG° ne dit pas si la réaction « se fait » : même avec ΔrG° > 0, un peu de B se forme, car le mélange abaisse G (terme RT[ξ ln ξ + (1 − ξ) ln(1 − ξ)]). C'est ΔrG (avec Q), pas ΔrG°, qui donne le sens d'évolution. À l'équilibre la réaction ne s'arrête pas : A → B et B → A continuent à la même vitesse.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {}, drag = null, KV = 0.9, N = 40;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.8, tour = 0, T0 = 0, G = {}, drag = null, KV = 0.9, N = 40;
     var gS = k.slider("ΔrG° de A → B", -12, 12, 0.5, -4, "kJ/mol", function(){ stop("g"); }), tS = k.slider("Température T", 250, 600, 1, 298, "K", stop);
     k.button("Partir de A pur", function(){ stop(); x = 0.002; }, true); k.button("Partir de B pur", function(){ stop(); x = 0.998; });
-    var demo = D.demo(k, function(){ tS.set(298); drive(0); }), ro = k.readouts(["K = e^(−ΔrG°/RT)", "ξ à l'équilibre = K/(1 + K)", "ξ au point orange", "Q = p(B)/p(A) au point orange", "Pente ΔrG = ΔrG° + RT ln Q", "G au minimum = −RT ln(1 + K)"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ tS.set(298); tour = 0; drive(0); }), ro = k.readouts(["K = e^(−ΔrG°/RT)", "ξ à l'équilibre = K/(1 + K)", "ξ au point orange", "Q = p(B)/p(A) au point orange", "Pente ΔrG = ΔrG° + RT ln Q", "G au minimum = −RT ln(1 + K)"]), nt = D.note(k);
     k.note("Réaction A(g) ⇌ B(g) entre deux isomères, 1 mol de A au départ, p totale = 1 bar, gaz parfaits. G est compté à partir de A pur : G(ξ) = ξ·ΔrG° + RT[ξ ln ξ + (1 − ξ) ln(1 − ξ)]. R = 8,314 J·K⁻¹·mol⁻¹. Retour à l'équilibre : cinétique d'ordre 1, vitesse d'exemple.", "");
     var g = -4, x = 0.002, ech = null;      /* g = ΔrG° (kJ/mol) ; x = ξ (mol) ; ech = échelle verticale affichée */
     function RT(){ return 8.314462618e-3 * tS.value; }
@@ -995,15 +997,15 @@ SFA.sim({
     function gx(z, q){ return z * q + RT() * ((z > 0 ? z * Math.log(z) : 0) + (z < 1 ? (1 - z) * Math.log(1 - z) : 0)); }
     function stop(q){ if (!demo.on) return; demo.stop(); if (q !== "g") gS.set(Math.round(g * 2) / 2); }
     /* ---- démo : tout l'état vient du temps ---- */
-    function drive(t){ g = t < 21 ? D.lerp(-4, 4, D.ease(D.u(t, 16.6, 19))) : D.lerp(4, -4, D.ease(D.u(t, 24, 26.4))); var e = xeq(g);
-      x = t < 10.8 ? Math.max(0.002, e * (1 - Math.exp(-KV * Math.max(0, t - 0.3)) * (1 - D.u(t, 6.3, 7)))) : t < 16.5 ? Math.min(0.998, e + (1 - e) * Math.exp(-KV * Math.max(0, t - 11.5)) * (1 - D.u(t, 15.7, 16.4))) : e; gS.set(Math.round(g * 2) / 2); }
-    var DG = "Δ_{r}*G*", TI = [[0, "Jusqu'où va la réaction A ⇌ B ?", ["1 mol de A au départ, à 298 K : elle avance tant que *G* baisse", "elle avance tant que *G* baisse"]],
-      [2, [["Pente "], [DG + " < 0", "BL"], [" : elle avance"]], ["A se change en B, la composition descend la courbe", "A se change en B : on descend la courbe"]],
-      [7, [["Équilibre à "], ["*ξ* = 0,834 mol", "RO"]], ["au minimum de *G*, la pente est nulle : *Q* = *K* = 5,02", "pente nulle au minimum : *Q* = *K* = 5,02"]],
-      [10.8, [["Depuis B pur : "], ["même minimum", "RO"]], ["la pente " + DG + " est positive : la réaction recule de B vers A", "pente positive : elle recule de B vers A"]],
-      [16.4, [[DG + "°", "VE"], [" passe de −4 à +4 kJ/mol"]], ["B pur est maintenant plus haut que A pur : la vallée se déplace", "B pur monte, la vallée se déplace"]],
-      [19.2, [["Équilibre à "], ["*ξ* = 0,166 mol", "RO"]], ["un peu de B se forme quand même : mélanger A et B abaisse *G*", "un peu de B quand même : le mélange abaisse *G*", "un peu de B : le mélange abaisse *G*"]],
-      [23.2, [["Au minimum, "], ["Δ_{r}*G*° = −*RT* ln *K*", "RO"]], [DG + "° < 0 : minimum du côté de B ; " + DG + "° > 0 : du côté de A", DG + "° < 0 : vers B ; " + DG + "° > 0 : vers A"]]];
+    function drive(t){ var r0 = tour && t < 0.9 ? 1 - D.ease(D.u(t, 0, 0.9)) : 0, e;      /* r0 : à partir de la deuxième boucle, retour au départ pendant la question */
+      g = t < 1 ? D.lerp(-4, 4, r0) : D.lerp(-4, 4, D.ease(D.u(t, 16.6, 19))); e = xeq(g);
+      x = t < 1 ? Math.max(0.002, r0 * xeq(4)) : t < 11 ? Math.max(0.002, e * (1 - Math.exp(-0.5 * (t - 1)) * (1 - D.u(t, 6.2, 7)))) : t < 16.5 ? Math.min(0.998, e + (1 - e) * Math.exp(-0.7 * Math.max(0, t - 11.6)) * (1 - D.u(t, 15.5, 16.4))) : e; gS.set(Math.round(g * 2) / 2); }
+    var DG = "Δ_{r}*G*", TI = [[0, "Jusqu'où va la réaction A ⇌ B ?"],
+      [3.2, [["*G* baisse : "], ["A se change en B", "OR"]]],
+      [7, [["Équilibre : "], ["83 % de B", "RO"]], ["au minimum de *G*, la pente est nulle"]],
+      [11, [["Depuis B pur : "], ["même équilibre", "RO"]]],
+      [16.4, [["B pur", "VE"], [" monte de −4 à +4 kJ"]]],
+      [19.2, [["Équilibre : "], ["17 % de B", "RO"]], ["un peu de B se forme quand même"]]];
     /* ---- gestes : le point orange (ξ), le point vert (ΔrG°) ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var db = Math.hypot(p.x - G.bx, p.y - G.by), dv = Math.hypot(p.x - A.X(1), p.y - G.vy), h = Math.min(db, dv) < 30 ? (db <= dv ? "x" : "g") : null;
       if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = h; }
@@ -1015,15 +1017,15 @@ SFA.sim({
     /* ---- dessin ---- */
     function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, rt = RT(), K = Math.exp(-g / rt), e = K / (1 + K), Q = x / (1 - x), pe = g + rt * Math.log(Q), Gm = -rt * Math.log(1 + K), eq = Math.abs(pe) < 0.05, sav = !on || (t >= 7 && t < 16.4) || t >= 19.2;
       M.page(ctx, W, H);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Équilibre à "], ["*ξ* = " + D.fx(e, 3) + " mol", "RO"]], eq ? ["la pente est nulle : *Q* = *K* = " + sci(K)] : pe < 0 ? ["pente négative : la réaction avance de A vers B", "pente négative : A donne B"] : ["pente positive : la réaction recule de B vers A", "pente positive : B redonne A"]);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Équilibre : "], [D.fx(e * 100, e < 0.0995 || e > 0.9905 ? 1 : 0) + " % de B", "RO"]], eq ? ["la pente est nulle : *Q* = *K* = " + sci(K)] : pe < 0 ? ["pente négative : la réaction avance de A vers B", "pente négative : A donne B"] : ["pente positive : la réaction recule de B vers A", "pente positive : B redonne A"]);
       /* l'équation, puis ses nombres */
       var eqd = eq && sav, L1 = eqd ? [["0", "BL"], " = ", ["Δ_{r}*G*°", "VE"], " + *RT* ln ", ["*K*", "RO"]] : [["Δ_{r}*G*", "BL"], " = ", ["Δ_{r}*G*°", "VE"], " + *RT* ln ", ["*Q*", "OR"]]; M.eq(ctx, L1, W / 2, 112, {s:mob ? 33 : 38, mx:W - 36});
       M.eq(ctx, [[sgn(pe, 1), "BL"], " ≈ ", [D.nz(g, 1), "VE"], " + " + D.fx(rt, 3) + " × ln ", [sci(Q), eqd ? "RO" : "OR"], ["  kJ/mol", "GR"]], W / 2, 151, {s:mob ? 18.5 : 21, mx:W - 32});
       /* échelle : suit ΔrG° (fixe pendant qu'on tire le point vert, sauf s'il sort) */
       var hi = Math.max(0, g), sp = hi - Gm, ci = [Gm - 0.20 * sp, hi + 0.14 * sp]; if (on || !ech) ech = ci; else if (drag === "g") ech = [Math.min(ech[0], ci[0]), Math.max(ech[1], ci[1])]; else { var z = 1 - Math.exp(-6 * (dt || 0)); ech = [Math.min(D.lerp(ech[0], ci[0], z), Gm - 0.12 * sp), Math.max(D.lerp(ech[1], ci[1], z), hi + 0.08 * sp)]; }
       var lo = ech[0], am = ech[1] - lo, st = [0.5, 1, 2, 5].filter(function(s){ return am / s <= 7; })[0] || 5, yt = [], v, xe; for (v = Math.ceil(lo / st) * st; v <= ech[1]; v += st) yt.push([v - lo, D.nz(v, 1)]);
-      var A = G.A = M.axes(ctx, {L:mob ? 50 : 56, R:W - 38, T:200, B:424, x0:0, x1:1, y0:0, y1:am, quad:true, yt:yt, xt:[[0, "0"], [0.25, "0,25"], [0.5, "0,5"], [0.75, "0,75"], [1, "1 mol"]].map(function(q){ return sav && Math.abs(q[0] - e) * (W - 90) < 60 ? [q[0], null] : q; }), nx:"*ξ*", ny:"*G* (kJ)"});
-      var Y = function(w){ return A.Y(w - lo); }, xm = A.X(e), ym = Y(Gm), chord = on ? Math.min(D.u(t, 19.3, 19.9), 1 - D.u(t, 23.6, 24)) : 1;
+      var A = G.A = M.axes(ctx, {L:mob ? 50 : 56, R:W - 38, T:200, B:424, x0:0, x1:1, y0:0, y1:am, quad:true, yt:yt, xt:[[0, "0"], [0.25, "0,25"], [0.5, "0,5"], [0.75, "0,75"], [1, "1 mol"]].map(function(q){ return sav && Math.abs(q[0] - e) * (W - 90) < (q[0] === 1 ? 88 : 66) ? [q[0], null] : q; }), nx:"*ξ*", ny:"*G* (kJ)"});
+      var Y = function(w){ return A.Y(w - lo); }, xm = A.X(e), ym = Y(Gm), chord = on ? D.u(t, 19.3, 19.9) : 1;
       /* sans mélange : la corde ; l'écart avec la courbe vient du mélange */
       if (chord > 0.01){ ctx.save(); ctx.globalAlpha *= chord; M.zone(ctx, function(q){ q.moveTo(A.X(0), Y(0)); q.lineTo(A.X(1), Y(g)); for (var i = 100; i >= 0; i--) q.lineTo(A.X(i / 100), Y(gx(i / 100, g))); }, "GR", 0.13); M.line(ctx, [[A.X(0), Y(0)], [A.X(1), Y(g)]], "GR", 1.3, [5, 4]);
         ctx.restore(); }
@@ -1036,7 +1038,7 @@ SFA.sim({
       /* pente au point : tangente bleue, flèche dans le sens qui fait baisser G */
       var bx = G.bx = A.X(x), by = G.by = Y(gx(x, g)), px = -pe / am * (A.B - A.T) / (A.R - A.L), lg = mob ? 52 : 66, ux = 1 / Math.sqrt(1 + px * px), uy = px * ux, s = pe < 0 ? 1 : -1, q0 = x > 0.03 && x < 0.97 ? Math.min(lg * 0.55, (s > 0 ? bx - A.L + 20 : A.R + 20 - bx) / ux) : 0;
       if (eq) M.line(ctx, [[bx - lg, by], [bx + Math.min(lg, W - 14 - bx), by]], "BL", 2.6); else { if (q0) M.line(ctx, [[bx - s * ux * q0, by - s * uy * q0], [bx, by]], "BL", 2.6); M.fl(ctx, bx, by, bx + s * ux * lg, by + s * uy * lg, "BL", 2.6, 11); }
-      var bl = null, pa = on ? 1 - Math.min(D.u(t, 16.4, 16.7), 1 - D.u(t, 19, 19.3)) - D.u(t, 23.6, 24) : 1; if (pa > 0.02 && !(on && t < 0.5)){ ctx.save(); ctx.globalAlpha *= pa; var lb = eq ? "pente nulle" : "pente " + sgn(pe, 1), wl = M.w(ctx, lb, 17) / 2, ly = g > 0 && x < 0.6 ? by + (eq ? 20 : 26) : by - (x > 0.55 ? 28 : 24), lx = D.clamp(bx + (g > 0 && x < 0.6 ? 20 + wl : x > 0.55 ? 0 : 24 + wl), A.L + wl + 8, A.X(1) - 30 - wl); if (!on && g <= 0 && x < 0.62 && bx - A.L > 2 * wl + 24){ lx = bx - 16 - wl; ly = by + 16; } if (ly > A.B - 12) ly = A.B - 12; bl = [lx, ly, wl]; M.T(ctx, lb, lx, ly, {s:17, c:"BL", a:"center"}); ctx.restore(); }
+      var bl = null, pa = on ? 1 - Math.min(D.u(t, 16.4, 16.7), 1 - D.u(t, 19, 19.3)) : 1; if (pa > 0.02 && !(on && t < 1.4)){ ctx.save(); ctx.globalAlpha *= pa; var lb = eq ? "pente nulle" : "pente " + sgn(pe, 1), wl = M.w(ctx, lb, 17) / 2, ly = g > 0 && x < 0.6 ? by + (eq ? 20 : 26) : by - (x > 0.55 ? (mob ? 39 : 28) : 24), lx = D.clamp(bx + (g > 0 && x < 0.6 ? 20 + wl : x > 0.8 && !eq ? -wl - 16 : x > 0.55 ? 0 : 24 + wl), A.L + wl + 8, A.X(1) - (eq ? 30 : 46) - wl); if (!on && g <= 0 && x < 0.62 && bx - A.L > 2 * wl + 24){ lx = bx - 16 - wl; ly = by + 16; } if (ly > A.B - 12) ly = A.B - 12; bl = [lx, ly, wl]; M.T(ctx, lb, lx, ly, {s:17, c:"BL", a:"center"}); ctx.restore(); }
       var ha = Y(gx(0.5, g)) - Y(g / 2), ex = A.X(0.5), ey = (Y(g / 2) + Y(gx(0.5, g))) / 2 - 1, an = Math.atan2(Y(g) - Y(0), A.X(1) - A.X(0)), eh = 10 + 55 * Math.abs(Math.sin(an)); if (chord > 0.01 && ha > 34 && Math.abs(bx - ex) > 74 && !(bl && Math.abs(bl[0] - ex) < bl[2] + 56 && Math.abs(bl[1] - ey) < eh + 12)){ ctx.save(); ctx.globalAlpha *= chord; ctx.translate(ex, ey); ctx.rotate(an); M.T(ctx, "effet du mélange", 0, 0, {s:15, st:"i", c:"GR", a:"center"}); ctx.restore(); }
       if (on) M.pt(ctx, bx, by, "OR", 8); else M.poi(ctx, bx, by, "OR", 9, drag ? null : T0);
       /* la boîte : 40 molécules, autant d'orange que de B ; à l'équilibre, l'échange continue */
@@ -1044,12 +1046,12 @@ SFA.sim({
       M.line(ctx, [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1], [X0, Y0]], "EN", 1.6);
       for (i = 0; i < N; i++){ var r0 = (i * 17) % N, r = (r0 + dec) % N, b = r < nB, qx = X0 + 9 + (X1 - X0 - 18) * tri(i * 0.618 * 2 + T0 * (0.055 + 0.05 * ((i * 0.37) % 1)) * (i % 2 ? 1 : -1)), qy = Y0 + 9 + (Y1 - Y0 - 18) * tri(i * 0.755 * 2 + T0 * (0.24 + 0.22 * ((i * 0.71) % 1)));
         if (nB > 0 && nB < N && (r === 0 || r === nB) && fr < 0.6){ ctx.save(); ctx.globalAlpha *= 1 - fr / 0.6; M.cercle(ctx, qx, qy, 6 + 9 * fr, b ? "OR" : "EN", 1.4); ctx.restore(); } M.cercle(ctx, qx, qy, mob ? 5.2 : 6, b ? "OR" : "EN", 1.6, b ? "OR" : true); }
-      M.leg(ctx, W, mob ? 586 : 584, [[DG + " : pente", "BL"], [DG + "° : de A pur à B pur", "VE"], ["*Q*, *ξ* : composition", "OR"]], mob ? 14.5 : 15.5); V.end();
+      M.leg(ctx, W, mob ? 586 : 584, [[DG + " : pente", "BL"], [DG + "° : écart de A pur à B pur", "VE"], ["*ξ* : quantité de B (mol)", "OR"]], mob ? 14.5 : 15.5); V.end();
       /* cases et note */
       ro.set(0, sav ? sci(K, 1) : "?"); ro.set(1, sav ? D.fx(e, 3) + " mol" : "?"); ro.set(2, D.fx(x, 3) + " mol"); ro.set(3, sci(Q, 1)); ro.set(4, sgn(pe, 2) + " kJ/mol"); ro.set(5, sav ? D.fx(Gm, 2) + " kJ" : "?");
       nt(!sav ? "Le point orange donne la composition du mélange. La pente de la courbe à cet endroit est ΔrG : elle dit dans quel sens la réaction évolue." : "ΔrG° = " + sgn(Math.round(g * 10) / 10, 1) + " kJ/mol à " + tS.value + " K : RT = " + D.fx(rt, 3) + " kJ/mol, K = e^(−ΔrG°/RT) ≈ " + sci(K, 1) + ", donc le minimum est à ξ = K/(1 + K) ≈ " + D.fx(e, 3) + " mol. " + (g < -0.04 ? "ΔrG° < 0 : le minimum est du côté de B (K > 1)." : g > 0.04 ? "ΔrG° > 0 : le minimum est du côté de A (K < 1), mais un peu de B se forme quand même." : "ΔrG° = 0 : K = 1, le minimum est au milieu."), sav ? "ok" : ""); }
     k.draw(function(){ if (!demo.on) g = +gS.value; render(0); });
-    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { g = +gS.value; if (drag !== "x"){ var xe = xeq(g); x += (xe - x) * (1 - Math.exp(-KV * dt)); if (Math.abs(x - xe) < 0.002 * Math.min(1, 8 * xe * (1 - xe))) x = xe; } } render(dt); }).play(); drive(0);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; tour = 1; } drive(demo.t); } else { g = +gS.value; if (drag !== "x"){ var xe = xeq(g); x += (xe - x) * (1 - Math.exp(-KV * dt)); if (Math.abs(x - xe) < 0.002 * Math.min(1, 8 * xe * (1 - xe))) x = xe; } } render(dt); }).play(); drive(0);
   }
 });
 })();

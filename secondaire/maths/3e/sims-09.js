@@ -466,7 +466,7 @@ SFA.sim({
         /* rayons : même direction au sommet de l'arbre et du bâton */
         var ra = th * Math.PI / 180, ray = function(b, hh, LL, e){ Y.poly(ctx, [[AT, b, 0], [AT, b, hh], [AT + LL, b, 0]], "#ffc61a", dk ? 0.16 : 0.24); var A = P(AT - e * Math.cos(ra), b, hh + e * Math.sin(ra)), B = P(AT + LL, b, 0); D.line(ctx, [A, B], dk ? "#ffcf5e" : "#e39a12", 2.4, [7, 5]); }; ray(BT, HA * u, LA, 0.2); ray(BS, HB * u, LB, 0.1);
         D.disc(ctx, sx[0], sx[1], rs, "#ffb81f"); D.disc(ctx, sx[0] - rs * 0.22, sx[1] - rs * 0.24, rs * 0.72, "#ffd45c"); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(sx[0], sx[1], rs, 0, 6.2832); ctx.stroke(); if (!on && !drag) D.appel(ctx, sx[0], sx[1], rs + 2, "#e39a12", T0); G.s = sx;
-        ctx.font = "800 15px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = dk ? "#ffd884" : "#8a5a00"; ctx.fillText(D.fx(th, 0) + "°", sx[0], sx[1] + rs + 13);
+        ctx.font = "800 15px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = dk ? "#ffd884" : "#8a5a00"; ctx.fillText(D.fx(th, 0) + "°", Math.max(sx[0], 28), sx[1] + rs + 13);
         loupe(ctx, Y, bm[0], bm[1], rl + 14, yc - 34 - rl, rl, HB, cot, p1, dk); });
       /* étiquettes */
       var pa = function(al, fn){ if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; fn(); ctx.restore(); }, hs = I(AT + 0.25, BT - 0.25, HA * u), ht = n2 > 0.98 ? hs : top, hx = Math.max(hs[0], top[0]) + (mob ? 56 : 70), mi = I(AT + LA * 0.62, BT, 0), ms = I(AT + LB * 0.5, BS, 0), ap = function(a, b){ return on ? D.u(t, a, b) : 1; };

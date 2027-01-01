@@ -562,7 +562,7 @@ function draw(){const mob=W<440,large=W>700,n=C.dk,hc=mob?116:128,bas=large?H-16
   const by=Math.max(100,cb[1]-(mob?28:32)),rb=Q.tag(ctx,cb[0]+(mob?-4:10),by,[['B : '+pb,p2<PV&&st.B>.5?RO:CP,f1],[n1(v2)+' m/s',CV,f2]],cb[0],cb[1]-2,W);
   if(st.tr&&st.ut>uA+.05&&st.ut<uB){const wt=(tw('44,4 kPa',f1,800)+20)/2,tx=G.tr[0]-(mob?26:40),ty=G.tr[1]-(mob?34:40),ec=q=>Math.max(q[0]-tx-wt,tx-wt-q[2],q[1]-ty-15,ty-15-q[3]),k=clamp(Math.min(ec(ra),ec(rb))/12,0,1);ctx.save();ctx.globalAlpha=k;Q.tag(ctx,tx,ty,[[n1(Pu(st.ut))+' kPa',CP,f1]],G.tr[0],G.tr[1]-2,W);ctx.restore();}
   [[BA,'a'],[BB,'b']].forEach((q,i)=>{const z=axe(Y,i?uB:uA);G[q[1]]=[z[0],z[1]];if(!demo.on)grip(z[0],z[1],CH,7.5);});
-  entete();if(!SD||!C.dk)orb.conseil(ctx,mob?88:96,large?H-34:bas+2-(mob?4:10),clk);
+  entete();if(!C.dk)orb.conseil(ctx,mob?88:96,large?H-34:bas+2-(mob?4:10),clk);
   carte_(mob,large,hc);textes();}
 function carte_(mob,large,hc){const w=large?Math.min(380,W*.44):W-24,x=large?W-w-14:12,y=H-hc-12,bx=x+(mob?40:58),bw=w-(mob?40:58)-16,hb=mob?25:28,tot=TOT(),v2=v1*(r1/r2)**2,en=st.demo&&demo.t<10.3,u=en?st.ut:1;Q.carte(ctx,x,y,w,hc);
   T(mob?'Énergie de 1 m³ d\'eau, en kJ':'Énergie de 1 m³ d\'eau, en kilojoules',x+15,y+17,{s:mob?13.5:14.5,w:800,a:'left'});

@@ -497,7 +497,7 @@ function temp(P,Sm,Lm){const A=2*Math.sqrt(Math.PI*Sm)*Lm,T0=293.15;if(P<=0)retu
 function calc(){const m=MAT[mat],Sm=S*1e-6,R=m.rho*L/Sm,I=U/R,P=U*I,T=temp(P,Sm,L);return{m,R,I,P,T,fond:T>=m.fus};}
 const STP=[[450,'#461612'],[550,'#7a1d14'],[650,'#a82a1c'],[800,'#d6432a'],[950,'#ec6f2c'],[1100,'#f6a13a'],[1300,'#ffd166'],[1600,'#fff3cf']];
 function teinte(T,c){if(T<=100)return c;if(T<450)return D.mix(c,'#8a7a78',(T-100)/350*.5);let g=STP[7][1];for(let i=1;i<8;i++)if(T<=STP[i][0]){g=D.mix(STP[i-1][1],STP[i][1],(T-STP[i-1][0])/(STP[i][0]-STP[i-1][0]));break;}return T<600?D.mix(D.mix(c,'#8a7a78',.5),g,(T-450)/150):g;}
-const nomT=T=>T<100?'à peine tiède':T<450?'pas encore lumineux':T<650?'rouge sombre':T<850?'rouge cerise':T<1050?'orange':T<1300?'jaune orangé':'presque blanc',dix=T=>fr(Math.round(T/10)*10);
+const nomT=T=>T<100?'à peine tiède':T<520?'pas encore lumineux':T<650?'rouge sombre':T<850?'rouge cerise':T<1050?'orange':T<1300?'jaune orangé':'presque blanc',dix=T=>fr(Math.round(T/10)*10);
 /* ---------- démo ---------- */
 const TI=[[0,[['Pourquoi ce fil devient-il '],['rouge','RO'],[' ?']]],
  [3.2,[['Sa résistance : '],['5,50 Ω']],['longueur ÷ section, fois la résistivité du métal','longueur ÷ section, fois la résistivité']],
@@ -531,7 +531,7 @@ function draw(){M.page(ctx,W,H);const mob=W<440,c=calc(),yW=272,r=20*Math.sqrt(S
   const y1=396,y2=mob?442:446,se=mob?23:27,q=(o,v)=>o>.5?v:'?',a=o=>o>.5?1:.38;
   part(a(st.i),()=>M.eq(ctx,[['*I*','BL'],'  =  ',{f:[['*U*'],['*R*']]},'  =  ',[q(st.i,sg(c.I,1)+' A'),'BL']],cx,y1,{s:se,mx:W-90}));
   part(a(st.p),()=>M.eq(ctx,[['*P*','RO'],'  =  *R* · ',['*I*^{2}','BL'],'  =  ',[q(st.p,sg(c.P,1)+' W'),'RO']],cx,y2,{s:se,mx:W-90}));
-  part(st.T,()=>{if(c.P>0)M.T(ctx,c.fond?'plus de '+fr(c.m.fus)+' °C : il fond':'environ '+dix(c.T)+' °C : '+nomT(c.T),cx,y2+(mob?27:29),{s:mob?15.5:17,st:'i',c:c.T>450?'RO':'GR',a:'center',mx:W-70});});
+  part(st.T,()=>{if(c.P>0)M.T(ctx,c.fond?'plus de '+fr(c.m.fus)+' °C : il fond':'environ '+dix(c.T)+' °C : '+nomT(c.T),cx,y2+(mob?27:29),{s:mob?15.5:17,st:'i',c:c.T>=520?'RO':'GR',a:'center',mx:W-70});});
   M.leg(ctx,W,H-(mob?32:26),[['*ρ* : résistivité '+c.m.du,'GR'],['*L* : longueur','VE'],['*S* : section','OR'],['*I* : courant','BL']],mob?14.5:16);textes(c);}
 /* cylindre au trait : corps à plat, section hachurée, électrons qui avancent à l'opposé du courant */
 function fil(c,y,r,ex,xa,xb,mob){const co=teinte(c.T,c.m.col),en=M.col(ctx,'EN'),coupe=L>2.15,fn=c.fond,gap=fn?16:0,cx=(xa+xb)/2;
@@ -553,7 +553,8 @@ function textes(c){if(demo.on&&clk-wT<.15&&wT>0)return;wT=clk;sync();const b=(k,
   const d=2*Math.sqrt(S/Math.PI);setHTML($('info'),c.m.nom+' : ρ = '+sg(c.m.rho,2)+' Ω·m à 20 °C, fusion vers '+fr(c.m.fus)+' °C. Section de '+fr(S,2)+' mm² : diamètre de '+fr(d,2)+' mm. 1 mm² = 10<sup>−6</sup> m².<br>'+(c.I>20?'<b>Courant énorme : un vrai générateur de laboratoire ne suivrait pas.</b><br>':'')+'Température : estimation pour un fil nu dans l\'air calme, avec ρ supposée constante. Dans le fil, les points blancs sont des électrons : ils avancent à l\'opposé du courant I. L\'épaisseur du fil est très agrandie.');}
 function sync(){[['L',L],['S',S],['U',U]].forEach(q=>{if(Math.abs(+$(q[0]).value-q[1])>1e-6)$(q[0]).value=q[1];});$('Lv').textContent=fr(L,2)+' m';$('Sv').textContent=fr(S,2)+' mm²';$('Uv').textContent=fr(U,1)+' V';document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mat));$('dL').disabled=L>2.001;$('dS').disabled=S>1.001;['dL','dS'].forEach(k=>$(k).style.opacity=$(k).disabled?.45:1);}
 const pas=v=>Math.round(v*20)/20;
-function stop(){if(demo.on){demo.stop();L=pas(L);S=pas(S);libre();}touched=true;}
+/* toute action arrête la démo, aussi un geste dans le dessin : l'état libre se met en place */const arret_=demo.stop.bind(demo);demo.stop=()=>{const o=demo.on;arret_();if(o)apres();};function stop(){demo.stop();touched=true;}
+function apres(){L=pas(L);S=pas(S);libre();}
 $('L').addEventListener('input',e=>{const v=+e.target.value;stop();ref=null;L=v;sync();});$('S').addEventListener('input',e=>{const v=+e.target.value;stop();ref=null;S=v;sync();});$('U').addEventListener('input',e=>{const v=+e.target.value;stop();U=v;sync();});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{stop();ref=null;mat=b.dataset.m;sync();});
 let but=null;const doubler=q=>{stop();if(but){L=but.L;S=but.S;}ref={q,R:calc().R};but={L:q==='L'?Math.min(4,L*2):L,S:q==='S'?Math.min(2,S*2):S,l0:L,s0:S,t:0};};$('dL').onclick=()=>doubler('L');$('dS').onclick=()=>doubler('S');

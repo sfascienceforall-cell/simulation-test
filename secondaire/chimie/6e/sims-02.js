@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -458,7 +460,7 @@ SFA.sim({
   aRetenir:"L'estérification est limitée (≈ 67 % de rendement avec des quantités égales d'acide et d'alcool primaire) : la réaction inverse, l'hydrolyse, se produit en même temps. À l'équilibre, Q = [ester][eau] / ([acide][alcool]) = K.",
   piege:"Un rendement de 67 % ne veut pas dire que la réaction est « ratée » ou qu'elle s'arrête faute de temps : à l'équilibre, la composition ne change plus parce que les deux réactions se compensent. Un catalyseur (H⁺) accélère, il ne change pas K.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, KE = 4, FEN = 16;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.8, T0 = 0, G = {}, drag = null, KE = 4, FEN = 16;
     var a = k.slider("n(acide) au départ", 0.1, 3, 0.1, 1, "mol", neuf), b = k.slider("n(alcool) au départ", 0.1, 3, 0.1, 1, "mol", neuf);
     var EV = [{u:0, a:1, b:1, x:0}], u = 0, attend = 0;      /* EV : départ, puis ajouts d'alcool ; u = temps de réaction (unités arbitraires) */
     k.button("↺ Relancer la réaction", function(){ demo.stop(); depart(); }, true);
@@ -469,15 +471,15 @@ SFA.sim({
     function rac(A, B){ var p = 1 - 1 / KE, q = A + B, d = Math.sqrt(q * q - 4 * p * A * B); return [(q - d) / (2 * p), (q + d) / (2 * p), d]; }
     function etat(z){ var e = EV[0], i, r, y, x, kk = 1 / rac(EV[0].a, EV[0].b)[2]; for (i = 1; i < EV.length; i++) if (EV[i].u <= z) e = EV[i]; r = rac(e.a, e.b); y = (e.x - r[0]) / (e.x - r[1]) * Math.exp(-kk * r[2] * Math.max(0, z - e.u)); x = (r[0] - y * r[1]) / (1 - y); return {a:e.a, b:e.b, x:Math.max(0, x), xe:r[0], d:z - e.u}; }
     /* ---- démo ---- */
-    function drive(t){ var z = t < 1.6 ? 0 : t < 8.2 ? (t - 1.6) / 1.1 : t < 15.4 ? 6 + (t - 8.2) * 0.4 : t < 21.4 ? 8.88 + (t - 15.4) * 0.9 : Math.min(16, 14.28 + (t - 21.4) * 0.26); EV = [{u:0, a:1, b:1, x:0}]; if (t >= 15.4) EV.push({u:8.88, a:1, b:2, x:etat(8.88).x}); u = z; }
-    var TI = [[0, "Jusqu'où va la réaction ?", ["1 mol d'acide éthanoïque et 1 mol d'éthanol", "1 mol d'acide, 1 mol d'alcool"]],
-      [1.6, [["L'ester", "OR"], [" se forme"]], ["au début, la réaction directe l'emporte"]],
-      [5.2, [["Ça ralentit"]], ["l'eau et l'ester réagissent aussi entre eux", "l'ester et l'eau réagissent aussi"]],
-      [8.2, [["Ça s'arrête à "], ["67 %", "RO"]], ["il reste 0,33 mol d'acide et 0,33 mol d'alcool", "il reste un tiers des réactifs"]],
-      [11.8, [["Et pourtant, ça réagit encore"]], ["il se forme autant d'ester qu'il s'en détruit", "autant d'ester formé que détruit"]],
-      [15.4, [["On ajoute "], ["1 mol d'alcool", "VE"]], ["*Q* tombe à 1 : la réaction directe reprend", "*Q* tombe à 1 : ça repart"]],
-      [20.6, [["Le rendement monte à "], ["85 %", "RO"]], ["avec un réactif en excès, l'acide est mieux utilisé", "grâce à l'alcool en excès"]],
-      [24.6, [["*Q* est revenu à "], ["*K* = 4", "RO"]], ["le rendement a changé, pas la constante *K*"]]];
+    function drive(t){ /* après l'ajout d'alcool, tout reste figé 1,2 s : on lit Q = 1 avant que la réaction reparte */
+      var z = t < 1 ? 0 : t < 7.6 ? (t - 1) / 1.1 : t < 14.8 ? 6 + (t - 7.6) * 0.4 : t < 16 ? 8.88 : t < 21 ? 8.88 + (t - 16) * 1.15 : Math.min(16, 14.63 + (t - 21) * 0.25); EV = [{u:0, a:1, b:1, x:0}]; if (t >= 14.8) EV.push({u:8.88, a:1, b:2, x:etat(8.88).x}); u = z; }
+    var TI = [[0, "Jusqu'où va la réaction ?"],
+      [3.2, [["L'ester", "OR"], [" se forme, puis ça ralentit"]]],
+      [7.6, [["Ça s'arrête à "], ["67 %", "RO"]], ["il reste un tiers des réactifs"]],
+      [11.2, [["Et pourtant, ça réagit encore"]], ["autant d'ester formé que détruit"]],
+      [14.8, [["On ajoute "], ["1 mol d'alcool", "VE"]], ["*Q* tombe à 1 : ça repart"]],
+      [18.2, [["Le rendement monte à "], ["85 %", "RO"]]],
+      [21.6, [["*Q* est revenu à "], ["*K* = 4", "RO"]], ["le rendement a changé, pas la constante *K*"]]];
     /* ---- gestes : les deux points de départ du graphe ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, m = null; if (!A) return; if (G.ha && Math.hypot(p.x - G.ha[0], p.y - G.ha[1]) < 19) m = "a"; if (G.hb && Math.hypot(p.x - G.hb[0], p.y - G.hb[1]) < Math.min(19, G.ha ? Math.hypot(p.x - G.ha[0], p.y - G.ha[1]) + 0.01 : 19)) m = "b";
       if (type === "move"){ c.cv.style.cursor = m ? "ns-resize" : "default"; return; } if (type === "down" && m){ drag = m; demo.stop(); depart(); G.y1 = G.A.m; }
@@ -494,31 +496,31 @@ SFA.sim({
     function qn(v){ return v < 0.01 ? D.nz(v, 4) : D.nz(v, 2); } function n3(v){ return v > 0 && v < 0.01 ? D.fx(v, 5) : D.fx(v, 3); }
     /* ---- dessin ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, s = etat(u), x = s.x, A0 = s.a - x, B0 = s.b - x, Qq = A0 * B0 > 1e-12 ? x * x / (A0 * B0) : 0, mx = Math.min(s.a, s.b), eq = Math.abs(x - s.xe) < 0.0035 * mx, q = eq ? KE : Qq, re = (eq ? s.xe : x) / mx, pc = D.fx(re * 100, 0) + " %";
-      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, eq ? [["Rendement : "], [pc, "RO"]] : x ? [["L'ester", "OR"], [EV.length > 1 ? " se forme à nouveau" : " se forme"]] : "Jusqu'où va la réaction ?", eq ? ["il reste " + qn(s.a - s.xe) + " mol d'acide et " + qn(s.b - s.xe) + " mol d'alcool"] : x ? ["*Q* est plus petit que *K* : la réaction directe l'emporte", "*Q* < *K* : le sens direct l'emporte"] : [D.nz(s.a, 1) + " mol d'acide éthanoïque et " + D.nz(s.b, 1) + " mol d'éthanol", D.nz(s.a, 1) + " mol d'acide, " + D.nz(s.b, 1) + " mol d'alcool"]);
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.3) : 1); else M.head(ctx, W, eq ? [["Rendement : "], [pc, "RO"]] : x ? [["L'ester", "OR"], [EV.length > 1 ? " se forme à nouveau" : " se forme"]] : "Jusqu'où va la réaction ?", eq ? ["il reste " + qn(s.a - s.xe) + " mol d'acide et " + qn(s.b - s.xe) + " mol d'alcool"] : x ? ["*Q* est plus petit que *K* : la réaction directe l'emporte", "*Q* < *K* : le sens direct l'emporte"] : [D.nz(s.a, 1) + " mol d'acide éthanoïque et " + D.nz(s.b, 1) + " mol d'éthanol", D.nz(s.a, 1) + " mol d'acide, " + D.nz(s.b, 1) + " mol d'alcool"]);
       /* 1. la réaction, avec les quantités du moment */
       var f = Math.min(1.08, (W - 40) / 424), l = 23 * f, yr = 136, xx = (W - 424 * f) / 2, CO = [], sg = 26 * f; function bloc(tp, w, col, nom, n){ if (tp === "eau") M.T(ctx, "H_{2}O", xx + w / 2, yr + l * 0.15, {s:l * 0.96, c:col, a:"center"}); else topo(ctx, tp, xx + 3, yr, l, col); M.T(ctx, nom, xx + w / 2, yr + 36, {s:mob ? 15 : 16.5, st:"i", c:col, a:"center"}); M.T(ctx, n + (mob ? "" : " mol"), xx + w / 2, yr + 58, {s:mob ? 17 : 18, c:col, a:"center"}); CO.push(xx + w / 2); xx += w; }
       function plus(){ M.T(ctx, "+", xx + 12 * f, yr, {s:sg, a:"center"}); xx += 24 * f; } var d2 = function(v){ return D.fx(v, 2); };
       bloc("ac", 68 * f, "BL", "acide", d2(A0)); plus(); bloc("al", 66 * f, "VE", "alcool", d2(B0)); var x0 = xx + 12 * f, lg = 72 * f; xx += 96 * f; bloc("es", 88 * f, "OR", "ester", d2(x)); plus(); bloc("eau", 52 * f, "OR", "eau", d2(x));
       var v0 = EV[0].a * EV[0].b, w1 = u ? Math.pow(Math.min(1.4, A0 * B0 / v0), 0.5) : 0, w2 = u ? Math.pow(Math.min(1.4, x * x / KE / v0), 0.5) : 0; M.fl(ctx, x0, yr - 8, x0 + lg, yr - 8, "EN", 1.5 + 1.6 * w1, 9 + 4 * w1); M.fl(ctx, x0 + lg, yr + 8, x0, yr + 8, "EN", 1.5 + 1.6 * w2, 9 + 4 * w2);
       PT.forEach(function(p){ var z = p.d ? x0 + lg - p.s * lg : x0 + p.s * lg; ctx.save(); ctx.globalAlpha *= Math.min(1, 5 * p.s, 5 * (1 - p.s)); D.raw(ctx, function(){ D.disc(ctx, z, yr + (p.d ? 8 : -8), mob ? 4 : 5, M.col(ctx, p.d ? "BL" : "OR")); }); ctx.restore(); });
-      if (!mob && eq) M.T(ctx, "autant", x0 + lg / 2, yr + 36, {s:16, st:"i", c:"GR", a:"center"}), M.T(ctx, "dans les 2 sens", x0 + lg / 2, yr + 56, {s:13.5, st:"i", c:"GR", a:"center"});
+      if (eq){ M.line(ctx, [[x0 + lg / 2, yr + 20], [x0 + lg / 2, yr + 70]], "GR", 1.2); M.T(ctx, "autant dans les 2 sens", x0 + lg / 2, yr + 83, {s:mob ? 18 : 20, st:"i", a:"center"}); }
       /* 2. les quantités au cours du temps */
       var u1 = Math.max(FEN, u), u0 = u1 - FEN, top = 0; EV.forEach(function(e){ top = Math.max(top, e.a - e.x, e.b - e.x, EV[0].a); }); top = Math.max(top * 1.1, on ? 1.46 : 0, drag ? G.y1 : 0); var pas = D.nice(top / 4), yt = [], z; for (z = pas; z <= top * 0.97; z += pas) yt.push([z, !on && u0 === 0 && Math.abs(z - EV[0].a) < top * 0.05 ? null : D.nz(z, 2)]);
-      var A = G.A = M.axes(ctx, {L:58, R:W - (mob ? 74 : 92), T:236, B:456, x0:u0, x1:u1, y0:0, y1:top, quad:true, xt:[], yt:yt, nx:"", ny:""}); A.m = top; if (u0 > 0) M.fl(ctx, A.L, A.B + 4, A.L, A.T - 12, "EN", 1.3, 9); M.T(ctx, "*n* (mol)", A.L + 10, A.T - 10, {s:16}); M.T(ctx, "temps", A.R + 10, A.B + 18, {s:16, st:"i", c:"GR", a:"right"});
+      var A = G.A = M.axes(ctx, {L:58, R:W - (mob ? 74 : 92), T:262, B:488, x0:u0, x1:u1, y0:0, y1:top, quad:true, xt:[], yt:yt, nx:"", ny:""}); A.m = top; if (u0 > 0) M.fl(ctx, A.L, A.B + 4, A.L, A.T - 12, "EN", 1.3, 9); M.T(ctx, "*n* (mol)", A.L + 10, A.T - 10, {s:16}); M.T(ctx, "temps", A.R + 10, A.B + 18, {s:16, st:"i", c:"GR", a:"right"});
       var yx = A.Y(mx); M.line(ctx, [[A.L, yx], [A.R + 8, yx]], M.pale(ctx, "EN", 0.4), 1.4, [3, 4]);
       var N = 150, L1 = [], L2 = [[]], DS = [], L3 = [], i, pr = null; for (i = 0; i <= N; i++){ z = u0 + (u - u0) * i / N; var e = etat(z); L1.push([A.X(z), A.Y(e.a - e.x)]); if (pr && e.b !== pr.b){ L2[L2.length - 1].push([A.X(z), A.Y(pr.b - e.x)]); L2.push([[A.X(z), A.Y(pr.b - e.x)]]); } L2[L2.length - 1].push([A.X(z), A.Y(e.b - e.x)]); DS[L2.length - 1] = Math.abs(e.a - e.b) < 1e-9; L3.push([A.X(z), A.Y(e.x)]); pr = e; }
       if (u > 0){ M.line(ctx, L1, "BL", 3); L2.forEach(function(P, j){ M.line(ctx, P, "VE", 3, DS[j] ? [9, 9] : null); }); M.line(ctx, L3, "OR", 3.4); M.pt(ctx, A.X(u), A.Y(A0), "BL", 5); if (B0 - A0 > top * 0.03 || A0 - B0 > top * 0.03) M.pt(ctx, A.X(u), A.Y(B0), "VE", 5); M.pt(ctx, A.X(u), A.Y(x), "OR", 5.5); }
       else { M.pt(ctx, A.X(0), A.Y(A0), "BL", 6); M.pt(ctx, A.X(0), A.Y(0), "OR", 5.5); }
       /* rendement : ce qui est formé, comparé au maximum possible */
-      var aq = on ? t > 15.4 ? D.u(t, 19, 19.6) : D.u(t, 8.2, 8.7) : eq ? 1 : 0, xc = A.R + (mob ? 40 : 48); if (aq > 0){ ctx.save(); ctx.globalAlpha *= aq; M.line(ctx, [[A.X(u), A.Y(x)], [xc + 8, A.Y(x)]], "OR", 1.2, [2, 3]); if (A.B - A.Y(x) > 56) M.cote(ctx, xc, A.B, xc, A.Y(x), pc, "RO", mob ? 21 : 25); else M.T(ctx, pc, xc, A.Y(x) - 18, {s:mob ? 21 : 25, c:"RO", a:"center"}); ctx.restore(); }
+      var aq = on ? t > 14.8 ? D.u(t, 18.2, 18.7) : D.u(t, 7.6, 8.1) : eq ? 1 : 0, xc = A.R + (mob ? 40 : 48); if (aq > 0){ ctx.save(); ctx.globalAlpha *= aq; M.line(ctx, [[A.X(u), A.Y(x)], [xc + 8, A.Y(x)]], "OR", 1.2, [2, 3]); if (A.B - A.Y(x) > 56) M.cote(ctx, xc, A.B, xc, A.Y(x), pc, "RO", mob ? 21 : 25); else M.T(ctx, pc, xc, A.Y(x) - 18, {s:mob ? 21 : 25, c:"RO", a:"center"}); ctx.restore(); }
       M.T(ctx, mob ? "max." : "maximum", A.R + 12, yx, {s:mob ? 14 : 15, st:"i", c:"GR", fond:1});
       /* poignées */
       G.ha = G.hb = null; if (!on && u0 === 0){ G.ha = [A.X(0), A.Y(EV[0].a)]; G.hb = [A.X(0) + 24, A.Y(EV[0].b)]; M.line(ctx, [[A.X(0), G.hb[1]], G.hb], "VE", 1.4, [3, 3]); M.poi(ctx, G.hb[0], G.hb[1], "VE", 8, drag ? null : T0 + 0.6); M.poi(ctx, G.ha[0], G.ha[1], "BL", 8, drag ? null : T0); }
       /* 3. le quotient */
-      var E = (mob ? [["*Q*", "EN"], " = "] : [["*Q*", "EN"], " = ", {f:[[["produits", "OR"]], ["réactifs"]]}, " = "]).concat([ {f:[[[n3(x) + " × " + n3(x), "OR"]], [[n3(A0), "BL"], " × ", [n3(B0), "VE"]]]}]), fin = eq ? [" ≈ ", ["4 = *K*", "RO"]] : [x ? " ≈ " : " = ", [D.fx(q, 2), "RO"]], es = 33, tw = M.eqb(ctx, E, es).w + M.w(ctx, " ≈ 4 = *K*", es); if (tw > W - 36) es *= (W - 36) / tw; var ex = (W - Math.min(tw, W - 36)) / 2, ye = 520; if (!on || t > 1.6) { var e1 = M.eq(ctx, E, ex, ye, {s:es, a:"left"}); M.eq(ctx, fin, ex + e1.w, ye, {s:es, a:"left"}); } else M.eq(ctx, [["*Q*", "EN"], " = ", {f:[[["[ester] [eau]", "OR"]], [["[acide]", "BL"], " ", ["[alcool]", "VE"]]]}, " et  ", ["*K* = 4", "RO"]], W / 2, ye, {s:33, mx:W - 36});
-      M.leg(ctx, W, H - 30, [["CH_{3}COOH : acide", "BL"], ["C_{2}H_{5}OH : alcool", "VE"], ["CH_{3}COOC_{2}H_{5} : ester", "OR"]], mob ? 14.5 : 15.5); V.end();
+      var E = (mob ? [["*Q*", "EN"], " = "] : [["*Q*", "EN"], " = ", {f:[[["produits", "OR"]], ["réactifs"]]}, " = "]).concat([ {f:[[[n3(x) + " × " + n3(x), "OR"]], [[n3(A0), "BL"], " × ", [n3(B0), "VE"]]]}]), fin = eq ? [" ≈ ", ["4 = *K*", "RO"]] : [x ? " ≈ " : " = ", [D.fx(q, 2), "RO"]], es = 33, tw = M.eqb(ctx, E, es).w + M.w(ctx, " ≈ 4 = *K*", es); if (tw > W - 36) es *= (W - 36) / tw; var ex = (W - Math.min(tw, W - 36)) / 2, ye = 563; if (!on || t > 1) { var e1 = M.eq(ctx, E, ex, ye, {s:es, a:"left"}); M.eq(ctx, fin, ex + e1.w, ye, {s:es, a:"left"}); } else M.eq(ctx, [["*Q*", "EN"], " = ", {f:[[["[ester] [eau]", "OR"]], [["[acide]", "BL"], " ", ["[alcool]", "VE"]]]}, " et  ", ["*K* = 4", "RO"]], W / 2, ye, {s:33, mx:W - 36});
+      V.end();
       /* cases */
-      var su = on && t < 1.6; ro.set(0, su ? "?" : eq ? "4" : D.fx(q, 2)); ro.set(1, "4"); ro.set(2, su ? "?" : D.fx(x, 2) + " mol"); ro.set(3, su ? "?" : pc);
+      var su = on && t < 1; ro.set(0, su ? "?" : eq ? "4" : D.fx(q, 2)); ro.set(1, "4"); ro.set(2, su ? "?" : D.fx(x, 2) + " mol"); ro.set(3, su ? "?" : pc);
       nt(su ? "Acide éthanoïque + éthanol ⇌ éthanoate d'éthyle + eau. À ton avis, tout l'acide va-t-il réagir ?" : eq ? "Équilibre : Q = K. Les deux réactions continuent à la même vitesse, donc plus aucune quantité ne change. Modèle simplifié : volume constant, K = 4, eau non solvant." : "Q < K : il se forme plus d'ester qu'il ne s'en détruit. Modèle simplifié : volume constant, K = 4 (alcool primaire), temps en unités arbitraires."); }
     k.draw(render);
     k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; PT = []; } drive(demo.t); } else if (!drag){ if (attend > 0) attend -= dt; else if (u - EV[EV.length - 1].u < 8) u += dt; } passe(dt, etat(u)); render(); }).play(); drive(0);

@@ -543,7 +543,7 @@ function apres(Y,o){const yc=x=>h*x/xA,ry=x=>RL*(o.inf?1:Math.abs(1-x/o.xi)),q=.
 
 /* ---------- titres ---------- */
 const VE='#0f7a5c',RO='#c8372d',TI=[[0,'Où l\'image est-elle nette ?'],[4.3,[['Nette à '],['16,7 cm',VE],[' de la lentille']],['renversée, plus petite que la bougie']],[8.4,'On rapproche la bougie'],[10.6,[['Bougie à 15 cm : '],['image × 2',VE]],['nette à 30 cm, toujours renversée']],[14.4,'Encore plus près : 5 cm'],[16.6,[['L\'écran '],['ne reçoit plus d\'image',RO]],['vue à travers la lentille : droite, × 2']],[22,[['Nette '],['où les rayons se croisent',VE]],['1/OA\' = 1/f\' + 1/OA']]];
-function drive(t){const e=(a,b)=>ease(seg(t,a,b));conv=true;F=10;h=4;xA=-25+10*e(8.5,10.4)+10*e(14.5,16.4)-20*e(21.1,22);const o=opt();
+function drive(t){const e=(a,b)=>ease(seg(t,a,b));conv=true;F=10;h=4;xA=rd(-25+10*e(8.5,10.4)+10*e(14.5,16.4)-20*e(21.1,22),1);const o=opt();
   xE=t<4.3?34-25*e(.6,2.6)+(1/(1/10-1/25)-9)*e(2.7,4):t<14.4?o.xi:t<21.1?30:30+(1/(1/10-1/25)-30)*e(21.1,22);}
 function tete_(o){const t=demo.t;if(demo.on){let a=TI[0];TI.forEach(z=>{if(t>=z[0])a=z;});const al=seg(t,a[0],a[0]+.3)*(1-seg(t,21,21.25)*(t<22?1:0));if(al>.01)Q.head(ctx,W,a[1],a[2],a[0]?al:1);return;}
   const g=Math.abs(o.g),taille=Math.abs(g-1)<.005?'même taille':'taille × '+(g>=10?fr(g,0):fr(g,2)).replace(/,?0+$/,x=>x[0]===','?'':x);
@@ -593,7 +593,7 @@ function carte_(o){const y0=444,x0=14,w=W-28,hh=H-y0-12;Q.carte(ctx,x0,y0,w,hh);
   LAB.place('A','A',[[X(xA),cy+14],[X(xA)-13,cy+13],[X(xA)+13,cy+13],[X(xA)-13,cy-12]],{s:14,w:800,c:oc});LAB.place('B','B',[[X(xA)-13,Y(h)],[X(xA),Y(h)-12],[X(xA)+13,Y(h)-10]],{s:14,w:800,c:oc});
   if(vu&&!o.inf&&Math.abs(o.xi)<43){const yi=clamp(Y(h*o.g),T0+6,B0-6),s=o.g>0?1:-1,x=X(o.xi);LAB.seg(x,cy,x,yi);LAB.place('Ap',"A'",[[x+s*0,cy+s*14],[x-13,cy+s*13],[x+14,cy+s*13],[x-14,cy-s*12]],{s:14,w:800,c:ic});if(Math.abs(h*o.g)*sy<62)LAB.place('Bp',"B'",[[x-15,yi],[x+15,yi],[x,yi-s*13],[x+15,yi-s*12],[x-15,yi-s*12]],{s:14,w:800,c:ic});}
   /* la relation de conjugaison se complète quand l'image est trouvée */
-  const dit=!demo.on||demo.t>4.3,a=fz(Math.abs(f),1),b=cm(-xA),L=[["1/OA'",ic],[' = ',C.ink]];if(w>380)L.push(["1/f'",C.ink],[' + ',C.ink],['1/OA',oc],[' = ',C.ink]);L.push([(f<0?'−':'')+'1/'+a,C.ink],[' − 1/'+b,oc]);const xi=o.inf?'à l\'infini':'= '+(Math.abs(o.xi)>=200?sg(o.xi/100,2)+' m':sg(rd(o.xi,1),1)+' cm');
+  const dt_=demo.t,dit=!demo.on||dt_>4.3&&!(dt_>8.5&&dt_<10.4||dt_>14.5&&dt_<16.4||dt_>21.1&&dt_<22),a=fz(Math.abs(f),1),b=cm(-xA),L=[["1/OA'",ic],[' = ',C.ink]];if(w>380)L.push(["1/f'",C.ink],[' + ',C.ink],['1/OA',oc],[' = ',C.ink]);L.push([(f<0?'−':'')+'1/'+a,C.ink],[' − 1/'+b,oc]);const xi=o.inf?'à l\'infini':'= '+(Math.abs(o.xi)>=200?sg(o.xi/100,2)+' m':sg(rd(o.xi,1),1)+' cm');
   const fin=dit?"   donc  OA' "+xi:"   donc  OA' = ?";let s=16;const tot=()=>L.reduce((q,z)=>q+tw(z[0],s,800),0)+tw(fin,s,800);while(tot()>w-24&&s>11.5)s-=.25;let q=cx-tot()/2;line([[x0+14,y0+143.5],[x0+w-14,y0+143.5]],C.grid,1);L.forEach(z=>{q+=T(z[0],q,y0+160,{s,w:800,a:'left',c:z[1]});});T(fin,q,y0+160,{s,w:800,a:'left',c:ic});}
 
 function draw(){const o=opt();maquette(o);tete_(o);carte_(o);panel(o);}

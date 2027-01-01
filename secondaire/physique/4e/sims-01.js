@@ -558,123 +558,176 @@ SFA.sim({
 })();
 /* </v8 p4-c01-voiture> */
 
+/* <v8 p4-c01-rattrapage> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D plat » : la caméra suit les deux véhicules, l'écart fond à vue d'œil pendant que les deux droites x(t) se rejoignent */
+var H = 620, CA = "#0f7a5c", CB = "#1a5fa8", CE = "#d9650f", CR = "#c8372d", nz = D.nz;
 SFA.sim({
   id:"p4-c01-rattrapage", ch:"c01", tag:"Rencontre",
   titre:"Le rattrapage : où et quand se croisent-ils ?",
-  resume:"Deux mobiles, une avance, deux vitesses : trouve l'instant et le lieu de la rencontre.",
-  but:"Le mobile A part avec une avance sur B (glisse la voiture A pour changer l'avance). Règle les vitesses, puis cherche le point où les deux droites se coupent.",
+  resume:"Un camion a de l'avance, une voiture roule plus vite : trouve l'instant et le lieu de la rencontre.",
+  but:"Le camion A part avec une avance sur la voiture B. Glisse la poignée orange pour changer cette avance, la pointe de la flèche bleue pour changer la vitesse de B, ou le graphique pour choisir l'instant. Cherche le point où les deux droites se coupent.",
   aRetenir:"Ils se rencontrent quand leurs positions sont égales : d + v<sub>A</sub>·t = v<sub>B</sub>·t, donc t = d/(v<sub>B</sub> − v<sub>A</sub>). Si v<sub>B</sub> ≤ v<sub>A</sub>, B ne rattrape jamais A.",
-  piege:"Ce qui compte pour rattraper, c'est la DIFFÉRENCE des vitesses (la vitesse relative), pas les vitesses séparément.",
-  build:function(k,S){
-    var P = S.draw.palette, road = PX.canvas(k, 0.4, 0.55), g = PX.canvas(k, 0.5, 0.66), st = {f:0, hint:true}, geo = {}, A0 = {};
-    var d = k.slider("Avance de A sur B", 0, 200, 10, 100, "m", function(){ st.hint = false; });
-    var vA = k.slider("Vitesse de A", 0, 30, 1, 10, "m/s");
-    var vB = k.slider("Vitesse de B", 0, 40, 1, 20, "m/s");
-    var fs = k.slider("Film (0 à 100 % de la durée affichée)", 0, 100, 1, 0, "%", function(val){ st.f = val; });
-    var ro = k.readouts(["Instant de rencontre", "Lieu de la rencontre", "Écart à l'instant choisi"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ st.f = Math.min(100, st.f + dt * 20); fs.set(st.f); if (st.f >= 100) lp.pause(); k.redraw(); });
-    k.button("▶ Lancer", function(){ if (st.f >= 100){ st.f = 0; fs.set(0); } st.hint = false; lp.play(); }, true);
-    k.button("↺ Départ", function(){ lp.pause(); st.f = 0; fs.set(0); });
-    PX.drag(k, road, function(){ return [{x:geo.xa, y:geo.ya - 10, r:32, set:function(px){ st.hint = false; var m = (px - geo.pad) / geo.rs - (st.f ? geo.xAnow - geo.D : 0); d.set(Math.max(0, Math.min(200, Math.round((m) / 10) * 10))); }}]; });
-    g.pointer(function(type, p){ if (type === "up" || type === "move" || !A0.ax) return; lp.pause(); st.f = Math.max(0, Math.min(100, Math.round(A0.ax.ix(p.x) / A0.tmax * 100))); fs.set(st.f); k.redraw(); });
-    k.draw(function(){
-      var D = d.value, a = vA.value, b = vB.value, rel = b - a, ph = PX.phone(road);
-      var meet = rel > 0 && D > 0 ? D / rel : null;
-      var tmax = meet !== null ? [10,20,30,50,100,200,300].filter(function(z){ return z >= 1.3 * meet; })[0] || 300 : 30;
-      var T = tmax * st.f / 100, xA = D + a * T, xB = b * T;
-      var ymax = Math.max(D + a * tmax, b * tmax, 20) * 1.05;
-      var pad = 40, rs = (road.W - 2 * pad) / ymax, RX = function(x){ return pad + x * rs; };
-      geo.pad = pad; geo.rs = rs; geo.D = D; geo.xAnow = xA; A0.tmax = tmax;
-      var rh = 64, ry = road.H - rh - 34;
-      road.clear(); var cx = road.ctx;
-      PX.road(road, ry, rh, -T * 8, {nodash:true});
-      cx.fillStyle = "rgba(255,255,255,.75)"; for (var q = 0; q < road.W; q += 36) cx.fillRect(q, ry + rh / 2 - 1, 18, 2.2);
-      var ya = ry + rh * 0.4, yb = ry + rh * 0.86, cw = ph ? 62 : 80;
-      geo.xa = RX(xA); geo.ya = ya;
-      if (meet !== null && meet <= tmax){ var xm = RX(b * meet); cx.fillStyle = "rgba(244,197,66,.55)"; cx.fillRect(xm - 1.5, ry - 18, 3, rh + 18); S.draw.label(road, "rencontre", xm, ry - 28, {color:P.amber, size:11}); }
-      P4.car(road, RX(xA), ya, cw, P.red, 1); P4.car(road, RX(xB), yb, cw, P.acc, 1);
-      S.draw.label(road, "A", RX(xA), ya - cw * 0.5 - 6, {color:"#fff", fill:P.red, size:12}); S.draw.label(road, "B", RX(xB), yb - cw * 0.5 - 6 + 0, {color:"#fff", fill:P.acc, size:12});
-      S.draw.line(road, RX(0), ry + rh + 6, RX(0), ry + rh + 14, "#13233a", 1.5); S.draw.label(road, "0", RX(0), ry + rh + 24, {color:"#13233a", size:11});
-      S.draw.label(road, S.fmt(ymax, 0) + " m", road.W - 26, ry + rh + 24, {color:"#13233a", size:11});
-      if (D > 0) PX.dim(road, RX(xB), ry - 4, RX(xA), ry - 4, "écart " + S.fmt(xA - xB, 0) + " m", P.amber, [0, -12]);
-      if (st.hint) PX.grip(road, RX(xA), ya - 26, P.red, "glisse A", 7);
-      g.clear();
-      var ax = S.draw.axes(g, {x0:0, x1:tmax, y0:0, y1:ymax, xl:"t (s)", yl:"x (m)"}); A0.ax = ax;
-      S.draw.line(g, ax.X(0), ax.Y(D), ax.X(tmax), ax.Y(D + a * tmax), P.red, 3);
-      S.draw.line(g, ax.X(0), ax.Y(0), ax.X(tmax), ax.Y(b * tmax), P.acc, 3);
-      S.draw.label(g, "A", ax.X(tmax) - 10, ax.Y(D + a * tmax) - 14, {color:P.red, size:12}); S.draw.label(g, "B", ax.X(tmax) - 10, ax.Y(b * tmax) + 14, {color:P.acc, size:12});
-      if (meet !== null){
-        S.draw.line(g, ax.X(meet), ax.B, ax.X(meet), ax.Y(b * meet), "#8a95a3", 1.5, [4, 4]);
-        S.draw.dot(g, ax.X(meet), ax.Y(b * meet), 7, P.amber);
-      }
-      S.draw.line(g, ax.X(T), ax.B, ax.X(T), ax.T, "#b8c0cc", 1, [3, 3]);
-      S.draw.dot(g, ax.X(T), ax.Y(xA), 5, P.red); S.draw.dot(g, ax.X(T), ax.Y(xB), 5, P.acc);
-      if (meet !== null){ ro.set(0, S.fmt(meet, 1) + " s"); ro.set(1, S.fmt(b * meet, 0) + " m"); }
-      else { ro.set(0, D === 0 ? "dès le départ" : "jamais"); ro.set(1, D === 0 ? "0 m" : "—"); }
-      ro.set(2, S.fmt(xA - xB, 0) + " m (t = " + S.fmt(T, 1) + " s)");
-      if (D === 0) nt.set("Avance nulle : A et B partent du même point. Ils ne sont ensemble qu'à t = 0 (puis B devance A si v<sub>B</sub> > v<sub>A</sub>).", "warn");
-      else if (meet === null) nt.set("v<sub>B</sub> ≤ v<sub>A</sub> : l'écart ne se réduit pas, B ne rattrape jamais A. Les droites ne se coupent pas (pour t > 0).", "bad");
-      else nt.set("Vitesse relative : " + S.fmt(rel, 0) + " m/s. L'écart de " + S.fmt(D, 0) + " m diminue de " + S.fmt(rel, 0) + " m chaque seconde : " + S.fmt(D, 0) + " / " + S.fmt(rel, 0) + " = " + S.fmt(meet, 1) + " s.", "");
-    });
+  piege:"Ce qui compte pour rattraper, c'est la différence des vitesses, pas les vitesses séparément.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, f = 0, run = true, fin = 0;
+    var d = k.slider("Avance de A sur B", 0, 200, 10, 100, "m", function(){ stop(); }), vA = k.slider("Vitesse du camion A", 0, 30, 1, 10, "m/s", function(){ stop(); }), vB = k.slider("Vitesse de la voiture B", 0, 40, 1, 20, "m/s", function(){ stop(); });
+    var fs = k.slider("Film (0 à 100 % de la durée affichée)", 0, 100, 1, 0, "%", function(z){ stop(); run = false; f = +z; });
+    k.button("▶ Lancer", function(){ stop(); if (f >= 100) f = 0; run = true; fin = 0; }, true); k.button("❚❚ Pause", function(){ stop(); run = false; }); k.button("↺ Départ", function(){ stop(); run = false; f = 0; fs.set(0); });
+    var demo = D.demo(k, function(){ run = true; d.set(100); vA.set(10); drive(0); }), ro = k.readouts(["Instant de rencontre", "Lieu de la rencontre", "Écart à l'instant choisi"]), nt = D.note(k);
+    function stop(){ if (demo.on){ vB.set(Math.round(vB.value)); fin = 0; } demo.stop(); }
+    function rencontre(){ var r = vB.value - vA.value; return r > 0 && d.value > 0 ? d.value / r : null; }
+    function duree(){ var m = rencontre(); return m === null ? 15 : [10, 15, 20, 30, 50, 100, 200, 300].filter(function(z){ return z >= 1.3 * m; })[0] || 300; }
+    /* ---- démo : rencontre à 10,6 s ; puis même vitesse ; puis retour ---- */
+    function drive(t){ var T = t < 18.8 ? D.clamp(t - 0.6, 0, 10) : t < 23 ? D.clamp((t - 19.2) * 2.2, 0, 15) : D.clamp((t - 23) * 4, 0, 10); vB.set(t >= 18.8 && t < 23 ? 10 : 20); f = T / 15 * 100; fs.set(f); }
+    var TI = [[0, "Quand va-t-elle le rattraper ?"],
+      [3.2, [["L'écart perd "], ["10 m", CE], [" par seconde"]]],
+      [10.7, [["Rattrapé à "], ["10 s", CR], [", à "], ["200 m", CR]], "100 m à reprendre, 10 m par seconde"],
+      [15, "Les deux droites se coupent là"],
+      [18.8, [["Et à "], ["10 m/s", CB], [" tous les deux ?"]], "l'écart reste 100 m : jamais rattrapé"],
+      [23, "C'est la différence qui compte", "20 − 10 = 10 m/s : 100 m repris en 10 s"]];
+    c.pointer(function(type, q){ var p = V.pt(q), n = null; if (!G.A) return; if (Math.hypot(p.x - G.e[0], p.y - G.e[1]) < 24) n = "d"; else if (Math.hypot(p.x - G.v[0], p.y - G.v[1]) < 24) n = "v"; else if (D.inBox(G.cam, p, 0)) n = "d"; else if (p.y > 356) n = "t";
+      if (type === "move"){ c.cv.style.cursor = n ? "ew-resize" : "default"; return; } if (type === "down" && n){ stop(); drag = {n:n, x:p.x, d:+d.value, v:+vB.value, s:G.s}; if (n === "t") run = false; }
+      if (drag && (type === "drag" || type === "down")){ if (drag.n === "t"){ f = D.clamp(G.A.ix(p.x) / duree() * 100, 0, 100); fs.set(Math.round(f)); } else if (type === "drag"){ if (drag.n === "d") d.set(D.clamp(Math.round((drag.d + (p.x - drag.x) / drag.s) / 10) * 10, 0, 200)); else vB.set(D.clamp(Math.round(drag.v + (p.x - drag.x) / G.kv), 0, 40)); } } if (type === "up") drag = null; });
+    /* ---- dessins (dans D.raw) ; x = avant du véhicule, y = sol ---- */
+    function trace(ctx, x, y, L, P){ ctx.beginPath(); P.forEach(function(p, i){ if (!i) ctx.moveTo(x + p[0] * L, y + p[1] * L); else if (p.length === 2) ctx.lineTo(x + p[0] * L, y + p[1] * L); else ctx.quadraticCurveTo(x + p[0] * L, y + p[1] * L, x + p[2] * L, y + p[3] * L); }); ctx.closePath(); }
+    function roue(ctx, x, y, r, ro){ D.disc(ctx, x, y, r, "#18222f"); D.disc(ctx, x, y, r * 0.62, "#dfe6ee"); D.disc(ctx, x, y, r * 0.5, "#a9b6c6"); ctx.strokeStyle = "#f3f6fa"; ctx.lineWidth = r * 0.14; for (var i = 0; i < 5; i++){ var a = ro / r + i * 1.25664; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * 0.56, y + Math.sin(a) * r * 0.56); ctx.stroke(); } D.disc(ctx, x, y, r * 0.16, "#5f6f83"); }
+    function ombre(ctx, x0, x1, y){ ctx.fillStyle = "rgba(0,6,18,.30)"; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, y + 1, (x1 - x0) / 2 + 5, 5, 0, 0, 6.2832); ctx.fill(); }
+    function voiture(ctx, x, y, L, col, ro){ ombre(ctx, x - L, x, y); trace(ctx, x, y, L, [[-0.985, -0.085], [-1.0, -0.25, -0.955, -0.285], [-0.90, -0.312, -0.82, -0.318], [-0.70, -0.452, -0.60, -0.458], [-0.47, -0.466, -0.40, -0.440], [-0.33, -0.400, -0.235, -0.305], [-0.08, -0.285, -0.02, -0.215], [0.006, -0.18, -0.004, -0.085]]); ctx.fillStyle = D.lin(ctx, 0, y - L * 0.46, 0, y - L * 0.08, [[0, D.shade(col, 0.30)], [0.42, col], [1, D.shade(col, -0.34)]]); ctx.fill();
+      trace(ctx, x, y, L, [[-0.785, -0.318], [-0.69, -0.424, -0.605, -0.430], [-0.55, -0.434], [-0.55, -0.312]]); ctx.fillStyle = "#1c2f47"; ctx.fill(); trace(ctx, x, y, L, [[-0.525, -0.312], [-0.525, -0.434], [-0.46, -0.434, -0.405, -0.412], [-0.35, -0.375, -0.285, -0.308]]); ctx.fill(); trace(ctx, x, y, L, [[-0.50, -0.33], [-0.465, -0.42], [-0.43, -0.415], [-0.455, -0.33]]); ctx.fillStyle = "rgba(255,255,255,.20)"; ctx.fill();
+      ctx.strokeStyle = D.shade(col, -0.45); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x - 0.535 * L, y - 0.305 * L); ctx.lineTo(x - 0.535 * L, y - 0.10 * L); ctx.moveTo(x - 0.95 * L, y - 0.205 * L); ctx.lineTo(x - 0.06 * L, y - 0.205 * L); ctx.stroke(); D.rr(ctx, x - 0.50 * L, y - 0.265 * L, 0.05 * L, 0.014 * L, 1); ctx.fillStyle = "#e9eff6"; ctx.fill(); D.rr(ctx, x - 0.075 * L, y - 0.232 * L, 0.055 * L, 0.034 * L, 2); ctx.fillStyle = "#fff2b8"; ctx.fill(); D.rr(ctx, x - 0.985 * L, y - 0.265 * L, 0.03 * L, 0.05 * L, 2); ctx.fillStyle = "#ff5647"; ctx.fill();
+      [-0.205, -0.785].forEach(function(z){ D.disc(ctx, x + z * L, y - 0.098 * L, 0.118 * L, "#0e1826"); roue(ctx, x + z * L, y - 0.096 * L, 0.096 * L, ro); }); D.T(ctx, "B", x - 0.425 * L, y - 0.158 * L, {s:Math.max(13, L * 0.125), w:900, c:"#ffffff"}); }
+    function camion(ctx, x, y, L, col, ro, txt){ var t = y - 0.40 * L, b = y - 0.098 * L, xl = x - L, xr = x - 0.262 * L; ombre(ctx, xl, x, y); ctx.fillStyle = "#273244"; ctx.fillRect(xl + 4, b - 1, L * 0.95, L * 0.03);
+      D.rr(ctx, xl, t, xr - xl, b - t, 4); ctx.fillStyle = D.lin(ctx, 0, t, 0, b, [[0, "#ffffff"], [0.6, "#eef2f6"], [1, "#cfd8e2"]]); ctx.fill(); ctx.strokeStyle = "#b5c1cf"; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(xl + 1, b - L * 0.034, xr - xl - 2, L * 0.022); ctx.fillStyle = "rgba(60,80,105,.10)"; for (var i = 1; i < 9; i++) ctx.fillRect(xl + (xr - xl) * i / 9, t + 3, 1.2, b - t - L * 0.045);
+      trace(ctx, x, y, L, [[-0.235, -0.085], [-0.235, -0.345], [-0.232, -0.372, -0.205, -0.372], [-0.095, -0.372], [-0.062, -0.37, -0.05, -0.335], [-0.014, -0.205], [-0.002, -0.19, 0, -0.165], [0, -0.075], [-0.235, -0.075]]); ctx.fillStyle = D.lin(ctx, 0, y - 0.37 * L, 0, y - 0.08 * L, [[0, D.shade(col, 0.28)], [0.5, col], [1, D.shade(col, -0.32)]]); ctx.fill(); trace(ctx, x, y, L, [[-0.155, -0.215], [-0.155, -0.335], [-0.075, -0.335], [-0.04, -0.215]]); ctx.fillStyle = "#1c2f47"; ctx.fill(); trace(ctx, x, y, L, [[-0.135, -0.225], [-0.11, -0.325], [-0.09, -0.325], [-0.112, -0.225]]); ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fill(); ctx.strokeStyle = D.shade(col, -0.42); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x - 0.168 * L, y - 0.345 * L); ctx.lineTo(x - 0.168 * L, y - 0.10 * L); ctx.stroke(); D.rr(ctx, x - 0.030 * L, y - 0.145 * L, 0.028 * L, 0.03 * L, 2); ctx.fillStyle = "#fff2b8"; ctx.fill();
+      [-0.060, -0.215, -0.775, -0.855, -0.935].forEach(function(z){ D.disc(ctx, x + z * L, y - 0.048 * L, 0.056 * L, "#0e1826"); roue(ctx, x + z * L, y - 0.047 * L, 0.047 * L, ro); });
+      var ym = t + (b - t) * 0.44, z = L * 0.115, xa = xl + L * 0.10; D.T(ctx, "A", xa, ym, {s:z * 1.25, w:900, c:col}); D.T(ctx, txt, xl + L * 0.42, ym - L * 0.035, {s:Math.max(14, z * 0.84), w:800, c:col}); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), dd = +d.value, a = +vA.value, b = +vB.value, m = rencontre(), tm = duree(), T = tm * f / 100, xa = dd + a * T, xb = b * T, e = xa - xb, i;
+      var tS = nz(T, 1), mS = m === null ? "" : nz(m, 1), lS = m === null ? "" : nz(b * m, 1), sg = m === null ? "" : D.sg(m, 1); if (Math.abs(e) < 1e-6) e = 0;
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); var tp = typeof h[1] === "string" ? [[h[1]]] : h[1], ts = mob ? 23 : 27; while (ts > 15 && D.segW(ctx, tp, ts) > W - 48) ts -= 0.5; ctx.save(); ctx.globalAlpha = D.u(t, h[0], h[0] + 0.3); D.seg(ctx, tp, 24, 47, ts, "left"); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (dd === 0) D.head(ctx, W, "Ensemble dès le départ", b > a ? "aucune avance : B passe tout de suite devant" : b < a ? "aucune avance : A passe tout de suite devant" : "même vitesse : ils restent côte à côte"); else if (m === null) D.head(ctx, W, "Jamais rattrapé", b === a ? ["même vitesse : l'écart reste " + dd + " m", "l'écart reste " + dd + " m"] : ["B roule moins vite que A : l'écart grandit", "B est plus lente : l'écart grandit"]); else D.head(ctx, W, [["Rattrapé à "], [mS + " s", CR], [", à "], [lS + " m", CR]], [dd + " m ÷ (" + b + " − " + a + ") m/s" + sg + mS + " s"]);
+      /* ---- la scène ---- */
+      var x0 = 10, x1 = W - 10, y0 = 92, y1 = 340, LA = D.clamp(W * 0.42, 150, 236), LB = D.clamp(W * 0.27, 98, 150), g1 = x0 + LB + 10, g2 = x1 - 12, cx = (g1 + g2) / 2, av = e >= 0 ? g2 - g1 : Math.min(2 * (cx - x0 - LA - 4), 2 * (x1 - 8 - cx)), s = Math.min(5, (g2 - g1) / Math.max(dd, 20), av / Math.max(1, Math.abs(e))), mid = (xa + xb) / 2, X = function(z){ return cx + (z - mid) * s; }, yA = 264, yB = 303, r0 = 228, r1 = 312, xA = X(xa), xB = X(xb);
+      G.s = s; G.cam = [xA - LA, yA - LA * 0.4, xA, yA];
+      var q = dk ? {c0:"#14233c", c1:"#1f3557", h1:"#1b3350", h2:"#1a3d43", v:"#1c4038", r:"#26344a", l:"#8fa5c4", b:"#3a4b66", t:"#dbe6f5", a1:"#24594a", a2:"#2f7560", tr:"#4b3b2b"} : {c0:"#cfe5f8", c1:"#f1f7fc", h1:"#cfe0e6", h2:"#b9d8bf", v:"#9fcf9b", r:"#59667a", l:"#f2f5f9", b:"#e9edf2", t:"#33445a", a1:"#4f9a6c", a2:"#6db686", tr:"#8b6a4a"};
+      D.card(ctx, x0, y0, x1 - x0, y1 - y0, 14); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x0, y0, x1 - x0, y1 - y0, 14); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y0, 0, r0, [[0, q.c0], [1, q.c1]]); ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        [[q.h1, 0.10, 190, 20, 0.017], [q.h2, 0.22, 207, 13, 0.027]].forEach(function(o){ ctx.fillStyle = o[0]; ctx.beginPath(); ctx.moveTo(x0, r0); for (i = x0; i <= x1; i += 6){ var w = i + mid * 3 * o[1]; ctx.lineTo(i, o[2] - o[3] * (Math.sin(w * o[4]) + 0.5 * Math.sin(w * o[4] * 2.3 + 1))); } ctx.lineTo(x1, r0); ctx.closePath(); ctx.fill(); });
+        ctx.fillStyle = q.v; ctx.fillRect(x0, r0 - 10, x1 - x0, 12);
+        /* arbres au bord de la route, un tous les 45 m */
+        var p0 = 45; for (i = Math.floor((mid - 170 / s * 3) / p0); i < (mid + 170 / s * 3) / p0; i++){ var xt = X(i * p0 + (((i % 3) + 3) % 3) * 9), ht = 30 + (((i * 7) % 5) + 5) % 5 * 4; if (xt < x0 - 30 || xt > x1 + 30) continue; ctx.fillStyle = q.tr; ctx.fillRect(xt - 2, r0 - 16, 4, 14); D.disc(ctx, xt, r0 - 12 - ht * 0.5, ht * 0.42, q.a1); D.disc(ctx, xt - ht * 0.10, r0 - 12 - ht * 0.6, ht * 0.28, q.a2); }
+        ctx.fillStyle = D.lin(ctx, 0, r0, 0, r1, [[0, D.shade(q.r, 0.05)], [1, D.shade(q.r, -0.12)]]); ctx.fillRect(x0, r0, x1 - x0, r1 - r0); ctx.fillStyle = q.l; ctx.fillRect(x0, r0 + 3, x1 - x0, 2); ctx.fillRect(x0, r1 - 5, x1 - x0, 2); var pt = Math.max(10, 24 / s); for (i = Math.floor((mid - (W / s)) / pt); i < (mid + W / s) / pt; i++) ctx.fillRect(X(i * pt), yA + 6, pt * s * 0.5, 2.4);
+        /* règle au bord de la route */
+        ctx.fillStyle = q.b; ctx.fillRect(x0, r1, x1 - x0, y1 - r1); var ps = D.nice(62 / s); for (i = Math.floor((mid - W / s) / ps * 5); i <= (mid + W / s) / ps * 5; i++){ var zz = i * ps / 5, xx = X(zz), gr = i % 5 === 0; if (xx < x0 || xx > x1) continue; ctx.fillStyle = q.t; ctx.fillRect(xx - 0.8, r1, gr ? 2 : 1.2, gr ? 8 : 4.5); if (gr && xx > x0 + 24 && xx < x1 - 24 && !(vu() && Math.abs(xx - X(b * m)) < 46)) D.T(ctx, nz(zz, 0) + (Math.abs(zz) < 1e-6 ? " m" : ""), xx, r1 + 18, {s:14, w:800, c:q.t}); }
+        function vu(){ return m !== null && (on ? t >= 10.6 && t < 18.8 : true); }
+        if (vu()){ var xr = X(b * m); if (xr > x0 - 30 && xr < x1 + 30){ var rg = dk ? "#ff8a80" : CR; ctx.fillStyle = rg; ctx.fillRect(xr - 1.5, r0, 3, r1 - r0 + 6); ctx.beginPath(); ctx.moveTo(xr - 6, r1 + 8); ctx.lineTo(xr, r1); ctx.lineTo(xr + 6, r1 + 8); ctx.closePath(); ctx.fill(); if (xr > x0 + 30 && xr < x1 - 30) D.T(ctx, lS + " m", xr, r1 + 18, {s:15, w:900, c:rg}); } }
+        /* écart, de l'avant de l'une à l'avant de l'autre */
+        var ye = 142, oe = dk ? "#ffa25c" : CE; D.line(ctx, [[xA, ye - 7], [xA, yA - 20]], oe, 1.6, [4, 4]); D.line(ctx, [[xB, ye - 7], [xB, yB - 24]], oe, 1.6, [4, 4]); if (Math.abs(xA - xB) > 20){ D.arrow(ctx, (xA + xB) / 2, ye, xA, ye, oe, 2.6, 10); D.arrow(ctx, (xA + xB) / 2, ye, xB, ye, oe, 2.6, 10); } else if (Math.abs(xA - xB) > 1) D.line(ctx, [[xA, ye], [xB, ye]], oe, 3);
+        camion(ctx, xA, yA, LA, dk ? "#2b9c7b" : CA, xa * s, nz(a, 0) + " m/s"); voiture(ctx, xB, yB, LB, dk ? "#3f86dd" : "#2468b8", xb * s);
+        /* vitesse de B, devant la voiture, sur sa voie */
+        var kv = G.kv = mob ? 1.9 : 2.5, lb = b * kv, vt = xB + 7 + lb, tx = nz(b, 0) + " m/s", wt = D.tw(ctx, tx, 15, 800); if (vt > x1 - 10) vt = x1 - 10; if (b > 0) D.arrow(ctx, xB + 7, yB - 8, vt, yB - 8, dk ? "#9fc8ff" : "#d4e8ff", 4, 12); D.T(ctx, tx, D.clamp(xB + 9 + wt / 2, x0 + 30, x1 - 8 - wt / 2), yB - 23, {s:15, w:800, c:"#ffffff"}); G.v = [Math.max(vt, xB + 16), yB - 8];
+        ctx.restore(); });
+      var et = e === 0 ? "écart 0 m" : e > 0 ? "écart " + nz(e, 0) + " m" : "B devant de " + nz(-e, 0) + " m", we = D.tagW(ctx, et, 15); D.tag(ctx, et, D.clamp((xA + xB) / 2, x0 + 8 + we / 2, x1 - 8 - we / 2), 116, {s:15, c:CE});
+      G.e = [D.clamp(xA, x0 + 12, x1 - 12), 142]; if (!on){ D.dot(ctx, G.e[0], G.e[1], CE, 7); if (!drag) D.appel(ctx, G.e[0], G.e[1], 8, CE, T0); D.dot(ctx, Math.min(G.v[0], x1 - 11), G.v[1], CB, 6.5); if (!drag) D.appel(ctx, Math.min(G.v[0], x1 - 11), G.v[1], 8, "#9fc8ff", T0 + 0.5); }
+      /* ---- le graphique x(t) ---- */
+      D.card(ctx, 10, 350, W - 20, H - 360, 14); var ym = Math.max(dd + a * tm, b * tm, 20), sy = D.nice(ym / 3.2), st = D.nice(tm / 5), xt2 = [], yt = [], z; for (z = 0; z <= tm + 1e-6; z += st) xt2.push([z]); for (z = 0; z <= ym * 1.04; z += sy) yt.push([z]); var A = G.A = D.plot(ctx, {L:62, R:W - 34, T:392, B:H - 52, x0:0, x1:tm, y0:0, y1:ym * 1.04, xt:xt2, yt:yt}), ma = on ? t >= 10.7 && t < 18.8 || t >= 25.5 : m !== null, guide = on ? t >= 15 && t < 18.8 : true, xg = m === null ? -99 : A.X(m), yg = m === null ? -99 : A.Y(b * m);
+      xt2.forEach(function(o){ if (!(ma && m !== null && guide && Math.abs(A.X(o[0]) - xg) < 36)) D.T(ctx, nz(o[0], 0), A.X(o[0]), A.B + 14, {s:14, w:600, c:D.MUT}); }); yt.forEach(function(o){ if (!(ma && m !== null && guide && Math.abs(A.Y(o[0]) - yg) < 15)) D.T(ctx, nz(o[0], 0), A.L - 8, A.Y(o[0]), {s:14, w:600, c:D.MUT, a:"right"}); }); D.T(ctx, "position x (m)", 22, 368, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, "temps t (s)", A.R + 12, A.B + 31, {s:14, w:700, c:D.MUT, a:"right"});
+      function PA(u){ return [A.X(u), A.Y(dd + a * u)]; } function PB(u){ return [A.X(u), A.Y(b * u)]; } var pale = on ? (t >= 10.7 ? 0.35 * D.u(t, 10.7, 11.4) : 0) : 0.35; if (on && t >= 18.8) pale = 0; if (pale){ ctx.save(); ctx.globalAlpha = pale; D.line(ctx, [PA(0), PA(tm)], CA, 3); D.line(ctx, [PB(0), PB(tm)], CB, 3); ctx.restore(); }
+      if (ma && m !== null && guide){ D.line(ctx, [[xg, A.B], [xg, yg], [A.L, yg]], CR, 1.8, [5, 4]); D.T(ctx, mS + (mob ? "" : " s"), xg, A.B + 14, {s:15, w:800, c:CR}); D.T(ctx, lS, A.L - 8, yg, {s:15, w:800, c:CR, a:"right"}); }
+      D.line(ctx, [PA(0), PA(T)], CA, 4); D.line(ctx, [PB(0), PB(T)], CB, 4); var pa = PA(T), pb = PB(T), ec = Math.abs(pa[1] - pb[1]); if (ec > 5) D.line(ctx, [pa, pb], CE, 3);
+      if (ec > 30 && T > 0){ var te = nz(Math.abs(e), 0) + " m", wl = D.tw(ctx, te, 15, 800), dr = pa[0] + 9 + wl < A.R + 14; D.T(ctx, te, dr ? pa[0] + 9 : pa[0] - 9, (pa[1] + pb[1]) / 2, {s:15, w:800, c:CE, a:dr ? "left" : "right", halo:true}); }
+      if (ma && m !== null && (on || T >= m)){ D.raw(ctx, function(){ D.disc(ctx, xg, yg, 9, D.nt(ctx, CR)); D.disc(ctx, xg, yg, 3.6, "#ffffff"); }); if (on) D.appel(ctx, xg, yg, 10, CR, T0); } else if (ma && m !== null) D.dot(ctx, xg, yg, CR, 6);
+      if (!(on && ma)){ D.disc(ctx, pa[0], pa[1], 6, CA); D.disc(ctx, pb[0], pb[1], 6, CB); }
+      var la = A.X(on ? T : tm) - A.L, hA = dd + a * tm * 0.25 >= b * tm * 0.25, up = hA ? ["camion A", CA, dd, a] : ["voiture B", CB, 0, b], dn = hA ? ["voiture B", CB, 0, b] : ["camion A", CA, dd, a]; if (mob) dn[0] = dn[0].slice(-1); var l1 = D.tw(ctx, up[0], 14.5, 800), l2 = D.tw(ctx, dn[0], 14.5, 800), xo = A.L + 9 + l1 / 2, xn = Math.min(A.L + la * 0.5 + 12 + l2 / 2, A.R - l2 / 2), yn = A.Y(dn[2] + dn[3] * A.ix(xn - l2 / 2 - 12)) + 11;
+      if (la > l1 + 26){ D.T(ctx, up[0], xo, A.Y(up[2] + up[3] * A.ix(xo + l1 / 2)) - 14, {s:14.5, w:800, c:up[1], halo:true}); if (yn > A.B - 11) yn = A.Y(dn[2] + dn[3] * A.ix(xn + l2 / 2)) - 13; if (dn[3] > 0 && !(ec > 30 && xn + l2 / 2 > pa[0] - 4 && xn - l2 / 2 < pa[0] + 62 && Math.abs(yn - (pa[1] + pb[1]) / 2) < 17)) D.T(ctx, dn[0], xn, yn, {s:14.5, w:800, c:dn[1], halo:true}); }
+      V.end();
+      ro.set(0, on && t < 10.6 ? "?" : m === null ? dd === 0 ? "dès le départ" : "jamais" : mS + " s"); ro.set(1, on && t < 10.6 ? "?" : m === null ? dd === 0 ? "0 m" : "—" : lS + " m"); ro.set(2, nz(e, 0) + " m (t = " + tS + " s)");
+      nt(dd === 0 ? "Avance nulle : A et B partent du même point." : m === null ? "B ne roule pas plus vite que A : l'écart ne diminue pas, les deux droites ne se coupent pas." : "Chaque seconde, B reprend " + b + " − " + a + " = " + (b - a) + " m. Les véhicules sont agrandis ; l'écart se mesure d'un pare-chocs avant à l'autre.", dd === 0 ? "warn" : m === null ? "bad" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run && !drag){ if (f < 100) f = Math.min(100, f + dt * 100 / D.clamp(duree(), 7, 13)); else if ((fin += dt) > 2){ f = 0; fin = 0; } fs.set(f); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c01-rattrapage> */
 
+/* <v8 p4-c01-moyenne> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la voiture fait l'aller puis le retour, et chaque trajet devient un rectangle (hauteur = vitesse, largeur = durée, aire = distance) que l'on met à niveau */
+var M = D.M, H = 620, nz = D.nz;
 SFA.sim({
   id:"p4-c01-moyenne", ch:"c01", tag:"Piège",
   titre:"Aller à 60, retour à 120 : vitesse moyenne ?",
   resume:"Pourquoi la vitesse moyenne n'est pas la moyenne des vitesses.",
-  but:"Choisis la vitesse à l'aller et au retour sur la même distance. Compare la vraie vitesse moyenne avec la moyenne arithmétique, puis essaie le cas « même durée ».",
-  aRetenir:"v<sub>moy</sub> = distance totale / durée totale. Sur des distances égales, on passe plus de temps à la vitesse lente : v<sub>moy</sub> = 2·v₁·v₂/(v₁ + v₂) (moyenne harmonique), toujours plus petite que (v₁ + v₂)/2.",
-  piege:"« (60 + 120)/2 = 90 km/h » est faux pour un aller-retour de même distance : la vraie valeur est 80 km/h. La moyenne arithmétique n'est correcte que si les DURÉES sont égales.",
-  build:function(k,S){
-    var P0 = S.draw.palette, race = PX.canvas(k, 0.4, 0.62), g = PX.canvas(k, 0.55, 0.7), st = {u:0, run:false, last:null};
-    var mode = k.seg("Les deux trajets ont…", [["d","même distance"],["t","même durée"]], "d");
-    var v1 = k.slider("Vitesse 1 (aller)", 20, 150, 5, 60, "km/h");
-    var v2 = k.slider("Vitesse 2 (retour)", 20, 150, 5, 120, "km/h");
-    var dd = k.slider("Distance de chaque trajet", 60, 300, 20, 120, "km");
-    var ro = k.readouts(["Durée totale", "Distance totale", "Vitesse moyenne", "Moyenne arithmétique"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ st.u += dt / 6; if (st.u >= 1.35){ st.u = 1.35; lp.pause(); } k.redraw(); });
-    k.button("▶ Lancer la course des trois voitures", function(){ st.u = 0; lp.play(); }, true);
-    k.button("↺ Départ", function(){ st.u = 0; lp.pause(); k.redraw(); });
-    k.draw(function(){
-      var A = v1.value, B = v2.value, m = mode.value, D = dd.value, d1, d2, t1, t2;
-      if (m === "d"){ d1 = D; d2 = D; t1 = D / A; t2 = D / B; }
-      else { t1 = D / A; t2 = t1; d1 = A * t1; d2 = B * t2; }   /* même durée : celle du trajet 1 */
-      var T = t1 + t2, Dt = d1 + d2, vm = Dt / T, va = (A + B) / 2;
-      /* course : réel (v₁ puis v₂), vitesse moyenne constante, moyenne arithmétique */
-      race.clear(); var rc = race.ctx, ph = PX.phone(race), tt = st.u * T, Wl = race.W, rowH = race.H / 3, x0 = ph ? 40 : 52, x1 = Wl - 22;
-      PX.bg(race, "#cfe3f7", "#eef6fd");
-      var pos = [tt <= t1 ? A * tt : d1 + B * Math.min(tt - t1, t2), vm * tt, va * tt].map(function(q){ return Math.min(1, q / Dt); });
-      var cols = [P0.acc, P0.green, P0.amber], names = ["trajet réel", "à v moyenne : " + S.fmt(vm, 0), "à (v₁+v₂)/2 : " + S.fmt(va, 0)];
-      for (var r = 0; r < 3; r++){
-        var yy = r * rowH, cyr = yy + rowH * 0.62;
-        rc.fillStyle = r % 2 ? "#586377" : "#4c5767"; rc.fillRect(0, yy + 2, Wl, rowH - 4);
-        rc.fillStyle = "rgba(255,255,255,.55)"; for (var q2 = 6; q2 < Wl; q2 += 28) rc.fillRect(q2, cyr + rowH * 0.3, 14, 1.6);
-        var cw = Math.min(70, rowH * 1.55), xc = x0 + (x1 - x0 - cw * 0.5) * pos[r] + cw * 0.1;
-        P4.car(race, xc, yy + rowH - 6, cw, cols[r], 1);
-        S.draw.label(race, names[r], 8, yy + 11, {color:cols[r], align:"left", size:ph ? 10 : 11, fill:"rgba(255,255,255,.92)"});
-      }
-      rc.fillStyle = "#fff"; rc.fillRect(x1 + 8, 0, 4, race.H); for (var cq = 0; cq < race.H; cq += 8){ rc.fillStyle = (cq / 8) % 2 ? "#0f1b2d" : "#fff"; rc.fillRect(x1 + 8, cq, 4, 8); }
-      S.draw.label(race, "t = " + S.fmt(Math.min(tt, T * 1.35), 2) + " h", Wl - 40, race.H - 11, {color:P0.ink, size:11.5, fill:"rgba(255,255,255,.95)"});
-      g.clear();
-      var ax = S.draw.axes(g, {x0:0, x1:T * 1.05, y0:0, y1:Math.max(Dt, va * T) * 1.08, xl:"t (h)", yl:"distance parcourue (km)"});
-      S.draw.line(g, ax.X(0), ax.Y(0), ax.X(T), ax.Y(Dt), SFA.draw.palette.green, 2.5, [7, 5]);
-      S.draw.line(g, ax.X(0), ax.Y(0), ax.X(T), ax.Y(va * T), SFA.draw.palette.amber, 2, [2, 4]);
-      var ctx = g.ctx; ctx.save(); ctx.strokeStyle = SFA.draw.palette.acc; ctx.lineWidth = 3.5; ctx.beginPath();
-      ctx.moveTo(ax.X(0), ax.Y(0)); ctx.lineTo(ax.X(t1), ax.Y(d1)); ctx.lineTo(ax.X(T), ax.Y(Dt)); ctx.stroke(); ctx.restore();
-      S.draw.dot(g, ax.X(t1), ax.Y(d1), 5, SFA.draw.palette.acc);
-      if (st.u > 0){ var tq = Math.min(tt, T); S.draw.dot(g, ax.X(tq), ax.Y(tq <= t1 ? A * tq : d1 + B * (tq - t1)), 6, SFA.draw.palette.red); }
-      P4.label(g, "trajet réel", ax.X(t1) - 6, ax.Y(d1) - 14, SFA.draw.palette.acc, "right");
-      P4.label(g, "pente = v moyenne", ax.X(T) - 4, ax.Y(Dt) + 14, SFA.draw.palette.green, "right");
-      P4.label(g, "pente = (v₁+v₂)/2", ax.X(T) - 4, ax.Y(va * T) + (Math.abs(va - vm) < 4 ? 30 : 14), SFA.draw.palette.amber, "right");
-      ro.set(0, S.fmt(T, 2) + " h"); ro.set(1, S.fmt(Dt, 0) + " km"); ro.set(2, S.fmt(vm, 1) + " km/h"); ro.set(3, S.fmt(va, 1) + " km/h");
-      if (m === "d") nt.set("Même distance : t₁ = " + S.fmt(t1, 2) + " h, t₂ = " + S.fmt(t2, 2) + " h. On reste plus longtemps à la vitesse lente, donc v<sub>moy</sub> (" + S.fmt(vm, 1) + ") est plus proche de la plus petite." + (A === B ? " Ici v₁ = v₂ : les deux valeurs coïncident." : ""), A === B ? "" : "warn");
-      else nt.set("Même durée (" + S.fmt(t1, 2) + " h chacun) : les distances sont " + S.fmt(d1, 0) + " km et " + S.fmt(d2, 0) + " km. Cette fois v<sub>moy</sub> est bien la moyenne arithmétique.", "");
-    });
+  but:"Glisse les deux poignées bleues du graphique (ou les curseurs) pour choisir la vitesse de chaque trajet. Compare la vraie vitesse moyenne avec la moyenne des deux nombres, puis essaie le cas « même durée ».",
+  aRetenir:"v<sub>moy</sub> = distance totale / durée totale. Sur des distances égales, on passe plus de temps à la vitesse lente : v<sub>moy</sub> = 2·v₁·v₂/(v₁ + v₂), toujours plus petite que (v₁ + v₂)/2 si les deux vitesses sont différentes.",
+  piege:"« (60 + 120)/2 = 90 km/h » est faux pour un aller-retour de même distance : la vraie valeur est 80 km/h. La moyenne des deux nombres n'est correcte que si les durées sont égales.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.4, T0 = 0, u = 0, pause = 0, A = null, G = null, drag = null;
+    var mode = k.seg("Les deux trajets ont…", [["d", "même distance"], ["t", "même durée"]], "d", function(){ stop(); });
+    var v1 = k.slider("Vitesse 1 (aller)", 20, 150, 5, 60, "km/h", function(){ stop(); }), v2 = k.slider("Vitesse 2 (retour)", 20, 150, 5, 120, "km/h", function(){ stop(); }), dd = k.slider("Distance de chaque trajet", 60, 300, 20, 120, "km", function(){ stop(); });
+    k.button("▶ Refaire le trajet", function(){ stop(); u = 0; pause = 0; }, true);
+    var demo = D.demo(k, function(){ mode.set("d"); v1.set(60); v2.set(120); dd.set(120); drive(0); }), ro = k.readouts(["Durée totale", "Distance totale", "Vitesse moyenne", "Moyenne des deux nombres"]), nt = D.note(k);
+    function stop(){ if (demo.on){ u = 0; pause = 0; } demo.stop(); }
+    /* ---- démo : 2 h d'aller en 6,2 s, 1 h de retour en 3,1 s ---- */
+    function drive(t){ u = D.clamp((t - 0.5) / 9.3, 0, 1); }
+    var TI = [[0, [["Aller à "], ["60", "BL"], [", retour à "], ["120", "BL"], [" : moyenne ?"]]],
+      [3.2, [["À "], ["60 km/h", "BL"], [", l'aller est long"]]],
+      [6.9, [["À "], ["120 km/h", "BL"], [", le retour est court"]]],
+      [10, [["2 h", "OR"], [" à l'aller, "], ["1 h", "OR"], [" au retour"]]],
+      [13.4, [["Moyenne : "], ["80 km/h", "BL"]], ["240 km en 3 h"]],
+      [18, [["Le piège : "], ["90 km/h", "RO"]], ["à 90 pendant 3 h, il ferait 270 km"]],
+      [22.4, [["Moyenne : "], ["80", "BL"], [", pas "], ["90", "RO"]], ["il roule deux fois plus longtemps à 60"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), b = null, bd = 30; if (!G) return; G.forEach(function(g, i){ var d = Math.hypot(p.x - g[0], p.y - g[1]); if (d < bd){ bd = d; b = i; } });
+      if (type === "move"){ c.cv.style.cursor = b === null ? "default" : "ns-resize"; return; } if (type === "down" && b !== null){ stop(); drag = b; }
+      if (type === "drag" && drag !== null){ (drag ? v2 : v1).set(D.clamp(Math.round(A.iy(p.y) / 5) * 5, 20, 150)); u = 1; pause = 0; } if (type === "up"){ if (drag !== null){ u = 0; pause = 0; } drag = null; } });
+    /* ---- dessins au trait ---- */
+    function auto(ctx, x, y, L, s, roul){ var r = L * 0.105, P = [[0.02, -0.14], [0.03, -0.27], [0.18, -0.31], [0.32, -0.46], [0.63, -0.46], [0.78, -0.30], [0.95, -0.26], [0.99, -0.14]]; function q(p){ return [x + s * (p[0] - 0.5) * L, y + p[1] * L]; } function ch(z){ P.forEach(function(p, i){ var w = q(p); z[i ? "lineTo" : "moveTo"](w[0], w[1]); }); z.closePath(); }
+      M.zone(ctx, ch, "FD", 1); M.zone(ctx, ch, "BL", 0.16); M.line(ctx, P.concat([P[0]]).map(q), "EN", 2.2); M.zone(ctx, function(z){ [[0.24, -0.31], [0.345, -0.42], [0.615, -0.42], [0.715, -0.31]].forEach(function(p, i){ var w = q(p); z[i ? "lineTo" : "moveTo"](w[0], w[1]); }); z.closePath(); }, "FD", 1); M.line(ctx, [[0.24, -0.31], [0.345, -0.42], [0.615, -0.42], [0.715, -0.31], [0.24, -0.31]].map(q), "EN", 1.3); M.line(ctx, [[0.48, -0.42], [0.48, -0.14]].map(q), "EN", 1.1); M.line(ctx, [[0.41, -0.25], [0.45, -0.25]].map(q), "EN", 1.4);
+      [0.22, 0.78].forEach(function(f){ var X = x + s * (f - 0.5) * L, Y = y - r; M.cercle(ctx, X, Y, r, "EN", 2.4, true); M.cercle(ctx, X, Y, r * 0.42, "EN", 1.1); for (var i = 0; i < 4; i++){ var z = roul / r + i * Math.PI / 2; M.line(ctx, [[X + Math.cos(z) * r * 0.42, Y + Math.sin(z) * r * 0.42], [X + Math.cos(z) * r * 0.82, Y + Math.sin(z) * r * 0.82]], "EN", 1.2); } }); }
+    function maison(ctx, x, y){ M.line(ctx, [[x, y], [x, y - 42], [x + 50, y - 42], [x + 50, y]], "EN", 1.7); M.line(ctx, [[x - 6, y - 40], [x + 25, y - 72], [x + 56, y - 40]], "EN", 1.9); M.line(ctx, [[x + 40, y - 56], [x + 40, y - 74], [x + 47, y - 74], [x + 47, y - 49]], "EN", 1.4); M.line(ctx, [[x + 30, y - 32], [x + 42, y - 32], [x + 42, y - 20], [x + 30, y - 20], [x + 30, y - 32]], "EN", 1.3); M.line(ctx, [[x + 36, y - 32], [x + 36, y - 20]], "EN", 1); M.line(ctx, [[x + 9, y], [x + 9, y - 28], [x + 21, y - 28], [x + 21, y]], "EN", 1.3); }
+    function phare(ctx, x, y){ function w(h){ return 12 - h * 0.075; } function bande(a, b){ M.zone(ctx, function(z){ z.moveTo(x - w(a), y - a); z.lineTo(x - w(b), y - b); z.lineTo(x + w(b), y - b); z.lineTo(x + w(a), y - a); z.closePath(); }, "GR", 0.38); } bande(14, 28); bande(42, 56); M.line(ctx, [[x - 12, y], [x - w(64), y - 64], [x + w(64), y - 64], [x + 12, y]], "EN", 1.7); M.line(ctx, [[x - 11, y - 64], [x + 11, y - 64]], "EN", 2); M.line(ctx, [[x - 6, y - 64], [x - 6, y - 76], [x + 6, y - 76], [x + 6, y - 64]], "EN", 1.5); M.line(ctx, [[x - 8, y - 76], [x, y - 84], [x + 8, y - 76], [x - 8, y - 76]], "EN", 1.6); }
+    /* deux doubles flèches bout à bout, textes dessous, toujours séparés */
+    function duo(ctx, y, xs, tx, col, s, lo, hi){ var i, w = tx.map(function(t){ return M.w(ctx, t, s); }), m = []; for (i = 0; i < tx.length; i++){ var a = xs[i] + 1.5, b = xs[i + 1] - 1.5; if (b - a > 13) M.cote(ctx, a, y, b, y, "", col); else if (b > a) M.line(ctx, [[a, y], [b, y]], col, 1.6); m.push((a + b) / 2); } if (m.length > 1){ m[0] = D.clamp(m[0], lo + w[0] / 2, hi); m[1] = D.clamp(m[1], lo, hi - w[1] / 2); var e = (w[0] + w[1]) / 2 + 12 - (m[1] - m[0]); if (e > 0){ var g = Math.min(e, Math.max(0, m[0] - lo - w[0] / 2)); m[0] -= g; m[1] += e - g; } } tx.forEach(function(t, j){ if (t) M.T(ctx, t, m[j], y + 17, {s:s, c:col, a:"center"}); }); }
+    function rect(a, b, h0, h1){ return function(z){ z.rect(A.X(a), A.Y(h1), A.X(b) - A.X(a), A.Y(h0) - A.Y(h1)); }; }
+    /* ---- page ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, h = D.titre(t, TI), a = on ? 60 : v1.value, b = on ? 120 : v2.value, m = on ? "d" : mode.value, DD = on ? 120 : dd.value, t1 = DD / a, t2 = m === "d" ? DD / b : t1, d1 = DD, d2 = b * t2, Tt = t1 + t2, Dt = d1 + d2, vm = Dt / Tt, va = (a + b) / 2, eg = Math.abs(vm - va) < 0.05, tt = u * Tt, x = tt <= t1 ? a * tt : d1 + b * (tt - t1), fini = u >= 0.9999;
+      function hh(z){ return nz(z, 2) + " h"; } function km(z){ return nz(z, 0) + " km"; } var vt = nz(vm, 1), sg = D.sg(vm, 1), sh = D.sg(Tt, 2);
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Moyenne : "], [vt + " km/h", "BL"]], eg ? [a === b ? "la vitesse est la même tout le temps" : "même durée : ici, (" + a + " + " + b + ") ÷ 2 est juste"] : ["et pas " + nz(va, 1) + " : il roule plus longtemps à " + Math.min(a, b), "et pas " + nz(va, 1) + " km/h"]);
+      /* équation */
+      var E = [["*v*_{moy}", "BL"], " = ", {f:[[["distance", "VE"]], [["durée", "OR"]]]}], piege = on && t >= 18 && t < 22.4; if (piege) E = [{f:[[["60 + 120", "RO"]], "2"]}, " = ", ["90 km/h", "RO"], ["  : faux", "RO"]]; else if (!on || t >= 10) (mob ? E = [["*v*_{moy}", "BL"]] : E).push(" = ", {f:[[[km(Dt), "VE"]], [[hh(Tt), "OR"]]]}, sg === " = " && sh === " = " ? " = " : " ≈ ", on && t < 13.4 ? "?" : [vt + " km/h", "BL"]); else E.push(" = ?");
+      M.eq(ctx, E, W / 2, 122, {s:mob ? 28 : 33, mx:W - 36});
+      /* la route : maison, voiture, mer */
+      var yr = 254, X0 = 62, X1 = W - 62, Lc = mob ? 82 : 104, al = m === "d", XX = function(z){ return al ? X0 + (z <= d1 ? z / d1 : (Dt - z) / d2) * (X1 - X0) : X0 + z / Dt * (X1 - X0); }, xc = XX(x), sn = al && tt > t1 ? -1 : 1, vi = tt <= t1 && !(tt === t1) ? a : b, roule = u > 0 && !fini;
+      maison(ctx, 24, yr); if (al) phare(ctx, W - 40, yr); M.sol(ctx, 14, al ? W - 26 : W - 14, yr); if (al) for (var o = 0; o < 2; o++){ var P = []; for (var i = 0; i <= 10; i++) P.push([W - 25 + i * 1.7, yr + 3 + o * 5 + Math.sin(i * 1.4 + T0 * 2 + o) * 1.6]); M.line(ctx, P, "BL", 1.4); }
+      if (!al){ var xm = XX(d1); M.line(ctx, [[xm, yr], [xm, yr - 62]], "EN", 1.6); M.zone(ctx, function(z){ z.moveTo(xm, yr - 62); z.lineTo(xm + 20, yr - 55); z.lineTo(xm, yr - 48); z.closePath(); }, "GR", 0.6); }
+      auto(ctx, xc, yr - 1, Lc, sn, xc); if (roule){ var ya = yr - Lc * 0.46 - 14, lf = vi * (mob ? 0.38 : 0.5), xa = D.clamp(xc, 86 + (sn < 0 ? lf : 0), W - (al ? 62 : 18) - (sn > 0 ? lf : 0)); M.fl(ctx, xa, ya, xa + sn * lf, ya, "BL", 2.8, 10); M.T(ctx, vi + " km/h", D.clamp(xa + sn * lf / 2, 116, W - (al ? 92 : 50)), ya - 16, {s:mob ? 16 : 17.5, c:"BL", a:"center"}); }
+      if (al) duo(ctx, yr + 19, [X0, X1], [km(d1)], "VE", mob ? 16 : 17, 16, W - 16); else duo(ctx, yr + 19, [X0, XX(d1), X1], [km(d1), km(d2)], "VE", mob ? 16 : 17, 16, W - 16);
+      /* graphique : vitesse en fonction du temps */
+      var xM = Tt * (mob ? 1.34 : 1.26), pt = D.nice(Tt / 5), xt = [], i2; for (i2 = 0; i2 <= Tt + 1e-9; i2 += pt) xt.push([i2, nz(i2, 1)]);
+      A = M.axes(ctx, {L:mob ? 48 : 56, R:W - 32, T:332, B:532, x0:0, x1:xM, y0:0, y1:175, xt:xt, yt:[40, 80, 120].map(function(z){ return [z, String(z)]; }), nx:mob ? "*t* (h)" : "temps (h)", ny:"vitesse (km/h)", nxb:false});
+      var z1 = Math.min(tt, t1), z2 = Math.max(0, tt - t1), R = [[0, t1, a, z1, d1], [t1, Tt, b, z2, d2]], niv = on ? D.ease(D.u(t, 14, 15)) : 1, flux = on ? D.ease(D.u(t, 15, 16.8)) * (1 - D.u(t, 17.7, 18)) : 0;
+      R.forEach(function(r, j){ if (!on) M.zone(ctx, rect(r[0], r[1], 0, r[2]), "VE", 0.08); M.zone(ctx, rect(r[0], r[0] + r[3], 0, r[2]), "VE", 0.20); if (r[3] > 0 || !on) M.line(ctx, [[A.X(r[0]), A.Y(0)], [A.X(r[0]), A.Y(r[2])], [A.X(on ? r[0] + r[3] : r[1]), A.Y(r[2])], [A.X(on ? r[0] + r[3] : r[1]), A.Y(0)]], "VE", 1.3); });
+      /* mise à niveau : ce qui dépasse la moyenne remplit ce qui manque */
+      var bloc = null, ba = a < b ? 0 : 1, lo = R[ba], hi = R[1 - ba];
+      if (on && t >= 14 && t < 18){ var q = flux, w0 = [hi[0], hi[1], vm, hi[2]], w1 = [lo[0], lo[1], lo[2], vm], Z = w0.map(function(z, j){ return D.lerp(z, w1[j], q); }); if (q > 0){ M.zone(ctx, rect(hi[0], hi[1], vm, hi[2]), "FD", 1); } if (t > 14.6) bloc = Z; }
+      if (piege){ var ma = D.u(t, 18.6, 19.4); M.zone(ctx, rect(0, Tt, 0, 90 * ma), "RO", 0.07); M.hach(ctx, rect(0, t1, a, 90), "RO", 8, [A.X(0), A.Y(90), A.X(t1), A.Y(a)]); }
+      /* niveaux : moyenne en bleu, moyenne des deux nombres en rouge */
+      var xf = A.X(Tt) + 10, yv = A.Y(vm), yn = A.Y(va), sm = mob ? 15.5 : 17; if (!on || t >= 14) M.line(ctx, [[A.X(0), yv], [D.lerp(A.X(0), xf, niv), yv]], "BL", 2.4, [7, 5]); var rg = !eg && (!on || t >= 18); if (rg) M.line(ctx, [[A.X(0), yn], [xf, yn]], "RO", 1.8, [3, 4]); if (bloc){ M.zone(ctx, rect(bloc[0], bloc[1], bloc[2], bloc[3]), M.pale(ctx, "VE", 0.55), 1); if (flux > 0.98) M.line(ctx, [[A.X(0), yv], [xf, yv]], "BL", 2.4, [7, 5]); M.T(ctx, "40 km", (A.X(bloc[0]) + A.X(bloc[1])) / 2, (A.Y(bloc[2]) + A.Y(bloc[3])) / 2, {s:15.5, a:"center"}); } if (rg && yv - yn < 19){ var mi = (yv + yn) / 2; yv = mi + 9.5; yn = mi - 9.5; } var court = mob || vt.length > 4 || rg && nz(va, 1).length > 4; if (!on || t >= 15) M.T(ctx, vt + (court ? "" : " km/h"), xf + 6, yv, {s:sm, st:"b", c:"BL"}); if (rg) M.T(ctx, nz(va, 1) + (court ? "" : " : faux"), xf + 6, yn, {s:sm, st:"b", c:"RO"});
+      /* vitesses et distances dans les rectangles, poignées */
+      var trou = []; G = R.map(function(r){ return [A.X((r[0] + r[1]) / 2), A.Y(r[2])]; }); R.forEach(function(r, j){ var wd = A.X(r[1]) - A.X(r[0]), g = G[j], s = mob ? 15 : 17, tv = r[2] + " km/h", wv = M.w(ctx, tv, s) + 8, ht = A.B - g[1], dd0 = on && (t >= 14 && t < 18 || piege), pl = on ? r[3] > (r[1] - r[0]) * 0.96 : true; if (!on || pl && !dd0){ var bas = ht < 40 && wd / 2 > wv + 12, haut = !bas && (wd <= wv || ht < 40 || !on && r[2] > vm + 0.01), xl = bas ? g[0] + 14 + wv / 2 : wd > wv ? g[0] : D.clamp(g[0], A.L + wv / 2 + 4, W - 16 - wv / 2), yl = bas ? g[1] + ht / 2 + 1 : haut ? g[1] - 20 : g[1] + (on ? 16 : 20); M.T(ctx, tv, xl, yl, {s:s, c:"BL", a:"center"}); trou.push([xl, wv / 2 + 3, yl]); } if (pl && ht > (wd > wv ? 54 : 24) && wd > M.w(ctx, km(r[4]), s) + 4) { var ym = on && dd0 ? A.B - Math.min(ht, A.B - A.Y(vm)) / 2 : A.B - 18; M.T(ctx, km(r[4]), g[0], ym, {s:s, c:"VE", a:"center"}); trou.push([g[0], M.w(ctx, km(r[4]), s) / 2 + 6, ym]); } if (!on) M.poi(ctx, g[0], g[1], "BL", 7, drag === null ? T0 + j * 0.4 : null); });
+      if (u > 0 && !fini) { var yb = A.B, xo = A.X(tt); trou.filter(function(z){ return Math.abs(z[0] - xo) < z[1]; }).sort(function(p, q){ return q[2] - p[2]; }).forEach(function(z){ if (z[2] + 11 < yb) M.line(ctx, [[xo, yb], [xo, z[2] + 11]], "OR", 2.6); yb = Math.min(yb, z[2] - 11); }); if (yb > A.Y(vi)) M.line(ctx, [[xo, yb], [xo, A.Y(vi)]], "OR", 2.6); }
+      /* durées */
+      var h1 = on ? z1 : t1, h2 = on ? z2 : t2, px = [A.X(0), A.X(h1)]; if (h2 > 0) px.push(A.X(t1 + h2)); if (h1 > 0.02 * Tt) duo(ctx, A.B + 31, px, h2 > 0 ? [hh(t1), !on || fini ? hh(h2) : ""] : [u > 0 && h1 < t1 ? "" : hh(h1)], "OR", mob ? 16 : 17, 16, W - 16);
+      M.leg(ctx, W, H - 18, mob ? [["vitesse", "BL"], ["durée", "OR"], ["distance", "VE"]] : [["hauteur : vitesse", "BL"], ["largeur : durée", "OR"], ["aire : distance", "VE"]], 16); V.end();
+      /* cases et note */
+      ro.set(0, on && t < 10 ? "?" : hh(Tt)); ro.set(1, km(Dt)); ro.set(2, on && t < 13.4 ? "?" : vt + " km/h"); ro.set(3, on && t < 18 ? "?" : nz(va, 1) + " km/h");
+      nt(on && t < 13.4 ? "Aller et retour : 120 km chacun. Regarde combien de temps dure chaque trajet." : m === "d" ? a === b ? "Même vitesse à l'aller et au retour : la moyenne est cette vitesse." : "Même distance : " + hh(t1) + " à " + a + " km/h et " + hh(t2) + " à " + b + " km/h. On roule plus longtemps à la vitesse lente, donc la moyenne (" + vt + " km/h) est plus proche d'elle." : "Même durée (" + hh(t1) + " chacun) : les distances sont " + km(d1) + " et " + km(d2) + ". Cette fois, la vitesse moyenne est bien la moyenne des deux nombres.", !on && m === "d" && a !== b ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (drag === null){ if (u < 1) u = Math.min(1, u + dt / 6); else if ((pause += dt) > 2.5){ u = 0; pause = 0; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c01-moyenne> */
 
 SFA.sim({
   id:"p4-c01-referentiel", ch:"c01", tag:"Référentiel",

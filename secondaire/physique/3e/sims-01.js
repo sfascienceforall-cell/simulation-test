@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 1 · Électrostatique */
 (function(){
 /* aides de dessin communes à ce chapitre (nov. 2026) : palette SFA, fond, composants de circuit, tracés animés */
@@ -57,13 +188,6 @@ META["p3-c01-deux-boules"]={
   but:"Change la charge de chaque boule et l'écart des points d'attache (curseur, ou glisse une boule). Observe l'angle des fils, la distance et la force. Que se passe-t-il quand elles se touchent ?",
   aRetenir:"Charges de même signe : répulsion. Charges de signes contraires : attraction. La force diminue vite quand la distance augmente. Après un contact, les charges se partagent.",
   piege:"La boule la plus chargée n'exerce pas une force plus grande que l'autre : les deux forces ont la même valeur (principe des actions réciproques), même si les charges sont différentes.",};
-META["p3-c01-electroscope"]={
-  id:"p3-c01-electroscope", ch:"c01", tag:"Mesure",
-  titre:"L'électroscope à feuilles",
-  resume:"Approche une tige chargée, touche le chapeau, relie à la terre : suis les charges et l'écartement.",
-  but:"Approche la tige sans toucher, puis touche, puis relie à la terre. Observe les feuilles et les charges.",
-  aRetenir:"Sans contact, la tige repousse ou attire les électrons mobiles du métal (influence) : l'électroscope reste neutre au total, mais ses feuilles s'écartent. Avec un contact, il reçoit de la charge du même signe que la tige. Relier à la terre permet de charger par influence avec le signe contraire.",
-  piege:"Des feuilles écartées ne disent pas le signe de la charge ! Pour le connaître, il faut voir si l'écartement augmente ou diminue quand on approche un objet de signe connu. (Modèle simplifié : charges ramenées aux feuilles et au chapeau.)",};
 META["p3-c01-polarisation"]={
   id:"p3-c01-polarisation", ch:"c01", tag:"Pour aller plus loin",
   titre:"Pourquoi un objet neutre est attiré",
@@ -310,102 +434,111 @@ SIM("p3-c01-deux-boules", function(k,S){
 });
 
 /* ---------- 3 · Électroscope ---------- */
-SIM("p3-c01-electroscope", function(k,S){
-  var c = mkc(k,0.92,1.2);
-  var qr = k.slider("Charge de la tige", -4, 4, 0.5, 3, "u");
-  var dist = k.slider("Distance tige – pommeau", 0, 12, 0.5, 12, "cm", function(){ goal = null; });
-  var terre = k.toggle("Relier l'électroscope à la terre (doigt)", false);
-  var goal = null, t0 = 0;
-  var ro = k.readouts(["Charge totale de l'électroscope","Charge des feuilles","Écartement"]);
-  var nt = k.note("", "");
-  var Q = 0, touched = false, flash = 0;
-  function touch(){ var tr = qr.value / 2; Q += tr; qr.set(qr.value - tr); dist.set(12); touched = true; flash = 0.5; goal = null; }
-  k.button("▶ Approcher / éloigner la tige", function(){ goal = dist.value > 6 ? 1.5 : 12; }, true);
-  k.button("Toucher le pommeau avec la tige", function(){ touch(); });
-  k.button("Tout remettre à zéro", function(){ Q = 0; qr.set(3); dist.set(12); terre.set(false); touched = false; goal = null; });
-  function ind(){ return 0.8 * Math.abs(qr.value) / (1 + Math.pow(dist.value / 4, 2)); }
-  var geo = {}, ph = 0, flow = [], capPrev = null, drag = false;
-  c.pointer(function(ty,p){
-    if (ty === "down") drag = Math.abs(p.x - geo.rodX) <= geo.rodW + 40 && Math.abs(p.y - geo.ky) < 70;
-    if ((ty === "down" || ty === "drag") && drag){ goal = null;
-      var d = clamp((p.x - geo.kx - geo.kr - 8) / geo.px, 0, 12); dist.set(Math.round(d * 2) / 2);
-      if (d <= 0.3 && !touched && qr.value !== 0) touch(); else if (d > 1.5) touched = false; k.redraw(); }
-    if (ty === "up") drag = false;
-  });
-  var th0 = 0, lp = k.loop(function(dt){
-    ph += dt; t0 += dt; flash = Math.max(0, flash - dt);
-    if (t0 > 0.6 && t0 - dt <= 0.6 && dist.value === 12 && Q === 0) goal = 1.5;   /* à l'ouverture : la tige s'approche */
-    if (goal != null){ var d = goal - dist.value; if (Math.abs(d) < 0.05){ dist.set(goal); goal = null; } else dist.set(dist.value + Math.sign(d) * Math.min(Math.abs(d), dt * 6)); }
-    flow.forEach(function(e){ e.u += dt * 1.4; }); flow = flow.filter(function(e){ return e.u < 1; });
-    k.redraw();
-  }); lp.play();
-  k.draw(function(){
-    var W = c.W, H = c.H, f = fs(c), g = c.ctx, s = Math.sign(qr.value), ID = ind();
-    if (terre.value) Q = -s * ID;
-    var leaf = Q + s * ID, cap = -s * ID;
-    var target = (leaf === 0 ? 0 : 72 * (1 - Math.exp(-Math.abs(leaf) / 2.5))) * Math.PI / 180; th0 += (target - th0) * 0.2; var th = th0;
-    /* électrons mobiles qui montent ou descendent dans la tige métallique quand la répartition change */
-    var ce = cap; if (capPrev != null && Math.abs(ce - capPrev) > 1e-3){ var nn = Math.min(4, Math.ceil(Math.abs(ce - capPrev) * 6)); for (var e = 0; e < nn; e++) flow.push({u: -e * 0.12, up: ce < capPrev}); } capPrev = ce;
-    /* décor : mur, paillasse */
-    paper(c, "#edf1f7", "#dde4ee");
-    var bench = H * 0.9; vband(c, 0, bench, W, H - bench, "#5b6678", "#394354"); rect(c, 0, bench, W, 4, "#7d889a");
-    var ph2 = W < 430, kx = W * (ph2 ? 0.34 : 0.33), ky = H * 0.15, kr = Math.min(30, W * 0.065), jt = H * 0.38, jb = bench - 4, jw = Math.min(W * (ph2 ? 0.5 : 0.42), 250);
-    geo.ky = ky;
-    /* bocal en verre (volume : fonds elliptiques, reflets) */
-    var ex = jw / 2, ey = Math.min(16, jw * 0.08);
-    g.save(); g.fillStyle = "rgba(15,27,45,.18)"; g.beginPath(); g.ellipse(kx + 6, jb + 2, ex + 10, ey * 0.7, 0, 0, PI2); g.fill(); g.restore();
-    g.save(); var gg = g.createLinearGradient(kx - ex, 0, kx + ex, 0); gg.addColorStop(0, "rgba(170,200,235,.55)"); gg.addColorStop(0.25, "rgba(235,244,255,.25)"); gg.addColorStop(0.75, "rgba(220,235,252,.2)"); gg.addColorStop(1, "rgba(150,185,225,.55)");
-    g.beginPath(); g.ellipse(kx, jt, ex, ey, 0, Math.PI, 0); g.lineTo(kx + ex, jb - ey); g.ellipse(kx, jb - ey, ex, ey, 0, 0, Math.PI); g.closePath(); g.fillStyle = gg; g.fill(); g.strokeStyle = "rgba(100,130,170,.8)"; g.lineWidth = 2; g.stroke();
-    g.beginPath(); g.ellipse(kx, jt, ex, ey, 0, 0, PI2); g.strokeStyle = "rgba(100,130,170,.6)"; g.lineWidth = 1.5; g.stroke(); g.restore();
-    rect(c, kx - ex - 8, jb - 8, jw + 16, 14, "#6b7787", null, 0, 4); rect(c, kx - ex - 8, jb - 8, jw + 16, 4, "#8d98a9", null, 0, 2);
-    var ly = jt + (jb - jt) * 0.2, ll = (jb - ly) * 0.74;
-    /* tige métallique, bouchon isolant, pommeau */
-    var sg = g.createLinearGradient(kx - 4, 0, kx + 4, 0); sg.addColorStop(0, "#8d98a6"); sg.addColorStop(0.5, "#e1e6ec"); sg.addColorStop(1, "#6b7685");
-    g.fillStyle = sg; g.fillRect(kx - 4, ky + kr - 2, 8, ly - ky - kr + 4);
-    rect(c, kx - 20, jt - ey - 6, 40, 20, "#3a3f47", "#202429", 1.5, 6); rect(c, kx - 16, jt - ey - 4, 32, 5, "rgba(255,255,255,.15)", null, 0, 2);
-    var gr = g.createRadialGradient(kx - kr * 0.35, ky - kr * 0.4, kr * 0.1, kx, ky, kr); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.5, "#c9d1db"); gr.addColorStop(1, "#7f8a99"); circ(c, kx, ky, kr, gr, "#5f6b7a", 1.8);
-    if (Math.abs(cap) > 0.05) D.glow(c, kx, ky, kr * 2.2, cap > 0 ? "#e0503c" : "#2f6bdc", Math.min(0.45, Math.abs(cap) * 0.15));
-    /* feuilles d'or (volume : dégradé, frémissement) */
-    function leafAt(sgn){ var a = th + Math.sin(ph * 7 + sgn) * 0.012 * (th > 0.05 ? 1 : 0); g.save(); g.translate(kx, ly); g.rotate(-sgn * a);
-      var lg = g.createLinearGradient(-6, 0, 6, 0); lg.addColorStop(0, "#b8860b"); lg.addColorStop(0.45, "#ffe58a"); lg.addColorStop(1, "#c99a1e");
-      g.fillStyle = lg; g.beginPath(); g.moveTo(-5, 0); g.lineTo(5, 0); g.quadraticCurveTo(7 + sgn * 2, ll * 0.5, 6, ll); g.lineTo(-6, ll); g.quadraticCurveTo(-7 + sgn * 2, ll * 0.5, -5, 0); g.closePath(); g.fill(); g.strokeStyle = "rgba(140,100,10,.7)"; g.lineWidth = 1; g.stroke(); g.restore(); }
-    leafAt(-1); leafAt(1); rect(c, kx - 7, ly - 6, 14, 10, "#8d98a6", "#5f6b7a", 1.2, 2);
-    function signs(val, x, y, dx, dy, nmax){ var n = Math.min(nmax, Math.round(Math.abs(val) * 1.6)); for (var i = 0; i < n; i++){ var X = x + dx * (i - (n - 1) / 2), Y = y + dy * (i - (n - 1) / 2); if (val < 0){ circ(c, X, Y, 6, "#2f6bdc", "#fff", 1.4); T(c, "−", X, Y, {size: 11, color: "#fff"}); } else { circ(c, X, Y, 6.5, "#fff", P.red, 1.5); T(c, "+", X, Y + 0.5, {size: 12, color: P.red, weight: 800}); } } }
-    signs(cap, kx, ky - kr - 13, 15, 0, 6);
-    var nl = Math.min(5, Math.round(Math.abs(leaf) * 1.4));
-    for (var i = 0; i < nl; i++){ var u = (i + 1) / (nl + 1); [-1, 1].forEach(function(sgn){ var X = kx + sgn * (ll * Math.sin(th) * u + 15), Y = ly + ll * Math.cos(th) * u; if (leaf < 0){ circ(c, X, Y, 6, "#2f6bdc", "#fff", 1.4); T(c, "−", X, Y, {size: 11, color: "#fff"}); } else { circ(c, X, Y, 6.5, "#fff", P.red, 1.5); T(c, "+", X, Y + 0.5, {size: 12, color: P.red, weight: 800}); } }); }
-    /* flux d'électrons dans la tige */
-    flow.forEach(function(e){ if (e.u < 0) return; var y = e.up ? ly - (ly - ky - kr) * e.u : ky + kr + (ly - ky - kr) * e.u; circ(c, kx, y, 5, "#2f6bdc", "#fff", 1.4); T(c, "−", kx, y, {size: 10, color: "#fff"}); });
-    /* tige chargée tenue à la main, glissable */
-    var px = Math.max(8, (W - kx - kr - 8 - 150) / 12); geo.kx = kx; geo.kr = kr; geo.px = px;
-    var rx = kx + kr + 8 + dist.value * px, rw = Math.min(170, W - rx + 40), rh = 22;
-    geo.rodX = rx + rw / 2; geo.rodW = rw / 2;
-    if (qr.value !== 0){ var col = qr.value > 0 ? P.red : P.acc;
-      D.glow(c, rx + 20, ky, 36, col, Math.min(0.5, Math.abs(qr.value) * 0.1));
-      var rg = g.createLinearGradient(0, ky - rh / 2, 0, ky + rh / 2);
-      if (qr.value > 0){ rg.addColorStop(0, "rgba(235,245,255,.95)"); rg.addColorStop(0.5, "rgba(180,210,240,.85)"); rg.addColorStop(1, "rgba(120,160,205,.95)"); } else { rg.addColorStop(0, "#5c6370"); rg.addColorStop(0.45, "#2a2f38"); rg.addColorStop(1, "#111419"); }
-      rect(c, rx, ky - rh / 2, rw, rh, rg, qr.value > 0 ? "#6f93bd" : "#0b0d10", 1.5, rh / 2); rect(c, rx + 8, ky - rh / 2 + 4, rw - 50, 3, "rgba(255,255,255,.55)", null, 0, 2);
-      for (i = 0; i < 3; i++){ var X = rx + 16 + i * 22; if (qr.value > 0){ circ(c, X, ky, 6.5, "#fff", P.red, 1.5); T(c, "+", X, ky + 0.5, {size: 12, color: P.red, weight: 800}); } else { circ(c, X, ky, 6, "#2f6bdc", "#fff", 1.4); T(c, "−", X, ky, {size: 11, color: "#fff"}); } }
-      /* main */
-      var hx = rx + rw - 30; g.save(); g.fillStyle = "#1f4b9e"; g.beginPath(); g.moveTo(hx + 18, ky - 16); g.lineTo(W + 40, ky - 40); g.lineTo(W + 40, ky + 20); g.lineTo(hx + 18, ky + 16); g.closePath(); g.fill();
-      var sk = g.createLinearGradient(0, ky - 18, 0, ky + 18); sk.addColorStop(0, "#f6d2ae"); sk.addColorStop(1, "#dca577"); g.fillStyle = sk;
-      g.beginPath(); g.ellipse(hx + 6, ky, 20, 17, 0, 0, PI2); g.fill(); for (i = 0; i < 4; i++){ g.beginPath(); g.ellipse(hx - 10 + i * 8, ky + 12, 5, 7, 0, 0, PI2); g.fill(); } g.beginPath(); g.ellipse(hx - 12, ky - 9, 9, 5, 0.3, 0, PI2); g.fill(); g.restore();
-      chip(c, (qr.value > 0 ? "tige de verre +" : "tige d'ébonite −") + " (glisse-la)", clamp(rx + rw / 2, 90, W - 90), ky - 36, col); }
-    else chip(c, "tige neutre", Math.min(rx + 50, W - 50), ky - 4, P.grey);
-    if (flash > 0) D.glow(c, kx + kr, ky, 40 * flash * 2, "#ffe58a", 0.9 * flash * 2);
-    if (dist.value > 0.4 && dist.value < 11.5){ ln(c, [kx + kr + 4, ky + 32], [rx - 2, ky + 32], "#9aa6b8", 1.3); chip(c, F(dist.value, 1) + " cm", (kx + kr + rx) / 2, ky + 46, P.grey); }
-    if (terre.value){ var gx2 = kx - ex - 30; g.save(); g.strokeStyle = P.green; g.lineWidth = 3; g.lineJoin = "round"; g.beginPath(); g.moveTo(kx - kr * 0.7, ky + kr * 0.6); g.quadraticCurveTo(gx2, ky + kr * 2, gx2, jt); g.lineTo(gx2, bench - 2); g.stroke();
-      for (i = 0; i < 3; i++) ln(c, [gx2 - 14 + i * 4, bench + 6 + i * 6], [gx2 + 14 - i * 4, bench + 6 + i * 6], P.green, 2.6); g.restore(); chip(c, "terre", gx2, jt - 14, P.green); }
-    chip(c, "feuilles d'or", kx + ex - 46, jb - 30, "#a37a10", {size: f - 1});
-    ro.set(0, F(Q, 2) + " u"); ro.set(1, F(leaf, 2) + " u"); ro.set(2, F(th * 180 / Math.PI, 0) + "° / feuille");
-    var msg;
-    if (qr.value === 0 && Q === 0) msg = "Rien n'est chargé : les feuilles pendent.";
-    else if (Math.abs(leaf) < 0.05) msg = terre.value ? "Les électrons ont fui vers la terre (ou en viennent) : feuilles retombées. Si tu coupes la terre puis éloignes la tige, l'électroscope reste chargé du signe contraire à la tige." : "Feuilles fermées.";
-    else if (Math.abs(Q) < 0.05) msg = "Électroscope <b>neutre</b> au total mais feuilles écartées : les charges mobiles se sont déplacées (influence).";
-    else msg = "Électroscope <b>chargé " + (Q > 0 ? "positivement" : "négativement") + "</b> : la charge est restée sur le métal.";
-    nt.set(msg, "ok");
-  });
+/* <v8 p3-c01-electroscope> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : tous les électrons mobiles du métal sont dessinés ; on les voit monter vers la tige, passer dessus, revenir de la terre */
+var H = 600, CP = "#c8372d", CM = "#1f5fbf", CF = "#d9650f", AM = 46;
+SFA.sim({
+  id:"p3-c01-electroscope", ch:"c01", tag:"Mesure",
+  titre:"L'électroscope à feuilles",
+  resume:"Approche une tige chargée, touche le pommeau, relie à la terre : suis les électrons et l'écartement des feuilles.",
+  but:"Glisse la tige vers le pommeau sans le toucher, puis jusqu'au contact. Clique sur la pince verte pour relier le métal à la terre. Compte les + et les − sur le pommeau et sur les feuilles.",
+  aRetenir:"Sans contact, la tige attire ou repousse les électrons mobiles du métal (influence) : l'électroscope reste neutre au total, mais ses deux feuilles portent la même charge et se repoussent. Avec un contact, il garde une charge du même signe que la tige. Relié à la terre, il se décharge ; relié à la terre pendant que la tige est proche, il se charge du signe contraire.",
+  piege:"Des feuilles écartées ne disent pas le signe de la charge ! Pour le connaître, il faut voir si l'écartement augmente ou diminue quand on approche un objet de signe connu. (Modèle simplifié : chaque signe dessiné représente des milliards de charges, et la répartition est schématique.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = false, E = [], flash = 0, Q = 0, dd = 12, th = 0, colle = false, vise = null;
+    var qr = k.slider("Charge de la tige", -4, 4, 0.5, 3, "", function(){ stop(); }), dist = k.slider("Distance tige – pommeau", 0, 12, 0.5, 12, "cm", function(){ stop(); vise = null; }), terre = k.toggle("Relier le pommeau à la terre", false, function(){ stop(1); });
+    k.button("Approcher / éloigner la tige", function(){ stop(); vise = dist.value > 6 ? 1.5 : 12; }, true);
+    k.button("Toucher le pommeau", function(){ stop(); vise = 0; });
+    k.button("Tout remettre à zéro", function(){ stop(); Q = 0; qr.set(3); dist.set(12); dd = 12; terre.set(false); vise = null; E = []; });
+    var demo = D.demo(k, function(){ E = []; drive(0); }), ro = k.readouts(["Charge totale", "Pommeau", "Chaque feuille", "Angle entre les feuilles"]), nt = D.note(k);
+    function r5(x){ return Math.round(x * 2) / 2; } function rd(x){ return x < 0 ? -Math.round(-x) : Math.round(x); }
+    function stop(z){ if (demo.on){ qr.set(r5(qr.value)); dist.set(r5(Math.min(12, dd))); dd = +dist.value; if (!z) terre.set(false); Q = r5(Q); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo ---- */
+    function drive(t){ dd = va(t, [[0.3, 12], [2.5, 1.5], [8, 1.5], [9.7, 12], [10.9, 12], [12.3, 0], [14.7, 0], [17.3, 24], [20.4, 24], [22.2, 1.5], [26.5, 1.5], [28, 12]]); var tc = t >= 12.3 && t < 18.9; if (tc && !Q) flash = 1; Q = tc ? 1.5 : 0; qr.set(t >= 12.3 && t < 17.6 ? 1.5 : 3); dist.set(Math.min(12, dd)); terre.set(t > 18.5 && t < 20.3); colle = t >= 12.3 && t < 14.8; }
+    var TI = [[0, "Pourquoi les feuilles s'ouvrent-elles ?"],
+      [3.4, [["Des électrons montent", CM], [" vers la tige"]], ["il en manque en bas : les deux feuilles sont +", "en bas, les deux feuilles sont +"]],
+      [8, "La tige s'éloigne : tout retombe"],
+      [11.6, "On touche avec la tige"],
+      [13.1, [["3 électrons", CM], [" sont partis"]], ["sans la tige, les feuilles restent ouvertes", "les feuilles restent ouvertes"]],
+      [18.4, "Relié à la terre : déchargé", ["les électrons qui manquaient reviennent", "les électrons reviennent"]],
+      [22.2, [["Même signe : "], ["elles se repoussent", CF]], ["voilà pourquoi les feuilles s'ouvrent, même sans contact", "voilà pourquoi elles s'ouvrent"]]];
+    /* ---- modèle : influence ID, 70 % de la charge totale sur les feuilles ; un signe = 0,5 unité ---- */
+    function etat(){ var q = +qr.value, s = q < 0 ? -1 : 1, ID = 0.8 * Math.abs(q) * Math.max(0, 1 / (1 + Math.pow(dd / 4, 2)) - 0.1) / 0.9; if (terre.value && !(demo.on && dd > 12)) Q = D.clamp(-s * ID / 0.7, -3, 3); var leaf = 0.7 * Q + s * ID; if (Math.abs(leaf) < 0.02) leaf = 0; var QN = rd(Q / 0.5), nL = D.clamp(rd(leaf), -5, 5); return {q:q, s:s, leaf:leaf, QN:QN, nL:nL, nC:QN - 2 * nL, th:leaf ? AM * (1 - Math.exp(-Math.abs(leaf) / 2)) : 0}; }
+    function contact(){ var q = +qr.value, n; if (!q) return; n = D.clamp(r5((Q + q) / 2), -3, 3); qr.set(D.clamp(Q + q - n, -4, 4)); Q = n; flash = 1; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, pt){ var p = V.pt(pt), g = G, hr = g.tx != null && p.x > g.tx - 26 && Math.abs(p.y - g.ky) < 30, ht = g.cl && Math.hypot(p.x - g.cl[0], p.y - g.cl[1]) < 30;
+      if (type === "move"){ c.cv.style.cursor = hr ? "ew-resize" : ht ? "pointer" : "default"; return; }
+      if (type === "down"){ if (ht && !hr){ var v = terre.value; stop(1); terre.set(!v); k.redraw(); } else if (hr){ stop(); drag = true; G.off = p.x - g.tx; vise = null; } }
+      if (type === "drag" && drag){ dist.set(D.clamp(r5((p.x - G.off - g.x0) / g.px), 0, 12)); } if (type === "up") drag = false; });
+    /* ---- électrons : chacun suit le métal, z = 1 bout d'une feuille, 0 attache, −1 bas du pommeau, −2 sa place sur le pommeau, −3 sortie ---- */
+    function range(e, dt){ var w = {L:5 - e.nL, R:5 - e.nL, C:6 - e.nC}, n = {L:[], R:[], C:[]}, ext = colle || terre.value || flash > 0; E.forEach(function(x){ if (n[x.r]) n[x.r].push(x); });
+      ["L", "R", "C"].forEach(function(r){ while (n[r].length > w[r]){ var x = n[r].pop(), o = ["C", "L", "R"].filter(function(j){ return j !== r && n[j].length < w[j]; })[0]; x.r = o || "O"; if (o) n[o].push(x); } });
+      ["L", "R", "C"].forEach(function(r){ while (n[r].length < w[r]){ var x = {r:r, z:ext ? -3 : null, sd:r === "L" ? -1 : 1, x:0, y:0}; E.push(x); n[r].push(x); } n[r].forEach(function(x, i){ x.i = i; x.n = n[r].length; }); });
+      E = E.filter(function(x){ var zt = x.r === "C" ? -2 : x.r === "O" ? -3.01 : SL(x), v = dt * 2.6; if (x.z == null){ x.z = zt; if (x.r !== "C") x.sd = x.r === "L" ? -1 : 1; } var sd = x.r === "L" ? -1 : x.r === "R" ? 1 : x.sd; if (sd !== x.sd){ if (x.z > 0) zt = -0.01; else x.sd = sd; } x.z += D.clamp(zt - x.z, -v, v); return !(x.r === "O" && (x.z <= -3 || !ext)); }); }
+    function SL(x){ return x.i < 5 ? 0.2 + x.i * 0.18 : 0.29 + (x.i - 5) * 0.165; }
+    function signe(ctx, x, y, r, s, a){ D.raw(ctx, function(){ ctx.save(); if (a != null) ctx.globalAlpha *= a; ctx.lineCap = "round"; D.disc(ctx, x, y, r, s > 0 ? "#ffffff" : CM); ctx.strokeStyle = s > 0 ? CP : "#ffffff"; ctx.lineWidth = s > 0 ? 1.5 : 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.lineWidth = Math.max(1.6, r * 0.32); ctx.beginPath(); ctx.moveTo(x - r * 0.52, y); ctx.lineTo(x + r * 0.52, y); if (s > 0){ ctx.moveTo(x, y - r * 0.52); ctx.lineTo(x, y + r * 0.52); } ctx.stroke(); ctx.restore(); }); }
+    /* ---- image ---- */
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, e = etat(), h = D.titre(t, TI), i, sg;
+      th += (e.th - th) * Math.min(1, dt * 7); range(e, dt);
+      var hw = Math.min(W * 0.335, 178), cx = mob ? W * 0.455 : W * 0.45, R = mob ? 33 : 38, ky = mob ? 140 : 142, yb = 560, ys = 246, yc = 214, yl = 268, L = Math.min(208, (hw - 20) / Math.sin(AM * Math.PI / 180)), rs = mob ? 5.2 : 6, ww = mob ? 25 : 29, a0 = th * Math.PI / 180;
+      var x0 = cx + R + 3, px = (W - 62 - x0) / 12, tx = x0 + dd * px; G.x0 = x0; G.px = px; G.tx = tx; G.ky = ky;
+      if (on && !h[2]){ var B = typeof h[1] === "string" ? [[h[1]]] : h[1], bs = mob ? 23 : 27; D.head(ctx, W, "", ""); while (bs > 15 && D.segW(ctx, B, bs) > W - 46) bs -= 0.5; ctx.save(); ctx.globalAlpha = t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.25); D.seg(ctx, B, 24, 46.5, bs, "left"); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.25)); else D.head(ctx, W, terre.value && !e.leaf ? [["Relié à la terre", D.GREEN], [" : feuilles fermées", D.INK]] : !e.nL && Math.abs(e.leaf) < 0.5 ? e.leaf ? "Feuilles presque fermées" : "Feuilles fermées" : [["Feuilles ", D.INK], [e.leaf > 0 ? "+" : "−", e.leaf > 0 ? CP : CM], [" : elles se repoussent", D.INK]], e.QN ? ["l'électroscope a " + Math.abs(e.QN) + " électron" + (Math.abs(e.QN) > 1 ? "s" : "") + (e.QN > 0 ? " en moins" : " en trop"), Math.abs(e.QN) + (e.QN > 0 ? " en moins" : " en trop")] : ["au total il est neutre : autant de + que de −", "au total : autant de + que de −"]);
+      var nr = function(a, b){ return dk ? b : a; };
+      /* paillasse, ombre */
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, yb + 8, 0, H, [[0, nr("#d3dbe5", "#1d2b42")], [1, nr("#c3cdd9", "#16223a")]]); ctx.fillRect(-300, yb + 8, W + 600, H); D.line(ctx, [[-300, yb + 8], [W + 300, yb + 8]], nr("#b2bfce", "#3a4c6b"), 1.4); ctx.save(); ctx.translate(cx + 10, yb + 13); ctx.scale(1, 0.085); ctx.fillStyle = D.rad(ctx, 0, 0, hw * 0.5, hw * 1.22, [[0, "rgba(10,25,50,.34)"], [1, "rgba(10,25,50,0)"]]); ctx.beginPath(); ctx.arc(0, 0, hw * 1.22, 0, 6.2832); ctx.fill(); ctx.restore(); });
+      /* bocal : contour à épaules */
+      var nk = 27, ey = mob ? 9 : 12; function pot(){ ctx.beginPath(); ctx.moveTo(cx - nk, yc); ctx.lineTo(cx - nk, yc + 12); ctx.bezierCurveTo(cx - nk, ys, cx - hw, ys - 12, cx - hw, ys + 46); ctx.lineTo(cx - hw, yb - 20); ctx.quadraticCurveTo(cx - hw, yb, cx - hw + 20, yb + 3); ctx.quadraticCurveTo(cx, yb + 3 + ey, cx + hw - 20, yb + 3); ctx.quadraticCurveTo(cx + hw, yb, cx + hw, yb - 20); ctx.lineTo(cx + hw, ys + 46); ctx.bezierCurveTo(cx + hw, ys - 12, cx + nk, ys, cx + nk, yc + 12); ctx.lineTo(cx + nk, yc); ctx.closePath(); }
+      D.raw(ctx, function(){ pot(); ctx.fillStyle = D.lin(ctx, cx - hw, 0, cx + hw, 0, [[0, nr("rgba(150,186,222,.50)", "rgba(120,165,225,.26)")], [0.13, nr("rgba(222,236,250,.55)", "rgba(120,165,225,.10)")], [0.5, nr("rgba(255,255,255,.72)", "rgba(120,165,225,.05)")], [0.86, nr("rgba(220,234,248,.55)", "rgba(120,165,225,.10)")], [1, nr("rgba(140,176,214,.55)", "rgba(120,165,225,.28)")]]); ctx.fill(); ctx.strokeStyle = nr("rgba(88,124,164,.45)", "rgba(150,190,240,.35)"); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(cx, yb - 7, hw - 7, ey, 0, 0, 6.2832); ctx.stroke(); });
+      /* fil de terre et pince */
+      var rel = terre.value, gx = mob ? 20 : Math.max(26, cx - hw - 34), pc = rel ? [cx - R * 0.93, ky + R * 0.36] : [gx + (mob ? 22 : 34), ky + (mob ? 62 : 52)], vt = dk ? "#3fc690" : "#178a5c"; G.cl = pc;
+      D.raw(ctx, function(){ ctx.strokeStyle = vt; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(pc[0] - 15, pc[1] + 7); ctx.bezierCurveTo(pc[0] - 40, pc[1] + 18, gx, pc[1] + 30, gx, pc[1] + 110); ctx.lineTo(gx, yb - 6); ctx.stroke(); [13, 8.5, 4].forEach(function(l, j){ D.line(ctx, [[gx - l, yb - 6 + j * 6], [gx + l, yb - 6 + j * 6]], vt, 2.6); });
+        ctx.save(); ctx.translate(pc[0], pc[1]); ctx.rotate(-0.42); D.rr(ctx, -17, -5.5, 14, 11, 4); ctx.fillStyle = vt; ctx.fill(); ctx.fillStyle = nr("#8793a3", "#a9b9d0"); var o = rel ? 1 : 3.4; ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(9, -o - 1.5); ctx.lineTo(9, -o + 0.5); ctx.lineTo(-4, 0); ctx.lineTo(9, o - 0.5); ctx.lineTo(9, o + 1.5); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill(); ctx.restore(); });
+      D.T(ctx, "terre", Math.max(gx, 30), yb + 24, {s:14, w:800, c:D.GREEN});
+      /* tige métallique, bouchon, attache */
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, cx - 5.5, 0, cx + 5.5, 0, [[0, "#7c8898"], [0.4, "#e9eef4"], [1, "#67727f"]]); ctx.fillRect(cx - 5.5, ky + R - 3, 11, yl - ky - R + 3); });
+      /* feuilles d'or : deux rubans fins, souples à l'attache */
+      var PT = {}; [-1, 1].forEach(function(sd){ var P = [[cx + sd * ww * 0.47, yl]], a, j, fr = a0 > 0.02 ? 0.014 : 0.003; for (j = 1; j <= 30; j++){ a = sd * ((a0 + Math.sin(T0 * 5.3 + sd + j * 0.12) * fr) * (1 - Math.exp(-j / 30 / 0.07)) * (1.03 - 0.06 * j / 30)); P.push([P[j - 1][0] + Math.sin(a) * L / 30, P[j - 1][1] + Math.cos(a) * L / 30]); } PT[sd] = P; });
+      function feuille(sd){ var P = PT[sd], j, dx = ww / 2, dy = ww * 0.15; D.raw(ctx, function(){ for (j = 0; j < 30; j++){ var p = P[j], q = P[j + 1], f = 0.16 * Math.sin(j * 1.9 + sd) + 0.10 * Math.sin(j * 0.7) + sd * 0.05 * (a0 / 0.8); ctx.fillStyle = D.lin(ctx, p[0] - dx, 0, p[0] + dx, 0, [[0, D.shade("#d59a1c", f * 0.5)], [0.45, D.shade("#f6cd57", f + 0.12)], [1, D.shade("#c98a12", f * 0.5)]]); ctx.beginPath(); ctx.moveTo(p[0] - dx, p[1] + dy); ctx.lineTo(p[0] + dx, p[1] - dy); ctx.lineTo(q[0] + dx, q[1] - dy + 0.7); ctx.lineTo(q[0] - dx, q[1] + dy + 0.7); ctx.closePath(); ctx.fill(); }
+          ctx.strokeStyle = "rgba(122,82,4,.75)"; ctx.lineWidth = 1; ctx.beginPath(); P.forEach(function(p, j){ ctx[j ? "lineTo" : "moveTo"](p[0] - dx, p[1] + dy); }); ctx.lineTo(P[30][0] + dx, P[30][1] - dy); P.slice().reverse().forEach(function(p){ ctx.lineTo(p[0] + dx, p[1] - dy); }); ctx.stroke(); }); }
+      feuille(-1); feuille(1);
+      D.raw(ctx, function(){ D.rr(ctx, cx - ww - 3, yl - 9, 2 * ww + 6, 14, 4); ctx.fillStyle = D.lin(ctx, 0, yl - 9, 0, yl + 4, [[0, "#dfe6ee"], [1, "#76828f"]]); ctx.fill(); });
+      function sur(sd, s){ var P = PT[sd], u = D.clamp(s, 0, 1) * 30, j = Math.min(29, Math.floor(u)); return [D.lerp(P[j][0], P[j + 1][0], u - j), D.lerp(P[j][1], P[j + 1][1], u - j)]; }
+      /* bouchon, pommeau */
+      D.raw(ctx, function(){ D.rr(ctx, cx - nk - 3, yc - 17, 2 * nk + 6, 24, 6); ctx.fillStyle = D.lin(ctx, cx - nk, 0, cx + nk, 0, [[0, nr("#3a4250", "#4a5970")], [0.35, nr("#6b7686", "#7e90ab")], [1, nr("#272d38", "#36445a")]]); ctx.fill(); ctx.strokeStyle = nr("rgba(88,124,164,.8)", "rgba(170,205,250,.7)"); ctx.lineWidth = 2; pot(); ctx.stroke(); ctx.fillStyle = D.lin(ctx, 0, ys + 50, 0, yb - 40, [[0, "rgba(255,255,255," + nr(0.95, 0.3) + ")"], [1, "rgba(255,255,255,0)"]]); D.rr(ctx, cx - hw + 11, ys + 50, mob ? 6 : 8, yb - ys - 110, 4); ctx.fill();
+        D.disc(ctx, cx, ky, R + 1.2, nr("#66727f", "#8fa3bf")); D.disc(ctx, cx, ky, R, D.rad(ctx, cx - R * 0.34, ky - R * 0.4, R * 0.08, R * 1.5, [[0, "#ffffff"], [0.4, "#d6dee7"], [1, "#8290a0"]])); });
+      /* charges fixes + : pommeau et feuilles */
+      for (i = 0; i < 6; i++){ var aa = i * Math.PI / 3 + 0.5; signe(ctx, cx + Math.cos(aa) * R * 0.42, ky + Math.sin(aa) * R * 0.42, rs * 0.96, 1); }
+      [-1, 1].forEach(function(sd){ for (i = 0; i < 5; i++){ var q = sur(sd, 0.2 + i * 0.18); signe(ctx, q[0] - ww * 0.23, q[1] + ww * 0.07, rs, 1); } });
+      /* électrons mobiles */
+      var bias = D.clamp(e.q * 3 / (4 + dd), -1, 1); E.forEach(function(x, j){ var q, n = x.n || 1, sl, u, w = Math.sin(T0 * 6 + j * 2.1) * 0.9, w2 = Math.cos(T0 * 5 + j * 1.7) * 0.9; if (x.r === "C" || x.ca == null){ u = -Math.PI + (x.i + 0.5) / n * 2 * Math.PI; u = u - bias * 0.34 * Math.sin(u); x.ca = x.ca == null ? u : x.ca + (u - x.ca) * Math.min(1, dt * 6); } sl = [cx + Math.cos(x.ca) * R * 0.79, ky + Math.sin(x.ca) * R * 0.79];
+        if (x.z >= 0){ q = sur(x.sd, x.z); q = x.i < 5 ? [q[0] + ww * 0.23 * Math.min(1, x.z * 8), q[1] - ww * 0.07] : q; } else if (x.z >= -1) q = [cx + x.sd * ww * 0.47 * D.clamp(1 + x.z * 6, 0, 1), D.lerp(yl, ky + R, -x.z)]; else if (x.z >= -2) q = [D.lerp(cx, sl[0], -x.z - 1), D.lerp(ky + R, sl[1], D.ease(-x.z - 1))]; else { var ex = terre.value ? pc : [tx + 14, ky]; q = [D.lerp(sl[0], ex[0], -x.z - 2), D.lerp(sl[1], ex[1], -x.z - 2)]; } signe(ctx, q[0] + w, q[1] + w2, rs, -1); });
+      /* répulsion entre les feuilles */
+      var fo = on ? Math.max(Math.min(D.u(t, 4.4, 5), 1 - D.u(t, 7.6, 8)), Math.min(D.u(t, 15.2, 15.8), 1 - D.u(t, 18.1, 18.5)), Math.min(D.u(t, 22.3, 22.9), 1 - D.u(t, 26.3, 26.7))) : e.nL ? 1 : 0; if (fo > 0 && th > 9){ ctx.save(); ctx.globalAlpha = fo; var m = sur(1, 0.62), lf = (m[0] - cx) - ww * 0.62; [-1, 1].forEach(function(sd){ D.arrow(ctx, cx + sd * 3, m[1], cx + sd * (3 + Math.max(14, lf)), m[1], CF, 3.4, 11); }); ctx.restore(); }
+      /* tige chargée : verre (+) ou ébonite (−) */
+      var rh = mob ? 25 : 29, pos = e.q >= 0, nS = Math.round(Math.abs(e.q) * 2); D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,35,65,.25)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 5; D.rr(ctx, tx, ky - rh / 2, Math.max(60, W - tx + 340), rh, rh / 2); ctx.fillStyle = D.lin(ctx, 0, ky - rh / 2, 0, ky + rh / 2, e.q === 0 ? [[0, "#eef1f5"], [0.5, "#ccd4de"], [1, "#a5b0be"]] : pos ? [[0, "#f3fafe"], [0.35, "#c9e3f5"], [1, "#86b3d8"]] : [[0, "#6a7382"], [0.4, "#363d49"], [1, "#171b22"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = pos ? "rgba(70,120,170,.7)" : "rgba(10,14,20,.9)"; ctx.lineWidth = 1.2; ctx.stroke(); D.rr(ctx, tx + 9, ky - rh / 2 + 3.2, 400, 3, 1.5); ctx.fillStyle = "rgba(255,255,255," + (pos ? 0.9 : 0.35) + ")"; ctx.fill(); });
+      for (i = 0; i < nS; i++) signe(ctx, tx + 15 + i * (mob ? 15.5 : 18), ky + 2, rs, pos ? 1 : -1);
+      if (flash > 0) D.raw(ctx, function(){ var f = flash; ctx.save(); ctx.globalAlpha = f; ctx.strokeStyle = "#ffb81c"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; for (var j = 0; j < 6; j++){ var z = (j < 3 ? -1.57 : 1.57) + (j % 3 - 1) * 0.5, r0 = rh / 2 + 5 + 6 * (1 - f), r1 = r0 + 9; ctx.beginPath(); ctx.moveTo(cx + R + 3 + Math.cos(z) * r0, ky + Math.sin(z) * r0); ctx.lineTo(cx + R + 3 + Math.cos(z) * r1, ky + Math.sin(z) * r1); ctx.stroke(); } ctx.restore(); });
+      if (!on && !drag && vise == null) D.appel(ctx, tx + 13, ky, rh / 2 + 1, pos ? CP : CM, T0); if (!on && !rel) D.appel(ctx, pc[0] - 3, pc[1], 13, D.GREEN, T0 + 0.5);
+      /* étiquettes : pommeau, feuilles, distance */
+      function bilan(n){ var a = Math.abs(n); return n ? a + " électron" + (a > 1 ? "s" : "") + (n > 0 ? " en moins" : " en trop") : "autant de + que de −"; } var nom = function(n){ return n ? (n > 0 ? CP : CM) : D.MUT; }, xg = mob ? cx - R - 8 : cx - R - 14, a = Math.abs(e.nC);
+      if (!mob || !rel){ D.T(ctx, "pommeau", xg, ky - 27, {s:14, w:800, a:"right"}); D.T(ctx, e.nC ? a + " électron" + (a > 1 ? "s" : "") : "neutre", xg, ky - 9, {s:14, w:800, c:nom(e.nC), a:"right"}); if (e.nC) D.T(ctx, e.nC > 0 ? "en moins" : "en trop", xg, ky + 8, {s:14, w:800, c:nom(e.nC), a:"right"}); }
+      D.T(ctx, "feuilles d'or", cx, yb - 47, {s:14, w:800}); D.fit(ctx, e.nL ? [bilan(e.nL) + " sur chacune", bilan(e.nL) + " chacune"] : [bilan(0)], cx, yb - 29, 2 * hw - 24, {s:14, w:800, c:nom(e.nL)});
+      if (dd > 0.6 && dd < 11.2){ var yd = ky + R + 10; D.line(ctx, [[cx + R, ky + 20], [cx + R, yd - 4]], D.MUT, 1, [3, 3]); D.line(ctx, [[tx, ky + rh / 2 + 5], [tx, yd - 4]], D.MUT, 1, [3, 3]); D.line(ctx, [[cx + R, yd - 4], [tx, yd - 4]], D.MUT, 1.2); D.T(ctx, D.fx(dd, 1) + " cm", cx + R + 6, yd + 8, {s:14, w:800, c:D.MUT, a:"left", halo:true}); }
+      if (e.q && dd < 13) D.T(ctx, pos ? "tige de verre +" : "tige d'ébonite −", W - 14, ky - rh / 2 - 13, {s:14, w:800, c:pos ? CP : CM, a:"right", halo:true});
+      V.end();
+      ro.set(0, e.QN ? bilan(e.QN) : "neutre"); ro.set(1, e.nC ? bilan(e.nC) : "neutre"); ro.set(2, e.nL ? bilan(e.nL) : "neutre"); ro.set(3, D.fx(2 * e.th, 0) + "°");
+      nt(terre.value ? (Math.abs(e.QN) ? "Relié à la terre, près de la tige : " + (e.QN < 0 ? "des électrons arrivent de la terre" : "des électrons partent vers la terre") + ". Enlève d'abord la pince, puis la tige : l'électroscope garde la charge de signe contraire." : "Relié à la terre : les électrons circulent librement jusqu'à ce que le métal soit neutre.") : e.QN ? "Électroscope <b>chargé " + (e.QN > 0 ? "positivement" : "négativement") + "</b> : la charge est restée sur le métal. Chaque signe représente des milliards de charges." : e.nL ? "Électroscope <b>neutre</b> au total : " + 2 * Math.abs(e.nL) + " électrons ont seulement changé de place dans le métal (influence)." : "Électroscope neutre : approche la tige sans toucher.", e.QN ? "ok" : ""); }
+    k.draw(function(){ render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; flash = Math.max(0, flash - dt * 1.3);
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { if (vise != null){ var g = vise - dist.value; if (Math.abs(g) < 0.05){ dist.set(vise); vise = vise === 0 ? 12 : null; } else dist.set(dist.value + D.clamp(g, -dt * 9, dt * 9)); } dd = +dist.value; if (dd <= 0.05 && !colle){ colle = true; contact(); } if (dd > 1) colle = false; }
+      render(dt); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c01-electroscope> */
 
 /* ---------- 4 · Polarisation ---------- */
 SIM("p3-c01-polarisation", function(k,S){

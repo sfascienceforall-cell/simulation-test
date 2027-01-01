@@ -363,13 +363,6 @@ META["p3-c07-ressort"]={
   but:"Choisis un ressort, accroche des masses (clique-les sur le support, ou utilise le curseur) et lis l'allongement sur la règle. Tire la charge vers le bas et lâche : le ressort oscille puis revient à l'équilibre. Note les mesures : le graphe F = f(Δℓ) est une droite qui passe par l'origine.",
   aRetenir:"Pour un ressort élastique, la force F est proportionnelle à l'allongement Δℓ : F = k·Δℓ, où k est la raideur (en N/m). C'est le principe du dynamomètre. Au-delà de la limite d'élasticité (ici 4,5 N), le ressort ne revient plus à sa longueur initiale et la proportionnalité n'est plus vraie.",
   piege:"On proportionne la force à l'allongement (longueur en plus), pas à la longueur totale du ressort. Un ressort plus raide (k plus grand) s'allonge moins pour la même force."};
-META["p3-c07-balance-orbite"]={
-  id:"p3-c07-balance-orbite", ch:"c07", tag:"Pour aller plus loin",
-  titre:"Peser un astronaute : quelle balance fonctionne où ?",
-  resume:"Même astronaute, quatre lieux, quatre instruments : que lit-on ?",
-  but:"Choisis un lieu, un instrument et une masse. Compare la lecture avec la vraie masse et le poids.",
-  aRetenir:"La masse ne change jamais. Un pèse-personne ou un dynamomètre mesurent la force exercée sur eux : sur la Lune, un pèse-personne étalonné sur Terre indique 6 fois trop peu de « kilogrammes ». Dans la station spatiale, tout tombe en même temps (chute libre) : les instruments qui utilisent le poids n'indiquent rien. Seule la balance d'inertie marche partout.",
-  piege:"Dans la station, l'astronaute n'est pas « sans pesanteur » : la Terre l'attire presque autant qu'au sol (g ≈ 8,7 N/kg). Il flotte parce qu'il est en chute libre avec la station, pas parce que l'attraction a disparu."};
 function wrap(c,txt,x,y,maxW,col,size,lh){ var g=c.ctx; g.save(); g.font="700 "+size+"px Mulish, sans-serif"; var words=txt.split(" "),line="",ys=y; var out=[]; words.forEach(function(w){ var t=line?line+" "+w:w; if(g.measureText(t).width>maxW&&line){ out.push(line); line=w; } else line=t; }); out.push(line); g.restore();
   out.forEach(function(l,i){ T(c,l,x,y+i*lh,{size:size,color:col,align:"center"}); }); return out.length*lh; }
 var ASTRES=[["terre","Terre",9.8,"#2f74b8"],["lune","Lune",1.6,"#8b929c"],["mars","Mars",3.7,"#c4663a"],["venus","Vénus",8.9,"#d29a2e"],["jup","Jupiter",24.8,"#9a6a3e"]];
@@ -703,53 +696,130 @@ SIM("p3-c07-ressort", function(k,S){
 /* ---------- 4 · Balances en orbite ---------- */
 var LIEUX=[["terre","Sur la Terre",9.81,false],["lune","Sur la Lune",1.62,false],["iss","Dans la station spatiale (400 km)",8.69,true],["loin","Très loin de tout astre",0.0,true]];
 var INSTR=[["pese","Pèse-personne à ressort (étalonné sur Terre)"],["dyn","Dynamomètre"],["plat","Balance à plateaux"],["iner","Balance d'inertie (oscillations)"]];
-SIM("p3-c07-balance-orbite", function(k,S){
-  var c = mkc(k,0.8,1.05);
-  var lieu = k.select("Lieu",LIEUX.map(function(l){return [l[0],l[1]];}),"terre");
-  var ins = k.select("Instrument",INSTR,"pese");
-  var m = k.slider("Masse de l'astronaute",20,100,5,70,"kg");
-  var ro = k.readouts(["Attraction de l'astre","Lecture de l'instrument","Vraie masse"]);
-  var nt = k.note("","");
-  var ph=0, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  k.draw(function(){
-    var W=c.W,H=c.H,f=fs(c), g=c.ctx;
-    var L=LIEUX.filter(function(l){return l[0]===lieu.value;})[0], mk=m.value, att=mk*L[2], fall=L[3], id=lieu.value, iv=ins.value;
-    var read, msg, kind="ok";
-    if(iv==="pese"){ read=fall?"0 kg":F(att/9.81,1)+" kg"; msg=fall?"En chute libre, l'astronaute n'appuie plus sur le pèse-personne : il indique 0.":(id==="terre"?"Sur Terre, l'étalonnage est bon : lecture = masse.":"Il mesure la force d'appui, étalonnée pour g = 9,81 N/kg : sur la Lune il indique "+F(att/9.81,1)+" kg au lieu de "+F(mk,0)+" kg. La masse, elle, n'a pas changé."); if(!fall&&id!=="terre") kind="warn"; }
-    else if(iv==="dyn"){ read=fall?"0 N":F(att,0)+" N"; msg=fall?"Le dynamomètre mesure la force de traction : en chute libre, rien ne tire sur lui.":"Le dynamomètre indique le poids : "+F(mk,0)+" kg × "+F(L[2],2)+" N/kg = "+F(att,0)+" N. Le poids dépend du lieu."; }
-    else if(iv==="plat"){ read=fall?"ne fonctionne pas":F(mk,0)+" kg"; msg=fall?(id==="loin"?"Sans attraction, aucune force ne fait pencher la balance : impossible de comparer.":"Les plateaux sont aussi en chute libre : rien ne les fait pencher. La balance ne fonctionne pas."):"La balance à plateaux compare des masses (le poids change de la même façon des deux côtés) : lecture = masse, partout où il y a de la pesanteur."; }
-    else { read=F(mk,0)+" kg"; msg="La balance d'inertie mesure la période d'oscillation d'un siège sur ressort : elle dépend de la masse, pas du poids. Elle fonctionne même en apesanteur : c'est l'instrument des astronautes."; }
-    /* décor */
-    var space=(id==="loin"), iss=(id==="iss");
-    if(space){ grad(c,0,0,W,H,"#0b1226","#141d3a"); for(var i=0;i<40;i++) circ(c,(i*97)%(W-10)+5,(i*53)%(H-10)+5,1+(i%3)*0.5,"rgba(255,255,255,"+(0.4+(i%4)*0.15)+")"); }
-    else if(iss){ grad(c,0,0,W,H,"#dfe8f6","#cbd8ee"); rect(c,0,0,W,H*0.1,"#b6c4dd"); rect(c,0,H*0.9,W,H*0.1,"#b6c4dd"); for(i=0;i<5;i++) rect(c,W*(0.1+i*0.2),H*0.1,6,H*0.8,"#c2cfe4"); var wx=W*0.62; circ(c,wx,H*0.3,H*0.14,"#0b1226","#8795ab",5); planet(c,wx+H*0.02,H*0.34,H*0.1,"#3b82c4",false); }
-    else if(id==="lune"){ grad(c,0,0,W,H,"#0b1226","#1c2748"); for(i=0;i<25;i++) circ(c,(i*97)%(W-10)+5,(i*53)%(H*0.5)+5,1.2,"rgba(255,255,255,.7)"); planet(c,W*0.82,H*0.2,H*0.07,"#3b82c4",false); rect(c,0,H*0.78,W,H*0.22,"#9a9da4"); circ(c,W*0.3,H*0.85,14,"#85888f"); circ(c,W*0.7,H*0.9,9,"#85888f"); }
-    else { grad(c,0,0,W,H,"#cfe6fb","#eaf5ff"); rect(c,0,H*0.78,W,H*0.22,"#9fcf8e"); }
-    var inkc=space?"#fff":"#13233a", gy=H*0.78;
-    var cx=W*0.26, bob=fall?Math.sin(ph*1.2)*8:0, ay=fall?H*0.5+bob:gy-70;
-    /* astronaute */
-    var suit=(id==="terre")?"#ec8b3a":"#f4f6fa";
-    rect(c,cx-14,ay-8,28,48,suit,"#26364d",2,9); circ(c,cx,ay-24,13,"#e8edf5","#26364d",2.2); rect(c,cx-8,ay-30,16,10,"#2d3e5c",null,0,4);
-    ln(c,[cx-12,ay+4],[cx-26,ay+(fall?-10:24)],suit==="#f4f6fa"?"#9aa7ba":"#c46a1c",5); ln(c,[cx+12,ay+4],[cx+26,ay+(fall?-6:24)],suit==="#f4f6fa"?"#9aa7ba":"#c46a1c",5);
-    ln(c,[cx-6,ay+40],[cx-9,ay+(fall?66:70)],"#8795ab",5); ln(c,[cx+6,ay+40],[cx+9,ay+(fall?66:70)],"#8795ab",5);
-    if(!fall){ lab(c,id==="lune"?"sol lunaire":"sol terrestre",W-10,gy+16,P.grey,{align:"right",size:f-1,bg:false}); }
-    if(att>0.5){ var al=Math.min(H*0.22,att/6); D.arrow(c,cx+44,ay+10,cx+44,ay+10+al,P.red,3.6); chip(c,F(att,0)+" N",cx+52,ay+10+al/2,P.red,{align:"left",size:f-1}); }
-    if(fall){ chip(c,iss?"chute libre avec la station":"attraction ≈ 0",cx,ay+92,space?"#9db0d4":P.grey,{size:f-1,color:null}); }
-    /* instrument */
-    var dx=W*0.56, dw=W*0.38, dy=H*0.4, dh=H*0.4, name=INSTR.filter(function(q){return q[0]===iv;})[0][1].split(" (")[0];
-    D.panel(c,dx,dy-30,dw,dh+40,{shadow:true}); lab(c,name.replace("Pèse-personne à ressort","Pèse-personne").replace("Balance d'inertie","B. d'inertie").replace("Balance à plateaux","B. à plateaux"),dx+dw/2,dy-14,P.ink,{size:f-2,bg:false});
-    if(iv==="plat"){ var pcx=dx+dw/2, py=dy+10, tilt=fall?0:0; ln(c,[pcx,py],[pcx,py+dh*0.7],"#5d6b82",4); ln(c,[pcx-dw*0.38,py+8],[pcx+dw*0.38,py+8],"#5d6b82",4);
-      rect(c,pcx-dw*0.46,py+16,dw*0.3,6,"#b9c3d3","#26364d",1.6,2); rect(c,pcx+dw*0.16,py+16,dw*0.3,6,"#b9c3d3","#26364d",1.6,2); rect(c,pcx-dw*0.40,py-2,dw*0.18,14,"#d9b98a","#6b4f26",1.6,2); rect(c,pcx+dw*0.22,py-2,dw*0.18,14,"#d9b98a","#6b4f26",1.6,2);
-      lab(c,"astronaute",pcx-dw*0.31,py-10,P.grey,{size:f-3,bg:false}); lab(c,"étalons",pcx+dw*0.31,py-10,P.grey,{size:f-3,bg:false}); D.display(c,read,pcx,dy+dh-4,{w:dw*0.8,h:34,size:fall?12:16,color:fall?"#9b2314":"#13233a"}); }
-    else if(iv==="iner"){ var pcx2=dx+dw/2, sw=Math.sin(ph*(Math.sqrt(100/mk)*3))*dw*0.2; rect(c,pcx2-dw*0.3,dy+dh*0.62,dw*0.6,8,"#8795ab",null,0,3); spring(c,pcx2-dw*0.3,dy+dh*0.66,pcx2-dw*0.3+sw-0.001,6,6,"#5d6b82",2); wire(c,[[pcx2-dw*0.3,dy+dh*0.5],[pcx2+sw,dy+dh*0.5]],"#5d6b82",2); rect(c,pcx2-14+sw,dy+dh*0.4,28,22,"#b9c3d3","#26364d",2,5);
-      D.display(c,read,pcx2,dy+dh-4,{w:dw*0.8,h:34,size:16}); lab(c,"période T → masse",pcx2,dy+10,P.grey,{size:f-2,bg:false}); }
-    else { /* cadran */
-      var ccx=dx+dw/2, ccy=dy+dh*0.52, R=Math.min(dw*0.38,dh*0.42); circ(c,ccx,ccy,R,"#fff","#26364d",2.6);
-      var mx=iv==="pese"?100:1000; for(i=0;i<=10;i++){ var an=Math.PI*0.75+Math.PI*1.5*i/10; ln(c,[ccx+Math.cos(an)*R*0.82,ccy+Math.sin(an)*R*0.82],[ccx+Math.cos(an)*R*0.95,ccy+Math.sin(an)*R*0.95],P.ink,1.6); if(i%2===0) lab(c,F(mx*i/10,0),ccx+Math.cos(an)*R*0.66,ccy+Math.sin(an)*R*0.66,P.grey,{size:f-3.5,bg:false}); }
-      var val=iv==="pese"?(fall?0:att/9.81):(fall?0:att), an2=Math.PI*0.75+Math.PI*1.5*clamp(val/mx,0,1); wire(c,[[ccx,ccy],[ccx+Math.cos(an2)*R*0.8,ccy+Math.sin(an2)*R*0.8]],P.red,3.2); circ(c,ccx,ccy,4,P.ink);
-      lab(c,iv==="pese"?"kg":"N",ccx,ccy+R*0.4,P.grey,{size:f-1,bg:false}); D.display(c,read,ccx,dy+dh+8,{w:dw*0.7,h:30,size:14}); }
-    ro.set(0,id==="loin"?"≈ 0 N":F(att,0)+" N"); ro.set(1,read); ro.set(2,F(mk,0)+" kg"); nt.set(msg,kind);
-  });
+/* <v8 p3-c07-balance-orbite> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : le même astronaute sur quatre instruments, dans quatre petits mondes vus en coupe */
+var Q = D.Q, H = 620, PI = Math.PI;
+var LI = [["terre", "Sur la Terre", 9.81, "Terre"], ["lune", "Sur la Lune", 1.62, "Lune"], ["iss", "Dans la station spatiale (400 km)", 8.69, "Station"], ["loin", "Très loin de tout astre", 0, "Très loin"]];
+var IN = [["pese", "Pèse-personne à ressort (étalonné sur Terre)", "Pèse-personne"], ["dyn", "Dynamomètre", "Dynamomètre"], ["plat", "Balance à plateaux", "Balance à plateaux"], ["iner", "Balance d'inertie (oscillations)", "Balance d'inertie"]];
+var KR = 700;   /* raideur du siège de la balance d'inertie, en N/m (valeur d'exemple, siège de masse négligée) */
+SFA.sim({
+  id:"p3-c07-balance-orbite", ch:"c07", tag:"Pour aller plus loin",
+  titre:"Peser un astronaute : quelle balance fonctionne où ?",
+  resume:"Le même astronaute de 70 kg sur la Terre, sur la Lune et en orbite : une seule balance marche partout.",
+  but:"Choisis un instrument, puis clique sur un lieu dans la carte du bas (ou prends les listes). Compare ce que lit l'instrument avec la vraie masse. Glisse la maquette pour la tourner.",
+  aRetenir:"La masse ne change jamais. Un pèse-personne ou un dynamomètre mesurent une force : sur la Lune, un pèse-personne étalonné sur Terre indique 6 fois trop peu de « kilogrammes ». Dans la station spatiale, tout tombe en même temps (chute libre) : les instruments qui utilisent le poids n'indiquent rien. Seule la balance d'inertie marche partout.",
+  piege:"Dans la station, l'astronaute n'est pas « sans pesanteur » : la Terre l'attire presque autant qu'au sol (g ≈ 8,7 N/kg). Il flotte parce qu'il est en chute libre avec la station, pas parce que l'attraction a disparu.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, tc = 9, mem = {}, orb = Q.orbite(c), G = {R:[]}, prec = null, hov = -1;
+    var lieu = k.select("Lieu", LI.map(function(l){ return [l[0], l[1]]; }), "terre", chg), ins = k.select("Instrument", IN.map(function(i){ return [i[0], i[1]]; }), "pese", chg), ms = k.slider("Masse de l'astronaute", 20, 100, 5, 70, "kg", function(){ demo.stop(); });
+    var demo = D.demo(k, function(){ ms.set(70); orb.remet(); drive(0); }), ro = k.readouts(["Attraction de l'astre", "Lecture de l'instrument", "Vraie masse"]), nt = D.note(k);
+    function chg(){ demo.stop(); tc = 0; }
+    /* démo : [début, lieu, instrument, instant où la lecture est stable] */
+    var SC = [[0, "terre", "pese", 3.2], [5.8, "lune", "pese", 7.1], [11, "iss", "pese", 12.3], [16, "iss", "iner", 18.4]];
+    function sc(t){ var r = SC[0]; SC.forEach(function(s){ if (t >= s[0]) r = s; }); return r; }
+    function drive(t){ var s = sc(t); if (lieu.value !== s[1]) lieu.set(s[1]); if (ins.value !== s[2]) ins.set(s[2]); }
+    function L(id){ return LI.filter(function(l){ return l[0] === id; })[0]; }
+    function chute(id){ return id === "iss" || id === "loin"; }
+    /* lecture d'un instrument : valeur sur l'échelle, et texte */
+    function lire(iv, id, m){ var att = m * L(id)[2], f = chute(id); if (iv === "pese") return f ? [0, "0 kg"] : [att / 9.81, D.nz(att / 9.81, 1) + " kg"]; if (iv === "dyn") return f ? [0, "0 N"] : [att, D.fx(att, 0) + " N"]; if (iv === "plat") return f ? [0, "ne marche pas"] : [m, D.nz(m, 0) + " kg"]; return [m, D.nz(m, 0) + " kg"]; }
+    c.pointer(function(type, q){ var p = V.pt(q), h = -1; G.R.forEach(function(r, i){ if (D.inBox(r, p, 0)) h = i; }); if (orb.geste(type, p, p.y > 452)) return; hov = h; if (type === "move") c.cv.style.cursor = h >= 0 ? "pointer" : p.y < 452 ? "grab" : "default"; if (type === "down" && h >= 0){ if (lieu.value !== LI[h][0] || demo.on) tc = 0; demo.stop(); lieu.set(LI[h][0]); } });
+
+    /* ---------- l'astronaute : articulations [x, y] en fraction de sa taille, y vers le bas, origine entre les pieds ---------- */
+    var PO = {
+      debout:{t:[0, 0], h:[.06, -.40], g:[.075, -.21], f:[.085, -.035], e:[.19, -.53], m:[.175, -.385]},
+      flotte:{t:[0, 0], h:[.06, -.40], g:[.115, -.235], f:[.10, -.06], e:[.25, -.60], m:[.33, -.70]},
+      pend:{t:[0, 0], h:[.06, -.40], g:[.07, -.21], f:[.065, -.035], e:[.20, -.80], m:[.085, -.97]},
+      assis:{t:[0, .35], h:[.07, -.05], g:[.105, .02], f:[.10, .215], e:[.20, -.17], m:[.13, -.04]}};
+    function astro(x, px, py, h, pose, rot){ var P = PO[pose], n = D.dk(x), B = n ? "#c3cfdf" : "#eef2f7", O = "#e5822c", lw = h * .088; x.save(); x.translate(px, py); if (rot) { x.translate(0, -h * .45); x.rotate(rot); x.translate(0, h * .45); } x.lineCap = "round"; x.lineJoin = "round";
+      function membre(L, w, col){ L = L.map(function(p){ return [p[0] * h, p[1] * h]; }); [[1.0, D.shade(col, -.34)], [.80, col], [.28, D.shade(col, .5)]].forEach(function(s, i){ x.strokeStyle = s[1]; x.lineWidth = w * s[0]; x.beginPath(); L.forEach(function(p, j){ x[j ? "lineTo" : "moveTo"](p[0] - (i === 2 ? w * .18 : 0), p[1]); }); x.stroke(); }); }
+      var ty = P.t[1];
+      /* sac à dos */
+      x.fillStyle = D.shade(B, -.38); D.rr(x, -h * .165, (-.72 + ty) * h, h * .33, h * .33, h * .05); x.fill();
+      [-1, 1].forEach(function(s){ membre([[s * P.h[0], P.h[1]], [s * P.g[0], P.g[1]], [s * P.f[0], P.f[1]]], lw * 1.08, B); var bx = s * P.f[0] * h, by = P.f[1] * h; x.fillStyle = "#4a5a72"; D.rr(x, bx - h * .062, by - h * .022, h * .124, h * .058, h * .025); x.fill(); });
+      /* tronc */
+      var t0 = (-.70 + ty) * h, t1 = (-.37 + ty) * h; x.fillStyle = D.lin(x, -h * .15, 0, h * .15, 0, [[0, D.shade(B, -.10)], [.35, D.shade(B, .4)], [.7, B], [1, D.shade(B, -.30)]]); D.rr(x, -h * .135, t0, h * .27, t1 - t0, h * .075); x.fill(); x.strokeStyle = D.shade(B, -.38); x.lineWidth = Math.max(1, h * .008); x.stroke();
+      x.fillStyle = O; x.fillRect(-h * .133, t1 - h * .075, h * .266, h * .026); x.fillStyle = "#3b4b62"; D.rr(x, -h * .062, t0 + h * .10, h * .124, h * .082, h * .014); x.fill(); x.fillStyle = "#7fe0b4"; x.fillRect(-h * .046, t0 + h * .118, h * .045, h * .018); x.fillStyle = "#ffb15c"; x.fillRect(h * .012, t0 + h * .118, h * .03, h * .018); x.fillStyle = "#9fb4cf"; x.fillRect(-h * .046, t0 + h * .15, h * .088, h * .012);
+      [-1, 1].forEach(function(s){ var ys = -.655 + ty; membre([[s * .125, ys], [s * P.e[0], P.e[1]], [s * P.m[0], P.m[1]]], lw * .92, B); x.strokeStyle = O; x.lineWidth = lw * .86; x.beginPath(); var ex = D.lerp(s * .125, s * P.e[0], .55) * h, ey = D.lerp(ys, P.e[1], .55) * h, dx = (s * P.e[0] - s * .125) * h * .08, dy = (P.e[1] - ys) * h * .08; x.lineCap = "butt"; x.moveTo(ex - dx, ey - dy); x.lineTo(ex + dx, ey + dy); x.stroke(); x.lineCap = "round"; D.disc(x, s * P.m[0] * h, P.m[1] * h, h * .043, "#4a5a72"); });
+      /* casque */
+      var cy = (-.845 + ty) * h, r = h * .135; x.fillStyle = D.shade(B, -.30); D.rr(x, -h * .09, (-.735 + ty) * h, h * .18, h * .05, h * .02); x.fill(); D.disc(x, 0, cy, r, D.shade(B, -.34)); D.disc(x, 0, cy, r * .94, D.rad(x, -r * .35, cy - r * .4, r * .1, r * 1.3, [[0, "#ffffff"], [1, D.shade(B, -.08)]])); x.fillStyle = D.lin(x, 0, cy - r * .55, 0, cy + r * .62, [[0, "#26405f"], [.55, "#152742"], [1, "#0c182c"]]); D.rr(x, -r * .74, cy - r * .50, r * 1.48, r * 1.10, r * .48); x.fill(); x.strokeStyle = "#e3a24a"; x.lineWidth = Math.max(1, r * .07); x.stroke(); x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(-r * .36, cy - r * .20, r * .10, r * .24, .5, 0, 7); x.fill(); x.restore(); }
+
+    /* ---------- cadran à aiguille, de face ---------- */
+    function cadran(x, px, py, r, u, unite){ var a0 = PI * .75, da = PI * 1.5, i; D.disc(x, px, py + r * .08, r * 1.08, "rgba(10,25,50,.28)"); D.disc(x, px, py, r * 1.08, D.lin(x, px - r, 0, px + r, 0, [[0, "#8ea2bd"], [.4, "#dfe7f1"], [1, "#5f7596"]])); D.disc(x, px, py, r * .93, "#ffffff"); x.save(); x.strokeStyle = "#3c4c63"; for (i = 0; i <= 20; i++){ var a = a0 + da * i / 20, g = i % 4 ? .80 : .70; x.lineWidth = i % 4 ? 1 : 1.8; x.beginPath(); x.moveTo(px + Math.cos(a) * r * g, py + Math.sin(a) * r * g); x.lineTo(px + Math.cos(a) * r * .88, py + Math.sin(a) * r * .88); x.stroke(); } x.restore(); D.T(x, unite, px, py + r * .50, {s:Math.max(12.2, r * .36), w:800, c:"#3c4c63"}); var b = a0 + da * D.clamp(u, -.03, 1.03); D.line(x, [[px - Math.cos(b) * r * .18, py - Math.sin(b) * r * .18], [px + Math.cos(b) * r * .74, py + Math.sin(b) * r * .74]], "#d5352a", Math.max(2.4, r * .075)); D.disc(x, px, py, r * .11, "#22324a"); }
+    function etoiles(x, n){ for (var i = 0; i < n; i++){ x.fillStyle = "rgba(255,255,255," + (.35 + (i % 4) * .2) + ")"; x.beginPath(); x.arc((i * .618) % 1, (i * .2831 + .07) % 1, .004 + (i % 3) * .0028, 0, 7); x.fill(); } }
+    var A0 = -.85, A1 = .85, B0 = -.65, B1 = .65, HM = .92;
+    function mur(x, Y, w, fn){ if (w === "A") Y.plan(x, [A0, B0, HM], [A1 - A0, 0, 0], [0, 0, -HM], function(z){ fn(z, (A1 - A0) / HM); }); else Y.plan(x, [A0, B1, HM], [0, B0 - B1, 0], [0, 0, -HM], function(z){ fn(z, (B1 - B0) / HM); }); }
+    /* Terre vue de l'espace : océan, continents, nuages qui défilent */
+    function globe(z, cx, cy, rx, ry, d){ z.save(); z.beginPath(); z.ellipse(cx, cy, rx, ry, 0, 0, 7); z.clip(); z.fillStyle = "#2f86cf"; z.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry); for (var i = 0; i < 5; i++){ var u = ((i * .43 + d) % 2.2) - 1.1; z.fillStyle = "#4f9d63"; z.beginPath(); z.ellipse(cx + u * rx * 1.5, cy + ((i * .37) % 1 - .5) * ry * 1.3, rx * .34, ry * .22, .4, 0, 7); z.fill(); } for (i = 0; i < 7; i++){ u = ((i * .31 + d * 1.06) % 2.4) - 1.2; z.fillStyle = "rgba(255,255,255,.72)"; z.beginPath(); z.ellipse(cx + u * rx * 1.4, cy + ((i * .29) % 1 - .5) * ry * 1.7, rx * .30, ry * .07, .1, 0, 7); z.fill(); } z.restore(); }
+    /* ---------- décor fixe de chaque lieu ---------- */
+    function decor(x, Y, id){ var n = Y.n, i, nuitA = "#0f1a35", nuitB = "#15233f";
+      if (id === "terre"){ Y.socle(x, A0, A1, B0, B1, {sol:"parquet"}); Y.murs(x, A0, A1, B0, B1, HM); Y.fenetre(x, A0, -.38, .34, .62, .42); mur(x, Y, "A", function(z, q){ z.fillStyle = n ? "#3a5580" : "#e3ecf6"; z.fillRect(.62, .16, .27, .36); z.fillStyle = n ? "#4d6a93" : "#c9d8ea"; for (i = 0; i < 4; i++) z.fillRect(.655, .225 + i * .065, .20 - (i % 2) * .06, .022); }); return; }
+      if (id === "lune"){ var R = n ? "#5f6672" : "#b4b9c2"; Y.socle(x, A0, A1, B0, B1, {sol:"#b4b9c2", tranche:n ? ["#6d7480", "#3b414c", "#4d5460"] : ["#c6cad1", "#7b818d", "#949aa6"]}); Y.murs(x, A0, A1, B0, B1, HM, {cA:nuitA, cB:nuitB, plinthe:["#7f8590", "#70757f"]});
+        mur(x, Y, "A", function(z, q){ z.save(); etoiles(z, 46); z.scale(1 / q, 1); globe(z, q * .74, .30, .135, .135, .55); z.restore(); }); mur(x, Y, "B", function(z){ etoiles(z, 34); });
+        [[-.55, .34, .17], [.55, -.42, .12], [.58, .40, .15], [-.60, -.32, .13], [.02, .50, .08], [-.18, -.50, .07]].forEach(function(z){ Y.disque(x, z[0], z[1], 0, z[2], D.shade(R, .28)); Y.disque(x, z[0] + .012, z[1] + .012, 0, z[2] * .84, D.shade(R, -.26)); Y.disque(x, z[0] + .03, z[1] + .03, 0, z[2] * .62, D.shade(R, -.12)); });
+        for (i = 0; i < 7; i++){ Y.disque(x, .72 - i * .075, .20 - i * .02 + (i % 2) * .045, 0, .016, D.shade(R, -.34)); } return; }
+      if (id === "iss"){ Y.socle(x, A0, A1, B0, B1, {sol:"carrelage", pas:.34}); Y.murs(x, A0, A1, B0, B1, HM, {cA:n ? "#33455f" : "#e9eef4", cB:n ? "#2a3a52" : "#dbe3ec"});
+        mur(x, Y, "A", function(z){ for (i = 0; i < 4; i++){ var u = .03 + i * .242; z.fillStyle = n ? "#40546f" : "#f8fafc"; z.fillRect(u, .07, .222, .84); z.strokeStyle = n ? "#22314a" : "#a9b8c9"; z.lineWidth = .006; z.strokeRect(u, .07, .222, .84); z.fillStyle = n ? "#22314a" : "#c6d2df"; z.fillRect(u + .02, .13, .18, .20); z.fillRect(u + .02, .66, .18, .20); z.fillStyle = i % 2 ? "#163a4a" : "#1c3558"; z.fillRect(u + .035, .165, .10, .13); z.fillStyle = "#63d6ac"; for (var j = 0; j < 3; j++) z.fillRect(u + .045, .19 + j * .034, .03 + ((i + j) % 3) * .022, .012); z.fillStyle = "#e5822c"; z.fillRect(u + .155, .18, .03, .035); z.fillStyle = n ? "#7e93b0" : "#8ea0b6"; z.fillRect(u + .05, .44, .12, .03); z.fillRect(u + .05, .54, .12, .03); } z.fillStyle = "#3f79b8"; z.fillRect(0, .945, 1, .02); });
+        Y.tige(x, [A0 + .05, B0 + .05, .80], [A1 - .05, B0 + .05, .80], .022, "#f0b93a"); return; }
+      Y.socle(x, A0, A1, B0, B1, {sol:"#1a2948", tranche:["#2a3d63", "#0d1730", "#14213f"]}); Y.murs(x, A0, A1, B0, B1, HM, {cA:nuitA, cB:nuitB, plinthe:["#1a2948", "#16233f"]}); mur(x, Y, "A", function(z){ etoiles(z, 70); z.fillStyle = "rgba(150,170,255,.16)"; z.beginPath(); z.ellipse(.62, .36, .17, .075, .5, 0, 7); z.fill(); z.fillStyle = "rgba(225,230,255,.5)"; z.beginPath(); z.ellipse(.62, .36, .06, .024, .5, 0, 7); z.fill(); }); mur(x, Y, "B", function(z){ etoiles(z, 54); }); Y.plan(x, [A0, B0, 0], [A1 - A0, 0, 0], [0, B1 - B0, 0], function(z){ etoiles(z, 40); }); }
+
+    /* ---------- instrument et astronaute ; tt = temps écoulé depuis le changement, pour l'aiguille qui se stabilise ---------- */
+    var E = [.7071, -.7071], h0 = 1.04, M0 = .06;
+    function e3(d, z, r){ return [M0 + E[0] * d + (r || 0) * .7071, M0 + E[1] * d + (r || 0) * .7071, z]; }
+    function monde(x, Y, id, iv, m, tt, al){ var f = chute(id), val = lire(iv, id, m), I = Y.I, SS = Y.S, h = h0 * SS, amort = 1 - Math.exp(-3.4 * tt) * Math.cos(8 * tt), bob = f ? Math.sin(T0 * 1.1) * .035 : 0, rot = f ? Math.sin(T0 * .7) * .10 : 0, pc = [0, 0], gris = D.dk(x) ? "#8496b0" : "#9fb0c6", fonce = "#46566e", o = {}, p, q, i;
+      x.save();
+      if (id === "iss") mur(x, Y, "B", function(z, w){ z.save(); z.scale(1 / w, 1); z.fillStyle = "#8ea0b6"; z.beginPath(); z.arc(w * .42, .42, .27, 0, 7); z.fill(); z.fillStyle = "#0b1530"; z.beginPath(); z.arc(w * .42, .42, .225, 0, 7); z.fill(); z.beginPath(); z.arc(w * .42, .42, .225, 0, 7); z.clip(); globe(z, w * .42, .70, .42, .36, T0 * .09); z.restore(); });
+      if (iv === "pese"){ Y.ombre(x, .08, .08, .40, .20); Y.boite(x, -.24, -.24, 0, .66, .60, .085, ["#dfe7f1", "#4b6b96", "#6a8bb8"]); Y.poly(x, [[-.18, -.18, .087], [.30, -.18, .087], [.30, .30, .087], [-.18, .30, .087]], "#33475f"); for (i = 0; i < 7; i++) Y.poly(x, [[-.14 + i * .063, -.14, .089], [-.115 + i * .063, -.14, .089], [-.115 + i * .063, .26, .089], [-.14 + i * .063, .26, .089]], "#4a6283");
+        Y.tige(x, [.37, -.20, .08], [.37, -.20, .92], .06, gris); p = I(.37, -.20, 1.0); var zf = f ? .32 + bob : .09; Y.disque(x, M0, M0, .091, .21 - (f ? .03 : 0), "#0a1628", f ? .22 : .34); q = I(M0, M0, zf); astro(x, q[0], q[1], h, f ? "flotte" : "debout", rot); p[0] += SS * .11; cadran(x, p[0], p[1], SS * .285, val[0] * amort / 100, "kg"); o.lec = [p[0], p[1] - SS * .29]; pc = I(M0, M0, zf + h0 * .52); }
+      if (iv === "dyn"){ var zb = 1.62, lo = f ? .20 : 0; [-.72, .72].forEach(function(d){ var b = e3(d, 0); Y.ombre(x, b[0], b[1], .13, .2); Y.boite(x, b[0] - .11, b[1] - .11, 0, .22, .22, .05, fonce); Y.tige(x, [b[0], b[1], .05], e3(d, zb), .055, gris); }); Y.tige(x, e3(-.76, zb), e3(.76, zb), .07, gris); Y.disque(x, f ? M0 + .25 : M0, f ? M0 - .25 : M0, .002, .2, "#0a1628", .24);
+        var hz = f ? .16 + bob : .11 - .012 * (amort - 1), a = I(M0, M0, zb), b = I(M0, M0, zb - .24), lat = f ? e3(.36, 0) : [M0, M0], mains = I(lat[0], lat[1], hz + h0 * .97); if (f){ D.raw(x, function(){ x.strokeStyle = "#5b4630"; x.lineWidth = SS * .02; x.beginPath(); x.moveTo(b[0], b[1] + SS * .14); x.bezierCurveTo(b[0] - SS * .02, b[1] + SS * .52, b[0] - SS * .34, b[1] + SS * .30, b[0] - SS * .22, b[1] + SS * (.62 + .03 * Math.sin(T0))); x.bezierCurveTo(b[0] - SS * .10, b[1] + SS * .92, b[0] + SS * .10, b[1] + SS * .70, mains[0] - h * .31, mains[1] + h * .29 + 2); x.stroke(); }); } else D.line(x, [[b[0], b[1]], mains], "#5b4630", SS * .024);
+        D.line(x, [a, b], fonce, SS * .028); q = I(lat[0], lat[1], hz); if (!f) D.line(x, [[mains[0] - SS * .10, mains[1]], [mains[0] + SS * .10, mains[1]]], fonce, SS * .032); astro(x, q[0], q[1], h, f ? "flotte" : "pend", rot); cadran(x, b[0], b[1], SS * .20, val[0] * amort / 1000, "N"); o.lec = [b[0] + SS * .17, b[1]]; o.cote = 1; pc = I(lat[0], lat[1], hz + h0 * .52); }
+      if (iv === "plat"){ var ti = f ? .16 * Math.sin(T0 * .31 + 1) : .20 * Math.exp(-2.4 * tt) * Math.cos(5 * tt), zp = .36, bras = .58, T1 = [e3(-bras, zp + ti), e3(bras, zp - ti)]; Y.ombre(x, M0, M0, .30, .2); Y.boite(x, M0 - .20, M0 - .20, 0, .40, .40, .07, ["#dfe7f1", "#4b6b96", "#6a8bb8"]); Y.tige(x, [M0, M0, .07], [M0, M0, zp + .02], .08, gris); Y.tige(x, e3(-bras, zp - .05 + ti), e3(bras, zp - .05 - ti), .05, fonce); p = I(M0, M0, zp - .04); D.disc(x, p[0], p[1], SS * .045, "#e3a24a");
+        var ob = [0, 1].map(function(j){ return function(){ var t = T1[j], dz = f ? .12 + bob * (j ? -1 : 1) : 0; Y.disque(x, t[0], t[1], 0, .24, "#0a1628", .18); Y.cyl(x, t[0], t[1], t[2] - .035, .28, .035, "#b9c6d6"); if (!j){ var s = I(t[0], t[1], t[2] + dz); astro(x, s[0], s[1], h, f ? "flotte" : "debout", rot); pc = I(t[0], t[1], t[2] + dz + h0 * .52); } else { var r = m, K = []; [20, 10, 5].forEach(function(z){ while (r >= z - .01){ K.push(z); r -= z; } }); var S3 = [[-.10, -.06], [.10, -.06], [0, .11]]; K.forEach(function(z, g){ var R = z === 20 ? .092 : z === 10 ? .075 : .058, hh = z === 20 ? .15 : z === 10 ? .12 : .09, e = S3[g % 3], et = Math.floor(g / 3), zz = t[2] + et * .155 + (f ? .10 + .05 * Math.sin(T0 * .8 + g * 1.7) + g * .045 : 0); Y.cyl(x, t[0] + e[0], t[1] + e[1], zz, R, hh, "#c9973f"); Y.cyl(x, t[0] + e[0], t[1] + e[1], zz + hh, R * .36, .035, "#a87a2c"); }); o.lec = I(t[0], t[1], t[2] + (K.length > 3 ? .36 : .22) + (f ? .32 : 0)); } }; });
+        Y.trie(x, [[T1[0][0], T1[0][1], ob[0]], [T1[1][0], T1[1][1], ob[1]]]); }
+      if (iv === "iner"){ var Tp = 2 * PI * Math.sqrt(m / KR), xx = .20 * Math.cos(2 * PI * T0 / Tp), zr = .10, zs = .33;  Y.tige(x, e3(-.74, zr, .09), e3(.74, zr, .09), .035, gris); Y.tige(x, e3(-.74, zr, -.09), e3(.74, zr, -.09), .035, gris); [-.74, .74].forEach(function(d){ var b = e3(d, 0); Y.boite(x, b[0] - .10, b[1] - .10, 0, .20, .20, .32, ["#dfe7f1", "#4b6b96", "#6a8bb8"]); });
+        [-1, 1].forEach(function(s){ var u = I.apply(0, e3(s * .66, zr + .11)), w = I.apply(0, e3(xx + s * .17, zr + .11)), P = [u], N = 11, dx = (w[0] - u[0]) / (N + 1), dy = (w[1] - u[1]) / (N + 1); for (i = 1; i <= N; i++) P.push([u[0] + dx * i, u[1] + dy * i + (i % 2 ? -1 : 1) * SS * .055]); P.push(w); D.line(x, P, "#3c4c63", SS * .026); D.line(x, P, "#b9c6d6", SS * .011); });
+        var z = e3(xx, 0); Y.boite(x, z[0] - .15, z[1] - .15, zr + .03, .30, .30, zs - zr - .03, ["#e9a25a", "#b56a1f", "#cf7e2b"]); var dd = e3(xx, 0, -.15); q = I(z[0], z[1], zs); x.fillStyle = "#b56a1f"; D.rr(x, q[0] - SS * .15, q[1] - SS * .46, SS * .30, SS * .48, SS * .05); x.fill(); astro(x, q[0], q[1] + SS * .03, h, "assis", 0); o.lec = I.apply(0, e3(.74, .32)); pc = I(z[0], z[1], zs + .30); o.T = Tp;
+        /* trace de l'aller-retour, sur le devant du rail */
+        var g0 = I.apply(0, e3(-.20, 0, .42)), g1 = I.apply(0, e3(.20, 0, .42)), gx = I.apply(0, e3(xx, 0, .42)); D.line(x, [g0, g1], id === "lune" || id === "terre" || id === "iss" ? "#1f5fbf" : "#7db2ff", 3); [g0, g1].forEach(function(r){ D.line(x, [[r[0], r[1] - 6], [r[0], r[1] + 6]], id === "loin" ? "#7db2ff" : "#1f5fbf", 3); }); D.disc(x, gx[0], gx[1], 6.5, "#ffffff"); D.disc(x, gx[0], gx[1], 4.8, "#1f5fbf"); }
+      /* attraction de l'astre : flèche à l'échelle, du centre de l'astronaute vers le bas */
+      var att = m * L(id)[2], lf = att / 687 * .44 * Y.vz * 1; if (att > 1){ D.line(x, [[pc[0], pc[1]], [pc[0], pc[1] + lf - 6]], "#ffffff", 9); D.arrow(x, pc[0], pc[1], pc[0], pc[1] + lf + 2, "#ffffff", 9, 18); D.arrow(x, pc[0], pc[1], pc[0], pc[1] + lf, "#d9650f", 5, 14); D.disc(x, pc[0], pc[1], 5, "#d9650f"); }
+      o.fl = [pc[0], pc[1] + lf * .55]; x.restore(); return o; }
+
+    var TI = [[0, "Quelle balance marche partout ?"], [3.2], [5.8], [11], [16, "On change de balance"], [18.4]];
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, dk = D.dk(ctx), id = lieu.value, iv = ins.value, m = +ms.value, s = sc(t), tt = on ? t - s[0] : tc, vu = !on || t >= s[3], v = lire(iv, id, m), l = L(id), att = m * l[2], f = chute(id);
+      Q.fond(ctx, c.W, c.H);
+      /* titres */
+      var ou = {terre:"Sur la Terre", lune:"Sur la Lune", iss:"Dans la station", loin:"Très loin"}[id], bon = (iv === "iner" || iv === "plat" && !f || iv === "pese" && id === "terre"), cv = iv === "dyn" ? (f ? "#c22f2f" : "#b4500a") : bon ? "#0f7a5c" : "#c22f2f", big, pt;
+      if (on && t < 3.2) big = TI[0][1]; else if (on && t >= 16 && t < 18.4) big = TI[4][1]; else if (on && t >= 18.4){ big = [["Balance d'inertie : "], ["70 kg partout", "#0f7a5c"]]; pt = ["plus on est massif, plus le siège oscille lentement", "plus on est massif, plus le siège est lent"]; }
+      else { big = [[ou + " : "], [vu ? v[1] : "…", cv]];
+        pt = iv === "iner" ? ["plus on est massif, plus le siège oscille lentement", "plus on est massif, plus le siège est lent"] : iv === "plat" ? (f ? ["tout flotte : rien ne fait pencher les plateaux"] : ["astronaute et masses marquées : même attraction", "l'astre attire autant des deux côtés"]) : iv === "dyn" ? (id === "iss" ? ["tout tombe ensemble : la corde n'est plus tendue", "tout tombe ensemble : la corde est molle"] : id === "loin" ? ["aucune attraction : la corde n'est pas tendue"] : ["le dynamomètre indique le poids, pas la masse"]) : id === "terre" ? ["ici, le pèse-personne est bien réglé"] : id === "lune" ? ["la Lune attire 6 fois moins que la Terre"] : id === "iss" ? ["tout tombe ensemble : il n'appuie plus dessus"] : ["aucune attraction : il n'appuie pas dessus"]; if (on && !vu) pt = null; }
+      Q.head(ctx, W, big, pt);
+      /* maquette */
+      var SS = Math.min((W - 8) / 2.72, 143), CY = mob ? 318 : 326, bo = [[A0, B0, HM], [A1, B0, HM], [A0, B1, HM], [A1, B0, -.3], [A0, B1, -.3], [A1, B1, -.3], [0, 0, 1.68]], Y = Q.cadre(SS, W / 2, CY, dk, orb, bo, W, 80, 452), o, cle = id + "/" + iv;
+      if (G.cle !== cle){ if (G.cle) prec = {c:G.cle, t:T0}; G.cle = cle; if (!on && G.on) tc = 0; } G.on = on; if (!mem[id]) mem[id] = {};
+      var al = prec ? D.u(T0 - prec.t, 0, .45) : 1;
+      function dess(x, a, i2, t2){ var r; Q.calque(mem[a] = mem[a] || {}, x, W, H, a, function(z){ decor(z, Y, a); }, orb); r = monde(x, Y, a, i2, m, t2); return r; }
+      Q.scene(ctx, function(){ if (al < 1){ var q = prec.c.split("/"); dess(ctx, q[0], q[1], 9); var r = ctx.getTransform().a; if (!G.off) G.off = document.createElement("canvas"); var z = G.off; z.width = Math.round(W * r); z.height = Math.round(H * r); z._night = ctx.canvas._night; var x = z.getContext("2d"); x._raw = true; x.scale(r, r); o = dess(x, id, iv, tt); ctx.save(); ctx.globalAlpha = al; ctx.drawImage(z, 0, 0, W, H); ctx.restore(); } else { prec = null; o = dess(ctx, id, iv, tt); } });
+      /* étiquettes : la lecture, l'attraction, le lieu */
+      if (al >= 1 || !on){ var sz = mob ? 14 : 15.5, tx = vu ? v[1] : "?", ct = vu ? cv : "#5f6b7a"; var lx = o.lec[0], ly = o.lec[1]; if (o.cote) Q.tag(ctx, lx + (mob ? 62 : 84), ly - 8, [[tx, ct, sz + 2]], lx, ly, W); else Q.tag(ctx, D.clamp(lx + (mob ? 24 : 46), 0, W - 52), iv === "iner" ? ly - 62 : ly - (mob ? 30 : 34), [[tx, ct, sz + 2]], lx, ly, W);
+        if (iv === "iner" && id !== "loin") Q.tag(ctx, mob ? 84 : W / 2 - SS * .84, o.fl[1] - SS * .42, [["attraction " + D.fx(att, 0) + " N", "#b4500a", mob ? 13 : 14]], o.fl[0] - 5, o.fl[1] - 8, W); else { var at = id === "loin" ? "attraction ≈ 0 N" : D.fx(att, 0) + " N"; if (id === "loin") Q.tag(ctx, mob ? 66 : 92, 420, [[at, "#b4500a", 14]], null, null, W); else Q.tag(ctx, iv === "plat" ? o.fl[0] - (mob ? 34 : 86) : mob ? 62 : W / 2 - SS * .98, iv === "plat" ? o.fl[1] + (mob ? 92 : 62) : o.fl[1] + 8, [["attraction", "#b4500a", 13], [at, "#b4500a", sz]], o.fl[0] - 5, o.fl[1], W); } }
+      if (!SFA.studio) orb.conseil(ctx, W - 92, 436, T0);
+      /* carte : ce que lit l'instrument dans chaque lieu ; on clique une ligne pour y aller */
+      var x0 = 14, y0 = 460, w0 = W - 28, h1 = H - y0 - 12; Q.carte(ctx, x0, y0, w0, h1); var nom = IN.filter(function(z){ return z[0] === iv; })[0][2], mx = iv === "dyn" ? 1000 : 100, bx = x0 + (mob ? 84 : 98), bw = w0 - (mob ? 84 : 98) - (mob ? 94 : 102), yy = y0 + 42, pas = 26; D.T(ctx, nom, x0 + 14, y0 + 18, {s:14.5, w:800, a:"left"}); D.T(ctx, iv === "dyn" ? "il indique le poids" : "vraie masse : " + D.nz(m, 0) + " kg", W - 28, y0 + 18, {s:14, w:800, c:iv === "dyn" ? "#b4500a" : "#1f7a4d", a:"right"});
+      G.R = []; LI.forEach(function(z, i){ var y = yy + i * pas, r = lire(iv, z[0], m), ici = z[0] === id, su = !on || (iv === "iner" ? vu : i === 0 ? t >= 3.2 : i === 1 ? t >= 7.1 : i === 2 ? t >= 12.3 : false), co = iv === "dyn" ? "#d9650f" : Math.abs(r[0] - m) < .05 ? "#1f7a4d" : "#c22f2f", R = [x0 + 6, y - 12, x0 + w0 - 6, y + 12]; G.R.push(R);
+        D.raw(ctx, function(){ if (ici || hov === i && !on){ D.rr(ctx, R[0], R[1], R[2] - R[0], R[3] - R[1], 7); ctx.fillStyle = dk ? (ici ? "#2a3f63" : "#1e2f4b") : ici ? "#e3eefb" : "#f1f5fa"; ctx.fill(); } D.rr(ctx, bx, y - 6, bw, 12, 6); ctx.fillStyle = dk ? "#0f1a2c" : "#e6ebf2"; if (ici) ctx.fillStyle = dk ? "#0f1a2c" : "#cfdcec"; ctx.fill(); if (su && r[0] > 0){ D.rr(ctx, bx, y - 6, Math.max(8, bw * r[0] / mx), 12, 6); ctx.fillStyle = dk ? D.nt(ctx, co) : co; ctx.fill(); } });
+        D.T(ctx, z[3], x0 + 14, y, {s:14, w:ici ? 800 : 700, a:"left", c:ici ? "#1f5fbf" : D.INK}); D.T(ctx, su ? (iv === "plat" && chute(z[0]) ? "impossible" : r[1]) : "?", W - 26, y, {s:14, w:800, a:"right", c:su ? co : D.MUT}); });
+      if (iv !== "dyn"){ var xm = bx + bw * m / 100; D.line(ctx, [[xm, yy - 13], [xm, yy + 3 * pas + 12]], "#1f7a4d", 2, [4, 4]); }
+      V.end();
+      ro.set(0, id === "loin" ? "≈ 0 N" : D.fx(att, 0) + " N"); ro.set(1, vu ? v[1] : "?"); ro.set(2, D.nz(m, 0) + " kg");
+      var M = D.nz(m, 0), msg = iv === "pese" ? (id === "iss" ? "La Terre attire encore l'astronaute avec " + D.fx(att, 0) + " N, mais le pèse-personne tombe avec lui : il ne peut plus appuyer dessus." : id === "loin" ? "Aucune attraction : l'astronaute n'appuie pas sur le pèse-personne." : id === "terre" ? "Le pèse-personne mesure la force d'appui, " + D.fx(att, 0) + " N, et la divise par 9,81 N/kg. Sur Terre, le résultat est bien la masse." : "Force d'appui : " + M + " × 1,62 ≈ " + D.fx(att, 0) + " N. Le pèse-personne la divise par 9,81, comme sur Terre : il affiche " + v[1] + " au lieu de " + M + " kg.") : iv === "dyn" ? (f ? "Le dynamomètre mesure la traction de la corde. Personne ne tire dessus : il indique 0 N." : "Poids = masse × g = " + M + " × " + D.nz(l[2], 2) + " ≈ " + D.fx(att, 0) + " N. Le poids dépend du lieu, pas la masse.") : iv === "plat" ? (f ? "L'astronaute et les masses marquées n'appuient plus sur les plateaux : la balance reste n'importe comment." : "La balance compare deux masses. L'astre les attire de la même façon : l'équilibre donne " + M + " kg, sur la Terre comme sur la Lune.") : "Le siège est tenu par des ressorts. Un aller-retour dure " + D.nz(o.T, 2) + " s pour " + M + " kg (ressorts d'exemple), avec ou sans pesanteur : on en déduit la masse.";
+      nt(on && !vu ? "Le même astronaute de " + M + " kg visite trois lieux. Regarde l'aiguille." : msg, (on && !vu) || bon || iv === "dyn" && !f ? "" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; tc += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c07-balance-orbite> */
 
 })();

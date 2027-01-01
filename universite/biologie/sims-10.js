@@ -327,7 +327,7 @@ var M = D.M, H = 620, TAU = 6.2832;
 function rng(seed){ var a = seed >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 SFA.sim({
   id:"ub-c10-hardy-weinberg", ch:"c10", tag:"Génétique des populations",
-  titre:"Hardy-Weinberg : malades, porteurs et test d'équilibre",
+  titre:"Hardy-Weinberg : porteurs, incidence et test d'équilibre",
   resume:"Un carré dont les aires valent p², 2pq et q² : fais varier q et compare les malades et les porteurs, puis teste un échantillon par le χ².",
   but:"Glisse le point orange pour changer q, la fréquence de l'allèle a : les aires donnent la part de chaque génotype, et 100 enfants tirés au hasard tombent dans le carré. Passe aux courbes pour placer un échantillon observé : s'il est à l'équilibre, ses trois carrés tombent sur les courbes.",
   aRetenir:"À l'équilibre (population grande, panmixie, sans mutation, migration ni sélection) : p + q = 1 ; fréquences AA = p², Aa = 2pq, aa = q². Incidence q² → q = √incidence. Si l'allèle est rare, les porteurs sont bien plus nombreux que les malades : rapport 2pq / q² = 2p/q. Mucoviscidose (incidence ≈ 1/2 500) : q = 0,02, porteurs 2pq ≈ 3,9 % (≈ 1 sur 25,5). 2pq vaut au plus 50 % (p = q = 0,5). Test d'équilibre : χ² sur 3 classes avec 1 degré de liberté (3 classes − 1 − 1 paramètre estimé), seuil à 5 % = 3,84.",

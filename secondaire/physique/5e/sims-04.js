@@ -555,78 +555,109 @@ SFA.sim({
   }
 });
 
+/* <v8 p5-c04-airbag> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 : deux essais de choc filmés au ralenti, voitures ouvertes ; même élan perdu, deux durées d'arrêt ; les deux rectangles F × Δt ont la même aire */
+var H = 620, CR = "#c8372d", CG = "#0f7a5c", CO = "#c9590a", CV = "#1a5fa8", g = 9.81, REF = 10;
 SFA.sim({
   id: "p5-c04-airbag", ch: "c04", tag: "Impulsion",
   titre: "Airbag et crash test : la durée du choc change tout",
-  resume: "Durée de l'arrêt → force moyenne subie par le passager.",
-  but: "Un passager de masse m roulant à la vitesse v s'arrête complètement. Fais varier la durée Δt de l'arrêt (pare-brise, ceinture, airbag) et observe la force moyenne.",
+  resume: "À 50 km/h, s'arrêter en 100 ms au lieu de 10 ms : la force moyenne passe de 104 à 10,4 kN.",
+  but: "En haut, un mannequin sans ceinture ni airbag, arrêté en 10 ms par le tableau de bord. En bas, à toi de choisir la durée Δt de l'arrêt : glisse le point du graphique ou utilise les boutons. Glisse la scène pour avancer ou reculer le film.",
   aRetenir: "Impulsion : F·Δt = Δp = m·Δv. Pour le même changement de quantité de mouvement, augmenter la durée Δt de l'arrêt diminue la force moyenne : F = m·v/Δt. Airbags, zones de déformation et casques allongent Δt.",
   piege: "L'airbag ne diminue pas la quantité de mouvement à absorber (m·v est le même) : il la répartit sur une durée plus longue. Et F est ici une force moyenne : le pic peut être plus grand.",
   build: function(k, S){
-    var c = k.canvas(250), gr = k.canvas(210);
-    var v = k.slider("Vitesse avant l'impact", 20, 130, 5, 50, "km/h");
-    var m = k.slider("Masse du passager", 40, 110, 5, 75, "kg");
-    var dt = k.slider("Durée de l'arrêt Δt", 5, 300, 5, 100, "ms");
-    k.button("Pare-brise rigide (10 ms)", function(){ dt.set(10); crash(); });
-    k.button("Ceinture seule (60 ms)", function(){ dt.set(60); crash(); });
-    k.button("Ceinture + airbag (120 ms)", function(){ dt.set(120); crash(); });
-    k.button("Rejouer le choc", function(){ crash(); }, true);
-    var ro = k.readouts(["Quantité de mouvement m·v", "Force moyenne F", "F / poids", "Décélération", "Distance d'arrêt"]);
-    var nt = k.note("", "");
-    var t = 0, TOT = 3.2;
-    var lp = k.loop(function(d){ t += d; if (t > TOT) lp.pause(); k.redraw(); });
-    function crash(){ t = 0; lp.play(); }
-    var gx = null;
-    P5x.drag(gr, k, function(){ if (!gx) return null; var T = dt.value, p = m.value * v.value / 3.6 / (T / 1000) / 1000; return [{x: gx.X(T), y: gx.Y(Math.min(p, gx.y1)), r: 34, set: function(px){ dt.set(Math.round(P5.clamp(gx.ix(px), 5, 300) / 5) * 5); }}]; }, function(){ crash(); });
-    crash();
-    k.draw(function(){
-      var pal = S.draw.palette, g = P5.g, V = v.value / 3.6, T = dt.value / 1000, p = m.value * V, F = p / T, a = V / T, d = V * T / 2, ag = a / g;
-      var ctx = c.ctx, kind = dt.value < 30 ? 0 : dt.value < 90 ? 1 : 2, col = ag > 40 ? pal.red : ag > 15 ? pal.amber : pal.green;
-      P5x.sky(c, "#eef5fb", "#f8fbff"); var gy = c.H - 40, wallX = c.W - 38;
-      P5x.ground(c, gy, {col: "#c9d1db"});
-      /* mur de béton */
-      ctx.fillStyle = "#9aa6b6"; ctx.fillRect(wallX, 20, 40, gy - 20); ctx.fillStyle = "rgba(255,255,255,.25)"; for (var y = 36; y < gy; y += 24) ctx.fillRect(wallX, y, 40, 2);
-      /* mouvement : approche puis choc */
-      var tA = 1.0, dur = P5.clamp(T * 12, 0.4, 3.4), tc = Math.max(0, t - tA), u = Math.min(1, tc / dur);
-      var carW = Math.min(200, c.W * 0.5), carX = wallX - carW / 2 - 2 - Math.max(0, (tA - t)) / tA * (c.W * 0.22);
-      if (t < tA) carX = wallX - carW / 2 - 2 - (1 - t / tA) * (c.W * 0.22) * 1;
-      var crumple = t > tA ? Math.min(18, 18 * Math.min(1, tc / 0.25)) : 0; carX -= crumple * 0; var cw = carW - crumple;
-      var cxc = wallX - cw / 2 - 1;
-      /* voiture : carrosserie, vitre, roues */
-      var bot = gy - 12, ch = 74; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.2)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-      P5x.rr(ctx, cxc - cw / 2, bot - ch, cw, ch, 12); ctx.fillStyle = P5x.lin(ctx, 0, bot - ch, 0, bot, [[0, "#5c8de0"], [1, "#2e5bb5"]]); ctx.fill(); ctx.restore();
-      ctx.fillStyle = "rgba(220,238,252,.9)"; P5x.rr(ctx, cxc - cw * 0.40, bot - ch + 8, cw * 0.66, 32, 7); ctx.fill();
-      S.draw.dot(c, cxc - cw * 0.3, bot, 13, "#13233a"); S.draw.dot(c, cxc + cw * 0.3, bot, 13, "#13233a"); S.draw.dot(c, cxc - cw * 0.3, bot, 5, "#9aa6b6"); S.draw.dot(c, cxc + cw * 0.3, bot, 5, "#9aa6b6");
-      /* passager : se déplace vers l'avant pendant l'arrêt, de d (limité à l'habitacle) */
-      var off = t > tA ? d * (2 * u - u * u) * 260 : 0; off = Math.min(off, cw * 0.28);
-      var sx = cxc - cw * 0.08, hy = bot - 62; var px = sx + off;
-      ctx.fillStyle = "#1d3f7a"; P5x.rr(ctx, sx - 24, bot - 50, 10, 38, 3); ctx.fill();        /* dossier */
-      /* coussin / ceinture / tableau de bord */
-      var dashX = cxc + cw * 0.22;
-      if (kind === 2){ var infl = t > tA ? Math.min(1, tc / 0.15) : 0; if (infl > 0){ ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#9aa6b6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(dashX - 6, bot - 40, 8 + infl * 26, 0, 7); ctx.fill(); ctx.stroke(); } }
-      ctx.fillStyle = "#33405a"; ctx.fillRect(dashX + 2, bot - 52, 12, 30);
-      if (kind >= 1){ ctx.strokeStyle = "#f4c542"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx - 20, bot - 56); ctx.lineTo(px + 2, bot - 40); ctx.lineTo(sx - 16, bot - 16); ctx.stroke(); }
-      P5x.person(c, px, bot - 8, 50, "#e9a23b", {lean: 0.05});
-      /* force subie */
-      if (t > tA && u < 1){ P5.vec(c, px + 12, bot - 36, px + 12 + Math.min(70, 20 + F / 1000 * 3), bot - 36, "#c0321d", "F", {size: 13, w: 3.6}); P5x.tag(c, S.fmt(F / 1000, 1) + " kN", px + 4, bot - 84, "#c0321d", {align: "left"}); }
-      if (t > tA && u >= 1) P5x.banner(c, "Arrêt complet en " + dt.value + " ms · " + S.fmt(ag, 0) + " g", col, 22);
-      else P5x.banner(c, t < tA ? "v = " + v.value + " km/h : le choc approche" : "Le passager continue : l'impact dure " + dt.value + " ms", "#4b5868", 22);
-      P5x.tag(c, kind === 0 ? "arrêt brutal (tableau de bord)" : kind === 1 ? "ceinture de sécurité" : "ceinture + airbag", 10, c.H - 12, "#4b5868", {align: "left", size: 11.5});
-      /* graphe F(t) : aire du rectangle = m·v (même impulsion) */
-      gr.clear();
-      var Fk = F / 1000, ymax = Math.max(20, Math.ceil(Fk * 1.35 / 10) * 10);
-      gx = S.draw.axes(gr, {x0: 0, x1: 300, y0: 0, y1: ymax, xl: "t (ms)", yl: "F moyenne (kN)", stepX: 50, l: 54});
-      [[10, "10 ms"], [60, "60 ms"], [120, "120 ms"]].forEach(function(r){ var fk = p / (r[0] / 1000) / 1000; if (fk > ymax) return; gr.ctx.strokeStyle = "rgba(138,149,163,.7)"; gr.ctx.lineWidth = 1.2; gr.ctx.setLineDash([4, 4]); gr.ctx.strokeRect(gx.X(0), gx.Y(fk), gx.X(r[0]) - gx.X(0), gx.Y(0) - gx.Y(fk)); gr.ctx.setLineDash([]); });
-      var pw = m.value * g / 1000;
-      gr.ctx.fillStyle = S.draw.tint(col, 0.22); gr.ctx.fillRect(gx.X(0), gx.Y(Math.min(Fk, ymax)), gx.X(dt.value) - gx.X(0), gx.Y(0) - gx.Y(Math.min(Fk, ymax)));
-      gr.ctx.strokeStyle = col; gr.ctx.lineWidth = 2.6; gr.ctx.strokeRect(gx.X(0), gx.Y(Math.min(Fk, ymax)), gx.X(dt.value) - gx.X(0), gx.Y(0) - gx.Y(Math.min(Fk, ymax)));
-      S.draw.line(gr, gx.X(0), gx.Y(pw), gx.X(300), gx.Y(pw), pal.grey, 1.5, [4, 4]);
-      P5x.tag(gr, "poids du passager", gx.X(298), gx.Y(pw) - 11, "#4b5868", {align: "right", size: 11});
-      P5x.tag(gr, "aire = F·Δt = m·v = " + S.fmt(p, 0) + " N·s (toujours la même)", gx.X(298), gx.T + 12, pal.acc, {align: "right", size: 11.5});
-      P5x.handle(gr, gx.X(dt.value), gx.Y(Math.min(Fk, ymax)), col, 8);
-      P5x.tag(gr, S.fmt(Fk, 1) + " kN", gx.X(dt.value) + 14, gx.Y(Math.min(Fk, ymax)) + 2, col, {align: "left"});
-      ro.set(0, S.fmt(p, 0) + " kg·m/s"); ro.set(1, S.fmt(Fk, 1) + " kN"); ro.set(2, S.fmt(F / (m.value * g), 1) + " ×"); ro.set(3, S.fmt(ag, 1) + " g"); ro.set(4, S.fmt(d * 100, 0) + " cm");
-      nt.set("F = m·v/Δt = " + S.fmt(p, 0) + " / " + S.fmt(T, 3) + " = " + S.fmt(Fk, 1) + " kN, soit " + S.fmt(F / (m.value * g), 0) + " fois le poids. " + (ag > 40 ? "Décélération supérieure à ≈ 40 g : ordre de grandeur où les blessures graves deviennent probables." : ag > 15 ? "Décélération élevée, difficile à supporter sans blessure sans retenue adaptée." : "Décélération raisonnable : bien mieux supportée."), ag > 40 ? "bad" : ag > 15 ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, tau = -60, play = true, hold = 0;
+    var v = k.slider("Vitesse avant l'impact", 20, 130, 5, 50, "km/h", rejoue), m = k.slider("Masse du passager", 40, 110, 5, 75, "kg", rejoue), dt = k.slider("Durée de l'arrêt Δt", 5, 300, 5, 100, "ms", rejoue);
+    k.button("Tableau de bord (10 ms)", function(){ dt.set(10); rejoue(); }); k.button("Ceinture seule (60 ms)", function(){ dt.set(60); rejoue(); }); k.button("Ceinture + airbag (120 ms)", function(){ dt.set(120); rejoue(); }); k.button("Rejouer le choc", rejoue, true);
+    var demo = D.demo(k, function(){ v.set(50); m.set(75); dt.set(100); drive(0); }), ro = k.readouts(["Quantité de mouvement m·v", "Force moyenne F", "F / poids", "Décélération", "Distance d'arrêt"]), nt = D.note(k);
+    function rejoue(){ demo.stop(); tau = null; play = true; hold = 0; }
+    /* ---- film : la voiture s'écrase de L (m) ; chaque mannequin garde sa vitesse, puis s'arrête en T ---- */
+    function corps(M, T){ var q = {T: T, kind: T < 30 ? 0 : T < 90 ? 1 : 2}, r = [0.50, 0.17, 0.24][q.kind], x = M.V * T / 2000; q.F = M.p / T * 1000; q.d = x; if (q.kind === 0){ var t1 = Math.sqrt(2 * r * M.tc / 1000 / M.V) * 1000; q.t0 = t1 <= M.tc ? t1 : (r + M.L) / M.V * 1000; } else q.t0 = Math.max(0, (M.L + r - x) / M.V * 1000); q.t1 = q.t0 + T; return q; }
+    function calc(){ var M = {V: +v.value / 3.6, m: +m.value, T: +dt.value}; M.p = M.m * M.V; M.L = D.clamp(0.6 * Math.sqrt(M.V / 13.889), 0.35, 0.86); M.tc = 2000 * M.L / M.V; M.A = corps(M, REF); M.B = corps(M, M.T); M.deb = -0.83 / M.V * 1000; M.fin = Math.max(M.A.t1, M.B.t1, M.tc) + 20; return M; }
+    function xc(M, t){ return t <= 0 ? M.V * t / 1000 : t >= M.tc ? M.L : M.V * t / 1000 - M.V * t * t / (2000 * M.tc); }
+    function xm(M, q, t){ if (t <= q.t0) return M.V * t / 1000; var z = Math.min(t, q.t1) - q.t0; return M.V * (q.t0 + z - z * z / (2 * q.T)) / 1000; }
+    function vm(M, q, t){ return t <= q.t0 ? 1 : t >= q.t1 ? 0 : 1 - (t - q.t0) / q.T; }
+    /* ---- démo ---- */
+    function drive(t){ tau = t < 9.2 ? -60 + t * 20 : t < 11 ? 124 : t < 18.2 ? Math.min(124, -20 + (t - 11) * 20) : t < 21.6 ? 124 : Math.min(124, -44 + (t - 21.6) * 32); }
+    var TI = [[0, "Pourquoi un airbag protège-t-il ?"],
+      [3.1, "Même voiture, même choc", ["deux mannequins de 75 kg, à 50 km/h"]],
+      [7.7, [["Sans protection : "], ["104 kN", CR]], ["arrêté en 10 ms, il subit 142 fois son poids", "en 10 ms : 142 fois son poids"]],
+      [11, [["Ceinture et airbag : "], ["10,4 kN", CG]], ["arrêté en 100 ms, il subit 14 fois son poids", "en 100 ms : 14 fois son poids"]],
+      [14.8, [["Arrêt "], ["10 fois plus long", CG]], ["donc force moyenne 10 fois plus petite"]],
+      [18.2, "Les deux aires sont égales", ["force × durée = masse × vitesse = 1 042 kg·m/s", "F × Δt = m × v = 1 042 kg·m/s"]],
+      [21.6, [["Parce qu'il "], ["allonge l'arrêt", CG]], ["même élan perdu, mais une force 10 fois plus petite", "même élan perdu, force 10 fois plus petite"]]];
+    /* ---- gestes : point du graphique, film ---- */
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, z){ var p = V.pt(z), A = G.A, n = G.px && Math.hypot(p.x - G.px, p.y - G.py) < 34 ? "d" : A && p.y > A.T - 8 && p.y < A.B + 16 && p.x > A.L - 6 ? "d" : p.y > 92 && p.y < 436 ? "f" : null; if (type === "move"){ c.cv.style.cursor = n ? "ew-resize" : "default"; return; }
+      if (type === "down" && n){ drag = n; if (demo.on && n === "d") dt.set(100); demo.stop(); play = n === "d"; hold = 0; G.x0 = p.x; G.t0 = tau; G.ax = A.x1; }
+      if (drag === "d" && (type === "down" || type === "drag")){ dt.set(D.clamp(Math.round(A.ix(p.x) / 5) * 5, 5, Math.min(300, A.x1))); tau = calc().fin; hold = -1; } if (drag === "f" && type === "drag"){ var M = calc(); tau = D.clamp(G.t0 + (p.x - G.x0) * 0.9, M.deb, M.fin); } if (type === "up") drag = null; });
+    /* ---- dessin : tout en mètres, x vers l'avant (avant de la voiture = 0), y vers le haut ---- */
+    function voie(ctx, W, Y, hv, M, q, t, dk, col){ var KK = Math.min(78, (W - 58) / 4.02), xw = W - 10 - 36, yg = Y + hv - 14, X = function(x){ return xw + x * KK; }, YY = function(y){ return yg - y * KK; }, i;
+      var wc = xc(M, t), pr = D.clamp(t <= 0 ? 0 : wc / M.L, 0, 1), dl = pr * M.L, rel = D.clamp(xm(M, q, t) - wc, 0, 0.46), sh = t > 0 && t < 40 && !G.fige ? Math.sin(t * 2.6) * 0.012 * (1 - t / 40) : 0;
+      function fx(x){ if (x > -1.05){ var u = (x + 1.05) / 1.05; x = -1.05 + u * (1.05 - dl); } return X(wc + x); } function pt(x, y){ return [fx(x), YY(y + sh)]; }
+      function trace(P){ ctx.beginPath(); P.forEach(function(p, j){ var a = pt(p[0], p[1]); if (!j) ctx.moveTo(a[0], a[1]); else if (p.length > 2){ var b = pt(p[2], p[3]); ctx.quadraticCurveTo(a[0], a[1], b[0], b[1]); } else ctx.lineTo(a[0], a[1]); }); }
+      function os(P, w, cc){ ctx.lineCap = ctx.lineJoin = "round"; [[w, D.shade(cc, -0.3)], [w * 0.82, cc], [w * 0.28, D.shade(cc, 0.4)]].forEach(function(s, j){ ctx.strokeStyle = s[1]; ctx.lineWidth = s[0] * KK; ctx.beginPath(); P.forEach(function(p, l){ var a = pt(p[0], p[1]); ctx[l ? "lineTo" : "moveTo"](a[0] - (j === 2 ? w * 0.12 * KK : 0), a[1] - (j === 2 ? w * 0.16 * KK : 0)); }); ctx.stroke(); }); }
+      ctx.save(); D.rr(ctx, 10, Y, W - 20, hv, 14); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, Y, 0, Y + hv, dk ? [[0, "#13213a"], [1, "#1c3050"]] : [[0, "#ffffff"], [1, "#eaf0f6"]]); ctx.fillRect(10, Y, W - 20, hv);
+      ctx.fillStyle = dk ? "#33445f" : "#b9c3cf"; ctx.fillRect(10, yg, W - 20, 20); ctx.fillStyle = dk ? "#4a5d7d" : "#d6dde5"; ctx.fillRect(10, yg, W - 20, 2.5); for (i = 0; i < 18; i++){ ctx.fillStyle = dk ? "#5d7193" : "#8d99a8"; ctx.fillRect(xw - (i + 1) * 0.25 * KK, yg + 5, 1.2, i % 4 === 3 ? 7 : 4); }
+      /* mur de béton et sa plaque */
+      ctx.fillStyle = D.lin(ctx, xw, 0, xw + 36, 0, dk ? [[0, "#8796ae"], [1, "#56657e"]] : [[0, "#c4ccd6"], [1, "#929eae"]]); ctx.fillRect(xw, Y, 40, hv - 14); ctx.fillStyle = dk ? "rgba(0,0,0,.25)" : "rgba(70,85,105,.25)"; for (i = 1; i < 6; i++) ctx.fillRect(xw, yg - i * 30, 40, 1.4); ctx.save(); ctx.beginPath(); ctx.rect(xw, yg - 1.02 * KK, 9, 0.9 * KK); ctx.clip(); ctx.fillStyle = "#f2c230"; ctx.fillRect(xw, yg - 110, 9, 110); ctx.strokeStyle = "#232a36"; ctx.lineWidth = 6; for (i = -2; i < 14; i++){ ctx.beginPath(); ctx.moveTo(xw - 4, yg - i * 15); ctx.lineTo(xw + 14, yg - i * 15 - 16); ctx.stroke(); } ctx.restore();
+      /* ombre au sol */
+      ctx.fillStyle = dk ? "rgba(0,0,0,.35)" : "rgba(25,40,65,.20)"; ctx.beginPath(); ctx.ellipse((fx(0) + fx(-3.75)) / 2, yg + 3, (fx(0) - fx(-3.75)) * 0.52, 5, 0, 0, 6.2832); ctx.fill();
+      /* carrosserie */
+      var b = pr * 0.16, carrosse = [[0, 0.30], [0.0, 0.62], [-0.02, 0.78, -0.22, 0.83], [-0.45, 0.88 + b * 1.5, -0.62, 0.87 + b * 0.4], [-0.8, 0.90 + b * 0.9, -0.98, 0.96], [-1.30, 1.18, -1.60, 1.41], [-1.75, 1.49, -2.15, 1.50], [-2.75, 1.50, -3.05, 1.34], [-3.3, 1.18, -3.50, 1.02], [-3.72, 0.98, -3.74, 0.80], [-3.77, 0.34], [-3.60, 0.26], [-0.1, 0.24]]; 
+      trace(carrosse); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, YY(1.5), 0, YY(0.24), dk ? [[0, "#6fa3ea"], [0.55, "#3f78cb"], [1, "#22497f"]] : [[0, "#7db0f2"], [0.55, "#3f7fd6"], [1, "#2a5aa3"]]); ctx.fill(); ctx.strokeStyle = dk ? "#16305a" : "#234a86"; ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.stroke();
+      /* plis de la tôle */
+      if (pr > 0.05){ ctx.strokeStyle = "rgba(14,34,70," + 0.55 * pr + ")"; ctx.lineWidth = 1.6; [[-0.25, 0.8], [-0.5, 0.92], [-0.75, 0.9]].forEach(function(z){ ctx.beginPath(); var a = pt(z[0], z[1]), d = pt(z[0] - 0.10, 0.62), e = pt(z[0] + 0.05, 0.42); ctx.moveTo(a[0], a[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); }); }
+      /* phare, pare-chocs */
+      var ph = pt(-0.10, 0.66); ctx.fillStyle = "#fff3c4"; ctx.beginPath(); ctx.ellipse(ph[0], ph[1], Math.max(1.5, 0.08 * KK * (1 - 0.6 * pr)), 0.055 * KK, 0, 0, 6.2832); ctx.fill(); var fa = pt(-3.68, 0.80); ctx.fillStyle = "#d8453a"; D.rr(ctx, fa[0] - 0.02 * KK, fa[1] - 0.06 * KK, 0.07 * KK, 0.15 * KK, 2); ctx.fill();
+      /* habitacle ouvert */
+      var hab = [[-1.02, 0.34], [-1.02, 0.90], [-1.32, 1.14, -1.64, 1.35], [-1.78, 1.42, -2.15, 1.43], [-2.72, 1.43, -2.98, 1.28], [-3.1, 1.2, -3.18, 1.08], [-3.18, 0.34]]; trace(hab); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, YY(1.4), 0, YY(0.3), dk ? [[0, "#2c4164"], [1, "#1a2a45"]] : [[0, "#f6fafe"], [1, "#d3deea"]]); ctx.fill(); ctx.strokeStyle = dk ? "#9fbce6" : "#1e4377"; ctx.lineWidth = 2; ctx.stroke(); ctx.save(); trace(hab); ctx.closePath(); ctx.clip();
+      /* pare-brise, tableau de bord, volant */
+      ctx.fillStyle = dk ? "#53688c" : "#5d6c82"; trace([[-1.02, 0.34], [-1.02, 0.92], [-1.20, 0.95, -1.34, 0.88], [-1.40, 0.72, -1.30, 0.60], [-1.22, 0.34]]); ctx.closePath(); ctx.fill(); os([[-1.28, 0.74], [-1.50, 0.84]], 0.05, "#5f6b7d"); os([[-1.56, 0.68], [-1.46, 1.01]], 0.045, "#39424f");
+      /* siège */
+      var si = dk ? "#6f86ad" : "#7f8ca0"; os([[-2.38, 0.52], [-2.56, 1.06]], 0.17, si); os([[-2.58, 1.20], [-2.60, 1.27]], 0.12, si); os([[-2.36, 0.47], [-1.92, 0.50]], 0.17, si); ctx.fillStyle = dk ? "#3b4d6c" : "#98a5b6"; var s0 = pt(-2.36, 0.38), s1 = pt(-1.94, 0.38); ctx.fillRect(s0[0], s0[1], s1[0] - s0[0], 4);
+      /* airbag : gonflé dès 15 ms, sous le mannequin */
+      var go = q.kind === 2 ? D.ease(D.u(t, 12, 42)) * (1 - 0.18 * D.ease(D.u(t, q.t1 - q.T * 0.3, q.t1 + 15))) : 0;
+      /* mannequin : le bassin glisse, le buste bascule */
+      var hip = q.kind === 0 ? rel * 0.62 : rel * 0.25, an = q.kind === 0 ? rel * 1.25 : rel * 1.15, J = "#e2a63a", hx = -2.27 + hip, hy = 0.64, ca = Math.cos(an - 0.17), sa = Math.sin(an - 0.17), sx = hx + 0.45 * sa, sy = hy + 0.45 * ca, nx = hx + 0.55 * sa, ny = hy + 0.55 * ca, a2 = an * 1.35 - 0.1, tx = nx + 0.13 * Math.sin(a2), ty = ny + 0.13 * Math.cos(a2);
+      var kn = -1.83 + hip * 0.85, mx = q.kind === 0 ? D.lerp(-1.62, -1.44, rel / 0.5) : -1.62 + rel * 0.15, my = 0.95; os([[hx, hy], [kn, 0.72], [-1.52 + hip * 0.25, 0.42], [-1.40 + hip * 0.25, 0.42]], 0.13, D.shade(J, -0.12));
+      os([[hx, hy], [sx, sy]], 0.24, J); os([[nx, ny - 0.03], [tx, ty]], 0.08, "#4a4438");
+      if (go > 0.02){ var ab = pt(-1.60, 0.90), rx = 0.20 * KK * go, ry = 0.29 * KK * Math.min(1, go * 1.1); ctx.fillStyle = D.rad(ctx, ab[0] - rx * 0.5, ab[1] - ry * 0.5, 2, ry * 1.5, [[0, "#ffffff"], [0.6, dk ? "#dbe6f5" : "#eef3f9"], [1, dk ? "#9fb4d2" : "#b9c8da"]]); ctx.beginPath(); ctx.ellipse(ab[0] - rx * 0.35, ab[1], rx, ry, -0.28, 0, 6.2832); ctx.fill(); ctx.strokeStyle = dk ? "#7f97ba" : "#8ea1b9"; ctx.lineWidth = 1.4; ctx.stroke(); }
+      var te = pt(tx, ty), rt = 0.125 * KK; ctx.save(); ctx.translate(te[0], te[1]); ctx.rotate(a2); ctx.fillStyle = D.rad(ctx, -rt * 0.35, -rt * 0.4, 1, rt * 1.5, [[0, "#ffd98a"], [0.6, J], [1, "#a8721c"]]); ctx.beginPath(); ctx.ellipse(0, 0, rt * 0.92, rt * 1.08, 0, 0, 6.2832); ctx.fill(); var ci = rt * 0.42; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, ci + 1, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#1d232d"; [0, Math.PI].forEach(function(z){ ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, ci, z, z + Math.PI / 2); ctx.fill(); }); ctx.restore();
+      os([[sx - 0.01, sy - 0.03], [D.lerp(sx, mx, 0.5) - 0.02, D.lerp(sy, my, 0.5) - 0.10], [mx, my]], 0.085, D.shade(J, -0.05));
+      /* ceinture */
+      if (q.kind >= 1){ ctx.strokeStyle = CR; ctx.lineWidth = Math.max(3, 0.05 * KK); ctx.lineCap = "round"; var c0 = pt(-2.56, 1.16), c1 = pt(sx + 0.03, sy - 0.06), c2 = pt(hx + 0.12, hy + 0.06), c3 = pt(-2.28, 0.50); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]); ctx.lineTo(c3[0], c3[1]); ctx.stroke(); }
+      ctx.restore();
+      /* choc de la tête contre le tableau de bord */
+      if (q.kind === 0 && t >= q.t0 && t < q.t1 + 26){ var fl = pt(-1.44, 1.10), al = 1 - D.u(t, q.t1, q.t1 + 26); ctx.strokeStyle = D.rgba("#ff7a1f", al); ctx.lineWidth = 2.6; for (i = 0; i < 9; i++){ var z = i / 9 * 6.2832 + 0.2; ctx.beginPath(); ctx.moveTo(fl[0] + Math.cos(z) * 7, fl[1] + Math.sin(z) * 7); ctx.lineTo(fl[0] + Math.cos(z) * (i % 2 ? 13 : 18), fl[1] + Math.sin(z) * (i % 2 ? 13 : 18)); ctx.stroke(); } }
+      /* vitre du montant, roues */
+      [[-3.03, 0], [-0.74, 1]].forEach(function(r){ var w = pt(r[0], 0.30), ww = [r[1] ? Math.max(w[0], X(wc - 1.0)) : w[0], YY(0.30)], R = 0.30 * KK, an2 = (wc * 3.3); D.disc(ctx, ww[0], ww[1], R + 3, dk ? "#16233c" : "#22406f"); D.disc(ctx, ww[0], ww[1], R, "#1f2631"); D.disc(ctx, ww[0], ww[1], R * 0.62, dk ? "#9fb0c8" : "#c9d2dd"); D.disc(ctx, ww[0], ww[1], R * 0.17, "#4b5566"); ctx.strokeStyle = "#5d697b"; ctx.lineWidth = 2; for (i = 0; i < 5; i++){ var zz = an2 + i * 1.2566; ctx.beginPath(); ctx.moveTo(ww[0] + Math.cos(zz) * R * 0.2, ww[1] + Math.sin(zz) * R * 0.2); ctx.lineTo(ww[0] + Math.cos(zz) * R * 0.58, ww[1] + Math.sin(zz) * R * 0.58); ctx.stroke(); } });
+      /* force moyenne sur le mannequin, vers l'arrière */
+      if (t >= q.t0 && t <= q.t1 + 0.01){ var L = Math.max(13, q.F / Math.max(M.A.F, M.B.F) * 1.75 * KK), bu = pt(sx, sy - 0.12); D.arrow(ctx, bu[0], bu[1], bu[0] - L, bu[1], "#ffffff", 9, Math.min(20, L)); D.arrow(ctx, bu[0], bu[1], bu[0] - L + 2, bu[1], CO, 6, Math.min(16, L - 2)); }
+      ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), M = calc(), h = D.titre(t, TI), kn = function(F){ return D.fx(F / 1000, F >= 99950 ? 0 : 1) + " kN"; }; if (tau == null) tau = M.deb; G.fige = on && (t > 9.2 && t < 11 || t > 18.2 && t < 21.6);
+      var B = M.B, A0 = M.A, nb = function(F){ var r = F / (M.m * g); return D.fx(r, r < 10 ? 1 : 0); }, kb = B.F / (M.m * g), cB = kb > 40 ? CR : kb > 15 ? CO : CG;
+      if (on && !h[2]){ var bg = typeof h[1] === "string" ? [[h[1]]] : h[1], sz = 27; D.card(ctx, 10, 10, W - 20, 72); while (sz > 15 && D.segW(ctx, bg, sz) > W - 48) sz -= 0.5; ctx.save(); ctx.globalAlpha = D.u(t, h[0], h[0] + 0.3); D.seg(ctx, bg, 24, 47, sz, "left"); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["Arrêt en " + D.fx(M.T, 0) + " ms : "], [kn(B.F), cB]], ["force moyenne : " + nb(B.F) + " fois le poids du passager", nb(B.F) + " fois le poids du passager"]);
+      var hv = 166, Y1 = 92, Y2 = Y1 + hv + 6, lab = ["ni ceinture, ni airbag", "ceinture seule", "ceinture + airbag"]; D.raw(ctx, function(){ voie(ctx, W, Y1, hv, M, A0, tau, dk); voie(ctx, W, Y2, hv, M, B, tau, dk); });
+      [[Y1, A0, CR, 1], [Y2, B, on ? CG : cB, 0]].forEach(function(z){ var q = z[1], fin = tau >= q.t1 - 0.01, vv = vm(M, q, tau) * (+v.value), big = W > 470; D.T(ctx, lab[q.kind], 22, z[0] + 17, {s: mob ? 14 : 15, w: 800, a: "left", c: z[2]}); if (fin && !big) D.T(ctx, D.fx(q.T, 0) + " ms, " + kn(q.F), W - 56, z[0] + 17, {s: 14, w: 800, a: "right", c: z[2]}); else D.T(ctx, D.fx(vv, 0) + " km/h", W - 56, z[0] + 17, {s: mob ? 14 : 15, w: 800, a: "right", c: CV}); if (fin && big){ D.T(ctx, kn(q.F), 22, z[0] + 52, {s: 25, w: 800, a: "left", c: z[2]}); D.T(ctx, "pendant " + D.fx(q.T, 0) + " ms", 22, z[0] + 76, {s: 14, w: 700, a: "left"}); } });
+      /* ---- carte : F(t), deux rectangles de même aire ---- */
+      var gy = Y2 + hv + 8, gh = H - gy - 8; D.card(ctx, 10, gy, W - 20, gh); var x1 = drag === "d" ? G.ax : M.T > 115 ? 310 : 125, ymax = Math.max(A0.F, B.F) / 1000 * 1.16, st = D.nice(ymax / 2.4), yt = [], i; for (i = 0; i <= ymax; i += st) yt.push([i, D.nz(i, 1)]);
+      var xt = x1 > 200 ? [[0, "0"], [100, "100"], [200, "200"], [300, M.T > 270 ? null : "300"]] : [[0, "0"], [25, "25"], [50, "50"], [75, "75"], [100, "100"]], A = G.A = D.plot(ctx, {L: 58, R: W - 26, T: gy + 32, B: H - 42, x0: 0, x1: x1, y0: 0, y1: ymax, xt: xt, yt: yt}); A.x1 = x1; D.T(ctx, mob ? "force (kN)" : "force moyenne (kN)", 24, gy + 15, {s: 12.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, mob ? "durée (ms)" : "durée de l'arrêt (ms)", A.R, H - 20, {s: 12.5, w: 700, c: D.MUT, a: "right"});
+      function aire(T, F, col, u, al){ var X0 = A.X(0), xx = A.X(Math.min(T, x1) * u), yy = A.Y(F / 1000); D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, col), al); ctx.fillRect(X0, yy, xx - X0, A.B - yy); }); D.line(ctx, [[X0, yy], [xx, yy], [xx, A.B]], col, 2.6); }
+      var ua = on && t < 11 ? D.u(tau, A0.t0, A0.t1) : on ? 1 : D.u(tau, A0.t0, A0.t1), ub = on && t >= 11 ? 1 : D.u(tau, B.t0, B.t1); if (!on) [[REF, A0.F, CR], [M.T, B.F, cB]].forEach(function(z){ D.line(ctx, [[A.L, A.Y(z[1] / 1000)], [A.X(Math.min(z[0], x1)), A.Y(z[1] / 1000)], [A.X(Math.min(z[0], x1)), A.B]], D.rgba(z[2], 0.55), 1.5, [4, 4]); }); if (ua > 0) aire(REF, A0.F, CR, ua, 0.22); if (ub > 0) aire(M.T, B.F, on ? CG : cB, ub, 0.24);
+      if (ua >= 1) D.T(ctx, kn(A0.F), A.X(REF) + 9, A.Y(A0.F / 1000) + 8, {s: 15, w: 800, c: CR, a: "left", halo: true});
+      if (ub >= 1 && M.T !== REF){ var px = A.X(Math.min(M.T, x1)), yb = A.Y(B.F / 1000), dr = px > A.L + 190; D.T(ctx, kn(B.F), dr ? px - 12 : px + 14, dr ? yb - 14 : yb + (B.F > A0.F * 0.8 ? 26 : -3), {s: 15, w: 800, c: on ? CG : cB, a: dr ? "right" : "left", halo: true}); }
+      if (on && t > 18.6 && t < 21.6){ var w = D.ease(D.u(t, 18.8, 20.9)), Tm = REF * Math.pow(M.T / REF, w), Fm = M.p / Tm * 1000, xm2 = A.X(Tm), ym2 = A.Y(Fm / 1000); D.raw(ctx, function(){ ctx.fillStyle = D.rgba(CO, 0.25); ctx.fillRect(A.L, ym2, xm2 - A.L, A.B - ym2); }); D.line(ctx, [[A.L, ym2], [xm2, ym2], [xm2, A.B]], CO, 2.6, [6, 4]); if (w > 0.05) D.T(ctx, "même aire", A.X(x1 * 0.52), A.T + 26, {s: 17, w: 800, c: CO, a: "left"}); }
+      if (!on){ G.px = A.X(Math.min(M.T, x1)); G.py = A.Y(B.F / 1000); if (!drag) D.appel(ctx, G.px, G.py, 9, cB, T0); D.dot(ctx, G.px, G.py, cB, 7.5); } else G.px = 0;
+      if (!on && !drag && !mob) D.T(ctx, "même aire : F·Δt = m·v = " + D.fx(M.p, 0) + " kg·m/s", A.R, gy + 15, {s: 13, w: 800, c: CV, a: "right"});
+      V.end();
+      var ag = M.V / (M.T / 1000) / g; ro.set(0, D.fx(M.p, 0) + " kg·m/s"); ro.set(1, kn(B.F)); ro.set(2, nb(B.F) + " ×"); ro.set(3, D.fx(ag, ag < 10 ? 1 : 0) + " g"); ro.set(4, D.fx(B.d * 100, 0) + " cm");
+      nt("F = m·v/Δt = " + D.fx(M.p, 0) + " / " + D.nz(M.T / 1000, 3) + " ≈ " + kn(B.F) + ". " + (B.d > 1.3 ? "Mais s'arrêter en " + D.fx(M.T, 0) + " ms demande " + D.fx(B.d, 1) + " m : plus que l'avant d'une voiture et l'habitacle réunis." : kb > 40 ? "Au-delà de 40 fois le poids environ, les blessures graves deviennent probables." : kb > 15 ? "C'est beaucoup : sans retenue bien réglée, on est blessé." : "C'est bien mieux supporté.") + " (Film très ralenti, déplacement des mannequins simplifié.)", B.d > 1.3 ? "warn" : kb > 40 ? "bad" : kb > 15 ? "warn" : "ok"); }
+    k.draw(render);
+    k.loop(function(){ var d = tick(), M; T0 += d; if (demo.on){ demo.t += d; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (play && !drag){ M = calc(); if (tau == null) tau = M.deb; if (tau < M.fin) tau = Math.min(M.fin, tau + d * (M.fin - M.deb) / 7); else if ((hold += d) > 2){ hold = 0; tau = M.deb; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c04-airbag> */

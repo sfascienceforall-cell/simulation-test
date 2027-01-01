@@ -499,7 +499,7 @@ const om=()=>TAU/Tp,xt=t=>A*Math.cos(om()*t+phi*RA),boucle=()=>Math.floor(TW/Tp+
 const rad_=()=>{const v=phi*RA;return Math.abs(v)<1e-6?'':(v<0?' − ':' + ')+fr(Math.abs(v),2);};
 /* ---------- démo ---------- */
 const TI=[[0,'Ressort et pendule : le même mouvement ?'],
- [3.2,[['La force '],['ramène toujours au centre','OR']],['plus on s\'écarte, plus elle est grande']],
+ [3.2,[['La force '],['ramène toujours au centre','OR']],['plus on s\'écarte, plus elle est grande'],[['La force '],['ramène au centre','OR']]],
  [8.6,'Même équation pour les deux','accélération opposée à l\'écart'],
  [13.2,[['Même solution : '],['un cosinus','BL']],['8 cm de part et d\'autre du centre']],
  [18.2,[['Période 2 s : '],['ω = 3,14 rad/s','VE']],['ω = 2π/T, la même pour les deux']],
@@ -507,7 +507,7 @@ const TI=[[0,'Ressort et pendule : le même mouvement ?'],
 function drive(t){A=8;Tp=2;tm=t;phi=0;const z=1-seg(t,TF-.4,TF);
   st={F:seg(t,3.3,3.8)*z,eq:t<8.6?0:t<13.2?1:2,ea:seg(t,t<8.6?0:t<13.2?8.6:13.2,t<8.6?.01:t<13.2?9.1:13.7),loc:t<3.2?0:t<8.6?1:2,la:seg(t,3.3,3.8)*z,tr:Math.min(t,TW),al:z,cA:seg(t,13.5,14)*z,cT:seg(t,18.3,18.8)*z,cw:t>=18.2};}
 const libre=()=>{st={F:showF?1:0,eq:2,ea:1,loc:2,la:1,tr:TW,al:1,cA:1,cT:1,cw:true};};
-function entete(){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});if(h===TI[0]&&W<440){['Ressort et pendule :','le même mouvement ?'].forEach((q,i)=>M.T(ctx,q,20,34+i*29,{s:25,st:'b',mx:W-40}));return;}M.head(ctx,W,h[1],h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
+function entete(){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});if(h===TI[0]&&W<440){['Ressort et pendule :','le même mouvement ?'].forEach((q,i)=>M.T(ctx,q,20,34+i*29,{s:25,st:'b',mx:W-40}));return;}M.head(ctx,W,h[3]&&W<440?h[3]:h[1],h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
   const p=phi,x0=xt(0),s=Math.abs(p)<1?['à *t* = 0, il part de l\'écart maximal']:Math.abs(Math.abs(p)-180)<1?['à *t* = 0, il part de l\'autre extrémité']:Math.abs(p-90)<1?['à *t* = 0, il passe au centre vers les *x* négatifs']:Math.abs(p+90)<1?['à *t* = 0, il passe au centre vers les *x* positifs']:['à *t* = 0, *x* = *A* cos *φ* = '+fr(x0,1)+' cm'];
   M.head(ctx,W,[['T = '+fr(Tp,1)+' s, donc '],['ω = '+fr(om(),2)+' rad/s','VE']],main!=null?['lâche : il repart de '+fr(main,1)+' cm']:s);}
 /* ressort à boucles de (x0, y) à (x1, y) */

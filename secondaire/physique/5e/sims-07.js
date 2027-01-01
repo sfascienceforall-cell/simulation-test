@@ -302,65 +302,93 @@ X.M = M; X.Q = Q;
 /* Chapitre 7 · Gravitation universelle et mouvement des astres */
 (function(){
 var G = 6.674e-11, MT = 5.972e24, RT = 6.371e6, ML = 7.348e22, DL = 3.844e8, GMT = G * MT;
+/* <v8 p5-c07-terre-lune> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la Terre et la Lune vues du dessus du pôle Nord, deux flèches égales, F = G·m₁·m₂/r² et sa courbe */
+var M = D.M, H = 620, GG = 6.674e-11, MT = 5.972e24, ML = 7.348e22, R0 = 384;
+/* contours très simplifiés (longitude, latitude) de l'hémisphère Nord, pour la vue polaire */
+var TERRES = [
+  [[-17,15],[-16,21],[-10,29],[-6,35],[10,37],[20,32],[32,31],[35,28],[43,12],[51,11],[47,2],[40,0],[10,0],[9,4],[-4,5],[-8,4],[-13,9]],
+  [[-9,37],[-9,43],[-1,44],[-4,48],[4,52],[9,54],[11,57],[7,58],[5,61],[14,68],[25,71],[40,67],[55,69],[70,72],[80,73],[105,77],[130,72],[160,70],[180,67],[178,63],[163,60],[157,52],[155,58],[142,59],[137,54],[140,47],[130,42],[129,35],[126,37],[121,39],[122,31],[115,23],[108,20],[109,12],[105,9],[100,13],[103,2],[98,9],[94,17],[89,22],[80,15],[78,8],[73,17],[67,25],[57,26],[50,30],[56,24],[59,22],[52,15],[44,13],[39,21],[34,28],[36,36],[27,37],[23,37],[20,41],[13,45],[18,40],[16,38],[9,44],[3,42],[-2,37]],
+  [[-168,66],[-156,71],[-125,70],[-95,69],[-82,67],[-94,60],[-82,54],[-79,62],[-65,59],[-56,52],[-66,45],[-70,42],[-75,36],[-81,31],[-80,25],[-84,30],[-97,27],[-97,20],[-90,21],[-87,16],[-83,10],[-78,8],[-84,9],[-95,16],[-106,22],[-113,30],[-118,34],[-124,42],[-124,48],[-135,58],[-150,60],[-163,55],[-158,59]],
+  [[-78,8],[-72,12],[-62,10],[-51,4],[-50,0],[-80,0]], [[-45,60],[-22,70],[-20,80],[-60,82],[-70,77],[-54,70]], [[-5,50],[1,51],[-2,57],[-5,58]], [[140,36],[142,41],[145,44],[141,45],[139,38],[132,34]], [[-22,64],[-14,65],[-18,66]]];
 SFA.sim({
   id: "p5-c07-terre-lune", ch: "c07", tag: "Classique",
   titre: "Terre et Lune : la loi de gravitation universelle",
-  resume: "Masses et distance → force, vitesse et période.",
-  but: "Fais varier la distance entre la Terre et la Lune, puis les masses. Que devient la force quand la distance double ? Les deux astres subissent-ils la même force ? Compare la période obtenue (27 jours) avec les valeurs réelles.",
-  aRetenir: "F = G·m₁·m₂/r². Doubler la distance divise la force par 4 ; doubler une masse double la force. Les deux astres exercent l'un sur l'autre des forces de même valeur (troisième loi), mais le plus léger accélère le plus.",
-  piege: "La force sur la Lune n'est pas plus petite que sur la Terre : elle est égale. C'est l'accélération (a = F/m) qui est plus grande pour la Lune. Et la loi est en 1/r², pas en 1/r.",
+  resume: "Deux astres, deux flèches égales : double la distance, la force est divisée par 4 ; double une masse, elle double.",
+  but: "Tire la Lune, ou le point de la courbe : que devient la force quand la distance double ? Change ensuite une masse. Les deux flèches restent-elles égales ?",
+  aRetenir: "F = G·m₁·m₂/r². Doubler la distance divise la force par 4 ; doubler une masse double la force. Les deux astres exercent l'un sur l'autre des forces de même valeur (principe des actions réciproques), mais le plus léger accélère le plus.",
+  piege: "La force sur la Lune n'est pas plus grande que la force sur la Terre : elles sont égales. C'est l'accélération (a = F/m) qui est plus grande pour la Lune. Et la loi est en 1/r², pas en 1/r.",
   build: function(k, S){
-    var c = k.canvas(270), gr = k.canvas(190);
-    var d = k.slider("Distance Terre-Lune (centre à centre)", 50, 800, 1, 384, "·10³ km");
-    var fT = k.slider("Masse de la Terre (en masses terrestres)", 0.5, 5, 0.1, 1, "M⊕");
-    var fL = k.slider("Masse de la Lune (en masses lunaires)", 0.1, 10, 0.1, 1, "M☾");
-    k.button("Distance réelle (384 000 km)", function(){ d.set(384); });
-    k.button("Doubler la distance", function(){ d.set(Math.min(800, d.value * 2)); });
-    var ro = k.readouts(["Force F (sur chaque astre)", "Accélération de la Lune", "Accélération de la Terre", "Période de révolution", "Vitesse de la Lune"]);
-    var nt = k.note("", ""), ph = 0, G0 = {cx: 0, cy: 0, sc: 1, mx: 0, my: 0}, gx = null;
-    var lp = k.loop(function(dt){ ph += dt * 2 * Math.PI / 9; k.redraw(); }); lp.play();
-    /* manipulation directe : on tire la Lune sur son orbite (distance) ; sur le graphe, on glisse le point */
-    P5x.drag(c, k, function(){ return [{x: G0.mx, y: G0.my, r: 30, set: function(px, py){ d.set(Math.round(P5.clamp(Math.hypot(px - G0.cx, py - G0.cy) / G0.sc, 50, 800))); }}]; });
-    P5x.drag(gr, k, function(){ if (!gx) return null; var F = G * MT * fT.value * ML * fL.value / Math.pow(d.value * 1e6, 2) / 1e20; return [{x: gx.X(d.value), y: gx.Y(Math.min(F, gx.y1)), r: 30, set: function(px){ d.set(Math.round(P5.clamp(gx.ix(px), 50, 800))); }}]; });
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, M1 = MT * fT.value, M2 = ML * fL.value, r = d.value * 1e6;
-      var F = G * M1 * M2 / (r * r), aL = F / M2, aT = F / M1, T = 2 * Math.PI * Math.sqrt(r * r * r / (G * (M1 + M2))), rL = r * M1 / (M1 + M2), vL = 2 * Math.PI * rL / T;
-      P5x.space(c);
-      var cx = c.W / 2, cy = 136, sc = Math.min(c.W / 2 - 40, 130) / 800, rr = r / 1e6 * sc;
-      var rE = rr * (M2 / (M1 + M2)), rM = rr * (M1 / (M1 + M2));
-      G0.cx = cx; G0.cy = cy; G0.sc = sc * M1 / (M1 + M2);
-      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, rM, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, rE, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-      var ex = cx - rE * Math.cos(ph), ey = cy + rE * Math.sin(ph), mx = cx + rM * Math.cos(ph), my = cy - rM * Math.sin(ph);
-      G0.mx = mx; G0.my = my;
-      S.draw.line(c, ex, ey, mx, my, "rgba(255,255,255,.3)", 1.3, [3, 4]);
-      var rEp = 18 + 5 * Math.cbrt(fT.value), rMp = 5 + 3.4 * Math.cbrt(fL.value);
-      S.draw.dot(c, cx, cy, 2.5, "#ffd66b");
-      P5x.planet(c, ex, ey, rEp, "#2f6fc4", "#7fc0ff"); P5x.planet(c, mx, my, rMp, "#b4bcc9");
-      var L0 = Math.hypot(mx - ex, my - ey), ux = (mx - ex) / L0, uy = (my - ey) / L0, La = 30 + 14 * Math.log10(Math.max(F, 1e18) / 1e18 + 1) * 4;
-      La = P5.clamp(26 + 18 * Math.log10(F / 1e18 + 1), 26, 96);
-      P5.vec(c, mx, my, mx - ux * La, my - uy * La, "#ff8a78", "F", {size: 14, w: 3.2});
-      P5.vec(c, ex, ey, ex + ux * La, ey + uy * La, "#ff8a78", "F", {size: 14, w: 3.2});
-      P5x.handle(c, mx, my, "#c9d3e3", 7);
-      P5x.banner(c, "Mêmes valeurs de force : 3e loi de Newton", "#ff9f90", 20, {fill: "rgba(10,20,45,.8)"});
-      P5x.hint(c, "Tire la Lune pour changer d · astres hors échelle · mouvement accéléré", {y: c.H - 10, color: "#9fb4da", size: 10.5});
-      P5x.tag(c, "d = " + S.fmt(d.value, 0) + " 000 km", (ex + mx) / 2, (ey + my) / 2 - 12, "#e6eefc", {size: 11, fill: "rgba(10,20,45,.75)"});
-      /* graphe F(r) avec le point à 2d */
-      gr.clear();
-      var Fs = function(x){ return G * M1 * M2 / Math.pow(x * 1e6, 2) / 1e20; }, ymax = Fs(100) * 1.05;
-      gx = S.draw.axes(gr, {x0: 0, x1: 800, y0: 0, y1: ymax, xl: "r (10³ km)", yl: "F (10²⁰ N)", stepX: 100, l: 54});
-      S.draw.area(gr, gx, function(x){ return x < 45 ? ymax : Fs(x); }, 50, 800, pal.red, 0.07);
-      S.draw.fn(gr, gx, function(x){ return x < 40 ? Infinity : Fs(x); }, pal.red, 2.8);
-      var d2 = d.value * 2;
-      if (d2 <= 800){ S.draw.line(gr, gx.X(d2), gx.Y(0), gx.X(d2), gx.Y(Fs(d2)), pal.grey, 1.2, [4, 4]); S.draw.dot(gr, gx.X(d2), gx.Y(Fs(d2)), 5, "#ffffff"); gr.ctx.strokeStyle = pal.red; gr.ctx.lineWidth = 2; gr.ctx.beginPath(); gr.ctx.arc(gx.X(d2), gx.Y(Fs(d2)), 5, 0, 7); gr.ctx.stroke(); P5x.tag(gr, "2r : F ÷ 4", gx.X(d2) + (gx.X(d2) > gr.W - 110 ? -8 : 8), Math.min(gx.Y(Fs(d2)) - 16, gx.Y(0) - 40), pal.red, {align: gx.X(d2) > gr.W - 110 ? "right" : "left", size: 11}); }
-      S.draw.line(gr, gx.X(d.value), gx.Y(0), gx.X(d.value), gx.Y(Fs(d.value)), pal.acc, 1.2, [4, 4]);
-      P5x.handle(gr, gx.X(d.value), gx.Y(Math.min(Fs(d.value), ymax)), pal.acc, 8);
-      var rl = gx.X(d.value) > gr.W - 120; P5x.tag(gr, "r = " + S.fmt(d.value, 0) + "·10³ km", gx.X(d.value) + (rl ? -12 : 12), gx.Y(0) - 14, pal.acc, {align: rl ? "right" : "left", size: 11});
-      ro.set(0, S.sci(F, 2) + " N"); ro.set(1, S.sci(aL, 2) + " m/s²"); ro.set(2, S.sci(aT, 2) + " m/s²");
-      ro.set(3, S.fmt(T / 86400, 1) + " jours"); ro.set(4, S.fmt(vL / 1000, 2) + " km/s");
-      nt.set("F = G·M·m/r² = " + S.sci(F, 2) + " N. À la distance moyenne réelle (384 000 km, masses réelles), on trouve 1,98·10²⁰ N et 27,3 jours. Période : T = 2π·√(r³/(G·(M + m))).", "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, P = {}, drag = null, v = {r: R0, a: 1, b: 1}, an = 0;
+    var d = k.slider("Distance r entre les centres", 50, 800, 1, 384, "·10³ km", stop), fT = k.slider("Masse de la Terre m₁ (1 = vraie masse)", 0.5, 5, 0.1, 1, "", stop), fL = k.slider("Masse de la Lune m₂ (1 = vraie masse)", 0.1, 10, 0.1, 1, "", stop);
+    k.button("Distance réelle (384 000 km)", function(){ stop(); d.set(384); lire(); }); k.button("Doubler la distance", function(){ stop(); d.set(Math.min(800, d.value * 2)); lire(); });
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Force F (sur chaque astre)", "Accélération de la Lune", "Accélération de la Terre", "Période de révolution", "Vitesse de la Lune"]), nt = D.note(k);
+    function lire(){ v = {r: +d.value, a: +fT.value, b: +fL.value}; }
+    function stop(){ if (demo.on){ an = ang(demo.t); } demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function etat(t){ return {r: va(t, [[8.6, 384], [10.4, 768], [15.2, 768], [16.9, 384]]), a: 1, b: va(t, [[16.9, 1], [17.9, 0.5], [20.9, 0.5], [21.7, 1]])}; }
+    /* angle de la Lune sur son orbite : 1 s à l'écran = 2,4 h ; plus loin, elle tourne moins vite (période en r^1,5) */
+    var AN = (function(){ var L = [0], i, a = 0; for (i = 1; i <= 280; i++){ var r = etat(i / 10).r; a += 0.1 * 1.318 * Math.pow(384 / r, 1.5); L.push(a); } return L; })();
+    function ang(t){ var i = Math.min(278, Math.floor(t * 10)), f = t * 10 - i; return (-12 + D.lerp(AN[i], AN[i + 1], D.clamp(f, 0, 1))) * Math.PI / 180; }
+    function drive(t){ v = etat(t); d.set(Math.round(v.r)); fT.set(1); fL.set(Math.round(v.b * 10) / 10); an = ang(t); }
+    var TI = [[0, "Terre ou Lune : qui attire le plus ?"],
+      [3.6, [["Deux forces égales : "], ["1,99·10^{20} N", "OR"]], ["autant sur la Terre que sur la Lune"]],
+      [8.4, "On double la distance"],
+      [10.9, [["Distance × 2", "VE"], [" : "], ["force ÷ 4", "OR"]], ["0,497·10^{20} N : dans la formule, *r* est au carré", "dans la formule, *r* est au carré"]],
+      [15.2, "Et si la Lune était plus légère ?"],
+      [18.2, [["Masse ÷ 2", "BL"], [" : "], ["force ÷ 2", "OR"]], ["0,993·10^{20} N sur chaque astre"]],
+      [21.9, [["Aucune : "], ["deux forces égales", "OR"]], ["mais la Lune, 81 fois plus légère, accélère 81 fois plus", "la Lune, 81 fois plus légère, accélère 81 fois plus"]]];
+    function sci(x, n){ var e = Math.floor(Math.log10(x) + 1e-12), m = x / Math.pow(10, e); if (+m.toFixed(n) >= 10){ m /= 10; e++; } return D.fx(m, n) + "·10^{" + (e < 0 ? "−" + -e : e) + "}"; }
+    /* force : toujours en 10²⁰ N entre 0,1 et 999, sinon puissance de dix */
+    function fN(F){ var q = F / 1e20; return q >= 0.1 && q < 1000 ? D.fx(q, q >= 100 ? 0 : q >= 10 ? 1 : q >= 0.9995 ? 2 : 3) + "·10^{20}" : sci(F, 2); }
+    c.pointer(function(type, q){ var p = V.pt(q), A = P.A, h = null; if (!A) return; if (Math.hypot(p.x - P.mx, p.y - P.my) < P.rl + 16) h = "lune"; else if (p.x > A.L - 10 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 20) h = "courbe";
+      if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down"){ drag = h; if (h) stop(); }
+      if (drag && (type === "drag" || type === "down")){ if (drag === "courbe") d.set(D.clamp(Math.round(A.ix(p.x)), 50, 800)); else if (type === "drag") d.set(D.clamp(Math.round(Math.hypot(p.x - P.ex, p.y - P.ey) / P.ech), 50, 800)); lire(); } if (type === "up") drag = null; });
+    /* ---- astres au trait ---- */
+    function terre(ctx, x, y, R, rot){ M.cercle(ctx, x, y, R, "BL", 2, M.pale(ctx, "BL", 0.86)); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 1, 0, 6.2832); ctx.clip(); ctx.translate(x, y); ctx.fillStyle = M.pale(ctx, "VE", 0.55).slice(1); ctx.strokeStyle = M.col(ctx, "VE"); ctx.lineWidth = Math.max(0.7, R / 70); ctx.lineJoin = "round";
+        TERRES.forEach(function(L){ ctx.beginPath(); L.forEach(function(p, i){ var q = L[(i + 1) % L.length], n = Math.ceil(Math.max(1, Math.abs(q[0] - p[0]) / 8)), j; for (j = 0; j < n; j++){ var lo = (p[0] + (q[0] - p[0]) * j / n) * Math.PI / 180 + rot, la = Math.cos((p[1] + (q[1] - p[1]) * j / n) * Math.PI / 180) * R; ctx[i + j ? "lineTo" : "moveTo"](Math.cos(lo) * la, -Math.sin(lo) * la); } }); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+        ctx.strokeStyle = M.col(ctx, "BL"); ctx.globalAlpha *= 0.28; ctx.lineWidth = 0.8; [30, 60].forEach(function(l){ ctx.beginPath(); ctx.arc(0, 0, R * Math.cos(l * Math.PI / 180), 0, 6.2832); ctx.stroke(); }); for (var i = 0; i < 12; i++){ ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(rot + i * Math.PI / 6) * R, -Math.sin(rot + i * Math.PI / 6) * R); ctx.stroke(); } ctx.restore(); }); }
+    function lune(ctx, x, y, R, rot){ M.cercle(ctx, x, y, R, "EN", 1.8, M.pale(ctx, "GR", 0.78)); [[0.35, 0.3, 0.24], [-0.4, 0.1, 0.17], [0.05, -0.5, 0.2], [-0.15, 0.55, 0.13], [0.55, -0.3, 0.12], [-0.5, -0.42, 0.11]].forEach(function(q){ var a = Math.cos(rot), b = Math.sin(rot); M.cercle(ctx, x + (q[0] * a - q[1] * b) * R, y - (q[0] * b + q[1] * a) * R, q[2] * R, "GR", 1, M.pale(ctx, "GR", 0.6)); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, m1 = MT * v.a, m2 = ML * v.b, r = v.r * 1e6, F = GG * m1 * m2 / (r * r), F20 = F / 1e20, aL = F / m2, aT = F / m1, T = 2 * Math.PI * Math.sqrt(r * r * r / (GG * (m1 + m2))), vL = 2 * Math.PI * r * m1 / (m1 + m2) / T, cache = on && t < 3.6;
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Même force sur les deux : "], [fN(F) + " N", "OR"]], [D.nz(r / 1e6, 0) + " 000 km entre les centres ; en vrai, 1,99·10^{20} N", D.nz(r / 1e6, 0) + " 000 km entre les centres"]);
+      M.eq(ctx, [["*F*", "OR"], " = ", {f: [["*G* ", ["*m*_{1}", "BL"], " ", ["*m*_{2}", "BL"]], [["*r*^{2}", "VE"]]]}, " = ", cache ? ["?", "OR"] : [fN(F) + " N", "OR"]], W / 2, 122, {s: mob ? 33 : 37, mx: W - 30});
+      /* géométrie : rayons des astres agrandis, distances à l'échelle entre elles */
+      var RTm = mob ? W * 0.143 : Math.min(84, W * 0.157), e0 = (W - 30 - RTm * 1.3) / 800, rp = v.r * e0, RT = RTm * Math.pow(D.clamp(v.a, 0.5, 1.4), 1 / 3), RL = RTm * 0.273 * Math.pow(v.b, 1 / 3), kk = Math.min(1, rp * 0.86 / (RT + RL)), cy = 303; RT *= kk; RL = Math.max(3.5, RL * kk);
+      var ca = Math.cos(an), sa = Math.sin(an), ex = D.clamp(W / 2 - (rp * ca + RL - RT) / 2, 14 + RT, W), ey = cy + rp * sa * 0.5, mx = ex + rp * ca, my = ey - rp * sa; P.ex = ex; P.ey = ey; P.mx = mx; P.my = my; P.rl = RL; P.ech = e0;
+      /* orbite, puis astres */
+      D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(0, 190, W, 224); ctx.clip(); ctx.strokeStyle = M.col(ctx, "CL"); ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(ex, ey, rp, -0.62, 0.62); ctx.stroke(); ctx.restore(); });
+      terre(ctx, ex, ey, RT, T0 * 0.6283); lune(ctx, mx, my, RL, an);
+      /* cote de la distance, sous les astres */
+      var of = RT + (mob ? 20 : 22), ox = sa * of, oy = ca * of; M.line(ctx, [[ex, ey], [ex + ox * 1.06, ey + oy * 1.06]], "VE", 1, [3, 4]); M.line(ctx, [[mx, my], [mx + ox * 1.06, my + oy * 1.06]], "VE", 1, [3, 4]);
+      if (rp > 150) M.cote(ctx, ex + ox, ey + oy, mx + ox, my + oy, "*r* = " + D.fx(Math.round(v.r), 0) + " 000 km", "VE", mob ? 15 : 17); else { M.fl(ctx, (ex + mx) / 2 + ox, (ey + my) / 2 + oy, ex + ox, ey + oy, "VE", 1.2, 7); M.fl(ctx, (ex + mx) / 2 + ox, (ey + my) / 2 + oy, mx + ox, my + oy, "VE", 1.2, 7); M.T(ctx, "*r* = " + D.fx(Math.round(v.r), 0) + " 000 km", (ex + mx) / 2 + ox, (ey + my) / 2 + oy + 17, {s: mob ? 15 : 17, c: "VE", a: "center"}); }
+      var ec = Math.max(0, (88 - (mx - ex)) / 2), el = Math.max(ec, ex + RT + 42 - mx);
+      function nomF(x, y, i){ M.nomvec(ctx, "F", i, D.clamp(x, 52, W - 52), y, mob ? 18 : 19, "OR", "center"); }
+      /* flèches : même échelle pour les deux, écrite à côté */
+      var u = 1, px = 0.465 * 384 * e0 / 1.981, lim = 0.475 * rp; if (!on && (F20 * px > lim || F20 * px < 0.22 * lim)) u = D.nice(F20 * px / lim); var L = F20 * px / u, ap = on ? D.ease(D.u(t, 3.6, 4.4)) : 1;
+      if (ap > 0){ var ll = L * ap, wv = 3.2; M.fl(ctx, ex, ey, ex + ca * ll, ey - sa * ll, "OR", wv, Math.min(13, 5 + ll * 0.45)); M.fl(ctx, mx, my, mx - ca * ll, my + sa * ll, "OR", wv, Math.min(13, 5 + ll * 0.45)); M.pt(ctx, ex, ey, "OR", 3); M.pt(ctx, mx, my, "OR", 3); ctx.save(); ctx.globalAlpha *= D.u(ap, 0.6, 1); var s = mob ? 17 : 19; nomF(ex - ec, ey - RT - 17, "Lune/Terre"); nomF(mx + el, my - RL - 17, "Terre/Lune"); ctx.restore(); }
+      M.T(ctx, "Terre", ex - ec, ey - RT - (ap > 0 ? 42 : 17), {s: mob ? 16 : 18, a: "center"}); M.T(ctx, "Lune", Math.min(mx + el, W - 32), my - RL - (ap > 0 ? 42 : 17), {s: mob ? 16 : 18, a: "center"});
+      /* échelle des flèches */
+      if (ap > 0){ M.fl(ctx, 20, 434, 20 + px, 434, "OR", 2, 8); M.T(ctx, D.nz(u, 4) + "·10^{20} N", 20 + px + 9, 434, {s: 14, c: "OR"}); }
+      M.T(ctx, "astres agrandis, vus du pôle Nord", W - 16, 434, {s: 13.5, c: "GR", a: "right", st: "i"});
+      /* courbe F(r) */
+      var F0 = GG * m1 * m2 / 1e20, f = function(x){ return F0 / (x * x * 1e12); }, y1 = 4.5, f0 = f(384); if (!on && (f0 > 4.3 || f0 < 0.9)) y1 = D.nice(f0 * 1.9); var st = y1 === 4.5 ? 1 : y1 / 5, yt = [], i; for (i = 1; i * st <= y1 * 0.98; i++) yt.push([i * st, D.nz(i * st, 3)]);
+      var A = P.A = M.axes(ctx, {L: mob ? 46 : 56, R: W - 30, T: 464, B: H - 66, x0: 0, x1: 800, y0: 0, y1: y1, xt: [200, 400, 600, 800].map(function(z){ return [z, D.fx(z, 0)]; }), yt: yt, quad: true, nx: "", ny: "*F* (10^{20} N)"}); M.T(ctx, "*r* (milliers de km)", A.R + 12, A.B + 32, {s: 14.5, a: "right"});
+      var aC = on ? D.u(t, 3.6, 4.2) : 1; if (aC > 0){ ctx.save(); ctx.globalAlpha *= aC; M.courbe(ctx, f, A, 50, 800, "OR", 2.6, null, 260); var yp = Math.min(f(v.r), y1), X = A.X(v.r), Y = A.Y(yp) + (f(v.r) > y1 ? 18 : 0);
+        if (on && t > 8.4 && t < 15.4 || on && t > 16.9 && t < 21.7){ var ref = A.Y(1.981), xr = A.X(384); M.pt(ctx, xr, ref, M.pale(ctx, "OR", 0.5), 5); if (t < 15.4){ M.line(ctx, [[xr, ref], [X, ref]], "VE", 1.4, [4, 4]); M.line(ctx, [[X, ref], [X, Y]], "OR", 1.4, [4, 4]); if (t > 10.9){ M.T(ctx, "× 2", (xr + X) / 2, ref - 13, {s: 17, c: "VE", a: "center"}); M.T(ctx, "÷ 4", X - 9, (ref + Y) / 2, {s: 17, c: "OR", a: "right"}); } } else { M.line(ctx, [[X, ref], [X, Y]], "OR", 1.4, [4, 4]); if (t > 18.2) M.T(ctx, "÷ 2", X + 12, (ref + Y) / 2 - 3, {s: 17, c: "BL"}); } }
+        M.line(ctx, [[X, A.B], [X, Y]], "VE", 1.3, [4, 4]); if (on) M.pt(ctx, X, Y, "OR", 7); else M.poi(ctx, X, Y, "OR", 8, T0); if (f(v.r) > y1) M.T(ctx, "↑ " + D.nz(f(v.r), 1), X + 15, Y, {s: 15, c: "OR"}); ctx.restore(); }
+      if (!on) M.poi(ctx, mx + RL * 0.0, my, "VE", Math.min(7, RL * 0.6), T0);
+      M.leg(ctx, W, H - 13, [["*F* : force", "OR"], ["*m* : masses", "BL"], ["*r* : distance", "VE"]], mob ? 14 : 15.5); V.end();
+      var tx = function(s){ return s.replace(/\^\{([^}]*)\}/g, function(m, e){ return e.split("").map(function(z){ return z === "−" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+z]; }).join(""); }); };
+      ro.set(0, cache ? "?" : tx(fN(F)) + " N"); ro.set(1, cache ? "?" : tx(sci(aL, 2)) + " m/s²"); ro.set(2, cache ? "?" : tx(sci(aT, 2)) + " m/s²"); ro.set(3, D.fx(T / 86400, 1) + " jours"); ro.set(4, D.fx(vL / 1000, 2) + " km/s");
+      nt(cache ? "G = 6,67·10⁻¹¹ N·m²/kg², m₁ = 5,97·10²⁴ kg (Terre), m₂ = 7,35·10²² kg (Lune)." : "F = G·m₁·m₂/r² avec m₁ = " + tx(sci(m1, 2)) + " kg et m₂ = " + tx(sci(m2, 2)) + " kg. Les deux astres subissent la même force ; la Lune accélère " + D.fx(m1 / m2, m1 / m2 < 10 ? 1 : 0) + " fois plus que la Terre."); }
+    k.draw(function(){ if (!demo.on && !drag) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (!demo.on) an *= Math.exp(-dt * 3); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c07-terre-lune> */
 
 
 SFA.sim({

@@ -568,79 +568,93 @@ SFA.sim({
 })();
 /* </v8 p4-c07-eclipses> */
 
+/* <v8 p4-c07-phases> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat animé » : en haut la Lune en grand, telle qu'on la voit ; en bas le même instant vu d'en haut, avec la moitié éclairée et la moitié tournée vers la Terre */
+var H = 620;
 SFA.sim({
   id:"p4-c07-phases", ch:"c07", tag:"Astronomie",
   titre:"Les phases de la Lune",
-  resume:"La Lune est toujours à moitié éclairée par le Soleil ; selon sa position, on en voit plus ou moins.",
-  but:"Glisse la Lune sur son orbite (ou lance le mois en accéléré) : en haut la vue d'en haut, en bas ce qu'on voit depuis la Terre. Clique sur une phase de la frise pour y aller. Défi : place la Lune pour obtenir la phase demandée.",
+  resume:"Le Soleil éclaire toujours une moitié de la Lune ; selon sa position, on voit une part plus ou moins grande de cette moitié.",
+  but:"Glisse la Lune sur son orbite, ou fais glisser la grande Lune, et compare les deux vues : en haut ce qu'on voit depuis la Terre, en bas le même instant vu d'en haut. Clique sur une des huit petites phases pour y aller.",
   aRetenir:"Le Soleil éclaire toujours une moitié de la Lune. Les phases dépendent de l'angle Soleil–Terre–Lune : on voit de face la face éclairée à la pleine lune, de dos à la nouvelle lune. Le cycle dure environ 29,5 jours.",
   piege:"Les phases ne sont PAS dues à l'ombre de la Terre ! Cette ombre n'intervient que lors d'une éclipse de Lune. Sur ce schéma vu d'en haut, la Lune pleine semble tomber dans l'ombre, mais c'est un effet de la vue : l'orbite de la Lune est inclinée de 5° et, la plupart des mois, elle passe au-dessus ou en dessous de l'ombre (voir la simulation « Éclipses »).",
-  build:function(k,S){
-    var P = S.draw.palette, D2R = Math.PI / 180, c = PX.canvas(k, 0.62, 0.9), m = PX.canvas(k, 0.5, 0.78), st = {a:60, hint:true}, geo = {}, mgeo = {};
-    var al = k.slider("Angle Soleil – Terre – Lune", 0, 360, 5, 60, "°", function(v){ st.a = v; st.hint = false; });
-    var sh = k.toggle("Montrer l'ombre de la Terre (vue d'en haut, non à l'échelle, inclinaison de 5° invisible)", false);
-    var CH = [["","Aucun défi"],[90,"Défi : premier quartier"],[180,"Défi : pleine lune"],[270,"Défi : dernier quartier"],[45,"Défi : premier croissant"],[225,"Défi : gibbeuse décroissante"]];
-    var ch = k.select("Défi", CH, "");
-    var ro = k.readouts(["Âge de la Lune (jours)", "Partie éclairée visible", "Phase"]);
-    var lp = k.loop(function(dt){ st.a = (st.a + dt * 40) % 360; al.set(st.a); k.redraw(); });
-    k.button("▶ / ❚❚ Un mois en accéléré", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    var nt = k.note("", "");
-    var PH = [[0,"Nouvelle"],[45,"1er croissant"],[90,"1er quartier"],[135,"Gibbeuse +"],[180,"Pleine"],[225,"Gibbeuse −"],[270,"Dernier quart."],[315,"Dernier crois."]];
-    function nom(a){ return a < 10 || a > 350 ? "Nouvelle lune" : a < 80 ? "Premier croissant" : a <= 100 ? "Premier quartier" : a < 170 ? "Gibbeuse croissante" : a <= 190 ? "Pleine lune" : a < 260 ? "Gibbeuse décroissante" : a <= 280 ? "Dernier quartier" : "Dernier croissant"; }
-    var MARIA = [[-0.3,-0.35,0.28],[0.25,-0.2,0.22],[0.1,0.25,0.3],[-0.35,0.2,0.16],[0.45,0.3,0.12],[-0.05,-0.62,0.14]];
-    /* disque lunaire vu de la Terre : a = angle S-T-L, hémisphère nord */
-    function moonDisc(g, x, y, R, a){
-      var ctx = g.ctx, ar = a * D2R, wax = a <= 180, aa = wax ? ar : (360 - a) * D2R, ck = Math.cos(aa), sgn = wax ? 1 : -1, n = 48, j, yy, xr;
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.clip();
-      ctx.fillStyle = "#2a3550"; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
-      ctx.fillStyle = "rgba(120,150,200,.10)"; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
-      ctx.beginPath();
-      for (j = 0; j <= n; j++){ yy = -R + 2 * R * j / n; xr = Math.sqrt(Math.max(0, R * R - yy * yy)); ctx[j ? "lineTo" : "moveTo"](x + sgn * xr, y + yy); }
-      for (j = n; j >= 0; j--){ yy = -R + 2 * R * j / n; xr = Math.sqrt(Math.max(0, R * R - yy * yy)); ctx.lineTo(x + sgn * ck * xr, y + yy); }
-      ctx.closePath(); ctx.fillStyle = "#f3efe0"; ctx.fill(); ctx.clip();
-      ctx.fillStyle = "rgba(150,145,130,.38)"; MARIA.forEach(function(q){ ctx.beginPath(); ctx.arc(x + q[0] * R, y + q[1] * R, q[2] * R, 0, 6.2832); ctx.fill(); });
-      ctx.restore(); ctx.strokeStyle = "rgba(15,27,45,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.stroke();
-    }
-    PX.drag(k, c, function(){ return geo.mx == null ? [] : [{x:geo.mx, y:geo.my, r:16, set:function(px, py){ st.hint = false; var q = Math.atan2(py - geo.cy, geo.cx - px) / D2R; q = ((Math.round(q / 5) * 5) % 360 + 360) % 360; st.a = q; al.set(q); }}]; });
-    m.pointer(function(type, p){ if (type !== "down") return; (mgeo.strip || []).forEach(function(s){ if (Math.hypot(p.x - s.x, p.y - s.y) < s.r + 8){ st.a = s.a; al.set(s.a); st.hint = false; k.redraw(); } }); });
-    k.draw(function(){
-      var a = st.a, ar = a * D2R, ph = PX.phone(c), cx = c.W * 0.56, cy = c.H / 2, Ro = Math.min(c.W * 0.36, c.H / 2 - 24), Rm = ph ? 11 : 14, ctx;
-      c.clear(); ctx = c.ctx; PX.bg(c, "#0e1428", "#1b2342");
-      for (var s = 0; s < 40; s++){ ctx.fillStyle = "rgba(255,255,255," + (0.2 + 0.5 * ((s * 37) % 10) / 10) + ")"; ctx.fillRect((s * 97) % c.W, (s * 53) % c.H, 1.3, 1.3); }
-      S.draw.glow(c, -6, cy, 90, P.yellow, 0.6); PX.ball(c, 4, cy, ph ? 20 : 26, "#ffd24a");
-      for (var i = -3; i <= 3; i++){ if (!i) S.draw.line(c, 36, cy, cx - 24, cy, "rgba(255,226,130,.45)", 1.4, [6, 5]); else S.draw.line(c, 36, cy + i * 0.28 * Ro, cx - Ro - 20 > 60 ? cx - Ro - 14 : 70, cy + i * 0.28 * Ro, "rgba(255,226,130,.35)", 1.4); }
-      S.draw.label(c, "lumière du Soleil", 62, 14, {color:"#ffd24a", fill:"rgba(255,255,255,.1)", size:11, align:"left"});
-      if (sh.value){ ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(cx, cy - 20, c.W - cx, 40); S.draw.label(c, "ombre de la Terre", c.W - 62, cy - 32, {color:"#c9d3df", fill:"rgba(255,255,255,.1)", size:11}); }
-      ctx.strokeStyle = "rgba(200,210,235,.35)"; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
-      PX.ball(c, cx, cy, ph ? 18 : 22, "#2f7fd1"); S.draw.label(c, "Terre", cx, cy + 36, {color:"#9cc3ee", fill:"rgba(255,255,255,.1)", size:11.5});
-      var mx = cx - Ro * Math.cos(ar), my = cy + Ro * Math.sin(ar); geo.mx = mx; geo.my = my; geo.cx = cx; geo.cy = cy;
-      /* angle S-T-L */
-      ctx.strokeStyle = "rgba(244,197,66,.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, 34, Math.PI, Math.PI - ar, true); ctx.stroke();
-      S.draw.line(c, cx, cy, mx, my, "rgba(200,210,235,.3)", 1);
-      /* Lune : moitié tournée vers le Soleil éclairée */
-      ctx.fillStyle = "#2a3550"; ctx.beginPath(); ctx.arc(mx, my, Rm, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = "#f3efe0"; ctx.beginPath(); ctx.arc(mx, my, Rm, Math.PI / 2, 3 * Math.PI / 2); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx, my, Rm, 0, 6.2832); ctx.stroke();
-      PX.grip(c, mx, my, P.yellow, st.hint ? "glisse la Lune" : null, 5);
-      S.draw.label(c, S.fmt(a, 0) + " °", cx - 52 * Math.cos(ar / 2), cy + 52 * Math.sin(ar / 2) * 0.6 + (ar < 0.6 ? -14 : 0), {color:"#ffd24a", fill:"rgba(255,255,255,.1)", size:11});
-      /* vue depuis la Terre + frise */
-      m.clear(); var g = m.ctx; PX.bg(m, "#0e1428", "#1b2342");
-      var big = Math.min(m.H * 0.3, 62), sr = Math.min(15, m.W / 20), sy = m.H - sr - 22, bx = m.W / 2, by = 14 + big;
-      moonDisc(m, bx, by, big, a);
-      S.draw.label(m, (ph ? "Vue de la Terre · " : "Vue depuis la Terre (hémisphère nord) · ") + nom(a), m.W / 2, 11, {color:"#ffd24a", fill:"rgba(255,255,255,.1)", size:ph ? 11 : 12});
-      mgeo.strip = [];
-      PH.forEach(function(q, j){
-        var x = (j + 0.5) * m.W / 8, cur = Math.abs(((a - q[0] + 540) % 360) - 180) < 22.5;
-        moonDisc(m, x, sy, sr, q[0]); mgeo.strip.push({x:x, y:sy, r:sr, a:q[0]});
-        if (cur){ g.strokeStyle = P.yellow; g.lineWidth = 2.4; g.beginPath(); g.arc(x, sy, sr + 4, 0, 6.2832); g.stroke(); }
-        S.draw.text(m, ph ? ["N","PC","PQ","G+","P","G−","DQ","DC"][j] : q[1], x, sy + sr + 12, {size:ph ? 10 : 9.5, color:cur ? "#ffd24a" : "#9aa7bb", weight:700});
-      });
-      var frac = (1 - Math.cos(ar)) / 2;
-      ro.set(0, S.fmt(a / 360 * 29.53, 1) + " j"); ro.set(1, S.fmt(frac * 100, 0) + " %"); ro.set(2, nom(a));
-      var tg = ch.value === "" ? null : +ch.value;
-      if (tg == null) nt.set("Moitié éclairée toujours tournée vers le Soleil : depuis la Terre, on en voit " + S.fmt(frac * 100, 0) + " %.", "");
-      else { var ok = Math.abs(((a - tg + 540) % 360) - 180) <= 12; nt.set(ok ? "Réussi : angle Soleil–Terre–Lune de " + S.fmt(a, 0) + " °, c'est bien « " + nom(a).toLowerCase() + " »." : "Place la Lune pour obtenir la phase demandée. Indice : à la pleine lune, la Terre est entre le Soleil et la Lune.", ok ? "" : "warn"); }
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {}, drag = null, DR = Math.PI / 180, a = 30, joue = false, tex = null;
+    var al = k.slider("Angle Soleil – Terre – Lune", 0, 360, 5, 60, "°", function(){ stop(); a = +al.value; }), sh = k.toggle("Montrer l'ombre de la Terre (vue d'en haut, non à l'échelle, inclinaison de 5° invisible)", false, function(){ stop(); });
+    var PH = [[0, "Nouvelle lune"], [45, "Premier croissant"], [90, "Premier quartier"], [135, "Gibbeuse croissante"], [180, "Pleine lune"], [225, "Gibbeuse décroissante"], [270, "Dernier quartier"], [315, "Dernier croissant"]];
+    k.button("▶ / ❚❚ Un mois en accéléré", function(){ if (demo.on){ stop(); joue = true; } else joue = !joue; }, true);
+    var demo = D.demo(k, function(){ joue = false; sh.set(false); drive(0); }), ro = k.readouts(["Âge de la Lune (jours)", "Partie éclairée visible", "Phase"]), nt = D.note(k);
+    function stop(){ demo.stop(); joue = false; } function pose(v){ a = ((v % 360) + 360) % 360; al.set(Math.round(a / 5) * 5); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], L[i][2] ? D.u(t, L[i - 1][0], L[i][0]) : D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ pose(va(t, [[0, 30], [3.2, 50, 1], [6.9, 90], [10, 90], [12.6, 180], [16, 180], [20.3, 360], [27.5, 750, 1]])); }
+    var TI = [[0, "Pourquoi la Lune change de forme ?", "", 1],
+      [3.2, "Une moitié est toujours éclairée", ["celle qui est tournée vers le Soleil"]],
+      [7.0, [["Premier quartier : "], ["50 %", D.BLUE]], ["on voit autant de clair que de sombre"]],
+      [10.0, "Elle avance : on en voit plus", ""],
+      [12.7, [["Pleine lune : "], ["100 %", D.BLUE]], ["sa moitié éclairée est juste en face de nous"]],
+      [16.0, "Puis on en voit de moins en moins", ""],
+      [20.4, "Elle tourne : notre vue change", ["on voit plus ou moins sa moitié éclairée ; un tour : 29,5 jours", "on voit plus ou moins sa moitié éclairée"]]];
+    function nom(z){ return z < 10 || z > 350 ? "Nouvelle lune" : z < 80 ? "Premier croissant" : z <= 100 ? "Premier quartier" : z < 170 ? "Gibbeuse croissante" : z <= 190 ? "Pleine lune" : z < 260 ? "Gibbeuse décroissante" : z <= 280 ? "Dernier quartier" : "Dernier croissant"; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), b = null; if (!G.m) return; if (Math.hypot(p.x - G.m[0], p.y - G.m[1]) < 28) b = "m"; else if (Math.hypot(p.x - G.g[0], p.y - G.g[1]) < G.g[2] + 8) b = "g"; else PH.forEach(function(q, i){ if (Math.hypot(p.x - G.i[i][0], p.y - G.i[i][1]) < 19) b = i; });
+      if (type === "move"){ c.cv.style.cursor = b === "m" ? "grab" : b === "g" ? "ew-resize" : b !== null ? "pointer" : "default"; return; }
+      if (type === "down" && b !== null){ stop(); if (typeof b === "number") pose(PH[b][0]); else drag = [b, p.x, a]; } if (type === "up") drag = null;
+      if (type === "drag" && drag) pose(drag[0] === "m" ? Math.round(Math.atan2(p.y - G.o[1], G.o[0] - p.x) / DR / 5) * 5 : Math.round((drag[2] + (drag[1] - p.x) * 0.75) / 5) * 5); });
+    /* ---- la Lune vue de la Terre ---- */
+    var MER = [[-0.34, -0.36, 0.27], [-0.14, -0.20, 0.20], [0.22, -0.30, 0.21], [0.36, -0.10, 0.20], [0.56, -0.20, 0.12], [-0.52, 0.02, 0.26], [-0.40, 0.28, 0.20], [-0.14, 0.34, 0.15], [0.44, 0.14, 0.15], [0.02, -0.72, 0.10]], CR = [[0.06, 0.70, 0.075], [-0.20, -0.02, 0.055], [-0.46, -0.10, 0.035], [0.30, 0.48, 0.05], [0.56, 0.44, 0.06], [-0.30, 0.66, 0.045], [0.10, 0.46, 0.035], [0.72, 0.12, 0.04], [0.14, -0.52, 0.03], [-0.62, -0.42, 0.035], [0.34, 0.74, 0.04]];
+    function texture(){ var n = 420, t = document.createElement("canvas"), x = t.getContext("2d"); t.width = t.height = n; x.translate(n / 2, n / 2); x.scale(n / 2, n / 2); x.beginPath(); x.arc(0, 0, 1, 0, 6.2832); x.clip(); x.fillStyle = "#efe8d6"; x.fillRect(-1, -1, 2, 2);
+      MER.forEach(function(q){ var g = x.createRadialGradient(q[0], q[1], q[2] * 0.3, q[0], q[1], q[2] * 1.15); g.addColorStop(0, "rgba(138,134,124,.62)"); g.addColorStop(0.75, "rgba(146,142,131,.46)"); g.addColorStop(1, "rgba(146,142,131,0)"); x.fillStyle = g; x.beginPath(); x.arc(q[0], q[1], q[2] * 1.15, 0, 6.2832); x.fill(); });
+      for (var i = 0; i < 13; i++){ var an = i * 0.483 + 0.2, l = 0.3 + 0.28 * ((i * 7) % 5) / 5; x.strokeStyle = "rgba(255,252,240,.38)"; x.lineWidth = 0.014; x.beginPath(); x.moveTo(0.06 + Math.cos(an) * 0.09, 0.70 + Math.sin(an) * 0.09); x.lineTo(0.06 + Math.cos(an) * l, 0.70 + Math.sin(an) * l); x.stroke(); }
+      CR.forEach(function(q){ x.fillStyle = "rgba(110,104,92,.55)"; x.beginPath(); x.arc(q[0], q[1], q[2], 0, 6.2832); x.fill(); x.fillStyle = "rgba(255,253,244,.85)"; x.beginPath(); x.arc(q[0] + q[2] * 0.2, q[1] + q[2] * 0.2, q[2] * 0.72, 0, 6.2832); x.fill(); });
+      var g2 = x.createRadialGradient(0, 0, 0.55, 0, 0, 1); g2.addColorStop(0, "rgba(70,62,48,0)"); g2.addColorStop(1, "rgba(70,62,48,.30)"); x.fillStyle = g2; x.fillRect(-1, -1, 2, 2); return t; }
+    function contour(ctx, x, y, R, f){ f = ((f % 360) + 360) % 360; var w = f <= 180, kk = Math.cos((w ? f : 360 - f) * DR), s = w ? 1 : -1; ctx.beginPath(); ctx.arc(x, y, R, -Math.PI / 2, Math.PI / 2, s < 0); ctx.ellipse(x, y, Math.abs(kk) * R, R, 0, Math.PI / 2, -Math.PI / 2, (kk > 0) === (s > 0)); ctx.closePath(); }
+    function grande(ctx, x, y, R, f){ var i, n = 14; if (!tex) tex = texture(); D.disc(ctx, x, y, R, "#25314a"); ctx.save(); ctx.globalAlpha = 0.10; ctx.drawImage(tex, x - R, y - R, 2 * R, 2 * R); ctx.restore(); var g = f <= 180 ? f : 360 - f; for (i = 0; i < n; i++){ var ff = D.clamp(g - 7 + i, 0, 180); if (g < 3 || ff <= 0) continue; if (g > 177) ff = 180; ctx.save(); contour(ctx, x, y, R, f <= 180 ? ff : 360 - ff); ctx.clip(); ctx.globalAlpha = 1 / (i + 1); ctx.drawImage(tex, x - R, y - R, 2 * R, 2 * R); ctx.restore(); } }
+    function petite(ctx, x, y, R, f){ D.disc(ctx, x, y, R, "#33415c"); if (f !== 0){ contour(ctx, x, y, R, f); ctx.fillStyle = "#f6efd9"; ctx.fill(); } ctx.strokeStyle = D.dk(ctx) ? "rgba(200,215,240,.5)" : "#33415c"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.stroke(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), mob = W < 420, ar = a * DR, fr = (1 - Math.cos(ar)) / 2, pc = Math.round(fr * 100), i, nm = nom(a), jr = a / 360 * 29.53;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [[nm + " : "], [pc + " %", D.BLUE]], pc === 0 ? ["sa moitié éclairée nous tourne le dos"] : pc === 100 ? ["sa moitié éclairée est juste en face de nous"] : ["part du disque qu'on voit éclairée, jour " + D.fx(jr, 1) + " sur 29,5", "part éclairée visible, jour " + D.fx(jr, 1)]);
+      /* ---- en haut : le ciel vu de la Terre ---- */
+      var y0 = 92, y1 = 322, mx = W / 2, my = 200, R = 88; G.g = [mx, my, R];
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, y0, W - 20, y1 - y0, 14); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y0, 0, y1, [[0, "#0a1228"], [0.7, "#1a2a52"], [1, "#2c4273"]]); ctx.fillRect(0, y0, W, y1 - y0);
+        for (i = 0; i < 46; i++){ var sx = 10 + Math.abs(Math.sin(i * 127.1 + 3) * 437.5) % 1 * (W - 20), sy = y0 + 30 + Math.abs(Math.sin(i * 311.7 + 1) * 437.5) % 1 * 165; if (Math.hypot(sx - mx, sy - my) < R + 6) continue; D.disc(ctx, sx, sy, 0.7 + (i % 3) * 0.35, "rgba(255,255,255," + (0.35 + 0.4 * Math.abs(Math.sin(T0 * 0.9 + i * 1.7))) + ")"); }
+        ctx.fillStyle = D.rad(ctx, mx, my, R * 0.9, R * 1.75, [[0, "rgba(245,236,205," + 0.36 * fr + ")"], [1, "rgba(245,236,205,0)"]]); ctx.fillRect(mx - R * 2, y0, R * 4, y1 - y0); grande(ctx, mx, my, R, a);
+        function colline(b, h1, p, col){ ctx.beginPath(); ctx.moveTo(0, y1); for (var x = 0; x <= W + 6; x += 6) ctx.lineTo(x, b - h1 * Math.sin(x / W * Math.PI * 1.7 + p) - h1 * 0.3 * Math.sin(x / W * 11 + p * 2)); ctx.lineTo(W + 6, y1); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); } colline(307, 9, 0.5, "#1b2b4f"); colline(315, 7, 2.6, "#0c1630");
+        for (i = 0; i < 9; i++){ var tx = [26, 38, 47, 92, 101, W - 116, W - 62, W - 51, W - 34][i], th = [20, 26, 17, 14, 19, 15, 24, 18, 27][i]; ctx.fillStyle = "#0c1630"; ctx.beginPath(); ctx.moveTo(tx - th * 0.26, 318); ctx.lineTo(tx, 314 - th); ctx.lineTo(tx + th * 0.26, 318); ctx.fill(); } ctx.restore();
+        D.T(ctx, "vu de la Terre", 24, y0 + 17, {s:13.5, w:800, c:"#c9d8f2", a:"left"}); D.T(ctx, pc + " %", W - 24, y0 + 19, {s:19, w:800, c:"#ffe08a", a:"right"}); });
+      if (!on) D.raw(ctx, function(){ [-1, 1].forEach(function(s){ var x = mx + s * (R + 20 + 2 * Math.sin(T0 * 3)); D.arrow(ctx, x, my, x + s * 16, my, "rgba(201,216,242,.8)", 2.6, 9); }); });
+      /* ---- en bas : le même instant vu d'en haut ---- */
+      var cx = W * (mob ? 0.545 : 0.53), cy = 470, Ro = mob ? 72 : 82, Ri = mob ? 105 : 118, Rt = 23, Rl = 15, BU = dk ? "#7db2ff" : D.BLUE, JA = "#f2b632"; G.o = [cx, cy];
+      /* lumière du Soleil : rayons parallèles */
+      D.raw(ctx, function(){ for (i = -4; i <= 4; i++){ var y = cy + i * 29; D.line(ctx, [[22, y], [W - 12, y]], dk ? "rgba(255,211,77,.10)" : "rgba(240,170,20,.13)", 1.5); for (var j = 0; j < 5; j++){ var u = (T0 * 0.11 + j / 5 + (i + 4) * 0.137) % 1; D.disc(ctx, 30 + u * (W - 44), y, 2.1, dk ? "rgba(255,211,77," + 0.6 * Math.sin(Math.PI * u) + ")" : "rgba(226,138,10," + 0.75 * Math.sin(Math.PI * u) + ")"); } }
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 330, W, 290); ctx.clip(); ctx.fillStyle = D.rad(ctx, -14, cy, 30, 78, [[0, "rgba(255,205,70,.85)"], [1, "rgba(255,205,70,0)"]]); ctx.fillRect(0, cy - 80, 80, 160); D.disc(ctx, -14, cy, 48, "#ffcf3f"); ctx.strokeStyle = "#f2a41c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-14, cy, 48, 0, 6.2832); ctx.stroke(); ctx.restore();
+        if (sh.value){ ctx.fillStyle = dk ? "rgba(0,0,0,.45)" : "rgba(19,35,58,.22)"; ctx.fillRect(cx, cy - Rt, W - 12 - cx, 2 * Rt); } });
+      D.T(ctx, "Soleil", 13, cy + 62, {s:13.5, w:800, c:D.OTX, a:"left", halo:true}); D.T(ctx, "vu d'en haut", 18, 342, {s:13.5, w:800, c:D.MUT, a:"left"});
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(160,185,225,.55)" : "rgba(60,85,125,.5)"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); });
+      var px = cx - Ro * Math.cos(ar), py = cy + Ro * Math.sin(ar), dir = Math.atan2(py - cy, px - cx); G.m = [px, py];
+      /* regard depuis la Terre */
+      D.raw(ctx, function(){ var nx = -Math.sin(dir) * Rl, ny = Math.cos(dir) * Rl, ex = cx + Math.cos(dir) * Rt, ey = cy + Math.sin(dir) * Rt; ctx.fillStyle = D.rgba(BU, 0.16); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(px + nx, py + ny); ctx.lineTo(px - nx, py - ny); ctx.closePath(); ctx.fill(); D.line(ctx, [[ex, ey], [px + nx, py + ny]], BU, 1.3); D.line(ctx, [[ex, ey], [px - nx, py - ny]], BU, 1.3); });
+      /* Terre : moitié jour, moitié nuit */
+      function demi(x, y, r, clair, sombre, fn){ D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip(); ctx.fillStyle = clair; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); if (fn) fn(); ctx.fillStyle = sombre; ctx.fillRect(x, y - r, r, 2 * r); ctx.restore(); ctx.strokeStyle = dk ? "#dbe7f8" : "#13233a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); }); }
+      demi(cx, cy, Rt, "#4f9be6", "rgba(10,20,45,.72)", function(){ ctx.save(); ctx.translate(cx, cy); ctx.rotate(-T0 * 0.35); ctx.fillStyle = "#5fb883"; [[0.5, 0.1, 0.34, 0.24], [-0.35, 0.45, 0.3, 0.2], [-0.3, -0.5, 0.28, 0.24], [0.35, -0.55, 0.16, 0.14]].forEach(function(q){ ctx.beginPath(); ctx.ellipse(q[0] * Rt, q[1] * Rt, q[2] * Rt, q[3] * Rt, 0.6, 0, 6.2832); ctx.fill(); }); D.disc(ctx, 0, 0, Rt * 0.16, "#ffffff"); ctx.restore(); });
+      if (a < 200) D.T(ctx, "Terre", cx, cy - 36, {s:13.5, w:800, c:D.BLUE, halo:true}); else D.T(ctx, "Terre", cx - 44, cy + 42, {s:13.5, w:800, c:D.BLUE, halo:true});
+      /* angle Soleil – Terre – Lune */
+      if (a > 4 && a < 356){ D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#ffb454" : "#c76a00"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 33, Math.PI, Math.PI - ar, true); ctx.stroke(); }); var mi = a < 40 ? 62 * DR : a > 320 ? 200 * DR : ar / 2, la = 53; D.T(ctx, Math.round(a) + "°", cx - la * Math.cos(mi), cy + la * Math.sin(mi), {s:14, w:800, c:dk ? "#ffb454" : D.OTX, halo:true}); }
+      /* Lune : moitié éclairée à gauche, arc bleu du côté vu de la Terre */
+      demi(px, py, Rl, "#ffe9a8", "#33415c", function(){ D.disc(ctx, px - 6, py - 4, 2.6, "rgba(150,130,80,.45)"); D.disc(ctx, px - 5, py + 6, 2, "rgba(150,130,80,.45)"); }); D.raw(ctx, function(){ ctx.strokeStyle = BU; ctx.lineWidth = 3.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(px, py, Rl + 4, dir + Math.PI / 2, dir + Math.PI * 1.5); ctx.stroke(); ctx.lineCap = "butt"; }); if (!on) D.appel(ctx, px, py, Rl + 7, "#1a5fa8", T0);
+      /* les huit phases autour, telles qu'on les voit */
+      G.i = []; PH.forEach(function(q, j){ var x = cx - Ri * Math.cos(q[0] * DR), y = cy + Ri * Math.sin(q[0] * DR), cur = Math.abs(((a - q[0] + 540) % 360) - 180) < 22.5, r = 11.5; G.i.push([x, y]); D.raw(ctx, function(){ D.disc(ctx, x, y, r + 3.5, dk ? "#101a2b" : "#eef1f5"); petite(ctx, x, y, r, q[0]); if (cur){ ctx.strokeStyle = BU; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, r + 4.5, 0, 6.2832); ctx.stroke(); } });
+        if (j % 2 === 0){ var s = 13, co = cur ? BU : D.MUT, L = ["nouvelle", "premier quartier", "pleine", "dernier quartier"][j / 2]; D.raw(ctx, function(){ D.T(ctx, L, j === 2 || j === 6 ? x + 22 : j ? x : x - 7, j === 2 || j === 6 ? y : y + 28, {s:s, w:800, c:cur ? BU : D.nt(ctx, D.MUT), a:j === 2 || j === 6 ? "left" : "center", halo:dk ? "#101a2b" : "#eef1f5"}); }); } });
+      /* légende */
+      D.raw(ctx, function(){ D.disc(ctx, 24, 583, 6, "#ffe9a8"); ctx.strokeStyle = dk ? "#dbe7f8" : "#13233a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(24, 583, 6, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = BU; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.arc(24, 607, 7, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }); D.T(ctx, mob ? "côté éclairé" : "côté éclairé par le Soleil", 36, 583, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, mob ? "côté vu d'ici" : "côté tourné vers la Terre", 36, 603, {s:13, w:700, c:D.MUT, a:"left"});
+      D.T(ctx, "jour " + D.fx(jr, 1), W - 18, 342, {s:14, w:800, c:D.INK, a:"right"}); V.end();
+      ro.set(0, D.fx(jr, 1) + " j"); ro.set(1, pc + " %"); ro.set(2, nm);
+      nt((sh.value ? "L'ombre de la Terre n'explique pas les phases : la plupart des mois, la Lune pleine passe au-dessus ou en dessous de cette ombre. " : "La moitié éclairée regarde toujours le Soleil : seule la part qu'on en voit change. ") + "Vue de l'hémisphère nord ; tailles et distances non à l'échelle."); }
+    k.draw(function(){ render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (joue) pose(a + dt * 40); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c07-phases> */
 })();

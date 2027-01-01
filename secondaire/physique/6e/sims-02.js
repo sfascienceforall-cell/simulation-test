@@ -584,88 +584,87 @@ SFA.sim({
 })();
 /* </v8 p6-c02-moteur-cc> */
 
+/* <v8 p6-c02-spectrometre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : l'instrument ouvert, vu de dessus ; les ions tournent, tombent sur la plaque, et la loupe les compte */
+var H = 620, CO = ["#1f6fc4", "#e08a1e", "#0f8a68"];
 SFA.sim({
   id: "p6-c02-spectrometre", ch: "c02", tag: "Niche · Chimie",
   titre: "Spectromètre de masse : trier des isotopes",
-  resume: "Des ions accélérés puis déviés par B se posent à 2r du point d'entrée : r = (1/B)·√(2·m·U/q). Place la fente pour collecter un isotope.",
-  but: "Choisis un élément. La tension U accélère les ions, le champ B les fait tourner en demi-cercle. Plus l'ion est lourd, plus il tombe loin. Glisse la fente sur la plaque, ou lance le défi : règle U ou B pour qu'un isotope précis passe dans la fente.",
+  resume: "Des ions accélérés puis déviés par B se posent à 2r du point d'entrée : r = (1/B)·√(2·m·U/q). Les plus lourds tombent plus loin.",
+  but: "Choisis un élément. La tension U accélère les ions, le champ B les fait tourner en demi-cercle. Plus l'ion est lourd, plus il tombe loin. La loupe agrandit la plaque et compte les ions. Fais glisser le collecteur sous la plaque pour récolter un seul isotope.",
   aRetenir: "Accélération : q·U = ½·m·v². Déviation : r = m·v/(q·B). D'où r = (1/B)·√(2·m·U/q). À U et B fixés, r est proportionnel à √m : les isotopes lourds tombent plus loin. La hauteur des pics donne l'abondance de chaque isotope.",
-  piege: "La tension U ne trie pas les isotopes : à U fixée, tous les ions de même charge reçoivent la même énergie cinétique, les plus lourds vont simplement moins vite. Le tri vient de la déviation dans B : l'ion le plus lourd a la plus grande quantité de mouvement, donc le plus grand rayon. Modèle : ions simplement chargés (q = +e), dans le vide, sans relativité.",
+  piege: "La tension U ne trie pas les isotopes : à U fixée, tous les ions de même charge reçoivent la même énergie cinétique, les plus lourds vont simplement moins vite. Le tri vient de la déviation dans B : l'ion le plus lourd a la plus grande quantité de mouvement, donc le plus grand rayon. Modèle : ions simplement chargés (q = +e), dans le vide, sans relativité. Le vol est montré très au ralenti.",
   build: function(k, S){
-    var c = k.canvas(440), P = S.draw.palette, Pm = window.PH6, u = 1.66054e-27, e = 1.60218e-19;
-    var els = {
-      Ne: {n: "Néon", s: "Ne", iso: [[20, 19.99244, 90.5], [22, 21.99139, 9.5]]},
-      Cl: {n: "Chlore", s: "Cl", iso: [[35, 34.96885, 75.8], [37, 36.96590, 24.2]]},
-      Mg: {n: "Magnésium", s: "Mg", iso: [[24, 23.98504, 79.0], [25, 24.98584, 10.0], [26, 25.98259, 11.0]]},
-      Cu: {n: "Cuivre", s: "Cu", iso: [[63, 62.92960, 69.2], [65, 64.92779, 30.8]]}
-    };
-    var sup = {20: "²⁰", 22: "²²", 35: "³⁵", 37: "³⁷", 24: "²⁴", 25: "²⁵", 26: "²⁶", 63: "⁶³", 65: "⁶⁵"};
-    var el = k.select("Élément", [["Ne", "Néon (²⁰Ne, ²²Ne)"], ["Cl", "Chlore (³⁵Cl, ³⁷Cl)"], ["Mg", "Magnésium (²⁴Mg, ²⁵Mg, ²⁶Mg)"], ["Cu", "Cuivre (⁶³Cu, ⁶⁵Cu)"]], "Ne", function(){ slit = null; goal = null; });
-    var U = k.slider("Tension d'accélération U", 200, 5000, 100, 2000, "V");
-    var B = k.slider("Champ B", 0.05, 0.5, 0.01, 0.2, "T");
-    var slit = null, goal = null, tt = 0, geo = {};   /* slit : position physique (m) de la fente, mesurée depuis la source */
-    function rad(mu, UU, BB){ return Math.sqrt(2 * mu * u * (UU === undefined ? U.value : UU) / e) / (BB === undefined ? B.value : BB); }
-    k.button("Défi : fais passer l'isotope le plus lourd dans la fente", function(){
-      var E = els[el.value], mu = E.iso[E.iso.length - 1][1], U0 = 400 + Math.round(Math.random() * 40) * 100, B0 = 0.1 + Math.round(Math.random() * 30) / 100;
-      slit = 2 * rad(mu, U0, B0); goal = {j: E.iso.length - 1, el: el.value};
-      U.set(U.value === U0 ? U0 + 600 : 2000); B.set(B.value === B0 ? B0 + 0.05 : 0.2);
-    }, true);
-    k.button("Retirer la fente", function(){ slit = null; goal = null; });
-    var ro = k.readouts(["Rayon (isotope léger)", "Rayon (isotope lourd)", "Écart entre les impacts", "Dans la fente"]);
-    var nt = k.note("Les ions décrivent un demi-cercle de rayon r, puis frappent la plaque à 2r de la source.");
-    var lp = k.loop(function(dt){ tt += dt; k.redraw(); }); lp.play();
-    function len(m){ return m >= 1 ? S.fmt(m, 2) + " m" : S.fmt(m * 100, 1) + " cm"; }
-    c.cv.style.touchAction = "none"; c.cv.style.cursor = "ew-resize";
-    c.pointer(function(t, p){
-      if ((t === "down" || t === "drag") && geo.sc){ var d = (p.x - geo.x0) / geo.sc; slit = Math.max(0.01, Math.min(d, (c.W - geo.x0 - 8) / geo.sc)); }
-    });
-    k.draw(function(){
-      c.clear(); Pm.bg(c); var ctx = c.ctx, W = c.W, H = c.H, E = els[el.value], iso = E.iso, cols = [P.acc, P.red, P.green];
-      var rs = iso.map(function(i){ return rad(i[1]); }), rmax = Math.max.apply(null, rs);
-      var yd = H - 130, x0 = 38, avail = W - x0 - 22, sc = Math.min(avail / (2 * rmax), (yd - 56) / rmax); geo.sc = sc; geo.x0 = x0;
-      /* champ sortant (points) */
-      for (var gx = 28; gx < W - 10; gx += 36) for (var gy = 28; gy < yd - 8; gy += 36){ ctx.strokeStyle = "#c5cfdd"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gx, gy, 4.6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(gx, gy, 1.3, 0, 7); ctx.fillStyle = "#c5cfdd"; ctx.fill(); }
-      S.draw.label(c, "B ⊙ (vers toi)", 12, 14, {color: P.grey, align: "left", size: 11.5});
-      /* plaque */
-      Pm.metal(c, 10, yd, W - 20, 8, 3, "#7d8795");
-      /* accélérateur : deux plaques et tension */
-      Pm.metal(c, x0 - 22, yd + 14, 44, 5, 2, "#c9a24a"); Pm.metal(c, x0 - 22, yd + 24, 44, 5, 2, "#7d8795");
-      S.draw.label(c, "U", x0 + 34, yd + 22, {color: P.amber, size: 11.5});
-      S.draw.dot(c, x0, yd + 4, 5, P.ink); S.draw.text(c, "source", x0, yd + 40, {size: 11.5, color: P.grey});
-      /* trajectoires et ions animés */
-      iso.forEach(function(i, j){
-        var R = rs[j] * sc, cxx = x0 + R;
-        ctx.beginPath(); ctx.arc(cxx, yd, R, Math.PI, 2 * Math.PI); ctx.strokeStyle = Pm.mix(cols[j], "#ffffff", 0.45); ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
-        var T = 2.2 + 1.2 * Math.sqrt(rs[j] / rmax), ph = ((tt + j * 0.4) % (T + 0.5)) / T, f = Math.min(1, ph);
-        for (var q = 8; q >= 0; q--){ var ff = Math.max(0, f - q * 0.012), aa = Math.PI + ff * Math.PI; if (f >= 1 && q > 0) continue; ctx.globalAlpha = 1 - q * 0.11; S.draw.dot(c, cxx + R * Math.cos(aa), yd + R * Math.sin(aa), q ? 3 : 5.2, cols[j]); }
-        ctx.globalAlpha = 1;
-        /* impact */
-        var X = x0 + 2 * R; S.draw.dot(c, X, yd, 5, cols[j]);
-      });
-      /* spectre sous la plaque */
-      var by = yd + 70;
-      S.draw.line(c, 10, by, W - 10, by, "#d5dce6", 1);
-      iso.forEach(function(i, j){
-        var X = x0 + 2 * rs[j] * sc, hgt = 34 * i[2] / 100 + 3;
-        ctx.fillStyle = cols[j]; S.draw.rrect(c, X - 4, by - hgt, 8, hgt, 2); ctx.fill();
-        S.draw.line(c, X, yd + 6, X, by - hgt - 1, Pm.mix(cols[j], "#ffffff", 0.55), 1, [2, 3]);
-        S.draw.label(c, sup[i[0]] + E.s + "  " + S.fmt(i[2], 1) + " %", Math.min(W - 52, Math.max(52, X)), by + 14 + j * 18, {color: cols[j], size: 11.5});
-      });
-      /* fente */
-      var inSlit = "—";
-      if (slit !== null){
-        var sx = x0 + slit * sc; ctx.fillStyle = "rgba(19,35,58,.9)"; ctx.fillRect(sx - 14, yd - 2, 10, 12); ctx.fillRect(sx + 4, yd - 2, 10, 12);
-        S.draw.arrow(c, sx, yd - 30, sx, yd - 8, P.amber, 2.5); S.draw.label(c, "fente : " + len(slit), sx, yd - 40, {color: P.amber, size: 11.5});
-        var tol = Math.max(0.004, slit * 0.012), best = null;
-        iso.forEach(function(i, j){ if (Math.abs(2 * rs[j] - slit) <= tol) best = j; });
-        inSlit = best === null ? "rien" : sup[iso[best][0]] + E.s;
-        if (goal && goal.el === el.value){
-          var ok = best === goal.j;
-          nt.set("<b>Défi :</b> la fente est fixée à " + len(slit) + ". Règle U et/ou B pour que le ion le plus lourd (" + sup[iso[goal.j][0]] + E.s + ") y entre. " + (ok ? "Réussi : r = " + len(rs[goal.j]) + " et 2r = " + len(2 * rs[goal.j]) + "." : "Pour l'instant, 2r = " + len(2 * rs[goal.j]) + "."), ok ? "ok" : "warn");
-        }
-      }
-      ro.set(0, len(rs[0])); ro.set(1, len(rs[rs.length - 1])); ro.set(2, S.fmt((2 * rs[rs.length - 1] - 2 * rs[0]) * 1000, 1) + " mm"); ro.set(3, inSlit);
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = false, u = 1.66054e-27, e = 1.60218e-19, CAD = 0.26, ACC = 0.55;
+    var els = {Ne: {n: "néon", s: "Ne", iso: [[20, 19.99244, 90.5], [22, 21.99139, 9.5]]}, Cl: {n: "chlore", s: "Cl", iso: [[35, 34.96885, 75.8], [37, 36.96590, 24.2]]}, Mg: {n: "magnésium", s: "Mg", iso: [[24, 23.98504, 79.0], [25, 24.98584, 10.0], [26, 25.98259, 11.0]]}, Cu: {n: "cuivre", s: "Cu", iso: [[63, 62.92960, 69.2], [65, 64.92779, 30.8]]}};
+    var SU = "⁰¹²³⁴⁵⁶⁷⁸⁹", sup = function(a){ return String(a).split("").map(function(z){ return SU[+z]; }).join(""); };
+    var el = k.select("Élément", [["Ne", "Néon (²⁰Ne, ²²Ne)"], ["Cl", "Chlore (³⁵Cl, ³⁷Cl)"], ["Mg", "Magnésium (²⁴Mg, ²⁵Mg, ²⁶Mg)"], ["Cu", "Cuivre (⁶³Cu, ⁶⁵Cu)"]], "Ne", stop), U = k.slider("Tension d'accélération U", 200, 5000, 100, 2000, "V", stop), B = k.slider("Champ B", 0.05, 0.5, 0.01, 0.2, "T", stop);
+    k.button("Collecter l'isotope le plus lourd", function(){ stop(); var q = els[el.value].iso; slit = 2 * rad(q[q.length - 1][1]); }, true);
+    var demo = D.demo(k, function(){ el.set("Ne"); U.set(2000); slit = null; drag = false; Xm = XM = 0.335; drive(0); }), ro = k.readouts(["Rayon (isotope léger)", "Rayon (isotope lourd)", "Écart entre les impacts", "Dans le collecteur"]), nt = D.note(k);
+    var slit = null, st = {B: 0.2}, tv = 0, tz = 0, Xm = 0.335, XM = 0.335;
+    function rad(mu){ return Math.sqrt(2 * mu * u * U.value / e) / (demo.on ? st.B : B.value); }
+    function stop(){ if (demo.on) B.set(Math.round(st.B * 100) / 100); demo.stop(); tz = tv; }
+    function drive(t){ st.B = t < 20 ? D.lerp(0.2, 0.25, D.ease(D.u(t, 15.6, 16.6))) : D.lerp(0.25, 0.2, D.ease(D.u(t, 20.4, 21.3))); var b = Math.round(st.B * 100) / 100; if (+B.value !== b) B.set(b); tv = t + 2; tz = t < 15.6 ? 2 : t < 20.4 ? 18.6 : 23.3; }
+    var TI = [[0, "Comment trier deux atomes jumeaux ?", null],
+      [3.2, [["Un champ magnétique "], ["les fait tourner", "#6236c4"]], ["tous ont reçu la même énergie : 2 000 V", "même énergie pour tous : 2 000 V"]],
+      [7.4, [["Le plus lourd "], ["tombe plus loin", D.OTX]], ["^{22}Ne à 30,2 cm, ^{20}Ne à 28,8 cm : 1,4 cm d'écart", "à 30,2 cm, et le léger à 28,8 cm"]],
+      [11.6, [["Neuf sur dix "], ["sont légers", D.BLUE]], ["le néon contient 90,5 % de ^{20}Ne et 9,5 % de ^{22}Ne", "90,5 % de ^{20}Ne, 9,5 % de ^{22}Ne"]],
+      [15.6, [["Champ plus fort, "], ["virage plus serré", "#6236c4"]], ["de 0,2 T à 0,25 T : ils tombent plus près", "de 0,2 T à 0,25 T"]],
+      [21.3, [["C'est "], ["la masse", D.RED], [" qui les trie"]], ["même charge, même énergie : le plus lourd tourne plus large", "le plus lourd tourne plus large"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), on = G.sc && p.y > G.yd - 30 && p.y < G.yd + 62 && p.x > G.x0 + 64; if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; } if (type === "down" && on){ stop(); drag = true; } if (drag && (type === "down" || type === "drag")) slit = D.clamp((p.x - G.x0) / G.sc, 96 / G.sc, Xm); if (type === "up") drag = false; });
+    /* n-ième ion émis : son isotope, tiré à l'avance selon l'abondance */
+    function lequel(E, n){ var z = ((n * 0.6180339 + 0.14) % 1) * 100, s = 0, j; for (j = 0; j < E.iso.length; j++){ s += E.iso[j][2]; if (z < s) return j; } return E.iso.length - 1; }
+    function cm(m){ return m >= 0.9995 ? D.fx(m, 2) + " m" : D.fx(m * 100, 1) + " cm"; }
+    function bille(ctx, x, y, r, col){ D.disc(ctx, x + 1, y + 1.6, r, "rgba(19,35,58,.18)"); D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.35, y - r * 0.4, 0, r * 1.5, [[0, D.shade(col, 0.55)], [0.45, col], [1, D.shade(col, -0.32)]])); }
+    function metal(ctx, x, y, w, h, r, a){ a = a || "#aeb9c7"; ctx.save(); ctx.shadowColor = "rgba(19,35,58,.22)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.rr(ctx, x, y, w, h, r); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, [[0, D.shade(a, 0.45)], [0.35, a], [1, D.shade(a, -0.28)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = "rgba(19,35,58,.28)"; ctx.lineWidth = 1; D.rr(ctx, x, y, w, h, r); ctx.stroke(); }
+    function arche(ctx, x, y, w, h, r){ r = Math.min(r, w / 2, h); ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + h); ctx.closePath(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), E = els[el.value], iso = E.iso, nb = iso.length, Bv = on ? st.B : +B.value, rs = iso.map(function(i){ return rad(i[1]); }), rl = rs[nb - 1], ec = 2 * (rl - rs[0]), cache = on && t < 7.4, glisse = on && (t > 15.6 && t < 16.6 || t > 20.4 && t < 21.3);
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, h[1], 24, 46, W - 48, {s: 27, w: 800, a: "left"}); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["Écart : "], [ec >= 0.0995 ? cm(ec) : D.fx(ec * 1000, 1) + " mm", D.RED]], ["^{" + iso[0][0] + "}" + E.s + " tombe à " + cm(2 * rs[0]) + ", ^{" + iso[nb - 1][0] + "}" + E.s + " à " + cm(2 * rl), cm(2 * rs[0]) + " et " + cm(2 * rl)]);
+      /* échelle : elle ne change que si les impacts sortent de la plaque ou s'y tassent */
+      if (!on){ if (2 * rl > XM * 0.985 || 2 * rl < XM * 0.36) XM = 2 * rl / 0.86; Xm *= Math.pow(XM / Xm, 0.14); if (Math.abs(Xm / XM - 1) < 0.002) Xm = XM; Xm = Math.max(Xm, 2 * rl * 1.01); } else Xm = XM = 0.335;
+      var x0 = mob ? 46 : 54, av = W - x0 - (mob ? 30 : 36), sc = av / Xm, yd = mob ? 262 : 300, top = Math.max(98, yd - av / 2 - 36), cx = x0 + av / 2; G = {sc: sc, x0: x0, yd: yd};
+      /* chambre à vide : bride en acier, boulons, intérieur clair, champ vers toi */
+      var xa = mob ? 12 : 16, wa = W - 2 * xa, R0 = Math.min(150, av / 2 - 10); ctx.save(); ctx.shadowColor = "rgba(19,35,58,.20)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; arche(ctx, xa, top, wa, yd - top, R0); ctx.fillStyle = D.lin(ctx, xa, top, xa + wa, yd, [[0, "#dfe5ec"], [0.4, "#b9c4d1"], [1, "#8d9aab"]]); ctx.fill(); ctx.restore();
+      var ep = mob ? 11 : 13; arche(ctx, xa + ep, top + ep, wa - 2 * ep, yd - top - ep, R0 - ep); ctx.fillStyle = D.lin(ctx, 0, top, 0, yd, [[0, "#e6edf6"], [0.25, "#f6f9fc"], [1, "#eef3f9"]]); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.30)"; ctx.lineWidth = 1.2; ctx.stroke();
+      var i, j, bo = function(x, y){ D.disc(ctx, x, y + 0.8, 3.4, "rgba(19,35,58,.35)"); D.disc(ctx, x, y, 3, D.rad(ctx, x - 1, y - 1, 0, 4, [[0, "#ffffff"], [1, "#7c8a9c"]])); }; for (i = 0; i <= 4; i++){ var an = Math.PI / 2 * (i + 0.5) / 5, rb = R0 - ep / 2; bo(xa + R0 - rb * Math.cos(an), top + R0 - rb * Math.sin(an)); bo(xa + wa - R0 + rb * Math.cos(an), top + R0 - rb * Math.sin(an)); } for (i = 0; i < 3; i++) bo(xa + R0 + (wa - 2 * R0) * (i + 0.5) / 3, top + ep / 2); [0.35, 0.8].forEach(function(f){ bo(xa + ep / 2, D.lerp(top + R0, yd, f)); bo(xa + wa - ep / 2, D.lerp(top + R0, yd, f)); });
+      /* champ : symboles ⊙ discrets */
+      ctx.save(); arche(ctx, xa + ep + 4, top + ep + 4, wa - 2 * ep - 8, yd - top - ep - 4, R0 - ep - 4); ctx.clip(); var xl = x0 + rs[0] * sc; if (rs[0] * sc < (mob ? 80 : 92)) xl = Math.min(W - (mob ? 100 : 110), x0 + 2 * rl * sc + 95); var pas = mob ? 34 : 40, fx0 = (wa % pas) / 2; for (i = xa + fx0; i < xa + wa; i += pas) for (j = yd - 22; j > top; j -= pas){ if (Math.abs(i - xl) < (mob ? 72 : 88) && j > yd - 84) continue; ctx.strokeStyle = "rgba(98,54,196,.24)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(i, j, 5, 0, 6.2832); ctx.stroke(); D.disc(ctx, i, j, 1.5, "rgba(98,54,196,.34)"); } ctx.restore();
+      D.T(ctx, "B = " + D.nz(Math.round(Bv * 100) / 100, 2) + " T", xl, yd - 58, {s: mob ? 15.5 : 17, w: 800, c: D.VI}); D.T(ctx, "champ vers toi", xl, yd - 37, {s: 13, w: 700, c: D.MUT});
+      /* trajectoires */
+      rs.forEach(function(r, q){ var R = r * sc; ctx.save(); ctx.strokeStyle = D.rgba(CO[q], dk ? 0.75 : 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0 + R, yd, R, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.restore(); });
+      /* source et plaques accélératrices, sous la plaque percée */
+      var ya = yd + 16, yb = yd + 46, ys = yd + 56; D.line(ctx, [[x0, ys], [x0, yd]], "rgba(31,111,196,.20)", 9); metal(ctx, x0 - 30, ys, 60, 42, 8, "#c2ccd8"); D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, x0, ys + 24, 0, 26, [[0, "#3a5a86"], [1, "#16243a"]]); D.rr(ctx, x0 - 22, ys + 9, 44, 26, 6); ctx.fill(); }); for (i = 0; i < 6; i++) D.raw(ctx, function(){ var q = lequel(E, i + 3); D.disc(ctx, x0 + 16 * Math.sin(T0 * 1.9 + i * 2.1), ys + 22 + 8 * Math.cos(T0 * 2.3 + i * 1.7), 3.3, D.shade(CO[i === 4 ? nb - 1 : q], 0.25)); });
+      [[yb, "#d23b2c", "+"], [ya, "#2f6fc0", "−"]].forEach(function(z){ metal(ctx, x0 - 28, z[0] - 3.5, 23, 7, 2, "#d8b45c"); metal(ctx, x0 + 5, z[0] - 3.5, 23, 7, 2, "#d8b45c"); D.T(ctx, z[2], x0 + 38, z[0], {s: 18, w: 900, c: z[1]}); }); D.T(ctx, D.fx(+U.value, 0) + " V", x0 + 32, (ya + yb) / 2 + 0.5, {s: mob ? 14 : 15, w: 800, c: D.OTX, a: "left"}); D.T(ctx, "source d'ions", x0 + 38, ys + 24, {s: 13.5, w: 700, c: D.MUT, a: "left"});
+      /* loupe : faisceau qui relie la plaque à la carte du bas */
+      var yl = mob ? 376 : 414, hl = H - yl - 12, half = Math.max(ec * 0.9, 1e-4), xc = rs[0] + rl, x1 = xc - half, x2 = xc + half; ctx.save(); ctx.fillStyle = D.lin(ctx, 0, yd + 12, 0, yl, [[0, "rgba(31,111,196,.30)"], [1, "rgba(31,111,196,.06)"]]); ctx.beginPath(); ctx.moveTo(x0 + x1 * sc, yd + 12); ctx.lineTo(x0 + x2 * sc, yd + 12); ctx.lineTo(W - 14, yl + 6); ctx.lineTo(x0 + 150, yl + 6); ctx.closePath(); ctx.fill(); ctx.restore();
+      /* plaque percée, règle en centimètres */
+      metal(ctx, 10, yd - 2, x0 - 15, 13, 3); metal(ctx, x0 + 5, yd - 2, W - x0 - 15, 13, 3); D.raw(ctx, function(){ ctx.fillStyle = "#22324a"; D.rr(ctx, x0 + 14, yd - 3, W - x0 - 32, 4, 2); ctx.fill(); });
+      var gp = D.nice(Xm * 0.22), mv = gp >= 0.5; for (i = 1; i * gp < Xm * 0.99; i++){ var gx = x0 + i * gp * sc; D.line(ctx, [[gx, yd + 3], [gx, yd + 10]], "#22324a", 1.6); if (gx > x0 + (mob ? 92 : 84) && gx < W - 24) D.T(ctx, D.nz(i * gp * (mv ? 1 : 100), 1) + (i * gp + gp >= Xm * 0.99 ? (mv ? " m" : " cm") : ""), gx, yd + 22, {s: 13.5, w: 700, c: D.MUT, halo: true}); }
+      /* ions en vol et comptage */
+      var n0 = Math.max(0, Math.floor((tv - 9) / CAD)), cpt = iso.map(function(){ return 0; }), fl = [], nx = Math.floor(tv / CAD), n; function vol(q){ return 2.1 * Math.pow(rs[q] / rs[0], 2) * (on ? 1 : 1); }
+      for (n = on ? 0 : Math.max(0, Math.floor(tz / CAD) - 30); n <= nx; n++){ var q = lequel(E, n), a = tv - n * CAD; if (a < 0) continue; var dv = a - ACC - vol(q); if (dv > 0){ if (n * CAD + ACC + vol(q) > tz) cpt[q]++; if (dv < 0.35) fl.push([q, dv]); } else if (n >= n0){ var R = rs[q] * sc, m; if (a < ACC){ var z = a / ACC; bille(ctx, x0, D.lerp(ys + 6, yd, z * z), 5, CO[q]); } else { var w = (a - ACC) / vol(q); for (m = 5; m >= 0; m--){ var ww = w - m * 0.016; if (ww < 0) continue; var th = Math.PI * (1 + ww); if (m) D.disc(ctx, x0 + R + R * Math.cos(th), yd + R * Math.sin(th), 4.6 - m * 0.55, D.rgba(CO[q], 0.34 - m * 0.05)); else bille(ctx, x0 + R + R * Math.cos(th), yd + R * Math.sin(th) - 1, mob ? 5.4 : 6.2, CO[q]); } } } }
+      rs.forEach(function(r, q){ if (cpt[q]){ var X = x0 + 2 * r * sc; D.disc(ctx, X, yd - 1, 4.2, CO[q]); } }); fl.forEach(function(f){ ctx.save(); ctx.strokeStyle = D.rgba(CO[f[0]], 1 - f[1] / 0.35); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x0 + 2 * rs[f[0]] * sc, yd - 2, 5 + 30 * f[1], Math.PI, 2 * Math.PI); ctx.stroke(); ctx.restore(); });
+      /* collecteur à glisser : rangé à droite s'il sort de la plaque */
+      if (slit !== null && (slit * sc < (mob ? 84 : 92) || slit > Xm) && !drag) slit = null;
+      var tol = slit === null ? 0 : Math.max(0.004, slit * 0.012), dans = null, all = []; if (slit !== null) rs.forEach(function(r, q){ if (Math.abs(2 * r - slit) <= tol) all.push(q); });
+      if (!on){ var sx = slit === null ? W - 30 : x0 + slit * sc, wc = Math.max(8, tol * sc), yc = yd + 34; if (slit !== null){ D.raw(ctx, function(){ ctx.fillStyle = dk ? "#0d1626" : "#ffffff"; ctx.fillRect(sx - wc / 2, yd - 3, wc, 14); }); } metal(ctx, sx - 13, yc, 26, 20, 5, all.length ? CO[all[all.length - 1]] : "#9fb0c4"); D.appel(ctx, sx, yc + 10, 13, D.BLUE, T0); ctx.strokeStyle = D.BLUE; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(sx, yc + 10, 15, 0, 6.2832); ctx.stroke(); D.arrow(ctx, sx - 18, yc + 10, sx - 28, yc + 10, D.BLUE, 2.2, 7); if (sx < W - 32) D.arrow(ctx, sx + 18, yc + 10, sx + 28, yc + 10, D.BLUE, 2.2, 7); if (slit === null) D.T(ctx, "collecteur", sx - 34, yc + 10, {s: 13.5, w: 800, c: D.BLUE, a: "right", halo: true}); }
+      /* carte du bas : la plaque agrandie, un pic par isotope */
+      D.card(ctx, 10, yl, W - 20, hl, 12); var tot = cpt.reduce(function(a, b){ return a + b; }, 0), A = {L: 30, R: W - 30, B: H - 42, T: yl + 48}; A.X = function(v){ return A.L + (v - x1) / (x2 - x1) * (A.R - A.L); };
+      D.T(ctx, mob ? "plaque agrandie (cm)" : "plaque agrandie, distances en cm", 24, yl + 18, {s: 14.5, w: 800, a: "left"}); D.T(ctx, glisse ? "" : tot + " ions comptés", W - 24, yl + 18, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+      metal(ctx, A.L - 8, A.B, A.R - A.L + 16, 7, 3); var pg = D.nice((x2 - x1) * 0.28), dc = pg >= 0.00999 ? 0 : pg >= 0.000999 ? 1 : 2; for (i = Math.ceil(x1 / pg); i * pg <= x2; i++){ var X = A.X(i * pg); if (X < A.L + 2 || X > A.R - 12) continue; D.line(ctx, [[X, A.B + 2], [X, A.B + 9]], "#22324a", 1.5); D.T(ctx, D.fx(i * pg * 100, dc), X, A.B + 19, {s: 13.5, w: 700, c: D.MUT}); }
+      var par = mob ? 4 : 5, rb = mob ? 5.4 : 5.6, wb = par * rb * 2 + 6, ht = A.B - A.T - 6, nmax = Math.min(40, tot); iso.forEach(function(z, q){ var X = A.X(2 * rs[q]), nq = glisse ? 0 : tot > 40 ? Math.round(40 * cpt[q] / tot) : cpt[q], lab = "^{" + z[0] + "}" + E.s, cq = q === 1 ? D.OTX : CO[q], yh = A.B - ht, i;
+        D.raw(ctx, function(){ D.rr(ctx, X - wb / 2, yh, wb, ht, 6); ctx.fillStyle = D.lin(ctx, X - wb / 2, 0, X + wb / 2, 0, dk ? [[0, "rgba(150,190,240,.16)"], [0.3, "rgba(150,190,240,.05)"], [1, "rgba(150,190,240,.14)"]] : [[0, "rgba(120,150,190,.24)"], [0.3, "rgba(160,185,215,.08)"], [1, "rgba(120,150,190,.22)"]]); ctx.fill(); ctx.strokeStyle = dk ? "rgba(170,200,240,.5)" : "rgba(80,110,150,.5)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X - wb / 2, yh); ctx.lineTo(X - wb / 2, A.B); ctx.moveTo(X + wb / 2, yh); ctx.lineTo(X + wb / 2, A.B); ctx.stroke(); });
+        for (i = 0; i < nq; i++) bille(ctx, X - wb / 2 + 3 + rb + (i % par) * 2 * rb, A.B - rb - 0.5 - Math.floor(i / par) * (2 * rb - 0.4), rb - 0.5, CO[q]);
+        D.T(ctx, lab, X, yh - 12, {s: 16.5, w: 800, c: cq}); if (!glisse && (!on || t > 11.6 && t < 15.6 || t > 25)) D.T(ctx, D.nz(z[2], 1) + " %", X, yh + 12, {s: mob ? 12.6 : 14.5, w: 800, c: cq}); });
+      var vc = on ? Math.min(D.u(t, 7.4, 7.8), 1 - D.u(t, 11.3, 11.6)) : 0; if (vc > 0.01){ ctx.save(); ctx.globalAlpha *= vc; var Xa = A.X(2 * rs[0]), Xb = A.X(2 * rl), yy = A.B - ht * 0.6, g0 = wb / 2 + 3; D.arrow(ctx, (Xa + Xb) / 2, yy, Xa + g0, yy, D.GREEN, 2.2, 8); D.arrow(ctx, (Xa + Xb) / 2, yy, Xb - g0, yy, D.GREEN, 2.2, 8); D.T(ctx, "1,4 cm", (Xa + Xb) / 2, yy - 14, {s: 16, w: 800, c: D.GREEN, halo: true}); ctx.restore(); }
+      V.end();
+      ro.set(0, cache ? "?" : cm(rs[0])); ro.set(1, cache ? "?" : cm(rl)); ro.set(2, cache ? "?" : ec >= 0.0995 ? cm(ec) : D.fx(ec * 1000, 1) + " mm"); ro.set(3, slit === null ? "pas encore placé" : all.length ? all.map(function(q){ return sup(iso[q][0]) + E.s; }).join(" + ") : "rien");
+      nt(cache ? "Des ions de néon, tous chargés +e, traversent 2 000 V puis entrent dans un champ magnétique de 0,2 T." : slit !== null && !on ? "Collecteur à " + cm(slit) + " : " + (all.length === 1 ? "il ne reçoit que " + sup(iso[all[0]][0]) + E.s + "." : all.length ? "il reçoit plusieurs isotopes. Pour mieux les séparer, augmente U ou diminue B." : "aucun ion n'y tombe.") : "r = (1/B)·√(2·m·U/q) : " + iso.map(function(z, q){ return cm(rs[q]) + " pour " + sup(z[0]) + E.s; }).join(", ") + ". Les ions tombent à 2r de l'entrée.", slit !== null && !on ? (all.length === 1 ? "ok" : "warn") : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else tv += dt; render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c02-spectrometre> */
 

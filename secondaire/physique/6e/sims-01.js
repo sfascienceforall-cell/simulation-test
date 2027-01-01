@@ -670,7 +670,7 @@ SFA.sim({
       ctx.restore();
       /* graphe B(I) */
       var cy = y1 + 10; D.card(ctx, 10, cy, W - 20, H - cy - 10, 12); var bm = B0(5, v.n, v.l) * 1000, ym = v.fe ? 2 : on ? 15 : bm <= 15 ? 15 : bm <= 30 ? 30 : 75, tk = v.fe ? [0, 0.5, 1, 1.5, 2] : ym === 15 ? [0, 5, 10, 15] : ym === 30 ? [0, 10, 20, 30] : [0, 25, 50, 75];
-      var A = G.A = D.plot(ctx, {L: 56, R: W - 30, T: cy + 47, B: H - 48, x0: 0, x1: 5, y0: 0, y1: ym, xt: [0, 1, 2, 3, 4, 5].map(function(z){ return [z, z || v.i > 0.25 ? D.fx(z, 0) : null]; }), yt: tk.map(function(z){ return [z, D.nz(z, 1)]; })}), uu = v.fe ? 1 : 1000;
+      var A = G.A = D.plot(ctx, {L: 56, R: W - 30, T: cy + 47, B: H - 48, x0: 0, x1: 5, y0: 0, y1: ym, xt: [0, 1, 2, 3, 4, 5].map(function(z){ return [z, z || v.i > 0.25 ? D.fx(z, 0) : null]; }), yt: tk.map(function(z){ return [z, z || v.i > 0.25 ? D.nz(z, 1) : null]; })}), uu = v.fe ? 1 : 1000;
       D.T(ctx, "B au centre (" + (v.fe ? "T" : "mT") + ")", 24, cy + 18, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "intensité I (A)", A.R, A.B + 26, {s: 14, w: 700, c: D.MUT, a: "right"});
       if (v.fe){ D.line(ctx, [[A.L, A.Y(1.6)], [A.R, A.Y(1.6)]], "#a85a00", 1.7, [6, 5]); D.T(ctx, "plafond du fer : 1,6 T", A.L + 8, A.Y(1.6) - 11, {s: 13.5, w: 800, c: "#a85a00", a: "left", halo: true}); D.line(ctx, [[A.X(0), A.Y(0)], [A.X(5), A.Y(B0(5, v.n, v.l))]], "#1a5fa8", 2.4); D.T(ctx, "sans noyau", A.R - 4, A.Y(0) - 12, {s: 13.5, w: 800, c: "#1a5fa8", a: "right", halo: true}); }
       if (on && !v.fe && t > 9.9 && t < 14.6) D.line(ctx, [[A.X(0), A.Y(0)], [A.X(5), A.Y(B0(5, 400, 20) * 1000)]], "#9aa6b6", 1.8, [5, 4]);

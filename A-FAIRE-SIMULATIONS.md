@@ -525,3 +525,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : p5-c02-train, p5-c09-accelerateur (maquettes), p5-c06-virage (manuel) ; retouches org-tautomerie-ceto-enol, org-chimioselectivite-reducteurs, ub-c03-diffusion-fick, ub-c03-transporteur-saturation, ub-c09-groupes-sanguins. Lots T6, T7, T9 finis.
 - Vague 11 : p4-c07-eclipses, p4-c10-oeil-lunettes, p6-c02-moteur-cc, p6-c01-boussole-terre, p6-c02-rail-laplace ; retouches ub-c04-potentiel-action, ub-c09-polygenique.
 - Vague 11 : p5-c05-golf, p5-c06-rotor, p5-c09-rc ; retouches org-nad-hydrure-3d, ub-c04-synapse-sommation, ub-c10-derive, um-c11-collatz.
+- Vague 11 : p4-c07-phases, p6-c02-spectrometre ; retouches ub-c10-selection, us-c09-paradoxe-de-simpson, um-c11-konigsberg, p5-c07-terre-lune, p5-c09-accelerateur, ub-c05-inhibition-enzymatique, p5-c03-fusee, p5-c04-airbag, p6-c01-solenoide.

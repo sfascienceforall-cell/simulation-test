@@ -362,34 +362,39 @@ function n2(v){ return isFinite(v) ? D.nz(v, dec(v)) : "×"; }
 function sy(q, u){ return q === "b" && /²/.test(u) ? "(" + u + ")²" : LIB[q].s(u); }
 function ap(v){ return (eg(v) === " ≈ " ? "≈ " : "") + n2(v); }
 function eg(v){ return isFinite(v) ? D.sg(v, dec(v)) : " "; }
+/* titre en grand sur une ligne, ou sur deux si la largeur manque (ou si deux = vrai) ; L1, L2 = morceaux [[texte, couleur], …] */
+function grand(ctx, W, L1, L2, deux){ var n = D.dk(ctx), s = W < 420 ? 26 : 29; function f(z){ return "900 " + z + "px Mulish, system-ui, sans-serif"; } function w(L){ return L.reduce(function(a, q){ return a + ctx.measureText(q[0]).width; }, 0); }
+  function lig(L, y){ var x = (W - w(L)) / 2; L.forEach(function(q){ ctx.fillStyle = n ? (q[1] ? D.nt(ctx, q[1]) : "#ffffff") : q[1] || "#10305c"; ctx.fillText(q[0], x, y); x += ctx.measureText(q[0]).width; }); }
+  D.raw(ctx, function(){ ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = f(s); var U = L1.concat([[" "]], L2); if (!deux && w(U) <= W - 32) lig(U, 38); else { while (Math.max(w(L1), w(L2)) > W - 32 && s > 15){ s -= 0.5; ctx.font = f(s); } lig(L1, 27); lig(L2, 56); } ctx.restore(); }); }
 SFA.sim({
   id:"m5-c01-composee", ch:"c01", tag:"Classique",
   titre:"La machine à composer f∘g",
   resume:"Un nombre passe dans deux machines, g puis f. Échange les machines : le résultat change.",
   but:"Regarde le nombre traverser les deux machines, puis échange-les : le même nombre de départ ressort différent. Change x avec le curseur ou en glissant le rond bleu de la carte, choisis f et g, touche une machine pour les échanger. Glisse la maquette pour la tourner.",
-  aRetenir:"(f∘g)(x) = f(g(x)) : on applique g d'abord, puis f. En général f∘g ≠ g∘f. Pour calculer f(g(x)), x doit être dans l'ensemble de définition de g, et g(x) dans celui de f.",
+  aRetenir:"f∘g(x) = f(g(x)) : on applique g d'abord, puis f. En général f∘g ≠ g∘f. Pour calculer f(g(x)), x doit être dans l'ensemble de définition de g, et g(x) dans celui de f.",
   piege:"« f∘g = g∘f » est faux en général. Exemple : f(x) = x² et g(x) = x − 3 donnent (x − 3)² d'un côté, x² − 3 de l'autre. Autre piège : dans f∘g, c'est g, écrite en second, qui s'applique en premier.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.8, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), tap = null, rt = 0, dom = {k:""};
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.2, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), tap = null, rt = 0, dom = {k:""}, tou = false;
     var sg = k.select("g (machine verte)", OPTS, "e", stop), sf = k.select("f (machine orange)", OPTS, "c", stop), x = k.slider("x", -6, 6, 0.25, 4, "", stop), ordre = k.seg("Ordre des machines", [["gf", "g puis f"], ["fg", "f puis g"]], "gf", stop);
-    var demo = D.demo(k, function(){ sg.set("e"); sf.set("c"); x.set(4); orb.remet(); drive(0); }), ro = k.readouts(["f(g(x))", "g(f(x))", "Même résultat ?"]), nt = D.note(k), Z = {p:-1.27, al:1, e:0, w:0, sw:0, n:0}, swu = 0;
+    var demo = D.demo(k, function(){ sg.set("e"); sf.set("c"); x.set(4); orb.remet(); tou = false; drive(0); }), ro = k.readouts(["f(g(x))", "g(f(x))", "Même résultat ?"]), nt = D.note(k), Z = {p:-1.27, al:1, e:0, w:0, sw:0, n:0}, swu = 0;
     function stop(){ if (demo.on){ swu = Z.sw > 0.5 ? 1 : 0; if (arguments.length === 0 || this !== ordre) ordre.set(swu ? "fg" : "gf"); } demo.stop(); rt = 0; }
     function F(v){ return LIB[sf.value].f(v); } function Gg(v){ return LIB[sg.value].f(v); }
     /* passage d'un cube : position, étape (0 : avant, 1 : après la 1re machine, 2 : après la 2e), machine au travail */
     var KP = [[0, -1.27], [0.8, -1.27], [2.5, -0.60], [3.2, -0.60], [4.2, -0.02], [5.4, -0.02], [6.4, 0.60], [7.1, 0.60], [8.1, 1.27]];
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     function passe(u){ return {p:va(u, KP), e:u < 2.9 ? 0 : u < 6.8 ? 1 : 2, w:u > 2.1 && u < 3.7 ? 1 : u > 6 && u < 7.6 ? 2 : 0}; }
-    function drive(t){ var q = t < 10.9 ? passe(t) : t < 13.6 ? {p:t < 12.4 ? 1.27 : -1.27, e:t < 12.4 ? 2 : 0, w:0} : passe(t - 13.6); Z.p = q.p; Z.e = q.e; Z.w = q.w; Z.al = t < 10.9 ? 1 : t < 11.5 ? 1 - D.u(t, 10.9, 11.5) : t < 13.1 ? 0 : t < 13.6 ? D.u(t, 13.1, 13.6) : t < 27.3 ? 1 : 1 - D.u(t, 27.3, 27.8);
-      Z.sw = t < 27.4 ? D.u(t, 10.9, 13.5) : 1 - D.u(t, 27.4, 28.7); var o = t < 12.2 || t > 28 ? "gf" : "fg"; if (ordre.value !== o) ordre.set(o); }
-    var TI = [[0, "L'ordre des machines compte ?", null],
+    /* après le premier passage, la boucle repart à t = −1,7 : sous la question, le cube s'efface et les machines reprennent leur place */
+    function drive(t){ var q = t < -1.35 ? {p:1.27, e:2, w:0} : t < 0 ? {p:-1.27, e:0, w:0} : t < 10.9 ? passe(t) : t < 13.6 ? {p:t < 12.4 ? 1.27 : -1.27, e:t < 12.4 ? 2 : 0, w:0} : passe(t - 13.6); Z.p = q.p; Z.e = q.e; Z.w = q.w; Z.al = t < -1.35 ? 1 - D.u(t, -1.7, -1.4) : t < 0 ? D.u(t, -0.35, 0) : t < 10.9 ? 1 : t < 11.5 ? 1 - D.u(t, 10.9, 11.5) : t < 13.1 ? 0 : t < 13.6 ? D.u(t, 13.1, 13.6) : 1;
+      Z.sw = t < 0 ? 1 - D.u(t, -1.6, -0.1) : D.u(t, 10.9, 13.5); var o = Z.sw < 0.5 ? "gf" : "fg"; if (ordre.value !== o) ordre.set(o); }
+    var TI = [[0],
       [4.0, [["g d'abord : "], ["4 − 3 = 1", CG]], "la machine verte enlève 3"],
-      [7.9, [["Puis f : "], ["√1 = 1", CF]], ["donc f(g(4)) = 1 : g est passée la première", "donc f(g(4)) = 1"]],
+      [7.9, [["Puis f : "], ["√1 = 1", CF]], "donc f(g(4)) = 1"],
       [10.9, "On échange les deux machines", "le même 4 va repasser"],
-      [17.6, [["f d'abord : "], ["√4 = 2", CF]], ["cette fois, la machine orange est la première", "la machine orange est la première"]],
-      [21.5, [["Puis g : "], ["2 − 3 = −1", CG]], ["donc g(f(4)) = −1 : f est passée la première", "donc g(f(4)) = −1"]],
+      [17.6, [["f d'abord : "], ["√4 = 2", CF]], "la machine orange est la première"],
+      [21.5, [["Puis g : "], ["2 − 3 = −1", CG]], "donc g(f(4)) = −1"],
       [24, [["Oui : 4 donne "], ["1", CX], [" ou "], ["−1", CX]], ["f(g(4)) = 1 mais g(f(4)) = −1"]]];
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 16 && p.x < A.R + 16 && p.y > A.T - 8 && p.y < A.B + 24, m = (G.mach || []).some(function(b){ return D.inBox(b, p, 2); });
-      if (type === "down") tap = [p.x, p.y, m]; if (type === "up" && tap && tap[2] && Math.hypot(p.x - tap[0], p.y - tap[1]) < 7){ orb.geste(type, p, false); tap = null; stop(); ordre.set(ordre.value === "gf" ? "fg" : "gf"); return; }
+      if (type === "down") tou = true; if (type === "down") tap = [p.x, p.y, m]; if (type === "up" && tap && tap[2] && Math.hypot(p.x - tap[0], p.y - tap[1]) < 7){ orb.geste(type, p, false); tap = null; stop(); ordre.set(ordre.value === "gf" ? "fg" : "gf"); return; }
       if (orb.geste(type, p, h || p.y > 434)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : m ? "pointer" : p.y < 434 ? "grab" : "default"; return; }
       if (type === "down" && h) drag = true; if (drag && (type === "down" || type === "drag")){ stop(); x.set(D.clamp(Math.round(A.ix(p.x) * 4) / 4, -6, 6)); } if (type === "up") drag = false; });
     /* ---- dessin ---- */
@@ -413,17 +418,16 @@ SFA.sim({
       face(ctx, Y, [A0 + 0.45, B1 + 0.001, zz + 0.155], [0.08, 0, 0], [0, 0, -0.08], 8, 8, function(q){ q.fillStyle = D.shade(k0, -0.42); q.beginPath(); q.arc(4, 4, 4, 0, 6.2832); q.fill(); q.fillStyle = rouge ? "#ff4a36" : on ? "#ffd23c" : "#dfe7f0"; q.beginPath(); q.arc(4, 4, 2.7, 0, 6.2832); q.fill(); }); }
     /* cube : seule la partie hors des machines est dessinée */
     function cube(ctx, Y, a, u0, u1, t, al, bad){ var col = bad ? CR : CX, z = HB + 0.004, d = 2 * CB; if (u1 - u0 < 0.006) return; ctx.save(); ctx.globalAlpha *= al; Y.boite(ctx, u0, -CB, z, u1 - u0, d, d, [D.shade(col, 0.42), D.shade(col, 0.10), D.shade(col, -0.16)]);
-      var L = [[u0, CB, z], [u1, CB, z], [u1, CB, z + d], [u0, CB, z + d]].map(function(p){ return Y.I(p[0], p[1], p[2]); }); ctx.save(); ctx.beginPath(); L.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.clip(); face(ctx, Y, [a - CB, CB, z + d], [d, 0, 0], [0, 0, -d], 29, 29, function(q, l, h){ mot(q, t, l, h, 20, "#ffffff"); }); ctx.restore();
-      if (u1 > a + CB - 0.004 && a > 0.9) face(ctx, Y, [a + CB, CB, z + d], [0, -d, 0], [0, 0, -d], 29, 29, function(q, l, h){ mot(q, t, l, h, 20, "#ffffff"); }); ctx.restore(); }
+      var L = [[u0, CB, z], [u1, CB, z], [u1, CB, z + d], [u0, CB, z + d]].map(function(p){ return Y.I(p[0], p[1], p[2]); }); ctx.save(); ctx.beginPath(); L.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.clip(); face(ctx, Y, [a - CB, CB, z + d], [d, 0, 0], [0, 0, -d], 29, 29, function(q, l, h){ mot(q, t, l, h, 23, "#ffffff"); }); ctx.restore(); ctx.restore(); }
     function domaine(){ var ky = sf.value + sg.value, i, d; if (dom.k === ky) return dom; dom = {k:ky, gf:[], fg:[], t:[], eg:1}; [["gf", function(v){ return F(Gg(v)); }], ["fg", function(v){ return Gg(F(v)); }]].forEach(function(o){ for (i = -600; i <= 600; i++) dom[o[0]].push(isFinite(o[1](i / 100))); }); for (i = -600; i <= 600; i++){ var a = F(Gg(i / 100)), b = Gg(F(i / 100)); if (isFinite(a) !== isFinite(b) || (isFinite(a) && Math.abs(a - b) > 1e-9)) dom.eg = 0; } return dom; }
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), X = +x.value, gx = Gg(X), fg = F(gx), fx = F(X), gf = Gg(fx), o = ordre.value;
       if (!on){ var r = passe(rt); Z.p = r.p; Z.e = r.e; Z.w = r.w; Z.al = 1 - D.u(rt, 10.2, 10.7); Z.sw = swu; if (Z.sw > 0.001 && Z.sw < 0.999){ Z.al = 0; Z.w = 0; } }
       var pre = Z.sw < 0.5, v1 = pre ? gx : fx, v2 = pre ? fg : gf, b1 = !isFinite(v1), b2 = !b1 && !isFinite(v2), refus = 0; if (b1 && Z.p > -1.19){ Z.p = -1.19; refus = 1; Z.e = 0; } if (b2 && Z.p > 0.02){ Z.p = 0.02; refus = 2; Z.e = 1; } if (refus) Z.w = refus;
       Q.fond(ctx, c.W, c.H);
       var tx = n2(X), nom1 = pre ? "f(g(" + tx + "))" : "g(f(" + tx + "))", res = pre ? fg : gf;
-      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (!isFinite(res)) Q.head(ctx, W, [[nom1 + " "], ["n'existe pas", CR]], b1 ? (pre ? "g" : "f") + " refuse " + tx + " : calcul impossible" : (pre ? "f" : "g") + " refuse " + n2(v1) + " : calcul impossible");
+      if (on && !h[0]) grand(ctx, W, [["L'ordre des machines"]], [["change le résultat ?"]]); else if (on) Q.head(ctx, W, h[1], h[2], 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); else if (!isFinite(res)) Q.head(ctx, W, [[nom1 + " "], ["n'existe pas", CR]], b1 ? (pre ? "g" : "f") + " refuse " + tx + " : calcul impossible" : (pre ? "f" : "g") + " refuse " + n2(v1) + " : calcul impossible");
       else Q.head(ctx, W, [[nom1 + eg(res)], [n2(res), CX]], [(pre ? "g" : "f") + " d'abord : " + tx + " devient " + ap(v1) + ", puis " + (pre ? "f" : "g") + " donne " + ap(res), (pre ? "g" : "f") + " d'abord, puis " + (pre ? "f" : "g")]);
-      var SS = Math.min(W / 3.60, 112), pts = [[-1.55, -0.5, -0.4], [1.55, -0.5, -0.4], [1.55, 0.5, -0.4], [-1.55, 0.5, -0.4], [-1.44, 0.07, 1.17], [1.44, -0.4, 1.17], [-1.44, -0.4, 1.17]], Y = Q.cadre(SS, W * 0.5, mob ? 300 : 304, n, orb, pts, W, 80, 436);
+      var SS = Math.min(W / 3.60, 106), pts = [[-1.55, -0.5, -0.4], [1.55, -0.5, -0.4], [1.55, 0.5, -0.4], [-1.55, 0.5, -0.4], [-1.44, 0.07, 1.17], [1.44, -0.4, 1.17], [-1.44, -0.4, 1.17]], Y = Q.cadre(SS, W * 0.5, mob ? 303 : 306, n, orb, pts, W, 80, 436);
       /* échange : la machine verte passe au-dessus, l'orange glisse dessous */
       var s = Z.sw, lev = 0.56 * (D.ease(D.u(s, 0, 0.25)) - D.ease(D.u(s, 0.75, 1))), dx = D.ease(D.u(s, 0.25, 0.75)), ag = D.lerp(-0.60, 0.60, dx), af = D.lerp(0.60, -0.60, dx), av = Z.p;
       Q.scene(ctx, function(){
@@ -440,26 +444,26 @@ SFA.sim({
       G.mach = [ag, af].map(function(a, i){ var P = [[-MA, -MB, 0], [MA, -MB, 0], [MA, MB, 0], [-MA, MB, 0], [-MA, -MB, MH], [MA, -MB, MH], [MA, MB, MH], [-MA, MB, MH]].map(function(q){ return Y.I(a + q[0], q[1], q[2] + (i ? 0 : lev)); }), xs = P.map(function(q){ return q[0]; }), ys = P.map(function(q){ return q[1]; }); return [Math.min.apply(0, xs) + 8, Math.min.apply(0, ys) + 8, Math.max.apply(0, xs) - 8, Math.max.apply(0, ys) - 8]; });
       /* noms des machines, droits et contre elles */
       if (s < 0.001 || s > 0.999) [[ag, "g", sg.value, CG], [af, "f", sf.value, CF]].forEach(function(m){ var p = Y.I(m[0], MB, 0.03), i = m[0] < 0 ? 0 : 1, d = Y.I(m[0], 0.48, -0.14); Q.tag(ctx, p[0] - (i ? 44 : 40), Math.min(418, d[1] + (mob ? 24 : 26)), [[m[1] + "(x) = " + LIB[m[2]].n, m[3], mob ? 15 : 16]], p[0] - 4, p[1], W); });
-      if (!SFA.studio) orb.conseil(ctx, W - 92, mob ? 100 : 104, T0);
-      /* carte : les deux ordres, puis les x acceptés */
-      var x0 = 14, y0 = 440, w0 = W - 28, xl = x0 + 14, xa = xl + (mob ? 66 : 84), xb = x0 + w0 - 22; Q.carte(ctx, x0, y0, w0, H - y0 - 12);
+      if (!SFA.studio && (!on || tou)) orb.conseil(ctx, W - 92, mob ? 100 : 104, T0);
+      /* carte : les deux ordres, en grand pendant la démo ; les x acceptés dessous, en manipulation */
+      var x0 = 14, y0 = 440, w0 = W - 28, xl = x0 + 14, kg = on ? (mob ? 1.2 : 1.32) : 1, xa = xl + (mob ? 66 : 84) * (on ? (mob ? 1.1 : 1.22) : 1), xb = x0 + w0 - 22; Q.carte(ctx, x0, y0, w0, H - y0 - 12);
       var p1 = on ? t : 99, L2 = [[1, "g puis f", [X, gx, fg], [sg.value, CG], [sf.value, CF], p1 > 3.4, p1 > 7.5], [2, "f puis g", [X, fx, gf], [sf.value, CF], [sg.value, CG], p1 > 17, p1 > 21.1]];
-      var ks = 1; function vt(l, j){ var v = l[2][j]; return j && !l[4 + j] ? "?" : j === 2 && !isFinite(v) && !isFinite(l[2][1]) ? "–" : n2(v); } function lw(l, j){ return D.tw(ctx, vt(l, j), (j === 2 ? 20 : 17) * ks, 900); }
-      var gx0 = xa + (mob ? 2 : 6), cw, gap; function col(){ cw = [0, 1, 2].map(function(j){ return Math.max(25, lw(L2[0], j), lw(L2[1], j)); }); gap = (xb + 9 - gx0 - cw[0] - cw[1] - cw[2]) / 2; } col(); if (gap < 52){ ks = 0.84; col(); } var cx = [gx0 + cw[0] / 2, gx0 + cw[0] + gap + cw[1] / 2, xb + 9 - cw[2] / 2];
-      L2.forEach(function(l, i){ var y = y0 + 23 + i * 36, act = (i === 0) === pre; if (act) D.raw(ctx, function(){ D.rr(ctx, x0 + 6, y - 16, w0 - 12, 34, 9); ctx.fillStyle = n ? "#1f3454" : "#eaf2fb"; ctx.fill(); });
-        D.T(ctx, l[1], xl, y + 1, {s:mob ? 14.5 : 16, w:800, c:D.INK, a:"left"});
-        [0, 1].forEach(function(j){ var q = l[3 + j], m = (cx[j] + cw[j] / 2 + cx[j + 1] - cw[j + 1] / 2) / 2; D.arrow(ctx, m - gap / 2 + 6, y + 8, m + gap / 2 - 5, y + 8, q[1], 2.2, 8); D.T(ctx, LIB[q[0]].n, m, y - 5, {s:14, w:800, c:q[1]}); });
+      var ks = kg; function vt(l, j){ var v = l[2][j]; return j && !l[4 + j] ? "?" : j === 2 && !isFinite(v) && !isFinite(l[2][1]) ? "–" : n2(v); } function lw(l, j){ return D.tw(ctx, vt(l, j), (j === 2 ? 20 : 17) * ks, 900); }
+      var gx0 = xa + (mob ? 2 : 6), cw, gap; function col(){ cw = [0, 1, 2].map(function(j){ return Math.max(25 * kg, lw(L2[0], j), lw(L2[1], j)); }); gap = (xb + 9 - gx0 - cw[0] - cw[1] - cw[2]) / 2; } col(); if (gap < 52){ ks = 0.84 * kg; col(); } var cx = [gx0 + cw[0] / 2, gx0 + cw[0] + gap + cw[1] / 2, xb + 9 - cw[2] / 2];
+      L2.forEach(function(l, i){ var y = on ? y0 + 45 + i * 76 : y0 + 23 + i * 36, hr = on ? 30 : 17, act = (i === 0) === pre; if (act) D.raw(ctx, function(){ D.rr(ctx, x0 + 6, y + 1 - hr, w0 - 12, 2 * hr, 9); ctx.fillStyle = n ? "#1f3454" : "#eaf2fb"; ctx.fill(); });
+        D.T(ctx, l[1], xl, y + 1, {s:(mob ? 14.5 : 16) * (on ? (mob ? 1.1 : 1.22) : 1), w:800, c:D.INK, a:"left"});
+        [0, 1].forEach(function(j){ var q = l[3 + j], m = (cx[j] + cw[j] / 2 + cx[j + 1] - cw[j + 1] / 2) / 2; D.arrow(ctx, m - gap / 2 + 6, y + 8 * kg, m + gap / 2 - 5, y + 8 * kg, q[1], 2.2 * kg, 8 * kg); D.T(ctx, LIB[q[0]].n, m, y - 5 * kg, {s:14 * kg, w:800, c:q[1]}); });
         l[2].forEach(function(v, j){ var vu = j === 0 || l[4 + j], b = vu && !isFinite(v), mort = b && j === 2 && !isFinite(l[2][1]); D.T(ctx, vt(l, j), cx[j], y + 1, {s:(j === 2 ? 20 : 17) * ks, w:900, c:!vu || mort ? D.MUT : b ? CR : CX}); }); });
-      var yt = y0 + 92, A = G.A = {L:xa, R:xb, T:yt + 10, B:yt + 50, X:function(v){ return xa + (v + 6) / 12 * (xb - xa); }, ix:function(p){ return (p - xa) / (xb - xa) * 12 - 6; }}, dd = domaine();
-      D.T(ctx, mob ? "les x de départ acceptés" : "les x de départ acceptés par les deux machines", xl, yt - 1, {s:13.5, w:700, c:D.MUT, a:"left"});
-      [["gf", "g puis f"], ["fg", "f puis g"]].forEach(function(d, i){ var y = yt + 19 + i * 16, j, a = -1, V0 = dd[d[0]]; D.T(ctx, d[1], xl, y, {s:mob ? 13 : 14, w:800, c:D.INK, a:"left"}); D.raw(ctx, function(){ ctx.fillStyle = n ? "#2b3c58" : "#e3e8ef"; D.rr(ctx, A.L, y - 5, A.R - A.L, 10, 5); ctx.fill(); ctx.save(); D.rr(ctx, A.L, y - 5, A.R - A.L, 10, 5); ctx.clip(); ctx.fillStyle = n ? "#4f86c6" : "#7fb0e0"; for (j = 0; j <= 1201; j++){ var ok = j <= 1200 && V0[j]; if (ok && a < 0) a = j; if (!ok && a >= 0){ var g = A.X(a / 100 - 6), e = A.X((j - 1) / 100 - 6); ctx.fillRect(a && !V0[a - 1] && a > 1 && V0[a - 2] ? g + 2 : g, y - 5, Math.max(1.5, e - g - (j < 1200 && V0[j + 1] ? 2 : 0)), 10); a = -1; } } ctx.restore(); }); });
-      [-6, -3, 0, 3, 6].forEach(function(v){ D.T(ctx, D.fx(v, 0), A.X(v), yt + 56, {s:12.6, w:700, c:D.MUT}); });
-      var px = A.X(X), okx = isFinite(res); D.line(ctx, [[px, yt + 11], [px, yt + 43]], okx ? CX : CR, 2.6); if (!on) D.appel(ctx, px, yt + 27, 8, CX, T0); D.dot(ctx, px, yt + 27, okx ? CX : CR, 7.5);
+      var okx = isFinite(res), yt = y0 + 92, A = G.A = on ? null : {L:xa, R:xb, T:yt + 8, B:yt + 50, X:function(v){ return xa + (v + 6) / 12 * (xb - xa); }, ix:function(p){ return (p - xa) / (xb - xa) * 12 - 6; }}, dd = domaine();
+      if (A){ D.T(ctx, mob ? "les x de départ acceptés" : "les x de départ acceptés par les deux machines", xl, yt - 1, {s:13.5, w:700, c:D.MUT, a:"left"});
+      [["gf", "g puis f"], ["fg", "f puis g"]].forEach(function(d, i){ var y = yt + 18 + i * 19, j, a = -1, V0 = dd[d[0]]; D.T(ctx, d[1], xl, y, {s:mob ? 13 : 14, w:800, c:D.INK, a:"left"}); D.raw(ctx, function(){ ctx.fillStyle = n ? "#2b3c58" : "#e3e8ef"; D.rr(ctx, A.L, y - 5, A.R - A.L, 10, 5); ctx.fill(); ctx.save(); D.rr(ctx, A.L, y - 5, A.R - A.L, 10, 5); ctx.clip(); ctx.fillStyle = n ? "#4f86c6" : "#7fb0e0"; for (j = 0; j <= 1201; j++){ var ok = j <= 1200 && V0[j]; if (ok && a < 0) a = j; if (!ok && a >= 0){ var g = A.X(a / 100 - 6), e = A.X((j - 1) / 100 - 6); ctx.fillRect(a && !V0[a - 1] && a > 1 && V0[a - 2] ? g + 2 : g, y - 5, Math.max(1.5, e - g - (j < 1200 && V0[j + 1] ? 2 : 0)), 10); a = -1; } } ctx.restore(); }); });
+      [-6, -3, 0, 3, 6].forEach(function(v){ D.T(ctx, D.fx(v, 0), A.X(v), yt + 58, {s:12.6, w:700, c:D.MUT}); });
+      var px = A.X(X); D.line(ctx, [[px, yt + 9], [px, yt + 46]], okx ? CX : CR, 2.6); if (!on) D.appel(ctx, px, yt + 27.5, 8, CX, T0); D.dot(ctx, px, yt + 27.5, okx ? CX : CR, 7.5); }
       V.end();
       /* cases et note */
       var v1ok = p1 > 7.5, v2ok = p1 > 21.1, se = function(v){ return isFinite(v) ? ap(v) : "impossible"; }; ro.set(0, v1ok ? se(fg) : "?"); ro.set(1, v2ok ? se(gf) : "?"); ro.set(2, !(v1ok && v2ok) ? "?" : !isFinite(fg) && !isFinite(gf) ? "aucun des deux n'existe" : isFinite(fg) && isFinite(gf) && Math.abs(fg - gf) < 1e-9 ? "oui, pour ce x" : "non");
-      var e1 = "f(g(x)) = " + sy(sf.value, sy(sg.value, "x")), e2 = "g(f(x)) = " + sy(sg.value, sy(sf.value, "x")); nt(!(v1ok && v2ok) ? "Suis le cube bleu : chaque machine transforme le nombre qu'il porte." : "<b>" + e1 + "</b> et <b>" + e2 + "</b>. " + (dd.eg ? "Ici, les deux ordres donnent le même résultat pour tous les x acceptés." : "Les deux ordres ne donnent pas la même fonction."), v1ok && v2ok && !isFinite(res) ? "warn" : ""); }
-    k.draw(render); k.loop(function(){ var dt = tick(), b = ordre.value === "fg" ? 1 : 0; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (swu !== b){ swu = b > swu ? Math.min(b, swu + dt / 2) : Math.max(b, swu - dt / 2); rt = 0; } else { rt += dt; if (rt > 10.9) rt = 0; } render(); }).play(); drive(0);
+      var e1 = "f(g(x)) = " + sy(sf.value, sy(sg.value, "x")), e2 = "g(f(x)) = " + sy(sg.value, sy(sf.value, "x")); nt(!(v1ok && v2ok) ? "Suis le cube bleu : chaque machine transforme le nombre qu'il porte." : "<b>" + e1 + "</b> et <b>" + e2 + "</b>. " + (dd.eg ? "Ici, les deux ordres donnent le même résultat pour tous les x." : "Les deux ordres ne donnent pas la même fonction."), v1ok && v2ok && !isFinite(res) ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(), b = ordre.value === "fg" ? 1 : 0; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = -1.7; drive(demo.t); } else if (swu !== b){ swu = b > swu ? Math.min(b, swu + dt / 2) : Math.max(b, swu - dt / 2); rt = 0; } else { rt += dt; if (rt > 10.9) rt = 0; } render(); }).play(); drive(0);
   }
 });
 })();

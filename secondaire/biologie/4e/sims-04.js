@@ -601,148 +601,95 @@ SFA.sim({
 })();
 /* </v8 b4-c04-inhib> */
 
+/* <v8 b4-c04-lactase> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau d'intestin grêle ouvert, ses villosités et leur lactase, le sang dessous, puis le gros intestin et ses bactéries */
+var Q = D.Q, H = 620;
 SFA.sim({
-  id:"b4-c04-lactase", ch:"c04", tag:"Santé · original",
+  id:"b4-c04-lactase", ch:"c04", tag:"Santé · maquette",
   titre:"Lactase et intolérance au lactose",
-  resume:"Un verre de lait traverse l'intestin grêle : la lactase de la bordure en brosse coupe le lactose, le reste file au côlon où des bactéries le fermentent. Combien de lait peut-on boire ?",
-  but:"Touche le verre pour choisir le volume de lait, la boîte pour ajouter des comprimés de lactase, puis « Boire ». Suis les molécules coupées et absorbées, et la courbe du lactose restant (glisse sur la courbe pour revoir un instant). Défi : trouve le volume maximal toléré.",
-  aRetenir:"La lactase est une enzyme de la bordure en brosse de l'intestin grêle : elle coupe le lactose en glucose et galactose, absorbés vers le sang. Quand elle est peu active, le lactose non digéré arrive au côlon, où des bactéries le fermentent (gaz, ballonnements). L'enzyme n'est pas consommée : chaque molécule de lactase coupe des milliers de molécules de lactose, à une vitesse limitée.",
-  piege:"Modèle illustratif : vitesse de la lactase et seuil de symptômes choisis pour la démonstration ; une icône = 0,5 g de lactose. Les symptômes varient beaucoup d'une personne à l'autre. Une intolérance au lactose n'est pas une allergie au lait.",
+  resume:"Un verre de lait traverse l'intestin grêle : la lactase coupe le lactose en deux sucres qui passent dans le sang. Sans elle, il file au gros intestin, où des bactéries le transforment en gaz.",
+  but:"Règle la quantité de lactase sous la maquette et regarde le verre de lait avancer : combien de lactose est coupé avant le gros intestin ? Essaie ensuite un plus petit verre, ou des comprimés de lactase. Glisse la maquette pour la tourner, et le point de la courbe pour revoir un instant.",
+  aRetenir:"La lactase est une enzyme fixée à la surface de l'intestin grêle : elle coupe le lactose en glucose et galactose, qui passent dans le sang. Quand il y en a peu, le lactose non digéré arrive au gros intestin, où des bactéries le fermentent (gaz, ballonnements). L'enzyme n'est pas consommée : la même lactase coupe un lactose après l'autre, mais à une vitesse limitée.",
+  piege:"Une intolérance au lactose n'est pas une allergie au lait. Modèle illustratif : la vitesse de la lactase et le seuil de gêne sont des valeurs d'exemple, et ce seuil change beaucoup d'une personne à l'autre. Une molécule dessinée = 0,5 g de lactose.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.12}); B4.adapt(c, 1.32, 0.86, 480);
-    var vol = k.slider("Lait bu", 50, 500, 50, 250, "mL", function(){ restart(false); });
-    var act = k.slider("Activité de la lactase de l'intestin", 0, 100, 5, 10, "% de la normale", function(){ restart(false); });
-    var dose = k.slider("Comprimés de lactase avalés avec le lait", 0, 5, 1, 0, "", function(){ restart(false); });
-    var seuil = k.slider("Seuil de symptômes de la personne", 2, 15, 1, 6, "g non digérés");
-    var ro = k.readouts(["Lactose bu", "Digéré (instant choisi)", "Reste au côlon à 2 h", "Symptômes"]);
-    var nt = k.note("", ""), nd = k.note("", "");
-    var st = {t:0, run:false, icons:[], cut:0, parts:[], gas:[], defi:null, score:0, tot:0, geo:{}, drag:null}, rr = B4.rng(12);
-    function A(){ return act.value + dose.value * 30; }
-    function course(m0, a){ var vmax = 0.6 * a / 100, m = m0, pts = [[0, m]], dt = 0.5; for (var t = dt; t <= 120 + 1e-9; t += dt){ m -= vmax * m / (8 + m) * dt; if (m < 0) m = 0; pts.push([t, m]); } return pts; }
-    var cur = null;
-    function curve(){ var key = vol.value + "|" + A(); if (!cur || cur.key !== key){ cur = {key:key, pts:course(vol.value * 0.048, A())}; } return cur.pts; }
-    function mAt(t){ var p = curve(), i = Math.max(0, Math.min(p.length - 1, Math.round(t / 0.5))); return p[i][1]; }
-    function restart(play){
-      var m0 = vol.value * 0.048, n = Math.round(m0 / 0.5); st.icons = []; st.parts = []; st.gas = []; st.cut = 0;
-      for (var i = 0; i < n; i++){ var x0 = rr() * 0.22; st.icons.push({x:x0, x0:x0, y:0.15 + rr() * 0.7, a:rr() * 6.28, sp:0.85 + rr() * 0.3, alive:true}); }
-      st.t = 0; st.run = !!play;
-    }
-    restart(true);
-    k.button("▶ Boire le verre", function(){ restart(true); lp.play(); }, true);
-    k.button("❚❚ Pause", function(){ st.run = !st.run; });
-    var DEF = function(){
-      var a, s, ans, tries = 0;
-      do { a = 5 * (1 + Math.floor(Math.random() * 8)); s = 3 + Math.floor(Math.random() * 8); ans = 0;
-        for (var v = 50; v <= 500; v += 50){ var p = course(v * 0.048, a); if (p[p.length - 1][1] <= s) ans = v; }
-        tries++; } while ((ans < 100 || ans > 450) && tries < 60);
-      act.set(a); seuil.set(s); dose.set(0); restart(false);
-      return {a:a, s:s, ans:ans, done:false, checked:false};
-    };
-    k.button("Défi : volume maximal", function(){ st.defi = DEF(); st.tot++; }, false);
-    k.button("Vérifier ma réponse", function(){ if (!st.defi || st.defi.done) return; st.defi.checked = true; st.defi.last = vol.value; if (vol.value === st.defi.ans && dose.value === 0 && act.value === st.defi.a){ st.defi.done = true; st.score++; } });
-    var lp = k.loop(function(dt){
-      if (st.run){ st.t = Math.min(120, st.t + dt * 10); if (st.t >= 120) st.run = false; }
-      var m0 = vol.value * 0.048, target = Math.round((m0 - mAt(st.t)) / 0.5), alive = st.icons.filter(function(o){ return o.alive; });
-      /* déplacement dans l'intestin : de l'entrée (gauche) au côlon (droite) en 120 min */
-      st.icons.forEach(function(o){ if (!o.alive) return; var goal = Math.min(1, st.t / 120) * 0.78 * o.sp + o.x0; o.x += (goal - o.x) * Math.min(1, dt * 3); o.a += dt * 0.8; });
-      while (st.cut < target && alive.length){
-        alive.sort(function(a, b){ return Math.abs(a.x - 0.5) - Math.abs(b.x - 0.5); });
-        var o = alive.shift(); o.alive = false; st.cut++;
-        st.parts.push({x:o.x, y:o.y, t:0});
-      }
-      st.parts.forEach(function(p){ p.t += dt; }); st.parts = st.parts.filter(function(p){ return p.t < 2.2; });
-      var rest = mAt(120);
-      if (st.t >= 100 && rest > 0.3 && rr() < dt * rest * 0.8) st.gas.push({x:rr(), y:1, v:0.25 + rr() * 0.3});
-      st.gas.forEach(function(g){ g.y -= g.v * dt; }); st.gas = st.gas.filter(function(g){ return g.y > 0; });
-      k.redraw();
-    });
-    lp.play();
-    function lactose(x, y, r, a){ var dx = Math.cos(a) * r * 0.95, dy = Math.sin(a) * r * 0.95; S.draw.line(c, x - dx, y - dy, x + dx, y + dy, "#8a6d1a", 1.4); B4.hex(c, x - dx, y - dy, r, "#fbe7a1", "#8a6d1a", 1); B4.hex(c, x + dx, y + dy, r, "#f6b26b", "#8a4b12", 1); }
-    function enzyme(x, y, r, col, open){ var ctx = c.ctx; ctx.save(); ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2 + open, 1.5 * Math.PI - open); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#3f1f87"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }
-    c.pointer(function(type, p){
-      var g = st.geo;
-      if (type === "down"){
-        st.drag = null;
-        if (g.gl && p.x >= g.gl.x - 6 && p.x <= g.gl.x + g.gl.w + 6 && p.y >= g.gl.y - 10 && p.y <= g.gl.y + g.gl.h + 6) st.drag = "glass";
-        else if (g.box && Math.hypot(p.x - g.box.x, p.y - g.box.y) < g.box.r){ dose.set((dose.value + 1) % 6); restart(false); k.redraw(); return; }
-        else if (g.ax && p.y >= g.ax.T - 8 && p.y <= g.ax.B + 10) st.drag = "time";
-      }
-      if ((type === "down" || type === "drag") && st.drag === "glass"){ var f = (g.gl.y + g.gl.h - p.y) / g.gl.h; vol.set(Math.max(50, Math.min(500, Math.round(f * 500 / 50) * 50))); restart(false); }
-      if ((type === "down" || type === "drag") && st.drag === "time"){ st.run = false; var tt = Math.max(0, Math.min(120, g.ax.ix(p.x))); if (tt < st.t - 0.5) { var keep = tt; restart(false); st.t = keep; } else st.t = tt; }
-      if (type === "up") st.drag = null;
-      k.redraw();
-    });
-    c.cv.style.touchAction = "pan-y";
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 480, sh = H * 0.55, m0 = vol.value * 0.048, a = A(), pts = curve(), end = pts[pts.length - 1][1], mt = mAt(st.t);
-      /* verre de lait */
-      var gw = Math.max(40, W * 0.12), gh = sh * 0.5, gx = 10, gy = sh * 0.3;
-      st.geo.gl = {x:gx, y:gy, w:gw, h:gh};
-      var lev = vol.value / 500, drunk = st.t > 0 ? Math.min(1, st.t / 8) : 0, lh = gh * lev * (1 - drunk);
-      ctx.save(); ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.lineTo(gx + gw * 0.88, gy + gh); ctx.lineTo(gx + gw * 0.12, gy + gh); ctx.closePath(); ctx.fillStyle = "rgba(230,240,250,.55)"; ctx.fill(); ctx.clip();
-      ctx.fillStyle = "#fdfdf8"; ctx.fillRect(gx, gy + gh - lh, gw, lh); ctx.fillStyle = "rgba(220,225,232,.6)"; ctx.fillRect(gx, gy + gh - lh, gw, 2); ctx.restore();
-      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw * 0.12, gy + gh); ctx.lineTo(gx + gw * 0.88, gy + gh); ctx.lineTo(gx + gw, gy); ctx.strokeStyle = st.drag === "glass" ? P.red : "#8a95a3"; ctx.lineWidth = 2; ctx.stroke();
-      for (var q = 1; q < 5; q++){ var yy = gy + gh - gh * q / 5; S.draw.line(c, gx + gw * 0.82, yy, gx + gw * 0.92, yy, "#8a95a3", 1); }
-      S.draw.label(c, S.fmt(vol.value, 0) + " mL", gx + gw / 2, gy - 12, {color:P.ink, size:10.5});
-      S.draw.text(c, "lait", gx + gw / 2, gy + gh + 11, {size:10, color:"#5f6b7a"});
-      /* boîte de comprimés */
-      var bxx = gx + gw / 2, byy = gy + gh + 34; st.geo.box = {x:bxx, y:byy, r:20};
-      S.draw.rrect(c, bxx - 18, byy - 11, 36, 22, 6); ctx.fillStyle = "#e6f6f8"; ctx.fill(); ctx.strokeStyle = P.teal; ctx.lineWidth = 1.5; ctx.stroke();
-      for (q = 0; q < 5; q++){ B4.ell(c, bxx - 13 + (q % 3) * 13, byy - 4 + Math.floor(q / 3) * 8, 4.5, 3, q < dose.value ? P.teal : "#fff", P.teal, 1); }
-      S.draw.text(c, wide ? "comprimés (touche)" : "comprimés", wide ? bxx : 4, byy + 20, {size:8.5, color:P.teal, align:wide ? "center" : "left"});
-      /* intestin grêle */
-      var ix0 = gx + gw + 14, cw = Math.max(54, W * 0.17), ix1 = W - cw - 10, ly0 = sh * 0.14, ly1 = sh * 0.6, vy1 = sh * 0.86;
-      S.draw.arrow(c, gx + gw + 2, gy + 8, ix0 + 4, gy + 8, "#8a95a3", 1.5);
-      S.draw.rrect(c, ix0, ly0 - 8, ix1 - ix0, vy1 - ly0 + 16, 12); ctx.fillStyle = "#fff4ef"; ctx.fill();
-      ctx.fillStyle = "#fdeee4"; ctx.fillRect(ix0, ly0, ix1 - ix0, ly1 - ly0);
-      /* villosités */
-      var nv = Math.max(5, Math.round((ix1 - ix0) / 34)), vw = (ix1 - ix0) / nv, enzPos = [];
-      for (var i = 0; i < nv; i++){
-        var vx = ix0 + i * vw + vw / 2, top = ly1 - (ly1 - ly0) * 0.38;
-        ctx.beginPath(); ctx.moveTo(vx - vw * 0.42, vy1); ctx.lineTo(vx - vw * 0.42, top + vw * 0.38); ctx.arc(vx, top + vw * 0.38, vw * 0.42, Math.PI, 0); ctx.lineTo(vx + vw * 0.42, vy1); ctx.closePath();
-        ctx.fillStyle = "#f6c6b8"; ctx.fill(); ctx.strokeStyle = "#c97b63"; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.save(); ctx.strokeStyle = "#c0321d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(vx - vw * 0.15, vy1); ctx.lineTo(vx - vw * 0.15, top + vw * 0.5); ctx.quadraticCurveTo(vx, top + vw * 0.2, vx + vw * 0.15, top + vw * 0.5); ctx.lineTo(vx + vw * 0.15, vy1); ctx.stroke(); ctx.restore();
-        for (q = -3; q <= 3; q++){ var an = -Math.PI / 2 + q * 0.38; S.draw.line(c, vx + Math.cos(an) * vw * 0.42, top + vw * 0.38 + Math.sin(an) * vw * 0.42, vx + Math.cos(an) * vw * 0.52, top + vw * 0.38 + Math.sin(an) * vw * 0.52, "#c97b63", 1); }
-        enzPos.push([vx, top - vw * 0.08]);
-      }
-      var nE = Math.round(enzPos.length * 2 * Math.min(1, act.value / 100)) + (act.value > 0 ? 1 : 0);
-      for (i = 0; i < Math.min(nE, enzPos.length * 2); i++){ var ep = enzPos[i % enzPos.length], off = i >= enzPos.length ? -vw * 0.3 : vw * 0.22; enzyme(ep[0] + off, ep[1] + 4 + Math.abs(off) * 0.4, 4.5, "#8e6fdc", 0.5 + 0.2 * Math.sin(st.t + i)); }
-      for (i = 0; i < dose.value * 2; i++){ enzyme(ix0 + 20 + ((i * 53 + st.t * 6) % (ix1 - ix0 - 40)), ly0 + 10 + (i * 17) % (ly1 - ly0 - 50), 4.5, "#3fb7c8", 0.55); }
-      ctx.fillStyle = "rgba(192,50,29,.85)"; ctx.fillRect(ix0, vy1, ix1 - ix0, 4);
-      S.draw.text(c, "sang → glucose + galactose absorbés", (ix0 + ix1) / 2, vy1 + 12, {size:wide ? 10 : 8.5, color:P.red});
-      S.draw.label(c, "intestin grêle", ix0 + 6, ly0 - 1, {color:"#a35a44", size:wide ? 10 : 9, align:"left"});
-      /* lactose qui circule */
-      var X = function(u){ return ix0 + 10 + u * (ix1 - ix0 - 20); }, Y = function(v){ return ly0 + 8 + v * (ly1 - ly0 - (ly1 - ly0) * 0.4 - 10); };
-      st.icons.forEach(function(o){ if (!o.alive) return; var x = st.t >= 119.5 ? null : X(Math.min(1, o.x)); if (x === null) return; lactose(x, Y(o.y), 4.4, o.a); });
-      st.parts.forEach(function(p){ var u = Math.min(1, p.t / 2), x = X(p.x), y0 = Y(p.y), y1 = vy1 - 4, yy = y0 + (y1 - y0) * B4.ease(u), al = u > 0.85 ? (1 - u) / 0.15 : 1;
-        ctx.save(); ctx.globalAlpha = al; if (u < 0.15) S.draw.glow(c, x, y0, 14, P.violet, 0.5); B4.hex(c, x - 5 - u * 4, yy, 4.2, "#fbe7a1", "#8a6d1a", 1); B4.hex(c, x + 5 + u * 4, yy, 4.2, "#f6b26b", "#8a4b12", 1); ctx.restore(); });
-      /* côlon */
-      var cx0 = ix1 + 4, cx1 = W - 8;
-      S.draw.rrect(c, cx0, ly0 - 8, cx1 - cx0, vy1 - ly0 + 16, 14); ctx.fillStyle = "#efe6f6"; ctx.fill(); ctx.strokeStyle = "#8b6bb0"; ctx.lineWidth = 2; ctx.stroke();
-      S.draw.label(c, "côlon", (cx0 + cx1) / 2, ly0 + 4, {color:"#6b4a96", size:wide ? 10 : 9});
-      var rb = B4.rng(4); for (i = 0; i < 9; i++){ var bx = cx0 + 8 + rb() * (cx1 - cx0 - 16), by = ly0 + 20 + rb() * (vy1 - ly0 - 30), ba = rb() * 3; ctx.save(); ctx.translate(bx, by); ctx.rotate(ba + Math.sin(st.t * 0.5 + i) * 0.2); S.draw.rrect(c, -5, -2, 10, 4, 2); ctx.fillStyle = "#a98bcf"; ctx.fill(); ctx.restore(); }
-      var arrived = st.t >= 119.5 ? Math.round(end / 0.5) : 0;
-      for (i = 0; i < Math.min(arrived, 30); i++) lactose(cx0 + 10 + (i % 4) * ((cx1 - cx0 - 20) / 3), vy1 - 8 - Math.floor(i / 4) * 11, 3.6, i);
-      st.gas.forEach(function(g){ var x = cx0 + 6 + g.x * (cx1 - cx0 - 12), y = ly0 + 10 + g.y * (vy1 - ly0 - 20); B4.ell(c, x, y, 3.4, 3.4, "rgba(255,255,255,.85)", "#8b6bb0", 1); });
-      if (st.t >= 119.5 && end > seuil.value) S.draw.label(c, "gaz !", (cx0 + cx1) / 2, ly0 + 22, {color:P.red, size:10});
-      /* horloge */
-      S.draw.label(c, "t = " + S.fmt(st.t, 0) + " min", W - 10, 10, {color:P.ink, size:10.5, align:"right"});
-      S.draw.label(c, "▬ lactose = galactose + glucose", ix0, 10, {color:"#8a4b12", size:wide ? 10 : 8.5, align:"left"});
-      /* courbe */
-      var ymax = Math.max(8, Math.ceil((Math.max(m0, seuil.value) * 1.25 + 1) / 4) * 4);
-      var ax = S.draw.axes(c, {x0:0, x1:120, y0:0, y1:ymax, xl:"t (min)", yl:"lactose restant dans l'intestin (g)", stepX:20, t:sh + 30, l:40, b:30});
-      st.geo.ax = ax;
-      S.draw.area(c, ax, function(t){ return mAt(t); }, 0, 120, P.amber, 0.1);
-      ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T, ax.R - ax.L, ax.B - ax.T); ctx.clip(); ctx.strokeStyle = P.amber; ctx.lineWidth = 2.8; ctx.beginPath(); pts.forEach(function(p, j){ var x = ax.X(p[0]), y = ax.Y(p[1]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.restore();
-      S.draw.line(c, ax.L, ax.Y(seuil.value), ax.R, ax.Y(seuil.value), P.red, 1.5, [5, 4]); S.draw.label(c, "seuil de symptômes " + seuil.value + " g", ax.R - 4, ax.Y(seuil.value) - 10, {color:P.red, size:9.5, align:"right"});
-      S.draw.line(c, ax.X(st.t), ax.T, ax.X(st.t), ax.B, P.ink, 1.3, [3, 3]); S.draw.dot(c, ax.X(st.t), ax.Y(mt), 7, P.amber);
-      S.draw.dot(c, ax.X(120), ax.Y(end), 5, end > seuil.value ? P.red : P.green);
-      var bad = end > seuil.value;
-      ro.set(0, S.fmt(m0, 1) + " g"); ro.set(1, S.fmt(m0 - mt, 1) + " g à " + S.fmt(st.t, 0) + " min"); ro.set(2, S.fmt(end, 1) + " g"); ro.set(3, bad ? "probables" : "peu probables");
-      nt.set("Lactase active : " + S.fmt(act.value, 0) + " %" + (dose.value ? " + " + dose.value + " comprimé" + (dose.value > 1 ? "s" : "") + " (≈ +" + dose.value * 30 + " %)" : "") + ". " + (a === 0 ? "Aucune lactase : tout le lactose file au côlon. " : "") + "En 2 h, " + S.fmt(m0 - end, 1) + " g coupés en glucose + galactose (absorbés), " + S.fmt(end, 1) + " g arrivent au côlon" + (bad ? " : au-dessus du seuil, les bactéries le fermentent (gaz, ballonnements). Moins de lait ou des comprimés de lactase aideraient." : " : sous le seuil de cette personne."), bad ? "warn" : "ok");
-      if (st.defi){ var d = st.defi;
-        nd.set("<b>Défi.</b> Lactase à " + d.a + " %, seuil " + d.s + " g, sans comprimé : quel est le plus grand volume (par pas de 50 mL) bu sans symptômes ? Règle le verre puis « Vérifier ». " + (d.done ? "<b>Réussi : " + d.ans + " mL.</b>" : d.checked ? (d.last < d.ans ? "Trop prudent : on peut boire plus que " + d.last + " mL." : d.last > d.ans ? d.last + " mL : trop, le seuil est dépassé." : "Garde lactase " + d.a + " % et 0 comprimé.") : "") + " Score : " + st.score + " / " + st.tot + ".", d.done ? "ok" : "warn");
-      } else nd.set("Défi : clique « Défi : volume maximal » pour trouver combien de lait une personne peut boire.", "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c);
+    var GL = "#2f7fd6", GA = "#f2b134", VI = "#6f4fd0", OT = "#a85a00", RO = "#c8372d";
+    var vol = k.slider("Lait bu", 50, 500, 50, 250, "mL", boire), act = k.slider("Lactase de l'intestin", 0, 100, 5, 10, "% de la normale", boire), dose = k.slider("Comprimés de lactase pris avec le lait", 0, 5, 1, 0, "", boire), seuil = k.slider("Seuil de gêne de la personne", 2, 15, 1, 6, "g non digérés", function(){ stop(); });
+    var demo = D.demo(k, function(){ vol.set(250); dose.set(0); seuil.set(6); orb.remet(); drive(0); });
+    k.button("▶ Boire le verre", function(){ boire(); }); k.button("❚❚ Pause", function(){ stop(); run = !run; });
+    var ro = k.readouts(["Lactose bu", "Coupé à cet instant", "Arrive au gros intestin", "Gêne"]), nt = D.note(k), run = false, tau = 0, A = 10, VB = 18, cache = {};
+    function stop(){ if (demo.on){ demo.stop(); act.set(Math.round(A / 5) * 5); A = +act.value; run = tau < 120; } }
+    function boire(){ stop(); A = +act.value; tau = 0; run = true; }
+    /* modèle : vitesse proportionnelle à la lactase, qui sature ; 2 h de trajet ; pas de 0,5 min */
+    function course(){ var a = A + 30 * dose.value, m0 = vol.value * 0.048, key = m0.toFixed(3) + "|" + a.toFixed(2); if (cache.key === key) return cache; var m = m0, P = [m0], i, n = Math.round(m0 / 0.5), TC = [], j = 0; for (i = 1; i <= 240; i++){ m = Math.max(0, m - 0.006 * a * m / (8 + m) * 0.5); while (j < n && m0 - m >= 0.5 * (j + 0.5)){ TC.push(i * 0.5 - 0.5 * (m0 - m - 0.5 * (j + 0.5)) / (P[i - 1] - m)); j++; } P.push(m); } return (cache = {key:key, P:P, TC:TC, n:n, m0:m0, a:a, fin:m}); }
+    function lu(C, t){ var x = D.clamp(t, 0, 120) * 2, i = Math.min(239, Math.floor(x)); return D.lerp(C.P[i], C.P[i + 1], x - i); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+    function drive(t){ A = t < 12.2 ? 100 : va(t, [[12.2, 100], [13, 10]]); act.set(Math.round(A / 5) * 5); tau = t < 12.2 ? va(t, [[0.5, 0], [3.4, 9], [9.4, 120]]) : va(t, [[13, 0], [18.6, 120]]); }
+    var TI = [[0, null], [3.4, [["La "], ["lactase", VI], [" coupe son sucre"]], ["le lactose, 12 g dans un grand verre"]], [9.5, [["Tout passe "], ["dans le sang", RO]], ["il ne reste plus de lactose après 2 h"]], [12.2, [["Même verre, "], ["10 fois moins de lactase", VI]], null],
+      [18.7, [["8 g", OT], [" de lactose non coupé"]], ["au gros intestin, des bactéries en font du gaz"]], [23, [["Il leur manque "], ["une enzyme", VI]], ["sans lactase, le lactose fermente et le ventre gonfle", "sans lactase, le lactose fermente"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.g, P = G.P, z = g && p.x > g[0] - 18 && p.x < g[1] + 18 && Math.abs(p.y - g[2]) < 18 ? "a" : P && p.x > P.L - 14 && p.x < P.R + 14 && p.y > P.T - 8 && p.y < P.B + 24 ? "t" : null; if (orb.geste(type, p, z || p.y > Y0)) return; if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : p.y < Y0 ? "grab" : "default"; return; }
+      if (type === "down") drag = z; if (drag && (type === "down" || type === "drag")){ stop(); if (drag === "a"){ act.set(D.clamp(Math.round((p.x - g[0]) / (g[1] - g[0]) * 20) * 5, 0, 100)); A = +act.value; if (type === "down") tau = 0; run = true; } else { tau = D.clamp(P.ix(p.x), 0, 120); run = false; } } if (type === "up") drag = null; });
+    /* ---- géométrie : a = sens du trajet, tissu de 0 à Z0, villosités, puis la cloison et le gros intestin ---- */
+    var A0 = -1.5, A1 = 1.5, B0 = -0.5, B1 = 0.5, Z0 = 0.17, HV = 0.40, RV = 0.105, AC = 0.66, ZH = 1.02, Y0 = 446, rnd = B4.rng(12), VL = [], IC = [], BA = [], i, j;
+    for (i = 0; i < 7; i++) for (j = 0; j < 3; j++) VL.push({a:-1.34 + i * 0.29 + (j === 1 ? 0.06 : 0), b:-0.33 + j * 0.33, h:HV * (0.92 + 0.16 * rnd()), i:i, j:j});
+    for (i = 0; i < 50; i++) IC.push({b:-0.38 + 0.76 * ((i * 0.5698) % 1), c:0.72 + 0.22 * ((i * 0.7549) % 1), ar:94 + 21 * ((i * 0.3247 + 0.2) % 1), f:rnd() * 6.28, v:Math.floor(rnd() * 3), xc:AC + 0.15 + 0.62 * ((i * 0.7549 + 0.1) % 1), yc:-0.40 + 0.80 * ((i * 0.5698 + 0.3) % 1)});
+    for (i = 0; i < 11; i++) BA.push({a:AC + 0.15 + 0.60 * ((i * 0.7549 + 0.5) % 1), b:-0.37 + 0.74 * ((i + 0.5) / 11), t:rnd() * 3.14, f:rnd() * 6.28});
+    /* ordre des places de lactase : bien réparties quand il y en a peu */
+    var LA = []; for (i = 0; i < 63; i++){ var w = VL[(i * 10) % 21], s = Math.floor(i / 21); LA.push({w:w, g:0.9 + s * 2.1}); } LA.forEach(function(l){ (l.w.L = l.w.L || []).push(l); }); LA.forEach(function(l, n){ l.n = n; });
+    function decor(x, Y, n){ Y.socle(x, A0, A1, B0, B1, {sol:n ? "#3a2b33" : "#f3d9d2", ep:0.13}); var t = n ? ["#8a4a46", "#7a3d3a", "#642f2e"] : ["#f2b3a6", "#e59a8c", "#d78576"], g = n ? ["#6c5375", "#5b4463", "#4a3652"] : ["#dcc0df", "#c7a3cc", "#b38cba"];
+      Y.poly(x, [[A0, B0, Z0], [AC, B0, Z0], [AC, B0, ZH], [A0, B0, ZH]], n ? "#7a4a52" : "#ffe9e4", n ? 0.34 : 0.72); Y.poly(x, [[A0, B0, Z0], [A0, B1, Z0], [A0, B1, ZH], [A0, B0, ZH]], n ? "#7a4a52" : "#ffdfd8", n ? 0.26 : 0.60); Y.poly(x, [[AC, B0, Z0], [A1, B0, Z0], [A1, B0, ZH], [AC, B0, ZH]], n ? "#6c5375" : "#f0e0f2", n ? 0.36 : 0.80);
+      Y.boite(x, A0, B0, 0, AC - A0, B1 - B0, Z0, t); Y.boite(x, AC, B0, 0, A1 - AC, B1 - B0, Z0, g);
+      /* sang dans la tranche du tissu */
+      Y.poly(x, [[A0, B1, 0.045], [AC - 0.02, B1, 0.045], [AC - 0.02, B1, 0.125], [A0, B1, 0.125]], n ? "#c23a30" : "#d8382c"); Y.poly(x, [[A0, B1, 0.098], [AC - 0.02, B1, 0.098], [AC - 0.02, B1, 0.112], [A0, B1, 0.112]], "rgba(255,255,255,.35)"); }
+    function villus(x, Y, w, n, lac){ var p = Y.I(w.a, w.b, Z0), q = Y.I(w.a, w.b, Z0 + w.h), rx = RV * Y.rx, ry = RV * Y.ry, g = n ? ["#a8605a", "#8c4a46", "#6d3634"] : ["#ffcfc4", "#f3a899", "#d98472"], u; x.save(); x.fillStyle = n ? "rgba(0,0,0,.25)" : "rgba(150,60,45,.18)"; x.beginPath(); x.ellipse(p[0] + 3, p[1] + 2, rx * 1.25, ry * 1.25, 0, 0, 6.2832); x.fill();
+      x.strokeStyle = g[2]; x.lineWidth = 1; x.beginPath(); for (u = 0; u <= 12; u++){ var a = Math.PI + u / 12 * Math.PI; x.moveTo(q[0] + rx * 0.96 * Math.cos(a), q[1] + rx * 0.96 * Math.sin(a)); x.lineTo(q[0] + rx * 1.22 * Math.cos(a), q[1] + rx * 1.22 * Math.sin(a)); } x.stroke();
+      x.beginPath(); x.moveTo(p[0] - rx, p[1]); x.lineTo(q[0] - rx, q[1]); x.arc(q[0], q[1], rx, Math.PI, 0, false); x.lineTo(p[0] + rx, p[1]); x.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI); x.closePath(); x.fillStyle = D.lin(x, p[0] - rx, 0, p[0] + rx, 0, [[0, g[1]], [0.34, g[0]], [0.68, g[1]], [1, g[2]]]); x.fill();
+      /* capillaire visible dans la rangée coupée, devant */
+      if (w.j === 2){ x.strokeStyle = n ? "#e2604f" : "#d8382c"; x.lineWidth = Math.max(1.6, rx * 0.2); x.lineCap = "round"; x.beginPath(); x.moveTo(p[0] - rx * 0.38, p[1] + ry * 0.5); x.lineTo(q[0] - rx * 0.38, q[1]); x.arc(q[0], q[1], rx * 0.38, Math.PI, 0, false); x.lineTo(p[0] + rx * 0.38, p[1] + ry * 0.5); x.stroke(); } x.restore();
+      (w.L || []).forEach(function(l){ var o = D.clamp(lac - l.n, 0, 1); if (o <= 0) return; x.save(); x.globalAlpha *= o; enzyme(x, q[0] + rx * 0.92 * Math.cos(l.g + 2.9), q[1] - Math.abs(rx * 0.92 * Math.sin(l.g + 2.9)) - 1, 0.050 * Y.S, VI); x.restore(); }); }
+    function enzyme(x, a, b, r, col){ x.beginPath(); x.moveTo(a, b - r * 0.3); x.arc(a, b, r, -1.12, Math.PI + 1.12, false); x.closePath(); x.fillStyle = D.rad(x, a - r * 0.3, b, 0, r * 1.3, [[0, D.shade(col, 0.42)], [0.6, col], [1, D.shade(col, -0.3)]]); x.fill(); x.strokeStyle = D.shade(col, -0.42); x.lineWidth = 0.9; x.stroke(); }
+    function lactose(x, Y, a, b, z, f, e, al){ var d = 0.050 + 0.045 * e, p = Y.I(a, b, z), dx = Math.cos(f) * d * Y.S, dy = Math.sin(f) * d * Y.S * 0.7, r = 0.050 * Y.S; x.save(); x.globalAlpha *= al; if (e < 0.5) D.line(x, [[p[0] - dx, p[1] - dy], [p[0] + dx, p[1] + dy]], "#6b4a12", 2.6); boule(x, p[0] - dx, p[1] - dy, r, GL); boule(x, p[0] + dx, p[1] + dy, r, GA); x.restore(); }
+    function boule(x, a, b, r, col){ D.disc(x, a, b, r, D.shade(col, -0.34)); D.disc(x, a - r * 0.08, b - r * 0.1, r * 0.82, col); D.disc(x, a - r * 0.3, b - r * 0.34, r * 0.34, D.shade(col, 0.6)); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), C = course(), m = lu(C, tau), bad = C.fin > seuil.value, fini = tau >= 119.9, y, l; Q.fond(ctx, c.W, c.H); var nz = function(v){ return D.nz(v, 1); };
+      if (on && !h[1]) D.raw(ctx, function(){ var s = mob ? 25 : 29; ctx.save(); ctx.globalAlpha = D.u(t, 0, 0.3); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = n ? "#ffffff" : "#10305c"; ctx.font = "900 " + s + "px Mulish, system-ui, sans-serif"; ctx.fillText("Pourquoi certains", W / 2, 29); ctx.fillText("digèrent-ils mal le lait ?", W / 2, 62); ctx.restore(); });
+      else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, fini ? [["Au gros intestin : "], [nz(C.fin) + " g", bad ? RO : "#0f7a5c"]] : m < 0.05 ? [["Tout est "], ["déjà coupé", "#0f7a5c"]] : [["Encore "], [nz(m) + " g", OT], [" de lactose"]], fini ? (bad ? ["au-dessus du seuil de cette personne : gaz, ventre gonflé", "au-dessus de son seuil : gaz"] : ["sous le seuil de cette personne : gêne peu probable", "sous son seuil : gêne peu probable"]) : ["après " + D.fx(tau, 0) + " min dans l'intestin grêle"]);
+      var SS = Math.min((W - 14) / 3.58, 108), Y = Q.cadre(SS, W / 2, 86 + 2.02 * SS, n, orb, [[A0, B0, ZH], [A1, B0, ZH], [A0, B1, ZH], [A1, B1, -0.2], [A0, B1, -0.2], [A1, B0, -0.2]], W, 82, Y0 - 8), fs = mob ? 14 : 15;
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y, n); }); var L = [], lac = 63 * A / 100;
+        /* le sang circule */
+        for (l = 0; l < 9; l++) (function(l){ var u = (l / 9 - T0 * 0.09 + 10) % 1, a = A0 + 0.04 + (AC - A0 - 0.16) * u; ctx.save(); ctx.globalAlpha *= 0.55 * Math.min(1, u * 12, (1 - u) * 12); D.line(ctx, [Y.I(a, B1, 0.066), Y.I(a + 0.09, B1, 0.066)], "#ffc2ba", 2); ctx.restore(); })(l);
+        VL.forEach(function(w){ L.push([w.a, w.b, function(){ villus(ctx, Y, w, n, lac); }]); });
+        /* cloison : le passage vers le gros intestin */
+        var cl2 = n ? ["#a8605a", "#8c4a46", "#74403d"] : ["#f7c3b8", "#eaa294", "#d98472"]; L.push([AC, -0.34, function(){ Y.boite(ctx, AC - 0.04, B0, Z0, 0.08, 0.32, 0.46, cl2); }]); L.push([AC, 0.34, function(){ Y.boite(ctx, AC - 0.04, 0.18, Z0, 0.08, 0.32, 0.46, cl2); }]);
+        BA.forEach(function(b, i){ L.push([b.a, b.b, function(){ var g = b.t + 0.25 * Math.sin(T0 * 1.4 + b.f), e = 0.075, z = Z0 + 0.05; Y.disque(ctx, b.a, b.b, Z0 + 0.003, 0.07, "#3b1f45", 0.18); Y.tige(ctx, [b.a - e * Math.cos(g), b.b - e * Math.sin(g), z], [b.a + e * Math.cos(g), b.b + e * Math.sin(g), z], 0.085, "#3f9a86"); }]); });
+        /* lactose : suit le courant, se fait couper sur une villosité, ou passe la cloison */
+        for (l = 0; l < C.n; l++) (function(q, tc, l){ var e = tc == null ? l / C.n * 30 : Math.min(l / C.n * 30, tc * 0.6), pos = function(t){ return D.lerp(A0 + 0.08, AC, D.clamp((t - e) / (q.ar - e), 0, 1)); }, bo = 0.03 * Math.sin(T0 * 1.1 + q.f), f = q.f + T0 * 0.5;
+          if (tau < e - 0.01 || tau <= 0 && l > 3) return; if (tc == null || tau < tc - 0.45 * VB){ if (tau < q.ar){ var aa = pos(tau), bb = D.lerp(q.b, 0.0, D.u(aa, AC - 0.35, AC)), ap = D.u(tau, e, e + 3); L.push([aa, bb, function(){ lactose(ctx, Y, aa, bb + bo, q.c + bo, f, 0, ap); }]); }
+            else { var v = D.ease(D.u(tau, q.ar, 119.5)), a2 = D.lerp(AC, q.xc, v), b2 = D.lerp(0, q.yc, v), z2 = D.lerp(q.c, Z0 + 0.13, v); L.push([a2, b2, function(){ lactose(ctx, Y, a2, b2, z2 + bo * 0.5, f, 0, 1); }]); } return; }
+          var at = pos(tc), best = null, bd = 9; VL.forEach(function(w){ if (w.j !== q.v) return; var d = Math.abs(w.a - at); if (d < bd){ bd = d; best = w; } }); var u0 = D.ease(D.u(tau, tc - 0.45 * VB, tc)), zt = Z0 + best.h + 0.10, s1 = D.u(tau, tc, tc + 0.2 * VB), s2 = D.ease(D.u(tau, tc + 0.2 * VB, tc + 0.85 * VB)), s3 = D.u(tau, tc + 0.85 * VB, tc + 2.1 * VB); if (s3 >= 1) return; var a1 = pos(Math.min(tau, tc - 0.45 * VB));
+          if (s2 <= 0) L.push([D.lerp(a1, best.a, u0), D.lerp(q.b, best.b, u0) + 0.02, function(){ var ax = D.lerp(a1, best.a, u0), bx = D.lerp(q.b, best.b, u0), zx = D.lerp(q.c, zt, u0); lactose(ctx, Y, ax, bx, zx, f * (1 - u0), s1, 1); if (s1 > 0 && s1 < 1){ var p = Y.I(ax, bx, zx); ctx.strokeStyle = "rgba(111,79,208," + (1 - s1) + ")"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(p[0], p[1], 7 + 11 * s1, 0, 6.2832); ctx.stroke(); } }]);
+          else L.push([s3 > 0 ? best.a : best.a, s3 > 0 ? B1 + 0.05 : best.b + 0.03, function(){ [-1, 1].forEach(function(g){ var aa = best.a + g * 0.05 * (1 - 0.3 * s2) - (s3 * (0.5 + 0.1 * g)), bb = D.lerp(best.b, B1, s2), zz = D.lerp(zt, 0.085, s2); if (aa < A0 + 0.03) return; var p = Y.I(aa, bb, zz); ctx.save(); ctx.globalAlpha *= 1 - D.u(s3, 0.6, 1); boule(ctx, p[0], p[1], 0.044 * Y.S, g < 0 ? GL : GA); ctx.restore(); }); }]); })(IC[l], C.TC[l], l);
+        /* comprimés : lactase libre dans le courant */
+        for (l = 0; l < dose.value * 3; l++) (function(l){ var a = A0 + 0.15 + (AC - A0 - 0.3) * ((l * 0.618 + 0.1) % 1) + 0.05 * Math.sin(T0 * 0.7 + l), b = -0.34 + 0.68 * ((l * 0.382 + 0.2) % 1), p = Y.I(a, b, 0.84 + 0.05 * Math.sin(T0 + l * 2)); L.push([a, b, function(){ enzyme(ctx, p[0], p[1], 0.062 * Y.S, "#1597a8"); }]); })(l);
+        Y.trie(ctx, L);
+        /* gaz */
+        var ng = Math.min(16, Math.round(C.fin * 1.5)), og = D.u(tau, 112, 120); if (C.fin > 0.3 && og > 0) for (l = 0; l < ng; l++){ var u = (T0 * (0.30 + 0.05 * (l % 3)) + l * 0.37) % 1, p = Y.I(AC + 0.14 + 0.62 * ((l * 0.7549) % 1), -0.38 + 0.76 * ((l * 0.5698 + 0.15) % 1), Z0 + 0.12 + 0.80 * u), r = (0.035 + 0.035 * u) * Y.S; ctx.save(); ctx.globalAlpha *= og * Math.min(1, u * 6) * (1 - D.u(u, 0.8, 1)); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.2832); ctx.fillStyle = n ? "rgba(214,232,255,.28)" : "rgba(255,255,255,.72)"; ctx.fill(); ctx.strokeStyle = n ? "#b9cdea" : "#7d6a96"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); } });
+      /* étiquettes */
+      var p1 = Y.I(A0 + 0.42, B1, 0.085), p2 = Y.I(AC + 0.45, B1 - 0.03, Z0), p3 = Y.I(VL[2].a, VL[2].b, Z0 + VL[2].h); Q.tag(ctx, p1[0] - 90 * Math.max(0, orb.a), p1[1] + 62, [["sang", RO, fs]], p1[0], p1[1] + 3, W); Q.tag(ctx, Math.min(W - 64, p2[0] + 66), Math.min(Y0 - 19, p2[1] + (mob ? 66 : 58)), [["gros intestin", "#7a3f8a", fs]], p2[0] + 4, p2[1] + 4, W); Q.tag(ctx, W - 76, 100, [["intestin grêle", "#10305c", fs]], Y.I(AC - 0.35, B0, ZH - 0.16)[0], Y.I(AC - 0.35, B0, ZH - 0.16)[1], W);
+      if (!SFA.studio && !on) orb.conseil(ctx, 98, Y0 - 22, T0);
+      /* carte */
+      Q.carte(ctx, 14, Y0, W - 28, H - Y0 - 12); y = Y0 + 20; var gx = 96, gd = W - 92, xa = gx + (gd - gx) * A / 100; G.g = [gx, gd, y]; D.T(ctx, "lactase", 26, y, {s:14, w:800, c:VI, a:"left"}); D.raw(ctx, function(){ D.line(ctx, [[gx, y], [gd, y]], n ? "#34425a" : "#dfe5ee", 8); }); if (A > 0) D.line(ctx, [[gx, y], [xa, y]], VI, 8); if (!on) D.appel(ctx, xa, y, 9, VI, T0); D.dot(ctx, xa, y, VI, 8.5); D.T(ctx, D.fx(A, 0) + " %", W - 26, y, {s:14, w:800, c:VI, a:"right"});
+      D.T(ctx, mob ? "lactose à digérer (g)" : "lactose restant dans l'intestin grêle (g)", 26, Y0 + 46, {s:14, w:800, c:OT, a:"left"}); if (!mob) D.T(ctx, D.fx(vol.value, 0) + " mL de lait", W - 26, Y0 + 46, {s:14, w:700, c:D.MUT, a:"right"});
+      var ym = Math.max(8, C.m0 * 1.3, seuil.value * 1.25), pa = ym > 16 ? 8 : 4, yt = []; for (l = 0; l < ym; l += pa) yt.push([l, "" + l]); var P = G.P = D.plot(ctx, {L:52, R:W - 40, T:Y0 + 64, B:H - 38, x0:0, x1:120, y0:0, y1:ym, xt:[[0, "0"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"]], yt:yt});
+      function cb(CC, t1, col, w2){ var K = [], x; for (x = 0; x <= t1; x += 2) K.push([P.X(x), P.Y(lu(CC, x))]); K.push([P.X(t1), P.Y(lu(CC, t1))]); D.line(ctx, K, col, w2); }
+      if (on && t > 12.2 && G.sain) D.raw(ctx, function(){ cb(G.sain, 120, n ? "#6a5a3c" : "#e3cda9", 2.4); }); if (on && t < 12) G.sain = C;
+      var os = on ? D.u(t, 18.8, 19.4) : 1; if (os > 0){ ctx.save(); ctx.globalAlpha = os; var ys = P.Y(seuil.value); D.line(ctx, [[P.L, ys], [P.R, ys]], RO, 1.6, [6, 5]); var bx = P.L + 50, by = ys + 11, bd = -1; [0, 0.5, 1].forEach(function(f){ [11, -11].forEach(function(dy){ var xc = D.lerp(P.L + 52, P.R - 50, f), yc = ys + dy, d = 99, q; if (yc > P.B - 8 || yc < P.T + 4) return; for (q = -46; q <= 46; q += 4) d = Math.min(d, Math.abs(P.Y(lu(C, P.ix(xc + q))) - yc)); d = Math.min(d, 24); if (Math.abs(P.X(tau) + (tau > 96 ? -12 : 24) - xc) < 62 && Math.abs(Math.max(Y0 + 64, P.Y(m) - 18) - yc) < 15) d = 0; if (d > bd + 0.5){ bd = d; bx = xc; by = yc; } }); }); D.T(ctx, "seuil de gêne", bx, by, {s:13, w:800, c:RO, halo:true}); ctx.restore(); }
+      cb(C, tau, OT, 3.2); if (!on) D.appel(ctx, P.X(tau), P.Y(m), 7, OT, T0); D.dot(ctx, P.X(tau), P.Y(m), fini && bad ? RO : OT, 6.5); if (!on || t > 3.4) D.T(ctx, nz(m) + " g", P.X(tau) + (tau > 96 ? 4 : 9), Math.max(Y0 + 64, P.Y(m) - 18), {s:14, w:800, c:fini && bad ? RO : OT, a:tau > 96 ? "right" : "left", halo:true}); V.end();
+      var su = on && !(t > 9.4 && t < 12.2) && t < 18.6; ro.set(0, nz(C.m0) + " g (" + D.fx(vol.value, 0) + " mL)"); ro.set(1, nz(C.m0 - m) + " g à " + D.fx(tau, 0) + " min"); ro.set(2, su ? "?" : nz(C.fin) + " g"); ro.set(3, su ? "?" : bad ? "probable" : "peu probable");
+      nt((su ? "Chaque paire bleue et jaune est un lactose : une fois coupée sur une villosité, elle donne un glucose et un galactose qui passent dans le sang." : bad ? "Il arrive " + nz(C.fin) + " g de lactose au gros intestin, plus que le seuil de " + seuil.value + " g : les bactéries le fermentent, avec du gaz. Moins de lait ou des comprimés de lactase aideraient." : "Il arrive " + nz(C.fin) + " g de lactose au gros intestin, moins que le seuil de " + seuil.value + " g : gêne peu probable." + (A + 30 * dose.value >= 95 ? " La lactase a coupé presque tout le lactose." : "")) + " Une paire = 0,5 g ; valeurs d'exemple.", su ? "" : bad ? "warn" : "ok"); }
+    k.draw(function(){ render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ VB = 19; demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { VB = 10; A = +act.value; if (run){ tau = Math.min(120, tau + dt * 10); if (tau >= 120) run = false; } } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c04-lactase> */

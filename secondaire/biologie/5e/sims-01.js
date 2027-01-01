@@ -503,108 +503,71 @@ SFA.sim({
 
 /* ---------- période réfractaire ---------- */
 function thr2(dt){ return dt < 2 ? Infinity : 15 + 60 * Math.exp(-(dt - 2) / 2); }   /* seuil du 2e stimulus (mV) */
+/* <v8 b5-c01-refractaire> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : deux stimuli sur la même courbe ; le seuil redescend après le premier signal, le second doit l'atteindre ; les canaux Na⁺ dessous */
+var M = D.M, H = 620;
 SFA.sim({
-  id: "b5-c01-refractaire", ch: "c01", tag: "Oscilloscope",
+  id: "b5-c01-refractaire", ch: "c01", tag: "Courbe",
   titre: "Deux stimuli : période réfractaire",
-  resume: "Écart entre deux stimuli → les canaux Na⁺ sont-ils prêts pour un deuxième potentiel d'action ?",
-  but: "Deux stimuli sont appliqués au même point de l'axone. Regarde les canaux Na⁺ de la membrane pendant le balayage de l'oscilloscope : ouverts, puis inactivés, puis de nouveau prêts. Glisse le point sur le graphique du seuil (écart Δt et intensité du 2e stimulus). Défi : pour l'intensité choisie, trouve le plus petit écart qui donne un second PA.",
+  resume: "Deux stimuli à la suite : pendant 2 ms, aucun second signal n'est possible ; juste après, il faut stimuler plus fort.",
+  but: "Glisse le point orange : vers la droite, tu fais attendre le deuxième stimulus ; vers le haut, tu le rends plus fort. Un second potentiel d'action part seulement si la flèche orange atteint la courbe verte du seuil. Regarde dessous l'état des canaux Na⁺.",
   aRetenir: "Juste après un potentiel d'action, les canaux Na⁺ sont inactivés : période réfractaire absolue (≈ 2 ms ici), aucun stimulus ne déclenche de PA. Ensuite vient la période réfractaire relative : il faut un stimulus plus fort que d'habitude. Cela impose une fréquence maximale (≈ 1/2 ms = 500 Hz) et force l'influx à avancer dans un seul sens.",
-  piege: "La période réfractaire n'est pas de la fatigue du neurone : c'est l'état des canaux ioniques juste après le PA. Valeurs d'un modèle simplifié.",
+  piege: "La période réfractaire n'est pas de la fatigue du neurone : c'est l'état des canaux ioniques juste après le PA. Modèle simplifié, valeurs d'exemple.",
   build: function(k, S){
-    var c = k.canvas(600), pal = S.draw.palette, D = S.draw;
-    var dt = k.slider("Écart Δt entre les deux stimuli", 0.5, 12, 0.5, 3, "ms");
-    var I2 = k.slider("Intensité du 2e stimulus", 10, 60, 1, 30, "mV");
-    var ro = k.readouts(["Seuil du 2e stimulus", "2e PA ?", "Canaux Na⁺ prêts au 2e stimulus", "Fréquence max."]);
-    var nt = k.note("", "");
-    var tt = -1, an = 0, play = true, geo = {}, drag = 0, rnd = B5.rng(2), Q = [], i;
-    for (i = 0; i < 40; i++) Q.push({o: rnd(), u: rnd(), v: rnd()});
-    k.button("Lecture / pause du balayage", function(){ play = !play; }, true);
-    var lp = k.loop(function(t){ an += t; if (play){ tt += t * 4; if (tt > 16) tt = -1; } k.redraw(); }); lp.play();
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){
-      if (t === "down"){ drag = 0; if (geo.axT && p.y > geo.yT) drag = 2; else if (geo.axO && p.y > geo.yO) drag = 1; }
-      if (drag === 2 && (t === "down" || t === "drag")){ dt.set(B5.cl(Math.round(geo.axT.ix(p.x) * 2) / 2, 0.5, 12)); I2.set(B5.cl(Math.round(geo.axT.iy(p.y)), 10, 60)); }
-      if (drag === 1 && (t === "down" || t === "drag")){ tt = B5.cl(geo.axO.ix(p.x), -1, 16); play = false; }
-      if (t === "up") drag = 0;
-    });
-    function ready(s){ return s < 0.7 ? 0 : s < 2 ? 0 : 1 - Math.exp(-(s - 2) / 2); }
-    k.draw(function(){
-      var d = dt.value, i2 = I2.value, th = thr2(d), ok = i2 >= th, tc1 = 15 * 0.4 / 40, tcc = 15 * 0.4 / i2, t2 = d + tcc;
-      var p2 = [], vNow = REST, t;
-      for (t = -1; t <= 16.001; t += 0.05){
-        var v = t < 0 ? REST : t < tc1 ? REST + 40 * t / 0.4 : ap(t - tc1);
-        if (t >= d){ var s2 = t - d; if (ok) v = s2 < tcc ? v + i2 * s2 / 0.4 : ap(s2 - tcc); else v = v + Math.min(i2, 14) * (s2 < 0.4 ? s2 / 0.4 : Math.exp(-(s2 - 0.4) / 2)); }
-        p2.push([t, v]); if (t <= tt) vNow = v;
-      }
-      /* état des canaux au point stimulé à l'instant tt */
-      var st, frac;
-      var last = ok && tt >= t2 ? t2 : tt >= tc1 ? tc1 : null;
-      if (last === null){ st = "fermés, prêts"; frac = 1; }
-      else { var s = tt - last; if (s < 0.7){ st = "ouverts : Na⁺ entre"; frac = -1; } else if (s < 2){ st = "inactivés (réfractaire absolue)"; frac = 0; } else { frac = ready(s); st = frac > 0.97 ? "fermés, prêts" : "en récupération (réfractaire relative)"; } }
-      var atS2 = ready(d - tc1);
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, sh = 214;
-      D.rrect(c, 6, 6, W - 12, sh, 12); ctx.fillStyle = "#f3f5fa"; ctx.fill();
-      /* axone + électrodes */
-      var ay = 44, ah = 26, x0 = 20, x1 = W - 20;
-      D.rrect(c, x0, ay, x1 - x0, ah, 13); ctx.fillStyle = "#f6e7b4"; ctx.fill(); ctx.strokeStyle = "#b58a10"; ctx.lineWidth = 2; ctx.stroke();
-      var sx = x0 + 50, rx = sx + 26;
-      D.line(c, sx, 12, sx, ay + 2, pal.red, 2.5); D.text(c, "S", sx - 9, 16, {size: 11, color: pal.red, weight: 900});
-      D.line(c, rx, 12, rx, ay + 2, pal.teal, 2.5); D.text(c, "R → oscilloscope", rx + 6, 16, {size: 10, color: pal.teal, weight: 800, align: "left"});
-      [tc1, ok ? t2 : null].forEach(function(t0){ if (t0 === null || tt < t0) return; var xx = sx + (tt - t0) * (x1 - sx) / 12; if (xx > x1 - 10) return; D.glow(c, xx, ay + ah / 2, 26, pal.red, 0.6); D.text(c, "PA", xx, ay + ah + 12, {size: 10, color: pal.red, weight: 900}); });
-      if (tt >= 0 && tt < 0.5) D.glow(c, sx, ay, 18, pal.yellow, 0.9);
-      if (tt >= d && tt < d + 0.5) D.glow(c, sx, ay, 18, pal.yellow, 0.9);
-      D.text(c, "axone", x1 - 26, ay + ah / 2, {size: 10, color: "#8a6508", weight: 800});
-      /* zoom sur la membrane au point stimulé */
-      var my = 132, mh = 22, n = 7, zx0 = 20, zx1 = W - 20;
-      D.line(c, sx, ay + ah, zx0 + 30, my - 34, "#aeb8c5", 1, [3, 3]); D.line(c, sx, ay + ah, zx1 - 30, my - 34, "#aeb8c5", 1, [3, 3]);
-      D.text(c, "membrane au point S (zoom)", W / 2, my - 40, {size: 10, color: pal.grey, weight: 800});
-      D.text(c, "extérieur", zx0 + 2, my - 24, {size: 9.5, color: pal.grey, align: "left"}); D.text(c, "cytoplasme", zx0 + 2, my + mh + 22, {size: 9.5, color: pal.grey, align: "left"});
-      for (var hx = zx0; hx <= zx1; hx += 7){ B5.circ(c, hx, my, 3, "#e9b4a6"); B5.circ(c, hx, my + mh, 3, "#e9b4a6"); D.line(c, hx, my + 3, hx, my + mh - 3, "#efd9c9", 1.2); }
-      var gap = (zx1 - zx0) / (n + 1), nReady = frac < 0 ? 0 : Math.round(frac * n);
-      for (i = 0; i < n; i++){
-        var cx = zx0 + gap * (i + 1), open = frac < 0, rdy = i < nReady, inact = !open && !rdy;
-        ctx.fillStyle = open ? "#7fc4a4" : rdy ? "#9fd0b6" : "#e7a69b"; ctx.strokeStyle = open ? "#24775a" : rdy ? "#24775a" : "#a83a2b"; ctx.lineWidth = 1.5;
-        var gw = open ? 9 : 4; D.rrect(c, cx - gw - 9, my - 6, 9, mh + 12, 3); ctx.fill(); ctx.stroke(); D.rrect(c, cx + gw, my - 6, 9, mh + 12, 3); ctx.fill(); ctx.stroke();
-        if (inact){ D.line(c, cx + gw + 4, my + mh + 6, cx + 2, my + mh + 14, "#a83a2b", 1.4); B5.circ(c, cx, my + mh + 4, 5, "#c0321d", "#7a1d10", 1.2); }
-        if (open){ for (var q = 0; q < 2; q++){ var f = (Q[i * 2 + q].o + an * 1.6) % 1; B5.circ(c, cx, my - 12 + f * (mh + 34), 3, "#2f7fd1", "#fff", 0.8); } }
-      }
-      for (i = 0; i < 16; i++){ var qx = zx0 + 10 + Q[i + 16].u * (zx1 - zx0 - 20), qy = my - 18 + Math.sin(an * 2 + i) * 2; B5.circ(c, qx, qy, 2.6, "#2f7fd1"); }
-      D.text(c, "Na⁺", zx1 - 4, my - 24, {size: 10, color: "#2f7fd1", weight: 900, align: "right"});
-      D.label(c, "canaux Na⁺ : " + st, W / 2, my + mh + 44, {size: 10.5, color: frac < 0 ? pal.green : frac === 0 ? pal.red : frac > 0.97 ? pal.green : pal.amber});
-      D.label(c, "t = " + S.fmt(Math.max(0, tt), 1) + " ms", W - 18, 24, {align: "right", size: 10, color: pal.ink});
-      /* ---------- oscilloscope ---------- */
-      var yO = sh + 10; geo.yO = yO;
-      D.rrect(c, 6, yO, W - 12, 168, 10); ctx.fillStyle = "#0f2a24"; ctx.fill();
-      var axO = {x0: -1, x1: 16, y0: -90, y1: 50}, L = 44, R = W - 20, T = yO + 22, B = yO + 140;
-      axO.X = function(x){ return L + (x + 1) / 17 * (R - L); }; axO.Y = function(y){ return B - (y + 90) / 140 * (B - T); }; axO.ix = function(px){ return -1 + (px - L) / (R - L) * 17; }; geo.axO = axO;
-      ctx.strokeStyle = "rgba(120,220,170,.15)"; ctx.lineWidth = 1; for (var gx = 0; gx <= 16; gx += 2){ ctx.beginPath(); ctx.moveTo(axO.X(gx), T); ctx.lineTo(axO.X(gx), B); ctx.stroke(); D.text(c, gx, axO.X(gx), B + 10, {size: 9.5, color: "#8fd9b6", weight: 600}); }
-      [-70, -55, 0, 40].forEach(function(v){ ctx.beginPath(); ctx.moveTo(L, axO.Y(v)); ctx.lineTo(R, axO.Y(v)); ctx.stroke(); D.text(c, v, L - 6, axO.Y(v), {size: 9.5, color: "#8fd9b6", weight: 600, align: "right"}); });
-      D.line(c, L, axO.Y(THR), R, axO.Y(THR), "rgba(255,120,100,.7)", 1.2, [5, 4]);
-      D.text(c, "V (mV) · t (ms) · glisse", L + 4, yO + 11, {size: 10, color: "#8fd9b6", align: "left"});
-      ctx.save(); ctx.strokeStyle = "rgba(127,255,190,.25)"; ctx.lineWidth = 2; ctx.beginPath(); p2.forEach(function(p, j){ if (j) ctx.lineTo(axO.X(p[0]), axO.Y(p[1])); else ctx.moveTo(axO.X(p[0]), axO.Y(p[1])); }); ctx.stroke();
-      ctx.strokeStyle = "#7fffbe"; ctx.lineWidth = 2.4; ctx.shadowColor = "#7fffbe"; ctx.shadowBlur = 6; ctx.beginPath(); p2.filter(function(p){ return p[0] <= tt; }).forEach(function(p, j){ if (j) ctx.lineTo(axO.X(p[0]), axO.Y(p[1])); else ctx.moveTo(axO.X(p[0]), axO.Y(p[1])); }); ctx.stroke(); ctx.restore();
-      [[0, "S1"], [d, "S2"]].forEach(function(q){ ctx.fillStyle = "#ffd36e"; ctx.beginPath(); ctx.moveTo(axO.X(q[0]), B + 18); ctx.lineTo(axO.X(q[0]) - 5, B + 26); ctx.lineTo(axO.X(q[0]) + 5, B + 26); ctx.fill(); D.text(c, q[1], axO.X(q[0]) + 8, B + 22, {size: 9.5, color: "#ffd36e", align: "left"}); });
-      ctx.fillStyle = "rgba(255,90,70,.12)"; ctx.fillRect(axO.X(tc1), T, axO.X(2) - axO.X(tc1), B - T);
-      /* ---------- seuil du 2e stimulus ---------- */
-      var yT = yO + 178; geo.yT = yT; D.panel(c, 6, yT, W - 12, H - yT - 4, {shadow: false, fill: "#fbfcfe"});
-      var ax = D.axes(c, {x0: 0, x1: 12, y0: 0, y1: 80, xl: "Δt (ms) · glisse le point", stepX: 1, stepY: 20, t: yT + 24, b: 34, l: 44, r: 16}); geo.axT = ax;
-      D.text(c, "seuil du 2e stimulus (mV)", 14, yT + 12, {size: 11, color: pal.grey, align: "left"});
-      ctx.fillStyle = "rgba(192,50,29,.12)"; ctx.fillRect(ax.X(0), ax.T, ax.X(2) - ax.X(0), ax.B - ax.T);
-      D.area(c, ax, function(x){ return Math.min(80, thr2(x)); }, 2, 12, pal.green, 0.08, function(){ return 80; });
-      var pts = []; for (var x = 2; x <= 12; x += 0.1) pts.push([x, Math.min(80, thr2(x))]);
-      B5.poly(c, ax, pts, pal.violet, 2.6);
-      D.text(c, "absolue", ax.X(1), ax.T + 12, {size: 10.5, color: pal.red}); D.text(c, "relative", ax.X(4.5), ax.T + 12, {size: 10.5, color: pal.amber});
-      D.text(c, "2e PA", ax.X(9), ax.Y(55), {size: 10.5, color: pal.green});
-      D.dot(c, ax.X(d), ax.Y(i2), 8, ok ? pal.green : pal.red);
-      ro.set(0, isFinite(th) ? S.fmt(th, 0) + " mV" : "impossible"); ro.set(1, ok ? "oui" : "non"); ro.set(2, d - tc1 < 2 ? "0 % (inactivés)" : S.fmt(100 * atS2, 0) + " %"); ro.set(3, "≈ 500 Hz");
-      var best = ok && !(i2 >= thr2(d - 0.5));
-      if (d < 2) nt.set("Période réfractaire absolue (Δt < 2 ms) : les canaux Na⁺ sont inactivés ; quelle que soit l'intensité, pas de second PA.", "warn");
-      else if (best) nt.set("Défi réussi : avec " + i2 + " mV, Δt = " + S.fmt(d, 1) + " ms est le plus petit écart qui marche (" + S.fmt(100 * atS2, 0) + " % des canaux prêts). À " + S.fmt(d - 0.5, 1) + " ms, le seuil vaudrait " + S.fmt(thr2(d - 0.5), 0) + " mV.", "ok");
-      else if (ok) nt.set("Période réfractaire relative : le seuil vaut " + S.fmt(th, 0) + " mV et ton stimulus (" + i2 + " mV) le dépasse : second PA. Défi : rapproche les stimuli autant que possible.", "ok");
-      else nt.set("Seuil encore relevé à " + S.fmt(th, 0) + " mV : seuls " + S.fmt(100 * atS2, 0) + " % des canaux sont prêts, ton stimulus de " + i2 + " mV est insuffisant. Augmente l'intensité ou l'écart.", "warn");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = 0, tt = 10, ph = 0, chg = -9, X1 = 10.4, X0 = -1.35, TC = 0.15, NC = 6;
+    var dt = k.slider("Écart Δt entre les deux stimuli", 0.5, 8, 0.1, 3, "ms", stop), I2 = k.slider("Intensité du 2e stimulus", 10, 60, 1, 30, "mV", stop);
+    k.button("▶ Rejouer la courbe", function(){ demo.stop(); ph = 0; chg = -9; }, true);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Seuil du 2e stimulus", "Second signal ?", "Canaux Na⁺ prêts au 2e stimulus", "Fréquence maximale"]), nt = D.note(k);
+    function stop(){ demo.stop(); chg = T0; }
+    function pret(s){ return s < 2 ? 0 : 1 - Math.exp(-(s - 2) / 2); }
+    /* potentiel au temps t : premier signal à 0 (40 mV), second stimulus à d, de i mV */
+    function base(t){ return t < 0 ? REST : t < TC ? REST + 40 * t / 0.4 : ap(t - TC); }
+    function pot(t, d, i, th){ var b = base(t); if (t < d) return b; var s = t - d, b0 = base(d), tip = REST + i, vs = REST + th; if (d < 2) return b + 0.35 * Math.min(i, 14) * (s < 0.4 ? s / 0.4 : Math.exp(-(s - 0.4) / 2));
+      if (i < th) return s < 0.4 ? D.lerp(b0, tip, s / 0.4) : REST + i * Math.exp(-(s - 0.4) / 2); var sc = 0.4 * (vs - b0) / (tip - b0); if (s < sc) return D.lerp(b0, tip, s / 0.4); s -= sc; return s < 0.7 ? vs + (40 - vs) * Math.sin(Math.PI / 2 * s / 0.7) : ap(s); }
+    function seg(u, d){ u = D.clamp(u, 0, 1); return u < 0.45 ? D.lerp(-0.3, d, u / 0.45) : u < 0.55 ? d : D.lerp(d, X1, (u - 0.55) / 0.45); }      /* la trace s'arrête un instant au second stimulus */
+    function drive(t){ var d = D.lerp(1, 3, D.ease(D.u(t, 6.4, 7.2))), i = D.lerp(30, 60, D.ease(D.u(t, 12.4, 13.2))); dt.set(Math.round(d * 10) / 10); I2.set(Math.round(i)); tt = t < 6.4 ? seg((t - 0.3) / 3.6, 1) : t < 12.4 ? seg((t - 7.4) / 2.8, 3) : seg((t - 13.4) / 2.8, 3); }
+    var TI = [[0, null], [3.1, [["1 ms après : ", 0], ["rien", "RO"]], ["les canaux Na⁺ sont encore bloqués"]], [6.4, "On attend 3 ms"], [9.9, [["Encore ", 0], ["trop faible", "RO"]], ["il faut 51 mV, ce stimulus en fait 30", "il faut 51 mV, il en fait 30"]], [12.4, "On stimule plus fort : 60 mV"],
+      [15.5, [["Un second signal ", 0], ["part", "RO"]], ["une partie des canaux Na⁺ est de nouveau prête", "des canaux Na⁺ sont de nouveau prêts"]], [18.5, [["Oui, après ", 0], ["2 ms de pause", "RO"]], ["donc 500 messages par seconde au plus"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 26, z = A && p.x > A.L - 10 && p.x < A.R + 12 && p.y > A.T - 14 && p.y < A.B + 22; if (type === "move"){ c.cv.style.cursor = h ? "move" : z ? "ew-resize" : "default"; return; }
+      if (type === "down") drag = h || z && Math.abs(p.x - G.h[0]) < 16 ? 1 : z ? 2 : 0; if (drag && (type === "down" || type === "drag")){ demo.stop(); if (drag === 1){ dt.set(D.clamp(Math.round(A.ix(p.x) * 10) / 10, 0.5, 8)); I2.set(D.clamp(Math.round(A.iy(p.y) - REST), 10, 60)); chg = T0; } else { tt = D.clamp(A.ix(p.x), 0, X1); ph = -3; } } if (type === "up") drag = 0; });
+    /* ---- membrane au trait ---- */
+    var rnd = B5.rng(5), ION = [], z; for (z = 0; z < 26; z++) ION.push([rnd(), rnd(), rnd() * 6.28]);
+    function lipides(ctx, x0, x1, y, trous){ var B = [x0 - 23].concat(trous, [x1 + 23]), i, j; for (i = 0; i < B.length - 1; i++){ var a = B[i] + 23, f = B[i + 1] - 23 - a, n = Math.floor((f + 2) / 10.4); for (j = 0; j < n; j++){ var x = a + f / 2 + (j - (n - 1) / 2) * 10.4; [-1, 1].forEach(function(s){ M.line(ctx, [[x - 2, y + s * 11], [x - 2.4, y + s * 2.5]], "CL", 1.3); M.line(ctx, [[x + 2, y + s * 11], [x + 2.4, y + s * 2.5]], "CL", 1.3); M.cercle(ctx, x, y + s * 15, 4, "GR", 1.2, true); }); } } }
+    function canal(ctx, x, y, o, bl){ var g = 2 + 6 * o, col = bl ? "RO" : "VE"; D.raw(ctx, function(){ [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(x + s * g, y - 19); ctx.bezierCurveTo(x + s * (g + 2), y - 27, x + s * (g + 13), y - 27, x + s * (g + 13), y - 14); ctx.bezierCurveTo(x + s * (g + 11), y - 4, x + s * (g + 11), y + 4, x + s * (g + 13), y + 14); ctx.bezierCurveTo(x + s * (g + 13), y + 27, x + s * (g + 2), y + 27, x + s * g, y + 19); ctx.closePath(); ctx.fillStyle = M.col(ctx, M.pale(ctx, col, 0.80)); ctx.fill(); ctx.strokeStyle = M.col(ctx, col); ctx.lineWidth = 1.7; ctx.stroke(); }); });
+      if (bl){ M.line(ctx, [[x + 14, y + 20], [x + 15, y + 31], [x + 5, y + 31]], "RO", 1.6); M.pt(ctx, x, y + 25, "RO", 6); } else if (o < 0.12) M.line(ctx, [[x - 2, y + 14], [x + 2, y + 14]], col, 3); }
+    function titre2(ctx, W, L, al){ var s = W < 420 ? 25 : 29; ctx.save(); ctx.globalAlpha *= al; L.forEach(function(z, i){ M.T(ctx, z, 20, 31 + i * 32, {s: s, st: "b"}); }); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), d = +dt.value, i2 = +I2.value, th = thr2(d), ab = d < 2, ok = !ab && i2 >= th, i, x, fin = on && t >= 18.5, vu = !on || t >= 3.1 && t < 6.4 || t >= 9.9 && t < 12.4 || t >= 15.5; M.page(ctx, c.W, H);
+      if (on && !h[1]) titre2(ctx, W, ["Deux stimuli de suite :", "deux messages nerveux ?"], D.u(t, 0, 0.3)); else if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, ab ? [["Trop tôt : ", 0], ["aucun signal", "RO"]] : ok ? [["Un second signal ", 0], ["part", "RO"]] : [["Trop faible : ", 0], ["rien ne part", "RO"]], ab ? ["pendant 2 ms, les canaux Na⁺ sont bloqués"] : ok ? ["la flèche orange atteint le seuil"] : ["la flèche orange n'atteint pas le seuil"]);
+      /* formule : comparaison, puis fréquence maximale */
+      var s = mob ? 30 : 35, ye = 122; if (fin) M.eq(ctx, ["*f*_{max} = ", {f: ["1", ["0,002 s", "RO"]]}, " = 500 Hz"], W / 2, ye, {s: s, mx: W - 36}); else if (ab) M.eq(ctx, ["Δ*t* = " + D.nz(d, 1) + " ms", vu ? [" < 2 ms", "RO"] : ""], W / 2, ye, {s: s, mx: W - 36}); else M.eq(ctx, vu ? [[i2 + " mV", "OR"], ok ? " ≥ " : " < ", [D.fx(th, 0) + " mV", "VE"]] : [[i2 + " mV", "OR"], "  ?  ", [D.fx(th, 0) + " mV", "VE"]], W / 2, ye, {s: s, mx: W - 36});
+      /* ---- courbe ---- */
+      var A = G.A = {L: 58, R: W - 30, T: 172, B: 384}; A.X = function(v){ return A.L + (v - X0) / (X1 - X0) * (A.R - A.L); }; A.Y = function(v){ return A.B - (v + 90) / 140 * (A.B - A.T); }; A.ix = function(p){ return X0 + (p - A.L) / (A.R - A.L) * (X1 - X0); }; A.iy = function(p){ return -90 + (A.B - p) / (A.B - A.T) * 140; };
+      M.zone(ctx, function(x){ x.rect(A.X(0), A.T, A.X(2) - A.X(0), A.B - A.T); }, "RO", 0.13); M.fl(ctx, A.L, A.B, A.R + 14, A.B, "EN", 1.3, 9); M.fl(ctx, A.L, A.B, A.L, A.T - 14, "EN", 1.3, 9); M.T(ctx, "*V* (mV)", A.L + 9, A.T - 11, {s: 16}); M.T(ctx, "*t* (ms)", A.R + 14, A.B + 34, {s: 16, a: "right"});
+      for (i = 0; i <= 10; i += 2){ x = A.X(i); M.line(ctx, [[x, A.B - 3.5], [x, A.B + 3.5]], "EN", 1.2); M.T(ctx, String(i), x, A.B + 16, {s: 15, c: "GR", a: "center"}); } [[40, "+40"], [0, "0"], [-70, "−70"]].forEach(function(q){ M.line(ctx, [[A.L - 3.5, A.Y(q[0])], [A.L + 3.5, A.Y(q[0])]], "EN", 1.2); M.T(ctx, q[1], A.L - 9, A.Y(q[0]), {s: 15, c: "GR", a: "right"}); });
+      M.line(ctx, [[A.L, A.Y(REST)], [A.R, A.Y(REST)]], "CL", 1.2, [3, 4]);
+      /* seuil du second stimulus : redescend après 2 ms */
+      var P = [], lim = ok ? d : X1, v; for (v = 2; v <= X1; v += 0.05) P.push([v, A.Y(REST + thr2(v))]); M.line(ctx, P.filter(function(q){ return q[0] <= lim + 0.05; }).map(function(q){ return [A.X(q[0]), q[1]]; }), "VE", 2.4, [7, 5]); if (ok) M.line(ctx, P.filter(function(q){ return q[0] >= lim; }).map(function(q){ return [A.X(q[0]), q[1]]; }), M.pale(ctx, "VE", 0.6), 1.6, [4, 5]); M.T(ctx, "seuil", A.X(ok && d > 5.5 ? 2.9 : 8.6), A.Y(ok && d > 5.5 ? 6 : REST + thr2(8.6)) - 13, {s: 16, c: "VE", a: "center", st: "i"});
+      M.T(ctx, "2 ms", A.X(1), A.B - 13, {s: fin ? 18 : 15, c: "RO", a: "center"});
+      /* stimuli */
+      M.fl(ctx, A.X(0), A.Y(REST), A.X(0), A.Y(-30), "OR", 3.2, 11); M.T(ctx, "1^{er}", A.X(0) - 6, A.Y(-44), {s: 16, c: "OR", a: "right"});
+      /* potentiel */
+      var Z = []; for (v = X0; v <= Math.min(tt, X1) + 1e-6; v += 0.03) Z.push([A.X(v), A.Y(pot(v, d, i2, th))]); if (Z.length > 1) M.line(ctx, Z, "BL", 3); var hx = A.X(d), hy = A.Y(REST + i2); G.h = [hx, hy]; M.line(ctx, [[hx, A.Y(REST)], [hx, hy + 9]], "OR", 3.2); M.poi(ctx, hx, hy, "OR", 7.5, on || drag ? null : T0); var cot = !ab && d <= 4; M.T(ctx, "2^{e}", hx + (cot ? -7 : 0), cot ? A.Y(-48) : hy - 20, {s: 16, c: "OR", a: cot ? "right" : "center"}); if (tt < X1 - 0.02 && Z.length) M.pt(ctx, Z[Z.length - 1][0], Z[Z.length - 1][1], "BL", 5);
+      if (ok && vu && !fin) M.T(ctx, "2^{e} signal", A.X(d + 1.1), A.T - 4, {s: 17, c: "BL", a: "center", st: "i"});
+      /* ---- canaux Na⁺ : état suivi jusqu'au second stimulus, puis arrêté à cet instant ---- */
+      NC = mob ? 5 : 6; var ym = 482, x0 = 20, x1 = W - 20, gap = (x1 - x0) / NC, apres = tt >= d, ts = Math.min(tt, d), fr = pret(ts - TC), ouv1 = ts >= TC && ts < TC + 0.7 && ts < d, nr = ts < TC ? NC : Math.round(fr * NC), TR = [], ordre = [2, 4, 0, 5, 1, 3].filter(function(q){ return q < NC; }); for (i = 0; i < NC; i++) TR.push(x0 + gap * (i + 0.5)); lipides(ctx, x0, x1, ym, TR);
+      for (i = 0; i < ION.length - (mob ? 9 : 0); i++) M.cercle(ctx, x0 + 6 + (i + 0.15 + 0.7 * ION[i][0]) / (mob ? 17 : 26) * (x1 - x0 - 44) + 3 * Math.sin(T0 * 1.2 + ION[i][2]), ym - 37 - ION[i][1] * 15 + 2 * Math.cos(T0 * 1.5 + ION[i][2]), 3, "BL", 1.6, true); M.T(ctx, "Na⁺", x1, ym - 44, {s: 16, c: "BL", a: "right"});
+      TR.forEach(function(q, j){ var pr = ordre.indexOf(j) < nr, o = ouv1 ? 1 : pr && apres && ok ? 1 : 0; canal(ctx, q, ym, o, !o && !pr); if (o) for (var m = 0; m < 3; m++){ var f = (T0 * 0.8 + m / 3 + j * 0.21) % 1; M.pt(ctx, q, ym - 30 + f * 66, "BL", 3.2); } });
+      M.T(ctx, apres && !vu ? "et au 2^{e} stimulus ?" : apres ? (ab ? "au 2^{e} stimulus : canaux Na⁺ bloqués" : ok ? "au 2^{e} stimulus : les canaux prêts s'ouvrent" : "au 2^{e} stimulus : " + nr + " canaux sur " + NC + " prêts") : ts < TC ? "canaux Na⁺ fermés, prêts à s'ouvrir" : ouv1 ? "1^{er} signal : les canaux Na⁺ s'ouvrent" : fr <= 0 ? "puis ils se bloquent" : "ils redeviennent prêts, un à un", W / 2, 540, {s: 17, a: "center", st: "i", mx: W - 32});
+      M.leg(ctx, W, 585, [["*V* : potentiel", "BL"], ["stimulus", "OR"], ["seuil", "VE"], ["aucun signal possible", "RO"]], mob ? 15 : 16); V.end();
+      ro.set(0, !vu ? "?" : ab ? "aucun ne suffit" : D.fx(th, 0) + " mV"); ro.set(1, !vu ? "?" : ok ? "oui" : "non"); ro.set(2, !vu ? "?" : D.fx(100 * pret(d - TC), 0) + " %"); ro.set(3, on && t < 18.5 ? "?" : "≈ 500 Hz");
+      if (!vu) nt("Le premier stimulus déclenche un signal. Le second arrive " + D.nz(d, 1) + " ms plus tard."); else if (ab) nt("Période réfractaire absolue (moins de 2 ms) : les canaux Na⁺ sont inactivés. Quelle que soit l'intensité, pas de second potentiel d'action.", "warn"); else if (ok) nt("Période réfractaire relative : le seuil vaut " + D.fx(th, 0) + " mV à cet instant, ton stimulus de " + i2 + " mV l'atteint, un second potentiel d'action part.", "ok"); else nt("Période réfractaire relative : le seuil est encore relevé à " + D.fx(th, 0) + " mV (15 mV au repos). Ton stimulus de " + i2 + " mV est trop faible : attends, ou stimule plus fort.", "warn"); }
+    k.draw(render); k.loop(function(){ var e = tick(); T0 += e; if (demo.on){ demo.t += e; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (drag === 2) 0; else if (T0 - chg < 0.5){ tt = X1; ph = 0; } else { ph += e; if (ph > 6.5) ph = 0; if (ph >= 0) tt = seg(ph / 3.2, +dt.value); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b5-c01-refractaire> */
 
 /* ---------- anesthésique local / sclérose en plaques ---------- */
 SFA.sim({

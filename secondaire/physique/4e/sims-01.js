@@ -729,77 +729,99 @@ SFA.sim({
 })();
 /* </v8 p4-c01-moyenne> */
 
+/* <v8 p4-c01-referentiel> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un train ouvert comme une boîte le long d'un quai ; on regarde la même marche depuis le siège, puis depuis le quai */
+var Q = D.Q, H = 620, CT = "#1a5fa8", CM = "#0f7a5c", CR = "#c8372d", nz = D.nz;
 SFA.sim({
   id:"p4-c01-referentiel", ch:"c01", tag:"Référentiel",
   titre:"Dans le train : quelle vitesse, par rapport à quoi ?",
   resume:"Un passager marche dans un train : sa vitesse change selon le référentiel choisi.",
-  but:"Règle la vitesse du train et celle du passager (marche dans le train), ou tire sur les flèches. Les deux scènes montrent le même moment, vu du quai (en haut) et vu du train (en bas).",
+  but:"Choisis d'où tu regardes : du quai ou du train. Règle la vitesse du train et celle de la marche avec les curseurs, ou tire la pointe des flèches de la carte. Glisse la maquette pour la tourner.",
   aRetenir:"Une vitesse n'a de sens que par rapport à un référentiel. Si tout se passe sur une même droite : v(passager/quai) = v(train/quai) + v(passager/train).",
   piege:"Marcher vers l'arrière du train : la vitesse du passager par rapport au quai est v<sub>train</sub> − v<sub>marche</sub>. Il peut même être immobile par rapport au quai !",
-  build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.74, 0.98), st = {hint:true};
-    var vt = k.slider("Vitesse du train / quai", 0, 30, 1, 20, "m/s", function(){ st.hint = false; });
-    var w = k.slider("Marche du passager / train", -5, 5, 0.5, 1.5, "m/s", function(){ st.hint = false; });
-    var ref = k.seg("Je suis dans le référentiel…", [["q","Quai"],["t","Train"]], "q");
-    var ro = k.readouts(["Train / quai", "Passager / train", "Passager / quai", "Quai / train"]);
-    var nt = k.note("", "");
-    var T = {x:0, p:-4, ph:0}, geo = {};
-    var lp = k.loop(function(dt){ T.x += vt.value * dt; T.p += w.value * dt; T.ph += Math.abs(w.value) * dt * 2.2; if (w.value >= 0 && T.p > 7) T.p = -7; if (w.value < 0 && T.p < -7) T.p = 7; k.redraw(); });
-    k.button("▶ / ❚❚", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    k.button("↺ Départ", function(){ T.x = 0; T.p = -4; });
-    lp.play();
-    var AS = 3.4, lenOf = function(v){ return Math.min(120, Math.abs(v) * AS + (v ? 8 : 0)); };
-    PX.drag(k, c, function(){ return [
-      {x:geo.t1x, y:geo.t1y, r:10, set:function(px){ st.hint = false; vt.set(Math.max(0, Math.min(30, Math.round((px - geo.t1x0 - 8) / AS)))); }},
-      {x:geo.p2x, y:geo.p2y, r:10, set:function(px){ st.hint = false; w.set(Math.max(-5, Math.min(5, Math.round((px - geo.p2x0) / AS * 2) / 2))); }}
-    ]; });
-    function row(y0, h, frame, VT, W){
-      var ctx = c.ctx, sc = c.W / 42, s = Math.min(1.25, h / 140), yg = y0 + h - 22, loop = 40 * (Math.ceil(c.W / sc / 40) + 1), i;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, y0, c.W, h); ctx.clip();
-      ctx.fillStyle = PX.lin(c, 0, y0, 0, yg, [[0, "#cfe3f7"], [1, "#eef5fc"]]); ctx.fillRect(0, y0, c.W, h);
-      ctx.fillStyle = "#9fb4a0"; ctx.fillRect(0, yg - 2, c.W, h);
-      ctx.fillStyle = "#6b7787"; ctx.fillRect(0, yg - 2, c.W, 3);
-      var offM = frame === "q" ? 0 : T.x;
-      for (i = 0; i < loop / 40; i++){
-        var xm = (((i * 40 - offM) % loop) + loop) % loop, xp = xm * sc - 20;
-        if (xp > -20 && xp < c.W + 20){ ctx.fillStyle = "#8a95a3"; ctx.fillRect(xp - 2, yg - 46 * s, 4, 46 * s); ctx.fillStyle = P.red; PX.rr(ctx, xp - 7, yg - 54 * s, 14, 9 * s, 2); ctx.fill(); }
-      }
-      var L = 16 * sc, tx = frame === "q" ? ((T.x * sc) % (c.W + L + 40)) - L - 20 : c.W / 2 - L / 2, ty = yg - 62 * s, th = 52 * s;
-      ctx.fillStyle = PX.lin(c, 0, ty, 0, ty + th, [[0, "#2c5db8"], [1, "#1a3a80"]]); PX.rr(ctx, tx, ty, L, th, 8 * s); ctx.fill();
-      ctx.fillStyle = "#e7f0ff"; var nw = 4, ww = L / nw - 8; for (i = 0; i < nw; i++){ PX.rr(ctx, tx + 5 + i * (L / nw), ty + 6 * s, ww, 24 * s, 3); ctx.fill(); }
-      ctx.fillStyle = "#f4c542"; ctx.fillRect(tx + 4, ty + th - 10 * s, L - 8, 3);
-      ctx.fillStyle = "#13233a"; [0.16, 0.84].forEach(function(q){ ctx.beginPath(); ctx.arc(tx + L * q, yg - 4 * s, 7 * s, 0, 6.2832); ctx.fill(); });
-      var px = tx + L / 2 + T.p * sc;
-      PX.person(c, px, ty + th - 8 * s, 44 * s, {col:P.amber, step:Math.sin(T.ph) * (W === 0 ? 0 : 0.8), dir:W < 0 ? -1 : 1});
-      var vTr = frame === "q" ? VT : 0, vPa = frame === "q" ? VT + W : W;
-      var ay1 = ty - 20 * s, ay2 = ty - 42 * s;
-      ctx.restore();
-      var arrow = function(x, y, v, col, lab){
-        if (v === 0){ S.draw.label(c, lab + " : 0", x, y, {color:col, size:PX.fs(c, 11.5)}); return null; }
-        var d = v > 0 ? 1 : -1, x2 = x + d * lenOf(v); S.draw.arrow(c, x, y, x2, y, col, 3.4);
-        S.draw.label(c, lab + " " + S.fmt(Math.abs(v), 1).replace(/,0$/, "") + " m/s", x + d * lenOf(v) / 2, y - 12, {color:col, size:PX.fs(c, 11.5)}); return x2;
-      };
-      var tcx = tx + L / 2, xe;
-      xe = arrow(tcx, ay1, vTr, P.acc, "train");
-      if (frame === "q"){ geo.t1x = xe == null ? tcx + 8 : xe; geo.t1y = ay1; geo.t1x0 = tcx; }
-      xe = arrow(px, ay2, vPa, P.amber, "passager");
-      if (frame === "t"){ geo.p2x = xe == null ? px : xe; geo.p2y = ay2; geo.p2x0 = px; }
-      if (frame === "t" && VT > 0){ arrow(c.W * 0.78, yg - 70 * s, -VT, P.grey, "quai"); }
-    }
-    k.draw(function(){
-      var VT = vt.value, W = w.value, R = ref.value, h = (c.H - 8) / 2;
-      c.clear(); var ctx = c.ctx;
-      row(0, h, "q", VT, W); row(h + 8, h, "t", VT, W);
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, h, c.W, 8);
-      [["q", 0], ["t", h + 8]].forEach(function(r){
-        var on = R === r[0];
-        S.draw.label(c, (on ? "Tu es sur le " : "Vu du ") + (r[0] === "q" ? "quai" : "train") + (on ? " (ton référentiel)" : ""), 10, r[1] + h - 9, {align:"left", color:on ? P.ink : P.grey, size:PX.fs(c, 12), fill:on ? "rgba(244,197,66,.55)" : "rgba(255,255,255,.8)"});
-        if (!on){ ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(0, r[1], c.W, h); }
-      });
-      if (st.hint) PX.grip(c, geo.t1x, geo.t1y, P.acc, "tire", 7);
-      var vP = R === "q" ? VT + W : W;
-      ro.set(0, S.fmt(VT, 1) + " m/s"); ro.set(1, S.fmt(W, 1) + " m/s"); ro.set(2, S.fmt(VT + W, 1) + " m/s = " + S.fmt((VT + W) * 3.6, 0) + " km/h"); ro.set(3, S.fmt(-VT, 1) + " m/s");
-      nt.set("Ici, dans ton référentiel (" + (R === "q" ? "le quai" : "le train") + "), le passager va à " + S.fmt(vP, 1) + " m/s." + (VT + W === 0 ? " Par rapport au quai il est immobile (sa marche annule celle du train)." : ""), VT + W === 0 ? "warn" : "");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.2, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), E = {T:0, G:0, P:-4.4, ph:0}, run = true, LP = 15, U = 0.222;
+    var vt = k.slider("Vitesse du train / quai", 0, 30, 1, 20, "m/s", function(){ stop(); }), wm = k.slider("Marche du passager / train", -5, 5, 0.5, 1.5, "m/s", function(){ stop(); }), ref = k.seg("Je suis dans le référentiel…", [["q", "Quai"], ["t", "Train"]], "q", function(){ stop(); });
+    k.button("▶ / ❚❚", function(){ stop(); run = !run; }, true); k.button("↺ Départ", function(){ stop(); E = {T:0, G:0, P:-4.4, ph:0}; });
+    var demo = D.demo(k, function(){ orb.remet(); run = true; drive(0); }), ro = k.readouts(["Train / quai", "Passager / train", "Passager / quai", "Quai / train"]), nt = D.note(k);
+    function stop(){ if (demo.on){ vt.set(Math.round(vt.value)); wm.set(Math.round(wm.value * 2) / 2); run = true; } demo.stop(); }
+    function rate(v, w, r){ var m = Math.max(Math.abs(v), Math.abs(v + w)); return r === "t" || m <= 6 ? 1 : 1 / Math.ceil(m / 5.5); }
+    /* ---- démo : vitesses connues à chaque instant, positions par somme ---- */
+    function dv(t){ return t < 16.4 ? 20 : D.lerp(20, 1.5, D.ease(D.u(t, 16.4, 19))); } function dw(t){ return D.lerp(1.5, -1.5, D.ease(D.u(t, 12.4, 13.2))); } function dr(t){ return t < 7.2 ? "t" : "q"; }
+    var TAB = (function(){ function somme(ka){ var A = [[0, 0, -4.4, 0]], t, x = [0, 0, -4.4, 0], h = 0.02, vuq = false; for (t = 0; t < TF + 0.1; t += h){ var v = dv(t), w = dw(t), u = D.u(t, 16.4, 19), f = t < 7.2 ? 1 : D.lerp(0.25, 1, D.ease(u)) + ka * Math.pow(Math.sin(Math.PI * u), 2), q = t >= 7.2; if (q && !vuq){ vuq = true; x = [x[0], x[1], -6.3, x[3]]; } x = [x[0] + (q ? v * f * h : 0), x[1] - (q ? 0 : v * f * h), x[2] + (q ? v + w : w) * f * h, x[3] + Math.abs(w) * f * h]; A.push(x); } return A; }
+      /* réglage fin du ralenti pour que le passager s'immobilise au milieu de la maquette */
+      var L0 = somme(0), i = Math.round(19.2 / 0.02), e0 = L0[i][2], e1 = somme(0.1)[i][2], but = Math.round((e0 + 0.6) / LP) * LP - 0.6, B = somme(0.1 * (but - e0) / (e1 - e0)), g = B[i][1]; B.forEach(function(x){ x[1] -= g; }); return B; })();
+    function drive(t){ vt.set(dv(t)); wm.set(dw(t)); ref.set(dr(t)); var x = TAB[Math.min(TAB.length - 1, Math.round(t / 0.02))]; E = {T:x[0], G:x[1], P:x[2], ph:x[3]}; }
+    var TI = [[0, "À quelle vitesse marche-t-il ?"],
+      [3.3, [["Vu du train : "], ["1,5 m/s", CM]]],
+      [7.2, [["Vu du quai : "], ["21,5 m/s", CR]], "20 m/s du train + 1,5 m/s de marche"],
+      [12.4, "Il fait demi-tour"],
+      [16.4, "Le train ralentit"],
+      [19.3, [["Vu du quai : "], ["0 m/s", CR]], "il recule aussi vite que le train avance"],
+      [23.6, "Tout dépend d'où on regarde", "toujours dire « par rapport à quoi »"]];
+    c.pointer(function(type, q){ var p = V.pt(q), n = null; if (!G.h) return; G.h.forEach(function(o){ if (Math.hypot(p.x - o[1], p.y - o[2]) < 24) n = o; });
+      if (orb.geste(type, p, n || drag || p.y > 412)) return; if (type === "move"){ c.cv.style.cursor = n ? "ew-resize" : p.y < 412 ? "grab" : "default"; return; }
+      if (type === "down" && n){ stop(); drag = {n:n[0], x:p.x, v:+vt.value, w:+wm.value, s:G.s, lo:G.lo}; } if (drag && type === "drag"){ var z = (p.x - drag.x) / drag.s; if (drag.n === "w") wm.set(D.clamp(Math.round((drag.w + z) * 2) / 2, -5, 5)); else vt.set(D.clamp(Math.round(drag.v + (drag.n === "v" ? z : -z)), 0, 30)); } if (type === "up") drag = null; });
+    /* ---- dessins ---- */
+    var A0 = -1.5, A1 = 1.5, B0 = -0.58, B1 = 0.60, FL = 0.17, QH = 0.15;
+    function mod(x, m){ return ((x % m) + m) % m; } function pos(x){ return (mod(x + LP / 2, LP) - LP / 2) * U; }
+    /* boîte coupée net au bord de la maquette */
+    function bx(x, Y, a, b, z, A, B, C, col){ var u = Math.max(A0, a), v = Math.min(A1, a + A); if (v - u > 0.002) Y.boite(x, u, b, z, v - u, B, C, col); }
+    function pan(x, Y, a0, a1, b, z0, z1, col){ a0 = Math.max(A0, a0); a1 = Math.min(A1, a1); if (a1 - a0 > 0.002) Y.poly(x, [[a0, b, z0], [a1, b, z0], [a1, b, z1], [a0, b, z1]], col); }
+    function perso(x, Y, a, b, z, s, ph, amp, col, pan2, assis){ var j, hp = z + (assis ? 0.11 : 0.19), ep = hp + 0.145, pe = Y.n ? "#c9926c" : "#e6b08a", sk = [[-1, 0], [1, Math.PI]];
+      function bras(o){ var g = Math.sin(ph + o[1] + Math.PI) * amp * 0.065; Y.tige(x, [a, b + o[0] * 0.044, ep - 0.008], [a + g * 0.5 + (assis ? s * 0.03 : 0), b + o[0] * 0.05, ep - 0.07], 0.030, D.shade(col, o[0] < 0 ? -0.22 : -0.08)); Y.tige(x, [a + g * 0.5 + (assis ? s * 0.03 : 0), b + o[0] * 0.05, ep - 0.07], [a + g + s * (assis ? 0.07 : 0.014), b + o[0] * 0.046, ep - 0.125], 0.026, D.shade(col, o[0] < 0 ? -0.22 : -0.08)); }
+      function jambe(o){ var g = Math.sin(ph + o[1]) * amp, dx = g * 0.085, lv = Math.max(0, Math.cos(ph + o[1])) * amp * 0.03, c0 = D.shade(pan2, o[0] < 0 ? -0.25 : 0); if (assis){ Y.tige(x, [a, b + o[0] * 0.022, hp], [a + s * 0.085, b + o[0] * 0.022, hp], 0.044, c0); Y.tige(x, [a + s * 0.085, b + o[0] * 0.022, hp], [a + s * 0.09, b + o[0] * 0.022, z + 0.012], 0.038, c0); return; } var kx = a + dx * 0.5 + s * (0.008 + lv * 0.5); Y.tige(x, [a, b + o[0] * 0.02, hp], [kx, b + o[0] * 0.02, z + 0.10], 0.046, c0); Y.tige(x, [kx, b + o[0] * 0.02, z + 0.10], [a + dx - s * lv * 0.6, b + o[0] * 0.02, z + 0.014 + lv], 0.038, c0); Y.tige(x, [a + dx - s * lv * 0.6, b + o[0] * 0.02, z + 0.012 + lv], [a + dx - s * lv * 0.6 + s * 0.03, b + o[0] * 0.02, z + 0.012 + lv], 0.026, "#2a2f3a"); }
+      if (!assis) Y.disque(x, a + 0.01, b + 0.01, z + 0.001, 0.055, Y.n ? "#000814" : "#26384d", 0.25); bras(sk[0]); sk.forEach(jambe); Y.tige(x, [a, b, hp + 0.012], [a, b, ep - 0.012], 0.088, col); bras(sk[1]); Y.tige(x, [a, b, ep], [a, b, ep + 0.03], 0.03, pe); Y.bille(x, a + s * 0.004, b, ep + 0.062, 0.037, pe);
+      var t = Y.I(a + s * 0.004, b, ep + 0.062), R = 0.041 * Y.S; x.save(); x.fillStyle = "#4a3222"; x.beginPath(); x.arc(t[0] - s * R * 0.12, t[1] - R * 0.16, R * 1.06, Math.PI * (s > 0 ? 0.80 : 1.06), Math.PI * (s > 0 ? 1.94 : 2.20)); x.closePath(); x.fill(); x.restore(); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), v = +vt.value, w = +wm.value, R = ref.value, q = R === "q", som = Math.round((v + w) * 100) / 100, f = on ? (t >= 7.2 && t < 16.4 ? 0.25 : 1) : rate(v, w, R), i, j; if (!on){ v = Math.round(v); }
+      function C(a, b){ return dk ? b : a; } function ms(z){ return nz(z, 1) + " m/s"; } var flou = on && (t > 12.4 && t < 13.25 || t > 16.4 && t < 19.1);
+      ctx.save(); ctx.translate(-V.ox, 0); Q.fond(ctx, c.W / V.sc, c.H / V.sc); ctx.restore();
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (q) Q.head(ctx, W, [["Vu du quai : "], [ms(Math.abs(som)), CR]], som === 0 ? w === 0 ? "ni le train ni le passager ne bougent" : "il recule aussi vite que le train avance" : w === 0 ? "il ne marche pas : le train l'emporte" : som < 0 ? "il recule plus vite que le train avance" : [nz(v, 0) + " m/s du train " + (w > 0 ? "+ " : "− ") + ms(Math.abs(w)) + " de marche"]); else Q.head(ctx, W, [["Vu du train : "], [ms(Math.abs(w)), CM]], w === 0 ? "debout, il ne bouge pas par rapport au siège" : v === 0 ? "le quai ne bouge pas non plus" : "et c'est le quai qui recule, à " + nz(v, 0) + " m/s");
+      var ob = {a:Math.max(-0.72, orb.a - 0.30), e:orb.e}, SS = Math.min(W / 4.02, 127), Y = Q.cadre(SS, W * 0.5, mob ? 246 : 262, dk, ob, [[A0, B0, 0.70], [A1, B0, 0.70], [A0, B1, 0.5], [A0, B1, -0.18], [A1, B1, -0.18], [A1, B0, -0.18]], W, 80, 404), I = Y.I;
+      var oT = E.T, oG = E.G, ap = pos(E.P), ao = pos(1.9 + oG), as = pos(-5.32 + oT), alP = D.u(1.5 - Math.abs(ap), 0.01, 0.10), BP = -0.13;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "s", function(x){ Y.socle(x, A0, A1, B0, B1, {sol:C("#b9b2a6", "#3b4252"), ep:0.16}); }, ob);
+        /* voie, châssis et plancher du train */
+        bx(ctx, Y, A0, -0.44, 0.02, 3, 0.44, 0.09, C("#4b5870", "#26344a")); Y.boite(ctx, A0, -0.54, 0.11, 3, 0.64, FL - 0.11, C(["#dfe5ec", "#1f63ad", "#184f8c"], ["#55657e", "#2a5f9c", "#234f82"]));
+        for (i = -3; i <= 3; i++){ var ug = mod(oT, 3) * U + i * 3 * U; Y.poly(ctx, [[Math.max(A0, Math.min(A1, ug)), -0.24, FL + 0.001], [Math.max(A0, Math.min(A1, ug + 0.33)), -0.24, FL + 0.001], [Math.max(A0, Math.min(A1, ug + 0.33)), 0.07, FL + 0.001], [Math.max(A0, Math.min(A1, ug)), 0.07, FL + 0.001]], C("#d3dbe5", "#4b5b74")); }
+        /* cloison du fond : panneaux, fenêtres, liseré, corniche */
+        pan(ctx, Y, A0, A1, -0.52, FL, 0.66, C("#f5f8fb", "#7a8ba6"));
+        for (i = -3; i <= 3; i++){ var u = mod(oT, 3) * U + i * 3 * U; pan(ctx, Y, u + 0.07, u + 0.60, -0.519, 0.33, 0.60, C("#c4d0dd", "#4a5a73")); pan(ctx, Y, u + 0.085, u + 0.585, -0.518, 0.345, 0.585, C("#8fcdf1", "#142846")); pan(ctx, Y, u + 0.085, u + 0.585, -0.518, 0.345, 0.40, C("#86c79a", "#1b4034")); var z0 = Math.max(A0, u + 0.20), z1 = Math.min(A1, u + 0.32); if (u + 0.14 > A0 && u + 0.34 < A1) Y.poly(ctx, [[u + 0.14, -0.517, 0.345], [u + 0.22, -0.517, 0.345], [u + 0.34, -0.517, 0.585], [u + 0.26, -0.517, 0.585]], "rgba(255,255,255," + (dk ? 0.10 : 0.35) + ")"); pan(ctx, Y, u - 0.004, u + 0.004, -0.518, FL, 0.66, C("#cfd9e4", "#5d6e89")); }
+        pan(ctx, Y, A0, A1, -0.517, FL + 0.055, FL + 0.085, C("#1f63ad", "#3f7cc0")); Y.boite(ctx, A0, -0.55, 0.66, 3, 0.07, 0.035, C(["#ffffff", "#2a70bd", "#1f5a9c"], ["#8ea3c2", "#2f6fae", "#285c90"]));
+        /* sièges, voyageuse assise, passager debout : rangés du fond vers l'avant */
+        var L = []; for (i = -3; i <= 3; i++) for (j = 0; j < 2; j++) (function(u, d){ var s0 = d > 0 ? u + 0.055 : u + 0.44; if (s0 > A1 || s0 + 0.17 < A0) return; L.push([D.clamp(s0 + 0.085, A0, A1), -0.38, function(){ var cs = C("#2f78d6", "#2f66b5"); function dos(){ bx(ctx, Y, d > 0 ? s0 : s0 + 0.14, -0.49, FL + 0.05, 0.035, 0.20, 0.23, cs); } function as1(){ bx(ctx, Y, s0 + (d > 0 ? 0.035 : 0), -0.49, FL + 0.055, 0.14, 0.20, 0.05, D.shade(cs, 0.08)); } bx(ctx, Y, s0 + 0.03, -0.44, FL, 0.10, 0.10, 0.055, C("#7c8aa0", "#3a4a63")); if (d > 0){ dos(); as1(); } else { as1(); dos(); } }]); })(mod(oT, 3) * U + i * 3 * U, j ? -1 : 1);
+        if (Math.abs(as) < 1.34) L.push([as + 0.04, -0.34, function(){ perso(ctx, Y, as, -0.385, FL + 0.005, 1, 0, 0, C("#7a5ea8", "#8f78bd"), C("#3b4a63", "#55688a"), true); }]);
+        if (alP > 0.02) L.push([ap, BP, function(){ ctx.save(); ctx.globalAlpha *= alP; perso(ctx, Y, ap, BP, FL, w < 0 ? -1 : 1, E.ph * 4.6, Math.min(1, Math.abs(w) / 1.2), C("#e08a1e", "#f0a03c"), C("#33435c", "#5a6f92")); ctx.restore(); }]); Y.trie(ctx, L);
+        /* bord avant du train, coupé bas pour voir dedans */
+        Y.boite(ctx, A0, 0.07, FL, 3, 0.03, 0.035, C(["#ffffff", "#2a70bd", "#1f5a9c"], ["#8ea3c2", "#2f6fae", "#285c90"]));
+        /* le quai : dalles, bande jaune, banc, panneau, lampadaire, personne qui attend */
+        Y.boite(ctx, A0, 0.15, 0, 3, B1 - 0.15, QH, C(["#e6dfd3", "#c9bfae", "#b5aa97"], ["#56637b", "#3f4b61", "#354055"])); Y.poly(ctx, [[A0, 0.17, QH + 0.001], [A1, 0.17, QH + 0.001], [A1, 0.205, QH + 0.001], [A0, 0.205, QH + 0.001]], C("#f0b92e", "#c98a30")); for (i = -5; i <= 5; i++){ var g = mod(oG, 1.5) * U + i * 1.5 * U; if (g > A0 && g < A1){ D.line(ctx, [I(g, 0.21, QH + 0.001), I(g, B1, QH + 0.001)], C("rgba(120,105,80,.30)", "rgba(0,0,0,.25)"), 1.1); D.line(ctx, [I(g, B1, QH), I(g, B1, 0.0)], C("rgba(90,75,50,.25)", "rgba(0,0,0,.25)"), 1.1); } }
+        var M = [], al = pos(6.1 + oG), ab = pos(-1.9 + oG), ag = pos(-5.0 + oG); if (Math.abs(al) < 1.45) M.push([al, 0.50, function(){ Y.disque(ctx, al, 0.50, QH + 0.001, 0.05, "#26384d", 0.2); Y.cyl(ctx, al, 0.50, QH, 0.025, 0.04, "#4c6180"); Y.tige(ctx, [al, 0.50, QH + 0.03], [al, 0.50, 0.70], 0.022, C("#4c6180", "#8fa5c4")); Y.tige(ctx, [al, 0.50, 0.70], [al, 0.38, 0.71], 0.020, C("#4c6180", "#8fa5c4")); Y.bille(ctx, al, 0.37, 0.69, 0.035, C("#fff4cf", "#ffdf7e")); }]);
+        if (Math.abs(ab) < 1.24) M.push([ab, 0.46, function(){ [-0.17, 0.15].forEach(function(z){ Y.boite(ctx, ab + z, 0.42, QH, 0.02, 0.09, 0.07, "#5f7088"); }); Y.boite(ctx, ab - 0.21, 0.405, QH + 0.07, 0.42, 0.11, 0.018, C("#b9824f", "#7b583a")); }]);
+        if (Math.abs(ag) < 1.19) M.push([ag, 0.52, function(){ [-0.24, 0.24].forEach(function(z){ Y.tige(ctx, [ag + z, 0.52, QH], [ag + z, 0.52, QH + 0.24], 0.018, "#5f7088"); }); Y.boite(ctx, ag - 0.29, 0.51, QH + 0.11, 0.58, 0.02, 0.17, C("#1a5fa8", "#2f6fae")); Y.plan(ctx, [ag, 0.531, QH + 0.195], [0.0047, 0, 0], [0, 0, -0.0047], function(x){ x.font = "900 27px Mulish, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#ffffff"; x.fillText("QUAI 2", 0, 1); }); }]);
+        if (Math.abs(ao) < 1.42) M.push([ao, 0.40, function(){ perso(ctx, Y, ao, 0.40, QH, -1, 0, 0, C("#c0453a", "#d8665b"), C("#33435c", "#5a6f92")); }]); Y.trie(ctx, M); });
+      /* étiquettes : la vitesse du passager, et l'œil de l'observateur */
+      var fs = mob ? 14 : 15.5, tp = I(ap, BP, FL + 0.42), vu = q ? som : w; if (alP > 0.3 && !(on && t < 3.3)) Q.tag(ctx, tp[0], Math.max(96, tp[1] - (mob ? 26 : 30)), [[flou ? "…" : ms(Math.abs(vu)), q ? CR : CM, fs]], tp[0], tp[1] - 2, W);
+      var oa = q ? ao : as, po = q ? I(ao, 0.40, QH + 0.41) : I(as, -0.385, FL + 0.32); var ox = q ? po[0] + (mob ? 48 : 60) : Math.max(po[0] - (mob ? 20 : 30), 44), oy = q ? Math.min(po[1] + (mob ? 52 : 66), 388) : Math.max(96, po[1] - (mob ? 50 : 58)), ty = Math.max(96, tp[1] - (mob ? 26 : 30)); if (Math.abs(oa) < 1.3 && !(alP > 0.3 && !(on && t < 3.3) && Math.abs(ox - tp[0]) < 92 && Math.abs(oy - ty) < 46)){ if (q) Q.tag(ctx, po[0] + (mob ? 48 : 60), Math.min(po[1] + (mob ? 52 : 66), 388), [["vu d'ici", null, fs]], po[0] + 8, po[1] + 20, W); else Q.tag(ctx, po[0] - (mob ? 20 : 30), Math.max(96, po[1] - (mob ? 50 : 58)), [["vu d'ici", null, fs]], po[0], po[1] - 3, W); }
+      if (!SFA.studio) orb.conseil(ctx, mob ? 92 : 94, 398, T0);
+      if (f < 0.99){ var tr = mob ? "ralenti " + Math.round(1 / f) + " fois" : "film ralenti " + Math.round(1 / f) + " fois", wr = D.tw(ctx, tr, 14, 800) + 22; D.raw(ctx, function(){ D.rr(ctx, W - 14 - wr, 385, wr, 25, 12.5); ctx.fillStyle = dk ? "rgba(27,44,71,.92)" : "rgba(255,255,255,.88)"; ctx.fill(); D.T(ctx, tr, W - 14 - wr / 2, 398, {s:14, w:800, c:dk ? "#cfe0f6" : "#2c5d96"}); }); }
+      /* ---- carte : les vitesses mises bout à bout ---- */
+      var x0 = 14, y0 = 420, wc = W - 28; Q.carte(ctx, x0, y0, wc, H - y0 - 12); var fin = on && t >= 23.6, s1 = mob ? 20 : 23, xl = x0 + 16, X0 = x0 + (mob ? 136 : 146), X1 = x0 + wc - 24, lo, hi, sc, yy = y0 + 30;
+      if (fin){ D.seg(ctx, [["Vu du train : "], ["1,5 m/s", CM], [" vers l'arrière"]], W / 2, y0 + 62, mob ? 17 : 22, "center"); D.seg(ctx, [["Vu du quai : "], ["0 m/s", CR]], W / 2, y0 + 112, mob ? 17 : 22, "center"); G.h = []; }
+      else { if (q){ lo = Math.min(0, v + w); hi = Math.max(v, v + w, 0); } else { lo = Math.min(-v, w, 0); hi = Math.max(0, w); } if (hi - lo < 4) { if (lo < 0 && hi <= 0) lo = Math.min(lo, hi - 4); else hi = lo + 4; } sc = (X1 - X0) / (hi - lo); if (drag){ sc = drag.s; lo = drag.lo; } G.s = sc; G.lo = lo; G.h = []; var X = function(z){ return D.clamp(X0 + (z - lo) * sc, X0 - 6, X1 + 8); };
+        if (on && t < 3.3) D.seg(ctx, [["vitesse du passager = "], ["?", CM]], W / 2, yy, s1, "center"); else if (flou) D.seg(ctx, [[t < 14 ? "20" : "…", CT], [" − "], ["…", CM], [" = "], ["…", CR]], W / 2, yy, s1, "center"); else if (q) D.seg(ctx, [[nz(v, 1), CT], [w < 0 ? " − " : " + "], [nz(Math.abs(w), 1), CM], [" = "], [ms(som), CR]], W / 2, yy, s1, "center"); else D.seg(ctx, [[mob ? "par rapport au siège : " : "par rapport au siège : "], [ms(w), CM]], W / 2, yy, s1 - (mob ? 3 : 1), "center");
+        function rang(y, nom, a, b, col, id){ D.T(ctx, nom, xl, y, {s:14.5, w:800, c:col, a:"left"}); if (Math.abs(b - a) * sc > 1.5) D.arrow(ctx, X(a), y, X(b), y, col, 5, 14); D.disc(ctx, X(a), y, 3.4, col); if (id && !on){ G.h.push([id, X(b), y]); D.dot(ctx, X(b), y, col, 7); if (!drag) D.appel(ctx, X(b), y, 8, col, T0 + (id === "w" ? 0.5 : 0)); } }
+        var r1 = y0 + 70, r2 = y0 + 104, r3 = y0 + 148, gr = dk ? "#3f5374" : "#c3cedb"; D.raw(ctx, function(){ if (q){ [[0, r1, r3], [v, r1, r2], [v + w, r2, r3]].forEach(function(g){ D.line(ctx, [[X(g[0]), g[1]], [X(g[0]), g[2]]], gr, 1.6, [4, 4]); }); D.line(ctx, [[xl, y0 + 126], [x0 + wc - 16, y0 + 126]], gr, 1.6); } else D.line(ctx, [[X(0), r1 - 14], [X(0), r2 + 26]], gr, 1.6, [4, 4]); });
+        if (q){ rang(r1, "train / quai", 0, v, CT, "v"); rang(r2, "marche / train", v, v + w, CM, "w"); rang(r3, "passager / quai", 0, v + w, CR); if (Math.abs(som) < 0.01) D.T(ctx, "immobile", X(0) + 12, r3, {s:15.5, w:800, c:CR, a:"left"}); }
+        else { rang(r1, "marche / train", 0, w, CM, "w"); rang(r2 + 14, "quai / train", 0, -v, D.MUT, "g"); D.T(ctx, v ? "le quai recule à " + nz(v, 0) + " m/s" : "le quai ne bouge pas", W / 2, y0 + 160, {s:14.5, w:700, c:D.MUT}); } }
+      V.end(); var ca = on && t < 3.3;
+      ro.set(0, flou ? "…" : ms(v)); ro.set(1, ca ? "?" : flou ? "…" : ms(w)); ro.set(2, on && t < 7.2 ? "?" : flou ? "…" : ms(som) + D.sg(som * 3.6, 0) + nz(som * 3.6, 0) + " km/h"); ro.set(3, flou ? "…" : ms(-v));
+      nt(q ? som === 0 && w !== 0 ? "Vu du quai, le passager est immobile : sa marche annule l'avance du train. Vu du train, il marche bien à " + ms(Math.abs(w)) + "." : "Dans le référentiel du quai, les deux vitesses s'ajoutent (marche vers l'arrière : elle compte en négatif)." : "Dans le référentiel du train, le siège est immobile : seule la marche compte, et c'est le quai qui défile vers l'arrière.", !on && q && som === 0 && w !== 0 ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run){ var v = +vt.value, w = +wm.value, q = ref.value === "q", f = rate(v, w, ref.value) * dt; E.T += q ? v * f : 0; E.G -= q ? 0 : v * f; E.P += (q ? v + w : w) * f; E.ph += Math.abs(w) * f; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c01-referentiel> */

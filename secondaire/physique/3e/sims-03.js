@@ -344,13 +344,6 @@ function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function SIM(id,fn){ var m=META[id]; if(!m) throw new Error("meta "+id); m.build=fn; SFA.sim(m); }
 
 var META={};
-META["p3-c03-points"]={
-  id:"p3-c03-points", ch:"c03", tag:"Interactif",
-  titre:"Intensité en différents points d'un circuit en série",
-  resume:"Clique sur le circuit pour déplacer l'ampèremètre : la valeur change-t-elle ?",
-  but:"Clique près d'un des points A, B, C, D pour y placer l'ampèremètre. Modifie les résistances des lampes.",
-  aRetenir:"Dans un circuit en série, l'intensité est la même en tout point : le courant ne « s'use » pas. Ce sont les tensions qui se répartissent entre les lampes, et leur somme vaut la tension de la pile.",
-  piege:"Une lampe ne consomme pas de courant : elle reçoit de l'énergie grâce au courant, mais la même intensité ressort de la lampe.",};
 META["p3-c03-pile-citron"]={
   id:"p3-c03-pile-citron", ch:"c03", tag:"Pour aller plus loin",
   titre:"Une pile avec un citron : tension, montage, DEL",
@@ -577,41 +570,76 @@ SFA.sim({
 /* </v8 p3-c03-hydraulique> */
 
 /* ---------- 3 · Intensité en différents points ---------- */
-SIM("p3-c03-points", function(k,S){
-  var c = mkc(k,0.8,1.0);
-  var r1=k.slider("Résistance lampe 1",5,40,1,10,"Ω"), r2=k.slider("Résistance lampe 2",5,40,1,20,"Ω"), r3=k.slider("Résistance lampe 3",5,40,1,30,"Ω");
-  var pos=k.select("Position de l'ampèremètre",[["0","A : après le + de la pile"],["1","B : entre lampe 1 et lampe 2"],["2","C : entre lampe 2 et lampe 3"],["3","D : avant le − de la pile"]],"0");
-  var ro=k.readouts(["Lecture de l'ampèremètre","U₁","U₂","U₃"]);
-  var nt=k.note("","");
-  var E=6, u=null, geo={}, ph=0, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  function nearest(p){ var pts=geo.path, best=0, bd=1e9, L=plen(pts); for (var s=0;s<L;s+=4){ var q=ppos(pts,s), d=Math.hypot(q[0]-p.x,q[1]-p.y); if(d<bd){bd=d;best=s;} } return best/L; }
-  c.pointer(function(t,p){ if(t==="down"||t==="drag"){ u=nearest(p); /* aimantation sur les 4 repères */ var best=-1,bd=1e9; geo.marks.forEach(function(m,i){ var d=Math.abs(m-u); if(d<bd){bd=d;best=i;} }); if(bd<0.03){ u=null; pos.set(String(best)); } k.redraw(); } });
-  pos.el.addEventListener("change",function(){ u=null; });
-  k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c), Rt=r1.value+r2.value+r3.value, I=E/Rt;
-    var x0=W*0.14,x1=W*0.86,y0=H*0.16,y1=H*0.66,cy=(y0+y1)/2, path=rectPath(x0,y0,x1,y1);
-    geo.path=path; var Lp=plen(path), w=x1-x0, h=y1-y0;
-    geo.marks=[(8)/Lp,(w+8)/Lp,(w+h+w-8)/Lp,(2*w+2*h-8)/Lp];
-    wire(c,path,WC,3.4);
-    pile(c,x0,cy,-Math.PI/2,true); chip(c,"6 V",x0+34,cy,P.grey,{size:f-1});
-    var R=[r1.value,r2.value,r3.value], Us=R.map(function(r){return I*r;});
-    var lp3=[[(x0+x1)/2,y0],[x1,cy],[(x0+x1)/2,y1]];
-    rect(c,lp3[0][0]-24,y0-22,48,44,BG); rect(c,x1-22,cy-24,44,48,BG); rect(c,lp3[2][0]-24,y1-22,48,44,BG);
-    var bl=[0,1,2].map(function(j){ return Math.min(1.3,Math.pow(I/0.3,2)*(R[j]/10)*0.6); });
-    lamp(c,lp3[0][0],lp3[0][1],16,bl[0],false); lamp(c,lp3[1][0],lp3[1][1],16,bl[1],false); lamp(c,lp3[2][0],lp3[2][1],16,bl[2],false);
-    chip(c,"L1 · "+F(Us[0],2)+" V",lp3[0][0],y0-34,P.amber,{size:f-1}); chip(c,"L2 · "+F(Us[1],2)+" V",x1-(W<430?8:0),cy-(W<430?42:44),P.amber,{size:f-1}); chip(c,"L3 · "+F(Us[2],2)+" V",lp3[2][0],y1+34,P.amber,{size:f-1});
-    var q0=[[x0,y0+8],[x1,y0+8],[x1,y1-8],[x0,y1-8]], lab4=["A","B","C","D"], cur=u!==null?u:geo.marks[+pos.value];
-    flow(c,path,-ph*0.1,16,"#3d78e0",2.8);
-    for (var i=0;i<4;i++){ var m=ppos(path,geo.marks[i]*Lp); circ(c,m[0],m[1],8,"#fff","#9aa6b8",2); T(c,lab4[i],m[0]+(i===0||i===3?-17:17),m[1]+(i<2?-9:9),{size:f,color:P.grey,weight:800}); }
-    var mp=ppos(path,cur*Lp); circ(c,mp[0],mp[1],21,BG); meter(c,mp[0],mp[1],"A",P.red,17);
-    chip(c,F(I*1000,0)+" mA",mp[0]+(mp[0]>W/2?-46:46),mp[1]+(mp[1]>H/2?-28:28),P.red);
-    /* tensions en barre empilée */
-    var bw=Math.min(W*0.8,440), bx=W/2-bw/2, by=H*0.92; lab(c,"U₁ + U₂ + U₃ = tension de la pile (6 V)",W/2,by-20,P.grey,{size:f-1,weight:700});
-    var acc=0; [P.red,P.green,P.violet].forEach(function(col,j){ var ww=bw*Us[j]/E; rect(c,bx+bw*acc/E,by-8,ww,16,col,"#fff",1.5,3); if(ww>34) lab(c,F(Us[j],1)+" V",bx+bw*acc/E+ww/2,by,"#fff",{size:f-1}); acc+=Us[j]; });
-    ro.set(0,F(I*1000,0)+" mA"); ro.set(1,F(Us[0],2)+" V"); ro.set(2,F(Us[1],2)+" V"); ro.set(3,F(Us[2],2)+" V");
-    nt.set("Où que soit l'ampèremètre (glisse-le sur le fil) : <b>"+F(I*1000,0)+" mA</b>, toujours la même. Tensions : "+F(Us[0],2)+" + "+F(Us[1],2)+" + "+F(Us[2],2)+" = "+F(Us[0]+Us[1]+Us[2],2)+" V = tension de la pile.","ok");
-  });
+/* <v8 p3-c03-points> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : le schéma normalisé ; l'ampèremètre fait le tour du circuit et l'égalité des intensités se complète point par point */
+var M = D.M, H = 620, E0 = 6, nz = D.nz, NP = ["A", "B", "C", "D"];
+SFA.sim({
+  id:"p3-c03-points", ch:"c03", tag:"Interactif",
+  titre:"Intensité en différents points d'un circuit en série",
+  resume:"Promène l'ampèremètre tout autour du circuit : la valeur change-t-elle après chaque lampe ?",
+  but:"Attrape l'ampèremètre et pose-le ailleurs dans le circuit : en A, B, C ou D. Change les résistances des lampes et recommence.",
+  aRetenir:"Dans un circuit en série, l'intensité est la même en tout point : le courant ne « s'use » pas. Ce sont les tensions qui se répartissent entre les lampes, et leur somme vaut la tension de la pile.",
+  piege:"Une lampe ne consomme pas de courant : elle reçoit de l'énergie grâce au courant, mais la même intensité ressort de la lampe.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = false, ph = 0, am = {k:0, br:1}, vu = [0, 0, 0, 0];
+    var RS = [[1, 10], [2, 20], [3, 30]].map(function(z){ return k.slider("Résistance de la lampe L" + z[0], 5, 40, 1, z[1], "Ω", function(){ stop(); }); });
+    var pos = k.select("Position de l'ampèremètre", [["0", "A : après la borne + de la pile"], ["1", "B : entre les lampes L1 et L2"], ["2", "C : entre les lampes L2 et L3"], ["3", "D : avant la borne − de la pile"]], "0", function(){ stop(); u = null; });
+    var demo = D.demo(k, function(){ RS.forEach(function(r, i){ r.set(10 * (i + 1)); }); u = null; drive(0); }), ro = k.readouts(["Ampèremètre", "Tension U1 de L1", "Tension U2 de L2", "Tension U3 de L3"]), nt = D.note(k), u = null;
+    function stop(){ demo.stop(); vu = [1, 1, 1, 1]; }
+    /* démo : arrêts en A, B, C, D, puis retour */
+    var ARR = [[0, 0], [6.2, 0], [7.4, 1], [9.9, 1], [11.1, 2], [13.6, 2], [14.8, 3], [25.2, 3], [26.4, 4]];
+    function drive(t){ var i = 1; while (i < ARR.length - 1 && t > ARR[i][0]) i++; var z = D.ease(D.u(t, ARR[i - 1][0], ARR[i][0])), a = ARR[i - 1][1], b = ARR[i][1]; am.k = a + (b - a) * z; var f = am.k - Math.floor(am.k + 1e-6); am.br = f < 0.02 || f > 0.98 ? 1 : 0; vu = [D.u(t, 2.9, 3.3), D.u(t, 7.4, 7.8), D.u(t, 11.1, 11.5), D.u(t, 14.8, 15.2)]; var s = String(Math.round(am.k) % 4); if (pos.value !== s) pos.set(s); }
+    var TI = [[0, "Une lampe use-t-elle le courant ?", null],
+      [3.2, [["Avant les lampes : "], ["100 mA", "BL"]], null],
+      [7.5, [["Après une lampe : "], ["100 mA", "BL"]], null],
+      [11.2, [["Après deux lampes : "], ["100 mA", "BL"]], null],
+      [14.9, [["Après trois lampes : "], ["100 mA", "BL"]], null],
+      [18.2, [["La "], ["tension", "OR"], [" se partage"]], ["1 V + 2 V + 3 V : les 6 V de la pile"]],
+      [22.2, [["Même "], ["courant", "BL"], [" partout"]], ["il ne s'use pas : c'est la tension qui se partage", "c'est la tension qui se partage"]]];
+    /* ---- gestes ---- */
+    function point(s){ var g = G, w = g.R - g.L, h = g.B - g.T; s = (s + 2 * (w + h)) % (2 * (w + h)); return s < w ? [g.L + s, g.T] : s < w + h ? [g.R, g.T + s - w] : s < 2 * w + h ? [g.R - (s - w - h), g.B] : [g.L, g.B - (s - 2 * w - h)]; }
+    c.pointer(function(type, q){ var p = V.pt(q), on = G.a && Math.hypot(p.x - G.a[0], p.y - G.a[1]) < 34, sur = G.L && p.x > G.L - 30 && p.x < G.R + 30 && p.y > G.T - 30 && p.y < G.B + 30 && !(p.x > G.L + 34 && p.x < G.R - 34 && p.y > G.T + 34 && p.y < G.B - 34);
+      if (type === "move"){ c.cv.style.cursor = on ? "grab" : sur ? "pointer" : "default"; return; } if (type === "down" && (on || sur)){ stop(); drag = true; }
+      if (drag && (type === "down" || type === "drag")){ u = [D.clamp(p.x, 24, V.W - 24), D.clamp(p.y, 190, 480)]; var bi = 0; G.ms.map(point).forEach(function(m, i, A){ if (Math.hypot(m[0] - p.x, m[1] - p.y) < Math.hypot(A[bi][0] - p.x, A[bi][1] - p.y)) bi = i; }); pos.set(String(bi)); } if (type === "up"){ drag = false; u = null; } k.redraw(); });
+    /* ---- dessin ---- */
+    function lampe(ctx, x, y, b){ var r = 20; D.raw(ctx, function(){ ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = D.dk(ctx) ? D.mix("#101a2b", "#e0a81c", 0.9 * b) : D.mix("#ffffff", "#ffc933", b); ctx.fill(); }); M.cercle(ctx, x, y, r, "EN", 2.2); var d = r * 0.707; M.line(ctx, [[x - d, y - d], [x + d, y + d]], "EN", 2); M.line(ctx, [[x + d, y - d], [x - d, y + d]], "EN", 2); }
+    function ampere(ctx, x, y, br){ M.cercle(ctx, x, y, 20, "BL", 2.8, true); M.T(ctx, "A", x, y, {s:22, st:"b", c:"BL", a:"center"}); if (!drag && !demo.on) D.raw(ctx, function(){ D.appel(ctx, x, y, 22, M.col(ctx, "BL"), T0); }); }
+    function mA(I){ return nz(I * 1000, 1) + " mA"; }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, R = RS.map(function(r){ return +r.value; }), Rt = R[0] + R[1] + R[2], I = E0 / Rt, U = R.map(function(r){ return I * r; }), ex = U.every(function(z){ return Math.abs(z * 100 - Math.round(z * 100)) < 1e-6; }), sg = ex ? " = " : " ≈ ";
+      var vU = on ? (t < 18.2 ? 0 : D.u(t, 18.2, 18.8) * (1 - D.u(t, 26.4, 26.9))) : 1, eqU = on ? D.u(t, 18.2, 18.5) * (1 - D.u(t, 22, 22.3)) : 0, al = on ? D.u(t, h[0], h[0] + 0.3) : 1, sans = function(a, f){ if (a > 0.01){ ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); } };
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], al); else M.head(ctx, W, [["Partout "], [mA(I), "BL"]], ["le courant ne s'use pas en traversant les lampes", "le courant ne s'use pas"]);
+      /* l'égalité, qui se complète à chaque arrêt */
+      var cw = Math.min((W - 36) / 4, 118), cx = function(i){ return W / 2 + (i - 1.5) * cw; }, ye = 110, yv = 146, sE = mob ? 31 : 36, sV = mob ? 17 : 19;
+      sans(1 - eqU, function(){ NP.forEach(function(n, i){ M.T(ctx, "*I*_{" + n + "}", cx(i), ye, {s:sE, c:"BL", a:"center"}); if (i) sans(Math.min(vu[i], vu[i - 1]), function(){ M.T(ctx, "=", cx(i - 0.5), ye, {s:sE, a:"center"}); }); if (vu[i] < 0.5) M.T(ctx, "?", cx(i), yv, {s:sV, c:"GR", a:"center"}); else sans(vu[i], function(){ M.T(ctx, mA(I), cx(i), yv, {s:sV, c:"BL", a:"center"}); }); }); });
+      sans(eqU, function(){ ["*U*", "*U*_{1}", "*U*_{2}", "*U*_{3}"].forEach(function(n, i){ M.T(ctx, n, cx(i), ye, {s:sE, c:"OR", a:"center"}); if (i){ M.T(ctx, i === 1 ? "=" : "+", cx(i - 0.5), ye, {s:sE, a:"center"}); M.T(ctx, i === 1 ? sg.trim() : "+", cx(i - 0.5), yv, {s:sV, a:"center"}); } M.T(ctx, nz(i ? U[i - 1] : E0, 2) + " V", cx(i), yv, {s:sV, c:"OR", a:"center"}); }); });
+      /* circuit */
+      var hw = Math.min(mob ? 120 : 196, W / 2 - 61), L = W / 2 - hw, Rr = W / 2 + hw, T = 222, B = 440, my = (T + B) / 2, mx = W / 2, da = mob ? 40 : 56; G.L = L; G.R = Rr; G.T = T; G.B = B; var w = Rr - L, hh = B - T, tot = 2 * (w + hh); G.ms = [da, w - da, w + hh + da, 2 * w + hh - da];
+      M.line(ctx, [[mx, T], [Rr, T], [Rr, B], [L, B], [L, T], [mx, T]], "EN", 2.4);
+      var n = Math.round(tot / 21), i; D.raw(ctx, function(){ for (i = 0; i < n; i++){ var p = point((i / n + ph / tot) % 1 * tot); D.disc(ctx, p[0], p[1], 3.9, M.col(ctx, "BL")); } });
+      M.fl(ctx, L + 1, T + 47, L + 1, T + 31, "BL", 2.4, 13);
+      /* pile : grand trait fin +, petit trait épais − */
+      D.raw(ctx, function(){ ctx.fillStyle = M.col(ctx, "FD"); ctx.fillRect(L - 22, my - 6, 44, 12); }); M.line(ctx, [[L - 20, my - 6], [L + 20, my - 6]], "EN", 2.2); M.line(ctx, [[L - 10, my + 6], [L + 10, my + 6]], "EN", 6); M.T(ctx, "+", L - 17, my - 20, {s:22, st:"b", c:"RO", a:"center"}); M.T(ctx, "−", L - 17, my + 20, {s:24, st:"b", c:"BL", a:"center"}); M.T(ctx, "6 V", L + 28, my, {s:19, c:"OR"});
+      var LP = [[mx, T], [Rr, my], [mx, B]], eclat = function(j){ return D.clamp(Math.sqrt(I * I * R[j] / 0.9), 0.12, 1); }; LP.forEach(function(p, j){ lampe(ctx, p[0], p[1], eclat(j)); });
+      var s1 = mob ? 16 : 17.5, tL = function(j){ return "L_{" + (j + 1) + "} : " + R[j] + " Ω"; }, tU = function(j){ return "*U*_{" + (j + 1) + "}" + (Math.abs(U[j] * 100 - Math.round(U[j] * 100)) < 1e-6 ? " = " : " ≈ ") + nz(U[j], 2) + " V"; };
+      M.T(ctx, tL(0), mx, T + 38, {s:s1, a:"center"}); M.T(ctx, tL(1), Rr - 29, my - 12, {s:s1, a:"right"}); M.T(ctx, tL(2), mx, B - 59, {s:s1, a:"center"}); sans(vU, function(){ M.T(ctx, tU(0), mx, T + 61, {s:s1, c:"OR", a:"center"}); M.T(ctx, tU(1), Rr - 29, my + 12, {s:s1, c:"OR", a:"right"}); M.T(ctx, tU(2), mx, B - 36, {s:s1, c:"OR", a:"center"}); });
+      /* points A, B, C, D */
+      var mk = G.ms.map(point); mk.forEach(function(p, i){ M.pt(ctx, p[0], p[1], "EN", 4.5); M.T(ctx, NP[i], p[0] + (i === 0 || i === 3 ? 1 : 0), p[1] + (i < 2 ? 32 : -32), {s:17, st:"b", a:"center"}); });
+      /* ampèremètre : posé sur un point, ou entre deux, décollé du fil */
+      var a, lib = false; if (!on){ a = u || mk[+pos.value]; lib = !!u; if (u){ var tg = mk[+pos.value]; M.cercle(ctx, tg[0], tg[1], 12, "BL", 1.6); M.line(ctx, [u, tg], "BL", 1.4, [4, 4]); } } else { var k0 = Math.floor(am.k + 1e-6) % 4, f = am.k - Math.floor(am.k + 1e-6); if (f < 1e-4) a = mk[k0]; else { var e = mob ? 62 : 74, P0 = mk[k0], P3 = mk[(k0 + 1) % 4], dv = [[0, -e], [e, 0], [0, 46], [-e, 0]][k0], P1 = [k0 % 2 ? (k0 === 1 ? Rr : L) + dv[0] : P0[0], P0[1] + dv[1]], P2 = [k0 % 2 ? (k0 === 1 ? Rr : L) + dv[0] : P3[0], P3[1] + dv[1]], q = 1 - f; a = [0, 1].map(function(z){ return q * q * q * P0[z] + 3 * q * q * f * P1[z] + 3 * q * f * f * P2[z] + f * f * f * P3[z]; }); lib = !am.br; } } G.a = a;
+      ampere(ctx, a[0], a[1]); if (!lib){ var lu = on && t < 3 ? "?" : mA(I), sy = a[1] < my ? -36 : 36; M.T(ctx, lu, a[0], a[1] + sy, {s:19, st:"b", c:"BL", a:"center"}); }
+      /* tensions bout à bout */
+      var x0 = 26, x1 = W - 26, yb = 536, ac = x0; M.cote(ctx, x0, yb - 20, x1, yb - 20, "tension de la pile : 6 V", "OR", 16); D.raw(ctx, function(){ ctx.strokeStyle = M.col(ctx, "OR"); ctx.lineWidth = 1.6; ctx.strokeRect(x0, yb, x1 - x0, 30); });
+      if (on && vU < 0.5) M.T(ctx, "?", W / 2, yb + 15, {s:17, c:"OR", a:"center"}); else if (vU > 0.01) U.forEach(function(z, j){ var ww = (x1 - x0) * z / E0, b = ac; M.zone(ctx, function(g){ g.rect(b, yb, ww, 30); }, "OR", (0.12 + 0.13 * j) * vU); sans(vU, function(){ if (j) M.line(ctx, [[b, yb], [b, yb + 30]], "OR", 1.6); var o = ["*U*_{" + (j + 1) + "}" + tU(j).slice(7), "*U*_{" + (j + 1) + "}", ""], tx = o.filter(function(q){ return !q || M.w(ctx, q, 16) < ww - 8; })[0]; if (tx) M.T(ctx, tx, b + ww / 2, yb + 15, {s:16, a:"center"}); }); ac += ww; });
+      M.leg(ctx, W, H - 27, [["*I* : intensité du courant", "BL"], ["*U* : tension", "OR"]], mob ? 15 : 16); V.end();
+      var ca = on && t < 18.2; ro.set(0, lib ? "—" : on && t < 3 ? "?" : mA(I)); U.forEach(function(z, j){ ro.set(j + 1, ca ? "?" : nz(z, 2) + " V"); });
+      nt(ca ? "L'ampèremètre fait le tour du circuit, dans le sens du courant : de la borne + vers la borne −." : "L'intensité est la même partout : " + mA(I) + ". Les tensions s'ajoutent : " + U.map(function(z){ return nz(z, 2); }).join(" + ") + sg + "6 V, la tension de la pile. Plus une lampe a une grande résistance, plus sa part de tension est grande.", ca ? "" : "ok"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } ph += dt * D.clamp(52 * Math.sqrt(E0 / (+RS[0].value + +RS[1].value + +RS[2].value) / 0.1), 20, 120); render(); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c03-points> */
 
 /* ---------- 4 · Pile citron ---------- */
 var METAL=[["Cu","Cuivre",0,"#d98a4f"],["Fe","Fer (clou)",0.55,"#7d8794"],["Zn","Zinc (clou galvanisé)",0.95,"#bfc7d2"],["Mg","Magnésium (ruban)",1.6,"#e6e9ee"]];

@@ -1292,7 +1292,7 @@ SFA.sim({
     function drive(t){ var e = t < 15 ? "adh" : "aldh"; if (eS.value !== e) eS.set(e); st.t = e === "adh" ? va(t, [[0, 0.15], [2.6, 1.7], [3.6, 2.2], [5.4, 3.4], [6.3, 3.6], [8, 5.35], [10.6, 7.25], [13.2, 8.8], [14.8, 10]]) : va(t, [[15, 0], [16, 1.1], [17.5, 2.45], [18, 2.8], [19, 4.5], [21, 6.45], [22.4, 7.6], [24, 9.05], [26, 9.6]]); st.al = t < 20 ? Math.max(1 - D.u(t, 14.6, 15), D.u(t, 15, 15.4)) : 1; if (t < 14) st.al = 1; }
     var TI = [[0, "Comment le foie détruit-il l'alcool ?", null],
       [3.4, [["L'éthanol perd "], ["un H⁺", "#0f7a5c"]], "une base de l'enzyme le capte"],
-      [6.4, [["NAD⁺ prend "], ["H et deux électrons", "#b85c00"]], null],
+      [6.4, [["NAD⁺ prend "], ["H⁻ et ses 2 électrons", "#b85c00"]], null],
       [10.7, [["L'éthanol devient "], ["éthanal", "#c8372d"]], "un composé toxique ; 2 électrons cédés"],
       [14.8, "Une deuxième enzyme recommence", null],
       [21, [["Encore "], ["2 électrons", "#1a5fa8"], [" cédés"]], "l'éthanal toxique devient acétate"],

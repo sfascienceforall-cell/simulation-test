@@ -909,8 +909,8 @@ SFA.sim({
     var KP = [[0, 0], [0.3, 0], [3, 1], [4.9, 1], [6.3, 2], [7.8, 2], [9.2, 3], [11.2, 3], [12.7, 4], [13.2, 4], [14.4, 5], [18, 5], [19.1, 4], [20.1, 3], [20.9, 1.4], [21.6, 0]], FL = [null, [3.5, 4.5], null, [9.5, 10.8]];
     function drive(t){ var i, s = 0; for (i = 1; i < KP.length; i++) if (t > KP[i - 1][0]) s = D.lerp(KP[i - 1][1], KP[i][1], D.ease(D.u(t, KP[i - 1][0], KP[i][0]))); if (t >= 22) s = 5; st.s = s; var m = t >= 22 && t < 26 ? "acac" : "prop"; if (mS.value !== m) mS.set(m); aS.set(s); }
     var TI = [[0, "De la cétone à l'énol : comment ?", null],
-      [3.4, [["L'oxygène capte un "], ["H", "OR"]], "il le prend à l'ion H_{3}O^{+}"],
-      [8.2, [["L'eau prend un "], ["H", "OR"], [" au carbone"]], null],
+      [3.4, [["L'oxygène capte un "], ["H^{+}", "OR"]], "il le prend à l'ion H_{3}O^{+}"],
+      [8.2, [["L'eau prend un "], ["H^{+}", "OR"], [" au carbone"]], null],
       [12.9, [["La "], ["double liaison", "VE"], [" a bougé"]], "elle était entre C et O, elle est entre C et C"],
       [18, [["1 énol", "RO"], [" pour 200 millions de cétones"]], "dans l'eau, il redevient vite cétone"],
       [22, [["Avec deux C=O : "], ["95 % d'énol", "RO"]], ["une liaison H interne le stabilise, dans le cyclohexane", "stabilisé par une liaison H interne"]],
@@ -1554,7 +1554,7 @@ SFA.sim({
       [10.6, [["Base " + D.fx(r1, 0) + " fois plus forte", D.GREEN]], "pKa : méthylamine 10,64 ; ammoniac 9,25"],
       [13.4, "Aniline : le doublet se partage", ""],
       [18.3, [["Base " + D.fx(r4, 0) + " fois plus faible", D.RED]], "pKa : aniline 4,6 ; ammoniac 9,25"],
-      [23, [["Celle dont le doublet est libre", D.GREEN]], ["partagé avec le cycle, il ne retient plus H^{+}", "partagé, il ne retient plus H^{+}"]]]); }
+      [23, [["Celle dont le doublet est libre", D.GREEN]], ["partagé avec le cycle, il retient mal H^{+}", "partagé, il retient mal H^{+}"]]]); }
     var DIT = [["la référence : un doublet libre et trois H", "la référence : doublet libre"], ["CH_{3} enrichit le doublet : base 25 × plus forte que NH_{3}", "CH_{3} enrichit le doublet"], ["deux CH_{3} enrichissent encore le doublet", "deux CH_{3} enrichissent le doublet"], ["doublet enrichi, mais BH^{+} est mal entouré par l'eau", "BH^{+} est mal entouré par l'eau"], ["son doublet est partagé avec le cycle", "doublet partagé avec le cycle"], ["doublet sp^{2}, serré près du noyau, mais pas partagé", "doublet sp^{2}, serré près du noyau"]];
     /* ---- gestes ---- */
     c.pointer(function(type, q){ var p = V.pt(q), R = G.r, j = -1, onP = false, onM = D.inBox(G.R, p); if (!R) return;

@@ -401,41 +401,120 @@ function patch(v, n, d, L, fill, stroke){ /* morceau de plan n·x = d */
 var U3 = UMB;
 
 /* ---------- 1. vecteurs dans l'espace ---------- */
+/* <v8 um-c07-vecteurs-3d> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un drone fait deux vols u et v au-dessus d'un quartier ; u + v mène tout droit du départ à l'arrivée */
+var Q = D.Q, H = 620, BL = "#1f5fbf", OR = "#d9650f", VE = "#0f7a4d", RO = "#c22f2f";
+function nb(v){ return D.nz(Math.abs(v) < 5e-9 ? 0 : v, 2); } function pn(v){ return v < -5e-9 ? "(" + nb(v) + ")" : nb(v); } function eg(v){ return Math.abs(v - Math.round(v * 100) / 100) < 1e-6 ? " = " : " ≈ "; }
+function add(a, b){ return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; } function mul(a, k){ return [a[0] * k, a[1] * k, a[2] * k]; } function nor(a){ return Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); } function co(a){ return "(" + a.map(nb).join(" ; ") + ")"; }
 SFA.sim({
   id:"um-c07-vecteurs-3d", ch:"c07", titre:"Vecteurs de l'espace : composantes, somme et norme", tag:"Vecteurs et droites",
-  resume:"Construis u et v dans l'espace, fais tourner la scène à la souris, observe u + v, u − v et λu.",
-  but:"Règle les coordonnées de u (bleu) et v (violet). Fais tourner la vue en faisant glisser la souris sur le dessin. La somme est la diagonale du parallélogramme ; la norme est la longueur de la flèche (Pythagore deux fois).",
+  resume:"Un drone fait deux vols, u puis v : la somme u + v mène tout droit du départ à l'arrivée, et sa norme est la distance.",
+  but:"Le drone décolle de O, vole de u (bleu), puis de v (orange). Tire un anneau au sol pour déplacer la pointe d'une flèche, tire la pointe elle-même vers le haut ou vers le bas pour changer sa hauteur. Glisse à côté pour tourner la maquette. La flèche rouge est le résultat : u + v, u − v ou λu.",
   aRetenir:"‖u‖ = √(x² + y² + z²). u + v = (x₁+x₂ ; y₁+y₂ ; z₁+z₂) : on additionne composante par composante. λu garde la direction (ou l'inverse si λ < 0) et multiplie la norme par |λ|.",
   piege:"‖u + v‖ ≠ ‖u‖ + ‖v‖ en général : l'égalité n'a lieu que si u et v sont de même sens (inégalité triangulaire).",
   build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.72}), V = U.View3(k, c, {range:5.4, az:0.9, el:0.45}); V.attach();
-    function sn(x){ return Math.round(x * 2) / 2; }
-    var ux = k.slider("u : x", -4, 4, 0.5, 3, ""), uy = k.slider("u : y", -4, 4, 0.5, 1, ""), uz = k.slider("u : z", -4, 4, 0.5, 2, "");
-    var vx = k.slider("v : x", -4, 4, 0.5, -1, ""), vy = k.slider("v : y", -4, 4, 0.5, 3, ""), vz = k.slider("v : z", -4, 4, 0.5, 1, "");
-    var sl = k.slider("Facteur λ", -2, 2, 0.1, 1.5, "");
-    V.handles.push({col:C.blue, get:function(){ return [ux.value, uy.value, uz.value]; }, set:function(x, y){ ux.set(sn(x)); uy.set(sn(y)); }});
-    V.handles.push({col:C.violet, get:function(){ return [vx.value, vy.value, vz.value]; }, set:function(x, y){ vx.set(sn(x)); vy.set(sn(y)); }});
-    var TG = [[2, 4, 3], [-1, 3, 2], [3, -2, 4], [0, 4, -2]], ti = 0;
-    var df = k.toggle("Défi : atteindre la cible u + v = T", false);
-    k.button("Nouvelle cible", function(){ ti = (ti + 1) % TG.length; df.set(true); });
-    var ts = k.toggle("Somme u + v", true), td = k.toggle("Différence u − v", false), tl = k.toggle("Multiple λu", false), tc = k.toggle("Composantes de u", true);
-    var ro = k.readouts(["‖u‖", "‖v‖", "u + v", "‖u + v‖", "u − v", "λu"]); var nt = k.note("", "ok");
-    k.draw(function(){
-      c.clear(); V.fit(); var u = [ux.value, uy.value, uz.value], w = [vx.value, vy.value, vz.value], s = U.add3(u, w), df = U.sub3(u, w), lu = U.mul3(u, sl.value), O = [0, 0, 0];
-      V.axes(5, null, {step:1});
-      if (tc.value) box3(V, u, "rgba(30,63,143,.5)");
-      if (ts.value){ V.poly([O, u, s, w], "rgba(91,33,182,.08)", "rgba(91,33,182,.35)", 1); V.line(u, s, "rgba(91,33,182,.5)", 1.2, [4, 3]); V.line(w, s, "rgba(30,63,143,.5)", 1.2, [4, 3]); V.arrow(O, s, C.red, 3, "u+v"); }
-      if (td.value) V.arrow(w, u, C.green, 2.4, "u−v");
-      if (tl.value) V.arrow(O, lu, C.amber, 2.4, "λu");
-      V.arrow(O, u, C.blue, 3, "u"); V.arrow(O, w, C.violet, 3, "v"); V.hand();
-      var nu = U.norm3(u), nv = U.norm3(w), ns = U.norm3(s), gdone = false;
-      if (df.value){ var T = TG[ti]; gdone = U.norm3(U.sub3(s, T)) < 0.01; V.dot(T, 7, gdone ? C.green : C.amber, "cible T", 12, -12); V.line(s, T, gdone ? C.green : "rgba(180,83,9,.6)", 1.6, [4, 3]); }
-      ro.set(0, fx(nu, 3)); ro.set(1, fx(nv, 3)); ro.set(2, U.v3s(s, 1)); ro.set(3, fx(ns, 3)); ro.set(4, U.v3s(df, 1)); ro.set(5, U.v3s(lu, 2));
-      if (df.value){ var T2 = TG[ti]; nt.set(gdone ? "Bravo : u + v = " + U.v3s(T2, 0) + ". Remarque qu'une infinité de couples (u ; v) conviennent." : "Cible T = " + U.v3s(T2, 0) + ". Il manque " + U.v3s(U.sub3(T2, s), 1) + " à u + v. Glisse la pointe d'une flèche (ou les curseurs).", gdone ? "ok" : "warn"); }
-      else nt.set(nu + nv - ns < 1e-6 && nu > 0 && nv > 0 ? "‖u + v‖ = ‖u‖ + ‖v‖ : u et v ont le même sens." : "Inégalité triangulaire : ‖u + v‖ = " + fx(ns, 2) + " ≤ ‖u‖ + ‖v‖ = " + fx(nu + nv, 2) + ".", "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {h:[]}, mem = {}, drag = null, ext = null, orb = Q.orbite(c);
+    var md = k.seg("Flèche rouge", [["somme", "Somme u + v"], ["diff", "Différence u − v"], ["mult", "Multiple λu"]], "somme", stop);
+    var nom = ["x", "y", "z"], su = nom.map(function(a, i){ return k.slider("u : " + a, -4, 4, 0.5, [3, 1, 2][i], "", stop); }), sv = nom.map(function(a, i){ return k.slider("v : " + a, -4, 4, 0.5, [-1, 3, 1][i], "", stop); });
+    var sl = k.slider("Facteur λ", -2, 2, 0.1, 1.5, "", function(){ stop(); md.set("mult"); }), tc = k.toggle("Montrer les composantes de la flèche rouge", true, stop);
+    var demo = D.demo(k, function(){ md.set("somme"); sl.set(1.5); tc.set(true); [3, 1, 2].forEach(function(z, i){ su[i].set(z); }); [-1, 3, 1].forEach(function(z, i){ sv[i].set(z); }); orb.remet(); ext = null; }), ro = k.readouts(["‖u‖", "‖v‖", "u + v", "‖u + v‖", "u − v", "λu"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    var TI = [[0, "À quelle distance du départ ?"],
+      [3, [["Premier vol : "], ["(3 ; 1 ; 2)", BL]], ["3 vers la droite, 1 vers le fond, 2 vers le haut", "3 à droite, 1 au fond, 2 en haut"]],
+      [6, [["Deuxième vol : "], ["(−1 ; 3 ; 1)", OR]]],
+      [8.9, [["Arrivée : "], ["(2 ; 4 ; 3)", RO]], "on additionne axe par axe"],
+      [12.2, [["Au sol : "], ["√20 ≈ 4,47", VE]], "2² + 4² = 20 : Pythagore"],
+      [15.6, [["Distance : "], ["√29 ≈ 5,39", RO]], "20 + 3² = 29 : Pythagore, avec la hauteur"],
+      [19.6, [["Tout droit : "], ["5,39", RO], [", pas 7,06"]], ["3,74 + 3,32 = 7,06 : c'est le trajet avec le détour", "7,06 : le trajet avec le détour"]]];
+    /* ---- gestes : anneaux au sol (x, y), pointes (hauteur) ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 26; G.h.forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]); if (d < bd){ bd = d; best = z; } });
+      if (orb.geste(type, p, !!best || p.y > 446)) return; if (type === "move"){ c.cv.style.cursor = best ? "grab" : p.y < 446 ? "move" : "default"; return; }
+      if (type === "down" && best){ stop(); render(); drag = {k:best[0], x:p.x, y:p.y, u:lit(su), v:lit(sv), l:sl.value, Y:G.Y}; }
+      if (type === "drag" && drag){ var z = drag.k, Y = drag.Y, s = z[0] === "u" ? su : sv, w = z[0] === "u" ? drag.u : drag.v;
+        if (z === "l"){ var A = Y.I(0, 0, 0), B = Y.I(-w[1], -w[0], w[2]); w = drag.u; B = Y.I(-w[1], -w[0], w[2]); var bx = B[0] - A[0], by = B[1] - A[1], n2 = bx * bx + by * by; if (n2 > 1) sl.set(D.clamp(Math.round((drag.l + ((p.x - drag.x) * bx + (p.y - drag.y) * by) / n2) * 10) / 10, -2, 2)); }
+        else if (z[1] === "z") pose(s[2], w[2] - (p.y - drag.y) / Y.vz); else { var a0 = Y.inv(drag.x, drag.y, 0), a1 = Y.inv(p.x, p.y, 0); pose(s[0], w[0] - (a1[1] - a0[1])); pose(s[1], w[1] - (a1[0] - a0[0])); } render(); }
+      if (type === "up") drag = null; });
+    function lit(s){ return s.map(function(z){ return +z.value; }); } function pose(s, x){ s.set(D.clamp(Math.round(x * 2) / 2, -4, 4)); }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), m = on ? "somme" : md.value, u = lit(su), v = lit(sv), l = +sl.value, O = [0, 0, 0], som = add(u, v), dif = add(u, mul(v, -1)), lu = mul(u, l), R = m === "somme" ? som : m === "diff" ? dif : lu, nu = nor(u), nv = nor(v), nR = nor(R), nm = m === "somme" ? "u + v" : m === "diff" ? "u − v" : D.nz(l, 1).replace(/^−/, "−") + " u";
+      var e = function(a, b){ return on ? D.ease(D.u(t, a, b)) : 1; }, pu = e(0.3, 2.7), pv = e(6.3, 8.5), pr = e(9, 10), cy = on ? t : 99;
+      Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (m === "somme") Q.head(ctx, W, [["‖u + v‖" + eg(nR) + nb(nR), RO]], ["u + v = " + co(R) + " et ‖u‖ + ‖v‖" + eg(nu + nv) + nb(nu + nv), "u + v = " + co(R)]); else if (m === "diff") Q.head(ctx, W, [["‖u − v‖" + eg(nR) + nb(nR), RO]], ["u − v = " + co(R) + " : de la pointe de v à celle de u", "u − v = " + co(R)]); else Q.head(ctx, W, [["‖" + nm + "‖" + eg(nR) + nb(nR), RO]], [nm + " = " + co(R) + (l < 0 ? " : sens opposé à u" : l > 0 ? " : même sens que u" : " : le vecteur nul"), nm + " = " + co(R)]);
+      /* étendue du quartier (en carreaux), puis vue qui tient toujours dans le cadre */
+      var P = m === "somme" ? [u, som] : m === "diff" ? [u, v] : [u, lu], E = on ? [-2, 4, -1, 5, 0, 3] : P.reduce(function(a, p){ return [Math.min(a[0], Math.floor(p[0] - 0.5)), Math.max(a[1], Math.ceil(p[0] + 0.5)), Math.min(a[2], Math.floor(p[1] - 0.5)), Math.max(a[3], Math.ceil(p[1] + 0.5)), Math.min(a[4], p[2]), Math.max(a[5], p[2])]; }, [-2, 4, -1, 5, 0, 3]); if (drag && ext) E = ext; ext = E;
+      var h0 = 92, h1 = 440, y1 = Q.vue(1, 0, 0, dk, orb), b = [1e9, -1e9, 1e9, -1e9]; [[E[0], E[2], -0.3], [E[1], E[2], -0.3], [E[0], E[3], -0.3], [E[1], E[3], -0.3], [E[1], E[3], 0.9]].concat(P.concat([O]).map(function(p){ return [p[0], p[1], Math.max(p[2], E[5] > 3 ? 0 : p[2]) + 0.7]; })).concat(on ? [[2, 4, 3.5]] : []).concat([[0, 0, E[4]]]).forEach(function(p){ var q = y1.I(-p[1], -p[0], p[2]); b = [Math.min(b[0], q[0]), Math.max(b[1], q[0]), Math.min(b[2], q[1]), Math.max(b[3], q[1])]; });
+      var z = Math.min((W - 18) / (b[1] - b[0]), (h1 - h0) / (b[3] - b[2])), cx = W / 2 - (b[0] + b[1]) / 2 * z, cyy = (h0 + h1) / 2 - (b[2] + b[3]) / 2 * z; if (!on && !drag && G.vu && G.W === W){ var vt = z < G.vu[0] - 0.01 ? 0.7 : 0.18; z = D.lerp(G.vu[0], z, vt); cx = D.lerp(G.vu[1], cx, vt); cyy = D.lerp(G.vu[2], cyy, vt); } else if (drag && G.vu){ z = G.vu[0]; cx = G.vu[1]; cyy = G.vu[2]; } G.vu = [z, cx, cyy]; G.W = W;
+      var Y = G.Y = Q.vue(z, cx, cyy, dk, orb); function I(p){ return Y.I(-p[1], -p[0], p[2]); } G.h = [];
+      function bat(x, a, d, g, hh, col){ return [-a - g / 2, -x - d / 2, function(q){ Y.ombre(q, -a - g / 2, -x - d / 2, 0.55, 0.16); Y.maison(q, -a - g, -x - d, g, d, hh, col, {lum:dk ? 0.6 : 0, ne:Math.round(hh / 0.3), nf:3}); }]; }
+      function arb(x, a, hh){ return [-a, -x, function(q){ Y.arbre(q, -a, -x, hh); }]; }
+      function li(p, q, col, w, dash){ var A = I(p), B = I(q); D.line(ctx, [A, B], col, w, dash); }
+      /* flèche en volume : tube à trois tons et pointe ; sous le sol, en pointillé ; son ombre reste au sol */
+      function fle(p, q, col, w, f){ if (f <= 0) return; q = add(p, mul(add(q, mul(p, -1)), f)); var A = I(p), B = I(q), L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 2) return; var a = Math.atan2(B[1] - A[1], B[0] - A[0]), hd = Math.min(L, 9 + w * 2.1), ux = Math.cos(a), uy = Math.sin(a), X0 = [B[0] - ux * hd * 0.8, B[1] - uy * hd * 0.8], cn = dk ? D.nt(ctx, col) : col, sous = Math.min(p[2], q[2]) < -1e-6;
+        ctx.save(); ctx.lineCap = "round"; if (sous){ ctx.globalAlpha *= 0.75; ctx.setLineDash([w * 1.4, w * 1.6]); } [[0, -0.22, 1], [-0.12, 0.05, 0.72], [-0.24, 0.42, 0.28]].forEach(function(s){ ctx.strokeStyle = D.shade(cn, s[1]); ctx.lineWidth = w * s[2]; ctx.beginPath(); ctx.moveTo(A[0] + uy * w * s[0] * -1, A[1] + ux * w * s[0]); ctx.lineTo(X0[0] - uy * w * s[0], X0[1] + ux * w * s[0]); ctx.stroke(); }); ctx.setLineDash([]);
+        var g = hd * 0.46; ctx.fillStyle = D.shade(cn, -0.22); ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[0] - ux * hd - uy * g, B[1] - uy * hd + ux * g); ctx.lineTo(B[0] - ux * hd + uy * g, B[1] - uy * hd - ux * g); ctx.closePath(); ctx.fill(); ctx.fillStyle = D.shade(cn, 0.22); ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[0] - ux * hd, B[1] - uy * hd); ctx.lineTo(B[0] - ux * hd + uy * g, B[1] - uy * hd - ux * g); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      function omb(p, q, f){ if (f <= 0) return; q = add(p, mul(add(q, mul(p, -1)), f)); li([p[0], p[1], 0], [q[0], q[1], 0], dk ? "rgba(0,8,20,.45)" : "rgba(25,50,20,.26)", 5); }
+      var MO = []; function mot(s, p, col, dx, dy, al){ MO.push([s, p, col, dx, dy, al * ctx.globalAlpha]); }
+      /* place libre pour une étiquette : l'endroit voulu, sinon juste à côté */
+      var BX = SFA.studio ? [] : [[88, 434, 156, 26]]; function libre(x, y, w, hh){ var o = [[0, 0], [0, -20], [0, 20], [22, 0], [-22, 0], [22, -18], [-22, -18], [22, 18], [-22, 18], [0, -38], [0, 38], [44, 0], [-44, 0], [44, -20], [-44, 20]], i, j, a, q, ok; for (i = 0; i <= o.length; i++){ a = o[i] || o[0]; q = [D.clamp(x + a[0], w / 2 + 12, W - w / 2 - 12), D.clamp(y + a[1], 92, 438)]; ok = true; for (j = 0; j < BX.length && ok; j++) ok = Math.abs(q[0] - BX[j][0]) > (w + BX[j][2]) / 2 || Math.abs(q[1] - BX[j][1]) > (hh + BX[j][3]) / 2; if (ok) break; } BX.push([q[0], q[1], w, hh]); return q; }
+      function mot2(s, p, col, dx, dy, al){ if (al <= 0) return; var A = I(p); A = libre(A[0] + dx, A[1] + dy, D.tw(ctx, s, mob ? 16 : 18, 900) + 2, 17); ctx.save(); ctx.globalAlpha *= al; D.T(ctx, s, A[0], A[1], {s:mob ? 16 : 18, w:900, c:dk ? D.nt(ctx, col) : col, halo:dk ? "rgba(16,26,43,.92)" : "rgba(255,255,255,.95)", hw:5}); ctx.restore(); }
+      /* composantes d'une flèche : le long de x, puis de y, puis la hauteur */
+      function pas(p, w, col, f, al){ var a = [p[0] + w[0], p[1], p[2]], b2 = [a[0], a[1] + w[1], p[2]], q = add(p, w), gau = I(q)[0] < I(p)[0], L = [[p, a, w[0], 0, 17], [a, b2, w[1], 15, 11], [b2, q, w[2], gau ? -15 : 14, 0]]; ctx.save(); ctx.globalAlpha *= al; L.forEach(function(s, i){ var g = D.clamp(f * 3 - i, 0, 1); if (g <= 0 || Math.abs(s[2]) < 1e-9) return; var q2 = add(s[0], mul(add(s[1], mul(s[0], -1)), g)); li(s[0], q2, dk ? D.nt(ctx, col) : col, 3, [7, 5]); mot(nb(s[2]), mul(add(s[0], s[1]), 0.5), col, s[3], s[4], g); }); ctx.restore(); }
+      function drone(p){ var A = -p[1], B = -p[0], C = p[2] + 0.10, n = [[-1, -1], [1, -1], [-1, 1], [1, 1]], s = 0.30, gr = dk ? "#9fb4d2" : "#2b3a50";
+        function rot(o, i){ var q = Y.I(A + o[0] * s, B + o[1] * s, C + 0.10), rx = 0.20 * Y.rx, ry = 0.20 * Y.ry, an = T0 * 22 * (i % 2 ? 1 : -1) + i; ctx.fillStyle = dk ? "rgba(190,215,245,.28)" : "rgba(43,58,80,.20)"; ctx.beginPath(); ctx.ellipse(q[0], q[1], rx, ry, 0, 0, 6.2832); ctx.fill(); D.line(ctx, [[q[0] - Math.cos(an) * rx, q[1] - Math.sin(an) * ry], [q[0] + Math.cos(an) * rx, q[1] + Math.sin(an) * ry]], gr, 1.6); D.disc(ctx, q[0], q[1], 2.2, "#e0452f"); }
+        n.forEach(function(o){ Y.tige(ctx, [A, B, C + 0.03], [A + o[0] * s, B + o[1] * s, C + 0.05], 0.055, gr); Y.tige(ctx, [A + o[0] * s, B + o[1] * s, C + 0.03], [A + o[0] * s, B + o[1] * s, C + 0.10], 0.05, gr); }); rot(n[0], 0); rot(n[1], 1); rot(n[2], 2);
+        [[-1, 1], [1, 1], [1, -1]].forEach(function(o){ Y.tige(ctx, [A + o[0] * 0.11, B + o[1] * 0.11, C], [A + o[0] * 0.15, B + o[1] * 0.15, C - 0.10], 0.03, gr); }); Y.boite(ctx, A - 0.14, B - 0.14, C - 0.02, 0.28, 0.28, 0.11, dk ? ["#dfe9f6", "#8fa5c4", "#6f86a8"] : ["#ffffff", "#cfd9e6", "#aebccd"]); Y.boite(ctx, A - 0.07, B - 0.07, C + 0.09, 0.14, 0.14, 0.03, "#e0452f"); rot(n[3], 3); }
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, [E.join(), z.toFixed(2), cx.toFixed(1), cyy.toFixed(1)].join("|"), function(x){ Y.socle(x, -E[3], -E[2], -E[1], -E[0], {sol:"herbe", pas:1, ep:0.22}); var i, A, B, g = dk ? "rgba(190,215,245,.20)" : "rgba(255,255,255,.62)"; for (i = E[0]; i <= E[1]; i++){ A = I([i, E[2], 0]); B = I([i, E[3], 0]); D.line(x, [A, B], g, 1); } for (i = E[2]; i <= E[3]; i++){ A = I([E[0], i, 0]); B = I([E[1], i, 0]); D.line(x, [A, B], g, 1); }
+          /* axes peints au sol, mât gradué pour z */
+          var ax = dk ? "#dbe7f7" : "#24405f"; [[[E[0], 0, 0], [E[1] - 0.1, 0, 0]], [[0, E[2], 0], [0, E[3] - 0.1, 0]]].forEach(function(s){ var p = I(s[0]), q = I(s[1]); D.arrow(x, p[0], p[1], q[0], q[1], ax, 2.2, 11); }); A = I([0, 0, 0]); Y.disque(x, 0, 0, 0, 0.34, dk ? "#d9e5f5" : "#ffffff"); Y.disque(x, 0, 0, 0, 0.27, dk ? "#31496d" : "#3f79b8");
+          Y.trie(x, [bat(3.1, 2.9, 0.75, 0.95, 0.9, "#8fb0d6"), bat(3.1, 4.1, 0.75, 0.75, 0.6, "#e8d3ad"), bat(-1.8, 4.0, 0.9, 0.8, 0.9, "#e9a66b"), bat(-0.65, 4.1, 0.85, 0.7, 0.6, "#b9c8dd"), arb(-1.55, 2.5, 0.7), arb(-1.6, -0.6, 0.75), arb(-1.5, 0.75, 0.6), arb(3.6, -0.6, 0.75), arb(2.2, -0.65, 0.55), arb(0.5, 4.55, 0.6)]); });
+        /* mât z, avec un trait par carreau de hauteur */
+        var zt = Math.max(3.6, E[5] + 0.4), a = I(O), b3 = I([0, 0, zt]), ax = dk ? "#dbe7f7" : "#24405f", i; D.arrow(ctx, a[0], a[1], b3[0], b3[1], ax, 2.2, 11); for (i = 1; i < zt - 0.3; i++){ var q = I([0, 0, i]); D.line(ctx, [[q[0] - 4, q[1]], [q[0] + 4, q[1]]], ax, 1.8); }
+        /* ombres au sol, composantes, flèches */
+        var dr = m === "somme" ? (pv > 0 ? add(u, mul(v, pv)) : mul(u, pu)) : m === "diff" ? u : lu;
+        if (m === "somme"){ omb(O, u, pu); omb(u, som, pv); } else if (m === "diff"){ omb(O, u, 1); omb(O, v, 1); } else { omb(O, u, 1); omb(O, lu, 1); }
+        if (on){ if (cy > 3 && cy < 6.2) pas(O, u, BL, D.u(cy, 3.1, 4.8), 1 - D.u(cy, 5.9, 6.2)); if (cy > 6 && cy < 9) pas(u, v, OR, D.u(cy, 6.2, 8.2), 1 - D.u(cy, 8.7, 9)); }
+        var gs = on ? D.u(cy, 12.2, 13.8) : 1, gz = on ? D.u(cy, 15.6, 16.4) : 1, sol = [som[0], som[1], 0];
+        if (on && gs > 0){ var ge = dk ? D.nt(ctx, VE) : VE, x1 = [som[0], 0, 0]; li(O, mul(x1, D.u(gs, 0, 0.35)), ge, 3, [7, 5]); if (gs > 0.35) li(x1, [som[0], som[1] * D.u(gs, 0.35, 0.7), 0], ge, 3, [7, 5]); if (gs > 0.7) li(O, mul(sol, D.u(gs, 0.7, 1)), ge, 5); if (gz > 0) li(sol, [som[0], som[1], som[2] * gz], ge, 5); mot("2", [1, 0, 0], VE, 4, 17, D.u(gs, 0.2, 0.35)); mot("4", [2, 2, 0], VE, 16, 10, D.u(gs, 0.55, 0.7)); mot("4,47", [1.05, 2.1, 0], VE, -6, 18, D.u(gs, 0.85, 1)); mot("3", [2, 4, 1.35], VE, -14, 0, gz); }
+        if (!on && tc.value) pas(m === "diff" ? v : O, R, VE, 1, 1);
+        /* fil à plomb et anneaux */
+        P.concat(on ? [] : []).forEach(function(p, j){ if (on && (j ? pv < 1 : pu < 1)) return; if (on && j === 1 && gz > 0) return; li(p, [p[0], p[1], 0], dk ? "rgba(219,231,247,.55)" : "rgba(36,64,95,.5)", 1.6, [3, 4]); });
+        if (on && (pu < 1 || (pv > 0 && pv < 1))) li(dr, [dr[0], dr[1], 0], dk ? "rgba(219,231,247,.55)" : "rgba(36,64,95,.5)", 1.6, [3, 4]);
+        Y.disque(ctx, -dr[1], -dr[0], 0, 0.27, dk ? "#000814" : "#1d3a16", 0.3);
+        if (m === "somme"){ fle(O, u, BL, 7, pu); fle(u, som, OR, 7, pv); fle(O, som, RO, 8, pr); } else if (m === "diff"){ fle(O, v, OR, 7, 1); fle(O, u, BL, 7, 1); fle(v, u, RO, 8, 1); } else { fle(O, lu, RO, 10, 1); fle(O, u, BL, 5, 1); }
+        if (dr[2] > -1e-6) drone(dr); if (m === "diff" && v[2] > -1e-6) drone(v);
+      });
+      /* poignées */
+      var H2 = m === "somme" ? [["u", u], ["v", som]] : m === "diff" ? [["u", u], ["v", v]] : [["u", u]]; if (!on || t > 9) H2.forEach(function(s){ var p = s[1], col = s[0] === "u" ? BL : OR, f = I([p[0], p[1], 0]), tp = I(p); if (Math.abs(p[2]) > 0.3) G.h.push([s[0] + "z", tp[0], tp[1]]); G.h.push([s[0], f[0], f[1]]); if (!on){ D.raw(ctx, function(){ Y.plan(ctx, [-p[1], -p[0], 0], [1, 0, 0], [0, 1, 0], function(x){ x.beginPath(); x.arc(0, 0, 0.24, 0, 6.2832); x.lineWidth = 0.09; x.strokeStyle = "#ffffff"; x.stroke(); x.lineWidth = 0.05; x.strokeStyle = col; x.stroke(); }); }); D.appel(ctx, f[0], f[1], 9, col, T0); } });
+      if (!on && m === "mult" && nR > 0.2){ var tl = I(lu); G.h = G.h.filter(function(g){ return Math.hypot(g[1] - tl[0], g[2] - tl[1]) > 14; }); G.h.push(["l", tl[0], tl[1]]); D.appel(ctx, tl[0], tl[1], 10, RO, T0); }
+      /* noms des flèches et des axes, coordonnées de l'arrivée */
+      var dp = m === "somme" ? (pv > 0 ? (pv === 1 ? som : null) : pu === 1 ? u : null) : m === "diff" ? null : lu; if (dp && dp[2] > -1e-6 && (on || m === "somme")){ var dA = I(add(dp, [0, 0, 0.35])); var ht = dA[1] - 26 >= 92, dB = I(add(dp, [0, 0, 0.1])), sg = dB[0] > W * 0.3 ? -1 : 1; var tr = ht ? Q.tag(ctx, dA[0], dA[1] - 26, [[co(dp), dp === u ? BL : RO, 15.5]], dA[0], dA[1] - 2, W) : Q.tag(ctx, dB[0] + sg * (mob ? 74 : 88), Math.max(94, dB[1]), [[co(dp), dp === u ? BL : RO, 15.5]], dB[0] + sg * 24, dB[1], W); BX.push([(tr[0] + tr[2]) / 2, (tr[1] + tr[3]) / 2, tr[2] - tr[0], tr[3] - tr[1]]); }
+      function nomf(s, p, q, col, dx, dy, al){ if (al <= 0 || nor(add(q, mul(p, -1))) < 0.2) return; var A = I(mul(add(p, q), 0.5)); ctx.save(); A = libre(A[0] + dx, A[1] + dy, D.tagW(ctx, s, 15) + 2, 25); ctx.globalAlpha *= al; D.tag(ctx, s, A[0], A[1], {s:15, bg:col}); ctx.restore(); }
+      if (m === "somme"){ nomf("u", O, u, BL, 16, 12, D.u(pu, 0.5, 0.9)); nomf("v", u, som, OR, 12, -14, D.u(pv, 0.5, 0.9)); nomf("u + v", O, som, RO, -30, -8, D.u(pr, 0.5, 1)); } else if (m === "diff"){ nomf("u", O, u, BL, 16, 12, 1); nomf("v", O, v, OR, -16, 12, 1); nomf("u − v", v, u, RO, 0, -20, 1); } else { nomf("u", O, u, BL, 18, 12, 1); nomf(nm, l > 0 ? u : O, lu, RO, -34, -10, Math.abs(l) > 0.05 ? 1 : 0); }
+      D.raw(ctx, function(){ MO.forEach(function(q){ mot2.apply(null, q); }); });
+      [["x", [E[1] - 0.25, 0, 0], 4, 18], ["y", [0, E[3] - 0.25, 0], -8, 18], ["z", [0, 0, Math.max(3.6, E[5] + 0.4)], -13, 4]].forEach(function(s){ var A = I(s[1]); A = libre(A[0] + s[2], A[1] + s[3], 12, 16); D.T(ctx, s[0], A[0], A[1], {s:16, w:900, c:"#24405f", halo:true}); });
+      if (!SFA.studio) orb.conseil(ctx, 88, 434, T0);
+      /* ---- carte : chaque axe s'additionne à part ; puis les longueurs ---- */
+      var x0 = 14, y0 = 454, w0 = W - 28, hc = H - y0 - 12; Q.carte(ctx, x0, y0, w0, hc); var xl = x0 + 40, xr = x0 + w0 - (mob ? 126 : 150), all = [0]; u.forEach(function(q, j){ all.push(q, m === "mult" ? lu[j] : m === "diff" ? dif[j] : som[j]); }); var lo = Math.min(-1, Math.min.apply(null, all)), hi = Math.max(4, Math.max.apply(null, all)), X = function(q){ return xl + (q - lo) / (hi - lo) * (xr - xl); };
+      D.line(ctx, [[X(0), y0 + 12], [X(0), y0 + 92]], dk ? "#5d7aa3" : "#aebccd", 1.4);
+      nom.forEach(function(a, j){ var y = y0 + 25 + j * 27, r = m === "somme" ? som[j] : m === "diff" ? dif[j] : lu[j], d2 = m === "diff" ? -v[j] : v[j], f1 = m === "somme" ? pu : 1, f2 = m === "somme" ? pv : 1; D.T(ctx, a, x0 + 18, y, {s:17, w:900, c:"#24405f"});
+        function bar(p, q, yy, col){ if (Math.abs(q - p) < 1e-9) return; D.raw(ctx, function(){ D.arrow(ctx, X(p), yy, X(q), yy, dk ? D.nt(ctx, col) : col, 5, 10); }); }
+        bar(0, u[j] * f1, y - 5, BL); if (m !== "mult") bar(u[j], u[j] + d2 * f2, y + 5, OR); else bar(0, r, y + 5, RO);
+        var rt = on && pr <= 0 ? [] : [[nb(r), RO]], tx; if (m === "mult") tx = [[D.nz(l, 1) + " × ", dk ? "#dbe7f7" : "#24405f"], [pn(u[j]), BL], [" = ", 0]].concat(rt); else tx = on && t < 3 ? [] : on && t < 6.2 ? [[nb(u[j]), BL]] : [[nb(u[j]), BL], [m === "diff" ? " − " : " + ", 0], [pn(v[j]), OR]].concat(rt.length ? [[" = ", 0]] : []).concat(rt); tx.forEach(function(q){ if (!q[1]) q[1] = dk ? "#dbe7f7" : "#24405f"; else if (dk) q[1] = D.nt(ctx, q[1]); }); if (tx.length) D.raw(ctx, function(){ D.seg(ctx, tx, x0 + w0 - 14, y, mob ? 15 : 16.5, "right"); });
+        if (!on || pr > 0) if (m !== "mult") D.raw(ctx, function(){ D.disc(ctx, X(r), y, 5.5, "#ffffff"); D.disc(ctx, X(r), y, 4, dk ? D.nt(ctx, RO) : RO); }); });
+      var yb = y0 + 104, tot = Math.max(0.5, m === "mult" ? Math.max(nu, nR) : nu + nv), bx = x0 + 14, bw = w0 - 28, kx = bw / tot; function brr(x, y, w, col, s, al){ if (w < 1) return; D.raw(ctx, function(){ D.rr(ctx, x, y, w, 20, 5); ctx.fillStyle = col; ctx.fill(); if (s && al !== 0){ var f = mob ? 13 : 14; while (f > 12 && D.tw(ctx, s, f, 800) > w - 8) f -= 0.5; if (D.tw(ctx, s, f, 800) <= w - 6) D.T(ctx, s, x + w / 2, y + 10.5, {s:f, w:800, c:"#ffffff"}); } }); }
+      if (m !== "mult"){ brr(bx, yb - 4, nu * kx * (m === "somme" ? pu : 1) - 1, BL, pu === 1 ? "‖u‖" + eg(nu) + nb(nu) : ""); brr(bx + nu * kx + 1, yb - 4, nv * kx * (m === "somme" ? pv : 1) - 1, OR, pv === 1 ? "‖v‖" + eg(nv) + nb(nv) : ""); } else brr(bx, yb - 4, nu * kx, BL, "‖u‖" + eg(nu) + nb(nu));
+      var f3 = on ? D.ease(D.u(t, 15.8, 16.8)) : 1; brr(bx, yb + 20, nR * kx * f3, RO, f3 === 1 ? "‖" + nm + "‖" + eg(nR) + nb(nR) : ""); if (on && f3 === 0 && pr > 0) D.T(ctx, "tout droit : ?", bx + 2, yb + 31, {s:14, w:800, c:RO, a:"left"});
+      V.end();
+      var q0 = on && t < 2.7, q1 = on && t < 8.5, q2 = on && t < 9, q3 = on && t < 15.6; function ap(z){ return eg(z).replace(/[= ]/g, "").replace("≈", "≈ ") + nb(z); } ro.set(0, q0 ? "?" : ap(nu)); ro.set(1, q1 ? "?" : ap(nv)); ro.set(2, q2 ? "?" : co(som)); ro.set(3, q3 ? "?" : ap(nor(som))); ro.set(4, co(dif)); ro.set(5, co(lu));
+      if (on && t < 19.6) nt("Le drone décolle de O. Un carreau au sol vaut 1, un trait du mât aussi."); else if (!on && P.some(function(p){ return p[2] < -1e-6; })) nt("Une hauteur négative mène sous le sol : le drone n'y va pas, mais le calcul reste le même.", "warn"); else if (m === "mult") nt("‖λu‖ = |λ|·‖u‖ = " + D.nz(Math.abs(l), 1) + " × " + nb(nu) + eg(nR) + nb(nR) + (l < 0 ? " ; λ < 0 : le sens est inversé." : ".")); else if (m === "diff") nt("u − v va de la pointe de v à la pointe de u : v + (u − v) = u."); else nt(nu + nv - nR < 1e-6 && nu > 0 && nv > 0 ? "‖u + v‖ = ‖u‖ + ‖v‖ : u et v ont le même sens, aucun détour." : "Inégalité triangulaire : ‖u + v‖" + eg(nR) + nb(nR) + " ≤ ‖u‖ + ‖v‖" + eg(nu + nv) + nb(nu + nv) + "."); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } render(); }).play();
   }
 });
+})();
+/* </v8 um-c07-vecteurs-3d> */
 
 /* ---------- 2. produit scalaire ---------- */
 /* <v8 um-c07-produit-scalaire> */
@@ -559,106 +638,306 @@ SFA.sim({
 /* </v8 um-c07-produit-scalaire> */
 
 /* ---------- 3. produit vectoriel ---------- */
+/* <v8 um-c07-produit-vectoriel> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une vis au coin du parallélogramme ; on tourne de u vers v, elle avance dans le sens de u × v ; la longueur de la flèche est l'aire, en carreaux */
+var H = 620, BL = "#1f5fbf", OR = "#d9650f", VE = "#0f7a4d", RO = "#c22f2f", TAU = 6.2831853;
+function z0(v){ return Math.abs(v) < 5e-9 ? 0 : v; } function nb(v){ return D.nz(z0(v), 2); } function pn(v){ return v < -5e-9 ? "(" + nb(v) + ")" : nb(v); } function eg(v){ return Math.abs(v - Math.round(v * 100) / 100) < 1e-6 ? " = " : " ≈ "; } function co(a){ return "(" + a.map(nb).join(" ; ") + ")"; }
+function add(a, b){ return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; } function mul(a, k){ return [a[0] * k, a[1] * k, a[2] * k]; } function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function nor(a){ return Math.sqrt(dot(a, a)); } function cro(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 SFA.sim({
   id:"um-c07-produit-vectoriel", ch:"c07", titre:"Le produit vectoriel : normale et aire du parallélogramme", tag:"Vecteurs et droites",
-  resume:"u × v est perpendiculaire aux deux vecteurs, sa norme est l'aire du parallélogramme (règle de la main droite).",
-  but:"Modifie u et v, ou fais tourner v autour de l'axe z. La flèche rouge u × v est normale au parallélogramme ; sa longueur vaut l'aire. Quand u et v deviennent parallèles, l'aire s'annule. (Pour que le dessin reste lisible, la flèche est réduite si elle est trop longue.)",
+  resume:"u × v est perpendiculaire aux deux vecteurs, dans le sens où avance une vis que l'on tourne de u vers v ; sa norme est l'aire du parallélogramme.",
+  but:"Tourne de u vers v : la vis avance, et u × v part dans le même sens. Attrape la pointe de u ou de v pour la déplacer à l'horizontale, glisse à côté pour tourner la vue. La longueur de la flèche rouge suit l'aire du parallélogramme, comptée en carreaux. Quand u et v deviennent parallèles, l'aire s'annule. (La flèche rouge est dessinée plus petite, pour rester dans le cadre : l'échelle est écrite sous le dessin.)",
   aRetenir:"u × v = (y₁z₂ − z₁y₂ ; z₁x₂ − x₁z₂ ; x₁y₂ − y₁x₂). ‖u × v‖ = ‖u‖‖v‖ sin θ = aire du parallélogramme. u × v = −(v × u). u × v = 0 ⇔ u ∥ v.",
-  piege:"Le produit vectoriel n'est pas commutatif : échanger u et v change le sens de la normale (règle de la main droite).",
+  piege:"Le produit vectoriel n'est pas commutatif : échanger u et v change le sens de la normale (règle de la main droite, ou de la vis).",
   build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.72}), V = U.View3(k, c, {range:4.6, az:0.9, el:0.5}); V.attach();
-    function sn(x){ return Math.round(x * 2) / 2; }
-    var ux = k.slider("u : x", -4, 4, 0.5, 3, ""), uy = k.slider("u : y", -4, 4, 0.5, 0, ""), uz = k.slider("u : z", -4, 4, 0.5, 0, "");
-    var vx = k.slider("v : x", -4, 4, 0.5, 1, ""), vy = k.slider("v : y", -4, 4, 0.5, 3, ""), vz = k.slider("v : z", -4, 4, 0.5, 1, "");
-    V.handles.push({col:C.blue, get:function(){ return [ux.value, uy.value, uz.value]; }, set:function(x, y){ ux.set(sn(x)); uy.set(sn(y)); }});
-    V.handles.push({col:C.violet, get:function(){ return [vx.value, vy.value, vz.value]; }, set:function(x, y){ vx.set(sn(x)); vy.set(sn(y)); }});
-    var gd = k.toggle("Défi : fais une aire de 6 (parallélogramme)", false);
-    var sw = k.toggle("Montrer v × u (sens contraire)", false), tr = k.toggle("Angle de 90° avec u et v", true);
-    var lp = k.loop(function(dt){ var x = vx.value, y = vy.value, a = 0.9 * dt, nx = x * Math.cos(a) - y * Math.sin(a), ny = x * Math.sin(a) + y * Math.cos(a); vx.set(nx); vy.set(ny); k.redraw(); });
-    k.button("▶ Faire tourner v autour de z", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    var ro = k.readouts(["u × v", "Aire = ‖u × v‖", "‖u‖‖v‖ sin θ", "(u × v)·u", "(u × v)·v"]); var nt = k.note("", "ok");
-    k.draw(function(){
-      c.clear(); V.fit(); var u = [ux.value, uy.value, uz.value], v = [vx.value, vy.value, vz.value], O = [0, 0, 0], w = U.cross3(u, v), nw = U.norm3(w), nu = U.norm3(u), nv = U.norm3(v);
-      V.axes(5, null, {step:1}); V.poly([O, u, U.add3(u, v), v], "rgba(180,83,9,.16)", "rgba(180,83,9,.6)", 1.5);
-      var f = nw > 4 ? 4 / nw : 1, ws = U.mul3(w, f); V.arrow(O, u, C.blue, 3, "u"); V.arrow(O, v, C.violet, 3, "v"); V.hand();
-      if (nw > 1e-9){ V.arrow(O, ws, C.red, 3.4, "u×v"); if (sw.value) V.arrow(O, U.mul3(ws, -1), C.green, 2.4, "v×u"); }
-      var sn = nu * nv > 1e-9 ? Math.sqrt(Math.max(0, 1 - Math.pow(U.dot3(u, v) / (nu * nv), 2))) : 0;
-      ro.set(0, U.v3s(w, 1)); ro.set(1, fx(nw, 3)); ro.set(2, fx(nu * nv * sn, 3)); ro.set(3, fx(U.dot3(w, u), 6).replace("−0", "0")); ro.set(4, fx(U.dot3(w, v), 6).replace("−0", "0"));
-      if (gd.value){ var ok = Math.abs(nw - 6) < 0.25; nt.set(ok ? "Aire = " + fx(nw, 2) + " ≈ 6 : bravo. Beaucoup de couples (u ; v) donnent la même aire : seule compte ‖u‖‖v‖ sin θ." : "Aire = " + fx(nw, 2) + ". Vise 6 (± 0,25) : change l'angle ou les longueurs.", ok ? "ok" : "warn"); return; }
-      nt.set(nw < 1e-9 ? "u et v sont parallèles : l'aire est nulle et u × v = 0 (pas de normale unique)." : "Aire du parallélogramme = " + fx(nw, 2) + (f < 1 ? " — flèche réduite d'un facteur " + fx(1 / f, 1) + " pour le dessin." : "."), nw < 1e-9 ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, Tc = 0, G = {}, drag = null, az = -1.0, el = 0.44, last = [0, 0, 1], ltir = [1, 0, 0], box = null, tourne = false;
+    var nom = ["x", "y", "z"], U0 = [3, 0, 0], V0 = [1, 3, 1], su = nom.map(function(a, i){ return k.slider("u : " + a, -4, 4, 0.5, U0[i], "", stop); }), sv = nom.map(function(a, i){ return k.slider("v : " + a, -4, 4, 0.5, V0[i], "", stop); });
+    var od = k.seg("Ordre", [["uv", "u × v"], ["vu", "v × u (sens contraire)"]], "uv", stop), tr = k.toggle("Angles droits avec u et v", true, stop);
+    k.button("▶ Faire tourner v autour de z", function(){ var z = !tourne; stop(); tourne = z; }, true);
+    var demo = D.demo(k, function(){ tourne = false; od.set("uv"); tr.set(true); box = null; drive(0); }), ro = k.readouts(["u × v", "Aire = ‖u × v‖", "‖u‖‖v‖ sin θ", "Angle θ", "(u × v)·u", "(u × v)·v"]), nt = D.note(k), u = U0.slice(), v = V0.slice(), N0 = cro(U0, V0), E1 = mul(U0, 1 / nor(U0)), E2 = cro(mul(N0, 1 / nor(N0)), E1), LV = nor(V0), TH = Math.acos(dot(U0, V0) / nor(U0) / LV), vis = {h:0, k:1, s:1};
+    function pose(s, w){ s.forEach(function(z, i){ z.set(D.clamp(Math.round(w[i] * 2) / 2, -4, 4)); }); } function lire(){ u = su.map(function(z){ return +z.value; }); v = sv.map(function(z){ return +z.value; }); }
+    function stop(){ tourne = false; if (demo.on){ var w = v.slice(); demo.stop(); pose(sv, w); Tc = 0; box = null; } lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var g = va(t, [[11.8, 1], [13.6, 0], [16, 0], [17.4, 1]]), th = TH * g; u = U0.slice(); v = g === 1 ? V0.slice() : add(mul(E1, LV * Math.cos(th)), mul(E2, LV * Math.sin(th))); su.forEach(function(z, i){ z.set(u[i]); }); sv.forEach(function(z, i){ z.set(v[i]); });
+      vis = {h:va(t, [[0.2, -0.55], [2.8, -0.15], [3.1, -0.15], [6.4, 0.55], [17, 0.55], [20.2, -0.55], [21.9, -0.55], [25, 0.55]]), s:t < 16 || t >= 21.8 ? 1 : -1, k:t < 16 ? va(t, [[3.4, 0], [6.4, 1]]) : t < 21.8 ? va(t, [[17, 0], [20.2, 1], [21.2, 1], [21.8, 0]]) : va(t, [[21.9, 0], [25, 1]])}; az = -1.0 + 0.20 * Math.sin(t * TAU / TF); el = 0.44; }
+    var TI = [[0, [["Vers où pointe "], ["u × v", RO], [" ?"]], ""],
+      [3, [["De u vers v, "], ["la vis monte", RO]], ["u × v part du même côté, à angle droit avec u et avec v", "u × v part du même côté"]],
+      [7.4, [["Sa longueur : "], ["9,49", RO]], ["l'aire du parallélogramme, comptée en carreaux", "l'aire, comptée en carreaux"]],
+      [11.6, "On ferme l'angle", ""],
+      [13.8, [["Même direction : "], ["u × v = 0", RO]], ["plus d'aire, donc plus de flèche"]],
+      [17, [["De v vers u, "], ["la vis descend", RO]], ["v × u = −(u × v) : même longueur, sens contraire", "même longueur, sens contraire"]],
+      [21.9, [["À angle droit, "], ["sens de la vis", RO]], ["u × v : tourne de u vers v, la vis montre le sens", "tourne de u vers v : la vis montre le sens"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 28; (G.h || []).forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]); if (d < bd){ bd = d; best = z[0]; } }); var zo = p.y > 88 && p.y < 446;
+      if (type === "move"){ c.cv.style.cursor = best ? "grab" : zo ? "move" : "default"; return; }
+      if (type === "down"){ if (best){ stop(); drag = {k:best, x:p.x, y:p.y, u:u.slice(), v:v.slice(), az:az, el:el, s:G.s}; } else if (zo){ if (demo.on) stop(); drag = {k:"vue", x:p.x, y:p.y, az:az, el:el}; } }
+      if (type === "drag" && drag){ var dx = p.x - drag.x, dy = p.y - drag.y; if (drag.k === "vue"){ az = drag.az - dx * 0.0095; el = D.clamp(drag.el + dy * 0.0075, -0.5, 1.45); }
+        else { var a = dx / drag.s, e = Math.sin(drag.el), b = Math.abs(e) > 0.12 ? dy / drag.s / e : 0, w = drag.k === "u" ? drag.u : drag.v; tourne = false; pose(drag.k === "u" ? su : sv, [w[0] - a * Math.sin(drag.az) + b * Math.cos(drag.az), w[1] + a * Math.cos(drag.az) + b * Math.sin(drag.az), w[2]]); lire(); } render(); }
+      if (type === "up") drag = null; });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), sens = on ? vis.s : od.value === "uv" ? 1 : -1, w = cro(u, v), nw = nor(w), nu = nor(u), nv = nor(v), nul = nw < 1e-6, th = nu * nv > 1e-9 ? Math.atan2(nw, dot(u, v)) : 0, i;
+      if (nul) w = [0, 0, 0]; var n = nul ? last : mul(w, 1 / nw); last = n; var e1 = nu > 1e-9 ? mul(u, 1 / nu) : nv > 1e-9 ? mul(v, 1 / nv) : ltir; if (nul){ n = add(n, mul(e1, -dot(n, e1))); if (nor(n) < 0.05) n = cro(e1, Math.abs(e1[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]); n = last = mul(n, 1 / nor(n)); } ltir = e1; var e2 = cro(n, e1), wp = mul(w, sens), sy = sens > 0 ? "u × v" : "v × u";
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, nul ? [[sy + " = 0", RO]] : [["‖" + sy + "‖" + eg(nw) + nb(nw), RO]], nul ? (nu < 0.01 || nv < 0.01 ? "l'un des deux vecteurs est nul : aucune aire, aucune flèche" : "u et v ont la même direction : aucune aire, aucune flèche") : [sy + " = " + co(wp) + ", perpendiculaire à u et à v", sy + " = " + co(wp)]);
+      /* caméra orthographique et cadrage */
+      var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el); function pr(P){ return [-P[0] * sa + P[1] * ca, P[2] * ce - se * (P[0] * ca + P[1] * sa)]; } function prof(P){ return ce * (P[0] * ca + P[1] * sa) + P[2] * se; }
+      var f = Math.min(0.30, 3.1 / Math.max(nw, 1e-9)), Lf = nw * f, ref = Math.max(1.5, nu, nv) / 3.2, L = on ? [[0, 0, 0], U0, V0, add(U0, V0), add(u, v), mul(N0, 0.33), mul(N0, -0.33)] : [[0, 0, 0], u, v, add(u, v), mul(n, Math.max(1.9 * ref, Lf + 0.3)), mul(n, -Math.max(1.9 * ref, Lf + 0.3)), mul(e1, 1.2 * ref), mul(e1, -0.5 * ref), mul(e2, 0.9 * ref)], B = [1e9, -1e9, 1e9, -1e9]; L.forEach(function(P){ var q = pr(P); B = [Math.min(B[0], q[0]), Math.max(B[1], q[0]), Math.min(B[2], q[1]), Math.max(B[3], q[1])]; }); if (drag && drag.k !== "vue" && box) B = box; else if (box && !on) B = B.map(function(z, j){ return D.lerp(box[j], z, 0.2); }); box = B;
+      var x0 = mob ? 34 : 46, y0 = 100, y1 = 424, s = Math.min((W - 2 * x0) / (B[1] - B[0]), (y1 - y0) / (B[3] - B[2]), 130), ox = W / 2 - (B[0] + B[1]) / 2 * s, oy = (y0 + y1) / 2 + (B[2] + B[3]) / 2 * s; G.s = s; function I(P){ var q = pr(P); return [ox + q[0] * s, oy - q[1] * s]; }
+      var haut = prof(n) >= 0, O = [0, 0, 0], enc = dk ? "#9fb0c8" : "#8a95a3", hv = on ? vis.h : (function(){ var z = (Tc % 5.4) / 5.4; return sens > 0 ? va(z, [[0.04, -0.55], [0.72, 0.55]]) : va(z, [[0.04, 0.55], [0.72, -0.55]]); })(), av = on ? 1 : (function(){ var z = (Tc % 5.4) / 5.4; return Math.min(1, z / 0.05, (1 - z) / 0.05); })(); if (!on && Tc < 0.3) av = 1;
+      function cn(col){ return dk ? D.nt(ctx, col) : col; } function pt(a, b, z){ return add(add(mul(e1, a), mul(e2, b)), mul(n, z)); }
+      /* flèche en volume */
+      function fle(p, q, col, ep, al){ var A = I(p), C = I(q), l = Math.hypot(C[0] - A[0], C[1] - A[1]); if (l < 2) return; var an = Math.atan2(C[1] - A[1], C[0] - A[0]), hd = Math.min(l, 10 + ep * 2.1), ux = Math.cos(an), uy = Math.sin(an), X = [C[0] - ux * hd * 0.8, C[1] - uy * hd * 0.8], k0 = cn(col); ctx.save(); if (al != null) ctx.globalAlpha *= al; ctx.lineCap = "round"; [[0, -0.24, 1], [-0.12, 0.06, 0.72], [-0.24, 0.45, 0.28]].forEach(function(z){ ctx.strokeStyle = D.shade(k0, z[1]); ctx.lineWidth = ep * z[2]; ctx.beginPath(); ctx.moveTo(A[0] - uy * ep * z[0], A[1] + ux * ep * z[0]); ctx.lineTo(X[0] - uy * ep * z[0], X[1] + ux * ep * z[0]); ctx.stroke(); });
+        var g = hd * 0.46; function tri(a, b, cc){ ctx.fillStyle = cc; ctx.beginPath(); ctx.moveTo(C[0], C[1]); ctx.lineTo(C[0] - ux * hd - uy * g * a, C[1] - uy * hd + ux * g * a); ctx.lineTo(C[0] - ux * hd - uy * g * b, C[1] - uy * hd + ux * g * b); ctx.closePath(); ctx.fill(); } tri(1, -1, D.shade(k0, -0.24)); tri(-1, 0.1, D.shade(k0, 0.22)); ctx.restore(); }
+      function poly(P, col){ ctx.beginPath(); P.forEach(function(p, j){ var q = I(p); ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); if (col){ ctx.fillStyle = col; ctx.fill(); } }
+      /* prisme hexagonal d'axe n (écrou, tête de vis) */
+      function hexa(R, a, b, ph, col){ var j, F = []; for (j = 0; j < 6; j++){ var g0 = ph + j * TAU / 6, g1 = g0 + TAU / 6, gm = (g0 + g1) / 2, d = prof(pt(Math.cos(gm), Math.sin(gm), 0)); if (d > 0) F.push([d, g0, g1, gm]); } F.sort(function(x, y){ return x[0] - y[0]; }); F.forEach(function(z){ var q = pr(pt(Math.cos(z[3]), Math.sin(z[3]), 0)); poly([pt(R * Math.cos(z[1]), R * Math.sin(z[1]), a), pt(R * Math.cos(z[2]), R * Math.sin(z[2]), a), pt(R * Math.cos(z[2]), R * Math.sin(z[2]), b), pt(R * Math.cos(z[1]), R * Math.sin(z[1]), b)], D.shade(col, D.clamp(-0.10 - 0.34 * q[0], -0.4, 0.2))); }); var P = [], zz = haut ? b : a; for (j = 0; j < 6; j++) P.push(pt(R * Math.cos(ph + j * TAU / 6), R * Math.sin(ph + j * TAU / 6), zz)); poly(P, D.shade(col, 0.34)); }
+      /* tige filetée entre les hauteurs a et b : le filet est une vraie hélice, pas à droite */
+      function tige(R, a, b, ph, pas, col){ if (b - a < 0.01) return; var A = I(pt(0, 0, a)), C = I(pt(0, 0, b)), q = pr(n), l = Math.hypot(q[0], q[1]); if (l > 0.03){ var px = -q[1] / l, py = q[0] / l, r = R * s, g = D.lin(ctx, A[0] - px * r, A[1] + py * r, A[0] + px * r, A[1] - py * r, [[0, D.shade(col, -0.34)], [0.34, D.shade(col, -0.05)], [0.62, D.shade(col, 0.5)], [0.82, D.shade(col, 0.05)], [1, D.shade(col, -0.24)]]); if (px < 0){ } ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(A[0] - px * r, A[1] + py * r); ctx.lineTo(A[0] + px * r, A[1] - py * r); ctx.lineTo(C[0] + px * r, C[1] - py * r); ctx.lineTo(C[0] - px * r, C[1] + py * r); ctx.closePath(); ctx.fill(); }
+        poly(Array.apply(null, Array(28)).map(function(_, j){ return pt(R * Math.cos(j * TAU / 28), R * Math.sin(j * TAU / 28), haut ? a : b); }), D.shade(col, -0.3));
+        ctx.strokeStyle = D.shade(col, -0.5); ctx.lineWidth = 1.7; ctx.lineCap = "round"; var tr0 = false, z; ctx.beginPath(); for (z = a; z <= b; z += pas / 26){ var g1 = (z / pas) * TAU, P = pt(R * Math.cos(g1), R * Math.sin(g1), z); if (prof(pt(Math.cos(g1), Math.sin(g1), 0)) > 0){ var y = I(P); ctx[tr0 ? "lineTo" : "moveTo"](y[0], y[1]); tr0 = true; } else tr0 = false; } ctx.stroke();
+        poly(Array.apply(null, Array(28)).map(function(_, j){ return pt(R * Math.cos(j * TAU / 28), R * Math.sin(j * TAU / 28), haut ? b : a); }), D.shade(col, 0.42)); }
+      var pas = 0.46, ph = hv / pas * TAU, Rv = 0.20 * ref, hb = hv * ref, bas = hb - 0.85 * ref, hau = hb + 0.48 * ref, acier = dk ? "#9db0c9" : "#aab6c6", lai = dk ? "#c79a45" : "#dda63f"; pas *= ref;
+      function partBasse(){ ctx.save(); ctx.globalAlpha *= av; hexaOrdre(-1); ctx.restore(); } function hexaOrdre(cote){ if (cote < 0){ if (haut){ hexa(0.40 * ref, bas - 0.24 * ref, bas, ph, acier); tige(Rv, bas, Math.min(0, hau), ph, pas, acier); } else { tige(Rv, bas, Math.min(0, hau), ph, pas, acier); hexa(0.40 * ref, bas - 0.24 * ref, bas, ph, acier); } } else { if (haut){ hexa(0.38 * ref, 0, 0.2 * ref, 0.3, lai); tige(Rv, Math.max(0.2 * ref, bas), hau, ph, pas, acier); barre(); } else { barre(); tige(Rv, Math.max(0.2 * ref, bas), hau, ph, pas, acier); hexa(0.38 * ref, 0, 0.2 * ref, 0.3, lai); } } }
+      /* barre de manœuvre en haut de la vis : on la voit tourner */
+      function barre(){ var z = hau - 0.14 * ref, A = pt(0.62 * ref * Math.cos(ph), 0.62 * ref * Math.sin(ph), z), C = pt(-0.62 * ref * Math.cos(ph), -0.62 * ref * Math.sin(ph), z), T = [A, C].sort(function(x, y){ return prof(x) - prof(y); }); function bout(P, c0){ var q = I(P), r = 0.10 * ref * s; D.disc(ctx, q[0], q[1], r, D.shade(c0, -0.2)); D.disc(ctx, q[0] - r * 0.25, q[1] - r * 0.28, r * 0.6, D.shade(c0, 0.35)); } function bras(P){ var q0 = I(pt(0, 0, z)), q = I(P); D.line(ctx, [q0, q], D.shade(acier, -0.3), 0.085 * ref * s); D.line(ctx, [q0, q], D.shade(acier, 0.35), 0.03 * ref * s); } bras(T[0]); bout(T[0], T[0] === A ? "#e0452f" : "#3b4b60"); var M = [pt(0, 0, z - 0.1 * ref), pt(0, 0, z + 0.14 * ref)], q1 = I(M[0]), q2 = I(M[1]); D.line(ctx, [q1, q2], D.shade(acier, 0.1), Rv * 1.9 * s); bras(T[1]); bout(T[1], T[1] === A ? "#e0452f" : "#3b4b60"); }
+      function axes(av2){ var o = I(O); [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(function(a, j){ var La = Math.max(3, nu, nv) * 1.34 * (j === 2 ? 0.66 : 1), q = I(mul(a, La)), z = 1, m = I(mul(a, -La * 0.15)), d = Math.hypot(q[0] - o[0], q[1] - o[1]), ux = (q[0] - o[0]) / (d || 1), uy = (q[1] - o[1]) / (d || 1), l; if (q[0] > W - 30) z = Math.min(z, (W - 30 - o[0]) / (q[0] - o[0])); if (q[0] < 30) z = Math.min(z, (o[0] - 30) / (o[0] - q[0])); if (q[1] < 112) z = Math.min(z, (o[1] - 112) / (o[1] - q[1])); if (q[1] > 418) z = Math.min(z, (418 - o[1]) / (q[1] - o[1])); if (z * d < 24) return; q = [o[0] + ux * d * z, o[1] + uy * d * z]; if (!av2){ D.arrow(ctx, m[0], m[1], q[0], q[1], enc, 1.5, 9); return; }
+          l = [q[0] + ux * 11, q[1] + uy * 11]; [[u, nu], [v, nv]].forEach(function(t){ var p = I(t[0]), e = Math.hypot(p[0] - o[0], p[1] - o[1]) || 1, g = [p[0] + (p[0] - o[0]) / e * 20, p[1] + (p[1] - o[1]) / e * 20]; if (t[1] > 0.1 && (Math.hypot(l[0] - g[0], l[1] - g[1]) < 24 || Math.hypot(l[0] - p[0], l[1] - p[1]) < 20)){ var k2 = (l[0] - g[0]) * -uy + (l[1] - g[1]) * ux > 0 ? 1 : -1; l = [q[0] - uy * 17 * k2, q[1] + ux * 17 * k2]; } }); l = libre(l[0], l[1], 13, 17); D.T(ctx, nom[j], l[0], l[1], {s:15, w:800, c:D.MUT, halo:true}); }); }
+      function plaque(){ var P = [O, u, add(u, v), v], ep = mul(n, -0.10 * ref); if (!nul){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= 0.9; P.forEach(function(p, j){ var q = P[(j + 1) % 4]; if (haut) poly([p, q, add(q, ep), add(p, ep)], dk ? "#3c5f4d" : "#7fb59b"); }); poly(P, dk ? "#28503f" : "#cfeadc"); ctx.restore(); });
+          /* carreaux d'aire 1, calés sur u */
+          ctx.save(); poly(P); ctx.clip(); D.raw(ctx, function(){ var a0 = Math.min(0, dot(v, e1)) - 1, a1 = Math.max(nu, nu + dot(v, e1)) + 1, b1 = dot(v, e2), j, g = dk ? "rgba(150,225,190,.38)" : "rgba(15,122,77,.34)", m; for (j = Math.floor(a0); j <= a1; j++) for (m = 0; m < b1; m++) if ((j + m) % 2 === 0) poly([pt(j, m, 0), pt(j + 1, m, 0), pt(j + 1, m + 1, 0), pt(j, m + 1, 0)], dk ? "rgba(95,211,154,.13)" : "rgba(15,122,77,.11)"); for (j = Math.floor(a0); j <= a1; j++) D.line(ctx, [I(pt(j, 0, 0)), I(pt(j, b1, 0))], g, 1.1); for (j = 0; j <= b1; j++) D.line(ctx, [I(pt(a0, j, 0)), I(pt(a1, j, 0))], g, 1.1); }); ctx.restore(); }
+        if (!nul) D.line(ctx, [I(u), I(add(u, v)), I(v)], VE, 2.2); }
+      /* angle balayé, de la première flèche vers la seconde */
+      function arc(){ if (nu < 0.05 || nv < 0.05 || th < 0.06) return; var R = Math.min(1.15 * ref, nu * 0.62, nv * 0.62), N = 40, P = [], j, g; for (j = 0; j <= N; j++){ g = (sens > 0 ? j / N : 1 - j / N) * th; P.push(I(pt(R * Math.cos(g), R * Math.sin(g), 0.02))); } D.line(ctx, P.slice(0, N - 1), D.INK, 2.6); D.arrow(ctx, P[N - 4][0], P[N - 4][1], P[N][0], P[N][1], D.INK, 2.6, 11);
+        var z = (T0 * 0.62) % 1, g2 = (sens > 0 ? D.ease(z / 0.8) : 1 - D.ease(z / 0.8)) * th, A = I(pt(0.5 * ref * Math.cos(g2), 0.5 * ref * Math.sin(g2), 0.02)), C = I(pt(R * 1.5 * Math.cos(g2), R * 1.5 * Math.sin(g2), 0.02)); ctx.save(); ctx.globalAlpha *= 0.6 * Math.min(1, z / 0.1, (1 - z) / 0.15); D.line(ctx, [A, C], D.INK, 2.2, [6, 4]); ctx.restore(); g = th / 2; if (Math.abs(prof(n)) < 0.2) return; var q = I(pt(R * 1.36 * Math.cos(g), R * 1.36 * Math.sin(g), 0)); QT = q; }
+      function rouge(){ var kf = on ? vis.k : 1, l = Lf * kf * sens; if (nul || Math.abs(l) < 0.05) return; fle(pt(0, 0, 0), pt(0, 0, l), RO, mob ? 7 : 8.5); }
+      function droits(){ if (!tr.value || nul || (on && vis.k < 0.5)) return; var a = 0.33 * ref, z = 0.33 * ref * sens, ev = mul(v, 1 / Math.max(nv, 1e-9)), zz = mul(n, z), dz = mul(n, 0); [e1, ev].forEach(function(e, j){ var d = mul(e, Math.max(a, 0.62 * ref)), d2 = mul(e, 0.62 * ref); D.line(ctx, [I(add(mul(e, a * 1.9), dz)), I(add(mul(e, a * 1.9), mul(zz, 1.9))), I(mul(zz, 1.9))], j ? OR : BL, 2); }); }
+      /* place libre pour une étiquette : l'endroit voulu, sinon juste à côté */
+      var BX = [[W - 110, 441, 232, 15]], QT = null; function libre(x, y, w1, h1){ var o = [[0, 0], [0, 20], [0, -20], [22, 0], [-22, 0], [20, 17], [-20, 17], [20, -17], [-20, -17], [0, 34], [0, -34], [40, 0], [-40, 0], [34, 24], [-34, 24], [34, -24], [-34, -24]], i, j, q, a1, ok; for (i = 0; i <= o.length; i++){ a1 = o[i] || o[0]; q = [D.clamp(x + a1[0], w1 / 2 + 12, W - w1 / 2 - 12), D.clamp(y + a1[1], 98, 432)]; ok = true; for (j = 0; j < BX.length && ok; j++) ok = Math.abs(q[0] - BX[j][0]) > (w1 + BX[j][2]) / 2 || Math.abs(q[1] - BX[j][1]) > (h1 + BX[j][3]) / 2; if (ok) break; } BX.push([q[0], q[1], w1, h1]); return q; }
+      axes(false);
+      if (sens < 0 && haut || sens > 0 && !haut) rouge(); if (haut) partBasse(); else { ctx.save(); ctx.globalAlpha *= av; hexaOrdre(1); ctx.restore(); }
+      plaque(); arc(); fle(O, u, BL, mob ? 7 : 8.5); fle(O, v, OR, mob ? 7 : 8.5);
+      if (haut){ ctx.save(); ctx.globalAlpha *= av; if (sens > 0) rouge(); hexaOrdre(1); ctx.restore(); } else partBasse(); if (sens > 0 && haut || sens < 0 && !haut){ var deb = Math.max(haut ? 0.2 * ref : 0, sens > 0 ? hau : 0.24 * ref - bas), kf = on ? vis.k : 1, l = Lf * kf; if (!nul && l > deb + 0.1){ fle(pt(0, 0, deb * sens), pt(0, 0, l * sens), RO, mob ? 7 : 8.5); } } droits();
+      /* noms et valeurs */
+      function etq(txt, P, d, col){ var q = I(P), o2 = I(O), dx = q[0] - o2[0], dy = q[1] - o2[1], l = Math.hypot(dx, dy) || 1; q = libre(q[0] + dx / l * d, q[1] + dy / l * d, D.tagW(ctx, txt, 15.5), 25); D.tag(ctx, txt, q[0], q[1], {s:15.5, bg:col}); }
+      if (nu > 0.1) etq("u", u, 20, BL); if (nv > 0.1) etq("v", v, 20, OR); var kf2 = on ? vis.k : 1; if (!nul && Lf * kf2 > 0.5) etq(sy, pt(0, 0, Lf * kf2 * sens), 20, RO); else if (on && t < 3.6) etq(sy + " ?", pt(0, 0, 1.75), 0, RO);
+      var vu2 = Math.abs(prof(n)) * nw * s * s, mt = !nul && vu2 > 6500 && (on ? D.u(t, 7.4, 7.8) * (1 - D.u(t, 11.4, 11.7)) : 1); if (mt > 0){ ctx.save(); ctx.globalAlpha *= mt; var q3 = I(add(mul(u, 0.56), mul(v, 0.58))), ta = "aire" + eg(nw) + nb(nw); q3 = libre(q3[0], q3[1], D.tw(ctx, ta, mob ? 16 : 18, 900), 20); D.T(ctx, ta, q3[0], q3[1], {s:mob ? 16 : 18, w:900, c:VE, halo:true, hw:5}); ctx.restore(); }
+      if (QT){ QT = libre(QT[0], QT[1], 13, 18); D.T(ctx, "θ", QT[0], QT[1], {s:17, w:800, halo:true}); } axes(true);
+      G.h = on ? [["u"].concat(I(u)), ["v"].concat(I(v))] : [["u"].concat(I(u)), ["v"].concat(I(v))]; if (!on && !tourne) [[u, BL], [v, OR]].forEach(function(z){ var q = I(z[0]); D.dot(ctx, q[0], q[1], z[1], 7); D.appel(ctx, q[0], q[1], 9, z[1], T0); });
+      /* ---- carte : l'aire selon l'angle, et le calcul axe par axe ---- */
+      var cx0 = 12, cy0 = 452, cw = W - 24, chh = H - cy0 - 12; D.card(ctx, cx0, cy0, cw, chh); D.T(ctx, "flèche rouge dessinée à l'échelle " + nb(Math.round(f * 100) / 100), W - 18, 440, {s:12.2, w:700, c:D.MUT, a:"right"});
+      var gw = mob ? 104 : Math.min(230, cw * 0.44), mx = nu * nv > 1e-9 ? nu * nv : 1, A = D.plot(ctx, {L:cx0 + 40, R:cx0 + 40 + gw, T:cy0 + 34, B:cy0 + chh - 26, x0:0, x1:180, y0:0, y1:mx * 1.08, xt:[[0, "0"], [90, "90°"], [180, "180°"]], yt:[[0, "0"], [mx, D.nz(mx, mx >= 9.95 ? 0 : mx < 1 ? 2 : 1)]]}), C = []; for (i = 0; i <= 90; i++) C.push([A.X(i * 2), A.Y(nu * nv * Math.sin(i * 2 * Math.PI / 180))]); D.line(ctx, C, VE, 2.8); D.T(ctx, mob ? "aire selon θ" : "aire = ‖u‖‖v‖ sin θ", cx0 + 14, cy0 + 16, {s:14, w:800, a:"left", c:VE}); var dg = th * 180 / Math.PI; D.line(ctx, [[A.X(dg), A.B], [A.X(dg), A.Y(nw)]], D.MUT, 1.4, [4, 3]); D.dot(ctx, A.X(dg), A.Y(nw), RO, 6.5);
+      var tx = A.R + (mob ? 18 : 30), tw = cx0 + cw - 12 - tx, a = sens > 0 ? u : v, b = sens > 0 ? v : u, ca1 = sens > 0 ? BL : OR, cb = sens > 0 ? OR : BL, sh = on && t < 7.4 ? 0 : 1; D.T(ctx, sy, tx, cy0 + 16, {s:15, w:900, a:"left", c:RO}); var Lg = [[1, 2], [2, 0], [0, 1]].map(function(m, j){ var P = [[nom[j] + " : ", D.MUT], [pn(a[m[0]]), ca1], [" × ", D.INK], [pn(b[m[1]]), cb], [" − ", D.INK], [pn(a[m[1]]), ca1], [" × ", D.INK], [pn(b[m[0]]), cb], [" = ", D.INK], [nb(wp[j]), RO]]; return P; }), sz = 17; if (on && !(t < 11.6 || t > 17.4)) Lg = Lg.map(function(P){ return [P[0], P[9]]; }); function larg(){ return Math.max.apply(null, Lg.map(function(P){ return D.segW(ctx, P, sz); })); } while (sz > 12.3 && larg() > tw) sz -= 0.2; if (larg() > tw){ Lg = Lg.map(function(P){ return [P[0], P[9]]; }); sz = 17; } Lg.forEach(function(P, j){ if (on && t < 3) P = P.slice(0, -1).concat([["?", RO]]); D.seg(ctx, P, tx, cy0 + 48 + j * 33, sz, "left"); });
+      V.end();
+      var q0 = on && t < 3, q1 = on && t < 7.4, ap = function(z){ return (eg(z) === " ≈ " ? "≈ " : "") + nb(z); }; ro.set(0, q0 ? "?" : co(w)); ro.set(1, q1 ? "?" : ap(nw)); ro.set(2, q1 ? "?" : ap(nu * nv * Math.sin(th))); ro.set(3, nu * nv > 1e-9 ? D.nz(dg, 1) + "°" : "non défini"); ro.set(4, nb(Math.abs(dot(w, u)) < 1e-6 ? 0 : dot(w, u))); ro.set(5, nb(Math.abs(dot(w, v)) < 1e-6 ? 0 : dot(w, v)));
+      if (on && t < 7.4) nt("Une vis ordinaire : on la tourne de u vers v, elle avance du côté de u × v."); else if (nul) nt((nu < 0.01 || nv < 0.01 ? "L'un des deux vecteurs est nul" : "u et v sont parallèles") + " : l'aire est nulle et u × v = 0 (pas de normale unique).", "warn"); else nt("‖u‖‖v‖ sin θ" + eg(nw) + nb(nu) + " × " + nb(nv) + " × sin " + D.nz(dg, 1) + "°" + eg(nw) + nb(nw) + " : c'est l'aire du parallélogramme." + (sens < 0 ? " v × u a la même norme, mais le sens contraire." : "")); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; Tc += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (tourne){ var a = 0.8 * dt, x = v[0], y = v[1]; v = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), v[2]]; sv.forEach(function(z, i){ z.set(v[i]); }); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 um-c07-produit-vectoriel> */
 
 /* ---------- 4. droite de l'espace ---------- */
+/* <v8 um-c07-droite-3d> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un téléphérique ; le câble est la droite, la cabine est M(t) = A + t·d, le mât porte le point P ; dessous, les trois équations et la distance PM selon t */
+var Q = D.Q, VH = 620, BL = "#1a5fa8", OR = "#d9650f", VE = "#0f7a5c", RO = "#c8372d";
+function add(a, b, k){ k = k == null ? 1 : k; return [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]]; } function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function nor(a){ return Math.sqrt(dot(a, a)); }
+function cro(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function n2(v){ return D.nz(Math.abs(v) < 5e-9 ? 0 : v, 2); } function co(v){ return "(" + v.map(n2).join(" ; ") + ")"; }
 SFA.sim({
-  id:"um-c07-droite-3d", ch:"c07", titre:"Une droite de l'espace : équations paramétriques et distance", tag:"Vecteurs et droites",
-  resume:"Un point A, un vecteur directeur d et un paramètre t décrivent toute la droite ; mesure la distance d'un point à la droite.",
-  but:"Choisis le point A et la direction d, puis fais varier t : le point M(t) = A + t·d parcourt la droite. Le point fixe P (rouge) est à distance ‖AP × d‖/‖d‖ de la droite ; le pied de la perpendiculaire est indiqué en vert.",
-  aRetenir:"M(t) = A + t·d, c'est-à-dire x = x_A + t·d_x, y = y_A + t·d_y, z = z_A + t·d_z. Distance de P à la droite : ‖AP × d‖ / ‖d‖. La droite coupe le plan z = 0 pour t = −z_A/d_z (si d_z ≠ 0).",
-  piege:"Une droite a une infinité de représentations paramétriques (autre point, d multiplié par un réel non nul) ; l'équation cartésienne d'une droite de l'espace demande deux équations.",
-  build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.72}), V = U.View3(k, c, {range:5, az:0.9, el:0.5}); V.attach();
-    var ax = k.slider("A : x", -4, 4, 0.5, 1, ""), ay = k.slider("A : y", -4, 4, 0.5, -1, ""), az = k.slider("A : z", -4, 4, 0.5, 2, "");
-    var dx = k.slider("d : x", -3, 3, 0.5, 1, ""), dy = k.slider("d : y", -3, 3, 0.5, 1, ""), dz = k.slider("d : z", -3, 3, 0.5, -1, "");
-    var st = k.slider("Paramètre t", -4, 4, 0.1, 1, "");
-    var tp = k.toggle("Point P et distance à la droite", true), th = k.toggle("Trace sur le plan z = 0", true);
-    var ro = k.readouts(["M(t)", "Équation x(t)", "Équation y(t)", "Équation z(t)", "Distance de P à la droite", "Coupe z = 0 en"]); var nt = k.note("", "ok");
-    var P = [-2, 2, 3];
-    function sn(x){ return Math.round(x * 2) / 2; }
-    V.handles.push({col:C.blue, get:function(){ return [ax.value, ay.value, az.value]; }, set:function(x, y){ ax.set(sn(x)); ay.set(sn(y)); }});
-    V.handles.push({col:C.pink, get:function(){ return P; }, set:function(x, y){ P[0] = Math.max(-4, Math.min(4, sn(x))); P[1] = Math.max(-4, Math.min(4, sn(y))); }});
-    var lp = k.loop(function(dt){ var t = st.value + 1.2 * dt; if (t > 4) t = -4; st.set(t); k.redraw(); });
-    k.button("▶ Faire avancer M", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    k.draw(function(){
-      c.clear(); V.fit(); var A = [ax.value, ay.value, az.value], d = [dx.value, dy.value, dz.value], t = st.value, nd = U.norm3(d), O = [0, 0, 0];
-      V.axes(5, null, {step:1});
-      if (nd < 1e-9){ V.dot(A, 5, C.blue, "A"); ro.set(0, "d = 0"); for (var q = 1; q < 6; q++) ro.set(q, "—"); nt.set("d = (0 ; 0 ; 0) n'est pas un vecteur directeur : choisis d ≠ 0.", "bad"); return; }
-      var L = 12 / nd, a = U.sub3(A, U.mul3(d, L)), b = U.add3(A, U.mul3(d, L)); V.line(a, b, C.blue, 2.4);
-      var M = U.add3(A, U.mul3(d, t)); V.arrow(A, U.add3(A, d), C.violet, 3, "d"); V.dot(A, 4.5, C.blue, "A", 10, 12); V.dot(M, 6, C.red, "M(t)"); V.hand();
-      var dis = null;
-      if (tp.value){ var AP = U.sub3(P, A), cr = U.cross3(AP, d), tt = U.dot3(AP, d) / (nd * nd), Hf = U.add3(A, U.mul3(d, tt)); dis = U.norm3(cr) / nd; V.dot(P, 5, C.pink, "P", 10, -10); V.line(P, Hf, C.green, 2, [5, 3]); V.dot(Hf, 4, C.green, "", 0, 0); }
-      var z0 = null; if (Math.abs(d[2]) > 1e-9){ var t0 = -A[2] / d[2]; z0 = U.add3(A, U.mul3(d, t0)); if (th.value && Math.abs(z0[0]) < 7 && Math.abs(z0[1]) < 7) V.dot(z0, 4.5, C.amber, "z = 0", 10, 12); }
-      function eq(a0, d0, n){ return n + "(t) = " + fx(a0, 1) + (d0 < 0 ? " − " : " + ") + fx(Math.abs(d0), 1) + "·t"; }
-      ro.set(0, U.v3s(M, 2)); ro.set(1, eq(A[0], d[0], "x")); ro.set(2, eq(A[1], d[1], "y")); ro.set(3, eq(A[2], d[2], "z")); ro.set(4, dis == null ? "—" : fx(dis, 3)); ro.set(5, z0 ? "t = " + fx(-A[2] / d[2], 2) + " : " + U.v3s(z0, 2) : "jamais (parallèle à z = 0)");
-      nt.set(z0 ? "La droite traverse le plan z = 0 au point " + U.v3s(z0, 2) + "." : "d_z = 0 : la droite reste à la hauteur constante z = " + fx(A[2], 1) + ", parallèle au plan z = 0.", z0 ? "ok" : "warn");
-    });
+  id: "um-c07-droite-3d", ch: "c07", tag: "Vecteurs et droites",
+  titre: "Une droite de l'espace : équations paramétriques et distance",
+  resume: "Un câble de téléphérique est une droite : un point A, un pas d, et la cabine M = A + t·d la parcourt toute. Où touche-t-elle le sol, et à quelle distance passe-t-elle du mât ?",
+  but: "Glisse la cabine le long du câble, ou le point du graphe : c'est t qui change. Glisse A ou le sommet du mât P (à hauteur constante), et la maquette elle-même pour la tourner. La distance PM est la plus petite quand PM est perpendiculaire au câble : elle vaut alors ‖AP × d‖/‖d‖.",
+  aRetenir: "M(t) = A + t·d, c'est-à-dire x = x_A + t·d_x, y = y_A + t·d_y, z = z_A + t·d_z. Distance de P à la droite : ‖AP × d‖ / ‖d‖. La droite coupe le plan z = 0 pour t = −z_A/d_z (si d_z ≠ 0).",
+  piege: "Une droite a une infinité de représentations paramétriques (autre point, d multiplié par un réel non nul) ; l'équation cartésienne d'une droite de l'espace demande deux équations.",
+  build: function(k, S){
+    var c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), TF = 28.5, T0 = 0, G = null, mem = {}, drag = null, orb = Q.orbite(c), A0 = [1, -1, 2], D0 = [1, 1, -1], P0 = [-2, 2, 3], st = {A: A0.slice(), d: D0.slice(), P: P0.slice(), t: 1}, run = false, sens = 1, SA = [], SD = [];
+    ["x", "y", "z"].forEach(function(n, i){ SA.push(k.slider("A : " + n, -4, 4, 0.5, A0[i], "", function(v){ stop(); st.A[i] = +v; })); });
+    ["x", "y", "z"].forEach(function(n, i){ SD.push(k.slider("d : " + n, -3, 3, 0.5, D0[i], "", function(v){ stop(); st.d[i] = +v; })); });
+    var stt = k.slider("Paramètre t", -4, 4, 0.1, 1, "", function(v){ stop(); run = false; st.t = +v; });
+    var tp = k.toggle("Point P et distance à la droite", true, function(){ stop(); }), th = k.toggle("Trace sur le plan z = 0", true, function(){ stop(); });
+    k.button("▶ Faire avancer M", function(){ var r = run; stop(); run = !r; }, true);
+    var demo = D.demo(k, function(){ run = false; st.P = P0.slice(); orb.remet(); drive(0); }), ro = k.readouts(["M(t)", "Équation x(t)", "Équation y(t)", "Équation z(t)", "Distance de P à la droite", "Coupe z = 0 en"]), nt = D.note(k);
+    function poset(t){ st.t = t; stt.set(Math.round(t * 10) / 10); }
+    function stop(){ if (demo.on){ SA.forEach(function(s, i){ s.set(st.A[i]); }); SD.forEach(function(s, i){ s.set(st.d[i]); }); poset(Math.round(st.t * 10) / 10); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ st.A = A0.slice(); st.d = D0.slice(); poset(va(t, [[0.1, -2], [3, 0], [6.6, 0], [7.5, 1], [8.5, 1], [9.4, 2], [14.2, 2], [18.4, -2], [19, -2], [20, -1 / 3], [23.4, -1 / 3], [25.3, 2], [28.4, -2]])); if (t > 20 && t < 23.4) st.t = -1 / 3; }
+    var TI = [[0, "Comment décrire une droite ?"],
+      [3.2, [["Un départ "], ["A", BL], [", un pas "], ["d", OR]], ["A (1 ; −1 ; 2), d (1 ; 1 ; −1)"]],
+      [6.4, [["t", RO], [" compte les pas"]], ["la cabine M est en A + t × d"]],
+      [9.6, [["t = 2 : ", RO], ["le câble touche le sol"]], ["sa hauteur z = 2 − t devient 0"]],
+      [14, [["À quelle "], ["distance du mât", VE], [" ?"]], ["de la cabine M au sommet P"]],
+      [20, [["Au plus près : "], ["4,32", VE]], ["PM est alors perpendiculaire au câble"]],
+      [23.6, [["Un point, une direction : "], ["la droite", BL]], ["M = A + t·d, pour tous les nombres t"]]];
+    /* partie de la droite au-dessus du sol, dans la maquette ; repère : x → a, y → −b, z → c */
+    function coupe(A, d, z0, z1){ var a = -1e9, b = 1e9, B = [[-4, 4], [-4, 4], [z0, z1]], i; for (i = 0; i < 3; i++){ if (Math.abs(d[i]) < 1e-9){ if (A[i] < B[i][0] - 1e-9 || A[i] > B[i][1] + 1e-9) return null; continue; } var p = (B[i][0] - A[i]) / d[i], q = (B[i][1] - A[i]) / d[i]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } return b > a + 1e-6 ? [a, b] : null; }
+    /* ---- gestes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), h = null, bd = 26, g = G; if (!g) return; g.h.forEach(function(z){ var q = Math.hypot(z[1] - p.x, z[2] - p.y); if (q < bd){ bd = q; h = z[0]; } }); var gr = g.g, bas = p.y > g.yc; if (!h && p.x > gr.L - 12 && p.x < gr.R + 12 && p.y > gr.T - 14 && p.y < gr.B + 20) h = "g";
+      if (type === "down" && !h && bas) return; if (orb.geste(type, p, !!h)) return; if (type === "move"){ c.cv.style.cursor = h === "g" ? "ew-resize" : h || !bas ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); run = false; drag = h; } if (drag && (type === "down" || type === "drag")){ if (drag === "g") poset(D.clamp(Math.round(gr.ix(p.x) * 10) / 10, -4, 4));
+        else if (type === "drag" && drag === "M"){ var u = g.e, L2 = u[0] * u[0] + u[1] * u[1]; if (L2 > 9) poset(D.clamp(Math.round(((p.x - g.o[0]) * u[0] + (p.y - g.o[1]) * u[1]) / L2 * 10) / 10, -4, 4)); }
+        else if (type === "drag"){ var w = drag === "A" ? st.A : st.P, r = g.Y.inv(p.x, p.y, w[2]); w[0] = D.clamp(Math.round(r[0] * 2) / 2, -4, 4); w[1] = D.clamp(Math.round(-r[1] * 2) / 2, -4, 4); if (drag === "A") SA.forEach(function(s, i){ s.set(w[i]); }); } }
+      if (type === "up") drag = null; });
+    function jeton(ctx, L, x, y, col, r){ var dk = D.dk(ctx), q = D.nt(ctx, col); r = r || 10; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.disc(ctx, x, y, r + 1.8, dk ? "#0d1421" : "#ffffff"); ctx.restore(); D.disc(ctx, x, y, r, q); D.T(ctx, L, x, y + 0.5, {s: 13.5, w: 800, c: dk ? "#0d1421" : "#ffffff"}); }); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), A = st.A, d = st.d, P = st.P, nd = nor(d), nul = nd < 1e-9, tt = st.t, Mp = add(A, d, tt), i, yc = mob ? 392 : 426;
+      var vP = on ? D.u(t, 14, 14.5) * (1 - D.u(t, 23.3, 23.7)) : tp.value ? 1 : 0, AP = add(P, A, -1), dis = nul ? 0 : nor(cro(AP, d)) / nd, tH = nul ? 0 : dot(AP, d) / (nd * nd), Hp = add(A, d, tH), PM = nor(add(P, Mp, -1)), z0 = Math.abs(d[2]) > 1e-9 ? -A[2] / d[2] : null, Z = z0 == null ? null : add(A, d, z0), ct = nul ? null : coupe(A, d, 0, 4.6), cs = nul ? null : coupe(A, d, -4, 0);
+      Q.fond(ctx, c.W, c.H); function part(o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fn(); ctx.restore(); } }
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (nul) Q.head(ctx, W, [["d = 0 : ", OR], ["pas de droite"]], "choisis au moins une composante non nulle"); else Q.head(ctx, W, tp.value ? [["Distance de P au câble : "], [(Math.abs(dis - Math.round(dis * 100) / 100) < 1e-9 ? "" : "≈ ") + n2(dis), VE]] : [["t = " + n2(tt) + " : ", RO], ["M " + co(Mp)]], tp.value ? ["‖AP × d‖ / ‖d‖ ; ici M est à " + n2(PM) + " de P", "M est à " + n2(PM) + " de P"] : ["M = A + t·d"]);
+      /* ---- cadrage : la maquette tient entre le titre et la carte ---- */
+      function w3(v){ return [v[0], -v[1], v[2]]; } var EX = [[-4, -4, -0.5], [4, -4, -0.5], [4, 4, -0.5], [-4, 4, -0.5], [-4, 4, 4.4]], BT = []; EX.push([P[0], -P[1], P[2] + 0.45], [A[0], -A[1], A[2] + 0.4]); if (ct) ct.forEach(function(q){ var v = w3(add(A, d, q)); BT.push(v); EX.push([v[0], v[1], v[2] + 0.2]); });
+      var hy = -5, by = 4.5; EX.forEach(function(q){ hy = Math.min(hy, (q[0] + q[1]) / 2 - q[2]); }); var SS = Math.min((W - 14) / 14.1, (yc - 8 - 84) / (by - hy)), CY = yc - 8 - by * SS - Math.max(0, (yc - 92 - (by - hy) * SS) * 0.45), Y = Q.cadre(SS, W / 2, CY, dk, orb, EX, W, 84, yc - 8, 5), I3 = Y.I, pr = function(v){ return I3(v[0], -v[1], v[2]); }; SS = Y.S;
+      var bet = dk ? "#40557a" : "#9aa8ba", gr = dk ? "#9fb4d3" : "#7d8da3";
+      function mont(v){ var a = v[0], b = v[1], z = v[2], e = 0.24, q = [[-e, -e], [e, -e], [e, e], [-e, e]], j, n = Math.max(1, Math.round(z / 0.9)); Y.ombre(ctx, a, b, 0.34, 0.2); if (z < 0.16){ Y.boite(ctx, a - 0.3, b - 0.3, 0, 0.6, 0.6, 0.22, bet); return; } Y.boite(ctx, a - 0.34, b - 0.34, 0, 0.68, 0.68, 0.1, bet); function f(y){ return 1 - 0.78 * y / z; }
+        for (j = 0; j < 4; j++) Y.tige(ctx, [a + q[j][0], b + q[j][1], 0.1], [a + q[j][0] * 0.22, b + q[j][1] * 0.22, z], 0.05, gr); for (j = 0; j < n; j++){ var y0 = z * j / n, y1 = z * (j + 1) / n; [0, 1, 2, 3].forEach(function(i){ var m = q[i], o = q[(i + 1) % 4]; Y.tige(ctx, [a + m[0] * f(y0), b + m[1] * f(y0), y0], [a + o[0] * f(y1), b + o[1] * f(y1), y1], 0.025, gr); }); } Y.boite(ctx, a - 0.14, b - 0.14, z - 0.08, 0.28, 0.28, 0.12, dk ? "#6f8fbf" : "#5f7088"); }
+      function mat(){ var a = P[0], b = -P[1], z = P[2]; Y.ombre(ctx, a, b, 0.26, 0.2); Y.boite(ctx, a - 0.24, b - 0.24, 0, 0.48, 0.48, 0.12, bet); for (var j = 0; j < 6; j++) Y.cyl(ctx, a, b, 0.12 + (z - 0.12) * j / 6, 0.075, (z - 0.12) / 6, j % 2 ? "#f4f7fa" : (dk ? "#3fae86" : "#1f9a72")); }
+      function cabine(){ var a = Mp[0], b = -Mp[1], z = Mp[2], q = 1.15 * (z > 1.15 ? 1 : Math.max(0.3, z / 1.15)), w = 0.78 * q, l = 0.52 * q, hh = 0.52 * q, zt = z - 0.42 * q; if (z < 0.1) return; Y.tige(ctx, [a, b, z], [a, b, zt], 0.05, dk ? "#9fb4d3" : "#5f7088"); var col = dk ? "#ff7a6b" : "#d8402f", vi = dk ? "#15243d" : "#dff0fc", x0 = a - w / 2, y0 = b - l / 2, zb = zt - hh; Y.boite(ctx, x0, y0, zb, w, l, hh, col); [[0.08, 0.46], [0.54, 0.92]].forEach(function(f){ Y.poly(ctx, [[x0 + w * f[0], y0 + l, zb + hh * 0.42], [x0 + w * f[1], y0 + l, zb + hh * 0.42], [x0 + w * f[1], y0 + l, zb + hh * 0.86], [x0 + w * f[0], y0 + l, zb + hh * 0.86]], vi); }); Y.poly(ctx, [[x0 + w, y0 + l * 0.12, zb + hh * 0.42], [x0 + w, y0 + l * 0.88, zb + hh * 0.42], [x0 + w, y0 + l * 0.88, zb + hh * 0.86], [x0 + w, y0 + l * 0.12, zb + hh * 0.86]], D.shade(vi, -0.14)); Y.boite(ctx, x0 - 0.04, y0 - 0.04, zt, w + 0.08, l + 0.08, 0.06, D.shade(col, -0.2)); }
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, VH, "d" + SS.toFixed(2) + Y.CX.toFixed(1) + Y.CY.toFixed(1), function(x){ Y.socle(x, -4, 4, -4, 4, {sol: "herbe", ep: 0.42, pas: 1});
+          Y.poly(x, [[2.55, 0.9, 0], [2.95, 0.9, 0], [2.95, 3.1, 0], [2.55, 3.1, 0]], dk ? "#4a4a3c" : "#dccfae"); Y.poly(x, [[0.3, 2.68, 0], [2.95, 2.68, 0], [2.95, 3.02, 0], [0.3, 3.02, 0]], dk ? "#4a4a3c" : "#dccfae");
+          /* règles x et y peintes au bord du sol, règle z au coin gauche */
+          function num(s, a, b, u, v){ var P0 = I3(a, b, 0), P1 = I3(a + u[0], b + u[1], 0), P2 = I3(a + v[0], b + v[1], 0); x.save(); x.transform((P1[0] - P0[0]) / SS, (P1[1] - P0[1]) / SS, (P2[0] - P0[0]) / SS, (P2[1] - P0[1]) / SS, P0[0], P0[1]); D.T(x, s, 0, 0, {s: mob ? 13.5 : 15, w: 800, c: dk ? "#dcebd2" : "#2d5220"}); x.restore(); }
+          for (var j = -3; j <= 3; j++){ num(D.nz(j, 0), j, 3.55, [1, 0], [0, 1]); if (j > -3) num(D.nz(j, 0), 3.55, -j, [0, -1], [1, 0]); } num("x", 3.55, 3.55, [1, 0], [0, 1]); num("y", 3.5, -3.6, [0, -1], [1, 0]);
+          Y.boite(x, -4, 3.94, 0, 0.06, 0.06, 4.3, dk ? "#9fb4d3" : "#ffffff"); for (j = 0; j <= 4; j++) Y.boite(x, -4, 3.94, j === 0 ? 0 : j - 0.02, 0.2, 0.06, 0.04, dk ? "#9fb4d3" : "#4a5f7a"); });
+        /* ombre du câble au sol : sa projection sur z = 0 */
+        if (ct && th.value !== false) Y.poly(ctx, (function(){ var p = w3(add(A, d, ct[0])), q = w3(add(A, d, ct[1])), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / l * 0.05, ny = (q[0] - p[0]) / l * 0.05; return [[p[0] + nx, p[1] + ny, 0], [q[0] + nx, q[1] + ny, 0], [q[0] - nx, q[1] - ny, 0], [p[0] - nx, p[1] - ny, 0]]; })(), dk ? "#000814" : "#2d4a1c", 0.32);
+        if (cs){ D.line(ctx, [pr(add(A, d, cs[0])), pr(add(A, d, cs[1]))], dk ? "#7db2ff" : "#1a5fa8", 2, [5, 5]); } if (Mp[2] > 0.1) Y.disque(ctx, Mp[0], -Mp[1], 0, 0.36, dk ? "#000814" : "#2d4a1c", 0.3);
+        var OB = [[-3.2, -3.3, 1.3], [-2.2, -3.5, 1.0], [3.3, -2.4, 1.2], [-3.4, -0.6, 1.1], [1.5, -3.4, 1.0], [-3.3, 1.5, 0.9], [0.1, 2.9, 1.0], [-0.9, 2.3, 0.8], [2.9, 1.2, 0.8]].filter(function(o){ return !(Math.hypot(o[0] - P[0], o[1] + P[1]) < 0.7) && BT.every(function(v){ return Math.hypot(o[0] - v[0], o[1] - v[1]) > 0.7; }); }).map(function(o){ return [o[0], o[1], function(){ Y.arbre(ctx, o[0], o[1], o[2], T0); }]; });
+        [[2.05, -3.15, 0.95, 0.8, 0.62, "#f0dcb4"], [1.55, 1.9, 0.85, 0.7, 0.5, "#e9eef4"], [0.55, 1.35, 0.7, 0.65, 0.45, "#f0dcb4"]].forEach(function(m){ var a = m[0] + m[2] / 2, b = m[1] + m[3] / 2; if (BT.every(function(v){ return Math.hypot(a - v[0], b - v[1]) > 1.05; }) && Math.hypot(a - P[0], b + P[1]) > 1) OB.push([a, b, function(){ Y.ombre(ctx, a + 0.08, b + 0.08, 0.66, 0.16); Y.maison(ctx, m[0], m[1], m[2], m[3], m[4], m[5], {toit: "pente", nf: 3, ne: 1}); }]); });
+        BT.forEach(function(v){ OB.push([v[0], v[1], function(){ mont(v); }]); }); if (on || vP > 0.01) OB.push([P[0], -P[1], mat]);
+        if (ct) for (i = 0; i < 14; i++) (function(a, b){ var m = w3(add(A, d, (a + b) / 2)); OB.push([m[0], m[1], function(){ Y.tige(ctx, w3(add(A, d, a)), w3(add(A, d, b)), 4.2 / SS, dk ? "#5b95e8" : "#1a5fa8"); }]); })(D.lerp(ct[0], ct[1], i / 14), D.lerp(ct[0], ct[1], (i + 1) / 14));
+        if (!nul && Mp[2] > 0.1 && Math.abs(Mp[0]) < 4.3 && Math.abs(Mp[1]) < 4.3) OB.push([Mp[0], -Mp[1] + 0.02, cabine]);
+        Y.trie(ctx, OB);
+        /* la droite continue au-delà des appuis */
+        if (ct) [[ct[0], -1], [ct[1], 1]].forEach(function(q){ var v = add(A, d, q[0]), e = add(v, d, q[1] * 0.75 / nd); if (v[2] > 0.1) D.line(ctx, [pr(v), pr(e)], dk ? "#7db2ff" : "#1a5fa8", 2.4, [4, 4]); });
+      });
+      D.raw(ctx, function(){ for (i = 1; i <= 4; i++){ var qz = I3(-3.72, 3.94, i); D.T(ctx, String(i), qz[0] + 6, qz[1], {s: 13, w: 800, c: dk ? "#cfe0f6" : "#1f3a5c"}); } var qq = I3(-4, 3.94, 4.3); D.T(ctx, "z", qq[0] + 12, qq[1] - 7, {s: 15, w: 800, c: dk ? "#cfe0f6" : "#1f3a5c"}); });
+      /* ---- pas d, points, distance ---- */
+      var pA = pr(A), pM = pr(Mp), pP = pr(P), pH = pr(Hp), dd = on ? D.ease(D.u(t, 3.6, 4.6)) * (1 - D.u(t, 13.8, 14.2)) + D.ease(D.u(t, 23.6, 24.2)) : 1; G = {Y: Y, yc: yc, h: [], o: pA, e: [pr(add(A, d))[0] - pA[0], pr(add(A, d))[1] - pA[1]]};
+      var dehors = pM[1] < 82 || pM[1] > yc - 4 || pM[0] < 4 || pM[0] > W - 4; ctx.save(); ctx.beginPath(); ctx.rect(0, 82, W, yc - 84); ctx.clip();
+      D.raw(ctx, function(){ if (Mp[2] > 0.15 && !nul){ var s0 = I3(Mp[0], -Mp[1], 0); D.line(ctx, [[pM[0], pM[1]], s0], dk ? "rgba(255,150,140,.65)" : "rgba(200,55,45,.5)", 1.4, [4, 4]); } });
+      part(vP, function(){ D.line(ctx, [pP, pM], VE, 3); if (!on && Math.abs(tt - tH) > 0.06 && !nul) D.line(ctx, [pP, pH], VE, 1.8, [5, 4]); if (!nul && (!on || t > 20)){ /* angle droit au pied de la perpendiculaire */ var ud = add([0, 0, 0], d, -0.42 / nd), uh = dis > 0.1 ? add([0, 0, 0], add(P, Hp, -1), 0.42 / dis) : null; if (uh && dis > 0.6) D.line(ctx, [pr(add(Hp, ud)), pr(add(add(Hp, ud), uh)), pr(add(Hp, uh))], VE, 2); } });
+      if (!nul && dd > 0.02) part(Math.min(1, dd * 3), function(){ var np = on ? Math.max(1, Math.ceil(tt - 0.02)) : 1; if (t > 23) np = 1; for (i = 0; i < np; i++){ var a = pr(add(A, d, i)), b = pr(add(A, d, i + (i === 0 ? dd : 1))); if (on && i > 0 && tt < i + 0.02) break; D.raw(ctx, function(){ D.arrow(ctx, a[0], a[1], b[0], b[1], dk ? "#0d1421" : "#ffffff", 8, 17); D.arrow(ctx, a[0], a[1], b[0], b[1], D.nt(ctx, OR), 5, 14); }); } var m = pr(add(A, d, 0.5)), l = Math.hypot(G.e[0], G.e[1]) || 1; if ((!on || dd > 0.9) && m[1] < yc - 2) D.T(ctx, "d", m[0] + G.e[1] / l * 15, m[1] - Math.abs(G.e[0]) / l * 15, {s: 18, w: 800, c: OR, halo: true}); });
+      if (Z && (on ? t > 9.4 && t < 14 : th.value) && Math.abs(Z[0]) <= 4.01 && Math.abs(Z[1]) <= 4.01){ var pz = pr(Z); D.raw(ctx, function(){ for (i = 0; i < 2; i++){ var u = (T0 * 0.6 + i / 2) % 1; ctx.save(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = D.nt(ctx, RO); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(pz[0], pz[1], (0.2 + u * 0.5) * Y.rx, (0.2 + u * 0.5) * Y.ry, 0, 0, 6.2832); ctx.stroke(); ctx.restore(); } }); if (!on && Math.abs(tt - z0) > 0.25) Q.tag(ctx, pz[0], pz[1] + 27, [["z = 0 : t = " + n2(z0), "#10305c", 14]], null, null, W); }
+      D.raw(ctx, function(){ D.disc(ctx, pM[0], pM[1], 8, dk ? "#0d1421" : "#ffffff"); D.disc(ctx, pM[0], pM[1], 5.8, D.nt(ctx, RO)); }); ctx.restore(); if (!on || t > 3.1){ var loin = Math.hypot(pM[0] - pA[0], pM[1] - pA[1]) > 15; if (pA[1] < yc - 10) jeton(ctx, "A", pA[0] - (loin ? 0 : 1), pA[1] - (loin ? 0 : 21), BL); } if (vP > 0.5) jeton(ctx, "P", pP[0], pP[1] - 4, VE);
+      if (!on){ G.h.push(["A", pA[0], pA[1]]); if (!dehors){ D.appel(ctx, pM[0], pM[1], 10, RO, T0); G.h.push(["M", pM[0], pM[1]]); } if (tp.value) G.h.push(["P", pP[0], pP[1]]); }
+      if (vP > 0.5){ var mx = (pP[0] + pM[0]) / 2, my = D.clamp((pP[1] + pM[1]) / 2, 104, yc - 24); Q.tag(ctx, mx + (pM[0] > pP[0] - 4 ? 46 : 50), my - (pM[0] > pP[0] - 4 ? 6 : -6), [["PM " + (on && t > 20 && t < 23.4 || Math.abs(PM * 100 - Math.round(PM * 100)) > 1e-6 ? "≈ " : "= ") + n2(PM), VE, mob ? 14 : 15.5]], null, null, W); }
+      if (on ? t > 6.4 && t < 14 || t > 23.6 : !tp.value && !nul) Q.tag(ctx, Math.max(pM[0] - 52, mob ? 110 : 122), Math.min(pM[1] + 64, yc - 52), [["t = " + n2(Math.round(tt * 100) / 100), RO, 15], ["M " + co(Mp.map(function(v){ return Math.round(v * 10) / 10; })), "#10305c", 14]], null, null, W);
+      if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0);
+      /* ---- carte : les trois équations, puis PM selon t ---- */
+      Q.carte(ctx, 12, yc, W - 24, VH - yc - 10); var lc = mob ? 148 : 192, xg = 26, ty = yc + 27, pas = mob ? 29 : 27, sq = mob ? 16 : 18; D.seg(ctx, [["M", RO], [" = ", D.INK], ["A", BL], [" + ", D.INK], ["t", RO], ["·", D.INK], ["d", OR]], xg, ty, mob ? 20 : 22, "left");
+      ["x", "y", "z"].forEach(function(n, j){ var L = [[n + " = ", D.INK], [n2(A[j]), BL], [d[j] < 0 ? " − " : " + ", D.INK], [n2(Math.abs(d[j])), OR], ["·t", RO], [" = ", D.INK], [n2(Math.round(Mp[j] * 100) / 100), D.INK]], s = sq; if (on && t < 3.4) L = [[n + " = ?", D.MUT]]; else if (on && t < 6.4) L = L.slice(0, 5); while (s > 12.3 && D.segW(ctx, L, s) > lc - 12) s -= 0.4; D.seg(ctx, L, xg, ty + 36 + j * pas, s, "left"); });
+      if (!on || t > 3.4) D.T(ctx, "t = " + n2(Math.round(tt * 100) / 100), xg, ty + 36 + 3 * pas + 4, {s: mob ? 19 : 20, w: 800, c: RO, a: "left"});
+      var f = function(u){ return nor(add(P, add(A, d, u), -1)); }, mxm = Math.max(f(-4), f(4)), y0 = Math.max(0, Math.floor(dis - 0.6)), stp = D.nice(Math.max(0.5, (mxm - y0) / 3.01)), y1 = y0 + stp * Math.max(2, Math.ceil((mxm - y0) / stp - 1e-6)), yt = []; for (i = y0; i <= y1 + 1e-6; i += stp) yt.push([i, n2(i)]);
+      var g = G.g = D.plot(ctx, {L: lc + 52, R: W - 32, T: yc + 44, B: VH - 48, x0: -4, x1: 4, y0: y0, y1: y1, xt: [[-4, "−4"], [-2, "−2"], [0, "0"], [2, "2"], [4, "4"]], yt: yt}); D.T(ctx, "distance PM", g.L - 26, yc + 22, {s: 14, w: 800, c: VE, a: "left"}); D.T(ctx, "t", g.R + 11, g.B + 11, {s: 14, w: 800, c: RO});
+      if (!nul && (!on || t > 14.2)){ var K = [], a0 = on && t < 18.4 ? tt : -4, a1 = on && t < 18.4 ? 2 : 4; if (on && t >= 18.4) a1 = D.lerp(2, 4, D.ease(D.u(t, 18.4, 19))), a0 = D.lerp(-2, -4, D.ease(D.u(t, 18.4, 19))); for (i = 0; i <= 90; i++) K.push([g.X(D.lerp(a0, a1, i / 90)), g.Y(f(D.lerp(a0, a1, i / 90)))]); part(on || tp.value ? 1 : 0.35, function(){ if (K.length > 1 && a1 > a0) D.line(ctx, K, VE, 3); });
+        if ((!on || t > 20) && Math.abs(tH) <= 4){ D.line(ctx, [[g.L, g.Y(dis)], [g.X(tH), g.Y(dis)], [g.X(tH), g.B]], VE, 1.6, [4, 4]); var tm = "min " + n2(dis), wm = D.tw(ctx, tm, 13.5, 800), xm = g.X(tH) + 9; if (xm + wm > g.R + 12) xm = g.X(tH) - 9 - wm >= g.L + 3 ? g.X(tH) - 9 - wm : g.R + 12 - wm; if (g.Y(dis) + 24 > g.B) xm = D.clamp(g.X(tH) - wm / 2, g.L + 4, g.R + 12 - wm); D.T(ctx, tm, xm, g.Y(dis) + (g.Y(dis) + 24 > g.B ? -15 : 15), {s: 13.5, w: 800, c: VE, a: "left", halo: true}); } D.line(ctx, [[g.X(tt), g.B], [g.X(tt), g.Y(f(tt))]], RO, 1.5, [3, 3]); if (!on) D.appel(ctx, g.X(tt), g.Y(f(tt)), 9, RO, T0); D.dot(ctx, g.X(tt), g.Y(f(tt)), RO, 7); }
+      else if (on){ D.line(ctx, [[g.X(tt), g.B], [g.X(tt), g.B - 12]], RO, 2.4); D.dot(ctx, g.X(tt), g.B - 4, RO, 5); } V.end();
+      /* cases et note */
+      if (nul){ ro.set(0, "d = 0"); for (i = 1; i < 6; i++) ro.set(i, "—"); nt("d = (0 ; 0 ; 0) n'est pas un vecteur directeur : choisis d ≠ 0.", "bad"); return; }
+      function eq(a, b, n){ return n + "(t) = " + n2(a) + (b < 0 ? " − " : " + ") + n2(Math.abs(b)) + "·t"; } ro.set(0, co(Mp)); ["x", "y", "z"].forEach(function(n, j){ ro.set(j + 1, eq(A[j], d[j], n)); }); ro.set(4, on && t < 20 ? "?" : !on && !tp.value ? "—" : "≈ " + D.nz(dis, 3)); ro.set(5, on && t < 9.4 ? "?" : Z ? "t = " + n2(z0) + " : " + co(Z) : A[2] === 0 ? "toujours (dans z = 0)" : "jamais (parallèle à z = 0)");
+      nt((on ? (t < 6.4 ? "Les nombres sont des graduations du sol (x, y) et de la règle de gauche (z)." : t < 14 ? "t peut être négatif (on recule depuis A) ou non entier : chaque nombre t donne un point, et un seul." : t < 23.4 ? "‖AP × d‖/‖d‖ = √56/√3 ≈ 4,32, atteint pour t = −1/3 : juste avant A." : "Un autre point du câble et un pas 2d ou −d décrivent la même droite.")
+        : Z ? "La droite traverse le plan z = 0 au point " + co(Z) + ", pour t = −z_A/d_z = " + n2(z0) + ". Le point le plus proche de P est en t = " + n2(tH) + "." : A[2] === 0 ? "d_z = 0 et z_A = 0 : la droite est tout entière dans le plan z = 0." : "d_z = 0 : la droite reste à la hauteur constante z = " + n2(A[2]) + ", parallèle au plan z = 0.") + (!on && (dehors || Math.abs(Mp[0]) > 4.3 || Math.abs(Mp[1]) > 4.3) ? " Pour ce t, M est au-delà de la maquette." : ""), on || Z ? "" : "warn"); }
+    k.draw(rendu);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run){ var q = st.t + sens * 1.1 * dt; if (q > 4){ q = 4; sens = -1; } if (q < -4){ q = -4; sens = 1; } poset(q); } rendu(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 um-c07-droite-3d> */
 
 /* ---------- 5. plan et droite ---------- */
+/* <v8 um-c07-plan-droite> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'équation du plan en grand, chaque nombre a sa couleur et son rôle dans le dessin ; un point avance sur la droite jusqu'à ce que ax + by + cz atteigne d : impact */
+var M = D.M, H = 620;
+function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function add(a, b, k){ k = k == null ? 1 : k; return [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]]; } function mul(a, k){ return [a[0] * k, a[1] * k, a[2] * k]; } function nor(a){ return Math.sqrt(dot(a, a)); }
+function cro(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; } function z0(v){ return Math.abs(v) < 5e-9 ? 0 : v; } function n2(v){ return D.nz(z0(v), 2); } function pn(v){ return v < -5e-9 ? "(" + n2(v) + ")" : n2(v); } function eg(v){ return Math.abs(v - Math.round(v * 100) / 100) < 1e-6 ? " = " : " ≈ "; } function co(v){ return "(" + v.map(n2).join(" ; ") + ")"; }
+var LS = [[[-3, -2, 4], [1, 1, -1.5]], [[2, -3, 0], [0, 1, 1]], [[0, 0, 4], [2, -1, 0]]];
 SFA.sim({
   id:"um-c07-plan-droite", ch:"c07", titre:"Un plan, sa normale et sa rencontre avec une droite", tag:"Vecteurs et droites",
-  resume:"Dans ax + by + cz = d, le triplet (a, b, c) est la normale ; calcule la distance à l'origine et le point d'impact d'une droite.",
-  but:"Fais varier a, b, c, d : le plan pivote, la normale (verte) change et le plan se déplace. Choisis une droite : son point de rencontre avec le plan est calculé (t = (d − n·A)/(n·d)), ou bien la droite est parallèle au plan.",
+  resume:"Dans ax + by + cz = d, les nombres (a ; b ; c) donnent la flèche perpendiculaire au plan et d le fait glisser. Un point avance sur la droite : quand ax + by + cz vaut d, il perce le plan.",
+  but:"Change a, b, c : la normale n (bleue) tourne et le plan la suit. Change d, ou glisse l'anneau orange : le plan glisse le long de n. Choisis une droite (verte) et lis le point d'impact : t = (d − n·A)/(n·v), sauf si la droite est parallèle au plan. Glisse la figure pour la tourner.",
   aRetenir:"Plan : ax + by + cz = d, normale n = (a ; b ; c). Distance de l'origine : |d|/‖n‖. Distance d'un point P : |n·P − d|/‖n‖. Droite A + t·v : n·(A + tv) = d donne t = (d − n·A)/(n·v) si n·v ≠ 0.",
   piege:"Si n·v = 0 la droite est parallèle au plan : soit elle ne le coupe jamais, soit elle est entièrement contenue dans le plan (si A est dans le plan).",
   build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.74}), V = U.View3(k, c, {range:4.6, az:0.9, el:0.5}); V.attach();
-    var sa = k.slider("a", -3, 3, 0.5, 1, ""), sb = k.slider("b", -3, 3, 0.5, 2, ""), sc = k.slider("c", -3, 3, 0.5, 1, ""), sd = k.slider("d", -8, 8, 0.5, 3, "");
-    var ln = k.select("Droite", [["0", "A(−3 ; −2 ; 4), v(1 ; 1 ; −1,5)"], ["1", "A(2 ; −3 ; 0), v(0 ; 1 ; 1)"], ["2", "A(0 ; 0 ; 4), v(2 ; −1 ; 0)"], ["3", "Aucune droite"]], "0");
-    var gd = k.toggle("Défi : fais passer le plan par le point Q(1 ; 2 ; 1)", false);
-    var ro = k.readouts(["Normale n", "Distance de O au plan", "Valeur t d'impact", "Point d'impact", "n·v"]); var nt = k.note("", "ok");
-    var LS = [[[-3, -2, 4], [1, 1, -1.5]], [[2, -3, 0], [0, 1, 1]], [[0, 0, 4], [2, -1, 0]]];
-    k.draw(function(){
-      c.clear(); V.fit(); var n = [sa.value, sb.value, sc.value], d = sd.value, nn = U.norm3(n), O = [0, 0, 0]; V.axes(5, null, {step:1});
-      if (nn < 1e-9){ ro.set(0, "(0 ; 0 ; 0)"); for (var q = 1; q < 5; q++) ro.set(q, "—"); nt.set("n = 0 : l'équation 0 = d ne décrit pas un plan. Choisis (a ; b ; c) ≠ 0.", "bad"); return; }
-      var li = ln.value === "3" ? null : LS[+ln.value], t = null, hit = null, dn = null;
-      var foot = U.mul3(n, d / (nn * nn));
-      if (li){ var A = li[0], v = li[1]; dn = U.dot3(n, v); if (Math.abs(dn) > 1e-9){ t = (d - U.dot3(n, A)) / dn; hit = U.add3(A, U.mul3(v, t)); } }
-      /* côté éloigné de la droite d'abord, puis plan, puis côté proche */
-      function seg(A, v, t0, t1, col){ V.line(U.add3(A, U.mul3(v, t0)), U.add3(A, U.mul3(v, t1)), col, 2.6); }
-      var far = null;
-      if (li){ var A2 = li[0], v2 = li[1]; if (t != null){ var pa = V.p.apply(null, U.add3(A2, U.mul3(v2, t - 1))), pb = V.p.apply(null, U.add3(A2, U.mul3(v2, t + 1))); far = pa.d > pb.d ? -1 : 1; seg(A2, v2, far < 0 ? -6 : t, far < 0 ? t : 6, "rgba(30,63,143,.9)"); } else seg(A2, v2, -6, 6, C.blue); }
-      patch(V, n, d, 3.6, "rgba(46,107,85,.18)", "rgba(46,107,85,.7)");
-      if (li && t != null){ var A3 = li[0], v3 = li[1]; seg(A3, v3, far < 0 ? t : -6, far < 0 ? 6 : t, C.blue); V.dot(hit, 6, C.red, "impact", 10, -12); }
-      if (gd.value){ var Q = [1, 2, 1], gap = U.dot3(n, Q) - d, okq = Math.abs(gap) < 0.26; V.dot(Q, 6, okq ? C.green : C.amber, "Q", 10, -12); }
-      V.arrow(foot, U.add3(foot, U.mul3(n, 1.5 / nn)), C.green, 3, "n"); V.dot(foot, 4, C.amber, "", 0, 0); V.line(O, foot, C.amber, 1.4, [4, 3]);
-      ro.set(0, U.v3s(n, 1)); ro.set(1, fx(Math.abs(d) / nn, 3)); ro.set(2, t == null ? "—" : fx(t, 3)); ro.set(3, hit ? U.v3s(hit, 2) : "—"); ro.set(4, dn == null ? "—" : fx(dn, 3));
-      if (gd.value){ var gp = U.dot3(n, [1, 2, 1]) - d; nt.set(Math.abs(gp) < 0.26 ? "Q est dans le plan : n·Q = d, soit " + fx(n[0], 1) + "·1 + " + fx(n[1], 1) + "·2 + " + fx(n[2], 1) + "·1 = " + fx(d, 1) + ". Beaucoup de plans passent par Q : seule la condition n·Q = d compte." : "n·Q − d = " + fx(gp, 1) + " : Q n'est pas dans le plan. Règle d (ou la normale) pour annuler cet écart.", Math.abs(gp) < 0.26 ? "ok" : "warn"); return; }
-      nt.set(!li ? "Aucune droite choisie : seul le plan est représenté. Son équation est " + fx(n[0], 1) + "x + " + fx(n[1], 1) + "y + " + fx(n[2], 1) + "z = " + fx(d, 1) + "." : t == null ? (Math.abs(U.dot3(n, li[0]) - d) < 1e-9 ? "n·v = 0 et A est dans le plan : la droite est contenue dans le plan." : "n·v = 0 : la droite est parallèle au plan et ne le coupe pas.") : "La droite perce le plan au point " + U.v3s(hit, 2) + " (t = " + fx(t, 2) + ").", li && t == null ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, Tc = 0, G = null, drag = null, AZ = -0.50, EL = 0.35, az = AZ, el = EL, st = {n:[1, 2, 1], d:3, A:LS[0][0], v:LS[0][1], tm:0};
+    var sl = ["a", "b", "c"].map(function(q, i){ return k.slider(q, -3, 3, 0.5, [1, 2, 1][i], "", function(){ stop(); }); }), sd = k.slider("d", -8, 8, 0.5, 3, "", function(){ stop(); });
+    var ln = k.select("Droite", [["0", "A(−3 ; −2 ; 4), v(1 ; 1 ; −1,5)"], ["1", "A(2 ; −3 ; 0), v(0 ; 1 ; 1)"], ["2", "A(0 ; 0 ; 4), v(2 ; −1 ; 0)"], ["3", "Aucune droite"]], "0", function(){ stop(); Tc = 0; }), gq = k.toggle("Montrer le point Q(1 ; 2 ; 1)", false, function(){ stop(); });
+    var demo = D.demo(k, function(){ gq.set(false); ln.set("0"); az = AZ; el = EL; drive(0); }), ro = k.readouts(["Normale n", "Distance de O au plan", "Valeur t d'impact", "Point d'impact", "n·v"]), nt = D.note(k);
+    function lire(){ st.n = sl.map(function(q){ return +q.value; }); st.d = +sd.value; var L = LS[+ln.value]; st.A = L ? L[0] : null; st.v = L ? L[1] : null; }
+    function stop(){ if (demo.on){ sd.set(Math.round(st.d * 2) / 2); demo.stop(); Tc = 0; } lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ var q = va(t, [[18.6, 0], [19.8, 1], [23.4, 1], [24, 0]]); st.n = [1, 2, 1]; st.d = va(t, [[7.3, 3], [8.9, 0], [9.6, 0], [11, 3]]); st.A = LS[0][0]; st.v = [D.lerp(1, 2, q), D.lerp(1, -1, q), D.lerp(-1.5, 0, q)];
+      st.tm = t < 7 ? 2.6 * D.u(t, 0.1, 3.2) : t < 18.6 ? 4 * D.u(t, 11.7, 15.5) : t < 23.9 ? 3.4 * D.u(t, 19.9, 23.2) : 4 * D.u(t, 24.2, 26); sl.forEach(function(z, i){ z.set(st.n[i]); }); sd.set(Math.round(st.d * 2) / 2); az = AZ + 0.10 * Math.sin(t * 6.2832 / TF * 2); el = EL; }
+    var TI = [[0, "Où la droite perce-t-elle le plan ?", ""],
+      [3.3, [["1 ; 2 ; 1", "BL"], [" : la flèche "], ["*n*", "BL"]], ["elle est perpendiculaire au plan : c'est sa normale", "perpendiculaire au plan : sa normale"]],
+      [7.2, [["Le nombre "], ["3", "OR"], [" place le plan"]], ["avec 0, le plan passe par l'origine *O*", "avec 0, il passe par *O*"]],
+      [11.4, [["Un point "], ["avance", "VE"], [" sur la droite"]], ["on calcule *x* + 2*y* + *z* à chaque instant", "on suit la valeur de *x* + 2*y* + *z*"]],
+      [15.5, [["Il touche le plan à "], ["*t* = 4", "RO"]], ["*x* + 2*y* + *z* vaut alors 3"]],
+      [18.6, "Et une droite parallèle ?", ""], [19.9, "Et une droite parallèle ?", ["*n* · *v* = 0 : elle ne perce jamais le plan"], 1],
+      [24, [["Elle perce en "], ["(1 ; 2 ; −2)", "RO"]], ["une seule équation : −3 + 1,5*t* = 3, donc *t* = 4", "−3 + 1,5*t* = 3, donc *t* = 4"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q); if (!G) return; var h = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 26, zo = p.y > 184 && p.y < H - 44; if (type === "move"){ c.cv.style.cursor = h || zo ? "grab" : "default"; return; }
+      if (type === "down"){ if (h && !demo.on) drag = {k:"d", x:p.x, y:p.y, d:st.d, u:G.pn}; else if (zo){ var a = az, e = el; stop(); az = a; el = e; drag = {k:"v", x:p.x, y:p.y, a:az, e:el}; } }
+      if (type === "drag" && drag){ if (drag.k === "v"){ az = drag.a + (p.x - drag.x) * 0.009; el = D.clamp(drag.e + (p.y - drag.y) * 0.008, -0.25, 1.4); } else { var u = drag.u, l = u[0] * u[0] + u[1] * u[1]; if (l > 25){ sd.set(D.clamp(Math.round((drag.d + ((p.x - drag.x) * u[0] + (p.y - drag.y) * u[1]) / l * dot(st.n, st.n)) * 2) / 2, -8, 8)); lire(); } } }
+      if (type === "up") drag = null; });
+    /* ---- dessin ---- */
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = st.n, d = st.d, A = st.A, v = st.v, nn = nor(n), plat = nn > 1e-9, i; M.page(ctx, W, H);
+      function part(o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fn(); ctx.restore(); } } function fe(a0, a1, b0, b1){ return on ? Math.min(D.u(t, a0, a1), 1 - D.u(t, b0, b1)) : 1; }
+      var nv = A && plat ? z0(dot(n, v)) : 0, nA = A ? dot(n, A) : 0, par = Math.abs(nv) < (on ? 0.02 : 1e-9), ti = A && plat && !par ? (d - nA) / nv : null, I = ti == null ? null : add(A, v, ti), dO = plat ? Math.abs(d) / nn : 0, dans = A && par && Math.abs(nA - d) < 1e-9;
+      if (on) M.head(ctx, W, h[1], h[2] || null, h[3] ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (!plat) M.head(ctx, W, "*a* = *b* = *c* = 0 : pas de plan", "choisis au moins un nombre non nul"); else if (!A) M.head(ctx, W, [["Distance de *O* au plan"], [eg(dO) + n2(dO), "OR"]], "|*d*| divisé par la longueur de *n*"); else if (par) M.head(ctx, W, dans ? "La droite est dans le plan" : "Droite parallèle : pas d'impact", dans ? "*n* · *v* = 0, et *A* est dans le plan" : ["*n* · *v* = 0 : elle reste à la même distance du plan", "*n* · *v* = 0"]); else M.head(ctx, W, [["Impact en "], [co(I), "RO"]], ["pour *t*" + eg(ti) + n2(ti) + " : là, *ax* + *by* + *cz* vaut *d*", "pour *t*" + eg(ti) + n2(ti)]);
+      /* ---- équations ---- */
+      var se = mob ? 34 : 40, s2 = mob ? 19 : 21.5, y2 = 155, L1 = []; ["*x*", "*y*", "*z*"].forEach(function(q, j){ var w = n[j]; L1.push([(j ? (w < 0 ? " − " : " + ") : w < 0 ? "−" : ""), "EN"], [n2(Math.abs(w)), "BL"], [q, "EN"]); }); L1.push([" = ", "EN"], [n2(Math.round(d * 100) / 100), "OR"]); M.eq(ctx, L1, W / 2, 110, {s:se, mx:W - 36});
+      function eN(){ M.eq(ctx, [{v:"n", c:"BL"}, [" = " + co(n), "BL"]], W / 2, y2, {s:s2 + 3, mx:W - 36}); } function eD(){ M.eq(ctx, [["distance de *O* au plan = ", "EN"], {f:[[["|*d*|", "OR"]], [["‖ *n* ‖", "BL"]]]}, [eg(dO) + n2(dO), "OR"]], W / 2, y2 + 2, {s:s2, mx:W - 36}); }
+      function eM(r){ var q = nA + nv * st.tm; M.eq(ctx, [["*x* + 2*y* + *z* = ", "EN"], [n2(nA), "VE"], [" + ", "EN"], [n2(nv) + " *t*", "VE"], [" = ", "EN"], [Math.abs(q - d) < 0.005 ? n2(d) : D.fx(q, 2), Math.abs(q - d) < 0.005 ? "RO" : "VE"]], W / 2, y2, {s:s2 + 1, mx:W - 36}); }
+      function eT(){ M.eq(ctx, [["*t* = ", "RO"], {f:[[["*d*", "OR"], [" − ", "EN"], ["*n* · *A*", "VE"]], [["*n* · *v*", "VE"]]]}, [" = ", "EN"], {f:[[[n2(d), "OR"], [" − ", "EN"], [pn(nA), "VE"]], [[n2(nv), "VE"]]]}, [eg(ti) + n2(ti), "RO"]], W / 2, y2 + 3, {s:s2, mx:W - 36}); }
+      function eP(){ var L = [["*n* · *v* = ", "EN"]]; for (i = 0; i < 3; i++) L.push([(i ? " + " : ""), "EN"], [pn(n[i]), "BL"], [" × ", "EN"], [pn(v[i]), "VE"]); L.push([eg(nv) + n2(nv), "RO"]); M.eq(ctx, L, W / 2, y2, {s:s2, mx:W - 36}); }
+      if (on){ part(fe(3.4, 3.8, 7, 7.2), eN); part(fe(7.3, 7.7, 11.2, 11.4), eD); part(fe(11.5, 11.9, 15.5, 15.6), eM); part(fe(15.6, 16, 18.4, 18.6), eT); part(fe(19.9, 20.2, 23.4, 23.7), eP); part(fe(24.2, 24.5, 99, 100), eM); } else if (plat){ if (!A) eD(); else if (par) eP(); else eT(); }
+      /* ---- vue : z vers le haut ; e pointe vers ton œil ---- */
+      var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), sf = Math.sin(el), e = [-sa * ce, -ca * ce, sf], y0 = 184, y1 = H - (mob ? 56 : 46), U = Math.min((W - 10) / 7.6, (y1 - y0) / 7.9), ox = W / 2 - 0.05 * U, oy = (y0 + y1) / 2 + 0.28 * U; function p(q){ return [ox + (q[0] * ca - q[1] * sa) * U, oy - (q[2] * ce + (q[0] * sa + q[1] * ca) * sf) * U]; }
+      var La = 2.9, Hp = plat ? mul(n, d / (nn * nn)) : [0, 0, 0], e1, e2; if (plat){ e1 = Math.hypot(n[0], n[1]) > 0.05 * nn ? cro(n, [0, 0, 1]) : cro(n, [0, 1, 0]); e1 = mul(e1, 1 / nor(e1)); e2 = mul(cro(n, e1), 1 / nn); } /* le carré dessiné est centré entre le pied de n et l'impact, pour montrer les deux */
+      var sh = [0.2, 0.4, -1]; if (!on){ sh = [0, 0, 0]; if (I){ sh = mul(add(I, Hp, -1), 0.4); var ls = nor(sh); if (ls > 1.3) sh = mul(sh, 1.3 / ls); } else if (dans){ sh = mul(add(add(A, v, 0.4), Hp, -1), 0.5); } } var Cp = add(Hp, sh); function P(a, b){ return add(add(Cp, e1, a * La), e2, b * La); } var ne = dot(n, e);
+      /* le carré de plan dessiné cache-t-il le point q ? */
+      function cache(q){ if (!plat || Math.abs(ne) < 1e-6) return false; var l = (d - dot(n, q)) / ne; if (l < 1e-4) return false; var r = add(add(q, e, l), Cp, -1); return Math.abs(dot(r, e1)) < La && Math.abs(dot(r, e2)) < La; }
+      function trait(a, b, col, w, pl){ var A0 = p(a), B0 = p(b), N = Math.max(2, Math.ceil(Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) / 4)), cur = [A0], hid = cache(add(a, add(b, a, -1), 0.5 / N)), j; for (j = 1; j <= N; j++){ var q = add(a, add(b, a, -1), (j - 0.5) / N), c1 = cache(q); if (c1 !== hid){ M.line(ctx, cur, hid ? M.pale(ctx, col, pl == null ? 0.35 : pl) : col, hid ? w * 0.8 : w, hid ? [5, 4] : null); cur = [cur[cur.length - 1]]; hid = c1; } cur.push(p(add(a, add(b, a, -1), j / N))); } M.line(ctx, cur, hid ? M.pale(ctx, col, pl == null ? 0.35 : pl) : col, hid ? w * 0.8 : w, hid ? [5, 4] : null); }
+      function vect(a, b, col, w){ trait(a, add(a, add(b, a, -1), 0.9), col, w, 0.2); var q0 = p(add(a, add(b, a, -1), 0.74)), q1 = p(b); M.fl(ctx, q0[0], q0[1], q1[0], q1[1], cache(b) ? M.pale(ctx, col, 0.2) : col, w, 6 + w * 2.6); }
+      G = {h:null}; ctx.save(); ctx.beginPath(); ctx.rect(0, y0 - 4, W, y1 - y0 + 8); ctx.clip();
+      /* axes */
+      var LT = [];
+      [[[3.4, 0, 0], "*x*"], [[0, 3.8, 0], "*y*"], [[0, 0, 3.6], "*z*"]].forEach(function(q){ trait(mul(q[0], q[1] === "*z*" ? -0.72 : -0.5), [0, 0, 0], M.pale(ctx, "GR", 0.35), 1.1); vect([0, 0, 0], q[0], "EN", 1.3); var a = p(q[0]), o = p([0, 0, 0]), l = Math.hypot(a[0] - o[0], a[1] - o[1]) || 1; if (l > 14) LT.push([q[1], a[0] + (a[0] - o[0]) / l * 14, a[1] + (a[1] - o[1]) / l * 14, 18]); });
+      for (i = 0; i < 3; i++) for (var g = -2; g <= 3; g++) if (g){ var q = [0, 0, 0]; q[i] = g; if (!cache(q)) M.pt(ctx, p(q)[0], p(q)[1], g > 0 ? "EN" : "GR", 1.5); }
+      var pO = p([0, 0, 0]); M.pt(ctx, pO[0], pO[1], "EN", 3.6); LT.push(["*O*", pO[0] - 10, pO[1] + 19, 17]);
+      /* plan : d'abord ce qui est derrière lui, puis le voile bleu */
+      var oP = on ? D.u(t, 0, 0.4) : 1; if (plat) part(oP, function(){ M.zone(ctx, function(x){ [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function(z, j){ var a = p(P(z[0], z[1])); x[j ? "lineTo" : "moveTo"](a[0], a[1]); }); x.closePath(); }, "BL", 0.13); for (var j = -2; j <= 2; j++){ var z = j / 3; M.line(ctx, [p(P(z, -1)), p(P(z, 1))], M.pale(ctx, "BL", 0.72), 0.9); M.line(ctx, [p(P(-1, z)), p(P(1, z))], M.pale(ctx, "BL", 0.72), 0.9); } M.line(ctx, [p(P(-1, -1)), p(P(1, -1)), p(P(1, 1)), p(P(-1, 1)), p(P(-1, -1))], "BL", 1.6); });
+      LT.forEach(function(q){ M.T(ctx, q[0], q[1], q[2], {s:q[3], a:"center"}); });
+      /* normale et distance à l'origine */
+      var oN = on ? (t < 11.4 ? D.ease(D.u(t, 3.5, 4.7)) : t < 19.9 ? 0.999 - 0.65 * D.u(t, 11.4, 11.8) : t < 23.6 ? 0.35 + 0.65 * D.u(t, 19.9, 20.3) : 0.35) : 1, pH = p(Hp);
+      if (plat && oN > 0.02) part(on && t < 11.4 ? 1 : oN, function(){ var lg = 1.7 * (on && t < 11.4 ? oN : 1), b = add(Hp, n, lg / nn); vect(Hp, b, "BL", 3); var a = p(b), l = Math.hypot(a[0] - pH[0], a[1] - pH[1]); if (lg > 1.2) M.nomvec(ctx, "n", null, D.clamp(a[0] + (l > 8 ? (a[0] - pH[0]) / l * 15 : 15), 16, W - 16), a[1] + (l > 8 ? (a[1] - pH[1]) / l * 13 : 0) + 3, 21, "BL", "center"); var k0 = 0.3, r0 = add(Hp, n, k0 / nn), r1 = add(Hp, e1, k0); if (lg > 0.6) M.line(ctx, [p(r0), p(add(r0, e1, k0)), p(r1)], "BL", 1.4); });
+      if (plat) part(on ? fe(7.2, 7.6, 11.3, 11.6) : !A ? 1 : 0.75, function(){ if (dO > 0.02){ trait([0, 0, 0], Hp, "OR", 2.6); if (on || !A){ var mx = (pO[0] + pH[0]) / 2, my = (pO[1] + pH[1]) / 2, l = Math.hypot(pH[0] - pO[0], pH[1] - pO[1]) || 1; if (l > 24) M.T(ctx, n2(dO), mx - (pH[1] - pO[1]) / l * 24, my + (pH[0] - pO[0]) / l * 21, {s:17, c:"OR", a:"center"}); } } });
+      /* droite, point A, vecteur v, point qui avance */
+      if (A){ var R = [-1e9, 1e9]; for (i = 0; i < 3; i++) if (Math.abs(v[i]) > 1e-9){ var a = (-4.5 - A[i]) / v[i], b = (4.5 - A[i]) / v[i]; R[0] = Math.max(R[0], Math.min(a, b)); R[1] = Math.min(R[1], Math.max(a, b)); } var tm = on ? st.tm : D.clamp(Math.max(R[0], -1) + (Tc % 5.6) / 4.4 * (R[1] - Math.max(R[0], -1)), R[0], R[1]), stop1 = !on && ti != null && ti > R[0] && ti < R[1];
+        part(on ? (t < 3.3 ? 1 : t < 11.6 ? 1 - 0.75 * Math.min(D.u(t, 3.3, 3.7), 1 - D.u(t, 11.2, 11.6)) : 1) : 1, function(){ trait(add(A, v, R[0]), add(A, v, R[1]), "VE", 2.4, 0.3); var pA = p(A), B = add(A, v), pB = p(B), l = Math.hypot(pB[0] - pA[0], pB[1] - pA[1]) || 1, sx = -(pB[1] - pA[1]) / l, sy = (pB[0] - pA[0]) / l; if (sy > 0){ sx = -sx; sy = -sy; } vect(A, B, "VE", 4); M.pt(ctx, pA[0], pA[1], "VE", 5); M.T(ctx, "*A*", pA[0] + sx * 17, pA[1] + sy * 15, {s:18, c:"VE", a:"center"}); M.nomvec(ctx, "v", null, (pA[0] + pB[0]) / 2 + sx * 19 + 2, (pA[1] + pB[1]) / 2 + sy * 17 + 3, 19, "VE", "center");
+          var q = add(A, v, tm), pq = p(q); if (!on || t < 3.3 || t > 11.5) M.pt(ctx, pq[0], pq[1], cache(q) ? M.pale(ctx, "VE", 0.3) : "VE", 7); }); }
+      /* impact et ses coordonnées, lues sur les axes */
+      var oI = on ? Math.max(Math.min(D.u(t, 15.5, 15.8), 1 - D.u(t, 18.5, 18.7)), D.u(t, 26, 26.3)) : 1, vis = I && Math.abs(I[0]) < 5 && Math.abs(I[1]) < 5 && Math.abs(I[2]) < 5; if (vis) part(oI, function(){ var c1 = [I[0], 0, 0], c2 = [I[0], I[1], 0], pI = p(I); [[[0, 0, 0], c1], [c1, c2], [c2, I]].forEach(function(z){ trait(z[0], z[1], "RO", 1.5, 0.45); }); [[c1, [0, 0, 0], I[0]], [c2, c1, I[1]], [I, c2, I[2]]].forEach(function(z, j){ var a = p(z[0]), b = p(z[1]), l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l < 22) return; M.T(ctx, n2(z[2]), (a[0] + b[0]) / 2 + (j === 2 ? 15 : 0), (a[1] + b[1]) / 2 + (j === 2 ? 0 : 15), {s:16, c:"RO", a:"center"}); }); M.cercle(ctx, pI[0], pI[1], 11 + 7 * ((T0 * 0.8) % 1), M.pale(ctx, "RO", (T0 * 0.8) % 1), 2); M.pt(ctx, pI[0], pI[1], "RO", 7.5); });
+      if (gq.value && !on && plat){ var Qp = [1, 2, 1], pQ = p(Qp), okq = Math.abs(dot(n, Qp) - d) < 1e-9; M.pt(ctx, pQ[0], pQ[1], okq ? "BL" : "GR", 6.5); M.T(ctx, "*Q*", pQ[0] + 14, pQ[1] + 13, {s:18, c:okq ? "BL" : "GR", a:"center"}); }
+      if (!on && plat && pH[0] > 14 && pH[0] < W - 14 && pH[1] > y0 + 6 && pH[1] < y1 - 6){ M.poi(ctx, pH[0], pH[1], "OR", 7.5, T0); var pu = p(add(Hp, n)); G.h = pH; G.pn = [pu[0] - pH[0], pu[1] - pH[1]]; } else if (plat && on && oN > 0.5 && t > 3.5) M.pt(ctx, pH[0], pH[1], "BL", 4); ctx.restore();
+      if (I && !vis && !on) M.T(ctx, "l'impact est hors du cadre", W / 2, y1 - 8, {s:15, st:"i", c:"GR", a:"center"});
+      M.leg(ctx, W, H - 20, mob ? [["*n* = (*a* ; *b* ; *c*)", "BL"], ["*d* : position", "OR"], ["droite", "VE"]] : [["*n* = (*a* ; *b* ; *c*) : normale", "BL"], ["*d* : position", "OR"], ["droite *A* + *t* *v*", "VE"]], mob ? 14.5 : 16); V.end();
+      /* cases et note */
+      if (!plat){ ro.set(0, "(0 ; 0 ; 0)"); for (i = 1; i < 5; i++) ro.set(i, "—"); nt("n = 0 : l'équation 0 = d ne décrit pas un plan. Choisis (a ; b ; c) ≠ 0.", "bad"); return; }
+      var ch = on && (t < 15.5 || t > 18.6 && t < 26), pr = function(x){ return (Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6 ? "" : "≈ ") + D.nz(z0(x), 3); }; ro.set(0, co(n)); ro.set(1, pr(dO)); ro.set(2, on && ch ? (t > 19.8 && t < 23.4 ? "aucune" : "?") : ti == null ? "—" : pr(ti)); ro.set(3, on && ch ? (t > 19.8 && t < 23.4 ? "aucun" : "?") : I ? co(I) : "—"); ro.set(4, A ? n2(nv) : "—");
+      if (on){ nt(t < 7.2 ? "Dans 1x + 2y + 1z = 3, les coefficients (1 ; 2 ; 1) sont les composantes de la normale n." : t < 11.4 ? "Le plan glisse le long de n, sans tourner. Sa distance à l'origine est |d|/‖n‖, avec ‖n‖ = √(1² + 2² + 1²) = √6." : t < 18.6 ? "Point de la droite : (−3 + t ; −2 + t ; 4 − 1,5t). On le met dans l'équation du plan : (−3 + t) + 2(−2 + t) + (4 − 1,5t) = −3 + 1,5t." : t < 24 ? "La droite a tourné : v = (2 ; −1 ; 0). Comme n·v = 0, x + 2y + z garde la valeur −3 tout le long : elle n'atteint jamais 3." : "Vérification : 1 + 2 × 2 + (−2) = 3. Le point (1 ; 2 ; −2) est bien dans le plan."); return; }
+      if (gq.value){ var gp = z0(dot(n, [1, 2, 1]) - d); nt(gp === 0 ? "Q est dans le plan : n·Q = " + n2(d) + " = d. Beaucoup de plans passent par Q : seule la condition n·Q = d compte." : "n·Q = " + n2(gp + d) + " alors que d = " + n2(d) + " : Q n'est pas dans le plan. Donne à d la valeur n·Q pour que le plan passe par Q.", gp === 0 ? "ok" : "warn"); return; }
+      nt(!A ? "Aucune droite choisie : seul le plan est représenté. Glisse l'anneau orange pour le déplacer le long de n." : par ? (dans ? "n·v = 0 et A est dans le plan : la droite est contenue dans le plan." : "n·v = 0 : la droite est parallèle au plan et ne le coupe pas.") : "Le long de la droite, ax + by + cz = " + n2(nA) + (nv < 0 ? " − " : " + ") + n2(Math.abs(nv)) + "·t. Cette valeur atteint d = " + n2(d) + " pour t" + eg(ti) + n2(ti) + ".", A && par ? "warn" : "ok"); }
+    k.draw(function(){ if (!demo.on) lire(); rendu(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; Tc += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } rendu(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 um-c07-plan-droite> */
 
 })();

@@ -317,7 +317,7 @@ SFA.sim({
   resume:"O₂, glucose, Na⁺ devant la même membrane : 5 ms, 9 minutes, plus de 4 heures. Tout vient de K, la solubilité dans les lipides.",
   but:"Fais varier le coefficient de partage K (solubilité dans les lipides), l'épaisseur ε et le rayon de la cellule, ou glisse le point rouge de la courbe pour changer K. Lis P, le flux par unité de surface et le temps de remplissage.",
   aRetenir:"Loi de Fick : J = P·ΔC avec P = D·K/ε. Une molécule liposoluble (K élevé : O₂, CO₂, éthanol) traverse vite ; un ion ou un sucre (K très faible) traverse très lentement sans transporteur. Temps caractéristique d'une cellule sphérique : τ = r/(3P) : il croît avec r (S/V = 3/r). Pont : chimie, diffusion et concentrations.",
-  piege:"J est un flux par unité de surface (mol·m⁻²·s⁻¹) ; le flux total vaut J × surface. La diffusion simple ne se sature jamais et va toujours du plus concentré vers le moins concentré.",
+  piege:"J est un flux par unité de surface (mol·m⁻²·s⁻¹) ; le flux total vaut J × surface. La diffusion simple ne se sature jamais et va toujours du plus concentré vers le moins concentré (pour un ion, le potentiel de membrane compte aussi).",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, TU = 0, G = {}, drag = false, X = -3.5, forme = "autre";
     function mod(){ forme = "autre"; stop(); }
@@ -373,62 +373,103 @@ SFA.sim({
 })();
 /* </v8 ub-c03-diffusion-fick> */
 
+/* <v8 ub-c03-osmose-gr> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une cuve sous une poche de perfusion, un globule rouge en volume (profil d'Evans et Fung) qui gonfle, éclate ou se ratatine ; on tourne la maquette */
+var Q = D.Q, H = 620, NAC = "#2f6fd0", GLC = "#e08a1e", URC = "#8a4fd0", EAU = "#1590d8";
+/* globule : profil mélangé entre le disque biconcave (u = 0) et la sphère de même aire (u = 1), rayon 1 = 3,91 µm */
+function demi(x){ return Math.sqrt(Math.max(0, 1 - x * x)) * (.81 + 7.83 * x * x - 4.39 * x * x * x * x) / 7.82; }
+function prof(th, u){ var s = Math.sin(th), c = Math.cos(th), z = (c < 0 ? -1 : 1) * demi(s); return [s * D.lerp(1, .8354, u), D.lerp(z, .8354 * c, u)]; }
+function volu(u){ var v = 0, i, a = prof(0, u), b; for (i = 1; i <= 40; i++){ b = prof(Math.PI * i / 80, u); v += Math.PI * (a[0] * a[0] + a[0] * b[0] + b[0] * b[0]) / 3 * (a[1] - b[1]) * 2; a = b; } return v; }
+var VT = (function(){ var L = [], i, v0 = volu(0); for (i = 0; i <= 40; i++) L.push(volu(i / 40) / v0); return L; })();
+function forme(V){ if (V <= 1) return 0; for (var i = 1; i <= 40; i++) if (VT[i] >= V) return (i - 1 + (V - VT[i - 1]) / (VT[i] - VT[i - 1])) / 40; return 1; }
+function gen(s){ return function(){ s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+var RG = .72, ZG = .43, NT = 38, NP = 60, POS = (function(){ var q = gen(23), L = [], n = 0, m = .2; while (L.length < 140 && n++ < 40000){ if (n % 4000 === 0) m *= .9; var a = (q() * 2 - 1) * .93, b = (q() * 2 - 1) * .73, c = .07 + q() * .64, ok = (a * a + b * b) / .36 + Math.pow((c - ZG) / .2, 2) > 1; L.forEach(function(p){ if (Math.hypot(p[0] - a, p[1] - b, (p[2] - c) * 1.2) < m) ok = false; }); if (ok) L.push([a, b, c, q() * 6.28]); } return L; })();
+/* piquants du globule ratatiné : 34 points répartis sur la sphère (spirale de Fibonacci) */
+var PIC = (function(){ var P = [], T = [], i, j, k; for (k = 0; k < 34; k++){ var z = 1 - (k + .5) / 17, a = k * 2.39996; P.push([Math.sqrt(1 - z * z) * Math.cos(a), Math.sqrt(1 - z * z) * Math.sin(a), z]); } for (i = 0; i <= NT; i++){ var L = []; for (j = 0; j < NP; j++){ var th = Math.PI * i / NT, ph = j / NP * 6.28319, x = Math.sin(th) * Math.cos(ph), y = Math.sin(th) * Math.sin(ph), w = Math.cos(th), m = 0; P.forEach(function(p){ var d = Math.acos(D.clamp(p[0] * x + p[1] * y + p[2] * w, -1, 1)); m = Math.max(m, Math.exp(-d * d / .034)); }); L.push(m); } T.push(L); } return T; })();
 SFA.sim({
   id:"ub-c03-osmose-gr", ch:"c03", tag:"Osmose · tonicité",
   titre:"Globule rouge : osmolarité contre tonicité",
-  resume:"NaCl, glucose, urée : un soluté qui traverse la membrane change l'osmolarité mais pas la tonicité.",
-  but:"Compose une solution et lis le volume relatif du globule rouge, d'abord juste après l'immersion, puis à l'équilibre.",
+  resume:"NaCl, eau pure, urée : un soluté qui traverse la membrane change l'osmolarité mais pas la tonicité. Regarde le globule gonfler, éclater ou se ratatiner.",
+  but:"Compose une solution avec les curseurs (ou glisse la poignée bleue de la barre) et regarde le globule rouge, d'abord juste après l'immersion, puis à l'équilibre. Glisse la maquette pour la tourner.",
   aRetenir:"L'eau suit l'osmolarité des solutés NON pénétrants : la tonicité efficace = 2·[NaCl] + [glucose] (solutés qui ne traversent pas). Un soluté qui traverse (urée) compte dans l'osmolarité totale, pas dans la tonicité. Volume à l'équilibre : V/V₀ = 300 / tonicité (mOsm/L). Pont : chimie, propriétés colligatives (Π = i·c·R·T).",
   piege:"Une solution d'urée à 300 mmol/L est isoosmotique mais HYPOtonique : l'urée entre, l'eau la suit, la cellule gonfle et éclate. Isoosmotique ≠ isotonique.",
-  build:function(k,S){
-    var P=S.draw.palette, c=k.canvas(450);
-    var na=k.slider("NaCl",0,300,1,154,"mmol/L");
-    var gl=k.slider("Glucose (supposé non pénétrant ici)",0,400,1,0,"mmol/L");
-    var ur=k.slider("Urée (traverse librement)",0,400,1,0,"mmol/L");
-    var tm=k.seg("Moment",[["imm","Juste après l'immersion"],["eq","À l'équilibre"]],"eq");
-    var ro=k.readouts(["Osmolarité extérieure (mOsm/L)","Tonicité efficace (mOsm/L)","V / V₀","Verdict"]);
-    var nt=k.note("",""), B=S.bio, Vc=1, parts=[], rnd=(function(){var s=7;return function(){s=(s*16807)%2147483647;return s/2147483647;};})(), swirl=0;
-    for(var q=0;q<90;q++) parts.push({x:rnd(),y:rnd(),ph:rnd()*6.28,k:rnd()});
-    function model(){ var osm=2*na.value+gl.value+ur.value, ton=2*na.value+gl.value; var V=tm.value==="imm"?(osm>0?300/osm:9):(ton>0?300/ton:9); return {osm:osm,ton:ton,V:Math.min(V,9)}; }
-    function frame(dt){
-      var ctx=c.ctx, W=c.W, H=c.H, m=model(), ver=m.V>1.5?"lyse":m.V<0.8?"rétraction (hypertonique)":m.V>1.1?"gonflement (hypotonique)":"isotonique";
-      Vc+=(Math.min(m.V,1.7)-Vc)*Math.min(1,dt*2.2); swirl+=dt;
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var tx=10, ty=10, tw=W-20, th=H*.6;
-      var dens=Math.min(1,(na.value+gl.value+ur.value)/500);
-      ctx.save(); S.draw.rrect(c,tx,ty,tw,th,16); var g=ctx.createLinearGradient(0,ty,0,ty+th); g.addColorStop(0,"rgba(168,210,240,"+(.25+.2*dens)+")"); g.addColorStop(1,"rgba(96,160,214,"+(.35+.25*dens)+")"); ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle="#9ab8d6"; ctx.lineWidth=2; ctx.stroke(); ctx.clip();
-      /* solutés */
-      var nNa=Math.round(na.value/300*34), nGl=Math.round(gl.value/400*22), nUr=Math.round(ur.value/400*22), idx=0;
-      function put(n,col,rad,txt){ for(var i=0;i<n;i++,idx++){ var p=parts[idx%parts.length], x=tx+14+((p.x+.04*Math.sin(swirl*.8+p.ph))%1)*(tw-28), y=ty+14+((p.y+.04*Math.cos(swirl*.7+p.ph*1.3))%1)*(th-28); if(Math.hypot(x-W/2,(y-ty-th/2)*1.1)<62) continue; B.ball(c,x,y,rad,col,{text:txt,size:8}); } }
-      put(nNa,P.acc,5.5,"Na"); put(nGl,P.amber,6,""); put(nUr,P.violet,4.5,"");
-      /* globule */
-      var cx=W/2, cy=ty+th/2, r=42*Math.pow(Math.max(.3,Vc),1/3);
-      var mode=Vc>1.45?"lyse":Vc<.82?"crenele":Vc>1.12?"turgescent":"disque";
-      var dir=Vc-1;
-      if(mode!=="lyse"){ var na2=Math.min(8,Math.round(Math.abs(dir)*14)+(Math.abs(dir)>.04?2:0)); for(var j=0;j<na2;j++){ var a=j*6.2832/na2+swirl*.4, ph=((swirl*.9+j/na2)%1), rr=dir>0?r+34-ph*30:r+4+ph*30; var wx=cx+rr*Math.cos(a), wy=cy+rr*Math.sin(a); ctx.save(); ctx.globalAlpha=1-Math.abs(ph-.5)*1.2; B.ball(c,wx,wy,3.6,"#5ab4ea"); ctx.restore(); } }
-      B.rbc(c,cx,cy,r,{mode:mode});
-      if(mode==="lyse"){ for(var h=0;h<16;h++){ var aa=h*2.4+swirl*.3, rd=14+((h*37)%44); B.ball(c,cx+rd*Math.cos(aa),cy+rd*Math.sin(aa),3,"#e07a7a"); } }
-      ctx.restore();
-      S.draw.label(c,mode==="lyse"?"hémolyse : la membrane éclate":mode==="crenele"?"crénelé : l'eau sort (V = "+S.fmt(Vc,2)+" V₀)":mode==="turgescent"?"gonflé : l'eau entre (V = "+S.fmt(Vc,2)+" V₀)":"disque biconcave (V = "+S.fmt(Vc,2)+" V₀)",cx,ty+th-14,{color:mode==="disque"?P.green:P.red,size:11.5});
-      (function(){ var it=[[P.acc,"Na⁺ / Cl⁻"],[P.amber,"glucose"],[P.violet,"urée"],["#5ab4ea","eau"]], x=tx+14; it.forEach(function(q){ B.ball(c,x,ty+16,4.5,q[0]); S.draw.text(c,q[1],x+8,ty+16,{size:10.5,color:P.ink,align:"left"}); x+=q[1].length*6.2+30; }); })();
-      /* barres horizontales */
-      var by=ty+th+22, bx=96, bw=W-bx-40, sc=bw/600;
-      [["Osmolarité",m.osm,P.acc],["Tonicité",m.ton,P.green]].forEach(function(b,i){ var yy=by+i*38; S.draw.text(c,b[0],bx-8,yy+11,{size:11,color:P.ink,align:"right"});
-        ctx.fillStyle="#e9eef4"; ctx.fillRect(bx,yy,bw,22); ctx.fillStyle=b[2]; ctx.fillRect(bx,yy,Math.min(b[1],600)*sc,22); S.draw.text(c,S.fmt(b[1],0),bx+Math.min(b[1],600)*sc+(b[1]>520?-6:6),yy+11,{size:11,color:b[1]>520?"#fff":P.ink,align:b[1]>520?"right":"left"}); });
-      S.draw.line(c,bx+300*sc,by-8,bx+300*sc,by+72,P.red,1.6,[5,4]); S.draw.text(c,"300 : intérieur",bx+300*sc,by+84,{size:10,color:P.red});
-      ro.set(0,S.fmt(m.osm,0)); ro.set(1,S.fmt(m.ton,0)); ro.set(2,m.V>=9?"∞":S.fmt(m.V,2)); ro.set(3,ver);
-      nt.set(ur.value>0&&tm.value==="imm"?"Juste après l'immersion l'urée n'est pas encore entrée : l'eau suit l'osmolarité TOTALE. Passe à « À l'équilibre » pour voir l'effet de l'entrée d'urée.":"Ligne rouge : intérieur du globule rouge, ≈ 300 mOsm/L de solutés non pénétrants (modèle de l'osmomètre idéal : V = 300/tonicité ; lyse indicative à V > 1,5 V₀).",ver==="isotonique"?"ok":"warn");
-    }
-    function preset(a,b,d){ na.set(a); gl.set(b); ur.set(d); }
-    k.button("Sérum physiologique",function(){ preset(154,0,0); },true);
-    k.button("Eau pure",function(){ preset(0,0,0); });
-    k.button("NaCl concentré",function(){ preset(300,0,0); });
-    k.button("Urée 300 (piège)",function(){ preset(0,0,300); });
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
-    k.note("Modèle d'osmomètre idéal : NaCl dissocié (i = 2), pas de coefficient osmotique, pas de volume non osmotique. Le glucose est supposé non pénétrant par simplification (il est en réalité transporté par GLUT1 puis métabolisé).","warn");
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.5, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), st = {na:154, gl:0, ur:0, V:.974, br:0, ue:0, al:1}, cle = "";
+    var na = k.slider("NaCl", 0, 300, 1, 154, "mmol/L", stop), gl = k.slider("Glucose (supposé non pénétrant ici)", 0, 400, 1, 0, "mmol/L", stop), ur = k.slider("Urée (traverse librement)", 0, 400, 1, 0, "mmol/L", stop), tm = k.seg("Moment", [["imm", "Juste après l'immersion"], ["eq", "À l'équilibre"]], "eq", stop);
+    function preset(a, b, d){ stop(); na.set(a); gl.set(b); ur.set(d); neuf(); }
+    k.button("Sérum physiologique", function(){ preset(154, 0, 0); }, true); k.button("Eau pure", function(){ preset(0, 0, 0); }); k.button("NaCl concentré", function(){ preset(300, 0, 0); }); k.button("Urée 300 (piège)", function(){ preset(0, 0, 300); });
+    var demo = D.demo(k, function(){ tm.set("eq"); orb.remet(); drive(0); }), ro = k.readouts(["Osmolarité extérieure (mOsm/L)", "Tonicité efficace (mOsm/L)", "V / V₀", "Verdict"]), nt = D.note(k);
+    k.note("Modèle d'osmomètre idéal : NaCl dissocié (i = 2), pas de coefficient osmotique, pas de volume non osmotique (en vrai, l'hémoglobine occupe de la place : dans NaCl 1,8 %, le globule perd plutôt un tiers de son volume). Le glucose est supposé non pénétrant par simplification (il est en réalité transporté par GLUT1 puis métabolisé).", "warn");
+    function stop(){ demo.stop(); } function neuf(){ st.V = 1; st.br = 0; st.ue = 0; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : quatre bains, un globule neuf à chaque fois ; tout vient du temps ---- */
+    function drive(t){ st.gl = 0; st.ue = 0; if (t < 12.8 || t >= 29){ st.na = t >= 29 ? 154 : va(t, [[7, 154], [7.8, 0]]); st.ur = 0; st.V = t >= 29 ? .974 : va(t, [[7.3, .974], [10.2, 1.55]]); st.br = t >= 29 ? 0 : D.u(t, 10.2, 11.4); } else if (t < 17.4){ st.na = va(t, [[12.8, 154], [13.5, 300]]); st.ur = 0; st.V = va(t, [[13.1, .974], [15.2, .5]]); st.br = 0; } else { st.na = 0; st.ur = 300; st.ue = D.u(t, 20.2, 22.4); st.V = va(t, [[20.5, 1], [22.8, 1.55]]); st.br = D.u(t, 22.8, 24); }
+      st.al = Math.min(1, t < 1 ? 1 : 1, Math.abs(t - 12.8) * 4, Math.abs(t - 17.4) * 4, Math.abs(t - 29) * 4); na.set(Math.round(st.na)); gl.set(0); ur.set(Math.round(st.ur)); }
+    var TI = [[0, "Qu'est-ce qui fait éclater un globule ?", ""], [3.2, [["NaCl à 0,9 % : "], ["rien ne bouge", "#0f7a5c"]], ["autant de particules dehors que dedans"]], [7.2, [["Eau pure : "], ["elle entre", EAU]], ["le globule gonfle, puis sa membrane cède"]], [13, [["Trop de sel : "], ["il se ratatine", "#c8372d"]], ["l'eau sort, il perd la moitié de son volume"]], [17.6, [["Et avec de l'"], ["urée", URC], [" ?"]], ["300 dehors, 300 dedans : il devrait tenir"]], [20.7, [["L'urée entre", URC], [", l'eau la suit"]], ["elle ne retient pas l'eau dehors : il éclate", "elle ne retient pas l'eau dehors"]], [24.8, [["Il éclate si la "], ["tonicité", "#0f7a5c"], [" est basse"]], ["elle ne compte que ce qui reste dehors", "seul compte ce qui reste dehors"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.g, h = g && Math.abs(p.x - g[0]) < 24 && Math.abs(p.y - g[1]) < 24; if (orb.geste(type, p, h || p.y > 410)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < 410 ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; } if (drag && (type === "down" || type === "drag")) na.set(D.clamp(Math.round((p.x - G.x0) / G.ec / 2), 0, 300)); if (type === "up") drag = false; });
+    function modele(a, b, d){ var o = 2 * a + b + d, t = 2 * a + b, im = tm.value === "imm" && !demo.on, z = im ? o : t; return {osm:o, ton:t, V:z > 0 ? Math.min(9, 300 / z) : 9}; }
+    /* ---- le globule : surface de révolution, facettes rangées du fond vers l'avant ---- */
+    function globule(x, Y, dk){ var vv = st.V, pic = D.clamp((.92 - vv) / .32, 0, 1), u = vv >= 1 ? forme(vv) : .5 * pic, e = Math.pow(Math.min(1, vv) / (vv >= 1 ? 1 : VT[Math.round(u * 40)]), 1 / 3), i, j, P = [], F = [], se = Y.ry / Y.rx, ce = Math.sqrt(1 - se * se), br = st.br, rot = T0 * .10, ta = (.24 + .05 * Math.sin(T0 * .9)) * (1 - u * .6), ct = Math.cos(ta), si = Math.sin(ta), q2 = Math.SQRT1_2;
+      function pose(a, b, z){ var f = (a + b) * q2, g = (a - b) * q2, f2 = f * ct + z * si; return [(f2 + g) * q2, (f2 - g) * q2, z * ct - f * si]; }
+      /* demi-largeur de la déchirure à la rangée i : les sommets du trou sont ramenés sur son bord */
+      function large(i){ var q = (i * 26 / NT - 9) / 9; return br > 0 && Math.abs(q) < 1 ? (3 + 12 * br) * Math.sqrt(1 - q * q) * (1 + .13 * Math.sin(i * 1.5)) : 0; }
+      for (i = 0; i <= NT; i++){ var L = [], th = Math.PI * i / NT, pr = prof(th, u), p1 = prof(Math.min(Math.PI, th + .03), u), p0 = prof(Math.max(0, th - .03), u), nr = -(p1[1] - p0[1]), nz = p1[0] - p0[0], nl = Math.hypot(nr, nz) || 1; var wi = large(i); for (j = 0; j < NP; j++){ var dj = (j - 14 + NP * 1.5) % NP - NP / 2, jj = wi > 0 && Math.abs(dj) < wi ? 14 + (dj >= 0 ? wi : -wi) : j, ph = jj / NP * 6.28319 + rot, b = 1 + pic * (.24 * PIC[i][j] - .06), R = RG * e * b, h = R; if (br > 0){ R *= 1 + .06 * br; h *= 1 - .42 * br * (1 + .25 * Math.sin(ph * 3)); } var v = pose(pr[0] * R * Math.cos(ph), pr[0] * R * Math.sin(ph), pr[1] * h), n = pose(nr / nl * Math.cos(ph), nr / nl * Math.sin(ph), nz / nl); v[2] += ZG + .008 * Math.sin(T0 * 1.7) - .10 * br; L.push([v, n, PIC[i][j]]); } P.push(L); }
+      for (i = 0; i < NT; i++) for (j = 0; j < NP; j++){ var A = P[i][j], B = P[i][(j + 1) % NP], C = P[i + 1][(j + 1) % NP], E = P[i + 1][j], n = [(A[1][0] + C[1][0]) / 2, (A[1][1] + C[1][1]) / 2, (A[1][2] + C[1][2]) / 2], q = Y.prof(n[0], n[1]) / Y.rx * ce + n[2] * se; if (br > 0){ if (j === 13 && (large(i) > 0 || large(i + 1) > 0)) continue; } else if (q < -.02 && pic <= 0) continue;
+        var g = (Y.prof(1, 0) * n[1] - Y.prof(0, 1) * n[0]) / Y.rx, li = .30 * q + .52 * n[2] + .34 * g, x0 = Math.sin(Math.PI * (i + .5) / NT), cre = (1 - u) * (1 - pic) * D.ease(1 - D.clamp((x0 - .12) / .62, 0, 1)) * (n[2] > 0 ? 1 : 0), bor = (1 - u) * (1 - pic) * Math.exp(-Math.pow((x0 - .80) / .14, 2)) * (n[2] > 0 ? 1 : 0); F.push([Y.prof((A[0][0] + C[0][0]) / 2, (A[0][1] + C[0][1]) / 2) * ce + (A[0][2] + C[0][2]) / 2 * Y.rx * se, A[0], B[0], C[0], E[0], q < 0 ? -.55 : li - .60 * cre + .16 * bor + pic * (.35 * (A[2] + C[2]) / 2 - .16)]); }
+      F.sort(function(a, b){ return a[0] - b[0]; }); var base = D.mix("#d3322b", "#eab0a6", br * .85); x.save(); x.lineWidth = .9; x.lineJoin = "round"; F.forEach(function(f){ var l = f[5] - .30, co = l > 0 ? D.shade(base, Math.min(.6, .30 * l + 1.5 * Math.pow(Math.max(0, l - .22), 1.6))) : D.shade(base, Math.max(-.62, .85 * l)); x.fillStyle = x.strokeStyle = co; x.beginPath(); for (var m = 1; m < 5; m++){ var g = Y.I(f[m][0], f[m][1], f[m][2]); x[m === 1 ? "moveTo" : "lineTo"](g[0], g[1]); } x.closePath(); x.fill(); x.stroke(); }); x.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), a = on ? st.na : +na.value, b = on ? 0 : +gl.value, d = on ? st.ur : +ur.value, m = modele(a, b, d), ecl = st.br > .05, vt = D.fx(st.V, 2), i;
+      Q.fond(ctx, c.W, c.H); var ver = m.V > 1.5 ? "lyse" : m.V < .8 ? "rétraction (hypertonique)" : m.V > 1.1 ? "gonflement (hypotonique)" : "isotonique";
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + .3)); else Q.head(ctx, W, ecl ? [["Hémolyse : "], ["il a éclaté", "#c8372d"]] : m.V > 1.5 ? [["L'eau entre : "], ["il gonfle", EAU]] : [["Volume : "], [D.fx(m.V, 2) + " V₀", m.V < .8 || m.V > 1.1 ? "#c8372d" : "#0f7a5c"]], ["osmolarité " + D.fx(m.osm, 0) + ", tonicité " + D.fx(m.ton, 0) + " mOsm/L" + (tm.value === "imm" ? " ; juste après l'immersion" : " ; à l'équilibre"), "osmolarité " + D.fx(m.osm, 0) + ", tonicité " + D.fx(m.ton, 0)]);
+      var SS = Math.min((W - 20) / 4.05, 103), Y = Q.cadre(SS, W / 2 + .12 * SS, mob ? 262 : 274, dk, orb, [[-1.38, -.98, -.45], [1.18, -.98, -.45], [1.18, 1.15, -.45], [-1.38, 1.15, -.45], [-1.22, 1.0, 1.84], [-1, -.8, .93]], W, 80, 408), I = Y.I;
+      Q.scene(ctx, function(){ var eauC = dk ? "#2c6a94" : "#a9d8f2", vr = dk ? "rgba(190,215,245,.8)" : "rgba(50,95,140,.75)", lv = .78, hv = .93;
+        Q.calque(mem, ctx, W, H, "d" + W + Y.S.toFixed(1), function(x){ Y.socle(x, -1.38, 1.18, -.98, 1.15, {sol:"carrelage", ep:.15}); Y.poly(x, [[-.95, -.72, 0], [1.1, -.72, 0], [1.1, .92, 0], [-.95, .92, 0]], dk ? "#0b1830" : "#34587f", .2); });
+        function arete(p, q, w){ var A = I(p[0], p[1], p[2]), B = I(q[0], q[1], q[2]); D.line(ctx, [A, B], vr, w || 1.6); }
+        /* fond de la cuve, parois arrière, eau */
+        Y.poly(ctx, [[-1, -.8, 0], [1, -.8, 0], [1, .8, 0], [-1, .8, 0]], D.shade(eauC, -.12)); Y.poly(ctx, [[-1, -.8, 0], [1, -.8, 0], [1, -.8, lv], [-1, -.8, lv]], D.shade(eauC, dk ? -.1 : .28)); Y.poly(ctx, [[-1, -.8, 0], [-1, .8, 0], [-1, .8, lv], [-1, -.8, lv]], D.shade(eauC, dk ? -.2 : .12)); arete([-1, -.8, 0], [-1, -.8, hv]); arete([-1, -.8, 0], [1, -.8, 0], 1); arete([-1, -.8, 0], [-1, .8, 0], 1); arete([-1, -.8, hv], [1, -.8, hv]); arete([-1, -.8, hv], [-1, .8, hv]);
+        if (st.br > 0) Y.poly(ctx, [[-1, -.8, .01], [1, -.8, .01], [1, .8, .01], [-1, .8, .01]], "#e0564a", .22 * st.br);
+        ctx.save(); ctx.globalAlpha *= st.al; Y.disque(ctx, .04, .04, .012, RG * .92, "#0c2c50", .22);
+        /* solutés : une bille = 10 mOsm/L */
+        var uf = forme(Math.max(1, st.V)), rg = RG * D.lerp(1, .84, uf) * (st.V < 1 ? .9 : 1) + .06, rz = RG * D.lerp(.34, .84, uf) + .07; var NB = [[Math.round(2 * a / 10), NAC], [Math.round(b / 10), GLC], [Math.round(d / 10), URC]], LL = [], n = 0, pris = 0; NB.forEach(function(z, s){ for (i = 0; i < z[0] && n < POS.length; i++, n++) (function(p, s, i, col){ var f = s === 2 ? D.clamp(st.ue * 1.5 - i / Math.max(1, z[0]) * .5, 0, 1) * .5 : 0, ent = s === 2 && i % 2 === 0 ? D.ease(Math.min(1, f * 2)) : 0, A = D.lerp(p[0], p[0] * .25, ent) + .025 * Math.sin(T0 * 1.1 + p[3]), B = D.lerp(p[1], p[1] * .25, ent) + .025 * Math.cos(T0 * .9 + p[3] * 2), C = D.lerp(p[2], ZG, ent) + .02 * Math.sin(T0 * 1.3 + p[3] * 3), gr = st.br > .5 ? 0 : Math.hypot(Math.hypot(A, B) / rg, (C - ZG) / rz); if (gr < 1 && !ent){ A = D.clamp(A / Math.max(.05, gr), -.94, .94); B = D.clamp(B / Math.max(.05, gr), -.74, .74); C = D.clamp(ZG + (C - ZG) / Math.max(.05, gr), .05, .74); } if (ent >= .97) return; LL.push([Y.prof(A, B), function(){ Y.bille(ctx, A, B, C, s === 0 ? .038 : s === 1 ? .05 : .042, col); }]); })(POS[n], s, i, z[1]); });
+        LL.sort(function(p, q){ return p[0] - q[0]; }); var pg = 0; LL.forEach(function(z){ if (!pg && z[0] >= 0){ globule(ctx, Y, dk); pg = 1; } z[1](); }); if (!pg) globule(ctx, Y, dk);
+        /* hémoglobine qui s'échappe */
+        if (st.br > 0) for (i = 0; i < 46; i++){ var an = .7 + .9 * ((i * .618) % 1) * 2.4 - .6, rr = .3 + st.br * (.25 + .75 * ((i * .414) % 1)) * .85 + .02 * Math.sin(T0 + i), A = D.clamp(rr * Math.cos(an), -.93, .93), B = D.clamp(rr * Math.sin(an), -.73, .73); ctx.save(); ctx.globalAlpha *= Math.min(1, st.br * 3) * .9; Y.bille(ctx, A, B, .12 + .52 * ((i * .27) % 1), .03, "#d8362f"); ctx.restore(); }
+        /* flèches de l'eau */
+        var dv = on ? (t > 7.3 && t < 10.3 || t > 20.6 && t < 22.9 ? 1 : t > 13.2 && t < 15.6 ? -1 : 0) : Math.abs(m.V - st.V) > .03 && !st.br ? (m.V > st.V ? 1 : -1) : 0; if (dv) [.1, 1.47, 2.75, -1.1].forEach(function(an, j){ var s = (T0 * .9 + j * .2) % 1, r0 = dv > 0 ? 1.12 - .16 * s : .68 + .16 * s, r1 = r0 - dv * .32, al = Math.sin(Math.PI * s), cx = Math.cos(an), cy = Math.sin(an) * .9; ctx.save(); ctx.globalAlpha *= .25 + .75 * al; Y.fleche(ctx, [cx * (r0 + dv * .012), cy * (r0 + dv * .012), ZG + .04], [cx * (r1 - dv * .03), cy * (r1 - dv * .03), ZG + .04], mob ? 7 : 8.5, "#ffffff"); Y.fleche(ctx, [cx * r0, cy * r0, ZG + .04], [cx * r1, cy * r1, ZG + .04], mob ? 4.5 : 5.5, EAU); ctx.restore(); });
+        ctx.restore();
+        /* surface de l'eau, parois avant */
+        Y.poly(ctx, [[-1, -.8, lv], [1, -.8, lv], [1, .8, lv], [-1, .8, lv]], st.br > 0 ? D.mix(dk ? "#4b8fbf" : "#d5effc", "#e88078", st.br * .6) : dk ? "#4b8fbf" : "#d5effc", .20); Y.poly(ctx, [[-1, .8, 0], [1, .8, 0], [1, .8, lv], [-1, .8, lv]], st.br > 0 ? D.mix("#7cc2ea", "#e05a50", st.br * .7) : "#7cc2ea", .17); Y.poly(ctx, [[1, -.8, 0], [1, .8, 0], [1, .8, lv], [1, -.8, lv]], st.br > 0 ? D.mix("#4e9fd0", "#c9443b", st.br * .7) : "#4e9fd0", .20);
+        [[[-1, .8, lv], [1, .8, lv]], [[1, .8, lv], [1, -.8, lv]], [[-1, -.8, lv], [1, -.8, lv]], [[-1, -.8, lv], [-1, .8, lv]]].forEach(function(z){ var A = I(z[0][0], z[0][1], z[0][2]), B = I(z[1][0], z[1][1], z[1][2]); D.line(ctx, [A, B], dk ? "rgba(150,205,240,.8)" : "rgba(255,255,255,.95)", 1.8); });
+        arete([-1, .8, 0], [1, .8, 0]); arete([1, .8, 0], [1, -.8, 0]); arete([-1, .8, 0], [-1, .8, hv]); arete([1, .8, 0], [1, .8, hv], 2); arete([1, -.8, 0], [1, -.8, hv]); arete([-1, .8, hv], [1, .8, hv], 2); arete([1, .8, hv], [1, -.8, hv], 2); [[.86, .801, .1], [.86, .801, .3]].forEach(function(){}); D.line(ctx, [I(-.86, .8, .08), I(-.86, .8, .62)], "rgba(255,255,255,.55)", 3);
+        /* potence et poche de perfusion */
+        var mt = dk ? "#9fb4cf" : "#7d8ea3"; Y.ombre(ctx, -1.22, 1.0, .13, .25); Y.cyl(ctx, -1.22, 1.0, 0, .12, .05, mt); Y.tige(ctx, [-1.22, 1.0, .05], [-1.22, 1.0, 1.8], .035, mt); Y.tige(ctx, [-1.22, 1.0, 1.8], [-.84, .62, 1.8], .03, mt); var col = d > 0 ? URC : b > 0 ? GLC : a > 0 ? NAC : "#8fd0f5", p = I(-.84, .62, 1.74), lw = SS * .38, lh = SS * .50, x0 = p[0] - lw / 2, y0 = p[1]; D.line(ctx, [[p[0], p[1] - 4], [p[0], p[1] + 5]], mt, 2); var tb = I(-.84, .62, .92); D.line(ctx, [[p[0], y0 + lh], [p[0], y0 + lh + 10], [tb[0], tb[1]]], dk ? "#cfe0f6" : "#ffffff", 4); D.line(ctx, [[p[0], y0 + lh], [p[0], y0 + lh + 10], [tb[0], tb[1]]], D.mix(col, "#ffffff", .35), 2);
+        D.rr(ctx, x0, y0 + 3, lw, lh, 7); ctx.fillStyle = dk ? "rgba(200,220,245,.35)" : "rgba(255,255,255,.88)"; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = D.mix(col, "#ffffff", a + b + d > 0 ? .45 : .2); ctx.globalAlpha *= .85; ctx.fillRect(x0, y0 + 3 + lh * .24, lw, lh); ctx.restore(); D.rr(ctx, x0, y0 + 3, lw, lh, 7); ctx.strokeStyle = vr; ctx.lineWidth = 1.5; ctx.stroke(); for (i = 0; i < 4; i++) D.line(ctx, [[x0 + lw - 8, y0 + 3 + lh * (.36 + .15 * i)], [x0 + lw - 2, y0 + 3 + lh * (.36 + .15 * i)]], vr, 1.2);
+        var dg = (T0 * .9) % 1, y1 = I(-.84, .62, .70)[1]; D.disc(ctx, tb[0], D.lerp(tb[1], y1, dg * dg), Math.max(2.2, SS * .026), D.mix(col, "#ffffff", .1)); G.poche = [p[0] + lw / 2, y0 + lh * .5]; });
+      /* étiquettes */
+      var seul = (a > 0) + (b > 0) + (d > 0) < 2, U1 = seul && !mob ? " mmol/L" : "", L = a + b + d <= 0 ? [["eau pure", EAU]] : on && a > 0 && a < 153.5 || on && a > 154.5 && a < 299.5 ? [["NaCl", NAC]] : [a > 0 ? [Math.round(a) === 154 && !b && !d ? "NaCl 0,9 %" : Math.round(a) === 300 && !b && !d ? "NaCl 1,8 %" : "NaCl " + D.fx(a, 0) + U1, NAC] : 0, b > 0 ? ["glucose " + D.fx(b, 0) + U1, D.OTX] : 0, d > 0 ? ["urée " + D.fx(d, 0) + U1, URC] : 0].filter(Boolean); if ((mob || !seul) && a + b + d > 0 && L[0][0].indexOf("%") < 0 && L[0][0] !== "NaCl") L.push(["mmol/L", "#5f6b7a"]); L = L.map(function(z){ return [z[0], z[1], mob ? 13.5 : 15]; }); Q.tag(ctx, G.poche[0] + (L.some(function(z){ return z[0].length > 12; }) ? 84 : 62), D.clamp(G.poche[1] - 8, 92 + L.length * 9, 360), L, G.poche[0] - 1, G.poche[1], W);
+      var g = I(.16, -.5, ZG + .1); Q.tag(ctx, W - 62, mob ? 112 : 108, ecl ? [["il a éclaté", "#c8372d", mob ? 14 : 15]] : [["volume", "#10305c", 14], [D.fx(on ? st.V : Math.min(st.V, 1.55), 2) + " V₀", st.V < .8 || st.V > 1.1 ? "#c8372d" : "#0f7a5c", mob ? 15 : 17]], g[0], g[1], W);
+      if (!SFA.studio) orb.conseil(ctx, 92, 396, T0);
+      /* carte : ce qui est dehors, ce qui retient l'eau, le volume */
+      var yc = 412, x1 = 14, wc = W - 28; Q.carte(ctx, x1, yc, wc, H - yc - 12); var bx = x1 + (mob ? 94 : 108), bw = wc - (mob ? 94 : 108) - 58, mx = Math.max(600, m.osm), ec = bw / mx, hb = 22, y1 = yc + 35, y2 = yc + 67; G.x0 = bx; G.ec = ec;
+      D.T(ctx, mob ? "en mOsm/L" : "dehors, en mOsm/L", x1 + 14, yc + 17, {s:13, w:700, c:D.MUT, a:"left"});
+      [[y1, "osmolarité", [[2 * a, NAC], [b, GLC], [d, URC]], m.osm], [y2, "tonicité", [[2 * a, NAC], [b, GLC]], m.ton]].forEach(function(z){ D.T(ctx, z[1], bx - 14, z[0] + hb / 2, {s:mob ? 13.5 : 15, w:800, a:"right"}); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, bx, z[0], bw, hb, 6); ctx.clip(); ctx.fillStyle = dk ? "#22344f" : "#e6ecf3"; ctx.fillRect(bx, z[0], bw, hb); var q = bx; z[2].forEach(function(s){ ctx.fillStyle = s[1]; ctx.fillRect(q, z[0], s[0] * ec, hb); q += s[0] * ec; }); ctx.restore(); }); D.T(ctx, D.fx(z[3], 0), bx + bw + 14, z[0] + hb / 2, {s:16, w:800, a:"left"}); });
+      var xi = bx + 300 * ec; D.line(ctx, [[xi, y1 - 5], [xi, y2 + hb + 6]], "#c8372d", 2, [5, 4]); D.T(ctx, "dedans : 300", xi, y2 + hb + 15, {s:13.5, w:800, c:D.RED});
+      if (!on){ G.g = [bx + 2 * a * ec, y1 + hb / 2]; D.appel(ctx, G.g[0], G.g[1], 8, NAC, T0); D.dot(ctx, G.g[0], G.g[1], NAC, 8); } else G.g = null;
+      var xx = x1 + wc - 14; [["urée", URC], ["glucose", GLC], ["NaCl", NAC]].forEach(function(z){ xx -= D.tw(ctx, z[0], 13, 700); D.T(ctx, z[0], xx, yc + 17, {s:13, w:700, c:D.MUT, a:"left"}); xx -= 9; D.raw(ctx, function(){ D.disc(ctx, xx, yc + 17, 4.5, z[1]); }); xx -= 13; });
+      /* réglette du volume */
+      var yv = yc + 153, vx = function(v){ return bx + (D.clamp(v, .4, 1.6) - .4) / 1.2 * bw; }; D.T(ctx, "volume", bx - 14, yv, {s:mob ? 13.5 : 15, w:800, a:"right"}); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, bx, yv - 6, bw, 12, 6); ctx.clip(); [[.4, .8, "#e9a29a"], [.8, 1.1, "#58b894"], [1.1, 1.5, "#8cc7ee"], [1.5, 1.6, "#d8362f"]].forEach(function(z){ ctx.fillStyle = dk ? D.shade(z[2], -.3) : z[2]; ctx.fillRect(vx(z[0]), yv - 6, vx(z[1]) - vx(z[0]) + 1, 12); }); ctx.restore(); });
+      [[.5, "½ V₀"], [1, "V₀"], [1.5, "1,5 V₀"]].forEach(function(z){ D.T(ctx, z[1], vx(z[0]), yv + 19, {s:13, w:700, c:z[0] === 1.5 ? D.RED : D.MUT}); }); D.T(ctx, "éclate", vx(1.5), yv - 17, {s:13, w:800, c:D.RED}); D.dot(ctx, vx(st.V), yv, D.INK, 8);
+      V.end();
+      ro.set(0, D.fx(m.osm, 0)); ro.set(1, D.fx(m.ton, 0)); ro.set(2, m.V >= 9 ? "∞ (il éclate)" : D.fx(m.V, 2)); ro.set(3, ver);
+      nt(d > 0 && (tm.value === "imm" && !on || on && t < 20.2) ? "Juste après l'immersion, l'urée n'est pas encore entrée : l'eau suit l'osmolarité totale. Elle entre ensuite, et l'eau la suit." : "Intérieur du globule : ≈ 300 mOsm/L de solutés qui ne sortent pas. À l'équilibre V = 300/tonicité × V₀ ; il éclate vers 1,5 V₀ (sa membrane ne s'étire presque pas).", ver === "isotonique" ? "" : "warn"); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { st.al = 1; var m = modele(+na.value, +gl.value, +ur.value), im = tm.value === "imm", cb = Math.min(1.56, m.V); if (m.V <= 1.5 && st.br > 0){ st.V = 1; st.br = 0; } st.ue = D.clamp(st.ue + (im || +ur.value === 0 ? -dt * 2 : dt * .5), 0, 1); if (st.br <= 0) st.V += D.clamp(cb - st.V, -.55 * dt, .55 * dt) * (Math.abs(cb - st.V) < .004 ? 1 : 1); if (st.V >= 1.5 && m.V > 1.5) st.br = Math.min(1, st.br + dt * .9); } render(); }).play();
   }
 });
+})();
+/* </v8 ub-c03-osmose-gr> */
 
 /* <v8 ub-c03-transporteur-saturation> */
 (function(){
@@ -440,7 +481,7 @@ SFA.sim({
   titre:"Diffusion simple contre transporteur : saturation et compétition",
   resume:"Six transporteurs basculent un par un : quand ils sont tous occupés, le flux plafonne à Jmax ; un compétiteur leur vole des places.",
   but:"Glisse le point le long de la courbe pour changer la concentration extérieure : les transporteurs se remplissent jusqu'à la saturation, tandis que la diffusion simple à travers les lipides reste proportionnelle. Ajoute un compétiteur (rouge) et observe Km apparent. Glisse la maquette pour la tourner.",
-  aRetenir:"Diffusion simple : J = k·C (droite, jamais saturée). Transport facilité (uniport) : J = Jmax·C / (Km + C), saturable et spécifique ; Jmax = nombre de transporteurs × vitesse de cycle, et J = Jmax/2 quand C = Km. Un compétiteur augmente Km apparent (Km·(1 + I/Ki)) sans changer Jmax. Un canal ou un transporteur facilité va dans le sens du gradient ; seul le transport actif (pompe) travaille CONTRE le gradient, au prix d'ATP (Na⁺/K⁺ : 3 Na⁺ sortent, 2 K⁺ entrent par ATP).",
+  aRetenir:"Diffusion simple : J = k·C (droite, jamais saturée). Transport facilité (uniport) : J = Jmax·C / (Km + C), saturable et spécifique ; Jmax = nombre de transporteurs × vitesse de cycle, et J = Jmax/2 quand C = Km. Un compétiteur augmente Km apparent (Km·(1 + I/Ki)) sans changer Jmax. Un canal ou un transporteur facilité va dans le sens du gradient ; seul le transport actif travaille CONTRE le gradient, au prix d'énergie : l'ATP pour une pompe (Na⁺/K⁺ : 3 Na⁺ sortent, 2 K⁺ entrent par ATP), le gradient de Na⁺ pour un cotransport (Na⁺/glucose).",
   piege:"Le transport facilité est PASSIF : il n'utilise pas d'ATP et s'arrête à l'équilibre. Saturé ne veut pas dire actif.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c);
@@ -509,7 +550,7 @@ SFA.sim({
       var lo = v.C > 12.5, lw = 112 / (A.R - A.L) * 20, xg = lo ? 3.2 : 20 - lw, xd = xg + lw, yh = A.Y(kd.value * xd) - 12; if (ad > 0.5 && kd.value > 0 && v.I === 0 && yh - 14 > A.Y(f0(xg)) && yh > A.T) D.T(ctx, "diffusion simple", A.X(xg), yh, {s:14, w:800, c:"#0f7a5c", a:"left"});
       var px = A.X(v.C), py = A.Y(m.jf); D.line(ctx, [[px, A.B], [px, py]], D.MUT, 1.3, [3, 4]); if (!on) D.appel(ctx, px, py, 9, "#6236c4", T0); if (ad > 0.5 && m.jd <= ym) D.dot(ctx, px, A.Y(m.jd), "#0f7a5c", 5); D.dot(ctx, px, py, v.I > 0 ? "#c8372d" : "#6236c4", 7.5); V.end();
       ro.set(0, D.nz(m.kma, 2) + " mmol/L"); var q1 = on && t < 3.2; ro.set(1, q1 ? "?" : jt + " µmol/min"); ro.set(2, on && t < 15.2 ? "?" : D.nz(m.jd, 1) + " µmol/min"); ro.set(3, q1 ? "?" : D.nz(m.s * 100, 0) + " %" + (v.I > 0 ? " (rival : " + D.nz(m.i * 100, 0) + " %)" : ""));
-      nt(v.I > 0 ? "Le compétiteur (rouge) occupe des transporteurs sans être transporté : Km apparent monte, Jmax ne change pas. Avec assez de substrat, on retrouve le même plafond." : "Transporteur foncé : en plein cycle ; clair : il attend, poche ouverte vers le dehors. Une molécule à la fois : quand presque tous sont occupés, en ajouter dehors ne change presque plus rien. Cycles très ralentis, valeurs d'exemple."); }
+      nt(v.I > 0 ? "Le compétiteur (rouge) occupe des transporteurs sans être transporté : Km apparent monte, Jmax ne change pas. Avec assez de substrat, on retrouve le même plafond." : "Transporteur foncé : en plein cycle ; clair : il attend, poche ouverte vers le dehors. Une molécule à la fois : quand presque tous sont occupés, en ajouter dehors ne change presque plus rien. On compte seulement ce qui entre (concentration négligeable dedans). Cycles très ralentis, valeurs d'exemple."); }
     k.draw(function(){ if (!demo.on) lire(); render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play(); drive(0);
   }
 });

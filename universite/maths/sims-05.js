@@ -978,56 +978,94 @@ SFA.sim({
 /* </v8 um-c05-oscillateur> */
 
 /* 5 ---- oscillateur forcé et résonance (3D) ---- */
+/* <v8 um-c05-resonance> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : une masse suspendue que l'on pousse à trois rythmes, sa courbe x(t), puis la courbe de résonance A(ω) ; vue de biais, x(t) devient une spirale (x ; v ; t) */
+var M = D.M, H = 620, W0 = 2, TT = 24;
+function floorNice(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * d; }
+function amp(w, z){ return 1 / Math.sqrt(Math.pow(W0 * W0 - w * w, 2) + Math.pow(2 * z * W0 * w, 2)); }
+/* solution exacte à partir du repos : x(0) = 0, x'(0) = 0 */
+function resout(w, z){ var A = amp(w, z), ph = Math.atan2(2 * z * W0 * w, W0 * W0 - w * w), wd = W0 * Math.sqrt(1 - z * z), a = z * W0, x0 = A * Math.cos(ph), v0 = A * w * Math.sin(ph), C1 = -x0, C2 = (-v0 + a * C1) / wd;
+  return {A: A, ph: ph, x: function(t){ return A * Math.cos(w * t - ph) + Math.exp(-a * t) * (C1 * Math.cos(wd * t) + C2 * Math.sin(wd * t)); }, v: function(t){ return -A * w * Math.sin(w * t - ph) + Math.exp(-a * t) * ((-a * C1 + wd * C2) * Math.cos(wd * t) + (-a * C2 - wd * C1) * Math.sin(wd * t)); }}; }
 SFA.sim({
   id: "um-c05-resonance", ch: "c05", tag: "Résonance (3D)",
   titre: "Oscillateur forcé : la résonance, de la courbe de réponse à la spirale en 3D",
-  resume: "x″ + 2ζω₀x′ + ω₀²x = cos ωt. Balaye la fréquence excitatrice ω, vois l'amplitude exploser près de ω₀ et regarde la trajectoire (x, v, t) s'enrouler vers une ellipse. Tourne la vue 3D à la souris.",
-  but: "Règle la fréquence ω de la force et l'amortissement ζ (ω₀ = 2 rad/s). En haut : courbe de résonance A(ω) avec le point de fonctionnement. Au milieu : x(t) à partir du repos (régime transitoire puis permanent). En bas : la trajectoire dans l'espace (x, v/ω₀, t) — fais-la tourner en la tirant.",
-  aRetenir: "Solution = transitoire (qui meurt, e^(−ζω₀t)) + régime permanent x_p = A cos(ωt − φ) avec A = 1/√((ω₀² − ω²)² + (2ζω₀ω)²). Pic de résonance en ω_r = ω₀√(1 − 2ζ²) (si ζ < 1/√2) ; plus ζ est petit, plus le pic est haut (A ≈ 1/(2ζω₀²)). Sans frottement, A → ∞ : l'énergie s'accumule à chaque cycle.",
+  resume: "On pousse une masse à trois rythmes : trop lent, au bon rythme, trop vite. Son amplitude s'envole près de ω₀. Vue de biais, sa courbe x(t) est une spirale qui s'enroule vers une ellipse.",
+  but: "Glisse le point rouge sur la courbe du bas : tu changes le rythme ω de la force, et l'amplitude A suit. Change l'amortissement ζ pour écraser ou affiner le pic. Glisse la courbe du haut pour la faire tourner : tu vois la spirale (x ; v ; t).",
+  aRetenir: "Solution = transitoire (qui meurt, e^(−ζω₀t)) + régime permanent x_p = A cos(ωt − φ) avec A = 1/√((ω₀² − ω²)² + (2ζω₀ω)²). Pic de résonance en ω_r = ω₀√(1 − 2ζ²) (si ζ < 1/√2) ; plus ζ est petit, plus le pic est haut (A ≈ 1/(2ζω₀²)). Sans frottement, à ω = ω₀, l'amplitude croît sans limite : chaque poussée apporte de l'énergie.",
   piege: "La fréquence de résonance n'est pas exactement ω₀ dès qu'il y a du frottement (ω_r < ω₀), et au démarrage la réponse oscille de façon irrégulière (battements) avant de se stabiliser.",
   build: function(k, S){
-    var c0 = k.canvas(96), c = k.canvas(220), c2 = k.canvas(190), c3 = k.canvas(320), st = {t: 0, az: 0.7, el: 0.45, drag: false, lx: 0, ly: 0};
-    var w0 = 2, wv = k.slider("Fréquence de la force ω", 0.2, 5, 0.01, 1.6, "rad/s"), zt = k.slider("Amortissement ζ", 0.03, 0.9, 0.01, 0.12, "");
-    var ro = k.readouts(["Amplitude permanente A(ω)", "Amplification A(ω)/A(0)", "Déphasage φ", "Fréquence de résonance ω_r"]), nt = k.note("", "");
-    var TT = 40, lp = k.loop(function(dt){ st.t += dt * 2; if (st.t > TT) st.t = 0; k.redraw(); }); lp.play();
-    k.button("Relancer depuis le repos", function(){ st.t = 0; }, true);
-    c.cv.style.touchAction = "none"; c.cv.style.cursor = "ew-resize";
-    c.pointer(function(t, p){ if (t === "down" || t === "drag"){ var X0 = 46, X1 = c.W - 16; wv.set(Math.round(cl(0.2 + (p.x - X0) / (X1 - X0) * 4.8, 0.2, 5) * 100) / 100); k.redraw(); } });
-    c3.pointer(function(t, p){ if (t === "down"){ st.drag = true; st.lx = p.x; st.ly = p.y; } else if (t === "drag"){ st.az += (p.x - st.lx) * 0.012; st.el = cl(st.el + (p.y - st.ly) * 0.01, -1.3, 1.3); st.lx = p.x; st.ly = p.y; } else if (t === "up") st.drag = false; });
-    function sol(w, z){
-      var A = 1 / Math.sqrt(Math.pow(w0 * w0 - w * w, 2) + Math.pow(2 * z * w0 * w, 2)), ph = Math.atan2(2 * z * w0 * w, w0 * w0 - w * w), wd = w0 * Math.sqrt(1 - z * z), a = z * w0;
-      var xp0 = A * Math.cos(ph), vp0 = A * w * Math.sin(ph), C1 = -xp0, C2 = (-vp0 + a * C1) / wd;
-      return {A: A, ph: ph, x: function(t){ var e = Math.exp(-a * t); return A * Math.cos(w * t - ph) + e * (C1 * Math.cos(wd * t) + C2 * Math.sin(wd * t)); }, v: function(t){ var e = Math.exp(-a * t); return -A * w * Math.sin(w * t - ph) + e * ((-a * C1 + wd * C2) * Math.cos(wd * t) + (-a * C2 - wd * C1) * Math.sin(wd * t)); }};
-    }
-    function pj(x, y, z, cx, cy, s){ var ca = Math.cos(st.az), sa = Math.sin(st.az), ce = Math.cos(st.el), se = Math.sin(st.el), X = x * ca - y * sa, Y = x * sa + y * ca; return [cx + s * X, cy - s * (z * ce + Y * se)]; }
-    k.draw(function(){
-      c.clear(); c2.clear(); c3.clear(); c0.clear(); var Z = zt.value, Wv = wv.value, s = sol(Wv, Z), t = Math.min(st.t, TT), i;
-      var Am = function(w){ return 1 / Math.sqrt(Math.pow(w0 * w0 - w * w, 2) + Math.pow(2 * Z * w0 * w, 2)); }, Ar = 0.25; for (i = 0; i <= 500; i++) Ar = Math.max(Ar, Am(0.2 + 4.8 * i / 500));
-      var ax = D.axes(c, {x0: 0, x1: 5, y0: 0, y1: Ar * 1.12, xl: "ω (rad/s)", yl: "A(ω)"}); D.fn(c, ax, Am, P.violet, 3.2); vl(c, ax, w0, "#9aa5b4", [4, 4], 1.2); lab(c, "ω₀", ax.X(w0), ax.B + 14, "#6b7380", 12); D.label(c, "glisse le point rouge", ax.R - 6, ax.T + 4, {color:P.red, align:"right", base:"top", size:10.5});
-      pt(c, ax, Wv, s.A, P.red, 6.5); var wr = Z < Math.SQRT1_2 ? w0 * Math.sqrt(1 - 2 * Z * Z) : 0; if (wr > 0) { pt(c, ax, wr, Am(wr), P.amber, 4.5); }
-      var Rt = 0.2; for (i = 0; i <= 400; i++){ var tq = TT * i / 400; Rt = Math.max(Rt, Math.abs(s.x(tq)), Math.abs(s.v(tq)) / w0); } Rt *= 1.1; var ax2 = D.axes(c2, {x0: 0, x1: TT, y0: -Rt, y1: Rt, xl: "t (s)", yl: "x(t)"}), N = 700, pts = [], f1 = [];
-      for (i = 0; i <= N; i++){ var tt = TT * i / N; pts.push([tt, s.x(tt)]); } poly(c2, ax2, pts, P.acc, 2.4);
-      D.fn(c2, ax2, function(u){ return 0.0 * u; }, "#9aa5b4", 1, [3, 3]); var fa = Math.min(Rt * 0.5, 0.5); D.fn(c2, ax2, function(u){ return fa * Math.cos(Wv * u); }, "rgba(194,106,12,.35)", 1.4);
-      pt(c2, ax2, t, s.x(t), P.red, 6); vl(c2, ax2, t, "#b6bfcc", [3, 4], 1.2); lab(c2, "force (orange)", ax2.R - 6, ax2.T + 12, P.amber, 11, "right");
-      // masse-ressort
-      var W0 = c0.W, Y0 = c0.H / 2, sc = (W0 - 140) / 2 / Rt, xm = W0 / 2 + 30 + s.x(t) * sc, c0x = c0.ctx; c0x.fillStyle = "#6b7380"; c0x.fillRect(14, Y0 - 24, 8, 48); springDraw(c0, 22, xm - 18, Y0, 9, P.teal); c0x.fillStyle = P.acc; c0x.fillRect(xm - 18, Y0 - 18, 36, 36); D.line(c0, W0 / 2 + 30, Y0 - 26, W0 / 2 + 30, Y0 + 26, "#9aa5b4", 1.2, [3, 3]);
-      var fq = Math.cos(Wv * t) * 46; if (Math.abs(fq) > 4) D.arrow(c0, xm + (fq > 0 ? 22 : -22), Y0 - 30, xm + (fq > 0 ? 22 : -22) + fq, Y0 - 30, P.amber, 3); D.label(c0, "force excitatrice", W0 - 12, 16, {color:P.amber, align:"right", size:10.5});
-      // 3D
-      var cx3 = c3.W / 2, cy3 = c3.H / 2 + 8, vs = w0, R = Rt, sc3 = Math.min(c3.W * 0.34, c3.H * 0.42) / R, zh = c3.H * 0.30 / 1, ctx3 = c3.ctx;
-      function P3(x, y, tz){ return pj(x, y, (tz / TT - 0.5) * 1.5 * R, cx3, cy3, sc3); }
-      var corners = [[-R, -R], [R, -R], [R, R], [-R, R]];
-      ctx3.save(); ctx3.strokeStyle = "rgba(138,149,163,.55)"; ctx3.lineWidth = 1.2;
-      [0, TT].forEach(function(tz){ ctx3.beginPath(); corners.forEach(function(q, ii){ var p = P3(q[0], q[1], tz); ii ? ctx3.lineTo(p[0], p[1]) : ctx3.moveTo(p[0], p[1]); }); ctx3.closePath(); ctx3.fillStyle = tz === 0 ? "rgba(30,63,143,.05)" : "rgba(0,0,0,0)"; ctx3.fill(); ctx3.stroke(); });
-      corners.forEach(function(q){ var a = P3(q[0], q[1], 0), b = P3(q[0], q[1], TT); ctx3.beginPath(); ctx3.moveTo(a[0], a[1]); ctx3.lineTo(b[0], b[1]); ctx3.stroke(); }); ctx3.restore();
-      var a0 = P3(-R, 0, 0), a1 = P3(R, 0, 0), b0 = P3(0, -R, 0), b1 = P3(0, R, 0); D.line(c3, a0[0], a0[1], a1[0], a1[1], "#9aa5b4", 1.2); D.line(c3, b0[0], b0[1], b1[0], b1[1], "#9aa5b4", 1.2); lab(c3, "x", a1[0] + 8, a1[1], "#6b7380", 12); lab(c3, "v/ω₀", b1[0] + 4, b1[1] - 8, "#6b7380", 12);
-      var tl = P3(R, R, TT); lab(c3, "t", tl[0] + 10, tl[1], "#6b7380", 12);
-      var M = 420, last = null, ctx = c3.ctx; ctx.save(); ctx.lineCap = "round"; ctx.lineWidth = 2.4;
-      for (i = 0; i <= M; i++){ var tj = t * i / M, pp = P3(s.x(tj), s.v(tj) / vs, tj), ps = P3(s.x(tj), s.v(tj) / vs, 0); if (last){ ctx.strokeStyle = "hsl(" + (220 - 170 * tj / TT) + ",70%,45%)"; ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(pp[0], pp[1]); ctx.stroke(); ctx.strokeStyle = "rgba(15,27,45,.12)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(last[2], last[3]); ctx.lineTo(ps[0], ps[1]); ctx.stroke(); ctx.lineWidth = 2.4; } last = [pp[0], pp[1], ps[0], ps[1]]; }
-      ctx.restore(); if (last) pt(c3, {X: function(v){ return v; }, Y: function(v){ return v; }}, last[0], last[1], P.red, 5.5);
-      lab(c3, "Projection au sol : portrait de phase (x, v/ω₀)", 10, 14, "#6b7380", 11, "left");
-      ro.set(0, F(s.A, 3)); ro.set(1, F(s.A / Am(0), 2) + " ×"); ro.set(2, F(s.ph * 180 / PI, 1) + "°"); ro.set(3, wr > 0 ? F(wr, 3) + " rad/s" : "pas de pic");
-      nt.set(Z < 0.06 && Math.abs(Wv - w0) < 0.15 ? "Quasi-résonance (amortissement très faible) : l'amplitude permanente atteint " + F(s.A, 2) + " — mais il faut beaucoup de temps pour y arriver à partir du repos." : "Régime permanent : amplitude " + F(s.A, 3) + " (amplification maximale possible ≈ " + F(1 / (2 * Z * Math.sqrt(Math.max(1e-6, 1 - Z * Z))), 1) + " ×), déphasage " + F(s.ph * 180 / PI, 0) + "° (0° bien sous ω₀, 90° à ω₀, 180° bien au-dessus). Le transitoire décroît en e^(−" + F(Z * w0, 2) + "·t).", "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, G = null, drag = null, st = {t: 0, w: 1.6, z: 0.12, psi: 0, phi: 0, run: true}, VUE = {temps: [0, 0], spirale: [0.62, 0.3], phase: [Math.PI / 2, 0]}, libre = false, last = null, lk = "";
+    var sw = k.slider("Fréquence de la force ω", 0.2, 5, 0.01, 1.6, "rad/s", function(){ stop("w"); st.t = 0; }), sz = k.slider("Amortissement ζ", 0.03, 0.9, 0.01, 0.12, "", function(){ stop("z"); });
+    var vu = k.seg("Vue de la trajectoire", [["temps", "x selon t"], ["spirale", "spirale 3D"], ["phase", "x selon v"]], "temps", function(){ stop(); libre = false; });
+    k.button("Relancer depuis le repos", function(){ stop(); st.t = 0; }, true);
+    var demo = D.demo(k, function(){ vu.set("temps"); libre = false; drive(0); }), ro = k.readouts(["Amplitude permanente A(ω)", "Amplification A(ω)/A(0)", "Déphasage φ", "Fréquence de résonance ω_r"]), nt = D.note(k);
+    function lire(){ st.w = +sw.value; st.z = +sz.value; }
+    function stop(q){ if (demo.on){ if (q !== "w") sw.set(st.w); if (q !== "z") sz.set(st.z); } demo.stop(); lire(); }
+    /* ---- démo : trois essais, puis toute la courbe, puis la spirale ---- */
+    var ES = [[0.2, 1, 5.4], [6, 2, 5.4], [11.4, 3.5, 6.4], [19.4, 2, 5]], TIR = [[1, 3.2], [2, 9.4], [3.5, 14]];
+    function drive(t){ var e = ES[0]; ES.forEach(function(z){ if (t >= z[0]) e = z; }); st.w = e[1]; st.z = 0.12; st.t = Math.max(0, (t - e[0]) * e[2]); sw.set(st.w); sz.set(0.12);
+      var a = D.ease(D.u(t, 19.5, 21)), b = D.ease(D.u(t, 22.9, 24.1)), r = D.ease(D.u(t, 25.5, 26.7)); st.psi = (D.lerp(0, 0.62, a) + (Math.PI / 2 - 0.62) * b) * (1 - r); st.phi = 0.3 * a * (1 - b) * (1 - r); }
+    var TI = [[0, "À quel rythme pousser ?", ""],
+      [3.2, [["Lentement : amplitude "], ["0,33", "RO"]], ["la masse suit la force, sans plus"]],
+      [6, [["À son rythme "], ["*ω*_{0}", "VE"], [", elle s'emballe"]], ["chaque poussée tombe au bon moment"]],
+      [11.4, "Trop vite : elle bouge à peine", ["la force change de sens avant qu'elle réponde", "la force change de sens trop tôt"]],
+      [15.4, "Tous les rythmes : un pic", ["l'amplitude *A*, selon le rythme *ω* de la force", "l'amplitude *A* selon le rythme *ω*"]],
+      [19.4, "De biais : une spirale", ["position et vitesse s'enroulent vers un cercle", "elle s'enroule vers un cercle"]],
+      [25.3, [["Au rythme "], ["*ω*_{0}", "VE"], [" : la résonance"]], ["4 fois plus loin qu'avec une force constante", "4 fois plus qu'une force constante"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), b, h; if (!G) return; b = G.A; var bas = p.y > b.T - 20 && p.y < b.B + 26 && p.x > b.L - 12 && p.x < b.R + 14, haut = p.y > G.y0 && p.y < G.y1;
+      if (type === "move"){ c.cv.style.cursor = bas ? "ew-resize" : haut ? "grab" : "default"; return; }
+      if (type === "down"){ if (bas){ stop(); drag = {k: "w"}; } else if (haut){ stop(); libre = true; drag = {k: "v", x: p.x, y: p.y, a: st.psi, b: st.phi}; } }
+      if (drag && (type === "down" || type === "drag")){ if (drag.k === "w"){ var w = D.clamp(Math.round(b.ix(p.x) * 100) / 100, 0.2, 5); if (w !== st.w){ sw.set(w); st.w = w; } } else { st.psi = D.clamp(drag.a + (p.x - drag.x) * 0.009, -0.25, 1.75); st.phi = D.clamp(drag.b + (p.y - drag.y) * 0.008, -0.35, 1.1); } }
+      if (type === "up") drag = null; });
+    /* ---- ressort, amortisseur, masse ---- */
+    function ressort(ctx, x, y0, y1, r, n){ var P = [[x, y0], [x, y0 + 7]], i, a = y0 + 7, b = y1 - 7; for (i = 0; i < n * 2; i++) P.push([x + (i % 2 ? r : -r), a + (b - a) * (i + 0.5) / (n * 2)]); P.push([x, b], [x, y1]); M.line(ctx, P, "EN", 1.7); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), w = st.w, z = st.z, i; M.page(ctx, W, H); var ck = w + "/" + z; if (lk !== ck){ last = resout(w, z); lk = ck; } var s = last, A = s.A;
+      function part(o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fn(); ctx.restore(); } }
+      var wr = z < Math.SQRT1_2 ? W0 * Math.sqrt(1 - 2 * z * z) : 0, pic = wr > 0 ? amp(wr, z) : 0.25, Rt = pic * 1.12, tp = st.t, t0 = Math.max(0, tp - TT), deg = s.ph * 180 / Math.PI, n2 = function(v){ return D.nz(v, 2); };
+      if (on) M.head(ctx, W, h[1], h[2] || null, D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Amplitude "], ["*A* ≈ " + n2(A), "RO"]], Math.abs(w - wr) < 0.06 && wr > 0 ? ["résonance : " + n2(A * 4) + " fois plus qu'une force constante", "résonance : × " + n2(A * 4)] : [(w < W0 ? "*ω* < *ω*_{0}" : w > W0 ? "*ω* > *ω*_{0}" : "*ω* = *ω*_{0}") + " : × " + n2(A * 4) + " par rapport à une force constante", "× " + n2(A * 4) + " par rapport à une force constante"]);
+      /* ---- équation : le mouvement, puis l'amplitude ---- */
+      var fA = on ? D.u(t, 15.4, 15.8) * (1 - D.u(t, 19.2, 19.5)) : 0, yq = 110, se = mob ? 26 : 30;
+      part(1 - fA, function(){ M.eq(ctx, [["*x*″ + 2*ζω*_{0}*x*′ + *ω*_{0}^{2}*x*", "BL"], [" = ", "EN"], ["cos *ωt*", "OR"]], W / 2, yq, {s: se, mx: W - 36}); var ok = on ? (t < 6 ? t > 3.2 : t < 11.4 ? t > 9.4 : t < 19.4 ? t > 14 : t > 24.1) : 1; M.eq(ctx, [["*ω* = " + n2(w) + " rad/s", "OR"]].concat(ok ? [["   →   ", "EN"], ["*A* ≈ " + n2(A), "RO"]] : []), W / 2, yq + 37, {s: mob ? 20 : 22, mx: W - 36}); });
+      part(fA, function(){ M.eq(ctx, [["*A*", "RO"], [" = ", "EN"], {f: ["1", [{q: [{p: [["*ω*_{0}^{2} − *ω*^{2}", "EN"]], e: "2"}, [" + ", "EN"], {p: [["2*ζω*_{0}*ω*", "EN"]], e: "2"}]}]]}], W / 2, yq + 14, {s: se, mx: W - 36}); });
+      /* ---- en haut : la masse suspendue et sa trajectoire ---- */
+      var yp = 176, yc = 290, PX = 64 / Rt, mx = mob ? 52 : 64, L = mob ? 118 : 146, R = W - 34, Lh = R - L, x = s.x(tp), v = s.v(tp) / W0, ym = yc - x * PX, cp = Math.cos(st.psi), sp = Math.sin(st.psi), ce = Math.cos(st.phi), sf = Math.sin(st.phi), face = Math.abs(st.psi) < 0.02 && Math.abs(st.phi) < 0.02, cx = (L + R) / 2;
+      M.appui(ctx, mx - 36, yp, mx + 36, yp, "EN"); ressort(ctx, mx - 13, yp, ym - 16, 8, 7);
+      M.line(ctx, [[mx + 15, yp], [mx + 15, yp + 20]], "EN", 1.6); M.line(ctx, [[mx + 7, yp + 66], [mx + 7, yp + 20], [mx + 23, yp + 20], [mx + 23, yp + 66]], "EN", 1.6); var yh = D.clamp(ym - 16 - 62, yp + 25, yp + 62); M.line(ctx, [[mx + 8.5, yh], [mx + 21.5, yh]], "EN", 3); M.line(ctx, [[mx + 15, yh], [mx + 15, ym - 16]], "EN", 1.6);
+      M.zone(ctx, function(q){ q.rect(mx - 27, ym - 16, 54, 32); }, "BL", 0.16); M.line(ctx, [[mx - 27, ym - 16], [mx + 27, ym - 16], [mx + 27, ym + 16], [mx - 27, ym + 16], [mx - 27, ym - 16]], "BL", 2); var fo = Math.cos(w * tp) * 32; if (Math.abs(fo) > 2) M.fl(ctx, mx, ym + 16 + (fo > 0 ? 36 : 4), mx, ym + 16 + (fo > 0 ? 36 : 4) - fo, "OR", 3, 9);
+      /* trajectoire : t vers la droite, x vers le haut, v vers toi ; de face c'est x(t) */
+      function P3(u, a, b){ var X = (u - 0.5) * Lh, Z = b * PX, Xr = X * cp + Z * sp, Zr = -X * sp + Z * cp; return [cx + Xr, yc - (a * PX * ce - Zr * sf), Zr * cf() + a * PX * sf]; } function cf(){ return ce; }
+      var gx = floorNice(Rt * 0.97), O = P3(0, 0, 0), ot = P3(1, 0, 0), ax = P3(0, Rt * 1.05, 0), bx = P3(0, -Rt * 1.05, 0), av = P3(0, 0, Rt * 1.15), dt2 = Math.hypot(ot[0] - O[0], ot[1] - O[1]), dv = Math.hypot(av[0] - O[0], av[1] - O[1]);
+      M.line(ctx, [bx, ax], "EN", 1.3); M.fl(ctx, O[0], O[1], ax[0], ax[1] - 6, "EN", 1.3, 8); M.T(ctx, "*x*", ax[0] + 13, ax[1] - 6, {s: 18, c: "BL", a: "center"});
+      if (dt2 > 12){ var ux = (ot[0] - O[0]) / dt2, uy = (ot[1] - O[1]) / dt2; M.fl(ctx, O[0], O[1], ot[0] + ux * 13, ot[1] + uy * 13, "EN", 1.3, 8); if (dt2 > 60) M.T(ctx, "*t*", ot[0] + ux * (face ? 18 : 24), ot[1] + uy * 24 + (face ? 15 : 0), {s: 17, a: "center"}); }
+      if (dv > 12){ var v0 = P3(0, 0, -Rt * 1.05); M.line(ctx, [v0, O], "EN", 1.3); M.fl(ctx, O[0], O[1], av[0], av[1], "EN", 1.3, 8);  }
+      [gx, -gx].forEach(function(g){ var q = P3(0, g, 0); M.line(ctx, [[q[0] - 3.5, q[1]], [q[0] + 3.5, q[1]]], "EN", 1.2); M.T(ctx, D.nz(g, 2), q[0] - 8 - Rt * PX * 1.02 * Math.pow(sp, 6), q[1], {s: 14, c: "GR", a: "right"}); });
+      if (face) for (i = Math.ceil(t0 / 5) * 5; i <= t0 + TT; i += 5) if (i > 0){ var qx = L + (i - t0) / TT * Lh; M.line(ctx, [[qx, yc - 3], [qx, yc + 3]], "EN", 1.1); if (qx > L + 14) M.T(ctx, D.nz(i, 0) + " s", qx, yc + 79, {s: 13.5, c: "GR", a: "center"}); }
+      /* amplitude atteinte */
+      var oA = on ? (t < 6 ? D.u(t, 3.2, 3.6) : t < 11.4 ? D.u(t, 9.4, 9.8) : t < 19.4 ? D.u(t, 14, 14.4) : D.u(t, 26.8, 27.2)) : face ? D.u(tp, 1, 2) : 0; if (face) part(oA, function(){ [A, -A].forEach(function(g){ M.line(ctx, [[L, yc - g * PX], [R, yc - g * PX]], "RO", 1.4, [6, 5]); }); if (A * PX > 17) M.cote(ctx, R + 15, yc, R + 15, yc - A * PX, A * PX > 34 ? "*A*" : "", "RO", 17); });
+      /* la courbe : morceaux du plus loin au plus proche */
+      var N = 300, un = Math.min(1, tp / TT), PT = []; for (i = 0; i <= N; i++){ var tt = t0 + Math.min(tp, TT) * i / N; PT.push(P3(un * i / N, s.x(tt), s.v(tt) / W0)); } var m = 30, SG = []; for (i = 0; i < N / (N / m); i++) SG.push(i); SG.sort(function(a, b){ return PT[Math.round((a + 0.5) * N / m)][2] - PT[Math.round((b + 0.5) * N / m)][2]; });
+      if (!face && dt2 > 60) part(0.5, function(){ var Q0 = PT.map(function(q, j){ var tj = t0 + Math.min(tp, TT) * j / N; return P3(un * j / N, -Rt * 1.05, s.v(tj) / W0); }); if (sf > 0.05) M.line(ctx, Q0, "CL", 1.4); });
+      if (un > 0) SG.forEach(function(j){ var a = Math.round(j * N / m), b = Math.round((j + 1) * N / m), q = PT[Math.round((a + b) / 2)][2], pr = face ? 1 : D.clamp(0.5 + q / (Lh * Math.max(0.35, sp) + 1), 0, 1); M.line(ctx, PT.slice(a, b + 1), M.pale(ctx, "BL", 0.55 * (1 - pr)), face ? 2.4 : 1.7 + 1.2 * pr); });
+      if (dv > 26) M.T(ctx, "*v*/*ω*_{0}", av[0] + (sp > 0.85 ? 24 : -17), av[1] + (sp > 0.85 ? 0 : sf < -0.05 ? -17 : 17), {s: 16, c: "VE", a: "center"}); var q1 = PT[N]; if (face) M.line(ctx, [[mx + 30, ym], [q1[0], ym]], M.pale(ctx, "BL", 0.35), 1.2, [3, 4]); M.pt(ctx, q1[0], q1[1], "BL", 6);
+      if (!on && !SFA.studio && !libre && face) M.T(ctx, "glisse la courbe pour la tourner", R + 14, 390, {s: 14.5, st: "i", c: "GR", a: "right"});
+      /* ---- en bas : amplitude selon ω ---- */
+      var B = M.axes(ctx, {L: 50, R: W - 34, T: 412, B: 556, x0: 0, x1: 5, y0: 0, y1: Rt * 1.06, xt: [[1, "1"], [3, "3"], [4, mob ? null : "4"], [5, null]], yt: [[gx, D.nz(gx, 2)]], ny: "*A*"}); M.T(ctx, "*ω* (rad/s)", B.R + 14, B.B + 16, {s: 15.5, a: "right"}); G = {A: B, y0: 190, y1: 386};
+      M.line(ctx, [[B.X(W0), B.T], [B.X(W0), B.B]], "VE", 1.4, [6, 5]); M.T(ctx, "*ω*_{0} = 2", B.X(W0), B.B + 15, {s: 16, c: "VE", a: "center"}); var fc = on ? D.ease(D.u(t, 15.6, 18.2)) * 5 : 5, fa = function(q){ return amp(q, z); };
+      if (fc > 0.01) M.courbe(ctx, fa, B, 0, fc, "RO", 2.8, null, 260); if (on && fc > 0.01 && fc < 5) M.pt(ctx, B.X(fc), B.Y(fa(fc)), "RO", 4.5);
+      if (on) TIR.forEach(function(g, j){ part(D.u(t, g[1], g[1] + 0.3), function(){ var X = B.X(g[0]), Yv = B.Y(amp(g[0], 0.12)); if (t < 15.8) M.line(ctx, [[X, B.B], [X, Yv]], "RO", 1.4, [3, 3]); M.pt(ctx, X, Yv, "RO", 6.5); M.T(ctx, n2(amp(g[0], 0.12)), X + (j === 1 ? 12 : 0), Yv - (j === 1 ? 6 : 16), {s: 17, c: "RO", a: j === 1 ? "left" : "center"}); }); });
+      else { var X = B.X(w), Yv = B.Y(A); M.line(ctx, [[X, B.B], [X, Yv]], "OR", 1.6, [4, 3]); if (wr > 0.3){ M.line(ctx, [[B.X(wr), B.Y(pic) - 5], [B.X(wr), B.Y(pic) + 5]], "RO", 1.6); } M.poi(ctx, X, Yv, "RO", 8, T0); }
+      M.leg(ctx, W, H - 22, [["cos *ωt* : force", "OR"], ["*x* : position", "BL"], ["*A* : amplitude", "RO"]], mob ? 14.5 : 16); V.end();
+      /* cases et note */
+      var vus = !on || t > 3.2; ro.set(0, "≈ " + D.nz(A, 3)); ro.set(1, "× " + n2(A * 4)); ro.set(2, D.fx(deg, 1) + "°"); ro.set(3, wr > 0 ? "≈ " + D.nz(wr, 3) + " rad/s" : "pas de pic"); if (on && !(t < 6 ? t > 3.2 : t < 11.4 ? t > 9.4 : t < 15.4 ? t > 14 : 1)) [0, 1, 2].forEach(function(j){ ro.set(j, "?"); });
+      nt(on ? (t < 15.4 ? "La masse part du repos. Après un début irrégulier (transitoire), elle oscille au rythme de la force, avec une amplitude A constante." : t < 19.4 ? "Le pic est en ω_r = ω₀√(1 − 2ζ²) ≈ 1,97 rad/s, un peu sous ω₀ = 2 rad/s à cause du frottement (ζ = 0,12)." : t < 25.3 ? "De face, on voit x selon t ; de bout, x selon v/ω₀ : le portrait de phase. Il finit en cercle ici (ω = ω₀), en ellipse sinon." : "Une force constante de même valeur déplacerait la masse de 1/ω₀² = 0,25 ; au rythme ω₀, l'amplitude atteint 1/(2ζω₀²) ≈ 1,04.")
+        : "Régime permanent : x = A cos(ωt − φ), avec φ ≈ " + D.fx(deg, 0) + "° (près de 0° bien sous ω₀, 90° à ω₀, près de 180° bien au-dessus). " + (wr > 0 ? "Pic : A ≈ " + n2(pic) + " en ω_r ≈ " + n2(wr) + " rad/s. " : "Trop de frottement (ζ > 0,71) : plus de pic. ") + "Le transitoire décroît en e^(−" + n2(z * W0) + "·t)."); }
+    k.draw(function(){ if (!demo.on) lire(); rendu(); });
+    k.loop(function(){ var dt = tick(), g; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { st.t += dt * 3.2; if (!libre){ g = VUE[vu.value]; var q = Math.min(1, dt * 5); st.psi += (g[0] - st.psi) * q; st.phi += (g[1] - st.phi) * q; if (Math.abs(g[0] - st.psi) + Math.abs(g[1] - st.phi) < 0.004){ st.psi = g[0]; st.phi = g[1]; } } } rendu(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 um-c05-resonance> */
 })();

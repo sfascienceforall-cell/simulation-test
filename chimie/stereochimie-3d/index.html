@@ -643,7 +643,7 @@ function ezPanel(){const E=ezInfo(),al=AL;let h='';
   h+=`<div class="ctl"><button class="btn" id="bEZ">Basculer Z ⇄ E</button></div><div class="msg">${fisMsg}</div>`;
   return h;}
 function isoCard(){let h='<h2>Compteur de stéréoisomères</h2>';
-  if(MOL.alk){const E=ezInfo();h+=`<p class="iso-note">Une double liaison C=C stéréogène : 2 stéréoisomères, (Z) et (E). Ce sont des <b>diastéréoisomères</b>, pas des énantiomères : la molécule est plane, son image dans un miroir lui est superposable. Affiché : (${E.ez}).</p>`;return h;}
+  if(MOL.alk){const E=ezInfo();h+=`<p class="iso-note">Une double liaison C=C stéréogène : 2 stéréoisomères, (Z) et (E). Ce sont des <b>diastéréoisomères</b>, pas des énantiomères : le plan de la double liaison est un plan de symétrie, donc l'image dans un miroir est superposable. Affiché : (${E.ez}).</p>`;return h;}
   const n=ST.c.length,list=stereoisomers(ST),meso=list.filter(s=>same(s,mirror(s))).length;
   h+=`<p class="iso-note">${n} centre${n>1?'s':''} stéréogène${n>1?'s':''} : au plus 2${n>1?'<sup>'+n+'</sup>':''} = ${1<<n}.${meso?` Forme méso : ${meso} (achirale, plan de symétrie interne), donc ${list.length} stéréoisomères.`:` Aucune forme méso : ${list.length} stéréoisomères.`}</p><div class="iso">`;
   const save=ST;list.forEach((s,i)=>{ST=s;buildFischer(ST);const d=descStr(descriptors());const isM=same(s,mirror(s));
@@ -702,7 +702,7 @@ const va=q=>{anim={a:Qv,b:q,t:0};};
 $('mol').onchange=e=>{const v=e.target.value;stop();mode=MOLS[v].alk?'ez':mode==='ez'?'cip':mode;setMol(v);};
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.mode,d=demo.on;stop();if(m==='ez'){mode='ez';if(!MOL.alk)setMol('butene');else render();return;}mode=m;if(MOL.alk)setMol('lactique');else{fisSel=null;fisMsg='';render();}if(m==='fis')va(qFischer(selK));else if(d)va(qBack4());});
 $('b4').onclick=()=>{stop();if(!MOL.alk)va(qBack4());};$('bFv').onclick=()=>{stop();if(!MOL.alk)va(qFischer(selK));};$('bRe').onclick=()=>{stop();va(MOL.alk?[1,0,0,0]:qFischer(selK));};
-$('bMir').onclick=()=>{stop();if(MOL.alk){fisMsg='Molécule plane : son image dans un miroir lui est superposable. Un alcène comme celui-ci n\'a pas d\'énantiomère.';render();return;}
+$('bMir').onclick=()=>{stop();if(MOL.alk){fisMsg='Le plan de la double liaison est un plan de symétrie : l\'image dans un miroir est superposable. Un alcène comme celui-ci n\'a pas d\'énantiomère.';render();return;}
   const before=descStr(descriptors());ST=mirror(ST);buildFischer(ST);const after=descStr(descriptors());
   fisMsg=same(ST,mirror(ST))?`Image dans un miroir : ${after}, superposable à la molécule de départ (forme méso).`:`Image dans un miroir : ${before} devient ${after}, l'énantiomère. Tous les centres sont inversés.`;
   const m=qR(Qv);Qv=Rq([[m[0][0],-m[0][1],-m[0][2]],[-m[1][0],m[1][1],m[1][2]],[-m[2][0],m[2][1],m[2][2]]]);anim=null;vues();render();};

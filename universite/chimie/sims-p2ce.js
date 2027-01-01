@@ -577,7 +577,7 @@ SFA.sim({
     ["col", "per", "oxo"].forEach(function(m){ segs[m] = k.seg("Molécule", FA_SERIES[m].map(function(s){ return [s, FA_DATA[s].f]; }), cur[m], function(v){ stop(); cur[m] = v; st.cyc = 0; }); segEl[m] = k.ctrl.lastElementChild; });
     var vS = k.seg("Vue", [["anim", "Le H⁺ part et revient"], ["acide", "Acide HA"], ["base", "Base conjuguée A⁻"]], "anim", function(){ stop(); });
     var demo = D.demo(k, function(){ mS.set("col"); vS.set("anim"); drive(0); });
-    ros.col = k.readouts(["Longueur de la liaison H–X", "Énergie de la liaison H–X", "Charge partielle du H (δ = μ / e·d)", "pKa dans l'eau"]); roEl.col = ros.col.el;
+    ros.col = k.readouts(["Longueur de la liaison H–X", "Énergie de la liaison H–X", "Charge partielle du H (δ = μ/(e·d))", "pKa dans l'eau"]); roEl.col = ros.col.el;
     ros.per = k.readouts(["Électronégativité de l'atome lié à H", "Écart Δχ avec H (χ = 2,20)", "Base conjuguée", "pKa"]); roEl.per = ros.per.el;
     ros.oxo = k.readouts(["O sans H autour du Cl", "Nombre d'oxydation du Cl", "Charge par O dans le conjugué", "pKa dans l'eau"]); roEl.oxo = ros.oxo.el;
     var nt = D.note(k);

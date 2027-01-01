@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biologie BA1 · chapitre 7 : expression et perpétuation du génome */
 (function(){
 var CODE = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG", B = "UCAG";
@@ -7,76 +138,100 @@ function prot(cs){ var r = []; for (var i = 0; i < cs.length; i++){ var a = aaOf
 var AA3 = {F:"Phe",L:"Leu",S:"Ser",Y:"Tyr","*":"Stop",C:"Cys",W:"Trp",P:"Pro",H:"His",Q:"Gln",R:"Arg",I:"Ile",M:"Met",T:"Thr",N:"Asn",K:"Lys",V:"Val",A:"Ala",D:"Asp",E:"Glu",G:"Gly"};
 
 /* 1. Traduction et mutations */
+/* <v8 ub-c07-traduction-mutations> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat animé » : le ribosome lit l'ARNm en grand, la chaîne d'acides aminés sort par le haut ; dessous, protéine normale et protéine mutée alignées */
+var H = 620, CB = {A:"#2f9e62", U:"#d99a12", G:"#3a78d0", C:"#d2589a"}, CPL = {A:"U", U:"A", G:"C", C:"G"}, BN = "#5a82bd", MU = "#d0392e", AMB = "#e0961b";
 SFA.sim({
   id:"ub-c07-traduction-mutations", ch:"c07", tag:"Mutations",
   titre:"Lire le code : mutations ponctuelles et décalage du cadre",
-  resume:"Mute un ARNm en touchant un nucléotide, regarde le ribosome traduire l'ARNm muté et classe la mutation : silencieuse, faux-sens, non-sens, décalage.",
-  but:"Touche un nucléotide de l'ARNm normal (ou règle la position), choisis la mutation et regarde le ribosome lire l'ARNm muté codon par codon. Relève les défis : reproduire la mutation de la drépanocytose, faire une mutation silencieuse, un non-sens, un indel sans décalage.",
+  resume:"Le ribosome lit l'ARNm en grand, codon par codon : change une lettre et regarde la protéine, intacte, modifiée, coupée ou toute décalée.",
+  but:"Touche une lettre de l'ARNm (fais glisser la bande pour voir la suite), puis choisis la mutation : substitution, insertion ou délétion. Compare les deux protéines du bas, acide aminé par acide aminé. Essaie de trouver une mutation silencieuse, un codon stop prématuré, et une insertion qui ne décale pas le cadre.",
   aRetenir:"Substitution : silencieuse (même acide aminé, code dégénéré), faux-sens (autre acide aminé) ou non-sens (codon stop prématuré). Insertion/délétion d'un nombre de nucléotides non multiple de 3 : décalage du cadre, tout l'aval change. Multiple de 3 : le cadre est conservé (acide aminé en plus ou en moins). Exemple réel : Glu→Val en position 6 de la β-globine (GAG→GUG) = drépanocytose (position 6 sans compter la Met initiale ; c'est le 7<sup>e</sup> codon du fragment ici, nucléotides 19 à 21).",
-  piege:"Une mutation silencieuse change la séquence d'ADN mais pas la protéine (elle peut cependant affecter l'épissage ou la vitesse de traduction). Une substitution au 3<sup>e</sup> nucléotide d'un codon est le plus souvent silencieuse (dégénérescence), au 2<sup>e</sup> rarement. Le code est lu sur l'ARNm 5'→3' à partir de l'AUG.",
-  build:function(k,S){
-    var seqs = {
-      a:{n:"Peptide fictif", s:"AUGGCUGAACGUAAAUUCGGACCUUGGAAGUGA"},
-      b:{n:"Début de β-globine (fragment, stop ajouté)", s:"AUGGUGCACCUGACUCCUGAGGAGAAGUCUUAA"}
-    };
-    var c = k.canvas(330), di = 0, tr = 0, geo = null;
-    c.cv.style.touchAction = "manipulation";
-    var sel = k.select("Fragment d'ARNm", [["a",seqs.a.n],["b",seqs.b.n]], "b");
-    var typ = k.seg("Mutation", [["s","Substitution"],["i","Insertion"],["d","Délétion"]], "s");
-    var pos = k.slider("Position (nucléotide)", 1, 33, 1, 20, "");
-    var base = k.select("Nucléotide", ["A","C","G","U"], "U");
-    var sz = k.slider("Taille de l'indel", 1, 3, 1, 1, "nt");
-    k.button("Défi suivant", function(){ di = (di + 1) % DEF.length; }, true);
-    var ro = k.readouts(["Type","Protéine normale","Protéine mutée"]);
-    var note = k.note("", "ok");
-    var DEF = [
-      {t:"reproduis la mutation de la drépanocytose : Glu → Val dans le fragment de β-globine (7<sup>e</sup> codon du fragment).", ok:function(r){ return sel.value === "b" && typ.value === "s" && r.a0[6] === "E" && r.a1[6] === "V"; }},
-      {t:"fais une mutation silencieuse (la séquence change, pas la protéine).", ok:function(r){ return r.res === "Silencieuse"; }},
-      {t:"crée un codon stop prématuré (mutation non-sens).", ok:function(r){ return r.res === "Non-sens"; }},
-      {t:"insère ou supprime des nucléotides sans décaler le cadre de lecture.", ok:function(r){ return typ.value !== "s" && sz.value === 3; }}
-    ];
-    c.pointer(function(t, p){ if (t !== "down" || !geo) return; if (p.y > geo.y0 - 22 && p.y < geo.y0 + 50){ var i = Math.floor((p.x - 10) / geo.w); if (i >= 0 && i < geo.n){ var off = Math.max(0, Math.min(2, Math.floor((p.x - 10 - i * geo.w) / ((geo.w - 3) / 3)))); pos.set(Math.min(33, i * 3 + off + 1)); k.redraw(); } } });
-    function render(dt){
-      tr += (dt || 0) * 1.4;
-      c.clear();
-      var s0 = seqs[sel.value].s, p = Math.min(pos.value, s0.length) - 1, t = typ.value, n = sz.value, b = base.value, s1;
-      if (t === "s") s1 = s0.slice(0, p) + b + s0.slice(p + 1);
-      else if (t === "i") s1 = s0.slice(0, p + 1) + new Array(n + 1).join(b) + s0.slice(p + 1);
-      else s1 = s0.slice(0, p) + s0.slice(p + n);
-      var c0 = codons(s0), c1 = codons(s1), p0 = prot(c0), p1 = prot(c1);
-      var m = Math.max(p0.length, p1.length, 1), w = Math.min(56, (c.W - 70) / m), ctx = c.ctx;
-      var rows = [["Normal (touche un nucléotide)", c0, p0, 62], ["Muté : le ribosome lit l'ARNm codon par codon", c1, p1, 196]], m1 = p1.length, rib = tr % (m1 + 2);
-      geo = {y0:62, w:w, n:c0.length};
-      rows.forEach(function(r, ri){
-        S.draw.text(c, r[0], 6, r[3] - 30, {align:"left", size:11.5});
-        for (var i = 0; i < r[2].length; i++){
-          var cdn = r[1][i], other = (ri === 0 ? c1 : c0)[i], pr = (ri === 0 ? p1 : p0)[i];
-          var diff = cdn !== other, adiff = r[2][i] !== pr, x0 = 10 + i * w, shown = ri === 0 || i < rib;
-          ctx.fillStyle = adiff ? "#fdd8d4" : diff ? "#fff0c2" : "#eef2f8";
-          ctx.fillRect(x0, r[3] - 18, w - 3, 66);
-          for (var q = 0; q < 3; q++){ var nt = cdn[q], gpos = i * 3 + q, hit = ri === 0 && gpos === p; if (hit){ ctx.fillStyle = "rgba(31,75,158,.18)"; ctx.fillRect(x0 + q * (w - 3) / 3, r[3] - 12, (w - 3) / 3, 22); }
-            S.draw.text(c, nt, x0 + (q + 0.5) * (w - 3) / 3, r[3], {size: w > 40 ? 13 : 10, math:true, color:hit ? pal0.acc : "#0f1b2d"}); }
-          if (shown){ var aa = r[2][i] === "*" ? "Stop" : AA3[r[2][i]]; ctx.fillStyle = r[2][i] === "*" ? "#c0321d" : adiff ? "#e8806f" : "#7fa7d9"; ctx.beginPath(); ctx.arc(x0 + (w - 3) / 2, r[3] + 28, Math.min(13, w * 0.3), 0, 6.2832); ctx.fill(); S.draw.text(c, aa, x0 + (w - 3) / 2, r[3] + 28.5, {size: w > 40 ? 10.5 : 8, color:"#fff"}); }
-        }
-      });
-      if (rib < m1 + 0.5){ var rx = 10 + Math.min(m1 - 1, Math.floor(rib)) * w + (w - 3) / 2, ry = 196; ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = "#6b7a8f"; ctx.beginPath(); ctx.ellipse(rx, ry - 27, w * 0.7, 9, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#8d9bb0"; ctx.beginPath(); ctx.ellipse(rx, ry + 56, w * 0.6, 7, 0, 0, 6.2832); ctx.fill(); ctx.restore(); S.draw.text(c, "ribosome", rx, ry + 70, {size:9, color:"#6b7a8f"}); }
-      var res;
-      if (t === "s"){
-        var ci = Math.floor(p / 3), a0 = aaOf(c0[ci]), a1 = aaOf(c1[ci]);
-        res = a0 === a1 ? "Silencieuse" : a1 === "*" ? "Non-sens" : a0 === "*" ? "Perte du stop" : "Faux-sens";
-        if (s0[p] === b) res = "Aucun changement (même base)";
-      } else res = n % 3 === 0 ? "Indel en phase (" + (t === "i" ? "+" : "−") + n / 3 + " acide aminé)" : "Décalage du cadre de lecture";
-      var l0 = p0.length - (p0[p0.length - 1] === "*" ? 1 : 0), l1 = p1.length - (p1[p1.length - 1] === "*" ? 1 : 0);
-      ro.set(0, res); ro.set(1, l0 + " aa"); ro.set(2, l1 + " aa" + (p1[p1.length - 1] === "*" ? "" : " (pas de stop)"));
-      note.set(t !== "s" && n % 3 !== 0 ? "Décalage : tous les codons en aval changent ; un stop apparaît vite par hasard (3 codons stop sur 64)." : res === "Silencieuse" ? "Code dégénéré : plusieurs codons pour le même acide aminé." : res === "Faux-sens" ? "Un acide aminé est remplacé : l'effet dépend de sa position et de sa nature (ex. Glu→Val en β-globine)." : res === "Non-sens" ? "Codon stop prématuré : protéine tronquée, souvent dégradée (NMD)." : "Rouge = acide aminé différent, jaune = codon différent mais même acide aminé.", "ok");
-      var d = DEF[di], ok = d.ok({res:res, a0:p0, a1:p1});
-      note.set((ok ? "✓ <b>Défi " + (di + 1) + "/4 réussi</b>. " : "◎ <b>Défi " + (di + 1) + "/4</b> : " + d.t + " ") + note.el.innerHTML, ok ? "ok" : "");
-    }
-    var pal0 = S.draw.palette;
-    k.draw(function(){ render(0); });
-    var lp = k.loop(function(dt){ render(dt); }); lp.play();
+  piege:"Une mutation silencieuse change la séquence d'ADN mais pas la protéine (elle peut cependant affecter l'épissage ou la vitesse de traduction). Une substitution au 3<sup>e</sup> nucléotide d'un codon est le plus souvent silencieuse (dégénérescence) ; au 2<sup>e</sup>, jamais : l'acide aminé change, ou un stop apparaît. Le code est lu sur l'ARNm 5'→3' à partir de l'AUG.",
+  build:function(k, S){
+    var SQ = {a:{n:"Peptide fictif", s:"AUGGCUGAACGUAAAUUCGGACCUUGGAAGUGA"}, b:{n:"Début de β-globine (fragment, stop ajouté)", s:"AUGGUGCACCUGACUCCUGAGGAGAAGUCUUAA"}};
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 32, T0 = 0, G = {}, st = {tp:6, but:6, mu:1, lire:false, m:null, avec:true, nor:99}, pan = null;
+    var sel = k.select("Fragment d'ARNm", [["a", SQ.a.n], ["b", SQ.b.n]], "b", neuf), typ = k.seg("Mutation", [["s", "Substitution"], ["i", "Insertion"], ["d", "Délétion"]], "s", neuf);
+    var pos = k.slider("Position (nucléotide)", 1, 33, 1, 20, "", neuf), base = k.select("Nucléotide", ["A", "C", "G", "U"], "U", neuf), sz = k.slider("Taille de l'indel", 1, 3, 1, 1, "nt", neuf);
+    k.button("Relire l'ARNm depuis l'AUG", function(){ quitte(); st.lire = true; st.tp = 0; st.att = 0.6; }, true); k.button("Drépanocytose", function(){ sel.set("b"); typ.set("s"); pos.set(20); base.set("U"); neuf(); });
+    var demo = D.demo(k, function(){ sel.set("b"); sz.set(1); drive(0); }), ro = k.readouts(["Type", "Protéine normale", "Protéine mutée"]), nt = D.note(k);
+    function quitte(){ demo.stop(); st.m = null; st.avec = true; st.nor = 99; st.mu = 1; st.lire = false; }
+    function neuf(){ quitte(); st.mu = 0; var r = calc(regl()); st.but = r.ci; }
+    function regl(){ return {t:typ.value, p:pos.value, b:base.value, n:sz.value}; }
+    function va(t, P){ var i, r = P[0][1]; for (i = 1; i < P.length; i++) if (t > P[i - 1][0]) r = D.lerp(P[i - 1][1], P[i][1], D.ease(D.u(t, P[i - 1][0], P[i][0]))); return r; }
+    function drive(t){ st.lire = false; st.tp = va(t, [[0.7, 0], [1.3, 1], [1.9, 1], [2.5, 2], [3.3, 2], [3.9, 3], [4.6, 3], [5.2, 4], [5.9, 4], [6.5, 5], [8.8, 5], [9.6, 6], [10.8, 6]]); if (t > 10.8) st.tp = D.lerp(6, 10, D.u(t, 10.8, 13)); if (t > 13.4) st.tp = va(t, [[13.4, 10], [14.2, 5], [15, 5], [15.7, 6], [16.6, 6]]); if (t > 16.6) st.tp = D.lerp(6, 10, D.u(t, 16.6, 18)); if (t > 18.3) st.tp = va(t, [[18.3, 10], [19, 5], [19.8, 5], [20.5, 6], [22.6, 6], [23.1, 5], [24.3, 5], [25, 6]]); if (t > 25.4) st.tp = D.lerp(6, 10, D.u(t, 25.4, 27.2));
+      var z = t < 13.4 ? ["s", 20, "U", 7.2, 7.9] : t < 18.3 ? ["s", 21, "A", 14.2, 14.8] : t < 22.6 ? ["s", 19, "U", 19, 19.6] : ["i", 20, "U", 23.2, 24]; st.m = {t:z[0], p:z[1], b:z[2], n:1}; st.mu = D.u(t, z[3], z[4]); st.avec = t > 7.2; st.nor = t < 7.2 ? st.tp : 99; if (typ.value !== z[0]) typ.set(z[0]); if (pos.value !== z[1]) pos.set(z[1]); if (base.value !== z[2]) base.set(z[2]); }
+    var TI = [[0, "Une lettre change : la protéine aussi ?", ""],
+      [3.3, [["3 lettres", D.BLUE], [" = 1 acide aminé"]], ["le ribosome lit l'ARNm codon par codon"]],
+      [9.5, [["Glu devient "], ["Val", D.RED]], ["A remplacé par U : c'est la drépanocytose", "A remplacé par U : drépanocytose"]],
+      [15.6, [["GAA veut dire "], ["Glu, lui aussi", D.GREEN]], ["mutation silencieuse : la protéine ne change pas", "silencieuse : rien ne change"]],
+      [20.4, [["UAG veut dire "], ["stop", D.RED]], ["la protéine s'arrête à 6 acides aminés au lieu de 10", "6 acides aminés au lieu de 10"]],
+      [24.6, [["Une lettre en plus : "], ["tout se décale", D.RED]], ["chaque codon qui suit est lu de travers"]],
+      [27.6, [["Pas toujours : "], ["quatre effets", D.BLUE]], ["un seul laisse la protéine intacte"]]];
+    /* ---- lecture du code ---- */
+    function calc(m){ var s0 = SQ[sel.value].s, p = Math.min(m.p, s0.length) - 1, ne = m.t === "d" ? Math.min(m.n, s0.length - p) : m.n, s1 = m.t === "s" ? s0.slice(0, p) + m.b + s0.slice(p + 1) : m.t === "i" ? s0.slice(0, p + 1) + new Array(m.n + 1).join(m.b) + s0.slice(p + 1) : s0.slice(0, p) + s0.slice(p + ne), dec = s1.indexOf("AUG"), c0 = codons(s0), c1 = dec < 0 ? codons(s1) : codons(s1.slice(dec)), p0 = prot(c0), p1 = dec < 0 ? [] : prot(c1), i, r = {s0:s0, s1:s1, p:p, ne:ne, dec:Math.max(0, dec), c0:c0, c1:c1, p0:p0, p1:p1, m:m, df:[]};
+      var a = 0, b = 0, phase = m.t === "s" || ne % 3 === 0; while (a < p0.length && a < p1.length && p0[a] === p1[a]) a++; if (phase && m.t !== "s") while (b < p0.length - a && b < p1.length - a && p0[p0.length - 1 - b] === p1[p1.length - 1 - b]) b++; for (i = 0; i < p1.length; i++) r.df.push(m.t === "s" ? p1[i] !== p0[i] : i >= a && i < p1.length - b); r.nd = r.df.filter(Boolean).length;
+      r.ci = D.clamp(Math.floor((p + (m.t === "i" ? 1 : 0) - r.dec) / 3), 0, Math.max(0, c1.length - 1)); var ci = Math.floor(p / 3); r.k0 = c0[ci]; r.ca = ci; r.k1 = codons(s1)[ci] || ""; r.a0 = aaOf(r.k0); r.a1 = r.k1 ? aaOf(r.k1) : "?"; r.l0 = p0.length - (p0[p0.length - 1] === "*" ? 1 : 0); r.stop = p1[p1.length - 1] === "*"; r.l1 = p1.length - (r.stop ? 1 : 0); var id = p0.join() === p1.join();
+      r.typ = s0 === s1 ? "nul" : dec < 0 ? "depart" : id ? "sil" : m.t === "s" ? (r.a1 === "*" ? "non" : r.a0 === "*" ? "perte" : "faux") : ne % 3 ? "dec" : "phase"; return r; }
+    function nom(a){ return a === "*" ? "stop" : AA3[a]; }
+    /* ---- gestes : toucher une lettre, faire glisser la bande, toucher un acide aminé ---- */
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(ty, q){ var p = V.pt(q), g = G.t; if (!g) return; var bd = p.y > g.y - 12 && p.y < g.y + g.h + 12, pe = -1; (G.b || []).forEach(function(b){ if (Math.hypot(p.x - b[0], p.y - b[1]) < 15) pe = b[2]; }); if (ty === "move"){ c.cv.style.cursor = bd || pe >= 0 ? "pointer" : "default"; return; }
+      if (ty === "down"){ if (bd){ var v = demo.on; if (v){ var z = st.m; quitte(); st.but = st.tp; } st.lire = false; pan = {x:p.x, tp:st.tp, n:0}; } else if (pe >= 0){ quitte(); st.but = pe; } }
+      if (ty === "drag" && pan){ pan.n = Math.max(pan.n, Math.abs(p.x - pan.x)); if (pan.n > 7) st.tp = st.but = D.clamp(pan.tp - (p.x - pan.x) / g.cw, 0, g.r.c1.length - 1); }
+      if (ty === "up" && pan){ if (pan.n <= 7){ var i = Math.floor((p.x - g.x0) / g.nw), r = g.r, m = r.m, o = m.t === "i" && i > r.p ? Math.max(r.p, i - m.n) : m.t === "d" && i >= r.p ? i + r.ne : i; if (i >= 0 && i < r.s1.length){ pos.set(D.clamp(o + 1, 1, 33)); neuf(); } } else st.but = Math.round(st.tp); pan = null; } if (ty !== "move") k.redraw(); });
+    /* ---- dessins à plat ---- */
+    function brique(x, X, Y, w, h, b, al, r){ x.save(); x.globalAlpha *= al; D.rr(x, X, Y, w, h, r); x.fillStyle = CB[b]; x.fill(); x.restore(); }
+    function lettre(ctx, X, Y, b, s, al){ ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ D.T(ctx, b, X, Y, {s:s, w:900, c:"#ffffff"}); }); ctx.restore(); }
+    function octo(x, X, Y, r){ x.beginPath(); for (var i = 0; i < 8; i++){ var a = Math.PI / 8 + i * Math.PI / 4; x[i ? "lineTo" : "moveTo"](X + Math.cos(a) * r, Y + Math.sin(a) * r); } x.closePath(); }
+    function perle(ctx, X, Y, r, a, col, s, al, bord){ if (al <= 0.01) return; ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ if (a === "*"){ octo(ctx, X, Y, r * 1.08); ctx.fillStyle = MU; ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.fillRect(X - r * 0.34, Y - r * 0.34, r * 0.68, r * 0.68); } else { D.disc(ctx, X, Y, r, col); if (bord){ ctx.strokeStyle = bord; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(X, Y, r - 0.6, 0, 6.2832); ctx.stroke(); } if (s) D.T(ctx, AA3[a] || "?", X, Y + 0.5, {s:s, w:800, c:"#ffffff"}); } }); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), m = st.m || regl(), r = calc(m), mu = D.ease(st.mu), cx = W / 2, i, tp = Math.abs(st.tp - Math.round(st.tp)) < 0.004 ? Math.round(st.tp) : st.tp;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else { var cod = "codon " + (r.ca + 1) + " : " + r.k0 + " → " + r.k1, H1 = {nul:[["Aucun changement", D.INK]], depart:[["Départ perdu : ", D.INK], ["pas de protéine", D.RED]], sil:[["Silencieuse : ", D.INK], [m.t === "s" ? nom(r.a0) + " reste " + nom(r.a1) : "protéine intacte", D.GREEN]], faux:[["Faux-sens : ", D.INK], [nom(r.a0) + " → " + nom(r.a1), D.RED]], non:[["Non-sens : ", D.INK], ["stop au codon " + (r.ca + 1), D.RED]], perte:[["Stop perdu : ", D.INK], ["lecture trop longue", D.RED]], dec:[["Cadre décalé : ", D.INK], [r.nd + " codon" + (r.nd > 1 ? "s" : "") + " touché" + (r.nd > 1 ? "s" : ""), D.RED]], phase:[["Cadre conservé : ", D.INK], [(m.t === "i" ? "+" : "−") + r.ne / 3 + " acide aminé", D.OTX]]}[r.typ]; D.head(ctx, W, H1, r.typ === "nul" ? ["c'est déjà cette lettre : choisis-en une autre"] : r.typ === "depart" ? ["sans AUG, le ribosome ne commence pas ici"] : m.t === "s" ? [cod] : [(m.t === "i" ? "insertion de " : "délétion de ") + r.ne + " nucléotide" + (r.ne > 1 ? "s" : "") + (r.ne % 3 ? " : pas un multiple de 3" : " : un codon entier"), (m.t === "i" ? "insertion de " : "délétion de ") + r.ne + " nt"]); }
+      /* ---- scène : ribosome et ARNm ---- */
+      var y0 = 90, y1 = 412, cw = mob ? 78 : 102, nw = cw / 3, yT = 304, hT = mob ? 38 : 42, rb = mob ? 15.5 : 18.5; D.card(ctx, 10, y0, W - 20, y1 - y0); var x0 = cx - (r.dec + 3 * tp + 1.5) * nw; G.t = {y:yT, h:hT, x0:x0, nw:nw, cw:cw, r:r}; function XC(i){ return x0 + (r.dec + 3 * i + 1.5) * nw; }
+      ctx.save(); D.rr(ctx, 11, y0 + 1, W - 22, y1 - y0 - 2, 12); ctx.clip();
+      D.raw(ctx, function(){ var g1 = dk ? "#2c4163" : "#d3dff0", g2 = dk ? "#243654" : "#bccce3", w = cw * 1.22; /* grande sous-unité, tunnel, petite sous-unité */
+        ctx.fillStyle = g1; ctx.beginPath(); ctx.moveTo(cx - w, yT + 2); ctx.bezierCurveTo(cx - w * 1.18, yT - 66, cx - w * 0.92, yT - 140, cx - w * 0.30, yT - 136); ctx.bezierCurveTo(cx - w * 0.10, yT - 150, cx + w * 0.16, yT - 150, cx + w * 0.34, yT - 134); ctx.bezierCurveTo(cx + w * 0.96, yT - 132, cx + w * 1.16, yT - 62, cx + w, yT + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = dk ? "#1b2c47" : "#f3f7fc"; ctx.beginPath(); ctx.moveTo(cx - rb - 5, yT); ctx.lineTo(cx - rb - 5, yT - 139); ctx.lineTo(cx + rb + 5, yT - 142); ctx.lineTo(cx + rb + 5, yT); ctx.closePath(); ctx.fill(); ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(cx - w * 0.92, yT + hT - 4); ctx.lineTo(cx + w * 0.92, yT + hT - 4); ctx.bezierCurveTo(cx + w * 0.98, yT + hT + 34, cx + w * 0.5, yT + hT + 40, cx, yT + hT + 36); ctx.bezierCurveTo(cx - w * 0.5, yT + hT + 40, cx - w * 0.98, yT + hT + 34, cx - w * 0.92, yT + hT - 4); ctx.closePath(); ctx.fill();
+        /* brin d'ARNm */
+        D.line(ctx, [[Math.max(0, x0 - 40), yT + hT - 5], [Math.min(W, x0 + r.s1.length * nw + 40), yT + hT - 5]], dk ? "#61779b" : "#8b9ab0", 7); });
+      var fl = mob ? 20 : 25, n1 = r.s1.length, ins = m.t === "i", de = m.t === "d", L = []; for (i = 0; i < n1; i++){ var X = x0 + i * nw, al = 1, sub = m.t === "s" && i === r.p && r.s0 !== r.s1, neu = sub || (ins && i > r.p && i <= r.p + m.n); if (ins && i > r.p + m.n) X -= (1 - mu) * m.n * nw; if (de && i >= r.p) X += (1 - mu) * r.ne * nw; L.push([X, r.s1[i], neu, sub]); }
+      if (de && mu < 1) for (i = 0; i < r.ne; i++) L.push([x0 + (r.p + i) * nw, r.s0[r.p + i], false, false, D.clamp(1 - 2.6 * mu, 0, 1)]);
+      L.forEach(function(z){ if (z[0] < -nw || z[0] > W) return; var dy = 0, bo = D.clamp((Math.min(z[0], W - z[0] - nw) - 2) / 14, 0, 1), al = (z[4] == null ? 1 : z[4]) * bo; if (z[2]){ al = mu * bo; dy = (1 - mu) * 46; } if (al <= 0.02) { if (z[3]){ D.raw(ctx, function(){ brique(ctx, z[0] + 1.5, yT, nw - 3, hT, r.s0[r.p], 1, 6); }); lettre(ctx, z[0] + nw / 2, yT + hT / 2 + 0.5, r.s0[r.p], fl, 1); } return; }
+        if (z[3] && mu < 1){ D.raw(ctx, function(){ brique(ctx, z[0] + 1.5, yT - mu * 40, nw - 3, hT, r.s0[r.p], 1 - mu, 6); }); lettre(ctx, z[0] + nw / 2, yT + hT / 2 + 0.5 - mu * 40, r.s0[r.p], fl, 1 - mu); }
+        D.raw(ctx, function(){ brique(ctx, z[0] + 1.5, yT + dy, nw - 3, hT, z[1], al, 6); }); lettre(ctx, z[0] + nw / 2, yT + dy + hT / 2 + 0.5, z[1], fl, al); if (z[2] && mu > 0.9){ ctx.strokeStyle = D.RED; ctx.lineWidth = 3; D.rr(ctx, z[0], yT - 1.5, nw, hT + 3, 7); ctx.stroke(); } });
+      if (x0 > 40) D.T(ctx, "5′", x0 - 14, yT + hT / 2, {s:15, w:800, c:D.MUT}); if (x0 + n1 * nw < W - 40) D.T(ctx, "3′", x0 + n1 * nw + 14, yT + hT / 2, {s:15, w:800, c:D.MUT});
+      if (!on && de && mu >= 1){ var xd = x0 + r.p * nw; D.line(ctx, [[xd, yT - 7], [xd, yT + hT + 7]], D.RED, 3.4); }
+      if (!on && !st.lire) { var xs = x0 + r.p * nw + nw / 2; if (m.t === "s" && xs > 16 && xs < W - 16) D.appel(ctx, xs, yT + hT / 2, nw * 0.62, D.RED, T0); }
+      /* cadre de lecture : un trait sous chaque codon, le codon lu est encadré */
+      for (i = 0; i < r.c1.length; i++){ var xa = XC(i) - cw / 2 + 4; if (xa > W || xa + cw < 0) continue; var lu = Math.abs(i - tp) < 0.5; D.line(ctx, [[xa, yT + hT + 8], [xa + cw - 8, yT + hT + 8]], lu ? D.INK : D.MUT, lu ? 3 : 1.6); }
+      /* ARNt : anticodon, tige ; l'acide aminé rejoint la chaîne */
+      var i0 = Math.floor(tp + 1e-6), u = tp - i0, yB = yT - 84, pr = r.p1; function trna(i, al, dy){ if (al <= 0.01 || i < 0 || i >= pr.length) return; var X = XC(i), co = r.c1[i]; if (pr[i] === "*"){ perle(ctx, X, yT - 40 + dy, mob ? 21 : 25, "*", MU, 0, al); D.T(ctx, "stop", X, yT - 78 + dy, {s:mob ? 15 : 17, w:900, c:D.RED}); return; }
+          ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ var k0 = dk ? "#8fa3c8" : "#7687a8", a = yT - 22 + dy, w = cw * 0.40; ctx.strokeStyle = k0; ctx.lineWidth = mob ? 8 : 10; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(X, a - 4); ctx.lineTo(X, yB + rb + dy); ctx.moveTo(X - 5, a - 23); ctx.lineTo(X - w * 0.42, a - 23); ctx.moveTo(X + 5, a - 23); ctx.lineTo(X + w * 0.42, a - 23); ctx.stroke(); ctx.lineWidth = mob ? 4.5 : 5.5; [-1, 1].forEach(function(g){ ctx.beginPath(); ctx.arc(X + g * w * 0.62, a - 23, mob ? 7.5 : 9, 0, 6.2832); ctx.stroke(); }); for (var j = 0; j < 3; j++){ D.rr(ctx, X - cw / 2 + j * nw + 3, a - 2, nw - 6, 20, 5); ctx.fillStyle = k0; ctx.fill(); } }); for (var j = 0; j < 3; j++) lettre(ctx, X - cw / 2 + (j + 0.5) * nw, yT - 13.5 + dy, CPL[co[j]], mob ? 13 : 15, 1); ctx.restore(); }
+      trna(i0, 1 - u * 1.7, 0); if (u > 0) trna(i0 + 1, D.u(u, 0.1, 0.55), -26 * (1 - D.ease(D.u(u, 0.1, 0.75))));
+      /* chaîne qui sort par le tunnel */
+      var pas = rb * 2.02, haut = 126; function ch(d){ var z = d * pas, v = yB - haut - 20; if (z <= v) return [cx, yB - z]; z -= v; var q = 20 * Math.PI / 2; if (z < q){ var a = z / 20; return [cx - 20 + 20 * Math.cos(a), haut + 20 - 20 * Math.sin(a)]; } return [cx - 20 - (z - q), haut]; }
+      var CH = []; for (i = 0; i < pr.length; i++){ var d = tp - i; if (pr[i] === "*" || d < -0.95) continue; var P = d >= 0 ? ch(d) : [XC(i), yB - 26 * (1 - D.ease(D.u(u, 0.1, 0.75)))], a1 = d >= 0 ? 1 : D.u(u, 0.1, 0.55); CH.push([P, i, a1, d]); } D.raw(ctx, function(){ for (i = 0; i < CH.length - 1; i++) if (CH[i + 1][3] >= 0 && CH[i][0][0] > 30) D.line(ctx, [CH[i][0], CH[i + 1][0]], dk ? "#7c8fb0" : "#93a2b8", 5); });
+      var change = st.avec && mu > 0.5; CH.slice().forEach(function(z){ perle(ctx, z[0][0], z[0][1], rb, pr[z[1]], change && r.df[z[1]] ? MU : BN, mob ? 12.6 : 14.5, z[2] * D.clamp((z[0][0] - 16) / 24, 0, 1)); });
+      ctx.restore();
+      D.T(ctx, "ribosome", W - 22, yT - 122, {s:mob ? 13.5 : 15.5, w:800, c:D.MUT, a:"right"}); D.T(ctx, "ARNm", 22, yT - 22, {s:mob ? 13.5 : 15.5, w:800, a:"left"});
+      var il = D.clamp(Math.round(tp), 0, r.c1.length - 1), kl = r.c1[il], ko = r.c0[il], txt = "codon " + (il + 1) + " : " + (change && r.dec === 0 && kl !== ko && ko ? ko + " → " + kl : (mu < 0.5 || !st.avec ? ko : kl)); D.T(ctx, txt, cx, yT + hT + 51, {s:mob ? 15 : 17, w:800, c:change && kl !== ko ? D.RED : D.INK, halo:true});
+      /* ---- protéines comparées ---- */
+      var yc = y1 + 8; D.card(ctx, 10, yc, W - 20, H - 10 - yc); G.b = []; var N = Math.max(r.p0.length, r.p1.length, 11), pa = Math.min((W - 46) / N, 40), rr = Math.min(pa * 0.47, 16), sx = cx - pa * (N - 1) / 2, ts = rr < 13.2 ? 12.2 : 13.5;
+      if (on && t > 27.5){ var K = [["silencieuse", {t:"s", p:21, b:"A", n:1}, D.GREEN], ["faux-sens", {t:"s", p:20, b:"U", n:1}, D.RED], ["non-sens", {t:"s", p:19, b:"U", n:1}, D.RED], ["décalage", {t:"i", p:20, b:"U", n:1}, D.RED]], xl = mob ? 110 : 132, pb = (W - 30 - xl) / 11, rk = Math.min(pb * 0.42, 11); K.forEach(function(z, j){ var q = calc(z[1]), yy = yc + 28 + j * 42, al = D.u(t, 27.6 + j * 0.45, 28 + j * 0.45); ctx.save(); ctx.globalAlpha = al; D.T(ctx, z[0], 24, yy, {s:mob ? 14.5 : 16.5, w:800, c:z[2], a:"left"}); D.raw(ctx, function(){ D.line(ctx, [[xl + pb / 2, yy], [xl + pb * (q.p1.length - 0.5), yy]], dk ? "#4a5d80" : "#b6c2d2", 3); }); for (var i = 0; i < 11; i++){ var X = xl + pb * (i + 0.5); if (i < q.p1.length) perle(ctx, X, yy, rk, q.p1[i], q.df[i] ? MU : BN, 0, 1); else D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#4a5d80" : "#c3cddb"; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(X, yy, rk, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }); } ctx.restore(); }); }
+      else [["protéine normale", r.p0, yc + 53, st.nor, 0], ["protéine mutée", r.p1, yc + 141, on || st.lire ? tp : 99, 1]].forEach(function(z){ if (z[4] && !st.avec){ D.T(ctx, z[0], 22, z[2] - 31, {s:14, w:800, c:D.MUT, a:"left"}); D.raw(ctx, function(){ D.line(ctx, [[sx, z[2]], [sx + pa * (N - 1), z[2]]], dk ? "#31435f" : "#dbe2ec", 3, [4, 6]); }); return; }
+        var vis = z[1].filter(function(a, i){ return i <= z[3] + 0.4; }).length, tous = vis >= z[1].length, sp = z[1][z[1].length - 1] === "*", na = Math.min(vis, z[1].length - (sp ? 1 : 0)); D.T(ctx, z[0], 22, z[2] - 31, {s:14, w:800, c:z[4] && mu > 0.5 && r.typ !== "sil" && r.typ !== "nul" ? D.RED : D.INK, a:"left"}); if (tous) D.T(ctx, z[1].length ? (sp ? na + " acides aminés" : mob ? na + " aa, pas de stop" : na + " acides aminés, pas de stop") : "aucun acide aminé", W - 22, z[2] - 31, {s:13.5, w:700, c:D.MUT, a:"right"});
+        D.raw(ctx, function(){ if (vis > 1) D.line(ctx, [[sx, z[2]], [sx + pa * (vis - 1), z[2]]], dk ? "#4a5d80" : "#b6c2d2", 4); }); z[1].forEach(function(a, i){ var al = D.clamp(z[3] - i + 1, 0, 1); if (al <= 0) return; var X = sx + pa * i, df = z[4] && mu > 0.5 && r.df[i], mm = z[4] && mu > 0.5 && !df && r.typ === "sil" && m.t === "s" && i === r.ca; perle(ctx, X, z[2], rr, a, df ? MU : BN, ts, al, mm ? AMB : null); if (a === "*" && al > 0.5) D.T(ctx, "stop", X, z[2] + rr + 10, {s:12.4, w:800, c:D.RED}); if (z[4]) G.b.push([X, z[2], i]); }); });
+      V.end();
+      var nomT = {nul:"Aucun changement", depart:"Codon de départ perdu", sil:"Silencieuse", faux:"Faux-sens", non:"Non-sens", perte:"Perte du stop", dec:"Décalage du cadre", phase:"Indel en phase (" + (ins ? "+" : "−") + r.ne / 3 + " aa)"}[r.typ], cache = on && (t < 9.5 || (t > 13.4 && t < 15.6) || (t > 18.3 && t < 20.4) || (t > 22.6 && t < 24.6)); ro.set(0, cache ? "?" : nomT); ro.set(1, r.l0 + " aa"); ro.set(2, cache ? "?" : r.l1 + " aa" + (r.stop || !r.l1 ? "" : " (pas de stop)"));
+      nt(on ? "Fragment de la β-globine (stop ajouté). La mutation est dans l'ADN ; on la montre ici sur l'ARNm qui en est la copie. Le ribosome lit de 5′ vers 3′ à partir de l'AUG. En rouge : ce qui diffère de la protéine normale ; carré blanc sur fond rouge : codon stop." : {nul:"La lettre choisie est déjà celle de l'ARNm.", depart:"Le codon AUG est détruit et il n'y a pas d'autre AUG dans ce fragment : la traduction ne démarre pas.", sil:"Code dégénéré : plusieurs codons pour le même acide aminé. La protéine ne change pas.", faux:"Un acide aminé est remplacé : l'effet dépend de sa position et de sa nature (ex. Glu→Val en β-globine).", non:"Codon stop prématuré : protéine tronquée, et l'ARNm est souvent dégradé avant (NMD).", perte:"Le stop est devenu un codon ordinaire : le ribosome continue au-delà.", dec:"Décalage : tous les codons en aval changent ; un stop apparaît vite par hasard (3 codons stop sur 64).", phase:"Un multiple de 3 : le cadre de lecture est conservé, les acides aminés suivants restent les mêmes."}[r.typ], on || r.typ === "sil" || r.typ === "nul" ? "" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { st.mu = Math.min(1, st.mu + dt / 0.6); if (st.lire){ var r = calc(regl()), fin = r.p1.length ? r.p1.length - 1 : 0; if (st.att > 0) st.att -= dt; else { var i = Math.floor(st.tp + 1e-6), f = (st.f || 0) + dt / 0.55; if (f >= 1){ st.tp = Math.min(fin, i + 1); st.f = 0; st.att = 0.18; } else { st.f = f; st.tp = Math.min(fin, i + D.ease(f)); } if (st.tp >= fin){ st.lire = false; st.but = fin; st.f = 0; } } } else if (!pan) st.tp += (st.but - st.tp) * Math.min(1, dt * 6); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c07-traduction-mutations> */
 
 /* 2. Réplication */
 SFA.sim({
@@ -523,100 +678,94 @@ function V3(c, S, o){
   return v;
 }
 
+/* <v8 ub-c07-3d-adn-fourche-replication> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, scène 3D agrandie (style « labo épuré ») : la fourche en grand, debout ; les deux copies descendent, l'une d'un trait, l'autre par fragments ; dessous, la longueur copiée à l'échelle */
+var H = 620, P1 = "#2f5fc4", P2 = "#1f93a8", ROU = "#d83a34", ORA = "#f0871c", VIO = "#a63bc4", HEL = "#7a55d6", LIG = "#1b9a6c";
 SFA.sim({
   id:"ub-c07-3d-adn-fourche-replication", ch:"c07", tag:"ADN · 3D",
   titre:"La double hélice d'ADN en 3D et la fourche de réplication",
-  resume:"Une hélice qui tourne et se réplique : hélicase, brin continu, fragments d'Okazaki, amorces d'ARN, ligase. Semi-conservatif.",
-  but:"Fais tourner la double hélice, compare procaryote et eucaryote, retire la ligase ou masque les amorces, et lis combien de tours l'hélicase doit dérouler par seconde.",
+  resume:"La fourche de réplication en grand, en 3D : l'hélicase ouvre l'hélice, un brin est copié d'un trait, l'autre par fragments d'Okazaki que la ligase soude.",
+  but:"Glisse la molécule pour la tourner. Compare une bactérie et une cellule eucaryote, retire la ligase ou masque les amorces, et lis combien de tours l'hélicase doit dérouler par seconde.",
   aRetenir:"La double hélice (pas de 3,4 nm, 10,5 pb par tour, deux brins antiparallèles) s'ouvre sous l'hélicase. Les ADN polymérases n'allongent qu'en 5'→3' et à partir d'une amorce d'ARN : un brin est synthétisé en continu (brin avancé), l'autre en fragments d'Okazaki (≈ 1 000 à 2 000 nt chez les procaryotes, 100 à 200 chez les eucaryotes) : amorces retirées, trous comblés, coupures scellées par l'ADN ligase. Chaque ADN fille garde un brin parental : réplication semi-conservative (Meselson et Stahl).",
-  piege:"La polymérase ne peut pas démarrer seule : sans amorce d'ARN (primase), pas de réplication. Et les fragments d'Okazaki ne sont pas sur « l'autre côté » par magie : ils sont dus à l'orientation 5'→3' de la polymérase face à un brin matrice antiparallèle. Vitesse et longueur d'animation non à l'échelle ; seuls le pas de l'hélice (10,5 pb) et les rapports de taille des fragments sont respectés.",
-  build:function(k,S){
-    var c = k.canvas(420), pal = P(S), v = V3(c, S, {yaw:0.35, pit:0.28, D:11, sc:48});
-    var org = k.seg("Organisme", [["p","Procaryote"],["e","Eucaryote"]], "p");
-    var spd = k.slider("Vitesse d'animation", 0, 2, 0.1, 1, "×");
-    var lig = k.toggle("ADN ligase active", true);
-    var prim = k.toggle("Montrer les amorces d'ARN", true);
-    var bas = k.toggle("Montrer les bases (A, T, G, C)", true);
-    var ro = k.readouts(["Vitesse de la fourche", "Tours déroulés / s", "Taille d'un fragment", "Fragments / s"]);
-    var info = k.note("", "ok");
-    var DS = 1.5 / 10.5, K = 2 * Math.PI / 1.5, RP = 0.34, RD = 0.3, L = 3.3, AL = 0.62;
-    var s0 = 0, tt = 0, ca = Math.cos(AL), sa = Math.sin(AL);
-    var BC = ["#22c55e", "#eab308", "#0ea5e9", "#f472b6"], BN = ["A", "T", "G", "C"];
-    function base(j){ var x = Math.sin(j * 12.9898 + 1.7) * 43758.5453; return Math.floor((x - Math.floor(x)) * 4); }
-    /* position d'un point à l'abscisse s sur l'axe, angle th, pour l'hélice d'un tronçon (0 parent, 1 fille A, 2 fille B) */
-    function pt(seg, s, th, r){
-      var cs = Math.cos(th), sn = Math.sin(th);
-      if (seg === 0) return [s, r * cs, r * sn];
-      var dy = seg === 1 ? sa : -sa, d = [ca, dy, 0], u = [0, 0, 1], w = [dy, -ca, 0];   /* w = d × u */
-      if (seg === 2){ w = [-sa * -1 * 0 + (-sa) * 1 * 0 + (-sa), -ca, 0]; w = [-sa, -ca, 0]; w = [ -sa, -ca, 0 ]; w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], 0]; }
-      else w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], 0];
-      return [d[0] * s + r * (cs * u[0] + sn * w[0]), d[1] * s + r * (cs * u[1] + sn * w[1]), d[2] * s + r * (cs * u[2] + sn * w[2])];
-    }
-    function R(){
-      c.clear(); v.sc = Math.min(58, c.W / 8.2); v.ox = -8;
-      var Lf = org.value === "p" ? 1.5 : 0.5, pl = 0.3, cph = (s0 / Lf) % 1;
-      var COLP1 = "#1e3f8f", COLP2 = "#0e7490", NEWL = "#dc2626", NEWD = "#f97316", PRIM = "#a21caf";
-      /* troncs : 0 parent (s<0), 1 fille A (s>0), 2 fille B (s>0) */
-      [0, 1, 2].forEach(function(sg){
-        var smin = sg === 0 ? -L : 0.02, smax = sg === 0 ? -0.02 : L;
-        var jmin = Math.ceil((smin - s0) / DS), jmax = Math.floor((smax - s0) / DS);
-        var prev = {};
-        for (var j = jmin; j <= jmax; j++){
-          var s = j * DS + s0, th = K * j * DS, r = sg === 0 ? RP : RD, b = base(j);
-          /* brin 1 (angle th) et brin 2 (angle th + π) */
-          var A1 = pt(sg, s, th, r), A2 = pt(sg, s, th + Math.PI, r);
-          var has1 = true, has2 = true, c1, c2, b1 = b, b2 = b ^ 1, pr1 = false, pr2 = false, nick = false;
-          if (sg === 0){ c1 = COLP1; c2 = COLP2; }
-          else if (sg === 1){ c1 = COLP1; c2 = NEWL; }              /* fille A : brin parental 1 + brin avancé continu */
-          else {
-            c1 = NEWD; c2 = COLP2; b1 = b;                           /* fille B : brin parental 2 + fragments */
-            var m = Math.floor((s / Lf) - cph);  /* fragment : borne b_m = (m + cph)·Lf */
-            var rel = s - (m + cph) * Lf;          /* distance depuis le début du fragment courant */
-            var bm = (m + cph) * Lf;
-            if (m < 0) { bm = 0; rel = s; }
-            if (s < 0.02) has1 = false;
-            if (prim.value && rel < pl && s < 1.25 * Lf + 0.5 && s > 0.02 && (bm > -1e-6 || m < 0)) pr1 = true;
-            if (!lig.value && rel < 0.06 && m >= 0) nick = true;
-            if (lig.value && rel < 0.06 && m >= 0 && s < 1.8 * Lf) nick = true;
-          }
-          if (sg === 2 && !has1){ }
-          /* barreaux */
-          if (bas.value){
-            var mid = pt(sg, s, th, 0), cc = [mid[0], mid[1], mid[2]];
-            if (has1) v.seg(A1, cc, 0.05, BC[b1]); if (has2) v.seg(A2, cc, 0.05, sg === 2 || sg === 0 || sg === 1 ? BC[sg === 2 ? b2 : b2] : BC[b2]);
-          } else v.seg(A1, A2, 0.03, "#cbd5e1", 0.6);
-          /* squelette */
-          var key = j;
-          if (prev.A1 && has1 && !(nick && sg === 2)) v.seg(prev.A1, A1, 0.085, pr1 ? PRIM : c1);
-          else if (prev.A1 && has1 && nick && sg === 2) v.ball(A1[0], A1[1], A1[2], 0.07, "#ef4444");
-          if (prev.A2 && has2) v.seg(prev.A2, A2, 0.085, c2);
-          prev.A1 = has1 ? A1 : null; prev.A2 = A2;
-          if (has1) v.ball(A1[0], A1[1], A1[2], 0.055, pr1 ? PRIM : c1);
-          v.ball(A2[0], A2[1], A2[2], 0.055, c2);
-        }
-      });
-      /* hélicase et polymérases */
-      var hp = v.ball(0, 0, 0, 0.3, "#7c3aed", 0.9);
-      v.label("Hélicase", -0.1, 0.6, 0.4, "#5B21B6", 11);
-      v.ball(0.55 * ca, 0.55 * sa, 0, 0.2, "#dc2626"); v.label("Brin continu (pol)", 2.0, 1.75, 0, "#b42318", 10);
-      v.ball(cph * Lf * ca + 0.1, -(cph * Lf + 0.1) * sa, 0, 0.2, "#f97316"); 
-      v.label("ADN parental", -1.9, 0.75, 0, "#1e3f8f", 11);
-      v.label("Brin discontinu : fragments d'Okazaki", 2.0, -2.0, 0, "#c2410c", 10);
-      v.flush();
-      /* légende */
-      var lg = [["#1e3f8f","parent"],["#0e7490","parent"],["#dc2626","nouveau (continu)"],["#f97316","nouveau (discontinu)"],[PRIM,"amorce ARN"]];
-      S.draw.text(c, "Bases :", 6, c.H - 40, {size:10, align:"left", color:pal.grey});
-      BN.forEach(function(n, i){ c.ctx.fillStyle = BC[i]; c.ctx.fillRect(48 + i * 26, c.H - 46, 10, 10); S.draw.text(c, n, 62 + i * 26, c.H - 40, {size:10, align:"left"}); });
-      S.draw.text(c, "bleu / vert : brins parentaux · rouge / orange : brins néoformés", 6, c.H - 20, {size:10, align:"left", color:pal.grey});
-      S.draw.text(c, "Glisse pour tourner la molécule", 6, 12, {size:10, align:"left", color:pal.grey});
-      var sp = org.value === "p" ? 1000 : 50, lf = org.value === "p" ? 1500 : 150;
-      ro.set(0, S.fmt(sp, 0) + " pb/s"); ro.set(1, S.fmt(sp / 10.5, 1)); ro.set(2, "≈ " + S.fmt(lf, 0) + " nt"); ro.set(3, S.fmt(sp / lf, 2));
-      info.set(lig.value ? (org.value === "p" ? "Procaryote : fourche très rapide (≈ 1000 pb/s), longs fragments d'Okazaki ; l'hélicase doit dérouler ≈ 95 tours d'hélice par seconde." : "Eucaryote : fourche plus lente (≈ 50 pb/s), fragments courts (≈ 150 nt, un par nucléosome), nombreuses origines de réplication.") : "Sans ADN ligase, les coupures entre fragments ne sont pas scellées : le brin néoformé reste discontinu (points rouges) et se fragmente (cassures).", lig.value ? "ok" : "bad");
-    }
-    k.draw(R);
-    var lp = k.loop(function(dt){ tt += dt; v.spin(dt); s0 += dt * spd.value * (org.value === "p" ? 0.5 : 0.22); R(); }); lp.play();
+  piege:"La polymérase ne peut pas démarrer seule : sans amorce d'ARN (primase), pas de réplication. Et les fragments d'Okazaki ne sont pas sur « l'autre côté » par magie : ils sont dus à l'orientation 5'→3' de la polymérase face à un brin matrice antiparallèle. Dans la scène 3D, la vitesse et la longueur des fragments ne sont pas à l'échelle ; les barres du bas le sont.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, off = 0, tr = 0, yaw = 0, pit = 0, vy = 0, drag = null, G = {};
+    var org = k.seg("Organisme", [["p", "Procaryote"], ["e", "Eucaryote"]], "p", function(){ demo.stop(); tr = 0; }), spd = k.slider("Vitesse d'animation", 0, 2, 0.1, 1, "×", function(){ demo.stop(); });
+    var lig = k.toggle("ADN ligase active", true, function(){ demo.stop(); }), prim = k.toggle("Montrer les amorces d'ARN", true, function(){ demo.stop(); }), bas = k.toggle("Montrer les bases (A, T, G, C)", true, function(){ demo.stop(); });
+    var demo = D.demo(k, function(){ org.set("p"); spd.set(1); lig.set(true); prim.set(true); yaw = pit = 0; drive(0); }), ro = k.readouts(["Vitesse de la fourche", "Tours déroulés / s", "Taille d'un fragment", "Fragments / s"]), nt = D.note(k);
+    function drive(t){ off = 2 + t * 0.26; tr = t * 0.215; }
+    var TI = [[0, "Pourquoi un brin en morceaux ?", ""],
+      [3.3, [["L'hélicase "], ["ouvre la double hélice", HEL]], ["95 tours par seconde chez une bactérie", "95 tours par seconde (bactérie)"]],
+      [7.2, [["La polymérase a "], ["un seul sens", D.RED]], ["elle allonge toujours de 5′ vers 3′"]],
+      [11.2, [["À gauche : "], ["d'un seul trait", ROU]], ["elle avance derrière l'hélicase, sans s'arrêter", "elle suit l'hélicase sans s'arrêter"]],
+      [15, [["À droite : "], ["par fragments", D.OTX]], ["elle s'éloigne de la fourche, puis recommence plus haut", "elle s'éloigne, puis recommence"]],
+      [19.6, [["Les fragments sont "], ["soudés", LIG]], ["l'amorce est remplacée, puis la ligase relie les bouts", "amorce remplacée, puis ligase"]],
+      [24, [["Un seul sens", D.RED], [", donc "], ["des morceaux", D.OTX]], ["les deux brins d'origine pointent en sens opposés", "les brins d'origine sont en sens opposés"]]];
+    c.pointer(function(ty, q){ var p = V.pt(q), dd = p.y > 92 && p.y < 486; if (ty === "move"){ c.cv.style.cursor = dd ? "grab" : "default"; return; } if (ty === "down" && dd) drag = {x:p.x, y:p.y, a:yaw, e:pit}; if (ty === "drag" && drag){ yaw = drag.a + (p.x - drag.x) * 0.011; pit = D.clamp(drag.e + (p.y - drag.y) * 0.006, -0.7, 0.7); } if (ty === "up") drag = null; if (ty !== "move") k.redraw(); });
+    c.cv.style.touchAction = "pan-y";
+    /* ---- billes en volume, gardées en mémoire : couleur × profondeur ---- */
+    var SP = {}; function spr(col, lv, dk){ var k0 = col + lv + dk; if (SP[k0]) return SP[k0]; var cv = document.createElement("canvas"), x = cv.getContext("2d"), q = D.mix(col, dk ? "#16243a" : "#eef2f8", lv * 0.11); cv.width = cv.height = 48; x.fillStyle = D.rad(x, 17, 15, 0, 34, [[0, D.shade(q, 0.62)], [0.34, D.shade(q, 0.12)], [0.72, D.shade(q, -0.14)], [1, D.shade(q, -0.42)]]); x.beginPath(); x.arc(24, 24, 23, 0, 6.2832); x.fill(); return (SP[k0] = cv); }
+    var R = 0.285, GR = 2.45, DS = 1 / 10.5, BC = ["#39b56a", "#e6b422", "#3b9fe0", "#ee7fb4"], TAU = 6.283185;
+    function alea(j){ var x = Math.sin(j * 12.9898 + 1.7) * 43758.5453; return Math.floor((x - Math.floor(x)) * 4); }
+    function sm(x){ x = D.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), pro = org.value === "p", vit = pro ? 1000 : 50, lf = pro ? 1500 : 150, Lf = pro ? 0.8 : 0.5, sp = 0.52, pl = 0.14, L = 4.5, liga = lig.value, i, j;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (!liga) D.head(ctx, W, [["Sans ligase : "], ["le brin reste coupé", D.RED]], ["les fragments se suivent, mais rien ne les relie", "rien ne relie les fragments"]); else D.head(ctx, W, [[D.nz(vit / 10.5, pro ? 0 : 1) + " tours "], ["déroulés par seconde", HEL]], [D.fx(vit, 0) + " paires de bases par seconde ÷ 10,5 par tour", D.fx(vit, 0) + " pb/s ÷ 10,5 pb par tour"]);
+      /* ---- scène ---- */
+      var y0 = 90, y1 = 490; D.card(ctx, 10, y0, W - 20, y1 - y0); var cx = W / 2, fy = 208, sc = mob ? 97 : 108, dx = W / 2 - R * sc - (mob ? 36 : 62), A = Math.atan(dx / (y1 - fy)), sA = Math.sin(A), cA = Math.cos(A), ya = yaw + 0.34 * Math.sin(T0 * 0.5), pi = pit + 0.10, cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(pi), spi = Math.sin(pi), F = 9;
+      function pj(x, y, z){ var X = x * cy + z * sy, Z = -x * sy + z * cy, Y = y * cp - Z * spi, Q = y * spi + Z * cp, f = F / (F - Q); return [cx + X * f * sc, fy - Y * f * sc, Q, f]; }   /* Q grand = devant */
+      /* point d'un brin : sg 0 = ADN parental (s < 0), 1 = copie de gauche, 2 = copie de droite ; r en rayons */
+      function pt(sg, s, th, r){ var a = Math.cos(th) * r, b = Math.sin(th) * r; if (!sg) return pj(a, -s, b); var g = sg === 1 ? -1 : 1; return pj(g * sA * s + cA * a, -cA * s + g * sA * a, b); }
+      function ang(s){ return TAU * (s - off); }
+      /* morceaux du brin discontinu : [début près de la fourche, fin] */
+      var ph = off / Lf - Math.floor(off / Lf), fr = [], a0 = sp + Lf * ph; fr.push([a0, a0 + Math.max(Lf * ph, 0.02), 0]); for (i = 1; a0 + i * Lf < L + 1; i++) fr.push([a0 + i * Lf, a0 + (i + 1) * Lf, i]);
+      function couv(s){ var v = 0; for (var i = 0; i < fr.length; i++) v = Math.max(v, Math.min(sm((s - fr[i][0]) / 0.2 + 0.5), sm((fr[i][1] - s) / 0.2 + 0.5))); return v; }
+      var IT = [], rb = mob ? 5.6 : 6.6; function niv(z){ return Math.round(D.clamp((0.45 - z) * 4.2, 0, 6)); }
+      function bille(p, r, col, al){ IT.push([p[2], 0, p, r, col, al]); } function barre(p, q, col, al){ IT.push([(p[2] + q[2]) / 2 - 0.02, 1, p, q, col, al]); }
+      var PAS = 1 / 84, s, th, kk, q;
+      for (s = -1.4; s < L; s += PAS){ th = ang(s);
+        if (s < 0){ bille(pt(0, s, th, R), rb, P1); bille(pt(0, s, th + GR, R), rb, P2); continue; }
+        var d1 = sm((s - 0.30) / 0.25), d2 = couv(s); bille(pt(1, s, th, R * (0.45 + 0.55 * Math.max(d1, 1 - sm(s / 0.22)))), rb, P1); bille(pt(2, s, th + GR, R * (0.45 + 0.55 * Math.max(d2, 1 - sm(s / 0.22)))), rb, P2);
+        if (s > sp - 0.05) bille(pt(1, s, th + GR, R), rb, ROU);
+        for (i = 0; i < fr.length; i++) if (s >= fr[i][0] && s < fr[i][1]){ var e = s - fr[i][0], jo = fr[i][2] >= 2, fait = fr[i][2] > 2 ? 1 : fr[i][2] === 2 ? ph : 0, arn = prim.value && e < pl && (!jo || e > pl * D.clamp(fait / 0.3, 0, 1)), coup = e < 0.05 && !(jo && liga && fait > 0.62); if (!coup) bille(pt(2, s, th, R), rb, arn ? VIO : ORA); } }
+      /* bases : une paire de demi-barreaux par paire de bases ; une seule moitié quand le brin est seul */
+      var j0 = Math.ceil((-1.4 - off) / DS), j1 = Math.floor((L - off) / DS); for (j = j0; j <= j1; j++){ s = j * DS + off; th = ang(s); var b = alea(j), c1 = bas.value ? BC[b] : "#aebbcf", c2 = bas.value ? BC[b ^ 1] : "#aebbcf"; if (s < 0){ kk = pt(0, s, th + GR / 2, R * 0.33); barre(pt(0, s, th, R), kk, c1); barre(pt(0, s, th + GR, R), kk, c2); continue; }
+        if (s > sp){ kk = pt(1, s, th + GR / 2, R * 0.33); barre(pt(1, s, th, R), kk, c1); barre(pt(1, s, th + GR, R), kk, c2); } else if (s > 0.12) barre(pt(1, s, th, R * 0.6), pt(1, s, th, -R * 0.1), c1);
+        d2 = couv(s); if (d2 > 0.5){ kk = pt(2, s, th + GR / 2, R * 0.33); barre(pt(2, s, th + GR, R), kk, c2); barre(pt(2, s, th, R), kk, c1); } else if (s > 0.12) barre(pt(2, s, th + GR, R * (0.45 + 0.55 * d2)), pt(2, s, th + GR, -R * 0.1), c2); }
+      /* enzymes */
+      for (i = 0; i < 6; i++){ var an = -off * TAU * 0.5 + i * TAU / 6; bille(pj(Math.cos(an) * 0.385, 0.08, Math.sin(an) * 0.385), sc * 0.225, HEL, 0.95); }
+      function poly(sg, s, col, al){ var g = sg === 1 ? -1 : 1; [[0, 0.15, 0.27], [0.21, -0.02, 0.21], [-0.21, -0.02, 0.21]].forEach(function(z){ var x = g * sA * (s + z[1]) + cA * z[0], y = -cA * (s + z[1]) + g * sA * z[0], p = pj(x, y, -0.05); bille(p, sc * z[2], col, al); IT[IT.length - 1][0] = 0.5; }); }
+      poly(1, sp + 0.04, ROU, 0.42); var ap = Math.min(D.u(ph, 0, 0.08), 1 - D.u(ph, 0.93, 1)); poly(2, a0 + Lf * ph, ORA, 0.46 * ap); var sl = a0 + 2 * Lf, al = liga ? Math.min(D.u(ph, 0.34, 0.42), 1 - D.u(ph, 0.72, 0.8)) : 0, pL = pt(2, sl, ang(sl), R); if (al > 0){ bille(pL, sc * 0.17, LIG, 0.75 * al); IT[IT.length - 1][0] = 1; }
+      IT.sort(function(a, b){ return a[0] - b[0]; });
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10.5, y0 + 0.5, W - 21, y1 - y0 - 1, 12); ctx.clip(); ctx.fillStyle = D.rad(ctx, cx, fy + 60, 20, 330, dk ? [[0, "#213452"], [1, "#16243a"]] : [[0, "#ffffff"], [1, "#edf2f9"]]); ctx.fillRect(10, y0, W - 20, y1 - y0); ctx.lineCap = "round";
+        IT.forEach(function(z){ var p = z[2], r; if (z[5] === 0) return; if (z[1]){ ctx.strokeStyle = D.mix(z[4], dk ? "#16243a" : "#eef2f8", niv(z[0]) * 0.10); ctx.lineWidth = (mob ? 3.1 : 3.7) * p[3]; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(z[3][0], z[3][1]); ctx.stroke(); return; } r = z[3] * p[3]; if (z[5] != null) ctx.globalAlpha = z[5]; ctx.drawImage(spr(z[4], z[3] > 12 ? 0 : niv(p[2]), dk), p[0] - r, p[1] - r, 2 * r, 2 * r); ctx.globalAlpha = 1; });
+        /* sans ligase : les coupures restent, en rouge */
+        if (!liga) for (i = 2; i < fr.length; i++){ var pc = pt(2, fr[i][0], ang(fr[i][0]), R), u = (T0 * 0.9) % 1; ctx.strokeStyle = D.nt(ctx, D.RED); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(pc[0], pc[1], 12, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.arc(pc[0], pc[1], 12 + 7 * u, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+        ctx.restore(); });
+      /* ---- étiquettes : toujours à côté de la molécule ---- */
+      var s1 = mob ? 14 : 16, dw = Math.max(0.35, Math.abs(cy)), ok = Math.abs(ya) < 0.75; D.T(ctx, "ADN d'origine", cx - R * sc - 18, 128, {s:s1, w:800, c:P1, a:"right"}); D.T(ctx, "5′", cx - R * sc - 10, 106, {s:15, w:800, c:P1, a:"right"}); D.T(ctx, "3′", cx + R * sc + 10, 106, {s:15, w:800, c:P2, a:"left"});
+      D.T(ctx, "hélicase", cx + 0.63 * sc + 10, fy - 22, {s:s1, w:800, c:HEL, a:"left"});
+      if (ok){ var ga = on && t >= 7.2 && t < 11.2 ? 1 + 0.25 * Math.sin(t * 6) : 1, of = 0.50, a = function(g, s, o){ return pj(g * (sA * s + cA * o), -cA * s + sA * o, 0); }, q1 = a(-1, 1.55, of), q2 = a(-1, 0.72, of), q3 = a(1, 0.98, of), q4 = a(1, 1.81, of); D.arrow(ctx, q1[0], q1[1], q2[0], q2[1], ROU, 4 * ga, 15 * ga); D.arrow(ctx, q3[0], q3[1], q4[0], q4[1], ORA, 4 * ga, 15 * ga);
+        function pile(L, x, y, al, col){ L.forEach(function(z, j){ D.T(ctx, z, x, y + j * s1 * 1.2, {s:s1, w:800, c:col, a:al}); }); }
+        pile(["copié", "en continu"], 22, q2[1] - s1 * (mob ? 1.9 : 1.2), "left", ROU); pile(["copié par", "fragments"], W - 22, q3[1] - s1 * (mob ? 2.1 : 1.8), "right", D.OTX); }
+      if (Math.abs(ya) < 0.6 && Math.abs(pit) < 0.3){ var bL = cx - dx * dw * 0.93, yb = y1 - 15; D.T(ctx, "3′", Math.max(20, bL - R * sc - 13), yb, {s:15, w:800, c:P1, halo:true}); D.T(ctx, "5′", bL + R * sc + 16, yb, {s:15, w:800, c:ROU, halo:true}); var bR = cx + dx * dw * 0.93; D.T(ctx, "3′", bR - R * sc - 16, yb, {s:15, w:800, c:D.OTX, halo:true}); D.T(ctx, "5′", Math.min(W - 20, bR + R * sc + 13), yb, {s:15, w:800, c:P2, halo:true}); }
+      var xm = Math.abs(cy) > 0.8 ? cx - (mob ? 43 : 48) : 24; if (!SFA.studio) (mob ? ["glisse pour", "tourner"] : ["glisse pour tourner"]).forEach(function(z, j){ D.T(ctx, z, W - 24, 129 + j * 15, {s:12.6, w:700, c:D.MUT, a:"right"}); }); if (prim.value) { D.raw(ctx, function(){ ctx.drawImage(spr(VIO, 0, dk), xm, y1 - 58, 12, 12); }); D.T(ctx, "amorce", xm + 18, y1 - 52, {s:s1 - 1, w:800, c:VIO, a:"left"}); }
+      if (liga){ D.raw(ctx, function(){ ctx.drawImage(spr(LIG, 0, dk), xm, y1 - 36, 12, 12); }); D.T(ctx, "ligase", xm + 18, y1 - 30, {s:s1 - 1, w:800, c:LIG, a:"left"}); }
+      /* ---- longueur copiée, à l'échelle ---- */
+      var yc = y1 + 8, mx = 4 * lf, X0 = mob ? 100 : 108, X1 = W - 32, X = function(n){ return X0 + (X1 - X0) * n / mx; }, n = Math.min(mx, tr * vit); D.card(ctx, 10, yc, W - 20, H - 10 - yc); D.fit(ctx, ["longueur copiée, à l'échelle"], 22, yc + 17, W * 0.66, {s:13.5, w:700, c:D.MUT, a:"left"}); D.T(ctx, "en " + D.fx(n / vit, 1) + " s", W - 24, yc + 17, {s:15, w:800, a:"right"});
+      var b1 = yc + 41, b2 = yc + 67; D.T(ctx, "continu", 22, b1, {s:13.5, w:800, c:ROU, a:"left"}); D.T(ctx, "fragments", 22, b2, {s:13.5, w:800, c:D.OTX, a:"left"});
+      D.raw(ctx, function(){ [[b1, P1], [b2, P2]].forEach(function(z){ D.line(ctx, [[X(0), z[0] + 7], [X(n), z[0] + 7]], D.nt(ctx, z[1]), 2.4); D.line(ctx, [[X(n), z[0] + 7], [X1, z[0] + 7]], dk ? "#31435f" : "#d3dbe6", 2.4); });
+        ctx.fillStyle = ROU; if (n > 0) ctx.fillRect(X(0), b1 - 6, X(n) - X(0), 11); for (i = 0; (i + 1) * lf <= n + 1e-6; i++){ var p0 = (i + 1) * lf, ll = Math.min(lf, n - p0), sou = liga && n >= (i + 2) * lf + lf * 0.35, pw = Math.max(3.5, X(lf * 0.07) - X0), rem = n >= (i + 2) * lf + lf * 0.2; ctx.fillStyle = ORA; ctx.fillRect(X(p0 - ll), b2 - 6, X(p0) - X(p0 - ll), 11); if (prim.value && !rem){ ctx.fillStyle = VIO; ctx.fillRect(X(p0) - pw, b2 - 6, pw, 11); } if (!sou){ ctx.fillStyle = dk ? D.N.card : "#ffffff"; ctx.fillRect(X(p0) - 0.5, b2 - 7, 2.5, 13); if (!liga && rem){ ctx.fillStyle = D.nt(ctx, D.RED); ctx.fillRect(X(p0) - 0.5, b2 - 9, 2.5, 17); } } } });
+      for (i = 0; i <= 4; i++) if (!mob || i % 2 === 0 || !pro) D.T(ctx, D.fx(i * lf, 0) + (i === 4 ? " nt" : ""), i === 4 ? X1 + 8 : X(i * lf), b2 + 22, {s:12.6, w:600, c:D.MUT, a:i === 4 ? "right" : "center"});
+      V.end();
+      ro.set(0, D.fx(vit, 0) + " pb/s"); ro.set(1, on && t < 3.3 ? "?" : "≈ " + D.fx(vit / 10.5, pro ? 0 : 1)); ro.set(2, "≈ " + D.fx(lf, 0) + " nt"); ro.set(3, "≈ " + D.fx(vit / lf, 2));
+      nt(!liga ? "Sans ADN ligase, les coupures entre fragments ne sont pas scellées (cercles rouges) : le brin néoformé reste en morceaux et se casse facilement." : pro ? "Bactérie : fourche très rapide (≈ 1 000 pb/s) et longs fragments d'Okazaki. Chaque copie garde un brin d'origine (bleu) : la réplication est semi-conservative." : "Eucaryote : fourche plus lente (≈ 50 pb/s), fragments courts (≈ 150 nt, environ un par nucléosome), nombreuses origines de réplication.", liga ? "ok" : "bad"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var pr = org.value === "p"; off += dt * spd.value * (pr ? 0.26 : 0.13); tr += dt * spd.value * (pr ? 0.215 : 0.5); if (tr * (pr ? 1000 : 50) > (pr ? 6000 : 600) * 1.06) tr = 0; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c07-3d-adn-fourche-replication> */
 
 })();
 /* BIO3D-END:s_c07_adn.js */

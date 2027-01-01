@@ -398,7 +398,7 @@ SFA.sim({
       var A = G.A = {L:L, R:R, T:T, B:B, X:function(v){ return L + (v + xm) / (2 * xm) * (R - L); }, ix:function(p){ return (p - L) / (R - L) * 2 * xm - xm; }, Y:function(v){ return B - v / ym * (B - T); }}; G.h = [];
       function zone(x0, x1, col, a){ M.zone(ctx, function(g){ g.moveTo(A.X(x0), A.Y(0)); for (var j = 0; j <= 50; j++){ var x = x0 + (x1 - x0) * j / 50; g.lineTo(A.X(x), A.Y(f(x))); } g.lineTo(A.X(x1), A.Y(0)); g.closePath(); }, col, a); }
       /* bandes de rejet, sur toute la hauteur */
-      function bande(x0, x1, sg){ M.zone(ctx, function(g){ g.rect(A.X(x0), T, A.X(x1) - A.X(x0), B - T); }, "RO", 0.10); var xe = sg > 0 ? x0 : x1, xc = (A.X(x0) + A.X(x1)) / 2; M.line(ctx, [[A.X(xe), T], [A.X(xe), B]], "RO", 1.6); if (A.X(x1) - A.X(x0) > 44){ M.T(ctx, "rejet", xc, T + 14, {s:16, c:"RO", a:"center"}); M.T(ctx, (o.A === "bi" ? D.nz(o.a * 50, 1) : D.nz(o.a * 100, 0)) + " %", xc, T + 34, {s:16, c:"RO", a:"center"}); } if (!on){ M.poi(ctx, A.X(xe), T, "RO", 6); G.h.push(["a", A.X(xe), T - 12, B - 20]); } }
+      function bande(x0, x1, sg){ M.zone(ctx, function(g){ g.rect(A.X(x0), T, A.X(x1) - A.X(x0), B - T); }, "RO", 0.10); var xe = sg > 0 ? x0 : x1, xc = (A.X(x0) + A.X(x1)) / 2; M.line(ctx, [[A.X(xe), T], [A.X(xe), B]], "RO", 1.6); if (A.X(x1) - A.X(x0) > 44){ M.T(ctx, "rejet", xc, T + 14, {s:16, c:"RO", a:"center"}); M.T(ctx, (o.A === "bi" ? D.nz(o.a * 50, 1) : D.nz(o.a * 100, 0)) + " %", xc, T + 34, {s:16, c:"RO", a:"center"}); } if (!on) M.poi(ctx, A.X(xe), T, "RO", 6); G.h.push(["a", A.X(xe), T - 12, B - 20]); }
       if (o.A !== "ga") bande(o.cr, xm, 1); if (o.A !== "dr") bande(-xm, -o.cr, -1);
       /* 200 échantillons : un point chacun ; en bleu, ceux qui sont au moins aussi loin que le nôtre */
       var QQ = quant(o.df), Q = QQ.q, bw = 0.25, px = A.X(bw) - A.X(0), ph = (B - T) / ym / (NP * bw), r = Math.min(px, ph) * 0.40, col = {}, nbl = 0, y, x, tb = Math.round(1e6 * o.t) / 1e6;
@@ -416,7 +416,7 @@ SFA.sim({
       /* intervalle de confiance et moyenne observée */
       var xo = A.X(tt), hx = o.h / o.se; if (pv > 0.01){ ctx.save(); ctx.globalAlpha *= pv; var a0 = Math.max(L - 4, A.X(o.t - hx)), a1 = Math.min(R + 8, A.X(o.t + hx)); if (a1 > a0){ M.line(ctx, [[a0, ys], [a1, ys]], "BL", 3); [[a0, o.t - hx], [a1, o.t + hx]].forEach(function(z){ if (Math.abs(A.X(z[1]) - z[0]) < 1) M.line(ctx, [[z[0], ys - 6], [z[0], ys + 6]], "BL", 2); }); } ctx.restore(); }
       var yh = A.Y(f(tt)) - 12; var yt = D.lerp(ys - 12, yh, mo); if (mo > 0) M.line(ctx, [[xo, ys - 12], [xo, Math.max(yt, B + 25)]], "BL", 2.4); if (yt < B + 4) M.line(ctx, [[xo, B + 4], [xo, yt]], "BL", 2.4); if (mo > 0.99) M.pt(ctx, xo, yh, "BL", 3.5);
-      if (on) M.pt(ctx, xo, ys, "BL", 7); else { M.poi(ctx, xo, ys, "BL", 8, T0); G.h.push(["x", xo, ys]); } xbar(ctx, xo + (o.t < 0 !== hors ? -28 : 12), ys - 16, 18, "BL"); if (hors) M.fl(ctx, xo + (o.t > 0 ? 6 : -6), yh, xo + (o.t > 0 ? 20 : -20), yh, "BL", 2, 8);
+      if (on) M.pt(ctx, xo, ys, "BL", 7); else M.poi(ctx, xo, ys, "BL", 8, T0); G.h.push(["x", xo, ys]); xbar(ctx, xo + (o.t < 0 !== hors ? -28 : 12), ys - 16, 18, "BL"); if (hors) M.fl(ctx, xo + (o.t > 0 ? 6 : -6), yh, xo + (o.t > 0 ? 20 : -20), yh, "BL", 2, 8);
       /* résultat */
       if (pv < 0.3) M.eq(ctx, [["*p* = ?", "BL"]], W / 2, 540, {s:mob ? 24 : 28}); ctx.save(); ctx.globalAlpha *= pv; var de = o.h >= Math.abs(xb.value - MU0), di = Math.abs(o.h - Math.abs(xb.value - MU0)) < 0.006 ? 3 : 2; M.eq(ctx, [["*p* " + dt3(o.p), "BL"], [rej ? " ≤ " : " > ", "EN"], ["*α* = " + D.nz(o.a, 2), "RO"]], W / 2, 540, {s:mob ? 24 : 28, mx:W - 40}); M.T(ctx, M.pick(ctx, ["intervalle de confiance à 95 % : [" + D.fx(xb.value - o.h, di) + " ; " + D.fx(+xb.value + o.h, di) + "], " + (de ? "il contient 5,2" : "sans 5,2"), "IC à 95 % : [" + D.fx(xb.value - o.h, di) + " ; " + D.fx(+xb.value + o.h, di) + "], " + (de ? "contient 5,2" : "sans 5,2")], 15.5, "i", W - 36), W / 2, 568, {s:15.5, st:"i", c:"GR", a:"center"}); ctx.restore();
       var z = mob ? 14 : 15.5, L9 = [["x̄", "BL"], [" : observée", "BL"], ["    ", "EN"], ["*μ*_{0} : référence", "VE"], ["    ", "EN"], ["*s*/√*n* : " + (mob ? "err. standard" : "erreur standard"), "OR"]], wl = suite(ctx, L9, 0, 0, z); suite(ctx, L9, (W - wl) / 2, 599, z, 1); V.end();
@@ -429,176 +429,312 @@ SFA.sim({
 })();
 /* </v8 us-c07-test-conformite-moyenne> */
 
+/* <v8 us-c07-erreurs-alpha-beta-puissance> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 3 (schéma plat animé) : les deux situations l'une au-dessus de l'autre, 100 études par situation, un seul seuil qui les traverse ; à droite du seuil le test dit « oui » */
+var H = 620, NE = 100, QZ = null, GB = "#8296b0", p1 = function(v){ return v > 0.9995 ? "99,9 %" : v < 0.0005 ? "0,1 %" : D.nz(100 * v, 1) + " %"; }, eg = function(v){ return v > 0.9995 ? " > " : v < 0.0005 ? " < " : D.sg(100 * v, 1); };
 SFA.sim({
-  id:"us-c07-erreurs-alpha-beta-puissance", ch:"c07", tag:"Classique · P1",
-  titre:"Deux cloches : α, β et puissance",
-  resume:"Sous H₀ et sous H₁ : déplace l'effet réel, n et le seuil, et lis les erreurs de 1re et 2e espèce.",
-  but:"On teste H₀ : μ = μ₀ (σ connu, simplification) ; la vraie moyenne vaut en réalité μ₀ + effet. Les deux courbes sont la distribution de la statistique Z sous H₀ (gris) et sous la vérité (bleu). Glisse le seuil (trait noir) : α et β se compensent.",
-  aRetenir:"α = P(rejeter H₀ | H₀ vraie) ; β = P(ne pas rejeter H₀ | H₁ vraie) ; puissance = 1 − β. Augmenter n ou l'effet réel écarte les cloches et augmente la puissance ; baisser α diminue le risque de faux positif mais fait baisser la puissance.",
-  piege:"α et β ne se rapportent pas à la même situation : α suppose H₀ vraie, β suppose H₁ vraie. Ce ne sont pas des probabilités que la décision soit fausse.",
-  build:function(k,S){
-    var c=UI.canvas(k,320,.72,400);
-    var d=k.slider("Effet réel (en écarts-types σ)",0,1.5,0.05,0.5,"σ");
-    var n=k.slider("Taille n",1,200,1,25,"");
-    var al=k.slider("Seuil α",0.5,20,0.5,5,"%");
-    var bi=k.seg("Test",[["bi","bilatéral"],["un","unilatéral droit"]],"un");
-    var ro=k.readouts(["Risque de 1re espèce (α)","Risque de 2e espèce (β)","Puissance (1 − β)","Décalage des cloches"]);
-    var nt=k.note("","");
-    var lay={};
-    UI.drag(c,function(){ return lay.ax?[{id:"z",x:lay.ax.X(lay.zc),y:lay.ax.T+6,r:16,dist:function(q){ return Math.abs(q.x-lay.ax.X(lay.zc)); }}]:[]; },
-      function(id,q){ var z=Math.abs(lay.ax.ix(q.x)), a=bi.value==="bi"?2*(1-ST.ncdf(z)):(1-ST.ncdf(lay.ax.ix(q.x))); al.set(UI.clamp(Math.round(a*1000)/10*1,0.5,20)); k.redraw(); });
-    k.draw(function(){
-      var sh=d.value*Math.sqrt(n.value), a=al.value/100, bil=bi.value==="bi";
-      var zc= bil ? ST.nppf(1-a/2) : ST.nppf(1-a); lay.zc=zc;
-      var power= bil ? (1-ST.ncdf(zc-sh))+ST.ncdf(-zc-sh) : 1-ST.ncdf(zc-sh), beta=1-power;
-      var x0=-4, x1=Math.max(5,sh+4); c.clear();
-      var ax=S.draw.axes(c,{x0:x0,x1:x1,y0:0,y1:0.46,xl:"statistique Z",stepY:0.1,t:26}); lay.ax=ax;
-      var f0=ST.npdf, f1=function(x){ return ST.npdf(x-sh); };
-      var lo=bil?-zc:x0, hi=zc;
-      S.draw.area(c,ax,f1,Math.max(x0,lo),Math.min(x1,hi),P.amber,0.4);
-      if(bil) S.draw.area(c,ax,f1,x0,Math.max(x0,-zc),P.green,0.4);
-      S.draw.area(c,ax,f1,Math.min(x1,hi),x1,P.green,0.4);
-      if(bil){ S.draw.area(c,ax,f0,zc,x1,P.red,0.65); S.draw.area(c,ax,f0,x0,-zc,P.red,0.65); } else S.draw.area(c,ax,f0,zc,x1,P.red,0.65);
-      S.draw.fn(c,ax,f0,P.grey,2.6); S.draw.fn(c,ax,f1,P.mat,2.8);
-      S.draw.line(c,ax.X(zc),ax.B,ax.X(zc),ax.T+6,P.ink,2.2,[5,4]); S.draw.dot(c,ax.X(zc),ax.T+6,7,P.ink); if(bil) S.draw.line(c,ax.X(-zc),ax.B,ax.X(-zc),ax.T+6,P.ink,1.6,[5,4]);
-      S.draw.label(c,"H₀ vraie",ax.X(0),ax.Y(0.4)-14,{size:12,color:"#4a5a6e"}); S.draw.label(c,"vérité",ax.X(sh),ax.Y(0.4)-14,{size:12,color:P.mat});
-      S.draw.legend(c,[[S.draw.tint(P.red,.8),"α : faux positif"],[S.draw.tint(P.amber,.8),"β : faux négatif"],[S.draw.tint(P.green,.8),"puissance 1 − β"]],ax.R-4,ax.T+30,{align:"right"});
-      S.draw.label(c,"seuil",ax.X(zc)+8,ax.T+6,{size:11,color:P.ink,align:"left"});
-      ro.set(0,S.fmt(100*a,1)+" %"); ro.set(1,S.fmt(100*beta,1)+" %"); ro.set(2,S.fmt(100*power,1)+" %"); ro.set(3,S.fmt(sh,2)+" (en unités de Z)");
-      if(d.value===0) nt.set("Effet réel nul : H₀ est vraie. La « puissance » affichée est alors égale à α, c'est le taux de faux positifs.","warn");
-      else if(power<0.8) nt.set("Puissance inférieure à 80 % : l'étude risque de manquer un effet réel (erreur de 2e espèce). Augmente n, l'effet ou α.","warn");
-      else nt.set("Puissance d'au moins 80 %, la valeur minimale couramment visée.","ok");
-    });
+  id: "us-c07-erreurs-alpha-beta-puissance", ch: "c07", tag: "Classique · P1",
+  titre: "Deux cloches : α, β et puissance",
+  resume: "Sous H₀ et sous H₁ : déplace l'effet réel, n et le seuil, et lis les erreurs de 1re et 2e espèce.",
+  but: "On teste H₀ : μ = μ₀ (σ connu, simplification). En haut, 100 études d'un médicament sans effet (H₀ vraie) ; en bas, 100 études d'un médicament qui a un effet réel (H₁ vraie). Le même seuil juge les deux. Glisse le seuil, ou la poignée bleue pour changer l'effet : α et β se compensent.",
+  aRetenir: "α = P(rejeter H₀ | H₀ vraie) ; β = P(ne pas rejeter H₀ | H₁ vraie) ; puissance = 1 − β. Augmenter n ou l'effet réel écarte les cloches et augmente la puissance ; baisser α diminue le risque de faux positif mais fait baisser la puissance.",
+  piege: "α et β ne se rapportent pas à la même situation : α suppose H₀ vraie, β suppose H₁ vraie. Ce ne sont pas des probabilités que la décision soit fausse.",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = "", wake = 5, pos = null, cle = "", saut = true;
+    var d = k.slider("Effet réel (en écarts-types σ)", 0, 1.5, 0.05, 0.5, "σ", stop), n = k.slider("Taille n", 1, 200, 1, 25, "", stop), al = k.slider("Seuil α", 0.5, 20, 0.5, 5, "%", stop), bi = k.seg("Test", [["bi", "bilatéral"], ["un", "unilatéral droit"]], "un", stop);
+    var demo = D.demo(k, function(){ d.set(0.5); bi.set("un"); saut = true; drive(0); }), ro = k.readouts(["Risque de 1re espèce (α)", "Risque de 2e espèce (β)", "Puissance (1 − β)", "Décalage des cloches"]), nt = D.note(k), v = {d: 0.5, n: 25, a: 0.05, bil: false};
+    function lire(){ v = {d: +d.value, n: +n.value, a: al.value / 100, bil: bi.value === "bi"}; }
+    function stop(){ demo.stop(); lire(); wake = 4; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function zde(a, bil){ return ST.nppf(bil ? 1 - a / 2 : 1 - a); }
+    /* ---- démo : le seuil se durcit, puis on double n ---- */
+    function drive(t){ v = {d: 0.5, n: Math.round(va(t, [[17.9, 25], [19.4, 50]])), a: va(t, [[12, 0.05], [13.4, 0.01]]), bil: false}; var sl = Math.round(v.a * 200) / 2; if (+al.value !== sl) al.set(sl); if (+n.value !== v.n) n.set(v.n); }
+    var Q = [["?", D.RED]], TI = [[0, "Comment un test peut-il se tromper ?"],
+      [3.7, [["Fausse alarme : ", D.INK], ["5 études sur 100", D.RED]], ["le médicament ne fait rien, mais le test dit oui", "aucun effet, mais le test dit oui"]],
+      [7.8, [["Effet manqué : ", D.INK], ["20 sur 100", D.OTX]], ["le médicament marche, mais le test dit non", "il marche, mais le test dit non"]],
+      [12, [["Seuil plus sévère : ", D.INK]].concat(Q)], [13.8, [["Seuil plus sévère : ", D.INK], ["43 manqués", D.OTX]], ["1 fausse alarme au lieu de 5, mais 43 effets manqués au lieu de 20", "1 fausse alarme, mais 43 effets manqués"]],
+      [17.9, [["Patients × 2 : ", D.INK]].concat(Q)], [19.8, [["Patients × 2 : ", D.INK], ["11 manqués", D.OTX]], ["les deux cloches s'écartent, le seuil les sépare mieux", "les deux cloches s'écartent"]],
+      [23.6, "Fausse alarme ou effet manqué", ["le seuil échange l'une contre l'autre ; plus de patients réduit les erreurs", "avec plus de patients, moins d'erreurs"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), dd = G.x ? Math.abs(p.x - G.x) : 99, sb = G.b && Math.hypot(p.x - G.b[0], p.y - G.b[1]) < 26, ss = dd < 20 && p.y > 90 || G.x2 != null && Math.abs(p.x - G.x2) < 16 && p.y > 120; wake = 6;
+      if (type === "move"){ c.cv.style.cursor = sb || ss ? "ew-resize" : "default"; return; }
+      if (type === "down"){ drag = sb ? "b" : ss ? (dd < 20 ? "z" : "y") : ""; if (drag) stop(); }
+      if (type === "drag" && drag && G.ix){ var x = G.ix(p.x); if (drag === "b") d.set(D.clamp(Math.round(x / Math.sqrt(v.n) * 20) / 20, 0, 1.5)); else { var z = drag === "y" ? -x : x; al.set(D.clamp(Math.round((v.bil ? 2 : 1) * (1 - ST.ncdf(v.bil ? Math.abs(z) : z)) * 200) / 2, 0.5, 20)); } lire(); }
+      if (type === "up") drag = ""; render(); });
+    /* ---- places des 100 études d'une situation : colonnes alignées sur le seuil, donc jamais une bille à cheval ---- */
+    function places(sh, zc, bil, X, w, base){ if (!QZ){ QZ = []; for (var i = 0; i < NE; i++) QZ.push(ST.nppf((i + 0.5) / NE)); } var C = {}, xc = X(zc), xg = X(-zc), nm = Math.max(1, Math.floor((xc - xg) / w)), wm = (xc - xg) / nm;
+      return QZ.map(function(z){ var x = sh + z, px = X(x), g = x > zc ? 1 : bil && x < -zc ? -1 : 0, j, cx; if (g === 1){ j = Math.floor((px - xc) / w); cx = xc + (j + 0.5) * w; } else if (g === -1){ j = Math.floor((xg - px) / w); cx = xg - (j + 0.5) * w; } else { var wl = bil ? wm : w; j = Math.floor((xc - px) / wl); cx = xc - (j + 0.5) * wl; } var q = C[g + "/" + j] = (C[g + "/" + j] || 0) + 1; return {x: cx, y: base - (q - 0.5) * w, q: q, g: g}; }); }
+    function tete(ctx, W, big, small){ if (small) return D.head(ctx, W, big, small); var L = typeof big === "string" ? [[big]] : big, s = W < 420 ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); if (L.length === 1 && D.segW(ctx, L, s) > W - 46){ var m = L[0][0].split(" "), Z = ["", ""]; m.forEach(function(w){ Z[Z[1] || Z[0].length + w.length > L[0][0].length * 0.56 ? 1 : 0] += w + " "; }); Z.forEach(function(z, i){ D.fit(ctx, z.trim(), 24, 34 + 26 * i, W - 46, {s: 21.5, w: 800, a: "left"}); }); return; } while (s > 15 && D.segW(ctx, L, s) > W - 46) s -= 0.5; D.seg(ctx, L, 24, 47, s, "left"); }
+    function poignee(ctx, x, y, col, T){ D.raw(ctx, function(){ var cn = D.nt(ctx, col); ctx.save(); ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.disc(ctx, x, y, 12, D.dk(ctx) ? "#0d1421" : "#ffffff"); ctx.restore(); ctx.strokeStyle = cn; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.2832); ctx.stroke(); ctx.fillStyle = cn; [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(x + s * 8, y); ctx.lineTo(x + s * 2.2, y - 4.6); ctx.lineTo(x + s * 2.2, y + 4.6); ctx.closePath(); ctx.fill(); }); }); if (T != null) D.appel(ctx, x, y, 13, col, T); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, sh = v.d * Math.sqrt(v.n), zc = zde(v.a, v.bil), pw = v.bil ? (1 - ST.ncdf(zc - sh)) + ST.ncdf(-zc - sh) : 1 - ST.ncdf(zc - sh), be = 1 - pw, nul = v.d === 0, h = D.titre(t, TI), i;
+      if (on) tete(ctx, W, h[1], h[2]); else if (nul) D.head(ctx, W, "Effet nul : H₀ est vraie", ["chaque « oui » du test est alors une fausse alarme", "chaque « oui » est une fausse alarme"]); else D.head(ctx, W, [["Puissance" + eg(pw), D.INK], [p1(pw), pw < 0.8 ? D.OTX : D.GREEN]], ["fausse alarme : α = " + p1(v.a) + " ; effet manqué : β" + eg(be) + p1(be), "α = " + p1(v.a) + " ; β" + eg(be) + p1(be)]);
+      D.card(ctx, 10, 90, W - 20, 520); var L = 24, R = W - 24, x0 = -4, x1 = Math.max(6.6, sh + 4), X = function(z){ return L + (z - x0) / (x1 - x0) * (R - L); }, ux = (R - L) / (x1 - x0), HB = 144, B = [330, 556], lab = [148, 373], w = Math.min(14, 0.95 * Math.sqrt(ux * HB / 0.3989 / NE)), xs = X(zc), xg = X(-zc); G.x = xs; G.x2 = v.bil ? xg : null; G.ix = function(q){ return x0 + (q - L) / (R - L) * (x1 - x0); }; G.b = [X(sh), 346];
+      /* ---- côté « oui » du seuil, sur toute la hauteur ---- */
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(125,178,255,.08)" : "rgba(26,95,168,.06)"; ctx.fillRect(xs, 128, W - 11 - xs, B[1] - 128); if (v.bil) ctx.fillRect(11, 128, xg - 11, B[1] - 128); });
+      var fo = [on ? (t < 7.8 ? 1 : t < 12 ? 1 - 0.72 * D.ease(D.u(t, 7.8, 8.3)) : 0.28 + 0.72 * D.ease(D.u(t, 12, 12.5))) : 1, on ? (t < 3.7 ? 1 : t < 7.8 ? 1 - 0.72 * D.ease(D.u(t, 3.7, 4.2)) : 0.28 + 0.72 * D.ease(D.u(t, 7.8, 8.3))) : 1], vu = [!on || t >= 3.7, !on || t >= 7.8];
+      var K = [Math.round(W), ux.toFixed(2)].join("/"), cib = [places(0, zc, v.bil, X, w, B[0]), places(sh, zc, v.bil, X, w, B[1])]; if (!pos || K !== cle || saut){ pos = cib.map(function(L){ return L.map(function(o){ return [o.x, o.y]; }); }); cle = K; saut = false; } var mv = 0, kk = Math.min(1, (dt || 0.016) * 16);
+      [0, 1].forEach(function(r){ var m = r ? sh : 0, b = B[r], col = r ? D.BLUE : "#5f6f86", P = []; ctx.save(); ctx.globalAlpha = fo[r]; for (i = 0; i <= 150; i++){ var z = x0 + (x1 - x0) * i / 150; P.push([X(z), b - HB * Math.exp(-(z - m) * (z - m) / 2)]); }
+        D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(L, b); P.forEach(function(q){ ctx.lineTo(q[0], q[1]); }); ctx.lineTo(R, b); ctx.closePath(); ctx.fillStyle = D.rgba(D.nt(ctx, col), dk ? 0.16 : 0.10); ctx.fill(); });
+        var qm = 0; cib[r].forEach(function(o){ qm = Math.max(qm, o.q); });
+        cib[r].forEach(function(o, j){ var p = pos[r][j], dx = o.x - p[0], dy = o.y - p[1]; p[0] += dx * kk; p[1] += dy * kk; if (Math.abs(dx) + Math.abs(dy) > 0.6) mv = 1; var y = p[1], cl = !vu[r] ? (r ? D.BLUE : GB) : r && !nul ? (o.g ? D.GREEN : D.ORANGE) : (o.g ? D.RED : GB);
+          if (on && t < 3.6){ var tl = -0.9 + 4 * (o.q - 1 + ((j * 0.618) % 1)) / (qm + 0.5), u = D.u(t, tl - 0.5, tl); if (u <= 0) return; y = D.lerp(b - HB + 2, y, u * u); }
+          D.disc(ctx, p[0], y, w * 0.43, cl); });
+        D.line(ctx, P, col, 2.6); D.raw(ctx, function(){ D.line(ctx, [[L, b], [R, b]], dk ? "#8a97aa" : "#5f6b7a", 1.5); });
+        /* qui est vrai, et combien d'études de chaque côté */
+        var s1 = mob ? 15.5 : 18, s2 = mob ? 14 : 17; D.fit(ctx, r ? (nul ? ["Effet réel nul : même cloche", "Effet réel nul"] : ["Si le médicament marche (effet " + D.nz(v.d, 2) + " σ)", "S'il marche (effet " + D.nz(v.d, 2) + " σ)"]) : ["Si le médicament ne fait rien (H₀ vraie)", "S'il ne fait rien (H₀ vraie)"], L, lab[r], R - L, {s: s1, w: 800, c: col, a: "left", halo: true});
+        if (vu[r]){ var y2 = lab[r] + 24; if (!r || nul){ D.T(ctx, "correct : " + p1(1 - v.a), L, y2, {s: s2, w: 700, c: D.MUT, a: "left", halo: true}); D.fit(ctx, ["fausse alarme : α = " + p1(v.a), "alarme α = " + p1(v.a)], R, y2, mob ? 178 : 220, {s: s2, w: 800, c: D.RED, a: "right", halo: true}); } else { D.T(ctx, (mob ? "manqué : β" : "effet manqué : β") + eg(be) + p1(be), L, y2, {s: s2, w: 800, c: D.OTX, a: "left", halo: true}); D.T(ctx, "puissance" + eg(pw) + p1(pw), R, y2, {s: s2, w: 800, c: D.GREEN, a: "right", halo: true}); } } ctx.restore(); });
+      /* ---- écart entre les deux cloches ---- */
+      var ye = 346; D.raw(ctx, function(){ D.line(ctx, [[X(0), B[0]], [X(0), ye + 5]], dk ? "#8a97aa" : "#5f6b7a", 1.2); }); var dp = on ? 9 : 19; if (sh > 0.25){ D.arrow(ctx, X(0), ye, X(sh), ye, D.BLUE, 2.4, 9); var te = D.sg(sh, 2) + D.nz(sh, 2), o = {s: mob ? 13.5 : 15, w: 800, c: D.BLUE, a: "left", halo: true}, tl2 = ["écart des cloches" + te, "écart" + te], pd = R - X(sh) - dp, pg = X(0) - L - 9, wt = D.tw(ctx, tl2[1], o.s, 800); if (pd >= wt) D.fit(ctx, tl2, X(sh) + dp, ye, pd, o); else if (pg >= wt){ o.a = "right"; D.fit(ctx, tl2, X(0) - 9, ye, pg, o); } else { o.a = "center"; o.hw = 9; D.T(ctx, tl2[1], (X(0) + X(sh)) / 2, ye, o); } }
+      /* ---- axe ---- */
+      var pa = D.nice((x1 - x0) / 9); for (i = Math.ceil(x0 / pa) * pa; i <= x1 - 0.2; i += pa){ var xx = X(i); D.raw(ctx, function(){ D.line(ctx, [[xx, B[1]], [xx, B[1] + 5]], dk ? "#8a97aa" : "#5f6b7a", 1.3); }); D.T(ctx, D.fx(i, 0), xx, B[1] + 16, {s: 13, w: 700, c: D.MUT}); } D.fit(ctx, ["résultat Z de chaque étude (1 point = 1 étude)", "résultat Z (1 point = 1 étude)"], R, B[1] + 38, R - L, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+      /* ---- le seuil ---- */
+      [xs].concat(v.bil ? [xg] : []).forEach(function(x){ [[122, lab[0] - 13], [B[0] - HB - 6, B[0]], [B[1] - HB - 6, B[1]]].forEach(function(z){ D.line(ctx, [[x, z[0]], [x, z[1]]], D.INK, 2.4, [7, 5]); }); }); var yh = 109, pl = xs - L - 18, pr = R - xs - 18; if (v.bil){ D.fit(ctx, ["oui", "oui"], Math.max(L + 2, xg - 18), yh, 60, {s: 14.5, w: 800, c: D.BLUE, a: xg - 18 < L + 30 ? "left" : "right"}); D.T(ctx, xs - xg > 130 ? "le test dit non" : xs - xg > 60 ? "non" : "", (xs + xg) / 2 - 6, yh, {s: 14.5, w: 800, c: D.MUT}); } else D.fit(ctx, pl > 104 ? ["le test dit non"] : ["non"], xs - 19, yh, pl, {s: 14.5, w: 800, c: D.MUT, a: "right"}); D.fit(ctx, pr > 104 ? ["le test dit oui"] : ["oui"], xs + 19, yh, pr, {s: 14.5, w: 800, c: D.BLUE, a: "left"});
+      poignee(ctx, xs, yh, D.INK, on ? null : T0); if (!on) poignee(ctx, G.b[0], G.b[1], D.BLUE, T0 + 0.5); V.end(); if (mv) wake = Math.max(wake, 0.3);
+      /* ---- cases et note ---- */
+      var gl = on && (t >= 12 && t < 13.8 || t >= 17.9 && t < 19.8); ro.set(0, vu[0] && !gl ? D.fx(100 * v.a, 1) + " %" : "?"); ro.set(1, vu[1] && !gl ? (be < 0.0005 ? "< 0,1 %" : D.fx(100 * be, 1) + " %") : "?"); ro.set(2, vu[1] && !gl ? (pw > 0.9995 ? "> 99,9 %" : D.fx(100 * pw, 1) + " %") : "?"); ro.set(3, D.fx(sh, 2) + " (en unités de Z)");
+      if (on && t < 7.8) nt("Chaque point est une étude de " + v.n + " patients. Au-delà du seuil, le test rejette H₀ : il dit « oui, il y a un effet »."); else if (nul) nt("Effet réel nul : H₀ est vraie. La « puissance » affichée est alors égale à α, c'est le taux de faux positifs.", "warn"); else if (pw < 0.8) nt("Puissance inférieure à 80 % : l'étude risque de manquer un effet réel (erreur de 2e espèce). Augmente n, l'effet ou α.", "warn"); else nt("Puissance d'au moins 80 %, la valeur minimale couramment visée.", "ok"); }
+    k.draw(function(){ if (!demo.on) lire(); wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; saut = true; } drive(demo.t); render(dt); } else if ((wake -= dt) > 0 || drag) render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 us-c07-erreurs-alpha-beta-puissance> */
 
+/* <v8 us-c07-taille-echantillon-puissance> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : les deux groupes de l'essai prennent place sur le terrain ; un effet deux fois plus petit remplit quatre fois plus de places */
+var Q = D.Q, H = 620, CT = "#2f6fb8", CO = "#c2600a", PAS = 0.080, PB = 0.082;
 SFA.sim({
   id:"us-c07-taille-echantillon-puissance", ch:"c07", tag:"Planifier une étude",
   titre:"Combien de sujets faut-il inclure ?",
-  resume:"La taille n qui atteint la puissance visée, selon l'effet à détecter et le seuil α.",
-  but:"Choisis l'effet à détecter (différence divisée par l'écart-type), α et la puissance visée. La courbe montre la puissance en fonction de n ; le point rouge est la taille minimale, la courbe pointillée celle d'un effet deux fois plus petit.",
+  resume:"Les deux groupes d'un essai prennent place sur le terrain : 63 patients par groupe pour un effet moyen, 252 pour un effet deux fois plus petit.",
+  but:"Choisis l'effet à détecter (différence divisée par l'écart-type), α et la puissance visée : le terrain se remplit avec le nombre de patients qu'il faut. Glisse le point rouge de la courbe pour changer l'effet, glisse la maquette pour la tourner.",
   aRetenir:"Une moyenne contre une référence : n = ((z<sub>1−α/2</sub> + z<sub>1−β</sub>)/d)². Deux groupes indépendants : n par groupe = 2·((z<sub>1−α/2</sub> + z<sub>1−β</sub>)/d)². Diviser l'effet par 2 multiplie n par 4.",
   piege:"Formule approchée (loi normale) : avec Student, il faut quelques sujets de plus pour les petits n. L'effet d doit être fixé avant l'étude, d'après ce qui est cliniquement important.",
-  build:function(k,S){
-    var c=UI.canvas(k,320,.74,400);
-    var d=k.slider("Effet à détecter d = différence/σ",0.1,1.5,0.05,0.5,"");
-    var al=k.seg("Seuil α (bilatéral)",[[0.01,"1 %"],[0.05,"5 %"],[0.10,"10 %"]],0.05);
-    var pw=k.seg("Puissance visée",[[0.8,"80 %"],[0.9,"90 %"],[0.95,"95 %"]],0.8);
-    var pl=k.seg("Plan",[["1","un échantillon"],["2","deux groupes"]],"2");
-    var ro=k.readouts(["n minimal","Total de sujets","n si l'effet est 2 fois plus petit"]);
-    var lay={};
-    UI.drag(c,function(){ return lay.ax?[{id:"d",x:lay.ax.X(lay.N),y:lay.ax.Y(pw.value),r:18}]:[]; },
-      function(id,q){ var nn=Math.max(2,lay.ax.ix(q.x)), z=ST.nppf(1-al.value/2)+ST.nppf(pw.value), dd=z*Math.sqrt((pl.value==="2"?2:1)/nn); d.set(UI.clamp(Math.round(dd*20)/20,0.1,1.5)); k.redraw(); });
-    function power(nn,dd,a,pln){ var z=ST.nppf(1-a/2), sh=dd*Math.sqrt(pln==="2"?nn/2:nn); return 1-ST.ncdf(z-sh)+ST.ncdf(-z-sh); }
-    function nreq(dd,a,pwr,pln){ var f=(ST.nppf(1-a/2)+ST.nppf(pwr))/dd; return Math.ceil((pln==="2"?2:1)*f*f); }
-    k.draw(function(){
-      var N=nreq(d.value,al.value,pw.value,pl.value), N2=nreq(d.value/2,al.value,pw.value,pl.value), xmax=Math.max(20,Math.ceil(Math.min(N2*1.15,N*4.2)/10)*10); lay.N=N;
-      c.clear(); var ax=S.draw.axes(c,{x0:0,x1:xmax,y0:0,y1:1,xl:pl.value==="2"?"n par groupe":"effectif n",yl:"puissance",t:24}); lay.ax=ax;
-      S.draw.area(c,ax,function(x){ return power(Math.max(x,1),d.value,al.value,pl.value); },0,xmax,P.mat,0.08);
-      S.draw.fn(c,ax,function(x){ return power(Math.max(x,1),d.value/2,al.value,pl.value); },P.amber,2.2,[6,4]);
-      S.draw.fn(c,ax,function(x){ return power(Math.max(x,1),d.value,al.value,pl.value); },P.mat,3);
-      S.draw.line(c,ax.L,ax.Y(pw.value),ax.R,ax.Y(pw.value),P.red,1.5,[5,4]);
-      S.draw.line(c,ax.X(N),ax.Y(pw.value),ax.X(N),ax.B,P.red,1.5,[5,4]); S.draw.dot(c,ax.X(N),ax.Y(power(N,d.value,al.value,pl.value)),8,P.red);
-      S.draw.label(c,"n = "+N,ax.X(N)+(ax.X(N)>c.W*0.7?-12:12),ax.Y(pw.value)+18,{align:ax.X(N)>c.W*0.7?"right":"left",size:13,color:P.red});
-      if(N2<=xmax){ S.draw.dot(c,ax.X(N2),ax.Y(pw.value),5.5,P.amber); S.draw.label(c,"effet ÷ 2 : n = "+N2,ax.X(N2),ax.Y(pw.value)+18,{align:"right",size:11,color:P.amber}); }
-      S.draw.legend(c,[[P.mat,"effet d = "+S.fmt(d.value,2)],[P.amber,"effet d/2",1],[P.red,"puissance visée",1]],ax.R-4,ax.B-74,{align:"right"});
-      UI.hint(c,"glisse le point rouge",ax.L+60,ax.T+78,P.red);
-      ro.set(0,N+(pl.value==="2"?" par groupe":"")); ro.set(1,pl.value==="2"?2*N:N); ro.set(2,N2);
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, sp = {}, drag = false, orb = Q.orbite(c), nv = 4, dv = 0.5, XM = 270;
+    var d = k.slider("Effet à détecter d = différence/σ", 0.1, 1.5, 0.05, 0.5, "", stop), al = k.seg("Seuil α (bilatéral)", [[0.01, "1 %"], [0.05, "5 %"], [0.10, "10 %"]], 0.05, stop), pw = k.seg("Puissance visée", [[0.8, "80 %"], [0.9, "90 %"], [0.95, "95 %"]], 0.8, stop), pl = k.seg("Plan", [["1", "un échantillon"], ["2", "deux groupes"]], "2", stop);
+    var demo = D.demo(k, function(){ al.set(0.05); pw.set(0.8); pl.set("2"); orb.remet(); drive(0); }), ro = k.readouts(["n minimal", "Total de sujets", "n si l'effet est 2 fois plus petit"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function power(nn, dd, a, p){ var z = ST.nppf(1 - a / 2), sh = dd * Math.sqrt(p === "2" ? nn / 2 : nn); return 1 - ST.ncdf(z - sh) + ST.ncdf(-z - sh); }
+    function nreq(dd, a, w, p){ var f = (ST.nppf(1 - a / 2) + ST.nppf(w)) / dd; return Math.ceil((p === "2" ? 2 : 1) * f * f - 1e-9); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ nv = va(t, [[0.1, 4], [2.6, 15], [7.6, 15], [9.7, 63], [17, 63], [20.8, 252]]); dv = va(t, [[14.7, 0.5], [16.5, 0.25]]); d.set(Math.round(dv * 20) / 20); }
+    var TI = [[0, "Combien de patients faut-il ?"],
+      [3.4, [["15 par groupe : "], ["28 % de chances", "#c8372d"]], ["de détecter un effet moyen"]],
+      [7.4, "On ajoute des patients"],
+      [10, [["63 par groupe : "], ["80 % de chances", "#0f7a5c"]], ["l'objectif habituel d'un essai clinique"]],
+      [14.4, "Et si l'effet est 2 fois plus petit ?"],
+      [21.1, [["Il faut "], ["4 fois plus", "#c8372d"], [" de patients"]], ["252 par groupe pour garder 80 % de chances", "252 par groupe pour garder 80 %"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 12 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 22; if (orb.geste(type, p, p.y > G.y0 - 6)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < G.y0 - 6 ? "grab" : "default"; return; }
+      if (type === "down" && h){ demo.stop(); drag = true; G.xm = A.xm; } if (drag && (type === "down" || type === "drag")){ var nn = Math.max(2, D.clamp((p.x - A.L) / (A.R - A.L), 0, 1) * G.xm), z = ST.nppf(1 - al.value / 2) + ST.nppf(+pw.value); d.set(D.clamp(Math.round(z * Math.sqrt((pl.value === "2" ? 2 : 1) / nn) * 20) / 20, 0.1, 1.5)); k.redraw(); } if (type === "up") drag = false; });
+    /* places : quatre carrés de 7 × 9 = 63 places par groupe, remplis de l'avant vers l'arrière */
+    function bloc(sg, ext, fond){ var L = [], i, j; for (j = 0; j < 9; j++) for (i = 0; i < 7; i++) L.push([sg * (0.10 + (ext ? 0.59 : 0) + i * PAS), 0.90 - (fond ? 0.76 : 0) - j * PB]); return L; }
+    var PL = {g:[], t:[], u:[]}; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function(q){ PL.g = PL.g.concat(bloc(-1, q[0], q[1])); PL.t = PL.t.concat(bloc(1, q[0], q[1])); }); [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(function(q){ PL.u = PL.u.concat(bloc(-1, q[0], q[1]), bloc(1, q[0], q[1])); });
+    /* une personne, dessinée une fois puis recopiée */
+    function pion(Y, r, col){ var s = Y.S * 1.16, w = Math.ceil(0.10 * s), h = Math.ceil(0.25 * s), m = document.createElement("canvas"); m.width = Math.ceil(w * 2 * r); m.height = Math.ceil((h + w) * r); var x = m.getContext("2d"); x._raw = true; x.scale(r, r); x.translate(w, h); var e = s / Y.S, rx = 0.034 * Y.rx * e, ry = 0.034 * Y.ry * e, hb = 0.118 * Y.vz * e, rs = 0.027 * Y.rx * e, rh = 0.036 * s;
+      x.fillStyle = Y.n ? "rgba(0,8,20,.42)" : "rgba(40,50,70,.22)"; x.beginPath(); x.ellipse(0.014 * s, 0.014 * s, rx * 1.25, ry * 1.25, 0, 0, 6.2832); x.fill();
+      x.fillStyle = D.lin(x, -rx, 0, rx, 0, [[0, D.shade(col, 0.02)], [0.34, D.shade(col, 0.24)], [0.7, D.shade(col, -0.08)], [1, D.shade(col, -0.30)]]); x.beginPath(); x.ellipse(0, 0, rx * 0.80, ry * 0.80, 0, 0, Math.PI); x.lineTo(-rs * 1.15, -hb * 0.72); x.bezierCurveTo(-rs * 1.15, -hb * 1.06, rs * 1.15, -hb * 1.06, rs * 1.15, -hb * 0.72); x.closePath(); x.fill();
+      var y = -hb * 0.96 - rh * 0.62; x.beginPath(); x.arc(0, y, rh, 0, 6.2832); x.fillStyle = D.shade(col, -0.22); x.fill(); x.save(); x.clip(); x.fillStyle = D.shade(col, 0.16); x.beginPath(); x.arc(-rh * 0.2, y - rh * 0.22, rh * 0.96, 0, 6.2832); x.fill(); x.fillStyle = D.shade(col, 0.48); x.beginPath(); x.arc(-rh * 0.34, y - rh * 0.38, rh * 0.42, 0, 6.2832); x.fill(); x.restore(); return {c:m, x:w, y:h, w:m.width / r, h:m.height / r}; }
+    var A1 = 1.30, B0 = -1.02, B1 = 1.02;
+    function decor(x, Y, un){ var n = Y.n; Y.socle(x, -A1, A1, B0, B1, {sol:"beton", ep:0.14, pas:0.20});
+      /* carrés de 63 places, tracés au sol, et une pastille par place */
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function(q){ [-1, 1].forEach(function(sg){ var P = bloc(sg, q[0], q[1]), a0 = Math.min(P[0][0], P[6][0]) - 0.048, a1 = Math.max(P[0][0], P[6][0]) + 0.048, b1 = P[0][1] + 0.05, b0 = P[62][1] - 0.05, col = un ? (n ? "#3a4d6b" : "#f3f6fa") : sg < 0 ? (n ? "#24426b" : "#dbe8f7") : (n ? "#56401f" : "#fbe8d2"); Y.poly(x, [[a0, b0, 0], [a1, b0, 0], [a1, b1, 0], [a0, b1, 0]], col);
+        P.forEach(function(z){ Y.disque(x, z[0], z[1], 0, 0.018, un ? (n ? "#566c8e" : "#c9d3df") : sg < 0 ? (n ? "#3a5f93" : "#aecbea") : (n ? "#80602f" : "#f0c795")); }); }); }); }
+    /* écran : les deux populations et leur écart d */
+    function ecran(x, Y, dd, un){ var n = Y.n, a0 = -0.86, L = 1.72, z0 = 0.13, hh = 0.56, b = -0.90; [-0.62, 0.62].forEach(function(a){ Y.boite(x, a - 0.02, b - 0.05, 0, 0.04, 0.10, z0, n ? "#3a4d6b" : "#8fa0b5"); }); Y.boite(x, a0 - 0.03, b - 0.045, z0 - 0.03, L + 0.06, 0.04, hh + 0.06, n ? ["#4d6a93", "#22324c", "#1b2a42"] : ["#5f7088", "#33445c", "#26364c"]);
+      Y.plan(x, [a0, b - 0.004, z0 + hh], [L, 0, 0], [0, 0, -hh], function(g){ g.scale(0.01 / L, 0.01 / hh); var l = 100 * L, h = 100 * hh, sg = 20.5, cx = l / 2, X = function(v){ return cx + v * sg; }, K = h * 0.66; g.fillStyle = n ? "#101a2b" : "#ffffff"; g.fillRect(0, 0, l, h);
+        [[-dd / 2, CT], [dd / 2, CO]].forEach(function(q){ var i, v; g.beginPath(); g.moveTo(X(q[0] - 3.3), h - 7); for (i = 0; i <= 60; i++){ v = -3.3 + 6.6 * i / 60; g.lineTo(X(q[0] + v), h - 7 - K * Math.exp(-v * v / 2)); } g.closePath(); g.globalAlpha = 0.34; g.fillStyle = n ? D.shade(q[1], 0.3) : q[1]; g.fill(); g.globalAlpha = 1; g.strokeStyle = n ? D.shade(q[1], 0.4) : q[1]; g.lineWidth = 1.5; g.stroke(); g.setLineDash([2.5, 2]); g.lineWidth = 1.1; g.beginPath(); g.moveTo(X(q[0]), h - 7); g.lineTo(X(q[0]), 6); g.stroke(); g.setLineDash([]); });
+        g.strokeStyle = n ? "#8a97aa" : "#5f6b7a"; g.lineWidth = 1; g.beginPath(); g.moveTo(6, h - 7); g.lineTo(l - 6, h - 7); g.stroke(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), p = pl.value, un = p === "1", a = +al.value, w = +pw.value, dd = on ? dv : +d.value, N = nreq(dd, a, w, p), N2 = nreq(dd / 2, a, w, p), yc = G.y0 = mob ? 372 : 404, nb = Math.round(nv), cap = un ? 504 : 252, ec = [1, 2, 5, 10, 20].filter(function(z){ return (on ? 252 : N) / z <= cap; })[0] || 20, P0 = power(Math.max(1, on ? nb : N), dd, a, p), pc = Math.round(w * 100);
+      Q.fond(ctx, c.W, c.H); var des = D.nz(dd, 2);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [[D.fx(N, 0) + (un ? " patients : " : " par groupe : ")], [pc + " % de chances", "#0f7a5c"]], ["de détecter un effet de " + des + " écart-type, au seuil de " + Math.round(a * 100) + " %", "de détecter un effet de " + des + " écart-type"]);
+      var haut = mob ? 92 : 84, bas = yc - 14, SS = Math.min((W - 24) / 4.10, (bas - haut) / 2.80, 124), CY = haut + 1.58 * SS + Math.max(0, (bas - haut - 2.80 * SS) / 2), PT = [[-A1, B0], [A1, B0], [A1, B1], [-A1, B1], [-0.86, -0.9, 0.72], [0.86, -0.9, 0.72]], Y = Q.cadre(SS, W / 2 - 0.0 * SS, CY, dk, orb, PT, W, haut, bas), rt = ctx.getTransform().a;
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "sol" + un, function(x){ decor(x, Y, un); }, orb);
+        var ck = [Y.S.toFixed(2), orb.e.toFixed(3), dk, rt.toFixed(2)].join(); if (sp.k !== ck) sp = {k:ck, g:pion(Y, rt, dk ? "#5b93d8" : "#4a86c8"), t:pion(Y, rt, dk ? "#f0a050" : "#e8862a")};
+        var L = [[0, -0.9, function(){ ecran(ctx, Y, dd, un); }]], m = nv / ec; function foule(P, s){ P.forEach(function(q, i){ var u = D.clamp((m - i) / (on ? 3 : 2), 0, 1); if (m - i >= 0.999 && m - i < 1.001) u = 1; if (i >= m - 1e-6) return; if (i <= m - 1 && Math.abs(m - Math.round(m)) < 0.02) u = 1; L.push([q[0], q[1], function(){ var z = Y.I(q[0], q[1], 0.26 * (1 - D.ease(u)) + 0.005 * Math.abs(Math.sin(T0 * 1.6 + i * 2.4))); ctx.save(); if (u < 1) ctx.globalAlpha *= Math.min(1, 0.25 + u); ctx.drawImage(s.c, z[0] - s.x, z[1] - s.y, s.w, s.h); ctx.restore(); }]); }); }
+        if (un) foule(PL.u, sp.t); else { foule(PL.g, sp.g); foule(PL.t, sp.t); } Y.trie(ctx, L); });
+      /* étiquettes */
+      var f = mob ? 14 : 15, nn = D.fx(Math.max(1, nb), 0), e1 = Y.I(-0.5, 0.94, 0), e2 = Y.I(1.20, 0.30, 0), e0 = Y.I(0.30, -0.9, 0.69);
+      Q.tag(ctx, W - 74, haut + (mob ? 6 : 14), [["effet à détecter", 0, f], [des + " écart-type", "#0f7a5c", f]], e0[0], e0[1], W);
+      if (un) Q.tag(ctx, 62, bas - 34, [["patients", CO, f], [nn, CO, f + 3]], e1[0] , e1[1], W); else { Q.tag(ctx, 60, bas - 32, [["témoins", CT, f], [nn, CT, f + 3]], e1[0], e1[1], W); Q.tag(ctx, W - 58, bas - 32, [["traités", CO, f], [nn, CO, f + 3]], e2[0], e2[1], W); }
+      if (ec > 1) D.T(ctx, "1 silhouette = " + ec + " patients", 18, haut + 2, {s:14, w:800, c:dk ? "#b9cdea" : "#2c5d96", a:"left"}); else if (!SFA.studio) orb.conseil(ctx, 96, haut + 4, T0);
+      /* ---- carte : la puissance en fonction de n ---- */
+      var xm = on ? XM : drag ? G.xm : Math.max(20, Math.ceil(Math.min(N2 * 1.10, N * 4.3) / 10) * 10), sx = D.nice(xm / (mob ? 4.2 : 6)), xt = [], i; for (i = 0; i <= xm + 1e-9; i += sx) xt.push([i, D.fx(i, 0)]);
+      Q.carte(ctx, 14, yc, W - 28, H - yc - 14); var A = G.A = D.plot(ctx, {L:66, R:W - 38, T:yc + 42, B:H - 58, x0:0, x1:xm, y0:0, y1:1, xt:xt, yt:[[0, "0"], [0.5, "50 %"], [1, "100 %"]]}); A.xm = xm;
+      D.T(ctx, mob ? "chances de détecter l'effet" : "chances de détecter l'effet (puissance)", 28, yc + 18, {s:14, w:800, c:D.MUT, a:"left"}); D.T(ctx, un ? "nombre de patients" : "patients par groupe", A.R + 8, A.B + 29, {s:14, w:700, c:D.MUT, a:"right"});
+      function courbe(z, col, x1, dash, l){ var K = [], j; for (j = 0; j <= 120; j++){ var x = x1 * j / 120; K.push([A.X(x), A.Y(power(Math.max(x, 1e-6), z, a, p))]); } D.line(ctx, K, col, l || 3, dash); }
+      D.line(ctx, [[A.L, A.Y(w)], [A.R, A.Y(w)]], "#0f7a5c", 1.6, [6, 4]);
+      var X1 = on ? nb : N, px = A.X(Math.min(xm, X1)), py = A.Y(P0);
+      if (on){ if (t > 14.7) courbe(0.5, dk ? "#5f7391" : "#a9b6c6", 63, [5, 4], 2.2); courbe(dd, D.BLUE, Math.max(1, X1)); if (t > 14.7) D.dot(ctx, A.X(63), A.Y(0.8), dk ? "#8fa5c4" : "#7c8a9c", 4.5); } else { courbe(dd / 2, dk ? "#5f7391" : "#a9b6c6", xm, [6, 4], 2.2); courbe(dd, D.BLUE, xm); if (N2 <= xm){ D.line(ctx, [[A.X(N2), A.B], [A.X(N2), A.Y(w)]], dk ? "#8fa5c4" : "#7c8a9c", 1.4, [4, 4]); D.dot(ctx, A.X(N2), A.Y(w), dk ? "#8fa5c4" : "#7c8a9c", 5); D.T(ctx, "effet ÷ 2 :", A.X(N2) - 9, A.Y(0.30), {s:14, w:800, c:D.MUT, a:"right"}); D.T(ctx, D.fx(N2, 0), A.X(N2) - 9, A.Y(0.30) + 18, {s:15, w:800, c:D.MUT, a:"right"}); } }
+      D.line(ctx, [[px, A.B], [px, py]], D.RED, 1.6, [4, 4]); if (!on) D.appel(ctx, px, py, 9, D.RED, T0); D.dot(ctx, px, py, D.RED, 7.5);
+      var tx = (on ? D.pc(P0, 0) : D.fx(N, 0)), dr = px > W - 92; D.T(ctx, tx, px + (dr ? -13 : 13), on && P0 > 0.7 && dr ? py - 15 : Math.min(py + 17, A.B - 13), {s:18, w:900, c:D.RED, a:dr ? "right" : "left", halo:true}); V.end();
+      /* cases et note */
+      var att = on && (t < 10 || t > 14.6 && t < 21.1), at2 = on && t < 21.1; ro.set(0, att ? "?" : D.fx(N, 0) + (un ? "" : " par groupe")); ro.set(1, att ? "?" : D.fx(un ? N : 2 * N, 0)); ro.set(2, at2 ? "?" : D.fx(N2, 0) + (un ? "" : " par groupe"));
+      if (att) nt("Avec " + nn + " patients par groupe, un effet de " + des + " écart-type serait détecté (p < 0,05) dans " + D.pc(P0, 0) + " des essais : c'est la puissance. Valeurs d'exemple."); else nt((un ? "n = (" : "n par groupe = 2 × (") + "(" + D.fx(ST.nppf(1 - a / 2), 2) + " + " + D.fx(ST.nppf(w), 2) + ")/" + des + ")² ≈ " + D.fx((un ? 1 : 2) * Math.pow((ST.nppf(1 - a / 2) + ST.nppf(w)) / dd, 2), 1) + ", arrondi vers le haut : " + D.fx(N, 0) + ". Effet deux fois plus petit : " + (at2 ? "il en faudra plus." : D.fx(N2, 0) + ", soit 4 fois plus."), "ok"); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var N = nreq(+d.value, +al.value, +pw.value, pl.value), e = N - nv; nv = Math.abs(e) < 0.5 ? N : nv + e * Math.min(1, dt * 4); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 us-c07-taille-echantillon-puissance> */
 
+/* <v8 us-c07-pvaleur-grands-echantillons> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : la foule des patients grandit devant un grand tensiomètre ; l'intervalle se resserre, la baisse reste de 1 mmHg, loin de la zone utile */
+var Q = D.Q, H = 620, SIG = 15, MX = 400, GRIS = "#6b7888", ORA = "#d9650f", VER = "#0f7a5c", BLE = "#1a5fa8";
+var A1 = 1.3, B0 = -0.62, B1 = 0.62, TA = -1.06, TL = 1.72, TB = -0.50, TZ = 0.07, TH = 1.34, MM = 0.036;   /* socle ; tableau : début, largeur, plan, pied, hauteur ; hauteur d'un mmHg */
 SFA.sim({
-  id:"us-c07-pvaleur-grands-echantillons", ch:"c07", tag:"Original · significatif ≠ pertinent",
-  titre:"Significatif… mais utile ? Le poids de n",
-  resume:"Un effet cliniquement négligeable devient « hautement significatif » quand n devient énorme.",
-  but:"Un médicament baisse la pression de Δ mmHg en moyenne (σ = 15 mmHg). Fais croître n : l'intervalle se resserre autour de Δ et s'éloigne de 0 (« significatif »), alors que l'effet ne change pas. Compare-le à la zone verte, celle de la pertinence clinique.",
-  aRetenir:"p dépend de l'effet ET de n (statistique z = Δ√n/σ). La significativité statistique ne dit rien de l'importance de l'effet : il faut lire l'estimation de l'effet et son intervalle de confiance.",
-  piege:"« p &lt; 0,001 » ne signifie pas « effet important ». À l'inverse, un effet important peut être non significatif si n est trop petit.",
-  build:function(k,S){
-    var SIG=15, c=UI.canvas(k,300,.7,380), c2=UI.canvas(k,200,.4,250);
-    var dl=k.slider("Effet réel Δ",0.2,10,0.1,1,"mmHg");
-    var ln=k.slider("log₁₀ n  (n de 10 à 100 000)",1,5,0.05,2,"");
-    var cl=k.slider("Seuil de pertinence clinique",1,10,0.5,5,"mmHg");
-    var ro=k.readouts(["n","z","p-valeur","IC 95 % de l'effet","Verdict"]);
-    var nt=k.note("","");
-    var lay={};
-    UI.drag(c2,function(){ if(!lay.bx) return []; var n=Math.pow(10,ln.value), z=dl.value*Math.sqrt(n)/SIG, p=2*(1-ST.ncdf(z)); return [{id:"n",x:lay.bx.X(ln.value),y:lay.bx.Y(Math.min(8,-Math.log10(Math.max(p,1e-300)))),r:18}]; },
-      function(id,q){ ln.set(UI.clamp(Math.round(lay.bx.ix(q.x)*20)/20,1,5)); k.redraw(); });
-    k.draw(function(){
-      var n=Math.round(Math.pow(10,ln.value)), z=dl.value*Math.sqrt(n)/SIG, p=2*(1-ST.ncdf(z)), h=1.96*SIG/Math.sqrt(n);
-      c.clear(); c2.clear();
-      /* forêt : IC attendus selon n */
-      var rows=[10,100,1000,10000,100000], L=74, R=c.W-14, x0=-14, x1=24, T=44, B=c.H-44, X=function(v){ return L+(v-x0)/(x1-x0)*(R-L); };
-      var ctx=c.ctx;
-      ctx.fillStyle=S.draw.tint(P.green,.13); ctx.fillRect(X(cl.value),T-8,R-X(cl.value),B-T+16);
-      S.draw.label(c,"zone d'effet pertinent",R-4,T-20,{color:P.green,align:"right",size:11});
-      UI.haxis(c,x0,x1,L,14,B+4,4,"effet sur la pression (mmHg)");
-      S.draw.line(c,X(0),T-10,X(0),B+4,P.ink,1.8); S.draw.label(c,"0 : aucun effet",X(0)-6,T-20,{color:P.ink,align:"right",size:11});
-      S.draw.line(c,X(dl.value),T-10,X(dl.value),B+4,S.draw.tint(P.mat,.5),1.4,[4,4]);
-      var all=(rows.indexOf(n)<0?rows.concat([n]):rows.slice()).sort(function(a,b){ return a-b; }), step=(B-T)/(all.length-1||1);
-      all.forEach(function(nn,i){
-        var y=T+i*step, hh=1.96*SIG/Math.sqrt(nn), zz=dl.value*Math.sqrt(nn)/SIG, sig=zz>1.96, cur=nn===n, lo=dl.value-hh, hi=dl.value+hh;
-        var col=sig?(dl.value>=cl.value?P.green:P.orange):P.grey;
-        S.draw.line(c,X(Math.max(x0,lo)),y,X(Math.min(x1,hi)),y,col,cur?7:4);
-        S.draw.line(c,X(Math.max(x0,lo)),y-6,X(Math.max(x0,lo)),y+6,col,2.4); S.draw.line(c,X(Math.min(x1,hi)),y-6,X(Math.min(x1,hi)),y+6,col,2.4);
-        S.draw.dot(c,X(dl.value),y,cur?6:4,P.mat);
-        S.draw.label(c,"n = "+nn.toLocaleString("fr-BE"),L-6,y,{color:cur?P.red:"#4a5a6e",align:"right",size:11,weight:cur?800:700});
-        if(cur){ ctx.strokeStyle=P.red; ctx.lineWidth=1.6; S.draw.rrect(c,4,y-13,c.W-8,26,8); ctx.stroke(); }
-      });
-      S.draw.legend(c,[[P.grey,"non significatif"],[P.orange,"signif., négligeable"],[P.green,"signif., pertinent"]],R-4,B-62,{align:"right"});
-      var bx=S.draw.axes(c2,{x0:1,x1:5,y0:0,y1:8,xl:"log₁₀ n",yl:"−log₁₀ p",stepX:1,stepY:2,t:22,b:38}); lay.bx=bx;
-      S.draw.fn(c2,bx,function(x){ var zz=dl.value*Math.sqrt(Math.pow(10,x))/SIG, pp=2*(1-ST.ncdf(zz)); return Math.min(8,-Math.log10(Math.max(pp,1e-300))); },P.mat,3);
-      S.draw.line(c2,bx.L,bx.Y(-Math.log10(0.05)),bx.R,bx.Y(-Math.log10(0.05)),P.red,1.5,[5,4]); S.draw.label(c2,"p = 0,05",bx.R-4,bx.Y(1.3)-13,{align:"right",size:11,color:P.red});
-      S.draw.dot(c2,bx.X(ln.value),bx.Y(Math.min(8,-Math.log10(Math.max(p,1e-300)))),7.5,P.red);
-      var sig=p<0.05, rel=dl.value>=cl.value;
-      ro.set(0,n.toLocaleString("fr-BE")); ro.set(1,S.fmt(z,2)); ro.set(2,ST.pval(p)); ro.set(3,"["+S.fmt(dl.value-h,2)+" ; "+S.fmt(dl.value+h,2)+"]");
-      ro.set(4,(sig?"significatif":"non significatif")+", "+(rel?"pertinent":"négligeable"));
-      nt.set(sig&&!rel?"Statistiquement significatif mais cliniquement négligeable : l'effet de "+S.fmt(dl.value,1)+" mmHg est sous le seuil de "+S.fmt(cl.value,1)+" mmHg. Un tout petit effet devient « significatif » dès que n est grand.":sig?"Significatif et pertinent : l'IC exclut 0 et l'effet dépasse le seuil clinique.":rel?"Effet qui serait pertinent mais non significatif : n trop petit, l'IC contient 0 (étude sous-puissante).":"Ni significatif ni pertinent à ce stade.",sig&&!rel?"warn":"ok");
-    });
+  id: "us-c07-pvaleur-grands-echantillons", ch: "c07", tag: "Original · significatif ≠ pertinent",
+  titre: "Significatif… mais utile ? Le poids de n",
+  resume: "Un effet cliniquement négligeable devient « hautement significatif » quand n devient énorme.",
+  but: "Un médicament baisse la pression de Δ mmHg en moyenne (σ = 15 mmHg). Fais croître n sur la règle du bas : l'intervalle se resserre autour de Δ et s'éloigne de 0 (« significatif »), alors que l'effet ne change pas. Compare-le à la zone verte, celle de la pertinence clinique. Glisse le niveau « après » pour changer Δ ; glisse la maquette pour la tourner.",
+  aRetenir: "p dépend de l'effet ET de n (statistique z = Δ√n/σ). La significativité statistique ne dit rien de l'importance de l'effet : il faut lire l'estimation de l'effet et son intervalle de confiance.",
+  piege: "« p &lt; 0,001 » ne signifie pas « effet important ». À l'inverse, un effet important peut être non significatif si n est trop petit.",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, mem = {}, drag = "", orb = Q.orbite(c), sp = {k: ""}, N = 100, dv = 1;
+    var dl = k.slider("Effet réel Δ", 0.2, 10, 0.1, 1, "mmHg", stop), ln = k.slider("log₁₀ n  (n de 10 à 100 000)", 1, 5, 0.05, 2, "", stop), cl = k.slider("Seuil de pertinence clinique", 1, 10, 0.5, 5, "mmHg", stop);
+    var demo = D.demo(k, function(){ dl.set(1); cl.set(5); orb.remet(); drive(0); }), ro = k.readouts(["n", "z", "p-valeur", "IC 95 % de l'effet", "Verdict"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var l = va(t, [[8.4, 2], [11, 3], [15.4, 3], [17.8, 4]]); N = Math.round(Math.pow(10, l)); dv = D.ease(D.u(t, 0.5, 2)); l = Math.round(l * 20) / 20; if (Math.abs(ln.value - l) > 1e-6) ln.set(l); }
+    var TI = [[0, "Un résultat significatif est-il utile ?"],
+      [3.8, [["100 patients : ", 0], ["non significatif", GRIS]], ["l'intervalle contient 0 : peut-être aucun effet"]],
+      [8.2, [["1 000 patients : ", 0], ["?", ORA]]], [11.2, [["1 000 patients : ", 0], ["significatif", ORA]], ["l'intervalle ne contient plus 0 : p ≈ 0,035"]],
+      [15.2, [["10 000 patients : ", 0], ["?", ORA]]], [18, [["10 000 patients : ", 0], ["très significatif", ORA]], ["p < 0,0001, et la baisse est toujours de 1 mmHg", "p < 0,0001, toujours 1 mmHg de baisse"]],
+      [22.6, [["Significatif, ", 0], ["mais pas utile", "#c8372d"]], ["1 mmHg de baisse, alors qu'il en faudrait au moins 5", "1 mmHg de baisse, il en faudrait 5"]]];
+    /* ---- places des patients : rangées serrées, les premiers près du tableau ---- */
+    var PL = (function(){ var L = [], i, j, r = ST.rng(91); for (j = 0; j < 13; j++) for (i = 0; i < 32; i++) L.push({a: -1.2 + 2.4 * i / 31 + (r() - 0.5) * 0.02, b: -0.24 + 0.78 * j / 12 + (r() - 0.5) * 0.014, ph: r() * 6.28, s: Math.floor(r() * 3), w: 0}); L.forEach(function(e){ e.w = Math.hypot(e.a * 0.75, (e.b + 0.05) * 1.5) + r() * 0.10; }); L.sort(function(x, y){ return x.w - y.w; }); return L.slice(0, MX); })();
+    function parSil(n){ return n <= 10000 ? 25 : 250; }
+    /* ---- gestes : règle de n, niveau « après », rotation ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), nA = G.g && Math.hypot(p.x - G.g[0], p.y - G.g[1]) < 24, nR = G.r && p.y > G.r.y - 22 && p.y < G.r.y + 30 && p.x > G.r.L - 16 && p.x < G.r.R + 16; if (orb.geste(type, p, nA || p.y > (G.yc || 440) - 6)) return;
+      if (type === "move"){ c.cv.style.cursor = nA ? "ns-resize" : nR ? "ew-resize" : p.y < (G.yc || 440) ? "grab" : "default"; return; }
+      if (type === "down"){ drag = nA ? "d" : nR ? "n" : ""; if (drag) stop(); } if (type === "up"){ drag = ""; return; } if (!drag || type !== "down" && type !== "drag") return;
+      if (drag === "n") ln.set(D.clamp(Math.round((1 + 4 * (p.x - G.r.L) / (G.r.R - G.r.L)) * 20) / 20, 1, 5)); else if (type === "drag") dl.set(D.clamp(Math.round((p.y - G.y140) / G.pmm * 10) / 10, 0.2, 10)); });
+    /* ---- dessins de la maquette ---- */
+    function pion(Y, r, col){ var e = 0.82, w = Math.ceil(0.16 * Y.S), h = Math.ceil(0.28 * Y.S), m = document.createElement("canvas"); m.width = Math.ceil(w * 2 * r); m.height = Math.ceil((h + w) * r); var x = m.getContext("2d"); x._raw = true; x.scale(r, r); x.translate(w, h); x.scale(e, e); var s = Y.S, rx = 0.036 * Y.rx, ry = 0.036 * Y.ry, hb = 0.128 * Y.vz, rs = 0.029 * Y.rx, rh = 0.036 * s;
+      x.fillStyle = Y.n ? "rgba(0,8,20,.42)" : "rgba(40,50,70,.22)"; x.beginPath(); x.ellipse(0.016 * s, 0.016 * s, rx * 1.35, ry * 1.35, 0, 0, 6.2832); x.fill();
+      x.fillStyle = D.lin(x, -rx, 0, rx, 0, [[0, D.shade(col, 0.02)], [0.34, D.shade(col, 0.24)], [0.7, D.shade(col, -0.08)], [1, D.shade(col, -0.30)]]); x.beginPath(); x.ellipse(0, 0, rx * 0.80, ry * 0.80, 0, 0, Math.PI); x.lineTo(-rs * 1.15, -hb * 0.72); x.bezierCurveTo(-rs * 1.15, -hb * 1.06, rs * 1.15, -hb * 1.06, rs * 1.15, -hb * 0.72); x.closePath(); x.fill();
+      var y = -hb * 0.96 - rh * 0.62; x.beginPath(); x.arc(0, y, rh, 0, 6.2832); x.fillStyle = D.shade(col, -0.20); x.fill(); x.save(); x.clip(); x.fillStyle = D.shade(col, 0.20); x.beginPath(); x.arc(-rh * 0.2, y - rh * 0.22, rh * 0.96, 0, 6.2832); x.fill(); x.fillStyle = D.shade(col, 0.5); x.beginPath(); x.arc(-rh * 0.34, y - rh * 0.38, rh * 0.42, 0, 6.2832); x.fill(); x.restore(); return {c: m, x: w, y: h, w: m.width / r, h: m.height / r}; }
+    function sol(x, Y){ var n = Y.n; Y.socle(x, -A1, A1, B0, B1, {sol: n ? "#2b3c57" : "#e6ebf1", ep: 0.14}); PL.forEach(function(e){ Y.disque(x, e.a, e.b, 0, 0.011, n ? "#4b6288" : "#b6c2d1"); }); }
+    /* tableau : deux colonnes sur la même échelle, de 120 à 150 mmHg ; u = 1 centième de la maquette */
+    var yP = function(p){ return 21 + (150 - p) * MM * 100; };
+    function tableau(ctx, Y, dd, lo, hi, col, vic, mob){ var n = Y.n, cv = cl.value, h = TH * 100, w = TL * 100;
+      [0.05, 0.10, 0.15].forEach(function(e){ Y.poly(ctx, [[TA - 0.02, TB - 0.05, 0], [TA + TL + 0.02 + e * 0.4, TB - 0.05, 0], [TA + TL + 0.04 + e * 0.5, TB + e, 0], [TA + 0.02, TB + e, 0]], n ? "#000814" : "#34506f", n ? 0.2 : 0.10); }); [0.16, TL - 0.22].forEach(function(z){ Y.boite(ctx, TA + z, TB - 0.06, 0, 0.06, 0.14, TZ, n ? "#3a4d6e" : "#7c8ca1"); });
+      Y.boite(ctx, TA - 0.03, TB - 0.07, TZ - 0.02, TL + 0.06, 0.07, TH + 0.04, n ? ["#6f87ad", "#3c5175", "#2b3c59"] : ["#ffffff", "#8fa3bb", "#71859e"]);
+      Y.plan(ctx, [TA, TB + 0.001, TZ + TH], [TL, 0, 0], [0, 0, -TH], function(x){ x.scale(1 / w, 1 / h); x.fillStyle = n ? "#1a2940" : "#fbfcfe"; x.fillRect(0, 0, w, h);
+        /* zone utile, sous 140 − seuil */
+        x.fillStyle = n ? "rgba(56,199,147,.24)" : "rgba(31,154,115,.20)"; x.fillRect(96, yP(140 - cv), w - 96, yP(120) - yP(140 - cv)); x.fillStyle = n ? "#38c793" : "#1f9a73"; x.fillRect(96, yP(140 - cv) - 0.6, w - 96, 1.2);
+        /* échelle */
+        x.textBaseline = "middle"; x.textAlign = "center"; for (var p = 120; p <= 150; p++){ var g = p % 10 === 0 ? 7 : p % 5 === 0 ? 5 : 2.6; x.fillStyle = n ? "#8fa5c4" : "#8492a6"; x.fillRect(46, yP(p) - 0.3, g, 0.7); x.fillRect(96 - g, yP(p) - 0.3, g, 0.7); } x.font = D.font(13.5, 800); x.fillStyle = n ? "#dce7f7" : "#33445c"; [120, 130, 140, 150].forEach(function(p){ x.fillText(p, 71, yP(p) + (p === 120 ? -3 : 0)); });
+        x.font = D.font(14, 800); x.fillText("avant", 30, 8); x.fillText("après", 112, 8); x.fillStyle = n ? "#5fe0b0" : VER; x.fillText("utile", 149, (yP(140 - cv) + yP(120)) / 2 + 1);
+        /* tubes */
+        [[30, 140, n ? "#9db2cf" : "#7f92aa"], [112, 140 - dd, n ? "#5b9bea" : BLE]].forEach(function(q){ x.fillStyle = n ? "#0f1b2e" : "#e4ebf3"; x.fillRect(q[0] - 9, yP(150) - 2, 18, yP(120) - yP(150) + 6); x.fillStyle = D.lin(x, q[0] - 9, 0, q[0] + 9, 0, [[0, D.shade(q[2], -0.12)], [0.3, D.shade(q[2], 0.35)], [0.6, q[2]], [1, D.shade(q[2], -0.25)]]); x.fillRect(q[0] - 9, yP(q[1]), 18, yP(120) + 4 - yP(q[1])); x.strokeStyle = n ? "#6f87ad" : "#9aabc0"; x.lineWidth = 1; x.strokeRect(q[0] - 9, yP(150) - 2, 18, yP(120) - yP(150) + 6); });
+        /* niveau « avant » reporté */
+        x.strokeStyle = n ? "#eef4ff" : "#13233a"; x.lineWidth = 1.2; x.setLineDash([4, 2.6]); x.beginPath(); x.moveTo(39, yP(140)); x.lineTo(58, yP(140)); x.moveTo(84, yP(140)); x.lineTo(w - 4, yP(140)); x.stroke(); x.setLineDash([]);
+        /* intervalle de confiance, à droite du tube */
+        if (vic > 0.01){ var m = 140 - dd, y0 = yP(D.clamp(m + (hi - lo) / 2 * vic, 120, 150)), y1 = yP(D.clamp(m - (hi - lo) / 2 * vic, 120, 150)); x.fillStyle = col; x.fillRect(126, y0, 5, Math.max(1, y1 - y0)); x.fillRect(122.5, y0 - 0.9, 12, 1.8); x.fillRect(122.5, y1 - 0.9, 12, 1.8); } }); }
+    function pt(p){ return p < 0.0001 ? "p < 0,0001" : "p ≈ " + D.fx(p, p < 0.001 ? 4 : 3); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), yc = 448, n = on ? N : Math.round(Math.pow(10, ln.value)), DL = +dl.value, cv = +cl.value, z = DL * Math.sqrt(n) / SIG, p = 2 * (1 - ST.ncdf(z)), hw = 1.96 * SIG / Math.sqrt(n), lo = DL - hw, hi = DL + hw, sig = p < 0.05, ut = lo >= cv ? 1 : hi < cv ? -1 : 0, col = sig ? (ut === 1 ? VER : ORA) : GRIS, vic = on ? D.ease(D.u(t, 3, 3.8)) : 1, dd = on ? DL * dv : DL, per = n < 25 ? n : parSil(n); G.yc = yc; if (orb.a > 0.36) orb.a = 0.36;   /* au-delà, on verrait le tableau par la tranche */
+      if (on && !dv && vic) vic = 0; Q.fond(ctx, c.W, c.H); var fn = function(v, d){ return D.fx(v, d); };
+      if (on && mob && t < 3.8) D.raw(ctx, function(){ D.T(ctx, "Un résultat significatif", W / 2, 30, {s: 24, w: 900, c: dk ? "#ffffff" : "#10305c"}); D.T(ctx, "est-il utile ?", W / 2, 59, {s: 24, w: 900, c: dk ? "#ffffff" : "#10305c"}); }); else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, sig ? [["Significatif", ut === 1 ? VER : ORA], ut === 1 ? [" et utile", VER] : ut ? [", mais pas utile", "#c8372d"] : [", peut-être utile", 0]] : ut ? [["Ni significatif, ", 0], ["ni utile", GRIS]] : [["Non significatif : ", GRIS], ["on ne sait pas", 0]], [fn(n, 0) + " patients, " + pt(p) + ", baisse de " + D.nz(DL, 1) + " mmHg", pt(p) + ", baisse de " + D.nz(DL, 1) + " mmHg"]);
+      var SS = Math.min((W - 22) / 3.37, 109), cyb = 84 + 2.20 * SS, CY = cyb + Math.max(0, yc - 12 - (cyb + 1.10 * SS)) * 0.6, Y = Q.cadre(SS, W / 2, CY, dk, orb, [[-A1, B0, 0], [A1, B0, 0], [A1, B1, -0.14], [-A1, B1, -0.14], [A1, B0, -0.14], [-A1, B0, -0.14], [TA, TB, TZ + TH + 0.03], [TA + TL, TB, TZ + TH + 0.03]], W, 82, yc - 10), rt = ctx.getTransform().a;
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "sol", function(x){ sol(x, Y); }); tableau(ctx, Y, dd, lo, hi, dk ? D.nt(ctx, col) : col, vic, mob);
+        var ck = [Y.S.toFixed(2), orb.e.toFixed(3), dk, rt.toFixed(2)].join(); if (sp.k !== ck) sp = {k: ck, L: (dk ? ["#5b93d8", "#7fb0ea", "#4377b8"] : ["#4a86c8", "#6fa0d8", "#3a6ca8"]).map(function(q){ return pion(Y, rt, q); })};
+        var nb = D.clamp(n / per, 1, MX), L = PL.slice(0, Math.ceil(nb)); L.forEach(function(e, i){ e.p = Y.prof(e.a, e.b); e.i = i; }); L.sort(function(x, y){ return x.p - y.p; }); L.forEach(function(e){ var u = D.clamp(nb - e.i, 0, 1), s = sp.L[e.s], q = Y.I(e.a, e.b, (1 - u) * 0.3 * (nb < 399 ? 1 : 0) + 0.008 * Math.abs(Math.sin(T0 * 1.7 + e.ph))); ctx.save(); ctx.globalAlpha *= 0.3 + 0.7 * u; ctx.drawImage(s.c, q[0] - s.x, q[1] - s.y, s.w, s.h); ctx.restore(); }); });
+      /* niveau « après » : poignée */
+      var la = TA + 1.12, g0 = Y.I(la, TB, TZ + TH - yP(140) / 100), ga = Y.I(la, TB, TZ + TH - yP(140 - dd) / 100); G.y140 = g0[1]; G.pmm = MM * Y.vz; G.g = ga; if (!on){ D.raw(ctx, function(){ D.disc(ctx, ga[0], ga[1], 8, dk ? "#0d1421" : "#ffffff"); ctx.strokeStyle = dk ? "#8fc0ff" : BLE; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(ga[0], ga[1], 8, 0, 6.2832); ctx.stroke(); }); D.appel(ctx, ga[0], ga[1], 9, D.BLUE, T0); }
+      /* étiquettes */
+      var f = mob ? 14 : 15.5, tr = Y.I(TA + TL, TB, TZ + TH), ef = Y.I(TA + TL + 0.03, TB, TZ + TH - yP(140 - dd) / 100); if (!on || t > 2) { ctx.save(); ctx.globalAlpha = on ? D.u(t, 2, 2.4) : 1; Q.tag(ctx, tr[0] + (mob ? 46 : 62), D.clamp(tr[1] - 6, 116, 200), [["baisse", BLE, mob ? 13 : 14.5], [D.nz(DL, 1) + " mmHg", BLE, f]].concat(!on || t >= 3.8 ? [[pt(p), col, mob ? 13.5 : 15]] : []), ef[0], ef[1], W); ctx.restore(); }
+      Q.tag(ctx, 10, yc - 36, [[fn(n, 0) + " patients", "#10305c", f], ["1 silhouette = " + per, "#4d6a8c", 12.5]], null, null, W); if (!SFA.studio) orb.conseil(ctx, W - 92, yc - 22, T0);
+      /* ---- carte : l'effet et son intervalle, face à 0 et à la zone utile ---- */
+      var x0 = 12, w0 = W - 24, L = 28, R = W - 28, X = function(v){ return L + (v + 4) / 16 * (R - L); }, ya = yc + 92, yb = yc + 60; Q.carte(ctx, x0, yc, w0, H - yc - 10); D.T(ctx, mob ? "effet mesuré et intervalle à 95 %" : "effet mesuré et son intervalle de confiance à 95 %", 26, yc + 17, {s: 14, w: 800, a: "left"});
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(56,199,147,.20)" : "rgba(31,154,115,.15)"; ctx.fillRect(X(cv), yc + 32, R + 6 - X(cv), ya - yc - 32); D.line(ctx, [[X(cv), yc + 32], [X(cv), ya]], dk ? "#38c793" : "#1f9a73", 2); D.line(ctx, [[L - 6, ya], [R + 6, ya]], dk ? "#8a97aa" : "#5f6b7a", 1.5); for (var v = -4; v <= 12; v += 2) D.line(ctx, [[X(v), ya], [X(v), ya + 4]], dk ? "#8a97aa" : "#5f6b7a", 1.3); });
+      [-4, 0, 4, 8, 12].forEach(function(v){ D.T(ctx, D.fx(v, 0) + (v === 12 ? "" : ""), X(v), ya + 14, {s: 13, w: 700, c: D.MUT}); }); D.T(ctx, "mmHg", X(10), ya + 14, {s: 13, w: 700, c: D.MUT}); D.line(ctx, [[X(0), yc + 30], [X(0), ya]], D.INK, 2, [6, 4]); D.fit(ctx, ["zone utile", "utile"], R, yc + 43, R - X(cv) - 6, {s: 14, w: 800, c: VER, a: "right"}); D.fit(ctx, "aucun effet", X(0) - 7, yc + 43, X(0) - 28, {s: 14, w: 700, c: D.MUT, a: "right"});
+      if (vic > 0.02) D.barre(ctx, X(DL - hw * vic), X(DL + hw * vic), yb + 8, L - 2, R + 2, col, 7, 9); D.dot(ctx, X(dd), yb + 8, col, vic > 0.5 ? D.clamp((X(hw) - X(0)) * 0.55, 3.4, 7) : 7);
+      if (on && t > 22.8){ ctx.save(); ctx.globalAlpha = D.u(t, 22.8, 23.3); D.arrow(ctx, X(hi) + 7, yb + 8, D.lerp(X(hi) + 20, X(cv) - 3, D.ease(D.u(t, 22.8, 23.8))), yb + 8, "#c8372d", 2.6, 10); D.fit(ctx, ["il manque 4 mmHg", "il manque 4", "manque 4"], (X(DL) + X(cv)) / 2, yc + 43, X(cv) - X(0) - 14, {s: 14, w: 800, c: "#c8372d"}); ctx.restore(); }
+      /* ---- règle de n, échelle logarithmique ---- */
+      var yr = yc + 131, Lr = mob ? 62 : 70, Rr = W - 46; G.r = {y: yr, L: Lr, R: Rr}; D.T(ctx, "n", 30, yr, {s: 17, w: 800, a: "left"}); D.raw(ctx, function(){ D.line(ctx, [[Lr, yr], [Rr, yr]], dk ? "#3a5580" : "#cbd6e3", 6); }); var xn = Lr + (Rr - Lr) * (Math.log(n) / Math.LN10 - 1) / 4; D.line(ctx, [[Lr, yr], [xn, yr]], D.BLUE, 6); for (var i = 1; i <= 5; i++) D.T(ctx, D.fx(Math.pow(10, i), 0), Lr + (Rr - Lr) * (i - 1) / 4, yr + 18, {s: 13, w: 700, c: D.MUT}); if (!on) D.appel(ctx, xn, yr, 9, D.BLUE, T0 + 0.5); D.dot(ctx, xn, yr, D.BLUE, 8); V.end();
+      /* ---- cases et note ---- */
+      var fini = !on || t >= 3.8 && !(t >= 8.2 && t < 11.2) && !(t >= 15.2 && t < 18); ro.set(0, fn(n, 0)); ro.set(1, fini ? D.fx(z, 2) : "?"); ro.set(2, fini ? (p < 0.0001 ? "&lt; 0,0001" : D.fx(p, 4)) : "?"); ro.set(3, fini ? "[" + D.fx(lo, 2) + " ; " + D.fx(hi, 2) + "]" : "?"); ro.set(4, fini ? (sig ? "significatif" : "non significatif") + ", " + (ut === 1 ? "pertinent" : ut ? "négligeable" : "pertinence incertaine") : "?");
+      nt(!fini ? (t < 4 ? "On mesure la pression des mêmes patients avant et après le médicament : en moyenne, elle baisse de 1 mmHg. Valeurs d'exemple." : "L'effet reste le même : seul le nombre de patients augmente, et l'intervalle se resserre comme 1/√n.") : sig && ut < 0 ? "Statistiquement significatif mais cliniquement négligeable : l'effet de " + D.fx(DL, 1) + " mmHg est sous le seuil de " + D.fx(cv, 1) + " mmHg, et tout l'intervalle aussi. Un tout petit effet devient « significatif » dès que n est grand." : sig && ut ? "Significatif et pertinent : l'IC exclut 0 et se trouve tout entier au-dessus du seuil clinique de " + D.fx(cv, 1) + " mmHg." : sig ? "Significatif : l'IC exclut 0. Mais il contient le seuil de " + D.fx(cv, 1) + " mmHg : on ne sait pas encore si l'effet est utile, il faut plus de patients." : ut ? "Ni significatif ni pertinent : l'IC contient 0 et reste sous le seuil clinique de " + D.fx(cv, 1) + " mmHg." : "Non significatif, mais l'IC contient aussi le seuil clinique : n est trop petit pour conclure (étude sous-puissante).", sig && ut < 1 ? "warn" : "ok"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 us-c07-pvaleur-grands-echantillons> */
 
+/* <v8 us-c07-tests-multiples-p-hacking> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style labo épuré : une plaque de 20 puits (un puits = un critère testé), lue puits par puits, puis la même étude refaite 100 fois */
+var H = 620, RG = "#c8372d", GR = "#0f7a5c", KG = 5413 * 7919, B0 = 22 * 65537 + 20;
 SFA.sim({
   id:"us-c07-tests-multiples-p-hacking", ch:"c07", tag:"Original · P1",
   titre:"20 tests, 1 découverte : les faux positifs s'accumulent",
-  resume:"Quand toutes les hypothèses nulles sont vraies, tester beaucoup de critères produit presque toujours un résultat « significatif ».",
-  but:"Aucun critère n'est réellement associé à l'issue (H₀ vraie partout). Lance une étude qui teste m critères : chaque case est une p-valeur et se révèle une à une. Compare avec la correction de Bonferroni.",
+  resume:"Vingt critères testés, aucun vrai effet : sur 100 études pareilles, 64 annoncent pourtant une « découverte ».",
+  but:"Aucun critère n'est réellement associé à l'issue (H₀ vraie partout). Chaque puits de la plaque est un critère testé : il rougit si p passe sous le seuil. Clique une des 100 études pour la lire, glisse le point du graphe pour changer le nombre de tests, puis active la correction de Bonferroni.",
   aRetenir:"Pour m tests indépendants au seuil α, P(au moins un faux positif) = 1 − (1 − α)<sup>m</sup> ; pour m = 20 et α = 5 %, elle vaut 64 %. Bonferroni teste chaque critère au seuil α/m, ce qui ramène ce risque à environ α (au prix d'une puissance moindre).",
   piege:"Annoncer seulement le critère « significatif » parmi 20 testés (p-hacking) est trompeur : il faut déclarer tous les tests effectués, ou corriger.",
-  build:function(k,S){
-    var g=UI.canvas(k,210,.5,300), c=UI.canvas(k,250,.56,330), shown=1e9, acc=0;
-    var m=k.slider("Nombre de tests m",1,100,1,20,"");
-    var al=k.seg("Seuil α",[[0.01,"1 %"],[0.05,"5 %"],[0.10,"10 %"]],0.05);
-    var bf=k.toggle("Correction de Bonferroni (seuil α/m)",false);
-    var seed=22, cum={key:"",fp:0,tot:0};
-    var ro=k.readouts(["Seuil appliqué à chaque test","Tests « significatifs » ici","Risque d'au moins 1 faux positif","Observé sur 2 000 études"]);
-    var nt=k.note("","");
-    var ani=k.loop(function(dt){ acc+=dt*18; var q=Math.floor(acc); acc-=q; shown+=q; if(shown>=m.value) ani.pause(); k.redraw(); });
-    k.button("Nouvelle étude (révélation une à une)",function(){ seed++; shown=0; acc=0; ani.play(); },true);
-    function thr(){ return bf.value ? al.value/m.value : al.value; }
-    var lay={};
-    UI.drag(c,function(){ if(!lay.ax) return []; var th=thr(); return [{id:"m",x:lay.ax.X(m.value),y:lay.ax.Y(1-Math.pow(1-th,m.value)),r:18}]; },function(id,q){ m.set(UI.clamp(Math.round(lay.ax.ix(q.x)),1,100)); shown=1e9; k.redraw(); });
-    k.draw(function(){
-      var M=m.value, th=thr(), r=ST.rng(seed*65537+M), i, np=0, first=-1, fp0=0;
-      g.clear(); var cols=Math.min(M,M>40?10:M>20?10:Math.min(M,5)), rows=Math.ceil(M/cols), cw=(g.W-20)/cols, ch=Math.min(42,(g.H-46)/rows);
-      for(i=0;i<M;i++){ var p=r(), x=10+(i%cols)*cw, y=34+Math.floor(i/cols)*ch, hit=p<th, vis=i<shown; if(vis&&hit){ np++; if(first<0){ first=i; fp0=p; } }
-        g.ctx.fillStyle=!vis?S.draw.tint(P.grey,.12):hit?S.draw.tint(P.red,.9):S.draw.tint(P.grey,.28); S.draw.rrect(g,x+1.5,y+1.5,cw-3,ch-3,5); g.ctx.fill();
-        if(vis&&cw>28&&ch>16){ S.draw.text(g,S.fmt(p,2),x+cw/2,y+ch/2,{size:cw>40?11.5:10,color:hit?"#fff":"#4a5a6e",weight:700}); } }
-      S.draw.text(g,"chaque case = la p-valeur d'un critère (aucun n'est réellement associé)",10,14,{size:11.5,align:"left",color:"#3d4b5f"});
-      if(first>=0&&shown>=M) S.draw.label(g,"Titre trompeur : « le critère n°"+(first+1)+" est associé (p = "+S.fmt(fp0,2)+") »",g.W-8,g.H-12,{color:P.red,align:"right",size:11});
-      var key=M+"|"+th; if(cum.key!==key){ var rr=ST.rng(99991+M), j, q, any, tot=2000, fp=0; for(j=0;j<tot;j++){ any=false; for(q=0;q<M;q++){ if(rr()<th){ any=true; break; } } if(any) fp++; } cum={key:key,fp:fp,tot:tot}; }
-      c.clear(); var ax=S.draw.axes(c,{x0:0,x1:100,y0:0,y1:1,xl:"nombre de tests m",yl:"P(≥ 1 faux positif)",stepX:10,stepY:0.2,t:24}); lay.ax=ax;
-      S.draw.fn(c,ax,function(x){ return 1-Math.pow(1-al.value,x); },P.red,2.8);
-      S.draw.fn(c,ax,function(x){ return 1-Math.pow(1-al.value/Math.max(x,1),x); },P.green,2.8);
-      S.draw.label(c,"sans correction",ax.X(100)-4,ax.Y(1-Math.pow(1-al.value,100))+15,{color:P.red,align:"right",size:11.5}); S.draw.label(c,"Bonferroni",ax.X(100)-4,ax.Y(al.value)-14,{color:P.green,align:"right",size:11.5});
-      var risk=1-Math.pow(1-th,M); S.draw.dot(c,ax.X(M),ax.Y(risk),7.5,P.ink);
-      S.draw.label(c,F100(risk),ax.X(M)+(M>70?-12:12),ax.Y(risk)+(risk>0.5?18:-14),{color:P.ink,align:M>70?"right":"left",size:12});
-      UI.hint(c,"glisse le point (m)",ax.X(60),ax.Y(0.5),P.mat);
-      ro.set(0,S.fmt(th,4)); ro.set(1,np+" sur "+M); ro.set(2,S.fmt(100*risk,1)+" %"); ro.set(3,S.fmt(100*cum.fp/cum.tot,1)+" %");
-      nt.set(np>0&&shown>=M?"Un « résultat significatif » est apparu alors qu'aucun critère n'est vraiment associé : c'est un faux positif. "+(bf.value?"":"Active Bonferroni pour voir le risque redescendre."):"Seuil appliqué à chaque test : "+S.fmt(th,4)+". Probabilité d'avoir au moins une « découverte » par hasard : "+S.fmt(100*risk,1)+" %.",np>0&&shown>=M?"warn":"ok");
-    });
-    function F100(r){ return S.fmt(100*r,0)+" %"; }
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = {}, drag = false, wake = 5, cur = 0, lu = 1e9, sel = -1, ST100 = [];
+    var m = k.slider("Nombre de tests m", 1, 100, 1, 20, "", function(){ stop(); sel = -1; }), al = k.seg("Seuil α", [[0.01, "1 %"], [0.05, "5 %"], [0.10, "10 %"]], 0.05, stop), bf = k.toggle("Correction de Bonferroni (seuil α/m)", false, stop);
+    k.button("Nouvelle étude (révélation une à une)", function(){ stop(); cur = (cur + 1) % 100; lu = 0; sel = -1; wake = 12; }, true);
+    var demo = D.demo(k, function(){ m.set(20); al.set(0.05); bf.set(false); cur = 0; sel = -1; lu = 1e9; drive(0); }), ro = k.readouts(["Seuil appliqué à chaque test", "Tests « significatifs » ici", "Risque d'au moins 1 faux positif", "Observé sur 100 études"]), nt = D.note(k);
+    function stop(){ if (demo.on){ cur = 0; lu = 1e9; } demo.stop(); wake = 2; }
+    (function(){ for (var j = 0; j < 100; j++){ var r = ST.rng((B0 + j * KG) >>> 0), p = [], i; for (i = 0; i < 100; i++) p.push(r()); ST100.push(p); } })();
+    function drive(t){ bf.set(t >= 19.6); }
+    /* état de la démo : seuil, études faites, étude lue, puits lus */
+    function etat(){ var M = +m.value, a = +al.value, o = {M:M, a:a, th:bf.value ? a / M : a, fait:100, j:cur, lu:lu, on:demo.on, t:demo.t}; if (!demo.on) return o; var t = demo.t; o.th = a * Math.pow(M, -D.ease(D.u(t, 19.6, 21))); o.j = t < 9.4 || t > 14 ? 0 : Math.min(99, 7 * Math.floor((t - 9.4) / 0.32)); o.fait = t < 9.4 ? 0 : Math.round(100 * D.u(t, 9.4, 14)); o.lu = t < 9.4 ? lecture(t) : 1e9; return o; }
+    /* lecture puits par puits : on s'attarde sur le 5e */
+    function lecture(t){ return t < 3.9 ? D.u(t, 0.3, 3.9) * 5 : t < 5 ? 5 : 5 + 15.2 * D.u(t, 5, 8.6); }
+    var TI = [[0, "Combien de fausses découvertes ?"],
+      [4.2, [["Critère n° 5 : "], ["p ≈ 0,02", RG]], ["« significatif »… et pourtant c'est un hasard", "« significatif », mais c'est un hasard"]],
+      [9.2, "On refait l'étude 100 fois"],
+      [14.3, [["64 études sur 100", RG], [" se trompent"]], ["elles annoncent au moins une fausse découverte"]],
+      [19.2, "Un seuil 20 fois plus strict", ["p < 0,0025 au lieu de 0,05 : correction de Bonferroni", "p < 0,0025 au lieu de 0,05 (Bonferroni)"]],
+      [23.4, [["De 64 à "], ["5 fausses alertes", GR]], ["plus tu testes, plus tu dois durcir le seuil", "plus tu testes, plus tu durcis le seuil"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = null, i; if (!A) return; wake = 6; if (p.x > A.L - 12 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 20) h = "m"; else if (G.E && D.inBox(G.E, p)) h = "e"; else if (G.P) for (i = 0; i < G.P.length; i++) if (Math.hypot(p.x - G.P[i][0], p.y - G.P[i][1]) < G.r + 3){ h = "p" + i; break; }
+      if (type === "move"){ c.cv.style.cursor = h === "m" ? "ew-resize" : h ? "pointer" : "default"; return; } if (type === "down" && h){ stop(); if (h === "m") drag = true; else if (h === "e"){ cur = D.clamp(Math.floor((p.y - G.E[1]) / G.cs), 0, 9) * 10 + D.clamp(Math.floor((p.x - G.E[0]) / G.cs), 0, 9); lu = 1e9; sel = -1; } else sel = sel === +h.slice(1) ? -1 : +h.slice(1); }
+      if (drag && (type === "down" || type === "drag")){ m.set(D.clamp(Math.round(A.ix(p.x)), 1, 100)); lu = 1e9; sel = -1; } if (type === "up") drag = false; if (h || drag) k.redraw(); });
+    function pf(v){ return v < 0.0005 ? "< 0,001" : v < 0.01 ? D.fx(v, 3) : D.fx(v, 2); }
+    /* ---- plaque de puits ---- */
+    function plaque(ctx, x, y, w, h, dk){ D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(25,45,75,.28)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8; function ct(d){ var a = x + d, b = y + d, e = x + w - d, f = y + h - d, r = 13 - d, n = 20 - d * 0.6; ctx.beginPath(); ctx.moveTo(a + n, b); ctx.lineTo(e - r, b); ctx.arcTo(e, b, e, b + r, r); ctx.lineTo(e, f - r); ctx.arcTo(e, f, e - r, f, r); ctx.lineTo(a + n, f); ctx.lineTo(a, f - n); ctx.lineTo(a, b + n); ctx.closePath(); }
+      ct(0); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, dk ? [[0, "#3c4f6e"], [1, "#22314a"]] : [[0, "#ffffff"], [1, "#ccd6e2"]]); ctx.fill(); ctx.restore(); ct(6); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, dk ? [[0, "#26364f"], [1, "#2d3f5c"]] : [[0, "#e6ecf3"], [1, "#f5f8fb"]]); ctx.fill(); ctx.strokeStyle = dk ? "rgba(170,195,235,.20)" : "rgba(60,80,110,.16)"; ctx.lineWidth = 1; ctx.stroke(); }); }
+    function puits(ctx, x, y, r, e, col, dk){ D.raw(ctx, function(){ D.disc(ctx, x, y + r * 0.10, r * 1.09, dk ? "rgba(190,215,250,.16)" : "#ffffff"); D.disc(ctx, x, y, r * 1.05, dk ? "#131f33" : "#b3c0d0"); D.disc(ctx, x, y + r * 0.04, r, dk ? "#1a2940" : "#dfe6ee");
+      if (e > 0){ ctx.save(); ctx.globalAlpha *= e; ctx.fillStyle = D.rad(ctx, x - r * 0.25, y - r * 0.3, 0, r * 1.5, [[0, D.shade(col, 0.34)], [0.55, col], [1, D.shade(col, -0.28)]]); ctx.beginPath(); ctx.arc(x, y + r * 0.03, r * 0.92, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = Math.max(0.8, r * 0.06); ctx.beginPath(); ctx.arc(x, y + r * 0.03, r * 0.78, 3.5, 4.9); ctx.stroke(); ctx.restore(); } }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), o = etat(), M = o.M, P = ST100[o.j], h = D.titre(o.t, TI), i, np = 0, first = -1, risk = 1 - Math.pow(1 - o.th, M), ob = 0; for (i = 0; i < M; i++) if (i < Math.floor(o.lu + 1e-6) && P[i] < o.th){ np++; if (first < 0) first = i; }
+      var faux = ST100.map(function(p){ for (var q = 0; q < M; q++) if (p[q] < o.th) return 1; return 0; }); for (i = 0; i < o.fait; i++) ob += faux[i];
+      if (o.on) D.head(ctx, W, h[1], h[2] || "", null, D.u(o.t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["risque " + (risk > 0.995 && risk < 1 ? "> 99" : D.nz(100 * risk, risk < 0.0995 ? 1 : 0)) + " %", bf.value ? GR : RG], [" avec " + M + " test" + (M > 1 ? "s" : "")]], ["d'annoncer au moins une fausse découverte" + (bf.value ? ", seuil corrigé" : ""), "d'au moins une fausse découverte" + (bf.value ? ", seuil corrigé" : ""), "d'au moins une fausse découverte"]);
+      /* la plaque : une étude */
+      var px = 14, py = 94, pw = W - 28, ph = 270, mx = 43; plaque(ctx, px, py, pw, ph, dk);
+      var ths = "seuil : p < " + D.nz(o.th, o.th < 0.00099 ? 5 : o.th < 0.01 ? 4 : 3); D.T(ctx, "étude n° " + (o.j + 1), px + 26, py + 22, {s:15, w:800, a:"left"}); D.T(ctx, ths, px + pw - 18, py + 22, {s:15, w:800, c:o.th < o.a - 1e-9 ? GR : RG, a:"right"});
+      var cols = M <= 5 ? M : M <= 20 ? 5 : M <= 24 ? 6 : M <= 40 ? 8 : M <= 60 ? 10 : mob ? 10 : 14, rows = Math.ceil(M / cols), iw = pw - 36, ih = ph - mx - 31, cy = Math.min(ih / rows, 74), cx = Math.min(iw / cols, cy * 1.62), r = G.r = Math.min(cx * 0.45, cy * 0.455, 31), x0 = px + pw / 2 - cx * (cols - 1) / 2, y0 = py + mx + ih / 2 - cy * (rows - 1) / 2 + 2, NEU = dk ? "#4d6788" : "#a9bdd3"; G.P = [];
+      for (i = 0; i < M; i++){ var x = x0 + (i % cols) * cx, y = y0 + Math.floor(i / cols) * cy, e = D.clamp((o.lu - i) * 2.2, 0, 1), hit = P[i] < o.th; G.P.push([x, y]); puits(ctx, x, y, r, e, hit ? "#d8392c" : NEU, dk); if (e > 0.6 && r >= 15) D.raw(ctx, function(){ D.T(ctx, D.fx(P[i], 2), x, y + 0.5, {s:Math.min(15.5, r * 0.80), w:800, c:hit || dk ? "#ffffff" : "#1c2f49"}); }); }
+      /* tête de lecture */
+      if (o.lu < M && o.lu > 0){ var u = Math.min(M - 1, Math.floor(o.lu)), f = D.ease(D.clamp((o.lu - u - 0.6) / 0.4, 0, 1)), v = Math.min(M - 1, u + 1), xa = x0 + (u % cols) * cx, ya = y0 + Math.floor(u / cols) * cy, xb = x0 + (v % cols) * cx, yb = y0 + Math.floor(v / cols) * cy; if (o.on && o.lu >= 5 && o.t < 5){ xa = xb = G.P[4][0]; ya = yb = G.P[4][1]; } var hx = D.lerp(xa, xb, f), hy = D.lerp(ya, yb, f); D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(20,50,100,.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.strokeStyle = D.lin(ctx, hx, hy - r, hx, hy + r, dk ? [[0, "#dfeaff"], [1, "#7f9cc8"]] : [[0, "#5b7ba6"], [1, "#1d3a63"]]); ctx.lineWidth = Math.max(3, r * 0.17); ctx.beginPath(); ctx.arc(hx, hy, r * 1.22, 0, 6.2832); ctx.stroke(); ctx.restore(); }); }
+      if (!o.on && sel >= 0 && sel < M){ var z = G.P[sel]; D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#9cc4ff" : "#1a5fa8"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(z[0], z[1], r * 1.2, 0, 6.2832); ctx.stroke(); }); }
+      var bas = !o.on && sel >= 0 && sel < M ? ["critère n° " + (sel + 1) + " : p " + (P[sel] < 0.0005 ? "" : "≈ ") + pf(P[sel]) + (P[sel] < o.th ? ", faux positif" : ", non significatif")] : ["chaque puits : la valeur p d'un critère, sans aucun vrai effet", "un puits = un critère, sans vrai effet"]; D.fit(ctx, bas, W / 2, py + ph - 18, pw - 48, {s:14, w:700, c:sel >= 0 && !o.on ? D.INK : D.MUT});
+      /* carte du bas : 100 études, et le risque selon m */
+      var cyb = 376, hb = H - cyb - 14; D.card(ctx, 14, cyb, W - 28, hb); var cs = G.cs = Math.min(15.6, (W - 28) * 0.040), ex = 30, ey = cyb + 38; G.E = [ex, ey, ex + 10 * cs, ey + 10 * cs]; D.T(ctx, mob ? "100 études" : "100 études pareilles", ex, cyb + 20, {s:mob ? 13.5 : 14.5, w:800, a:"left"});
+      D.raw(ctx, function(){ for (var q = 0; q < 100; q++){ var qx = ex + (q % 10) * cs, qy = ey + Math.floor(q / 10) * cs; D.rr(ctx, qx + 1.2, qy + 1.2, cs - 2.4, cs - 2.4, 3); if (q < o.fait){ ctx.fillStyle = faux[q] ? "#d8392c" : dk ? "#4d6788" : "#b9c8da"; ctx.fill(); } else { ctx.strokeStyle = dk ? "#4a5d7c" : "#c3cedb"; ctx.lineWidth = 1.2; ctx.stroke(); } if (q === o.j && (!o.on || o.t < 14.2)){ D.rr(ctx, qx - 0.8, qy - 0.8, cs + 1.6, cs + 1.6, 4); ctx.strokeStyle = dk ? "#ffffff" : "#13233a"; ctx.lineWidth = 2.2; ctx.stroke(); } } });
+      var vn = o.on && o.t < 9.4 ? "?" : String(ob); D.seg(ctx, [[vn, o.th < o.a - 1e-9 ? GR : RG], [ob === 1 ? " se trompe" : " se trompent", D.INK]], ex, ey + 10 * cs + 21, mob ? 16 : 18, "left", 800);
+      var gl = ex + 10 * cs + (mob ? 52 : 74), A = G.A = D.plot(ctx, {L:gl, R:W - 38, T:cyb + 46, B:H - 62, x0:0, x1:100, y0:0, y1:1, xt:mob ? [[0, "0"], [50, "50"], [100, "100"]] : [[0, "0"], [20, "20"], [40, "40"], [60, "60"], [80, "80"], [100, "100"]], yt:[[0, "0"], [0.5, "50 %"], [1, "100 %"]]}); D.T(ctx, mob ? "risque d'erreur" : "risque d'au moins un faux positif", gl - (mob ? 40 : 46), cyb + 20, {s:mob ? 13.5 : 14.5, w:800, a:"left"}); D.T(ctx, "nombre de tests", A.R + 8, A.B + 29, {s:13.5, w:700, c:D.MUT, a:"right"});
+      function cb(fn, x1, col){ if (x1 < 0.5) return; var L = [], q; for (q = 0; q <= 100; q++){ var xx = x1 * q / 100; L.push([A.X(xx), A.Y(fn(xx))]); } D.line(ctx, L, col, 3.2); }
+      var x1 = o.on ? 100 * D.ease(D.u(o.t, 14.3, 16.6)) : 100, xg = o.on ? 100 * D.ease(D.u(o.t, 21, 22.6)) : 100, sh = x1 >= M; cb(function(x){ return 1 - Math.pow(1 - o.a, x); }, x1, RG); cb(function(x){ return 1 - Math.pow(1 - o.a / Math.max(x, 1), Math.max(x, 1)); }, xg, GR);
+      var X = A.X(M), Y = A.Y(risk), col = bf.value ? GR : RG, lb = risk > 0.995 && risk < 1 ? "> 99 %" : D.nz(100 * risk, risk < 0.0995 ? 1 : 0) + " %"; D.line(ctx, [[X, A.B], [X, sh ? Y : A.Y(0.45)]], D.MUT, 1.5, [4, 4]); if (!sh) D.T(ctx, "?", X + 1, A.Y(0.55), {s:20, w:900, c:D.MUT}); else { if (!o.on) D.appel(ctx, X, Y, 9, col, T0); D.dot(ctx, X, Y, col, 7); D.T(ctx, lb, X + (M > 50 ? -12 : 13), Y + (M > 50 ? (risk > 0.8 ? 25 : -17) : risk > 0.35 ? 17 : -17), {s:18, w:900, c:col, a:M > 50 ? "right" : "left", halo:true}); }
+      if (xg > 95 && M <= 60 && risk > 0.35) D.T(ctx, mob ? "corrigé" : "avec correction", A.R + 6, A.Y(0.05) - 13, {s:13.5, w:800, c:GR, a:"right"}); else if (x1 > 99 && M <= 60 && risk <= 0.35) D.T(ctx, mob ? "sans corr." : "sans correction", A.R + 6, A.Y(0.74), {s:13.5, w:800, c:RG, a:"right"}); V.end();
+      /* cases et note */
+      var a2 = o.on && o.t < 14.3; ro.set(0, D.nz(o.th, o.th < 0.00099 ? 5 : o.th < 0.01 ? 4 : 3)); ro.set(1, np + " sur " + M); ro.set(2, a2 ? "?" : D.fx(100 * risk, 1) + " %"); ro.set(3, a2 ? "?" : ob + " avec une fausse découverte");
+      if (a2) nt(o.t < 9.2 ? "On lit les 20 valeurs p d'une seule étude. Aucun critère n'a de vrai effet : tout puits rouge est un faux positif." : "On recommence la même étude : en rouge, celles qui ont au moins un puits rouge."); else nt((first >= 0 ? "Étude n° " + (o.j + 1) + " : le critère n° " + (first + 1) + " passe sous le seuil alors qu'il n'a aucun effet, c'est un faux positif. " : "Étude n° " + (o.j + 1) + " : aucun faux positif. ") + "Théorie : 1 − (1 − " + D.nz(o.th, o.th < 0.01 ? 5 : 3) + ")<sup>" + M + "</sup> ≈ " + D.fx(100 * risk, 1) + " % ; sur ces 100 études simulées : " + ob + ".", risk > 0.2 ? "warn" : "ok"); }
+    k.draw(function(){ wake = Math.max(wake, 2); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { if (lu < +m.value){ lu += dt * Math.max(6, m.value / 4); wake = 2; if (lu >= +m.value) lu = 1e9; } if ((wake -= dt) > 0 || drag) render(); } }).play(); drive(0);
   }
 });
+})();
+/* </v8 us-c07-tests-multiples-p-hacking> */
 })();

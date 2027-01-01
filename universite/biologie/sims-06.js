@@ -337,7 +337,7 @@ SFA.sim({
   resume:"Suis les six carbones d'un glucose, du cytosol à la chaîne respiratoire : 4 ATP faits directement, 12 transporteurs d'électrons, et le plateau se remplit jusqu'à 32.",
   but:"Glisse le curseur sous la mitochondrie pour avancer ou reculer dans l'oxydation : glycolyse, cycle de Krebs, chaîne respiratoire. Touche la navette, sur la membrane, pour en changer, puis règle les rendements par coenzyme : chaque pastille vaut un ATP.",
   aRetenir:"Par glucose : 4 ATP (ou GTP) de phosphorylation au niveau du substrat (2 nets en glycolyse + 2 au cycle de Krebs), 10 NADH et 2 FADH₂. Avec 2,5 ATP/NADH et 1,5 ATP/FADH₂ : 4 + 25 + 3 = 32 ATP (navette malate-aspartate) ; avec la navette glycérol-phosphate, les 2 NADH cytosoliques ne valent plus que 1,5 : 30 ATP. Les anciennes valeurs 3 et 2 donnaient 36 à 38.",
-  piege:"Les 2 NADH de la glycolyse sont cytosoliques : ils ne traversent pas la membrane interne, leur rendement dépend de la navette. Et le carbone : 2 CO₂ viennent de la pyruvate déshydrogénase, 4 du cycle de Krebs, 0 de la chaîne respiratoire (l'O₂ finit en H₂O).",
+  piege:"Les 2 NADH de la glycolyse sont cytosoliques : ils ne traversent pas la membrane interne, leur rendement dépend de la navette. Et le carbone : 2 CO₂ viennent de la pyruvate déshydrogénase, 4 du cycle de Krebs, 0 de la chaîne respiratoire (l'O₂ finit en H₂O). C'est un bilan : en vrai, les 2 CO₂ d'un tour de Krebs ne sont pas les 2 carbones qui viennent d'entrer.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), T0 = 0, tl = 0, G = {}, drag = false;
     var nav = k.seg("Navette des NADH cytosoliques", [["ma", "Malate-aspartate"], ["gp", "Glycérol-phosphate"]], "ma", touche), pn = k.slider("ATP par NADH (matrice)", 1.5, 3, 0.1, 2.5, "", touche), pf = k.slider("ATP par FADH₂", 1, 2, 0.1, 1.5, "", touche);
@@ -372,7 +372,7 @@ SFA.sim({
       var sp = (t > 7.8 && t < 10.5) || fin ? 1 : 0, wa = T0 * 0.5 + (t > 7.8 ? Math.min(t, 10.4) * 2.4 : 0); ctx.strokeStyle = "#e7b58c"; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(kx, ky, kR, 0, TAU); ctx.stroke(); ctx.strokeStyle = MIT; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(kx, ky, kR + 5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(kx, ky, kR - 5, 0, TAU); ctx.stroke(); for (i = 0; i < 3; i++){ var a = wa + i * TAU / 3; D.arrow(ctx, kx + Math.cos(a) * kR, ky + Math.sin(a) * kR, kx + Math.cos(a + 0.34) * kR, ky + Math.sin(a + 0.34) * kR, MIT, 2.6, 9); }
       D.T(ctx, "cycle", kx, ky - 9, {s:14, w:800, c:"#9a4d17"}); D.T(ctx, "de Krebs", kx, ky + 9, {s:14, w:800, c:"#9a4d17"});
       /* chaîne respiratoire et ATP synthase sur la membrane interne */
-      var c0 = W * 0.50, c1 = Math.min(W - 118, W * 0.74), ys = bot, xs = Math.min(W - 82, W * 0.82), act = (t > 16 && t < 19) || (fin && !on) || (on && tl > FIN); ["#7a5bc0", "#2f8f6f", "#2f6fb5", "#1f8c9a"].forEach(function(q, z){ var x = D.lerp(c0, c1, z / 3); ctx.fillStyle = D.lin(ctx, 0, ys - 13, 0, ys + 12, [[0, D.shade(q, 0.25)], [1, q]]); D.rr(ctx, x - 8, ys - 13, 16, 24, 6); ctx.fill(); if (z < 3 && act){ var ee = (T0 * 1.6 + z * 0.3) % 1, xe = D.lerp(x, D.lerp(c0, c1, (z + 1) / 3), ee); D.disc(ctx, xe, ys - 1, 3.2, "#f2c230"); } });
+      var c0 = W * 0.50, c1 = Math.min(W - 118, W * 0.74), ys = bot, xs = Math.min(W - 82, W * 0.82), act = (t > 16 && t < 19) || (fin && !on) || (on && tl > FIN); ["#7a5bc0", "#2f8f6f", "#2f6fb5", "#1f8c9a"].forEach(function(q, z){ var x = D.lerp(c0, c1, z / 3); ctx.fillStyle = D.lin(ctx, 0, ys - 13, 0, ys + 12, [[0, D.shade(q, 0.25)], [1, q]]); D.rr(ctx, x - 8, ys - 13, 16, 24, 6); ctx.fill(); if (z < 3 && act){ var ee = (T0 * 1.6 + z * 0.3) % 1, xe = D.lerp(x, D.lerp(c0, c1, (z ? z + 1 : 2) / 3), ee); D.disc(ctx, xe, ys - 1, 3.2, "#f2c230"); } });
       ctx.fillStyle = "#2f8f6f"; D.rr(ctx, xs - 9, ys - 6, 18, 14, 5); ctx.fill(); ctx.fillStyle = "#1f6f55"; ctx.fillRect(xs - 2.5, ys - 20, 5, 16); var ra = act ? T0 * 5 : T0 * 0.2; for (i = 0; i < 3; i++){ var g = ra + i * TAU / 3; boule(ctx, xs + Math.cos(g) * 6.5, ys - 26 + Math.sin(g) * 4, 7.5, ["#2f8f6f", "#57b592", "#1f7558"][i]); }
       var aC = fin ? U(t, FIN - 0.01, FIN + 0.5) : 1 - U(t, 15.5, 15.8); if (fin && !on) aC = 1; ctx.save(); ctx.globalAlpha *= aC; D.T(ctx, "chaîne respiratoire", xs - 20, ys - 28, {s:14, w:800, c:"#9a4d17", a:"right"});
       if (fin){ var xr = W - (mob ? 88 : 122); D.T(ctx, D.nz(tot - 4, 1) + " ATP", xr, 248, {s:mob ? 26 : 38, w:800, c:D.GREEN}); D.T(ctx, "par la chaîne", xr, mob ? 274 : 282, {s:mob ? 15 : 17, w:800, c:D.GREEN}); D.T(ctx, "+ 2 ATP", mob ? W * 0.385 : W * 0.41, 227, {s:15, w:800, c:D.OTX}); D.T(ctx, "glycolyse : + 2 ATP", 24, 130, {s:15, w:800, c:D.OTX, a:"left"}); } ctx.restore();
@@ -439,8 +439,8 @@ SFA.sim({
       [3.4, [["Des pompes chassent les "], ["protons", HP]], ["l'énergie vient des électrons du NADH et du FADH₂", "elles utilisent les électrons du NADH"]],
       [7.3, [["Les protons poussent : "], ["181 mV", "#1f5fa8"]], ["150 mV de tension + 31 mV dus à la différence de pH", "150 mV de tension + 31 mV dus au pH"]],
       [11.6, [["En rentrant, ils "], ["font tourner la roue", "#1c7a58"]], ["65 kJ fournis par mole d'ATP, pour 55 exigés"]],
-      [15.9, "On perce la membrane", null],
-      [18, [["Fuite : 72 mV, "], ["plus d'ATP", "#b3261e"]], ["sous 154 mV, la roue s'arrête ; l'énergie part en chaleur", "sous 154 mV, la roue s'arrête"]],
+      [15.9, "On ouvre une fuite à protons", null],
+      [18, [["Fuite : 72 mV, "], ["l'ATP s'arrête", "#b3261e"]], ["sous 154 mV, la roue s'arrête ; l'énergie part en chaleur", "sous 154 mV, la roue s'arrête"]],
       [22.8, [["L'ATP vient du "], ["retour des protons", HP]], ["et il faut plus de 154 mV à travers la membrane", "il faut plus de 154 mV"]]];
     /* ---- gestes : objets à toucher, poignée de la barre, sinon la maquette tourne ---- */
     c.pointer(function(type, q){ var p = V.pt(q), b = G.h && Math.abs(p.y - G.h[1]) < 24 && p.x > G.b0 - 12 && p.x < G.b1 + 12, o = null; (G.z || []).forEach(function(z){ if (Math.hypot(p.x - z[0], (p.y - z[1]) * 0.7) < z[2]) o = z[3]; }); if (type === "move" && !orb.tient){ c.cv.style.cursor = b ? "ew-resize" : o ? "pointer" : p.y < 434 ? "grab" : "default"; return; }
@@ -461,7 +461,7 @@ SFA.sim({
     function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, n = D.dk(ctx), h = D.titre(t, TI), mob = W < 420, i, psi = on ? v.psi : +dpsi.value, ph = on ? v.ph : +dph.value, d = on ? v.d : dnp.value / 100, cd = cond.value, DG = +dg.value, cy = cd === "c", ol = cd === "o", kk = cy ? 0 : 1 - d, dp = (psi + 61.5 * ph) * kk, E = NH * F * dp / 1000, mg = E - DG, seuil = DG / (NH * F) * 1000, run = cd === "n" && mg >= 0;
       pp += dt * (cy ? 0 : ol && d < 0.01 ? 0.22 : 0.5 + 0.25 * d); ps += dt * (run ? 0.75 : 0); pl += dt * (cy ? 0 : 0.8 * Math.min(1, d * 1.5)); pa += dt * (run ? 0.75 * 4 / NH / 3 : 0); rot += dt * (run ? 0.75 * 4 / NH / 3 * TAU : 0); nuage += ((cy ? 4 : 8 + 26 * Math.min(1, dp / 250)) - nuage) * (dt ? Math.min(1, dt * 2) : 0);
       Q.fond(ctx, W, H);
-      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (ol) Q.head(ctx, W, [["Oligomycine : "], ["la roue est bloquée", "#b3261e"]], d > 0 ? ["mais les protons passent quand même, par la fuite", "mais la fuite laisse passer les protons"] : ["les protons ne rentrent plus, et les pompes ralentissent", "les pompes ralentissent"]); else if (cy) Q.head(ctx, W, [["Cyanure : "], ["plus de pompage", "#b3261e"]], ["le complexe IV est bloqué : plus de gradient, plus d'ATP", "plus de gradient, plus d'ATP"]); else Q.head(ctx, W, mg >= 0 ? [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["l'ATP se forme", "#1c7a58"]] : [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["pas assez d'énergie", "#b3261e"]], [D.nz(E, 0) + " kJ fournis par mole d'ATP, pour " + D.nz(DG, 0) + " exigés", D.nz(E, 0) + " kJ/mol fournis, " + D.nz(DG, 0) + " exigés"]);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (ol) Q.head(ctx, W, [["Oligomycine : "], ["la roue est bloquée", "#b3261e"]], d > 0 ? ["mais les protons passent quand même, par la fuite", "mais la fuite laisse passer les protons"] : ["les protons ne rentrent plus, et les pompes ralentissent", "les pompes ralentissent"]); else if (cy) Q.head(ctx, W, [["Cyanure : "], ["le pompage s'arrête", "#b3261e"]], ["le complexe IV est bloqué : ni gradient, ni ATP", "ni gradient, ni ATP"]); else Q.head(ctx, W, mg >= 0 ? [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["l'ATP se forme", "#1c7a58"]] : [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["pas assez d'énergie", "#b3261e"]], [D.nz(E, 0) + " kJ fournis par mole d'ATP, pour " + D.nz(DG, 0) + " exigés", D.nz(E, 0) + " kJ/mol fournis, " + D.nz(DG, 0) + " exigés"]);
       /* ---- cadrage : la maquette s'allonge avec la largeur ---- */
       var al = Math.PI / 4 + ROT, ca = Math.cos(al) * 1.2247, sa = Math.sin(al) * 1.2247, h0 = 112, h1 = 420, A = 3.3, Sz = function(a){ return Math.min((W - 26) / (a * ca + B * sa), (h1 - h0) / (HT + 0.2 + (a * sa + B * ca) * 0.577)); }; while (A < 6 && (h1 - h0) / (HT + 0.2 + (A * sa + B * ca) * 0.577) < (W - 26) / (A * ca + B * sa)) A += 0.05; var s = Sz(A), ow = {a:D.clamp(orb.a + ROT, -0.74, 0.34), e:orb.e}, a2 = Math.PI / 4 + ow.a, e2o = 0.6154797 + ow.e, c2 = Math.cos(a2) * 1.2247, s2 = Math.sin(a2) * 1.2247, vz = Math.cos(e2o) * 1.2247, CX = W / 2 - (A * c2 - B * s2) * s / 2, hh = ((HT + 0.2) * vz + (A * s2 + B * c2) * Math.sin(e2o)) * s, CY = h0 + Math.max(0, h1 - h0 - hh) * 0.55 + (HT + 0.03) * vz * s;
       var Y = Q.cadre(s, CX, CY, n, ow, [[-0.05, -0.05, HT], [A, -0.05, HT], [-0.05, B, HT], [A, B, -0.2], [-0.05, B, -0.2], [A, 0, -0.2]], W, h0 - 6, h1 + 8);
@@ -510,84 +510,75 @@ SFA.sim({
 /* </v8 ub-c06-chimiosmose> */
 
 /* 3. Fermentation contre respiration */
+/* <v8 ub-c06-fermentation> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat animé » : la largeur de chaque bande est proportionnelle au débit ; sans O2, la bande de glucose enfle 16 fois */
+var H = 620, TAU = 6.283185307, GLU = "#c47a1c", PYR = "#2f8f6f", LAC = "#c8372d", NAD = "#6a4fb3", OXY = "#2b78c8";
 SFA.sim({
   id:"ub-c06-fermentation", ch:"c06", tag:"Effort",
   titre:"Fermentation lactique et respiration : le prix de l'anaérobie",
-  resume:"Une fibre musculaire et son capillaire : sans assez d'O₂, le pyruvate devient lactate pour recycler le NAD⁺, et le glucose est consommé beaucoup plus vite.",
-  but:"Fixe le besoin en ATP et la part produite sans oxygène (ou glisse le point sur la courbe) : regarde le glucose entrer, le pyruvate partir vers la mitochondrie ou devenir lactate, et la boucle NAD⁺/NADH tourner. Défi : trouve la part anaérobie qui multiplie par 5 la consommation de glucose.",
+  resume:"Un muscle demande toujours autant d'ATP : moins il reçoit d'O₂, plus la bande de glucose enfle, jusqu'à 16 fois, et plus il rend de lactate au sang.",
+  but:"Glisse le point rouge sur la courbe pour changer la part d'ATP produite sans O₂. La largeur de chaque bande est proportionnelle au débit : compare ce qui part vers la mitochondrie et ce qui revient au sang en lactate. Change ensuite le besoin en ATP.",
   aRetenir:"Fermentation lactique : 2 ATP par glucose et 2 lactates ; respiration : 30 à 32 ATP par glucose. Si une fraction f de l'ATP vient de la fermentation, la consommation de glucose est multipliée par 1 + (Y/2 − 1)·f, soit 1 + 15·f pour Y = 32. Le lactate formé vaut exactement f × (ATP demandé) en mmol (1 lactate par ATP). Rôle de la fermentation : régénérer le NAD⁺ pour que la glycolyse continue sans O₂.",
-  piege:"La fermentation ne produit pas d'ATP par elle-même : c'est la glycolyse qui en fait 2 ; la réduction du pyruvate en lactate sert uniquement à régénérer le NAD⁺. L'acidification du muscle vient surtout de l'hydrolyse de l'ATP qui libère des H⁺ : le lactate est le marqueur, pas la seule cause. Les jetons animés sont proportionnels aux flux (échelle arbitraire).",
-  build:function(k,S){
-    var c = k.canvas(560), pal = P(S), geo = null, drag = false, spin = 0, st = null, bobs = [];
-    c.cv.style.touchAction = "none";
-    var d = k.slider("Besoin en ATP", 10, 200, 10, 100, "mmol/min");
-    var f = k.slider("Part d'ATP produite sans O₂", 0, 100, 1, 20, "%");
-    var y = k.slider("Rendement aérobie", 30, 32, 1, 32, "ATP/glucose");
-    var ro = k.readouts(["Glucose consommé", "Lactate formé", "Facteur / aérobie pur", "ATP moyen par glucose"]);
-    var note = k.note("", "");
-    c.pointer(function(t, p){ if (!geo) return; if (t === "down") drag = p.y > geo.ax.T - 10; if ((t === "down" || t === "drag") && drag){ f.set(Math.max(0, Math.min(100, Math.round(geo.ax.ix(p.x))))); k.redraw(); } if (t === "up") drag = false; });
-    function paths(W, top){
-      var cap = 34, gx = cap + 60, gy0 = 40, gy1 = 150, mx = W * 0.58;
-      return {cap:cap, gx:gx, gy1:gy1, mx:mx,
-        glu:[[cap * 0.5, 30], [gx, gy0], [gx, gy1]],
-        aer:[[gx, gy1], [mx + 20, gy1 - 40], [W - 60, gy1 - 50]],
-        lac:[[gx, gy1], [gx, top - 60], [cap * 0.5, top - 40], [cap * 0.5, top - 6]],
-        atpG:[[gx, 95], [gx + 70, 95]],
-        atpM:[[W - 60, gy1 - 50], [W - 50, 40]],
-        o2:[[cap * 0.5, top - 90], [mx + 10, gy1 - 10], [W - 70, gy1 - 40]]};
-    }
-    function render(dt){
-      var ctx = c.ctx, W = c.W, H = c.H, ff = f.value / 100, D = d.value, Y = y.value, top = 300;
-      var g = D * ((1 - ff) / Y + ff / 2), lac = ff * D, fac = g / (D / Y), ga = D * (1 - ff) / Y, gn = D * ff / 2;
-      c.clear();
-      var Pp = paths(W, top);
-      if (!st){ st = {glu:new Stream(Pp.glu, 1.6, "#8a5a2b", null, 5), aer:new Stream(Pp.aer, 1.3, "#c9a26b", null, 3.6), lac:new Stream(Pp.lac, 1.8, "#c0321d", null, 3.8), atpG:new Stream(Pp.atpG, 0.9, "#e0a01b", null, 3.2), atpM:new Stream(Pp.atpM, 1.0, "#24775a", null, 3.2), o2:new Stream(Pp.o2, 1.6, "#2f7fd1", null, 3.2)}; }
-      ["glu", "aer", "lac", "o2"].forEach(function(kk){ route(c, Pp[kk], st[kk].col); });
-      /* fond : fibre musculaire */
-      ctx.fillStyle = "#fbeff0"; S.draw.rrect(c, Pp.cap + 6, 4, W - Pp.cap - 10, top - 10, 14); ctx.fill(); ctx.strokeStyle = "#d9a1a6"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.strokeStyle = "rgba(200,120,130,.18)"; ctx.lineWidth = 6; for (var sx = Pp.cap + 24; sx < W - 10; sx += 26){ ctx.beginPath(); ctx.moveTo(sx, 10); ctx.lineTo(sx, top - 10); ctx.stroke(); }
-      S.draw.text(c, "fibre musculaire", W - 12, 16, {size:10, align:"right", color:"#a0525a"});
-      /* capillaire */
-      var gr = ctx.createLinearGradient(0, 0, Pp.cap, 0); gr.addColorStop(0, "#c94a52"); gr.addColorStop(1, "#e7868c"); ctx.fillStyle = gr; S.draw.rrect(c, 2, 4, Pp.cap, top - 8, 10); ctx.fill();
-      bobs = bobs.filter(function(b){ return b.y < top; }); if (bobs.length < 7 && Math.random() < 0.05) bobs.push({y:-10}); bobs.forEach(function(b){ b.y += (dt || 0) * 40; S.bio && S.bio.rbc ? S.bio.rbc(c, Pp.cap / 2 + 2, b.y, 9, {mode:"disque"}) : 0; });
-      ctx.save(); ctx.translate(12, top / 2); ctx.rotate(-Math.PI / 2); S.draw.text(c, "capillaire", 0, 0, {size:9.5, color:"#fff"}); ctx.restore();
-      /* mitochondrie */
-      var oxy = 1 - ff; mito(c, Pp.mx, 26, W - Pp.mx - 14, 120);
-      ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * oxy; S.draw.text(c, "mitochondrie", Pp.mx + (W - Pp.mx - 14) / 2, 40, {size:10, color:"#9a4d17"}); ctx.restore();
-      S.draw.text(c, "+ " + S.fmt(Y - 2, 0) + " ATP / glucose", Pp.mx + (W - Pp.mx - 14) / 2, 138, {size:9.5, color:pal.green, halo:"#fde7d4"});
-      /* glycolyse et LDH */
-      S.draw.text(c, "glycolyse", Pp.gx + 8, 70, {size:10, align:"left", color:"#5c3b1e"}); S.draw.text(c, "+2 ATP", Pp.gx + 8, 84, {size:9.5, align:"left", color:pal.amber});
-      var ldh = [Pp.gx, (Pp.gy1 + top - 60) / 2 + 10];
-      S.draw.text(c, "LDH", ldh[0] + 10, ldh[1], {size:10, align:"left", color:pal.red});
-      /* boucle NAD+/NADH */
-      spin += (dt || 0) * 4 * ff; var lc = [ldh[0] + 70, ldh[1] - 26], lr = 22;
-      ctx.save(); ctx.strokeStyle = ff > 0 ? pal.teal : "#cfd6e0"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(lc[0], lc[1], lr, 0, 6.2832); ctx.stroke(); ctx.restore();
-      S.draw.dot(c, lc[0] + Math.cos(spin) * lr, lc[1] + Math.sin(spin) * lr, 4, pal.teal);
-      S.draw.text(c, "NAD⁺", lc[0] + lr + 6, lc[1] - 8, {size:9.5, align:"left", color:pal.teal}); S.draw.text(c, "NADH", lc[0] + lr + 6, lc[1] + 10, {size:9.5, align:"left", color:pal.teal});
-      /* flux animés : échelle commune 1 jeton = D/40 mmol (glucose ×8 pour rester visible) */
-      var k0 = 40 / D;
-      st.glu.step(dt || 0, g * k0 * 0.8); st.aer.step(dt || 0, 2 * ga * k0 * 0.8); st.lac.step(dt || 0, lac * k0 * 0.2);
-      st.atpG.step(dt || 0, 2 * g * k0 * 0.2); st.atpM.step(dt || 0, ga * (Y - 2) * k0 * 0.2); st.o2.step(dt || 0, 6 * ga * k0 * 0.3);
-      ["o2", "glu", "aer", "lac", "atpG", "atpM"].forEach(function(key){ st[key].draw(c, S, Pp[key]); });
-      keyRow(c, S, [["#8a5a2b", "glucose"], ["#c9a26b", "pyruvate"], ["#c0321d", "lactate"], ["#2f7fd1", "O₂"], ["#e0a01b", "ATP (glycolyse)"], ["#24775a", "ATP (respiration)"]], Pp.cap + 16, top - 44, W - 10);
-      if (ff > 0.6) S.draw.label(c, "O₂ insuffisant", W * 0.62, Pp.gy1 + 30, {color:pal.red, size:10.5});
-      /* ---- courbe facteur(f) ---- */
-      var ax = axIn(S, c, {x:0, y:top, w:W, h:H - top}, {x0:0, x1:100, y0:0, y1:Y / 2 + 1, xl:"% d'ATP sans O₂", yl:"× glucose (par rapport à l'aérobie)", stepX:10, stepY:4, pt:20});
-      geo = {ax:ax};
-      S.draw.area(c, ax, function(x){ return 1 + (Y / 2 - 1) * x / 100; }, 0, f.value, pal.red, 0.08);
-      S.draw.fn(c, ax, function(x){ return 1 + (Y / 2 - 1) * x / 100; }, pal.acc, 2.6);
-      S.draw.line(c, ax.L, ax.Y(5), ax.R, ax.Y(5), pal.grey, 1, [3, 4]); S.draw.text(c, "× 5", ax.R - 4, ax.Y(5) - 8, {size:10, align:"right", color:pal.grey});
-      S.draw.dot(c, ax.X(f.value), ax.Y(fac), 7, pal.red);
-      S.draw.label(c, "×" + S.fmt(fac, 2) + " ↔", ax.X(f.value) + (f.value > 80 ? -12 : 12), ax.Y(fac) - 14, {align:f.value > 80 ? "right" : "left", color:pal.red, size:10.5});
-      ro.set(0, S.fmt(g, 2) + " mmol/min"); ro.set(1, S.fmt(lac, 1) + " mmol/min"); ro.set(2, "×" + S.fmt(fac, 2)); ro.set(3, S.fmt(D / g, 1));
-      var ok = Math.abs(fac - 5) <= 0.1;
-      note.set(ok ? "✓ <b>Défi réussi</b> : avec " + f.value + " % d'ATP anaérobie, le muscle brûle " + S.fmt(fac, 2) + " fois plus de glucose (1 + (Y/2 − 1)·f = 5 ⇒ f = 4/(Y/2 − 1) = " + S.fmt(400 / (Y / 2 - 1), 1) + " %) et forme " + S.fmt(lac, 0) + " mmol/min de lactate."
-        : "◎ <b>Défi</b> : trouve la part d'ATP produite sans O₂ pour laquelle la consommation de glucose est multipliée par 5 (± 0,1). Glisse le point rouge sur la courbe. Actuellement ×" + S.fmt(fac, 2) + ".", ok ? "ok" : "");
-    }
-    k.draw(function(){ render(0); });
-    var lp = k.loop(function(dt){ render(dt); }); lp.play();
+  piege:"La fermentation ne produit pas d'ATP par elle-même : c'est la glycolyse qui en fait 2 ; la réduction du pyruvate en lactate sert uniquement à régénérer le NAD⁺. L'acidification du muscle vient surtout de l'hydrolyse de l'ATP qui libère des H⁺ : le lactate est le marqueur, pas la seule cause.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, ph = 0, rn = 0, mu = 0, G = {}, drag = false, v = {f:0};
+    var d = k.slider("Besoin en ATP", 10, 200, 10, 100, "mmol/min", stop), f = k.slider("Part d'ATP produite sans O₂", 0, 100, 1, 20, "%", stop), y = k.slider("Rendement aérobie", 30, 32, 1, 32, "ATP/glucose", stop);
+    var demo = D.demo(k, function(){ d.set(100); y.set(32); drive(0); }), ro = k.readouts(["Glucose consommé", "Lactate formé", "Facteur / aérobie pur", "ATP moyen par glucose"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v.f = va(t, [[7.4, 0], [9, 20], [13.5, 20], [16, 100]]); f.set(Math.round(v.f)); }
+    var TI = [[0, "Sans O_{2}, combien de glucose en plus ?", ""],
+      [3.4, [["Avec O_{2} : ", OXY], ["3,1 mmol par minute"]], ["le muscle demande 100 mmol d'ATP ; un glucose en donne 32", "un glucose donne 32 ATP"]],
+      [7.4, "L'oxygène se fait rare", ""],
+      [9.1, [["20 % sans O_{2} : "], ["4 fois plus", D.OTX]], ["12,5 mmol de glucose par minute, pour autant d'ATP", "12,5 mmol par minute, pour autant d'ATP"]],
+      [13.5, "L'oxygène manque tout à fait", ""],
+      [16.1, [["Sans O_{2} : "], ["16 fois plus", D.OTX]], ["50 mmol par minute : un glucose ne donne plus que 2 ATP", "un glucose ne donne plus que 2 ATP"]],
+      [20.6, [["Le prix : × 16, "], ["et du lactate", LAC]], ["le former recycle le NAD⁺ : la glycolyse peut continuer", "le former recycle le NAD⁺"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 12 && p.y < A.B + 24; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } if (type === "down" && h){ drag = true; stop(); } if (drag && (type === "down" || type === "drag")) f.set(D.clamp(Math.round(A.ix(p.x)), 0, 100)); if (type === "up") drag = false; });
+    /* chemin arrondi : points, rayon des coudes → ligne brisée fine */
+    function chemin(P, r){ var L = [P[0]], i, j; for (i = 1; i < P.length - 1; i++){ var a = P[i - 1], b = P[i], e = P[i + 1], u = Math.hypot(b[0] - a[0], b[1] - a[1]), w = Math.hypot(e[0] - b[0], e[1] - b[1]), q = Math.min(r, u * 0.98, w * 0.98), s0 = [b[0] + (a[0] - b[0]) / u * q, b[1] + (a[1] - b[1]) / u * q], s1 = [b[0] + (e[0] - b[0]) / w * q, b[1] + (e[1] - b[1]) / w * q], o = [s0[0] + s1[0] - b[0], s0[1] + s1[1] - b[1]], a0 = Math.atan2(s0[1] - o[1], s0[0] - o[0]), da = Math.atan2(s1[1] - o[1], s1[0] - o[0]) - a0; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; for (j = 0; j <= 14; j++) L.push([o[0] + q * Math.cos(a0 + da * j / 14), o[1] + q * Math.sin(a0 + da * j / 14)]); } L.push(P[P.length - 1]); return L; }
+    function bez(a, b, e, g){ var L = [], i; for (i = 0; i <= 30; i++){ var u = i / 30, w = 1 - u; L.push([0, 1].map(function(z){ return w * w * w * a[z] + 3 * w * w * u * b[z] + 3 * w * u * u * e[z] + u * u * u * g[z]; })); } return L; }
+    function bande(ctx, L, w, col){ if (w > 0.3) D.line(ctx, L, D.dk(ctx) ? D.rgba(D.nt(ctx, col), 0.36) : D.mix(col, "#ffffff", 0.62), w); }
+    /* particules : rangées parallèles, espacées de pas px */
+    function grains(ctx, L, w, pas, fn, des){ if (w <= 0.3) return; var S0 = [0], i, n = Math.max(1, Math.round(w / 15)), tot = 0; for (i = 1; i < L.length; i++){ tot += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); S0.push(tot); }
+      for (var l = 0; l < n; l++){ var off = n > 1 ? (l - (n - 1) / 2) * (w / n) : 0; for (var s = ((ph * 42 + l * pas * 0.38) % pas); s < tot; s += pas){ for (i = 1; i < L.length - 1 && S0[i] < s; i++); var g = S0[i] - S0[i - 1] || 1, u = (s - S0[i - 1]) / g, dx = (L[i][0] - L[i - 1][0]) / g, dy = (L[i][1] - L[i - 1][1]) / g; ctx.save(); ctx.globalAlpha *= Math.min(1, s / 12, (tot - s) / 12) * (des || 1); fn(ctx, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * u - dy * off, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * u + dx * off); ctx.restore(); } } }
+    function hexa(ctx, x, y, r, col){ ctx.fillStyle = col; ctx.beginPath(); for (var j = 0; j < 6; j++) ctx.lineTo(x + r * Math.cos(j * TAU / 6 + 0.52), y + r * Math.sin(j * TAU / 6 + 0.52)); ctx.closePath(); ctx.fill(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, i, ff = on ? v.f / 100 : f.value / 100, De = +d.value, Y = +y.value, ga = De * (1 - ff) / Y, gn = De * ff / 2, g = ga + gn, lac = ff * De, fac = 1 + (Y / 2 - 1) * ff, pc = Math.round(ff * 100), nF = D.nz(fac, fac < 10 ? 2 : 1);
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, pc ? [["Glucose consommé : "], ["× " + nF, D.OTX]] : [["Tout à l'O_{2} : ", OXY], ["glucose × 1"]], [D.nz(g, 1) + " mmol de glucose par minute pour " + De + " mmol d'ATP", D.nz(g, 1) + " mmol/min pour " + De + " mmol d'ATP"]);
+      /* ---- géométrie ---- */
+      var cw = mob ? 42 : 52, cx = 12 + cw / 2, xg = cx + cw / 2, xn = mob ? 116 : W * 0.30, xv = mob ? 178 : W * 0.475, y0 = 186, y1 = 334, mL = mob ? 232 : W * 0.66, mR = W - 16, sc = 1.4 * Math.min(1, 100 / De), w = g * sc, wa = ga * sc, wn = gn * sc, yA = y0 - w / 2 + wa / 2, yN = y0 + w / 2 - wn / 2, gs = function(z){ return Math.max(z, z > 0 ? 2.4 : 0); };
+      /* ---- bandes ---- */
+      var LG = [[xg - 6, y0], [xn, y0]], LA = bez([xn + (mob ? 34 : 42), yA], [xv + 40, yA], [mL - 30, y0 - 2], [mL + 8, y0 - 2]), LN = chemin([[xn, yN], [xv, yN], [xv, y1], [xg - 6, y1]], 46); bande(ctx, LG, gs(w), GLU); bande(ctx, LA, gs(wa), PYR); bande(ctx, LN, gs(wn), LAC);
+      grains(ctx, LG, w, 24, function(x, a, b){ hexa(x, a, b, 6, GLU); }); grains(ctx, LA, wa, 24, function(x, a, b){ D.disc(x, a, b, 4.2, PYR); }); grains(ctx, LN, wn, 17, function(x, a, b){ D.disc(x, a, b, 4.2, LAC); });
+      if (wn > 0.3){ var ar = 7 + wn * 0.18; ctx.fillStyle = LAC; ctx.beginPath(); ctx.moveTo(xg + 1, y1); ctx.lineTo(xg + ar, y1 - ar * 0.8); ctx.lineTo(xg + ar, y1 + ar * 0.8); ctx.closePath(); ctx.fill(); }
+      /* O2 : du sang à la mitochondrie, autant que la respiration en demande */
+      var LO = chemin([[xg - 4, 112], [mL + 18, 112], [mL + 34, 150]], 18), po = 1 - ff; D.line(ctx, LO, po > 0.005 ? OXY : "#b9c4d2", 1.6, [3, 5]); if (po > 0.005) grains(ctx, LO, 6, 26 / Math.max(0.12, po), function(x, a, b){ D.disc(x, a - 3, b, 3.6, OXY); D.disc(x, a + 3, b, 3.6, OXY); }); D.T(ctx, po > 0.005 ? "O_{2}" : "pas d'O_{2}", xg + 10, 97, {s:14, w:800, c:po > 0.005 ? OXY : LAC, a:"left"});
+      /* ---- capillaire ---- */
+      D.raw(ctx, function(){ D.rr(ctx, 12, 90, cw, 304, 14); ctx.fillStyle = D.dk(ctx) ? "#5a2530" : "#f3b9bd"; ctx.fill(); ctx.strokeStyle = D.dk(ctx) ? "#b9606c" : "#cf6a72"; ctx.lineWidth = 3; ctx.stroke(); ctx.save(); ctx.clip(); for (i = 0; i < 5; i++){ var yy = 84 + (i * 66 + T0 * 26) % 330, gx = cx + (i % 2 ? 5 : -5); ctx.fillStyle = "#d4434d"; ctx.beginPath(); ctx.ellipse(gx, yy, 13, 11, 0.3, 0, TAU); ctx.fill(); ctx.fillStyle = "#b32d38"; ctx.beginPath(); ctx.ellipse(gx, yy, 6, 4.6, 0.3, 0, TAU); ctx.fill(); } ctx.restore(); });
+      /* ---- mitochondrie ---- */
+      var mw = mR - mL, mt = 142, mh = 88, am = 0.35 + 0.65 * Math.min(1, po * 3); ctx.save(); ctx.globalAlpha *= am; D.raw(ctx, function(){ var dk = D.dk(ctx); D.rr(ctx, mL, mt, mw, mh, 42); ctx.fillStyle = dk ? "#4a3226" : "#f7cfa9"; ctx.fill(); ctx.strokeStyle = "#c46a2b"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 2.4; var n = mob ? 5 : 8, st = (mw - 36) / n, z; for (z = 0; z < n; z++){ var X = mL + 18 + st * (z + 0.5), up = z % 2; ctx.beginPath(); ctx.moveTo(X - 4, up ? mt + 4 : mt + mh - 4); ctx.lineTo(X - 4, up ? mt + 20 : mt + mh - 20); ctx.arc(X, up ? mt + 20 : mt + mh - 20, 4, Math.PI, 0, !!up); ctx.lineTo(X + 4, up ? mt + 4 : mt + mh - 4); ctx.stroke(); } }); D.T(ctx, "+ " + (Y - 2) + " ATP", (mL + mR) / 2, mt + mh / 2 + 0.5, {s:mob ? 17 : 20, w:800, c:"#8a3f0d"}); ctx.restore(); D.T(ctx, "mitochondrie", (mL + mR) / 2, mt + mh + 15, {s:14, w:800, c:"#9a4d17"});
+      /* ---- glycolyse ---- */
+      var gw = mob ? 82 : 96; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(20,40,80,.22)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2; D.rr(ctx, xn - gw / 2, y0 - 22, gw, 44, 11); ctx.fillStyle = D.dk(ctx) ? "#8a5410" : "#ffffff"; ctx.fill(); ctx.restore(); D.rr(ctx, xn - gw / 2, y0 - 22, gw, 44, 11); ctx.strokeStyle = GLU; ctx.lineWidth = 2; ctx.stroke(); var cg = D.dk(ctx) ? "#ffffff" : "#7d4606"; D.T(ctx, "glycolyse", xn, y0 - 9, {s:14, w:800, c:cg}); D.T(ctx, "+ 2 ATP", xn, y0 + 10, {s:15, w:800, c:cg}); });
+      /* ---- roue du NAD+ : entraînée par la fabrication du lactate, elle fait tourner la glycolyse ---- */
+      var nx = mob ? 101 : (xg + xv - 35) / 2, ny = 259, rN = 27, cn = ff > 0.004 ? NAD : "#9aa6b6"; ctx.strokeStyle = cn; ctx.lineWidth = 4; for (i = 0; i < 2; i++){ var a0 = rn + i * Math.PI; ctx.beginPath(); ctx.arc(nx, ny, rN, a0 + 0.35, a0 + Math.PI - 0.25); ctx.stroke(); var ae = a0 + Math.PI - 0.12; D.arrow(ctx, nx + Math.cos(ae - 0.25) * rN, ny + Math.sin(ae - 0.25) * rN, nx + Math.cos(ae + 0.08) * rN, ny + Math.sin(ae + 0.08) * rN, cn, 4, 12); } D.T(ctx, "NAD⁺", nx, ny, {s:14, w:800, c:cn});
+      /* ---- muscle : un sarcomère qui se contracte, toujours au même rythme ---- */
+      var sx0 = mL + 2, sx1 = mR - 2, sm = (sx0 + sx1) / 2, ys = 316, half = (sx1 - sx0) / 2, ct = 0.5 - 0.5 * Math.cos(mu), zz = half * (1 - 0.15 * ct); D.T(ctx, "muscle", sm, 277, {s:14, w:800, c:"#8d2f38"}); D.raw(ctx, function(){ ctx.fillStyle = D.dk(ctx) ? "#3a2030" : "#fbe3e4"; D.rr(ctx, sm - zz, ys - 27, zz * 2, 54, 5); ctx.fill(); }); for (i = 0; i < 4; i++){ var ya = ys - 21 + i * 14; [-1, 1].forEach(function(z){ D.line(ctx, [[sm + z * zz, ya], [sm + z * (zz - half * 0.62), ya]], OXY, 2.4); }); } for (i = 0; i < 3; i++){ ya = ys - 14 + i * 14; D.line(ctx, [[sm - half * 0.55, ya], [sm + half * 0.55, ya]], "#b8404a", 5); } [-1, 1].forEach(function(z){ D.line(ctx, [[sm + z * zz, ys - 29], [sm + z * zz, ys + 29]], "#6b2029", 5); });
+      D.T(ctx, De + (mob ? " mmol" : " mmol d'ATP"), sm, 364, {s:16, w:800, c:"#8d2f38"}); D.T(ctx, mob ? "d'ATP/min" : "par minute", sm, 384, {s:14, w:700, c:"#8d2f38"});
+      /* ---- débits écrits ---- */
+      D.T(ctx, "glucose : " + D.nz(g, 1), xg + 9, 134, {s:15, w:800, c:D.OTX, a:"left"}); D.T(ctx, "lactate : " + D.nz(lac, 1), xg + 9, 385, {s:15, w:800, c:lac > 0 ? LAC : D.MUT, a:"left"}); if (!mob) D.T(ctx, "mmol/min", xg + 9 + D.tw(ctx, "lactate : " + D.nz(lac, 1), 15, 800) + 7, 385, {s:14, c:D.MUT, a:"left"});
+      /* ---- courbe ---- */
+      var cY = 408; D.card(ctx, 10, cY, W - 20, H - cY - 10); D.T(ctx, mob ? "glucose, × l'aérobie" : "glucose consommé, par rapport à l'aérobie", 24, cY + 17, {s:14, w:700, c:D.MUT, a:"left"}); var A = D.plot(ctx, {L:54, R:W - 38, T:cY + 36, B:H - 47, x0:0, x1:100, y0:0, y1:17, xt:[[0, "0"], [20, "20 %"], [40, "40 %"], [60, "60 %"], [80, "80 %"], [100, "100 %"]], yt:[[1, ff < 0.03 ? null : "× 1"], [4, "× 4"], [8, "× 8"], [12, "× 12"], [16, "× 16"]]}), X = A.X(ff * 100), Yp = A.Y(fac); G.A = A; D.T(ctx, "part d'ATP produite sans O_{2}", A.R + 6, H - 21, {s:14, c:D.MUT, a:"right"});
+      var F0 = function(z){ return A.Y(1 + (Y / 2 - 1) * z / 100); }; ctx.fillStyle = D.rgba("#e08a1e", 0.16); ctx.beginPath(); ctx.moveTo(A.X(0), A.B); ctx.lineTo(A.X(0), F0(0)); ctx.lineTo(X, Yp); ctx.lineTo(X, A.B); ctx.closePath(); ctx.fill(); D.line(ctx, [[A.X(0), F0(0)], [A.X(100), F0(100)]], D.BLUE, 3); D.line(ctx, [[A.L, Yp], [X, Yp]], D.ORANGE, 1.6, [4, 4]); D.line(ctx, [[X, Yp], [X, A.B]], D.ORANGE, 1.6, [4, 4]); D.dot(ctx, X, Yp, D.RED, 8); D.appel(ctx, X, Yp, 9, D.RED, T0); var lf = X > A.R - 90; if (ff < 0.03) D.T(ctx, "× " + nF, A.L - 13, Yp, {s:14, w:800, c:D.OTX, a:"right"}); else D.T(ctx, "× " + nF, X + (lf ? -14 : 14), Yp + (lf ? -4 : A.B - Yp < 30 ? -15 : 13), {s:18, w:800, c:D.OTX, a:lf ? "right" : "left", halo:true});
+      V.end(); ro.set(0, D.fx(g, 2) + " mmol/min"); ro.set(1, D.nz(lac, 1) + " mmol/min"); ro.set(2, "× " + nF); ro.set(3, D.fx(De / g, 1));
+      nt("Largeur des bandes proportionnelle au débit de glucose" + (De > 100 ? " (échelle réduite au-delà de 100 mmol d'ATP par minute)" : "") + " ; 1 glucose donne 2 pyruvates, donc 2 lactates. " + (pc >= 100 ? "Sans O₂ : tout le NAD⁺ est régénéré quand le pyruvate devient lactate." : pc ? "La roue violette tourne d'autant plus vite que le lactate se forme." : "Avec assez d'O₂, la mitochondrie réoxyde elle-même le NADH."), ""); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; ph += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } var z = demo.on ? v.f / 100 : f.value / 100; rn += dt * (z > 0.004 ? 0.5 + 4 * z : 0); mu += dt * (1.6 + d.value / 60); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c06-fermentation> */
 
 /* 4. Photosynthèse */
 /* <v8 ub-c06-photosynthese> */
@@ -787,7 +778,7 @@ SFA.sim({
        if (!on) D.appel(ctx, px, A.T - 4, 7, D.RED, T0); D.dot(ctx, px, A.T - 4, D.RED, 6.5); D.T(ctx, D.nz(h, on ? 0 : 1) + " h", h > 62 ? px - 12 : px + 12, A.T - 5, {s:15, w:800, c:D.RED, a:h > 62 ? "right" : "left", halo:true});
       V.end();
       var cache = on && s < 3.3; ro.set(0, D.fx(g, 0) + " g"); ro.set(1, cache ? "?" : D.fx(gl, 1) + " g/h (" + D.fx(100 - Math.round(pf), 0) + " %)"); ro.set(2, cache ? "?" : D.fx(ng, 1) + " g/h (" + D.fx(pf, 0) + " %)"); ro.set(3, h < 3 ? "insuline ↓, glucagon ↑" : h < 24 ? "glucagon ↑, cortisol ↑" : "glucagon ↑↑, insuline très basse");
-      nt("Un grain = 2 g de glycogène. Hexagones : glucose tiré des réserves (orange) ou fabriqué (bleu) ; billes vertes : lactate, alanine, glycérol ; billes violettes : corps cétoniques. La glycémie reste entre 4 et 5 mmol/L environ. Modèle simplifié, ordres de grandeur."); }
+      nt("Un grain = 2 g de glycogène. Hexagones : glucose tiré des réserves (orange) ou fabriqué (bleu) ; billes vertes : lactate, alanine, glycérol ; billes violettes : corps cétoniques. La glycémie baisse peu : d'environ 5 à 3,5 mmol/L en trois jours. Modèle simplifié, ordres de grandeur."); }
     k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; } drive(demo.t); } pas(dt); render(); }).play(); for (var z = 0; z < 60; z++) pas(0.08); drive(0);
   }
 });
@@ -1044,7 +1035,7 @@ SFA.sim({
     /* ---- dessin ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n0 = Math.floor(f + 1e-6), s = n0 % 8, p0 = Math.max(0, f - n0), p = D.ease(p0), T = Math.floor(n0 / 8) + 1, o = tour(T), i; tour(T + 1); blk = bloque();
       var col = {a1:T, a2:T, o1:o[0], o2:o[1], o3:o[2], o4:o[3]};
-      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2] || null, D.u(t, h[0], h[0] + 0.3)); else if (blk) M.head(ctx, W, [["Bloqué : "], [blk === "malonate" ? "malonate" : blk === "nad" ? "plus de NAD⁺" : "plus de FAD", "RO"]], blk === "malonate" ? ["il prend la place du succinate sur l'enzyme"] : ["sans O_{2}, les transporteurs restent chargés", "sans O_{2}, ils restent chargés"]); else M.head(ctx, W, [["Tour " + T + " : ", "GR"], [ENZ[s]]], FAIT[s]);
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2] || null, D.u(t, h[0], h[0] + 0.3)); else if (blk) M.head(ctx, W, [["Bloqué : "], [blk === "malonate" ? "malonate" : blk === "nad" ? "NAD⁺ épuisé" : "FAD épuisé", "RO"]], blk === "malonate" ? ["il prend la place du succinate sur l'enzyme"] : ["sans O_{2}, les transporteurs restent chargés", "sans O_{2}, ils restent chargés"]); else M.head(ctx, W, [["Tour " + T + " : ", "GR"], [ENZ[s]]], FAIT[s]);
       /* nombre de carbones, étape par étape */
       var e = s + (p0 > 0.6 ? 1 : 0), pl = M.pale(ctx, "EN", 0.72); function E(txt, a, cc){ return [txt, a ? cc || "EN" : pl]; }
       M.eq(ctx, [E("C_{2}", 1, teinte(T)), E(" + C_{4}", 1), E("  →  C_{6}", e >= 1), E("  →  C_{5}", e >= 3), E("  →  C_{4}", e >= 4)], W / 2, 101, {s:mob ? 27 : 31, mx:W - 40});
@@ -1084,7 +1075,7 @@ SFA.sim({
       var V0 = {}; Object.keys(pos).forEach(function(d){ V0[col[d]] = 1; }); for (i = Math.max(0, Math.round(ba)); i < nc; i++) V0[CO[i]] = 1; var LG = Object.keys(V0).map(Number).sort(function(a, b){ return a - b; }), lt = LG.map(function(n){ return n ? "entré au tour " + n : "déjà là"; }), ls = mob ? 13.5 : 15; if (lt.length > 3) lt = LG.map(function(n){ return n ? "tour " + n : "départ"; }); var gl = lt.length > 3 ? 7 : 16, tw = lt.reduce(function(a, z){ return a + M.w(ctx, z, ls, "i") + 16 + gl; }, -gl), xx = W / 2 - tw / 2; lt.forEach(function(z, j){ var k0 = teinte(LG[j]); M.cercle(ctx, xx + 6, 606, 5.5, k0, 1.6, LG[j] ? k0 : true); xx += 16 + M.T(ctx, z, xx + 16, 606, {s:ls, st:"i", c:k0}) + gl; });
       V.end();
       ro.set(0, Math.floor(f / 8 + 1e-6)); ro.set(1, a1); ro.set(2, a2); ro.set(3, a3); ro.set(4, nc); ro.set(5, D.nz(atp, 1));
-      nt(blk === "malonate" ? "Bloqué : le malonate est un inhibiteur compétitif de la succinate déshydrogénase. Le succinate s'accumule, le cycle s'arrête ici." : blk === "nad" ? "Bloqué : sans O₂, la chaîne respiratoire ne réoxyde plus le NADH. Il n'y a plus de NAD⁺ : la déshydrogénase attend." : blk === "fad" ? "Bloqué : sans O₂, le FADH₂ n'est pas réoxydé, il n'y a plus de FAD." : chg.value > 0 && !on ? "Charge énergétique élevée : l'ATP et le NADH freinent l'isocitrate déshydrogénase et l'α-cétoglutarate déshydrogénase (réactions 3 et 4), le cycle ralentit." : "Le carbone qui sort en premier est le COO⁻ porté par le côté de l'isocitrate, le second celui du bas de l'α-cétoglutarate : deux carbones de l'oxaloacétate. Le succinate est symétrique : il peut se retourner. 1 NADH ≈ 2,5 ATP, 1 FADH₂ ≈ 1,5 ATP.", blk ? "bad" : ""); }
+      nt(blk === "malonate" ? "Bloqué : le malonate est un inhibiteur compétitif de la succinate déshydrogénase. Le succinate s'accumule, le cycle s'arrête ici." : blk === "nad" ? "Bloqué : sans O₂, la chaîne respiratoire ne réoxyde plus le NADH. Il n'y a plus de NAD⁺ : la déshydrogénase attend." : blk === "fad" ? "Bloqué : sans O₂, le FADH₂ n'est pas réoxydé, il n'y a plus de FAD." : chg.value > 0 && !on ? "Charge énergétique élevée : l'ATP et le NADH freinent l'isocitrate déshydrogénase et l'α-cétoglutarate déshydrogénase (réactions 3 et 4), le cycle ralentit." : "Le carbone qui sort en premier est le COO⁻ porté par le côté de l'isocitrate, le second celui du bas de l'α-cétoglutarate : deux carbones de l'oxaloacétate. Le succinate est symétrique : en vrai, une molécule sur deux se retourne, au hasard ; ici, on la retourne un tour sur deux. 1 NADH ≈ 2,5 ATP, 1 FADH₂ ≈ 1,5 ATP.", blk ? "bad" : ""); }
     k.draw(function(){ wake = 3; render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
       else { if (o2.value){ nad = Math.max(0, nad - dt * 3); fad = Math.max(0, fad - dt * 3); } var s = Math.floor(f + 1e-6) % 8, v = spd.value / 1.1 * (s === 2 || s === 3 ? 1 - 0.88 * chg.value / 100 : 1); if (cible != null){ var r = cible - f; if (r < 1e-6){ f = cible; cible = null; } else if (!avance(Math.min(r, dt * 1.6))) cible = null; } else if (auto.value && !drag) avance(dt * v); } render(); }).play(); drive(0);

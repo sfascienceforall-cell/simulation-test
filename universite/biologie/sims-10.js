@@ -406,7 +406,7 @@ SFA.sim({
       V.end();
       /* cases et note */
       ro.set(0, D.nz(p, 3) + " · " + D.nz(q, 3)); ro.set(1, pc(f[0]) + " · " + pc(f[1]) + " · " + pc(f[2])); ro.set(2, "1 sur " + D.nz(1 / f[2], f[2] > 0.01 ? 1 : 0)); ro.set(3, D.nz(2 * p / q, 2 * p / q < 1.95 ? 2 : 1)); ro.set(4, E.n ? D.fx(E.chi, 2) + (E.chi > 3.841 ? " &gt; 3,84" : " ≤ 3,84") : "aucun individu");
-      if (vue.value === "c") nt(!E.n ? "Entre un échantillon : au moins un individu." : "Échantillon de " + D.fx(E.n, 0) + " individus : " + (E.chi > 3.841 ? "l'écart à l'équilibre est significatif (p &lt; 0,05)." : "pas d'écart significatif à l'équilibre, les carrés tombent près des courbes.") + (E.low ? " Attention : un effectif attendu est inférieur à 5, le test est peu fiable." : ""), !E.n || E.chi > 3.841 ? "warn" : "");
+      if (vue.value === "c") nt(!E.n ? "Entre un échantillon : au moins un individu." : "Échantillon de " + D.fx(E.n, 0) + " individus : " + (E.chi > 3.841 ? "l'écart à l'équilibre est significatif (au seuil de 5 %)." : "pas d'écart significatif à l'équilibre, les carrés tombent près des courbes.") + (E.low ? " Attention : un effectif attendu est inférieur à 5, le test est peu fiable." : ""), !E.n || E.chi > 3.841 ? "warn" : "");
       else nt(rare || trans ? "q = √(1/2 500) = 0,02. Les porteurs (2pq ≈ 3,9 %) sont 98 fois plus nombreux que les malades (q² = 0,04 %)." : "Les aires donnent les fréquences attendues. 100 enfants tirés au hasard s'en écartent un peu : c'est le hasard de l'échantillonnage."); }
     var E = {}; function test(){ var o = [+a1.value, +a2.value, +a3.value], n = o[0] + o[1] + o[2]; E = {n:n, ob:o, chi:0}; if (!n) return; var ph = (2 * o[0] + o[1]) / (2 * n), qh = 1 - ph, ex = [ph * ph * n, 2 * ph * qh * n, qh * qh * n]; E.q = qh; ex.forEach(function(e, i){ if (e > 1e-9) E.chi += (o[i] - e) * (o[i] - e) / e; if (e < 5) E.low = true; }); }
     k.draw(function(){ test(); if (!demo.on) lire(); render(); });
@@ -496,266 +496,164 @@ SFA.sim({
 /* </v8 ub-c10-derive> */
 
 /* 3. Sélection naturelle */
+/* <v8 ub-c10-selection> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D » : cent enfants, trois génotypes ; l'anémie touche les aa, le paludisme les AA, les porteurs Aa passent : l'allèle a se stabilise au lieu de disparaître */
+var H = 620, CO = ["#3a72c4", "#0f8a63", "#e0761a"], NM = ["AA", "Aa", "aa"], OCR = "#b85a00", RG = "#c8372d";
 SFA.sim({
   id:"ub-c10-selection", ch:"c10", tag:"Sélection",
   titre:"Sélection naturelle : avantage de l'hétérozygote",
-  resume:"Naissances, survie selon la valeur sélective, gamètes : la drépanocytose se maintient là où sévit le paludisme. Glisse les w directement sur le dessin.",
-  but:"Chaque génération : les génotypes naissent en proportions de Hardy-Weinberg, une partie meurt selon sa valeur sélective w (glisse les barres w sur le dessin), les survivants donnent les gamètes. Défi : avec w(Aa) = 1 et w(aa) = 0,2, trouve w(AA) pour que l'allèle a (HbS) se stabilise à q̂ = 0,10.",
+  resume:"Cent enfants, trois génotypes : la drépanocytose touche les aa, le paludisme les AA, et les porteurs Aa sont protégés. L'allèle se maintient. Règle les valeurs sélectives w sur le dessin.",
+  but:"Chaque génération : les génotypes naissent en proportions de Hardy-Weinberg, une partie meurt selon sa valeur sélective w, les survivants transmettent leurs allèles. Glisse les trois barres w, puis le point de départ de la courbe : la part de l'allèle a va vers le même équilibre, d'où qu'elle parte.",
   aRetenir:"Valeur sélective (fitness) w : survie et reproduction relatives. q' = (pq·w<sub>Aa</sub> + q²·w<sub>aa</sub>) / w̄ avec w̄ = p²w<sub>AA</sub> + 2pq·w<sub>Aa</sub> + q²w<sub>aa</sub>. Si w<sub>Aa</sub> dépasse les deux homozygotes, un équilibre stable polymorphe existe : q̂ = (w<sub>Aa</sub> − w<sub>AA</sub>) / (2w<sub>Aa</sub> − w<sub>AA</sub> − w<sub>aa</sub>) = s/(s + t) avec s = 1 − w<sub>AA</sub>, t = 1 − w<sub>aa</sub>. Drépanocytose : l'hétérozygote HbAS est protégé du paludisme grave, l'homozygote SS est très défavorisé : l'allèle S se maintient dans les régions impaludées.",
-  piege:"Contre un allèle récessif létal (w<sub>aa</sub> = 0), la fréquence de a diminue lentement quand a est rare (les hétérozygotes l'abritent) : q<sub>t</sub> = q₀ / (1 + t·q₀). Les valeurs de w de la drépanocytose sont des ordres de grandeur pédagogiques, variables selon l'environnement. Modèle déterministe (population infinie, panmixie).",
-  build:function(k,S){
-    var pal = S.draw.palette, c = k.canvas(560), wA, wH, wa, g = 0, u = 0, playing = true, tr = [], key = "", geo = null, drag = null, bPlay;
-    touch(c);
-    var pre = k.select("Situation type", [["c","Personnalisée"],["s","Drépanocytose en zone impaludée (HbA = A, HbS = a)"],["l","Contre un allèle récessif létal"],["d","Avantage de l'allèle dominant A"],["n","Neutre"]], "s", function(v){
-      var P = {s:[0.85,1,0.2], l:[1,1,0], d:[1,1,0.7], n:[1,1,1]}[v];
-      if (P){ wA.set(P[0]); wH.set(P[1]); wa.set(P[2]); }
-    });
-    wA = k.slider("w(AA)", 0, 1, 0.01, 0.85, "");
-    wH = k.slider("w(Aa)", 0, 1, 0.01, 1, "");
-    wa = k.slider("w(aa)", 0, 1, 0.01, 0.2, "");
-    var q0 = k.slider("q₀ (fréquence initiale de a)", 0.01, 0.99, 0.01, 0.02, "");
-    var gens = k.slider("Générations", 10, 200, 10, 60, "");
-    var vit = k.seg("Animation", [["l","Lente (une génération à la fois)"],["r","Rapide"]], "l");
-    bPlay = k.button("▶ Lancer", function(){ if (g >= gens.value){ g = 0; } playing = !playing; u = 0; }, true);
-    k.button("↺ Génération 0", function(){ g = 0; u = 1; playing = false; });
-    var ro = k.readouts(["Génération", "q = fréquence de a", "q̂ d'équilibre", "w̄", "Régime"]);
-    var note = k.note("", "");
-    function W3(){ return [wA.value, wH.value, wa.value]; }
-    function step(q){ var p = 1 - q, w = W3(), wb = p * p * w[0] + 2 * p * q * w[1] + q * q * w[2]; return wb > 0 ? (p * q * w[1] + q * q * w[2]) / wb : q; }
-    function traj(){ tr = [q0.value]; for (var i = 0; i < gens.value; i++) tr.push(step(tr[i])); }
-    function check(){ var kk = [W3().join(","), q0.value, gens.value].join("|"); if (kk !== key){ key = kk; traj(); if (g > gens.value) g = gens.value; } }
-    function setW(i, v){ v = Math.max(0, Math.min(1, Math.round(v * 100) / 100)); [wA, wH, wa][i].set(v); pre.set("c"); }
-    c.pointer(function(t, p){
-      if (!geo) return;
-      if (t === "down"){ drag = null;
-        for (var i = 0; i < 3; i++){ var b = geo.bars[i]; if (p.x > b.x - 10 && p.x < b.x + b.w + 10 && Math.abs(p.y - b.y) < 16) drag = {k:"w", i:i}; }
-        if (!drag && geo.ax && p.y > geo.ax.T - 8){ drag = Math.abs(p.x - geo.ax.X(0)) < 22 ? {k:"q0"} : {k:"t"}; }
-      }
-      if ((t === "down" || t === "drag") && drag){
-        if (drag.k === "w"){ var bb = geo.bars[drag.i]; setW(drag.i, (p.x - bb.x) / bb.w); }
-        else if (drag.k === "q0"){ q0.set(Math.max(0.01, Math.min(0.99, Math.round(geo.ax.iy(p.y) * 100) / 100))); g = 0; u = 1; playing = false; }
-        else { g = Math.max(0, Math.min(gens.value, Math.round(geo.ax.ix(p.x)))); u = 1; playing = false; }
-        k.redraw();
-      }
-      if (t === "up") drag = null;
-    });
-    function rbc(x, y, r, kind){ var ctx = c.ctx; ctx.save();
-      if (kind === 2){ ctx.translate(x, y); ctx.rotate(-0.5); ctx.beginPath(); ctx.moveTo(-r * 1.1, 0); ctx.quadraticCurveTo(0, -r * 1.25, r * 1.1, 0); ctx.quadraticCurveTo(0, -r * 0.35, -r * 1.1, 0); ctx.closePath(); ctx.fillStyle = "#b8323d"; ctx.fill(); ctx.strokeStyle = "#7a1d26"; ctx.lineWidth = 1; ctx.stroke(); }
-      else { var gr = ctx.createRadialGradient(x, y, r * .1, x, y, r); gr.addColorStop(0, "#f2a7ab"); gr.addColorStop(.5, "#d94a52"); gr.addColorStop(1, "#a8313a"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, PI2); ctx.fill(); ctx.strokeStyle = "#7a1d26"; ctx.lineWidth = 1; ctx.stroke(); }
-      ctx.restore(); }
-    function mosquito(x, y){ var ctx = c.ctx; ctx.save(); ctx.strokeStyle = "#3b3f46"; ctx.fillStyle = "#3b3f46"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 7, 2.2, -0.3, 0, PI2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x - 7, y + 2); ctx.lineTo(x - 13, y + 5); ctx.moveTo(x - 2, y); ctx.lineTo(x - 5, y + 8); ctx.moveTo(x + 2, y - 1); ctx.lineTo(x + 2, y + 8); ctx.moveTo(x + 5, y - 2); ctx.lineTo(x + 9, y + 6); ctx.stroke();
-      ctx.fillStyle = "rgba(160,190,230,.6)"; ctx.beginPath(); ctx.ellipse(x - 1, y - 5, 5, 2.5, -0.9, 0, PI2); ctx.fill(); ctx.restore(); }
-    function render(){
-      var ctx = c.ctx, W = c.W, H = c.H, i, w = W3(), dr = pre.value === "s";
-      c.clear();
-      var q = tr[g], p = 1 - q, fb = [p * p, 2 * p * q, q * q], wb = fb[0] * w[0] + fb[1] * w[1] + fb[2] * w[2], qn = g < gens.value ? tr[g + 1] : step(q);
-      var e = Math.max(0, Math.min(1, u)), ph1 = Math.min(1, e / 0.35), ph2 = Math.max(0, Math.min(1, (e - 0.35) / 0.35)), ph3 = Math.max(0, Math.min(1, (e - 0.7) / 0.3));
-      var phase = e < 0.35 ? "1. naissances (p², 2pq, q²)" : e < 0.7 ? "2. sélection : survie ∝ w" : "3. survivants → gamètes : nouveau q";
-      S.draw.text(c, "Génération " + g + " · " + phase, 6, 12, {size:11.5, align:"left", color:pal.ink});
-      /* pool de gamètes */
-      var qq = q + (qn - q) * ph3, px = W - 22, py = 40;
-      ctx.save(); ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, 15, -Math.PI / 2, -Math.PI / 2 + PI2 * (1 - qq)); ctx.closePath(); ctx.fillStyle = CA; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, 15, -Math.PI / 2 + PI2 * (1 - qq), -Math.PI / 2 + PI2); ctx.closePath(); ctx.fillStyle = Ca; ctx.fill(); ctx.restore();
-      S.draw.text(c, "gamètes", px - 4, py + 24, {size:9.5, color:pal.grey}); S.draw.text(c, "q = " + S.fmt(qq, 3), W - 4, py + 38, {size:10, align:"right", color:"#a8740c"});
-      var colW = (W - 70) / 3, nm = ["AA", "Aa", "aa"], sub = dr ? ["HbA/HbA", "HbA/HbS", "HbS/HbS"] : ["", "", ""], cause = dr ? ["paludisme", "", "anémie falciforme"] : ["", "", ""], base = 250, hmax = 130, bars = [];
-      for (i = 0; i < 3; i++){
-        var x0 = 6 + i * colW, cx = x0 + colW / 2;
-        /* en-tête */
-        if (dr){ if (i === 0) rbc(x0 + 12, 36, 8, 0); else if (i === 1){ rbc(x0 + 8, 36, 7, 0); rbc(x0 + 20, 38, 7, 2); } else rbc(x0 + 12, 37, 8, 2); }
-        else ind(c, x0 + 12, 36, 8, i < 2 ? 1 : 0, i === 0 ? 1 : 0);
-        S.draw.text(c, nm[i], x0 + 30, 31, {size:13, align:"left", math:true});
-        if (sub[i]) S.draw.text(c, sub[i], x0 + 30, 45, {size:9, align:"left", color:pal.grey, weight:600});
-        /* barre de valeur sélective (manipulable) */
-        var bx = x0 + 8, bw = colW - 20, by = 72;
-        S.draw.text(c, "w = " + S.fmt(w[i], 2), bx, by - 11, {size:10.5, align:"left", color:pal.green});
-        ctx.fillStyle = "#e3e7ed"; S.draw.rrect(c, bx, by - 4, bw, 8, 4); ctx.fill(); ctx.fillStyle = pal.green; S.draw.rrect(c, bx, by - 4, Math.max(8, bw * w[i]), 8, 4); ctx.fill();
-        S.draw.dot(c, bx + bw * w[i], by, 6.5, pal.green);
-        bars.push({x:bx, w:bw, y:by});
-        /* population : naissances puis survivants */
-        var hb = fb[i] * hmax * ph1, hs = hb * w[i], bwid = Math.min(46, colW * 0.5), lx = cx - bwid / 2;
-        ctx.fillStyle = i === 0 ? "#cfe0f8" : i === 1 ? "#e6dcf4" : "#f8e3b8"; ctx.fillRect(lx, base - hb, bwid, hb);
-        if (ph2 > 0 && hb > 0){
-          var dead = (hb - hs) * ph2;
-          ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = "#fff"; ctx.fillRect(lx, base - hb, bwid, dead); ctx.strokeStyle = "rgba(192,50,29,.55)"; ctx.lineWidth = 1;
-          for (var hh = 0; hh < dead; hh += 5){ ctx.beginPath(); ctx.moveTo(lx, base - hb + hh); ctx.lineTo(lx + bwid, base - hb + hh + 5); ctx.stroke(); } ctx.restore();
-          if (dead > 3){ ctx.strokeStyle = pal.red; ctx.lineWidth = 1.2; ctx.strokeRect(lx, base - hb, bwid, dead); }
-          if (cause[i] && w[i] < 0.99 && ph2 > 0.3){ if (i === 0) mosquito(lx + bwid + 10, base - hb - 4); S.draw.text(c, cause[i], cx, base - hb - 18, {size:9.5, color:pal.red}); }
-        }
-        ctx.strokeStyle = "rgba(15,27,45,.35)"; ctx.lineWidth = 1; ctx.strokeRect(lx, base - hb, bwid, hb);
-        S.draw.text(c, S.fmt(fb[i] * 100, fb[i] < 0.1 ? 1 : 0) + " %", cx, base + 12, {size:10.5, color:pal.ink});
-        if (ph2 > 0.5) S.draw.text(c, "survivants " + S.fmt(fb[i] * w[i] * 100, fb[i] * w[i] < 0.1 ? 1 : 0) + " %", cx, base + 25, {size:9.5, color:pal.green, weight:600});
-      }
-      S.draw.line(c, 6, base, W - 64, base, "#a3adba", 1);
-      geo = {bars:bars, ax:null};
-      /* graphique q(t) */
-      var top = 286, ax = axIn(S, c, {x:0, y:top, w:W, h:H - top}, {x0:0, x1:gens.value, y0:0, y1:1, xl:"générations", yl:"q (fréquence de a)", stepY:0.25, pt:18});
-      geo.ax = ax;
-      var den = 2 * w[1] - w[0] - w[2], qh = NaN, regime;
-      if (w[1] > w[0] && w[1] > w[2]){ qh = (w[1] - w[0]) / den; regime = "Avantage de l'hétérozygote : polymorphisme stable"; }
-      else if (w[1] < w[0] && w[1] < w[2]){ qh = (w[1] - w[0]) / den; regime = "Désavantage de l'hétérozygote : équilibre instable"; }
-      else if (w[0] === w[1] && w[1] === w[2]) regime = "Neutre : q ne change pas";
-      else regime = w[2] > w[0] ? "Directionnelle : a tend à se fixer" : "Directionnelle : a tend à disparaître";
-      if (!isNaN(qh) && qh >= 0 && qh <= 1){ S.draw.line(c, ax.L, ax.Y(qh), ax.R, ax.Y(qh), pal.red, 1.5, [5, 4]); S.draw.text(c, "q̂ = " + S.fmt(qh, 3), ax.R - 4, ax.Y(qh) - 9, {size:10.5, color:pal.red, align:"right", halo:true}); }
-      clip(c, ax);
-      var all = tr.map(function(v, j){ return [ax.X(j), ax.Y(v)]; }); poly(c, all, pal.acc, 1.6, [3, 4], 0.45);
-      poly(c, all.slice(0, g + 1), pal.acc, 3);
-      c.ctx.restore();
-      S.draw.dot(c, ax.X(g), ax.Y(q), 6, pal.acc);
-      S.draw.dot(c, ax.X(0), ax.Y(q0.value), 5, pal.ink); S.draw.text(c, "q₀ ↕", ax.X(0) + 8, ax.Y(q0.value) - 11, {size:10, align:"left", color:pal.ink, halo:true});
-      ro.set(0, g + " / " + gens.value); ro.set(1, S.fmt(q, 3) + " (p = " + S.fmt(p, 3) + ")"); ro.set(2, isNaN(qh) ? "—" : S.fmt(qh, 3)); ro.set(3, S.fmt(wb, 3)); ro.set(4, regime);
-      playLabel(bPlay, playing);
-      var ok = !isNaN(qh) && w[1] > w[0] && w[1] > w[2] && Math.abs(qh - 0.1) <= 0.005;
-      note.set(ok ? "✓ <b>Défi réussi</b> : q̂ = " + S.fmt(qh, 3) + ". Avec t = 1 − w(aa) = " + S.fmt(1 - w[2], 2) + ", il suffit d'un désavantage s = 1 − w(AA) = " + S.fmt(1 - w[0], 2) + " des homozygotes AA (paludisme) pour maintenir HbS à 10 % : q̂ = s/(s + t)."
-        : "◎ <b>Défi</b> : avec w(Aa) = 1 et w(aa) = 0,2, trouve w(AA) pour que l'allèle a se stabilise à q̂ = 0,10 (± 0,005). Glisse les barres w sur le dessin ; q̂ actuel : " + (isNaN(qh) ? "pas d'équilibre polymorphe" : S.fmt(qh, 3)) + ".", ok ? "ok" : "");
-    }
-    k.draw(function(){ check(); render(); });
-    var lp = k.loop(function(dt){
-      if (playing){ if (vit.value === "r"){ u = 1; g = Math.min(gens.value, g + 1); if (g >= gens.value) playing = false; }
-        else { u += dt / 1.8; if (u >= 1){ if (g < gens.value){ g++; u = 0; } else { u = 1; playing = false; } } } }
-      render();
-    }); lp.play();
+  piege:"Contre un allèle récessif létal (w<sub>aa</sub> = 0), la fréquence de a diminue lentement quand a est rare (les hétérozygotes l'abritent) : q<sub>t</sub> = q₀ / (1 + t·q₀). Les valeurs de w de la drépanocytose sont des ordres de grandeur pédagogiques, variables selon l'environnement. Modèle déterministe (population infinie, panmixie) ; w est une valeur relative, pas un taux de survie mesuré.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {}, drag = null, g = 0, u = 0, mA = 0, ma = 0, play = true, wA, wH, wa, ymx = 0.5;
+    var pre = k.select("Situation type", [["c", "Personnalisée"], ["s", "Drépanocytose en zone impaludée (A = HbA, a = HbS)"], ["l", "Contre un allèle récessif létal"], ["d", "Avantage de l'allèle dominant A"], ["n", "Neutre"]], "s", function(v){ var P = {s:[0.85, 1, 0.2], l:[1, 1, 0], d:[1, 1, 0.7], n:[1, 1, 1]}[v]; stop(); if (P){ wA.set(P[0]); wH.set(P[1]); wa.set(P[2]); if (v !== "s" && q0.value < 0.1) q0.set(0.4); } });
+    function perso(){ stop(); pre.set("c"); }
+    wA = k.slider("w(AA)", 0, 1, 0.01, 0.85, "", perso); wH = k.slider("w(Aa)", 0, 1, 0.01, 1, "", perso); wa = k.slider("w(aa)", 0, 1, 0.01, 0.2, "", perso);
+    var q0 = k.slider("q₀ (fréquence initiale de a)", 0.01, 0.99, 0.01, 0.02, "", stop), gens = k.slider("Générations", 10, 200, 10, 60, "", stop), vit = k.seg("Animation", [["l", "Une génération à la fois"], ["r", "Rapide"]], "r", function(){ demo.stop(); });
+    var bP = k.button("Pause", function(){ play = !play; }, true); k.button("Génération 0", function(){ stop(); });
+    var demo = D.demo(k, function(){ pre.set("s"); wA.set(0.85); wH.set(1); wa.set(0.2); gens.set(60); vit.set("r"); play = true; drive(0); }), ro = k.readouts(["Génération", "q = fréquence de a", "q̂ d'équilibre", "w̄", "Régime"]), nt = D.note(k);
+    function stop(){ if (demo.on) q0.set(q0.value); demo.stop(); g = 0; u = 0; mA = ma = 0; play = true; }
+    function drive(t){ q0.set(t < 17.8 ? 0.4 : 0.02); g = t < 17.8 ? 60 * D.u(t, 12.8, 16.8) : 60 * D.u(t, 18.2, 22.2); ma = t < 12.8 ? D.ease(D.u(t, 3.3, 4.5)) * (1 - D.u(t, 12.3, 12.7)) : 0; mA = t < 12.8 ? D.ease(D.u(t, 6.7, 7.9)) * (1 - D.u(t, 12.3, 12.7)) : 0; }
+    function W3(){ return [+wA.value, +wH.value, +wa.value]; }
+    function step(q, w){ var p = 1 - q, wb = p * p * w[0] + 2 * p * q * w[1] + q * q * w[2]; return wb > 0 ? (p * q * w[1] + q * q * w[2]) / wb : q; }
+    function traj(q, n){ var L = [q], w = W3(), i; for (i = 0; i < n; i++) L.push(step(L[i], w)); return L; }
+    function regime(w){ if (w[1] > w[0] && w[1] > w[2]) return ["Avantage de l'hétérozygote : équilibre stable", 1]; if (w[1] < w[0] && w[1] < w[2]) return ["Désavantage de l'hétérozygote : équilibre instable", 1]; if (w[0] === w[1] && w[1] === w[2]) return ["Neutre : q ne change pas", 0]; return [w[2] > w[0] ? "Directionnelle : a tend à se fixer" : "Directionnelle : a tend à disparaître", 0]; }
+    /* effectifs entiers sur 100, au plus fort reste */
+    function cent(f){ var n = f.map(function(v){ return Math.floor(v * 100 + 1e-9); }), r = 100 - n[0] - n[1] - n[2], o = [0, 1, 2].sort(function(a, b){ return (f[b] * 100 - n[b]) - (f[a] * 100 - n[a]); }); for (var i = 0; i < r; i++) n[o[i]]++; return n; }
+    var PI = (function(){ var L = [], i, s = 11; for (i = 0; i < 100; i++) L.push(i); for (i = 99; i > 0; i--){ s = (s * 16807) % 2147483647; var j = s % (i + 1), z = L[i]; L[i] = L[j]; L[j] = z; } return L; })();
+    var TI = [[0, "Drépanocytose : pourquoi reste-t-elle ?"],
+      [3.2, [["Deux allèles a : ", 0], ["anémie grave", OCR]], "ici, 13 enfants sur 16 en meurent"],
+      [6.5, [["Aucun allèle a : ", 0], ["pas protégé", CO[0]]], "le paludisme tue 5 enfants sur 36"],
+      [9.8, [["Un seul allèle a : ", 0], ["protégé", CO[1]]], "les 48 porteurs survivent et transmettent a"],
+      [12.8, [["Départ à 40 % : ", 0], ["l'allèle recule", OCR]], "génération après génération"],
+      [17.8, [["Départ à 2 % : ", 0], ["l'allèle progresse", OCR]], "il y a surtout des enfants AA, sans protection"],
+      [22.4, [["Les porteurs protégés ", CO[1]], ["la maintiennent", 0]], "dans les deux cas, l'allèle a se stabilise à 15,8 %"]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, pt){ var p = V.pt(pt), A = G.A, h = null; (G.b || []).forEach(function(b, i){ if (p.x > b[0] - 14 && p.x < b[1] + 14 && Math.abs(p.y - b[2]) < 16) h = i; }); if (h === null && A && p.y > A.T - 14 && p.y < A.B + 20 && p.x > A.L - 16 && p.x < A.R + 12) h = Math.abs(p.x - A.X(0)) < 20 ? "q" : "t";
+      if (type === "move"){ c.cv.style.cursor = h === null ? "default" : h === "q" ? "ns-resize" : "ew-resize"; return; } if (type === "down" && h !== null){ var g1 = g; stop(); g = h === "t" ? g1 : 0; drag = h; }
+      if (drag !== null && (type === "down" || type === "drag")){ if (drag === "q"){ q0.set(D.clamp(Math.round(A.iy(p.y) * 100) / 100, 0.01, 0.99)); g = 0; } else if (drag === "t"){ g = Math.round(D.clamp(A.ix(p.x), 0, gens.value)); play = false; } else { var b = G.b[drag]; [wA, wH, wa][drag].set(D.clamp(Math.round((p.x - b[0]) / (b[1] - b[0]) * 100) / 100, 0, 1)); pre.set("c"); g = gens.value; } } if (type === "up"){ if (drag !== null && drag !== "t"){ g = 0; } drag = null; } });
+    /* moustique sobre, de profil */
+    function moustique(ctx, x, y, s, t, d){ var col = D.dk(ctx) ? "#c9d4e4" : "#2a3444"; ctx.save(); ctx.translate(x, y); ctx.scale(s * d, s); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 0.8; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.ellipse(-4.6, 1.2, 5.2, 1.25, -0.22, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.ellipse(1, 0, 2.3, 1.9, 0, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.arc(3.9, 1.1, 1.25, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.moveTo(4.6, 1.8); ctx.lineTo(7.4, 5); [[-1, -4.2, 4, -7.5, 8.2], [0.4, -1.4, 5, -3, 9], [1.8, 3.2, 4.4, 4.2, 8.6]].forEach(function(l){ ctx.moveTo(l[0], 1.4); ctx.lineTo(l[1], l[2]); ctx.lineTo(l[3], l[4]); }); ctx.stroke(); ctx.globalAlpha *= 0.45; var a = Math.sin(t * 40) * 0.25; [-0.9 + a, -1.35 - a].forEach(function(r){ ctx.save(); ctx.translate(0.6, -1.4); ctx.rotate(r); ctx.beginPath(); ctx.ellipse(-4.6, 0, 5, 1.5, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }); ctx.restore(); }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), w = W3(), n = +gens.value, L = traj(+q0.value, n), gi = Math.min(n, Math.floor(g + 1e-9)), q = L[gi], qa = gi < n ? D.lerp(q, L[gi + 1], g - gi) : q, f = [(1 - q) * (1 - q), 2 * q * (1 - q), q * q], nb = cent(f), wb = f[0] * w[0] + f[1] * w[1] + f[2] * w[2], R = regime(w), den = 2 * w[1] - w[0] - w[2], qe = R[1] ? (w[1] - w[0]) / den : NaN, dr = pre.value === "s", i, pc = function(v){ return (v > 0 && v < 0.0005 || v < 1 && v > 0.9995 ? "≈ " : "") + D.nz(v * 100, 1) + " %"; };
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3));
+      else D.head(ctx, W, [["Allèle a : ", 0], [pc(q), OCR], [" à la génération " + gi, 0]], R[1] && w[1] > w[0] ? ["équilibre stable à " + pc(qe) + " : les porteurs sont favorisés", "équilibre stable à " + pc(qe)] : R[1] ? ["équilibre instable à " + pc(qe) + " : a se fixe ou disparaît", "équilibre instable à " + pc(qe)] : [["aucune différence : la part de a ne change pas", "a ne change pas"], ["l'allèle a est avantagé : il progresse", "l'allèle a progresse"], ["l'allèle a est désavantagé : il recule", "l'allèle a recule"]][R[0][0] === "N" ? 0 : w[2] > w[0] ? 1 : 2]);
+      /* ---- les cent enfants ---- */
+      var cols = mob ? 13 : 15, rows = Math.ceil(100 / cols), y0 = 90, pas = mob ? 21.5 : 29, bw2 = mob ? 84 : 66, hc = 30 + rows * pas + bw2, x0 = 10, cw = W - 20, sx = (cw - 24) / cols, r = Math.min(sx / 3.7, pas / 3.75, 8), foc = on ? (t >= 3.2 && t < 6.5 ? 2 : t >= 6.5 && t < 9.8 ? 0 : t >= 9.8 && t < 12.3 ? 1 : -1) : -1, mort = [mA, 0, ma];
+      if (!on){ var e = D.ease(D.u(u, 0.35, 0.65)) * (1 - D.u(u, 0.94, 1)); mort = [e, e, e]; } D.card(ctx, x0, y0, cw, hc); D.T(ctx, "100 enfants", x0 + 14, y0 + 17, {s:15, w:800, a:"left"}); D.T(ctx, "génération " + gi, x0 + cw - 14, y0 + 17, {s:15, w:800, c:D.MUT, a:"right"});
+      var PX = [], lim = [nb[2], nb[2] + nb[1]]; for (i = 0; i < 100; i++){ var k0 = PI[i], ge = k0 < lim[0] ? 2 : k0 < lim[1] ? 1 : 0, rg = ge === 2 ? k0 : ge === 1 ? k0 - lim[0] : k0 - lim[1], x = x0 + 12 + sx * (i % cols + 0.5) + (i >= cols * (rows - 1) ? sx * (cols * rows - 100) / 2 : 0), y = y0 + 30 + pas * Math.floor(i / cols) + r * 1.35, nm = Math.round(nb[ge] * (1 - w[ge])), al = (rg < nm ? 1 - 0.84 * mort[ge] : 1) * (foc < 0 || foc === ge ? 1 : 0.30); D.perso(ctx, x, y, r, CO[ge], {al:al}); if (ge === 0 && rg < nm) PX.push([x, y]); }
+      if (dr && PX.length && (on ? t < 3.2 || foc === 0 : mort[0] > 0.02 && mort[0] < 1)) for (i = 0; i < Math.min(3, PX.length); i++){ var z = PX[(i * 2) % PX.length], ap = on ? (foc === 0 ? D.ease(D.u(t, 6.5, 7.1)) * (1 - D.u(t, 8.5, 9.1)) : (1 - D.u(t, 2.8, 3.2)) * 0.9) : 0.9, lo = on && foc === 0 ? D.ease(D.u(t, 6.5, 7.3)) : 0, mx = z[0] + (1 - lo) * 46 * Math.sin(T0 * 1.3 + i * 2) + 2, my = z[1] - 13 + (1 - lo) * 18 * Math.sin(T0 * 2.1 + i * 1.7) + Math.sin(T0 * 7 + i) * 1.2; my = Math.max(y0 + 36, my); mx = D.clamp(mx, x0 + 22, x0 + cw - 22); if (ap > 0){ ctx.save(); ctx.globalAlpha *= ap; moustique(ctx, mx, my, mob ? 1.5 : 1.9, T0 + i, i % 2 ? -1 : 1); ctx.restore(); } }
+      /* ---- trois génotypes et leur valeur sélective w, à glisser ---- */
+      G.b = []; var yb = y0 + hc - bw2 + 15, cs = (cw - 20) / 3; for (i = 0; i < 3; i++){ var a0 = x0 + 10 + cs * i + 6, a1 = a0 + cs - 20, fo = foc < 0 || foc === i; ctx.save(); ctx.globalAlpha *= fo ? 1 : 0.35; D.T(ctx, NM[i] + " : " + nb[i], a0, yb, {s:mob ? 15 : 16.5, w:800, c:i === 2 ? OCR : CO[i], a:"left"}); D.T(ctx, "w = " + D.fx(w[i], 2), mob ? a0 : a1, mob ? yb + 46 : yb, {s:14, w:700, c:D.MUT, a:mob ? "left" : "right"}); D.raw(ctx, function(){ D.line(ctx, [[a0, yb + 24], [a1, yb + 24]], dk ? "#33445e" : "#dfe5ec", 7); }); if (w[i] > 0) D.line(ctx, [[a0, yb + 24], [a0 + (a1 - a0) * w[i], yb + 24]], CO[i], 7); D.dot(ctx, a0 + (a1 - a0) * w[i], yb + 24, CO[i], 7.5); ctx.restore(); G.b.push([a0, a1, yb + 24]); }
+      /* ---- la part de l'allèle a, génération après génération ---- */
+      var y1 = y0 + hc + 10, hg = H - y1 - 14; D.card(ctx, x0, y1, cw, hg); var bil = on ? 1 - D.u(t, 12.3, 12.7) : 0; if (bil > 0){ bilan(bil); if (bil === 1){ G.A = null; return fin(); } ctx.save(); ctx.globalAlpha *= 1 - bil; } D.T(ctx, "part de l'allèle a", x0 + 14, y1 + 17, {s:15, w:800, c:OCR, a:"left"}); var L2 = on && t >= 17.8 ? traj(0.4, n) : null; if (!drag) ymx = on ? 0.5 : Math.max.apply(null, L) < 0.47 && !(qe > 0.47) ? 0.5 : 1;
+      var A = G.A = D.plot(ctx, {L:x0 + 62, R:x0 + cw - 24, T:y1 + 38, B:y1 + hg - 40, x0:0, x1:n, y0:0, y1:ymx, xt:[0, 0.25, 0.5, 0.75, 1].map(function(z){ return [z * n, null]; }), yt:[0, 0.2, 0.4, 0.6, 0.8, 1].filter(function(z){ return z <= ymx; }).map(function(z){ return [z, null]; })});
+      [0, 0.2, 0.4, 0.6, 0.8, 1].forEach(function(z){ if (z <= ymx && (ymx < 1 || Math.round(z * 10) % 4 === 0 || hg > 260)) D.T(ctx, D.fx(z * 100, 0) + " %", A.L - 15, A.Y(z), {s:14, w:600, c:D.MUT, a:"right"}); }); [0, 0.5, 1].forEach(function(z){ D.T(ctx, D.fx(z * n, 0), A.X(z * n), A.B + 14, {s:14, w:600, c:D.MUT}); }); D.T(ctx, "générations", A.X(n * (mob ? 0.5 : 0.75)), A.B + (mob ? 29 : 14), {s:14, w:700, c:D.MUT});
+      var ve = !isNaN(qe) && qe > 0 && qe < 1 ? (on ? D.u(t, 16.4, 16.9) : 1) : 0; if (ve > 0 && qe <= ymx){ ctx.save(); ctx.globalAlpha *= ve; D.line(ctx, [[A.L, A.Y(qe)], [A.R, A.Y(qe)]], CO[1], 2, [6, 5]); D.T(ctx, (w[1] > w[0] ? "équilibre : " : "équilibre instable : ") + pc(qe), A.R, A.Y(qe) + (qe > ymx * 0.22 ? 15 : -14), {s:15, w:800, c:CO[1], a:"right", halo:true}); ctx.restore(); }
+      function courbe(M, m, col, wd, al){ var P = [], i; for (i = 0; i <= Math.floor(m); i++) P.push([A.X(i), A.Y(M[i])]); if (m > Math.floor(m)) P.push([A.X(m), A.Y(D.lerp(M[Math.floor(m)], M[Math.floor(m) + 1], m - Math.floor(m)))]); ctx.save(); ctx.globalAlpha *= al; if (P.length > 1) D.line(ctx, P, col, wd); ctx.restore(); }
+      if (L2) courbe(L2, n, CO[2], 2.6, 0.45); if (!on) courbe(L, n, CO[2], 2, 0.35); courbe(L, g, CO[2], 3.6, 1);
+      if (!on || g > 0 || t > 12.3 || t < 3.2){ if (!on){ D.appel(ctx, A.X(0), A.Y(L[0]), 8, CO[2], T0); D.dot(ctx, A.X(0), A.Y(L[0]), CO[2], 7.5); } D.dot(ctx, A.X(g), A.Y(qa), CO[2], 7); } else D.dot(ctx, A.X(0), A.Y(L[0]), CO[2], 7); if (bil > 0) ctx.restore();
+      fin();
+      /* bilan de la première génération : combien survivent */
+      function bilan(al){ ctx.save(); ctx.globalAlpha *= al; D.T(ctx, "enfants qui survivent", x0 + 14, y1 + 17, {s:15, w:800, a:"left"}); var L0 = x0 + 52, LM = cw - 52 - (mob ? 86 : 100), ph = (hg - 40) / 3; for (var i = 0; i < 3; i++){ var yy = y1 + 34 + ph * (i + 0.5), nm = Math.round(nb[i] * (1 - w[i])), m = i === 1 ? D.u(t, 9.8, 10.4) : mort[i], wd = LM * nb[i] / 48, hh = Math.min(30, ph * 0.62), vu = i === 1 ? t >= 9.8 : i === 2 ? t >= 4.4 : t >= 7.8, fo = foc < 0 || foc === i; ctx.save(); ctx.globalAlpha *= fo ? 1 : 0.4; D.T(ctx, NM[i], x0 + 16, yy, {s:17, w:800, c:i === 2 ? OCR : CO[i], a:"left"}); ctx.save(); ctx.globalAlpha *= 0.2; ctx.fillStyle = CO[i]; D.rr(ctx, L0, yy - hh / 2, wd, hh, 5); ctx.fill(); ctx.restore(); ctx.fillStyle = CO[i]; D.rr(ctx, L0, yy - hh / 2, wd * (nb[i] - (i === 1 ? 0 : nm * m)) / Math.max(1, nb[i]), hh, 5); ctx.fill(); D.T(ctx, vu ? (nb[i] - nm) + " sur " + nb[i] : String(nb[i]), L0 + wd + 10, yy, {s:16, w:800, c:i === 2 ? OCR : CO[i], a:"left"}); ctx.restore(); } ctx.restore(); }
+      function fin(){ V.end();
+      /* cases et note */
+      bP.textContent = play ? "Pause" : "Reprendre"; ro.set(0, gi + " / " + n); ro.set(1, D.fx(q, 3) + " (p = " + D.fx(1 - q, 3) + ")"); ro.set(2, isNaN(qe) ? "aucun" : D.fx(qe, 3)); ro.set(3, D.fx(wb, 3)); ro.set(4, R[0]);
+      nt((dr ? "A = HbA, a = HbS ; w : valeurs d'exemple, proches des ordres de grandeur publiés. " : "w : valeur sélective relative. ") + "Effectifs arrondis sur 100 naissances ; pour simplifier, w est dessiné comme une part de survivants (en vrai, il compte aussi le nombre d'enfants de chacun) ; les silhouettes pâles sont les enfants qui meurent" + (w[0] === 1 && w[1] === 1 && w[2] === 1 ? " (ici aucun)." : ".")); } }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(), n = +gens.value; if (play){ T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (drag === null){ if (vit.value === "r" && g < n){ g = Math.min(n, g + dt * n / 5); u = 0; } else { u += dt / 2.6; if (u >= 1){ u = 0; if (g < n) g = Math.floor(g) + 1; } } } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c10-selection> */
 
 /* 4. Croissance de population */
+/* <v8 ub-c10-logistique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une grande boîte de Petri en perspective ; les bactéries s'y divisent, la place et la nourriture diminuent, la courbe se trace dessous */
+var H = 620, BL = "#1f66b3", VE = "#0f7a5c", RG = "#c8372d", TAU = 6.2832;
+function rng(seed){ var a = seed >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 SFA.sim({
   id:"ub-c10-logistique", ch:"c10", tag:"Écologie",
   titre:"Croissance exponentielle et logistique ; instabilité du modèle discret",
-  resume:"Une boîte de Petri qui se remplit : divisions, ressources qui s'épuisent, capacité de charge K, point d'inflexion ; cycles et chaos du modèle de Ricker.",
-  but:"Lance le temps : les cellules se divisent dans la boîte et la gélose s'épuise. Glisse la droite K ou le point N₀ sur le graphique, ou glisse le long du temps. Défi (continu) : trouve r pour que N atteigne K/2 à t = 10. Défi (discret) : trouve le plus petit r qui fait osciller la population.",
+  resume:"Une boîte de Petri qui se remplit : la population double d'abord très vite, ralentit quand la place manque, puis se stabilise à la capacité K. En mode discret, elle peut osciller, puis devenir chaotique.",
+  but:"Regarde les bactéries se diviser et la courbe se tracer. Glisse le point de départ N₀ ou la droite du plafond K sur le graphique, ou parcours le temps. Passe au modèle discret et augmente r : au-delà de 2, la population ne se stabilise plus.",
   aRetenir:"Exponentielle : dN/dt = rN. Logistique : dN/dt = rN(1 − N/K), N(t) = K / (1 + ((K − N₀)/N₀)·e<sup>−rt</sup>). Vitesse maximale rK/4 pour N = K/2 (point d'inflexion), atteint à t = ln((K − N₀)/N₀)/r. Modèle discret de Ricker N<sub>t+1</sub> = N<sub>t</sub>·e<sup>r(1−N<sub>t</sub>/K)</sup> : équilibre stable si r &lt; 2, cycles de période 2 puis 4 au-delà, comportement chaotique vers r ≈ 2,7.",
-  piege:"K n'est pas un maximum « absolu » : c'est l'équilibre dépendant des ressources. Le taux de croissance par individu diminue avec la densité (rétroaction négative) ; la population totale accélère puis ralentit. Dans le modèle discret, un grand r déstabilise : la population dépasse K puis s'effondre. Le dessin est schématique (un point représente plusieurs individus).",
-  build:function(k,S){
-    var pal = S.draw.palette, c = k.canvas(560), t = 0, playing = true, cells = [], clock = 0, rs = rng(99), geo = null, drag = null, bPlay, key = "";
-    touch(c);
-    var mode = k.seg("Modèle", [["c","Continu (logistique)"],["d","Discret (Ricker)"]], "c");
-    var r = k.slider("Taux de croissance r", 0.1, 3, 0.05, 0.5, "");
-    var K = k.slider("Capacité de charge K", 100, 1000, 50, 500, "");
-    var n0 = k.slider("Effectif initial N₀", 1, 200, 1, 10, "");
-    var T = k.slider("Durée", 20, 100, 10, 40, "");
-    bPlay = k.button("▶ Lancer", function(){ if (t >= T.value) t = 0; playing = !playing; }, true);
-    k.button("↺ t = 0", function(){ t = 0; playing = false; });
-    var ro = k.readouts(["Temps t", "N(t)", "Vitesse max rK/4", "N = K/2 atteint à", "Comportement"]);
-    var note = k.note("", "");
-    function N0(){ return Math.min(n0.value, K.value * 1.5); }
+  piege:"K n'est pas un maximum « absolu » : c'est l'équilibre dépendant des ressources. Le taux de croissance par individu diminue avec la densité (rétroaction négative) ; la population totale accélère puis ralentit. Dans le modèle discret, un grand r déstabilise : la population dépasse K puis s'effondre. Le dessin est schématique : un bâtonnet peut représenter plusieurs bactéries.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 20, T0 = 0, G = {}, t = 0, play = true, drag = null, LP = {}, yfix = null;
+    var mode = k.seg("Modèle", [["c", "Continu (logistique)"], ["d", "Discret (Ricker)"]], "c", function(){ stop(); if (mode.value === "d" && r.value < 1.5) r.set(2.3); if (mode.value === "c" && r.value > 1.5) r.set(0.5); });
+    var r = k.slider("Taux de croissance r", 0.1, 3, 0.05, 0.5, "", stop), K = k.slider("Capacité de charge K", 100, 1000, 50, 500, "", stop), n0 = k.slider("Effectif initial N₀", 1, 200, 1, 10, "", stop), T = k.slider("Durée", 20, 100, 10, 40, "", stop);
+    var vue = k.seg("Graphique", [["n", "N selon le temps"], ["v", "Vitesse, ou Nₜ₊₁ selon Nₜ"]], "n", function(){ demo.stop(); });
+    var bP = k.button("Pause", function(){ if (!demo.on && t >= T.value){ t = 0; play = true; } else play = !play; }, true); k.button("Revenir à t = 0", stop);
+    var demo = D.demo(k, function(){ mode.set("c"); r.set(0.5); K.set(500); n0.set(10); T.set(40); vue.set("n"); play = true; drive(0); }), ro = k.readouts(["Temps t", "N(t)", "Vitesse maximale rK/4", "N = K/2 atteint à", "Comportement"]), nt = D.note(k);
+    function stop(){ demo.stop(); t = 0; play = true; }
+    function drive(z){ t = z < 7.6 ? 7.784 * Math.pow(D.u(z, 0.3, 7.6), 0.94) : z < 10.4 ? 7.784 : D.lerp(7.784, 22, Math.pow(D.u(z, 10.4, 15), 1.15)) + 18 * D.u(z, 15, 19.4); }
+    function N0(){ return Math.min(+n0.value, K.value * 1.5); }
     function Nc(x){ var a = N0(); return K.value / (1 + (K.value - a) / a * Math.exp(-r.value * x)); }
-    function seqD(n){ var a = [N0()]; for (var i = 1; i <= n; i++){ var v = a[i - 1]; a.push(v * Math.exp(r.value * (1 - v / K.value))); } return a; }
-    function Nnow(){ return mode.value === "c" ? Nc(t) : seqD(Math.floor(t))[Math.floor(t)]; }
-    c.pointer(function(tp, p){
-      if (!geo) return;
-      var ax = geo.ax;
-      if (tp === "down"){
-        drag = null;
-        if (p.y > ax.T - 10){
-          if (Math.hypot(p.x - ax.X(0), p.y - ax.Y(N0())) < 16) drag = "n0";
-          else if (Math.abs(p.y - ax.Y(K.value)) < 10 && p.x > ax.L + 20) drag = "K";
-          else drag = "t";
-        } else if (Math.hypot(p.x - geo.cx, p.y - geo.cy) < geo.R){ if (t >= T.value) t = 0; playing = !playing; }
-      }
-      if ((tp === "down" || tp === "drag") && drag){
-        if (drag === "n0"){ n0.set(Math.max(1, Math.min(200, Math.round(ax.iy(p.y))))); t = 0; }
-        else if (drag === "K"){ K.set(Math.max(100, Math.min(1000, Math.round(ax.iy(p.y) / 50) * 50))); }
-        else { t = Math.max(0, Math.min(T.value, ax.ix(p.x))); if (mode.value === "d") t = Math.round(t); playing = false; }
-        k.redraw();
-      }
-      if (tp === "up") drag = null;
-    });
-    function syncCells(N, dt){
-      var scale = K.value / 120, target = Math.min(420, Math.round(N / scale)), alive = cells.filter(function(z){ return z.die == null; });
-      var R = geo.R - 7;
-      function inside(x, y){ return Math.hypot(x - geo.cx, y - geo.cy) < R; }
-      var add = target - alive.length;
-      for (var i = 0; i < add; i++){
-        var par = alive.length ? alive[Math.floor(rs() * alive.length)] : null, x, y, tries = 0;
-        if (par && rs() < 0.45) par = null;
-        do { var a = rs() * PI2, d = par ? 7 + rs() * 12 : Math.sqrt(rs()) * R; x = (par ? par.x : geo.cx) + Math.cos(a) * d; y = (par ? par.y : geo.cy) + Math.sin(a) * d; tries++; } while (!inside(x, y) && tries < 12);
-        if (!inside(x, y)){ var a2 = rs() * PI2, d2 = Math.sqrt(rs()) * R; x = geo.cx + Math.cos(a2) * d2; y = geo.cy + Math.sin(a2) * d2; }
-        var z = {x:x, y:y, fx:par ? par.x : x, fy:par ? par.y : y, b:clock}; cells.push(z); alive.push(z);
-      }
-      for (i = 0; i < -add; i++){ var j = Math.floor(rs() * alive.length); alive[j].die = clock; alive.splice(j, 1); }
-      cells = cells.filter(function(z){ return z.die == null || clock - z.die < 0.5; });
-    }
-    function render(dt){
-      var ctx = c.ctx, W = c.W, H = c.H, i, disc = mode.value === "d", N = Nnow(), Kv = K.value;
-      clock += dt || 0;
-      c.clear();
-      var kk = [mode.value, r.value, Kv, n0.value].join("|"); if (kk !== key){ key = kk; cells = []; rs = rng(99); }
-      /* ---- boîte de Petri ---- */
-      var top = 236, Rd = Math.max(70, Math.min(100, W * 0.27)), cx = Rd + 10, cy = 20 + Rd + 6;
-      geo = {cx:cx, cy:cy, R:Rd, ax:null};
-      S.draw.text(c, disc ? "Générations successives (Ricker)" : "Culture en boîte de Petri", 6, 12, {size:11.5, align:"left", color:pal.ink});
-      var dep = Math.max(0, Math.min(1, N / Kv)), g1 = ctx.createRadialGradient(cx - Rd * .3, cy - Rd * .3, 4, cx, cy, Rd);
-      var rich = [246, 226, 168], poor = [214, 210, 198], mix = function(j){ return Math.round(rich[j] + (poor[j] - rich[j]) * dep); };
-      g1.addColorStop(0, "rgb(" + Math.min(255, mix(0) + 8) + "," + Math.min(255, mix(1) + 10) + "," + Math.min(255, mix(2) + 14) + ")"); g1.addColorStop(1, "rgb(" + mix(0) + "," + mix(1) + "," + mix(2) + ")");
-      ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(cx, cy, Rd, 0, PI2); ctx.fill();
-      ctx.strokeStyle = "#9fb0c4"; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, Rd - 4, -2.6, -1.2); ctx.stroke();
-      syncCells(N, dt || 0);
-      cells.forEach(function(z){ var a = Math.min(1, (clock - z.b) / 0.35), al = z.die != null ? Math.max(0, 1 - (clock - z.die) / 0.5) : 1, x = z.fx + (z.x - z.fx) * a, y = z.fy + (z.y - z.fy) * a;
-        ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = z.die != null ? "#9a9a9a" : "#6b8e23"; ctx.beginPath(); ctx.ellipse(x, y, 4.2, 3, (z.x * 7) % 3, 0, PI2); ctx.fill(); ctx.strokeStyle = "rgba(60,90,20,.6)"; ctx.lineWidth = 0.8; ctx.stroke();
-        if (a < 1){ ctx.strokeStyle = "rgba(107,142,35,.6)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(z.fx, z.fy); ctx.lineTo(x, y); ctx.stroke(); } ctx.restore(); });
-      S.draw.text(c, "N ≈ " + S.fmt(N, 0) + " · 1 point ≈ " + S.fmt(Kv / 120, 1) + " ind.", cx, cy + Rd + 12, {size:10, color:pal.grey});
-      S.draw.label(c, "ressources : " + (dep < 0.3 ? "abondantes" : dep < 0.85 ? "en baisse" : "limitantes"), cx, cy - Rd + 18, {size:9.5, color:dep < 0.85 ? "#8a6d1c" : pal.red, fill:"rgba(255,255,255,.9)"});
-      /* ---- petit graphique à droite : dN/dt = f(N) ou carte de retour ---- */
-      var rx = cx + Rd + 14, rw = W - rx - 4;
-      if (rw > 110){
-        if (!disc){
-          var a2 = axIn(S, c, {x:rx, y:6, w:rw, h:top - 6}, {x0:0, x1:Kv * 1.1, y0:0, y1:r.value * Kv / 4 * 1.25, xl:"N", yl:"dN/dt", pl:38, pt:16, pb:30});
-          S.draw.fn(c, a2, function(x){ return r.value * x * (1 - x / Kv); }, pal.green, 2.2);
-          S.draw.line(c, a2.X(Kv / 2), a2.T, a2.X(Kv / 2), a2.B, pal.grey, 1, [3, 3]); S.draw.text(c, "K/2", a2.X(Kv / 2), a2.B - 8, {size:9.5, color:pal.grey, halo:true});
-          S.draw.dot(c, a2.X(Math.min(N, Kv * 1.1)), a2.Y(Math.max(0, r.value * N * (1 - N / Kv))), 5.5, pal.red);
-        } else {
-          var sq = seqD(Math.max(1, Math.floor(t))), mxv = Math.max(Kv * 2, Math.max.apply(null, sq) * 1.05), a3 = axIn(S, c, {x:rx, y:6, w:rw, h:top - 6}, {x0:0, x1:mxv, y0:0, y1:mxv, xl:"Nₜ", yl:"Nₜ₊₁", pl:38, pt:16, pb:30});
-          S.draw.fn(c, a3, function(x){ return x; }, pal.grey, 1, [3, 3]);
-          S.draw.fn(c, a3, function(x){ return x * Math.exp(r.value * (1 - x / Kv)); }, pal.green, 2.2);
-          clip(c, a3); var pts = [[a3.X(sq[0]), a3.Y(0)]];
-          for (i = 0; i < Math.floor(t) && i + 1 < sq.length; i++){ pts.push([a3.X(sq[i]), a3.Y(sq[i + 1])]); pts.push([a3.X(sq[i + 1]), a3.Y(sq[i + 1])]); }
-          poly(c, pts, pal.red, 1.4); ctx.restore();
-          S.draw.text(c, "toile d'araignée", a3.R - 4, a3.T + 6, {size:9.5, align:"right", color:pal.red, halo:true});
-        }
-      }
-      /* ---- N(t) ---- */
-      var ymax = Math.max(Kv * 1.6, 200, n0.value * 1.1, disc && r.value > 1 ? Kv * Math.exp(r.value - 1) / r.value * 1.1 : 0);
-      var ax = axIn(S, c, {x:0, y:top, w:W, h:H - top}, {x0:0, x1:T.value, y0:0, y1:ymax, xl:"t", yl:"N", stepX:T.value > 50 ? 20 : 10, pt:18});
-      geo.ax = ax;
-      S.draw.line(c, ax.L, ax.Y(Kv), ax.R, ax.Y(Kv), pal.grey, 1.8, [6, 4]); S.draw.label(c, "K = " + Kv + " ↕", ax.R - 4, ax.Y(Kv) - 11, {align:"right", size:10, color:pal.grey});
-      var beh = "", tinf = NaN, a0 = N0();
-      if (!disc){
-        S.draw.fn(c, ax, function(x){ return a0 * Math.exp(r.value * x); }, pal.red, 1.6, [4, 4]);
-        S.draw.fn(c, ax, function(x){ return x <= t ? NaN : Nc(x); }, pal.acc, 1.6, [2, 4]);
-        S.draw.fn(c, ax, function(x){ return x <= t + 1e-9 ? Nc(x) : NaN; }, pal.acc, 3);
-        S.draw.text(c, "exponentielle", ax.X(Math.min(T.value * 0.25, Math.log(ymax * 0.8 / a0) / r.value)), ax.Y(ymax * 0.82), {size:10, color:pal.red, halo:true});
-        if (a0 < Kv / 2){ tinf = Math.log((Kv - a0) / a0) / r.value; if (tinf <= T.value){ S.draw.line(c, ax.X(tinf), ax.Y(Kv / 2), ax.X(tinf), ax.B, pal.green, 1.2, [3, 3]); S.draw.dot(c, ax.X(tinf), ax.Y(Kv / 2), 4.5, pal.green); S.draw.text(c, "K/2 à t = " + S.fmt(tinf, 1), ax.X(tinf) + 6, ax.Y(Kv / 2) + 12, {size:10, align:"left", color:pal.green, halo:true}); } }
-        beh = "Convergence vers K";
-      } else {
-        var sd = seqD(T.value); clip(c, ax);
-        poly(c, sd.map(function(v, j){ return [ax.X(j), ax.Y(v)]; }), pal.acc, 1.2, [2, 3], 0.6);
-        sd.forEach(function(v, j){ if (j <= t){ S.draw.line(c, ax.X(j), ax.B, ax.X(j), ax.Y(v), "rgba(31,75,158,.25)", 1); S.draw.dot(c, ax.X(j), ax.Y(v), 3, pal.acc); } });
-        ctx.restore();
-        beh = r.value <= 2 ? "Équilibre stable" : r.value < 2.52 ? "Cycle de période 2" : r.value < 2.69 ? "Cycles de période ≥ 4" : "Chaotique";
-      }
-      S.draw.line(c, ax.X(t), ax.T, ax.X(t), ax.B, pal.ink, 1, [4, 3]);
-      S.draw.dot(c, ax.X(t), ax.Y(Math.min(N, ymax)), 6, pal.acc);
-      S.draw.dot(c, ax.X(0), ax.Y(a0), 5.5, pal.ink); S.draw.text(c, "N₀ ↕", ax.X(0) + 9, ax.Y(a0) - 11, {size:10, align:"left", halo:true});
-      ro.set(0, S.fmt(t, disc ? 0 : 1)); ro.set(1, S.fmt(N, 0));
-      ro.set(2, disc ? "— (continu)" : S.fmt(r.value * Kv / 4, 1) + " ind./unité"); ro.set(3, disc ? "— (continu)" : a0 < Kv / 2 ? "t = " + S.fmt(tinf, 1) : "déjà dépassé"); ro.set(4, beh);
-      playLabel(bPlay, playing);
-      var ok, msg;
-      if (!disc){ ok = !isNaN(tinf) && Math.abs(tinf - 10) <= 0.5;
-        msg = ok ? "✓ <b>Défi réussi</b> : N = K/2 à t = " + S.fmt(tinf, 2) + ". C'est le point d'inflexion : la croissance y est la plus rapide (rK/4 = " + S.fmt(r.value * Kv / 4, 1) + " ind./unité de temps), visible au sommet de la parabole dN/dt."
-          : "◎ <b>Défi</b> : trouve r pour que la population atteigne K/2 à t = 10 (± 0,5). Indice : t = ln((K − N₀)/N₀)/r. Actuellement : " + (isNaN(tinf) ? "N₀ ≥ K/2" : "t = " + S.fmt(tinf, 2)) + "."; }
-      else { ok = r.value > 2 && r.value <= 2.05 + 1e-9;
-        msg = ok ? "✓ <b>Défi réussi</b> : dès r &gt; 2, l'équilibre K devient instable : la population oscille entre deux valeurs (cycle de période 2), visible dans la toile d'araignée."
-          : "◎ <b>Défi</b> : en mode discret, trouve la plus petite valeur de r (pas de 0,05) pour laquelle la population ne se stabilise plus mais oscille. Lance le temps et regarde la toile d'araignée."; }
-      note.set(msg, ok ? "ok" : "");
-    }
-    k.draw(function(){ if (t > T.value) t = T.value; render(0); });
-    var lp = k.loop(function(dt){
-      if (playing){ t += dt * (mode.value === "d" ? 2.2 : T.value / 8); if (t >= T.value){ t = T.value; playing = false; } }
-      render(dt);
-    }); lp.play();
+    function seqD(n){ var a = [N0()], i; for (i = 1; i <= n; i++) a.push(a[i - 1] * Math.exp(r.value * (1 - a[i - 1] / K.value))); return a; }
+    var TI = [[0, "Une population grandit-elle sans fin ?"],
+      [3.2, [["Au début, ", 0], ["elle double très vite", BL]], ["toutes les 1,4 unité de temps environ", "toutes les 1,4 unité de temps"]],
+      [7.6, [["250 bactéries : ", BL], ["vitesse maximale", 0]], ["la moitié du plafond : 62,5 bactéries de plus par unité de temps", "à la moitié du plafond"]],
+      [10.9, "Puis la place manque", ["moins de nourriture : la croissance ralentit"]],
+      [15, [["Non : elle plafonne à ", 0], ["500", VE]], ["c'est la capacité du milieu, notée K"]]];
+    /* ---- places des points dans la boîte (disque de rayon 1) : chaque nouvelle bactérie naît contre une autre ; NP points quand N = K ---- */
+    function places(NP){ if (LP[NP]) return LP[NP]; var g = rng(99 + NP), L = [], d0 = 1.40 / Math.sqrt(NP), i, j; for (i = 0; i < NP * 2.7; i++){ var dm = i < 6 ? 0.42 : i < NP ? d0 : d0 * 0.55, best = null, bd = -9; for (j = 0; j < 60; j++){ var p = i < 6 ? null : L[Math.floor(g() * L.length)], a = g() * TAU, u = p ? dm * (1.02 + g() * (j > 30 ? 1.6 : 0.5)) : Math.sqrt(g()) * 0.8, x = (p ? p[0] : 0) + Math.cos(a) * u, y = (p ? p[1] : 0) + Math.sin(a) * u, m = 9; if (Math.hypot(x, y) > 0.955) continue; for (var q = 0; q < L.length; q++) m = Math.min(m, Math.hypot(L[q][0] - x, L[q][1] - y)); if (m > bd){ bd = m; best = [x, y, p ? p[0] : x, p ? p[1] : y, g()]; } if (m >= dm) break; } if (best) L.push(best); } return (LP[NP] = L); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, pt){ var p = V.pt(pt), A = G.A, h = null; if (A && vue.value === "n" && p.y > A.T - 18 && p.y < A.B + 20 && p.x > A.L - 16 && p.x < A.R + 20) h = Math.hypot(p.x - A.X(0), p.y - A.Y(N0())) < 20 ? "n" : Math.abs(p.y - A.Y(K.value)) < 12 && p.x > A.R - 90 ? "K" : "t"; else if (G.B && Math.pow((p.x - G.B[0]) / G.B[2], 2) + Math.pow((p.y - G.B[1]) / G.B[3], 2) < 1) h = "b";
+      if (type === "move"){ c.cv.style.cursor = h === "b" ? "pointer" : h === "t" ? "ew-resize" : h ? "ns-resize" : "default"; return; }
+      if (type === "down" && h){ if (h === "b"){ play = !play; return; } var t1 = t; demo.stop(); t = h === "t" ? t1 : t; drag = h; yfix = A.y1; } if (type === "up"){ if (drag === "n" || drag === "K"){ t = 0; play = true; } drag = null; yfix = null; }
+      if (drag && (type === "down" || type === "drag")){ if (drag === "n"){ n0.set(D.clamp(Math.round(A.iy(p.y)), 1, 200)); t = T.value; } else if (drag === "K"){ K.set(D.clamp(Math.round(A.iy(p.y) / 50) * 50, 100, 1000)); t = T.value; } else { t = D.clamp(A.ix(p.x), 0, T.value); if (mode.value === "d") t = Math.round(t); play = false; } } });
+    /* ---- boîte de Petri ---- */
+    function boite(ctx, cx, cy, R, N, Kv, dk){ var e = 0.50, ry = R * e, hw = R * 0.135, dep = D.clamp(N / Kv, 0, 1), ag = D.mix("#f5dd9c", "#d3cdbd", dep), NP = Math.min(250, Kv), L = places(NP), m = N / (Kv / NP), i, rr = R * 0.93 * 0.62 / Math.sqrt(NP);
+      D.raw(ctx, function(){ function el(x, y, a, b, col){ ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, TAU); ctx.fill(); }
+        ctx.save(); ctx.filter = "blur(9px)"; el(cx + 8, cy + hw + 14, R * 1.01, ry * 1.0, dk ? "rgba(0,0,0,.55)" : "rgba(30,50,80,.28)"); ctx.restore();
+        /* paroi de verre et fond */ ctx.fillStyle = D.lin(ctx, cx - R, 0, cx + R, 0, [[0, dk ? "#5b7594" : "#c3d5e6"], [0.14, dk ? "#8ba6c4" : "#f3f8fc"], [0.5, dk ? "#6a86a6" : "#dbe7f1"], [0.86, dk ? "#8ba6c4" : "#f6fafd"], [1, dk ? "#4d6582" : "#b2c7da"]]); ctx.beginPath(); ctx.ellipse(cx, cy + hw, R, ry, 0, 0, Math.PI); ctx.lineTo(cx - R, cy); ctx.ellipse(cx, cy, R, ry, 0, Math.PI, TAU); ctx.closePath(); ctx.fill();
+        /* gélose : tranche puis surface */ var ra = R * 0.955, rb = ra * e, ya = cy + hw * 0.50; ctx.fillStyle = D.lin(ctx, cx - ra, 0, cx + ra, 0, [[0, D.shade(ag, -0.22)], [0.3, D.shade(ag, -0.06)], [1, D.shade(ag, -0.26)]]); ctx.beginPath(); ctx.ellipse(cx, ya + hw * 0.36, ra, rb, 0, 0, Math.PI); ctx.lineTo(cx - ra, ya); ctx.ellipse(cx, ya, ra, rb, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = D.rad(ctx, cx - ra * 0.3, ya - rb * 0.3, 0, ra * 1.25, [[0, D.shade(ag, 0.34)], [0.6, ag], [1, D.shade(ag, -0.13)]]); ctx.beginPath(); ctx.ellipse(cx, ya, ra, rb, 0, 0, TAU); ctx.fill();
+        /* bactéries : du fond vers l'avant */ var P = []; for (i = 0; i < Math.min(L.length, Math.ceil(m)); i++){ var z = L[i], u = D.ease(m - i < 0 ? 0 : Math.min(1, (m - i) / Math.max(1, Math.min(6, m * 0.15)))); if (u > 0.02) P.push([D.lerp(z[2], z[0], u), D.lerp(z[3], z[1], u), (0.45 + 0.55 * u) * (0.88 + 0.24 * z[4]), (z[4] * 7.3 + i * 0.618) % 1 * 3.1416]); } P.sort(function(a, b){ return a[1] - b[1]; });
+        function rods(w, dx, dy, k, col){ ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineWidth = w * rr; ctx.beginPath(); P.forEach(function(p){ var q = rr * p[2], x = cx + p[0] * ra * 0.965 + dx * q, y = ya + p[1] * rb * 0.95 + dy * q, vx = Math.cos(p[3]) * q * k, vy = Math.sin(p[3]) * q * k * 0.62; ctx.moveTo(x - vx, y - vy); ctx.lineTo(x + vx, y + vy); }); ctx.stroke(); }
+        rods(1.22, 0.16, 0.34, 0.78, "rgba(70,55,20,.24)"); rods(1.22, 0, 0, 0.78, "#174b86"); rods(0.92, -0.03, -0.06, 0.76, "#3b82cc"); rods(0.30, -0.10, -0.24, 0.56, "rgba(214,233,252,.85)");
+        /* bord avant du verre, reflets */ ctx.lineCap = "round"; ctx.strokeStyle = dk ? "rgba(190,215,240,.55)" : "rgba(120,150,180,.75)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(cx, cy, R, ry, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx, cy + hw, R, ry, 0, 0, Math.PI); ctx.moveTo(cx - R, cy); ctx.lineTo(cx - R, cy + hw); ctx.moveTo(cx + R, cy); ctx.lineTo(cx + R, cy + hw); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy + 1.5, R - 3.5, ry - 2.6, 0, 3.5, 4.35); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx, cy + hw * 0.62, R - 1, ry, 0, 0.45, 0.95); ctx.stroke(); }); return Kv / NP; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, z = demo.t, dk = D.dk(ctx), h = D.titre(z, TI), disc = mode.value === "d", Kv = +K.value, a0 = N0(), rv = +r.value, Tm = +T.value, sq = disc ? seqD(Tm + 1) : null, ti = Math.floor(t + 1e-9), N = disc ? sq[Math.min(ti, Tm)] : Nc(t), Nv = disc && ti < Tm ? D.lerp(N, sq[ti + 1], D.ease(D.u(t - ti, 0.6, 1))) : N, tinf = a0 < Kv / 2 ? Math.log((Kv - a0) / a0) / rv : NaN, beh = !disc ? "Convergence vers K" : rv <= 2 ? "Équilibre stable" : rv < 2.52 ? "Cycle de période 2" : rv < 2.69 ? "Cycle de période 4 ou plus" : "Chaotique", i;
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(z, h[0], h[0] + 0.3));
+      else D.head(ctx, W, [[D.fx(N, N < 10 ? 1 : 0) + (N < 1.95 ? " bactérie" : " bactéries"), BL], [" à t = " + D.fx(t, disc ? 0 : 1), 0]], disc ? [{"É":"r ≤ 2 : la population se stabilise à K = " + Kv, "C":rv < 2.52 ? "r > 2 : elle oscille entre deux valeurs" : rv < 2.69 ? "r > 2,5 : elle oscille entre quatre valeurs ou plus" : "r trop grand : plus aucune régularité"}[beh[0]]] : isNaN(tinf) ? ["plafond K = " + Kv + " : départ au-dessus de K/2"] : ["plafond K = " + Kv + ", moitié atteinte à t = " + D.fx(tinf, 1), "plafond " + Kv + ", moitié à t = " + D.fx(tinf, 1)]);
+      /* la boîte */
+      var R = Math.min(W * 0.435, 208), cx = W / 2, cyB = 128 + R * 0.5, ech = boite(ctx, cx, cyB, R, Nv, Kv, dk), yb = cyB + R * 0.64; G.B = [cx, cyB + 8, R, R * 0.55];
+      var lib = 1 - Nv / Kv, y0 = 104; D.seg(ctx, [[D.fx(Nv, 0), BL], [Nv < 1.5 ? " bactérie" : " bactéries", BL]], 18, y0, mob ? 16 : 18, "left"); D.seg(ctx, [[lib >= -0.005 ? "place libre : " + D.fx(Math.abs(lib) * 100, 0) + " %" : "surplus : " + D.fx(-lib * 100, 0) + " %", lib < -0.005 ? RG : D.OTX]], W - 18, y0, mob ? 16 : 18, "right");
+      /* le graphique */
+      var y1 = yb + (mob ? 46 : 14), hg = H - y1 - 14, x0 = 10, cw = W - 20, A, pas; D.card(ctx, x0, y1, cw, hg); if (ech > 1) D.T(ctx, "1 bâtonnet = " + D.nz(ech, 1) + " bactéries", W / 2, mob ? yb + 26 : y1 + 17, {s:14, w:600, c:D.MUT});
+      function axes(x1, ym, nx, ny, xs, ys){ var g = D.plot(ctx, {L:x0 + 62, R:x0 + cw - 24, T:y1 + 36, B:y1 + hg - 40, x0:0, x1:x1, y0:0, y1:ym, xt:xs.map(function(v){ return [v, null]; }), yt:ys.map(function(v){ return [v, null]; })}); xs.forEach(function(v){ D.T(ctx, D.nz(v, 1), g.X(v), g.B + 14, {s:14, w:600, c:D.MUT}); }); ys.forEach(function(v){ D.T(ctx, D.nz(v, 1), g.L - 14, g.Y(v), {s:14, w:600, c:D.MUT, a:"right"}); }); D.T(ctx, ny, x0 + 14, y1 + 17, {s:14, w:800, c:BL, a:"left"}); D.T(ctx, nx, g.R + 4, g.B + 30, {s:14, w:700, c:D.MUT, a:"right"}); g.y1 = ym; return g; }
+      function gr(m, n){ var p = D.nice(m / n), L = [], v; for (v = 0; v <= m * 1.0001; v += p) L.push(v); return L; }
+      function dans(A, f){ ctx.save(); ctx.beginPath(); ctx.rect(A.L - 1, A.T - 8, A.R - A.L + 9, A.B - A.T + 9); ctx.clip(); f(); ctx.restore(); }
+      function trace(A, f, xa, xb, col, w, dash, al){ var P = [], n = 140, j; for (j = 0; j <= n; j++){ var x = xa + (xb - xa) * j / n, y = f(x); P.push([A.X(x), D.clamp(A.Y(y), A.T - 60, A.B + 40)]); if (A.Y(y) < A.T - 50) break; } ctx.save(); if (al != null) ctx.globalAlpha *= al; if (P.length > 1) D.line(ctx, P, col, w, dash); ctx.restore(); }
+      if (vue.value === "n"){ var ym = yfix || Math.max(Kv * 1.28, a0 * 1.15, disc ? Math.max.apply(null, sq) * 1.1 : 0); A = axes(Tm, ym, "temps t", "N", gr(Tm, 4), gr(ym, hg > 210 ? 4 : 3)); G.A = A;
+        var vK = on ? D.u(z, 14.6, 15.2) : 1, vE = on ? D.u(z, 9.8, 10.6) : 1, vI = on ? D.u(z, 7.5, 7.9) : 1;
+        if (vK > 0){ ctx.save(); ctx.globalAlpha *= vK; D.line(ctx, [[A.L, A.Y(Kv)], [A.R, A.Y(Kv)]], VE, 2, [7, 5]); ctx.restore(); }
+        dans(A, function(){ if (!disc){ if (vE > 0) trace(A, function(x){ return a0 * Math.exp(rv * x); }, 0, Tm, RG, 2, [5, 5], vE * 0.9); if (!on) trace(A, Nc, 0, Tm, BL, 2, null, 0.30); if (t > 0) trace(A, Nc, 0, t, BL, 3.8); }
+          else { var P = [], j; for (j = 0; j <= Tm; j++) P.push([A.X(j), A.Y(sq[j])]); ctx.save(); ctx.globalAlpha *= 0.30; D.line(ctx, P, BL, 1.8); ctx.restore(); D.line(ctx, P.slice(0, ti + 1).concat(t > ti && ti < Tm ? [[A.X(ti + D.ease(D.u(t - ti, 0.6, 1))), A.Y(Nv)]] : []), BL, 2.6); for (j = 0; j <= Math.min(ti, Tm); j++) D.disc(ctx, A.X(j), A.Y(sq[j]), Tm > 60 ? 2.4 : 3.4, BL); } });
+        if (vK > 0){ ctx.save(); ctx.globalAlpha *= vK; D.T(ctx, "plafond K = " + Kv, A.R - (on ? 2 : 14), A.Y(Kv) - 16, {s:15, w:800, c:VE, a:"right", halo:true}); ctx.restore(); }
+        if (!disc && vE > 0 && a0 < Kv * 0.9){ var xe = Math.log(ym * 0.95 / a0) / rv; if (A.X(xe) < A.R - 100){ ctx.save(); ctx.globalAlpha *= vE; D.T(ctx, "sans limite", A.X(xe) + 9, A.T + 5, {s:14, w:800, c:RG, a:"left", halo:true}); ctx.restore(); } }
+        if (!disc && !isNaN(tinf) && tinf <= Tm && vI > 0){ ctx.save(); ctx.globalAlpha *= vI; D.line(ctx, [[A.L, A.Y(Kv / 2)], [A.X(tinf), A.Y(Kv / 2)], [A.X(tinf), A.B]], D.OTX, 1.6, [4, 4]); D.disc(ctx, A.X(tinf), A.Y(Kv / 2), 5, D.OTX); if (A.X(tinf) < A.R - 130) D.T(ctx, D.nz(Kv / 2, 0) + " : le plus rapide", A.X(tinf) + 13, A.Y(Kv / 2) + 12, {s:14, w:800, c:D.OTX, a:"left", halo:true}); ctx.restore(); }
+        if (!on){ D.appel(ctx, A.X(0), A.Y(a0), 8, "#e08a1e", T0); D.dot(ctx, A.X(0), A.Y(a0), "#e08a1e", 7.5); D.dot(ctx, A.R, A.Y(Kv), VE, 7); } D.dot(ctx, A.X(disc ? Math.min(t, ti + D.ease(D.u(t - ti, 0.6, 1))) : t), A.Y(Nv), BL, 7); }
+      else if (!disc){ var vm = rv * Kv / 4; A = axes(Kv * 1.05, vm * 1.3, "N", "vitesse dN/dt", gr(Kv * 1.05, 4), gr(vm * 1.3, 3)); G.A = A; dans(A, function(){ trace(A, function(x){ return rv * x * (1 - x / Kv); }, 0, Kv, VE, 3); }); D.line(ctx, [[A.X(Kv / 2), A.Y(vm)], [A.X(Kv / 2), A.B]], D.OTX, 1.6, [4, 4]); D.T(ctx, "maximum rK/4 = " + D.nz(vm, 1), A.X(Kv / 2), A.Y(vm) - 14, {s:15, w:800, c:D.OTX, halo:true}); if (N <= Kv * 1.05) D.dot(ctx, A.X(N), A.Y(Math.max(0, rv * N * (1 - N / Kv))), BL, 7.5); }
+      else { var mx = Math.max(Kv * 1.5, Math.max.apply(null, sq) * 1.08); A = axes(mx, mx, "Nₜ", "Nₜ₊₁", gr(mx, 4), gr(mx, hg > 210 ? 4 : 3)); G.A = A; D.line(ctx, [[A.X(0), A.Y(0)], [A.X(mx), A.Y(mx)]], D.MUT, 1.6, [5, 5]); dans(A, function(){ trace(A, function(x){ return x * Math.exp(rv * (1 - x / Kv)); }, 0, mx, VE, 3); var P = [[A.X(sq[0]), A.B]], j; for (j = 0; j < ti && j < Tm; j++){ P.push([A.X(sq[j]), A.Y(sq[j + 1])]); P.push([A.X(sq[j + 1]), A.Y(sq[j + 1])]); } D.line(ctx, P, BL, 1.8); }); D.dot(ctx, A.X(sq[Math.min(ti, Tm)]), ti ? A.Y(sq[Math.min(ti, Tm)]) : A.B, BL, 7); }
+      V.end();
+      /* cases et note */
+      bP.textContent = !demo.on && t >= Tm ? "▶ Rejouer" : play ? "Pause" : "Reprendre"; ro.set(0, D.fx(t, disc ? 0 : 1)); ro.set(1, D.fx(N, N < 10 ? 1 : 0)); ro.set(2, disc ? "modèle continu seulement" : D.nz(rv * Kv / 4, 1) + " par unité de temps"); ro.set(3, disc ? "modèle continu seulement" : isNaN(tinf) ? "départ au-dessus" : "t = " + D.fx(tinf, 1)); ro.set(4, beh);
+      nt(disc ? "Modèle de Ricker : une valeur par génération. " + (rv <= 2 ? "Tant que r ≤ 2, la population finit par se stabiliser à K." : "Au-delà de r = 2, elle dépasse K, puis retombe : l'équilibre est instable.") : "Valeurs d'exemple, temps en unités arbitraires. Place libre : 1 − N/K, le facteur qui freine la croissance. En rouge, la même population sans limite."); }
+    k.draw(function(){ if (t > T.value) t = +T.value; render(); });
+    k.loop(function(){ var dt = tick(); if (play){ T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag && t < T.value) t = Math.min(+T.value, t + dt * (mode.value === "d" ? 2 : T.value / 9)); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c10-logistique> */
 
 /* 5. Lotka-Volterra */
 /* <v8 ub-c10-lotka-volterra> */
@@ -911,122 +809,101 @@ function V3(c, S, o){
   return v;
 }
 
+/* <v8 ub-c10-vis-selection-phalenes> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : un tronc de bouleau en gros plan ; les mésanges prennent surtout les phalènes qui se voient ; l'écorce noircit et le tri s'inverse. Population tirée au hasard, comparée à la prévision sans hasard */
+var H = 620, BL = "#1f66b3", TAU = 6.2832, GMX = 10;
+function rng(seed){ var a = seed >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 SFA.sim({
   id:"ub-c10-vis-selection-phalenes", ch:"c10", tag:"Sélection · animé",
   titre:"Sélection naturelle sur une population : les phalènes du bouleau",
-  resume:"Des oiseaux mangent les phalènes les plus visibles : suis génération après génération la fréquence de l'allèle sombre, avec la dérive en prime.",
-  but:"Règle la couleur de l'écorce (pollution), la pression de prédation et la taille de la population, puis lance les générations : compare la population simulée à la prédiction déterministe.",
+  resume:"Des mésanges mangent surtout les phalènes qui se voient. Écorce claire, puis noircie par la fumée : suis la part de l'allèle sombre, génération après génération, avec la dérive en prime.",
+  but:"Glisse le réglage de l'écorce sur le tronc et regarde quelles phalènes se font manger. Tu peux aussi toucher une phalène pour la retirer. Sur le graphique, compare la population simulée (points) à la prévision sans hasard (pointillés), et change la taille de la population.",
   aRetenir:"Sélection naturelle : les génotypes dont les porteurs survivent mieux (valeur sélective w plus élevée) deviennent plus fréquents. Avec l'allèle sombre D dominant (DD et Dd sombres, dd clair), p' = p·w<sub>sombre</sub> / w̄ avec w̄ = (1 − q²)·w<sub>sombre</sub> + q²·w<sub>clair</sub>. Sur écorce claire, le clair est favorisé ; sur écorce noircie, le sombre. Dans une petite population, la dérive ajoute du hasard : la fréquence peut s'écarter de la prédiction, voire fixer un allèle.",
   piege:"La sélection n'a pas de but et les individus ne s'adaptent pas : ils survivent ou non, ce sont les fréquences alléliques de la population qui changent. L'environnement (couleur de l'écorce) fixe quel phénotype est avantagé, il ne « fabrique » pas la mutation. Et un allèle dominant n'est pas forcément le plus fréquent : seule la valeur sélective compte. Modèle simplifié : accouplement au hasard, générations discrètes, prédation selon le contraste avec l'écorce.",
-  build:function(k,S){
-    var c = k.canvas(470), pal = P(S);
-    var bark = k.slider("Écorce (0 = claire, 100 = noircie)", 0, 100, 5, 20, "");
-    var pre = k.slider("Pression de prédation", 10, 90, 5, 60, "%");
-    var nn = k.slider("Taille de la population (individus)", 20, 200, 10, 60, "");
-    var p0 = k.slider("Fréquence initiale de l'allèle sombre (D)", 0.05, 0.95, 0.05, 0.3, "");
-    var auto = k.toggle("Enchaîner les générations", false);
-    var ro = k.readouts(["Génération", "Fréquence p(D)", "Fitness sombres / clairs", "Phénotype sombre"]);
-    var info = k.note("", "ok");
-    var seed = 4;
-    function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    var moths = [], hist = [], gen = 0, p = p0.value, phase = 0, tm = 0, birds = [], running = false, tt = 0, lastN = 0;
-    function fit(){
-      var b = bark.value / 100, s = pre.value / 100;
-      var vd = Math.abs(0.12 - (0.9 - 0.8 * b)), vl = Math.abs(0.85 - (0.9 - 0.8 * b));   /* contraste avec l'écorce (ton 0 = noir, 1 = blanc) */
-      return {wd:1 - s * vd / 0.9 * 1.0, wl:1 - s * vl / 0.9 * 1.0, vd:vd, vl:vl};
-    }
-    function spawn(){
-      moths = [];
-      var N = nn.value;
-      for (var i = 0; i < N; i++){
-        var g = (rnd() < p ? 1 : 0) + (rnd() < p ? 1 : 0);   /* nombre d'allèles D */
-        moths.push({g:g, dark:g > 0, x:30 + rnd() * (c.W - 60), y:30 + rnd() * (c.H * 0.56 - 40), r:rnd() * 6.28, eaten:false, a:1, tgt:null});
-      }
-      lastN = N;
-    }
-    function reset(){ seed = 4; p = p0.value; gen = 0; hist = [p]; phase = 0; tm = 0; birds = []; running = false; spawn(); }
-    function predict(from, n){
-      var f = fit(), out = [from], q = from;
-      for (var i = 0; i < n; i++){ var qq = 1 - q, wb = (1 - qq * qq) * f.wd + qq * qq * f.wl; q = q * f.wd / wb; out.push(q); }
-      return out;
-    }
-    function R(){
-      c.clear(); var ctx = c.ctx, H1 = Math.round(c.H * 0.6);
-      var b = bark.value / 100, tone = Math.round(235 - 190 * b);
-      /* écorce */
-      ctx.fillStyle = "rgb(" + tone + "," + tone + "," + Math.round(tone * 0.95) + ")"; ctx.fillRect(0, 0, c.W, H1);
-      ctx.strokeStyle = "rgba(0,0,0,0.13)"; ctx.lineWidth = 2;
-      for (var x = 8; x < c.W; x += 26){ ctx.beginPath(); ctx.moveTo(x, 0); for (var y = 0; y <= H1; y += 16) ctx.lineTo(x + 5 * Math.sin(y * 0.09 + x), y); ctx.stroke(); }
-      /* phalènes */
-      moths.forEach(function(m){
-        if (m.a <= 0.02) return;
-        ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.r); ctx.globalAlpha = m.a;
-        var col = m.dark ? "#2b2b30" : "#f0eee6", edge = m.dark ? "#000" : "#a9a69a";
-        ctx.fillStyle = col; ctx.strokeStyle = edge; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(-11, 5); ctx.lineTo(-7, 9); ctx.lineTo(0, 5); ctx.lineTo(7, 9); ctx.lineTo(11, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(0, 1, 2.2, 7, 0, 0, 6.3); ctx.fillStyle = m.dark ? "#000" : "#8a8678"; ctx.fill();
-        ctx.restore();
-      });
-      /* oiseaux */
-      birds.forEach(function(bd){
-        ctx.save(); ctx.translate(bd.x, bd.y); ctx.fillStyle = "#b45309"; ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.ellipse(0, 0, 12, 7, 0, 0, 6.3); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(19, 1); ctx.lineTo(10, 3); ctx.closePath(); ctx.fillStyle = "#facc15"; ctx.fill();
-        ctx.beginPath(); ctx.moveTo(-3, -2); ctx.lineTo(-8, -13 + 4 * Math.sin(tt * 20)); ctx.lineTo(3, -3); ctx.fillStyle = "#92400e"; ctx.fill(); ctx.restore();
-      });
-      /* graphique p(t) */
-      var ax = S.draw.axes(c, {t:28,x0:0, x1:Math.max(10, hist.length + 2), y0:0, y1:1, l:40, r:12, t:H1 + 18, b:26, stepY:0.25, xl:"génération"});
-      var pr = predict(hist[0], Math.max(10, hist.length + 2));
-      c.ctx.save(); c.ctx.setLineDash([5, 4]); c.ctx.strokeStyle = pal.grey; c.ctx.lineWidth = 2; c.ctx.beginPath();
-      pr.forEach(function(q, i){ var X = ax.X(i), Y = ax.Y(q); if (i) c.ctx.lineTo(X, Y); else c.ctx.moveTo(X, Y); }); c.ctx.stroke(); c.ctx.restore();
-      c.ctx.strokeStyle = pal.acc; c.ctx.lineWidth = 2.5; c.ctx.beginPath();
-      hist.forEach(function(q, i){ var X = ax.X(i), Y = ax.Y(q); if (i) c.ctx.lineTo(X, Y); else c.ctx.moveTo(X, Y); }); c.ctx.stroke();
-      hist.forEach(function(q, i){ S.draw.dot(c, ax.X(i), ax.Y(q), 3.5, pal.acc); });
-      S.draw.text(c, "p(D) : simulée (bleu) · prédite sans dérive (pointillés)", ax.L + 6, H1 + 28, {size:10.5, align:"left", color:pal.grey});
-      var f = fit(), nd = moths.filter(function(m){ return m.dark; }).length;
-      ro.set(0, gen); ro.set(1, S.fmt(p, 3)); ro.set(2, S.fmt(f.wd, 2) + " / " + S.fmt(f.wl, 2)); ro.set(3, S.fmt(nd / Math.max(1, moths.length) * 100, 0) + " %");
-      var fav = f.wd > f.wl + 0.01 ? "les sombres sont favorisés (mieux camouflés)" : f.wl > f.wd + 0.01 ? "les clairs sont favorisés (mieux camouflés)" : "aucun phénotype n'est favorisé";
-      var s = f.wd - f.wl;
-      info.set("Écorce " + (b < 0.4 ? "claire" : b > 0.6 ? "noircie" : "intermédiaire") + " : " + fav + ". Coefficient de sélection contre le moins bien camouflé : s ≈ " + S.fmt(Math.abs(s), 2) + ". " + (phase === 1 ? "Les oiseaux chassent…" : phase === 2 ? "Les survivants se reproduisent : nouvelle fréquence allélique." : ""), "ok");
-    }
-    function cycle(dt){
-      tm += dt;
-      if (phase === 0){ if (tm > 0.8){ phase = 1; tm = 0; var f = fit(), cand = [];
-          moths.forEach(function(m){ var w = m.dark ? f.wd : f.wl; if (rnd() > w) m.eaten = true; });
-          cand = moths.filter(function(m){ return m.eaten; }); birds = [];
-          var nb = Math.min(3, Math.max(1, Math.ceil(cand.length / 8)));
-          for (var i = 0; i < nb; i++) birds.push({x:-30 - i * 40, y:20 + i * 40, hits:cand.filter(function(_, j){ return j % nb === i; }), k:0, t:0});
-        } }
-      else if (phase === 1){
-        var done = true;
-        birds.forEach(function(bd){
-          var m = bd.hits[bd.k];
-          if (!m){ bd.x += 260 * dt; bd.y -= 40 * dt; return; }
-          done = false; bd.x += (m.x - bd.x) * Math.min(1, dt * 4.5); bd.y += (m.y - bd.y) * Math.min(1, dt * 4.5);
-          if (Math.hypot(m.x - bd.x, m.y - bd.y) < 10){ m.a = 0; bd.k++; }
-        });
-        if (done && birds.every(function(b2){ return b2.x > c.W + 20 || !b2.hits[b2.k]; }) && (tm > 0.5)){ if (birds.every(function(b2){ return !b2.hits[b2.k]; })){ phase = 2; tm = 0; birds = []; } }
-        if (tm > 6){ moths.forEach(function(m){ if (m.eaten) m.a = 0; }); phase = 2; tm = 0; birds = []; }
-      }
-      else if (phase === 2){
-        if (tm > 0.9){
-          var surv = moths.filter(function(m){ return !m.eaten; }), tot = 0, dd = 0;
-          surv.forEach(function(m){ dd += m.g; tot += 2; });
-          if (tot === 0) { p = p; } else p = dd / tot;
-          gen++; hist.push(p); spawn(); phase = 0; tm = 0;
-          if (!auto.value) running = false;
-        }
-      }
-    }
-    k.button("Génération suivante", function(){ if (!running){ running = true; phase = 0; tm = 0; } }, true);
-    k.button("Réinitialiser", function(){ reset(); });
-    var pp = p0.el;
-    p0.el.addEventListener("change", function(){ reset(); });
-    nn.el.addEventListener("change", function(){ reset(); });
-    reset(); k.draw(R);
-    var lp = k.loop(function(dt){ tt += dt; if (auto.value && !running) running = true; if (running) cycle(dt * 1.0); moths.forEach(function(m){ if (!m.eaten) m.r += (rnd() - 0.5) * 0.02; }); R(); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = {}, mem = {}, SP = {}, drag = null, seed = 4, DR = null;
+    var bark = k.slider("Écorce (0 = claire, 100 = noircie)", 0, 100, 5, 20, "", function(){ quitte(); }), pre = k.slider("Pression de prédation", 10, 90, 5, 60, "%", function(){ quitte(); }), nn = k.slider("Taille de la population (individus)", 20, 200, 10, 60, "", function(){ quitte(1); }), p0 = k.slider("Fréquence initiale de l'allèle sombre (D)", 0.05, 0.95, 0.05, 0.3, "", function(){ quitte(1); });
+    var auto = k.toggle("Enchaîner les générations", true, function(){ quitte(); });
+    k.button("Génération suivante", function(){ quitte(); st.run = true; }, true); k.button("Réinitialiser", function(){ seed = 4; quitte(1); });
+    var demo = D.demo(k, function(){ seed = 4; pre.set(60); nn.set(60); p0.set(0.3); auto.set(true); drive(0); }), ro = k.readouts(["Génération", "Fréquence p(D)", "Fitness sombres / clairs", "Phénotype sombre"]), nt = D.note(k);
+    var st = {h:[0.3], f:[], pop:null, u:0, run:true};
+    function fitB(b, s){ var ton = 0.9 - 0.8 * b, vd = Math.abs(0.12 - ton), vl = Math.abs(0.85 - ton); return [1 - s * vd / 0.9, 1 - s * vl / 0.9]; }   /* contraste avec l'écorce : ton 0 = noir, 1 = blanc */
+    function fit(){ return fitB(bark.value / 100, pre.value / 100); }
+    /* N phalènes : génotype (nombre d'allèles D), place, angle, et un nombre au hasard qui décide de la survie */
+    function naissance(p, N, sd, exact){ var r = rng(sd), g = rng(sd * 7 + 1), L = [], A = [], i, j, z, n = Math.round(2 * N * p); for (i = 0; i < 2 * N; i++) A.push(exact ? (i < n ? 1 : 0) : r() < p ? 1 : 0); if (exact) for (i = 2 * N - 1; i > 0; i--){ j = Math.floor(r() * (i + 1)); z = A[i]; A[i] = A[j]; A[j] = z; } for (i = 0; i < N; i++){ var al = A[2 * i] + A[2 * i + 1], ch = r(), b = null, bd = -1; for (j = 0; j < 14; j++){ var x = g(), y = g(), m = 9; L.forEach(function(q){ m = Math.min(m, Math.hypot((q.x - x) * 1.45, q.y - y)); }); if (m > bd){ bd = m; b = [x, y]; } } L.push({g:al, x:b[0], y:b[1], a:(g() - 0.5) * 1.7, ch:ch, pris:false}); } return L; }
+    function mange(m, f){ return m.pris || m.ch > f[m.g ? 0 : 1]; }
+    function apres(pop, f, p){ var n = 0, d = 0; pop.forEach(function(m){ if (!mange(m, f)){ n += 2; d += m.g; } }); return n ? d / n : p; }
+    function part(pop){ return pop.reduce(function(a, m){ return a + m.g; }, 0) / (2 * pop.length); }   /* part de D chez les nouveau-nés */
+    function suivante(){ var f = fit(), p = apres(st.pop, f, st.h[st.h.length - 1]); st.f.push(f); st.pop = naissance(p, nn.value, seed * 1000 + st.h.length + 1); st.h.push(part(st.pop)); if (st.h.length > 60){ st.h = [part(st.pop)]; st.f = []; } st.u = 0; }
+    function raz(){ st.f = []; st.pop = naissance(+p0.value, nn.value, seed * 1000 + 1, 1); st.h = [part(st.pop)]; st.u = auto.value ? 0 : 0.14; st.run = !!auto.value; }
+    function quitte(z){ if (demo.on){ demo.stop(); st.pop = st.pop.map(function(m){ return {g:m.g, x:m.x, y:m.y, a:m.a, ch:m.ch, pris:m.pris}; }); st.h = st.h.slice(); st.f = st.f.slice(); } if (z) raz(); if (auto.value) st.run = true; }
+    /* ---- démo : dix générations calculées d'avance, l'écorce noircit après la quatrième ---- */
+    var NB = 4, GF = 8, GB = [0, 5.4, 7.6, 9.8, 12, 18.8, 20.6, 22.4, 24.2], SD = 3500 /* tirage de démo choisi proche de la prévision */, DG = function(i){ return i < NB ? 0.2 : 0.9; };
+    function prepare(){ if (DR) return; DR = {h:[], f:[], P:[]}; for (var i = 0, p = 0.3; i <= GF; i++){ DR.P.push(naissance(p, 60, SD + i + 1, i === 0)); var f = fitB(DG(i), 0.6); DR.f.push(f); DR.h.push(part(DR.P[i])); p = apres(DR.P[i], f, DR.h[i]); } }
+    function drive(t){ prepare(); var g = 0, i, b = D.lerp(0.2, 0.9, D.ease(D.u(t, 12.9, 15))); for (i = 1; i <= GF; i++) if (t >= GB[i]) g = i; bark.set(Math.round(b * 20) * 5); G.b = b; st.h = DR.h.slice(0, g + 1); st.f = DR.f.slice(0, g); st.pop = DR.P[g]; st.u = g === NB ? (t < 15.2 ? Math.min(0.14, (t - GB[g]) * 0.3) : D.lerp(0.14, 1, D.u(t, 15.2, GB[g + 1]))) : g === GF ? Math.min(0.14, (t - GB[g]) * 0.3) : D.u(t, GB[g], GB[g + 1]); }
+    var TI = null; function titres(){ if (TI) return TI; prepare(); var f = DR.f[0], a = DR.P[0].filter(function(m){ return m.g && mange(m, f); }).length, b = DR.P[0].filter(function(m){ return !m.g && mange(m, f); }).length;
+      return (TI = [[0, "Lesquelles se font manger ?"], [3.9, [["Écorce claire : ", 0], ["les sombres", "#8a3b12"]], a + " sombres mangées, et " + b + (b > 1 ? " claires" : " claire")], [7.8, [["L'allèle sombre ", 0], ["devient rare", BL]], "les claires survivent et se reproduisent"], [12.9, "La fumée noircit l'écorce"], [17, [["Écorce noire : ", 0], ["les claires", "#8a3b12"]], "ce sont elles qui se voient, maintenant"], [20.6, [["L'allèle sombre ", 0], ["remonte", BL]], "les sombres survivent et se reproduisent"], [24.3, [["Toujours ", 0], ["les plus visibles", "#8a3b12"]], ["le milieu trie ; aucune phalène n'a changé de couleur", "aucune phalène n'a changé de couleur"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, pt){ var p = V.pt(pt), B = G.B, h = null, i, bd = 20, q; if (!B) return; if (p.y > B[2] - 18 && p.y < B[2] + 16 && p.x > B[0] - 16 && p.x < B[1] + 16) h = "b"; else if (G.M) G.M.forEach(function(m, j){ q = Math.hypot(m[0] - p.x, m[1] - p.y); if (q < bd){ bd = q; h = j; } });
+      if (type === "move"){ c.cv.style.cursor = h === "b" ? "ew-resize" : h !== null ? "pointer" : "default"; return; } if (type === "down" && h !== null){ quitte(); if (h === "b") drag = 1; else st.pop[h].pris = true; } if (drag && (type === "down" || type === "drag")) bark.set(D.clamp(Math.round((p.x - B[0]) / (B[1] - B[0]) * 20) * 5, 0, 100)); if (type === "up") drag = null; });
+    /* ---- dessins ---- */
+    function toile(w, h, r, fn){ var cv = document.createElement("canvas"); cv.width = Math.ceil(w * r); cv.height = Math.ceil(h * r); var x = cv.getContext("2d"); x._raw = true; x.scale(r, r); fn(x); return cv; }
+    /* phalène au repos, ailes étalées : sombre (presque noire) ou claire (blanche poivrée) */
+    function phalene(x, e, sombre){ var b = sombre ? "#2b2826" : "#dcd8cc", f = sombre ? "#171514" : "#8f897a", i, g = rng(sombre ? 5 : 9); x.save(); x.translate(e, e * 0.86); x.scale(e / 20, e / 20); x.lineJoin = "round";
+      function aile(s){ x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(0.6, -3); x.bezierCurveTo(5, -3.6, 9, -0.5, 12.5, 7.6); x.bezierCurveTo(9.4, 11.2, 5, 11.8, 0.6, 9.4); x.closePath(); x.fillStyle = D.shade(b, -0.10); x.fill(); x.strokeStyle = f; x.lineWidth = 0.7; x.stroke();
+        x.beginPath(); x.moveTo(0.8, -6.4); x.bezierCurveTo(6, -7.4, 13.4, -4, 18.6, 3.6); x.bezierCurveTo(14.6, 6.6, 8.2, 5.6, 0.8, 1.6); x.closePath(); x.fillStyle = b; x.fill(); x.stroke(); x.save(); x.clip(); x.strokeStyle = D.rgba(f, sombre ? 0.9 : 0.75); x.lineWidth = 0.9; x.beginPath(); x.moveTo(6.4, -8); x.quadraticCurveTo(5, -2, 7, 5); x.moveTo(11.6, -6); x.quadraticCurveTo(10, 0, 12.2, 7); x.stroke(); x.fillStyle = D.rgba(sombre ? "#5a544e" : "#4b463d", sombre ? 0.55 : 0.8); for (i = 0; i < 26; i++){ x.beginPath(); x.arc(1 + g() * 17, -7 + g() * 13, 0.28 + g() * 0.5, 0, TAU); x.fill(); } x.restore(); x.restore(); }
+      aile(1); aile(-1); x.fillStyle = D.shade(b, sombre ? -0.2 : -0.16); x.beginPath(); x.ellipse(0, 1.6, 2.1, 8, 0, 0, TAU); x.fill(); x.strokeStyle = f; x.lineWidth = 0.7; x.stroke(); x.beginPath(); x.ellipse(0, -6.6, 2.5, 2.3, 0, 0, TAU); x.fillStyle = D.shade(b, sombre ? 0.05 : -0.05); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-0.9, -8.4); x.quadraticCurveTo(-3, -11.6, -6.6, -12.2); x.moveTo(0.9, -8.4); x.quadraticCurveTo(3, -11.6, 6.6, -12.2); x.stroke(); x.restore(); }
+    function ecorce(x, x0, y0, w, h, b){ var g = rng(31), i, j, base = D.mix("#ece8dd", "#2a2826", b), tr = D.mix("#4b443a", "#0e0d0c", b), cl = D.mix("#ffffff", "#4a4643", b); x.save(); x.beginPath(); x.rect(x0, y0, w, h); x.clip(); x.fillStyle = base; x.fillRect(x0, y0, w, h);
+      for (i = 0; i < 120; i++){ x.fillStyle = D.rgba(i % 2 ? cl : D.mix("#cfc6b2", "#1b1918", b), 0.20); x.beginPath(); x.ellipse(x0 + g() * w, y0 + g() * h, 14 + g() * 46, 2 + g() * 6, (g() - 0.5) * 0.12, 0, TAU); x.fill(); }
+      /* lenticelles : traits horizontaux */ for (i = 0; i < 74; i++){ var a = x0 + g() * w, y = y0 + g() * h, l = 5 + g() * 22; x.strokeStyle = D.rgba(tr, 0.30 + g() * 0.35); x.lineWidth = 1 + g() * 1.5; x.lineCap = "round"; x.beginPath(); x.moveTo(a, y); x.quadraticCurveTo(a + l / 2, y + (g() - 0.5) * 3, a + l, y + (g() - 0.5) * 2); x.stroke(); }
+      /* écorce qui se soulève : bandes fines avec leur ombre */ for (i = 0; i < 9; i++){ a = x0 + g() * w * 0.9; y = y0 + 20 + g() * (h - 40); l = 40 + g() * 90; x.fillStyle = D.rgba(tr, 0.22); x.beginPath(); x.moveTo(a, y); x.quadraticCurveTo(a + l * 0.5, y + 7 + g() * 4, a + l, y + 1); x.quadraticCurveTo(a + l * 0.5, y + 3, a, y); x.fill(); x.strokeStyle = D.rgba(cl, 0.8); x.lineWidth = 1.2; x.beginPath(); x.moveTo(a, y - 1); x.quadraticCurveTo(a + l * 0.5, y + 2, a + l, y); x.stroke(); }
+      /* crevasses sombres, aux bords irréguliers */ [[0.045, 0.24, 15, 26], [0.955, 0.40, 17, 30], [0.03, 0.72, 16, 24], [0.97, 0.84, 13, 20]].forEach(function(q){ var cx = x0 + q[0] * w, cy = y0 + q[1] * h; for (j = 0; j < 3; j++){ x.fillStyle = D.rgba(tr, 0.34); x.beginPath(); for (i = 0; i <= 18; i++){ var an = i / 18 * TAU, rx = q[2] * (1.5 - j * 0.35) * (0.8 + 0.35 * g()), ry = q[3] * (1 - j * 0.24) * (0.8 + 0.35 * g()) * (0.35 + 0.65 * Math.abs(Math.sin(an))); x[i ? "lineTo" : "moveTo"](cx + Math.cos(an) * rx, cy + Math.sin(an) * ry); } x.closePath(); x.fill(); } });
+      /* lichen clair, qui disparaît avec la suie */ for (i = 0; i < 12; i++){ a = x0 + g() * w; y = y0 + g() * h; for (j = 0; j < 7; j++){ x.fillStyle = D.rgba("#b9c7a4", 0.34 * (1 - D.clamp(b * 1.3, 0, 1))); x.beginPath(); x.arc(a + (g() - 0.5) * 20, y + (g() - 0.5) * 14, 2 + g() * 4.5, 0, TAU); x.fill(); } }
+      /* volume du tronc */ x.restore(); x.fillStyle = D.lin(x, x0, 0, x0 + w, 0, [[0, "rgba(20,16,10,.46)"], [0.10, "rgba(20,16,10,.16)"], [0.30, "rgba(255,255,255,.10)"], [0.62, "rgba(20,16,10,0)"], [0.88, "rgba(20,16,10,.20)"], [1, "rgba(20,16,10,.56)"]]); x.fillRect(x0, y0, w, h); }
+    function foret(x, W, y0, h, b){ x.fillStyle = D.lin(x, 0, y0, 0, y0 + h, [[0, D.mix("#dfeadb", "#8d9193", b)], [1, D.mix("#b6cfa9", "#70746f", b)]]); x.fillRect(0, y0, W, h); [[6, 9], [W - 13, 11]].forEach(function(q){ x.fillStyle = D.rgba(D.mix("#8fa583", "#4d504d", b), 0.55); x.fillRect(q[0], y0, q[1], h); }); }
+    /* mésange en vol, de profil ; d = 1 vers la droite */
+    function mesange(x, px, py, s, d, t, pq){ x.save(); x.translate(px, py); x.scale(s * d, s); x.rotate(pq); var bat = Math.sin(t * 24); x.lineJoin = "round"; function f(col, fn){ x.fillStyle = col; x.beginPath(); fn(); x.fill(); }
+      f("rgba(20,20,20,.16)", function(){ x.ellipse(3, 17, 16, 5, 0, 0, TAU); });
+      f("#3d5570", function(){ x.moveTo(-10, -1); x.lineTo(-27, 1); x.lineTo(-26.5, 5); x.lineTo(-10, 4.5); x.closePath(); });
+      f("#4d6b86", function(){ x.moveTo(2, -4); x.quadraticCurveTo(-4, -12 - 8 * bat, -13, -14 - 9 * bat); x.quadraticCurveTo(-11, -6 - 3 * bat, -7, 0); x.closePath(); });
+      f("#e9c83c", function(){ x.ellipse(-0.5, 1.4, 12.5, 6.8, -0.06, 0, TAU); }); f("#6f8f5a", function(){ x.moveTo(-12.5, 0); x.bezierCurveTo(-8, -6.5, 4, -7.6, 9, -4.6); x.bezierCurveTo(4, -1.4, -6, 0.2, -12.5, 0); });
+      f("#1c2530", function(){ x.ellipse(11, -3, 6, 5.3, 0, 0, TAU); }); f("#ffffff", function(){ x.ellipse(10.4, -1.2, 3.2, 2.1, 0.1, 0, TAU); }); f("#1c2530", function(){ x.moveTo(13, 1.2); x.quadraticCurveTo(8, 4, 4, 7.6); x.quadraticCurveTo(9, 7, 13, 3.4); x.closePath(); }); f("#2b2f36", function(){ x.moveTo(16.2, -4); x.lineTo(21.6, -2.1); x.lineTo(16.4, -1); x.closePath(); }); x.fillStyle = "#ffffff"; x.beginPath(); x.arc(13.1, -4.3, 0.9, 0, TAU); x.fill();
+      x.fillStyle = "#5f83a3"; x.strokeStyle = "#35506b"; x.lineWidth = 0.9; x.beginPath(); x.moveTo(4, -2.5); x.quadraticCurveTo(0, -12 - 11 * bat, -10, -17 - 13 * bat); x.quadraticCurveTo(-13, -8 - 5 * bat, -7.5, 1); x.quadraticCurveTo(-1, 2.4, 4, -2.5); x.closePath(); x.fill(); x.stroke(); x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0.5, -6 - 5 * bat); x.quadraticCurveTo(-4, -7 - 5 * bat, -8, -6 - 4 * bat); x.stroke(); x.restore(); }
+    /* ---- dessin ---- */
+    function render(){ if (!st.pop) raz(); var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), b = on && G.b != null ? G.b : bark.value / 100, s = pre.value / 100, f = fitB(on ? b : bark.value / 100, s), g = st.h.length - 1, p = st.h[g], N = st.pop.length, i, h = on ? D.titre(t, titres()) : null, u = st.u;
+      if (on && (g !== NB || t > 15)) f = DR.f[g];
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["Génération " + g + " : ", 0], [D.fx(p * 100, 0) + " %", BL], [mob ? " d'allèle D" : " d'allèle sombre", 0]], p >= 1 ? ["allèle sombre fixé : plus rien à trier"] : p <= 0 ? ["allèle sombre perdu : plus rien à trier"] : Math.abs(f[0] - f[1]) < 0.01 ? "les deux formes se voient autant : aucun avantage" : f[0] > f[1] ? ["les sombres sont mieux camouflées : elles survivent plus", "les sombres sont mieux camouflées"] : ["les claires sont mieux camouflées : elles survivent plus", "les claires sont mieux camouflées"]);
+      /* tronc */
+      var y0 = 92, hs = mob ? 318 : 312, x0 = mob ? 24 : 32, tw = W - 2 * x0, r = ctx.getTransform().a, bq = Math.round(b * 40) / 40, key = [W.toFixed(0), bq, r.toFixed(2)].join(); if (mem.k !== key){ mem.k = key; mem.cv = toile(W, hs, r, function(x){ foret(x, W, 0, hs, bq); x.save(); x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 12 * r; x.fillStyle = "#777777"; x.fillRect(x0, -20, tw, hs + 40); x.restore(); ecorce(x, x0, 0, tw, hs, bq); }); }
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, y0, W - 20, hs, 12); ctx.clip(); ctx.drawImage(mem.cv, 0, y0, W, hs); ctx.restore(); ctx.strokeStyle = dk ? "rgba(150,180,230,.25)" : "rgba(15,27,45,.12)"; ctx.lineWidth = 1; D.rr(ctx, 10.5, y0 + 0.5, W - 21, hs - 1, 12); ctx.stroke(); });
+      /* phalènes : arrivent, puis les plus visibles sont prises */
+      var ax = x0 + 20, aw = tw - 40, ay = y0 + 48, ah = hs - 48 - 52, e = D.clamp(Math.sqrt(aw * ah / N) * 0.46, 7, 17.5), ek = e.toFixed(1) + "/" + r.toFixed(2); if (SP.k !== ek){ SP = {k:ek, a:[0, 1].map(function(q){ var z = toile(2 * e, 2 * e, r * 1.6, function(x){ phalene(x, e, q); }); return toile(2 * e + 8, 2 * e + 8, r * 1.6, function(x){ x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 4 * r; x.shadowOffsetY = 2 * r; x.drawImage(z, 4, 4, 2 * e, 2 * e); }); })}; }
+      var M = [], vic = []; st.pop.forEach(function(m, j){ var q = [ax + m.x * aw, ay + m.y * ah, m]; M.push(q); if (mange(m, f) && !m.pris) vic.push(j); }); G.M = M; vic.sort(function(a, z){ return st.pop[a].y * 2.2 % 1 - st.pop[z].y * 2.2 % 1; });
+      var ua = on && g === 0 ? 0.26 : 0.18, ub = on && g === 0 ? 0.68 : 0.76, nv = vic.length, heure = {}, nbO = mob ? 2 : 3; vic.forEach(function(j, n){ heure[j] = D.lerp(ua, ub, nv > 1 ? n / (nv - 1) : 0.5); }); var fin = 1 - D.u(u, 0.94, 1), deb = on && g === 0 ? 1 : D.ease(D.u(u, 0, 0.12)), ns = 0, nc = 0, ms = 0, mc = 0;
+      D.raw(ctx, function(){ M.forEach(function(q, j){ var m = q[2], mort = m.pris || (heure[j] != null && u >= heure[j]), v = m.pris ? 0 : heure[j] == null ? 1 : 1 - D.u(u, heure[j], heure[j] + 0.035); if (m.g){ ns++; if (mort) ms++; } else { nc++; if (mort) mc++; } if (v * deb * fin <= 0.01) return; ctx.save(); ctx.globalAlpha *= v * deb * fin; ctx.translate(q[0], q[1]); ctx.rotate(m.a); ctx.drawImage(SP.a[m.g ? 1 : 0], -e - 4, -e * 0.95 - 4, 2 * e + 8, 2 * e + 8); ctx.restore(); });
+        /* mésanges : chacune enchaîne ses prises */
+        if (nv && u > ua - 0.16 && u < ub + 0.2) for (i = 0; i < Math.min(nbO, nv); i++){ var L = vic.filter(function(j, n){ return n % nbO === i; }), K = [[ua - 0.16, i % 2 ? W + 60 : -60, y0 + 60 + i * 50]]; L.forEach(function(j){ K.push([heure[j], M[j][0], M[j][1]]); }); K.push([ub + 0.2, i % 2 ? -70 : W + 70, y0 + 40 + i * 30]); var a = 0; while (a < K.length - 2 && u > K[a + 1][0]) a++; var P0 = K[Math.max(0, a - 1)], P1 = K[a], P2 = K[a + 1], P3 = K[Math.min(K.length - 1, a + 2)], w = D.u(u, P1[0], P2[0]), sp = function(n, w){ return 0.5 * (2 * P1[n] + (P2[n] - P0[n]) * w + (2 * P0[n] - 5 * P1[n] + 4 * P2[n] - P3[n]) * w * w + (3 * P1[n] - P0[n] - 3 * P2[n] + P3[n]) * w * w * w); }, X = sp(1, w), Y = D.clamp(sp(2, w), y0 + 26, y0 + hs - 40), dx = sp(1, Math.min(1, w + 0.05)) - sp(1, Math.max(0, w - 0.05)), d = dx >= 0 ? 1 : -1; ctx.save(); D.rr(ctx, 10, y0, W - 20, hs, 12); ctx.clip(); mesange(ctx, X - 14 * d, Y, mob ? 1.05 : 1.25, d, T0 + i * 0.7, 0.12 * Math.sin(T0 * 3 + i)); ctx.restore(); } });
+      /* compte et réglage de l'écorce, sur le tronc */
+      function pasti(tx, x, y, a, s, col){ var l = D.tw(ctx, tx, s, 800) + 18, x1 = a === "left" ? x : a === "right" ? x - l : x - l / 2; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(16,26,43,.90)" : "rgba(255,255,255,.93)"; D.rr(ctx, x1, y - 13, l, 26, 8); ctx.fill(); }); D.T(ctx, tx, x1 + 9, y + 0.5, {s:s, w:800, c:col, a:"left"}); }
+      pasti("sombres : " + (ns - ms), 20, y0 + 22, "left", mob ? 14.5 : 16, D.INK); pasti("claires : " + (nc - mc), W - 20, y0 + 22, "right", mob ? 14.5 : 16, D.OTX);
+      var bx0 = mob ? 130 : 150, bx1 = W - (mob ? 104 : 140), by = y0 + hs - 22; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(16,26,43,.90)" : "rgba(255,255,255,.93)"; D.rr(ctx, 20, by - 14, W - 40, 28, 9); ctx.fill(); ctx.fillStyle = D.lin(ctx, bx0, 0, bx1, 0, [[0, "#ece8dd"], [1, "#2a2826"]]); D.rr(ctx, bx0, by - 4, bx1 - bx0, 8, 4); ctx.fill(); ctx.strokeStyle = dk ? "rgba(255,255,255,.4)" : "rgba(15,27,45,.35)"; ctx.lineWidth = 1; ctx.stroke(); }); D.T(ctx, mob ? "écorce claire" : "écorce claire", bx0 - 14, by + 0.5, {s:14, w:700, c:D.MUT, a:"right"}); D.T(ctx, "noircie", bx1 + 14, by + 0.5, {s:14, w:700, c:D.MUT, a:"left"}); var hx = D.lerp(bx0, bx1, b); if (!on) D.appel(ctx, hx, by, 8, "#e08a1e", T0); D.dot(ctx, hx, by, "#e08a1e", 7.5); G.B = [bx0, bx1, by];
+      /* graphique : part de l'allèle sombre */
+      var y1 = y0 + hs + 10, hg = H - y1 - 14, nx = on ? GMX : Math.max(GMX, Math.ceil((g + 2) / 5) * 5), A; D.card(ctx, 10, y1, W - 20, hg); D.T(ctx, "part de l'allèle sombre", 24, y1 + 17, {s:14.5, w:800, c:BL, a:"left"}); A = D.plot(ctx, {L:72, R:W - 34, T:y1 + 36, B:y1 + hg - 42, x0:0, x1:nx, y0:0, y1:1, xt:[0, 0.2, 0.4, 0.6, 0.8, 1].map(function(z){ return [z * nx, null]; }), yt:[0, 0.5, 1].map(function(z){ return [z, null]; })});
+      [0, 0.5, 1].forEach(function(z){ D.T(ctx, D.fx(z * 100, 0) + " %", A.L - 9, A.Y(z), {s:14, w:600, c:D.MUT, a:"right"}); }); for (i = 0; i <= nx; i += nx <= 20 ? 5 : nx <= 40 ? 10 : 20) D.T(ctx, String(i), A.X(i), A.B + 13, {s:14, w:600, c:D.MUT}); D.T(ctx, "générations", A.R + 4, A.B + 28, {s:14, w:700, c:D.MUT, a:"right"});
+      if (on){ var xs = A.X(NB), al = D.u(t, 12.9, 13.6); if (al > 0){ ctx.save(); ctx.globalAlpha *= al; ctx.fillStyle = "rgba(60,55,50,.13)"; ctx.fillRect(xs, A.T, A.R - xs, A.B - A.T); D.T(ctx, "écorce noircie", (xs + A.R) / 2, A.T + 11, {s:14, w:700, c:D.MUT}); ctx.restore(); } }
+      var q = st.h[0], PR = [[A.X(0), A.Y(q)]], lim = on ? g : nx; for (i = 0; i < lim; i++){ var fi = i < g ? st.f[i] : f, wb = (1 - (1 - q) * (1 - q)) * fi[0] + (1 - q) * (1 - q) * fi[1]; q = wb > 0 ? q * fi[0] / wb : q; PR.push([A.X(i + 1), A.Y(q)]); } if (PR.length > 1) D.line(ctx, PR, D.MUT, 2, [5, 4]); D.line(ctx, st.h.map(function(v, i){ return [A.X(i), A.Y(v)]; }), BL, 3.2); st.h.forEach(function(v, i){ if (i < g) D.disc(ctx, A.X(i), A.Y(v), 4, BL); }); D.dot(ctx, A.X(g), A.Y(p), BL, 6.5); if (!mob) D.seg(ctx, [["simulée", BL], ["   prévue sans hasard (- - -)", D.MUT]], W - 24, y1 + 17, 13.5, "right", 700);
+      V.end();
+      /* cases et note */
+      ro.set(0, String(g)); ro.set(1, D.fx(p, 3)); ro.set(2, D.fx(f[0], 2) + " / " + D.fx(f[1], 2)); ro.set(3, D.fx(ns / N * 100, 0) + " % des naissances");
+      var ec = Math.abs(f[0] - f[1]); nt("Écorce " + (b < 0.4 ? "claire" : b > 0.6 ? "noircie" : "intermédiaire") + " : " + (ec < 0.01 ? "aucune forme n'est favorisée." : (f[0] > f[1] ? "les sombres" : "les claires") + " sont favorisées, avec un écart de valeur sélective de " + D.fx(ec, 2) + ".") + " Points : population simulée ; pointillés : prévision sans hasard. Valeurs d'exemple."); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.run){ st.u += dt / 3.4; if (st.u >= 1){ suivante(); if (!auto.value){ st.run = false; st.u = 0.14; } } } render(); }).play(); raz(); drive(0);
   }
 });
+})();
+/* </v8 ub-c10-vis-selection-phalenes> */
 
 })();
 /* BIO3D-END:s_c10_selection.js */

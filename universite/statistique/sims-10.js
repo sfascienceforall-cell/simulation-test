@@ -355,54 +355,81 @@ function gauge(c,S,v,y,L,R){
   if(isFinite(v)) S.draw.dot(c,X(UI.clamp(v,-1,1)),y,8,P.ink);
 }
 
+/* <v8 us-c10-nuage-coefficient-r> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D » : chaque point pousse r vers +1 (bleu) ou vers −1 (orange) selon son côté de la croix des moyennes ; le nuage change de forme, r = bleu − orange */
+var H = 604, BLp = "#1a5fa8", ORp = "#dd7a1c", FORMES = [["lin", "Relation linéaire"], ["neg", "Relation linéaire décroissante"], ["u", "Parabole (relation en U)"], ["circ", "Cercle"], ["grp", "Deux sous-groupes"], ["out", "Linéaire + un point extrême"]];
+/* même tirage que l'ancienne page : 777 + N */
+function nuage(f, bz, N){ var r = ST.rng(777 + N), L = [], i, t, g, x, y; for (i = 0; i < N; i++){ var e1 = ST.randn(r), e2 = ST.randn(r), u = r() * 2 - 1;
+    if (f === "neg"){ x = u; y = -u + bz * e1; } else if (f === "u"){ x = u; y = 2 * u * u - 0.7 + bz * 0.5 * e1; } else if (f === "circ"){ t = r() * 2 * Math.PI; x = Math.cos(t) + bz * 0.3 * e1; y = Math.sin(t) + bz * 0.3 * e2; }
+    else if (f === "grp"){ g = i % 2 ? 0.8 : -0.8; x = g + 0.45 * e1 * (0.4 + bz); y = g - 0.5 * (x - g) + 0.45 * e2 * (0.4 + bz); } else { x = u; y = u + bz * e1; }
+    L.push([x, y]); } if (f === "out") L[0] = [1.9, -2.6]; return L; }
+/* r, part bleue (produits positifs), part orange (produits négatifs), moyennes, droite */
+function bilan(P){ var n = P.length, mx = 0, my = 0, xx = 0, yy = 0, p = 0, q = 0; P.forEach(function(a){ mx += a[0] / n; my += a[1] / n; }); P.forEach(function(a){ var u = a[0] - mx, v = a[1] - my; xx += u * u; yy += v * v; if (u * v > 0) p += u * v; else q -= u * v; }); var d = Math.sqrt(xx * yy); return {mx:mx, my:my, p:p / d, q:q / d, r:(p - q) / d, a:(p - q) / xx}; }
 SFA.sim({
   id:"us-c10-nuage-coefficient-r", ch:"c10", tag:"Classique · P1",
   titre:"Nuage de points et coefficient de corrélation r",
-  resume:"Quel r pour quel nuage ? Un lien très net peut donner r ≈ 0 s'il n'est pas linéaire.",
-  but:"Choisis la forme du nuage, augmente le bruit et lis r. Attrape un point à la souris ou au doigt et déplace-le : r réagit tout de suite. Observe les formes qui ont un r proche de 0 alors que les deux variables sont fortement liées.",
+  resume:"Chaque point pousse r vers +1 ou vers −1. Un lien très net peut donner r ≈ 0 s'il n'est pas linéaire.",
+  but:"La croix passe par les deux moyennes. Un point bleu (les deux valeurs au-dessus, ou les deux au-dessous de leur moyenne) pousse r vers +1, un point orange vers −1. Attrape un point et déplace-le : son rectangle montre son poids. Change la forme du nuage et le bruit.",
   aRetenir:"r ∈ [−1 ; 1] mesure uniquement la force du lien linéaire ; r² est la part de variance de y expliquée par la droite. r = 0 n'implique pas l'indépendance.",
   piege:"Un seul point extrême peut créer ou détruire une corrélation. Mélanger deux sous-groupes peut inverser le signe de r.",
-  build:function(k,S){
-    var c=UI.canvas(k,330,.8,430), mv={};
-    function reset(){ mv={}; }
-    var sh=k.select("Forme du nuage",[["lin","Relation linéaire"],["neg","Relation linéaire décroissante"],["u","Parabole (relation en U)"],["circ","Cercle"],["grp","Deux sous-groupes"],["out","Linéaire + un point extrême"]],"lin",reset);
-    var bz=k.slider("Bruit",0,1,0.05,0.3,"",reset);
-    var n=k.slider("Nombre de points",10,200,5,60,"",reset);
-    k.button("Replacer les points",reset);
-    var ro=k.readouts(["r","r²","Pente de la droite"]);
-    var nt=k.note("","");
-    var lay={}, pts=[];
-    UI.drag(c,function(){ if(!lay.ax) return []; return pts.map(function(p,i){ return {id:i,x:lay.ax.X(p[0]),y:lay.ax.Y(p[1]),r:12}; }); },
-      function(id,q){ mv[id]=[UI.clamp(lay.ax.ix(q.x),-2.5,2.5),UI.clamp(lay.ax.iy(q.y),-3,3)]; k.redraw(); });
-    k.draw(function(){
-      var N=n.value, r=ST.rng(777+N), x=[], y=[], i, t, g;
-      for(i=0;i<N;i++){ var e1=ST.randn(r), e2=ST.randn(r), u=r()*2-1;
-        if(sh.value==="lin"){ x.push(u); y.push(u+bz.value*e1); }
-        else if(sh.value==="neg"){ x.push(u); y.push(-u+bz.value*e1); }
-        else if(sh.value==="u"){ x.push(u); y.push(2*u*u-0.7+bz.value*0.5*e1); }
-        else if(sh.value==="circ"){ t=r()*2*Math.PI; x.push(Math.cos(t)+bz.value*0.3*e1); y.push(Math.sin(t)+bz.value*0.3*e2); }
-        else if(sh.value==="grp"){ g=i%2; x.push((g?0.8:-0.8)+0.45*e1*(0.4+bz.value)); y.push((g?0.8:-0.8)-0.5*(x[i]-(g?0.8:-0.8))+0.45*e2*(0.4+bz.value)); }
-        else { x.push(u); y.push(u+bz.value*e1); }
-      }
-      if(sh.value==="out"){ x[0]=1.9; y[0]=-2.6; }
-      var nmoved=0; for(i=0;i<N;i++) if(mv[i]){ x[i]=mv[i][0]; y[i]=mv[i][1]; nmoved++; }
-      pts=x.map(function(v,j){ return [v,y[j]]; });
-      var rr=corr(x,y), f=ols(x,y);
-      c.clear(); var ax=S.draw.axes(c,{x0:-2.5,x1:2.5,y0:-3,y1:3,xl:"x",yl:"y",stepX:1,stepY:1,b:70,t:20}); lay.ax=ax;
-      S.draw.fn(c,ax,function(xx){ return f.a*xx+f.b; },P.red,2.4,[6,4]);
-      for(i=0;i<N;i++){ var spec=(i===0&&sh.value==="out"), mvd=!!mv[i]; S.draw.dot(c,ax.X(x[i]),ax.Y(y[i]),spec||mvd?6.5:4,spec?P.red:mvd?P.orange:S.draw.tint(P.mat,.85)); }
-      S.draw.display(c,"r = "+S.fmt(rr,2),ax.R-62,ax.T+34,{w:112,h:46,caption:"coefficient de corrélation"});
-      gauge(c,S,rr,c.H-26,ax.L+10,ax.R-10);
-      UI.hint(c,"attrape un point",ax.L+80,ax.T+10,P.mat);
-      ro.set(0,S.fmt(rr,3)); ro.set(1,S.fmt(rr*rr,3)); ro.set(2,S.fmt(f.a,2));
-      if(nmoved) nt.set(nmoved+" point(s) déplacé(s) (en orange) : r vaut maintenant "+S.fmt(rr,2)+". Un ou deux points suffisent à changer le verdict ; « Replacer les points » rétablit le nuage.","warn");
-      else if(Math.abs(rr)<0.2&&(sh.value==="u"||sh.value==="circ")) nt.set("r proche de 0 alors que y est une fonction nette de x : r ne détecte que les liens linéaires.","warn");
-      else if(sh.value==="grp") nt.set("Chaque sous-groupe a une pente négative, l'ensemble est lié positivement : r global ne dit rien des sous-groupes.","warn");
-      else if(sh.value==="out") nt.set("Le point rouge à lui seul fait chuter r. Calcule toujours r avec et sans les valeurs extrêmes. Déplace-le pour voir.","warn");
-      else nt.set("Plus le bruit est grand, plus r s'éloigne de ±1. Essaie de déplacer un point loin du nuage.","ok");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.8, T0 = 0, G = {}, mv = {}, nm = 0, drag = -1, sur = -1, wake = 5, P = [], C = [], zx = 1.3, zy = 1.9;
+    function reset(){ demo.stop(); mv = {}; nm = 0; drag = sur = -1; wake = 4; }
+    var sh = k.select("Forme du nuage", FORMES, "lin", reset), bz = k.slider("Bruit", 0, 1, 0.05, 0.3, "", reset), n = k.slider("Nombre de points", 10, 200, 5, 60, "", reset);
+    k.button("Replacer les points", reset, true); var demo = D.demo(k, function(){ mv = {}; nm = 0; bz.set(0.3); n.set(60); drive(0); }), ro = k.readouts(["r", "r²", "Pente de la droite"]), nt = D.note(k);
+    var F = {}; ["lin", "neg", "u", "out"].forEach(function(f){ F[f] = nuage(f, 0.3, 60); F[f].b = bilan(F[f]); }); C = P = F.lin.slice(); var f2 = function(v){ return D.fx(v, 2); };
+    var ET = [[0, "lin"], [7.4, "neg"], [12.2, "u"], [17.4, "out"], [23.2, "u"], [28.6, "lin"]];
+    function drive(t){ var i = 0, u, a, b, s; while (i < ET.length - 1 && t >= ET[i + 1][0]) i++; b = F[ET[i][1]]; a = i ? F[ET[i - 1][1]] : b; if (String(sh.value) !== ET[i][1]) sh.set(ET[i][1]);
+      P = b.map(function(q, j){ s = (j * 7 % 60) / 60 * 0.45; u = i === 0 ? 1 : D.ease((t - ET[i][0] - s) / 0.95); var x = D.lerp(a[j][0], q[0], u), y = D.lerp(a[j][1], q[1], u), w = t < 3 ? (1 - D.ease(t / 2.6)) * 0.35 + 0.02 : 0.02; return [x + w * Math.sin(t * 2.1 + j * 2.4) * 0.5, y + w * Math.cos(t * 1.8 + j * 1.7)]; }); if (t > 3) P = P.map(function(q, j){ return i && t - ET[i][0] < 1.5 ? q : b[j].slice(); }); C = P; G.mue = t < 3 || (i && t - ET[i][0] < 1.5); }
+    var TI = [[0, "Un nombre résume-t-il un nuage ?"],
+      [3.2, [["Nuage qui monte : "], ["r ≈ " + f2(F.lin.b.r), D.BLUE]], ["le bleu pousse r vers +1, l'orange vers −1", "bleu vers +1, orange vers −1"]],
+      [7.4, [["Nuage qui descend"]]], [8.95, [["Nuage qui descend : "], ["r ≈ " + f2(F.neg.b.r), D.OTX]], ["presque tous les points sont orange"]],
+      [12.2, [["Nuage en U"]]], [13.75, [["Nuage en U : "], ["r ≈ " + f2(F.u.b.r), D.RED]], ["lien net, mais bleu et orange s'annulent presque", "bleu et orange s'annulent presque"]],
+      [17.4, [["Un seul point s'écarte"]]], [18.95, [["Un seul point : "], ["r ≈ " + f2(F.out.b.r), D.RED]], ["sans lui, r vaudrait " + f2(bilan(F.out.slice(1)).r)]],
+      [23.2, [["Non : "], ["r ne voit que les droites", D.RED]], ["regarde toujours le nuage avant de lire r", "regarde le nuage avant de lire r"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), b = -1, bd = 18; if (G.A) C.forEach(function(a, i){ var d = Math.hypot(p.x - G.A.X(a[0]), p.y - G.A.Y(a[1])); if (d < bd){ bd = d; b = i; } });
+      if (type === "move"){ c.cv.style.cursor = b >= 0 ? "grab" : "default"; if (b !== sur && !demo.on){ sur = b; wake = 1; } return; }
+      if (type === "down" && b >= 0){ if (demo.on){ var z = P.map(function(a){ return a.slice(); }); demo.stop(); mv = {}; nm = 0; C = P = z; cible(); } drag = sur = b; c.cv.style.cursor = "grabbing"; }
+      if (type === "drag" && drag >= 0){ if (!mv[drag]) nm++; mv[drag] = [D.clamp(D.clamp(G.A.ix(p.x), -zx, zx), -2.5, 2.5), D.clamp(D.clamp(G.A.iy(p.y), -zy, zy), -3, 3)]; cible(); P[drag] = mv[drag].slice(); }
+      if (type === "up") drag = -1; wake = 2; render(0); });
+    function cible(){ C = nuage(String(sh.value), +bz.value, +n.value); for (var i in mv) if (C[i]) C[i] = mv[i]; if (P.length !== C.length) P = C.map(function(a, j){ return P[j] ? P[j].slice() : a.slice(); }); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), i, f = String(sh.value), ok = true;
+      if (!on){ cible(); P = P.map(function(a, j){ var b = C[j], dx = b[0] - a[0], dy = b[1] - a[1]; if (Math.abs(dx) + Math.abs(dy) < 0.004) return b.slice(); ok = false; var s = Math.min(1, (dt || 0.02) * 7); return [a[0] + dx * s, a[1] + dy * s]; }); if (!ok) wake = Math.max(wake, 0.5); }
+      var B = bilan(C), BP = bilan(P), N = P.length, spec = f === "out" && !mv[0] ? 0 : -1;
+      if (on){ var h = D.titre(t, TI), cont = t >= 8.95 && t < 9.2 || t >= 13.75 && t < 14 || t >= 18.95 && t < 19.2; if (h[2]){ D.head(ctx, W, h[1], h[2], null, cont ? 1 : D.u(t, h[0], h[0] + 0.25)); } else { var z0 = mob ? 23 : 27, TT = typeof h[1] === "string" ? [[h[1]]] : h[1]; D.card(ctx, 10, 10, W - 20, 72); while (z0 > 15 && D.segW(ctx, TT, z0) > W - 46) z0 -= 0.5; ctx.save(); ctx.globalAlpha *= D.u(t, h[0], h[0] + 0.25); D.seg(ctx, TT, 24, h[0] ? 37.5 : 47, z0, "left"); ctx.restore(); } }
+      else { var ab = Math.abs(B.r), cr = B.r > 0 ? D.BLUE : D.OTX, tx = nm ? [nm + (nm > 1 ? " points déplacés" : " point déplacé") + " : r a suivi"] : (f === "u" || f === "circ") && ab < 0.3 ? ["le lien est net, mais ce n'est pas une droite", "lien net, mais pas une droite"] : f === "grp" ? ["chaque sous-groupe descend, l'ensemble monte"] : f === "out" ? ["un seul point extrême suffit à changer r"] : ab > 0.995 ? ["tous les points sont sur la droite"] : [(ab > 0.7 ? "lien linéaire fort" : ab > 0.3 ? "lien linéaire moyen" : "lien linéaire faible") + " : attrape un point pour voir", "attrape un point pour voir"]; D.head(ctx, W, [["r " + (ab > 0.99999 ? "= " + (B.r > 0 ? "1" : "−1") : "≈ " + f2(B.r)), cr]], tx); }
+      /* ---- nuage ---- */
+      D.card(ctx, 10, 90, W - 20, 366); if (drag < 0){ var mx = 1.18, my = 1.5; C.forEach(function(a){ mx = Math.max(mx, Math.abs(a[0]) * 1.1); my = Math.max(my, Math.abs(a[1]) * 1.1); }); if (on){ mx = t > 17.2 && t < 23.2 ? 2.12 : 1.15; my = t > 17.2 && t < 23.2 ? 2.9 : 1.68; } mx = Math.min(mx, 2.6); my = Math.min(my, 4.6); var e = Math.min(1, (dt || 0.03) * 4); zx = Math.abs(mx - zx) < 0.004 ? mx : zx + (mx - zx) * e; zy = Math.abs(my - zy) < 0.004 ? my : zy + (my - zy) * e; if (zx !== mx || zy !== my) wake = Math.max(wake, 0.4); }
+      var L = 38, R = W - 24, T = 106, Bt = 436, A = G.A = {X:function(v){ return (L + R) / 2 + v / zx * (R - L) / 2; }, Y:function(v){ return (T + Bt) / 2 - v / zy * (Bt - T) / 2; }, ix:function(p){ return (p - (L + R) / 2) / (R - L) * 2 * zx; }, iy:function(p){ return ((T + Bt) / 2 - p) / (Bt - T) * 2 * zy; }}, X0 = A.X(BP.mx), Y0 = A.Y(BP.my);
+      D.raw(ctx, function(){ var b = dk ? "rgba(90,150,235,.13)" : "rgba(26,95,168,.075)", o = dk ? "rgba(255,162,92,.11)" : "rgba(224,138,30,.10)"; D.rr(ctx, L, T, R - L, Bt - T, 8); ctx.save(); ctx.clip(); [[X0, T, R, Y0, b], [L, Y0, X0, Bt, b], [L, T, X0, Y0, o], [X0, Y0, R, Bt, o]].forEach(function(z){ ctx.fillStyle = z[4]; ctx.fillRect(z[0], z[1], z[2] - z[0], z[3] - z[1]); }); ctx.restore(); });
+      D.line(ctx, [[X0, T], [X0, Bt]], D.MUT, 1.4, [5, 4]); D.line(ctx, [[L, Y0], [R, Y0]], D.MUT, 1.4, [5, 4]);
+      /* droite des moindres carrés, coupée au cadre */
+      var ya = BP.my + BP.a * (-zx - BP.mx), yb = BP.my + BP.a * (zx - BP.mx); ctx.save(); ctx.beginPath(); ctx.rect(L, T, R - L, Bt - T); ctx.clip(); D.line(ctx, [[L, A.Y(ya)], [R, A.Y(yb)]], D.INK, 2); ctx.restore();
+      /* rectangle du point tenu, survolé ou extrême : son poids dans r */
+      var vr = drag >= 0 ? drag : sur >= 0 && !on ? sur : spec >= 0 && (!on || t > 18.3 && t < 23.2) ? spec : -1; if (vr >= 0 && P[vr]){ var px = A.X(P[vr][0]), py = A.Y(P[vr][1]), po = (P[vr][0] - BP.mx) * (P[vr][1] - BP.my) > 0; D.raw(ctx, function(){ ctx.fillStyle = D.rgba(po ? BLp : ORp, dk ? 0.35 : 0.24); ctx.fillRect(Math.min(X0, px), Math.min(Y0, py), Math.abs(px - X0), Math.abs(py - Y0)); }); D.raw(ctx, function(){ ctx.strokeStyle = po ? BLp : ORp; ctx.lineWidth = 1.4; ctx.strokeRect(Math.min(X0, px), Math.min(Y0, py), Math.abs(px - X0), Math.abs(py - Y0)); }); }
+      var rp = N > 120 ? 4.2 : N > 80 ? 5 : mob ? 5.4 : 6.2; D.raw(ctx, function(){ P.forEach(function(a, j){ var x = A.X(a[0]), y = A.Y(a[1]), pos = (a[0] - BP.mx) * (a[1] - BP.my) > 0, g = j === vr || mv[j]; D.disc(ctx, x, y, (g ? rp + 2.4 : rp) + 1.5, dk ? D.N.card : "#ffffff"); D.disc(ctx, x, y, g ? rp + 2.4 : rp, pos ? (dk ? "#6ea8f5" : BLp) : (dk ? "#ffa25c" : ORp)); if (rp > 4.5) D.disc(ctx, x - rp * 0.3, y - rp * 0.32, rp * 0.3, "rgba(255,255,255,.35)"); }); });
+      if (!on && nm === 0 && P.length){ var hi = 0; P.forEach(function(a, j){ if (a[0] > P[hi][0]) hi = j; }); D.appel(ctx, A.X(P[hi][0]), A.Y(P[hi][1]), rp + 4, D.INK, T0); }
+      if (spec >= 0 && (!on || t > 18.3 && t < 23.2)) D.T(ctx, "point extrême", A.X(P[0][0]) + 11, A.Y(P[0][1]) - 19, {s:15, w:800, c:D.OTX, a:"right", halo:true});
+      D.T(ctx, "moyenne de x", X0, Bt + 11, {s:13, w:700, c:D.MUT}); ctx.save(); ctx.translate(L - 12, D.clamp(Y0, T + 62, Bt - 46)); ctx.rotate(-Math.PI / 2); D.T(ctx, "moyenne de y", 0, 0, {s:13, w:700, c:D.MUT}); ctx.restore();
+      D.raw(ctx, function(){ D.line(ctx, [[L, T - 2], [L, Bt], [R, Bt]], dk ? "#8a97aa" : "#5f6b7a", 1.5); }); D.T(ctx, "y", L - 13, T + 4, {s:15, w:800, c:D.INK}); D.T(ctx, "x", R - 4, Bt + 11, {s:15, w:800, c:D.INK});
+      /* ---- jauge : le bleu pousse à droite, l'orange ramène à gauche ---- */
+      var y0 = 464, gL = 40, gR = W - 40, X = function(v){ return gL + (v + 1) / 2 * (gR - gL); }, K = on ? BP : B, bu = [y0 + 36, y0 + 50]; D.card(ctx, 10, y0, W - 20, 130); if (!on && !ok) K = BP;
+      D.raw(ctx, function(){ D.rr(ctx, gL, bu[0], gR - gL, 27, 5); ctx.fillStyle = dk ? "#24344f" : "#edf1f6"; ctx.fill(); ctx.fillStyle = dk ? "#6ea8f5" : BLp; ctx.fillRect(X(0), bu[0], X(K.p) - X(0), 13); ctx.fillStyle = dk ? "#ffa25c" : ORp; ctx.fillRect(X(K.p - K.q), bu[1], X(K.p) - X(K.p - K.q), 13); D.line(ctx, [[X(K.p), bu[0]], [X(K.p), bu[1] + 13]], dk ? "#dfe9f8" : "#13233a", 1.5); });
+      [-1, -0.5, 0, 0.5, 1].forEach(function(z){ D.line(ctx, [[X(z), bu[1] + 13], [X(z), bu[1] + 19]], D.MUT, 1.4); D.T(ctx, z ? D.nz(z, 1).replace(/^(\d)/, "+$1") : "0", X(z), bu[1] + 29, {s:13.5, w:700, c:D.MUT}); }); D.raw(ctx, function(){ D.line(ctx, [[X(0), bu[0] - 2], [X(0), bu[1] + 13]], dk ? "#8a97aa" : "#5f6b7a", 1.3); });
+      var xr = X(K.r); D.line(ctx, [[xr, bu[0] - 4], [xr, bu[1] + 16]], D.RED, 3.4); ctx.fillStyle = D.RED; ctx.beginPath(); ctx.moveTo(xr, bu[0] - 2); ctx.lineTo(xr - 7, bu[0] - 12); ctx.lineTo(xr + 7, bu[0] - 12); ctx.closePath(); ctx.fill(); D.T(ctx, "r", D.clamp(xr, 24, W - 24), y0 + 14, {s:18, w:800, c:D.RED});
+      D.seg(ctx, mob ? [["r ≈ "], [f2(K.p), D.BLUE], [" − "], [f2(K.q), D.OTX], [" ≈ "], [f2(K.r), D.RED]] : [["r = "], ["bleu", D.BLUE], [" − "], ["orange", D.OTX], [" ≈ "], [f2(K.p), D.BLUE], [" − "], [f2(K.q), D.OTX], [" ≈ "], [f2(K.r), D.RED]], W / 2, y0 + 110, mob ? 17 : 18, "center");
+      V.end();
+      var ex = Math.abs(K.r) > 0.999999; ro.set(0, ex ? (K.r > 0 ? "1" : "−1") : "≈ " + D.fx(K.r, 3)); ro.set(1, ex ? "1" : "≈ " + D.fx(K.r * K.r, 3)); ro.set(2, "≈ " + f2(K.a));
+      if (on) nt("La croix passe par les deux moyennes : un point bleu pousse r vers +1, un point orange vers −1."); else if (nm) nt((nm > 1 ? nm + " points déplacés" : "1 point déplacé") + " : r vaut maintenant ≈ " + f2(B.r) + ". Un ou deux points suffisent à changer le verdict ; « Replacer les points » rétablit le nuage.", "warn");
+      else if (Math.abs(B.r) < 0.3 && (f === "u" || f === "circ")) nt("r proche de 0 alors que les deux variables sont liées : r ne détecte que les liens linéaires.", "warn"); else if (f === "grp") nt("Chaque sous-groupe a une pente négative, l'ensemble est lié positivement : r global ne dit rien des sous-groupes.", "warn"); else if (f === "out") nt("À lui seul, le point extrême fait chuter r. Calcule toujours r avec et sans les valeurs extrêmes. Déplace-le pour voir.", "warn"); else nt("Plus le bruit est grand, plus r s'éloigne de ±1. Essaie de déplacer un point loin du nuage.", "ok"); }
+    k.draw(function(){ wake = Math.max(wake, 3); render(0.02); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(dt); } else if ((wake -= dt) > 0 || drag >= 0) render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 us-c10-nuage-coefficient-r> */
 
 /* <v8 us-c10-droite-moindres-carres> */
 (function(){
@@ -755,53 +782,81 @@ SFA.sim({
 });
 })();
 
+/* <v8 us-c10-regression-logistique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : 40 patients, une droite qui sort de [0 ; 1], puis la courbe en S qui s'ajuste ; l'équation suit */
+var M = D.M, H = 620, XM = 12;
 SFA.sim({
   id:"us-c10-regression-logistique", ch:"c10", tag:"Option · introduction",
   titre:"Régression logistique : probabilité, odds et courbe en S",
   resume:"Expliquer un événement oui/non (complication) par une variable continue : p = 1/(1 + e^−(β₀ + β₁x)).",
-  but:"40 patients : concentration d'un biomarqueur (x) et survenue d'une complication (0/1, points rouges en haut). Glisse la courbe en S par ses deux poignées (centre et pente), ou cherche l'ajustement optimal, et lis la probabilité, les odds et l'odds ratio.",
+  but:"40 patients fictifs : concentration d'un biomarqueur (x) et survenue d'une complication (points pleins en haut) ou non (cercles en bas). Glisse la courbe en S par ses poignées, verte (centre) et orange (pente), ou cherche l'ajustement optimal ; glisse le point bleu pour lire la probabilité, les odds (la cote) et l'odds ratio.",
   aRetenir:"ln(odds) = β₀ + β₁x. e<sup>β₁</sup> est l'odds ratio pour une augmentation de x d'une unité. La probabilité vaut 50 % en x = −β₀/β₁. Les coefficients se trouvent par maximum de vraisemblance, pas par moindres carrés.",
   piege:"Une droite ajustée sur des 0/1 prédit des « probabilités » hors de [0 ; 1] ; la sigmoïde reste entre 0 et 1. Un OR de e<sup>β₁</sup> concerne les odds, pas la probabilité.",
-  build:function(k,S){
-    var c=UI.canvas(k,330,.78,420), r=ST.rng(2), X=[], Y=[], i;
-    for(i=0;i<40;i++){ var x=0.25+i*0.25; X.push(x); Y.push(r()<1/(1+Math.exp(-(-3.5+0.7*x)))?1:0); }
-    function ll(b0,b1){ var s=0; for(var j=0;j<40;j++){ var p=1/(1+Math.exp(-(b0+b1*X[j]))); p=Math.min(1-1e-12,Math.max(1e-12,p)); s+=Y[j]?Math.log(p):Math.log(1-p); } return s; }
-    function fit(){ var b0=0,b1=0,j; for(var it=0;it<50;it++){ var g0=0,g1=0,h00=0,h01=0,h11=0; for(j=0;j<40;j++){ var p=1/(1+Math.exp(-(b0+b1*X[j]))), w=p*(1-p); g0+=Y[j]-p; g1+=(Y[j]-p)*X[j]; h00+=w; h01+=w*X[j]; h11+=w*X[j]*X[j]; }
-      var det=h00*h11-h01*h01; b0+=(h11*g0-h01*g1)/det; b1+=(-h01*g0+h00*g1)/det; } return [b0,b1]; }
-    var best=fit(), lin=ols(X,Y), llmax=ll(best[0],best[1]);
-    var b0=k.slider("β₀ (ordonnée)",-10,2,0.1,-1,"");
-    var b1=k.slider("β₁ (effet du biomarqueur)",-0.5,2.5,0.05,0.2,"");
-    var x0=k.slider("Biomarqueur x pour lire la probabilité",0,10,0.25,6,"");
-    var cmp=k.toggle("Comparer à une droite ajustée par moindres carrés",false);
-    k.button("Ajustement optimal (maximum de vraisemblance)",function(){ b0.set(Math.round(best[0]*10)/10); b1.set(Math.round(best[1]*100)/100); },true);
-    var ro=k.readouts(["Probabilité en x","Odds en x","OR pour +1 unité","x où p = 50 %","Log-vraisemblance (max : "+S.fmt(llmax,1)+")"]);
-    var nt=k.note("","");
-    var lay={};
-    function handles(){ var B1=b1.value, x50=B1!==0?-b0.value/B1:5; return {x50:x50, x90:B1>0.02?x50+Math.log(9)/B1:null}; }
-    UI.drag(c,function(){ if(!lay.ax) return []; var h=handles(), out=[{id:"c",x:lay.ax.X(h.x50),y:lay.ax.Y(0.5),r:18},{id:"x0",x:lay.ax.X(x0.value),y:lay.ax.Y(1/(1+Math.exp(-(b0.value+b1.value*x0.value)))),r:14}]; if(h.x90!==null&&h.x90<10.5) out.push({id:"s",x:lay.ax.X(h.x90),y:lay.ax.Y(0.9),r:18}); return out; },
-      function(id,q){ var h=handles(), B1=b1.value, xv=UI.clamp(lay.ax.ix(q.x),0,10.5);
-        if(id==="c"){ var nb0=-B1*xv; b0.set(UI.clamp(Math.round(nb0*10)/10,-10,2)); }
-        else if(id==="s"){ var d=Math.max(0.3,xv-h.x50), nb1=Math.log(9)/d, nb0=-nb1*h.x50; b1.set(UI.clamp(Math.round(nb1*20)/20,0.05,2.5)); b0.set(UI.clamp(Math.round(nb0*10)/10,-10,2)); }
-        else x0.set(UI.clamp(Math.round(xv*4)/4,0,10)); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var ax=S.draw.axes(c,{x0:0,x1:10.5,y0:-0.15,y1:1.15,xl:"biomarqueur x",yl:"probabilité de complication",stepX:1,stepY:0.25,t:20}); lay.ax=ax;
-      S.draw.line(c,ax.L,ax.Y(0.5),ax.R,ax.Y(0.5),S.draw.tint(P.grey,.6),1,[4,4]);
-      if(cmp.value) S.draw.fn(c,ax,function(x){ return lin.a*x+lin.b; },P.orange,2.4,[6,4]);
-      S.draw.area(c,ax,function(x){ return 1/(1+Math.exp(-(b0.value+b1.value*x))); },0,10.5,P.mat,0.08);
-      S.draw.fn(c,ax,function(x){ return 1/(1+Math.exp(-(b0.value+b1.value*x))); },P.mat,3.4);
-      for(i=0;i<40;i++){ var yy=Y[i]?1:0, jit=((i*37)%11-5)*0.006; S.draw.dot(c,ax.X(X[i]),ax.Y(yy+(Y[i]?0.07:-0.07)+jit),4,Y[i]?P.red:S.draw.tint(P.grey,.85)); }
-      var p=1/(1+Math.exp(-(b0.value+b1.value*x0.value))), h=handles();
-      S.draw.line(c,ax.X(x0.value),ax.Y(0),ax.X(x0.value),ax.Y(p),P.green,1.6,[4,4]); S.draw.line(c,ax.L,ax.Y(p),ax.X(x0.value),ax.Y(p),P.green,1.6,[4,4]); S.draw.dot(c,ax.X(x0.value),ax.Y(p),7,P.green);
-      S.draw.label(c,S.fmt(100*p,0)+" %",ax.X(x0.value)+10,ax.Y(p)+(p>0.5?16:-14),{color:P.green,align:"left",size:11.5});
-      if(h.x50>=0&&h.x50<=10.5) S.draw.dot(c,ax.X(h.x50),ax.Y(0.5),8.5,P.mat);
-      if(h.x90!==null&&h.x90<10.5) S.draw.dot(c,ax.X(h.x90),ax.Y(0.9),8.5,P.violet);
-      S.draw.legend(c,[[P.mat,"modèle logistique"],[P.red,"complication (1)"],[S.draw.tint(P.grey,.9),"pas de complication (0)"]].concat(cmp.value?[[P.orange,"droite (hors [0 ; 1])",1]]:[]),ax.L+8,ax.T+4);
-      UI.hint(c,"glisse le centre et la pente",ax.R-110,ax.B-14,P.mat);
-      var L=ll(b0.value,b1.value);
-      S.draw.display(c,S.fmt(L,1),ax.R-82,ax.B-84,{w:150,h:48,caption:"log-vraisemblance (max "+S.fmt(llmax,1)+")",color:L>=llmax-0.6?P.green:P.ink,size:18});
-      ro.set(0,S.fmt(100*p,1)+" %"); ro.set(1,p>0.9999?"> 10 000":S.fmt(p/(1-p),2)); ro.set(2,S.fmt(Math.exp(b1.value),2)); ro.set(3,b1.value===0?"—":S.fmt(-b0.value/b1.value,2)); ro.set(4,S.fmt(L,1));
-      nt.set(L>=llmax-0.6?"Tu as trouvé l'ajustement du maximum de vraisemblance : la vraisemblance ne peut plus guère augmenter.":cmp.value?"La droite orange sort de [0 ; 1] aux extrémités : une « probabilité » négative ou supérieure à 1 n'a pas de sens. La sigmoïde reste dans [0 ; 1].":"Rapproche la log-vraisemblance de son maximum ("+S.fmt(llmax,1)+") en glissant le centre (50 %) et la pente (point violet = 90 %).",L>=llmax-0.6?"ok":"");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = null, wake = 5, r = ST.rng(2), X = [], Y = [], i;
+    for (i = 0; i < 40; i++){ var x = 0.25 + i * 0.25; X.push(x); Y.push(r() < 1 / (1 + Math.exp(-(-3.5 + 0.7 * x))) ? 1 : 0); } var n1 = Y.reduce(function(a, b){ return a + b; }, 0);
+    function sg(z){ return 1 / (1 + Math.exp(-z)); }
+    function ll(b0, b1){ var s = 0; for (var j = 0; j < 40; j++){ var p = Math.min(1 - 1e-12, Math.max(1e-12, sg(b0 + b1 * X[j]))); s += Y[j] ? Math.log(p) : Math.log(1 - p); } return s; }
+    var best = (function(){ var b0 = 0, b1 = 0, j; for (var it = 0; it < 50; it++){ var g0 = 0, g1 = 0, a = 0, b = 0, d = 0; for (j = 0; j < 40; j++){ var p = sg(b0 + b1 * X[j]), w = p * (1 - p); g0 += Y[j] - p; g1 += (Y[j] - p) * X[j]; a += w; b += w * X[j]; d += w * X[j] * X[j]; } var q = a * d - b * b; b0 += (d * g0 - b * g1) / q; b1 += (-b * g0 + a * g1) / q; } return [b0, b1]; })(), lin = ols(X, Y), LM = ll(best[0], best[1]), O0 = Math.round(best[0] * 10) / 10, O1 = Math.round(best[1] * 100) / 100;
+    var b0 = k.slider("β₀ (ordonnée)", -10, 2, 0.1, -1, "", stop), b1 = k.slider("β₁ (effet du biomarqueur)", -0.5, 2.5, 0.01, 0.2, "", stop), x0 = k.slider("Biomarqueur x pour lire la probabilité", 0, 10, 0.25, 6, "", stop), cmp = k.toggle("Comparer à une droite ajustée par moindres carrés", false, stop);
+    k.button("Ajustement optimal (maximum de vraisemblance)", function(){ stop(); b0.set(O0); b1.set(O1); }, true);
+    var demo = D.demo(k, function(){ cmp.set(false); drive(0); }), ro = k.readouts(["Probabilité en x", "Odds en x", "OR pour +1 unité", "x où p = 50 %", "Log-vraisemblance (max : " + D.fx(LM, 1) + ")"]), nt = D.note(k), v = {b0:-1, b1:0.2, x:6, u:1};
+    function stop(){ demo.stop(); wake = 3; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var w = D.ease(D.u(t, 8.8, 11)); v = {b0:D.lerp(-1, O0, w), b1:D.lerp(0.2, O1, w), x:va(t, [[0, 3], [2.4, 6], [15.9, 6], [17.1, 7], [20.2, 7], [21.2, 6]]), u:D.ease(D.u(t, 7.4, 8.6))}; b0.set(Math.round(v.b0 * 10) / 10); b1.set(Math.round(v.b1 * 100) / 100); x0.set(Math.round(v.x * 4) / 4); }
+    var p6 = sg(O0 + O1 * 6), p7 = sg(O0 + O1 * 7), f2 = function(z){ return D.fx(z, 2); }, pc0 = function(p){ return D.fx(p * 100, 0) + " %"; };
+    var TI = [[0, "Biomarqueur à 6 : quel risque ?"],
+      [3.2, [["Avec une droite : "], [pc0(lin.a * 12 + lin.b) + " de risque !", "RO"]], ["impossible : une probabilité s'arrête à 100 %", "une probabilité s'arrête à 100 %"]],
+      [7.3, [["Un S "], ["reste entre 0 et 100 %", "BL"]]],
+      [11.4, [["Le mieux ajusté donne "], [pc0(p6), "BL"]], ["la courbe qui rend les 40 cas les plus vraisemblables", "la plus vraisemblable pour les 40 cas"]],
+      [15.7, [["Une unité de plus : "], ["cote × " + f2(Math.exp(O1)), "OR"]], ["risque ÷ non-risque passe de " + f2(p6 / (1 - p6)) + " à " + f2(p7 / (1 - p7))]],
+      [20.6, [["Biomarqueur 6 : "], ["environ " + pc0(p6) + " de risque", "BL"]], ["la courbe en S répond pour chaque valeur"]]];
+    function poignees(){ var B1 = +b1.value, B0 = +b0.value, x5 = B1 ? -B0 / B1 : null; return {x5:x5 !== null && x5 >= 0 && x5 <= XM ? x5 : null, x9:B1 > 0.02 && x5 + Math.log(9) / B1 < XM && x5 + Math.log(9) / B1 > 0 ? x5 + Math.log(9) / B1 : null}; }
+    c.pointer(function(type, qq){ var p = V.pt(qq), b = null, bd = 26; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; b = h; } }); wake = 3;
+      if (type === "move"){ c.cv.style.cursor = b ? "ew-resize" : "default"; return; } if (type === "down" && b){ stop(); drag = b[0]; G.x5 = +b1.value ? -b0.value / b1.value : 5; }
+      if (type === "drag" && drag){ var z = D.clamp(G.A.ix(p.x), 0, XM); if (drag === "x") x0.set(D.clamp(Math.round(z * 4) / 4, 0, 10)); if (drag === "c") b0.set(D.clamp(Math.round(-b1.value * z * 10) / 10, -10, 2)); if (drag === "s"){ var B = D.clamp(Math.round(Math.log(9) / Math.max(0.3, z - G.x5) * 100) / 100, 0.05, 2.5); b1.set(B); b0.set(D.clamp(Math.round(-B * G.x5 * 10) / 10, -10, 2)); } }
+      if (type === "up") drag = null; render(); });
+    function part(ctx, o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fn(); ctx.restore(); } }
+    function zt(B0, B1, fin){ return [["*z*", "EN"], [" = ", "EN"], [D.nz(B0, 1), "VE"], [B1 < 0 ? " − " : " + ", "EN"], [D.nz(Math.abs(B1), 2), "OR"], fin ? [" × " + fin, "EN"] : [" *x*", "EN"]]; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI); if (!on) v = {b0:+b0.value, b1:+b1.value, x:+x0.value, u:1}; var B0 = v.b0, B1 = v.b1, z = B0 + B1 * v.x, p = sg(z), L = ll(B0, B1), opt = L >= LM - 0.1, fl = function(x){ return lin.a * x + lin.b; }, fn = function(x){ return v.u >= 1 ? sg(B0 + B1 * x) : D.lerp(fl(x), sg(B0 + B1 * x), v.u); };
+      M.page(ctx, W, H); if (on){ ctx.save(); if (!h[2]) ctx.translate(0, 10); M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.25)); ctx.restore(); }
+      else M.head(ctx, W, [["*x* = " + D.nz(v.x, 2) + " : "], [(p > 0.995 && p < 1 ? "plus de 99 %" : p < 0.005 ? "moins de 1 %" : pc0(p)) + " de risque", "BL"]], opt ? ["c'est l'ajustement du maximum de vraisemblance", "maximum de vraisemblance"] : ["glisse les poignées pour coller aux 40 patients", "glisse les poignées"]);
+      /* ---- équation ---- */
+      var s = mob ? 25 : 30, eqs = {s:s, mx:W - 34}, ye = 122, log = [["*p*", "BL"], [" = ", "EN"], {f:[["1"], ["1 + e^{−*z*}"]]}, ["   ", "EN"]], E;
+      if (!on || (t >= 7.3 && t < 11.4)) E = [0, log.concat(zt(Math.round(B0 * 10) / 10, Math.round(B1 * 100) / 100))]; else if (t < 3.2) E = [0, [["*p*", "BL"], [" = ?", "EN"]]]; else if (t < 7.3) E = [3.2, [["*p*", "RO"], [" = 0,0987 × 12 − 0,0308 ≈ ", "EN"], ["1,15", "RO"]]];
+      else E = [t < 15 ? 11.4 : 20.6, [["*p*", "BL"], [" = ", "EN"], {f:[["1"], ["1 + e^{−" + f2(O0 + O1 * 6) + "}"]]}, [" ≈ ", "EN"], [f2(p6), "BL"], mob ? ["", "EN"] : ["     ", "EN"]].concat(mob ? [] : zt(O0, O1, "6"))];
+      if (on && t >= 15.7 && t < 20.6) E = [15.7, [["odds ratio = ", "EN"], ["e^{*β*₁}", "OR"], [" = ", "EN"], ["e^{" + f2(O1) + "}", "OR"], [" ≈ ", "EN"], [f2(Math.exp(O1)), "OR"]]];
+      part(ctx, on ? D.u(t, E[0], E[0] + 0.3) : 1, function(){ M.eq(ctx, E[1], W / 2, ye, eqs); });
+      /* ---- graphe ---- */
+      var A = G.A = M.axes(ctx, {L:mob ? 62 : 70, R:W - 30, T:182, B:478, x0:0, x1:XM, y0:-0.10, y1:1.2, xt:[2, 4, 6, 8, 10, 12].map(function(q){ return [q, String(q)]; }), yt:[[0, "0 %"], [0.5, "50 %"], [1, "100 %"]], ny:""}), y1 = A.Y(1), ya = A.Y(0), cx = A.X(v.x);
+      M.T(ctx, "probabilité de complication", 20, A.T - 20, {s:15.5, st:"i", c:"BL"}); M.line(ctx, [[A.L, y1], [A.R, y1]], "GR", 1.2, [5, 5]); M.T(ctx, "biomarqueur *x*", A.R + 10, ya + 35, {s:15.5, a:"right"});
+      var dr = on ? Math.min(D.u(t, 3.2, 3.6), 1 - D.u(t, 7.4, 8.2)) : cmp.value ? 1 : 0, dx = on ? D.lerp(0, XM, D.ease(D.u(t, 3.3, 5))) : XM;
+      if (dr > 0) part(ctx, dr, function(){ M.zone(ctx, function(g){ g.rect(A.L, A.T, A.R - A.L, y1 - A.T); }, "RO", 0.08); M.courbe(ctx, fl, A, 0, dx, "RO", 2.4, [8, 5]); if (dx >= XM){ M.pt(ctx, A.X(XM), A.Y(fl(XM)), "RO", 6); M.T(ctx, pc0(fl(XM)), A.X(XM) - 12, A.Y(fl(XM)) - 5, {s:18, c:"RO", st:"b", a:"right"}); } });
+      /* écart de chaque patient à la courbe, pendant l'ajustement */
+      var ga = on ? Math.min(D.u(t, 8.6, 9), 1 - D.u(t, 12.6, 13.2)) : drag === "c" || drag === "s" ? 1 : 0; if (ga > 0) part(ctx, ga * 0.75, function(){ X.forEach(function(q, j){ M.line(ctx, [[A.X(q), A.Y(Y[j])], [A.X(q), A.Y(fn(q))]], M.pale(ctx, Y[j] ? "EN" : "GR", 0.45), 1.3); }); });
+      var vs = !on || t >= 7.3; if (vs) M.courbe(ctx, fn, A, 0, XM, "BL", 3.4);
+      X.forEach(function(q, j){ if (Y[j]) M.pt(ctx, A.X(q), y1, "EN", mob ? 3.6 : 4.6); else M.cercle(ctx, A.X(q), ya, mob ? 3.6 : 4.6, "GR", 1.8, true); });
+      var yl = y1 - 15; M.pt(ctx, A.L + 12, yl, "EN", 4.5); M.T(ctx, "complication (" + n1 + ")", A.L + 22, yl, {s:15}); M.cercle(ctx, 27, ya + 35, 4.5, "GR", 1.8, true); M.T(ctx, "pas de complication (" + (40 - n1) + ")", 38, ya + 35, {s:mob ? 14.5 : 15, c:"GR"});
+      /* lecture en x */
+      var lec = vs && (!on || t > 11.2), q0 = on && !vs ? 1 : 0; M.line(ctx, [[cx, ya], [cx, lec ? A.Y(p) : q0 && dr < 0.5 ? y1 + 12 : ya]], "BL", 1.7, [5, 4]); if (lec) M.line(ctx, [[A.L, A.Y(p)], [cx, A.Y(p)]], "BL", 1.7, [5, 4]);
+      if (on && t < 3.3) part(ctx, 1 - D.u(t, 3, 3.3), function(){ M.T(ctx, "?", cx + 15, A.Y(0.5) + 3 * Math.sin(t * 4), {s:34, c:"BL", st:"b", a:"center"}); });
+      G.h = []; if (!on){ var P = poignees(); if (P.x5 !== null){ M.poi(ctx, A.X(P.x5), A.Y(0.5), "VE", 7, T0); G.h.push(["c", A.X(P.x5), A.Y(0.5)]); } if (P.x9 !== null){ M.poi(ctx, A.X(P.x9), A.Y(0.9), "OR", 7, T0 + 0.6); G.h.push(["s", A.X(P.x9), A.Y(0.9)]); } }
+      if (lec){ if (on && SFA.studio) M.pt(ctx, cx, A.Y(p), "BL", 6.5); else { M.poi(ctx, cx, A.Y(p), "BL", 7.5, on ? null : T0 + 0.3); G.h.push(["x", cx, A.Y(p)]); }
+        var ht = B1 >= 0, yt = A.Y(p), bas = ht && cx - A.L > 62 ? yt > A.T + 40 && p < 0.86 : false; if (!on || t < 16 || t > 17) M.T(ctx, (p > 0.995 ? "> 99" : p < 0.005 ? "< 1" : D.fx(p * 100, 0)) + " %", bas ? cx - 13 : cx + 13, bas ? yt - 17 : p > 0.5 ? yt + 21 : yt - 17, {s:21, c:"BL", st:"b", a:bas ? "right" : "left"}); }
+      /* ---- vraisemblance : plus elle est haute, mieux la courbe colle ---- */
+      var la = 40, lb = W - 44, yv = 556, lo = -40, hi = -19, LX = function(q){ return la + (D.clamp(q, lo, hi) - lo) / (hi - lo) * (lb - la); }; M.fl(ctx, la, yv, lb + 12, yv, "EN", 1.3, 9); M.T(ctx, "log-vraisemblance", 20, yv - 24, {s:15.5, st:"i"}); [-40, -35, -30, -25].forEach(function(q){ M.line(ctx, [[LX(q), yv - 3.5], [LX(q), yv + 3.5]], "EN", 1.2); M.T(ctx, D.fx(q, 0), LX(q), yv + 16, {s:14, c:"GR", a:"center"}); });
+      M.line(ctx, [[LX(LM), yv - 9], [LX(LM), yv + 8]], "RO", 2.2); M.T(ctx, "max " + D.fx(LM, 1), LX(LM), yv + 18, {s:15, c:"RO", a:"center"});
+      if (!on || t > 8.7) part(ctx, on ? D.u(t, 8.7, 9) : 1, function(){ var xl = LX(L); M.line(ctx, [[la, yv], [xl, yv]], opt ? "RO" : "EN", 4.5); M.pt(ctx, xl, yv, opt ? "RO" : "EN", 6.5); if (!opt || !on) M.T(ctx, (L < lo ? "← " : "") + D.fx(L, 1), Math.max(xl, L < lo ? 190 : 172), yv - 20, {s:17, c:opt ? "RO" : "EN", a:"center"}); });
+      M.leg(ctx, W, H - 20, [["*β*_{0} : décale", "VE"], ["*β*_{1} : raidit", "OR"], ["*p* : probabilité", "BL"]], mob ? 14.5 : 16); V.end();
+      if (on && t < 7.3){ [0, 1, 2, 3, 4].forEach(function(q){ ro.set(q, "?"); }); nt("40 patients fictifs : 19 ont eu une complication. On cherche la probabilité de complication pour chaque valeur du biomarqueur."); return; }
+      ro.set(0, (p > 0.9999 ? "> 99,9" : "≈ " + D.fx(100 * p, 1)) + " %"); ro.set(1, p > 0.9999 ? "> 10 000" : "≈ " + f2(p / (1 - p))); ro.set(2, "≈ " + f2(Math.exp(B1))); ro.set(3, Math.abs(B1) < 1e-9 ? "—" : (Math.abs(-B0 / B1 * 100 - Math.round(-B0 / B1 * 100)) < 1e-6 ? "" : "≈ ") + f2(-B0 / B1)); ro.set(4, "≈ " + D.fx(L, 1));
+      nt(opt ? "Ajustement du maximum de vraisemblance : z = ln(odds) = " + D.nz(O0, 1) + " + " + D.nz(O1, 2) + " x. Chaque unité de biomarqueur multiplie les odds par e^" + D.nz(O1, 2) + " ≈ " + f2(Math.exp(O1)) + "." : cmp.value ? "La droite rouge sort de [0 ; 1] : une « probabilité » négative ou supérieure à 1 n'a pas de sens. La sigmoïde reste dans [0 ; 1]." : "z = ln(odds) = β₀ + β₁x. Rapproche la log-vraisemblance de son maximum (" + D.fx(LM, 1) + ") en glissant le centre (poignée verte, 50 %) et la pente (poignée orange, 90 %).", opt ? "ok" : ""); }
+    k.draw(function(){ wake = Math.max(wake, 2); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 us-c10-regression-logistique> */
 })();

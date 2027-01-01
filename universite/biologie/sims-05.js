@@ -399,82 +399,101 @@ SFA.sim({
 })();
 /* </v8 ub-c05-michaelis-menten> */
 
+/* <v8 ub-c05-inhibition-enzymatique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat animé » : une seule grande enzyme, son emploi du temps (libre, au travail, bloquée) et la courbe v([S]) ou le double inverse */
+var H = 620, TAU = 6.283185307, TC = 6, TH = -0.62, GA = 3.42, LIB = "#8b9ab0";
 SFA.sim({
   id:"ub-c05-inhibition-enzymatique", ch:"c05", tag:"Inhibition · lecture des graphiques",
   titre:"Inhibition enzymatique : Km et Vmax apparents, double inverse",
-  resume:"Douze enzymes, un substrat (vert) et un inhibiteur (rouge) qui se fixe au site actif, ailleurs, ou seulement sur le complexe ES : reconnais chaque signature, puis démasque un inhibiteur mystère.",
-  but:"Choisis le type d'inhibition, [I], Ki et [S] (curseur ou point du graphique). Le dessin montre la répartition des enzymes entre E, ES, EI et ESI ; seules les ES (contour vert) fabriquent du produit. Alterne entre v([S]) et le double inverse.",
+  resume:"Une grande enzyme qui coupe son substrat, et un inhibiteur qui bouche son site actif ou l'éteint à distance : regarde le temps perdu, puis la signature sur la courbe et dans le double inverse.",
+  but:"Choisis le type d'inhibition (ou touche le site actif ou le site allostérique de l'enzyme), puis glisse le point de la courbe pour changer [S]. La bande montre la part du temps où l'enzyme est libre, au travail ou bloquée : la part « au travail » vaut v/Vmax. Bascule en double inverse pour reconnaître la signature.",
   aRetenir:"Avec α = 1 + [I]/Ki : compétitive : Vmax inchangé, Km apparent = α·Km (droites qui se croisent sur l'axe des 1/v). Non compétitive pure : Vmax apparent = Vmax/α, Km inchangé (droites qui se croisent sur l'axe des 1/[S]). Incompétitive : Vmax/α et Km/α (droites parallèles). Un compétiteur peut être surmonté en augmentant [S] ; pas un non compétitif.",
   piege:"Dans le double inverse, « droites parallèles » = incompétitive ; « même ordonnée à l'origine » = compétitive ; « même abscisse à l'origine » = non compétitive. Ne pas confondre Ki (affinité de l'inhibiteur) et Km (affinité du substrat).",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(600);
-    var ty=k.seg("Type d'inhibition (ton hypothèse en mode mystère)",[["comp","Compétitive"],["nonc","Non compétitive"],["inc","Incompétitive"]],"comp");
-    var I=k.slider("[I]",0,100,1,20,"µmol/L");
-    var Ki=k.slider("Ki",2,50,1,10,"µmol/L");
-    var Km=k.slider("Km (sans inhibiteur)",1,100,1,20,"µmol/L");
-    var s=k.slider("Concentration de substrat [S]",1,200,1,40,"µmol/L");
-    var lb=k.toggle("Double inverse (Lineweaver-Burk)",false);
-    var ro=k.readouts(["α = 1 + [I]/Ki","Vmax apparent (Vmax = 1)","Km apparent","Inhibition à cette [S]"]);
-    var nt=k.note("","");
-    var t=0, ax=null, drag=false, rnd=B.rng(71), enz=[], prods=[], myst=null;
-    for(var q=0;q<12;q++) enz.push({st:"E",tm:rnd()*2,ph:rnd()*6});
-    function app(tp){ var a=1+I.value/Ki.value, K=Km.value; return {a:a,Va:tp==="comp"?1:1/a,Ka:tp==="comp"?K*a:tp==="nonc"?K:K/a}; }
-    function fracs(tp,sv){ var x=sv/Km.value, i=I.value/Ki.value, w={E:1,ES:x,EI:tp==="inc"?0:i,ESI:tp==="comp"?0:x*i}, z=w.E+w.ES+w.EI+w.ESI; return {E:w.E/z,ES:w.ES/z,EI:w.EI/z,ESI:w.ESI/z}; }
-    var df=B.defi(k,function(n){ if(n%2===0){ var opts=["comp","nonc","inc"].filter(function(x){ return x!==ty.value; }); myst=opts[Math.floor(rnd()*2)]; if(I.value<10) I.set(30); return {id:0,txt:"inhibiteur mystère : choisis le type qui superpose ta courbe (tirets) aux mesures (points)"}; }
-        myst=null; return {id:1,txt:"compétitive, [I] = Ki = 50 µmol/L, Km = 20 : quelle [S] minimale ramène l'inhibition sous 10 % ?"}; },
-      function(d){ if(d.id===0) return {ok:myst!=null&&ty.value===myst&&I.value>0};
-        var A=app("comp"), v0=s.value/(Km.value+s.value), v1=A.Va*s.value/(A.Ka+s.value), inh=1-v1/v0, sp=s.value-1, inh2=1-(sp/(A.Ka+sp))/(sp/(Km.value+sp));
-        return {ok:ty.value==="comp"&&I.value===50&&Ki.value===50&&Km.value===20&&inh<0.1&&inh2>=0.1}; });
-    k.button("Révéler le mystère",function(){ if(myst){ ty.set(myst); myst=null; } });
-    c.pointer(function(tp,p){ if(!ax) return; if(tp==="down") drag=ax.has(p,8);
-      if((tp==="down"||tp==="drag")&&drag){ var x=ax.ix(p.x), sv=lb.value?(x>0?1/x:200):x; s.set(Math.round(Math.max(1,Math.min(200,sv)))); k.redraw(); } if(tp==="up") drag=false; });
-    function enzyme(x,y,r,st,tp){ var ctx=c.ctx, occS=st==="ES"||st==="ESI", occI=st==="EI"||st==="ESI", mo=occS||(occI&&tp==="comp")?.2:.55;
-      ctx.save(); var g=ctx.createRadialGradient(x-r*.3,y-r*.3,2,x,y,r); g.addColorStop(0,st==="ES"?"#a9e0c0":"#c5d3e8"); g.addColorStop(1,st==="ES"?"#2f8a62":"#5b6f8f"); ctx.fillStyle=g;
-      ctx.beginPath(); ctx.moveTo(x,y); ctx.arc(x,y,r,mo,6.2832-mo); ctx.closePath(); ctx.fill(); ctx.strokeStyle=st==="ES"?P.green:"#3d4c66"; ctx.lineWidth=st==="ES"?2.2:1.1; ctx.stroke();
-      /* site allostérique (en bas) */
-      ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(x-r*.2,y+r*.95,r*.22,0,6.2832); ctx.fill(); ctx.restore();
-      if(occS) B.ball(c,x+r*.45,y,r*.3,P.green);
-      if(occI){ if(tp==="comp") B.ball(c,x+r*.45,y,r*.3,P.red); else B.ball(c,x-r*.2,y+r*.95,r*.24,P.red); } }
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.5), D=L.d, real=myst||ty.value, A0=app(real), F=fracs(real,s.value);
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+42, cols=Math.min(6,Math.max(4,Math.floor(D.w/70))), rows=Math.ceil(12/cols), gx=(D.w-30)/cols, gy=Math.min(64,(D.h-90)/rows);
-      /* tirage des états selon les fractions d'équilibre (renouvelé ≈ toutes les secondes) */
-      enz.forEach(function(e,i){ e.tm-=dt; if(e.tm<=0||dt===0&&!e.ok){ var u=rnd(), st=u<F.E?"E":u<F.E+F.ES?"ES":u<F.E+F.ES+F.EI?"EI":"ESI"; e.st=st; e.tm=.6+rnd()*.9; e.ok=1; }
-        var x=D.x+15+gx*(i%cols+.5), y=top+20+gy*(Math.floor(i/cols)+.5); enzyme(x,y,Math.min(18,gy*.32),e.st,real);
-        if(e.st==="ES"&&rnd()<dt*1.4) prods.push({x:x+14,y:y,a:1}); });
-      prods.forEach(function(p){ p.x+=dt*40; p.y-=dt*12; p.a-=dt*.8; ctx.save(); ctx.globalAlpha=Math.max(0,p.a); B.ball(c,p.x,p.y,3.4,P.amber); ctx.restore(); }); prods=prods.filter(function(p){ return p.a>0; });
-      var yb=D.y+D.h-30, bw=D.w-30, xb=D.x+15, acc=0;
-      [["E",F.E,"#9aa6b6"],["ES",F.ES,P.green],["EI",F.EI,P.red],["ESI",F.ESI,"#b0413e"]].forEach(function(o){ if(o[1]<=0) return; var w=o[1]*bw; ctx.fillStyle=o[2]; ctx.fillRect(xb+acc,yb,w,14); if(w>26) S.draw.text(c,o[0]+" "+S.fmt(o[1]*100,0)+" %",xb+acc+w/2,yb+7,{size:9,color:"#fff"}); acc+=w; });
-      S.draw.text(c,"répartition des enzymes (seules les ES produisent)",xb+bw/2,yb-8,{size:9.5,color:P.ink,halo:true});
-      if(myst) S.draw.label(c,"inhibiteur mystère : mode d'action caché",D.x+D.w/2,top+4,{color:P.violet,size:10});
-      /* graphique */
-      var Au=app(ty.value), v0=function(x){ return x/(Km.value+x); }, vr=function(x){ return A0.Va*x/(A0.Ka+x); }, vg=function(x){ return Au.Va*x/(Au.Ka+x); }, sv=s.value, SS=[5,10,20,40,80,160];
-      if(!lb.value){
-        ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:42,x0:0,x1:200,y0:0,y1:1.15,stepX:25,stepY:.25,xl:"[S] (µmol/L)",yl:"v / Vmax"});
-        S.draw.fn(c,ax,v0,P.acc,2.4);
-        if(myst){ SS.forEach(function(x){ S.draw.dot(c,ax.X(x),ax.Y(vr(x)),5,P.red); }); S.draw.fn(c,ax,vg,P.red,1.8,[6,4]); }
-        else S.draw.fn(c,ax,vr,P.red,2.8);
-        S.draw.dot(c,ax.X(sv),ax.Y(v0(sv)),5,P.acc); S.draw.dot(c,ax.X(sv),ax.Y(vr(sv)),8,P.red);
-      } else {
-        var m0=Math.min(Km.value,A0.Ka,Au.Ka), xm=Math.max(4/m0,1.1/sv,0.25), yc=Math.max((Km.value)*xm+1,(A0.Ka/A0.Va)*xm+1/A0.Va,(Au.Ka/Au.Va)*xm+1/Au.Va);
-        ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:42,x0:-1.5/m0,x1:xm,y0:-0.5,y1:Math.min(yc*1.08,60),xl:"1/[S] (L/µmol)",yl:"Vmax / v",fx:function(x){ return S.fmt(x,2); }});
-        S.draw.line(c,ax.X(0),ax.T,ax.X(0),ax.B,"#a3adba",1); S.draw.line(c,ax.L,ax.Y(0),ax.R,ax.Y(0),"#a3adba",1);
-        S.draw.fn(c,ax,function(x){ return Km.value*x+1; },P.acc,2.4);
-        if(myst){ SS.forEach(function(x){ S.draw.dot(c,ax.X(1/x),ax.Y(1/vr(x)),5,P.red); }); S.draw.fn(c,ax,function(x){ return (Au.Ka/Au.Va)*x+1/Au.Va; },P.red,1.8,[6,4]); }
-        else S.draw.fn(c,ax,function(x){ return (A0.Ka/A0.Va)*x+1/A0.Va; },P.red,2.8);
-        S.draw.dot(c,ax.X(1/sv),ax.Y(1/v0(sv)),5,P.acc); S.draw.dot(c,ax.X(1/sv),ax.Y(1/vr(sv)),8,P.red);
-      }
-      S.draw.legend(c,[[P.acc,"sans inhibiteur"],[P.red,myst?"points : mesures ; tirets : ton hypothèse":"avec inhibiteur"]],ax.R-4,ax.T+(lb.value?4:40),{align:"right"});
-      var d=df.banner(c,13), A=myst?null:A0;
-      ro.set(0,S.fmt(A0.a,2)); ro.set(1,A?S.fmt(A.Va,3)+(A.Va<1?" (↓)":" (=)"):"?"); ro.set(2,A?S.fmt(A.Ka,1)+" µmol/L"+(A.Ka>Km.value?" (↑)":A.Ka<Km.value?" (↓)":" (=)"):"?");
-      ro.set(3,S.fmt((1-vr(sv)/v0(sv))*100,0)+" %");
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+(myst?"Compare la courbe rouge en tirets (ton hypothèse) aux points mesurés, de préférence en double inverse. ":real==="comp"?"Compétitive : l'inhibiteur occupe le site actif (EI) ; à [S] très grande, ES l'emporte et l'inhibition disparaît. ":real==="nonc"?"Non compétitive : l'inhibiteur se lie au site allostérique de E comme de ES (EI, ESI) ; Vmax baisse quelle que soit [S] ; Km inchangé. ":"Incompétitive : l'inhibiteur ne se lie qu'au complexe ES (ESI) ; Vmax et Km baissent dans le même rapport (droites parallèles). ")+"États tirés au hasard selon les fractions d'équilibre (Ki identique sur E et ES pour le non compétitif pur).",d&&d.ok?"ok":"ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, ph = 0, G = {}, drag = false, gris = 0, v = {s:40, i:0, m:0};
+    var ty = k.seg("Type d'inhibition", [["comp", "Compétitive"], ["nonc", "Non compétitive"], ["inc", "Incompétitive"]], "comp", stop);
+    var I = k.slider("[I]", 0, 100, 1, 20, "µmol/L", stop), Ki = k.slider("Ki", 2, 50, 1, 10, "µmol/L", stop), Km = k.slider("Km (sans inhibiteur)", 1, 100, 1, 20, "µmol/L", stop), s = k.slider("Concentration de substrat [S]", 1, 200, 1, 40, "µmol/L", stop), lb = k.toggle("Double inverse (Lineweaver-Burk)", false, stop);
+    var demo = D.demo(k, function(){ Ki.set(10); Km.set(20); lb.set(false); ph = 0; drive(0); }), ro = k.readouts(["α = 1 + [I]/Ki", "Vmax apparent (Vmax = 1)", "Km apparent", "Inhibition à cette [S]"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v.i = va(t, [[3.2, 0], [3.9, 20]]); v.s = va(t, [[8.6, 40], [10.4, 200]]); v.m = va(t, [[14.2, 0], [15.1, 1]]); s.set(Math.round(v.s)); I.set(Math.round(v.i)); ty.set(t < 14.2 ? "comp" : "nonc"); }
+    var TI = [[0, "Comment freine-t-on une enzyme ?", ""],
+      [3.4, [["Un intrus", D.OTX], [" prend la place"]], ["inhibiteur compétitif : la vitesse tombe de 67 % à 40 % du maximum", "la vitesse tombe de 67 % à 40 % du maximum", "vitesse : de 67 % à 40 % du maximum"]],
+      [8.6, [["On ajoute du "], ["substrat", D.GREEN]], ""],
+      [10.5, [["Le substrat", D.GREEN], [" reprend sa place"]], ["l'enzyme travaille de nouveau 77 % du temps", "elle travaille de nouveau 77 % du temps"]],
+      [14.2, [["Un autre intrus", D.OTX], [" l'éteint à distance"]], ["inhibiteur non compétitif : il se fixe loin du site actif", "non compétitif : il se fixe loin du site actif"]],
+      [19, [["Le plafond est "], ["divisé par 3", D.OTX]], ["même avec beaucoup de substrat, jamais plus de 33 % du maximum", "même avec beaucoup de substrat : 33 % au plus"]],
+      [23.2, [["On bouche son site, ou on l'éteint"]], ["seul le bouchon cède quand on ajoute du substrat", "seul le bouchon cède si on ajoute du substrat"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 12 && p.x < A.R + 14 && p.y > A.T - 12 && p.y < A.B + 22, a = G.a && Math.hypot(p.x - G.a[0], p.y - G.a[1]) < 30, b = G.b && Math.hypot(p.x - G.b[0], p.y - G.b[1]) < 28; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : a || b ? "pointer" : "default"; return; }
+      if (type === "down"){ drag = h; if (a || b){ stop(); ty.set(a ? "comp" : ty.value === "nonc" ? "inc" : "nonc"); if (+I.value < 1) I.set(20); } if (h) stop(); } if (drag && (type === "down" || type === "drag")){ var x = A.ix(p.x); if (lb.value) x = x > 0.005 ? 1 / x : 200; s.set(D.clamp(Math.round(x), 1, 200)); } if (type === "up") drag = false; });
+    /* fractions d'équilibre ; m = 0 compétitive, 1 non compétitive (transition de la démo) */
+    function fr(tp, sv, iv, m){ var x = sv / Km.value, i = iv / Ki.value, ei = tp === "inc" ? 0 : i, esi = tp === "comp" ? 0 : x * i; if (m != null){ ei = i; esi = x * i * m; } var z = 1 + x + ei + esi; return {E:1 / z, ES:x / z, EI:ei / z, ESI:esi / z}; }
+    /* emploi du temps d'un cycle : autant de coupures que le temps « au travail » en permet */
+    function plan(F){ var N = D.clamp(Math.round(F.ES * TC / 0.75), 1, 9), mid = Math.floor((N - 1) / 2), L = [], t = 0, i; function add(st, d, P){ if (d > 1e-4){ L.push({st:st, a:t, b:t + d, P:P}); t += d; } } for (i = 0; i < N; i++){ add("E", F.E / N); if (i === mid && F.ESI > 1e-4){ add("ES", F.ES / N / 2); add("ESI", F.ESI); add("ES", F.ES / N / 2, 1); } else add("ES", F.ES / N, 1); if (i === mid) add("EI", F.EI); } return L; }
+    /* ---- dessins ---- */
+    function corps(ctx, R, rho, d){ var i, n = 90, al = 0.383, be = 2.07, d2 = 0.93 * R, r2 = 0.24 * R, de = 0.239, x2 = d2 * Math.cos(GA), y2 = d2 * Math.sin(GA), fait = 0; ctx.beginPath();
+      for (i = 0; i <= n; i++){ var g = al + (TAU - 2 * al) * i / n; if (g > GA - de && g < GA + de){ if (!fait){ fait = 1; ctx.lineTo(R * Math.cos(GA - de), R * Math.sin(GA - de)); var a0 = Math.atan2(R * Math.sin(GA - de) - y2, R * Math.cos(GA - de) - x2), a1 = Math.atan2(R * Math.sin(GA + de) - y2, R * Math.cos(GA + de) - x2); ctx.arc(x2, y2, r2, a0, a1, true); } continue; }
+        var f = Math.sin((g - al) / (TAU - 2 * al) * Math.PI) * (1 - Math.exp(-Math.pow((g - GA) / 0.42, 2))), q = R * (1 + f * (0.075 * Math.cos(3 * g + 0.6) + 0.055 * Math.cos(2 * g))); ctx.lineTo(q * Math.cos(g), q * Math.sin(g)); }
+      ctx.arc(d, 0, rho, -(Math.PI - be), Math.PI - be, true); ctx.closePath(); }
+    /* substrat : un disque en deux moitiés soudées ; e = écart des moitiés (après la coupure) */
+    function sub(ctx, x, y, r, a, e, al){ ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; ctx.translate(x, y); ctx.rotate(a); [-1, 1].forEach(function(z){ ctx.beginPath(); ctx.arc(z * (e || 0), 0, r, z > 0 ? -1.5708 : 1.5708, z > 0 ? 1.5708 : 4.7124); ctx.closePath(); ctx.fillStyle = z > 0 ? D.GREEN : "#3ba37f"; ctx.fill(); }); if (!e){ ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1, r * 0.09); ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke(); } ctx.restore(); }
+    /* inhibiteur : un bouchon, tête ronde et queue carrée tournée vers l'extérieur (direction a) */
+    function inh(ctx, x, y, r, a, al){ ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; ctx.translate(x, y); ctx.rotate(a); D.rr(ctx, r * 0.15, -r * 0.55, r * 1.45, r * 1.1, r * 0.25); ctx.fillStyle = "#b96a0c"; ctx.fill(); D.disc(ctx, 0, 0, r, D.ORANGE); ctx.restore(); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, tp = ty.value, sv = on ? v.s : +s.value, iv = on ? v.i : +I.value, K = +Km.value, al = 1 + iv / Ki.value, m = on ? v.m : null, F = fr(tp, sv, iv, m), i, W2 = W / 2;
+      var v0 = sv / (K + sv), v1 = F.ES, Va = on ? 1 / (1 + (al - 1) * v.m) : tp === "comp" ? 1 : 1 / al, Ka = on ? K * al / (1 + (al - 1) * v.m) : tp === "comp" ? K * al : tp === "nonc" ? K : K / al, pc = function(z){ return Math.round(z * 100); }, pl = plan(F), u = ph % 1, cur = pl[pl.length - 1]; pl.forEach(function(q){ if (u >= q.a && u < q.b) cur = q; });
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, iv > 0 ? [["Vitesse : "], [pc(v1) + " %", D.OTX], [" au lieu de "], [pc(v0) + " %", D.BLUE]] : [["Vitesse : "], [pc(v0) + " %", D.BLUE], [" du maximum"]], iv <= 0 ? "aucun inhibiteur : règle [I] pour freiner l'enzyme" : tp === "comp" ? ["le bouchon prend la place du substrat : il faut " + D.nz(al, 2) + " fois plus de substrat", "il faut " + D.nz(al, 2) + " fois plus de substrat"] : tp === "nonc" ? ["fixé loin du site actif : le plafond est divisé par " + D.nz(al, 2), "le plafond est divisé par " + D.nz(al, 2)] : ["il ne se fixe que si le substrat est là : K_{m} et V_{max} divisés par " + D.nz(al, 2), "K_{m} et V_{max} divisés par " + D.nz(al, 2)]);
+      /* ---- la grande enzyme ---- */
+      var R = mob ? 82 : 88, cx = W2 - 6, cy = 212, rho = R * 0.42, dd = R * 0.74, blo = cur.st === "EI" || cur.st === "ESI"; gris += ((blo ? 1 : 0) - gris) * Math.min(1, dt * 9 + (dt ? 0 : 1)); var ang = TH + 0.03 * Math.sin(T0 * 0.9), P0 = [cx + Math.cos(ang) * dd, cy + Math.sin(ang) * dd], dg = ang + GA, P2 = [cx + Math.cos(dg) * R * 0.93, cy + Math.sin(dg) * R * 0.93], comp = on ? v.m < 0.5 : tp === "comp"; G.a = P0; G.b = P2;
+      /* molécules libres : 1 dessin pour 10 µmol/L, autour de l'enzyme */
+      function libre(j, g){ for (var z = 0, n = 0; z < 300; z++){ var x = 24 + (W - 48) * ((z * 0.618034 + 0.11 + g * 0.43) % 1), y = 106 + 210 * ((z * 0.754878 + 0.37 + g * 0.19) % 1); if (Math.hypot(x - cx, y - cy) < R * 1.36 || Math.hypot(x - P0[0], y - P0[1]) < R * 0.82 || (Math.abs(x - cx) < 74 && y > 300) || (g ? 0 : x > W - 104 && y < 122)) continue; if (n++ === j) return [x + 5 * Math.sin(T0 * 0.8 + z * 1.7), y + 5 * Math.cos(T0 * 0.7 + z * 2.3)]; } return [-50, -50]; }
+      var nS = sv / 10, nI = iv / 10; for (i = 0; i < nS; i++){ var p = libre(i * 2, 0); sub(ctx, p[0], p[1], 8, i * 1.3 + T0 * 0.3, 0, 0.9 * D.clamp(nS - i, 0, 1)); } for (i = 0; i < nI; i++){ p = libre(i * 2 + 1, 0); inh(ctx, p[0], p[1], 7, i * 2.1 + T0 * 0.25, D.clamp(nI - i, 0, 1)); }
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); var col = D.mix("#3d74b4", "#8792a3", gris); D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = D.dk(ctx) ? "rgba(0,0,0,.5)" : "rgba(20,45,85,.26)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; corps(ctx, R, rho, dd); ctx.fillStyle = col; ctx.fill(); ctx.restore(); corps(ctx, R, rho, dd); ctx.fillStyle = D.rad(ctx, -R * 0.2 * Math.cos(ang) - R * 0.35 * -Math.sin(-ang), -R * 0.35, R * 0.1, R * 1.5, [[0, D.shade(D.mix("#3d74b4", "#8792a3", gris), 0.22)], [0.6, col], [1, D.shade(col, -0.2)]]); ctx.fill(); ctx.strokeStyle = D.shade(col, -0.34); ctx.lineWidth = 2; ctx.stroke(); }); ctx.restore();
+      /* ---- arrivées, départs, liaisons : tout vient de la phase ---- */
+      function dans(a){ return ((u - a) % 1 + 1) % 1 * TC; } function avant(a){ return ((a - u) % 1 + 1) % 1 * TC; }
+      var ox = Math.cos(ang), oy = Math.sin(ang), is = comp ? P0 : P2, ia = comp ? ang : dg, ir = comp ? rho * 0.93 : R * 0.22, qx = Math.cos(ia), qy = Math.sin(ia);
+      pl.forEach(function(q){ if (q.P){ var d = dans(q.b), a1; if (d < 0.9){ a1 = 1 - Math.pow(d / 0.9, 2); var zo = D.lerp(1, 0.36, D.ease(d / 0.6)); [-1, 1].forEach(function(z){ var an = ang + z * 0.75, L = 4 + 92 * d / 0.9; ctx.save(); ctx.globalAlpha *= a1; ctx.translate(P0[0] + Math.cos(an) * L, P0[1] + Math.sin(an) * L); ctx.rotate(ang + z * d * 0.8); ctx.beginPath(); ctx.arc(0, 0, rho * 0.93 * zo, z > 0 ? -1.5708 : 1.5708, z > 0 ? 1.5708 : 4.7124); ctx.closePath(); ctx.fillStyle = z > 0 ? D.GREEN : "#3ba37f"; ctx.fill(); ctx.restore(); }); } } });
+      if (cur.st === "ES" || cur.st === "ESI"){ var w = cur.P ? D.u(u, cur.a + (cur.b - cur.a) * 0.55, cur.b) : 0; if (cur.P && w > 0) D.raw(ctx, function(){ D.disc(ctx, P0[0], P0[1], rho * (1 + 0.55 * w), "rgba(255,214,90," + (0.42 * Math.sin(w * Math.PI)).toFixed(3) + ")"); }); sub(ctx, P0[0], P0[1], rho * 0.93, ang + 1.5708 * 0, w > 0.55 ? (w - 0.55) * 9 : 0); }
+      if (blo) inh(ctx, is[0], is[1], ir, ia);
+      pl.forEach(function(q, j){ var pv = pl[(j + pl.length - 1) % pl.length], nx = pl[(j + 1) % pl.length], d;
+        if (q.st === "ES" && (pv.st === "E" || pv.st === "EI")){ d = avant(q.a); if (d < 0.35 && cur.st === "E"){ var e = d / 0.35; sub(ctx, P0[0] + (ox * 0.8 + oy * 0.6) * 58 * e, P0[1] + (oy * 0.8 - ox * 0.6) * 58 * e, rho * 0.93 * (1 - 0.62 * e), ang + e, 0, 1 - e * 0.5); } }
+        if ((q.st === "EI" || q.st === "ESI") && iv > 0){ if (pv.st !== "EI" && pv.st !== "ESI"){ d = avant(q.a); if (d < 0.4 && d < (pv.b - pv.a) * TC + 0.05){ e = d / 0.4; inh(ctx, is[0] + qx * 62 * e, is[1] + qy * 62 * e, ir * (1 - 0.5 * e), ia, 1 - e * 0.6); } } if (nx.st !== "EI" && nx.st !== "ESI"){ d = dans(q.b); if (d < 0.5){ e = d / 0.5; inh(ctx, is[0] + qx * 62 * e, is[1] + qy * 62 * e, ir * (1 - 0.5 * e), ia, 1 - e); } } } });
+      var et = blo ? "bloquée" : cur.st === "ES" ? "au travail" : "libre"; D.raw(ctx, function(){ D.T(ctx, et, cx + 7, cy + 27, {s:19, w:800, c:"#ffffff"}); });
+      if (!on){ var zz = comp ? P2 : P0; D.appel(ctx, zz[0], zz[1], comp ? R * 0.24 : rho, D.ORANGE, T0); }
+      /* ---- emploi du temps ---- */
+      var bx = 24, bw = W - 48, by = 338, CO = {E:LIB, ES:D.GREEN, EI:D.ORANGE, ESI:D.ORANGE}; ctx.save(); D.rr(ctx, bx, by, bw, 17, 8.5); ctx.clip(); pl.forEach(function(q){ ctx.fillStyle = CO[q.st]; ctx.fillRect(bx + q.a * bw, by, (q.b - q.a) * bw + 0.6, 17); }); ctx.restore(); var xc = bx + u * bw; D.raw(ctx, function(){ D.rr(ctx, xc - 3.5, by - 5, 7, 27, 3.5); ctx.fillStyle = "#ffffff"; ctx.fill(); }); ctx.strokeStyle = D.INK; ctx.lineWidth = 2; D.rr(ctx, xc - 3.5, by - 5, 7, 27, 3.5); ctx.stroke();
+      var pL = pc(F.E), pT = pc(F.ES), pB = Math.max(0, 100 - pL - pT), st = mob ? 13.5 : 15, SG = [["libre " + pL + " %", D.MUT], ["      "], ["au travail " + pT + " %", D.GREEN], ["      "], ["bloquée " + pB + " %", D.OTX]]; if (iv <= 0) SG.length = 3; D.seg(ctx, SG, W2, 372, st, "center");
+      /* ---- courbe ou double inverse ---- */
+      var cY = 388, A, box = {L:60, R:W - 30, T:cY + 30, B:H - 40}; D.card(ctx, 10, cY, W - 20, H - cY - 10);
+      var ff = function(x){ return x / (K + x); }, fi = function(x){ return Va * x / (Ka + x); }, dr = function(f, x0, x1, co, w2, da){ var P = [], j, x, y; for (j = 0; j <= 120; j++){ x = x0 + (x1 - x0) * j / 120; y = f(x); P.push([A.X(x), D.clamp(A.Y(y), A.T - 2, A.B + 2)]); } D.line(ctx, P, co, w2, da); }, Y0, Y1, X;
+      if (!lb.value){ A = D.plot(ctx, {L:box.L, R:box.R, T:box.T, B:box.B, x0:0, x1:210, y0:0, y1:1.08, xt:[50, 100, 150, 200].map(function(z){ return [z, String(z)]; }), yt:[[0, "0"], [0.25, null], [0.5, "50 %"], [0.75, null], [1, "100 %"]]});
+        D.T(ctx, mob ? "vitesse (% du max)" : "vitesse (% du maximum)", A.L - 36, cY + 15, {s:13.5, a:"left", c:D.MUT}); D.T(ctx, "[S] (µmol/L)", A.R, A.B + 27, {s:13.5, a:"right", c:D.MUT});
+        if (on && v.m > 0.99 && t > 22.9) dr(function(x){ return x / (K * al + x); }, 0, 210, "#eab676", 2.4, [6, 4]);
+        if (Va < 0.99 && iv > 0) D.line(ctx, [[A.L, A.Y(Va)], [A.R, A.Y(Va)]], "#eab676", 1.5, [5, 4]); if (Va < 0.99 && iv > 0 && (!on || (t > 19 && t < 23.2))) D.T(ctx, "plafond " + pc(Va) + " %", A.X(on ? 112 : 128), A.Y(Va) - 11, {s:14, w:800, c:D.OTX, halo:true});
+        X = A.X(sv); Y0 = A.Y(v0); Y1 = A.Y(v1); D.line(ctx, [[X, A.T], [X, A.B]], "#9fb0c6", 1.2, [3, 4]); dr(ff, 0, 210, D.BLUE, 3); if (iv > 0) dr(fi, 0, 210, D.ORANGE, 3.4);
+        /* Km, lus à mi-plafond */
+        if (!on){ var dr2 = X > A.R - 70, y1t = !dr2 && A.B - Y1 < 50 ? Y1 - 14 : Y1 + 15, BX = [[X - 10, Y0 - 10, X + 10, Y0 + 10]]; if (X - A.L <= 46) BX.push([X + 10, Y0 - 5, X + 52, Y0 + 13]); if (iv > 0) BX.push([X - 10, Y1 - 10, X + 10, Y1 + 10], dr2 ? [X - 55, y1t - 9, X - 12, y1t + 9] : [X + 12, y1t - 9, X + 55, y1t + 9]);
+          [[K, 0.5, D.BLUE, "K_{m} " + D.nz(K, 0)], [Ka, Va / 2, D.OTX, "K_{m} app. " + D.nz(Ka, 1)]].forEach(function(z, j){ if (z[0] > 205 || (j && (iv <= 0 || Math.abs(Ka - K) < 0.01))) return; var xk = A.X(z[0]), dx = xk > A.R - 90; D.line(ctx, [[xk, A.Y(z[1])], [xk, A.B]], z[2], 1.5, [4, 4]); D.disc(ctx, xk, A.Y(z[1]), 4, z[2]); var tw = D.tw(ctx, z[3], 13.5, 800), xt0 = dx ? xk - 6 - tw : xk + 6, ty0 = A.B - 11 - j * 17; if (!BX.some(function(b){ return xt0 < b[2] && xt0 + tw > b[0] && ty0 - 8 < b[3] && ty0 + 10 > b[1]; })) D.T(ctx, z[3], xk + (dx ? -6 : 6), ty0, {s:13.5, w:800, c:z[2], a:dx ? "right" : "left", halo:true}); }); }
+        if (iv > 0 && Y1 - Y0 > 26) D.arrow(ctx, X, Y0 + 9, X, Y1 - 10, D.OTX, 2.6, 9); var dg2 = X > A.R - 70, sg = dg2 ? -1 : 1, aa = dg2 ? "right" : "left"; D.dot(ctx, X, Y0, D.BLUE, 6.5); if (dg2) D.T(ctx, pc(v0) + " %", X - 12, Y0 + 15, {s:15, w:800, c:D.BLUE, a:"right", halo:true}); else if (X - A.L > 46) D.T(ctx, pc(v0) + " %", X - 7, Math.max(A.T + 1, Y0 - 14), {s:15, w:800, c:D.BLUE, a:"right", halo:true}); else D.T(ctx, pc(v0) + " %", X + 12, Y0 + 4, {s:15, w:800, c:D.BLUE, a:"left", halo:true});
+        if (iv > 0){ D.dot(ctx, X, Y1, D.ORANGE, 7.5); D.appel(ctx, X, Y1, 8, D.ORANGE, T0); if (Y1 - Y0 > 15) D.T(ctx, pc(v1) + " %", X + sg * 13, !dg2 && A.B - Y1 < 50 ? Y1 - 14 : Y1 + 15, {s:15, w:800, c:D.OTX, a:aa, halo:true}); } else D.appel(ctx, X, Y0, 8, D.BLUE, T0);
+        if (on && t > 23.2){ D.T(ctx, "site bouché", A.X(112), A.Y(112 / (K * al + 112)) + 20, {s:14, w:800, c:D.OTX, halo:true}); D.T(ctx, "éteinte", A.X(112), A.Y(Va * 112 / (K + 112)) + 17, {s:14, w:800, c:D.OTX, halo:true}); } }
+      else { var m0 = Math.min(K, Ka), xm = Math.max(4 / m0, 1.1 / sv, 0.1), x0 = -1.45 / m0, yc = Math.max(K * xm + 1, (Ka * xm + 1) / Va), ym = Math.min(yc * 1.06, 60), sx = D.nice((xm - x0) / 6), sy = D.nice(ym / 4), xt = [], yt = []; for (i = Math.ceil(x0 / sx); i * sx <= xm; i++) xt.push([i * sx, i % 2 && xm - x0 > sx * 6.5 ? null : D.nz(i * sx, 3)]); for (i = 0; i * sy <= ym; i++) yt.push([i * sy, D.nz(i * sy, 2)]);
+        A = D.plot(ctx, {L:box.L - 8, R:box.R, T:box.T, B:box.B, x0:x0, x1:xm, y0:-0.06 * ym, y1:ym, xt:xt, yt:yt}); D.T(ctx, "V_{max} / *v*".replace(/\*/g, ""), A.L - 26, cY + 15, {s:13.5, a:"left", c:D.MUT}); D.T(ctx, "1/[S] (L/µmol)", A.R, A.B + 27, {s:13.5, a:"right", c:D.MUT}); D.line(ctx, [[A.X(0), A.T], [A.X(0), A.B]], "#8a97aa", 1.4); D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], "#8a97aa", 1.4);
+        var g0 = function(x){ return K * x + 1; }, g1 = function(x){ return (Ka * x + 1) / Va; }, bout = function(g, pen, co, w2){ var xa = Math.max(x0, -1 / pen), xb = Math.min(xm, (ym - g(0)) / (g(1) - g(0))); D.line(ctx, [[A.X(xa), A.Y(g(xa))], [A.X(xb), A.Y(g(xb))]], co, w2); }; bout(g0, K, D.BLUE, 3); if (iv > 0) bout(g1, Ka, D.ORANGE, 3.4);
+        D.disc(ctx, A.X(0), A.Y(1), 4.5, D.BLUE); D.disc(ctx, A.X(-1 / K), A.Y(0), 4.5, D.BLUE); if (iv > 0){ D.disc(ctx, A.X(0), A.Y(1 / Va), 4.5, D.ORANGE); D.disc(ctx, A.X(-1 / Ka), A.Y(0), 4.5, D.ORANGE); }
+        X = A.X(1 / sv); D.line(ctx, [[X, A.T], [X, A.B]], "#9fb0c6", 1.2, [3, 4]); if (1 / v0 <= ym) D.dot(ctx, X, A.Y(1 / v0), D.BLUE, 6); if (iv > 0 && 1 / v1 <= ym){ D.dot(ctx, X, A.Y(1 / v1), D.ORANGE, 7.5); D.appel(ctx, X, A.Y(1 / v1), 8, D.ORANGE, T0); }
+        if (iv > 0) D.T(ctx, tp === "comp" ? "elles se croisent sur l'axe vertical" : tp === "nonc" ? "elles se croisent sur l'axe horizontal" : "droites parallèles", A.R, cY + 15, {s:mob ? 12.5 : 14, w:800, c:D.OTX, a:"right"}); }
+      if (!lb.value) D.seg(ctx, iv > 0 ? [["sans", D.BLUE], ["  et  "], ["avec inhibiteur", D.OTX]] : [["sans inhibiteur", D.BLUE]], W - 24, cY + 15, mob ? 12.5 : 14, "right");
+      G.A = A; V.end();
+      ro.set(0, D.nz(al, 2)); ro.set(1, D.fx(Va, 3) + (Va < 0.9995 ? " (↓)" : " (=)")); ro.set(2, D.nz(Ka, 1) + " µmol/L" + (Ka > K + 1e-6 ? " (↑)" : Ka < K - 1e-6 ? " (↓)" : " (=)")); ro.set(3, pc(1 - v1 / v0) + " %");
+      nt((iv <= 0 ? "Sans inhibiteur, l'enzyme alterne entre libre et au travail. " : tp === "comp" ? "Compétitive : substrat et inhibiteur se disputent le site actif ; à [S] très grande, le substrat l'emporte et Vmax est retrouvé. " : tp === "nonc" ? "Non compétitive : l'inhibiteur se fixe au site allostérique de E comme de ES ; Vmax baisse quelle que soit [S], Km ne change pas. " : "Incompétitive : l'inhibiteur ne se fixe qu'au complexe ES ; Vmax et Km baissent dans le même rapport (droites parallèles). ") + "Temps fortement ralenti ; un dessin = 10 µmol/L.", ""); }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; ph = (ph + dt / TC) % 1; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; ph = 0; } drive(demo.t); } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c05-inhibition-enzymatique> */
 
 SFA.sim({
   id:"ub-c05-ph-temperature", ch:"c05", tag:"Conditions d'activité",

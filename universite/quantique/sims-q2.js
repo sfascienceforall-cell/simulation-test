@@ -855,272 +855,174 @@ var ZM_CROWD = (function(){
 /* fondu entre deux tailles en pixels (0 → 1), log */
 function zmFade(P, a, b){ if (P <= a) return 0; if (P >= b) return 1; var u = Math.log(P / a) / Math.log(b / a); return u * u * (3 - 2 * u); }
 
+/* <v8 pq-zoom-matiere-interactions> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : un seul zoom continu de la goutte au quark ; à chaque étage, le lien dessiné a la couleur de la force qui tient (bleu électrique, rouge forte) */
+var H = 620, TAU2 = 6.283185307, CF = {em:"#1a5fa8", fo:"#c8372d", fa:"#8a4bd0", gr:"#1f8a5b", vi:"#7d8aa0"};
 SFA.sim({
   id:"pq-zoom-matiere-interactions", ch:"pq01", tag:"Échelles et interactions",
   titre:"De la goutte d'eau au quark : quelle force tient chaque étage ?",
-  resume:"Une loupe plonge de la goutte au quark ; à chaque échelle, les quatre interactions s'allument selon leur portée et leur intensité.",
-  but:"Laisse le voyage automatique descendre de la goutte d'eau jusqu'au quark, ou règle toi-même l'échelle r. Glisse verticalement sur la scène pour zoomer, horizontalement pour tourner l'objet. En dessous, compare les potentiels des quatre interactions entre deux protons à la distance r.",
+  resume:"Un zoom continu de la goutte au quark : la force électrique tient les molécules et l'atome, la force forte tient le noyau et le proton.",
+  but:"Regarde le zoom descendre de la goutte jusqu'aux quarks. Glisse ensuite l'anneau sur l'échelle des tailles (ou choisis un étage) : en dessous, les quatre interactions entre deux protons se comparent à cette distance. Glisse sur la scène pour tourner l'objet.",
   aRetenir:"Électromagnétisme de l'atome à la goutte, interaction forte dans le noyau et le nucléon : chaque étage a sa force.",
   piege:"La gravitation est 10³⁶ fois plus faible que la force électrique entre deux protons ; elle ne gagne qu'à grande échelle, où les charges se compensent.",
   build:function(k, S){
-    var phone = (window.innerWidth || 800) < 560;
-    var c = k.canvas(phone ? 340 : 400), f = k.canvas(phone ? 330 : 270);
-    var auto = true;
-    var zS = k.slider("Échelle r = 10^x m : exposant x", -18, -2, 0.1, -2.5, "", function(){ auto = false; });
-    k.button("Voyage automatique", function(){ auto = true; tAuto = phaseOf(zS.value); }, true);
-    var ro = k.readouts(["Échelle r", "Ce que tu vois", "V électrique entre deux protons", "V fort / V électrique"]);
-    var nt = k.note("", "ok");
-    var tAuto = 0, rotA = 0.4, rotB = 0.25, drag = null;
-    /* voyage : aller (26 s) et retour, avec de courtes pauses aux extrémités */
-    var TA = 26, TP = 2;
-    function zOf(t){ var T = 2 * (TA + TP), u = ((t % T) + T) % T, s;
-      if (u < TP) s = 0; else if (u < TP + TA) s = (u - TP) / TA; else if (u < 2 * TP + TA) s = 1; else s = 1 - (u - 2 * TP - TA) / TA;
-      s = s * s * (3 - 2 * s); return -2.5 - 15.5 * s; }
-    function phaseOf(z){ var s = (-2.5 - z) / 15.5; s = wclamp(s, 0, 1); /* inverse approché du lissage */ var lo = 0, hi = 1; for (var i = 0; i < 30; i++){ var m = (lo + hi) / 2; if (m * m * (3 - 2 * m) < s) lo = m; else hi = m; } return TP + lo * TA; }
-    c.cv.style.touchAction = "none"; c.cv.style.cursor = "ns-resize";
-    c.pointer(function(type, p){
-      if (type === "down"){ drag = {x:p.x, y:p.y}; auto = false; }
-      if (type === "drag" && drag){
-        zS.set(wclamp(zS.value - (p.y - drag.y) * 0.02, -18, -2)); rotA += (p.x - drag.x) * 0.01;
-        drag = {x:p.x, y:p.y}; k.redraw();
-      }
-      if (type === "up") drag = null;
-    });
-    var lp = k.loop(function(dt, t){
-      if (auto){ tAuto += dt; zS.set(Math.round(zOf(tAuto) * 100) / 100); }
-      rotA += dt * 0.35; k.redraw();
-    });
-    lp.play();
-    var T0 = performance.now();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, z = zS.value, r = Math.pow(10, z), ppm = H / 2.5 / r, cx = W / 2, cy = H * 0.47, i;
-      var tt = (performance.now() - T0) / 1000;
-      var ca = Math.cos(rotA), sa = Math.sin(rotA), cb = Math.cos(rotB), sb = Math.sin(rotB);
-      function R3(x, y, zz){ var x1 = x * ca + zz * sa, z1 = -x * sa + zz * ca; return [x1, y * cb - z1 * sb, y * sb + z1 * cb]; }
-      /* tailles à l'écran (px) */
-      var Pd = ZM_LEV[0].L * ppm, Pmol = 3.0e-10 * ppm, Pat = ZM_LEV[3].L * ppm, Pnu = ZM_LEV[4].L * ppm, Pn = ZM_LEV[5].L * ppm;
-      /* ---- fond : feuille sous la goutte, puis eau, puis vide ---- */
-      var aDrop = 1 - zmFade(Pd, 2.2 * H, 9 * H);
-      var aLiq = zmFade(Pd, 1.4 * H, 4 * H) * (1 - zmFade(Pmol, 1.2, 10));
-      var aCrowd = zmFade(Pmol, 1.2, 10) * (1 - zmFade(Pat, 0.9 * H, 2.2 * H));
-      var aAtom = zmFade(Pat, 0.35 * H, 1.1 * H) * (1 - zmFade(Pat, 9 * H, 40 * H));
-      var aNuc = zmFade(Pnu, 3, 14);
-      var aNin = zmFade(Pn, 0.22 * H, 0.55 * H), aN = aNin * (1 - zmFade(Pn, 5 * H, 14 * H));
-      var aQ = zmFade(Pn, 4 * H, 12 * H);
-      /* fond général : du vert de la feuille au noir du subatomique */
-      var gvoid = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.8); gvoid.addColorStop(0, "#141b33"); gvoid.addColorStop(1, "#04060d");
-      ctx.fillStyle = gvoid; ctx.fillRect(0, 0, W, H);
-      if (aDrop > 0){
-        ctx.save(); ctx.globalAlpha = aDrop;
-        var gl = ctx.createLinearGradient(0, 0, W, H); gl.addColorStop(0, "#2f7a3a"); gl.addColorStop(0.55, "#4c9c48"); gl.addColorStop(1, "#22612c");
-        ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
-        /* nervures de la feuille (à l'échelle de la goutte) */
-        ctx.strokeStyle = "rgba(200,240,170,.35)"; ctx.lineCap = "round";
-        var vs = Pd / 4e-3 * 1e-3;  /* px par mm */
-        ctx.lineWidth = Math.max(1, vs * 0.25); ctx.beginPath(); ctx.moveTo(cx - 12 * vs, cy + 6 * vs); ctx.lineTo(cx + 14 * vs, cy - 5 * vs); ctx.stroke();
-        ctx.lineWidth = Math.max(0.6, vs * 0.1);
-        for (i = -6; i <= 6; i++){ var bx = cx + i * 2.2 * vs, by = cy + 6 * vs - (i + 12) / 26 * 11 * vs + 0.5 * vs;
-          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + 1.2 * vs, by - 3 * vs, bx + 2.6 * vs, by - 5.5 * vs); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + 0.4 * vs, by + 2.5 * vs, bx - 0.2 * vs, by + 5 * vs); ctx.stroke(); }
-        /* goutte : ombre, dôme, reflets */
-        var rd = Pd / 2;
-        ctx.fillStyle = "rgba(10,40,15,.35)"; ctx.beginPath(); ctx.ellipse(cx + rd * 0.18, cy + rd * 0.55, rd * 1.02, rd * 0.42, 0, 0, TAU); ctx.fill();
-        var gd = ctx.createRadialGradient(cx - rd * 0.3, cy - rd * 0.35, rd * 0.1, cx, cy, rd * 1.05);
-        gd.addColorStop(0, "rgba(235,250,255,.85)"); gd.addColorStop(0.35, "rgba(150,210,235,.55)"); gd.addColorStop(0.85, "rgba(60,140,170,.55)"); gd.addColorStop(1, "rgba(20,70,90,.75)");
-        ctx.fillStyle = gd; ctx.beginPath(); ctx.ellipse(cx, cy, rd, rd * 0.82, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = Math.max(1.5, rd * 0.03); ctx.beginPath(); ctx.ellipse(cx, cy, rd * 0.97, rd * 0.8, 0, PI * 1.1, PI * 1.45); ctx.stroke();
-        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(cx - rd * 0.35, cy - rd * 0.38, rd * 0.12, rd * 0.06, -0.6, 0, TAU); ctx.fill();
-        /* loupe qui plonge : anneau et manche, au début du voyage */
-        var aL = 1 - zmFade(Pd, 0.7 * H, 1.6 * H);
-        if (aL > 0){
-          ctx.globalAlpha = aDrop * aL; var lr = Math.min(W, H) * 0.36;
-          ctx.save(); ctx.translate(cx + lr * 0.05, cy - lr * 0.05);
-          ctx.lineWidth = lr * 0.08; var gm = ctx.createLinearGradient(-lr, -lr, lr, lr); gm.addColorStop(0, "#f2d38a"); gm.addColorStop(0.5, "#9c7a30"); gm.addColorStop(1, "#e6c470");
-          ctx.strokeStyle = gm; ctx.beginPath(); ctx.arc(0, 0, lr, 0, TAU); ctx.stroke();
-          ctx.save(); ctx.rotate(0.75); var gh = ctx.createLinearGradient(0, -lr * 0.07, 0, lr * 0.07); gh.addColorStop(0, "#6b3d1f"); gh.addColorStop(0.5, "#3a1f0e"); gh.addColorStop(1, "#5a321a");
-          ctx.fillStyle = gh; wrr(ctx, lr * 1.04, -lr * 0.08, lr * 0.75, lr * 0.16, lr * 0.05); ctx.fill(); ctx.restore();
-          ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.beginPath(); ctx.arc(0, 0, lr * 0.96, PI * 1.05, PI * 1.6); ctx.arc(0, 0, lr * 0.7, PI * 1.6, PI * 1.05, true); ctx.fill();
-          ctx.restore();
-        }
-        ctx.restore();
-      }
-      /* ---- eau liquide : rien de nouveau sur plusieurs puissances de dix ---- */
-      if (aLiq > 0){
-        ctx.save(); ctx.globalAlpha = aLiq;
-        var gw = ctx.createLinearGradient(0, 0, 0, H); gw.addColorStop(0, "#3d8db5"); gw.addColorStop(1, "#174a6b"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = "rgba(220,245,255,.16)"; ctx.lineWidth = 2;
-        for (i = 0; i < 9; i++){ ctx.beginPath(); for (var xx = 0; xx <= W; xx += 8){ var yy = (i + 0.5) / 9 * H + 7 * Math.sin(xx * 0.03 + tt * 1.3 + i) + 4 * Math.sin(xx * 0.011 - tt * 0.7 + i * 2); if (xx) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke(); }
-        ctx.restore();
-      }
-      /* ---- molécules d'eau (Å) ---- */
-      var aMol = zmFade(Pmol, 1.2, 10) * (1 - zmFade(Pat, 1.6 * H, 3.2 * H));
-      function water(ox, oy, oz, a1, a2, alpha, hi){
-        /* O à l'origine de la molécule, H à 0,957 Å, angle 104,5° */
-        var hh = 0.957, th = 104.5 / 2 * PI / 180, c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2);
-        var loc = [[0, 0, 0, 0.62, "#e8473d"], [hh * Math.sin(th), -hh * Math.cos(th), 0, 0.36, "#f4f6fa"], [-hh * Math.sin(th), -hh * Math.cos(th), 0, 0.36, "#f4f6fa"]];
-        return loc.map(function(q){
-          var x = q[0] * c1 - q[1] * s1, y = q[0] * s1 + q[1] * c1, zz = q[2];
-          var y2 = y * c2 - zz * s2, z2 = y * s2 + zz * c2;
-          var P = R3(ox + x, oy + y2, oz + z2);
-          return {x:cx + P[0] * 1e-10 * ppm, y:cy - P[1] * 1e-10 * ppm, z:P[2], r:q[3] * 1e-10 * ppm, col:q[4], al:alpha, hi:hi};
-        });
-      }
-      if (aMol > 0){
-        var balls = [];
-        if (aCrowd > 0) ZM_CROWD.forEach(function(m){ balls = balls.concat(water(m[0], m[1], m[2], m[3] + tt * 0.2, m[4], aCrowd * aMol * 0.85, false)); });
-        balls = balls.concat(water(0, 0, 0, 0.3 + Math.sin(tt * 0.5) * 0.08, 0.2, aMol, true));
-        balls.sort(function(p, q){ return p.z - q.z; });
-        balls.forEach(function(b){
-          if (b.x < -b.r || b.x > W + b.r || b.y < -b.r || b.y > H + b.r || b.r < 0.4) return;
-          var fog = b.hi ? 1 : Math.max(0.35, 1 - Math.max(0, -b.z) / 12);
-          wball(ctx, b.x, b.y, b.r, b.col, b.al * fog);
-        });
-        /* liaisons hydrogène vers quelques voisines */
-        if (aCrowd > 0.2 && Pmol < H * 0.5){
-          ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(255,240,160," + (0.5 * aCrowd) + ")"; ctx.lineWidth = 1.2;
-          ZM_CROWD.slice(0, 70).forEach(function(m){ var d = Math.hypot(m[0], m[1], m[2]); if (d > 3.6) return; var P = R3(m[0], m[1], m[2]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + P[0] * 1e-10 * ppm, cy - P[1] * 1e-10 * ppm); ctx.stroke(); });
-          ctx.restore();
-        }
-      }
-      /* ---- atome d'oxygène : nuage électronique (orbitales 1s, 2s, 2p) ---- */
-      if (aAtom > 0){
-        var ra = Pat / 2; ctx.save(); ctx.globalAlpha = aAtom;
-        var gA = ctx.createRadialGradient(cx, cy, 0, cx, cy, ra * 1.3); gA.addColorStop(0, "rgba(140,190,255,.55)"); gA.addColorStop(0.25, "rgba(110,160,255,.30)"); gA.addColorStop(0.7, "rgba(80,120,230,.12)"); gA.addColorStop(1, "rgba(60,90,200,0)");
-        ctx.fillStyle = gA; ctx.beginPath(); ctx.arc(cx, cy, ra * 1.3, 0, TAU); ctx.fill();
-        /* trois lobes 2p en 3D */
-        [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(function(ax, j){
-          [1, -1].forEach(function(sg){
-            var P = R3(ax[0] * sg * 0.45, ax[1] * sg * 0.45, ax[2] * sg * 0.45), px = cx + P[0] * ra, py = cy - P[1] * ra, ang = Math.atan2(-P[1], P[0]), ln = Math.hypot(P[0], P[1]);
-            ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
-            var gp = ctx.createRadialGradient(0, 0, 0, 0, 0, ra * 0.5); gp.addColorStop(0, wa(["#8fd0ff", "#b39bff", "#7fe0c8"][j], 0.32)); gp.addColorStop(1, wa(["#8fd0ff", "#b39bff", "#7fe0c8"][j], 0));
-            ctx.fillStyle = gp; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(2, ra * 0.5 * (0.35 + 0.65 * ln / 0.45)), ra * 0.3, 0, 0, TAU); ctx.fill(); ctx.restore();
-          });
-        });
-        /* noyau : point brillant (20 000 fois plus petit) */
-        wglow(ctx, cx, cy, Math.max(6, Math.min(30, Pnu * 3)), "#ffd27a", 0.9);
-        ctx.restore();
-      }
-      /* ---- proton : trois quarks et gluons ; le quark u de devant au centre de l'écran ---- */
-      var fm2 = 1e-15 * ppm, qr = 0.42;
-      var QQ = [[0, 0, 0, "u"], [qr * 1.5, qr * 0.87, 0, "u"], [qr * 1.5, -qr * 0.87, 0, "d"]];  /* triangle, quark 0 à l'origine */
-      var cen = [qr, 0, 0];
-      var qa2 = tt * 0.4;
-      var QP = QQ.map(function(q){ var x = q[0] * Math.cos(qa2) - q[1] * Math.sin(qa2), y = q[0] * Math.sin(qa2) + q[1] * Math.cos(qa2); var P = R3(x, y, q[2]); return {x:cx + P[0] * fm2, y:cy - P[1] * fm2, z:P[2], f:q[3]}; });
-      var CP = (function(){ var x = cen[0] * Math.cos(qa2) - cen[1] * Math.sin(qa2), y = cen[0] * Math.sin(qa2) + cen[1] * Math.cos(qa2), P = R3(x, y, 0); return {x:cx + P[0] * fm2, y:cy - P[1] * fm2}; })();
-      /* ---- noyau ¹⁶O : 8 protons, 8 neutrons ---- */
-      if (aNuc > 0 && aQ < 1){
-        /* le nucléon central est le proton où l'on plonge ensuite : même centre que lui */
-        var fm = 1e-15 * ppm, outer = 1 - zmFade(Pnu, 0.9 * H, 1.8 * H);
-        var NB = ZM_NUC.map(function(q, j){ var P = R3(q[0], q[1], q[2]); return {x:CP.x + P[0] * fm, y:CP.y - P[1] * fm, z:P[2], p:q[3], j:j}; });
-        NB.sort(function(a, b){ return a.z - b.z; });
-        NB.forEach(function(b){
-          var al = b.j === 0 ? aNuc * (1 - aNin) : aNuc * outer;
-          if (al <= 0.01) return;
-          wball(ctx, b.x, b.y, 0.85 * fm, b.p ? "#e0533d" : "#8e9bb0", al);
-        });
-      }
-      if (aN > 0 || aQ > 0){
-        if (aN > 0){
-          var rn = 0.85 * fm2, gN;
-          ctx.save(); ctx.globalAlpha = aN * (1 - zmFade(rn, 1.2 * H, 2.5 * H));
-          gN = ctx.createRadialGradient(CP.x - rn * 0.3, CP.y - rn * 0.3, rn * 0.1, CP.x, CP.y, rn);
-          gN.addColorStop(0, "rgba(255,120,110,.16)"); gN.addColorStop(0.8, "rgba(224,83,61,.12)"); gN.addColorStop(1, "rgba(255,140,120,.45)");
-          ctx.fillStyle = gN; ctx.beginPath(); ctx.arc(CP.x, CP.y, rn, 0, TAU); ctx.fill();
-          ctx.globalAlpha = aN;
-          /* gluons */
-          ctx.strokeStyle = "#ffe066"; ctx.lineWidth = wclamp(fm2 * 0.03, 1.2, 3);
-          [[0, 1], [1, 2], [2, 0]].forEach(function(pr){
-            var A = QP[pr[0]], B = QP[pr[1]], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-            ctx.beginPath(); for (var j = 0; j <= 40; j++){ var u = j / 40, w = Math.sin(u * TAU * 5 + tt * 8) * fm2 * 0.05 * Math.sin(PI * u); var X = A.x + dx * u + nx * w, Y = A.y + dy * u + ny * w; if (j) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke();
-          });
-          QP.slice().sort(function(a, b){ return a.z - b.z; }).forEach(function(q){ var rq = wclamp(fm2 * 0.13, 3, 17);  /* un quark n'a pas de taille connue : boule bornée */ wball(ctx, q.x, q.y, rq, q.f === "u" ? "#ff7a45" : "#3fa4ff", aN); if (rq > 7) wT(S, c, q.f, q.x, q.y + 0.5, {size:Math.min(16, rq), color:"#fff", weight:800}); });
-          ctx.restore();
-        }
-        if (aQ > 0){
-          ctx.save(); ctx.globalAlpha = aQ;
-          var pul = 1 + 0.12 * Math.sin(tt * 3);
-          wglow(ctx, cx, cy, 60 * pul, "#ff7a45", 0.5); wglow(ctx, cx, cy, 18, "#fff1c9", 0.95);
-          /* champ de gluons qui s'étire vers les deux autres quarks (hors cadre) */
-          ctx.strokeStyle = "rgba(255,224,102,.55)"; ctx.lineWidth = 2;
-          [0.4, 2.5].forEach(function(an){ var a = an + qa2; ctx.beginPath(); for (var j = 0; j <= 60; j++){ var u = j / 60 * Math.max(W, H), w = Math.sin(j * 0.9 + tt * 8) * 5; var X = cx + Math.cos(a) * u - Math.sin(a) * w, Y = cy - Math.sin(a) * u - Math.cos(a) * w; if (j) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke(); });
-          ctx.restore();
-        }
-      }
-      /* ---- étage courant et étiquettes ---- */
-      var lev = Pd < 2.2 * H ? 0 : Pmol < 6 ? 1 : Pat < 1.5 * H ? 2 : Pnu < 3 ? 3 : Pnu < 1.3 * H ? 4 : Pn < 5 * H ? 5 : 6;
-      if (Pat >= 1.5 * H && Pnu < 3) lev = 3;
-      var LV = ZM_LEV[lev];
-      wtag(S, c, LV.nom, 8, 16, {size:13, align:"left", color:"#ffffff"});
-      wtag(S, c, "≈ " + (LV.L >= 1e-3 ? wN(LV.L * 1e3, 0) + " mm" : LV.L >= 1e-9 ? "1 µm et plus" : LV.L >= 1e-12 ? wN(LV.L * 1e10, 1) + " Å" : LV.L > 1e-17 ? wN(LV.L * 1e15, 1) + " fm" : "< 10⁻¹⁸ m"), 8, 42, {size:11, align:"left", color:"#cfe0ff"});
-      if (lev === 1) wtag(S, c, "toujours de l'eau : rien de nouveau sur 4 puissances de dix", W / 2, H * 0.47, {size:11.5, color:"#e6f6ff"});
-      if (lev === 3 && Pat > 4 * H) wtag(S, c, "presque du vide : le noyau est 20 000 fois plus petit que l'atome", W / 2, H * 0.2, {size:phone ? 10 : 11, color:"#ffe2a8"});
-      if (lev === 6) wtag(S, c, "aucune taille mesurée : < 10⁻¹⁸ m", W / 2, H * 0.2, {size:11.5, color:"#ffd9b8"});
-      if (lev === 4) wtag(S, c, "8 protons · 8 neutrons", W / 2, Math.min(H - 70, cy + Pnu * 0.62 + 14), {size:11, color:"#ffd2c8"});
-      /* qui tient cet étage */
-      var ti = LV.ti, colT = ti === 0 ? ZM_INT[0].col : ti === 1 ? ZM_INT[1].col : "#7d8aa0";
-      wtag(S, c, "tenu par : " + LV.tient, W / 2, H - 52, {size:phone ? 10.5 : 12, color:"#fff", bg:wa(colT, 0.85)});
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 30.6, T0 = 0, G = {}, drag = null, rot = 0, z = -2.5, zc = null;
+    var ET = [["-2.5", "Goutte"], ["-4", "Paramécie"], ["-6", "Bactérie"], ["-6.85", "Virus"], ["-9.5", "Molécule"], ["-10.25", "Atome"], ["-14.5", "Noyau"], ["-15.05", "Proton"]];
+    var eS = k.seg("Étage", ET, "-2.5", function(v){ stop(); zc = +v; }), zS = k.slider("Échelle r = 10^x m : exposant x", -18, -2, 0.1, -2.5, "", function(){ stop(); zc = null; z = +zS.value; });
+    var demo = D.demo(k, function(){ zc = null; drive(0); }), ro = k.readouts(["Échelle r", "Ce que tu vois", "V électrique entre deux protons", "V fort / V électrique"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ z = va(t, [[1.5, -2.5], [3.1, -4.0], [4.3, -4.0], [5.3, -6.0], [6.3, -6.0], [7.0, -6.85], [8.0, -6.85], [8.9, -8.55], [9.6, -8.55], [10.4, -9.5], [13, -9.5], [14, -10.25], [15.8, -10.25], [17.9, -14.5], [21.4, -14.5], [22.4, -15.05], [25.4, -15.05], [30.2, -2.5]]); zS.set(Math.round(z * 10) / 10); }
+    var TI = [[0, "Quelle force tient la matière ?"],
+      [3, [["Cellule, virus : "], ["force électrique", CF.em]], ["elle tient ensemble toutes leurs molécules"]],
+      [10.2, [["Molécules : "], ["force électrique", CF.em]], ["elle attire les molécules entre elles"]],
+      [13.8, [["Atome : "], ["encore l'électrique", CF.em]], ["le noyau retient les électrons"]],
+      [17.1, [["Noyau : "], ["la force forte", CF.fo]], ["elle bat la répulsion entre protons"]],
+      [22, [["Proton : "], ["encore la forte", CF.fo]], ["elle retient trois quarks"]],
+      [25.4, [["Électrique", CF.em], [" dehors, "], ["forte", CF.fo], [" dedans"]], ["le noyau marque la frontière"]]];
+    /* ---- nombres ---- */
+    var SUP = {"-":"⁻", "0":"⁰", "1":"¹", "2":"²", "3":"³", "4":"⁴", "5":"⁵", "6":"⁶", "7":"⁷", "8":"⁸", "9":"⁹"};
+    function sup(n){ return String(n).split("").map(function(q){ return SUP[q]; }).join(""); }
+    function sci(l, d){ var e = Math.floor(l + 1e-9), m = Math.pow(10, l - e); if (+m.toFixed(d) >= 10){ m = 1; e++; } if (e >= 0 && e < 3) return D.nz(Math.pow(10, l), e > 0 ? 0 : 1); return D.nz(m, d) + "·10" + sup(e); }
+    function lg(l){ var P = [[-3, "mm"], [-6, "µm"], [-9, "nm"], [-12, "pm"], [-15, "fm"], [-18, "am"]], i; for (i = 0; i < 5; i++) if (l >= P[i][0] - 1e-6) break; var v = Math.pow(10, l - P[i][0]); return D.nz(v, v < 10 ? 1 : 0) + " " + P[i][1]; }
+    function niv(z){ var B = [-3.3, -5, -6.45, -7.8, -9, -9.95, -11, -13.7, -14.8, -16.4], i; for (i = 0; i < 10; i++) if (z > B[i]) return i; return 10; }
+    var FE = "force électrique", NV = [["Goutte : ", FE, "em", "elle attire les molécules d'eau entre elles", "goutte d'eau", "goutte d'eau, 4 mm"], ["Cellule : ", FE, "em", "une paramécie nage dans la goutte", "paramécie", "paramécie, 0,2 mm"], ["Bactérie : ", FE, "em", "avalée par la paramécie, avec trois virus dessus", "bactérie", "bactérie, 2 µm"], ["Virus : ", FE, "em", "il ne s'attaque qu'aux bactéries", "virus (bactériophage)", "virus, 0,2 µm"], ["ADN : ", FE, "em", "la double hélice, rangée dans la tête du virus", "ADN du virus", "ADN, 2 nm de large"], ["Molécules : ", FE, "em", "deux molécules d'eau voisines : 0,28 nm", "molécules H₂O", "molécules d'eau, 0,3 nm"], ["Atome : ", FE, "em", "oxygène : 0,12 nm de diamètre", "atome d'oxygène", "atome, 0,12 nm"], ["Presque du vide", "", "em", "le noyau est 20 000 fois plus petit que l'atome", "intérieur de l'atome", "dans l'atome : presque du vide"], ["Noyau : ", "force forte", "fo", "oxygène 16 : 8 protons et 8 neutrons, 6 fm", "noyau d'oxygène 16", "noyau d'oxygène, 6 fm"], ["Proton : ", "force forte", "fo", "deux quarks u et un quark d, 1,7 fm", "proton (u u d)", "proton, 1,7 fm"], ["Quark : ", "aucune structure connue", "vi", "s'il a une taille, elle est sous 10⁻¹⁸ m", "quark", "quark"]];
+    /* ---- petit monde de la goutte : paramécie, vacuole, bactéries, virus, ADN (longueurs en m) ---- */
+    function bez(P, t){ var q = 1 - t; return [0, 1].map(function(i){ return q * q * q * P[0][i] + 3 * q * q * t * P[1][i] + 3 * q * t * t * P[2][i] + t * t * t * P[3][i]; }); }
+    var PAR = [[[-1, 0.05], [-1, -0.75], [-0.45, -1], [0.05, -0.92]], [[0.05, -0.92], [0.45, -0.85], [0.80, -0.85], [1, -0.15]], [[1, -0.15], [1.06, 0.35], [0.75, 0.95], [0.25, 1]], [[0.25, 1], [-0.30, 1.02], [-0.95, 0.85], [-1, 0.05]]], HZ = function(i, j){ var v = Math.sin(i * 12.9898 + j * 4.37) * 43758.5453; return v - Math.floor(v); };
+    function paramecie(x, u, dk){ var a = 110e-6 * u, b = 38e-6 * u, i, j, P; x.save(); x.rotate(-0.42); x.translate(-20e-6 * u, 4e-6 * u); function trace(){ x.beginPath(); PAR.forEach(function(q, n){ if (!n) x.moveTo(q[0][0] * a, q[0][1] * b); x.bezierCurveTo(q[1][0] * a, q[1][1] * b, q[2][0] * a, q[2][1] * b, q[3][0] * a, q[3][1] * b); }); x.closePath(); }
+      if (a < 1600 && a > 20){ x.strokeStyle = dk ? "#8fb86e" : "#7da45c"; x.lineWidth = Math.max(0.8, 0.9e-6 * u); x.beginPath(); PAR.forEach(function(q, n){ for (j = 0; j < 26; j++){ var t = j / 26, p = bez(q, t), p2 = bez(q, t + 0.01), dx = (p2[0] - p[0]) * a, dy = (p2[1] - p[1]) * b, l = Math.hypot(dx, dy) || 1, w = 0.55 * Math.sin(T0 * 7 - (n * 26 + j) * 0.55), h = 9e-6 * u, nx = dy / l, ny = -dx / l, X = p[0] * a, Y = p[1] * b; x.moveTo(X, Y); x.quadraticCurveTo(X + nx * h * 0.6, Y + ny * h * 0.6, X + (nx - ny * w) * h, Y + (ny + nx * w) * h); } }); x.stroke(); }
+      trace(); x.fillStyle = D.lin(x, 0, -b, 0, b, dk ? [[0, "#8db06a"], [0.5, "#6f9450"], [1, "#4c6d35"]] : [[0, "#eaf4cf"], [0.5, "#cfe3a8"], [1, "#a8c97d"]]); x.fill(); x.strokeStyle = dk ? "#b6d892" : "#6b9148"; x.lineWidth = Math.max(1.2, 1.3e-6 * u); x.stroke();
+      function ov(X, Y, A, B, col, st, ro){ x.beginPath(); x.ellipse(X * a, Y * b, A * b, B * b, ro || 0, 0, TAU2); x.fillStyle = col; x.fill(); if (st){ x.strokeStyle = st; x.lineWidth = Math.max(1, 1e-6 * u); x.stroke(); } }
+      for (i = 0; i < 46; i++) ov(-0.8 + 1.6 * HZ(i, 1), -0.6 + 1.2 * HZ(i, 2), 0.022 + 0.02 * HZ(i, 3), 0.022 + 0.02 * HZ(i, 3), dk ? "rgba(30,50,15,.45)" : "rgba(95,130,55,.40)");
+      ov(-0.30, 0.02, 0.62, 0.40, D.rad(x, -0.36 * a, -0.1 * b, 0, 0.66 * b, [[0, "#f0b98c"], [1, "#c8794a"]]), "#a85f36", 0.25); ov(-0.055, 0.34, 0.13, 0.10, "#b0623a", "#8d4a28");
+      [[-0.74, -0.05], [0.72, 0.05]].forEach(function(q, n){ var pu = 0.8 + 0.2 * Math.sin(T0 * 1.8 + n * 2.4); x.strokeStyle = dk ? "#d6ecf8" : "#ffffff"; x.lineWidth = Math.max(1, 2e-6 * u); x.beginPath(); for (i = 0; i < 7; i++){ var g = i * TAU2 / 7; x.moveTo(q[0] * a, q[1] * b); x.lineTo(q[0] * a + Math.cos(g) * 0.42 * b, q[1] * b + Math.sin(g) * 0.42 * b); } x.stroke(); ov(q[0], q[1], 0.20 * pu, 0.20 * pu, dk ? "#cfe8f6" : "#f4fbff", "#8fb7cf"); });
+      [[0.02, -0.55, 0.16], [0.42, 0.45, 0.17], [0.44, -0.42, 0.14], [-0.62, 0.45, 0.13], [-0.55, -0.55, 0.12]].forEach(function(q){ ov(q[0], q[1], q[2], q[2], dk ? "#a7c26e" : "#b9cf7c", "#7f9a45"); ov(q[0] - 0.01, q[1], q[2] * 0.34, q[2] * 0.16, "#4f9c86", null, 0.6); ov(q[0] + 0.015, q[1] + 0.05, q[2] * 0.30, q[2] * 0.15, "#4f9c86", null, -0.7); });
+      x.restore(); }
+    function bacterie(x, X, Y, an, u, dk, det){ var l = 1e-6 * u, w = 0.45e-6 * u, i; x.save(); x.translate(X, Y); x.rotate(an); var co = dk ? ["#8fdcc4", "#3f9c84", "#256a5a"] : ["#b4ecd9", "#58b79d", "#2f8571"]; x.strokeStyle = dk ? "#6fb7a4" : "#4f9c86"; x.lineCap = "round"; x.lineWidth = Math.max(0.8, 0.035e-6 * u);
+      if (l > 6){ x.beginPath(); for (i = 0; i <= 40; i++){ var s = i / 40; x[i ? "lineTo" : "moveTo"](-l - s * 2.1 * l, Math.sin(s * 15 - T0 * 8) * w * 0.42 * Math.min(1, s * 4)); } x.stroke(); }
+      var pl = 1 - D.u(l, 380, 640); if (det && l > 40 && pl > 0){ x.save(); x.globalAlpha *= pl; x.lineWidth = Math.max(0.8, 0.018e-6 * u); x.beginPath(); for (i = 0; i < 44; i++){ var q = -0.95 + 1.9 * i / 43, g = i % 2 ? 1 : -1, xx = q * (l - w * 0.3), yy = g * w * (Math.abs(q) > 0.72 ? 0.8 : 1); x.moveTo(xx, yy * 0.96); x.lineTo(xx + (HZ(i, 7) - 0.5) * w * 0.5, yy + g * w * (0.18 + 0.16 * HZ(i, 8))); } x.stroke(); x.restore(); }
+      D.rr(x, -l, -w, 2 * l, 2 * w, w); x.fillStyle = D.lin(x, 0, -w, 0, w, [[0, co[0]], [0.45, co[1]], [1, co[2]]]); x.fill(); x.strokeStyle = co[2]; x.lineWidth = Math.max(1, 0.045e-6 * u); x.stroke();
+      if (det && l > 30){ x.strokeStyle = dk ? "#d9fff2" : "#1f6a59"; x.globalAlpha *= 0.75; x.lineWidth = Math.max(1, 0.04e-6 * u); x.beginPath(); for (i = 0; i <= 220; i++){ var t = i / 220, q9 = TAU2 * 10 * t; x[i ? "lineTo" : "moveTo"]((-0.56 + 1.12 * t) * l + 0.10 * l * Math.cos(q9), (0.36 + 0.10 * Math.sin(t * 19)) * w * Math.sin(q9) + 0.18 * w * Math.sin(TAU2 * 1.5 * t)); } x.stroke(); x.fillStyle = co[2]; for (i = 0; i < 70; i++){ x.beginPath(); x.arc((-0.86 + 1.72 * HZ(i, 4)) * l, (-0.72 + 1.44 * HZ(i, 5)) * w, Math.max(0.8, 0.013e-6 * u), 0, TAU2); x.fill(); } }
+      x.restore(); }
+    /* brin d'ADN vertical d'axe X (px), nm = pixels par nanomètre */
+    function adn(x, X, y0, y1, nm, ph, dk){ var w = nm, pas = 3.4 * nm, i, y; if (nm < 4){ x.strokeStyle = dk ? "#8fb4e6" : "#4f7db8"; x.lineWidth = Math.max(0.8, 1.5 * nm); x.beginPath(); x.moveTo(X, y0); x.lineTo(X, y1); x.stroke(); return; }
+      /* deux brins d'une hélice droite : les moitiés arrière, les paires de bases, puis les moitiés avant */
+      var BR = [[2.4, dk ? "#e39a66" : "#d9793c"], [0, dk ? "#8fb4e6" : "#3f78bd"]]; function demi(av){ x.lineJoin = "round"; x.lineCap = "butt"; BR.forEach(function(b){ [[0.50, dk ? "#2b2a22" : "#fffaf0"], [0.34, b[1]]].forEach(function(z){ if (z[0] > 0.4 && nm < 12) return; x.strokeStyle = av || z[0] > 0.4 ? z[1] : D.shade(z[1], dk ? -0.28 : 0.30); x.lineWidth = z[0] * nm; x.beginPath(); var k = Math.PI, n0 = Math.ceil((y0 / pas * TAU2 + ph + b[0]) / k - 1.5), n1 = Math.ceil((y1 / pas * TAU2 + ph + b[0]) / k + 0.5), n, j; for (n = n0; n <= n1; n++){ if ((Math.abs(n) % 2 === 0) !== !!av) continue; for (j = 0; j <= 8; j++){ var a = n * k + Math.PI / 2 + k * (j / 8) * 1.0 + (j === 0 ? -0.04 : j === 8 ? 0.04 : 0); x[j ? "lineTo" : "moveTo"](X + Math.sin(a) * w, (a - ph - b[0]) / TAU2 * pas); } } x.stroke(); }); }); }
+      demi(0); if (nm > 9){ x.lineCap = "round"; for (y = Math.floor(y0 / (0.34 * nm)) * 0.34 * nm; y < y1; y += 0.34 * nm){ var s = Math.sin(y / pas * TAU2 + ph), s2 = Math.sin(y / pas * TAU2 + ph + 2.4); x.strokeStyle = Math.round(y / (0.34 * nm)) % 2 ? (dk ? "#d3b06a" : "#e2b45c") : (dk ? "#79b99b" : "#7cc3a2"); x.lineWidth = 0.15 * nm; x.beginPath(); x.moveTo(X + s * w, y); x.lineTo(X + s2 * w, y); x.stroke(); } } demi(1); }
+    function phage(x, X, Y, an, u, dk, h){ var nm = 1e-9 * u, i, P = [[0, -55], [41, -29], [41, 29], [0, 55], [-41, 29], [-41, -29]], co = dk ? ["#ffd98f", "#d79a3c", "#8f5f1c"] : ["#ffe6ae", "#eeb04a", "#b97a22"]; x.save(); x.translate(X, Y); x.rotate(an); x.lineJoin = "round"; x.lineCap = "round";
+      if (41 * nm < 900){ /* pattes, queue, plaque */ x.strokeStyle = co[2]; x.lineWidth = Math.max(0.9, 3.4 * nm); x.beginPath(); [-1, 1].forEach(function(g){ [[30, 118, 52, 153], [48, 124, 76, 154], [16, 128, 26, 154]].forEach(function(q){ x.moveTo(g * 6 * nm, 148 * nm); x.lineTo(g * q[0] * nm, q[1] * nm); x.lineTo(g * q[2] * nm, q[3] * nm); }); }); x.stroke(); x.fillStyle = D.lin(x, -10 * nm, 0, 10 * nm, 0, [[0, co[2]], [0.4, co[0]], [1, co[2]]]); x.fillRect(-10 * nm, 58 * nm, 20 * nm, 88 * nm); if (nm > 0.35){ x.strokeStyle = co[2]; x.lineWidth = Math.max(0.7, 1.4 * nm); x.beginPath(); for (i = 0; i < 15; i++){ x.moveTo(-10 * nm, (62 + i * 6) * nm); x.lineTo(10 * nm, (62 + i * 6) * nm); } x.stroke(); } x.fillStyle = co[1]; D.rr(x, -15 * nm, 53 * nm, 30 * nm, 7 * nm, 2 * nm); x.fill(); D.rr(x, -19 * nm, 143 * nm, 38 * nm, 9 * nm, 3 * nm); x.fill(); }
+      function hx(){ x.beginPath(); P.forEach(function(p, n){ x[n ? "lineTo" : "moveTo"](p[0] * nm, p[1] * nm); }); x.closePath(); } var ouv = h ? D.u(Math.log(41 * nm), Math.log(150), Math.log(330)) : 0;
+      hx(); x.fillStyle = dk ? "#4b4636" : "#fdf3dc"; x.fill();
+      if (ouv > 0){ x.save(); hx(); x.clip(); x.globalAlpha = ouv; var ht = Math.min(55 * nm, 420), vx = Math.min(41, 330 / nm); for (i = -12; i < 12; i++){ var c0 = (i + 0.5) * 3.4; if (Math.abs(c0) < vx + 1.5) adn(x, c0 * nm, -ht, ht, nm, i * 1.9 + T0 * 0.25, dk); } x.restore(); }
+      if (ouv < 1){ x.save(); x.globalAlpha *= 1 - ouv; var I = [[0, -33], [27, 17], [-27, 17]]; [[P[0], P[1], I[0], 0.18], [P[1], I[1], I[0], -0.05], [P[1], P[2], I[1], -0.20], [P[2], P[3], I[1], -0.34], [P[3], I[2], I[1], -0.24], [P[3], P[4], I[2], -0.18], [P[4], P[5], I[2], 0.02], [P[5], I[0], I[2], 0.22], [P[5], P[0], I[0], 0.36], [I[0], I[1], I[2], 0.10]].forEach(function(f){ x.fillStyle = x.strokeStyle = D.shade(co[1], f[3]); x.lineWidth = 0.8; x.beginPath(); x.moveTo(f[0][0] * nm, f[0][1] * nm); x.lineTo(f[1][0] * nm, f[1][1] * nm); x.lineTo(f[2][0] * nm, f[2][1] * nm); x.closePath(); x.fill(); x.stroke(); }); x.restore(); }
+      hx(); x.strokeStyle = co[2]; x.lineWidth = Math.max(0.9, 2.6 * nm); x.stroke(); x.restore(); }
+    function vivant(x, W, cx, cy, u, X0, Y0, w, h, dk, f){ var Lp = 220e-6 * u, i, aP = f(Lp, 9, 34); if (aP < 0.01 || 1e-10 * u > 34) return; x.save();
+      var dy = 450e-9 * (1 - D.ease(D.u(-z, 6.05, 6.8))) + 50e-9 * D.ease(D.u(-z, 6.05, 6.8)) * (1 - D.ease(D.u(-z, 7, 8.1))); x.translate(cx, cy - dy * u); x.globalAlpha = aP;
+      if (Lp < 9000) paramecie(x, u, dk); else { x.fillStyle = dk ? "#6f9450" : "#cfe3a8"; x.fillRect(-900, -900 , 1800, 1800); }
+      /* grains du cytoplasme autour de la vacuole */
+      var va0 = 7.5e-6 * u; if (Lp > 500 && va0 < 900){ x.fillStyle = dk ? "rgba(30,50,15,.45)" : "rgba(95,130,55,.34)"; for (i = 0; i < 130; i++){ var g = HZ(i, 11) * TAU2, d = va0 * (1.12 + 3.4 * HZ(i, 12)); if (d > 560) continue; x.beginPath(); x.arc(Math.cos(g) * d, Math.sin(g) * d, Math.max(0.7, (0.10 + 0.28 * HZ(i, 13)) * 1e-6 * u), 0, TAU2); x.fill(); } }
+      if (va0 < 1600){ x.beginPath(); x.arc(0, 0, va0, 0, TAU2); x.fillStyle = D.rad(x, -va0 * 0.3, -va0 * 0.3, va0 * 0.1, va0 * 1.3, dk ? [[0, "#5b7480"], [1, "#33474f"]] : [[0, "#ffffff"], [1, "#d3ebe9"]]); x.fill(); x.strokeStyle = dk ? "#9fc07a" : "#86a95c"; x.lineWidth = Math.max(1.4, 0.35e-6 * u); x.stroke(); } else { x.fillStyle = dk ? "#4a606a" : "#edf6f6"; x.fillRect(-900, -900, 1800, 1800); }
+      if (u < 7e9){ var q = function(a, b){ return [a * 1e-6 * u, b * 1e-6 * u]; }; x.save(); x.rotate(-0.14); if (1e-6 * u < 420) [[-3.9, -2.2, 0.5], [3.3, -3.4, -0.7], [4.3, 1.5, 1.2], [-4.4, 2.3, -0.3], [0.9, 4.9, 0.15], [-1.2, -5.1, -0.1]].forEach(function(b){ var p = q(b[0], b[1]); bacterie(x, p[0], p[1], b[2] + 0.06 * Math.sin(T0 + b[0]), u, dk, 0); }); var c0 = q(0, 0.605); bacterie(x, c0[0], c0[1], 0, u, dk, 1); x.restore(); }
+      var nm = 1e-9 * u; x.save(); x.rotate(-0.14); if (55 * nm > 2.5 && nm < 5) [-430, 400].forEach(function(d){ phage(x, d * nm, 0, 0, u, dk, 0); }); if (41 * nm > 1400){ x.restore(); x.fillStyle = dk ? "#4b4636" : "#fdf3dc"; x.fillRect(-900, -900, 1800, 1800); x.save(); x.rotate(-0.14); var aa = 1 - f(1e-10 * u, 20, 32); x.globalAlpha = aa; for (i = -12; i < 12; i++) if (Math.abs((i + 0.5) * 3.4 * nm) < 340 + 1.5 * nm) adn(x, (i + 0.5) * 3.4 * nm, -260, 260, nm, i * 1.9 + T0 * 0.25, dk); } else if (55 * nm > 2.5) phage(x, 0, 0, 0, u, dk, 1); x.restore(); x.restore(); }
+    /* ---- molécules : une au centre, quatre voisines liées (O–O 2,8 Å), puis la foule ---- */
+    var HA = 52.25 * Math.PI / 180, MO = [], LI = [];
+    (function(){ var s = Math.sin(HA), q = Math.cos(HA), d1 = [s, -q, 0], d2 = [-s, -q, 0]; function rz(v, a){ return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]]; } function rx(v, a){ return [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)]; } function f(v, m){ return [v[0] * m, v[1] * m, v[2] * m]; }
+      MO.push([[0, 0, 0], d1, d2, 1]); [d1, d2].forEach(function(e){ MO.push([f(e, 2.8), rz(e, HA), rz(e, -HA), 1]); LI.push([f(e, 1.15), f(e, 2.25)]); });
+      [1, -1].forEach(function(g){ var u = [g * 0.62, 0.62, -0.48], n = Math.hypot(u[0], u[1], u[2]); u = f(u, 1 / n); MO.push([f(u, 2.8), f(u, -1), rz(f(u, -1), g * 2 * HA), 1]); LI.push([f(u, 0.55), f(u, 1.65)]); });
+      var sd = 11, N = 0; function r(){ sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+      for (var i = 0; i < 9000 && N < 150; i++){ var p = [(r() - 0.5) * 44, (r() - 0.5) * 24, -7.5 + r() * 7]; if (!MO.every(function(m){ return Math.hypot(m[0][0] - p[0], m[0][1] - p[1], m[0][2] - p[2]) > 2.75 && (!m[3] || Math.hypot(m[0][0] - p[0], m[0][1] - p[1]) > 2.1); })) continue; var a = r() * TAU2; MO.push([p, rz([1, 0, 0], a), rz([1, 0, 0], a + 2 * HA), 0]); N++; } })();
+    /* électrons : points tirés selon une densité qui décroît avec la distance */
+    var EL = []; (function(){ var sd = 5; function r(){ sd = (sd * 16807) % 2147483647; return sd / 2147483647; } for (var i = 0; i < 420; i++){ var q = 0.10 - Math.log(1 - r() * 0.93) * 0.30, ct = 2 * r() - 1, f = r() * TAU2, st = Math.sqrt(1 - ct * ct); EL.push([q * st * Math.cos(f), q * ct, q * st * Math.sin(f)]); } })();
+    var SP = {}; function spr(col){ if (SP[col]) return SP[col]; var v = document.createElement("canvas"), x; v.width = v.height = 128; x = v.getContext("2d"); x._raw = true; var g = x.createRadialGradient(46, 42, 4, 64, 64, 63); g.addColorStop(0, D.shade(col, 0.72)); g.addColorStop(0.34, D.shade(col, 0.18)); g.addColorStop(0.8, D.shade(col, -0.1)); g.addColorStop(1, D.shade(col, -0.34)); x.fillStyle = g; x.beginPath(); x.arc(64, 64, 63, 0, TAU2); x.fill(); return (SP[col] = v); }
+    function bil(x, X, Y, R, col, al){ if (R < 0.4 || al < 0.01) return; x.globalAlpha = al; x.drawImage(spr(col), X - R, Y - R, 2 * R, 2 * R); x.globalAlpha = 1; }
+    /* lien ondulé entre deux points, à la couleur de la force */
+    function onde(x, A, B, am, n, col, w, al, ph){ var dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, i, m = 44; x.save(); x.globalAlpha = al; x.strokeStyle = col; x.lineWidth = w; x.lineCap = "round"; x.beginPath(); for (i = 0; i <= m; i++){ var u = i / m, s = Math.sin(u * TAU2 * n + ph) * am * Math.sin(Math.PI * u); x[i ? "lineTo" : "moveTo"](A[0] + dx * u - dy / L * s, A[1] + dy * u + dx / L * s); } x.stroke(); x.restore(); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), E = G.E; if (!E) return; var ech = p.y > E.y - 26 && p.y < E.y + 40, sc = p.y > 90 && p.y < 410;
+      if (type === "move"){ c.cv.style.cursor = ech ? "ew-resize" : sc ? "grab" : "default"; return; }
+      if (type === "down"){ drag = ech ? "e" : sc ? "s" : null; G.x = p.x; G.y = p.y; }
+      if (drag === "e" && type !== "up"){ stop(); zc = null; z = D.clamp(-2 - (p.x - E.x0) / (E.x1 - E.x0) * 16, -18, -2); zS.set(Math.round(z * 10) / 10); }
+      if (drag === "s" && type === "drag"){ rot += (p.x - G.x) * 0.012; G.x = p.x; if (Math.abs(p.y - G.y) > 3){ stop(); zc = null; z = D.clamp(z - (p.y - G.y) * 0.02, -18, -2); zS.set(Math.round(z * 10) / 10); G.y = p.y; } }
+      if (type === "up") drag = null; });
+    /* ---- la scène ---- */
+    function scene(x, W, dk){ var X0 = 10, Y0 = 90, w = W - 20, h = 320, cx = W / 2, cy = 250, u = 128 / Math.pow(10, z), lin = D.u, f = function(P, a, b){ return zmFade(P, a, b); }, i, a0 = T0 * 0.3 + rot, ca = Math.cos(a0), sa = Math.sin(a0);
+      function R3(p){ var x1 = p[0] * ca + p[2] * sa, z1 = -p[0] * sa + p[2] * ca; return [x1, p[1] * 0.955 - z1 * 0.296, p[1] * 0.296 + z1 * 0.955]; }
+      var Pd = 4e-3 * u, A1 = 1e-10 * u, Pat = 1.2e-10 * u, Pnu = 6e-15 * u, fm = 1e-15 * u, nuit = function(q){ return dk ? D.mix(q, "#0c1626", 0.80) : q; };
+      x.save(); D.rr(x, X0, Y0, w, h, 14); x.clip();
+      /* fond, du bleu de l'eau au blanc rosé du noyau */
+      var k1 = D.u(-z, 9.6, 10.3), k2 = D.u(-z, 13, 14.4), b0 = D.mix(D.mix("#bfe0f4", "#e4edfa", k1), "#fbeee9", k2), b1 = D.mix(D.mix("#8cc4e6", "#c5d8f2", k1), "#f3d5cb", k2); x.fillStyle = D.rad(x, cx, cy, 0, Math.max(w, h) * 0.66, [[0, nuit(b0)], [1, nuit(b1)]]); x.fillRect(X0, Y0, w, h);
+      /* vide de l'atome : cercles de repère */
+      var aV = f(Pat, 2600, 5200) * (1 - f(Pnu, 6, 30));
+      if (aV > 0.01){ x.save(); for (i = Math.floor(z) - 2; i <= z + 2; i++){ var rr = Math.pow(10, i) * u / 2; if (rr < 16 || rr > 420) continue; var al = aV * Math.min(1, (rr - 16) / 30) * (1 - D.u(rr, 250, 420)); x.globalAlpha = al * 0.7; x.strokeStyle = dk ? "#9cc3ee" : "#2c5d96"; x.lineWidth = 1.6; x.setLineDash([7, 6]); x.beginPath(); x.arc(cx, cy, rr, 0, TAU2); x.stroke(); if (rr > 40 && rr < 138){ x.globalAlpha = al; D.T(x, lg(i), cx, cy - rr - 11, {s:14, w:800, c:dk ? "#cfe2fa" : "#1b4a80"}); } } x.restore(); }
+      /* feuille, goutte et loupe */
+      var aD = 1 - f(Pd, 900, 2600);
+      if (aD > 0.01){ x.save(); x.globalAlpha = aD; var mm = 1e-3 * u; x.fillStyle = D.lin(x, 0, Y0, W, Y0 + h, dk ? [[0, "#1c4a2c"], [0.55, "#2c6a3a"], [1, "#153a22"]] : [[0, "#6db96a"], [0.5, "#8fd083"], [1, "#4fa257"]]); x.fillRect(X0, Y0, w, h); x.lineCap = "round";
+        var nv = function(q, al, lw, o){ x.strokeStyle = "rgba(235,255,215," + al + ")"; x.lineWidth = Math.max(0.8, lw * mm); x.beginPath(); q.forEach(function(p){ x.moveTo(cx + p[0] * mm, cy + p[1] * mm); x.quadraticCurveTo(cx + p[2] * mm, cy + p[3] * mm, cx + p[4] * mm, cy + p[5] * mm); }); x.stroke(); }, n1 = [], n2 = [];
+        for (i = -5; i <= 5; i++){ var bx = i * 1.9, by = -bx * 0.35 + 0.9; n1.push([bx, by, bx + 1.5, by - 2, bx + 2.4, by - 5.4]); n1.push([bx, by, bx + 1.9, by + 1.6, bx + 3.9, by + 4.2]); for (var j = 1; j < 4; j++) n2.push([bx + 0.62 * j, by - 1.25 * j, bx + 0.62 * j + 0.8, by - 1.25 * j - 0.1, bx + 0.62 * j + 1.7, by - 1.25 * j + 0.3]); }
+        nv(n2, 0.20, 0.05); nv(n1, 0.42, 0.11); nv([[-9, 4.05, 0, 0.9, 9, -2.25]], 0.66, 0.30);
+        var rd = Pd / 2, el = function(dx, dy, a, b){ x.beginPath(); x.ellipse(cx + dx * rd, cy + dy * rd, a * rd, b * rd, 0, 0, TAU2); };
+        x.fillStyle = "rgba(10,50,25,.30)"; el(0.16, 0.20, 1.04, 0.90); x.fill(); x.fillStyle = D.rad(x, cx + rd * 0.28, cy + rd * 0.34, rd * 0.05, rd * 1.25, [[0, "rgba(255,255,235,.78)"], [0.35, "rgba(190,235,225,.55)"], [0.78, "rgba(70,160,150,.55)"], [1, "rgba(12,84,84,.72)"]]); el(0, 0, 1, 0.88); x.fill();
+        x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = Math.max(1, rd * 0.022); x.beginPath(); x.ellipse(cx, cy, rd * 0.95, rd * 0.83, 0, Math.PI * 0.12, Math.PI * 0.55); x.stroke(); x.fillStyle = "rgba(255,255,255,.95)"; x.save(); x.translate(cx - rd * 0.42, cy - rd * 0.42); x.rotate(-0.7); x.beginPath(); x.ellipse(0, 0, rd * 0.22, rd * 0.11, 0, 0, TAU2); x.fill(); x.restore(); D.disc(x, cx - rd * 0.66, cy - rd * 0.10, rd * 0.045, "rgba(255,255,255,.9)");
+        var R = 0.86 * Pd; if (R < 560){ x.save(); x.translate(cx, cy); x.rotate(0.72); x.fillStyle = D.lin(x, 0, -R * 0.1, 0, R * 0.1, [[0, "#56657d"], [0.4, "#2f3b4f"], [1, "#1c2534"]]); D.rr(x, R * 1.04, -R * 0.095, R * 1.3, R * 0.19, R * 0.06); x.fill(); x.restore(); x.strokeStyle = D.lin(x, cx - R, cy - R, cx + R, cy + R, [[0, "#f4f7fb"], [0.45, "#9fadc0"], [0.6, "#dfe6ef"], [1, "#74839a"]]); x.lineWidth = R * 0.085; x.beginPath(); x.arc(cx, cy, R, 0, TAU2); x.stroke(); x.strokeStyle = "rgba(255,255,255,.30)"; x.lineWidth = R * 0.10; x.beginPath(); x.arc(cx, cy, R * 0.82, -2.7, -1.9); x.stroke(); }
+        x.restore(); }
+      /* paramécie, bactérie, virus, ADN ; puis l'eau autour de l'ADN */
+      vivant(x, W, cx, cy, u, X0, Y0, w, h, dk, f); var aB = f(A1, 9, 24); if (aB > 0 && A1 < 400){ x.save(); x.globalAlpha = aB; x.fillStyle = D.rad(x, cx, cy, 0, Math.max(w, h) * 0.66, [[0, nuit(b0)], [1, nuit(b1)]]); x.fillRect(X0, Y0, w, h); x.restore(); }
+      /* molécules d'eau, liaisons bleues entre voisines */
+      var aM = f(A1, 9, 22) * (1 - f(Pat, 150, 260));
+      if (aM > 0.01){ var sw = Math.sin(T0 * 0.5) * 0.10 + Math.sin(rot) * 0.5, cw = Math.cos(sw), ss = Math.sin(sw), pj = function(p){ return [cx + (p[0] * cw + p[2] * ss) * A1, cy - p[1] * A1, -p[0] * ss + p[2] * cw]; }, B = [];
+        MO.forEach(function(m, n){ var bo = m[3] ? 0 : 0.06, o = [m[0][0] + bo * Math.sin(T0 * 2.1 + n), m[0][1] + bo * Math.cos(T0 * 1.7 + n * 2), m[0][2]], q = pj(o), al = aM * (m[3] ? 1 : D.clamp(0.72 + o[2] * 0.07, 0.22, 0.72)); if (q[0] < -60 || q[0] > W + 60 || q[1] < Y0 - 60 || q[1] > Y0 + h + 60) return; B.push([q, 0.66 * A1, "#e2533f", al]); [1, 2].forEach(function(e){ B.push([pj([o[0] + m[e][0] * 0.957, o[1] + m[e][1] * 0.957, o[2] + m[e][2] * 0.957]), 0.40 * A1, "#f2f5fa", al]); }); });
+        B.sort(function(a, b){ return a[0][2] - b[0][2]; }); B.forEach(function(b){ bil(x, b[0][0], b[0][1], b[1], b[2], b[3]); });
+        x.save(); x.strokeStyle = dk ? "#8ec2ff" : CF.em; x.lineCap = "round"; x.lineWidth = Math.max(2, 0.10 * A1); x.setLineDash([0.02 * A1, 0.22 * A1]); x.lineDashOffset = -T0 * 9; x.globalAlpha = aM; LI.forEach(function(l){ var a = pj(l[0]), b = pj(l[1]); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }); x.restore(); }
+      /* atome : nuage d'électrons attiré par le noyau */
+      var aA = f(Pat, 130, 240) * (1 - f(Pat, 1100, 4200));
+      if (aA > 0.01){ var ra = Pat / 2; x.save(); x.globalAlpha = aA; x.fillStyle = D.rad(x, cx, cy, 0, ra * 1.25, dk ? [[0, "rgba(110,170,255,.60)"], [0.5, "rgba(70,130,230,.26)"], [1, "rgba(60,110,210,0)"]] : [[0, "rgba(35,105,200,.52)"], [0.5, "rgba(60,130,220,.24)"], [1, "rgba(60,130,220,0)"]]); x.beginPath(); x.arc(cx, cy, ra * 1.25, 0, TAU2); x.fill(); x.restore();
+        EL.forEach(function(p, n){ var q = R3(p), X = cx + q[0] * ra, Y = cy - q[1] * ra; if (X < 0 || X > W || Y < Y0 || Y > Y0 + h) return; x.globalAlpha = aA * (0.5 + 0.35 * q[2]); D.disc(x, X, Y, 2.4 + q[2] * 0.8, dk ? "#a9d0ff" : "#1f66bb"); }); x.globalAlpha = 1;
+        if (Pat < 900){ for (i = 0; i < 6; i++){ var an = i * TAU2 / 6 + 0.35, d = 0.94 - 0.16 * ((T0 * 0.7) % 1), e0 = ra * d, e1 = ra * (d - 0.30); x.save(); x.globalAlpha = aA * (1 - f(Pat, 420, 800)) * Math.sin(Math.PI * ((T0 * 0.7) % 1)); D.arrow(x, cx + Math.cos(an) * e0, cy + Math.sin(an) * e0, cx + Math.cos(an) * e1, cy + Math.sin(an) * e1, dk ? "#8ec2ff" : CF.em, 3.4, 12); x.restore(); } } }
+      /* le noyau, d'abord un point */
+      if (aA > 0.01 || (Pat > 900 && Pnu < 40)){ var ap = Math.max(aA, 1 - f(Pnu, 14, 40)); x.save(); x.globalAlpha = ap; D.disc(x, cx, cy, 10, "rgba(200,55,45,.20)"); D.disc(x, cx, cy, 4.2, CF.fo); x.restore(); if (Pat > 900 && Pnu < 9){ x.globalAlpha = f(Pat, 900, 2400) * (1 - f(Pnu, 3, 9)); D.T(x, "noyau", cx + 15, cy + 15, {s:15, w:800, c:dk ? "#ffb3a8" : CF.fo, a:"left"}); x.globalAlpha = 1; } }
+      /* noyau d'oxygène 16 : liens rouges entre nucléons voisins */
+      var aN = f(Pnu, 12, 40), aP = f(Pnu, 420, 820), ou = 1 - f(Pnu, 330, 640);
+      if (aN > 0.01 && ou > 0.01){ var vib = 0.05 * Math.sin(T0 * 7), NB = ZM_NUC.map(function(q, j){ var p = R3(q); return [[cx + p[0] * fm * (1 + vib * 0.4), cy - p[1] * fm * (1 + vib * 0.4), p[2]], q[3], j]; }); NB.sort(function(a, b){ return a[0][2] - b[0][2]; });
+        x.save(); x.globalAlpha = aN * ou; x.fillStyle = D.rad(x, cx, cy, Pnu * 0.2, Pnu * 0.82, [[0, "rgba(220,60,45," + (0.42 + 0.14 * Math.sin(T0 * 4)).toFixed(3) + ")"], [1, "rgba(220,60,45,0)"]]); x.beginPath(); x.arc(cx, cy, Pnu * 0.82, 0, TAU2); x.fill(); x.restore();
+        NB.forEach(function(b, i){ bil(x, b[0][0], b[0][1], 0.82 * fm, b[1] ? "#f0904e" : "#93a1b6", aN * (b[2] ? ou : ou * (1 - aP))); }); }
+        if (Pnu > 110 && Pnu < 640){ var ph = (T0 * 0.7) % 1; for (i = 0; i < 6; i++){ var an2 = i * TAU2 / 6 + 0.35, e2 = Pnu * (0.86 - 0.09 * ph); x.save(); x.globalAlpha = ou * Math.sin(Math.PI * ph); D.arrow(x, cx + Math.cos(an2) * e2, cy + Math.sin(an2) * e2, cx + Math.cos(an2) * (e2 - Pnu * 0.19), cy + Math.sin(an2) * (e2 - Pnu * 0.19), dk ? "#ff8a7d" : CF.fo, 5, 15); x.restore(); } }
+      /* proton : trois quarks, liens rouges (gluons) */
+      var aQ = f(Pnu, 420, 820), aF = f(fm, 1100, 5200);
+      if (aQ > 0.01){ var q0 = T0 * 0.45 + rot, hr = 0.46, qq = [["u", 0], ["u", 1], ["d", 2]].map(function(q){ var a = q0 + q[1] * TAU2 / 3, b = 1 + 0.10 * Math.sin(T0 * 2.3 + q[1] * 2), ofs = aF > 0 ? f(fm, 700, 2600) : 0, ox = ofs * Math.cos(q0) * hr, oy = ofs * Math.sin(q0) * hr * 0.9; return [q[0], cx + (Math.cos(a) * hr * b - ox) * fm, cy + (Math.sin(a) * hr * 0.9 * b - oy) * fm]; }), rp = 0.85 * fm, oo = 1 - f(fm, 700, 2600);
+        if (oo > 0.01){ x.save(); x.globalAlpha = aQ * oo; x.fillStyle = D.rad(x, cx - rp * 0.3, cy - rp * 0.34, rp * 0.08, rp * 1.3, dk ? [[0, "rgba(255,170,130,.30)"], [0.7, "rgba(240,130,80,.24)"], [1, "rgba(255,150,100,.55)"]] : [[0, "rgba(255,255,255,.85)"], [0.55, "rgba(250,190,150,.45)"], [1, "rgba(226,112,52,.62)"]]); x.beginPath(); x.arc(cx, cy, rp, 0, TAU2); x.fill(); x.strokeStyle = "rgba(214,100,44,.75)"; x.lineWidth = 2; x.stroke(); x.restore(); }
+        var wl = D.clamp(fm * 0.030, 3, 5), rq = D.clamp(fm * 0.155, 5, 26); [[0, 1], [1, 2], [2, 0]].forEach(function(p){ var A = qq[p[0]], B = qq[p[1]]; onde(x, [A[1], A[2]], [B[1], B[2]], Math.min(13, fm * 0.055), fm > 800 ? 9 : 4, CF.fo, wl, aQ, T0 * 9); });
+        qq.forEach(function(q){ if (q[1] < -60 || q[1] > W + 60 || q[2] < 20 || q[2] > 400) return; bil(x, q[1], q[2], rq, q[0] === "u" ? "#e6a51e" : "#2e9e74", aQ); if (rq > 12){ x.globalAlpha = aQ; D.T(x, q[0], q[1], q[2] - 1, {s:rq * 0.95, w:800, c:"#ffffff"}); x.globalAlpha = 1; } }); }
+      var nl = NV[niv(z)][5], nw = D.tw(x, nl, 15, 800) + 20; x.fillStyle = dk ? "rgba(12,22,38,.82)" : "rgba(255,255,255,.90)"; D.rr(x, X0 + 8, Y0 + 8, nw, 28, 9); x.fill(); D.T(x, nl, X0 + 18, Y0 + 22.5, {s:15, w:800, a:"left", c:dk ? "#ffffff" : D.INK});
       /* règle de longueur r */
-      var rb = H / 2.5, rx = 10, ry = H - 20;
-      ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry - 5); ctx.lineTo(rx, ry + 5); ctx.moveTo(rx, ry); ctx.lineTo(rx + rb, ry); ctx.moveTo(rx + rb, ry - 5); ctx.lineTo(rx + rb, ry + 5); ctx.stroke(); ctx.restore();
-      var zt = Math.round(z * 10) / 10, rTxt = "r = " + (Math.abs(zt - Math.round(zt)) < 0.05 ? "10" + wsup(Math.round(zt)) : wN(Math.pow(10, zt - Math.floor(zt)), 1) + "·10" + wsup(Math.floor(zt))) + " m";
-      wT(S, c, rTxt, rx + rb + 8, ry, {size:wfz(c, 12), color:"#fff", align:"left", halo:"rgba(0,0,0,.6)"});
-      wT(S, c, phone ? "glisse ↕ zoom · ↔ tourner" : "glisse ↕ pour zoomer · ↔ pour tourner", W - 8, ry, {size:wfz(c, 10.5), color:"rgba(230,238,250,.8)", align:"right", weight:600, halo:"rgba(0,0,0,.5)"});
-
-      /* ---- interactions : intensité relative à la distance r, puis V(r) ---- */
-      var g = f.ctx, FW = f.W, FH = f.H;
-      g.fillStyle = "#f6f8fb"; g.fillRect(0, 0, FW, FH);
-      var lv = ZM_INT.map(function(I){ return zmLogV(I, r); }), lmax = Math.max.apply(null, lv);
-      var bxW = phone ? FW - 16 : FW * 0.42, bx0 = 8, by0 = 24, rowH = phone ? 26 : 34;
-      wT(S, f, "Entre deux protons à la distance r", bx0, 11, {size:wfz(f, 12), color:"#13233a", align:"left"});
-      ZM_INT.forEach(function(I, j){
-        var y = by0 + j * rowH, rel = lv[j] - lmax, on = rel > -3, lit = Math.max(0, 1 + rel / 3);
-        /* voyant */
-        var lx = bx0 + 9, ly = y + rowH / 2;
-        if (lit > 0) wglow(g, lx, ly, 14, I.col, 0.6 * lit);
-        wball(g, lx, ly, 6.5, on ? I.col : "#c3c9d3");
-        wT(S, f, I.nom, lx + 13, ly - (phone ? 0 : 6), {size:wfz(f, 11.5), color:on ? "#13233a" : "#8a95a3", align:"left"});
-        /* barre en décades : 0 à −40 */
-        var bL = phone ? bx0 + 132 : lx + 13, bR = bx0 + bxW, by = phone ? ly - 4 : ly + 3;
-        g.fillStyle = "#e3e7ee"; wrr(g, bL, by, bR - bL, 8, 4); g.fill();
-        var fr = isFinite(rel) ? Math.max(0, 1 + rel / 40) : 0;
-        if (fr > 0){ var gb = g.createLinearGradient(bL, 0, bR, 0); gb.addColorStop(0, wshade(I.col, 0.3)); gb.addColorStop(1, I.col); g.fillStyle = gb; wrr(g, bL, by, Math.max(8, (bR - bL) * fr), 8, 4); g.fill(); }
-        var txt = rel > -0.005 ? "la plus forte" : rel < -99 || !isFinite(rel) ? "≈ 0" : "×10" + wsup(Math.round(rel));
-        if (!phone) wT(S, f, txt, bR, ly - 6, {size:wfz(f, 10.5), color:"#5f6b7a", align:"right", weight:600});
-      });
-      /* graphe log-log de V(r) */
-      var gx0, gy0, gw, gh;
-      if (phone){ gx0 = 48; gy0 = by0 + 4 * rowH + 18; gw = FW - gx0 - 10; gh = FH - gy0 - 32; }
-      else { gx0 = bx0 + bxW + 54; gy0 = 22; gw = FW - gx0 - 12; gh = FH - gy0 - 34; }
-      var X0 = -18, X1 = -2, Y0 = -45, Y1 = 12;
-      function GX(lx){ return gx0 + (lx - X0) / (X1 - X0) * gw; } function GY(ly){ return gy0 + gh - (ly - Y0) / (Y1 - Y0) * gh; }
-      g.save(); g.fillStyle = "#fff"; g.fillRect(gx0, gy0, gw, gh); g.strokeStyle = "#e3e7ed"; g.lineWidth = 1;
-      for (i = Y0 + 5; i <= Y1; i += 10){ g.beginPath(); g.moveTo(gx0, GY(i) + 0.5); g.lineTo(gx0 + gw, GY(i) + 0.5); g.stroke(); wT(S, f, "10" + wsup(i), gx0 - 4, GY(i), {size:wfz(f, 10), color:"#5f6b7a", align:"right", weight:600}); }
-      var sx = phone ? 4 : 2;
-      for (i = X0; i <= X1; i += sx){ g.beginPath(); g.moveTo(GX(i) + 0.5, gy0); g.lineTo(GX(i) + 0.5, gy0 + gh); g.stroke(); wT(S, f, "10" + wsup(i), Math.min(GX(i), FW - 14), gy0 + gh + 10, {size:wfz(f, 10), color:"#5f6b7a", weight:600}); }
-      g.strokeStyle = "#a3adba"; g.strokeRect(gx0 + 0.5, gy0 + 0.5, gw, gh);
-      g.beginPath(); g.rect(gx0, gy0, gw, gh); g.clip();
-      ZM_INT.forEach(function(I){
-        g.beginPath(); var st = false;
-        for (var q = 0; q <= 320; q++){ var lx = X0 + (X1 - X0) * q / 320, ly = zmLogV(I, Math.pow(10, lx)); if (ly < Y0 - 5){ if (st){ g.lineTo(GX(lx), GY(Y0 - 5)); } st = false; continue; } if (st) g.lineTo(GX(lx), GY(ly)); else { g.moveTo(GX(lx), GY(ly)); st = true; } }
-        g.strokeStyle = I.col; g.lineWidth = 2.2; g.stroke();
-      });
-      g.setLineDash([4, 3]); g.strokeStyle = "#13233a"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(GX(z), gy0); g.lineTo(GX(z), gy0 + gh); g.stroke(); g.setLineDash([]);
-      ZM_INT.forEach(function(I, j){ if (lv[j] > Y0 && lv[j] < Y1) S.draw.dot(f, GX(z), GY(lv[j]), 4.5, I.col); });
-      g.restore();
-      wT(S, f, "V (eV)", gx0 + 4, gy0 + 9, {size:wfz(f, 10.5), color:"#13233a", align:"left", halo:true});
-      wT(S, f, "r (m)", gx0 + gw, gy0 + gh + 23, {size:wfz(f, 10.5), color:"#5f6b7a", align:"right"});
-
-      /* ---- afficheurs ---- */
-      ro.set(0, rTxt.replace("r = ", "").replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, function(m, e){ return "10<sup>" + e.split("").map(function(ch){ for (var kk in WSUP) if (WSUP[kk] === ch) return kk === "-" ? "−" : kk; return ch; }).join("") + "</sup>"; }));
-      ro.set(1, LV.nom);
-      ro.set(2, wsci(Math.pow(10, lv[1]), 2, true) + " eV");
-      var rat = lv[0] - lv[1];
-      ro.set(3, rat < -300 ? "≈ 0" : wsci(Math.pow(10, rat), 1, true));
-      nt.set("Modèle d'ordre de grandeur : V = α·ħc·e<sup>−r/a</sup>/r, avec α ≈ 1 et a = 1,4 fm pour la forte (échange de pions), α = 1/137 et a infinie pour l'électrique, α ≈ 1/32 et a = ħc/m<sub>Z</sub>c² = 2,2·10<sup>−3</sup> fm pour la faible (entre deux protons, l'échange faible passe par le boson Z, neutre), α<sub>G</sub> = Gm<sub>p</sub>²/ħc = 5,9·10<sup>−39</sup> pour la gravitation. " +
-        (z < -17.35 ? "À cette échelle, la faible se rapproche de l'électrique et la dépasse vers 3·10<sup>−18</sup> m : c'est l'unification électrofaible." : z > -14.3 ? "Au-delà de quelques fm, la forte s'éteint : il ne reste que l'électrique (et la gravitation, 10<sup>36</sup> fois plus faible)." : z > -15.5 ? "Vers 1 fm, la forte domine : elle colle les nucléons malgré la répulsion électrique." : "Dans le nucléon, ce modèle ne suffit plus : les quarks sont confinés, la force entre eux ne faiblit pas quand ils s'écartent."), z < -15.5 && z >= -17.35 ? "warn" : "ok");
-    });
+      var rx = X0 + 14, ry = Y0 + h - 18, tl = "r = " + lg(z), tw = D.tw(x, tl, 15, 800); x.fillStyle = dk ? "rgba(12,22,38,.80)" : "rgba(255,255,255,.86)"; D.rr(x, rx - 7, ry - 27, Math.max(142, tw + 14), 38, 9); x.fill(); D.line(x, [[rx, ry - 5], [rx, ry + 5]], dk ? "#ffffff" : D.INK, 2.2); D.line(x, [[rx + 128, ry - 5], [rx + 128, ry + 5]], dk ? "#ffffff" : D.INK, 2.2); D.line(x, [[rx, ry], [rx + 128, ry]], dk ? "#ffffff" : D.INK, 2.2); D.T(x, tl, rx + 64, ry - 14, {s:15, w:800, c:dk ? "#ffffff" : D.INK});
+      x.restore(); }
+    /* ---- image ---- */
+    function render(){ var x = c.ctx, W = V.begin(), on = demo.on, t = demo.t, dk = D.dk(x), h = D.titre(t, TI), L = niv(z), N = NV[L], mob = W < 420, r = Math.pow(10, z), i;
+      if (on) D.head(x, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(x, W, [[N[0]], [N[1], CF[N[2]]]], N[3]);
+      D.raw(x, function(){ scene(x, W, dk); });
+      /* carte : échelle des tailles colorée par la force qui tient, puis les quatre interactions */
+      var y0 = 418, bx = 10, bw = W - 20, x0 = bx + 24, x1 = bx + bw - 22, X = function(q){ return x0 + (-2 - q) / 16 * (x1 - x0); }, yb = y0 + 47; D.card(x, bx, y0, bw, H - y0 - 10); G.E = {x0:x0, x1:x1, y:yb};
+      var vu = !on ? -18 : t < 3 ? -2 : t < 22.4 ? z : D.lerp(-15.05, -17, D.ease(D.u(t, 22.4, 23.4))), bf = -14;
+      D.raw(x, function(){ x.save(); D.rr(x, x0 - 4, yb - 9, x1 - x0 + 8, 18, 9); x.clip(); x.fillStyle = dk ? "#263650" : "#dfe5ee"; x.fillRect(x0 - 4, yb - 9, x1 - x0 + 8, 18); if (vu < -2.01){ x.fillStyle = dk ? "#3f86d8" : CF.em; x.fillRect(x0 - 4, yb - 9, X(Math.max(vu, bf)) - x0 + 4, 18); } if (vu < bf){ x.fillStyle = dk ? "#e0574a" : CF.fo; x.fillRect(X(bf), yb - 9, X(Math.max(vu, -17)) - X(bf), 18); } if (vu < -17){ x.fillStyle = dk ? "#55657f" : "#9aa6b8"; x.fillRect(X(-17), yb - 9, 90, 18); } x.restore();
+        if (vu < (mob ? -9.4 : -7.9)) D.T(x, "force électrique", (x0 + X(Math.max(vu, bf))) / 2, yb + 0.5, {s:13, w:800, c:"#ffffff"}); if (vu < -16.9) D.T(x, "forte", (X(bf) + X(Math.max(vu, -17))) / 2 , yb + 0.5, {s:13, w:800, c:"#ffffff"}); });
+      [[-2.5, "goutte"], [-6, "bactérie"], [-10, "atome"], [-14.5, "noyau"]].forEach(function(q){ D.T(x, q[1], X(q[0]), yb - 31, {s:13.5, w:800, c:D.INK}); });
+      [[-3, "1 mm"], [-6, "1 µm"], [-9, "1 nm"], [-12, "1 pm"], [-15, "1 fm"]].forEach(function(q){ D.line(x, [[X(q[0]), yb + 10], [X(q[0]), yb + 15]], D.MUT, 1.3); D.T(x, q[1], X(q[0]), yb + 24, {s:12.5, w:700, c:D.MUT}); });
+      if (!on) D.appel(x, X(z), yb - 14, 9, D.ORANGE, T0); D.line(x, [[X(z), yb - 9], [X(z), yb - 5]], D.ORANGE, 3.4); D.dot(x, X(z), yb - 14, D.ORANGE, 6.5);
+      var ve = ZM_INT.map(function(I){ return zmLogV(I, r); }), mx = Math.max.apply(null, ve), gr = on ? D.ease(D.u(t, 3, 4)) : 1, yr = y0 + 89; D.line(x, [[bx + 16, yr - 4], [bx + bw - 16, yr - 4]], "rgba(120,135,160,.28)", 1); D.fit(x, ["Entre deux protons, à la distance r (échelle log)", "Entre deux protons (échelle log)"], bx + 16, yr + 10, bw - 32, {s:13.5, w:800, a:"left", c:D.INK});
+      ZM_INT.forEach(function(I, j){ var y = yr + 29 + j * 18.5, rel = ve[j] - mx, col = [CF.fo, CF.em, CF.fa, CF.gr][j], a = bx + 104, b = bx + bw - (mob ? 126 : 142), f = isFinite(rel) ? Math.max(0, 1 + rel / 42) : 0, tx = rel > -0.004 ? "la plus forte" : rel < -60 || !isFinite(rel) ? "≈ 0" : rel > -2.95 ? "≈ " + D.fx(Math.pow(10, -rel), 0) + " fois moins" : "10" + sup(Math.round(-rel)) + " fois moins", fo = rel > -0.004;
+        D.T(x, ["forte", "électrique", "faible", "gravitation"][j], bx + 16, y, {s:14, w:800, a:"left", c:col}); D.raw(x, function(){ D.rr(x, a, y - 5, b - a, 10, 5); x.fillStyle = dk ? "#263650" : "#e6ebf2"; x.fill(); if (f * gr > 0.01){ D.rr(x, a, y - 5, Math.max(10, (b - a) * f * gr), 10, 5); x.fillStyle = D.nt(x, col); x.fill(); } }); if (gr > 0.6) D.T(x, tx, bx + bw - 14, y, {s:mob ? 13.5 : 14, w:fo ? 800 : 700, a:"right", c:fo ? col : D.MUT}); });
+      V.end();
+      ro.set(0, sci(z, 1) + " m"); ro.set(1, N[4]); ro.set(2, sci(ve[1], 1) + " eV"); var ra = ve[0] - ve[1]; ro.set(3, ra < -60 ? "≈ 0" : ra > -2 && ra < 3 ? D.nz(Math.pow(10, ra), ra > 1 ? 0 : 2) : sci(ra, 1));
+      nt("Ordres de grandeur : V = α·ħc·e^(−r/a)/r. Forte : α ≈ 1, portée a = 1,4 fm. Électrique : 1/137, portée infinie. Faible : portée 0,0022 fm. Gravitation : 6·10⁻³⁹." + (z < -17.4 ? " Ici la faible rattrape l'électrique : c'est l'unification électrofaible." : z < -15.6 ? " Entre quarks, ce modèle ne suffit plus : la force ne faiblit pas quand ils s'écartent (confinement)." : ""), z < -15.6 ? "warn" : ""); }
+    k.draw(function(){ if (!demo.on && zc == null && !drag) z = Math.abs(z - zS.value) > 0.051 ? +zS.value : z; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (zc != null){ var d = zc - z; z += d * Math.min(1, dt * 2.4); if (Math.abs(d) < 0.01){ z = zc; zc = null; } zS.set(Math.round(z * 10) / 10); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 pq-zoom-matiere-interactions> */
 
 /* =====================================================================
    3. Un proton dans l'accélérateur (pq01)

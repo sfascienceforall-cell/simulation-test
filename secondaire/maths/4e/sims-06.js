@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom du vecteur (notation SFA : flèche au lycée, barre à l'université, choisie d'après l'adresse de la page) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); if (/\/secondaire\//.test(location.pathname)) M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); else X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -311,58 +311,100 @@ function radStr(d){
 function quad(d){ var m=((d%360)+360)%360; if(m===0||m===90||m===180||m===270) return "sur un axe"; return m<90?"1er quadrant":(m<180?"2e quadrant":(m<270?"3e quadrant":"4e quadrant")); }
 function arcAt(c,cx,cy,r,a0,a1,col,w){ var ctx=c.ctx; ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=w||2; ctx.beginPath(); ctx.arc(cx,cy,r,-a0,-a1,a1>a0); ctx.stroke(); ctx.restore(); }
 
+/* <v8 m4-c06-cercle> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un anneau de rayon 1, une lampe au-dessus, une lampe sur le côté ; l'ombre au sol mesure cos θ, l'ombre au mur mesure sin θ */
+var Q = D.Q, H = 620, PI = Math.PI, BL = "#1f5fbf", OR = "#d9650f", VE = "#1f7a4d", VI = "#6236c4";
+function pgcd(a, b){ return b ? pgcd(b, a % b) : a; }
+function rad(d){ var n = d / 15; if (Math.abs(n - Math.round(n)) > 1e-9) return null; n = Math.round(n); if (!n) return "0"; var g = pgcd(n, 12), u = n / g, v = 12 / g; return (u === 1 ? "" : u) + "π" + (v === 1 ? "" : "/" + v); }
+function quad(d){ var m = ((d % 360) + 360) % 360; return m % 90 === 0 ? "sur un axe" : ["1er quadrant", "2e quadrant", "3e quadrant", "4e quadrant"][Math.floor(m / 90)]; }
 SFA.sim({
   id:"m4-c06-cercle", ch:"c06", tag:"Classique",
   titre:"Le cercle trigonométrique : cos et sin sont des coordonnées",
-  resume:"Fais tourner un point sur le cercle de rayon 1 : ses coordonnées sont (cos θ ; sin θ).",
-  but:"Fais glisser le point sur le cercle (ou le curseur). Lis cos θ sur l'axe horizontal, sin θ sur l'axe vertical. Quand sin θ vaut-il 1/2 ? Et cos θ ?",
+  resume:"Une bille tourne sur un anneau de rayon 1 : son ombre au sol mesure cos θ, son ombre au mur mesure sin θ.",
+  but:"Attrape la bille (sur l'anneau ou dans la carte du bas) et fais-la tourner. Lis cos θ au sol, sin θ au mur. Glisse dans le vide pour tourner la maquette. Quand sin θ vaut-il 1/2 ? Et cos θ ?",
   aRetenir:"Sur le cercle de rayon 1, le point d'angle θ a pour coordonnées (cos θ ; sin θ). Donc cos² θ + sin² θ = 1, et −1 ≤ cos θ, sin θ ≤ 1. La tangente tan θ = sin θ / cos θ se lit sur la droite x = 1.",
   piege:"cos est l'abscisse (horizontal) et sin l'ordonnée (vertical), pas l'inverse. tan θ n'existe pas pour θ = 90° et 270° (cos θ = 0).",
-  build:function(k,S){
-    var M=window.M4, c=k.canvas(0,{ratio:.9,studio:true});   /* palette de nuit en mode studio */
-    var th=k.slider("Angle θ",0,360,1,30,"°");
-    var mg=k.toggle("Aimanter aux angles remarquables (multiples de 15°)",false);
-    var tg=k.toggle("Montrer la tangente (droite x = 1)",false);
-    var ro=k.readouts(["θ en radians","cos θ","sin θ","tan θ","Quadrant","cos² + sin²"]);
-    var nt=k.note("Fais glisser le point sur le cercle.","");
-    var geo={}, goal=null, won=0;
-    var GL=[["sin",0.5],["cos",0.5],["sin",-0.5],["cos",-0.5],["sin",0.866],["cos",0],["sin",1],["cos",-1],["sin",-0.707]];
-    k.button("Défi : trouve θ",function(){ goal=GL[Math.floor(Math.random()*GL.length)]; },true);
-    k.button("Arrêter le défi",function(){ goal=null; });
-    c.pointer(function(t,p){ if(t==="move"||!geo.r) return; var a=Math.atan2(-(p.y-geo.cy),p.x-geo.cx)*180/PI; if(a<0)a+=360; if(mg.value) a=Math.round(a/15)*15%360; th.set(Math.round(a)); k.redraw(); });
-    k.draw(function(){
-      var d=th.value, a=d*PI/180, W=c.W,H=c.H, r=Math.min(W*.36,H*.4), cx=W/2-(tg.value?W*.06:0), cy=H/2; geo={cx:cx,cy:cy,r:r};
-      c.clear(); var ctx=c.ctx;
-      /* disque et quadrants */
-      ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,2*PI); ctx.fillStyle="#f2f5fb"; ctx.fill(); ctx.restore();
-      var qd=Math.floor(((d%360)+360)%360/90); if(d%90!==0) M.sector(c,cx,cy,r,qd*90*PI/180,(qd+1)*90*PI/180,P.acc,.07);
-      S.draw.line(c,cx-r*1.3,cy,cx+r*1.5,cy,P.grey,1.3); S.draw.line(c,cx,cy-r*1.3,cx,cy+r*1.3,P.grey,1.3);
-      /* repères tous les 30° */
-      for(var q=0;q<360;q+=30){ var qa=q*PI/180, big=q%90===0; ctx.strokeStyle=big?P.grey:"#b9c3d0"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(cx+r*Math.cos(qa)*.95,cy-r*Math.sin(qa)*.95); ctx.lineTo(cx+r*Math.cos(qa)*1.04,cy-r*Math.sin(qa)*1.04); ctx.stroke();
-        if(c.W>420||big){ S.draw.text(c,radStr(q),cx+r*Math.cos(qa)*1.17,cy-r*Math.sin(qa)*1.17,{size:c.W<420?9.5:10.5,color:P.grey,weight:700}); } }
-      ctx.strokeStyle=P.acc; ctx.lineWidth=2.8; ctx.beginPath(); ctx.arc(cx,cy,r,0,2*PI); ctx.stroke();
-      var px=cx+r*Math.cos(a), py=cy-r*Math.sin(a);
-      if(tg.value){ S.draw.line(c,cx+r,cy-r*1.3,cx+r,cy+r*1.3,P.violet,1.5,[5,4]);
-        if(Math.abs(Math.cos(a))>0.02){ var ty=cy-r*Math.tan(a); if(Math.abs(ty-cy)<r*1.3){ S.draw.line(c,cx,cy,cx+r,ty,P.violet,1.3,[3,3]); S.draw.line(c,cx+r,cy,cx+r,ty,P.violet,3); S.draw.dot(c,cx+r,ty,5,P.violet); } } }
-      M.sector(c,cx,cy,r*.24,0,a,P.amber,.35); arcAt(c,cx,cy,r*.24,0,a,P.amber,2.5);
-      S.draw.line(c,cx,cy,px,py,P.ink,2);
-      S.draw.line(c,px,py,px,cy,P.red,3.2); S.draw.line(c,cx,cy,px,cy,P.green,3.2);
-      var cs=Math.cos(a), sn=Math.sin(a); if(Math.abs(cs)<1e-12)cs=0; if(Math.abs(sn)<1e-12)sn=0;
-      S.draw.line(c,ax0(px,cx),py,px,py,P.red,1,[3,3]);
-      M.handle(c,px,py,P.ink,7);
-      M.lab(c,"cos = "+F(cs,3),(cx+px)/2,cy+(sn>=0?16:-16),P.green,{size:11});
-      M.lab(c,"sin = "+F(sn,3),px+(cs>=0?(c.W<420?44:52):-(c.W<420?44:52)),(py+cy)/2,P.red,{size:11});
-      function ax0(a1,b1){ return b1; }
-      S.draw.panel(c,8,8,128,28,{shadow:false});
-      S.draw.text(c,"θ = "+d+"°  ("+radStr(d)+")",72,22,{size:12,weight:800,color:P.amber,align:"center"});
-      ro.set(0,radStr(d)+(Math.abs(d-Math.round(d/15)*15)<1e-9?" ("+F(a,3)+")":"")); ro.set(1,F(cs,3)); ro.set(2,F(sn,3));
-      ro.set(3,(d%180===90)?"non définie":F(sn/cs,3)); ro.set(4,quad(d)); ro.set(5,F(cs*cs+sn*sn,3));
-      if(goal){ var v=goal[0]==="sin"?sn:cs, hit=Math.abs(v-goal[1])<0.012; if(hit&&!geo.done){} 
-        nt.set("Défi : place le point pour que "+goal[0]+" θ = "+F(goal[1],goal[1]===0.866?3:(goal[1]===-0.707?3:1))+(hit?"  ✓ Bien vu ! Il y a souvent une 2e position : la trouves-tu ?":""),hit?"ok":"warn"); }
-      else nt.set("cos θ est l'abscisse (vert), sin θ l'ordonnée (rouge). Active l'aimantation pour retrouver les valeurs remarquables.","");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), A0 = -1.38, A1 = 1.62, B0 = -0.62, B1 = 0.68, BC = -0.02, HC = 1.26, HM = 2.5;
+    var th = k.slider("Angle θ", 0, 360, 1, 30, "°", stop), mg = k.toggle("Aimanter aux angles remarquables (multiples de 15°)", false, stop), tg = k.toggle("Montrer la tangente (droite x = 1)", false, stop);
+    k.button("Angle remarquable suivant", function(){ var L = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360], v = +th.value; stop(); th.set(v >= 360 ? 0 : L.filter(function(z){ return z > v + 0.5; })[0]); }, true);
+    var demo = D.demo(k, function(){ tg.set(false); orb.remet(); drive(0); }), ro = k.readouts(["θ en radians", "cos θ", "sin θ", "tan θ", "Quadrant", "cos² + sin²"]), nt = D.note(k), d = 0;
+    function stop(){ if (demo.on){ var z = Math.round(d) % 360; demo.stop(); if (Math.abs(+th.value - d) < 1.01) th.set(z); } }
+    function drive(t){ d = t < 10.2 ? 32 * t : t < 11.9 ? D.lerp(326.4, 390, 1 - Math.pow(1 - D.u(t, 10.2, 11.9), 1.8)) : t < 19.9 ? 390 : D.lerp(390, 720, D.lerp(D.u(t, 19.9, 26), D.ease(D.u(t, 19.9, 26)), 0.35)); d = d % 360; th.set(d); }
+    var TI = [[0, "C'est quoi, cosinus et sinus ?", ""],
+      [3.2, [["Ombre au sol : "], ["cosinus", BL]], "la lampe du haut éclaire la bille"],
+      [6.7, [["Ombre au mur : "], ["sinus", OR]], "la lampe de droite éclaire la bille"],
+      [10.2, "On s'arrête à 30°", ""],
+      [11.9, [["Au sol "], ["0,87", BL], [", au mur "], ["0,5", OR]], "cos 30° ≈ 0,87 et sin 30° = 0,5"],
+      [15.9, [["Les carrés : "], ["0,75", BL], [" + "], ["0,25", OR], [" = 1"]], "l'anneau a un rayon de 1 : c'est Pythagore"],
+      [19.9, [["Cosinus au sol", BL], [", "], ["sinus au mur", OR]], "les deux coordonnées de la bille"]];
+    function pose(x, y, P, ux, uy, vx, vy){ var e = ux * vy - uy * vx, dx = x - P[0], dy = y - P[1], a = Math.atan2((ux * dy - uy * dx) / e, (dx * vy - dy * vx) / e) * 180 / PI; if (a < 0) a += 360; a = mg.value ? Math.round(a / 15) * 15 : Math.round(a); th.set(a % 360); }
+    c.pointer(function(type, q){ var p = V.pt(q), g = G, sur = null; if (!g.M) return; if (Math.hypot(p.x - g.M[0], p.y - g.M[1]) < 28) sur = "M"; else if (Math.hypot(p.x - g.cx, p.y - g.cy) < g.r + 18) sur = "c";
+      if (orb.geste(type, p, sur || p.y > g.y0)) return; if (type === "move"){ c.cv.style.cursor = sur ? "pointer" : p.y < g.y0 ? "grab" : "default"; return; }
+      if (type === "down" && sur){ stop(); drag = sur; } if (drag && (type === "down" || type === "drag")){ if (drag === "M") pose(p.x, p.y, g.O, g.U[0], g.U[1], g.Z[0], g.Z[1]); else pose(p.x, p.y, [g.cx, g.cy], 1, 0, 0, -1); } if (type === "up") drag = null; });
+    /* vue : un peu tournée pour que l'anneau reste rond ; la maquette remplit la place libre */
+    function vue(W, h0, h1, dk){ var ob = {a:D.clamp(orb.a - 0.24, -0.52, 0.55), e:orb.e}, L = [[A0, B0, HM + 0.06], [A1, B0, HM + 0.06], [A0, B1, HM + 0.06], [A0, B1, -0.18], [A1, B1, -0.18], [A1, B0, -0.18], [1.5, BC, HC + 1.15]], Y = Q.vue(100, 0, 0, dk, ob), a = 1e9, b = -1e9, u = 1e9, v = -1e9; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2]); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); var f = Math.min((W - 16) / (b - a), (h1 - h0) / (v - u)); return Q.vue(100 * f, W / 2 - (a + b) / 2 * f, (h0 + h1) / 2 - (u + v) / 2 * f, dk, ob); }
+    function trait(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), mob = W < 420, v = on ? d : +th.value, a = v * PI / 180, cs = Math.cos(a), sn = Math.sin(a); if (Math.abs(cs) < 1e-12) cs = 0; if (Math.abs(sn) < 1e-12) sn = 0;
+      var fixe = !on || (t >= 11.9 && t < 19.9), sC = on ? (t < 3.2 ? 0.45 : t < 6.7 ? 1 : t < 10.2 ? 0.3 : 1) : 1, sS = on ? (t < 3.2 ? 0.45 : t < 6.7 ? 0.3 : 1) : 1, y0 = G.y0 = H - 150, blc = dk ? "#7db2ff" : BL, orc = dk ? "#ffa25c" : OR, vec = dk ? "#5fd39a" : VE, enc = dk ? "#e6eefa" : "#15243a";
+      var ap = function(x){ return (D.sg(x, 3) === " = " ? " = " : " ≈ ") + D.nz(x, 3); };
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.25) : 1); else Q.head(ctx, W, [["cos θ" + ap(cs), BL], ["   "], ["sin θ" + ap(sn), OR]], "θ = " + D.nz(v, 0) + "°" + (rad(v) ? " = " + rad(v) : "") + " : ombre au sol, ombre au mur");
+      var Y = vue(W, 84, y0 - 12, dk), I = Y.I, SS = Y.S, P = I(cs, BC, HC + sn), O = I(0, BC, HC), ux = I(1, BC, HC), uz = I(0, BC, HC + 1); G.M = P; G.O = O; G.U = [ux[0] - O[0], ux[1] - O[1]]; G.Z = [uz[0] - O[0], uz[1] - O[1]];
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d", function(x){ var i, tk = dk ? "#dfe9f7" : "#33445c"; Y.socle(x, A0, A1, B0, B1, {sol:"parquet", ep:0.14}); Y.murs(x, A0, A1, B0, B1, HM);
+          /* règle posée au sol et règle fixée au mur, de −1 à 1 */
+          Y.poly(x, [[-1.12, BC - 0.09, 0.004], [1.12, BC - 0.09, 0.004], [1.12, BC + 0.4, 0.004], [-1.12, BC + 0.4, 0.004]], dk ? "#22324c" : "#fbfcfe"); Y.poly(x, [[A0 + 0.004, BC - 0.09, HC - 1.12], [A0 + 0.004, BC + 0.4, HC - 1.12], [A0 + 0.004, BC + 0.4, HC + 1.12], [A0 + 0.004, BC - 0.09, HC + 1.12]], dk ? "#1b2940" : "#fdfefe");
+          for (i = -10; i <= 10; i++){ var m = i / 10, l = i % 10 === 0 ? 0.13 : i % 5 === 0 ? 0.10 : 0.05; trait(x, [I(m, BC + 0.06, 0.004), I(m, BC + 0.06 + l, 0.004)], tk, i % 5 === 0 ? 1.5 : 0.9); trait(x, [I(A0, BC + 0.06, HC + m), I(A0, BC + 0.06 + l, HC + m)], tk, i % 5 === 0 ? 1.5 : 0.9); }
+          [[-1, "−1"], [0, "0"], [1, "1"]].forEach(function(q){ Y.plan(x, [q[0], BC + 0.285, 0.004], [0.01, 0, 0], [0, 0.01, 0], function(z){ z.fillStyle = tk; z.font = "800 15px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillText(q[1], 0, 0); }); Y.plan(x, [A0, BC + 0.285, HC + q[0] * 0.985], [0, -0.01, 0], [0, 0, -0.01], function(z){ z.fillStyle = tk; z.font = "800 15px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillText(q[1], 0, 0); }); });
+          /* pattes de fixation de l'anneau */
+          [[0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]].forEach(function(q){ Y.tige(x, [q[0], B0, HC + q[1]], [q[0], BC, HC + q[1]], 0.03, dk ? "#8fa5c4" : "#8896a8"); }); }, Y.orb);
+        /* nappes de lumière */
+        Y.poly(ctx, [[-1.06, BC, HC + 1.2], [1.06, BC, HC + 1.2], [1.06, BC, 0], [-1.06, BC, 0]], "#ffd75e", (dk ? 0.07 : 0.10) * sC + (sC === 1 && on && t < 6.7 ? 0.07 : 0)); Y.poly(ctx, [[1.42, BC, HC - 1.06], [1.42, BC, HC + 1.06], [A0, BC, HC + 1.06], [A0, BC, HC - 1.06]], "#ffd75e", (dk ? 0.07 : 0.10) * sS + (sS === 1 && on && t < 10.2 ? 0.07 : 0));
+        /* ombres : longueur mesurée, puis tache */
+        ctx.save(); ctx.globalAlpha *= Math.min(1, sC + 0.1); Y.poly(ctx, [[0, BC - 0.045, 0.005], [cs, BC - 0.045, 0.005], [cs, BC + 0.045, 0.005], [0, BC + 0.045, 0.005]], blc); ctx.restore(); Y.disque(ctx, cs, BC, 0.006, 0.085, dk ? "#000814" : "#1a2436", 0.85);
+        ctx.save(); ctx.globalAlpha *= Math.min(1, sS + 0.1); Y.poly(ctx, [[A0 + 0.005, BC - 0.065, HC], [A0 + 0.005, BC + 0.055, HC], [A0 + 0.005, BC + 0.055, HC + sn], [A0 + 0.005, BC - 0.065, HC + sn]], orc); ctx.restore(); Y.plan(ctx, [A0 + 0.006, BC, HC + sn], [0, 1, 0], [0, 0, 1], function(x){ x.globalAlpha = 0.85; x.fillStyle = dk ? "#000814" : "#1a2436"; x.beginPath(); x.arc(0, 0, 0.085, 0, 7); x.fill(); });
+        /* axes de l'anneau, angle, rayon */
+        trait(ctx, [I(-1, BC, HC), I(1, BC, HC)], dk ? "rgba(200,218,245,.45)" : "rgba(70,90,120,.5)", 1.2); trait(ctx, [I(0, BC, HC - 1), I(0, BC, HC + 1)], dk ? "rgba(200,218,245,.45)" : "rgba(70,90,120,.5)", 1.2);
+        var i, L = [], n = Math.max(2, Math.ceil(v / 5)); L.push(O); for (i = 0; i <= n; i++){ var q = a * i / n; L.push(I(0.26 * Math.cos(q), BC, HC + 0.26 * Math.sin(q))); } ctx.save(); ctx.globalAlpha *= 0.3; ctx.fillStyle = vec; ctx.beginPath(); L.forEach(function(p, j){ ctx[j ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.fill(); ctx.restore(); trait(ctx, L.slice(1), vec, 2.4);
+        if (fixe){ ctx.save(); ctx.globalAlpha *= 0.16; ctx.fillStyle = enc; ctx.beginPath(); [O, I(cs, BC, HC), P].forEach(function(p, j){ ctx[j ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.fill(); ctx.restore(); trait(ctx, [O, I(cs, BC, HC)], blc, 4); trait(ctx, [I(cs, BC, HC), P], orc, 4); }
+        if (tg.value){ trait(ctx, [I(1, BC, HC - 1.18), I(1, BC, HC + 1.18)], dk ? "#b9a2ff" : VI, 1.6, [5, 4]); var tn = cs ? sn / cs : 9; if (Math.abs(tn) <= 1.18){ trait(ctx, [O, I(1, BC, HC + tn)], dk ? "#b9a2ff" : VI, 1.4, [3, 3]); trait(ctx, [ux, I(1, BC, HC + tn)], dk ? "#b9a2ff" : VI, 4.5); } }
+        trait(ctx, [O, P], enc, 2.6);
+        /* rayons lumineux qui passent par la bille */
+        trait(ctx, [P, I(cs, BC, 0)], "rgba(" + (dk ? "125,178,255," : "31,95,191,") + sC + ")", 1.8, [5, 4]); trait(ctx, [P, I(A0, BC, HC + sn)], "rgba(" + (dk ? "255,162,92," : "217,101,15,") + sS + ")", 1.8, [5, 4]);
+        /* anneau d'acier */
+        var R = []; for (i = 0; i <= 72; i++) R.push(I(Math.cos(i * PI / 36), BC, HC + Math.sin(i * PI / 36))); var e = Math.max(5, SS * 0.07); trait(ctx, R, dk ? "#3c4f6c" : "#5d6c80", e); trait(ctx, R.map(function(p){ return [p[0] - e * 0.14, p[1] - e * 0.16]; }), dk ? "#9fb4d2" : "#dbe3ec", e * 0.34);
+        for (i = 0; i < 12; i++){ var g = i * PI / 6; trait(ctx, [I(0.94 * Math.cos(g), BC, HC + 0.94 * Math.sin(g)), I(1.02 * Math.cos(g), BC, HC + 1.02 * Math.sin(g))], dk ? "#dfe9f7" : "#26344a", i % 3 ? 1 : 1.8); }
+        D.disc(ctx, O[0], O[1], 4, enc);
+        /* lampes : barre au-dessus, barre à droite */
+        var al = dk ? "#4d6a93" : "#43536a"; Y.boite(ctx, -1.1, BC - 0.07, HC + 1.2, 2.2, 0.14, 0.07, al); Y.poly(ctx, [[-1.08, BC + 0.07, HC + 1.2], [1.08, BC + 0.07, HC + 1.2], [1.08, BC + 0.07, HC + 1.222], [-1.08, BC + 0.07, HC + 1.222]], sC > 0.9 ? "#ffe07a" : "#a99a66");
+        Y.boite(ctx, 1.42, BC - 0.07, HC - 1.1, 0.07, 0.14, 2.2, al); Y.poly(ctx, [[1.42, BC + 0.07, HC - 1.08], [1.44, BC + 0.07, HC - 1.08], [1.44, BC + 0.07, HC + 1.08], [1.42, BC + 0.07, HC + 1.08]], sS > 0.9 ? "#ffe07a" : "#a99a66"); Y.boite(ctx, 1.36, BC - 0.13, 0, 0.19, 0.26, 0.05, al); Y.boite(ctx, 1.43, BC - 0.03, 0.05, 0.05, 0.06, HC - 1.15, al);
+        Y.bille(ctx, cs, BC, HC + sn, 0.1, dk ? "#5fd39a" : "#2f9a66"); });
+      if (!on && !drag) D.appel(ctx, P[0], P[1], SS * 0.12 + 2, VE, T0);
+      /* étiquettes des deux ombres */
+      var ts = 14.5, sol = I(cs, BC + 0.02, 0);
+      if (!on || t >= 3.2 && (t < 6.7 || t >= 10.2)){ var av = I(cs, B1, 0), yt = Math.min(y0 - 24, Math.max(av[1] + 4, sol[1] + 42)); Q.tag(ctx, D.clamp((sol[0] + av[0]) / 2, 52, W - 52), yt, [["cosinus", BL, ts]], sol[0], sol[1] + 4, W); }
+      if (!on || t >= 6.7){ var bm = I(A0, BC + 0.28, HM), haut = I(A0, BC, HC + 1.14); Q.tag(ctx, Math.max(46, bm[0]), Math.max(94, bm[1] - 15), [["sinus", OR, ts]], haut[0], haut[1], W); }
+      if (!SFA.studio) orb.conseil(ctx, 92, y0 - 18, T0);
+      /* carte : le même point vu de face */
+      Q.carte(ctx, 14, y0, W - 28, H - y0 - 14); var r = G.r = 51, cx = G.cx = 14 + (mob ? 76 : 80), cy = G.cy = y0 + 68, px = cx + r * cs, py = cy - r * sn, gr = dk ? "rgba(160,185,225,.5)" : "#9aa6b6", tx = cx + r + (mob ? 30 : 34), nb = function(x, w){ return fixe ? ap(x) : " = ?"; };
+      D.raw(ctx, function(){ trait(ctx, [[cx - r - 11, cy], [cx + r + 11, cy]], gr, 1.2); trait(ctx, [[cx, cy - r - 9], [cx, cy + r + 9]], gr, 1.2); ctx.strokeStyle = dk ? "#c9d6e8" : "#44546b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); ctx.strokeStyle = vec; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, -a, true); ctx.stroke(); trait(ctx, [[cx, cy], [px, py]], enc, 1.6); trait(ctx, [[cx, cy], [px, cy]], blc, 4); trait(ctx, [[px, cy], [px, py]], orc, 4); D.disc(ctx, px, py, 7, dk ? "#16243a" : "#ffffff"); D.disc(ctx, px, py, 5.6, vec); });
+      D.T(ctx, "1", cx + r + 7, cy + 12, {s:12.5, w:700, c:D.MUT}); var s1 = mob ? 16 : 18, rr = rad(v), car = on && t >= 15.9 && t < 19.9;
+      D.T(ctx, fixe ? "θ = " + D.nz(v, 0) + "°" + (rr ? " = " + rr : "") : "θ tourne", tx, y0 + 30, {s:s1, w:800, c:VE, a:"left"});
+      if (car){ D.T(ctx, "cos² θ = 0,75", tx, y0 + 60, {s:s1, w:800, c:BL, a:"left"}); D.T(ctx, "sin² θ = 0,25", tx, y0 + 88, {s:s1, w:800, c:OR, a:"left"}); D.T(ctx, "somme = 1", tx, y0 + 114, {s:s1, w:800, a:"left"}); }
+      else { D.T(ctx, "cos θ" + (on && t < 3.2 ? " = ?" : nb(cs)), tx, y0 + 64, {s:s1 + 2, w:800, c:BL, a:"left"}); D.T(ctx, "sin θ" + (on && t < 6.7 ? " = ?" : nb(sn)), tx, y0 + 96, {s:s1 + 2, w:800, c:OR, a:"left"}); if (tg.value) D.T(ctx, cs === 0 || v % 180 === 90 ? "pas de tangente" : "tan θ" + ap(sn / cs), tx, y0 + 122, {s:mob ? 14.5 : 16, w:800, c:VI, a:"left"}); }
+      /* place libre à droite : les deux ombres sur leurs règles */
+      if (W > 440) [[cs, blc, y0 + 64, 3.2], [sn, orc, y0 + 96, 6.7]].forEach(function(q){ var l = W > 520 ? 52 : 44, m = W - l - 30, y = q[2], i; D.raw(ctx, function(){ trait(ctx, [[m - l, y], [m + l, y]], gr, 1.4); for (i = -2; i <= 2; i++) trait(ctx, [[m + i * l / 2, y - (i % 2 ? 3 : 5)], [m + i * l / 2, y + (i % 2 ? 3 : 5)]], gr, 1.2); if (!on || t >= q[3]){ trait(ctx, [[m, y], [m + l * q[0], y]], q[1], 5); D.disc(ctx, m + l * q[0], y, 5, enc); } }); });
+      if (W > 440) [["−1", -1], ["0", 0], ["1", 1]].forEach(function(q){ var l = W > 520 ? 52 : 44; D.T(ctx, q[0], W - l - 30 + l * q[1], y0 + 116, {s:13, w:700, c:D.MUT}); });
+      V.end();
+      var z = function(x){ return fixe ? x : "?"; }; ro.set(0, z((rr ? rr + (v ? " ≈ " : " = ") : "≈ ") + D.nz(a, 3))); ro.set(1, z(ap(cs).replace(" = ", "").replace(/^ /, ""))); ro.set(2, z(ap(sn).replace(" = ", "").replace(/^ /, ""))); ro.set(3, z(cs === 0 || v % 180 === 90 ? "non définie" : ap(sn / cs).replace(" = ", "").replace(/^ /, ""))); ro.set(4, z(quad(v))); ro.set(5, on && t < 15.9 ? "?" : "1");
+      nt(on ? "Le rayon de l'anneau est l'unité : chaque ombre se lit sur une règle graduée de −1 à 1." : v % 90 === 0 ? "Sur un axe : une des deux ombres est au zéro de sa règle, l'autre à une extrémité." : "cos θ est l'abscisse (bleu), sin θ l'ordonnée (orange). Le même sin θ revient pour θ = " + D.nz(((180 - v) % 360 + 360) % 360, 0) + "°, et le même cos θ pour θ = " + D.nz(360 - v, 0) + "°."); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c06-cercle> */
 
 /* ---------- enroulement ---------- */
 SFA.sim({

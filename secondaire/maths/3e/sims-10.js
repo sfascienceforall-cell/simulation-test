@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom du vecteur (notation SFA : flèche au lycée, barre à l'université, choisie d'après l'adresse de la page) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); if (/\/secondaire\//.test(location.pathname)) M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); else X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -468,40 +468,86 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c10-cercle> */
+/* <v8 m3-c10-pente> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau de montagne vu en coupe, 100 m à l'horizontale ; on redresse la route et le rapporteur de la carte donne le vrai angle */
+var Q = D.Q, H = 620, BL = "#1a5fa8", OR = "#c25a0c", RO = "#c8372d", nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
 SFA.sim({
   id:"m3-c10-pente", ch:"c10", tag:"Pente d'une route", titre:"Pente en % et angle en degrés : pas la même chose",
   resume:"Une route à 10 % monte de 10 m pour 100 m en horizontal. Quel angle cela fait-il ?",
-  but:"Fais glisser le bout de la route (ou le curseur, ou un exemple). Compare avec l'angle et le dénivelé sur 1 km. Que vaut 100 % ?",
-  aRetenir:"pente (%) = dénivelé ÷ distance horizontale × 100 = tan α × 100. Donc α = arctan(pente ÷ 100). 10 % correspond à environ 5,7°.",
+  but:"Tire le haut de la route (ou le curseur, ou un exemple) et compare le pourcentage et l'angle. Glisse à côté pour tourner la maquette. Que vaut 100 % ?",
+  aRetenir:"pente (%) = dénivelé ÷ distance horizontale × 100 = tan α × 100. Pour trouver α, on tape arctan(pente ÷ 100) à la calculatrice : 10 % correspond à environ 5,7°.",
   piege:"100 % n'est pas la verticale : c'est une montée de 100 m pour 100 m en horizontal, soit 45°. La verticale (90°) n'a pas de pente en pourcentage.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.98}), P=S.draw.palette, T=S.draw.tint;
-    var pc=k.slider("Pente",0,100,1,10,"%");
-    k.button("Rampe d'accès 5 %",function(){ pc.set(5); }); k.button("Route de col 10 %",function(){ pc.set(10); });
-    k.button("Mur de Grammont ≈ 20 %",function(){ pc.set(20); }); k.button("45° = 100 %",function(){ pc.set(100); });
-    var ro=k.readouts(["Angle α","Dénivelé sur 100 m horizontaux","Dénivelé sur 1 km horizontal","Longueur réelle de route (1 km horizontal)"]); var nt=k.note(""); var geo={};
-    M3.drag(c,function(){ return geo.h?[geo.h]:[]; },function(id,p){ pc.set(M3.snap((geo.oy-p.y)/geo.run*100,1,0,100)); k.redraw(); });
-    window.M3.fit(c,0.62,.98);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, p=pc.value/100, A=Math.atan(p), deg=A*180/Math.PI, fs=M3.sz(c,13);
-      var ox=26, oy=c.H-34, run=Math.min(c.W-70,(c.H-80)); geo.oy=oy; geo.run=run;
-      var g=ctx.createLinearGradient(0,0,0,c.H); g.addColorStop(0,"#dff0fb"); g.addColorStop(1,"#f6fbff"); ctx.fillStyle=g; ctx.fillRect(0,0,c.W,c.H);
-      var tx=ox+run, ty=oy-run*p;
-      /* terrain */
-      ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(tx,ty); ctx.lineTo(tx,oy+40); ctx.lineTo(ox,oy+40); ctx.closePath(); ctx.fillStyle="#b9d8a8"; ctx.fill();
-      /* référence 100 % */
-      S.draw.line(c,ox,oy,tx,oy-run,T(P.grey,0.7),1.6,[5,5]); S.draw.label(c,"100 % (45°)",ox+run*0.55-10,oy-run*0.55-14,{size:fs-2,color:P.grey,align:"right"});
-      S.draw.line(c,ox,oy,tx,oy,P.grey,2); S.draw.line(c,tx,oy,tx,ty,P.amber,3,[6,4]);
-      S.draw.line(c,ox,oy,tx,ty,"#55606f",9); S.draw.line(c,ox,oy,tx,ty,P.red,4);
-      ctx.beginPath(); ctx.arc(ox,oy,38,0,-A,true); ctx.strokeStyle=P.red; ctx.lineWidth=2.4; ctx.stroke();
-      S.draw.label(c,S.fmt(deg,1)+"°",ox+86,Math.min(oy-30,oy-86*p-26),{color:P.red,size:fs});
-      S.draw.label(c,"100 m",ox+run/2,oy+20,{color:P.grey,size:fs}); S.draw.label(c,S.fmt(100*p,1)+" m",tx+8,oy-run*p/2,{color:P.amber,size:fs,align:"left"});
-      /* panneau routier */
-      var sx=c.W-52, sy=34; ctx.save(); ctx.beginPath(); ctx.moveTo(sx,sy-26); ctx.lineTo(sx+30,sy+24); ctx.lineTo(sx-30,sy+24); ctx.closePath(); ctx.fillStyle="#fff"; ctx.fill(); ctx.lineWidth=5; ctx.strokeStyle=P.red; ctx.lineJoin="round"; ctx.stroke(); ctx.restore();
-      S.draw.text(c,S.fmt(pc.value,0)+" %",sx,sy+11,{size:12.5,color:P.ink});
-      geo.h={id:"t",x:tx,y:ty,r:34}; M3.handle(c,tx,ty,P.red,false,9);
-      ro.set(0,S.fmt(deg,1)+"°"); ro.set(1,S.fmt(100*p,1)+" m"); ro.set(2,S.fmt(1000*p,0)+" m"); ro.set(3,S.fmt(1000*Math.sqrt(1+p*p),0)+" m");
-      nt.set(pc.value===100?"100 % = 45° : on monte autant qu'on avance. Ce n'est pas la verticale !":pc.value>=10&&pc.value<=12?"Pente de col typique : "+pc.value+" %, soit seulement "+S.fmt(deg,1)+"°.":"Une pente de "+pc.value+" % correspond à "+S.fmt(deg,1)+"° : l'angle est beaucoup plus petit que le pourcentage.","");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 22.5, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), v = {}, B = 0.56, ou = {get a(){ return Math.max(-0.74, orb.a - 0.22); }, get e(){ return orb.e; }};
+    var pc = k.slider("Pente", 0, 100, 1, 10, "%", stop); [["Rampe d'accès 5 %", 5], ["Route de col 10 %", 10], ["Mur de Grammont ≈ 20 %", 20], ["45° = 100 %", 100]].forEach(function(b){ k.button(b[0], function(){ pc.set(b[1]); stop(); }); });
+    var demo = D.demo(k, function(){ orb.remet(); drive(0); }), ro = k.readouts(["Angle α", "Dénivelé sur 100 m horizontaux", "Dénivelé sur 1 km horizontal", "Longueur réelle de route (1 km horizontal)"]), nt = D.note(k);
+    function lire(){ v = {p:pc.value / 100, h:1, an:1, st:pc.value >= 20 ? 10 : 0, car:null}; }
+    function stop(){ demo.stop(); lire(); }
+    /* démo : h, an = dénivelé et angle connus ; st = marches de 10 m déjà posées ; car = [avance, opacité] */
+    function drive(t){ v = {p:D.lerp(0.1, 1, D.ease(D.u(t, 10.5, 13.3))), h:(t >= 3 && t < 10.2) || t >= 13.6 ? 1 : 0, an:(t >= 6.6 && t < 10.2) || t >= 17 ? 1 : 0, st:t >= 13.6 ? D.u(t, 13.9, 16.7) * 10 : 0, car:t < 10.6 ? [0.06 + 0.9 * D.u(t, -0.6, 10.2), 1 - D.u(t, 10.2, 10.5)] : [0.06, D.u(t, 11, 11.6)]}; pc.set(Math.round(v.p * 100)); }
+    var TI = [[0, "Route à 100 % : un mur vertical ?"],
+      [3, [["10 % : on monte de "], ["10 m", OR]], "pour 100 m à l'horizontale"],
+      [6.6, [["Et l'angle ? "], ["seulement 5,7°", RO]], "tan α = 10 ÷ 100 = 0,1"],
+      [10.2, "On redresse la route"],
+      [13.6, [["100 % : on monte de "], ["100 m", OR]], ["chaque fois qu'on avance de 10 m, on monte de 10 m", "10 m en avant, 10 m en haut"]],
+      [17, [["Non : 100 %, c'est "], ["45°", RO]], ["on monte autant qu'on avance ; un mur, c'est 90°", "un mur vertical, c'est 90°"]]];
+    /* vue qui tient dans le cadre, la montagne grandit sans sortir */
+    function vue(W, nuit, y0, y1, p){ var U = Q.vue(1, 0, 0, nuit, ou), b = [1e9, 1e9, -1e9, -1e9], hp = Math.max(p + 0.06, p * 0.86 + 0.2); [[-0.06, -0.06, hp], [-0.06, B + 0.16, p + 0.05], [1.3, -0.06, 0.3], [1.34, B + 0.16, -0.1], [-0.06, B + 0.16, -0.1], [1.34, -0.06, -0.1]].forEach(function(q){ var z = U.I(q[0], q[1], q[2]); b = [Math.min(b[0], z[0]), Math.min(b[1], z[1]), Math.max(b[2], z[0]), Math.max(b[3], z[1])]; });
+      var s = Math.min((W - 22) / (b[2] - b[0]), (y1 - y0) / (b[3] - b[1])); return Q.vue(s, W / 2 - s * (b[0] + b[2]) / 2, (y0 + y1) / 2 - s * (b[1] + b[3]) / 2, nuit, ou); }
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y; if (!Y) return; var h = Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 34; if (orb.geste(type, p, h || p.y > G.yc)) return;
+      if (type === "move"){ c.cv.style.cursor = p.y < G.yc ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; G.y0 = p.y; G.p0 = v.p; G.vz = Y.vz; }
+      if (drag && type === "drag"){ pc.set(D.clamp(Math.round((G.p0 + (G.y0 - p.y) / G.vz) * 100), 0, 100)); lire(); } if (type === "up") drag = false; });
+    /* sapin planté à la hauteur z */
+    function sapin(x, Y, a, b, z, h){ var n = Y.n ? ["#3d8a68", "#2a6b50", "#1a4636"] : ["#5fba87", "#379663", "#1f6a47"]; Y.tige(x, [a, b, z], [a, b, z + h * 0.3], h * 0.09, Y.n ? "#5a4230" : "#8a5f3b"); [[0.16, 0.6, 0.27], [0.4, 0.82, 0.21], [0.62, 1, 0.14]].forEach(function(e){ var p = Y.I(a, b, z + e[0] * h), q = Y.I(a, b, z + e[1] * h), rx = e[2] * h * Y.rx, ry = e[2] * h * Y.ry; x.beginPath(); x.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI); x.lineTo(q[0], q[1]); x.closePath(); x.fillStyle = D.lin(x, p[0] - rx, 0, p[0] + rx, 0, [[0, n[0]], [0.45, n[1]], [1, n[2]]]); x.fill(); }); }
+    /* voiture posée sur une pente d'angle A : u vers le haut de la route, h perpendiculaire à la route */
+    function voiture(x, Y, a0, b0, z0, A, al){ var L = 0.155, l = 0.072, ca = Math.cos(A), sa = Math.sin(A), P = function(u, b, h){ return [a0 - ca * u + sa * h, b0 + b, z0 + sa * u + ca * h]; }, F = function(M, col){ Y.poly(x, M.map(function(q){ return P(q[0], q[1], q[2]); }), col); }, co = Y.n ? ["#e0564b", "#b43a31", "#8f2a24"] : ["#f0685c", "#d8453a", "#b2342b"], vi = Y.n ? ["#27405f", "#1c3049"] : ["#3c5f86", "#2b4767"];
+      x.save(); x.globalAlpha *= al; F([[-0.006, -0.006, 0.001], [L + 0.006, -0.006, 0.001], [L + 0.006, l + 0.014, 0.001], [-0.006, l + 0.014, 0.001]], Y.n ? "#04101c" : "#39424e");
+      F([[0, l, 0.014], [L, l, 0.014], [L, l, 0.040], [L * 0.94, l, 0.046], [0, l, 0.048]], co[1]); F([[0, 0, 0.014], [0, l, 0.014], [0, l, 0.048], [0, 0, 0.048]], co[2]); F([[0, 0, 0.048], [L * 0.94, 0, 0.046], [L * 0.94, l, 0.046], [0, l, 0.048]], co[0]);
+      F([[L * 0.1, l * 0.94, 0.047], [L * 0.74, l * 0.94, 0.046], [L * 0.58, l * 0.9, 0.078], [L * 0.18, l * 0.9, 0.078]], vi[0]); F([[L * 0.1, l * 0.06, 0.047], [L * 0.1, l * 0.94, 0.047], [L * 0.18, l * 0.9, 0.078], [L * 0.18, l * 0.1, 0.078]], vi[1]); F([[L * 0.18, l * 0.1, 0.078], [L * 0.58, l * 0.1, 0.078], [L * 0.58, l * 0.9, 0.078], [L * 0.18, l * 0.9, 0.078]], co[0]);
+      F([[L * 0.385, l * 0.92, 0.047], [L * 0.42, l * 0.92, 0.047], [L * 0.42, l * 0.9, 0.078], [L * 0.385, l * 0.9, 0.078]], co[1]); F([[-0.001, l * 0.08, 0.034], [-0.001, l * 0.24, 0.034], [-0.001, l * 0.24, 0.043], [-0.001, l * 0.08, 0.043]], "#ffd9a8"); F([[-0.001, l * 0.76, 0.034], [-0.001, l * 0.92, 0.034], [-0.001, l * 0.92, 0.043], [-0.001, l * 0.76, 0.043]], "#ffd9a8");
+      [0.2, 0.78].forEach(function(w){ var R = [0.019, 0.009], i, j; for (j = 0; j < 2; j++){ var M = []; for (i = 0; i < 16; i++) M.push([L * w + R[j] * Math.cos(i / 16 * 6.2832), l + 0.002, 0.018 + R[j] * Math.sin(i / 16 * 6.2832)]); F(M, j ? "#c9d2dc" : "#1c232c"); } }); x.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), p = v.p, A = Math.atan(p), dg = A * 180 / Math.PI, pp = Math.round(p * 100), sg = Math.abs(dg - Math.round(dg * 10) / 10) < 1e-9 ? " = " : " ≈ ", i;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, pp === 0 ? "0 % : la route est plate" : [[pp + " %"], [sg === " = " ? ", c'est " : ", c'est environ "], [nz(dg) + "°", RO]], pp === 100 ? ["on monte autant qu'on avance : ce n'est pas la verticale", "ce n'est pas la verticale"] : pp === 0 ? "tire le haut de la route pour la redresser" : "on monte de " + pp + " m pour 100 m à l'horizontale");
+      var yc = G.yc = 444, Y = G.Y = vue(W, dk, mob ? 98 : 88, yc - 30, p), I = Y.I, r0 = 0.19, r1 = 0.39, z = function(a){ return p * (1 - a); }, tp = I(0, B, p);
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, [Y.S.toFixed(2), Y.CX.toFixed(1), Y.CY.toFixed(1)].join(), function(x){ Y.socle(x, -0.06, 1.34, -0.06, B + 0.16, {sol:"herbe", ep:0.07, pas:0.14}); });
+        var he = dk ? ["#3c5a34", "#365230"] : ["#a9d08a", "#9cc57d"], te = dk ? ["#5b432e", "#4d3826", "#40301f"] : ["#c9a071", "#b88a5a", "#a57648"], rt = dk ? "#39424f" : "#5d6673", bd = dk ? "#8d9aab" : "#f2f4f7";
+        /* ombre du bloc, coupe du terrain (face avant), puis dessus en herbe */
+        if (p > 0.004){ Y.poly(ctx, [[0, B, 0.001], [1, B, 0.001], [0.8, B + 0.09, 0.001], [0, B + 0.09, 0.001]], dk ? "#000814" : "#3b2a17", 0.2);
+          Y.poly(ctx, [[0, B, 0], [1, B, 0], [0, B, p]], te[0]); [[0.66, 1], [0.36, 2]].forEach(function(e){ Y.poly(ctx, [[0, B, 0], [1, B, 0], [1 - (1 - e[0]) * 0.4, B, p * (1 - e[0]) * 0.4 * e[0]], [0, B, p * e[0]]], te[e[1]]); }); }
+        for (i = 0; i < 8; i++){ var a0 = i / 8, a1 = (i + 1) / 8; Y.poly(ctx, [[a0, 0, z(a0)], [a1, 0, z(a1)], [a1, B, z(a1)], [a0, B, z(a0)]], he[i % 2]); }
+        /* route : à plat, puis en pente */
+        [[1, 1.34, 0, 0], [0, 1, p, 0]].forEach(function(q){ var e = 0.0015; Y.poly(ctx, [[q[0], r0 - 0.012, q[2] + e], [q[1], r0 - 0.012, q[3] + e], [q[1], r1 + 0.012, q[3] + e], [q[0], r1 + 0.012, q[2] + e]], bd); Y.poly(ctx, [[q[0], r0, q[2] + e], [q[1], r0, q[3] + e], [q[1], r1, q[3] + e], [q[0], r1, q[2] + e]], rt); });
+        for (i = 0; i < 13; i++){ a0 = 0.02 + i * 0.105; a1 = Math.min(1.34, a0 + 0.055); if (a0 < 1 && a1 > 1) a1 = 1; var mi = (r0 + r1) / 2; Y.poly(ctx, [[a0, mi - 0.006, Math.max(0, z(a0)) + 0.003], [a1, mi - 0.006, Math.max(0, z(a1)) + 0.003], [a1, mi + 0.006, Math.max(0, z(a1)) + 0.003], [a0, mi + 0.006, Math.max(0, z(a0)) + 0.003]], "#ffffff"); }
+        [[0.05, 0.06, 0.2], [0.2, 0.1, 0.15], [0.42, 0.05, 0.19], [0.66, 0.09, 0.15], [0.86, 0.05, 0.18]].forEach(function(s){ sapin(ctx, Y, s[0], s[1], z(s[0]), s[2]); });
+        /* panneau de pente */
+        var q = I(1.16, 0.08, 0.27), R = Math.max(Y.S * 0.1, pp > 99 ? 33 : 26); Y.tige(ctx, [1.16, 0.08, 0], [1.16, 0.08, 0.2], 0.012, "#8a97a8"); ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(q[0], q[1] - R); ctx.lineTo(q[0] + R, q[1] + R * 0.72); ctx.lineTo(q[0] - R, q[1] + R * 0.72); ctx.closePath(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#d23a30"; ctx.lineWidth = R * 0.24; ctx.stroke(); ctx.fill(); ctx.font = "800 " + Math.max(12.2, R * (pp > 99 ? 0.44 : 0.54)).toFixed(1) + "px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#13233a"; ctx.fillText(on && t >= 10.2 && t < 13.6 ? "?" : pp + " %", q[0], q[1] + R * 0.34);
+        /* voiture : sur le plat, puis dans la côte */
+        var ca = on ? v.car : p <= 0.36 ? [0.02 + 0.94 * ((T0 * 0.1) % 1), Math.min(1, 12 * ((T0 * 0.1) % 1), 12 * (1 - (T0 * 0.1) % 1))] : [0.03, 1], po = 1.3 - 1.27 * ca[0]; if (ca[1] > 0.01) voiture(ctx, Y, po, 0.24, po > 1 ? 0 : z(po) + 0.002, po > 1 ? 0 : A * D.u(1 - po, 0, 0.06), ca[1]);
+        /* marches : 10 m en avant, 10 × p m en haut */
+        for (i = 0; i < v.st; i++){ var f = Math.min(1, v.st - i), x0 = 1 - i / 10, x1 = x0 - 0.1, zz = i / 10 * p; Y.tige(ctx, [x0, B, zz], [x0 - 0.1 * Math.min(1, f * 2), B, zz], Math.max(0.008, 2.6 / Y.S), dk ? "#7db2ff" : "#2f7fd1"); if (f > 0.5) Y.tige(ctx, [x1, B, zz], [x1, B, zz + p * 0.1 * (f * 2 - 1)], Math.max(0.008, 2.6 / Y.S), dk ? "#ffa25c" : "#f08a24"); }
+        /* cotes : 100 m à l'horizontale, dénivelé à gauche ; angle marqué sur la coupe */
+        var cb = dk ? "#9cc4ff" : BL, co = dk ? "#ffb070" : OR, mb = B + 0.075; Y.fleche(ctx, [0.5, mb, 0.002], [0, mb, 0.002], 2.6, cb); Y.fleche(ctx, [0.5, mb, 0.002], [1, mb, 0.002], 2.6, cb); if (p > 0.03) Y.fleche(ctx, [0, B + 0.02, 0], [0, B + 0.02, p], 3, co);
+        if (p > 0.004){ var ra = D.lerp(0.34, 0.24, D.u(p, 0.1, 1)), M = [[1, B, 0]], N = []; for (i = 0; i <= 16; i++){ var w = A * i / 16; M.push([1 - ra * Math.cos(w), B, ra * Math.sin(w)]); N.push(I(1 - ra * Math.cos(w), B, ra * Math.sin(w))); } Y.poly(ctx, M, "#ffffff", 0.55); D.line(ctx, N, dk ? "#ff8a80" : RO, 2.6); G.an = N[8]; } else G.an = I(0.7, B, 0);
+        ctx.beginPath(); ctx.arc(tp[0], tp[1], 9, 0, 6.2832); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = co; ctx.lineWidth = 3.4; ctx.stroke(); if (!on && !drag) D.appel(ctx, tp[0], tp[1], 11, OR, T0); G.h = tp; });
+      /* étiquettes */
+      var fs = mob ? 14 : 15.5, bm = I(0.3, B + 0.16, -0.05), tr = on && t >= 10.2 && t < 13.6, ho = [[v.h ? pp + " m" : "? m", OR, fs + 1]], hy = (tp[1] + I(0, B + 0.02, 0)[1]) / 2; Q.tag(ctx, bm[0], bm[1] + (mob ? 18 : 20), [[mob ? "100 m" : "100 m à l'horizontale", BL, fs]], I(0.34, B + 0.09, 0)[0], I(0.34, B + 0.09, 0)[1], W);
+      if (!tr){ if (tp[0] > (mob ? 76 : 84) && p > 0.3) Q.tag(ctx, tp[0] - (mob ? 42 : 48), hy, ho, tp[0] - 3, hy, W); else Q.tag(ctx, tp[0] + (mob ? 34 : 40), tp[1] - 34, ho, tp[0] + 6, tp[1] - 9, W); var ai = I(0.97, B + 0.16, -0.05); Q.tag(ctx, Math.max(ai[0], bm[0] + (mob ? 74 : 152)), ai[1] + (mob ? 24 : 26), [[v.an ? "α" + sg + nz(dg) + "°" : "α = ?", RO, fs + 1]], p > 0.004 ? G.an[0] : null, G.an[1], W); }
+      /* carte : un vrai rapporteur, sans perspective */
+      var yb = H - 14, x0 = 14; Q.carte(ctx, x0, yc, W - 28, yb - yc); var R2 = mob ? 108 : 116, px = x0 + (mob ? 24 : 34), py = yb - 26, qx = px + R2 + (mob ? 36 : 54), ps = !tr;
+      D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, R2, 0, -Math.PI / 2, true); ctx.closePath(); ctx.fillStyle = dk ? "#1d2f4b" : "#eef3f9"; ctx.fill(); ctx.strokeStyle = dk ? "#5d7aa3" : "#9db2cb"; ctx.lineWidth = 1.6; ctx.stroke(); for (i = 0; i <= 18; i++){ var w = i * 5 * Math.PI / 180, l = i % 9 === 0 ? 12 : i % 3 === 0 ? 9 : 5; D.line(ctx, [[px + Math.cos(w) * R2, py - Math.sin(w) * R2], [px + Math.cos(w) * (R2 - l), py - Math.sin(w) * (R2 - l)]], dk ? "#8fb0dd" : "#5c7390", i % 9 ? 1.2 : 2); }
+        if (p > 0.004){ ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, R2 * 0.62, 0, -A, true); ctx.closePath(); ctx.fillStyle = dk ? "rgba(255,138,128,.34)" : "rgba(200,55,45,.20)"; ctx.fill(); } D.line(ctx, [[px, py], [px + Math.cos(A) * (R2 - 2), py - Math.sin(A) * (R2 - 2)]], dk ? "#ff8a80" : RO, 4); D.disc(ctx, px, py, 4.5, dk ? "#eef2f8" : "#13233a"); });
+      D.T(ctx, "0°", px + R2 + 6, py, {s:13, w:800, c:D.MUT, a:"left"}); D.T(ctx, "45°", px + R2 * 0.707 + 5, py - R2 * 0.707 - 8, {s:13, w:800, c:D.MUT, a:"left"}); D.T(ctx, "90°", px + 6, py - R2 - 9, {s:13, w:800, c:D.MUT, a:"left"});
+      var s1 = mob ? 15 : 18; D.T(ctx, "pente", qx, yc + 50, {s:s1 - 1, w:700, c:D.MUT, a:"left"}); D.seg(ctx, v.h ? [[pp + "", OR], [" ÷ "], ["100", BL], [" = " + pp + " %"]] : [["?", OR], [" ÷ "], ["100", BL]], qx, yc + 73, s1, "left"); D.T(ctx, "angle", qx, yc + 107, {s:s1 - 1, w:700, c:D.MUT, a:"left"}); D.T(ctx, v.an ? nz(dg) + "°" : "?", qx, yc + 132, {s:mob ? 25 : 30, w:800, c:RO, a:"left"});
+      if (!mob) D.T(ctx, v.an ? "tan α = " + nz(p, 2) : "tan α = ?", qx + 96, yc + 133, {s:15.5, w:700, c:D.MUT, a:"left"});
+      if (!SFA.studio) orb.conseil(ctx, W - 98, mob ? 92 : 92, T0); V.end();
+      ro.set(0, v.an ? nz(dg) + "°" : "?"); ro.set(1, v.h ? pp + " m" : "?"); ro.set(2, v.h ? D.fx(10 * pp, 0) + " m" : "?"); ro.set(3, v.h ? D.fx(1000 * Math.sqrt(1 + p * p), 0) + " m" : "?");
+      nt(on ? (t < 10.2 ? "La pente compare deux longueurs, l'angle se lit au rapporteur. La voiture est dessinée plus grande que nature." : t < 13.6 ? "Plus la route se redresse, plus le dénivelé grandit pour les mêmes 100 m à l'horizontale." : "tan α = 100 ÷ 100 = 1, donc α = 45° : la moitié d'un angle droit.") : pp === 100 ? "100 % = 45° : on monte autant qu'on avance. Ce n'est pas la verticale !" : pp > 36 ? "Une pente de " + pp + " % correspond à environ " + nz(dg) + "°. Aucune rue n'est aussi raide : le record est proche de 35 %." : pp === 0 ? "Pente nulle : angle nul." : "Une pente de " + pp + " % correspond à " + nz(dg) + "° environ : tan α = " + nz(p, 2) + ".", ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m3-c10-pente> */

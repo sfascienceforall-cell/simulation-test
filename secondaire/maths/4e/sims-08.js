@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom du vecteur (notation SFA : flèche au lycée, barre à l'université, choisie d'après l'adresse de la page) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); if (/\/secondaire\//.test(location.pathname)) M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); else X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -378,52 +378,75 @@ SFA.sim({
 /* </v8 m4-c08-somme> */
 
 /* ---------- translation ---------- */
+/* <v8 m4-c08-translation> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : un portique à deux axes déplace une plaque sans la tourner ; p et q sont ses deux courses */
+var H = 620, F = function(z){ return D.fx(z, 0); }, CO = function(a, b){ return "(" + F(a) + " ; " + F(b) + ")"; }, BL = "#1f5fbf", VE = "#0f7a5c", OR = "#c2570a";
 SFA.sim({
-  id:"m4-c08-translation", ch:"c08", tag:"Défi",
+  id:"m4-c08-translation", ch:"c08", tag:"Manipuler",
   titre:"Translation de vecteur t",
-  resume:"Un triangle glisse : chaque point est déplacé du même vecteur. Amène-le sur la cible.",
-  but:"Fais glisser le triangle vert (ou règle p et q) : c'est le triangle ABC translaté par t. Défi : amène A'B'C' exactement sur la cible en pointillés, puis lis les composantes de t.",
-  aRetenir:"La translation de vecteur t(p ; q) envoie M(x ; y) sur M'(x + p ; y + q), c'est-à-dire MM' = t. Elle conserve les longueurs, les angles et le parallélisme : l'image est un triangle identique.",
-  piege:"Ne confonds pas le vecteur MM' = (xM' − xM ; yM' − yM) avec (xM − xM' ; …) : la pointe moins l'origine (arrivée − départ).",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt;
-    var c=k.canvas(0,{ratio:.9});
-    var p=k.slider("p (déplacement horizontal)",-6,6,1,2,"");
-    var q=k.slider("q (déplacement vertical)",-6,6,1,1,"");
-    var T=[["A",-5,-2],["B",-2,1],["C",-4,-4]];
-    var targets=[[5,3],[-1,5],[6,-2],[3,-3],[7,2],[1,6]], ti=0, won=0, ax=null;
-    k.button("Nouvelle cible",function(){ ti=(ti+1)%targets.length; });
-    k.button("Remettre t = 0",function(){ p.set(0); q.set(0); });
-    var ro=k.readouts(["Vecteur t","A → A'","B → B'","C → C'","Longueur ‖t‖","Écart à la cible"]);
-    var nt=k.note("","");
-    M.grab(c,function(){ if(!ax) return []; return T.map(function(m,i){ return {id:i,x:ax.X(m[1]+p.value),y:ax.Y(m[2]+q.value),r:26}; }); },
-      function(id,px,py){ p.set(M.snap(ax.ix(px)-T[id][1],-6,6)); q.set(M.snap(ax.iy(py)-T[id][2],-6,6)); k.redraw(); });
-    k.draw(function(){
-      var tp=p.value,tq=q.value, tg=targets[ti]; c.clear();
-      ax=M.plane(c,8,{b:12,fit:[[tp-5,tq-4],[tp+1,tq+1],[tg[0]-5,tg[1]-4],[tg[0]-2,tg[1]+1]],pad:1.5});
-      var I=T.map(function(m){return [ax.X(m[1]+tp),ax.Y(m[2]+tq)];}), A0=T.map(function(m){return [ax.X(m[1]),ax.Y(m[2])];});
-      var G=T.map(function(m){return [ax.X(m[1]+tg[0]),ax.Y(m[2]+tg[1])];});
-      var hit=(tp===tg[0]&&tq===tg[1]);
+  resume:"Une machine fait glisser une plaque triangulaire : chaque point se déplace du même vecteur.",
+  but:"Attrape la plaque verte et glisse-la, ou règle p et q : ce sont les deux courses de la machine. Compare le départ (bleu) et l'arrivée (vert) de chaque sommet dans le tableau. Le bouton « Nouvelle cible » te donne une position à atteindre : lis ensuite le vecteur t.",
+  aRetenir:"La translation de vecteur t(p ; q) envoie M(x ; y) sur M'(x + p ; y + q), c'est-à-dire MM' = t. Tous les points ont le même déplacement : ABB'A' est un parallélogramme. Les longueurs et les angles sont conservés, la figure ne tourne pas.",
+  piege:"Le vecteur MM' se calcule dans l'ordre arrivée moins départ : (xM' − xM ; yM' − yM). Dans l'autre ordre, tu trouves −t, le chemin du retour.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, P = [["A", -5, -2], ["B", -2, 1], ["C", -4, -4]], gx = -11 / 3, gy = -5 / 3, cur = {p:0, q:0}, hd = {x:3.4, y:4.2};
+    var p = k.slider("p (déplacement horizontal)", -2, 6, 1, 2, "", stop), q = k.slider("q (déplacement vertical)", -2, 4, 1, 1, "", stop), cibles = [[5, 3], [-1, 4], [6, -2], [3, 2], [2, -1]], ci = -1;
+    k.button("Nouvelle cible", function(){ stop(); do { ci = (ci + 1) % cibles.length; } while (cibles[ci][0] === +p.value && cibles[ci][1] === +q.value); }, true); k.button("Revenir au départ", function(){ stop(); p.set(0); q.set(0); });
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Vecteur t", "A → A'", "B → B'", "C → C'", "Longueur ‖t‖", "AB ; A'B'"]), nt = D.note(k), MV = [3.3, 5.9];
+    function stop(){ demo.stop(); }
+    function drive(t){ ci = -1; var u = D.ease(D.u(t, MV[0], MV[1])), a = D.ease(D.u(t, 0.3, 2.5)); cur = {p:5 * u, q:3 * u}; hd = {x:D.lerp(3.4, gx, a) + cur.p, y:D.lerp(4.2, gy, a) + cur.q}; p.set(Math.round(cur.p)); q.set(Math.round(cur.q)); }
+    var TI = [[0, "Que fait une translation ?", ""], [3.1, "La plaque glisse sans tourner", ""], [6.2, [["Chaque point : "], ["+5 et +3", OR]], ["C (−4 ; −4) arrive en C' (1 ; −1)"]], [11, [["ABB'A' : "], ["un parallélogramme", OR]], ["AA' et BB' ont même direction, même sens et même longueur", "AA' et BB' sont le même vecteur"]], [15.4, "Même forme, même taille", ["AB et A'B' mesurent tous les deux 4,24 : rien n'est déformé", "AB et A'B' mesurent tous les deux 4,24"]], [20, [["Elle déplace tout de "], ["(5 ; 3)", OR]], ["le même vecteur pour tous les points de la plaque", "le même vecteur pour tous les points"]]];
+    function dedans(z){ var L = P.map(function(m){ return [G.X(m[1] + cur.p), G.Y(m[2] + cur.q)]; }), s = 0, i, a, b, d = 1e9; for (i = 0; i < 3; i++){ a = L[i]; b = L[(i + 1) % 3]; s += (b[0] - a[0]) * (z.y - a[1]) - (b[1] - a[1]) * (z.x - a[0]) > 0 ? 1 : -1; d = Math.min(d, Math.hypot(z.x - a[0], z.y - a[1])); } return Math.abs(s) === 3 || d < 24; }
+    c.pointer(function(type, e){ if (!G.X) return; var z = V.pt(e), h = dedans(z); if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = {x:z.x, y:z.y, p:+p.value, q:+q.value}; c.cv.style.cursor = "grabbing"; } if (type === "drag" && drag){ p.set(D.clamp(Math.round(drag.p + (z.x - drag.x) / G.U), -2, 6)); q.set(D.clamp(Math.round(drag.q - (z.y - drag.y) / G.U), -2, 4)); } if (type === "up") drag = null; });
+    function tri(ctx, L){ ctx.beginPath(); L.forEach(function(z, i){ ctx[i ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); }
+    /* profilé d'aluminium, chariot : toujours en D.raw */
+    function profil(ctx, x, y, w, h, dk){ var v = h > w, a = dk ? ["#5b6d8a", "#8a9cb8", "#3d4d68"] : ["#c3ccd8", "#f6f8fb", "#9fabbb"]; D.rr(ctx, x, y, w, h, 4); ctx.fillStyle = v ? D.lin(ctx, x, 0, x + w, 0, [[0, a[0]], [0.35, a[1]], [1, a[2]]]) : D.lin(ctx, 0, y, 0, y + h, [[0, a[0]], [0.35, a[1]], [1, a[2]]]); ctx.fill(); ctx.strokeStyle = dk ? "rgba(0,0,0,.35)" : "rgba(40,60,90,.28)"; ctx.lineWidth = 0.8; ctx.stroke(); }
+    function bloc(ctx, x, y, w, h, dk){ ctx.save(); ctx.shadowColor = "rgba(10,25,50,.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.rr(ctx, x - w / 2, y - h / 2, w, h, 5); ctx.fillStyle = D.lin(ctx, 0, y - h / 2, 0, y + h / 2, dk ? [[0, "#4d6a93"], [1, "#263b5b"]] : [[0, "#54657f"], [1, "#2b3950"]]); ctx.fill(); ctx.restore(); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), tp = +p.value, tq = +q.value, i;
+      if (!on){ var z = Math.min(1, (dt || 0.016) * 12); cur.p = D.lerp(cur.p, tp, z); cur.q = D.lerp(cur.q, tq, z); if (Math.abs(cur.p - tp) + Math.abs(cur.q - tq) < 0.01) cur = {p:tp, q:tq}; hd = {x:gx + cur.p, y:gy + cur.q}; }
+      var kT = !on || t >= 6.2, cib = !on && ci >= 0 ? cibles[ci] : null, hit = cib && cib[0] === tp && cib[1] === tq, L = Math.hypot(tp, tq), l2 = Math.abs(L - Math.round(L)) < 1e-9 ? F(L) : D.fx(L, 2);
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, hit ? [["Cible atteinte : "], ["t = " + CO(tp, tq), VE]] : [["t = "], [CO(tp, tq), OR]], tp || tq ? "chaque point se déplace du même vecteur" : "vecteur nul : la plaque ne bouge pas");
+      /* plan de travail */
+      var x0 = -8.1, x1 = 4.9, y0 = -6.6, y1 = 5.6, U = G.U = Math.min((W - 56) / (x1 - x0), (mob ? 318 : 360) / (y1 - y0)), pw = U * (x1 - x0), ph = U * (y1 - y0), L0 = (W - pw) / 2 + 11, Tt = 106, X = G.X = function(v){ return L0 + (v - x0) * U; }, Y = G.Y = function(v){ return Tt + (y1 - v) * U; };
+      D.card(ctx, 10, 90, W - 20, ph + 50, 14);
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "#111d31" : D.lin(ctx, 0, Tt, 0, Tt + ph, [[0, "#f3f6fa"], [1, "#e7ecf3"]]); ctx.fillRect(L0, Tt, pw, ph); var g = dk ? "rgba(150,180,230,.13)" : "rgba(40,70,120,.11)"; for (i = -8; i <= 4; i++) D.line(ctx, [[X(i), Tt], [X(i), Tt + ph]], g, 1); for (i = -6; i <= 5; i++) D.line(ctx, [[L0, Y(i)], [L0 + pw, Y(i)]], g, 1); });
+      D.line(ctx, [[X(0), Tt + 4], [X(0), Tt + ph - 4]], dk ? "#7f8da3" : "#8b98aa", 1.4); D.line(ctx, [[L0 + 4, Y(0)], [L0 + pw - 4, Y(0)]], dk ? "#7f8da3" : "#8b98aa", 1.4);
+      for (i = -8; i <= 4; i++) if (!mob || i % 2 === 0) D.T(ctx, F(i), X(i), Tt + ph + 22, {s:12.5, w:700, c:D.MUT}); for (i = -6; i <= 5; i++) if (!mob || i % 2 === 0) D.T(ctx, F(i), L0 - 15, Y(i), {s:12.5, w:700, c:D.MUT});
+      var A0 = P.map(function(m){ return [X(m[1]), Y(m[2])]; }), I = P.map(function(m){ return [X(m[1] + cur.p), Y(m[2] + cur.q)]; }), part = function(a, f){ if (a > 0.01){ ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); } }, bouge = Math.abs(cur.p) + Math.abs(cur.q) > 0.02, al = function(a, b){ return on ? Math.min(D.u(t, a, a + 0.5), 1 - D.u(t, b - 0.3, b)) : 0; };
       /* cible */
-      M.poly(c,G,hit?S.draw.tint(P.green,.22):"rgba(138,149,163,.10)",hit?P.green:P.grey,2); 
-      c.ctx.save(); c.ctx.setLineDash([6,5]); M.poly(c,G,null,hit?P.green:P.grey,2); c.ctx.restore();
-      if(!hit) S.draw.text(c,"cible",(G[0][0]+G[1][0]+G[2][0])/3,(G[0][1]+G[1][1]+G[2][1])/3,{size:12,color:P.grey});
-      M.poly(c,A0,S.draw.tint(P.acc,.14),P.acc,2.6);
-      M.poly(c,I,S.draw.tint(P.green,.18),P.green,2.6);
-      T.forEach(function(m,i){ if(tp||tq) S.draw.arrow(c,A0[i][0],A0[i][1],I[i][0],I[i][1],P.amber,1.8);
-        S.draw.dot(c,A0[i][0],A0[i][1],5,P.acc); M.handle(c,I[i][0],I[i][1],P.green,6);
-        var gx=(A0[0][0]+A0[1][0]+A0[2][0])/3, gy=(A0[0][1]+A0[1][1]+A0[2][1])/3, hx=(I[0][0]+I[1][0]+I[2][0])/3, hy=(I[0][1]+I[1][1]+I[2][1])/3;
-        function away(P0,cx,cy,d){ var dx=P0[0]-cx,dy=P0[1]-cy,l=Math.hypot(dx,dy)||1; return [P0[0]+dx/l*d,P0[1]+dy/l*d]; }
-        var a=away(A0[i],gx,gy,15), b=away(I[i],hx,hy,15);
-        S.draw.text(c,m[0],a[0],a[1],{size:13,color:P.acc}); S.draw.text(c,m[0]+"'",b[0],b[1],{size:13,color:P.green}); });
-      ro.set(0,M.comp(tp,tq));
-      for(var i=0;i<3;i++) ro.set(i+1,"("+F(T[i][1],0)+" ; "+F(T[i][2],0)+") → ("+F(T[i][1]+tp,0)+" ; "+F(T[i][2]+tq,0)+")");
-      ro.set(4,F(Math.hypot(tp,tq),2)); ro.set(5,hit?"0 : atteinte !":"encore ("+F(tg[0]-tp,0)+" ; "+F(tg[1]-tq,0)+")");
-      if(hit){ nt.set("Cible atteinte : t = ("+F(tp,0)+" ; "+F(tq,0)+"). Chaque sommet a été déplacé de "+F(tp,0)+" en x et de "+F(tq,0)+" en y.","ok"); }
-      else nt.set("Chaque sommet se déplace du même vecteur. Il manque ("+F(tg[0]-tp,0)+" ; "+F(tg[1]-tq,0)+") pour atteindre la cible.","");
-    });
+      if (cib){ var C = P.map(function(m){ return [X(m[1] + cib[0]), Y(m[2] + cib[1])]; }); ctx.save(); ctx.setLineDash([7, 5]); ctx.lineWidth = 2.4; ctx.strokeStyle = hit ? VE : D.MUT; tri(ctx, C); ctx.stroke(); ctx.restore(); if (!hit) D.T(ctx, "cible", (C[0][0] + C[1][0] + C[2][0]) / 3, (C[0][1] + C[1][1] + C[2][1]) / 3, {s:13.5, c:D.MUT, halo:true}); }
+      /* départ : empreinte bleue */
+      ctx.save(); ctx.fillStyle = D.rgba(D.nt(ctx, BL), 0.16); ctx.strokeStyle = BL; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); tri(ctx, A0); D.raw(ctx, function(){ ctx.fill(); }); ctx.stroke(); ctx.restore();
+      part(al(11, 15.4), function(){ ctx.save(); ctx.fillStyle = D.rgba(D.nt(ctx, OR), 0.22); tri(ctx, [A0[0], A0[1], I[1]].concat([I[0]])); D.raw(ctx, function(){ ctx.fill(); }); ctx.strokeStyle = OR; ctx.lineWidth = 2.4; tri(ctx, [A0[0], A0[1], I[1], I[0]]); ctx.stroke(); ctx.restore(); });
+      /* la plaque : soulevée pendant le mouvement, posée ensuite */
+      var lift = on ? D.u(t, 3, 3.4) * (1 - D.u(t, 5.8, 6.2)) : drag || Math.abs(cur.p - tp) + Math.abs(cur.q - tq) > 0.02 ? 1 : 0; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.6)" : "rgba(15,40,60," + (0.28 - 0.06 * lift) + ")"; ctx.shadowBlur = 7 + 12 * lift; ctx.shadowOffsetX = 2 + 7 * lift; ctx.shadowOffsetY = 3 + 10 * lift; var a = I[1], b = I[2]; ctx.fillStyle = D.lin(ctx, a[0], a[1], b[0], b[1], dk ? [[0, "#3fae8a"], [0.5, "#23785d"], [1, "#1b6049"]] : [[0, "#8fdcc0"], [0.48, "#45b28e"], [1, "#2a9273"]]); ctx.globalAlpha *= 0.9; tri(ctx, I); ctx.fill(); ctx.restore(); ctx.save(); tri(ctx, I); ctx.clip(); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 5; tri(ctx, I.map(function(z){ return [z[0] + 1, z[1] + 2]; })); ctx.stroke(); ctx.restore(); ctx.strokeStyle = dk ? "#7fe0bd" : "#0f7a5c"; ctx.lineWidth = 2; ctx.lineJoin = "round"; tri(ctx, I); ctx.stroke(); });
+      /* portique */
+      var bx = X(D.clamp(hd.x, x0 + 0.5, x1 - 0.5)), by = Y(hd.y); D.raw(ctx, function(){ profil(ctx, L0 - 4, Tt - 10, pw + 8, 10, dk); profil(ctx, L0 - 4, Tt + ph, pw + 8, 10, dk); ctx.save(); ctx.globalAlpha *= 0.82; profil(ctx, bx - 8, Tt - 6, 5, ph + 12, dk); profil(ctx, bx + 3, Tt - 6, 5, ph + 12, dk); ctx.restore(); bloc(ctx, bx, Tt - 5, 30, 16, dk); bloc(ctx, bx, Tt + ph + 5, 30, 16, dk); var g = mob ? 0.72 : 0.84; bloc(ctx, bx, by, 30 * g, 27 * g, dk); D.disc(ctx, bx, by, 8.5 * g, dk ? "#101a2b" : "#1b2740"); D.disc(ctx, bx, by, 6 * g, "#e8a23a"); D.disc(ctx, bx - 1.8 * g, by - 2 * g, 2 * g, "rgba(255,255,255,.75)"); });
+      /* vecteurs */
+      if (bouge) [0, 1, 2].forEach(function(j){ part(on && t > 15.4 && t < 20 ? 0.28 : 1, function(){ D.raw(ctx, function(){ D.arrow(ctx, A0[j][0], A0[j][1], I[j][0], I[j][1], dk ? "rgba(13,22,38,.8)" : "rgba(255,255,255,.85)", 6.4, 15); }); D.arrow(ctx, A0[j][0], A0[j][1], I[j][0], I[j][1], OR, 3, 12); }); });
+      /* courses horizontale et verticale, sur le sommet du bas */
+      if (bouge) part(on ? al(6.3, 11) : 1, function(){ var a = A0[2], b = I[2], s = mob ? 14 : 15.5, v = tq >= 0 ? 1 : -1; if (!tp || !tq) return; D.line(ctx, [a, [b[0], a[1]], b], OR, 1.8, [5, 4]); D.T(ctx, (tp > 0 ? "+" : "") + F(tp), (a[0] + b[0]) / 2, a[1] + 13 * v, {s:s, w:800, c:OR, halo:true}); D.T(ctx, (tq > 0 ? "+" : "") + F(tq), b[0] + 9, (a[1] + b[1]) / 2, {s:s, w:800, c:OR, a:"left", halo:true}); });
+      /* côté AB et son image */
+      part(al(15.4, 20), function(){ [[A0, BL, "AB = ", -1], [I, VE, "A'B' = ", -1]].forEach(function(z){ var a = z[0][0], b = z[0][1]; D.line(ctx, [a, b], z[1], 5); D.tag(ctx, "4,24", (a[0] + b[0]) / 2 - 24, (a[1] + b[1]) / 2 - 14, {s:mob ? 13 : 14, c:z[1]}); }); });
+      /* nom d'un sommet : dans la direction la plus libre (côtés, vecteur, courses évités) */
+      function loin(L, j, d, sens){ var z = L[j], ev = [L[(j + 1) % 3], L[(j + 2) % 3]].map(function(e){ return Math.atan2(e[1] - z[1], e[0] - z[0]); }), best = 0, bs = -1, a, m; if (tp || tq){ ev.push(Math.atan2(-tq * sens, tp * sens)); if (j === 2 && tp && tq) ev.push(sens > 0 ? (tp > 0 ? 0 : Math.PI) : (tq > 0 ? Math.PI / 2 : -Math.PI / 2)); } for (a = 0; a < 6.28; a += 0.13){ m = 9; ev.forEach(function(e){ var q = Math.abs(a - e) % 6.2832; m = Math.min(m, q > Math.PI ? 6.2832 - q : q); }); if (m > bs + 1e-6){ bs = m; best = a; } } return [z[0] + Math.cos(best) * d, z[1] + Math.sin(best) * d]; }
+      P.forEach(function(m, j){ D.dot(ctx, A0[j][0], A0[j][1], BL, 4.5); if (bouge || !on) D.dot(ctx, I[j][0], I[j][1], VE, on ? 4.5 : 6); var a = loin(A0, j, 16, 1), b = loin(I, j, 18, -1); D.T(ctx, m[0], a[0], a[1], {s:mob ? 15 : 17, w:800, c:BL, halo:true}); if (bouge && (on || Math.hypot(tp, tq) >= 1)) D.T(ctx, m[0] + "'", b[0], b[1], {s:mob ? 15 : 17, w:800, c:VE, halo:true}); });
+      if (!on && !drag) I.forEach(function(z, j){ D.appel(ctx, z[0], z[1], 8, VE, T0 + j * 0.3); });
+      if (bouge && kT && !(on && t > 15.4 && t < 20)){ var m0 = (A0[1][0] + I[1][0]) / 2, m1 = (A0[1][1] + I[1][1]) / 2, ll = Math.hypot(I[1][0] - A0[1][0], I[1][1] - A0[1][1]) || 1, nx = (I[1][1] - A0[1][1]) / ll, ny = -(I[1][0] - A0[1][0]) / ll; if (ny > 0){ nx = -nx; ny = -ny; } var ec = ll < 120 ? 20 : 0; if (ll > 20) D.tag(ctx, "t " + CO(tp, tq), D.clamp(m0 + nx * (46 + ec), L0 + 50, L0 + pw - 50), Math.max(Tt + 16, m1 + ny * (24 + ec)), {s:mob ? 13 : 14.5, c:OR}); }
+      /* tableau : départ + t = arrivée */
+      var yt = 90 + ph + 60, ht = H - yt - 12, cx = [0.33, 0.58, 0.83].map(function(f){ return 10 + (W - 20) * f; }), ry = [0.22, 0.5, 0.78].map(function(f){ return yt + ht * f; }), s = mob ? 14.5 : 16; D.card(ctx, 10, yt, W - 20, ht, 12); [["départ", BL], [mob ? "+ t" : "+ vecteur t", OR], ["arrivée", VE]].forEach(function(z, j){ D.T(ctx, z[0], 22, ry[j], {s:mob ? 13 : 14, w:700, c:z[1], a:"left"}); });
+      D.raw(ctx, function(){ D.line(ctx, [[22, (ry[1] + ry[2]) / 2], [W - 22, (ry[1] + ry[2]) / 2]], dk ? "rgba(150,180,230,.3)" : "rgba(19,35,58,.18)", 1.2); });
+      var vu = [!on || t >= 7.6, !on || t >= 8.8, !on || t >= 6.3]; P.forEach(function(m, j){ var o = {s:s, w:800}; o.c = BL; D.T(ctx, m[0] + " " + CO(m[1], m[2]), cx[j], ry[0], o); o.c = OR; D.T(ctx, kT ? CO(tp, tq) : "?", cx[j], ry[1], o); o.c = VE; D.T(ctx, m[0] + "' " + (vu[j] ? CO(m[1] + tp, m[2] + tq) : "?"), cx[j], ry[2], o); });
+      V.end();
+      ro.set(0, kT ? CO(tp, tq) : "?"); P.forEach(function(m, j){ ro.set(j + 1, CO(m[1], m[2]) + " → " + (vu[j] ? CO(m[1] + tp, m[2] + tq) : "?")); }); ro.set(4, kT ? l2 : "?"); ro.set(5, !on || t >= 15.4 ? "4,24 ; 4,24" : "4,24 ; ?");
+      nt(!kT ? "Le portique avance de p sur ses rails et de q le long de la poutre : la plaque glisse sans tourner." : hit ? "Cible atteinte : chaque sommet a été déplacé de " + F(tp) + " en x et de " + F(tq) + " en y." : cib ? "Il manque " + CO(cib[0] - tp, cib[1] - tq) + " pour atteindre la cible." : tp || tq ? "AA' = BB' = CC' = t : arrivée moins départ donne " + CO(tp, tq) + " pour chaque sommet." : "t = (0 ; 0) : chaque point est sa propre image.", hit ? "ok" : ""); }
+    k.draw(function(){ render(); }); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c08-translation> */
 
 /* ---------- Chasles ---------- */
 SFA.sim({

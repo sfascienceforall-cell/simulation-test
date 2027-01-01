@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom du vecteur (notation SFA : flèche au lycée, barre à l'université, choisie d'après l'adresse de la page) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); if (/\/secondaire\//.test(location.pathname)) M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); else X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -392,68 +392,88 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c02-machine> */
+/* <v8 m3-c02-vase> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une cuve de verre plate (5 cm d'épaisseur) sous un robinet à débit constant ; le niveau et la courbe montent à la même hauteur ; on sculpte le vase par trois poignées */
+var HV = 20, EP = 5, DEB = 60, BL = D.BLUE, VE = D.GREEN, OR = D.OTX, FO = {cyl:[6, 6, 6], evase:[2, 6, 10], effile:[10, 6, 2], sab:[9.5, 2.5, 9.5]};
+var nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
+/* largeur à la hauteur h ; aire de face jusqu'à h ; hauteur pour une aire donnée */
+function larg(w, h){ return h <= 10 ? w[0] + (w[1] - w[0]) * h / 10 : w[1] + (w[2] - w[1]) * (h - 10) / 10; }
+function aire(w, h){ return h <= 10 ? (w[0] + larg(w, h)) / 2 * h : (w[0] + w[1]) * 5 + (w[1] + larg(w, h)) / 2 * (h - 10); }
+function haut(w, a){ var s = (w[0] + w[1]) * 5, z = a <= s, p = z ? w[0] : w[1], q = ((z ? w[1] : w[2]) - p) / 10, r = z ? a : a - s, h = Math.abs(q) < 1e-9 ? r / p : (-p + Math.sqrt(Math.max(0, p * p + 2 * q * r))) / q; return D.clamp(z ? h : 10 + h, 0, HV); }
+function niv(w, t){ return haut(w, DEB * t / EP); }
 SFA.sim({
   id:"m3-c02-vase", ch:"c02", tag:"Histoire-graphe", titre:"Le vase qui se remplit",
-  resume:"Un robinet à débit constant remplit des vases différents : quel graphique hauteur–temps ?",
-  but:"Choisis la forme du vase, lance le robinet et regarde la courbe se tracer en même temps que l'eau monte. Active la tangente pour lire la vitesse de montée, puis relève le défi : arrêter l'eau pile sur le trait doré. (Modèle simplifié : vase vu de face, de profondeur constante ; la largeur dessinée est proportionnelle à la section.)",
+  resume:"Un robinet à débit constant remplit des vases différents : là où le vase est étroit, l'eau monte vite et la courbe est raide.",
+  but:"Choisis la forme du vase, ouvre le robinet et regarde la courbe se tracer à la même hauteur que l'eau. Tire les trois points verts pour sculpter ton propre vase. Glisse le point bleu pour revenir à un instant. (Modèle : cuve plate, 5 cm d'épaisseur partout, robinet de 60 cm³ par seconde.)",
   aRetenir:"Le niveau monte vite là où le vase est étroit, lentement là où il est large. La pente de la courbe hauteur–temps lit cette vitesse.",
   piege:"Le graphique n'est pas une photo du vase : c'est la hauteur de l'eau en fonction du temps, pas la forme du récipient.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.95}), P=S.draw.palette, T0=S.draw.tint;
-    var W={cyl:function(h){return 0.6;},evase:function(h){return 0.25+0.75*h;},effile:function(h){return 1-0.75*h;},sab:function(h){return 0.9-1.4*Math.min(h,1-h);}};
-    var N=400, cum={};
-    Object.keys(W).forEach(function(n){ var a=[0]; for(var i=1;i<=N;i++){ a.push(a[i-1]+(W[n]((i-.5)/N))/N); } cum[n]=a; });
-    function level(n,t){ var a=cum[n], tgt=a[N]*t/10, lo=0; for(var i=0;i<=N;i++){ if(a[i]>=tgt){ lo=i; break; } lo=i; }
-      if(lo===0) return 0; var f=(tgt-a[lo-1])/(a[lo]-a[lo-1]); return (lo-1+f)/N; }
-    var sh=k.seg("Forme du vase",[["cyl","Cylindre"],["evase","Large en haut"],["effile","Étroit en haut"],["sab","Sablier"]],"cyl");
-    var df=k.seg("Défi",[[0,"Libre"],[1,"Niveau h = 0,5"],[2,"Niveau h = 0,8"]],0);
-    var tg=k.toggle("Montrer la tangente (vitesse de montée)",false);
-    var t=k.slider("Temps t",0,10,0.1,0,"s");
-    var lp=k.loop(function(dt){ var v=t.value+dt*1.5; if(v>=10){ v=10; lp.pause(); } t.set(v); k.redraw(); });
-    k.button("Lancer / pause",function(){ if(t.value>=10) t.set(0); if(lp.running) lp.pause(); else lp.play(); k.redraw(); },true);
-    k.button("Remettre à zéro",function(){ lp.pause(); t.set(0); k.redraw(); });
-    var ro=k.readouts(["Hauteur h (sur 1)","Largeur à ce niveau","Vitesse de montée"]);
-    var nt=k.note("Lance le robinet : l'eau monte, la courbe se trace.");
-    window.M3.fit(c,0.66,.95);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, n=sh.value, T=t.value, h=level(n,T), fs=M3.sz(c,12), mob=c.W<430;
-      var vw=Math.min(c.W*0.36,150), vx=12+vw/2+4, vb=c.H-34, vh=c.H-96, vt=vb-vh;
-      /* robinet */
-      ctx.fillStyle="#9aa6b6"; S.draw.rrect(c,vx-6,6,12,22,3); ctx.fill(); S.draw.rrect(c,vx-22,2,44,9,4); ctx.fill();
-      if(lp.running&&h<0.999){ ctx.strokeStyle=T0(P.blue,.8); ctx.lineWidth=4; ctx.setLineDash([6,4]); ctx.lineDashOffset=-(Date.now()/40)%10; ctx.beginPath(); ctx.moveTo(vx,28); ctx.lineTo(vx,vb-h*vh-2); ctx.stroke(); ctx.setLineDash([]); }
-      function path(){ ctx.beginPath(); for(var i=0;i<=60;i++){ ctx.lineTo(vx-W[n](i/60)*vw/2, vb-i/60*vh); } for(i=60;i>=0;i--){ ctx.lineTo(vx+W[n](i/60)*vw/2, vb-i/60*vh); } ctx.closePath(); }
-      path(); ctx.fillStyle="#f4f8fd"; ctx.fill();
-      ctx.save(); path(); ctx.clip();
-      var g=ctx.createLinearGradient(0,vb-h*vh,0,vb); g.addColorStop(0,"rgba(47,127,209,.72)"); g.addColorStop(1,"rgba(30,63,143,.85)");
-      ctx.fillStyle=g; ctx.beginPath(); var wy=vb-h*vh, ph=Date.now()/260;
-      ctx.moveTo(0,vb+4); for(var xx=0;xx<=c.W;xx+=4) ctx.lineTo(xx, wy+(h>0&&h<1?Math.sin(xx/9+ph)*(lp.running?1.6:0.6):0)); ctx.lineTo(c.W,vb+4); ctx.closePath(); ctx.fill();
-      ctx.restore();
-      path(); ctx.strokeStyle=P.ink; ctx.lineWidth=2.6; ctx.lineJoin="round"; ctx.stroke();
-      ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(vx-W[n](.05)*vw/2+5,vb-vh*.06); for(i=3;i<=50;i+=3) ctx.lineTo(vx-W[n](i/60)*vw/2+5,vb-i/60*vh); ctx.stroke();
-      /* graduation de hauteur et cible */
-      var tgt=+df.value===1?0.5:+df.value===2?0.8:null;
-      if(tgt!==null){ var ty=vb-tgt*vh; ctx.strokeStyle=P.amber; ctx.lineWidth=2.4; ctx.setLineDash([7,4]); ctx.beginPath(); ctx.moveTo(vx-vw/2-12,ty); ctx.lineTo(vx+vw/2+12,ty); ctx.stroke(); ctx.setLineDash([]); S.draw.label(c,"h = "+S.fmt(tgt,1),vx-vw/2-14,ty-12,{color:P.amber,size:fs-1,align:"left"}); }
-      /* graphique */
-      var L=vx+vw/2+(mob?46:58), ax=S.draw.axes(c,{x0:0,x1:10,y0:0,y1:1,xl:"t (s)",yl:"h",stepX:2,stepY:0.5,l:L,t:40,b:34,r:12});
-      if(tgt!==null){ S.draw.line(c,ax.L,ax.Y(tgt),ax.R,ax.Y(tgt),P.amber,1.8,[7,4]); }
-      /* trait de niveau relie vase et graphique */
-      S.draw.line(c,vx+W[n](h)*vw/2+2,vb-h*vh,ax.X(T),ax.Y(h),T0(P.blue,.6),1.4,[3,4]);
-      S.draw.fn(c,ax,function(tt){return level(n,tt);},"#d3dbea",2.2);
-      ctx.save(); ctx.strokeStyle=P.acc; ctx.lineWidth=3.4; ctx.lineCap="round"; ctx.beginPath(); for(var s=0;s<=T+1e-9;s+=0.1){ var px=ax.X(s),py=ax.Y(level(n,s)); if(s===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); } ctx.stroke(); ctx.restore();
-      var slope=(cum[n][N]/10)/Math.max(0.05,W[n](h));
-      if(tg.value&&h<0.999){ var dx=2, y1=h-slope*dx*0.5, y2=h+slope*dx*0.5; S.draw.line(c,ax.X(T-dx*.5),ax.Y(y1),ax.X(T+dx*.5),ax.Y(y2),P.red,2.2); }
-      S.draw.dot(c,ax.X(T),ax.Y(h),6.5,P.red);
-      S.draw.label(c,"h = "+S.fmt(h,2),ax.X(T)-9,Math.max(ax.T+12,ax.Y(h)+(T>6?16:-16)),{color:P.red,size:fs-1,align:"right"});
-      var w=W[n](h); ro.set(0,S.fmt(h,2)); ro.set(1,S.fmt(w,2)+" (max 1)"); ro.set(2,"×"+S.fmt(0.6/w,2)+" ("+(w<0.6?"plus rapide":w>0.6?"plus lent":"référence")+")");
-      if(tgt!==null){
-        var tt0=0;for(var q=0;q<=10;q+=0.01){ if(level(n,q)>=tgt){ tt0=q; break; } }
-        var err=Math.abs(h-tgt);
-        if(err<0.02) nt.set("Pile sur le trait ! Pour cette forme, h = "+S.fmt(tgt,1)+" est atteint après "+S.fmt(tt0,1)+" s.","ok");
-        else nt.set("Arrête l'eau sur le trait doré (h = "+S.fmt(tgt,1)+"). Pour l'instant h = "+S.fmt(h,2)+(h<tgt?" : encore trop bas.":" : tu as dépassé."),"warn");
-      } else if(w<0.6-.01) nt.set("Vase étroit ici : l'eau monte plus vite, la courbe est plus raide.",""); else if(w>0.6+.01) nt.set("Vase large ici : l'eau monte plus lentement, la courbe s'aplatit.",""); else nt.set("Cylindre : même largeur partout, la courbe est une droite.","");
-    });
+  build:function(k, S){
+    var VH = 600, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), TF = 26.5, T0 = 0, G = {}, drag = null, vu = false, perso = null, run = false, st = {w:FO.cyl, t:0, f:"cyl", coul:false, vieux:[]};
+    var sh = k.seg("Forme du vase", [["cyl", "Droit"], ["evase", "Large en haut"], ["effile", "Étroit en haut"], ["sab", "Sablier"]], "cyl", function(v){ demo.stop(); perso = null; T.set(0); run = true; });
+    var tg = k.toggle("Montrer la pente (vitesse de montée)", false, arret), T = k.slider("Temps t", 0, 10, 0.1, 0, "s", function(){ demo.stop(); run = false; });
+    k.button("Ouvrir ou fermer le robinet", function(){ if (demo.on){ demo.stop(); run = false; return; } if (T.value >= 10) T.set(0); run = !run; }, true); k.button("Vider le vase", function(){ demo.stop(); run = false; T.set(0); });
+    var demo = D.demo(k, function(){ perso = null; run = false; drive(0); }), ro = k.readouts(["Hauteur de l'eau", "Largeur à ce niveau", "Vitesse de montée"]), nt = D.note(k);
+    function arret(){ demo.stop(); }
+    function drive(t){ var f = t < 14.4 ? "sab" : t < 21.4 ? "cyl" : "evase", q = t < 14.4 ? D.clamp(t - 0.1, 0, 10) : t < 21.4 ? 10 * D.u(t, 14.8, 21.3) : 10 * D.u(t, 21.5, 26.4); st = {f:f, w:FO[f], t:q, coul:q > 0 && q < 10, vieux:t < 14.4 ? [] : t < 21.4 ? ["sab"] : ["sab", "cyl"]}; if (sh.value !== f) sh.set(f); T.set(Math.round(q * 10) / 10); }
+    function lire(){ st = {f:perso ? "perso" : sh.value, w:perso || FO[sh.value], t:+T.value, coul:run, vieux:[]}; }
+    var TI = [[0, "L'eau monte toujours aussi vite ?", [""]],
+      [3.5, [["Vase étroit : "], ["l'eau accélère", OR]], ["moins de place en largeur, donc plus en hauteur"]],
+      [7, [["Vase large : "], ["l'eau ralentit", OR]], ["le même volume s'étale"]],
+      [10.9, "La courbe montre la vitesse", ["raide où c'est étroit, plus plate où c'est large"]],
+      [14.4, "Et avec un vase droit ?", ["même robinet"]],
+      [18.5, [["Vase droit : "], ["une droite", BL]], ["2 cm de plus chaque seconde"]],
+      [21.4, [["Non : étroit, l'eau "], ["monte plus vite", OR]], ["large, elle monte lentement"]]];
+    /* ---- gestes : trois poignées vertes (largeurs), point bleu ou niveau de l'eau (temps) ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null, bd = 26; if (!A) return; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } }); if (best == null && p.x > A.L - 12 && p.x < A.R + 12 && p.y > A.T - 14 && p.y < A.B + 20) best = "t"; if (best == null && p.x > G.xc - 5.6 * G.u && p.x < G.xc + 5.6 * G.u && p.y > A.T && p.y < A.B) best = "e";
+      if (type === "move"){ c.cv.style.cursor = best == null ? "default" : best === "t" ? "ew-resize" : best === "e" ? "ns-resize" : "grab"; return; } if (type === "down" && best != null){ if (demo.on){ demo.stop(); } run = false; vu = true; drag = best; if (typeof best === "number") perso = st.w.slice(); }
+      if (drag != null && type !== "up"){ if (drag === "t") T.set(D.clamp(Math.round(A.ix(p.x) * 10) / 10, 0, 10)); else if (drag === "e") T.set(D.clamp(Math.round(aire(perso || FO[sh.value], D.clamp(A.iy(p.y), 0, HV)) * EP / DEB * 10) / 10, 0, 10)); else perso[drag] = D.clamp(Math.round(2 * (p.x - G.xc) / G.u * 2) / 2, 2, 10); lire(); }
+      if (type === "up") drag = null; });
+    /* ---- robinet chromé : tuyau qui vient de la gauche, bec au-dessus du vase ---- */
+    function robinet(ctx, xc, y, ouv){ D.raw(ctx, function(){ var dk = D.dk(ctx), ch = dk ? [[0, "#5d6f8c"], [0.35, "#c5d2e4"], [1, "#3c4c67"]] : [[0, "#8d9aab"], [0.35, "#f6f9fc"], [1, "#7c899b"]]; ctx.fillStyle = D.lin(ctx, 0, y, 0, y + 15, ch); D.rr(ctx, 11, y, xc - 11 + 2, 15, 5); ctx.fill(); ctx.fillStyle = D.lin(ctx, xc - 9, 0, xc + 9, 0, ch); D.rr(ctx, xc - 9, y, 18, 36, 7); ctx.fill(); D.rr(ctx, xc - 11, y + 31, 22, 8, 3); ctx.fill(); ctx.fillStyle = D.lin(ctx, 0, y - 16, 0, y + 2, ch); D.rr(ctx, xc - 47, y - 12, 12, 14, 3); ctx.fill();
+        ctx.save(); ctx.translate(xc - 41, y - 15); ctx.rotate(ouv ? -0.38 : 0); ctx.fillStyle = dk ? "#4d86c9" : "#1f5fa8"; D.rr(ctx, -6, -5, 38, 9, 4.5); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.4)"; D.rr(ctx, -2, -3.4, 30, 2.4, 1.2); ctx.fill(); ctx.restore(); ctx.fillStyle = dk ? "#4a5d7c" : "#b6c1cf"; ctx.fillRect(11, y - 7, 6, 29); }); }
+    /* ---- cuve de verre : face avant, tranche droite, fond ; l'eau dedans ---- */
+    function cuve(ctx, w, h, xc, yB, u, uy, coul, yr){ var dx = EP * u * 0.30, dy = -EP * u * 0.17, N = [0, 10, 20], dk = D.dk(ctx), L = function(z){ return xc - larg(w, z) * u / 2; }, R = function(z){ return xc + larg(w, z) * u / 2; }, Y = function(z){ return yB - z * uy; }, i;
+      function face(ox, oy, z){ var P = [[L(0) + ox, Y(0) + oy]]; if (z > 10) P.push([L(10) + ox, Y(10) + oy]); P.push([L(z) + ox, Y(z) + oy]); P.push([R(z) + ox, Y(z) + oy]); if (z > 10) P.push([R(10) + ox, Y(10) + oy]); P.push([R(0) + ox, Y(0) + oy]); return P; }
+      function pol(P, f, s, lw){ ctx.beginPath(); P.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); if (f){ ctx.fillStyle = f; ctx.fill(); } if (s){ ctx.strokeStyle = s; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.stroke(); } }
+      function flanc(z, f){ var Z = z > 10 ? [0, 10, z] : [0, z]; for (i = 0; i < Z.length - 1; i++) pol([[R(Z[i]), Y(Z[i])], [R(Z[i + 1]), Y(Z[i + 1])], [R(Z[i + 1]) + dx, Y(Z[i + 1]) + dy], [R(Z[i]) + dx, Y(Z[i]) + dy]], f); }
+      D.raw(ctx, function(){ ctx.save(); var bord = dk ? "rgba(190,215,245,.55)" : "rgba(70,105,145,.55)", bf = dk ? "rgba(205,226,250,.95)" : "#4d6d90"; ctx.beginPath(); ctx.ellipse(xc + dx * 0.7, yB + 3, larg(w, 0) * u / 2 + 18, 7, 0, 0, 6.2832); ctx.fillStyle = dk ? "rgba(0,0,0,.45)" : "rgba(20,45,80,.20)"; ctx.fill();
+        pol(face(dx, dy, HV), dk ? "rgba(150,190,235,.07)" : "rgba(205,224,242,.35)", bord, 1.2); flanc(HV, dk ? "rgba(150,190,235,.08)" : "rgba(170,200,228,.30)");
+        if (coul){ var ys = Y(h) + dy / 2, xs = xc + dx / 2, lw = 7.5; ctx.fillStyle = D.lin(ctx, xs - lw / 2, 0, xs + lw / 2, 0, [[0, "rgba(70,150,215,.75)"], [0.4, "rgba(190,226,250,.95)"], [1, "rgba(50,125,200,.8)"]]); ctx.beginPath(); ctx.moveTo(xs - lw / 2, yr); for (i = 0; i <= 12; i++) ctx.lineTo(xs - lw / 2 + 1.2 * i / 12 + Math.sin(i * 1.1 - T0 * 16) * 0.6, yr + (ys - yr) * i / 12); for (i = 12; i >= 0; i--) ctx.lineTo(xs + lw / 2 - 1.2 * i / 12 + Math.sin(i * 1.1 - T0 * 16) * 0.6, yr + (ys - yr) * i / 12); ctx.closePath(); ctx.fill(); }
+        if (h > 0.01){ flanc(h, dk ? "#1d5c97" : "#2c78bb"); pol(face(0, 0, h), D.lin(ctx, 0, Y(h), 0, yB, dk ? [[0, "rgba(70,150,220,.82)"], [1, "rgba(28,84,150,.92)"]] : [[0, "rgba(108,182,236,.86)"], [1, "rgba(44,118,190,.90)"]]));
+          var S0 = [[L(h), Y(h)], [R(h), Y(h)], [R(h) + dx, Y(h) + dy], [L(h) + dx, Y(h) + dy]]; pol(S0, dk ? "#5fa9e6" : "#a5d6f6", "rgba(255,255,255,.75)", 1.2); if (coul){ ctx.save(); pol(S0); ctx.clip(); for (i = 0; i < 2; i++){ var z = (T0 * 1.1 + i / 2) % 1; ctx.strokeStyle = "rgba(255,255,255," + 0.85 * (1 - z) + ")"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(xc + dx / 2, Y(h) + dy / 2, 5 + 42 * z, 2 + 9 * z, 0, 0, 6.2832); ctx.stroke(); } ctx.restore(); } }
+        pol(face(0, 0, HV), dk ? "rgba(190,215,245,.05)" : "rgba(255,255,255,.14)", bf, 2.6); pol([[L(HV), Y(HV)], [R(HV), Y(HV)], [R(HV) + dx, Y(HV) + dy], [L(HV) + dx, Y(HV) + dy]], null, bf, 1.6); [0, 10].forEach(function(z){ D.line(ctx, [[R(z), Y(z)], [R(z) + dx, Y(z) + dy]], bord, 1.2); });
+        D.line(ctx, [[L(1) + 7, Y(1)], [L(9.4) + 7, Y(9.4)]], "rgba(255,255,255,.55)", 3.4); D.line(ctx, [[L(10.8) + 7, Y(10.8)], [L(18.6) + 7, Y(18.6)]], "rgba(255,255,255,.55)", 3.4); ctx.restore(); }); return {R:R, L:L, Y:Y, dx:dx, dy:dy}; }
+    /* ---- image complète ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), w = st.w, tt = st.t, lev = niv(w, tt), plein = lev >= HV - 1e-6, l = larg(w, lev), v = DEB / (EP * l), tp = aire(w, HV) * EP / DEB, i, nom = {cyl:"vase droit", evase:"large en haut", effile:"étroit en haut", sab:"sablier", perso:"ton vase"}, q0 = on && t < 3.5;
+      if (q0){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, [h[1]], W / 2, 46, W - 44, {s:27, w:800}); } else if (on) D.head(ctx, W, h[1], h[2]); else if (plein) D.head(ctx, W, [["Plein à " + nz(tp) + " s"]], ["20 cm d'eau, " + nz(aire(w, HV) * EP, 0) + " cm³ : la courbe ne monte plus", "20 cm d'eau"]); else D.head(ctx, W, [["À " + nz(tt) + " s : "], [nz(lev) + " cm d'eau", BL]], ["largeur " + nz(l) + " cm, vitesse de montée " + nz(v) + " cm par seconde", "largeur " + nz(l) + " cm, vitesse " + nz(v) + " cm/s"]);
+      D.card(ctx, 10, 92, W - 20, VH - 102); var u = mob ? 13.2 : 16.6, uy = mob ? 15.7 : 16.6, yB = VH - 82, xc = mob ? 88 : 118, yT = yB - HV * uy, yr = yT - 23; G.u = u; G.xc = xc;
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, yB, 0, yB + 12, dk ? [[0, "#33455f"], [1, "#22314a"]] : [[0, "#dfe6ee"], [1, "#c3cedb"]]); D.rr(ctx, 18, yB, mob ? 148 : 214, 11, 3); ctx.fill(); });
+      var C = cuve(ctx, w, lev, xc, yB, u, uy, st.coul && !plein, yr); robinet(ctx, xc + C.dx / 2, yr - 38, st.coul && !plein);
+      /* graphique à la même échelle de hauteur que la cuve */
+      var gl = mob ? 200 : 264, A = G.A = D.plot(ctx, {L:gl, R:W - (mob ? 25 : 30), T:yT, B:yB, x0:0, x1:10, y0:0, y1:HV, xt:(mob ? [0, 5, 10] : [0, 2, 4, 6, 8, 10]).map(function(z){ return [z, !z && tt < 0.7 ? null : String(z)]; }), yt:[0, 5, 10, 15, 20].map(function(z){ return [z, String(z)]; })}); D.T(ctx, mob ? "hauteur (cm)" : "hauteur de l'eau (cm)", A.L - (mob ? 26 : 22), yT - 20, {s:13, w:800, c:BL, a:"left"}); D.T(ctx, "temps (s)", A.R, yB + 27, {s:13, w:800, a:"right", c:D.MUT});
+      function courbe(ww, t1, col, e, da){ var P = [], z, n = Math.max(2, Math.ceil(t1 * 12)); for (z = 0; z <= n; z++) P.push([A.X(t1 * z / n), A.Y(niv(ww, t1 * z / n))]); D.line(ctx, P, col, e, da); }
+      st.vieux.forEach(function(f){ courbe(FO[f], 10, dk ? "#8fa5c4" : "#93a1b5", 2, [5, 4]); }); if (!on) courbe(w, 10, dk ? "rgba(125,178,255,.35)" : "rgba(26,95,168,.24)", 3);
+      if (on && t >= 10.9 && t < 14.4){ var al = D.ease(D.u(t, 10.9, 11.5)), t1 = aire(w, 7) * EP / DEB, t2 = aire(w, 13) * EP / DEB; ctx.save(); ctx.globalAlpha = al; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(224,138,30,.20)" : "rgba(224,138,30,.16)"; ctx.fillRect(C.L(HV) - 4, A.Y(13), A.R - C.L(HV) + 4, A.Y(7) - A.Y(13)); }); ctx.restore(); }
+      if (tt > 0) courbe(w, tt, BL, 4);
+      if (on && t >= 10.9 && t < 14.4){ ctx.save(); ctx.globalAlpha = al; D.line(ctx, [0, 1, 2, 3, 4, 5, 6].map(function(z){ var s = t1 + (t2 - t1) * z / 6; return [A.X(s), A.Y(niv(w, s))]; }), D.ORANGE, 6); D.T(ctx, "raide", A.X(t2) + 8, A.Y(10), {s:15, w:800, c:OR, a:"left", halo:true}); D.T(ctx, "plus plate", A.X(mob ? 2.9 : 2.5), A.Y(mob ? 2.2 : 2.4), {s:15, w:800, c:BL, a:"left", halo:true}); D.T(ctx, "plus plate", A.X(mob ? 6.9 : 7.3), A.Y(18.9) - (mob ? 2 : 0), {s:15, w:800, c:BL, a:"right", halo:true}); ctx.restore(); }
+      if (on && t >= 18.5 && t < 21.4) [2, 3].forEach(function(z){ D.line(ctx, [[A.X(z * 2 - 2), A.Y(z * 4 - 4)], [A.X(z * 2), A.Y(z * 4 - 4)], [A.X(z * 2), A.Y(z * 4)]], D.ORANGE, 2.4); D.T(ctx, "4 cm", A.X(z * 2) + 6, A.Y(z * 4 - 2), {s:13.5, w:800, c:OR, a:"left", halo:true}); });
+      /* trait de niveau, largeur à ce niveau, point */
+      var px = A.X(tt), py = A.Y(lev); D.line(ctx, [[C.R(lev) + C.dx + 3, py], [A.L - 27, py]], BL, 1.6, [4, 4]); D.line(ctx, [[A.L, py], [px, py]], BL, 1.6, [4, 4]); if (!on || t >= 3.5){ var ly = py + 17; if (lev > 1.4){ var xl = C.L(Math.max(0, lev - 17 / uy)) + 3, xr = C.R(Math.max(0, lev - 17 / uy)) - 3, tl = nz(l) + " cm"; if (xr - xl > D.tw(ctx, tl, 14, 800) + 30){ D.raw(ctx, function(){ D.arrow(ctx, xc - D.tw(ctx, tl, 14, 800) / 2 - 4, ly, xl, ly, "#ffffff", 2, 7); D.arrow(ctx, xc + D.tw(ctx, tl, 14, 800) / 2 + 4, ly, xr, ly, "#ffffff", 2, 7); D.T(ctx, tl, xc, ly, {s:14, w:800, c:"#ffffff"}); }); } else if (xr - xl > 26) D.raw(ctx, function(){ D.arrow(ctx, xc, ly, xl, ly, "#ffffff", 2, 7); D.arrow(ctx, xc, ly, xr, ly, "#ffffff", 2, 7); }); } }
+      if ((tg.value && !on || on && t >= 3.5 && t < 10.3) && !plein){ var d = mob ? 24 : 34, sx = (A.R - A.L) / 10, sy = (A.B - A.T) / HV, n = Math.hypot(sx, v * sy); ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 6, A.R - A.L + 14, A.B - A.T + 8); ctx.clip(); D.line(ctx, [[px - d * sx / n, py + d * v * sy / n], [px + d * sx / n, py - d * v * sy / n]], D.ORANGE, 3.4); ctx.restore(); }
+      if (!on && !vu) D.appel(ctx, px, py, 8, BL, T0); D.dot(ctx, px, py, BL, 7);
+      G.h = []; if (!on){ G.h = [0, 1, 2].map(function(z){ return [z, xc + w[z] * u / 2, yB - z * 10 * uy]; }); G.h.forEach(function(g){ if (!vu) D.appel(ctx, g[1], g[2], 7, VE, T0 + g[0] * 0.3); D.dot(ctx, g[1], g[2], VE, 6.5); }); }
+      /* jauge de vitesse */
+      var yg = VH - 30, jl = mob ? 30 : 34, cach = q0 || on && t >= 14.4 && t < 18.5; D.T(ctx, mob ? "vitesse de l'eau" : "vitesse de montée", 24, yg, {s:mob ? 13 : 14.5, w:800, a:"left", c:OR}); var gx = 24 + D.tw(ctx, mob ? "vitesse de l'eau" : "vitesse de montée", mob ? 13 : 14.5, 800) + 12, vt = plein ? "0 cm/s" : cach ? "? cm/s" : nz(v) + " cm/s", gr = W - 30 - D.tw(ctx, "4,8 cm/s", mob ? 14.5 : 17, 800) - 10; D.raw(ctx, function(){ D.rr(ctx, gx, yg - 6, gr - gx, 12, 6); ctx.fillStyle = dk ? "#22344f" : "#e6ebf2"; ctx.fill(); if (!plein){ ctx.save(); D.rr(ctx, gx, yg - 6, gr - gx, 12, 6); ctx.clip(); ctx.fillStyle = D.ORANGE; ctx.fillRect(gx, yg - 6, (gr - gx) * Math.min(1, v / 6), 12); ctx.restore(); } }); D.T(ctx, vt, W - 26, yg, {s:mob ? 14.5 : 17, w:800, a:"right", c:OR});
+      V.end();
+      ro.set(0, nz(lev) + " cm"); ro.set(1, q0 ? "?" : nz(l) + " cm"); ro.set(2, plein ? "0 cm/s, vase plein" : cach ? "?" : nz(v) + " cm/s");
+      nt(on ? (q0 ? "Le robinet verse 60 cm³ par seconde, sans changer." : t < 14.4 ? "Sablier : large, l'eau monte d'environ 1,3 cm par seconde ; au plus étroit (2,5 cm), de 4,8 cm par seconde." : t < 18.5 ? "Même robinet, vase de 6 cm de large partout." : t < 21.4 ? "Largeur constante, vitesse constante : la courbe est une droite." : "Ce vase s'élargit : la courbe part raide, puis s'aplatit. En pointillé, les deux vases précédents.") : plein ? "Le vase (" + nom[st.f] + ") est plein depuis " + nz(tp) + " s." : "En 1 s, le robinet verse 60 cm³. Ici la surface de l'eau (largeur × 5 cm) est " + (D.sg(l * EP, 1) === " ≈ " ? "d'environ " : "de ") + nz(l * EP) + " cm² : le niveau monte " + (D.sg(v, 1) === " ≈ " ? "d'environ " : "de ") + nz(v) + " cm par seconde.", ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); }); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (run){ var z = +T.value, q = (G.q != null && Math.abs(G.q - z) < 0.11 ? G.q : z) + dt; G.q = q; if (q >= 10){ q = 10; run = false; G.q = null; } T.set(Math.round(q * 10) / 10); lire(); st.t = q; } else { G.q = null; lire(); } } render(); }).play();
   }
 });
+})();
+/* </v8 m3-c02-vase> */
 SFA.sim({
   id:"m3-c02-verticale", ch:"c02", tag:"Est-ce une fonction ?", titre:"Le test de la droite verticale",
   resume:"Fais glisser une droite verticale sur une courbe et compte les points d'intersection.",

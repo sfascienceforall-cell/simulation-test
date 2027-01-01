@@ -168,9 +168,9 @@ M.head = function(ctx, W, big, small, al, sc){ var P = typeof big === "string" ?
   ctx.save(); if (al != null) ctx.globalAlpha *= al; var x = 20; P.forEach(function(p){ x += M.T(ctx, p[0], x, 34, {s:s, st:"b", c:p[1]}); }); if (small) M.T(ctx, M.pick(ctx, small, ss, "i", W - 40), 20, 62, {s:ss, st:"i", c:sc || "GR", mx:W - 40}); ctx.restore(); };
 M.line = function(ctx, P, c, w, dash){ X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash === true ? [5, 4] : dash); ctx.beginPath(); P.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.stroke(); ctx.restore(); }); };
 function tete(ctx, x, y, a, h, l){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * h - Math.sin(a) * l, y - Math.sin(a) * h + Math.cos(a) * l); ctx.lineTo(x - Math.cos(a) * h * 0.78, y - Math.sin(a) * h * 0.78); ctx.lineTo(x - Math.cos(a) * h + Math.sin(a) * l, y - Math.sin(a) * h - Math.cos(a) * l); ctx.closePath(); ctx.fill(); }
-/* flèche (vecteur, sens) ; M.vec ajoute le nom sous une barre (notation SFA : un vecteur porte une barre, jamais une flèche) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
+/* flèche (vecteur, sens) ; M.vec ajoute le nom du vecteur (notation SFA : flèche au lycée, barre à l'université, choisie d'après l'adresse de la page) : nom "F", o.i indice, o.dx, o.dy décalage du nom */
 M.fl = function(ctx, x0, y0, x1, y1, c, w, h){ var L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); if (L < 1) return; w = w || 2; h = Math.min(h || 6 + w * 2.6, L); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, c); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * h * 0.75, y1 - Math.sin(a) * h * 0.75); ctx.stroke(); tete(ctx, x1, y1, a, h, h * 0.40); ctx.restore(); }); };
-M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
+M.nomvec = function(ctx, n, i, x, y, s, c, a){ var w = M.w(ctx, "*" + n + "*", s), wi = i ? M.w(ctx, "_{" + i + "}", s) : 0, x0 = a === "center" ? x - (w + wi) / 2 : a === "right" ? x - w - wi : x; M.T(ctx, "*" + n + "*" + (i ? "_{" + i + "}" : ""), x0, y, {s:s, c:c}); if (/\/secondaire\//.test(location.pathname)) M.fl(ctx, x0 + 1, y - s * 0.56, x0 + w + 1, y - s * 0.56, c, Math.max(1, s * 0.07), s * 0.32); else X.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, c); ctx.lineWidth = Math.max(1.1, s * 0.075); ctx.lineCap = "butt"; ctx.beginPath(); ctx.moveTo(x0 + 1, y - s * 0.55); ctx.lineTo(x0 + w + 2, y - s * 0.55); ctx.stroke(); ctx.restore(); }); return w + wi; };
 M.vec = function(ctx, x0, y0, x1, y1, c, n, o){ o = o || {}; M.fl(ctx, x0, y0, x1, y1, c, o.w || 2.4); if (!n) return; var a = Math.atan2(y1 - y0, x1 - x0), s = o.s || 19; M.nomvec(ctx, n, o.i, (o.m ? (x0 + x1) / 2 : x1) + (o.dx != null ? o.dx : Math.cos(a) * 14), (o.m ? (y0 + y1) / 2 : y1) + (o.dy != null ? o.dy : Math.sin(a) * 16), s, c, o.a || "center"); };
 /* cote d'une longueur : trait interrompu autour du texte, deux pointes */
 M.cote = function(ctx, x0, y0, x1, y1, t, c, s){ s = s || 16; var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t ? M.w(ctx, t, s) : 0, g = t ? Math.min(Math.abs(ux) > 1e-3 ? (w / 2 + 5) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (s * 0.68) / Math.abs(uy) : 1e9) : 0, h = L / 2 - g;
@@ -765,93 +765,86 @@ SFA.sim({
   }
 });
 
+/* <v8 p6-c09-rayonnements> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : trois sources α, β, γ côte à côte, un écran qu'on change, un détecteur qu'on éloigne */
+var Q = D.Q, H = 620, AL = "#d9650f", BE = "#1f66c9", GA = "#6a3fc4", INK = "#10305c";
 SFA.sim({
   id: "p6-c09-rayonnements", ch: "c09", tag: "Protection",
   titre: "Rayonnements α, β, γ : temps, distance, écran",
   resume: "Quel écran arrête quel rayonnement ? Joue avec le temps, la distance et l'écran : la dose reçue est affichée.",
-  but: "Choisis le rayonnement, le matériau et l'épaisseur de l'écran, puis déplace la personne (glisse-la) pour changer la distance et règle la durée d'exposition. Les particules arrêtées disparaissent dans l'écran ou dans l'air ; le dosimètre affiche la dose reçue.",
+  but: "Trois sources envoient des rayonnements α, β et γ vers un détecteur. Choisis le matériau et l'épaisseur de l'écran, glisse le détecteur le long de la règle pour changer la distance, puis règle la durée. Les barres montrent ce qui arrive ; les cases donnent la dose reçue pour le rayonnement choisi. Glisse la maquette pour la tourner.",
   aRetenir: "α (noyaux d'hélium) : très ionisants mais peu pénétrants (une feuille de papier ou la peau les arrête ; quelques cm dans l'air). β (électrons ou positons) : arrêtés par quelques mm d'aluminium. γ (photons très énergétiques) : très pénétrants, atténués de façon exponentielle par un matériau dense (plomb, béton). Trois moyens de se protéger : limiter le temps, augmenter la distance (la dose varie en 1/d²), interposer un écran.",
-  piege: "« Peu pénétrant » ne veut pas « peu dangereux » : un émetteur α avalé ou inhalé (contamination) irradie directement les tissus. Irradiation = exposition à un rayonnement ; contamination = présence de la substance radioactive sur ou dans le corps. Modèle simplifié : source ponctuelle, particules d'énergie de l'ordre du MeV, α : portée 4 cm dans l'air, β : portée ≈ 4,5 m dans l'air (0,54 g/cm² ÷ 1,2 mg/cm³) ; décroissance de la transmission β schématisée comme linéaire. Débit de référence (100 µSv/h à 1 m) purement illustratif.",
+  piege: "« Peu pénétrant » ne veut pas « peu dangereux » : un émetteur α avalé ou inhalé (contamination) irradie directement les tissus. Irradiation = exposition à un rayonnement ; contamination = présence de la substance radioactive sur ou dans le corps. Modèle simplifié : sources ponctuelles, particules d'énergie de l'ordre du MeV, α : portée 4 cm dans l'air, β : portée ≈ 4,5 m dans l'air (0,54 g/cm² ÷ 1,2 mg/cm³) ; décroissance de la transmission β schématisée comme linéaire. Débit de référence (100 µSv/h à 1 m) purement illustratif. La règle de la maquette est resserrée : de 1 cm à 5 m.",
   build: function(k, S){
-    var c = k.canvas(310), P = S.draw.palette, Pm = window.PH6;
-    var ty = k.seg("Rayonnement", [["a", "α"], ["b", "β"], ["g", "γ"]], "g");
-    var mt = k.select("Écran", [["pa", "Papier / carton"], ["al", "Aluminium"], ["pb", "Plomb"], ["be", "Béton"]], "pb");
-    var ep = k.slider("Épaisseur de l'écran", 0, 100, 1, 10, "mm");
-    var di = k.slider("Distance source–personne", 1, 500, 1, 100, "cm");
-    var tm = k.slider("Durée d'exposition", 1, 120, 1, 30, "min");
-    var ro = k.readouts(["Transmission de l'écran", "Débit relatif à la personne", "Dose reçue (illustrative)", "Demi-atténuation (γ)"]);
-    var nt = k.note("", "ok");
-    var mat = {pa: {rho: 0.8, mu: 0.0637, n: "papier"}, al: {rho: 2.7, mu: 0.0615, n: "aluminium"}, pb: {rho: 11.35, mu: 0.0710, n: "plomb"}, be: {rho: 2.3, mu: 0.0637, n: "béton"}};
-    var parts = [], t = 0, geo = {}, hit = 0;
-    function trans(){
-      var m = mat[mt.value], x = ep.value / 10;
-      if (ty.value === "a") return x >= 0.01 ? 0 : 1;
-      if (ty.value === "b"){ var R = 0.54 / m.rho; return Math.max(0, 1 - x / R); }
-      return Math.exp(-m.mu * m.rho * x);
-    }
-    function rangeAir(){ return ty.value === "a" ? 4 : ty.value === "b" ? 450 : Infinity; }
-    function mapx(d, xs, xw){ return xs + xw * (0.1 + 0.9 * Math.log(Math.max(1, d)) / Math.log(500)); }
-    var lp = k.loop(function(dt){
-      t += dt; hit *= Math.pow(0.05, dt);
-      if (Math.random() < dt * 16){
-        var m = mat[mt.value], x = ep.value / 10, st = Infinity;
-        if (x > 0){ if (ty.value === "a") st = 0.003; else if (ty.value === "b"){ st = (0.54 / m.rho) * (0.7 + 0.5 * Math.random()); } else st = -Math.log(1 - Math.random()) / (m.mu * m.rho); }
-        parts.push({x: 0, a: (Math.random() - 0.5) * 0.34, st: st, lim: x, sc: 0, out: false});
-      }
-      parts.forEach(function(p){ p.x += dt * 150; });
-      parts = parts.filter(function(p){ return p.x < geo.xd + 12; });
-      k.redraw();
-    });
-    lp.play();
-    c.cv.style.touchAction = "none"; c.cv.style.cursor = "ew-resize";
-    c.pointer(function(tp, p){
-      if ((tp === "down" || tp === "drag") && geo.xs){ var f = (p.x - geo.xs) / geo.xw; var d = Math.exp((f - 0.1) / 0.9 * Math.log(500)); di.set(Math.round(Math.max(1, Math.min(500, d)))); }
-    });
-    k.draw(function(){
-      c.clear(); Pm.bg(c, "#f6f8fb", "#e8edf4"); var ctx = c.ctx, W = c.W, H = c.H, cy = H * 0.42, xs = 38, xw = W - 76, xd = mapx(di.value, xs, xw), xe = (xs + xd) / 2, m = mat[mt.value];
-      geo.xs = xs; geo.xw = xw; geo.xd = xd;
-      var T = trans(), inAir = di.value <= rangeAir(), rel = inAir ? T * Math.pow(100 / di.value, 2) : 0, wE = ep.value > 0 ? 6 + ep.value * 0.36 : 0;
-      var dose = 100 * rel * tm.value / 60;   /* µSv */
-      /* échelle de distance (log) */
-      S.draw.line(c, xs, cy + 54, xs + xw, cy + 54, "#cfd6e1", 2);
-      [1, 10, 100, 500].forEach(function(d){ var x = mapx(d, xs, xw); S.draw.line(c, x, cy + 49, x, cy + 59, "#9aa6b8", 1.5); S.draw.text(c, d < 100 ? d + " cm" : (d === 100 ? "1 m" : "5 m"), x, cy + 70, {size: 10.5, color: P.grey, weight: 600}); });
-      /* écran */
-      if (wE > 0){ var col = ({pa: ["#efe5cd", "#d7c9a4"], al: ["#cfd7e3", "#9aa7ba"], pb: ["#7b8594", "#3d4553"], be: ["#bdb3a3", "#8f8576"]})[mt.value]; var g = ctx.createLinearGradient(xe - wE / 2, 0, xe + wE / 2, 0); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); ctx.fillStyle = g; ctx.fillRect(xe - wE / 2, cy - 62, wE, 124); ctx.strokeStyle = "rgba(19,35,58,.5)"; ctx.lineWidth = 1; ctx.strokeRect(xe - wE / 2, cy - 62, wE, 124); S.draw.label(c, m.n + " " + ep.value + " mm", xe, cy - 74, {color: P.ink, size: 11}); }
-      /* particules */
-      var colP = ty.value === "g" ? "#7c3aed" : ty.value === "b" ? "#0e7490" : "#c0321d", lim = rangeAir();
-      parts.forEach(function(p){
-        var px = xs + p.x, py = cy + p.a * Math.min(1, (p.x) / (xd - xs)) * 150 * 0.5 + p.a * 40;
-        var dcm = (Math.exp((((px - xs) / xw) - 0.1) / 0.9 * Math.log(500)));
-        if (px > xd + 2) return;
-        if (inAir === false && di.value > lim && dcm > lim) return;
-        if (lim < 500 && dcm > lim) return;
-        if (wE > 0 && px > xe - wE / 2){
-          var depth = px - (xe - wE / 2), stopPx = p.st * 10 * 0.36;   /* st en cm ; 1 mm = 0,36 px */
-          if (p.st < p.lim && depth > stopPx) return;
-        }
-        if (ty.value === "g"){ ctx.strokeStyle = colP; ctx.lineWidth = 2; ctx.beginPath(); for (var q = 0; q <= 10; q++){ ctx.lineTo(px - 10 + q * 2, py + Math.sin(q * 1.4 + p.x * 0.3) * 3); } ctx.stroke(); }
-        else { ctx.beginPath(); ctx.arc(px, py, ty.value === "a" ? 5.4 : 3.2, 0, 7); ctx.fillStyle = colP; ctx.fill(); if (ty.value === "a"){ ctx.fillStyle = "#fff"; ctx.font = "800 7px Mulish, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("α", px, py + 0.5); } }
-        if (px > xd - 6 && p.x > 10 && !p.counted){ p.counted = true; hit = 1; }
-      });
-      /* portée dans l'air */
-      if (lim < 500){ var xl = mapx(lim, xs, xw); S.draw.line(c, xl, cy - 52, xl, cy + 52, P.red, 1.6, [4, 4]); S.draw.label(c, "portée dans l'air : " + (lim >= 100 ? lim / 100 + " m" : lim + " cm"), xl, cy - 60, {color: P.red, size: 11}); }
-      /* source : trèfle radioactif */
-      S.draw.glow(c, xs, cy, 40, "#f4c542", 0.5);
-      ctx.save(); ctx.translate(xs, cy); ctx.fillStyle = "#f4c542"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill(); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#13233a";
-      for (var a = 0; a < 3; a++){ ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 12, -1.5708 + a * 2.0944 - 0.5236, -1.5708 + a * 2.0944 + 0.5236, false); ctx.closePath(); ctx.fill(); }
-      S.draw.dot({ctx: ctx}, 0, 0, 3.4, "#f4c542"); ctx.restore();
-      S.draw.text(c, "source", xs, cy + 28, {size: 11.5, color: P.grey});
-      /* personne */
-      var hx = xd + 2; if (hit > 0.05) S.draw.glow(c, hx, cy, 34 + 10 * hit, P.red, 0.5 * hit);
-      ctx.fillStyle = "#4b5a70"; S.draw.rrect(c, hx - 7, cy - 6, 14, 30, 5); ctx.fill(); ctx.beginPath(); ctx.arc(hx, cy - 14, 7.5, 0, 7); ctx.fillStyle = "#f2c9a0"; ctx.fill(); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = P.green; ctx.fillRect(hx - 10, cy + 1, 7, 5);
-      S.draw.label(c, "glisse-moi", hx, cy + 38, {color: P.red, size: 11});
-      var doseTxt = dose >= 1000 ? S.fmt(dose / 1000, 1) + " mSv" : dose >= 10 ? S.fmt(dose, 0) + " µSv" : S.fmt(dose, 1) + " µSv";
-      S.draw.display(c, doseTxt, Math.min(W - 72, Math.max(72, W / 2)), H - 46, {w: 136, h: 54, caption: "DOSIMÈTRE · " + tm.value + " MIN", size: 22, color: dose > 1000 ? P.red : "#13233a"});
-      ro.set(0, S.fmt(T * 100, T < 0.01 ? 2 : 1) + " %"); ro.set(1, inAir ? S.fmt(rel * 100, rel * 100 < 1 ? 2 : rel * 100 < 100 ? 1 : 0) + " % (réf. : 100 % à 1 m sans écran)" : "0 % (portée dépassée)");
-      ro.set(2, doseTxt); ro.set(3, ty.value === "g" ? S.fmt(Math.log(2) / (m.mu * m.rho) * 10, 1) + " mm de " + m.n : "—");
-      nt.set(ty.value === "a" ? "α : arrêté par une simple feuille ; portée de 4 cm dans l'air. Éloigne la personne de plus de 4 cm : plus aucun risque externe." : ty.value === "b" ? "β : arrêté par quelques mm d'aluminium (portée ≈ 0,54 g/cm² divisée par la masse volumique)." : "γ : jamais complètement arrêté, seulement atténué ; double l'épaisseur de demi-atténuation → intensité ÷ 4. Compare : une radio du thorax ≈ 20 µSv.", "ok");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 20, G = {}, mem = {}, orb = Q.orbite(c), drag = false, pose = 1, hit = [0, 0, 0];
+    var ty = k.seg("Rayonnement (cases)", [["a", "α"], ["b", "β"], ["g", "γ"]], "g", stop), mt = k.select("Écran", [["pa", "Papier / carton"], ["al", "Aluminium"], ["pb", "Plomb"], ["be", "Béton"]], "pb", stop), ep = k.slider("Épaisseur de l'écran", 0, 100, 1, 10, "mm", stop), di = k.slider("Distance source–détecteur", 1, 500, 1, 100, "cm", stop), tm = k.slider("Durée d'exposition", 1, 120, 1, 30, "min", stop);
+    var demo = D.demo(k, function(){ ty.set("g"); di.set(100); tm.set(30); orb.remet(); drive(0); }), ro = k.readouts(["Traverse l'écran", "Débit au détecteur", "Dose reçue (illustrative)", "Épaisseur qui arrête la moitié"]), nt = D.note(k);
+    var MAT = {pa: {rho: 0.8, mu: 0.0637, n: "papier", le: "le papier", c: ["#fffaf0", "#eadfc6", "#dccfae"]}, al: {rho: 2.7, mu: 0.0615, n: "aluminium", le: "l'aluminium", c: ["#eef2f7", "#b9c5d4", "#9fadc0"]}, pb: {rho: 11.35, mu: 0.0710, n: "plomb", le: "le plomb", c: ["#7d8798", "#4d5768", "#3c4554"]}, be: {rho: 2.3, mu: 0.0637, n: "béton", le: "le béton", c: ["#d5cdc0", "#aea493", "#978d7c"]}};
+    var TY = [["a", "α", "alpha", AL, 4], ["b", "β", "bêta", BE, 450], ["g", "γ", "gamma", GA, Infinity]], LB = [-0.34, 0, 0.34], ZB = 0.27, A0 = -1.16, A1 = 1.40;
+    function stop(){ demo.stop(); pose = 1; }
+    /* part qui traverse une épaisseur x (cm) ; portée β : 0,54 g/cm² */
+    function trans(j, m, x){ return j === 0 ? (x >= 0.01 ? 0 : 1) : j === 1 ? Math.max(0, 1 - x * m.rho / 0.54) : Math.exp(-m.mu * m.rho * x); }
+    function pos(d){ return A0 + (A1 - A0) * (0.1 + 0.9 * Math.log(Math.max(1, d)) / Math.log(500)); }
+    function dist(a){ return Math.exp(((a - A0) / (A1 - A0) - 0.1) / 0.9 * Math.log(500)); }
+    function hz(i, j){ var s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+    function dtx(d){ return d < 100 ? D.fx(d, 0) + " cm" : D.nz(d / 100, 2) + " m"; }
+    function pc(v){ var p = v * 100; return p === 0 ? "0 %" : p < 0.01 ? "< 0,01 %" : p >= 99.95 ? D.nz(p, 1) + " %" : D.nz(p, p < 1 ? 2 : p < 10 ? 1 : 0) + " %"; }
+    /* ---- démo ---- */
+    function drive(t){ var al = t < 13.0; mt.set(al ? "al" : "pb"); ep.set(t < 6.8 ? 0 : al ? 5 : 10); pose = t < 6.8 ? 0 : t < 12.3 ? D.ease(D.u(t, 6.8, 7.9)) : al ? 1 - D.ease(D.u(t, 12.3, 13)) : D.ease(D.u(t, 13, 14)); }
+    var TI = [[0, "Quel rayonnement traverse tout ?"],
+      [3.2, [["Alpha", AL], [" : arrêté par l'air"]], ["il ne va pas plus loin que 4 cm"]],
+      [6.8, "On pose 5 mm d'aluminium"],
+      [8.8, [["Bêta", BE], [" : arrêté par l'aluminium"]]],
+      [12.3, "On essaie 10 mm de plomb"],
+      [15, [["Gamma", GA], [" : 45 % passent encore"]]],
+      [19, [["Le "], ["gamma", GA], [" traverse tout"]], ["le plomb l'affaiblit, sans l'arrêter"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, h = null; if (!Y) return; if (G.p && Math.hypot(p.x - G.p[0], p.y - G.p[1]) < 24) h = "d"; (G.s || []).forEach(function(z){ if (Math.hypot(p.x - z[1], p.y - z[2]) < 17) h = z[0]; });
+      if (orb.geste(type, p, h || p.y > G.cy)) return; if (type === "move"){ c.cv.style.cursor = h === "d" ? "ew-resize" : h ? "pointer" : p.y < G.cy ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); if (h === "d") drag = true; else ty.set(h); } if (drag && type === "drag"){ var a = Y.inv(p.x, p.y, 0)[0], d = D.clamp(dist(a), 1, 500); di.set(d > 20 ? Math.round(d / 5) * 5 : Math.round(d)); } if (type === "up") drag = false; render(); });
+    /* ---- objets ---- */
+    function rond(ctx, Y, a, b, z, r, col){ Y.plan(ctx, [a, b, z], [0, r, 0], [0, 0, r], function(x){ x.fillStyle = col; x.beginPath(); x.arc(0, 0, 1, 0, 6.2832); x.fill(); }); }
+    function trefle(ctx, Y, a, b, z, r){ Y.plan(ctx, [a, b, z], [r, 0, 0], [0, 0, -r], function(x){ x.fillStyle = "#f4c542"; x.beginPath(); x.arc(0, 0, 1, 0, 6.2832); x.fill(); x.fillStyle = "#1a2433"; for (var i = 0; i < 3; i++){ var g = -1.5708 + i * 2.0944; x.beginPath(); x.arc(0, 0, 0.84, g - 0.5236, g + 0.5236); x.arc(0, 0, 0.27, g + 0.5236, g - 0.5236, true); x.closePath(); x.fill(); } x.beginPath(); x.arc(0, 0, 0.17, 0, 6.2832); x.fill(); }); }
+    function source(ctx, Y, dk){ var g = dk ? ["#62728c", "#33425a", "#2a374c"] : ["#8e99aa", "#5a6677", "#4a5566"]; Y.poly(ctx, [[A0, 0.53, 0.002], [A0 + 0.20, 0.58, 0.002], [A0 + 0.20, -0.40, 0.002], [A0, -0.53, 0.002]], dk ? "#000814" : "#3b2a17", 0.16); Y.boite(ctx, A0 - 0.28, -0.53, 0, 0.28, 1.06, 0.48, g); Y.boite(ctx, A0 - 0.24, -0.48, 0.48, 0.18, 0.96, 0.03, dk ? ["#7286a4", "#44556f", "#37465e"] : ["#a9b3c1", "#727f92", "#627083"]); trefle(ctx, Y, A0 - 0.14, 0.532, 0.24, 0.10);
+      TY.forEach(function(r, j){ rond(ctx, Y, A0 + 0.002, LB[j], ZB, 0.115, r[3]); rond(ctx, Y, A0 + 0.004, LB[j], ZB, 0.082, "#141c28"); }); }
+    function ecran(ctx, Y, ae, w, m, z, dk){ var C = dk ? m.c.map(function(q){ return D.shade(q, -0.22); }) : m.c; if (z < 0.02) Y.poly(ctx, [[ae - w / 2 + 0.03, 0.56, 0.002], [ae + w / 2 + 0.16, 0.60, 0.002], [ae + w / 2 + 0.16, -0.44, 0.002], [ae + w / 2, -0.54, 0.002]], dk ? "#000814" : "#3b2a17", 0.16); Y.boite(ctx, ae - w / 2, -0.54, z, w, 1.08, 0.45, C); if (z < 0.02){ Y.boite(ctx, ae - w / 2 - 0.03, -0.57, 0, w + 0.06, 0.05, 0.10, dk ? "#42587a" : "#8796ab"); Y.boite(ctx, ae - w / 2 - 0.03, 0.52, 0, w + 0.06, 0.05, 0.10, dk ? "#42587a" : "#8796ab"); } }
+    function detecteur(ctx, Y, ad, P, dk){ var g = dk ? ["#a8b7cc", "#4d6284", "#3a4d6b"] : ["#ffffff", "#cfd9e5", "#b9c6d6"], j, i; Y.poly(ctx, [[ad + 0.16, 0.53, 0.002], [ad + 0.30, 0.58, 0.002], [ad + 0.30, -0.43, 0.002], [ad + 0.16, -0.53, 0.002]], dk ? "#000814" : "#3b2a17", 0.16); Y.boite(ctx, ad, -0.53, 0, 0.16, 1.06, 0.40, g);
+      for (j = 0; j < 3; j++){ Y.poly(ctx, [[ad + 0.162, LB[j] - 0.12, 0.06], [ad + 0.162, LB[j] + 0.12, 0.06], [ad + 0.162, LB[j] + 0.12, 0.34], [ad + 0.162, LB[j] - 0.12, 0.34]], "#141c28"); for (i = 0; i < 5; i++){ var on = P[j] > i * 0.2 + 0.001 || i === 0 && P[j] > 0.001; Y.poly(ctx, [[ad + 0.164, LB[j] - 0.085, 0.085 + i * 0.048], [ad + 0.164, LB[j] + 0.085, 0.085 + i * 0.048], [ad + 0.164, LB[j] + 0.085, 0.118 + i * 0.048], [ad + 0.164, LB[j] - 0.085, 0.118 + i * 0.048]], on ? D.shade(TY[j][3], 0.25 + 0.3 * hit[j]) : "#2c3849"); }
+        var l = Y.I(ad + 0.08, LB[j], 0.42); if (hit[j] > 0.04) D.disc(ctx, l[0], l[1], Y.S * (0.07 + 0.07 * hit[j]), D.rgba(TY[j][3], 0.34 * hit[j])); Y.cyl(ctx, ad + 0.08, LB[j], 0.40, 0.035, 0.05, hit[j] > 0.04 ? D.shade(TY[j][3], 0.15 + 0.45 * hit[j]) : dk ? "#51647f" : "#93a1b5"); } }
+    /* particules : tout vient de l'horloge ; chacune tire au sort la profondeur où elle s'arrête */
+    var VIT = [0.52, 0.95, 1.25], ESP = [0.17, 0.19, 0.30];
+    function grain(ctx, Y, j, a, b, al){ var p = Y.I(a, b, ZB), u = Y.S; ctx.save(); ctx.globalAlpha *= al; if (j === 0){ [[-1, 0, 0], [0.9, -0.5, 1], [0.1, 0.95, 0], [0, -1, 1]].forEach(function(z){ D.disc(ctx, p[0] + z[0] * u * 0.021, p[1] + z[1] * u * 0.021, u * 0.029, z[2] ? "#ffb27a" : AL); }); } else if (j === 1){ D.disc(ctx, p[0], p[1], u * 0.038, BE); D.disc(ctx, p[0] - u * 0.01, p[1] - u * 0.011, u * 0.011, "#cfe3ff"); } else { var P = []; for (var i = 0; i <= 22; i++){ var q = i / 22, e = Y.I(a - 0.13 + q * 0.26, b, ZB); P.push([e[0], e[1] + Math.sin(q * 18.85 + T0 * 9) * u * 0.042 * Math.sin(Math.PI * q)]); } D.line(ctx, P, Y.n ? "#b79bff" : GA, Math.max(1.8, u * 0.022)); } ctx.restore(); }
+    function flux(ctx, Y, E, zone){ TY.forEach(function(r, j){ var fin = Math.min(E.ad, pos(r[4] === Infinity ? 1e9 : r[4])), n0 = Math.floor((T0 * VIT[j]) / ESP[j]), i, sel = demo.on || ty.value === r[0] ? 1 : 0.55; hit[j] *= 0.93;
+        for (i = 0; i * ESP[j] < E.ad - A0 + ESP[j]; i++){ var m = n0 - i, a = A0 + T0 * VIT[j] - m * ESP[j], h = hz(m, j), b = LB[j] + (hz(m, j + 7) - 0.5) * 0.05, al = 1, st; if (a < A0 || a > E.ad + 0.02) continue; if (r[4] < 500 && a > fin){ al = 1 - (a - fin) / 0.07; if (al <= 0) continue; }
+          if (E.w > 0 && a > E.ae - E.w / 2){ st = j === 0 ? 0.003 : j === 1 ? 0.54 / E.m.rho * h : -Math.log(1 - h) / (E.m.mu * E.m.rho); if (st < E.x){ var as = E.ae - E.w / 2 + E.w * st / E.x; if (a > as){ al *= 1 - (a - as) / 0.10; if (al <= 0) continue; if (zone === 1){ var o = Y.I(as, b, ZB); D.disc(ctx, o[0], o[1], Y.S * (0.03 + 0.05 * (1 - al)), D.rgba(r[3], 0.45 * al)); } continue; } } }
+          var z = E.w > 0 ? (a < E.ae - E.w / 2 ? 0 : a < E.ae + E.w / 2 ? 1 : 2) : a < E.ae ? 0 : 2; if (z !== zone) continue; if (a > E.ad - 0.03) hit[j] = 1; grain(ctx, Y, j, a, b, al * (zone === 1 ? 0.5 : 1) * sel); } }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), m = MAT[mt.value], x = ep.value / 10, d = +di.value, j0 = {a: 0, b: 1, g: 2}[ty.value], air = TY.map(function(r){ return d <= r[4] ? 1 : 0; }), TR = TY.map(function(r, j){ return trans(j, m, x); }), P = TR.map(function(v, j){ return v * air[j]; }), rel = P[j0] * Math.pow(100 / d, 2), dose = 100 * rel * tm.value / 60, r0 = TY[j0], Nm = r0[2].charAt(0).toUpperCase() + r0[2].slice(1);
+      var dz = function(v){ return v === 0 ? "0 µSv" : v >= 1000 ? D.nz(v / 1000, v >= 1e5 ? 0 : 1) + " mSv" : v < 0.01 ? "< 0,01 µSv" : D.nz(v, v < 1 ? 2 : v < 10 ? 1 : 0) + " µSv"; };
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, !air[j0] ? [[Nm, r0[3]], [" : arrêté par l'air"]] : TR[j0] === 0 ? [[Nm, r0[3]], [" : arrêté par " + m.le]] : [[Nm, r0[3]], [" : " + pc(P[j0]) + (x ? (P[j0] * 100 >= 1.95 ? " passent" : " passe") : " arrivent")]], ["dose en " + tm.value + " min à " + dtx(d) + " : " + dz(dose)]);
+      var cy = G.cy = 424, SS = Math.min(W / 3.74, 116), CY = mob ? 246 : 250, Y = G.Y = Q.cadre(SS, W * 0.5, CY, dk, orb, [[-1.5, -0.64, 0.5], [-1.5, 0.64, -0.2], [1.5, -0.64, 0.4], [1.5, 0.64, -0.3], [-1.5, 0.64, 0.5]], W, 80, cy - 8);
+      var ad = pos(d), ae = (A0 + ad) / 2, w = ep.value > 0 ? 0.035 + ep.value * 0.0035 : 0; w = Math.min(w, (ad - A0) * 0.7); var E = {ad: ad, ae: ae, w: pose > 0.9 ? w : 0, m: m, x: x};
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "b", function(z){ Y.socle(z, -1.5, 1.5, -0.64, 0.64, {sol: dk ? "#dfe6ef" : "#eef2f7", ep: 0.13}); TY.forEach(function(r, j){ Y.poly(z, [[A0, LB[j] - 0.09, 0.002], [A1 + 0.06, LB[j] - 0.09, 0.002], [A1 + 0.06, LB[j] + 0.09, 0.002], [A0, LB[j] + 0.09, 0.002]], r[3], dk ? 0.26 : 0.13); });
+          Y.poly(z, [[A0, 0.555, 0.003], [A1 + 0.06, 0.555, 0.003], [A1 + 0.06, 0.625, 0.003], [A0, 0.625, 0.003]], dk ? "#8fa5c4" : "#c3cedb"); [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500].forEach(function(q){ var a = pos(q), g = q === 1 || q === 10 || q === 100 || q === 500; Y.poly(z, [[a - 0.005, g ? 0.555 : 0.59, 0.004], [a + 0.005, g ? 0.555 : 0.59, 0.004], [a + 0.005, 0.625, 0.004], [a - 0.005, 0.625, 0.004]], dk ? "#0f1b2e" : "#33455f"); }); });
+        source(ctx, Y, dk); flux(ctx, Y, E, 0); if (w > 0 && pose > 0.01){ ctx.save(); ctx.globalAlpha *= D.clamp(pose * 1.5, 0, 1); ecran(ctx, Y, ae, w, m, (1 - pose) * 0.6, dk); ctx.restore(); } flux(ctx, Y, E, 1); flux(ctx, Y, E, 2); detecteur(ctx, Y, ad, P, dk); });
+      /* lettres des trois sources, graduations, étiquettes */
+      G.s = []; TY.forEach(function(r, j){ var p = Y.I(A0 - 0.02, LB[j], 0.60), sel = !on && j === j0; D.raw(ctx, function(){ D.disc(ctx, p[0], p[1], sel ? 14.5 : 12.5, "#ffffff"); D.disc(ctx, p[0], p[1], sel ? 12.5 : 11, r[3]); }); D.raw(ctx, function(){ D.T(ctx, r[1], p[0], p[1] - 0.5, {s: 16, w: 800, c: "#ffffff"}); }); G.s.push([r[0], p[0], p[1]]); });
+      [[1, "1 cm"], [10, "10 cm"], [100, "1 m"], [500, "5 m"]].forEach(function(q){ var p = Y.I(pos(q[0]), 0.66, -0.13), z0 = Y.I(0, 0, 0), z1 = Y.I(0, 1, 0), L = Math.hypot(z1[0] - z0[0], z1[1] - z0[1]); D.T(ctx, q[1], p[0] + (z1[0] - z0[0]) / L * 20, p[1] + (z1[1] - z0[1]) / L * 14 + 5, {s: 13.5, w: 800, c: INK}); });
+      var pres = ad < 0.15; if (w > 0 && pose > 0.9 && !pres){ var pe = Y.I(ae, -0.2, 0.45); Q.tag(ctx, pe[0] + (mob ? (ad < 0.5 ? 44 : 16) : 26), pe[1] - (mob ? 36 : 44), [[m.n + " " + ep.value + " mm", INK, mob ? 14 : 15.5]], pe[0], pe[1] - 2, W); }
+      var pd = Y.I(ad + 0.16, -0.5, 0.40); if (pres && w > 0 && pose > 0.9) Q.tag(ctx, pd[0] + (mob ? 84 : 112), pd[1] + 10, [[m.n + " " + ep.value + " mm", INK, mob ? 14 : 15.5], ["puis détecteur", INK, mob ? 13.5 : 14.5]], pd[0] + 3, pd[1] + 4, W); else Q.tag(ctx, Math.min(pd[0] + 6, W - 66), pd[1] - (mob ? 30 : 34), [["détecteur", INK, mob ? 13.5 : 14.5]], pd[0], pd[1] - 2, W);
+      var pp = G.p = Y.I(ad + 0.08, 0.59, 0.01); if (!on && !SFA.studio) D.appel(ctx, pp[0], pp[1], 9, BE, T0); D.dot(ctx, pp[0], pp[1], BE, 7.5); if (!SFA.studio) orb.conseil(ctx, mob ? 92 : 100, cy - 20, T0);
+      /* ---- carte : ce qui arrive ---- */
+      var x0 = 14, w0 = W - 28; Q.carte(ctx, x0, cy, w0, H - cy - 14); D.T(ctx, on ? "ce qui arrive au détecteur" : mob ? "ce qui arrive (sans compter 1/d²)" : "part qui arrive au détecteur (hors effet de la distance)", x0 + 16, cy + 21, {s: 14, w: 800, c: INK, a: "left"}); var vu = [3.2, 8.8, 15], bx = x0 + (mob ? 100 : 110), bw = w0 - (bx - x0) - (mob ? 72 : 88);
+      TY.forEach(function(r, j){ var y = cy + 58 + j * 42, ca = on && t < vu[j], sel = !on && j === j0, v = ca ? 0 : P[j] * (on ? D.ease(D.u(t, vu[j], vu[j] + 0.5)) : 1); if (sel) D.raw(ctx, function(){ D.rr(ctx, x0 + 7, y - 18, w0 - 14, 36, 9); ctx.fillStyle = D.rgba(r[3], dk ? 0.22 : 0.09); ctx.fill(); }); D.T(ctx, r[1], x0 + 24, y, {s: 19, w: 800, c: r[3]}); D.T(ctx, r[2], x0 + 38, y + 0.5, {s: 14.5, w: 800, c: INK, a: "left"});
+        D.raw(ctx, function(){ D.rr(ctx, bx, y - 10, bw, 20, 6); ctx.fillStyle = dk ? "#24344f" : "#e6ecf3"; ctx.fill(); if (v > 0){ ctx.save(); D.rr(ctx, bx, y - 10, bw, 20, 6); ctx.clip(); ctx.fillStyle = dk ? D.shade(r[3], 0.2) : r[3]; ctx.fillRect(bx, y - 10, Math.max(2, bw * v), 20); ctx.restore(); } }); D.T(ctx, ca ? "?" : pc(P[j]), x0 + w0 - 16, y + 0.5, {s: mob ? 17 : 19, w: 800, c: ca ? D.MUT : r[3], a: "right"}); });
+      V.end();
+      var cg = on && t < 15; ro.set(0, cg ? "?" : pc(TR[j0])); ro.set(1, cg ? "?" : air[j0] ? (rel > 1.001 ? D.fx(rel, rel < 10 ? 1 : 0) + " fois la référence" : D.nz(rel * 100, rel < 0.01 ? 2 : rel < 0.1 ? 1 : 0) + " % de la référence") : "0 % (portée dépassée)"); ro.set(2, cg ? "?" : dz(dose)); ro.set(3, j0 === 2 ? D.nz(Math.log(2) / (m.mu * m.rho) * 10, 1) + " mm " + (/^[aeiou]/.test(m.n) ? "d'" : "de ") + m.n : "pour γ seulement");
+      nt(on ? "Un écran n'arrête pas tous les rayonnements de la même façon. Référence des cases : 100 µSv/h à 1 m, sans écran." : j0 === 0 ? "α : une simple feuille suffit, et 4 cm d'air aussi. Le danger vient d'une source avalée ou respirée." : j0 === 1 ? "β : portée ≈ 0,54 g/cm² divisée par la masse volumique, soit 2 mm d'aluminium. Dans l'air, environ 4,5 m." : "γ : jamais complètement arrêté. Deux fois plus loin : dose divisée par 4. Pour comparer, une radio du thorax : environ 20 µSv."); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c09-rayonnements> */
 

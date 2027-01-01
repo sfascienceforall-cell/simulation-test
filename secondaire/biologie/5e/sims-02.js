@@ -934,110 +934,106 @@ window.B3D = window.B3D || (function(){
 /*B3D-LIB-END*/
 
 /*B3D-ADD:b5-3d-synapse*/
+/* <v8 b5-3d-synapse> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un bouton synaptique et la dendrite d'en face, coupés en deux dans la longueur ; le message y passe étape par étape, le potentiel se trace dessous */
+var Q = D.Q, H = 620, DL = 0.21, UA = Math.cos(DL - Math.PI / 4), UB = Math.sin(DL - Math.PI / 4), VI = "#7a5cc8", VT = "#5f43ae", RZ = "#d8607a", RT = "#b03455", OR = "#f08a1c", OT = "#b85a00", CA = "#25a06a", CT = "#0f7a4c", NA = "#1f78d1", RO = "#e0382f";
 SFA.sim({
   id:"b5-3d-synapse", ch:"c02", tag:"3D · synapse chimique",
   titre:"La synapse en 3D : du potentiel d'action au potentiel postsynaptique",
-  resume:"Un potentiel d'action arrive : calcium, vésicules, neurotransmetteurs, récepteurs, ions Na⁺. Teste cocaïne, curare et toxine botulique.",
-  but:"Envoie un potentiel d'action et suis chaque étape en 3D (glisse pour tourner), puis lis la réponse du neurone suivant sur le graphe. Choisis une substance pour voir quelle étape elle bloque.",
+  resume:"Un potentiel d'action arrive : calcium, vésicules, neurotransmetteur, récepteurs, ions Na⁺. Teste le curare, la toxine botulique et la cocaïne.",
+  but:"Suis le message dans le bouton coupé en deux, puis dans le neurone d'en face, et lis son potentiel sur la courbe. Glisse la maquette pour la tourner, glisse le point de la courbe pour revenir sur une étape. Change le nombre de vésicules ou choisis une substance : quelle étape se bloque ?",
   aRetenir:"À la synapse chimique, le potentiel d'action ouvre des canaux Ca²⁺ ; le calcium fait fusionner les vésicules avec la membrane présynaptique (exocytose) ; le neurotransmetteur diffuse dans la fente et se fixe sur des récepteurs de la membrane postsynaptique ; les canaux s'ouvrent (entrée de Na⁺) et un potentiel postsynaptique naît. Le neurotransmetteur est ensuite détruit ou recapté. La transmission est unidirectionnelle : seule la membrane présynaptique libère le neurotransmetteur.",
-  piege:"Le potentiel d'action ne « traverse » pas la fente : il est converti en signal chimique, puis reconverti en signal électrique. Un seul potentiel postsynaptique ne suffit pas toujours à atteindre le seuil (−55 mV) : les effets s'additionnent (sommation). Un neurotransmetteur n'est pas bon ou mauvais en soi : l'effet dépend du récepteur.",
+  piege:"Le potentiel d'action ne « traverse » pas la fente : il est converti en signal chimique, puis reconverti en signal électrique. Un seul potentiel postsynaptique ne suffit pas toujours à atteindre le seuil (−55 mV) : les effets s'additionnent (sommation). Un neurotransmetteur n'est pas bon ou mauvais en soi : l'effet dépend du récepteur. Modèle simplifié, valeurs d'exemple ; la fente (20 nm) est très agrandie.",
   build:function(k, S){
-    var B = window.B3D, c = k.canvas(330), g = k.canvas(170), cam = B.cam(0.4, 0.12, 8);
-    var drug = k.select("Substance", [["none","Aucune (synapse normale)"],["coc","Cocaïne : bloque la recapture"],["cur","Curare : bloque les récepteurs"],["bot","Toxine botulique : bloque l'exocytose"]], "none", function(){ mark(); });
-    var fr = k.slider("PA automatiques", 0, 4, 0.5, 0.5, "Hz");
-    var spd = k.slider("Vitesse du film", 0.2, 1, 0.1, 0.5, "×");
-    var rot = k.toggle("Rotation automatique", false, function(v){ cam.auto = v; });
-    k.button("Envoyer un potentiel d'action", function(){ fire(); }, true);
-    var ro = k.readouts(["Neurotransmetteur dans la fente", "Récepteurs ouverts", "Potentiel postsynaptique", "PA du neurone suivant"]);
-    var nt = k.note("", "");
-    cam.auto = false;
-    var T = 0, auto = 0, Vm = -70, hist = [], aps = [], nSp = 0, refr = 0, ca = [], caT = 0, NT = [], na = [], stage = 0, stageT = 0, lastMsg = "";
-    var VES = [[-1.1, -0.4], [-0.55, 0.45], [0, -0.35], [0.5, 0.4], [1.0, -0.4], [-0.3, 0.05], [0.8, 0.05]].map(function(p){ return {x:p[0], z:p[1], y:0.85, st:"ready", t:0}; });
-    var REC = [[-1.1, 0.2], [-0.5, -0.4], [0.1, 0.35], [0.6, -0.2], [1.1, 0.3], [-0.2, -0.05]].map(function(p){ return {x:p[0], z:p[1], open:0}; });
-    var CAC = [[-0.8, 0.0], [0.3, -0.5], [0.9, 0.4]], TR = [[-0.4, 0.5], [0.5, 0.0]];
-    function rnd(){ return Math.random() * 2 - 1; }
-    function mark(){}
-    function fire(){ aps.push(T); ca = []; CAC.forEach(function(p){ for (var i = 0; i < 3; i++) ca.push({x:p[0] + rnd() * 0.08, z:p[1] + rnd() * 0.08, y:0.2 + i * 0.12, vy:1 + Math.random()}); }); caT = 0.45; stage = 1; stageT = T; }
-    function step(dt0){
-      var dt = dt0 * spd.value; T += dt;
-      if (fr.value > 0){ auto += dt; if (auto >= 1 / fr.value){ auto = 0; fire(); } }
-      if (caT > 0){ caT -= dt; ca.forEach(function(q){ q.y += q.vy * dt * 0.8; if (q.y > 1.3) q.y = 1.3; });
-        if (caT <= 0){ ca = []; if (drug.value !== "bot"){ var ready = VES.filter(function(v){ return v.st === "ready"; }), n = 0; ready.forEach(function(v){ if (n < 3 && Math.random() < 0.85){ v.st = "fusing"; v.t = 0; n++; } }); stage = 2; stageT = T; } } }
-      VES.forEach(function(v){
-        if (v.st === "fusing"){ v.t += dt; v.y = 0.85 - Math.min(1, v.t / 0.35) * 0.48; if (v.t >= 0.35){ v.st = "empty"; v.t = 0; for (var i = 0; i < 6; i++) NT.push({x:v.x + rnd() * 0.1, y:0.28, z:v.z + rnd() * 0.1, vx:rnd(), vy:-0.5 - Math.random(), vz:rnd(), bound:-1, t:0}); stage = 3; stageT = T; } }
-        else if (v.st === "empty"){ v.t += dt; if (v.t > 2.2){ v.st = "ready"; v.y = 0.85; } }
-      });
-      /* neurotransmetteur */
-      var uptake = drug.value === "coc" ? 0.3 : 5;
-      NT.forEach(function(p){
-        if (p.bound >= 0){ p.t += dt; var r = REC[p.bound]; if (p.t > 0.55){ r.open = 0; p.bound = -1; if (Math.random() < 0.5) p.dead = true; else { p.y = -0.2; p.vy = 0.6; } } return; }
-        p.vx = 0.9 * p.vx + 0.5 * rnd(); p.vz = 0.9 * p.vz + 0.5 * rnd(); p.vy = 0.9 * p.vy + 0.5 * rnd();
-        p.x += p.vx * dt * 0.8; p.y += p.vy * dt * 0.8; p.z += p.vz * dt * 0.8;
-        if (Math.abs(p.x) > 1.55){ p.x = Math.sign(p.x) * 1.55; p.vx *= -1; } if (Math.abs(p.z) > 0.95){ p.z = Math.sign(p.z) * 0.95; p.vz *= -1; }
-        if (p.y > 0.28){ p.y = 0.28; p.vy = -Math.abs(p.vy);
-          TR.forEach(function(q){ if (Math.hypot(p.x - q[0], p.z - q[1]) < 0.28 && Math.random() < uptake * dt * 3) p.dead = true; }); }
-        if (p.y < -0.26){ p.y = -0.26; p.vy = Math.abs(p.vy);
-          REC.forEach(function(r, i){ if (!p.dead && p.bound < 0 && !r.open && drug.value !== "cur" && Math.hypot(p.x - r.x, p.z - r.z) < 0.3){ r.open = 1; p.bound = i; p.t = 0; p.x = r.x; p.z = r.z; p.y = -0.24; if (stage < 4){ stage = 4; stageT = T; } } }); }
-        if (Math.random() < 0.35 * dt) p.dead = true;
-      });
-      NT = NT.filter(function(p){ return !p.dead; });
-      var nOpen = REC.filter(function(r){ return r.open; }).length;
-      /* ions Na+ */
-      REC.forEach(function(r){ if (r.open && Math.random() < 6 * dt) na.push({x:r.x + rnd() * 0.05, y:-0.3, z:r.z + rnd() * 0.05, t:0}); });
-      na.forEach(function(q){ q.t += dt; q.y -= dt * 0.9; }); na = na.filter(function(q){ return q.t < 0.8; });
-      /* potentiel postsynaptique */
-      var f = nOpen / REC.length, tgt = -70 + 38 * f;
-      if (refr > 0){ refr -= dt; Vm += ((refr > 0.03 ? -80 : -70) - Vm) * Math.min(1, dt * 12); }
-      else { Vm += (tgt - Vm) * Math.min(1, dt / 0.12); if (Vm > -55){ nSp++; refr = 0.12; Vm = 30; } }
-      hist.push({t:T, v:Vm}); while (hist.length && hist[0].t < T - 8) hist.shift();
-      if (T - stageT > 3.5 && stage > 0 && nOpen === 0 && NT.length === 0) stage = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, m1 = {}, drag = false, orb = Q.orbite(c), s = 0, ph = 0, jeu = true, Y0 = 450;
+    var drug = k.select("Substance", [["none", "Aucune (synapse normale)"], ["coc", "Cocaïne : bloque la recapture"], ["cur", "Curare : bloque les récepteurs"], ["bot", "Toxine botulique : bloque l'exocytose"]], "none", stop), nv = k.slider("Vésicules vidées par le message", 1, 4, 1, 4, "", stop), spd = k.slider("Vitesse du film", 0.2, 1, 0.1, 0.5, "×");
+    k.button("Envoyer un potentiel d'action", stop, true); var demo = D.demo(k, function(){ drug.set("none"); nv.set(4); orb.remet(); drive(0); }), ro = k.readouts(["Vésicules vidées", "Récepteurs ouverts", "Potentiel atteint (neurone 2)", "Le message repart ?"]), nt = D.note(k);
+    var sm = 0; function stop(){ demo.stop(); ph = 0; jeu = true; sm = 0; s = 0; }
+    /* ---- modèle d'exemple : chaque vésicule ouvre 2 récepteurs sur 8 et ajoute 5 mV ; seuil à +15 mV ; sans recapture, l'effet est multiplié par 1,5 ---- */
+    function PA(t){ return t < 0.7 ? -55 + 95 * Math.sin(Math.PI / 2 * t / 0.7) : t < 2 ? 40 - 60 * (1 - Math.cos(Math.PI * (t - 0.7) / 1.3)) : -70 - 10 * Math.exp(-(t - 2)); }
+    function mod(d, n){ var g = d === "cur" || d === "bot" ? 0 : d === "coc" ? 1.5 : 1, P = 5 * n * g, ok = P >= 15, tp = ok ? 1.1 + 1.4 * 2 / Math.PI * Math.asin(15 / P) : 2.5, fin = d === "coc" ? 5.5 : 2.9; return {P:P, ok:ok, tp:tp, n2:P >= 25 ? 2 : ok ? 1 : 0, fin:fin, tau:d === "coc" ? 1.8 : 1.2, K:[0, 0.5, 0.8, 1.0, 1.1, tp, ok ? tp + 2.3 : 3.6, 8]}; }
+    function pot(t, m){ if (m.ok && t >= m.tp){ if (m.n2 > 1 && t >= m.tp + 3) return PA(t - m.tp - 3); if (m.n2 > 1 && t > m.tp + 2.1) return D.lerp(PA(2.1), -55, D.ease((t - m.tp - 2.1) / 0.9)); return PA(t - m.tp); } if (t < 1.1 || !m.P) return -70; return -70 + m.P * (t < m.fin ? Math.sin(Math.PI / 2 * Math.min(1, (t - 1.1) / 1.4)) : Math.exp(-(t - m.fin) / m.tau)); }
+    function aMs(q, m){ var i = Math.min(6, Math.floor(q)); return D.lerp(m.K[i], m.K[i + 1], q - i); } function dMs(t, m){ var i = 0; while (i < 6 && t > m.K[i + 1]) i++; return i + D.u(t, m.K[i], m.K[i + 1]); }
+    /* étapes : 0-1 le message descend, 1-2 calcium, 2-3 vésicules, 3-4 diffusion, 4-5 récepteurs, 5-6 le message repart, 6-7 recapture */
+    var TS = [[1, 0], [3.1, 1], [3.4, 1], [5.7, 2], [6.1, 2], [8.6, 3], [9.1, 3], [11.8, 4], [12.3, 4], [15.2, 5], [15.5, 5], [17.9, 6], [18.7, 6], [20.3, 7]];
+    function drive(t){ var i, r = 0; if (t >= 20.5) r = 7 * D.u(t, 20.7, 25.7); else for (i = 1; i < TS.length; i++) if (t > TS[i - 1][0]) r = D.lerp(TS[i - 1][1], TS[i][1], D.u(t, TS[i - 1][0], TS[i][0])); s = r; }
+    var TI = [[0, null], [3.2, [["Du calcium ", CT], ["entre", 0]], ["le message ouvre des canaux dans la membrane", "le message ouvre des canaux"]], [5.9, [["Les vésicules ", OT], ["s'ouvrent", 0]], ["elles libèrent le neurotransmetteur"]], [8.9, [["Il traverse ", OT], ["le vide", 0]], ["le neurotransmetteur diffuse jusqu'en face"]], [12.1, [["Il ouvre ", OT], ["des récepteurs", 0]], ["des ions Na⁺ entrent : le potentiel monte"]], [15.5, [["Le message ", 0], ["repart", RO]], ["le seuil est atteint dans le neurone 2"]],
+      [18.6, [["Il passe ", 0], ["sous forme chimique", OT]], ["électrique, puis chimique, puis de nouveau électrique", "électrique, chimique, électrique"]]];
+    function titre2(ctx, W, M, al){ var n = D.dk(ctx), z = W < 420 ? 24 : 29; while (M.some(function(q){ ctx.font = "900 " + z + "px Mulish, system-ui, sans-serif"; return ctx.measureText(q).width > W - 30; })) z -= 0.5; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = n ? "#ffffff" : "#10305c"; ctx.font = "900 " + z + "px Mulish, system-ui, sans-serif"; M.forEach(function(q, i){ ctx.fillText(q, W / 2, 29 + i * 33); }); ctx.restore(); }); }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.y > Y0 && p.x > A.L - 16 && p.x < A.R + 16; if (type === "down") G.d = {x:p.x, y:p.y}; if (type === "up" && G.d && G.b && p.y < Y0 && Math.hypot(p.x - G.d.x, p.y - G.d.y) < 5 && Math.hypot(p.x - G.b[0], p.y - G.b[1]) < G.b[2]) stop();
+      if (orb.geste(type, p, p.y > Y0)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < Y0 ? "grab" : "default"; return; } if (type === "down" && h) drag = true; if (drag && (type === "down" || type === "drag")){ demo.stop(); jeu = false; s = dMs(D.clamp(A.ix(p.x), 0, 8), mod(drug.value, +nv.value)); } if (type === "up") drag = false; });
+    /* ---- géométrie : u le long de la coupe, w vers l'élève, z vers le haut ; la coupe est le plan w = 0 ---- */
+    function ab(u, w){ return [u * UA - w * UB, u * UB + w * UA]; } function P3(Y, u, w, z){ return Y.I(u * UA - w * UB, u * UB + w * UA, z); } function pl(x, Y, L, col, al){ Y.poly(x, L.map(function(p){ var q = ab(p[0], p[1]); return [q[0], q[1], p[2]]; }), col, al); }
+    function bi(x, Y, u, w, z, r, col){ var q = ab(u, w); Y.bille(x, q[0], q[1], z, r, col); } function face(x, Y, fn){ Y.plan(x, [0, 0, 0], [UA, UB, 0], [0, 0, 1], fn); }
+    function vue(){ var al = Math.PI / 4 + orb.a, ep = 0.6154797 + orb.e; return [(Math.sin(al) * UA + Math.cos(al) * UB) * Math.cos(ep), (-Math.sin(al) * UB + Math.cos(al) * UA) * Math.cos(ep), Math.sin(ep)]; }
+    var ZD = 0.34, RD = 0.29, UM = 1.26, ZS = ZD + RD, ZB = 0.89, BO = [[0.80, ZB], [0.91, ZB + 0.025], [0.99, ZB + 0.11], [1.02, ZB + 0.24], [1.00, ZB + 0.38], [0.90, ZB + 0.53], [0.72, ZB + 0.66], [0.50, ZB + 0.76], [0.31, ZB + 0.86], [0.21, ZB + 0.97], [0.185, ZB + 1.08], [0.18, ZB + 1.34]];
+    function lum(n){ return D.clamp((-0.42 * n[0] + 0.56 * n[1] + 0.71 * n[2]), -1, 1); }
+    /* surface de révolution derrière la coupe ; seules les facettes tournées vers l'élève sont dessinées */
+    function arriere(x, Y, P, col){ var v = vue(), i, j, N = 18, L = []; for (i = 0; i < P.length - 1; i++){ var dr = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], l = Math.hypot(dr, dz); for (j = 0; j < N; j++){ var f0 = Math.PI * j / N, f1 = Math.PI * (j + 1) / N, fm = (f0 + f1) / 2, n = [Math.cos(fm) * dz / l, -Math.sin(fm) * dz / l, -dr / l]; if (n[0] * v[0] + n[1] * v[1] + n[2] * v[2] <= 0) continue; var rm = (P[i][0] + P[i + 1][0]) / 2; L.push([-rm * Math.sin(fm) + P[i][1] * 0.3, [[P[i][0] * Math.cos(f0), -P[i][0] * Math.sin(f0), P[i][1]], [P[i][0] * Math.cos(f1), -P[i][0] * Math.sin(f1), P[i][1]], [P[i + 1][0] * Math.cos(f1), -P[i + 1][0] * Math.sin(f1), P[i + 1][1]], [P[i + 1][0] * Math.cos(f0), -P[i + 1][0] * Math.sin(f0), P[i + 1][1]]], lum(n)]); } }
+      L.sort(function(a, b){ return a[0] - b[0]; }).forEach(function(q){ pl(x, Y, q[1], D.shade(col, q[2] * 0.42 - 0.06)); }); }
+    function contour(x){ var i; x.beginPath(); BO.forEach(function(p, j){ x[j ? "lineTo" : "moveTo"](p[0], p[1]); }); for (i = BO.length - 1; i >= 0; i--) x.lineTo(-BO[i][0], BO[i][1]); x.closePath(); }
+    function flanc(x, sg){ x.beginPath(); BO.forEach(function(p, j){ x[j ? "lineTo" : "moveTo"](sg * p[0], p[1]); }); }
+    var rnd = B5.rng(4), RN = [], z; for (z = 0; z < 160; z++) RN.push([rnd(), rnd(), rnd() * 6.28]);
+    var VE0 = [-0.66, -0.22, 0.22, 0.66], ORD = [1, 2, 0, 3], RE = [-0.77, -0.55, -0.33, -0.11, 0.11, 0.33, 0.55, 0.77], CC = [-0.44, 0.00, 0.44], TR = [-0.87, 0.87], RES = [[-0.74, 1.16], [-0.46, 1.27], [0.42, 1.26], [0.72, 1.15], [0.16, 1.36], [-0.14, 1.29], [0.66, 1.38]];
+    function decor(x, Y, n){ var i, j, N = 12, v = vue();
+      /* socle bleu et son ombre */
+      x.save(); x.filter = "blur(" + Math.max(4, Y.S * 0.12).toFixed(1) + "px)"; pl(x, Y, [[-1.25, -0.5, -0.36], [1.5, -0.5, -0.36], [1.5, 0.5, -0.36], [-1.25, 0.5, -0.36]], n ? "#000814" : "#1c426e", n ? 0.6 : 0.36); x.restore(); var C = n ? ["#4d6a93", "#264a78", "#1b3558"] : ["#f4f8fc", "#3f79b8", "#2c5d96"], U = 1.33, A = -0.56, B = 0.24, sd = v[0] > 0 ? 1 : -1; pl(x, Y, [[sd * U, A, -0.15], [sd * U, B, -0.15], [sd * U, B, 0], [sd * U, A, 0]], C[2]); pl(x, Y, [[-U, B, -0.15], [U, B, -0.15], [U, B, 0], [-U, B, 0]], C[1]); pl(x, Y, [[-U, A, 0], [U, A, 0], [U, B, 0], [-U, B, 0]], C[0]); pl(x, Y, [[-U + 0.05, A + 0.05, 0.001], [U - 0.05, A + 0.05, 0.001], [U - 0.05, B - 0.05, 0.001], [-U + 0.05, B - 0.05, 0.001]], n ? "#33445f" : "#e7edf5"); x.save(); x.filter = "blur(3px)"; pl(x, Y, [[-UM, -0.34, 0.002], [UM, -0.34, 0.002], [UM, 0.10, 0.002], [-UM, 0.10, 0.002]], "#3a1c30", 0.26); x.restore();
+      /* dendrite du neurone 2 : demi-tube couché, sa tranche au premier plan */
+      for (j = N - 1; j >= 0; j--){ var f0 = Math.PI * j / N, f1 = Math.PI * (j + 1) / N, fm = (f0 + f1) / 2, nn = [0, -Math.sin(fm), Math.cos(fm)]; if (nn[1] * v[1] + nn[2] * v[2] > 0) pl(x, Y, [[-UM, -RD * Math.sin(f0), ZD + RD * Math.cos(f0)], [UM, -RD * Math.sin(f0), ZD + RD * Math.cos(f0)], [UM, -RD * Math.sin(f1), ZD + RD * Math.cos(f1)], [-UM, -RD * Math.sin(f1), ZD + RD * Math.cos(f1)]], D.shade(n ? "#a8435c" : RZ, lum(nn) * 0.42 - 0.02)); }
+      var bo = []; for (j = 0; j <= 16; j++) bo.push([sd * UM, -RD * Math.sin(Math.PI * j / 16), ZD + RD * Math.cos(Math.PI * j / 16)]); pl(x, Y, bo, n ? "#8a3a50" : "#f0b4c0"); D.line(x, bo.map(function(p){ return P3(Y, p[0], p[1], p[2]); }), n ? "#c45f78" : RT, 2);
+      face(x, Y, function(w){ w.fillStyle = D.lin(w, 0, ZD - RD, 0, ZS, n ? [[0, "#4a2636"], [1, "#6d3a4c"]] : [[0, "#fbdde2"], [1, "#fff1f3"]]); w.fillRect(-UM, ZD - RD, 2 * UM, 2 * RD); w.lineWidth = 0.035; w.strokeStyle = n ? "#d0738a" : RZ; w.beginPath(); w.moveTo(-UM, ZS); w.lineTo(UM, ZS); w.moveTo(-UM, ZD - RD); w.lineTo(UM, ZD - RD); w.stroke(); w.lineWidth = 0.008; w.strokeStyle = n ? "rgba(255,255,255,.25)" : "rgba(176,52,85,.25)"; [0.16, 0.24, 0.32].forEach(function(h){ w.beginPath(); w.moveTo(-UM, h); w.lineTo(UM, h); w.stroke(); }); });
+      /* bouton du neurone 1 : dos arrondi, puis tranche avec son cytoplasme et une mitochondrie */
+      arriere(x, Y, BO, n ? "#6f56b8" : "#9378d8"); var top = []; for (j = 0; j <= 16; j++) top.push([0.18 * Math.cos(Math.PI * j / 16), -0.18 * Math.sin(Math.PI * j / 16), ZB + 1.34]); pl(x, Y, top, n ? "#54419a" : "#d9cef6");
+      face(x, Y, function(w){ contour(w); w.fillStyle = D.rad(w, -0.2, ZB + 0.55, 0.1, 1.25, n ? [[0, "#4b3f7c"], [1, "#332a5c"]] : [[0, "#ffffff"], [0.5, "#f3eefd"], [1, "#dccff6"]]); w.fill(); w.lineWidth = 0.04; w.lineJoin = "round"; w.strokeStyle = n ? "#a48fe6" : VI; [-1, 1].forEach(function(g){ flanc(w, g); w.stroke(); });
+        w.save(); w.translate(0.02, ZB + 0.66); w.rotate(-0.12); w.beginPath(); w.ellipse(0, 0, 0.27, 0.105, 0, 0, 6.2832); w.fillStyle = D.lin(w, 0, 0.1, 0, -0.1, n ? [[0, "#b9714a"], [1, "#7a4426"]] : [[0, "#f6c79b"], [1, "#d98b4f"]]); w.fill(); w.lineWidth = 0.014; w.strokeStyle = n ? "#e2a67c" : "#a85d28"; w.stroke(); w.lineWidth = 0.016; w.lineCap = "round"; for (i = -3; i <= 3; i++){ var h = 0.075 * Math.sqrt(1 - Math.pow(i / 3.7, 2)); w.beginPath(); w.moveTo(i * 0.066, (i % 2 ? 1 : -1) * h); w.lineTo(i * 0.066, (i % 2 ? -1 : 1) * h * 0.35); w.stroke(); } w.restore(); }); }
+    function eclat(x, p, r, al){ if (al > 0.01) D.disc(x, p[0], p[1], r, D.rad(x, p[0], p[1], 1, r, [[0, "rgba(255,60,40," + 0.85 * al + ")"], [0.45, "rgba(255,75,50," + 0.36 * al + ")"], [1, "rgba(255,80,50,0)"]])); }
+    function porte(w, u, zb, h0, h1, o, col, n){ var g = 0.006 + 0.019 * o; [-1, 1].forEach(function(e){ w.fillStyle = D.lin(w, u + e * g, 0, u + e * (g + 0.045), 0, [[0, D.shade(col, 0.45)], [1, D.shade(col, -0.18)]]); D.rr(w, e > 0 ? u + g : u - g - 0.045, zb + h0, 0.045, h1 - h0, 0.018); w.fill(); }); }
+    function scene(ctx, Y, n, d, nb, m){ var i, j, e, x = ctx, E = function(a, b){ return D.ease(D.u(s, a, b)); }, bot = d === "bot", cur = d === "cur", coc = d === "coc", sort = coc ? 0 : E(6.05, 6.9), fer = coc ? E(6.5, 6.95) : E(6.05, 6.5), fin = s > 6.9 ? 1 - D.u(s, 6.9, 7) : 1;
+      /* le message électrique descend dans l'axone et gagne le bouton */
+      if (s > 0 && s < 2.2){ var zz = D.lerp(ZB + 1.3, ZB + 0.45, E(0, 0.95)); x.save(); x.beginPath(); BO.forEach(function(p, q){ var t = P3(Y, p[0], 0, p[1]); x[q ? "lineTo" : "moveTo"](t[0], t[1]); }); for (i = BO.length - 1; i >= 0; i--){ var t = P3(Y, -BO[i][0], 0, BO[i][1]); x.lineTo(t[0], t[1]); } x.closePath(); x.clip(); eclat(x, P3(Y, 0, 0, zz), Y.S * D.lerp(0.34, 1.25, E(0.75, 1.3)), (1 - E(1.2, 2.2)) * 0.95); x.restore(); }
+      /* vésicules en réserve, puis celles du premier rang */
+      function ves(u, z, r, al){ x.save(); x.globalAlpha *= al; bi(x, Y, u, 0.02, z, r, n ? "#c98a4a" : "#ffc98d"); var p = P3(Y, u, 0.05, z); for (var a = 0; a < 5; a++) D.disc(x, p[0] + Math.cos(a * 1.26 + u * 7) * r * Y.S * 0.52, p[1] + Math.sin(a * 1.26 + u * 7) * r * Y.S * 0.52, r * Y.S * 0.24, n ? "#ff9f3f" : "#e07712"); x.restore(); }
+      RES.forEach(function(q, a){ ves(q[0] + 0.012 * Math.sin(T0 * 0.9 + a * 2), q[1] + 0.012 * Math.cos(T0 * 1.1 + a), 0.098, 1); });
+      var NT = []; for (j = 0; j < 4; j++){ var rk = ORD.indexOf(j), part = rk < nb && !bot, dl = rk * 0.10, a1 = E(2 + dl, 2.38 + dl), ou = part ? E(2.34 + dl, 2.75 + dl) : 0, rf = E(5.9, 6.8), u0 = VE0[j], r = 0.112; if (!part){ ves(u0, 1.085 + 0.008 * Math.sin(T0 * 1.3 + j), r, 1); }
+        else if (ou <= 0) ves(u0, D.lerp(1.085, ZB + r + 0.005, a1), r, 1); else if (s < 6.8){ e = D.lerp(0.18, 1.35, ou); var ro2 = D.lerp(r, r * 1.05, ou), am = 1 - rf; if (am > 0.02) face(x, Y, function(w){ var ce = ZB + ro2 * Math.cos(e) * am - ro2 * (1 - am); w.beginPath(); w.arc(u0, ce, ro2, -Math.PI / 2 + e, Math.PI * 1.5 - e); w.fillStyle = n ? "#22385a" : "#cfe2f5"; w.fill(); w.lineWidth = 0.034; w.strokeStyle = n ? "#e0a05c" : "#e89a4a"; w.stroke(); w.fillRect(u0 - ro2 * Math.sin(e), ZB - 0.022, 2 * ro2 * Math.sin(e), 0.044); }); } else ves(u0, 1.085, r, D.u(s, 6.8, 6.98));
+        if (part && s > 2.34 + dl) for (i = 0; i < 5; i++) NT.push({j:j, i:i, dl:dl, u:u0}); }
+      /* membrane du bouton : canaux calcium et transporteurs de recapture */
+      face(x, Y, function(w){ w.lineWidth = 0.04; w.strokeStyle = n ? "#a48fe6" : VI; var z0 = -0.80; w.beginPath(); VE0.forEach(function(u, j){ var rk = ORD.indexOf(j), ou = rk < nb && !bot ? E(2.34 + rk * 0.1, 2.75 + rk * 0.1) * (1 - E(5.9, 6.8)) : 0, g = ou * 0.112; w.moveTo(z0, ZB); w.lineTo(u - g, ZB); z0 = u + g; }); w.moveTo(z0, ZB); w.lineTo(0.80, ZB); w.stroke(); var oc = E(1, 1.15) * (1 - E(1.85, 2.05)); CC.forEach(function(u){ porte(w, u, ZB, -0.06, 0.09, oc, n ? "#2c9f6c" : "#3aa876", n); }); TR.forEach(function(u){ porte(w, u, ZB + 0.01, -0.05, 0.11, coc ? 0 : 0.7 * E(6, 6.2), coc ? "#c22f2f" : "#8f8fa8", n); }); });
+      if (coc) TR.forEach(function(u){ bi(x, Y, u, 0.04, ZB - 0.08, 0.042, "#d23c33"); });
+      /* ions calcium */
+      for (i = 0; i < 12; i++){ var cu = CC[i % 3], q = RN[i + 20], a2 = D.ease(D.u(s, 1.1 + q[0] * 0.35, 1.5 + q[0] * 0.35)), u = D.lerp(cu + (q[1] - 0.5) * 0.24, cu + (q[1] - 0.5) * 0.30, a2), z = D.lerp(ZB - 0.11 + 0.02 * Math.sin(T0 * 1.5 + q[2]), ZB + 0.12 + q[0] * 0.20, a2); if (a2 > 0 && a2 < 1) u = D.lerp(u, cu, Math.sin(Math.PI * a2)); var av = s < 3.1 ? 1 : 1 - D.u(s, 3.1, 3.9); if (s > 6.6) { av = D.u(s, 6.6, 6.95); u = cu + (q[1] - 0.5) * 0.24; z = ZB - 0.11; } if (av > 0.02){ x.save(); x.globalAlpha *= av; bi(x, Y, u, 0.05, z, 0.030, CA); x.restore(); } }
+      /* récepteurs de la dendrite */
+      var nr = bot ? 0 : nb * 2, or = []; for (i = 0; i < 4; i++) if (ORD.indexOf(i) < nb && !bot) or.push(i * 2, i * 2 + 1); var op = cur ? 0 : E(4.05, 4.35) * (1 - fer); face(x, Y, function(w){ RE.forEach(function(u, i){ porte(w, u, ZS, -0.13, 0.055, or.indexOf(i) >= 0 ? op : 0, n ? "#3d8f9c" : "#2f8a99", n); }); });
+      if (cur) RE.forEach(function(u){ bi(x, Y, u, 0.05, ZS + 0.075, 0.046, "#d23c33"); });
+      /* neurotransmetteur : de la vésicule aux récepteurs, puis recapté */
+      NT.forEach(function(p){ var q = RN[40 + p.j * 5 + p.i], lie = p.i < 2, a3 = D.ease(D.u(s, 2.45 + p.dl + q[0] * 0.3, 2.95 + p.dl + q[0] * 0.3)), a4 = D.ease(D.u(s, 3.05 + q[1] * 0.25, 3.95)), v0 = [p.u + Math.cos(p.i * 1.26) * 0.05, ZB + 0.11 + Math.sin(p.i * 1.26) * 0.05], v1 = [p.u + (p.i - 2) * 0.045, ZB - 0.055 - 0.03 * q[0]], ri = RE[p.j * 2 + (p.i % 2)], v2 = lie && !cur ? [ri, ZS + 0.068] : [D.clamp(p.u + (q[0] - 0.5) * 0.62, -0.84, 0.84), ZS + (cur ? 0.14 : 0.11) + q[1] * 0.08], lb = a4 < 1 ? 1 : lie && !cur ? 1 - E(4, 4.1) + fer : 1, br = Math.sin(Math.PI * a4) * 0.07, u = D.lerp(D.lerp(v0[0], v1[0], a3), v2[0], a4) + br * Math.sin(a4 * 9 + q[2]) + 0.018 * lb * a3 * Math.sin(T0 * 2.3 + q[2]), z = D.lerp(D.lerp(v0[1], v1[1], a3), v2[1], a4) + 0.012 * lb * a3 * Math.cos(T0 * 2.9 + q[2] * 2), al = 1;
+        if (!coc && s > 6.05){ var a5 = D.ease(D.u(s, 6.05 + q[0] * 0.3, 6.5 + q[0] * 0.35)), tu = TR[u > 0 ? 1 : 0]; u = D.lerp(u, tu, D.u(a5, 0, 0.75)); z = D.lerp(z, ZB + 0.16, D.u(a5, 0.6, 1)); al = 1 - D.u(a5, 0.85, 1); } if (coc) al = fin; if (al > 0.02){ x.save(); x.globalAlpha *= al; bi(x, Y, u, 0.06, z, 0.036, OR); x.restore(); } });
+      /* ions sodium : dans la fente, puis à travers les récepteurs ouverts */
+      for (i = 0; i < 10; i++){ q = RN[90 + i]; u = -1.16 + i * 0.258; if (Math.abs(u) < 0.9) continue; bi(x, Y, u + 0.02 * Math.sin(T0 + q[2]), 0.04, ZS + 0.12 + 0.05 * q[0] + 0.015 * Math.cos(T0 * 1.4 + q[2]), 0.032, NA); }
+      if (!cur && or.length && s > 4.1) or.forEach(function(r, k0){ for (var a = 0; a < 3; a++){ var v = coc ? (T0 * 0.55 + a / 3 + k0 * 0.19) % 1 : D.u(s, 4.12 + a * 0.28 + (k0 % 3) * 0.06, 4.55 + a * 0.28 + (k0 % 3) * 0.06); if (coc && s > 6.9 || v <= 0) continue; var zf = D.lerp(ZS + 0.10, ZS - 0.17 - 0.20 * RN[(r * 3 + a) % 160][0], D.ease(v)), uf = RE[r] + (RN[(r * 3 + a + 9) % 160][1] - 0.5) * 0.14 * D.u(v, 0.5, 1); x.save(); x.globalAlpha *= coc ? Math.sin(Math.PI * v) : Math.min(1, v * 6) * (1 - D.u(s, 6.3, 6.9)); bi(x, Y, uf, 0.05, zf, 0.030, NA); x.restore(); } });
+      /* le message repart dans le neurone 2 */
+      if (m.ok && s > 4.95){ var g0 = E(4.95, 5.25) * (1 - E(6.0, 6.35)), t2 = aMs(Math.min(s, 6.9999), m) - m.tp - 3; x.save(); x.beginPath(); [[-UM, ZD - RD], [UM, ZD - RD], [UM, ZS], [-UM, ZS]].forEach(function(p, q){ var t = P3(Y, p[0], 0, p[1]); x[q ? "lineTo" : "moveTo"](t[0], t[1]); }); x.clip(); var av2 = E(5.1, 5.95); if (m.n2 > 1 && t2 > 0){ g0 = D.ease(D.u(t2, 0, 0.3)) * (1 - D.ease(D.u(t2, 1.5, 2.3))); av2 = D.ease(D.u(t2, 0.2, 1.6)); } eclat(x, P3(Y, 1.5 * av2, 0, ZD + 0.1), Y.S * 0.85, g0); eclat(x, P3(Y, -1.5 * av2, 0, ZD + 0.1), Y.S * 0.85, g0 * (av2 > 0.05 ? 1 : 0)); x.restore(); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), d = drug.value, nb = +nv.value, m = mod(d, nb), ms = aMs(D.clamp(s, 0, 6.9999), m), P;
+      Q.fond(ctx, c.W, c.H); if (on && !h[1]) titre2(ctx, W, ["Un vide entre deux neurones :", "comment passe le message ?"], D.u(t, 0, 0.3)); else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (jeu && sm < (d === "bot" ? 2.2 : d === "cur" ? 4 : 5)) Q.head(ctx, W, s < 1 ? [["Le message ", 0], ["arrive", RO]] : s < 2 ? TI[1][1] : s < 3 ? TI[2][1] : s < 4 ? TI[3][1] : TI[4][1], s < 1 ? ["un potentiel d'action descend dans le neurone 1", "il descend dans le neurone 1"] : s < 2 ? TI[1][2] : s < 3 ? TI[2][2] : s < 4 ? TI[3][2] : TI[4][2]); else Q.head(ctx, W, d === "bot" ? [["Toxine : ", 0], ["rien ne sort", RO]] : d === "cur" ? [["Curare : ", 0], ["récepteurs bouchés", RO]] : !m.ok ? [["Trop peu : ", 0], ["il ne repart pas", RO]] : d === "coc" ? [["Cocaïne : ", 0], [m.n2 > 1 && (!jeu || sm >= 6.45) ? "deux messages" : "il repart", RO]] : [["Le message ", 0], ["repart", RO]], d === "bot" ? ["le calcium entre, mais les vésicules restent fermées", "les vésicules restent fermées"] : d === "cur" ? ["le neurotransmetteur ne peut plus se fixer"] : !m.ok ? [D.nz(-70 + m.P, 1) + " mV : sous le seuil de −55 mV"] : d === "coc" ? ["le neurotransmetteur reste dans la fente : effet prolongé", "le neurotransmetteur reste dans la fente"] : ["+" + D.nz(m.P, 1) + " mV attendus : le seuil est à +15 mV", "le seuil de −55 mV est atteint"]);
+      Y0 = mob ? 412 : 450; var SS = Math.min((W - 12) / 3.30, (Y0 - 96) / 2.84), CY = mob ? 98 + 2.34 * SS : 92 + 2.25 * SS, co = [[-1.33, -0.56, 0], [1.33, -0.56, 0], [1.33, 0.24, -0.15], [-1.33, 0.24, -0.15], [0.18, 0, 2.25], [-0.18, 0, 2.25], [-0.9, -0.5, 1.5], [0.9, -0.5, 1.5]].map(function(q){ var e = ab(q[0], q[1]); return [e[0], e[1], q[2]]; }), Y = Q.cadre(SS, W / 2, CY, n, orb, co, W, 86, Y0 - 6);
+      Q.scene(ctx, function(){ Q.calque(m1, ctx, W, H, "s", function(x){ decor(x, Y, n); }); scene(ctx, Y, n, d, nb, m); }); P = P3(Y, 0, 0, ZB + 0.4); G.b = [P[0], P[1], Y.S * 0.9];
+      /* étiquettes : les deux neurones, et l'acteur du moment */
+      var fs = mob ? 14 : 15.5, p1 = P3(Y, -0.62, -0.1, ZB + 0.72), p2 = P3(Y, -1.0, 0, ZD - 0.06), yb = P3(Y, -0.9, 0.24, -0.15)[1]; Q.tag(ctx, mob ? 58 : 78, Math.max(mob ? 104 : 112, p1[1] - Y.S * 0.42), [["neurone 1", VT, fs]], p1[0], p1[1], W); Q.tag(ctx, mob ? 58 : 76, Math.min(Y0 - 24, yb + (mob ? 24 : 18)), [["neurone 2", RT, fs]], p2[0], p2[1], W);
+      var act = s < 1 && s > 0.02 ? ["message", RO, P3(Y, 0.1, 0, D.lerp(ZB + 1.2, ZB + 0.7, D.u(s, 0, 0.9)))] : s < 1 ? null : s < 2.02 ? ["ions Ca²⁺", CT, P3(Y, 0.46, 0, ZB + 0.16)] : s < 3.02 ? ["vésicule", OT, P3(Y, 0.66, 0, ZB + 0.16)] : s < 4.02 ? ["fente : 20 nm", OT, P3(Y, 0.86, 0, (ZB + ZS) / 2)] : s < 5.02 ? (d === "bot" ? ["fente vide", OT, P3(Y, 0.5, 0, (ZB + ZS) / 2)] : d === "cur" ? ["curare", "#c8372d", P3(Y, 0.72, 0, ZS + 0.08)] : ["ions Na⁺", "#1a5fa8", P3(Y, 0.72, 0, ZS - 0.1)]) : s < 6.02 ? (m.ok ? ["message", RO, P3(Y, 1.05, 0, ZD + 0.12)] : ["pas de message", "#5f6b7a", P3(Y, 1.0, 0, ZD)]) : s < 6.95 ? (d === "coc" ? ["recapture bloquée", "#c8372d", P3(Y, 0.86, 0, ZB - 0.05)] : d === "bot" ? null : ["recapture", OT, P3(Y, 0.86, 0, ZB + 0.06)]) : null;
+      if (act) Q.tag(ctx, W - 60, Math.max(mob ? 104 : 112, P3(Y, 0, 0, ZB + 1.0)[1]), [[act[0], act[1], fs]], act[2][0], act[2][1], W); if (!SFA.studio && !on) orb.conseil(ctx, W - 92, Y0 - 18, T0);
+      /* carte : potentiel du neurone 2 */
+      Q.carte(ctx, 12, Y0, W - 24, H - Y0 - 12); var A = G.A = D.plot(ctx, {L:66, R:W - 32, T:Y0 + 36, B:H - 48, x0:0, x1:8, y0:-88, y1:48, xt:[[0, null], [2, "2"], [4, "4"], [6, "6"], [8, "8"]], yt:[[-70, "−70"], [0, "0"], [40, "+40"]]}), L = [], a; D.T(ctx, "potentiel du neurone 2 (mV)", 26, Y0 + 16, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, "temps (ms)", A.R + 6, A.B + 25, {s:13, w:700, c:D.MUT, a:"right"});
+      D.raw(ctx, function(){ D.line(ctx, [[A.L, A.Y(-55)], [A.R, A.Y(-55)]], n ? "#5fd39a" : D.GREEN, 1.7, [6, 5]); }); D.T(ctx, "seuil : −55 mV", A.R, A.Y(-55) - 10, {s:13, w:800, c:D.GREEN, a:"right", halo:n ? "#16243a" : "#ffffff"}); var fm = drag || !on && !jeu ? 8 : ms; if (fm > ms) { for (a = 0; a <= 8; a += 0.04) L.push([A.X(a), A.Y(pot(a, m))]); D.line(ctx, L, D.rgba(RO, 0.28), 2.4); L = []; } for (a = 0; a <= ms + 1e-6; a += 0.03) L.push([A.X(a), A.Y(pot(a, m))]); L.push([A.X(ms), A.Y(pot(ms, m))]); D.line(ctx, L, RO, 3.4); var ex = A.X(ms), ey = A.Y(pot(ms, m)); if (!on && !drag && ex > A.L + 18) D.appel(ctx, ex, ey, 8, RO, T0); D.dot(ctx, ex, ey, RO, 6.5);
+      V.end(); if (!on) sm = jeu ? Math.max(sm, s) : 7; var v2 = on ? t > 8.6 : sm >= 2.6, v4 = on ? t > 12.4 : sm >= 4.3, v5 = on ? t > 15.5 : sm >= 5.1, nr = d === "bot" || d === "cur" ? 0 : nb * 2;
+      ro.set(0, !v2 ? "?" : d === "bot" ? "0" : String(nb)); ro.set(1, !v4 ? "?" : nr + " sur 8"); ro.set(2, !v5 ? "?" : m.ok ? "+40 mV" : D.nz(-70 + m.P, 1) + " mV"); ro.set(3, !v5 ? "?" : m.ok ? (m.n2 > 1 && (!jeu || sm >= 6.45) ? "oui, 2 fois" : "oui") : "non");
+      var ST = ["Le potentiel d'action arrive par l'axone du neurone 1 jusqu'au bouton synaptique.", "Il ouvre des canaux Ca²⁺ : le calcium entre dans le bouton.", "Le calcium fait fusionner les vésicules avec la membrane (exocytose) : le neurotransmetteur est libéré.", "Le neurotransmetteur diffuse dans la fente synaptique, large d'environ 20 nm.", "Il se fixe sur les récepteurs : leurs canaux s'ouvrent, Na⁺ entre, le potentiel monte vers le seuil.", "Le seuil est franchi : un nouveau potentiel d'action part dans le neurone 2.", "Le neurotransmetteur est recapté par le neurone 1 ou détruit : la synapse est prête pour le message suivant."];
+      if (d === "bot") nt("Toxine botulique : le calcium entre mais les vésicules ne fusionnent pas. Aucun neurotransmetteur libéré, aucun potentiel postsynaptique : le muscle est paralysé.", "bad"); else if (d === "cur") nt("Curare : le neurotransmetteur est libéré, mais le curare occupe les récepteurs. Les canaux ne s'ouvrent pas : pas de contraction possible (paralysie).", "bad"); else if (d === "coc") nt("Cocaïne : la recapture est bloquée, le neurotransmetteur reste longtemps dans la fente. La réponse est plus forte et plus longue, le seuil est atteint plus facilement.", "warn"); else if (!on && !m.ok) nt(nb + (nb > 1 ? " vésicules : +" : " vésicule : +") + m.P + " mV seulement, il en faut 15. Le potentiel postsynaptique s'éteint ; il faudrait d'autres messages pour s'additionner.", "warn"); else nt(ST[D.clamp(Math.floor(s + 1e-6), 0, 6)], "");
     }
-    B.drag(c, cam, function(){ render(); });
-    function render(){
-      B.background(c);
-      var sc = B.scene(c, cam, Math.min(c.W / 5.3, c.H / 4.9), 4), YC = 0.3;
-      function slab(y0, y1, col, al){ [[1, 0, 0], [-1, 0, 0]].forEach(function(n){}); sc.poly([[-1.7, y1, -1.1], [1.7, y1, -1.1], [1.7, y1, 1.1], [-1.7, y1, 1.1]], col, [0, 1, 0], al, "rgba(80,60,120,.4)"); sc.poly([[-1.7, y0, -1.1], [1.7, y0, -1.1], [1.7, y0, 1.1], [-1.7, y0, 1.1]], col, [0, -1, 0], al); sc.poly([[-1.7, y0, -1.1], [1.7, y0, -1.1], [1.7, y1, -1.1], [-1.7, y1, -1.1]], col, [0, 0, -1], al, "rgba(80,60,120,.4)"); }
-      /* bouton présynaptique et dendrite (cubes translucides) */
-      sc.poly([[-1.7, 0.3, -1.1], [1.7, 0.3, -1.1], [1.7, 1.9, -1.1], [-1.7, 1.9, -1.1]], B.hex("#ddd6fe"), [0, 0, -1], 0.22, "rgba(109,40,217,.35)");
-      sc.poly([[-1.7, -0.3, -1.1], [1.7, -0.3, -1.1], [1.7, -1.5, -1.1], [-1.7, -1.5, -1.1]], B.hex("#fecdd3"), [0, 0, -1], 0.22, "rgba(190,18,60,.3)");
-      slab(0.3, 0.37, B.hex("#a78bfa"), 0.9); slab(-0.37, -0.3, B.hex("#fb7185"), 0.9);
-      sc.sphere([-1.2, 1.55, -0.3], 0.3, B.hex("#fcd34d"), 0.6, "#b45309");
-      /* canaux Ca2+, transporteurs, récepteurs */
-      CAC.forEach(function(p){ sc.tube([p[0], 0.26, p[1]], [p[0], 0.45, p[1]], 0.07, B.hex("#fb923c")); });
-      TR.forEach(function(p){ sc.tube([p[0], 0.22, p[1]], [p[0], 0.46, p[1]], 0.08, drug.value === "coc" ? B.hex("#b91c1c") : B.hex("#a16207")); });
-      REC.forEach(function(r){ var col = drug.value === "cur" ? B.hex("#b91c1c") : (r.open ? B.hex("#16a34a") : B.hex("#94a3b8")); sc.tube([r.x, -0.5, r.z], [r.x, -0.24, r.z], 0.1, col); if (r.open) sc.sphere([r.x, -0.3, r.z], 0.14, B.hex("#86efac"), 0.8); });
-      /* vésicules */
-      VES.forEach(function(v){ if (v.st === "empty") return; sc.sphere([v.x, v.y, v.z], 0.2, B.hex("#93c5fd"), 0.75, "#1d4ed8"); if (v.st !== "empty") for (var i = 0; i < 4; i++) sc.sphere([v.x + 0.07 * Math.cos(i * 1.6), v.y + 0.05 * Math.sin(i * 2.3), v.z + 0.07 * Math.sin(i * 1.6)], 0.045, B.hex("#0d9488")); });
-      ca.forEach(function(q){ sc.sphere([q.x, q.y, q.z], 0.06, B.hex("#f97316")); });
-      NT.forEach(function(p){ sc.sphere([p.x, p.y, p.z], 0.055, B.hex("#0d9488")); });
-      na.forEach(function(q){ sc.sphere([q.x, q.y, q.z], 0.06, B.hex("#7c3aed")); });
-      sc.label([-0.6, 2.05, -1.1], "neurone présynaptique", "#5b21b6", 10, 0, 0);
-      sc.label([1.2, 0, -1.1], "fente synaptique", "#0f1b2d", 10, 0, 0);
-      sc.label([0, -1.7, -1.1], "neurone postsynaptique", "#be123c", 10, 0, 0);
-      sc.flush(); B.hint(c);
-      var ctx = c.ctx; ctx.save(); ctx.font = "700 11px Mulish,system-ui,sans-serif"; ctx.textBaseline = "middle";
-      [["neurotransmetteur", "#0d9488"], ["Ca²⁺", "#f97316"], ["Na⁺", "#7c3aed"]].forEach(function(q, n){ ctx.fillStyle = q[1]; ctx.beginPath(); ctx.arc(c.W - 128, 16 + n * 16, 5, 0, 6.3); ctx.fill(); ctx.fillStyle = "#0f1b2d"; ctx.fillText(q[0], c.W - 118, 16 + n * 16); }); ctx.restore();
-      /* graphe du potentiel postsynaptique */
-      g.clear(); var W = g.W, H = g.H, L = 44, R = W - 8, g2 = g.ctx;
-      function Yv(v){ return 14 + (30 - v) / 110 * (H - 34); }
-      g2.font = "700 10px Mulish,system-ui,sans-serif"; g2.fillStyle = "#64748b"; g2.textAlign = "right";
-      [[-70, "−70"], [-55, "−55"], [0, "0"], [30, "+30"]].forEach(function(q){ g2.fillText(q[1], L - 4, Yv(q[0]) + 3); g2.strokeStyle = q[0] === -55 ? "#dc2626" : "#e2e8f0"; g2.setLineDash(q[0] === -55 ? [5, 4] : []); g2.beginPath(); g2.moveTo(L, Yv(q[0])); g2.lineTo(R, Yv(q[0])); g2.stroke(); g2.setLineDash([]); });
-      g2.fillStyle = "#dc2626"; g2.textAlign = "left"; g2.fillText("seuil", L + 4, Yv(-55) - 4);
-      g2.fillStyle = "#64748b"; g2.fillText("mV", 6, 10); g2.textAlign = "right"; g2.fillText("8 dernières secondes", R, H - 4);
-      aps.forEach(function(a){ if (a < T - 8) return; var x = R - (T - a) / 8 * (R - L); g2.fillStyle = "#7c3aed"; g2.beginPath(); g2.moveTo(x, 4); g2.lineTo(x - 4, -2); g2.lineTo(x + 4, -2); g2.fill(); g2.strokeStyle = "rgba(124,58,237,.3)"; g2.beginPath(); g2.moveTo(x, 2); g2.lineTo(x, H - 18); g2.stroke(); });
-      g2.beginPath(); hist.forEach(function(h, i){ var x = R - (T - h.t) / 8 * (R - L), y = Yv(h.v); if (i) g2.lineTo(x, y); else g2.moveTo(x, y); }); g2.strokeStyle = "#be123c"; g2.lineWidth = 2; g2.stroke(); g2.lineWidth = 1;
-      var nOpen = REC.filter(function(r){ return r.open; }).length;
-      ro.set(0, NT.length); ro.set(1, nOpen + " / " + REC.length); ro.set(2, S.fmt(Vm, 0) + " mV"); ro.set(3, nSp);
-      var ST = ["Au repos : clique sur « Envoyer un potentiel d'action » (ou règle une fréquence).", "1. Le potentiel d'action arrive : les canaux Ca²⁺ s'ouvrent, le calcium entre dans le bouton.", "2. Le calcium fait fusionner les vésicules avec la membrane (exocytose).", "3. Le neurotransmetteur est libéré dans la fente et diffuse.", "4. Il se fixe sur les récepteurs : les canaux s'ouvrent, Na⁺ entre dans le neurone postsynaptique."];
-      var msg = ST[stage], kind = "";
-      if (drug.value === "bot" && stage >= 1){ msg = "Toxine botulique : le calcium entre mais les vésicules ne fusionnent pas. Aucun neurotransmetteur libéré, aucun potentiel postsynaptique : paralysie."; kind = "bad"; }
-      else if (drug.value === "cur" && stage >= 3){ msg = "Curare : le neurotransmetteur est libéré mais les récepteurs sont occupés par le curare : les canaux ne s'ouvrent pas, pas de contraction possible (paralysie)."; kind = "bad"; }
-      else if (drug.value === "coc" && stage >= 3){ msg = "Cocaïne : le transporteur de recapture est bloqué, le neurotransmetteur reste longtemps dans la fente : réponse plus forte et plus longue, atteinte plus facile du seuil."; kind = "warn"; }
-      nt.set(msg, kind);
-    }
-    k.draw(render);
-    var L = k.loop(function(dt){ B.spin(cam, dt, 0.25); step(dt); render(); });
-    L.play();
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (jeu){ ph += dt * spd.value / 0.5; var DU = [1.1, 1.3, 1.4, 1.5, 1.7, 1.7, 1.8], x = ph - 0.3, i = 0; while (i < 7 && x > DU[i]){ x -= DU[i]; i++; } s = i >= 7 ? 7 : i + Math.max(0, x) / DU[i]; if (i >= 7 && x > 0.8) ph = 0; if (s > 6.999) s = ph === 0 ? 0 : 6.999; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b5-3d-synapse> */
 /*B3D-ADD-END:b5-3d-synapse*/

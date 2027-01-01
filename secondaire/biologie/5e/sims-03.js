@@ -448,86 +448,106 @@ SFA.sim({
 });
 
 /* ---------- diabètes ---------- */
+/* <v8 b5-c03-diabete> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'insuline mesurée, la sensibilité des cellules et leur produit ; la courbe de glycémie se trace sous l'équation */
+var M = D.M, H = 620, F2 = function(v){ return D.fx(v, 2); };
 SFA.sim({
   id: "b5-c03-diabete", ch: "c03", tag: "Comparaison",
   titre: "Diabète de type 1, de type 2, ou bien portant ?",
-  resume: "Sécrétion d'insuline et sensibilité des cellules → glycémie après le repas.",
-  but: "Choisis un profil ou règle toi-même la sécrétion d'insuline et la résistance des cellules. Lance le repas de 60 g de glucides : regarde l'insuline quitter le pancréas et ouvrir (ou pas) les portes des cellules, puis compare la glycémie à celle d'une personne en bonne santé (pointillés).",
-  aRetenir: "Type 1 : les cellules β du pancréas sont détruites (maladie auto-immune) : plus ou presque plus d'insuline, la glycémie s'envole. Type 2 : l'insuline est présente mais les cellules cibles y répondent mal (résistance) et la sécrétion finit par s'épuiser. Critère OMS : glycémie à jeun ≥ 1,26 g/L (à confirmer) = diabète.",
-  piege: "Le diabète n'est pas « trop de sucre mangé ». Dans le type 1, il n'y a pas assez d'insuline ; dans le type 2, les cellules cibles n'obéissent plus. Le type 1 n'est pas causé par l'alimentation. Valeurs d'un modèle simplifié, non diagnostiques.",
+  resume: "Deux facteurs décident du sort du sucre : l'insuline produite et l'écoute des cellules. Leur produit, c'est l'action réelle de l'insuline.",
+  but: "Choisis un profil, ou attrape la barre verte pour changer la sensibilité des cellules et le curseur pour la sécrétion du pancréas. L'équation du haut se met à jour, la courbe de glycémie après 60 g de glucides se trace dessous, et la ligne rouge marque le seuil de diabète. Glisse sur la courbe pour revenir à un instant.",
+  aRetenir: "Type 1 : les cellules β du pancréas sont détruites (maladie auto-immune) : plus d'insuline, la glycémie s'envole. Type 2 : l'insuline est présente, parfois même en excès, mais les cellules cibles y répondent mal (résistance) ; la sécrétion finit par s'épuiser. Ce qui compte, c'est le produit insuline × sensibilité. Critère OMS : glycémie à jeun ≥ 1,26 g/L (à confirmer) = diabète.",
+  piege: "Le diabète n'est pas « trop de sucre mangé », et « beaucoup d'insuline » ne veut pas dire « bien réglé » : dans le type 2, l'insuline est haute et la glycémie aussi. Le type 1 n'est pas causé par l'alimentation. Valeurs d'un modèle simplifié (plafonné à 6 g/L), non diagnostiques.",
   build: function(k, S){
-    var c = k.canvas(540), pal = S.draw.palette, D = S.draw;
-    var res, cap;
-    var pr = k.select("Profil", [["n", "En bonne santé"], ["1", "Diabète de type 1 (non traité)"], ["2", "Diabète de type 2"], ["p", "Prédiabète"], ["x", "Réglage libre"]], "2", function(v){
-      var m = {n: [0, 100], 1: [0, 0], 2: [70, 40], p: [60, 70]}[v]; if (m){ res.set(m[0]); cap.set(m[1]); }
-    });
-    res = k.slider("Résistance à l'insuline", 0, 90, 5, 70, "%");
-    cap = k.slider("Capacité de sécrétion d'insuline", 0, 100, 5, 40, "%");
-    var ro = k.readouts(["Glycémie à jeun", "Pic après repas", "2 h après le repas", "Verdict (à jeun)"]);
-    var nt = k.note("", "");
-    var tm = 0, play = true, geo = {}, drag = false, rnd = B5.rng(21), GP = [], IP = [], i;
-    for (i = 0; i < 60; i++) GP.push({o: rnd(), u: rnd(), y: rnd(), d: Math.floor(rnd() * 3)});
-    for (i = 0; i < 24; i++) IP.push({o: rnd(), y: rnd()});
-    var lp = k.loop(function(dt){ if (play){ tm += dt * 22; if (tm > 330) tm = 0; } k.redraw(); }); lp.play();
-    k.button("Lancer le repas (lecture / pause)", function(){ play = !play; if (play && tm > 299) tm = 0; }, true);
-    k.button("Revenir à 0", function(){ tm = 0; });
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){ if (t === "down") drag = p.y > geo.gy; if (drag && (t === "down" || t === "drag") && geo.ax){ tm = Math.max(0, Math.min(299, geo.ax.ix(p.x))); play = false; k.redraw(); } if (t === "up") drag = false; });
-    k.draw(function(){
-      var a = gluco({meals: [[30, 60]], res: 0, cap: 1, T: 300}), b = gluco({meals: [[30, 60]], res: res.value / 100, cap: cap.value / 100, T: 300});
-      var pk = Math.max.apply(null, b.G), fast = b.G[0], two = b.G[150], ix = Math.min(299, Math.round(tm)), G = b.G[ix], I = b.I[ix], Xm = Math.max.apply(null, a.X) || 1, open = B5.cl(b.X[ix] / Xm, 0, 1);
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, sh = 232;
-      D.rrect(c, 8, 8, W - 16, sh, 12); var bg = ctx.createLinearGradient(0, 0, 0, sh); bg.addColorStop(0, "#f6f3fc"); bg.addColorStop(1, "#eef3fa"); ctx.fillStyle = bg; ctx.fill();
-      /* vaisseau */
-      var vy = 92, vh = 40, x0 = 20, x1 = W - 20;
-      D.rrect(c, x0, vy, x1 - x0, vh, 20); ctx.fillStyle = "#f8d2cc"; ctx.fill(); ctx.strokeStyle = "#e0897f"; ctx.lineWidth = 2.5; ctx.stroke();
-      D.text(c, "sang", x1 - 24, vy + 11, {size: 10.5, color: "#a5463a", weight: 800});
-      /* pancréas */
-      var px = W * 0.2, py = 50; ctx.fillStyle = "#f4c9a0"; ctx.strokeStyle = "#c9954a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(px, py, 62, 24, -0.08, 0, 7); ctx.fill(); ctx.stroke();
-      var nb = 6; for (i = 0; i < nb; i++){ var bx = px - 40 + i * 16, by = py + (i % 2 ? 7 : -7), alive = cap.value > 0 && i < Math.max(1, Math.round(cap.value / 100 * nb)); B5.circ(c, bx, by, 6.5, alive ? "#9a7be0" : "#d5d0dc", alive ? "#5a3fb0" : "#aaa3b5", 1.5); if (cap.value === 0) { D.text(c, "×", bx, by, {size: 11, color: pal.red, weight: 900}); } }
-      D.text(c, "pancréas (cellules β)", px, py - 28, {size: 11, color: "#8a5a2b", weight: 800});
-      /* insuline : sort du pancréas, circule dans le sang */
-      var ni = Math.min(24, Math.round(I / 2.4)); for (i = 0; i < ni; i++){ var q = IP[i], s = (tm * .02 + q.o) % 1, ix2 = px - 20 + s * (x1 - px - 40), iy = s < .08 ? py + 20 + s / .08 * (vy - py - 14) : vy + 8 + q.y * (vh - 16); B5.circ(c, ix2, iy, 3.6, pal.violet, "#fff", 1); }
-      /* cellule cible */
-      var cx0 = W * 0.42, cx1 = W - 30, cy0 = vy + vh + 24; D.rrect(c, cx0, cy0, cx1 - cx0, sh - (cy0 - 8) - 8, 20); ctx.fillStyle = "#fff6e2"; ctx.fill(); ctx.strokeStyle = "#d9a441"; ctx.lineWidth = 3; ctx.stroke();
-      D.text(c, "cellule cible (muscle, foie…)", (cx0 + cx1) / 2, sh - 4, {size: 11, color: "#8a6508", weight: 800});
-      var doors = [cx0 + (cx1 - cx0) * .2, cx0 + (cx1 - cx0) * .5, cx0 + (cx1 - cx0) * .8];
-      doors.forEach(function(dx){ ctx.fillStyle = open > .08 ? pal.green : (res.value > 40 ? "#b04a3a" : "#8a95a3"); ctx.fillRect(dx - 15, cy0 - 4, 11 + (1 - open) * 4, 8); ctx.fillRect(dx + 4 + (1 - open) * 0, cy0 - 4, 11, 8); if (open > .3){ D.glow(c, dx, cy0, 20, pal.green, .4 * open); } if (res.value >= 50) D.text(c, "✕", dx, cy0 + 12, {size: 10, color: "#b04a3a", weight: 900}); });
-      /* glucose */
-      var ng = Math.min(60, Math.round(G * 14)); var spd = .05;
-      for (i = 0; i < ng; i++){ var p = GP[i], s2 = (tm * spd * .1 + p.o) % 1, gx = x0 + 10 + s2 * (x1 - x0 - 20), gy = vy + 8 + p.y * (vh - 16);
-        if (p.u < open * .55){ var dxp = doors[p.d]; if (gx > dxp - 40 && gx < dxp + 60){ var f = B5.cl((gx - (dxp - 30)) / 50, 0, 1); gx = gx + (dxp - gx) * f; gy = gy + (cy0 + 22 + p.y * 30 - gy) * f; } }
-        B5.circ(c, gx, gy, 3.8, "#f4c542", "#a56300", 1); }
-      var nin = Math.round(open * 22); for (i = 0; i < nin; i++){ var r2 = GP[i + 20]; B5.circ(c, cx0 + 24 + (r2.o * (cx1 - cx0 - 48)) + Math.sin(tm * .3 + i) * 3, cy0 + 30 + r2.y * ((sh - (cy0 - 8)) - 70) + Math.cos(tm * .27 + i) * 3, 3.6, "#f4c542", "#a56300", 1); }
-      D.legend(c, [["#f4c542", "glucose"], [pal.violet, "insuline"]], 18, 140, {box: true});
-      D.display(c, S.fmt(G, 2), 60, 207, {w: 88, h: 46, size: 17, caption: "glycémie (g/L)", color: G >= 1.26 ? "#a31d0e" : "#13233a"});
-      D.label(c, "t = " + S.fmt(Math.floor(tm / 60), 0) + " h " + S.fmt(Math.floor(tm % 60), 0) + " min" + (tm >= 30 && tm < 60 ? " · repas" : ""), W - 18, 22, {color: pal.ink, size: 11.5, align: "right"});
-      /* ---------- courbes ---------- */
-      var gy = sh + 22; geo.gy = gy - 6; D.panel(c, 8, gy - 4, W - 16, H - gy - 4, {shadow: false, fill: "#fbfcfe"});
-      var h1 = (H - gy - 16) * 0.56;
-      var ax = D.axes(c, {x0: 0, x1: 300, y0: 0, y1: 6, xl: "", stepX: 60, stepY: 2, t: gy + 8, b: H - (gy + 8 + h1) , l: 40, r: 18}); geo.ax = ax;
-      D.text(c, "glycémie (g/L)", 14, gy + 3, {size: 11, color: pal.grey, align: "left"});
-      ctx.fillStyle = "rgba(192,50,29,.08)"; ctx.fillRect(ax.L, ax.T, ax.R - ax.L, ax.Y(1.26) - ax.T);
-      D.line(c, ax.L, ax.Y(1.26), ax.R, ax.Y(1.26), pal.red, 1.2, [5, 4]); D.label(c, "1,26", ax.R - 4, ax.Y(1.26) - 11, {color: pal.red, align: "right", size: 10.5});
-      B5.poly(c, ax, a.G.map(function(g, t){ return [t, g]; }), pal.grey, 2, [6, 4]);
-      B5.poly(c, ax, b.G.map(function(g, t){ return [t, g]; }).slice(0, ix + 1), pal.violet, 3);
-      D.line(c, ax.X(tm), ax.T, ax.X(tm), ax.B, pal.ink, 1.2, [4, 3]); D.dot(c, ax.X(Math.min(299, tm)), ax.Y(G), 5, pal.violet);
-      var ymax = Math.max(40, Math.ceil(Math.max.apply(null, b.I) / 20) * 20);
-      var top2 = gy + 8 + h1 + 30, ax2 = D.axes(c, {x0: 0, x1: 300, y0: 0, y1: ymax, xl: "t (min)  ·  glisse pour te déplacer", stepX: 60, stepY: ymax / 2, t: top2, b: 34, l: 40, r: 18});
-      D.text(c, "insuline (u.a.)", 14, top2 - 8, {size: 11, color: pal.grey, align: "left"});
-      B5.poly(c, ax2, a.I.map(function(v, t){ return [t, v]; }), pal.grey, 2, [6, 4]); B5.poly(c, ax2, b.I.map(function(v, t){ return [t, v]; }).slice(0, ix + 1), pal.red, 2.8);
-      D.line(c, ax2.X(tm), ax2.T, ax2.X(tm), ax2.B, pal.ink, 1.2, [4, 3]);
-      var verdict = fast >= 1.26 ? "≥ 1,26 : diabète" : fast >= 1.10 ? "1,10–1,25 : anormale" : "normale";
-      ro.set(0, S.fmt(fast, 2) + " g/L"); ro.set(1, S.fmt(pk, 2) + " g/L"); ro.set(2, S.fmt(two, 2) + " g/L"); ro.set(3, verdict);
-      var comp = res.value >= 50 && cap.value >= 70;
-      if (cap.value === 0) nt.set("Sans insuline : le glucose ne peut pas entrer dans les cellules, la glycémie s'envole (modèle plafonné à 6 g/L). C'est le diabète de type 1 non traité.", "warn");
-      else if (fast >= 1.26) nt.set(comp ? "Les cellules sont très résistantes : même avec beaucoup d'insuline, la glycémie à jeun reste ≥ 1,26 g/L (critère de diabète). Les cellules β finissent par s'épuiser." : "Hyperglycémie à jeun persistante : critère de diabète. Insuline présente mais inefficace ou insuffisante.", "warn");
-      else if (fast >= 1.10) nt.set("Glycémie à jeun anormale (1,10 à 1,25 g/L) : " + (comp ? "le pancréas compense par une forte sécrétion d'insuline, mais la régulation est déjà moins efficace (prédiabète). Les cellules β peuvent s'épuiser." : "la régulation est moins efficace (prédiabète), à surveiller."), "warn");
-      else if (comp) nt.set("Les cellules sont résistantes mais le pancréas compense : très forte insuline, glycémie encore proche de la normale. Les cellules β finissent par s'épuiser.", "warn");
-      else nt.set("Régulation efficace : la glycémie revient vers la valeur de base.", "ok");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 26.2, T0 = 0, G = {}, drag = "", TT = 300, REP = 30;
+    var res, cap, lib = false;
+    var pr = k.select("Profil", [["n", "En bonne santé"], ["1", "Diabète de type 1 (non traité)"], ["2", "Diabète de type 2"], ["p", "Prédiabète"], ["x", "Réglage libre"]], "2", function(v){ var m = {n: [0, 100], 1: [0, 0], 2: [70, 40], p: [60, 70]}[v]; lib = !m; if (m){ res.set(m[0]); cap.set(m[1]); } stop(); });
+    res = k.slider("Résistance à l'insuline", 0, 90, 5, 70, "%", function(){ libre(); }); cap = k.slider("Capacité de sécrétion d'insuline", 0, 100, 5, 40, "%", function(){ libre(); });
+    var ro = k.readouts(["Glycémie à jeun", "Pic après le repas", "2 h après le repas", "Verdict (à jeun)"]), nt = D.note(k), tm = TT, joue = false;
+    k.button("Rejouer le repas", function(){ stop(); tm = 0; joue = true; }, true);
+    var demo = D.demo(k, function(){ pr.set("2"); drive(0); });
+    function stop(){ if (demo.on){ tm = TT; joue = false; } demo.stop(); }
+    function libre(){ stop(); if (!lib){ var p = PROF[pr.value]; if (!p || p[0] !== +res.value || p[1] !== +cap.value) pr.set("x"); } }
+    
+    /* ---- modèle (commun au chapitre) : repas de 60 g de glucides, 5 h de suivi ---- */
+    var PROF = {n: [0, 100], 1: [0, 0], 2: [70, 40], p: [60, 70]}, memo = {};
+    function calc(rs, cp){ var q = rs + "/" + cp; if (memo[q]) return memo[q]; var r = gluco({meals: [[REP, 60]], res: rs / 100, cap: cp / 100, T: TT}), G0 = r.G, pk = 0, i;
+      for (i = 0; i < G0.length; i++) if (G0[i] > pk) pk = G0[i];
+      return (memo[q] = {G: G0, I: r.I, jeun: G0[0], pic: pk, h2: G0[150], Im: Math.max.apply(null, r.I)}); }
+    var SAIN = calc(0, 100), IREF = SAIN.Im;
+    function pc(m){ return Math.round(m.Im / IREF * 100); }
+    /* ---- démonstration ---- */
+    var PH = [[3.6, "n"], [9.2, "1"], [15, "2"], [21, "2"]];
+    function drive(t){ var p = PH[0], i; for (i = 0; i < PH.length; i++) if (t >= PH[i][0]) p = PH[i]; var dep = t < 3.6 ? "n" : p[1];
+      if (pr.value !== dep){ pr.set(dep); } var pp = PROF[dep]; if (+res.value !== pp[0]) res.set(pp[0]); if (+cap.value !== pp[1]) cap.set(pp[1]); G.st = t < 3.6 ? 0 : D.u(t, p[0] + 0.3, p[0] + 0.9); G.bil = t >= 21; tm = t < 3.6 ? D.clamp((t - 0.9) * 80, 0, TT) : D.clamp((t - p[0] - 0.9) * 80, 0, TT); }
+    var TI = [[0, "Le sucre reste dans le sang : pourquoi ?"],
+      [3.6, [["En bonne santé : "], ["1,02 g/L", "BL"]], ["deux heures après le repas, tout est rentré dans l'ordre", "deux heures après, tout est rentré dans l'ordre"]],
+      [9.2, "Type 1 : le pancréas ne produit rien", ["les cellules qui fabriquent l'insuline sont détruites"]],
+      [12.4, [["Le sucre s'accumule : "], ["4,10 g/L", "RO"]], ["à jeun déjà, sans insuline rien n'entre dans les cellules", "à jeun déjà : sans insuline, rien n'entre"]],
+      [15, "Type 2 : de l'insuline, et même trop", ["le pancréas sécrète plus que la normale"]],
+      [18, [["Les cellules n'écoutent plus : "], ["1,41 g/L", "RO"]], ["elles ne laissent entrer que le tiers du sucre habituel", "elles laissent entrer trois fois moins de sucre"]],
+      [21, "Ce qui compte, c'est le produit des deux", ["beaucoup d'insuline sur des cellules sourdes ne sert à rien", "beaucoup d'insuline sur des cellules sourdes"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, B = G.B, hb = B && p.y > B.y - 16 && p.y < B.y + 16 && p.x > B.L - 30 && p.x < B.R + 40, ha = A && p.y > A.T - 12 && p.y < A.B + 16 && p.x > A.L - 14 && p.x < A.R + 14;
+      if (type === "down"){ drag = hb ? "s" : ha ? "t" : ""; if (drag) stop(); }
+      if (type === "up") drag = "";
+      if (drag === "s"){ libre(); res.set(D.clamp(100 - Math.round(B.iv(p.x) / 5) * 5, 0, 90)); }
+      if (drag === "t"){ joue = false; tm = D.clamp(A.ix(p.x), 0, TT); }
+      if (type === "move") c.cv.style.cursor = hb ? "ew-resize" : ha ? "ew-resize" : "default"; });
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), st = on ? D.clamp(G.st, 0, 1) : 1, rs = +res.value, cp = +cap.value, m = calc(rs, cp), ix = Math.min(TT - 1, Math.round(tm)), g = m.G[ix], sen = 100 - rs, ins = pc(m), act = Math.round(ins * sen / 100), pret = st > 0.98, dia = m.jeun >= 1.26, ym = m.pic > 2.95 ? 6 : 3, i;
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else M.head(ctx, W, [["Glycémie à jeun : "], [F2(m.jeun) + " g/L", dia ? "RO" : "BL"]], dia ? ["au-dessus de 1,26 g/L : c'est le critère du diabète", "au-dessus de 1,26 g/L : diabète"] : m.jeun >= 1.10 ? ["entre 1,10 et 1,25 g/L : glycémie à jeun anormale", "1,10 à 1,25 g/L : anormale"] : ["en dessous de 1,10 g/L : glycémie normale à jeun", "sous 1,10 g/L : normale"]);
+      /* ---- l'équation, toujours à la même place ---- */
+      var yq = mob ? 112 : 116, sq = mob ? 30 : 36, EQ = pret ? [[D.fx(ins, 0) + " %", "OR"], [" × "], [D.fx(sen, 0) + " %", "VE"], [" = "], [D.fx(act, 0) + " %", "RO"]] : [["?", "OR"], [" × "], [D.fx(sen, 0) + " %", "VE"], [" = "], ["?", "RO"]];
+      M.T(ctx, "insuline × sensibilité des cellules = action réelle", W / 2, yq - (mob ? 26 : 30), {s: mob ? 14.5 : 16, st: "i", c: "GR", a: "center", mx: W - 28});
+      M.eq(ctx, EQ, W / 2, yq, {s: sq, mx: W - 34});
+      /* ---- courbe de glycémie ---- */
+      var A = G.A = M.axes(ctx, {L: mob ? 54 : 62, R: W - 26, T: mob ? 166 : 172, B: mob ? 384 : 396, x0: 0, x1: TT, y0: 0, y1: ym, quad: true, xt: [60, 120, 180, 240].map(function(v){ return [v, D.fx(v / 60, 0) + " h"]; }), yt: (ym > 3 ? [2, 4, 6] : [1, 2, 3]).map(function(v){ return [v, D.fx(v, 0)]; })});
+      M.T(ctx, "temps après le repas", A.R, A.B + 34, {s: mob ? 14 : 15.5, st: "i", c: "GR", a: "right"});
+      M.T(ctx, "glycémie (g/L)", A.L - (mob ? 32 : 40), A.T - 16, {s: mob ? 14.5 : 16, c: "BL", a: "left"});
+      /* seuil du diabète et repas */
+      M.line(ctx, [[A.L, A.Y(1.26)], [A.R, A.Y(1.26)]], "RO", 1.6, [6, 5]); M.line(ctx, [[A.L - 4, A.Y(1.26)], [A.L + 4, A.Y(1.26)]], "RO", 1.4); M.T(ctx, "1,26", A.L - 9, A.Y(1.26), {s: mob ? 13.5 : 14.5, c: "RO", a: "right"});
+      M.line(ctx, [[A.R - (mob ? 112 : 124), A.T - 20], [A.R - (mob ? 98 : 108), A.T - 20]], "RO", 1.6, [5, 4]); M.T(ctx, "seuil du diabète", A.R, A.T - 20, {s: mob ? 14 : 15.5, c: "RO", a: "right"});
+      M.line(ctx, [[A.X(REP), A.T + 4], [A.X(REP), A.B]], "CL", 1.4); M.T(ctx, "repas", A.X(REP), A.B + 16, {s: mob ? 14 : 15.5, c: "GR", a: "center"});
+      function trace(mm, x1, col, w, dash){ M.courbe(ctx, function(x){ return mm.G[Math.min(TT - 1, Math.round(x))]; }, A, 0, x1, col, w, dash, 150); }
+      if (rs || cp < 100) trace(SAIN, TT, M.pale(ctx, "BL", 0.62), 1.8, [4, 4]);
+      trace(m, Math.max(1, tm), "BL", 3);
+      /* la courbe sort du cadre : on le dit */
+      if (tm > 14 && (!on || pret)){ var yv = A.Y(Math.min(ym, g)), hb = g > ym - 0.5 || (g < 1.26 && g > 1.26 - 0.34 * ym / 3), dr2 = tm > TT * 0.72; M.T(ctx, F2(g) + " g/L", A.X(tm) + (dr2 ? -12 : 12), yv + (hb ? 19 : -17), {s: mob ? 15 : 17, c: "BL", a: dr2 ? "right" : "left"}); }
+      M.pt(ctx, A.X(tm), A.Y(Math.min(ym, g)), "BL", 5.5);
+      /* ---- les deux barres ---- */
+      var bl = mob ? 86 : 96, br = W - (mob ? 54 : 62), y0 = mob ? 466 : 476, dy = mob ? 38 : 40, sc = function(v){ return bl + (br - bl) * D.clamp(v, 0, 150) / 150; };
+      G.B = {y: y0 + dy, L: bl, R: br, iv: function(x){ return (x - bl) / (br - bl) * 150; }};
+      M.line(ctx, [[sc(100), y0 - 20], [sc(100), y0 + 2 * dy + 18]], "CL", 1.4, [5, 4]); M.T(ctx, "normale", sc(100) + 5, y0 - 28, {s: mob ? 13.5 : 14.5, st: "i", c: "GR", a: "left"});
+      [["insuline", pret ? ins : null, "OR", 0], ["sensibilité", sen, "VE", 1], ["action", pret ? act : null, "RO", 2]].forEach(function(e){ var y = y0 + e[3] * dy, v = e[1];
+        M.T(ctx, e[0], bl - 9, y, {s: mob ? 14.5 : 16, c: e[2], a: "right", mx: bl - 14});
+        M.line(ctx, [[bl, y + (mob ? 12 : 13)], [br, y + (mob ? 12 : 13)]], "CL", 1.2);
+        if (v === null){ M.T(ctx, "?", bl + 12, y, {s: mob ? 17 : 19, c: e[2], a: "left"}); return; }
+        if (v > 0.5){ M.zone(ctx, function(x){ x.rect(bl, y - (mob ? 10 : 11), sc(v) - bl, mob ? 21 : 23); }, e[2], 0.18); M.line(ctx, [[bl, y], [sc(Math.min(v, 150)), y]], e[2], mob ? 7 : 8); }
+        if (v > 150){ M.fl(ctx, br - 2, y, br + 14, y, e[2], 2.2, 9); M.T(ctx, D.fx(v, 0) + " %", br - 6, y - (mob ? 16 : 17), {s: mob ? 15 : 16.5, c: e[2], a: "right"}); }
+        else M.T(ctx, D.fx(v, 0) + " %", sc(v) + 16, y, {s: mob ? 15.5 : 17, c: e[2], a: "left"});
+        if (e[3] === 1 && !on) M.poi(ctx, sc(D.clamp(v, 0, 150)), y, "VE", mob ? 7.5 : 8.5, T0); });
+      M.leg(ctx, W, H - (mob ? 16 : 20), [["insuline produite", "OR"], ["sensibilité des cellules", "VE"], ["action réelle", "RO"]], mob ? 14 : 15.5); V.end();
+      /* ---- cases et note ---- */
+      var cch = on && !pret;
+      ro.set(0, cch ? "?" : F2(m.jeun) + " g/L"); ro.set(1, cch ? "?" : F2(m.pic) + " g/L"); ro.set(2, cch ? "?" : F2(m.h2) + " g/L");
+      ro.set(3, cch ? "?" : m.jeun >= 1.26 ? "≥ 1,26 : diabète" : m.jeun >= 1.10 ? "1,10–1,25 : anormale" : "normale");
+      var fort = sen <= 50 && ins >= 100;
+      if (on && t < 3.6) nt("Soixante grammes de glucides arrivent dans le sang : regarde la glycémie monter, puis redescendre."); else if (cch) nt("Le repas apporte 60 g de glucides : regarde la glycémie monter, puis ce que l'insuline arrive à en faire.");
+      else if (cp === 0) nt("Aucune insuline produite : le glucose ne peut pas entrer dans les cellules, la glycémie s'envole (modèle plafonné à 6 g/L). C'est le diabète de type 1 non traité.", "warn");
+      else if (m.jeun >= 1.26) nt(fort ? "L'insuline dépasse la normale (" + ins + " %), mais les cellules n'en écoutent que " + sen + " % : l'action réelle tombe à " + act + " %, et la glycémie à jeun reste au-dessus de 1,26 g/L. À la longue, les cellules β s'épuisent." : "Glycémie à jeun ≥ 1,26 g/L : critère de diabète. L'action réelle de l'insuline n'est que de " + act + " % de la normale.", "warn");
+      else if (m.jeun >= 1.10) nt("Glycémie à jeun entre 1,10 et 1,25 g/L : prédiabète. L'action réelle de l'insuline est descendue à " + act + " % de la normale ; le pancréas compense encore en sécrétant " + ins + " %.", "warn");
+      else if (act < 80) nt("Action réelle à " + act + " % : le pancréas compense la résistance en sécrétant plus (" + ins + " %), et la glycémie à jeun reste normale. Cette compensation a une limite.", "");
+      else nt("Insuline et sensibilité sont au rendez-vous : le pic du repas est effacé en deux heures et la glycémie revient à " + F2(m.h2) + " g/L.", "ok"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (joue){ tm += dt * 80; if (tm >= TT){ tm = TT; joue = false; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b5-c03-diabete> */
 
 /* ---------- thermostat ---------- */
 /* <v8 b5-c03-thermostat> */

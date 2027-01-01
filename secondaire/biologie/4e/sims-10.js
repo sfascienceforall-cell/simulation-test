@@ -739,96 +739,86 @@ SFA.sim({
 })();
 /* </v8 b4-c10-adn> */
 
+/* <v8 b4-c10-cancer> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau de tissu en coupe (cellules, membrane basale, tissu de soutien, vaisseau) qu'on tourne au doigt ; quelques cellules altérées s'y multiplient et forment une masse, la courbe les compte */
+/* hasard rejouable (même graine, même tissu) */
+function alea(s){ var a = s >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+var Q = D.Q, H = 620, BS = "#2f6fb5", RT = "#c8372d", TF = 26;
 SFA.sim({
   id:"b4-c10-cancer", ch:"c10", tag:"Tissu vivant · modèle",
   titre:"Perdre le contrôle du cycle : naissance d'une tumeur",
-  resume:"Un tissu en équilibre accueille quelques cellules altérées : regarde-les se multiplier (ou disparaître) selon les divisions et la mort cellulaire.",
-  but:"Règle la durée du cycle, la part de cellules qui se divisent et l'apoptose, ou choisis un scénario. Le tissu vit en direct (le hasard joue) ; clique sur une cellule saine pour la remplacer par une cellule altérée.",
+  resume:"Un tissu en équilibre accueille quelques cellules altérées : regarde-les former une masse (ou disparaître) selon les divisions et la mort cellulaire.",
+  but:"Glisse pour tourner le tissu. Choisis un scénario, ou règle la durée du cycle, la part de cellules qui se divisent et la mort cellulaire. Touche une cellule saine pour la remplacer par une cellule altérée : le hasard joue, recommence.",
   aRetenir:"Dans un tissu normal, divisions et mort cellulaire (apoptose) s'équilibrent. Un oncogène activé pousse davantage de cellules à se diviser ; un gène suppresseur de tumeur muté (comme p53) supprime les freins : les cellules anormales ne s'arrêtent plus ni ne meurent. Quand les divisions dépassent la mort, la population croît exponentiellement, d'abord sans symptôme.",
   piege:"Une cellule cancéreuse ne se divise pas forcément plus vite : souvent c'est la proportion de cellules qui continuent à se diviser, ou qui échappent à la mort, qui change. Modèle simplifié : croissance exponentielle sans limite ni évolution. Une tumeur demande des années pour devenir détectable.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.12});
-    var T = k.slider("Durée du cycle", 12, 96, 6, 48, "h");
-    var g = k.slider("Cellules qui se divisent", 0, 100, 1, 10, "%");
-    var d = k.slider("Mort cellulaire (apoptose)", 0, 30, 0.5, 3.5, "% par jour");
-    var ro = k.readouts(["Croissance nette des cellules altérées", "Doublement tous les", "Temps pour 10⁹ cellules", "Cellules altérées dans le tissu"]);
-    var nt = k.note("", "");
-    var COLS = 18, ROWS = 10, slots = [], nb = [], ghosts = [], hist = [], tm = 0, rnd = B4.rng(7), sd = 7, running = true, geo = {};
-    function reset(){
-      sd += 11; rnd = B4.rng(sd); slots = []; ghosts = []; hist = []; tm = 0;
-      for (var i = 0; i < COLS * ROWS; i++) slots.push(rnd() < 0.72 ? {t:0, b:-9} : null);
-      for (var q = 0; q < COLS * ROWS; q++){ var r = Math.floor(q / COLS), cc = q % COLS, a = [];
-        [[-1, 0], [1, 0], [r % 2 ? 0 : -1, -1], [r % 2 ? 1 : 0, -1], [r % 2 ? 0 : -1, 1], [r % 2 ? 1 : 0, 1]].forEach(function(o){ var x = cc + o[0], y = r + o[1]; if (x >= 0 && x < COLS && y >= 0 && y < ROWS) a.push(y * COLS + x); }); nb[q] = a; }
-      var mid = Math.floor(ROWS / 2) * COLS + Math.floor(COLS / 2);
-      [mid, mid + 1, mid - 1].forEach(function(s){ slots[s] = {t:1, b:0}; });
-    }
-    reset();
-    function rates(){ return {b:g.value / 100 * Math.LN2 * 24 / T.value, dd:d.value / 100}; }
-    function step(dt){
-      var R = rates(), bn = 0.1 * Math.LN2 * 24 / 48, dn = 0.0347, order = [], i;
-      for (i = 0; i < slots.length; i++) if (slots[i]) order.push(i);
-      order.forEach(function(i){
-        var s = slots[i]; if (!s) return; var pb = (s.t ? R.b : bn) * dt, pd = (s.t ? R.dd : dn) * dt;
-        if (rnd() < pd){ ghosts.push({i:i, t:s.t, a:1}); slots[i] = null; return; }
-        if (rnd() < pb){
-          var free = nb[i].filter(function(j){ return !slots[j]; }), tgt = -1;
-          if (free.length) tgt = free[Math.floor(rnd() * free.length)];
-          else if (s.t){ var nn = nb[i].filter(function(j){ return slots[j] && !slots[j].t; }); if (nn.length){ tgt = nn[Math.floor(rnd() * nn.length)]; ghosts.push({i:tgt, t:0, a:1}); } }
-          if (tgt >= 0) slots[tgt] = {t:s.t, b:tm};
-        }
-      });
-      tm += dt;
-    }
-    function counts(){ var a = 0, n = 0; slots.forEach(function(s){ if (s){ if (s.t) a++; else n++; } }); return [a, n]; }
-    var lp = k.loop(function(dt){
-      var days = dt * 9, n = Math.ceil(days / 0.25); for (var q = 0; q < n; q++) step(days / n);
-      ghosts.forEach(function(gh){ gh.a -= dt * 2.2; }); ghosts = ghosts.filter(function(gh){ return gh.a > 0; });
-      var ct = counts(); if (!hist.length || tm - hist[hist.length - 1][0] >= 2) hist.push([tm, ct[0], ct[1]]);
-      if (tm > 700 || ct[0] === 0 || ct[1] === 0) lp.pause();
-      k.redraw();
-    });
-    lp.play();
-    function sc(a, b, c2){ T.set(a); g.set(b); d.set(c2); reset(); lp.play(); }
-    k.button("Tissu normal", function(){ sc(48, 10, 3.5); }, true);
-    k.button("Oncogène activé", function(){ sc(48, 30, 3.5); });
-    k.button("Suppresseur de tumeur muté", function(){ sc(48, 10, 1); });
-    k.button("Les deux altérations", function(){ sc(48, 30, 1); });
-    k.button("▶ / ❚❚", function(){ if (lp.running) lp.pause(); else lp.play(); });
-    k.button("↺ Nouveau tissu", function(){ reset(); lp.play(); });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, th = H * 0.60, sp = Math.min((W - 16) / (COLS + 0.5), (th - 20) / (ROWS * 0.87 + 0.4)), r0 = sp * 0.43;
-      var ox = (W - (COLS + 0.5) * sp) / 2 + sp * 0.5, oy = 12 + sp * 0.5;
-      geo = {sp:sp, ox:ox, oy:oy};
-      ctx.save(); S.draw.rrect(c, 4, 4, W - 8, th, 14); ctx.fillStyle = "#fbf3f1"; ctx.fill(); ctx.strokeStyle = "#e8d3cf"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
-      function pos(i){ var r = Math.floor(i / COLS), cc = i % COLS; return [ox + cc * sp + (r % 2 ? sp / 2 : 0), oy + r * sp * 0.87]; }
-      slots.forEach(function(s, i){
-        if (!s) return; var q = pos(i), young = Math.max(0, 1 - (tm - s.b) / 3);
-        if (s.t){ S.draw.glow(c, q[0], q[1], r0 * 2.1, P.red, 0.25 + 0.25 * young); }
-        ctx.beginPath(); ctx.arc(q[0], q[1], r0 * (1 + 0.25 * young), 0, 6.2832); ctx.fillStyle = s.t ? "#f4a79d" : "#c7d8f4"; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = s.t ? P.red : P.acc; ctx.stroke();
-        ctx.beginPath(); ctx.arc(q[0] + (s.t ? 1 : 0), q[1], r0 * (s.t ? 0.5 : 0.36), 0, 6.2832); ctx.fillStyle = s.t ? "#7f1d12" : "#1f4b9e"; ctx.fill();
-      });
-      ghosts.forEach(function(gh){ var q = pos(gh.i); ctx.save(); ctx.globalAlpha = gh.a * 0.6; ctx.beginPath(); ctx.arc(q[0], q[1], r0 * (1.4 - 0.4 * gh.a), 0, 6.2832); ctx.strokeStyle = "#5f6b7a"; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.restore(); });
-      var ct = counts(), tot = COLS * ROWS;
-      S.draw.label(c, "● saine", 12, th + 4 - 14, {color:P.acc, align:"left", size:11}); S.draw.label(c, "● altérée", 66, th + 4 - 14, {color:P.red, align:"left", size:11});
-      S.draw.label(c, "jour " + S.fmt(tm, 0), W - 12, th + 4 - 14, {color:P.ink, align:"right", size:11});
-      /* graphe */
-      var gy0 = th + 20, gh = H - gy0 - 22, gx0 = 38, gx1 = W - 12, tmax = Math.max(120, Math.ceil(tm / 60) * 60 + 60);
-      function X(t){ return gx0 + t / tmax * (gx1 - gx0); } function Y(v){ return gy0 + gh - v / tot * gh; }
-      ctx.strokeStyle = "#e3e7ed"; ctx.lineWidth = 1; [0, 0.5, 1].forEach(function(f){ ctx.beginPath(); ctx.moveTo(gx0, Y(f * tot)); ctx.lineTo(gx1, Y(f * tot)); ctx.stroke(); S.draw.text(c, Math.round(f * 100) + " %", gx0 - 5, Y(f * tot), {size:10, color:"#5f6b7a", align:"right"}); });
-      S.draw.text(c, "jours", gx1, gy0 + gh + 12, {size:10, color:"#5f6b7a", align:"right"}); S.draw.text(c, "part du tissu", gx0 + 2, gy0 - 8, {size:10, color:"#5f6b7a", align:"left"});
-      [[1, P.red], [2, P.acc]].forEach(function(sr){ ctx.beginPath(); hist.forEach(function(h, j){ var x = X(h[0]), y = Y(h[sr[0]]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.strokeStyle = sr[1]; ctx.lineWidth = 2.4; ctx.stroke(); });
-      var Rr = rates(), rn = Rr.b - Rr.dd, tt = rn > 0.0005 ? 9 * Math.LN10 / rn : Infinity;
-      ro.set(0, (rn >= 0 ? "+" : "") + S.fmt(rn * 100, 1) + " % / jour"); ro.set(1, rn > 0.0005 ? S.fmt(Math.LN2 / rn, 0) + " jours" : "jamais");
-      ro.set(2, isFinite(tt) ? S.fmt(tt / 365, 1) + " an (" + S.fmt(tt, 0) + " j)" : "jamais"); ro.set(3, ct[0] + " / " + tot);
-      nt.set(rn > 0.0005 ? "Naissances (" + S.fmt(Rr.b * 100, 1) + " %/jour) > morts (" + S.fmt(Rr.dd * 100, 1) + " %/jour) : la population altérée double tous les " + S.fmt(Math.LN2 / rn, 0) + " jours et chasse peu à peu les cellules saines. Sans freins, une seule cellule atteindrait 10⁹ cellules en ≈ " + S.fmt(tt / 365, 1) + " an, sans symptôme." : rn >= -0.0005 ? "Naissances ≈ morts : le tissu reste en équilibre ; les cellules altérées ne gagnent pas du terrain (le hasard les fait pourtant parfois disparaître ou dériver)." : "Les morts dépassent les naissances : les cellules altérées s'éteignent.", rn > 0.0005 ? "warn" : "ok");
-    });
-    c.pointer(function(type, e){
-      if (type !== "down" || !geo.sp) return; var best = -1, bd = 1e9;
-      slots.forEach(function(s, i){ var r = Math.floor(i / COLS), cc = i % COLS, x = geo.ox + cc * geo.sp + (r % 2 ? geo.sp / 2 : 0), y = geo.oy + r * geo.sp * 0.87, dd2 = Math.pow(x - e.x, 2) + Math.pow(y - e.y, 2); if (dd2 < bd){ bd = dd2; best = i; } });
-      if (best >= 0 && bd < Math.pow(geo.sp * 0.6, 2)){ slots[best] = {t:1, b:tm}; k.redraw(); if (!lp.running) lp.play(); }
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), orb = Q.orbite(c), mem = {}, T0 = 0, SP = {}, G = {}, bas = null, tourne = true;
+    var NC = 12, NR = 9, PA = 0.25, HM = 6, sol = [], nb = [], gh = [], hi = [], tm = 0, rnd = alea(1), nais = 0, morts = 0, graine = 5, sg = -1;
+    function stop(){ if (demo.on){ var s0 = sg === 1; demo.stop(); if (s0) semer(3); sg = -1; } }
+    var T = k.slider("Durée du cycle", 12, 96, 6, 48, "h", stop), g = k.slider("Cellules qui se divisent", 0, 100, 1, 10, "%", stop), d = k.slider("Mort cellulaire (apoptose)", 0, 30, 0.5, 3.5, "% par jour", stop);
+    var demo = D.demo(k, function(){ orb.remet(); sg = -1; });
+    /* premier essai d'un scénario : un tirage proche de la moyenne de 249 tissus ; ensuite, le hasard */
+    function sc(a, b, e, s1){ var vu = 0; return function(){ stop(); T.set(a); g.set(b); d.set(e); graine += 7; remise(vu++ ? graine : s1, 3); G.re = 0; tourne = true; }; }
+    k.button("Tissu normal", sc(48, 10, 3.5, 196)); k.button("Oncogène activé", sc(48, 30, 3.5, 130)); k.button("Suppresseur de tumeur muté", sc(48, 10, 1, 101)); k.button("Les deux altérations", sc(48, 30, 1, 187)); k.button("Pause / reprendre", function(){ stop(); tourne = !tourne; });
+    var ro = k.readouts(["Croissance nette des cellules altérées", "Doublement tous les", "Temps pour 10⁹ cellules", "Cellules altérées dans le tissu"]), nt = D.note(k);
+    (function(){ for (var q = 0; q < NC * NR; q++){ var r = Math.floor(q / NC), cc = q % NC, a = []; [[-1, 0], [1, 0], [r % 2 ? 0 : -1, -1], [r % 2 ? 1 : 0, -1], [r % 2 ? 0 : -1, 1], [r % 2 ? 1 : 0, 1]].forEach(function(o){ var x = cc + o[0], y = r + o[1]; if (x >= 0 && x < NC && y >= 0 && y < NR) a.push(y * NC + x); }); nb[q] = a; } })();
+    /* sol[i] = pile de cellules de la colonne i : {t: 0 saine | 1 altérée, b: jour de naissance} ; les cellules altérées seules peuvent s'empiler */
+    function remise(s, n){ rnd = alea(s); sol = []; gh = []; hi = []; tm = 0; nais = morts = 0; for (var i = 0; i < NC * NR; i++) sol.push(rnd() < 0.96 ? [{t:0, b:-9}] : []); semer(n); hi.push([0].concat(compte())); }
+    /* hauteur permise : moins au fond, pour que la masse reste sous le titre */
+    function haut(i){ return Math.min(HM, 2 + Math.floor(12 * (i % NC + 0.87 * Math.floor(i / NC)) / (NC + 0.87 * NR))); }
+    function semer(n){ var m = 4 * NC + 6; [m, m + 1, m - 1].slice(0, n).forEach(function(i){ sol[i] = [{t:1, b:tm}]; }); }
+    function compte(){ var a = 0, n = 0; sol.forEach(function(p){ p.forEach(function(q){ if (q.t) a++; else n++; }); }); return [a, n]; }
+    function taux(){ return {b:g.value / 100 * Math.LN2 * 24 / T.value, d:d.value / 100}; }
+    function pas(dt){ var R = taux(), dn = 0.0347, L = [], i, k2; for (i = 0; i < sol.length; i++) for (k2 = 0; k2 < sol[i].length; k2++) L.push([i, sol[i][k2]]);
+      L.forEach(function(e){ var i = e[0], q = e[1], P = sol[i], z = P.indexOf(q); if (z < 0) return; if (rnd() < (q.t ? R.d : dn) * dt){ gh.push({i:i, z:z, t:q.t, a:1}); P.splice(z, 1); if (!q.t) morts++; return; }
+        if (q.t && rnd() < R.b * dt){ var lib = nb[i].filter(function(j){ return !sol[j].length; }), sai = nb[i].filter(function(j){ return sol[j].length && !sol[j][0].t; }), ht = nb[i].concat([i]).filter(function(j){ return sol[j].length && sol[j][0].t && sol[j].length < haut(j) && sol[j].length <= P.length; }), j; if (lib.length) sol[lib[Math.floor(rnd() * lib.length)]].push({t:1, b:tm}); else if (sai.length && (rnd() < 0.5 || !ht.length)){ j = sai[Math.floor(rnd() * sai.length)]; gh.push({i:j, z:0, t:0, a:1}); sol[j] = [{t:1, b:tm}]; } else if (ht.length){ ht.sort(function(a, b){ return sol[a].length - sol[b].length; }); sol[ht[Math.floor(rnd() * Math.min(2, ht.length))]].push({t:1, b:tm}); } } });
+      /* une place vide est comblée par la division d'une voisine saine : l'équilibre du tissu normal */
+      for (i = 0; i < sol.length; i++) if (!sol[i].length && nb[i].some(function(j){ return sol[j].length && !sol[j][0].t; }) && rnd() < 0.75 * dt){ sol[i].push({t:0, b:tm}); nais++; }
+      tm += dt; if (tm - hi[hi.length - 1][0] >= 0.99) hi.push([tm].concat(compte())); }
+    function avance(j){ var n = 0; while (tm + 0.25 <= j + 1e-9 && n++ < 400) pas(0.25); }
+    /* démo : trois tissus successifs ; le tirage 187 a été choisi parmi 399 parce qu'il suit de près la croissance calculée (moyenne des 399 tissus : 7,5 ; 19 ; 47 ; 118 cellules aux jours 10, 20, 30, 40) */
+    function drive(t){ var s = t < 3.3 ? 0 : t < 8.2 ? 1 : 2; if (s !== sg){ sg = s; T.set(48); g.set(s === 1 ? 10 : 30); d.set(s === 1 ? 3.5 : 1); remise(s === 1 ? 23 : 187, s === 1 ? 0 : 3); } avance(s === 0 ? 30 + t : s === 1 ? (t - 3.3) * 1.7 : t < 11.2 ? 0 : t < 19.8 ? (t - 11.2) * 4.65 : 40 + (t - 19.8) * 0.5); }
+    var TI = [[0, ""], [3.3, [["Tissu sain : "], ["l'équilibre", BS]], ["autant de cellules naissent que meurent, chaque jour", "autant de naissances que de morts"]], [8.2, [["Trois cellules "], ["perdent leurs freins", RT]], ["elles se divisent sans s'arrêter et ne meurent presque plus", "elles se divisent sans s'arrêter"]], [12.2, [["Elles doublent en "], ["≈ 7 jours", RT]], ["les divisions dépassent largement les morts", "plus de divisions que de morts"]], [19.9, [["Non : elles ne "], ["s'arrêtent plus", RT]], ["leur cycle dure 48 h, comme celui des cellules saines", "même cycle que les saines : 48 h"]]];
+    c.pointer(function(type, e){ var p = V.pt(e), h = p.y < 420 && p.y > 84; if (type === "down") bas = {x:p.x, y:p.y, m:0, h:h}; else if (type === "drag" && bas) bas.m = Math.max(bas.m, Math.hypot(p.x - bas.x, p.y - bas.y)); if (type === "up" && bas && bas.m < 5 && bas.h && G.P){ var b = -1, bd = 1e9; G.P.forEach(function(q, i){ var z = Math.hypot(p.x - q[0], p.y - q[1]); if (z < bd && sol[i].length && !sol[i][0].t){ bd = z; b = i; } }); if (b >= 0 && bd < G.r * 1.3){ stop(); sol[b] = [{t:1, b:tm}]; tourne = true; } }
+      if (orb.geste(type, p, p.y > 440)) return; if (type === "move") c.cv.style.cursor = h ? "grab" : "default"; });
+    /* ---- dessin ---- */
+    function sprite(ctx, t, R, dk){ var e = ctx.getTransform().a, px = Math.max(4, Math.round(R * e)), K = t + "/" + px + dk; if (SP[K]) return SP[K]; if (Object.keys(SP).length > 12) SP = {}; var cv = document.createElement("canvas"), s = Math.ceil(px * 2.6), x = cv.getContext("2d"), cb = t ? (dk ? "#c9483c" : "#e2574a") : dk ? "#5f8fce" : "#86b0e6", no = t ? "#7c1a14" : dk ? "#234a82" : "#2c5a9c", i, a, r; cv.width = cv.height = s; x.translate(s / 2, s / 2); x.scale(px, px);
+      function forme(f){ x.beginPath(); for (i = 0; i <= 48; i++){ a = i / 48 * 6.2832; r = f * (1 + (t ? 0.07 * Math.sin(5 * a + 1) + 0.03 * Math.sin(9 * a) : 0.045 * Math.cos(6 * a))); x[i ? "lineTo" : "moveTo"](r * Math.cos(a), r * 0.90 * Math.sin(a)); } x.closePath(); }
+      forme(1); x.fillStyle = D.rad(x, -0.3, -0.42, 0.05, 1.35, [[0, D.shade(cb, 0.55)], [0.5, cb], [1, D.shade(cb, -0.38)]]); x.fill(); x.strokeStyle = D.shade(cb, -0.42); x.lineWidth = 0.05; x.stroke(); var rn = t ? 0.52 : 0.38; x.fillStyle = D.rad(x, -0.12, -0.16, 0.02, rn * 1.25, [[0, D.shade(no, 0.35)], [1, no]]); x.beginPath(); x.ellipse(0.02, 0.0, rn, rn * 0.86, t ? 0.5 : 0, 0, 6.2832); x.fill(); x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(-0.42, -0.50, 0.24, 0.11, -0.6, 0, 6.2832); x.fill(); return (SP[K] = {cv:cv, k:s / e / R}); }
+    function pose(ctx, t, x, y, R, f, al, dk){ var q = sprite(ctx, t, R, dk), w = q.k * R * f; ctx.save(); if (al != null) ctx.globalAlpha *= al; ctx.drawImage(q.cv, x - w / 2, y - w / 2, w, w); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), q0 = on && t < 3.3, n = compte(), R = taux(), rn = R.b - R.d, i, j; function nu(a, b){ return dk ? b : a; }
+      Q.fond(ctx, c.W, c.H); var dbl = Math.LN2 / rn, tt = rn > 0.0005 ? 9 * Math.LN10 / rn : Infinity, bp = D.fx(R.b * 100, 1), dp = D.fx(R.d * 100, 1);
+      if (q0){ var aq = D.u(t, 0, 0.3); Q.head(ctx, W, "Cancer : des cellules", null, aq); ctx.save(); ctx.translate(0, mob ? 30 : 34); Q.head(ctx, W, "qui se divisent plus vite ?", null, aq); ctx.restore(); } else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else Q.head(ctx, W, !n[0] ? [["Les cellules altérées ont disparu", BS]] : rn > 0.0005 ? [["Elles doublent en "], ["≈ " + D.fx(dbl, 0) + " jour" + (dbl >= 1.5 ? "s" : ""), RT]] : rn >= -0.0005 ? [["Équilibre : "], ["pas de tumeur", BS]] : [["Trop de morts : "], ["elles s'éteignent", BS]], ["cellules altérées : " + bp + " % de divisions, " + dp + " % de morts par jour", "divisions " + bp + " %, morts " + dp + " % par jour"]);
+      var A1 = PA * (NC + 0.5) / 2 + 0.05, B1 = PA * 0.87 * NR / 2 + 0.07, Z = 0.50, ov = {a:orb.a - 0.10, e:orb.e}, SS = Math.min((W - 12) / ((2 * A1 + 2 * B1) * 0.87), 96), Y = Q.cadre(SS, W / 2 - (A1 - B1) * 0.12 * SS, mob ? 262 : 268, dk, ov, [[-A1, -B1, -0.15], [A1, -B1, -0.15], [A1, B1, -0.2], [-A1, B1, -0.2], [0, 0, 1.9], [-A1, -B1, Z + 0.3]], W, 92, 416), I = Y.I;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "t", function(z){ Y.socle(z, -A1, A1, -B1, B1, {sol:"beton", ep:0.12}); function face(o, u, l){ Y.plan(z, o, u, [0, 0, 1], function(x){ var i, j; x.fillStyle = nu("#f3cdbd", "#7d5a50"); x.fillRect(0, 0, l, Z - 0.05); x.fillStyle = nu("#f7dccf", "#8a675b"); x.fillRect(0, 0, l, 0.06); x.strokeStyle = nu("rgba(190,110,90,.45)", "rgba(40,16,12,.45)"); x.lineWidth = 0.009; for (i = 0; i < 5; i++){ x.beginPath(); for (j = 0; j <= 50; j++) x[j ? "lineTo" : "moveTo"](l * j / 50, 0.07 + i * 0.085 + 0.016 * Math.sin(j * 0.55 * l + i * 1.7)); x.stroke(); } x.fillStyle = nu("#b5584b", "#5d2b26"); x.fillRect(0, Z - 0.055, l, 0.055); }); }
+          face([-A1, B1, 0], [1, 0, 0], 2 * A1); face([A1, -B1, 0], [0, 1, 0], 2 * B1); Y.poly(z, [[A1, -B1, 0], [A1, B1, 0], [A1, B1, Z], [A1, -B1, Z]], "rgba(70,20,30,.20)"); Y.poly(z, [[-A1, -B1, Z], [A1, -B1, Z], [A1, B1, Z], [-A1, B1, Z]], nu("#eab2a4", "#6b443d"));
+          /* vaisseau sanguin dans la coupe */
+          Y.plan(z, [-A1, B1, 0], [1, 0, 0], [0, 0, 1], function(x){ [[0.17, nu("#a8332b", "#7a241e")], [0.13, nu("#e0594d", "#b8443a")]].forEach(function(o){ x.strokeStyle = o[1]; x.lineWidth = o[0]; x.beginPath(); x.moveTo(0, 0.20); x.bezierCurveTo(A1 * 0.6, 0.28, A1 * 1.2, 0.14, 2 * A1, 0.22); x.stroke(); }); }); Y.plan(z, [A1, -B1, 0], [0, 1, 0], [0, 0, 1], function(x){ x.fillStyle = nu("#a8332b", "#7a241e"); x.beginPath(); x.arc(0.62 * B1, 0.22, 0.095, 0, 6.2832); x.fill(); x.fillStyle = nu("#d9483d", "#a83a31"); x.beginPath(); x.arc(0.62 * B1, 0.22, 0.07, 0, 6.2832); x.fill(); }); });
+        for (i = 0; i < 9; i++){ var u = (i / 9 + T0 * 0.05) % 1, v = 1 - u, cz = v * v * v * 0.20 + 3 * v * v * u * 0.28 + 3 * v * u * u * 0.14 + u * u * u * 0.22, ca = 3 * v * v * u * 0.6 * A1 + 3 * v * u * u * 1.2 * A1 + u * u * u * 2 * A1, pv = I(-A1 + ca, B1, cz); ctx.globalAlpha = Math.min(1, u * 12, v * 12); ctx.fillStyle = "#8c1d16"; ctx.beginPath(); ctx.ellipse(pv[0], pv[1], SS * 0.045, SS * 0.030, 0.3, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+        /* cellules */
+        var rc = G.r = PA * 0.60 * Y.rx, E = [], pos = []; G.P = []; function lieu(i){ var r = Math.floor(i / NC), cc = i % NC; return [-A1 + 0.05 + PA * (cc + 0.5 + (r % 2 ? 0.5 : 0)), -B1 + 0.07 + PA * 0.87 * (r + 0.5)]; }
+        for (i = 0; i < sol.length; i++){ var l = lieu(i), p0 = I(l[0], l[1], Z + 0.10); pos.push(l); G.P.push(p0); (function(i, l){ E.push([l[0], l[1], function(){ var dk2 = dk; if (!sol[i].length) Y.disque(ctx, l[0], l[1], Z + 0.002, PA * 0.34, nu("#b06a5b", "#3c201b"), 0.35); else Y.disque(ctx, l[0] + 0.03, l[1] + 0.03, Z + 0.002, PA * 0.50, "#5a1d16", 0.20); gh.forEach(function(q){ if (q.i === i && !q.t){ var p = I(l[0], l[1], Z + 0.10); pose(ctx, 0, p[0], p[1], rc, 0.35 + 0.6 * q.a, q.a * 0.75, dk2); } });
+            sol[i].forEach(function(q, z){ var y = D.clamp((tm - q.b) / 1.4, 0, 1), f = (q.t ? 1.06 : 1) * (0.45 + 0.55 * D.ease(y)), jit = z ? 0.06 * Math.sin(i * 3.1 + z * 2.3) : 0, p = I(l[0] + jit, l[1] + (z ? 0.05 * Math.cos(i * 1.7 + z) : 0), Z + 0.10 + z * 0.165); pose(ctx, q.t, p[0], p[1] + Math.sin(T0 * 1.4 + i * 1.3) * 0.5, rc, f, Math.min(1, 0.5 + y), dk2); }); }]); })(i, l); }
+        Y.trie(ctx, E); if (on && t >= 8.2 && t < 12.2){ var m = lieu(4 * NC + 6), pm = I(m[0], m[1], Z + 0.1); ctx.globalAlpha = 1 - D.u(t, 11.4, 12.2); D.appel(ctx, pm[0], pm[1], rc * 2.9, RT, T0); ctx.strokeStyle = RT; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(pm[0], pm[1], rc * 3.1, rc * 2.3, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; } });
+      var jr = "jour " + D.fx(Math.floor(tm + 1e-6), 0); if (!q0) Q.tag(ctx, W - 52, 100, [[jr, "#10305c", 14.5]], null, null, W);
+      var ly = 426, sz = mob ? 14 : 14.5, EE = [["cellule saine", BS], ["cellule altérée", RT]].concat(mob ? [] : [["vaisseau sanguin", "#8c1d16"]]), tw = EE.reduce(function(a, e){ return a + D.tw(ctx, e[0], sz, 800) + 36; }, -20), xx = (W - tw) / 2; EE.forEach(function(e){ var cc = dk ? D.nt(ctx, e[1]) : e[1]; Q.scene(ctx, function(){ D.disc(ctx, xx + 5, ly, 5, cc); D.T(ctx, e[0], xx + 15, ly + 0.5, {s:sz, w:800, c:dk ? D.shade(cc, 0.25) : e[1], a:"left"}); }); xx += D.tw(ctx, e[0], sz, 800) + 36; });
+      if (!SFA.studio && !on) orb.conseil(ctx, 92, 99, T0);
+      /* ---- carte : effectifs au cours du temps ---- */
+      var y0 = 444; Q.carte(ctx, 14, y0, W - 28, H - y0 - 12); var xm = Math.max(50, Math.ceil(tm / 50 - 1e-9) * 50), mx = 120; hi.forEach(function(z){ mx = Math.max(mx, z[1], z[2]); }); if (on) mx = Math.max(mx, 150); var ps = D.nice(mx / 3.0), ny = Math.ceil(mx / ps), xt = [], yt = [], px = xm <= 50 ? 10 : D.nice(xm / 5); for (i = 0; i <= xm / px + 1e-9; i++) xt.push([i * px, i ? D.fx(i * px, 0) : null]); for (i = 0; i <= ny; i++) yt.push([i * ps, D.fx(i * ps, 0)]);
+      var A = D.plot(ctx, {L:mob ? 56 : 62, R:W - 34, T:y0 + 42, B:H - 46, x0:0, x1:xm, y0:0, y1:ny * ps, xt:xt, yt:yt}), yl = y0 + 20; D.T(ctx, "temps (jours)", A.R, A.B + 24, {s:13, w:700, c:D.MUT, a:"right"}); D.T(ctx, mob ? "cellules" : "nombre de cellules", 30, yl, {s:14, w:800, c:D.MUT, a:"left"});
+      if (q0) D.T(ctx, "?", (A.L + A.R) / 2, (A.T + A.B) / 2, {s:38, w:900, c:dk ? "#8a97aa" : "#b9c3d1"}); else { var wa = D.T(ctx, "altérées : " + n[0], A.R + 6, yl, {s:14.5, w:800, c:RT, a:"right"}); D.T(ctx, "saines : " + n[1], A.R - 8 - wa, yl, {s:14.5, w:800, c:BS, a:"right"}); [[2, BS, n[1]], [1, RT, n[0]]].forEach(function(s){ var K = hi.map(function(z){ return [A.X(z[0]), A.Y(z[s[0]])]; }); K.push([A.X(tm), A.Y(s[2])]); D.line(ctx, K, s[1], 3); D.disc(ctx, A.X(tm), A.Y(s[2]), 4.5, s[1]); }); }
+      V.end(); ro.set(0, q0 ? "?" : (Math.abs(rn) < 0.0005 ? "≈ 0" : (rn > 0 ? "+" : "−") + D.fx(Math.abs(rn) * 100, 1)) + " % / jour"); ro.set(1, q0 ? "?" : rn > 0.0005 ? "≈ " + D.fx(dbl, dbl < 10 ? 1 : 0) + " jour" + (dbl >= 1.5 ? "s" : "") : "jamais"); ro.set(2, q0 ? "?" : isFinite(tt) ? D.fx(tt / 365, 1) + " an" + (tt / 365 >= 1.95 ? "s" : "") + " (" + D.fx(tt, 0) + " j)" : "jamais"); ro.set(3, String(n[0]));
+      nt(q0 ? "Un tissu, et une masse de cellules altérées qui grossit." : on && sg === 1 ? "Tissu sain : environ 3,5 % des cellules meurent chaque jour, et chaque place vide est comblée par la division d'une voisine. Le nombre de cellules ne change pas." : rn > 0.0005 ? "Divisions (" + bp + " % par jour) > morts (" + dp + " % par jour) : la population altérée double tous les " + D.fx(dbl, dbl < 10 ? 1 : 0) + " jours environ et prend la place des cellules saines. Sans limite, une seule cellule en donnerait 10⁹ en ≈ " + D.fx(tt, 0) + " jours." + (on ? " Le hasard joue : ce tissu-ci a été choisi proche de la moyenne." : "") : rn >= -0.0005 ? "Divisions ≈ morts : les cellules altérées ne gagnent pas de terrain (le hasard peut les faire disparaître ou dériver)." : "Les morts dépassent les divisions : les cellules altérées s'éteignent.", !on && rn > 0.0005 ? "warn" : ""); }
+    remise(5, 3); k.draw(render); drive(0);
+    k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; orb.pas(dt); gh.forEach(function(q){ q.a -= dt * 2.4; }); gh = gh.filter(function(q){ return q.a > 0; }); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (tourne){ var n = compte(); G.re = (G.re || 0) + dt * 4; if (n[0] >= 460) tourne = false; else { avance(tm + G.re); G.re = G.re % 0.25; } } render(); }).play();
   }
 });
+})();
+/* </v8 b4-c10-cancer> */
 
 SFA.sim({
   id:"b4-c10-chimio", ch:"c10", tag:"Médecine · défi",

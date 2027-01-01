@@ -130,112 +130,88 @@ SFA.LX8 = LX;
 })();
 /* </v8 aides> */
 /* Biologie 4e · chapitre 8 · ADN, chromosomes et réplication */
+/* <v8 b4-c08-adn> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une vraie double hélice en relief, que l'on tourne, que l'on déroule en échelle et que l'on chauffe ; la courbe compte les paires ouvertes */
+var H = 620, TAU = 6.28319, PAS = 0.598, CO = {A: "T", T: "A", G: "C", C: "G"}, CB = {A: "#2f9560", T: "#cf4a3d", G: "#2c62bd", C: "#df9022"}, CT = {A: "#1f7a4a", T: "#b5362a", G: "#1f4f9f", C: "#a86206"}, S1 = "#7a63c9", S2 = "#1f8fa6", PH = "#e3b23a";
 SFA.sim({
-  id:"b4-c08-adn", ch:"c08", tag:"Classique · défi",
-  titre:"Construis ton ADN : appariement des bases",
-  resume:"Une double hélice qui tourne : écris une séquence, lis le brin complémentaire, ses liaisons hydrogène et son %GC ; chauffe-la pour voir les régions riches en A–T s'ouvrir d'abord ; ou complète toi-même le brin.",
-  but:"Mode « Analyser » : écris une séquence (A, T, G, C) et monte la température : les paires s'ouvrent là où la courbe de stabilité passe sous la température. Mode « Jeu » : touche (ou glisse) la bonne base du plateau vers la case qui clignote.",
-  aRetenir:"Dans l'ADN, A s'apparie avec T (2 liaisons hydrogène) et G avec C (3 liaisons). Les deux brins sont complémentaires et antiparallèles (5'→3' face à 3'→5'). Dans toute molécule d'ADN double brin : %A = %T et %G = %C (règle de Chargaff). Plus il y a de paires G–C, plus il faut chauffer pour séparer les brins.",
-  piege:"A ne s'apparie jamais avec G ou C. L'ARN remplace T par U (uracile), mais pas l'ADN. Températures d'ouverture illustratives (règle simplifiée : une paire A–T s'ouvre vers 62 °C, une G–C vers 82 °C, moyennées avec les voisines).",
-  build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.0}); B4.adapt(c, 1.12, 0.78, 480);
-    var mode = k.seg("Mode", [["a","Analyser"],["j","Jeu"]], "a", function(v){ if (v === "j" && !st.tpl.length) nouvelle(); });
-    var inp = k.input("Séquence du brin 1 (5' → 3')", "ATGCCGTTAGCAATTA", function(){});
-    var hel = k.toggle("Hélice en rotation (sinon échelle à plat)", true);
-    var T = k.slider("Température", 20, 100, 1, 37, "°C");
-    var ro = k.readouts(["Longueur", "%GC (et A = T, G = C)", "Liaisons hydrogène", "Brin complémentaire (3' → 5')"]);
-    var nt = k.note("", ""), nd = k.note("", "");
-    var COMP = {A:"T", T:"A", G:"C", C:"G"}, COL = {A:"#2e8b57", T:"#c0392b", G:"#1f4b9e", C:"#d18a1b"};
-    var st = {tpl:[], idx:0, err:0, msg:"", done:false, t:0, tw:1, open:[], shake:0, drag:null, geo:{}, score:0, tot:0, fly:null};
-    function nouvelle(){ st.tpl = []; for (var i = 0; i < 12; i++) st.tpl.push("ATGC"[Math.floor(Math.random() * 4)]); st.idx = 0; st.err = 0; st.msg = ""; st.done = false; st.tot++; }
-    function choisir(b){ if (mode.value !== "j" || st.done) return; if (COMP[st.tpl[st.idx]] === b){ st.idx++; st.msg = ""; if (st.idx >= st.tpl.length){ st.done = true; if (st.err === 0) st.score++; } } else { st.err++; st.shake = 0.5; st.msg = b + " ne s'apparie pas avec " + st.tpl[st.idx] + " (" + st.tpl[st.idx] + " ↔ " + COMP[st.tpl[st.idx]] + ")."; } }
-    ["A","T","G","C"].forEach(function(b){ k.button("Base " + b, function(){ choisir(b); }); });
-    k.button("Nouvelle séquence (jeu)", function(){ nouvelle(); mode.set("j"); }, true);
-    function seq(){ return mode.value === "j" ? st.tpl.slice() : inp.value.toUpperCase().replace(/[^ATGC]/g, "").slice(0, 20).split(""); }
-    function thr(sq){ return sq.map(function(b, i){ var v = 0, n = 0; for (var j = i - 1; j <= i + 1; j++) if (sq[j]){ v += (sq[j] === "A" || sq[j] === "T") ? 62 : 82; n++; } return v / n; }); }
-    var lp = k.loop(function(dt){
-      st.t += dt; var target = (hel.value && mode.value === "a") ? 1 : 0; st.tw += (target - st.tw) * Math.min(1, dt * 3); st.shake = Math.max(0, st.shake - dt);
-      var sq = seq(), th = thr(sq); while (st.open.length < sq.length) st.open.push(0); st.open.length = sq.length;
-      for (var i = 0; i < sq.length; i++){ var o = mode.value === "a" && T.value >= th[i] ? 1 : 0; st.open[i] += (o - st.open[i]) * Math.min(1, dt * 4); }
-      if (st.fly){ st.fly.t += dt; if (st.fly.t > 0.35){ var b = st.fly.b; st.fly = null; choisir(b); } }
-      k.redraw();
-    });
-    lp.play();
-    c.pointer(function(type, p){
-      var g = st.geo;
-      if (type === "down" && g.tray && mode.value === "j"){ g.tray.forEach(function(tb){ if (Math.hypot(p.x - tb[1], p.y - tb[2]) < tb[3] + 6) st.drag = {b:tb[0], x:p.x, y:p.y, x0:p.x, y0:p.y}; }); }
-      if (type === "drag" && st.drag){ st.drag.x = p.x; st.drag.y = p.y; }
-      if (type === "up" && st.drag){ var d = st.drag; st.drag = null;
-        if (Math.hypot(d.x - d.x0, d.y - d.y0) < 8 || (g.slot && Math.hypot(d.x - g.slot[0], d.y - g.slot[1]) < 40)){ if (!st.done && st.tpl.length) st.fly = {b:d.b, t:0, x:d.x0, y:d.y0}; } }
-      k.redraw();
-    });
-    c.cv.style.touchAction = "pan-y";
-    function sugar(x, y, r, col){ var ctx = c.ctx; ctx.beginPath(); for (var i = 0; i < 5; i++){ var a = -Math.PI / 2 + i * 2 * Math.PI / 5; i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; ctx.stroke(); }
-    function baseBar(x, y0, y1, w, b, alpha){ var ctx = c.ctx; ctx.save(); ctx.globalAlpha = alpha; S.draw.rrect(c, x - w / 2, Math.min(y0, y1), w, Math.abs(y1 - y0), Math.min(4, w / 3)); ctx.fillStyle = COL[b]; ctx.fill(); ctx.restore(); }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 480, fs = wide ? 11 : 9.5, game = mode.value === "j", sq = seq(), n = sq.length, th = thr(sq), tw = st.tw;
-      var hy = H * (game ? 0.3 : 0.27), amp = Math.min(H * 0.15, 70), x0 = 30, x1 = W - 30, dx = n > 1 ? (x1 - x0) / (n - 1) : 0, w = Math.max(6, Math.min(18, dx * 0.5));
-      if (n === 0){ S.draw.text(c, "Écris des bases A, T, G ou C", W / 2, hy, {size:13, color:P.grey}); }
-      var pts = [];
-      for (var i = 0; i < n; i++){
-        var ph = i * 0.62832 + st.t * 0.9, cs = Math.cos(ph), sn = Math.sin(ph), op = st.open[i] || 0;
-        var half = amp * (1 - tw + tw * Math.abs(cs)) * 0.62 + op * amp * 0.45, sgn = tw > 0.5 && cs < 0 ? -1 : 1;
-        var ya = hy - half * (tw > 0.5 ? (cs >= 0 ? 1 : -1) : 1), yb = hy + half * (tw > 0.5 ? (cs >= 0 ? 1 : -1) : 1);
-        var depth = tw * sn; pts.push({x:x0 + i * dx, ya:ya, yb:yb, d:depth, op:op});
-      }
-      /* squelettes (sucre–phosphate) : derrière d'abord */
-      function backbone(key, col){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.beginPath(); pts.forEach(function(q, j){ var y = q[key]; j ? ctx.lineTo(q.x, y) : ctx.moveTo(q.x, y); }); ctx.stroke(); ctx.restore(); }
-      backbone("ya", "rgba(98,54,196,.55)"); backbone("yb", "rgba(14,127,150,.55)");
-      /* barreaux : paires de bases */
-      var order = pts.map(function(q, j){ return j; }).sort(function(a, b){ return pts[a].d - pts[b].d; });
-      order.forEach(function(j){
-        var q = pts[j], b = sq[j], cb = COMP[b], filled = !game || j < st.idx, mid = (q.ya + q.yb) / 2, gap = 4 + q.op * 20, al = 0.55 + 0.45 * (1 - Math.max(0, -q.d));
-        var top = Math.min(q.ya, q.yb), bot = Math.max(q.ya, q.yb), upper = q.ya <= q.yb ? b : cb, lower = q.ya <= q.yb ? cb : b, upFill = q.ya <= q.yb ? true : filled, loFill = q.ya <= q.yb ? filled : true;
-        if (bot - top > gap + 4){
-          if (upFill) baseBar(q.x, top + 6, mid - gap / 2, w, upper, al);
-          if (loFill) baseBar(q.x, mid + gap / 2, bot - 6, w, lower, al);
-          else { ctx.save(); ctx.setLineDash([3, 3]); S.draw.rrect(c, q.x - w / 2, mid + gap / 2, w, bot - 6 - mid - gap / 2, 4); ctx.strokeStyle = j === st.idx ? (st.shake > 0 ? P.red : "#13233a") : "#a3adba"; ctx.lineWidth = j === st.idx ? 2.2 : 1.2; ctx.stroke(); ctx.restore();
-            if (j === st.idx){ st.geo.slot = [q.x, (mid + bot) / 2]; S.draw.glow(c, q.x, (mid + bot) / 2, 18 + 4 * Math.sin(st.t * 6), P.yellow, 0.6); } }
-          if (filled && q.op < 0.5){ var hb = (b === "A" || b === "T") ? 2 : 3; for (var z = 0; z < hb; z++){ var xx = q.x + (z - (hb - 1) / 2) * Math.min(5, w / 3); S.draw.line(c, xx, mid - gap / 2 + 1, xx, mid + gap / 2 - 1, "rgba(15,27,45," + (0.7 * al) + ")", 1.4, [2, 1.5]); } }
-          if (w >= 9 && bot - top > 36){ S.draw.text(c, upper, q.x, top + 14, {size:Math.min(13, w * 0.8), color:"#fff", weight:800}); if (loFill) S.draw.text(c, lower, q.x, bot - 14, {size:Math.min(13, w * 0.8), color:"#fff", weight:800}); }
-        }
-      });
-      /* sucres et phosphates par-dessus */
-      pts.forEach(function(q){ var al = 0.6 + 0.4 * (1 - Math.max(0, -q.d)); ctx.save(); ctx.globalAlpha = al; sugar(q.x, q.ya, 5.5, "#b9a3ea"); sugar(q.x, q.yb, 5.5, "#8fd0dc"); ctx.restore(); });
-      for (i = 0; i < n - 1; i++){ var p1 = pts[i], p2 = pts[i + 1]; S.draw.dot(c, (p1.x + p2.x) / 2, (p1.ya + p2.ya) / 2, 3, "#e0a91b"); S.draw.dot(c, (p1.x + p2.x) / 2, (p1.yb + p2.yb) / 2, 3, "#e0a91b"); }
-      if (n){ S.draw.text(c, "5'", x0 - 16, pts[0].ya, {size:12, color:P.violet}); S.draw.text(c, "3'", x1 + 16, pts[n - 1].ya, {size:12, color:P.violet}); S.draw.text(c, "3'", x0 - 16, pts[0].yb, {size:12, color:P.teal}); S.draw.text(c, "5'", x1 + 16, pts[n - 1].yb, {size:12, color:P.teal}); }
-      S.draw.text(c, "● sucre (désoxyribose)  ● phosphate", 8, 10, {size:fs - 1, color:"#5f6b7a", align:"left", weight:600});
-      /* plateau de bases (jeu) */
-      st.geo.tray = [];
-      if (game){
-        var ty = H * 0.6, tw2 = Math.min(64, (W - 40) / 4);
-        S.draw.text(c, st.done ? "Brin complété !" : "Plateau : touche ou glisse la base qui s'apparie avec " + st.tpl[st.idx], W / 2, ty - 26, {size:fs, color:P.ink});
-        ["A", "T", "G", "C"].forEach(function(b, q2){ var x = W / 2 + (q2 - 1.5) * (tw2 + 10); S.draw.rrect(c, x - tw2 / 2, ty - 16, tw2, 32, 8); ctx.fillStyle = COL[b]; ctx.fill(); S.draw.text(c, b, x, ty, {size:16, color:"#fff", weight:800}); st.geo.tray.push([b, x, ty, tw2 / 2]); });
-        if (st.drag){ S.draw.rrect(c, st.drag.x - 14, st.drag.y - 14, 28, 28, 6); ctx.fillStyle = COL[st.drag.b]; ctx.fill(); S.draw.text(c, st.drag.b, st.drag.x, st.drag.y, {size:14, color:"#fff", weight:800}); }
-        if (st.fly && st.geo.slot){ var u = B4.ease(st.fly.t / 0.35), fx = st.fly.x + (st.geo.slot[0] - st.fly.x) * u, fy = st.fly.y + (st.geo.slot[1] - st.fly.y) * u; S.draw.rrect(c, fx - 12, fy - 12, 24, 24, 6); ctx.fillStyle = COL[st.fly.b]; ctx.fill(); }
-      }
-      /* profil : liaisons H et température d'ouverture */
-      var gy0 = game ? H * 0.72 : H * 0.55;
-      var ax = S.draw.axes(c, {x0:-0.5, x1:Math.max(n, 1) - 0.5, y0:20, y1:100, yl:"ouverture (°C)", stepX:Math.max(1, Math.ceil(n / 10)), stepY:20, t:gy0 + 14, l:40, b:24, grid:false});
-      for (i = 0; i < n; i++){ var hb2 = (sq[i] === "A" || sq[i] === "T") ? 2 : 3, filled2 = !game || i < st.idx; ctx.fillStyle = S.draw.tint(COL[sq[i]], 0.35); var xb = ax.X(i), yt = ax.Y(filled2 ? (hb2 === 2 ? 62 : 82) : 20); ctx.fillRect(xb - Math.min(9, dx * 0.35), yt, Math.min(18, dx * 0.7), ax.B - yt); if (filled2) S.draw.text(c, hb2 + "", xb, ax.B - 8, {size:9, color:COL[sq[i]]}); }
-      if (!game && n){ ctx.save(); ctx.strokeStyle = P.violet; ctx.lineWidth = 2.4; ctx.beginPath(); th.forEach(function(v, j){ var x = ax.X(j), y = ax.Y(v); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.restore();
-        S.draw.line(c, ax.L, ax.Y(T.value), ax.R, ax.Y(T.value), P.red, 1.6, [5, 4]); S.draw.label(c, S.fmt(T.value, 0) + " °C", ax.R - 4, ax.Y(T.value) - 10, {color:P.red, size:9.5, align:"right"});
-        S.draw.text(c, "barres : paire seule (chiffre = liaisons H) · courbe : avec ses voisines", ax.L + 4, gy0 + 2, {size:fs - 1.5, color:"#5f6b7a", align:"left", weight:600}); }
-      /* lectures */
-      var cnt = {A:0, T:0, G:0, C:0}, hbt = 0, k2 = game ? st.idx : n; for (i = 0; i < k2; i++){ cnt[sq[i]]++; hbt += (sq[i] === "A" || sq[i] === "T") ? 2 : 3; }
-      var gc = k2 ? (cnt.G + cnt.C) / k2 * 100 : 0, comp = sq.slice(0, k2).map(function(b){ return COMP[b]; }).join("");
-      ro.set(0, n + " paires"); ro.set(1, k2 ? S.fmt(gc, 0) + " %" : "—"); ro.set(2, hbt + (game && !st.done ? " (partiel)" : "")); ro.set(3, comp ? "3'-" + comp + (game && !st.done ? "…" : "") + "-5'" : "—");
-      var nOpen = st.open.filter(function(o){ return o > 0.5; }).length;
-      if (game){ nt.set(st.done ? "Brin complété avec " + st.err + " erreur(s) : A↔T (2 liaisons), G↔C (3 liaisons), brins antiparallèles." : (st.msg ? "<b>Non.</b> " + st.msg + " " : "") + "Quelle base s'apparie avec " + st.tpl[st.idx] + " ? Erreurs : " + st.err + ".", st.done ? "ok" : st.msg ? "warn" : "");
-        nd.set("<b>Défi.</b> Complète le brin de 12 bases sans erreur. " + (st.done ? (st.err === 0 ? "<b>Parfait !</b>" : "Recommence pour un sans-faute.") : "") + " Brins parfaits : " + st.score + " / " + st.tot + ".", st.done && st.err === 0 ? "ok" : "warn"); }
-      else {
-        var bad = /[^ATGC]/.test(inp.value.toUpperCase());
-        nt.set(bad ? "Seules les lettres A, T, G, C existent dans l'ADN : les autres sont ignorées (U n'existe que dans l'ARN)." : n === 0 ? "Entre une séquence." : "Paires A–T : " + (cnt.A + cnt.T) + " (2 liaisons chacune), paires G–C : " + (cnt.G + cnt.C) + " (3 liaisons) → " + hbt + " liaisons H. Sur les deux brins : A = T = " + (cnt.A + cnt.T) + " et G = C = " + (cnt.G + cnt.C) + " (Chargaff). À " + S.fmt(T.value, 0) + " °C : " + nOpen + " paire(s) ouverte(s) sur " + n + (nOpen && nOpen < n ? ", d'abord là où il y a des A–T." : "."), bad ? "warn" : nOpen === n && n ? "warn" : "");
-        nd.set("Essaie : une séquence riche en G–C (GCGCGGCC) et une riche en A–T (ATATTAAT) : laquelle faut-il chauffer le plus pour séparer les brins ?", "");
-      }
-    });
+  id: "b4-c08-adn", ch: "c08", tag: "Double hélice · paires de bases",
+  titre: "Construis ton ADN : appariement des bases",
+  resume: "Une double hélice en relief : déroule-la, lis ses paires A–T et G–C, puis chauffe-la pour voir lesquelles tiennent le mieux. Ou complète toi-même le deuxième brin.",
+  but: "Fais glisser la molécule pour la tourner. Glisse le point de la courbe pour chauffer : les paires A–T s'ouvrent avant les paires G–C. Écris ta propre séquence, ou passe en mode « Construire » et pose la bonne base en face de chaque base.",
+  aRetenir: "Dans l'ADN, A s'apparie avec T (2 liaisons hydrogène) et G avec C (3 liaisons). Les deux brins sont complémentaires et antiparallèles (5'→3' face à 3'→5'). Dans toute molécule d'ADN double brin : %A = %T et %G = %C (règle de Chargaff). Plus il y a de paires G–C, plus il faut chauffer pour séparer les brins.",
+  piege: "A ne s'apparie jamais avec G ou C. L'ARN remplace T par U (uracile), mais pas l'ADN. Températures d'ouverture illustratives (règle simplifiée : une paire A–T s'ouvre vers 62 °C, une G–C vers 82 °C, moyennées avec les voisines).",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, prise = null, SD = "ATGCCGTTAGCAATTA", st = {tw: 1, rot: 0, yaw: 0, tpl: [], idx: 0, err: 0, msg: "", vol: null, sec: 0};
+    var mode = k.seg("Mode", [["a", "Chauffer"], ["j", "Construire"]], "a", function(v){ stop(); if (v === "j") nouvelle(); }), inp = k.input("Séquence du brin 1 (5' → 3')", SD, function(){ stop(); }), hel = k.toggle("Double hélice (sinon échelle à plat)", true, function(){ stop(); }), T = k.slider("Température", 20, 100, 1, 37, "°C", function(){ stop(); });
+    k.button("Nouveau brin à compléter", function(){ stop(); mode.set("j"); nouvelle(); }); var demo = D.demo(k, function(){ mode.set("a"); hel.set(true); if (inp.set) inp.set(SD); else inp.value = SD; st.yaw = 0; drive(0); }), ro = k.readouts(["Longueur", "%GC (et A = T, G = C)", "Liaisons hydrogène", "Brin complémentaire (3' → 5')"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); st.rot = 0; if (T.value !== Math.round(T.value)) T.set(Math.round(T.value)); } }
+    function nouvelle(){ st.tpl = []; for (var i = 0; i < 12; i++) st.tpl.push("ATGC"[Math.floor(Math.random() * 4)]); st.idx = 0; st.err = 0; st.msg = ""; st.vol = null; }
+    function seq(){ return demo.on ? SD.split("") : mode.value === "j" ? st.tpl.slice() : String(inp.value).toUpperCase().replace(/[^ATGC]/g, "").slice(0, 20).split(""); }
+    function fort(b){ return b === "G" || b === "C"; }
+    function seuils(q){ return q.map(function(b, i){ var v = 0, n = 0, j; for (j = i - 1; j <= i + 1; j++) if (q[j]){ v += fort(q[j]) ? 82 : 62; n++; } return v / n; }); }
+    function choisir(b){ if (st.idx >= st.tpl.length) return; if (CO[st.tpl[st.idx]] === b){ st.idx++; st.msg = ""; } else { st.err++; st.sec = 0.5; st.msg = b + " ne s'apparie pas avec " + st.tpl[st.idx] + "."; } }
+    /* ---- démo ---- */
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ st.tw = va(t, [[3.3, 1], [5.4, 0], [23.2, 0], [25, 1]]); st.rot = t < 10 ? -0.9 + 0.55 * t : -1.2 + 0.55 * (t - 23.2); var z = va(t, [[14.8, 37], [18.4, 70], [22.8, 70], [24.4, 37]]); T.set(Math.round(z * 10) / 10); }
+    var TI = [[0, 0, 0, ["Qu'est-ce qui tient", "les deux brins d'ADN ?"]],
+      [3.2, "On déroule la double hélice"],
+      [5.6, [["A", CT.A], [" avec "], ["T", CT.T], [", "], ["G", CT.G], [" avec "], ["C", CT.C]], ["toujours : autant de A que de T, autant de G que de C", "autant de A que de T, de G que de C"]],
+      [10.2, [["2 liaisons", CT.A], [" ou "], ["3 liaisons", CT.G]], ["A–T : 2 liaisons hydrogène ; G–C : 3", "A–T : 2 ; G–C : 3 (liaisons hydrogène)"]],
+      [14.6, "On chauffe l'ADN"],
+      [18.6, [["A–T", CT.A], [" s'ouvre avant "], ["G–C", CT.G]], ["à 70 °C : 10 paires A–T ouvertes, 6 paires G–C tiennent", "à 70 °C, les 6 paires G–C tiennent"]],
+      [22.8, [["Les paires "], ["A–T", CT.A], [" et "], ["G–C", CT.G]], ["plus il y a de G–C, plus l'ADN résiste à la chaleur", "plus de G–C = plus solide"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), g = G.a, h = g && Math.abs(p.x - G.px) < 26 && p.y > g.T - 14 && p.y < g.B + 20 || g && !demo.on && p.x > g.L - 6 && p.x < g.R + 6 && p.y > g.T - 8 && p.y < g.B + 20, mol = p.y > 92 && p.y < 356, b = null; if (G.tray) G.tray.forEach(function(z){ if (Math.abs(p.x - z[1]) < z[3] && Math.abs(p.y - z[2]) < 34) b = z; });
+      if (ty === "move"){ c.cv.style.cursor = b ? "pointer" : h ? "ew-resize" : mol ? "grab" : "default"; return; } if (ty === "down"){ if (b && mode.value === "j" && !demo.on){ if (!st.vol && st.idx < st.tpl.length) st.vol = {b: b[0], x: b[1], y: b[2], t: 0}; } else if (h){ stop(); prise = "T"; } else if (mol){ if (demo.on){ var tw = st.tw; stop(); hel.set(tw > 0.5); } prise = "m"; st.px = p.x; st.py = p.y; c.cv.style.cursor = "grabbing"; } }
+      if (prise === "T" && (ty === "down" || ty === "drag")) T.set(Math.round(D.clamp(g.ix(p.x), 20, 100))); if (prise === "m" && ty === "drag"){ st.rot -= (p.y - st.py) * 0.014; st.yaw = D.clamp(st.yaw + (p.x - st.px) * 0.005, -0.38, 0.38); st.px = p.x; st.py = p.y; } if (ty === "up") prise = null; });
+    /* ---- molécule en relief ---- */
+    function boule(ctx, x, y, r, col){ D.disc(ctx, x, y, r + 0.9, D.shade(col, -0.35)); ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.08, r * 1.2, [[0, D.shade(col, 0.72)], [0.45, col], [1, D.shade(col, -0.3)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+    function tube(ctx, p, q, w, col){ var a = Math.atan2(q[1] - p[1], q[0] - p[0]), nx = -Math.sin(a), ny = Math.cos(a); if (ny > 0){ nx = -nx; ny = -ny; } ctx.lineCap = "round"; [[w + 1.6, D.shade(col, -0.36), 0], [w, col, 0], [w * 0.55, D.shade(col, 0.26), 0.13], [w * 0.2, D.shade(col, 0.66), 0.22]].forEach(function(s){ ctx.strokeStyle = s[1]; ctx.lineWidth = s[0]; ctx.beginPath(); ctx.moveTo(p[0] + nx * w * s[2], p[1] + ny * w * s[2]); ctx.lineTo(q[0] + nx * w * s[2], q[1] + ny * w * s[2]); ctx.stroke(); }); }
+    function molecule(ctx, W, q, o, dk, opt){ var n = q.length, cy = 226, cx = W / 2, R = Math.min(80, W * 0.172), dx = Math.min(30, (W - D.lerp(72, 104, st.tw)) / Math.max(1, n - 1)), cw = Math.cos(st.yaw), sw = Math.sin(st.yaw), fond = dk ? "#1a2b47" : "#eaf0f7", L = [], i, lb = Math.min(13.5, dx * 0.62), g0 = opt.jeu ? 6 : D.lerp(4.5, 12, opt.liens), P1 = [], P2 = [];
+      function proj(x, r, a){ var y = -r * Math.cos(a), z = r * Math.sin(a), X = x * cw + z * sw, Z = -x * sw + z * cw, f = 820 / (820 + Z); return [cx + X * f, cy + y * f, Z, f]; }
+      function teinte(col, Z){ return D.mix(col, fond, 0.52 * D.clamp(Z / R * 0.5 + 0.22, 0, 0.72)); }
+      var lis = o.map(function(v, j){ return (v * 2 + (j ? o[j - 1] : v) + (j < n - 1 ? o[j + 1] : v)) / 4; });
+      for (i = 0; i < n; i++) (function(i){ var x = (i - (n - 1) / 2) * dx, a = st.tw * (st.rot + (i - (n - 1) / 2) * PAS), r = R * (1 + 0.40 * lis[i]), a1 = proj(x, r, a), a2 = proj(x, r, a + Math.PI), ri = (r - R) * o[i] + g0, e1 = proj(x, ri, a), e2 = proj(x, ri, a + Math.PI), b = q[i], face = Math.abs(Math.cos(a)), pose = !opt.jeu || i < st.idx; P1.push(a1); P2.push(a2);
+        L.push([(a1[2] + e1[2]) / 2, function(){ tube(ctx, a1, e1, lb * a1[3], teinte(CB[b], a1[2])); if (lb > 8.5 && face > 0.62){ var m = [(a1[0] * 0.45 + e1[0] * 0.55), (a1[1] * 0.45 + e1[1] * 0.55)]; ctx.save(); ctx.globalAlpha *= D.u(face, 0.62, 0.8); D.T(ctx, b, m[0], m[1], {s: Math.max(12.2, lb + 1.2), w: 800, c: "#ffffff"}); ctx.restore(); } }]);
+        if (pose) L.push([(a2[2] + e2[2]) / 2, function(){ tube(ctx, a2, e2, lb * a2[3], teinte(CB[CO[b]], a2[2])); if (lb > 8.5 && face > 0.62){ var m = [(a2[0] * 0.45 + e2[0] * 0.55), (a2[1] * 0.45 + e2[1] * 0.55)]; ctx.save(); ctx.globalAlpha *= D.u(face, 0.62, 0.8); D.T(ctx, CO[b], m[0], m[1], {s: Math.max(12.2, lb + 1.2), w: 800, c: "#ffffff"}); ctx.restore(); } }]);
+        else { G.slot = i === st.idx ? [(a2[0] + e2[0]) / 2, (a2[1] + e2[1]) / 2] : G.slot; L.push([0, function(){ var on = i === st.idx, x0 = a2[0] - lb / 2, h = a2[1] - e2[1]; ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = on ? 2.4 : 1.3; ctx.strokeStyle = on ? (st.sec > 0 ? "#d3261b" : dk ? "#ffd75e" : "#1a5fa8") : dk ? "#5b7196" : "#a9b7c9"; D.rr(ctx, x0, e2[1] + 2, lb, h - 2, 5); if (on){ ctx.fillStyle = D.rgba(dk ? "#ffd75e" : "#2c62bd", 0.16 + 0.12 * Math.sin(T0 * 5)); ctx.fill(); } ctx.stroke(); ctx.restore(); }]); }
+        /* liaisons hydrogène : 2 ou 3 traits entre les deux bases */
+        if (pose && o[i] < 0.6) L.push([0, function(){ var nb = fort(b) ? 3 : 2, j, ec = Math.min(4.6, lb / 2.7); ctx.save(); ctx.globalAlpha *= 1 - o[i] / 0.6; for (j = 0; j < nb; j++){ var d = (j - (nb - 1) / 2) * ec; D.line(ctx, [[e1[0] + d, e1[1] + (e2[1] - e1[1]) * 0.12], [e2[0] + d, e1[1] + (e2[1] - e1[1]) * 0.88]], dk ? "#e8eef8" : "#33445c", 1.7 + 0.5 * opt.liens); } ctx.restore(); }]); })(i);
+      [[P1, S1], [P2, S2]].forEach(function(s){ for (i = 0; i < n; i++) (function(i){ var a = s[0][i], b = s[0][i + 1]; if (b) L.push([(a[2] + b[2]) / 2 + 0.5, function(){ var m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z = (a[2] + b[2]) / 2; tube(ctx, a, b, 5.6, teinte(s[1], z)); boule(ctx, m[0], m[1], 4.1 * a[3], teinte(PH, z)); }]); L.push([a[2] - 1, function(){ boule(ctx, a[0], a[1], 6.6 * a[3], teinte(s[1], a[2])); }]); })(i); });
+      L.sort(function(a, b){ return b[0] - a[0]; }).forEach(function(z){ z[1](); }); return {P1: P1, P2: P2, R: R, cy: cy, dx: dx}; }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, tt = D.titre(t, TI), dk = D.dk(ctx), jeu = mode.value === "j" && !on, q = seq(), n = q.length, th = seuils(q), tv = +T.value, cpt = {A: 0, T: 0, G: 0, C: 0}, i, hb = 0, fini = jeu && st.idx >= st.tpl.length; G.a = null; G.tray = null;
+      q.forEach(function(b, j){ if (jeu && j >= st.idx) return; cpt[b]++; cpt[CO[b]]++; hb += fort(b) ? 3 : 2; }); var o = th.map(function(s){ return jeu ? 0 : D.ease(D.u(tv, s - 0.35, s + 1.2)); }), ouv = jeu ? 0 : th.filter(function(s){ return tv >= s; }).length, np = jeu ? st.idx : n, gc = np ? (cpt.G) / np * 100 : 0;
+      if (!on){ var but = hel.value && !jeu ? 1 - D.ease(ouv / Math.max(1, n)) : 0; st.tw += (but - st.tw) * Math.min(1, (dt || 0) * 3.2); if (Math.abs(but - st.tw) < 0.002) st.tw = but; if (but < 0.5 && prise !== "m") st.yaw += -st.yaw * Math.min(1, (dt || 0) * 1.5); if (but < 0.98 && prise !== "m") st.rot += -st.rot * Math.min(1, (dt || 0) * 1.5); if (st.tw > 0.98 && prise !== "m") st.rot += (dt || 0) * 0.35; if (st.tw === 1 && st.rot > Math.PI) st.rot -= TAU; if (st.tw === 1 && st.rot < -Math.PI) st.rot += TAU; }
+      if (on && tt[3]){ D.card(ctx, 10, 10, W - 20, 72); tt[3].forEach(function(l, j){ D.fit(ctx, l, 24, 33 + j * 28, W - 44, {s: mob ? 22 : 25, w: 800, a: "left"}); }); }
+      else if (on) D.head(ctx, W, tt[1], tt[2] || "", null, D.u(t, tt[0], tt[0] + 0.3));
+      else if (jeu) D.head(ctx, W, fini ? [["Brin complet : ", 0], ["3'-" + q.map(function(b){ return CO[b]; }).join("") + "-5'", CT.A]] : [["Quelle base en face de "], [q[st.idx], CT[q[st.idx]]], [" ?"]], fini ? ["les deux brins sont complémentaires", "deux brins complémentaires"] : st.msg ? [st.msg + " Essaie encore.", st.msg] : ["paire " + (st.idx + 1) + " sur " + q.length + " : touche une base en bas"], null, null, st.msg && !fini ? D.RED : null);
+      else if (!n) D.head(ctx, W, "Écris des bases A, T, G ou C", ["dans la case « Séquence du brin 1 »"]);
+      else D.head(ctx, W, ouv === 0 ? [["Les deux brins tiennent", D.GREEN]] : ouv >= n ? [["Les deux brins se séparent", D.RED]] : [[D.fx(ouv, 0) + (ouv > 1 ? " paires ouvertes" : " paire ouverte"), D.OTX], [" sur " + n]], ["à " + D.nz(tv, 0) + " °C ; " + D.fx(gc, 0) + " % de paires G–C, " + hb + " liaisons hydrogène", "à " + D.nz(tv, 0) + " °C ; " + D.fx(gc, 0) + " % de paires G–C"]);
+      /* ---- la molécule au-dessus d'une plaque chauffante ---- */
+      D.card(ctx, 10, 90, W - 20, 302); var ch = D.u(tv, 37, 95), yp = 358; D.raw(ctx, function(){ D.rr(ctx, 18, 98, W - 36, 286, 10); ctx.fillStyle = D.lin(ctx, 0, 98, 0, 384, dk ? [[0, "#182a46"], [1, "#1f3453"]] : [[0, "#f6f9fd"], [1, "#e6edf6"]]); ctx.fill(); if (ch > 0.01 && !jeu){ ctx.save(); D.rr(ctx, 18, 98, W - 36, 286, 10); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, yp, 0, 130, [[0, "rgba(240,110,40," + (0.42 * ch) + ")"], [1, "rgba(240,110,40,0)"]]); ctx.fillRect(18, 98, W - 36, yp - 98); ctx.lineWidth = 2; ctx.lineCap = "round"; for (i = 0; i < 9; i++){ var u = (T0 * 0.35 + i * 0.37) % 1, hx = 44 + (W - 88) * i / 8; ctx.strokeStyle = "rgba(236,104,40," + (0.55 * ch * Math.sin(Math.PI * u)) + ")"; ctx.beginPath(); for (var z = 0; z <= 10; z++){ var yy = yp - 8 - u * 90 - z * 3; ctx[z ? "lineTo" : "moveTo"](hx + 4 * Math.sin(z * 0.8 + T0 * 3 + i), yy); } ctx.stroke(); } ctx.restore(); }
+        if (!jeu){ D.rr(ctx, 30, yp, W - 60, 15, 5); var met = D.mix(dk ? "#5a7092" : "#aebccd", "#e5502a", ch); ctx.fillStyle = D.lin(ctx, 0, yp, 0, yp + 15, [[0, D.shade(met, 0.42)], [0.35, met], [1, D.shade(met, -0.3)]]); ctx.fill(); D.rr(ctx, W / 2 - 40, yp - 5, 80, 25, 7); ctx.fillStyle = "#16263f"; ctx.fill(); ctx.strokeStyle = dk ? "#7f97ba" : "#8fa1b8"; ctx.lineWidth = 1.4; ctx.stroke(); D.T(ctx, D.nz(tv, 0) + " °C", W / 2, yp + 8, {s: 16, w: 800, c: ch > 0.25 ? "#ffb088" : "#9fe0c4"}); } });
+      var liens = on ? D.u(t, 10.2, 10.9) * (1 - D.u(t, 22.6, 23.2)) : 1 - st.tw, B = null; if (n) D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 18, 98, W - 36, 286, 10); ctx.clip(); B = molecule(ctx, W, q, o, dk, {liens: liens, jeu: jeu}); ctx.restore(); });
+      if (n && !on && (st.tw < 0.4 || Math.abs(st.yaw) < 0.12)){ var bx = function(x){ return D.clamp(x, 30, W - 30); }; var f = B.P1, g = B.P2, l = n - 1, e = {s: 14, w: 800, c: S1, halo: true}; D.T(ctx, "5'", bx(f[0][0] - 17), f[0][1], e); D.T(ctx, "3'", bx(f[l][0] + 17), f[l][1], e); if (!jeu || fini){ e.c = S2; D.T(ctx, "3'", bx(g[0][0] - 17), g[0][1], e); D.T(ctx, "5'", bx(g[l][0] + 17), g[l][1], e); } }
+      if (on && t > 10.2 && t < 14.6){ ctx.save(); ctx.globalAlpha *= D.u(t, 10.2, 10.7) * (1 - D.u(t, 14.2, 14.6)); q.forEach(function(b, j){ D.T(ctx, fort(b) ? "3" : "2", B.P2[j][0], B.P2[j][1] + 21, {s: mob ? 14 : 17, w: 800, c: fort(b) ? CT.G : CT.A}); }); ctx.restore(); }
+      /* ---- carte du bas ---- */
+      var y0 = 402, hc = H - y0 - 10; D.card(ctx, 10, y0, W - 20, hc);
+      if (jeu){ G.tray = []; var tw = Math.min(70, (W - 70) / 4), yt = y0 + 88; D.T(ctx, fini ? "Brin terminé" + (st.err ? " (" + st.err + (st.err > 1 ? " essais manqués)" : " essai manqué)") : "") : "Choisis la base à poser", 24, y0 + 24, {s: 15, w: 800, a: "left"}); ["A", "T", "G", "C"].forEach(function(b, j){ var x = W / 2 + (j - 1.5) * (tw + 10); D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(20,40,70,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; } D.rr(ctx, x - tw / 2, yt - 32, tw, 64, 12); ctx.fillStyle = D.lin(ctx, 0, yt - 32, 0, yt + 32, [[0, D.shade(CB[b], 0.3)], [0.5, CB[b]], [1, D.shade(CB[b], -0.2)]]); ctx.fill(); ctx.restore(); D.T(ctx, b, x, yt, {s: 30, w: 800, c: "#ffffff"}); }); G.tray.push([b, x, yt, tw / 2]); });
+        D.fit(ctx, ["A : adénine, T : thymine, G : guanine, C : cytosine", "adénine, thymine, guanine, cytosine"], W / 2, y0 + 150, W - 48, {s: 14, w: 700, c: D.MUT}); if (st.vol && G.slot){ var v = D.ease(st.vol.t / 0.4), vx = D.lerp(st.vol.x, G.slot[0], v), vy = D.lerp(st.vol.y, G.slot[1], v) - 30 * Math.sin(Math.PI * v), sz = D.lerp(44, 20, v); D.raw(ctx, function(){ D.rr(ctx, vx - sz / 2, vy - sz / 2, sz, sz, 7); ctx.fillStyle = CB[st.vol.b]; ctx.fill(); D.T(ctx, st.vol.b, vx, vy, {s: Math.max(13, sz * 0.5), w: 800, c: "#ffffff"}); }); } }
+      else if (on && t < 14.6 && t >= 0){ var a1 = D.u(t, 5.8, 7.4), yb = y0 + hc - 42, hm = hc - 100, lw = mob ? 46 : 60, X = [W * 0.16, W * 0.36, W * 0.64, W * 0.84], nb = ["A", "T", "G", "C"]; D.T(ctx, "bases comptées sur les deux brins", 24, y0 + 20, {s: 14.5, w: 800, a: "left"}); nb.forEach(function(b, j){ var v = cpt[b] * D.ease(a1), h2 = hm * v / 10; D.raw(ctx, function(){ D.rr(ctx, X[j] - lw / 2, yb - hm, lw, hm, 6); ctx.fillStyle = dk ? "rgba(140,170,215,.10)" : "rgba(120,145,180,.12)"; ctx.fill(); if (h2 > 1){ D.rr(ctx, X[j] - lw / 2, yb - h2, lw, h2, 6); ctx.fillStyle = D.lin(ctx, X[j] - lw / 2, 0, X[j] + lw / 2, 0, [[0, CB[b]], [0.3, D.shade(CB[b], 0.34)], [0.7, CB[b]], [1, D.shade(CB[b], -0.2)]]); ctx.fill(); } boule(ctx, X[j], yb + 19, 13, CB[b]); D.T(ctx, b, X[j], yb + 19, {s: 15, w: 800, c: "#ffffff"}); }); D.T(ctx, a1 >= 1 ? String(cpt[b]) : a1 > 0 ? D.fx(v, 0) : "?", X[j], yb - h2 - 13, {s: 17, w: 800, c: a1 > 0 ? CT[b] : D.MUT}); });
+        if (a1 >= 1) [[0, 1], [2, 3]].forEach(function(z){ D.T(ctx, "=", (X[z[0]] + X[z[1]]) / 2, yb - hm * 0.42, {s: 26, w: 800}); }); }
+      else if (n){ var A = G.a = D.plot(ctx, {L: 50, R: W - 30, T: y0 + 50, B: H - 52, x0: 20, x1: 100, y0: -n * 0.1, y1: n * 1.06, xt: [20, 40, 60, 80, 100].map(function(v){ return [v, String(v)]; }), yt: [[0, "0"], [Math.round(n / 2), String(Math.round(n / 2))], [n, String(n)]]}), SU = th.slice().sort(function(a, b){ return a - b; }), fk = function(lim){ var P = [[A.X(20), A.Y(0)]], j; for (j = 0; j < n && SU[j] <= lim; j++){ P.push([A.X(SU[j]), A.Y(j)]); P.push([A.X(SU[j]), A.Y(j + 1)]); } P.push([A.X(lim), A.Y(j)]); return P; }; D.T(ctx, "paires ouvertes", 24, y0 + 22, {s: 14.5, w: 800, c: D.OTX, a: "left"}); D.T(ctx, "température (°C)", A.R, A.B + 30, {s: 14, w: 700, c: D.MUT, a: "right"});
+        var mxT = on ? (t < 18.4 ? tv : 70) : 100; if (!on){ ctx.save(); ctx.globalAlpha *= 0.35; D.line(ctx, fk(100), D.ORANGE, 2.4); ctx.restore(); } D.line(ctx, fk(on ? mxT : tv), D.ORANGE, 3.4); var px = G.px = A.X(tv), py = A.Y(ouv); D.line(ctx, [[px, A.Y(0)], [px, A.T - 4]], D.RED, 1.6, [5, 4]); if (!on) D.appel(ctx, px, py, 9, "#c8372d", T0); D.dot(ctx, px, py, D.RED, 7.5); var et = D.fx(ouv, 0) + " sur " + n, dr = px + 14 + D.tw(ctx, et, 15, 800) < W - 18; D.T(ctx, et, px + (dr ? 14 : -14), ouv > n * 0.8 ? py + 21 : D.clamp(py - 15, A.T + 2, A.B - 14), {s: 15, w: 800, c: D.RED, a: dr ? "left" : "right", halo: true}); }
+      V.end();
+      var k1 = on && t < 5.6, k2 = on && t < 10.2, comp = q.slice(0, np).map(function(b){ return CO[b]; }).join(""); ro.set(0, n + " paires"); ro.set(1, k1 ? "?" : np ? D.fx(gc, 0) + " %" : "—"); ro.set(2, k2 ? "?" : hb + (jeu && !fini ? " (partiel)" : "")); ro.set(3, k1 ? "?" : comp ? "3'-" + comp + (jeu && !fini ? "…" : "") + "-5'" : "—");
+      var bad = !on && mode.value === "a" && /[^ATGC\s]/.test(String(inp.value).toUpperCase());
+      nt(bad ? "Seules les lettres A, T, G, C existent dans l'ADN : les autres sont ignorées (U n'existe que dans l'ARN)." : jeu ? (fini ? "Brin complété : A en face de T, G en face de C. Les deux brins se lisent en sens opposés (antiparallèles)." : "Une seule base convient en face de chaque base : A avec T, G avec C.") : !n ? "Entre une séquence de 1 à 20 bases." : k1 ? "Chaque brin enchaîne des sucres (boules) et des phosphates (billes dorées) ; les bases se font face au milieu." : "Sur les deux brins : A = T = " + cpt.A + " et G = C = " + cpt.G + " (règle de Chargaff)." + (k2 ? "" : " Liaisons hydrogène : " + cpt.A + " × 2 + " + cpt.G + " × 3 = " + hb + ".") + (tv > 37 ? " À " + D.nz(tv, 0) + " °C : " + ouv + (ouv > 1 ? " paires ouvertes" : " paire ouverte") + " sur " + n + " (températures illustratives)." : ""), bad ? "warn" : ""); }
+    drive(0); k.draw(function(){ render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; st.sec = Math.max(0, st.sec - dt); if (st.vol){ st.vol.t += dt; if (st.vol.t >= 0.4){ var b = st.vol.b; st.vol = null; choisir(b); } } if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play();
   }
 });
+})();
+/* </v8 b4-c08-adn> */
 
 /* <v8 b4-c08-meselson> */
 (function(){

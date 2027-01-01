@@ -317,85 +317,115 @@ function thermo(Ta, iso){
   o.prod = P0 + o.shiv; o.sweat = o.E / 0.675;
   return o;
 }
+/* <v8 b5-c04-temperature> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un bloc de peau et de muscle vu en coupe, qui se tourne ; les vaisseaux se serrent ou s'ouvrent, le muscle frissonne, la peau transpire */
+var Q = D.Q, H = 620, OR = "#d9480f", BL = "#1a5fa8", VE = "#0f7a5c", TU = "#0b7f8f", SA = "#c8372d", GR = "#66758a";
 SFA.sim({
   id: "b5-c04-temperature", ch: "c04", tag: "Classique",
   titre: "De −10 à 40 °C : les réponses du corps",
-  resume: "Température extérieure et vêtements → vasomotricité, frissons, sudation.",
-  but: "Fais varier la température de l'air (curseur, ou glisse sur le graphique) et l'épaisseur des vêtements. Observe le corps : vaisseaux de la peau, frissons, sueur. Repère les zones où le corps règle sa température par la peau seule, puis par les frissons, puis par la sueur, et la limite où la régulation est dépassée (température du corps qui dérive).",
+  resume: "Un bloc de peau en coupe : change la température de l'air et les vêtements, et vois les vaisseaux, le muscle et la sueur tenir le corps à 37 °C.",
+  but: "Glisse l'anneau bleu du graphique (ou le curseur) pour changer la température de l'air, et règle l'épaisseur des vêtements. Observe le bloc de peau : vaisseaux, frissons, sueur. Repère la zone où la peau suffit, celle des frissons, celle de la sueur, et la limite où la régulation est dépassée. Glisse la maquette pour la tourner.",
   aRetenir: "La température du corps (≈ 37 °C) dépend du bilan chaleur produite − chaleur perdue. Quand il fait froid : vasoconstriction (moins de chaleur perdue par la peau), puis frissons (plus de chaleur produite). Quand il fait chaud : vasodilatation, puis sudation (l'évaporation refroidit). Le centre de régulation est l'hypothalamus.",
   piege: "La température du corps ne suit pas celle de l'extérieur tant que la régulation fonctionne. Et le froid « ne donne pas » la grippe : les infections sont dues à des virus. Valeurs d'un adulte au repos, modèle simplifié (chaleur produite au repos : 80 W).",
   build: function(k, S){
-    var c = k.canvas(500), pal = S.draw.palette, D = S.draw;
-    var Ta = k.slider("Température de l'air", -10, 40, 1, 10, "°C");
-    var iso = k.slider("Vêtements (0 = nu, 1 = habits légers, 2 = tenue chaude)", 0, 2, 0.25, 1, "");
-    var ro = k.readouts(["Production de chaleur", "Chaleur perdue", "Sudation", "Température du corps après 1 h"]);
-    var nt = k.note("", "");
-    var tm = 0, geo = {}, drag = false;
-    var lp = k.loop(function(dt){ tm += dt; k.redraw(); }); lp.play();
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){ if (t === "down") drag = p.y > geo.gy; if (drag && (t === "down" || t === "drag") && geo.ax){ Ta.set(Math.max(-10, Math.min(40, Math.round(geo.ax.ix(p.x))))); k.redraw(); } if (t === "up") drag = false; });
-    k.draw(function(){
-      var r = thermo(Ta.value, iso.value), T, a = [], b = [], cc = [];
-      for (T = -10; T <= 40; T += 1){ var q = thermo(T, iso.value); a.push([T, q.vc * 100]); b.push([T, q.shiv / 240 * 100]); cc.push([T, Math.max(q.E / 700 * 100, 0)]); }
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, sh = 262, ta = Ta.value;
-      var warm = B5.cl((ta + 10) / 50, 0, 1);
-      D.rrect(c, 8, 8, W - 16, sh, 12); var bg = ctx.createLinearGradient(0, 0, 0, sh); bg.addColorStop(0, "rgb(" + Math.round(190 + 62 * warm) + "," + Math.round(212 + 8 * warm) + "," + Math.round(245 - 70 * warm) + ")"); bg.addColorStop(1, "#f8f6f0"); ctx.fillStyle = bg; ctx.fill();
-      ctx.save(); D.rrect(c, 8, 8, W - 16, sh, 12); ctx.clip();
-      if (ta < 5){ for (var f = 0; f < 14; f++){ B5.circ(c, 20 + (f * 53) % (W - 40), 14 + ((f * 41 + tm * 28) % (sh - 20)), 2.4, "#fff", "#b8c6d6", 1); } }
-      if (ta > 28){ D.glow(c, W - 50, 44, 60, pal.yellow, .85); B5.circ(c, W - 50, 44, 18, pal.yellow); }
-      ctx.restore();
-      D.text(c, "air " + S.fmt(ta, 0) + " °C", 20, 24, {align: "left", size: 13, color: pal.ink, weight: 900});
-      /* ----- silhouette ----- */
-      var fx = Math.min(130, W * 0.28), fy = 62, sc = Math.min(1, (sh - 80) / 190) * 1.0, shiv = B5.cl(r.shiv / 240, 0, 1), vd = r.vd, vc = r.vc;
-      var skin = vd > vc ? "rgb(" + Math.round(244 + 8 * vd) + "," + Math.round(190 - 60 * vd) + "," + Math.round(170 - 50 * vd) + ")" : "rgb(" + Math.round(244 - 20 * vc) + "," + Math.round(200 + 10 * vc) + "," + Math.round(186 + 40 * vc) + ")";
-      var jx = Math.sin(tm * 38) * shiv * 2.2, jy = Math.cos(tm * 33) * shiv * 1.6;
-      ctx.save(); ctx.translate(fx + jx, fy + jy); ctx.scale(sc, sc);
-      ctx.fillStyle = skin; ctx.strokeStyle = "#b9856a"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill(); ctx.stroke();                         /* tête */
-      D.rrect(c, -9, 18, 18, 14, 5); ctx.fill(); ctx.stroke();                                  /* cou */
-      D.rrect(c, -30, 30, 60, 86, 18); ctx.fill(); ctx.stroke();                                /* tronc */
-      D.rrect(c, -46, 36, 17, 78, 8); ctx.fill(); ctx.stroke(); D.rrect(c, 29, 36, 17, 78, 8); ctx.fill(); ctx.stroke();   /* bras */
-      D.rrect(c, -27, 112, 25, 86, 10); ctx.fill(); ctx.stroke(); D.rrect(c, 2, 112, 25, 86, 10); ctx.fill(); ctx.stroke(); /* jambes */
-      /* vaisseaux de la peau */
-      var vw = 1 + 4 * Math.abs(vd - vc), vcol = vd > vc ? "rgba(192,50,29," + (0.3 + .6 * vd) + ")" : "rgba(60,90,170," + (0.2 + .6 * vc) + ")";
-      ctx.strokeStyle = vcol; ctx.lineWidth = vd > vc ? 1 + 3.5 * vd : 2.2 - 1.2 * vc;
-      for (var v = -18; v <= 18; v += 12){ ctx.beginPath(); ctx.moveTo(v, 38); ctx.bezierCurveTo(v + 6, 62, v - 6, 84, v + 2, 108); ctx.stroke(); }
-      /* vêtements */
-      if (iso.value > 0){ var al = Math.min(.9, .25 + iso.value * .32); ctx.fillStyle = "rgba(60,110,170," + al + ")"; D.rrect(c, -31, 36, 62, 56 + iso.value * 14, 12); ctx.fill(); if (iso.value > 1){ ctx.fillStyle = "rgba(40,80,140," + al + ")"; D.rrect(c, -29, 112, 27, 60, 8); ctx.fill(); D.rrect(c, 2, 112, 27, 60, 8); ctx.fill(); D.rrect(c, -49, 36, 20, 60, 8); ctx.fill(); D.rrect(c, 29, 36, 20, 60, 8); ctx.fill(); } }
-      /* visage */
-      ctx.fillStyle = "#3a2a22"; ctx.beginPath(); ctx.arc(-7, -3, 2.2, 0, 7); ctx.arc(7, -3, 2.2, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#3a2a22"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, ta > 30 ? 10 : 6, 6, ta > 30 ? 1.2 * Math.PI : 0.15 * Math.PI, ta > 30 ? 1.8 * Math.PI : 0.85 * Math.PI); ctx.stroke();
-      ctx.restore();
-      /* sueur */
-      var nsw = Math.round(r.sweat / 12); for (var s = 0; s < Math.min(14, nsw); s++){ var sx = fx + (s % 2 ? 1 : -1) * (14 + (s * 13) % 34) * sc, sy = fy + 20 + (((tm * 55 + s * 29) % 90)) * sc; ctx.fillStyle = "rgba(47,127,209,.8)"; ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(sx - 2.6, sy - 1); ctx.lineTo(sx, sy - 7); ctx.lineTo(sx + 2.6, sy - 1); ctx.fill(); }
-      if (shiv > 0.05) D.label(c, "frissons", fx - 62 * sc - 28, fy + 70 * sc, {color: pal.red, size: 11});
-      if (r.sweat > 5) D.label(c, "sueur", fx + 62 * sc + 28, fy + 30 * sc, {color: pal.blue, size: 11});
-      D.label(c, vd > vc + .05 ? "vasodilatation" : vc > .05 ? "vasoconstriction" : "vaisseaux normaux", fx, 8 + sh - 14, {color: vd > vc ? pal.red : pal.acc, size: 11});
-      /* bilan chaleur : balance */
-      var bx = fx + 90 * sc + 40, bw = W - bx - 24, pr = r.prod, lo = Math.max(0, r.loss) + r.E, dT = dTh(r.net);
-      D.panel(c, bx - 10, 20, bw + 20, 230, {shadow: false, fill: "rgba(255,255,255,.88)"});
-      D.text(c, "Bilan de chaleur", bx + bw / 2, 38, {size: 12, color: pal.ink, weight: 900});
-      function bar(y, lab, val, col){ D.text(c, lab + " : " + S.fmt(val, 0) + " W", bx, y, {align: "left", size: 11.5, color: col, weight: 800}); D.rrect(c, bx, y + 10, bw, 16, 8); ctx.fillStyle = "#e3e7ed"; ctx.fill(); var wv = Math.max(6, bw * B5.cl(val / 400, 0, 1)); D.rrect(c, bx, y + 10, wv, 16, 8); ctx.fillStyle = col; ctx.fill(); }
-      bar(62, "Production", pr, pal.red); bar(114, "Pertes (peau + évaporation)", lo, pal.teal);
-      D.display(c, S.fmt(37 + dT, 1) + " °C", bx + bw / 2, 198, {w: Math.min(130, bw), h: 56, size: 22, caption: "température du corps (1 h)", color: Math.abs(dT) > .05 ? "#a31d0e" : "#13233a"});
-      D.text(c, "échelle 0–400 W", bx + bw, 154, {align: "right", size: 10, color: pal.grey});
-      /* ---------- courbes ---------- */
-      var gy = sh + 22; geo.gy = gy - 6;
-      D.panel(c, 8, gy - 4, W - 16, H - gy - 4, {shadow: false, fill: "#fbfcfe"});
-      var ax = D.axes(c, {x0: -10, x1: 40, y0: 0, y1: 100, xl: "T air (°C)  ·  glisse le repère", stepX: 10, stepY: 50, t: gy + 10, b: 36, l: 40, r: 18});
-      geo.ax = ax; D.text(c, "% du maximum", 14, gy + 4, {size: 11, color: pal.grey, align: "left"});
-      B5.poly(c, ax, a, pal.teal, 2.6); B5.poly(c, ax, b, pal.red, 2.6); B5.poly(c, ax, cc, pal.amber, 2.6);
-      D.legend(c, [[pal.teal, "vasoconstriction"], [pal.red, "frissons"], [pal.amber, "sudation"]], ax.R - 4, ax.T + 2, {align: "right"});
-      D.line(c, ax.X(ta), ax.T, ax.X(ta), ax.B, pal.ink, 1.5, [5, 4]);
-      ro.set(0, S.fmt(pr, 0) + " W"); ro.set(1, S.fmt(Math.max(0, r.loss), 0) + " W"); ro.set(2, S.fmt(r.sweat, 0) + " g/h"); ro.set(3, S.fmt(37 + dT, 1) + " °C");
-      if (dT < -0.05) nt.set("Régulation dépassée : malgré 4 fois la production de repos (frissons maximaux), le corps perd plus qu'il ne produit : hypothermie (≈ " + S.fmt(dT, 1) + " °C par heure).", "warn");
-      else if (dT > 0.05) nt.set("Évaporation maximale dépassée dans ce modèle : la température du corps monte de " + S.fmt(dT, 1) + " °C par heure.", "warn");
-      else if (r.regime === "froid") nt.set("Froid : vasoconstriction maximale puis frissons (" + S.fmt(r.shiv, 0) + " W supplémentaires) : la température se maintient à 37 °C.", "warn");
-      else if (r.regime === "chaud") nt.set("Chaud : vasodilatation maximale puis sudation (" + S.fmt(r.sweat, 0) + " g/h d'eau évaporée) : 37 °C maintenus.", "warn");
-      else nt.set("Zone de régulation par la seule circulation de la peau : vasoconstriction " + S.fmt(r.vc * 100, 0) + " %, vasodilatation " + S.fmt(r.vd * 100, 0) + " %.", "ok");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, FL = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), z = {T: 22};
+    var Ta = k.slider("Température de l'air", -10, 40, 1, 10, "°C", stop), iso = k.slider("Vêtements (0 = nu, 1 = habits légers, 2 = tenue chaude)", 0, 2, 0.25, 1, "", stop);
+    var demo = D.demo(k, function(){ iso.set(1); orb.remet(); drive(0); }), ro = k.readouts(["Production de chaleur", "Chaleur perdue par la peau", "Sudation", "Température du corps après 1 h"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    /* ---- modèle : bilan thermique d'un adulte au repos (80 W) ---- */
+    function bilan(T, v){ var P0 = 80, l0 = 14 * (33 - T) / (1 + 0.8 * v), o = {vc: 0, vd: 0, fr: 0, E: 0, net: 0, pe: l0, reg: "chaud"}; if (l0 <= 0){ o.E = P0 - l0; o.vd = 1; } else { var lC = l0 * 0.65, lD = l0 * 1.6; if (lC > P0){ o.vc = 1; o.fr = Math.min(240, lC - P0); o.pe = lC; o.net = P0 + o.fr - lC; o.reg = "froid"; } else if (lD >= P0){ var f = P0 / l0; o.pe = P0; if (f < 1) o.vc = (1 - f) / 0.35; else o.vd = (f - 1) / 0.6; o.reg = "peau"; } else { o.vd = 1; o.pe = lD; o.E = P0 - lD; } }
+      if (o.E > 700){ o.net = o.E - 700; o.E = 700; } o.pr = P0 + o.fr; o.su = o.E / 0.675; o.Tc = 37 + o.net * 3600 / 245000; return o; }
+    /* ---- démo ---- */
+    function drive(t){ var T = t < 8.2 ? D.lerp(22, 18, D.ease(D.u(t, 1.6, 3.2))) : t < 14.8 ? D.lerp(18, 0, D.ease(D.u(t, 8.4, 10.2))) : D.lerp(0, 35, D.ease(D.u(t, 15, 17.4))); z = {T: T, q1: t < 3.4, q2: t < 10.4, q3: t < 17.6}; Ta.set(Math.round(T)); }
+    var TI = [[0, ""],
+      [3.4, [["À 18 °C : "], ["vaisseaux serrés", SA]], ["moins de sang sous la peau, moins de chaleur perdue", "moins de chaleur perdue"]],
+      [8.2, "L'air descend encore"],
+      [10.4, [["À 0 °C : "], ["le muscle frissonne", OR]], ["il chauffe : 167 W produits au lieu de 80 W", "167 W produits au lieu de 80 W"]],
+      [14.8, "Et en plein été ?"],
+      [17.6, [["À 35 °C : "], ["la peau transpire", TU]], ["142 g de sueur s'évaporent par heure et refroidissent", "142 g de sueur évaporés par heure"]],
+      [22.4, [["Trois réponses : "], ["37 °C tenus", VE]], ["serrer ou ouvrir les vaisseaux, frissonner, transpirer", "vaisseaux, frissons, sueur"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, carte = p.y > G.yc; if (drag){ if (type === "up") drag = false; else if (A){ Ta.set(D.clamp(Math.round(A.ix(p.x)), -10, 40)); k.redraw(); } return; }
+      if (type === "down" && carte){ stop(); drag = true; Ta.set(D.clamp(Math.round(A.ix(p.x)), -10, 40)); k.redraw(); return; } if (orb.geste(type, p, carte)) return; if (type === "move") c.cv.style.cursor = carte ? "ew-resize" : "grab"; });
+    /* ---- bloc de peau : 1,8 × 1,1, hauteur 0,88 ; faces dessinées à plat, 100 unités = 1 ---- */
+    var a0 = -0.9, a1 = 0.9, b0 = -0.55, b1 = 0.55, hb = 0.88, hm = 24;
+    function face(ctx, Y, n, fn){ var L = n ? b1 - b0 : a1 - a0; Y.plan(ctx, n ? [a1, b1, hb] : [a0, b1, hb], n ? [0, -L, 0] : [L, 0, 0], [0, 0, -hb], function(x){ x.scale(0.01 / L, 0.01 / hb); x.beginPath(); x.rect(0, 0, 100 * L, 100 * hb); x.clip(); x.lineCap = x.lineJoin = "round"; fn(x, 100 * L, 100 * hb, n); }); }
+    function couches(x, L, h, n){ var i, j; x.fillStyle = D.lin(x, 0, 0, 0, 50, [[0, "#f7c3b0"], [1, "#eda292"]]); x.fillRect(0, 0, L, h);
+      /* épiderme, limite ondulée */
+      x.fillStyle = "#d98b6a"; x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.lineTo(L, 9); for (i = L; i >= 0; i -= 2) x.lineTo(i, 9 + 1.8 * Math.sin(i * 0.63)); x.closePath(); x.fill(); x.fillStyle = "#f3cfa8"; x.fillRect(0, 0, L, 3.2);
+      /* graisse */
+      x.fillStyle = "#f2c65a"; x.beginPath(); x.moveTo(0, 46); for (i = 0; i <= L; i += 4) x.lineTo(i, 46 + 1.4 * Math.sin(i * 0.21)); x.lineTo(L, h - hm); x.lineTo(0, h - hm); x.fill(); for (j = 0; j < 2; j++) for (i = 0; i < L / 9 + 1; i++){ var X = i * 10.4 + (j % 2) * 5.2 - 2, R = 4.7 + ((i * 7 + j * 3) % 5) * 0.18, Y0 = 51.2 + j * 7.6; x.fillStyle = D.rad(x, X - 1, Y0 - 1.2, 0.4, R, [[0, "#ffe9a8"], [1, "#f5d070"]]); x.beginPath(); x.arc(X, Y0, R, 0, 6.2832); x.fill(); }
+      if (n){ x.fillStyle = "rgba(70,20,30,.13)"; x.fillRect(0, 0, L, h); } }
+    /* vaisseaux : artère et veine profondes, montées, réseau superficiel de demi-largeur r */
+    function tube(x, P, r, col){ x.strokeStyle = D.shade(col, -0.28); x.lineWidth = 2 * r + 1; P(); x.stroke(); x.strokeStyle = col; x.lineWidth = 2 * r; P(); x.stroke(); x.strokeStyle = D.rgba("#ffffff", 0.22); x.lineWidth = r * 0.5; x.save(); x.translate(0, -r * 0.45); P(); x.stroke(); x.restore(); }
+    function vaisseaux(x, L, h, n, r){ var N = n ? 2 : 3, i, s = L / N, prof = h - hm - 3.5, ro0 = "#d8392f", bl = "#4a68b5", w = function(a){ return 24 + 1.6 * Math.sin(a * 0.09); };
+      tube(x, function(){ x.beginPath(); x.moveTo(-5, prof - 1.5); x.lineTo(L + 5, prof - 1.5); }, 2.5, bl); for (i = 0; i < N; i++){ var xv = s * (i + 0.72); tube(x, function(){ x.beginPath(); x.moveTo(xv, prof - 1); x.bezierCurveTo(xv + 2, 48, xv - 3, 38, xv, w(xv)); }, 0.8 + r * 0.45, bl); }
+      tube(x, function(){ x.beginPath(); x.moveTo(-5, prof - 9); x.lineTo(L + 5, prof - 9); }, 2.7, ro0); for (i = 0; i < N; i++){ var xa = s * (i + 0.28); tube(x, function(){ x.beginPath(); x.moveTo(xa, prof - 9); x.bezierCurveTo(xa - 2, 44, xa + 3, 34, xa, w(xa)); }, 0.8 + r * 0.45, ro0); }
+      tube(x, function(){ x.beginPath(); for (var a = -4; a <= L + 4; a += 4) x[a > -4 ? "lineTo" : "moveTo"](a, w(a)); }, r, "#e04a3c"); for (i = 0; i < N * 4; i++){ var xc = s / 4 * (i + 0.5), e = 0.4 + r * 0.2; tube(x, function(){ x.beginPath(); x.moveTo(xc - 3, w(xc)); x.quadraticCurveTo(xc - 3, 13, xc, 13); x.quadraticCurveTo(xc + 3, 13, xc + 3, w(xc)); }, e, "#e04a3c"); }
+      /* globules */
+      var nb = Math.round(L / 13); for (i = 0; i < nb; i++){ var u = ((i + 0.3 * n) / nb + FL * 0.5) % 1, X = u * (L + 8) - 4; x.fillStyle = "#8f1712"; x.beginPath(); x.ellipse(X, w(X) + (r > 3 ? ((i % 3) - 1) * r * 0.48 : 0), Math.min(2.6, r * 0.62), Math.min(1.7, r * 0.45), 0, 0, 6.2832); x.fill(); x.beginPath(); X = ((i + 0.5) / nb + T0 * 0.09) % 1 * (L + 8) - 4; x.ellipse(X, prof - 9, 1.9, 1.2, 0, 0, 6.2832); x.fill(); } }
+    /* glande sudoripare et son canal jusqu'au pore */
+    function glande(x, X, su){ var i, j, P = function(){ x.beginPath(); x.moveTo(X, 0); for (i = 0; i <= 36; i++) x.lineTo(X + 1.3 * Math.sin(i * 0.8), i); x.bezierCurveTo(X + 9, 40, X + 8, 49, X, 48); x.bezierCurveTo(X - 10, 47, X - 9, 38, X - 1, 39); x.bezierCurveTo(X + 5, 40, X + 4, 45, X - 1, 44.4); }; tube(x, P, 1.6, su > 0 ? "#37a9bd" : "#a9c3c9"); if (su > 0) for (j = 0; j < 4; j++){ var v = (j / 4 + T0 * 0.45) % 1; D.disc(x, X + 1.3 * Math.sin((36 - 36 * v) * 0.8), 36 - 36 * v, 1.15, "#eafcff"); } }
+    /* follicule du poil et petit muscle redresseur */
+    function poil(x, X, dr){ var d = D.lerp(10, 2, dr); x.strokeStyle = "#cf8d70"; x.lineWidth = 4.6; x.beginPath(); x.moveTo(X, 0); x.quadraticCurveTo(X + d * 0.35, 18, X + d, 38); x.stroke(); x.strokeStyle = "#6b4230"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(X, 0); x.quadraticCurveTo(X + d * 0.35, 18, X + d, 38); x.stroke(); D.disc(x, X + d, 39, 3.2, "#a5664b"); x.strokeStyle = "#c2523f"; x.lineWidth = 1.7 + dr; x.beginPath(); x.moveTo(X + d * 0.7, 28); x.lineTo(X + D.lerp(20, 15, dr), 11); x.stroke(); }
+    /* muscle : faisceaux de fibres striées ; ils tremblent */
+    function muscle(x, L, h, n, am){ var i, j, y0 = h - hm; x.fillStyle = D.lin(x, 0, y0, 0, h, [[0, "#c2433c"], [1, "#93262a"]]); x.fillRect(0, y0, L, hm); var N = 3, e = hm / N; for (j = 0; j < N; j++){ var f = function(a){ return y0 + e * (j + 0.5) + am * 1.5 * Math.sin(a * 0.16 + T0 * 46 + j * 1.9) + am * 0.7 * Math.sin(T0 * 61 + j); }; x.strokeStyle = "#dd6a5d"; x.lineWidth = e - 2.2; x.beginPath(); for (i = -4; i <= L + 4; i += 4) x[i > -4 ? "lineTo" : "moveTo"](i, f(i)); x.stroke(); x.strokeStyle = "rgba(120,20,24,.45)"; x.lineWidth = 1; for (i = 2; i < L; i += 5){ x.beginPath(); x.moveTo(i, f(i) - e / 2 + 1.6); x.lineTo(i, f(i) + e / 2 - 1.6); x.stroke(); } x.strokeStyle = "rgba(255,220,210,.35)"; x.lineWidth = 1.2; x.beginPath(); for (i = -4; i <= L + 4; i += 4) x[i > -4 ? "lineTo" : "moveTo"](i, f(i) - e * 0.24); x.stroke(); } if (n){ x.fillStyle = "rgba(50,0,10,.20)"; x.fillRect(0, y0, L, hm); } }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), T = on ? z.T : +Ta.value, is = +iso.value, r = bilan(T, is), i, f0 = function(v){ return D.fx(v, 0); };
+      ctx.save(); ctx.translate(-V.ox, 0); Q.fond(ctx, c.W / V.sc, H + 2); ctx.restore();
+      /* air : bleuté s'il fait froid, doré s'il fait chaud */
+      var ca = T < 15 ? ["#4f93dc", 0.26 * D.clamp((15 - T) / 20, 0, 1)] : ["#ffb13d", 0.34 * D.clamp((T - 24) / 14, 0, 1)]; if (ca[1] > 0.01) Q.scene(ctx, function(){ ctx.fillStyle = D.rad(ctx, W / 2, 230, 30, 300, [[0, D.rgba(ca[0], ca[1])], [1, D.rgba(ca[0], 0)]]); ctx.fillRect(-V.ox - 20, 0, W + 2 * V.ox + 40, H); });
+      var der = Math.abs(r.net) > 1; if (on && t < 3.4){ if (W < 590){ Q.head(ctx, W, "De −10 à 40 °C :", null); titre2(ctx, W, "comment rester à 37 °C ?"); } else Q.head(ctx, W, "De −10 à 40 °C : comment rester à 37 °C ?"); }
+      else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else if (der) Q.head(ctx, W, [["Régulation dépassée : "], [D.fx(r.Tc, 1) + " °C", SA]], r.net < 0 ? ["au bout d'une heure, malgré des frissons au maximum", "après 1 h, frissons au maximum"] : ["au bout d'une heure, malgré la sueur au maximum"]);
+      else if (r.reg === "froid") Q.head(ctx, W, [["Froid : "], ["le muscle chauffe", OR]], [f0(r.pr) + " W produits au lieu de 80 W : 37 °C tenus", f0(r.pr) + " W au lieu de 80 W : 37 °C tenus"]);
+      else if (r.reg === "peau") Q.head(ctx, W, [["Ni froid ni chaud : "], ["la peau suffit", SA]], ["les vaisseaux règlent seuls la chaleur perdue : 37 °C tenus", "les vaisseaux règlent seuls les 37 °C"]);
+      else Q.head(ctx, W, [["Chaud : "], ["la peau transpire", TU]], [f0(r.su) + " g de sueur évaporés par heure : 37 °C tenus", f0(r.su) + " g de sueur par heure : 37 °C tenus"]);
+      var yc = G.yc = 440, AB = (a1 - a0) + (b1 - b0) + 0.14, s = Math.min((W - 14) / (0.866 * AB), (yc - 20 - 130) / (0.5 * AB + hb + 0.1)), sh = r.fr > 0 ? Math.min(1, 0.35 + r.fr / 180) : 0, jx = Math.sin(T0 * 47) * 0.9 * sh, CY = yc - 20 - 0.25 * AB * s - 0.1 * s, Y = Q.cadre(s, W / 2 + jx, CY, dk, orb, [[a0 - 0.12, b0 - 0.12, hb + 0.2], [a1 + 0.12, b0 - 0.12, -0.1], [a0 - 0.12, b1 + 0.12, -0.1], [a1 + 0.12, b1 + 0.12, -0.1], [a1, b0, hb + 0.2], [a0, b1, hb + 0.2], [a1, b1, hb]], W, 104, yc - 12);
+      var froid = D.clamp((20 - T) / 15, 0, 1), rv = r.vd > 0 ? 3 + 3.5 * r.vd : 3 - 2.1 * r.vc, fl = rv;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "s", function(x){ Y.socle(x, a0 - 0.05, a1 + 0.05, b0 - 0.05, b1 + 0.05, {sol: dk ? "#dfe8f1" : "#e9eff6", ep: 0.1}); });
+        ctx.save(); [0, 1].forEach(function(n){ face(ctx, Y, n, function(x, L, hh){ couches(x, L, hh, n); muscle(x, L, hh, n, sh); vaisseaux(x, L, hh, n, rv); if (n){ glande(x, 33, r.su); poil(x, 84, froid); } else { poil(x, 30, froid); glande(x, 92, r.su); poil(x, 150, froid); } if (n){ x.fillStyle = "rgba(50,0,20,.10)"; x.fillRect(0, 0, L, hh); } }); }); ctx.restore();
+        /* dessus de la peau : teinte selon le sang qui y passe */
+        var pe = r.vd > 0.02 ? D.mix("#f0c3a2", "#ee9a82", r.vd) : D.mix("#f0c3a2", "#ecd9cf", r.vc); if (dk) pe = D.mix(pe, "#3a2a3a", 0.18); Y.poly(ctx, [[a0, b0, hb], [a1, b0, hb], [a1, b1, hb], [a0, b1, hb]], pe); ctx.strokeStyle = D.rgba("#9a5a40", 0.22); ctx.lineWidth = 1; for (i = 1; i < 9; i++){ var P = [], j; for (j = 0; j <= 16; j++){ var aj = a0 + (a1 - a0) * j / 16, q = Y.I(aj, b0 + (b1 - b0) * i / 9 + 0.022 * Math.sin(aj * 7 + i * 1.7), hb); P.push(q); } D.line(ctx, P, D.rgba("#9a5a40", 0.20), 1); } D.line(ctx, [[a0, b1], [a1, b1], [a1, b0]].map(function(q){ return Y.I(q[0], q[1], hb); }), D.rgba("#ffffff", 0.55), 1.4);
+        /* ce qui est posé sur la peau : tissu, poils, gouttes, chaleur */
+        var O = [], bt = b0 + 0.46; if (is > 0) O.push([0, b0 + 0.05, function(){ var e = 0.045 + 0.06 * is, cb = is > 1.1 ? "#3f6ea8" : "#6f98c9", z0 = hb + 0.045; if (dk) cb = D.mix(cb, "#101a2b", 0.25); Y.poly(ctx, [[a0, bt, hb], [a1, bt, hb], [a1, bt + 0.07, hb], [a0, bt + 0.07, hb]], "#5b2f20", 0.16); Y.boite(ctx, a0 - 0.03, b0 - 0.03, z0, a1 - a0 + 0.06, bt - b0, e, cb); for (i = 1; i < 60; i++){ var a = a0 - 0.03 + (a1 - a0 + 0.06) * i / 60; D.line(ctx, [Y.I(a, b0 - 0.03, z0 + e), Y.I(a, bt - 0.03, z0 + e), Y.I(a, bt - 0.03, z0)], "rgba(255,255,255,.13)", 1); } D.line(ctx, [Y.I(a0 - 0.03, bt - 0.075, z0 + e), Y.I(a1 + 0.03, bt - 0.075, z0 + e)], "rgba(255,255,255,.85)", 1.6, [6, 4]); Y.plan(ctx, [a0 + 0.1, b0 + 0.02, z0 + e], [1.6, 0, 0], [0, 0.34, 0], function(x){ x.scale(1 / 160, 1 / 34); x.font = "800 21px Mulish, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText("vêtement", 80, 17); }); }]);
+        var ld = D.lerp(0.13, 0.02, froid); [[-0.80, 0.02], [-0.57, 0.42], [-0.42, 0.14], [-0.22, 0.38], [0.02, 0.06], [0.16, 0.44], [0.34, 0.22], [0.52, 0.02], [0.66, 0.42], [0.82, 0.14], [-0.74, 0.32], [0.6, 0.55], [-0.60, 0.55]].forEach(function(q, n0){ O.push([q[0], q[1], function(){ var A = Y.I(q[0], q[1], hb), B = Y.I(q[0] - ld, q[1] + ld * 0.3, hb + D.lerp(0.13, 0.21, froid)), M1 = Y.I(q[0] - ld * 0.3, q[1], hb + 0.1); if (froid > 0.1){ ctx.fillStyle = D.rgba("#c98a6c", 0.5 * froid); ctx.beginPath(); ctx.ellipse(A[0], A[1], Y.rx * 0.028, Y.ry * 0.03, 0, 0, 6.2832); ctx.fill(); } ctx.strokeStyle = "#4a2c1d"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo(M1[0], M1[1], B[0], B[1]); ctx.stroke(); }]); });
+        if (r.su > 0) [[-0.68, 0.16], [-0.30, 0.04], [-0.08, 0.26], [0.22, 0.10], [0.50, 0.34], [0.72, 0.28], [-0.48, 0.36], [0.06, 0.48], [0.36, 0.44], [-0.82, 0.44], [0.82, 0.46], [0.02, 0.54]].forEach(function(q, n0){ O.push([q[0], q[1] + 0.01, function(){ var u = (T0 * 0.16 + n0 * 0.37) % 1, g = Math.min(1, r.su / 160) * (u < 0.7 ? 0.45 + 0.55 * u / 0.7 : 1 - (u - 0.7) / 0.3 * 0.55), A = Y.I(q[0], q[1], hb), R = Y.S * 0.048 * g; ctx.fillStyle = D.rgba("#5b2f20", 0.22); ctx.beginPath(); ctx.ellipse(A[0] + 1.5, A[1] + 1.2, R * 1.15, R * 0.7, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = D.rad(ctx, A[0] - R * 0.3, A[1] - R * 0.7, R * 0.1, R * 1.5, [[0, "#f2fdff"], [0.5, "#8fdbe8"], [1, "#2f9fb8"]]); ctx.beginPath(); ctx.ellipse(A[0], A[1], R, R * 0.62, 0, 0, Math.PI); ctx.ellipse(A[0], A[1], R, R * 1.05, 0, Math.PI, 6.2832); ctx.fill(); var k0 = (T0 * 0.5 + n0 * 0.29) % 1; if (n0 % 2 === 0){ ctx.save(); ctx.globalAlpha *= 0.75 * Math.sin(Math.PI * k0); ctx.strokeStyle = TU; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (var j = 0; j <= 8; j++) ctx[j ? "lineTo" : "moveTo"](A[0] + 3 * Math.sin(j * 0.9 + T0 * 3 + n0), A[1] - R - 4 - 26 * k0 - j * 2.6); ctx.stroke(); ctx.restore(); } }]); });
+        var la = 0.09 + 0.30 * Math.min(1, Math.abs(r.pe) / 200), pu = 0.03 * Math.sin(T0 * 4); if (Math.abs(r.pe) > 4) [[-0.62, 0.28], [0.1, 0.3], [0.68, 0.22]].forEach(function(q){ O.push([q[0], q[1] + 0.02, function(){ var z1 = hb + 0.06 + pu, z2 = z1 + la; Y.fleche(ctx, [q[0], q[1], r.pe > 0 ? z1 : z2], [q[0], q[1], r.pe > 0 ? z2 : z1], 3 + 5 * Math.min(1, Math.abs(r.pe) / 200), "#ff6a2a"); }]); });
+        Y.trie(ctx, O);
+        /* neige légère quand il gèle */
+        if (T <= 2) for (i = 0; i < 22; i++){ var u = (T0 * 0.15 + i * 0.7549) % 1, x1 = W * ((i * 0.5698 + 0.03 * Math.sin(T0 + i)) % 1), y1 = 84 + u * 250; D.disc(ctx, x1, y1, 1.4 + (i % 3) * 0.5, "rgba(255,255,255," + 0.95 * Math.min(1, (1 - u) * 4, u * 8) * D.clamp((3 - T) / 2, 0, 1) + ")"); }
+      });
+      /* étiquettes */
+      var fs = mob ? 14 : 15, yt = mob ? 112 : 116; Q.tag(ctx, 12, yt, [["air : " + f0(T) + " °C", BL, fs + 1]], null, null, W); Q.tag(ctx, W - 12, yt, [["corps : " + D.fx(r.Tc, 1) + " °C", der ? SA : VE, fs + 1]], null, null, W);
+      var p1 = Y.I(a0 + 0.34, b1, hb - 0.25), p2 = r.su > 0 ? Y.I(a1, b1 - 0.33, hb - 0.42) : Y.I(a1, b1 - 0.5, 0.12), ve = r.vc > 0.35 ? "serrés" : r.vd > 0.8 ? "grand ouverts" : r.vd > 0.35 ? "ouverts" : "normaux"; Q.tag(ctx, 12, yc - 34, [["vaisseaux", 0, fs - 1], [ve, SA, fs]], p1[0], p1[1], W);
+      Q.tag(ctx, W - 12, yc - 34, r.su > 0 ? [["sueur", 0, fs - 1], [f0(r.su) + " g/h", TU, fs]] : [["muscle", 0, fs - 1], [r.fr > 0 ? "+ " + f0(r.fr) + " W" : "au repos", r.fr > 0 ? OR : GR, fs]], p2[0], p2[1], W);
+      if (!on && !SFA.studio) orb.conseil(ctx, W / 2, 86, T0);
+      /* ---- carte : frissons et sueur en watts, vaisseaux en ruban ---- */
+      Q.carte(ctx, 12, yc, W - 24, H - yc - 12); var ym = 0, TT, K = []; for (TT = -10; TT <= 40.01; TT += 0.5){ var q = bilan(TT, is); K.push([TT, q]); ym = Math.max(ym, q.fr, q.E); } var y1 = ym > 150 ? 250 : 150, o = {L: 54, R: W - 34, T: yc + 38, B: H - 70, x0: -10, x1: 40, y0: 0, y1: y1, xt: [-10, 0, 10, 20, 30, 40].map(function(v){ return [v, null]; }), yt: [0, y1 === 150 ? 50 : 100, y1 === 150 ? 100 : 200].map(function(v){ return [v, null]; })}, A = G.A = D.plot(ctx, o);
+      o.yt.forEach(function(v){ D.T(ctx, "" + v[0], A.L - 8, A.Y(v[0]), {s: 13.5, w: 600, c: D.MUT, a: "right"}); }); o.xt.forEach(function(v){ D.T(ctx, D.fx(v[0], 0), A.X(v[0]), A.B + 29, {s: 13.5, w: 600, c: D.MUT}); }); D.T(ctx, "W", A.L - 8, A.T - 13, {s: 13.5, w: 700, c: D.MUT, a: "right"}); D.T(ctx, "température de l'air (°C)", A.R + 10, H - 24, {s: 13.5, w: 700, c: BL, a: "right"});
+      var lx = [["frissons", OR], ["sueur", TU], ["vaisseaux", SA]], wl = lx.map(function(l){ return D.tw(ctx, l[0], 14, 800) + 24; }), xl = A.L + Math.max(0, (A.R - A.L - wl[0] - wl[1] - wl[2] - 24) / 2); lx.forEach(function(l, n){ D.line(ctx, [[xl, yc + 18], [xl + 15, yc + 18]], l[1], n === 2 ? 7 : 3.2); D.T(ctx, l[0], xl + 21, yc + 18.5, {s: 14, w: 800, c: l[1], a: "left"}); xl += wl[n] + 12; });
+      /* ruban des vaisseaux, sous l'axe */
+      var yr = A.B + 11; D.raw(ctx, function(){ ctx.fillStyle = D.nt(ctx, SA); ctx.beginPath(); K.forEach(function(q, n){ var e = q[1].vd > 0 ? 3.2 + 2.6 * q[1].vd : 3.2 - 2.2 * q[1].vc; ctx[n ? "lineTo" : "moveTo"](A.X(q[0]), yr - e); }); K.slice().reverse().forEach(function(q){ var e = q[1].vd > 0 ? 3.2 + 2.6 * q[1].vd : 3.2 - 2.2 * q[1].vc; ctx.lineTo(A.X(q[0]), yr + e); }); ctx.fill(); });
+      function trace(cle, a, b, col){ var P = K.filter(function(q, n){ return q[0] >= a - 0.01 && q[0] <= b + 0.01 && (q[1][cle] > 0 || n && K[n - 1][1][cle] > 0 || K[n + 1] && K[n + 1][1][cle] > 0); }).map(function(q){ return [A.X(q[0]), A.Y(q[1][cle])]; }); if (P.length > 1) D.line(ctx, P, col, 3.2); }
+      var mn = on ? (t < 8.4 ? T : t < 15 ? T : 0) : -10, mx = on ? (t < 15 ? 22 : Math.max(22, T)) : 40; if (on && t > 22.4){ var ut = D.ease(D.u(t, 22.5, 23.6)); mn = -10 * ut; mx = 35 + 5 * ut; } trace("fr", mn, mx, OR); trace("E", mn, mx, TU);
+      var xT = A.X(T); D.line(ctx, [[xT, A.T - 2], [xT, A.B + 17]], BL, 1.8, [5, 4]); if (r.fr > 0) D.dot(ctx, xT, A.Y(r.fr), OR, 5.5); if (r.su > 0) D.dot(ctx, xT, A.Y(r.E), TU, 5.5); if (!on) D.appel(ctx, xT, A.B, 9, BL, T0); D.dot(ctx, xT, A.B, BL, 7.5); V.end();
+      /* cases et note */
+      var qm = on && (z.q1 || t >= 8.2 && z.q2 || t >= 14.8 && z.q3); ro.set(0, qm ? "?" : f0(r.pr) + " W"); ro.set(1, qm ? "?" : f0(r.pe) + " W"); ro.set(2, qm ? "?" : f0(r.su) + " g/h"); ro.set(3, qm ? "?" : D.fx(r.Tc, 1) + " °C");
+      if (on) nt("Adulte au repos en habits légers, modèle simplifié. Frissons et sueur sont donnés en watts : la chaleur que les uns ajoutent, celle que l'autre évacue.");
+      else if (r.net < -1) nt("Régulation dépassée : malgré 4 fois la production de repos (frissons au maximum), le corps perd plus de chaleur qu'il n'en produit. C'est l'hypothermie (" + D.fx(r.Tc - 37, 1) + " °C par heure).", "warn");
+      else if (r.reg === "froid") nt("Froid : vaisseaux serrés au maximum, puis frissons (" + f0(r.fr) + " W de plus). La température reste à 37 °C.");
+      else if (r.reg === "peau") nt("Zone où la peau suffit : les vaisseaux sont " + (r.vc > 0 ? "serrés à " + f0(r.vc * 100) + " %" : "dilatés à " + f0(r.vd * 100) + " %") + " de leur maximum, sans frissons ni sueur.", "ok");
+      else nt("Chaud : vaisseaux grand ouverts, puis sueur (" + f0(r.su) + " g d'eau évaporée par heure)." + (r.pe < 0 ? " L'air est plus chaud que la peau : il réchauffe le corps, et la sueur doit évacuer toute la chaleur." : " La température reste à 37 °C.")); }
+    function titre2(ctx, W, t){ D.raw(ctx, function(){ ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; var s = 24; do { ctx.font = "900 " + s + "px Mulish, system-ui, sans-serif"; s -= 0.5; } while (ctx.measureText(t).width > W - 32 && s > 18); ctx.fillStyle = D.dk(ctx) ? "#ffffff" : "#10305c"; ctx.fillText(t, W / 2, 62); ctx.restore(); }); }
+    drive(0); k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } var b = bilan(demo.on ? z.T : +Ta.value, +iso.value); FL += dt * (b.vd > 0 ? 0.20 + 0.16 * b.vd : 0.20 - 0.15 * b.vc); render(); }).play();
   }
 });
+})();
+/* </v8 b5-c04-temperature> */
 
 /* ---------- coup de chaleur ---------- */
 function ps(T){ return 0.6112 * Math.exp(17.62 * T / (243.12 + T)); }    /* kPa */

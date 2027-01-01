@@ -487,3 +487,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : lentille-image (maquette), Amortissement (style 1), MCUA (scène gardée, démo) ; retouches yung, son-decibels, Relation-v-f, ub-c05-michaelis-menten, p5-c04-chocs.
 - Vague 11 : el-interface-dielectrique, Bernouilli- (maquettes), diagramme-forces (manuel), oeil, potentiel-electronvolt (style 1) ; retouches c3-c01-distillation, p6-c06-corde-onde.
 - Vague 11 : radioactivite, impulsion (maquettes), action-reaction (scène gardée) ; retouches kirchhoff-deux-mailles, ub-c10-lotka-volterra, p6-c06-ola, m6-c04-riemann.
+- Vague 11 : pendule-2D-3D (maquette), resistance-pouillet-joule (manuel), bulles-laplace (style 1) ; retouches Amortissement, c4-c01-neutralisation, us-c10-droite-moindres-carres, m6-c03-vitesse-trajet.

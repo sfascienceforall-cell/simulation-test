@@ -149,180 +149,248 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#FL">Mécanique des fluides</a>›<b>Deux bulles de savon reliées : loi de Laplace</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Mécanique des fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Deux bulles de savon reliées : loi de Laplace</h1><p>Deux bulles de rayons différents, un tube, un robinet : laquelle se vide dans l'autre ? Prédis, ouvre, observe.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Mécanique des fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Deux bulles de savon reliées : loi de Laplace</h1><p>Deux bulles de savon reliées par un tube : ouvre le robinet et regarde laquelle se vide. La courbe ΔP = 4γ/R donne l'explication.</p></div>
 <section class="sfa-sim">
 <style>
-.bl-wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
-@media (max-width:760px){.bl-wrap{grid-template-columns:1fr}}
-.bl-wrap canvas{width:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
-#blScene{height:420px}#blGraph{height:420px}
-@media (max-width:760px){#blScene{height:330px}#blGraph{height:300px}}
-.bl-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
-.bl-row .lab{min-width:170px;font:700 13px var(--f-ui,system-ui);color:var(--ink2,#2c3a4e)}
-.bl-row input[type=range]{flex:1;min-width:140px}
-.bl-row .v{min-width:90px;font:600 13px var(--f-num,ui-monospace,monospace);text-align:right}
-.bl-btn{font:700 13px var(--f-ui,system-ui);padding:9px 13px;border-radius:8px;border:1px solid var(--line2,#d3d9e2);background:#fff;color:var(--ink,#0f1b2d);cursor:pointer}
-.bl-btn.go{background:#0e7490;border-color:#0e7490;color:#fff}.bl-btn:disabled{opacity:.45;cursor:default}
-.bl-btn.pick{border-radius:999px}.bl-btn.pick.on{background:#13233a;color:#fff;border-color:#13233a}
-.bl-read{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
-.bl-read div{border:1px solid var(--line,#e3e7ed);border-radius:9px;padding:8px 10px;background:#fbfcfd}
-.bl-read small{display:block;font:700 10.5px var(--f-ui,system-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#5f6b7a)}
-.bl-read b{font:700 16px var(--f-num,ui-monospace,monospace)}
-.bl-note{margin:12px 0 0;padding:10px 14px;border:1px solid var(--line,#e3e7ed);border-left:4px solid #0e7490;border-radius:6px;background:#fff;font:500 14px/1.55 var(--f-ui,system-ui)}
-.bl-note.win{border-left-color:#15803d;background:#f0fdf4}.bl-note.ko{border-left-color:#c2410c;background:#fff7ed}
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
 </style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Deux bulles de savon pendent aux deux bouts d'un tube de verre fermé par un robinet. Quand on l'ouvre, la petite bulle se vide dans la grande. En bas, la surpression de chaque bulle sur la courbe 4 gamma sur R. Touche le robinet pour l'ouvrir, glisse le bord d'une bulle pour changer son rayon."></canvas>
 
-<div class="bl-row" style="margin-top:0"><b style="font:800 13.5px var(--f-ui,system-ui)">Prédis d'abord : à l'ouverture du robinet…</b>
-  <button class="btn bl-btn pick" data-p="petite">la petite bulle grossit</button>
-  <button class="btn bl-btn pick" data-p="egal">elles s'égalisent</button>
-  <button class="btn bl-btn pick" data-p="grande">la grande grossit</button>
-  <button class="btn bl-btn pick" data-p="rien">rien ne bouge</button>
+<div class="row">
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="bOpen">Ouvrir le robinet</button>
+  <button class="btn" id="bReset">Recommencer</button>
+  <button class="btn" id="bEgal">Deux bulles égales</button>
 </div>
-<div class="bl-wrap" style="margin-top:10px">
-  <canvas id="blScene" aria-label="Deux bulles de savon reliées par un tube avec robinet"></canvas>
-  <canvas id="blGraph" aria-label="Surpression de Laplace en fonction du rayon"></canvas>
-</div>
-<div class="bl-row">
-  <button class="btn bl-btn go" id="blOpen">Ouvrir le robinet</button>
-  <button class="btn bl-btn" id="blReset">Recommencer</button>
-  <span style="flex:1"></span>
-  <button class="btn bl-btn" id="blFast">Vitesse ×1</button>
-</div>
-<div class="bl-row"><span class="lab">R₁ rayon de la bulle de gauche</span><input type="range" id="blR1" min="0.8" max="4" step="0.1" value="1.5"><span class="v" id="blR1v"></span></div>
-<div class="bl-row"><span class="lab">R₂ rayon de la bulle de droite</span><input type="range" id="blR2" min="0.8" max="4" step="0.1" value="3"><span class="v" id="blR2v"></span></div>
-<div class="bl-row"><span class="lab">γ tension superficielle de l'eau savonneuse</span><input type="range" id="blG" min="20" max="40" step="1" value="25"><span class="v" id="blGv"></span></div>
-<div class="bl-read">
-  <div><small>Surpression bulle gauche</small><b id="rP1"></b></div>
-  <div><small>Surpression bulle droite</small><b id="rP2"></b></div>
-  <div><small>Rayons actuels</small><b id="rR"></b></div>
-  <div><small>Rayon final prévu ∛(R₁³ + R₂³)</small><b id="rRf"></b></div>
-</div>
-<div class="bl-note" id="blNote"></div>
+<div class="row sl"><span class="pill" style="color:#b4530a">R₁ &nbsp;rayon de la bulle de gauche</span><input type="range" id="R1" min="0.8" max="4" step="0.1" value="1.5" style="accent-color:#d9650f"><span class="val" id="R1v" style="color:#b4530a"></span></div>
+<div class="row sl"><span class="pill" style="color:#1f5fbf">R₂ &nbsp;rayon de la bulle de droite</span><input type="range" id="R2" min="0.8" max="4" step="0.1" value="3" style="accent-color:#1f5fbf"><span class="val" id="R2v" style="color:#1f5fbf"></span></div>
+<div class="row sl"><span class="pill">γ &nbsp;tension superficielle de l'eau savonneuse</span><input type="range" id="ga" min="20" max="40" step="1" value="25"><span class="val" id="gav"></span></div>
+<div class="row"><span class="hint">Touche le robinet pour l'ouvrir ou le refermer ; glisse le bas d'une bulle pour changer son rayon.</span></div>
+
+<div class="fml" id="fml"></div>
+<div class="info" id="info"></div>
 
 <script>
 (function(){
-  "use strict";
-  var $=function(i){return document.getElementById(i)};
-  var cS=$("blScene"), cG=$("blGraph"), xS=cS.getContext("2d"), xG=cG.getContext("2d");
-  var A=0.45; /* rayon intérieur du tube (cm) */
-  /* chaque bulle : volume V (cm³) ; tant que V > demi-sphère de rayon A, c'est une sphère « posée » sur le tube ;
-     en dessous, c'est une calotte de base A dont le rayon de courbure grandit quand elle s'aplatit */
-  var st={V:[0,0],R0:[1.5,3],open:false,pred:null,t:0,spd:1,hist:[],done:false,parts:[]};
-  var VHEMI=2/3*Math.PI*A*A*A;
-  function sphV(R){return 4/3*Math.PI*R*R*R}
-  function geom(V){
-    if(V>=VHEMI){ /* sphère de rayon R tronquée par le tube : on néglige la petite partie coupée */
-      var R=Math.cbrt(V/(4/3*Math.PI)); return {R:Math.max(R,A),h:null,cap:false}; }
-    /* calotte : V = πh²(3Rc−h)/3 avec Rc = (A²+h²)/(2h) -> V = πh(3A²+h²)/6 ; on résout en h */
-    var lo=0,hi=A; for(var i=0;i<50;i++){ var m=(lo+hi)/2, v=Math.PI*m*(3*A*A+m*m)/6; if(v<V) lo=m; else hi=m; }
-    var h=(lo+hi)/2; return {R:h>1e-6?(A*A+h*h)/(2*h):1e9,h:h,cap:true};
-  }
-  function dP(R,g){ return 4*g*1e-3/(R*1e-2); } /* Pa : bulle de savon = deux surfaces -> 4γ/R */
-  function fmt(x,d){return x.toFixed(d).replace(".",",")}
-  function reset(){ st.R0=[+$("blR1").value,+$("blR2").value]; st.V=[sphV(st.R0[0]),sphV(st.R0[1])]; st.open=false; st.t=0; st.hist=[]; st.done=false; st.parts=[]; $("blOpen").disabled=false; $("blOpen").textContent="Ouvrir le robinet"; push(); }
-  function push(){ st.hist.push([st.t,geom(st.V[0]).R,geom(st.V[1]).R]); if(st.hist.length>600) st.hist.shift(); }
-  ["blR1","blR2","blG"].forEach(function(id){ $(id).addEventListener("input",function(){ if(id!=="blG"||!st.open) reset(); }); });
-  $("blOpen").onclick=function(){ if(!st.pred){ note("Choisis d'abord ta prédiction au-dessus de la simulation.","ko",true); return; } st.open=true; this.disabled=true; this.textContent="Robinet ouvert"; };
-  $("blReset").onclick=function(){ reset(); };
-  $("blFast").onclick=function(){ st.spd=st.spd===1?4:st.spd===4?0.25:1; this.textContent="Vitesse ×"+(st.spd===0.25?"¼":st.spd); };
-  document.querySelectorAll("[data-p]").forEach(function(b){ b.onclick=function(){ if(st.open) return; st.pred=b.dataset.p; document.querySelectorAll("[data-p]").forEach(function(o){o.classList.toggle("on",o===b)}); }; });
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const TF=22,A=.45,VH=2/3*Math.PI*A*A*A,GRN='#0f7a5c',ROU='#c8372d',C1='#c9560a',C2='#1f5fbf',TO=7.7,TD=5.7;
+design=w=>620;
+let R0=[1.5,3],ga=25,ouv=0,prog=0,ouvert=false,clk=0,G={};
+/* ---------- physique : sphère au bout du tube (rayon intérieur A) ; en dessous de la demi-sphère, calotte qui s'aplatit ---------- */
+const sphV=R=>4/3*Math.PI*R*R*R,dP=R=>.4*ga/R;                      // Pa, R en cm, γ en mN/m : 4γ/R
+function geom(V){if(V>=VH)return{R:Math.max(Math.cbrt(V/(4/3*Math.PI)),A),cap:false};let lo=0,hi=A;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(Math.PI*m*(3*A*A+m*m)/6<V)lo=m;else hi=m;}const h=(lo+hi)/2;return{R:h>1e-6?(A*A+h*h)/(2*h):1e9,h,cap:true};}
+const ecart=(V,T)=>dP(geom(V).R)-dP(geom(T-V).R);
+/* vidange calculée une fois : débit proportionnel à l'écart de pression ; table [t, volume de la bulle 1] */
+const MEM={};
+function traj(){const k=[R0[0].toFixed(2),R0[1].toFixed(2),ga].join();if(MEM.k===k)return MEM;const V0=sphV(R0[0]),T=V0+sphV(R0[1]),L=[[0,V0]];let V=V0,t=0;const d0=ecart(V,T);
+  if(Math.abs(d0)>1e-6)for(let i=0;i<4000;i++){const d=ecart(V,T),dt=Math.min(.5,.012*Math.min(V,T-V)/(.9*Math.abs(d))+1e-5);let n=V-.9*d*dt;if(ecart(n,T)*d0<=0){let lo=V,hi=n;for(let j=0;j<50;j++){const m=(lo+hi)/2;if(ecart(m,T)*d0>0)lo=m;else hi=m;}V=lo;t+=dt;L.push([t,V]);break;}V=n;t+=dt;L.push([t,V]);if(Math.abs(ecart(V,T))<.02)break;}
+  Object.assign(MEM,{k,L,T,tf:t,fix:Math.abs(d0)<=1e-6});return MEM;}
+function volumes(){const M=traj();if(M.fix||prog<=0)return[sphV(R0[0]),sphV(R0[1])];const t=prog*M.tf,L=M.L;let a=0,b=L.length-1;while(b-a>1){const m=(a+b)>>1;if(L[m][0]<=t)a=m;else b=m;}const u=clamp((t-L[a][0])/(L[b][0]-L[a][0]||1),0,1),V=lerp(L[a][1],L[b][1],u);return[V,M.T-V];}
+const RF=()=>Math.cbrt(R0[0]**3+R0[1]**3),egal=()=>Math.abs(R0[0]-R0[1])<.05;
 
-  var last=performance.now(), forced=null;
-  function step(dt){
-    if(!st.open||st.done) return;
-    var g=+$("blG").value, G=[geom(st.V[0]),geom(st.V[1])], p=[dP(G[0].R,g),dP(G[1].R,g)];
-    var K=0.9, total=0, n=40, h=dt*st.spd/n;   /* conductance du tube (cm³ par s et par Pa) ; petits pas pour ne pas dépasser l'équilibre */
-    for(var k=0;k<n&&!st.done;k++){
-      var d0=dP(geom(st.V[0]).R,g)-dP(geom(st.V[1]).R,g), q=K*d0*h;
-      var V0=st.V[0], V1=st.V[1]; st.V[0]=V0-q; st.V[1]=V1+q;
-      var d1=dP(geom(st.V[0]).R,g)-dP(geom(st.V[1]).R,g);
-      if(d0*d1<0||Math.abs(d1)<0.03){ /* on a franchi l'équilibre : on le cherche par dichotomie */
-        var lo=0, hi=q; for(var it=0;it<40;it++){ var m=(lo+hi)/2, dm=dP(geom(V0-m).R,g)-dP(geom(V1+m).R,g); if(dm*d0>0) lo=m; else hi=m; }
-        st.V[0]=V0-lo; st.V[1]=V1+lo; q=lo; st.done=true; }
-      total+=q;
-    }
-    q=total; st.t+=dt*st.spd;
-    /* particules d'air dans le tube */
-    if(Math.random()<0.6) st.parts.push({u:q>0?0:1,d:q>0?1:-1});
-    st.parts.forEach(function(o){o.u+=o.d*dt*1.2}); st.parts=st.parts.filter(function(o){return o.u>=0&&o.u<=1});
-    push();
-  }
+/* ---------- démo ---------- */
+const TI=[[0,'Laquelle des deux se vide ?'],[3.2,[['La petite pousse '],['2 fois plus',C1]],['6,7 Pa dedans, contre 3,3 Pa dans la grande']],[6.8,'On ouvre le robinet'],[8.9,[['La petite '],['se vide dans la grande',C1]],['plus elle rétrécit, plus elle pousse']],[13.6,[['Équilibre : '],['3,2 Pa partout',GRN]],['il ne reste à gauche qu\'une calotte presque plate','à gauche, une calotte presque plate']],[17.4,[['C\'est '],['la petite',C1],[' qui se vide']],['pression ΔP = 4γ/R : petit rayon, forte pression','petit rayon, forte pression']]];
+function drive(t){R0=[1.5,3];ga=25;ouv=ease(seg(t,7,7.6));ouvert=t>7.3;prog=seg(t,TO,TO+TD);}
+const nuit=c=>!C.dk?c:c===GRN?C.green:c===ROU?C.red:c===C1?C.orange:c===C2?C.blue:c;
+function titre(big,small,al){const P=typeof big==='string'?[[big]]:big;let s=W<440?25:28;const tot=()=>P.reduce((a,p)=>a+tw(p[0],s,800),0);while(s>15&&tot()>W-30)s-=.5;ctx.save();ctx.globalAlpha=al==null?1:al;let x=(W-tot())/2;P.forEach(p=>{x+=T(p[0],x,32,{s,w:800,a:'left',c:p[1]?nuit(p[1]):C.ink});});if(small){const L=[].concat(small),q=L.find(z=>tw(z,15.5,700)<=W-28)||L[L.length-1];T(q,W/2,60,{s:fit(q,15.5,700,W-28,12),w:700,c:C.mut});}ctx.restore();}
+function tete(g){if(demo.on){let a=TI[0];TI.forEach(z=>{if(demo.t>=z[0])a=z;});titre(a[1],a[2],a[0]?seg(demo.t,a[0],a[0]+.3):1);return;}
+  const p=g.map(q=>dP(q.R)),f=v=>fr(v,1)+' Pa',petit=R0[0]<R0[1]?'gauche':'droite';if(egal())return titre([['Même rayon : '],['même pression',GRN]],[f(p[0])+' des deux côtés : rien ne bouge, même robinet ouvert',f(p[0])+' des deux côtés : rien ne bouge']);
+  if(prog>=1)return titre([['Équilibre : '],[f(p[0])+' partout',GRN]],g[0].cap||g[1].cap?['calotte et bulle ont la même courbure : R = '+fr(g[g[0].cap?1:0].R,2)+' cm']:'');
+  if(ouvert)return titre([['La petite '],['se vide dans la grande',C1]],[f(Math.max(...p))+' contre '+f(Math.min(...p))+' : l\'air va vers la pression la plus faible',f(Math.max(...p))+' contre '+f(Math.min(...p))]);
+  titre([['À '+petit+' : '],['la plus forte pression',C1]],['ΔP = 4γ/R : '+f(p[0])+' à gauche, '+f(p[1])+' à droite',f(p[0])+' à gauche, '+f(p[1])+' à droite']);}
 
-  function size(c,ctx){ var r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);} ctx.setTransform(d,0,0,d,0,0); return {w:r.width,h:r.height}; }
-  function bubble(x,cx,cy,G,dir,sc){
-    /* dir = -1 : bulle à gauche du bout de tube situé en cx ; +1 : à droite */
-    var a=A*sc, gr;
-    if(!G.cap){ var R=G.R*sc, ccx=cx+dir*Math.sqrt(Math.max(0,R*R-a*a));
-      gr=x.createRadialGradient(ccx-R*0.35,cy-R*0.4,R*0.1,ccx,cy,R); gr.addColorStop(0,"rgba(255,255,255,.95)"); gr.addColorStop(0.55,"rgba(186,230,253,.35)"); gr.addColorStop(0.85,"rgba(196,181,253,.35)"); gr.addColorStop(1,"rgba(251,207,232,.6)");
-      x.fillStyle=gr; x.beginPath(); x.arc(ccx,cy,R,0,6.283); x.fill(); x.strokeStyle="rgba(99,102,241,.55)"; x.lineWidth=1.6; x.stroke();
-      x.fillStyle="rgba(255,255,255,.85)"; x.beginPath(); x.ellipse(ccx-R*0.38,cy-R*0.42,R*0.16,R*0.09,-0.6,0,6.283); x.fill();
-      return ccx;
-    }
-    /* calotte presque plate */
-    var h=G.h*sc; x.fillStyle="rgba(186,230,253,.45)"; x.strokeStyle="rgba(99,102,241,.6)"; x.lineWidth=1.6;
-    x.beginPath(); x.moveTo(cx,cy-a); x.quadraticCurveTo(cx+dir*h*2,cy,cx,cy+a); x.closePath(); x.fill(); x.stroke(); return cx;
-  }
-  function scene(){
-    var D=size(cS,xS), w=D.w, H=D.h, x=xS; x.clearRect(0,0,w,H);
-    var G=[geom(st.V[0]),geom(st.V[1])], g=+$("blG").value;
-    var Rmax=Math.max(4,Math.cbrt(Math.pow(st.R0[0],3)+Math.pow(st.R0[1],3)));
-    var tubeL=w*0.30, sc=Math.min((w-tubeL-30)/(4*Rmax), (H-80)/(2*Rmax)), cy=H/2+8, xl=w/2-tubeL/2, xr=w/2+tubeL/2, a=A*sc;
-    /* tube */
-    x.fillStyle="#e2e8f0"; x.fillRect(xl,cy-a-4,tubeL,2*a+8); x.fillStyle="#f8fafc"; x.fillRect(xl,cy-a,tubeL,2*a);
-    x.strokeStyle="#64748b"; x.lineWidth=2; x.strokeRect(xl,cy-a-4,tubeL,2*a+8);
-    /* air qui circule */
-    x.fillStyle="#0e7490"; st.parts.forEach(function(o){ x.beginPath(); x.arc(xl+o.u*tubeL,cy+(Math.sin(o.u*20)*a*0.4),2.4,0,6.283); x.fill(); });
-    /* robinet */
-    var vx=w/2; x.fillStyle=st.open?"#15803d":"#b91c1c"; x.fillRect(vx-7,cy-a-26,14,22); x.beginPath(); x.arc(vx,cy-a-30,9,0,6.283); x.fill();
-    x.save(); x.translate(vx,cy); x.rotate(st.open?0:Math.PI/2); x.fillStyle="#334155"; x.fillRect(-a*0.9,-3,a*1.8,6); x.restore();
-    x.fillStyle="#334155"; x.font="700 11.5px Mulish,system-ui"; x.textAlign="center"; x.fillText(st.open?"ouvert":"fermé",vx,cy-a-46);
-    /* bulles */
-    var c1=bubble(x,xl,cy,G[0],-1,sc), c2=bubble(x,xr,cy,G[1],1,sc);
-    /* étiquettes */
-    x.font="800 13px Mulish,system-ui"; x.fillStyle="#0f1b2d";
-    var lab1=G[0].cap?"calotte (courbure "+fmt(Math.min(G[0].R,99),1)+" cm)":"R₁ = "+fmt(G[0].R,2)+" cm", lab2=G[1].cap?"calotte (courbure "+fmt(Math.min(G[1].R,99),1)+" cm)":"R₂ = "+fmt(G[1].R,2)+" cm";
-    x.textAlign="center"; x.fillText(lab1,Math.max(60,c1),H-14); x.fillText(lab2,Math.min(w-60,c2),H-14);
-    x.font="700 12px Mulish,system-ui"; x.fillStyle="#b42318";
-    x.fillText("ΔP₁ = "+fmt(dP(G[0].R,g),1)+" Pa",Math.max(60,c1),22);
-    x.fillText("ΔP₂ = "+fmt(dP(G[1].R,g),1)+" Pa",Math.min(w-60,c2),22);
-  }
-  function graph(){
-    var D=size(cG,xG), w=D.w, H=D.h, x=xG; x.clearRect(0,0,w,H);
-    var g=+$("blG").value, L=46, Rr=w-12, T=40, B=H-38, Rx=5, Py=dP(0.8,g)*1.15;
-    function X(r){return L+(Rr-L)*r/Rx} function Y(p){return B-(B-T)*p/Py}
-    x.fillStyle="#0f1b2d"; x.font="800 13.5px Mulish,system-ui"; x.textAlign="left"; x.fillText("Surpression ΔP = 4γ/R",L-30,18);
-    x.font="600 11px Mulish,system-ui"; x.fillStyle="#64748b"; x.fillText("plus la bulle est petite, plus la pression est forte",L-30,32);
-    x.strokeStyle="#e2e8f0"; x.lineWidth=1; x.textAlign="center"; x.font="600 10.5px Mulish,system-ui";
-    for(var r=0;r<=5;r++){ x.beginPath(); x.moveTo(X(r),T); x.lineTo(X(r),B); x.stroke(); x.fillStyle="#64748b"; x.fillText(r,X(r),B+14); }
-    var stp=Py>100?40:20; x.textAlign="right"; for(var p=0;p<=Py;p+=stp){ x.beginPath(); x.moveTo(L,Y(p)); x.lineTo(Rr,Y(p)); x.stroke(); x.fillText(p,L-5,Y(p)+3.5); }
-    x.strokeStyle="#334155"; x.lineWidth=1.5; x.beginPath(); x.moveTo(L,T); x.lineTo(L,B); x.lineTo(Rr,B); x.stroke();
-    x.fillStyle="#334155"; x.font="700 11.5px Mulish,system-ui"; x.textAlign="center"; x.fillText("R (cm)",(L+Rr)/2,B+30);
-    x.save(); x.translate(12,(T+B)/2); x.rotate(-Math.PI/2); x.fillText("ΔP (Pa)",0,0); x.restore();
-    x.strokeStyle="#0e7490"; x.lineWidth=2.5; x.beginPath(); for(var i=0;i<=200;i++){ var rr=0.45+i*(Rx-0.45)/200, yy=Y(Math.min(Py,dP(rr,g))); if(i) x.lineTo(X(rr),yy); else x.moveTo(X(rr),yy);} x.stroke();
-    var G=[geom(st.V[0]),geom(st.V[1])], col=["#7c3aed","#db2777"];
-    G.forEach(function(q,k){ if(q.R>Rx) return; var px=X(q.R), py=Y(Math.min(Py,dP(q.R,g))); x.fillStyle=col[k]; x.beginPath(); x.arc(px,py,7,0,6.283); x.fill(); x.font="800 11px Mulish,system-ui"; x.textAlign="left"; x.fillText(k?"bulle droite":"bulle gauche",px+10,py-8); });
-    if(st.open){ var a=G[0], b=G[1]; if(a.R<=Rx&&b.R<=Rx){ var ya=Y(Math.min(Py,dP(a.R,g))), yb=Y(Math.min(Py,dP(b.R,g))); x.strokeStyle="#ea580c"; x.setLineDash([4,4]); x.beginPath(); x.moveTo(X(a.R),ya); x.lineTo(X(b.R),yb); x.stroke(); x.setLineDash([]); } }
-  }
-  function note(t,cls,force){ var n=$("blNote"); if(force){ forced={t:t,c:cls,until:performance.now()+2500}; } if(forced&&performance.now()<forced.until){ t=forced.t; cls=forced.c; } n.className="bl-note"+(cls?" "+cls:""); if(n.innerHTML!==t) n.innerHTML=t; }
-  function read(){
-    var g=+$("blG").value, G=[geom(st.V[0]),geom(st.V[1])];
-    $("blR1v").textContent=fmt(+$("blR1").value,1)+" cm"; $("blR2v").textContent=fmt(+$("blR2").value,1)+" cm"; $("blGv").textContent=g+" mN/m";
-    $("rP1").textContent=fmt(dP(G[0].R,g),1)+" Pa"; $("rP2").textContent=fmt(dP(G[1].R,g),1)+" Pa";
-    $("rR").textContent=(G[0].cap?"calotte":fmt(G[0].R,2))+" / "+(G[1].cap?"calotte":fmt(G[1].R,2))+" cm";
-    var Rf=Math.cbrt(Math.pow(st.R0[0],3)+Math.pow(st.R0[1],3)), eq=Math.abs(st.R0[0]-st.R0[1])<0.05; $("rRf").textContent=eq?"pas d'évolution":fmt(Rf,2)+" cm";
-    if(!st.open){ note(st.pred?"Prédiction notée. Ouvre le robinet pour vérifier.":"Deux bulles de savon de rayons différents sont reliées par un tube fermé par un robinet. <b>Que va-t-il se passer quand on l'ouvre ?</b> Choisis ta prédiction, puis ouvre le robinet."); return; }
-    if(!st.done){ note("L'air passe de la bulle où la pression est la plus forte vers l'autre. Regarde les points sur le graphique : la petite bulle est à gauche de la courbe, donc en haut — sa pression est plus grande."); return; }
-    var good=eq?"rien":"grande", ok=st.pred===good;
-    var txt=(ok?"<b>Bonne prédiction.</b> ":"<b>Surprenant, non ?</b> Ce n'est pas ce que tu avais prédit. ")+
-      (eq?"Les deux bulles ont le même rayon, donc la même pression : rien ne bouge (mais l'équilibre est instable : la moindre différence suffit à tout faire basculer).":
-      "Dans une bulle de savon, la surpression vaut ΔP = 4γ/R (deux surfaces, intérieure et extérieure ; pour une goutte ou une bulle d'air dans l'eau, une seule surface : 2γ/R). La plus <b>petite</b> bulle a donc la plus <b>forte</b> pression : elle se vide dans la grande. En se vidant, elle devient encore plus petite, donc sa pression augmente encore : le phénomène s'emballe jusqu'à ce qu'il ne reste qu'une calotte presque plate sur le bout du tube : sa courbure finit par égaler celle de la grande bulle, et les pressions s'équilibrent. Le volume d'air se conserve (en négligeant sa compressibilité) : R³ = R₁³ + R₂³, soit R ≈ "+fmt(Rf,2)+" cm ici. C'est aussi pour cela que, dans les poumons, le surfactant est indispensable : sans lui, les petites alvéoles se videraient dans les grandes.");
-    note(txt,ok?"win":"ko");
-  }
-  function loop(now){ var dt=Math.min(0.05,(now-last)/1000); last=now; step(dt); scene(); graph(); read(); requestAnimationFrame(loop); }
-  reset(); requestAnimationFrame(loop);
+/* ---------- une bulle de savon : film irisé, reflets de fenêtre ---------- */
+function film(cx,cy,r,ph){const dk=C.dk;ctx.save();ctx.translate(cx,cy);ctx.beginPath();ctx.arc(0,0,r,0,TAU);
+  ctx.fillStyle=rad(-r*.3,-r*.35,r*.05,r*1.05,dk?[[0,'rgba(190,220,255,.22)'],[.62,'rgba(130,170,240,.10)'],[.88,'rgba(190,150,255,.24)'],[1,'rgba(255,170,220,.46)']]:[[0,'rgba(255,255,255,.80)'],[.55,'rgba(196,226,250,.34)'],[.84,'rgba(186,176,250,.34)'],[1,'rgba(244,160,214,.58)']]);ctx.fill();ctx.save();ctx.clip();
+  /* bandes d'interférence qui glissent le long du film */[['rgba(64,200,230,',.0],['rgba(250,120,190,',1.1],['rgba(250,205,90,',2.2],['rgba(110,130,250,',3.3],['rgba(90,215,160,',4.4]].forEach((b,i)=>{const a=ph*.35+b[1]*1.25,k=.80+.07*Math.sin(ph*.6+i*1.7);ctx.save();ctx.rotate(a);ctx.strokeStyle=b[0]+(dk?.40:.34)+')';ctx.lineWidth=r*.13;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,r*(k+.10),r*(k+.02),0,-.95,.95);ctx.stroke();ctx.strokeStyle=b[0]+(dk?.26:.22)+')';ctx.lineWidth=r*.06;ctx.beginPath();ctx.ellipse(0,0,r*(k-.08),r*(k-.16),0,-.7,1.0);ctx.stroke();ctx.restore();});
+  ctx.restore();ctx.strokeStyle=dk?'rgba(214,200,255,.9)':'rgba(108,92,220,.72)';ctx.lineWidth=Math.max(1.4,r*.018);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();
+  /* reflet de fenêtre en haut, son image renversée en bas */[[-.50,-.52,.34,.20,-.72,.92],[.50,.56,.20,.10,-.72,.50]].forEach(q=>{ctx.save();ctx.translate(q[0]*r,q[1]*r);ctx.rotate(q[4]);ctx.fillStyle='rgba(255,255,255,'+(dk?q[5]*.7:q[5])+')';const w=q[2]*r,h=q[3]*r;ctx.beginPath();ctx.moveTo(-w/2,h*.35);ctx.quadraticCurveTo(0,-h*.75,w/2,h*.35);ctx.lineTo(w*.40,h*.75);ctx.quadraticCurveTo(0,-h*.15,-w*.40,h*.75);ctx.closePath();ctx.fill();ctx.restore();});ctx.restore();}
+/* flèches de pression sur la paroi, de l'intérieur vers l'extérieur ; longueur proportionnelle à ΔP */
+function pousse(cx,cy,r,p,c,al){const L=Math.min(r*.42,p/ga*25*3.1);if(L<4||al<.02)return;ctx.save();ctx.globalAlpha=al;for(let i=0;i<8;i++){const a=i/8*TAU+TAU/16,k=.9+.1*Math.sin(clk*5+i);if(Math.sin(a)<-.85)continue;arrow(cx+Math.cos(a)*(r-L*k-2),cy+Math.sin(a)*(r-L*k-2),cx+Math.cos(a)*(r-2),cy+Math.sin(a)*(r-2),c,2.4,7.5);}ctx.restore();}
+
+function scene(g){const M=[R0[0]>=R0[1]?RF():R0[0],R0[1]>=R0[0]?RF():R0[1]];if(egal())M[0]=R0[0],M[1]=R0[1];
+  const bas=428,sc=Math.min((W-34)/(2*(M[0]+M[1])+.9),(bas-168)/(2*Math.max(...M)+.1),58),yb=128+.42*Math.max(0,bas-168-2*Math.max(...M)*sc),ym=yb+40,larg=(2*(M[0]+M[1])+.9)*sc,x0=(W-larg)/2,a=A*sc,X=[x0+M[0]*sc,W-x0-M[1]*sc],ep=Math.max(3.2,a*.24),dk=C.dk;G={X,ym,yb,sc,a};
+  shadow(W/2,bas+2,W*.42,7,.13);
+  const trace=()=>{const r=Math.min(26,a+14);ctx.beginPath();ctx.moveTo(X[0],ym);ctx.lineTo(X[0],yb+r);ctx.arcTo(X[0],yb,X[0]+r,yb,r);ctx.lineTo(X[1]-r,yb);ctx.arcTo(X[1],yb,X[1],yb+r,r);ctx.lineTo(X[1],ym);};
+  /* bulles d'abord : leur haut passe derrière le bout du tube */
+  const col=[nuit(C1),nuit(C2)],P=g.map(q=>dP(q.R)),vu=demo.on?seg(demo.t,2.7,3.3):1;
+  G.b=g.map((q,i)=>{const cx=X[i];if(q.cap){const h=q.h*sc;ctx.beginPath();ctx.moveTo(cx-a,ym);if(h>a*.96)ctx.arc(cx,ym,a,Math.PI,0,true);else{const R=(a*a+h*h)/(2*h),f=Math.asin(Math.min(1,a/R));ctx.arc(cx,ym+h-R,R,Math.PI/2+f,Math.PI/2-f,true);}ctx.closePath();ctx.fillStyle=dk?'rgba(190,170,255,.45)':'rgba(170,190,250,.55)';ctx.fill();ctx.strokeStyle=dk?'#d6c8ff':'#6c5cdc';ctx.lineWidth=2.4;ctx.stroke();return{cx,cy:ym,r:h,bas:ym+h};}
+    const w=1+.008*Math.sin(clk*2.6+i*2),r=q.R*sc*w,cy=ym+Math.sqrt(Math.max(0,r*r-a*a));film(cx,cy,r,clk+i*2.4);return{cx,cy,r,bas:cy+r};});
+  g.forEach((q,i)=>{const b=G.b[i];if(!q.cap)pousse(b.cx,b.cy,b.r,P[i],col[i],vu*.95*clamp((b.r-14)/12,0,1));});
+  /* tube de verre */ctx.save();ctx.lineJoin='round';trace();ctx.strokeStyle=dk?'#8fb3dd':'#7f9fc2';ctx.lineWidth=2*a+2*ep;ctx.stroke();trace();ctx.strokeStyle=dk?'#31486b':'#dcebf8';ctx.lineWidth=2*a+2*ep-2.4;ctx.stroke();trace();ctx.strokeStyle=dk?'#1d2d47':'#f3f9fe';ctx.lineWidth=2*a;ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(0,-a*.62);ctx.strokeStyle='rgba(255,255,255,'+(dk?.35:.95)+')';ctx.lineWidth=Math.max(2,a*.20);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X[0]+a+16,yb);ctx.lineTo(W/2-a-22,yb);ctx.moveTo(W/2+a+22,yb);ctx.lineTo(X[1]-a-16,yb);ctx.stroke();ctx.restore();
+  X.forEach((x,i)=>{rr(x-a-ep-2.5,ym-5,2*a+2*ep+5,7,3);ctx.fillStyle=dk?'#a9c6e8':'#9dbad8';ctx.fill();if(g[i].cap){const h=g[i].h*sc,R=(a*a+h*h)/(2*Math.max(h,.01)),f=Math.asin(Math.min(1,a/R));ctx.strokeStyle=col[i];ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();if(h>a*.96)ctx.arc(x,ym+1,a,Math.PI,0,true);else ctx.arc(x,ym+1+h-R,R,Math.PI/2+f,Math.PI/2-f,true);ctx.stroke();}});
+  /* air dans le tube : immobile, puis emporté vers la bulle à plus faible pression */
+  const M0=traj(),s=M0.fix?0:(P[0]>=P[1]?1:-1),Vn=volumes(),H2=(yb-ym),Lh=X[1]-X[0],L=Lh+2*(ym-yb),q0=ouvert&&prog>0&&prog<1?1:0;G.x=(G0.x=(G0.x||0)+(G0.v=(G0.v||0)+(q0*s*150-(G0.v||0))*.15)*G0.dt);
+  for(let i=0;i<22;i++){const u=((i/22*L+G.x)%L+L)%L,z=Math.sin(i*7.3+clk*(q0?6:1.2))*a*.5;let x,y;const v=ym-yb;if(u<v){x=X[0]+z;y=ym-u;}else if(u<v+Lh){x=X[0]+(u-v);y=yb+z;}else{x=X[1]+z;y=yb+(u-v-Lh);}if(Math.abs(x-W/2)<a*1.05&&ouv<.5&&y<yb+a)continue;ctx.fillStyle=dk?'#8fd0ff':'#3b8fd0';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(x,y,Math.max(2,a*.13),0,TAU);ctx.fill();ctx.globalAlpha=1;}
+  if(q0){const x=W/2+s*(a+34);arrow(x,yb-a-ep-11,x+s*46,yb-a-ep-11,nuit(C2),2.8,11);T('air',x+s*23,yb-a-ep-24,{s:14,w:800,c:nuit(C2)});}
+  /* robinet : la clé est dans l'axe du tube quand il est ouvert */
+  const vx=W/2,rv=a+ep+7;ctx.save();ctx.shadowColor='rgba(15,27,45,.25)';ctx.shadowBlur=6*ZOOM;ctx.shadowOffsetY=2;ctx.fillStyle=lin(0,yb-rv,0,yb+rv,dk?[[0,'#a9b8cf'],[.5,'#7c8ca6'],[1,'#56657d']]:[[0,'#ffffff'],[.45,'#d6dee8'],[1,'#9aa9bc']]);ctx.beginPath();ctx.arc(vx,yb,rv,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=dk?'#c9d8ec':'#6f8198';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(vx,yb,rv,0,TAU);ctx.stroke();
+  ctx.save();ctx.translate(vx,yb);ctx.rotate((1-ouv)*Math.PI/2);const hc=ouv>.5?'#1d9e75':'#d1453b';ctx.fillStyle=lin(0,-7,0,7,[[0,shade(hc,.35)],[.5,hc],[1,shade(hc,-.25)]]);rr(-rv-13,-7,2*rv+26,14,7);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,4,0,TAU);ctx.fill();ctx.restore();G.v=[vx,yb,rv];
+  T(ouv>.5?'ouvert':'fermé',vx,yb+rv+25,{s:13.5,w:800,c:ouv>.5?C.green:C.red,halo:true});
+  /* étiquettes */const plat=i=>g[i].cap;g.forEach((q,i)=>{const b=G.b[i],grand=M[i]*sc>=84&&!(R0[i]<R0[1-i]&&!egal()),t1='R'+(i?'₂':'₁')+' = '+(q.R>99?'très grand':fr(q.R,2)+' cm'),t2=fr(P[i],1)+' Pa',c=col[i],su=vu>.02;
+    if(grand){T(t1,b.cx,b.cy-(vu>.5?13:0),{s:16,w:800,c,halo:true});if(su){ctx.save();ctx.globalAlpha=vu;T(t2,b.cx,b.cy+13,{s:23,w:800,c,halo:true});ctx.restore();}}
+    else{const y=Math.min(b.bas+20,bas-26);if(plat(i)){const o=G.b[1-i],l='calotte : même courbure',lw=tw(l,13.5,800)/2,xx=clamp(b.cx,14+lw,W-14-lw),ok=i?xx-lw>o.cx+o.r*.97:xx+lw<o.cx-o.r*.97;T(ok?l:'calotte',ok?xx:b.cx,y,{s:13.5,w:800,c,halo:true});}else T(t1,b.cx,y,{s:15,w:800,c,halo:true});if(su){ctx.save();ctx.globalAlpha=vu;T(t2,b.cx,y+23,{s:21,w:800,c,halo:true});ctx.restore();}}});
+  if(!demo.on&&!ouvert)G.b.forEach((b,i)=>{if(!g[i].cap)grip(b.cx,b.bas,col[i],7);});}
+const G0={dt:0};
+
+/* ---------- courbe ΔP = 4γ/R ---------- */
+function carte_(g){const y0=440,x0=10,w=W-20,h=H-y0-10;card(x0,y0,w,h);const a={L:x0+40,R:x0+w-16,T:y0+30,B:y0+h-30},RX=5,pm=dP(A)*1.06,X=r=>a.L+(a.R-a.L)*r/RX,Y=p=>a.B-(a.B-a.T)*p/pm,col=[nuit(C1),nuit(C2)];
+  T('surpression ΔP (Pa)',x0+12,y0+15,{s:13,w:700,a:'left',c:C.mut});T('ΔP = 4γ / R',a.R,y0+16,{s:17,w:800,a:'right',c:C.ink});const st=pm>30?10:5;for(let p=0;p<pm;p+=st){line([[a.L,Y(p)],[a.R,Y(p)]],C.grid,1);T(fr(p),a.L-7,Y(p),{s:12.5,w:600,a:'right',c:C.mut});}for(let r=1;r<=5;r++){line([[X(r),a.T],[X(r),a.B]],C.grid,1);T(r===5?'5 cm':String(r),r===5?X(5)-8:X(r),a.B+13,{s:12.5,w:600,c:C.mut});}
+  line([[a.L,a.T-4],[a.L,a.B],[a.R,a.B]],C.dk?'#6d82a3':'#97a4b5',1.5);T(W<440?'R':'rayon R',X(2.5),a.B+13,{s:12.5,w:700,c:C.mut});const K=[];for(let i=0;i<=140;i++){const r=A+(RX-A)*i/140;K.push([X(r),Y(dP(r))]);}line(K,C.dk?'#9fb3cf':'#5a6b82',2.6);
+  const vu=demo.on?seg(demo.t,2.7,3.3):1;if(vu>0){ctx.save();ctx.globalAlpha=vu;const ys=[];g.map((q,i)=>[q,i]).sort((p,q)=>dP(q[0].R)-dP(p[0].R)).forEach(z=>{const q=z[0],i=z[1],r=Math.min(q.R,RX),p=Math.min(pm,dP(q.R)),x=X(r),y=Y(p);line([[a.L,y],[x,y]],rgba(i?C2:C1,C.dk?.9:.55),1.4,[4,4]);ctx.fillStyle=col[i];ctx.beginPath();ctx.arc(x,y,i?8:6.5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();ys.push([x,y,i,p]);});
+    const pr=Math.hypot(ys[0][0]-ys[1][0],ys[0][1]-ys[1][1])<34;if(pr)T(!(g[0].cap||g[1].cap)?(egal()?'les deux bulles':'bulles 1 et 2'):'calotte et bulle : '+fr(ys[0][3],1)+' Pa',clamp(ys[0][0],a.L+78,a.R-80),ys[0][1]-19,{s:14,w:800,c:C.green,halo:true});else ys.forEach(q=>T('bulle '+(q[2]+1),q[0]+13,q[1]-(q[1]<a.T+14?-2:11),{s:14,w:800,a:'left',c:col[q[2]],halo:true}));ctx.restore();}}
+
+function draw(){const V=volumes(),g=V.map(geom);scene(g);carte_(g);tete(g);textes(g);}
+
+/* ---------- textes et commandes ---------- */
+let wT=-1;
+function textes(g){if(demo.on&&clk-wT<.12&&wT>0)return;wT=clk;const b=(c,s)=>'<b style="color:'+c+'">'+s+'</b>',p=g.map(q=>dP(q.R)),li=(i,c)=>b(c,'ΔP'+(i?'₂':'₁')+' = 4γ/R'+(i?'₂':'₁')+' = 4 × '+ga+'·10⁻³ / '+(g[i].R>99?'(très grand)':fr(g[i].R/100,4))+' = '+fr(p[i],1)+' Pa');
+  setHTML($('fml'),li(0,'#b4530a')+'<br>'+li(1,'#1f5fbf')+'<br>Une bulle de savon a <b>deux surfaces</b> : ΔP = 4γ/R. Une goutte, ou une bulle d\'air dans l\'eau, n\'en a qu\'une : ΔP = 2γ/R.');
+  const eq=egal();setHTML($('info'),(eq?'Deux rayons égaux : même pression, rien ne bouge. Mais cet équilibre est instable : la moindre différence suffit à vider une bulle dans l\'autre.':'La plus petite bulle a la plus forte pression : elle se vide dans la grande. En rétrécissant, sa pression augmente encore : le phénomène s\'emballe, jusqu\'à une calotte presque plate dont la courbure égale celle de la grande bulle.')+'<br>Volume d\'air conservé (on néglige sa compression) : R³ = R₁³ + R₂³'+(eq?'.':', donc R final ≈ ∛('+fr(R0[0],1)+'³ + '+fr(R0[1],1)+'³) = '+fr(RF(),2)+' cm.')+' Tube de rayon intérieur 0,45 cm ; la durée de la vidange n\'est pas à l\'échelle.<br>Dans les poumons, de petites et de grandes alvéoles communiquent : le surfactant abaisse γ dans les plus petites et les empêche de se vider dans les grandes.');sync();}
+function sync(){const s=(i,v,e)=>{if(Math.abs(+$(i).value-v)>e)$(i).value=v;};s('R1',R0[0],.04);s('R2',R0[1],.04);s('ga',ga,.4);$('R1v').textContent=fr(R0[0],1)+' cm';$('R2v').textContent=fr(R0[1],1)+' cm';$('gav').textContent=fr(ga)+' mN/m';$('bOpen').textContent=ouvert?'Fermer le robinet':'Ouvrir le robinet';}
+function stop(){if(demo.on)demo.stop();touched=true;}
+function pose(i,v){R0[i]=clamp(Math.round(v*10)/10,.8,4);ouvert=false;prog=0;sync();}
+[['R1',0],['R2',1]].forEach(z=>$(z[0]).addEventListener('input',e=>{const v=+e.target.value;stop();pose(z[1],v);}));$('ga').addEventListener('input',e=>{const v=+e.target.value;stop();ga=v;sync();});
+const bascule=()=>{if(!ouvert&&prog>=1)prog=0;ouvert=!ouvert;sync();};
+$('bOpen').onclick=()=>{stop();bascule();};$('bReset').onclick=()=>{stop();ouvert=false;prog=0;sync();};$('bEgal').onclick=()=>{stop();ouvert=false;prog=0;R0=[2.5,2.5];sync();};$('bDemo').onclick=()=>demo.start();
+pointer((p,touch)=>{if(!G.v)return null;if(near(p,G.v[0],G.v[1],G.v[2]+(touch?20:14)))return{over:'pointer',cur:'pointer',down:bascule};
+  for(let i=0;i<2;i++){const b=G.b[i];if(b.r>12&&near(p,b.cx,b.bas,touch?28:20)){const r0=R0[i],sc=G.sc;return{over:'ns-resize',cur:'ns-resize',down(){ouvert=false;prog=0;},move(q){pose(i,r0+(q.y-p.y)/(2*sc));}};}}return null;});
+window.__bl={v:()=>G.v,b:()=>G.b,set(o){stop();if(o.R)R0=o.R.slice();if(o.ga)ga=o.ga;ouvert=!!o.o;prog=o.p||0;ouv=ouvert?1:0;sync();},get s(){const g=volumes().map(geom);return{R0,ga,ouvert,prog,R:g.map(q=>+q.R.toFixed(3)),P:g.map(q=>+dP(q.R).toFixed(3)),cap:g.map(q=>q.cap),RF:RF()};}};
+function tick(dt){clk+=dt;G0.dt=dt;if(demo.on){demo.t%=TF;drive(demo.t);}else{ouv+=((ouvert?1:0)-ouv)*Math.min(1,dt*9);if(ouvert&&ouv>.9&&!traj().fix)prog=Math.min(1,prog+dt/TD);}}
+drive(0);sync();run(tick,draw);
 })();
 </script>
-
 </section></main>
 <aside class="sfa-side">
 <div class="sfa-blocus-side"><small>Compte à rebours</small><b>J−<span data-bl="d">48</span></b>Ton blocus démarre le lundi 14 décembre.<div class="bar"><i data-bl="bar" style="width:50%"></i></div><a href="https://sciencesforall.be">Découvrir SFA</a></div>

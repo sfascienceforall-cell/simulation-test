@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -415,7 +417,7 @@ SFA.sim({
   aRetenir:"La droite des moindres carrés minimise Σ(y<sub>i</sub> − ŷ<sub>i</sub>)². Pente a = s<sub>xy</sub>/s<sub>x</sub>² = r·s<sub>y</sub>/s<sub>x</sub> ; ordonnée b = ȳ − a·x̄ ; la droite passe par (x̄ ; ȳ).",
   piege:"La droite ne doit pas être utilisée hors de l'étendue des x observés (extrapolation). La pente de y sur x n'est pas l'inverse de la pente de x sur y.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, wake = 4, H1 = 1.5, H2 = 16.5, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0, i;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.5, T0 = 0, G = {}, drag = null, wake = 4, H1 = 1.5, H2 = 16.5, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0, i;
     for (i = 0; i < N; i++){ mx += PX[i] / N; my += PY[i] / N; } for (i = 0; i < N; i++){ sxx += (PX[i] - mx) * (PX[i] - mx); sxy += (PX[i] - mx) * (PY[i] - my); syy += (PY[i] - my) * (PY[i] - my); }
     var FA = sxy / sxx, FB = my - FA * mx, RR = sxy / Math.sqrt(sxx * syy); function som(a, b){ var s = 0; for (var i = 0; i < N; i++){ var e = PY[i] - a * PX[i] - b; s += e * e; } return s; } var MIN = som(FA, FB);
     var a = k.slider("Pente a", 0, 2, 0.02, 0.5, "mmHg/mg", stop), b = k.slider("Ordonnée à l'origine b", -5, 10, 0.1, 3, "mmHg", stop), sq = k.toggle("Afficher les carrés des résidus", true, stop), op = k.toggle("Afficher la droite optimale", true, stop);
@@ -423,15 +425,15 @@ SFA.sim({
     var demo = D.demo(k, function(){ sq.set(true); op.set(true); drive(0); }), ro = k.readouts(["Σ des carrés (ta droite)", "Σ des carrés (minimum)", "Droite optimale", "r"]), nt = D.note(k), v = {a:0.5, b:3};
     function stop(){ demo.stop(); lire(); wake = 2; } function lire(){ v = {a:+a.value, b:+b.value}; }
     /* ---- démo : tout l'état vient du temps ---- */
-    function drive(t){ var u = D.ease(D.u(t, 8.8, 11.2)), w = D.ease(D.u(t, 15.2, 16.8)) * (1 - D.ease(D.u(t, 18.2, 19.4))); v.a = D.lerp(0.5, FA, u) + (1.4 - FA) * w; v.b = D.lerp(3, FB, u) + (my - 1.4 * mx - FB) * w; a.set(Math.round(v.a * 50) / 50); b.set(Math.round(v.b * 10) / 10); }
-    var TI = [[0, "Quelle est la meilleure droite ?", ["dix patients : dose d'un médicament, baisse de pression", "dix patients : dose, baisse de pression"]],
-      [2.1, [["Un écart par point"]], ["entre la mesure et la droite, à la verticale"]],
-      [4.4, [["On élève chaque écart "], ["au carré", "OR"]], ["en vrai : un carré dont le côté est l'écart"]],
-      [6.6, [["Total des dix carrés : "], ["156,7", "OR"]], ["le carré du bas a cette aire, dessiné à échelle réduite", "le carré du bas, à échelle réduite"]],
-      [8.8, [["On déplace "], ["la droite", "BL"]], ["les carrés rétrécissent, le total fond"]],
-      [11.3, [["Le plus petit total : "], ["10,3", "VE"]], ["c'est la droite des moindres carrés"]],
-      [15.2, "Trop raide : le total remonte", ["pente 1,4 au lieu de 1,07 : 31,3 au lieu de 10,3"]],
-      [19.5, [["Elle passe par "], ["le point moyen", "RO"]], ["dose moyenne 9 mg, baisse moyenne 10,42 mmHg"]]];
+    function drive(t){ var u = D.ease(D.u(t, 9.7, 12.3)), w = D.ease(D.u(t, 16.2, 17.8)) * (1 - D.ease(D.u(t, 19.3, 20.4))); v.a = D.lerp(0.5, FA, u) + (1.4 - FA) * w; v.b = D.lerp(3, FB, u) + (my - 1.4 * mx - FB) * w; a.set(Math.round(v.a * 50) / 50); b.set(Math.round(v.b * 10) / 10); }
+    var TI = [[0, "Quelle est la meilleure droite ?"],
+      [3.2, "Un écart par point"],
+      [5.8, [["On élève chaque écart "], ["au carré", "OR"]]],
+      [9.5, [["On déplace "], ["la droite", "BL"]]],
+      [12.4, [["Le plus petit total : "], ["10,3", "VE"]], ["c'est la droite des moindres carrés"]],
+      [16.2, "Trop raide : le total remonte"],
+      [17.8, "Trop raide : le total remonte", ["31,3 au lieu de 10,3"]],
+      [20.5, [["Elle passe par "], ["le point moyen", "RO"]], ["dose moyenne 9 mg, baisse moyenne 10,42 mmHg"]]];
     /* ---- gestes : deux poignées ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null, bd = 30; if (!A) return; wake = 6; [[1, H1], [2, H2]].forEach(function(h){ var d = Math.hypot(p.x - A.X(h[1]), p.y - D.clamp(A.Y(v.a * h[1] + v.b), A.T, A.B)); if (d < bd){ bd = d; best = h[0]; } });
       if (type === "move"){ c.cv.style.cursor = best ? "ns-resize" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
@@ -439,9 +441,9 @@ SFA.sim({
     /* accent circonflexe de « y chapeau » (absent de la police) */
     function chapeau(ctx, x, y, s, col){ M.line(ctx, [[x + s * 0.13, y - s * 0.36], [x + s * 0.29, y - s * 0.52], [x + s * 0.43, y - s * 0.36]], col, Math.max(1.2, s * 0.055)); }
     function carre(ctx, x, y, w, h, col, al, lw){ D.raw(ctx, function(){ ctx.save(); ctx.fillStyle = ctx.strokeStyle = M.col(ctx, col); ctx.save(); ctx.globalAlpha *= al; ctx.fillRect(x, y, w, h); ctx.restore(); ctx.lineWidth = lw || 1.3; ctx.strokeRect(x, y, w, h); ctx.restore(); }); }
-    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, ss = som(v.a, v.b), ok = ss <= MIN + 0.05, pres = ss <= MIN + 0.5, sv = sq.value, e1 = on ? D.ease(D.u(t, 2.1, 3.8)) : 1, e2 = on ? D.ease(D.u(t, 4.4, 6.2)) : 1, tot = on ? D.ease(D.u(t, 6.6, 7.4)) : 1, mini = on ? D.u(t, 11.3, 11.9) : 1, i; function part(o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= o; fn(); ctx.restore(); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, ss = som(v.a, v.b), ok = ss <= MIN + 0.05, pres = ss <= MIN + 0.5, sv = sq.value, e1 = on ? D.ease(D.u(t, 3.2, 4.9)) : 1, e2 = on ? D.ease(D.u(t, 5.8, 7.6)) : 1, tot = on ? D.ease(D.u(t, 8, 8.8)) : 1, mini = on ? D.u(t, 12.4, 13) : 1, i; function part(o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= o; fn(); ctx.restore(); } }
       M.page(ctx, W, H); var TS = D.fx(ss, 1);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      if (on) M.head(ctx, W, h[1], h[2], h[0] === 17.8 ? 1 : D.u(t, h[0], h[0] + 0.3));
       else if (pres) M.head(ctx, W, [[ok ? "Le plus petit total : " : "Presque le minimum : "], [TS, "VE"]], ok ? "c'est la droite des moindres carrés" : "la droite des moindres carrés donne 10,3");
       else M.head(ctx, W, [["Total des carrés : "], [TS, "OR"]], [D.fx(ss / MIN, ss / MIN < 10 ? 1 : 0) + " fois le minimum : rapproche la droite des points", "le minimum possible est 10,3"]);
       /* ---- la somme à rendre minimale, puis l'équation de la droite ---- */
@@ -451,17 +453,17 @@ SFA.sim({
       /* ---- le nuage, la droite, les écarts et leurs carrés ---- */
       var A = G.A = M.axes(ctx, {L:mob ? 44 : 54, R:W - 32, T:208, B:466, x0:0, x1:18, y0:0, y1:22, quad:true, xt:[4, 8, 12, 16].map(function(z){ return [z, String(z)]; }), yt:[5, 10, 15, 20].map(function(z){ return [z, String(z)]; })}), f = function(x){ return v.a * x + v.b; };
       ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 8, A.R - A.L + 14, A.B - A.T + 8); ctx.clip();
-      if (!on && op.value && !pres) M.courbe(ctx, function(x){ return FA * x + FB; }, A, 0, 18, "VE", 2, [7, 5]); if (on && t > 15.2 && t < 19.4) M.courbe(ctx, function(x){ return FA * x + FB; }, A, 0, 18, "VE", 2, [7, 5]);
+      if (!on && op.value && !pres) M.courbe(ctx, function(x){ return FA * x + FB; }, A, 0, 18, "VE", 2, [7, 5]); if (on && t > 16.2 && t < 20.4) M.courbe(ctx, function(x){ return FA * x + FB; }, A, 0, 18, "VE", 2, [7, 5]);
       if (sv) for (i = 0; i < N; i++){ var X = A.X(PX[i]), Y = A.Y(PY[i]), Z = A.Y(f(PX[i])), d = Math.abs(Z - Y), g = PY[i] > f(PX[i]) ? -1 : 1, top = Math.min(Y, Z); if (g < 0 && X - d < A.L && X + d <= A.R) g = 1; else if (g > 0 && X + d > A.R + 12 && X - d >= A.L) g = -1; if (d * e2 > 0.5) carre(ctx, g > 0 ? X : X - d * e2, top, d * e2, d, "OR", 0.17); }
       M.courbe(ctx, f, A, 0, 18, "BL", 3.2); for (i = 0; i < N; i++){ var X1 = A.X(PX[i]), Y1 = A.Y(PY[i]), Z1 = A.Y(f(PX[i])); if (e1 > 0.01) M.line(ctx, [[X1, Y1], [X1, D.lerp(Y1, Z1, e1)]], "OR", 2.6); M.pt(ctx, X1, Y1, "EN", 5); }
-      part(on ? D.u(t, 19.5, 20) : 0, function(){ var X = A.X(mx), Y = A.Y(my); M.line(ctx, [[X, A.B], [X, Y], [A.L, Y]], "RO", 1.7, [5, 4]); M.pt(ctx, X, Y, "RO", 7.5); M.T(ctx, "(9 ; 10,42)", X + 14, Y + 17, {s:18, c:"RO", fond:1}); });
+      part(on ? D.u(t, 20.5, 21) : 0, function(){ var X = A.X(mx), Y = A.Y(my); M.line(ctx, [[X, A.B], [X, Y], [A.L, Y]], "RO", 1.7, [5, 4]); M.pt(ctx, X, Y, "RO", 7.5); M.T(ctx, "(9 ; 10,42)", X + 14, Y + 17, {s:18, c:"RO", fond:1}); });
       ctx.restore(); M.T(ctx, "dose *x* (mg)", A.R + 12, A.B - 14, {s:17, a:"right", fond:1}); M.T(ctx, "baisse *y* (mmHg)", A.L + 10, A.T - 9, {s:17, fond:1}); [H1, H2].forEach(function(z){ var y = A.Y(f(z)); M.poi(ctx, A.X(z), D.clamp(y, A.T, A.B), "BL", 8, T0); });
       /* ---- le grand carré : même aire que les dix carrés réunis ---- */
       var bas = H - 42, u = (mob ? 78 : 84) / Math.sqrt(MIN * 15.3), cs = Math.min(Math.sqrt(ss) * u, mob ? 84 : 92), cm = Math.sqrt(MIN) * u, xs = mob ? 30 : 66, xt = xs + (mob ? 92 : 104), coupe = Math.sqrt(ss) * u > cs + 0.5;
-      var xv = W - (mob ? 20 : 44), c0 = Math.sqrt(156.68) * u; M.T(ctx, M.pick(ctx, ["aire des dix carrés réunis :", "dix carrés réunis :", "total :"], 17, "", xv - xt - 12 - M.w(ctx, TS, 23)), xt, bas - 58, {s:17});
-      if (on && sv) M.line(ctx, [[xs, bas - c0], [xs + c0, bas - c0], [xs + c0, bas], [xs, bas], [xs, bas - c0]], M.pale(ctx, "OR", 0.45), 1.5, [5, 4]); part(1 - tot, function(){ M.T(ctx, "?", xv, bas - 58, {s:23, c:"OR", a:"right"}); });
-      part(tot, function(){ if (sv) carre(ctx, xs, bas - cs, cs, cs, pres ? "VE" : "OR", 0.17, 1.8); M.T(ctx, TS, xv, bas - 58, {s:23, c:pres ? "VE" : "OR", a:"right"}); });
-      part(mini, function(){ if (!pres && sv) M.line(ctx, [[xs, bas - cm], [xs + cm, bas - cm], [xs + cm, bas], [xs, bas], [xs, bas - cm]], "VE", 2); M.T(ctx, M.pick(ctx, ["la plus petite possible :", "minimum :"], 17, "", W - xt - 84), xt, bas - 22, {s:17, c:"VE"}); M.T(ctx, "10,3", W - (mob ? 20 : 44), bas - 22, {s:23, c:"VE", a:"right"}); });
+      var c0 = Math.sqrt(156.68) * u, wt = W - 18 - xt - 10 - M.w(ctx, ss < 999.95 ? "156,7" : TS, 23), t1 = M.pick(ctx, ["aire des dix carrés réunis :", "dix carrés réunis :", "dix carrés :"], 17, "", wt), t2 = M.pick(ctx, ["la plus petite possible :", "minimum :"], 17, "", M.w(ctx, t1, 17) + 2), xv = xt + M.w(ctx, t1, 17) + 10; M.T(ctx, t1, xt, bas - 58, {s:17});   /* la valeur suit son texte */
+      if (on && sv) M.line(ctx, [[xs, bas - c0], [xs + c0, bas - c0], [xs + c0, bas], [xs, bas], [xs, bas - c0]], M.pale(ctx, "OR", 0.45), 1.5, [5, 4]); part(1 - tot, function(){ M.T(ctx, "?", xv, bas - 58, {s:23, c:"OR"}); });
+      part(tot, function(){ if (sv) carre(ctx, xs, bas - cs, cs, cs, pres ? "VE" : "OR", 0.17, 1.8); M.T(ctx, TS, xv, bas - 58, {s:23, c:pres ? "VE" : "OR"}); });
+      part(mini, function(){ if (!pres && sv) M.line(ctx, [[xs, bas - cm], [xs + cm, bas - cm], [xs + cm, bas], [xs, bas], [xs, bas - cm]], "VE", 2); M.T(ctx, t2, xt, bas - 22, {s:17, c:"VE"}); M.T(ctx, "10,3", xv, bas - 22, {s:23, c:"VE"}); });
       M.leg(ctx, W, H - 18, [["droite", "BL"], ["écarts et carrés", "OR"], ["minimum", "VE"]], 15.5); V.end();
       ro.set(0, TS + " mmHg²"); ro.set(1, D.fx(MIN, 1) + " mmHg²"); ro.set(2, "ŷ = " + D.fx(FA, 3) + " x + " + D.fx(FB, 2)); ro.set(3, D.fx(RR, 3));
       nt(ok ? "C'est la droite des moindres carrés : aucune autre droite ne donne un total plus petit." : pres ? "Presque optimal : tu as retrouvé la droite des moindres carrés à très peu près." : "Σ = " + TS + " contre 10,3 au minimum" + (coupe && sv ? " (le grand carré est plus grand que la place disponible)" : "") + " : ajuste la pente et l'ordonnée, la droite doit passer près du point moyen (9 ; 10,42).", pres ? "ok" : ""); }

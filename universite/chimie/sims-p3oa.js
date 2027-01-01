@@ -1394,156 +1394,95 @@ function testTubes(ctx, W, H, xi, water, t){
   label(ctx, "+ alcène", rx + rw * 0.7, by + 13, {size:10, col:"#fff", weight:700});
   return {x:rx + rw * 0.7, y:ry - 30};
 }
+/* <v8 org-bromonium-3d> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : la molécule 3D occupe toute la fenêtre (cadrage qui suit les atomes), le plan du cycle sépare le dessus et le dessous, et la frise du bas se fait glisser */
+var H = 610, WY = 90, WB = 500, VERT = "#16803f";
 SFA.sim({
   id:"org-bromonium-3d", ch:"c09", tag:"Alcènes",
   titre:"Le pont bromonium et l'addition anti en 3D",
   resume:"Le cyclohexène en 3D : Br₂ s'approche, le pont bromonium bloque une face, et Br⁻ (ou H₂O) n'arrive que par l'autre. On obtient le trans-1,2-dibromocyclohexane, ou la bromhydrine dans l'eau, en mélange racémique.",
-  but:"Regarde Br₂ arriver par le dessus du cycle : la double liaison l'attaque, un pont bromonium (cycle à trois atomes, Br⁺) se forme et bloque cette face. Br⁻ doit faire le tour pour attaquer par le dessous, à l'opposé du pont : les deux Br finissent de part et d'autre du cycle (trans). Choisis le carbone attaqué (C1 ou C2) et compare les descripteurs R/S ; passe dans l'eau pour obtenir la bromhydrine. Le tube à essai montre la décoloration du brome. Glisse pour tourner.",
+  but:"Regarde Br₂ arriver par le dessus du cycle : la double liaison l'attaque, un pont bromonium (cycle à trois atomes, Br⁺) se forme et bloque cette face. Br⁻ doit faire le tour pour attaquer par le dessous, à l'opposé du pont : les deux Br finissent de part et d'autre du cycle (trans). Glisse sur la molécule pour la tourner, touche C1 ou C2 pour choisir le carbone attaqué, fais glisser le rond de la frise pour avancer ou reculer. Passe dans l'eau pour obtenir la bromhydrine. Le tube à essai montre la décoloration du brome.",
   aRetenir:"Addition de Br₂ sur un alcène : (1) la liaison π attaque Br₂, qui se polarise ; il se forme un ion bromonium ponté (Br⁺ lié aux deux carbones) et Br⁻ ; (2) Br⁻ attaque un carbone du pont par la face opposée (comme une SN2) : addition anti. Sur le cyclohexène, le produit est le trans-1,2-dibromocyclohexane, formé diaxial ; la chaise peut ensuite basculer (équilibre diaxial ⇌ diéquatorial ; pour le dibromure, le diaxial reste important car les deux C–Br sont opposés). Les deux carbones du pont sont attaqués aussi souvent (alcène symétrique ; sur un alcène dissymétrique, H₂O attaque le carbone le plus substitué) : mélange racémique (1R,2R) + (1S,2S). Dans l'eau, H₂O (en grand excès) ouvre le pont à la place de Br⁻ : bromhydrine trans (2-bromocyclohexan-1-ol), dont la chaise bascule en diéquatorial (plus stable). Test : Br₂ rouge-brun (dans CH₂Cl₂) ou l'eau de brome orange se décolore.",
   piege:"Le pont n'est pas un carbocation libre : comme Br bloque une face, il n'y a pas de mélange syn/anti, on n'obtient que l'addition anti. « trans » ne veut pas dire un seul stéréoisomère : c'est un racémique. Et le cis-1,2-dibromocyclohexane ne se forme pas par cette voie. Dans l'eau, c'est l'oxygène de H₂O qui se lie au carbone, puis il perd un H⁺.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.9}); phoneRatio(c, 0.9, 1.2);
-    var st = {a:0.5, b:0.32, spin:true, xi:0, play:true, hold:0.5, t:0, ts:0, cyc:0};
-    viewCtl(c, st); st.onview = function(){ st.spin = false; spinT.set(false); };
-    var sS = k.seg("Milieu", [["dcm", "Br₂ dans CH₂Cl₂"], ["eau", "Br₂ dans l'eau"]], "dcm", function(){ st.xi = 0; xS.set(0); st.play = true; });
-    var aS = k.seg("Carbone attaqué", [["alt", "C1 puis C2"], ["1", "C1"], ["2", "C2"]], "alt", function(){ st.xi = 0; xS.set(0); st.play = true; });
-    var xS = k.slider("Avancement", 0, 1, 0.005, 0, "", function(v){ st.xi = v; st.play = false; });
-    k.button("Lecture / pause", function(){ if (st.xi >= 0.999) st.xi = 0; st.play = !st.play; st.hold = 0; }, true);
-    var flT = k.toggle("La chaise peut basculer (équilibre de conformation)", true);
-    var spinT = k.toggle("Rotation automatique", true, function(v){ st.spin = v; });
-    var ro = k.readouts(["Étape", "Attaque du pont", "Dièdre X–C1–C2–Y", "Produit", "M(produit)"]);
-    var nt = k.note("", "ok");
-    var lp = k.loop(function(dt){
-      st.t += dt;
-      if (st.play){
-        if (st.hold > 0) st.hold -= dt;
-        else if (st.xi >= 1){ st.xi = 0; st.hold = 0.6; st.cyc++; }
-        else { var nx = st.xi + dt * 0.065; if (nx >= 1){ nx = 1; st.hold = 2.6; } st.xi = nx; }
-        xS.set(st.xi);
-      }
-      if (st.spin && !st.drag){ st.ts += dt; st.a = 0.5 + 0.6 * Math.sin(st.ts * 0.3); st.b = 0.32 + 0.14 * Math.sin(st.ts * 0.21); }
-      k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, xi = st.xi, t = st.t, wat = sS.value === "eau";
-      var att = aS.value === "alt" ? (st.cyc % 2 ? 2 : 1) : +aS.value;
-      var R = BG.R, Pa = BG[(wat ? "W" : "P") + att + "a"], Pe = BG[(wat ? "W" : "P") + att + "e"];
-      /* fond */
-      var bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 10, W * 0.5, H * 0.45, Math.max(W, H) * 0.75);
-      bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, wat ? "#dfeaf5" : "#e8e6f0"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      /* phases */
-      var e1 = ease(xi / 0.18), e2 = ease((xi - 0.18) / 0.14), e3 = ease((xi - 0.34) / 0.26), e4 = ease((xi - 0.60) / 0.13), e5 = ease((xi - 0.74) / 0.07), e6 = flT.value ? ease((xi - 0.82) / 0.14) : 0;
-      var n = [0, 1, 0], cAtt = att - 1, cOth = 1 - cAtt;
-      var ringAt = function(i){
-        var p0 = R.p[i] || R.p[0], pb = lerp3(R.p[i], Pa.p[i], 0.3), pa = Pa.p[i], pe = Pe.p[i];
-        var p = e2 < 1 ? lerp3(p0, pb, e2) : lerp3(pb, pa, e4);
-        return e6 > 0 ? lerp3(p, pe, e6) : p;
-      };
-      var A = [], Bd = [], i;
-      for (i = 0; i < 16; i++) A.push(At(R.el[i], ringAt(i)));
-      /* liaisons du cycle et des H (ordre de C1=C2 : 2 → 1) */
-      R.b.forEach(function(b){ var o = b[2]; if ((b[0] === 0 && b[1] === 1) || (b[0] === 1 && b[1] === 0)) o = e2 < 0.5 ? 2 : 1; Bd.push({a:b[0], b:b[1], o:o}); });
-      var mid = mul(add(A[0].p, A[1].p), 0.5);
-      /* Br_a (pont) : dans Br₂ → pont → lié au carbone non attaqué */
-      var brA0 = add(mid, mul(n, 3.4)), brAb = add(mid, mul(n, 1.86)), brAP = e6 > 0 ? lerp3(Pa.p[16], Pe.p[16], e6) : Pa.p[16];
-      var brA = e2 < 1 ? lerp3(lerp3(add(mid, mul(n, 5.2)), brA0, e1), brAb, e2) : lerp3(brAb, brAP, e4);
-      A.push(At("Br", brA, {lab:"Br"})); var iA = 16;
-      /* nucléophile : Br⁻ (Br_b) ou H₂O */
-      var Xf = e6 > 0 ? lerp3(Pa.p[17], Pe.p[17], e6) : Pa.p[17], cP = Pa.p[cAtt], dirN = nrm(sub(Pa.p[17], cP)), appr = add(Pa.p[17], mul(dirN, 1.7));
-      var radial = nrm([A[cAtt].p[0], 0, A[cAtt].p[2]]);
-      var iB = 17, brB0 = add(brA0, mul(n, 2.28)), relB = add(brAb, add(mul(n, 2.9), mul(radial, 1.6)));
-      var nuP;
-      if (!wat){
-        if (e3 <= 0) nuP = e2 > 0 ? lerp3(lerp3(add(mid, mul(n, 7.5)), brB0, e1), relB, e2) : lerp3(add(mid, mul(n, 7.5)), brB0, e1);
-        else if (e4 <= 0) nuP = qbez3(relB, add(add(mul(radial, 4.0), [0, 0.2, 0]), A[cAtt].p), appr, e3);
-        else nuP = lerp3(appr, Xf, e4);
-        if (e6 > 0) nuP = lerp3(Pa.p[17], Pe.p[17], e6);
-        A.push(At("Br", nuP, {lab:"Br"}));
-      } else {
-        A.push(At("O", e4 > 0 ? (e6 > 0 ? Xf : lerp3(appr, Pa.p[17], e4)) : lerp3(add(appr, add(mul(radial, 2.4), [0, -1.6, 0])), appr, e3), {lab:"O"}));
-      }
-      /* liaisons du pont et de l'attaque */
-      Bd.push({a:cOth, b:iA, o:1, alpha:e2, dash:e2 < 0.9});
-      Bd.push({a:cAtt, b:iA, o:1, alpha:e2 * (1 - e4), dash:e2 < 0.9 || e4 > 0.05});
-      if (!wat) Bd.push({a:iA, b:iB, o:1, alpha:1 - e2, dash:e2 > 0.1});
-      Bd.push({a:cAtt, b:iB, o:1, alpha:e4, dash:e4 < 0.9});
-      var extraAtoms = [];
-      if (wat){
-        /* H₂O : H de l'OH final + H qui part (H⁺) ; Br⁻ libéré s'éloigne */
-        var Op = A[iB].p, hF = e6 > 0 ? lerp3(Pa.p[18], Pe.p[18], e6) : Pa.p[18], hK = add(Op, mul(nrm(sub(hF, Pa.p[17])), 0.97));
-        var cO = nrm(sub(Op, A[cAtt].p)), hL0 = add(Op, mul(nrm(add(mul(cO, 0.5), cross(cO, nrm(sub(hK, Op))))), 0.97));
-        var hLost = e5 > 0 ? add(hL0, mul(nrm(add(cO, [0.4, 0.3, -0.5])), 3.2 * e5)) : hL0;
-        A.push(At("H", e4 > 0 ? hK : add(Op, mul(nrm([0.5, 0.6, -0.6]), 0.97)))); Bd.push({a:iB, b:18, o:1});
-        A.push(At("H", e4 > 0 ? hLost : add(Op, mul(nrm([-0.6, -0.4, -0.7]), 0.97)), {alpha:1 - ease((xi - 0.80) / 0.06), glow:e5 > 0 ? "rgba(255,170,60,.6)" : null})); Bd.push({a:iB, b:19, o:1, alpha:1 - e5, dash:e5 > 0.05});
-        var brBw = e2 > 0 ? lerp3(relB, add(relB, [2.5, 1.5, 1.0]), e3) : lerp3(add(mid, mul(n, 7.5)), brB0, e1);
-        A.push(At("Br", brBw, {lab:"Br", alpha:1 - ease((xi - 0.5) / 0.15)})); var iBw = A.length - 1;
-        Bd.push({a:iA, b:iBw, o:1, alpha:1 - e2, dash:e2 > 0.1});
-        if (e2 > 0.5){ A[iBw].badge = "−"; A[iBw].badgeCol = "#2a6fdb"; }
-        if (e4 > 0.5 && e5 < 1){ A[iB].badge = "+"; A[iB].badgeCol = "#e08a1e"; A[iB].badgeA = 1 - e5; }
-      } else {
-        if (e2 > 0.5 && e4 < 0.5){ A[iB].badge = "−"; A[iB].badgeCol = "#2a6fdb"; }
-      }
-      if (e2 > 0.5 && e4 < 0.5){ A[iA].badge = "+"; A[iA].badgeCol = "#e08a1e"; A[iA].glow = "rgba(240,140,30,.35)"; }
-      if (e1 > 0.4 && e2 < 0.5){ A[iA].badge = "δ+"; A[iA].badgeCol = "#e08a1e"; var ib2 = wat ? A.length - 1 : iB; A[ib2].badge = "δ−"; A[ib2].badgeCol = "#2a6fdb"; }
-      /* repères C1 et C2 */
-      A[cAtt].ring = e3 > 0 && e4 < 1 ? "#1f9d55" : null;
-      /* cadrage */
-      var top = ph ? 40 : 36, bot = H * 0.9 - 6, sc = Math.min((W - 30) / 8.2, (bot - top) / 9.6);
-      var V = {st:st, sc:sc, cx:W * 0.5 + (ph ? 18 : 40), cy:top + (bot - top) * 0.6};
-      var extra = [];
-      /* nuage π au-dessus et au-dessous de C1=C2 (il disparaît quand le pont se forme) */
-      var piA = (1 - e2) * 0.9;
-      if (piA > 0.03) [1, -1].forEach(function(sg){
-        var P = proj3(add(mid, mul(n, 0.7 * sg)), st, sc, V.cx, V.cy), rad = 0.85 * sc * P.s;
-        extra.push({z:P.z - 0.1, f:function(){ var g = ctx.createRadialGradient(P.x, P.y, 1, P.x, P.y, rad); g.addColorStop(0, "rgba(118,92,230," + (0.35 * piA).toFixed(3) + ")"); g.addColorStop(1, "rgba(118,92,230,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(P.x, P.y, rad * 1.25, rad * 0.8, 0, 0, 7); ctx.fill(); }});
-      });
-      /* face bloquée par le pont : un voile rouge au-dessus du cycle */
-      var veil = e2 * (1 - e4);
-      if (veil > 0.03){
-        var Pv = proj3(add(mid, mul(n, 1.2)), st, sc, V.cx, V.cy);
-        extra.push({z:Pv.z + 0.4, f:function(){ ctx.save(); ctx.globalAlpha = 0.55 * veil; var g = ctx.createRadialGradient(Pv.x, Pv.y, 4, Pv.x, Pv.y, sc * 2.2); g.addColorStop(0, "rgba(214,57,47,.30)"); g.addColorStop(1, "rgba(214,57,47,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(Pv.x, Pv.y, sc * 2.2, 0, 7); ctx.fill(); ctx.restore(); }});
-      }
-      var pr = drawScene(c, V, A, Bd, extra);
-      /* repères C1 et C2, posés à côté des atomes (vers l'extérieur du cycle) */
-      var rc = proj3([0, A[0].p[1], 0], st, sc, V.cx, V.cy);
-      [0, 1].forEach(function(q){ var P = pr[q], dx = P.x - rc.x, dy = P.y - rc.y, L = Math.hypot(dx, dy) || 1; label(ctx, "C" + (wat ? (q === cAtt ? 1 : 2) : q + 1), P.x + dx / L * (P.r + 13), P.y + dy / L * (P.r + 13), {size:ph ? 10.5 : 11.5, weight:800, col:q === cAtt ? "#16683a" : "#2c3a4e", bg:"rgba(255,255,255,.82)"}); });
-      /* flèche d'attaque anti (pointillé vert) pendant l'approche */
-      var fa = clamp(Math.min(e3 * 3, 1) * (1 - e4 * 1.4), 0, 1);
-      if (fa > 0.03){
-        var p0 = proj3(add(appr, mul(dirN, 1.6)), st, sc, V.cx, V.cy), p1 = pr[cAtt];
-        ctx.save(); ctx.globalAlpha = fa; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 20; ctx.strokeStyle = "#1f9d55"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.restore();
-        var lx = clamp((p0.x + p1.x) / 2 + (ph ? 0 : 70), 70, W - 70), ly = clamp((p0.y + p1.y) / 2 + 10, top + 30, H * 0.9 - 14);
-        label(ctx, "attaque anti (face du dessous)", lx, ly, {size:ph ? 10.5 : 11.5, col:"#16683a", bg:"rgba(255,255,255,.88)", alpha:fa});
-      }
-      if (veil > 0.3){ var pv = proj3(add(mid, mul(n, 3.1)), st, sc, V.cx, V.cy); label(ctx, "face bloquée par Br⁺", clamp(pv.x, 80, W - 80), Math.max(top + 4, pv.y - 26), {size:ph ? 10.5 : 11.5, col:"#a3241b", bg:"rgba(255,255,255,.85)", alpha:Math.min(1, veil * 1.5)}); }
-      var tube = testTubes(ctx, W, H, xi, wat, t);
-      /* étape */
-      var stage = xi < 0.18 ? 0 : xi < 0.32 ? 1 : xi < 0.60 ? 2 : xi < 0.74 ? 3 : (wat && xi < 0.82) ? 4 : (e6 > 0.02 && e6 < 0.98) ? 5 : 6;
-      var nuN = wat ? "H₂O" : "Br⁻", attL = wat ? 1 : att;
-      var TX = ["Br₂ s'approche de la double liaison (par le dessus)", "Pont bromonium : Br⁺ lié à C1 et C2", nuN + " fait le tour et vise C" + attL + " par le dessous", nuN + " ouvre le pont (attaque anti)", "l'oxonium perd un H⁺ (repris par l'eau)", wat ? "la chaise bascule : substituants équatoriaux (plus stable)" : "la chaise bascule : équilibre diaxial ⇌ diéquatorial", "Produit trans"];
-      label(ctx, TX[stage], 10, 16, {size:ph ? 11.5 : 13, align:"left", col:"#13233a", bg:"rgba(255,255,255,.88)", maxW:W - 20});
-      if (!ph) label(ctx, "glisse pour tourner", W - 10, 16, {size:11, align:"right", col:"#8a95a3", weight:600});
-      /* CIP du produit, calculé sur les positions */
-      var PP = Pe.p, X1 = PP[16], X2 = PP[17], cX = function(ci){ return ci === cOth ? X1 : X2; };
-      var d1 = cipRS(PP[0], cX(0), PP[1], PP[5], PP[6]), d2 = cipRS(PP[1], cX(1), PP[0], PP[2], PP[7]);
-      var cip = wat ? (cAtt === 0 ? "(1" + d1 + ",2" + d2 + ")" : "(1" + d2 + ",2" + d1 + ")") : "(1" + d1 + ",2" + d2 + ")";
-      var prodN = wat ? "trans-2-bromocyclohexan-1-ol " + cip : "trans-1,2-dibromocyclohexane " + cip;
-      var Mp = wat ? molM({C:6, H:11, Br:1, O:1}) : molM({C:6, H:10, Br:2});
-      var dh = xi >= 0.6 ? dihed(A[iA].p, A[cOth].p, A[cAtt].p, A[iB].p) : null;
-      ro.set(0, ["approche de Br₂", "ion bromonium", "contournement", "ouverture anti", "déprotonation", "basculement de chaise", "produit"][stage]);
-      ro.set(1, nuN + " sur C" + attL + (wat ? " (futur C–OH)" : "") + ", face opposée au pont");
-      ro.set(2, dh == null ? "— (pont pas encore ouvert)" : F2(dh, 0) + "° (" + (dh > 120 ? "diaxial, anti" : "diéquatorial") + ")");
-      ro.set(3, prodN);
-      ro.set(4, F2(Mp, 2) + " g/mol");
-      var other = att === 1 ? 2 : 1, d1o = d1 === "R" ? "S" : "R", d2o = d2 === "R" ? "S" : "R";
-      var cipO = wat ? (cAtt === 0 ? "(1" + d1o + ",2" + d2o + ")" : "(1" + d2o + ",2" + d1o + ")") : "(1" + d1o + ",2" + d2o + ")";
-      nt.set((wat ? "Numérotation du produit : C1 porte OH. H₂O attaque l'un des carbones du pont → " + cip + " ; l'autre → " + cipO : "Attaque sur C" + att + " → " + cip + " ; attaque sur C" + other + " → " + cipO) + " : les deux carbones du pont sont équivalents, on obtient les deux énantiomères à 50/50 (racémique). " +
-        (wat ? "Dans l'eau, H₂O (55 mol/L) est bien plus abondant que Br⁻ : c'est lui qui ouvre le pont, puis l'oxonium perd H⁺ ; la chaise bascule ensuite en diéquatorial (plus stable). " : "Le dièdre Br–C–C–Br vaut 180° juste après l'attaque (diaxial) puis environ 60° quand la chaise a basculé (équilibre diaxial ⇌ diéquatorial ; pour le dibromure, le diaxial reste important car les deux C–Br sont opposés). ") +
-        "Dans le tube, " + (wat ? "l'eau de brome orange" : "Br₂ rouge-brun") + " se décolore : c'est le test des alcènes. <i>Géométries idéalisées ; Br₂ est ici en solution (sans catalyseur).</i>", "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, TS = 0, G = {}, mode = null, lx = 0, ly = 0, mv = 0, F = null, N3 = [0, 1, 0];
+    var st = {a:2.35, b:0.22}, xi = 0.02, play = false, hold = 0, cyc = 0;
+    var sS = k.seg("Milieu", [["dcm", "Br₂ dans CH₂Cl₂"], ["eau", "Br₂ dans l'eau"]], "dcm", function(){ repart(); });
+    var aS = k.seg("Carbone attaqué", [["alt", "C1 puis C2"], ["1", "C1"], ["2", "C2"]], "alt", function(){ repart(); });
+    var xS = k.slider("Avancement", 0, 1, 0.005, 0.02, "", function(v){ demo.stop(); play = false; xi = v; });
+    k.button("Lecture / pause", function(){ if (demo.on){ demo.stop(); play = false; return; } if (xi >= 0.999) xi = 0; play = !play; hold = 0; }, true);
+    var flT = k.toggle("La chaise peut basculer (équilibre de conformation)", true, function(){ if (demo.on){ demo.stop(); play = true; } }), spinT = k.toggle("Rotation automatique", true);
+    var demo = D.demo(k, function(){ sS.set("dcm"); flT.set(true); spinT.set(true); cyc = 0; TS = 0; F = null; if (aS.value !== "alt") aS.set("alt"); }), ro = k.readouts(["Étape", "Attaque du pont", "Dièdre X–C1–C2–Y", "Produit", "M(produit)"]), nt = D.note(k);
+    function repart(){ demo.stop(); xi = 0; xS.set(0); play = true; hold = 0.4; }
+    var KX = [[0, 0.02], [3.3, 0.08], [5.4, 0.19], [7.2, 0.335], [10.4, 0.345], [14.2, 0.6], [16.2, 0.74], [16.8, 0.8], [17.8, 0.8], [19.6, 1], [20.6, 1], [22, 0.8], [TF, 0.8]];
+    function xt(t){ for (var i = 1; i < KX.length; i++) if (t <= KX[i][0]) return D.lerp(KX[i - 1][1], KX[i][1], D.ease(D.u(t, KX[i - 1][0], KX[i][0]))); return 0.8; }
+    var TI = [[0, "Deux Br à fixer : du même côté ?"], [3.3, "Br₂ arrive sur la double liaison"], [5.8, [["Un pont "], ["Br⁺", D.ORANGE], [" bloque le dessus"]], "il est lié aux deux carbones"], [10.4, "Br⁻ doit passer par-dessous"], [14.4, [["Il attaque "], ["à l'opposé du pont", VERT]]], [17.7, "La chaise bascule, puis revient", "les deux formes coexistent"], [22, [["Un Br de chaque côté : "], ["trans", D.RED]], "c'est une addition anti"]];
+    /* ---- état de la molécule selon l'avancement x ---- */
+    function etat(x, wat, att, flip){ var R = BG.R, Pa = BG[(wat ? "W" : "P") + att + "a"], Pe = BG[(wat ? "W" : "P") + att + "e"], e1 = ease(x / 0.18), e2 = ease((x - 0.18) / 0.14), e3 = ease((x - 0.34) / 0.26), e4 = ease((x - 0.60) / 0.13), e5 = ease((x - 0.74) / 0.07), e6 = flip ? ease((x - 0.82) / 0.14) : 0, cA = att - 1, cO = 1 - cA, A = [], B = [], i;
+      for (i = 0; i < 16; i++){ var pb = lerp3(R.p[i], Pa.p[i], 0.3), p = e2 < 1 ? lerp3(R.p[i], pb, e2) : lerp3(pb, Pa.p[i], e4); A.push(At(R.el[i], e6 > 0 ? lerp3(p, Pe.p[i], e6) : p)); }
+      R.b.forEach(function(b){ var o = b[2]; if (b[0] + b[1] === 1) o = e2 < 0.5 ? 2 : 1; B.push({a:b[0], b:b[1], o:o}); });
+      var mid = mul(add(A[0].p, A[1].p), 0.5), haut = function(h){ return add(mid, mul(N3, h)); }, brA0 = haut(3.2), brAb = haut(1.86), brAP = e6 > 0 ? lerp3(Pa.p[16], Pe.p[16], e6) : Pa.p[16], brA = e2 < 1 ? lerp3(lerp3(haut(4.3), brA0, e1), brAb, e2) : lerp3(brAb, brAP, e4); A.push(At("Br", brA, {lab:"Br"}));
+      var dirN = nrm(sub(Pa.p[17], Pa.p[cA])), appr = add(Pa.p[17], mul(dirN, 1.5)), rad = nrm(add(mul(nrm([A[cA].p[0], 0, A[cA].p[2]]), 0.45), nrm([A[cA].p[0] - A[cO].p[0], 0, A[cA].p[2] - A[cO].p[2]]))), brB0 = add(brA0, mul(N3, 2.28)), dep = add(haut(4.3), mul(N3, 2.28)), relB = add(brAb, add(mul(N3, 2.7), mul(rad, 1.6))), Xf = e6 > 0 ? lerp3(Pa.p[17], Pe.p[17], e6) : Pa.p[17];
+      if (!wat){ var nu = e3 <= 0 ? lerp3(lerp3(dep, brB0, e1), relB, e2) : e4 <= 0 ? qbez3(relB, add(add(mul(rad, 4.2), [0, 0.2, 0]), A[cA].p), appr, e3) : e6 > 0 ? Xf : lerp3(appr, Xf, e4); A.push(At("Br", nu, {lab:"Br"})); } else A.push(At("O", e4 > 0 ? (e6 > 0 ? Xf : lerp3(appr, Pa.p[17], e4)) : lerp3(add(appr, add(mul(rad, 2.2), [0, -1.2, 0])), appr, e3), {lab:"O"}));
+      B.push({a:cO, b:16, o:1, alpha:e2, dash:e2 < 0.9}); B.push({a:cA, b:16, o:1, alpha:e2 * (1 - e4), dash:e2 < 0.9 || e4 > 0.05}); if (!wat) B.push({a:16, b:17, o:1, alpha:1 - e2, dash:e2 > 0.1}); B.push({a:cA, b:17, o:1, alpha:e4, dash:e4 < 0.9}); var iD = 17;
+      if (wat){ var Op = A[17].p, hF = e6 > 0 ? lerp3(Pa.p[18], Pe.p[18], e6) : Pa.p[18], hK = add(Op, mul(nrm(sub(hF, Xf)), 0.97)), cv = nrm(sub(Op, A[cA].p)), hL0 = add(Op, mul(nrm(add(mul(cv, 0.5), cross(cv, nrm(sub(hK, Op))))), 0.97)), hL = e5 > 0 ? add(hL0, mul(nrm(add(cv, [0.4, 0.3, -0.5])), 3.2 * e5)) : hL0;
+        A.push(At("H", e4 > 0 ? hK : add(Op, mul(nrm([0.5, 0.6, -0.6]), 0.97)))); B.push({a:17, b:18, o:1}); A.push(At("H", e4 > 0 ? hL : add(Op, mul(nrm([-0.6, -0.4, -0.7]), 0.97)), {alpha:1 - ease((x - 0.80) / 0.06), glow:e5 > 0 ? "rgba(255,170,60,.6)" : null})); B.push({a:17, b:19, o:1, alpha:1 - e5, dash:e5 > 0.05});
+        A.push(At("Br", e2 > 0 ? lerp3(lerp3(brB0, relB, e2), add(relB, [1.6, 0.6, 1]), e3) : lerp3(dep, brB0, e1), {lab:"Br", alpha:1 - ease((x - 0.46) / 0.12)})); iD = 20; B.push({a:16, b:20, o:1, alpha:1 - e2, dash:e2 > 0.1}); if (e4 > 0.5 && e5 < 1){ A[17].badge = "+"; A[17].badgeCol = D.ORANGE; A[17].badgeA = 1 - e5; A[17].badgeR = 11; } }
+      function bd(q, tx, col){ q.badge = tx; q.badgeCol = col; q.badgeR = tx.length > 1 ? 12.5 : 11; }
+      if (e2 > 0.5 && (wat || e4 < 0.5)) bd(A[iD], "−", "#1a5fa8"); if (e2 > 0.5 && e4 < 0.5){ bd(A[16], "+", "#c76a00"); A[16].glow = "rgba(240,140,30,.32)"; } if (e1 > 0.4 && e2 <= 0.5){ bd(A[16], "δ+", "#c76a00"); bd(A[iD], "δ−", "#1a5fa8"); } if (e3 > 0 && e4 < 1) A[cA].ring = VERT;
+      return {A:A, B:B, mid:mid, e1:e1, e2:e2, e3:e3, e4:e4, e5:e5, e6:e6, cA:cA, cO:cO, iD:iD, appr:appr, relB:relB, ctl:add(add(mul(rad, 4.2), [0, 0.2, 0]), A[cA].p), dirN:dirN, Pa:Pa, Pe:Pe}; }
+    /* cadrage : tous les atomes visibles, un peu avant et un peu après l'instant montré */
+    function cadre(W, wat, att, flip){ var b = [1e9, -1e9, 1e9, -1e9]; (xi > 0.27 && xi < 0.62 ? [0, 0.03, 0.47 - xi, 0.6 - xi, 0.53 - xi] : [-0.03, 0, 0.035, 0.07]).forEach(function(d){ etat(D.clamp(xi + d, 0, 1), wat, att, flip).A.forEach(function(q){ if (q.alpha < 0.3) return; var r = rot3(q.p, st.a, st.b), s = 1 / (1 - r[2] * 0.04), m = q.r * 0.8; b[0] = Math.min(b[0], r[0] * s - m); b[1] = Math.max(b[1], r[0] * s + m); b[2] = Math.min(b[2], r[1] * s - m); b[3] = Math.max(b[3], r[1] * s + m); }); }); var sc = Math.min((W - 92) / (b[1] - b[0]), (WB - WY - 56) / (b[3] - b[2]), 74); return [sc, (b[0] + b[1]) / 2, (b[2] + b[3]) / 2]; }
+    /* ---- gestes : tourner, toucher un carbone, glisser sur la frise ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var bas = p.y > WB + 4 && p.x > A.L - 16; function pic(){ var i, r = -1; for (i = 0; i < 2; i++) if (G.pr && Math.hypot(p.x - G.pr[i].x, p.y - G.pr[i].y) < G.pr[i].r + 12) r = i; return r; }
+      if (type === "move"){ c.cv.style.cursor = bas ? "ew-resize" : p.y > WY && p.y < WB ? (pic() >= 0 ? "pointer" : "grab") : "default"; return; } if (type === "down"){ mode = bas ? "x" : p.y > WY && p.y < WB ? "r" : null; lx = p.x; ly = p.y; mv = 0; }
+      if (mode === "x" && type !== "up"){ demo.stop(); play = false; xi = D.clamp((p.x - A.L) / (A.R - A.L), 0, 1); xS.set(xi); } if (mode === "r" && type === "drag"){ mv += Math.abs(p.x - lx) + Math.abs(p.y - ly); if (mv > 5){ st.a += (p.x - lx) * 0.012; st.b = D.clamp(st.b + (p.y - ly) * 0.012, -1.45, 1.45); spinT.set(false); } lx = p.x; ly = p.y; } if (type === "up"){ if (mode === "r" && mv <= 5){ var z = pic(); if (z >= 0){ aS.set(String(z + 1)); repart(); } } mode = null; } });
+    function titre(ctx, W, h, al){ var mob = W < 420, P = typeof h[1] === "string" ? [[h[1]]] : h[1], s = mob ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= al; while (s > 15 && D.segW(ctx, P, s) > W - 48) s -= 0.5; D.seg(ctx, P, 24, h[2] ? 36 : 46, s, "left"); if (h[2]) D.fit(ctx, h[2], 24, 65, W - 46, {s:mob ? 14 : 15.5, w:700, a:"left"}); ctx.restore(); }
+    function etq(ctx, t, x, y, col, al, W){ var w = D.tw(ctx, t, 15, 800) + 18; x = D.clamp(x, 18 + w / 2, W - 18 - w / 2); y = D.clamp(y, WY + 20, WB - 20); ctx.save(); ctx.globalAlpha *= al; D.tag(ctx, t, x, y, {s:15, c:col}); ctx.restore(); }
+    function tube(ctx, x, y, h, col, al){ var r = 9; function ch(){ ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r, y + h - r); ctx.arc(x, y + h - r, r, Math.PI, 0, true); ctx.lineTo(x + r, y); } D.raw(ctx, function(){ ctx.save(); ch(); ctx.closePath(); ctx.clip(); ctx.fillStyle = "rgba(205,224,242,.55)"; ctx.fillRect(x - r, y + h * 0.3, 2 * r, h); ctx.fillStyle = D.rgba(col, 0.9 * al); ctx.fillRect(x - r, y + h * 0.3, 2 * r, h); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(x - r + 3.5, y + 3, 2.6, h - 12); ctx.restore(); ch(); ctx.strokeStyle = D.dk(ctx) ? "#9db7d3" : "#7b8fa8"; ctx.lineWidth = 1.6; ctx.stroke(); D.line(ctx, [[x - r - 2, y], [x + r + 2, y]], D.dk(ctx) ? "#9db7d3" : "#7b8fa8", 2.4); }); }
+    /* scène triée en profondeur ; les liaisons s'arrêtent à la surface des atomes ; de nuit, mêmes couleurs un peu éclaircies */
+    function scene(ctx, U, A, B, X){ var dk = D.dk(ctx), pj = function(q){ return proj3(q, U.st, U.sc, U.cx, U.cy); }, I = X.slice(), pr = A.map(function(q){ var P = pj(q.p); P.r = Math.max(4, q.r * U.sc * 0.82 * P.s); return P; });
+      B.forEach(function(b){ var u = A[b.a], v = A[b.b], al = (b.alpha == null ? 1 : b.alpha) * Math.min(u.alpha, v.alpha); if (al < 0.03) return; var d = sub(v.p, u.p), L = len(d), n = mul(d, 1 / L), p = pj(add(u.p, mul(n, Math.min(u.r * 0.62, L * 0.4)))), q = pj(sub(v.p, mul(n, Math.min(v.r * 0.62, L * 0.4)))); I.push({z:(p.z + q.z) / 2, f:function(){ bondDraw(ctx, p, q, b.col || !dk ? b : {o:b.o, dash:b.dash, col:"#93a5bd"}, U.sc, al); }}); });
+      A.forEach(function(q, i){ if (q.alpha < 0.03) return; var P = pr[i], R = P.r, col = dk ? {C:"#6c7f9b", Br:"#b5402c"}[q.el] || q.col : q.col; I.push({z:P.z, f:function(){ if (q.glow){ ctx.save(); ctx.globalAlpha = q.alpha; ctx.fillStyle = D.rad(ctx, P.x, P.y, R * 0.5, R * 2.5, [[0, q.glow], [1, "rgba(240,140,30,0)"]]); ctx.beginPath(); ctx.arc(P.x, P.y, R * 2.5, 0, 7); ctx.fill(); ctx.restore(); } ball(ctx, P.x, P.y, R, col, q.alpha); if (q.ring){ ctx.strokeStyle = dk ? "#4fd08a" : q.ring; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(P.x, P.y, R + 2.6, 0, 7); ctx.stroke(); }
+        if (q.lab){ ctx.save(); ctx.globalAlpha = q.alpha; D.T(ctx, q.lab, P.x, P.y + 0.5, {s:q.el === "C" ? D.clamp(R * 0.92, 12.5, 16) : D.clamp(R * 0.85, 13, 20), w:800, c:"#ffffff", halo:"rgba(15,27,45,.5)", hw:3}); ctx.restore(); } if (q.badge) badge(ctx, P.x + R * 0.85, P.y - R * 0.85, q.badge, q.badgeCol, (q.badgeA == null ? 1 : q.badgeA) * q.alpha, q.badgeR); }}); });
+      I.sort(function(u, v){ return u.z - v.z; }).forEach(function(q){ q.f(); }); return pr; }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, wat = sS.value === "eau", att = aS.value === "alt" ? (cyc % 2 ? 2 : 1) : +aS.value, flip = flT.value, E = etat(xi, wat, att, flip), A = E.A, h = D.titre(t, TI), nu = wat ? "H₂O" : "Br⁻", nC = wat ? 1 : att;
+      var stage = xi < 0.18 ? 0 : xi < 0.32 ? 1 : xi < 0.60 ? 2 : xi < 0.74 ? 3 : wat && xi < 0.82 ? 4 : E.e6 > 0.02 && E.e6 < 0.98 ? 5 : 6;
+      /* descripteurs R/S du produit, calculés sur les positions */
+      var PP = E.Pe.p, cX = function(q){ return q === E.cO ? PP[16] : PP[17]; }, d1 = cipRS(PP[0], cX(0), PP[1], PP[5], PP[6]), d2 = cipRS(PP[1], cX(1), PP[0], PP[2], PP[7]), inv = function(q){ return q === "R" ? "S" : "R"; }, cf = function(u, v){ return wat && E.cA !== 0 ? "(1" + v + ",2" + u + ")" : "(1" + u + ",2" + v + ")"; }, cip = cf(d1, d2), cipO = cf(inv(d1), inv(d2)), nom = wat ? "trans-2-bromocyclohexan-1-ol " : "trans-1,2-dibromocyclohexane ";
+      if (on) titre(ctx, W, h, D.u(t, h[0], h[0] + 0.3)); else titre(ctx, W, [0].concat([["Br₂ arrive par le dessus", "la double liaison le polarise : δ+ et δ−"], [[["Le pont "], ["Br⁺", D.ORANGE], [" se forme"]], "il est lié aux deux carbones"], [nu + " passe par-dessous", "la face du dessus est bloquée"], [[[nu + " attaque "], ["à l'opposé", VERT]], "le pont s'ouvre : addition anti"], ["L'oxygène perd un H⁺", "l'eau le reprend"], ["La chaise bascule", wat ? "OH et Br deviennent équatoriaux, plus stables" : "équilibre diaxial ⇌ diéquatorial"], [[["Produit "], ["trans " + cip, D.RED]], wat ? "une bromhydrine : Br et OH de part et d'autre" : "les deux Br sont de part et d'autre"]][stage]), 1);
+      /* fenêtre : la molécule en grand */
+      D.card(ctx, 10, WY, W - 20, WB - WY, 14); ctx.save(); D.rr(ctx, 10, WY, W - 20, WB - WY, 14); ctx.clip();
+      var q = cadre(W, wat, att, flip); if (!F) F = q; else { var f = 1 - Math.exp(-(dt || 0) * 3.2); F = F.map(function(v, i){ return v + (q[i] - v) * f; }); } var sc = F[0], U = {st:st, sc:sc, cx:W / 2 - F[1] * sc + 4, cy:(WY + WB) / 2 + F[2] * sc}, pj = function(p){ return proj3(p, st, sc, U.cx, U.cy); }, X = [], i;
+      /* plan du cycle : ce qui sépare le dessus du dessous */
+      ctx.save(); ctx.beginPath(); for (i = 0; i <= 48; i++){ var w = i / 48 * 2 * Math.PI, z = pj([Math.cos(w) * 3.1, 0, Math.sin(w) * 3.1]); ctx[i ? "lineTo" : "moveTo"](z.x, z.y); } ctx.closePath(); ctx.fillStyle = "rgba(26,95,168,.08)"; ctx.fill(); ctx.strokeStyle = "rgba(26,95,168,.28)"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.restore();
+      var pi = (1 - E.e2) * 0.9; if (pi > 0.03) [1, -1].forEach(function(g){ var P = pj(add(E.mid, mul(N3, 0.72 * g))), r = 0.85 * sc * P.s; X.push({z:P.z - 0.1, f:function(){ ctx.fillStyle = D.rad(ctx, P.x, P.y, 1, r * 1.1, [[0, "rgba(118,92,230," + (0.5 * pi).toFixed(3) + ")"], [1, "rgba(118,92,230,0)"]]); ctx.beginPath(); ctx.ellipse(P.x, P.y, r * 1.3, r * 0.85, 0, 0, 7); ctx.fill(); }}); });
+      var vo = E.e2 * (1 - E.e4); if (vo > 0.03){ var cz = pj([0, 1.25, 0]); X.push({z:-9, f:function(){ ctx.save(); ctx.globalAlpha = vo; ctx.beginPath(); for (i = 0; i <= 24; i++){ var w = i / 24 * Math.PI, r = pj([0, 0, 0]), ax = 3.1 * sc, ay = 2.5 * sc; ctx[i ? "lineTo" : "moveTo"](r.x - Math.cos(w) * ax, r.y - Math.sin(w) * ay); } ctx.closePath(); ctx.fillStyle = D.rad(ctx, cz.x, cz.y, 4, 3.2 * sc, [[0, "rgba(214,57,47,.20)"], [1, "rgba(214,57,47,.04)"]]); ctx.fill(); ctx.restore(); }}); }
+      /* chemin de l'attaque, par le dessous */
+      var fa = D.clamp(Math.min(E.e3 * 3, 1) * (1 - E.e4 * 1.4), 0, 1), vt = D.dk(ctx) ? "#4fd08a" : VERT; if (fa > 0.03) X.push({z:-8, f:function(){ var L = [], j, e; if (!wat) for (j = 0; j <= 20; j++){ e = D.lerp(E.e3, 1, j / 20); if (E.e3 < 0.99){ var g = pj(qbez3(E.relB, E.ctl, E.appr, e)); L.push([g.x, g.y]); } } var s0 = pj(E.appr), s1 = pj(A[E.cA].p), d = Math.hypot(s1.x - s0.x, s1.y - s0.y), m = 1 - sc * 0.44 / d; L.push([s0.x, s0.y]); L.push([D.lerp(s0.x, s1.x, m - 0.07), D.lerp(s0.y, s1.y, m - 0.07)]); ctx.save(); ctx.globalAlpha = fa; D.line(ctx, L, vt, 3, [8, 6]); D.arrow(ctx, D.lerp(s0.x, s1.x, m - 0.1), D.lerp(s0.y, s1.y, m - 0.1), D.lerp(s0.x, s1.x, m), D.lerp(s0.y, s1.y, m), vt, 3, 14); ctx.restore(); }});
+      [0, 1].forEach(function(g){ A[g].lab = "C" + (wat ? (g === E.cA ? 1 : 2) : g + 1); }); var pr; D.raw(ctx, function(){ pr = G.pr = scene(ctx, U, A, E.B, X); });
+      /* flèches des doublets : la liaison π vers Br, puis Br–Br vers le second Br */
+      var fb = D.clamp(Math.min(D.u(xi, 0.10, 0.14), 1 - D.u(xi, 0.2, 0.24)), 0, 1); if (fb > 0.03){ var m0 = pj(E.mid), b1 = pr[16], b2 = pr[E.iD], mb = [(b1.x + b2.x) / 2, (b1.y + b2.y) / 2]; curly(ctx, m0.x + 4, m0.y - sc * 0.35, b1.x + b1.r * 0.9, b1.y + b1.r * 0.55, 26, "#1a5fa8", fb, D.u(xi, 0.10, 0.15), 2.8); curly(ctx, mb[0], mb[1], b2.x + b2.r * 1.02, b2.y + b2.r * 0.35, 24, "#1a5fa8", fb, D.u(xi, 0.12, 0.17), 2.8); }
+      /* repères et étiquettes */
+      var cot = pj(E.relB).x > pj(E.mid).x ? -1 : 1;
+      if (vo > 0.5 && xi < 0.5){ var hx = pr[16]; etq(ctx, "dessus bloqué", mob ? hx.x + cot * 34 : hx.x + cot * (hx.r + 78), mob ? hx.y - hx.r - 28 : hx.y - 4, D.RED, D.u(vo, 0.5, 0.9) * (1 - D.u(xi, 0.44, 0.5)), W); }
+      if (fa > 0.3){ var s2 = pj(E.appr); etq(ctx, "par-dessous", s2.x + cot * (sc * 0.6 + 62), s2.y + 6, VERT, fa, W); }
+      if (xi >= 0.76 && E.e6 < 0.25 && !wat){ var ff = D.u(xi, 0.76, 0.79) * (1 - E.e6 * 4), ha = A[16].p[1] > A[17].p[1] ? [pr[16], pr[17]] : [pr[17], pr[16]]; etq(ctx, "au-dessus", ha[0].x + ha[0].r + 56, ha[0].y, "#8d2417", ff, W); etq(ctx, "au-dessous", ha[1].x + ha[1].r + 60, ha[1].y, "#8d2417", ff, W); }
+      ctx.restore();
+      /* carte du bas : test du brome et frise */
+      D.card(ctx, 10, WB + 10, W - 20, H - WB - 20); var k0 = 1 - ease((xi - 0.25) / 0.55), cb = wat ? "#d69628" : "#a83e16", ty = WB + 17; tube(ctx, 36, ty, 46, cb, 1); tube(ctx, 92, ty, 46, cb, k0); D.T(ctx, "témoin", 40, ty + 60, {s:12.5, w:700, c:D.MUT}); D.T(ctx, "+ alcène", 94, ty + 60, {s:12.5, w:700, c:D.MUT});
+      var Z = G.A = {L:mob ? 150 : 168, R:W - 34}, yf = WB + 52, zx = function(v){ return Z.L + v * (Z.R - Z.L); }; D.line(ctx, [[Z.L, yf], [Z.R, yf]], "#c3cedb", 5); D.line(ctx, [[Z.L, yf], [zx(xi), yf]], D.BLUE, 5); [[0.09, "arrivée", -1], [0.33, "pont", 1], [0.58, "dessous", -1], [0.8, "trans", 1]].forEach(function(s){ var ok = xi >= s[0] - 0.02; D.disc(ctx, zx(s[0]), yf, 5.5, ok ? D.BLUE : "#9fb0c3"); D.T(ctx, s[1], zx(s[0]), yf + 23 * s[2], {s:14, w:800, c:ok ? D.BLUE : D.MUT}); }); if (!on && !play) D.appel(ctx, zx(xi), yf, 9, D.BLUE, T0); D.dot(ctx, zx(xi), yf, D.BLUE, 8.5); V.end();
+      /* cases et note */
+      var dh = xi >= 0.6 ? dihed(A[16].p, A[E.cO].p, A[E.cA].p, A[17].p) : null, fin = xi >= 0.74; ro.set(0, ["approche de Br₂", "ion bromonium", "contournement", "ouverture anti", "déprotonation", "basculement de chaise", "produit"][stage]); ro.set(1, xi < 0.34 ? "?" : nu + " sur C" + nC + (wat ? " (futur C–OH)" : "") + ", face opposée au pont"); ro.set(2, dh == null ? "?" : D.fx(dh, 0) + "° (" + (dh > 120 ? "diaxial, anti" : "diéquatorial") + ")"); ro.set(3, fin ? nom + cip : "?"); ro.set(4, fin ? F2(wat ? molM({C:6, H:11, Br:1, O:1}) : molM({C:6, H:10, Br:2}), 2) + " g/mol" : "?");
+      nt(!fin ? "Br₂ est en solution, sans catalyseur. " + (wat ? "L'eau de brome orange" : "Br₂ rouge-brun") + " se décolore au contact de l'alcène : c'est le test des alcènes." : (wat ? "C1 porte OH. H₂O attaque l'un des carbones du pont : " + cip + " ; l'autre : " + cipO : "Attaque sur C" + att + " : " + cip + " ; attaque sur C" + (3 - att) + " : " + cipO) + ". Les deux carbones sont équivalents : on obtient les deux énantiomères à 50/50, un racémique. " + (wat ? "L'eau (55 mol/L) est bien plus abondante que Br⁻ : c'est elle qui ouvre le pont, puis l'oxonium perd H⁺. " : "Le dièdre Br–C–C–Br vaut 180° juste après l'attaque (diaxial), environ 60° après le basculement (diéquatorial). ") + "<i>Géométries idéalisées.</i>"); }
+    k.draw(function(){ render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; if (spinT.value && mode !== "r"){ TS += dt; st.a = 2.35 - 0.36 * Math.sin(TS * 0.34); st.b = 0.20 + 0.10 * Math.sin(TS * 0.23); }
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; cyc++; F = null; } xi = xt(demo.t); xS.set(xi); } else if (play && !mode){ if (hold > 0) hold -= dt; else if (xi >= 1){ xi = 0; hold = 0.5; cyc++; F = null; } else { xi = Math.min(1, xi + dt * 0.065); if (xi >= 1) hold = 2.6; } xS.set(xi); } render(dt); }).play();
   }
 });
+})();
+/* </v8 org-bromonium-3d> */
 
 /* ====================================================================== */
 /* 5. L'ordre des étapes décide du produit (synthèse aromatique)           */

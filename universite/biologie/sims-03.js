@@ -301,70 +301,77 @@ X.M = M; X.Q = Q;
 /* </v10 styles> */
 /* Biologie BA1 · chapitre 3 : membranes et transports */
 
+/* <v8 ub-c03-diffusion-fick> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : trois molécules devant la même membrane, une seule horloge qui va de la milliseconde au jour ; P = D·K/ε avec ses nombres */
+var M = D.M, H = 620, LN10 = Math.LN10;
+function ex(n){ return "10^{" + (n < 0 ? "−" + (-n) : n) + "}"; }
+function sc(v){ if (v >= .0995 && v < 1000) return D.nz(+v.toPrecision(3), 2); var e = Math.floor(Math.log10(v) + 1e-9), m = Math.round(v / Math.pow(10, e) * 100) / 100; if (m >= 10){ m = 1; e++; } return (m === 1 ? "" : D.nz(m, 2) + "·") + ex(e); }
+function ht(v){ return sc(v).replace(/\^\{([^}]*)\}/, "<sup>$1</sup>"); }
+function duree(s){ var q = s < 1e-3 ? [s * 1e6, "µs"] : s < .9995 ? [s * 1e3, "ms"] : s < 60 ? [s, "s"] : s < 3600 ? [s / 60, "min"] : s < 86400 ? [s / 3600, "h"] : [s / 86400, "j"], v = q[0]; return D.nz(v >= 99.5 ? Math.round(v) : +v.toPrecision(2), 1) + " " + q[1]; }
+function tri(v){ v = ((v % 2) + 2) % 2; return v < 1 ? v : 2 - v; }
 SFA.sim({
   id:"ub-c03-diffusion-fick", ch:"c03", tag:"Diffusion · classique",
   titre:"Diffusion à travers la membrane : P = D·K/ε et temps d'équilibration",
-  resume:"Perméabilité, flux et temps caractéristique d'une cellule selon la solubilité dans les lipides.",
-  but:"Fais varier le coefficient de partage K (solubilité lipidique), l'épaisseur ε et le rayon de la cellule. Lis P, le flux par unité de surface et la courbe de remplissage.",
+  resume:"O₂, glucose, Na⁺ devant la même membrane : 5 ms, 9 minutes, plus de 4 heures. Tout vient de K, la solubilité dans les lipides.",
+  but:"Fais varier le coefficient de partage K (solubilité dans les lipides), l'épaisseur ε et le rayon de la cellule, ou glisse le point rouge de la courbe pour changer K. Lis P, le flux par unité de surface et le temps de remplissage.",
   aRetenir:"Loi de Fick : J = P·ΔC avec P = D·K/ε. Une molécule liposoluble (K élevé : O₂, CO₂, éthanol) traverse vite ; un ion ou un sucre (K très faible) traverse très lentement sans transporteur. Temps caractéristique d'une cellule sphérique : τ = r/(3P) : il croît avec r (S/V = 3/r). Pont : chimie, diffusion et concentrations.",
   piege:"J est un flux par unité de surface (mol·m⁻²·s⁻¹) ; le flux total vaut J × surface. La diffusion simple ne se sature jamais et va toujours du plus concentré vers le moins concentré.",
-  build:function(k,S){
-    var P=S.draw.palette, c=k.canvas(430);
-    var Dm=k.slider("D dans la membrane",0.1,10,0.1,1,"·10⁻¹² m²/s");
-    var lk=k.slider("log₁₀ du coefficient de partage K",-6,1,0.5,0,"");
-    var ep=k.slider("Épaisseur ε de la membrane",2,100,1,5,"nm");
-    var r=k.slider("Rayon de la cellule",1,30,1,10,"µm");
-    var dc=k.slider("ΔC (extérieur − intérieur)",0.1,20,0.1,5,"mmol/L");
-    var ro=k.readouts(["K","P (cm/s)","Flux J (mol·m⁻²·s⁻¹)","Flux total entrant","τ = r / 3P"]);
-    var nt=k.note("",""), B=S.bio, tt=0, ins=[], outs=[], cross=[], rr=Math.random;
-    for(var q=0;q<44;q++) outs.push({x:rr(),y:rr(),vx:rr()-.5,vy:rr()-.5});
-    function model(){ var K=Math.pow(10,lk.value), p=Dm.value*1e-12*K/(ep.value*1e-9), tau=(r.value*1e-6)/(3*p), J=p*dc.value, A=4*Math.PI*Math.pow(r.value*1e-6,2); return {K:K,p:p,tau:tau,J:J,Phi:J*A}; }
-    var N=40;
-    function frame(dt){
-      var ctx=c.ctx, W=c.W, H=c.H, m=model(); c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var T=5, speed=T/7; tt+=dt*speed; if(tt>T+1){ tt=0; ins=[]; cross=[]; }
-      var f=1-Math.exp(-Math.min(tt,T)), want=Math.round(f*N);
-      var zh=H*.52, mx=W/2, mt=Math.max(10,Math.min(40,ep.value*.5+8));
-      /* compartiments */
-      ctx.fillStyle="rgba(168,210,240,.28)"; ctx.fillRect(10,10,mx-mt/2-10,zh-10); ctx.fillStyle="rgba(190,230,205,.35)"; ctx.fillRect(mx+mt/2,10,W-10-mx-mt/2,zh-10);
-      S.draw.text(c,"extérieur · Ce",10+(mx-mt/2-10)/2,24,{size:11.5,color:P.acc}); S.draw.text(c,"intérieur · Ci",mx+mt/2+(W-10-mx-mt/2)/2,24,{size:11.5,color:P.green});
-      /* membrane (lipides) */
-      ctx.fillStyle="#f2e3b8"; ctx.fillRect(mx-mt/2,10,mt,zh-10); for(var yy=18;yy<zh;yy+=13){ B.ball(c,mx-mt/2+1,yy,4.4,"#e8b94a"); B.ball(c,mx+mt/2-1,yy,4.4,"#e8b94a"); }
-      S.draw.text(c,"membrane "+S.fmt(ep.value,0)+" nm",mx,zh+10,{size:10,color:P.grey});
-      /* particules dehors */
-      outs.forEach(function(p){ p.x+=p.vx*dt*.25; p.y+=p.vy*dt*.25; if(p.x<0||p.x>1) p.vx*=-1; if(p.y<0||p.y>1) p.vy*=-1; p.x=Math.max(0,Math.min(1,p.x)); p.y=Math.max(0,Math.min(1,p.y)); p.vx+=(rr()-.5)*dt*3; p.vy+=(rr()-.5)*dt*3; });
-      var vis=Math.max(6,Math.round(Math.min(1,dc.value/20*.9+.1)*N));
-      for(var i=0;i<vis;i++){ var p=outs[i]; B.ball(c,16+p.x*(mx-mt/2-30),30+p.y*(zh-50),4.6,P.acc); }
-      /* entrée */
-      while(ins.length+cross.length<want){ cross.push({t:0,y:.1+rr()*.8,x:rr(),vx:rr()-.5,vy:rr()-.5}); }
-      cross.forEach(function(q){ q.t+=dt*2.2; var u=Math.min(1,q.t), x=mx-mt/2-14+u*(mt+28), y=30+q.y*(zh-50); B.ball(c,x,y,4.6,P.acc); });
-      cross.filter(function(q){ return q.t>=1; }).forEach(function(q){ ins.push({x:0.05,y:q.y,vx:rr()-.2,vy:rr()-.5}); });
-      cross=cross.filter(function(q){ return q.t<1; });
-      ins.forEach(function(p){ p.x+=p.vx*dt*.25; p.y+=p.vy*dt*.25; if(p.x<0||p.x>1) p.vx*=-1; if(p.y<0||p.y>1) p.vy*=-1; p.x=Math.max(0,Math.min(1,p.x)); p.y=Math.max(0,Math.min(1,p.y)); p.vx+=(rr()-.5)*dt*3; p.vy+=(rr()-.5)*dt*3; B.ball(c,mx+mt/2+10+p.x*(W/2-mt/2-30),30+p.y*(zh-50),4.6,P.acc); });
-      /* courbe */
-      var gx0=44, gy0=zh+34, gw=W-gx0-18, gh=H-gy0-34; S.draw.panel(c,gx0-30,gy0-12,gw+44,gh+52,{shadow:false});
-      function X(x){ return gx0+x/5*gw; } function Y(y){ return gy0+gh-y*gh; }
-      ctx.strokeStyle="#eef1f5"; ctx.lineWidth=1; ctx.beginPath(); for(var gx=0;gx<=5;gx++){ ctx.moveTo(X(gx),gy0); ctx.lineTo(X(gx),gy0+gh);} for(var gy=0;gy<=1;gy+=.25){ ctx.moveTo(gx0,Y(gy)); ctx.lineTo(gx0+gw,Y(gy)); } ctx.stroke();
-      ctx.strokeStyle="#a3adba"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(gx0,gy0); ctx.lineTo(gx0,gy0+gh); ctx.lineTo(gx0+gw,gy0+gh); ctx.stroke();
-      for(gx=0;gx<=5;gx++) S.draw.text(c,gx,X(gx),gy0+gh+11,{size:10,color:P.grey}); [0,.5,1].forEach(function(v){ S.draw.text(c,S.fmt(v,1),gx0-9,Y(v),{size:10,color:P.grey}); });
-      S.draw.text(c,"temps (en unités de τ)",gx0+gw/2,gy0+gh+25,{size:10.5,color:P.ink}); S.draw.text(c,"Ci / Ce",gx0+2,gy0-2,{size:10.5,color:P.ink,align:"left"});
-      ctx.strokeStyle=P.acc; ctx.lineWidth=2.6; ctx.beginPath(); for(var x=0;x<=Math.min(tt,T);x+=.05){ var y=1-Math.exp(-x); x===0?ctx.moveTo(X(x),Y(y)):ctx.lineTo(X(x),Y(y)); } ctx.stroke();
-      ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle="#c8d1de"; ctx.beginPath(); ctx.moveTo(X(1),Y(0)); ctx.lineTo(X(1),Y(.632)); ctx.moveTo(gx0,Y(.632)); ctx.lineTo(X(1),Y(.632)); ctx.stroke(); ctx.restore();
-      S.draw.label(c,"t = τ : 63 %",X(1)+8,Y(.45),{color:P.red,align:"left",size:10.5});
-      S.draw.dot(c,X(Math.min(tt,T)),Y(f),5.5,P.red);
-      ro.set(0,S.sci(m.K,2)); ro.set(1,S.sci(m.p*100,2)); ro.set(2,S.sci(m.J,2)); ro.set(3,S.sci(m.Phi*1e15,2)+" fmol/s");
-      var tau=m.tau; ro.set(4,tau<1?(tau<1e-3?S.sci(tau*1000,2)+" ms":S.fmt(tau*1000,2)+" ms"):(tau<3600?S.fmt(tau,1)+" s":S.fmt(tau/3600,1)+" h"));
-      nt.set("Courbe : Ci(t) = Ce·(1 − e<sup>−t/τ</sup>) si la cellule démarre à 0 (Ce fixe) ; l'animation rejoue 5τ. Ordre de grandeur : "+(tau<0.1?"équilibre quasi instantané (gaz, éthanol).":tau<60?"équilibre en secondes à minutes.":"très lent : un transporteur ou un canal est indispensable."),tau<60?"ok":"warn");
-    }
-    k.button("O₂ / éthanol",function(){ lk.set(0.5); },true);
-    k.button("Glucose",function(){ lk.set(-4.5); });
-    k.button("Ion Na⁺",function(){ lk.set(-6); });
-    k.button("↺ Rejouer",function(){ tt=0; ins=[]; cross=[]; });
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
-    k.note("Modèle simplifié : membrane homogène, D constant, pas de couche d'eau non agitée, concentration extérieure maintenue constante.","warn");
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, TU = 0, G = {}, drag = false, X = -3.5, forme = "autre";
+    function mod(){ forme = "autre"; stop(); }
+    var Dm = k.slider("D dans la membrane", 0.1, 10, 0.1, 1, "·10⁻¹² m²/s", stop), lk = k.slider("log₁₀ du coefficient de partage K", -6, 1, 0.5, 0, "", mod), ep = k.slider("Épaisseur ε de la membrane", 2, 100, 1, 5, "nm", stop), r = k.slider("Rayon de la cellule", 1, 30, 1, 10, "µm", stop), dc = k.slider("ΔC (extérieur − intérieur)", 0.1, 20, 0.1, 5, "mmol/L", stop);
+    k.button("O₂ / éthanol", function(){ va1(0.5, "o2"); }, true); k.button("Glucose", function(){ va1(-4.5, "glu"); }); k.button("Ion Na⁺", function(){ va1(-6, "na"); }); k.button("↺ Rejouer", function(){ stop(); TU = 0; });
+    function va1(v, f){ stop(); lk.set(v); forme = f; TU = 0; }
+    var demo = D.demo(k, function(){ Dm.set(1); ep.set(5); r.set(10); dc.set(5); lk.set(0); drive(0); }), ro = k.readouts(["K", "P (cm/s)", "Flux J (mol·m⁻²·s⁻¹)", "Flux total entrant", "τ = r / 3P"]), nt = D.note(k);
+    k.note("Modèle simplifié : membrane homogène, D constant, pas de couche d'eau non agitée, concentration extérieure maintenue constante. Valeurs de K : ordres de grandeur d'exemple ; pour un ion, K est en réalité encore plus petit.", "warn");
+    function stop(){ if (demo.on){ TU = 0; forme = "autre"; } demo.stop(); }
+    function model(l){ var K = Math.pow(10, l), P = Dm.value * 1e-12 * K / (ep.value * 1e-9), J = P * dc.value; return {K:K, P:P, J:J, tau:r.value * 1e-6 / (3 * P), Phi:J * 4 * Math.PI * Math.pow(r.value * 1e-6, 2)}; }
+    function va(t, L){ var i, q = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) q = D.lerp(L[i - 1][1], L[i][1], L[i][2] ? D.u(t, L[i - 1][0], L[i][0]) : D.ease(D.u(t, L[i - 1][0], L[i][0]))); return q; }
+    /* ---- démo : X = log₁₀ du temps (s), déduit de t ---- */
+    function drive(t){ X = va(t, [[1, -3.6], [4.2, -2.2], [7.6, -1.7, 1], [11, 2.76], [14.4, 3, 1], [16.6, 4.26], [20, 4.7, 1], [21.4, 5.5]]); if (t >= 24.2) X = 0; }
+    var TR = [["O₂", .5, "o2", 4.1], ["glucose", -4.5, "glu", 10.9], ["Na⁺", -6, "na", 16.5]], TI = [[0, "Laquelle entre en premier ?", ""], [4.2, [["O_{2} : "], ["5 millisecondes", "RO"]], ["pour remplir la cellule à 63 %"]], [11, [["Glucose : "], ["9 minutes", "RO"]], [[["*K* est 100 000 fois plus petit"]][0][0]]], [16.6, [["Na^{+} : "], ["plus de 4 heures", "RO"]], ["presque insoluble dans les lipides"]], [20.4, [["Tout se joue sur "], ["*K*", "OR"]], ["dix fois moins soluble, dix fois plus lent"]], [24.2, [["En 1 seconde : "], ["seul O_{2} est entré", "BL"]], ["l'ion a besoin d'un canal ou d'un transporteur", "il faut à l'ion un canal ou un transporteur"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, pr = G.pt && Math.hypot(p.x - G.pt[0], p.y - G.pt[1]) < 26, gr = A && p.y > A.T - 14 && p.y < A.B + 20; if (type === "move"){ c.cv.style.cursor = pr || gr ? "ew-resize" : "default"; return; }
+      if (type === "down" && (pr || gr)){ stop(); drag = true; forme = "autre"; } if (drag && (type === "down" || type === "drag")){ var lt = A.ix(p.x) + G.x0, K = r.value * 1e-6 * ep.value * 1e-9 / (3 * Dm.value * 1e-12 * Math.pow(10, lt)); lk.set(D.clamp(Math.round(Math.log10(K) * 2) / 2, -6, 1)); forme = "autre"; } if (type === "up") drag = false; k.redraw(); });
+    /* ---- dessin ---- */
+    function mol(ctx, f, x, y, R, al){ ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; var fd = M.pale(ctx, "BL", .78), i; if (f === "o2"){ M.cercle(ctx, x - R * .55, y, R * .72, "BL", 1.6, fd); M.cercle(ctx, x + R * .55, y, R * .72, "BL", 1.6, fd); } else if (f === "glu"){ D.raw(ctx, function(){ ctx.beginPath(); for (i = 0; i < 6; i++) ctx[i ? "lineTo" : "moveTo"](x + R * 1.05 * Math.cos(i * 1.0472), y + R * 1.05 * Math.sin(i * 1.0472)); ctx.closePath(); ctx.fillStyle = M.col(ctx, fd); ctx.fill(); ctx.strokeStyle = M.col(ctx, "BL"); ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.stroke(); }); } else { M.cercle(ctx, x, y, R * (f === "na" ? 1 : .85), "BL", 1.6, fd); if (f === "na"){ M.line(ctx, [[x - R * .48, y], [x + R * .48, y]], "BL", 1.7); M.line(ctx, [[x, y - R * .48], [x, y + R * .48]], "BL", 1.7); } } ctx.restore(); }
+    function couloir(ctx, x0, x1, ma, mb, y0, y1, f, lt, n, R, s){ var i, q = function(i, a, b, g){ return [a + (b - a) * tri(i * .731 + g + T0 * (.17 + .05 * (i % 4)) * 120 / (b - a)), y0 + R + (y1 - y0 - 2 * R) * tri(i * .457 + g * 1.7 + T0 * (.21 + .04 * (i % 3)) * 50 / (y1 - y0))]; };
+      for (i = 0; i < n; i++){ var p = q(i, x0 + R + 3, ma - R - 7, .13 + s); mol(ctx, f, p[0], p[1], R); }
+      for (i = 0; i < n; i++){ var lj = lt + Math.log10(-Math.log(1 - (i + .5) / (n + .5))), u = D.clamp((X - lj + .14) / .28, 0, 1); if (u <= 0) continue; var z = q(i + 3, mb + R + 7, x1 - R - 3, .41 + s), yy = y0 + R + (y1 - y0 - 2 * R) * ((i * .618 + .2 + s) % 1), w = D.ease(Math.max(0, u * 2 - 1)), xc = D.lerp(ma - R - 4, mb + R + 7, Math.min(1, u * 2)); mol(ctx, f, D.lerp(xc, z[0], w), D.lerp(yy, z[1], w), R, Math.min(1, u * 8)); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, mob = W < 420, ti = D.titre(t, TI), cur = on ? (t < 4.2 ? -1 : t < 11 || t >= 24.2 ? 0 : t < 16.6 ? 1 : 2) : 0, lv = on ? (cur < 0 ? null : TR[cur][1]) : +lk.value, m = model(lv == null ? .5 : lv), nom = {o2:"O_{2}", glu:"glucose", na:"Na^{+}", autre:"ta molécule"}[forme];
+      M.page(ctx, W, H); if (on) M.head(ctx, W, ti[1], ti[2], D.u(t, ti[0], ti[0] + .3)); else M.head(ctx, W, [["Remplie à 63 % en "], [duree(m.tau), "RO"]], m.tau < 1 ? ["elle traverse la membrane toute seule"] : m.tau < 60 ? ["elle traverse seule, sans se presser"] : ["trop lent : il faut un transporteur ou un canal", "il faut un transporteur ou un canal"]);
+      /* équations : même place du début à la fin */
+      var s = mob ? 25 : 28, y1 = 106, y2 = 164; M.eq(ctx, ["*J* = ", ["*P* ", "RO"], ["Δ*C*", "BL"], "  avec  ", ["*P*", "RO"], " = ", {f:[["*D* ", ["*K*", "OR"]], ["*ε*", "VE"]]}], W / 2, y1, {s:s, mx:W - 36});
+      var dn = Dm.value === 1 ? ex(-12) : D.nz(+Dm.value, 1) + "·" + ex(-12); M.eq(ctx, [["*P*", "RO"], " = ", {f:[[dn + " × ", [lv == null ? "*K*" : sc(m.K), "OR"]], [D.nz(+ep.value, 0) + "·" + ex(-9), "VE"]]}, " = ", [lv == null ? "?" : sc(m.P) + " m/s", "RO"]], W / 2, y2, {s:s, mx:W - 36});
+      /* la membrane : double couche de phospholipides, au trait */
+      var xa = 18, xb = W - 18, mx = W / 2, mt = 34 + 15 * Math.log10(ep.value / 2), ma = mx - mt / 2, mb = mx + mt / 2, yh = 222, yb = 396, i, nh = 16, ph = (yb - yh) / nh; M.zone(ctx, function(z){ z.rect(xa, yh, ma - xa, yb - yh); }, "BL", .05); M.zone(ctx, function(z){ z.rect(mb, yh, xb - mb, yb - yh); }, "BL", .05); M.zone(ctx, function(z){ z.rect(ma, yh, mt, yb - yh); }, "OR", .10);
+      for (i = 0; i < nh; i++){ var yy = yh + (i + .5) * ph; [-1, 1].forEach(function(g){ var xh = mx + g * (mt / 2 - 1), L = mt / 2 - 8; [-2.1, 2.1].forEach(function(d){ var P = [], j; for (j = 0; j <= 5; j++) P.push([xh - g * (4.5 + (L - 2) * j / 5), yy + d + (j % 2 ? .9 : -.9) + .5 * Math.sin(T0 * 2 + i + j)]); M.line(ctx, P, "OR", 1); }); M.cercle(ctx, xh, yy, 4.3, "OR", 1.5, M.pale(ctx, "OR", .7)); }); }
+      M.T(ctx, "dehors", (xa + ma) / 2, 210, {s:16, st:"i", c:"GR", a:"center"}); M.T(ctx, "dedans", (mb + xb) / 2, 210, {s:16, st:"i", c:"GR", a:"center"}); M.fl(ctx, mx, 407, ma, 407, "VE", 1.2, 7); M.fl(ctx, mx, 407, mb, 407, "VE", 1.2, 7); M.T(ctx, "*ε* = " + D.nz(+ep.value, 0) + " nm", mb + 9, 408, {s:16, c:"VE"});
+      /* couloirs : trois molécules (démo) ou la tienne */
+      if (on) TR.forEach(function(q, j){ var a = yh + j * 58, mo = model(q[1]), lt = Math.log10(mo.tau); if (j) [[xa, ma - 7], [mb + 7, xb]].forEach(function(z){ M.line(ctx, [[z[0], a], [z[1], a]], "CL", 1); }); couloir(ctx, xa, xb, ma, mb, a + 20, a + 56, q[2], lt, 9, 6.2, j * .27); });
+      if (on) TR.forEach(function(q, j){ var a = yh + j * 58 + 11, mo = model(q[1]); M.T(ctx, q[0].replace("₂", "_{2}").replace("⁺", "^{+}"), xa + 5, a, {s:16, st:"b", c:"BL"}); if (X >= Math.log10(mo.tau) || t > 24) { var al = D.u(t, q[3], q[3] + .3); ctx.save(); ctx.globalAlpha *= al; M.T(ctx, duree(mo.tau), xb - 5, a, {s:16, st:"b", c:"RO", a:"right"}); var kt = "*K* = " + sc(mo.K), ks = mob ? 14 : 15; if (mb + 10 + M.w(ctx, kt, ks) + M.w(ctx, duree(mo.tau), 16, "b") + 14 < xb) M.T(ctx, kt, mb + 10, a, {s:ks, c:"OR"}); ctx.restore(); } });
+      else { var n = Math.round(6 + dc.value / 20 * 24); couloir(ctx, xa, xb, ma, mb, yh + 26, yb - 3, forme, Math.log10(m.tau), n, 8, 0); M.T(ctx, nom, xa + 6, yh + 13, {s:17, st:"b", c:"BL"}); M.T(ctx, "*K* = " + sc(m.K), xb - 6, yh + 13, {s:16, c:"OR", a:"right"}); }
+      /* courbe de remplissage, temps en échelle logarithmique */
+      var ltu = Math.log10(m.tau), x0 = on ? -3.5 : Math.min(-3.5, Math.floor(ltu) - 1), x1 = on ? 5.5 : Math.max(5.5, Math.ceil(ltu) + 1), tk = [[-6, "1 µs"], [-3, "1 ms"], [0, "1 s"], [1.778, "1 min"], [3.556, "1 h"], [4.937, "1 j"], [6.413, "1 mois"]].filter(function(z){ return z[0] >= x0 && z[0] <= x1 && (x1 - x0 < 10 || z[0] !== 3.556 && z[0] !== 1.778 || W > 420); }), A = G.A = M.axes(ctx, {L:60, R:W - 32, T:456, B:558, x0:0, x1:x1 - x0, y0:0, y1:1.06, s:14, xt:tk.map(function(z){ return [z[0] - x0, z[1]]; }), yt:[[0, "0"], [.632, "63 %"], [1, "100 %"]]}); G.x0 = x0;
+      M.T(ctx, "cellule remplie", A.L - 40, 436, {s:15, st:"i", c:"GR"}); M.line(ctx, [[A.L, A.Y(.632)], [A.R, A.Y(.632)]], "CL", 1.2, [5, 4]); M.line(ctx, [[A.L, A.Y(1)], [A.R, A.Y(1)]], "CL", 1.2, [5, 4]);
+      function co(tau, a, b, cl, w, da){ if (b > a) M.courbe(ctx, function(v){ return 1 - Math.exp(-Math.pow(10, v + x0) / tau); }, A, a - x0, b - x0, cl, w, da, 200); }
+      var xc = D.clamp(X, x0, x1); TR.forEach(function(q, j){ var mo = model(q[1]), lt = Math.log10(mo.tau), act = on && (t >= 24.2 ? j === 0 : cur === j || t > 20.4); if (on) co(mo.tau, x0, t >= 24.2 ? x1 : xc, act ? "BL" : M.pale(ctx, "BL", .45), act ? 3 : 2.2); else { co(mo.tau, x0, x1, "CL", 1.6, [4, 4]); } if (lt > x1 - .1 || lt < x0 + .3 || !on && Math.abs(lt - ltu) < .7) return; if (!on){ var lx = A.X(lt - x0) + (j === 1 ? -75 : 5), pxx = A.X(ltu - x0); if (lx < pxx + 104 && lx + 70 > pxx - (pxx > A.R - 110 ? 104 : 0)) return; } if ((!on || X > lt + (j === 1 ? -.5 : 0) || t > 24) && A.X(lt - x0) + 42 < W - 12) { M.T(ctx, q[0].replace("₂", "_{2}").replace("⁺", "^{+}"), A.X(lt - x0) + (j === 1 ? -21 : 9), A.Y(j === 1 ? .42 : .22), {s:15, st:"b", c:on ? "BL" : "GR", a:j === 1 ? "right" : "left"}); } if (on && (X >= lt || t > 24)) M.pt(ctx, A.X(lt - x0), A.Y(.632), "RO", 5.5); });
+      if (!on){ co(m.tau, x0, x1, M.pale(ctx, "BL", .6), 2); co(m.tau, x0, xc, "BL", 3); var px = A.X(ltu - x0), py = A.Y(.632); G.pt = [px, py]; M.line(ctx, [[px, py], [px, A.B]], "RO", 1.3, [4, 4]); M.poi(ctx, px, py, "RO", 8.5, T0); M.T(ctx, "*τ* = " + duree(m.tau), px + (px > A.R - 110 ? -9 : 9), py + 23, {s:16, c:"RO", a:px > A.R - 110 ? "right" : "left"}); } else G.pt = null;
+      /* horloge */
+      if (X > x0 - .05 && X <= x1 + .01 && !(on && t > 21.4 && t < 24.2)){ var hx = A.X(xc - x0); var hy = on && t >= 24.2 ? A.B : A.Y(1 - Math.exp(-Math.pow(10, xc) / (on && cur < 0 ? model(.5).tau : m.tau))); M.line(ctx, [[hx, A.T - 8], [hx, on ? hy : Math.min(hy, A.T + 4)]], "EN", 1.3); if (hy < A.B) M.pt(ctx, hx, hy, "EN", 3.5); M.T(ctx, duree(Math.pow(10, xc)), D.clamp(hx, A.L + 108, A.R - 22), 436, {s:16, st:"b", a:"center"}); }
+      if (on && t > 20.4 && t < 24.2){ ctx.save(); ctx.globalAlpha *= D.u(t, 20.6, 21.2); var q1 = A.X(Math.log10(model(.5).tau) - x0), q2 = A.X(Math.log10(model(-4.5).tau) - x0), yq = A.Y(.632); M.fl(ctx, q1 + 10, yq, q2 - 10, yq, "OR", 2.4, 10); M.T(ctx, "*K* ÷ 100 000", (q1 + q2) / 2 + 12, yq - 15, {s:16, c:"OR", a:"center"}); ctx.restore(); }
+      M.leg(ctx, W, 602, mob ? [["*K* : solubilité", "OR"], ["*ε* : épaisseur", "VE"], ["*P* : perméabilité", "RO"]] : [["*K* : solubilité dans les lipides", "OR"], ["*ε* : épaisseur", "VE"], ["*P* : perméabilité", "RO"]], mob ? 14 : 15.5); V.end();
+      /* cases */
+      if (lv == null){ for (i = 0; i < 5; i++) ro.set(i, "?"); } else { ro.set(0, ht(m.K)); ro.set(1, ht(m.P * 100)); ro.set(2, ht(m.J)); ro.set(3, ht(m.Phi * 1e15) + " fmol/s"); ro.set(4, duree(m.tau)); }
+      nt(on && lv == null ? "Trois molécules, la même membrane de 5 nm, la même cellule de 10 µm de rayon. L'horloge accélère : chaque graduation multiplie le temps." : "Courbe : Ci(t) = Ce·(1 − e<sup>−t/τ</sup>) si la cellule est vide au départ. Le temps est en échelle logarithmique. Ordre de grandeur : " + (m.tau < .1 ? "équilibre quasi instantané (gaz, éthanol)." : m.tau < 60 ? "équilibre en quelques secondes." : "très lent : un transporteur ou un canal est indispensable."), m.tau < 60 || lv == null ? "" : "warn"); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (!drag) TU += dt; if (TU > 10.5) TU = 0; var l = Math.log10(model(+lk.value).tau); X = D.lerp(Math.min(-3.5, Math.floor(l) - 1), Math.max(5.5, Math.ceil(l) + 1), D.u(TU, .2, 8.5)); } render(); }).play();
   }
 });
+})();
+/* </v8 ub-c03-diffusion-fick> */
 
 SFA.sim({
   id:"ub-c03-osmose-gr", ch:"c03", tag:"Osmose · tonicité",

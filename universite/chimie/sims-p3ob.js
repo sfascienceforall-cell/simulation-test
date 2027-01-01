@@ -774,191 +774,99 @@ function snSites(key){
   return out;
 }
 
+/* <v8 org-snar-meisenheimer> */
+(function(){
+var D = SFA.LX8;
+/* molécule 3D en volume (style labo épuré) : atomes {el, p, alpha, lab, badge, badgeA, teinte}, liaisons {a, b, o, alpha, dash, teinte} ; renvoie les positions à l'écran */
+var BI = (function(){
+  var RA = {C:0.44, H:0.30, O:0.46, N:0.45, Cl:0.56, Br:0.6};
+  function rot(p, a, b){ var x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a), y = p[1]; return [x, y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]; }
+  function pr(p, v){ var r = rot(p, v.a, v.b), s = 1 / (1 - r[2] * 0.022); return {x:v.cx + (r[0] - v.mx) * v.sc * s, y:v.cy - (r[1] - v.my) * v.sc * s, z:r[2], s:s}; }
+  /* boîte des atomes lourds vus sous (a, b) : [x0, x1, y0, y1] en Å */
+  function boite(A, a, b){ var B = [99, -99, 99, -99]; A.forEach(function(q){ if (q.el === "H" || q.hors) return; var r = rot(q.p, a, b), h = RA[q.el]; B[0] = Math.min(B[0], r[0] - h); B[1] = Math.max(B[1], r[0] + h); B[2] = Math.min(B[2], r[1] - h); B[3] = Math.max(B[3], r[1] + h); }); return B; }
+  function boule(ctx, x, y, r, col){ ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.08, [[0, D.shade(col, 0.66)], [0.42, col], [1, D.shade(col, -0.42)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.3)"; ctx.lineWidth = 0.9; ctx.stroke(); }
+  function baton(ctx, x0, y0, x1, y1, w, col, dash){ var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 0.5) return; var nx = -dy / L * w / 2, ny = dx / L * w / 2, q = nx + ny < 0 ? 1 : -1, g = ctx.createLinearGradient(x0 + nx * q, y0 + ny * q, x0 - nx * q, y0 - ny * q); g.addColorStop(0, D.shade(col, -0.1)); g.addColorStop(0.3, D.shade(col, 0.5)); g.addColorStop(0.65, col); g.addColorStop(1, D.shade(col, -0.42)); ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); }
+  function go(ctx, A, B, v, al, extra){ var dk = D.dk(ctx), CO = dk ? {C:"#8794a9", H:"#e6ecf4", O:"#e0574a", N:"#5b86e8", Cl:"#46c069", Br:"#b5483a"} : {C:"#46546a", H:"#eef2f7", O:"#d6392f", N:"#2f5fd0", Cl:"#2fa84f", Br:"#9a2a1c"}, it = [], q = A.map(function(a){ var z = pr(a.p, v); z.r = (a.ra || RA[a.el]) * v.sc * z.s; return z; });
+    B.forEach(function(b){ var p = q[b.a], r = q[b.b], o = (b.alpha == null ? 1 : b.alpha) * Math.min(A[b.a].alpha, A[b.b].alpha); if (o < 0.03) return;
+      it.push({z:(p.z + r.z) / 2 - 0.05, f:function(){ var dx = r.x - p.x, dy = r.y - p.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, t0 = Math.min(p.r * 0.84, l * 0.46), t1 = Math.min(r.r * 0.84, l * 0.46), w = v.sc * 0.19, db = D.clamp((b.o || 1) - 1, 0, 1), of = w * 0.62 * db, c = b.teinte || (dk ? "#9aa7bb" : "#8f9bab"); ctx.save(); ctx.globalAlpha *= o; (db > 0.03 ? [1, -1] : [0]).forEach(function(k){ baton(ctx, p.x + ux * t0 - uy * of * k, p.y + uy * t0 + ux * of * k, r.x - ux * t1 - uy * of * k, r.y - uy * t1 + ux * of * k, w * (db > 0.03 ? D.lerp(1, 0.66, db) : 1), c, b.dash ? [Math.max(4, w * 0.9), Math.max(3, w * 0.6)] : null); }); ctx.restore(); }}); });
+    A.forEach(function(a, i){ if (a.alpha < 0.03) return; var p = q[i]; it.push({z:p.z, f:function(){ ctx.save(); ctx.globalAlpha *= a.alpha; if (a.halo){ ctx.fillStyle = D.rgba(a.halo, a.haloA == null ? 0.26 : a.haloA); ctx.beginPath(); ctx.arc(p.x, p.y, p.r + (a.haloR || 7) + 2 * (a.bat || 0), 0, 6.2832); ctx.fill(); } boule(ctx, p.x, p.y, p.r, a.teinte || CO[a.el]); if (a.lab && p.r > 7) D.T(ctx, a.lab, p.x, p.y + 0.5, {s:D.clamp(p.r * 0.95, 12.4, 19), w:800, c:a.labc || "#ffffff"});
+      if (a.badge && (a.badgeA == null ? 1 : a.badgeA) > 0.03){ var R = Math.max(7.5, Math.min(10.5, v.sc * 0.25)), x = p.x + p.r * 0.86 + 1, y = p.y - p.r * 0.86 - 1, m = a.badge === "−", bc = m ? "#c8372d" : "#1a5fa8"; ctx.globalAlpha *= a.badgeA == null ? 1 : a.badgeA; D.disc(ctx, x, y, R, bc); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832); ctx.stroke(); D.line(ctx, [[x - R * 0.46, y], [x + R * 0.46, y]], "#ffffff", 2.3); if (!m) D.line(ctx, [[x, y - R * 0.46], [x, y + R * 0.46]], "#ffffff", 2.3); } ctx.restore(); }}); });
+    if (extra) it = it.concat(extra(baton)); it.sort(function(a, b){ return a.z - b.z; }); D.raw(ctx, function(){ ctx.save(); if (al != null) ctx.globalAlpha *= al; it.forEach(function(z){ z.f(); }); ctx.restore(); }); return q; }
+  /* carte de scène : fond bleu doux */
+  function carte(ctx, x, y, w, h, actif){ var dk = D.dk(ctx); D.card(ctx, x, y, w, h); D.raw(ctx, function(){ D.rr(ctx, x + 1, y + 1, w - 2, h - 2, 11); ctx.fillStyle = D.rad(ctx, x + w / 2, y + h / 2, 20, w * 0.62, dk ? [[0, "rgba(70,110,170,.30)"], [1, "rgba(70,110,170,.04)"]] : [[0, "#f4f8fd"], [1, "#c3d6ec"]]); ctx.fill(); if (actif){ D.rr(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 11); ctx.strokeStyle = actif; ctx.lineWidth = 3; ctx.stroke(); } }); }
+  /* bandeau : titre seul centré en hauteur, ou titre et phrase */
+  function tete(ctx, W, big, small, sc){ if (small) return D.head(ctx, W, big, small, null, 1, sc); var L = typeof big === "string" ? [[big]] : big, z = W < 420 ? 24 : 29; D.card(ctx, 10, 10, W - 20, 72); while (z > 15 && D.segW(ctx, L, z) > W - 48) z -= 0.5; D.seg(ctx, L, 24, 46, z, "left"); }
+  return {go:go, pr:pr, rot:rot, boite:boite, carte:carte, tete:tete, RA:RA};
+})();
+function suite(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+/* refonte vague 11 (01/01/2027), style 1 : la molécule en grand, la charge − qui se promène sur le complexe, et dessous la barrière d'énergie avec les quatre substrats à toucher */
+var CS = {"24":"#0f7a5c", "4":"#1a5fa8", "3":"#a85a00", "0":"#c8372d"}, NS = {"24":["NO_{2} en 2 et 4", "en 2 et 4"], "4":["NO_{2} en 4", "en 4"], "3":["NO_{2} en 3", "en 3"], "0":["sans NO_{2}", "sans NO_{2}"]};
+/* géométrie de la page : méthanolate et chlorure gardés plus près, nitro dessiné en forme hybride (les deux liaisons N–O pareilles) */
+function geoS(key, s, fail){ var g = snGeom(key, s, fail), A = g.atoms, I = g.info, C1 = I.ring[0].p, pr = add(C1, mul(nrm(add(mul(I.ring[0].u, 0.5774), [0, 0.8165, 0])), 2.9)), d, j; if (s < SN_PH.app || I.back > 0){ d = mul(sub(A[I.iO].p, pr), -0.5); for (j = I.iO; j < I.iO + 5; j++) A[j].p = add(A[j].p, d); }
+  A[I.iCl].alpha = 1; if (I.l > 0) A[I.iCl].p = add(A[I.iCl].p, mul(nrm(sub(A[I.iCl].p, C1)), -1.5 * I.l)); I.nitro.forEach(function(n){ [n.iN].concat(n.iO).forEach(function(q){ A[q].badge = null; }); g.bonds.forEach(function(b){ if (b.a === n.iN && n.iO.indexOf(b.b) >= 0) b.o = 1.5; }); }); return g; }
 SFA.sim({
   id:"org-snar-meisenheimer", ch:"c09", tag:"Composés aromatiques",
   titre:"Substitution nucléophile aromatique : le complexe de Meisenheimer",
   resume:"Un 1-chloro-2,4-dinitrobenzène en 3D : l'ion méthanolate attaque le carbone du chlore par-dessus le cycle. La charge négative se répartit sur les carbones 2, 4 et 6, et jusque sur les groupes nitro. Enlève un nitro, déplace-le en méta ou supprime-le : la réaction ralentit énormément et il faut chauffer de plus en plus fort.",
-  but:"Regarde le méthanolate CH₃O⁻ attaquer le carbone 1 (celui du chlore) par-dessus le cycle, puis le chlore partir. Pendant la pause sur le complexe de Meisenheimer, suis la tache rouge : elle montre où se place la charge négative dans chaque forme limite. Change les groupes nitro et la température, et compare la demi-vie et le profil d'énergie. Glisse sur la molécule pour la tourner.",
+  but:"Regarde le méthanolate CH₃O⁻ attaquer le carbone 1 (celui du chlore) par-dessus le cycle, puis le chlore partir. Pendant la pause sur le complexe de Meisenheimer, suis la pastille rouge : elle montre où se place la charge négative dans chaque forme limite. Touche un des quatre substrats à côté de la courbe, change la température, et compare la demi-vie et la barrière d'énergie. Glisse sur la molécule pour la tourner.",
   aRetenir:"La substitution nucléophile aromatique (SNAr) se fait en deux étapes : addition du nucléophile sur le carbone qui porte le groupe partant (le carbone devient sp³ et le cycle perd son aromaticité), puis départ du groupe partant (l'aromaticité revient). L'intermédiaire, chargé négativement, s'appelle complexe de Meisenheimer. Sa charge se place sur les carbones en ortho et en para du carbone attaqué (2, 4 et 6). Un groupe attracteur par mésomérie (NO₂) placé en ortho ou en para reçoit cette charge sur ses oxygènes : il stabilise l'intermédiaire et abaisse la barrière de la 1re étape, qui est l'étape lente. En méta, il ne peut pas la recevoir et n'aide presque pas. Sans attracteur, le cycle riche en électrons repousse le nucléophile : il faut des conditions extrêmes.",
   piege:"Ce n'est pas une SN2 : le nucléophile ne peut pas arriver par l'arrière de la liaison C–Cl (le cycle est dans le chemin) ; il arrive au-dessus du plan, sur l'orbitale π. Et ce n'est pas l'inverse de la substitution électrophile : ici, les groupes attracteurs activent le cycle au lieu de le désactiver. Les barrières affichées sont celles d'un modèle simple (ordres de grandeur réalistes), pas des mesures.",
   build:function(k, S){
-    var c = respCanvas(k, 0.84, 1.02);
-    var cE = respCanvas(k, 0.36, 0.6);
-    var st = {a:-0.45, b:0.75, s:0, t:0, fail:false, auto:true, hot:-1};
-    var kSub = k.seg("Groupes nitro sur le cycle", [["24", "2 et 4 (ortho + para)"], ["4", "4 (para)"], ["3", "3 (méta)"], ["0", "aucun"]], "24", function(){ st.s = 0; });
-    var kT = k.slider("Température du mélange", 20, 360, 5, 25, "°C", function(){ st.s = 0; });
-    var kAuto = k.toggle("Animation en boucle", true, function(v){ st.auto = v; });
-    var kStep = k.slider("Étape (animation arrêtée)", 0, 100, 1, 0, "%", function(v){ st.auto = false; kAuto.set(false); st.s = v / 100; });
+    var VH = 620, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), TF = 28.6, G = {c:[]}, st = {T:0, s:0, da:0, db:0, al:1, play:false}, ROU = D.RED, BLE = D.BLUE, VE = D.GREEN;
+    var kSub = k.seg("Groupes nitro sur le cycle", [["24", "2 et 4 (ortho + para)"], ["4", "4 (para)"], ["3", "3 (méta)"], ["0", "aucun"]], "24", function(){ relit(); });
+    var kT = k.slider("Température du mélange", 20, 360, 5, 25, "°C", function(){ relit(); });
+    var kStep = k.slider("Avancement", 0, 100, 1, 0, "%", function(v){ demo.stop(); st.play = false; st.s = v / 100; });
+    k.button("Lire la réaction", function(){ relit(); }, true);
+    var demo = D.demo(k, function(){ st.da = st.db = 0; kT.set(25); drive(0); });
     var kRes = k.toggle("Montrer les formes limites du complexe", true);
-    var ro = k.readouts(["Charge − du complexe sur", "Barrière Ea (modèle)", "Constante k", "Demi-vie t½", "Converti après 1 h", "Vitesse relative (chlorobenzène = 1)", "Produit"]);
-    var nt = k.note("", "ok");
-    var V = null;
-    viewCtl(c, st, {});
-    st.onview = function(){ k.redraw(); };
-    function rate(){ var S0 = SN_SUB[kSub.value]; return snK(S0.Ea, kT.value); }
-    var lp = k.loop(function(dt){
-      st.t += dt;
-      if (st.auto){
-        var k0 = rate(), half = Math.LN2 / k0;
-        st.fail = half > 86400;
-        st.s += dt / (st.fail ? 6.5 : 9.5);
-        if (st.s >= 1) st.s = 0;
-        kStep.set(Math.round(st.s * 100));
-        if (!st.drag) st.a += dt * 0.1 * Math.cos(st.t * 0.25);
-      }
-      k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, key = kSub.value, S0 = SN_SUB[key], T = kT.value, t = st.t;
-      var kk = rate(), half = Math.LN2 / kk, conv = 1 - Math.exp(-kk * 3600);
-      if (!st.auto) st.fail = half > 86400;
-      c.clear();
-      var benchY = H * (ph ? 0.92 : 0.88);
-      benchBg(ctx, W, H, benchY);
-      /* plaque chauffante + ballon (ou autoclave au-delà de l'ébullition du méthanol) ; sur téléphone : seulement la loupe */
-      var hotF = clamp((T - 20) / 340, 0, 1);
-      var fR = Math.min(W * 0.06, H * 0.075), fx = fR + 16;
-      var plH = 12, plW = fR * 2.5, plY = benchY - plH, fy = plY - fR * 0.98;
-      var box = ph ? {x:8, y:8, w:W - 16, h:benchY - 16} : {x:W * 0.25, y:10, w:W * 0.75 - 10, h:benchY - 20};
-      if (!ph){
-        var gp = ctx.createLinearGradient(0, plY, 0, benchY); gp.addColorStop(0, "#d9dee5"); gp.addColorStop(1, "#8b95a3");
-        ctx.fillStyle = gp; rr(ctx, fx - plW / 2, plY, plW, plH, 3); ctx.fill();
-        ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * hotF; ctx.fillStyle = "rgb(" + Math.round(150 + 105 * hotF) + "," + Math.round(90 - 40 * hotF) + ",40)"; ctx.fillRect(fx - plW * 0.35, plY + 1, plW * 0.7, 2.5); ctx.restore();
-        flask(ctx, fx, fy, fR, {liq:"#f3e7a6", level:0.5, t:t, bubbles:T >= 65});
-        if (T > 65) label(ctx, "sous pression", fx, plY - fR * 2.55 - 10, {size:10.5, col:"#8a2d1e", bg:"rgba(255,255,255,.9)"});
-        /* jauge : converti après 1 h */
-        var gx = fx + fR + 10, gh = fR * 2.2, gy = plY - gh;
-        ctx.save(); ctx.fillStyle = "#ffffff"; rr(ctx, gx, gy, 9, gh, 4); ctx.fill(); ctx.strokeStyle = "#9aa6b6"; ctx.stroke();
-        ctx.fillStyle = "#1f9d55"; rr(ctx, gx + 1.5, gy + gh - (gh - 3) * conv - 1.5, 6, (gh - 3) * conv, 3); ctx.fill(); ctx.restore();
-        label(ctx, F(T, 0) + " °C", fx, benchY + (H - benchY) / 2, {size:11.5, col:"#ffffff"});
-        loupe(ctx, box, [fx, fy], "#b0602a");
-      } else {
-        ctx.save(); ctx.fillStyle = "rgb(" + Math.round(150 + 105 * hotF) + "," + Math.round(90 - 40 * hotF) + ",40)"; ctx.globalAlpha = 0.3 + 0.7 * hotF; ctx.fillRect(14, benchY + 3, W - 28, 2.5); ctx.restore();
-        label(ctx, "mélange à " + F(T, 0) + " °C" + (T > 65 ? " (sous pression)" : ""), W / 2, benchY + (H - benchY) / 2 + 2, {size:10.5, col:"#ffffff"});
-      }
-      loupeFrame(ctx, box, "#ffffff", "#edf0f6");
-      clipBox(ctx, box);
-      var G = snGeom(key, st.s, st.fail), I = G.info;
-      /* cadrage : sphère qui contient le substrat et le complexe, centrée dans la loupe (sous les bandeaux) */
-      var G5 = snGeom(key, 0.5, false), cen = [0, 0, 0], nH = 0;
-      G5.atoms.forEach(function(at){ cen = add(cen, at.p); nH++; }); cen = mul(cen, 1 / nH);
-      var bb = {x0:1e9, x1:-1e9, y0:1e9, y1:-1e9};
-      G5.atoms.concat(snGeom(key, 0.97, false).atoms.slice(0, 7), snGeom(key, 0.3, false).atoms).forEach(function(at){ var P = proj3(at.p, st, 1, 0, 0), r = at.r * 0.8 * P.s; bb.x0 = Math.min(bb.x0, P.x - r); bb.x1 = Math.max(bb.x1, P.x + r); bb.y0 = Math.min(bb.y0, P.y - r); bb.y1 = Math.max(bb.y1, P.y + r); });
-      var top = ph ? 88 : 92, availH = box.h - top - 24;
-      var scT = Math.min((box.w - 28) / (bb.x1 - bb.x0), availH / (bb.y1 - bb.y0), box.w / 5.2);
-      st.fs = st.fs ? lerp(st.fs, scT, 0.12) : scT;
-      st.fx = st.fx != null ? lerp(st.fx, (bb.x0 + bb.x1) / 2, 0.12) : (bb.x0 + bb.x1) / 2;
-      st.fy = st.fy != null ? lerp(st.fy, (bb.y0 + bb.y1) / 2, 0.12) : (bb.y0 + bb.y1) / 2;
-      var sc = st.fs;
-      V = {st:st, sc:sc, cx:box.x + box.w / 2 - st.fx * sc, cy:box.y + top + availH / 2 - st.fy * sc};
-
-      var inter = !st.fail && st.s >= SN_PH.form - 0.02 && st.s < SN_PH.inter + 0.02;
-      var sites = snSites(key), fi = Math.floor(t / 0.9) % sites.length, site = sites[fi];
-      /* δ+ sur C1 avant l'attaque */
-      if (I.b < 0.3 && I.l < 0.01) G.atoms[I.iC[0]].glow = "rgba(240,140,30," + (0.25 + 0.1 * S0.no2.length) + ")";
-      /* charge − délocalisée : un nuage léger sur tous les sites, plus fort sur la forme limite affichée */
-      var extra = [];
-      if (inter){
-        var amp = ease(seg01(st.s, SN_PH.form - 0.02, SN_PH.form + 0.03)) * (1 - ease(seg01(st.s, SN_PH.inter - 0.03, SN_PH.inter + 0.02)));
-        sites.forEach(function(si, q){
-          var pts = si.kind === "C" ? [G.atoms[I.iC[si.pos - 1]].p] : (function(){ var nn = I.nitro.filter(function(n){ return n.pos === si.pos; })[0]; return [G.atoms[nn.iO[0]].p, G.atoms[nn.iO[1]].p]; })();
-          var strong = kRes.value ? (q === fi ? 1 : 0.28) : 0.55;
-          pts.forEach(function(P3){
-            var P = proj3(P3, st, sc, V.cx, V.cy);
-            extra.push({z:P.z + 0.3, f:function(){
-              var R = sc * (si.kind === "C" ? 0.75 : 0.6) * P.s, g = ctx.createRadialGradient(P.x, P.y, 1, P.x, P.y, R);
-              g.addColorStop(0, "rgba(214,40,40," + (0.55 * strong * amp) + ")"); g.addColorStop(1, "rgba(214,40,40,0)");
-              ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, 7); ctx.fill();
-            }});
-          });
-        });
-      }
-      /* doubles liaisons internes : petites lignes à l'intérieur du cycle */
-      var ctr = [0, 0, 0];
-      var bondsMain = G.bonds.filter(function(bd){ return !bd.inner; });
-      G.bonds.filter(function(bd){ return bd.inner; }).forEach(function(bd){
-        var pa = G.atoms[bd.a].p, pb = G.atoms[bd.b].p, qa = lerp3(pa, ctr, 0.2), qb = lerp3(pb, ctr, 0.2), m = lerp3(qa, qb, 0.5);
-        var PA = proj3(lerp3(qa, m, 0.15), st, sc, V.cx, V.cy), PB = proj3(lerp3(qb, m, 0.15), st, sc, V.cx, V.cy);
-        extra.push({z:(PA.z + PB.z) / 2 - 0.02, f:function(){ ctx.save(); ctx.globalAlpha = bd.alpha; ctx.strokeStyle = "#7d8a9b"; ctx.lineWidth = Math.max(2, sc * 0.055); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(PA.x, PA.y); ctx.lineTo(PB.x, PB.y); ctx.stroke(); ctx.restore(); }});
-      });
-      /* numéros des carbones (à l'intérieur du cycle) */
-      I.ring.forEach(function(r, q){
-        var P = proj3(mul(r.u, 0.82), st, sc, V.cx, V.cy);
-        extra.push({z:P.z + 0.05, f:function(){ label(ctx, String(q + 1), P.x, P.y, {size:ph ? 9.5 : 10.5, col:"#6b7686", weight:800}); }});
-      });
-      var pr = drawScene(c, V, G.atoms, bondsMain, extra);
-      /* flèches courbes */
-      var pO = pr[I.iO], pC1 = pr[I.iC[0]], pCl = pr[I.iCl];
-      var aAtt = st.fail ? 0 : seg01(st.s, SN_PH.app - 0.12, SN_PH.app) * (1 - seg01(st.s, SN_PH.form - 0.05, SN_PH.form));
-      if (aAtt > 0.03){ var tr = trim(pO, pC1, pO.r + 3, pC1.r + 4); curly(ctx, tr[0], tr[1], tr[2], tr[3], 26, "#1d4fae", aAtt); }
-      var aLv = st.fail ? 0 : seg01(st.s, SN_PH.inter - 0.1, SN_PH.inter) * (1 - seg01(st.s, SN_PH.inter + 0.04, SN_PH.inter + 0.08));
-      if (aLv > 0.03){ var mx = (pC1.x + pCl.x) / 2, my = (pC1.y + pCl.y) / 2; curly(ctx, mx, my, pCl.x + (pCl.x - pC1.x) * 0.25, pCl.y + (pCl.y - pC1.y) * 0.25 + 2, -22, "#1f7a3e", aLv); }
-      /* étiquettes */
-      var phase = st.fail ? (st.s < SN_PH.app ? "Le méthanolate s'approche du carbone 1…" : st.s < SN_PH.inter + 0.1 ? (key === "0" ? "Repoussé : le cycle, riche en électrons, ne se laisse pas attaquer à " + F(T, 0) + " °C" : "Trop lent à " + F(T, 0) + " °C : la barrière Ea est trop haute (t½ > 1 jour)") : "Pas de réaction : il faut chauffer bien plus fort")
-        : st.s < SN_PH.app ? "CH₃O⁻ arrive au-dessus du plan, sur le carbone 1 (δ+)" : st.s < SN_PH.form ? "Addition : le carbone 1 devient sp³ (tétraédrique)"
-        : st.s < SN_PH.inter ? "Complexe de Meisenheimer : cycle non aromatique, chargé −" : st.s < SN_PH.leave ? "Élimination : Cl⁻ part, l'aromaticité revient" : "Produit : " + S0.prod;
-      var nl = wrapLabel(ctx, phase, box.x + 12, box.y + 18, box.w - 24, {size:ph ? 11.5 : 13, align:"left", col:st.fail && st.s > SN_PH.app ? "#c0392b" : "#13233a", bg:"rgba(255,255,255,.92)"});
-      if (inter && kRes.value && st.s < SN_PH.inter - 0.01){
-        var tx = site.kind === "C" ? "forme limite " + (fi + 1) + "/" + sites.length + " : charge − sur le carbone " + site.pos : "forme limite " + (fi + 1) + "/" + sites.length + " : charge − sur un O du NO₂ en " + site.pos;
-        label(ctx, tx, box.x + 12, box.y + 18 + nl * (ph ? 20.5 : 22) + 6, {size:ph ? 10.5 : 12, align:"left", col:"#a3241b", bg:"rgba(255,255,255,.92)", maxW:box.w - 36, weight:700});
-      }
-      if (st.s < SN_PH.app && !st.fail || st.fail){ var pM = pr[I.iO]; if (pM.y > box.y + 70 && st.s < SN_PH.form) label(ctx, "CH₃O⁻", clamp(pM.x + 44, box.x + 40, box.x + box.w - 40), clamp(pM.y - 20, box.y + 70, box.y + box.h - 30), {size:ph ? 10.5 : 12, col:"#1d4fae", bg:"rgba(255,255,255,.88)"}); }
-      label(ctx, "glisse pour tourner", box.x + box.w - 10, box.y + box.h - 13, {size:ph ? 10 : 11, align:"right", col:"#8a95a3", weight:600});
-      ctx.restore();
-
-      /* ---- profil d'énergie (modèle) ---- */
-      var e = cE.ctx, EW = cE.W, EH = cE.H, eph = EW < 480;
-      cE.clear();
-      var ax = plotFrame(cE, {l:eph ? 34 : 44, r:eph ? 70 : 92, t:16, b:22, x0:0, x1:1, y0:-40, y1:185});
-      e.save(); e.strokeStyle = "#c9d2de"; e.lineWidth = 1; e.beginPath(); e.moveTo(ax.L, ax.T); e.lineTo(ax.L, ax.B); e.lineTo(ax.R, ax.B); e.stroke();
-      e.setLineDash([3, 4]); e.beginPath(); e.moveTo(ax.L, ax.Y(0)); e.lineTo(ax.R, ax.Y(0)); e.stroke(); e.setLineDash([]); e.restore();
-      [0, 50, 100, 150].forEach(function(v){ label(e, String(v), ax.L - 6, ax.Y(v), {size:10, align:"right", col:"#7b8694", weight:600}); });
-      label(e, "kJ/mol (modèle)", ax.L + 4, ax.T - 6, {size:10, align:"left", col:"#7b8694", weight:600});
-      label(e, "avancement →", ax.R, ax.B + 12, {size:10, align:"right", col:"#7b8694", weight:600});
-      var XK = [0.06, 0.3, 0.5, 0.68, 0.94];
-      function prof(K2, x){
-        var Ea = SN_SUB[K2].Ea, L = [0, Ea, Ea - 45, Ea - 25, -20];
-        if (x <= XK[0]) return L[0]; if (x >= XK[4]) return L[4];
-        for (var q = 0; q < 4; q++) if (x <= XK[q + 1]){ var u = (x - XK[q]) / (XK[q + 1] - XK[q]); return L[q] + (L[q + 1] - L[q]) * (1 - Math.cos(PI * u)) / 2; }
-        return L[4];
-      }
-      var COLS = {"24":"#c0392b", "4":"#d9822b", "3":"#2a6fdb", "0":"#5f6b7a"};
-      ["0", "3", "4", "24"].forEach(function(K2){
-        var on = K2 === key; e.save(); e.strokeStyle = COLS[K2]; e.globalAlpha = on ? 1 : 0.32; e.lineWidth = on ? 3 : 1.6; e.beginPath();
-        for (var q = 0; q <= 120; q++){ var x = q / 120, y = prof(K2, x); if (q) e.lineTo(ax.X(x), ax.Y(y)); else e.moveTo(ax.X(x), ax.Y(y)); }
-        e.stroke(); e.restore();
-        label(e, (eph ? {"24":"2,4", "4":"para", "3":"méta", "0":"aucun"}[K2] : SN_SUB[K2].short.replace(" (méta)", "")) + " · " + SN_SUB[K2].Ea, ax.R + 6, ax.Y(SN_SUB[K2].Ea), {size:eph ? 9.5 : 10.5, align:"left", col:COLS[K2], alpha:on ? 1 : 0.6, weight:on ? 800 : 600});
-        e.save(); e.strokeStyle = COLS[K2]; e.globalAlpha = on ? 0.6 : 0.2; e.setLineDash([2, 3]); e.beginPath(); e.moveTo(ax.X(XK[1]), ax.Y(SN_SUB[K2].Ea)); e.lineTo(ax.R + 3, ax.Y(SN_SUB[K2].Ea)); e.stroke(); e.restore();
-      });
-      label(e, "complexe", ax.X(XK[2]), ax.Y(SN_SUB[key].Ea - 45) + 13, {size:eph ? 9.5 : 10.5, col:COLS[key], weight:700});
-      /* point qui suit l'animation */
-      var xs;
-      if (st.fail){ var gg = st.s < SN_PH.app ? lerp(0.02, 0.12, st.s / SN_PH.app) : 0.12 + 0.1 * Math.sin(PI * seg01(st.s, SN_PH.app, SN_PH.inter + 0.1)) - 0.1 * seg01(st.s, SN_PH.inter + 0.1, 1); xs = Math.max(0.02, gg); }
-      else xs = st.s < SN_PH.app ? lerp(0.02, 0.14, st.s / SN_PH.app) : st.s < SN_PH.form ? lerp(0.14, XK[2], seg01(st.s, SN_PH.app, SN_PH.form)) : st.s < SN_PH.inter ? XK[2] : st.s < SN_PH.leave ? lerp(XK[2], XK[4], seg01(st.s, SN_PH.inter, SN_PH.leave)) : XK[4] + 0.03;
-      var dy = ax.Y(prof(key, xs));
-      e.save(); e.shadowColor = "rgba(0,0,0,.25)"; e.shadowBlur = 6; ball(e, ax.X(xs), dy - 6, 7, COLS[key]); e.restore();
-
-      /* ---- afficheurs ---- */
-      var siteTxt = "C2, C4, C6" + (S0.no2.filter(function(p){ return p !== 3; }).length ? " + NO₂ en " + S0.no2.filter(function(p){ return p !== 3; }).join(" et ") : "") + (S0.no2.indexOf(3) >= 0 ? " (pas le NO₂ en 3)" : "");
-      ro.set(0, siteTxt);
-      ro.set(1, S0.Ea + " kJ/mol");
-      ro.set(2, sci(kk, 1) + " s⁻¹");
-      ro.set(3, fmtDur(half));
-      ro.set(4, F(conv * 100, conv > 0.995 || conv < 0.005 ? 1 : 0) + " %");
-      var rel = Math.exp((SN_SUB["0"].Ea - S0.Ea) * 1000 / (RGAS * (T + 273.15)));
-      ro.set(5, key === "0" ? "1 (référence)" : sci(rel, 1));
-      ro.set(6, S0.prod + " (" + F(molM(S0.pel), 2) + " g/mol)");
+    var ro = k.readouts(["Charge − du complexe sur", "Barrière Ea (modèle)", "Constante k", "Demi-vie t½", "Converti après 1 h", "Vitesse relative (chlorobenzène = 1)", "Produit"]), nt = D.note(k);
+    function relit(){ demo.stop(); st.s = 0; kStep.set(0); st.play = true; }
+    function drive(t){ var key = t >= 15 && t < 23.6 ? "0" : "24"; if (kSub.value !== key) kSub.set(key); if (+kT.value !== 25) kT.set(25);
+      st.s = key === "0" ? suite(t, [[15, 0], [17.6, 0.26], [19.2, 0.5], [21.6, 0.76], [23.6, 1]]) : t >= 23.6 ? 0.54 : suite(t, [[0, 0.03], [3.2, 0.24], [3.6, 0.26], [6.2, 0.42], [11, 0.66], [13, 0.82], [15, 1]]); kStep.set(Math.round(st.s * 100)); st.al = t < 1 ? 1 : Math.min(D.u(Math.abs(t - 15), 0, 0.35), D.u(Math.abs(t - 23.6), 0, 0.35)); }
+    var TI = [[0, "Remplacer Cl sur un benzène ?"], [3.2, [["CH_{3}O^{−}", BLE], [" attaque par-dessus"]]], [6.4, [["La "], ["charge −", ROU], [" va jusqu'aux NO_{2}"]]], [11, [["Cl^{−} s'en va", VE]], ["à 25 °C, la moitié est transformée en 16 min", "à 25 °C : la moitié en 16 min"]], [15, "Et sans les NO_{2} ?"], [19.2, [["Aucune réaction à 25 °C", ROU]], ["personne ne prend la charge − : la barrière est trop haute", "la barrière est trop haute"]], [23.6, [["Oui, avec NO_{2} en 2 ou 4", VE]], ["ses oxygènes prennent la charge −, la barrière baisse", "ses oxygènes prennent la charge −"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), f = null, m = p.y > 90 && p.y < 440; G.c.forEach(function(z){ if (p.x > z[1] && p.x < z[2] && Math.abs(p.y - z[3]) < 14) f = z[0]; });
+      if (type === "move"){ c.cv.style.cursor = f ? "pointer" : m ? "grab" : "default"; return; } if (type === "down"){ if (f){ kSub.set(f); relit(); } else if (m){ st.drag = true; st.lx = p.x; st.ly = p.y; } }
+      if (type === "drag" && st.drag){ st.da += (p.x - st.lx) * 0.012; st.db = D.clamp(st.db + (p.y - st.ly) * 0.012, -2, 0.75); st.lx = p.x; st.ly = p.y; } if (type === "up") st.drag = false; render(); });
+    /* flèche courbe d'un doublet, avec son liseré */
+    function fleche(ctx, x0, y0, qx, qy, x1, y1, col, o){ if (o < 0.03) return; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= o; ctx.lineCap = "round"; var an = Math.atan2(y1 - qy, x1 - qx), h = 12, ex = x1 - Math.cos(an) * h * 0.8, ey = y1 - Math.sin(an) * h * 0.8; [[D.halo(ctx), 7.5], [D.nt(ctx, col), 3.6]].forEach(function(z){ ctx.strokeStyle = ctx.fillStyle = z[0]; ctx.lineWidth = z[1]; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(qx, qy, ex, ey); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(an - 0.45), y1 - h * Math.sin(an - 0.45)); ctx.lineTo(x1 - h * Math.cos(an + 0.45), y1 - h * Math.sin(an + 0.45)); ctx.closePath(); if (z[1] > 5){ ctx.lineWidth = 4; ctx.stroke(); } ctx.fill(); }); ctx.restore(); }); }
+    var XK = [0.06, 0.3, 0.5, 0.68, 0.94];
+    function prof(K, x){ var Ea = SN_SUB[K].Ea, L = [0, Ea, Ea - 45, Ea - 25, -20]; if (x <= XK[0]) return L[0]; if (x >= XK[4]) return L[4]; for (var q = 0; q < 4; q++) if (x <= XK[q + 1]){ var u = (x - XK[q]) / (XK[q + 1] - XK[q]); return L[q] + (L[q + 1] - L[q]) * (1 - Math.cos(PI * u)) / 2; } return L[4]; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, mob = W < 420, dk = D.dk(ctx), key = kSub.value, S0 = SN_SUB[key], T = +kT.value, s = st.s, kk = snK(S0.Ea, T), half = Math.LN2 / kk, conv = 1 - Math.exp(-kk * 3600), fail = half > 86400, P0 = SN_PH, h = D.titre(t, TI), fini = s >= P0.leave - 0.01;
+      if (on) BI.tete(ctx, W, h[1], h[2]); else if (fail) BI.tete(ctx, W, s < P0.app ? [["CH_{3}O^{−}", BLE], [" s'approche"]] : [["Trop lent à " + F(T, 0) + " °C", ROU]], s < P0.app ? "il vise le carbone 1, celui du chlore" : key === "3" ? ["le NO_{2} en 3 ne reçoit pas la charge − : chauffe", "NO_{2} en 3 : il n'aide presque pas"] : key === "0" ? ["sans NO_{2}, personne ne prend la charge −", "personne ne prend la charge −"] : "un seul NO_{2} : il faut chauffer"); else { var z = s < P0.app ? [[["CH_{3}O^{−}", BLE], [" arrive par-dessus"]], ["il vise le carbone 1, appauvri en électrons", "il vise le carbone 1 (δ+)"]] : s < P0.form ? ["Le carbone 1 devient sp^{3}", "le cycle n'est plus aromatique"] : s < P0.inter ? [[["Complexe de Meisenheimer", ROU]], ["la charge − se partage entre plusieurs atomes", "la charge − se partage"]] : s < P0.leave ? [[["Cl^{−} s'en va", VE]], "le cycle redevient aromatique"] : [[["Cl est remplacé", VE]], S0.prod]; BI.tete(ctx, W, z[0], z[1]); }
+      /* ---- scène ---- */
+      var yA = 90, hA = 350; BI.carte(ctx, 10, yA, W - 20, hA); var g = geoS(key, s, fail), I = g.info, A = g.atoms, inter = !fail && s >= P0.form - 0.02 && s < P0.inter + 0.02, amp = inter ? D.u(s, P0.form - 0.02, P0.form + 0.03) * (1 - D.u(s, P0.inter - 0.03, P0.inter + 0.02)) : 0, sites = snSites(key), fi = Math.floor(st.T / 0.9) % sites.length, rouge = dk ? "#ff6a5c" : "#e0352a";
+      I.iC.forEach(function(j, q){ A[j].lab = String(q + 1); }); if (I.b < 0.3 && I.l < 0.01){ var q1 = A[I.iC[0]]; q1.halo = "#e08a1e"; q1.haloA = 0.34; q1.bat = Math.sin(st.T * 4); } if (A[I.iCl].badge){ A[I.iCl].badgeA = D.u(I.l, 0.3, 0.6); }
+      if (amp > 0) sites.forEach(function(z, q){ var fort = kRes.value ? (q === fi ? 1 : 0.3) : 0.6, L = z.kind === "C" ? [I.iC[z.pos - 1]] : I.nitro.filter(function(n){ return n.pos === z.pos; })[0].iO; L.forEach(function(j, m){ A[j].halo = rouge; A[j].haloA = 0.62 * fort * amp; A[j].haloR = mob ? 6 : 8; A[j].bat = Math.sin(st.T * 5); if (kRes.value && q === fi && (z.kind === "C" || m === 0)){ A[j].badge = "−"; A[j].badgeA = amp; } }); });
+      var a = (mob ? -0.55 : -0.42) + st.da + 0.18 * Math.sin(st.T * 0.45), b = (mob ? 0.76 : 0.70) - 0.19 * I.tet + st.db + 0.08 * Math.sin(st.T * 0.36), B = [0, 0, 0, 0], i, n; for (i = -2; i <= 2; i++){ var C = BI.boite(geoS(key, D.clamp(s + i * 0.03, 0, 1), fail).atoms, a, b); for (n = 0; n < 4; n++) B[n] += C[n] / 5; }
+      var sc = Math.min((W - 34) / (B[1] - B[0] + 1.3), (hA - 74) / (B[3] - B[2] + 0.9), 52), v = {a:a, b:b, sc:sc, cx:W / 2, cy:yA + 18 + (hA - 30) / 2, mx:(B[0] + B[1]) / 2, my:(B[2] + B[3]) / 2}, main = g.bonds.filter(function(z){ return !z.inner; }), inn = g.bonds.filter(function(z){ return z.inner; });
+      main.forEach(function(z){ if (z.a === I.iC[0] && z.b === I.iO) z.teinte = dk ? "#6aa9f0" : "#2a78d0"; }); ctx.save(); ctx.beginPath(); ctx.rect(11, yA + 1, W - 22, hA - 2); ctx.clip();
+      var Pq = BI.go(ctx, A, main, v, st.al, function(baton){ return inn.map(function(z){ var p = A[z.a].p, q = A[z.b].p, m = mul(add(p, q), 0.4), x0 = BI.pr(lerp3(mul(p, 0.8), m, 0.34), v), x1 = BI.pr(lerp3(mul(q, 0.8), m, 0.34), v); return {z:(x0.z + x1.z) / 2 - 0.06, f:function(){ ctx.save(); ctx.globalAlpha *= z.alpha; baton(ctx, x0.x, x0.y, x1.x, x1.y, sc * 0.11, dk ? "#9aa7bb" : "#8f9bab"); ctx.restore(); }}; }); });
+      ctx.save(); ctx.globalAlpha *= st.al; var pO = Pq[I.iO], p1 = Pq[I.iC[0]], pK = Pq[I.iCl], a1 = fail ? 0 : Math.min(D.u(s, 0.13, 0.2), 1 - D.u(s, 0.33, 0.39)), a2 = fail ? 0 : Math.min(D.u(s, 0.57, 0.62), 1 - D.u(s, 0.69, 0.73));
+      if (a1 > 0){ var dx = p1.x - pO.x, dy = p1.y - pO.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; fleche(ctx, pO.x + ux * (pO.r + 3) + uy * 4, pO.y + uy * (pO.r + 3) - ux * 4, (pO.x + p1.x) / 2 - uy * 26, (pO.y + p1.y) / 2 + ux * 26, p1.x - ux * (p1.r + 4), p1.y - uy * (p1.r + 4), BLE, a1); }
+      if (a2 > 0){ var ex = pK.x - p1.x, ey = pK.y - p1.y, l2 = Math.hypot(ex, ey) || 1, vx = ex / l2, vy = ey / l2, oc = BI.pr([0, 0, 0], v), sg = -vy * (pK.x - oc.x) + vx * (pK.y - oc.y) > 0 ? 1 : -1, nx = -vy * sg, ny = vx * sg; fleche(ctx, (pK.x + p1.x) / 2 + nx * 8, (pK.y + p1.y) / 2 + ny * 8, (pK.x * 0.7 + p1.x * 0.3) + nx * (pK.r + 24), (pK.y * 0.7 + p1.y * 0.3) + ny * (pK.r + 24), pK.x + nx * (pK.r + 4), pK.y + ny * (pK.r + 4), VE, a2); }
+      var aN = fail ? 1 : 1 - D.u(s, 0.28, 0.36); if (aN > 0.03){ ctx.save(); ctx.globalAlpha *= aN; var hy = 999, hx = 0; for (i = I.iO; i < I.iO + 5; i++){ hy = Math.min(hy, Pq[i].y - Pq[i].r); hx += Pq[i].x / 5; } var haut = hy - 15 > yA + 42; D.T(ctx, "CH_{3}O^{−}", haut ? D.clamp(hx, 46, W - 46) : pO.x + pO.r + 42, haut ? hy - 15 : pO.y + 3, {s:17, w:800, c:BLE, halo:true}); ctx.restore(); }
+      if (fini && !fail) D.fit(ctx, [S0.prod, S0.prod], W / 2, yA + hA - 17, W - 44, {s:16, w:800, c:VE, halo:true}); else if (amp > 0.3) D.fit(ctx, ["charge − : " + (kRes.value ? (sites[fi].kind === "C" ? "sur le carbone " + sites[fi].pos : "sur un O du NO_{2} en " + sites[fi].pos) : "partagée")], W / 2, yA + hA - 17, W - 44, {s:16, w:800, c:ROU, halo:true});
+      ctx.restore(); ctx.restore(); D.tag(ctx, F(T, 0) + " °C" + (T > 65 ? ", sous pression" : ""), W - 20, yA + 19, {s:13.5, a:"right", c:T > 65 ? D.OTX : BLE}); D.T(ctx, mob ? "glisse : tourne" : "glisse pour tourner la molécule", 22, yA + 19, {s:12.6, w:700, a:"left", c:D.MUT});
+      /* ---- énergie et demi-vie ---- */
+      var yB = 448, dit = !on || (key === "24" ? t >= 11 : t >= 19.2), tv = dit ? fmtDur(half) : "?"; D.card(ctx, 10, yB, W - 20, 162); D.T(ctx, mob ? "énergie (kJ/mol)" : "énergie (kJ/mol, modèle)", 22, yB + 18, {s:13, w:700, a:"left", c:D.MUT}); D.fit(ctx, ["demi-vie à " + F(T, 0) + " °C : " + tv, "demi-vie : " + tv, "t½ : " + tv], W - 22, yB + 18, W - 44 - (mob ? 112 : 166), {s:15.5, w:800, a:"right", c:dit && fail ? ROU : dit ? VE : D.INK});
+      var xl = W - (mob ? 112 : 158), ax = D.plot(ctx, {L:50, R:xl - 14, T:yB + 38, B:yB + 142, x0:0, x1:1, y0:-35, y1:178, xt:[], yt:[[0, "0"], [75, "75"], [150, "150"]]}); G.c = []; D.T(ctx, "avancement", ax.R, yB + 152, {s:12.4, w:700, a:"right", c:D.MUT});
+      ["0", "3", "4", "24"].forEach(function(K, q){ var me = K === key, L = [], x; for (x = 0; x <= 1.0001; x += 0.0125) L.push([ax.X(x), ax.Y(prof(K, x))]); ctx.save(); ctx.globalAlpha *= me ? 1 : 0.3; D.line(ctx, L, CS[K], me ? 4 : 2); ctx.restore(); var yy = yB + 47 + q * 26.5, x1 = W - 18; G.c.push([K, xl - 6, x1, yy]); D.raw(ctx, function(){ D.rr(ctx, xl - 6, yy - 12, x1 - xl + 6, 24, 7); ctx.fillStyle = me ? D.nt(ctx, CS[K]) : dk ? "rgba(130,160,210,.12)" : "rgba(19,35,58,.06)"; ctx.fill(); }); D.raw(ctx, function(){ var k1 = me ? (dk ? "#0d1728" : "#ffffff") : D.nt(ctx, CS[K]); D.T(ctx, NS[K][mob ? 1 : 0], xl + 2, yy + 0.5, {s:mob ? 12.6 : 13.5, w:800, a:"left", c:k1}); D.T(ctx, String(SN_SUB[K].Ea), x1 - 7, yy + 0.5, {s:mob ? 12.6 : 13.5, w:800, a:"right", c:k1}); }); });
+      var xs = fail ? (s < P0.app ? D.lerp(0.02, 0.12, s / P0.app) : Math.max(0.02, 0.12 + 0.1 * Math.sin(PI * seg01(s, P0.app, P0.inter + 0.1)) - 0.1 * seg01(s, P0.inter + 0.1, 1))) : s < P0.app ? D.lerp(0.02, 0.14, s / P0.app) : s < P0.form ? D.lerp(0.14, XK[2], seg01(s, P0.app, P0.form)) : s < P0.inter ? XK[2] : s < P0.leave ? D.lerp(XK[2], XK[4], seg01(s, P0.inter, P0.leave)) : 0.97; D.dot(ctx, ax.X(xs), ax.Y(prof(key, xs)), CS[key], 7.5);
+      V.end();
+      /* ---- cases ---- */
+      var no = S0.no2.filter(function(p){ return p !== 3; }), rel = Math.exp((SN_SUB["0"].Ea - S0.Ea) * 1000 / (RGAS * (T + 273.15)));
+      ro.set(0, !on || t >= 6.4 ? "C2, C4, C6" + (no.length ? " + NO₂ en " + no.join(" et ") : "") + (S0.no2.indexOf(3) >= 0 ? " (pas le NO₂ en 3)" : "") : "?"); ro.set(1, S0.Ea + " kJ/mol"); ro.set(2, dit ? sci(kk, 1) + " s⁻¹" : "?"); ro.set(3, dit ? fmtDur(half) : "?"); ro.set(4, dit ? F(conv * 100, conv > 0.995 || conv < 0.005 ? 1 : 0) + " %" : "?"); ro.set(5, key === "0" ? "1 (référence)" : dit ? "≈ " + sci(rel, 1) : "?"); ro.set(6, !on || dit ? (fail ? "presque rien ici ; en chauffant : " : "") + S0.prod + " (" + F(molM(S0.pel), 2) + " g/mol)" : "?");
       var msg = "<b>" + S0.n + "</b> (" + fBrute(S0.el) + ", " + F(molM(S0.el), 2) + " g/mol) + CH₃O⁻ dans le méthanol, à " + F(T, 0) + " °C. ";
-      if (key === "24") msg += "Les deux nitro (ortho et para) reçoivent la charge du complexe sur leurs oxygènes : la barrière est basse, la réaction marche déjà à température ambiante.";
-      else if (key === "4") msg += "Un seul nitro, en para : il reçoit encore la charge, mais il faut chauffer vers 130 °C pour une demi-vie d'environ une heure.";
-      else if (key === "3") msg += "Le nitro en méta est sur un carbone qui ne porte jamais la charge (elle va en 2, 4 et 6) : il n'aide que par effet inductif, la barrière reste haute.";
-      else msg += "Sans groupe attracteur, l'addition-élimination ne se fait pratiquement pas ; à 350 °C avec une base forte, la substitution passe par un autre mécanisme (élimination-addition, benzyne), hors programme ici.";
-      msg += " <i>Modèle : k = A·e<sup>−Ea/RT</sup>, A = 10<sup>10</sup> s<sup>−1</sup> (méthanolate en excès) ; barrières choisies pour retrouver les conditions classiques de laboratoire.</i>";
-      nt.set(msg, "ok");
-    });
+      msg += !dit ? "Le méthanolate arrive au-dessus du plan du cycle, sur le carbone qui porte le chlore." : key === "24" ? "Les deux nitro (ortho et para) reçoivent la charge du complexe sur leurs oxygènes : la barrière est basse, la réaction marche déjà à température ambiante." : key === "4" ? "Un seul nitro, en para : il reçoit encore la charge, mais il faut chauffer vers 130 °C pour une demi-vie d'environ une heure." : key === "3" ? "Le nitro en méta est sur un carbone qui ne porte jamais la charge (elle va en 2, 4 et 6) : il n'aide que par effet inductif, la barrière reste haute." : "Sans groupe attracteur, l'addition-élimination ne se fait pratiquement pas ; à 350 °C avec une base forte, la substitution passe par un autre mécanisme (élimination-addition, benzyne), hors programme ici.";
+      nt(msg + " <i>Modèle : k = A·e<sup>−Ea/RT</sup>, A = 10<sup>10</sup> s<sup>−1</sup> (méthanolate en excès) ; barrières choisies pour retrouver les conditions classiques de laboratoire. NO₂ est dessiné en forme hybride : ses deux liaisons N–O sont pareilles.</i>", "ok"); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { st.al = 1; if (st.play && !st.drag){ st.s = Math.min(1, st.s + dt / 11); kStep.set(Math.round(st.s * 100)); if (st.s >= 1) st.play = false; } } render(); }).play();
   }
 });
+})();
+/* </v8 org-snar-meisenheimer> */
 
 /* ====================================================================== */
 /* 2. Liaisons hydrogène : éthanol, méthoxyméthane, propane                */

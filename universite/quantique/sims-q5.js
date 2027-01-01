@@ -1132,220 +1132,82 @@ function heCol(t){
   return [0, 1, 2].map(function(q){ return Math.round(S[i][q] + (S[i + 1][q] - S[i][q]) * f); });
 }
 
+/* <v8 pq-helium-ortho-para> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat » : deux atomes d'hélium côte à côte, spins opposés et spins parallèles ; chaque mesure donne la distance entre les deux électrons, la répulsion fait monter les deux niveaux */
+var H = 620, CS = "#c2406a", CT = "#1a5fa8", A0N = 0.0529177, TAU2 = 6.283185307;
 SFA.sim({
   id:"pq-helium-ortho-para", ch:"pq09", tag:"Atomes à plusieurs électrons",
   titre:"L'hélium : deux électrons, deux familles de niveaux",
   resume:"Singulet (parahélium) et triplet (orthohélium) : la répulsion entre électrons sépare les deux familles, et 1s² reste sans partenaire triplet.",
-  but:"Choisis une configuration et l'orientation des spins (ou clique un niveau). Allume la répulsion entre électrons : tous les niveaux montent, les singulets plus que les triplets. Glisse sur l'atome pour le tourner.",
+  but:"À gauche, spins opposés ; à droite, spins parallèles. Chaque mesure donne la distance entre les deux électrons : compare les deux histogrammes. Glisse ensuite vers le haut dans la carte des énergies pour allumer la répulsion, et change de configuration.",
   aRetenir:"Spins parallèles (triplet) ⇒ partie spatiale antisymétrique, nulle pour r₁ = r₂ : les électrons s'évitent, se repoussent moins, et le triplet est plus bas.",
   piege:"Ce n'est pas une interaction magnétique entre spins : l'écart vient de la répulsion électrique, triée par le principe de Pauli.",
   build:function(k, S){
-    var phone = (window.innerWidth || 800) < 560;
-    var c = k.canvas(phone ? 300 : 330), f = k.canvas(phone ? 560 : 340);
-    var cfg = "1s2s", trip = true;
-    var cS = k.seg("Configuration", [["1s2", "1s²"], ["1s2s", "1s2s"], ["1s2p", "1s2p"], ["1s3d", "1s3d"]], "1s2s", function(v){ cfg = v; if (v === "1s2") { trip = false; sS.set("s"); } resample(); });
-    var sS = k.seg("Spins des deux électrons", [["t", "Triplet ↑↑ (ortho)"], ["s", "Singulet ↑↓ (para)"]], "t", function(v){ trip = v === "t"; if (trip && cfg === "1s2"){ cfg = "1s2s"; cS.set("1s2s"); resample(); } });
-    var lS = k.slider("Répulsion entre électrons λ", 0, 1, 0.01, 1, "", function(){ ramp = null; });
-    k.button("Allumer la répulsion (0 → 1)", function(){ ramp = {t:0}; lS.set(0); }, true);
-    var ro = k.readouts(["Énergie singulet", "Énergie triplet", "Écart singulet − triplet", "Excitation depuis 1s²"]);
-    var nt = k.note("", "ok");
-    var ramp = null;
-    /* nuages de points (échantillonnés une fois par configuration et par écrantage) */
-    var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    var cloudIn = [], cloudOut = [], zKey = "";
-    function sample(n, l, Z, N){
-      var pts = [], rmax = 3.2 * n * n / Z + 2, pmax = 0, i, r;
-      for (i = 0; i < 200; i++){ r = rmax * i / 200; pmax = Math.max(pmax, Math.pow(heU(n, l, Z, r), 2)); }
-      while (pts.length < N){
-        r = rnd() * rmax; if (rnd() * pmax > Math.pow(heU(n, l, Z, r), 2)) continue;
-        var ct = 2 * rnd() - 1, ph = rnd() * TAU, w = 1;
-        if (l === 1) w = ct * ct; if (l === 2) w = Math.pow(1.5 * ct * ct - 0.5, 2);
-        if (rnd() > w) continue;
-        var st = Math.sqrt(1 - ct * ct); pts.push([r * st * Math.cos(ph), r * ct, r * st * Math.sin(ph)]);
-      }
-      return pts;
-    }
-    function zOut(){ return cfg === "1s2" ? 2 - 5 / 16 * lS.value : 2 - lS.value; }
-    function resample(){
-      var C = HE_C[cfg], key = cfg + ":" + zN(zOut(), 1); if (key === zKey) return; zKey = key; seed = 11;
-      cloudIn = sample(1, 0, cfg === "1s2" ? zOut() : 2, 260);
-      cloudOut = cfg === "1s2" ? [] : sample(C.n, C.l, zOut(), 520);
-      e1 = {a:cloudIn[0], b:cloudIn[1], t:0}; e2 = {a:(cloudOut[0] || cloudIn[2]), b:(cloudOut[1] || cloudIn[3]), t:0};
-    }
-    var e1, e2; resample();
-    var v = new Z3(); v.a = 0.4; v.b = 0.35; v.f = 0; v.set();
-    zorbit(c, v, k, [-1.2, 1.2]);
-    /* clic sur un niveau du diagramme */
-    var HITS = [];
-    f.cv.style.touchAction = "none";
-    f.pointer(function(type, p){
-      var h = null; HITS.forEach(function(q){ if (p.x >= q.x0 - 4 && p.x <= q.x1 + 4 && Math.abs(p.y - q.y) < 7) h = q; });
-      if (type === "down" && h){ cfg = h.cfg; trip = h.trip; cS.set(h.cfgSeg || cfg); sS.set(trip ? "t" : "s"); resample(); k.redraw(); }
-      if (type === "move") f.cv.style.cursor = h ? "pointer" : "default";
-    });
-    /* cartes |Ψ(r₁, r₂)|² */
-    var MN = 84, mapS = document.createElement("canvas"), mapT = document.createElement("canvas"); mapS.width = mapS.height = mapT.width = mapT.height = MN;
-    var mapKey = "", mapInfo = {};
-    function buildMaps(){
-      var C = HE_C[cfg], key = cfg + ":" + zN(lS.value, 2); if (key === mapKey) return; mapKey = key;
-      var Zi = cfg === "1s2" ? zOut() : 2, Zo = zOut(), rM = cfg === "1s2" ? 4 : C.n === 2 ? 12 : 24, i, j;
-      var ua = [], ub = [];
-      for (i = 0; i < MN; i++){ var r = (i + 0.5) / MN * rM; ua.push(heU(1, 0, Zi, r)); ub.push(cfg === "1s2" ? heU(1, 0, Zi, r) : heU(C.n, C.l, Zo, r)); }
-      var PS = new Float64Array(MN * MN), PT = new Float64Array(MN * MN), sS0 = 0, sT0 = 0;
-      for (i = 0; i < MN; i++) for (j = 0; j < MN; j++){
-        var a = ua[i] * ub[j], b = ub[i] * ua[j];
-        PS[j * MN + i] = cfg === "1s2" ? a * a : (a + b) * (a + b); PT[j * MN + i] = cfg === "1s2" ? 0 : (a - b) * (a - b);
-        sS0 += PS[j * MN + i]; sT0 += PT[j * MN + i];
-      }
-      var mx = 0, dS = 0, dT = 0;
-      for (i = 0; i < MN * MN; i++){ PS[i] /= sS0 || 1; PT[i] = sT0 > 0 ? PT[i] / sT0 : 0; mx = Math.max(mx, PS[i], PT[i]); }
-      for (i = 0; i < MN; i++) for (j = 0; j < MN; j++){ var d = Math.abs(i - j) / MN * rM; dS += PS[j * MN + i] * d; dT += PT[j * MN + i] * d; }
-      [[mapS, PS], [mapT, PT]].forEach(function(q){
-        var cx = q[0].getContext("2d"), im = cx.createImageData(MN, MN);
-        for (var y = 0; y < MN; y++) for (var x = 0; x < MN; x++){ var col = heCol(Math.sqrt(q[1][(MN - 1 - y) * MN + x] / mx)), o = (y * MN + x) * 4; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = 255; }
-        cx.putImageData(im, 0, 0);
-      });
-      mapInfo = {rM:rM, dS:dS, dT:cfg === "1s2" ? null : dT};
-    }
-    var lp = k.loop(function(dt, t){
-      if (ramp){ ramp.t += dt; lS.set(Math.min(1, ramp.t / 3)); if (ramp.t >= 3) ramp = null; resample(); }
-      [e1, e2].forEach(function(e, n){
-        e.t += dt * (n ? 0.9 : 1.6);
-        if (e.t >= 1){ e.t = 0; e.a = e.b; var pool = n && cloudOut.length ? cloudOut : cloudIn; e.b = pool[Math.floor(rnd() * pool.length)]; }
-      });
-      if (!v.user){ v.a += dt * 0.25; v.set(); }
-      k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, i, C = HE_C[cfg], lam = lS.value, t = performance.now() / 1000;
-      resample(); buildMaps();
-      /* ================= scène : tube à hélium et loupe sur un atome ================= */
-      zlab(ctx, W, H, "#1f2840", "#0a0e19");
-      var ty = H * 0.8; var gT = ctx.createLinearGradient(0, ty, 0, H); gT.addColorStop(0, "#7a5232"); gT.addColorStop(1, "#3e2716"); ctx.fillStyle = gT; ctx.fillRect(0, ty, W, H - ty);
-      var tx0 = W * 0.05, tx1 = W * (phone ? 0.36 : 0.32), tyc = H * 0.5, tr = Math.min(16, H * 0.05);
-      /* supports et électrodes */
-      ctx.fillStyle = "#39404d"; ctx.fillRect(tx0 + 6, tyc, 8, ty - tyc); ctx.fillRect(tx1 - 14, tyc, 8, ty - tyc);
-      /* lueur du tube (hélium : jaune-rosé) */
-      var fl = 0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 3.1);
-      zglow(ctx, (tx0 + tx1) / 2, tyc, (tx1 - tx0) * 0.7, [255, 200, 170], 0.25 * fl);
-      ctx.save(); ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(220,235,255,.35)"; ctx.lineWidth = tr * 2 + 4; ctx.beginPath(); ctx.moveTo(tx0, tyc); ctx.lineTo(tx1, tyc); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,190,160," + (0.85 * fl) + ")"; ctx.lineWidth = tr * 1.4; ctx.stroke();
-      ctx.strokeStyle = "rgba(255,245,230,.8)"; ctx.lineWidth = tr * 0.4; ctx.stroke(); ctx.restore();
-      ctx.fillStyle = "#8d97a8"; ctx.fillRect(tx0 - 8, tyc - tr * 0.7, 10, tr * 1.4); ctx.fillRect(tx1 - 2, tyc - tr * 0.7, 10, tr * 1.4);
-      ztag(S, c, "tube à hélium", (tx0 + tx1) / 2, tyc - tr - 18, {size:11});
-      /* loupe */
-      var lx = W * (phone ? 0.68 : 0.66), ly = H * 0.46, lr = Math.min(H * 0.42, W * (phone ? 0.3 : 0.3));
-      var ax = tx0 + (tx1 - tx0) * 0.62;
-      ctx.save(); ctx.strokeStyle = "rgba(200,220,255,.18)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, tyc - 4); ctx.lineTo(lx - lr * 0.2, ly - lr); ctx.moveTo(ax, tyc + 4); ctx.lineTo(lx - lr * 0.2, ly + lr); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); var gl = ctx.createRadialGradient(lx, ly, lr * 0.1, lx, ly, lr); gl.addColorStop(0, "#16203a"); gl.addColorStop(1, "#070b15"); ctx.fillStyle = gl; ctx.fill(); ctx.clip();
-      /* atome : nuages de points en 3D */
-      var rView = cfg === "1s2" ? 2.2 : C.n === 2 ? 9 : 18, sc = lr * 0.92 / rView;
-      var P = [];
-      cloudIn.forEach(function(q){ var r3 = v.rot(q[0], q[1], q[2]); P.push([r3, "#5ab8f5"]); });
-      cloudOut.forEach(function(q){ var r3 = v.rot(q[0], q[1], q[2]); P.push([r3, "#f0a04b"]); });
-      P.sort(function(a, b){ return a[0][2] - b[0][2]; });
-      var r1s = (cfg === "1s2" ? 1 / zOut() : 0.5) * sc;
-      zglow(ctx, lx, ly, r1s * 3.2, "#5ab8f5", 0.55);
-      ctx.globalCompositeOperation = "lighter";
-      P.forEach(function(q){ var X = lx + q[0][0] * sc, Y = ly - q[0][1] * sc, dz = q[0][2] / rView, sz = 2.2 + 1.2 * dz; if (Math.abs(X - lx) > lr || Math.abs(Y - ly) > lr) return;
-        ctx.fillStyle = za(q[1], 0.5 + 0.25 * dz); ctx.beginPath(); ctx.arc(X, Y, Math.max(1, sz), 0, TAU); ctx.fill(); });
-      ctx.globalCompositeOperation = "source-over";
-      /* noyau */
-      [[0.12, 0.08, 0, "#e0533d"], [-0.1, -0.06, 0.05, "#e0533d"], [-0.06, 0.1, -0.08, "#aab4c3"], [0.08, -0.1, 0.06, "#aab4c3"]].forEach(function(q){
-        var r3 = v.rot(q[0], q[1], q[2]); q.r = r3; });
-      [[0.12, 0.08, 0, "#e0533d"], [-0.1, -0.06, 0.05, "#e0533d"], [-0.06, 0.1, -0.08, "#aab4c3"], [0.08, -0.1, 0.06, "#aab4c3"]].map(function(q){ return [v.rot(q[0], q[1], q[2]), q[3]]; })
-        .sort(function(a, b){ return a[0][2] - b[0][2]; }).forEach(function(q){ zball(ctx, lx + q[0][0] * 26, ly - q[0][1] * 26, 5.5, q[1]); });
-      /* électrons et spins */
-      function epos(e){ var u = e.t * e.t * (3 - 2 * e.t); return [e.a[0] + (e.b[0] - e.a[0]) * u, e.a[1] + (e.b[1] - e.a[1]) * u, e.a[2] + (e.b[2] - e.a[2]) * u]; }
-      [[e1, true], [e2, trip]].forEach(function(q, n){
-        var p3 = v.rot.apply(v, epos(q[0])), X = lx + p3[0] * sc, Y = ly - p3[1] * sc;
-        X = Math.max(lx - lr + 14, Math.min(lx + lr - 14, X)); Y = Math.max(ly - lr + 22, Math.min(ly + lr - 22, Y));
-        zglow(ctx, X, Y, 14, n && cfg !== "1s2" ? "#f0a04b" : "#5ab8f5", 0.6); zball(ctx, X, Y, 6, "#ffffff");
-        var up = q[1]; S.draw.arrow(c, X + 11, Y + (up ? 9 : -9), X + 11, Y + (up ? -11 : 11), up ? "#ffd34d" : "#ff7a8a", 2.4);
-      });
-      ctx.restore();
-      ctx.save(); ctx.strokeStyle = "#c9d1dc"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(lx, ly, lr - 4, -2.4, -1.2); ctx.stroke();
-      ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.strokeStyle = "#6b4a2c"; ctx.beginPath(); ctx.moveTo(lx + lr * 0.72, ly + lr * 0.72); ctx.lineTo(lx + lr * 0.72 + 30, ly + lr * 0.72 + 30); ctx.stroke(); ctx.restore();
-      ztag(S, c, C.nom + (cfg === "1s2" ? " · singulet" : trip ? " · triplet (ortho)" : " · singulet (para)"), lx, ly - lr - 2 < 18 ? 16 : ly - lr - 2, {size:11.5, color:trip ? "#ffd34d" : "#ff9fb0"});
-      zT(S, c, "glisse sur l'atome pour le tourner", 10, H - 12, {size:zfz(c, 10.5), color:"rgba(230,215,200,.85)", align:"left", weight:600});
-      zT(S, c, "bleu : 1s  ·  orange : électron excité", 10, 14, {size:zfz(c, 10.5), color:"rgba(210,222,240,.85)", align:"left", weight:700});
-
-      /* ================= diagramme de Grotrian + cartes ================= */
-      var g = f.ctx, FW = f.W, FH = f.H;
-      g.fillStyle = "#f5f7fb"; g.fillRect(0, 0, FW, FH);
-      var dx0 = 8, dx1 = phone ? FW - 8 : FW * 0.6, dy0 = 6, dy1 = phone ? FH * 0.56 : FH - 6;
-      g.save(); zrr(g, dx0, dy0, dx1 - dx0, dy1 - dy0, 10); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#dde3ec"; g.stroke(); g.restore();
-      var ax0 = dx0 + 40, ax1 = dx1 - 6, colW = (ax1 - ax0) / 6;
-      var uT = dy0 + 44, uB = dy0 + (dy1 - dy0) * 0.7, gT0 = uB + 26, gB = dy1 - 10;
-      function yU(E){ return uB - (E + 69) / 15 * (uB - uT); }
-      function yG(E){ return gB - 6 - (E + 110) / 33 * (gB - gT0 - 6); }
-      zT(S, f, "Parahélium (singulet)", ax0 + colW * 1.5, dy0 + 13, {size:zfz(f, phone ? 10.5 : 11.5), color:"#c2406a", weight:800});
-      zT(S, f, "Orthohélium (triplet)", ax0 + colW * 4.5, dy0 + 13, {size:zfz(f, phone ? 10.5 : 11.5), color:"#b07d00", weight:800});
-      ["¹S", "¹P", "¹D", "³S", "³P", "³D"].forEach(function(h, n){ zT(S, f, h, ax0 + colW * (n + 0.5), dy0 + 30, {size:zfz(f, 11.5), color:"#13233a", weight:800}); });
-      g.strokeStyle = "#e3e8f0"; g.lineWidth = 1; g.beginPath(); g.moveTo(ax0 + colW * 3, dy0 + 6); g.lineTo(ax0 + colW * 3, dy1 - 6); g.stroke();
-      /* axes d'énergie (deux morceaux) */
-      g.strokeStyle = "#b8c2d0"; g.beginPath(); g.moveTo(ax0 - 4, uT - 4); g.lineTo(ax0 - 4, uB); g.moveTo(ax0 - 4, gT0); g.lineTo(ax0 - 4, gB); g.stroke();
-      [-55, -60, -65].forEach(function(E){ zT(S, f, zN(E, 0), ax0 - 8, yU(E), {size:zfz(f, 9.5), color:"#5f6b7a", align:"right", weight:600}); });
-      [-80, -100].forEach(function(E){ zT(S, f, zN(E, 0), ax0 - 8, yG(E), {size:zfz(f, 9.5), color:"#5f6b7a", align:"right", weight:600}); });
-      zT(S, f, "eV", ax0 - 8, uT - 10, {size:zfz(f, 9.5), color:"#5f6b7a", align:"right", weight:700});
-      zT(S, f, "≈", ax0 - 4, (uB + gT0) / 2, {size:zfz(f, 13), color:"#8792a2", weight:800});
-      /* seuil d'ionisation */
-      g.save(); g.setLineDash([4, 4]); g.strokeStyle = "#8792a2"; g.beginPath(); g.moveTo(ax0, yU(-HE_P)); g.lineTo(ax1, yU(-HE_P)); g.stroke(); g.restore();
-      zT(S, f, "He⁺ + e⁻ (ionisation)", ax1 - 2, yU(-HE_P) - 8, {size:zfz(f, 9.5), color:"#7a8596", align:"right", weight:700});
-      HITS = [];
-      var LCOL = {"0":0, "1":1, "2":2};
-      Object.keys(HE_C).forEach(function(kk){
-        var Cq = HE_C[kk];
-        [false, true].forEach(function(tr2){
-          if (kk === "1s2" && tr2) return;
-          var col = LCOL[String(Cq.l)] + (tr2 ? 3 : 0), xa = ax0 + colW * col + colW * 0.14, xb = ax0 + colW * (col + 1) - colW * 0.14;
-          var E = heE(Cq, lam, tr2), y = kk === "1s2" ? yG(E) : yU(E), on = kk === cfg && tr2 === trip;
-          /* trace du niveau sans répulsion */
-          if (lam > 0.02){ var y0 = kk === "1s2" ? yG(Cq.E0) : yU(Cq.E0); if (y0 > uT - 6 || kk === "1s2"){ g.save(); g.setLineDash([2, 3]); g.strokeStyle = "rgba(120,130,145,.45)"; g.beginPath(); g.moveTo(xa, y0); g.lineTo(xb, y0); g.stroke(); g.restore(); } }
-          g.strokeStyle = on ? (tr2 ? "#e0a000" : "#d1495b") : (tr2 ? "#c9a24a" : "#d27b92"); g.lineWidth = on ? 4 : 2.4;
-          g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.stroke();
-          HITS.push({x0:xa, x1:xb, y:y, cfg:kk, trip:tr2, cfgSeg:["1s3s", "1s3p"].indexOf(kk) >= 0 ? "" : kk});
-          if (Cq.n === 2 || kk === "1s2" || (kk === "1s3d")) zT(S, f, Cq.nom, (xa + xb) / 2, y + (kk === "1s2" ? -10 : (Cq.n === 2 ? 10 : -9)), {size:zfz(f, 9), color:"#5f6b7a", weight:700});
-        });
-      });
-      /* 1s² triplet : case vide */
-      var xg = ax0 + colW * 3 + colW * 0.14, xg1 = ax0 + colW * 4 - colW * 0.14, yg = yG(heE(HE_C["1s2"], lam, false));
-      g.save(); g.setLineDash([3, 3]); g.strokeStyle = "#c2c9d4"; g.strokeRect(xg, yg - 9, xg1 - xg, 18); g.restore();
-      zT(S, f, "1s² ↑↑", (xg + xg1) / 2, yg, {size:zfz(f, 9), color:"#9aa4b2", weight:700});
-      zT(S, f, "interdit (Pauli)", xg1 + 6, yg, {size:zfz(f, 9.5), color:"#9aa4b2", align:"left", weight:700});
-      /* cartes */
-      var mx0 = phone ? 8 : dx1 + 12, my0 = phone ? dy1 + 10 : 6, mw = phone ? (FW - 24) / 2 : FW - dx1 - 20;
-      var side = phone ? Math.min(mw - 26, FH - my0 - 46) : Math.min(mw - 30, (FH - 12) / 2 - 46);
-      [[mapS, "singulet", "#c2406a", mapInfo.dS], [mapT, "triplet", "#b07d00", mapInfo.dT]].forEach(function(q, n){
-        var bx = phone ? mx0 + n * (mw + 8) : mx0, by = phone ? my0 : my0 + n * (side + 50);
-        var ix = bx + 24, iy = by + 18;
-        zT(S, f, "|Ψ(r₁, r₂)|² " + q[1], bx, by + 7, {size:zfz(f, 10.5), color:q[2], align:"left", weight:800});
-        g.save(); g.imageSmoothingEnabled = true; g.drawImage(q[0], ix, iy, side, side);
-        g.setLineDash([4, 3]); g.strokeStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.moveTo(ix, iy + side); g.lineTo(ix + side, iy); g.stroke(); g.restore();
-        g.strokeStyle = "#13233a"; g.lineWidth = 1; g.strokeRect(ix + 0.5, iy + 0.5, side - 1, side - 1);
-        if (q[3] == null){ g.fillStyle = "rgba(11,20,48,.75)"; g.fillRect(ix, iy, side, side); zT(S, f, "interdit (Pauli)", ix + side / 2, iy + side / 2, {size:zfz(f, 10.5), color:"#fff", weight:800}); }
-        else if (HE_C[cfg].l > 0) zT(S, f, "coupe : r₁, r₂ parallèles", ix + 5, iy + 10, {size:zfz(f, 9.5), color:"#fff", align:"left", weight:800, bg:"rgba(11,20,48,.7)"});
-        zT(S, f, "r₁", ix + side - 4, iy + side + 9, {size:zfz(f, 9.5), color:"#5f6b7a", align:"right", weight:700});
-        zT(S, f, "0", ix, iy + side + 9, {size:zfz(f, 9), color:"#5f6b7a", weight:600});
-        zT(S, f, zN(mapInfo.rM, 0) + " a₀", ix + side * 0.5, iy + side + 9, {size:zfz(f, 9), color:"#5f6b7a", weight:600});
-        zT(S, f, "r₂", ix - 4, iy + 6, {size:zfz(f, 9.5), color:"#5f6b7a", align:"right", weight:700});
-        if (q[3] != null) zT(S, f, "⟨|r₁ − r₂|⟩ = " + zN(q[3], 1) + " a₀", ix + side, iy + side + 22, {size:zfz(f, 9.5), color:"#13233a", align:"right", weight:800});
-      });
-      /* ---- afficheurs ---- */
-      var Eg = heE(HE_C["1s2"], lam, false), ES = heE(C, lam, false), ET = cfg === "1s2" ? null : heE(C, lam, true);
-      ro.set(0, zN(ES, 2) + " eV");
-      ro.set(1, ET == null ? "aucun (Pauli)" : zN(ET, 2) + " eV");
-      var dST = ET == null ? 0 : (ES - ET) * 1e3;
-      ro.set(2, ET == null ? "—" : zN(dST, Math.abs(dST) < 10 ? 2 : 0) + " meV");
-      ro.set(3, cfg === "1s2" ? "0 eV" : zN((trip ? ET : ES) - Eg, 2) + " eV");
-      nt.set(cfg === "1s2" ? "1s² : les deux électrons sont dans la même orbitale, la partie spatiale est forcément symétrique, donc les spins sont opposés. Il n'existe pas de 1s² triplet." :
-        "λ = 0 : électrons indépendants, singulet et triplet ont la même énergie (" + zN(C.E0, 2) + " eV). En allumant la répulsion, l'énergie monte de J ± K : le singulet de " + zN(lam * (C.J + C.K), 2) + " eV, le triplet de " + zN(lam * (C.J - C.K), 2) + " eV (K = " + zN(lam * C.K * 1e3, lam * C.K * 1e3 < 10 ? 2 : 0) + " meV). À λ = 1, ce sont les niveaux mesurés ; entre les deux, modèle linéaire. Pointillés : niveaux sans répulsion.", "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, lam = 1, zo = 1, ramp = null, drag = null, nF = 0;
+    var cS = k.seg("Configuration", [["1s2", "1s²"], ["1s2s", "1s2s"], ["1s2p", "1s2p"], ["1s3d", "1s3d"]], "1s2s", function(v){ stop(); if (v === "1s2") sS.set("s"); nF = 60; }), sS = k.seg("Spins des deux électrons", [["t", "Triplet ↑↑ (ortho)"], ["s", "Singulet ↑↓ (para)"]], "t", function(v){ stop(); if (v === "t" && cS.value === "1s2"){ cS.set("1s2s"); nF = 60; } });
+    var lS = k.slider("Répulsion entre électrons λ", 0, 1, 0.01, 1, "", function(){ stop(1); ramp = null; });
+    k.button("Allumer la répulsion (0 → 1)", function(){ stop(1); ramp = 0; lS.set(0); lam = 0; zo = 0; }, true);
+    var demo = D.demo(k, function(){ ramp = null; cS.set("1s2s"); sS.set("t"); drive(0); }), ro = k.readouts(["Énergie singulet", "Énergie triplet", "Écart singulet − triplet", "Excitation depuis 1s²"]), nt = D.note(k);
+    function stop(q){ if (demo.on){ var a = demo.t < 12.6; demo.stop(); nF = 6000; if (a && !q) lS.set(1); } }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ lam = va(t, [[12.9, 0], [15.6, 1]]); zo = va(t, [[16, 0], [17.1, 1]]); lS.set(Math.round(lam * 100) / 100); nF = t < 2 ? 1 + Math.floor(t * 3) : 6 + 5994 * Math.pow(D.u(t, 2, 11.5), 1.6); }
+    var TI = [[0, "Le spin change-t-il l'énergie ?"],
+      [3.3, [["Spins opposés : "], ["parfois très proches", CS]], ["9 % des mesures à moins de 0,1 nm"]],
+      [8, [["Spins parallèles : "], ["ils s'évitent", CT]], ["presque jamais à moins de 0,1 nm"]],
+      [12.4, "On allume la répulsion électrique"],
+      [17.2, [["Spins opposés : "], ["0,80 eV plus haut", CS]], ["plus proches, donc plus de répulsion"]],
+      [21.8, "Oui, mais sans magnétisme", ["la répulsion électrique suffit : les parallèles s'évitent", "la répulsion électrique suffit"]]];
+    /* ---- mesures : paires (r₁, r₂, angle) tirées selon |Ψ|² = |a(1)b(2) ± b(1)a(2)|² ---- */
+    function rad(n, l, Z){ var M = 1600, mx = (n === 1 ? 14 : n === 2 ? 34 : 70) / Z * (n === 1 ? 1 : 1), h = mx / M, C = [0], s = 0, i; for (i = 1; i <= M; i++){ s += Math.pow(heU(n, l, Z, i * h), 2) * h; C.push(s); } var nr = 1 / Math.sqrt(s); return {f:function(r){ return nr * heU(n, l, Z, r) / Math.max(r, 1e-6); }, tir:function(u){ var a = 0, b = M, m; u *= s; while (b - a > 1){ m = (a + b) >> 1; if (C[m] < u) a = m; else b = m; } return h * (a + (u - C[a]) / Math.max(1e-12, C[b] - C[a])); }}; }
+    function Yl(l, ct){ return l === 0 ? 1 : l === 1 ? 1.7320508 * ct : 1.118034 * (3 * ct * ct - 1); }
+    function tirage(cfg, lq, sg){ var C = HE_C[cfg], sd = 7919 + (sg > 0 ? 0 : 541), P = [], eq = cfg === "1s2", A = rad(1, 0, eq ? 2 - 0.3125 * lq : 2), B = eq ? A : rad(C.n, C.l, 2 - lq), ym = C.l === 0 ? 1 : C.l === 1 ? 3 : 5, pr = 0; function u(){ sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+      if (eq && sg < 0) return null; while (P.length < 6000){ var ra = A.tir(u()), rb = B.tir(u()), ca = 2 * u() - 1, cb; do cb = 2 * u() - 1; while (u() * ym > Math.pow(Yl(C.l, cb), 2)); if (!eq){ var d = A.f(ra) * B.f(rb) * Yl(C.l, cb), e = A.f(rb) * B.f(ra) * Yl(C.l, ca); if (u() > 0.5 * Math.pow(d + sg * e, 2) / (d * d + e * e)) continue; } var ph = u() * TAU2, co = ca * cb + Math.sqrt((1 - ca * ca) * (1 - cb * cb)) * Math.cos(ph), r12 = Math.sqrt(Math.max(0, ra * ra + rb * rb - 2 * ra * rb * co)) * A0N, a0 = u() * TAU2, th = Math.acos(D.clamp(co, -1, 1)) * (u() < 0.5 ? -1 : 1); if (r12 < 0.1) pr++; P.push([ra * Math.cos(a0), ra * Math.sin(a0), rb * Math.cos(a0 + th), rb * Math.sin(a0 + th), r12]); }
+      return {P:P, p:pr / P.length}; }
+    function jeu(cfg, l){ var q = Math.round(l * 4) / 4, z = cfg + q; if (!mem[z]) mem[z] = [tirage(cfg, q, 1), tirage(cfg, q, -1)]; return mem[z]; }
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.c; if (!g) return; var h = p.y > 404 && p.y < 612, at = p.y > 92 && p.y < 396; if (type === "move"){ c.cv.style.cursor = h ? "ns-resize" : at ? "pointer" : "default"; return; }
+      if (type === "down"){ if (at){ stop(); sS.set(p.x < g / 2 || cS.value === "1s2" ? "s" : "t"); } drag = h ? p.y : null; } if (type === "drag" && drag != null){ stop(1); ramp = null; lS.set(D.clamp(Math.round((+lS.value + (drag - p.y) / 130) * 100) / 100, 0, 1)); drag = p.y; } if (type === "up") drag = null; });
+    function spin(x, X, Y, up, col, r, al){ D.disc(x, X, Y, r, col); x.save(); x.globalAlpha *= al == null ? 1 : al; D.arrow(x, X, Y + (up ? 1 : -1) * (r + 9), X, Y - (up ? 1 : -1) * (r + 12), D.INK, 3, 10); x.restore(); x.save(); D.raw(x, function(){ D.disc(x, X, Y, r, D.nt(x, col)); D.disc(x, X - r * 0.28, Y - r * 0.32, r * 0.32, "rgba(255,255,255,.55)"); }); x.restore(); }
+    function render(){ var x = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(x), cfg = cS.value, C = HE_C[cfg], eq = cfg === "1s2", J = jeu(cfg, on ? 1 : +lS.value), ES = heE(C, lam, false), ET = heE(C, lam, true), gap = ES - ET, sel = sS.value; G.c = W;
+      if (on) D.head(x, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(x, W, eq ? [["1s² : "], ["spins opposés seulement", CS]] : sel === "s" ? [["Spins opposés : "], [lam > 0.995 ? (gap > 0.01 ? D.fx(gap, 2) + " eV plus haut" : "même énergie") : "parfois très proches", CS]] : [["Spins parallèles : "], [lam > 0.995 ? (gap > 0.01 ? D.fx(gap, 2) + " eV plus bas" : "même énergie") : "ils s'évitent", CT]], eq ? "parallèles dans la même orbitale : interdit (Pauli)" : lam < 0.005 ? ["répulsion éteinte : les deux niveaux ont la même énergie", "répulsion éteinte : même énergie"] : gap < 0.01 && lam > 0.995 ? ["l'électron 3d reste loin de l'autre : presque pas d'écart", "l'électron 3d reste loin de l'autre"] : lam < 0.995 ? "répulsion allumée à " + D.fx(lam * 100, 0) + " %" : sel === "s" ? "plus proches, donc plus de répulsion" : "ils s'évitent, donc moins de répulsion");
+      var X0 = [W * 0.265, W * 0.735], cw = (W - 30) / 2, R = Math.min(72, cw / 2 - 4), cy = 196, rv = eq ? 2.6 : C.n === 2 ? 9 : 20, sc = R / rv, n = Math.min(6000, Math.floor(nF)), i, ac = on ? (t < 3.3 ? -1 : t < 8 ? 0 : t < 12.4 ? 1 : t < 17.2 ? -1 : t < 21.8 ? 0 : -1) : sel === "s" ? 0 : 1;
+      [0, 1].forEach(function(j){ var col = j ? CT : CS, xc = X0[j], nul = !J[j]; x.save(); x.globalAlpha *= ac < 0 || ac === j ? 1 : 0.55;
+        D.T(x, j ? "spins parallèles" : "spins opposés", xc, 102, {s:mob ? 15 : 17, w:800, c:col});
+        /* atome : nuage des mesures, noyau, deux électrons, leur distance */
+        D.raw(x, function(){ x.save(); if (!dk){ x.shadowColor = "rgba(15,27,45,.14)"; x.shadowBlur = 12; x.shadowOffsetY = 3; } D.disc(x, xc, cy, R + 4, dk ? "#16243a" : "#ffffff"); x.restore(); x.strokeStyle = D.rgba(D.nt(x, col), 0.55); x.lineWidth = 2; x.beginPath(); x.arc(xc, cy, R + 4, 0, TAU2); x.stroke(); });
+        if (nul){ D.T(x, "interdit", xc, cy - 9, {s:18, w:800, c:CT}); D.T(x, "(Pauli)", xc, cy + 13, {s:15, w:700, c:D.MUT}); }
+        else { var P = J[j].P, m = Math.min(n, 620); x.save(); x.beginPath(); x.arc(xc, cy, R + 2, 0, TAU2); x.clip(); x.fillStyle = D.rgba(col, dk ? 0.42 : 0.28); x.beginPath(); for (i = 0; i < m; i++){ var q = P[i]; x.moveTo(xc + q[0] * sc + 1.7, cy + q[1] * sc); x.arc(xc + q[0] * sc, cy + q[1] * sc, 1.7, 0, TAU2); x.moveTo(xc + q[2] * sc + 1.7, cy + q[3] * sc); x.arc(xc + q[2] * sc, cy + q[3] * sc, 1.7, 0, TAU2); } x.fill(); x.restore();
+          D.disc(x, xc, cy, 4.5, "#e08a1e"); var e = P[pair(j, on ? t : T0, P, on)], lim = R / Math.max(R, Math.hypot(e[0], e[1]) * sc, Math.hypot(e[2], e[3]) * sc), ax = xc + e[0] * sc * lim, ay = cy + e[1] * sc * lim, bx = xc + e[2] * sc * lim, by = cy + e[3] * sc * lim, pro = e[4] < 0.1, L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, r = mob ? 7 : 8;
+          if (pro){ D.raw(x, function(){ D.disc(x, (ax + bx) / 2, (ay + by) / 2, 25, D.rgba("#e0432f", 0.26)); x.strokeStyle = "#e0432f"; x.lineWidth = 2.4; x.beginPath(); x.arc((ax + bx) / 2, (ay + by) / 2, 25, 0, TAU2); x.stroke(); }); } else D.line(x, [[ax, ay], [bx, by]], D.MUT, 1.6, [4, 4]);
+          if (lam > 0.02){ var F = lam * D.clamp(0.9 / (e[4] * e[4] + 0.012), 11, 34); D.arrow(x, ax - ux * r, ay - uy * r, ax - ux * (r + F), ay - uy * (r + F), D.ORANGE, 3.4, 10); D.arrow(x, bx + ux * r, by + uy * r, bx + ux * (r + F), by + uy * (r + F), D.ORANGE, 3.4, 10); }
+          spin(x, ax, ay, true, col, r); spin(x, bx, by, !!j, col, r); }
+        /* histogramme des distances */
+        var L0 = xc - cw / 2 + 8, R0 = xc + cw / 2 - 8, T = 300, B = 366, HX = function(d){ return L0 + d / 0.8 * (R0 - L0); }; if (!nul){ var b = [], nb = 16, mx = eq ? 0.62 : C.n === 2 ? 0.19 : 0.13, tot = Math.max(1, n); for (i = 0; i < nb; i++) b.push(0); for (i = 0; i < n; i++){ var z = Math.floor(J[j].P[i][4] / 0.05); if (z < nb) b[z]++; } var fa = D.u(n, 0, 60); mx = Math.max(mx, 1.04 * Math.max.apply(null, b) / Math.max(200, tot)); b.forEach(function(v, z){ var hh = Math.min(1, v / tot / mx) * (B - T) * fa; if (hh > 0.3){ x.fillStyle = z < 2 ? "#e0432f" : D.rgba(col, 0.55); x.fillRect(HX(z * 0.05) + 0.8, B - hh, (R0 - L0) / nb - 1.6, hh); } });
+          if (n > 300){ var pc = J[j].p * 100; var wp = D.T(x, pc < 1 ? "< 1 %" : "≈ " + D.fx(pc, 0) + " %", L0, T - 14, {s:mob ? 17 : 19, w:800, c:D.RED, a:"left"}); D.T(x, mob ? "sous 0,1 nm" : "à moins de 0,1 nm", L0 + wp + 6, T - 13, {s:mob ? 12.5 : 14, w:700, c:D.MUT, a:"left"}); } }
+        D.line(x, [[L0, B], [R0, B]], D.MUT, 1.4); [0, 0.2, 0.4, 0.6].forEach(function(d){ D.line(x, [[HX(d), B], [HX(d), B + 4]], D.MUT, 1.2); D.T(x, D.nz(d, 1), HX(d) + (d ? 0 : 3), B + 12, {s:12.5, w:600, c:D.MUT}); }); x.restore(); });
+      D.T(x, "distance entre les deux électrons (nm)", W / 2, 392, {s:13.5, w:700, c:D.MUT});
+      /* ---- énergie : vue large, puis loupe sur l'écart ---- */
+      var y0 = 406; D.card(x, 10, y0, W - 20, H - y0 - 10); var z = D.ease(zo), mi = (ES + ET) / 2, lo0 = eq ? -111 : C.E0 - 1.3, hi0 = eq ? -74 : heE(C, 1, false) + 1.8, lo = D.lerp(lo0, mi - 0.72, z), hi = D.lerp(hi0, mi + 0.72, z), T = y0 + 34, B = H - 26, L = 56, Rr = W - 24, Ye = function(E){ return B - (E - lo) / (hi - lo) * (B - T); }, md = (L + Rr) / 2;
+      D.T(x, "énergie de l'atome (eV)", 24, y0 + 16, {s:14, w:800, a:"left"}); if (z > 0.5) D.T(x, "échelle agrandie", W - 24, y0 + 16, {s:13, w:700, a:"right", c:D.MUT}); else if (lam > 0.005) D.T(x, "répulsion : " + D.fx(lam * 100, 0) + " %", W - 24, y0 + 16, {s:13.5, w:800, a:"right", c:D.OTX});
+      var pas = D.nice((hi - lo) / 4.2), g, dd = pas >= 1 ? 0 : pas >= 0.1 ? 1 : 2; for (g = Math.ceil(lo / pas) * pas; g <= hi + 1e-9; g += pas){ D.line(x, [[L, Ye(g)], [Rr, Ye(g)]], "rgba(120,135,160,.22)", 1); D.T(x, D.fx(g, dd), L - 7, Ye(g), {s:12.5, w:600, a:"right", c:D.MUT}); }
+      var E0 = C.E0, YS = Ye(ES), YT = Ye(ET), x1 = L + 6, x2 = md - 7, x3 = md + 7, x4 = Rr; x.save(); x.beginPath(); x.rect(L, T - 8, Rr - L + 8, B - T + 16); x.clip();
+      if (Ye(E0) < B + 8){ D.line(x, [[x1, Ye(E0)], [x4, Ye(E0)]], D.MUT, 1.6, [5, 4]); if (lam > 0.06 && z < 0.4){ [[x1 + 20, YS, lam * (C.J + C.K)], [x3 + 20, YT, lam * (C.J - C.K)]].forEach(function(q, j){ if (j && eq) return; D.arrow(x, q[0], Ye(E0), q[0], q[1] + 4, D.ORANGE, 3.4, 11); if (Ye(E0) - q[1] > 34) D.T(x, "+ " + D.nz(q[2], 1) + " eV", q[0] + 11, (Ye(E0) + q[1]) / 2 + 2, {s:15, w:800, c:D.OTX, a:"left"}); }); } }
+      x.restore(); D.line(x, [[x1, YS], [x2, YS]], CS, 5); if (!eq) D.line(x, [[x3, YT], [x4, YT]], CT, 5); else D.T(x, "pas de niveau", (x3 + x4) / 2, YS, {s:15, w:700, c:D.MUT});
+      var oe = Ye(ES) - 14, lz = function(E){ return D.fx(E, 2) + " eV"; }; if (lam > 0.995){ D.T(x, lz(ES), (x1 + x2) / 2, oe, {s:16, w:800, c:CS}); if (!eq) D.T(x, lz(ET), (x3 + x4) / 2, YT + (gap > 0.3 && z > 0.5 ? 17 : -14), {s:16, w:800, c:CT}); }
+      if (!eq && lam > 0.995 && z > 0.9){ var ov = D.u(z, 0.9, 1); x.save(); x.globalAlpha *= ov; D.line(x, [[x2, YS], [x4, YS]], CS, 1.6, [5, 4]); var xg = x3 + 16; if (YT - YS > 34){ D.arrow(x, xg, YT - 14, xg, YS + 3, D.OTX, 2.6, 9); D.arrow(x, xg, YT - 18, xg, YT - 3, D.OTX, 2.6, 9); D.T(x, (mob ? "" : "écart : ") + D.fx(gap, 2) + " eV", xg + 11, (YS + YT) / 2, {s:16, w:800, c:D.OTX, a:"left"}); } else D.T(x, "écart : " + (gap < 0.01 ? D.nz(gap * 1000, 2) + " meV" : D.fx(gap, 2) + " eV"), (x3 + x4) / 2, YT + 26, {s:16, w:800, c:D.OTX}); x.restore(); }
+      if (lam < 0.005 && !eq){ D.T(x, "répulsion éteinte :", (L + Rr) / 2, Ye(C.n === 2 ? -62.5 : C.E0 + 3) - 11, {s:17, w:800, c:D.INK}); D.T(x, "même énergie, −68,02 eV".replace("−68,02", D.fx(E0, 2)), (L + Rr) / 2, Ye(C.n === 2 ? -62.5 : C.E0 + 3) + 12, {s:17, w:800, c:D.INK}); }
+      if (!on && z < 0.5) D.appel(x, md, (YS + YT) / 2, 9, D.ORANGE, T0); V.end();
+      var Eg = heE(HE_C["1s2"], lam, false); ro.set(0, D.fx(ES, 2) + " eV"); ro.set(1, eq ? "aucun (Pauli)" : D.fx(ET, 2) + " eV"); ro.set(2, eq ? "sans objet" : D.nz(gap * 1000, gap < 0.01 ? 2 : 0) + " meV"); ro.set(3, eq ? "0 eV" : D.fx((sel === "t" ? ET : ES) - Eg, 2) + " eV");
+      nt(eq ? "1s² : même orbitale, donc partie spatiale symétrique et spins opposés. Il n'existe pas de 1s² triplet." : "La répulsion ajoute J + K au singulet, J − K au triplet (" + cfg + " : J = " + D.fx(C.J, 2) + " eV, K = " + (C.K < 0.01 ? D.nz(C.K * 1000, 2) + " meV" : D.fx(C.K, 2) + " eV") + "). À λ = 1, niveaux mesurés. Mesures tirées selon |Ψ|² avec des orbitales hydrogénoïdes (modèle), atome dessiné à plat.", ""); }
+    /* paire montrée : une nouvelle mesure toutes les 0,55 s ; dans la démo, la série contient à gauche deux rencontres proches */
+    function pair(j, t, P, on){ var n = Math.floor(t / 0.55); if (!on) return n % P.length; if (j === 0 && (n % 4 === 3)){ var q = 0, w = Math.floor(n / 4) + 1, i; for (i = 0; i < P.length; i++) if (P[i][4] < 0.085 && P[i][4] > 0.05 && ++q >= w) return i; } return 40 + n; }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (ramp != null){ ramp += dt / 3; lS.set(Math.min(1, Math.round(ramp * 100) / 100)); if (ramp >= 1) ramp = null; } lam = D.lerp(lam, +lS.value, Math.min(1, dt * 9)); if (Math.abs(lam - lS.value) < 0.003) lam = +lS.value; zo = D.clamp(zo + (lam > 0.995 ? dt : -dt) * 1.4, 0, 1); nF = Math.min(6000, nF + dt * (nF < 30 ? 12 : 1200)); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 pq-helium-ortho-para> */
 /* =====================================================================
    5. Effet d'écran (pq09)
    ===================================================================== */

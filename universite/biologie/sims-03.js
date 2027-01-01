@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biologie BA1 · chapitre 3 : membranes et transports */
 
 SFA.sim({
@@ -204,84 +335,149 @@ SFA.sim({
   }
 });
 
+/* <v8 ub-c03-nernst> */
+(function(){
+var D = SFA.LX8;
+/* membrane en coupe : bicouche, protéines, ions et voltmètre en volume, nuit comprise (vague 9) */
+var M = SFA.MB9 = SFA.MB9 || (function(){
+  var m = {}, TAU = 6.2832;
+  m.rng = function(s){ return function(){ s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+  /* milieux : extérieur bleuté au-dessus de ym, cytoplasme crème dessous, dans la carte [x, y, w, h] */
+  m.milieux = function(ctx, x, y, w, h, ym){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x + 1, y + 1, w - 2, h - 2, 11); ctx.clip();
+      ctx.fillStyle = D.lin(ctx, 0, y, 0, ym, dk ? [[0, "#16283f"], [1, "#1c3a5a"]] : [[0, "#f1f7fd"], [1, "#d5e7f7"]]); ctx.fillRect(x, y, w, ym - y);
+      ctx.fillStyle = D.lin(ctx, 0, ym, 0, y + h, dk ? [[0, "#40341f"], [1, "#262536"]] : [[0, "#f8ead2"], [1, "#fdf8ef"]]); ctx.fillRect(x, ym, w, y + h - ym); ctx.restore(); }); };
+  /* bicouche de x0 à x1, têtes en ym ± ep / 2 ; skip = [[a, b], …] : place des protéines */
+  m.bicouche = function(ctx, x0, x1, ym, ep, skip, T, r){ r = r || 6.6; var dk = D.dk(ctx), p = r * 2 + 0.8, n = Math.floor((x1 - x0) / p), q = (x1 - x0) / n, i, L = [], e = ep / 2;
+    D.raw(ctx, function(){ ctx.fillStyle = dk ? "#4b3d22" : "#fbeecb"; skip.concat([[x1, x1]]).reduce(function(a, s){ if (s[0] > a) ctx.fillRect(a, ym - e, s[0] - a, ep); return s[1]; }, x0);
+      for (i = 0; i < n; i++){ var x = x0 + (i + 0.5) * q; if (!skip.some(function(s){ return x > s[0] - r * 0.7 && x < s[1] + r * 0.7; })) L.push([x, 1.2 * Math.sin(x * 0.05 + T * 1.3)]); }
+      ctx.strokeStyle = dk ? "#b8944a" : "#d3a247"; ctx.lineWidth = 1.7; ctx.lineCap = "round"; ctx.beginPath(); L.forEach(function(l, j){ [-1, 1].forEach(function(s){ var w = 1.5 * Math.sin(T * 2.1 + j * 1.7 + s); [-2.5, 2.5].forEach(function(d){ var xx = l[0] + d; ctx.moveTo(xx, ym + l[1] + s * (e - r * 0.6)); ctx.bezierCurveTo(xx + w, ym + l[1] + s * e * 0.62, xx - w, ym + l[1] + s * e * 0.34, xx + w * 0.7, ym + l[1] + s * 2); }); }); }); ctx.stroke();
+      L.forEach(function(l){ [-1, 1].forEach(function(s){ var y = ym + l[1] + s * e; D.disc(ctx, l[0], y, r, dk ? "#8a6a2a" : "#b98524"); D.disc(ctx, l[0] - 0.3, y - 0.4, r - 1, dk ? "#d9b057" : "#edbf57"); D.disc(ctx, l[0] - r * 0.28, y - r * 0.32, r * 0.36, "rgba(255,255,255," + (dk ? 0.4 : 0.62) + ")"); }); }); }); };
+  /* canal en coupe : deux lobes et un pore de largeur g (0 = fermé) ; w = demi-largeur, h = hauteur */
+  m.canal = function(ctx, x, ym, w, h, g, col){ var dk = D.dk(ctx), c = dk ? D.shade(col, 0.12) : col; D.raw(ctx, function(){ var t = ym - h / 2, b = ym + h / 2, f = w * 0.24;
+      ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, D.shade(c, -0.5)], [0.5, dk ? D.shade(c, -0.62) : D.shade(c, 0.62)], [1, D.shade(c, -0.5)]]); D.rr(ctx, x - w + 4, t + 6, 2 * w - 8, h - 12, 6); ctx.fill();
+      [-1, 1].forEach(function(s){ function X(v){ return x + s * v; } var a = g / 2; ctx.save(); if (!dk){ ctx.shadowColor = "rgba(40,30,10,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; }
+        ctx.beginPath(); ctx.moveTo(X(a + f), t + 3); ctx.quadraticCurveTo(X(a + f + 4), t, X(a + f + 7), t); ctx.lineTo(X(w - 8), t); ctx.quadraticCurveTo(X(w), t, X(w), t + 9); ctx.bezierCurveTo(X(w - 3), ym - h * 0.16, X(w - 3), ym + h * 0.16, X(w), b - 9); ctx.quadraticCurveTo(X(w), b, X(w - 8), b); ctx.lineTo(X(a + f + 7), b); ctx.quadraticCurveTo(X(a + f + 4), b, X(a + f), b - 3);
+        ctx.bezierCurveTo(X(a), ym + h * 0.24, X(a), ym + h * 0.12, X(a), ym); ctx.bezierCurveTo(X(a), ym - h * 0.12, X(a), ym - h * 0.24, X(a + f), t + 3); ctx.closePath();
+        ctx.fillStyle = D.lin(ctx, x + (s < 0 ? -w : a), 0, x + (s < 0 ? -a : w), 0, [[0, D.shade(c, s < 0 ? -0.1 : 0.12)], [0.36, D.shade(c, 0.46)], [1, D.shade(c, -0.26)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(c, dk ? 0.3 : -0.42); ctx.lineWidth = 1.3; ctx.stroke(); }); }); };
+  /* transporteur à accès alterné : s = 0 ouvert vers l'extérieur, 1 ouvert vers l'intérieur ; w = demi-largeur, h = hauteur, g = largeur du site */
+  m.porteur = function(ctx, x, ym, w, h, s, col, g){ var dk = D.dk(ctx), c = dk ? D.shade(col, 0.12) : col, t = ym - h / 2, b = ym + h / 2, gt = 2 + (g * 1.45) * (1 - D.clamp(s * 1.9, 0, 1)), gb = 2 + (g * 1.45) * (1 - D.clamp((1 - s) * 1.9, 0, 1)), k = h * 0.17; D.raw(ctx, function(){
+      ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, D.shade(c, -0.5)], [0.5, dk ? D.shade(c, -0.66) : D.shade(c, 0.66)], [1, D.shade(c, -0.5)]]); D.rr(ctx, x - w + 4, t + 5, 2 * w - 8, h - 10, 6); ctx.fill();
+      [-1, 1].forEach(function(z){ function X(v){ return x + z * v; } ctx.save(); if (!dk){ ctx.shadowColor = "rgba(40,30,80,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; }
+        ctx.beginPath(); ctx.moveTo(X(gt / 2 + 2), t); ctx.lineTo(X(w - 9), t + 2); ctx.quadraticCurveTo(X(w), t + 3, X(w), t + 13); ctx.bezierCurveTo(X(w - 3), ym - h * 0.15, X(w - 3), ym + h * 0.15, X(w), b - 13); ctx.quadraticCurveTo(X(w), b - 3, X(w - 9), b - 2); ctx.lineTo(X(gb / 2 + 2), b); ctx.quadraticCurveTo(X(gb / 2), b, X(gb / 2), b - 3); ctx.bezierCurveTo(X(gb / 2), b - k, X(g / 2), ym + k, X(g / 2), ym); ctx.bezierCurveTo(X(g / 2), ym - k, X(gt / 2), t + k, X(gt / 2), t + 3); ctx.quadraticCurveTo(X(gt / 2), t, X(gt / 2 + 2), t); ctx.closePath();
+        ctx.fillStyle = D.lin(ctx, x + (z < 0 ? -w : 0), 0, x + (z < 0 ? 0 : w), 0, [[0, D.shade(c, z < 0 ? -0.1 : 0.14)], [0.38, D.shade(c, 0.44)], [1, D.shade(c, -0.24)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(c, dk ? 0.34 : -0.42); ctx.lineWidth = 1.3; ctx.stroke(); }); }); };
+  /* bille en volume ; o = {l: étiquette, s: corps, al: opacité} */
+  m.bille = function(ctx, x, y, r, col, o){ o = o || {}; if (o.al != null && o.al <= 0.01) return; var c = D.dk(ctx) ? D.shade(col, 0.1) : col; D.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.fillStyle = D.rad(ctx, x - r * 0.36, y - r * 0.42, r * 0.08, r * 1.12, [[0, D.shade(c, 0.58)], [0.45, D.shade(c, 0.04)], [1, D.shade(c, -0.34)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      if (o.l) D.T(ctx, o.l, x, y + 0.5, {s: o.s || 12, w: 800, c: "#ffffff"}); ctx.restore(); }); };
+  /* charge portée par la membrane */
+  m.charge = function(ctx, x, y, pos, al){ if (al <= 0.01) return; var col = pos ? D.RED : D.BLUE; ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ D.disc(ctx, x, y, 7.6, D.dk(ctx) ? "#16243a" : "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 7.6, 0, TAU); ctx.stroke(); D.line(ctx, [[x - 3.9, y], [x + 3.9, y]], col, 2.2); if (pos) D.line(ctx, [[x, y - 3.9], [x, y + 3.9]], col, 2.2); ctx.restore(); };
+  /* voltmètre posé sur la membrane, une électrode de chaque côté ; (x, y) = centre */
+  m.volt = function(ctx, x, y, w, h, txt, dy){ D.raw(ctx, function(){ var dk = D.dk(ctx), e = dk ? "#9fb0c8" : "#47566b"; [-1, 1].forEach(function(s){ var c = s < 0 ? (dk ? "#7f8da3" : "#2b3646") : D.nt(ctx, D.RED), xx = x + s * w * 0.2; D.line(ctx, [[xx, y + s * h * 0.4], [xx, y + s * (h / 2 + dy - 12)]], c, 2.6); D.rr(ctx, xx - 3.2, y + s * (h / 2 + dy - 6) - 9, 6.4, 18, 3.2); ctx.fillStyle = D.lin(ctx, xx - 3, 0, xx + 3, 0, [[0, "#8796ab"], [0.4, "#eef3f9"], [1, "#77869c"]]); ctx.fill(); ctx.strokeStyle = e; ctx.lineWidth = 1; ctx.stroke(); });
+      ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,35,60,.3)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; D.rr(ctx, x - w / 2, y - h / 2, w, h, 9); ctx.fillStyle = D.lin(ctx, 0, y - h / 2, 0, y + h / 2, [[0, "#53627a"], [1, "#2f3b4e"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#8fa2bf" : "#253041"; ctx.lineWidth = 1.2; ctx.stroke();
+      D.T(ctx, "Vm", x - w / 2 + 10, y - h / 2 + 12, {s: 12.5, w: 800, c: "#dfe7f2", a: "left"}); D.T(ctx, "mV", x + w / 2 - 10, y - h / 2 + 12, {s: 12.5, w: 800, c: "#dfe7f2", a: "right"}); D.rr(ctx, x - w / 2 + 7, y - h / 2 + 21, w - 14, h - 28, 5); ctx.fillStyle = "#dcebd9"; ctx.fill(); ctx.strokeStyle = "#1e2836"; ctx.lineWidth = 1; ctx.stroke(); var ss = Math.min(24, h * 0.4); ss *= Math.min(1, (w - 24) / D.tw(ctx, txt, ss, 800)); D.T(ctx, txt, x, y + 7.5, {s: ss, w: 800, c: "#14301f"}); }); };
+  /* places régulières et mélangées dans [x0, y0, x1, y1], hors des rectangles excl */
+  m.places = function(R, excl, pas, seed){ var rnd = m.rng(seed), L = [], nx = Math.max(1, Math.floor((R[2] - R[0]) / pas)), ny = Math.max(1, 1 + Math.floor((R[3] - R[1]) / (pas * 0.9))), i, j; for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){ var x = R[0] + (i + (j % 2 ? 0.72 : 0.28)) * (R[2] - R[0]) / nx, y = ny < 2 ? (R[1] + R[3]) / 2 : R[1] + j * (R[3] - R[1]) / (ny - 1); if (!excl.some(function(e){ return x > e[0] && x < e[2] && y > e[1] && y < e[3]; })) L.push([x, y, rnd() * TAU, 0.6 + rnd() * 0.7]); }
+    for (i = L.length - 1; i > 0; i--){ j = Math.floor(rnd() * (i + 1)); var t = L[i]; L[i] = L[j]; L[j] = t; } return L; };
+  m.vague = function(p, T, a){ return [p[0] + a * Math.sin(T * 0.9 * p[3] + p[2]), p[1] + a * 0.8 * Math.cos(T * 0.75 * p[3] + p[2] * 1.7)]; };
+  return m;
+})();
+/* refonte vague 9 (01/01/2027) : un grand canal dans la membrane, le voltmètre, les deux forces ; sur le graphe, le point Vm tombe sur la droite de Nernst */
+/* ion : nom, charge, [X] intérieur, [X] extérieur (mmol/L), couleur, rayon et corps de l'étiquette */
+var ION = {K: ["K⁺", 1, 140, 5, "#c26a0c", 10.8, 12.2], Na: ["Na⁺", 1, 12, 145, "#2f7fd1", 12, 12], Cl: ["Cl⁻", -1, 10, 110, "#24775a", 11, 12.2], Ca: ["Ca²⁺", 2, 1e-4, 2, "#6236c4", 12.4, 11.2]}, CH = "#0b7285";
 SFA.sim({
-  id:"ub-c03-nernst", ch:"c03", tag:"Potentiel d'équilibre",
-  titre:"Équation de Nernst : le potentiel d'équilibre de K⁺, Na⁺, Cl⁻, Ca²⁺",
-  resume:"Ouvre des canaux sélectifs : les ions fuient selon leur gradient, des charges s'accumulent sur la membrane et le voltmètre se fige à E = (RT/zF)·ln([X]ₒ/[X]ᵢ).",
-  but:"Choisis l'ion et ses concentrations (curseurs ou point du graphique). En mode « libre », regarde le flux net charger la membrane jusqu'à l'équilibre ; en mode « Vm imposé », règle Vm et compare les flux sortant et entrant.",
-  aRetenir:"À 37 °C : E = (61,5 mV / z)·log₁₀([X]ₒ/[X]ᵢ). Valeurs usuelles (neurone) : E(K⁺) ≈ −89 mV, E(Na⁺) ≈ +67 mV, E(Cl⁻) ≈ −64 mV, E(Ca²⁺) ≈ +132 mV. À l'équilibre, la force chimique (gradient) et la force électrique (Vm) se compensent. Un ion circule si Vm ≠ E : le flux net est sortant si z(Vm − E) > 0, entrant si z(Vm − E) < 0. Pont : chimie ch. 14, pile de concentration (Nernst).",
-  piege:"Le signe de E dépend de z : pour un anion, il faut inverser le rapport (ou changer le signe). À l'équilibre électrochimique (Vm = E), il y a des flux, mais ils sont égaux et opposés (flux net nul). Les concentrations ne changent pratiquement pas : il suffit d'un tout petit nombre d'ions pour charger la membrane.",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(600);
-    var ION={K:["K⁺",1,140,5,"#c26a0c"],Na:["Na⁺",1,12,145,"#2f7fd1"],Cl:["Cl⁻",-1,10,110,"#24775a"],Ca:["Ca²⁺",2,1e-4,2,"#6236c4"]};
-    var ion=k.seg("Ion",[["K","K⁺"],["Na","Na⁺"],["Cl","Cl⁻"],["Ca","Ca²⁺"]],"K",function(){ V=0; });
-    var md=k.seg("Potentiel de membrane",[["free","Libre (seul cet ion passe)"],["clamp","Vm imposé"]],"free",function(){ if(md.value==="free") V=0; });
-    var fo=k.slider("Facteur sur [X] extérieur",0.1,10,0.1,1,"×",function(){ if(md.value==="free") V=0; });
-    var fi=k.slider("Facteur sur [X] intérieur",0.1,10,0.1,1,"×",function(){ if(md.value==="free") V=0; });
-    var T=k.slider("Température",20,42,1,37,"°C");
-    var vm=k.slider("Vm imposé (mode « Vm imposé »)",-100,60,1,-70,"mV");
-    var ro=k.readouts(["[X] intérieur / extérieur (mmol/L)","E (mV)","Vm − E (mV)","Flux net"]);
-    var nt=k.note("","");
-    var V=0, t=0, ax=null, drag=false, rnd=B.rng(13), ions=[], fly=[], acc={o:0,i:0};
-    for(var q=0;q<60;q++) ions.push({x:rnd(),y:rnd(),ph:rnd()*6.28});
-    function st(){ var d=ION[ion.value], z=d[1], Ci=d[2]*fi.value, Co=d[3]*fo.value, Tk=T.value+273.15, RTF=8.314*Tk/96485*1000; return {d:d,z:z,Ci:Ci,Co:Co,RTF:RTF,E:RTF/z*Math.log(Co/Ci)}; }
-    var df=B.defi(k,function(n){ var id=n%3;
-        if(id===0){ var s=st(), tg=Math.round(s.RTF/s.z*Math.log(s.d[3]*(0.25+rnd()*3.5)/s.Ci)/5)*5; if(Math.abs(tg-s.E)<6) tg+=(s.z>0?10:-10); return {id:0,E:tg,ion:ion.value,txt:"règle la concentration de "+s.d[0]+" pour que E("+s.d[0]+") = "+(tg>0?"+":"")+S.fmt(tg,0)+" mV (± 2 mV)"}; }
-        if(id===1) return {id:1,txt:"Vm imposé : trouve le potentiel où le flux net de Na⁺ s'annule (± 1 mV)"};
-        return {id:2,txt:"Vm imposé : fais ENTRER le K⁺ (flux net entrant) avec les concentrations normales"}; },
-      function(d){ var s=st(), cl=md.value==="clamp";
-        if(d.id===0) return {ok:ion.value===d.ion&&Math.abs(s.E-d.E)<=2};
-        if(d.id===1) return {ok:cl&&ion.value==="Na"&&Math.abs(vm.value-s.E)<=1};
-        return {ok:cl&&ion.value==="K"&&fo.value===1&&fi.value===1&&vm.value<s.E-0.5}; });
-    c.pointer(function(tp,p){ if(!ax) return; if(tp==="down") drag=ax.has(p,8);
-      if((tp==="down"||tp==="drag")&&drag){ var x=Math.max(-1,Math.min(1,ax.ix(p.x))); fo.set(Math.max(0.1,Math.min(10,Math.round(Math.pow(10,x)*10)/10))); if(md.value==="free") V=0; k.redraw(); } if(tp==="up") drag=false; });
-    function channel(x,y,h,col,open){ var ctx=c.ctx; [-1,1].forEach(function(sg){ ctx.save(); S.draw.rrect(c,x+sg*(open?7:4)-(sg<0?12:0),y-h/2,12,h,5); var g=ctx.createLinearGradient(x-14,0,x+14,0); g.addColorStop(0,B.mix(col,.25)); g.addColorStop(1,B.mix(col,-.25)); ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle=B.mix(col,-.45); ctx.lineWidth=1.1; ctx.stroke(); ctx.restore(); }); }
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.55), D=L.d, s=st(), z=s.z, col=s.d[4];
-      if(md.value==="clamp") V=vm.value; else V+=(s.E-V)*Math.min(1,dt/0.9);
-      var u=V/s.RTF, rO=s.Ci*Math.exp(z*u/2), rI=s.Co*Math.exp(-z*u/2), sc=3.2/Math.max(rO,rI);
-      if(rnd()<dt*rO*sc) fly.push({u:0,dir:1,x:rnd()<.5?0:1}); if(rnd()<dt*rI*sc) fly.push({u:0,dir:-1,x:rnd()<.5?0:1});
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+44, my=top+(D.h-44)*.48, mx0=D.x+8, mx1=D.x+D.w-(L.wide?110:8), ep=26, mw=mx1-mx0;
-      ctx.fillStyle="rgba(168,210,240,.25)"; ctx.fillRect(mx0,top,mw,my-ep/2-top); ctx.fillStyle="rgba(240,220,190,.3)"; ctx.fillRect(mx0,my+ep/2,mw,D.y+D.h-6-my-ep/2);
-      S.draw.text(c,"extérieur · "+S.fmt(s.Co,s.Co<1?4:1)+" mmol/L",mx0+6,top+10,{size:10.5,color:P.acc,align:"left"});
-      S.draw.text(c,"intérieur · "+(s.Ci<0.01?S.bio.sci(s.Ci,1):S.fmt(s.Ci,1))+" mmol/L",mx0+6,D.y+D.h-16,{size:10.5,color:"#a2650c",align:"left"});
-      var chx=[mx0+mw*.3,mx0+mw*.62]; B.membrane(c,mx0,mx1,my,{ep:ep,step:12,skip:chx.map(function(x){ return [x-22,x+22]; })});
-      chx.forEach(function(x){ channel(x,my,ep+14,col,true); });
-      /* charges accumulées de part et d'autre (∝ |Vm|) */
-      var nq=Math.min(14,Math.round(Math.abs(V)/9)); for(var j=0;j<nq;j++){ var xx=mx0+12+(j+.5)*(mw-24)/nq; if(chx.some(function(x){ return Math.abs(x-xx)<26; })) continue;
-        S.draw.text(c,V<0?"+":"−",xx,my-ep/2-8,{size:13,color:V<0?P.red:P.acc}); S.draw.text(c,V<0?"−":"+",xx,my+ep/2+9,{size:13,color:V<0?P.acc:P.red}); }
-      /* ions libres : nombre ∝ concentration (le plus concentré = 24) */
-      var mxC=Math.max(s.Ci,s.Co), nO=Math.max(1,Math.round(24*s.Co/mxC)), nI=Math.round(24*s.Ci/mxC), r=z===2?6.6:6;
-      for(var i=0;i<nO+nI&&i<ions.length;i++){ var o=ions[i], outside=i<nO, x=mx0+10+((o.x+.025*Math.sin(t*.9+o.ph))%1+1)%1*(mw-20), y0=outside?top+24:my+ep/2+22, hh=outside?my-ep/2-top-40:D.y+D.h-6-my-ep/2-44;
-        B.ion(c,x,y0+((o.y+.03*Math.cos(t*.7+o.ph))%1+1)%1*hh,r,col,s.d[0]); }
-      if(nI===0) S.draw.text(c,"(presque aucun "+s.d[0]+" libre à l'intérieur)",mx0+mw/2,my+ep/2+34,{size:10,color:P.grey});
-      fly.forEach(function(f){ f.u+=dt*1.3; var x=chx[f.x], y=f.dir>0?my+ep/2+18-f.u*(ep+36):my-ep/2-18+f.u*(ep+36); B.ion(c,x,y,r,col,s.d[0]); if(f.u>=1){ if(f.dir>0) acc.o++; else acc.i++; } });
-      fly=fly.filter(function(f){ return f.u<1; });
-      /* forces sur l'ion au niveau du canal */
-      var ax0=chx[1]+34, sl=function(mv){ return Math.max(-46,Math.min(46,mv*.35)); };
-      if(ax0<mx1-30){ var aC=sl(Math.log(s.Ci/s.Co)*14/.35), aE=sl(z*V/s.RTF*14/.35);
-        S.draw.arrow(c,ax0,my,ax0,my-aC,P.teal,2.6); S.draw.arrow(c,ax0+20,my,ax0+20,my-aE,P.red,2.6);
-        S.draw.text(c,"chim.",ax0,my-aC+(aC>=0?-9:9),{size:8.5,color:P.teal,halo:true}); S.draw.text(c,"élec.",ax0+20,my-aE+(aE>=0?-9:9),{size:8.5,color:P.red,halo:true}); }
-      /* voltmètre */
-      var vx=L.wide?D.x+D.w-58:mx1-58, vy=top+52;
-      B.dial(c,vx,vy,34,V,-120,140,{unit:"mV",ticks:[-100,0,100],label:"Vm (int. − ext.)",fmt:function(v){ return (v>0?"+":"")+S.fmt(v,0); }});
-      /* graphique : E en fonction de [X] extérieur (échelle log) */
-      var base=s.d[3];
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:42,x0:-1,x1:1,y0:-200,y1:200,stepX:.5,stepY:50,xl:"[X] extérieur (mmol/L, échelle log)",yl:"E (mV)",fx:function(v){ var x=base*Math.pow(10,v); return x<0.1?S.fmt(x,2):x<10?S.fmt(x,1):S.fmt(x,0); }});
-      S.draw.line(c,ax.L,ax.Y(0),ax.R,ax.Y(0),"#c8d1de",1);
-      S.draw.fn(c,ax,function(x){ return s.RTF/z*Math.log(base*Math.pow(10,x)/s.Ci); },col,2.6);
-      S.draw.line(c,ax.L,ax.cy(V),ax.R,ax.cy(V),P.red,1.4,[6,4]); S.draw.text(c,"Vm",ax.L+6,ax.cy(V)-8,{size:10,color:P.red,align:"left",halo:true});
-      var lx=Math.log10(fo.value); S.draw.dot(c,ax.X(lx),ax.cy(s.E),8,col); S.draw.label(c,"E = "+(s.E>0?"+":"")+S.fmt(s.E,1)+" mV",Math.min(ax.R-60,ax.X(lx)+10),Math.max(ax.T+10,Math.min(ax.B-10,ax.cy(s.E)-14)),{color:col,align:"left",size:10.5});
-      var fm=V-s.E, dir=Math.abs(fm)<0.5?"nul (équilibre)":(z*fm>0?"sortant":"entrant");
-      var d=df.banner(c,13);
-      ro.set(0,(s.Ci<0.01?S.bio.sci(s.Ci,1):S.fmt(s.Ci,1))+" / "+S.fmt(s.Co,s.Co<1?3:1)); ro.set(1,(s.E>0?"+":"")+S.fmt(s.E,1)+" mV"); ro.set(2,(fm>0?"+":"")+S.fmt(fm,1)+" mV"); ro.set(3,s.d[0]+" : "+dir);
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+"Flèches à droite du canal : force chimique (gradient, bleu-vert) et force électrique (Vm, rouge) sur l'ion ; à l'équilibre elles s'annulent. Rapport flux sortant / flux entrant = exp[zF(Vm − E)/RT] = "+S.fmt(Math.exp(z*(V-s.E)/s.RTF),Math.abs(V-s.E)<50?2:0)+". Concentrations de départ typiques (mmol/L, int./ext.) : K⁺ 140/5 ; Na⁺ 12/145 ; Cl⁻ 10/110 ; Ca²⁺ libre 0,0001/2.",d&&d.ok?"ok":"ok");
+  id: "ub-c03-nernst", ch: "c03", tag: "Potentiel d'équilibre",
+  titre: "Équation de Nernst : le potentiel d'équilibre de K⁺, Na⁺, Cl⁻, Ca²⁺",
+  resume: "Le K⁺ fuit selon son gradient, l'intérieur devient négatif, le champ électrique le retient : le voltmètre se fige à E = (RT/zF)·ln([X]ₒ/[X]ᵢ).",
+  but: "Un seul ion peut passer. Regarde le voltmètre et la flèche du champ électrique jusqu'à l'équilibre, puis attrape le point du graphe : vers la droite ou la gauche, tu changes [X] à l'extérieur ; en mode « Vm imposé », tu le déplaces aussi vers le haut ou le bas et tu compares avec E.",
+  aRetenir: "À 37 °C : E = (61,5 mV / z)·log₁₀([X]ₒ/[X]ᵢ). Valeurs usuelles (neurone) : E(K⁺) ≈ −89 mV, E(Na⁺) ≈ +67 mV, E(Cl⁻) ≈ −64 mV, E(Ca²⁺) ≈ +132 mV. À l'équilibre, la force chimique (gradient) et la force électrique (Vm) se compensent. Un ion circule si Vm ≠ E : le flux net est sortant si z(Vm − E) > 0, entrant si z(Vm − E) < 0. Pont : chimie ch. 14, pile de concentration (Nernst).",
+  piege: "Le signe de E dépend de z : pour un anion, il faut inverser le rapport (ou changer le signe). À l'équilibre électrochimique (Vm = E), il y a des flux, mais ils sont égaux et opposés (flux net nul). Les concentrations ne changent pratiquement pas : il suffit d'un tout petit nombre d'ions pour charger la membrane.",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), TF = 27, G = {}, st = {V: 0, T: 0, op: 1, fly: [], acc: 0, bal: 0, y0: -160, y1: 20, drag: false, lin: 1, pt: 1, tr: null, wait: 0};
+    var ion = k.seg("Ion", [["K", "K⁺"], ["Na", "Na⁺"], ["Cl", "Cl⁻"], ["Ca", "Ca²⁺"]], "K", function(){ stop(); st.V = 0; st.fly = []; st.y0 = st.y1 = null; });
+    var md = k.seg("Potentiel de membrane", [["free", "Libre (seul cet ion passe)"], ["clamp", "Vm imposé"]], "free", function(){ stop(); });
+    var fo = k.slider("Facteur sur [X] extérieur", 0.1, 10, 0.1, 1, "×", stop), fi = k.slider("Facteur sur [X] intérieur", 0.1, 10, 0.1, 1, "×", stop), Te = k.slider("Température", 20, 42, 1, 37, "°C", stop);
+    var vm = k.slider("Vm imposé (mode « Vm imposé »)", -100, 60, 1, -70, "mV", function(){ stop(); md.set("clamp"); });
+    var demo = D.demo(k, start), ro = k.readouts(["[X] intérieur / extérieur (mmol/L)", "E", "Vm − E", "Flux net"]), nt = D.note(k);
+    function stop(){ demo.stop(); st.op = 1; st.lin = 1; st.pt = 1; st.tr = null; }
+    function start(){ ion.set("K"); md.set("free"); fo.set(1); fi.set(1); Te.set(37); st.fly = []; st.acc = 0; st.y0 = st.y1 = null; drive(0); }
+    function mod(){ var d = ION[ion.value], z = d[1], Ci = d[2] * fi.value, Co = d[3] * fo.value, R = 8.314 * (Te.value + 273.15) / 96485 * 1000; return {d: d, n: d[0], z: z, Ci: Ci, Co: Co, R: R, E: R / z * Math.log(Co / Ci)}; }
+    /* ---- démo : tout se déduit de t ---- */
+    function drive(t){ var e1 = 1 - Math.pow(1 - D.u(t, 1.8, 10.6), 1.9), x = D.ease(D.u(t, 15.2, 17.6)); fo.set(Math.pow(10, x)); var s = mod(), E1 = s.R * Math.log(5 / 140);
+      st.op = D.ease(D.u(t, 1.3, 1.9)); st.V = t < 14 ? E1 * e1 : D.lerp(E1, s.E, D.ease(D.u(t, 15.4, 19.2))) ; st.pt = D.u(t, 10.8, 11.3); st.lin = D.u(t, 22.6, 23.6); st.tr = t < 15.2 ? null : fo.value; }
+    function titre(t){ return D.titre(t, [[0, "Le K⁺ va-t-il sortir sans fin ?", ["il est 28 fois plus concentré dans la cellule", "28 fois plus concentré dedans"]],
+      [1.7, [["Le K⁺ sort", D.OTX], [" de la cellule", D.INK]], ["son gradient le pousse : 140 mmol/L dedans, 5 dehors", "140 mmol/L dedans, 5 dehors"]],
+      [4.6, [["L'intérieur devient négatif", D.BLUE]], ["chaque K⁺ sorti laisse une charge − derrière lui", "chaque K⁺ sorti laisse une charge −"]],
+      [7.6, [["Le champ électrique le retient", D.RED]], ["la flèche rouge grandit, la sortie ralentit", "la flèche rouge grandit"]],
+      [10.8, [["Équilibre : Vm ≈ −89 mV", D.OTX]], ["autant de K⁺ sortent que rentrent : flux net nul", "autant de K⁺ sortent que rentrent"]],
+      [15, "10 fois plus de K⁺ dehors ?", ["[K⁺] extérieur passe de 5 à 50 mmol/L", "de 5 à 50 mmol/L"]],
+      [19.2, [["Équilibre : Vm ≈ −27,5 mV", D.OTX]], ["gradient plus faible : il faut moins de champ pour l'annuler", "gradient plus faible, champ plus faible"]],
+      [22.6, [["Un facteur 10 vaut ≈ 61,5 mV", D.INK]], ["E = 61,5 · log([K⁺]_{o}/[K⁺]_{i}), à 37 °C"]]]); }
+    function sg(v, d){ var r = +v.toFixed(d); return (r > 0 ? "+" : "") + D.fx(r, d); }
+    function cc(v){ return v < 0.0095 ? (function(){ var e = Math.floor(Math.log10(v) + 1e-9); return D.nz(v / Math.pow(10, e), 1) + "·10^{" + String(e).replace("-", "−") + "}"; })() : D.nz(v, v < 1 ? 2 : 1); }
+    function html(s){ return s.replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>"); }
+    /* ---- gestes : le point du graphe ---- */
+    c.pointer(function(tp, q){ var p = V.pt(q), a = G.ax; if (!a) return; var on = Math.hypot(p.x - G.px, p.y - G.py) < 24, dans = p.x > a.L - 8 && p.x < a.R + 8 && p.y > a.T - 8 && p.y < a.B + 8;
+      if (tp === "move"){ c.cv.style.cursor = on ? "grab" : dans ? "pointer" : "default"; return; }
+      if (tp === "down" && (on || dans)){ stop(); st.drag = true; }
+      if ((tp === "down" || tp === "drag") && st.drag){ fo.set(D.clamp(Math.round(Math.pow(10, D.clamp(a.ix(p.x), -1, 1)) * 10) / 10, 0.1, 10)); if (md.value === "clamp") vm.set(Math.round(D.clamp(a.iy(p.y), -100, 60))); k.redraw(); }
+      if (tp === "up") st.drag = false; });
+    /* ---- ions qui traversent : un à un, dans le sens le plus en retard sur sa part du flux ---- */
+    function flux(dt, s){ var u = s.z * (st.V - s.E) / s.R, po = 1 / (1 + Math.exp(-u)), R = 1.5 + 3.3 * Math.min(1, Math.abs(st.V - s.E) / 55);
+      st.fly.forEach(function(f){ f.u += dt * 1.05; }); st.fly = st.fly.filter(function(f){ return f.u < 1; }); if (st.op < 0.9) return; st.acc += dt * R; if (st.acc < 1) return;
+      var dir = st.bal + po >= 0.5 ? 1 : -1; if (st.fly.some(function(f){ return f.dir !== dir; })) return; st.bal = D.clamp(st.bal + po - (dir > 0 ? 1 : 0), -1, 1); st.acc = 0; st.fly.push({u: 0, dir: dir}); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), s = mod(), z = s.z, n = s.n, col = s.d[4], on = demo.on, t = demo.t, i, clamp = md.value === "clamp";
+      var gap = st.V - s.E, eq = Math.abs(gap) < 0.5, sens = eq ? 0 : z * gap > 0 ? 1 : -1, Vt = D.fx(st.V, 0), Et = sg(s.E, 1) + " mV", su = on && t < 10.8 || on && t > 15 && t < 19.2;
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1); }
+      else if (clamp) D.head(ctx, W, [["Vm = " + sg(st.V, 0) + " mV : ", D.INK], [eq ? "flux net nul" : n + (sens > 0 ? " sort" : " entre"), eq ? D.GREEN : D.RED]], [eq ? "Vm = E : autant de " + n + " sortent que rentrent" : "E(" + n + ") ≈ " + Et + " ; écart Vm − E ≈ " + sg(gap, 1) + " mV", "E(" + n + ") ≈ " + Et], null, 1);
+      else D.head(ctx, W, [["E(" + n + ") ≈ ", D.INK], [Et, col]], eq ? ["Vm = E : autant de " + n + " sortent que rentrent", "Vm = E : flux net nul"] : ["Vm = " + sg(st.V, 0) + " mV : " + n + (sens > 0 ? " sort" : " entre") + ", la membrane se charge", "Vm = " + sg(st.V, 0) + " mV : " + n + (sens > 0 ? " sort encore" : " entre encore")], null, 1);
+      /* ---- membrane ---- */
+      var y0 = 90, h0 = 312, ym = y0 + 156, ep = 42, X0 = 11, X1 = W - 11, hw = 34, hc = 78, vw = mob ? 92 : 112, vx = W - 22 - vw / 2, cx = Math.round((X0 + vx - vw / 2) * 0.5), f1 = ym - ep / 2 - 17, f2 = ym + ep / 2 + 17;
+      D.card(ctx, 10, y0, W - 20, h0); M.milieux(ctx, 10, y0, W - 20, h0, ym); M.bicouche(ctx, X0, X1, ym, ep, [[cx - hw, cx + hw], [vx - vw / 2 + 4, vx + vw / 2 - 4]], st.T);
+      /* populations : nombre de billes proportionnel à la concentration, une au moins */
+      var key = W + n; if (G.key !== key){ G.key = key; var pas = s.d[5] * 2 + 4.6, ex = [[cx - 96, y0 + 48, cx + 96, ym], [cx - 24, 0, cx + 24, 999], [vx - vw * 0.2 - 18, ym - 72, vx - vw * 0.2 + 18, ym]], ex2 = [[cx - 92, ym, cx + 92, ym + 100], [cx - 24, 0, cx + 24, 999], [vx + vw * 0.2 - 18, ym, vx + vw * 0.2 + 18, ym + 72]]; G.o = M.places([24 + s.d[5] - 8, y0 + 46, W - 24 - s.d[5] + 8, f1 - 23], ex, pas, 11); G.i = M.places([24 + s.d[5] - 8, f2 + 23, W - 24 - s.d[5] + 8, y0 + h0 - 46], ex2, pas, 23); }
+      var mx = Math.max(s.Ci, s.Co), NM = Math.min(20, G.o.length, G.i.length), no = Math.max(s.Co / mx < 0.002 ? 0 : 1, Math.round(NM * s.Co / mx)), ni = Math.max(s.Ci / mx < 0.002 ? 0 : 1, Math.round(NM * s.Ci / mx));
+      if (!G.ao || G.ak !== n){ G.ak = n; G.ao = []; G.ai = []; for (i = 0; i < 20; i++){ G.ao.push(i < no ? 1 : 0); G.ai.push(i < ni ? 1 : 0); } }
+      for (i = 0; i < 20; i++){ G.ao[i] += ((i < no ? 1 : 0) - G.ao[i]) * Math.min(1, dt * 5); G.ai[i] += ((i < ni ? 1 : 0) - G.ai[i]) * Math.min(1, dt * 5); [[G.o, G.ao], [G.i, G.ai]].forEach(function(z){ if (z[0][i] && z[1][i] > 0.02){ var w = M.vague(z[0][i], st.T, 3.2); M.bille(ctx, w[0], w[1], s.d[5] * (0.5 + 0.5 * z[1][i]), col, {l: n, s: s.d[6], al: z[1][i]}); } }); }
+      D.fit(ctx, ["extérieur : " + cc(s.Co) + " mmol/L de " + n, "extérieur : " + cc(s.Co) + " mmol/L"], 24, y0 + 19, W - 46, {s: mob ? 14.5 : 16, w: 800, a: "left", c: D.BLUE}); D.fit(ctx, ["intérieur : " + cc(s.Ci) + " mmol/L de " + n, "intérieur : " + cc(s.Ci) + " mmol/L"], 24, y0 + h0 - 19, W - 46, {s: mob ? 14.5 : 16, w: 800, a: "left", c: D.OTX});
+      /* charges le long des deux faces, nombre proportionnel à |Vm| */
+      var P = [], xx; for (xx = X0 + 14; xx < vx - vw / 2 - 8; xx += 19.5) if (Math.abs(xx - cx) > hw + 27 || Math.abs(xx - cx) > hw + 8 && Math.abs(Math.abs(xx - cx) - 56) > 12) P.push(xx); P.sort(function(a, b){ return Math.abs(a - cx) - Math.abs(b - cx); });
+      var nq = Math.min(1, Math.abs(st.V) / 90) * P.length; P.forEach(function(x, j){ var al = D.clamp(nq - j, 0, 1); M.charge(ctx, x, f1, st.V < 0, al); M.charge(ctx, x, f2, st.V > 0, al); });
+      /* ions dans le pore, derrière les lobes du canal */
+      M.canal(ctx, cx, ym, hw, hc, 3 + 23 * st.op, col); st.fly.forEach(function(f){ var v = f.u < 0.5 ? D.ease(f.u) : D.ease(f.u), y = ym + f.dir * (78 - 156 * v); M.bille(ctx, cx, y, s.d[5], col, {l: n, s: s.d[6], al: Math.min(1, f.u * 6, (1 - f.u) * 6)}); });
+      /* les deux forces qui agissent sur l'ion, à la même échelle */
+      var Fc = s.R * Math.log(s.Ci / s.Co), Fe = z * st.V, sc = 72 / Math.max(72, Math.abs(Fc), Math.abs(Fe)); [[Fc, cx - 56, CH, "gradient"], [Fe, cx + 56, D.RED, "champ"]].forEach(function(f, j){ var L = f[0] * sc; if (Math.abs(L) < 4) return; var sgn = L > 0 ? 1 : -1, y1 = ym - L; L = Math.abs(L); D.raw(ctx, function(){ D.line(ctx, [[f[1], ym], [f[1], y1 + sgn * 2]], dk ? "#16243a" : "#ffffff", 10); D.disc(ctx, f[1], ym, 7, dk ? "#16243a" : "#ffffff"); }); D.disc(ctx, f[1], ym, 4.6, f[2]); D.arrow(ctx, f[1], ym, f[1], y1, f[2], 5, 15);
+        if (L > 12) D.T(ctx, f[3], f[1], ym - sgn * Math.max(L + 11, ep / 2 + 39), {s: 14, w: 800, c: f[2], halo: true}); });
+      M.volt(ctx, vx, ym, vw, 66, sg(st.V, eq && !su ? 1 : 0), 34);
+      /* ---- graphe : E en fonction de [X] extérieur, le point est à Vm ---- */
+      var b0 = s.d[3], yA = y0 + h0 + 8, E = function(x){ return s.R / z * Math.log(b0 * Math.pow(10, x) / s.Ci); }, lo = Math.min(0, E(-1), E(1), clamp ? -100 : 0), hi = Math.max(0, E(-1), E(1), clamp ? 60 : 0); lo = lo < 0 ? Math.floor((lo - 14) / 20) * 20 : -40; hi = hi > 0 ? Math.ceil((hi + 24) / 20) * 20 : 40;
+      if (st.y0 == null){ st.y0 = lo; st.y1 = hi; } var e = Math.min(1, dt * 7); st.y0 += (lo - st.y0) * e; st.y1 += (hi - st.y1) * e; if (Math.abs(st.y0 - lo) + Math.abs(st.y1 - hi) < 0.5){ st.y0 = lo; st.y1 = hi; }
+      D.card(ctx, 10, yA, W - 20, 610 - yA); D.fit(ctx, ["potentiel (mV) selon [" + n + "] extérieur (mmol/L, échelle log)", "mV selon [" + n + "] extérieur (mmol/L, éch. log)"], 22, yA + 16, W - 44, {s: 13.5, w: 800, a: "left"});
+      var xt = [], yt = [], m, q, pv = hi - lo > 190 ? 50 : 40; for (q = -3; q < 5; q++) [1, 2, 5].forEach(function(g){ var v = Math.log10(g * Math.pow(10, q) / b0); if (v > -1.001 && v < 1.001) xt.push([v, D.nz(g * Math.pow(10, q), 2)]); }); for (m = -400; m <= 400; m += pv) if (m >= st.y0 - 0.1 && m <= st.y1 + 0.1) yt.push([m, D.fx(m, 0)]);
+      var a = G.ax = D.plot(ctx, {L: 56, R: W - 26, T: yA + 34, B: 610 - 26, x0: -1, x1: 1, y0: st.y0, y1: st.y1, xt: xt, yt: yt}), px = a.X(Math.log10(fo.value)), py = a.Y(st.V), pe = a.Y(s.E), pts = [], up = z > 0; G.px = px; G.py = py;
+      D.raw(ctx, function(){ D.line(ctx, [[a.L, a.Y(0)], [a.R, a.Y(0)]], dk ? "#5b6f92" : "#9aa8ba", 1.4); });
+      if (st.lin > 0){ ctx.save(); ctx.globalAlpha = st.lin; D.line(ctx, [[a.L, a.Y(E(-1))], [a.R, a.Y(E(1))]], col, 3.4); ctx.restore(); }
+      if (st.tr) D.line(ctx, [[a.X(0), a.Y(E(0))], [px, a.Y(E(Math.log10(fo.value)))]], col, 3.4);
+      if (on && t > 22.6){ var u = D.ease(D.u(t, 22.8, 24)), x0 = a.X(0), y5 = a.Y(E(0)), y6 = a.Y(s.E); D.line(ctx, [[x0, y5], [D.lerp(x0, px, Math.min(1, u * 2)), y5]], D.INK, 2, [5, 4]); if (u > 0.5) D.arrow(ctx, px, y5, px, D.lerp(y5, y6 + 9, u * 2 - 1), D.INK, 2.4, 10); ctx.save(); ctx.globalAlpha = D.u(t, 23.4, 24); D.T(ctx, "× 10", (x0 + px) / 2, y5 + 12, {s: 14, w: 800}); D.T(ctx, "+61,5 mV", px - 8, (y5 + y6) / 2 + 9, {s: 14, w: 800, a: "right", halo: true}); D.disc(ctx, x0, y5, 5, col); ctx.restore(); }
+      if (on && t < 15.2 || !eq){ D.line(ctx, [[px, a.Y(on && t < 15.2 ? 0 : s.E)], [px, py]], D.RED, 2.4, [5, 4]); }
+      if (st.pt > 0 && !(on && t > 15.2 && t < 19.2)){ ctx.save(); ctx.globalAlpha = st.pt; D.disc(ctx, px, pe, 4.5, col); ctx.restore(); }
+      D.appel(ctx, px, py, 9, D.RED, st.T); D.dot(ctx, px, py, D.RED, 8.5);
+      /* étiquette du point : du côté libre de la droite */
+      var ec = pe - py, hors = Math.abs(ec) > 7, rt = px < (a.L + a.R) / 2 + 20, chute = on && t < 15.2, bas = chute || (hors ? ec < 0 : rt === up), lb = eq && !su ? "Vm = E ≈ " + sg(s.E, 1) + " mV" : "Vm = " + sg(st.V, 0) + " mV", yl, xl, lw = D.tw(ctx, lb, 15, 800);
+      if (!chute && hors && bas !== (rt === up)){ yl = py + (bas ? 27 : -27); xl = rt ? Math.max(a.L + 6, px - 20) : Math.min(a.R, px + 20); } else { yl = py + (bas ? 19 : -19); xl = px + (rt ? 13 : -13); }
+      var x1 = rt ? Math.min(xl, a.R - lw) : Math.max(xl - lw, a.L + 6); yl = D.clamp(yl, a.T + 10, a.B - 11); if (Math.abs(yl - py) < 16) x1 = rt ? px + 13 : px - 13 - lw; D.T(ctx, lb, x1, yl, {s: 15, w: 800, c: D.RED, a: "left", halo: true});
+      /* sens du flux de part et d'autre de la droite, si la place est libre */
+      if (!on) [[up, a.T + 11, "Vm > E : " + n + (z > 0 ? " sort" : " entre")], [!up, a.B - 11, "Vm < E : " + n + (z > 0 ? " entre" : " sort")]].forEach(function(f){ var w = D.tw(ctx, f[2], 13.5, 800), xa = f[0] ? a.L + 10 : a.R - 10 - w; if (Math.abs(f[1] - yl) < 19 && xa < x1 + lw + 6 && xa + w > x1 - 6) return; if (Math.abs(f[1] - py) < 21 && xa < px + 15 && xa + w > px - 15) return; D.T(ctx, f[2], xa, f[1], {s: 13.5, w: 800, c: D.MUT, a: "left", halo: true}); });
+      V.end();
+      ro.set(0, html(cc(s.Ci) + " / " + cc(s.Co))); ro.set(1, su ? "?" : Et); ro.set(2, su ? "?" : sg(gap, 1) + " mV"); ro.set(3, st.op < 0.9 ? "canal fermé" : eq ? n + " : nul" : n + " : " + (sens > 0 ? "sortant" : "entrant"));
+      if (su || on && t < 15) nt("Flèches sur le canal : force chimique (gradient) et force électrique (champ), à la même échelle. Le nombre de billes suit la concentration ; le passage des ions est très ralenti."); else { var rr = Math.exp(z * gap / s.R); nt("Rapport flux sortant / flux entrant = exp[zF(Vm − E)/RT] ≈ " + (rr >= 1000 || rr < 0.01 ? S.sci(rr, 1) : D.nz(rr, 2)) + ". Concentrations de départ typiques (mmol/L, int./ext.) : K⁺ 140/5 ; Na⁺ 12/145 ; Cl⁻ 10/110 ; Ca²⁺ libre 0,0001/2. Billes : au moins une par côté, sauf si la concentration est plus de 500 fois plus faible.", eq ? "ok" : ""); }
     }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+    start(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = Math.min(0.1, tick()); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else { var s = mod(); if (md.value === "clamp") st.V += (vm.value - st.V) * Math.min(1, dt * 14); else st.V += (s.E - st.V) * Math.min(1, dt * 1.5); if (Math.abs(st.V - (md.value === "clamp" ? vm.value : s.E)) < 0.15) st.V = md.value === "clamp" ? vm.value : s.E; } flux(dt, mod()); render(dt); }).play();
   }
 });
+})();
+/* </v8 ub-c03-nernst> */
 
 SFA.sim({
   id:"ub-c03-goldman", ch:"c03", tag:"Potentiel de repos",

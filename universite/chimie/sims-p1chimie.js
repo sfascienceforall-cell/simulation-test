@@ -464,184 +464,145 @@ var D_GR = [0.213e-9, 0.123e-9], L_TUBE = 0.135, M_BALL = 0.058, D_BALL = 0.067;
 function p1lambdaE(U){ return H_PL / Math.sqrt(2 * M_E * Q_E * U); }
 function p1ring(U, d){ var s = p1lambdaE(U) / (2 * d); return s >= 1 ? NaN : L_TUBE * Math.tan(2 * Math.asin(s)); }
 
+/* <v8 ch-de-broglie> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : les électrons tombent un à un sur l'écran et dessinent des anneaux ; λ à l'échelle des plans du graphite ; puis la balle de tennis */
 SFA.sim({
   id:"ch-de-broglie", ch:"c01", tag:"Dualité onde-corpuscule",
   titre:"Électron ou balle de tennis : la longueur d'onde de de Broglie",
-  resume:"Un canon à électrons tire à travers une feuille de graphite : des anneaux de diffraction apparaissent et se resserrent quand la tension monte. La balle de tennis, elle, ne diffracte jamais.",
-  but:"Règle la tension d'accélération U (curseur, ou glisse sur le tube) et regarde les anneaux sur l'écran fluorescent : ils se resserrent quand U augmente, car λ diminue. En dessous, compare avec une balle de tennis servie à la vitesse que tu choisis.",
-  aRetenir:"Toute particule de quantité de mouvement p a une longueur d'onde λ = h/p (de Broglie). Un électron accéléré sous U a une énergie cinétique eU, donc p = √(2meU) et λ = h/√(2meU) ≈ 1,23 nm/√(U en V). Les anneaux viennent de la réflexion de Bragg sur les plans du graphite : 2d·sin θ = λ. Pour une balle de 58 g à 50 m/s, λ ≈ 2·10⁻³⁴ m : rien d'ondulatoire n'est observable à notre échelle.",
+  resume:"Des électrons traversent une feuille de graphite : chacun fait un point sur l'écran, et tous ensemble dessinent des anneaux de diffraction. La balle de tennis, elle, ne diffracte jamais.",
+  but:"Regarde les impacts s'accumuler : un électron = un point, des milliers = des anneaux. Attrape l'anneau extérieur (ou le bouton de la haute tension) et tire : les anneaux se resserrent quand U augmente, car λ diminue. Puis passe à la balle de tennis et change sa vitesse.",
+  aRetenir:"Toute particule de quantité de mouvement p a une longueur d'onde λ = h/p (de Broglie). Un électron accéléré sous U a une énergie cinétique eU, donc p = √(2meU) et λ = h/√(2meU) ≈ 1,23 nm/√(U en V). Les anneaux viennent de la réflexion de Bragg sur les plans du graphite : 2d·sin θ = λ. Pour une balle de 58 g à 50 m/s, λ ≈ 2·10⁻³⁴ m : rien d'ondulatoire n'est observable à notre échelle. C'est parce que l'électron se comporte aussi comme une onde qu'on le décrit, dans l'atome, par des orbitales.",
   piege:"La formule non relativiste suffit tant que eU ≪ mc² = 511 keV : à 10 kV l'erreur sur λ n'atteint que 0,5 %. Les anneaux sont plus petits quand U monte (λ plus courte) : ce n'est pas l'inverse. Et la longueur d'onde de la balle n'est pas « petite mais mesurable » : elle est environ 3·10³² fois plus petite que la balle elle-même (à 50 m/s).",
   build:function(k, S){
-    var phone = (window.innerWidth || 800) < 560;
-    var c = k.canvas(phone ? 430 : 330), g = k.canvas(phone ? 190 : 175);
-    var uS = k.slider("Tension d'accélération U", 1.5, 10, 0.1, 4, "kV");
-    var vS = k.slider("Vitesse de la balle de tennis", 5, 70, 1, 50, "m/s");
-    var ro = k.readouts(["λ de l'électron", "Vitesse de l'électron", "Rayon de l'anneau 1 (d = 0,213 nm)", "Rayon de l'anneau 2 (d = 0,123 nm)", "Écart dû à la relativité", "λ de la balle de tennis"]);
-    var nt = k.note("", "ok");
-    k.note("Montage : feuille de graphite, écran à L = 13,5 cm (supposé plan), anneaux de rayon R = L·tan 2θ. Balle : m = 58 g, diamètre 6,7 cm. h = 6,626·10⁻³⁴ J·s ; mₑ = 9,109·10⁻³¹ kg ; e = 1,602·10⁻¹⁹ C.", "");
-    var t0 = 0, tt = 0, el = [];
-    for (var i = 0; i < 90; i++){ var u = Math.random(); el.push({ph:Math.random(), kind:u < 0.42 ? 0 : u < 0.75 ? 1 : 2, ang:Math.random() * 2 * PI}); }
-    var drag = null;
-    c.pointer(function(type, p){
-      if (type === "down") drag = {x:p.x, U:uS.value};
-      if (type === "drag" && drag){ uS.set(Math.round((drag.U + (p.x - drag.x) * 0.03) * 10) / 10); k.redraw(); }
-      if (type === "up") drag = null;
-    });
-    c.cv.style.cursor = "ew-resize";
-    var lp = k.loop(function(dt, t){ tt = t; k.redraw(); }); lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, U = uS.value * 1000;
-      var lam = p1lambdaE(U), v = Math.sqrt(2 * Q_E * U / M_E), R1 = p1ring(U, D_GR[0]), R2 = p1ring(U, D_GR[1]);
-      var rel = (Math.sqrt(1 + Q_E * U / (2 * M_E * C_L * C_L)) - 1) * 100;
-      /* fond : paillasse dans une salle sombre */
-      var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1a2335"); bg.addColorStop(1, "#2a3448"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      var tx0 = W * 0.04, tx1 = phone ? W * 0.96 : W * 0.64, Lt = tx1 - tx0, Rb = Lt * 0.275;
-      var cy = phone ? Rb + 24 : H * 0.42, benchY = phone ? cy + Rb + 10 : H * 0.8;
-      var wood = ctx.createLinearGradient(0, benchY, 0, H); wood.addColorStop(0, "#6b4a2e"); wood.addColorStop(1, "#3c2918");
-      ctx.fillStyle = wood; ctx.fillRect(0, benchY, W, H - benchY);
-      if (phone){ ctx.fillStyle = "#212b3d"; ctx.fillRect(0, benchY + 12, W, H - benchY - 12); }
-      /* géométrie du tube */
-      var nr = Math.max(9, Lt * 0.04), xc = tx0 + Lt * 0.06, xa = tx0 + Lt * 0.25, xf = tx0 + Lt * 0.45, bx = xf + Rb, pxcm = 2 * Rb / 13.5;
-      var xs = bx + Rb * 0.66, rScr = 5 * pxcm * 0.86;
-      /* support et ombre */
-      ctx.save(); ctx.fillStyle = "rgba(0,0,0,.35)"; p1ell(ctx, bx, cy + Rb + 6, Rb * 0.9, 7); ctx.fill(); ctx.restore();
-      ctx.fillStyle = "#4a5568"; ctx.fillRect(bx - 4, cy + Rb * 0.9, 8, benchY - cy - Rb * 0.9); if (!phone) ctx.fillRect(xa - 3, cy + nr, 6, benchY - cy - nr);
-      /* col du tube (verre) */
-      var neck = ctx.createLinearGradient(0, cy - nr, 0, cy + nr); neck.addColorStop(0, "rgba(220,235,255,.35)"); neck.addColorStop(0.3, "rgba(255,255,255,.12)"); neck.addColorStop(1, "rgba(160,180,210,.30)");
-      ctx.fillStyle = neck; p1rr(ctx, tx0, cy - nr, xf - tx0 + 4, 2 * nr, nr); ctx.fill(); ctx.strokeStyle = "rgba(220,235,255,.55)"; ctx.lineWidth = 1.2; ctx.stroke();
-      /* ampoule (verre) */
-      var bulb = ctx.createRadialGradient(bx - Rb * 0.35, cy - Rb * 0.4, Rb * 0.1, bx, cy, Rb);
-      bulb.addColorStop(0, "rgba(255,255,255,.22)"); bulb.addColorStop(0.7, "rgba(170,195,230,.10)"); bulb.addColorStop(1, "rgba(200,220,255,.35)");
-      ctx.fillStyle = bulb; ctx.beginPath(); ctx.arc(bx, cy, Rb, 0, 2 * PI); ctx.fill(); ctx.strokeStyle = "rgba(220,235,255,.6)"; ctx.lineWidth = 1.4; ctx.stroke();
-      /* écran fluorescent (vu de biais) */
-      ctx.save(); ctx.fillStyle = "rgba(60,140,80,.25)"; p1ell(ctx, xs, cy, rScr * 0.3, rScr); ctx.fill(); ctx.restore();
-      /* cathode chauffée et anode */
-      S.draw.glow(c, xc, cy, nr * 1.4, "#ff9a3c", 0.7);
-      ctx.fillStyle = "#8a6a4a"; ctx.fillRect(tx0 + 2, cy - 3, xc - tx0, 6);
-      ctx.strokeStyle = "#ffb15c"; ctx.lineWidth = 2; ctx.beginPath(); for (var j = 0; j <= 8; j++){ var xx = xc - 6 + j * 1.5, yy = cy + (j % 2 ? -4 : 4); if (j) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke();
-      var an = ctx.createLinearGradient(0, cy - nr * 0.8, 0, cy + nr * 0.8); an.addColorStop(0, "#c9ced6"); an.addColorStop(0.4, "#f1f3f6"); an.addColorStop(1, "#6b7280");
-      ctx.fillStyle = an; ctx.fillRect(xa - 9, cy - nr * 0.78, 18, nr * 0.5); ctx.fillRect(xa - 9, cy + nr * 0.28, 18, nr * 0.5);
-      /* feuille de graphite (grille hexagonale) */
-      ctx.save(); ctx.fillStyle = "#3b3f46"; p1ell(ctx, xf, cy, 3, nr * 0.85); ctx.fill(); ctx.strokeStyle = "#9aa3ad"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-      /* électrons : du canon à la feuille, puis vers l'anneau ou la tache centrale */
-      var spd = 0.35 + 0.13 * Math.sqrt(U / 1000);
-      ctx.save(); ctx.globalCompositeOperation = "lighter";
-      el.forEach(function(e){
-        var ph = (e.ph + tt * spd) % 1, x, y;
-        if (ph < 0.45){ x = xc + (xf - xc) * ph / 0.45; y = cy + Math.sin(e.ang * 3) * 1.2; }
-        else {
-          var f = (ph - 0.45) / 0.55, rr2 = e.kind === 0 ? 1.5 * Math.random() : (e.kind === 1 ? R1 : R2) * pxcm;
-          if (!isFinite(rr2)) rr2 = 0;
-          var ex = xs + rr2 * Math.cos(e.ang) * 0.3, ey = cy - rr2 * Math.sin(e.ang);
-          x = xf + (ex - xf) * f; y = cy + (ey - cy) * f;
-        }
-        ctx.fillStyle = "rgba(120,200,255,.9)"; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 2 * PI); ctx.fill();
-      });
-      ctx.restore();
-      /* anneaux sur l'écran du tube (ellipses) */
-      ctx.save(); ctx.globalCompositeOperation = "lighter";
-      [R1, R2].forEach(function(R, j){ if (!isFinite(R)) return; var rp = R * pxcm; ctx.strokeStyle = j ? "rgba(120,255,150,.55)" : "rgba(140,255,160,.8)"; ctx.lineWidth = 2.4; p1ell(ctx, xs, cy, rp * 0.3, rp); ctx.stroke(); });
-      S.draw.glow(c, xs, cy, 7, "#9dff9d", 0.9);
-      ctx.restore();
-      /* reflet sur le verre */
-      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, cy, Rb * 0.86, PI * 1.12, PI * 1.38); ctx.stroke(); ctx.restore();
-      var fs = p1fz(c, 11.5);
-      p1txt(S, c, "cathode", xc, cy + nr + 12, {size:fs, color:"#e6ebf2"});
-      p1txt(S, c, "anode", xa, cy - nr - 10, {size:fs, color:"#e6ebf2"});
-      p1txt(S, c, "graphite", xf, cy - nr - 10, {size:fs, color:"#e6ebf2"});
-      p1txt(S, c, "écran", xs + 8, cy - Rb - 8 > 8 ? cy - Rb - 8 : cy - rScr - 8, {size:fs, color:"#a7f3b5"});
-      /* alimentation haute tension */
-      var bxw = phone ? W * 0.4 : W * 0.27, bxh = phone ? Math.min(66, benchY - cy - nr - 22) : 66, bx0 = W * 0.04, by0 = benchY - bxh;
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-      var box = ctx.createLinearGradient(0, by0, 0, by0 + bxh); box.addColorStop(0, "#4b5a70"); box.addColorStop(1, "#28323f");
-      ctx.fillStyle = box; p1rr(ctx, bx0, by0, bxw, bxh, 7); ctx.fill(); ctx.restore();
-      S.draw.display(c, (U / 1000).toFixed(1).replace(".", ",") + " kV", bx0 + bxw * 0.42, by0 + bxh * 0.45, {w:bxw * 0.62, h:bxh * 0.62, caption:"HAUTE TENSION", size:Math.min(18, bxw * 0.11), screen:"#ffe9c2", color:"#7a3a00"});
-      var kx = bx0 + bxw * 0.86, ky = by0 + bxh * 0.45, kr = Math.min(14, bxw * 0.09), ka = -PI * 0.75 + (U / 1000 - 1.5) / 8.5 * PI * 1.5;
-      p1ball(ctx, kx, ky, kr, "#9aa3ad"); S.draw.line(c, kx, ky, kx + Math.cos(ka) * kr * 0.8, ky + Math.sin(ka) * kr * 0.8, "#1b2433", 2.4);
-      /* câble vers l'anode */
-      ctx.save(); ctx.strokeStyle = "#c0321d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx0 + bxw * 0.5, by0); ctx.bezierCurveTo(bx0 + bxw * 0.5, by0 - 30, xa, cy + nr + 40, xa, cy + nr * 0.6); ctx.stroke(); ctx.restore();
-      p1txt(S, c, "⟷ glisse sur l'image pour changer U", phone ? W / 2 : W * 0.35, 14, {size:p1fz(c, 11), color:"rgba(230,236,245,.8)", weight:600});
-      /* écran vu de face, à l'échelle */
-      var ix = phone ? W * 0.7 : W * 0.835, iy = phone ? H * 0.74 : H * 0.42, ir = phone ? Math.min(W * 0.27, H * 0.22) : Math.min(W * 0.15, H * 0.36), ipx = ir / 5;
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 12;
-      var scr = ctx.createRadialGradient(ix, iy, 2, ix, iy, ir); scr.addColorStop(0, "#14301c"); scr.addColorStop(1, "#06140b");
-      ctx.fillStyle = scr; ctx.beginPath(); ctx.arc(ix, iy, ir, 0, 2 * PI); ctx.fill(); ctx.restore();
-      ctx.strokeStyle = "#9aa3ad"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ix, iy, ir, 0, 2 * PI); ctx.stroke();
-      ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, ir - 1.5, 0, 2 * PI); ctx.clip(); ctx.globalCompositeOperation = "lighter";
-      [R1, R2].forEach(function(R, j){
-        if (!isFinite(R)) return; var rp = R * 100 * ipx;
-        for (var w = 3; w >= 1; w--){ ctx.strokeStyle = "rgba(110,255,140," + (j ? 0.16 : 0.22) * (4 - w) + ")"; ctx.lineWidth = w * 2.6; ctx.beginPath(); ctx.arc(ix, iy, rp, 0, 2 * PI); ctx.stroke(); }
-      });
-      S.draw.glow(c, ix, iy, 12, "#b6ffb6", 1);
-      ctx.restore();
-      /* règle en cm */
-      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ix, iy + ir * 0.0); ctx.lineTo(ix + ir - 4, iy);
-      for (var q = 1; q <= 4; q++){ ctx.moveTo(ix + q * ipx, iy - 3); ctx.lineTo(ix + q * ipx, iy + 3); }
-      ctx.stroke(); ctx.restore();
-      for (var q2 = 1; q2 <= 4; q2++) p1txt(S, c, String(q2), ix + q2 * ipx, iy + 11, {size:9.5, color:"rgba(255,255,255,.8)", weight:600});
-      p1txt(S, c, "écran vu de face (cm)", ix, iy + ir + 13, {size:fs, color:"#e6ebf2"});
-      if (isFinite(R1)) p1txt(S, c, "R₁", ix - R1 * 100 * ipx * 0.71 - 6, iy + R1 * 100 * ipx * 0.71 + 6, {size:fs, color:"#b6ffb6"});
-      if (isFinite(R2)) p1txt(S, c, "R₂", ix - R2 * 100 * ipx * 0.71 - 6, iy - R2 * 100 * ipx * 0.71 - 6, {size:fs, color:"#b6ffb6"});
-      if (phone){
-        p1txt(S, c, "λ = " + fmtN(lam * 1e12, 1) + " pm", W * 0.06, H * 0.88, {size:15, color:"#ffe9c2", align:"left", weight:800});
-        p1txt(S, c, "λ = h/√(2meU)", W * 0.06, H * 0.94, {size:12, color:"#c7d3ea", align:"left", math:true});
-      } else {
-        p1txt(S, c, "λ = h/√(2meU) = " + fmtN(lam * 1e12, 1) + " pm", W * 0.35, benchY + (H - benchY) / 2, {size:14, color:"#ffe9c2", weight:800});
-      }
-
-      /* ---- la balle de tennis ---- */
-      var gx = g.ctx, GW = g.W, GH = g.H, vb = vS.value, lb = H_PL / (M_BALL * vb);
-      var sky = gx.createLinearGradient(0, 0, 0, GH); sky.addColorStop(0, "#cfe6f7"); sky.addColorStop(0.55, "#eef6fb"); sky.addColorStop(0.56, "#3f8f5b"); sky.addColorStop(1, "#2c6e44");
-      gx.fillStyle = sky; gx.fillRect(0, 0, GW, GH);
-      var gy = GH * 0.56;
-      gx.fillStyle = "#2f7fb8"; gx.beginPath(); gx.moveTo(0, GH); gx.lineTo(GW * 0.08, gy + 4); gx.lineTo(GW * 0.92, gy + 4); gx.lineTo(GW, GH); gx.closePath(); gx.fill();
-      gx.strokeStyle = "#ffffff"; gx.lineWidth = 2; gx.beginPath(); gx.moveTo(GW * 0.02, GH - 6); gx.lineTo(GW * 0.98, GH - 6); gx.moveTo(GW * 0.1, gy + 8); gx.lineTo(GW * 0.9, gy + 8); gx.stroke();
-      /* filet */
-      var nx = GW * 0.58;
-      gx.save(); gx.strokeStyle = "rgba(30,30,30,.55)"; gx.lineWidth = 1; for (var yy2 = gy - 26; yy2 < GH - 4; yy2 += 5){ gx.beginPath(); gx.moveTo(nx - 3, yy2); gx.lineTo(nx + 3, yy2 + 3); gx.stroke(); } gx.restore();
-      gx.fillStyle = "#f4f6f9"; gx.fillRect(nx - 3, gy - 28, 6, 4); gx.fillStyle = "#6b7280"; gx.fillRect(nx - 2, gy - 28, 4, GH - gy + 24);
-      /* joueuse */
-      var px0 = GW * (phone ? 0.13 : 0.1), py0 = GH - 10, sc2 = GH / 175;
-      var ph2 = (tt * (0.5 + vb / 90)) % 1, swing = ph2 < 0.18 ? ph2 / 0.18 : 1;
-      gx.save(); gx.translate(px0, py0); gx.scale(sc2, sc2);
-      gx.fillStyle = "rgba(0,0,0,.25)"; p1ell(gx, 0, 0, 22, 5); gx.fill();
-      gx.strokeStyle = "#2c3a4e"; gx.lineWidth = 7; gx.lineCap = "round";
-      gx.beginPath(); gx.moveTo(-6, -46); gx.lineTo(-12, -2); gx.moveTo(6, -46); gx.lineTo(12, -2); gx.stroke();
-      gx.fillStyle = "#f4f6f9"; p1rr(gx, -11, -50, 22, 10, 3); gx.fill();
-      var shirt = gx.createLinearGradient(-14, 0, 14, 0); shirt.addColorStop(0, "#b8322a"); shirt.addColorStop(0.5, "#e2574c"); shirt.addColorStop(1, "#9c2a22");
-      gx.fillStyle = shirt; p1rr(gx, -13, -92, 26, 46, 8); gx.fill();
-      p1ball(gx, 0, -104, 11, "#e8b48c");
-      gx.fillStyle = "#4a2f1d"; gx.beginPath(); gx.arc(0, -108, 11, PI, 2 * PI); gx.fill();
-      var aa = -2.4 + swing * 2.6, hx = 10 + Math.cos(aa) * 30, hy = -86 + Math.sin(aa) * 30;
-      gx.strokeStyle = "#e8b48c"; gx.lineWidth = 6; gx.beginPath(); gx.moveTo(10, -86); gx.lineTo(hx, hy); gx.stroke();
-      gx.strokeStyle = "#1f2937"; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(hx, hy); var rkx = hx + Math.cos(aa) * 20, rky = hy + Math.sin(aa) * 20; gx.lineTo(rkx, rky); gx.stroke();
-      gx.save(); gx.translate(rkx + Math.cos(aa) * 10, rky + Math.sin(aa) * 10); gx.rotate(aa); gx.strokeStyle = "#1f2937"; gx.lineWidth = 2.5; p1ell(gx, 0, 0, 12, 8); gx.stroke(); gx.strokeStyle = "rgba(31,41,55,.4)"; gx.lineWidth = 0.8; for (var s2 = -8; s2 <= 8; s2 += 4){ gx.beginPath(); gx.moveTo(s2, -7); gx.lineTo(s2, 7); gx.stroke(); } gx.restore();
-      gx.strokeStyle = "#e8b48c"; gx.lineWidth = 6; gx.beginPath(); gx.moveTo(-10, -86); gx.lineTo(-22, -64); gx.stroke();
-      gx.restore();
-      /* balle en vol */
-      if (ph2 > 0.18){
-        var f2 = (ph2 - 0.18) / 0.82, bxp = px0 + 40 * sc2 + f2 * (GW * 0.92 - px0 - 40 * sc2), byp = GH * 0.22 + f2 * f2 * (GH * 0.62);
-        for (var tr = 1; tr <= 5; tr++){ var f3 = Math.max(0, f2 - tr * 0.025); gx.fillStyle = "rgba(220,240,60," + (0.3 - tr * 0.05) + ")"; gx.beginPath(); gx.arc(px0 + 40 * sc2 + f3 * (GW * 0.92 - px0 - 40 * sc2), GH * 0.22 + f3 * f3 * GH * 0.62, 5 * sc2, 0, 2 * PI); gx.fill(); }
-        p1ball(gx, bxp, byp, 5.5 * sc2, "#d8f03c");
-      }
-      /* cartouche des valeurs */
-      var cw = phone ? GW * 0.6 : Math.min(300, GW * 0.5), chh = phone ? 70 : 66, cxx = GW - cw - 8, cyy = 8;
-      S.draw.panel(g, cxx, cyy, cw, chh, {fill:"rgba(255,255,255,.93)"});
-      p1txt(S, g, "λ = h/(mv) = " + p1sci(lb, 2) + " m", cxx + 10, cyy + 18, {size:p1fz(g, 13), align:"left", color:"#0f1b2d", weight:800});
-      p1txt(S, g, "λ / diamètre = " + p1sci(lb / D_BALL, 1), cxx + 10, cyy + 38, {size:p1fz(g, 12), align:"left", color:"#c0321d", weight:700});
-      p1txt(S, g, "électron : λ/d = " + fmtN(lam / D_GR[0], 3) + " → ça diffracte", cxx + 10, cyy + 56, {size:p1fz(g, 11), align:"left", color:"#24775a", weight:700});
-
-      ro.set(0, S.fmt(lam * 1e12, 2) + " pm");
-      ro.set(1, p1sciH(v, 3) + " m/s (" + S.fmt(v / C_L * 100, 1) + " % de c)");
-      ro.set(2, isFinite(R1) ? S.fmt(R1 * 100, 2) + " cm" : "—");
-      ro.set(3, isFinite(R2) ? S.fmt(R2 * 100, 2) + " cm" : "—");
-      ro.set(4, S.fmt(rel, 2) + " %");
-      ro.set(5, p1sciH(lb, 2) + " m");
-      var msg = "eU = " + S.fmt(U / 1000, 1) + " keV ≪ mₑc² = 511 keV : la formule non relativiste est justifiée (λ trop grande de " + S.fmt(rel, 2) + " % seulement). Anneau 1 : sin θ = λ/(2d) = " + S.fmt(lam / (2 * D_GR[0]), 4) + ", 2θ = " + S.fmt(2 * Math.asin(lam / (2 * D_GR[0])) * 180 / PI, 2) + "°. Si U est multipliée par 4, λ et les rayons sont divisés par 2 environ.";
-      if (msg !== nt._m){ nt.set(msg, "ok"); nt._m = msg; }
-    });
+    var VH = 620, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 26.5, NI = 2400, TV = 0.75, VERT = "#0f7a5c";
+    var st = {T:0, n:NI, mode:0, bal:0, drag:null, lam:1, tb:0};
+    var mo = k.seg("Ce qu'on lance", [["e", "des électrons"], ["b", "une balle de tennis"]], "e", function(v){ stop(); st.mode = v === "b" ? 1 : 0; });
+    var uS = k.slider("Tension d'accélération U", 1.5, 10, 0.1, 4, "kV", function(){ stop(); vers(0); });
+    var vS = k.slider("Vitesse de la balle de tennis", 5, 70, 1, 50, "m/s", function(){ stop(); vers(1); });
+    var demo = D.demo(k, start);
+    var ro = k.readouts(["λ de l'électron", "Vitesse de l'électron", "Rayon de l'anneau 1 (d = 0,213 nm)", "Rayon de l'anneau 2 (d = 0,123 nm)", "Écart dû à la relativité", "λ de la balle de tennis"]), nt = D.note(k);
+    k.note("Montage : feuille de graphite, écran à L = 13,5 cm (supposé plan), anneaux de rayon R = L·tan 2θ. Le tube, l'écran et λ sont dessinés à l'échelle ; les impacts sont tirés au hasard. Balle : m = 58 g, diamètre 6,7 cm. h = 6,626·10⁻³⁴ J·s ; mₑ = 9,109·10⁻³¹ kg ; e = 1,602·10⁻¹⁹ C.", "");
+    /* tirage reproductible des impacts : anneau (0 centre, 1, 2), angle, écart radial (cm) */
+    var IM = [], gr = 12345; function rnd(){ gr = (gr * 16807) % 2147483647; return gr / 2147483647; }
+    for (var z0 = 0; z0 < NI; z0++){ var u0 = rnd(), g0 = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd()); IM.push([u0 < 0.16 ? 0 : u0 < 0.58 ? 1 : 2, 6.2832 * rnd(), g0 * 0.075]); }
+    function vers(m){ st.mode = m; mo.set(m ? "b" : "e"); }
+    function stop(){ if (demo.on){ st.n = NI; st.lam = 1; if (st.mode === 0) uS.set(Math.round(uS.value * 10) / 10); } demo.stop(); }
+    function start(){ vers(0); uS.set(4); vS.set(50); drive(0); }
+    function tl(i){ return 0.25 + 0.34 * i; }   /* départ du i-ème électron, au début de la démo */
+    function drive(t){ var i, m = t >= 18 ? 1 : 0; st.n = 0; if (t < 4.6){ for (i = 0; i < 14; i++) if (t >= tl(i) + TV) st.n = i + 1; } else st.n = Math.round(D.lerp(11, NI, Math.pow(D.u(t, 4.6, 8.4), 1.7)));
+      uS.set(D.lerp(4, 10, D.ease(D.u(t, 12.4, 14.6)))); if (m !== st.mode) vers(m); st.bal = D.u(t, 18, 18.7); st.lam = D.u(t, 8.2, 8.8); st.tb = t - 18.7; }
+    function f(v, d){ return D.fx(v, d); }
+    function sci(x, d){ var e = Math.floor(Math.log10(x)), m = +(x / Math.pow(10, e)).toFixed(d); if (m >= 10){ m /= 10; e++; } return f(m, d) + "·10^{" + String(e).replace("-", "−") + "}"; }
+    function htm(s){ return s.replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>"); }
+    function calc(){ var U = uS.value * 1000, l = p1lambdaE(U); return {U:U, l:l, pm:l * 1e12, v:Math.sqrt(2 * Q_E * U / M_E), R1:p1ring(U, D_GR[0]) * 100, R2:p1ring(U, D_GR[1]) * 100, rel:(Math.sqrt(1 + Q_E * U / (2 * M_E * C_L * C_L)) - 1) * 100, lb:H_PL / (M_BALL * vS.value)}; }
+    function titre(t){ return D.titre(t, [
+      [0, "L'électron est-il une bille ?", ["on en tire à travers une feuille de graphite", "on en tire à travers du graphite"]],
+      [1.7, "Chaque électron fait un point", ["il arrive à un endroit précis, comme une particule", "il arrive à un endroit précis"], D.BLUE],
+      [4.7, "Tous ensemble : des anneaux !", ["c'est une figure de diffraction, comme pour une onde", "une figure de diffraction, comme une onde"], VERT],
+      [8.2, [["λ = h/p ≈ 19,4 pm", D.RED]], ["longueur d'onde de de Broglie, pour U = 4 kV", "de Broglie, pour U = 4 kV"]],
+      [12, "On monte à 10 kV", ["électrons plus rapides : p augmente, donc λ diminue", "p augmente, donc λ diminue"], D.OTX],
+      [14.7, [["λ ≈ 12,3 pm", D.RED], [" : anneaux resserrés", D.INK]], ["le rayon R_{1} passe de 1,23 à 0,78 cm"], VERT],
+      [18, "Et une balle de tennis ?", ["58 g à 50 m/s, à travers une ouverture", "58 g à 50 m/s"]],
+      [20.4, [["λ ≈ 2,3·10^{−34} m", D.RED]], ["environ 3·10^{32} fois plus petite que la balle", "3·10^{32} fois plus petite que la balle"]],
+      [23.6, "Aucun anneau : λ est trop petite", ["l'onde ne se voit qu'à l'échelle des atomes", "l'onde ne se voit qu'à l'échelle des atomes"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), e = st.mode === 0, B = G.sc, onR = e && G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 20 || e && B && Math.abs(Math.hypot(p.x - B[0], p.y - B[1]) - G.r2) < 9, onK = e && G.k && Math.hypot(p.x - G.k[0], p.y - G.k[1]) < 24;
+      if (type === "move"){ c.cv.style.cursor = onR ? "grab" : onK ? "ew-resize" : !e && D.inBox(G.A, p) ? "pointer" : "default"; return; }
+      if (type === "down"){ if (onR){ stop(); st.drag = {m:"r"}; } else if (onK){ stop(); st.drag = {m:"k", x:p.x, v:uS.value}; } else if (!e && D.inBox(G.A, p)){ stop(); st.tb = 0; } }
+      if (type !== "up" && st.drag){ if (st.drag.m === "r"){ var R = D.clamp(Math.hypot(p.x - B[0], p.y - B[1]) / B[2], 0.3, 4) / 100, l = 2 * D_GR[1] * Math.sin(0.5 * Math.atan(R / L_TUBE)); uS.set(Math.round(H_PL * H_PL / (2 * M_E * Q_E * l * l) / 100) / 10); } else uS.set(Math.round((st.drag.v + (p.x - st.drag.x) * 0.05) * 10) / 10); }
+      if (type === "up") st.drag = null; render(); });
+    /* ---- dessin ---- */
+    function balle(ctx, x, y, r, a){ D.raw(ctx, function(){ ctx.save(); ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.1, [[0, "#f4ff9a"], [0.5, "#d3ea3c"], [1, "#93a81c"]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = Math.max(1.2, r * 0.1); [[-1.25, 1], [1.25, 1]].forEach(function(z){ ctx.beginPath(); ctx.arc(z[0] * r, 0, r * 0.95, 0, 6.2832); ctx.stroke(); }); ctx.restore(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), r = calc(), on = demo.on, t = demo.t, i, bal = st.bal, aE = D.u(bal, 0.5, 0), aB = D.u(bal, 0.5, 1), bl = on ? st.mode === 1 : st.mode === 1;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else if (bl) D.head(ctx, W, [["λ ≈ " + sci(r.lb, 1) + " m", D.RED]], ["balle de 58 g à " + vS.value + " m/s : " + sci(D_BALL / r.lb, 1) + " fois moins que sa taille", sci(D_BALL / r.lb, 1) + " fois moins que la balle"]);
+      else D.head(ctx, W, [["λ = h/p ≈ " + f(r.pm, 1) + " pm", D.RED]], ["électrons accélérés sous " + f(uS.value, 1) + " kV : v ≈ " + sci(r.v, 2) + " m/s", "sous " + f(uS.value, 1) + " kV : v ≈ " + sci(r.v, 2) + " m/s"]);
+      /* ======== A : le tube, vu de côté ======== */
+      var yA = 90, hA = 196, yB = yA + hA + 8, hB = 206, yC = yB + hB + 8, hC = 610 - yC; G.A = [10, yA, W - 10, yA + hA]; D.card(ctx, 10, yA, W - 20, hA); D.card(ctx, 10, yB, W - 20, hB); D.card(ctx, 10, yC, W - 20, hC);
+      if (aE > 0){ ctx.save(); ctx.globalAlpha = aE;
+        var cy = yA + 92, x0 = 22, x1 = W - 24, Rb = Math.min(80, (x1 - x0) * 0.27), nr = 15, bx = x1 - Rb, xf = bx - Math.sqrt(Rb * Rb - nr * nr), xs = bx + Rb * 0.62, pc = (xs - xf) / 13.5, xc = x0 + 24, xa = D.lerp(xc, xf, 0.5), hs = Math.sqrt(Rb * Rb - Math.pow(xs - bx, 2)) - 5, lu = D.clamp(st.n / NI * 2.2, 0, 1);
+        D.raw(ctx, function(){ /* verre */
+          ctx.save(); ctx.fillStyle = dk ? "rgba(0,0,0,.35)" : "rgba(15,27,45,.12)"; ctx.beginPath(); ctx.ellipse(bx, cy + Rb + 9, Rb * 0.75, 4, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+          ctx.beginPath(); var a0 = Math.asin(nr / Rb); ctx.moveTo(xf, cy - nr); ctx.lineTo(x0 + 8, cy - nr); ctx.quadraticCurveTo(x0, cy - nr, x0, cy - nr + 8); ctx.lineTo(x0, cy + nr - 8); ctx.quadraticCurveTo(x0, cy + nr, x0 + 8, cy + nr); ctx.lineTo(xf, cy + nr); ctx.arc(bx, cy, Rb, Math.PI - a0, Math.PI + a0, true); ctx.closePath();
+          ctx.fillStyle = dk ? D.rad(ctx, bx - 20, cy - 30, 10, Rb * 1.3, [[0, "rgba(150,190,240,.16)"], [1, "rgba(90,130,190,.10)"]]) : D.rad(ctx, bx - 20, cy - 30, 10, Rb * 1.3, [[0, "#ffffff"], [1, "#dde8f3"]]); ctx.fill(); ctx.strokeStyle = dk ? "#8fa6c8" : "#6f8299"; ctx.lineWidth = 2; ctx.stroke();
+          /* écran fluorescent, vu par la tranche */
+          ctx.save(); ctx.translate(xs, cy); D.rr(ctx, 0, -hs, 5, 2 * hs, 2.5); ctx.fillStyle = dk ? "#1f5a3c" : "#2f7d58"; ctx.fill(); ctx.restore(); });
+        /* faisceaux vers les anneaux : deux cônes */
+        D.raw(ctx, function(){ [[r.R2, 0.15], [r.R1, 0.22]].forEach(function(z){ var y = z[0] * pc; ctx.fillStyle = "rgba(38,160,100," + z[1] * lu * (dk ? 1.3 : 1) + ")"; ctx.beginPath(); ctx.moveTo(xf, cy); ctx.lineTo(xs, cy - y); ctx.lineTo(xs, cy + y); ctx.closePath(); ctx.fill(); });
+          ctx.strokeStyle = "rgba(60,150,240," + 0.5 * lu + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xc, cy); ctx.lineTo(xf, cy); ctx.stroke(); });
+        /* cathode, anode, graphite */
+        D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, xc, cy, 1, 15, [[0, "rgba(255,150,50,.85)"], [1, "rgba(255,150,50,0)"]]); ctx.fillRect(xc - 15, cy - 14, 30, 28); D.line(ctx, [[x0 + 2, cy - 5], [xc - 4, cy - 5], [xc + 2, cy - 2], [xc - 4, cy + 1], [xc + 2, cy + 4], [xc - 4, cy + 6], [x0 + 2, cy + 6]], "#d9701a", 2.2);
+          [-1, 1].forEach(function(q){ D.rr(ctx, xa - 9, q < 0 ? cy - nr + 2 : cy + 5, 18, nr - 7, 2); ctx.fillStyle = D.lin(ctx, 0, cy - nr, 0, cy + nr, [[0, "#8a95a3"], [0.4, "#eef1f5"], [1, "#6c7785"]]); ctx.fill(); ctx.strokeStyle = "#55626f"; ctx.lineWidth = 1; ctx.stroke(); });
+          for (i = -2; i <= 2; i++){ D.disc(ctx, xf - 2, cy + i * 5.4, 2.7, dk ? "#c3cfe0" : "#2b3646"); D.disc(ctx, xf + 2.6, cy + i * 5.4 + 2.7, 2.7, dk ? "#97a6bd" : "#4a586b"); } });
+        /* électrons en vol */
+        function vol(u, im){ var R = (im[0] === 0 ? im[2] : (im[0] === 1 ? r.R1 : r.R2) + im[2]) * pc, ye = cy - R * Math.sin(im[1]), uf = 0.5, x, y; if (u < uf){ x = D.lerp(xc + 4, xf, u / uf); y = cy; } else { x = D.lerp(xf, xs, (u - uf) / (1 - uf)); y = D.lerp(cy, ye, (u - uf) / (1 - uf)); } return [x, y]; }
+        D.raw(ctx, function(){ var P, col = dk ? "#7fc0ff" : "#1a6fd0", j; if (on && t < 5.2){ for (i = 0; i < 15; i++){ var u = (t - tl(i)) / TV; if (u > 0 && u < 1){ P = vol(u, IM[i]); D.disc(ctx, P[0], P[1], 7, "rgba(70,150,240,.22)"); D.disc(ctx, P[0], P[1], 3.8, col); } else if (u >= 1 && u < 1.5){ P = vol(1, IM[i]); D.disc(ctx, P[0], P[1], 4 + 14 * (u - 1), "rgba(70,220,130," + (0.8 - 1.6 * (u - 1)) + ")"); } } }
+          if (!on || t >= 4.9) for (j = 0; j < 46; j++){ var sp = 1.1 * Math.sqrt(r.U / 4000), w = (j / 46 + st.T * sp) , cyc = Math.floor(w); P = vol(w - cyc, IM[(j * 31 + cyc * 7) % NI]); D.disc(ctx, P[0], P[1], 2.3, col); } });
+        /* étiquettes et alimentation */
+        D.T(ctx, "canon à électrons", x0, yA + 18, {s:13, w:800, a:"left"}); D.T(ctx, "graphite", xf - (mob ? 4 : 2), cy - nr - 13, {s:13, w:800, a:mob ? "right" : "center", c:D.INK, halo:true}); D.T(ctx, "écran", xs - 7, cy - hs * 0.75, {s:13, w:800, a:"right", c:VERT, halo:true});
+        var bw = Math.min(150, xf - x0 - 10), by = yA + hA - 62, bh = 48, kx = x0 + bw - 23, ky = by + bh / 2; ctx.save(); ctx.strokeStyle = D.RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, cy + nr - 2); var wx = Math.min(xa - 8, x0 + bw - 12); ctx.bezierCurveTo(xa, by + 2, wx, by - 20, wx, by + 1); ctx.stroke(); ctx.restore();
+        D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; } D.rr(ctx, x0, by, bw, bh, 8); ctx.fillStyle = D.lin(ctx, 0, by, 0, by + bh, [[0, "#51617a"], [1, "#2a3547"]]); ctx.fill(); ctx.restore(); D.rr(ctx, x0 + 6, by + 6, bw - 50, 24, 4); ctx.fillStyle = dk ? "#173a2c" : "#e4f5e6"; ctx.fill(); D.fit(ctx, [f(uS.value, 1) + " kV"], x0 + 6 + (bw - 50) / 2, by + 18.5, bw - 54, {s:17, w:800, c:dk ? "#c9f3d6" : "#123a24"}); D.fit(ctx, ["haute tension U", "tension U"], x0 + 6 + (bw - 50) / 2, by + 39, bw - 48, {s:12.3, w:700, c:"#dfe8f6"});
+          D.disc(ctx, kx, ky, 15, "#1d2737"); ctx.fillStyle = D.rad(ctx, kx - 4, ky - 5, 1, 15, [[0, "#f4f6f9"], [1, "#8a95a3"]]); ctx.beginPath(); ctx.arc(kx, ky, 12.5, 0, 6.2832); ctx.fill(); var ka = -2.36 + (uS.value - 1.5) / 8.5 * 4.71 - 1.57; D.line(ctx, [[kx + Math.cos(ka) * 3, ky + Math.sin(ka) * 3], [kx + Math.cos(ka) * 11, ky + Math.sin(ka) * 11]], "#c8372d", 3); });
+        G.k = [kx, ky]; ctx.restore();
+        /* ======== B : l'écran vu de face ======== */
+        ctx.save(); ctx.globalAlpha = aE; var R0 = 86, ex = 10 + 12 + R0, ey = yB + hB / 2, px = R0 / 4; G.sc = [ex, ey, px]; G.r2 = r.R2 * px;
+        D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; } D.disc(ctx, ex, ey, R0 + 4, dk ? "#8fa6c8" : "#8593a5"); ctx.restore(); ctx.fillStyle = D.rad(ctx, ex, ey, 4, R0, [[0, "#12352a"], [1, "#071a13"]]); ctx.beginPath(); ctx.arc(ex, ey, R0, 0, 6.2832); ctx.fill(); ctx.save(); ctx.clip();
+          [[0, 0.5], [r.R1, 0.55], [r.R2, 0.4]].forEach(function(z, j){ var q = z[0] * px, w = 0.17 * px * (j ? 1.3 : 2.2); ctx.save(); ctx.globalAlpha *= z[1] * lu; if (!j){ ctx.fillStyle = D.rad(ctx, ex, ey, 0, w * 2.2, [[0, "rgba(190,255,205,1)"], [1, "rgba(80,255,140,0)"]]); ctx.beginPath(); ctx.arc(ex, ey, w * 2.2, 0, 6.2832); ctx.fill(); } else for (var m = 3; m > 0; m--){ ctx.strokeStyle = "rgba(90,245,140,.33)"; ctx.lineWidth = w * m * 0.8; ctx.beginPath(); ctx.arc(ex, ey, q, 0, 6.2832); ctx.stroke(); } ctx.restore(); });
+          var few = st.n < 60, s0 = few ? 3.3 : 0.95; ctx.fillStyle = few ? "#c9ffd6" : "rgba(175,255,195,.8)"; for (i = 0; i < st.n; i++){ var im = IM[i], R = (im[0] === 0 ? im[2] * 1.2 : (im[0] === 1 ? r.R1 : r.R2) + im[2]) * px, X = ex + R * Math.cos(im[1]), Y = ey - R * Math.sin(im[1]); if (few) D.disc(ctx, X, Y, s0, "#c9ffd6"); else ctx.fillRect(X - s0, Y - s0, 2 * s0, 2 * s0); }
+          ctx.restore(); D.line(ctx, [[ex - px / 2, ey + R0 - 13], [ex + px / 2, ey + R0 - 13]], "#e8f4ec", 2); D.T(ctx, "1 cm", ex, ey + R0 - 23, {s:12.3, w:700, c:"#e8f4ec", halo:"rgba(7,26,19,.85)"}); });
+        var ha = -0.72, hx = ex + Math.cos(ha) * G.r2, hy = ey + Math.sin(ha) * G.r2; G.h = [hx, hy]; if (!on || t >= 8.2){ if (!on) D.appel(ctx, hx, hy, 7, D.ORANGE, st.T); D.dot(ctx, hx, hy, D.ORANGE, 5.5); }
+        /* colonne de droite : nombre d'impacts, λ, rayons */
+        var tx = ex + R0 + 18, tw = W - 24 - tx, big = !mob; D.T(ctx, "électrons reçus", tx, yB + 24, {s:13, w:700, a:"left", c:D.MUT}); D.T(ctx, f(st.n, 0), tx, yB + 47, {s:big ? 24 : 21, w:800, a:"left", c:D.BLUE});
+        if (st.lam > 0){ ctx.save(); ctx.globalAlpha *= st.lam; D.eq(ctx, ["λ = ", {f:[["h"], [{q:["2meU"]}]]}], tx, yB + 88, {s:big ? 18 : 15.5, c:D.INK}); D.fit(ctx, ["≈ " + f(r.pm, 1) + " pm"], tx, yB + 126, tw, {s:big ? 26 : 22, w:800, a:"left", c:D.RED}); ctx.restore(); }
+        else { D.T(ctx, t < 4.7 ? "un par un" : "de plus en plus", tx, yB + 74, {s:14, w:700, a:"left", c:D.INK}); D.fit(ctx, ["longueur d'onde ?", "λ = ?"], tx, yB + 126, tw, {s:big ? 20 : 17, w:800, a:"left", c:D.MUT}); }
+        if (st.n > 1200 || !on){ D.T(ctx, "R_{1} = " + f(r.R1, 2) + " cm", tx, yB + 158, {s:big ? 16 : 14.5, w:800, a:"left", c:VERT}); D.T(ctx, "R_{2} = " + f(r.R2, 2) + " cm", tx, yB + 181, {s:big ? 16 : 14.5, w:800, a:"left", c:VERT}); }
+        if (!mob){ D.fit(ctx, ["l'écran, vu de face"], W - 24, yB + 24, 130, {s:13, w:700, a:"right", c:D.MUT}); }
+        /* ======== C : λ et les plans du graphite, à la même échelle ======== */
+        var ec = 0.55, dp = 213 * ec, yw = yC + 54, np = Math.floor((W - 60) / dp), xg = W / 2 - np * dp / 2; D.fit(ctx, st.lam > 0 ? ["λ et les plans d'atomes du graphite, à la même échelle", "λ et les plans du graphite, même échelle"] : ["dans le graphite : un plan d'atomes tous les 213 pm", "graphite : un plan d'atomes tous les 213 pm", "les plans d'atomes du graphite"], 22, yC + 17, W - 44, {s:13.5, w:800, a:"left"});
+        D.raw(ctx, function(){ for (i = 0; i <= np; i++){ var xx = xg + i * dp; D.line(ctx, [[xx, yw - 21], [xx, yw + 38]], dk ? "rgba(160,185,225,.35)" : "rgba(60,80,110,.28)", 1.4, [3, 3]); [-13, 13].forEach(function(o){ ctx.fillStyle = D.rad(ctx, xx - 3, yw + o - 3, 1, 10, [[0, dk ? "#dbe5f3" : "#8b98a9"], [1, dk ? "#8395b0" : "#2b3646"]]); ctx.beginPath(); ctx.arc(xx, yw + o, 9, 0, 6.2832); ctx.fill(); }); } });
+        if (st.lam > 0){ var P = [], xe = D.lerp(22, W - 22, D.ease(st.lam)), lp = r.pm * ec; for (var x = 22; x <= xe; x += 0.8) P.push([x, yw - 9 * Math.sin(6.2832 * (x / lp - st.T * 1.6))]); D.line(ctx, P, D.RED, 2.2); }
+        var xm = xg + (np > 2 ? dp : 0); D.arrow(ctx, xm + dp / 2, yw + 33, xm + 3, yw + 33, D.INK, 1.8, 8); D.arrow(ctx, xm + dp / 2, yw + 33, xm + dp - 3, yw + 33, D.INK, 1.8, 8); D.T(ctx, "213 pm", xm + dp / 2, yw + 33, {s:13, w:800, halo:true, hw:8});
+        if (st.lam >= 1){ D.T(ctx, "≈ " + f(213 / r.pm, 0) + " λ", xm + dp * 1.5, yw + 33, {s:14, w:800, c:D.RED}); }
+        ctx.restore(); }
+      if (aB > 0){ ctx.save(); ctx.globalAlpha = aB;
+        /* ======== balle : une ouverture, une cible ======== */
+        var rb = 24, yb = yA + 104, xo = W * 0.5, xt = W - 44, v = vS.value, T1 = 0.55 + 22 / v, ph = (Math.max(0, st.tb) % (T1 + 0.7)), u1 = Math.min(1, ph / T1), xb = D.lerp(-30, xt - rb, u1), yy = yb, sol = yA + hA - 26;
+        D.fit(ctx, ["balle de tennis : 58 g à " + v + " m/s", "balle : 58 g à " + v + " m/s"], 22, yA + 18, W - 44, {s:13.5, w:800, a:"left"});
+        ctx.save(); ctx.beginPath(); ctx.rect(11, yA + 28, W - 22, hA - 30); ctx.clip(); D.raw(ctx, function(){ D.line(ctx, [[22, sol], [W - 22, sol]], dk ? "#3a4c6b" : "#b9c6d6", 2); var mt = D.lin(ctx, xo - 9, 0, xo + 9, 0, dk ? [[0, "#4d5b70"], [0.4, "#9fb0c8"], [1, "#3c485b"]] : [[0, "#8f9aa8"], [0.35, "#f1f4f7"], [1, "#77828f"]]); ctx.fillStyle = mt; D.rr(ctx, xo - 8, yA + 34, 16, yb - rb - 15 - yA - 34, 3); ctx.fill(); D.rr(ctx, xo - 8, yb + rb + 15, 16, sol - yb - rb - 15, 3); ctx.fill();
+          D.rr(ctx, xt, yA + 42, 12, sol - yA - 42, 4); ctx.fillStyle = D.lin(ctx, xt, 0, xt + 12, 0, [[0, "#d9a25f"], [1, "#9a6a33"]]); ctx.fill(); });
+        D.line(ctx, [[22, yb], [xt, yb]], D.MUT, 1.2, [3, 5]); for (i = 5; i > 0; i--) if (u1 < 1) D.raw(ctx, function(){ D.disc(ctx, xb - i * (5 + v * 0.2), yy, rb * (1 - i * 0.05), "rgba(205,228,70," + (0.20 - i * 0.03) + ")"); }); balle(ctx, xb, yy, rb, st.tb * 5 * (u1 < 1 ? 1 : 0)); if (u1 < 1) D.arrow(ctx, xb + rb + 3, yy, xb + rb + 12 + v * 0.5, yy, D.BLUE, 3, 10); ctx.restore();
+        D.T(ctx, "ouverture", xo + 14, yA + 44, {s:13, w:800, a:"left"}); D.T(ctx, "cible", xt + 6, sol + 12, {s:13, w:800, c:D.OTX});
+        /* cible vue de face : un seul point d'impact */
+        var R9 = 86, qx = 22 + R9, qy = yB + hB / 2; D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; } D.disc(ctx, qx, qy, R9 + 4, "#a5753c"); ctx.restore(); ctx.fillStyle = D.rad(ctx, qx - 20, qy - 25, 8, R9 * 1.5, [[0, "#f4dcb4"], [1, "#d3a768"]]); ctx.beginPath(); ctx.arc(qx, qy, R9, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(122,78,30,.35)"; ctx.lineWidth = 1.5; [30, 58].forEach(function(z){ ctx.beginPath(); ctx.arc(qx, qy, z, 0, 6.2832); ctx.stroke(); }); });
+        if (u1 >= 1 || st.tb > T1 + 0.7) balle(ctx, qx, qy, 19, 0.4);
+        var zx = qx + R9 + 18, zw = W - 24 - zx, bg = !mob; D.fit(ctx, ["la cible, vue de face", "vue de face"], zx, yB + 24, zw, {s:13, w:700, a:"left", c:D.MUT}); var vu = u1 >= 1 || st.tb > T1 + 0.7; D.fit(ctx, vu ? ["un seul point d'impact", "un seul point"] : ["où arrive la balle ?", "impact ?"], zx, yB + 48, zw, {s:bg ? 17 : 15, w:800, a:"left", c:vu ? D.INK : D.MUT});
+        var mon = !on || t >= 20.4; D.eq(ctx, ["λ = ", {f:[["h"], ["m·v"]]}], zx, yB + 92, {s:bg ? 18 : 15.5, c:D.INK}); if (mon) D.fit(ctx, ["≈ " + sci(r.lb, 1) + " m"], zx, yB + 130, zw, {s:bg ? 23 : 17, w:800, a:"left", c:D.RED}); if (vu && (!on || t >= 23.6)) D.fit(ctx, ["aucun anneau de diffraction", "aucun anneau"], zx, yB + 164, zw, {s:bg ? 16 : 15, w:800, a:"left", c:VERT});
+        /* échelle des longueurs, une graduation par facteur 10^5 */
+        var La = 36, Lb = W - 36, lx = function(e){ return La + (e + 35) / 35 * (Lb - La); }, ya = yC + 58; D.fit(ctx, ["échelle des longueurs (m) : un trait = 100 000 fois plus grand", "longueurs (m) : un trait = × 100 000"], 22, yC + 17, W - 44, {s:13.5, w:800, a:"left"});
+        D.raw(ctx, function(){ var ax = dk ? "#8a97aa" : "#5f6b7a"; D.line(ctx, [[La - 6, ya], [Lb + 6, ya]], ax, 2); for (i = -35; i <= 0; i += 5) D.line(ctx, [[lx(i), ya - 5], [lx(i), ya + 5]], ax, 1.6); });
+        [[-14, "noyau", -1], [-10, "atome", 1], [Math.log10(D_BALL), "balle", -1]].forEach(function(z){ D.disc(ctx, lx(z[0]), ya, 5.5, D.BLUE); D.T(ctx, z[1], lx(z[0]), ya + 19 * z[2] * (z[2] > 0 ? 1.05 : 1), {s:13, w:800, c:D.BLUE}); });
+        for (i = -30; i < 0; i += 10) if (i !== -10) D.T(ctx, "10^{" + String(i).replace("-", "−") + "}", lx(i), ya + 20, {s:13.8, w:700, c:D.MUT});
+        if (mon){ var xl = lx(Math.log10(r.lb)), al = (on ? D.u(t, 20.4, 20.9) : 1); ctx.save(); ctx.globalAlpha *= al; D.appel(ctx, xl, ya, 8, D.RED, st.T); D.disc(ctx, xl, ya, 7, D.RED); D.T(ctx, "λ de la balle", xl - 10, ya - 20, {s:14, w:800, a:"left", c:D.RED}); ctx.restore(); }
+        ctx.restore(); }
+      V.end();
+      var vl = !on || t >= 8.2, vr = !on || t >= 8.4, vb = !on || t >= 20.4;
+      ro.set(0, vl ? f(r.pm, 2) + " pm" : "?"); ro.set(1, vl ? htm(sci(r.v, 2)) + " m/s (" + f(r.v / C_L * 100, 1) + " % de c)" : "?"); ro.set(2, vr ? f(r.R1, 2) + " cm" : "?"); ro.set(3, vr ? f(r.R2, 2) + " cm" : "?"); ro.set(4, vl ? f(r.rel, 2) + " %" : "?"); ro.set(5, vb ? htm(sci(r.lb, 2)) + " m" : "?");
+      if (on && t < 8.2) nt("Un électron isolé ne laisse qu'un point, à un endroit imprévisible. C'est la répartition de milliers de points qui dessine les anneaux : l'onde dit où l'électron a des chances d'arriver.");
+      else if (bl) nt(vb ? "p = m·v = 0,058 × " + vS.value + " = " + f(M_BALL * vS.value, 2) + " kg·m/s, donc λ = h/p ≈ " + htm(sci(r.lb, 2)) + " m, soit " + htm(sci(D_BALL / r.lb, 1)) + " fois moins que le diamètre de la balle (6,7 cm). Aucun objet n'a des détails aussi fins : pas de diffraction observable." : "λ = h/(m·v) : avec une masse aussi grande que celle d'une balle, que devient la longueur d'onde ?", "ok");
+      else nt("eU = " + f(uS.value, 1) + " keV ≪ mₑc² = 511 keV : la formule non relativiste est justifiée (λ trop grande de " + f(r.rel, 2) + " % seulement). Anneau 1 : sin θ = λ/(2d) ≈ " + f(r.l / (2 * D_GR[0]), 4) + ", 2θ ≈ " + f(2 * Math.asin(r.l / (2 * D_GR[0])) * 180 / Math.PI, 2) + "°. Si U est multipliée par 4, λ est divisée par 2, et les rayons aussi, à peu près.", "ok");
+    }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { st.tb += dt; st.bal = D.clamp(st.bal + (st.mode ? 1 : -1) * dt * 2.4, 0, 1); if (st.bal < 0.6) st.tb = 0; }
+      render(); }).play();
   }
 });
+})();
+/* </v8 ch-de-broglie> */
 
 
 /* =====================================================================

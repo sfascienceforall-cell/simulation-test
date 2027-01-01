@@ -397,16 +397,16 @@ SFA.sim({
     /* ---- démo : tout l'état se déduit du temps t ---- */
     var B2 = 16.1;
     function drive(t){ var b = t >= B2 + 0.4; tg[0].set(true); tg[1].set(b); tg[2].set(false); st.run = 0; if (!b){ st.cut = es(t, 0.7, 1.5); st.drop = D.u(t, 1.65, 2.65); st.tm = 30 * D.u(t, 2.7, 7.4); } else { st.cut = es(t, B2 + 0.5, B2 + 1.3); st.drop = D.u(t, B2 + 1.5, B2 + 2.4); st.tm = 30 * D.u(t, B2 + 2.5, B2 + 4.5); }
-      var P = [2500, 2000, 1500], d = P.map(function(s){ return KM * (A0 - Math.log10(s)); }); st.rep = t < 8.5 ? -1 : t < B2 + 0.4 ? D.lerp(D.lerp(D.lerp(0.4, d[0], es(t, 8.8, 9.7)), d[1], es(t, 11.4, 11.9)), d[2], es(t, 13.3, 13.8)) : t < B2 + 5 ? -1 : D.lerp(0.4, d[2], es(t, B2 + 5.1, B2 + 6)); st.ral = b ? D.u(t, B2 + 5, B2 + 5.3) : D.u(t, 8.5, 8.8); }
-    function titre(t){ return D.titre(t, [[0, "Comment trier l'ADN ?", ["un ADN de 6 000 pb, coupé par une enzyme"]],
-        [1.5, [["EcoRI", ENZ[0][3]], [" : 3 fragments"]], ["elle coupe à 2 endroits : 1 500 et 4 000 pb"]],
+      var P = [2500, 2000, 1500], d = P.map(function(s){ return KM * (A0 - Math.log10(s)); }); st.rep = t < 8.5 ? -1 : t < B2 + 0.4 ? D.lerp(D.lerp(D.lerp(1.6, d[0], es(t, 8.8, 9.7)), d[1], es(t, 11.4, 11.9)), d[2], es(t, 13.3, 13.8)) : t < B2 + 5 ? -1 : D.lerp(1.6, d[2], es(t, B2 + 5.1, B2 + 6)); st.ral = b ? D.u(t, B2 + 5, B2 + 5.3) : D.u(t, 8.5, 8.8); }
+    function titre(t){ return D.titre(t, [[0, "4 fragments, 3 bandes ?", ["pourquoi une bande de moins que de morceaux d'ADN ?", "pourquoi une bande de moins ?"]],
+        [1.5, [["EcoRI", ENZ[0][3]], [" : 3 fragments"]], ["trois morceaux : 1 500, 2 500 et 2 000 pb"]],
         [3, "L'ADN file vers le pôle +", ["il est chargé négativement, le + l'attire", "chargé négativement, il va vers le +"]],
         [5, [["Les petits vont plus loin", D.GREEN]], ["les mailles du gel freinent les grands fragments", "le gel freine les grands fragments"]],
         [7.5, "3 fragments, 3 bandes", ["reste à lire leur taille : on glisse un repère", "on glisse un repère pour lire leur taille"]],
         [9.7, [["1re bande : ≈ 2 500 pb", D.OTX]], ["lu sur l'échelle, entre 2 000 et 3 000 pb"]],
         [11.9, [["2e bande : ≈ 2 000 pb", D.BLUE]], ["à la hauteur du trait 2 000 de l'échelle"]],
         [13.8, [["3e bande : ≈ 1 500 pb", D.GREEN]], ["le plus petit fragment, le plus près du pôle +"]],
-        [B2, "Et avec une 2e enzyme ?", [["BamHI coupe en plus à 2 500 pb"]][0]],
+        [B2, "Et avec une 2e enzyme ?", ["BamHI coupe en deux le fragment de 2 500 pb", "BamHI coupe le fragment de 2 500 pb"]],
         [B2 + 1.6, "Combien de bandes ?", ["4 fragments : 1 500, 1 000, 1 500 et 2 000 pb"]],
         [B2 + 4.5, [["4 fragments, mais 3 bandes", D.RED]], ["2 fragments de 1 500 pb : une seule bande, plus foncée", "2 × 1 500 pb : une seule bande, plus foncée"]]]); }
     /* ---- bandes du puits « ADN coupé » : regroupées par taille, puis par position (moins de 4,5 px : on ne les distingue plus) ---- */
@@ -449,7 +449,7 @@ SFA.sim({
     function pion(ctx, x, y, l, col, v, dk, r){ D.raw(ctx, function(){ var cl = D.nt(ctx, col); D.disc(ctx, x, y, r, v ? cl : dk ? "#33445f" : "#d5dbe4"); D.T(ctx, l, x, y + 0.5, {s: 12.2, w: 800, c: v ? dk ? "#101b2d" : "#ffffff" : dk ? "#a9b8d0" : "#5f6b7a"}); }); }
     /* ---- générateur, cuve, gel vus de dessus ---- */
     function cuve(ctx, W, mob, dk, on, t, B, rb, PX, F, gr, hors){ var Y2 = 198, x0 = 20, x1 = W - 20, gy = Y2 + 8, ty = 244, tb = 604, gx0 = x0 + 10, gx1 = x1 - (mob ? 14 : 18), gt = 259, gb = G.y0 + LG * G.cm + 6, y0 = G.y0, i, marche = st.tm > 0 && (on ? st.tm < 30 : !!st.run); D.card(ctx, 10, Y2, W - 20, 414);
-      var lw = mob ? 41 : 74, pas = mob ? 48 : 90, l0 = gx0 + (mob ? 46 : 62), LX = [l0, l0 + pas, l0 + 2 * pas], fin = l0 + 2 * pas + lw; G.gel = [gx0, y0 - 14, gx1, gb];
+      var lw = mob ? 41 : 74, pas = mob ? 48 : 90, l0 = gx0 + (mob ? 51 : 62), LX = [l0, l0 + pas, l0 + 2 * pas], fin = l0 + 2 * pas + lw; G.gel = [gx0, y0 - 14, gx1, gb];
       D.raw(ctx, function(){
         /* générateur */
         D.rr(ctx, x0, gy, x1 - x0, 32, 8); ctx.fillStyle = D.lin(ctx, 0, gy, 0, gy + 32, dk ? [[0, "#43546f"], [1, "#2c3a53"]] : [[0, "#5d6d85"], [1, "#3c4a60"]]); ctx.fill();
@@ -473,12 +473,13 @@ SFA.sim({
       var yr = y0 + st.rep * G.cm, col = rb ? CT[rb.s] : D.RED; var mq = st.rep >= 0 && st.ral > 0 && !st.run && st.tm > 0; if (mq){ ctx.save(); ctx.globalAlpha = D.u(st.ral, 0.5, 1); D.line(ctx, [[gx0 + 4, yr], [gx1 - 6, yr]], col, 1.8, [6, 4]); ctx.restore(); }
       /* tailles de l'échelle, puis noms des puits */
       var last = -99, D1 = D.u(fac(), 0.12, 0.3); if (D1 > 0) LAD.forEach(function(s){ var y = y0 + dist(s) * G.cm; if (y - last < 11.8 || y > gb - 5) return; last = y; ctx.save(); ctx.globalAlpha = D1; D.T(ctx, D.fx(s, 0), LX[0] - 5, y, {s: mob ? 12.2 : 12.8, w: 700, c: D.INK, a: "right", halo: mq && Math.abs(y - yr) < 7 ? dk ? "#1f3556" : "#f1f5fa" : null, hw: 5}); ctx.restore(); });
-      [["échelle"], [mob ? "entier" : "ADN entier"], [mob ? "coupé" : "ADN coupé"]].forEach(function(q, j){ if (j < 2 || st.drop <= 0 || st.drop >= 1) D.T(ctx, q[0], LX[j] + lw / 2, y0 - 20, {s: 13.5, w: 800, c: j === 2 ? D.INK : D.MUT}); });
+      [["échelle"], [mob ? "entier" : "ADN entier"], [mob ? "coupé" : "ADN coupé"]].forEach(function(q, j){ D.T(ctx, q[0], LX[j] + lw / 2, y0 - 20, {s: 13.5, w: 800, c: j === 2 ? D.INK : D.MUT}); });
       if (!mob) D.T(ctx, "(pb)", LX[0] - 6, y0 - 20, {s: 12.4, w: 700, c: D.MUT, a: "right"});
       /* « × 2 » : fragments de même taille */
       var px = -99, dec = 0; if (st.tm > 0 && st.drop >= 1 && !(on && st.tm < 30) && !st.run && gr === B.length - hors.length) B.forEach(function(b, j){ if (b.n < 2 || b.out) return; var y = y0 + b.d * G.cm; dec = y - px < 12 ? dec + 1 : 0; px = y; if (rb === b || st.rep >= 0 && Math.abs(st.rep - b.d) * G.cm < 19) return; D.T(ctx, "× " + b.n, fin + 5 + 25 * dec, y, {s: 13.5, w: 800, c: CT[b.s], a: "left"}); });
-      /* les fragments quittent la carte et tombent dans le puits */
-      if (st.drop > 0 && st.drop < 1) D.raw(ctx, function(){ PX.forEach(function(p, j){ var e = D.ease(D.u(st.drop, j * 0.08, 0.72 + j * 0.045)), x = D.lerp(p[0], LX[2] + lw / 2, e), y = D.lerp(155, y0 - 5, e), L = D.lerp(p[1] - 2, Math.min(p[1], lw) * 0.8, e); helice(ctx, x - L / 2, x + L / 2, y, D.nt(ctx, p[2]), D.lerp(6.5, 2.6, e), 1); }); });
+      /* les fragments quittent la carte, passent derrière le générateur, descendent à droite du nom du puits et y entrent : aucun texte n'est recouvert */
+      if (st.drop > 0 && st.drop < 1) D.raw(ctx, function(){ var hf = Math.min(lw, 74) * 0.4, nm = D.tw(ctx, mob ? "coupé" : "ADN coupé", 13.5, 800) / 2, xc = LX[2] + lw / 2, xr = Math.min(gx1 - hf - 2, xc + (nm + 9 + hf) / 0.79), yw = y0 - 5; ctx.save(); ctx.beginPath(); ctx.rect(0, Y2 - 9, W, gy - Y2 + 9); ctx.rect(0, gy + 32, W, 620); ctx.clip();
+        PX.forEach(function(p, j){ var e = D.u(st.drop, j * 0.07, 0.74 + j * 0.065), u = D.ease(D.u(e, 0, 0.42)), v = D.ease(D.u(e, 0.36, 1)), w = 1 - v, L = D.lerp(p[1] - 2, Math.min(p[1], lw) * 0.8, u), x = D.lerp(D.lerp(p[0], xr, u), xc, v * v * v), y = D.lerp(Y2 - 2, gy + 16, u) + (yw - gy - 16) * (1 - w * w * w); helice(ctx, x - L / 2, x + L / 2, y, D.nt(ctx, p[2]), D.lerp(5, 2.6, u), D.u(e, 0, 0.08)); }); ctx.restore(); });
       /* sens de la migration */
       var xd = (fin + gx1) / 2, vis = st.run ? 1 : st.rep >= 0 ? 1 - D.u(st.ral, 0, 0.5) : 1; if (vis > 0 && (on || st.run)){ ctx.save(); ctx.globalAlpha = vis; D.T(ctx, "ADN", xd - 9, y0 + 24, {s: 16, w: 800, c: D.INK}); D.raw(ctx, function(){ D.disc(ctx, xd + 20, y0 + 24, 8, dk ? "#dfe8f6" : "#1c2432"); D.T(ctx, "−", xd + 20, y0 + 24, {s: 14, w: 800, c: dk ? "#1c2432" : "#ffffff"}); }); D.arrow(ctx, xd, y0 + 44, xd, gb - 44, D.RED, 3.4, 14); D.T(ctx, "pôle", xd - 10, gb - 24, {s: 16, w: 800, c: D.RED}); D.raw(ctx, function(){ D.disc(ctx, xd + 20, gb - 24, 8, dk ? "#ff8f7d" : "#c8372d"); D.T(ctx, "+", xd + 20, gb - 24, {s: 14, w: 800, c: dk ? "#2a0f0b" : "#ffffff"}); }); ctx.restore(); }
       /* repère de lecture */

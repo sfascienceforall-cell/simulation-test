@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biologie BA1 · chapitre 4 : communication cellulaire, excitabilité et homéostasie */
 
 SFA.sim({
@@ -321,79 +452,211 @@ SFA.sim({
   }
 });
 
+/* <v8 ub-c04-homeostasie-retroaction> */
+(function(){
+var D = SFA.LX8;
+/* aides de dessin communes aux pages du chapitre 4 (vague 9, 01/01/2027) : billes et cordons en volume, organes, courbes de temps */
+var E = (function(){
+  var X = {shade: D.shade, lerp: D.lerp, ease: D.ease, u: D.u, raw: D.raw};
+  var SP = {}; X.sprite = function(col){ if (SP[col]) return SP[col]; var q = document.createElement("canvas"), s = 128, g, x; q.width = q.height = s; x = q.getContext("2d"); g = x.createRadialGradient(s * 0.36, s * 0.32, s * 0.02, s * 0.5, s * 0.5, s * 0.5); g.addColorStop(0, X.shade(col, 0.72)); g.addColorStop(0.32, X.shade(col, 0.22)); g.addColorStop(0.68, col); g.addColorStop(1, X.shade(col, -0.42)); x.fillStyle = g; x.beginPath(); x.arc(s / 2, s / 2, s / 2 - 1, 0, 6.2832); x.fill(); return (SP[col] = q); };
+  X.ball = function(ctx, x, y, r, col, al){ if (!(r > 0.3) || al <= 0.01) return; if (al < 1){ ctx.save(); ctx.globalAlpha *= al; } ctx.drawImage(X.sprite(col), x - r, y - r, 2 * r, 2 * r); if (al < 1) ctx.restore(); };
+  X.rng = function(s){ return function(){ s = (s * 48271) % 2147483647; return s / 2147483647; }; };
+  /* cordon en volume le long d'une ligne : bord sombre, corps, reflet */
+  X.tube = function(ctx, P, w, col, o){ o = o || {}; if (P.length < 2) return; X.raw(ctx, function(){ ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = o.cap || "round"; if (o.al != null) ctx.globalAlpha *= o.al; function tr(c, l, dx, dy){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0] + dx, q[1] + dy); else ctx.moveTo(q[0] + dx, q[1] + dy); }); ctx.stroke(); }
+      tr(X.shade(col, -0.36), w, 0, 0); tr(col, w * 0.76, -w * 0.03, -w * 0.05); if (w > 3.4) tr(X.shade(col, 0.42), w * 0.26, -w * 0.1, -w * 0.17); ctx.restore(); }); };
+  X.keys2 = function(t, K){ if (t <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) return X.lerp(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; };
+  X.ptr = function(c, V, fn){ var last = {x:0, y:0}, on = false; c.pointer(function(ty, z){ last = V.pt(z); if (ty === "down") on = true; if (ty === "up") on = false; fn(ty, last); }); c.cv.addEventListener("pointercancel", function(){ if (on){ on = false; fn("up", last); } }); };
+  /* textes de titre : [début, grand, petit, couleur] */
+  X.clip = function(ctx, x, y, w, h, r, fn){ ctx.save(); D.rr(ctx, x, y, w, h, r); ctx.clip(); fn(); ctx.restore(); };
+  return X;
+})();
+/* refonte vague 9 (01/01/2027) : la boucle de régulation montrée avec de vrais organes reliés par le sang ; les billes en trop sont l'écart à la consigne, la courbe se trace en même temps */
 SFA.sim({
-  id:"ub-c04-homeostasie-retroaction", ch:"c04", tag:"Homéostasie",
-  titre:"Rétroaction négative et positive : gain et erreur résiduelle",
-  resume:"Un repas (ou le froid) perturbe la variable ; capteur, centre intégrateur et effecteurs la ramènent vers la consigne. Plus le gain est grand, plus l'erreur restante est petite.",
-  but:"Choisis la variable, le type de rétroaction et le gain, puis lance le film : la boucle s'anime (capteur → centre → effecteurs) et la courbe se trace. Glisse sur le graphique pour revoir n'importe quel instant.",
-  aRetenir:"Rétroaction négative : x' = D − a(1 + G)·x. À l'équilibre, l'écart vaut D / [a(1 + G)] : l'erreur est réduite d'un facteur 1 + G par rapport à l'absence de régulation, et la correction est plus rapide (constante de temps 1/[a(1 + G)]). Il reste toujours un petit écart. Rétroaction positive : x' = D + a(G − 1)·x : si G > 1, emballement exponentiel (G = 1 : croissance linéaire, sans équilibre ; accouchement, coagulation, potentiel d'action).",
-  piege:"« Homéostasie » ne veut pas dire valeur constante : il reste une erreur résiduelle, et la consigne elle-même peut changer (fièvre).",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(600);
-    var sc=k.seg("Variable",[["gly","Glycémie (g/L)"],["tmp","Température (°C)"]],"gly");
-    var md=k.seg("Rétroaction",[["neg","Négative"],["pos","Positive"]],"neg");
-    var G=k.slider("Gain G (effecteurs / perturbation)",0,20,0.5,4,"");
-    var tmp=k.toggle("Perturbation temporaire (s'arrête à t = 30 min)",false);
-    var ro=k.readouts(["Écart final (ou pic)","Réduction de l'erreur","Constante de temps"]);
-    var nt=k.note("","");
-    var tc=0, play=true, ax=null, drag=false, t=0, rnd=B.rng(51), dots=[]; for(var q=0;q<40;q++) dots.push({x:rnd(),y:rnd(),ph:rnd()*6.28});
-    function model(){ var g=G.value, a=0.1, isG=sc.value==="gly", D=isG?0.06:0.4, pos=md.value==="pos", x=0, pts=[[0,0]], cap=10*D/a, mx=0, runaway=false;
-      for(var tt=0;tt<60;tt+=0.1){ var d=(tt>=5&&(!tmp.value||tt<30))?D:0, rate=pos?d+a*(g-1)*x:d-a*(1+g)*x; x+=0.1*rate; if(x>cap){ x=cap; runaway=true; } pts.push([tt+0.1,x]); if(Math.abs(x)>mx) mx=Math.abs(x); }
-      return {pts:pts,D:D,a:a,isG:isG,pos:pos,cap:cap,mx:mx,runaway:runaway,set:isG?1.0:37,u:isG?"g/L":"°C"}; }
-    function at(m,tt){ return m.pts[Math.max(0,Math.min(m.pts.length-1,Math.round(tt*10)))][1]; }
-    var df=B.defi(k,function(n){ var id=n%3;
-        if(id===0){ var gly=sc.value==="gly", e=gly?[0.04,0.05,0.06,0.08][Math.floor(rnd()*4)]:[0.2,0.25,0.3,0.4][Math.floor(rnd()*4)]; return {id:0,e:e,gly:gly,txt:"rétroaction négative, perturbation permanente : écart final ≤ "+S.fmt(e,2)+" "+(gly?"g/L":"°C")+" avec le gain le plus petit possible"}; }
-        if(id===1) return {id:1,txt:"rétroaction positive : trouve le gain minimal à partir duquel le système n'a plus d'équilibre"};
-        return {id:2,txt:"perturbation temporaire : après son arrêt, l'écart doit retomber sous 10 % du pic en moins de 5 min, avec G minimal"}; },
-      function(d){ var m=model(), g=G.value;
-        if(d.id===0){ if(md.value!=="neg"||tmp.value||(sc.value==="gly")!==d.gly) return {ok:false}; var gm=Math.ceil((m.D/(m.a*d.e)-1)*2-1e-6)/2; return {ok:g===gm}; }
-        if(d.id===1) return {ok:md.value==="pos"&&g===1};
-        var gm2=Math.ceil((2.3026/(0.1*5)-1)*2)/2; return {ok:md.value==="neg"&&tmp.value&&g===gm2}; });
-    k.button("▶ Rejouer le film",function(){ tc=0; play=true; },true);
-    c.pointer(function(tp,p){ if(!ax) return; if(tp==="down") drag=ax.has(p,8); if((tp==="down"||tp==="drag")&&drag){ tc=Math.max(0,Math.min(60,ax.ix(p.x))); play=false; k.redraw(); } if(tp==="up") drag=false; });
-    function box(x,y,w,h,col,title,sub){ S.draw.panel(c,x-w/2,y-h/2,w,h,{fill:"#ffffff",stroke:col,radius:10}); S.draw.text(c,title,x,y-(sub?7:0),{size:10.5,color:col}); if(sub) S.draw.text(c,sub,x,y+8,{size:9,color:P.grey}); }
-    function frame(dt){
-      t+=dt; if(play){ tc+=dt*6; if(tc>=60){ tc=60; play=false; } }
-      var ctx=c.ctx, W=c.W, L=B.split(c,.52), D=L.d, m=model(), x=at(m,tc), pert=tc>=5&&(!tmp.value||tc<30), g=G.value;
-      var corr=m.pos?g*x:g*x; /* intensité de la réponse des effecteurs */
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+44, x0=D.x+10, x1=D.x+D.w-10, cx=(x0+x1)/2, wv=Math.min(200,D.w*.5), yv=top+30, yb=D.y+D.h-36;
-      /* variable réglée : vaisseau sanguin (glucose) ou corps (température) */
-      var rel=Math.max(-1,Math.min(3,x/(m.D/m.a)));
-      if(m.isG){ ctx.save(); S.draw.rrect(c,cx-wv/2,yv-20,wv,40,20); var gg=ctx.createLinearGradient(0,yv-20,0,yv+20); gg.addColorStop(0,"#f9d5d5"); gg.addColorStop(1,"#efb0b0"); ctx.fillStyle=gg; ctx.fill(); ctx.strokeStyle="#c46b6b"; ctx.lineWidth=2; ctx.stroke(); ctx.clip();
-          var nG=Math.round(14*(1+x/m.set*2.5)); for(var i=0;i<nG&&i<dots.length;i++){ var o=dots[i]; B.ball(c,cx-wv/2+((o.x-t*.06)%1+1)%1*wv,yv-14+o.y*28,3.6,P.amber); } ctx.restore();
-          S.draw.text(c,"glycémie "+B.f(m.set+x,2)+" g/L",cx,yv+30,{size:10.5,color:P.ink,halo:true}); }
-      else { var tcol=B.mix(P.red,Math.max(-.3,Math.min(.6,.25-rel*.3))); ctx.save(); ctx.fillStyle=tcol; ctx.beginPath(); ctx.arc(cx,yv-12,9,0,6.2832); ctx.fill(); S.draw.rrect(c,cx-14,yv-2,28,34,10); ctx.fill(); ctx.restore();
-          S.draw.text(c,"température "+B.f(m.set+x,2)+" °C",cx,yv+44,{size:10.5,color:P.ink,halo:true}); }
-      /* perturbation */
-      var px=x0+34; S.draw.text(c,m.isG?"repas":"froid",px,yv-14,{size:10,color:pert?P.amber:P.grey});
-      if(pert){ var pu=(t*1.2)%1; S.draw.arrow(c,px+14,yv,cx-wv/2-6,yv,P.amber,2.6); B.ball(c,px+14+pu*(cx-wv/2-px-24),yv,4,P.amber); }
-      /* boucle : capteur → centre → effecteurs */
-      var bw=Math.min(120,D.w*.3), bh=36, cxs=x1-bw/2, cxe=x0+bw/2, yc=(yv+yb)/2+18;
-      box(cxs,yc,bw,bh,P.teal,"capteur",m.isG?"cellules β, pancréas":"thermorécepteurs");
-      box(cx,yb,bw,bh,P.violet,"centre intégrateur",m.isG?"pancréas (insuline)":"hypothalamus");
-      box(cxe,yc,bw,bh,m.pos?P.red:P.green,"effecteurs",m.isG?"foie, muscles":"peau, muscles");
-      var sig=Math.min(1,Math.abs(corr)/(m.D/m.a*2)), lw=1.5+5*sig;
-      [[cx+wv/2,yv+6,cxs,yc-bh/2],[cxs,yc+bh/2,cx+bw/2,yb],[cx-bw/2,yb,cxe,yc+bh/2],[cxe,yc-bh/2,cx-wv/2,yv+6]].forEach(function(a,i){
-        S.draw.arrow(c,a[0],a[1],a[2],a[3],i===3?(m.pos?P.red:P.green):"#9aa6b6",i===3?lw:1.8);
-        var u=((t*.8+i*.25)%1); if(sig>0.02) B.ball(c,a[0]+(a[2]-a[0])*u,a[1]+(a[3]-a[1])*u,3.2,i===3?(m.pos?P.red:P.green):P.violet); });
-      S.draw.label(c,m.pos?"+ amplifie l'écart":"− corrige l'écart",(cxe+cx-wv/2)/2-6,(yc+yv)/2-6,{color:m.pos?P.red:P.green,size:10});
-      /* graphique */
-      var ymax=m.pos?m.cap*1.05:m.D/m.a*1.2;
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:46,x0:0,x1:60,y0:0,y1:ymax,stepX:10,stepY:ymax/4,xl:"temps (min)",yl:"écart à la consigne ("+m.u+")",fy:function(v){ return S.fmt(v,m.isG?2:1); }});
-      S.draw.line(c,ax.L,ax.cy(m.D/m.a),ax.R,ax.cy(m.D/m.a),P.grey,1.3,[5,4]); S.draw.text(c,"sans régulation : "+S.fmt(m.D/m.a,2),ax.R-4,ax.cy(m.D/m.a)-8,{size:9.5,color:P.grey,align:"right",halo:true});
-      ctx.save(); ctx.fillStyle="rgba(194,106,12,.08)"; ctx.fillRect(ax.X(5),ax.T,ax.X(tmp.value?30:60)-ax.X(5),ax.B-ax.T); ctx.restore();
-      B.poly(c,ax,m.pts,"#c8d1de",1.3,[4,3]); B.poly(c,ax,m.pts.slice(0,Math.round(tc*10)+1),m.pos?P.red:P.acc,2.8);
-      S.draw.dot(c,ax.X(tc),ax.cy(x),7,m.pos?P.red:P.acc);
-      var d=df.banner(c,13);
-      if(!m.pos){ var pk=tmp.value?m.mx:m.D/(m.a*(1+g)); ro.set(0,S.fmt(pk,3)+" "+m.u); ro.set(1,"÷ "+S.fmt(1+g,1)); ro.set(2,S.fmt(1/(m.a*(1+g)),1)+" min"); }
-      else { ro.set(0,g>=1?"emballement":S.fmt(m.D/(m.a*(1-g)),3)+" "+m.u); ro.set(1,g<1?"× "+S.fmt(1/(1-g),2)+" (amplifiée)":"aucune"); ro.set(2,g<1?S.fmt(1/(m.a*(1-g)),1)+" min":g===1?"croissance linéaire":"exponentielle"); }
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+(m.pos&&g>=1?"G ≥ 1 : la perturbation s'auto-amplifie jusqu'à ce qu'un événement externe l'arrête (ex. expulsion du fœtus) ; courbe plafonnée à "+S.fmt(m.cap,1)+" pour l'affichage. ":"")+"Modèle linéaire à une variable (a = 0,1 min⁻¹, perturbation constante à partir de t = 5 min). Glycémie et température illustrent la même logique ; les vraies boucles font intervenir plusieurs hormones ou effecteurs.",d&&d.ok?"ok":(m.pos&&g>=1)?"warn":"ok");
+  id: "ub-c04-homeostasie-retroaction", ch: "c04", tag: "Homéostasie",
+  titre: "Rétroaction négative et positive : gain et erreur résiduelle",
+  resume: "Un repas ou le froid pousse la variable hors de sa consigne : capteur, centre intégrateur et effecteurs la ramènent. Plus le gain est grand, plus l'écart qui reste est petit.",
+  but: "Choisis la boucle et le gain G, puis regarde le sang : chaque hexagone orange est du glucose en trop. Tire la poignée à droite du graphique pour rapprocher la courbe de la consigne, glisse le point pour remonter le temps, clique l'intestin pour arrêter ou reprendre le repas.",
+  aRetenir: "Rétroaction négative : x' = D − a(1 + G)·x. À l'équilibre, l'écart vaut D / [a(1 + G)] : l'erreur est réduite d'un facteur 1 + G par rapport à l'absence de régulation, et la correction est plus rapide (constante de temps 1/[a(1 + G)]). Il reste toujours un petit écart. Rétroaction positive : x' = D + a(G − 1)·x : si G > 1, emballement exponentiel (G = 1 : croissance linéaire, sans équilibre ; accouchement, coagulation, potentiel d'action).",
+  piege: "« Homéostasie » ne veut pas dire valeur constante : il reste une erreur résiduelle, et la consigne elle-même peut changer (fièvre).",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), GE = {}, TF = 27.5, GLU = "#1f6fc4", INS = "#f0b414", TROP = "#e8731a";
+    /* ---- trois boucles ; temps du modèle u de 0 à 60 (min, ou 10 h pour l'accouchement) ---- */
+    var A1 = 0.1, UP = 5, UF = 30, EX = {
+      gly: {D: 0.06, set: 1, sg: 1, un: "g/L", d: 2, y: [0.82, 1.7], yt: [1, 1.2, 1.4, 1.6], yl: "glycémie (g/L)", col: D.BLUE, h: 1},
+      tmp: {D: 0.4, set: 37, sg: -1, un: "°C", d: 1, y: [32.4, 37.9], yt: [33, 34, 35, 36, 37], yl: "température (°C)", col: D.BLUE, h: 1},
+      acc: {D: 1, set: 0, sg: 1, un: "%", d: 0, y: [0, 106], yt: [0, 25, 50, 75, 100], yl: "force des contractions (%)", col: D.RED, h: 6, pos: 1}};
+    var st = {T: 0, u: 60, play: false, drag: 0, per: 1};
+    var sc = k.seg("Boucle", [["gly", "Glycémie (négative)"], ["tmp", "Température (négative)"], ["acc", "Accouchement (positive)"]], "gly", function(){ if (demo.on) G.set(4); libre(); });
+    var G = k.slider("Gain G de la boucle", 0, 20, 0.5, 4, "", function(){ libre(); });
+    var tp = k.toggle("Perturbation temporaire (elle s'arrête à mi-parcours)", false, function(){ if (demo.on) G.set(4); libre(); });
+    k.button("Rejouer le film", function(){ demo.stop(); st.u = 0; st.play = true; }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Écart final (ou pic)", "Par rapport à G = 0", "Constante de temps"]), nt = D.note(k);
+    function libre(){ demo.stop(); st.play = false; st.u = 60; }
+    function start(){ st.play = false; tp.set(false); drive(0); }
+    /* solution exacte de x' = D − k·x, avec k = a(1 + G) ou a(1 − G) */
+    var MEM = {};
+    function run(e, g, t){ var key = e + "|" + g + "|" + t; if (MEM[key]) return MEM[key]; var m = EX[e], kk = A1 * (m.pos ? 1 - g : 1 + g), X = [], I = [0], cap = m.pos ? 100 : 1e9, fin = 600, i;
+      function mont(s){ return Math.abs(kk) < 1e-9 ? m.D * s : m.D / kk * (1 - Math.exp(-kk * s)); }
+      for (i = 0; i <= 600; i++){ var u = i / 10, x = u <= UP ? 0 : !t || u <= UF ? mont(u - UP) : mont(UF - UP) * Math.exp(-kk * (u - UF)); if (x >= cap && fin === 600) fin = i; X.push(Math.min(x, cap)); if (i) I.push(I[i - 1] + 0.05 * (X[i] + X[i - 1])); }
+      return (MEM[key] = {X: X, I: I, fin: fin / 10, m: m, e: e, g: g, t: t, k: kk, x0: m.D / A1, eq: kk > 1e-9 ? m.D / kk : null, pic: Math.max.apply(null, X)}); }
+    function at(L, u){ var z = D.clamp(u, 0, 60) * 10, i = Math.min(599, Math.floor(z)); return D.lerp(L[i], L[i + 1], z - i); }
+    function nz(v){ return D.nz(v, 1); }
+    /* ---- démo ---- */
+    function drive(t){ var e = t < 19.2 ? "gly" : "acc", g = t < 7.4 ? 0 : t < 13.6 ? 4 : t < 19.2 ? 14 : 4;
+      if (sc.value !== e) sc.set(e); G.set(g);
+      st.u = t < 7.4 ? E.keys2(t, [[1.7, 0], [2.2, 5], [5.4, 60]]) : t < 13.6 ? E.keys2(t, [[7.6, 0], [8.2, 5], [10.2, 20], [10.8, 60]]) : t < 19.2 ? E.keys2(t, [[13.8, 0], [14.3, 5], [15.5, 15], [16.1, 60]]) : E.keys2(t, [[20, 0], [21, 5], [24, 16.4], [24.4, 17]]); }
+    function titre(t){ return D.titre(t, [[0, "Qui ramène la glycémie ?", ["un repas ajoute sans cesse du glucose dans le sang", "un repas ajoute du glucose dans le sang"]],
+        [1.7, "D'abord, sans régulation", ["gain G = 0 : ni foie ni muscle ne rangent le glucose", "G = 0 : le glucose en trop reste dans le sang"]],
+        [5.4, [["Sans régulation : 1,60 g/L", D.RED]], ["écart à la consigne : 1,60 − 1,00 = 0,60 g/L", "écart à la consigne : 0,60 g/L"], D.RED],
+        [7.5, "Même repas, avec l'insuline", ["gain G = 4 : le pancréas détecte l'écart et répond", "gain G = 4 : le pancréas répond"]],
+        [10.5, [["Écart divisé par 5", D.GREEN]], ["1,12 g/L : il reste 0,60/(1 + 4) = 0,12 g/L en trop", "1,12 g/L : il reste 0,12 g/L en trop"], D.GREEN],
+        [13.7, "Et avec un gain plus grand ?", ["G = 14 : la boucle répond plus fort au même écart", "G = 14 : la réponse est plus forte"]],
+        [15.9, [["Écart divisé par 15", D.GREEN]], ["1,04 g/L : plus petit, mais jamais nul", "1,04 g/L : plus petit, mais jamais nul"], D.GREEN],
+        [19.3, "Et si la boucle amplifiait l'écart ?", ["accouchement : le col étiré fait libérer l'ocytocine", "le col étiré fait libérer l'ocytocine"]],
+        [22, [["Rétroaction positive", D.RED]], ["contraction, étirement, ocytocine, contraction plus forte…", "chaque contraction en appelle une plus forte"]],
+        [24.1, [["Emballement, jusqu'à la naissance", D.RED]], ["seul un événement extérieur arrête la boucle", "un événement extérieur l'arrête"], D.RED]]); }
+    /* ---- gestes ---- */
+    function zone(p){ var ax = GE.ax; if (GE.h && Math.hypot(p.x - GE.h[0], p.y - GE.h[1]) < 20) return 2; if (ax && p.x > ax.L - 14 && p.x < ax.R + 8 && p.y > ax.T - 10 && p.y < ax.B + 12) return 1; if (D.inBox(GE.per, p)) return 3; return 0; }
+    E.ptr(c, V, function(ty, p){ var z = zone(p), ax = GE.ax;
+      if (ty === "move"){ c.cv.style.cursor = z === 2 ? "ns-resize" : z === 1 ? "ew-resize" : z === 3 ? "pointer" : "default"; return; }
+      if (ty === "down"){ st.drag = z === 3 ? 0 : z; if (z){ demo.stop(); st.play = false; } if (z === 3){ tp.set(!tp.value); st.u = 60; } if (z === 2) st.u = 60; }
+      if ((ty === "down" || ty === "drag") && st.drag === 1) st.u = D.clamp(ax.ix(p.x), 0, 60);
+      if (ty === "drag" && st.drag === 2){ var m = EX[sc.value], x = (ax.iy(p.y) - m.set) * m.sg, q = m.D / A1 / Math.max(x, 1e-6); G.set(D.clamp(Math.round((m.pos ? 1 - q : q - 1) * 2) / 2, 0, m.pos ? 0.5 : 20)); }
+      if (ty === "up") st.drag = 0; k.redraw(); });
+/* organes : dessins de la vague 8 (b3-c04-glycemie), repris tels quels */
+var SP = {};
+function spr(kind, col){ var key = kind + col; if (SP[key]) return SP[key]; var q = document.createElement("canvas"), x = q.getContext("2d"), i; q.width = q.height = 64; x.translate(32, 32); x.beginPath(); if (kind === "h") for (i = 0; i < 6; i++) x.lineTo(28 * Math.cos(i * Math.PI / 3), 28 * Math.sin(i * Math.PI / 3)); else { x.moveTo(0, -29); x.lineTo(23, 0); x.lineTo(0, 29); x.lineTo(-23, 0); } x.closePath(); x.lineJoin = "round"; x.fillStyle = D.lin(x, -20, -26, 16, 26, [[0, D.shade(col, 0.45)], [0.5, col], [1, D.shade(col, -0.18)]]); x.fill(); x.lineWidth = 6; x.strokeStyle = D.shade(col, -0.45); x.stroke(); return (SP[key] = q); }
+function ring(g, s){ var L = g.x1 - g.x0 - 2 * g.r, q = Math.PI * g.r, P = 2 * L + 2 * q, d = ((s % 1) + 1) % 1 * P, cx0 = g.x0 + g.r, cx1 = g.x1 - g.r, a;
+  if (d < L / 2) return [(cx0 + cx1) / 2 - d, g.yb, -1, 0]; d -= L / 2;
+  if (d < q){ a = Math.PI / 2 + d / g.r; return [cx0 + g.r * Math.cos(a), (g.yt + g.yb) / 2 + g.r * Math.sin(a), -Math.sin(a), Math.cos(a)]; } d -= q;
+  if (d < L) return [cx0 + d, g.yt, 1, 0]; d -= L;
+  if (d < q){ a = -Math.PI / 2 + d / g.r; return [cx1 + g.r * Math.cos(a), (g.yt + g.yb) / 2 + g.r * Math.sin(a), -Math.sin(a), Math.cos(a)]; } d -= q; return [cx1 - d, g.yb, -1, 0]; }
+function per(g){ return 2 * (g.x1 - g.x0 - 2 * g.r) + 2 * Math.PI * g.r; }
+function on(g, s, lat){ var p = ring(g, s); return [p[0] - p[3] * lat, p[1] + p[2] * lat]; }
+function foie(ctx, x, y, w, h){ var a = "#9c4636"; ctx.beginPath(); ctx.moveTo(x + w * 0.03, y + h * 0.62); ctx.bezierCurveTo(x - w * 0.03, y + h * 0.2, x + w * 0.12, y + h * 0.02, x + w * 0.36, y + h * 0.03); ctx.bezierCurveTo(x + w * 0.52, y + h * 0.03, x + w * 0.55, y + h * 0.1, x + w * 0.66, y + h * 0.1); ctx.bezierCurveTo(x + w * 0.84, y + h * 0.1, x + w * 1.02, y + h * 0.18, x + w, y + h * 0.36); ctx.bezierCurveTo(x + w * 0.96, y + h * 0.58, x + w * 0.74, y + h * 0.7, x + w * 0.56, y + h * 0.84); ctx.bezierCurveTo(x + w * 0.4, y + h * 1.0, x + w * 0.1, y + h * 1.08, x + w * 0.03, y + h * 0.62); ctx.closePath();
+  ctx.save(); ctx.shadowColor = "rgba(60,20,15,.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = D.lin(ctx, x, y, x + w * 0.3, y + h, [[0, D.shade(a, 0.28)], [0.5, a], [1, D.shade(a, -0.32)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(a, -0.45); ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(255,225,210,.28)"; ctx.lineWidth = h * 0.09; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + w * 0.09, y + h * 0.36); ctx.quadraticCurveTo(x + w * 0.16, y + h * 0.14, x + w * 0.36, y + h * 0.13); ctx.stroke(); ctx.strokeStyle = D.shade(a, -0.35); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + w * 0.6, y + h * 0.08); ctx.quadraticCurveTo(x + w * 0.64, y + h * 0.4, x + w * 0.57, y + h * 0.86); ctx.stroke(); ctx.restore(); }
+function muscle(ctx, x, y, w, h){ var a = "#bf4a47", m = y + h / 2, i; ctx.strokeStyle = "#b9ab8e"; ctx.lineCap = "round"; [[9, "#a89a7c"], [6, "#efe6d2"]].forEach(function(z){ ctx.lineWidth = z[0]; ctx.strokeStyle = z[1]; ctx.beginPath(); ctx.moveTo(x + 5, m + 2); ctx.lineTo(x + w * 0.14, m); ctx.moveTo(x + w - 5, m - 2); ctx.lineTo(x + w * 0.86, m); ctx.stroke(); });
+  function f(){ ctx.beginPath(); ctx.moveTo(x + w * 0.07, m); ctx.bezierCurveTo(x + w * 0.17, m - h * 0.36, x + w * 0.27, m - h * 0.55, x + w * 0.5, m - h * 0.5); ctx.bezierCurveTo(x + w * 0.74, m - h * 0.48, x + w * 0.85, m - h * 0.28, x + w * 0.93, m); ctx.bezierCurveTo(x + w * 0.84, m + h * 0.34, x + w * 0.72, m + h * 0.5, x + w * 0.5, m + h * 0.5); ctx.bezierCurveTo(x + w * 0.28, m + h * 0.52, x + w * 0.17, m + h * 0.32, x + w * 0.07, m); ctx.closePath(); }
+  ctx.save(); ctx.shadowColor = "rgba(60,20,15,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; f(); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, [[0, D.shade(a, 0.3)], [0.45, a], [1, D.shade(a, -0.3)]]); ctx.fill(); ctx.restore(); ctx.save(); f(); ctx.clip(); ctx.lineWidth = 1; for (i = -4; i <= 4; i++){ ctx.strokeStyle = i % 2 ? "rgba(255,220,210,.32)" : "rgba(90,15,20,.3)"; ctx.beginPath(); ctx.moveTo(x + w * 0.07, m); ctx.bezierCurveTo(x + w * 0.25, m + i * h * 0.14, x + w * 0.75, m + i * h * 0.14, x + w * 0.93, m); ctx.stroke(); } ctx.restore(); f(); ctx.strokeStyle = D.shade(a, -0.45); ctx.lineWidth = 1.3; ctx.stroke(); }
+function pancreas(ctx, x, y, w, h, act, mal){ var a = mal ? "#c9b893" : "#e3b45f", n = 9, i, u, B = []; for (i = 0; i <= n; i++){ u = i / n; B.push([x + w * (0.1 + 0.82 * u), y + h * (0.62 - 0.3 * Math.sin(u * 2.2) + 0.12 * Math.sin(u * 9)), h * (0.36 - 0.2 * u + 0.03 * Math.sin(i * 2.4))]); }
+  if (act > 0.03){ ctx.save(); ctx.globalAlpha *= 0.75 * act; B.forEach(function(b){ D.disc(ctx, b[0], b[1], b[2] + 7, D.rgba(INS, 0.35)); }); ctx.restore(); }
+  ctx.save(); ctx.shadowColor = "rgba(60,40,10,.3)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; B.forEach(function(b){ D.disc(ctx, b[0], b[1], b[2] + 1.4, D.shade(a, -0.42)); }); ctx.restore(); B.forEach(function(b){ D.disc(ctx, b[0], b[1], b[2], D.rad(ctx, b[0] - b[2] * 0.3, b[1] - b[2] * 0.4, 1, b[2] * 1.25, [[0, D.shade(a, 0.5)], [0.6, a], [1, D.shade(a, -0.14)]])); });
+  B.forEach(function(b, j){ [[-0.35, 0.15], [0.3, -0.3], [0.25, 0.42]].forEach(function(q, m){ if ((j + m) % 2) return; D.disc(ctx, b[0] + q[0] * b[2], b[1] + q[1] * b[2], Math.max(1.6, h * 0.055), mal ? "#a3977d" : "#b8741a"); }); }); return B; }
+function intestin(ctx, x0, x1, y0, y1, dk){ var ep = 8, hv = 11, dx = 11, x, i; ctx.fillStyle = dk ? "#33302b" : "#fdf4e3"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  [[y0, 1], [y1, -1]].forEach(function(b){ ctx.beginPath(); ctx.moveTo(x0, b[0]); ctx.lineTo(x0, b[0] + b[1] * ep); for (x = x0; x < x1 - 1; x += dx){ var e = Math.min(x + dx, x1), m = (x + e) / 2, y = b[0] + b[1] * ep, h = hv + 1.6 * Math.sin(x * 1.3 + st.T * 1.6); ctx.bezierCurveTo(x + 1.4, y, x + 0.8, y + b[1] * h, m, y + b[1] * h); ctx.bezierCurveTo(e - 0.8, y + b[1] * h, e - 1.4, y, e, y); } ctx.lineTo(x1, b[0]); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, b[0], 0, b[0] + b[1] * (ep + hv), [[0, "#cf7f74"], [0.4, "#eba79b"], [1, "#f7c9bd"]]); ctx.fill(); ctx.strokeStyle = "#a8594e"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 1.3; ctx.beginPath(); for (x = x0 + dx / 2; x < x1; x += dx){ ctx.moveTo(x, b[0] + b[1] * 3); ctx.lineTo(x, b[0] + b[1] * (ep + hv - 5)); } ctx.stroke(); }); }
+
+    function gl(ctx, x, y, r, trop){ ctx.drawImage(spr("h", trop ? (D.dk(ctx) ? "#ff9a45" : TROP) : D.dk(ctx) ? "#5aa6f0" : GLU), x - r * 1.12, y - r * 1.12, r * 2.24, r * 2.24); }
+    function ins(ctx, x, y, r){ ctx.drawImage(spr("d", INS), x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2); }
+    /* encéphale vu de côté ; l'hypothalamus et l'hypophyse s'allument */
+    function cerveau(ctx, x, y, w, h, act, hyp){ var a = "#e6b3a8"; function q(u, v){ return [x + w * u, y + h * v]; } function bz(L){ ctx.beginPath(); ctx.moveTo.apply(ctx, q(L[0], L[1])); for (var i = 2; i < L.length; i += 6){ var A = q(L[i], L[i + 1]), B = q(L[i + 2], L[i + 3]), C = q(L[i + 4], L[i + 5]); ctx.bezierCurveTo(A[0], A[1], B[0], B[1], C[0], C[1]); } }
+      E.tube(ctx, [q(0.5, 0.6), q(0.56, 0.8), q(0.6, 1.02)], h * 0.19, "#d99f92"); ctx.save(); ctx.shadowColor = "rgba(80,30,30,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; ctx.beginPath(); ctx.ellipse(x + w * 0.79, y + h * 0.74, w * 0.16, h * 0.15, -0.15, 0, 7); ctx.fillStyle = D.lin(ctx, 0, y + h * 0.58, 0, y + h * 0.9, [[0, "#d59a8f"], [1, "#a8695f"]]); ctx.fill();
+      bz([0.1, 0.56, -0.03, 0.36, 0.05, 0.08, 0.36, 0.04, 0.62, -0.02, 0.9, 0.06, 0.97, 0.36, 1.0, 0.56, 0.92, 0.68, 0.76, 0.66, 0.66, 0.66, 0.6, 0.7, 0.5, 0.72, 0.36, 0.76, 0.34, 0.66, 0.28, 0.64, 0.2, 0.64, 0.13, 0.62, 0.1, 0.56]); ctx.fillStyle = D.lin(ctx, x, y, x + w * 0.3, y + h * 0.8, [[0, D.shade(a, 0.35)], [0.5, a], [1, D.shade(a, -0.24)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = "#8c5148"; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(140,81,72,.62)"; ctx.lineWidth = 1.5; ctx.lineCap = "round"; [[0.14, 0.44, 0.24, 0.36, 0.16, 0.24, 0.3, 0.2], [0.3, 0.06, 0.3, 0.2, 0.42, 0.18, 0.4, 0.34], [0.5, 0.02, 0.46, 0.14, 0.58, 0.2, 0.54, 0.34], [0.68, 0.04, 0.62, 0.18, 0.76, 0.2, 0.7, 0.36], [0.84, 0.12, 0.78, 0.24, 0.9, 0.3, 0.84, 0.46], [0.24, 0.5, 0.4, 0.38, 0.56, 0.52, 0.78, 0.5], [0.96, 0.4, 0.9, 0.5, 0.82, 0.52, 0.8, 0.62]].forEach(function(z){ bz(z); ctx.stroke(); }); ctx.restore();
+      if (act > 0.03) D.disc(ctx, x + w * 0.42, y + h * 0.62, w * 0.2, D.rad(ctx, x + w * 0.42, y + h * 0.62, 1, w * 0.2, [[0, "rgba(240,180,20," + 0.75 * act + ")"], [1, "rgba(240,180,20,0)"]])); E.ball(ctx, x + w * 0.42, y + h * 0.61, h * 0.095, "#d98a12"); if (hyp){ D.line(ctx, [q(0.41, 0.68), q(0.38, 0.84)], "#a8641a", 3); E.ball(ctx, x + w * 0.375, y + h * 0.88, h * 0.085, "#e0a020"); } return q(0.375, 0.88); }
+    /* peau en coupe ; haut = vrai : surface vers le haut ; ve = largeur du vaisseau */
+    function peau(ctx, x, y, w, h, ve, haut){ E.clip(ctx, x, y, w, h, 9, function(){ ctx.fillStyle = D.lin(ctx, 0, haut ? y : y + h, 0, haut ? y + h : y, [[0, "#f2c9ae"], [0.35, "#f6d9c6"], [1, "#f3c3b6"]]); ctx.fillRect(x, y, w, h); var e = haut ? y : y + h, s = haut ? 1 : -1, i; ctx.beginPath(); ctx.moveTo(x, e); for (i = 0; i <= 24; i++) ctx.lineTo(x + w * i / 24, e + s * (h * 0.2 + 2.6 * Math.sin(i * 1.55))); ctx.lineTo(x + w, e); ctx.closePath(); ctx.fillStyle = "#d9946f"; ctx.fill(); ctx.fillStyle = "#b9714e"; ctx.fillRect(x, haut ? y : y + h - 3.5, w, 3.5);
+        if (ve){ var P = []; for (i = 0; i <= 20; i++) P.push([x - 6 + (w + 12) * i / 20, y + h * (haut ? 0.62 : 0.38) + 4 * Math.sin(i * 0.62)]); E.tube(ctx, P, 21, "#c98d84", {cap: "butt"}); E.tube(ctx, P, ve, "#c8372d", {cap: "butt"}); } }); ctx.strokeStyle = "#9b6246"; ctx.lineWidth = 1.2; D.rr(ctx, x, y, w, h, 9); ctx.stroke(); }
+    /* utérus en coupe, bébé tête en bas ; f = force de la contraction en cours */
+    function uterus(ctx, cx, y, w, h, f, ouv){ var s = 1 - 0.07 * f; function forme(m){ var a = w / 2 * s * m, t = y + (1 - m) * h * 0.55, b = y + h; ctx.beginPath(); ctx.moveTo(cx - w * 0.16, b); ctx.bezierCurveTo(cx - w * 0.2, y + h * 0.84, cx - a, y + h * 0.74, cx - a, y + h * 0.42); ctx.bezierCurveTo(cx - a, t + h * 0.1, cx - a * 0.55, t, cx, t); ctx.bezierCurveTo(cx + a * 0.55, t, cx + a, t + h * 0.1, cx + a, y + h * 0.42); ctx.bezierCurveTo(cx + a, y + h * 0.74, cx + w * 0.2, y + h * 0.84, cx + w * 0.16, b); ctx.closePath(); }
+      ctx.save(); ctx.shadowColor = "rgba(80,20,30,.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; forme(1); var a = D.mix("#c9605f", "#a82c35", f); ctx.fillStyle = D.lin(ctx, cx - w / 2, y, cx + w / 2, y + h, [[0, D.shade(a, 0.28)], [0.5, a], [1, D.shade(a, -0.28)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = "#6e1f26"; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.save(); forme(0.8); ctx.clip(); ctx.fillStyle = "#fbe6dd"; ctx.fillRect(cx - w, y, 2 * w, h); ctx.restore(); var p = "#e3a987", hy = y + h * 0.73 + h * 0.05 * ouv, r = w * 0.165;
+      ctx.save(); forme(0.8); ctx.clip(); ctx.translate(cx + w * 0.02, y + h * 0.4); ctx.rotate(0.12); ctx.beginPath(); ctx.ellipse(0, 0, w * 0.25 * s, h * 0.21, 0, 0, 7); ctx.fillStyle = D.rad(ctx, -w * 0.07, -h * 0.07, 2, w * 0.34, [[0, "#f6cfb6"], [1, p]]); ctx.fill(); ctx.strokeStyle = "#a86a4a"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(-w * 0.15, -h * 0.13); ctx.quadraticCurveTo(-w * 0.02, -h * 0.02, w * 0.16, -h * 0.1); ctx.moveTo(-w * 0.2, h * 0.02); ctx.quadraticCurveTo(-w * 0.06, h * 0.1, w * 0.06, h * 0.03); ctx.stroke(); ctx.restore(); E.ball(ctx, cx, hy, r, p); }
+    /* col de l'utérus vu d'en bas : l'ouverture grandit */
+    function col(ctx, x, y, r, o){ var i, ri = r * (0.14 + 0.62 * o); ctx.save(); ctx.shadowColor = "rgba(80,20,30,.3)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.3, y - r * 0.35, 2, r * 1.3, [[0, "#f0b0a8"], [0.65, "#d77f7a"], [1, "#a74b4d"]])); ctx.restore(); ctx.strokeStyle = "rgba(130,45,50,.45)"; ctx.lineWidth = 1.2; for (i = 0; i < 20; i++){ var a = i * 0.314; D.line(ctx, [[x + Math.cos(a) * (ri + 2), y + Math.sin(a) * (ri + 2)], [x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92]], "rgba(130,45,50,.4)", 1.2); } D.disc(ctx, x, y, ri + 2, "#7c2a30"); ctx.save(); ctx.beginPath(); ctx.arc(x, y, ri, 0, 7); ctx.clip(); D.disc(ctx, x, y, ri, "#4b161b"); E.ball(ctx, x, y + r * 0.1, r * 0.74, "#e3a987", 0.95); ctx.restore(); }
+    /* tocographe : trace des contractions */
+    function toco(ctx, x, y, w, h, R){ D.rr(ctx, x, y, w, h, 8); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, [[0, "#3a4a63"], [1, "#222f44"]]); ctx.fill(); D.rr(ctx, x + 5, y + 5, w - 10, h - 10, 5); ctx.fillStyle = "#0f1b2c"; ctx.fill(); var P = [], i, n = 110, b = y + h - 12, H = h - 24; for (i = 0; i <= n; i++){ var q = st.u - (1 - i / n) * 14, s = Math.pow(Math.max(0, Math.sin((q + 1.6) * 1.9)), 2.2); P.push([x + 10 + (w - 20) * i / n, b - 1.5 - H * s * (q < 0 ? 0 : 0.03 + 0.97 * at(R.X, q) / 100)]); } D.line(ctx, P, "#ff8f84", 2); D.disc(ctx, P[n][0], P[n][1], 3.2, "#ffffff"); }
+    /* petits traits de liaison entre organe et circuit */
+    function lien(ctx, x, y0, y1, dk){ D.line(ctx, [[x, y0], [x, y1]], "#a83232", 7); D.line(ctx, [[x, y0], [x, y1]], dk ? "#8e3a40" : "#f3b5b0", 4); }
+    /* file de billes qui parcourt un trajet : n billes, intensité q */
+    function flux(P, n, q, v, fn){ if (q < 0.03) return; for (var i = 0; i < n; i++){ var u = (st.T * v + i / n) % 1, d = u * (P.length - 1), j = Math.min(P.length - 2, Math.floor(d)), a = Math.min(1, u * 6, (1 - u) * 6) * D.clamp(q * n - i, 0, 1); fn(D.lerp(P[j][0], P[j + 1][0], d - j), D.lerp(P[j][1], P[j + 1][1], d - j), a); } }
+    function nerf(ctx, P, q, dk){ D.line(ctx, P, dk ? "#6b5a22" : "#c9a53a", 4.4); D.line(ctx, P, dk ? "#a08a3c" : "#f4df97", 2); flux(P, 4, q, 0.9, function(x, y, a){ ctx.globalAlpha = a; D.disc(ctx, x, y, 5.5, "rgba(240,160,20,.35)"); D.disc(ctx, x, y, 3, "#e0860a"); ctx.globalAlpha = 1; }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), dem = demo.on, t = demo.t, e = sc.value, m = EX[e], g0 = G.value, R = run(e, g0, tp.value), u = Math.min(st.u, R.fin), x = at(R.X, u), i, p, pert = u >= UP && (!tp.value || u < UF) && !(m.pos && R.fin < 60 && u >= R.fin), nais = m.pos && R.fin < 60 && u >= R.fin - 0.01, rep = m.pos ? x / 100 : D.clamp(g0 * x / R.x0, 0, 1.2), val = m.set + m.sg * x, cl = m.pos || (!g0 && x > 0.02 * R.x0) ? D.RED : D.BLUE, F = function(v, d){ return D.fx(v, d == null ? m.d : d); };
+      /* ---- bandeau ---- */
+      if (dem){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else { var plat = R.eq != null && pert && Math.abs(x - R.eq) < 0.012 * R.eq, nom = e === "gly" ? "Glycémie : " : e === "tmp" ? "Température : " : "Contractions : ", ph;
+        if (u < UP) ph = m.pos ? ["avant que la tête n'appuie sur le col", "avant l'appui sur le col"] : [(e === "gly" ? "avant le repas" : "avant le froid") + " : à la consigne"];
+        else if (nais) ph = ["la naissance arrête la boucle : plus rien n'étire le col", "la naissance arrête la boucle"];
+        else if (!pert) ph = m.pos ? (g0 > 1 ? ["l'appui a cessé, mais la boucle continue de s'emballer", "l'appui a cessé, l'emballement continue"] : g0 === 1 ? ["l'appui a cessé : le signal s'entretient sans grandir", "le signal s'entretient sans grandir"] : ["l'appui a cessé : le signal s'éteint", "le signal s'éteint"]) : x < 0.02 * R.pic ? ["perturbation finie : retour à la consigne", "retour à la consigne"] : ["perturbation finie : elle revient vers la consigne", "retour vers la consigne"];
+        else if (plat) ph = m.pos ? (g0 ? ["écart multiplié par " + nz(1 / (1 - g0)) + ", mais un équilibre existe"] : ["sans boucle : un équilibre à 10 %"]) : g0 ? ["écart" + D.sg(R.eq, m.d) + F(R.eq) + " " + m.un + " : " + nz(1 + g0) + " fois plus petit que sans régulation", "écart" + D.sg(R.eq, m.d) + F(R.eq) + " " + m.un + ", divisé par " + nz(1 + g0)] : ["aucune régulation : écart de " + F(R.eq) + " " + m.un, "aucune régulation"];
+        else ph = m.pos ? (g0 > 1 ? ["chaque contraction en appelle une plus forte"] : g0 === 1 ? ["G = 1 : elle grandit sans fin, à vitesse constante", "G = 1 : croissance sans équilibre"] : ["elle monte vers un équilibre"]) : e === "gly" ? ["le repas ajoute du glucose" + (g0 ? ", le pancréas répond" : ", rien ne répond")] : ["le froid prend de la chaleur" + (g0 ? ", le corps répond" : ", rien ne répond"), "il fait froid" + (g0 ? ", le corps répond" : ", rien ne répond")];
+        D.head(ctx, W, [[nom, D.INK], [F(val) + " " + m.un, cl]], ph); }
+      /* ---- scène : la boucle ---- */
+      var Y0 = 90, HS = 322; D.card(ctx, 10, Y0, W - 20, HS);
+      var mg = mob ? 46 : 74, g = {x0: mg, x1: W - mg, yt: 217, yb: 303, r: 43}, hr = mob ? 4.5 : 5, xg = mob ? 22 : 40, lw = mob ? W * 0.45 : W * 0.43, pw = mob ? W * 0.37 : 180, fw = mob ? W * 0.42 : 216, fx = W - (mob ? 20 : 40) - fw, y0 = 329, y1 = 389, xi = mob ? W * 0.52 : W * 0.5, mx = mob ? W * 0.57 : W * 0.57, mw = W - (mob ? 16 : 36) - mx, my = 326, mh = 62, pan, hx, sdt = 0, nerfG, nerfD;
+      GE.per = [10, 320, xi, 410];
+      var f = m.pos ? Math.pow(Math.max(0, Math.sin((u + 1.6) * 1.9)), 2.2) * (0.15 + 0.85 * x / 100) : 0; if (nais) f = 0;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, Y0 + 1, W - 22, HS - 2, 11); ctx.clip();
+        var xn = mob ? 19 : 30, xd = W - xn;
+        if (e !== "gly"){ nerfG = [[xg + pw * 0.4, 168], [xn + 10, 184], [xn, 196], [xn, 318], [xn + 8, 334], m.pos ? [xi * 0.55 - 28, 350] : [xn + 26, 345]]; nerf(ctx, nerfG.slice().reverse(), D.clamp(x / (m.pos ? 100 : R.x0) * (m.pos ? 1 : 3), 0, 1), dk); if (!m.pos){ nerfD = [[xg + pw * 0.5, 172], [W * 0.5, 199], [xd - 12, 199], [xd, 210], [xd, 318], [xd - 12, 340]]; nerf(ctx, nerfD, rep, dk); } }
+        /* centre intégrateur, en haut à gauche */
+        if (e === "gly"){ st.T0 = st.T; pan = pancreas(ctx, xg, 122, pw, 66, D.clamp(rep, 0, 1), false); }
+        else hx = cerveau(ctx, xg + (mob ? 2 : 18), 113, mob ? 104 : 126, mob ? 80 : 88, D.clamp(rep, 0, 1), m.pos);
+        /* effecteur, en haut à droite */
+        if (e === "gly") foie(ctx, fx, 112, fw, 88); else if (e === "tmp") peau(ctx, fx + fw * 0.06, 114, fw * 0.9, 78, 17 - 12 * D.clamp(rep, 0, 1), true); else uterus(ctx, W - (mob ? 82 : 128), 112, mob ? 108 : 118, 88, f, x / 100);
+        /* en bas à gauche : la perturbation et le capteur ; en bas à droite : l'autre effecteur */
+        if (e === "gly") intestin(ctx, 9, xi, y0, y1, dk); else if (e === "tmp") peau(ctx, xg - 4, 328, xi - xg - 6, 46, 0, false); else col(ctx, xi * 0.55, 357, 33, x / 100);
+        if (e === "tmp" && pert) for (i = 0; i < 9; i++){ var q = (st.T * 0.5 + i * 0.37) % 1, xf = xg + 4 + (xi - xg - 22) * (i + 0.5) / 9; ctx.globalAlpha = Math.min(1, 4 * q, 3 * (1 - q)); D.arrow(ctx, xf, 392 - 9 * q, xf, 378 - 9 * q, dk ? "#8ec5ff" : "#2f7fd0", 2.2, 7); ctx.globalAlpha = 1; }
+        if (!m.pos){ var fr = e === "tmp" ? 1.9 * D.clamp(rep, 0, 1) * Math.sin(st.T * 46) : 0; muscle(ctx, mx + fr, my, mw, mh); if (e === "tmp" && rep > 0.05) for (i = 0; i < 3; i++) for (var zz = -1; zz <= 1; zz += 2){ ctx.globalAlpha = 0.8 * D.clamp(rep, 0, 1); D.line(ctx, [[mx + mw * (0.5 + 0.13 * (i - 1)) - 5, my + mh / 2 + zz * (mh / 2 + 4) + fr], [mx + mw * (0.5 + 0.13 * (i - 1)) + 5, my + mh / 2 + zz * (mh / 2 + 4) + fr]], dk ? "#ff9a8c" : "#c8372d", 2); ctx.globalAlpha = 1; } }
+        else toco(ctx, mx, my + 1, mw - (mob ? 6 : 0), mh - 2, R);
+        /* petits vaisseaux */
+        if (e === "gly") [0.22, 0.5, 0.78].forEach(function(z){ lien(ctx, D.lerp(mg + 30, xi - 12, z), g.yb + 10, y0 + 5, dk); }); var xc = e === "gly" ? [pan[4][0], pan[7][0]] : m.pos ? [hx[0]] : []; if (xc.length) xc.forEach(function(z, j){ lien(ctx, z, e === "gly" ? pan[j ? 7 : 4][1] + 8 : hx[1] + 6, g.yt - 9, dk); });
+        var xe = e === "gly" ? [fx + fw * 0.38, fx + fw * 0.58] : e === "tmp" ? [fx + fw * 0.34, fx + fw * 0.66] : [W - (mob ? 82 : 128) + 44], yh = e === "gly" ? 184 : e === "tmp" ? 176 : 172; xe.forEach(function(z){ lien(ctx, z, yh, g.yt - 9, dk); }); var xm = [mx + mw * 0.38, mx + mw * 0.62]; if (!m.pos) xm.forEach(function(z){ lien(ctx, z, g.yb + 10, my + 7, dk); });
+        /* le circuit du sang */
+        function voie(w, s, o){ D.rr(ctx, g.x0, g.yt + (o || 0), g.x1 - g.x0, g.yb - g.yt, g.r); ctx.strokeStyle = s; ctx.lineWidth = w; ctx.stroke(); }
+        ctx.save(); ctx.shadowColor = "rgba(80,20,20,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; voie(33, "#a83232"); ctx.restore(); voie(28, dk ? "#6e2c34" : "#f4bcb6"); voie(14, dk ? "#7d333b" : "#f9d3ce", -3);
+        var nr = mob ? 20 : 32; for (i = 0; i < nr; i++){ p = on(g, i / nr + st.T * 0.1, 8 * Math.sin(i * 2.4)); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(i + st.T * 0.5); ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.ellipse(0, 0, 6, 4.3, 0, 0, 7); ctx.fillStyle = "#d9534c"; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, 2.7, 1.8, 0, 0, 7); ctx.fillStyle = "#b63a37"; ctx.fill(); ctx.restore(); }
+        function bille(j, al, fn){ var s = (j * 0.61803399 + st.T * 0.09 + 0.014 * Math.sin(st.T * 0.5 + j * 1.7) + 1) % 1, z = on(g, s, 9 * (2 * (j * 0.7548777 % 1) - 1)); ctx.globalAlpha = al; fn(z[0], z[1]); ctx.globalAlpha = 1; }
+        if (e === "gly"){ for (i = 0; i < 33; i++) bille(i, 1, function(a, b){ gl(ctx, a, b, hr - 0.5); }); flux([[mg + 30 + (xi - mg - 42) * 0.5, y0 + 16], [mg + 30 + (xi - mg - 42) * 0.5, g.yb + 2]], 3, pert ? 1 : 0, 0.8, function(a, b, al){ [-0.28, 0, 0.28].forEach(function(z){ ctx.globalAlpha = al; gl(ctx, a + z * (xi - mg - 42), b, hr, true); ctx.globalAlpha = 1; }); });
+          var sor = D.clamp(g0 * x / R.x0, 0, 1); xe.forEach(function(z, j){ flux([[z, g.yt + 2], [z, 180], [z + (j ? -14 : 10), 162]], 3, sor, 0.7, function(a, b, al){ ctx.globalAlpha = al; gl(ctx, a, b, hr, true); ctx.globalAlpha = 1; }); }); xm.forEach(function(z){ flux([[z, g.yb], [z, my + 18]], 2, sor, 0.9, function(a, b, al){ ctx.globalAlpha = al; gl(ctx, a, b, hr, true); ctx.globalAlpha = 1; }); });
+          /* réserve : ce que la boucle a retiré du sang, en chaînes */
+          var ns = 32 * A1 * g0 * at(R.I, u) / (m.D * 55), P1 = []; for (i = 0; i < Math.min(32, Math.round(ns)); i++){ var fo = i % 2 === 0, j = i >> 1, n = fo ? 8 : 6, r0 = Math.floor(j / n), q0 = r0 % 2 ? n - 1 - j % n : j % n; P1.push(fo ? [fx + fw * 0.16 + q0 * hr * 2.2 + 4, 139 + r0 * hr * 2.2 + 2 * Math.sin(q0 * 0.9)] : [mx + mw * 0.27 + q0 * hr * 2.2, my + mh / 2 - hr + r0 * hr * 2.2 + 1.5 * Math.sin(q0)]); } ctx.strokeStyle = "#ffe0c2"; ctx.lineWidth = 2; ctx.beginPath(); for (i = 2; i < P1.length; i++){ ctx.moveTo(P1[i - 2][0], P1[i - 2][1]); ctx.lineTo(P1[i][0], P1[i][1]); } ctx.stroke(); P1.forEach(function(z){ gl(ctx, z[0], z[1], hr, true); });
+          for (i = 0; i < (pert ? 15 : 0); i++) gl(ctx, 14 + ((i * 0.2137 + st.T * 0.035) % 1) * (xi - 34), y0 + 22 + (i * 0.618 % 1) * 17, hr, true); }
+        /* l'écart : 20 billes au plus sans régulation */
+        var ne = 20 * x / R.x0; if (!m.pos) for (i = 0; i < 20; i++) if (ne > i + 0.02) bille(i * 1.7 + 50, D.clamp(ne - i, 0, 1), function(a, b){ if (e === "gly") gl(ctx, a, b, hr + 0.3, true); else E.ball(ctx, a, b, hr + 0.6, dk ? "#7fc0ff" : "#2f7fd0"); });
+        if (e === "tmp" && pert) flux([[mg + 24, 340], [mg + 24, g.yb]], 2, 1, 0.8, function(a, b, al){ [0, 24, 48].forEach(function(z){ E.ball(ctx, a + z, b, hr + 0.6, dk ? "#7fc0ff" : "#2f7fd0", al); }); });
+        if (e === "tmp") xm.forEach(function(z){ flux([[z, my + 20], [z, g.yb]], 2, rep, 0.9, function(a, b, al){ E.ball(ctx, a, b, hr + 0.6, "#e2562f", al); }); });
+        /* hormone dans le sang : insuline ou ocytocine */
+        if (e !== "tmp") for (i = 0; i < 18; i++){ var al = D.clamp(18 * Math.min(1, rep) - i, 0, 1); if (al > 0.02) bille(i * 2.3 + 200, al, function(a, b){ ins(ctx, a, b, hr + 1); }); } if (e !== "tmp") xc.forEach(function(z){ flux([[z, e === "gly" ? 168 : hx[1] + 4], [z, g.yt]], 2, rep, 0.9, function(a, b, al){ ctx.globalAlpha = al; ins(ctx, a, b, hr + 0.8); ctx.globalAlpha = 1; }); });
+        ctx.restore(); });
+      /* textes */
+      var LT = e === "gly" ? [["pancréas : capteur et centre", "pancréas : capteur, centre"], ["foie : effecteur"], [pert ? "intestin : le repas" : "intestin : à jeun", "repas"], ["muscle : effecteur"]] : e === "tmp" ? [["hypothalamus : centre intégrateur", "hypothalamus : centre"], ["peau : effecteur"], [pert ? "peau : capteurs du froid" : "peau : capteurs", "peau : capteurs"], rep > 0.05 ? ["muscles : frissons", "frissons"] : ["muscles : au repos"]] : [["hypophyse : ocytocine"], ["utérus : effecteur", "utérus"], ["col étiré : capteurs"], ["contractions"]];
+      var wr = D.tw(ctx, LT[1][0], 13.5, 800), wb = D.tw(ctx, LT[3][0], 13.5, 800); D.fit(ctx, LT[1], W - 22, 105, W * 0.4, {s: 13.5, w: 800, a: "right"}); D.fit(ctx, LT[0], 22, 105, W - 44 - wr - 12, {s: 13.5, w: 800, a: "left"}); D.fit(ctx, LT[3], W - 22, 401, W * 0.44, {s: 13.5, w: 800, a: "right"}); D.fit(ctx, LT[2], 22, 401, W - 44 - wb - 12, {s: 13.5, w: 800, a: "left", c: pert ? D.OTX : D.INK});
+      var cx = W / 2, li = g.x1 - g.x0 - 60, cache = dem && ((t > 7.4 && t < 10.5) || (t > 13.6 && t < 15.9)) ? 0 : 1; D.seg(ctx, [[F(val, m.d), cl], [" " + m.un, D.INK]], cx, 247, 24, "center"); D.fit(ctx, m.pos ? ["du maximum, après " + D.fx(u / 6, 1) + " h"] : ["consigne " + F(m.set) + " · t = " + D.fx(u, 0) + " min"], cx, 270, li, {s: 13.5, w: 700, c: D.MUT});
+      /* ---- courbe ---- */
+      var Y1 = 420; D.card(ctx, 10, Y1, W - 20, 190); var ax = GE.ax = D.plot(ctx, {L: 54, R: W - 52, T: Y1 + 38, B: Y1 + 164, x0: 0, x1: 60, y0: m.y[0], y1: m.y[1], yt: m.yt.map(function(v){ return [v, D.fx(v, e === "gly" ? 1 : 0)]; }), xt: [0, 1, 2, 3, 4, 5, 6].filter(function(v){ return !m.pos || v < 6; }).map(function(v){ v *= m.pos ? 12 : 10; return [v, v === 60 ? (m.pos ? "10 h" : "60 min") : String(m.pos ? v / 6 : v)]; })});
+      D.T(ctx, m.yl, 22, Y1 + 17, {s: 13.5, w: 800, a: "left"}); D.seg(ctx, [["gain G = " + nz(g0), m.pos ? D.RED : g0 ? D.GREEN : D.RED]], W - 22, Y1 + 17, 15, "right");
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,170,80,.10)" : "rgba(232,115,26,.09)"; var xa = ax.X(UP), xb = ax.X(tp.value ? UF : 60); ctx.fillRect(xa, ax.T, xb - xa, ax.B - ax.T); });
+      if (!m.pos){ D.line(ctx, [[ax.L, ax.Y(m.set)], [ax.R, ax.Y(m.set)]], D.GREEN, 2, [7, 4]); D.T(ctx, "consigne", ax.R - 2, ax.Y(m.set) + (m.sg > 0 ? 11 : -10), {s: 12.4, w: 800, c: D.GREEN, a: "right", halo: true}); }
+      function trace(Q, u1, cc, w, dash, al){ var P = [], n = Math.max(1, Math.round(u1 * 2)), z; for (z = 0; z <= n; z++){ var q = u1 * z / n; P.push([ax.X(q), ax.Y(m.set + m.sg * at(Q.X, q))]); } ctx.save(); if (al) ctx.globalAlpha = al; D.line(ctx, P, cc, w, dash); ctx.restore(); }
+      var R0 = run(e, 0, tp.value), R4 = run("gly", 4, false), cc = m.pos ? D.RED : g0 ? D.BLUE : D.RED;
+      if (!(dem && t < 7.4) && g0){ trace(R0, 60, D.RED, 2, [5, 4], m.pos ? 0.45 : 0.6); if (m.pos) D.T(ctx, "pointillé : sans boucle", ax.R - 2, ax.T + 9, {s: 12.4, w: 700, c: D.RED, a: "right", halo: true}); else D.T(ctx, "sans régulation", ax.R - 2, ax.Y(m.set + m.sg * (tp.value ? at(R0.X, 42) : at(R0.X, 54))) + (m.sg > 0 && !tp.value ? -11 : m.sg > 0 ? -14 : 12), {s: 12.4, w: 700, c: D.RED, a: "right", halo: true}); }
+      if (dem && t >= 13.6 && t < 19.2) trace(R4, 60, D.BLUE, 2, [5, 4], 0.6);
+      if (!dem) trace(R, R.fin, cc, 2, null, 0.35); trace(R, u, cc, 3.6);
+      if (m.pos && R.fin < 60 && (!dem || nais)){ var xn2 = ax.X(R.fin); D.line(ctx, [[xn2, ax.T], [xn2, ax.B]], D.INK, 1.4, [3, 3]); D.T(ctx, "naissance", xn2 + 11, ax.T + (R.fin > 24 || mob ? 32 : 9), {s: 13.5, w: 800, a: "left", halo: true}); }
+      var dx = ax.X(u), dy = ax.Y(val); D.dot(ctx, dx, dy, cc, 6.5);
+      /* accolade de l'écart final, entre la consigne et la courbe */
+      var ec = !m.pos && !tp.value && u > 57 && R.eq != null; if (ec){ var xb2 = ax.X(50), ya = ax.Y(m.set), yb = ax.Y(m.set + m.sg * R.eq), et = "écart" + D.sg(R.eq, m.d) + F(R.eq); if (Math.abs(yb - ya) > 24) { D.arrow(ctx, xb2, ya, xb2, yb, cc, 2.4, 9); D.T(ctx, et, xb2 - 8, (ya + yb) / 2, {s: 14, w: 800, c: cc, a: "right", halo: true}); } else D.T(ctx, et, ax.X(42), (dem && t >= 13.6 ? ax.Y(1.12) : yb) + (m.sg > 0 ? -12 : 13), {s: 14, w: 800, c: cc, a: "right", halo: true}); }
+      /* poignée du gain, à droite : niveau d'équilibre */
+      GE.h = null; if (!dem && R.eq != null && !tp.value){ var hy2 = ax.Y(m.set + m.sg * R.eq), hx2 = ax.R + 20; GE.h = [hx2, hy2]; D.line(ctx, [[ax.R + 2, hy2], [hx2 - 11, hy2]], cc, 1.6, [3, 2]); D.dot(ctx, hx2, hy2, cc, 11); D.arrow(ctx, hx2, hy2 + 1, hx2, hy2 - 7, cc, 2, 5); D.arrow(ctx, hx2, hy2 - 1, hx2, hy2 + 7, cc, 2, 5); if (!st.drag) D.appel(ctx, hx2, hy2, 12, cc, st.T); D.T(ctx, "G", hx2, hy2 + (hy2 > ax.B - 24 ? -20 : 20), {s: 13.5, w: 800, c: cc, halo: true}); }
+      V.end();
+      /* ---- cases et note ---- */
+      var q9 = dem && (t < 5.4 || (t >= 7.4 && t < 10.5) || (t >= 13.6 && t < 15.9) || (t >= 19.2 && t < 24.1)), U = " " + m.un, kk = Math.abs(R.k), tau = kk > 1e-9 ? 1 / kk / (m.pos ? 6 : 1) : 0, ut = m.pos ? " h" : " min", d3 = m.pos ? 1 : e === "gly" ? 3 : 2;
+      ro.set(0, q9 ? "?" : m.pos && g0 >= 1 && !(tp.value && g0 === 1) ? (R.fin < 60 ? "emballement" : "pas d'équilibre") : tp.value ? D.nz(R.pic, d3) + U : D.nz(R.eq, d3) + U);
+      ro.set(1, q9 ? "?" : m.pos ? (g0 < 1 ? (g0 ? "× " + nz(1 / (1 - g0)) : "référence") : "pas de limite") : g0 ? "÷ " + nz(1 + g0) : "référence"); ro.set(2, q9 ? "?" : m.pos && g0 === 1 ? "croissance linéaire" : m.pos && g0 > 1 ? "× 2,7 en " + D.nz(tau, 2) + ut : D.nz(tau, m.pos ? 1 : 2) + ut);
+      var mod = " Modèle linéaire à une variable, valeurs d'exemple (a = " + (m.pos ? "0,6 h⁻¹" : "0,1 min⁻¹") + ") ; les vraies boucles ont plusieurs hormones ou effecteurs.";
+      if (e === "gly") nt("Un hexagone = 0,03 g/L de glucose dans le sang ; orange : au-dessus de la consigne. Losange jaune : insuline (nombre indicatif). À l'équilibre, le sang perd autant de glucose que le repas en apporte, mais l'écart n'est pas nul : c'est lui qui entretient la réponse." + mod, tp.value ? "ok" : "");
+      else if (e === "tmp") nt("Une bille bleue = 0,2 °C perdu. L'hypothalamus commande par les nerfs (en jaune) : les vaisseaux de la peau se resserrent et les muscles frissonnent. L'écart qui reste entretient la réponse." + mod, tp.value ? "ok" : "");
+      else nt((g0 > 1 ? "G > 1 : chaque tour de boucle rend l'écart plus grand, jusqu'à la naissance, qui supprime l'étirement du col. " : g0 === 1 ? "G = 1 : la boucle compense juste les pertes, la force augmente à vitesse constante. " : "G < 1 : la boucle amplifie l'écart, mais un équilibre existe encore. ") + "L'ocytocine (losanges jaunes) vient de l'hypothalamus et passe dans le sang par l'hypophyse." + mod, g0 >= 1 ? "warn" : "");
     }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (st.play){ st.u += dt * 9; if (st.u >= 60){ st.u = 60; st.play = false; } } render(); }).play();
   }
 });
+})();
+/* </v8 ub-c04-homeostasie-retroaction> */
 
 /* BIO3D-BEGIN:s_c04_synapse.js */
 (function(){

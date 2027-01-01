@@ -584,79 +584,136 @@ SFA.sim({
 })();
 /* </v8 ub-c02-centrifugation> */
 
+/* <v8 ub-c02-voie-secretion> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : un coin de cellule en grand ; la protéine suivie passe d'un organite au suivant, ligne de parcours glissable ; perturbations visibles. Utilise D.CEL (défini avec ub-c02-centrifugation, même fichier) */
 SFA.sim({
-  id:"ub-c02-voie-secretion", ch:"c02", tag:"Endomembranes · niche",
-  titre:"Voie de sécrétion : où va ma protéine ? (et si ça casse)",
-  resume:"Suis une protéine du ribosome à sa destination et teste une mutation ou un inhibiteur.",
-  but:"Choisis la protéine et une perturbation, puis avance étape par étape. Le trajet affiché s'arrête là où la protéine reste bloquée.",
-  aRetenir:"Les protéines sécrétées, membranaires et lysosomales sont synthétisées sur le RE rugueux (peptide signal), puis Golgi (maturation, adressage), puis vésicules. Les protéines cytosoliques, mitochondriales et nucléaires sont synthétisées par des ribosomes libres ; les deux dernières sont importées après traduction grâce à un signal (présequence, signal de localisation nucléaire).",
-  piege:"Une mutation du peptide signal d'une protéine sécrétée la laisse dans le cytosol (dégradée), pas dans le RE. L'absence de mannose-6-phosphate ne bloque pas l'enzyme lysosomale : elle est sécrétée par défaut.",
-  build:function(k,S){
-    var P=S.draw.palette, c=k.canvas(0,{ratio:.66});
-    var prot=k.select("Protéine",[["sec","Hormone sécrétée (ex. insuline)"],["mem","Protéine de la membrane plasmique"],["lyso","Enzyme lysosomale"],["cyt","Enzyme cytosolique"],["mit","Protéine mitochondriale"],["nuc","Protéine nucléaire"]],"sec");
-    var per=k.select("Perturbation",[["none","Aucune"],["bfa","Inhibiteur du transport RE → Golgi (brefeldine A)"],["sig","Mutation du signal d'adressage"],["m6p","Absence de l'étiquette mannose-6-phosphate"]],"none");
-    var st=k.slider("Étape",0,4,1,0,"");
-    var B=S.bio, an=0, tgt=0;
-    var ro=k.readouts(["Compartiment actuel","Destination finale"]);
-    var nt=k.note("","");
-    var NODE={cyt:["Ribosome libre\net cytosol",0,0],rer:["RE rugueux",1,0],gol:["Golgi",2,0],ves:["Vésicule\nde sécrétion",3,0],ext:["Membrane /\nextérieur",4,0],end:["Endosome\ntardif",3,1],lys:["Lysosome",4,1],mit:["Mitochondrie",1,2],nuc:["Noyau",2,2],deg:["Protéasome\n(dégradation)",0,1]};
-    var TXT={cyt:"Traduction : si un peptide signal du RE apparaît, le ribosome est amené sur le RE (cotraductionnel).",rer:"Translocation dans le RE rugueux ; repliement, glycosylation initiale.",gol:"Maturation dans le Golgi ; triage, ajout de mannose-6-phosphate pour les enzymes lysosomales.",ves:"Bourgeonnement de vésicules de sécrétion.",ext:"Exocytose (ou insertion dans la membrane).",end:"Fusion avec l'endosome tardif (pH plus acide).",lys:"Lysosome : hydrolases actives (pH ≈ 5).",mit:"Import post-traductionnel par les translocases des membranes mitochondriales.",nuc:"Entrée par les pores nucléaires (signal de localisation nucléaire).",deg:"Protéine mal adressée : ubiquitinée puis dégradée par le protéasome."};
-    function route(){
-      var p=prot.value, q=per.value, r;
-      var base={sec:["cyt","rer","gol","ves","ext"],mem:["cyt","rer","gol","ves","ext"],lyso:["cyt","rer","gol","end","lys"],cyt:["cyt"],mit:["cyt","mit"],nuc:["cyt","nuc"]}[p].slice(), note="";
-      var dest={sec:"sécrétée dans le milieu extracellulaire",mem:"insérée dans la membrane plasmique",lyso:"dans la lumière du lysosome",cyt:"reste dans le cytosol",mit:"importée dans la mitochondrie",nuc:"importée dans le noyau"}[p];
-      if(q==="bfa" && (p==="sec"||p==="mem"||p==="lyso")){ base=["cyt","rer"]; dest="bloquée dans le RE (le Golgi se désorganise, le transport antérograde cesse)"; note="Conséquence : accumulation dans le RE, plus de sécrétion."; }
-      else if(q==="sig" && p!=="cyt"){ base=["cyt","deg"]; dest="restée dans le cytosol puis dégradée (signal d'adressage absent)"; note="Sans signal, la protéine n'est pas adressée au bon compartiment."; }
-      else if(q==="m6p" && p==="lyso"){ base=["cyt","rer","gol","ves","ext"]; dest="sécrétée hors de la cellule (voie par défaut) : le lysosome en manque"; note="Absence d'étiquette M6P : les enzymes lysosomales sont sécrétées ; les lysosomes se chargent de substrats non digérés (type maladie à inclusions)."; }
-      else if(q!=="none"){ note="Cette perturbation n'affecte pas cette protéine : trajet inchangé."; }
-      return {path:base,dest:dest,note:note};
-    }
-
-    var POS={cyt:[.12,.30],rer:[.30,.52],gol:[.50,.46],ves:[.66,.30],ext:[.92,.22],end:[.66,.66],lys:[.78,.74],mit:[.22,.78],nuc:[.40,.74],deg:[.10,.60]};
-    var LAB={cyt:"Ribosome libre",rer:"RE rugueux",gol:"Golgi",ves:"Vésicule de sécrétion",ext:"Extérieur",end:"Endosome tardif",lys:"Lysosome",mit:"Mitochondrie",nuc:"Noyau",deg:"Protéasome"};
-    var lastKey="";
-    function P2(id){ return [POS[id][0]*c.W, POS[id][1]*c.H]; }
-    function organelle(id,hot,done){
-      var ctx=c.ctx,p=P2(id),u=Math.min(c.W,c.H*1.4)/560, col=hot?P.acc:(done?"#6d94dc":"#9aa6b6"), fillc=hot?"#dbe6fb":"#f4f7fb";
-      ctx.save(); ctx.translate(p[0],p[1]); ctx.lineWidth=2; ctx.strokeStyle=col; ctx.fillStyle=fillc;
-      if(id==="nuc"){ ctx.beginPath(); ctx.ellipse(0,0,52*u,38*u,0,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle=B.mix("#6236c4",.4); ctx.beginPath(); ctx.arc(8*u,2*u,11*u,0,7); ctx.fill(); }
-      else if(id==="mit"){ ctx.beginPath(); S.draw.rrect(c,-38*u,-20*u,76*u,40*u,20*u); ctx.fillStyle=hot?"#fbd9d4":"#fbeeea"; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.strokeStyle=B.mix(P.red,.3); ctx.lineWidth=1.5; for(var q=-24;q<=24;q+=12){ ctx.moveTo(q*u,-14*u); ctx.lineTo(q*u,-2*u); ctx.moveTo((q+6)*u,14*u); ctx.lineTo((q+6)*u,2*u);} ctx.stroke(); }
-      else if(id==="gol"){ for(var s=0;s<4;s++){ ctx.beginPath(); ctx.moveTo(-34*u,(-15+s*10)*u); ctx.quadraticCurveTo(0,(-24+s*10)*u,34*u,(-15+s*10)*u); ctx.lineWidth=5*u; ctx.strokeStyle=hot?P.acc:B.mix(P.amber,s*.1); ctx.lineCap="round"; ctx.stroke(); } }
-      else if(id==="rer"){ for(var s2=0;s2<3;s2++){ ctx.beginPath(); ctx.moveTo(-44*u,(s2*12-12)*u); ctx.bezierCurveTo(-20*u,(s2*12-26)*u,20*u,(s2*12+2)*u,44*u,(s2*12-12)*u); ctx.lineWidth=5*u; ctx.strokeStyle=hot?P.acc:"#5b86c9"; ctx.stroke(); ctx.fillStyle=P.ink; for(var d=-36;d<=36;d+=12){ ctx.beginPath(); ctx.arc(d*u,(s2*12-12+(d*d/150)-4*(s2?0:0))*u-5*u,1.8*u,0,7); ctx.fill(); } } }
-      else if(id==="ves"){ B.ball(c,0,0,13*u,hot?P.acc:P.amber); B.ball(c,-24*u,10*u,7*u,P.amber); B.ball(c,22*u,14*u,6*u,P.amber); }
-      else if(id==="end"){ ctx.beginPath(); ctx.arc(0,0,14*u,0,7); ctx.fillStyle=hot?"#dbe6fb":"#e6f2ee"; ctx.fill(); ctx.stroke(); }
-      else if(id==="lys"){ B.ball(c,0,0,18*u,hot?P.acc:P.green); S.draw.text(c,"pH 5",0,0,{size:9*u+3,color:"#fff"}); }
-      else if(id==="deg"){ ctx.beginPath(); S.draw.rrect(c,-16*u,-12*u,32*u,24*u,6*u); ctx.fillStyle=hot?"#fbd9d4":"#f1f3f6"; ctx.fill(); ctx.strokeStyle=hot?P.red:"#9aa6b6"; ctx.stroke(); S.draw.text(c,"✂",0,0,{size:14*u+2,color:hot?P.red:P.grey}); }
-      else if(id==="cyt"){ for(var r=0;r<3;r++) B.ball(c,(r-1)*11*u,(r%2)*7*u,6*u,hot?P.acc:"#7b8694"); }
-      else if(id==="ext"){ ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(8*u,0,22*u,0,7); ctx.stroke(); ctx.setLineDash([]); }
-      ctx.restore();
-      S.draw.label(c,LAB[id],Math.max(50,Math.min(c.W-50,p[0])),p[1]+(id==="nuc"?50:38)*u+ (id==="ext"?4:0),{size:Math.max(9.5,Math.min(11.5,c.W/60)),color:hot?P.acc:P.grey});
-    }
-    function frame(dt){
-      var ctx=c.ctx, R=route(), W=c.W, H=c.H;
-      st.el.max=Math.max(0,R.path.length-1); if(st.value>st.el.max) st.set(st.el.max);
-      var key=prot.value+per.value; if(key!==lastKey){ lastKey=key; an=0; }
-      tgt=st.value; an+=(tgt-an)*Math.min(1,dt*4.5); if(Math.abs(tgt-an)<.003) an=tgt;
-      c.clear(); B.bg(c,"#fbfcfe","#eef3fa");
-      /* cellule */
-      ctx.save(); S.draw.rrect(c,10,8,W*.84,H-16,Math.min(70,H*.25)); ctx.fillStyle="#f7fbf6"; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle="#c7a96b"; ctx.stroke(); ctx.restore();
-      S.draw.text(c,"cytosol",W*.16,H-26,{size:10,color:P.grey,italic:true});
-      var cp=R.path.slice(0,Math.floor(an)+1);
-      var i; for(i=0;i<R.path.length-1;i++){ var a=P2(R.path[i]), b=P2(R.path[i+1]), on=i<an; ctx.save(); ctx.setLineDash(on?[]:[5,5]); ctx.strokeStyle=on?P.acc:"#c3ccd8"; ctx.lineWidth=on?3:2; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); ctx.restore(); }
-      var on2={}; R.path.forEach(function(id,j){ on2[id]=j; });
-      Object.keys(POS).forEach(function(id){ var j=on2[id]; organelle(id,j!==undefined&&Math.abs(j-an)<.5,j!==undefined&&j<an); });
-      /* protéine mobile */
-      var f=Math.min(Math.floor(an),R.path.length-1), g=Math.min(f+1,R.path.length-1), t=an-f, A=P2(R.path[f]), Bq=P2(R.path[g]);
-      var px=A[0]+(Bq[0]-A[0])*t, py=A[1]+(Bq[1]-A[1])*t;
-      B.glow? 0:0; S.draw.glow(c,px,py,26,P.red,.5); B.ball(c,px,py,7,P.red);
-      var cur=R.path[st.value]; ro.set(0,LAB[cur]); ro.set(1,st.value===R.path.length-1?R.dest:"…");
-      nt.set(TXT[cur]+(st.value===R.path.length-1&&R.note?" <b>"+R.note+"</b>":""),st.value===R.path.length-1&&R.note?"warn":"ok");
-    }
-    k.button("▶ Suivre la protéine",function(){ st.set(0); var s=0,m=route().path.length-1; (function go(){ if(!k._alive) return; if(s<m){ s++; st.set(s); setTimeout(go,850);} })(); },true);
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+  id: "ub-c02-voie-secretion", ch: "c02", tag: "Endomembranes · niche",
+  titre: "Voie de sécrétion : où va ma protéine ? (et si ça casse)",
+  resume: "Suis une protéine du ribosome à sa destination, dans une cellule en grand, et teste une mutation ou un inhibiteur.",
+  but: "Choisis la protéine et une perturbation, puis glisse le point orange sur la ligne de parcours, ou clique un organite. Le trajet s'arrête là où la protéine reste bloquée.",
+  aRetenir: "Les protéines sécrétées, membranaires et lysosomales sont synthétisées sur le RE rugueux (peptide signal), puis Golgi (maturation, adressage), puis vésicules. Les protéines cytosoliques, mitochondriales et nucléaires sont synthétisées par des ribosomes libres ; les deux dernières sont importées après traduction grâce à un signal (présequence, signal de localisation nucléaire).",
+  piege: "Une mutation du peptide signal d'une protéine sécrétée la laisse dans le cytosol (dégradée), pas dans le RE. L'absence de mannose-6-phosphate ne bloque pas l'enzyme lysosomale : elle est sécrétée par défaut.",
+  build: function(k, S){
+    var g = D.CEL, H = 612, c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TAU = 6.28319, G = {}, TF = 28.5, Y0 = 90, HS = 420;
+    var CO = {rib: "#13233a", cyt: "#13233a", rer: "#147083", gol: "#6236c4", ves: "#a85a00", ext: "#0f7a5c", mem: "#a04e24", end: "#2f78b5", lys: "#a02560", mit: "#a85a00", nuc: "#3c56a8", deg: "#c8372d"};
+    var LAB = {rib: "Ribosome libre", cyt: "Cytosol", rer: "RE rugueux", gol: "Golgi", ves: "Vésicule de sécrétion", ext: "Extérieur", end: "Endosome tardif", lys: "Lysosome", mit: "Mitochondrie", nuc: "Noyau", deg: "Protéasome"}, CT = {rib: "ribosome", cyt: "cytosol", rer: "RE", gol: "Golgi", ves: "vésicule", ext: "dehors", end: "endosome", lys: "lysosome", mit: "mitochondrie", nuc: "noyau", deg: "protéasome"};
+    var prot = k.select("Protéine", [["sec", "Hormone sécrétée (ex. insuline)"], ["mem", "Protéine de la membrane plasmique"], ["lyso", "Enzyme lysosomale"], ["cyt", "Enzyme cytosolique"], ["mit", "Protéine mitochondriale"], ["nuc", "Protéine nucléaire"]], "sec", function(){ stop(); depart(); });
+    var per = k.select("Perturbation", [["none", "Aucune"], ["bfa", "Inhibiteur du transport RE → Golgi (brefeldine A)"], ["sig", "Mutation du signal d'adressage"], ["m6p", "Absence de l'étiquette mannose-6-phosphate"]], "none", function(){ stop(); depart(); });
+    var sl = k.slider("Étape", 0, 4, 1, 0, "", function(v){ stop(); st.tg = Math.min(v, rt().p.length - 1); st.info = null; });
+    k.button("▶ Suivre la protéine", function(){ stop(); st.info = null; st.an = 0; st.tg = rt().p.length - 1; sl.set(st.tg); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Compartiment actuel", "Destination finale"]), nt = D.note(k);
+    var st = {T: 0, an: 0, tg: 0, al: 1, drag: 0, pris: 0, info: null};
+    var NOM = {sec: ["L'insuline", "l'insuline"], mem: ["La protéine membranaire", "la protéine"], lyso: ["L'enzyme lysosomale", "l'enzyme"], cyt: ["L'enzyme cytosolique", "l'enzyme"], mit: ["La protéine mitochondriale", "la protéine"], nuc: ["La protéine nucléaire", "la protéine"]};
+    var SIG = {sec: "peptide signal", mem: "peptide signal", lyso: "peptide signal", cyt: "aucun signal", mit: "présequence", nuc: "signal nucléaire"};
+    /* ---- trajet selon la protéine et la perturbation ---- */
+    function rt(p, q){ p = p || prot.value; q = q || per.value; var R = {p: {sec: ["rib", "rer", "gol", "ves", "ext"], mem: ["rib", "rer", "gol", "ves", "ext"], lyso: ["rib", "rer", "gol", "end", "lys"], cyt: ["rib", "cyt"], mit: ["rib", "mit"], nuc: ["rib", "nuc"]}[p], sans: 0},
+        F = {sec: ["Sécrétée hors de la cellule", ["exocytose : la vésicule fusionne avec la membrane", "la vésicule fusionne avec la membrane"], "sécrétée dans le milieu extracellulaire"], mem: ["Insérée dans la membrane", ["même route qu'une protéine sécrétée, mais elle reste ancrée", "même route, mais elle reste ancrée"], "insérée dans la membrane plasmique"], lyso: ["Livrée au lysosome", ["l'étiquette mannose-6-phosphate l'a conduite ici", "grâce au mannose-6-phosphate"], "dans la lumière du lysosome"], cyt: ["Elle reste dans le cytosol", ["pas de signal d'adressage : elle travaille sur place", "pas de signal : elle reste sur place"], "reste dans le cytosol"], mit: ["Importée dans la mitochondrie", ["après sa traduction, grâce à sa présequence", "après traduction, par sa présequence"], "importée dans la mitochondrie"], nuc: ["Importée dans le noyau", ["par un pore nucléaire, grâce à son signal", "par un pore nucléaire"], "importée dans le noyau"]}[p];
+      if (q === "bfa" && (p === "sec" || p === "mem" || p === "lyso")) return {p: ["rib", "rer"], k: "bfa", f: ["Bloquée dans le RE", ["le Golgi se désorganise : plus aucun transport vers l'avant", "le Golgi se désorganise"], "bloquée dans le RE (transport vers le Golgi arrêté)"], n: "Brefeldine A : le Golgi se désorganise et le transport du RE vers le Golgi cesse. Les protéines s'accumulent dans le RE, plus rien n'est sécrété."};
+      if (q === "sig" && p === "nuc") return {p: ["rib", "cyt"], k: "sig", f: ["Elle reste dans le cytosol", ["sans signal, les pores du noyau ne l'importent pas", "sans signal, pas d'import"], "reste dans le cytosol (signal absent)"], n: "Sans signal de localisation nucléaire, la protéine n'est pas importée : elle reste dans le cytosol."};
+      if (q === "sig" && p !== "cyt") return {p: ["rib", "cyt", "deg"], k: "sig", f: ["Dégradée par le protéasome", ["sans signal, elle reste dans le cytosol, puis elle est découpée", "sans signal : cytosol, puis découpée"], "restée dans le cytosol, puis dégradée"], n: "Sans signal d'adressage, la protéine n'atteint pas son compartiment : elle reste dans le cytosol, où elle est ubiquitinée puis dégradée par le protéasome."};
+      if (q === "m6p" && p === "lyso") return {p: ["rib", "rer", "gol", "ves", "ext"], k: "m6p", f: ["Sécrétée par défaut", ["sans mannose-6-phosphate, le lysosome manque d'enzyme", "le lysosome manque d'enzyme"], "sécrétée hors de la cellule : le lysosome en manque"], n: "Sans l'étiquette mannose-6-phosphate (M6P), les enzymes lysosomales sont sécrétées ; les lysosomes se chargent de substrats non digérés (maladie à inclusions)."};
+      R.f = F; if (q !== "none"){ R.sans = 1; R.n = "Cette perturbation ne change rien pour cette protéine : trajet inchangé."; } return R; }
+    var TXT = {rib: "Traduction par un ribosome libre. Si un peptide signal du RE apparaît, le ribosome est amené sur le RE (import cotraductionnel).", cyt: "Traduction terminée : la protéine se replie dans le cytosol.", rer: "Translocation dans le RE rugueux : repliement, glycosylation initiale.", gol: "Maturation dans le Golgi ; triage ; ajout du mannose-6-phosphate pour les enzymes lysosomales.", ves: "Une vésicule bourgeonne de la face trans du Golgi et gagne la membrane.", ext: "Fusion de la vésicule avec la membrane : exocytose, ou insertion dans la membrane.", end: "La vésicule fusionne avec l'endosome tardif, plus acide.", lys: "Lysosome : hydrolases actives à pH ≈ 5.", mit: "Import post-traductionnel par les translocases des deux membranes mitochondriales.", nuc: "Entrée par les pores nucléaires (signal de localisation nucléaire).", deg: "Protéine mal adressée : ubiquitinée, puis dégradée par le protéasome."};
+    function depart(){ st.an = 0; st.tg = 0; sl.set(0); st.info = null; st.al = 1; sl.el.max = rt().p.length - 1; sl.set(0); }
+    function stop(){ if (!demo.on) return; demo.stop(); st.al = 1; sl.el.max = rt().p.length - 1; st.tg = Math.round(st.an); sl.set(st.tg); }
+    function start(){ drive(0); }
+    /* ---- démo ---- */
+    function cle(t, L){ if (t <= L[0][0]) return L[0][1]; for (var i = 1; i < L.length; i++) if (t < L[i][0]) return D.lerp(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; }
+    function drive(t){ var a = t < 12.2 ? 0 : t < 19 ? 1 : 2, p = ["sec", "sec", "lyso"][a], q = ["none", "sig", "m6p"][a]; if (prot.value !== p) prot.set(p); if (per.value !== q) per.set(q);
+      st.an = a === 0 ? cle(t, [[1.3, 0], [3.7, 1], [4.1, 1], [5.9, 2], [6.3, 2], [7.9, 3], [8.3, 3], [9.9, 4]]) : a === 1 ? cle(t, [[13.4, 0], [14.9, 1], [15.2, 1], [17, 2]]) : cle(t, [[20.4, 1.6], [20.9, 2], [21.3, 2], [22.9, 3], [23.1, 3], [24.6, 4]]);
+      st.al = Math.min(a < 2 ? D.u([12.2, 19][a] - t, 0, 0.3) : D.u(28.5 - t, 0, 0.3), a ? D.u(t, [0, 12.2, 19][a], [0, 12.5, 19.3][a]) : 1); var n = rt().p.length - 1; if (+sl.el.max !== n) sl.el.max = n; sl.set(Math.round(st.an)); st.tg = st.an; }
+    function titre(t){ return D.titre(t, [[0, ["Comment l'insuline sort-elle ?", "Comment sort l'insuline ?"], ["une cellule du pancréas la fabrique et l'exporte", "une cellule du pancréas l'exporte"]],
+      [1.5, "1. Elle entre dans le RE", ["son peptide signal amène le ribosome sur le RE rugueux", "son peptide signal l'y amène"], "rer"],
+      [4, ["2. Le Golgi la modifie, la trie", "2. Le Golgi la trie"], ["elle y arrive dans une vésicule", "elle y arrive dans une vésicule"], "gol"],
+      [6.2, "3. Une vésicule l'emporte", ["elle bourgeonne du Golgi, vers la membrane", "du Golgi vers la membrane"], "ves"],
+      [8.3, ["4. Exocytose : elle est dehors", "4. Exocytose : dehors !"], ["4 étapes, toujours dans cet ordre", "4 étapes, toujours dans cet ordre"], "ext"],
+      [12.2, "Et sans peptide signal ?", ["une mutation l'a effacé : rien ne guide plus le ribosome", "une mutation l'a effacé"]],
+      [14.9, ["Jamais exportée : dégradée", "Jamais exportée : dégradée"], ["elle reste dans le cytosol, le protéasome la découpe", "dans le cytosol, puis découpée"], "deg"],
+      [19, ["Enzyme du lysosome, sans M6P ?", "Enzyme lysosomale sans M6P ?"], ["l'étiquette mannose-6-phosphate manque à la sortie du Golgi", "l'étiquette du Golgi manque"]],
+      [23.1, ["Elle sort : sécrétée par défaut", "Sécrétée par défaut"], ["le lysosome manque alors d'enzyme", "le lysosome manque alors d'enzyme"], "ext"]]); }
+    /* ---- plan de la scène, en px logiques ---- */
+    function plan(W){ if (G.W === W) return G.L; var mob = W < 430, sw = W - 20, ew = mob ? 60 : Math.round(sw * 0.17), L = {mob: mob, x0: 10, cw: sw - ew, ew: ew, xm: 10 + sw - ew, q: mob ? 15.6 : 19.6}; L.r = 3.1 * L.q; L.nx = 10 + L.r + (mob ? 13 : 22); L.ny = Y0 + L.r + 18; function P(a, b){ return [10 + a * L.cw, Y0 + b * HS]; }
+      L.N = {rib: P(0.80, 0.135), cyt: P(mob ? 0.665 : 0.645, 0.315), deg: P(mob ? 0.84 : 0.8, 0.30), gol: P(mob ? 0.68 : 0.66, 0.545), ves: [L.xm - (mob ? 24 : 34), Y0 + 0.72 * HS], end: P(0.54, 0.79), lys: P(0.24, 0.85), mit: P(mob ? 0.21 : 0.2, 0.615), nuc: [L.nx, L.ny], ext: [L.xm + ew * 0.52, Y0 + 0.72 * HS]};
+      L.ro = 4.05 + 2 * 0.94; L.P = g.rerP(0, 0, 4.05, 0.94, 3, 0.06, 1.92); L.R = g.rang(L.P, 0.31, 0.34); function re(a, d){ var R = (L.ro + (d || 0)) * L.q; return [L.nx + R * Math.cos(a), L.ny + R * Math.sin(a)]; } L.re = re; L.N.rer = re(0.78); L.dk = re(0.3, 0.56); L.gs = mob ? 82 : 104; L.ga = 0.3; var u = [Math.cos(L.ga), Math.sin(L.ga)], e = L.gs * 0.115; L.cis = [L.N.gol[0] - u[0] * 2 * e, L.N.gol[1] - u[1] * 2 * e]; L.tra = [L.N.gol[0] + u[0] * 2 * e, L.N.gol[1] + u[1] * 2 * e]; L.rv = mob ? 18 : 23; L.rp = mob ? 7.6 : 9.6; G.W = W; G.L = L; return L; }
+    function mixp(a, b, u){ return [D.lerp(a[0], b[0], u), D.lerp(a[1], b[1], u)]; }
+    function par(a, w, b, u){ var cx = 2 * w[0] - (a[0] + b[0]) / 2, cy = 2 * w[1] - (a[1] + b[1]) / 2, v = 1 - u; return [v * v * a[0] + 2 * u * v * cx + u * u * b[0], v * v * a[1] + 2 * u * v * cy + u * u * b[1]]; }
+    /* position de la protéine suivie : an entre deux étapes du trajet */
+    function lieu(L, R, an){ var n = R.p.length - 1, i = Math.min(n, Math.floor(an + 1e-6)), s = an - i, A = R.p[i], B = R.p[Math.min(n, i + 1)], N = L.N, o = {env: 0, rib: null, ch: 0, om: 0, frag: 0, al: 1, pl: 1}, q, e; if (i === n) s = 0; if (s < 1e-6 && i > 0){ A = R.p[i - 1]; B = R.p[i]; s = 1; } var a = D.ease(s);
+      if (A === "rib" && s === 0){ o.rib = N.rib; o.ch = 0.45; o.p = null; return o; }
+      if (A === "rib"){ if (B === "rer"){ if (s < 0.45){ o.rib = mixp(N.rib, L.dk, D.ease(s / 0.45)); o.ch = D.lerp(0.45, 0.55, s / 0.45); o.p = null; } else { e = (s - 0.45) / 0.55; o.rib = L.dk; o.ra = 1 - D.u(e, 0.55, 0.9); o.ch = 0.55; o.tr = D.u(e, 0, 0.45); o.pl = D.ease(D.u(e, 0.2, 0.5)); o.p = L.re(D.lerp(0.3, 0.78, D.ease(D.u(e, 0.35, 1)))); } return o; }
+        e = D.ease(D.u(s, 0.3, 1)); o.rib = N.rib; o.ra = 1 - D.u(s, 0.55, 0.9); o.ch = D.lerp(0.45, 1, D.u(s, 0, 0.28)); o.pl = D.ease(D.u(s, 0.24, 0.4)); o.fin = o.pl; var dep = [N.rib[0], N.rib[1] + 22]; o.p = B === "mit" ? par(dep, [L.x0 + 0.56 * L.cw, Y0 + 0.46 * HS], N.mit, e) : B === "nuc" ? mixp(dep, [N.nuc[0] + L.r * 0.34, N.nuc[1] + L.r * 0.1], e) : mixp(dep, N.cyt, e); return o; }
+      if (B === "gol"){ e = D.ease(D.u(s, 0, 0.78)); o.p = s < 0.78 ? mixp(N.rer, [L.cis[0] - 10, L.cis[1] - 4], e) : mixp([L.cis[0] - 10, L.cis[1] - 4], N.gol, D.ease((s - 0.78) / 0.22)); o.env = Math.min(D.u(s, 0.02, 0.16), 1 - D.u(s, 0.7, 0.82)); o.er = L.rv * 0.72; return o; }
+      if (A === "gol"){ q = B === "end" ? [N.end[0], N.end[1]] : N.ves; o.p = s < 0.3 ? mixp(N.gol, L.tra, D.ease(s / 0.3)) : mixp(L.tra, q, D.ease((s - 0.3) / 0.7)); o.env = D.u(s, 0.26, 0.42); o.er = L.rv * D.lerp(0.7, 1, D.u(s, 0.3, 0.7)); if (B === "end") o.env *= 1 - D.u(s, 0.86, 1); o.jaune = 1; return o; }
+      if (A === "ves"){ var bx = L.xm - L.rv; if (s < 0.3){ o.p = mixp(N.ves, [bx, N.ves[1]], D.ease(s / 0.3)); o.env = 1; o.er = L.rv; o.jaune = 1; return o; } e = (s - 0.3) / 0.7; o.om = Math.max(0.5, 2 * L.rv * (1 - D.ease(D.u(e, 0.1, 0.9)))); if (e >= 0.9) o.om = 0; o.p = prot.value === "mem" ? mixp([bx, N.ves[1]], [L.xm, N.ves[1]], D.ease(D.u(e, 0.2, 0.9))) : mixp([bx, N.ves[1]], N.ext, D.ease(D.u(e, 0.15, 1))); return o; }
+      if (A === "end"){ o.p = mixp(N.end, N.lys, a); o.env = Math.min(D.u(s, 0.05, 0.25), 1 - D.u(s, 0.75, 0.95)); o.er = L.rv * 0.85; o.bleu = 1; return o; }
+      if (B === "deg"){ o.p = mixp(N.cyt, N.deg, D.ease(D.u(s, 0, 0.6))); o.al = 1 - D.u(s, 0.58, 0.76); o.frag = D.u(s, 0.66, 1); return o; }
+      o.p = mixp(N[A], N[B], a); return o; }
+    function prt(ctx, x, y, r, al, dk){ var p = dk ? ["#ffd9b8", "#ff9a5c", "#d9581f"] : ["#ffd2ae", "#e8622c", "#a83408"], bo = dk ? "#5a1f06" : "#8c2b06"; if (al <= 0.01) return; ctx.save(); ctx.globalAlpha *= al; D.disc(ctx, x, y, r * 3.1, D.rad(ctx, x, y, r * 0.5, r * 3.1, [[0, "rgba(255,150,40,.6)"], [1, "rgba(255,150,40,0)"]])); [[0, 0, 1], [0.72, 0.4, 0.74], [-0.58, 0.62, 0.72]].forEach(function(z){ g.boule(ctx, x + z[0] * r, y + z[1] * r, r * z[2], p, bo, 0.9); }); ctx.restore(); }
+    function bulle(ctx, x, y, r, al, kd, dk){ if (al <= 0.01) return; var C = kd === 1 ? (dk ? [["#8a6a3a", "#5d4420", "#3d2b10"], "#ffc877"] : [["#fffaf0", "#fbe6bd", "#eec981"], "#a86b12"]) : kd === 2 ? (dk ? [["#35628f", "#24466a", "#172f4b"], "#8cc6f4"] : [["#f4fafe", "#cfe5f6", "#9cc6e6"], "#2f78b5"]) : [g.p.ves, g.p.ves[2]]; ctx.save(); ctx.globalAlpha *= al; g.boule(ctx, x, y, r, C[0], C[1], 1.6); ctx.restore(); }
+    /* ribosome et chaîne naissante ; ang = direction de sortie de la chaîne */
+    function ribo(ctx, x, y, R, ch, ang, al, mut, tr, dk){ if (al <= 0.01) return; var n = Math.round(ch * 15), i, C = dk ? ["#f4f7fd", "#c3cfe6", "#8d9dbd"] : ["#7f8fae", "#46567a", "#28344f"], E = dk ? "#e8eefc" : "#1d2740", p = dk ? ["#ffd9b8", "#ff9a5c", "#d9581f"] : ["#ffd2ae", "#e8622c", "#a83408"], s = dk ? ["#d8ffe9", "#5fd3a0", "#1f8f63"] : ["#c9f3de", "#1d9a6c", "#0a5a3d"], gr = dk ? ["#8d9bb3", "#5c6a84", "#3b475e"] : ["#eef1f5", "#aab4c3", "#7f8a9b"], ca = Math.cos(ang), sa = Math.sin(ang), B = []; ctx.save(); ctx.globalAlpha *= al;
+      for (i = 0; i < n; i++){ var d = R * 0.9 + (n - i) * 4.6, w = 7 * Math.sin(i * 0.95 + st.T * 1.5) * Math.min(1, (n - i) / 4); B.push([x + ca * d - sa * w, y + sa * d + ca * w, i < 4]); } if (B.length > 1 && !(tr >= 1)){ ctx.save(); ctx.globalAlpha *= 1 - (tr || 0); g.pts(ctx, B.concat([[x, y]])); ctx.strokeStyle = dk ? "#ffb98a" : "#b8481a"; ctx.lineWidth = 1.8; ctx.stroke(); B.forEach(function(b){ g.boule(ctx, b[0], b[1], b[2] ? 3.9 : 3.3, b[2] ? (mut ? gr : s) : p); }); ctx.restore(); }
+      g.boule(ctx, x - ca * R * 0.75, y - sa * R * 0.75, R * 0.74, C, E, 1); g.boule(ctx, x, y, R, C, E, 1); ctx.restore(); }
+    function proteasome(ctx, x, y, h, dk){ var w = h * 0.62, i, C = dk ? ["#6f89b8", "#9fb6e0", "#4a628f"] : ["#8aa0c2", "#e3ebf6", "#6f86ab"]; [-2, -1, 0, 1, 2].forEach(function(j){ var ou = Math.abs(j) === 2, ww = ou ? w * 0.72 : w, hh = h * 0.2; D.rr(ctx, x - ww / 2, y + j * h * 0.19 - hh / 2, ww, hh, hh * 0.45); ctx.fillStyle = D.lin(ctx, x - ww / 2, 0, x + ww / 2, 0, ou ? (dk ? [[0, "#a2554c"], [0.4, "#e08a80"], [1, "#7c3a33"]] : [[0, "#d98b82"], [0.4, "#fbdcd8"], [1, "#b9564b"]]) : [[0, C[0]], [0.38, C[1]], [1, C[2]]]); ctx.fill(); ctx.strokeStyle = ou ? (dk ? "#ffb3ab" : "#9c3a30") : (dk ? "#c9d8f4" : "#4c6288"); ctx.lineWidth = 1; ctx.stroke(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), on = demo.on, t = demo.t, L = plan(W), R = rt(), N = L.N, n = R.p.length - 1, an = D.clamp(st.an, 0, n), cur = R.p[Math.round(an)], fini = an > n - 0.03, O = lieu(L, R, an), bfa = R.k === "bfa", mut = per.value === "sig" && prot.value !== "cyt", T = st.T, i, mob = L.mob;
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, [[D.pick(ctx, h[1], mob ? 23 : 27, 800, W - 50), h[3] ? CO[h[3]] : D.INK]], h[2]); }
+      else if (st.info) D.head(ctx, W, [[LAB[st.info] + " : pas sur son trajet", CO[st.info]]], [NOM[prot.value][0] + " n'y passe pas", "elle n'y passe pas"]);
+      else if (fini) D.head(ctx, W, [[R.f[0], CO[R.p[n]]]], R.f[1]);
+      else D.head(ctx, W, [[(Math.round(an) ? Math.round(an) + ". " : "") + LAB[cur], CO[cur]]], {rib: [NOM[prot.value][0] + " : la traduction commence", "la traduction commence"], cyt: ["elle se replie dans le cytosol"], rer: ["elle y entre, s'y replie et reçoit des sucres", "elle y entre et s'y replie"], gol: ["elle y est modifiée puis triée"], ves: ["elle attend près de la membrane"], end: ["compartiment de tri, déjà acide"], mit: ["elle y entre après sa traduction"], nuc: ["elle y entre par un pore"], deg: ["elle y est découpée en morceaux"], lys: ["l'endosome l'y apporte"], ext: ["la vésicule fusionne avec la membrane"]}[cur]);
+      /* ---- la cellule ---- */
+      D.card(ctx, 10, Y0, W - 20, HS); G.hit = []; var q = L.q, sur = {}; R.p.forEach(function(z, j){ sur[z] = j; }); function al(z){ return sur[z] != null ? 1 : 0.62; }
+      ctx.save(); D.rr(ctx, 11, Y0 + 1, W - 22, HS - 2, 12); ctx.clip(); D.raw(ctx, function(){ g.rot = 0; var p = g.set(ctx, 1); ctx.fillStyle = D.lin(ctx, L.xm, 0, W - 10, 0, dk ? [[0, "#1f4468"], [1, "#1a3049"]] : [[0, "#cfe7f6"], [1, "#eef7fc"]]); ctx.fillRect(10, Y0, W, HS);
+        /* contour : bord droit de la cellule, avec la poche d'exocytose */
+        var C = [[-20, Y0 - 30], [L.xm - 16, Y0 - 30]], ye = N.ves[1], y; function bx(y){ return L.xm - 5 * Math.pow((y - ye) / (HS * 0.5), 2) * 2.2 + 1.2 * Math.sin(y / 40 + T * 0.8) * Math.min(1, Math.abs(y - ye) / 90); } var pO = O.om, rv = L.rv, gap = pO > rv ? Math.sqrt(Math.max(0, rv * rv - (pO - rv) * (pO - rv))) : pO > 0 ? rv : 0;
+        for (y = Y0 - 20; y < ye - Math.max(rv, 20); y += 8) C.push([bx(y), y]); if (pO > 0.3){ var hh = Math.max(gap, 3), r = (hh * hh + pO * pO) / (2 * pO), cx = L.xm - pO + r, a0 = Math.atan2(-hh, pO - r), b0 = -TAU - a0; for (i = 0; i <= 22; i++){ var z = D.lerp(a0, b0, i / 22); C.push([cx + r * Math.cos(z), ye + r * Math.sin(z)]); } } for (y = ye + Math.max(rv, 20); y < Y0 + HS + 30; y += 8) C.push([bx(y), y]); C.push([-20, Y0 + HS + 30]);
+        ctx.save(); if (!dk){ ctx.shadowColor = p.omb; ctx.shadowBlur = 12; ctx.shadowOffsetX = 3; } g.pts(ctx, C, 1); ctx.fillStyle = D.rad(ctx, 10 + L.cw * 0.45, Y0 + HS * 0.4, 30, HS * 0.75, [[0, p.cyt[0]], [0.55, p.cyt[1]], [1, p.cyt[2]]]); ctx.fill(); ctx.restore(); g.pts(ctx, C, 1); ctx.strokeStyle = p.memb; ctx.lineWidth = 6.5; ctx.lineJoin = "round"; ctx.stroke(); ctx.strokeStyle = dk ? "#8a5a3c" : "#f3d9c4"; ctx.lineWidth = 2.6; ctx.stroke();
+        /* halo de l'étape en cours */
+        if (cur !== "rib" && cur !== "cyt" && cur !== "ext"){ var hz = cur === "rer" ? [N.rer[0] - 14, N.rer[1] - 14, 62] : cur === "nuc" ? [N.nuc[0], N.nuc[1], L.r * 1.5] : [N[cur][0], N[cur][1], {gol: L.gs * 0.8, mit: 60, lys: 46, end: 40, deg: 42, ves: 36}[cur]]; D.disc(ctx, hz[0], hz[1], hz[2], D.rad(ctx, hz[0], hz[1], hz[2] * 0.3, hz[2], dk ? [[0, "rgba(255,190,90,.34)"], [1, "rgba(255,190,90,0)"]] : [[0, "rgba(255,170,50,.42)"], [1, "rgba(255,170,50,0)"]])); }
+        /* noyau et RE */
+        ctx.save(); ctx.translate(L.nx, L.ny); ctx.scale(q, q); g.set(ctx, q); ctx.save(); ctx.globalAlpha *= al("nuc") * 0.5 + 0.5; g.noyau(ctx, 0, 0, 3.1, {T: T, np: 18}); ctx.restore(); ctx.save(); ctx.globalAlpha *= sur.rer != null ? 1 : 0.7; g.tube(ctx, L.P, 0.52, g.p.rer[0], g.p.rer[1]); g.ribs(ctx, L.R, 0.1); ctx.restore(); ctx.restore(); g.set(ctx, 1);
+        /* mitochondrie, protéasome, endosome, lysosome */
+        ctx.save(); ctx.globalAlpha *= al("mit"); g.mito(ctx, N.mit[0], N.mit[1] + 1.5 * Math.sin(T * 0.8), mob ? 72 : 92, mob ? 30 : 37, -0.2 + 0.03 * Math.sin(T * 0.7)); ctx.restore(); ctx.save(); ctx.globalAlpha *= al("deg"); proteasome(ctx, N.deg[0], N.deg[1], mob ? 40 : 46, dk); ctx.restore();
+        ctx.save(); ctx.globalAlpha *= al("end"); bulle(ctx, N.end[0], N.end[1] + Math.sin(T), mob ? 18 : 22, 1, 2, dk); ctx.restore(); ctx.save(); ctx.globalAlpha *= al("lys"); g.lyso(ctx, N.lys[0], N.lys[1] + Math.cos(T * 0.9), mob ? 24 : 29); ctx.restore();
+        /* Golgi, en place ou désorganisé */
+        if (!bfa) g.golgi(ctx, N.gol[0], N.gol[1], L.gs, L.ga); else { ctx.save(); ctx.globalAlpha *= 0.2; g.golgi(ctx, N.gol[0], N.gol[1], L.gs, L.ga); ctx.restore(); for (i = 0; i < 11; i++){ var ab = i * 2.4 + T * 0.12, rb = L.gs * (0.14 + 0.045 * i); bulle(ctx, N.gol[0] + rb * Math.cos(ab) * 0.8, N.gol[1] + rb * Math.sin(ab), 4 + (i * 7) % 5, 0.9, 0, dk); } }
+        /* trafic de fond : petites vésicules */
+        if (!bfa) for (i = 0; i < 5; i++){ var u = (T * 0.13 + i * 0.2) % 1, a1 = i % 2 ? L.re(0.5 + 0.1 * i, 0.3) : [L.tra[0], L.tra[1] + (i - 2) * 12], b1 = i % 2 ? [L.cis[0] - 4, L.cis[1] + (i - 2) * 14] : [L.xm - 8, N.ves[1] + (i - 2) * (mob ? 32 : 40) - (i === 2 ? 70 : 0)], pp = mixp(a1, b1, D.ease(u)); bulle(ctx, pp[0], pp[1], mob ? 5 : 6.5, 0.62 * Math.min(1, u * 8, (1 - u) * 8), i % 2 ? 0 : 1, dk); }
+        if (bfa){ var xa = mixp(N.rer, L.cis, 0.5); ctx.strokeStyle = dk ? "#ff8a80" : "#c8372d"; ctx.lineWidth = 3.4; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(xa[0] + 20, xa[1] - 34); ctx.quadraticCurveTo(xa[0] + 4, xa[1] + 4, xa[0] - 30, xa[1] + 26); ctx.stroke(); ctx.setLineDash([]); }
+        /* la protéine suivie */
+        ctx.save(); ctx.globalAlpha *= st.al; if (O.rib){ var ver = R.p[1] === "rer" && an > 0 ? D.ease(D.u(an, 0.15, 0.42)) : 0, dir = D.lerp(Math.PI * 0.62, Math.PI + 0.3, ver); ribo(ctx, O.rib[0], O.rib[1], mob ? 10.5 : 13, O.ch * (1 - (O.fin || 0)), dir, O.ra == null ? 1 : O.ra, mut, O.tr, dk); }
+        if (O.p){ bulle(ctx, O.p[0], O.p[1], O.er || rv, O.env, O.jaune ? 1 : O.bleu ? 2 : 0, dk); prt(ctx, O.p[0], O.p[1] + Math.sin(T * 1.6), L.rp * (0.4 + 0.6 * O.pl), O.al * Math.min(1, O.pl * 2), dk); if (prot.value === "lyso" && an >= 2 && O.al > 0.1){ var mp = [O.p[0] + L.rp * 1.5, O.p[1] - L.rp * 1.6]; if (per.value === "m6p"){ ctx.strokeStyle = dk ? "#ff8a80" : "#c8372d"; ctx.lineWidth = 1.6; ctx.setLineDash([2.5, 2]); ctx.beginPath(); ctx.arc(mp[0], mp[1], 5, 0, TAU); ctx.stroke(); ctx.setLineDash([]); } else g.boule(ctx, mp[0], mp[1], 5, dk ? ["#ffffff", "#c9a7ff", "#7b4fd6"] : ["#f2e8ff", "#8b5be0", "#4f2a9c"], dk ? "#e9dcff" : "#3d1f80", 1); } }
+        if (O.frag > 0) for (i = 0; i < 7; i++){ var af = (i % 2 ? Math.PI : 0) + (i - 3) * 0.3, rf = (mob ? 24 : 30) * (1 + 0.16 * (i % 3)) * D.ease(O.frag); g.boule(ctx, Math.min(L.xm - 14, N.deg[0] + rf * 1.15 * Math.cos(af)), N.deg[1] + (mob ? 4 : 6) + rf * 0.95 * Math.sin(af), 3.2, dk ? ["#ffd9b8", "#ff9a5c", "#d9581f"] : ["#ffd2ae", "#e8622c", "#a83408"], dk ? "#5a1f06" : "#8c2b06", 0.7); } ctx.restore(); });
+      /* ---- noms ---- */
+      function nom(z, tx, x, y, a){ var s = mob ? 13 : 14.5, w = D.tw(ctx, tx, s, 800), x1 = a === "left" ? x + w / 2 : a === "right" ? x - w / 2 : x; x1 = D.clamp(x1, 15 + w / 2, (z === "ext" ? W - 13 : L.xm - 5) - w / 2); ctx.save(); ctx.globalAlpha = z === cur ? 1 : sur[z] != null ? 0.92 : 0.72; D.T(ctx, tx, x1, y, {s: s, w: 800, c: CO[z === "ext" && prot.value === "mem" ? "ext" : z], halo: z === "nuc" ? (dk ? "rgba(50,70,130,.95)" : "rgba(222,230,250,.96)") : z === "ext" ? false : dk ? "rgba(26,40,66,.92)" : "rgba(255,249,242,.94)", hw: 4.5}); ctx.restore(); }
+      nom("nuc", "noyau", N.nuc[0], N.nuc[1] - L.r * 0.52); nom("rer", "RE rugueux", L.nx + (mob ? -2 : 6), L.ny + (L.ro + 0.95) * q); nom("gol", bfa ? "Golgi désorganisé" : "Golgi", N.gol[0] + (mob ? 8 : 0), N.gol[1] + L.gs * 0.69); nom("mit", "mitochondrie", N.mit[0], N.mit[1] + (mob ? 30 : 36)); nom("deg", "protéasome", N.deg[0], N.deg[1] + (mob ? 32 : 37)); nom("end", "endosome", N.end[0], N.end[1] + (mob ? 30 : 35)); nom("lys", mob ? "lysosome" : "lysosome, pH ≈ 5", N.lys[0], N.lys[1] + (mob ? 36 : 42)); if (sur.ves != null && Math.abs(an - 3) < 0.9) nom("ves", "vésicule", N.ves[0], N.ves[1] + L.rv + 14); if (sur.cyt != null && an > 0.3 && an < 1.6) nom("cyt", "cytosol", N.cyt[0], N.cyt[1] - (mob ? 24 : 30)); nom("ext", mob ? "dehors" : "extérieur", L.xm + L.ew / 2 + 2, Y0 + 22);
+      if (an < 0.95 || O.rib && (O.ra == null || O.ra > 0.5)) nom("rib", "ribosome", N.rib[0] + (mob ? 4 : 0), N.rib[1] - (mob ? 30 : 34));
+      if (an < 0.3 && st.al > 0.5) D.tag(ctx, mut ? "signal muté" : SIG[prot.value], D.clamp(N.rib[0] - (mob ? 0 : 8), 80, L.xm - 66), N.rib[1] + (mob ? 42 : 48), {s: 13, c: mut ? D.RED : prot.value === "cyt" ? D.MUT : D.GREEN});
+      if (bfa){ var xb = mixp(N.rer, L.cis, 0.5); D.tag(ctx, "bloqué", xb[0] + (mob ? 6 : 10), xb[1] + 2, {s: 13.5, bg: dk ? "#b8372e" : "#c8372d"}); }
+      if (prot.value === "lyso" && an >= 1.95 && an < 2.4 && st.al > 0.5) D.tag(ctx, per.value === "m6p" ? "pas de M6P" : "étiquette M6P", D.clamp(N.gol[0] - (mob ? 12 : 46), 80, L.xm - 62), N.gol[1] - L.gs * 0.62 - (mob ? 2 : 6), {s: 13, c: per.value === "m6p" ? D.RED : "#6236c4"});
+      if (!on && !st.pris && O.p && !fini) D.appel(ctx, O.p[0], O.p[1], 14, D.ORANGE, T);
+      ctx.restore(); Object.keys(N).forEach(function(z){ if (z !== "cyt" && (z !== "ves" || sur.ves != null)) G.hit.push([z, N[z][0], N[z][1], {nuc: L.r, rer: 0, gol: L.gs * 0.45, mit: 42, ext: L.ew / 2}[z] || 28]); }); G.hit.push(["rer", N.rer[0] - 16, N.rer[1] - 14, 34], ["rer", L.nx - 4, L.ny + L.ro * q * 0.86, 30]);
+      /* ---- ligne de parcours ---- */
+      var YA = Y0 + HS + 8, HA = H - 10 - YA; D.card(ctx, 10, YA, W - 20, HA); var xa0 = mob ? 42 : 62, xa1 = W - xa0, yl = YA + 32, X = function(v){ return n ? D.lerp(xa0, xa1, v / n) : xa0; }; G.li = {L: xa0, R: xa1, T: YA, B: YA + HA, n: n};
+      D.line(ctx, [[xa0, yl], [xa1, yl]], dk ? "#4b5f82" : "#c3ccd8", 5); D.line(ctx, [[xa0, yl], [X(an), yl]], R.k ? D.RED : D.GREEN, 5); R.p.forEach(function(z, j){ var ok = an >= j - 0.02; D.raw(ctx, function(){ D.disc(ctx, X(j), yl, j ? 11 : 7, ok ? D.nt(ctx, CO[z]) : dk ? "#24344f" : "#ffffff"); }); ctx.strokeStyle = ok ? CO[z] : D.MUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(j), yl, j ? 11 : 7, 0, TAU); ctx.stroke(); D.raw(ctx, function(){ if (j) D.T(ctx, j, X(j), yl + 0.5, {s: 13, w: 800, c: ok ? (dk ? "#0f1a2c" : "#ffffff") : dk ? "#a9b8d0" : "#5f6b7a"}); });
+        var tl = j === n && prot.value === "mem" && z === "ext" ? "membrane" : CT[z], sl2 = mob ? 12.3 : 14, wl2 = D.tw(ctx, tl, sl2, 800) / 2; D.T(ctx, tl, D.clamp(X(j), 17 + wl2, W - 17 - wl2), yl + 30, {s: sl2, w: 800, c: Math.abs(an - j) < 0.5 ? CO[z] : D.MUT}); });
+      if (R.k === "bfa"){ D.T(ctx, "✕", xa1 + (mob ? 24 : 30), yl, {s: 17, w: 800, c: D.RED}); }
+      if (Math.abs(an - Math.round(an)) > 0.06 || !on){ D.raw(ctx, function(){ D.disc(ctx, X(an), yl, 8, "#ffffff"); D.disc(ctx, X(an), yl, 5.6, "#e8622c"); }); if (!on && !st.pris) D.appel(ctx, X(an), yl, 12, D.ORANGE, T); }
+      V.end();
+      ro.set(0, Math.abs(an - Math.round(an)) > 0.25 ? "en route…" : cur === "ext" && prot.value === "mem" ? "Membrane plasmique" : LAB[cur]); ro.set(1, fini ? R.f[2] : "?");
+      if (st.info) nt("<b>" + LAB[st.info] + ".</b> " + TXT[st.info] + " " + NOM[prot.value][0] + " n'y passe pas dans ce cas."); else nt(TXT[cur] + (R.n && (fini || R.sans) ? " <b>" + R.n + "</b>" : "") + " Schéma : tailles non respectées.", fini && R.k ? "warn" : ""); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, z){ var p = V.pt(z), li = G.li, il = li && p.y > li.T && p.y < li.B, h = null, bd = 1e9; (G.hit || []).forEach(function(q){ var d = Math.hypot(p.x - q[1], p.y - q[2]); if (d < q[3] && d < bd){ bd = d; h = q[0]; } }); if (type === "move"){ c.cv.style.cursor = il ? "ew-resize" : h ? "pointer" : "default"; return; }
+      if (type === "down"){ if (il){ stop(); st.drag = 1; st.pris = 1; st.info = null; } else if (h){ stop(); st.pris = 1; var j = rt().p.indexOf(h); if (j >= 0){ st.tg = j; sl.set(j); st.info = null; } else st.info = h; } }
+      if (type !== "up" && st.drag && li){ st.an = st.tg = D.clamp((p.x - li.L) / (li.R - li.L) * li.n, 0, li.n); sl.set(Math.round(st.an)); } if (type === "up" && st.drag){ st.drag = 0; st.tg = Math.round(st.an); } k.redraw(); });
+    sl.el.max = 4; start(); k.draw(function(){ render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (!st.drag){ var d = st.tg - st.an; st.an += D.clamp(d, -dt * 1.6, dt * 0.62); } render(); }).play();
   }
 });
+})();
+/* </v8 ub-c02-voie-secretion> */
 
 /* BIO3D-BEGIN:s_c02_cellule.js */
 (function(){

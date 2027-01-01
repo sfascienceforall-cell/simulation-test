@@ -554,101 +554,82 @@ SFA.sim({
 });
 
 /* ---------- VIH ---------- */
+/* <v8 b5-c05-vih> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : un vaisseau en coupe et en volume, les lymphocytes T CD4 emportés par le sang, le virus qui les détruit ; la gélule se glisse sur la courbe */
+var H = 620, BL = "#1a5fa8", RO = "#c8372d", VE = "#0f7a5c", VI = "#7a4fb8";
 SFA.sim({
   id: "b5-c05-vih", ch: "c05", tag: "Santé",
   titre: "VIH : les lymphocytes CD4 et le traitement",
   resume: "Le virus détruit les lymphocytes T CD4 ; le traitement bloque sa multiplication. Quand commencer ?",
-  but: "Regarde une goutte de sang au fil des années : les virus infectent les lymphocytes T CD4, s'y multiplient et les détruisent. Choisis la charge virale de base, puis glisse le comprimé sur le graphique pour choisir l'année du début du traitement antirétroviral. Défi : trouve la dernière année où l'on peut commencer le traitement sans que les CD4 passent jamais sous 200 /µL.",
-  aRetenir: "Le VIH infecte les lymphocytes T CD4 : leur nombre baisse lentement (en moyenne, sur des années) puis l'organisme n'est plus protégé : infections opportunistes (SIDA). Un traitement antirétroviral bloque la multiplication du virus : la charge virale devient indétectable, les CD4 remontent, et la personne ne transmet plus le virus.",
-  piege: "Être séropositif n'est pas être au stade SIDA : c'est pendant des années sans symptômes. Et il n'existe pas de vaccin ni de guérison pour le VIH : le traitement est à vie. Valeurs moyennes d'un modèle simplifié ; l'évolution individuelle varie beaucoup. En pratique, on recommande aujourd'hui de traiter dès le diagnostic.",
+  but: "Regarde le sang au fil des années : les virus infectent les lymphocytes T CD4, s'y multiplient et les détruisent. Glisse la gélule sur la courbe pour choisir l'année où le traitement commence, ou glisse le point pour changer d'année. Cherche jusqu'à quand on peut commencer sans passer sous 200 lymphocytes par µL.",
+  aRetenir: "Le VIH infecte les lymphocytes T CD4 : leur nombre baisse lentement (en moyenne, sur des années) puis l'organisme n'est plus protégé : infections opportunistes (SIDA). Un traitement antirétroviral bloque la multiplication du virus : la charge virale devient indétectable, les CD4 remontent, et la personne ne transmet plus le virus par voie sexuelle.",
+  piege: "Être séropositif n'est pas être au stade SIDA : sans traitement, il se passe des années, souvent sans symptômes. Et il n'existe ni vaccin ni guérison courante pour le VIH : le traitement est à vie. Modèle simplifié, valeurs d'exemple ; l'évolution varie beaucoup d'une personne à l'autre. En pratique, on traite dès le diagnostic.",
   build: function(k, S){
-    var c = k.canvas(560), pal = S.draw.palette, D = S.draw;
-    var vl = k.slider("Charge virale de base (log10 copies/mL)", 3, 5.5, 0.5, 5, "");
-    var art = k.toggle("Traitement antirétroviral", true);
-    var ts = k.slider("Début du traitement (année)", 1, 15, 1, 9, "");
-    var ro = k.readouts(["CD4 à l'année observée", "Charge virale", "Stade", "Stade SIDA sans traitement"]);
-    var nt = k.note("", "");
-    var yr = 0, an = 0, play = true, geo = {}, drag = 0, rnd = B5.rng(31), C = [], V = [], i;
-    for (i = 0; i < 26; i++){ var a = rnd() * 2 * Math.PI, rr = Math.sqrt(rnd()) * 0.78; C.push({x: Math.cos(a) * rr, y: Math.sin(a) * rr, s: rnd(), r: 0.85 + 0.3 * rnd()}); }
-    for (i = 0; i < 40; i++) V.push({a: rnd() * 6.28, b: rnd() * 6.28, w1: 0.3 + rnd() * 0.5, w2: 0.3 + rnd() * 0.5, r: 0.2 + rnd() * 0.7});
-    k.button("Lecture / pause (20 ans)", function(){ play = !play; if (play && yr >= 20) yr = 0; }, true);
-    var lp = k.loop(function(dt){ an += dt; if (play){ yr += dt * 1.1; if (yr >= 20){ yr = 20; play = false; } } k.redraw(); }); lp.play();
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){
-      if (t === "down"){ drag = 0; if (geo.ax && p.y > geo.gy){ drag = art.value && Math.abs(p.x - geo.ax.X(ts.value)) < 22 && p.y > geo.ax.B - 6 ? 2 : 1; } }
-      if (drag === 2 && (t === "down" || t === "drag")) ts.set(B5.cl(Math.round(geo.ax.ix(p.x)), 1, 15));
-      if (drag === 1 && (t === "down" || t === "drag")){ yr = B5.cl(geo.ax.ix(p.x), 0, 20); play = false; }
-      if (t === "up") drag = 0;
-    });
-    function cd4(t){
-      var rate = 40 * (vl.value - 2), base = Math.max(0, 1000 - rate * t);
-      if (!art.value || t <= ts.value) return base;
-      var c0 = Math.max(0, 1000 - rate * ts.value);
-      return c0 < 900 ? 900 + (c0 - 900) * Math.exp(-0.2 * (t - ts.value)) : c0;
-    }
-    function vload(t){ if (!art.value || t <= ts.value) return vl.value; return 1.7 + (vl.value - 1.7) * Math.exp(-(t - ts.value) / 0.2); }
-    k.draw(function(){
-      var Cn = cd4(yr), Vn = vload(yr), onT = art.value && yr > ts.value, tsida = 20 / (vl.value - 2);
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, sh = 250;
-      D.rrect(c, 6, 6, W - 12, sh, 12); ctx.fillStyle = "#f2f0f7"; ctx.fill();
-      /* champ du microscope */
-      var R = Math.min(112, (W - 150) / 2 - 4, sh / 2 - 14), cx = R + 18, cy = sh / 2 + 6;
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.clip();
-      var g0 = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R); g0.addColorStop(0, "#fff3ee"); g0.addColorStop(1, "#f5d6cf"); ctx.fillStyle = g0; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-      for (i = 0; i < 9; i++){ var rx = cx + Math.cos(i * 2.1 + an * 0.05) * R * (0.3 + (i % 3) * 0.25), ry = cy + Math.sin(i * 1.7 + an * 0.04) * R * (0.4 + (i % 2) * 0.3); ctx.fillStyle = "rgba(214,90,80,.22)"; ctx.beginPath(); ctx.ellipse(rx, ry, 12, 10, i, 0, 2 * Math.PI); ctx.fill(); }
-      var alive = Math.round(Cn / 1000 * 24), vir = B5.cl((Vn - 1.7) / 3.8, 0, 1), inf = onT ? 0 : Math.round(alive * 0.25 * vir + (vir > 0.05 ? 1 : 0));
-      for (i = 0; i < C.length; i++){
-        var q = C[i], X = cx + q.x * R + Math.sin(an * 0.4 + i) * 2, Y = cy + q.y * R + Math.cos(an * 0.35 + i) * 2, rc = 9.5 * q.r;
-        if (i < alive){
-          var infd = i < inf;
-          B5.circ(c, X, Y, rc, infd ? "#cdb7e8" : "#b9cdf2", infd ? "#7a4fb8" : "#3d63b8", 1.6); B5.circ(c, X + 1, Y - 1, rc * 0.55, infd ? "#8a62c6" : "#5b7fcf");
-          if (infd){ for (var b = 0; b < 3; b++){ var ab = an * 0.8 + b * 2.1 + i, bd = rc + 2 + ((an * 0.6 + b / 3) % 1) * 6; B5.circ(c, X + Math.cos(ab) * bd, Y + Math.sin(ab) * bd, 2.4, "#c0321d"); } }
-          else if (onT && i < 4){ D.text(c, "✕", X + rc * 0.9, Y - rc * 0.9, {size: 9, color: pal.green, weight: 900}); }
-        } else if (i < alive + 3 && Cn < 950){ for (var f = 0; f < 4; f++) B5.circ(c, X + Math.cos(f * 1.6 + i) * 6, Y + Math.sin(f * 1.6 + i) * 5, 2.2, "rgba(120,130,160,.45)"); }
-      }
-      var nv = Math.round(vir * 36);
-      for (i = 0; i < nv; i++){ var v = V[i], vx = cx + Math.cos(v.a + an * v.w1) * R * v.r, vy = cy + Math.sin(v.b + an * v.w2) * R * v.r * 0.9;
-        for (var sp = 0; sp < 6; sp++){ var as = sp / 6 * 6.28; D.line(c, vx, vy, vx + Math.cos(as) * 4.6, vy + Math.sin(as) * 4.6, "#8a1d10", 1); } B5.circ(c, vx, vy, 3, "#e0503c", "#8a1d10", 1); }
-      if (Cn < 200){ for (i = 0; i < 6; i++){ var ox = cx + Math.cos(i * 1.3 + an * 0.2) * R * 0.6, oy = cy + Math.sin(i * 2.2 + an * 0.17) * R * 0.55; ctx.save(); ctx.translate(ox, oy); ctx.rotate(i); D.rrect(c, -7, -3, 14, 6, 3); ctx.fillStyle = "#86c06e"; ctx.fill(); ctx.strokeStyle = "#3f7f2e"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }
-      ctx.restore();
-      if (Cn < 200) D.label(c, "infections opportunistes", cx, cy - R + 28, {size: 9.5, color: pal.red});
-      ctx.strokeStyle = "#3a4656"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R + 2, 0, 2 * Math.PI); ctx.stroke();
-      D.label(c, "goutte de sang (schéma)", cx, cy + R - 10, {size: 9.5, color: pal.ink});
-      /* panneau d'état */
-      var px = cx + R + 16, pw = W - px - 14;
-      D.text(c, "année " + S.fmt(yr, 1), px + pw / 2, 24, {size: 12.5, color: pal.ink, weight: 900});
-      D.display(c, S.fmt(Math.round(Cn / 10) * 10, 0), px + pw / 2, 64, {w: Math.min(118, pw), h: 46, size: 17, caption: "CD4 / µL", color: Cn < 200 ? "#a31d0e" : "#13233a", screen: Cn < 200 ? "#fbe0db" : "#e8f3ec"});
-      D.display(c, Vn < 1.75 ? "< 50" : B5.sci(Math.pow(10, Vn), 1), px + pw / 2, 120, {w: Math.min(118, pw), h: 46, size: 15, caption: "virus (copies/mL)", color: Vn < 1.75 ? pal.green : "#a31d0e"});
-      var leg = [["#b9cdf2", "#3d63b8", "T CD4 sain"], ["#cdb7e8", "#7a4fb8", "CD4 infecté"], ["#e0503c", "#8a1d10", "VIH (virus)"]];
-      leg.forEach(function(L, j){ B5.circ(c, px + 6, 162 + j * 17, 5, L[0], L[1], 1.4); D.text(c, L[2], px + 16, 162 + j * 17, {align: "left", size: 10, color: "#2c3a4e", weight: 700}); });
-      if (onT){ ctx.save(); ctx.translate(px + 12, 222); D.rrect(c, -10, -5, 20, 10, 5); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = pal.green; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#9fd6bd"; ctx.fillRect(0, -4, 9, 8); ctx.restore(); D.text(c, "traitement", px + 28, 222, {align: "left", size: 10.5, color: pal.green, weight: 800}); }
-      
-      /* ---------- courbes ---------- */
-      var gy = sh + 14; geo.gy = gy - 4; D.panel(c, 6, gy - 2, W - 12, H - gy - 2, {shadow: false, fill: "#fbfcfe"});
-      var ax = D.axes(c, {x0: 0, x1: 20, y0: 0, y1: 1200, xl: "années · glisse (temps ou comprimé)", stepX: 4, stepY: 200, t: gy + 26, b: 52, l: 44, r: 34}); geo.ax = ax;
-      D.text(c, "CD4 (/µL)", 14, gy + 12, {size: 11, color: pal.violet, align: "left"}); D.text(c, "virus (log10)", W - 14, gy + 12, {size: 11, color: pal.red, align: "right"});
-      ctx.fillStyle = "rgba(180,35,24,.10)"; ctx.fillRect(ax.L, ax.Y(200), ax.R - ax.L, ax.Y(0) - ax.Y(200));
-      D.text(c, "SIDA (< 200)", ax.R - 6, ax.Y(100), {align: "right", size: 10.5, color: pal.red});
-      function Yv(v){ return ax.Y((v - 1) / 5 * 1200); }
-      [1, 2, 3, 4, 5, 6].forEach(function(v){ D.text(c, v, ax.R + 12, Yv(v), {size: 10, color: pal.red, weight: 600}); });
-      var a1 = [], b1 = [], a0 = [];
-      for (var t = 0; t <= 20.001; t += 0.1){ a1.push([t, cd4(t)]); b1.push([ax.X(t), Yv(vload(t))]); a0.push([t, Math.max(0, 1000 - 40 * (vl.value - 2) * t)]); }
-      if (art.value) B5.poly(c, ax, a0, "rgba(138,149,163,.8)", 1.5, [3, 4]);
-      ctx.save(); ctx.strokeStyle = "rgba(192,50,29,.75)"; ctx.lineWidth = 2; ctx.setLineDash([6, 3]); ctx.beginPath(); b1.forEach(function(p, j){ if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); ctx.restore();
-      B5.poly(c, ax, a1.filter(function(p){ return p[0] <= yr + 0.05; }), pal.violet, 3);
-      B5.poly(c, ax, a1, "rgba(98,54,196,.22)", 2);
-      D.line(c, ax.X(yr), ax.T, ax.X(yr), ax.B, pal.ink, 1.2, [4, 3]); D.dot(c, ax.X(yr), ax.Y(Cn), 5, pal.violet);
-      if (art.value){ var pX = ax.X(ts.value), pY = ax.B + 26; D.line(c, pX, ax.T, pX, ax.B, pal.green, 1.4, [5, 4]); ctx.save(); ctx.translate(pX, pY); D.rrect(c, -14, -7, 28, 14, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = pal.green; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#9fd6bd"; ctx.fillRect(0, -5, 12, 10); ctx.restore(); }
-      var stade = Cn < 200 ? "SIDA (< 200)" : Cn < 500 ? "immunodéficience modérée" : "CD4 ≥ 500";
-      var mn = Math.min.apply(null, a1.map(function(p){ return p[1]; })), last = Math.min(15, Math.floor(tsida + 1e-9));
-      ro.set(0, S.fmt(Cn, 0) + " /µL"); ro.set(1, Vn < 1.75 ? "indétectable (< 50 copies/mL)" : "10<sup>" + S.fmt(Vn, 1) + "</sup> copies/mL"); ro.set(2, stade); ro.set(3, tsida <= 20 ? "vers " + S.fmt(tsida, 1) + " ans" : "> 20 ans");
-      if (!art.value) nt.set("Sans traitement : CD4 sous 200 /µL à partir de l'année " + S.fmt(tsida, 1) + " (en moyenne, dans ce modèle). Plus la charge virale de base est élevée, plus c'est rapide.", "warn");
-      else if (mn >= 200 && ts.value === last && tsida <= 15.999) nt.set("Défi réussi : commencer l'année " + ts.value + " est la limite (CD4 au plus bas : " + S.fmt(mn, 0) + " /µL). Un an plus tard, les CD4 passeraient sous 200. Dans la réalité, on n'attend pas : on traite dès le diagnostic.", "ok");
-      else if (mn >= 200) nt.set("Avec un traitement commencé l'année " + ts.value + ", les CD4 ne passent jamais sous 200 /µL (minimum " + S.fmt(mn, 0) + "). La charge virale devient indétectable en quelques mois. Défi : peux-tu attendre plus longtemps ?", "");
-      else nt.set("Les CD4 sont passés sous 200 /µL avant le début du traitement (année " + ts.value + ") : infections opportunistes possibles. Le traitement les fait remonter, mais lentement. Glisse le comprimé plus tôt.", "warn");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, G = {}, drag = 0, yr = 0, run = false, tsv = 9, rnd = B5.rng(31), i, C = [], VP = [], RB = [], BA = [], N = 20;
+    var vl = k.slider("Charge virale sans traitement : 10 puissance", 3, 5.5, 0.5, 5, "", stop), art = k.toggle("Traitement antirétroviral", true, stop), ts = k.slider("Début du traitement (année)", 1, 15, 1, 9, "", function(){ stop(); yr = Math.min(20, +ts.value + 3); run = false; });
+    k.button("▶ Dérouler 20 ans", function(){ stop(); yr = 0; run = true; }, true);
+    var demo = D.demo(k, function(){ vl.set(5); ts.set(9); if (!art.value) art.set(true); drive(0); }), ro = k.readouts(["T CD4 cette année-là", "Virus dans le sang", "Stade", "Stade SIDA sans traitement"]), nt = D.note(k);
+    function stop(){ demo.stop(); tsv = +ts.value; run = false; }
+    function va(t, L){ var j, r = L[0][1]; for (j = 1; j < L.length; j++) if (t > L[j - 1][0]) r = D.lerp(L[j - 1][1], L[j][1], D.u(t, L[j - 1][0], L[j][0])); return r; }
+    function drive(t){ yr = t < 17.2 ? va(t, [[1, 0], [3.2, 0.4], [9.2, 6.68], [12.5, 8.98], [16.4, 20]]) : va(t, [[18.8, 0], [21.5, 20]]); tsv = D.lerp(9, 1, D.ease(D.u(t, 17.5, 18.6))); ts.set(Math.round(tsv)); }
+    var TI = [[0, null], [3.2, [["Il détruit des "], ["globules blancs", BL]], ["les lymphocytes T CD4, qui dirigent nos défenses", "les T CD4, qui dirigent nos défenses"]], [9.2, [["Moins de 200 : "], ["stade SIDA", RO]], ["après 6,7 ans, le corps ne se défend plus assez", "après 6,7 ans, défenses trop faibles"]], [12.6, [["On traite "], ["à l'année 9", VE]], ["le virus ne se multiplie plus, les T CD4 remontent", "virus bloqué : les T CD4 remontent"]], [17.2, "Et si on commence plus tôt ?", ["on glisse la gélule de l'année 9 à l'année 1", "de l'année 9 à l'année 1"]], [21.6, [["Le plus tôt possible", VE]], ["dès l'année 1 : jamais moins de 880 T CD4 par µL", "dès l'année 1 : jamais moins de 880 par µL"]]];
+    function base(t){ return Math.max(0, 1000 - 40 * (+vl.value - 2) * t); }
+    function cd4(t){ if (!art.value || t <= tsv) return base(t); var c0 = base(tsv); return c0 < 900 ? 900 + (c0 - 900) * Math.exp(-0.2 * (t - tsv)) : c0; }
+    function vload(t){ var v = +vl.value; return !art.value || t <= tsv ? v : 1.7 + (v - 1.7) * Math.exp(-(t - tsv) / 0.2); }
+    function vtx(v){ return v < 1.75 ? "moins de 50" : D.fx(Math.round(Math.pow(10, v - Math.floor(v)) * 10) / 10 * Math.pow(10, Math.floor(v)), 0); }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var z = p.y > A.T - 30, g = z && art.value && Math.abs(p.x - A.X(tsv)) < 24 && (p.y > A.B + 4 || p.y < A.T); if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : "default"; return; } if (type === "down"){ drag = g ? 2 : z ? 1 : 0; if (drag) stop(); }
+      if (drag && (type === "down" || type === "drag")){ run = false; if (drag === 2){ ts.set(D.clamp(Math.round(A.ix(p.x)), 1, 15)); tsv = +ts.value; yr = Math.min(20, tsv + 3); } else yr = D.clamp(A.ix(p.x), 0, 20); } if (type === "up") drag = 0; });
+    /* ---- positions ---- */
+    for (i = 0; i < 21; i++) if (i !== 10) C.push([(i % 7 + 0.5 * (Math.floor(i / 7) % 2)) / 7 + 0.03 * (rnd() - 0.5), (Math.floor(i / 7) + 0.5) / 3 + 0.09 * (rnd() - 0.5), rnd()]); var ORD = [3, 12, 16, 6, 9, 0, 14, 19, 5, 8, 17, 2, 11, 13, 4, 18, 7, 1, 15, 10]; C = ORD.map(function(q){ return C[q]; });
+    for (i = 0; i < 40; i++) VP.push([rnd(), rnd(), 0.6 + 0.8 * rnd(), rnd() * 6.28]); for (i = 0; i < 15; i++) RB.push([rnd(), (i % 5 + 0.5) / 5 + 0.1 * (rnd() - 0.5), rnd(), 0.5 + 0.5 * rnd()]); for (i = 0; i < 7; i++) BA.push([rnd(), (i + 0.5) / 7, rnd() * 3]);
+    function rouge(ctx, x, y, r, a, e, dk){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(1, e); D.disc(ctx, 0, 0, r, D.rad(ctx, -r * 0.3, -r * 0.3, r * 0.2, r * 1.1, dk ? [[0, "#a8474a"], [1, "#6d2529"]] : [[0, "#f2a29c"], [1, "#d96a65"]])); D.disc(ctx, 0, r * 0.05, r * 0.5, D.rad(ctx, 0, r * 0.15, 0, r * 0.52, dk ? [[0, "#6a2428"], [1, "rgba(106,36,40,0)"]] : [[0, "rgba(193,79,76,.75)"], [1, "rgba(193,79,76,0)"]])); ctx.restore(); }
+    /* lymphocyte : cytoplasme mince, gros noyau, récepteurs CD4 en surface */
+    function lympho(ctx, x, y, r, inf, T, ph){ var j, a, a0 = ph * 6.28 + T * 0.15, f = inf ? ["#e9dcf8", "#a884d8", "#6a3fae"] : ["#dcebfb", "#7fb0e6", "#2f6fb8"], n = inf ? ["#a988d8", "#5b2f9a"] : ["#6f9fdc", "#1f4f95"]; for (j = 0; j < 11; j++){ a = a0 + j / 11 * 6.2832; D.line(ctx, [[x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95], [x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4)]], f[2], 1.8); D.disc(ctx, x + Math.cos(a) * (r + 4.4), y + Math.sin(a) * (r + 4.4), 1.9, f[2]); }
+      ctx.save(); ctx.shadowColor = "rgba(40,20,30,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.1, [[0, f[0]], [0.7, f[1]], [1, f[2]]])); ctx.restore(); D.disc(ctx, x + r * 0.08, y + r * 0.06, r * 0.66, D.rad(ctx, x - r * 0.2, y - r * 0.22, r * 0.05, r * 0.8, [[0, n[0]], [1, n[1]]])); D.disc(ctx, x - r * 0.36, y - r * 0.42, r * 0.17, "rgba(255,255,255,.55)"); }
+    function virus(ctx, x, y, r, T){ var j, a; for (j = 0; j < 8; j++){ a = j / 8 * 6.2832 + T; D.line(ctx, [[x, y], [x + Math.cos(a) * (r + 2.6), y + Math.sin(a) * (r + 2.6)]], "#a32619", 1.5); } D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.3, y - r * 0.4, 0, r * 1.1, [[0, "#ffb3a4"], [0.6, "#e5523e"], [1, "#a92a1c"]])); }
+    function bacille(ctx, x, y, a, dk){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.shadowColor = "rgba(40,20,30,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.rr(ctx, -13, -5.5, 26, 11, 5.5); ctx.fillStyle = D.lin(ctx, 0, -6, 0, 6, [[0, "#c5d68a"], [1, "#7d9440"]]); ctx.fill(); ctx.restore(); }
+    function gelule(ctx, x, y, s){ D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,40,30,.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; D.rr(ctx, x - 17 * s, y - 8.5 * s, 34 * s, 17 * s, 8.5 * s); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, x - 17 * s, y - 8.5 * s, 34 * s, 17 * s, 8.5 * s); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y - 8 * s, 0, y + 8 * s, [[0, "#3fc295"], [1, "#0f7a5c"]]); ctx.fillRect(x, y - 9 * s, 18 * s, 18 * s); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - 12 * s, y - 5.5 * s, 24 * s, 2.6 * s); ctx.restore(); D.rr(ctx, x - 17 * s, y - 8.5 * s, 34 * s, 17 * s, 8.5 * s); ctx.strokeStyle = "#0b5f47"; ctx.lineWidth = 1.5; ctx.stroke(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), vb = +vl.value, Cn = cd4(yr), Vn = vload(yr), onT = art.value && yr > tsv, tsi = 20 / (vb - 2), vir = D.clamp((Vn - 1.7) / 3.8, 0, 1), cr = Math.round(Cn / 10) * 10, j, x, y, a;
+      if (on && !h[1]){ D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= D.u(t, 0, 0.3); D.T(ctx, "VIH : quand faut-il", 24, 33, {s: mob ? 22 : 24, w: 800, a: "left"}); D.T(ctx, "commencer le traitement ?", 24, 61, {s: mob ? 22 : 24, w: 800, a: "left"}); ctx.restore(); }
+      else if (on) D.head(ctx, W, h[1], D.pick(ctx, h[2], mob ? 13.5 : 15, 700, W - 46), null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["Année " + D.nz(Math.floor(yr + 1e-6), 0) + " : "], [D.fx(cr, 0) + " T CD4 par µL", Cn < 200 ? RO : BL]], Cn < 200 ? ["moins de 200 : stade SIDA, infections graves possibles", "moins de 200 : stade SIDA"] : onT ? ["sous traitement, le virus ne se multiplie plus"] : Cn < 500 ? ["les défenses faiblissent, souvent sans symptômes"] : ["les défenses tiennent encore"]);
+      /* ---- vaisseau ---- */
+      var X0 = 10, X1 = W - 10, Y0 = 92, Y1 = 316, e = 17, L = X1 - X0, ya = Y0 + e, yb = Y1 - e, hh = yb - ya, rc = mob ? 14 : 17, pas = (T0 * 13) / (L + 80), px = function(u, v){ return X0 - 40 + ((u + pas * v) % 1) * (L + 80); };
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, X0, Y0, L, Y1 - Y0, 14); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, ya, 0, yb, dk ? [[0, "#2a131a"], [0.5, "#43222b"], [1, "#250f16"]] : [[0, "#f3cfc8"], [0.22, "#fdeeea"], [0.55, "#fff7f4"], [1, "#efc4bd"]]); ctx.fillRect(X0, Y0, L, Y1 - Y0);
+        ctx.globalAlpha = dk ? 0.45 : 0.5; RB.forEach(function(q){ rouge(ctx, px(q[0], 1.7), ya + q[1] * hh, mob ? 15 : 18, q[2] * 3 + T0 * 0.12 * (q[3] - 0.7), 0.45 + 0.5 * Math.abs(Math.sin(q[2] * 6 + T0 * 0.25)), dk); }); ctx.globalAlpha = 1;
+        /* paroi : cellules aplaties */
+        [[Y0, e], [Y1 - e, e]].forEach(function(z, s){ ctx.fillStyle = D.lin(ctx, 0, z[0], 0, z[0] + e, s ? (dk ? [[0, "#a5545a"], [1, "#5b262c"]] : [[0, "#f0a79f"], [1, "#c9655f"]]) : (dk ? [[0, "#5b262c"], [1, "#a5545a"]] : [[0, "#c9655f"], [1, "#f0a79f"]])); ctx.fillRect(X0, z[0], L, e); for (j = -1; j < L / 74 + 1; j++){ x = X0 + j * 74 + (s ? 30 : 0); D.line(ctx, [[x, z[0]], [x + 8, z[0] + e]], dk ? "rgba(40,10,16,.6)" : "rgba(150,58,54,.45)", 1.4); ctx.fillStyle = dk ? "#5a2027" : "#b3504b"; ctx.beginPath(); ctx.ellipse(x + 40, z[0] + e / 2, 12, 4.4, 0, 0, 6.2832); ctx.fill(); } });
+        /* bactéries profitant de la faiblesse */
+        var ba = D.clamp((215 - Cn) / 60, 0, 1); if (ba > 0){ ctx.globalAlpha = ba; BA.forEach(function(q, n){ bacille(ctx, px(q[0], 0.8), ya + 14 + q[1] * (hh - 28), q[2] + 0.3 * Math.sin(T0 * 0.6 + n), dk); }); ctx.globalAlpha = 1; }
+        /* lymphocytes : les derniers de la liste sont infectés puis éclatent */
+        var nf = Cn * N / 1000, nin = onT ? 0 : vir > 0.03 ? 1 + Math.round(4 * vir) : 0, top = Math.ceil(nf - 1e-6); C.forEach(function(q, n){ var al = D.clamp(nf - n, 0, 1); if (al <= 0) return; x = px(q[0], 1); y = ya + rc + 7 + q[1] * (hh - 2 * rc - 14) + 2.5 * Math.sin(T0 * 0.8 + n); var inf = n >= top - nin, r = rc * (0.94 + 0.12 * q[2]); if (al < 1 && !onT){ var u = 1 - al; ctx.save(); ctx.globalAlpha = al; lympho(ctx, x, y, r * (1 + 0.12 * u), true, T0, q[2]); ctx.restore(); for (j = 0; j < 7; j++){ a = j * 0.9 + q[2] * 6; virus(ctx, x + Math.cos(a) * r * (0.9 + 1.1 * u), y + Math.sin(a) * r * (0.9 + 1.1 * u), 3.6, a); } } else { ctx.save(); ctx.globalAlpha = Math.max(0.15, al); lympho(ctx, x, y, r, inf, T0, q[2]); ctx.restore(); if (inf) for (j = 0; j < 4; j++){ var f = (T0 * 0.35 + j / 4 + q[2]) % 1; a = j * 1.7 + q[2] * 9; ctx.save(); ctx.globalAlpha *= Math.min(1, 3 * (1 - f)); virus(ctx, x + Math.cos(a) * (r + 1 + 12 * f), y + Math.sin(a) * (r + 1 + 12 * f), 3.4, a); ctx.restore(); } } });
+        /* virus libres */
+        var nv = vir * (mob ? 24 : 36); VP.forEach(function(q, n){ var al = D.clamp(nv - n, 0, 1); if (al <= 0) return; ctx.save(); ctx.globalAlpha = al; virus(ctx, px(q[0], 1.25 * q[2]), ya + 8 + (0.5 + 0.48 * Math.sin(q[3] + q[1] * 5 + T0 * 0.35 * q[2])) * (hh - 16), 4.1, q[3] + T0 * 0.5); ctx.restore(); });
+        ctx.restore(); D.rr(ctx, X0 + 0.5, Y0 + 0.5, L - 1, Y1 - Y0 - 1, 14); ctx.strokeStyle = dk ? "rgba(255,170,160,.25)" : "rgba(120,40,40,.18)"; ctx.lineWidth = 1; ctx.stroke(); });
+      if (onT) D.tag(ctx, "sous traitement", X1 - 10, Y0 + 20, {a: "right", bg: VE, s: 13.5}); if (Cn < 200) D.tag(ctx, "des microbes en profitent", X0 + 10, Y1 - 21, {a: "left", bg: "#66751f", s: 13.5});
+      /* légende */
+      var Lg = [["lymphocyte T CD4", "#3f7cc4"], ["infecté", VI], ["virus", "#d8432f"]], s0 = mob ? 13 : 14, tw = Lg.reduce(function(z, q){ return z + D.tw(ctx, q[0], s0, 700) + 17; }, 0), g = Math.min(26, (W - 40 - tw) / 2), xx = (W - tw - 2 * g) / 2; Lg.forEach(function(q){ D.raw(ctx, function(){ D.disc(ctx, xx + 5, 332, 5, q[1]); }); D.T(ctx, q[0], xx + 15, 332, {s: s0, w: 700, c: D.INK, a: "left"}); xx += 17 + D.tw(ctx, q[0], s0, 700) + g; });
+      /* deux mesures */
+      D.card(ctx, 10, 346, W - 20, H - 356); var s1 = mob ? 21 : 25, xm = W * 0.47; D.T(ctx, D.fx(cr, 0), 24, 368, {s: s1, w: 800, c: Cn < 200 ? RO : BL, a: "left"}); D.T(ctx, mob ? "T CD4 par µL" : "T CD4 par µL de sang", 24, 388, {s: 13.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, mob && Vn < 1.75 ? "< 50" : vtx(Vn), xm, 368, {s: s1, w: 800, c: Vn < 1.75 ? VE : RO, a: "left"}); D.T(ctx, mob ? "virus par mL" : "virus par mL de sang", xm, 388, {s: 13.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "année " + D.fx(Math.floor(yr + 1e-6), 0), W - 24, 368, {s: 15, w: 800, c: D.INK, a: "right"});
+      /* ---- courbe ---- */
+      var A = G.A = D.plot(ctx, {L: 58, R: W - 26, T: 430, B: 552, x0: 0, x1: 20, y0: 0, y1: 1000, xt: [[0, "0"], [5, "5"], [10, "10"], [15, "15"], [20, "20"]], yt: [[0, "0"], [200, "200"], [500, "500"], [1000, "1 000"]]}); D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,120,110,.16)" : "rgba(200,55,45,.10)"; ctx.fillRect(A.L, A.Y(200), A.R - A.L, A.B - A.Y(200)); }); D.T(ctx, "T CD4", 24, 412, {s: 13, w: 700, c: BL, a: "left"});
+      D.line(ctx, [[A.L, A.Y(200)], [A.R, A.Y(200)]], RO, 1.5, [6, 4]);
+      var K = function(f, a0, a1){ var P = [], z; for (z = a0; z < a1 + 0.05; z += 0.05){ var q = Math.min(z, a1); P.push([A.X(q), A.Y(f(q))]); } return P; }, tr = art.value && (!on || t > 12.6); if (!on) D.line(ctx, K(cd4, 0, 20), D.rgba(BL, 0.28), 2.4); if (tr && yr > tsv) D.line(ctx, K(base, tsv, on ? Math.max(tsv, yr) : 20), dk ? "#9aa7ba" : "#8793a3", 1.8, [3, 4]); if (yr > 0.05) D.line(ctx, K(cd4, 0, yr), BL, 3.4);
+      D.T(ctx, "stade SIDA", A.R - 6, A.Y(100), {s: 13.5, w: 800, c: RO, a: "right", halo: true});
+      if (art.value && (!on || t > 12)){ x = A.X(tsv); D.line(ctx, [[x, A.T - 24], [x, A.B + 2]], VE, 1.8, [5, 4]); var tx = "traitement", dr = x + 10 + D.tw(ctx, tx, 13.5, 800) < A.R; D.T(ctx, tx, x + (dr ? 7 : -7), A.T - 17, {s: 13.5, w: 800, c: VE, a: dr ? "left" : "right", halo: true}); }
+      D.dot(ctx, A.X(yr), A.Y(Cn), Cn < 200 ? RO : BL, 6.5);
+      /* ruban du virus */
+      var y1 = 575, y2 = 591, xs = art.value ? A.X(tsv) : A.R, xn = A.X(yr); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, A.L, y1, A.R - A.L, y2 - y1, 5); ctx.clip(); ctx.fillStyle = dk ? "#26364f" : "#e6eaf0"; ctx.fillRect(A.L, y1, A.R - A.L, y2 - y1); ctx.fillStyle = D.rgba("#d8432f", 0.45 + 0.5 * D.clamp((vb - 3) / 2.5, 0, 1)); ctx.fillRect(A.L, y1, Math.min(xn, xs) - A.L, y2 - y1); if (xn > xs){ ctx.fillStyle = "#3fae86"; ctx.fillRect(xs, y1, xn - xs, y2 - y1); } ctx.restore(); if (xn - xs > 122) D.T(ctx, "indétectable", (xs + 17 + xn) / 2, (y1 + y2) / 2 + 0.5, {s: 13, w: 800, c: "#ffffff"}); }); if (art.value && (!on || t > 12)){ if (!on) D.appel(ctx, xs, 583, 12, VE, T0); gelule(ctx, xs, 583, 1.05); } D.T(ctx, "virus", A.L - 9, (y1 + y2) / 2, {s: 13, w: 700, c: RO, a: "right"}); D.T(ctx, "années", A.R, 601, {s: 13, w: 700, c: D.MUT, a: "right"});
+      V.end();
+      /* cases et note */
+      var mn = 1e9, z; for (z = 0; z <= 20.001; z += 0.01) mn = Math.min(mn, cd4(z)); ro.set(0, D.fx(Cn, 0) + " par µL"); ro.set(1, vtx(Vn) + " par mL"); ro.set(2, Cn < 200 ? "SIDA (moins de 200)" : Cn < 500 ? "défenses affaiblies" : "plus de 500"); ro.set(3, on && t < 9.2 ? "?" : tsi <= 20 ? "après " + D.nz(tsi, 1) + " ans" : "après plus de 20 ans");
+      if (on && t < 9.2) nt("Chaque lymphocyte dessiné compte pour 50 par µL de sang. Les violets sont infectés : ils fabriquent des virus, puis éclatent."); else if (!art.value) nt("Sans traitement, les T CD4 passent sous 200 par µL après " + (tsi <= 20 ? D.nz(tsi, 1) + " ans" : "plus de 20 ans") + " dans ce modèle. Plus il y a de virus, plus c'est rapide.", "warn"); else if (mn >= 200) nt("Traitement commencé l'année " + Math.round(tsv) + " : les T CD4 ne descendent jamais sous " + D.fx(Math.floor(mn + 1e-6), 0) + " par µL. En quelques mois, le virus devient indétectable. En réalité, on traite dès le diagnostic.", "ok"); else nt("Traitement commencé l'année " + Math.round(tsv) + " : les T CD4 sont déjà passés sous 200 par µL (année " + D.nz(tsi, 1) + "). Ils remontent, mais lentement. Glisse la gélule plus tôt.", "warn"); }
+    k.draw(render); k.loop(function(){ var d = tick(); T0 += d; if (demo.on){ demo.t += d; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run && !drag){ yr += d * 2; if (yr >= 20){ yr = 20; run = false; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b5-c05-vih> */
 })();
 
 /*B3D-LIB*/

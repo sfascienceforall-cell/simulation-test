@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chapitre 8 · Appareils reproducteurs et gamétogenèse */
 (function(){
 /* stock d'ovocytes (nombre dans les deux ovaires), valeurs moyennes d'ordre de grandeur */
@@ -5,86 +136,124 @@ var OV = [[0, 1.0e6], [12, 3.5e5], [25, 1.2e5], [37, 2.5e4], [45, 6e3], [51, 1e3
 function ovo(a){ return Math.pow(10, B5.interp(OV.map(function(p){ return [p[0], Math.log10(p[1])]; }), a)); }
 function sper(a){ return a <= 13 ? 0 : 1e8 * 365 * (a - 13); }
 
+/* <v8 b5-c08-gametes-age> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : un ovaire et un testicule coupés en deux, en volume ; le stock d'ovocytes se vide point par point, le testicule produit sans arrêt */
+var H = 620, OR = "#b85c00", BL = "#1a5fa8";
 SFA.sim({
   id: "b5-c08-gametes-age", ch: "c08", tag: "Ordres de grandeur",
   titre: "Ovocytes et spermatozoïdes : un stock contre une production",
-  resume: "Âge → follicules restants dans l'ovaire, production continue du testicule, ovulations cumulées.",
-  but: "Glisse l'âge sur le graphique (ou avec le curseur). À gauche, l'ovaire : chaque point représente 10 000 ovocytes, et un follicule mûrit puis libère son ovocyte à chaque cycle. À droite, le testicule produit des spermatozoïdes en continu dès la puberté (le compteur tourne en temps réel). Défi : trouve le premier âge où il reste moins de 1 % du stock de naissance.",
-  aRetenir: "Les ovocytes sont formés avant la naissance (≈ 1 à 2 millions) puis disparaissent peu à peu : il en reste ≈ 300 000 à la puberté et ≈ 1 000 à la ménopause. Seuls ≈ 400 à 500 sont ovulés dans une vie. Les spermatozoïdes, eux, sont produits en continu depuis la puberté : de l'ordre de 100 millions par jour (≈ 1 000 par seconde).",
-  piege: "Ovule et ovocyte ne sont pas la même chose : ce qui est libéré à l'ovulation est un ovocyte II, qui ne devient un ovule qu'à la fécondation. Et les ovaires ne fabriquent pas de nouveaux ovocytes à l'âge adulte : presque tous les ovocytes disparaissent sans jamais être ovulés. Valeurs moyennes arrondies ; il existe de grandes variations individuelles.",
+  resume: "De la naissance à 60 ans : le stock d'ovocytes de l'ovaire se vide, le testicule produit des spermatozoïdes sans arrêt depuis la puberté.",
+  but: "Glisse l'âge sur le graphique (ou avec le curseur). À gauche, l'ovaire coupé en deux : chaque point représente 10 000 ovocytes, et à chaque cycle un follicule mûrit puis libère son ovocyte. À droite, le testicule : la loupe montre un tube séminifère, où naissent les spermatozoïdes. Cherche à quel âge il reste moins de 1 % du stock de la naissance.",
+  aRetenir: "Les ovocytes sont formés avant la naissance (≈ 1 à 2 millions à la naissance) puis disparaissent peu à peu : il en reste ≈ 300 000 à la puberté et ≈ 1 000 à la ménopause. Seuls ≈ 400 à 500 sont ovulés dans une vie. Les spermatozoïdes, eux, sont produits en continu depuis la puberté : de l'ordre de 100 millions par jour (≈ 1 000 par seconde).",
+  piege: "Ovule et ovocyte ne sont pas la même chose : ce qui est libéré à l'ovulation est un ovocyte II, qui ne devient un ovule qu'à la fécondation. Et les ovaires ne fabriquent pas de nouveaux ovocytes à l'âge adulte : presque tous disparaissent sans jamais être ovulés. Valeurs moyennes arrondies ; il existe de grandes variations individuelles.",
   build: function(k, S){
-    var c = k.canvas(560), pal = S.draw.palette, D = S.draw;
-    var a = k.slider("Âge", 0, 60, 1, 30, "ans");
-    var ro = k.readouts(["Ovocytes restants", "Ovulations cumulées (≈ 12/an)", "Spermatozoïdes produits depuis la puberté", "Part du stock de naissance ovulée"]);
-    var nt = k.note("", "");
-    var an = 0, geo = {}, drag = false, rnd = B5.rng(17), F = [], T = [], i, seen = 0;
-    for (i = 0; i < 100; i++){ var ang = rnd() * 6.283, rr = Math.sqrt(rnd()) * 0.86; F.push({x: Math.cos(ang) * rr, y: Math.sin(ang) * rr * 0.62, r: rnd()}); }
-    for (i = 0; i < 30; i++) T.push({o: rnd(), u: rnd(), v: rnd()});
-    var lp = k.loop(function(dt){ an += dt; if (a.value > 13) seen += dt * 1000; k.redraw(); }); lp.play();
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){
-      if (t === "down") drag = geo.ax && p.y > geo.gy;
-      if (drag && (t === "down" || t === "drag")) a.set(B5.cl(Math.round(geo.ax.ix(p.x)), 0, 60));
-      if (t === "up") drag = false;
-    });
-    var first = 0; for (i = 0; i <= 60; i++) if (ovo(i) < 1e4){ first = i; break; }
-    k.draw(function(){
-      var A = a.value, o = ovo(A), s = sper(A), ov = A < 12 ? 0 : Math.min(450, 12 * (Math.min(A, 51) - 12)), fertile = A >= 12 && A < 51;
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, sh = 256, half = (W - 30) / 2;
-      /* ---------- ovaire ---------- */
-      var ox = 12, ow = half;
-      D.panel(c, ox, 8, ow, sh - 8, {shadow: false, fill: "#fdf3f4"});
-      D.text(c, "ovaire (coupe)", ox + ow / 2, 24, {size: 11.5, color: "#9b2c4a", weight: 900});
-      var ocx = ox + ow / 2, ocy = 104, orx = ow / 2 - 14, ory = 62;
-      ctx.fillStyle = "#f6cdd4"; ctx.strokeStyle = "#c27a8a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(ocx, ocy, orx, ory, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(ocx, ocy, orx * 0.55, ory * 0.5, 0, 0, 2 * Math.PI); ctx.fill();
-      var nd = o / 1e4;
-      for (i = 0; i < Math.min(100, Math.ceil(nd)); i++){ var f = F[i], al = i + 1 <= nd ? 1 : nd - i; ctx.globalAlpha = Math.max(0.25, al); B5.circ(c, ocx + f.x * orx, ocy + f.y * ory * 1.45, 3.2, "#fff6d8", "#c99a3a", 1.2); B5.circ(c, ocx + f.x * orx, ocy + f.y * ory * 1.45, 1.2, "#9b2c4a"); ctx.globalAlpha = 1; }
-      if (fertile){
-        var cyc = (an / 3.2) % 1, fr = 6 + 18 * Math.min(1, cyc / 0.7), fxp = ocx + orx * 0.55, fyp = ocy - ory * 0.35;
-        if (cyc < 0.72){ B5.circ(c, fxp, fyp, fr, "rgba(255,248,225,.95)", "#c99a3a", 2); B5.circ(c, fxp + fr * 0.3, fyp - fr * 0.2, 4, "#f4b6c2", "#9b2c4a", 1.4); D.text(c, "follicule mûr", fxp, fyp + fr + 9, {size: 9.5, color: "#8a5a10", weight: 800}); }
-        else { var e = (cyc - 0.72) / 0.28; B5.circ(c, fxp, fyp, 10, "#f0d48a", "#c99a3a", 1.5); B5.circ(c, fxp + 14 + e * 40, fyp - 10 - e * 30, 4.5, "#f4b6c2", "#9b2c4a", 1.4); D.label(c, "ovulation", fxp + 6, fyp - 30, {color: "#9b2c4a", size: 9.5}); }
-      }
-      D.text(c, "• = 10 000 ovocytes", ox + ow / 2, ocy + ory + 16, {size: 10, color: "#8a5a10", weight: 800});
-      D.display(c, B5.sci(Math.round(o), 1), ox + ow / 2, sh - 34, {w: Math.min(120, ow - 16), h: 40, size: 15, caption: "stock restant", color: "#9b2c4a"});
-      /* ---------- testicule ---------- */
-      var tx = 18 + half, tw = half;
-      D.panel(c, tx, 8, tw, sh - 8, {shadow: false, fill: "#eef5fb"});
-      D.text(c, "testicule (coupe)", tx + tw / 2, 24, {size: 11.5, color: "#1f5fa8", weight: 900});
-      var tcx = tx + tw / 2, tcy = 104, trx = tw / 2 - 14, try_ = 62, act = A > 13;
-      ctx.fillStyle = "#d7e6f5"; ctx.strokeStyle = "#6b8fb8"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(tcx, tcy, trx, try_, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-      var tubes = [[-0.45, -0.3], [0.1, -0.42], [0.5, -0.05], [-0.25, 0.35], [0.25, 0.42], [-0.62, 0.15]], rt = Math.min(trx, try_) * 0.32;
-      tubes.forEach(function(q, j){
-        var X = tcx + q[0] * trx, Y = tcy + q[1] * try_ * 1.25;
-        B5.circ(c, X, Y, rt, "#f3e3ef", "#9a7bb8", 1.6);
-        for (var g = 0; g < 10; g++){ var ag = g / 10 * 6.283; B5.circ(c, X + Math.cos(ag) * rt * 0.78, Y + Math.sin(ag) * rt * 0.78, rt * 0.16, act ? "#c9b6ef" : "#ddd5ea"); }
-        B5.circ(c, X, Y, rt * 0.42, "#fff", null);
-        if (act) for (var z = 0; z < 3; z++){ var az = an * 2 + z * 2.1 + j, zx = X + Math.cos(az) * rt * 0.22, zy = Y + Math.sin(az) * rt * 0.22; B5.circ(c, zx, zy, 1.6, "#1f5fa8"); D.line(c, zx, zy, zx - Math.cos(az) * 5, zy - Math.sin(az) * 5, "#1f5fa8", 0.9); }
-      });
-      if (act){ for (i = 0; i < 12; i++){ var q = T[i], f2 = (q.o + an * 0.5) % 1, sx = tcx + trx * 0.2 + f2 * (trx * 0.85), sy = tcy + try_ + 6 - Math.sin(f2 * 3.14) * 10 + (q.u - 0.5) * 6; if (sx > tx + tw - 8) continue; B5.circ(c, sx, sy, 1.8, "#1f5fa8"); ctx.strokeStyle = "#1f5fa8"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx - 4, sy + 2 * Math.sin(an * 20 + i), sx - 8, sy); ctx.stroke(); } }
-      D.text(c, act ? "≈ 1 000 / seconde" : "pas encore de production", tx + tw / 2, tcy + try_ + 16 + (act ? 4 : 0), {size: 10, color: "#1f5fa8", weight: 800});
-      D.display(c, act ? B5.sci(s, 1) : "0", tx + tw / 2, sh - 34, {w: Math.min(120, tw - 16), h: 40, size: 15, caption: "produits depuis 13 ans", color: "#1f5fa8"});
-      if (act) D.text(c, "+" + S.fmt(Math.floor(seen), 0) + " depuis que tu regardes", tx + tw / 2, sh - 6 + 0, {size: 9, color: pal.grey, weight: 700});
-      /* ---------- courbe ---------- */
-      var gy = sh + 14; geo.gy = gy - 4; D.panel(c, 6, gy - 2, W - 12, H - gy - 2, {shadow: false, fill: "#fbfcfe"});
-      var ax = D.axes(c, {x0: 0, x1: 60, y0: 0, y1: 14, xl: "âge (ans) · glisse", stepX: 10, stepY: 2, t: gy + 24, b: 34, l: 40, r: 16}); geo.ax = ax;
-      D.text(c, "log₁₀ du nombre de cellules", 14, gy + 12, {size: 11, color: pal.grey, align: "left"});
-      ctx.fillStyle = "rgba(155,44,74,.08)"; ctx.fillRect(ax.L, ax.Y(4), ax.R - ax.L, ax.B - ax.Y(4));
-      D.line(c, ax.L, ax.Y(4), ax.R, ax.Y(4), "#9b2c4a", 1.2, [5, 4]); D.text(c, "1 % du stock de naissance (10⁴)", ax.L + 6, ax.Y(4) + 10, {align: "left", size: 10, color: "#9b2c4a"});
-      var po = [], ps2 = [], t;
-      for (t = 0; t <= 60; t += 0.5){ po.push([t, Math.log10(ovo(t))]); if (t > 13) ps2.push([t, Math.log10(sper(t))]); }
-      B5.poly(c, ax, po, "#c0321d", 2.8); B5.poly(c, ax, ps2, "#1f5fa8", 2.8);
-      D.legend(c, [["#c0321d", "ovocytes (stock)"], ["#1f5fa8", "spermatozoïdes (cumul)"]], ax.R - 2, ax.Y(9.6), {align: "right"});
-      D.line(c, ax.X(A), ax.T, ax.X(A), ax.B, pal.ink, 1.3, [5, 4]);
-      D.dot(c, ax.X(A), ax.Y(Math.log10(o)), 6, "#c0321d"); if (s > 0) D.dot(c, ax.X(A), ax.Y(Math.log10(s)), 6, "#1f5fa8");
-      D.label(c, A + " ans", ax.X(A), ax.T - 8, {size: 10.5, color: pal.ink});
-      ro.set(0, S.sci(Math.round(o), 2) + " (" + S.fmt(100 * o / OV[0][1], o < 1e4 ? 2 : 1) + " %)"); ro.set(1, S.fmt(ov, 0)); ro.set(2, s > 0 ? S.sci(s, 2) : "aucun"); ro.set(3, A >= 12 ? S.fmt(100 * ov / OV[0][1], 3) + " % (" + S.fmt(ov, 0) + " sur " + S.sci(OV[0][1], 2) + ")" : "—");
-      if (A === first) nt.set("Défi réussi : à " + A + " ans, il reste ≈ " + S.sci(Math.round(o), 2) + " ovocytes, moins de 1 % du million de la naissance (un an plus tôt : " + S.sci(Math.round(ovo(A - 1)), 2) + "). Pendant ce temps, ≈ " + S.sci(s, 2) + " spermatozoïdes ont été produits.", "ok");
-      else if (A <= 13) nt.set("Avant la puberté, il n'y a pas encore de production de spermatozoïdes ; le stock d'ovocytes est déjà en place depuis la naissance et diminue déjà. Défi : trouve l'âge où il en reste moins de 1 %.", "");
-      else nt.set("À " + A + " ans : il reste ≈ " + S.sci(Math.round(o), 2) + " ovocytes (" + S.fmt(100 * o / OV[0][1], 1) + " % du stock de naissance), alors que ≈ " + S.sci(s, 2) + " spermatozoïdes ont été produits en " + (A - 13) + " ans (≈ 10⁸ par jour)." + (A < first ? " Défi : avance encore." : " Défi : tu as dépassé l'âge cherché, recule."), "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, TAU = 6.28319, G = {}, drag = false, z = {}, rnd = B5.rng(17), F = [], i, j;
+    var a = k.slider("Âge", 0, 60, 1, 30, "ans", stop), demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Ovocytes restants", "Ovulations depuis la puberté", "Spermatozoïdes produits depuis la puberté", "Part du stock de naissance ovulée"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); a.set(Math.round(+a.value)); } z = {}; }
+    /* ---- modèle (ovo et sper sont définis en tête du chapitre) ---- */
+    function r2(v){ if (v <= 0) return 0; var p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; }
+    function nb(v){ return v >= 1e9 ? D.fx(r2(v) / 1e9, r2(v) < 1e10 ? 1 : 0) + " milliards" : D.fx(r2(v), 0); }
+    function ovul(A){ return A < 12 ? 0 : Math.min(450, 12 * (Math.min(A, 51) - 12)); }
+    /* ---- démo ---- */
+    function drive(t){ z = {d: 1, A: t < 1 ? 0 : t < 5 ? 13 * D.ease(D.u(t, 1, 4.6)) : 13 + 38 * D.ease(D.u(t, 11.6, 17)), q: t < 4.7, qs: t < 8}; if (t >= 5 && t < 11.6) z.A = 13 + 2 * D.ease(D.u(t, 7.4, 8.2)); if (t >= 11.6) z.A = 15 + 36 * D.ease(D.u(t, 11.6, 17)); a.set(Math.round(z.A)); }
+    var TI = [[0, ""],
+      [4.7, [["À 13 ans : il en reste "], ["un tiers", OR]], ["les autres ont disparu sans être libérés", "les autres ont disparu"]],
+      [8, [["1 000 spermatozoïdes", BL], [" par seconde"]], ["le testicule en produit sans arrêt dès la puberté", "produits sans arrêt dès la puberté"]],
+      [11.6, "On avance jusqu'à 51 ans"],
+      [17.2, [["À 51 ans : "], ["1 000 ovocytes", OR]], ["sur 1 million à la naissance : c'est la ménopause", "sur 1 million à la naissance"]],
+      [21.6, [["Les ovocytes s'épuisent", OR]], ["le testicule, lui, produit sans arrêt", "le testicule, lui, produit sans arrêt"]]];
+    /* ---- follicules en réserve : 100 points répartis régulièrement dans la couche externe de l'ovaire (spirale de tournesol) ---- */
+    function semis(N){ var L = [], i; for (i = 0; i < N; i++){ var q = Math.sqrt((i + 0.5) / N), g = i * 2.399963, p = {x: Math.cos(g) * q, y: Math.sin(g) * q}; if (q > 0.56 && q < 0.915 && Math.hypot(p.x - 0.50, p.y + 0.52) > 0.17 && Math.hypot(p.x + 0.94, p.y - 0.22) > 0.26) L.push(p); } return L; }
+    for (i = 150; F.length < 100; i++) F = semis(i); F.length = 100;
+    F = F.map(function(p){ return [rnd(), p]; }).sort(function(p, q){ return p[0] - q[0]; }).map(function(p){ return p[1]; });
+    /* ---- gestes ---- */
+    c.pointer(function(type, pp){ var p = V.pt(pp), A = G.A, ok = A && p.y > A.T - 14 && p.x > A.L - 16 && p.x < A.R + 18; if (type === "move"){ c.cv.style.cursor = ok ? "ew-resize" : "default"; return; } if (type === "up"){ drag = false; return; } if (type === "down") drag = ok; if (!drag) return; a.set(D.clamp(Math.round(A.ix(p.x)), 0, 60)); stop(); k.redraw(); });
+    /* ---- outils de dessin ---- */
+    function trace(x, P, f){ x.beginPath(); P.forEach(function(q, i){ x[i ? "lineTo" : "moveTo"](q[0], q[1]); }); if (f) x.closePath(); }
+    function tube(x, P, w, col){ x.save(); x.lineCap = x.lineJoin = "round"; [[w * 1.28, D.shade(col, -0.34), 0], [w, col, 0], [w * 0.36, D.shade(col, 0.5), -0.17]].forEach(function(o){ x.strokeStyle = o[1]; x.lineWidth = o[0]; x.save(); x.translate(w * o[2], w * o[2]); trace(x, P); x.stroke(); x.restore(); }); x.restore(); }
+    function contour(rx, ry, n){ var P = [], i, u, e; for (i = 0; i < 90; i++){ u = i / 90 * TAU; e = 1 - n * Math.exp(-Math.pow((u - 2.9) / 0.34, 2)); P.push([Math.cos(u) * rx * e, Math.sin(u) * ry * e * (1 + 0.05 * Math.cos(u))]); } return P; }
+    /* demi-organe : épaisseur derrière, puis face coupée */
+    function bloc(x, P, col, ep){ var i; x.save(); x.shadowColor = "rgba(40,20,30,.28)"; x.shadowBlur = 16; x.shadowOffsetY = 9; x.translate(0, ep); trace(x, P, 1); x.fillStyle = D.shade(col, -0.34); x.fill(); x.restore(); for (i = ep; i >= 0; i -= 1){ x.save(); x.translate(0, i); trace(x, P, 1); x.fillStyle = D.shade(col, -0.34 + 0.26 * (1 - i / ep)); x.fill(); x.restore(); } }
+    /* ---- ovaire ---- */
+    function cellule(x, X, Y, r, al){ x.save(); x.globalAlpha *= al; D.disc(x, X + r * 0.15, Y + r * 0.3, r * 1.08, "rgba(120,50,30,.25)"); x.beginPath(); x.arc(X, Y, r, 0, TAU); x.fillStyle = D.rad(x, X - r * 0.35, Y - r * 0.4, r * 0.1, r * 1.3, [[0, "#fff8e4"], [0.55, "#fbd997"], [1, "#e39a3c"]]); x.fill(); x.strokeStyle = "#b85c00"; x.lineWidth = Math.max(0.9, r * 0.24); x.stroke(); D.disc(x, X, Y, r * 0.36, "#a34a00"); x.restore(); }
+    function ovaire(x, cx, cy, rx, ry, A, T){ var P = contour(rx, ry, 0.10), i, s = rx / 100, nd = ovo(A) / 1e4, fert = A >= 12 && A < 51;
+      x.save(); x.translate(cx, cy);
+      /* ligament et vaisseaux, du côté du hile */
+      tube(x, [[-rx * 0.80, ry * 0.22], [-rx * 1.02, ry * 0.34], [-rx * 1.24, ry * 0.30]], 15 * s, "#e7b3a6"); tube(x, [[-rx * 0.8, ry * 0.15], [-rx * 1.05, ry * 0.25], [-rx * 1.24, ry * 0.20]], 4.6 * s, "#d2463c"); tube(x, [[-rx * 0.8, ry * 0.32], [-rx * 1.04, ry * 0.44], [-rx * 1.24, ry * 0.42]], 4.6 * s, "#7b6fb5");
+      bloc(x, P, "#e7a59c", 13 * s); trace(x, P, 1); x.fillStyle = "#fdf0ea"; x.fill(); x.strokeStyle = "#c97b72"; x.lineWidth = 1.4; x.stroke();
+      x.save(); x.scale(0.955, 0.945); trace(x, P, 1); x.fillStyle = D.rad(x, -rx * 0.2, -ry * 0.3, 6, rx * 1.15, [[0, "#fbded2"], [0.7, "#f6c8ba"], [1, "#eab0a2"]]); x.fill(); x.clip();
+      for (i = 0; i < 150; i++){ x.fillStyle = "rgba(176,92,80,.16)"; x.beginPath(); x.arc(((i * 0.618) % 1 * 2 - 1) * rx, ((i * 0.414) % 1 * 2 - 1) * ry, 1.1, 0, TAU); x.fill(); }
+      /* zone centrale, avec ses vaisseaux */
+      x.save(); x.scale(rx, ry); x.fillStyle = D.rad(x, -0.16, 0.06, 0.05, 0.60, [[0, "rgba(219,112,98,.85)"], [0.72, "rgba(228,140,124,.62)"], [1, "rgba(228,140,124,0)"]]); x.beginPath(); x.ellipse(-0.18, 0.06, 0.62, 0.56, 0, 0, TAU); x.fill(); x.restore();
+      x.lineCap = "round"; [["#c23a31", 0, 1], ["#7467ad", 0.10, 1]].forEach(function(v, m){ x.strokeStyle = v[0]; [[0.30, -0.24, 3.2], [0.34, 0.14, 3], [0.10, 0.38, 2.2], [0.02, -0.36, 2.2]].forEach(function(e, n){ x.lineWidth = e[2] * s; x.beginPath(); x.moveTo(-rx * 0.98, ry * (0.16 + v[1] * 1.4)); x.bezierCurveTo(-rx * 0.6, ry * (0.16 + v[1]), -rx * 0.2, ry * (0.10 + v[1]), rx * (e[0] - 0.12 * m), ry * (e[1] + v[1] * 1.1)); x.stroke(); }); });
+      x.restore();
+      /* réserve : un point = 10 000 ovocytes */
+      var rc = Math.min(4.7, 4.7 * s * 1.06); for (i = 0; i < Math.min(100, Math.ceil(nd - 1e-9)); i++){ var f = F[i], al = i + 1 <= nd ? 1 : Math.max(0.3, nd - i); cellule(x, f.x * rx * 0.985, f.y * ry * 0.975, rc, al); }
+      /* un cycle : un follicule mûrit, puis libère son ovocyte */
+      if (fert){ var u = (T / 2.9) % 1, X = rx * 0.50, Y = -ry * 0.52, rm = 22 * s, r = D.lerp(5 * s, rm, D.ease(D.u(u, 0, 0.64))), o = D.u(u, 0.70, 1), sm = D.ease(D.u(u, 0.68, 0.9));
+        if (u < 0.70){ D.disc(x, X + 1, Y + 2, r * 1.06, "rgba(120,50,30,.28)"); x.beginPath(); x.arc(X, Y, r, 0, TAU); x.fillStyle = "#f6cf8c"; x.fill(); x.strokeStyle = "#b9762a"; x.lineWidth = 1.5; x.stroke(); x.beginPath(); x.arc(X, Y, r * 0.76, 0, TAU); x.fillStyle = D.rad(x, X - r * 0.25, Y - r * 0.3, 1, r, [[0, "#ffffff"], [1, "#cfe6f2"]]); x.fill(); cellule(x, X + r * 0.42, Y - r * 0.36, Math.max(3.4 * s, r * 0.27), 1); }
+        else { x.save(); x.globalAlpha *= 1 - D.u(u, 0.92, 1); D.disc(x, X, Y, D.lerp(rm * 0.95, rm * 0.5, sm), "#c98a2a"); D.disc(x, X, Y, D.lerp(rm * 0.82, rm * 0.40, sm), "#f6d06a"); x.restore(); var ex = X + rm * 0.4 + o * rx * 0.34, ey = Y - rm * 0.3 - o * ry * 0.46; x.save(); x.globalAlpha *= 1 - D.u(o, 0.75, 1); x.beginPath(); x.arc(ex, ey, rm * 0.46, 0, TAU); x.fillStyle = "rgba(251,217,151,.5)"; x.fill(); cellule(x, ex, ey, rm * 0.29, 1); x.restore(); } }
+      x.restore(); }
+    /* ---- testicule ---- */
+    function sperme(x, X, Y, an, s, ph){ x.save(); x.translate(X, Y); x.rotate(an); x.strokeStyle = "#1a5fa8"; x.lineWidth = Math.max(1, s * 0.26); x.lineCap = "round"; x.beginPath(); x.moveTo(-s, 0); for (var i = 1; i <= 8; i++) x.lineTo(-s - i * s * 0.62, Math.sin(ph - i * 0.9) * s * 0.11 * i); x.stroke(); x.beginPath(); x.ellipse(0, 0, s, s * 0.68, 0, 0, TAU); x.fillStyle = "#2f7fd0"; x.fill(); x.strokeStyle = "#134a86"; x.lineWidth = 0.9; x.stroke(); x.restore(); }
+    function long(P){ var s = [0], i; for (i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return s; }
+    function sur(P, s, d){ var i = 1; d = D.clamp(d, 0, s[s.length - 1]); while (i < s.length - 1 && s[i] < d) i++; var u = (d - s[i - 1]) / (s[i] - s[i - 1] || 1); return [D.lerp(P[i - 1][0], P[i][0], u), D.lerp(P[i - 1][1], P[i][1], u), Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0])]; }
+    function bez(p0, p1, p2, p3, n){ var P = [], i, t, m; for (i = 0; i <= n; i++){ t = i / n; m = 1 - t; P.push([0, 1].map(function(e){ return m * m * m * p0[e] + 3 * m * m * t * p1[e] + 3 * m * t * t * p2[e] + t * t * t * p3[e]; })); } return P; }
+    function testicule(x, cx, cy, rx, ry, act, T, lr){ var s = ry / 84, P = contour(rx, ry, 0), i, j, R = [rx * 0.62, -ry * 0.30], col = act > 0.5 ? "#e0a070" : "#ddb296";
+      x.save(); x.translate(cx, cy);
+      var EP = bez([rx * 0.34, -ry * 0.92], [rx * 1.14, -ry * 1.12], [rx * 1.36, ry * 0.25], [rx * 0.80, ry * 0.78], 30), DF = bez([rx * 0.80, ry * 0.78], [rx * 0.98, ry * 1.06], [rx * 1.34, ry * 0.62], [rx * 1.26, -ry * 0.1], 16).concat(bez([rx * 1.26, -ry * 0.1], [rx * 1.22, -ry * 0.8], [rx * 1.20, -ry * 1.0], [rx * 1.22, -ry * 1.36], 14).slice(1));
+      tube(x, DF, 6.5 * s, "#d98f86"); bloc(x, P, "#d9a99e", 13 * s); trace(x, P, 1); x.fillStyle = "#fffaf4"; x.fill(); x.strokeStyle = "#bb8378"; x.lineWidth = 1.4; x.stroke();
+      x.save(); x.scale(0.93, 0.945); trace(x, P, 1); x.fillStyle = D.rad(x, -rx * 0.3, -ry * 0.3, 5, ry * 1.35, [[0, "#fdf0dc"], [1, "#efd0aa"]]); x.fill(); x.clip();
+      /* lobules : un tube pelotonné entre deux cloisons, tous convergent vers le même point */
+      for (i = 0; i < 9; i++){ var g0 = 1.15 + i * 0.475, L = ry * 2, g1 = g0 + 0.2375, B = [], n = 34; var hx = Math.cos(g1), hy = Math.sin(g1), dm = 0; while (dm < 3 * ry && Math.pow((R[0] + hx * dm) / (rx * 0.93), 2) + Math.pow((R[1] + hy * dm) / (ry * 0.93), 2) < 1) dm += 2;
+        for (j = 0; j <= n * 4; j++){ var u = j / (n * 4), dd = ry * 0.16 + (dm - ry * 0.2) * u, am = Math.tan(0.2) * dd * 0.80, ns = Math.max(3, dm / (13.5 * s)); B.push([R[0] + hx * dd - hy * Math.sin(u * ns * Math.PI) * am, R[1] + hy * dd + hx * Math.sin(u * ns * Math.PI) * am]); }
+        tube(x, B, 6.2 * s, col); x.strokeStyle = "#fffaf4"; x.lineWidth = 2.4 * s; x.beginPath(); x.moveTo(R[0], R[1]); x.lineTo(R[0] + Math.cos(g0) * L, R[1] + Math.sin(g0) * L); x.stroke(); }
+      D.disc(x, R[0], R[1], 9 * s, "#f3dcc0"); x.restore();
+      tube(x, bez([R[0], R[1]], [rx * 0.8, -ry * 0.5], [rx * 0.6, -ry * 0.8], [rx * 0.34, -ry * 0.92], 8), 4.5 * s, "#e7b08f"); tube(x, EP, 15 * s, "#d98f86"); x.strokeStyle = "rgba(140,66,58,.45)"; x.lineWidth = 1.3; var sE = long(EP); for (i = 1; i < 17; i++){ var e = sur(EP, sE, sE[sE.length - 1] * i / 17); x.beginPath(); x.arc(e[0], e[1], 6.4 * s, e[2] - 1.2, e[2] + 1.2); x.stroke(); }
+      /* la sortie : les spermatozoïdes défilent dans l'épididyme puis le canal déférent */
+      if (act > 0.02){ var Q = EP.concat(DF.slice(1)), sQ = long(Q), tt = sQ[sQ.length - 1]; for (i = 0; i < 9; i++){ var f = (i / 9 + T * 0.085) % 1, q = sur(Q, sQ, f * tt); x.save(); x.globalAlpha *= act * Math.min(1, f * 8, (1 - f) * 8); sperme(x, q[0], q[1], q[2], 3.5 * Math.max(0.85, s), T * 9 + i * 2); x.restore(); } }
+      /* loupe : un tube séminifère coupé en travers */
+      var lx = -rx * 1.08 + lr * 0.72, ly = ry * 0.98 - lr * 0.42, px = -rx * 0.28, py = ry * 0.02; x.strokeStyle = "#13233a"; x.lineWidth = 1.5; x.beginPath(); x.arc(px, py, 7 * s, 0, TAU); x.stroke(); x.beginPath(); x.moveTo(px - 2, py + 7 * s); x.lineTo(lx + lr * 0.25, ly - lr * 0.9); x.stroke();
+      x.save(); x.shadowColor = "rgba(20,30,50,.35)"; x.shadowBlur = 10; x.shadowOffsetY = 4; D.disc(x, lx, ly, lr + 3, "#ffffff"); x.restore(); x.beginPath(); x.arc(lx, ly, lr + 1.5, 0, TAU); x.strokeStyle = "#13233a"; x.lineWidth = 2; x.stroke(); x.save(); x.beginPath(); x.arc(lx, ly, lr, 0, TAU); x.clip(); x.translate(lx, ly); x.fillStyle = "#f9e6cf"; x.fillRect(-lr, -lr, 2 * lr, 2 * lr); D.disc(x, 0, 0, lr * 0.92, "#c98a5e"); D.disc(x, 0, 0, lr * 0.87, act > 0.5 ? "#f3c9a0" : "#eed3b8"); D.disc(x, 0, 0, lr * D.lerp(0.16, 0.44, act), "#fffdf8");
+      function cel(r, n, o, rr, cc, no, al){ x.save(); x.globalAlpha *= al; for (var i = 0; i < n; i++){ var g = (i + o) / n * TAU, X = Math.cos(g) * r, Y = Math.sin(g) * r; x.beginPath(); x.arc(X, Y, rr, 0, TAU); x.fillStyle = cc; x.fill(); x.strokeStyle = "rgba(120,62,30,.55)"; x.lineWidth = 0.9; x.stroke(); D.disc(x, X, Y, rr * 0.5, no); } x.restore(); }
+      cel(lr * 0.755, 15, 0, lr * 0.115, "#f7ddc4", "#8a5a80", 1); cel(lr * 0.585, 12, 0.4, lr * 0.095, "#fbe7d2", "#6e62b0", act);
+      if (act > 0.02) for (i = 0; i < 12; i++){ var g = i / 12 * TAU + 0.12 + T * 0.10, rr = lr * (0.40 - 0.03 * Math.sin(T * 2 + i * 1.7)); x.save(); x.globalAlpha *= act; sperme(x, Math.cos(g) * rr, Math.sin(g) * rr, g, lr * 0.062, T * 8 + i); x.restore(); }
+      x.restore(); x.restore(); }
+    function question(x, W, L, al){ D.card(x, 10, 10, W - 20, 72); x.save(); x.globalAlpha *= al; L.forEach(function(t, i){ D.T(x, t, 24, 31 + i * 29, {s: W < 420 ? 20 : 24, w: 800, a: "left"}); }); x.restore(); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), A = on ? z.A : +a.value, Ai = Math.round(A), o = ovo(A), act = on ? D.ease(D.u(t, 8, 8.8)) : A > 13 ? 1 : 0, s = sper(A), ov = ovul(Ai), hx = W / 4, rx, ry;
+      if (on && t < 4.7) question(ctx, W, ["Ovocytes ou spermatozoïdes :", "lesquels s'épuisent ?"], D.u(t, 0, 0.3)); else if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3));
+      else D.head(ctx, W, [[Ai + (Ai < 2 ? " an : " : " ans : ")], [D.fx(r2(ovo(Ai)), 0) + " ovocytes", OR]], Ai <= 13 ? ["le testicule ne produit pas encore de spermatozoïdes", "pas encore de spermatozoïdes"] : Ai >= 51 ? ["après la ménopause, le testicule produit toujours", "le testicule, lui, produit toujours"] : ["et 1 000 spermatozoïdes de plus chaque seconde", "1 000 spermatozoïdes par seconde"]);
+      /* noms, organes, nombres */
+      rx = Math.min(104, W / 4 - 12); ry = mob ? 70 : 76; var cy = mob ? 212 : 210, ox = hx + (mob ? 6 : 8), tx = W - hx - (mob ? 9 : 10), trx = mob ? 54 : 66, tr = mob ? 74 : 82;
+      D.T(ctx, "ovaire, coupé", ox, 107, {s: 15, w: 800}); D.T(ctx, "testicule, coupé", tx, 107, {s: 15, w: 800});
+      D.raw(ctx, function(){ ovaire(ctx, ox, cy, rx, ry, A, T0); testicule(ctx, tx, cy, trx, tr, act, T0, mob ? 36 : 43); });
+      var we = D.tw(ctx, "= 10 000 ovocytes", mob ? 13 : 14, 700) + 12; D.raw(ctx, function(){ cellule(ctx, ox - we / 2 + 2, cy + ry + 32, 4.6, 1); }); D.T(ctx, "= 10 000 ovocytes", ox - we / 2 + 12, cy + ry + 32, {s: mob ? 13 : 14, w: 700, c: D.MUT, a: "left"});
+      D.T(ctx, D.fx(r2(o), 0), ox, 344, {s: mob ? 25 : 29, w: 800, c: OR}); D.T(ctx, "ovocytes en réserve", ox, 369, {s: mob ? 13.5 : 14.5, w: 700, c: D.MUT}); var n1 = act > 0.5 ? D.fx(1000, 0) : "0", sn = mob ? 25 : 29, s2 = mob ? 13.5 : 15, w1 = D.tw(ctx, n1, sn, 800), w2 = D.tw(ctx, "par seconde", s2, 800) + 6; D.T(ctx, n1, tx - (w1 + w2) / 2, 344, {s: sn, w: 800, c: BL, a: "left"}); D.T(ctx, "par seconde", tx + (w1 + w2) / 2, 346, {s: s2, w: 800, c: BL, a: "right"}); D.T(ctx, "spermatozoïdes produits", tx, 369, {s: mob ? 13 : 14.5, w: 700, c: D.MUT});
+      /* deux courbes, un seul axe des âges */
+      var y0 = 386; D.card(ctx, 10, y0, W - 20, H - y0 - 12); var L = 30, R = W - 30, B1 = y0 + 113, B2 = y0 + 189, X = function(v){ return L + v / 60 * (R - L); }, T1 = y0 + 43, T2 = y0 + 150, Y1 = function(v){ return B1 - v / 1e6 * (B1 - T1); }; G.A = {L: L, R: R, T: y0, ix: function(px){ return (px - L) / (R - L) * 60; }};
+      D.T(ctx, "ovocytes en réserve", L, y0 + 19, {s: 14, w: 800, c: OR, a: "left"}); D.T(ctx, mob ? "spermatozoïdes par jour" : "spermatozoïdes produits par jour", L, y0 + 134, {s: 14, w: 800, c: BL, a: "left"});
+      for (i = 0; i <= 60; i += 10){ D.line(ctx, [[X(i), T1], [X(i), B1]], "rgba(120,135,160,.20)", 1); D.line(ctx, [[X(i), T2 - 2], [X(i), B2]], "rgba(120,135,160,.20)", 1); var tl = i === 60 ? "60 ans" : "" + i; if (Math.abs(X(i) - D.clamp(X(A), 46, W - 46)) > (i === 60 ? 62 : 42)) D.T(ctx, tl, i === 60 ? X(i) + 12 : X(i), B2 + 16, {s: 13, w: 700, c: D.MUT, a: i === 60 ? "right" : "center"}); } D.line(ctx, [[L, B1], [R, B1]], D.MUT, 1.4); D.line(ctx, [[L, B2], [R, B2]], D.MUT, 1.4);
+      var al = on ? 0 : 0.16, K = [], m, e1 = on ? A : 60; for (m = 0; m <= 60; m += 0.5) K.push([X(m), Y1(ovo(m))]); var KA = K.filter(function(q, i){ return i / 2 < A; }).concat([[X(A), Y1(o)]]);
+      function aire(P, B, col, al){ ctx.beginPath(); ctx.moveTo(P[0][0], B); P.forEach(function(q){ ctx.lineTo(q[0], q[1]); }); ctx.lineTo(P[P.length - 1][0], B); ctx.closePath(); ctx.fillStyle = D.rgba(col, al); ctx.fill(); }
+      aire(KA, B1, OR, 0.18); if (!on) D.line(ctx, K, D.rgba(OR, 0.4), 2, [5, 4]); D.line(ctx, KA, OR, 3.2);
+      var on2 = on ? t >= 8 : true, yP = T2 + 4, fin = on ? A : 60; if (on2){ var K2 = [[X(0), B2], [X(Math.min(13, A)), B2]], m2 = act; if (A > 13) K2 = K2.concat([[X(13), D.lerp(B2, yP, m2)], [X(A), D.lerp(B2, yP, m2)]]); if (A > 13) aire(K2.slice(2), B2, BL, 0.18); D.line(ctx, K2, BL, 3.2); if (!on && A < 60) D.line(ctx, A < 13 ? [[X(A), B2], [X(13), B2], [X(13), yP], [X(60), yP]] : [[X(A), yP], [X(60), yP]], D.rgba(BL, 0.45), 2, [5, 4]); var dr = A > 13 && A < 40; if (!on || A > 40) D.T(ctx, "100 millions", dr ? X(60) - 6 : X(13) + 12, (yP + B2) / 2 + 1, {s: 13.5, w: 800, c: BL, a: dr ? "right" : "left", halo: true}); }
+      if (!on || t > 0){ D.T(ctx, "1 million", X(0) + 12, Y1(1e6) - 1, {s: 13.5, w: 800, c: OR, a: "left", halo: true}); }
+      /* repère d'âge */
+      D.line(ctx, [[X(A), Y1(o)], [X(A), B1]], D.INK, 1.5, [5, 4]); D.line(ctx, [[X(A), T2 - 2], [X(A), B2 + 5]], D.INK, 1.5, [5, 4]); D.dot(ctx, X(A), Y1(o), OR, 6); if (on2) D.dot(ctx, X(A), A > 13 ? D.lerp(B2, yP, act) : B2, BL, 6); var ta = Ai + (Ai < 2 ? " an" : " ans"), wa = D.tagW(ctx, ta, 14); D.tag(ctx, ta, D.clamp(X(A), 18 + wa / 2, W - 18 - wa / 2), B2 + 16, {s: 14, c: D.INK}); if (!on) D.appel(ctx, X(A), Y1(o), 7, OR, T0);
+      V.end();
+      ro.set(0, on && z.q ? "?" : (Ai ? "≈ " : "") + D.fx(r2(ovo(Ai)), 0) + " (" + D.nz(100 * ovo(Ai) / OV[0][1], ovo(Ai) < 1e4 ? 2 : 0) + " %)"); ro.set(1, on && z.q ? "?" : D.fx(ov, 0)); ro.set(2, on && z.qs ? "?" : Ai > 13 ? "≈ " + nb(sper(Ai)) : "aucun"); ro.set(3, on && z.q ? "?" : Ai < 12 ? "0 %" : D.nz(100 * ov / OV[0][1], 3) + " %");
+      if (on) nt("Chaque point de l'ovaire représente 10 000 ovocytes, chacun dans son follicule. Ils sont tous formés avant la naissance. Ordres de grandeur ; grandes variations d'une personne à l'autre.");
+      else if (Ai <= 13) nt("Avant la puberté, le testicule ne produit pas de spermatozoïdes. Le stock d'ovocytes, lui, est en place depuis la naissance et diminue déjà : il en reste " + D.nz(100 * ovo(Ai) / 1e6, 0) + " %.");
+      else if (Ai < 43) nt("À " + Ai + " ans, il reste ≈ " + D.fx(r2(ovo(Ai)), 0) + " ovocytes (" + D.nz(100 * ovo(Ai) / 1e6, 0) + " % du stock de naissance). Pendant ce temps, ≈ " + nb(sper(Ai)) + " de spermatozoïdes ont été produits en " + (Ai - 13) + (Ai > 14 ? " ans." : " an."), "ok");
+      else nt("À " + Ai + " ans, il reste moins de 1 % du stock : ≈ " + D.fx(r2(ovo(Ai)), 0) + " ovocytes sur 1 million. Environ " + D.fx(ov, 0) + " seulement ont été ovulés : presque tous les autres ont disparu dans l'ovaire." + (Ai >= 51 ? " Vers 51 ans en moyenne, les cycles s'arrêtent : c'est la ménopause." : ""), "ok"); }
+    drive(0); k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 b5-c08-gametes-age> */
 
 /* ---------- gamétogenèse ---------- */
 SFA.sim({

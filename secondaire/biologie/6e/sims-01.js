@@ -441,84 +441,104 @@ SFA.sim({
 
 
 
+/* <v8 b6-c01-abo> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : les chromosomes des parents envoient chacun un allèle ; le grand globule rouge de l'enfant, en volume, se couvre (ou non) de marqueurs A et B */
+var H = 620, CA = "#e0861a", CB = "#2672c9", CO = "#76828f", RO = "#c8372d", VE = "#0f7a5c";
 SFA.sim({
   id: "b6-c01-abo", ch: "c01", tag: "Allèles multiples",
   titre: "Groupes sanguins ABO : codominance et exclusion de paternité",
-  resume: "Choisis les génotypes des parents : quels groupes sanguins peuvent avoir leurs enfants, avec quelles probabilités ?",
-  but: "Trois allèles (A, B, O) existent pour ce gène. Choisis le génotype de chaque parent, lis les probabilités de chaque groupe chez l'enfant (les globules rouges montrent les marqueurs A et B à leur surface), puis teste si un groupe observé est possible.",
+  resume: "Un père du groupe A, une mère du groupe B : leur enfant peut-il être du groupe O ? Envoie les allèles et regarde son globule rouge.",
+  but: "Trois allèles (A, B, O) existent pour ce gène, et chaque parent n'en transmet qu'un. Touche un chromosome du père ou de la mère pour choisir l'allèle transmis : le globule rouge de l'enfant montre ses marqueurs. Change le génotype des parents, puis teste si un groupe observé est possible.",
   aRetenir: "A et B sont codominants (un hétérozygote AB exprime les deux) ; A et B sont tous deux dominants sur O. Un individu a seulement 2 allèles, mais la population en compte 3 : le groupe O exige le génotype OO.",
   piege: "Deux parents du groupe A peuvent avoir un enfant du groupe O (AO × AO : 1/4). Un groupe sanguin impossible permet d'exclure une paternité, mais un groupe possible ne la prouve pas.",
   build: function(k, S){
-    var c = k.canvas(330), P = S.draw.palette, T = 0;
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {ch: [], tu: []}, cur = {i: 0, j: 0, t: -9}, prev = null;
     var opts = [["AA", "A (génotype AA)"], ["AO", "A (génotype AO)"], ["BB", "B (génotype BB)"], ["BO", "B (génotype BO)"], ["AB", "AB (génotype AB)"], ["OO", "O (génotype OO)"]];
-    var p1 = k.select("Parent 1 (père)", opts, "AO"), p2 = k.select("Parent 2 (mère)", opts, "BO");
-    var obs = k.select("Groupe observé chez l'enfant", [["-", "(aucun)"], ["A", "A"], ["B", "B"], ["AB", "AB"], ["O", "O"]], "-");
-    var ro = k.readouts(["Groupes possibles", "Génotypes possibles"]);
-    var note = k.note("", "");
-    var col = {A: "#c0321d", B: "#1f4b9e", AB: "#6236c4", O: "#8a95a3"};
-    var lp = k.loop(function(dt, t){ T = t; k.redraw(); }); lp.play();
+    var p1 = k.select("Parent 1 (père)", opts, "AO", chg), p2 = k.select("Parent 2 (mère)", opts, "BO", chg);
+    var obs = k.select("Groupe observé chez l'enfant", [["-", "(aucun)"], ["A", "A"], ["B", "B"], ["AB", "AB"], ["O", "O"]], "-", chg);
+    var demo = D.demo(k, function(){ p1.set("AO"); p2.set("BO"); obs.set("-"); }), ro = k.readouts(["Groupes possibles", "Génotypes possibles"]), nt = D.note(k);
+    function chg(){ demo.stop(); prev = null; cur = {i: cur.i, j: cur.j, t: T0 - 9}; }
     function grp(g){ var a = g.indexOf("A") >= 0, b = g.indexOf("B") >= 0; return a && b ? "AB" : a ? "A" : b ? "B" : "O"; }
     function sg(a, b){ return [a, b].sort().join(""); }
-    /* globule rouge vu de dessus, avec ses marqueurs (A : carrés rouges, B : ronds bleus) */
-    function rbc(x, y, r, q, wob){
-      var ctx = c.ctx; ctx.save(); ctx.translate(x, y);
-      var g = ctx.createRadialGradient(-r * .25, -r * .3, r * .1, 0, 0, r); g.addColorStop(0, "#f3a3a0"); g.addColorStop(1, "#c4352f");
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fillStyle = g; ctx.fill();
-      ctx.beginPath(); ctx.arc(0, 0, r * .42, 0, 6.2832); ctx.fillStyle = "rgba(120,20,20,.22)"; ctx.fill();
-      var n = Math.max(8, Math.round(r * 0.55)), i;
-      for (i = 0; i < n; i++){
-        var a = i / n * 6.2832 + (wob || 0), ex = Math.cos(a) * (r + 5), ey = Math.sin(a) * (r + 5), bx = Math.cos(a) * r, by = Math.sin(a) * r, m = q === "AB" ? (i % 2 ? "B" : "A") : q;
-        if (q === "O") continue;
-        ctx.strokeStyle = "#5b6676"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
-        ctx.fillStyle = m === "A" ? "#f4c542" : "#2f7fd1";
-        if (m === "A"){ ctx.fillRect(ex - 2.6, ey - 2.6, 5.2, 5.2); } else { ctx.beginPath(); ctx.arc(ex, ey, 3, 0, 6.2832); ctx.fill(); }
-      }
-      ctx.restore();
-    }
-    k.draw(function(){
-      c.clear(); var g1 = p1.value.split(""), g2 = p2.value.split(""), W = c.W, cell = Math.min(78, (W - 80) / 4), ox = 38, oy = 62, ctx = c.ctx, cnt = {A: 0, B: 0, AB: 0, O: 0}, gens = {};
-      S.draw.text(c, "Gamètes du père →", ox + cell, 12, {size: 11, color: P.grey});
-      for (var i = 0; i < 2; i++){
-        S.draw.label(c, g1[i], ox + cell * (i + 0.5), oy - 14, {color: P.acc, size: 14});
-        S.draw.label(c, g2[i], ox - 20, oy + cell * (i + 0.5), {color: P.red, size: 14});
-        for (var j = 0; j < 2; j++){
-          var g = sg(g1[j], g2[i]), q = grp(g); cnt[q]++; gens[g] = (gens[g] || 0) + 1;
-          var x0 = ox + j * cell, y0 = oy + i * cell;
-          S.draw.rrect(c, x0 + 1, y0 + 1, cell - 3, cell - 3, 9); ctx.fillStyle = S.draw.tint(col[q], 0.13); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = S.draw.tint(col[q], 0.6); ctx.stroke();
-          rbc(x0 + cell / 2 - 1, y0 + cell / 2 - 8, cell * 0.24, q, T * 0.2);
-          S.draw.text(c, g + " · " + q, x0 + cell / 2 - 1, y0 + cell - 11, {size: 11.5, color: col[q]});
-        }
-      }
-      S.draw.text(c, "Mère ↓", ox - 20, oy - 2 - 24, {size: 11, color: P.grey});
-      /* probabilités */
-      var bx = ox + 2 * cell + 24, bw = W - bx - 12, wide = bw > 120;
-      var by = wide ? oy : oy + 2 * cell + 24;
-      if (!wide){ bx = 14; bw = W - 28; }
-      S.draw.text(c, "Probabilité du groupe de l'enfant", bx, by - 16, {align: "left", size: 12.5});
-      var qs = ["A", "B", "AB", "O"], rh = wide ? Math.min(34, (2 * cell) / 4) : 32;
-      qs.forEach(function(q, n){
-        var y = by + n * rh + rh / 2, p = cnt[q] * 25, isObs = obs.value === q;
-        rbc(bx + 12, y, 9, q, T * 0.2);
-        ctx.fillStyle = "#eef1f5"; S.draw.rrect(c, bx + 32, y - 8, bw - 74, 16, 8); ctx.fill();
-        if (p > 0){ ctx.fillStyle = col[q]; S.draw.rrect(c, bx + 32, y - 8, Math.max(14, (bw - 74) * p / 100), 16, 8); ctx.fill(); }
-        S.draw.text(c, q, bx + 32 + 9, y + 0.5, {size: 10.5, color: p > 0 ? "#fff" : col[q]});
-        S.draw.text(c, p + " %", bx + bw - 8, y + 0.5, {align: "right", size: 12.5, color: p > 0 ? P.ink : P.grey});
-        if (isObs){ ctx.lineWidth = 2.2; ctx.strokeStyle = p > 0 ? P.green : P.red; S.draw.rrect(c, bx - 2, y - rh / 2 + 2, bw + 4, rh - 4, 9); ctx.stroke(); }
-      });
-      /* légende des marqueurs */
-      var ly = c.H - 22;
-      ctx.fillStyle = "#f4c542"; ctx.fillRect(16, ly - 4, 8, 8); S.draw.text(c, "marqueur A", 30, ly, {align: "left", size: 11, color: P.grey});
-      ctx.fillStyle = "#2f7fd1"; ctx.beginPath(); ctx.arc(120, ly, 4.5, 0, 6.2832); ctx.fill(); S.draw.text(c, "marqueur B", 130, ly, {align: "left", size: 11, color: P.grey});
-      S.draw.text(c, "O : aucun marqueur", 226, ly, {align: "left", size: 11, color: P.grey});
-      if (obs.value !== "-"){ var okk = cnt[obs.value] > 0; S.draw.label(c, okk ? "Groupe " + obs.value + " possible" : "Groupe " + obs.value + " IMPOSSIBLE : paternité exclue", W / 2, c.H - 48, {color: okk ? P.green : P.red, size: 12.5}); }
-      ro.set(0, qs.filter(function(q){ return cnt[q] > 0; }).join(", "));
-      ro.set(1, Object.keys(gens).map(function(g){ return gens[g] + "/4 " + g; }).join(" · "));
-      if (obs.value === "-") note.set("Choisis un groupe observé chez l'enfant pour tester la compatibilité.", "");
-      else if (cnt[obs.value] > 0) note.set("Groupe " + obs.value + " possible (probabilité " + (cnt[obs.value] * 25) + " %). Cela ne prouve pas la filiation : d'autres personnes ont aussi ce groupe.", "ok");
-      else note.set("Groupe " + obs.value + " impossible avec ces deux parents : ils ne peuvent pas être les parents biologiques de cet enfant (en l'absence de mutation).", "warn");
-    });
+    function col(q){ return q === "A" ? CA : q === "B" ? CB : q === "AB" ? "#6a4fb5" : CO; }
+    /* ---- démonstration : quatre enfants possibles, l'un après l'autre ---- */
+    var CAS = [[3.5, 0, 0], [10, 0, 1], [14, 1, 0], [17.6, 1, 1]];
+    var TI = [[0, 0], [3.5, "Chaque parent donne un allèle", ["une chance sur deux pour chacun de ses deux allèles", "au hasard, l'un de ses deux allèles"]],
+      [5.6, [["A et B : "], ["groupe AB", "#6a4fb5"]], ["les deux marqueurs apparaissent : A et B sont codominants", "les deux marqueurs : codominance"]],
+      [10, "Et si l'un des deux est O ?", null],
+      [12.1, [["O reste caché : "], ["groupe A ou B", "#a85a00"]], ["un seul allèle A ou B suffit : O est récessif", "A ou B suffit : O est récessif"]],
+      [17.6, "Et si les deux sont O ?", null],
+      [19.7, [["Oui : "], ["un enfant sur quatre", RO]], ["il reçoit O du père et O de la mère : aucun marqueur", "O du père et O de la mère : aucun marqueur"]]];
+    function etat(){ var on = demo.on, t = demo.t, e, n, q, p; if (!on){ e = T0 - cur.t; return {i: cur.i, j: cur.j, p: prev, e: e, vu: [1, 1, 1, 1], su: 1}; }
+      n = -1; CAS.forEach(function(z, m){ if (t >= z[0]) n = m; }); var vu = CAS.map(function(z){ return D.ease(D.u(t, z[0] + 2.1, z[0] + 2.6)); }); if (n < 0) return {i: -1, j: -1, p: null, e: 0, vu: vu, su: 0};
+      q = CAS[n]; p = n ? {i: CAS[n - 1][1], j: CAS[n - 1][2]} : null; return {i: q[1], j: q[2], p: p, e: t - q[0], vu: vu, su: D.u(t, q[0] + 2.1, q[0] + 2.4)}; }
+    c.pointer(function(type, q){ var p = V.pt(q), h = null, u = null; G.ch.forEach(function(z){ if (Math.abs(p.x - z[0]) < 15 && Math.abs(p.y - z[1]) < 56) h = z; }); G.tu.forEach(function(z){ if (D.inBox(z, p, 2)) u = z; });
+      if (type === "move"){ c.cv.style.cursor = h || u ? "pointer" : "default"; return; } if (type !== "down" || !(h || u)) return; var o = etat(), i = Math.max(0, o.i), j = Math.max(0, o.j); demo.stop();
+      var ni = u ? u[4] : h[2] ? i : h[3], nj = u ? u[5] : h[2] ? h[3] : j; prev = {i: i, j: j}; cur = {i: ni, j: nj, t: T0}; });
+    /* ---- chromosome 9 : bâtonnet resserré au centromère, le gène ABO au bout du grand bras ---- */
+    function chrom(x, a, b, h, al, o){ o = o || {}; var w = 13, y0 = b - h / 2, yc = y0 + h * 0.34, n = D.dk(x), g = o.g || (n ? "#8595ad" : "#aab5c4"); x.save(); if (o.al != null) x.globalAlpha *= o.al;
+      if (!n){ x.shadowColor = "rgba(20,40,70,.22)"; x.shadowBlur = 7; x.shadowOffsetY = 3; } x.beginPath(); D.rr(x, a - w / 2, y0, w, yc - y0 + 2, w / 2); x.fillStyle = D.lin(x, a - w / 2, 0, a + w / 2, 0, [[0, D.shade(g, 0.08)], [0.35, D.shade(g, 0.5)], [1, D.shade(g, -0.2)]]); x.fill(); D.rr(x, a - w / 2, yc + 1, w, y0 + h - yc - 1, w / 2); x.fill(); x.shadowColor = "transparent";
+      [0.14, 0.24, 0.45, 0.56].forEach(function(z){ x.fillStyle = "rgba(40,60,90,.16)"; x.fillRect(a - w / 2, y0 + h * z, w, 3.4); }); D.disc(x, a, yc + 1, 3.6, D.shade(g, -0.28));
+      var yb = y0 + h * 0.78, k0 = al === "A" ? CA : al === "B" ? CB : CO; D.disc(x, a, yb, 12.5, n ? "#16243a" : "#ffffff"); x.fillStyle = D.rad(x, a - 4, yb - 4, 1, 14, [[0, D.shade(k0, 0.3)], [1, k0]]); x.beginPath(); x.arc(a, yb, 11, 0, 6.2832); x.fill(); D.T(x, al, a, yb + 0.5, {s: 14.5, w: 800, c: "#ffffff"}); if (o.sel){ x.strokeStyle = D.INK; if (n) x.strokeStyle = "#ffffff"; x.lineWidth = 2; x.beginPath(); x.arc(a, yb, 14, 0, 6.2832); x.stroke(); } x.restore(); return yb; }
+    /* ---- globule rouge : disque creusé des deux côtés, vu de trois quarts ; les marqueurs tournent avec lui. A : losanges orange, B : billes bleues ---- */
+    function globule(x, a, b, R, mA, mB, T, o){ o = o || {}; var ct = 0.80, st = 0.60, at = R * 0.30, R0 = R * 0.70, N = o.n || 30, i, L = [], n = D.dk(x), len = 3 + R * 0.10, rh = 1.9 + R * 0.072;
+      for (i = 0; i < N; i++){ var th = i * 2.39996 + T * 0.35, af = [0.15, 1.15, -0.55, 0.75, -0.15][i % 5], A = i % 2 === 0, m = mA && mB ? (A ? mA : mB) : Math.max(mA, mB); if (!(mA || mB)) break; if (m < 0.02) continue; var ca = Math.cos(af), sa = Math.sin(af), nx = ca * Math.cos(th), ny = ca * Math.sin(th), X = (R0 + at * ca) * Math.cos(th), Y = (R0 + at * ca) * Math.sin(th), Z = at * sa; L.push([X, Y * ct - Z * st, nx, ny * ct - sa * st, ny * st + sa * ct, mA && mB ? A : mA > 0, m]); }
+      function marq(q){ var d = len * q[6], x1 = a + q[0] + q[2] * d, y1 = b + q[1] + q[3] * d, r = rh * (0.3 + 0.7 * q[6]) * (q[4] < 0 ? 0.9 : 1), k0 = q[5] ? CA : CB; D.line(x, [[a + q[0], b + q[1]], [x1, y1]], n ? "#c9d4e4" : "#7a4a44", 1.6); x.save(); x.translate(x1, y1); x.fillStyle = D.rad(x, -r * 0.3, -r * 0.35, 0.3, r * 1.3, [[0, D.shade(k0, 0.55)], [0.5, k0], [1, D.shade(k0, -0.3)]]); x.beginPath(); if (q[5]){ x.moveTo(0, -r * 1.2); x.lineTo(r * 1.2, 0); x.lineTo(0, r * 1.2); x.lineTo(-r * 1.2, 0); x.closePath(); } else x.arc(0, 0, r, 0, 6.2832); x.fill(); x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 1; x.stroke(); x.restore(); }
+      x.save(); if (o.al != null) x.globalAlpha *= o.al; if (!o.plat){ x.fillStyle = D.rad(x, 0, 0, R * 0.2, R, [[0, "rgba(30,20,40,.28)"], [1, "rgba(30,20,40,0)"]]); x.save(); x.translate(a, b + R * 1.12); x.scale(1, 0.22); x.beginPath(); x.arc(0, 0, R, 0, 6.2832); x.fill(); x.restore(); }
+      L.sort(function(p, q){ return p[4] - q[4]; }); L.forEach(function(q){ if (q[4] <= 0.02) marq(q); });
+      var ry = R * 0.87, K = o.gris ? ["#dfe5ec", "#b9c3cf", "#8e9aa9"] : ["#ff8f80", "#dd4034", "#9a1d1c"]; x.fillStyle = D.rad(x, a - R * 0.34, b - R * 0.42, R * 0.06, R * 1.42, [[0, K[0]], [0.45, K[1]], [1, K[2]]]); x.beginPath(); x.ellipse(a, b, R, ry, 0, 0, 6.2832); x.fill();
+      x.save(); x.translate(a, b - R * 0.03); x.scale(1, 0.78); x.fillStyle = D.rad(x, 0, 0, R * 0.05, R * 0.56, [[0, o.gris ? "rgba(90,105,125,.42)" : "rgba(110,10,14,.50)"], [0.62, o.gris ? "rgba(90,105,125,.28)" : "rgba(120,14,16,.36)"], [1, "rgba(120,14,16,0)"]]); x.beginPath(); x.arc(0, 0, R * 0.56, 0, 6.2832); x.fill(); x.fillStyle = D.rad(x, R * 0.12, R * 0.26, R * 0.02, R * 0.34, [[0, "rgba(255,190,175,.55)"], [1, "rgba(255,190,175,0)"]]); x.beginPath(); x.arc(R * 0.12, R * 0.26, R * 0.34, 0, 6.2832); x.fill(); x.restore();
+      x.strokeStyle = "rgba(255,255,255,.42)"; x.lineWidth = R * 0.07; x.lineCap = "round"; x.beginPath(); x.ellipse(a, b, R * 0.82, ry * 0.80, 0, 3.55, 4.75); x.stroke(); L.forEach(function(q){ if (q[4] > 0.02) marq(q); }); x.restore(); }
+    function mk(q){ return [q.indexOf("A") >= 0 ? 1 : 0, q.indexOf("B") >= 0 ? 1 : 0]; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), g1 = p1.value.split(""), g2 = p2.value.split(""), z = etat(), cnt = {A: 0, B: 0, AB: 0, O: 0}, gens = {}, T4 = [], i, j;
+      for (i = 0; i < 2; i++) for (j = 0; j < 2; j++){ var g = sg(g1[i], g2[j]), q = grp(g); cnt[q]++; gens[g] = (gens[g] || 0) + 1; T4.push([g1[i], g2[j], q, i, j]); } var qs = ["A", "B", "AB", "O"], ob = obs.value, gg = z.i < 0 ? null : sg(g1[z.i], g2[z.j]), ph = gg && grp(gg), h = D.titre(t, TI);
+      /* titre */
+      if (on && h[0] === 0){ D.card(ctx, 10, 10, W - 20, 72); D.seg(ctx, [["Parents "], ["A", CA], [" et "], ["B", CB], [" :"]], W / 2, 32, mob ? 21 : 24, "center", 800); D.seg(ctx, [["un enfant "], ["O", CO], [" est-il possible ?"]], W / 2, 61, mob ? 21 : 24, "center", 800); }
+      else if (on){ if (h[2]) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else { D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha = D.u(t, h[0], h[0] + 0.3); D.T(ctx, h[1], W / 2, 47, {s: mob ? 22 : 26, w: 800}); ctx.restore(); } }
+      else if (ob !== "-") D.head(ctx, W, [["Groupe " + ob + " : "], [cnt[ob] ? "possible, " + cnt[ob] * 25 + " %" : "impossible", cnt[ob] ? VE : RO]], cnt[ob] ? ["possible ne veut pas dire prouvé : d'autres ont ce groupe", "mais cela ne prouve pas la filiation"] : ["ces deux personnes ne peuvent pas être ses deux parents", "ce couple n'est pas celui des parents"]);
+      else if (z.e < 1.5) D.head(ctx, W, [["Cet enfant : "], ["groupe ?", D.MUT]], ["il reçoit un allèle de son père et un de sa mère", "un allèle du père, un de la mère"]);
+      else D.head(ctx, W, [["Cet enfant : "], ["groupe " + ph, col(ph) === CA ? "#a85a00" : col(ph)]], gg === "AB" ? TI[2][2] : gg === "OO" ? ["aucun marqueur : il faut recevoir deux allèles O", "aucun marqueur : deux allèles O"] : gg.indexOf("O") >= 0 ? TI[4][2] : ["deux allèles identiques : il est homozygote", "deux allèles identiques"]);
+      /* ---- paillasse : les parents en haut, l'enfant dessous ---- */
+      D.card(ctx, 10, 92, W - 20, 312); var M = W / 2, xr = 56, dx = 56, yP = 172, hP = 92, X1 = [xr + dx - 2, xr + dx + 30], X2 = [W - xr - dx - 30, W - xr - dx + 2]; if (W > 440){ X1 = [W * 0.31, W * 0.31 + 38]; X2 = [W - X1[1], W - X1[0]]; }
+      var xg = W > 440 ? 74 : 57; G.ch = [];
+      D.raw(ctx, function(){ D.rr(ctx, 18, 232, W - 36, 164, 12); ctx.fillStyle = dk ? "#1b2c47" : D.lin(ctx, 0, 232, 0, 396, [[0, "#eef4fa"], [1, "#e0e9f3"]]); ctx.fill(); });
+      D.T(ctx, "père : groupe " + grp(p1.value), 24, 109, {s: 14, w: 800, a: "left"}); D.T(ctx, "mère : groupe " + grp(p2.value), W - 24, 109, {s: 14, w: 800, a: "right"});
+      var mp = mk(grp(p1.value)), mm = mk(grp(p2.value)); D.raw(ctx, function(){ globule(ctx, xg, 170, W > 440 ? 38 : 25, mp[0], mp[1], T0, {n: 20, plat: 1}); globule(ctx, W - xg, 170, W > 440 ? 38 : 25, mm[0], mm[1], T0 + 3, {n: 20, plat: 1}); });
+      var R = mob ? 54 : 59, xe = W * 0.69, ye = 325, xa = W * 0.27, e = z.e, mv = D.ease(D.u(e, 0.3, 1.4)), gr = D.ease(D.u(e, on ? 2 : 1.4, on ? 2.6 : 2)), sor = z.p ? 1 - D.u(e, 0, 0.3) : 0, XE = [xa - 17, xa + 17], hE = 96;
+      D.raw(ctx, function(){ X1.forEach(function(x, n){ chrom(ctx, x, yP, hP, g1[n], {sel: z.i === n}); G.ch.push([x, yP, 0, n]); }); X2.forEach(function(x, n){ chrom(ctx, x, yP, hP, g2[n], {sel: z.j === n}); G.ch.push([x, yP, 1, n]); });
+        /* emplacement vide des deux chromosomes de l'enfant */
+        XE.forEach(function(x){ D.rr(ctx, x - 8, 318 - hE / 2, 16, hE, 8); ctx.strokeStyle = dk ? "#5d7296" : "#a9b8ca"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); });
+        if (sor > 0){ chrom(ctx, XE[0], 318, hE, g1[z.p.i], {al: sor}); chrom(ctx, XE[1], 318, hE, g2[z.p.j], {al: sor}); }
+        if (z.i >= 0 && e > 0.25){ var s0 = Math.sin(Math.PI * mv) * 10; chrom(ctx, D.lerp(X1[z.i], XE[0], mv) - s0, D.lerp(yP, 318, mv), D.lerp(hP, hE, mv), g1[z.i], {al: D.u(e, 0.25, 0.4)}); chrom(ctx, D.lerp(X2[z.j], XE[1], mv) + s0, D.lerp(yP, 318, mv), D.lerp(hP, hE, mv), g2[z.j], {al: D.u(e, 0.25, 0.4)}); }
+        /* globule rouge de l'enfant : gris tant qu'on ne sait pas */
+        var m1 = z.i >= 0 ? mk(ph) : [0, 0], m0 = z.p ? mk(grp(sg(g1[z.p.i], g2[z.p.j]))) : [0, 0], kA = e < 0.35 ? m0[0] * sor : m1[0] * gr, kB = e < 0.35 ? m0[1] * sor : m1[1] * gr, conn = z.i < 0 ? 0 : e < 0.35 ? sor : gr;
+        if (z.i >= 0 && !z.p && e < 0.4) conn = 0; if (!on && e > 0.9 && !prev) conn = 1; globule(ctx, xe, ye, R, 0, 0, T0, {gris: 1}); if (conn > 0){ ctx.save(); ctx.globalAlpha = conn; globule(ctx, xe, ye, R, 0, 0, T0, {plat: 1}); ctx.restore(); } if (kA > 0 || kB > 0) globule(ctx, xe, ye, R, kA, kB, T0, {plat: 1}); G.q = 1 - conn; });
+      if (G.q > 0.02){ ctx.save(); ctx.globalAlpha = G.q; D.raw(ctx, function(){ D.T(ctx, "?", xe, ye - 2, {s: 44, w: 800, c: "#ffffff"}); }); ctx.restore(); }
+      var ok = z.su > 0.5 || (!on && e > 1.5); D.seg(ctx, [["enfant : "], ok ? ["groupe " + ph, ph === "A" ? D.OTX : col(ph)] : ["groupe ?", D.MUT]], 30, 250, 15, "left"); D.arrow(ctx, xa + 38, 318, xe - R - (mob ? 15 : 22), 318, D.MUT, 2.4, 9); D.T(ctx, mob ? "ses 2 allèles" : "ses deux allèles", xa, 384, {s: 13, w: 700, c: D.MUT}); D.T(ctx, "son globule rouge", xe, 250, {s: 13, w: 700, c: D.MUT});
+      if (!on){ G.ch.forEach(function(q){ if (q[3] !== (q[2] ? z.j : z.i)) D.appel(ctx, q[0], q[1] - hP / 2 + hP * 0.78, 14, "#1a5fa8", T0 + q[2] * 0.5); }); }
+      if (!on && !SFA.studio) D.T(ctx, W < 560 ? "touche un chromosome" : "touche un chromosome pour l'envoyer", M, W < 560 ? 226 : 109, {s: 12.5, w: 700, c: D.BLUE});
+      /* ---- les quatre enfants possibles, puis les probabilités ---- */
+      D.card(ctx, 10, 414, W - 20, 196); D.T(ctx, mob ? "quatre cas, autant de chances" : "quatre cas possibles, autant de chances pour chacun", 24, 433, {s: 14, w: 800, a: "left"}); var wt = (W - 48 - 18) / 4, yt = 447, ht = 96; G.tu = [];
+      T4.forEach(function(q, n){ var x = 24 + n * (wt + 6), v = z.vu[n], act = z.i === q[3] && z.j === q[4], im = ob === q[2]; G.tu.push([x, yt, x + wt, yt + ht, q[3], q[4]]);
+        D.raw(ctx, function(){ D.rr(ctx, x, yt, wt, ht, 10); ctx.fillStyle = dk ? "#1b2c47" : "#f2f6fa"; ctx.fill(); ctx.strokeStyle = act || im ? (im ? VE : D.nt(ctx, D.BLUE)) : dk ? D.N.edge : "#d5dee8"; ctx.lineWidth = act || im ? 2.4 : 1.2; ctx.stroke(); if (v > 0){ var mq = mk(q[2]); globule(ctx, x + wt / 2, yt + 29, mob ? 15 : 17, mq[0], mq[1], T0 + n, {n: 12, plat: 1, al: v}); } });
+        if (v < 1){ ctx.save(); ctx.globalAlpha = 1 - v; D.T(ctx, "?", x + wt / 2, yt + 30, {s: 26, w: 800, c: D.MUT}); ctx.restore(); }
+        D.seg(ctx, [[q[0], q[0] === "A" ? D.OTX : q[0] === "B" ? CB : CO], [" + ", D.MUT], [q[1], q[1] === "A" ? D.OTX : q[1] === "B" ? CB : CO]], x + wt / 2, yt + 61, 15, "center"); D.T(ctx, v > 0.5 ? (wt < 78 ? "" : "groupe ") + q[2] : wt < 78 ? "?" : "groupe ?", x + wt / 2, yt + 82, {s: wt < 78 ? 16 : 14, w: 800, c: v > 0.5 ? (q[2] === "A" ? D.OTX : col(q[2])) : D.MUT}); });
+      /* barre des probabilités */
+      var xb = 24, wb = W - 48, yb = 556, hb = 24, tout = z.vu.every(function(v){ return v > 0.5; }), L = qs.filter(function(q){ return cnt[q] > 0; }); D.raw(ctx, function(){ D.rr(ctx, xb, yb, wb, hb, 8); ctx.fillStyle = dk ? "#24385a" : "#e3e9f0"; ctx.fill(); if (tout){ ctx.save(); D.rr(ctx, xb, yb, wb, hb, 8); ctx.clip(); var x = xb; L.forEach(function(q){ var w = wb * cnt[q] / 4; ctx.fillStyle = q === "A" ? "#b96a0c" : col(q); ctx.fillRect(x, yb, w - 1.5, hb); D.T(ctx, q + " : " + cnt[q] * 25 + " %", x + w / 2, yb + hb / 2 + 0.5, {s: mob ? 13 : 14, w: 800, c: "#ffffff"}); x += w; }); ctx.restore(); } });
+      if (!tout) D.T(ctx, "?", W / 2, yb + hb / 2, {s: 15, w: 800, c: D.MUT}); D.T(ctx, "probabilité de chaque groupe chez l'enfant", W / 2, 595, {s: 13, w: 700, c: D.MUT}); V.end();
+      ro.set(0, tout ? L.join(", ") : "?"); ro.set(1, tout ? Object.keys(gens).map(function(g){ return gens[g] + "/4 " + g; }).join(" · ") : "?");
+      if (on) nt(tout ? "Le père A et la mère B portent chacun un allèle O caché (génotypes AO et BO) : 1 enfant sur 4, en moyenne, reçoit les deux O." : "Chaque parent possède deux allèles et n'en transmet qu'un, au hasard.");
+      else if (ob === "-") nt("Choisis un groupe observé chez l'enfant pour tester s'il est possible avec ces deux parents.");
+      else if (cnt[ob] > 0) nt("Groupe " + ob + " possible (probabilité " + cnt[ob] * 25 + " %). Cela ne prouve pas la filiation : d'autres personnes ont aussi ce groupe.", "ok");
+      else nt("Groupe " + ob + " impossible avec ces deux parents : ils ne peuvent pas être tous les deux les parents biologiques de cet enfant (en l'absence de mutation).", "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } render(); }).play();
   }
 });
+})();
+/* </v8 b6-c01-abo> */
 
 
 

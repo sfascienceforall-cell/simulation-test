@@ -384,117 +384,109 @@ SFA.sim({
 })();
 /* </v8 b4-c07-cycle> */
 
+/* <v8 b4-c07-mb> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : un corps transparent sur une balance ; chaque organe envoie sa part d'énergie vers la même colonne ; l'activité s'ajoute au-dessus */
+var H = 620, TAU = 6.28319, AC = "#e08a1e";
 SFA.sim({
-  id:"b4-c07-mb", ch:"c07", tag:"Calcul · besoins",
-  titre:"Métabolisme de base et besoins énergétiques",
-  resume:"Une personne dessinée à ta taille : ses organes consomment l'énergie du métabolisme de base, l'activité fait grimper la dépense. Glisse le point sur la courbe pour changer la masse.",
-  but:"Règle sexe, taille, âge ; glisse le point sur la courbe (ou le curseur) pour la masse ; touche une activité sous le personnage. Les organes s'allument selon leur part du MB, la chaleur rayonne selon la dépense. Défi : trouve un profil qui dépense exactement ce qui est demandé.",
-  aRetenir:"Le métabolisme de base (MB) est l'énergie dépensée au repos complet, à jeun, pour maintenir les fonctions vitales : foie, cerveau, muscles, cœur et reins en consomment l'essentiel. Il dépend de la masse, de la taille, de l'âge et du sexe. Besoins totaux = MB × niveau d'activité physique. 1 kcal = 4,184 kJ.",
-  piege:"Le MB n'est pas la dépense totale : l'activité physique l'augmente de 20 % à 90 %. Formule de Mifflin–St Jeor : valeur moyenne approximative, pas une mesure individuelle ; parts des organes : ordres de grandeur pour un adulte.",
-  build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.25}); B4.adapt(c, 1.32, 0.9, 480);
-    var sx = k.seg("Sexe", [["m","Garçon / homme"],["f","Fille / femme"]], "m");
-    var m = k.slider("Masse", 30, 120, 1, 60, "kg");
-    var h = k.slider("Taille", 130, 200, 1, 170, "cm");
-    var a = k.slider("Âge", 12, 80, 1, 16, "ans");
-    var ACT = [["1.2","Sédentaire (×1,2)"],["1.375","Peu active (×1,375)"],["1.55","Modérée (×1,55)"],["1.725","Active (×1,725)"],["1.9","Très active (×1,9)"]];
-    var act = k.select("Activité", ACT, "1.375");
-    var ro = k.readouts(["Métabolisme de base", "Besoins totaux", "ATP régénéré par jour", "Part du MB"]);
-    var nt = k.note("", ""), nd = k.note("", "");
-    var ORG = [["Foie", 0.21, "#9c5a2e"], ["Cerveau", 0.20, "#d9709a"], ["Muscles", 0.22, "#c0321d"], ["Cœur", 0.09, "#e0475a"], ["Reins", 0.08, "#8a4bb0"], ["Autres", 0.20, "#8a95a3"]];
-    var st = {t:0, drag:false, geo:{}, defi:null, score:0, tot:0, sel:-1};
-    function mb(sex, mm, hh, aa){ return 10 * mm + 6.25 * hh - 5 * aa + (sex === "m" ? 5 : -161); }
-    k.button("Défi : vise une dépense", function(){ st.defi = {T:50 * Math.round((1700 + Math.random() * 1600) / 50), done:false}; st.tot++; }, true);
-    var lp = k.loop(function(dt){ st.t += dt; k.redraw(); }); lp.play();
-    c.pointer(function(type, p){
-      var g = st.geo;
-      if (type === "down"){
-        st.drag = false;
-        if (g.icons){ g.icons.forEach(function(ic, i){ if (Math.abs(p.x - ic[0]) < ic[2] / 2 && Math.abs(p.y - ic[1]) < 16) act.set(ACT[i][0]); }); }
-        if (g.org){ g.org.forEach(function(o, i){ if (p.x >= o[0] && p.x <= o[0] + o[2] && Math.abs(p.y - o[1]) < o[3] / 2) st.sel = st.sel === i ? -1 : i; }); }
-        if (g.ax && p.y >= g.ax.T - 6 && p.y <= g.ax.B + 6 && p.x >= g.ax.L - 6) st.drag = true;
-      }
-      if ((type === "down" || type === "drag") && st.drag){ m.set(Math.round(Math.max(30, Math.min(120, g.ax.ix(p.x))))); }
-      if (type === "up") st.drag = false;
-      k.redraw();
-    });
-    c.cv.style.touchAction = "pan-y";
-    function person(cx, foot, H0, wf, lvl){
-      var ctx = c.ctx, t = st.t, fr = [0, 1, 1.6, 2.4, 3.2][lvl], amp = [0, 0.12, 0.3, 0.5, 0.7][lvl], ph = Math.sin(t * fr * 6.2832) * amp, bob = lvl >= 3 ? Math.abs(Math.sin(t * fr * 6.2832)) * H0 * 0.015 : 0;
-      var top = foot - H0 - bob, hr = H0 * 0.065, sw = H0 * 0.26 * wf, hipY = top + H0 * 0.53, shY = top + H0 * 0.19, skin = "#f0c3a6", cloth = sx.value === "m" ? "#5b7fb8" : "#b4609a";
-      ctx.save(); ctx.lineCap = "round";
-      function limb(x, y, len, ang, w, col){ ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(ang) * len, y + Math.cos(ang) * len); ctx.stroke(); }
-      limb(cx - sw * 0.22, hipY, H0 * 0.47 - bob, ph, H0 * 0.075 * Math.sqrt(wf), "#34445e");
-      limb(cx + sw * 0.22, hipY, H0 * 0.47 - bob, -ph, H0 * 0.075 * Math.sqrt(wf), "#3d4f6b");
-      limb(cx - sw * 0.52, shY + 4, H0 * 0.34, -ph * 0.8 + 0.08, H0 * 0.05 * Math.sqrt(wf), skin);
-      limb(cx + sw * 0.52, shY + 4, H0 * 0.34, ph * 0.8 - 0.08, H0 * 0.05 * Math.sqrt(wf), skin);
-      S.draw.rrect(c, cx - sw / 2, shY, sw, hipY - shY + H0 * 0.04, sw * 0.28); ctx.fillStyle = cloth; ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, top + hr + 2, hr, 0, 6.2832); ctx.fillStyle = skin; ctx.fill();
-      ctx.fillStyle = "#4a3426"; ctx.beginPath(); ctx.arc(cx, top + hr + 2, hr, 3.3, 6.1); ctx.fill();
-      ctx.restore();
-      /* organes */
-      var beat = 1 + 0.12 * Math.max(0, Math.sin(t * (1.1 + lvl * 0.35) * 6.2832));
-      var O = [[cx - sw * 0.12, top + H0 * 0.37, sw * 0.28, H0 * 0.04], [cx, top + hr + 1, hr * 0.62, hr * 0.48], [cx - sw * 0.22, hipY + H0 * 0.14, H0 * 0.04, H0 * 0.09], [cx + sw * 0.12, top + H0 * 0.28, H0 * 0.028 * beat, H0 * 0.03 * beat], [cx, top + H0 * 0.44, sw * 0.3, H0 * 0.02], [cx + sw * 0.2, top + H0 * 0.47, sw * 0.12, H0 * 0.02]];
-      O.forEach(function(o, i){ if (i === 5) return; var on = st.sel === -1 || st.sel === i, col = ORG[i][2];
-        S.draw.glow(c, o[0], o[1], Math.max(o[2], o[3]) * 2.4, col, on ? 0.25 + ORG[i][1] * 1.5 * (0.6 + 0.4 * Math.sin(t * 3 + i)) : 0.05);
-        if (i === 4){ B4.ell(c, o[0] - o[2] * 0.6, o[1], o[2] * 0.3, o[3], on ? col : "rgba(138,75,176,.3)"); B4.ell(c, o[0] + o[2] * 0.6, o[1], o[2] * 0.3, o[3], on ? col : "rgba(138,75,176,.3)"); }
-        else B4.ell(c, o[0], o[1], o[2], o[3], on ? col : S.draw.tint(col, 0.3), "rgba(255,255,255,.7)", 1); });
-      return {top:top, sw:sw};
-    }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 480, fs = wide ? 10.5 : 9.5, sh = H * 0.56;
-      var B = mb(sx.value, m.value, h.value, a.value), fa = parseFloat(act.value), tot = B * fa, lvl = ACT.map(function(x){ return x[0]; }).indexOf(act.value);
-      var hm = h.value / 100, bmi = m.value / (hm * hm), wf = Math.sqrt(bmi / 21);
-      /* chaleur */
-      var pw = W * (wide ? 0.42 : 0.44), pcx = pw / 2 + 6, foot = sh - 44, H0 = (foot - 22) * h.value / 200;
-      for (var q = 0; q < 3 + lvl; q++){ var ph = (st.t * 0.5 + q / (3 + lvl)) % 1; ctx.save(); ctx.globalAlpha = (1 - ph) * 0.4; ctx.strokeStyle = "#e07a1f"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pcx, foot - H0 * 0.55, H0 * 0.2 * wf + ph * pw * 0.32, H0 * 0.55 + ph * 30, 0, 0, 6.2832); ctx.stroke(); ctx.restore(); }
-      S.draw.line(c, 8, foot + 1, pw, foot + 1, "#cbd5e1", 2);
-      /* toise */
-      var tx = 12; S.draw.line(c, tx, foot, tx, foot - (foot - 22), "#cbd5e1", 1.5); for (var cm = 0; cm <= 200; cm += 50){ var yy = foot - (foot - 22) * cm / 200; S.draw.line(c, tx, yy, tx + 6, yy, "#8a95a3", 1.5); S.draw.text(c, cm + "", tx + 9, yy, {size:8.5, color:"#8a95a3", align:"left"}); }
-      person(pcx, foot, H0, wf, lvl);
-      S.draw.label(c, S.fmt(h.value, 0) + " cm · " + S.fmt(m.value, 0) + " kg · IMC " + S.fmt(bmi, 1), pcx, 12, {color:P.ink, size:fs});
-      /* icônes d'activité */
-      var icons = [], iw = (W - 20) / 5;
-      ["assis", "peu", "marche", "jogging", "course"].forEach(function(t2, i){ var x = 10 + iw * i + iw / 2, y = sh - 20, on = i === lvl;
-        S.draw.rrect(c, x - iw / 2 + 2, y - 14, iw - 4, 28, 8); ctx.fillStyle = on ? "#1f4b9e" : "#eef1f5"; ctx.fill();
-        S.draw.text(c, t2, x, y - 4, {size:wide ? 9.5 : 8.5, color:on ? "#fff" : "#2c3a4e"}); S.draw.text(c, "×" + ACT[i][0].replace(".", ","), x, y + 7, {size:wide ? 9 : 8, color:on ? "#dbe6ff" : "#5f6b7a", weight:600}); icons.push([x, y, iw]); });
-      st.geo.icons = icons;
-      /* répartition du MB par organe */
-      var ox = pw + 14, ow = W - ox - 10, oy = 22, rh = Math.min(30, (foot - oy - 52) / 6);
-      S.draw.text(c, "Où part le MB (" + S.fmt(B, 0) + " kcal/j) ?", ox, 10, {size:fs, color:P.ink, align:"left"});
-      var lw2 = wide ? 66 : 54, bw = ow - lw2 - (wide ? 70 : 54); st.geo.org = [];
-      ORG.forEach(function(o, i){ var y = oy + 8 + i * rh + rh / 2, on = st.sel === -1 || st.sel === i;
-        S.draw.text(c, o[0], ox + lw2 - 6, y, {size:fs, color:on ? "#2c3a4e" : "#a3adba", align:"right"});
-        S.draw.rrect(c, ox + lw2, y - rh * 0.3, bw, rh * 0.6, 4); ctx.fillStyle = "#eef1f5"; ctx.fill();
-        S.draw.rrect(c, ox + lw2, y - rh * 0.3, Math.max(4, bw * o[1] / 0.25), rh * 0.6, 4); ctx.fillStyle = on ? o[2] : S.draw.tint(o[2], 0.3); ctx.fill();
-        S.draw.text(c, S.fmt(B * o[1], 0) + " kcal", ox + lw2 + bw + 6, y, {size:fs - 0.5, color:"#2c3a4e", align:"left", weight:700});
-        st.geo.org.push([ox, y, ow, rh]); });
-      /* barre MB + activité */
-      var yb = oy + 8 + 6 * rh + 14, bwT = ow, sc = bwT / 4000;
-      S.draw.text(c, "Besoins du jour : " + S.fmt(tot, 0) + " kcal", ox, yb, {size:fs, color:P.ink, align:"left"});
-      S.draw.rrect(c, ox, yb + 9, bwT, 14, 7); ctx.fillStyle = "#eef1f5"; ctx.fill();
-      ctx.fillStyle = P.violet; ctx.fillRect(ox, yb + 9, B * sc, 14); ctx.fillStyle = P.orange; ctx.fillRect(ox + B * sc, yb + 9, (tot - B) * sc, 14);
-      S.draw.text(c, "MB", ox + 4, yb + 16, {size:9, color:"#fff", align:"left"}); if ((tot - B) * sc > 40) S.draw.text(c, "activité", ox + B * sc + 4, yb + 16, {size:9, color:"#fff", align:"left"});
-      if (st.defi){ var tx2 = ox + st.defi.T * sc; S.draw.line(c, tx2, yb + 5, tx2, yb + 27, P.red, 2.5); }
-      /* courbe MB(masse) */
-      var ax = S.draw.axes(c, {x0:30, x1:120, y0:600, y1:2600, xl:"masse (kg) — glisse le point", yl:"MB (kcal/jour)", stepX:10, stepY:400, t:sh + 26, l:48, b:32});
-      st.geo.ax = ax;
-      S.draw.fn(c, ax, function(x){ return mb("m", x, h.value, a.value); }, sx.value === "m" ? P.acc : S.draw.tint(P.acc, 0.35), 2.4);
-      S.draw.fn(c, ax, function(x){ return mb("f", x, h.value, a.value); }, sx.value === "f" ? P.pink : S.draw.tint(P.pink, 0.35), 2.4);
-      S.draw.text(c, "garçons / hommes", ax.X(118), ax.Y(mb("m", 118, h.value, a.value)) - 12, {size:9.5, color:P.acc, align:"right"});
-      S.draw.text(c, "filles / femmes", ax.X(118), ax.Y(mb("f", 118, h.value, a.value)) + 13, {size:9.5, color:P.pink, align:"right"});
-      S.draw.line(c, ax.X(m.value), ax.B, ax.X(m.value), ax.Y(B), P.ink, 1.2, [3, 3]);
-      S.draw.dot(c, ax.X(m.value), ax.Y(Math.max(600, Math.min(2600, B))), 8, st.drag ? P.red : P.violet);
-      S.draw.label(c, S.fmt(B, 0) + " kcal", ax.X(m.value) + (m.value > 95 ? -10 : 10), ax.Y(B) - 14, {color:P.violet, size:10, align:m.value > 95 ? "right" : "left"});
-      var kj = tot * 4.184;
-      ro.set(0, S.fmt(B, 0) + " kcal (" + S.fmt(B * 4.184, 0) + " kJ)"); ro.set(1, S.fmt(tot, 0) + " kcal (" + S.fmt(kj, 0) + " kJ)"); ro.set(2, "≈ " + S.fmt(kj * 0.4 / 50, 0) + " mol"); ro.set(3, S.fmt(B / tot * 100, 0) + " %");
-      nt.set("MB = 10 × " + m.value + " + 6,25 × " + h.value + " − 5 × " + a.value + (sx.value === "m" ? " + 5" : " − 161") + " = " + S.fmt(B, 0) + " kcal/jour, dépensés surtout par le foie, le cerveau, les muscles, le cœur et les reins. Avec l'activité (×" + act.value.replace(".", ",") + "), les besoins montent à " + S.fmt(tot, 0) + " kcal/jour (" + S.fmt(kj, 0) + " kJ)." + (st.sel >= 0 ? " " + ORG[st.sel][0] + " : ≈ " + S.fmt(ORG[st.sel][1] * 100, 0) + " % du MB." : ""), "");
-      if (st.defi){ var d = st.defi, ok = Math.abs(tot - d.T) <= 50; if (ok && !d.done){ d.done = true; st.score++; }
-        nd.set("<b>Défi.</b> Trouve un profil (sexe, masse, taille, âge, activité) dont les besoins valent " + d.T + " kcal/jour, à 50 kcal près (trait rouge). " + (d.done ? "<b>Réussi !</b>" : "Écart : " + (tot > d.T ? "+" : "−") + S.fmt(Math.abs(tot - d.T), 0) + " kcal.") + " Score : " + st.score + " / " + st.tot + ".", d.done ? "ok" : "warn"); }
-      else nd.set("Défi : clique « Défi : vise une dépense » et compose une personne qui dépense exactement la valeur demandée.", "");
-    });
+  id: "b4-c07-mb", ch: "c07", tag: "Calcul · besoins",
+  titre: "Métabolisme de base et besoins énergétiques",
+  resume: "Un corps au repos complet dépense déjà de l'énergie : suis-la, organe par organe, jusqu'à la colonne du jour. L'activité s'ajoute au-dessus.",
+  but: "Glisse l'aiguille de la balance pour changer la masse, le curseur de la toise pour la taille, le haut de la colonne pour l'activité. Touche un organe pour voir sa part.",
+  aRetenir: "Le métabolisme de base (MB) est l'énergie dépensée au repos complet, à jeun, pour maintenir les fonctions vitales : foie, cerveau, muscles, cœur et reins en consomment l'essentiel. Il dépend de la masse, de la taille, de l'âge et du sexe. Besoins totaux = MB × niveau d'activité physique. 1 kcal = 4,184 kJ.",
+  piege: "Le MB n'est pas la dépense totale : l'activité physique l'augmente de 20 % à 90 %. Formule de Mifflin–St Jeor : valeur moyenne approximative, pas une mesure individuelle ; parts des organes : ordres de grandeur pour un adulte.",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.4, T0 = 0, G = {}, prise = null, st = {sel: -1, ec: 2500, a: 1, b: 1};
+    var ACT = [["1.2", "Sédentaire (×1,2)"], ["1.375", "Peu active (×1,375)"], ["1.55", "Modérée (×1,55)"], ["1.725", "Active (×1,725)"], ["1.9", "Très active (×1,9)"]], ANOM = ["journée assise", "journée peu active", "journée modérément active", "journée active", "journée très active"];
+    var sx = k.seg("Sexe", [["m", "Garçon / homme"], ["f", "Fille / femme"]], "m", function(){ stop(); }), m = k.slider("Masse", 30, 120, 1, 60, "kg", function(){ stop(); st.sel = -1; }), h = k.slider("Taille", 130, 200, 1, 170, "cm", function(){ stop(); }), a = k.slider("Âge", 12, 80, 1, 16, "ans", function(){ stop(); }), act = k.select("Activité", ACT, "1.375", function(){ stop(); st.sel = -1; });
+    var demo = D.demo(k, function(){ sx.set("m"); m.set(60); h.set(170); a.set(16); act.set("1.375"); st.sel = -1; drive(0); }), ro = k.readouts(["Métabolisme de base", "Besoins totaux", "ATP régénéré par jour", "Part du MB"]), nt = D.note(k);
+    /* de bas en haut dans la colonne : nom, part du MB, couleur, couleur du texte */
+    var ORG = [["autres", 0.20, "#8b9bb0", "#56657a"], ["muscles", 0.22, "#c4493c", "#a8342a"], ["reins", 0.08, "#8659b3", "#6f439c"], ["foie", 0.21, "#a8683a", "#87491f"], ["cœur", 0.09, "#e0526a", "#bd2f49"], ["cerveau", 0.20, "#dd86a6", "#b0476f"]];
+    function mb(){ return 10 * m.value + 6.25 * h.value - 5 * a.value + (sx.value === "m" ? 5 : -161); }
+    function niv(){ var i; for (i = 0; i < 5; i++) if (ACT[i][0] === act.value) return i; return 1; }
+    function stop(){ if (demo.on){ demo.stop(); } st.a = st.b = 1; }
+    /* ---- démo : a = remplissage des organes (0 à 1), b = activité ---- */
+    function drive(t){ st.a = D.u(t, 3.1, 6.8); st.b = D.ease(D.u(t, 15.8, 17.8)); }
+    var TI = [[0, 0, 0, ["Si tu restes immobile,", "dépenses-tu de l'énergie ?"]],
+      [3.1, "Tes organes travaillent sans arrêt", ["cœur, cerveau, foie… même quand tu dors"]],
+      [7, [["Au repos : "], ["1 588 kcal par jour", D.BLUE]], ["c'est le métabolisme de base, ≈ 6 642 kJ", "le métabolisme de base, ≈ 6 642 kJ"]],
+      [11.4, [["Foie, muscles, cerveau : "], ["63 %", D.BLUE]], ["de la dépense au repos ; le cerveau seul : 318 kcal par jour", "de la dépense au repos"]],
+      [15.6, "Maintenant, tu bouges"],
+      [18, [["Avec l'activité : "], ["2 183 kcal", D.OTX]], ["1 588 × 1,375 pour une journée peu active", "1 588 × 1,375 : journée peu active"]],
+      [22.4, [["Immobile : déjà "], ["73 % du total", D.BLUE]], ["tes organes dépensent 1 588 kcal sur 2 183", "1 588 kcal sur 2 183, pour tes organes"]]];
+    /* ---- corps : demi-contour (x, y) en fraction de la taille, puis miroir ---- */
+    var CT = [[0.026, 0.118, 0], [0.032, 0.145, 0], [0.070, 0.163, 0.6], [0.108, 0.186, 0.8], [0.101, 0.235, 1], [0.098, 0.290, 1], [0.083, 0.385, 1], [0.096, 0.470, 1], [0.101, 0.545, 1], [0.086, 0.640, 0.8], [0.063, 0.725, 0.5], [0.066, 0.790, 0.6], [0.045, 0.890, 0.3], [0.036, 0.945, 0.2], [0.058, 0.985, 0.1], [0.034, 0.996, 0.1], [0.015, 0.950, 0], [0.013, 0.870, 0], [0.011, 0.790, 0], [0.014, 0.720, 0], [0.008, 0.600, 0], [0.000, 0.520, 0]];
+    function lisse(ctx, P){ var n = P.length, i; ctx.moveTo(P[0][0], P[0][1]); for (i = 0; i < n - 1; i++){ var p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)]; ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); } }
+    function ell(ctx, x, y, rx, ry, r, f){ ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), r || 0, 0, TAU); ctx.fillStyle = f; ctx.fill(); }
+    /* volume d'un organe : dégradé, ombre et reflet */
+    function vol(ctx, x, y, r, col){ return D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.25, [[0, D.shade(col, 0.48)], [0.5, col], [1, D.shade(col, -0.34)]]); }
+    function corps(ctx, cx, top, HH, wf, dk, mv, ray){ function X(x, w){ return cx + x * HH * D.lerp(1, wf, w || 0); } function Y(y){ return top + y * HH; } var i, fe = sx.value === "f", fz = function(y){ return !fe ? 1 : y > 0.15 && y < 0.3 ? 0.92 : y > 0.36 && y < 0.4 ? 0.95 : y > 0.44 && y < 0.6 ? 1.07 : 1; }, P = CT.map(function(q){ return [X(q[0] * fz(q[1]), q[2]), Y(q[1])]; }), Q2 = CT.map(function(q){ return [X(-q[0] * fz(q[1]), q[2]), Y(q[1])]; }).reverse(), g = D.lin(ctx, cx - 0.13 * HH, 0, cx + 0.13 * HH, 0, dk ? [[0, "#31507a"], [0.3, "#4a6f9f"], [0.7, "#3d6090"], [1, "#253f63"]] : [[0, "#c4d5ea"], [0.3, "#edf4fc"], [0.68, "#dbe7f5"], [1, "#a9bfdb"]]), bd = dk ? "#8fb4e4" : "#7f9cc2";
+      /* bras derrière */
+      [-1, 1].forEach(function(s){ var an = s * mv * 0.16, sh = [X(s * (fe ? 0.092 : 0.100), 0.8), Y(0.192)]; ctx.save(); ctx.translate(sh[0], sh[1]); ctx.rotate(-s * 0.10 + an); ctx.scale(HH * Math.sqrt(wf), HH); ctx.beginPath(); ctx.moveTo(-0.026, 0.004); ctx.bezierCurveTo(-0.030, 0.08, -0.024, 0.14, -0.020, 0.165); ctx.bezierCurveTo(-0.024, 0.20, -0.016, 0.27, -0.012, 0.300); ctx.bezierCurveTo(-0.020, 0.33, -0.012, 0.372, 0.001, 0.374); ctx.bezierCurveTo(0.016, 0.372, 0.019, 0.33, 0.012, 0.300); ctx.bezierCurveTo(0.018, 0.26, 0.026, 0.20, 0.021, 0.165); ctx.bezierCurveTo(0.027, 0.12, 0.034, 0.05, 0.020, 0.000); ctx.bezierCurveTo(0.008, -0.022, -0.020, -0.018, -0.026, 0.004); ctx.restore(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = bd; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.save(); ctx.translate(sh[0], sh[1]); ctx.rotate(-s * 0.10 + an); ray(1, function(al){ ctx.globalAlpha *= al * 0.85; ell(ctx, 0, 0.085 * HH, 0.014 * HH * wf, 0.062 * HH, 0, vol(ctx, 0, 0.085 * HH, 0.05 * HH, ORG[1][2])); }); ctx.restore(); });
+      ctx.beginPath(); lisse(ctx, P.concat(Q2.slice(1))); ctx.closePath(); ctx.save(); if (!dk){ ctx.shadowColor = "rgba(40,70,110,.22)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; } ctx.fillStyle = g; ctx.fill(); ctx.restore(); ctx.strokeStyle = bd; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, Y(0.066), 0.045 * HH, 0.064 * HH, 0, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.stroke(); [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.ellipse(cx + s * 0.046 * HH, Y(0.072), 0.007 * HH, 0.014 * HH, 0, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.stroke(); });
+      return {X: X, Y: Y}; }
+    function organes(ctx, B, HH, wf, bat, ray){ var X = B.X, Y = B.Y, u = HH, i, x, y;
+      /* autres : poumons et intestin, en gris */
+      ray(0, function(al){ ctx.globalAlpha *= al * 0.62; var col = ORG[0][2]; [-1, 1].forEach(function(s){ ctx.beginPath(); x = X(s * 0.040, 1); y = Y(0.245); ctx.moveTo(X(s * 0.010, 1), Y(0.190)); ctx.bezierCurveTo(X(s * 0.040, 1), Y(0.172), X(s * 0.076, 1), Y(0.215), X(s * 0.076, 1), Y(0.300)); ctx.bezierCurveTo(X(s * 0.056, 1), Y(0.322), X(s * 0.026, 1), Y(0.312), X(s * 0.012, 1), Y(0.296)); ctx.closePath(); ctx.fillStyle = vol(ctx, x, y, 0.07 * u, col); ctx.fill(); }); ctx.strokeStyle = D.shade(col, -0.05); ctx.lineWidth = 0.020 * u; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); for (i = 0; i <= 40; i++){ var v = i / 40, yy = Y(0.418 + 0.065 * v), xx = X(0.046 * Math.sin(v * 15.7), 1); ctx[i ? "lineTo" : "moveTo"](xx, yy); } ctx.stroke(); });
+      /* muscles : cuisses, mollets */
+      ray(1, function(al){ ctx.globalAlpha *= al * 0.9; [-1, 1].forEach(function(s){ [[0.053, 0.600, 0.025, 0.082, 0.9, -0.07], [0.040, 0.795, 0.017, 0.052, 0.6, 0.03]].forEach(function(q){ x = X(s * q[0], q[4]); y = Y(q[1]); var r = q[2] * u * D.lerp(1, wf, 0.9); ell(ctx, x, y, r, q[3] * u, s * q[5], vol(ctx, x, y, q[3] * u, ORG[1][2])); ctx.save(); ctx.globalAlpha *= 0.35; ctx.strokeStyle = "#ffe5df"; ctx.lineWidth = 1.1; [-0.45, 0, 0.45].forEach(function(z){ ctx.beginPath(); ctx.moveTo(x + z * r * 0.5, y - q[3] * u * 0.82); ctx.quadraticCurveTo(x + z * r * 2, y, x + z * r * 0.5, y + q[3] * u * 0.82); ctx.stroke(); }); ctx.restore(); }); }); });
+      /* reins */
+      ray(2, function(al){ ctx.globalAlpha *= al; [-1, 1].forEach(function(s){ x = X(s * 0.036, 1); y = Y(0.392); ctx.beginPath(); ctx.moveTo(x - s * 0.010 * u, y - 0.026 * u); ctx.bezierCurveTo(x + s * 0.026 * u, y - 0.034 * u, x + s * 0.026 * u, y + 0.034 * u, x - s * 0.010 * u, y + 0.026 * u); ctx.bezierCurveTo(x - s * 0.018 * u, y + 0.014 * u, x + s * 0.004 * u, y + 0.006 * u, x + s * 0.002 * u, y); ctx.bezierCurveTo(x + s * 0.004 * u, y - 0.006 * u, x - s * 0.018 * u, y - 0.014 * u, x - s * 0.010 * u, y - 0.026 * u); ctx.fillStyle = vol(ctx, x, y, 0.03 * u, ORG[2][2]); ctx.fill(); }); });
+      /* foie */
+      ray(3, function(al){ ctx.globalAlpha *= al; x = X(-0.030, 1); y = Y(0.335); ctx.beginPath(); ctx.moveTo(X(-0.078, 1), Y(0.322)); ctx.bezierCurveTo(X(-0.066, 1), Y(0.296), X(0.010, 1), Y(0.300), X(0.046, 1), Y(0.318)); ctx.bezierCurveTo(X(0.030, 1), Y(0.342), X(-0.012, 1), Y(0.350), X(-0.034, 1), Y(0.372)); ctx.bezierCurveTo(X(-0.060, 1), Y(0.384), X(-0.082, 1), Y(0.360), X(-0.078, 1), Y(0.322)); ctx.closePath(); ctx.save(); ctx.shadowColor = "rgba(40,20,5,.35)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; ctx.fillStyle = vol(ctx, x, y, 0.06 * u, ORG[3][2]); ctx.fill(); ctx.restore(); });
+      /* cœur */
+      ray(4, function(al){ ctx.globalAlpha *= al; x = X(0.016, 1); y = Y(0.262); var r = 0.027 * u * bat; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.35); ctx.beginPath(); ctx.moveTo(0, r * 1.25); ctx.bezierCurveTo(-r * 1.5, r * 0.2, -r * 1.05, -r * 1.15, 0, -r * 0.55); ctx.bezierCurveTo(r * 1.05, -r * 1.15, r * 1.5, r * 0.2, 0, r * 1.25); ctx.closePath(); ctx.shadowColor = "rgba(90,10,25,.35)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; ctx.fillStyle = vol(ctx, 0, 0, r * 1.2, ORG[4][2]); ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = D.shade(ORG[4][2], -0.3); ctx.lineWidth = r * 0.26; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-r * 0.1, -r * 0.75); ctx.quadraticCurveTo(0, -r * 1.5, r * 0.6, -r * 1.25); ctx.stroke(); ctx.restore(); });
+      /* cerveau */
+      ray(5, function(al){ ctx.globalAlpha *= al; x = X(0, 0); y = Y(0.049); [[-0.020, 0.004, 0.018], [0.020, 0.004, 0.018], [-0.010, -0.010, 0.018], [0.011, -0.010, 0.018], [-0.026, 0.014, 0.012], [0.026, 0.014, 0.012], [0, 0.006, 0.020]].forEach(function(q){ ell(ctx, x + q[0] * u, y + q[1] * u, q[2] * u, q[2] * u * 0.92, 0, vol(ctx, x + q[0] * u * 0.7, y + q[1] * u, q[2] * u * 1.1, ORG[5][2])); }); ctx.strokeStyle = D.shade(ORG[5][2], -0.32); ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y - 0.024 * u); ctx.lineTo(x, y + 0.016 * u); [-1, 1].forEach(function(s){ ctx.moveTo(x + s * 0.008 * u, y - 0.010 * u); ctx.quadraticCurveTo(x + s * 0.018 * u, y - 0.016 * u, x + s * 0.027 * u, y - 0.004 * u); ctx.moveTo(x + s * 0.009 * u, y + 0.006 * u); ctx.quadraticCurveTo(x + s * 0.020 * u, y, x + s * 0.030 * u, y + 0.011 * u); }); ctx.stroke(); }); }
+    var PO = [[0.030, 0.445], [0.062, 0.600], [0.050, 0.392], [0.020, 0.322], [0.032, 0.262], [0.030, 0.052]];   /* départ des filets, à droite de chaque organe */
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), g = G, hit = null, i; if (!g.col) return; if (Math.hypot(p.x - g.tx, p.y - g.ty) < 22) hit = "h"; else if (g.bal && p.x > g.bal[0] - 10 && p.x < g.bal[1] + 10 && Math.abs(p.y - g.bal[2]) < 18) hit = "m"; else if (Math.abs(p.y - g.col[2]) < 15 && p.x > g.col[0] - 10 && p.x < g.col[1] + 60) hit = "a";
+      if (ty === "move"){ c.cv.style.cursor = hit === "m" ? "ew-resize" : hit ? "ns-resize" : "default"; return; } if (ty === "down"){ prise = hit; if (!hit){ var s = -1, d = 30; (g.org || []).forEach(function(o, j){ var e = Math.hypot(p.x - o[0], p.y - o[1]); if (e < d){ d = e; s = j; } }); (g.seg || []).forEach(function(o, j){ if (p.x > g.col[0] - 4 && p.x < g.W - 10 && p.y < o[0] && p.y > o[1]) s = j; }); if (s >= 0){ stop(); st.sel = st.sel === s ? -1 : s; } } else stop(); }
+      if (prise && (ty === "down" || ty === "drag")){ if (prise === "h") h.set(Math.round(D.clamp((g.sol - p.y) / g.ech, 130, 200))); if (prise === "m") m.set(Math.round(D.clamp(30 + (p.x - g.bal[0]) / (g.bal[1] - g.bal[0]) * 90, 30, 120))); if (prise === "a"){ var f = (g.base - p.y) / (g.base - g.ymb), b2 = 0, e2 = 9; for (i = 0; i < 5; i++) if (Math.abs(+ACT[i][0] - f) < e2){ e2 = Math.abs(+ACT[i][0] - f); b2 = i; } act.set(ACT[b2][0]); } } if (ty === "up") prise = null; });
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, tt = D.titre(t, TI), dk = D.dk(ctx), MB = mb(), fa = +act.value, tot = MB * fa, n = niv(), i, y, pq = D.sg(MB, 0); G.W = W;
+      if (on && tt[3]){ D.card(ctx, 10, 10, W - 20, 72); tt[3].forEach(function(l, j){ D.fit(ctx, l, 24, 33 + j * 28, W - 44, {s: mob ? 22 : 25, w: 800, a: "left"}); }); }
+      else if (on) D.head(ctx, W, tt[1], tt[2] || "", null, D.u(t, tt[0], tt[0] + 0.3)); else if (st.sel >= 0) D.head(ctx, W, [[ORG[st.sel][0].charAt(0).toUpperCase() + ORG[st.sel][0].slice(1) + " : "], [D.fx(MB * ORG[st.sel][1], 0) + " kcal par jour", ORG[st.sel][3]]], ["≈ " + D.nz(ORG[st.sel][1] * 100, 0) + " % du métabolisme de base"]); else D.head(ctx, W, [["Besoins : "], [D.fx(tot, 0) + " kcal par jour", D.OTX]], [D.fx(MB, 0) + " kcal au repos × " + D.nz(fa, 3) + " (" + ANOM[n] + ")", D.fx(MB, 0) + " kcal au repos × " + D.nz(fa, 3)]);
+      D.card(ctx, 10, 90, W - 20, H - 100);
+      var sol = G.sol = 548, ech = G.ech = (sol - 126) / 200, HH = h.value * ech, top = sol - HH, bmi = m.value / Math.pow(h.value / 100, 2), wf = D.clamp(Math.sqrt(bmi / 21), 0.72, 1.55), cx = mob ? 104 : W * 0.30, mv = st.b * (0.35 + 0.2 * n) * Math.sin(T0 * (2 + n * 0.9)) * (on ? (t > 15.6 ? D.u(t, 15.6, 16.2) : 0) : 1), bat = 1 + 0.10 * Math.pow(Math.max(0, Math.sin(T0 * (3.4 + 0.9 * n * st.b) * 1.9)), 3);
+      var base = G.base = sol, mx = tot > 3400 || MB > 3400 ? 5000 : tot > 2450 ? 3500 : 2500; if (on) mx = 2500; st.ec += (mx - st.ec) * Math.min(1, (dt || 0.05) * 6); if (Math.abs(mx - st.ec) < 2) st.ec = mx; var pk = (base - 128) / st.ec, cw = mob ? 44 : 62, x0 = mob ? W - 148 : W * 0.60, x1 = x0 + cw, acc = 0, seg = [];
+      D.raw(ctx, function(){
+        /* fond du montage, toise */
+        D.rr(ctx, 20, 100, W - 40, sol - 100, 10); ctx.fillStyle = D.lin(ctx, 0, 100, 0, sol, dk ? [[0, "#182a46"], [1, "#1f3453"]] : [[0, "#f7fafd"], [1, "#e9f0f8"]]); ctx.fill(); var xt = 32, cm; ctx.strokeStyle = dk ? "#7f97ba" : "#8a9bb1"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(xt, sol); ctx.lineTo(xt, sol - 200 * ech); for (cm = 0; cm <= 200; cm += 10){ ctx.moveTo(xt, sol - cm * ech); ctx.lineTo(xt + (cm % 50 ? 5 : 10), sol - cm * ech); } ctx.stroke(); G.tx = xt; G.ty = sol - HH;
+        /* colonne vide */
+        D.rr(ctx, x0, base - st.ec * pk, cw, st.ec * pk, 8); ctx.fillStyle = dk ? "rgba(140,170,215,.10)" : "rgba(120,145,180,.13)"; ctx.fill(); });
+      [50, 100, 150, 200].forEach(function(v){ var z = v / h.value, bras = z > 0.40 && z < 0.88 && cx - HH * 0.175 * Math.sqrt(wf) * Math.max(1, Math.sqrt(wf)) < 70; if (Math.abs(v - h.value) * ech > 14 && !bras) D.T(ctx, String(v), 45, sol - v * ech, {s: 12.2, w: 600, c: D.MUT, a: "left"}); });
+      var focus = on ? (t > 11.4 && t < 15.6 ? [0, 1, 0, 1, 0, 1] : null) : st.sel >= 0 ? ORG.map(function(o, j){ return j === st.sel ? 1 : 0; }) : null;
+      function ray(j, fn){ ctx.save(); fn(focus && !focus[j] ? 0.28 : 1); ctx.restore(); }
+      D.raw(ctx, function(){ /* balance */ var bw = mob ? 66 : 86; D.rr(ctx, cx - bw, sol - 2, bw * 2, 14, 7); ctx.fillStyle = D.lin(ctx, 0, sol - 2, 0, sol + 12, dk ? [[0, "#6d86ac"], [1, "#3b5074"]] : [[0, "#ffffff"], [1, "#b7c6d9"]]); ctx.fill(); ctx.strokeStyle = dk ? "#8fb4e4" : "#93a7c0"; ctx.lineWidth = 1.2; ctx.stroke(); ell(ctx, cx, sol, 0.10 * HH, 4, 0, dk ? "rgba(0,8,20,.5)" : "rgba(30,50,80,.18)");
+        /* halo de chaleur */
+        for (i = 0; i < 3; i++){ var u = (T0 * 0.28 + i / 3) % 1; ctx.save(); ctx.globalAlpha = 0.20 * (1 - u) * (0.7 + 0.5 * st.b * n / 2); ctx.strokeStyle = "#e9893a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, top + HH * 0.48, HH * (0.17 * wf + 0.10 * u), HH * (0.50 + 0.035 * u), 0, Math.PI, TAU); ctx.stroke(); ctx.restore(); } });
+      var B, bob = Math.abs(mv) * 3; D.raw(ctx, function(){ B = corps(ctx, cx, top - bob, HH, wf, dk, mv, ray); organes(ctx, B, HH, wf, bat, ray); });
+      /* segments de la colonne et filets d'énergie */
+      G.org = []; ORG.forEach(function(o, j){ var f = D.clamp(st.a * 6 - j, 0, 1), y0 = base - acc * MB * pk, v = o[1] * f; acc += v; seg.push([y0, base - acc * MB * pk, f]); }); G.seg = seg; var ymb = base - MB * pk; G.ymb = ymb;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x0, base - st.ec * pk, cw, st.ec * pk, 8); ctx.clip(); seg.forEach(function(s, j){ if (s[0] - s[1] < 0.5) return; var col = ORG[j][2]; ctx.globalAlpha = focus && !focus[j] ? 0.35 : 1; ctx.fillStyle = D.lin(ctx, x0, 0, x1, 0, [[0, D.shade(col, 0.04)], [0.3, D.shade(col, 0.34)], [0.7, col], [1, D.shade(col, -0.20)]]); ctx.fillRect(x0, s[1], cw, s[0] - s[1]); ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.globalAlpha = 1; ctx.fillRect(x0, s[1] - 1, cw, 2); });
+        if (st.b > 0.01 && st.a >= 1){ var ya = ymb - MB * (fa - 1) * pk * st.b; ctx.fillStyle = D.lin(ctx, x0, 0, x1, 0, [[0, AC], [0.3, D.shade(AC, 0.4)], [0.7, AC], [1, D.shade(AC, -0.2)]]); ctx.fillRect(x0, ya, cw, ymb - ya - 1); } ctx.restore(); });
+      ORG.forEach(function(o, j){ var s = seg[j], ox = B.X(PO[j][0], j === 5 ? 0 : 1), oy = B.Y(PO[j][1]), ym = (base - ORG.slice(0, j).reduce(function(z, q){ return z + q[1]; }, 0) * MB * pk) - o[1] * MB * pk / 2, al = s[2] * (focus && !focus[j] ? 0.25 : 1); G.org.push([B.X(j === 3 ? -0.03 : j === 1 ? 0.053 : j === 5 ? 0 : PO[j][0] - 0.01, 1), oy]); if (al <= 0) return; var P = [[ox, oy], [ox + (x0 - ox) * 0.42, oy], [x0 - (x0 - ox) * 0.42, ym], [x0 - 3, ym]]; function bz(u){ var q = 1 - u; return [0, 1].map(function(d){ return q * q * q * P[0][d] + 3 * q * q * u * P[1][d] + 3 * q * u * u * P[2][d] + u * u * u * P[3][d]; }); }
+        ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.bezierCurveTo(P[1][0], P[1][1], P[2][0], P[2][1], P[3][0], P[3][1]); ctx.lineWidth = 3.6; ctx.strokeStyle = dk ? "rgba(22,36,58,.9)" : "rgba(255,255,255,.9)"; ctx.stroke(); ctx.lineWidth = 1.8; ctx.strokeStyle = o[2]; ctx.stroke(); D.disc(ctx, ox, oy, 3.4, "#ffffff"); D.disc(ctx, ox, oy, 2.4, o[2]); var nb = Math.round(1 + o[1] * 14); for (var z = 0; z < nb; z++){ var u = (T0 * 0.42 + z / nb + j * 0.13) % 1, q = bz(u); ctx.globalAlpha = al * Math.min(1, 6 * u, 6 * (1 - u)); D.disc(ctx, q[0], q[1], 3.2, o[2]); D.disc(ctx, q[0] - 0.8, q[1] - 0.9, 1.1, "rgba(255,255,255,.8)"); } }); ctx.restore();
+        if (s[2] > 0.6){ ctx.save(); ctx.globalAlpha *= D.u(s[2], 0.6, 1) * (focus && !focus[j] ? 0.45 : 1); D.T(ctx, o[0], x1 + 9, ym, {s: 14, w: 800, c: o[3], a: "left"}); ctx.restore(); } });
+      /* repère du MB et total */
+      if (st.a >= 1 && (!on || t >= 7)) D.raw(ctx, function(){ ORG.forEach(function(o, j){ if (seg[j][0] - seg[j][1] > 13) D.T(ctx, D.fx(MB * o[1], 0), x0 + cw / 2, (seg[j][0] + seg[j][1]) / 2 + 0.5, {s: mob ? 13 : 14, w: 800, c: focus && !focus[j] ? "rgba(255,255,255,.6)" : "#ffffff"}); }); });
+      if (st.a >= 1 && st.b > 0.5){ D.line(ctx, [[x0 - 5, ymb], [x1 + 6, ymb]], D.BLUE, 2.4); D.T(ctx, on && t >= 22.4 ? (mob ? "73 %" : "repos : 73 %") : (mob ? "" : "repos : ") + D.fx(MB, 0), x1 + 9, ymb, {s: 14, w: 800, c: D.BLUE, a: "left", halo: true}); }
+      var yt = ymb - MB * (fa - 1) * pk * st.b; if (st.b > 0.3 && st.a >= 1){ D.T(ctx, "activité", x1 + 9, (ymb + yt) / 2, {s: 14, w: 800, c: D.OTX, a: "left"}); } if (!on || t >= 18){ D.T(ctx, D.fx(tot, 0) + " kcal", x0 + cw / 2, yt - 15, {s: mob ? 15 : 17, w: 800, c: D.OTX}); } else if (t >= 7 && t < 15.6) D.T(ctx, "1 588 kcal", x0 + cw / 2, ymb - 15, {s: mob ? 15 : 17, w: 800, c: D.BLUE});
+      G.col = [x0, x1, yt]; if (!on){ D.appel(ctx, x1, yt, 8, AC, T0); D.dot(ctx, x1, yt, D.OTX, 7); }
+      /* poignées : toise et balance */
+      D.raw(ctx, function(){ D.line(ctx, [[32, sol - HH], [cx - 0.05 * HH, sol - HH]], dk ? "#8fb4e4" : "#8a9bb1", 1.4, [5, 4]); }); if (!on) D.appel(ctx, 32, sol - HH, 7, D.BLUE, T0); D.dot(ctx, 32, sol - HH, D.BLUE, 6); D.T(ctx, D.nz(h.value, 0) + " cm", 43, sol - HH - 12, {s: 13.5, w: 800, c: D.BLUE, a: "left"});
+      var b0 = cx - (mob ? 62 : 84), b1 = cx + (mob ? 14 : 30), yb = sol + 32; G.bal = [b0, b1, yb]; D.raw(ctx, function(){ D.line(ctx, [[b0, yb], [b1, yb]], dk ? "#2f4160" : "#dbe3ec", 6); }); var xm = D.lerp(b0, b1, (m.value - 30) / 90); D.line(ctx, [[b0, yb], [xm, yb]], D.BLUE, 6); if (!on) D.appel(ctx, xm, yb, 7, D.BLUE, T0); D.dot(ctx, xm, yb, D.BLUE, 6.5); D.T(ctx, D.nz(m.value, 0) + " kg", b1 + 16, yb, {s: 15, w: 800, c: D.BLUE, a: "left"}); D.T(ctx, (sx.value === "m" ? "garçon" : "fille").replace(/.*/, function(z){ return a.value >= 18 ? (sx.value === "m" ? "homme" : "femme") : z; }) + ", " + D.nz(a.value, 0) + " ans", W - 24, yb, {s: 14, w: 700, c: D.MUT, a: "right"});
+      V.end();
+      var c1 = on && t < 7, c2 = on && t < 18, c3 = on && t < 22.4, kjt = tot * 4.184; ro.set(0, c1 ? "?" : D.fx(MB, 0) + " kcal (≈ " + D.fx(MB * 4.184, 0) + " kJ)"); ro.set(1, c2 ? "?" : D.fx(tot, 0) + " kcal (≈ " + D.fx(kjt, 0) + " kJ)"); ro.set(2, c2 ? "?" : "≈ " + D.fx(kjt * 0.4 / 50, 0) + " mol"); ro.set(3, c3 ? "?" : "≈ " + D.fx(100 / fa, 0) + " %");
+      nt(c1 ? "Repos complet, à jeun, au chaud : chaque organe dépense quand même de l'énergie. La colonne les additionne." : "MB = 10 × " + D.nz(m.value, 0) + " + 6,25 × " + D.nz(h.value, 0) + " − 5 × " + D.nz(a.value, 0) + (sx.value === "m" ? " + 5" : " − 161") + " = " + D.nz(MB, 2) + " kcal par jour (formule de Mifflin–St Jeor)." + (c2 ? "" : " Avec l'activité : × " + D.nz(fa, 3) + D.sg(tot, 0) + D.fx(tot, 0) + " kcal par jour."), ""); }
+    drive(0); k.draw(function(){ render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play();
   }
 });
+})();
+/* </v8 b4-c07-mb> */
 
 /* <v8 b4-c07-bilan> */
 (function(){

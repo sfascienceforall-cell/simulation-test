@@ -454,111 +454,88 @@ SFA.sim({
   }
 });
 
+/* <v8 p6-c06-stationnaire> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : l'expérience de Melde en grand ; sous la corde, l'onde aller et l'onde retour, qui s'annulent aux nœuds, ou l'échelle des fréquences possibles */
+var H = 600, BL = "#1a5fa8", OR = "#d9731a", RO = "#c8372d", VE = "#0f7a5c";
 SFA.sim({
   id: "p6-c06-stationnaire", ch: "c06", tag: "Ondes stationnaires",
   titre: "Ondes stationnaires : nœuds, ventres et harmoniques",
   resume: "Une corde fixée aux deux bouts ne vibre bien qu'à certaines fréquences : f_n = n·v/(2L).",
-  but: "Un vibreur fait osciller une corde tendue par une masse (expérience de Melde). Choisis l'harmonique n, la longueur de la corde (ou glisse le chevalet) et la célérité. Observe les nœuds (rouges) qui ne bougent jamais et les ventres (verts). Affiche les deux ondes progressives qui se superposent.",
+  but: "Un vibreur fait osciller une corde tendue par une masse (expérience de Melde). Change l'harmonique n avec les boutons + et − du générateur, glisse le support pour changer la longueur. Repère les nœuds (rouges), qui ne bougent jamais, et les ventres (verts). Dessous, les deux ondes qui se croisent expliquent pourquoi.",
   aRetenir: "Sur une corde de longueur L fixée aux deux extrémités, l'onde se réfléchit et se superpose à elle-même : seules les fréquences f_n = n·v/(2L) donnent une onde stationnaire, avec n fuseaux, n + 1 nœuds (bouts compris) et longueur d'onde λ_n = 2L/n. Le fondamental est n = 1. Raccourcir la corde (ou la tendre) rend le son plus aigu.",
   piege: "Dans une onde stationnaire, l'énergie ne se propage pas : les nœuds restent immobiles. La distance entre deux nœuds voisins est λ/2, pas λ. Animation ralentie : la fréquence réelle est donnée dans les mesures. (Le vibreur bouge très peu : on assimile son extrémité à un nœud.)",
   build: function(k, S){
-    var P = S.draw.palette;
-    function rcv(desk, phone){
-      var cv = k.canvas(0, {ratio: desk});
-      Object.defineProperty(cv, "ratio", {get: function(){ var w = cv.cv.parentNode ? cv.cv.parentNode.clientWidth : 600; return w < 460 ? phone : desk; }, configurable: true});
-      cv.resize(); return cv;
-    }
-    var c = rcv(0.6, 0.95);
-    var n = k.slider("Harmonique n", 1, 8, 1, 3, "");
-    var L = k.slider("Longueur L de la corde", 0.5, 2, 0.05, 0.65, "m");
-    var v = k.slider("Célérité v des ondes", 50, 300, 10, 120, "m/s");
-    var comp = k.toggle("Montrer les deux ondes progressives", true);
-    var ro = k.readouts(["Fréquence f_n", "Longueur d'onde λ_n = 2L/n", "Nœuds (bouts compris)", "Fondamental f₁"]);
-    var t = 0, geo = {}, drag = false;
-    var lp = k.loop(function(dt){ t += dt; k.redraw(); }); lp.play();
-    c.cv.style.touchAction = "none";
-    c.pointer(function(tp, p){
-      if (tp === "move"){ c.cv.style.cursor = geo.x1 && Math.abs(p.x - geo.x1) < 26 && p.y > geo.cy - 40 ? "ew-resize" : "default"; return; }
-      if (tp === "down" && geo.x1 && Math.abs(p.x - geo.x1) < 26 && p.y > geo.cy - 40) drag = true;
-      if ((tp === "down" || tp === "drag") && drag){
-        var u = Math.max(0.74, Math.min(1, (p.x - geo.x0) / geo.av)), Lm = 0.5 + (u - 0.74) / 0.26 * 1.5;
-        L.set(Math.max(0.5, Math.min(2, Math.round(Lm / 0.05) * 0.05))); k.redraw();
-      }
-      if (tp === "up") drag = false;
-    });
-    function shade(ctx, x, y, w, h, c0, c1){ var g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, ph = W < 460, w = 2 * Math.PI * 0.7 * t, nn = n.value;
-      var yB = Math.round(H * 0.74), cy = Math.round(H * 0.42), x0 = ph ? 58 : 82, xP = W - 30, av = xP - 44 - x0, x1 = x0 + av * (0.74 + 0.26 * (L.value - 0.5) / 1.5), a = Math.min(H * 0.105, 44);
-      geo.x0 = x0; geo.av = av; geo.x1 = x1; geo.cy = cy;
-      function Y(x){ return 2 * Math.sin(nn * Math.PI * x) * Math.cos(w); }
-      function X(x){ return x0 + x * (x1 - x0); }
-      /* labo : mur carrelé, prise, paillasse */
-      shade(ctx, 0, 0, W, H, "#f3f6fa", "#dfe5ed");
-      ctx.strokeStyle = "rgba(140,155,175,.18)"; ctx.lineWidth = 1;
-      for (var gy = 22; gy < yB; gy += 22){ ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
-      for (var gx = 0; gx < W; gx += 44){ for (gy = 0; gy < yB; gy += 44){ ctx.beginPath(); ctx.moveTo(gx + (gy / 22 % 2 ? 22 : 0), gy); ctx.lineTo(gx + (gy / 22 % 2 ? 22 : 0), gy + 22); ctx.stroke(); } }
-      var bE = xP - 6;
-      ctx.fillStyle = "rgba(15,27,45,.12)"; ctx.fillRect(bE, yB + 6, 8, H - yB);
-      shade(ctx, 0, yB, bE, 14, "#a8794e", "#7f5634"); shade(ctx, 0, yB + 14, bE, H - yB - 14, "#5d6b7d", "#3e4a59");
-      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(0, yB, bE, 2);
-      /* règle graduée sur la paillasse (de la fixation au chevalet) */
-      var rY = yB - 10; ctx.fillStyle = "#f2dca0"; ctx.fillRect(x0, rY, x1 - x0, 9); ctx.strokeStyle = "#a88a3a"; ctx.lineWidth = 1; ctx.strokeRect(x0, rY, x1 - x0, 9);
-      for (var m = 0; m <= L.value + 1e-6; m += 0.05){ var xm = X(m / L.value), big = Math.abs(m * 10 - Math.round(m * 10)) < 1e-6; ctx.beginPath(); ctx.moveTo(xm, rY); ctx.lineTo(xm, rY + (big ? 6 : 3.5)); ctx.strokeStyle = "#6b5520"; ctx.stroke(); }
-      S.draw.label(c, "L = " + S.fmt(L.value, 2) + " m", x0 + (x1 - x0) * 0.78, rY - 12, {size: 11, color: "#6b5520", fill: "rgba(255,246,220,.95)"});
-      /* fuseaux (ce que l'œil voit) : enveloppe remplie */
-      ctx.beginPath();
-      for (var i = 0; i <= 240; i++){ var xx = i / 240; ctx.lineTo(X(xx), cy - 2 * a * Math.abs(Math.sin(nn * Math.PI * xx))); }
-      for (i = 240; i >= 0; i--){ xx = i / 240; ctx.lineTo(X(xx), cy + 2 * a * Math.abs(Math.sin(nn * Math.PI * xx))); }
-      ctx.closePath(); ctx.fillStyle = "rgba(47,127,209,.10)"; ctx.fill(); ctx.strokeStyle = "rgba(30,63,143,.28)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]);
-      /* ondes progressives (aller et retour) */
-      if (comp.value){ [1, -1].forEach(function(s){ ctx.beginPath(); ctx.strokeStyle = s > 0 ? "rgba(46,107,85,.5)" : "rgba(180,35,24,.45)"; ctx.lineWidth = 2; for (var j = 0; j <= 240; j++){ var x = j / 240, y = Math.sin(nn * Math.PI * x - s * w); if (j) ctx.lineTo(X(x), cy - a * y); else ctx.moveTo(X(x), cy - a * y); } ctx.stroke(); });
-        S.draw.arrow(c, X(0.06), cy - 2 * a - 10, X(0.16), cy - 2 * a - 10, "rgba(46,107,85,.8)", 2); S.draw.arrow(c, X(0.94), cy - 2 * a - 10, X(0.84), cy - 2 * a - 10, "rgba(180,35,24,.75)", 2); }
-      /* corde : quelques instantanés pâles (stroboscope) puis la corde actuelle */
-      [0.6, 1.2, 1.8].forEach(function(d){ ctx.beginPath(); for (var j = 0; j <= 160; j++){ var x = j / 160, y = cy - a * 2 * Math.sin(nn * Math.PI * x) * Math.cos(w - d); j ? ctx.lineTo(X(x), y) : ctx.moveTo(X(x), y); } ctx.strokeStyle = "rgba(194,106,12," + (0.22 - d * 0.08) + ")"; ctx.lineWidth = 2; ctx.stroke(); });
-      ctx.beginPath(); for (i = 0; i <= 300; i++){ var x3 = i / 300, y3 = cy - a * Y(x3); i ? ctx.lineTo(X(x3), y3) : ctx.moveTo(X(x3), y3); }
-      ctx.strokeStyle = "#7a3f08"; ctx.lineWidth = 4.2; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = "#e08a2c"; ctx.lineWidth = 2.4; ctx.stroke();
-      /* fil du chevalet à la poulie (ne vibre pas) et masse suspendue */
-      var pr = 13, pcx = xP, pcy = cy + pr;
-      S.draw.line(c, x1, cy, pcx, cy, "#b8752a", 2.2);
-      var mh = 18 + 16 * (v.value - 50) / 250, my = Math.min(H - mh - 8, yB + 30 + 0 * mh);
-      S.draw.line(c, pcx + pr, pcy, pcx + pr, my, "#b8752a", 2);
-      /* poulie fixée au bord de la paillasse */
-      ctx.fillStyle = "#5f6b7a"; ctx.fillRect(pcx - 4, pcy, 8, yB - pcy + 10); shade(ctx, pcx - 18, yB - 4, 22, 22, "#8a95a3", "#4b5563");
-      var gp = ctx.createRadialGradient(pcx - 4, pcy - 4, 2, pcx, pcy, pr); gp.addColorStop(0, "#e6ebf2"); gp.addColorStop(1, "#7b8798");
-      ctx.fillStyle = gp; ctx.beginPath(); ctx.arc(pcx, pcy, pr, 0, 7); ctx.fill(); ctx.strokeStyle = "#3d4553"; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.save(); ctx.translate(pcx, pcy); ctx.rotate(t * 0.3); ctx.strokeStyle = "#3d4553"; ctx.beginPath(); ctx.moveTo(-pr * 0.7, 0); ctx.lineTo(pr * 0.7, 0); ctx.moveTo(0, -pr * 0.7); ctx.lineTo(0, pr * 0.7); ctx.stroke(); ctx.restore();
-      var mw = mh * 1.1, gm = ctx.createLinearGradient(pcx + pr - mw / 2, 0, pcx + pr + mw / 2, 0); gm.addColorStop(0, "#c9ced6"); gm.addColorStop(0.4, "#8f99a8"); gm.addColorStop(1, "#4f5967");
-      ctx.fillStyle = gm; S.draw.rrect(c, Math.min(W - mw - 2, pcx + pr - mw / 2), my, mw, mh, 4); ctx.fill(); ctx.strokeStyle = "#2d3744"; ctx.lineWidth = 1; ctx.stroke();
-      if (!ph) S.draw.text(c, "masse (tension)", pcx - 12, Math.min(H - 8, my + mh + 10), {size: 10, color: "#dfe5ee", align: "right", weight: 700});
-      /* chevalet mobile (fixation de droite) */
-      ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.moveTo(x1, cy); ctx.lineTo(x1 - 13, yB - 10); ctx.lineTo(x1 + 13, yB - 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.beginPath(); ctx.moveTo(x1, cy + 4); ctx.lineTo(x1 - 9, yB - 12); ctx.lineTo(x1 - 3, yB - 12); ctx.closePath(); ctx.fill();
-      S.draw.dot(c, x1, cy, 4, "#3d2a16");
-      S.draw.label(c, "⇔ chevalet (glisse-le)", Math.min(x1, W - 90), yB + 30, {size: 10.5, color: "#f2dca0", fill: "rgba(19,35,58,.55)"});
-      /* vibreur (électroaimant + lame) */
-      var vx = x0 - (ph ? 46 : 58), vw = ph ? 40 : 50, vib = Math.sin(t * 40) * 1.2;
-      shade(ctx, vx, cy + 24, vw, yB - cy - 24, "#4a5a70", "#24303f"); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 1; ctx.strokeRect(vx, cy + 24, vw, yB - cy - 24);
-      ctx.fillStyle = "#c26a0c"; for (var r = 0; r < 5; r++) ctx.fillRect(vx + 8, cy + 34 + r * 6, vw - 16, 3.5);
-      ctx.fillStyle = "#c9d3df"; ctx.fillRect(x0 - 3, cy + vib, 4, 26 - vib); ctx.fillStyle = "#13233a"; ctx.fillRect(x0 - 12, cy + 18, 16, 8);
-      S.draw.dot(c, x0, cy, 4.5, "#13233a");
-      S.draw.text(c, "vibreur", vx + vw / 2, yB - 12, {size: 10.5, color: "#e9eef5", weight: 800});
-      /* générateur basse fréquence */
-      var fn = nn * v.value / (2 * L.value);
-      S.draw.display(c, S.fmt(fn, 1) + " Hz", ph ? 62 : 86, ph ? 26 : 30, {w: ph ? 110 : 130, h: ph ? 40 : 46, caption: "GÉNÉRATEUR · f_" + nn, size: ph ? 14 : 17});
-      ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ph ? 30 : 40, ph ? 46 : 53); ctx.bezierCurveTo(10, cy, vx - 10, cy + 60, vx, cy + 60); ctx.stroke();
-      /* nœuds et ventres */
-      for (var q = 0; q <= nn; q++){ var xn = X(q / nn); S.draw.dot(c, xn, cy, 6, P.red); if (nn <= 5 || q % 2 === 0) S.draw.text(c, "N", xn, cy + 2 * a * 0 + 16, {size: 10, color: P.red, weight: 800}); }
-      for (q = 0; q < nn; q++){ var xv = X((q + 0.5) / nn), yv = cy - 2 * a * Math.sin((q + 0.5) * Math.PI) * Math.cos(w); S.draw.dot(c, xv, yv, 5, P.green); if (nn <= 4 && xv > (ph ? 124 : 158)) S.draw.text(c, "V", xv, cy - 2 * a - (comp.value ? 24 : 10), {size: 10, color: P.green, weight: 800}); }
-      /* λ/2 */
-      var lx0 = X(0), lx1 = X(1 / nn), ly = cy + 2 * a + 10;
-      S.draw.line(c, lx0, ly, lx1, ly, P.amber, 2); S.draw.line(c, lx0, ly - 4, lx0, ly + 4, P.amber, 2); S.draw.line(c, lx1, ly - 4, lx1, ly + 4, P.amber, 2);
-      S.draw.text(c, "λ/2", (lx0 + lx1) / 2, ly + 12, {size: 13, color: P.amber, math: true});
-      S.draw.text(c, "points rouges : nœuds   points verts : ventres", W / 2, H - 12, {size: 11.5, color: "#e9eef5"});
-      ro.set(0, S.fmt(fn, 1) + " Hz"); ro.set(1, S.fmt(2 * L.value / nn, 3) + " m"); ro.set(2, String(nn + 1)); ro.set(3, S.fmt(v.value / (2 * L.value), 1) + " Hz");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, G = {}, drag = false, dx = 0, am = 1;
+    var ns = k.slider("Harmonique n", 1, 8, 1, 3, "", stop), Ls = k.slider("Longueur L de la corde (ou glisse le support)", 0.5, 2, 0.05, 0.65, "m", stop), vs = k.slider("Célérité v des ondes", 50, 300, 10, 120, "m/s", stop);
+    var vue = k.seg("Sous la corde", [["o", "les deux ondes"], ["f", "les fréquences"]], "o", function(){ stop(); });
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Fréquence f_n", "Longueur d'onde λ_n = 2L/n", "Nœuds (bouts compris)", "Fondamental f₁"]), nt = D.note(k);
+    function stop(){ demo.stop(); am = 1; }
+    /* démo : [début, n, vue] ; la corde se calme puis repart à chaque changement d'harmonique */
+    var ES = [[0, 3, "o"], [3.2, 3, "o"], [7.4, 3, "o"], [12.4, 1, "f"], [16.4, 2, "f"], [20.4, 3, "f"], [23, 3, "o"]];
+    function drive(t){ var e = ES[0], i, j = 0; for (i = 0; i < ES.length; i++) if (t >= ES[i][0]){ e = ES[i]; j = i; } ns.set(e[1]); vue.set(e[2]); Ls.set(0.65); vs.set(120); am = j && ES[j - 1][1] !== e[1] ? D.ease(D.u(t, e[0], e[0] + 0.8)) : 1; }
+    var TI = [[0, "Pourquoi des points restent immobiles ?", null],
+      [3.2, [["Deux ondes "], ["se croisent", BL]], ["l'aller se réfléchit au bout : il devient le retour", "l'aller se réfléchit au bout et revient"]],
+      [7.4, [["Aux nœuds, "], ["elles s'annulent", RO]], ["l'une pousse vers le haut, l'autre vers le bas", "l'une vers le haut, l'autre vers le bas"]],
+      [12.4, [["1 fuseau : "], ["92,3 Hz", VE]], "le son le plus grave de cette corde"],
+      [16.4, [["2 fuseaux : "], ["184,6 Hz", VE]], ["deux fois plus vite que le premier", "deux fois plus vite qu'au début"]],
+      [20.4, [["3 fuseaux : "], ["276,9 Hz", VE]], ["trois fois plus vite que le premier", "trois fois plus vite qu'au début"]],
+      [23, [["Immobiles : "], ["aller + retour = 0", RO]], ["en ces points, les deux ondes s'annulent toujours", "les deux ondes s'y annulent toujours"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.x1 && Math.abs(p.x - G.x1) < 24 && p.y > G.cy - 24 && p.y < G.yB + 14, b = null; (G.bt || []).forEach(function(z){ if (Math.hypot(p.x - z[0], p.y - z[1]) < 20) b = z; });
+      if (type === "move"){ c.cv.style.cursor = b ? "pointer" : h ? "ew-resize" : "default"; return; }
+      if (type === "down" && b){ stop(); ns.set(D.clamp(ns.value + b[2], 1, 8)); return; }
+      if (type === "down" && h){ stop(); drag = true; dx = p.x - G.x1; }
+      if (drag && (type === "down" || type === "drag")){ var u = D.clamp((p.x - dx - G.x0) / G.av, 0.86, 1); Ls.set(D.clamp(Math.round((0.5 + (u - 0.86) / 0.14 * 1.5) / 0.05) * 0.05, 0.5, 2)); }
+      if (type === "up") drag = false; });
+    function corps(ctx, x, y, w, h, r, a, b, e){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = D.lin(ctx, x, 0, x + w, 0, [[0, D.shade(a, -0.12)], [0.3, D.shade(a, 0.22)], [1, b]]); D.rr(ctx, x, y, w, h, r); ctx.fill(); ctx.restore(); if (e){ ctx.strokeStyle = e; ctx.lineWidth = 1; D.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.stroke(); } }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), n = +ns.value, L = +Ls.value, v = +vs.value, f1 = v / (2 * L), f = n * f1, lam = 2 * L / n, w = 2 * Math.PI * 0.55 * T0, i, q;
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, h[1], 24, 47, W - 46, {s: mob ? 23 : 27, w: 800, a: "left"}); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.25)); else D.head(ctx, W, [[n + (n > 1 ? " fuseaux : " : " fuseau : ")], [D.fx(f, 1) + " Hz", VE]], [n + " × " + D.fx(f1, 1) + " Hz ; " + (n + 1) + " nœuds, bouts compris"]);
+      var cy = 184, yB = 372, x0 = mob ? 52 : 74, xP = W - (mob ? 30 : 36), av = xP - (mob ? 26 : 34) - x0, x1 = x0 + av * (0.86 + 0.14 * (L - 0.5) / 1.5), a = 29, X = function(u){ return x0 + u * (x1 - x0); }, xe = xP - 4; G.x0 = x0; G.x1 = x1; G.av = av; G.cy = cy; G.yB = yB;
+      D.raw(ctx, function(){ var bois = dk ? "#4a5c78" : "#e9edf2", m0 = dk ? "#62758f" : "#a9b5c4", m1 = dk ? "#33435a" : "#717f92";
+        /* paillasse */
+        ctx.fillStyle = dk ? "rgba(0,8,22,.35)" : "rgba(40,60,90,.10)"; ctx.fillRect(10, yB + 52, xe - 2, 6); corps(ctx, 10, yB, xe - 10, 15, 3, dk ? "#5b6f8d" : "#ffffff", dk ? "#45566f" : "#dde4ec", dk ? null : "#c7d0db"); ctx.fillStyle = D.lin(ctx, 0, yB + 15, 0, yB + 52, [[0, dk ? "#26364f" : "#cfd8e3"], [1, dk ? "#1c2a40" : "#dfe6ee"]]); ctx.fillRect(16, yB + 15, xe - 22, 37);
+        /* règle graduée, de la lame du vibreur au support */
+        ctx.fillStyle = dk ? "#a98d45" : "#f4dd98"; ctx.fillRect(x0, yB + 2, x1 - x0, 11); for (i = 0; i <= L / 0.05 + 1e-6; i++) D.line(ctx, [[X(i * 0.05 / L), yB + 2], [X(i * 0.05 / L), yB + (i % 2 ? 6 : 10)]], "#6b5520", 1);
+        /* fil, poulie et masse qui tend la corde */
+        var pr = 12, my = yB + 7, mh = 19 + 15 * (v - 50) / 250, mw = 18 + 10 * (v - 50) / 250; D.line(ctx, [[x1, cy], [xP, cy]], dk ? "#dfe8f5" : "#24364f", 2.2); D.line(ctx, [[xP + pr, cy + pr], [xP + pr, my]], dk ? "#dfe8f5" : "#24364f", 2); corps(ctx, xP - 5, cy + pr, 9, yB - cy - pr + 6, 2, m0, m1); corps(ctx, xP - 18, yB - 6, 20, 24, 3, m0, m1); D.disc(ctx, xP, cy + pr, pr, dk ? "#8fa5c4" : "#dbe2eb"); ctx.strokeStyle = dk ? "#22324c" : "#5f6b7a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xP, cy + pr, pr - 1, 0, 6.2832); ctx.stroke(); D.disc(ctx, xP, cy + pr, 3, "#5f6b7a");
+        corps(ctx, xP + pr - 3, my - 4, 6, 6, 2, m0, m1); corps(ctx, xP + pr - mw / 2, my, mw, mh, 3, dk ? "#a9793a" : "#d9a04e", dk ? "#6d4a1c" : "#a06f27");
+        /* support mobile */
+        corps(ctx, x1 - 14, yB - 11, 28, 11, 3, m0, m1); corps(ctx, x1 - 4, cy + 6, 8, yB - cy - 16, 2, m0, m1); corps(ctx, x1 - 8, cy - 9, 16, 18, 4, dk ? "#5b6f8d" : "#4f6078", dk ? "#33435a" : "#2f3c4f");
+        /* vibreur sur son pied */
+        corps(ctx, x0 - 38, yB - 11, 48, 11, 3, m0, m1); corps(ctx, x0 - 18, cy + 74, 9, yB - cy - 84, 2, m0, m1); corps(ctx, x0 - 40, cy + 28, 53, 50, 7, dk ? "#3f5d86" : "#4a6a95", dk ? "#22375a" : "#29415f"); for (i = 0; i < 4; i++){ ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(x0 - 32, cy + 52 + i * 5.5, 37, 2.4); } var vib = Math.sin(T0 * 42) * 1.4; ctx.fillStyle = dk ? "#dfe8f5" : "#33445c"; D.rr(ctx, x0 - 3, cy - 4 + vib, 6, 32, 2); ctx.fill();
+        /* générateur : afficheur et boutons */
+        var gw = mob ? 150 : 176, gh = 66, gx = D.clamp((x0 + x1) / 2 - gw / 2, x0 + 16, x1 - gw - 16), gy = yB - gh - 4; ctx.strokeStyle = dk ? "#0b1424" : "#2b3646"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(gx + 4, gy + 46); ctx.bezierCurveTo(gx - 26, gy + 50, x0 + 34, cy + 66, x0 + 12, cy + 62); ctx.stroke(); corps(ctx, gx, gy, gw, gh, 9, dk ? "#33435a" : "#f3f6f9", dk ? "#26364f" : "#d3dbe5", dk ? "#4d6a93" : "#aab6c4"); corps(ctx, gx + 12, gy + gh, 14, 4, 1, m0, m1); corps(ctx, gx + gw - 26, gy + gh, 14, 4, 1, m0, m1);
+        ctx.fillStyle = "#0d2b22"; D.rr(ctx, gx + 38, gy + 8, gw - 76, 50, 6); ctx.fill(); D.T(ctx, D.fx(f, 1), gx + gw / 2, gy + 25, {s: mob ? 20 : 23, w: 800, c: "#5df0ae"}); D.T(ctx, "hertz", gx + gw / 2, gy + 46, {s: 13, w: 700, c: "#8fd9b8"});
+        G.bt = [[gx + 20, gy + 33, -1], [gx + gw - 20, gy + 33, 1]]; G.bt.forEach(function(z){ var off = z[2] < 0 ? n <= 1 : n >= 8; D.disc(ctx, z[0], z[1], 13, off ? (dk ? "#46566f" : "#b8c2cf") : BL); D.line(ctx, [[z[0] - 5.5, z[1]], [z[0] + 5.5, z[1]]], "#ffffff", 2.6); if (z[2] > 0) D.line(ctx, [[z[0], z[1] - 5.5], [z[0], z[1] + 5.5]], "#ffffff", 2.6); }); });
+      /* fuseaux, traces successives, corde */
+      var env = [], A2 = 2 * a * am; for (i = 0; i <= 200; i++) env.push([X(i / 200), A2 * Math.abs(Math.sin(n * Math.PI * i / 200))]); ctx.save(); ctx.beginPath(); env.forEach(function(p){ ctx.lineTo(p[0], cy - p[1]); }); env.slice().reverse().forEach(function(p){ ctx.lineTo(p[0], cy + p[1]); }); ctx.closePath(); D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(125,178,255,.16)" : "rgba(26,95,168,.11)"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(160,200,255,.45)" : "rgba(26,95,168,.35)"; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]); ctx.stroke(); }); ctx.restore();
+      function corde(ph, col, lw){ var P = []; for (var j = 0; j <= 240; j++) P.push([X(j / 240), cy - A2 * Math.sin(n * Math.PI * j / 240) * Math.cos(ph)]); D.line(ctx, P, col, lw); }
+      D.raw(ctx, function(){ [1.5, 1, 0.5].forEach(function(d, j){ corde(w - d, dk ? "rgba(200,220,250," + (0.10 + j * 0.07) + ")" : "rgba(36,54,79," + (0.08 + j * 0.06) + ")", 2); }); corde(w, dk ? "#f2f7ff" : "#1d2c42", 4); corde(w, dk ? "#b9cdea" : "#5d7596", 1.2); });
+      for (q = 0; q < n; q++) D.disc(ctx, X((q + 0.5) / n), cy - A2 * Math.sin((q + 0.5) * Math.PI) * Math.cos(w), n > 5 ? 4.5 : 5.5, VE);
+      for (q = 0; q <= n; q++){ if (on && t < 3.2 && q && q < n) D.appel(ctx, X(q / n), cy, 8, RO, T0); D.raw(ctx, function(){ D.disc(ctx, X(q / n), cy, n > 5 ? 6.5 : 7.5, "#ffffff"); }); D.disc(ctx, X(q / n), cy, n > 5 ? 5 : 6, RO); }
+      if (!on) D.appel(ctx, x1, cy, 10, BL, T0);
+      var xn = n > 1 ? X(Math.floor((n + 1) / 2) / n) : X(1), xv = X(0.5 / n), yt = cy - 2 * a - 15; D.T(ctx, "ventre", Math.max(xv, 42), yt, {s: 15, w: 800, c: VE}); D.line(ctx, [[xn, cy + 10], [xn, cy + 2 * a + 6]], RO, 1.2, [3, 3]); D.T(ctx, "nœud", n > 1 ? xn : xn - 30, cy + 2 * a + 17, {s: 15, w: 800, c: RO});
+      D.T(ctx, "L = " + D.fx(L, 2) + " m", (x0 + x1) / 2, yB + 32, {s: 15.5, w: 800, c: D.INK}); D.arrow(ctx, (x0 + x1) / 2 - 50, yB + 32, x0, yB + 32, D.MUT, 1.6, 7); D.arrow(ctx, (x0 + x1) / 2 + 50, yB + 32, x1, yB + 32, D.MUT, 1.6, 7);
+      /* dessous : l'aller et le retour, alignés avec la corde ; ou l'échelle des fréquences */
+      var y0 = 440, hc = 150; D.card(ctx, 10, y0, W - 20, hc);
+      if (vue.value === "o"){ var ya = y0 + 90, b = 29, an = on ? D.u(t, 7.4, 7.9) * (1 - D.u(t, 12.2, 12.4)) + D.u(t, 23, 23.5) : 1, da = on ? D.u(t, 3.2, 3.7) : 1, xg = (x0 + x1) / 2;
+        D.line(ctx, [[x0, ya], [x1, ya]], D.MUT, 1); for (q = 0; q <= n; q++) D.line(ctx, [[X(q / n), y0 + 44], [X(q / n), y0 + hc - 14]], RO, 1.2, [3, 4]);
+        [[1, BL], [-1, OR]].forEach(function(s){ var P = []; for (i = 0; i <= 240; i++) P.push([X(i / 240), ya - b * am * Math.sin(n * Math.PI * i / 240 - s[0] * w)]); D.line(ctx, P, s[1], s[0] > 0 ? 5.5 : 2.8); });
+        if (an > 0.02){ ctx.save(); ctx.globalAlpha *= an; for (q = 0; q <= n; q++){ var e = b * am * Math.sin(q * Math.PI - w); if (Math.abs(e) > 7){ D.arrow(ctx, X(q / n), ya, X(q / n), ya - e, BL, 4, 10); D.arrow(ctx, X(q / n), ya, X(q / n), ya + e, OR, 4, 10); } } ctx.restore(); }
+        for (q = 0; q <= n; q++){ D.raw(ctx, function(){ D.disc(ctx, X(q / n), ya, 5.5, "#ffffff"); }); D.disc(ctx, X(q / n), ya, 4, RO); }
+        ctx.save(); ctx.globalAlpha *= 0.25 + 0.75 * da; D.T(ctx, "onde aller", 24, y0 + 20, {s: 15, w: 800, c: BL, a: "left"}); D.arrow(ctx, 24 + 84, y0 + 20, 24 + 116, y0 + 20, BL, 3, 10); D.T(ctx, "onde retour", W - 24, y0 + 20, {s: 15, w: 800, c: OR, a: "right"}); D.arrow(ctx, W - 24 - 92, y0 + 20, W - 24 - 124, y0 + 20, OR, 3, 10); ctx.restore(); }
+      else { var xa = 30, xb = W - 30, fm = 8.5 * f1, yl = y0 + 104, Xf = function(z){ return xa + (xb - xa) * z / fm; }, no = 8; D.T(ctx, mob ? "fréquences possibles (Hz)" : "les seules fréquences qui font de beaux fuseaux (Hz)", 24, y0 + 20, {s: 14, w: 700, c: D.MUT, a: "left"}); D.arrow(ctx, xa - 6, yl, xb + 8, yl, D.MUT, 1.6, 8);
+        for (q = 1; q <= 8; q++){ var ok = q <= no, me = q === n, hx = 14 + 30 * (me ? 1 : 0.55); if (!ok) continue; D.line(ctx, [[Xf(q * f1), yl], [Xf(q * f1), yl - hx]], me ? VE : D.dk(ctx) ? "#5f6b7a" : "#aeb8c6", me ? 5 : 3); D.T(ctx, "" + q, Xf(q * f1), yl + 15, {s: me ? 16 : 14, w: 800, c: me ? VE : D.MUT}); } D.T(ctx, "n", xa - 4, yl + 15, {s: 14, w: 700, c: D.MUT});
+        var tf = D.fx(f, 1), wf = D.tw(ctx, tf, 15, 800) / 2; D.T(ctx, tf, D.clamp(Xf(f), 24 + wf, W - 24 - wf), yl - 56, {s: 15, w: 800, c: VE}); }
+      V.end();
+      ro.set(0, D.fx(f, 1) + " Hz"); ro.set(1, D.fx(lam, 3) + " m"); ro.set(2, String(n + 1)); ro.set(3, D.fx(f1, 1) + " Hz");
+      nt("f = n·v/(2L) = " + n + " × " + D.nz(v, 0) + " / (2 × " + D.fx(L, 2) + ")" + D.sg(f, 1) + D.fx(f, 1) + " Hz. Entre deux nœuds voisins : λ/2 = L/n" + D.sg(L / n, 3) + D.fx(L / n, 3) + " m. L'animation est très ralentie.", ""); }
+    k.draw(rendu); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } rendu(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c06-stationnaire> */
 
 /* <v8 p6-c06-ola> */
 (function(){

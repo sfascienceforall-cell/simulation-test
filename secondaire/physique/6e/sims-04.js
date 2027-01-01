@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -381,108 +383,184 @@ window.LABC = window.LABC || (function(){
   X.demo = function(k, onStart){ var d = {on:true, t:0}; d.stop = function(){ d.on = false; }; d.btn = k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; if (onStart) onStart(); }); return d; };
   return X;
 })();
+/* <v8 p6-c04-oscilloscope> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : un vrai oscilloscope en grand, ses deux boutons qu'on tourne, et la source branchée dessous */
+var H = 620;
 SFA.sim({
   id: "p6-c04-oscilloscope", ch: "c04", tag: "Classique",
   titre: "L'oscilloscope : lire une tension alternative",
-  resume: "Règle l'écran (ms/div, V/div) et lis l'amplitude, la période, la fréquence et la valeur efficace.",
-  but: "Un signal sinusoïdal u(t) = U_max·sin(2π·f·t) s'affiche sur un écran de 10 × 8 divisions. Change le signal et les réglages de l'oscilloscope ; vérifie tes lectures avec les valeurs affichées. Le bouton « Prise du secteur » charge le réseau.",
+  resume: "Compte les carreaux : en hauteur tu lis les volts, en largeur tu lis la durée d'un cycle.",
+  but: "Compte les carreaux. En hauteur : du milieu au sommet, multiplie par les volts par carreau. En largeur : un cycle complet, multiplie par les millisecondes par carreau. Tourne les deux boutons de l'appareil (glisse ou clique dessus), tire le sommet de la courbe pour changer la tension, ou branche la prise du secteur.",
   aRetenir: "On lit la période T sur l'axe horizontal (nombre de divisions × base de temps), puis f = 1/T ; on lit l'amplitude U_max sur l'axe vertical (divisions × sensibilité). La valeur efficace est U_eff = U_max/√2 : c'est la tension continue qui chaufferait autant. La prise du secteur : U_eff = 230 V, U_max ≈ 325 V, f = 50 Hz, T = 20 ms.",
-  piege: "Les 230 V d'une prise sont une valeur efficace, pas la valeur maximale (325 V). Le voltmètre indique U_eff, l'oscilloscope montre U_max. Si la sensibilité est trop grande ou la base de temps mal choisie, le signal paraît écrasé ou trop serré : adapte les réglages.",
+  piege: "Les 230 V d'une prise sont une valeur efficace, pas la valeur maximale (325 V). Le voltmètre indique U_eff, l'oscilloscope montre U_max. Tourner un bouton change le dessin, jamais la tension : adapte les réglages si le signal paraît écrasé ou trop serré.",
   build: function(k, S){
-    var c = k.canvas(330), P = S.draw.palette;
-    var U = k.slider("Tension maximale U_max", 1, 340, 1, 5, "V");
-    var f = k.slider("Fréquence f", 5, 1000, 5, 100, "Hz");
-    var tb = k.select("Base de temps", [["0.1", "0,1 ms/div"], ["0.2", "0,2 ms/div"], ["0.5", "0,5 ms/div"], ["1", "1 ms/div"], ["2", "2 ms/div"], ["5", "5 ms/div"], ["10", "10 ms/div"], ["20", "20 ms/div"]], "2");
-    var sv = k.select("Sensibilité verticale", [["0.5", "0,5 V/div"], ["1", "1 V/div"], ["2", "2 V/div"], ["5", "5 V/div"], ["10", "10 V/div"], ["50", "50 V/div"], ["100", "100 V/div"]], "2");
-    var eff = k.toggle("Montrer ±U_eff (pointillés)", false);
-    k.button("Prise du secteur : 230 V, 50 Hz", function(){ U.set(325); f.set(50); tb.set("5"); sv.set("100"); });
-    k.button("Signal de départ", function(){ U.set(5); f.set(100); tb.set("2"); sv.set("2"); });
-    var ro = k.readouts(["Période T", "Fréquence f", "U_max", "U_eff = U_max/√2", "U crête à crête"]);
-    var nt = k.note("", "ok");
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, L = 12, R = 12, T = 12, B = 24, gw = (W - L - R) / 10, gh = (H - T - B) / 8;
-      var tbv = parseFloat(tb.value), svv = parseFloat(sv.value);
-      ctx.fillStyle = "#0f1b2d"; ctx.fillRect(L, T, W - L - R, H - T - B);
-      ctx.strokeStyle = "rgba(120,200,160,.28)"; ctx.lineWidth = 1;
-      for (var i = 0; i <= 10; i++){ ctx.beginPath(); ctx.moveTo(L + i * gw, T); ctx.lineTo(L + i * gw, T + 8 * gh); ctx.stroke(); }
-      for (i = 0; i <= 8; i++){ ctx.beginPath(); ctx.moveTo(L, T + i * gh); ctx.lineTo(L + 10 * gw, T + i * gh); ctx.stroke(); }
-      ctx.strokeStyle = "rgba(120,200,160,.6)"; ctx.beginPath(); ctx.moveTo(L, T + 4 * gh); ctx.lineTo(L + 10 * gw, T + 4 * gh); ctx.moveTo(L + 5 * gw, T); ctx.lineTo(L + 5 * gw, T + 8 * gh); ctx.stroke();
-      /* trace */
-      ctx.save(); ctx.beginPath(); ctx.rect(L, T, 10 * gw, 8 * gh); ctx.clip(); ctx.strokeStyle = "#7CFC9A"; ctx.lineWidth = 2.4; ctx.beginPath();
-      var n = Math.round(10 * gw);
-      for (i = 0; i <= n; i++){ var t = (i / n * 10 * tbv) / 1000, u = U.value * Math.sin(2 * Math.PI * f.value * t), y = T + 4 * gh - u / svv * gh; if (i) ctx.lineTo(L + i, y); else ctx.moveTo(L, y); }
-      ctx.stroke();
-      if (eff.value){ ctx.setLineDash([6, 5]); ctx.strokeStyle = "#f4c542"; ctx.lineWidth = 1.8; var ue = U.value / Math.SQRT2; [1, -1].forEach(function(s){ var yy = T + 4 * gh - s * ue / svv * gh; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + 10 * gw, yy); ctx.stroke(); }); }
-      ctx.restore();
-      ctx.fillStyle = "#5f6b7a"; ctx.font = "600 12px Mulish, system-ui"; ctx.textAlign = "center";
-      ctx.fillText("10 divisions × " + S.fmt(tbv, 1) + " ms = " + S.fmt(10 * tbv, 1) + " ms      1 division = " + S.fmt(svv, 1) + " V", W / 2, H - 6);
-      var Tms = 1000 / f.value, divT = Tms / tbv, divU = U.value / svv;
-      ro.set(0, S.fmt(Tms, Tms < 1 ? 3 : 2) + " ms"); ro.set(1, S.fmt(f.value, 0) + " Hz"); ro.set(2, S.fmt(U.value, 0) + " V");
-      ro.set(3, S.fmt(U.value / Math.SQRT2, 1) + " V"); ro.set(4, S.fmt(2 * U.value, 0) + " V");
-      var msg = "Une période occupe " + S.fmt(divT, 2) + " div ; l'amplitude occupe " + S.fmt(divU, 2) + " div.", kind = "ok";
-      if (divU > 4){ msg += " Le signal dépasse l'écran : augmente la sensibilité (V/div)."; kind = "warn"; }
-      else if (divU < 0.4){ msg += " Signal trop petit : diminue la sensibilité (V/div)."; kind = "warn"; }
-      if (divT < 0.5){ msg += " Périodes trop serrées : diminue la base de temps (ms/div)."; kind = "warn"; }
-      else if (divT > 10){ msg += " Moins d'une période visible : augmente la base de temps (ms/div)."; kind = "warn"; }
-      nt.set(msg, kind);
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 26.4, T0 = 0, G = {}, TAU = 2 * Math.PI, TB = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20], SV = [0.5, 1, 2, 5, 10, 50, 100];
+    var U = k.slider("Tension maximale U_max", 1, 340, 1, 5, "V", stop), f = k.slider("Fréquence f", 5, 1000, 5, 100, "Hz", stop);
+    var tb = k.select("Base de temps", TB.map(function(v){ return [String(v), D.nz(v, 1) + " ms/div"]; }), "2", stop), sv = k.select("Sensibilité verticale", SV.map(function(v){ return [String(v), D.nz(v, 1) + " V/div"]; }), "2", stop);
+    var eff = k.toggle("Montrer U_eff (pointillés)", false, stop);
+    k.button("Prise du secteur : 230 V, 50 Hz", function(){ stop(); pose(325, 50, 5, 100); }, true); k.button("Signal de départ", function(){ stop(); pose(5, 100, 2, 2); });
+    var demo = D.demo(k, function(){ eff.set(false); drive(0); }), ro = k.readouts(["Période T", "Fréquence f", "U_max", "U_eff = U_max/√2", "U crête à crête"]), nt = D.note(k);
+    var aT = 4, aV = 2, pr = 0, drag = null;   /* positions affichées des deux boutons, et source : 0 générateur, 1 prise */
+    function stop(){ if (demo.on){ demo.stop(); coupe = false; } } var coupe = false;
+    function pose(u, F, t, v){ U.set(u); f.set(F); tb.set(String(t)); sv.set(String(v)); }
+    function drive(t){ var p = t >= 15.6; coupe = t >= 14.9 && t < 15.6; U.set(p ? 325 : 5); f.set(p ? 50 : 100); tb.set(t >= 17 ? "5" : "2"); sv.set(t < 11.7 ? "2" : t < 16 ? "5" : t < 16.25 ? "10" : t < 16.5 ? "50" : "100"); pr = D.ease(D.u(t, 14.7, 15.6)); eff.set(t >= 21.2); }
+    var JA = "#ffc53d", BC = "#6cc4ff", JT = "#a85a00", BT = "#1a5fa8", RO = "#c8372d";
+    var TI = [[0, "Combien de volts à l'écran ?"], [3.4, "Hauteur : 2,5 carreaux", "2,5 × 2 V = 5 V au sommet", 4.6], [7.2, "Un cycle : 5 carreaux", ["5 × 2 ms = 10 ms, donc 100 cycles par seconde", "5 × 2 ms = 10 ms : 100 par seconde"], 8.5],
+      [11, [["Un bouton tourné : "], ["toujours 5 V", JT, 12]], "1 carreau × 5 V", 12], [14.6, "Et la prise de courant ?"], [17.4, [["Son sommet : "], ["325 V", RO, 18.4]], "3,25 carreaux × 100 V", 18.4], [21.2, [["Sommet 325 V, "], ["efficace 230 V", "#0f7a5c"]], ["une tension continue de 230 V chaufferait autant", "230 V continus chaufferaient autant"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), K = G.K, on = null, i, v; if (!K) return; K.forEach(function(z){ if (Math.hypot(p.x - z[0], p.y - z[1]) < z[2] + 12) on = z[3]; }); if (!on && G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 20) on = "U"; if (!on && G.h2 && Math.hypot(p.x - G.h2[0], p.y - G.h2[1]) < 20) on = "T";
+      if (type === "move"){ c.cv.style.cursor = on === "U" ? "ns-resize" : on === "T" ? "ew-resize" : on ? "grab" : "default"; return; }
+      if (type === "down" && on){ stop(); drag = {k: on, x: p.x, y: p.y, i: on === "b" ? TB.indexOf(+tb.value) : SV.indexOf(+sv.value), m: 0}; return; } if (!drag) return;
+      if (type === "drag"){ if (drag.k === "U"){ v = (G.ym - p.y) / G.gh * sv.value; U.set(D.clamp(Math.round(v), 1, 340)); } else if (drag.k === "T"){ v = D.clamp((p.x - G.L) / G.gw, 0.6, 10) * tb.value / G.fr; f.set(D.clamp(Math.round(1000 / v / 5) * 5, 5, 1000)); } else { v = Math.round(((p.x - drag.x) - (p.y - drag.y)) / 22); if (v) drag.m = 1; tourne(drag.k, drag.i + v); } }
+      if (type === "up"){ if ((drag.k === "b" || drag.k === "v") && !drag.m) tourne(drag.k, drag.i + 1, 1); drag = null; } });
+    function tourne(w, i, tour){ var L = w === "b" ? TB : SV; if (tour && i >= L.length) i = 0; i = D.clamp(i, 0, L.length - 1); (w === "b" ? tb : sv).set(String(L[i])); }
+    function bouton(ctx, x, y, r, a, n, sel, col, dk){ var i, t; for (i = 0; i < n; i++){ t = (-225 + 270 * i / (n - 1)) * Math.PI / 180; ctx.strokeStyle = i === sel ? col : dk ? "#6c83a6" : "#8d99a8"; ctx.lineWidth = i === sel ? 4 : 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + Math.cos(t) * (r + 6), y + Math.sin(t) * (r + 6)); ctx.lineTo(x + Math.cos(t) * (r + 11), y + Math.sin(t) * (r + 11)); ctx.stroke(); }
+      ctx.save(); ctx.shadowColor = "rgba(10,18,32,.45)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 5; ctx.fillStyle = "#3a4657"; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a * Math.PI / 180); for (i = 0; i < 28; i++){ ctx.rotate(TAU / 28); ctx.fillStyle = i % 2 ? "#2a3443" : "#56647a"; ctx.fillRect(-1.6, -r, 3.2, 5); } ctx.restore();
+      ctx.fillStyle = D.lin(ctx, x - r, y - r, x + r, y + r, [[0, "#7e8da3"], [0.45, "#46546a"], [1, "#222b39"]]); ctx.beginPath(); ctx.arc(x, y, r - 5, 0, TAU); ctx.fill(); ctx.fillStyle = D.lin(ctx, x, y - r, x, y + r, [[0, "#4e5d74"], [1, "#333f51"]]); ctx.beginPath(); ctx.arc(x, y, r - 9, 0, TAU); ctx.fill();
+      t = (a - 225) * Math.PI / 180; ctx.strokeStyle = col; ctx.lineWidth = 4.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + Math.cos(t) * (r * 0.28), y + Math.sin(t) * (r * 0.28)); ctx.lineTo(x + Math.cos(t) * (r - 8), y + Math.sin(t) * (r - 8)); ctx.stroke(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), u = +U.value, F = +f.value, tv = +tb.value, v = +sv.value, Tm = 1000 / F, nT = Tm / tv, nU = u / v, secteur = u === 325 && F === 50, i;
+      if (on){ var h = D.titre(t, TI), big = typeof h[1] === "string" ? h[1] : h[1].filter(function(z){ return !z[2] || t >= z[2]; }); D.head(ctx, W, big, h[2] && (!h[3] || t >= h[3]) ? h[2] : "", null, D.u(t, h[0], h[0] + 0.25)); }
+      else if (nU > 4.001) D.head(ctx, W, [["La courbe sort de l'écran", RO]], ["il faut plus de volts par carreau : tourne le bouton jaune", "plus de volts par carreau : bouton jaune"]);
+      else if (nT < 0.5) D.head(ctx, W, [["Cycles trop serrés", RO]], ["il faut moins de millisecondes par carreau : tourne le bouton bleu", "moins de ms par carreau : bouton bleu"]);
+      else if (nT > 10.001) D.head(ctx, W, [["Moins d'un cycle visible", RO]], ["il faut plus de millisecondes par carreau : tourne le bouton bleu", "plus de ms par carreau : bouton bleu"]);
+      else if (nU < 0.4) D.head(ctx, W, [["Courbe trop écrasée", RO]], ["il faut moins de volts par carreau : tourne le bouton jaune", "moins de volts par carreau : bouton jaune"]);
+      else D.head(ctx, W, [["Sommet "], [D.nz(u, 0) + " V", JT], [", cycle "], [D.nz(Tm, Tm < 1 ? 3 : 2) + " ms", BT]], [D.nz(nU, 2) + " carreaux × " + D.nz(v, 1) + " V en hauteur, " + D.nz(nT, 2) + " × " + D.nz(tv, 1) + " ms en largeur", D.nz(nU, 2) + " × " + D.nz(v, 1) + " V et " + D.nz(nT, 2) + " × " + D.nz(tv, 1) + " ms"]);
+      if (!on) pr += ((secteur ? 1 : 0) - pr) * 0.12; var iT = TB.indexOf(tv), iV = SV.indexOf(v); aT += (iT - aT) * 0.22; aV += (iV - aV) * 0.22;
+      var x0 = 8, x1 = W - 8, y0 = 92, y1 = 500, L = x0 + 18, R = x1 - 18, T = y0 + 18, B = T + 256, gw = (R - L) / 10, gh = (B - T) / 8, ym = (T + B) / 2, kx = [W * 0.225, W * 0.775], ky = 452, r = 31; G.L = L; G.gw = gw; G.gh = gh; G.ym = ym; G.K = [[kx[0], ky, r, "v"], [kx[1], ky, r, "b"]];
+      D.raw(ctx, function(){ var j;
+        /* table, source sous l'appareil */
+        ctx.fillStyle = D.lin(ctx, 0, 506, 0, H, dk ? [[0, "#22324c"], [1, "#16233a"]] : [[0, "#dfe5ec"], [1, "#cdd5df"]]); ctx.fillRect(-300, 508, W + 600, H - 508);
+        ctx.fillStyle = D.lin(ctx, 0, 500, 0, 524, [[0, "rgba(20,30,48,.34)"], [1, "rgba(20,30,48,0)"]]); ctx.fillRect(x0 + 10, 500, x1 - x0 - 20, 24);
+        var gx = D.lerp(W / 2, -140, pr), px = D.lerp(W + 140, W / 2, pr), sy = 534;
+        /* générateur */
+        ctx.save(); ctx.shadowColor = "rgba(20,30,48,.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; D.rr(ctx, gx - 104, sy, 208, 74, 9); ctx.fillStyle = dk ? "#31496d" : "#f7f9fc"; ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#4d6a93" : "#c3ccd8"; ctx.lineWidth = 1.2; ctx.stroke();
+        D.rr(ctx, gx - 92, sy + 12, 70, 50, 6); ctx.fillStyle = "#10261e"; ctx.fill(); ctx.strokeStyle = "#7dffa9"; ctx.lineWidth = 2.4; ctx.beginPath(); for (j = 0; j <= 40; j++) ctx[j ? "lineTo" : "moveTo"](gx - 86 + j * 1.45, sy + 37 - 14 * Math.sin(j / 40 * TAU * 2 - (on ? t : T0) * 3)); ctx.stroke();
+        ctx.fillStyle = dk ? "#dbe7f8" : "#13233a"; ctx.font = "800 14px Mulish, system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; if (pr < 0.5) ctx.fillText("générateur", gx - 10, sy + 24); [[4, "#7e8da3"], [32, "#7e8da3"], [60, "#c8372d"]].forEach(function(z){ ctx.fillStyle = D.rad(ctx, gx + z[0] - 3, sy + 49, 1, 11, [[0, D.shade(z[1], 0.4)], [1, D.shade(z[1], -0.35)]]); ctx.beginPath(); ctx.arc(gx + z[0], sy + 52, 8.5, 0, TAU); ctx.fill(); });
+        /* prise murale de type E : deux trous et une broche de terre */
+        ctx.save(); ctx.shadowColor = "rgba(20,30,48,.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; D.rr(ctx, px - 37, sy - 2, 78, 78, 10); ctx.fillStyle = dk ? "#dfe7f2" : "#ffffff"; ctx.fill(); ctx.restore(); ctx.fillStyle = D.rad(ctx, px + 2, sy + 31, 6, 32, [[0, "#c6cfdb"], [0.85, "#e3e9f0"], [1, "#b3bdca"]]); ctx.beginPath(); ctx.arc(px + 2, sy + 37, 31, 0, TAU); ctx.fill(); ctx.fillStyle = "#1a2331"; [-12, 16].forEach(function(z){ ctx.beginPath(); ctx.arc(px + z, sy + 41, 4.6, 0, TAU); ctx.fill(); }); ctx.fillStyle = D.lin(ctx, px - 3, 0, px + 7, 0, [[0, "#8a95a3"], [0.5, "#eef2f6"], [1, "#77818e"]]); ctx.beginPath(); ctx.arc(px + 2, sy + 20, 4.6, 0, TAU); ctx.fill();
+        if (pr > 0.97){ ctx.fillStyle = dk ? "#dbe7f8" : "#13233a"; ctx.textAlign = "right"; ctx.font = "800 14px Mulish, system-ui, sans-serif"; ctx.fillText("prise", px - 48, sy + 28); ctx.textAlign = "left"; ctx.fillText(mob ? "230 V" : "230 V, 50 Hz", px + 52, sy + 28); }
+        /* boîtier de l'oscilloscope */
+        ctx.fillStyle = "#39424f"; [x0 + 26, x1 - 66].forEach(function(z){ D.rr(ctx, z, y1 - 6, 40, 14, 4); ctx.fill(); });
+        ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.6)" : "rgba(25,38,60,.32)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7; D.rr(ctx, x0, y0, x1 - x0, y1 - y0, 16); ctx.fillStyle = D.lin(ctx, 0, y0, 0, y1, dk ? [[0, "#3d547a"], [1, "#263a5a"]] : [[0, "#f9fbfd"], [0.6, "#e6ebf1"], [1, "#d3dae3"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#5d7aa3" : "#bfc9d5"; ctx.lineWidth = 1.2; ctx.stroke();
+        D.rr(ctx, L - 9, T - 9, R - L + 18, B - T + 18, 11); ctx.fillStyle = "#1d2735"; ctx.fill(); D.rr(ctx, L - 3, T - 3, R - L + 6, B - T + 6, 5); ctx.fillStyle = D.rad(ctx, (L + R) / 2, ym, 20, (R - L) * 0.62, [[0, "#123a2e"], [1, "#0b1f1b"]]); ctx.fill();
+        ctx.lineWidth = 1; for (i = 0; i <= 10; i++) D.line(ctx, [[L + i * gw, T], [L + i * gw, B]], i === 5 ? "rgba(150,230,190,.62)" : "rgba(130,215,175,.28)", 1); for (i = 0; i <= 8; i++) D.line(ctx, [[L, T + i * gh], [R, T + i * gh]], i === 4 ? "rgba(150,230,190,.62)" : "rgba(130,215,175,.28)", 1); for (i = 0; i <= 50; i++) D.line(ctx, [[L + i * gw / 5, ym - 2.5], [L + i * gw / 5, ym + 2.5]], "rgba(150,230,190,.5)", 1); for (i = 0; i <= 40; i++) D.line(ctx, [[L + 5 * gw - 2.5, T + i * gh / 5], [L + 5 * gw + 2.5, T + i * gh / 5]], "rgba(150,230,190,.5)", 1);
+        /* mesures : carreaux comptés en hauteur (jaune) et en largeur (bleu) */
+        var stable = !on || t < 11.7 || t > 11.95 && t < 14.7 || t >= 17.4, mU = on ? (t >= 11 && t < 14.7 ? 1 : t >= 17.4 ? D.ease(D.u(t, 17.5, 18.4)) : D.ease(D.u(t, 3.5, 4.6)) * (t < 14.7 ? 1 : 0)) : 1, mT = on ? D.ease(D.u(t, 7.3, 8.5)) * (1 - D.u(t, 11, 11.3)) : 1, pk = nT <= 8 ? 0.25 : 0, xp = L + nT * gw * 0.25, okU = nU <= 4.001 && nU >= 0.4 && nT >= 0.5 && xp < R, okT = nT >= 0.9 && nT <= 10.001; if (!stable) mU = 0;
+        ctx.save(); ctx.beginPath(); ctx.rect(L, T, R - L, B - T); ctx.clip();
+        if (okU && mU > 0.01){ ctx.fillStyle = "rgba(255,197,61,.24)"; var hh = nU * mU * gh, bx = xp - gw / 2; ctx.fillRect(bx, ym - hh, gw, hh); ctx.strokeStyle = "rgba(255,197,61,.85)"; ctx.lineWidth = 1.2; for (i = 0; i < nU * mU - 0.02; i++) ctx.strokeRect(bx, ym - Math.min(hh, (i + 1) * gh), gw, Math.min(hh, (i + 1) * gh) - i * gh); }
+        /* trace : courbe qui reste allumée, et point brillant qui balaie l'écran */
+        var P = [], n = Math.round((R - L) / 1.5), sw = ((on ? t : T0) * 0.62) % 1.25, yu = function(z){ return ym - (coupe ? 0 : D.clamp(nU * Math.sin(TAU * z / nT), -9, 9) * gh); }, xs = L + sw * (R - L), Ps = []; for (i = 0; i <= n; i++){ var z = i / n * 10; P.push([L + z * gw, yu(z)]); } D.line(ctx, P, "rgba(110,255,160,.22)", 8); D.line(ctx, P, "#55e08a", 2.6);
+        for (i = 0; i <= n; i++) if (P[i][0] <= xs && P[i][0] > xs - gw * 2.2) Ps.push(P[i]); if (Ps.length > 1){ D.line(ctx, Ps, "#c9ffd9", 3.4); if (sw <= 1){ var e = Ps[Ps.length - 1]; D.disc(ctx, e[0], e[1], 9, "rgba(180,255,205,.35)"); D.disc(ctx, e[0], e[1], 4.5, "#ffffff"); } }
+        if (eff.value){ var ue = u / Math.SQRT2 / v * gh, ae = on ? D.u(t, 21.2, 21.8) : 1; ctx.globalAlpha = ae; [1, -1].forEach(function(s){ D.line(ctx, [[L, ym - s * ue], [R, ym - s * ue]], "#ffffff", 2, [7, 6]); }); ctx.globalAlpha = 1; }
+        ctx.restore();
+        function et(tx, x, y, col, al){ ctx.save(); ctx.globalAlpha = al; ctx.font = "800 14.5px Mulish, system-ui, sans-serif"; var w = ctx.measureText(tx).width + 14; x = D.clamp(x, L + w / 2 + 2, R - w / 2 - 2); ctx.fillStyle = "rgba(8,24,20,.90)"; D.rr(ctx, x - w / 2, y - 12, w, 24, 6); ctx.fill(); ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, x, y + 0.5); ctx.restore(); }
+        function pl(z){ return D.nz(z, 2) + (z >= 2 ? " carreaux" : " carreau"); }
+        if (okU && mU > 0.05){ D.arrow(ctx, xp, ym, xp, ym - nU * mU * gh, JA, 3, 12); if (mU > 0.98) et(pl(nU), xp, (4 - nU) * gh > 22 && (on || nU <= 2.9 || !okT || !pk) ? ym - nU * gh - (on ? 13 : Math.min(18, (4 - nU) * gh - 11)) : ym + 18, JA, 1); }
+        G.fr = pk ? 1.25 : 1; if (okT && mT > 0.01){ var yt = pk ? ym + Math.min(nU, 4) * gh - 2 : ym, xa = L + nT * (pk ? 0.25 : 0) * gw, xb = xa + nT * gw, xe = D.lerp(xa, xb, mT), yb = nU > 2.9 && pk ? ym - Math.min(nU, 4) * gh : B - 20; if (pk){ [xa, xb].forEach(function(q, i){ if (i === 0 || mT > 0.95) D.line(ctx, [[q, ym - Math.min(nU, 4) * gh], [q, yb > ym ? yb - 8 : ym]], "rgba(108,196,255,.75)", 1.5, [4, 4]); }); } D.arrow(ctx, (xa + xe) / 2, yb, xe, yb, BC, 3, 11); D.arrow(ctx, (xa + xe) / 2, yb, xa, yb, BC, 3, 11); if (mT > 0.98) et((on ? "" : "T : ") + pl(nT), (xa + xb) / 2, yb - 1, BC, 1); }
+        if (eff.value && (!on || t > 21.8) && nU <= 4.001) et((mob ? "" : "efficace ") + D.nz(u / Math.SQRT2, u < 20 ? 2 : 0) + " V", L + gw * (nT * 1.75 <= 9 ? nT * 1.75 : nT * 0.75), ym - u / Math.SQRT2 / v * gh - 15, "#ffffff", 1);
+        G.h = okU ? [xp, ym - nU * gh] : null; G.h2 = okT && pk ? [L + nT * 1.25 * gw, ym - nU * gh] : null; if (!on && !drag){ if (G.h) D.appel(ctx, G.h[0], G.h[1], 7, JA, T0); if (G.h2) D.appel(ctx, G.h2[0], G.h2[1], 7, BC, T0 + 0.5); }
+        if (!on){ if (G.h){ D.disc(ctx, G.h[0], G.h[1], 6.5, "#ffffff"); D.disc(ctx, G.h[0], G.h[1], 4, JA); } if (G.h2){ D.disc(ctx, G.h2[0], G.h2[1], 6.5, "#ffffff"); D.disc(ctx, G.h2[0], G.h2[1], 4, BC); } }
+        /* boutons, afficheurs, entrée */
+        var lw = Math.min(138, W * 0.37); [[kx[0], D.nz(v, 1) + " V", JA], [kx[1], D.nz(tv, 1) + " ms", BC]].forEach(function(z){ D.rr(ctx, z[0] - lw / 2, 382, lw, 26, 6); ctx.fillStyle = "#16202e"; ctx.fill(); ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = "800 15px Mulish, system-ui, sans-serif"; var w1 = ctx.measureText(z[1]).width; ctx.font = "700 12.5px Mulish, system-ui, sans-serif"; var w2 = ctx.measureText(" par carreau").width, xx = z[0] - (w1 + w2) / 2; ctx.font = "800 15px Mulish, system-ui, sans-serif"; ctx.fillStyle = z[2]; ctx.fillText(z[1], xx, 395.5); ctx.font = "700 12.5px Mulish, system-ui, sans-serif"; ctx.fillStyle = "#c9d6e6"; ctx.fillText(" par carreau", xx + w1, 396); });
+        bouton(ctx, kx[0], ky, r, aV / (SV.length - 1) * 270, SV.length, iV, "#f0a500", dk); bouton(ctx, kx[1], ky, r, aT / (TB.length - 1) * 270, TB.length, iT, "#2b8ee0", dk); if (!on && !drag || on && (t > 11 && t < 12.4 || t > 15.8 && t < 17)) D.appel(ctx, kx[0], ky, r + 4, "#f0a500", T0); if (!on && !drag || on && t > 16.6 && t < 17.6) D.appel(ctx, kx[1], ky, r + 4, "#2b8ee0", T0 + 0.6);
+        var ex = W / 2, ey = 462; ctx.fillStyle = D.rad(ctx, ex - 4, ey - 5, 2, 18, [[0, "#f4f7fa"], [1, "#8792a1"]]); ctx.beginPath(); ctx.arc(ex, ey, 15, 0, TAU); ctx.fill(); ctx.strokeStyle = "#5f6b7a"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = "#1a2331"; ctx.beginPath(); ctx.arc(ex, ey, 7, 0, TAU); ctx.fill(); ctx.font = "800 13px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = dk ? "#dbe7f8" : "#39424f"; ctx.fillText("entrée", ex, 434);
+        /* câble : vers le générateur, ou deux pointes dans la prise */
+        function cable(xe, ye, col, lw, dx){ ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.bezierCurveTo(ex + (dx || 0), ey + 46, xe, ye - 46, xe, ye); ctx.stroke(); }
+        if (pr < 0.5){ cable(gx, sy - 2, "#1a2331", 6); cable(gx, sy - 2, "#4b596d", 2); ctx.fillStyle = "#8792a1"; D.rr(ctx, gx - 8, sy - 10, 16, 12, 3); ctx.fill(); } else { cable(px - 12, sy + 41, "#c8372d", 4, -14); cable(px + 16, sy + 41, "#2a62b5", 4, 14); }
+      });
+      V.end();
+      var q = "?", cU = on && (t < 4.6 || t >= 14.6 && t < 18.4), cT = on && (t < 8.5 || t >= 14.6 && t < 21.2), cE = on && t < 21.8;
+      ro.set(0, cT ? q : D.nz(Tm, Tm < 1 ? 3 : 2) + " ms"); ro.set(1, cT ? q : D.nz(F, 0) + " Hz"); ro.set(2, cU ? q : D.nz(u, 0) + " V"); ro.set(3, cE ? q : D.nz(u / Math.SQRT2, u < 20 ? 2 : 0) + " V"); ro.set(4, cU ? q : D.nz(2 * u, 0) + " V");
+      nt(on ? "L'image est au ralenti : le vrai point balaie l'écran des dizaines de fois par seconde. Ne branche jamais un oscilloscope directement sur une prise : il faut une sonde isolée." : "1 carreau = 1 division. Hauteur : " + D.nz(nU, 2) + " × " + D.nz(v, 1) + " V = " + D.nz(u, 0) + " V. Un cycle : " + D.nz(nT, 2) + " × " + D.nz(tv, 1) + " ms = " + D.nz(Tm, Tm < 1 ? 3 : 2) + " ms, donc f = 1/T = " + D.nz(F, 0) + " Hz." + (secteur ? " Ne branche jamais un oscilloscope directement sur une prise : il faut une sonde isolée." : ""), !on && (nU > 4.001 || nU < 0.4 || nT < 0.5 || nT > 10.001) ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c04-oscilloscope> */
 
+/* <v8 p6-c04-transformateur> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un transformateur ouvert entre la prise et la lampe ; un anneau dessiné = 50 spires ; entrée et sortie comparées dans la carte */
+var Q = D.Q, H = 620;
 SFA.sim({
   id: "p6-c04-transformateur", ch: "c04", tag: "Transformateur",
   titre: "Le transformateur : tensions, intensités, puissances",
-  resume: "U₂/U₁ = N₂/N₁ et I₂/I₁ = N₁/N₂ : la puissance se conserve (aux pertes près).",
-  but: "Règle les nombres de spires, la tension d'entrée, la résistance de la charge et le rendement. Compare les barres : la tension monte, l'intensité descend, la puissance ne dépasse jamais celle qu'on fournit.",
+  resume: "Dix fois moins de spires à la sortie : dix fois moins de tension, dix fois plus de courant, même puissance.",
+  but: "Tire une bobine vers le haut ou vers le bas pour changer son nombre de spires, clique sur la source pour passer de la prise à la pile, glisse à côté pour tourner la maquette. Compare l'entrée (bleu) et la sortie (orange) : tension, intensité, puissance.",
   aRetenir: "Transformateur idéal alimenté en alternatif : U₂/U₁ = N₂/N₁. La puissance se conserve : U₁·I₁ = U₂·I₂, donc I₂/I₁ = N₁/N₂ : si la tension est multipliée, l'intensité est divisée. Un transformateur réel a des pertes : P₂ = η·P₁ avec η < 1. Il ne fonctionne qu'en régime variable (alternatif).",
-  piege: "Un transformateur ne crée pas d'énergie : si U₂ > U₁, c'est I₂ < I₁. Branché sur une pile (courant continu), il ne donne rien : le flux ne varie pas, donc pas d'induction. Modèle : tensions et intensités efficaces, charge purement résistive.",
+  piege: "Un transformateur ne crée pas d'énergie : si U₂ > U₁, c'est I₂ < I₁. Branché sur une pile (courant continu), il ne donne rien à la sortie : le flux ne varie pas, donc pas d'induction. Modèle : tensions et intensités efficaces, charge purement résistive.",
   build: function(k, S){
-    var c = k.canvas(270), g = k.canvas(130), P = S.draw.palette;
-    var N1 = k.slider("Spires du primaire N₁", 100, 2000, 100, 1000, "");
-    var N2 = k.slider("Spires du secondaire N₂", 50, 2000, 50, 100, "");
-    var U1 = k.slider("Tension du primaire U₁ (efficace)", 10, 400, 10, 230, "V");
-    var R = k.slider("Résistance de la charge R", 5, 500, 5, 50, "Ω");
-    var eta = k.slider("Rendement η", 80, 100, 1, 100, "%");
-    var src = k.seg("Source", [["ac", "Alternatif (prise)"], ["dc", "Continu (pile)"]], "ac");
-    var ro = k.readouts(["U₂", "I₂", "I₁", "P₂ (reçue par la charge)", "P₁ (fournie)"]);
-    var nt = k.note("", "ok"), tt = 0;
-    var lpf = k.loop(function(dt){ tt += dt; k.redraw(); }); lpf.play();
-    function ac2(){ return src.value === "ac"; }
-    k.draw(function(){
-      c.clear(); g.clear(); window.PH6.bg(c); var ctx = c.ctx, W = c.W, H = c.H;
-      var m = N2.value / N1.value, ac = src.value === "ac", u2 = ac ? U1.value * m : 0, i2 = u2 / R.value, p2 = u2 * i2, p1 = p2 / (eta.value / 100), i1 = ac ? p1 / U1.value : 0;
-      if (!ac){ i1 = U1.value / 1e9; }
-      /* noyau */
-      var cx = W / 2, cy = H / 2 + 6, cw = Math.max(150, Math.min(220, W - 200)), ch = 150;
-      var cg = ctx.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0); cg.addColorStop(0, "#7d8795"); cg.addColorStop(0.5, "#b9c2cf"); cg.addColorStop(1, "#7d8795"); ctx.lineWidth = 22; ctx.strokeStyle = cg; ctx.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(19,35,58,.35)"; ctx.strokeRect(cx - cw / 2 - 11, cy - ch / 2 - 11, cw + 22, ch + 22); ctx.strokeRect(cx - cw / 2 + 11, cy - ch / 2 + 11, cw - 22, ch - 22);
-      if (ac2()){ var ph = Math.sin(tt * 2 * Math.PI * 0.8), dirF = ph >= 0 ? 1 : -1, al = Math.abs(ph); for (var q = 0; q < 8; q++){ var u = ((q / 8) + (dirF > 0 ? 1 : -1) * 0) % 1, per = 2 * (cw + ch), d0 = u * per, px, py, ang; if (d0 < cw){ px = cx - cw / 2 + d0; py = cy - ch / 2; ang = 0; } else if (d0 < cw + ch){ px = cx + cw / 2; py = cy - ch / 2 + (d0 - cw); ang = Math.PI / 2; } else if (d0 < 2 * cw + ch){ px = cx + cw / 2 - (d0 - cw - ch); py = cy + ch / 2; ang = Math.PI; } else { px = cx - cw / 2; py = cy + ch / 2 - (d0 - 2 * cw - ch); ang = -Math.PI / 2; } if (dirF < 0) ang += Math.PI; ctx.globalAlpha = 0.25 + 0.75 * al; S.draw.arrow(c, px - Math.cos(ang) * 6, py - Math.sin(ang) * 6, px + Math.cos(ang) * 6, py + Math.sin(ang) * 6, "#ffd54a", 3); ctx.globalAlpha = 1; } }
-      function bob(x, n, col){
-        var t = Math.max(3, Math.min(14, Math.round(n / 150)));
-        ctx.strokeStyle = col; ctx.lineWidth = 3;
-        for (var j = 0; j < t; j++){ var y = cy - 40 + j * 80 / (t - 1 || 1); ctx.beginPath(); ctx.ellipse(x, y, 20, 5, 0, 0, 7); ctx.stroke(); }
-      }
-      bob(cx - cw / 2, N1.value, P.acc); bob(cx + cw / 2, N2.value, P.red);
-      S.draw.text(c, "primaire", cx - cw / 2, cy + ch / 2 - 4 + 22, {size: 12, color: P.acc}); S.draw.text(c, "N₁ = " + N1.value, cx - cw / 2, cy + ch / 2 + 40 - 10, {size: 12, color: P.acc});
-      S.draw.text(c, "secondaire", cx + cw / 2, cy + ch / 2 + 18, {size: 12, color: P.red}); S.draw.text(c, "N₂ = " + N2.value, cx + cw / 2, cy + ch / 2 + 30, {size: 12, color: P.red});
-      S.draw.label(c, "U₁ = " + S.fmt(U1.value, 0) + " V", Math.max(46, cx - cw / 2 - 54), cy - 20, {size: 13, color: P.acc});
-      S.draw.label(c, "U₂ = " + S.fmt(u2, 1) + " V", Math.min(W - 46, cx + cw / 2 + 54), cy - 20, {size: 13, color: P.red});
-      S.draw.text(c, ac ? "~" : "=", Math.max(46, cx - cw / 2 - 54), cy + 14, {size: 22, color: P.ink});
-      S.draw.label(c, m > 1 ? "élévateur (U₂ > U₁)" : m < 1 ? "abaisseur (U₂ < U₁)" : "rapport 1", cx, 18, {size: 13, color: P.ink});
-      ro.set(0, S.fmt(u2, 1) + " V"); ro.set(1, S.fmt(i2, 3) + " A"); ro.set(2, ac ? S.fmt(i1, 3) + " A" : "≈ 0 (régime continu)");
-      ro.set(3, S.fmt(p2, 2) + " W"); ro.set(4, ac ? S.fmt(p1, 2) + " W" : "0 W");
-      nt.set(ac ? "Rapport de transformation m = N₂/N₁ = " + S.fmt(m, 3) + ". I₁/I₂ = " + S.fmt(i2 > 0 ? i1 / i2 : 0, 3) + (eta.value === 100 ? " = m (transformateur idéal)." : " : les pertes augmentent I₁.") + (p2 > 10000 ? " Puissance de " + S.fmt(p2 / 1000, 0) + " kW : bien au-delà d'un transformateur de laboratoire (ordre de grandeur d'un poste de quartier) ; le calcul idéal reste valable mais l'appareil réel chaufferait." : "") : "Sur courant continu, le flux est constant : aucune tension induite au secondaire (après l'instant d'enclenchement).", ac ? (p2 > 10000 ? "warn" : "ok") : "warn");
-      /* barres comparées */
-      var mx = Math.max(U1.value, u2, 1), items = [["Tension", U1.value, u2, P.acc, "V"], ["Intensité", i1, i2, P.green, "A"], ["Puissance", p1, p2, P.amber, "W"]];
-      var bw = (g.W - 40) / 3; S.draw.text(g, "à gauche (gris) : primaire · à droite (couleur) : secondaire", g.W / 2, 118, {size: 11.5, color: P.grey, weight: 600});
-      items.forEach(function(it, j){
-        var x0 = 20 + j * bw, big = Math.max(it[1], it[2], 1e-9), h1 = (it[1] / big) * 62, h2 = (it[2] / big) * 62;
-        g.ctx.fillStyle = "#c5cedb"; g.ctx.fillRect(x0 + 10, 84 - h1, bw / 2 - 16, h1); g.ctx.fillStyle = it[3]; g.ctx.fillRect(x0 + bw / 2 + 2, 84 - h2, bw / 2 - 16, h2);
-        S.draw.text(g, it[0], x0 + bw / 2, 100, {size: 12}); 
-        S.draw.text(g, S.fmt(it[1], 2), x0 + 10 + (bw / 2 - 16) / 2, 78 - h1 - 6, {size: 12}); S.draw.text(g, S.fmt(it[2], 2), x0 + bw / 2 + 2 + (bw / 2 - 16) / 2, 78 - h2 - 6, {size: 12});
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25.8, T0 = 0, mem = {}, orb = Q.orbite(c), G = {}, drag = null, TAU = 2 * Math.PI, BL = "#1a5fa8", OR = "#c75a00", RO = "#c8372d";
+    var N1 = k.slider("Spires du primaire N₁", 100, 2000, 100, 1000, "", stop), N2 = k.slider("Spires du secondaire N₂", 50, 2000, 50, 100, "", stop), U1 = k.slider("Tension du primaire U₁ (efficace)", 10, 400, 10, 230, "V", stop), R = k.slider("Résistance de la charge R", 5, 500, 5, 50, "Ω", stop), eta = k.slider("Rendement η", 80, 100, 1, 100, "%", stop);
+    var src = k.seg("Source", [["ac", "Alternatif (prise)"], ["dc", "Continu (pile)"]], "ac", stop);
+    var demo = D.demo(k, function(){ R.set(50); eta.set(100); N1.set(1000); orb.remet(); drive(0); }), ro = k.readouts(["U₂", "I₂", "I₁", "P₂ (reçue par la charge)", "P₁ (fournie)"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function drive(t){ var dc = t >= 17.6 && t < 21; src.set(dc ? "dc" : "ac"); U1.set(dc ? 10 : 230); N2.set(t >= 13.6 && t < 17.6 ? 200 : 100); }
+    var TI = [[0, "230 V entrent : et à la sortie ?"], [3.4, [["10 fois moins de spires : "], ["23 V", OR]], ["1 000 spires à l'entrée, 100 à la sortie", "1 000 à l'entrée, 100 à la sortie"]], [7, [["Mais "], ["10 fois plus", OR], [" de courant"]], "0,046 A à l'entrée, 0,46 A à la sortie"], [10.6, "Et la même puissance", "230 × 0,046 = 23 × 0,46 ≈ 10,6 W"],
+      [13.6, [["Deux fois plus de spires : "], ["46 V", OR]], "la lampe brille davantage"], [17.6, [["Avec une pile : "], ["0 V", RO]], "flux constant : rien à la sortie"], [21, [["Moins de spires, moins de volts", "#0f7a5c"]], "U₂/U₁ = N₂/N₁, en alternatif seulement"]];
+    c.pointer(function(type, q){ var p = V.pt(q), w = null; (G.b || []).forEach(function(z){ if (Math.abs(p.x - z[0]) < z[2] && Math.abs(p.y - z[1]) < z[3]) w = z[4]; }); if (orb.geste(type, p, w || p.y > 404 || drag)) return;
+      if (type === "move"){ c.cv.style.cursor = w === "s" ? "pointer" : w ? "ns-resize" : p.y < 404 ? "grab" : "default"; return; } if (type === "down" && w === "s"){ stop(); if (src.value === "ac"){ src.set("dc"); U1.set(10); } else { src.set("ac"); U1.set(230); } return; }
+      if (type === "down" && w) { stop(); drag = {k: w, y: p.y, n: (w === "1" ? N1 : N2).value}; } else if (type === "drag" && drag){ var st = drag.k === "1" ? 100 : 50, v = drag.n + Math.round((drag.y - p.y) / 7) * st; (drag.k === "1" ? N1 : N2).set(D.clamp(v, st, 2000)); } else if (type === "up") drag = null; });
+    function lampe(ctx, x, y, r, l, dk){ var g; if (l > 0.02){ g = D.rad(ctx, x, y, r * 0.5, r * 4.4, [[0, "rgba(255,206,84," + 0.8 * l + ")"], [0.4, "rgba(255,206,84," + 0.3 * l + ")"], [1, "rgba(255,206,84,0)"]]); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 4.4, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = D.lin(ctx, x - r * 0.6, 0, x + r * 0.6, 0, [[0, "#6d7683"], [0.4, "#d5dbe3"], [1, "#59616d"]]); D.rr(ctx, x - r * 0.48, y + r * 0.75, r * 0.96, r * 0.85, 3); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0.30 * Math.PI, 0.70 * Math.PI, true); ctx.quadraticCurveTo(x - r * 0.5, y + r * 0.95, x - r * 0.42, y + r * 1.02); ctx.lineTo(x + r * 0.42, y + r * 1.02); ctx.quadraticCurveTo(x + r * 0.5, y + r * 0.95, x + Math.cos(0.3 * Math.PI) * r, y + Math.sin(0.3 * Math.PI) * r); ctx.closePath();
+      ctx.fillStyle = D.rad(ctx, x - r * 0.3, y - r * 0.35, r * 0.1, r * 1.5, [[0, D.mix(dk ? "#35507a" : "#ffffff", "#fffbe2", l)], [1, D.mix(dk ? "#1c2f4d" : "#cfdbe8", "#ffc93c", l)]]); ctx.fill(); ctx.strokeStyle = dk ? "#9db7d3" : "#5f6b7a"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = l > 0.05 ? D.mix("#8a5a1f", "#ff8a00", l) : dk ? "#9db7d3" : "#5f6b7a"; ctx.lineWidth = 1.7; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - r * 0.24, y + r * 0.9); ctx.lineTo(x - r * 0.4, y); [-0.2, 0, 0.2, 0.4].forEach(function(u, i){ ctx.lineTo(x + r * u, y + (i % 2 ? 0 : -r * 0.28)); }); ctx.lineTo(x + r * 0.24, y + r * 0.9); ctx.stroke(); }
+    function val(v, u){ var a = Math.abs(v); if (u === "A" && a > 0 && a < 0.01){ v *= 1000; a *= 1000; u = "mA"; } else if (u === "W" && a >= 1e6){ v /= 1e6; a /= 1e6; u = "MW"; } else if (u === "W" && a >= 1e4){ v /= 1000; a /= 1000; u = "kW"; } var d = a >= 99.95 ? 0 : a >= 9.995 ? 1 : a >= 0.9995 ? 2 : 3; return D.nz(v, d) + " " + u; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), ac = src.value === "ac", m = N2.value / N1.value, u1 = +U1.value, u2 = ac ? u1 * m : 0, i2 = u2 / R.value, p2 = u2 * i2, p1 = p2 / (eta.value / 100), i1 = p1 / u1, T = on ? t : T0;
+      Q.fond(ctx, c.W, c.H); if (on){ var h = D.titre(t, TI); Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.25)); }
+      else if (!ac) Q.head(ctx, W, [["Courant continu : "], ["0 V à la sortie", RO]], ["le flux ne varie pas : pas d'induction", "le flux ne varie pas"]);
+      else Q.head(ctx, W, [[D.nz(u1, 0) + " V à l'entrée, "], [val(u2, "V") + " à la sortie", OR]], m === 1 ? "autant de spires des deux côtés" : D.nz(m > 1 ? m : 1 / m, 2) + " fois " + (m > 1 ? "plus" : "moins") + " de spires, " + D.nz(m > 1 ? m : 1 / m, 2) + " fois " + (m > 1 ? "plus" : "moins") + " de volts");
+      var SS = Math.min((W - 10) / 3.42, 113), Y = Q.cadre(SS, W * 0.5 - SS * 0.07, mob ? 262 : 270, dk, orb, [[-1.36, -0.5, -0.16], [1.36, -0.5, -0.16], [1.36, 0.66, -0.16], [-1.36, 0.66, -0.16], [-0.62, -0.15, 1.18], [0.62, -0.15, 1.18]], W, 80, 398), I3 = Y.I, e = Y.S;
+      var ACI = dk ? "#62738e" : "#b4bdca", AL = 0.49, hw = 0.13, hb = 0.15, c1 = 0.30, c2 = 0.94, c3 = 1.20, rr = 0.255, L1 = [-1.03, 0.36], L2 = [1.02, 0.34], B = [];
+      function spires(N, a0, col, k){ var n = Math.max(1, Math.round(N / 50)), pas = Math.min(0.60 / n, 0.085), ep = Math.min(pas * 0.92, 0.058), z0 = (c1 + c2) / 2 - (n - 1) * pas / 2, o = {n: n, h0: z0, h1: z0 + (n - 1) * pas, a: a0, k: k};
+        /* demi-anneaux : derrière puis devant le fer */
+        o.demi = function(x, dv){ var al = Math.atan2(Y.prof(0, 1), Y.prof(1, 0)), i, j, p; for (i = 0; i < n; i++){ for (var s = 0; s < 2; s++){ x.beginPath(); for (j = 0; j <= 18; j++){ var f = al + (dv ? -1 : 1) * Math.PI / 2 + Math.PI * j / 18; p = I3(a0 + rr * Math.cos(f), rr * Math.sin(f), z0 + i * pas); x[j ? "lineTo" : "moveTo"](p[0], p[1]); } x.lineCap = "round"; x.strokeStyle = s ? D.shade(col, dv ? 0.16 + (i % 2) * 0.14 : -0.25) : D.shade(col, -0.42); x.lineWidth = Math.max(0.8, ep * e * (s ? 0.62 : 1.08)); x.stroke(); } } };
+        /* grains de courant sur l'anneau : va-et-vient en alternatif */
+        o.grains = function(x, amp, r){ var al = Math.atan2(Y.prof(0, 1), Y.prof(1, 0)), pas2 = Math.max(1, Math.round(n / 5)), i, j; for (i = 0; i < n; i += pas2) for (j = 0; j < 4; j++){ var f = (j / 4 * Math.PI + (ac ? Math.sin(T * 3.4) * amp : T * amp) + 50 * Math.PI) % Math.PI, p = I3(a0 + rr * Math.cos(al - Math.PI / 2 + f), rr * Math.sin(al - Math.PI / 2 + f), z0 + i * pas); D.disc(x, p[0], p[1], r, "#fff27a"); } };
+        return o; }
+      var S1 = spires(N1.value, -AL, dk ? "#3f7fd0" : "#2f74c9", "1"), S2 = spires(N2.value, AL, dk ? "#d9772a" : "#e07a25", "2"), lum = Math.pow(D.clamp(p2 / 44, 0, 1), 0.55), gri = p2 > 200;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d" + Y.S.toFixed(2) + Y.CY.toFixed(1) + Y.CX.toFixed(1), function(x){ Y.socle(x, -1.36, 1.36, -0.5, 0.66, {sol: dk ? "#2b3b55" : "#e3e9f0", ep: 0.14}); x.save(); x.globalAlpha = 0.5; for (var i = 1; i < 11; i++){ var a = -1.36 + i * 0.2473, p = I3(a, -0.5, 0), q = I3(a, 0.66, 0); D.line(x, [p, q], dk ? "#3a4d6c" : "#d2dae4", 1); } for (i = 1; i < 5; i++){ p = I3(-1.36, -0.5 + i * 0.232, 0); q = I3(1.36, -0.5 + i * 0.232, 0); D.line(x, [p, q], dk ? "#3a4d6c" : "#d2dae4", 1); } x.restore();
+          Y.poly(x, [[-0.66, -0.06, 0.001], [0.78, -0.06, 0.001], [0.78, 0.30, 0.001], [-0.66, 0.30, 0.001]], "rgba(30,45,70,.18)"); }, orb);
+        function feuil(x, a0, a1, z){ for (var i = 1; i < 7; i++){ var b = -hb + i * hb / 3.5; D.line(x, [I3(a0, b, z), I3(a1, b, z)], "rgba(40,55,80,.28)", 0.8); } }
+        function bout(x, a, z0, z1){ for (var i = 1; i < 7; i++){ var b = -hb + i * hb / 3.5; D.line(x, [I3(a, b, z0), I3(a, b, z1)], "rgba(20,30,50,.30)", 0.8); } }
+        function source(x){ var a = L1[0], b = L1[1]; if (ac){ Y.ombre(x, a, b, 0.17, 0.2); Y.boite(x, a - 0.17, b - 0.07, 0, 0.34, 0.14, 0.44, dk ? "#8fa5c4" : "#f4f7fb"); Y.plan(x, [a - 0.14, b + 0.071, 0.41], [0.28, 0, 0], [0, 0, -0.28], function(z){ z.fillStyle = dk ? "#6b7c96" : "#cdd6e1"; z.beginPath(); z.arc(0.5, 0.5, 0.46, 0, TAU); z.fill(); z.fillStyle = dk ? "#a9bbd6" : "#e9eef4"; z.beginPath(); z.arc(0.5, 0.5, 0.38, 0, TAU); z.fill(); z.fillStyle = "#1a2331"; [0.32, 0.68].forEach(function(u){ z.beginPath(); z.arc(u, 0.55, 0.075, 0, TAU); z.fill(); }); z.fillStyle = "#8a95a3"; z.beginPath(); z.arc(0.5, 0.27, 0.065, 0, TAU); z.fill(); }); }
+          else { Y.ombre(x, a, b, 0.18, 0.22); Y.boite(x, a - 0.18, b - 0.10, 0, 0.36, 0.20, 0.34, dk ? "#3a4657" : "#39424f"); Y.boite(x, a - 0.18, b - 0.10, 0.10, 0.36, 0.2005, 0.14, dk ? "#b98a2f" : "#e9b13f"); Y.cyl(x, a - 0.09, b, 0.34, 0.035, 0.05, "#c8372d"); Y.cyl(x, a + 0.09, b, 0.34, 0.035, 0.05, "#2a62b5"); Y.plan(x, [a - 0.18, b + 0.101, 0.24], [0.36, 0, 0], [0, 0, -0.14], function(z){ z.font = "900 0.8px Mulish, system-ui, sans-serif"; z.scale(0.39, 1); z.textAlign = "center"; z.textBaseline = "middle"; z.fillStyle = "#b3261b"; z.fillText("+", 0.62, 0.52); z.fillStyle = "#1f4b9e"; z.fillText("−", 1.94, 0.50); }); } }
+        function transfo(x){ Y.boite(x, -0.62, -hb, 0.04, 1.24, 2 * hb, c1 - 0.04, ACI); feuil(x, -0.62, 0.62, c1); bout(x, 0.62, 0.04, c1);
+          [S1, S2].sort(function(p, q){ return Y.prof(p.a, 0) - Y.prof(q.a, 0); }).forEach(function(s){ s.demi(x, 0); Y.boite(x, s.a - hw, -hb, c1, 2 * hw, 2 * hb, c2 - c1, ACI); s.demi(x, 1); });
+          Y.boite(x, -0.62, -hb, c2, 1.24, 2 * hb, c3 - c2, ACI); feuil(x, -0.62, 0.62, c3); bout(x, 0.62, c2, c3);
+          S1.grains(x, 0.5, e * 0.018); if (ac) S2.grains(x, 1.3, e * 0.026);
+          /* flux : flèches violettes qui circulent dans le fer, dans un sens puis dans l'autre */
+          var per = [[-AL, 0.17], [-AL, 1.07], [AL, 1.07], [AL, 0.17]], A = ac ? Math.sin(T * 3.4) : 1, cf = dk ? "#c5a8ff" : "#6236c4"; [[0, 1, 0.22], [0, 1, 0.50], [0, 1, 0.78], [2, 3, 0.22], [2, 3, 0.50], [2, 3, 0.78]].forEach(function(z){ var hor = 0; var yb = z[0] === 0 ? 1.07 : 0.17, d = (z[0] === 0 ? 1 : -1) * (A >= 0 ? 1 : -1), a = D.lerp(-AL, AL, z[2]), l = 0.085 * (0.35 + 0.65 * Math.abs(A)); x.save(); x.globalAlpha = 0.25 + 0.75 * Math.abs(A); Y.fleche(x, [a - d * l, hb + 0.002, yb], [a + d * l, hb + 0.002, yb], 3.2, cf); x.restore(); }); }
+        /* fils */
+        function fil(a, b, co, d){ ctx.strokeStyle = D.shade(co, -0.25); ctx.lineWidth = e * 0.036; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.bezierCurveTo(a[0] + d[0] * e, a[1] + d[1] * e, b[0] + d[2] * e, b[1] + d[3] * e, b[0], b[1]); ctx.stroke(); ctx.strokeStyle = D.shade(co, 0.2); ctx.lineWidth = e * 0.014; ctx.stroke(); }
+        var noir = dk ? "#9db7d3" : "#4b596d", a = L1[0], b = L1[1], al = Math.atan2(Y.prof(0, 1), Y.prof(1, 0)), g = al + 1.15, d = al - 1.05, q1 = I3(-AL + rr * Math.cos(g), rr * Math.sin(g), S1.h1), q0 = I3(-AL + rr * Math.cos(g), rr * Math.sin(g), S1.h0), s1 = I3(AL + rr * Math.cos(d), rr * Math.sin(d), S2.h1), s0 = I3(AL + rr * Math.cos(d), rr * Math.sin(d), S2.h0), lp = I3(L2[0], L2[1], 0.05);
+        function charge(x){ var p = I3(L2[0], L2[1], 0.08), r = e * 0.165; Y.ombre(x, L2[0], L2[1], 0.15, 0.2); fil(s1, [lp[0] + e * 0.06, lp[1] - e * 0.02], noir, [0.34, 0.0, 0.34, 0.02]); fil(s0, [lp[0] - e * 0.06, lp[1] + e * 0.02], noir, [0.14, 0.14, 0.02, -0.3]); Y.cyl(x, L2[0], L2[1], 0, 0.14, 0.08, dk ? "#22324c" : "#39424f"); lampe(x, p[0], p[1] - r * 1.45, r, gri ? 1 : lum, dk); }
+        Y.trie(ctx, [[L1[0], L1[1], source], [0, 0, transfo], [L2[0], L2[1], charge]]);
+        if (ac){ fil(q1, I3(a - 0.05, b + 0.072, 0.256), noir, [-0.15, 0.1, 0.1, 0.24]); fil(q0, I3(a + 0.05, b + 0.072, 0.256), noir, [-0.1, 0.2, 0.1, 0.2]); } else { fil(q1, I3(a - 0.09, b, 0.39), "#c8372d", [-0.15, -0.05, 0, -0.22]); fil(q0, I3(a + 0.09, b, 0.39), "#2a62b5", [-0.1, 0.02, 0, -0.14]); }
       });
-    });
+      var P1 = I3(-AL, 0, (S1.h0 + S1.h1) / 2), P2 = I3(AL, 0, (S2.h0 + S2.h1) / 2), Ps = I3(L1[0], L1[1], 0.22); G.b = [[P1[0], P1[1], e * 0.30, e * 0.40, "1"], [P2[0], P2[1], e * 0.30, e * 0.40, "2"], [Ps[0], Ps[1], e * 0.24, e * 0.30, "s"]];
+      var cu = on && t < 3.4, fs = mob ? 14 : 15.5, gx = I3(-AL - 0.18, 0.18, S1.h1), dx = I3(AL + 0.18, -0.18, S2.h1); Q.tag(ctx, mob ? 62 : 74, 132, [["U₁ = " + D.nz(u1, 0) + " V", BL, fs], [D.nz(N1.value, 0) + " spires", BL, fs - 1]], gx[0], gx[1], W); Q.tag(ctx, W - (mob ? 60 : 80), mob ? 150 : 150, [["U₂ = " + (cu ? "?" : val(u2, "V")), OR, fs], [D.nz(N2.value, 0) + " spires", OR, fs - 1]], dx[0], dx[1], W);
+      if (!on && !drag) D.raw(ctx, function(){ D.appel(ctx, P1[0], I3(-AL, 0, S1.h1)[1], 14, BL, T0); D.appel(ctx, P2[0], I3(AL, 0, S2.h1)[1], 14, OR, T0 + 0.5); });
+      if (!SFA.studio) orb.conseil(ctx, 92, 388, T0);
+      /* ---- carte : entrée et sortie comparées ---- */
+      var y0 = 406, xb = mob ? 108 : 116, xm = W - (mob ? 92 : 104), LG = [["tension", u1, u2, "V", 3.4], ["courant", i1, i2, "A", 7], ["puissance", p1, p2, "W", 10.6]]; Q.carte(ctx, 12, y0, W - 24, H - y0 - 12); D.T(ctx, "entrée", xb, y0 + 17, {s: 14, w: 800, c: BL, a: "left"}); D.T(ctx, "sortie", xb + 62, y0 + 17, {s: 14, w: 800, c: OR, a: "left"});
+      LG.forEach(function(z, j){ var y = y0 + 32 + j * 55, big = Math.max(z[1], z[2], 1e-12), ch = on && t < z[4], mx = xm - xb, dcI = !ac && j > 0; D.T(ctx, z[0], 26, y + 21, {s: 14.5, w: 800, c: D.INK, a: "left"});
+        D.raw(ctx, function(){ if (!(j > 0 && ch) && !dcI){ D.rr(ctx, xb, y, Math.max(3, mx * z[1] / big), 18, 4); ctx.fillStyle = dk ? "#4f8fe0" : "#2f74c9"; ctx.fill(); } if (!ch && !(dcI)){ D.rr(ctx, xb, y + 22, Math.max(3, mx * z[2] / big), 18, 4); ctx.fillStyle = dk ? "#f08a3a" : "#e07a25"; ctx.fill(); } });
+        if (dcI){ D.T(ctx, j === 1 ? "0 A à la sortie" : "0 W à la sortie", xb, y + 30, {s: 14, w: 800, c: OR, a: "left"}); return; }
+        D.T(ctx, j > 0 && ch ? "?" : val(z[1], z[3]), (j > 0 && ch ? xb : xb + Math.max(3, mx * z[1] / big)) + 8, y + 9.5, {s: 14, w: 800, c: BL, a: "left"}); D.T(ctx, ch ? "?" : val(z[2], z[3]), (ch ? xb : xb + Math.max(3, mx * z[2] / big)) + 8, y + 31.5, {s: 14, w: 800, c: OR, a: "left"}); });
+      V.end();
+      ro.set(0, cu ? "?" : val(u2, "V")); ro.set(1, on && t < 7 ? "?" : val(i2, "A")); ro.set(2, on && t < 7 ? "?" : ac ? val(i1, "A") : "limité par le fil seul"); ro.set(3, on && t < 10.6 ? "?" : val(p2, "W")); ro.set(4, on && t < 10.6 ? "?" : ac ? val(p1, "W") : "perdue en chaleur");
+      nt(!ac ? "En continu, le flux est constant : aucune tension à la sortie. À l'entrée, seul le fil limite le courant : un vrai transformateur branché ainsi chauffe et peut griller." : gri ? "Puissance de " + val(p2, "W") + " : une petite lampe grillerait. Le calcul reste juste, mais il faudrait un transformateur bien plus gros." : "Un anneau dessiné = 50 spires. U₂ = U₁ × N₂/N₁ = " + D.nz(u1, 0) + " × " + D.nz(N2.value, 0) + "/" + D.nz(N1.value, 0) + " = " + val(u2, "V") + (on && t < 7 ? "." : ", I₂ = U₂/R = " + val(i2, "A") + "." + (eta.value < 100 ? " Pertes : P₁ = P₂/η = " + val(p1, "W") + "." : "")), !ac || gri ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c04-transformateur> */
 
 /* <v8 p6-c04-ligne-ht> */
 (function(){

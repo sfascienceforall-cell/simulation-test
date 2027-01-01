@@ -189,7 +189,7 @@ SFA.sim({
   aRetenir: "Le niveau de confiance est la proportion d'intervalles qui contiendraient μ si on répétait l'étude : environ 95 % pour un niveau de 95 %. Une fois calculé, un intervalle contient μ ou ne le contient pas.",
   piege: "Avec σ remplacé par s et la loi normale (z) au lieu de Student, les petits échantillons donnent moins de 95 % de réussite : l'intervalle est trop étroit.",
   build: function(k, S){
-    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 29;
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 24.8;
     var n = k.slider("Taille n de chaque étude", 3, 100, 1, 10, "", function(){ stop(); st.sh = NE; cum = null; }), lev = k.seg("Niveau de confiance", [[0.90, "90 %"], [0.95, "95 %"], [0.99, "99 %"]], 0.95, function(){ stop(); cum = null; });
     var meth = k.seg("Calcul de l'intervalle", [["z", "z, σ connu"], ["zs", "z avec s estimé (erreur)"], ["t", "t de Student, s estimé"]], "t", function(){ stop(); cum = null; });
     k.button("Nouveau tirage de 100 études", function(){ stop(); st.seed++; st.sh = 0; st.sel = 0; cum = null; st.vue = "etude"; st.kp = crit(meth.value); }, true);
@@ -206,21 +206,14 @@ SFA.sim({
     function stop(){ if (demo.on){ st.sh = NE; st.sp = 1; st.cp = 1; st.gr = 0; if (meth.value !== "t" && st.vue === "cumul") st.vue = "etude"; } demo.stop(); }
     function start(){ st.seed = 7; n.set(10); lev.set(0.95); meth.set("t"); cum = null; st.sel = 0; drive(0); }
     /* ---- démo : tout l'état se déduit du temps t ---- */
-    function drive(t){ var m = t >= 14.2 && t < 19.6 ? "zs" : "t"; if (meth.value !== m) meth.set(m); st.vue = t >= 20.5 ? "cumul" : "etude"; if (t >= 20.5 && !cum) ajoute(); if (t < 20.5) cum = null; st.cp = D.u(t, 20.8, 23.9);
+    function drive(t){ if (meth.value !== "t") meth.set("t"); st.vue = t >= 15.6 ? "cumul" : "etude"; if (t >= 15.6 && !cum) ajoute(); if (t < 15.6) cum = null; st.cp = D.u(t, 15.7, 18.8); st.kp = crit("t");
       /* une étude lente en grand, puis les 99 autres, de plus en plus vite */
-      st.gr = 1 - D.ease(D.u(t, 5.8, 6.9));
-      if (t < 5.8){ st.sh = t < 3.5 ? 0 : 1; st.sel = 0; st.sp = D.u(t, 0, 3.5); } else { var u = D.u(t, 6.2, 9.9); st.sh = 1 + Math.floor(99 * Math.pow(u, 1.8)); st.sel = Math.min(NE - 1, st.sh); st.sp = 1; if (t >= 9.9) st.sel = MANQ(t); }
-      var a = crit("t"), b = crit("zs"); st.kp = t < 14.2 ? a : t < 19.6 ? D.lerp(a, b, D.ease(D.u(t, 14.4, 15.8))) : D.lerp(b, a, D.ease(D.u(t, 19.6, 20.4))); }
-    var ms = [], mz = []; function MANQ(t){ if (!ms.length) data().forEach(function(e, i){ if (!bon(e, dem(e, "t", crit("t")))) ms.push(i); else if (!bon(e, dem(e, "zs", crit("zs")))) mz.push(i); }); var L = t < 14.2 ? ms : mz; return L[Math.floor((t < 14.2 ? t - 9.9 : t - 14.2) / 1.5) % L.length]; }
+      st.gr = 1 - D.ease(D.u(t, 7, 8.1)); if (t < 7){ st.sh = t < 3.3 ? 0 : 1; st.sel = 0; st.sp = D.u(t, 0, 3.9); } else { var u = D.u(t, 7.4, 11.1); st.sh = 1 + Math.floor(99 * Math.pow(u, 1.8)); st.sel = t >= 11.1 ? MANQ(t) : Math.min(NE - 1, st.sh); st.sp = 1; } }
+    /* après les 100 études, celles qui ratent μ passent une à une dans la carte du haut */
+    var ms = []; function MANQ(t){ if (!ms.length) data().forEach(function(e, i){ if (!bon(e, dem(e, "t", crit("t")))) ms.push(i); }); return ms[Math.floor((t - 11.1) / 1.5) % ms.length]; }
     function compte(m){ var q = 0; data().forEach(function(e){ if (bon(e, dem(e, m, crit(m)))) q++; }); return q; }
-    function titre(t){ var ok = compte("t"), oz = compte("zs"), q = [["?", D.RED]]; return D.titre(t, [[0, "Combien d'études trouvent la vraie moyenne ?"],
-        [3.5, [["Étude 1 : ", D.INK], ["réussie", D.GREEN]], ["son intervalle passe sur la vraie moyenne, μ = 120", "son intervalle passe sur μ = 120"]],
-        [5.8, "On recommence 99 fois"],
-        [10, [[ok + " études sur 100", D.GREEN], [" réussissent", D.INK]], [(100 - ok) + " ratent μ, sans aucune erreur de calcul", (100 - ok) + " ratent μ, sans erreur de calcul"]],
-        [14.2, [["Avec la loi normale : ", D.INK]].concat(q)],
-        [16, [["Avec la loi normale : ", D.INK], [oz + " sur 100", D.RED]], ["1,96 au lieu de 2,26 : trop étroit pour 10 patients", "1,96 au lieu de 2,26 : trop étroit"]],
-        [19.6, [["1 000 études de plus : ", D.INK]].concat(q)],
-        [24, [["1 000 études de plus : ", D.INK], [cum ? f1(100 * cum.hit / cum.tot) + " %" : "", D.GREEN]], ["niveau de confiance 95 % : la part des études qui réussissent", "niveau de confiance : part des réussites"]]]); }
+    function titre(t){ var ok = compte("t"); return D.titre(t, [[0, "Combien d'études trouvent la vraie moyenne ?"], [3.3, [["Étude 1 : ", D.INK], ["réussie", D.GREEN]], ["son intervalle contient la vraie moyenne"]], [7, "On recommence 99 fois"],
+        [11.1, [[ok + " études sur 100", D.GREEN], [" réussissent", D.INK]], [(100 - ok) + " ratent, sans erreur de calcul"]], [15.6, "1 000 études de plus"], [18.8, [["Environ 95 études sur 100", D.GREEN]], ["niveau de confiance : 95 %"]]]); }
     /* bandeau : sans sous-titre, le titre est centré en hauteur, sur deux lignes s'il le faut */
     function tete(ctx, W, big, small){ if (small) return D.head(ctx, W, big, small); var L = typeof big === "string" ? [[big]] : big, s = W < 420 ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); if (L.length === 1 && D.segW(ctx, L, s) > W - 46){ var m = L[0][0].split(" "), Z = ["", ""]; m.forEach(function(w){ Z[Z[1] || Z[0].length + w.length > L[0][0].length * 0.56 ? 1 : 0] += w + " "; }); Z.forEach(function(z, i){ D.fit(ctx, z.trim(), 24, 34 + 26 * i, W - 46, {s: 21.5, w: 800, a: "left"}); }); return; } while (s > 15 && D.segW(ctx, L, s) > W - 46) s -= 0.5; D.seg(ctx, L, 24, 47, s, "left"); }
     /* ---- geste : glisser sur la pile pour passer les études en revue ---- */
@@ -246,7 +239,7 @@ SFA.sim({
         var ax = D.plot(ctx, {L: 62, R: W - 32, T: y0 + 34, B: y0 + ha - 24, x0: 0, x1: nt0, y0: lo, y1: 1, xt: xt, yt: yt.filter(function(z, j){ return yt.length < 5 || j % 2 === (yt.length + 1) % 2; })});
         D.fit(ctx, ["part des études qui contiennent μ, au fil des études", "réussites, au fil des études"], 24, y0 + 16, W - 48, {s: 13.5, w: 800, a: "left"}); D.line(ctx, [[ax.L, ax.Y(lev.value)], [ax.R, ax.Y(lev.value)]], D.INK, 1.6, [6, 4]);
         var nf = D.lerp(cum.de, cum.tot, Math.pow(st.cp, 1.6)), P = cum.P.filter(function(z){ return z[0] <= nf; }), cc = m === "zs" && nn < 30 ? D.RED : D.GREEN; if (P.length > 1){ ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T - 4, ax.R - ax.L + 8, ax.B - ax.T + 5); ctx.clip(); D.line(ctx, P.map(function(z){ return [ax.X(z[0]), ax.Y(z[1])]; }), cc, 2.8); ctx.restore(); var z = P[P.length - 1]; D.dot(ctx, ax.X(z[0]), ax.Y(D.clamp(z[1], lo, 1)), cc, 5.5); } }
-      else { e = L[st.sel]; var lent = on && t < 3.5, p = lent ? st.sp : 1, X0 = function(v){ return xl + (D.clamp(v, 74, 166) - 74) / 92 * (xr - xl); }, X1 = function(v){ return xl + (v - 74) / 92 * (xr - xl); }, ya = y0 + ha - 24, yb = y0 + D.lerp(62, 352, gr); hh = dem(e, sm, kr); var b0 = bon(e, hh), col = b0 ? D.GREEN : D.RED, pi = D.ease(D.u(p, 0.62, 0.84)), vu = p > 0.84;
+      else { e = L[st.sel]; var lent = on && t < 3.9, p = lent ? st.sp : 1, X0 = function(v){ return xl + (D.clamp(v, 74, 166) - 74) / 92 * (xr - xl); }, X1 = function(v){ return xl + (v - 74) / 92 * (xr - xl); }, ya = y0 + ha - 24, yb = y0 + D.lerp(62, 352, gr); hh = dem(e, sm, kr); var b0 = bon(e, hh), col = b0 ? D.GREEN : D.RED, pi = D.ease(D.u(p, 0.62, 0.84)), vu = p > 0.84;
         D.raw(ctx, function(){ D.line(ctx, [[xl - 8, ya], [xr + 8, ya]], dk ? "#8a97aa" : "#5f6b7a", 1.6); }); [80, 100, 140, 160].forEach(function(v){ D.raw(ctx, function(){ D.line(ctx, [[X0(v), ya], [X0(v), ya + 4]], dk ? "#8a97aa" : "#5f6b7a", 1.3); }); D.T(ctx, D.fx(v, 0), X0(v), ya + 13, {s: 12.4, w: 700, c: D.MUT}); });
         /* au départ : toute la population, d'où sortent les 10 patients */
         var yp = y0 + D.lerp(96, 292, gr), hp = D.lerp(40, 236, gr), ap = D.u(gr, 0.25, 1), dn = function(v){ var z = (v - MU) / SIG; return Math.exp(-z * z / 2); };
@@ -257,7 +250,7 @@ SFA.sim({
         /* patients empilés sur l'axe */
         /* chaque bille prend le premier étage où elle ne touche personne */
         var niv = [], rp = nn > 60 ? (mob ? 2 : 2.4) : nn > 30 ? (mob ? 2.5 : 3) : nn > 14 ? (mob ? 3.1 : 3.7) : D.lerp(4.6, mob ? 9.5 : 12, gr); e.x.forEach(function(v, j){ var q = 0, xv = X0(v); while (q < 8 && (niv[q] || []).some(function(z){ return Math.abs(z - xv) < 2 * rp; })) q++; (niv[q] = niv[q] || []).push(xv); var a = lent ? D.u(p, 0.03 + 0.34 * j / nn, 0.2 + 0.34 * j / nn) : 1; bille(ctx, X0(v), D.lerp(yp - hp * dn(v) * (0.18 + 0.64 * ((j * 0.618) % 1)), ya - rp - 1 - q * (2 * rp + 0.5), a * a), rp, D.TONS[j % 4]); });
-        if (pi > 0){ D.barre(ctx, X1(e.m - hh * pi), X1(e.m + hh * pi), yb, xl - 8, xr + 8, col, D.lerp(7, 13, gr), D.lerp(9, 18, gr)); D.dot(ctx, X0(e.m), yb, col, D.lerp(6.5, 11, gr)); if (vu){ var lb = b0 ? "contient μ" : "rate μ", sl = D.lerp(14.5, 20, gr), wl = D.tw(ctx, lb, sl, 800), dr = e.m < MU, xe = dr ? X0(e.m + hh) + 12 : X0(e.m - hh) - 12, place = dr ? xe + wl < W - 20 : xe - wl > 20; D.T(ctx, lb, place ? xe : X0(MU) + (dr ? 12 : -12), place ? yb : yb + 20, {s: sl, w: 800, c: col, a: dr ? "left" : "right", halo: true}); } }
+        if (pi > 0){ D.barre(ctx, X1(e.m - hh * pi), X1(e.m + hh * pi), yb, xl - 8, xr + 8, col, D.lerp(7, 13, gr), D.lerp(9, 18, gr)); D.dot(ctx, X0(e.m), yb, col, D.lerp(6.5, 11, gr)); if (vu){ var lb = b0 ? "contient μ" : "rate μ", sl = D.lerp(14.5, 20, gr), wl = D.tw(ctx, lb, sl, 800), dr = e.m < MU, xe = dr ? X0(e.m + hh) + 12 : X0(e.m - hh) - 12, place = dr ? xe + wl < W - 20 : xe - wl > 20; var xo = dr ? X0(e.m - hh) - 14 : X0(e.m + hh) + 14, libre = !b0 && (dr ? xo - wl > 18 : xo + wl < W - 18); if (libre) D.T(ctx, lb, xo, yb, {s: sl, w: 800, c: col, a: dr ? "right" : "left"}); else if (b0) D.T(ctx, lb, place ? xe : X0(MU) + (dr ? 12 : -12), place ? yb : yb + 20, {s: sl, w: 800, c: col, a: dr ? "left" : "right", halo: true}); else D.T(ctx, lb, X0(MU) + (dr ? 12 : -12), yb, {s: sl, w: 800, c: col, a: dr ? "left" : "right", halo: true}); } }
         }
       /* ---- la pile : deux colonnes de 50 ---- */
       if (ha < 400){ ctx.save(); ctx.globalAlpha = 1 - D.u(ha, 200, 400); } var yc = y0 + ha + 8, hc = 612 - yc, cw = (W - 20 - 16 - 12) / 2, yA = yc + 34, yB = 612 - 26, ph = (yB - yA) / 50, half = Math.max(3.4, 1.1 + crit("t") * 1.3) * SIG / Math.sqrt(nn), pas = D.nice(half * 0.8 / 2.5); [2, 2.5, 5].forEach(function(f){ var z = D.nice(half * 0.8 / f * 1.0001); if (z <= half * 0.8 && z > pas) pas = z; }); G.y0 = yA; G.y1 = yB; G.ph = ph;
@@ -269,10 +262,9 @@ SFA.sim({
       } ctx.restore(); }
       V.end();
       /* ---- cases et note ---- */
-      var fini = vus >= NE && (!on || t >= 10 && !(t >= 14.2 && t < 16) && !(t >= 19.6 && t < 20.5)), cu = cum && (!on || t >= 24) && (on || st.cp >= 1); ro.set(0, fini ? ok + " / 100" : vus && !(on && t >= 10) ? ok + " / " + vus : "?"); ro.set(1, cu ? f1(100 * cum.hit / cum.tot) + " % (" + D.fx(cum.tot, 0) + " études)" : on ? "?" : "—"); ro.set(2, fini ? f1(lg) + " mmHg" : "?");
+      var fini = vus >= NE && (!on || t >= 11.1), cu = cum && (!on || t >= 18.8) && (on || st.cp >= 1); ro.set(0, fini ? ok + " / 100" : vus && !(on && t >= 11.1) ? ok + " / " + vus : "?"); ro.set(1, cu ? f1(100 * cum.hit / cum.tot) + " % (" + D.fx(cum.tot, 0) + " études)" : on ? "?" : "—"); ro.set(2, fini ? f1(lg) + " mmHg" : "?");
       var lv = D.fx(100 * lev.value, 0), sim = " Données simulées.";
-      if (on && t < 10) nt("Chaque étude mesure " + nn + " patients tirés au hasard dans la même population, puis calcule son intervalle à " + lv + " %. Dans la réalité, on ne fait qu'une étude et μ est inconnue." + sim);
-      else if (on && t >= 14.2 && t < 16) nt("Mêmes études, mêmes patients : seul le calcul change, 1,96 à la place de t = " + D.fx(crit("t"), 2) + "." + sim);
+      if (on && t < 11.1) nt("Chaque étude mesure " + nn + " patients tirés au hasard dans la même population, puis calcule son intervalle à " + lv + " %. Dans la réalité, on ne fait qu'une étude et μ est inconnue." + sim);
       else if (m === "zs" && nn < 30) nt("z (" + D.fx(ST.nppf((1 + lev.value) / 2), 2) + ") avec s estimé et un petit n : l'intervalle est trop étroit. À la longue, il contient μ " + f1(cz) + " % du temps, pas " + lv + " %." + sim, "warn");
       else if (m === "zs") nt("z avec s estimé : à la longue, " + f1(cz) + " % de réussite au lieu de " + lv + " %. Pour n ≥ 30, la perte est faible (t ≈ z), mais Student reste la méthode correcte." + sim, "ok");
       else nt((m === "t" ? "Avec Student, la fréquence de réussite à la longue est égale au niveau choisi, même pour un petit n. " : "σ connu : la loi normale est exacte, la fréquence de réussite tend vers le niveau choisi. ") + "Sur 100 études seulement, le compte varie d'un tirage à l'autre autour de " + lv + "." + sim, "ok");

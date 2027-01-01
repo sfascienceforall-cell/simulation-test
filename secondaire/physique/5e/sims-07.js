@@ -474,86 +474,104 @@ SFA.sim({
 });
 
 
+/* <v8 p5-c07-newton> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 3 « schéma 2D plat » : la Terre en grand, un vrai canon et un gros boulet ; les tirs s'ajoutent (4, 6, 7,5 km/s), puis l'orbite et la libération ; jauge de vitesse à trois zones que l'on glisse */
+var H = 620, TAU = 2 * Math.PI, GM = 6.674e-11 * 5.972e24, RT = 6.371e6, nz = function(v, d){ return D.nz(v, d == null ? 2 : d); }, BL = "#1a5fa8", OR = "#d9650f", VE = "#0f7a5c", RO = "#c8372d";
 SFA.sim({
   id: "p5-c07-newton", ch: "c07", tag: "Pour aller plus loin",
   titre: "Le canon de Newton : de la chute à l'orbite et à l'évasion",
-  resume: "Vitesse de tir depuis une montagne → impact, orbite, évasion.",
-  but: "Tire horizontalement depuis une très haute montagne. Augmente la vitesse initiale : repère le moment où le projectile ne retombe plus (orbite) et celui où il s'échappe. Le bouton « Vitesse circulaire » règle la valeur exacte.",
-  aRetenir: "À une vitesse horizontale donnée au-dessus d'une planète : v < v_c : le projectile retombe (ou orbite en ellipse s'il évite le sol) ; v = v_c = √(G·M/r) : orbite circulaire ; v_c < v < √2·v_c : ellipse ; v ≥ √2·v_c : évasion. Au niveau du sol terrestre, v_c ≈ 7,9 km/s et v_évasion ≈ 11,2 km/s.",
-  piege: "Satelliser, ce n'est pas monter très haut : c'est surtout aller très vite horizontalement. Un projectile en orbite circulaire est en chute libre permanente, et il n'y a pas de limite « d'atmosphère » dans ce modèle (on néglige l'air).",
+  resume: "Un canon tire à l'horizontale, de plus en plus vite : le boulet retombe plus loin, puis tourne autour de la Terre, puis s'échappe.",
+  but: "Glisse la vitesse sur la jauge (ou tire la pointe de la flèche bleue) : le canon tire aussitôt. Repère la vitesse à partir de laquelle le boulet ne retombe plus, puis celle où il s'échappe. Change aussi l'altitude de la montagne.",
+  aRetenir: "Tir horizontal à la distance r du centre : si v est trop petite, le boulet retombe ; si v = v_c = √(G·M/r), l'orbite est un cercle ; entre v_c et √2·v_c, c'est une ellipse ; à partir de √2·v_c, il s'échappe (vitesse de libération). Au ras du sol, v_c ≈ 7,9 km/s et √2·v_c ≈ 11,2 km/s.",
+  piege: "Satelliser, ce n'est pas monter très haut : c'est surtout aller très vite à l'horizontale. En orbite, le boulet tombe toujours : il est en chute libre, mais le sol s'incurve sous lui. (Modèle : pas d'air, Terre immobile.)",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.8});
-    var h0 = k.slider("Altitude de la montagne", 0, 1500, 50, 300, "km");
-    var v0 = k.slider("Vitesse horizontale de tir", 1, 12, 0.01, 6, "km/s");
-    k.button("Vitesse circulaire", function(){ v0.set(Math.round(Math.sqrt(GMT / (RT + h0.value * 1000)) / 10) / 100); });
-    k.button("Vitesse d'évasion", function(){ v0.set(Math.min(12, Math.ceil(Math.sqrt(2 * GMT / (RT + h0.value * 1000)) / 10) / 100)); });
-    k.button("Tirer à nouveau", function(){ ptr = 0; lp.play(); }, true);
-    var ro = k.readouts(["Vitesse circulaire v_c", "Vitesse d'évasion", "Résultat", "Altitude min.", "Altitude max."]);
-    var nt = k.note("", "");
-    function orbit(r0, V){
-      var mu = GMT, pts = [], x = r0, y = 0, vx = 0, vy = V, dt = 15, ang = 0, minr = r0, maxr = r0, impact = false, lastA = 0, swept = 0;
-      function acc(px, py){ var r = Math.hypot(px, py), q = -mu / (r * r * r); return [q * px, q * py]; }
-      for (var i = 0; i < 40000; i++){
-        var a1 = acc(x, y), x2 = x + vx * dt / 2, y2 = y + vy * dt / 2, vx2 = vx + a1[0] * dt / 2, vy2 = vy + a1[1] * dt / 2, a2 = acc(x2, y2);
-        var x3 = x + vx2 * dt / 2, y3 = y + vy2 * dt / 2, vx3 = vx + a2[0] * dt / 2, vy3 = vy + a2[1] * dt / 2, a3 = acc(x3, y3);
-        var x4 = x + vx3 * dt, y4 = y + vy3 * dt, vx4 = vx + a3[0] * dt, vy4 = vy + a3[1] * dt, a4 = acc(x4, y4);
-        x += dt / 6 * (vx + 2 * vx2 + 2 * vx3 + vx4); y += dt / 6 * (vy + 2 * vy2 + 2 * vy3 + vy4);
-        vx += dt / 6 * (a1[0] + 2 * a2[0] + 2 * a3[0] + a4[0]); vy += dt / 6 * (a1[1] + 2 * a2[1] + 2 * a3[1] + a4[1]);
-        var r = Math.hypot(x, y); minr = Math.min(minr, r); maxr = Math.max(maxr, r);
-        if (i % 6 === 0) pts.push([x, y]);
-        if (r <= RT){ impact = true; pts.push([x, y]); break; }
-        var A = Math.atan2(y, x); var dA = A - lastA; if (dA < -Math.PI) dA += 2 * Math.PI; if (dA > Math.PI) dA -= 2 * Math.PI; swept += dA; lastA = A;
-        if (r > 6 * r0 + 3e7) break;
-        if (Math.abs(swept) > 2 * Math.PI * 1.02) break;
-      }
-      return {pts: pts, impact: impact, minr: minr, maxr: maxr};
-    }
-    var cache = null, ptr = 0, hd = {x: 0, y: 0, sx: 0, sy: 0, kx: 1};
-    var lp = k.loop(function(dt){ if (cache){ ptr += dt * cache.pts.length / 4.5; if (ptr >= cache.pts.length + 20){ lp.pause(); } } k.redraw(); });
-    /* manipulation directe : on tire la pointe de la flèche de vitesse au départ */
-    P5x.drag(c, k, function(){ return [{x: hd.x, y: hd.y, r: 32, set: function(px){ v0.set(Math.round(P5.clamp((px - hd.sx - 10) / hd.kx, 1, 12) * 20) / 20); ptr = 0; lp.play(); }}]; });
-    lp.play();
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, r0 = RT + h0.value * 1000, V = v0.value * 1000, vc = Math.sqrt(GMT / r0), ve = Math.SQRT2 * vc;
-      var key = h0.value + "|" + v0.value;
-      if (!cache || cache.key !== key){ cache = orbit(r0, V); cache.key = key; ptr = 0; if (!lp.running) lp.play(); }
-      var o = cache; P5x.space(c);
-      var q = V * V / (vc * vc), rpe = V < vc ? r0 * q / (2 - q) : r0, rap = V >= vc ? (q < 2 ? r0 * q / (2 - q) : Infinity) : r0;
-      var impact = V < vc && rpe <= RT, minr = impact ? 0 : rpe, maxr = rap;
-      var view = Math.max(r0 * 2.6, 1.6 * Math.min(maxr, r0 * 6)), cx = c.W / 2, cy = c.H / 2;
-      var sc = Math.min((c.W / 2 - 14) / (view / 2), (c.H / 2 - 14) / (view / 2)), sy0 = cy - r0 * sc;
-      P5x.planet(c, cx, cy, RT * sc, "#3d7fd1", "#7fc0ff");
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, RT * sc, 0, 7); ctx.clip(); ctx.fillStyle = "rgba(60,150,90,.55)"; ctx.beginPath(); ctx.ellipse(cx - RT * sc * 0.3, cy - RT * sc * 0.55, RT * sc * 0.35, RT * sc * 0.2, 0.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + RT * sc * 0.45, cy + RT * sc * 0.2, RT * sc * 0.25, RT * sc * 0.35, -0.3, 0, 7); ctx.fill(); ctx.restore();
-      /* orbite circulaire de référence */
-      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r0 * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-      /* montagne (haute ici de h0, plus large en bas) */
-      var mw = Math.max(8, RT * sc * 0.14), sb = Math.sqrt(Math.max(0, Math.pow(RT * sc, 2) - mw * mw));
-      if (h0.value > 0){ ctx.fillStyle = P5x.lin(ctx, 0, sy0, 0, cy - sb, [[0, "#eef2f6"], [0.3, "#8d98a8"], [1, "#5b6676"]]); ctx.beginPath(); ctx.moveTo(cx - mw, cy - sb + 2); ctx.lineTo(cx, sy0); ctx.lineTo(cx + mw, cy - sb + 2); ctx.closePath(); ctx.fill(); }
-      /* trajectoire animée */
-      var n = Math.min(o.pts.length, Math.floor(ptr)), col = impact ? "#ff6b57" : "#7fd1ff";
-      ctx.lineJoin = "round"; ctx.lineCap = "round";
-      for (var pass = 0; pass < 2; pass++){ ctx.strokeStyle = pass ? col : S.draw.tint(col, 0.25); ctx.lineWidth = pass ? 2.6 : 7; ctx.beginPath(); for (var i = 0; i < n; i++){ var p = o.pts[i], X = cx + p[1] * sc, Y = cy - p[0] * sc; if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y); } ctx.stroke(); }
-      if (n > 0 && n <= o.pts.length){ var pp = o.pts[Math.min(n, o.pts.length) - 1], bx = cx + pp[1] * sc, by = cy - pp[0] * sc; S.draw.glow(c, bx, by, 16, "#ffd66b", 0.8); S.draw.dot(c, bx, by, 4.5, "#ffe9a8"); }
-      if (impact && n >= o.pts.length){ var ip = o.pts[o.pts.length - 1]; S.draw.glow(c, cx + ip[1] * sc, cy - ip[0] * sc, 22, "#ff7a45", 0.9); }
-      /* canon et flèche de vitesse */
-      S.draw.dot(c, cx, sy0, 5, "#ffb02e");
-      var kx = 12, hx = cx + 10 + (V / 1000) * kx; if (hx > c.W - 14){ kx = (c.W - 24 - cx) / (V / 1000); hx = cx + 10 + (V / 1000) * kx; } hd.kx = kx; hd.sx = cx;
-      P5.vec(c, cx + 6, sy0, hx, sy0, "#ffd66b", "", {w: 3}); hd.x = hx; hd.y = sy0; P5x.handle(c, hx, sy0, "#ffb02e", 6.5);
-      P5x.tag(c, "v₀ = " + S.fmt(v0.value, 2) + " km/s", cx + 10, sy0 - 18, "#ffd66b", {align: "left", size: 11.5, fill: "rgba(10,20,45,.8)"});
-      P5x.hint(c, "Tire la pointe jaune pour régler v₀", {y: 14, color: "#cfdcf5"});
-      P5x.hint(c, "échelle : rayon de la Terre = " + S.fmt(RT / 1000, 0) + " km", {y: c.H - 10, color: "#9fb4da", size: 11});
-      var res, kind;
-      if (V >= ve - 1) { res = "évasion (trajectoire ouverte)"; kind = "ok"; }
-      else if (impact) { res = "retombe au sol"; kind = "warn"; }
-      else if (Math.abs(V - vc) < 0.012 * 1000) { res = "orbite quasi circulaire"; kind = "ok"; }
-      else { res = "orbite elliptique"; kind = "ok"; }
-      if (n >= o.pts.length - 1) P5x.banner(c, res.charAt(0).toUpperCase() + res.slice(1), kind === "warn" ? "#ff8a78" : "#7be0ae", c.H - 36, {fill: "rgba(10,20,45,.8)"});
-      ro.set(0, S.fmt(vc / 1000, 2) + " km/s"); ro.set(1, S.fmt(ve / 1000, 2) + " km/s"); ro.set(2, res);
-      ro.set(3, impact ? "0 (impact)" : S.fmt((minr - RT) / 1000, 0) + " km"); ro.set(4, V >= ve - 1 ? "∞" : S.fmt((maxr - RT) / 1000, 0) + " km");
-      nt.set(V >= ve - 1 ? "v ≥ √2·v_c : l'énergie est suffisante pour échapper à l'attraction de la Terre (modèle sans air et sans autres astres)." : impact ? "La vitesse est inférieure à v_c : la trajectoire finit par couper le sol. Plus v est grande, plus l'impact est loin." : V < vc ? "v est inférieure à v_c, mais le point le plus bas de l'ellipse reste au-dessus du sol : le projectile tourne autour de la Terre (le point de tir est l'apogée)." : "v est comprise entre v_c et √2·v_c (ou égale à v_c) : le projectile ne touche plus le sol, il tourne autour de la Terre.", kind);
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = {}, dr = null, Z = 1, vcd = Math.sqrt(GM / (RT + 3e5)), tir = {v: 6, s: 0, att: 0}, vv = 6;
+    var hs = k.slider("Altitude de la montagne", 0, 1500, 50, 300, "km", feu), vs = k.slider("Vitesse horizontale de tir", 1, 12, 0.01, 6, "km/s", feu);
+    k.button("Vitesse circulaire", function(){ vs.set(Math.round(Math.sqrt(GM / (RT + hs.value * 1000)) / 10) / 100); feu(); }); k.button("Vitesse de libération", function(){ vs.set(Math.min(12, Math.round(Math.sqrt(2 * GM / (RT + hs.value * 1000)) / 10) / 100)); feu(); }); k.button("Tirer à nouveau", feu, true);
+    var demo = D.demo(k, function(){ hs.set(300); drive(0); }), ro = k.readouts(["Vitesse circulaire v_c", "Vitesse de libération", "Résultat", "Altitude minimale", "Altitude maximale"]), nt = D.note(k);
+    function feu(){ if (demo.on){ vs.set(Math.round(vv * 100) / 100); demo.stop(); } tir.s = 0; tir.att = 0; }
+    /* ---- trajectoire exacte (conique) : r(φ) = q·r0/(1 + (q − 1)·cos φ), q = v²/v_c² ; temps par aires ---- */
+    var mem = {};
+    function orb(h, v){ var K = h.toFixed(0) + "|" + v.toFixed(5); if (mem[K]) return mem[K]; var r0 = RT + h * 1000, vc = Math.sqrt(GM / r0), q = Math.pow(v * 1000 / vc, 2), e = q - 1, o = {r0: r0, vc: vc / 1000, vl: vc * Math.SQRT2 / 1000, q: q}, per = q < 2 ? r0 * q / (2 - q) : Infinity, fin = TAU, i, n = 720, L = [], t = 0, pr = r0, dp;
+      o.sol = q < 1 && per <= RT; o.lib = v * 1000 >= vc * Math.SQRT2 - 5.1; o.rond = Math.abs(v * 1000 - vc) < 12; o.min = o.sol ? RT : Math.min(r0, per); o.max = o.lib ? Infinity : o.sol ? r0 : Math.max(r0, per);
+      if (o.sol) fin = h > 0 ? Math.acos(D.clamp((q * r0 / RT - 1) / e, -1, 1)) : 0; if (q >= 2 || o.lib) fin = Math.acos(D.clamp((q / 3 - 1) / e, -1, 1)); o.fin = fin; dp = fin / n;
+      for (i = 0; i <= n; i++){ var r = q * r0 / (1 + e * Math.cos(i * dp)); if (i){ var m = (r + pr) / 2; t += m * m / (r0 * v * 1000) * dp; } L.push([t, i * dp, r]); pr = r; } o.L = L; o.T = t; mem[K] = o; return o; }
+    /* point à la fraction u du temps total */
+    function pos(o, u){ var t = u * o.T, a = 0, b = o.L.length - 1, m; if (b < 1 || o.T <= 0) return [0, o.r0]; while (b - a > 1){ m = (a + b) >> 1; if (o.L[m][0] <= t) a = m; else b = m; } var f = (t - o.L[a][0]) / Math.max(1e-9, o.L[b][0] - o.L[a][0]); return [D.lerp(o.L[a][1], o.L[b][1], D.clamp(f, 0, 1)), D.lerp(o.L[a][2], o.L[b][2], D.clamp(f, 0, 1))]; }
+    /* ---- démo : [début, durée du parcours, vitesse, fin du tir] ---- */
+    var TR = [[0.5, 1.3, 4, 3.3], [3.5, 1.8, 6, 7], [7.1, 2.9, 7.5, 10.7], [10.9, 5.6, vcd / 1000, 21.3], [21.6, 3.3, vcd * Math.SQRT2 / 1000, 24.7], [24.9, 5.6, vcd / 1000, 30]];
+    function encours(t){ var j = 0; TR.forEach(function(z, i){ if (t >= (i ? z[0] - 0.5 : 0)) j = i; }); return j; }
+    function drive(t){ var j = encours(t); hs.set(300); vv = TR[j][2]; vs.set(Math.round(vv * 100) / 100); }
+    var TI = [[0, "Un boulet peut-il ne jamais retomber ?", ""],
+      [3.3, [["À 6 km/s : "], ["il retombe", RO]], ["plus loin qu'à 4 km/s : 2 400 km au lieu de 1 200", "plus loin : 2 400 km au lieu de 1 200"]],
+      [7, [["À 7,5 km/s : "], ["encore plus loin", RO]], ["8 400 km : le sol s'incurve sous le boulet"]],
+      [11.4, [["À 7,73 km/s : "], ["il ne retombe plus", VE]], ["un tour de la Terre en 90 minutes"]],
+      [16.6, [["Il tombe, "], ["sans toucher le sol", VE]], ["son poids le fait tourner, le sol s'incurve autant", "le sol s'incurve autant que sa chute"]],
+      [21.3, [["À 10,93 km/s : "], ["il s'échappe", "#6236c4"]], ["c'est la vitesse de libération"]],
+      [24.8, [["Oui : "], ["à 7,73 km/s, c'est un satellite", VE]], ["assez vite, il fait le tour sans retomber"]]];
+    function surJ(p){ var A = G.J; return !!A && p.y > A.y - 22 && p.y < A.y + 24 && p.x > A.x - 16 && p.x < A.x + A.w + 16; }
+    c.pointer(function(type, q){ var p = V.pt(q), F = G.F, f = !!F && Math.hypot(p.x - F[0], p.y - F[1]) < 28, j = surJ(p); if (type === "move"){ c.cv.style.cursor = f || j ? "ew-resize" : "default"; return; } if (type === "down"){ dr = f ? "f" : j ? "j" : null; if (dr) feu(); }
+      if (dr && type !== "up"){ var v = dr === "j" ? (p.x - G.J.x) / G.J.w * 12 : (p.x - F[2]) / F[3]; if (type === "drag" || dr === "j"){ vs.set(D.clamp(Math.round(v * 20) / 20, 1, 12)); vv = +vs.value; tir.s = 0; tir.att = 0; } } if (type === "up") dr = null; render(); });
+    /* ---- Terre : continents dessinés à la main (latitude, longitude), vus en projection orthographique ---- */
+    var CO = [[35, -6, 37, 10, 33, 11, 31, 20, 31, 32, 22, 37, 12, 43, 11, 51, 2, 46, -5, 40, -15, 40, -25, 35, -34, 26, -34, 18, -22, 14, -10, 13, -1, 9, 4, 9, 4, -8, 10, -15, 15, -17, 21, -17, 28, -12],
+      [36, -9, 43, -9, 44, -1, 48, -4, 51, 2, 54, 8, 57, 8, 59, 5, 63, 6, 70, 18, 71, 28, 68, 42, 68, 60, 72, 78, 50, 80, 25, 66, 26, 57, 22, 60, 13, 45, 21, 39, 29, 35, 36, 36, 37, 28, 41, 27, 38, 23, 42, 19, 45, 13, 40, 18, 38, 16, 44, 9, 43, 4, 37, -1],
+      [60, -95, 58, -80, 62, -75, 60, -65, 52, -56, 47, -60, 45, -65, 41, -71, 35, -76, 30, -81, 25, -80, 30, -85, 29, -95, 20, -97, 18, -92, 21, -87, 15, -84, 9, -80, 8, -83, 16, -98, 30, -115, 55, -130, 70, -130, 70, -100], [12, -72, 10, -62, 4, -51, -1, -48, -5, -36, -9, -35, -23, -42, -34, -53, -38, -58, -52, -69, -55, -68, -45, -75, -18, -71, -5, -81, 1, -79, 8, -77],
+      [60, -44, 68, -30, 76, -19, 83, -32, 82, -55, 76, -68, 69, -52], [50, -5, 51, 1, 55, -2, 58, -3, 55, -6], [64, -22, 66, -16, 64, -14], [-13, 49, -17, 50, -25, 47, -22, 43, -16, 45]];
+    function terre(ctx, x, y, r, n){ D.raw(ctx, function(){ ctx.save(); ctx.fillStyle = D.rad(ctx, x, y, r * 0.96, r * 1.10, [[0, n ? "rgba(120,180,255,.45)" : "rgba(70,140,220,.38)"], [1, "rgba(70,140,220,0)"]]); ctx.beginPath(); ctx.arc(x, y, r * 1.10, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.5, [[0, "#7cc0f2"], [0.55, "#3f8ad6"], [1, "#1f5aa6"]]); ctx.fill(); ctx.clip(); var la = 14 * Math.PI / 180, lo = -22 * Math.PI / 180;
+      CO.forEach(function(L){ ctx.beginPath(); for (var i = 0; i < L.length; i += 2){ var f = L[i] * Math.PI / 180, l = L[i + 1] * Math.PI / 180 - lo, a = Math.cos(f) * Math.sin(l), b = Math.cos(la) * Math.sin(f) - Math.sin(la) * Math.cos(f) * Math.cos(l), z = Math.sin(la) * Math.sin(f) + Math.cos(la) * Math.cos(f) * Math.cos(l), m = z < 0 ? 1.02 / (Math.hypot(a, b) || 1) : 1; ctx[i ? "lineTo" : "moveTo"](x + a * m * r, y - b * m * r); } ctx.closePath(); ctx.lineJoin = "round"; ctx.fillStyle = "#6cb27a"; ctx.fill(); ctx.strokeStyle = "#4f9a66"; ctx.lineWidth = 1.2; ctx.stroke(); });
+      ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.3, r * 1.55, [[0, "rgba(255,255,255,.16)"], [0.5, "rgba(10,30,70,0)"], [1, "rgba(8,24,62,.50)"]]); ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = "#1f5aa6"; ctx.lineWidth = 1.4; ctx.stroke(); }); }
+    /* montagne à l'échelle (sommet à la hauteur h) ; canon agrandi, axe du tube au sommet */
+    function montagne(ctx, x, y, r, hp, e){ if (hp < 0.6) return; D.raw(ctx, function(){ var w = Math.max(20 * e, hp * 1.5), g = function(u){ return y - Math.sqrt(Math.max(0, r * r - u * u)) + 2; }, yt = y - r - hp; ctx.beginPath(); ctx.moveTo(x - w, g(w)); ctx.lineTo(x - w * 0.62, D.lerp(g(w), yt, 0.5)); ctx.lineTo(x - w * 0.46, D.lerp(g(w), yt, 0.48)); ctx.lineTo(x - 13 * e, yt); ctx.lineTo(x + 13 * e, yt); ctx.lineTo(x + w * 0.5, D.lerp(g(w), yt, 0.42)); ctx.lineTo(x + w * 0.66, D.lerp(g(w), yt, 0.44)); ctx.lineTo(x + w, g(w)); ctx.closePath(); ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, "#a9b3bf"], [0.5, "#8d98a8"], [1, "#667283"]]); ctx.fill(); ctx.strokeStyle = "#56616f"; ctx.lineWidth = 1.2; ctx.stroke(); }); }
+    function canon(ctx, x, y, e, rec, n){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x - (30 + rec * 9) * e, y); ctx.scale(e, e); var ac = D.lin(ctx, 0, -10, 0, 10, [[0, "#8693a6"], [0.3, "#5d6a7e"], [1, "#232c3a"]]), i; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(-34, 17); ctx.lineTo(-22, 2); ctx.lineTo(8, 2); ctx.lineTo(6, 9); ctx.lineTo(-27, 20); ctx.closePath(); ctx.fillStyle = "#8a5a33"; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-28, -9); ctx.lineTo(26, -7); ctx.lineTo(27, -9.5); ctx.lineTo(33, -9.5); ctx.lineTo(33, 9.5); ctx.lineTo(27, 9.5); ctx.lineTo(26, 7); ctx.lineTo(-28, 9); ctx.quadraticCurveTo(-36, 8, -36, 0); ctx.quadraticCurveTo(-36, -8, -28, -9); ctx.closePath(); ctx.fillStyle = ac; ctx.fill(); D.disc(ctx, -38, 0, 4, "#2b3546"); [-22, 0, 16].forEach(function(a){ ctx.fillStyle = "rgba(15,22,34,.55)"; ctx.fillRect(a, -9, 3.2, 18); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(a, -7, 3.2, 3); });
+      D.disc(ctx, -6, 10, 13, "#5c3a1e"); D.disc(ctx, -6, 10, 10, n ? "#2a3a52" : "#e9eef4"); ctx.strokeStyle = "#7d5230"; ctx.lineWidth = 2.6; for (i = 0; i < 4; i++){ var g = i * Math.PI / 4 + 0.2; ctx.beginPath(); ctx.moveTo(-6 - Math.cos(g) * 11, 10 - Math.sin(g) * 11); ctx.lineTo(-6 + Math.cos(g) * 11, 10 + Math.sin(g) * 11); ctx.stroke(); } D.disc(ctx, -6, 10, 4, "#4b2f18"); ctx.restore(); }); }
+    function boulet(ctx, x, y, r){ D.raw(ctx, function(){ D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.2, [[0, "#a9b4c4"], [0.35, "#515d70"], [1, "#161d29"]])); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y, r + 0.6, 0, TAU); ctx.stroke(); }); }
+    function chemin(ctx, o, X, u, col, w, al, dash){ var t = u * o.T, P = [], i; if (o.T <= 0) return; for (i = 0; i < o.L.length && o.L[i][0] <= t; i++) P.push(X(o.L[i][1], o.L[i][2])); var q = pos(o, u); P.push(X(q[0], q[1])); if (P.length < 2) return; ctx.save(); ctx.globalAlpha *= al; D.line(ctx, P, col, w, dash); ctx.restore(); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, n = D.dk(ctx), hk = on ? 300 : +hs.value, v = on ? vv : +vs.value, j = encours(t), o = orb(hk, v), vt = nz(v) + " km/s", por = RT * o.fin / 1000, u, tps, i;
+      var couleur = function(q){ return q.sol ? RO : q.lib ? (n ? "#b9a4f2" : "#6236c4") : VE; };
+      if (on){ var z = TR[j], x = t - z[0]; u = x < 0 ? -1 : o.sol ? Math.min(1, x / z[1]) : o.lib ? Math.min(1, x / z[1]) : x / z[1]; tps = x; } else { u = tir.s; tps = tir.s > 0 ? tir.tps : 0; }
+      if (on) D.head(ctx, W, h[1], h[2], null, t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else { var km = D.fx(Math.round(por / (por >= 1000 ? 100 : 10)) * (por >= 1000 ? 100 : 10), 0), ent = function(z){ return D.fx((z - RT) / 1000, 0); }, dur = o.T / 60, dt2 = dur < 180 ? D.fx(dur, 0) + " minutes" : dur < 2880 ? nz(dur / 60, 1) + " heures" : nz(dur / 1440, 0) + " jours";
+        D.head(ctx, W, [["À " + vt + " : "], [o.sol ? "il retombe" : o.lib ? "il s'échappe" : o.rond ? "il tourne en rond" : "il tourne en ellipse", o.sol ? RO : o.lib ? "#6236c4" : VE]], o.sol ? (hk > 0 ? ["il touche le sol à " + km + " km du canon", "il tombe à " + km + " km du canon"] : ["tiré au ras du sol, il le touche aussitôt"]) : o.lib ? ["il ne reviendra jamais"] : o.rond ? ["un tour en " + dt2 + ", à " + ent(o.r0) + " km d'altitude", "un tour en " + dt2] : ["entre " + ent(o.min) + " et " + ent(o.max) + " km d'altitude, un tour en " + dt2, "un tour en " + dt2]); }
+      /* ---- échelle : la Terre en grand ; on recule si l'orbite s'allonge ---- */
+      var yt = 134, R0 = mob ? 128 : 158, bm = o.lib || on ? 0 : o.sol ? 0 : Math.sqrt(o.max * o.min), be = on || o.lib || o.sol ? 1 : D.clamp(Math.min((mob ? 300 : 342) / ((o.r0 + o.max) * R0 / RT), (W - 30) / (2 * bm * R0 / RT)), 0.16, 1); if (!on && !o.sol && !o.lib && hk > 300) be = Math.min(be, 340 / (2 * o.r0 * R0 / RT)); if (on) Z = 1; else Z += (be - Z) * Math.min(1, (dt || 0) * 5); if (o.sol && hk > 300) be = Math.min(1, 340 / (2 * o.r0 * R0 / RT));
+      var K = R0 / RT * Z, rt = RT * K, r0 = o.r0 * K, cx = W / 2, cy = yt + r0 + (mob ? 22 : 0) * 1, X = function(a, r){ return [cx + Math.sin(a) * r * K, cy - Math.cos(a) * r * K]; }, sy = cy - r0, e = D.clamp(Z * 1.25, 0.6, 1) * (mob ? 0.84 : 1);
+      ctx.save(); ctx.beginPath(); ctx.rect(-200, 84, W + 400, 404); ctx.clip(); terre(ctx, cx, cy, rt, n);
+      if (!on || t > 10.9) (function(){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = 0.6; ctx.strokeStyle = n ? "#9db7d3" : "#5f6b7a"; ctx.lineWidth = 1.3; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(cx, cy, r0, 0, TAU); ctx.stroke(); ctx.restore(); }); })();
+      /* tirs déjà faits */
+      if (on) TR.forEach(function(z, i){ if (i >= j || i > 3) return; var q = orb(300, z[2]), f = i === 3 && j < 5 ? 1 : i === 3 ? 0 : 1; if (!f) return; chemin(ctx, q, X, 1, couleur(q), 2.6, i === 3 ? 0.55 : 0.75); if (q.sol){ var p = X(q.fin, RT); impact(p, q.fin, 1, i === 0 ? "4" : i === 1 ? "6" : "7,5 km/s"); } });
+      function impact(p, a, al, lab){ ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ D.disc(ctx, p[0], p[1], 5.5, "#ffffff"); D.disc(ctx, p[0], p[1], 3.8, RO); if (lab) D.T(ctx, lab, p[0] - Math.sin(a) * (lab.length > 3 ? 40 : 16), p[1] + Math.cos(a) * 17 + 2, {s: 15, w: 800, c: "#ffffff"}); }); ctx.restore(); }
+      montagne(ctx, cx - 26 * e, cy, rt, r0 - rt, e);
+      /* tir en cours */
+      var col = couleur(o), fini = o.sol && u >= 1, uu = Math.max(0, u), P = pos(o, o.sol || o.lib ? Math.min(1, uu) : uu % 1), B = X(P[0], P[1]), vol = u > 0;
+      if (vol) chemin(ctx, o, X, o.sol || o.lib ? Math.min(1, uu) : Math.min(1, uu), col, 3.4, 1); var rb = (mob ? 7.5 : 9) * D.clamp(Z * 1.3, 0.62, 1);
+      if (vol && !fini){ boulet(ctx, B[0], B[1], rb); }
+      if (fini){ var k2 = tps == null ? 1 : D.u(tps, on ? TR[j][1] : 0, (on ? TR[j][1] : 0) + 0.5); impact(B, o.fin, 1, on ? (j === 0 ? "4" : j === 1 ? "6" : "7,5 km/s") : ""); if (k2 < 1 && on) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = 1 - k2; ctx.strokeStyle = "#ff8a3c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(B[0], B[1], 6 + 22 * k2, 0, TAU); ctx.stroke(); ctx.restore(); }); }
+      var ts = on ? t - TR[j][0] : tir.tps || 0, rec = ts > 0 && ts < 0.5 ? Math.sin(Math.PI * Math.min(1, ts / 0.5)) : 0; canon(ctx, cx, sy, e, rec, n);
+      if (ts > 0 && ts < 0.75){ D.raw(ctx, function(){ for (i = 0; i < 6; i++){ var q = ts / 0.75, g = (i - 2.5) * 0.28; D.disc(ctx, cx + e * (8 + 44 * q * (0.6 + (i * 0.37) % 0.6)), sy + Math.sin(g) * 30 * q * e, e * (5 + 11 * q), "rgba(" + (n ? "190,205,225," : "140,152,168,") + (0.55 * (1 - q)) + ")"); } if (ts < 0.14) D.disc(ctx, cx + 8 * e, sy, 11 * e, "rgba(255,170,60,.95)"); }); }
+      /* poids et vitesse du boulet en vol */
+      var fl = vol && !fini && (on ? t > 16.8 && t < 21.3 || t > 26.2 : !o.sol || o.fin > 0.5); if (fl && Math.hypot(B[0] - cx, B[1] - sy) > 46 * e && B[1] < 470 && B[0] > 34 && B[0] < W - 56 && (B[1] > sy + 40 || B[0] > cx)){ var dx = cx - B[0], dy = cy - B[1], l = Math.hypot(dx, dy), o2 = pos(o, (o.sol || o.lib ? Math.min(0.999, uu) : uu % 1) + 0.0008), B2 = X(o2[0], o2[1]), tx = B2[0] - B[0], ty = B2[1] - B[1], m = Math.hypot(tx, ty) || 1, lp = Math.min(44, l * 0.5), A = function(ax, ay, c0, nm){ D.raw(ctx, function(){ D.arrow(ctx, B[0], B[1], ax, ay, "#ffffff", 7.5, 17); D.arrow(ctx, B[0], B[1], ax, ay, c0, 4.2, 14); var L2 = Math.hypot(ax - B[0], ay - B[1]); D.T(ctx, nm, D.clamp(ax + (ax - B[0]) / L2 * 13, 20, W - 20), ay + (ay - B[1]) / L2 * 13, {s: 17, w: 900, c: c0, halo: "rgba(255,255,255,.95)", hw: 5}); }); }; A(B[0] + dx / l * lp, B[1] + dy / l * lp, OR, "P"); A(B[0] + tx / m * 44, B[1] + ty / m * 44, BL, "v"); boulet(ctx, B[0], B[1], rb); }
+      ctx.restore();
+      /* flèche de la vitesse de tir, au-dessus du canon */
+      var fx0 = cx + 14 * e, fk = Math.min(13, (W - 20 - fx0) / 12), fx = fx0 + fk * v, fy = sy - 24 * e; G.F = [fx, fy, fx0, fk]; D.arrow(ctx, fx0, fy, fx, fy, BL, 4, 12); if (!on){ D.appel(ctx, fx, fy, 9, BL, T0); D.dot(ctx, fx, fy, BL, 6.5); } D.T(ctx, vt, cx - 14 * e, fy + 1, {s: 16, w: 800, c: BL, a: "right", halo: true});
+      D.T(ctx, "canon agrandi,", 16, 464, {s: 12.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "le reste à l'échelle", 16, 480, {s: 12.5, w: 700, c: D.MUT, a: "left"});
+      /* ---- jauge de vitesse à trois zones ---- */
+      var x0 = 12, y0 = 494, w0 = W - 24, J = G.J = {x: x0 + 20, y: y0 + 51, w: w0 - 40}, xv = function(z){ return J.x + D.clamp(z, 0, 12) / 12 * J.w; }, vm = o.vc * Math.sqrt(2 * RT / (RT + o.r0)), a1 = on ? D.u(t, 3.4, 3.9) : 1, a2 = on ? D.u(t, 11.5, 12) : 1, a3 = on ? D.u(t, 21.6, 22.1) : 1, xa = xv(vm), xb = xv(o.vl), ls = D.tw(ctx, "s'échappe", 14.5, 800), cs = Math.min((xb + J.x + J.w) / 2, x0 + w0 - 12 - ls / 2), l3 = cs - ls / 2 > (xa + xb) / 2 + D.tw(ctx, "orbite", 14.5, 800) / 2 + 8 ? "s'échappe" : "libre"; D.card(ctx, x0, y0, w0, 114);
+      D.raw(ctx, function(){ D.rr(ctx, J.x, J.y - 7, J.w, 14, 7); ctx.fillStyle = n ? "#31496d" : "#d9e0e9"; ctx.fill(); ctx.save(); D.rr(ctx, J.x, J.y - 7, J.w, 14, 7); ctx.clip(); [[J.x, xa, n ? "#8a4038" : "#f0b5ac", a1], [xa, xb, n ? "#1f7a5c" : "#8fd1b6", a2], [xb, J.x + J.w, n ? "#5b459c" : "#c9bdf0", a3]].forEach(function(z){ ctx.globalAlpha = z[3]; ctx.fillStyle = z[2]; ctx.fillRect(z[0], J.y - 7, z[1] - z[0], 14); }); ctx.restore(); });
+      var lb = [[(J.x + xa) / 2, "retombe", RO, a1], [(xa + xb) / 2, "orbite", VE, a2], [l3 === "libre" ? Math.min((xb + J.x + J.w) / 2, x0 + w0 - 32) : cs, l3, n ? "#b9a4f2" : "#6236c4", a3]]; lb.forEach(function(z){ if (z[3] > 0.02){ ctx.save(); ctx.globalAlpha *= z[3]; D.T(ctx, z[1], z[0], J.y - 28, {s: 14.5, w: 800, c: z[2]}); ctx.restore(); } else D.T(ctx, "?", z[0], J.y - 28, {s: 15, w: 800, c: D.MUT}); });
+      [0, 4, 8, 12].forEach(function(z){ D.T(ctx, "" + z, xv(z), J.y + 26, {s: 13.5, w: 700, c: D.MUT}); }); D.T(ctx, "vitesse de tir (km/s)", W / 2, J.y + 43, {s: 14, w: 700, c: D.MUT}); [[xa, a2], [xb, a3]].forEach(function(z){ if (z[1] > 0.5 && z[0] < J.x + J.w) D.line(ctx, [[z[0], J.y - 10], [z[0], J.y + 10]], D.INK, 2); });
+      if (!on) D.appel(ctx, xv(v), J.y, 10, BL, T0); D.dot(ctx, xv(v), J.y, BL, 9); V.end();
+      var res = o.sol ? "retombe au sol" : o.lib ? "s'échappe" : o.rond ? "orbite circulaire" : "orbite elliptique"; ro.set(0, on && t < 11 ? "?" : nz(o.vc) + " km/s"); ro.set(1, on && t < 21.4 ? "?" : nz(o.vl) + " km/s"); ro.set(2, on && !(o.sol ? u >= 1 : t > (o.lib ? 21.6 : 11.4)) ? "?" : res); ro.set(3, on && t < 3 ? "?" : o.sol ? "0 (impact)" : (o.rond ? D.fx(hk, 0) : D.fx((o.min - RT) / 1000, 0)) + " km"); ro.set(4, o.lib ? "∞" : (o.rond ? D.fx(hk, 0) : D.fx((o.max - RT) / 1000, 0)) + " km");
+      nt(on ? (t < 11.2 ? "Plus le boulet part vite, plus il va loin avant de toucher le sol. Modèle de Newton : pas d'air, Terre immobile." : t < 21.3 ? "v_c = √(G·M/r) ≈ 7,73 km/s à 300 km d'altitude. La seule force est le poids P, toujours dirigé vers le centre : le boulet est en chute libre permanente." : t < 24.8 ? "Vitesse de libération : √2 × 7,73 ≈ 10,93 km/s. La trajectoire ne se referme plus." : "Un satellite, c'est un boulet qui tombe sans jamais rencontrer le sol.") : o.lib ? "v ≥ √2·v_c ≈ " + nz(o.vl) + " km/s : le boulet échappe à l'attraction de la Terre (modèle sans air et sans autres astres)." : o.sol ? "Trop lent pour tourner : la trajectoire coupe le sol. Il faudrait au moins " + nz(vm) + " km/s depuis cette altitude ; l'orbite est ronde à v_c = " + nz(o.vc) + " km/s." : o.rond ? "v ≈ v_c = √(G·M/r) ≈ " + nz(o.vc) + " km/s : orbite circulaire. Le boulet tombe en permanence, mais le sol s'incurve sous lui." : v < o.vc ? "v est un peu plus petite que v_c, mais le point le plus bas reste au-dessus du sol : ellipse, le canon est au point le plus haut." : "v est entre v_c et √2·v_c : ellipse, le canon est au point le plus bas.", on ? "" : o.sol ? "warn" : "ok"); }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var o = orb(+hs.value, +vs.value), du = o.sol ? 0.7 + 3.2 * Math.sqrt(o.fin / Math.PI) : o.lib ? 3.4 : D.clamp(5.6 * Math.pow(o.T / 5423, 0.35), 5, 14); if (!dr){ tir.tps = (tir.s > 0 ? tir.tps || 0 : 0) + dt; tir.s += dt / du; if ((o.sol || o.lib) && tir.s > 1 + 1.3 / du){ tir.s = 0; } } else { tir.s = 0; tir.tps = 0; } } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c07-newton> */
 
 
 /* <v8 p5-c07-kepler> */

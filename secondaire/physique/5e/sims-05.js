@@ -606,82 +606,82 @@ SFA.sim({
   }
 });
 
+/* <v8 p5-c05-tir> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la trajectoire au trait, ses deux projections, v_x et v_y dans l'équation, sur la balle et sur le graphe de dessous */
+var M = D.M, H = 620, g = 9.81;
 SFA.sim({
   id: "p5-c05-tir", ch: "c05", tag: "Projectile",
   titre: "Tir oblique : x(t) uniforme, y(t) uniformément accéléré",
-  resume: "Angle, vitesse, hauteur → trajectoire, portée, flèche. Atteins la cible.",
-  but: "Règle l'angle et la vitesse, puis tire. Atteins la cible (à ± 2 m). Essaie deux angles complémentaires (par exemple 30° et 60°) : que remarques-tu sur la portée ? Regarde les deux petits graphes de vitesse.",
+  resume: "À 25 m/s et 45° : 17,7 m/s à l'horizontale du début à la fin, 9,81 m/s de moins chaque seconde à la verticale, 63,7 m de portée.",
+  but: "Tire la pointe de la flèche de départ pour régler l'angle et la vitesse, glisse le point du graphe pour choisir l'instant. Regarde les marques au sol (pas égaux) et sur l'axe vertical (pas inégaux). Essaie deux angles complémentaires (par exemple 30° et 60°) : que remarques-tu sur la portée ?",
   aRetenir: "Sans frottement : v<sub>x</sub> = v₀·cos α reste constante ; v<sub>y</sub> = v₀·sin α − g·t varie linéairement. Portée (départ au sol) R = v₀²·sin(2α)/g, maximale à 45°. Flèche H = v₀²·sin²α/(2g).",
   piege: "À une vitesse de départ donnée, α et 90° − α donnent la même portée (si le départ est au sol), mais pas la même flèche ni la même durée. Au sommet, v<sub>y</sub> = 0 mais v<sub>x</sub> ≠ 0 : la vitesse n'est pas nulle.",
   build: function(k, S){
-    var c = k.canvas(300), gr = k.canvas(150);
-    var al = k.slider("Angle de tir", 5, 85, 1, 45, "°");
-    var v0 = k.slider("Vitesse initiale", 5, 40, 1, 25, "m/s");
-    var h0 = k.slider("Hauteur de départ", 0, 20, 1, 0, "m");
-    var cp = k.toggle("Montrer l'angle complémentaire (90° − α)", false);
-    var ro = k.readouts(["Portée", "Flèche (hauteur max)", "Durée du vol", "Vitesse à l'arrivée", "vₓ (constante)"]);
-    var cibles = [25, 45, 70, 100], ci = 0, nt = k.note("", ""), wins = 0, tries = 0, counted = true;
-    k.button("Nouvelle cible", function(){ ci = (ci + 1) % cibles.length; tt = 0; counted = true; });
-    var tt = 0, lp = k.loop(function(dt){ tt += dt; var T = calc(al.value).T; if (!counted && tt >= T){ counted = true; tries++; if (Math.abs(calc(al.value).R - cibles[ci]) <= 2) wins++; } if (tt > T + 0.3) lp.pause(); k.redraw(); });
-    k.button("Tirer", function(){ tt = 0; counted = false; lp.play(); }, true);
-    function calc(a){
-      var A = a * Math.PI / 180, g = P5.g, vy = v0.value * Math.sin(A), vx = v0.value * Math.cos(A), H = h0.value;
-      var T = (vy + Math.sqrt(vy * vy + 2 * g * H)) / g;
-      return {vx: vx, vy: vy, T: T, R: vx * T, Hm: H + vy * vy / (2 * g), vend: Math.sqrt(v0.value * v0.value + 2 * g * H)};
-    }
-    function nice(x){ var p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1.5 ? 1 : m <= 3.5 ? 2 : m <= 7.5 ? 5 : 10) * p; }
-    var G = {x: 0, y: 0, ox: 0, oy: 0, kv: 4};
-    /* manipulation directe : on tire la pointe du vecteur vitesse de départ (angle et vitesse) */
-    P5x.drag(c, k, function(){ return [{x: G.x, y: G.y, r: 34, set: function(px, py){ var dx = px - G.ox, dy = G.oy - py; if (dx < 4) dx = 4; al.set(Math.round(P5.clamp(Math.atan2(dy, dx) * 180 / Math.PI, 5, 85))); v0.set(Math.round(P5.clamp(Math.hypot(dx, dy) / G.kv, 5, 40))); }}]; });
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, g = P5.g, r = calc(al.value), r2 = calc(90 - al.value);
-      P5x.sky(c, "#e9f3fc", "#f7fbff");
-      var xm = Math.max(r.R, cp.value ? r2.R : 0, cibles[ci], 20) * 1.1, ym = Math.max(r.Hm, cp.value ? r2.Hm : 0, 8) * 1.15;
-      var L = 40, B = 34, u = Math.min((c.W - L - 16) / xm, (c.H - B - 16) / ym);
-      function X(x){ return L + x * u; } function Y(y){ return c.H - B - y * u; }
-      var step = nice(xm / 6);
-      ctx.fillStyle = "#cfe6cf"; ctx.fillRect(0, c.H - B, c.W, B); ctx.fillStyle = "#8fbf93"; ctx.fillRect(0, c.H - B, c.W, 3);
-      ctx.fillStyle = "#5f6b7a"; ctx.font = "600 11.5px Mulish, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-      for (var gx = 0; gx <= xm; gx += step){ S.draw.line(c, X(gx), c.H - B, X(gx), c.H - B + 5, pal.grey, 1.2); ctx.fillText(S.fmt(gx, 0), X(gx), c.H - B + 8); }
-      S.draw.text(c, "x (m)", c.W - 12, c.H - 9, {size: 11.5, color: pal.grey, align: "right"});
-      if (h0.value > 0){ ctx.fillStyle = P5x.lin(ctx, 0, Y(h0.value), 0, c.H - B, [[0, "#b9a07c"], [1, "#8d7655"]]); ctx.fillRect(L - 18, Y(h0.value), 18, h0.value * u); }
-      function path(rr, col, dash, tmax){
-        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath();
-        for (var i = 0; i <= 120; i++){ var t = Math.min(rr.T, tmax == null ? rr.T : tmax) * i / 120, x = rr.vx * t, y = h0.value + rr.vy * t - 0.5 * g * t * t; if (i === 0) ctx.moveTo(X(x), Y(y)); else ctx.lineTo(X(x), Y(Math.max(y, 0))); }
-        ctx.stroke(); ctx.restore();
-      }
-      path(r, "rgba(31,75,158,.28)", [6, 5]); if (cp.value) path(r2, pal.red, [6, 4]);
-      if (tt > 0) path(r, pal.acc, null, tt);
-      /* cible : disque tricolore posé au sol */
-      var D = cibles[ci], tw = Math.max(5, 4 * u), okHit = Math.abs(r.R - D) <= 2;
-      ctx.fillStyle = "rgba(46,107,85,.22)"; ctx.fillRect(X(D - 2), c.H - B - 9, X(D + 2) - X(D - 2), 9);
-      [[1, "#c0321d"], [0.66, "#fff"], [0.33, "#c0321d"]].forEach(function(e){ ctx.fillStyle = e[1]; ctx.beginPath(); ctx.ellipse(X(D), c.H - B - 2, Math.max(6, 2.8 * u) * e[0], 6 * e[0], 0, 0, 7); ctx.fill(); });
-      P5x.tag(c, "cible " + D + " m", X(D), c.H - B - 34, pal.green, {size: 11.5});
-      /* canon / vecteur vitesse de départ */
-      var kv = Math.min(4, 90 / Math.max(v0.value, 1) + 1.2) , ox = X(0), oy = Y(h0.value), A = al.value * Math.PI / 180, len = v0.value * 3.2;
-      G.kv = 3.2; G.ox = ox; G.oy = oy; G.x = ox + len * Math.cos(A); G.y = oy - len * Math.sin(A);
-      P5.vec(c, ox, oy, G.x, G.y, pal.amber, "", {w: 3});
-      P5x.handle(c, G.x, G.y, pal.amber, 7.5);
-      ctx.save(); ctx.translate(ox, oy); ctx.rotate(-A); ctx.fillStyle = "#4b5868"; P5x.rr(ctx, -4, -5, 24, 10, 3); ctx.fill(); ctx.restore(); S.draw.dot(c, ox, oy, 6, "#33405a");
-      P5x.tag(c, S.fmt(al.value, 0) + " ° · " + S.fmt(v0.value, 0) + " m/s", ox + 14, Math.max(24, oy + 16), "#8a5200", {align: "left", size: 11});
-      /* balle */
-      var t = Math.min(tt, r.T), bx = r.vx * t, by = h0.value + r.vy * t - 0.5 * g * t * t;
-      if (tt > 0){ P5x.ball(c, X(bx), Y(Math.max(by, 0)) - 0, 7, pal.amber);
-        if (tt < r.T){ P5.vec(c, X(bx), Y(by), X(bx) + r.vx * 2.2, Y(by), pal.green, "", {w: 2.2}); P5.vec(c, X(bx), Y(by), X(bx), Y(by) - (r.vy - g * t) * 2.2, pal.red, "", {w: 2.2}); } }
-      P5x.hint(c, "Tire la pointe orange : angle et vitesse · " + wins + " touché(s) sur " + tries, {y: 14, size: 11.5});
-      if (tt >= r.T && tt > 0) P5x.banner(c, okHit ? "Touché !" : "Portée " + S.fmt(r.R, 1) + " m : " + (r.R < D ? "trop court" : "trop long"), okHit ? pal.green : pal.red, 38);
-      /* graphe vitesses */
-      gr.clear();
-      var vm = Math.max(v0.value, Math.abs(r.vy - g * r.T), 10) * 1.05, ax = S.draw.axes(gr, {x0: 0, x1: Math.max(r.T, 1), y0: -vm, y1: vm, xl: "t (s)", yl: "v (m/s)", l: 46});
-      S.draw.line(gr, ax.X(0), ax.Y(r.vx), ax.X(r.T), ax.Y(r.vx), pal.green, 2.8);
-      S.draw.line(gr, ax.X(0), ax.Y(r.vy), ax.X(r.T), ax.Y(r.vy - g * r.T), pal.red, 2.8);
-      P5x.tag(gr, "vₓ constante", ax.X(r.T) - 6, ax.Y(r.vx) - 12, pal.green, {size: 11, align: "right"}); P5x.tag(gr, "v_y diminue de g chaque seconde", ax.X(r.T) - 6, ax.Y(r.vy - g * r.T) + 14, pal.red, {size: 11, align: "right"});
-      if (tt > 0) S.draw.dot(gr, ax.X(t), ax.Y(r.vy - g * t), 5, pal.red);
-      ro.set(0, S.fmt(r.R, 1) + " m"); ro.set(1, S.fmt(r.Hm, 1) + " m"); ro.set(2, S.fmt(r.T, 2) + " s"); ro.set(3, S.fmt(r.vend, 1) + " m/s"); ro.set(4, S.fmt(r.vx, 1) + " m/s");
-      nt.set("<b>Cible à " + D + " m.</b> " + (okHit ? "Touché : portée " + S.fmt(r.R, 1) + " m. Y a-t-il un second angle qui marche aussi ?" : "Portée actuelle : " + S.fmt(r.R, 1) + " m (" + (r.R < D ? "trop court" : "trop long") + ")."), okHit ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = null, tau = 0, hold = 0, play = true;
+    var al = k.slider("Angle de tir", 5, 85, 1, 45, "°", tire), v0 = k.slider("Vitesse initiale", 5, 40, 1, 25, "m/s", tire), h0 = k.slider("Hauteur de départ", 0, 20, 1, 0, "m", tire), cp = k.toggle("Montrer l'angle complémentaire (90° − α)", false, tire);
+    k.button("Tirer", tire, true);
+    var demo = D.demo(k, function(){ v0.set(25); h0.set(0); cp.set(false); drive(0); }), ro = k.readouts(["Portée", "Flèche (hauteur max)", "Durée du vol", "Vitesse à l'arrivée", "vₓ (constante)"]), nt = D.note(k);
+    function tire(){ demo.stop(); if (!drag){ tau = 0; hold = 0; play = true; } }
+    function calc(a){ var A = a * Math.PI / 180, r = {a: a, v: +v0.value, h: +h0.value}; r.vx = r.v * Math.cos(A); r.vy = r.v * Math.sin(A); r.T = (r.vy + Math.sqrt(r.vy * r.vy + 2 * g * r.h)) / g; r.R = r.vx * r.T; r.H = r.h + r.vy * r.vy / (2 * g); r.ve = Math.sqrt(r.v * r.v + 2 * g * r.h); return r; }
+    function en(r, t){ t = D.clamp(t, 0, r.T); return [r.vx * t, Math.max(0, r.h + r.vy * t - g * t * t / 2), r.vy - g * t]; }
+    /* ---- démo ---- */
+    function drive(t){ var a = t >= 19.4 && t < 23.6 ? 30 : 45, s = 1.802; if (+al.value !== a) al.set(a);
+      tau = t < 4.4 ? t - 0.5 : t < 8.4 ? t - 4.6 : t < 12.4 ? t - 8.6 : t < 16 ? Math.min(s, (t - 12.5) * 1.5) : t < 19.4 ? s + (t - 16.1) * 1.2 : t < 23.6 ? (t - 19.7) * 1.35 : t - 24.3; if (tau < 0) tau = 0; }
+    var TI = [[0, "Qu'est-ce qui change en vol ?"],
+      [4.4, [["Horizontale : "], ["toujours 17,7 m/s", "BL"]], ["au sol, des pas égaux toutes les 0,4 s", "des pas égaux au sol"]],
+      [8.4, [["Verticale : "], ["elle diminue", "OR"]], ["9,81 m/s de moins chaque seconde"]],
+      [12.4, [["Au sommet : "], ["verticale à zéro", "OR"]], ["la balle avance encore, à 17,7 m/s"]],
+      [16, [["Portée : "], ["63,7 m", "VE"]], ["partie à 25 m/s, sous un angle de 45°", "à 25 m/s et 45°"]],
+      [19.4, "30° ou 60° : même portée", ["55,2 m, mais pas le même sommet"]],
+      [23.6, "Seule la vitesse verticale change", ["le poids est vertical : rien ne freine l'horizontale", "le poids agit à la verticale"]]];
+    /* ---- gestes ---- */
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, z){ var p = V.pt(z), A = G.A, B = G.B, n = G.tip && Math.hypot(p.x - G.tip[0], p.y - G.tip[1]) < 30 ? "v" : B && p.x > B.L - 10 && p.x < B.R + 10 && p.y > B.T - 10 && p.y < B.B + 18 ? "t" : null; if (type === "move"){ c.cv.style.cursor = n === "v" ? "grab" : n ? "ew-resize" : "default"; return; }
+      if (type === "down" && n){ drag = n; demo.stop(); play = false; if (n === "v") tau = 0; }
+      if (drag === "v" && type === "drag"){ var dx = Math.max(2, p.x - A.X(0)), dy = A.Y(+h0.value) - p.y; al.set(D.clamp(Math.round(Math.atan2(dy, dx) * 180 / Math.PI), 5, 85)); v0.set(D.clamp(Math.round(Math.hypot(dx, dy) / KV), 5, 40)); tau = 0; } if (drag === "t" && (type === "down" || type === "drag")) tau = D.clamp(B.ix(p.x), 0, calc(+al.value).T);
+      if (type === "up"){ if (drag === "v"){ tau = 0; play = true; hold = 0; } drag = null; } });
+    var KV = 2.5;
+    function vecteur(ctx, x, y, dx, dy, col, i, al2, d, W){ if (Math.hypot(dx, dy) < 7 || al2 < 0.02) return; if (W && x + dx + d[0] > W - 20) d = [-dx / 2 + 4, -17]; ctx.save(); ctx.globalAlpha *= al2; M.fl(ctx, x, y, x + dx, y + dy, col, 2.8); M.nomvec(ctx, "v", i, x + dx + d[0], y + dy + d[1], 18, col, "center"); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), r = calc(+al.value), r2 = calc(90 - r.a), duo = on ? t >= 19.4 && t < 23.6 : cp.value && r.a !== 45, f1 = function(v){ return D.fx(v, 1); }, f2 = function(v){ return D.fx(v, v < 1 ? 2 : 1); }, tt = D.clamp(tau, 0, r.T), q = en(r, tt), n = function(a, b){ return on ? Math.min(D.u(t, a, a + 0.4), 1 - D.u(t, b - 0.3, b)) : 0; }, i;
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Portée : "], [f2(r.R) + " m", "VE"]], duo ? ["à " + r.a + "° comme à " + r2.a + "°" + (r.h ? " ? non : " + f2(r2.R) + " m, car le départ est en hauteur" : " : la même"), r.h ? "à " + r2.a + "° : " + f2(r2.R) + " m" : "la même à " + r2.a + "°"] : ["sommet à " + D.fx(r.H, r.H < 0.1 ? 3 : r.H < 1 ? 2 : 1) + " m, vol de " + D.fx(r.T, 2) + " s"]);
+      /* ---- équations, à la même place : vitesses, ou portée ---- */
+      var por = on ? (t >= 16 && t < 23.6 ? 1 : 0) : 0, es = mob ? 24 : 30; if (por){ var sn = Math.sin(2 * r.a * Math.PI / 180); M.eq(ctx, duo ? [["*R*", "VE"], " = ", {f: ["25^{2} × sin 60°", "9,81"]}, " = ", ["55,2 m", "VE"]] : [["*R*", "VE"], " = ", {f: [["*v*_{0}^{2} sin 2*α*"], "*g*"]}, " = ", [f2(r.R) + " m", "VE"]], W / 2, 122, {s: mob ? 32 : 38, mx: W - 36}); }
+      else { var fx0 = on && t >= 8.4 && t < 16 ? 0.35 : 1, fy0 = on && t >= 4.4 && t < 8.4 ? 0.35 : 1, E1 = [["*v*_{x}", "BL"], " = *v*_{0} cos *α* = ", [f1(r.vx) + " m/s", "BL"]], E2 = [["*v*_{y}", "OR"], " = *v*_{0} sin *α* − *g* *t* = ", [f1(Math.abs(q[2]) < 0.05 ? 0 : q[2]) + " m/s", "OR"]], w2, xl; while ((w2 = M.eqb(ctx, [["*v*_{y}", "OR"], " = *v*_{0} sin *α* − *g* *t* = −00,0 m/s"], es).w) > W - 42) es -= 0.5; xl = (W - w2) / 2; ctx.save(); ctx.globalAlpha *= fx0; M.eq(ctx, E1, xl, 104, {s: es, a: "left"}); ctx.restore(); ctx.save(); ctx.globalAlpha *= fy0; M.eq(ctx, E2, xl, mob ? 138 : 143, {s: es, a: "left"}); ctx.restore(); }
+      /* ---- trajectoire, même échelle sur les deux axes ---- */
+      var xm = on ? 74 : Math.max(r.R, duo ? r2.R : 0, 6) * 1.16, ym = on ? 25.5 : Math.max(r.H, duo ? r2.H : 0, 2) * 1.08, L = 46, yG = mob ? 332 : 374, u = Math.min((W - L - 26) / xm, (yG - (mob ? 184 : 188)) / ym), st = D.nice(Math.max(xm * 0.19, 34 / u)), xt = [], yt = []; xm = (W - L - 26) / u; ym = Math.max(ym, 30 / u); for (i = 1; i * st <= xm; i++) xt.push([i * st, (xm - i * st) * u < 46 ? null : D.nz(i * st, 1)]); for (i = 1; i * st <= ym; i++) yt.push([i * st, r.h > 0 && Math.abs(i * st - r.h) * u < 13 ? null : D.nz(i * st, 1)]);
+      var A = G.A = M.axes(ctx, {L: L, R: L + xm * u, T: yG - ym * u, B: yG, x0: 0, x1: xm, y0: 0, y1: ym, xt: xt, yt: yt, nx: "*x* (m)", nxb: 1}); M.T(ctx, "*y* (m)", 11, A.T - 20, {s: 14.5}); if (r.h > 0){ M.line(ctx, [[A.X(0), yG], [A.X(0), A.Y(r.h)]], "EN", 4); M.appui(ctx, A.X(0), A.Y(r.h), A.X(0) - 22, A.Y(r.h), "EN"); }
+      function arc(s, tmax, col, w, dash){ var P = [], j, m = 90; for (j = 0; j <= m; j++){ var e = en(s, tmax * j / m); P.push([A.X(e[0]), A.Y(e[1])]); } M.line(ctx, P, col, w, dash); }
+      arc(r, r.T, M.pale(ctx, "EN", 0.72), 1.6, [5, 5]); if (duo) arc(r2, r2.T, M.pale(ctx, "EN", 0.72), 1.6, [5, 5]);
+      /* positions toutes les 0,4 s et leurs projections */
+      var dt = [0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.8].filter(function(z){ return r.T / z <= 13; })[0] || 0.8, px = on ? Math.max(n(4.4, 8.4), n(23.9, 28.5)) : 1, py = on ? Math.max(n(8.4, 12.4), n(23.9, 28.5)) : 1; if (!duo) for (i = 0; i * dt <= tt + 1e-9; i++){ var e = en(r, i * dt), X = A.X(e[0]), Y = A.Y(e[1]); if (px > 0){ ctx.save(); ctx.globalAlpha *= px; M.line(ctx, [[X, Y], [X, yG]], M.pale(ctx, "BL", 0.55), 1); M.line(ctx, [[X, yG - 7], [X, yG + 1]], "BL", 3); ctx.restore(); } if (py > 0){ ctx.save(); ctx.globalAlpha *= py; M.line(ctx, [[X, Y], [A.X(0), Y]], M.pale(ctx, "OR", 0.6), 1); M.line(ctx, [[A.X(0) - 1, Y], [A.X(0) + 7, Y]], "OR", 3); ctx.restore(); } }
+      arc(r, tt, "EN", 2.8); if (!duo) for (i = 0; i * dt <= tt + 1e-9; i++){ e = en(r, i * dt); M.pt(ctx, A.X(e[0]), A.Y(e[1]), M.pale(ctx, "EN", 0.35), 3); }
+      if (duo){ var t2 = D.clamp(tau, 0, r2.T), e2 = en(r2, t2); arc(r2, t2, "EN", 2.8); var a1 = en(r, r.T / 2), a2 = en(r2, r2.T / 2); M.T(ctx, r.a + "°", A.X(a1[0]), A.Y(a1[1]) + (r.a < 45 ? 18 : -16), {s: 18, c: "VE", a: "center"}); M.T(ctx, r2.a + "°", A.X(a2[0]), A.Y(a2[1]) + (r2.a < 45 ? 18 : -16), {s: 18, c: "VE", a: "center"}); M.pt(ctx, A.X(e2[0]), A.Y(e2[1]), "EN", 6.5); }
+      /* balle et ses deux vitesses */
+      var bx = A.X(q[0]), by = A.Y(q[1]), vole = tt < r.T - 1e-6, av = on ? (duo || t >= 16 && t < 19.4 ? 0 : 1) : 1, z0 = tt < 0.02 && !on; if (vole && av > 0 && !z0 && !duo){ var bas = q[2] < 0 ? D.clamp((yG + 4 - (by - q[2] * KV)) / 12, 0, 1) : 1; vecteur(ctx, bx, by, r.vx * KV, 0, "BL", "x", (on && t >= 8.4 && t < 12.4 ? 0.3 : 1) * D.clamp((yG - by - 8) / 8, 0, 1), [17, r.vx * KV > 12 ? 1 : 10], W); vecteur(ctx, bx, by, 0, -q[2] * KV, "OR", "y", (on && t >= 4.4 && t < 8.4 ? 0.3 : 1) * bas, [q[2] > 0 ? 0 : -18, q[2] > 0 ? -12 : -2]); } M.pt(ctx, bx, by, "EN", 7);
+      if (on && t > 13.9 && t < 16) M.T(ctx, "sommet", bx, by + 20, {s: 16, c: "GR", a: "center", st: "i"});
+      /* flèche de départ et angle */
+      G.tip = null; if (!on && (drag === "v" || tt < 0.02 || !play && drag !== "t" && tt < 0.02)){ var g0 = A.X(0), g1 = A.Y(r.h), ca = Math.cos(r.a * Math.PI / 180), sa = Math.sin(r.a * Math.PI / 180), xx = g0 + r.v * KV * ca, yy = g1 - r.v * KV * sa; M.fl(ctx, g0, g1, xx, yy, "EN", 3); M.angle(ctx, g0, g1, 26, -r.a * Math.PI / 180, 0, "VE"); M.T(ctx, r.a + "°", g0 + 34, g1 - 9, {s: 16, c: "VE"}); M.poi(ctx, xx, yy, "EN", 7, drag ? null : T0); G.tip = [xx, yy]; }
+      else if (!on && vole){ var x1 = A.X(0) + r.v * KV * Math.cos(r.a * Math.PI / 180), y1 = A.Y(r.h) - r.v * KV * Math.sin(r.a * Math.PI / 180); M.fl(ctx, A.X(0), A.Y(r.h), x1, y1, M.pale(ctx, "EN", 0.5), 2); M.poi(ctx, x1, y1, "EN", 6); G.tip = [x1, y1]; } else if (!on){ x1 = A.X(0) + r.v * KV * Math.cos(r.a * Math.PI / 180); y1 = A.Y(r.h) - r.v * KV * Math.sin(r.a * Math.PI / 180); M.fl(ctx, A.X(0), A.Y(r.h), x1, y1, "EN", 2.4); M.poi(ctx, x1, y1, "EN", 7, T0); G.tip = [x1, y1]; }
+      /* portée cotée */
+      var cr = on ? (t > 17.2 && t < 19.4 ? D.u(t, 17.2, 17.6) : duo && t > 22.9 ? D.u(t, 22.9, 23.2) : 0) : (vole ? 0 : 1); if (cr > 0 && r.R * u > 20){ ctx.save(); ctx.globalAlpha *= cr; M.line(ctx, [[A.X(0), yG + 4], [A.X(0), yG + 42]], "VE", 1); M.line(ctx, [[A.X(r.R), yG + 4], [A.X(r.R), yG + 42]], "VE", 1); M.cote(ctx, A.X(0), yG + 35, A.X(r.R), yG + 35, "*R* = " + f2(r.R) + " m", "VE", 17); ctx.restore(); }
+      /* ---- v(t) ---- */
+      var vm = Math.max(r.v, Math.abs(r.vy - g * r.T), duo ? r2.v : 0, 4) * 1.06, Tm = on ? 4.5 : Math.max(r.T, duo ? r2.T : 0, 0.3) * 1.04, sx = D.nice(Tm / 4.5), sy = D.nice(vm / 1.4), yv = [], B = {L: 46, R: W - 52, T: yG + 72, B: 566}; for (i = -2; i <= 2; i++) if (Math.abs(i * sy) <= vm && i) yv.push([i * sy, D.nz(i * sy, 1)]);
+      B = G.B = M.axes(ctx, {L: B.L, R: B.R, T: B.T, B: B.B, x0: 0, x1: Tm, y0: -vm, y1: vm, yt: yv}); M.T(ctx, "vitesse (m/s)", B.L + 10, B.T - 11, {s: 15}); M.T(ctx, "*t* (s)", W - 16, B.B + 13, {s: 16, a: "right"}); for (i = 1; i * sx <= Tm; i++){ M.line(ctx, [[B.X(i * sx), B.ay - 3.5], [B.X(i * sx), B.ay + 3.5]], "EN", 1.2); M.line(ctx, [[B.X(i * sx), B.B], [B.X(i * sx), B.B + 4]], "GR", 1); M.T(ctx, D.nz(i * sx, 2), B.X(i * sx), B.B + 13, {s: 14, c: "GR", a: "center"}); }
+      if (!duo || !on){ M.line(ctx, [[B.X(0), B.Y(r.vx)], [B.X(r.T), B.Y(r.vx)]], M.pale(ctx, "BL", 0.65), 1.4); M.line(ctx, [[B.X(0), B.Y(r.vy)], [B.X(r.T), B.Y(r.vy - g * r.T)]], M.pale(ctx, "OR", 0.65), 1.4);
+        M.line(ctx, [[B.X(0), B.Y(r.vx)], [B.X(tt), B.Y(r.vx)]], "BL", 3); M.line(ctx, [[B.X(0), B.Y(r.vy)], [B.X(tt), B.Y(q[2])]], "OR", 3); if (on) { M.pt(ctx, B.X(tt), B.Y(r.vx), "BL", 5.5); M.pt(ctx, B.X(tt), B.Y(q[2]), "OR", 5.5); } else { M.line(ctx, [[B.X(tt), B.Y(r.vx)], [B.X(tt), B.Y(q[2])]], "GR", 1, [3, 3]); M.poi(ctx, B.X(tt), B.Y(r.vx), "BL", 6); M.poi(ctx, B.X(tt), B.Y(q[2]), "OR", 6, drag ? null : T0); }
+        var ye = B.Y(r.vx), yf = B.Y(r.vy - g * r.T), xe = Math.min(W - 22, B.X(r.T) + (on ? 12 : 15)); if (Math.abs(ye - yf) < 18) yf = ye + 18; M.T(ctx, "*v*_{x}", xe, ye - 1, {s: 18, c: "BL"}); M.T(ctx, "*v*_{y}", xe, Math.min(B.B - 2, yf - 3), {s: 18, c: "OR"}); }
+      else { [[r, tau], [r2, tau]].forEach(function(s){ var e = D.clamp(s[1], 0, s[0].T); M.line(ctx, [[B.X(0), B.Y(s[0].vx)], [B.X(e), B.Y(s[0].vx)]], "BL", 2.6); M.line(ctx, [[B.X(0), B.Y(s[0].vy)], [B.X(e), B.Y(s[0].vy - g * e)]], "OR", 2.6); M.pt(ctx, B.X(e), B.Y(s[0].vx), "BL", 4.5); M.pt(ctx, B.X(e), B.Y(s[0].vy - g * e), "OR", 4.5); if (B.X(e) > B.L + 120) M.T(ctx, s[0].a + "°", B.X(e) + 9, B.Y(s[0].vx) - 12, {s: 15, c: "BL"}); }); }
+      M.leg(ctx, W, 603, mob ? [["*v*_{x} : horizontale", "BL"], ["*v*_{y} : verticale", "OR"], ["*R* : portée", "VE"]] : [["*v*_{x} : vitesse horizontale", "BL"], ["*v*_{y} : vitesse verticale", "OR"], ["*R* : portée", "VE"]], mob ? 14 : 16); V.end();
+      var a = on && t < 16; ro.set(0, a ? "?" : f2(r.R) + " m"); ro.set(1, a ? "?" : D.fx(r.H, r.H < 0.1 ? 3 : r.H < 1 ? 2 : 1) + " m"); ro.set(2, a ? "?" : D.fx(r.T, 2) + " s"); ro.set(3, a ? "?" : D.fx(r.ve, 1) + " m/s"); ro.set(4, on && t < 4.4 ? "?" : D.fx(r.vx, 1) + " m/s");
+      nt(a ? "Une marque toutes les 0,4 s. Frottement de l'air négligé." : r.h ? "Départ à " + r.h + " m de haut : la balle arrive plus vite (" + f1(r.ve) + " m/s) qu'elle n'est partie, et la formule R = v₀²·sin(2α)/g ne suffit plus. Frottement de l'air négligé." : "R = v₀²·sin(2α)/g = " + r.v + "² × sin(" + 2 * r.a + "°) / 9,81 ≈ " + f2(r.R) + " m. Une marque toutes les " + D.nz(dt, 2) + " s. Frottement de l'air négligé."); }
+    k.draw(render);
+    k.loop(function(){ var d = tick(); T0 += d; if (demo.on){ demo.t += d; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (play && !drag){ var T = Math.max(calc(+al.value).T, cp.value ? calc(90 - +al.value).T : 0); if (hold < 0.9) hold += d; else if (tau < T) tau = Math.min(T, tau + d * Math.max(1, T / 4.5)); else if ((hold += d) > 3.6){ hold = 0; tau = 0; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c05-tir> */
 
 SFA.sim({
   id: "p5-c05-blocs", ch: "c05", tag: "Course",
@@ -812,7 +812,7 @@ SFA.sim({
       [21.8, "L'air raccourcit le vol", ["et il déforme la parabole : la chute est plus raide", "et la chute est plus raide"]]];
     /* ---- gestes : pointe de la flèche de départ ---- */
     var A0 = -1.30, LU = 2.62;
-    c.pointer(function(type, q){ var p = V.pt(q), h = G.tip && Math.hypot(p.x - G.tip[0], p.y - G.tip[1]) < 32; if (orb.geste(type, p, h || p.y > 398)) return; if (type === "move"){ c.cv.style.cursor = h ? "grab" : p.y < 398 ? "grab" : "default"; return; } if (type === "down" && h){ drag = true; frappe(); }
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.tip && Math.hypot(p.x - G.tip[0], p.y - G.tip[1]) < 32; if (orb.geste(type, p, h || p.y > 398)) return; if (type === "move"){ c.cv.style.cursor = h ? "pointer" : p.y < 398 ? "grab" : "default"; return; } if (type === "down" && h){ drag = true; frappe(); }
       if (drag && type === "drag" && G.Y){ var Y = G.Y, o = Y.I(0, 0, 0), e = Y.I(1, 0, 0), ua = e[0] - o[0], a = (p.x - o[0]) / ua, y0 = Y.I(a, 0, 0)[1], cc = (y0 - p.y) / Y.vz, da = Math.max(0.01, a - A0); al.set(D.clamp(Math.round(Math.atan2(cc, da) * 180 / Math.PI), 5, 80)); v0.set(D.clamp(Math.round(Math.hypot(cc, da) / KF), 20, 80)); z = 0; } if (type === "up") drag = false; });
     var KF = 0.0098;
     /* ---- maquette ---- */

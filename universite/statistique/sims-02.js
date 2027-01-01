@@ -146,7 +146,7 @@ SFA.sim({
   id: "us-c02-frequence", ch: "c02", tag: "Loi des grands nombres",
   titre: "La fréquence se stabilise : jusqu'à quand les écarts durent-ils ?",
   resume: "Des points tombent au hasard sur un disque dont 30 % est vert : la fréquence de points verts saute, puis se resserre lentement autour de p.",
-  but: "Chaque point est un essai (par exemple un patient traité) : c'est un succès s'il tombe dans la zone verte, dont la part vaut p. Glisse le bord de la zone verte pour changer p, glisse sur le graphique pour revenir en arrière, puis lance une autre série.",
+  but: "Chaque point est un essai (un tir au hasard, comme un patient traité) : c'est un succès s'il tombe dans la zone verte, dont la part vaut p. Glisse le bord de la zone verte pour changer p, glisse sur le graphique pour revenir en arrière, puis lance une autre série.",
   aRetenir: "La fréquence relative tend vers p quand n grandit (loi des grands nombres). Les fluctuations sont de l'ordre de √(p(1−p)/n) : 100 fois plus d'essais pour 10 fois moins d'écart.",
   piege: "La loi des grands nombres ne « rattrape » pas les écarts passés : après une série de succès, la probabilité du prochain essai reste p. Le nombre de succès en trop peut même grandir pendant que la fréquence se rapproche de p.",
   build: function(k, S){
@@ -166,15 +166,11 @@ SFA.sim({
     function start(){ st.go = false; p.set(0.3); if (st.seed !== GR) tire(GR); drive(0); }
     /* n se déduit du temps : 10 essais un par un, puis 100, puis 5 000 */
     function drive(t){ var n, L = function(a, b, u){ return Math.round(a * Math.pow(b / a, u)); }; n = t < 3.5 ? Math.min(10, 2 + Math.floor(t / 0.4)) : t < 7.2 ? 10 : t < 9.5 ? L(10, 100, D.u(t, 7.2, 9.4)) : t < 13.2 ? 100 : L(100, NM, D.u(t, 13.2, 16.4)); if (n !== st.n){ st.n = n; st.ping = st.T; } }
-    var TI = [[0, "La fréquence va-t-elle se stabiliser ?"],
-      [3.7, [["10 essais : ", D.INK], ["50 % de succès", D.RED]], ["la zone verte vaut 30 % : loin du compte, rien d'anormal", "zone verte : 30 % ; rien d'anormal"]],
-      [7.2, "Et avec 100 essais ?"],
-      [9.6, [["100 essais : ", D.INK], ["36 % de succès", D.RED]], ["l'écart avec les 30 % est passé de 20 à 6 points", "écart : 20 points, puis 6 points"]],
-      [13.2, "Et avec 5 000 essais ?"],
-      [16.6, [["5 000 essais : ", D.INK], ["30,5 % de succès", D.RED]], ["les 7 séries se resserrent toutes autour de 30 %", "les 7 séries se resserrent vers 30 %"]],
-      [20.8, [["Oui", D.GREEN], [", mais sans rien rattraper", D.INK]], ["succès en trop : 2 sur 10, 6 sur 100, 27 sur 5 000", "en trop : 2 sur 10, puis 27 sur 5 000"]]];
+    var TI = [[0, "30 % de vert :|combien de tirs dans le vert ?"], [3.2, [["10 tirs : ", D.INK], ["50 % dans le vert", D.RED]], ["loin des 30 %"]], [7.2, "Et avec 100 tirs ?"],
+      [9.4, [["100 tirs : ", D.INK], ["36 % dans le vert", D.RED]], ["6 points d'écart, contre 20"]], [13.2, "Et avec 5 000 tirs ?"], [16.4, [["5 000 tirs : ", D.INK], ["30,5 % dans le vert", D.RED]], ["les 7 séries se resserrent"]],
+      [20.8, [["La fréquence se fixe ", D.INK], ["vers 30 %", D.GREEN]], ["plus il y a de tirs, plus elle s'en approche"]]];
     /* bandeau : sans sous-titre, le titre est centré en hauteur */
-    function tete(ctx, W, big, small){ if (small) return D.head(ctx, W, big, small); var s = W < 420 ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); if (big.length > 30 && D.tw(ctx, big, s, 800) > W - 46){ var m = big.split(" "), L = ["", ""]; m.forEach(function(w){ L[L[1] || L[0].length + w.length > big.length * 0.58 ? 1 : 0] += w + " "; }); D.fit(ctx, L[0].trim(), 24, 34, W - 46, {s: 21.5, w: 800, a: "left"}); D.fit(ctx, L[1].trim(), 24, 60, W - 46, {s: 21.5, w: 800, a: "left"}); return; } D.T(ctx, big, 24, 47, {s: s, w: 800, a: "left"}); }
+    function tete(ctx, W, big, small){ if (small) return D.head(ctx, W, big, small); var s = W < 420 ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); var L = big.split("|"); if (L[1]){ D.fit(ctx, L[0], 24, 34, W - 46, {s: 22, w: 800, a: "left"}); D.fit(ctx, L[1], 24, 60, W - 46, {s: 22, w: 800, a: "left"}); return; } D.T(ctx, big, 24, 47, {s: s, w: 800, a: "left"}); }
     /* ---- gestes ---- */
     function pdisq(q){ var a = Math.atan2(q.x - G.cx, G.cy - q.y) / (2 * Math.PI); if (a < 0) a += 1; return a; }
     c.pointer(function(type, z){ var q = V.pt(z); if (type !== "move") st.wake = 6; if (!G.ax) return; var ar = Math.hypot(q.x - G.hp[0], q.y - G.hp[1]) < 23, gr = q.x > G.ax.L - 12 && q.x < G.ax.R + 12 && q.y > G.ax.T - 8 && q.y < G.ax.B + 20;
@@ -204,22 +200,22 @@ SFA.sim({
       G.hp = [cx + Math.cos(ang) * (r + 4), cy + Math.sin(ang) * (r + 4)]; poignee(ctx, G.hp[0], G.hp[1], D.GREEN, ang + Math.PI / 2); if (!on) D.appel(ctx, G.hp[0], G.hp[1], 13, D.GREEN, st.T);
       /* ---- compteurs ---- */
       var xl = mob ? 216 : 282, xr = W - 24, lg = xr - xl, ys = y0 + 34; function lig(y, L, v, col, sz){ D.fit(ctx, L, xl, y, lg - D.tw(ctx, v, sz, 800) - 8, {s: mob ? 13 : 14.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, v, xr, y, {s: sz, w: 800, c: col, a: "right"}); }
-      lig(ys, ["zone verte : p", "p (vert)"], P2, D.GREEN, mob ? 16 : 18); lig(ys + 32, ["essais n", "essais"], N, D.INK, mob ? 16 : 18); lig(ys + 64, ["succès", "succès"], D.fx(s, 0), D.GREEN, mob ? 16 : 18);
+      if (on){ var mx2 = (xl + xr) / 2 + (mob ? -2 : 4), yf = cy - 4; D.T(ctx, "fréquence f", mx2, yf - (mob ? 30 : 38), {s: mob ? 17 : 20, w: 800, c: D.RED}); D.T(ctx, n ? f3(f) : "?", mx2, yf + (mob ? 10 : 14), {s: mob ? 39 : 62, w: 800, c: D.RED}); }
+      else { lig(ys, ["zone verte : p", "p (vert)"], P2, D.GREEN, mob ? 16 : 18); lig(ys + 32, ["essais n", "essais"], N, D.INK, mob ? 16 : 18); lig(ys + 64, ["succès", "succès"], D.fx(s, 0), D.GREEN, mob ? 16 : 18);
       D.raw(ctx, function(){ D.line(ctx, [[xl, ys + 83], [xr, ys + 83]], dk ? "rgba(130,160,210,.25)" : "rgba(19,35,58,.13)", 1); });
       D.T(ctx, n ? f3(f) : "?", xr, ys + 110, {s: mob ? 29 : 36, w: 800, c: D.RED, a: "right"}); D.fit(ctx, ["fréquence f", "f"], xl, ys + 111, lg - (mob ? 82 : 102), {s: mob ? 15 : 15.5, w: 800, c: D.RED, a: "left"});
-      if (n){ var x1 = Math.abs(ex) < 0.05 ? "0" : (ex > 0 ? "+ " : "− ") + D.nz(Math.abs(ex), 1), x2 = D.fx(n * pv, Math.abs(n * pv - Math.round(n * pv)) < 1e-6 ? 0 : 1); lig(ys + 145, ["attendu : n·p", "n·p"], x2, D.INK, mob ? 15 : 17); lig(ys + 175, ["succès en trop", "en trop"], x1, D.OTX, mob ? 15 : 17); }
+      if (n){ var x1 = Math.abs(ex) < 0.05 ? "0" : (ex > 0 ? "+ " : "− ") + D.nz(Math.abs(ex), 1), x2 = D.fx(n * pv, Math.abs(n * pv - Math.round(n * pv)) < 1e-6 ? 0 : 1); lig(ys + 145, ["attendu : n·p", "n·p"], x2, D.INK, mob ? 15 : 17); lig(ys + 175, ["succès en trop", "en trop"], x1, D.OTX, mob ? 15 : 17); } }
       /* ---- graphique ---- */
       var yg = y0 + hA + 8; D.card(ctx, 10, yg, W - 20, VH - 10 - yg); var ly = [0, 0.2, 0.4, 0.6, 0.8, 1], LN = Math.log(NM), ax = D.plot(ctx, {L: 50, R: W - 30, T: yg + 36, B: VH - 36, x0: 0, x1: 1, y0: 0, y1: 1, xt: [1, 10, 100, 1000, 5000].map(function(v){ return [Math.log(v) / LN, D.fx(v, 0)]; }), yt: ly.map(function(v){ return [v, D.nz(v, 1)]; })}); G.ax = ax;
-      D.T(ctx, "fréquence f", 22, yg + 17, {s: 13.5, w: 800, c: D.RED, a: "left"}); D.fit(ctx, ["nombre d'essais n (échelle logarithmique)", "essais n (échelle log.)"], W - 22, yg + 17, W - 150, {s: 13, w: 700, c: D.MUT, a: "right"});
+      D.T(ctx, "fréquence f", 22, yg + 17, {s: 13.5, w: 800, c: D.RED, a: "left"}); D.fit(ctx, on ? ["nombre de tirs (échelle logarithmique)", "nombre de tirs (échelle log.)", "tirs (échelle log.)"] : ["nombre d'essais n (échelle logarithmique)", "essais n (échelle log.)"], W - 22, yg + 17, W - 150, {s: 13, w: 700, c: D.MUT, a: "right"});
       function X(m){ return ax.X(Math.log(m) / LN); }
       var hh = [], bb = []; for (i = 0; i <= 90; i++){ var m = Math.exp(LN * i / 90), e2 = 2 * Math.sqrt(pv * (1 - pv) / m); hh.push([X(m), ax.Y(Math.min(1, pv + e2))]); bb.unshift([X(m), ax.Y(Math.max(0, pv - e2))]); } D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, D.BLUE), dk ? 0.2 : 0.12); ctx.beginPath(); hh.concat(bb).forEach(function(q, j){ j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); });
       function trace(C, col, w){ var P = [], j; for (j = 0; j < PTS.length && PTS[j] <= n; j++) P.push([X(PTS[j]), ax.Y(C[PTS[j]] / PTS[j])]); P.push([X(n), ax.Y(C[n] / n)]); D.line(ctx, P, col, w); }
-      if (n) for (i = 1; i < NR; i++) trace(st.C[i], D.rgba(D.BLUE, 0.42), 1.4); D.line(ctx, [[ax.L, ax.Y(pv)], [ax.R, ax.Y(pv)]], D.GREEN, 2, [7, 5]);
+      if (n) for (i = 1; i < NR; i++) trace(st.C[i], D.rgba(D.BLUE, 0.42), 1.4); var fin = on ? D.ease(D.u(t, 20.8, 21.5)) : 0; if (fin) D.line(ctx, [[ax.L, ax.Y(pv)], [ax.L + (ax.R - ax.L) * fin, ax.Y(pv)]], D.rgba(D.GREEN, 0.26 + 0.08 * Math.sin(st.T * 4)), 15); D.line(ctx, [[ax.L, ax.Y(pv)], [ax.R, ax.Y(pv)]], D.GREEN, 2 + 1.4 * fin, [7, 5]);
       if (n){ trace(st.C[0], D.RED, 3); var xn = X(n), yn = ax.Y(f); D.line(ctx, [[xn, ax.B], [xn, ax.T]], D.rgba(D.RED, 0.35), 1.2, [3, 4]); D.dot(ctx, xn, yn, D.RED, 7); if (!on) D.appel(ctx, xn, yn, 9, D.RED, st.T + 0.5); }
-      var fin = on ? D.u(t, 20.8, 21.4) : 0; if (fin){ ctx.save(); ctx.globalAlpha = fin; [10, 100, NM].forEach(function(m, j){ var e = st.C[0][m] - m * pv, xm = X(m), ym = ax.Y(st.C[0][m] / m); D.dot(ctx, xm, ym, D.ORANGE, 6.5); D.T(ctx, "+ " + D.nz(e, 1), xm - (j === 2 ? 4 : 0), ym - 19, {s: 17, w: 800, c: D.OTX, halo: true}); }); ctx.restore(); }
       /* légende : du côté où la place est libre */
       var ha = pv <= 0.5, yl = ha ? ax.T + 12 : ax.B - 52, xs = ax.R - 6, LG = [["ta série", D.RED, 3], ["6 autres séries", D.BLUE, 1.6], ["p ± 2 écarts typiques", D.BLUE, 0]]; LG.forEach(function(q, j){ var y = yl + j * 19, w = D.tw(ctx, q[0], 13, 700); D.T(ctx, q[0], xs, y, {s: 13, w: 700, c: q[1], a: "right", halo: true}); if (q[2]) D.line(ctx, [[xs - w - 26, y], [xs - w - 7, y]], q[1], q[2]); else D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, D.BLUE), 0.28); ctx.fillRect(xs - w - 26, y - 6, 19, 12); }); });
-      D.T(ctx, "p = " + P2, ax.R - 4, ax.Y(pv) + (ha && ax.Y(pv) < ax.B - 32 || ax.Y(pv) < ax.T + 32 ? 1 : -1) * Math.max(15, (ax.B - ax.T) * 2 * Math.sqrt(pv * (1 - pv) / NM) + 14), {s: 14, w: 800, c: D.GREEN, a: "right", halo: true});
+      D.T(ctx, fin ? "30 %" : "p = " + P2, ax.R - 4, ax.Y(pv) + (ha && ax.Y(pv) < ax.B - 32 || ax.Y(pv) < ax.T + 32 ? 1 : -1) * Math.max(15, (ax.B - ax.T) * 2 * Math.sqrt(pv * (1 - pv) / NM) + 14) + 4 * fin, {s: 14 + 4 * fin, w: 800, c: D.GREEN, a: "right", halo: true});
       V.end();
       ro.set(0, N); ro.set(1, n ? D.fx(s, 0) : "—"); ro.set(2, n ? f3(f) : "—"); ro.set(3, n ? f3(Math.abs(ec)) : "—");
       var se = " Plus longue suite de succès : " + st.mx[n] + ", et le prochain essai garde la même probabilité p."; if (!n) nt("Chaque point tombe n'importe où sur le disque, avec la même chance partout. La zone verte occupe une part p = " + P2 + " de l'aire : c'est la probabilité d'un succès.");

@@ -462,223 +462,72 @@ function kSteps(R, T2){
   return {cr:cr, cp:cp, dCp:cp - cr, h1:h1, h2:R.dH, h3:h3, dHT:h1 + R.dH + h3};
 }
 
+/* <v8 ch-kirchhoff> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : un seul dessin, H en fonction de T. Deux droites (réactifs, produits) ; ΔH est l'écart vertical entre elles, et le cycle de Kirchhoff en fait le tour */
+var M = D.M, H = 620;
 SFA.sim({
   id:"ch-kirchhoff", ch:"c05", tag:"Thermochimie",
   titre:"ΔH à une autre température : le cycle de Kirchhoff",
-  resume:"Un escalier d'enthalpie en 3D : on refroidit les réactifs jusqu'à 298 K, on fait la réaction à 298 K (valeur des tables), puis on réchauffe les produits. Fais glisser T₂ : seules les marches « chauffer / refroidir » changent, et ΔH(T₂) suit la droite de pente ΔCp.",
-  but:"Regarde le petit personnage parcourir le cycle : marche 1, refroidir les réactifs de T₂ à 298 K ; marche 2, la réaction à 298 K (ΔH° des tables) ; marche 3, réchauffer les produits jusqu'à T₂. Le chemin direct (flèche orange) a la même variation d'enthalpie. Fais glisser le thermomètre (ou le curseur T₂) et glisse sur l'escalier pour le tourner. Compare la synthèse de l'ammoniac (ΔCp < 0) au vaporeformage (ΔCp > 0).",
+  resume:"Deux droites, l'enthalpie des réactifs et celle des produits : ΔH est l'écart entre les deux. On refroidit les réactifs, on fait la réaction à 298 K, on réchauffe les produits, et on trouve ΔH à T₂.",
+  but:"Regarde les molécules parcourir le cycle : refroidir les réactifs de T₂ à 298 K, faire la réaction à 298 K (ΔH° des tables), réchauffer les produits jusqu'à T₂. Le chemin direct (flèche rouge) a la même variation d'enthalpie. Fais glisser la flèche rouge ou la poignée verte T₂. Compare la synthèse de l'ammoniac (ΔCp < 0) au vaporeformage (ΔCp > 0).",
   aRetenir:"H est une fonction d'état : ΔH(T₂) = ΔH₁ + ΔH°(298 K) + ΔH₃, avec ΔH₁ = Cp(réactifs)·(298 K − T₂) et ΔH₃ = Cp(produits)·(T₂ − 298 K). En regroupant : ΔH(T₂) = ΔH°(298 K) + ΔCp·(T₂ − 298 K), où ΔCp = ΣCp(produits) − ΣCp(réactifs), chaque Cp multiplié par son coefficient. Si ΔCp < 0, ΔH diminue quand T monte (une réaction exothermique le devient davantage) ; si ΔCp > 0, ΔH augmente. Pour N₂ + 3 H₂ → 2 NH₃ : ΔCp = −45,5 J/K, et ΔH passe de −92,2 kJ à 298 K à −110,5 kJ à 700 K.",
-  piege:"ΔCp est en J/K et ΔH en kJ : divise par 1000 avant d'additionner. N'oublie pas les coefficients (3 H₂ compte trois fois Cp(H₂)). La formule suppose des Cp constants et aucun changement d'état entre 298 K et T₂ : si l'eau se condense, il faut une marche de plus (l'enthalpie de vaporisation). Enfin, l'effet est souvent modeste : quelques dizaines de kJ pour 400 K d'écart.",
+  piege:"ΔCp est en J/K et ΔH en kJ : divise par 1000 avant d'additionner. N'oublie pas les coefficients (3 H₂ compte trois fois Cp(H₂)). La formule suppose des Cp constants et aucun changement d'état entre 298 K et T₂ : si l'eau se condense, il faut une étape de plus (l'enthalpie de vaporisation). Enfin, l'effet est souvent modeste : quelques dizaines de kJ pour 400 K d'écart.",
   build:function(k, S){
-    var c = cbCanvas(k, 1.0, 1.32);
-    var st = {t:0, a:-0.3, b:0.3, walk:0, drag:null, T:700};
-    var rS = k.seg("Réaction (1 mol d'avancement)", [["nh3", "Synthèse de NH₃"], ["vap", "Vaporeformage"], ["h2o", "Combustion de H₂"]], "nh3", function(v){ st.T = KREAC[v].T; tS.set(st.T); st.walk = 0; });
-    var tS = k.slider("Température T₂ de la réaction", 298, 1000, 1, 700, "K", function(v){ st.T = v; });
-    var aT = k.toggle("Le personnage parcourt le cycle", true);
-    var ro = k.readouts(["ΔH₁ : refroidir les réactifs", "ΔH° à 298 K (tables)", "ΔH₃ : réchauffer les produits", "ΔH(T₂) = ΔH₁ + ΔH° + ΔH₃", "ΔCp = ΣCp(produits) − ΣCp(réactifs)"]);
-    var nt = k.note("", "ok");
-
-    /* ---------- souris : thermomètre (T₂) ou rotation de la vue ---------- */
-    var thermo = {x:0, y0:0, y1:0, w:0};
-    c.pointer(function(type, p){
-      if (type === "down"){
-        if (p.x > thermo.x - 22 && p.x < thermo.x + 22 && p.y > thermo.y0 - 16 && p.y < thermo.y1 + 22){ st.drag = "T"; setT(p.y); return; }
-        st.drag = "v"; st.lx = p.x; st.ly = p.y;
-      }
-      if (type === "drag"){
-        if (st.drag === "T") setT(p.y);
-        else if (st.drag === "v"){ st.a = cbClamp(st.a + (p.x - st.lx) * 0.01, -0.7, 0.3); st.b = cbClamp(st.b + (p.y - st.ly) * 0.008, 0.08, 0.5); st.lx = p.x; st.ly = p.y; }
-      }
-      if (type === "up") st.drag = null;
-      if (type === "move"){ var on = p.x > thermo.x - 22 && p.x < thermo.x + 22 && p.y > thermo.y0 - 16 && p.y < thermo.y1 + 22; c.cv.style.cursor = on ? "ns-resize" : "grab"; }
-    });
-    c.cv.style.cursor = "grab";
-    function setT(y){ var f = cbClamp((thermo.y1 - y) / (thermo.y1 - thermo.y0), 0, 1); st.T = Math.round(298 + f * 702); tS.set(st.T); k.redraw(); }
-
-    var lp = k.loop(function(dt){
-      st.t += dt;
-      if (aT.value) st.walk = (st.walk + dt / 9) % 1;
-      k.redraw();
-    });
-    lp.play();
-
-    /* molécule miniature (boules) posée sur une marche */
-    function mol(ctx, x, y, r, sp, t, amp){
-      var n = sp[4], col = sp[3], jx = Math.sin(t * 11 + x) * amp, jy = Math.cos(t * 13 + y) * amp * 0.6;
-      x += jx; y += jy;
-      cbShadow(ctx, x, y + r * 1.7, r * 1.6, r * 0.45, 0.22);
-      if (sp[1] === "NH₃"){ [[-0.8, 0.35], [0.8, 0.35], [0, 0.75]].forEach(function(q){ cbBall(ctx, x + q[0] * r, y + q[1] * r, r * 0.55, "#e8edf3"); }); cbBall(ctx, x, y - r * 0.1, r * 0.95, col); }
-      else if (sp[1] === "CH₄"){ [[-0.85, 0.45], [0.85, 0.45], [0, -0.9], [0.1, 0.9]].forEach(function(q){ cbBall(ctx, x + q[0] * r, y + q[1] * r, r * 0.55, "#e8edf3"); }); cbBall(ctx, x, y, r * 0.95, col); }
-      else if (sp[1] === "H₂O"){ cbBall(ctx, x - r * 0.85, y + r * 0.45, r * 0.55, "#e8edf3"); cbBall(ctx, x + r * 0.85, y + r * 0.45, r * 0.55, "#e8edf3"); cbBall(ctx, x, y, r * 0.95, col); }
-      else if (sp[1] === "CO"){ cbBall(ctx, x - r * 0.55, y, r * 0.85, "#4a5568"); cbBall(ctx, x + r * 0.55, y, r * 0.85, "#d6392f"); }
-      else { var rr = sp[1] === "H₂" ? r * 0.62 : r * 0.85, cc = sp[1] === "H₂" ? "#e8edf3" : col; cbBall(ctx, x - rr * 0.7, y, rr, cc); cbBall(ctx, x + rr * 0.7, y, rr, cc); }
-    }
-    function fmtKJ(v){ return cbSigned(v, 1) + " kJ"; }
-
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, R = KREAC[rS.value], T2 = st.T, Q = kSteps(R, T2);
-      ctx.clearRect(0, 0, W, H);
-      /* ---------- décor : hall d'usine sombre, sol en carrelage ---------- */
-      var gH = H * 0.7;            /* hauteur de la scène 3D */
-      var bg = ctx.createLinearGradient(0, 0, 0, gH); bg.addColorStop(0, "#1d2a40"); bg.addColorStop(0.7, "#2c3d59"); bg.addColorStop(1, "#3b4d6b");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, gH);
-      /* silhouettes de cuves et de tuyaux au fond */
-      ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = "#0d1626";
-      for (var i = 0; i < 6; i++){ var xx = W * (0.08 + i * 0.17), hh = gH * (0.35 + 0.18 * cbHash(i, 2)), ww = W * 0.07; cbRR(ctx, xx, gH * 0.62 - hh, ww, hh + gH * 0.4, ww * 0.45); ctx.fill(); }
-      ctx.fillRect(0, gH * 0.28, W, 5); ctx.fillRect(0, gH * 0.34, W, 3);
-      ctx.restore();
-
-      /* ---------- géométrie de l'escalier ---------- */
-      /* hauteurs : origine = réactifs à 298 K ; échelle fixe pour la réaction (T₂ de 298 à 1000 K) */
-      var Qmax = kSteps(R, 1000), lv = [-Q.h1, 0, R.dH, R.dH + Q.h3];
-      var all = [0, -Qmax.h1, R.dH, R.dH + Qmax.h3], hmin = Math.min.apply(null, all), hmax = Math.max.apply(null, all);
-      var span = hmax - hmin, floorH = hmin - span * 0.12;
-      var colW = 1, gap = 0.08, depth = 0.95, unitH = 2.5 / span;      /* 2,5 unités de hauteur pour toute l'étendue */
-      function Y(h){ return (h - floorH) * unitH; }
-      var Ytop = Y(hmax), xMid = 2 * (colW + gap) - gap / 2, Xend = 4 * (colW + gap) - gap;
-      /* cadrage automatique : toutes les arêtes des colonnes et la flèche directe tiennent dans la zone libre */
-      var zx0 = ph ? 50 : 62, zx1 = W - 10, zy0 = ph ? 44 : 48, zy1 = gH - (ph ? 34 : 38);
-      var pts = [];
-      [0, Xend].forEach(function(xx){ [0, Ytop].forEach(function(yy){ [-depth / 2, depth / 2].forEach(function(zz){ pts.push([xx, yy, zz]); }); }); });
-      pts.push([xMid, Ytop + 0.75, 0]);
-      var bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
-      pts.forEach(function(p){ var q = cbRot([p[0] - xMid, p[1] - Ytop / 2, p[2]], st.a, st.b); bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); });
-      var sc = Math.min((zx1 - zx0) / (bx1 - bx0), (zy1 - zy0) / (by1 - by0)) * 0.9;
-      var cx = (zx0 + zx1) / 2 - (bx0 + bx1) / 2 * sc, cy = (zy0 + zy1) / 2 + (by0 + by1) / 2 * sc;
-      function P(p){ var q = cbRot([p[0] - xMid, p[1] - Ytop / 2, p[2]], st.a, st.b), s = 1 / (1 - q[2] * 0.03); return {x:cx + q[0] * sc * s, y:cy - q[1] * sc * s, z:q[2]}; }
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, gH); ctx.clip();
-      /* sol */
-      var f0 = P([-0.6, 0, -1.2]), f1 = P([4 * (colW + gap) + 0.5, 0, -1.2]), f2 = P([4 * (colW + gap) + 0.5, 0, 1.9]), f3 = P([-0.6, 0, 1.9]);
-      var gf = ctx.createLinearGradient(0, Math.min(f0.y, f1.y), 0, Math.max(f2.y, f3.y)); gf.addColorStop(0, "#56657f"); gf.addColorStop(1, "#7d8ba3");
-      ctx.fillStyle = gf; ctx.beginPath(); ctx.moveTo(f0.x, f0.y); ctx.lineTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f3.x, f3.y); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 1;
-      for (var gx = -0.6; gx <= 4 * (colW + gap) + 0.5; gx += 0.45){ var a1 = P([gx, 0, -1.2]), a2 = P([gx, 0, 1.9]); ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke(); }
-      for (var gz = -1.2; gz <= 1.9; gz += 0.45){ var b1 = P([-0.6, 0, gz]), b2 = P([4 * (colW + gap) + 0.5, 0, gz]); ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
-
-      /* colonnes : réactifs T₂ (chaud), réactifs 298 K, produits 298 K, produits T₂ (chaud) */
-      var cols = [{h:lv[0], col:"#e0793a", hot:true, sp:R.R, lab:"réactifs", T:T2},
-                  {h:lv[1], col:"#4a86c9", hot:false, sp:R.R, lab:"réactifs", T:298},
-                  {h:lv[2], col:"#3f9b6e", hot:false, sp:R.P, lab:"produits", T:298},
-                  {h:lv[3], col:"#e0793a", hot:true, sp:R.P, lab:"produits", T:T2}];
-      var order = cols.map(function(cl, i){ var q = P([i * (colW + gap) + colW / 2, 0, 0]); return {i:i, z:q.z}; }).sort(function(u, v){ return u.z - v.z; });
-      var tops = [];
-      cols.forEach(function(cl, i){ var x0 = i * (colW + gap); tops[i] = {x0:x0, x1:x0 + colW, y:Y(cl.h)}; });
-      order.forEach(function(o){
-        var cl = cols[o.i], tp = tops[o.i], hue = cl.hot ? (T2 > 300 ? cl.col : "#4a86c9") : cl.col;
-        cbBox(ctx, P, tp.x0, tp.x1, 0, Math.max(0.02, tp.y), -depth / 2, depth / 2, hue, st.a, st.b, {edge:"rgba(255,255,255,.28)"});
-        /* molécules sur la marche, agitées selon T */
-        var amp = 0.6 + 2.6 * Math.sqrt(cl.T / 1000), n = 0, list = [];
-        cl.sp.forEach(function(sp){ var m = Math.max(1, Math.round(sp[0] * (sp[0] < 1 ? 2 : 1))); for (var j = 0; j < m; j++) list.push(sp); });
-        list.forEach(function(sp, j){
-          var u = (j + 0.5) / list.length, zz = -0.25 + 0.5 * ((j % 2) ? 0.15 : 0.75);
-          var q = P([tp.x0 + 0.15 + u * 0.7, tp.y + 0.16, zz]);
-          mol(ctx, q.x, q.y, Math.max(3.5, sc * 0.085), sp, st.t + o.i * 1.7 + j, amp * (ph ? 0.8 : 1));
-          n++;
-        });
-      });
-
-      /* ---------- flèches des marches ---------- */
-      var lbl = ph ? 10 : 11.5;
-      function stepArrow(i, txt, colr){
-        var A = P([tops[i].x1 + gap / 2, tops[i].y, depth / 2 + 0.08]), B = P([tops[i + 1].x0 - gap / 2, tops[i + 1].y, depth / 2 + 0.08]);
-        if (Math.abs(B.y - A.y) > 6) cbArrow(ctx, A.x, A.y, B.x, B.y, colr, ph ? 2.6 : 3.2);
-        return {x:(A.x + B.x) / 2, y:(A.y + B.y) / 2};
-      }
-      var m1 = stepArrow(0, "", "#ffd08a"), m2 = stepArrow(1, "", "#ffffff"), m3 = stepArrow(2, "", "#ffd08a");
-      /* chemin direct : arche orange au-dessus de l'escalier (même ΔH que les trois marches) */
-      var D0 = P([tops[0].x0 + colW * 0.5, tops[0].y + 0.05, 0]), D1 = P([tops[3].x0 + colW * 0.5, tops[3].y + 0.05, 0]);
-      var Dc = P([xMid, Ytop + 1.15, 0]);
-      ctx.save(); ctx.strokeStyle = "rgba(255,154,46,.95)"; ctx.lineWidth = ph ? 3.2 : 4; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(D0.x, D0.y); ctx.quadraticCurveTo(Dc.x, Dc.y, D1.x, D1.y); ctx.stroke(); ctx.restore();
-      var tq = 0.94, ex = (1 - tq) * (1 - tq) * D0.x + 2 * (1 - tq) * tq * Dc.x + tq * tq * D1.x, ey = (1 - tq) * (1 - tq) * D0.y + 2 * (1 - tq) * tq * Dc.y + tq * tq * D1.y;
-      cbArrow(ctx, ex, ey, D1.x, D1.y, "#ff9a2e", ph ? 3.2 : 4, 13);
-      var md = {x:0.25 * D0.x + 0.5 * Dc.x + 0.25 * D1.x, y:0.25 * D0.y + 0.5 * Dc.y + 0.25 * D1.y};
-      /* ---------- le personnage parcourt le cycle ---------- */
-      var wph = st.walk, seg = Math.floor(wph * 4), u = wph * 4 - seg, wx, wy, hop = 0;
-      /* 4 phases : marcher sur la marche i (65 %) puis sauter vers la suivante (35 %) ; la 4e revient par le chemin direct */
-      if (seg < 3){
-        var tA = tops[seg], tB = tops[seg + 1];
-        if (u < 0.65){ wx = tA.x0 + 0.15 + (colW - 0.25) * (u / 0.65); wy = tA.y; }
-        else { var v = (u - 0.65) / 0.35; wx = tA.x1 - 0.1 + (tB.x0 + 0.12 - tA.x1 + 0.1) * v; wy = tA.y + (tB.y - tA.y) * v; hop = Math.sin(v * PI) * 0.35; }
-      } else {
-        wx = tops[3].x0 + 0.2 + (colW - 0.3) * Math.min(1, u * 2); wy = tops[3].y;
-      }
-      var fade = seg === 3 ? 1 - cbSmooth((u - 0.6) / 0.35) : seg === 0 ? cbSmooth(u / 0.12) : 1;
-      if (aT.value && fade > 0.02){
-        var WP = P([wx, wy + hop, 0.05]);
-        ctx.save(); ctx.globalAlpha = fade; cbWalker(ctx, WP.x, WP.y, Math.max(26, sc * 0.5), st.t * 9, 1, "#7b5cd6"); ctx.restore();
-      }
-      var active = seg < 3 && u >= 0.5 ? seg : -1;
-
-      /* ---------- étiquettes des marches (dans la zone libre au-dessus) ---------- */
-      function lab(m, txt, on, dx, dy){
-        cbTag(ctx, txt, m.x + dx, m.y + dy, {size:lbl, bg:on ? "#ffd08a" : "rgba(15,27,45,.82)", color:on ? "#3b2300" : "#fff", clampW:W});
-      }
-      var lift = ph ? 18 : 22;
-      lab(m1, "ΔH₁ " + fmtKJ(Q.h1), active === 0, 0, 0);
-      lab(m2, "ΔH° " + fmtKJ(Q.h2), active === 1, 0, 0);
-      lab(m3, "ΔH₃ " + fmtKJ(Q.h3), active === 2, 0, 0);
-      cbTag(ctx, "ΔH(" + Math.round(T2) + " K) = " + fmtKJ(Q.dHT), md.x, Math.min(md.y - 2, Math.min(m1.y, m2.y) - (ph ? 30 : 34)), {size:ph ? 11 : 12.5, bg:"#ff9a2e", color:"#2a1500", clampW:W});
-      /* noms des colonnes, au pied */
-      cols.forEach(function(cl, i){
-        var q = P([tops[i].x0 + colW / 2, 0, depth / 2 + 0.12]);
-        cbText(ctx, cl.lab, q.x, q.y + 11, {size:ph ? 9.5 : 11, color:"#fff", w:800, halo:"rgba(15,27,45,.85)"});
-        cbText(ctx, Math.round(cl.T) + " K", q.x, q.y + (ph ? 23 : 25), {size:ph ? 9.5 : 11, color:cl.hot && T2 > 300 ? "#ffc08a" : "#bcd6ff", w:800, halo:"rgba(15,27,45,.85)"});
-      });
-
-      /* ---------- thermomètre (glisser pour régler T₂) ---------- */
-      var tx = ph ? 22 : 30, ty0 = ph ? 44 : 50, ty1 = gH - (ph ? 46 : 52);
-      thermo = {x:tx, y0:ty0, y1:ty1};
-      var fT = (T2 - 298) / 702, yT = ty1 - fT * (ty1 - ty0);
-      ctx.save(); ctx.fillStyle = "rgba(255,255,255,.92)"; cbRR(ctx, tx - 7, ty0 - 8, 14, ty1 - ty0 + 16, 7); ctx.fill();
-      var gm = ctx.createLinearGradient(0, ty1, 0, ty0); gm.addColorStop(0, "#d43b2a"); gm.addColorStop(1, "#ff8a3a");
-      ctx.fillStyle = gm; cbRR(ctx, tx - 3.5, yT, 7, ty1 - yT + 6, 3.5); ctx.fill();
-      cbBall(ctx, tx, ty1 + 10, 10, "#d43b2a");
-      ctx.strokeStyle = "rgba(15,27,45,.5)"; ctx.lineWidth = 1;
-      [298, 500, 700, 900].forEach(function(T){ var yy = ty1 - (T - 298) / 702 * (ty1 - ty0); ctx.beginPath(); ctx.moveTo(tx + 7, yy); ctx.lineTo(tx + 12, yy); ctx.stroke(); });
-      ctx.restore();
-      cbTag(ctx, "T₂ = " + Math.round(T2) + " K", tx - 6, ty0 - 24, {size:ph ? 10.5 : 11.5, align:"left", bg:"rgba(255,255,255,.95)", color:"#a3341f"});
-      if (!ph) cbText(ctx, "glisse", tx, ty1 + 28, {size:10, color:"#cfd9ea", w:700});
-      /* équation */
-      cbTag(ctx, R.eq, W - 8, ph ? 16 : 20, {size:ph ? 10.5 : 12, align:"right", bg:"rgba(255,255,255,.95)", color:"#0f1b2d"});
-
-      ctx.restore();
-      /* ---------- graphique ΔH(T) : une droite de pente ΔCp ---------- */
-      var gy0 = gH, gh = H - gH;
-      ctx.fillStyle = "#f7f9fc"; ctx.fillRect(0, gy0, W, gh);
-      var L = ph ? 44 : 54, Rm = 14, Tm = gy0 + 22, Bm = H - 26;
-      var vals = [R.dH, R.dH + Qmax.dCp * (1000 - 298) / 1000], vlo = Math.min.apply(null, vals), vhi = Math.max.apply(null, vals);
-      var pad = Math.max(6, (vhi - vlo) * 0.25); vlo -= pad; vhi += pad;
-      function GX(T){ return L + (T - 298) / 702 * (W - L - Rm); }
-      function GY(v){ return Bm - (v - vlo) / (vhi - vlo) * (Bm - Tm); }
-      ctx.strokeStyle = "#c9d2de"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(L, Tm - 4); ctx.lineTo(L, Bm); ctx.lineTo(W - Rm, Bm); ctx.stroke();
-      [300, 500, 700, 900].forEach(function(T){ var xx = GX(T); ctx.beginPath(); ctx.moveTo(xx, Bm); ctx.lineTo(xx, Bm + 4); ctx.stroke(); cbText(ctx, String(T), xx, Bm + 12, {size:10, color:"#6b7889", w:600}); });
-      var stepV = (vhi - vlo) > 60 ? 20 : (vhi - vlo) > 24 ? 10 : 5, v0 = Math.ceil(vlo / stepV) * stepV, nTick = 0, nAll = Math.floor((vhi - v0) / stepV) + 1;
-      for (var vv = v0; vv <= vhi && nTick < 12; vv += stepV, nTick++){ var yy2 = GY(vv); ctx.strokeStyle = "#eef1f5"; ctx.beginPath(); ctx.moveTo(L + 1, yy2); ctx.lineTo(W - Rm, yy2); ctx.stroke(); if (nAll <= 5 || nTick % 2 === 0) cbText(ctx, cbFmt(vv, 0), L - 5, yy2, {size:10, color:"#6b7889", w:600, align:"right"}); }
-      cbText(ctx, "T (K)", W - Rm, Bm - 9, {size:10.5, color:"#2c3a4e", w:800, align:"right"});
-      cbText(ctx, "ΔH (kJ)", L + 6, Tm - 10, {size:10.5, color:"#2c3a4e", w:800, align:"left"});
-      ctx.strokeStyle = "#ff9a2e"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(GX(298), GY(R.dH + Q.dCp * (298 - 298) / 1000)); ctx.lineTo(GX(1000), GY(R.dH + Q.dCp * (1000 - 298) / 1000)); ctx.stroke();
-      var px = GX(T2), py = GY(Q.dHT);
-      ctx.setLineDash([3, 3]); ctx.strokeStyle = "#a9b4c3"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, Bm); ctx.lineTo(px, py); ctx.stroke(); ctx.setLineDash([]);
-      cbBall(ctx, px, py, 6, "#ff9a2e");
-      cbBall(ctx, GX(298), GY(R.dH), 4.5, "#3f9b6e");
-      var slopeTxt = "pente ΔCp = " + cbSigned(Q.dCp, 1) + " J/K";
-      var right = px > W * 0.55;
-      cbTag(ctx, slopeTxt, right ? L + 8 : W - Rm - 4, Tm + 8, {size:ph ? 10 : 11, align:right ? "left" : "right", bg:"rgba(255,154,46,.16)", color:"#8a4a00"});
-
-      /* ---------- afficheurs ---------- */
-      ro.set(0, fmtKJ(Q.h1)); ro.set(1, fmtKJ(Q.h2)); ro.set(2, fmtKJ(Q.h3));
-      ro.set(3, cbSigned(Q.dHT, 1) + " kJ"); ro.set(4, cbSigned(Q.dCp, 2) + " J/K");
-      var sens = Q.dCp < 0 ? "plus exothermique" : "plus endothermique";
-      if (rS.value === "h2o") sens = Q.dCp < 0 ? "un peu plus exothermique" : "un peu plus endothermique";
-      nt.set("Cp(réactifs) = " + cbFmt(Q.cr, 2) + " J/K, Cp(produits) = " + cbFmt(Q.cp, 2) + " J/K. " +
-        "ΔH(" + Math.round(T2) + " K) = " + cbSigned(R.dH, 2) + " " + (Q.dCp < 0 ? "−" : "+") + " " + cbFmt(Math.abs(Q.dCp), 2) + " J/K × " + cbFmt(T2 - 298, 0) + " K / 1000 = <b>" + cbSigned(Q.dHT, 1) + " kJ</b>. " +
-        (T2 > 300 ? "Ici ΔCp " + (Q.dCp < 0 ? "< 0" : "> 0") + " : en chauffant, la réaction devient " + sens + "." : "À 298 K, les marches 1 et 3 disparaissent : ΔH = ΔH° des tables.") +
-        " <i>Cp supposés constants (valeurs à 298 K) ; aucun changement d'état dans l'intervalle.</i>", "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, tour = 0, G = {}, prise = false, T2 = 700;
+    var rS = k.seg("Réaction (1 mol d'avancement)", [["nh3", "Synthèse de NH₃"], ["vap", "Vaporeformage"], ["h2o", "Combustion de H₂"]], "nh3", function(v){ demo.stop(); T2 = KREAC[v].T; tS.set(T2); tour = 0; });
+    var tS = k.slider("Température T₂ de la réaction", 298, 1000, 1, 700, "K", function(v){ demo.stop(); T2 = v; }), aT = k.toggle("Les molécules parcourent le cycle", true, function(){ demo.stop(); });
+    var demo = D.demo(k, function(){ rS.set("nh3"); tour = 0; }), ro = k.readouts(["ΔH₁ : refroidir les réactifs", "ΔH° à 298 K (tables)", "ΔH₃ : réchauffer les produits", "ΔH(T₂) = ΔH₁ + ΔH° + ΔH₃", "ΔCp = ΣCp(produits) − ΣCp(réactifs)"]), nt = D.note(k);
+    function sg(v, d){ return (v > 0 ? "+" : "") + D.fx(v, d); }
+    var TI = [[0, "Table à 298 K : et à 700 K ?"], [3.4, [["On "], ["refroidit les réactifs", "OR"]], "ils perdent 46,5 kJ"], [7, [["La réaction se fait "], ["à 298 K", "BL"]], "la table donne −92,2 kJ"], [10.4, [["On "], ["réchauffe les produits", "OR"]], "ils reprennent 28,2 kJ"], [14, [["Total à 700 K : "], ["−110,5 kJ", "RO"]], "la flèche directe donne la même valeur"], [18.6, "Plus chaud : l'écart grandit"], [23, [["À 700 K, compte "], ["−110,5 kJ", "RO"]], "et non les −92,2 kJ de la table"]];
+    function dT(t){ return t < 18.9 ? 700 : t < 21 ? D.lerp(700, 1000, D.ease(D.u(t, 18.9, 20.6))) : D.lerp(1000, 700, D.ease(D.u(t, 21.5, 22.9))); }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var on = p.y > A.T - 20 && p.y < A.B + 34 && Math.abs(p.x - A.X(T2)) < 26; if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; } if (type === "down" && (on || (p.y > A.B - 12 && p.y < A.B + 34))) prise = true; if (prise && type !== "up"){ demo.stop(); T2 = Math.round(D.clamp(A.ix(p.x), 298, 1000)); tS.set(T2); } if (type === "up") prise = false; });
+    /* molécules à plat, au trait ; elles s'agitent plus quand il fait chaud */
+    function rond(ctx, x, y, r, f){ M.cercle(ctx, x, y, r, "EN", 1.3, f); }
+    function mol(ctx, n, x, y, r, a){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); var h = r * 0.64, O = "#f0a49c", N = "#9db9ec", C = "#aab2bd"; if (n === "N₂" || n === "O₂" || n === "H₂"){ var q = n === "H₂" ? h : r, f = n === "N₂" ? N : n === "O₂" ? O : true; rond(ctx, -q * 0.85, 0, q, f); rond(ctx, q * 0.85, 0, q, f); } else if (n === "CO"){ rond(ctx, -r * 0.85, 0, r, C); rond(ctx, r * 0.85, 0, r, O); } else { var L = n === "NH₃" ? [[-1.1, 0.5], [1.1, 0.5], [0, 1.2]] : n === "H₂O" ? [[-1.05, 0.65], [1.05, 0.65]] : [[-1.1, -0.6], [1.1, -0.6], [-0.8, 1], [0.8, 1]]; L.forEach(function(z){ rond(ctx, z[0] * r, z[1] * r, h, true); }); rond(ctx, 0, 0, r, n === "NH₃" ? N : n === "H₂O" ? O : C); } ctx.restore(); }
+    function groupe(ctx, sp, x, y, T, al){ if (al <= 0.02) return; var L = [], m = sp.some(function(e){ return e[0] < 1; }) || G.dbl ? 2 : 1; sp.forEach(function(e){ for (var i = 0; i < Math.round(e[0] * m); i++) L.push(e[1]); }); var P = L.length === 1 ? [[0, 0]] : L.length === 2 ? [[-14, 0], [14, 0]] : L.length === 3 ? [[-13, 9], [13, 9], [0, -11]] : [[-14, -11], [14, -10], [-13, 11], [14, 12]], am = 0.5 + 3 * (T - 298) / 702; ctx.save(); ctx.globalAlpha *= al; L.forEach(function(n, i){ mol(ctx, n, x + P[i][0] + Math.sin(T0 * 13 + i * 2.1) * am, y + P[i][1] + Math.cos(T0 * 15 + i * 1.7) * am, 7.6, i * 1.1 + Math.sin(T0 * 3 + i) * (0.15 + am * 0.16)); }); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), R = KREAC[rS.value], K = kSteps(R, T2), up = R.dH > 0, Q = kSteps(R, 1000), dt = T2 - 298, su = on ? D.u(t, 14, 14.6) : 1; G.dbl = rS.value === "h2o";
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["À " + T2 + " K : "], [sg(K.dHT, 1).replace("+", "") + " kJ", "RO"]], T2 === 298 ? "c'est la valeur des tables" : ["les tables donnent " + D.fx(R.dH, 1) + " kJ à 298 K, l'écart vient de ΔCp", "et " + D.fx(R.dH, 1) + " kJ à 298 K"]);
+      /* la formule, puis ses nombres */
+      M.eq(ctx, [["Δ*H*(*T*_{2})", "RO"], " = ", ["Δ*H*°", "BL"], " + ", ["Δ*C*_{p}", "OR"], "·(", ["*T*_{2}", "VE"], " − 298)"], W / 2, 108, {s:mob ? 28 : 34, mx:W - 36});
+      if (su > 0){ ctx.save(); ctx.globalAlpha *= su; M.eq(ctx, [[D.fx(K.dHT, 1), "RO"], " ≈ ", [D.fx(R.dH, 1), "BL"], K.dCp < 0 ? " − " : " + ", [D.fx(Math.abs(K.dCp) / 1000, 4), "OR"], " × ", [String(dt), "VE"], "  kJ"], W / 2, 146, {s:mob ? 20 : 23, mx:W - 36}); ctx.restore(); }
+      M.T(ctx, R.eq, W / 2, 176, {s:16.5, c:"GR", a:"center"});
+      /* axes : T en bas, H à gauche (zéro = réactifs à 298 K) */
+      var v = [0, -Q.h1, R.dH, R.dH + Q.h3], lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), e = hi - lo; lo -= e * 0.25; hi += e * 0.13; var A = G.A = {L:mob ? 54 : 66, R:W - 26, T:214, B:536}; A.X = function(z){ return A.L + (z - 298) / 735 * (A.R - A.L); }; A.ix = function(x){ return 298 + (x - A.L) / (A.R - A.L) * 735; }; A.Y = function(z){ return A.B - (z - lo) / (hi - lo) * (A.B - A.T); };
+      M.fl(ctx, A.L, A.B, A.R + 12, A.B, "EN", 1.3, 9); M.fl(ctx, A.L, A.B, A.L, A.T - 12, "EN", 1.3, 9); M.T(ctx, "*H* (kJ)", A.L + 10, A.T - 8, {s:16}); if (T2 < 890) M.T(ctx, "*T* (K)", A.R + 12, A.B - 14, {s:16, a:"right"});
+      var ps = hi - lo > 200 ? 100 : 50, z; for (z = Math.ceil(lo / ps) * ps; z <= hi; z += ps){ M.line(ctx, [[A.L - 3.5, A.Y(z)], [A.L + 3.5, A.Y(z)]], "EN", 1.2); M.T(ctx, D.fx(z, 0), A.L - 9, A.Y(z), {s:14, c:"GR", a:"right"}); }
+      var xt = A.X(T2), xl = D.clamp(xt, A.L + 26, A.R - 34); [298, 500, 700, 900].forEach(function(q){ M.line(ctx, [[A.X(q), A.B - 3.5], [A.X(q), A.B + 3.5]], "EN", 1.2); if (Math.abs(A.X(q) - xl) > 62) M.T(ctx, String(q), A.X(q), A.B + 17, {s:14.5, c:"GR", a:"center"}); });
+      /* les deux droites */
+      var hR = function(q){ return K.cr * (q - 298) / 1000; }, hP = function(q){ return R.dH + K.cp * (q - 298) / 1000; }, dv = up ? -1 : 1; M.line(ctx, [[A.X(298), A.Y(hR(298))], [A.X(1018), A.Y(hR(1018))]], "EN", 2.4); M.line(ctx, [[A.X(298), A.Y(hP(298))], [A.X(1018), A.Y(hP(1018))]], "EN", 2.4);
+      if (T2 > 302) M.zone(ctx, function(x){ x.moveTo(A.X(298), A.Y(0)); x.lineTo(xt, A.Y(hR(T2))); x.lineTo(xt, A.Y(hP(T2))); x.lineTo(A.X(298), A.Y(R.dH)); x.closePath(); }, "OR", 0.06 * (on ? su : 1));
+      M.line(ctx, [[xt, Math.max(A.Y(hR(T2)), A.Y(hP(T2)))], [xt, A.B]], "VE", 1.3, [5, 4]);
+      /* le voyage : position u de 0 à 3 sur les trois étapes */
+      var u, cyc = tour % 9; if (on) u = t < 3.4 ? 0 : t < 7 ? D.ease(D.u(t, 3.9, 6.4)) : t < 10.4 ? 1 + D.ease(D.u(t, 7.4, 9.4)) : t < 14 ? 2 + D.ease(D.u(t, 10.8, 13.3)) : 3; else u = cyc < 0.6 ? 0 : cyc < 3 ? D.ease(D.u(cyc, 0.6, 3)) : cyc < 5.6 ? 1 + D.ease(D.u(cyc, 3.2, 5.4)) : 2 + D.ease(D.u(cyc, 5.8, 8.2));
+      var f1 = on ? D.clamp(u, 0, 1) : 1, f2 = on ? D.clamp(u - 1, 0, 1) : 1, f3 = on ? D.clamp(u - 2, 0, 1) : 1, X0 = A.X(298), px = function(a, b, f){ return a + (b - a) * f; }, lar = xt - X0;
+      function fleche(xa, ya, xb, yb, f, col, w){ if (f <= 0.01 || Math.hypot(xb - xa, yb - ya) < 3) return; M.fl(ctx, xa, ya, px(xa, xb, f), px(ya, yb, f), col, w, 14); }
+      if (on && t < 7) M.line(ctx, [[X0, A.Y(0)], [X0, A.Y(R.dH)]], M.pale(ctx, "BL", 0.6), 3);
+      fleche(xt, A.Y(hR(T2)), X0, A.Y(0), f1, "OR", 4.2); fleche(X0, A.Y(0), X0, A.Y(R.dH), f2, "BL", 4.2); fleche(X0, A.Y(R.dH), xt, A.Y(hP(T2)), f3, "OR", 4.2);
+      /* le chemin direct */
+      var ym = (A.Y(hR(T2)) + A.Y(hP(T2))) / 2, lb = sg(K.dHT, 1) + " kJ", wl = M.w(ctx, lb, 20, "b"), dr = xt + 14 + wl < W - 12; if (T2 > 312){ if (su < 1) M.line(ctx, [[xt, A.Y(hR(T2))], [xt, A.Y(hP(T2))]], M.pale(ctx, "RO", 0.45), 2.4, [7, 5]); fleche(xt, A.Y(hR(T2)), xt, A.Y(hP(T2)), on ? D.ease(D.u(t, 14, 15)) : 1, "RO", 4.6); M.T(ctx, on && t < 14.6 ? "?" : lb, dr ? xt + 14 : xt - 14, dr ? ym : D.lerp(A.Y(hR(T2)), A.Y(hP(T2)), 0.66), {s:on && t < 14.6 ? 30 : dr ? 20 : 17.5, st:"b", c:"RO", a:dr ? "left" : "right"}); }
+      /* valeurs des étapes, à l'intérieur du cycle */
+      if (lar > 96){ var mi = dr ? (298 + T2) / 2 : 298 + 0.37 * dt, xm = A.X(mi); if (f1 > 0.96) M.T(ctx, sg(K.h1, 1) + " kJ", xm + 6, A.Y(hR(mi)) + dv * 31, {s:17, c:"OR", a:"center"}); if (f3 > 0.96) M.T(ctx, sg(K.h3, 1) + " kJ", xm, A.Y(hP(mi)) - dv * 25, {s:17, c:"OR", a:"center"}); if (!on || t < 3.4 || f2 > 0.96) M.T(ctx, sg(R.dH, 1) + " kJ", X0 + 12, D.lerp(A.Y(0), A.Y(R.dH), 0.4), {s:17, c:"BL"}); }
+      /* les molécules */
+      var vu = on || aT.value, qx, qy, ox, oy, TT; if (u <= 1){ TT = D.lerp(T2, 298, u); qx = A.X(TT); qy = A.Y(hR(TT)); ox = 6; oy = -dv * 36; } else if (u <= 2){ TT = 298; qx = X0; qy = px(A.Y(0), A.Y(R.dH), u - 1); var w0 = D.ease(Math.min((u - 1) / 0.25, (2 - u) / 0.25)); ox = 6 + 36 * w0 + 22 * (1 - w0) * (u > 1 && u < 2 ? 1 : 0); oy = u < 1.5 ? -dv * 36 * (1 - w0) : dv * 36 * (1 - w0); } else { TT = D.lerp(298, T2, u - 2); qx = A.X(TT); qy = A.Y(hP(TT)); ox = 6; oy = dv * 36; } if (u > 0 && u < 3){ var bd = Math.min(1, u / 0.12, (3 - u) / 0.12); ox = D.lerp(6, Math.max(ox, TT < 340 ? 26 : 6), bd); }
+      var gx = qx + ox, gy = qy + oy;
+      if (vu){ var tr = D.ease(D.u(u, 1.36, 1.64)); groupe(ctx, R.R, gx, gy, TT, 1 - tr); groupe(ctx, R.P, gx, gy, TT, tr); M.pt(ctx, qx, qy, "EN", 6); }
+      [["réactifs", hR, -dv], ["produits", hP, dv]].forEach(function(q){ var Tl = T2 > 840 && T2 < 1000.5 ? T2 - 14 : 1018, lx = A.X(Tl), wy = A.Y(q[1](Tl)) + (q[2] > 0 ? 38 : -20), wx = M.w(ctx, q[0], 17, "i"), al = vu ? Math.max(D.u(Math.abs(gx - (lx - wx / 2)), 62, 80), D.u(Math.abs(gy - wy), 36, 46)) : 1; ctx.save(); ctx.globalAlpha *= al; M.T(ctx, q[0], lx, wy, {s:17, st:"i", a:"right"}); ctx.restore(); });
+      /* poignée T₂ */
+      M.poi(ctx, xt, A.B, "VE", 8, on ? null : T0); M.T(ctx, "*T*_{2} = " + Math.round(T2) + " K", xl, A.B + 25, {s:16.5, c:"VE", a:"center"});
+      M.leg(ctx, W, 597, [["Δ*H*° : tables", "BL"], ["Δ*C*_{p} : écart des pentes", "OR"]], mob ? 14.5 : 15.5); V.end();
+      /* cases et note */
+      var q2 = !on || t >= 14; ro.set(0, on && t < 6.4 ? "?" : sg(K.h1, 1) + " kJ"); ro.set(1, sg(R.dH, 1) + " kJ"); ro.set(2, on && t < 13.3 ? "?" : sg(K.h3, 1) + " kJ"); ro.set(3, q2 ? sg(K.dHT, 1) + " kJ" : "?"); ro.set(4, sg(K.dCp, 2) + " J/K");
+      var sens = (rS.value === "h2o" ? "un peu " : "") + (K.dCp < 0 ? "plus exothermique" : "plus endothermique"); nt(!q2 ? "L'enthalpie est une fonction d'état : le détour par 298 K donne la même variation que le chemin direct." : "Cp(réactifs) = " + D.fx(K.cr, 2) + " J/K, Cp(produits) = " + D.fx(K.cp, 2) + " J/K. " + (T2 > 300 ? "ΔCp " + (K.dCp < 0 ? "< 0" : "> 0") + " : en chauffant, la réaction devient " + sens + "." : "À 298 K, il n'y a rien à refroidir ni à réchauffer : ΔH = ΔH° des tables.") + " <i>H compté à partir des réactifs à 298 K. Cp supposés constants (valeurs à 298 K), sans changement d'état.</i>"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; T2 = Math.round(dT(demo.t)); tS.set(T2); } else tour += dt; render(); }).play();
   }
 });
+})();
+/* </v8 ch-kirchhoff> */
 
 /* =====================================================================
    2. Catalyse hétérogène : la surface du nickel au travail (c07)

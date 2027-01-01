@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biologie BA1 · chapitre 6 : métabolisme énergétique */
 (function(){
 var P = function(S){ return S.draw.palette; };
@@ -357,89 +488,98 @@ SFA.sim({
 });
 
 /* 5. Régulation : nourri / jeûne */
+/* <v8 ub-c06-jeune> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : un grand foie coupé, ses grains de glycogène, le sang qui porte le glucose au cerveau ; la courbe se trace au fil des heures */
+var H = 620, ORC = "#e08a1e", BLC = "#2f6fd1", VEC = "#12856a", VIC = "#7a4fd0";
 SFA.sim({
   id:"ub-c06-jeune", ch:"c06", tag:"Régulation",
   titre:"De l'état nourri au jeûne : glycogène puis néoglucogenèse",
-  resume:"Le foie vide ses réserves de glycogène puis fabrique du glucose à partir du lactate, du glycérol et des acides aminés ; hormones et corps cétoniques au fil des heures.",
-  but:"Lance le temps (ou glisse le curseur sur le graphique) : regarde le glycogène du foie fondre, le pancréas passer de l'insuline au glucagon, les précurseurs de la néoglucogenèse affluer et le cerveau recevoir des corps cétoniques. Défi : trouve l'heure où la néoglucogenèse fournit autant de glucose que la glycogénolyse.",
+  resume:"Le foie vide ses réserves de glycogène en un jour, puis fabrique le glucose à partir du lactate, de l'alanine et du glycérol ; ensuite viennent les corps cétoniques.",
+  but:"Glisse le repère sur la courbe pour avancer dans le jeûne : les grains de glycogène du foie fondent, le glucose orange (réserves) laisse la place au glucose bleu (fabriqué), et le cerveau reçoit des corps cétoniques. Change le glycogène de départ : l'heure où les deux sources s'égalent se déplace.",
   aRetenir:"Après les repas, l'insuline domine : stockage (glycogène, lipides). Le jeûne court fait monter le glucagon : le foie libère du glucose par glycogénolyse, puis, quand le glycogène hépatique (≈ 80 à 100 g) s'épuise, par néoglucogenèse (lactate, glycérol, acides aminés). Au-delà de 1 à 2 jours, les corps cétoniques épargnent le glucose au cerveau.",
   piege:"Le glycogène musculaire n'alimente pas la glycémie (pas de glucose-6-phosphatase dans le muscle). Les acides gras ne donnent pas de glucose net chez l'être humain (pas de conversion nette de l'acétyl-CoA en oxaloacétate). Les valeurs du modèle sont des ordres de grandeur, pas des mesures individuelles.",
-  build:function(k,S){
-    var c = k.canvas(600), pal = P(S), playing = true, geo = null, drag = false, tt = 0, st = null, gran = [], rs = rng(8);
-    c.cv.style.touchAction = "none";
-    var t = k.slider("Temps depuis la fin de la digestion", 0, 72, 0.5, 0, "h");
-    var g0 = k.slider("Glycogène hépatique initial", 50, 120, 10, 90, "g");
-    var bP = k.button("⏸ Pause", function(){ if (t.value >= 72) t.set(0); playing = !playing; }, true);
-    var ro = k.readouts(["Glycogène restant", "Glycogénolyse", "Néoglucogenèse", "Hormones"]);
-    var note = k.note("", "");
-    for (var i = 0; i < 60; i++){ var a = rs() * 6.2832, r = Math.sqrt(rs()); gran.push([Math.cos(a) * r, Math.sin(a) * r * 0.7]); }
-    c.pointer(function(tp, p){ if (!geo) return; if (tp === "down") drag = p.y > geo.ax.T - 10; if ((tp === "down" || tp === "drag") && drag){ t.set(Math.max(0, Math.min(72, Math.round(geo.ax.ix(p.x) * 2) / 2))); playing = false; k.redraw(); } if (tp === "up") drag = false; });
-    function model(){
-      var dt = 0.05, G = g0.value, ts = [], gl = [], ng = [], Gs = [], cur = null, tc = NaN;
-      for (var x = 0; x <= 72.0001; x += dt){
-        var D = x <= 24 ? 8.4 : 8.4 - 3.4 * (x - 24) / 48, s = D * G / (G + 30); if (s * dt > G) s = G / dt;
-        ts.push(x); gl.push(s); ng.push(D - s); Gs.push(G);
-        if (isNaN(tc) && D - s >= s) tc = x;
-        if (cur === null && x >= t.value - 1e-9) cur = ts.length - 1;
-        G -= s * dt;
-      }
-      if (cur === null) cur = ts.length - 1;
-      return {ts:ts, gl:gl, ng:ng, Gs:Gs, cur:cur, tc:tc};
-    }
-    function render(dt){
-      var ctx = c.ctx, W = c.W, H = c.H, M = model(), cur = M.cur, tv = M.ts[cur], G = M.Gs[cur], gl = M.gl[cur], ng = M.ng[cur], top = W < 420 ? 300 : 280, q;
-      tt += dt || 0;
-      c.clear();
-      ctx.fillStyle = "#fbf7f2"; S.draw.rrect(c, 2, 2, W - 4, top - 8, 12); ctx.fill();
-      /* vaisseau sanguin */
-      var vy = 150; ctx.fillStyle = "#f3c9c3"; ctx.fillRect(2, vy - 12, W - 4, 24); S.draw.text(c, "sang : glycémie maintenue ≈ 5 mmol/L", W / 2, vy + 22, {size:9.5, color:"#a0525a"});
-      /* foie */
-      var lx = W * 0.3, ly = 80, lw = Math.min(110, W * 0.24), lh = 52;
-      ctx.fillStyle = "#9b4a2e"; ctx.beginPath(); ctx.moveTo(lx - lw, ly); ctx.quadraticCurveTo(lx - lw * 0.6, ly - lh, lx + lw * 0.5, ly - lh * 0.7); ctx.quadraticCurveTo(lx + lw, ly - lh * 0.5, lx + lw * 0.9, ly + 4); ctx.quadraticCurveTo(lx, ly + lh * 0.75, lx - lw, ly); ctx.fill();
-      S.draw.text(c, "foie", lx - lw + 14, ly - 34, {size:11, color:"#fff", align:"left"});
-      var nG = Math.round(60 * G / 120); for (q = 0; q < nG; q++){ S.draw.dot(c, lx + gran[q][0] * lw * 0.6, ly - 12 + gran[q][1] * lh * 0.6, 3, "#f4d9a6"); }
-      S.draw.text(c, "glycogène " + S.fmt(G, 0) + " g", lx, ly + 34, {size:10, color:"#7a3a20"});
-      /* pancréas */
-      var px = W * 0.72, py = 40, ins = tv < 3 ? 1 - tv / 3 : 0, glu = Math.min(1, tv / 8 + (tv > 24 ? 0.3 : 0));
-      ctx.fillStyle = "#e7b77c"; ctx.beginPath(); ctx.ellipse(px, py, Math.min(54, W * 0.12), 14, -0.15, 0, 6.2832); ctx.fill(); S.draw.text(c, "pancréas", px, py, {size:9.5, color:"#6b4a1e"});
-      for (q = 0; q < 6; q++){ var u = ((tt * 0.5 + q / 6) % 1), hx = px - 20 + (lx + lw * 0.6 - px + 20) * u, hy = py + 16 + (ly - 30 - py - 16) * u; if (q / 6 < ins) S.draw.dot(c, hx, hy, 3.2, pal.acc); else if (q / 6 < glu) S.draw.dot(c, hx, hy, 3.2, pal.amber); }
-      S.draw.text(c, "insuline", px + 4, py + 26, {size:9, color:pal.acc, align:"left"}); S.draw.text(c, "glucagon", px + 4, py + 38, {size:9, color:pal.amber, align:"left"});
-      /* muscle et tissu adipeux : précurseurs */
-      var mxp = W * 0.12, myp = 200, ax2 = W * 0.42, ay2 = 200;
-      ctx.fillStyle = "#c86b74"; ctx.beginPath(); ctx.ellipse(mxp, myp, 34, 13, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; for (q = -24; q <= 24; q += 6){ ctx.beginPath(); ctx.moveTo(mxp + q, myp - 11); ctx.lineTo(mxp + q, myp + 11); ctx.stroke(); } S.draw.text(c, "muscle", mxp, myp + 22, {size:9.5, color:"#a0525a"});
-      ctx.fillStyle = "#f2dc9b"; ctx.beginPath(); ctx.arc(ax2 - 10, ay2, 14, 0, 6.2832); ctx.arc(ax2 + 12, ay2 + 2, 13, 0, 6.2832); ctx.fill(); S.draw.text(c, "tissu adipeux", ax2, ay2 + 24, {size:9, color:"#8a6d1c"});
-      /* cerveau */
-      var bx = W * 0.85, by = 196; ctx.fillStyle = "#f0c4cf"; ctx.beginPath(); ctx.ellipse(bx, by, 34, 24, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "#c48a99"; ctx.lineWidth = 1.5; for (q = 0; q < 4; q++){ ctx.beginPath(); ctx.arc(bx - 18 + q * 12, by - 4, 8, 3.4, 6); ctx.stroke(); } S.draw.text(c, "cerveau", bx, by + 32, {size:9.5, color:"#a0525a"});
-      var R6 = {gl:[[lx + lw * 0.5, ly + 14], [lx + lw * 0.7, vy - 4], [bx - 30, vy - 4], [bx - 10, by - 20]], ng:[[lx - lw * 0.4, ly + 10], [lx - lw * 0.2, vy + 4], [bx - 30, vy + 4], [bx - 4, by - 20]],
-        aa:[[mxp - 10, myp - 14], [mxp - 6, vy], [lx - lw * 0.55, ly + 6]], la:[[mxp + 12, myp - 14], [mxp + 18, vy], [lx - lw * 0.35, ly + 12]], gy:[[ax2, ay2 - 14], [ax2 - 12, vy], [lx - lw * 0.05, ly + 18]], kb:[[lx + lw * 0.85, ly + 2], [lx + lw * 1.05, vy - 8], [bx - 34, by - 28]]};
-      if (!st) st = {gl:new Stream(R6.gl, 1.8, "#e0a01b", null, 4), ng:new Stream(R6.ng, 1.8, "#2f6fd1", null, 4), aa:new Stream(R6.aa, 1.6, "#8e2a3a", null, 3.4), la:new Stream(R6.la, 1.6, "#c0321d", null, 3.4), gy:new Stream(R6.gy, 1.6, "#b8901c", null, 3.4), kb:new Stream(R6.kb, 2, "#6236c4", null, 3.6)};
-      ["aa", "la", "gy", "kb"].forEach(function(kk){ route(c, R6[kk], st[kk].col); });
-      var r0 = 0.55, keto = tv > 24 ? (tv - 24) / 48 : 0;
-      st.gl.step(dt || 0, gl * r0); st.ng.step(dt || 0, ng * r0); st.aa.step(dt || 0, ng * r0 * 0.4); st.la.step(dt || 0, ng * r0 * 0.4); st.gy.step(dt || 0, ng * r0 * 0.3); st.kb.step(dt || 0, keto * 2.2);
-      ["kb", "aa", "la", "gy", "gl", "ng"].forEach(function(kk){ st[kk].draw(c, S, R6[kk]); });
-      keyRow(c, S, [["#e0a01b", "glucose (glycogène)"], ["#2f6fd1", "glucose (néoglucogenèse)"], ["#c0321d", "lactate"], ["#8e2a3a", "alanine"], ["#b8901c", "glycérol"], ["#6236c4", "corps cétoniques"]], 10, top - 34, W - 8);
-      S.draw.display(c, S.fmt(tv, 1) + " h", 46, 24, {w:76, h:36, caption:"depuis le repas"});
-      /* ---- graphique ---- */
-      var ax = axIn(S, c, {x:0, y:top, w:W, h:H - top}, {x0:0, x1:72, y0:0, y1:10, xl:"h", yl:"glucose libéré par le foie (g/h)", stepX:12, stepY:2, pt:20});
-      geo = {ax:ax};
-      ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T, ax.R - ax.L, ax.B - ax.T); ctx.clip();
-      ctx.fillStyle = "rgba(194,106,12,.35)"; ctx.beginPath(); ctx.moveTo(ax.X(0), ax.Y(0)); for (i = 0; i < M.ts.length; i += 4) ctx.lineTo(ax.X(M.ts[i]), ax.Y(M.gl[i])); ctx.lineTo(ax.X(72), ax.Y(0)); ctx.fill();
-      ctx.fillStyle = "rgba(31,75,158,.32)"; ctx.beginPath(); ctx.moveTo(ax.X(0), ax.Y(M.gl[0])); for (i = 0; i < M.ts.length; i += 4) ctx.lineTo(ax.X(M.ts[i]), ax.Y(M.gl[i] + M.ng[i])); for (i = M.ts.length - 1; i >= 0; i -= 4) ctx.lineTo(ax.X(M.ts[i]), ax.Y(M.gl[i])); ctx.fill();
-      ctx.restore();
-      S.draw.text(c, "glycogénolyse", ax.X(6), ax.Y(2), {size:10.5, color:"#a8560a", halo:"#fff"}); S.draw.text(c, "néoglucogenèse", ax.X(50), ax.Y(3), {size:10.5, color:pal.acc, halo:"#fff"});
-      S.draw.line(c, ax.X(tv), ax.T, ax.X(tv), ax.B, pal.red, 2, [4, 3]); S.draw.label(c, "↔ " + S.fmt(tv, 1) + " h", ax.X(tv) > ax.R - 60 ? ax.X(tv) - 8 : ax.X(tv) + 8, ax.B - 12, {align:ax.X(tv) > ax.R - 60 ? "right" : "left", size:10, color:pal.red});
-      var out = gl + ng;
-      ro.set(0, S.fmt(G, 0) + " g"); ro.set(1, S.fmt(gl, 1) + " g/h (" + S.fmt(100 * gl / out, 0) + " %)"); ro.set(2, S.fmt(ng, 1) + " g/h (" + S.fmt(100 * ng / out, 0) + " %)");
-      ro.set(3, tv < 3 ? "insuline↓, glucagon↑" : tv < 24 ? "glucagon↑, cortisol" : "glucagon↑↑, corps cétoniques");
-      bP.textContent = playing ? "⏸ Pause" : "▶ Lancer";
-      var ok = !isNaN(M.tc) && Math.abs(tv - M.tc) <= 1;
-      note.set(ok ? "✓ <b>Défi réussi</b> : vers " + S.fmt(M.tc, 1) + " h, néoglucogenèse et glycogénolyse fournissent chacune la moitié du glucose. Avec un glycogène initial plus faible, cette bascule arrive plus tôt (essaie 50 g)."
-        : "◎ <b>Défi</b> : arrête le temps à l'heure où la néoglucogenèse fournit autant de glucose que la glycogénolyse (± 1 h). Actuellement : " + S.fmt(100 * ng / out, 0) + " % de néoglucogenèse.", ok ? "ok" : "");
-    }
-    k.draw(function(){ render(0); });
-    var lp = k.loop(function(dt){ if (playing){ t.set(Math.min(72, t.value + dt * 4)); if (t.value >= 72) playing = false; } render(dt); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 31, T0 = 0, G = {}, drag = false, h = 0, mod = null, modG = -1, L1 = [], L2 = [], ac = [0, 0, 0, 0, 0], em = 0, np = 0;
+    var t = k.slider("Temps de jeûne (depuis la fin de la digestion)", 0, 72, 0.5, 0, "h", function(){ stop(); }), g0 = k.slider("Glycogène du foie au départ", 50, 120, 10, 90, "g", function(){ stop(); });
+    k.button("Aller au moment moitié-moitié", function(){ stop(); h = modele().tc; t.set(Math.round(h * 2) / 2); }, true);
+    var demo = D.demo(k, function(){ g0.set(90); drive(0); }), ro = k.readouts(["Glycogène restant", "Réserves (glycogénolyse)", "Fabriqué (néoglucogenèse)", "Hormones"]), nt = D.note(k);
+    function stop(){ demo.stop(); h = +t.value; }
+    /* ---- modèle : le foie libère 8,4 g/h le premier jour, puis un peu moins (le cerveau passe aux corps cétoniques) ; part des réserves = G/(G + 30) ---- */
+    function besoin(x){ return x <= 24 ? 8.4 : 8.4 - 3.4 * (x - 24) / 48; }
+    function modele(){ var g = +g0.value; if (modG === g) return mod; var dt = 0.02, A = [g], x, n = Math.round(72 / dt), i, y = g, f = function(x, y){ return -besoin(x) * y / (y + 30); }, tc = 0; for (i = 0; i < n; i++){ x = i * dt; var k1 = f(x, y), k2 = f(x + dt / 2, y + dt / 2 * k1); y = Math.max(0, y + dt * k2); if (A[i] > 30 && y <= 30) tc = x + dt * (A[i] - 30) / (A[i] - y); A.push(y); } modG = g; return (mod = {A:A, tc:tc, G:function(x){ var q = D.clamp(x, 0, 72) / dt, j = Math.min(n - 1, Math.floor(q)); return D.lerp(A[j], A[j + 1], q - j); }}); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(s){ h = va(s, [[3.3, 0], [7.4, modele().tc], [11, modele().tc], [13.6, 24], [20.4, 24], [23.6, 72]]); t.set(Math.round(h * 2) / 2); }
+    var TI = [[0, "Sans manger, d'où vient ton glucose ?", ""],
+      [3.3, [["Ton foie "], ["vide ses réserves", D.OTX]], ["90 g de glycogène, rangés en grains"]],
+      [7.4, [["11 h de jeûne : "], ["moitié-moitié", BLC]], ["le foie fabrique déjà la moitié du glucose", "la moitié du glucose est déjà fabriquée"]],
+      [13.6, [["24 h : "], ["réserves presque vides", D.OTX]], ["il reste 2 g de glycogène sur 90", "il reste 2 g sur 90"]],
+      [16.8, [["Fabriqué "], ["avec quoi ?", VEC]], ["lactate et alanine du muscle, glycérol des graisses", "lactate, alanine et glycérol"]],
+      [22, [["2 à 3 jours : "], ["autre carburant", VIC]], ["le foie envoie au cerveau des corps cétoniques", "des corps cétoniques pour le cerveau"]],
+      [26.2, [["Réserves", D.OTX], [" d'abord, "], ["fabrication", BLC], [" ensuite"]], ["glycogénolyse, puis néoglucogenèse"]]];
+    c.pointer(function(ty, q){ var p = V.pt(q), A = G.A; if (!A) return; var on = p.y > A.T - 22 && p.y < A.B + 24 && p.x > A.L - 16; if (ty === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; } if (ty === "down") drag = on; if (drag && (ty === "down" || ty === "drag")){ demo.stop(); h = D.clamp(Math.round(A.ix(p.x) * 2) / 2, 0, 72); t.set(h); } if (ty === "up") drag = false; });
+    /* ---- dessins ---- */
+    var FOIE = [[0.03, 0.60], [-0.01, 0.25, 0.14, 0.02, 0.36, 0.02], [0.58, 0.02, 0.74, 0.10, 0.93, 0.09], [1.03, 0.10, 1.01, 0.25, 0.92, 0.33], [0.78, 0.45, 0.67, 0.52, 0.55, 0.67], [0.44, 0.83, 0.30, 0.99, 0.16, 0.99], [0.05, 0.99, 0.05, 0.80, 0.03, 0.60]];
+    function trace(x, P, X, Y){ x.beginPath(); P.forEach(function(q, i){ if (!i) x.moveTo(X(q[0]), Y(q[1])); else x.bezierCurveTo(X(q[0]), Y(q[1]), X(q[2]), Y(q[3]), X(q[4]), Y(q[5])); }); x.closePath(); }
+    /* grains de glycogène : places fixes dans la tranche, 2 g par grain, 60 au plus */
+    var GR = (function(){ var P = [], i, j, pol = [], a = FOIE[0], sd = 5, rnd = function(){ sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (i = 1; i < FOIE.length; i++){ var b = FOIE[i]; for (j = 0; j < 14; j++){ var u = j / 14, v = 1 - u; pol.push([v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * b[2] + u * u * u * b[4], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * b[3] + u * u * u * b[5]]); } a = [b[4], b[5]]; }
+      function dans(x, y){ var s = false, i, j; for (i = 0, j = pol.length - 1; i < pol.length; j = i++) if ((pol[i][1] > y) !== (pol[j][1] > y) && x < (pol[j][0] - pol[i][0]) * (y - pol[i][1]) / (pol[j][1] - pol[i][1]) + pol[i][0]) s = !s; if (!s) return false; return pol.every(function(q){ return Math.hypot((q[0] - x) * 1.75, q[1] - y) > 0.125; }); }
+      while (P.length < 60){ var best = null, bd = -1; for (i = 0; i < 70; i++){ var x = rnd(), y = rnd(); if (!dans(x, y)) continue; var d = 9; P.forEach(function(q){ d = Math.min(d, Math.hypot((q[0] - x) * 1.75, q[1] - y)); }); if (d > bd){ bd = d; best = [x, y, rnd() * 6.28]; } } if (best) P.push(best); }
+      return P; })();
+    function grain(x, X, Y, r, a, al){ x.save(); x.globalAlpha *= al; for (var i = 0; i < 6; i++) boule(x, X + Math.cos(a + i * 1.047) * r * 0.66, Y + Math.sin(a + i * 1.047) * r * 0.66, r * 0.46, "#f2b23c"); boule(x, X, Y, r * 0.5, "#ffd070"); x.restore(); }
+    function boule(x, X, Y, r, col){ x.fillStyle = D.rad(x, X - r * 0.3, Y - r * 0.35, 0, r * 1.3, [[0, D.shade(col, 0.5)], [0.5, col], [1, D.shade(col, -0.25)]]); x.beginPath(); x.arc(X, Y, r, 0, 6.2832); x.fill(); }
+    /* glucose : hexagone ; les autres molécules : billes */
+    function gluc(x, X, Y, r, col){ x.beginPath(); for (var i = 0; i < 6; i++) x[i ? "lineTo" : "moveTo"](X + Math.cos(i * 1.0472) * r, Y + Math.sin(i * 1.0472) * r); x.closePath(); x.fillStyle = D.lin(x, 0, Y - r, 0, Y + r, [[0, D.shade(col, 0.3)], [1, D.shade(col, -0.12)]]); x.fill(); x.strokeStyle = "#ffffff"; x.lineWidth = 1.3; x.stroke(); }
+    function tuyau(x, P, w, dk){ [[w + 3, dk ? "#5d2530" : "#c98a86"], [w, dk ? "#7f3440" : "#f0c3bd"], [w * 0.55, dk ? "#8e3f4b" : "#f7d8d3"]].forEach(function(q){ x.strokeStyle = q[1]; x.lineWidth = q[0]; x.lineCap = "butt"; x.lineJoin = "round"; P.forEach(function(L){ x.beginPath(); L.forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0], p[1]); }); x.stroke(); }); }); }
+    function cerveau(x, cx, cy, s, dk){ var X = function(u){ return cx + u * s; }, Y = function(v){ return cy + v * s; }, B = dk ? "#c98498" : "#eda9b8", tr = dk ? "#8f5364" : "#c7768a"; x.save(); if (!dk){ x.shadowColor = "rgba(15,27,45,.22)"; x.shadowBlur = 8; x.shadowOffsetY = 4; }
+      x.fillStyle = D.shade(B, -0.16); x.beginPath(); x.moveTo(X(0.02), Y(0.22)); x.lineTo(X(0.20), Y(0.20)); x.lineTo(X(0.16), Y(0.66)); x.lineTo(X(0.02), Y(0.66)); x.closePath(); x.fill(); x.beginPath(); x.ellipse(X(0.34), Y(0.33), 0.25 * s, 0.16 * s, -0.25, 0, 6.2832); x.fill();
+      trace(x, [[-0.60, 0.10], [-0.66, -0.20, -0.42, -0.46, -0.10, -0.48], [0.28, -0.52, 0.62, -0.30, 0.62, 0.0], [0.62, 0.22, 0.44, 0.28, 0.24, 0.24], [0.10, 0.22, 0.02, 0.40, -0.18, 0.36], [-0.32, 0.34, -0.34, 0.24, -0.40, 0.24], [-0.52, 0.24, -0.59, 0.20, -0.60, 0.10]], X, Y); x.fillStyle = D.rad(x, X(-0.15), Y(-0.28), 0, s * 0.95, [[0, D.shade(B, 0.35)], [0.6, B], [1, D.shade(B, -0.2)]]); x.fill(); x.restore();
+      x.strokeStyle = tr; x.lineWidth = Math.max(1.2, s * 0.032); x.lineCap = "round"; [[[-0.38, 0.14], [-0.20, 0.02, 0.02, 0.06, 0.28, -0.06]], [[-0.02, -0.46], [-0.10, -0.30, 0.06, -0.20, 0.0, -0.06]], [[-0.30, -0.38], [-0.36, -0.24, -0.20, -0.18, -0.26, -0.04]], [[-0.50, -0.20], [-0.44, -0.12, -0.48, -0.02, -0.38, 0.0]], [[0.22, -0.44], [0.14, -0.30, 0.28, -0.24, 0.20, -0.12]], [[0.44, -0.32], [0.34, -0.22, 0.48, -0.14, 0.40, -0.04]], [[0.58, -0.08], [0.48, 0.0, 0.46, 0.08, 0.32, 0.10]], [[-0.22, 0.24], [-0.10, 0.16, 0.02, 0.22, 0.12, 0.12]]].forEach(function(q){ x.beginPath(); x.moveTo(X(q[0][0]), Y(q[0][1])); x.bezierCurveTo(X(q[1][0]), Y(q[1][1]), X(q[1][2]), Y(q[1][3]), X(q[1][4]), Y(q[1][5])); x.stroke(); }); [0.27, 0.34, 0.41].forEach(function(v){ x.beginPath(); x.moveTo(X(0.16), Y(v)); x.quadraticCurveTo(X(0.34), Y(v + 0.02), X(0.54), Y(v - 0.07)); x.lineWidth = Math.max(1, s * 0.018); x.stroke(); }); }
+    function muscle(x, cx, cy, w, hh, dk){ var col = dk ? "#a8454f" : "#cf5b62", i; x.save(); x.strokeStyle = dk ? "#9fb0c8" : "#e9e3da"; x.lineWidth = hh * 0.26; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - w * 0.5, cy); x.lineTo(cx + w * 0.5, cy); x.stroke(); function cont(f){ x.beginPath(); x.moveTo(cx - w * 0.42, cy); x.bezierCurveTo(cx - w * 0.2, cy - hh * f, cx + w * 0.2, cy - hh * f, cx + w * 0.42, cy); x.bezierCurveTo(cx + w * 0.2, cy + hh * f, cx - w * 0.2, cy + hh * f, cx - w * 0.42, cy); } cont(0.68); x.fillStyle = D.lin(x, 0, cy - hh / 2, 0, cy + hh / 2, [[0, D.shade(col, 0.25)], [0.5, col], [1, D.shade(col, -0.25)]]); x.fill(); x.strokeStyle = "rgba(255,255,255,.38)"; x.lineWidth = 1.1; [0.15, 0.42].forEach(function(f){ cont(f); x.stroke(); }); x.restore(); }
+    function gras(x, cx, cy, r, dk){ [[-0.95, 0.18, 1], [0.95, 0.12, 0.95], [0, -0.55, 1], [0.02, 0.72, 0.85]].forEach(function(q){ var X = cx + q[0] * r, Y = cy + q[1] * r, R = r * 0.78 * q[2], col = dk ? "#c9a23f" : "#f4d470"; x.fillStyle = D.rad(x, X - R * 0.3, Y - R * 0.35, 0, R * 1.35, [[0, D.shade(col, 0.55)], [0.65, col], [1, D.shade(col, -0.2)]]); x.beginPath(); x.arc(X, Y, R, 0, 6.2832); x.fill(); x.strokeStyle = D.shade(col, -0.28); x.lineWidth = 1.2; x.stroke(); x.fillStyle = D.shade(col, -0.45); x.beginPath(); x.ellipse(X + R * 0.72, Y + R * 0.45, R * 0.2, R * 0.11, -1, 0, 6.2832); x.fill(); }); }
+    function sur(P, u){ var i, L = [0]; for (i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); var z = u * L[P.length - 1]; for (i = 1; i < P.length - 1 && L[i] < z; i++); var f = (z - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return [D.lerp(P[i - 1][0], P[i][0], f), D.lerp(P[i - 1][1], P[i][1], f)]; }
+    /* ---- molécules en route : nombre proportionnel aux débits du modèle ---- */
+    function pas(dt){ var s = besoin(h), gl = s * modele().G(h) / (modele().G(h) + 30), ng = s - gl, ke = h > 24 ? (h - 24) / 48 : 0; L1.forEach(function(b){ b.u += dt / 4.6; }); L2.forEach(function(b){ b.u += dt / 3.2; }); L1 = L1.filter(function(b){ return b.u < 1; }); L2 = L2.filter(function(b){ return b.u < 1; }); em += dt; if (em < 0.26) return; em = 0;
+      ac[0] += gl / 8.4; ac[1] += ng / 8.4; ac[2] += ke * 1.1; ac[3] += ng / 8.4 * 0.9; var m = [0, 1, 2].sort(function(a, b){ return ac[b] - ac[a]; })[0]; if (ac[m] >= 1){ L1.push({u:0, k:m}); ac[m] -= 1; } if (ac[3] >= 1){ ac[3] -= 1; L2.push({u:0, k:np++ % 3 === 2 ? 1 : 0}); } for (var i = 0; i < 4; i++) ac[i] = Math.min(ac[i], 1.6); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, s = demo.t, dk = D.dk(ctx), q = D.titre(s, TI), M = modele(), g = M.G(h), B = besoin(h), gl = B * g / (g + 30), ng = B - gl, pf = 100 * ng / B, i, jo = h >= 48 ? D.nz(h / 24, 1) + " jours" : D.nz(h, 1) + " h";
+      if (on) D.head(ctx, W, q[1], q[2], null, D.u(s, q[0], q[0] + 0.3)); else D.head(ctx, W, [[jo + " de jeûne : "], [D.fx(pf, 0) + " % fabriqué", BLC]], h < 24 ? ["glycogène du foie : " + D.fx(g, 0) + " g sur " + D.fx(+g0.value, 0)] : ["le foie envoie aussi des corps cétoniques", "et des corps cétoniques"]);
+      /* ---- scène ---- */
+      var y0 = 90, hs = 318, VY = y0 + 205, wv = 25; D.card(ctx, 10, y0, W - 20, hs); var fw = Math.min(W * 0.66, 366), fh = Math.min(fw * 0.56, 178), fx = mob ? 16 : W * 0.045, fy = y0 + 14 + (178 - fh) * 0.35, X = function(u){ return fx + u * fw; }, Y = function(v){ return fy + v * fh; };
+      var xi = X(0.13), xo = X(0.69), sb = Math.min(W * 0.215, 112), bx = W - 20 - sb * 0.64, by = y0 + 20 + sb * 0.62, xb = bx + sb * 0.09, xm = mob ? 58 : 76, xg = mob ? 127 : W * 0.30, yo = VY + 56;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, y0, W - 20, hs, 12); ctx.clip();
+        tuyau(ctx, [[[0, VY], [W + 10, VY]], [[xi, Y(0.75)], [xi, VY]], [[xo, Y(0.4)], [xo, VY]], [[xb, by + sb * 0.5], [xb, VY]], [[xm, VY], [xm, yo]], [[xg, VY], [xg, yo]]], wv, dk); ctx.restore();
+        /* foie : surface, puis tranche claire où se voient les grains */
+        var F = dk ? "#8a3a2c" : "#a5452f"; ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(60,20,10,.30)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 7; trace(ctx, FOIE, X, Y); ctx.fillStyle = D.lin(ctx, 0, Y(0), 0, Y(1), [[0, D.shade(F, 0.16)], [0.5, F], [1, D.shade(F, -0.3)]]); ctx.fill(); ctx.restore();
+        var X2 = function(u){ return X(0.435 + (u - 0.44) * 0.93); }, Y2 = function(v){ return Y(0.44 + (v - 0.45) * 0.88); }; trace(ctx, FOIE, X2, Y2); var F2 = dk ? "#b2664f" : "#d98c70"; ctx.fillStyle = D.lin(ctx, X(0), Y(0), X(0.7), Y(1), [[0, D.shade(F2, 0.28)], [0.6, F2], [1, D.shade(F2, -0.12)]]); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.30)"; ctx.lineWidth = 1.2; ctx.stroke();
+        /* vaisseaux de la tranche */
+        ctx.strokeStyle = dk ? "#8a4337" : "#bb6a53"; ctx.lineCap = "round"; [[0.20, 0.86, 0.24, 0.5, 0.15, 0.3, 5], [0.24, 0.55, 0.34, 0.45, 0.38, 0.2, 3.4], [0.66, 0.42, 0.52, 0.34, 0.40, 0.42, 5], [0.60, 0.37, 0.62, 0.28, 0.74, 0.22, 3.4]].forEach(function(v){ ctx.lineWidth = v[6] * fw / 366; ctx.beginPath(); ctx.moveTo(X(v[0]), Y(v[1])); ctx.quadraticCurveTo(X(v[2]), Y(v[3]), X(v[4]), Y(v[5])); ctx.stroke(); });
+        var n = g / 2, rg = fw * 0.0235; for (i = 0; i < 60; i++){ var a = D.clamp(n - i, 0, 1); if (a > 0.02) grain(ctx, X2(GR[i][0]), Y2(GR[i][1]), rg * (0.45 + 0.55 * a), GR[i][2] + Math.sin(T0 * 0.8 + i) * 0.12, a); else { ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 1; if (i < +g0.value / 2){ ctx.beginPath(); ctx.arc(X2(GR[i][0]), Y2(GR[i][1]), rg * 0.55, 0, 6.2832); ctx.stroke(); } } }
+        cerveau(ctx, bx, by, sb, dk); muscle(ctx, xm, yo + 8, mob ? 74 : 94, mob ? 36 : 42, dk); gras(ctx, xg, yo + 9, mob ? 13.5 : 16.5, dk);
+        /* molécules */
+        var P1 = [[xo, Y(0.5)], [xo, VY], [xb, VY], [xb, by + sb * 0.42]], rb = mob ? 6.2 : 7.4; L1.forEach(function(b){ var p = sur(P1, b.u), al = Math.min(1, b.u * 9, (1 - b.u) * 9), dy = Math.sin(b.u * 31) * 1.6; ctx.save(); ctx.globalAlpha = Math.max(0, al); if (b.k < 2) gluc(ctx, p[0], p[1] + dy, rb, b.k ? BLC : ORC); else boule(ctx, p[0], p[1] + dy, rb * 0.82, VIC); ctx.restore(); });
+        L2.forEach(function(b){ var P = [[b.k ? xg : xm, yo - 8], [b.k ? xg : xm, VY], [xi, VY], [xi, Y(0.72)]], p = sur(P, b.u); ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, b.u * 9, (1 - b.u) * 9)); boule(ctx, p[0], p[1], rb * 0.78, VEC); ctx.restore(); }); });
+      /* textes de la scène */
+      var s13 = mob ? 13 : 14.5; D.T(ctx, "foie", 24, y0 + 16, {s:s13, w:800, a:"left"}); D.T(ctx, "muscle", xm, yo + 43, {s:s13, w:800}); D.T(ctx, "graisse", xg, yo + 43, {s:s13, w:800}); D.T(ctx, "cerveau", bx - sb * 0.12, y0 + 15, {s:s13, w:800});
+      var xq = (xo + xb) / 2; D.T(ctx, "glycogène", xq, VY - 66, {s:s13, w:800, c:D.MUT}); D.T(ctx, D.fx(g, 0) + " g", xq, VY - 39, {s:mob ? 25 : 31, w:900, c:D.OTX});
+      /* hormones du pancréas */
+      var hx0 = xg + (mob ? 36 : 50), hw = W - 26 - hx0, lb = D.tw(ctx, "glucagon", s13, 800) + 9, ins = Math.max(0.1, 1 - h / 3), glu = h <= 24 ? 0.22 + 0.5 * Math.min(1, h / 12) : Math.min(1, 0.72 + 0.28 * (h - 24) / 24); D.fit(ctx, ["hormones du pancréas", "hormones"], hx0, yo - 14, hw, {s:s13, w:700, c:D.MUT, a:"left"});
+      [["insuline", ins, D.MUT, "#8592a6"], ["glucagon", glu, D.RED, "#d5533f"]].forEach(function(z, j){ var yy = yo + 9 + j * 27; D.T(ctx, z[0], hx0, yy, {s:s13, w:800, c:z[2], a:"left"}); D.raw(ctx, function(){ D.rr(ctx, hx0 + lb, yy - 7, hw - lb, 14, 7); ctx.fillStyle = dk ? "#25354f" : "#e6ebf2"; ctx.fill(); D.rr(ctx, hx0 + lb, yy - 7, Math.max(14, (hw - lb) * z[1]), 14, 7); ctx.fillStyle = D.lin(ctx, 0, yy - 7, 0, yy + 7, [[0, D.shade(z[3], 0.25)], [1, z[3]]]); ctx.fill(); }); });
+      if (on && s > 16.8 && s < 22){ ctx.save(); ctx.globalAlpha = Math.min(D.u(s, 16.8, 17.2), 1 - D.u(s, 21.6, 22)); var u = 0.5 + 0.5 * Math.sin(s * 5); ctx.strokeStyle = VEC; ctx.lineWidth = 2 + u; [[xm, mob ? 40 : 49, 24], [xg, mob ? 26 : 30, 26]].forEach(function(z){ ctx.beginPath(); ctx.ellipse(z[0], yo + 9, z[1], z[2], 0, 0, 6.2832); ctx.stroke(); }); ctx.restore(); }
+      /* ---- courbe : débit de glucose, réserves en orange, fabriqué en bleu ---- */
+      var yc = y0 + hs + 8, A; D.card(ctx, 10, yc, W - 20, H - 10 - yc); A = G.A = D.plot(ctx, {L:44, R:W - 30, T:yc + 46, B:H - 46, x0:0, x1:72, y0:0, y1:9, xt:[0, 12, 24, 36, 48, 60, 72].map(function(z){ return [z, z + ""]; }), yt:[[0, "0"], [4, "4"], [8, "8"]]});
+      D.fit(ctx, ["glucose libéré par le foie (g/h)", "glucose du foie (g/h)"], 22, yc + 17, W - 210, {s:13.5, w:700, c:D.MUT, a:"left"}); if (!on || h > 0.3){ var wf = D.T(ctx, "fabriqué", W - 24, yc + 17, {s:14, w:800, c:BLC, a:"right"}); D.T(ctx, "réserves", W - 38 - wf, yc + 17, {s:14, w:800, c:D.OTX, a:"right"}); } D.T(ctx, "heures de jeûne", A.R, A.B + 26, {s:13, w:700, c:D.MUT, a:"right"});
+      function aire(x1, al){ var x, P = [], R = []; for (x = 0; x < x1; x += 0.5) P.push(x); P.push(x1); ctx.save(); ctx.globalAlpha = al; function z(f0, f1, col){ ctx.beginPath(); P.forEach(function(x, i){ ctx[i ? "lineTo" : "moveTo"](A.X(x), A.Y(f1(x))); }); P.slice().reverse().forEach(function(x){ ctx.lineTo(A.X(x), A.Y(f0(x))); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); } var r = function(x){ var y = M.G(x); return besoin(x) * y / (y + 30); }; z(function(){ return 0; }, r, ORC); z(r, besoin, BLC); ctx.restore(); return r; }
+      var r = aire(h, 0.82); if (!on) aire(72, 0.16); var px = A.X(h); D.line(ctx, [[px, A.B], [px, A.T - 4]], D.RED, 2); if (!on || h > M.tc - 0.01){ var xc = A.X(M.tc), yq = A.Y(4.2); D.line(ctx, [[xc, A.B], [xc, yq]], D.INK, 1.5, [4, 3]); D.dot(ctx, xc, yq, D.INK, 5); if (!on || s > 8) D.tag(ctx, D.nz(M.tc, 1) + " h", xc + 12, yq, {s:13.5, a:"left", c:D.INK}); }
+       if (!on) D.appel(ctx, px, A.T - 4, 7, D.RED, T0); D.dot(ctx, px, A.T - 4, D.RED, 6.5); D.T(ctx, D.nz(h, on ? 0 : 1) + " h", h > 62 ? px - 12 : px + 12, A.T - 5, {s:15, w:800, c:D.RED, a:h > 62 ? "right" : "left", halo:true});
+      V.end();
+      var cache = on && s < 3.3; ro.set(0, D.fx(g, 0) + " g"); ro.set(1, cache ? "?" : D.fx(gl, 1) + " g/h (" + D.fx(100 - Math.round(pf), 0) + " %)"); ro.set(2, cache ? "?" : D.fx(ng, 1) + " g/h (" + D.fx(pf, 0) + " %)"); ro.set(3, h < 3 ? "insuline ↓, glucagon ↑" : h < 24 ? "glucagon ↑, cortisol ↑" : "glucagon ↑↑, insuline très basse");
+      nt("Un grain = 2 g de glycogène. Hexagones : glucose tiré des réserves (orange) ou fabriqué (bleu) ; billes vertes : lactate, alanine, glycérol ; billes violettes : corps cétoniques. La glycémie reste entre 4 et 5 mmol/L environ. Modèle simplifié, ordres de grandeur."); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; } drive(demo.t); } pas(dt); render(); }).play(); for (var z = 0; z < 60; z++) pas(0.08); drive(0);
   }
 });
+})();
+/* </v8 ub-c06-jeune> */
 })();
 
 

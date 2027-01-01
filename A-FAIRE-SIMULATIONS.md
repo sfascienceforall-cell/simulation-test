@@ -500,3 +500,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : pq-chambre-brouillard (maquette), ub-c01-capacite-tampon, org-tautomerie-ceto-enol (manuel), uc-L15-isomeres-alcanes-3d, org-ouverture-epoxyde-3d, org-chimioselectivite-reducteurs (3D gardée). pq-zoom-matiere-interactions refusée, à reprendre.
 - Vague 11 : org-nad-hydrure-3d (maquette), ub-c05-allosterie, org-intermediaire-tetraedrique-3d (manuel), ch-echelle-atome, collisions (style 1).
 - Vague 11 : ub-c03-transporteur-saturation (maquette), org-plan-amide-ramachandran (manuel), pq-zoom-matiere-interactions, stereochimie-3d, org-ozonolyse, ub-c05-inhibition-enzymatique (style 1).
+- Vague 11 : ub-c04-propagation-myeline, org-polyalkylation-amines (maquettes), ch-kirchhoff, pq-masse-reduite-hydrogenoides (manuel), uc-L18-sn1-racemisation, ub-c02-3d-cellule-organites, ub-c06-jeune (style 1).

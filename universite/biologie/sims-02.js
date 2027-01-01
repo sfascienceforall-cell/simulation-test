@@ -764,126 +764,109 @@ function V3(c, S, o){
   return v;
 }
 
+/* <v8 ub-c02-3d-cellule-organites> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027 : une demi-cellule pleine, comme un modèle de classe ; face coupée, organites en volume et coupés eux aussi, qu'on fait tourner ; visite guidée en boucle */
+var H = 620, RC = 3.2, PF = .82, NX = -.75, NZ = -.35, RN = 1.12, PAL = {noyau:"#5b62c9", re:"#128a9e", golgi:"#dd9420", ves:"#9a4fd6", mito:"#cf4f38", lyso:"#6f9a2c"};
+function gen(s){ return function(){ s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+var SP = {}; function bille(ctx, x, y, r, col){ var s = SP[col]; if (!s){ s = SP[col] = document.createElement("canvas"); s.width = s.height = 96; var g = s.getContext("2d"); g._raw = true; D.disc(g, 48, 48, 46.5, D.rad(g, 33, 28, 3, 66, [[0, D.shade(col, .72)], [.28, D.shade(col, .22)], [.64, col], [1, D.shade(col, -.45)]])); } ctx.drawImage(s, x - r, y - r, 2 * r, 2 * r); }
+/* plan de la cellule (x, z), en unités du dessin */
+var MIT = [[-1.28, 1.92, .5], [.12, 2.12, -.12], [-2.45, .62, 1.35], [-1.0, -2.3, -.25], [1.45, -1.95, .75], [2.2, 1.55, -.95]], LYS = [[1.05, 1.62, .2], [-2.15, -1.55, .18], [2.35, -1.05, .2], [-.5, 2.72, .16], [.35, -2.6, .17]];
+var REP = (function(){ var P = [], i, j, r, a; for (i = 0; i < 4; i++){ r = 1.33 + i * .185; for (j = 0; j <= 15; j++){ a = (i % 2 ? 1 - j / 15 : j / 15) * 2 - 1.02; P.push([NX + r * Math.cos(a), NZ + r * Math.sin(a)]); } } return P; })();
+var REL = [[[.3, 1.2], [.12, 1.36], [-.12, 1.36], [-.3, 1.22], [-.5, 1.3], [-.66, 1.2]], [[-.12, 1.36], [-.2, 1.55], [-.42, 1.56], [-.5, 1.3]], [[-.3, 1.22], [-.3, 1.03]]];
+var GOL = [0, 1, 2, 3, 4].map(function(i){ var P = [], j, r = 1.58 - i * .155, h = .56 - i * .045; for (j = 0; j <= 10; j++){ var a = Math.PI + h * (j / 5 - 1); P.push([3.02 + r * Math.cos(a), .1 + r * Math.sin(a)]); } return P; });
+var GRA = (function(){ var q = gen(11), L = []; while (L.length < 90){ var a = q() * 6.283, r = Math.sqrt(q()) * 2.95, x = r * Math.cos(a), z = r * Math.sin(a); if (Math.hypot(x - NX, z - NZ) > 1.25) L.push([x, z]); } return L; })();
+var CHR = (function(){ var q = gen(5), L = [], i, j; for (i = 0; i < 15; i++){ var a = q() * 6.283, r = .2 + q() * .6, x = r * Math.cos(a), z = r * Math.sin(a), d = q() * 6.283, P = [[x, z]]; for (j = 0; j < 7; j++){ d += (q() - .5) * 2.2; x += .11 * Math.cos(d); z += .11 * Math.sin(d); if (Math.hypot(x, z) > .84){ d += 2.4; x *= .9; z *= .9; } P.push([x, z]); } L.push(P); } return L; })();
+var O = {
+  noyau:{n:"Noyau", c:"noyau", size:"5 à 10 µm", role:"ADN, transcription", g:"garde l'ADN", txt:"Noyau : enveloppe double percée de pores, chromatine, nucléole (fabrique les sous-unités des ribosomes). Il contient l'ADN et on y fait la transcription."},
+  re:{n:"Réticulum endoplasmique", c:"réticulum", size:"réseau (plusieurs µm)", role:"Synthèse protéique / lipides", g:"fabrique des protéines", txt:"RE : réseau de saccules continu avec l'enveloppe nucléaire. Rugueux (points foncés : les ribosomes) : protéines sécrétées et membranaires ; lisse (petits tubes clairs) : lipides, détoxication, stockage du Ca²⁺."},
+  golgi:{n:"Appareil de Golgi", c:"Golgi", size:"1 à 3 µm (piles)", role:"Modification, tri", g:"trie et emballe", txt:"Golgi : pile de saccules aplatis, face cis (réception depuis le RE) et face trans (expédition). Glycosylation, tri, empaquetage en vésicules."},
+  ves:{n:"Vésicule de sécrétion", c:"vésicules", size:"50 à 200 nm", role:"Transport vers la membrane", g:"transporte", txt:"Vésicules : bourgeonnent d'un compartiment et fusionnent avec le suivant (RE → Golgi → membrane plasmique : exocytose)."},
+  mito:{n:"Mitochondrie", c:"mitochondries", size:"1 à 2 µm", role:"ATP (respiration)", g:"fait l'ATP", txt:"Mitochondries : double membrane, crêtes de la membrane interne (chaîne respiratoire, ATP synthase), matrice (cycle de Krebs), ADN propre : héritage de l'endosymbiose."},
+  lyso:{n:"Lysosome", c:"lysosomes", size:"0,1 à 1 µm", role:"Digestion (pH ≈ 5)", g:"digère", txt:"Lysosomes : vésicules acides (pH ≈ 5) pleines d'hydrolases ; digèrent les macromolécules, les organites usés et ce qui est phagocyté."}
+}, IDL = ["noyau", "re", "golgi", "ves", "mito", "lyso"];
 SFA.sim({
   id:"ub-c02-3d-cellule-organites", ch:"c02", tag:"Cellule · 3D",
   titre:"Visite en 3D d'une cellule eucaryote",
-  resume:"Une cellule en coupe qui tourne : repère le noyau, les mitochondries, le RE, le Golgi… et suis une vésicule de sécrétion.",
-  but:"Fais pivoter la cellule à la souris, clique sur un organite (ou choisis-le dans la liste) pour lire sa fonction et sa taille. Lance le mode quiz pour t'entraîner à les reconnaître.",
+  resume:"Une cellule animale coupée en deux, qu'on fait tourner : repère le noyau, les mitochondries, le RE, le Golgi… et suis une vésicule de sécrétion.",
+  but:"Glisse pour faire pivoter la cellule, clique sur un organite (ou sur son nom) pour lire sa fonction et sa taille. Lance le mode quiz pour t'entraîner à les reconnaître.",
   aRetenir:"Le noyau (5 à 10 µm) contient l'ADN ; les mitochondries (≈ 1 à 2 µm) font l'ATP ; le RE rugueux (ribosomes) fabrique les protéines destinées à la sécrétion ou aux membranes ; l'appareil de Golgi les modifie, les trie et les emballe en vésicules ; les lysosomes (pH ≈ 5) digèrent. La voie de sécrétion : RE → vésicule → Golgi (cis → trans) → vésicule → membrane plasmique (exocytose).",
   piege:"Le Golgi n'est pas un « RE de plus » : c'est un empilement de saccules aplatis, avec un côté d'entrée (cis, vers le RE) et un côté de sortie (trans). Et la mitochondrie n'est pas un sac de ribosomes : elle a sa membrane interne en crêtes et son propre ADN circulaire. Les proportions sont schématiques : une vraie cellule contient des centaines de mitochondries.",
-  build:function(k,S){
-    var c = k.canvas(380), pal = P(S), v = V3(c, S, {yaw:0.5, pit:0.35, D:10, sc:62});
-    var sel = "noyau";
-    var info = k.note("Clique sur un organite.", "ok");
-    var memb = k.toggle("Membrane plasmique (grillage)", true);
-    var sec = k.toggle("Animer la voie de sécrétion", true);
-    var ro = k.readouts(["Organite", "Taille typique", "Rôle"]);
-    var quiz = {on:false, target:null, ok:0, tot:0};
-    var O = {
-      noyau:{n:"Noyau", col:"#1e3f8f", size:"5 à 10 µm", role:"ADN, transcription", txt:"Noyau : enveloppe double percée de pores, chromatine, nucléole (fabrique les sous-unités des ribosomes). Il contient l'ADN et on y fait la transcription."},
-      mito:{n:"Mitochondrie", col:"#b42318", size:"1 à 2 µm", role:"ATP (respiration)", txt:"Mitochondries : double membrane, crêtes de la membrane interne (chaîne respiratoire, ATP synthase), matrice (cycle de Krebs), ADN propre : héritage de l'endosymbiose."},
-      re:{n:"Réticulum endoplasmique", col:"#0e7490", size:"réseau (plusieurs µm)", role:"Synthèse protéique / lipides", txt:"RE : réseau de saccules continu avec l'enveloppe nucléaire. Rugueux (ribosomes) : protéines sécrétées et membranaires ; lisse : lipides, détoxication, stockage du Ca²⁺."},
-      golgi:{n:"Appareil de Golgi", col:"#B45309", size:"1 à 3 µm (piles)", role:"Modification, tri", txt:"Golgi : pile de saccules aplatis, face cis (réception depuis le RE) et face trans (expédition). Glycosylation, tri, empaquetage en vésicules."},
-      lyso:{n:"Lysosome", col:"#8a6d00", size:"0,1 à 1 µm", role:"Digestion (pH ≈ 5)", txt:"Lysosomes : vésicules acides (pH ≈ 5) pleines d'hydrolases ; digèrent les macromolécules, les organites usés et ce qui est phagocyté."},
-      ves:{n:"Vésicule de sécrétion", col:"#5B21B6", size:"50 à 200 nm", role:"Transport vers la membrane", txt:"Vésicules : bourgeonnent d'un compartiment et fusionnent avec le suivant (RE → Golgi → membrane plasmique : exocytose)."}
-    };
-    var items = [["noyau","Noyau"],["mito","Mitochondries"],["re","Réticulum"],["golgi","Golgi"],["lyso","Lysosomes"],["ves","Vésicules"]];
-    var s1 = k.select("Organite à étudier", items, "noyau", function(x){ sel = x; upd(); });
-    var mit = [[1.2,-0.9,1.0,0.5],[1.4,0.9,-0.4,2.3],[-1.0,-1.2,-1.2,1.0],[0.2,1.5,1.2,3.6],[-1.5,0.5,1.0,0.2]];
-    var lys = [[0.6,-1.6,0.2],[-1.8,-0.2,-0.5],[1.7,0.1,1.2],[-0.6,1.6,-1.4]];
-    var tt = 0, pick = [];
-    function upd(){
-      var o = O[sel]; info.set(o.txt, "ok"); ro.set(0, o.n); ro.set(1, o.size); ro.set(2, o.role);
-    }
-    function hi(id){ return sel === id; }
-    function colr(id, base){ return hi(id) ? "#f4c542" : base; }
-    function ring(cx, cy, cz, r, plane, col, w, al, N){
-      for (var i = 0; i < N; i++){
-        var a = i / N * 6.2832, b = (i + 1) / N * 6.2832, p, q;
-        if (plane === 0){ p = [cx + r * Math.cos(a), cy + r * Math.sin(a), cz]; q = [cx + r * Math.cos(b), cy + r * Math.sin(b), cz]; }
-        else if (plane === 1){ p = [cx + r * Math.cos(a), cy, cz + r * Math.sin(a)]; q = [cx + r * Math.cos(b), cy, cz + r * Math.sin(b)]; }
-        else { p = [cx, cy + r * Math.cos(a), cz + r * Math.sin(a)]; q = [cx, cy + r * Math.cos(b), cz + r * Math.sin(b)]; }
-        v.seg(p, q, w, col, al);
-      }
-    }
-    function mitoDraw(m, i){
-      var a = [m[0] - 0.35 * Math.cos(m[3]), m[1], m[2] - 0.35 * Math.sin(m[3])], b = [m[0] + 0.35 * Math.cos(m[3]), m[1], m[2] + 0.35 * Math.sin(m[3])];
-      v.seg(a, b, 0.34, colr("mito", "#b42318"), 1);
-      v.seg(a, b, 0.2, colr("mito", "#e08a80"), 1);
-      for (var j = -2; j <= 2; j++){ var f = j / 2 * 0.28; var cx = m[0] + f * Math.cos(m[3]), cz = m[2] + f * Math.sin(m[3]); v.seg([cx, m[1] - 0.12, cz], [cx, m[1] + 0.12, cz], 0.05, "#7a1a12", 0.85); }
-      var p = v.P(m[0], m[1], m[2]); pick.push(["mito", p.x, p.y, 28 * p.f]);
-    }
-    function R(){
-      c.clear(); pick = [];
-      var Rc = 2.5;
-      if (memb.value){
-        var latY = [-1.6, -0.8, 0, 0.8, 1.6];
-        latY.forEach(function(y){ ring(0, y, 0, Math.sqrt(Rc * Rc - y * y), 1, "#16a34a", 0.022, 0.3, 30); });
-        for (i = 0; i < 6; i++){ var ph = i / 6 * 3.1416; for (j = 0; j < 30; j++){ var a = j / 30 * 6.2832, b = (j + 1) / 30 * 6.2832; v.seg([Rc * Math.cos(a) * Math.cos(ph), Rc * Math.sin(a), Rc * Math.cos(a) * Math.sin(ph)], [Rc * Math.cos(b) * Math.cos(ph), Rc * Math.sin(b), Rc * Math.cos(b) * Math.sin(ph)], 0.022, "#16a34a", 0.3); } }
-      }
-      /* noyau + nucléole + pores */
-      var np = v.ball(-0.5, 0.15, 0, 0.95, colr("noyau", "#3b5fc0"), 0.55); pick.push(["noyau", np.x, np.y, np.R]);
-      v.ball(-0.35, 0.3, 0.2, 0.3, colr("noyau", "#0f2a66"));
-      /* mitochondries */
-      mit.forEach(mitoDraw);
-      /* RE : feuillets autour du noyau */
-      for (var i = 0; i < 4; i++){
-        var rr = 1.15 + i * 0.13, w0 = i * 0.9 + 0.3;
-        for (var j = 0; j < 14; j++){
-          var a1 = w0 + j * 0.14, a2 = a1 + 0.14;
-          v.seg([-0.5 + rr * Math.cos(a1) * 1.0, 0.15 - 0.3 + 0.12 * i, rr * Math.sin(a1)], [-0.5 + rr * Math.cos(a2), 0.15 - 0.3 + 0.12 * i, rr * Math.sin(a2)], 0.1, colr("re", "#0e7490"), 0.95);
-        }
-        var q = v.P(-0.5 + rr * Math.cos(w0 + 1), 0.15 - 0.3 + 0.12 * i, rr * Math.sin(w0 + 1)); pick.push(["re", q.x, q.y, 14 * q.f]);
-      }
-      /* Golgi : 5 saccules empilés */
-      for (i = 0; i < 5; i++){
-        for (j = 0; j < 10; j++){
-          var t1 = -0.6 + j * 0.13, t2 = t1 + 0.13;
-          v.seg([1.0 + i * 0.16 + 0.35 * t1 * t1, 0.5 + t1 * 0.9 - 1.1, -0.5 - i * 0.12], [1.0 + i * 0.16 + 0.35 * t2 * t2, 0.5 + t2 * 0.9 - 1.1, -0.5 - i * 0.12], 0.09 - i * 0.004, colr("golgi", "#B45309"), 1);
-        }
-      }
-      var gp = v.P(1.35, -0.8, -0.85); pick.push(["golgi", gp.x, gp.y, 26 * gp.f]);
-      /* lysosomes */
-      lys.forEach(function(l){ var p = v.ball(l[0], l[1], l[2], 0.17, colr("lyso", "#d4a017")); pick.push(["lyso", p.x, p.y, p.R + 3]); });
-      /* vésicules de sécrétion : RE (-0.5+1.2,-0.15,0.2) -> Golgi cis -> trans -> membrane */
-      if (sec.value){
-        for (i = 0; i < 4; i++){
-          var u = (tt * 0.12 + i / 4) % 1, pos;
-          var A = [0.55, -0.15, 0.1], B = [1.0, -1.1, -0.5], C = [1.9, -1.0, -1.0], D = [2.2, -0.2, -1.1];
-          var s = u * 3, f2;
-          if (s < 1){ f2 = s; pos = [A[0] + (B[0] - A[0]) * f2, A[1] + (B[1] - A[1]) * f2, A[2] + (B[2] - A[2]) * f2]; }
-          else if (s < 2){ f2 = s - 1; pos = [B[0] + (C[0] - B[0]) * f2, B[1] + (C[1] - B[1]) * f2, B[2] + (C[2] - B[2]) * f2]; }
-          else { f2 = s - 2; pos = [C[0] + (D[0] - C[0]) * f2, C[1] + (D[1] - C[1]) * f2, C[2] + (D[2] - C[2]) * f2]; }
-          var p2 = v.ball(pos[0], pos[1], pos[2], 0.1, colr("ves", "#7c3aed")); pick.push(["ves", p2.x, p2.y, p2.R + 4]);
-        }
-      }
-      v.flush();
-      /* étiquette de l'organite choisi */
-      pick.forEach(function(q){ if (q[0] === sel){ } });
-      var best = null; pick.forEach(function(q){ if (q[0] === sel && (!best || q[3] > best[3])) best = q; });
-      if (best) S.draw.text(c, O[sel].n, c.W / 2, 16, {size:13, color:pal.ink, bg:"#fff7d6"});
-      if (quiz.on) S.draw.text(c, "Quiz : clique sur « " + O[quiz.target].n + " »   (" + quiz.ok + "/" + quiz.tot + ")", c.W / 2, c.H - 14, {size:12, color:pal.acc, bg:"#e8eefc"});
-    }
-    v.onclick = function(p){
-      var best = null, bd = 1e9;
-      pick.forEach(function(q){ var d = Math.hypot(p.x - q[1], p.y - q[2]); if (d < q[3] + 6 && d < bd){ bd = d; best = q; } });
-      if (!best) return;
-      if (quiz.on){
-        quiz.tot++;
-        if (best[0] === quiz.target){ quiz.ok++; info.set("Bravo : c'est bien « " + O[best[0]].n + " ». " + O[best[0]].txt, "ok"); }
-        else info.set("Non, tu as cliqué sur « " + O[best[0]].n + " ». Cherche « " + O[quiz.target].n + " » : " + O[quiz.target].role + ".", "bad");
-        quiz.target = items[Math.floor(Math.random() * items.length)][0];
-      } else { sel = best[0]; s1.set(sel); upd(); }
-    };
-    k.button("Mode quiz : on / off", function(){
-      quiz.on = !quiz.on; quiz.ok = 0; quiz.tot = 0; quiz.target = items[Math.floor(Math.random() * items.length)][0];
-      if (!quiz.on) upd();
-    }, true);
-    upd();
-    k.draw(R);
-    var lp = k.loop(function(dt){ tt += dt; v.spin(dt); R(); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, sel = null, pick = [], chips = [], uy = 0, up = 0, yaw = .1, rep = 0, drag = false, mv = 0, px0 = 0, py0 = 0, zo = 0, quiz = {on:false, cible:null, rate:null}, st = {};
+    var s1 = k.select("Organite à étudier", [["tout", "La cellule entière"]].concat(IDL.map(function(i){ return [i, O[i].n]; })), "tout", function(v){ stop(); sel = v === "tout" ? null : v; zo = 0; }), sec = k.toggle("Animer la voie de sécrétion", true), memb = k.toggle("Membrane plasmique", true);
+    k.button("Mode quiz : on / off", function(){ stop(); quiz.on = !quiz.on; quiz.rate = null; choisir(null); if (quiz.on) tire(); }, true);
+    var demo = D.demo(k, function(){ quiz.on = false; uy = up = 0; drive(0); }), ro = k.readouts(["Organite", "Taille typique", "Rôle"]), nt = D.note(k);
+    function tire(){ var a; do { a = IDL[Math.floor(Math.random() * IDL.length)]; } while (a === quiz.cible); quiz.cible = a; }
+    function stop(){ if (demo.on){ yaw = st.yaw; sel = st.sel; } demo.stop(); }
+    function choisir(i){ sel = i; s1.set(i || "tout"); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    var ET = [[3.2, "noyau"], [7.2, "re"], [11.2, "golgi"], [15.2, "mito"], [19.2, "lyso"], [23.2, null]], VU = {noyau:[NX, NZ + .1, 1.75], re:[.25, .1, 1.7], golgi:[1.85, .1, 1.85], mito:[-.6, 1.75, 1.85], lyso:[1.05, 1.5, 1.95]};
+    function drive(t){ var i, a = null, b = null, t0 = 0; ET.forEach(function(e){ if (t >= e[0]){ a = b; b = e[1]; t0 = e[0]; } }); st.sel = b; st.f = D.ease(D.u(t, t0, t0 + 1)); st.a = a; st.b = b; st.yaw = va(t, [[0, -.95], [3.2, .12], [4.2, .12], [7.2, .3], [8.4, -.55], [11.2, -.75], [12.4, -.95], [15.2, -1.1], [16.4, .28], [19.2, .45], [20.4, -.15], [23.2, -.3], [28, -.95]]); var A = a ? VU[a] : [0, 0, 1], B = b ? VU[b] : [0, 0, 1]; st.cam = [D.lerp(A[0], B[0], st.f), D.lerp(A[1], B[1], st.f), D.lerp(A[2], B[2], st.f)]; s1.set(b || "tout"); }
+    var TI = [[0, "Que fait chaque organite ?", ""], [3.2, [["Noyau : ", PAL.noyau], ["il garde l'ADN"]], ["5 à 10 µm : le plus gros organite"]], [7.2, [["Réticulum : ", PAL.re], ["il fabrique"]], ["ses ribosomes assemblent les protéines à exporter", "ses ribosomes assemblent des protéines"]], [11.2, [["Golgi : ", D.OTX], ["il trie et emballe"]], ["il reçoit d'un côté, il expédie de l'autre"]], [15.2, [["Mitochondries : ", PAL.mito], ["l'énergie"]], ["leurs plis internes produisent l'ATP"]], [19.2, [["Lysosomes : ", PAL.lyso], ["ils digèrent"]], ["des sacs acides, pleins d'enzymes"]], [23.2, "Un organite, un rôle", ["ADN, protéines, tri, énergie, digestion"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), i, h = null, bd = 1e9; chips.forEach(function(z){ if (D.inBox(z[1], p, 2)) h = z[0]; }); var ch = !!h; if (!h && p.y > 88 && p.y < 540) pick.forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]) / z[3]; if (d < 1 && d * z[4] < bd){ bd = d * z[4]; h = z[0]; } });
+      if (type === "move"){ c.cv.style.cursor = h ? "pointer" : "grab"; return; }
+      if (type === "down"){ drag = true; mv = 0; px0 = p.x; py0 = p.y; c.cv.style.cursor = "grabbing"; }
+      if (type === "drag" && drag){ var dx = p.x - px0, dy = p.y - py0; mv += Math.abs(dx) + Math.abs(dy); px0 = p.x; py0 = p.y; if (mv > 4){ uy += dx * .009; up = D.clamp(up + dy * .006, -.55, .5); rep = T0 + 3; } }
+      if (type === "up"){ drag = false; if (mv <= 5){ stop(); if (quiz.on){ if (h === quiz.cible){ quiz.rate = null; quiz.bon = h; choisir(h); tire(); } else if (h){ quiz.rate = h; quiz.bon = null; choisir(h); } } else if (h || !ch) choisir(h === sel ? null : h); } } k.redraw(); });
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), yA = 88, yB = W < 560 ? 536 : 560, h = D.titre(t, TI), cur = on ? st.sel : sel, e = D.clamp((mob ? 1.06 : .9) + up, .36, 1.4), se = Math.sin(e), ce = Math.cos(e), bas = Math.hypot(se, PF * ce), cam = on ? st.cam : [0, 0, 1], SS = Math.min((W - 26) / 2 / RC, (yB - yA - 34) / RC / (se + bas)), s = SS * cam[2], ps = (on ? st.yaw : yaw) + uy, cp = Math.cos(ps), sp = Math.sin(ps), y0 = yA + 14 + (yB - yA - 28 - RC * SS * (se + bas)) / 2 + RC * SS * se, zk = (cam[2] - 1) / .8, CX, CY;
+      function rot(x, z){ return [x * cp + z * sp, -x * sp + z * cp]; } var q0 = rot(cam[0], cam[1]); CX = W / 2 - q0[0] * s * D.clamp(zk, 0, 1); CY = D.lerp(y0, (yA + yB) / 2, D.clamp(zk, 0, 1)) - q0[1] * se * s * D.clamp(zk, 0, 1);
+      function P(x, y, z){ var q = rot(x, z); return [CX + q[0] * s, CY + q[1] * se * s - y * ce * s, q[1]]; }
+      var CYT = dk ? "#1f3a58" : "#dcebf7", dim = function(id){ return !cur || cur === id ? 0 : .58 * (on ? (st.a && st.a !== id || !st.a ? 1 : 1) * st.f : 1); }, col = function(id, b){ return D.mix(b || PAL[id], CYT, dim(id)); }, K = []; pick = [];
+      function sol(y, fn){ var o = P(0, y, 0); ctx.save(); ctx.transform(cp * s, -sp * se * s, sp * s, cp * se * s, o[0], o[1]); fn(ctx); ctx.restore(); }
+      function ombre(x, z, r, al){ sol(0, function(g){ D.disc(g, x + .07, z + .07, r, "rgba(20,45,80," + al + ")"); }); }
+      /* paroi : ligne brisée au sol, élevée de h, épaisse de th */
+      function paroi(L, h, th, cl, id, rib){ for (var i = 0; i < L.length - 1; i++) (function(a, b, i){ var dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * th / 2, nz = dx / l * th / 2, n = rot(nx, nz), sg = n[1] >= 0 ? 1 : -1, mz = rot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)[1], ex = dx / l * th * .22, ez = dz / l * th * .22, li = .5 + .5 * sg * (-n[0] * .55 + n[1] * .6) / (th / 2);
+          K.push([mz, function(){ var a0 = P(a[0] - ex + nx * sg, 0, a[1] - ez + nz * sg), b0 = P(b[0] + ex + nx * sg, 0, b[1] + ez + nz * sg), a1 = P(a[0] - ex + nx * sg, h, a[1] - ez + nz * sg), b1 = P(b[0] + ex + nx * sg, h, b[1] + ez + nz * sg), a2 = P(a[0] - ex - nx * sg, h, a[1] - ez - nz * sg), b2 = P(b[0] + ex - nx * sg, h, b[1] + ez - nz * sg);
+            ctx.fillStyle = D.shade(cl, -.46 + .34 * li); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(a1[0], a1[1]); ctx.fill(); ctx.fillStyle = D.shade(cl, .3); ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]); ctx.lineTo(a2[0], a2[1]); ctx.fill();
+            if (rib) [[.25, .72], [.75, .3]].forEach(function(z){ var q = P(D.lerp(a[0], b[0], z[0]) + nx * sg * 1.25, h * z[1], D.lerp(a[1], b[1], z[0]) + nz * sg * 1.25); D.disc(ctx, q[0], q[1], Math.max(1.3, .03 * s), D.mix("#0b3f52", CYT, dim(id))); }); }]); })(L[i], L[i + 1], i); }
+      D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(-400, yA - 2, W + 800, yB - yA + 4); ctx.clip();
+        /* socle d'ombre, bol, face coupée, membrane */
+        var R = RC * s, mb = memb.value; ctx.save(); ctx.filter = "blur(9px)"; ctx.fillStyle = dk ? "rgba(0,0,0,.5)" : "rgba(30,60,100,.20)"; ctx.beginPath(); ctx.ellipse(CX + 6, CY + R * bas * .93, R * .8, R * .13, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = mb ? 1 : .35; ctx.beginPath(); ctx.ellipse(CX, CY, R, R * bas, 0, 0, Math.PI); ctx.ellipse(CX, CY, R, R * se, 0, Math.PI, 6.2832); ctx.fillStyle = D.rad(ctx, CX - R * .35, CY + R * .2, R * .1, R * 1.25, dk ? [[0, "#4f83b8"], [.6, "#2f5d8e"], [1, "#1c3c60"]] : [[0, "#9cc6ea"], [.6, "#5f97cd"], [1, "#3a6ea6"]]); ctx.fill(); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(CX, CY, R, R * se, 0, 0, 6.2832); ctx.fillStyle = D.rad(ctx, CX - R * .2, CY - R * .2, R * .1, R * 1.15, dk ? [[0, "#2a4c70"], [1, "#182f4a"]] : [[0, "#f2f8fd"], [1, "#c6dcef"]]); ctx.fill();
+        if (mb){ [[.035, dk ? "#8fbce8" : "#2f659f", .05], [.085, dk ? "#223f5e" : "#e9f2fa", .05], [.135, dk ? "#8fbce8" : "#2f659f", .05]].forEach(function(z){ ctx.strokeStyle = z[1]; ctx.lineWidth = z[2] * s; ctx.beginPath(); ctx.ellipse(CX, CY, R - z[0] * s, (R - z[0] * s) * se, 0, 0, 6.2832); ctx.stroke(); }); }
+        GRA.forEach(function(g){ var q = P(g[0], 0, g[1]); D.disc(ctx, q[0], q[1], Math.max(1, .02 * s), dk ? "rgba(150,190,230,.35)" : "rgba(60,100,150,.28)"); });
+        /* ombres portées sur la face */
+        ombre(NX, NZ, RN * 1.03, .16); MIT.forEach(function(m){ sol(0, function(g){ g.translate(m[0] + .07, m[1] + .07); g.rotate(m[2]); g.strokeStyle = "rgba(20,45,80,.15)"; g.lineWidth = .56; g.lineCap = "round"; g.beginPath(); g.moveTo(-.26, 0); g.lineTo(.26, 0); g.stroke(); }); }); LYS.forEach(function(l){ ombre(l[0], l[1], l[2], .16); });
+        [REP].concat(GOL).forEach(function(L){ sol(0, function(g){ g.strokeStyle = "rgba(20,45,80,.10)"; g.lineWidth = .2; g.lineJoin = "round"; g.beginPath(); L.forEach(function(q, i){ g[i ? "lineTo" : "moveTo"](q[0] + .06, q[1] + .06); }); g.stroke(); }); });
+        /* noyau : sphère coupée, enveloppe double percée de pores, chromatine, nucléole */
+        var cn = col("noyau"); K.push([rot(NX, NZ)[1], function(){ var i, n = 26, ht = .5, y, r, q; for (i = 0; i <= n; i++){ y = ht * i / n; r = Math.sqrt(RN * RN - y * y); q = P(NX, y, NZ); ctx.fillStyle = D.lin(ctx, q[0] - r * s, 0, q[0] + r * s, 0, [[0, D.shade(cn, -.12)], [.3, D.shade(cn, .22 + .16 * i / n)], [.65, D.shade(cn, -.08)], [1, D.shade(cn, -.42)]]); ctx.beginPath(); ctx.ellipse(q[0], q[1], r * s, r * s * se, 0, 0, 6.2832); ctx.fill(); }
+          for (i = 0; i < 22; i++){ var a = i / 22 * 6.283, yy = i % 2 ? .16 : .33, rr = Math.sqrt(RN * RN - yy * yy), d = rot(Math.cos(a), Math.sin(a)); if (d[1] < .12) continue; q = P(NX + rr * Math.cos(a), yy, NZ + rr * Math.sin(a)); ctx.fillStyle = D.shade(cn, -.55); ctx.beginPath(); ctx.ellipse(q[0], q[1], .05 * s * (.35 + .65 * d[1]), .045 * s, 0, 0, 6.2832); ctx.fill(); }
+          r = Math.sqrt(RN * RN - ht * ht); sol(ht, function(g){ g.translate(NX, NZ); D.disc(g, 0, 0, r, D.shade(cn, .12)); D.disc(g, 0, 0, r - .05, D.shade(cn, .72)); D.disc(g, 0, 0, r - .09, D.shade(cn, .05)); D.disc(g, 0, 0, r - .135, D.mix(dk ? "#3c4590" : "#e4e6fa", CYT, dim("noyau") * .6)); g.strokeStyle = D.mix(dk ? "#3c4590" : "#e4e6fa", CYT, dim("noyau") * .6); g.lineWidth = .07; for (i = 0; i < 12; i++){ var b = i / 12 * 6.283 + .2; g.beginPath(); g.moveTo((r - .15) * Math.cos(b), (r - .15) * Math.sin(b)); g.lineTo((r + .01) * Math.cos(b), (r + .01) * Math.sin(b)); g.stroke(); }
+            g.lineCap = g.lineJoin = "round"; CHR.forEach(function(L, j){ g.strokeStyle = D.mix(j % 3 ? (dk ? "#aab0f5" : "#7b82d8") : (dk ? "#d7dafc" : "#4048a8"), CYT, dim("noyau")); g.lineWidth = .05; g.beginPath(); L.forEach(function(q, i){ var wx = .012 * Math.sin(T0 * 1.4 + i + j), X = q[0] * .96 + wx, Z = q[1] * .96; g[i ? "lineTo" : "moveTo"](X, Z); }); g.stroke(); }); });
+          q = P(NX + .22, ht, NZ + .12); bille(ctx, q[0], q[1] - .05 * s, .235 * s, D.mix("#39307f", CYT, dim("noyau"))); }]); (function(){ var q = P(NX, .5, NZ); pick.push(["noyau", q[0], q[1], RN * s, 1.5]); })();
+        /* réticulum rugueux, puis lisse */
+        paroi([[NX + RN * .93 * Math.cos(-1.02), NZ + RN * .93 * Math.sin(-1.02)]].concat(REP), .34, .085, col("re"), "re", true); K.push([rot(-.15, 1.34)[1], function(){ var cl = col("re", "#62c0cf"), i, n = 9; for (i = 0; i <= n; i++) sol(.15 * i / n, function(g){ g.strokeStyle = D.shade(cl, -.42 + .62 * i / n); g.lineWidth = .15 * Math.sqrt(1.02 - i * i / n / n * .8); g.lineCap = g.lineJoin = "round"; REL.forEach(function(L){ g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (var j = 1; j < L.length - 1; j++) g.quadraticCurveTo(L[j][0], L[j][1], (L[j][0] + L[j + 1][0]) / 2, (L[j][1] + L[j + 1][1]) / 2); g.lineTo(L[L.length - 1][0], L[L.length - 1][1]); g.stroke(); }); }); }]); (function(){ var q = P(-.2, .1, 1.36); pick.push(["re", q[0], q[1], .4 * s, 1]); })(); REP.forEach(function(q, i){ if (i % 5 === 2){ var z = P(q[0], .2, q[1]); pick.push(["re", z[0], z[1], .24 * s, 1]); } });
+        /* Golgi : cinq saccules, du jaune (entrée) à l'orange (sortie) */
+        GOL.forEach(function(L, i){ var cg = col("golgi", D.mix("#f0bd4e", "#c96f12", i / 4)); paroi(L, .36 - .02 * i, .1, cg, "golgi", false); [L[0], L[10]].forEach(function(q){ K.push([rot(q[0], q[1])[1] + .01, function(){ var z = P(q[0], .15, q[1]); bille(ctx, z[0], z[1], .105 * s, cg); }]); }); }); (function(){ var q = P(1.78, .25, .1); pick.push(["golgi", q[0], q[1], .55 * s, 1.1]); })();
+        /* mitochondries coupées : double membrane, crêtes, ADN circulaire */
+        MIT.forEach(function(m, im){ var cm = col("mito"); K.push([rot(m[0], m[1])[1], function(){ var i, n = 12, ht = .17, rm = .28; function stade(g, r, c0){ g.strokeStyle = c0; g.lineWidth = 2 * r; g.lineCap = "round"; g.beginPath(); g.moveTo(-.27, 0); g.lineTo(.27, 0); g.stroke(); }
+            for (i = 0; i <= n; i++) sol(ht * i / n, function(g){ g.translate(m[0], m[1]); g.rotate(m[2]); stade(g, Math.sqrt(rm * rm - Math.pow(ht * i / n, 2)), D.shade(cm, -.4 + .42 * i / n)); });
+            sol(ht, function(g){ g.translate(m[0], m[1]); g.rotate(m[2]); var fd = D.mix(dk ? "#f0b9a0" : "#fbe0d2", CYT, dim("mito") * .7); stade(g, .215, D.shade(cm, .02)); stade(g, .2, fd); stade(g, .178, cm); stade(g, .15, fd); g.strokeStyle = cm; g.lineWidth = .042; for (i = -4; i <= 4; i++){ var x = i * .085, b = i % 2 ? 1 : -1; g.beginPath(); g.moveTo(x, b * .165); g.lineTo(x + .012 * Math.sin(T0 * 2 + i + im), -b * .055); g.stroke(); } }); }]); var q = P(m[0], .1, m[1]); pick.push(["mito", q[0], q[1], .44 * s, 1]); });
+        /* lysosomes : sacs avec des débris en cours de digestion */
+        LYS.forEach(function(l, j){ K.push([rot(l[0], l[1])[1], function(){ var q = P(l[0], l[2] * .75, l[1]), r = l[2] * s, cl = col("lyso"); bille(ctx, q[0], q[1], r, cl); for (var i = 0; i < 6; i++){ var a = T0 * .5 + i * 1.05 + j, d = r * (.25 + .3 * ((i * .37) % 1)); D.disc(ctx, q[0] + d * Math.cos(a), q[1] + d * Math.sin(a), r * .1, D.shade(cl, -.45)); } }]); var z = P(l[0], l[2] * .75, l[1]); pick.push(["lyso", z[0], z[1], l[2] * s + 7, .8]); });
+        /* vésicules : RE → Golgi, puis Golgi → membrane (exocytose) */
+        if (sec.value) for (var i = 0; i < 5; i++) (function(u, i){ var A, B, f, al = 1, cargo = 0; if (u < .28){ f = u / .28; A = [1.1, -.25 + .14 * i]; B = [1.44, .02 + .05 * i]; al = Math.min(1, f * 5, (1 - f) * 6); } else if (u < .5) return; else { f = (u - .5) / .5; A = [2.12, -.05 + .07 * i]; B = [3.06, -.25 + .2 * i]; cargo = D.u(f, .78, 1); f = Math.min(1, f / .78); al = Math.min(1, f * 6) * (1 - cargo); } var x = D.lerp(A[0], B[0], D.ease(f)), z = D.lerp(A[1], B[1], f) + .06 * Math.sin(f * 7 + i), d = rot(x, z)[1];
+            K.push([d + .05, function(){ var q = P(x, .16, z); ctx.save(); ctx.globalAlpha *= al; bille(ctx, q[0], q[1], .105 * s, col("ves")); ctx.restore(); if (cargo > 0) for (var j = 0; j < 5; j++){ var w = P(x + .1 + cargo * (.34 + .06 * j), .14 + .1 * Math.sin(j * 2.4), z + (j - 2) * .11 * cargo); ctx.save(); ctx.globalAlpha *= 1 - cargo; D.disc(ctx, w[0], w[1], Math.max(2, .035 * s), col("ves", "#b069e8")); ctx.restore(); } }]); var q = P(x, .16, z); if (al > .3) pick.push(["ves", q[0], q[1], .12 * s + 8, .7]); })(((T0 * .075 + i / 5) % 1), i);
+        K.sort(function(a, b){ return a[0] - b[0]; }); K.forEach(function(q){ q[1](); }); ctx.restore(); });
+      /* bandeau */
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + .3)); else if (quiz.on) D.head(ctx, W, [["Trouve : "], [O[quiz.cible].c, D.BLUE]], quiz.rate ? ["non, ça c'est « " + O[quiz.rate].n.toLowerCase() + " »", "non, ce n'est pas celui-là"] : quiz.bon ? ["oui ! continue avec celui-ci", "oui ! au suivant"] : ["clique dessus dans la cellule ; elle se tourne", "clique dessus dans la cellule"]); else if (cur) D.head(ctx, W, [[D.tw(ctx, O[cur].n, 24, 800) > W - 190 ? O[cur].c.charAt(0).toUpperCase() + O[cur].c.slice(1) : O[cur].n, cur === "golgi" ? D.OTX : PAL[cur]]], [O[cur].size + " · " + O[cur].role]); else D.head(ctx, W, "Une cellule animale, en coupe", ["clique sur un organite pour savoir ce qu'il fait", "clique sur un organite"]);
+      /* noms en bas, avec leur couleur */
+      chips = []; if (!quiz.on){ var deux = W < 560, rows = deux ? [["noyau", "re", "golgi"], ["ves", "mito", "lyso"]] : [IDL], fs = 14, hh = 27; rows.forEach(function(r, j){ var w = r.map(function(i){ return D.tw(ctx, O[i].c, fs, 800) + (mob ? 25.5 : deux ? 30 : 26); }), tot = w.reduce(function(a, b){ return a + b; }, 0), g = Math.min(deux && !mob ? 22 : 12, (W - 24 - tot) / (r.length - 1)), x = (W - tot - g * (r.length - 1)) / 2, y = (deux ? 549 : 576) + j * 33; r.forEach(function(i, m){ var a = cur === i; D.raw(ctx, function(){ D.rr(ctx, x, y, w[m], hh, 13.5); ctx.fillStyle = a ? PAL[i] : dk ? "#16243a" : "#ffffff"; ctx.fill(); ctx.strokeStyle = a ? PAL[i] : dk ? "#3b5171" : "#c9d5e3"; ctx.lineWidth = 1.2; ctx.stroke(); if (!a) D.disc(ctx, x + 11, y + hh / 2, 4.5, PAL[i]); D.T(ctx, O[i].c, a ? x + w[m] / 2 : x + 18, y + hh / 2 + .5, {s:fs, w:800, c:a ? "#ffffff" : dk ? "#dbe6f5" : D.INK, a:a ? "center" : "left"}); }); chips.push([i, [x, y, x + w[m], y + hh]]); x += w[m] + g; }); }); }
+      V.end();
+      var z = quiz.on ? (quiz.rate || quiz.bon) : cur; ro.set(0, z ? O[z].n : "aucun choisi"); ro.set(1, z ? O[z].size : "10 à 30 µm (cellule)"); ro.set(2, z ? O[z].role : "clique sur un organite");
+      nt(quiz.on ? (quiz.rate ? "Tu as cliqué sur « " + O[quiz.rate].n + " ». Cherche celui-ci : " + O[quiz.cible].role + "." : quiz.bon ? "Oui. " + O[quiz.bon].txt : "Le nom est en haut : fais tourner la cellule et clique sur le bon organite.") : cur ? O[cur].txt : "Cellule animale coupée en deux : la membrane plasmique fait le bord, le cytoplasme remplit l'intérieur. Les points violets sont des vésicules de sécrétion.", quiz.on && quiz.rate ? "bad" : ""); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag && T0 > rep) yaw += dt * (quiz.on || sel ? .07 : .16); render(); }).play();
   }
 });
+})();
+/* </v8 ub-c02-3d-cellule-organites> */
 
 })();
 /* BIO3D-END:s_c02_cellule.js */

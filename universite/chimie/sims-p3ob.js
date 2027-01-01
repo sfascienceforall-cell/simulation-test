@@ -1468,151 +1468,93 @@ function paGlyph(ctx, x, y, s, n, rot, al){
   ctx.restore();
 }
 
+/* <v8 org-polyalkylation-amines> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 11 (01/01/2027), style « maquette » : un réacteur en verre sur son agitateur, les molécules dedans, la couleur de l'azote dit combien de méthyles il porte ; le tirage est fixé d'avance, tout l'état vient de l'avancement u */
+var Q = D.Q, H = 620, PC2 = ["#3f7fe0", "#159a5b", "#e08a1e", "#cf3b2e", "#c93a92", "#6a3aa8"];
+function hasard(s){ s = s * 7919 % 2147483647 + 1; return function(){ s = s * 16807 % 2147483647; return s / 2147483647; }; }
+/* molécules : place au repos dans le réacteur (elles tournent ensuite toutes ensemble, avec le liquide), bien réparties */
+function placer(P, types, r){ types.forEach(function(n){ var best = null, bd = -1, i, j; for (i = 0; i < 14; i++){ var ro = Math.sqrt(r()) * 0.76, th = r() * 2 * PI, q = {x:ro * Math.cos(th), y:ro * Math.sin(th), h:0.10 + 0.96 * r()}, d = 9; for (j = 0; j < P.length; j++) d = Math.min(d, Math.hypot(P[j].x - q.x, P[j].y - q.y, P[j].h - q.h)); if (d > bd){ bd = d; best = q; } } best.n0 = n; best.ph = r() * 6.28; best.w = 0.5 + r(); P.push(best); }); return P; }
+/* tirage réaction par réaction (méthode de Gillespie) ; chaque réaction prend le CH₃I le plus proche ; u = avancement de 0 à 1 */
+function tirage(P, r){ var ty = P.map(function(p){ return p.n0; }), ev = [], t = 0, g; for (g = 0; g < 999; g++){ var cn = [0, 0, 0, 0], m = 0; ty.forEach(function(n){ if (n >= 0 && n < 4) cn[n]++; else if (n === -1) m++; }); var ra = cn.map(function(v, n){ return PA_K[n] * v * m; }), tot = ra[0] + ra[1] + ra[2] + ra[3]; if (tot <= 0) break; t += -Math.log(1 - r()) / tot;
+    var z = r() * tot, n = 0; while (n < 3 && z > ra[n]){ z -= ra[n]; n++; } var c = Math.floor(r() * cn[n]), a = -1, i, b = -1, bd = 9; for (i = 0; i < ty.length; i++) if (ty[i] === n && c-- === 0){ a = i; break; } for (i = 0; i < ty.length; i++) if (ty[i] === -1){ var d = Math.hypot(P[i].x - P[a].x, P[i].y - P[a].y, P[i].h - P[a].h); if (d < bd){ bd = d; b = i; } } ty[a] = n + 1; ty[b] = -2; ev.push({t:t, a:a, m:b, n:n + 1}); }
+  ev.forEach(function(e){ e.u = 0.04 + 0.94 * Math.pow(e.t / t, 0.62); }); return ev; }
+function compte(ty){ var c = [0, 0, 0, 0, 0, 0]; ty.forEach(function(n){ if (n >= 0) c[n]++; else if (n === -1) c[5]++; }); return c; }
+function etatP(R, u){ var ty = R.P.map(function(p){ return p.n0; }); R.ev.forEach(function(e){ if (e.u <= u){ ty[e.a] = e.n; ty[e.m] = -2; } }); return ty; }
+function nouveau(ratio, graine){ var I0 = paInit(ratio), r = hasard(graine), t = [], i, n = Math.max(I0.A, I0.M); for (i = 0; i < n; i++){ if (i < I0.A) t.push(0); if (i < I0.M) t.push(-1); } var P = placer([], t, r); return {P:P, ev:tirage(P, r), A0:I0.A, M0:I0.M, plus:0, ode:paODE(I0.A, I0.M)}; }
+var GRAINES = {"1":27, "10":6};   /* tirages proches de la moyenne du modèle, pour la démo */
 SFA.sim({
   id:"org-polyalkylation-amines", ch:"L18", tag:"Amines",
   titre:"NH₃ + halogénoalcane : on ne s'arrête pas à l'amine primaire",
-  resume:"Un ballon d'ammoniac et d'iodométhane : à chaque collision réussie, un azote attaque CH₃I (SN2) et gagne un méthyle. Mais l'amine formée est elle-même nucléophile, et même plus que NH₃ : elle réagit à son tour. L'histogramme en direct montre le mélange d'amines primaire, secondaire, tertiaire et d'ammonium quaternaire selon le rapport NH₃/CH₃I.",
-  but:"Règle le rapport NH₃/CH₃I et lance la réaction : chaque éclair est une substitution. Suis l'histogramme : les barres pleines sont les molécules du ballon, les traits pointillés la fin de réaction prévue par le modèle. Clique dans le ballon pour ajouter 5 CH₃I. Cherche le rapport qui donne surtout l'amine primaire.",
+  resume:"Un réacteur d'ammoniac et d'iodométhane : à chaque collision réussie, un azote attaque CH₃I (SN2) et gagne un méthyle. Mais l'amine formée est elle-même nucléophile, et même plus que NH₃ : elle réagit à son tour. Les barres montrent en direct le mélange d'amines primaire, secondaire, tertiaire et d'ammonium quaternaire selon le rapport NH₃/CH₃I.",
+  but:"Règle le rapport NH₃/CH₃I et regarde les méthyles passer un à un sur les azotes : la couleur de l'azote dit combien il en porte. Les barres pleines comptent les molécules du réacteur, les traits pointillés donnent la fin prévue par le modèle. Touche le réacteur pour ajouter 5 CH₃I, glisse pour tourner la maquette. Cherche le rapport qui donne surtout l'amine primaire.",
   aRetenir:"L'ammoniac attaque l'iodométhane par SN2 : NH₃ + CH₃I → CH₃NH₃⁺ I⁻, puis une base reprend H⁺ et libère CH₃NH₂. Mais l'azote de l'amine primaire porte encore un doublet, et le méthyle donneur le rend plus nucléophile que NH₃ : CH₃NH₂ réagit à son tour, puis (CH₃)₂NH, (CH₃)₃N, jusqu'à l'ion ammonium quaternaire (CH₃)₄N⁺, qui n'a plus de doublet. On obtient un mélange. Avec un grand excès de NH₃, chaque CH₃I a beaucoup plus de chances de rencontrer NH₃ que l'amine déjà formée : on obtient surtout l'amine primaire. Avec un excès de CH₃I, on va jusqu'au sel quaternaire. Pour préparer proprement une amine primaire, on préfère d'autres voies (réduction d'un nitrile ou d'un amide, amination réductrice).",
   piege:"« Une mole de NH₃ pour une mole de CH₃I » ne donne pas une mole d'amine primaire : à 1 pour 1, une bonne part du CH₃I est consommée par les amines déjà méthylées. Et le dernier produit n'est pas une amine : (CH₃)₄N⁺ I⁻ est un sel, sans doublet libre, qui ne réagit plus. Les constantes de vitesse relatives (1 ; 2 ; 2,5 ; 1) sont celles d'un modèle ; une base (par exemple K₂CO₃) est supposée reprendre chaque H⁺ formé.",
   build:function(k, S){
-    var c = respCanvas(k, 0.82, 1.42);
-    var st = {t:0, run:true, parts:[], flashes:[], rnd:lhSeed(4242), A0:60, M0:60, added:0, done:false};
-    var kR = k.slider("Rapport NH₃ / CH₃I au départ", 0.25, 10, 0.25, 1, "", function(){ reset(); });
-    k.button("Recommencer", function(){ reset(); }, true);
-    var kSp = k.seg("Vitesse", [["1", "normale"], ["4", "× 4"]], "1");
-    var kM = k.toggle("Montrer la fin prévue par le modèle", true);
-    var kAuto = k.toggle("Recommencer seul à la fin", true);
-    var ro = k.readouts(["Au départ", "CH₃I restant", "Amine primaire (CH₃NH₂)", "Amine primaire en fin de réaction (modèle)", "Ions (CH₃)₄N⁺", "Rendement en CH₃NH₂ (sur CH₃I)"]);
-    var nt = k.note("", "ok");
-    var ode = null, geo = null;
-    function newPart(n){ var r = st.rnd, a = r() * 2 * PI, rr0 = Math.sqrt(r()) * 0.86; return {x:Math.cos(a) * rr0, y:Math.sin(a) * rr0, vx:(r() - 0.5) * 0.3, vy:(r() - 0.5) * 0.3, n:n, rot:r() * 6.28, w:(r() - 0.5) * 2, z:r()}; }
-    function reset(){
-      var I0 = paInit(kR.value); st.A0 = I0.A; st.M0 = I0.M; st.added = 0; st.parts = []; st.flashes = []; st.done = false; st.t = 0;
-      for (var i = 0; i < I0.A; i++) st.parts.push(newPart(0));
-      for (i = 0; i < I0.M; i++) st.parts.push(newPart(-1));
-      ode = paODE(st.A0, st.M0);
-    }
-    reset();
-    function counts(){ var cn = [0, 0, 0, 0, 0, 0, 0]; st.parts.forEach(function(p){ if (p.n >= 0) cn[p.n]++; else if (p.n === -1) cn[5]++; else cn[6]++; }); return cn; }
-    /* clic dans le ballon : 5 CH₃I de plus */
-    c.pointer(function(type, p){
-      if (type !== "down" || !geo) return;
-      if (Math.hypot(p.x - geo.fx, p.y - geo.fy) < geo.R){
-        for (var i = 0; i < 5; i++){ var q = newPart(-1); q.x = (p.x - geo.fx) / geo.R * 0.8 + (st.rnd() - 0.5) * 0.1; q.y = (p.y - geo.fy) / geo.R * 0.8 + (st.rnd() - 0.5) * 0.1; st.parts.push(q); }
-        st.added += 5; st.done = false; st.drop = 1;
-        var cn = counts(); ode = paODEv(cn.slice(0, 6)); k.redraw();
-      }
-    });
-    var lp = k.loop(function(dt){
-      st.t += dt; if (st.drop) st.drop = Math.max(0, st.drop - dt * 2);
-      var r = st.rnd, sp = +kSp.value;
-      st.parts.forEach(function(p){
-        p.vx += (r() - 0.5) * dt * 1.6; p.vy += (r() - 0.5) * dt * 1.6; p.vx *= 0.985; p.vy *= 0.985;
-        p.x += p.vx * dt; p.y += p.vy * dt + Math.sin(st.t * 1.3 + p.z * 6) * dt * 0.02; p.rot += p.w * dt;
-        var d = Math.hypot(p.x, p.y + 0.05); if (d > 0.86){ p.x *= 0.86 / d; p.y = (p.y + 0.05) * 0.86 / d - 0.05; p.vx = -p.vx * 0.6; p.vy = -p.vy * 0.6; }
-      });
-      /* tirage des réactions (algorithme de Gillespie, temps du modèle) */
-      var cn = counts(), kc = 0.14 / PA_TOT, budget = dt * sp;
-      while (budget > 0){
-        var rates = [0, 1, 2, 3].map(function(n){ return kc * PA_K[n] * cn[n] * cn[5]; }), tot = rates[0] + rates[1] + rates[2] + rates[3];
-        if (tot <= 0){ if (!st.done) st.doneT = st.t; st.done = true; break; }
-        var tau = -Math.log(1 - r()) / tot; if (tau > budget) break; budget -= tau;
-        var u = r() * tot, n = 0; while (n < 3 && u > rates[n]){ u -= rates[n]; n++; }
-        var cand = st.parts.filter(function(p){ return p.n === n; }), am = cand[Math.floor(r() * cand.length)];
-        var mis = st.parts.filter(function(p){ return p.n === -1; }), best = mis[0], bd = 9;
-        mis.forEach(function(m){ var dd = Math.hypot(m.x - am.x, m.y - am.y); if (dd < bd){ bd = dd; best = m; } });
-        am.n = n + 1; best.n = -2; best.x = am.x + (best.x - am.x) * 0.5 + 0.04; best.y = am.y + (best.y - am.y) * 0.5;
-        st.flashes.push({x:am.x, y:am.y, t:0, col:PA_COL[n + 1]});
-        cn[n]--; cn[n + 1]++; cn[5]--; cn[6]++;
-      }
-      if (st.done && kAuto.value && st.t - st.doneT > 5) reset();
-      st.flashes.forEach(function(f){ f.t += dt; }); st.flashes = st.flashes.filter(function(f){ return f.t < 0.6; });
-      k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, t = st.t;
-      c.clear();
-      var benchY = ph ? H * 0.56 : H * 0.9;
-      benchBg(ctx, W, ph ? benchY + 12 : H, benchY);
-      if (ph){ ctx.fillStyle = "#f6f8fb"; ctx.fillRect(0, benchY + 12, W, H - benchY - 12); }
-      /* ballon : grand, centré à gauche (bureau) ou en haut (téléphone) */
-      var R = Math.min(ph ? W * 0.36 : W * 0.24, (benchY - 8) / 3.3);
-      var fx = ph ? W * 0.5 : W * 0.27, fy = benchY - R * 1.08;
-      geo = {fx:fx, fy:fy, R:R};
-      /* support + agitateur magnétique */
-      var gs = ctx.createLinearGradient(0, benchY - 16, 0, benchY); gs.addColorStop(0, "#e3e7ee"); gs.addColorStop(1, "#8d97a6");
-      ctx.fillStyle = gs; rr(ctx, fx - R * 0.9, benchY - 14, R * 1.8, 14, 4); ctx.fill();
-      ctx.fillStyle = "#2c3440"; ctx.fillRect(fx - R * 0.5, benchY - 4, R, 4);
-      /* ampoule de coulée (CH₃I) au-dessus du col */
-      var aw = R * 0.3, ax0 = fx, ay0 = fy - R * 1.52 - aw * 1.05;
-      ctx.save();
-      var ga = ctx.createLinearGradient(ax0 - aw, 0, ax0 + aw, 0); ga.addColorStop(0, "rgba(160,185,210,.55)"); ga.addColorStop(0.4, "rgba(255,255,255,.8)"); ga.addColorStop(1, "rgba(140,165,195,.55)");
-      ctx.fillStyle = ga; ctx.beginPath(); ctx.moveTo(ax0 - aw * 0.25, ay0 - aw * 1.1); ctx.lineTo(ax0 + aw * 0.25, ay0 - aw * 1.1); ctx.quadraticCurveTo(ax0 + aw, ay0 - aw * 0.4, ax0 + aw * 0.6, ay0 + aw * 0.4); ctx.lineTo(ax0 + aw * 0.1, ay0 + aw * 0.9); ctx.lineTo(ax0 - aw * 0.1, ay0 + aw * 0.9); ctx.lineTo(ax0 - aw * 0.6, ay0 + aw * 0.4); ctx.quadraticCurveTo(ax0 - aw, ay0 - aw * 0.4, ax0 - aw * 0.25, ay0 - aw * 1.1); ctx.fill();
-      ctx.strokeStyle = "rgba(90,110,135,.7)"; ctx.lineWidth = 1.3; ctx.stroke();
-      ctx.fillStyle = "rgba(196,170,220,.75)"; ctx.beginPath(); ctx.moveTo(ax0 - aw * 0.75, ay0 + aw * 0.1); ctx.lineTo(ax0 + aw * 0.75, ay0 + aw * 0.1); ctx.lineTo(ax0 + aw * 0.1, ay0 + aw * 0.85); ctx.lineTo(ax0 - aw * 0.1, ay0 + aw * 0.85); ctx.fill();
-      ctx.fillStyle = "#3c4656"; ctx.fillRect(ax0 - aw * 0.4, ay0 + aw * 0.95, aw * 0.8, aw * 0.18);
-      ctx.restore();
-      if (st.drop > 0){ ball(ctx, ax0, lerp(ay0 + aw * 1.2, fy - R * 0.6, 1 - st.drop), 4, "#b58ad6"); }
-      label(ctx, "CH₃I", ax0 + aw + 8, ay0 - aw * 0.3, {size:ph ? 10.5 : 12, align:"left", col:"#5b2c86", bg:"rgba(255,255,255,.85)"});
-      flask(ctx, fx, fy, R, {liq:"#e6e1f0", level:0.92, t:t, neckH:0.6});
-      /* contenu du ballon (vue « loupe » : molécules en grand) */
-      ctx.save(); ctx.beginPath(); ctx.arc(fx, fy, R * 0.97, 0, 7); ctx.clip();
-      var sP = Math.max(4.2, R * 0.052);
-      st.parts.slice().sort(function(a, b){ return a.z - b.z; }).forEach(function(p){
-        var x = fx + p.x * R, y = fy + p.y * R, s = sP * (0.82 + 0.3 * p.z);
-        paGlyph(ctx, x, y, s, p.n >= 0 ? p.n : p.n, p.rot, p.n === -2 ? 0.75 : 1);
-      });
-      st.flashes.forEach(function(f){
-        var x = fx + f.x * R, y = fy + f.y * R, rad = sP * (1.4 + 5 * f.t), a = 1 - f.t / 0.6;
-        ctx.save(); ctx.strokeStyle = f.col; ctx.globalAlpha = a; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.stroke(); ctx.restore();
-      });
-      ctx.restore();
-      /* reflet du verre par-dessus */
-      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(fx, fy, R * 0.86, PI * 1.08, PI * 1.38); ctx.stroke(); ctx.restore();
-      if (!ph) label(ctx, "clique dans le ballon : +5 CH₃I", fx, benchY + (H - benchY) / 2, {size:11, col:"#ffffff", weight:600});
-      else label(ctx, "touche le ballon : +5 CH₃I", W / 2, benchY + 6, {size:10, col:"#ffffff", weight:600});
-      /* légende des molécules (petits modèles) */
-      var cn = counts();
-      /* histogramme */
-      var hb = ph ? {x:30, y:benchY + 44, w:W - 40, h:H - benchY - 92} : {x:W * 0.585, y:H * 0.12, w:W * 0.4, h:H * 0.58};
-      ctx.save(); rr(ctx, hb.x - (ph ? 22 : 30), hb.y - 26, hb.w + (ph ? 30 : 40), hb.h + (ph ? 74 : 82), 12); ctx.fillStyle = "rgba(255,255,255,.93)"; ctx.fill(); ctx.strokeStyle = "rgba(120,140,165,.4)"; ctx.stroke(); ctx.restore();
-      label(ctx, ph ? "Molécules dans le ballon" : "Dans le ballon", hb.x - (ph ? 12 : 18), hb.y - 12, {size:ph ? 11 : 12, align:"left", col:"#13233a", weight:800});
-      var vmax = 1.12 * Math.max(10, st.A0, st.M0 + st.added), bars = [0, 1, 2, 3, 4, 5], bw = hb.w / 6;
-      ctx.save(); ctx.strokeStyle = "#c9d2de"; ctx.beginPath(); ctx.moveTo(hb.x, hb.y); ctx.lineTo(hb.x, hb.y + hb.h); ctx.lineTo(hb.x + hb.w, hb.y + hb.h); ctx.stroke(); ctx.restore();
-      bars.forEach(function(i){
-        var v = cn[i], x = hb.x + i * bw + bw * 0.16, w = bw * 0.68, h = hb.h * v / vmax, y = hb.y + hb.h - h;
-        var g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, shade(PA_COL[i], 0.25)); g.addColorStop(0.5, PA_COL[i]); g.addColorStop(1, shade(PA_COL[i], -0.3));
-        ctx.fillStyle = g; rr(ctx, x, y, w, Math.max(0.5, h), 3); ctx.fill();
-        label(ctx, String(v), x + w / 2, y - 8, {size:ph ? 10 : 11, col:"#13233a", weight:800});
-        if (kM.value && ode){
-          var fv = ode[i], yf = hb.y + hb.h - hb.h * fv / vmax;
-          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = shade(PA_COL[i], -0.45); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 3, yf); ctx.lineTo(x + w + 3, yf); ctx.stroke(); ctx.restore();
-        }
-        paGlyph(ctx, x + w / 2, hb.y + hb.h + (ph ? 13 : 15), ph ? 4.2 : 5, i === 5 ? -1 : i, 0.6, 1);
-        label(ctx, PA_NAME[i], x + w / 2, hb.y + hb.h + (ph ? 31 : 33 + (i % 2) * 14), {size:ph ? 9 : 10, col:PA_COL[i] === "#7b3fa0" ? "#5b2c86" : shade(PA_COL[i], -0.25), weight:800, maxW:bw + 4});
-      });
-      if (ph){ var cls = ["", "I", "II", "III"]; [1, 2, 3].forEach(function(i){ label(ctx, cls[i], hb.x + i * bw + bw / 2, hb.y + hb.h + 44, {size:8.5, col:"#7b8694", weight:700}); }); label(ctx, "quat.", hb.x + 4 * bw + bw / 2, hb.y + hb.h + 44, {size:8.5, col:"#7b8694", weight:700}); }
-      if (kM.value) label(ctx, ph ? "- - fin prévue (modèle)" : "- - fin (modèle)", hb.x + hb.w, hb.y - 12, {size:ph ? 9 : 10, align:"right", col:"#7b8694", weight:600});
-      /* afficheurs */
-      var Mtot = st.M0 + st.added;
-      ro.set(0, st.A0 + " NH₃ / " + st.M0 + " CH₃I");
-      ro.set(1, cn[5] + (st.done || cn[5] === 0 ? " (fini)" : ""));
-      ro.set(2, String(cn[1]));
-      ro.set(3, ode ? F(ode[1], 1) + " molécules" : "—");
-      ro.set(4, String(cn[4]));
-      ro.set(5, F(Mtot ? cn[1] / Mtot * 100 : 0, 0) + " %");
-      var R0 = kR.value, msg = "Rapport NH₃/CH₃I = " + F(R0, 2) + " (" + st.A0 + " NH₃ pour " + st.M0 + " CH₃I). ";
-      if (R0 >= 6) msg += "Grand excès d'ammoniac : chaque CH₃I rencontre surtout NH₃, l'amine primaire domine nettement.";
-      else if (R0 >= 1.5) msg += "Excès modéré : l'amine primaire est majoritaire, mais une part non négligeable continue vers la secondaire et au-delà.";
-      else if (R0 >= 0.4) msg += "Proportions voisines : les amines formées, plus nucléophiles que NH₃, captent une bonne part du CH₃I. On obtient un vrai mélange.";
-      else msg += "Excès de CH₃I : la méthylation continue jusqu'au sel d'ammonium quaternaire (CH₃)₄N⁺ I⁻.";
-      if (st.added) msg += " Tu as ajouté " + st.added + " CH₃I ; le modèle repart des quantités présentes au moment de l'ajout.";
-      nt.set(msg + " <i>Modèle : vitesse = k·[amine]·[CH₃I], k relatifs 1 ; 2 ; 2,5 ; 1 (NH₃, I, II, III) ; tirage aléatoire réaction par réaction.</i>", "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.8, orb = Q.orbite(c), mem = {}, SP = {}, G = {}, g0 = 3, st = {T:0, u:0, fin:0, cle:""}, R = null;
+    var kR = k.slider("Rapport NH₃ / CH₃I au départ", 0.25, 10, 0.25, 1, "", function(){ demo.stop(); relance(); });
+    k.button("Recommencer", function(){ demo.stop(); relance(); }, true);
+    var demo = D.demo(k, function(){ orb.remet(); drive(0); });
+    var kSp = k.seg("Vitesse", [["1", "normale"], ["4", "× 4"]], "1"), kM = k.toggle("Montrer la fin prévue par le modèle", true), kAuto = k.toggle("Recommencer seul à la fin", true);
+    var ro = k.readouts(["Au départ", "CH₃I restant", "Amine primaire (CH₃NH₂)", "Amine primaire en fin de réaction (modèle)", "Ions (CH₃)₄N⁺", "Rendement en CH₃NH₂ (sur CH₃I)"]), nt = D.note(k);
+    function charge(ratio, graine){ var cle = ratio + "|" + graine; if (st.cle !== cle){ st.cle = cle; R = nouveau(ratio, graine); } }
+    function relance(){ charge(+kR.value, GRAINES[kR.value] && g0 === 3 ? GRAINES[kR.value] : g0); g0++; st.u = 0; st.fin = 0; }
+    function suite(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+    function drive(t){ var b = t >= 14.6, ra = b ? 10 : 1; if (+kR.value !== ra) kR.set(ra); charge(ra, GRAINES[ra]); st.u = b ? suite(t, [[14.6, 0], [18.8, 1]]) : suite(t, [[0, 0], [10.2, 1]]); st.D = b ? 4.2 : 10.2; }
+    var TI = [[0, "NH₃ + CH₃I : une seule amine ?"], [3.2, [["Un CH₃ passe sur l'azote", 0]]], [6.6, [["L'amine formée "], ["réagit encore", "#a85a00"]]], [10.4, [["À parts égales : "], ["un mélange", "#c8372d"]], "15 amines primaires pour 60 CH₃I"], [14.6, [["Et avec "], ["10 NH₃ pour 1 CH₃I", "#1a5fa8"], [" ?"]]], [19, [["9 amines sur 10 "], ["primaires", "#0f7a5c"]]], [23.6, [["Presque, avec "], ["un excès de NH₃", "#0f7a5c"]], ["CH₃I rencontre NH₃ bien avant l'amine formée", "CH₃I rencontre surtout NH₃"]]];
+    /* ---- gestes : glisser tourne, toucher le réacteur ajoute 5 CH₃I ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), dans = G.r && p.x > G.r[0] && p.x < G.r[2] && p.y > G.r[1] && p.y < G.r[3]; if (type === "down"){ st.p0 = dans ? p : null; } if (type === "drag" && st.p0 && Math.hypot(p.x - st.p0.x, p.y - st.p0.y) > 6) st.p0 = null; if (type === "up" && st.p0){ st.p0 = null; ajoute(); }
+      if (orb.geste(type, p, p.y > 404)) return; if (type === "move") c.cv.style.cursor = dans ? "pointer" : p.y < 404 ? "grab" : "default"; });
+    function ajoute(){ demo.stop(); var r = hasard(97 + g0++), ty = etatP(R, st.u), N = R.P.map(function(p, i){ return {x:p.x, y:p.y, h:p.h, ph:p.ph, w:p.w, n0:ty[i]}; }); placer(N, [-1, -1, -1, -1, -1], r); var cn = compte(N.map(function(p){ return p.n0; })); R = {P:N, ev:tirage(N, r), A0:R.A0, M0:R.M0, plus:R.plus + 5, ode:paODEv(cn)}; st.cle = "ajout" + g0; st.u = 0; st.fin = 0; }
+    /* billes préparées une fois par couleur et par taille */
+    function bille(ctx, x, y, r, col){ var z = Math.max(1, ctx.getTransform().a), key = col + "|" + r.toFixed(1) + "|" + z.toFixed(2), m = SP[key]; if (!m){ m = SP[key] = document.createElement("canvas"); var w = Math.ceil((r + 1.5) * 2 * z); m.width = m.height = w; var g = m.getContext("2d"); g._raw = true; g.scale(z, z); var o = w / z / 2; g.beginPath(); g.arc(o, o, r, 0, 6.2832); g.fillStyle = D.shade(col, -0.3); g.fill(); g.save(); g.clip(); g.fillStyle = col; g.beginPath(); g.arc(o - r * 0.2, o - r * 0.24, r * 0.98, 0, 6.2832); g.fill(); g.fillStyle = D.shade(col, 0.42); g.beginPath(); g.arc(o - r * 0.34, o - r * 0.42, r * 0.45, 0, 6.2832); g.fill(); g.restore(); m.o = o; m.z = z; } ctx.drawImage(m, x - m.o, y - m.o, m.width / m.z, m.height / m.z); }
+    /* une molécule : n méthyles sur l'azote, −1 = CH₃I, −2 = I⁻ ; (x, y) écran, s taille */
+    function mol(ctx, x, y, s, n, rot, sansMe){ if (n === -2){ bille(ctx, x, y, s * 0.72, "#a58cc9"); return; } if (n === -1){ var dx = Math.cos(rot) * s, dy = Math.sin(rot) * s * 0.6, av = dy > 0; if (!sansMe && !av) bille(ctx, x + dx, y + dy, s * 0.62, "#46546a"); bille(ctx, x - dx * 0.25, y - dy * 0.25, s * 0.98, PC2[5]); if (!sansMe && av) bille(ctx, x + dx, y + dy, s * 0.62, "#46546a"); return; }
+      var L = [], i; for (i = 0; i < 3; i++){ var a = rot + i * 2.0944; L.push([Math.cos(a) * s * 1.12, Math.sin(a) * s * 0.6 + s * 0.38, Math.sin(a), i]); } if (n === 4) L.push([0, -s * 1.15, -0.1, 3]); L.sort(function(p, q){ return p[2] - q[2]; }); L.forEach(function(z){ if (z[2] < 0) bille(ctx, x + z[0], y + z[1], s * (z[3] < n ? 0.62 : 0.36), z[3] < n ? "#46546a" : "#f4f7fb"); }); bille(ctx, x, y, s * 0.86, PC2[n]); L.forEach(function(z){ if (z[2] >= 0) bille(ctx, x + z[0], y + z[1], s * (z[3] < n ? 0.62 : 0.36), z[3] < n ? "#46546a" : "#f4f7fb"); }); }
+    /* ---- dessin ---- */
+    var C0 = 0.16, RV = 0.84, HV = 1.28, COIN = 1.0;
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, dk = D.dk(ctx), mob = W < 420, h = D.titre(t, TI), u = st.u, ty = etatP(R, u), cn = compte(ty), fini = u >= 0.985, Mt = R.M0 + R.plus, rdt = cn[1] / Mt * 100, form = cn[1] + cn[2] + cn[3] + cn[4];
+      Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], t < 1 ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (!fini) Q.head(ctx, W, [["Les azotes gagnent "], ["des CH₃", "#a85a00"]], [cn[5] + " CH₃I encore à réagir, " + cn[1] + " amines primaires", cn[5] + " CH₃I encore à réagir"]); else if (cn[4] > form / 2) Q.head(ctx, W, [["Tout finit en "], ["sel quaternaire", "#a82874"]], [cn[4] + " ions (CH₃)₄N⁺ pour " + Mt + " CH₃I"]); else Q.head(ctx, W, [["Amine primaire : "], [F(rdt, 0) + " % du CH₃I", rdt >= 50 ? "#0f7a5c" : "#c8372d"]], [cn[1] + " CH₃NH₂ pour " + Mt + " CH₃I au départ", cn[1] + " CH₃NH₂ pour " + Mt + " CH₃I"]);
+      var SS = Math.min((W - 14) / 3.64, 100), co = [-COIN, COIN], PT = []; co.forEach(function(a){ co.forEach(function(b){ PT.push([a, b, -0.2]); PT.push([a * 0.6, b * 0.6, C0 + HV + 0.24]); }); });
+      var Y = Q.cadre(SS, W / 2, 284, dk, orb, PT, W, 78, 402), sc = Y.S, om = st.T * 0.22, co2 = Math.cos(om), si2 = Math.sin(om);
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "r" + sc.toFixed(2), function(x){ Y.socle(x, -COIN, COIN, -COIN, COIN, {sol:"carrelage", ep:0.14}); });
+        function reacteur(){ Y.ombre(ctx, 0, 0, 0.80, 0.25); Y.cyl(ctx, 0, 0, 0, 0.93, C0, dk ? "#50658a" : "#c9d3df", {haut:dk ? "#3a4d6e" : "#e9eef4"}); var v0 = Y.orb ? -Y.orb.a : 0, kx = 0.93 * Math.cos(PI / 4 + v0), ky = 0.93 * Math.sin(PI / 4 + v0), kn = Y.I(kx, ky, C0 * 0.5); D.disc(ctx, kn[0], kn[1], sc * 0.055, dk ? "#22324c" : "#3f4f66"); D.line(ctx, [[kn[0], kn[1]], [kn[0] + sc * 0.03, kn[1] - sc * 0.035]], "#ffffff", 1.8);
+          Y.verre(ctx, 0, 0, C0, RV, HV, 1.14, dk ? "#33517c" : "#bcdcf4", function(){ var a = st.T * 7; Y.tige(ctx, [0.2 * Math.cos(a), 0.2 * Math.sin(a), C0 + 0.05], [-0.2 * Math.cos(a), -0.2 * Math.sin(a), C0 + 0.05], 0.07, "#f4f7fb");
+            /* arrivée de NH₃ : bulles */
+            var L = [], i; for (i = 0; i < 6; i++) (function(i){ var z = (st.T * 0.55 + i / 6) % 1; L.push([-0.50, 0.50, 0.2 + z * 0.9, function(p){ D.disc(ctx, p[0] + 3 * Math.sin(st.T * 5 + i * 2), p[1], sc * (0.018 + 0.012 * z), dk ? "rgba(190,215,245,.6)" : "rgba(255,255,255,.9)"); }]); })(i);
+            var ps = R.P.map(function(p){ return [p.x * co2 - p.y * si2, p.x * si2 + p.y * co2, C0 + p.h + 0.025 * Math.sin(st.T * 1.5 * p.w + p.ph)]; }), vol = {}; R.ev.forEach(function(e){ var ag = (e.u - u) * st.D; if (ag > 0 && ag < 0.6) vol[e.m] = [e, 1 - ag / 0.6]; });
+            R.P.forEach(function(p, j){ L.push([ps[j][0], ps[j][1], ps[j][2], function(q){ mol(ctx, q[0], q[1], sc * (ty[j] === -2 ? 0.050 : 0.068), ty[j], p.ph + st.T * 0.9 * p.w, !!vol[j]); }]); });
+            R.ev.forEach(function(e){ var ag = (u - e.u) * st.D; if (ag >= 0 && ag < 0.7 && u < 1){ var p = ps[e.a]; L.push([p[0], p[1], p[2] + 0.001, function(q){ ctx.save(); ctx.globalAlpha *= 1 - ag / 0.7; ctx.strokeStyle = dk ? D.shade(PC2[e.n], 0.3) : PC2[e.n]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q[0], q[1], sc * (0.13 + 0.16 * ag), 0, 6.2832); ctx.stroke(); ctx.restore(); }]); } });
+            Object.keys(vol).forEach(function(j){ var e = vol[j][0], w = D.ease(vol[j][1]), p = ps[e.m], q0 = ps[e.a]; L.push([D.lerp(p[0], q0[0], w), D.lerp(p[1], q0[1], w), D.lerp(p[2], q0[2], w) + 0.1 * Math.sin(PI * w), function(q){ bille(ctx, q[0], q[1], sc * 0.052, "#46546a"); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(q[0], q[1], sc * 0.06, 0, 6.2832); ctx.stroke(); }]); });
+            L.map(function(z){ return [Y.prof(z[0], z[1]) * 0.816 + z[2] * sc * 0.707, z]; }).sort(function(p, q){ return p[0] - q[0]; }).forEach(function(z){ z[1][3](Y.I(z[1][0], z[1][1], z[1][2])); }); });
+          /* tube d'arrivée de NH₃ et goutte de CH₃I */
+          Y.tige(ctx, [-0.50, 0.50, 0.34], [-0.50, 0.50, C0 + HV + 0.12], 0.035, dk ? "#9db7d3" : "#8fa5bd"); }
+        function tuyau(A, B, col){ var P = [], i, z; for (i = 0; i <= 18; i++){ z = i / 18; P.push(Y.I(D.lerp(A[0], B[0], z), D.lerp(A[1], B[1], z), D.lerp(A[2], B[2], z) + 0.30 * Math.sin(PI * z))); } D.line(ctx, P, D.shade(col, -0.25), sc * 0.05); D.line(ctx, P, D.shade(col, 0.2), sc * 0.022); }
+        Y.trie(ctx, [[0, 0, reacteur], [-0.84, 0.84, function(){ Y.ombre(ctx, -0.84, 0.84, 0.15, 0.25); Y.cyl(ctx, -0.84, 0.84, 0, 0.145, 0.62, dk ? "#3c6db3" : "#4a86d8"); Y.cyl(ctx, -0.84, 0.84, 0.62, 0.10, 0.06, dk ? "#3c6db3" : "#4a86d8"); Y.cyl(ctx, -0.84, 0.84, 0.68, 0.045, 0.08, "#c9a13b"); tuyau([-0.84, 0.84, 0.76], [-0.50, 0.50, C0 + HV + 0.12], dk ? "#9db7d3" : "#8fa5bd"); }], [0.84, -0.84, function(){ Y.ombre(ctx, 0.84, -0.84, 0.15, 0.25); Y.cyl(ctx, 0.84, -0.84, 0, 0.15, 0.34, dk ? "#7d4b22" : "#a5622c"); Y.cyl(ctx, 0.84, -0.84, 0.34, 0.07, 0.07, dk ? "#7d4b22" : "#a5622c"); Y.cyl(ctx, 0.84, -0.84, 0.41, 0.085, 0.07, "#2b3648"); }]]); });
+      var tl = Y.I(-RV, RV, C0), gx = RV * Y.rx; G.r = [W / 2 - gx, Y.I(0, 0, C0 + HV)[1] - RV * Y.ry, W / 2 + gx, Y.I(0, 0, C0)[1] + RV * Y.ry]; var gc = Y.I(0, 0, 0)[0]; G.r[0] = gc - gx; G.r[2] = gc + gx;
+      var b1 = Y.I(-0.84, 0.84, 0.3), b2 = Y.I(0.84, -0.84, 0.48); Q.tag(ctx, b1[0] + 2, b1[1] + sc * 0.58, [["NH₃", "#1a5fa8", 15]], b1[0], b1[1] + sc * 0.28, W); Q.tag(ctx, b2[0], b2[1] - 26, [["CH₃I", "#5b2c86", 15]], b2[0], b2[1] - 6, W);
+      if (!SFA.studio){ orb.conseil(ctx, 90, 390, st.T); if (!on) D.raw(ctx, function(){ var s = "touche : +5 CH₃I", w = D.tw(ctx, s, 12.5, 800) + 20; D.rr(ctx, W - 12 - w, 378, w, 24, 12); ctx.fillStyle = dk ? "rgba(27,44,71,.92)" : "rgba(255,255,255,.88)"; ctx.fill(); D.T(ctx, s, W - 12 - w / 2, 390.5, {s:12.5, w:800, c:dk ? "#cfe0f6" : "#5b2c86"}); }); }
+      /* ---- carte : barres horizontales ---- */
+      var x0 = 12, y0 = 408, NM = ["NH_{3}", "CH_{3}NH_{2}", "(CH_{3})_{2}NH", "(CH_{3})_{3}N", "(CH_{3})_{4}N^{+}", "CH_{3}I"], CL2 = ["", "primaire", "secondaire", "tertiaire", "sel", ""], xb = x0 + (mob ? 104 : 112), vmax = Math.max(R.A0, R.M0 + R.plus), lb = W - 12 - 46 - xb, mo = kM.value && (!on || fini); Q.carte(ctx, x0, y0, W - 24, 202); D.T(ctx, "molécules dans le réacteur", x0 + 14, y0 + 17, {s:14, w:800, a:"left"}); if (mo) D.T(ctx, mob ? "┆ fin prévue" : "┆ fin prévue par le modèle", W - 26, y0 + 17, {s:13, w:700, a:"right", c:D.MUT});
+      NM.forEach(function(nm, i){ var y = y0 + 45 + i * 27.5, v = cn[i], w = lb * v / vmax, co3 = dk ? D.shade(PC2[i], 0.28) : PC2[i]; D.raw(ctx, function(){ mol(ctx, x0 + 22, y - 1, 7, i === 5 ? -1 : i, 0.5); D.rr(ctx, xb, y - 9, lb, 18, 5); ctx.fillStyle = dk ? "rgba(130,160,210,.10)" : "rgba(19,35,58,.05)"; ctx.fill(); if (v > 0){ D.rr(ctx, xb, y - 9, Math.max(5, w), 18, 5); ctx.fillStyle = co3; ctx.fill(); } }); D.T(ctx, nm, x0 + 36, y, {s:mob ? 13 : 14, w:800, a:"left"});
+        var xn = xb + Math.max(w, 2, mo && R.ode[i] > 0.3 ? lb * R.ode[i] / vmax : 0) + 9; D.T(ctx, String(v), xn, y + 0.5, {s:15.5, w:800, a:"left"}); if (CL2[i] && xn + 30 + D.tw(ctx, CL2[i], 13, 700) < W - 22) D.T(ctx, CL2[i], xn + D.tw(ctx, String(v), 15.5, 800) + 7, y + 0.5, {s:13, w:700, a:"left", c:D.MUT});
+        if (mo && R.ode[i] > 0.3){ var xf = xb + lb * R.ode[i] / vmax; D.line(ctx, [[xf, y - 12], [xf, y + 12]], D.INK, 1.8, [3, 2.5]); } });
+      V.end();
+      /* ---- cases ---- */
+      ro.set(0, R.A0 + " NH₃ / " + R.M0 + " CH₃I"); ro.set(1, cn[5] + (cn[5] === 0 ? " (fini)" : "")); ro.set(2, String(cn[1])); ro.set(3, !on || fini ? "≈ " + F(R.ode[1], 1) + " molécules" : "?"); ro.set(4, String(cn[4])); ro.set(5, F(rdt, 0) + " %");
+      var R0 = +kR.value, msg = "Rapport NH₃/CH₃I = " + F(R0, 2) + " (" + R.A0 + " NH₃ pour " + R.M0 + " CH₃I). ";
+      if (on && !fini) msg += "L'azote attaque CH₃I par SN2 : il gagne un méthyle, et I⁻ s'en va."; else if (R0 >= 6) msg += "Grand excès d'ammoniac : chaque CH₃I rencontre surtout NH₃, l'amine primaire domine nettement."; else if (R0 >= 1.5) msg += "Excès de NH₃ modéré : l'amine primaire est le premier produit, mais une part continue vers la secondaire et au-delà."; else if (R0 >= 0.4) msg += "Proportions voisines : les amines formées, plus nucléophiles que NH₃, captent une bonne part du CH₃I. On obtient un vrai mélange."; else msg += "Excès de CH₃I : la méthylation continue jusqu'au sel d'ammonium quaternaire (CH₃)₄N⁺ I⁻.";
+      if (R.plus) msg += " Tu as ajouté " + R.plus + " CH₃I ; le modèle repart des quantités présentes au moment de l'ajout.";
+      nt(msg + " <i>Modèle : vitesse = k·[amine]·[CH₃I], k relatifs 1 ; 2 ; 2,5 ; 1 (NH₃, I, II, III) ; tirage au hasard, réaction par réaction. La couleur de l'azote n'est qu'un code : elle compte ses méthyles.</i>", "ok"); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { st.D = 16 / +kSp.value; if (st.u < 1) st.u = Math.min(1, st.u + dt / st.D); else { st.fin += dt; if (st.fin > 6 && kAuto.value && !R.plus) relance(); } } render(); }).play();
   }
 });
+})();
+/* </v8 org-polyalkylation-amines> */
 
 /* ====================================================================== */
 /* 5. Chimiosélectivité : NaBH₄ ou LiAlH₄ sur le 4-oxopentanoate d'éthyle   */

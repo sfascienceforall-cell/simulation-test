@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -312,7 +314,7 @@ SFA.sim({
   aRetenir:"À l'équivalence, n(HO⁻ versés) = n(H₃O⁺ initiaux) : c_a · V_a = c_b · V_eq. Pour un acide fort et une base forte, pH = 7 à l'équivalence (à 25 °C) et le saut de pH est très raide ; la zone de virage de l'indicateur doit tomber dans ce saut. Près de l'équivalence, on verse goutte à goutte.",
   piege:"Le virage de l'indicateur n'est pas exactement le point d'équivalence, mais il doit tomber dans le saut de pH. Un indicateur qui vire loin de 7 (hélianthine, 3,1 à 4,4) reste acceptable ici, mais avec un acide faible il donnerait un V_eq faux. Et verser trop vite fait dépasser l'équivalence.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), Y0 = 428, hid = 0.1, veq = null, verse = false, drag = false, flux = 0, jet = 0, acc = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), Y0 = 440, hid = 0.1, veq = null, verse = false, drag = false, flux = 0, jet = 0, acc = 0;
     var mode = k.seg("Concentration de l'acide", [["libre", "connue"], ["inc", "inconnue"]], "libre", function(){ if (mode.value === "inc") hid = 0.06 + 0.005 * Math.floor(Math.random() * 25); ca.el.closest(".ctl").style.display = mode.value === "inc" ? "none" : ""; neuf(); });
     var ca = k.slider("c_a de l'acide (HCl)", 0.05, 0.20, 0.005, 0.1, "mol/L", neuf), va = k.slider("Volume d'acide V_a", 10, 20, 1, 20, "mL", neuf), ind = k.select("Indicateur", Object.keys(IND).map(function(x){ return [x, IND[x][0]]; }), "bbt", function(){ demo.stop(); }), vb = k.slider("Volume de soude versé V_b", 0, 50, 0.05, 0, "mL", function(){ demo.stop(); });
     var th = k.toggle("Afficher la courbe théorique", false);
@@ -324,25 +326,26 @@ SFA.sim({
     function CA(){ return mode.value === "inc" ? hid : ca.value; }
     function pH(v){ var d = (CA() * va.value - CB * v) / (va.value + v), h = (d + Math.sqrt(d * d + 4 * KW)) / 2; if (d < 0) h = KW / ((-d + Math.sqrt(d * d + 4 * KW)) / 2); return -Math.log10(h); }
     /* ---- démo : tout l'état vient du temps ---- */
-    var PL = [[1.0, 0], [5.0, 17], [6.6, 19], [8.4, 19.95], [8.9, 19.95], [9.5, 20.05], [16.6, 20.05], [22.4, 40]];
+    var PL = [[0.5, 0], [5.2, 17], [7.0, 19], [8.5, 19.95], [8.7, 19.95], [9.3, 20], [13.5, 20], [14.1, 20.05], [16.4, 20.05], [20.6, 40]];
     function va2(t){ var i, r = PL[0][1]; for (i = 1; i < PL.length; i++) if (t > PL[i - 1][0]) r = D.lerp(PL[i - 1][1], PL[i][1], D.u(t, PL[i - 1][0], PL[i][0])); return r; }
-    function drive(t){ var v = va2(t); flux = (va2(t + 0.05) - va2(t - 0.05)) / 0.1; vb.set(Math.round(v * 20) / 20); veq = t >= 11.6 ? 20 : null; }
-    var TI = [[0, "Quelle concentration d'acide ?", ["20 mL d'acide chlorhydrique, soude à 0,100 mol/L dans la burette", "on verse de la soude à 0,100 mol/L"]],
-      [1.9, "Le pH bouge à peine", ["il reste beaucoup d'acide dans le bécher", "il reste beaucoup d'acide"]],
-      [6.6, "On ralentit : goutte à goutte", ["le pH commence à monter : l'équivalence est proche", "l'équivalence est proche"]],
-      [9.3, [["Le pH saute : "], ["3,9 → 10,1", "#c8372d"]], ["deux gouttes (0,1 mL) suffisent : la solution vire au bleu", "deux gouttes : elle vire au bleu"]],
-      [11.6, [["Équivalence à "], ["20,0 mL", "#0f7a5c"]], ["au milieu du saut : autant de HO⁻ versés que de H₃O⁺ au départ", "au milieu du saut de pH"]],
-      [14.6, [["Acide : "], ["0,100 mol/L", "#0f7a5c"]], ["0,100 mol/L × 20,0 mL ÷ 20,0 mL", "0,100 × 20,0 ÷ 20,0"]],
-      [18.6, "Après : la soude est en excès", ["le pH se stabilise vers 12,5", "le pH se stabilise vers 12,5"]]];
+    function drive(t){ var v = va2(t); flux = (va2(t + 0.05) - va2(t - 0.05)) / 0.1; vb.set(Math.round(v * 20) / 20); veq = t >= 9.2 ? 20 : null; }
+    var TI = [[0, "Quelle concentration d'acide ?"],
+      [3.2, "Le pH bouge à peine"],
+      [6.4, "On ralentit : goutte à goutte"],
+      [9.2, [["Équivalence à "], ["20,0 mL", "#0f7a5c"]], ["autant de base que d'acide : pH 7"]],
+      [13.9, [["Une goutte de plus : "], ["pH 10", "#1a5fa8"]]],
+      [16.7, "Ensuite, trop de soude"],
+      [19.6, [["Acide : "], ["0,100 mol/L", "#0f7a5c"]], ["0,100 mol/L × 20,0 mL ÷ 20,0 mL", "0,100 × 20,0 ÷ 20,0"]]];
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, t = G.tap && Math.hypot(p.x - G.tap[0], p.y - G.tap[1]) < 27, h = A && p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 12 && p.y < A.B + 20; if (orb.geste(type, p, t || h || p.y > Y0 - 4)) return; if (type === "move"){ c.cv.style.cursor = t ? "pointer" : h ? "ew-resize" : p.y < Y0 ? "grab" : "default"; return; }
       if (type === "down"){ if (t){ demo.stop(); verse = true; acc = 0; } else if (h) drag = true; } if (drag && (type === "down" || type === "drag")){ demo.stop(); vb.set(D.clamp(Math.round(A.ix(p.x) * 10) / 10, 0, 50)); } if (type === "up") verse = drag = false; });
     /* ---- dessin ---- */
     var BA = -0.16, BB = 0.06, CS = 0.145, RB = 0.285, HB = 0.44, ZT = 1.50, ZB = 0.80;
     function gl(W){ return W.n ? "rgba(190,215,245,.9)" : "rgba(52,92,136,.85)"; }
-    function mel(L, u){ u = D.clamp(u, 0, 1); return u < 0.5 ? D.mix(L[0], L[1], u * 2) : D.mix(L[1], L[2], u * 2 - 1); }
+    /* teinte sensible au milieu de la zone de virage : vert franc à pH 7 pour le bleu de bromothymol */
+    function mel(L, u){ u = D.clamp(u, 0, 1); return u < 0.35 ? D.mix(L[0], L[1], u / 0.35) : u < 0.65 ? L[1] : D.mix(L[1], L[2], (u - 0.65) / 0.35); }
     function teinte(p){ var I = IND[ind.value]; return mel(I[3], (p - I[1]) / (I[2] - I[1])); }
     function souple(x, W, P, col, e){ var i, L = P.map(function(p){ return W.I(p[0], p[1], p[2]); }); x.save(); x.lineCap = x.lineJoin = "round"; x.strokeStyle = col; x.lineWidth = e; x.beginPath(); x.moveTo(L[0][0], L[0][1]); for (i = 1; i < L.length - 1; i++) x.quadraticCurveTo(L[i][0], L[i][1], (L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2); x.lineTo(L[L.length - 1][0], L[L.length - 1][1]); x.stroke(); x.restore(); }
-    function decor(x, W){ var n = W.n; W.socle(x, -1.0, 1.0, -0.56, 0.56, {sol:"carrelage", pas:0.25, ep:0.14});
+    function decor(x, W){ var n = W.n; W.socle(x, SA[0], SA[1], SB[0], SB[1], {sol:"carrelage", pas:0.23, ep:0.12});
       /* potence */
       W.ombre(x, BA, -0.36, 0.2, 0.18); W.boite(x, BA - 0.20, -0.50, 0, 0.40, 0.22, 0.04, n ? "#42566f" : "#77879b"); W.tige(x, [BA, -0.37, 0.04], [BA, -0.37, 1.50], 0.036, n ? "#9fb2ca" : "#a9b6c5"); [1.36, 0.96].forEach(function(z){ W.tige(x, [BA, -0.37, z], [BA, BB - 0.06, z], 0.03, n ? "#7f93ad" : "#8291a5"); W.boite(x, BA - 0.035, -0.405, z - 0.035, 0.07, 0.07, 0.07, n ? "#c2453a" : "#d2503f"); });
       /* flacon de soude */
@@ -368,10 +371,12 @@ SFA.sim({
     function phmetre(x, W, p){ var n = W.n, a0 = 0.34, a1 = 0.84, b0 = -0.12, b1 = 0.34, z0 = 0.07, z1 = 0.27, k1 = n ? "#2c4468" : "#2c5d96", k2 = n ? "#22344f" : "#244e80", k0 = n ? "#3f5f8c" : "#3f79b8"; W.ombre(x, 0.60, 0.13, 0.30, 0.22); W.poly(x, [[a0, b1, 0], [a1, b1, 0], [a1, b1, z0], [a0, b1, z0]], k1); W.poly(x, [[a1, b0, 0], [a1, b1, 0], [a1, b1, z0], [a1, b0, z1]], k2); W.poly(x, [[a0, b0, z1], [a1, b0, z1], [a1, b1, z0], [a0, b1, z0]], k0);
       var db = b1 - b0, dz = z0 - z1, pt = function(u, v){ return [D.lerp(a0, a1, u), b0 + db * v, z1 + dz * v]; }, quad = function(u0, v0, u1, v1, c0){ W.poly(x, [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)], c0); }; quad(0.08, 0.10, 0.92, 0.66, n ? "#8fa3bd" : "#dfe8f1"); quad(0.11, 0.135, 0.89, 0.625, n ? "#0d1b15" : "#1d2f27"); [0.16, 0.40, 0.64].forEach(function(u, i){ quad(u, 0.75, u + 0.18, 0.90, i ? (n ? "#8fa3bd" : "#dfe8f1") : "#17a06f"); });
       W.plan(x, pt(0.11, 0.135), [(a1 - a0) * 0.78, 0, 0], [0, db * 0.49, dz * 0.49], function(y){ var l = 100, hh = 62; y.scale(1 / l, 1 / hh); y.font = "800 " + (p < 9.995 ? 40 : 33) + "px Mulish, system-ui, sans-serif"; y.textAlign = "center"; y.textBaseline = "middle"; y.fillStyle = "#9ff0b8"; y.fillText(D.fx(p, 2), l / 2, hh / 2 + 3); }); }
-    function cadre(s, W, dk){ for (var z = 0; z < 6; z++){ var Y = Q.vue(s, W * 0.5, 0, dk, orb), y0 = Math.min(Y.I(BA, -0.37, 1.53)[1], Y.I(BA, BB, ZT + 0.05)[1]), y1 = Math.max(Y.I(1.05, 0.61, -0.14)[1], Y.I(-1.05, 0.61, -0.14)[1], Y.I(1.05, -0.61, -0.14)[1]), h = Y0 - 82; if (y1 - y0 <= h) return Q.vue(s, W * 0.5, 78 - y0 + (h - y1 + y0) * 0.6, dk, orb); s *= h / (y1 - y0); } return Q.vue(s, W * 0.5, 78 - y0, dk, orb); }
+    /* cadrage : la maquette remplit la place entre le titre et la carte ; une fois tournée, elle y reste */
+    var SA = [-0.92, 0.92], SB = [-0.54, 0.44], BORD = [[SA[0], SB[0], 0], [SA[1], SB[0], -0.18], [SA[0], SB[1], -0.18], [SA[1], SB[1], -0.18], [BA, -0.37, 1.53], [BA, BB, ZT + 0.05]];
+    function cadre(W, dk){ var h0 = 80, h1 = Y0 - 10, ht = 1.53 - 0.5 * (BA - 0.37), hb = 0.5 * (SA[1] + SB[1] + 0.1) + 0.12, s = Math.min((W - 10) / (0.866 * (SA[1] - SA[0] + SB[1] - SB[0] + 0.2)), (h1 - h0) / (ht + hb)); return Q.cadre(s, W / 2 - (SA[0] + SA[1] - SB[0] - SB[1]) / 2 * 0.866 * s, h1 - hb * s - (h1 - h0 - (ht + hb) * s) * 0.4, dk, orb, BORD, W, h0, h1); }
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, mob = W < 420, h = D.titre(t, TI), dk = D.dk(ctx), v = vb.value, p = pH(v), Ve = CA() * va.value / CB, inc = mode.value === "inc", I = IND[ind.value], n0 = CA() * va.value, nb = CB * v, eqv = Math.abs(v - Ve) < 0.049, deb = on ? (flux > 0.01 ? 1 : 0) : verse && v < 50 ? 1 : D.clamp(jet * 3, 0, 1), cp = p < 6.5 ? "#c8372d" : p > 7.5 ? "#1a5fa8" : "#0f7a5c", f2 = function(z){ return D.fx(z, 2); };
-      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, eqv ? [["Équivalence : "], ["pH 7", "#0f7a5c"]] : [["pH " + f2(p), cp], [v < Ve ? " : solution acide" : " : solution basique"]], inc && veq === null ? [f2(v) + " mL versés ; note le volume au moment du saut", f2(v) + " mL versés"] : eqv ? ["autant de HO⁻ versés que de H₃O⁺ au départ : " + f2(n0) + " mmol", "HO⁻ versés = H₃O⁺ au départ"] : v < Ve ? [f2(v) + " mL versés ; il reste " + f2(n0 - nb) + " mmol de H₃O⁺", "il reste " + f2(n0 - nb) + " mmol de H₃O⁺"] : [f2(v) + " mL versés ; " + f2(nb - n0) + " mmol de HO⁻ en excès", f2(nb - n0) + " mmol de HO⁻ en excès"]);
-      var Y = cadre(Math.min((W - 12) / 2.86, 132), W, dk), I3 = Y.I;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.3) : 1); else Q.head(ctx, W, eqv ? [["Équivalence : "], ["pH 7", "#0f7a5c"]] : [["pH " + f2(p), cp], [v < Ve ? " : solution acide" : " : solution basique"]], inc && veq === null ? [f2(v) + " mL versés ; note le volume au moment du saut", f2(v) + " mL versés"] : eqv ? ["autant de HO⁻ versés que de H₃O⁺ au départ : " + f2(n0) + " mmol", "HO⁻ versés = H₃O⁺ au départ"] : v < Ve ? [f2(v) + " mL versés ; il reste " + f2(n0 - nb) + " mmol de H₃O⁺", "il reste " + f2(n0 - nb) + " mmol de H₃O⁺"] : [f2(v) + " mL versés ; " + f2(nb - n0) + " mmol de HO⁻ en excès", f2(nb - n0) + " mmol de HO⁻ en excès"]);
+      var Y = cadre(W, dk), I3 = Y.I;
       Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y); }); var zs = CS;
         Y.trie(ctx, [[BA, BB, function(){ agitateur(ctx, Y); zs = becher(ctx, Y, p, deb); electrode(ctx, Y); burette(ctx, Y, on ? flux > 0.01 : verse || jet > 0, deb, zs); }], [0.60, 0.12, function(){ phmetre(ctx, Y, p); }]]);
         souple(ctx, Y, [[BA + 0.195, BB + 0.02, 0.75], [BA + 0.24, BB + 0.02, 0.84], [0.30, 0.0, 0.80], [0.46, -0.10, 0.48], [0.50, -0.12, 0.25]], dk ? "#8fa3bd" : "#33455c", Math.max(2, Y.S * 0.020)); });
@@ -381,13 +386,15 @@ SFA.sim({
       Q.tag(ctx, Math.min(Math.max(pm[0] + 20, pc2[0] + RB * Y.rx + 52), W - 58), pm[1] - (mob ? 74 : 84), [["pH " + f2(p), cp, mob ? 17 : 19]], pm[0], pm[1] - 4, W);
       if (!SFA.studio) orb.conseil(ctx, 94, Y0 - 18, T0);
       /* carte : courbe de titrage, zone de virage, équivalence */
-      Q.carte(ctx, 14, Y0, W - 28, H - Y0 - 12); var A = G.A = D.plot(ctx, {L:50, R:W - 30, T:Y0 + 32, B:H - 48, x0:0, x1:50, y0:0, y1:14, xt:[0, 10, 20, 30, 40, 50].map(function(z){ return [z, String(z)]; }), yt:[[0, "0"], [7, "7"], [14, "14"]]}); D.T(ctx, "pH", 28, Y0 + 16, {s:14.5, w:800, c:D.INK, a:"left"}); D.T(ctx, mob ? "soude (mL)" : "volume de soude versé (mL)", A.R, H - 24, {s:13, w:700, c:D.MUT, a:"right"});
+      Q.carte(ctx, 14, Y0, W - 28, H - Y0 - 12); var A = G.A = D.plot(ctx, {L:54, R:W - 32, T:Y0 + 32, B:H - 53, x0:0, x1:50, y0:0, y1:14, xt:[0, 10, 20, 30, 40, 50].map(function(z){ return [z, null]; }), yt:[[0, null], [7, null], [14, null]]}); [0, 10, 20, 30, 40, 50].forEach(function(z){ D.T(ctx, String(z), A.X(z), A.B + 14, {s:14, w:700, c:D.MUT}); }); [0, 7, 14].forEach(function(z){ D.T(ctx, String(z), A.L - 11, A.Y(z), {s:14, w:700, c:D.MUT, a:"right"}); }); D.T(ctx, "pH", 28, Y0 + 16, {s:14.5, w:800, c:D.INK, a:"left"}); D.T(ctx, mob ? "soude (mL)" : "volume de soude versé (mL)", A.R, H - 22, {s:14, w:700, c:D.MUT, a:"right"});
       D.raw(ctx, function(){ var ya = A.Y(I[2]), yb = A.Y(I[1]), x; ctx.save(); ctx.globalAlpha *= dk ? 0.5 : 0.42; ctx.fillStyle = D.lin(ctx, 0, yb, 0, ya, [[0, I[3][0]], [0.5, I[3][1]], [1, I[3][2]]]); ctx.fillRect(A.L, ya, A.R - A.L, yb - ya); ctx.restore(); });
-      D.T(ctx, mob ? I[4] + " → " + I[5] : I[0] + " : " + I[4] + " → " + I[5], A.R, Y0 + 16, {s:13, w:700, c:D.MUT, a:"right"});
+      D.T(ctx, mob ? I[4] + " → " + I[5] : I[0] + " : " + I[4] + " → " + I[5], A.R, Y0 + 16, {s:14, w:700, c:D.MUT, a:"right"});
       function courbe(b, co, e, da){ var K = [], z; for (z = 0; z < b; z += Math.abs(z - Ve) < 1.2 ? 0.02 : 0.25) K.push([A.X(z), A.Y(pH(z))]); K.push([A.X(b), A.Y(pH(b))]); if (K.length > 1) D.line(ctx, K, co, e, da); }
       if (th.value && !(inc && veq === null)) courbe(50, D.MUT, 2, [5, 4]); if (v > 0.02) courbe(v, "#1a5fa8", 3);
       if (veq !== null){ var xv = A.X(veq), dr = veq > 30; D.line(ctx, [[xv, A.B], [xv, A.T]], D.GREEN, 2, [5, 4]); D.T(ctx, "V_{eq} = " + f2(veq) + " mL", xv + (dr ? -8 : 8), A.Y(p < 5 && v < veq + 14 ? 11.3 : 2.4), {s:15, w:800, c:D.GREEN, a:dr ? "right" : "left", halo:true}); }
-      var px = A.X(v), py = A.Y(p); if (!on && v > 2) D.appel(ctx, px, py, 9, "#1a5fa8", T0); D.dot(ctx, px, py, cp, 7); V.end();
+      var px = A.X(v), py = A.Y(p); if (!on && v > 2) D.appel(ctx, px, py, 9, "#1a5fa8", T0); D.dot(ctx, px, py, cp, 7);
+      /* point vert à l'équivalence notée, gardé quand on verse encore */
+      if (veq !== null && v > veq - 1e-6) D.disc(ctx, A.X(veq), A.Y(pH(veq)), 7, D.GREEN); V.end();
       /* cases et note */
       var f = veq === null || !veq ? null : CB * veq / va.value, et = f2(v) + " mL versés : "; ro.set(0, f2(p)); ro.set(1, f2(v) + " mL"); ro.set(2, veq === null ? "—" : f2(veq) + " mL"); var fd = f !== null && f < 0.0995 ? 4 : 3; ro.set(3, f === null ? "—" : D.fx(f, fd) + " mol/L");
       nt(f !== null ? "c_a = c_b·V_eq/V_a = 0,100 × " + f2(veq) + " / " + D.fx(va.value, 0) + D.sg(f, fd) + D.fx(f, fd) + " mol/L" + (on ? "." : inc ? " ; valeur réelle : " + D.fx(hid, 3) + " mol/L (écart de " + D.nz(Math.abs(f - hid) / hid * 100, 1) + " %)." : " ; valeur réglée : " + D.fx(ca.value, 3) + " mol/L.") : inc ? "Acide inconnu, V_a = " + D.fx(va.value, 0) + " mL. Verse jusqu'au saut de pH, puis appuie sur « Noter V_eq »." : et + (eqv ? "équivalence, tous les ions H₃O⁺ ont réagi. Note V_eq." : v < Ve ? "il reste de l'acide (pH < 7). Ralentis quand le pH commence à monter." : "la soude est en excès (pH > 7). L'équivalence était à " + f2(Ve) + " mL."), f !== null ? "ok" : ""); }

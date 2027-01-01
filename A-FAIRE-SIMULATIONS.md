@@ -488,3 +488,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : el-interface-dielectrique, Bernouilli- (maquettes), diagramme-forces (manuel), oeil, potentiel-electronvolt (style 1) ; retouches c3-c01-distillation, p6-c06-corde-onde.
 - Vague 11 : radioactivite, impulsion (maquettes), action-reaction (scène gardée) ; retouches kirchhoff-deux-mailles, ub-c10-lotka-volterra, p6-c06-ola, m6-c04-riemann.
 - Vague 11 : pendule-2D-3D (maquette), resistance-pouillet-joule (manuel), bulles-laplace (style 1) ; retouches Amortissement, c4-c01-neutralisation, us-c10-droite-moindres-carres, m6-c03-vitesse-trajet.
+- Vague 11 : condensateurs-serie-parallele, courant-alternatif (manuel), -n-rgies (style 1) ; retouches c4-c09-titrage, gaz-pressions-partielles, us-c03-prevalence, m3-c03-pente, b3-c03-surface-contact.

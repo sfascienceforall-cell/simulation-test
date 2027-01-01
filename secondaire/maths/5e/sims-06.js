@@ -327,77 +327,88 @@ function clipped(c, ax, fn){ var ctx = c.ctx; ctx.save(); ctx.beginPath(); ctx.r
 function rect(c, x, y, w, h, fill, stroke){ var ctx = c.ctx; if (fill){ ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); } if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h); } }
 
 /* 1. Boîte sans couvercle */
+/* <v8 m5-c06-boite> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » qu'on tourne au doigt : une feuille de carton sur l'établi, quatre coins coupés, les bords se relèvent, la boîte se remplit ; le volume se lit sur la courbe */
+var Q = D.Q, H = 620, OR = "#c2570c", BL = "#1a5fa8", VE = "#0f7a5c", RO = "#c8372d", nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
 SFA.sim({
   id:"m5-c06-boite", ch:"c06", tag:"Classique",
   titre:"La boîte au plus grand volume",
-  resume:"Découpe des carrés dans les coins d'une feuille et plie : V(x) = x(a − 2x)².",
-  but:"Glisse le coin rouge sur la feuille (ou le point sur la courbe) pour changer la découpe x, puis plie la feuille pour voir la boîte. Cherche le volume maximal, puis compare avec le calcul : V′(x) = 0.",
+  resume:"Découpe un carré à chaque coin d'une feuille et plie : quelle découpe donne la plus grande boîte ?",
+  but:"Glisse la poignée orange (ou le point de la courbe) pour changer le côté x des carrés découpés, et cherche le volume le plus grand. Plie et déplie la feuille pour voir d'où viennent la hauteur et la base. Glisse la maquette pour la tourner.",
   aRetenir:"V(x) = x(a − 2x)² pour 0 < x < a/2. V′(x) = (a − 2x)(a − 6x) s'annule en x = a/6 (l'autre racine a/2 est une borne). V′ > 0 avant, < 0 après : maximum en x = a/6, de valeur 2a³/27.",
   piege:"Le domaine compte : x ne peut pas dépasser a/2. Et V′ = 0 ne suffit pas : on vérifie le changement de signe (ou on compare les valeurs aux bornes, où V = 0).",
   build:function(k, S){
-    var c = k.canvas(560);
-    var a = k.slider("Côté a de la feuille", 10, 40, 2, 24, "cm");
-    var x = k.slider("Côté x des carrés découpés", 0, 20, 0.1, 4, "cm");
-    var fold = 1, dir = 0, anim = k.loop(function(dt){ fold += dir * dt / 1.1; if (fold >= 1){ fold = 1; anim.pause(); } if (fold <= 0){ fold = 0; anim.pause(); } k.redraw(); });
-    k.button("▶ Plier / déplier la feuille", function(){ dir = fold > 0.5 ? -1 : 1; anim.play(); }, true);
-    var ro = k.readouts(["Base (a − 2x)", "Volume V(x)", "V′(x)", "Volume max (calcul)"]);
-    var nt = k.note("", "ok");
-    var net = null, ax = null, mode = "";
-    c.pointer(function(type, p){
-      if (type === "down") mode = (ax && p.y > ax.T - 8) ? "g" : (net && p.x < net.x + net.s + 14 && p.y < 230 ? "n" : "");
-      if ((type === "down" || type === "drag") && mode){
-        var A = a.value, v = mode === "g" ? ax.ix(p.x) : (p.x - net.x) / net.sc;
-        x.set(Math.round(Math.max(0, Math.min(A / 2, v)) * 10) / 10); k.redraw();
-      }
-      if (type === "up") mode = "";
-    });
-    k.draw(function(){
-      c.clear(); var A = a.value, X = Math.min(x.value, A / 2), V = function(t){ return t * (A - 2*t) * (A - 2*t); };
-      var topH = 262, ns = Math.min(196, c.W * 0.42), sc = ns / A, nx = 14, ny = 14;
-      net = {x:nx, y:ny, s:ns, sc:sc};
-      /* feuille à plat avec les 4 carrés */
-      S.draw.panel(c, 4, 4, c.W - 8, topH - 4, {fill:"#fafbfd", stroke:"#e3e7ed", radius:12, shadow:false});
-      var xs = X * sc, ctx = c.ctx;
-      c.ctx.fillStyle = S.draw.tint(P.acc, 0.18); c.ctx.fillRect(nx, ny, ns, ns); c.ctx.strokeStyle = P.acc; c.ctx.lineWidth = 1.6; c.ctx.strokeRect(nx, ny, ns, ns);
-      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function(q){
-        var rx = nx + q[0] * (ns - xs), ry = ny + q[1] * (ns - xs);
-        ctx.fillStyle = S.draw.tint(P.red, 0.22); ctx.fillRect(rx, ry, xs, xs); ctx.setLineDash([4, 3]); ctx.strokeStyle = P.red; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ry, xs, xs); ctx.setLineDash([]);
-      });
-      S.draw.dot(c, nx + xs, ny + xs, 7, P.red); S.draw.glow(c, nx + xs, ny + xs, 16, P.red, 0.4);
-      S.draw.label(c, "x = " + F(X, 1), nx + xs / 2 + 6, ny + xs + 14, {color:P.red, size:11});
-      S.draw.text(c, "feuille " + F(A, 0) + " × " + F(A, 0) + " cm", nx + ns / 2, ny + ns + 16, {size:12, color:P.grey});
-      S.draw.text(c, "↔ glisse le coin", nx + ns / 2, ny + ns + 32, {size:11, color:P.red});
-      /* boîte en 3D (la feuille se plie) */
-      var th = fold * Math.PI / 2, s = A - 2 * X, bx0 = net.x + ns + 24, cw = c.W - bx0 - 8, cx = bx0 + cw / 2, cyy = topH * 0.6;
-      var pr = bxProj(c, cx, cyy, Math.min(cw, 250) / (A * 1.25), 0.62, 0.55, A * 3.2), h = s / 2;
-      var faces = [];
-      faces.push({p:[[-h, -h, 0], [h, -h, 0], [h, h, 0], [-h, h, 0]], col:P.acc, a:0.34});
-      var E = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-      E.forEach(function(e){
-        /* charnière le long du bord ; le rabat tourne vers le haut */
-        var nxv = e[0], nyv = e[1], tx = -nyv, ty = nxv, pts = [];
-        [[-h, 0], [h, 0], [h, X], [-h, X]].forEach(function(q){ var u = q[0], v = q[1];
-          pts.push([nxv * (h + v * Math.cos(th)) + tx * u, nyv * (h + v * Math.cos(th)) + ty * u, v * Math.sin(th)]); });
-        faces.push({p:pts, col:P.teal, a:0.5});
-      });
-      faces.forEach(function(f){ f.q = f.p.map(pr); f.d = f.q.reduce(function(m, p){ return m + p[2]; }, 0) / f.q.length; });
-      faces.sort(function(m, n){ return n.d - m.d; });
-      faces.forEach(function(f){ bxPoly(c, S, f.q, S.draw.tint(f.col, f.a), f.col); });
-      S.draw.text(c, fold > 0.95 ? "boîte pliée : base " + F(s, 1) + " × " + F(s, 1) + ", hauteur " + F(X, 1) : "feuille en cours de pliage…", cx, topH - 14, {size:12, color:P.ink});
-      /* courbe V(x) */
-      ax = S.draw.axes(c, {x0:0, x1:A / 2, y0:0, y1:2 * A * A * A / 27 * 1.15, l:58, xl:"x (cm)", yl:"V (cm³)", t:topH + 20, b:30});
-      S.draw.fn(c, ax, V, P.acc, 2.8);
-      S.draw.line(c, ax.X(A / 6), ax.B, ax.X(A / 6), ax.Y(V(A / 6)), P.green, 1.3, [4, 4]);
-      S.draw.label(c, "max en a/6 = " + F(A / 6, 2), ax.X(A / 6) + 8, ax.B - 14, {color:P.green, align:"left", size:11});
-      S.draw.line(c, ax.X(X), ax.Y(V(X)), ax.X(X), ax.B, P.red, 1.2, [3, 3]);
-      S.draw.glow(c, ax.X(X), ax.Y(V(X)), 18, P.red, 0.4); S.draw.dot(c, ax.X(X), ax.Y(V(X)), 7.5, P.red);
-      var dv = (A - 2*X) * (A - 6*X);
-      ro.set(0, F(A - 2*X, 1) + " cm"); ro.set(1, F(V(X), 1) + " cm³"); ro.set(2, F(dv, 1)); ro.set(3, F(V(A / 6), 1) + " cm³");
-      var near = Math.abs(X - A / 6) < 0.15 + 1e-9;
-      nt.set((near ? "<b>Bravo : tu es au maximum.</b> " : "") + "V′(x) = (a − 2x)(a − 6x) = " + F(dv, 1) + " : " + (dv > 1e-9 ? "V croît encore, découpe davantage." : dv < -1e-9 ? "V décroît, découpe moins." : "tangente horizontale.") + " Optimum calculé : x = a/6 = " + F(A / 6, 2) + " cm, V = " + F(V(A / 6), 1) + " cm³." + (x.value > A / 2 ? " (x est limité à a/2 : plus de base.)" : ""), near ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.4, T0 = 0, G = {}, mem = {}, drag = null, vu = false, orb = Q.orbite(c), X = 4, pl = 1.5, but = 1.5;
+    var as = k.slider("Côté a de la feuille", 10, 40, 2, 24, "cm", stop), xs = k.slider("Côté x des carrés découpés", 0, 20, 0.1, 4, "cm", stop);
+    k.button("Plier / déplier la feuille", function(){ var p = but > 0.75; stop(); but = p ? 0 : 1.5; }, true);
+    k.button("Aller au maximum", function(){ stop(); xs.set(Math.round(+as.value / 6 * 10) / 10); lire(); });
+    var demo = D.demo(k, function(){ as.set(24); orb.remet(); drive(0); }), ro = k.readouts(["Base (a − 2x)", "Volume V(x)", "V′(x)", "Volume maximal"]), nt = D.note(k);
+    function lire(){ X = Math.min(+xs.value, +as.value / 2); }
+    function stop(){ if (demo.on) but = pl > 0.7 ? 1.5 : 0; demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ; pl = pliage de 0 à 1, puis remplissage de 1 à 1,5 ---- */
+    function drive(t){ X = va(t, [[0, 3], [1.4, 6.5], [1.6, 6.5], [2.9, 2], [8.9, 2], [12.4, 8], [15.6, 8], [17.8, 4], [25.2, 4], [26.4, 3]]); pl = but = t < 24.2 ? D.u(t, 3.2, 4.7) + 0.5 * D.u(t, 4.8, 5.8) : 1.5 * (1 - D.u(t, 24.2, 25.4)); xs.set(Math.round(X * 10) / 10); }
+    var QU = [["Quelle est la plus grande boîte ?"]], TI = [[0, QU], [3.1, "On coupe les coins, on plie"],
+      [5.9, [["Coins de 2 cm : "], ["800 cm³", VE]], "large, mais basse"],
+      [8.9, "On coupe plus grand"],
+      [12.5, [["Coins de 8 cm : "], ["512 cm³", VE]], "haute, mais étroite"],
+      [15.6, "Entre les deux ?"],
+      [17.9, [["Maximum : "], ["1\u202f024 cm³", VE]], "avec des coins de 4 cm, le sixième du côté"],
+      [24.2, QU]];
+    /* ---- monde : la feuille fait toujours 2 unités de côté ; quadrillage du tapis : 2 cm ---- */
+    var AR = 1.27, MA = 1.1, EP = 0.022;
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, A = G.A; if (!Y || !A) return; var hc = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 30, hg = p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 20 && p.y < A.B + 24; if (!drag && orb.geste(type, p, hc || p.y > G.yc)) return;
+      if (type === "move"){ c.cv.style.cursor = hc ? "pointer" : hg ? "ew-resize" : p.y < G.yc ? "grab" : "default"; return; } if (type === "down") drag = hc ? "c" : hg ? "g" : null;
+      if (drag && (type === "drag" || type === "down" && drag === "g")){ var a = +as.value, w, x; if (drag === "g") x = A.ix(p.x); else { w = Y.inv(p.x, p.y, 0); x = a / 2 - (w[0] + w[1]) / 2 * a / 2; } if (demo.on) stop(); vu = true; xs.set(D.clamp(Math.round(x * 10) / 10, 0, a / 2)); lire(); } if (type === "up") drag = null; });
+    /* plaque mince : P = quatre coins du dessous, n = normale vers le dessus (ou vers l'intérieur) ; seules les faces tournées vers l'élève sont peintes, ombrées selon leur direction */
+    function plaque(x, Y, P, n, col){ var R = P.map(function(p){ return [p[0] + n[0] * EP, p[1] + n[1] * EP, p[2] + n[2] * EP]; }), F = [[R[0], R[1], R[2], R[3]], [P[3], P[2], P[1], P[0]]], i; for (i = 0; i < 4; i++) F.push([P[i], P[(i + 1) % 4], R[(i + 1) % 4], R[i]]);
+      F.forEach(function(f, j){ var q = f.map(function(p){ return Y.I(p[0], p[1], p[2]); }), s = 0, m, u, v, N, l; for (m = 0; m < 4; m++) s += q[m][0] * q[(m + 1) % 4][1] - q[(m + 1) % 4][0] * q[m][1]; if (s >= -0.05) return; u = [f[1][0] - f[0][0], f[1][1] - f[0][1], f[1][2] - f[0][2]]; v = [f[3][0] - f[0][0], f[3][1] - f[0][1], f[3][2] - f[0][2]]; N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; l = Math.hypot(N[0], N[1], N[2]) || 1; Y.poly(x, f, D.shade(col, (0.20 * Math.max(0, N[2]) - 0.10 * Math.abs(N[1]) - 0.26 * Math.abs(N[0])) / l + (j > 1 ? 0.16 : 0))); }); }
+    /* établi, tapis de découpe, réglet et cutter */
+    function etabli(x, Y, a){ var n = Y.n, i, j, g = 2 / a * 2, P, R, me = n ? ["#8fa0b6", "#68788f", "#56657b"] : ["#eef2f6", "#b9c4d0", "#98a5b4"]; Y.socle(x, -AR, AR, -AR, AR, {sol:"parquet", ep:0.15}); Y.boite(x, -MA, -MA, 0, 2 * MA, 2 * MA, 0.014, n ? ["#22405f", "#18304a", "#132840"] : ["#4b7196", "#375879", "#2d4a68"]);
+      x.strokeStyle = n ? "rgba(190,215,245,.20)" : "rgba(255,255,255,.30)"; x.lineWidth = 1; x.beginPath(); for (i = -1; i <= 1.0001; i += g){ P = Y.I(i, -1, 0.014); R = Y.I(i, 1, 0.014); x.moveTo(P[0], P[1]); x.lineTo(R[0], R[1]); P = Y.I(-1, i, 0.014); R = Y.I(1, i, 0.014); x.moveTo(P[0], P[1]); x.lineTo(R[0], R[1]); } x.stroke();
+      Y.boite(x, -1, 1.135, 0, 2, 0.1, 0.016, me); x.strokeStyle = n ? "#0f1b2e" : "#3c4a5c"; x.lineWidth = 1; x.beginPath(); for (j = 0; j <= a; j++){ P = Y.I(-1 + j * 2 / a, 1.135, 0.016); R = Y.I(-1 + j * 2 / a, 1.135 + (j % 10 ? j % 5 ? 0.03 : 0.045 : 0.065), 0.016); x.moveTo(P[0], P[1]); x.lineTo(R[0], R[1]); } x.stroke();
+      Y.boite(x, 1.15, -0.42, 0, 0.075, 0.56, 0.05, n ? "#a8541c" : "#e8792b"); Y.boite(x, 1.168, -0.30, 0.05, 0.04, 0.16, 0.018, n ? "#3a4658" : "#4a5668"); Y.poly(x, [[1.168, 0.14, 0.026], [1.208, 0.14, 0.026], [1.208, 0.26, 0.026], [1.168, 0.30, 0.026]], n ? "#b9c6d8" : "#dfe6ee"); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), a = +as.value, xr = Math.round(X * 10) / 10, s = a - 2 * xr, vol = function(z){ return z * (a - 2 * z) * (a - 2 * z); }, v = vol(xr), xo = a / 6, vm = 2 * a * a * a / 27, top = Math.abs(xr - xo) < 0.05 + 1e-9, tv = (top ? D.sg(vm, 1) === " ≈ " ? "≈ " : "" : "") + nz(top ? vm : v) + " cm³", dv = (a - 2 * xr) * (a - 6 * xr), lim = !on && +xs.value > a / 2;
+      var fo = D.ease(Math.min(pl, 1)), re = D.ease((pl - 1) * 2), vide = v < 1e-9, bouge = on && (t < 5.8 || t > 8.9 && t < 12.4 || t > 15.6 && t < 17.8 || t > 24.2), su = on && t >= 17.8 && t < 24.2;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], h[1] === QU ? 1 : D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, vide ? [["Volume : "], ["0 cm³", RO]] : [[top ? "Maximum : " : "Volume : "], [tv, VE]], vide ? xr ? "x = a/2 : il ne reste plus de fond" : "x = 0 : pas de bords, donc pas de boîte" : top ? "x = a/6" + D.sg(xo, 2) + nz(xo, 2) + " cm" : xr < xo ? "coupe plus grand pour gagner du volume" : "coupe plus petit pour gagner du volume");
+      var yc = G.yc = mob ? 352 : 420, SS = Math.min((W - 14) / 4.58, mob ? 86 : 117), L = []; [-1, 1].forEach(function(i){ [-1, 1].forEach(function(j){ L.push([i * 1.34, j * 1.34, 0], [i * 1.34, j * 1.34, -0.2]); }); }); var Y = G.Y = Q.cadre(SS, W / 2, 86 + (yc - 102) / 2, dk, orb, L, W, 82, yc - 8), I = Y.I, u = 2 / a, d = X * u, b = 1 - d, th = fo * Math.PI / 2, ct = Math.cos(th), st = Math.sin(th), K = dk ? "#a97c4b" : "#dcab6e", z0 = 0.016;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "e" + a + "/" + Math.round(Y.S * 10) + yc, function(x){ etabli(x, Y, a); });
+        /* les quatre coins coupés restent sur le tapis */
+        var ec = 0.035 * Math.min(1, fo * 3); if (d > 0.004) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function(q){ var x0 = (q[0] < 0 ? -1 : b) + q[0] * ec, y0 = (q[1] < 0 ? -1 : b) + q[1] * ec, P = [[x0, y0, z0], [x0 + d, y0, z0], [x0 + d, y0 + d, z0], [x0, y0 + d, z0]]; Y.poly(ctx, P.map(function(p){ return [p[0] + 0.015, p[1] + 0.02, z0]; }), "#000814", 0.22); plaque(ctx, Y, P, [0, 0, 1], dk ? "#b5672f" : "#f0a35c"); D.line(ctx, P.concat([P[0]]).map(function(p){ return I(p[0], p[1], z0 + EP); }), dk ? "#ffb27a" : OR, 1.8); });
+        /* ombre portée de la boîte */
+        var hz = d * st; if (hz > 0.01 && b > 0.01){ ctx.save(); ctx.filter = "blur(" + (Y.S * 0.03).toFixed(1) + "px)"; Y.poly(ctx, [[-b, b, z0], [-b + hz * 0.25, b + hz * 0.42, z0], [b + hz * 0.42, b + hz * 0.42, z0], [b + hz * 0.42, -b + hz * 0.25, z0], [b, -b, z0]], "#000814", dk ? 0.5 : 0.30); ctx.restore(); }
+        /* fond, puis les quatre bords autour de leur pli : ceux du fond, le contenu, ceux de devant */
+        function bord(e){ var T = [-e[1], e[0]], p = function(w, z){ return [e[0] * (b + z * ct) + T[0] * w, e[1] * (b + z * ct) + T[1] * w, z0 + z * st]; }; if (b > 0.004 && d > 0.004) plaque(ctx, Y, [p(-b, 0), p(b, 0), p(b, d), p(-b, d)].reverse(), [-e[0] * st, -e[1] * st, ct], K); }
+        if (b > 0.004) plaque(ctx, Y, [[-b, -b, z0], [b, -b, z0], [b, b, z0], [-b, b, z0]], [0, 0, 1], K);
+        bord([-1, 0]); bord([0, -1]);
+        if (re > 0 && b > 0.03 && d > 0.004){ var m = b - EP, z1 = z0 + EP + (d - EP) * re, j, P, R, pas = (Y.S * u > 4.2 ? 1 : 2) * u, n = Math.round(2 * b / pas); Y.poly(ctx, [[-m, -m, z1], [m, -m, z1], [m, m, z1], [-m, m, z1]], dk ? "#2f9a76" : "#4cb892"); ctx.strokeStyle = dk ? "rgba(6,32,24,.45)" : "rgba(8,84,60,.34)"; ctx.lineWidth = 1; ctx.beginPath(); for (j = 1; j * pas < 2 * b - 0.004; j++){ P = I(-b + j * pas, -m, z1); R = I(-b + j * pas, m, z1); ctx.moveTo(P[0], P[1]); ctx.lineTo(R[0], R[1]); P = I(-m, -b + j * pas, z1); R = I(m, -b + j * pas, z1); ctx.moveTo(P[0], P[1]); ctx.lineTo(R[0], R[1]); } ctx.stroke(); }
+        bord([1, 0]); bord([0, 1]);
+        if (fo < 0.02 && d > 0.004 && b > 0.004) D.line(ctx, [[-b, -b], [b, -b], [b, b], [-b, b], [-b, -b]].map(function(p){ return I(p[0], p[1], z0 + EP); }), dk ? "#f4dcbb" : "#8a5a26", 1.4, [5, 4]);
+        /* poignée au coin de la découpe, devant */
+        var p0 = G.h = I(b, b, z0); if (!on && !vu) D.appel(ctx, p0[0], p0[1], 11, OR, T0); D.disc(ctx, p0[0], p0[1], 9.5, "#ffffff"); ctx.strokeStyle = OR; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(p0[0], p0[1], 8.2, 0, 6.2832); ctx.stroke(); });
+      /* étiquettes : hauteur à gauche, côté de la base à droite */
+      var fs = mob ? 14 : 15.5, m1 = I(-b, b, z0 + d * st * 0.6), m2 = I(b, b - Math.min(2 * b, 1.1) * 0.55, z0 + d * st * 0.35); if (fo < 0.02) m1 = I(-1 + d * 0.5, b + d * 0.5, z0); Q.tag(ctx, mob ? 62 : 82, mob ? 108 : 118, [[(fo > 0.5 ? "hauteur " : "coin ") + nz(xr) + " cm", OR, fs]], m1[0], m1[1], W); if (fo > 0.5 || !on) Q.tag(ctx, W - (mob ? 58 : 84), yc - (mob ? 26 : 34), [["côté " + nz(s) + " cm", BL, fs]], m2[0], m2[1], W);
+      /* carte : le calcul du volume, puis la courbe */
+      var x0 = 14, w0 = W - 28, yr = yc + 24, cs = mob ? 16 : 19; Q.carte(ctx, x0, yc, w0, H - yc - 14); D.seg(ctx, [["V = ", D.INK], [nz(xr), OR], [" × ", D.INK], [nz(s), BL], [" × ", D.INK], [nz(s), BL], on && t < 5.9 || bouge ? [" = ?", D.MUT] : [D.sg(v, 1) + nz(v) + " cm³", VE]], W / 2, yr, cs, "center", 800);
+      var ym = vm * 1.14, sy = D.nice(vm / 3.4), sx = D.nice(a / 2 / 7), yt = [], xt = [], j; for (j = 0; j <= ym; j += sy) yt.push([j, !j && X < a * 0.02 ? "" : D.fx(j, 0)]); for (j = 0; j <= a / 2 + 1e-9; j += sx) xt.push([j, D.nz(j, 1)]);
+      var P = G.A = D.plot(ctx, {L:x0 + 52, R:x0 + w0 - 26, T:yc + 62, B:H - 52, x0:0, x1:a / 2, y0:0, y1:ym, xt:xt.map(function(z){ return [z[0], null]; }), yt:yt.map(function(z){ return [z[0], null]; })}); xt.forEach(function(z){ if (v < vm * 0.02 && Math.abs(z[0] - X) < a * 0.02 && !on) return; D.T(ctx, z[1], P.X(z[0]), P.B + 12, {s:13.5, w:600, c:D.MUT}); }); yt.forEach(function(z){ D.T(ctx, z[1], P.L - 8, P.Y(z[0]), {s:13.5, w:600, c:D.MUT, a:"right"}); }); D.T(ctx, "volume (cm³)", x0 + 12, yc + 47, {s:13.5, w:700, c:D.MUT, a:"left"}); D.T(ctx, "côté x des coins (cm)", P.R, P.B + 27, {s:13.5, w:700, c:D.MUT, a:"right"});
+      function tr(z0, z1, col, w){ var M = [], n, z; for (n = 0; n <= 90; n++){ z = D.lerp(z0, z1, n / 90); M.push([P.X(z), P.Y(vol(z))]); } if (z1 > z0) D.line(ctx, M, col, w); }
+      var px = P.X(X), py = P.Y(vol(X)), pz = on && (t < 5.8 || t > 24.2), ent = !on || su; if (ent) tr(0, a / 2, VE, 3.2); else if (t > 8.9 && t < 24.2) tr(2, t < 12.4 ? X : 8, VE, 3.2);
+      if (ent){ var mx = P.X(xo), my = P.Y(vm), al = on ? D.u(t, 19.4, 20) : 1; ctx.save(); ctx.globalAlpha *= al; D.line(ctx, [[mx - 52, my], [mx + 52, my]], RO, 2.6); D.line(ctx, [[mx, my], [mx, P.B]], D.MUT, 1.5, [4, 4]); D.T(ctx, D.pick(ctx, ["tangente horizontale : V′(x) = 0", "V′(x) = 0"], 14, 800, W - 22 - mx - 60), mx + 60, my - 1, {s:14, w:800, c:RO, a:"left"}); ctx.restore(); }
+      if (on && t > 5.8 && t < 24.2 && !su) [[2, 5.8, 800, 1], [8, 12.4, 512, 1]].forEach(function(z){ if (t > z[1]){ D.disc(ctx, P.X(z[0]), P.Y(z[2]), 4.5, VE); if (Math.abs(X - z[0]) > 1) D.T(ctx, D.fx(z[2], 0), P.X(z[0]) + 12, P.Y(z[2]) + 15, {s:14, w:800, c:VE, a:"left", halo:true}); } });
+      if (pz) D.T(ctx, "?", (P.L + P.R) / 2, (P.T + P.B) / 2, {s:38, w:800, c:dk ? "#4a5d7c" : "#c3ccd8"}); else { D.line(ctx, [[px, P.B], [px, py]], OR, 1.8, [4, 4]); if (!on && !vu) D.appel(ctx, px, py, 9, VE, T0); D.dot(ctx, px, py, VE, 7.5); if (!bouge && !top) D.T(ctx, nz(v) + " cm³", px + (xr > a * 0.3 ? 12 : 14), py + (xr > a * 0.3 && py < P.B - 34 ? -14 : py > P.B - 18 ? -16 : 15), {s:15, w:800, c:VE, a:xr > a * 0.42 ? "right" : "left", halo:true}); }
+      if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0); V.end();
+      var ca = on && t < 5.9 || bouge; ro.set(0, nz(s) + " cm"); ro.set(1, ca ? "?" : nz(v) + " cm³"); ro.set(2, ca ? "?" : nz(dv) + " cm²"); ro.set(3, on && !su ? "?" : (D.sg(vm, 1) === " ≈ " ? "≈ " : "") + nz(vm) + " cm³");
+      nt(lim ? "x ne peut pas dépasser a/2 = " + nz(a / 2) + " cm : il ne resterait plus de fond." : on ? su ? "V(x) = x(24 − 2x)², donc V′(x) = (24 − 2x)(24 − 6x) : V′ s'annule en x = 4 en passant de + à −, c'est un maximum." : "Le côté x du carré coupé devient la hauteur de la boîte ; le fond mesure 24 − 2x de côté. Chaque carreau du dessus fait 1 cm." : "V′(x) = (a − 2x)(a − 6x)" + D.sg(dv, 1) + nz(dv) + " : " + (Math.abs(dv) < 1e-9 ? vide ? "x = a/2 est une borne du domaine, V y vaut 0." : "tangente horizontale, V′ passe de + à − : c'est le maximum." : dv > 0 ? "V est croissante en x." : "V est décroissante en x.") + " Maximum en x = a/6" + D.sg(xo, 2) + nz(xo, 2) + " cm.", lim ? "warn" : !on && top ? "ok" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (pl !== but) pl = but > pl ? Math.min(but, pl + dt / 1.1) : Math.max(but, pl - dt / 1.1); render(); }).play();
   }
 });
+})();
+/* </v8 m5-c06-boite> */
 
 /* 2. Tangente qui tourne */
 var TG = {

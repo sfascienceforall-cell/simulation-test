@@ -559,40 +559,85 @@ SFA.sim({
 /* </v8 m5-c01-symetrie-reciproque> */
 
 /* 3. Restriction de domaine */
+/* <v8 m5-c01-restriction> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : une perle sur un fil en forme de parabole ; un laser donne la hauteur, un volet ferme un côté */
+var H = 620, CO = "#d9650f", CB = "#1a5fa8", CV = "#0f7a5c", CR = "#c8372d";
 SFA.sim({
-  id:"m5-c01-restriction", ch:"c01", tag:"Domaine",
+  id:"m5-c01-restriction", ch:"c01", tag:"Réciproque",
   titre:"Restreindre pour pouvoir inverser",
-  resume:"La parabole n'est pas injective ; une branche l'est.",
-  but:"Pour f(x) = (x − h)², trace la droite horizontale y = c : combien d'intersections ? Restreins le domaine et regarde apparaître la réciproque.",
-  aRetenir:"f admet une réciproque seulement si chaque valeur de y est atteinte au plus une fois (f injective). Pour la parabole, on garde une branche : x ≥ h donne f⁻¹(x) = h + √x ; x ≤ h donne f⁻¹(x) = h − √x.",
-  piege:"« La réciproque de x² est √x » n'est vrai que sur x ≥ 0. Sur x ≤ 0, c'est −√x. Sans restriction, il n'y a pas de réciproque : la symétrique de la parabole n'est pas une fonction.",
+  resume:"Une perle glisse sur un fil en forme de parabole. À une hauteur donnée, elle peut être de deux côtés ; si on ferme un côté, il n'y a plus qu'une réponse.",
+  but:"Connaître la hauteur suffit-il pour retrouver la position ? Glisse le laser orange (la hauteur c) ou la perle, puis ferme un côté avec le volet : la réciproque apparaît dans la carte du bas. Le curseur h déplace le creux du fil.",
+  aRetenir:"f admet une réciproque seulement si chaque valeur est atteinte au plus une fois. Pour la parabole f(x) = (x − h)², on garde un seul côté : x ≥ h donne f⁻¹(x) = h + √x ; x ≤ h donne f⁻¹(x) = h − √x.",
+  piege:"« La réciproque de x² est √x » n'est vrai que sur [0 ; +∞[. Sur ]−∞ ; 0], c'est −√x. Sans restriction, il n'y a pas de réciproque : une même hauteur a deux antécédents.",
   build:function(k, S){
-    var c = k.canvas(430);
-    var h = k.slider("h (sommet en x = h)", -3, 3, 0.5, 0, "");
-    var dom = k.seg("Domaine de f", [["R", "ℝ entier"], ["p", "x ≥ h"], ["m", "x ≤ h"]], "R");
-    var cc = k.slider("c (droite y = c)", -1, 8, 0.25, 4, "");
-    var ro = k.readouts(["Solutions de f(x) = c", "f injective ?", "f⁻¹(c)"]);
-    var nt = k.note("", ""), axr = null, dr = false;
-    c.pointer(function(t, p){ if (!axr) return; if (t === "down") dr = Math.abs(p.y - axr.Y(cc.value)) < 26; if ((t === "down" || t === "drag") && dr){ cc.set(Math.round(Math.max(-1, Math.min(8, axr.iy(p.y))) * 4) / 4); k.redraw(); } if (t === "up") dr = false; });
-    k.draw(function(){
-      c.clear(); var ax = axr = sqAxes(c, 8, 2), H = h.value, C = cc.value, d = dom.value;
-      S.draw.line(c, ax.X(-30), ax.Y(-30), ax.X(30), ax.Y(30), P.grey, 1.2, [6, 5]);
-      var inDom = function(x){ return d === "R" || (d === "p" && x >= H - 1e-9) || (d === "m" && x <= H + 1e-9); };
-      curve(c, ax, function(t){ return [t, (t - H)*(t - H)]; }, H - 4, H + 4, P.light, null, 2.4);
-      var t0 = d === "p" ? H : H - 4, t1 = d === "m" ? H : H + 4;
-      curve(c, ax, function(t){ return [t, (t - H)*(t - H)]; }, t0, t1, P.acc, null, 3);
-      curve(c, ax, function(t){ return [(t - H)*(t - H), t]; }, t0, t1, d === "R" ? P.red : P.green, d === "R" ? [6, 5] : null, 2.6);
-      S.draw.line(c, ax.L, ax.Y(C), ax.R, ax.Y(C), P.amber, 2); S.draw.label(c, "↕ glisse la droite y = c", ax.L + 10, ax.Y(C) - 14, {color:P.amber, align:"left", size:11.5});
-      var sols = [];
-      if (C >= 0){ var r = Math.sqrt(C); [H + r, H - r].forEach(function(x, i){ if ((i === 0 || r > 1e-12) && inDom(x)) sols.push(x); }); }
-      sols.forEach(function(x){ S.draw.glow(c, ax.X(x), ax.Y(C), 14, P.amber, 0.45); S.draw.dot(c, ax.X(x), ax.Y(C), 6.5, P.amber); });
-      ro.set(0, String(sols.length)); var inj = d !== "R"; ro.set(1, inj ? "oui" : "non");
-      ro.set(2, inj && C >= 0 ? F(d === "p" ? H + Math.sqrt(C) : H - Math.sqrt(C), 2) : "—");
-      if (d === "R") nt.set("Sur ℝ, la droite y = c coupe la parabole <b>deux fois</b> (si c > 0) : un même c aurait deux antécédents. La courbe rouge (symétrique) n'est pas le graphe d'une fonction : elle a deux points pour un même x.", "warn");
-      else nt.set("Domaine restreint : au plus <b>une</b> intersection. Le symétrique (vert) est le graphe de f⁻¹ : f⁻¹(x) = " + (d === "p" ? "h + √x" : "h − √x") + ", défini pour x ≥ 0." + (C < 0 ? " Ici c < 0 : aucun antécédent." : ""), "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.4, T0 = 0, G = {}, drag = null, Z = {x:2, c:4, g:0, d:0, tr:1}, sens = 1;
+    var h = k.slider("h (creux du fil en x = h)", -3, 3, 0.5, 0, "", stop), dom = k.seg("Ensemble de départ de f", [["R", "ℝ entier"], ["p", "x ≥ h"], ["m", "x ≤ h"]], "R", stop), cc = k.slider("c (hauteur du laser)", -1, 8, 0.25, 4, "", stop);
+    var demo = D.demo(k, function(){ h.set(0); drive(0); }), ro = k.readouts(["Solutions de f(x) = c", "Une réciproque ?", "f⁻¹(c)"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var s8 = Math.sqrt(8); Z.x = t < 3.2 ? 2 * Math.cos(6.28319 * t / 3.2) : va(t, [[4.1, 2], [5.3, -2], [6.0, -2], [7.2, 2], [13.4, 2], [14.6, 0], [17.2, s8], [18.1, 2], [19.1, 2], [20.3, -2], [26.4, -2], [27.3, 2]]); Z.c = t > 13.4 && t < 18.1 ? Z.x * Z.x : 4;
+      Z.g = t < 20 ? D.ease(D.u(t, 7.6, 9.1)) - D.ease(D.u(t, 18.4, 19.2)) : 0; Z.d = D.ease(D.u(t, 19.9, 20.9)) - D.ease(D.u(t, 25.8, 26.5)); Z.tr = t;
+      var o = t < 7.6 || t > 26.2 ? "R" : t < 19.3 ? "p" : "m"; if (dom.value !== o) dom.set(o); cc.set(Math.round(Z.c * 4) / 4); }
+    var TI = [[0, "Hauteur 4 : où est la perle ?", ""],
+      [3.2, [["Deux réponses : "], ["−2 et 2", CR]], ["la même hauteur, d'un côté et de l'autre", "la même hauteur des deux côtés"]],
+      [7.5, "On ferme le côté gauche", ["la perle n'a plus le droit d'y aller"]],
+      [9.8, [["Une seule réponse : "], ["2", CB]], ["la hauteur suffit : 2 = √4", "2 = √4"]],
+      [13.3, [["La réciproque se dessine : "], ["√x", CV]], ["à chaque hauteur, une seule position", "une hauteur, une position"]],
+      [18.4, "On ferme l'autre côté", ["la perle passe à gauche"]],
+      [21.3, [["Un seul côté ouvert, "], ["une seule réponse", CV]], ["à droite √4 = 2, à gauche −√4 = −2"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null; if (!A) return; if (Math.abs(p.y - A.Y(Z.c)) < 20 && p.y < 372) best = "c"; if (Math.hypot(p.x - G.px, p.y - G.py) < 22) best = "x"; if (G.P && p.y > G.P.T - 6 && p.x > G.P.L - 10) best = "g";
+      if (type === "move"){ c.cv.style.cursor = best === "g" ? "ew-resize" : best ? "ns-resize" : "default"; return; } if (type === "down" && best){ demo.stop(); drag = best; }
+      if (drag && (type === "down" || type === "drag")){ var v = drag === "c" ? A.iy(p.y) : drag === "g" ? G.P.ix(p.x) : 0; if (drag === "x"){ var d = A.ix(p.x) - +h.value, o = dom.value; if (o === "p") d = Math.max(0, d); if (o === "m") d = Math.min(0, d); sens = d < 0 ? -1 : 1; v = d * d; } cc.set(D.clamp(Math.round(v * 4) / 4, -1, 8)); } if (type === "up") drag = null; render(); });
+    /* ---- dessin ---- */
+    function tube(ctx, P, w){ D.raw(ctx, function(){ var n = D.dk(ctx); [[w, n ? "#5d7496" : "#4b5c72"], [w * 0.68, n ? "#9db4d6" : "#8fa2ba"], [w * 0.26, n ? "#e6effc" : "#eef4fb"]].forEach(function(s, i){ ctx.save(); if (i) ctx.translate(-i * 0.5, -i * 0.7); D.line(ctx, P, s[1], s[0]); ctx.restore(); }); }); }
+    function perle(ctx, x, y, r, al){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.disc(ctx, x, y, r, "#2c5e94"); ctx.restore(); D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.25, [[0, "#a9d0f5"], [0.45, "#3d7fc4"], [1, "#184474"]])); D.disc(ctx, x - r * 0.34, y - r * 0.4, r * 0.24, "rgba(255,255,255,.85)"); ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, ti = D.titre(t, TI), n = D.dk(ctx), h0 = +h.value, o = dom.value, C = Z.c, rc = C >= 0 ? Math.sqrt(C) : 0, sol = C < 0 ? [] : o === "p" ? [h0 + rc] : o === "m" ? [h0 - rc] : C === 0 ? [h0] : [h0 - rc, h0 + rc];
+      function n2(v){ return D.nz(v, 2); } function ap(v){ return (D.sg(v, 2) === " ≈ " ? "≈ " : "") + n2(v); } function eg(v){ return D.sg(v, 2) + n2(v); }
+      var ct = n2(C), rac = C === 0 ? "0" : "√" + ct, pre = h0 ? n2(h0) : "", fp = function(s){ return pre ? pre + (s > 0 ? " + " : " − ") + rac : (s > 0 ? "" : "−") + rac; };
+      if (on) D.head(ctx, W, ti[1], ti[2], null, D.u(t, ti[0], ti[0] + 0.3)); else if (!sol.length) D.head(ctx, W, "Hauteur " + ct + " : aucune réponse", "le fil ne descend jamais sous la hauteur 0", null, 1);
+      else if (sol.length === 2) D.head(ctx, W, [["Hauteur " + ct + " : "], [ap(sol[0]) + " ou " + n2(sol[1]), CR]], ["deux antécédents : pas de réciproque sur ℝ entier", "deux antécédents, pas de réciproque"], null, 1);
+      else D.head(ctx, W, [["Hauteur " + ct + " : "], ["x" + eg(sol[0]), CB]], o === "R" ? ["le point le plus bas : le seul cas où il n'y a qu'une réponse", "au creux, une seule réponse"] : ["une seule réponse : f⁻¹(" + ct + ") = " + fp(o === "p" ? 1 : -1) + (C === 0 ? "" : D.sg(sol[0], 2) + n2(sol[0]))], null, 1);
+      /* montage : fil, règle des positions, colonne des hauteurs */
+      var L = 62, R = W - 20, Y0 = 322, U = 23.4, A = G.A = {X:function(v){ return L + (v - h0 + 3.45) / 6.9 * (R - L); }, ix:function(p){ return (p - L) / (R - L) * 6.9 + h0 - 3.45; }, Y:function(v){ return Y0 - v * U; }, iy:function(p){ return (Y0 - p) / U; }}, X = A.X, Y = A.Y, P = [], i, v;
+      D.raw(ctx, function(){ /* quadrillage de fond */ for (v = 0; v <= 9; v++) D.line(ctx, [[L - 4, Y(v)], [R, Y(v)]], n ? "rgba(130,160,210,.13)" : "rgba(60,85,120,.09)", 1);
+        /* socle et pieds */ ctx.save(); if (!n){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5; } D.rr(ctx, L - 12, 350, R - L + 20, 27, 5); ctx.fillStyle = D.lin(ctx, 0, 350, 0, 377, n ? [[0, "#33486a"], [1, "#22334f"]] : [[0, "#ffffff"], [1, "#dde4ec"]]); ctx.fill(); ctx.restore(); D.rr(ctx, L - 11.5, 350.5, R - L + 19, 26, 5); ctx.strokeStyle = n ? "#5a7299" : "#b7c3d1"; ctx.lineWidth = 1; ctx.stroke();
+        [-3, 0, 3].forEach(function(u){ var x = X(h0 + u), y = Y(u * u) + 5; ctx.fillStyle = D.lin(ctx, x - 4, 0, x + 4, 0, n ? [[0, "#4a6084"], [0.4, "#8ba1c4"], [1, "#3a4e6e"]] : [[0, "#aab7c7"], [0.4, "#f4f7fb"], [1, "#93a3b6"]]); ctx.fillRect(x - 4, y, 8, 350 - y); D.rr(ctx, x - 11, 345, 22, 6, 2); ctx.fillStyle = n ? "#5a7299" : "#8d9db1"; ctx.fill(); });
+        for (v = Math.ceil((h0 - 3.45) * 2) / 2; v <= h0 + 3.45; v += 0.5) D.line(ctx, [[X(v), 351], [X(v), v % 1 ? 355 : 358]], n ? "#a9bcd8" : "#5f6b7a", 1.2);
+        /* colonne */ D.rr(ctx, 15, 101, 32, 276, 6); ctx.fillStyle = D.lin(ctx, 15, 0, 47, 0, n ? [[0, "#22334f"], [0.4, "#3a5076"], [1, "#22334f"]] : [[0, "#d5dde7"], [0.35, "#ffffff"], [1, "#cdd6e1"]]); ctx.fill(); ctx.strokeStyle = n ? "#5a7299" : "#b7c3d1"; ctx.stroke(); for (v = 0; v <= 9; v++) D.line(ctx, [[47, Y(v)], [v % 2 ? 43 : 40, Y(v)]], n ? "#a9bcd8" : "#5f6b7a", 1.2); });
+      [0, 2, 4, 6, 8].forEach(function(u){ if (Math.abs(u - C) > 0.95) D.T(ctx, D.fx(u, 0), 28, Y(u), {s:13, w:700, c:D.MUT}); }); D.T(ctx, "hauteur", 14, 91.5, {s:13, w:800, c:CO, a:"left"});
+      for (v = Math.ceil(h0 - 3.45); v <= h0 + 3.45; v++) if (!sol.some(function(z){ return Math.abs(z - v) < 0.75; }) || (on && t < 3.2)) D.T(ctx, D.fx(v, 0), X(v), 367, {s:13, w:700, c:D.MUT});
+      for (i = -60; i <= 60; i++) P.push([X(h0 + i / 20), Y(i * i / 400)]); tube(ctx, P, 9);
+      /* laser */
+      var yl = Y(C), vu = !on || t > 3.0; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = CO; ctx.shadowBlur = 9; D.line(ctx, [[54, yl], [R + 4, yl]], n ? "#ff9a52" : CO, 2.2); ctx.restore(); D.rr(ctx, 12, yl - 12, 42, 24, 6); ctx.fillStyle = D.lin(ctx, 0, yl - 12, 0, yl + 12, [[0, "#f08a3c"], [1, "#c4560a"]]); ctx.fill(); ctx.fillStyle = "#ffd9b8"; ctx.fillRect(52, yl - 4, 5, 8); D.T(ctx, ct, 32, yl + 0.5, {s:15, w:900, c:"#ffffff"}); });
+      /* volets */
+      function volet(a, b, cote){ if (b - a < 0.01) return; var x0 = X(a), x1 = X(b); D.raw(ctx, function(){ ctx.save(); if (!n){ ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = cote * -2; } ctx.fillStyle = n ? "rgba(30,46,72,.90)" : "rgba(226,232,240,.90)"; ctx.fillRect(x0, 99, x1 - x0, 249); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(x0, 99, x1 - x0, 249); ctx.clip(); ctx.strokeStyle = n ? "rgba(140,165,205,.20)" : "rgba(95,115,140,.20)"; ctx.lineWidth = 1.4; ctx.beginPath(); for (var j = -260; j < 620; j += 16){ ctx.moveTo(x0 + j, 348); ctx.lineTo(x0 + j + 256, 92); } ctx.stroke(); ctx.restore(); ctx.fillStyle = n ? "#8ba1c4" : "#6f7f95"; ctx.fillRect(cote < 0 ? x1 - 4 : x0, 99, 4, 249); }); if (b - a > 2.6) D.T(ctx, "côté fermé", (x0 + x1) / 2, 215, {s:mob ? 14.5 : 17, w:800, c:D.MUT, halo:n ? "#1e2e48" : "#e2e8f0", hw:6}); }
+      var vg = on ? Z.g : o === "p" ? 1 : 0, vd = on ? Z.d : o === "m" ? 1 : 0, bx = X(h0) ; volet(h0 - 3.45, h0 - 3.45 + 3.38 * vg, -1); volet(h0 + 3.45 - 3.38 * vd, h0 + 3.45, 1);
+      /* antécédents : points sur le fil, positions sur la règle */
+      if (vu && !(on && ((t > 7.5 && t < 9.4) || (t > 18.4 && t < 20.9) || t > 25.9))) sol.forEach(function(z){ D.raw(ctx, function(){ D.line(ctx, [[X(z), yl + 9], [X(z), 352]], n ? "#7db2ff" : CB, 2, [5, 4]); }); D.disc(ctx, X(z), yl, 12, D.rgba(CO, 0.25)); D.dot(ctx, X(z), yl, CO, 6.5); D.tag(ctx, n2(z), X(z), 364, {s:15, bg:CB}); });
+      var bxx = Z.x + h0, by = (bxx - h0) * (bxx - h0); if (C >= 0 || on) perle(ctx, G.px = X(bxx), G.py = Y(by), 11, 1); else G.px = G.py = -99;
+      if (!on){ D.appel(ctx, 33, yl, 16, CO, T0); }
+      var fx = "f(x) = " + (h0 ? "(x " + (h0 < 0 ? "+ " : "− ") + n2(Math.abs(h0)) + ")²" : "x²"), uf = vg > 0.5 ? 1.35 : vd > 0.5 ? -1.35 : 0; if (!(on && ((t > 7.5 && t < 9.1) || (t > 18.4 && t < 20.9) || t > 25.8))) D.fit(ctx, fx, X(h0 + (uf ? (uf > 0 ? 1.38 : -1.38) : 0)), 110, uf ? X(h0 + 2.72) - X(h0) - 8 : 300, {s:mob ? 16 : 19, w:800, c:D.INK, halo:true});
+      /* carte : de la hauteur à la position */
+      var x0 = 10, y0 = 388, w0 = W - 20; D.card(ctx, x0, y0, w0, H - y0 - 10); var Pl = G.P = D.plot(ctx, {L:x0 + 50, R:W - 30, T:y0 + 38, B:H - 46, x0:0, x1:9, y0:h0 - 3.2, y1:h0 + 3.2, xt:[0, 2, 4, 6, 8].map(function(z){ return [z, Math.abs(z - C) < 0.9 && vu ? null : D.fx(z, 0)]; }), yt:[-2, 0, 2].map(function(z){ return [h0 + z, sol.some(function(s){ return vu && Math.abs(s - h0 - z) < 0.75; }) ? null : n2(h0 + z)]; })});
+      D.T(ctx, "position", x0 + 14, y0 + 19, {s:14, w:800, c:CB, a:"left"}); D.T(ctx, "hauteur", Pl.R + 4, Pl.B + 27, {s:14, w:800, c:CO, a:"right"});
+      function br(s, z1, col, w, al, dash){ if (z1 <= 0 || al <= 0) return; var Q = [], j; for (j = 0; j <= 90; j++){ var q = Math.sqrt(z1) * j / 90; Q.push([Pl.X(q * q), Pl.Y(h0 + s * q)]); } ctx.save(); ctx.globalAlpha *= al; D.line(ctx, Q, col, w, dash); ctx.restore(); }
+      function nomb(s, col, al){ ctx.save(); ctx.globalAlpha *= al; D.T(ctx, (pre ? pre + (s > 0 ? " + " : " − ") : s > 0 ? "" : "−") + "√{x}", Pl.R - 2, Pl.Y(h0 + s * 1.75), {s:18, w:800, c:col, a:"right"}); ctx.restore(); }
+      if (on){ if (t < 3.2) D.T(ctx, "?", (Pl.L + Pl.R) / 2, (Pl.T + Pl.B) / 2, {s:38, w:800, c:D.MUT}); else if (t < 7.5){ var q = D.ease(D.u(t, 3.3, 4.4)); br(1, 9 * q, CR, 3, 1); br(-1, 9 * q, CR, 3, 1); D.T(ctx, mob ? "deux positions" : "deux positions pour une hauteur", W - 26, y0 + 19, {s:14, w:800, c:CR, a:"right"}); }
+        else if (t < 9.2){ var fu = 1 - D.u(t, 7.5, 9.1); br(1, 9, CR, 3, fu); br(-1, 9, CR, 3, fu); }
+        else if (t < 21.3){ br(1, t < 14.6 ? 0 : t < 17.2 ? Z.x * Z.x : 9, CV, 3.4, t > 18.4 ? 0.3 : 1); if (t > 17.2) nomb(1, CV, t > 18.4 ? 0.4 : 1); } else { br(1, 9, CV, 3, 0.3); nomb(1, CV, 0.4); var q2 = D.ease(D.u(t, 21.3, 22.4)); br(-1, 9 * q2, CV, 3.4, 1); if (q2 === 1) nomb(-1, CV, 1); } }
+      else { if (o === "R"){ br(1, 9, CR, 3, 1); br(-1, 9, CR, 3, 1); if (C > 0) D.T(ctx, mob ? "deux positions" : "deux positions pour une hauteur", W - 26, y0 + 19, {s:14, w:800, c:CR, a:"right"}); } else { br(1, 9, CV, o === "p" ? 3.4 : 2, o === "p" ? 1 : 0.28, o === "p" ? null : [5, 5]); br(-1, 9, CV, o === "m" ? 3.4 : 2, o === "m" ? 1 : 0.28, o === "m" ? null : [5, 5]); nomb(o === "p" ? 1 : -1, CV, 1); D.T(ctx, mob ? "courbe de f⁻¹" : "la courbe de la réciproque f⁻¹", W - 26, y0 + 19, {s:14, w:800, c:CV, a:"right"}); } }
+      if (vu && C >= 0 && !(on && ((t > 7.5 && t < 9.4) || (t > 18.4 && t < 20.9) || t > 25.9))){ var gx = Pl.X(C); D.line(ctx, [[gx, Pl.T], [gx, Pl.B]], CO, 1.8, [5, 4]); D.T(ctx, ct, gx, Pl.B + 11, {s:14.5, w:900, c:CO}); sol.forEach(function(z){ D.line(ctx, [[Pl.L, Pl.Y(z)], [gx, Pl.Y(z)]], CB, 1.8, [5, 4]); D.dot(ctx, gx, Pl.Y(z), CB, 6); D.T(ctx, n2(z), Pl.L - 8, Pl.Y(z), {s:14.5, w:900, c:CB, a:"right"}); }); }
+      V.end();
+      /* cases et note */
+      var cache = on && (t < 3.2 || (t > 7.5 && t < 9.4) || (t > 18.4 && t < 20.9)); ro.set(0, cache ? "?" : String(sol.length)); ro.set(1, cache ? "?" : o === "R" ? "non, pas sur ℝ entier" : "oui"); ro.set(2, cache ? "?" : o === "R" || !sol.length ? "–" : ap(sol[0]));
+      nt(cache ? "Le laser donne la hauteur ; la règle du bas donne la position." : o === "R" ? (C > 0 ? "La droite y = " + ct + " coupe la parabole <b>deux fois</b> : la hauteur ne dit pas de quel côté est la perle." : C === 0 ? "Au creux du fil, une seule position ; mais à toute hauteur c > 0, il y en a deux." : "f(x) est un carré : jamais négatif, donc aucun antécédent.") : "Un côté fermé : <b>f⁻¹(x) = " + (pre ? pre + " " : "") + (o === "p" ? (pre ? "+ " : "") : (pre ? "− " : "−")) + "√x</b>, définie pour x ≥ 0." + (C < 0 ? " Ici c < 0 : aucun antécédent." : ""), on ? "" : o === "R" || C < 0 ? "warn" : "ok"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { Z.c = +cc.value; var o = dom.value, r = Math.sqrt(Math.max(0, Z.c)), w = o === "R" ? r * (drag === "x" ? sens : Math.cos(T0 * 2)) : o === "p" ? r : -r; Z.x += (w - Z.x) * (o === "R" && !drag ? Math.min(1, dt * 8) : Math.min(1, dt * 14)); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c01-restriction> */
 
 /* 4. Homographique */
 SFA.sim({

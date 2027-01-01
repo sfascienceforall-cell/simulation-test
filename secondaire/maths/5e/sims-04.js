@@ -456,54 +456,97 @@ var SC = {
   d:{n:"Saut : 3 à gauche, 4 à droite", fL:function(x){ return x + 1; }, fR:function(x){ return x + 2; }, f2:3, lg:3, ld:4},
   e:{n:"Asymptote verticale : 3 + 1/(x − 2)", fL:function(x){ return 3 + 1/(x - 2); }, fR:function(x){ return 3 + 1/(x - 2); }, f2:NaN, lg:-Infinity, ld:Infinity}
 };
+/* <v8 m5-c04-continuite> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une table traçante dessine la courbe ; le crayon reste posé, ou doit se lever en x = 2 ; trois voyants donnent le critère */
+var H = 604, LV = 19, X1 = function(x){ return x + 1; }, X2 = function(x){ return x + 2; }, XE = function(x){ return 3 + 1 / (x - 2); };
+var CAS = {
+  a:{n:"Continue : f(x) = x + 1", L:X1, R:X1, f2:3, g:3, d:3},
+  b:{n:"Trou : f(2) n'existe pas", L:X1, R:X1, f2:null, g:3, d:3},
+  c:{n:"Point déplacé : f(2) = 1", L:X1, R:X1, f2:1, g:3, d:3},
+  d:{n:"Saut : 3 à gauche, 4 à droite", L:X1, R:X2, f2:3, g:3, d:4},
+  e:{n:"Asymptote verticale : 3 + 1/(x − 2)", L:XE, R:XE, f2:null, g:-Infinity, d:Infinity}
+};
 SFA.sim({
   id:"m5-c04-continuite", ch:"c04", tag:"Critère",
   titre:"Continue en 2 ? Le crayon et le critère",
-  resume:"Trois conditions à vérifier : f(2) existe, la limite existe, elles sont égales.",
-  but:"Choisis un cas, puis glisse le crayon le long de la courbe (souris, doigt ou curseur) : passe-t-il en 2 sans se lever ? Compare avec les trois voyants du critère.",
-  aRetenir:"f est continue en a si (1) f(a) existe, (2) lim f(x) existe (limites gauche et droite égales), (3) lim f(x) = f(a). Si l'une des trois conditions échoue, f est discontinue en a.",
-  piege:"« On peut tracer sans lever le crayon » est une image, pas un critère : une fonction peut être continue sur son domaine tout en ayant une asymptote (1/x est continue en tout x ≠ 0, mais pas définie en 0).",
+  resume:"Une machine trace la courbe. Le crayon doit-il se lever en x = 2 ? Trois voyants donnent la réponse.",
+  but:"Choisis une courbe, puis glisse le crayon sur la feuille : passe-t-il en x = 2 sans se lever ? Compare avec les trois voyants du critère.",
+  aRetenir:"f est continue en a si (1) f(a) existe, (2) lim f(x) existe (limites à gauche et à droite égales), (3) lim f(x) = f(a). Si l'une des trois conditions échoue, f n'est pas continue en a.",
+  piege:"« On peut tracer sans lever le crayon » est une image, pas un critère. La fonction 1/x est continue en tout x ≠ 0, et pourtant sa courbe a deux morceaux : elle n'est pas définie en 0.",
   build:function(k, S){
-    var c = k.canvas(430);
-    var sel = k.select("Cas", Object.keys(SC).map(function(q){ return [q, SC[q].n]; }), "a");
-    var x = k.slider("Position du crayon x", 0, 4, 0.05, 0.8, "");
-    var run = k.loop(function(dt){ var v = x.value + dt * 0.8; if (v >= 4){ v = 4; run.pause(); } x.set(v); k.redraw(); });
-    k.button("▶ Tracer la courbe d'un trait", function(){ x.set(0); run.play(); }, true);
-    var ro = k.readouts(["① f(2) existe ?", "② limite existe ?", "③ limite = f(2) ?", "Continue en 2 ?"]);
-    var nt = k.note("", "ok");
-    var ax = null;
-    c.pointer(function(type, p){ if (ax && (type === "down" || type === "drag")){ run.pause(); x.set(Math.round(Math.max(0, Math.min(4, ax.ix(p.x))) / 0.05) * 0.05); k.redraw(); } });
-    k.draw(function(){
-      var d = SC[sel.value]; c.clear();
-      ax = S.draw.axes(c, {x0:0, x1:4, y0:-1, y1:7, stepX:1, stepY:1, xl:"x", yl:"y"});
-      var xv = x.value, e1 = isFinite(d.f2), e2 = d.lg === d.ld, e3 = e1 && e2 && d.f2 === d.lg;
-      S.draw.line(c, ax.X(2), ax.T, ax.X(2), ax.B, P.light, 1.5, [5, 4]);
-      /* courbe complète en pâle, trace du crayon en épais */
-      piece(c, ax, d.fL, 0, 2 - 1e-9, S.draw.tint(P.acc, 0.22)); piece(c, ax, d.fR, 2 + 1e-9, 4, S.draw.tint(P.acc, 0.22));
-      piece(c, ax, d.fL, 0, Math.min(xv, 2 - 1e-9), P.acc); if (xv > 2) piece(c, ax, d.fR, 2 + 1e-9, xv, P.acc);
-      if (isFinite(d.lg) && isFinite(d.ld)){ if (!e1 || d.f2 !== d.lg) hole(c, ax, 2, d.lg, P.acc); if (d.ld !== d.lg) hole(c, ax, 2, d.ld, P.acc); }
-      if (e1) S.draw.dot(c, ax.X(2), ax.Y(d.f2), 5.5, P.acc);
-      var atJ = Math.abs(xv - 2) < 1e-9, y = atJ ? d.f2 : (xv < 2 ? d.fL(xv) : d.fR(xv));
-      var lifted = !e3 && xv >= 2 - 1e-9;
-      if (!e3 && xv > 2 && isFinite(d.lg) && isFinite(d.ld)){ S.draw.line(c, ax.X(2), ax.Y(d.lg), ax.X(2), ax.Y(d.ld), P.red, 2, [4, 4]); S.draw.label(c, "le crayon a dû sauter", ax.X(2) + 8, (ax.Y(d.lg) + ax.Y(d.ld)) / 2, {color:P.red, align:"left", size:11}); }
-      if (!e3 && xv > 2 && !isFinite(d.lg)) S.draw.label(c, "le crayon est parti à l'infini", ax.X(2) + 8, ax.T + 30, {color:P.red, align:"left", size:11});
-      var py = isFinite(y) ? Math.max(ax.T, Math.min(ax.B, ax.Y(y))) : null;
-      if (py !== null){ S.draw.glow(c, ax.X(xv), py, 20, P.red, 0.35); S.draw.dot(c, ax.X(xv), py, 5.5, P.red); pencil(c, S, ax.X(xv), py, lifted && xv > 2 + 1e-9, P.amber); }
-      else if (atJ) S.draw.label(c, "f(2) n'existe pas", ax.X(2) + 8, ax.Y(2), {color:P.red, align:"left"});
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 30.6, T0 = 0, st = {x:0, u:0, k:"a", sh:1, av:"a"}, drag = false, jeu = -1, G = {};
+    var sel = k.select("Courbe", Object.keys(CAS).map(function(q){ return [q, CAS[q].n]; }), "a", function(){ stop(1); });
+    var sx = k.slider("Position du crayon x", 0, 4, 0.05, 0.8, "", function(){ stop(); });
+    k.button("✎ Tracer la courbe", function(){ stop(); jeu = 0; st.x = 0; st.u = 0; }, true);
+    var demo = D.demo(k, function(){ jeu = -1; drive(0); }), ro = k.readouts(["① f(2) existe ?", "② limite en 2 ?", "③ limite = f(2) ?", "Continue en 2 ?"]), nt = D.note(k);
+    function stop(q){ if (demo.on){ if (!q && sel.value !== st.k) sel.set(st.k); } demo.stop(); jeu = -1; st.k = sel.value; st.sh = 1; st.x = sx.value; st.u = 0.5; }
+    function ok(d){ return d.f2 !== null && d.g === d.d && isFinite(d.g) && d.f2 === d.g; }
+    /* un tracé : de t0 à t1 on va de 0 à 2, pause en 2 (crayon levé) jusqu'à t2, puis de 2 à 4 jusqu'à t3 */
+    function trace(t, t0, t1, t2, t3){ if (t <= t1){ st.x = 2 * D.u(t, t0, t1); st.u = 0; } else if (t < t2){ st.x = 2; st.u = (t - t1) / (t2 - t1); } else { st.x = 2 + 2 * D.u(t, t2, t3); st.u = 1; } }
+    function drive(t){ var q = t < 8 ? "a" : t < 16.6 ? "b" : t < 25.2 ? "d" : "a"; st.av = t < 8 ? "a" : t < 16.6 ? "a" : t < 25.2 ? "b" : "d"; st.k = q; st.sh = t < 8 ? 1 : D.ease(D.u(t, t < 16.6 ? 8 : t < 25.2 ? 16.6 : 25.2, (t < 16.6 ? 8 : t < 25.2 ? 16.6 : 25.2) + 0.7));
+      if (q === "a" && t < 8) trace(t, 0.2, 2.4, 2.4, 4.6); else if (q === "b") trace(t, 8.9, 10.7, 12.1, 13.9); else if (q === "d") trace(t, 17.5, 19.3, 20.8, 22.6); else trace(t, 26, 27.3, 27.3, 28.6); }
+    var TI = [[0, "Faut-il lever le crayon en 2 ?"],
+      [3.3, [["Ici, non : "], ["continue en 2", D.GREEN]], ["f(2) = 3, et la courbe y arrive des deux côtés", "la courbe arrive à f(2) = 3 des deux côtés"]],
+      [8, "On retire un seul point"],
+      [12.1, [["Un trou : "], ["le crayon se lève", D.RED]], ["f(2) n'existe pas : pas continue en 2"]],
+      [16.6, "On décale le côté droit"],
+      [20.8, [["Un saut : "], ["le crayon se lève", D.RED]], ["3 à gauche, 4 à droite : pas continue en 2"]],
+      [25.2, [["Continue : "], ["le crayon reste posé", D.GREEN]], ["f(2) existe, la limite aussi, et elles sont égales"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var inn = p.y > A.T - 50 && p.y < A.B + 20; if (type === "move"){ c.cv.style.cursor = inn ? "grab" : "default"; return; } if (type === "down" && inn){ stop(); drag = true; } if (drag && (type === "down" || type === "drag")){ var x = D.clamp(A.ix(p.x), 0, 4); if (Math.abs(x - 2) < 0.07) x = 2; sx.set(Math.round(x * 20) / 20); st.x = sx.value; st.u = 0.5; } if (type === "up") drag = false; render(); });
+    /* ---- dessin de la machine ---- */
+    function metal(ctx, x0, y0, x1, y1, v, dk){ return D.lin(ctx, x0, y0, x1, y1, dk ? [[0, D.shade("#3a4c6a", 0.10 * v)], [0.5, "#31425e"], [1, "#22304a"]] : [[0, "#fbfcfe"], [0.45, "#dfe5ed"], [1, "#b9c3d1"]]); }
+    function boitier(ctx, W, y0, y1, dk){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,40,70,.25)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; D.rr(ctx, 10, y0, W - 20, y1 - y0, 16); ctx.fillStyle = dk ? "#1c2a42" : "#cfd7e2"; ctx.fill(); ctx.restore(); D.rr(ctx, 10, y0, W - 20, y1 - y0, 16); ctx.fillStyle = metal(ctx, 0, y0, 0, y1, 1, dk); ctx.fill(); D.rr(ctx, 17, y0 + 7, W - 34, y1 - y0 - 14, 11); ctx.fillStyle = dk ? "#121d31" : "#aeb9c8"; ctx.fill(); }
+    function rail(ctx, x0, x1, y, dk){ D.rr(ctx, x0, y - 3.5, x1 - x0, 7, 3.5); ctx.fillStyle = D.lin(ctx, 0, y - 3.5, 0, y + 3.5, dk ? [[0, "#93a6c4"], [0.4, "#5d7090"], [1, "#2c3b56"]] : [[0, "#ffffff"], [0.35, "#e8edf4"], [1, "#77859a"]]); ctx.fill(); }
+    function feuille(ctx, A, q, x, u, W, yA, yB, dk, complet){ var d = CAS[q], i; /* papier, quadrillage, axes, modèle pâle, trait déjà tracé */
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "#1e2d48" : "#ffffff"; ctx.fillRect(24, yA, W - 48, yB - yA); var g = dk ? "rgba(140,170,220,.13)" : "rgba(26,95,168,.10)"; for (i = 0; i <= 8; i++) D.line(ctx, [[A.X(i / 2), A.T], [A.X(i / 2), A.B]], g, 1); for (i = -1; i <= 7; i++) D.line(ctx, [[A.L, A.Y(i)], [A.R, A.Y(i)]], g, 1); });
+      D.arrow(ctx, A.L - 6, A.Y(0), A.R + 14, A.Y(0), D.MUT, 1.5, 8); D.arrow(ctx, A.L, A.B + 2, A.L, A.T - 10, D.MUT, 1.5, 8); for (i = 1; i <= 4; i++) D.T(ctx, "" + i, A.X(i), A.Y(0) + 13, {s:i === 2 ? 16 : 13, w:i === 2 ? 900 : 600, c:i === 2 ? D.INK : D.MUT}); [1, 2, 3, 4, 5, 6].forEach(function(v){ D.T(ctx, "" + v, A.L - 9, A.Y(v), {s:13, w:600, c:D.MUT, a:"right"}); });
+      D.line(ctx, [[A.X(2), A.T], [A.X(2), A.Y(0)]], D.MUT, 1.3, [4, 5]);
+      function arc(f, a, b, col, w){ var P = [], z, y; for (i = 0; i <= 90; i++){ z = a + (b - a) * i / 90; y = f(z); if (y > -1.02 && y < 7.02) P.push([A.X(z), A.Y(y)]); } if (P.length > 1) D.line(ctx, P, col, w); }
+      var pale = dk ? "#3d5478" : "#c9d6e6"; D.raw(ctx, function(){ arc(d.L, 0, 2 - 1e-6, pale, 2.4); arc(d.R, 2 + 1e-6, 4, pale, 2.4); });
+      arc(d.L, 0, Math.min(x, 2 - 1e-6), D.BLUE, 4); if (x > 2) arc(d.R, 2 + 1e-6, x, D.BLUE, 4);
+      var vu = x > 2 || (x === 2 && u > 0.02), rond = function(v, plein){ D.raw(ctx, function(){ D.disc(ctx, A.X(2), A.Y(v), 7, dk ? "#1e2d48" : "#ffffff"); }); if (plein) D.disc(ctx, A.X(2), A.Y(v), 6.5, D.BLUE); else { ctx.strokeStyle = vu ? D.BLUE : D.MUT; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(A.X(2), A.Y(v), 6, 0, 6.2832); ctx.stroke(); } };
+      if (isFinite(d.g) && !ok(d)){ if (d.f2 !== d.g) rond(d.g); if (d.d !== d.g) rond(d.d); if (d.f2 !== null && (vu || q === "d" ? vu : false)) rond(d.f2, 1); }
+      if (q === "a" && (x > 2 || complet)) D.disc(ctx, A.X(2), A.Y(3), 6, D.BLUE); }
+    function crayon(ctx, x, y, lev, dk){ var h = LV * lev, pe = dk ? "#ffb04a" : "#e08a1e"; /* pointe en (x, y) quand il est posé */
+      ctx.save(); ctx.globalAlpha *= 0.34 - 0.12 * lev; ctx.fillStyle = "#000c1c"; ctx.beginPath(); ctx.ellipse(x + 5 + h * 0.8, y + 2 + h * 0.45, 9 + h * 0.25, 3.6 + h * 0.1, 0, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(x, y - h); ctx.scale(1.34, 1.34);
+      ctx.fillStyle = "#26364f"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2, -5); ctx.lineTo(2, -5); ctx.closePath(); ctx.fill(); ctx.fillStyle = D.lin(ctx, -6, 0, 6, 0, [[0, "#fbe3bd"], [1, "#d3ab74"]]); ctx.beginPath(); ctx.moveTo(-2, -5); ctx.lineTo(2, -5); ctx.lineTo(6, -16); ctx.lineTo(-6, -16); ctx.closePath(); ctx.fill();
+      [[-6, 4, 0.28], [-2, 4, 0], [2, 4, -0.24]].forEach(function(q){ ctx.fillStyle = D.shade(pe, q[2]); ctx.beginPath(); ctx.moveTo(q[0], -15.5); ctx.quadraticCurveTo(q[0] + 2, -18.5, q[0] + 4.1, -15.5); ctx.lineTo(q[0] + 4.1, -46); ctx.lineTo(q[0], -46); ctx.closePath(); ctx.fill(); }); ctx.fillStyle = D.lin(ctx, -6, 0, 6, 0, [[0, "#e6ebf2"], [1, "#8290a5"]]); ctx.fillRect(-6, -50, 12, 4); D.rr(ctx, -6, -56, 12, 6.4, 2.6); ctx.fillStyle = D.lin(ctx, -6, 0, 6, 0, [[0, "#ee9aa0"], [1, "#c05a63"]]); ctx.fill(); ctx.restore(); }
+    function pont(ctx, bx, y, lev, W, y0, y1, dk){ /* bras vertical, ses deux patins et le chariot qui tient le crayon */ var h = LV * lev;
+      ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.55)" : "rgba(20,40,70,.35)"; ctx.shadowBlur = 9; ctx.shadowOffsetX = 5; ctx.shadowOffsetY = 3; D.rr(ctx, bx - 7, y0, 14, y1 - y0, 5); ctx.fillStyle = D.lin(ctx, bx - 7, 0, bx + 7, 0, dk ? [[0, "#9db0cd"], [0.5, "#64789a"], [1, "#33435f"]] : [[0, "#ffffff"], [0.45, "#dde4ed"], [1, "#98a5b8"]]); ctx.fill(); ctx.restore();
+      [y0, y1].forEach(function(z){ D.rr(ctx, bx - 15, z - 9, 30, 18, 5); ctx.fillStyle = D.lin(ctx, 0, z - 9, 0, z + 9, [[0, "#4b6184"], [1, "#22324d"]]); ctx.fill(); });
+      ctx.save(); ctx.shadowColor = "rgba(10,25,50,.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.rr(ctx, bx - 37, y - 54 - h, 49, 25, 6); ctx.fillStyle = D.lin(ctx, 0, y - 54 - h, 0, y - 29 - h, [[0, "#3f6fa8"], [1, "#1c4473"]]); ctx.fill(); ctx.restore(); D.disc(ctx, bx + 2, y - 41.5 - h, 5.2, lev > 0.3 ? "#ff5a4d" : "#3ddc97"); D.disc(ctx, bx + 0.6, y - 43.2 - h, 1.7, "rgba(255,255,255,.8)"); }
+    function voyant(ctx, x, y, e, dk){ /* e : 1 vert, 0 rouge, null éteint */ var co = e === null ? (dk ? "#51627f" : "#b4bfcd") : e ? "#1fa672" : "#d8402f"; if (e !== null){ ctx.save(); ctx.globalAlpha *= 0.28; D.disc(ctx, x, y, 17, co); ctx.restore(); } D.disc(ctx, x, y, 12.5, dk ? "#0d1729" : "#8b97a8"); D.disc(ctx, x, y, 10.5, co); ctx.fillStyle = D.rad(ctx, x - 3, y - 4, 0, 11, [[0, "rgba(255,255,255,.75)"], [0.5, "rgba(255,255,255,.12)"], [1, "rgba(0,0,0,.18)"]]); ctx.beginPath(); ctx.arc(x, y, 10.5, 0, 6.2832); ctx.fill(); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), on = demo.on, t = demo.t, mob = W < 420, q = st.k, d = CAS[q], x = st.x, u = st.u, K = ok(d), h = D.titre(t, TI), nb = function(v){ return v === Infinity ? "+∞" : v === -Infinity ? "−∞" : D.fx(v, 0); };
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, K ? [["Continue en 2", D.GREEN]] : [["Pas continue en 2", D.RED]], {a:"le crayon passe en 2 sans se lever", b:"f(2) n'existe pas : il reste un trou", c:["la courbe arrive à 3, mais f(2) = 1"], d:["3 à gauche, 4 à droite : la courbe saute"], e:["la courbe s'échappe : f(2) n'existe pas"]}[q]);
+      var y0 = 94, y1 = 444, A = G.A = {L:60, R:W - 76, T:134, B:410}; A.X = function(v){ return A.L + v / 4 * (A.R - A.L); }; A.Y = function(v){ return A.B - (v + 1) / 8 * (A.B - A.T); }; A.ix = function(p){ return (p - A.L) / (A.R - A.L) * 4; };
+      D.raw(ctx, function(){ boitier(ctx, W, y0, y1, dk); });
+      /* feuilles : la neuve pousse l'ancienne */
+      var pa = y0 + 22, pb = y1 - 22, hp = pb - pa; ctx.save(); ctx.beginPath(); ctx.rect(24, pa, W - 48, hp); ctx.clip(); if (st.sh < 1){ ctx.save(); ctx.translate(0, -st.sh * hp); feuille(ctx, A, st.av, 4, 1, W, pa, pb, dk, 1); ctx.restore(); ctx.save(); ctx.translate(0, (1 - st.sh) * hp); feuille(ctx, A, q, 0, 0, W, pa, pb, dk); ctx.restore(); D.line(ctx, [[24, pa + (1 - st.sh) * hp], [W - 24, pa + (1 - st.sh) * hp]], D.MUT, 1); } else feuille(ctx, A, q, x, u, W, pa, pb, dk); ctx.restore();
+      /* position et hauteur du crayon */
+      var y, lev = 0, v; if (x < 2) y = d.L(x); else if (x > 2) y = d.R(x); else if (K) y = 3; else if (q === "b") y = 3; else if (q === "c") y = u < 0.5 ? D.lerp(3, 1, D.ease(D.u(u, 0.1, 0.42))) : D.lerp(1, 3, D.ease(D.u(u, 0.58, 0.9))); else if (q === "d") y = D.lerp(3, 4, D.ease(D.u(u, 0.2, 0.8))); else y = D.lerp(-1, 7, D.ease(u));
+      if (!K){ if (x === 2){ v = Math.min(D.u(u, 0, 0.18), 1 - D.u(u, 0.82, 1)); if (q === "c") v = Math.min(v, D.clamp(Math.abs(u - 0.5) * 8 - 0.1, 0, 1)); lev = D.ease(v); } else if (!on && jeu < 0 && x > 2) lev = 0; } if (y < -1){ y = -1; lev = 1; } if (y > 5.6 && q === "e"){ y = 5.6; lev = 1; } if (st.sh < 1) lev = Math.max(lev, 1);
+      var px = A.X(st.sh < 1 ? 4 * (1 - st.sh) : x), py = A.Y(st.sh < 1 ? D.lerp(st.av === "d" ? 6 : 5, 1, st.sh) : y);
+      /* ce que le trait montre en 2 */
+      var fini = x > 2 || (!on && jeu < 0), X2 = A.X(2), mont = st.sh === 1 && !K && fini && (px - 14 > X2 + 64 || px + 46 < X2 - 46);
+      if (mont){ if (q === "d"){ D.arrow(ctx, X2 + 16, A.Y(3) - 1, X2 + 16, A.Y(4) + 1, D.RED, 2.6, 10); D.T(ctx, "saut", X2 + 26, A.Y(3.18), {s:16, w:800, c:D.RED, a:"left"}); D.T(ctx, "3", X2 + 11, A.Y(3) + 19, {s:16, w:800, c:D.BLUE}); D.T(ctx, "4", X2 - 12, A.Y(4) - 17, {s:16, w:800, c:D.BLUE}); } else if (q === "b") D.T(ctx, "trou", X2 + 16, A.Y(3) + 16, {s:16, w:800, c:D.RED, a:"left"}); else if (q === "c"){ D.T(ctx, "limite : 3", X2 + 16, A.Y(3) + 16, {s:15, w:800, c:D.BLUE, a:"left"}); D.T(ctx, "f(2) = 1", X2 + 14, A.Y(1), {s:15, w:800, c:D.RED, a:"left"}); } else { D.T(ctx, "vers −∞", X2 - 14, A.Y(0.75), {s:14.5, w:800, c:D.RED, a:"right"}); D.T(ctx, "vers +∞", X2 + 42, A.Y(6.3), {s:14.5, w:800, c:D.RED, a:"left"}); } }
+      D.raw(ctx, function(){ rail(ctx, 22, W - 22, y0 + 13, dk); rail(ctx, 22, W - 22, y1 - 13, dk); pont(ctx, px + 27, py, lev, W, y0 + 13, y1 - 13, dk); crayon(ctx, px, py, lev, dk); });
+      if (!on && !drag && jeu < 0) D.appel(ctx, px, py, 9, D.OTX, T0);
+      if (lev > 0.6 && st.sh === 1 && x === 2){ D.tag(ctx, "crayon levé", px, Math.max(y0 + 36, py - 114), {s:14.5, bg:"#c8372d"}); }
       /* voyants */
-      var bx = ax.R - 188, by = ax.B - 130;
-      S.draw.panel(c, bx, by, 182, 112, {title:null});
-      [[e1, "① f(2) existe"], [e2, "② lim existe (G = D)"], [e3, "③ lim = f(2)"]].forEach(function(q, i){
-        var cy = by + 22 + i * 24; c.ctx.beginPath(); c.ctx.arc(bx + 18, cy, 8, 0, 7); c.ctx.fillStyle = q[0] ? P.green : P.red; c.ctx.fill();
-        S.draw.text(c, q[0] ? "✓" : "✗", bx + 18, cy + 1, {size:12, color:"#fff"}); S.draw.text(c, q[1], bx + 34, cy, {align:"left", size:12});
-      });
-      S.draw.label(c, e3 ? "CONTINUE en 2" : "DISCONTINUE en 2", bx + 91, by + 96, {color:e3 ? P.green : P.red, size:12.5});
-      ro.set(0, e1 ? "oui (" + F(d.f2, 0) + ")" : "non"); ro.set(1, e2 ? "oui (" + inf(d.lg) + ")" : "non (" + inf(d.lg) + " ≠ " + inf(d.ld) + ")");
-      ro.set(2, e3 ? "oui" : "non"); ro.set(3, e3 ? "OUI" : "NON");
-      nt.set(e3 ? "Les trois conditions sont vraies : le crayon passe en 2 sans se lever." : "Il manque au moins une condition : " + (!e1 ? "f(2) n'existe pas. " : "") + (!e2 ? "Les limites gauche et droite diffèrent. " : "") + (e1 && e2 && !e3 ? "La limite vaut " + inf(d.lg) + " mais f(2) = " + F(d.f2, 0) + ". " : "") + "Le crayon doit se lever ou ne peut pas passer.", e3 ? "ok" : "warn");
-    });
+      var vis = !on || (t >= 3.3 && t < 8) || (t >= 12.1 && t < 16.6) || (t >= 20.8 && t < 25.2) || t >= 25.9, e1 = d.f2 !== null, e2 = d.g === d.d && isFinite(d.g), yc = 456, hc = H - yc - 12; D.card(ctx, 10, yc, W - 20, hc);
+      [[mob ? "f(2) existe" : "f(2) existe", e1, e1 ? "f(2) = " + nb(d.f2) : "non"], [mob ? (q === "e" ? "limite en 2" : "même limite des 2 côtés") : "même limite des deux côtés", e2, e2 ? nb(d.g) + " et " + nb(d.d) : nb(d.g) + " et " + nb(d.d)], ["limite = f(2)", e1 && e2 && d.g === d.f2, e1 && e2 ? nb(d.g) + (d.g === d.f2 ? " = " : " ≠ ") + nb(d.f2) : "non"]].forEach(function(z, i){ var y = yc + hc * (i + 0.5) / 3, e = !vis ? null : z[1]; D.raw(ctx, function(){ voyant(ctx, 36, y, e, dk); }); D.T(ctx, "①②③"[i] + " " + z[0], 58, y + 0.5, {s:mob ? 15 : 16.5, w:700, a:"left"}); D.T(ctx, vis ? z[2] : "?", W - 28, y + 0.5, {s:mob ? 16 : 18, w:800, c:!vis ? D.MUT : z[1] ? D.GREEN : D.RED, a:"right"}); });
+      V.end();
+      ro.set(0, !vis ? "?" : e1 ? "oui : f(2) = " + nb(d.f2) : "non"); ro.set(1, !vis ? "?" : e2 ? "oui : " + nb(d.g) : "non (" + nb(d.g) + " et " + nb(d.d) + ")"); ro.set(2, !vis ? "?" : e1 && e2 && d.g === d.f2 ? "oui" : "non"); ro.set(3, !vis ? "?" : K ? "oui" : "non");
+      if (!vis) nt("La machine trace la courbe de gauche à droite. Surveille le crayon quand il arrive en x = 2."); else nt(K ? "Les trois voyants sont verts : f est continue en 2, le crayon passe sans se lever." : {b:"f(2) n'existe pas : le point manque, même si la courbe s'approche de 3 des deux côtés.", c:"f(2) existe et la limite aussi, mais la limite vaut 3 et f(2) vaut 1 : le point est à côté.", d:"À gauche la courbe arrive à 3, à droite elle repart de 4 : il n'y a pas une seule limite en 2.", e:"La courbe descend sans fin à gauche de 2 et remonte sans fin à droite : ni f(2), ni limite finie."}[q], K ? "ok" : "warn"); }
+    k.draw(function(){ if (!demo.on && jeu < 0){ st.k = sel.value; st.x = sx.value; st.u = 0.5; } render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); if (st.sh === 1 && Math.abs(sx.value - st.x) > 0.04) sx.set(Math.round(st.x * 20) / 20); if (sel.value !== st.k) sel.set(st.k); } else if (jeu >= 0){ jeu += dt; var K = ok(CAS[st.k]); trace(jeu, 0.1, 2.3, K ? 2.3 : 4, K ? 4.5 : 6.2); sx.set(Math.round(st.x * 20) / 20); if (jeu > (K ? 4.5 : 6.2)) jeu = -1; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c04-continuite> */
 
 /* 4. Prolongement par continuité */
 SFA.sim({

@@ -612,7 +612,7 @@ SFA.sim({
   aRetenir:"Sans air, tous les corps tombent avec l'accélération g de l'astre, quelle que soit leur masse : v = g·t (une droite de pente g) et h = ½·g·t², donc t = √(2h/g). g vaut 1,62 m/s² sur la Lune, 3,71 sur Mars, 8,87 sur Vénus, 9,81 sur Terre et 24,79 au niveau des nuages de Jupiter. La masse (en kg) est la même partout ; le poids P = m·g (en N) change d'un astre à l'autre.",
   piege:"« Sur la Lune, on tombe lentement parce qu'on y est plus léger » : la masse ne change pas, c'est g qui est environ six fois plus petit. Le poids est six fois plus faible, mais il y a toujours autant de masse à mettre en mouvement : a = P/m = g. Modèle sans air : sur Mars, l'air est négligeable ; sur Terre, il allonge la chute de ces corps denses de moins de 1 % sur 20 m ; sur Vénus, l'atmosphère très dense les freinerait nettement en réalité.",
   build:function(k, S){
-    var SD = S.draw, c = k.canvas(H, {studio:true}), VU = D.view(c, H), tick = D.clock(), TF = 24.5, HOLD = 0.8, AFTER = 1.9;
+    var SD = S.draw, c = k.canvas(H, {studio:true}), VU = D.view(c, H), tick = D.clock(), TF = 24, HOLD = 0.8, AFTER = 1.9;
     function fx(x, d){ var s = Number(x).toFixed(d); if (/^-0(\.0*)?$/.test(s)) s = s.slice(1); return s.replace("-", "−").replace(".", ","); }
     function lin(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; }
     function mix(a, b, f){ var A = hx(a), B = hx(b); return "rgb(" + [0, 1, 2].map(function(i){ return Math.round(A[i] + (B[i] - A[i]) * f); }).join(",") + ")"; }
@@ -644,10 +644,11 @@ SFA.sim({
     }
     function lnch(u){ u = Math.abs(u); return u + Math.log1p(Math.exp(-2 * u)) - Math.LN2; }
     function tAir(vt, g, h){ var u = g * h / (vt * vt); return vt / g * (u + Math.log(1 + Math.sqrt(-Math.expm1(-2 * u)))); }
-    BD.bille.x = -1.75; BD.boule.x = 0.05; BD.marteau.x = 1.95; BD.bille.r0 = 0.40; BD.boule.r0 = 0.70;
+    BD.bille.x = -1.75; BD.boule.x = 0.05; BD.marteau.x = 1.95; BD.bille.r0 = 0.46; BD.boule.r0 = 0.76;
     var SM = {bille:[0.7, 1.8], boule:[0.5, 1.15], marteau:[0.6, 1.1]}; function taille(id){ return D.clamp(Math.pow(mass[id] / BD[id].m0, 1 / 3), SM[id][0], SM[id][1]); }
     var st = {astre:"lune", t:-HOLD, tested:{}, sel:"boule"}, cam = {yaw:0.42, pitch:0.1, auto:true, tt:0, drag:null, moved:0, fait:false};
-    var HT = 10, ZREL = 7.6, TG = [-0.5, 0, 5.6], DIST = 16, LY = {}, T0 = 0;
+    /* vue rapprochée : tour de 7,2 unités, les corps prennent plus de place dans l'image */
+    var HT = 7.2, ZREL = 4.7, TG = [-0.5, 0, 4.12], DIST = 16, LY = {}, T0 = 0;
 
     /* commandes : chacune arrête la démo */
     var sAst = k.seg("Astre", AS.map(function(a){ return [a.id, a.n]; }), "lune", function(v){ demo.stop(); pick(v); });
@@ -656,19 +657,19 @@ SFA.sim({
     var mS = k.slider("Masse du corps choisi", 0.1, 20, 0.1, 7, "kg", function(v){ demo.stop(); mass[st.sel] = v; });
     k.button("▶ Lâcher", function(){ demo.stop(); st.t = -HOLD; }, true);
     var demo = D.demo(k, function(){ h.set(20); mass = {bille:0.5, boule:7, marteau:1.3}; body("boule"); st.tested = {}; cam.yaw = 0.42; cam.pitch = 0.1; cam.auto = true; cam.tt = 0; drive(0); });
-    var ro = k.readouts(["g de l'astre", "Temps de chute", "Vitesse à l'arrivée", "Poids de la boule"]), roL = ro.el.querySelectorAll("small"), nt = D.note(k);
+    var ro = k.readouts(["Pesanteur g", "Temps de chute", "Vitesse à l'arrivée", "Poids de la boule"]), roL = ro.el.querySelectorAll("small"), nt = D.note(k);
     function pick(v){ if (st.astre !== v){ st.astre = v; sAst.set(v); } st.t = -HOLD; }
     function body(v){ st.sel = v; sBody.set(v); mS.set(mass[v]); }
     /* ---- démo : Lune, Terre, Jupiter ; tout vient du temps ---- */
     var PH = [[0, "lune", 0.5], [8.5, "terre", 9.2], [14, "jupiter", 14.7], [19.4, "jupiter", 20.2]];
     function drive(t){ var p = PH[0], i; PH.forEach(function(q){ if (t >= q[0]) p = q; }); if (st.astre !== p[1]){ st.astre = p[1]; sAst.set(p[1]); } st.t = t - p[2]; if (t < 0.4) st.tested = {}; for (i = 0; i < 3; i++) if (t >= PH[i][2] + tf(A(PH[i][1]), 20)) st.tested[PH[i][1]] = true; }
     var TI = [[0, "Où tombe-t-on le plus vite ?"],
-      [5.5, [["Sur la Lune : "], ["4,97 s", GO]], ["de 20 m de haut ; les trois corps arrivent ensemble", "les trois corps arrivent ensemble"]],
+      [5.5, [["Sur la Lune : "], ["4,97 s", GO]], ["les trois corps arrivent ensemble"]],
       [8.5, "Et sur Terre ?"],
-      [11.25, [["Sur Terre : "], ["2,02 s", GO]], ["même hauteur, mais g est 6 fois plus grand"]],
+      [11.25, [["Sur Terre : "], ["2,02 s", GO]]],
       [14, "Et sur Jupiter ?"],
-      [16, [["Sur Jupiter : "], ["1,27 s", GO]], ["plate-forme imaginée dans les nuages : il n'y a pas de sol", "plate-forme imaginée : il n'y a pas de sol"]],
-      [19, [["Plus g est grand, "], ["plus on tombe vite", GO]], ["g = 1,62 m/s² sur la Lune, 24,79 m/s² sur Jupiter", "g : 1,62 sur la Lune, 24,79 sur Jupiter"]]];
+      [16, [["Sur Jupiter : "], ["1,27 s", GO]], ["plate-forme imaginée : il n'y a pas de sol"]],
+      [19, [["Le plus vite : "], ["sur Jupiter", GO]], ["la pesanteur y est la plus forte"]]];
 
     /* ---------- moteur 3D : caméra en orbite autour de la tour, projection perspective ---------- */
     var V = {};
@@ -677,7 +678,7 @@ SFA.sim({
       V.e = [cp * s_, -cp * ct, sp]; V.r = [ct, s_, 0]; V.u = [-sp * s_, sp * ct, cp];
       V.C = [TG[0] + DIST * V.e[0], TG[1] + DIST * V.e[1], TG[2] + DIST * V.e[2]];
       V.F = Math.min(R.h * 1.0, R.w * 1.75); V.cx = R.x + R.w / 2; V.cy = R.y + R.h * 0.53; V.R = R;
-      V.F = 424; V.cx = R.x + R.w / 2 - (R.w < 420 ? 12 : 0); V.cy = 234; V.R = R;
+      V.F = 542; V.cx = R.x + R.w / 2 - (R.w < 420 ? 12 : 0); V.cy = 237; V.R = R;
       V.hor = V.cy - V.F * Math.tan(ph);
     }
     function toCam(p){ var dx = p[0] - V.C[0], dy = p[1] - V.C[1], dz = p[2] - V.C[2]; return [dx * V.r[0] + dy * V.r[1], dx * V.u[0] + dy * V.u[1] + dz * V.u[2], -(dx * V.e[0] + dy * V.e[1] + dz * V.e[2])]; }
@@ -825,14 +826,7 @@ SFA.sim({
       if (as.id === "lune") DEC.mrocks.slice(0, 14).forEach(function(p){ rock(p, 0.15 + p[2] * 0.45, "#8a8d94"); });
       if (as.id === "mars") DEC.mrocks.forEach(function(p){ rock(p, 0.15 + p[2] * 0.7, "#8e4325"); });
       if (as.id === "venus") DEC.mrocks.slice(0, 10).forEach(function(p){ rock(p, 0.2 + p[2] * 0.4, "#6e4824"); });
-      if (as.id === "terre"){
-        DEC.trees.forEach(function(p){ var hh = 2.6 + p[2] * 2.5; L.push({d:dist([p[0], p[1], 0]), fn:function(){
-          disc(p[0] + hh * 0.45, p[1] + hh * 0.55, 0.02, 1.4, "rgba(20,60,20,.22)");
-          rod([p[0], p[1], 0], [p[0], p[1], hh * 0.6], 0.16, fogged("#6b4a2b", p, as));
-          [[0, 0, 0.95, 1.25], [0.5, 0.2, 0.75, 0.9], [-0.45, -0.1, 0.8, 0.9], [0.1, -0.15, 1.35, 0.85]].forEach(function(b){ sphere([p[0] + b[0], p[1] + b[1], hh * 0.6 + b[2]], b[3], fogged(p[3] > 0.5 ? "#3f8f3a" : "#4c9a42", p, as)); });
-        }}); });
-        DEC.bush.forEach(function(p){ rock(p, 0.35 + p[2] * 0.35, "#4f9a45"); });
-      }
+      /* Terre : pelouse et collines seulement, rien derrière la règle graduée */
       if (as.id === "jupiter"){
         /* garde-corps de la station */
         [[-6.5, -4, 5.5, -4], [5.5, -4, 5.5, 4], [5.5, 4, -6.5, 4], [-6.5, 4, -6.5, -4]].forEach(function(q){
@@ -852,7 +846,7 @@ SFA.sim({
       [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(function(f){
         var a = legs[f[0]], b = legs[f[1]];
         L.push({d:dist([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, HT / 2]) + 0.01, fn:function(){
-          for (var z = 0; z < HT - 0.1; z += 2){ rod([a[0], a[1], z], [b[0], b[1], z + 2], 0.035, "#e4e7ec"); rod([a[0], a[1], z + 2], [b[0], b[1], z + 2], 0.035, "#e4e7ec"); }
+          for (var z = 0, pz = HT / 4; z < HT - 0.1; z += pz){ rod([a[0], a[1], z], [b[0], b[1], z + pz], 0.035, "#e4e7ec"); rod([a[0], a[1], z + pz], [b[0], b[1], z + pz], 0.035, "#e4e7ec"); }
         }});
       });
       /* plateforme et électroaimants */
@@ -897,6 +891,9 @@ SFA.sim({
     function tf(as, Hm){ return Math.sqrt(2 * Hm / as.g); }
     /* titre posé sur le ciel, avec un voile sombre */
     function titre(W, big, small, al){ var mob = W < 420, s = mob ? 25 : 29, ss = mob ? 15 : 16.5, P = typeof big === "string" ? [[big]] : big; while (s > 17 && D.segW(ctx, P, s, 900) > W - 32) s -= 0.5; ctx.save(); ctx.globalAlpha = al; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8; D.seg(ctx, P.map(function(p){ return [p[0], p[1] || "#ffffff"]; }), W / 2, 33, s, "center", 900); if (small) D.fit(ctx, small, W / 2, 62, W - 30, {s:ss, w:700, c:"#eaf1fb"}); ctx.restore(); }
+    /* question en grand : deux lignes de longueurs voisines si une seule ne tient pas à sa taille normale */
+    function question(W, q){ var s = W < 420 ? 25 : 29, m = W - 32, L = [q], i, a, b, best = 1e9, N = q.replace(" ?", "\u00a0?").split(" "); if (D.tw(ctx, q, s, 900) > m) for (i = 1; i < N.length; i++){ a = N.slice(0, i).join(" "); b = N.slice(i).join(" "); var w = Math.max(D.tw(ctx, a, s, 900), D.tw(ctx, b, s, 900)); if (w < best){ best = w; L = [a, b]; } } while (s > 15 && L.some(function(z){ return D.tw(ctx, z, s, 900) > m; })) s -= 0.5;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8; L.forEach(function(z, j){ D.T(ctx, z, W / 2, L.length > 1 ? 29 + j * 31 : 42, {s:s, w:900, c:"#ffffff"}); }); ctx.restore(); }
     /* ---------- carte : cinq astres à toucher, puis v(t) ---------- */
     function carte(W, Hm, cur, Tn){ var x = 14, y = 408, w = W - 28, mob = W < 420, i, g = 6, cw = (w - 20 - 4 * g) / 5, t1 = tf(cur, Hm); D.card(ctx, x, y, w, H - y - 14, 14); LY.chips = [];
       AS.forEach(function(a, j){ var X = x + 10 + j * (cw + g), Y = y + 10, on = a.id === cur.id, su = st.tested[a.id], tt = on && Tn < t1 ? D.fx(Math.max(0, Tn), 2) + " s" : su ? D.fx(tf(a, Hm), 2) + " s" : "?", cl = D.nt(ctx, a.col), dk = D.dk(ctx); LY.chips.push([X, Y, X + cw, Y + 46, a.id]);
@@ -907,7 +904,9 @@ SFA.sim({
       AS.forEach(function(a){ var on = a.id === cur.id, te = tf(a, Hm), tt = on && !(demo.on && demo.t >= 19) ? D.clamp(Tn, 0, te) : te; if (!on && !st.tested[a.id] || tt <= 0) return; D.line(ctx, [[p.X(0), p.Y(0)], [p.X(tt), p.Y(a.g * tt)]], a.col, on ? 3.6 : 2.4); lab.push([a, p.X(tt), p.Y(a.g * tt), on, D.fx(a.g * tt, 1)]); });
       lab.forEach(function(l){ if (l[3]) D.dot(ctx, l[1], l[2], l[0].col, 5.5); else D.disc(ctx, l[1], l[2], 4, l[0].col); });
       /* noms : d'abord l'astre choisi, puis les autres là où il reste de la place */
-      var pris = []; lab.sort(function(q, r){ return r[3] - q[3]; }).forEach(function(l){ var s = l[0].n + (l[3] && !(demo.on && demo.t >= 19) ? " : " + l[4] + " m/s" : ""), wl = D.tw(ctx, s, 13.5, 800), yy = Math.min(l[2], p.B - 9), C = [[l[1] + 11, yy], [Math.min(l[1] + 4, p.R + 4) - wl, l[2] - 15], [Math.max(l[1] - wl / 2, p.L + 4), l[2] - 16]], i, b; for (i = 0; i < 3; i++){ b = [C[i][0], C[i][1] - 8, C[i][0] + wl, C[i][1] + 8]; if (b[2] > p.R + 8 || b[0] < p.L + 2 || b[1] < p.T - 14 || pris.some(function(z){ return b[0] < z[2] + 4 && b[2] > z[0] - 4 && b[1] < z[3] && b[3] > z[1]; })) continue; pris.push(b); D.T(ctx, s, b[0], C[i][1], {s:13.5, w:800, c:l[0].col, a:"left", halo:true}); break; } }); }
+      var pris = []; /* un texte ne se pose sur aucune droite ; la vitesse de l'astre choisi s'écrit à gauche de son point */
+      function coupe(b){ return lab.some(function(z){ for (var j = 0; j <= 40; j++){ var xx = D.lerp(p.X(0), z[1], j / 40), yy = D.lerp(p.Y(0), z[2], j / 40); if (xx > b[0] - 3 && xx < b[2] + 3 && yy > b[1] - 1 && yy < b[3] + 1) return true; } return false; }); }
+      lab.sort(function(q, r){ return r[3] - q[3]; }).forEach(function(l){ var val = l[3] && !(demo.on && demo.t >= 19), s = val ? l[4] + " m/s" : l[0].n, wl = D.tw(ctx, s, 14, 800), yy = Math.min(l[2], p.B - 9), C = [[l[1] - 11 - wl, yy], [Math.max(l[1] - wl / 2, p.L + 4), l[2] - 16], [Math.min(l[1] + 4, p.R + 4) - wl, l[2] - 15], [l[1] + 11, yy]], i, b; if (!val) C.reverse(); for (i = 0; i < 4; i++){ b = [C[i][0], C[i][1] - 8, C[i][0] + wl, C[i][1] + 8]; if (b[2] > p.R + 8 || b[0] < p.L + 2 || b[1] < p.T - 14 || coupe(b) || pris.some(function(z){ return b[0] < z[2] + 4 && b[2] > z[0] - 4 && b[1] < z[3] && b[3] > z[1]; })) continue; pris.push(b); D.T(ctx, s, b[0], C[i][1], {s:14, w:800, c:l[0].col, a:"left", halo:true}); break; } }); }
 
     /* ---------- gestes : tourner, toucher un corps, toucher un astre ---------- */
     c.cv.style.touchAction = "pan-y";
@@ -940,7 +939,7 @@ SFA.sim({
 
     function render(){ ctx = c.ctx; var W = VU.begin(), on = demo.on, t = demo.t, as = A(st.astre), Hm = +h.value, t1 = tf(as, Hm), T = st.t, su = !!st.tested[as.id], ti = D.titre(t, TI), nb = D.fx(t1, 2) + " s";
       D.raw(ctx, function(){ scene(W, as, Hm, t1, T);
-        if (on) titre(W, ti[1], ti[2], D.u(t, ti[0], ti[0] + 0.3)); else titre(W, su ? [[(as.id === "lune" ? "Sur la Lune : " : "Sur " + as.n + " : ")], [nb, GO]] : [[as.n + " : g = "], [fx(as.g, 2) + " m/s²", GO]], ["trois corps lâchés de " + fx(Hm, 0) + " m, sans air"], 1);
+        if (on && !ti[2] && typeof ti[1] === "string") question(W, ti[1]); else if (on) titre(W, ti[1], ti[2], 0.5 + 0.5 * D.u(t, ti[0], ti[0] + 0.25)); else titre(W, su ? [[(as.id === "lune" ? "Sur la Lune : " : "Sur " + as.n + " : ")], [nb, GO]] : [[as.n + " : g = "], [fx(as.g, 2) + " m/s²", GO]], ["g, la pesanteur ; trois corps lâchés de " + fx(Hm, 0) + " m, sans air", "trois corps lâchés de " + fx(Hm, 0) + " m, sans air"], 1);
         /* corps choisi : masse et poids */
         var b = !on && LY.bodies.filter(function(z){ return z.id === st.sel; })[0]; if (b){ var s = BD[st.sel].c + " · " + D.nz(mass[st.sel], 1) + " kg · P = " + fx(mass[st.sel] * as.g, 1) + " N"; D.tag(ctx, s, 14, 388, {s:14, bg:"#13233a", a:"left"}); }
         if (on && !cam.fait && !SFA.studio){ var hz = "↻ glisse pour tourner"; D.T(ctx, hz, 16, 394, {s:12.5, w:800, a:"left", c:"#ffffff", halo:"rgba(10,18,34,.55)", hw:3.5}); } });

@@ -538,3 +538,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : m4-c06-angles-associes, m4-c07-triangle, m4-c07-equation-trigo (manuel), m4-c07-forces (maquette), m4-c07-cas-ambigu, m4-c08-colinearite ; retouche p6-c03-lenz.
 - Vague 11 : m4-c09-ellipse, m5-c02-escalier-boule (maquettes), m5-c03-approche (manuel) ; retouches p4-c01-referentiel, p4-c07-eclipses, p5-c05-golf, p5-c05-tir, p6-c04-oscilloscope.
 - Vague 11 : m5-c01-symetrie-reciproque, m5-c04-asymptotes (manuel) ; retouches p5-c06-rotor, p5-c08-charge-essai, p6-c01-aimant-boussoles, -fil-boussoles, -solenoide, -boussole-terre, p6-c02-moteur-cc, p6-c02-particule-champ, p6-c05-amortissement. Lot T16 fini. Site entier testé à 20 h : 0 problème.
+- Vague 11 : m5-c01-restriction, m5-c04-continuite, m5-c06-boite (maquette) ; retouches p4-c02-freinage, p4-c03-astres, p6-c05-pendule, p6-c05-resonance. Lots W55 et T15 finis.

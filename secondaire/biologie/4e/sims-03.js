@@ -300,72 +300,85 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 /* </v10 styles> */
 /* Biologie 4e · chapitre 3 · Membrane cellulaire, diffusion et osmose */
+/* <v8 b4-c03-diffusion> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une cuve d'eau en verre coupée par une paroi percée ; les particules vont au hasard, les deux côtés s'égalisent. Tirage reproductible : la démo est la même à chaque fois */
+var Q = D.Q, H = 620, BLE = "#1a5fa8", VER = "#0f7a5c", OR = "#d9731a", A = 1.25, B = 0.45, C = 0.70, GR = 347, SUIVI = 0;
 SFA.sim({
   id:"b4-c03-diffusion", ch:"c03", tag:"Classique · particules",
   titre:"Diffusion : les particules s'égalisent toutes seules",
-  resume:"Des particules agitées traversent des pores : la concentration s'égalise sans aucune énergie fournie.",
-  but:"Règle le nombre de particules de chaque côté, la température et la surface de membrane perméable, puis lance. Observe la courbe et le temps pour atteindre l'égalité.",
-  aRetenir:"La diffusion est le déplacement net des particules du milieu où elles sont les plus concentrées vers celui où elles le sont le moins, à cause de l'agitation moléculaire. Elle ne demande pas d'énergie, s'arrête quand les concentrations sont égales (les particules continuent pourtant à bouger) et est plus rapide quand la température monte.",
-  piege:"À l'équilibre les particules ne s'arrêtent pas : il en passe autant dans un sens que dans l'autre. Les particules ne « veulent » pas s'égaliser : c'est un effet du hasard sur un grand nombre.",
+  resume:"Une cuve coupée par une paroi percée, 120 particules d'un côté, 20 de l'autre : chacune bouge au hasard, et pourtant les deux côtés s'égalisent.",
+  but:"Glisse l'anneau bleu pour ouvrir ou fermer la paroi, change la température et le nombre de particules. Suis la particule orange et compare les passages vers la droite et vers la gauche. Glisse dans le vide pour tourner la cuve.",
+  aRetenir:"La diffusion est le déplacement net des particules du milieu où elles sont les plus concentrées vers celui où elles le sont le moins, à cause de leur agitation. Elle ne demande pas d'énergie. Quand les concentrations sont égales, le déplacement net s'arrête, mais les particules continuent de bouger. Elle est plus rapide quand la température monte.",
+  piege:"À l'équilibre, les particules ne s'arrêtent pas : il en passe autant dans un sens que dans l'autre. Elles ne « veulent » pas s'égaliser : c'est l'effet du hasard sur un grand nombre de particules.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:.95});
-    var st = {p:[], t:0, acc:0, hist:[], eq:null, N:0};
-    var nl = k.slider("Particules à gauche", 0, 200, 10, 120, "", function(){ init(); });
-    var nr = k.slider("Particules à droite", 0, 200, 10, 20, "", function(){ init(); });
-    var T = k.slider("Température", 0, 80, 1, 37, "°C");
-    var gap = k.slider("Surface de membrane perméable", 0, 100, 5, 40, "%");
-    var ro = k.readouts(["À gauche", "À droite", "Écart", "Égalité (±10 %) atteinte à"]);
-    var nt = k.note("", "");
-    function init(){
-      st.p = []; st.t = 0; st.acc = 0; st.hist = []; st.eq = null; st.N = nl.value + nr.value;
-      for (var i = 0; i < nl.value; i++) st.p.push({x:Math.random() * 0.5, y:Math.random(), a:Math.random() * 6.283, o:0});
-      for (i = 0; i < nr.value; i++) st.p.push({x:0.5 + Math.random() * 0.5, y:Math.random(), a:Math.random() * 6.283, o:1});
-      st.hist.push([0, st.N ? nl.value / st.N * 100 : 50]);
-    }
-    init();
-    var lp = k.loop(function(dt){
-      var v = 0.35 * Math.sqrt((T.value + 273.15) / 310.15), g = gap.value / 100, lo = 0.5 - g / 2, hi = 0.5 + g / 2;
-      for (var s = 0; s < 2; s++){
-        var h = dt / 2;
-        st.p.forEach(function(q){
-          q.a += (Math.random() - 0.5) * 1.6;
-          var px = q.x, nx = q.x + Math.cos(q.a) * v * h, ny = q.y + Math.sin(q.a) * v * h;
-          if (ny < 0){ ny = -ny; q.a = -q.a; } if (ny > 1){ ny = 2 - ny; q.a = -q.a; }
-          if (nx < 0){ nx = -nx; q.a = Math.PI - q.a; } if (nx > 1){ nx = 2 - nx; q.a = Math.PI - q.a; }
-          if ((px - 0.5) * (nx - 0.5) < 0 && !(ny >= lo && ny <= hi)){ nx = px; q.a = Math.PI - q.a; }
-          q.x = nx; q.y = ny;
-        });
-      }
-      st.t += dt; st.acc += dt;
-      var L = st.p.filter(function(q){ return q.x < 0.5; }).length;
-      if (st.acc >= 0.25){ st.acc = 0; st.hist.push([st.t, st.N ? L / st.N * 100 : 50]); if (st.hist.length > 900) st.hist.shift(); }
-      if (st.eq === null && st.N > 0 && Math.abs(nl.value - nr.value) > 0.1 * st.N && Math.abs(2 * L - st.N) <= 0.1 * st.N) st.eq = st.t;
-      k.redraw();
-    });
-    lp.play();
-    k.button("❚❚ Pause / ▶ Reprendre", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
-    k.button("↺ Recommencer", function(){ init(); });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, bh = H * 0.52, bx = 8, bw = W - 16;
-      ctx.fillStyle = "#f8fafc"; ctx.fillRect(bx, 8, bw, bh); ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2; ctx.strokeRect(bx, 8, bw, bh);
-      var g = gap.value / 100, mx = bx + bw / 2, y0 = 8, y1 = 8 + bh, lo = y0 + (0.5 - g / 2) * bh, hi = y0 + (0.5 + g / 2) * bh;
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(mx, y0); ctx.lineTo(mx, lo); ctx.moveTo(mx, hi); ctx.lineTo(mx, y1); ctx.stroke();
-      ctx.setLineDash([4, 4]); ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, lo); ctx.lineTo(mx, hi); ctx.stroke(); ctx.setLineDash([]);
-      var L = 0;
-      st.p.forEach(function(q){ if (q.x < 0.5) L++; S.draw.dot(c, bx + q.x * bw, y0 + q.y * bh, 3.6, q.o ? "#B45309" : "#1e3f8f"); });
-      var R = st.N - L;
-      B4.txt(c, "Gauche : " + L, bx + bw * 0.25, y1 + 14, "#1e3f8f", 13); B4.txt(c, "Droite : " + R, bx + bw * 0.75, y1 + 14, "#B45309", 13);
-      var gy0 = y1 + 36, ax = S.draw.axes(c, {x0:0, x1:Math.max(60, st.t), y0:0, y1:100, xl:"t (s)", yl:"% des particules à gauche", stepY:25, t:gy0, l:40});
-      S.draw.line(c, ax.L, ax.Y(50), ax.R, ax.Y(50), "#2e6b55", 1.5, [5, 4]);
-      var ctx2 = c.ctx; ctx2.save(); ctx2.beginPath(); ctx2.rect(ax.L, ax.T, ax.R - ax.L, ax.B - ax.T); ctx2.clip(); ctx2.strokeStyle = B4.pal.acc; ctx2.lineWidth = 2.4; ctx2.beginPath();
-      st.hist.forEach(function(h, i){ var x = ax.X(h[0]), y = ax.Y(h[1]); if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y); }); ctx2.stroke(); ctx2.restore();
-      ro.set(0, L); ro.set(1, R); ro.set(2, Math.abs(L - R)); ro.set(3, st.eq !== null ? S.fmt(st.eq, 0) + " s" : (st.N === 0 ? "—" : "pas encore"));
-      if (st.N === 0) nt.set("Ajoute des particules pour observer la diffusion.", "warn");
-      else if (gap.value === 0) nt.set("Membrane totalement imperméable : aucune particule ne passe, l'écart reste constant.", "warn");
-      else nt.set("Le sens du déplacement net va du côté le plus concentré vers le moins concentré : " + (L > R ? "gauche → droite" : L < R ? "droite → gauche" : "aucun (concentrations égales)") + ". Les particules continuent de traverser dans les deux sens.", "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.6, T0 = 0, G = {}, mem = {}, mem2 = {}, drag = false, orb = Q.orbite(c), g0 = GR, s = GR, P = [], tps = 0, nb = 0, HI = [], CR = [], TR = [], eg = null;
+    var nl = k.slider("Particules à gauche", 0, 200, 10, 120, "", neuf), nr = k.slider("Particules à droite", 0, 200, 10, 20, "", neuf), T = k.slider("Température", 0, 80, 1, 37, "°C", stop), gap = k.slider("Surface de paroi ouverte", 0, 100, 5, 40, "%", stop);
+    k.button("Recommencer", function(){ neuf(); }, true);
+    var demo = D.demo(k, function(){ nl.set(120); nr.set(20); T.set(37); gap.set(40); orb.remet(); init(GR); }), ro = k.readouts(["À gauche", "À droite", "Écart", "Égalité (à 10 % près) atteinte à"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function neuf(){ demo.stop(); g0 = (g0 * 7 + 131) % 99991; init(g0); }
+    /* ---- tirage au sort et marche au hasard ---- */
+    function R(){ s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+    function dir(){ var z = 2 * R() - 1, a = 6.2832 * R(), r = Math.sqrt(1 - z * z); return [r * Math.cos(a), r * Math.sin(a), z]; }
+    function init(g){ var i, q, N = +nl.value + +nr.value; s = g >>> 0; P = []; for (i = 0; i < N; i++){ q = i < nl.value ? -1 : 1; P.push({a:q * (0.03 + (A - 0.06) * R()), b:(2 * R() - 1) * (B - 0.05), c:0.05 + (C - 0.1) * R(), u:dir()}); } tps = 0; nb = 0; CR = []; TR = []; eg = null; HI = [+nl.value]; }
+    function eta(t){ return Math.pow(10, 247.8 / (t + 133.15)); }                                                   /* viscosité de l'eau, à un facteur près */
+    function pas(){ var h = 1 / 60, v = 1.15 * (+T.value + 273.15) / 310.15 * eta(37) / eta(+T.value), o = gap.value / 100 * B, i, p, a, b, z; for (i = 0; i < P.length; i++){ p = P[i]; if (R() < h * 2.2) p.u = dir(); a = p.a + p.u[0] * v * h; b = p.b + p.u[1] * v * h; z = p.c + p.u[2] * v * h;
+        if (Math.abs(b) > B - 0.05){ p.u[1] *= -1; b = p.b; } if (z < 0.05 || z > C - 0.05){ p.u[2] *= -1; z = p.c; } if (Math.abs(a) > A - 0.05){ p.u[0] *= -1; a = p.a; } if ((p.a < 0) !== (a < 0)){ if (Math.abs(b) <= o) CR.push([tps, a > 0 ? 1 : -1]); else { p.u[0] *= -1; a = p.a; } } p.a = a; p.b = b; p.c = z; }
+      if (P[SUIVI] && nb % 2 === 0){ TR.push([P[SUIVI].a, P[SUIVI].b, P[SUIVI].c]); if (TR.length > 70) TR.shift(); } nb++; tps = nb / 60; if (nb % 15 === 0){ var L = gauche(), N = P.length; HI.push(L); if (eg === null && N && Math.abs(nl.value - nr.value) > 0.1 * N && Math.abs(2 * L - N) <= 0.1 * N) eg = tps; if (HI.length > 2400) HI.shift(); } while (CR.length && CR[0][0] < tps - 3) CR.shift(); }
+    function gauche(){ var n = 0, i; for (i = 0; i < P.length; i++) if (P[i].a < 0) n++; return n; }
+    init(GR);
+    var TI = [[0, "Qui pousse les particules à droite ?", null],
+      [3.3, [["Ça passe surtout "], ["vers la droite", BLE]], ["plus de particules à gauche : plus de candidates pour traverser", "elles sont plus nombreuses à gauche"]],
+      [7.4, [["Pourtant, "], ["chacune va au hasard", OR]], ["suis la particule orange : elle va et vient, sans but", "suis l'orange : elle va et vient"]],
+      [11.7, [["Égalité : "], ["environ 70 et 70", VER]], ["la concentration est devenue la même des deux côtés", "même concentration des deux côtés"]],
+      [15.8, "Et rien ne s'arrête", ["autant de passages vers la droite que vers la gauche", "autant de passages dans chaque sens"]],
+      [20.3, "Personne ne pousse : c'est le hasard", ["du côté le plus rempli vers l'autre, sans énergie fournie", "sans aucune énergie fournie"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.po && Math.hypot(p.x - G.po[0], p.y - G.po[1]) < 24; if (orb.geste(type, p, h || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = h ? "grab" : p.y < G.yc ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); drag = true; } if (type === "drag" && drag){ var z = G.Y.inv(p.x, p.y, C + 0.12), b = z[1] - z[0] * 0; var e0 = G.Y.I(0, 0, C + 0.12), e1 = G.Y.I(0, 1, C + 0.12), dx = e1[0] - e0[0], dy = e1[1] - e0[1]; b = ((p.x - e0[0]) * dx + (p.y - e0[1]) * dy) / (dx * dx + dy * dy); gap.set(D.clamp(Math.round(b / B * 20) * 5, 0, 100)); } if (type === "up") drag = false; });
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), N = P.length, L = gauche(), Rr = N - L, i, pd = 0, pg = 0; CR.forEach(function(q){ if (q[1] > 0) pd++; else pg++; });
+      Q.fond(ctx, c.W, c.H); var egal = N && Math.abs(2 * L - N) <= 0.1 * N, dit = !on || t >= 3.3;
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (!N) Q.head(ctx, W, "La cuve est vide", "ajoute des particules"); else if (+gap.value === 0) Q.head(ctx, W, [["Paroi fermée : "], ["rien ne passe", "#c8372d"]], "chaque côté garde ses particules"); else Q.head(ctx, W, [[L + " à gauche, " + Rr + " à droite", egal ? VER : BLE]], egal ? ["à peu près l'égalité, mais ça passe toujours dans les deux sens", "presque l'égalité, mais tout bouge encore"] : ["elles passent surtout vers la " + (L > Rr ? "droite" : "gauche") + ", le côté le moins rempli", "elles passent surtout vers la " + (L > Rr ? "droite" : "gauche")]);
+      var yc = G.yc = mob ? 396 : 404, a1 = A + 0.10, b1 = B + 0.10, SS = Math.min((W - 14) / (2 * (a1 + b1) * 0.866), 112), pts = [[-a1, -b1], [a1, -b1], [a1, b1], [-a1, b1], [a1, b1, -0.16], [-a1, b1, -0.16], [a1, -b1, -0.16], [-A, -B, C + 0.16], [A, -B, C + 0.16], [-A, B, C + 0.16]], Y = G.Y = Q.cadre(SS, W * 0.5, yc - 10 - (a1 + b1) * 0.5 * SS - 0.14 * SS, dk, orb, pts, W, 78, yc - 8), I = Y.I, o = gap.value / 100 * B, hv = C + 0.12;
+      Q.scene(ctx, function(){
+        var eau = dk ? "rgba(70,140,215," : "rgba(84,170,232,", vr = dk ? "rgba(190,215,245," : "rgba(255,255,255,", ar = dk ? "rgba(190,215,245,.75)" : "rgba(45,95,145,.65)";
+        Q.calque(mem, ctx, W, H, "f" + Y.S.toFixed(2) + Y.CX.toFixed(1) + Y.CY.toFixed(1), function(x){ Y.socle(x, -a1, a1, -b1, b1, {sol:dk ? "#2c456b" : "#dfeaf5", ep:0.14});
+          /* fond et parois arrière, eau comprise */ Y.poly(x, [[-A, -B, 0.01], [A, -B, 0.01], [A, B, 0.01], [-A, B, 0.01]], dk ? "#16304f" : "#b9dcf3"); Y.poly(x, [[-A, -B, 0], [A, -B, 0], [A, -B, hv], [-A, -B, hv]], vr + ".25)", 1); Y.poly(x, [[-A, -B, 0], [-A, B, 0], [-A, B, hv], [-A, -B, hv]], vr + ".20)", 1); Y.poly(x, [[-A, -B, 0], [A, -B, 0], [A, -B, C], [-A, -B, C]], eau + ".42)", 1); Y.poly(x, [[-A, -B, 0], [-A, B, 0], [-A, B, C], [-A, -B, C]], eau + ".52)", 1);
+          for (i = 0; i < 2; i++){ var z = i ? hv : 0.01; D.line(x, [I(-A, B, z), I(-A, -B, z), I(A, -B, z)], ar, 1.2); } D.line(x, [I(-A, -B, 0), I(-A, -B, hv)], ar, 1.2); D.line(x, [I(-A, B, C), I(-A, -B, C), I(A, -B, C)], eau + ".95)", 1.4); });
+        /* particules, rangées du fond vers l'avant ; la paroi se dessine entre les deux moitiés */
+        var ga = [], dr = [], r = 0.040; for (i = 0; i < N; i++){ var p = P[i]; (p.a < 0 ? ga : dr).push([Y.prof(p.a, p.b) + 0.02 * p.c, i]); } var tri = function(a, b){ return a[0] - b[0]; }; ga.sort(tri); dr.sort(tri);
+        function bi(q){ var p = P[q[1]], su = q[1] === SUIVI && nl.value > 0; if (su){ var z = I(p.a, p.b, p.c); D.disc(ctx, z[0], z[1], Y.S * 0.085, "rgba(255,160,50,.35)"); } Y.bille(ctx, p.a, p.b, p.c, su ? 0.055 : r, su ? "#f08a1c" : "#2f74d6"); }
+        function trace(sg){ if (!(nl.value > 0)) return; for (var j = 1; j < TR.length; j++){ if ((TR[j][0] >= 0 ? 1 : -1) !== sg) continue; ctx.globalAlpha = 0.85 * j / TR.length; D.line(ctx, [I(TR[j - 1][0], TR[j - 1][1], TR[j - 1][2]), I(TR[j][0], TR[j][1], TR[j][2])], dk ? "#ffb057" : "#e07412", 2.4); } ctx.globalAlpha = 1; }
+        trace(-1); ga.forEach(bi);
+        /* paroi : deux panneaux pleins, l'ouverture au milieu */
+        var e = 0.03, pc = dk ? ["#b9cbe4", "#6a82a8", "#8aa1c3"] : ["#f2f6fb", "#7f95b2", "#a9bbd0"]; ctx.save(); ctx.globalAlpha = 0.86; if (o < B - 0.005){ Y.boite(ctx, -e / 2, -B, 0, e, B - o, hv, pc); } ctx.restore();
+        if (o > 0.005){ ctx.save(); ctx.globalAlpha = 0.9; var pl = dk ? "#9db7d3" : "#7f97b3"; D.line(ctx, [I(0, -o, hv), I(0, o, hv)], pl, 2, [3, 4]); D.line(ctx, [I(0, -o, 0.01), I(0, o, 0.01)], pl, 2, [3, 4]); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha = 0.80; if (o < B - 0.005) Y.boite(ctx, -e / 2, o, 0, e, B - o, hv, pc); ctx.restore();
+        trace(1); dr.forEach(bi);
+        /* surface de l'eau et verre de devant */
+        Y.poly(ctx, [[-A, -B, C], [A, -B, C], [A, B, C], [-A, B, C]], dk ? "rgba(120,185,240,.16)" : "rgba(255,255,255,.26)", 1); D.line(ctx, [I(A, -B, C), I(A, B, C), I(-A, B, C)], dk ? "rgba(150,205,250,.9)" : "rgba(60,140,205,.9)", 1.5); Y.poly(ctx, [[-A, B, 0], [A, B, 0], [A, B, hv], [-A, B, hv]], eau + ".13)", 1); Y.poly(ctx, [[A, -B, 0], [A, B, 0], [A, B, hv], [A, -B, hv]], eau + ".18)", 1);
+        D.line(ctx, [I(-A, B, 0), I(A, B, 0), I(A, -B, 0)], ar, 1.5); D.line(ctx, [I(-A, B, hv), I(A, B, hv), I(A, -B, hv)], ar, 1.8); [[-A, B], [A, B], [A, -B]].forEach(function(q){ D.line(ctx, [I(q[0], q[1], 0), I(q[0], q[1], hv)], ar, 1.6); }); D.line(ctx, [I(-A + 0.10, B, 0.12), I(-A + 0.10, B, 0.60)], "rgba(255,255,255,.75)", 3); D.line(ctx, [I(A, B - 0.10, 0.12), I(A, B - 0.10, 0.45)], "rgba(255,255,255,.6)", 3); });
+      /* étiquettes : le compte de chaque côté ; anneau de la paroi */
+      var fs = mob ? 15 : 16.5, q0 = I(-A, 0.1 * B, hv), q1 = I(A * 0.55, -B, hv), q2 = I(-A * 0.72, 0, C * 0.8), q3 = I(A * 0.5, 0, C * 0.96); Q.tag(ctx, q0[0] - (mob ? 0 : 26), Math.max(96, q0[1] - 42), [[L + " à gauche", BLE, fs]], q2[0], q2[1], W); Q.tag(ctx, Math.max(q1[0] + 20, q0[0] + 150), Math.max(100, q1[1] - 34), [[Rr + " à droite", VER, fs]], q3[0], q3[1], W);
+      var po = G.po = I(0, o, hv); D.raw(ctx, function(){ if (!on) D.appel(ctx, po[0], po[1], 9, dk ? "#9cc8ff" : BLE, T0); }); D.dot(ctx, po[0], po[1], BLE, 8); if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0);
+      /* carte : passages des trois dernières secondes, puis les deux nombres au cours du temps */
+      var x0 = 14, w0 = W - 28; Q.carte(ctx, x0, yc, w0, H - yc - 14); D.T(ctx, mob ? "passages en 3 s" : "passages en 3 secondes", x0 + 14, yc + 20, {s:mob ? 13.5 : 14, w:700, a:"left"});
+      var xa = x0 + w0 - (mob ? 156 : 168), yp = yc + 20; function fl(x, n, sg, tx){ var l = 24, w = D.clamp(1.5 + n / 7, 1.5, 7); if (sg > 0) D.arrow(ctx, x, yp, x + l, yp, BLE, w, 8 + w); else D.arrow(ctx, x + l, yp, x, yp, VER, w, 8 + w); D.T(ctx, tx, x + l + 7, yp + 0.5, {s:16, w:800, a:"left", c:sg > 0 ? BLE : VER}); } fl(xa, dit ? pd : 0, 1, dit ? "" + pd : "?"); fl(xa + 82, dit ? pg : 0, -1, dit ? "" + pg : "?");
+      var t1 = Math.max(30, Math.ceil(tps / 10) * 10), t2 = Math.max(0, tps - HI.length / 4 - 0.5), ym = Math.max(20, Math.ceil(Math.max(N, 20) / 40) * 40), st = t1 > 60 ? Math.ceil(t1 / 6 / 10) * 10 : 10, xt = [], M = D.plot; for (i = 0; i <= t1; i += st) xt.push([i, "" + i]); var X = D.plot(ctx, {L:x0 + 44, R:x0 + w0 - 18, T:yc + 62, B:H - 49, x0:0, x1:t1, y0:0, y1:ym, xt:xt, yt:[[0, "0"], [ym / 2, "" + ym / 2], [ym, "" + ym]]});
+      D.T(ctx, "particules", x0 + 14, yc + 46, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, "temps (s)", X.R, X.B + 24, {s:13, w:700, c:D.MUT, a:"right"}); if (N){ D.line(ctx, [[X.L, X.Y(N / 2)], [X.R, X.Y(N / 2)]], dit ? D.MUT : D.MUT, 1.4, [5, 5]);
+        var K1 = [], K2 = [], off = nb / 15 - (HI.length - 1); HI.forEach(function(v, j){ var xx = X.X((Math.floor(off) + j) / 4); K1.push([xx, X.Y(v)]); K2.push([xx, X.Y(N - v)]); }); K1.push([X.X(tps), X.Y(L)]); K2.push([X.X(tps), X.Y(Rr)]); D.line(ctx, K2, VER, 2.6); D.line(ctx, K1, BLE, 2.8); var e1 = K1[K1.length - 1], e2 = K2[K2.length - 1]; D.disc(ctx, e2[0], e2[1], 4.5, VER); D.disc(ctx, e1[0], e1[1], 4.5, BLE);
+        var hg = nl.value >= nr.value, mx = Math.max(nl.value, nr.value), mi = Math.min(nl.value, nr.value), yh = Math.max(X.T + 8, X.Y(mx) - (mx - mi < 30 ? 13 : 5)), yb = Math.min(X.B - 9, X.Y(mi) + (mx - mi < 30 ? 13 : 2)), xl = X.X(t1 * 0.14); D.T(ctx, "à gauche", xl, hg ? yh : yb, {s:14, w:800, c:BLE, a:"left", halo:true}); D.T(ctx, "à droite", xl, hg ? yb : yh, {s:14, w:800, c:VER, a:"left", halo:true}); }
+      V.end();
+      ro.set(0, L); ro.set(1, Rr); ro.set(2, Math.abs(L - Rr)); ro.set(3, !N ? "aucune" : eg !== null ? "≈ " + D.fx(eg, 0) + " s" : Math.abs(nl.value - nr.value) <= 0.1 * N ? "dès le départ" : "pas encore");
+      nt(!N ? "Ajoute des particules pour observer la diffusion." : +gap.value === 0 ? "Aucune particule ne peut traverser : l'écart reste le même. Ouvre un peu la paroi." : egal ? "Le déplacement net est nul, mais les particules traversent toujours dans les deux sens. Les nombres oscillent un peu autour de l'égalité : c'est le hasard." : "Déplacement net : du côté le plus concentré vers le moins concentré. Une particule seule ne « sait » pas où aller : c'est le nombre qui fait la différence. Modèle simplifié, temps de la simulation.", !N || +gap.value === 0 ? "warn" : egal ? "ok" : ""); }
+    k.draw(render); k.loop(function(){ var dt = Math.min(0.25, tick()), n; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; init(GR); } for (n = 0; n < 40 && tps < demo.t - 1e-6; n++) pas(); } else { G.r = (G.r || 0) + dt * 60; for (n = 0; G.r >= 1 && n < 20; n++){ G.r--; pas(); } if (n === 20) G.r = 0; } render(); }).play();
   }
 });
+})();
+/* </v8 b4-c03-diffusion> */
 
 SFA.sim({
   id:"b4-c03-osmose", ch:"c03", tag:"Classique · modèle",

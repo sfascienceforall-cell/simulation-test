@@ -678,6 +678,10 @@ SFA.sim({
 var D = SFA.LX8;
 /* refonte du 01/01/2027, style « maquette » : une grande roue sur son socle rond ; l'angle, l'arc parcouru et la hauteur de la nacelle orange, et h(t) qui se trace dans la carte */
 var Q = D.Q, H = 620, PI = Math.PI, R2 = Math.SQRT1_2;
+/* titre en grand sur une ligne, ou sur deux si la largeur manque (ou si deux = vrai) ; L1, L2 = morceaux [[texte, couleur], …] */
+function grand(ctx, W, L1, L2, deux){ var n = D.dk(ctx), s = W < 420 ? 26 : 30; function f(z){ return "900 " + z + "px Mulish, system-ui, sans-serif"; } function w(L){ return L.reduce(function(a, q){ return a + ctx.measureText(q[0]).width; }, 0); }
+  function lig(L, y){ var x = (W - w(L)) / 2; L.forEach(function(q){ ctx.fillStyle = n ? (q[1] ? D.nt(ctx, q[1]) : "#ffffff") : q[1] || "#10305c"; ctx.fillText(q[0], x, y); x += ctx.measureText(q[0]).width; }); }
+  D.raw(ctx, function(){ ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = f(s); var U = L1.concat([[" "]], L2); if (!deux && w(U) <= W - 32) lig(U, 38); else { while (Math.max(w(L1), w(L2)) > W - 32 && s > 15){ s -= 0.5; ctx.font = f(s); } lig(L1, 27); lig(L2, 57); } ctx.restore(); }); }
 SFA.sim({
   id:"m4-c06-manege", ch:"c06", tag:"Niche",
   titre:"Manège : vitesse angulaire, arc et hauteur",
@@ -686,31 +690,28 @@ SFA.sim({
   aRetenir:"Angle θ = ω·t (en rad). Longueur de l'arc s = R·θ (θ en radians !) : pour 1 rad, l'arc est égal au rayon. Vitesse de la nacelle v = ω·R. Période T = 2π/ω. Hauteur au-dessus du point bas : h = R(1 − cos θ).",
   piege:"La formule s = R·θ n'est vraie qu'avec θ en radians. Avec θ en degrés, il faut d'abord convertir : s = R·θ·π/180.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), T0 = 0, G = {}, mem = {}, drag = null, run = true, orb = Q.orbite(c);
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), T0 = 0, G = {}, mem = {}, drag = null, run = true, orb = Q.orbite(c), tou = false;
     var w = k.slider("Vitesse angulaire ω", 0.2, 3, 0.1, 1, "rad/s", stop), R = k.slider("Rayon R", 2, 8, 1, 5, "m", stop), ts = k.slider("Temps t", 0, 20, 0.1, 0, "s", function(){ stop(); run = false; tm = +ts.value; });
     k.button("Lancer / pause", function(){ if (demo.on){ stop(); run = false; } else run = !run; }, true);
-    var demo = D.demo(k, function(){ w.set(1); R.set(5); run = true; orb.remet(); drive(0); }), ro = k.readouts(["θ = ωt", "Arc s = R·θ", "Vitesse v = ω·R", "Période T = 2π/ω", "Hauteur h"]), nt = D.note(k), tm = 0, FIN = 20.8, TF = FIN + 2 * PI - 3;
+    var demo = D.demo(k, function(){ w.set(1); R.set(5); run = true; orb.remet(); tou = false; drive(0); }), ro = k.readouts(["θ = ωt", "Arc s = R·θ", "Vitesse v = ω·R", "Période T = 2π/ω", "Hauteur h"]), nt = D.note(k), tm = 0, FIN = 17.6, TF = FIN + 2 * PI - 3;
     function stop(){ if (demo.on) tm = D.clamp(tm, 0, 20); demo.stop(); }
     /* démo : ω = 1 rad/s, donc l'angle et le temps portent le même nombre ; la dernière image rejoint la première */
     function drive(t){ var g = function(a, b, x, y){ var u = D.u(t, a, b); return D.lerp(x, y, 0.5 * u + 0.5 * D.ease(u)); };
-      tm = t < 3 ? t - 3 : t < 8.2 ? g(3.4, 4.7, 0, 1) : t < 13.4 ? g(8.3, 9.6, 1, 2) : t < FIN ? g(13.5, 17.8, 2, 2 * PI) : 2 * PI + t - FIN; ts.set(Math.round(D.clamp(tm, 0, 20) * 10) / 10); }
+      tm = t < 3 ? t - 3 : t < 9.8 ? g(3, 5, 0, 1) : t < FIN ? g(9.8, 14.5, 1, 2 * PI) : 2 * PI + t - FIN; ts.set(Math.round(D.clamp(tm, 0, 20) * 10) / 10); }
     var VE = "#0f7a5c", BL = "#1a5fa8", OR = "#d9650f";
-    var TI = [[0, "Combien de temps dure un tour ?"],
-      [3, "Elle avance de 1 radian par seconde"],
-      [4.8, [["1 radian : "], ["arc = rayon", VE]], ["5 m de rayon, 5 m parcourus sur le cercle", "5 m de rayon, 5 m parcourus"]],
-      [8.2, "Encore 1 seconde"],
-      [9.7, [["Après 2 s : "], ["7,08 m de haut", BL]], ["h = R(1 − cos θ), avec R = 5 m et θ = 2 rad", "h = R(1 − cos θ), avec θ = 2 rad"]],
-      [13.4, "On finit le tour"],
-      [17.9, [["Un tour : "], ["2π rad, donc 6,28 s", VE]], ["2π fois le rayon : 31,4 m parcourus"]]];
-    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, n = G.n, sn = n && Math.hypot(p.x - n[0], p.y - n[1] - 14) < 34, sg = A && p.y > 468; if (orb.geste(type, p, sn || sg)) return;
+    var TI = [[0], [3],
+      [6, [["1 radian : "], ["arc = rayon", VE]], ["5 m de rayon, 5 m parcourus sur le cercle", "5 m de rayon, 5 m parcourus"]],
+      [9.8, "On finit le tour"],
+      [14.5, [["Un tour : "], ["2π rad, donc 6,28 s", VE]], ["2π fois le rayon : 31,4 m parcourus"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, n = G.n, sn = n && Math.hypot(p.x - n[0], p.y - n[1] - 14) < 34, sg = A && p.y > 468; if (type === "down") tou = true; if (orb.geste(type, p, sn || sg)) return;
       if (type === "move"){ c.cv.style.cursor = sn ? "grab" : sg ? "ew-resize" : "grab"; return; }
       if (type === "down" && (sn || sg)){ stop(); run = false; drag = sn ? "n" : "g"; }
       if (drag === "g" && type !== "up") tm = D.clamp(A.ix(p.x), 0, Math.min(20, A.x1));
       if (drag === "n" && type === "drag"){ var e = (p.x - n[2]) / n[4], z = (e * n[5] - (p.y - n[3])) / n[6], a = Math.atan2(e, -z), th = +w.value * tm, d = ((a - th) % (2 * PI) + 3 * PI) % (2 * PI) - PI; tm = D.clamp((th + d) / +w.value, 0, 20); }
       if (type === "up") drag = null; if (drag) ts.set(Math.round(tm * 10) / 10); });
-    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), Om = +w.value, Rr = +R.value, T = Math.max(0, tm), th = Om * tm, hh = Rr * (1 - Math.cos(th)), sc = 0.95 / Math.max(5, Rr), q = sc / 0.19, r = Rr * sc, cL = 0.37 * q, vu = !on || t >= 3.4, nbN = Rr < 3 ? 6 : 8;
-      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["Hauteur : "], [D.nz(hh, 2) + " m", BL]], ["à t = " + D.nz(T, 1) + " s : θ" + D.sg(th, 2) + D.nz(th, 2) + " rad, arc" + D.sg(Rr * th, 2) + D.nz(Rr * th, 2) + " m", "t = " + D.nz(T, 1) + " s, θ" + D.sg(th, 2) + D.nz(th, 2) + " rad"]);
-      var B0 = mob ? 1.24 : 1.36, pts = [0, 1, 2, 3, 4, 5, 6, 7].map(function(i){ return [B0 * Math.cos(i * PI / 4), B0 * Math.sin(i * PI / 4), -0.14]; }).concat([[0, 0, 2.3]]), SS = Math.min(W / 3.12, 116), Y = Q.cadre(SS, W / 2, 334, dk, orb, pts, W, 80, 462);
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), Om = +w.value, Rr = +R.value, T = Math.max(0, tm), th = Om * tm, hh = Rr * (1 - Math.cos(th)), sc = 0.95 / Math.max(5, Rr), q = sc / 0.19, r = Rr * sc, cL = 0.37 * q, vu = !on || t >= 3, nbN = Rr < 3 ? 6 : 8;
+      Q.fond(ctx, c.W, c.H); if (on && !h[0]) grand(ctx, W, [["Combien de temps"]], [["dure un tour ?"]]); else if (on && h[0] === 3) grand(ctx, W, [["La roue tourne"]], [["de "], ["1 radian par seconde", OR]]); else if (on) Q.head(ctx, W, h[1], h[2], 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, [["Hauteur : "], [D.nz(hh, 2) + " m", BL]], ["à t = " + D.nz(T, 1) + " s : θ" + D.sg(th, 2) + D.nz(th, 2) + " rad, arc" + D.sg(Rr * th, 2) + D.nz(Rr * th, 2) + " m", "t = " + D.nz(T, 1) + " s, θ" + D.sg(th, 2) + D.nz(th, 2) + " rad"]);
+      var B0 = mob ? 1.24 : 1.36, pts = [0, 1, 2, 3, 4, 5, 6, 7].map(function(i){ return [B0 * Math.cos(i * PI / 4), B0 * Math.sin(i * PI / 4), -0.14]; }).concat([[0, 0, 2.3]]), SS = Math.min(W / 3.12, 116), Y = Q.cadre(SS, W / 2, 337, dk, orb, pts, W, 80, 466);
       /* repère de la roue : e le long du plan de la roue, n vers toi, z vers le haut */
       var NR = 0.16; function P(e, n, z){ n += NR; return Y.I((e + n) * R2, (n - e) * R2, z); }
       function poly(x, L, col, al){ x.save(); if (al != null) x.globalAlpha *= al; x.beginPath(); L.forEach(function(v, i){ var s = P(v[0], v[1], v[2]); x[i ? "lineTo" : "moveTo"](s[0], s[1]); }); x.closePath(); x.fillStyle = col; x.fill(); x.restore(); }
@@ -743,30 +744,32 @@ SFA.sim({
         for (i = nbN - 1; i >= 0; i--) if (i) nacelle(ctx, th + i * 2 * PI / nbN, false); nacelle(ctx, th, true);
         for (i = 0; i < nbN * 2; i++){ a = th + i * PI / nbN; li(ctx, [0, nr, cL + r], [r * Math.sin(a), nr, cL + r - r * Math.cos(a)], 0.013, fin); li(ctx, [r * Math.sin(a), -nr, cL + r - r * Math.cos(a)], [r * Math.sin(a), nr, cL + r - r * Math.cos(a)], 0.012, fin); } rim(ctx, r * 0.55, nr, 0.016 * q, fin, 0, 2 * PI); rim(ctx, r, nr, 0.040 * q, acier, 0, 2 * PI);
         /* angle balayé et arc parcouru */
-        if (vu && th > 0.02){ var tot = Math.min(th, 2 * PI), m = [], rs = r * 0.36; m.push([0, nr, cL + r]); for (i = 0; i <= 40; i++){ a = tot * i / 40; m.push([rs * Math.sin(a), nr, cL + r - rs * Math.cos(a)]); } poly(ctx, m, OR, 0.30); rim(ctx, rs, nr, 0.022, dk ? "#ffa25c" : OR, 0, tot); rim(ctx, r, nr, 0.072 * q, dk ? "#3fc79b" : VE, 0, tot); var z1 = on && t > 4.8 && t < 8.2; li(ctx, [0, nr, cL + r], [0, nr, cL], z1 ? 0.045 : 0.026, z1 ? (dk ? "#3fc79b" : VE) : OR); li(ctx, [0, nr, cL + r], [r * Math.sin(th), nr, cL + r - r * Math.cos(th)], z1 ? 0.045 : 0.026, z1 ? (dk ? "#3fc79b" : VE) : OR); }
+        if (vu && th > 0.02){ var tot = Math.min(th, 2 * PI), m = [], rs = r * 0.36; m.push([0, nr, cL + r]); for (i = 0; i <= 40; i++){ a = tot * i / 40; m.push([rs * Math.sin(a), nr, cL + r - rs * Math.cos(a)]); } poly(ctx, m, OR, 0.30); rim(ctx, rs, nr, 0.022, dk ? "#ffa25c" : OR, 0, tot); rim(ctx, r, nr, 0.072 * q, dk ? "#3fc79b" : VE, 0, tot); var z1 = on && t > 6 && t < 9.8; li(ctx, [0, nr, cL + r], [0, nr, cL], z1 ? 0.045 : 0.026, z1 ? (dk ? "#3fc79b" : VE) : OR); li(ctx, [0, nr, cL + r], [r * Math.sin(th), nr, cL + r - r * Math.cos(th)], z1 ? 0.045 : 0.026, z1 ? (dk ? "#3fc79b" : VE) : OR); }
         pied(ctx, 0.17 * q); var hb = P(0, 0.17 * q, cL + r); D.disc(ctx, hb[0], hb[1], 0.085 * q * Y.S, D.shade(acier, -0.2)); D.disc(ctx, hb[0] - 1, hb[1] - 1.5, 0.060 * q * Y.S, D.shade(acier, 0.35));
         /* un visiteur de 1,70 m donne l'échelle */
         var vp = AB(-0.82, 0.36); Y.ombre(ctx, vp[0], vp[1], 0.07 * q, 0.25); homme(ctx, -0.82, 0.36 - NR, 0, 0.86 * q, dk ? "#5b86c4" : "#3f79b8"); });
       var Pn = P(r * Math.sin(th), 0, cL + r - r * Math.cos(th)), P0 = P(0, 0, cL + r), ue = P(1, 0, cL + r); G.n = [Pn[0], Pn[1], P0[0], P0[1], ue[0] - P0[0], ue[1] - P0[1], Y.vz];
       /* hauteur : du niveau le plus bas jusqu'à la nacelle */
       var aM = Math.min(th / 2, 1.05), aT = P((r + 0.30) * Math.sin(aM), nr2(), cL + r - (r + 0.30) * Math.cos(aM)); aT = [D.clamp(aT[0] + 34, 60, W - 60), aT[1] + 6];
-      var vh = on ? D.u(t, 9.6, 9.9) * (1 - D.u(t, FIN, FIN + 0.3)) * (t > 13.4 ? 1 - D.u(t, 13.4, 13.6) : 1) : 1, na = 0.09 * q; if (vh > 0){ ctx.save(); ctx.globalAlpha = vh; var eh = r * Math.sin(th) - (Math.sin(th) >= -1e-6 ? 1 : -1) * 0.20 * q, b0 = P(eh, na, cL), b1 = P(eh, na, cL + hh * sc), g0 = P(-r * 1.02, na, cL), g1 = P(r * 1.12, na, cL), cb = dk ? "#7db2ff" : BL; Q.scene(ctx, function(){ D.line(ctx, [g0, g1], cb, 1.6, [5, 4]); if (b0[1] - b1[1] > 16){ D.line(ctx, [b1, P(r * Math.sin(th), na, cL + hh * sc)], cb, 1.6, [5, 4]); D.arrow(ctx, (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b1[0], b1[1], cb, 3, 10); D.arrow(ctx, (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b0[0], b0[1], cb, 3, 10); } });
+      var vh = on ? 0 : 1, na = 0.09 * q; if (vh > 0){ ctx.save(); ctx.globalAlpha = vh; var eh = r * Math.sin(th) - (Math.sin(th) >= -1e-6 ? 1 : -1) * 0.20 * q, b0 = P(eh, na, cL), b1 = P(eh, na, cL + hh * sc), g0 = P(-r * 1.02, na, cL), g1 = P(r * 1.12, na, cL), cb = dk ? "#7db2ff" : BL; Q.scene(ctx, function(){ D.line(ctx, [g0, g1], cb, 1.6, [5, 4]); if (b0[1] - b1[1] > 16){ D.line(ctx, [b1, P(r * Math.sin(th), na, cL + hh * sc)], cb, 1.6, [5, 4]); D.arrow(ctx, (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b1[0], b1[1], cb, 3, 10); D.arrow(ctx, (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b0[0], b0[1], cb, 3, 10); } });
         var sg = Math.sin(th) >= -1e-6 ? 1 : -1, x0 = Pn[0] + sg * 78, xc = D.clamp(x0, 58, W - 58); var yc = Math.max(98, Math.abs(xc - x0) > 16 ? Pn[1] - 38 : Pn[1] + 4); if (th > 0.25 && Math.abs(xc - aT[0]) < 112 && Math.abs(yc - aT[1]) < 34) yc = aT[1] - 36; Q.tag(ctx, xc, yc, [["h" + D.sg(hh, 2) + D.nz(hh, 2) + " m", BL, 15]], Pn[0] + sg * 9, Pn[1], W); ctx.restore(); }
       /* arc et angle */
-      if (vu && th > 0.25){ var va = on ? D.u(t, 4.7, 5) * (1 - D.u(t, 8.1, 8.3)) + D.u(t, 9.6, 9.9) * (1 - D.u(t, 13.3, 13.5)) + D.u(t, 17.8, 18.1) * (1 - D.u(t, FIN, FIN + 0.3)) : 1; if (va > 0){ ctx.save(); ctx.globalAlpha = va; var am = aM, q0 = P(r * Math.sin(am), nr2(), cL + r - r * Math.cos(am)), ss = Rr * th; Q.tag(ctx, aT[0], aT[1], [["arc" + D.sg(ss, 2) + D.nz(ss, ss >= 20 ? 1 : 2) + " m", VE, 15]], q0[0], q0[1], W);
-          var tx = P(-r * 0.05, nr2(), cL + r * 0.5), rt = D.nz(th, 2); D.T(ctx, "θ" + D.sg(th, 2) + rt + " rad", th > 2.6 ? tx[0] : P0[0] - 10, th > 2.6 ? tx[1] : P0[1] + r * 0.46 * Y.vz, {s:15, w:800, c:OR, a:th > 2.6 ? "center" : "right", halo:true}); if (on && t < 8.2){ var rm = P(r * 0.55 * Math.sin(1), nr2(), cL + r - r * 0.55 * Math.cos(1)); D.T(ctx, "R = 5 m", rm[0] + 6, rm[1] - 14, {s:15, w:800, c:VE, a:"left", halo:true}); } ctx.restore(); } }
+      /* θ dès que la roue s'arrête, puis l'arc quand le titre le dit ; deux cartes blanches, hors des pieds de la roue */
+      if (vu && th > 0.25){ var fi = on ? D.u(t, 14.5, 14.8) * (1 - D.u(t, FIN, FIN + 0.3)) : 1, vq = on ? Math.max(fi, D.u(t, 5, 5.3) * (1 - D.u(t, 9.8, 10))) : 1, va = on ? Math.max(fi, D.u(t, 6, 6.3) * (1 - D.u(t, 9.8, 10))) : 1;
+        if (va > 0){ ctx.save(); ctx.globalAlpha = va; var q0 = P(r * Math.sin(aM), nr2(), cL + r - r * Math.cos(aM)), ss = Rr * th; Q.tag(ctx, aT[0], aT[1], [["arc" + D.sg(ss, 2) + D.nz(ss, ss >= 20 ? 1 : 2) + " m", VE, 15]], q0[0], q0[1], W); if (on && t < 10){ var rm = P(r * 0.55 * Math.sin(1), nr2(), cL + r - r * 0.55 * Math.cos(1)); D.T(ctx, "R = 5 m", rm[0] + 6, rm[1] - 14, {s:15, w:800, c:VE, a:"left", halo:true}); } ctx.restore(); }
+        if (vq > 0){ ctx.save(); ctx.globalAlpha = vq; var aq = Math.min(th, 2 * PI) > 2.6 ? 1.5 * PI : 0, qr = r * 0.36, tq = P(qr * Math.sin(aq) * (aq ? 1 : 0), nr2(), cL + r - (aq ? 0 : qr * 0.8)); var dr = !on && aq && Math.sin(th) < 0 ? -1 : 1; if (dr < 0) tq = P(qr, nr2(), cL + r); Q.tag(ctx, D.clamp(tq[0] - dr * (aq ? 62 : 74), 62, W - 62), tq[1] + (aq ? 30 : 8), [["θ" + D.sg(th, 2) + D.nz(th, 2) + " rad", OR, 15]], tq[0], tq[1], W); ctx.restore(); } }
       function nr2(){ return 0.085 * q; }
-      if (!on && !drag && !run) D.appel(ctx, Pn[0], Pn[1] + 14, 22, OR, T0); if (!SFA.studio) orb.conseil(ctx, 92, 450, T0);
+      if (!on && !drag && !run) D.appel(ctx, Pn[0], Pn[1] + 14, 22, OR, T0); if (!SFA.studio && (!on || tou)) orb.conseil(ctx, 92, 450, T0);
       /* carte : h(t) */
       var cy = 470, x1 = T <= 10 ? 10 : 20, A; Q.carte(ctx, 14, cy, W - 28, H - cy - 12); A = D.plot(ctx, {L:54, R:W - 34, T:cy + 32, B:H - 38, x0:0, x1:x1, y0:0, y1:2 * Rr, xt:(x1 === 10 ? [0, 2, 4, 6, 8, 10] : [0, 5, 10, 15, 20]).map(function(z){ return [z, z ? String(z) : null]; }), yt:[[0, null], [Rr, D.nz(Rr, 0)], [2 * Rr, D.nz(2 * Rr, 0)]]}); A.x1 = x1; G.A = A;
       D.T(ctx, "0", A.L - 10, A.B + 10, {s:12.2, w:600, c:D.MUT}); D.T(ctx, "hauteur h (m)", 28, cy + 15, {s:14, w:800, c:BL, a:"left"}); D.T(ctx, "temps t (s)", W - 28, cy + 15, {s:14, w:700, c:D.MUT, a:"right"});
       function cv(a, b){ var K = [], i, m = Math.max(2, Math.ceil((b - a) / x1 * 240)); for (i = 0; i <= m; i++){ var u = D.lerp(a, b, i / m); K.push([A.X(u), A.Y(Rr * (1 - Math.cos(Om * u)))]); } return K; }
       if (!on) D.line(ctx, cv(0, x1), D.dk(ctx) ? "#33507a" : "#c3d5ea", 2); if (T > 0.01) D.line(ctx, cv(0, T), BL, 3.2);
-      var Tp = 2 * PI / Om, vt = on ? D.u(t, 17.9, 18.2) : Tp <= x1 ? 1 : 0; if (vt > 0){ ctx.save(); ctx.globalAlpha = vt; var yt = A.Y(Rr), xa = A.X(0), xb = A.X(Tp); D.line(ctx, [[xb, A.B], [xb, yt - 8]], VE, 1.6, [4, 3]); D.arrow(ctx, (xa + xb) / 2, yt, xb, yt, VE, 2.2, 8); D.arrow(ctx, (xa + xb) / 2, yt, xa, yt, VE, 2.2, 8); if (xb - xa > 90) D.T(ctx, (mob ? "1 tour : " : "un tour : ") + D.nz(Tp, 2) + " s", (xa + xb) / 2, yt + 14, {s:mob ? 12.6 : 14, w:800, c:VE, halo:true}); ctx.restore(); }
+      var Tp = 2 * PI / Om, vt = on ? D.u(t, 14.5, 14.8) : Tp <= x1 ? 1 : 0; if (vt > 0){ ctx.save(); ctx.globalAlpha = vt; var yt = A.Y(Rr), xa = A.X(0), xb = A.X(Tp); D.line(ctx, [[xb, A.B], [xb, yt - 8]], VE, 1.6, [4, 3]); D.arrow(ctx, (xa + xb) / 2, yt, xb, yt, VE, 2.2, 8); D.arrow(ctx, (xa + xb) / 2, yt, xa, yt, VE, 2.2, 8); if (xb - xa > 90) D.T(ctx, (mob ? "1 tour : " : "un tour : ") + D.nz(Tp, 2) + " s", (xa + xb) / 2, yt + 14, {s:mob ? 12.6 : 14, w:800, c:VE, halo:true}); ctx.restore(); }
       if (!on || t >= 3) D.dot(ctx, A.X(T), A.Y(T > 0 ? hh : 0), OR, 6.5); V.end();
       var ok = function(z, s){ return on && t < z ? "?" : s; }, n2 = function(v){ return D.nz(v, 2); };
-      ro.set(0, ok(4.8, n2(Math.max(0, th)) + " rad")); ro.set(1, ok(4.8, n2(Math.max(0, Rr * th)) + " m")); ro.set(2, n2(Om * Rr) + " m/s"); ro.set(3, ok(17.9, n2(Tp) + " s")); ro.set(4, ok(9.7, n2(hh) + " m"));
-      nt(on && t < 17.9 ? "La nacelle orange part du point le plus bas ; les distances se mesurent à l'accroche de la nacelle, sur la jante. Vitesse d'exemple : une vraie grande roue tourne moins vite." : "T = 2π/ω = 2π/" + D.nz(Om, 1) + D.sg(Tp, 2) + n2(Tp) + " s. La nacelle avance à v = ω·R = " + n2(Om * Rr) + " m/s et monte jusqu'à 2R = " + D.nz(2 * Rr, 0) + " m.", ""); }
+      ro.set(0, ok(5, n2(Math.max(0, th)) + " rad")); ro.set(1, ok(6, n2(Math.max(0, Rr * th)) + " m")); ro.set(2, n2(Om * Rr) + " m/s"); ro.set(3, ok(14.5, n2(Tp) + " s")); ro.set(4, ok(14.5, n2(hh) + " m"));
+      nt(on && t < 14.5 ? "La nacelle orange part du point le plus bas ; les distances se mesurent à l'accroche de la nacelle, sur la jante. Vitesse d'exemple : une vraie grande roue tourne moins vite." : "T = 2π/ω = 2π/" + D.nz(Om, 1) + D.sg(Tp, 2) + n2(Tp) + " s. La nacelle avance à v = ω·R = " + n2(Om * Rr) + " m/s et monte jusqu'à 2R = " + D.nz(2 * Rr, 0) + " m.", ""); }
     k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run && !drag){ tm += dt; if (tm > 20) tm = 0; ts.set(Math.round(tm * 10) / 10); } render(); }).play(); drive(0);
   }
 });

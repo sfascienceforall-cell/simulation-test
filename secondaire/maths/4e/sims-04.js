@@ -630,6 +630,8 @@ SFA.sim({
 var D = SFA.LX8;
 /* refonte du 01/01/2027, style 1 « labo épuré » : une plaque sur un banc gradué ; on coupe le carré, on tourne le reste, on le pose dans le coin : même forme si les deux diagonales se superposent */
 var H = 530, PHI = (1 + Math.sqrt(5)) / 2, BLE = "#1a5fa8", ORA = "#b85c00", VER = "#0f7a5c", ROU = "#c8372d";
+/* titre de passage sans sous-titre, centré en hauteur */
+function passage(ctx, W, P, al){ var s = W < 420 ? 24 : 28; while (s > 18 && D.segW(ctx, P, s) > W - 48) s -= 0.5; D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= al; D.seg(ctx, P, 24, 46, s, "left"); ctx.restore(); }
 SFA.sim({
   id:"m4-c04-nombre-or", ch:"c04", tag:"Manipuler",
   titre:"Le rectangle d'or et une équation du 2e degré",
@@ -638,18 +640,17 @@ SFA.sim({
   aRetenir:"Le rectangle restant est semblable au premier si r = 1/(r − 1), soit r² − r − 1 = 0. Δ = 5 et r = (1 + √5)/2 ≈ 1,618 (nombre d'or φ). L'autre solution (1 − √5)/2 ≈ −0,618 est négative : rejetée pour un rapport de longueurs.",
   piege:"Une équation du 2e degré peut avoir une solution sans signification géométrique : un rapport de longueurs est positif, donc on rejette (1 − √5)/2.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 23.4, T0 = 0, G = {}, drag = false, wake = 5, po = 1;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 23, T0 = 0, G = {}, drag = false, wake = 5, po = 1;
     var r = k.slider("Rapport r = a/b", 1.2, 2.2, 0.001, 1.4, "", stop), vue = k.seg("Le rectangle restant", [["pose", "posé dans le coin"], ["suite", "coupes à la suite"]], "pose", stop);
     var demo = D.demo(k, function(){ vue.set("pose"); drive(0); }), ro = k.readouts(["Grand rectangle : a/b", "Reste : b/(a − b)", "Écart entre les deux", "r² − r − 1"]), nt = D.note(k);
     function stop(){ if (demo.on){ if (Math.abs(r.value - PHI) > 1e-9) r.set(Math.round(r.value * 1000) / 1000); } demo.stop(); wake = 3; }
-    function drive(t){ r.set(D.lerp(1.4, PHI, D.ease(D.u(t, 9, 10.7)))); vue.set(t >= 18.3 ? "suite" : "pose"); po = t < 18.3 ? D.ease(D.u(t, 3.3, 4.7)) : 1 - D.ease(D.u(t, 18.4, 19.3)); }
-    var TI = [[0, "Un rectangle moins un carré :", "même forme ?", 1],
+    function drive(t){ r.set(D.lerp(1.4, PHI, D.ease(D.u(t, 10.9, 12.8)))); vue.set(t >= 16.7 ? "suite" : "pose"); po = t < 16.7 ? D.ease(D.u(t, 3.2, 6)) : 1 - D.ease(D.u(t, 16.7, 17.7)); }
+    var TI = [[0, "Un rectangle moins un carré :", "même forme ?"],
       [3.2, "On tourne le reste", "et on le pose dans le coin"],
-      [4.9, [["Rapport 1,4 : "], ["pas la même forme", ROU]], "le reste a un rapport de 2,5"],
-      [8.9, "On allonge le rectangle", ""],
-      [10.9, [["Rapport ≈ 1,618 : "], ["même forme", VER]], "les deux diagonales se superposent"],
-      [14.3, "Une équation : r² − r − 1 = 0", ["r = a/b ; solution positive : (1 + √{5})/2", "solution positive : (1 + √{5})/2"]],
-      [18.3, [["Oui, si "], ["a ≈ 1,618 × b", VER]], ["le nombre d'or : on peut recommencer sans fin", "on peut recommencer sans fin"]]];
+      [6.9, [["Rapport 1,4 : "], ["pas la même forme", ROU]], "le reste a un rapport de 2,5"],
+      [10.9, "On allonge le rectangle"],
+      [12.8, [["Rapport ≈ 1,618 : "], ["même forme", VER]], "les deux diagonales se superposent"],
+      [16.7, [["Oui : ≈ 1,618, "], ["le nombre d'or", VER]], "on peut recommencer sans fin"]];
     c.pointer(function(type, q){ var p = V.pt(q), on = G.xa && Math.abs(p.x - G.xa) < 24 && p.y > G.yt - 20 && p.y < G.yb + 74; if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
       if (type === "down" && on){ stop(); drag = true; G.dx = p.x - G.xa; } if (type === "drag" && drag){ var v = (p.x - G.dx - G.x0) / G.B; if (v > 1.75) v = D.clamp(v, 1.2, 2.2); r.set(D.clamp(Math.round(v * 200) / 200 === 1.62 ? PHI : Math.round(v * 200) / 200, 1.2, 2.2)); } if (type === "up") drag = false; render(); });
     /* plaque : rectangle de centre (x, y), tourné de an, avec chant et ombre ; lev = hauteur au-dessus du banc */
@@ -661,14 +662,15 @@ SFA.sim({
       for (i = 0; x0 + i * B / 10 < x1 - 6; i++){ X = x0 + i * B / 10; D.raw(ctx, function(){ D.line(ctx, [[X, y + 1], [X, y + (i % 10 === 0 ? 11 : i % 5 === 0 ? 9 : 6)]], dk ? "#cfdcee" : "#3d4a5d", i % 5 === 0 ? 1.5 : 1); }); if (i % 5 === 0 && X < x1 - 14 && Math.abs(X - G.xa) > 22) D.raw(ctx, function(){ D.T(ctx, D.nz(i / 10, 1), X, y + 19, {s:12.5, w:800, c:dk ? "#e6eefa" : "#2a3648"}); }); } }
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), R = +r.value, B = Math.min(232, (W - 62) / Math.max(1.68, R)), a = R * B, x0 = Math.max(38, (W - 1.66 * B) / 2), yt = Math.max(90 + (H - 92 - 90 - B - 68) / 2, 98 + (R - 2) * B), yb = yt + B, rp = 1 / (R - 1), ok = Math.abs(R - PHI) < 0.0015, suite = vue.value === "suite", mob = W < 420, cb = dk ? "#3f6ea8" : "#a9c5e6", co = dk ? "#b06a25" : "#f2b878";
       if (x0 + a > W - 22) x0 = Math.max(34, W - 22 - a); G = {x0:x0, xa:x0 + a, yt:yt, yb:yb, B:B, dx:G.dx || 0};
-      if (on && h[3]){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, h[1], 24, 34, W - 46, {s:mob ? 20 : 25, w:800, a:"left"}); D.fit(ctx, h[2], 24, 62, W - 46, {s:mob ? 20 : 25, w:800, a:"left"}); }
-      else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.25));
-      else D.head(ctx, W, ok ? [["Rapport ≈ 1,618 : "], ["même forme", VER]] : [["Rapport " + D.nz(R, 3) + " : "], ["pas la même forme", ROU]], ok ? "c'est le rectangle d'or, r = (1 + √{5})/2" : R > 2.0005 ? "reste trop haut : son rapport est " + D.nz(rp, 3) : Math.abs(R - 2) < 0.0005 ? "le reste est un carré : rapport 1" : "reste trop " + (R < PHI ? "allongé" : "trapu") + " : son rapport est " + D.nz(rp, 3));
+      var alt = 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25), sq = mob ? 25 : 27; if (on && !h[0]){ while (sq > 18 && D.tw(ctx, h[1], sq, 800) > W - 44) sq -= 0.5; D.card(ctx, 10, 10, W - 20, 72); D.T(ctx, h[1], W / 2, 32, {s:sq, w:800}); D.T(ctx, h[2], W / 2, 61, {s:sq, w:800}); }
+      else if (on && !h[2]) passage(ctx, W, [[h[1]]], alt);
+      else if (on) D.head(ctx, W, h[1], h[2], null, alt);
+      else D.head(ctx, W, ok ? [["Rapport ≈ 1,618 : "], ["même forme", VER]] : [["Rapport " + D.nz(R, 3) + " : "], ["pas la même forme", ROU]], ok ? ["rectangle d'or : r² − r − 1 = 0, donc r = (1 + √{5})/2", "r² − r − 1 = 0, donc r = (1 + √{5})/2"] : R > 2.0005 ? "reste trop haut : son rapport est " + D.nz(rp, 3) : Math.abs(R - 2) < 0.0005 ? "le reste est un carré : rapport 1" : "reste trop " + (R < PHI ? "allongé" : "trapu") + " : son rapport est " + D.nz(rp, 3));
       regle(ctx, x0, yb + 15, B, W, dk);
-      var cut = on ? D.u(t, 0.5, 1.8) : 1, sep = on ? (t < 18.3 ? D.ease(D.u(t, 1.9, 2.6)) * (1 - po) : 0) * 12 : 0, w = a - B;
+      var cut = on ? D.u(t, 0.5, 1.8) : 1, sep = on ? (t < 16.7 ? D.ease(D.u(t, 1.9, 2.6)) * (1 - po) : 0) * 12 : 0, w = a - B;
       if (suite && po < 0.02){ /* carrés retirés l'un après l'autre */
-        var nb = on ? Math.floor(1 + (t - 19.3) / 0.42) : 9, X = x0, Y = yt, Wd = a, Ht = B, i, tons = dk ? ["#3f6ea8", "#36608f", "#4b7bb5", "#2f5581"] : ["#a9c5e6", "#bcd2ec", "#9dbbe0", "#cbdcf0"]; plaque(ctx, x0 + a / 2, yt + B / 2, a, B, co, 0, 0, dk);
-        for (i = 0; i < Math.min(9, nb + 1); i++){ var s = Math.min(Wd, Ht), k4 = i % 4, sx, sy; if (s < 5) break; if (k4 === 0){ sx = X; sy = Y; X += s; Wd -= s; } else if (k4 === 1){ sx = X; sy = Y; Y += s; Ht -= s; } else if (k4 === 2){ sx = X + Wd - s; sy = Y; Wd -= s; } else { sx = X; sy = Y + Ht - s; Ht -= s; } var q = on && i === nb && i ? D.u((t - 19.3) / 0.42 % 1, 0, 0.6) : 1; (function(sx, sy, s, i, q){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= q; ctx.fillStyle = D.lin(ctx, sx, sy, sx + s, sy + s, [[0, D.shade(tons[i % 4], 0.2)], [1, tons[i % 4]]]); ctx.fillRect(sx, sy, s, s); ctx.strokeStyle = D.shade(tons[0], -0.4); ctx.lineWidth = 1.1; ctx.strokeRect(sx + 0.5, sy + 0.5, s - 1, s - 1); ctx.restore(); }); })(sx, sy, s, i, q); if (Wd < 1 || Ht < 1) break; }
+        var nb = on ? Math.floor(1 + (t - 17.7) / 0.42) : 9, X = x0, Y = yt, Wd = a, Ht = B, i, tons = dk ? ["#3f6ea8", "#36608f", "#4b7bb5", "#2f5581"] : ["#a9c5e6", "#bcd2ec", "#9dbbe0", "#cbdcf0"]; plaque(ctx, x0 + a / 2, yt + B / 2, a, B, co, 0, 0, dk);
+        for (i = 0; i < Math.min(9, nb + 1); i++){ var s = Math.min(Wd, Ht), k4 = i % 4, sx, sy; if (s < 5) break; if (k4 === 0){ sx = X; sy = Y; X += s; Wd -= s; } else if (k4 === 1){ sx = X; sy = Y; Y += s; Ht -= s; } else if (k4 === 2){ sx = X + Wd - s; sy = Y; Wd -= s; } else { sx = X; sy = Y + Ht - s; Ht -= s; } var q = on && i === nb && i ? D.u((t - 17.7) / 0.42 % 1, 0, 0.6) : 1; (function(sx, sy, s, i, q){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= q; ctx.fillStyle = D.lin(ctx, sx, sy, sx + s, sy + s, [[0, D.shade(tons[i % 4], 0.2)], [1, tons[i % 4]]]); ctx.fillRect(sx, sy, s, s); ctx.strokeStyle = D.shade(tons[0], -0.4); ctx.lineWidth = 1.1; ctx.strokeRect(sx + 0.5, sy + 0.5, s - 1, s - 1); ctx.restore(); }); })(sx, sy, s, i, q); if (Wd < 1 || Ht < 1) break; }
         D.T(ctx, "carré", x0 + B / 2, yt + B / 2, {s:16, w:800, c:BLE}); }
       else { if (cut < 1) plaque(ctx, x0 + a / 2, yt + B / 2, a, B, cb, 0, 0, dk);
         else { plaque(ctx, x0 + B / 2, yt + B / 2, B, B, cb, 0, 0, dk);
@@ -677,15 +679,15 @@ SFA.sim({
           var X0 = x0 + B + w / 2 + sep, Y0 = yt + B / 2, X1 = x0 + B / 2, Y1 = yb - w / 2, lev = Math.sin(Math.PI * po); plaque(ctx, D.lerp(X0, X1, po), D.lerp(Y0, Y1, po) - 26 * lev, w, B, co, -Math.PI / 2 * po, lev, dk); }
         if (on && t < 3.2) D.T(ctx, "carré", x0 + B / 2, yt + B / 2, {s:17, w:800, c:BLE}); if (cut < 1){ var yc = D.lerp(yt - 8, yb + 2, cut); D.raw(ctx, function(){ D.line(ctx, [[x0 + B, yt], [x0 + B, yb]], dk ? "rgba(230,240,255,.5)" : "rgba(25,50,90,.45)", 1.4, [5, 5]); if (cut > 0.05) D.line(ctx, [[x0 + B, yt], [x0 + B, Math.min(yc, yb)]], dk ? "#0c1524" : "#ffffff", 3); }); molette(ctx, x0 + B, yc, dk); }
         /* les deux diagonales, depuis le coin du bas à gauche */
-        var dg = on ? D.ease(D.u(t, 4.9, 5.7)) : suite ? 0 : po; if (dg > 0.01 && po > 0.98){ var xa = x0 + a * dg, yA = yb - B * dg, yR = yb - a * (R - 1) * dg, tt = yR < yb - 1.24 * B ? 1.24 * B / (yb - yR) : 1, xr = x0 + a * dg * tt; yR = yb - (yb - yR) * tt;
+        var dg = on ? D.ease(D.u(t, 6.9, 7.7)) : suite ? 0 : po; if (dg > 0.01 && po > 0.98){ var xa = x0 + a * dg, yA = yb - B * dg, yR = yb - a * (R - 1) * dg, tt = yR < yb - 1.24 * B ? 1.24 * B / (yb - yR) : 1, xr = x0 + a * dg * tt; yR = yb - (yb - yR) * tt;
           if (!ok) D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(xa, yA); ctx.lineTo(xr, yR); ctx.closePath(); ctx.fillStyle = dk ? "rgba(255,120,105,.28)" : "rgba(200,55,45,.20)"; ctx.fill(); });
           D.line(ctx, [[x0, yb], [xa, yA]], ok ? VER : BLE, ok ? 5 : 3.4); if (!ok){ var ui = Math.min(1, B * dg / (xr - x0)); D.line(ctx, [[x0, yb], [x0 + (xr - x0) * ui, yb - (yb - yR) * ui]], ORA, 3.4); if (ui < 1) D.line(ctx, [[x0 + (xr - x0) * ui, yb - (yb - yR) * ui], [xr, yR]], ORA, 2.4, [7, 5]); }
-          else if (on && t < 13){ var gl = (t * 0.9) % 1; D.raw(ctx, function(){ D.disc(ctx, x0 + a * gl, yb - B * gl, 5.5, dk ? "#b6f2d8" : "#ffffff"); }); ctx.strokeStyle = VER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0 + a * gl, yb - B * gl, 5.5, 0, 6.3); ctx.stroke(); } } }
+          else if (on && t < 16.7){ var gl = (t * 0.9) % 1; D.raw(ctx, function(){ D.disc(ctx, x0 + a * gl, yb - B * gl, 5.5, dk ? "#b6f2d8" : "#ffffff"); }); ctx.strokeStyle = VER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0 + a * gl, yb - B * gl, 5.5, 0, 6.3); ctx.stroke(); } } }
       /* repères : b à gauche, a sous la règle, poignée au bord droit */
       D.raw(ctx, function(){ D.arrow(ctx, x0 - 11, yt + B / 2 - 14, x0 - 11, yt, dk ? "#a3b6d2" : "#5f6b7a", 1.5, 7); D.arrow(ctx, x0 - 11, yt + B / 2 + 14, x0 - 11, yb, dk ? "#a3b6d2" : "#5f6b7a", 1.5, 7); }); D.T(ctx, "b", x0 - 11, yt + B / 2, {s:17, w:800});
-      D.line(ctx, [[x0 + a, sep > 0.5 || (on && t > 3.2 && t < 4.7) ? yb + 4 : yt], [x0 + a, yb + 28]], BLE, 1.8); if (!on && !drag) D.appel(ctx, x0 + a, yb + 28, 9, BLE, T0); D.dot(ctx, x0 + a, yb + 28, BLE, 8.5); var ta = "a = " + D.nz(R, 3) + " × b"; if (ok) ta = "a ≈ 1,618 × b"; if (on && t >= 8.9 && t < 10.9) ta = "a"; D.T(ctx, ta, D.clamp(x0 + a, 20 + D.tw(ctx, ta, 15, 800) / 2, W - 16 - D.tw(ctx, ta, 15, 800) / 2), yb + 57, {s:15, w:800, c:BLE});
-      /* carte du bas : les deux rapports, puis l'équation */
-      var y0 = H - 82; D.card(ctx, 10, y0, W - 20, 70); var q0 = !on || t >= 4.9, sg = ok ? " ≈ " : " = ", sr = ok ? " ≈ " : Math.abs(rp * 1000 - Math.round(rp * 1000)) < 1e-6 ? " = " : " ≈ ", bo = !on || t < 8.9 || t >= 10.9, L = on && t >= 14.3 && t < 18.3 ? ["r = ", {f:[["1"], ["r − 1"]]}, "   donc   ", ["r² − r − 1 = 0", VER]] : [[mob ? "" : "grand ", BLE], {f:[["a"], ["b"]], c:BLE}, [sg + D.nz(R, 3), BLE], ["    "], [mob ? "" : "reste ", ORA], {f:[["b"], ["a − b"]], c:ORA}, [q0 && bo ? sr + D.nz(rp, 3) : " = ?", ORA]];
+      D.line(ctx, [[x0 + a, sep > 0.5 || (on && t > 3.2 && t < 6) ? yb + 4 : yt], [x0 + a, yb + 28]], BLE, 1.8); if (!on && !drag) D.appel(ctx, x0 + a, yb + 28, 9, BLE, T0); D.dot(ctx, x0 + a, yb + 28, BLE, 8.5); var ta = "a = " + D.nz(R, 3) + " × b"; if (ok) ta = "a ≈ 1,618 × b"; if (on && t >= 10.9 && t < 12.8) ta = "a"; D.T(ctx, ta, D.clamp(x0 + a, 20 + D.tw(ctx, ta, 15, 800) / 2, W - 16 - D.tw(ctx, ta, 15, 800) / 2), yb + 57, {s:15, w:800, c:BLE});
+      /* carte du bas : les deux rapports,  */
+      var y0 = H - 82; D.card(ctx, 10, y0, W - 20, 70); var q0 = !on || t >= 6.9, sg = ok ? " ≈ " : " = ", sr = ok ? " ≈ " : Math.abs(rp * 1000 - Math.round(rp * 1000)) < 1e-6 ? " = " : " ≈ ", bo = !on || t < 10.9 || t >= 12.8, L = [[mob ? "" : "grand ", BLE], {f:[["a"], ["b"]], c:BLE}, [sg + D.nz(R, 3), BLE], ["    "], [mob ? "" : "reste ", ORA], {f:[["b"], ["a − b"]], c:ORA}, [q0 && bo ? sr + D.nz(rp, 3) : " = ?", ORA]];
       if (on && !bo) L[2] = [" = ?", BLE]; D.eq(ctx, L, W / 2, y0 + 35, {s:mob ? 19.5 : 22, a:"center", mx:W - 44}); V.end();
       var qq = function(v){ return q0 && bo ? v : "?"; }; ro.set(0, bo ? (ok ? "≈ 1,618" : D.nz(R, 3)) : "?"); ro.set(1, qq((sr === " ≈ " ? "≈ " : "") + D.nz(rp, 3))); ro.set(2, qq(ok ? "≈ 0" : D.nz(Math.abs(R - rp), 3))); var g = R * R - R - 1; ro.set(3, qq(ok ? "≈ 0" : D.nz(g, 3)));
       nt(on ? "On retire un carré de côté b : il reste un rectangle de côtés b et a − b." : ok ? "Rectangle d'or : le reste a la même forme que le grand. On peut recommencer sans fin." : R < PHI ? "r est trop petit : le reste est plus allongé que le grand. Allonge la plaque." : "r est trop grand : le reste est moins allongé que le grand. Raccourcis la plaque.", ok && !on ? "ok" : ""); }

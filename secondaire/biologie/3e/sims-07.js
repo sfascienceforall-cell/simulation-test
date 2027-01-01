@@ -458,72 +458,97 @@ SFA.sim({
 /* </v8 b3-c07-coupe-feuille> */
 
 /* ===== 2 · Stomates ===== */
+/* <v8 b3-c07-stomates> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : le dessous d'une feuille en coupe, en grand ; le pore s'ouvre et se ferme, le CO₂ entre (orange), l'eau sort (bleu) ; vue de face et deux barres dessous */
+var KG = 1.55, H = 600, OR = "#c9660f", BL = D.BLUE, VE = D.GREEN;
+function ha(i, j){ var s = Math.sin(i * 127.1 + j * 311.7 + 74.7) * 43758.5453; return s - Math.floor(s); }
 SFA.sim({
   id:"b3-c07-stomates", ch:"c07", tag:"Modèle chiffré · animation",
   titre:"Le dilemme du stomate : respirer ou garder son eau",
   resume:"Lumière, humidité, eau du sol : le stomate s'ouvre ou se ferme. Que gagne la feuille, que perd-elle ?",
-  but:"Règle la lumière, l'humidité de l'air et l'eau disponible dans le sol. Regarde les cellules de garde s'écarter : le CO₂ entre, l'eau sort. Lis l'ouverture, le CO₂ gagné et l'eau perdue.",
+  but:"Règle la lumière et l'eau du sol (sur l'image ou avec les curseurs), puis l'humidité de l'air. Regarde les deux cellules de garde s'écarter : le CO₂ entre, l'eau sort. Compare les deux barres.",
   aRetenir:"Quand les stomates s'ouvrent, le CO₂ entre (nécessaire à la photosynthèse) mais la vapeur d'eau sort (transpiration) : ouvrir, c'est gagner du carbone mais perdre de l'eau. La lumière provoque l'ouverture ; la sécheresse du sol provoque la fermeture, même en plein jour. La nuit, ils sont en général fermés.",
-  piege:"Les plantes ne « respirent » pas seulement la nuit : leurs cellules respirent tout le temps. Et fermer les stomates par temps sec protège l'eau mais bloque aussi la photosynthèse (peu de CO₂ entre). (Modèle qualitatif, valeurs relatives.)",
-  build:function(k,S){
-    var c = k.canvas(0,{ratio:1.0});
-    var li = k.slider("Lumière", 0, 100, 5, 80, "%");
-    var rh = k.slider("Humidité de l'air", 10, 100, 5, 50, "%");
-    var so = k.slider("Eau disponible dans le sol", 0, 100, 5, 80, "%");
-    var ro = k.readouts(["Ouverture des stomates","CO₂ qui entre","Eau perdue","CO₂ gagné pour 1 d'eau perdue"]);
-    var nt = k.note("","");
-    var parts=[], seed=11, aS=0;
-    function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
-    function state(){
-      var Lf = Math.min(1,1.25*li.value/(li.value+25)), Wf = so.value>=40 ? 1 : .05+.95*so.value/40, Hf = .75+.25*Math.min(1,(rh.value-10)/60);
-      if (li.value===0) Lf = 0;
-      var a = Math.max(0,Math.min(1,Lf*Wf*Hf)), vpd = es(25)*(1-rh.value/100), ref = es(25)*.5;
-      return {a:a, co2:a*100, h2o:a*vpd/ref*100, vpd:vpd};
-    }
-    var lp = k.loop(function(dt){
-      var st=state(); aS += (st.a-aS)*Math.min(1,dt*3);
-      if (rnd()<st.co2/100*dt*14) parts.push({t:0,x:.2+rnd()*.6,y:.97,a:0});
-      if (rnd()<st.h2o/100*dt*14) parts.push({t:1,x:.47+rnd()*.06,y:.5,a:0});
-      parts.forEach(function(p){ p.a+=dt; if (p.t===0){ var tx=.5, k1 = p.y>.66 ? 1.2 : 0; p.x += (tx-p.x)*dt*(p.y<.8?2.2:0); p.y -= dt*.22; } else { p.y += dt*.2; p.x += (rnd()-.5)*dt*.1 + (p.y>.64 ? (p.x<.5?-1:1)*dt*.12 : 0); } });
-      parts = parts.filter(function(p){ return p.y>.34 && p.y<1 && p.a<6; });
-      k.redraw();
-    }); lp.play();
-    k.draw(function(){
-      var st=state(), g=c.ctx, W=c.W, H=c.H, tt=Date.now()/1000; c.clear();
-      var sk=g.createLinearGradient(0,0,0,H); sk.addColorStop(0,"#dcecfa"); sk.addColorStop(.6,"#eef6fb"); sk.addColorStop(1,"#f3f8f0"); g.fillStyle=sk; g.fillRect(0,0,W,H);
-      /* vapeur ambiante */
-      g.fillStyle="rgba(120,190,225,.35)"; for (var i=0;i<Math.round(rh.value/3);i++){ var vx=((i*0.618+.1)%1)*W, vy=H*(.65+((i*0.37)%1)*.26); g.beginPath(); g.arc(vx,vy+Math.sin(tt+i)*3,2.2,0,6.3); g.fill(); }
-      /* soleil */
-      var L=li.value/100; D.glow(c,W*.14,H*.1,W*(.12+.2*L),"#f4c542",.2+.5*L); g.beginPath(); g.arc(W*.14,H*.1,12+6*L,0,6.3); g.fillStyle=L>0?"#f7c948":"#9aa4b2"; g.fill();
-      if (L>0) for (i=0;i<7;i++){ var an=i*.9, rr=20+6*L; g.strokeStyle="#f4c542"; g.lineWidth=2; g.globalAlpha=.4+.6*L; g.beginPath(); g.moveTo(W*.14+Math.cos(an)*(rr),H*.1+Math.sin(an)*rr); g.lineTo(W*.14+Math.cos(an)*(rr+8),H*.1+Math.sin(an)*(rr+8)); g.stroke(); g.globalAlpha=1; }
-      if (L===0) D.label(c,"nuit",W*.14,H*.1+30,{size:11,color:P.grey});
-      /* feuille */
-      var ly=H*.3, lh=H*.2;
-      var lg=g.createLinearGradient(0,ly,0,ly+lh); lg.addColorStop(0,"#5fae6b"); lg.addColorStop(1,"#8cc98c"); g.fillStyle=lg; g.fillRect(0,ly,W,lh);
-      g.fillStyle="#1d6a3a"; for (i=0;i<22;i++){ var cx2=((i*.073)%1)*W+8, cy2=ly+8+((i*7)%3)*12+ (i%2)*6; g.beginPath(); g.ellipse(cx2,cy2,6,3.4,0,0,6.3); g.fill(); }
-      g.fillStyle="#d6eccb"; g.fillRect(0,ly+lh,W,H*.04); g.fillStyle="#e7f4de"; g.fillRect(0,ly-H*.03,W,H*.03);
-      g.strokeStyle="#7ba87e"; g.lineWidth=1; g.strokeRect(-1,ly+lh,W+2,H*.04);
-      D.text(c,"intérieur de la feuille (CO₂ utilisé par la photosynthèse)",W/2,ly+lh*.5,{size:11,color:"#0f3d22",halo:"rgba(255,255,255,.7)"});
-      /* stomate : cellules de garde */
-      var cx=W/2, cy=ly+lh+H*.02, gap=2+W*.075*aS, gw=W*.13;
-      g.fillStyle="#2f8f4f"; g.strokeStyle="#1d5a33"; g.lineWidth=2;
-      [-1,1].forEach(function(sd){ g.beginPath(); g.moveTo(cx+sd*gap/2,cy-H*.05); g.bezierCurveTo(cx+sd*(gap/2+gw*.9),cy-H*.05,cx+sd*(gap/2+gw*.9),cy+H*.07,cx+sd*gap/2,cy+H*.07); g.bezierCurveTo(cx+sd*(gap/2+gw*.28),cy+H*.04,cx+sd*(gap/2+gw*.28),cy-H*.02,cx+sd*gap/2,cy-H*.05); g.closePath(); g.fill(); g.stroke(); g.fillStyle="#1d5a33"; g.beginPath(); g.arc(cx+sd*(gap/2+gw*.55),cy+H*.01,3,0,6.3); g.fill(); g.fillStyle="#2f8f4f"; });
-      D.label(c,"cellules de garde",cx-gw*1.8,cy+H*.095,{size:11,color:"#1d5a33"}); D.label(c,"pore",cx+gw*1.5,cy+H*.095,{size:11,color:P.ink});
-      /* particules */
-      parts.forEach(function(p){ var x=p.x*W,y=p.y*H; if (p.t===0){ D.dot(c,x,y,4.2,P.acc); } else { D.dot(c,x,y,3.4,P.teal); } });
-      D.arrow(c,W*.86,H*.7,W*.86,H*.62,P.acc,2.5); D.label(c,"CO₂ entre",W*.97,H*.76,{size:11,color:P.acc,align:"right"});
-      D.arrow(c,W*.14,H*.62,W*.14,H*.72,P.teal,2.5); D.label(c,"vapeur d'eau sort",W*.03,H*.76,{size:11,color:"#0b6a7a",align:"left"});
-      /* sol */
-      var sy=H*.9; g.fillStyle="#7a5232"; g.fillRect(0,sy,W,H-sy); g.fillStyle="rgba(90,170,220,.85)"; g.fillRect(0,H-(H-sy)*so.value/100,W,(H-sy)*so.value/100);
-      D.text(c,"sol : eau disponible "+so.value+" %",W/2,sy+(H-sy)/2,{size:11,color:"#fff",halo:"rgba(40,25,10,.7)"});
-      /* jauge d'ouverture */
-      var gw2=Math.min(150,W*.4); D.rrect(c,W-gw2-10,H*.08,gw2,10,5); g.fillStyle="rgba(255,255,255,.8)"; g.fill(); D.rrect(c,W-gw2-10,H*.08,Math.max(6,gw2*st.a),10,5); g.fillStyle=P.green; g.fill();
-      D.text(c,"ouverture "+S.fmt(st.a*100,0)+" %",W-10,H*.08+22,{size:11.5,color:P.ink,align:"right"});
-      ro.set(0,S.fmt(st.a*100,0)+" %"); ro.set(1,S.fmt(st.co2,0)+" (réf. 100)"); ro.set(2,S.fmt(st.h2o,0)+" (réf. 100)"); ro.set(3, st.h2o>0.5 ? S.fmt(st.co2/st.h2o,2) : "—");
-      nt.set(li.value===0 ? "La nuit (pas de lumière), les stomates sont fermés : presque plus d'échanges." : so.value<40 ? "Sol sec : la plante ferme ses stomates pour garder son eau, même en pleine lumière. Elle perd moins d'eau, mais fait moins de photosynthèse." : rh.value<30 ? "Air très sec : l'eau s'échappe vite, la plante risque de se faner. Plus l'air est sec, plus chaque stomate ouvert coûte cher en eau." : rh.value>=95 ? "Air presque saturé de vapeur : très peu d'eau s'échappe, même avec des stomates ouverts. Le CO₂ entre sans coûter d'eau." : st.a>.7 ? "Stomates bien ouverts : beaucoup de CO₂ entre, mais beaucoup d'eau s'échappe aussi." : "Ouverture partielle : compromis entre gain de CO₂ et perte d'eau.","ok");
-    });
+  piege:"Les plantes ne « respirent » pas seulement la nuit : leurs cellules respirent tout le temps. Et fermer les stomates par temps sec protège l'eau mais bloque aussi la photosynthèse (peu de CO₂ entre). (Modèle qualitatif : 100 % = pore grand ouvert, air à 50 % d'humidité.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.6, T0 = 0, G = {}, drag = null, mem = {}, aS = 0.873;
+    var li = k.slider("Lumière", 0, 100, 5, 80, "%", stop), rh = k.slider("Humidité de l'air", 10, 100, 5, 50, "%", stop), so = k.slider("Eau disponible dans le sol", 0, 100, 5, 80, "%", stop);
+    var demo = D.demo(k, function(){ rh.set(50); drive(0); }), ro = k.readouts(["Ouverture des stomates", "CO₂ qui entre", "Eau perdue", "CO₂ gagné pour 1 d'eau perdue"]), nt = D.note(k), sC = true, sE = true, sol = 80, vis = 1;
+    function stop(){ demo.stop(); sC = sE = true; vis = 1; }
+    /* modèle : ouverture a ; le CO₂ entre comme a ; l'eau sort comme a et comme la sécheresse de l'air */
+    function etat(l, h, w){ var Lf = l <= 0 ? 0 : Math.min(1, 1.25 * l / (l + 25)), Wf = w >= 40 ? 1 : 0.05 + 0.95 * w / 40, Hf = 0.75 + 0.25 * Math.min(1, (h - 10) / 60), a = D.clamp(Lf * Wf * Hf, 0, 1); return {a:a, co2:a * 100, h2o:a * (1 - h / 100) / 0.5 * 100}; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ sol = t < 12 ? 80 : D.lerp(80, 5, D.ease(D.u(t, 12.2, 14.4))); li.set(80); so.set(Math.round(sol / 5) * 5); sC = t >= 3.4 && t < 12 || t >= 14.8; sE = t >= 7.8 && t < 12 || t >= 14.8; vis = Math.min(1, 1 - D.u(t, TF - 0.4, TF)); if (t < TF - 0.4 && vis < 1) vis = 1; }
+    var TI = [[0, "Une feuille ferme ses pores : pourquoi ?", ""],
+      [3.4, [["Pore ouvert : "], ["le CO₂ entre", OR]], ["la feuille en a besoin pour la photosynthèse", "il sert à la photosynthèse"]],
+      [7.8, [["Mais "], ["l'eau s'échappe", BL]], ["par le même pore, sous forme de vapeur"]],
+      [12, "Le sol devient sec", ""],
+      [14.8, [["Pore presque fermé : "], ["6 fois moins d'eau", BL]], ["et 6 fois moins de CO₂ : 15 % au lieu de 87 %"]],
+      [19.2, [["Pour "], ["garder son eau", BL], [" quand le sol est sec"]], ["en échange, elle reçoit moins de CO₂ pour la photosynthèse", "en échange, elle reçoit moins de CO₂"]]];
+    /* ---- gestes : les deux réglettes de l'image ---- */
+    c.cv.style.touchAction = "pan-y"; c.pointer(function(type, q){ var p = V.pt(q), on = 0; if (!G.R) return; G.R.forEach(function(r, i){ if (Math.abs(p.y - r.y) < 24 && p.x > r.x0 - 16 && p.x < r.x1 + 16) on = i + 1; });
+      if (type === "move"){ c.cv.style.cursor = on ? "ew-resize" : "default"; return; }
+      if (type === "down" && on){ drag = on; stop(); } if ((type === "down" || type === "drag") && drag){ var r = G.R[drag - 1], v = Math.round(D.clamp((p.x - r.x0) / (r.x1 - r.x0), 0, 1) * 20) * 5; (drag === 1 ? li : so).set(v); } if (type === "up") drag = null; });
+    /* ---- dessin ---- */
+    function co2(ctx, x, y, a, r, al){ ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(a); D.disc(ctx, -r * 1.15, 0, r * 0.86, "#e8862f"); D.disc(ctx, r * 1.15, 0, r * 0.86, "#e8862f"); D.disc(ctx, 0, 0, r, "#8f4206"); D.disc(ctx, -r * 0.3, -r * 0.3, r * 0.3, "rgba(255,255,255,.4)"); ctx.restore(); }
+    function eau(ctx, x, y, a, r, al){ ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(a); D.disc(ctx, -r * 0.85, r * 0.62, r * 0.55, "#a9d4f5"); D.disc(ctx, r * 0.85, r * 0.62, r * 0.55, "#a9d4f5"); D.disc(ctx, 0, 0, r, "#2077c9"); D.disc(ctx, -r * 0.3, -r * 0.34, r * 0.3, "rgba(255,255,255,.55)"); ctx.restore(); }
+    function blob(ctx, x, y, r, n, e){ var i, P = []; for (i = 0; i < 9; i++){ var a = i / 9 * 6.2832, q = r * (1 + (ha(n, i) - 0.5) * 0.16); P.push([x + Math.cos(a) * q * (1 + (e || 0)), y + Math.sin(a) * q]); } ctx.beginPath(); for (i = 0; i < 9; i++){ var A = P[i], B = P[(i + 1) % 9], m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; if (!i) ctx.moveTo((P[8][0] + A[0]) / 2, (P[8][1] + A[1]) / 2); ctx.quadraticCurveTo(A[0], A[1], m[0], m[1]); } ctx.closePath(); }
+    function chloro(ctx, x, y, a, s){ ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, 7.2 * s, 4.3 * s, 0, 0, 6.2832); ctx.fillStyle = D.lin(ctx, 0, -4 * s, 0, 4 * s, [[0, "#4fae55"], [1, "#22763a"]]); ctx.fill(); ctx.strokeStyle = "rgba(15,70,35,.45)"; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); }
+    function cellule(ctx, x, y, r, n, e){ ctx.save(); ctx.shadowColor = "rgba(30,80,40,.28)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; blob(ctx, x, y, r, n, e); ctx.fillStyle = D.rad(ctx, x - r * 0.3, y - r * 0.35, r * 0.1, r * 1.3, [[0, "#eefadf"], [0.6, "#c9e8b2"], [1, "#96cb86"]]); ctx.fill(); ctx.restore(); blob(ctx, x, y, r, n, e); ctx.strokeStyle = "#5c9a58"; ctx.lineWidth = 2; ctx.stroke(); var i, m = Math.round(r / 5.2); for (i = 0; i < m; i++){ var a = (i + ha(n, i + 20) * 0.5) / m * 6.2832; chloro(ctx, x + Math.cos(a) * r * 0.72 * (1 + (e || 0)), y + Math.sin(a) * r * 0.72, a + 1.5708, r / 38); } }
+    /* cellule de garde en coupe : s = −1 à gauche, 1 à droite ; paroi épaisse du côté du pore */
+    function garde(ctx, x, y, s, a){ var w = D.lerp(47, 42, a), h = D.lerp(37, 46, a), i; ctx.save(); ctx.translate(x, y); ctx.scale(s * KG, KG); function P(){ ctx.beginPath(); ctx.moveTo(0, -h * 0.30); ctx.bezierCurveTo(w * 0.10, -h * 0.66, w * 0.86, -h * 0.66, w, -h * 0.18); ctx.bezierCurveTo(w * 1.05, h * 0.10, w * 0.96, h * 0.52, w * 0.60, h * 0.54); ctx.bezierCurveTo(w * 0.34, h * 0.56, w * 0.08, h * 0.50, 0, h * 0.30); ctx.quadraticCurveTo(w * (0.02 + 0.08 * a), 0, 0, -h * 0.30); ctx.closePath(); }
+      ctx.save(); ctx.shadowColor = "rgba(20,70,40,.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; P(); ctx.fillStyle = D.rad(ctx, w * 0.42, -h * 0.20, 2, w * 0.85, [[0, "#d6f2bf"], [0.55, "#8fd084"], [1, "#4fa35c"]]); ctx.fill(); ctx.restore(); P(); ctx.strokeStyle = "#1f6b3a"; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(2.5, -h * 0.29); ctx.quadraticCurveTo(w * (0.04 + 0.08 * a) + 2, 0, 2.5, h * 0.29); ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(2, h * 0.30); ctx.quadraticCurveTo(-3, h * 0.44, -4, h * 0.56); ctx.stroke();
+      D.disc(ctx, w * 0.55, 0, 6.2, "#7fb0c9"); D.disc(ctx, w * 0.53, -1, 2.4, "#4d86a5"); [[0.34, -0.33], [0.72, -0.32], [0.80, 0.22], [0.42, 0.32]].forEach(function(q){ chloro(ctx, q[0] * w, q[1] * h, q[0] * 2, 0.72); }); ctx.restore(); }
+    /* stomate vu de face */
+    function face(ctx, x, y, s, a, dk){ ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, 0, 46, 0, 6.2832); ctx.fillStyle = dk ? "#24405a" : "#e4f2d8"; ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = dk ? "#456a8a" : "#a9cb98"; ctx.lineWidth = 1.6; [[-60, -8, -38, -18, -26, 2], [60, 8, 38, 18, 26, -2], [-14, 60, -6, 46, 2, 31], [16, -60, 6, -46, -2, -31], [-50, 40, -36, 26, -22, 22], [50, -40, 36, -26, 22, -22]].forEach(function(q){ ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(q[2], q[3], q[4], q[5]); ctx.stroke(); }); ctx.restore();
+      var g = 0.6 + 8.4 * a, w = 15 + 3 * a; ctx.beginPath(); ctx.ellipse(0, 0, g, 20, 0, 0, 6.2832); ctx.fillStyle = dk ? "#050b14" : "#173a2a"; ctx.fill(); [-1, 1].forEach(function(z){ ctx.save(); ctx.scale(z, 1); ctx.beginPath(); ctx.moveTo(0, -31); ctx.bezierCurveTo(w * 1.1 + g, -33, w + g * 1.5, -12, w + g * 1.5, 0); ctx.bezierCurveTo(w + g * 1.5, 12, w * 1.1 + g, 33, 0, 31); ctx.lineTo(0, 20); ctx.bezierCurveTo(g * 1.1, 15, g * 1.1, 8, g, 0); ctx.bezierCurveTo(g * 1.1, -8, g * 1.1, -15, 0, -20); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, 0, w + g * 1.5, 0, [[0, "#3f9450"], [0.5, "#8ed083"], [1, "#4f9f58"]]); ctx.fill(); ctx.strokeStyle = "#1f6b3a"; ctx.lineWidth = 1.8; ctx.stroke(); [-18, -7, 7, 18].forEach(function(u, i){ chloro(ctx, g + w * (0.46 + (i % 3 ? 0.06 : 0)) - Math.abs(u) * 0.12, u, 1.57, 0.55); }); ctx.restore(); }); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), dk = D.dk(ctx), mob = W < 420, on = demo.on, t = demo.t, l = li.value, h = rh.value, w = on ? sol : so.value, e = etat(l, h, w), a = aS, i, ti = D.titre(t, TI); ctx.save(); ctx.globalAlpha *= vis;
+      if (on) D.head(ctx, W, ti[1], ti[2], null, D.u(t, ti[0], ti[0] + 0.3));
+      else if (l === 0) D.head(ctx, W, [["Nuit : "], ["pore fermé", VE]], ["sans lumière, pas de photosynthèse : autant garder l'eau", "sans lumière, pas besoin de CO₂"]);
+      else if (w < 40) D.head(ctx, W, [["Sol sec : pore ouvert à "], [D.fx(e.a * 100, 0) + " %", VE]], ["la feuille garde son eau, mais elle reçoit moins de CO₂", "elle garde son eau, mais reçoit moins de CO₂"]);
+      else D.head(ctx, W, [["CO₂ : " + D.fx(e.co2, 0) + " %", OR], [" · "], ["eau : " + D.fx(e.h2o, 0) + " %", BL]], [h >= 95 ? "air humide : presque pas d'eau perdue" : h < 30 ? "air sec : l'eau s'échappe plus vite" : e.a > 0.7 ? "pore bien ouvert : le CO₂ entre, l'eau sort" : "pore à moitié ouvert : un compromis"]);
+      /* ---- coupe de la feuille ---- */
+      var X0 = 10, Y0 = 92, LW = W - 20, LH = 316, cx = W / 2, yE = 264, gap = 2 + 46 * a, gw = D.lerp(47, 42, a) * KG; D.card(ctx, X0, Y0, LW, LH);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, X0, Y0, LW, LH, 12); ctx.clip();
+        ctx.fillStyle = dk ? D.lin(ctx, 0, 300, 0, 408, [[0, "#1c3350"], [1, "#122339"]]) : D.lin(ctx, 0, 300, 0, 408, [[0, "#e6f2fb"], [1, "#cfe4f5"]]); ctx.fillRect(X0, Y0, LW, LH); ctx.fillStyle = dk ? "#2a4a3c" : "#f3faea"; ctx.fillRect(X0, Y0, LW, yE - Y0 + 8);
+        D.Q.calque(mem, ctx, W, H, "feuille", function(x){ D.raw(x, function(){ x.save(); D.rr(x, X0, Y0, LW, LH, 12); x.clip(); [[-2, 106, 37], [-84, 114, 41], [84, 112, 42], [-170, 118, 42], [170, 118, 41], [-256, 116, 42], [256, 114, 42], [-44, 70, 36], [46, 70, 36], [-196, 198, 34, 0.06], [134, 192, 33, 0.06], [214, 196, 35], [-280, 200, 36], [296, 200, 36]].forEach(function(q, n){ cellule(x, cx + q[0], q[1], q[2], n + 1, q[3]); });
+          x.restore(); }); }, null);
+        /* lumière et obscurité sur les tissus */
+        if (l > 0){ for (i = 0; i < 6; i++){ var rx = X0 + LW * (i + 0.2) / 6; ctx.beginPath(); ctx.moveTo(rx, Y0); ctx.lineTo(rx + 30, Y0); ctx.lineTo(rx + 2, yE - 30); ctx.lineTo(rx - 44, yE - 30); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, Y0, 0, yE - 30, [[0, "rgba(255,214,70," + (0.42 * l / 100).toFixed(3) + ")"], [1, "rgba(255,214,70,0)"]]); ctx.fill(); } }
+        /* épiderme : cellules incolores, cuticule dessous */
+        [-1, 1].forEach(function(s){ var x0 = cx + s * (gap / 2 + gw - 3), xe = s > 0 ? W - 6 : 6, n, xa = x0, P = [150, 236, 320]; for (n = 0; n < 3; n++){ var xb = cx + s * P[n]; if (s > 0 ? xa > xe : xa < xe) break; var l0 = Math.min(xa, xb), ww = Math.abs(xb - xa); D.rr(ctx, l0, yE - 28, ww, 58, 14); ctx.fillStyle = D.lin(ctx, 0, yE - 28, 0, yE + 30, [[0, "#f7fcef"], [0.5, "#e3f1d3"], [1, "#c8dfb4"]]); ctx.fill(); ctx.strokeStyle = "#86ad72"; ctx.lineWidth = 1.8; ctx.stroke(); D.disc(ctx, l0 + ww / 2, yE + 3, 7, "#a9c9d6"); xa = xb; }
+          ctx.strokeStyle = "#c79a2e"; ctx.lineWidth = 4.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx + s * (gap / 2 + gw * 0.8), yE + 32.5); ctx.lineTo(xe, yE + 32.5); ctx.stroke(); });
+        garde(ctx, cx - gap / 2, yE, -1, a); garde(ctx, cx + gap / 2, yE, 1, a);
+        if (l < 30){ ctx.fillStyle = "rgba(8,20,48," + (0.5 * (1 - l / 30)).toFixed(3) + ")"; ctx.fillRect(X0, Y0, LW, LH); }
+        /* molécules : chacune passe par le pore ; leur nombre suit le débit */
+        var L2 = Math.min(LW / 2 - 16, 190), N = 15, f = a, fe = a * (1 - h / 100) / 0.5; function voie(u, P){ var q = u * (P.length - 1), j = Math.min(P.length - 2, Math.floor(q)), z = q - j, A = P[Math.max(0, j - 1)], B = P[j], C = P[j + 1], E = P[Math.min(P.length - 1, j + 2)]; return [0, 1].map(function(m){ return 0.5 * (2 * B[m] + (C[m] - A[m]) * z + (2 * A[m] - 5 * B[m] + 4 * C[m] - E[m]) * z * z + (3 * B[m] - A[m] - 3 * C[m] + E[m]) * z * z * z); }); }
+        for (i = 0; i < N; i++){ var p = T0 / 5.2 + i / N + 20, cy = Math.floor(p), u = p % 1, r1 = ha(i, cy % 97), r2 = ha(i + 40, cy % 89), z = (r1 - 0.5) * gap * 0.46, al = D.clamp((f * 1.02 - ha(i + 7, cy % 83)) * 9, 0, 1) * Math.min(1, u * 10, (1 - u) * 9); if (al > 0.02){ var q = voie(u, [[cx - 34 - L2 * (0.15 + 0.75 * r2), 398], [cx - 20 - 40 * r2, 350], [cx + z, yE + 36], [cx + z, yE - 30], [cx + (r1 - 0.42) * 46, 192], [cx + (r1 < 0.45 ? -1 : 1) * (28 + 44 * r2), 158]]); co2(ctx, q[0], q[1], T0 * (r2 - 0.5) * 3 + i, 5.6, al); }
+          p = T0 / 4.6 + (i + 0.5) / N + 20; cy = Math.floor(p); u = p % 1; r1 = ha(i + 11, cy % 97); r2 = ha(i + 52, cy % 89); z = (r1 - 0.5) * gap * 0.46; al = D.clamp((fe * 1.02 - ha(i + 17, cy % 83) * (fe > 1 ? 1.02 : 1)) * 9, 0, 1) * Math.min(1, u * 10, (1 - u) * 6); if (al > 0.02){ q = voie(u, [[cx + (r2 - 0.5) * 120, 158], [cx + (r2 - 0.4) * 46, 194], [cx + z, yE - 30], [cx + z, yE + 36], [cx + 20 + 40 * r2, 350], [cx + 34 + L2 * (0.15 + 0.8 * r2), 402]]); eau(ctx, q[0], q[1], T0 * (r1 - 0.5) * 3, 5.4, al); } }
+        /* CO₂ toujours présent dehors */
+        for (i = 0; i < 4; i++) co2(ctx, cx - L2 * (0.25 + 0.2 * i) + 8 * Math.sin(T0 * 0.6 + i * 2), 352 + (i % 2) * 14 + 4 * Math.cos(T0 * 0.5 + i), T0 * 0.4 + i, 5.6, 0.8);
+        ctx.restore(); });
+      /* étiquettes */
+      D.tag(ctx, "dans la feuille", 20, 109, {a:"left", s:13, c:"#2b6a3a"}); D.tag(ctx, mob ? "air, " + h + " % d'humidité" : "dehors : air à " + h + " % d'humidité", 20, 391, {a:"left", s:13, c:"#34618c"});
+      var hi = dk ? "#22412f" : "#f4f9e6", hd = dk ? "#16283f" : "#e0eefa", xg = cx - gap / 2 - gw * 0.55; D.line(ctx, [[xg, yE - 26], [xg - 6, 210]], VE, 1.6); D.T(ctx, "cellule de garde", Math.max(xg + 24, 140), 200, {s:14, w:800, c:VE, a:"right", halo:hi});
+      if (a > 0.02){ ctx.save(); ctx.globalAlpha *= D.clamp(a * 4, 0.45, 1); var t1 = "le CO₂ entre", t2 = "l'eau sort", w1 = D.tw(ctx, t1, 15, 800), w2 = D.tw(ctx, t2, 15, 800); D.T(ctx, t1, Math.max(cx - 84, 22 + w1), 322, {s:15, w:800, c:OR, a:"right", halo:hd}); D.T(ctx, t2, Math.min(cx + 84, W - 22 - w2), 322, {s:15, w:800, c:BL, a:"left", halo:hd}); ctx.restore(); }
+      /* ---- deux réglettes ---- */
+      D.card(ctx, 10, 418, W - 20, 54); G.R = [0, 1].map(function(j){ var x0 = j ? W / 2 + 14 : 30, x1 = j ? W - 30 : W / 2 - 14, v = j ? w : l, x = x0 + (x1 - x0) * v / 100, y = 455, co = j ? BL : "#b57a00"; D.T(ctx, (j ? "eau du sol : " : "lumière : ") + D.fx(v, 0) + " %", x0 - 6, 434, {s:14.5, w:800, c:co, a:"left"}); D.raw(ctx, function(){ D.line(ctx, [[x0, y], [x1, y]], dk ? "#2b3d58" : "#dde4ec", 7); }); if (x > x0) D.line(ctx, [[x0, y], [x, y]], j ? "#4b97dc" : "#f2bb2f", 7); if (!on && !drag) D.appel(ctx, x, y, 9, co, T0 + j * 0.4); D.dot(ctx, x, y, co, 8); return {x0:x0, x1:x1, y:y}; });
+      /* ---- vue de face et bilan ---- */
+      D.card(ctx, 10, 482, W - 20, 108); var xf = mob ? 62 : 74; D.raw(ctx, function(){ face(ctx, xf, 526, 0.83, a, dk); }); D.T(ctx, sC || sE ? "ouvert à " + D.fx(e.a * 100, 0) + " %" : "vu de face", xf, 578, {s:13.5, w:800, c:VE});
+      var bx = mob ? 124 : 150, bw = W - bx - (mob ? 74 : 84), mx = 180; [["CO₂ qui entre", a * 100, OR, "#e8862f", sC, e.co2], ["eau perdue", a * (1 - h / 100) / 0.5 * 100, BL, "#4b97dc", sE, e.h2o]].forEach(function(q, j){ var y = 516 + j * 45; D.T(ctx, q[0], bx, y - 16, {s:14.5, w:800, c:q[2], a:"left"}); D.raw(ctx, function(){ D.rr(ctx, bx, y - 6, bw, 15, 7); ctx.fillStyle = dk ? "#24364f" : "#eef2f6"; ctx.fill(); D.rr(ctx, bx, y - 6, Math.max(3, bw * Math.min(1, q[1] / mx)), 15, 7); ctx.fillStyle = D.lin(ctx, 0, y - 6, 0, y + 9, [[0, D.shade(q[3], 0.22)], [1, q[3]]]); ctx.fill(); });
+        D.line(ctx, [[bx + bw * 100 / mx, y - 9], [bx + bw * 100 / mx, y + 12]], D.MUT, 1.3, [3, 2]); D.T(ctx, q[4] ? D.fx(q[5], 0) + " %" : "?", W - 24, y + 1, {s:19, w:900, c:q[2], a:"right"}); }); D.T(ctx, "100 %", bx + bw * 100 / mx, 581, {s:12.5, w:700, c:D.MUT});
+      ctx.restore(); V.end();
+      /* cases et note */
+      ro.set(0, sC || sE ? D.fx(e.a * 100, 0) + " %" : "?"); ro.set(1, sC ? D.fx(e.co2, 0) + " %" : "?"); ro.set(2, sE ? D.fx(e.h2o, 0) + " %" : "?"); ro.set(3, sC && sE ? e.h2o > 0.5 ? D.fx(e.co2 / e.h2o, 2) : "—" : "?");
+      nt(on && !(sC && sE) ? (t < 3.4 ? "Ce pore s'appelle un <b>stomate</b> : deux cellules de garde, et un trou entre elles." : t < 12 ? "Le CO₂ de l'air entre par le pore ouvert et va jusqu'aux cellules vertes." : "L'eau du sol diminue : les cellules de garde se dégonflent et se rapprochent.") : l === 0 ? "La nuit, sans lumière, les stomates sont fermés : presque plus d'échanges." : w < 40 ? "Sol sec : la plante ferme ses stomates pour <b>garder son eau</b>, même en pleine lumière. Elle perd moins d'eau, mais elle fait moins de photosynthèse." : h < 30 ? "Air très sec : l'eau s'échappe vite, la plante risque de se faner. Plus l'air est sec, plus un stomate ouvert coûte cher en eau." : h >= 95 ? "Air presque saturé de vapeur : très peu d'eau s'échappe, même avec des stomates ouverts. Le CO₂ entre sans coûter d'eau." : e.a > 0.7 ? "Stomates bien ouverts : beaucoup de CO₂ entre, mais beaucoup d'eau s'échappe aussi." : "Ouverture partielle : un compromis entre le CO₂ gagné et l'eau perdue.", "ok"); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); aS = etat(li.value, rh.value, sol).a; } else aS += (etat(li.value, rh.value, so.value).a - aS) * Math.min(1, dt * 4); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c07-stomates> */
 
 /* ===== 3 · Transpiration ===== */
 SFA.sim({

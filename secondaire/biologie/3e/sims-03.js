@@ -420,67 +420,105 @@ SFA.sim({
 /* </v8 b3-c03-voyage-repas> */
 
 /* ===== 2 · Activité de l'amylase ===== */
+/* <v8 b3-c03-amylase> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : un tube d'amidon au bain thermostaté ; dans la loupe, l'amylase en volume coupe les chaînes, et se déplie quand on la chauffe trop */
+var H = 620, AMY = "#6236c4", AMI = "#b8740a", K0 = .35;      /* K0 en 1/min à l'optimum : demi-temps ≈ 2 min */
 SFA.sim({
   id:"b3-c03-amylase", ch:"c03", tag:"Modèle chiffré",
   titre:"L'amylase : température, pH et vitesse de digestion",
-  resume:"Règle la température et le pH d'un tube d'amidon avec de l'amylase : à quelle vitesse l'amidon disparaît-il ?",
-  but:"Fais varier la température et le pH, puis lance le film : regarde l'amylase couper les longues chaînes d'amidon en petits sucres (le tube vire du bleu-noir au brun avec l'iode). Les graphes donnent l'activité de l'enzyme et l'amidon restant.",
+  resume:"Un tube d'amidon et de salive dans un bain à 4, 37 ou 60 °C : regarde l'amylase couper l'amidon au ralenti, à pleine vitesse, ou se déplier pour de bon.",
+  but:"Glisse le curseur du thermomètre (ou les réglages) pour changer la température et le pH : l'amylase coupe les longues chaînes d'amidon en petits sucres, et le tube passe du bleu-noir au brun-jaune avec l'iode. Chauffe au-delà de 55 °C, puis refroidis : que se passe-t-il ?",
   aRetenir:"Une enzyme a un optimum de température et de pH (amylase salivaire : environ 37 °C et pH 7). Le froid la ralentit sans la détruire ; la chaleur excessive la détruit pour de bon (dénaturation). Un pH trop acide ou trop basique la rend inefficace.",
   piege:"Une enzyme n'est pas un être vivant et ne « meurt » pas au froid : à 4 °C elle est seulement très lente, et redevient active si on réchauffe. À 60 °C elle est dénaturée : même refroidie, elle ne refonctionne plus. (Courbes simplifiées.)",
-  build:function(k,S){
-    var cm = k.canvas(0,{ratio:.62}), c1 = k.canvas(170), c2 = k.canvas(170);
-    var tt = k.slider("Température", 0, 70, 1, 37, "°C");
-    var ph = k.slider("pH du tube", 1, 11, .2, 7, "");
-    var vue = k.seg("Courbe du haut", [["T","Selon la température"],["pH","Selon le pH"]], "T");
-    k.button("Conditions optimales", function(){ tt.set(37); ph.set(7); });
-    var tm = k.slider("Temps du film", 0, 30, .5, 0, "min");
-    var play=false, seed=8, EZ=[], BOND=[];
-    function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
-    for (var qi=0; qi<14*9; qi++) BOND.push(rnd());
-    for (qi=0; qi<6; qi++) EZ.push({x:rnd(),y:rnd(),vx:(rnd()-.5)*.1,vy:(rnd()-.5)*.1});
-    k.button("Lancer le film", function(){ if (tm.value>=30) tm.set(0); play=true; lp.play(); }, true);
-    var lp = k.loop(function(dt){ if (play){ var nt2=tm.value+dt*3; if (nt2>=30){ nt2=30; play=false; } tm.set(nt2); } EZ.forEach(function(e){ e.vx+=(rnd()-.5)*dt*.6; e.vy+=(rnd()-.5)*dt*.6; e.x+=e.vx*dt; e.y+=e.vy*dt; if(e.x<.05||e.x>.95)e.vx*=-1; if(e.y<.08||e.y>.9)e.vy*=-1; }); k.redraw(); }); lp.play();
-    var ro = k.readouts(["Activité de l'enzyme","Temps pour que l'iode ne bleuisse plus","État de l'enzyme"]);
-    var nt = k.note("","");
-    var K0 = .35;                                 /* 1/min à l'optimum : demi-temps ≈ 2 min */
-    function kk(){ return K0*actT(tt.value)*actPH(ph.value,7,1.4); }
-    function tube(A,kv,den,part){
-      var g=cm.ctx, W=cm.W, H=cm.H, rem=Math.exp(-kv*tm.value); cm.clear();
-      var tx=W*.06, ty=H*.06, tw=W*.88, th=H*.88; g.save(); D.rrect(cm,tx,ty,tw,th,16); g.clip();
-      var col=rem>.66?"#3b3a78":rem>.2?"#7a6a8a":rem>.05?"#b99a6a":"#d9ad5a"; g.fillStyle=col; g.globalAlpha=.28; g.fillRect(tx,ty,tw,th); g.globalAlpha=1;
-      /* chaînes d'amidon */
-      for (var r=0;r<14;r++){ var cy=ty+th*(.08+.84*(r+.5)/14), x0=tx+tw*(.08+((r*37)%7)/7*.12);
-        for (var j=0;j<9;j++){ var bx=x0+j*tw*.095, by=cy+Math.sin(j*.9+r)*3, cut=BOND[r*9+j]>rem; if (j>0 && !cut){ g.strokeStyle="#b8860b"; g.lineWidth=2.5; g.beginPath(); g.moveTo(bx-tw*.095,cy+Math.sin((j-1)*.9+r)*3); g.lineTo(bx,by); g.stroke(); }
-          var off = cut?(rnd()>2?0:0):0; g.beginPath(); g.arc(bx+(cut?((BOND[r*9+j]*13)%1-.5)*14*(1-rem):0),by+(cut?((BOND[r*9+j]*7)%1-.5)*10*(1-rem):0),5,0,6.3); g.fillStyle=cut?"#f6c453":"#e0a526"; g.fill(); g.strokeStyle="#8a5f08"; g.lineWidth=1; g.stroke(); } }
-      /* enzymes */
-      EZ.forEach(function(e,i){ var ex=tx+e.x*tw, ey=ty+e.y*th, rr=H*.055; g.save(); g.translate(ex,ey); g.fillStyle=den?"#8a8f99":A<.05?"#a9a2c4":"#6236c4"; g.strokeStyle="#2e1a66"; g.lineWidth=1.4; g.beginPath();
-        if (den){ for (var q=0;q<10;q++){ var an=q/10*6.283, rv=rr*(q%2?.55:1.15); g.lineTo(Math.cos(an)*rv,Math.sin(an)*rv); } } else { g.arc(0,0,rr,.5,6.283-.5); g.lineTo(0,0); }
-        g.closePath(); g.fill(); g.stroke(); g.restore(); });
-      g.restore(); D.rrect(cm,tx,ty,tw,th,16); g.strokeStyle="#9fb0c4"; g.lineWidth=3; g.stroke();
-      D.label(cm,"amidon : "+S.fmt(rem*100,0)+" %  ·  temps "+S.fmt(tm.value,1)+" min",tx+10,ty+16,{size:11.5,color:P.ink,align:"left",fill:"rgba(255,255,255,.85)"});
-      D.label(cm,"iode : "+(rem>.66?"bleu-noir":rem>.2?"bleu-violet":rem>.05?"brun-jaune":"brun-jaune (plus d'amidon)"),tx+10,ty+th-14,{size:11,color:"#3b3a78",align:"left",fill:"rgba(255,255,255,.85)"});
-      D.label(cm,den?"enzyme dénaturée":A<.05?"enzyme inactive":"amylase active",tx+tw-10,ty+16,{size:11,color:den?P.red:P.violet,align:"right"});
-    }
-    k.draw(function(){
-      var A = actT(tt.value)*actPH(ph.value,7,1.4);
-      var kv0 = K0*actT(tt.value)*actPH(ph.value,7,1.4); tube(A,kv0,tt.value>=55,tt.value>=45&&tt.value<55);
-      c1.clear(); var byT = vue.value==="T";
-      var ax = D.axes(c1,{x0:byT?0:1,x1:byT?70:11,y0:0,y1:1.1,xl:byT?"température (°C)":"pH",yl:"activité relative",stepY:.25,stepX:byT?10:1,l:50});
-      D.fn(c1,ax,function(x){ return byT ? actT(x)*actPH(ph.value,7,1.4) : actT(tt.value)*actPH(x,7,1.4); },P.acc,3);
-      D.dot(c1,ax.X(byT?tt.value:ph.value),ax.Y(A),6,P.violet);
-      c2.clear(); var kv = kk();
-      var bx = D.axes(c2,{x0:0,x1:30,y0:0,y1:100,xl:"temps (min)",yl:"amidon restant (%)",stepX:5,stepY:25,l:50});
-      D.fn(c2,bx,function(x){ return 100*Math.exp(-kv*x); },P.amber,3);
-      D.dot(c2,bx.X(tm.value),bx.Y(100*Math.exp(-kv*tm.value)),6,P.violet);
-      D.line(c2,bx.L,bx.Y(5),bx.R,bx.Y(5),P.grey,1.2,[5,4]); T(c2,"5 % : l'iode ne bleuit plus",bx.R-4,bx.Y(30),{size:12,align:"right",color:P.grey});
-      var tdis = kv>0 ? Math.log(20)/kv : Infinity;
-      ro.set(0,S.fmt(A*100,0)+" %"); ro.set(1, tdis<1 ? S.fmt(tdis*60,0)+" s" : tdis<=120 ? S.fmt(tdis,1)+" min" : "pratiquement jamais");
-      var den = tt.value>=55, part = tt.value>=45 && !den, et = den ? "dénaturée (irréversible)" : part ? "en cours de dénaturation" : A<.05 ? "inactive" : tt.value<15 ? "ralentie (réversible)" : "active";
-      ro.set(2, et);
-      nt.set(den ? "À partir d'environ 55 °C, l'amylase est <b>dénaturée</b> : sa forme est détruite, même refroidie elle ne refonctionnera plus." : part ? "Entre 45 et 55 °C, l'enzyme se <b>dénature</b> peu à peu : son activité chute, et ce qui est détruit ne revient pas en refroidissant." : tt.value<15 ? "Au froid, l'enzyme est seulement <b>ralentie</b> : elle redeviendra active à 37 °C." : ph.value<4||ph.value>9.5 ? "pH trop éloigné de 7 : l'amylase salivaire ne marche presque plus (comme dans l'estomac, pH ≈ 2)." : Math.abs(tt.value-37)<=2&&Math.abs(ph.value-7)<=.6 ? "Conditions optimales : l'amidon disparaît le plus vite." : "Activité partielle : rapproche-toi de 37 °C et de pH 7.", den||part||ph.value<4||ph.value>9.5 ? "warn" : "ok");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.6, T0 = 0, G = {T:4}, drag = false, film = true, cuit = false, chaud = 0, den = 0, leve = 0, vu = [4, 3.9], sait = true, tmx = 0;
+    var tt = k.slider("Température", 0, 70, 1, 37, "°C", neuf1), ph = k.slider("pH du tube", 1, 11, .2, 7, "", neuf1), vue = k.seg("Courbe", [["T", "Selon la température"], ["pH", "Selon le pH"], ["t", "Amidon au fil du temps"]], "T", function(){ stop(); });
+    k.button("Tube neuf, à 37 °C et pH 7", function(){ stop(); tt.set(37); ph.set(7); tube(); }, true); k.button("Tube neuf, mêmes réglages", function(){ stop(); tube(); });
+    var tm = k.slider("Temps du film", 0, 30, .5, 0, "min", function(){ stop(); film = false; tmx = tm.value; }), bF = k.button("Lancer le film", function(){ stop(); if (film) film = false; else { if (tmx >= 30) tmx = 0; film = true; } });
+    var demo = D.demo(k, function(){ ph.set(7); drive(0); }), ro = k.readouts(["Activité de l'enzyme", "Temps pour que l'iode ne bleuisse plus", "État de l'enzyme"]), nt = D.note(k);
+    function stop(){ if (!demo.on) return; demo.stop(); cuit = den > 0.5; chaud = 60; sait = true; leve = 0; tmx = Math.round(tmx * 2) / 2; film = false; }
+    function neuf1(){ stop(); if (tt.value >= 55){ if (!cuit) tmx = 0; chaud = cuit ? Math.max(chaud, tt.value) : tt.value; cuit = true; } if (!cuit) tmx = 0; film = true; }
+    function tube(){ cuit = tt.value >= 55; chaud = tt.value; tmx = 0; film = true; leve = 0.0001; }
+    /* ---- démo : 4 °C, puis un tube neuf à 37 °C, puis un tube neuf à 60 °C ---- */
+    function drive(t){ var T; vue.set("T"); if (t < 7.2){ T = 4; tmx = 10 * D.u(t, 0.3, 3.3); leve = 0; den = 0; vu = t < 3.4 ? [4, 3.9] : [4, 4]; } else if (t < 15.2){ T = D.lerp(4, 37, D.ease(D.u(t, 7.5, 8.7))); tmx = t < 7.6 ? 10 : 10 * D.u(t, 8.8, 11.3); leve = D.u(t, 7.2, 8); den = 0; vu = [4, D.lerp(4, 37, D.ease(D.u(t, 11.4, 12.3)))]; }
+      else if (t < 23){ T = D.lerp(37, 60, D.ease(D.u(t, 15.5, 16.7))); tmx = t < 15.6 ? 10 : 10 * D.u(t, 17, 19.1); leve = D.u(t, 15.2, 16); den = D.ease(D.u(t, 16.4, 17.3)); vu = [4, D.lerp(37, 60, D.ease(D.u(t, 19.2, 20)))]; } else { T = D.lerp(60, 37, D.ease(D.u(t, 23.3, 24.3))); tmx = t < 23.4 ? 10 : 10 * D.u(t, 24.5, 27); leve = D.u(t, 23, 23.8); den = t < 23.4 ? 1 : 0; vu = [0, 70]; }
+      if (leve >= 1) leve = 0; sait = t >= 3.4 && t < 7.2 || t >= 11.4 && t < 15.2 || t >= 19.2; cuit = den > 0.5; tt.set(Math.round(T)); G.T = T; tm.set(Math.round(tmx * 2) / 2); }
+    var TI = [[0, "Digérer : à froid ou à chaud ?"],
+      [3.4, [["À 4 °C : "], ["30 % digéré", D.BLUE]], ["en 10 min : l'amylase de la salive est au ralenti", "en 10 min : l'amylase est au ralenti"]],
+      [7.2, "Un tube neuf à 37 °C"],
+      [11.4, [["À 37 °C : "], ["97 % digéré", D.GREEN]], ["en 10 min : presque tout l'amidon est coupé", "en 10 min : presque tout est coupé"]],
+      [15.2, "Un tube neuf à 60 °C"],
+      [19.2, [["À 60 °C : "], ["0 % digéré", D.RED]], ["la chaleur a déplié l'amylase : elle ne coupe plus", "l'amylase dépliée ne coupe plus"]],
+      [23, [["Ni froid ni brûlant : "], ["37 °C", D.GREEN]], ["le froid la ralentit, trop de chaleur la détruit"]]];
+    function act(T, p){ return cuit ? 0 : actT(T) * actPH(p, 7, 1.4); }
+    /* ---- gestes : curseur du thermomètre, point du graphe ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), Z = G.Z, A = G.A; if (!Z) return; var h = Math.abs(p.x - Z.x) < 24 && p.y > Z.y1 - 22 && p.y < Z.y0 + 16, g = A && p.x > A.L - 12 && p.x < A.R + 12 && p.y > A.T - 14 && p.y < A.B + 16;
+      if (type === "move"){ c.cv.style.cursor = h ? "ns-resize" : g ? "ew-resize" : "default"; return; } if (type === "down") drag = h ? "T" : g ? "g" : false; if (type === "up"){ drag = false; return; } if (!drag) return;
+      if (drag === "T"){ stop(); tt.set(D.clamp(Math.round((Z.y0 - p.y) / (Z.y0 - Z.y1) * 70), 0, 70)); neuf1(); } else { stop(); var v = A.ix(p.x); if (vue.value === "T"){ tt.set(D.clamp(Math.round(v), 0, 70)); neuf1(); } else if (vue.value === "pH"){ ph.set(D.clamp(Math.round(v * 5) / 5, 1, 11)); neuf1(); } else { film = false; tmx = D.clamp(Math.round(v * 2) / 2, 0, 30); tm.set(tmx); } } });
+    /* ---- dessin : couleurs du tube à l'iode, du bleu-noir au brun-jaune ---- */
+    var TEINTE = [[0, "#dd9a35"], [0.05, "#cf8f3c"], [0.2, "#8a5a5c"], [0.45, "#4a3a72"], [0.75, "#262a5e"], [1, "#171d48"]];
+    function teinte(r){ for (var i = 1; i < TEINTE.length; i++) if (r <= TEINTE[i][0]) return D.mix(TEINTE[i - 1][1], TEINTE[i][1], (r - TEINTE[i - 1][0]) / (TEINTE[i][0] - TEINTE[i - 1][0])); return TEINTE[5][1]; }
+    function boule(x, a, b, r, col){ x.fillStyle = D.rad(x, a - r * 0.34, b - r * 0.38, r * 0.08, r * 1.25, [[0, D.shade(col, 0.62)], [0.42, col], [1, D.shade(col, -0.42)]]); x.beginPath(); x.arc(a, b, r, 0, 6.2832); x.fill(); }
+    /* amylase : seize acides aminés « en bloc », repliés en pince autour de la chaîne ; u = 1 : chaîne dépliée */
+    var PLI = (function(){ var L = [], i, a; for (i = 0; i < 9; i++){ a = (212 - i * 30.5) * Math.PI / 180; L.push([0.205 * Math.cos(a), -0.05 - 0.185 * Math.sin(a), 0.088]); } for (i = 0; i < 7; i++){ a = (-14 + i * 34.7) * Math.PI / 180; L.push([0.112 * Math.cos(a), -0.085 - 0.095 * Math.sin(a), 0.076]); } return L; })();
+    function amylase(x, a, b, R, u, rot, ph0, gris){ var P = PLI.map(function(z, i){ var v = (i / 15 - 0.5), w = T0 * 0.9 + ph0, q = [v * 0.98, 0.085 * Math.sin(i * 1.05 + w) + 0.05 * Math.sin(i * 0.43 - w * 0.7), 0.046], m = D.ease(D.clamp(u * 1.5 - 0.5 * (i % 5) / 5, 0, 1)); return [D.lerp(z[0], q[0], m), D.lerp(z[1], q[1], m), D.lerp(z[2], q[2], m)]; }), col = D.mix(AMY, "#8a84a8", 0.75 * Math.max(u, gris));
+      x.save(); x.translate(a, b); x.rotate(rot); if (u > 0.02){ x.strokeStyle = D.rgba(col, 0.9); x.lineWidth = R * 0.03; x.lineJoin = "round"; x.beginPath(); P.forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0] * R, p[1] * R); }); x.stroke(); }
+      P.forEach(function(p, i){ boule(x, p[0] * R, p[1] * R, p[2] * R, i < 9 ? D.shade(col, -0.10) : col); }); x.restore(); }
+    function loupe(ctx, cx, cy, R, rem, A, dk){ var x = ctx, i, j, r = R * 0.0605, NC = 3, NB = 5, fait = (1 - rem) * NB; D.raw(ctx, function(){ x.save(); x.shadowColor = "rgba(15,27,45,.28)"; x.shadowBlur = 16; x.shadowOffsetY = 5; x.fillStyle = "#ffffff"; x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.fill(); x.restore(); x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.clip();
+        var t1 = teinte(rem), fd = dk ? "#1b2942" : "#ffffff"; x.fillStyle = D.rad(x, cx - R * 0.3, cy - R * 0.4, R * 0.1, R * 1.5, [[0, D.mix(fd, t1, 0.07)], [1, D.mix(fd, t1, 0.34)]]); x.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+        /* chaînes d'amidon : douze glucoses, coupées deux par deux */
+        var ag = 0.35 + 0.9 * D.clamp((G.T || 0) / 60, 0, 1); for (i = 0; i < NC; i++) for (j = 0; j < 6; j++){ var sg = i === 1 ? -1 : 1, yc = cy + (i - 1) * 0.55 * R + 0.07 * R, x0 = cx + sg * (j - 2.5) * 4.06 * r, d = Math.max(j > 0 ? fait - (j - 0.9) : 0, j < 5 ? fait - (j + 0.1) : 0), v = D.ease(D.clamp(d / 1.6, 0, 1)), f = i * 7.1 + j * 2.3, dx = v * R * (0.10 * Math.sin(f * 1.9) + 0.035 * Math.sin(T0 * ag * 1.3 + f)), dy = v * R * (0.13 * Math.cos(f * 2.7) + 0.045 * Math.cos(T0 * ag * 1.1 + f * 1.3)), ro = v * (Math.sin(f * 3.1) * 1.3 + 0.25 * Math.sin(T0 * ag + f)), on = function(q){ return 0.022 * R * Math.sin(q * 0.9 + i * 2 + T0 * ag * 1.2); }, px = x0 + dx, py = yc + dy + on(j * 2), ca = Math.cos(ro) * 1.01 * r, sa = Math.sin(ro) * 1.01 * r, lien = j < 5 && fait <= j + 0.6;
+          if (lien){ x.strokeStyle = "#8a5a12"; x.lineWidth = r * 0.62; x.beginPath(); x.moveTo(px + sg * r, py); x.lineTo(px + sg * 3 * r, yc + on(j * 2 + 2)); x.stroke(); } x.strokeStyle = "#8a5a12"; x.lineWidth = r * 0.62; x.beginPath(); x.moveTo(px - ca, py - sa); x.lineTo(px + ca, py + sa); x.stroke(); boule(x, px - ca, py - sa, r, "#eba92f"); boule(x, px + ca, py + sa, r, "#eba92f"); }
+        /* une amylase par chaîne : elle avance d'une liaison à l'autre, au rythme de la digestion */
+        for (i = 0; i < NC; i++){ var n = Math.min(4, Math.floor(fait)), fr = D.clamp(fait - n, 0, 1), ps = fr < 0.55 ? n : n + D.ease((fr - 0.55) / 0.45), ex, ey, tr = A > 0.01 ? Math.sin(T0 * (2 + 9 * A) + i * 2) * 0.008 * R : Math.sin(T0 * 0.8 + i * 2) * 0.01 * R; ps = Math.min(ps, 4); ex = cx + (ps - 2) * 4.06 * r + tr; ey = cy + (i - 1) * 0.55 * R + 0.04 * R; if (i === 1) ex = 2 * cx - ex;
+          amylase(x, D.lerp(ex, cx + (i - 1) * 0.10 * R + Math.sin(T0 * 0.5 + i) * 0.03 * R, den), ey - den * 0.24 * R, R * 1.06, den, den * 0.22 * (i - 1) + 0.03 * Math.sin(T0 * 1.3 + i), i * 2.1, A < 0.05 ? 0.35 : 0); }
+        x.restore(); x.strokeStyle = D.lin(x, cx - R, cy - R, cx + R, cy + R, dk ? [[0, "#9db2cf"], [0.5, "#5d7394"], [1, "#3b4e6b"]] : [[0, "#dfe6ee"], [0.5, "#9fb0c4"], [1, "#6f829a"]]); x.lineWidth = Math.max(5, R * 0.055); x.beginPath(); x.arc(cx, cy, R, 0, 6.2832); x.stroke(); x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R * 0.955, 3.5, 4.5); x.stroke(); }); }
+    /* ---- bain thermostaté, tube et thermomètre ---- */
+    function bain(ctx, bx, mob, T, rem, dk){ var x = ctx, w = mob ? 53 : 76, tw = mob ? 16.5 : 22, tx = bx - w * 0.34, y0 = 222, y1 = 342, zx = bx + w * 0.52, lv = -32 * Math.sin(Math.PI * leve), i; D.raw(ctx, function(){
+        /* plaque et afficheur */ x.save(); x.shadowColor = "rgba(15,27,45,.25)"; x.shadowBlur = 10; x.shadowOffsetY = 4; D.rr(x, bx - w - 8, y1 + 2, 2 * w + 16, 36, 7); x.fillStyle = D.lin(x, 0, y1, 0, y1 + 38, dk ? [[0, "#4a5f80"], [1, "#2a3a55"]] : [[0, "#eef2f6"], [0.5, "#cdd6e0"], [1, "#a9b6c5"]]); x.fill(); x.restore(); D.rr(x, bx - 31, y1 + 9, 62, 22, 4); x.fillStyle = "#14202f"; x.fill(); D.T(x, D.fx(T, 0) + " °C", bx, y1 + 20.5, {s:14.5, w:800, c:T < 15 ? "#7cc7ff" : T < 45 ? "#7fe0a6" : "#ff9a86"}); D.disc(x, bx + w - 4, y1 + 20, 5, T > 45 ? "#e5533d" : dk ? "#7f93b0" : "#8fa0b4");
+        /* eau du bain, derrière le tube */ D.rr(x, bx - w + 3, y0 + 14, 2 * w - 6, y1 - y0 - 16, 8); x.fillStyle = D.lin(x, 0, y0, 0, y1, dk ? [[0, "rgba(70,130,180,.45)"], [1, "rgba(40,90,140,.55)"]] : [[0, "rgba(168,214,240,.75)"], [1, "rgba(118,182,222,.75)"]]); x.fill();
+        if (T < 12) for (i = 0; i < 3; i++){ var gx = bx - w + [14, 1.38 * w, 1.72 * w][i], gy = y0 + 16 + 2 * Math.sin(T0 * 1.3 + i * 2); x.save(); x.globalAlpha = D.u(T, 12, 6); x.translate(gx, gy); x.rotate([0.2, -0.25, 0.1][i]); D.rr(x, -9, -9, 18, 18, 4); x.fillStyle = "rgba(240,250,255,.9)"; x.fill(); x.strokeStyle = "rgba(120,170,205,.8)"; x.lineWidth = 1.2; x.stroke(); x.strokeStyle = "rgba(255,255,255,.95)"; x.beginPath(); x.moveTo(-5, -5); x.lineTo(1, -5); x.stroke(); x.restore(); }
+        if (T > 42) for (i = 0; i < 12; i++){ var u = (T0 * (0.25 + 0.02 * i) + i * 0.37) % 1, gx2 = bx - w + 10 + (2 * w - 20) * ((i * 0.618) % 1); x.globalAlpha = D.u(T, 42, 58) * Math.min(1, 4 * (1 - u)); x.strokeStyle = "rgba(255,255,255,.95)"; x.lineWidth = 1.3; x.beginPath(); x.arc(gx2 + 2 * Math.sin(T0 * 3 + i), y1 - 8 - (y1 - y0 - 26) * u, 1.6 + i % 3, 0, 6.2832); x.stroke(); } x.globalAlpha = 1;
+        /* thermomètre : curseur à glisser */ var Z = G.Z = {x:zx, y0:306, y1:150}, yT = Z.y0 - (Z.y0 - Z.y1) * T / 70, tc = T < 15 ? "#3f8fd6" : T < 45 ? "#d9483a" : "#c4281c"; D.rr(x, zx - 6.5, Z.y1 - 14, 13, Z.y0 - Z.y1 + 22, 6.5); x.fillStyle = dk ? "#dbe5f2" : "#ffffff"; x.fill(); x.strokeStyle = "#8b9cb0"; x.lineWidth = 1.4; x.stroke(); D.disc(x, zx, Z.y0 + 12, 9.5, "#8b9cb0"); D.disc(x, zx, Z.y0 + 12, 8, tc); D.line(x, [[zx, Z.y0 + 8], [zx, yT]], tc, 4.6);
+        for (i = 0; i <= 7; i++){ var yy = Z.y0 - (Z.y0 - Z.y1) * i / 7; D.line(x, [[zx + 2, yy], [zx + 6, yy]], "#6b7a8d", 1); }
+        /* tube */ x.save(); x.globalAlpha *= 1 - 0.96 * Math.pow(Math.sin(Math.PI * leve), 2); x.translate(0, lv); var L0 = 196, yb = 330, yt = 128; function corps(y){ x.beginPath(); x.moveTo(tx - tw, y); x.lineTo(tx - tw, yb - tw); x.arc(tx, yb - tw, tw, Math.PI, 0, true); x.lineTo(tx + tw, y); } corps(yt); x.fillStyle = dk ? "rgba(190,215,245,.16)" : "rgba(255,255,255,.72)"; x.fill();
+        var cl = teinte(rem); x.save(); corps(L0); x.closePath(); x.clip(); x.fillStyle = D.lin(x, tx - tw, 0, tx + tw, 0, [[0, D.shade(cl, -0.22)], [0.3, D.shade(cl, 0.16)], [0.65, cl], [1, D.shade(cl, -0.30)]]); x.fillRect(tx - tw, L0, 2 * tw, yb - L0); x.restore(); x.fillStyle = D.shade(cl, 0.26); x.beginPath(); x.ellipse(tx, L0, tw, tw * 0.22, 0, 0, 6.2832); x.fill();
+        corps(yt); x.strokeStyle = dk ? "rgba(200,220,245,.85)" : "#8ea3ba"; x.lineWidth = 2; x.stroke(); x.beginPath(); x.ellipse(tx, yt, tw + 2, tw * 0.24, 0, 0, 6.2832); x.fillStyle = dk ? "rgba(200,220,245,.25)" : "rgba(255,255,255,.9)"; x.fill(); x.stroke(); x.strokeStyle = "rgba(255,255,255,.6)"; x.lineWidth = 3; x.lineCap = "round"; x.beginPath(); x.moveTo(tx - tw * 0.6, yt + 14); x.lineTo(tx - tw * 0.6, yb - tw * 1.3); x.stroke(); x.restore();
+        /* bécher devant */ x.fillStyle = dk ? "rgba(70,130,180,.16)" : "rgba(150,205,236,.20)"; D.rr(x, bx - w + 3, y0 + 14, 2 * w - 6, y1 - y0 - 16, 8); x.fill(); x.strokeStyle = dk ? "rgba(190,215,245,.8)" : "#8ea3ba"; x.lineWidth = 2.2; x.lineJoin = "round"; x.beginPath(); x.moveTo(bx - w - 4, y0 - 5); x.lineTo(bx - w, y0); x.lineTo(bx - w, y1 - 8); x.quadraticCurveTo(bx - w, y1, bx - w + 8, y1); x.lineTo(bx + w - 8, y1); x.quadraticCurveTo(bx + w, y1, bx + w, y1 - 8); x.lineTo(bx + w, y0 - 3); x.stroke(); x.strokeStyle = "rgba(255,255,255,.6)"; x.lineWidth = 3; x.beginPath(); x.moveTo(bx - w + 7, y0 + 8); x.lineTo(bx - w + 7, y1 - 16); x.stroke(); D.line(x, [[bx - w + 2, y0 + 14], [bx + w - 2, y0 + 14]], dk ? "rgba(190,215,245,.5)" : "rgba(90,150,190,.6)", 1.4);
+        /* curseur */ x.restore && 0; D.disc(x, zx, yT, 9, "#ffffff"); x.strokeStyle = tc; x.lineWidth = 3.4; x.beginPath(); x.arc(zx, yT, 9, 0, 6.2832); x.stroke(); }); if (!demo.on) D.appel(ctx, zx, 306 - 156 * T / 70, 11, D.RED, T0); return [tx, 262 + lv]; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), ti = D.titre(t, TI), T = on ? G.T : tt.value, p = ph.value, A = act(T, p), kv = K0 * A, rem = Math.exp(-kv * tmx), R, cx, cy = 238, dig = 100 * (1 - rem); G.T = T; if (on && leve > 0 && leve < 0.5) rem = Math.exp(-K0 * 10 * (t < 9 ? actT(4) : t < 20 ? 1 : 0));
+      if (on) D.head(ctx, W, ti[1], ti[2] || "", null, D.u(t, ti[0], ti[0] + 0.3));
+      else if (cuit) D.head(ctx, W, [["Amylase détruite : "], ["0 %", D.RED]], [T < 55 ? "chauffée à " + D.fx(chaud, 0) + " °C, puis refroidie : elle ne coupe plus rien" : "au-delà de 55 °C, sa forme est perdue pour de bon", T < 55 ? "même refroidie, elle ne coupe plus" : "au-delà de 55 °C, c'est pour de bon"]);
+      else D.head(ctx, W, [["À " + D.fx(T, 0) + " °C, pH " + D.nz(p, 1) + " : "], ["vitesse " + (A < 0.005 && A > 0 ? "≈ 0" : D.fx(100 * A, 0)) + " %", A > 0.9 ? D.GREEN : A > 0.25 ? D.BLUE : D.RED]], ["après " + D.nz(tmx, 1) + " min, " + D.fx(dig, 0) + " % de l'amidon est digéré", "après " + D.nz(tmx, 1) + " min : " + D.fx(dig, 0) + " % digéré"]);
+      /* scène */
+      D.card(ctx, 10, 92, W - 20, 308); R = mob ? 89 : Math.min(117, (W - 20) * 0.26); cx = W - 10 - R - (mob ? 8 : 16); var bx = mob ? 74 : 10 + (cx - R - 10) / 2, q = (function(){ var z = bx - (mob ? 53 : 76) * 0.34, a = Math.atan2(cy - 262, cx - z), L = Math.hypot(cx - z, cy - 262), b = Math.acos(D.clamp((R - 8) / L, -1, 1)); return [z, [cx - Math.cos(a - b) * R, cy - Math.sin(a - b) * R], [cx - Math.cos(a + b) * R, cy - Math.sin(a + b) * R]]; })();
+      var pt = bain(ctx, bx, mob, T, rem, dk); D.raw(ctx, function(){ var fo = Math.abs(leve) > 0.001 ? 0.35 : 1; ctx.save(); ctx.globalAlpha *= fo; ctx.fillStyle = dk ? "rgba(160,190,230,.10)" : "rgba(70,100,140,.09)"; ctx.beginPath(); ctx.moveTo(pt[0], pt[1] - 8); ctx.lineTo(q[2][0], q[2][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(pt[0], pt[1] + 8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = dk ? "#cfe0f6" : "#ffffff"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(pt[0], pt[1], 8, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = "#6f829a"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); });
+      loupe(ctx, cx, cy, R, rem, A, dk);
+      /* chronomètre, noms */
+      D.tag(ctx, D.fx(tmx, 1) + " min", W - 20, 110, {s:mob ? 14 : 15, a:"right", c:D.INK}); D.T(ctx, "amidon + salive + iode", mob ? 20 : bx, 390, {s:mob ? 12.4 : 13.5, w:700, c:D.MUT, a:mob ? "left" : "center"});
+      D.seg(ctx, [["amylase" + (den > 0.5 ? " dépliée" : ""), AMY], ["  ·  ", D.MUT], [rem < 0.5 && A > 0 ? "amidon coupé" : "amidon", AMI]], cx, cy + R + 22, mob ? 13.5 : 15, "center");
+      /* ---- graphe ---- */
+      var gy = 410, Y1 = H - 46, m = vue.value, a; D.card(ctx, 10, gy, W - 20, H - gy - 12); var byT = m === "T", ax = G.A = D.plot(ctx, {L:62, R:W - 30, T:gy + 42, B:Y1, x0:m === "pH" ? 1 : 0, x1:byT ? 70 : m === "pH" ? 11 : 30, y0:0, y1:108, xt:(byT ? [0, 10, 20, 30, 37, 50, 60, 70] : m === "pH" ? [1, 3, 5, 7, 9, 11] : [0, 5, 10, 15, 20, 25, 30]).map(function(z){ return [z, String(z)]; }), yt:[[0, "0 %"], [50, "50 %"], [100, "100 %"]]});
+      D.T(ctx, m === "t" ? "amidon restant" : "vitesse de l'amylase", 24, gy + 20, {s:14, w:800, c:m === "t" ? AMI : AMY, a:"left"}); D.T(ctx, byT ? "température (°C)" : m === "pH" ? "pH" : "temps (min)", ax.R, Y1 + 27, {s:13.5, w:700, c:D.MUT, a:"right"});
+      function f(z){ return 100 * (byT ? actT(z) * actPH(p, 7, 1.4) : m === "pH" ? actT(T) * actPH(z, 7, 1.4) : Math.exp(-kv * z)); } function tr(u0, u1, al, lw){ var P = [], i; if (u1 <= u0) return; for (i = 0; i <= 90; i++){ a = u0 + (u1 - u0) * i / 90; P.push([ax.X(a), ax.Y(f(a))]); } ctx.save(); ctx.globalAlpha *= al; D.line(ctx, P, m === "t" ? AMI : AMY, lw); ctx.restore(); }
+      if (on && t < 3.4) D.T(ctx, "?", (ax.L + ax.R) / 2, (ax.T + ax.B) / 2, {s:44, w:800, c:dk ? "#3a4b66" : "#c3ccd8"});
+      if (on){ tr(vu[0], vu[1], 1, 3.4); } else tr(m === "pH" ? 1 : 0, byT ? 70 : m === "pH" ? 11 : 30, cuit && m !== "t" ? 0.28 : 1, 3.4);
+      if (m === "t"){ D.line(ctx, [[ax.L, ax.Y(5)], [ax.R, ax.Y(5)]], D.MUT, 1.3, [5, 4]); D.T(ctx, mob ? "sous 5 % : plus de bleu" : "sous 5 %, l'iode ne bleuit plus", ax.R, gy + 20, {s:13, w:700, c:D.MUT, a:"right"}); }
+      /* mesures de la démo : un point par température */
+      if (on) [[3.4, 4, 10, D.BLUE, "10 %", 1], [12.2, 37, 100, D.GREEN, "100 %", -1], [19.9, 60, 0, D.RED, "0 %", 0]].forEach(function(z){ if (t < z[0]) return; var X = ax.X(z[1]), Y = ax.Y(z[2]); D.line(ctx, [[X, Y], [X, ax.B]], z[3], 1.4, [4, 4]); D.dot(ctx, X, Y, z[3], z[2] < 5 ? 4 : 6); D.T(ctx, z[4], X + (z[5] > 0 ? -5 : z[5] < 0 ? -12 : 3), Y + (z[5] < 0 ? -1 : -20), {s:15, w:800, c:z[3], a:z[5] > 0 ? "left" : z[5] < 0 ? "right" : "center", halo:true}); });
+      var xn = byT ? T : m === "pH" ? p : tmx, yn = m === "t" ? 100 * rem : 100 * A; if (on) xn = vu[1]; if (!on || t >= 11.4 && t < 12.3 || t >= 19.2 && t < 20){ if (!on) D.line(ctx, [[ax.X(xn), ax.Y(yn)], [ax.X(xn), ax.B]], D.MUT, 1.3, [4, 4]); D.dot(ctx, ax.X(xn), ax.Y(on ? f(xn) : yn), cuit && !on ? D.RED : D.INK, (on ? f(xn) : yn) < 4 ? 4 : 7); } V.end();
+      /* cases et note */
+      var td = kv > 0 ? Math.log(20) / kv : Infinity, et = cuit ? "dénaturée (irréversible)" : T >= 45 ? "en cours de dénaturation" : A < .05 ? "inactive" : T < 15 ? "ralentie (réversible)" : "active"; bF.textContent = film && !on ? "Pause" : "Lancer le film";
+      ro.set(0, sait ? D.fx(A * 100, 0) + "\u00a0%" : "?"); ro.set(1, !sait ? "?" : td <= 120 ? "≈ " + D.nz(td, 1) + "\u00a0min" : cuit ? "jamais" : "pratiquement jamais"); ro.set(2, sait ? et : "?");
+      nt(!sait ? "Le tube contient de l'amidon, de la salive et de l'iode. Bleu-noir : il reste de l'amidon. Brun-jaune : il n'y en a presque plus." : cuit ? "À partir d'environ 55 °C, l'amylase est <b>dénaturée</b> : sa forme est détruite. Même refroidie, elle ne refonctionne plus : il faut un tube neuf." : T >= 45 ? "Entre 45 et 55 °C, l'enzyme se <b>dénature</b> peu à peu : son activité chute." : T < 15 ? "Au froid, l'enzyme est seulement <b>ralentie</b> : elle redeviendra active à 37 °C." : p < 4 || p > 9.5 ? "pH trop éloigné de 7 : l'amylase salivaire ne marche presque plus (comme dans l'estomac, pH ≈ 2)." : Math.abs(T - 37) <= 2 && Math.abs(p - 7) <= .6 ? "Conditions optimales : l'amidon disparaît le plus vite." : "Activité partielle : rapproche-toi de 37 °C et de pH 7.", !sait ? "" : cuit ? "bad" : T >= 45 || T < 15 || A < 0.25 ? "warn" : "ok"); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { den += D.clamp((cuit ? 1 : 0) - den, -dt * 3, dt * 1.3); if (leve > 0){ leve += dt / 0.8; if (leve >= 1) leve = 0; } if (film && !drag && leve === 0){ tmx = Math.min(30, tmx + dt * 2.5); if (tmx >= 30) film = false; tm.set(Math.round(tmx * 2) / 2); } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c03-amylase> */
 
 /* ===== 3 · Digestion en tube ===== */
 /* <v8 b3-c03-tube> */

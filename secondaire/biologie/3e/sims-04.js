@@ -831,70 +831,86 @@ SFA.sim({
 /* </v8 b3-c04-glycemie> */
 
 /* ===== 3 · Circuit du nutriment ===== */
+/* <v8 b3-c04-circuit> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : le schéma de la circulation au trait ; on suit un nutriment, l'itinéraire s'écrit en haut au fur et à mesure */
+var M = D.M, H = 620;
 SFA.sim({
   id:"b3-c04-circuit", ch:"c04", tag:"Animation · corps humain",
   titre:"Suivre un nutriment de l'intestin aux organes",
   resume:"Glucose ou graisse : deux routes différentes au départ de l'intestin. Qui passe par le foie en premier ?",
-  but:"Choisis un nutriment, lance le trajet ou avance étape par étape. Touche un organe sur le schéma pour sauter à cette étape. Lis la concentration relative à chaque étape.",
-  aRetenir:"Glucose et acides aminés traversent la paroi dans les capillaires sanguins, rejoignent la veine porte et passent par le foie avant le cœur : le foie filtre, stocke et régule. Les graisses (acides gras, glycérol) sont reconstituées dans la cellule et empruntent les vaisseaux chylifères puis la lymphe, et rejoignent le sang près du cœur, sans passer d'abord par le foie.",
-  piege:"Le sang quittant l'intestin ne va pas directement au cœur : il passe d'abord par le foie (veine porte). Lymphe et sang sont deux liquides circulants différents. (Concentrations relatives indicatives.)",
-  build:function(k,S){
-    var c = k.canvas(0,{ratio:1.15});
-    var nu = k.seg("Nutriment", [["g","Glucose"],["a","Acides aminés"],["l","Lipides (graisses)"]], "g", function(){ st.set(0); lp.pause(); t = 0; });
-    var st = k.slider("Étape du trajet", 0, 8, 1, 0, "", function(){ t = st.value; });
-    var t = 0;
-    var lp = k.loop(function(dt){ t += dt*.7; if (t >= 8){ t = 8; lp.pause(); } st.set(Math.round(t)); k.redraw(); });
-    k.button("▶ Lire le trajet", function(){ if (lp.running) lp.pause(); else { if (t>=8) t = 0; lp.play(); } }, true);
-    var ro = k.readouts(["Où est le nutriment ?","Concentration relative"]);
-    var nt = k.note("","");
-    var PTS = {
-      sang:[[.5,.82],[.4,.71],[.28,.6],[.36,.49],[.44,.4],[.73,.24],[.56,.41],[.5,.25],[.5,.07]],
-      lymphe:[[.5,.82],[.62,.73],[.65,.58],[.63,.3],[.44,.4],[.73,.24],[.56,.41],[.5,.25],[.5,.07]]
-    };
-    var R = {
-      sang:{lab:["Villosité (capillaire)","Veine porte","Foie","Veine cave inférieure","Cœur (droit)","Poumons","Cœur (gauche)","Aorte","Organes"],
-        txt:["Le nutriment traverse la paroi intestinale et entre dans un capillaire sanguin de la villosité.","Les veines de l'intestin se réunissent en la veine porte, qui mène directement au foie.","Le foie capte, stocke (glycogène, réserves) et transforme : premier filtre.","Le sang sorti du foie repart par la veine cave inférieure.","Il arrive dans le cœur droit.","Le cœur droit l'envoie aux poumons, où il se recharge en dioxygène.","Retour au cœur gauche.","Le cœur gauche propulse le sang dans l'aorte, vers tout le corps.","Les cellules des organes reçoivent le nutriment et l'utilisent."]},
-      lymphe:{lab:["Villosité (chylifère)","Vaisseau lymphatique","Lymphe","Veine sous-clavière","Cœur (droit)","Poumons","Cœur (gauche)","Aorte","Organes"],
-        txt:["Les graisses reconstituées sont absorbées dans le chylifère central de la villosité.","Elles gagnent les vaisseaux lymphatiques de l'intestin.","La lymphe laiteuse circule dans les vaisseaux lymphatiques et le canal thoracique.","La lymphe se déverse dans une veine près du cœur (veine sous-clavière).","Le mélange entre dans le cœur droit : pas de passage direct par le foie.","Les poumons.","Cœur gauche.","L'aorte distribue vers tout le corps (le foie reçoit alors sa part par l'artère hépatique).","Les cellules et le tissu adipeux utilisent ou stockent les graisses."]}
-    };
-    var CONC = {g:[100,100,66,66,66,66,66,66,66], a:[100,100,60,60,60,60,60,60,60], l:[100,100,100,100,100,100,100,100,100]};
-    var cur = function(){ return nu.value==="l" ? "lymphe" : "sang"; };
-    c.pointer(function(type,p){ if (type!=="down") return; var pts = PTS[cur()], best=-1, bd=30; pts.forEach(function(q,i){ var d=Math.hypot(p.x-q[0]*c.W,p.y-q[1]*c.H); if (d<bd){ bd=d; best=i; } }); if (best>=0){ lp.pause(); t=best; st.set(best); k.redraw(); } });
-    function blob(g,pts,fill,stroke){ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for (var i=1;i<=pts.length;i++){ var a=pts[i-1], b=pts[i%pts.length]; g.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2); } g.closePath(); g.fillStyle=fill; g.fill(); if (stroke){ g.strokeStyle=stroke; g.lineWidth=1.4; g.stroke(); } }
-    k.draw(function(){
-      c.clear(); var g = c.ctx, W=c.W, H=c.H, key = cur(), r = R[key], pts = PTS[key].map(function(q){ return [q[0]*W,q[1]*H]; }), s = Math.round(st.value), col = key==="sang" ? "#c0321d" : "#d99a1c", i;
-      var bgc=g.createLinearGradient(0,0,0,H); bgc.addColorStop(0,"#eef4fb"); bgc.addColorStop(1,"#e6eef8"); g.fillStyle=bgc; g.fillRect(0,0,W,H);
-      /* silhouette */
-      g.fillStyle="#fbe9dc"; g.strokeStyle="#e3c8b4"; g.lineWidth=2;
-      g.beginPath(); g.arc(W*.5,H*.075,W*.085,0,6.3); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(W*.3,H*.17); g.quadraticCurveTo(W*.5,H*.13,W*.7,H*.17); g.quadraticCurveTo(W*.82,H*.4,W*.7,H*.92); g.lineTo(W*.3,H*.92); g.quadraticCurveTo(W*.18,H*.4,W*.3,H*.17); g.closePath(); g.fill(); g.stroke();
-      /* organes */
-      var u=W/380;
-      blob(g,[[W*.3,H*.2],[W*.4,H*.17],[W*.43,H*.3],[W*.38,H*.4],[W*.3,H*.38],[W*.27,H*.28]],"#f3b6b6","#d98787");
-      blob(g,[[W*.58,H*.17],[W*.7,H*.2],[W*.74,H*.3],[W*.68,H*.4],[W*.6,H*.38],[W*.57,H*.28]],"#f3b6b6","#d98787");
-      var onLiver = key==="sang";
-      blob(g,[[W*.18,H*.55],[W*.3,H*.5],[W*.4,H*.56],[W*.36,H*.64],[W*.24,H*.66]],onLiver?"#b9674a":"#cfa591","#7a3d27");
-      g.strokeStyle="#e5a0a0"; g.lineWidth=11*u; g.lineCap="round"; g.lineJoin="round"; g.beginPath();
-      g.moveTo(W*.37,H*.76); g.bezierCurveTo(W*.37,H*.7,W*.63,H*.7,W*.63,H*.76); g.bezierCurveTo(W*.65,H*.83,W*.52,H*.78,W*.5,H*.84); g.bezierCurveTo(W*.46,H*.89,W*.35,H*.84,W*.37,H*.76); g.stroke();
-      g.strokeStyle="#f3c4c4"; g.lineWidth=6*u; g.stroke();
-      g.fillStyle="#d4455b"; g.strokeStyle="#8f2338"; g.lineWidth=1.5; g.beginPath(); g.moveTo(W*.5,H*.46); g.bezierCurveTo(W*.38,H*.36,W*.44,H*.31,W*.5,H*.37); g.bezierCurveTo(W*.58,H*.31,W*.64,H*.36,W*.5,H*.46); g.fill(); g.stroke();
-      D.text(c,"foie",W*.2,H*.64,{size:11,color:"#6e3523"}); D.text(c,"poumon",W*.34,H*.2,{size:10.5,color:"#a35050"}); D.text(c,"poumon",W*.64,H*.2,{size:10.5,color:"#a35050"});
-      D.text(c,"cœur",W*.5,H*.44,{size:10.5,color:"#fff"}); D.text(c,"intestin grêle",W*.5,H*.9,{size:10.5,color:"#a35050"});
-      /* route */
-      g.save(); g.strokeStyle=col; g.lineWidth=5; g.lineJoin="round"; g.lineCap="round"; g.globalAlpha=.3; g.beginPath(); pts.forEach(function(q,j){ j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); g.stroke(); g.restore();
-      g.save(); g.strokeStyle=col; g.lineWidth=5; g.lineJoin="round"; g.lineCap="round"; g.beginPath(); for (i=0;i<=Math.min(8,Math.floor(t));i++){ i?g.lineTo(pts[i][0],pts[i][1]):g.moveTo(pts[i][0],pts[i][1]); } if (t<8 && t>Math.floor(t)){ var a0=Math.floor(t),uu=t-a0; g.lineTo(pts[a0][0]+(pts[a0+1][0]-pts[a0][0])*uu,pts[a0][1]+(pts[a0+1][1]-pts[a0][1])*uu); } g.stroke(); g.restore();
-      for (i=0;i<9;i++){ var act=i===s; g.beginPath(); g.arc(pts[i][0],pts[i][1],act?9:6,0,6.3); g.fillStyle=act?"#fff":(i<s?col:"#fff"); g.fill(); g.lineWidth=act?3:2; g.strokeStyle=act?P.violet:(i<=s?col:P.grey); g.stroke(); }
-      var a = Math.min(8,Math.floor(t)), b = Math.min(8,a+1), uu2 = t-a, dx = pts[a][0]+(pts[b][0]-pts[a][0])*uu2, dy = pts[a][1]+(pts[b][1]-pts[a][1])*uu2;
-      D.glow(c,dx,dy,22,col,.5); g.beginPath(); g.arc(dx,dy,7,0,6.3); g.fillStyle=col; g.fill(); g.lineWidth=2.5; g.strokeStyle="#fff"; g.stroke();
-      /* bulle d'étape */
-      var lab = (s+1)+". "+r.lab[s]; var bx = Math.min(W-12, Math.max(12, pts[s][0])); var left = pts[s][0] > W*.5;
-      D.label(c,lab,left?pts[s][0]-14:pts[s][0]+14,pts[s][1]-(s===8?-18:0),{size:11.5,color:P.violet,align:left?"right":"left"});
-      D.label(c,key==="sang"?"route du sang":"route de la lymphe",8,H*.97,{size:11.5,color:col,align:"left"});
-      ro.set(0,r.lab[s]); ro.set(1,CONC[nu.value][s]+" %");
-      nt.set(r.txt[s], "ok");
-    });
+  but:"Attrape le nutriment et fais-le avancer, ou touche un organe du schéma pour y aller. Change de nutriment : lequel évite le foie au départ ? Lis ce qu'il en reste à chaque étape.",
+  aRetenir:"Le glucose et les acides aminés traversent la paroi de l'intestin grêle, entrent dans les capillaires sanguins, rejoignent la veine porte et passent par le foie avant le cœur : le foie en stocke une partie. Les lipides empruntent la lymphe et rejoignent le sang près du cœur, sans passer d'abord par le foie. Ensuite la route est la même : cœur droit, poumons, cœur gauche, aorte, organes.",
+  piege:"Le sang qui quitte l'intestin ne va pas directement au cœur : il passe d'abord par le foie (veine porte). La lymphe et le sang sont deux liquides différents. (Parts restantes : valeurs indicatives.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {}, drag = false, joue = false, p = 0, C = {};
+    var nu = k.seg("Nutriment", [["g", "Glucose"], ["a", "Acides aminés"], ["l", "Lipides (graisses)"]], "g", function(){ stop(); p = 0; st.set(0); joue = true; }), st = k.slider("Étape du trajet", 0, 8, 1, 0, "", stop);
+    k.button("▶ Lire le trajet / pause", function(){ var j = joue; stop(); joue = !j; if (joue && p >= 8){ p = 0; st.set(0); } }, true);
+    var demo = D.demo(k, function(){ joue = false; nu.set("g"); drive(0); }), ro = k.readouts(["Où est le nutriment ?", "Part encore en route"]), nt = D.note(k);
+    function stop(){ demo.stop(); joue = false; p = +st.value; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+    function drive(t){ p = va(t, [[0, 0], [0.5, 0], [3.2, 1.9], [3.5, 2], [5, 2], [7.6, 3.85], [8, 4], [8.9, 4], [10.8, 5], [11.5, 5], [13, 6], [14.2, 6], [16.2, 7], [18.4, 8], [24, 8]]); st.set(Math.round(p)); }
+    var LAB = {s:["Villosité (capillaire)", "Veine porte", "Foie", "Veine cave inférieure", "Cœur (droit)", "Poumons", "Cœur (gauche)", "Aorte", "Organes (muscle)"], l:["Villosité (chylifère)", "Vaisseau lymphatique", "Lymphe", "Veine sous-clavière", "Cœur (droit)", "Poumons", "Cœur (gauche)", "Aorte", "Organes (muscle)"]};
+    var TXT = {s:["Le nutriment traverse la paroi de l'intestin grêle et entre dans un capillaire sanguin de la villosité.", "Les veines de l'intestin se réunissent en la veine porte, qui mène directement au foie.", "Le foie en capte une partie, la stocke (sous forme de glycogène pour le glucose) ou la transforme.", "Le sang sorti du foie repart par la veine cave inférieure.", "Il arrive dans le cœur droit : premier passage par le cœur.", "Le cœur droit envoie le sang aux poumons, où il se recharge en dioxygène.", "Retour au cœur, côté gauche : deuxième passage.", "Le cœur gauche propulse le sang dans l'aorte, vers tout le corps.", "Les cellules des organes (ici un muscle) reçoivent le nutriment et l'utilisent."],
+      l:["Les graisses entrent dans le chylifère, le vaisseau lymphatique au centre de la villosité.", "Elles gagnent les vaisseaux lymphatiques de l'intestin.", "La lymphe, laiteuse après un repas gras, remonte vers le haut du corps.", "La lymphe se déverse dans une veine près du cœur (veine sous-clavière).", "Le mélange entre dans le cœur droit, sans être passé par le foie.", "Le cœur droit envoie le sang aux poumons.", "Retour au cœur, côté gauche.", "L'aorte distribue le sang vers tout le corps (le foie reçoit alors sa part).", "Les cellules utilisent les graisses, ou le tissu adipeux les stocke."]};
+    var RES = {g:66, a:60, l:100}, NB = {g:6, a:5, l:6}, NM = {g:"glucose", a:"acides aminés", l:"lipides"};
+    var TI = [[0, "Avant le muscle, où passe le sucre ?"], [3.3, [["D'abord par "], ["le foie", "VE"]], "il garde environ un tiers du sucre"], [7.7, "Puis le cœur, et les poumons", "premier passage, par le cœur droit"], [13, "Le voilà de retour au cœur", "deuxième passage, par le cœur gauche"], [16.2, "L'aorte le mène au muscle", "il lui sert de source d'énergie"], [19, "Foie, cœur, poumons, cœur, muscle", "il passe deux fois par le cœur"]];
+    /* ---- géométrie des vaisseaux (pixels), refaite si la largeur change ---- */
+    function geo(W){ if (C.W === W) return C; var mob = W < 420, xc = W * 0.5, xL = mob ? W * 0.135 : W * 0.15, xR = W - xL, xF = W * 0.36, xI = mob ? W * 0.585 : W * 0.57, xy = mob ? 19 : W * 0.055, ys = mob ? 8 : 0, yp = 190 + ys, yc = 306 + ys * 0.6, yf = 415, yi = 486, ym = 553, e = mob ? 0.94 : 1.15;
+      C = {W:W, mob:mob, xc:xc, xL:xL, xR:xR, xF:xF, xI:xI, xy:xy, yp:yp, yc:yc, yf:yf, yi:yi, ym:ym, e:e}; var od = [xc - 26 * e, yc - 22], og = [xc + 27 * e, yc - 22], po = [xc + 73 * e, yp + 7], x1 = xI - 42 * e;
+      C.art = [od, [xc - 30 * e, yc + 26], [xc - 9 * e, yc + 22], [xc - 9 * e, yc - 66], [xc + 34 * e, yp + 34], [xc + 58 * e, yp + 8], po]; C.vei = [po, [xc + 88 * e, yp + 8], [xc + 84 * e, yp + 44], [xc + 58 * e, yc - 54], og]; C.org = [[xR, yf - 10], [xR, ym], [xc + 40 * e, ym], [xc, ym]]; C.lym = [[xI, yi], [xI - 8, yi + 33], [xy, yi + 33], [xy, yc - 66], [xL, yc - 66]];
+      /* trajet complet : pour chaque étape n, une ligne de n à n + 1 */
+      var h1 = [[xF, yf], [xF - 20, yf - 8], [xL, yf - 8], [xL, yf - 50]], h2 = [[xL, yf - 50], [xL, yc - 22], od], p1 = [[xI - 20 * e, yi], [x1, yi], [xF + 12, yi]], p2 = [[xF + 12, yi], [xF, yi], [xF, yf]], l0 = [[xI, yi], [xI - 8, yi + 33], [xy + 30, yi + 33]], l1 = [[xy + 30, yi + 33], [xy, yi + 33], [xy, yf]], l2 = [[xy, yf], [xy, yc - 66], [xL, yc - 66]], l3 = [[xL, yc - 66], [xL, yc - 22], od], com = [C.art, C.vei, [og, [xc + 24 * e, yc + 24], [xR, yc + 24], [xR, yf - 10]], C.org], RD = function(z){ return mes(rond(z, 14)); };
+      C.s = [p1, p2, h1, h2].concat(com).map(RD); C.l = [l0, l1, l2, l3].concat(com).map(RD); C.lym = rond(C.lym, 14); return C; }
+    function rond(L, r){ if (L.length < 3) return L; var R = [L[0]], i, j; for (i = 1; i < L.length - 1; i++){ var a = L[i - 1], b = L[i], d = L[i + 1], la = Math.hypot(a[0] - b[0], a[1] - b[1]), ld = Math.hypot(d[0] - b[0], d[1] - b[1]), q = Math.min(r, la / 2, ld / 2); if (q < 1){ R.push(b); continue; } var A = [D.lerp(b[0], a[0], q / la), D.lerp(b[1], a[1], q / la)], E = [D.lerp(b[0], d[0], q / ld), D.lerp(b[1], d[1], q / ld)]; for (j = 0; j <= 8; j++){ var u = j / 8; R.push([(1 - u) * (1 - u) * A[0] + 2 * u * (1 - u) * b[0] + u * u * E[0], (1 - u) * (1 - u) * A[1] + 2 * u * (1 - u) * b[1] + u * u * E[1]]); } } R.push(L[L.length - 1]); return R; }
+    function mes(L){ var s = [0], i; for (i = 1; i < L.length; i++) s.push(s[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); L.s = s; L.l = s[s.length - 1]; return L; }
+    function pt(L, d){ d = D.clamp(d, 0, L.l); var i = 1; while (i < L.length - 1 && L.s[i] < d) i++; var u = (d - L.s[i - 1]) / (L.s[i] - L.s[i - 1] || 1); return [D.lerp(L[i - 1][0], L[i][0], u), D.lerp(L[i - 1][1], L[i][1], u)]; }
+    function part(L, d){ var P = [L[0]], i; for (i = 1; i < L.length && L.s[i] < d; i++) P.push(L[i]); P.push(pt(L, d)); return P; }
+    function voie(){ return nu.value === "l" ? C.l : C.s; } function pos(q, v){ var i = Math.min(7, Math.floor(q)); return pt(v[i], (q - i) * v[i].l); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ if (!C.W) return; var z = V.pt(q), v = voie(), P = pos(p, v), pr = Math.hypot(P[0] - z.x, P[1] - z.y) < 26, b = 1e9, r = 0, i, j; for (i = 0; i < 8; i++) for (j = 0; j <= 24; j++){ var e = pt(v[i], j / 24 * v[i].l), d = Math.hypot(e[0] - z.x, e[1] - z.y); if (drag && type === "drag" && Math.abs(i + j / 24 - p) > 1.4) d += 60; if (d < b){ b = d; r = i + j / 24; } }
+      var zo = [[C.xF, C.yf, 46, 26, nu.value === "l" ? null : 2], [C.xc - 24, C.yc, 24, 46, 4], [C.xc + 26, C.yc, 24, 46, 6], [C.xc, C.yp, 110, 40, 5], [C.xI, C.yi, 46, 24, 0], [C.xc, C.ym, 70, 18, 8]].filter(function(o){ return o[4] != null && Math.abs(z.x - o[0]) < o[2] && Math.abs(z.y - o[1]) < o[3]; })[0];
+      if (type === "move"){ c.cv.style.cursor = pr ? "grab" : zo || b < 14 ? "pointer" : "default"; return; } if (type === "down"){ if (pr || (b < 14 && !zo)){ drag = true; } else if (zo){ stop(); p = zo[4]; st.set(p); return; } }
+      if (drag && (type === "down" || type === "drag")){ demo.stop(); joue = false; if (Math.abs(r - Math.round(r)) < 0.06) r = Math.round(r); p = r; st.set(Math.round(p)); } if (type === "up") drag = false; });
+    /* ---- dessin au trait ---- */
+    function fo(ctx, fn, f, w){ D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); fn(ctx); ctx.closePath(); ctx.fillStyle = M.col(ctx, f); ctx.fill(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = w || 1.6; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore(); }); }
+    function vais(ctx, L, col, w, sens){ L = rond(L, 14); M.line(ctx, L, M.pale(ctx, col, 0.35), w || 7); D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "FD"); ctx.globalAlpha *= 0.85; ctx.lineWidth = 1.8; ctx.setLineDash([5, 13]); ctx.lineDashOffset = -T0 * 26 * (sens || 1); ctx.lineJoin = "round"; ctx.beginPath(); L.forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.stroke(); ctx.restore(); }); }
+    function poumon(ctx, x, y, s, g, act){ fo(ctx, function(z){ function q(a, b){ return [x + a * 52 * s * g, y + b * 44]; } var a = q(0.16, -0.96), P = [[0.55, -1.08, 0.96, -0.3, 1, 0.45], [1.02, 0.86, 0.9, 1.02, 0.7, 0.92], [0.45, 0.8, 0.25, 0.82, 0.1, 0.7], [0.05, 0.3, 0, -0.5, 0.16, -0.96]]; z.moveTo(a[0], a[1]); P.forEach(function(r){ var b = q(r[0], r[1]), d = q(r[2], r[3]), e = q(r[4], r[5]); z.bezierCurveTo(b[0], b[1], d[0], d[1], e[0], e[1]); }); }, act ? M.pale(ctx, "RO", 0.72) : M.pale(ctx, "RO", 0.9)); M.line(ctx, [[x + 6 * s * g, y + 2], [x + 28 * s * g, y + 8], [x + 51 * s * g, y + 20]], "GR", 1); }
+    function coeur(ctx, g, act){ var e = g.e, b = 1 + 0.03 * Math.pow(Math.max(0, Math.sin(T0 * 6.6)), 6), x = g.xc, y = g.yc; ctx.save(); ctx.translate(x, y); ctx.scale(e * b, 1.1 * b); function ext(z){ z.moveTo(0, -46); z.bezierCurveTo(-28, -62, -62, -46, -56, -8); z.bezierCurveTo(-51, 26, -20, 44, 10, 56); z.bezierCurveTo(36, 42, 60, 20, 56, -10); z.bezierCurveTo(60, -46, 28, -62, 0, -46); }
+      fo(ctx, ext, "FD", 2); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ext(ctx); ctx.clip(); ctx.fillStyle = M.col(ctx, M.pale(ctx, "BL", act === 4 ? 0.62 : 0.84)); ctx.beginPath(); ctx.moveTo(-5, -70); ctx.lineTo(-80, -70); ctx.lineTo(-80, 70); ctx.lineTo(4, 70); ctx.closePath(); ctx.fill(); ctx.fillStyle = M.col(ctx, M.pale(ctx, "RO", act === 6 ? 0.62 : 0.84)); ctx.beginPath(); ctx.moveTo(1, -70); ctx.lineTo(80, -70); ctx.lineTo(80, 70); ctx.lineTo(12, 70); ctx.closePath(); ctx.fill(); ctx.restore(); }); M.line(ctx, [[-2, -46], [2, 0], [8, 55]], "EN", 4.5); var o = 5 * Math.max(0, Math.sin(T0 * 6.6)); [[-54, -2, -8, -3], [54, -2, 7, -3]].forEach(function(l){ var mx = (l[0] + l[2]) / 2, s = l[0] < l[2] ? 1 : -1; M.line(ctx, [[l[0], l[1]], [mx - 5 * s, l[1] + o]], "EN", 1.8); M.line(ctx, [[l[2], l[3]], [mx + 5 * s, l[1] + o]], "EN", 1.8); }); ctx.beginPath(); ctx.restore(); }
+    function foie(ctx, g, act){ var x = g.xF, y = g.yf, e = g.e; fo(ctx, function(z){ z.moveTo(x - 52 * e, y + 6); z.bezierCurveTo(x - 54 * e, y - 24, x - 30 * e, y - 30, x - 4, y - 27); z.bezierCurveTo(x + 24 * e, y - 26, x + 46 * e, y - 20, x + 56 * e, y - 12); z.bezierCurveTo(x + 40 * e, y + 4, x + 14 * e, y + 8, x - 6, y + 20); z.bezierCurveTo(x - 26 * e, y + 30, x - 52 * e, y + 28, x - 52 * e, y + 6); }, M.pale(ctx, "VE", act ? 0.66 : 0.84)); }
+    function intestin(ctx, g, act){ var x = g.xI, y = g.yi, a = 34 * g.e, L = rond([[x - a - 4, y - 14], [x + a + 2, y - 14], [x + a + 2, y], [x - a - 2, y], [x - a - 2, y + 14], [x + a + 4, y + 14]], 7.1); D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; [[13.4, "EN"], [10.2, M.pale(ctx, "OR", act ? 0.6 : 0.8)]].forEach(function(o){ ctx.strokeStyle = M.col(ctx, o[1]); ctx.lineWidth = o[0]; ctx.beginPath(); L.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.stroke(); }); ctx.restore(); }); }
+    function muscle(ctx, g, act){ var x = g.xc, y = g.ym, L = 78 * g.e, k = act ? 1 + 0.07 * Math.sin(T0 * 5) : 1, i; fo(ctx, function(z){ z.moveTo(x - L, y); z.bezierCurveTo(x - L * 0.55, y - 23 * k, x + L * 0.55, y - 23 * k, x + L, y); z.bezierCurveTo(x + L * 0.55, y + 23 * k, x - L * 0.55, y + 23 * k, x - L, y); }, M.pale(ctx, "RO", act ? 0.66 : 0.82)); for (i = -2; i <= 2; i++){ var h = i * 5.6 * k, P = [], j; for (j = 0; j <= 12; j++){ var u = j / 12; P.push([x - L * 0.82 + 1.64 * L * u, y + h * Math.pow(4 * u * (1 - u), 0.7)]); } M.line(ctx, P, "GR", 0.9); } }
+    function grain(ctx, x, y, t, r){ D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); if (t === "g") for (var i = 0; i < 6; i++) ctx[i ? "lineTo" : "moveTo"](x + r * 1.1 * Math.cos(i * Math.PI / 3), y + r * 1.1 * Math.sin(i * Math.PI / 3)); else ctx.arc(x, y, r, 0, 6.2832); ctx.closePath(); ctx.fillStyle = M.col(ctx, "OR"); ctx.fill(); ctx.strokeStyle = M.col(ctx, "FD"); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), g = geo(W), mob = g.mob, on = demo.on, t = demo.t, h = D.titre(t, TI), n = nu.value, ly = n === "l", v = voie(), q = Math.min(8, Math.round(p)), e = g.e, i, lab = ly ? LAB.l : LAB.s, act = Math.abs(p - q) < 0.35 ? q : -1; M.page(ctx, W, H);
+      var res = ly ? 100 : p < 1.99 ? 100 : RES[n], cap = ["Parti de l'intestin grêle", ly ? "Dans la lymphe" : "Dans la veine porte", ly ? "Dans la lymphe" : "Dans le foie", ly ? "La lymphe rejoint le sang" : "Dans la veine cave", "Cœur droit : premier passage", "Dans les poumons", "Cœur gauche : deuxième passage", "Dans l'aorte", "Arrivé au muscle"][q];
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, cap, ly ? (q < 4 ? "les graisses évitent le foie au départ" : "les graisses ont rejoint le sang") : q < 2 ? "tout le " .replace("tout le ", n === "g" ? "tout le glucose est encore là" : "tous les acides aminés sont encore là") : "le foie en a gardé " + (100 - RES[n]) + " %" + (q === 2 ? "" : ", il en reste " + RES[n] + " %"));
+      /* itinéraire qui s'écrit */
+      var IT = [["intestin", 0], [ly ? "lymphe" : "foie", ly ? 1 : 2], ["cœur", 4], ["poumons", 5], ["cœur", 6], ["muscle", 8]], cle = ["GR", ly ? "VE" : "VE", "BL", "RO", "RO", "EN"], seg = IT.map(function(z, i){ var vu = p >= z[1] - 0.05, a = vu && (i === 5 || p < IT[i + 1][1] - 0.05); if (on && t >= 19) a = i === 2 || i === 4; return [vu ? z[0] : "?", a ? "OR" : vu ? "EN" : "GR"]; }); var ligne = function(a, b, y, sz){ var fl = M.w(ctx, " → ", sz), w = IT.map(function(z){ return M.w(ctx, z[0], sz, "b"); }), tot = 0, i, x; for (i = a; i < b; i++) tot += w[i] + (i ? fl : 0); if (tot > W - 30) return ligne(a, b, y, sz - 0.5); x = (W - tot) / 2; for (i = a; i < b; i++){ if (i){ M.T(ctx, " → ", x, y, {s:sz, c:"GR"}); x += fl; } M.T(ctx, seg[i][0], x + w[i] / 2, y, {s:sz, c:seg[i][1], a:"center", st:seg[i][1] === "OR" ? "b" : ""}); x += w[i]; } };
+      if (mob){ ligne(0, 3, 97, 21); ligne(3, 6, 124, 21); } else ligne(0, 6, 106, 24);
+      /* vaisseaux : bleu pauvre en dioxygène, rouge riche, vert lymphe */
+      var mi = function(L){ return L.map(function(z){ return [2 * g.xc - z[0], z[1]]; }); }, A0 = g.art; M.line(ctx, [[g.xc, g.yp - 42], [g.xc, g.yp - 6]], "EN", 6); M.line(ctx, [[g.xc, g.yp - 42], [g.xc, g.yp - 6]], "FD", 3); [1, -1].forEach(function(s){ M.line(ctx, [[g.xc, g.yp - 8], [g.xc + 24 * e * s, g.yp + 8]], "EN", 5); M.line(ctx, [[g.xc, g.yp - 9], [g.xc + 24 * e * s, g.yp + 7]], "FD", 2.4); });
+      poumon(ctx, g.xc + 22 * e, g.yp, e * 1.35, 1, act === 5); poumon(ctx, g.xc - 22 * e, g.yp, e * 1.35, -1, act === 5);
+      vais(ctx, [[g.xL, g.yc - 84], [g.xL, g.yc - 22]], "BL"); vais(ctx, [[g.xR, g.yc + 24], [g.xR, g.yc - 84]], "RO"); vais(ctx, [[g.xR, g.yi], [g.xI + 40 * e, g.yi]], "RO"); vais(ctx, [[g.xR, g.yc + 24], [g.xR, g.ym], [g.xc + 66 * e, g.ym]], "RO"); vais(ctx, [[g.xc - 66 * e, g.ym], [g.xL, g.ym], [g.xL, g.yc - 22]], "BL"); vais(ctx, [[g.xF - 30, g.yf - 8], [g.xL, g.yf - 8]], "BL"); vais(ctx, [[g.xI - 40 * e, g.yi], [g.xF, g.yi], [g.xF, g.yf + 16]], "BL");
+      if (ly){ M.line(ctx, g.lym, "FD", 11); vais(ctx, g.lym, "VE", 5); }
+      vais(ctx, [[g.xL, g.yc - 22], [g.xc - 40 * e, g.yc - 22]], "BL"); vais(ctx, [[g.xc + 40 * e, g.yc + 24], [g.xR, g.yc + 24]], "RO"); coeur(ctx, g, act);
+      var ar = [A0[2], A0[3], A0[4], [g.xc + 52 * e, g.yp + 16]], ar2 = [A0[3], mi([A0[4]])[0], [g.xc - 52 * e, g.yp + 16]]; vais(ctx, ar2, "BL", 5); vais(ctx, [[g.xc - 66 * e, g.yp + 26], [g.xc - 50 * e, g.yc - 62], [g.xc - 10, g.yc - 56], [g.xc + 20 * e, g.yc - 30]], "RO", 4); vais(ctx, ar, "BL", 6); vais(ctx, [[g.xc + 76 * e, g.yp + 20], [g.xc + 80 * e, g.yp + 42], [g.xc + 62 * e, g.yc - 56], [g.xc + 32 * e, g.yc - 26]], "RO", 6);
+      foie(ctx, g, act === 2 && !ly); intestin(ctx, g, act === 0); muscle(ctx, g, act === 8);
+      /* route parcourue, puis grains */
+      M.line(ctx, [[0, 0], [0, 0]], "OR", 0.1); for (i = 0; i < 8; i++) if (p > i){ var L = v[i], d = Math.min(1, p - i) * L.l; M.line(ctx, part(L, d), "OR", 3); }
+      var nb = NB[n], rs = Math.round(nb * RES[n] / 100), gar = ly || p < 2 ? 0 : nb - rs, P = pos(p, v), r = mob ? 4.6 : 5.2; for (i = 0; i < gar; i++) grain(ctx, g.xF - 30 * e + i * 13, g.yf + 12, n, r); for (i = 0; i < nb - gar; i++){ var a = i * 2.4 + T0 * 1.2, R = (i ? 9.5 : 0) * (act === 8 ? 1.5 : 1); grain(ctx, P[0] + Math.cos(a) * R, P[1] + Math.sin(a) * R * (act === 8 ? 0.6 : 1), n, r); } if (!on){ M.cercle(ctx, P[0], P[1], 17, "OR", 1.6); D.appel(ctx, P[0], P[1], 17, "#d9650f", T0); } else M.cercle(ctx, P[0], P[1], 17, "OR", 1.4);
+      /* noms */
+      var s = mob ? 15 : 17, s2 = mob ? 14 : 15.5, N = function(tx, x, y, a, o){ M.T(ctx, tx, x, y, {s:o && o.s || s, a:a || "center", c:o && o.c || "EN", st:o && o.st || ""}); }; N("poumons", g.xc + (mob ? 88 : 96) * e, g.yp - 34, "left"); N("cœur", g.xc + 48 * e, g.yc + 46, "left"); N("foie", g.xF + 44 * e, g.yf + 8, "left"); N("tête, bras", g.xL, g.yc - 98, null, {s:s2, c:"GR", st:"i"}); N("tête, bras", g.xR, g.yc - 98, null, {s:s2, c:"GR", st:"i"}); N("intestin", g.xI, g.yi - 31); N("muscle", g.xR - 12, g.ym - 21, "right");
+      N("veine cave", g.xL + 9, g.yc + 30, "left", {s:s2, c:"BL", st:"i"}); N("aorte", g.xR - 9, g.yf - 20, "right", {s:s2, c:"RO", st:"i"}); N(mob ? "v. porte" : "veine porte", g.xF - 9, g.yi - 2 - (mob ? 14 : 14), "right", {s:s2, c:"BL", st:"i"}); if (ly) N("lymphe", g.xL + 11, g.yi + 20, "left", {s:s2, c:"VE", st:"i"});
+      M.leg(ctx, W, H - (mob ? 30 : 22), [[mob ? "pauvre en O_{2}" : "pauvre en dioxygène", "BL"], [mob ? "riche en O_{2}" : "riche en dioxygène", "RO"], [NM[n], "OR"]], mob ? 14.5 : 15.5); V.end();
+      ro.set(0, lab[q]); ro.set(1, on && t < 3.3 ? "?" : (res === 66 ? "≈ 66" : res === 60 ? "≈ 60" : "100") + " %"); nt("<b>" + lab[q] + ".</b> " + (ly ? TXT.l : TXT.s)[q], "ok"); }
+    k.draw(function(){ if (!demo.on && !joue && !drag && Math.round(p) !== +st.value) p = +st.value; render(); });
+    k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (joue){ p = Math.min(8, p + dt * 0.6); st.set(Math.round(p)); if (p >= 8) joue = false; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c04-circuit> */
 
 /* ===== 4 · Chirurgie de l'intestin ===== */
 SFA.sim({

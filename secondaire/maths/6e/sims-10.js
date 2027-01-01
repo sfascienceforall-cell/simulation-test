@@ -473,41 +473,67 @@ SFA.sim({
 })();
 /* </v8 m6-c10-normale> */
 
+/* <v8 m6-c10-binom-normale> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : 13 barres à additionner, une cloche posée dessus, et la demi-barre oubliée vue de près : l'équation se corrige avec + 0,5 */
+var M = D.M, H = 612;
 SFA.sim({
   id:"m6-c10-binom-normale", ch:"c10", tag:"Approximation",
   titre:"De la binomiale à la cloche, avec correction de continuité",
-  resume:"Augmente n : les bâtons épousent la courbe normale ; compare le calcul exact et les approximations.",
-  but:"Règle n et p, puis k (curseur, ou clic sur le graphique). Le tableau compare P(X ≤ k) exact, l'approximation normale sans correction et avec correction de continuité (on utilise k + 0,5).",
-  aRetenir:"Si np ≥ 5 et n(1−p) ≥ 5, B(n ; p) est bien approchée par N(np ; √(np(1−p))). Comme X est entier et la loi normale continue, on corrige : P(X ≤ k) ≈ Φ((k + 0,5 − np)/σ). Le « +0,5 » représente la demi-largeur du bâton en k.",
-  piege:"Hors des conditions (np ou n(1−p) petit), la cloche est trompeuse : la loi binomiale est alors asymétrique. Et oublier la correction de continuité fait perdre une précision qui compte pour n modéré.",
-  build:function(k,S){
-    var c=M6.canvas(k,.7,340), P=S.draw.palette;
-    var n=k.slider("Nombre d'essais n",5,200,1,30,"",null), p=k.slider("Probabilité p",0.05,0.95,0.05,0.4,"",null), kk=k.slider("Valeur k",0,200,1,12,"",null);
-    var ro=k.readouts(["P(X ≤ k) exact","Normale sans correction","Normale avec correction","Conditions d'approximation"]);
-    var nt=k.note("","ok"), geo=null;
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, N=n.value, pp=p.value, mu=N*pp, sg=Math.sqrt(N*pp*(1-pp)), K=Math.min(kk.value,N), fs=M6.fs(c,12);
-      var lo=Math.max(0,Math.floor(mu-4.2*sg)), hi=Math.min(N,Math.ceil(mu+4.2*sg)); if(hi-lo<6){ lo=Math.max(0,lo-2); hi=Math.min(N,hi+2); }
-      var ymax=0; for(var i=lo;i<=hi;i++) ymax=Math.max(ymax,pmf(N,i,pp)); ymax=Math.max(ymax,phi(0)/sg)*1.18;
-      var W=c.W,H=c.H,L=52,R=14,T=16,B=36, cnt=hi-lo+1, bw=(W-L-R)/cnt;
-      var X=function(v){return L+(v-lo+0.5)*bw;}, Y=function(y){return H-B-y/ymax*(H-T-B);};
-      ctx.save(); ctx.font="600 "+(fs-1)+"px Mulish, sans-serif"; ctx.fillStyle="#5f6b7a"; ctx.strokeStyle="#edf0f4"; ctx.textAlign="right"; ctx.textBaseline="middle";
-      for(var j=0;j<=4;j++){ var v=ymax*j/4; ctx.beginPath(); ctx.moveTo(L,Y(v)); ctx.lineTo(W-R,Y(v)); ctx.stroke(); ctx.fillText(S.fmt(v,3),L-6,Y(v)); } ctx.restore();
-      var st=cnt>30?5:(cnt>15?2:1);
-      for(i=lo;i<=hi;i++){ var h=(H-T-B)*pmf(N,i,pp)/ymax; ctx.fillStyle=(i<=K)?"#7f9bd8":"#c9d5ef"; ctx.fillRect(X(i)-bw/2+1,H-B-h,Math.max(1,bw-2),h); if(i%st===0) S.draw.text(c,String(i),X(i),H-B+14,{size:fs}); }
-      ctx.save(); ctx.beginPath(); ctx.rect(L,T,W-L-R,H-T-B); ctx.clip(); ctx.strokeStyle=P.red; ctx.lineWidth=2.8; ctx.beginPath();
-      for(var q=0;q<=240;q++){ var x=lo-0.5+(cnt)*q/240, y=phi((x-mu)/sg)/sg; if(q===0) ctx.moveTo(L+(x-lo+0.5)*bw,Y(y)); else ctx.lineTo(L+(x-lo+0.5)*bw,Y(y)); } ctx.stroke(); ctx.restore();
-      var xk=L+(K+0.5-lo+0.5)*bw, inWin=(K>=lo-1&&K<=hi); if(inWin){ S.draw.line(c,xk,T,xk,H-B,P.violet,1.8,[5,4]); S.draw.label(c,"k + 0,5",xk+6,T+10,{size:fs,align:"left",color:P.violet}); }
-      S.draw.legend(c,[["#7f9bd8","bâtons B("+N+" ; "+S.fmt(pp,2)+")"],[P.red,"cloche N(np ; σ)"]],W-R-4,T+26,{align:"right"});
-      S.draw.line(c,L,H-B,W-R,H-B,"#8a95a3",1.2);
-      geo={X:X,lo:lo,hi:hi,L:L,bw:bw};
-      var ex=cdfB(N,K,pp), a1=Phi((K-mu)/sg), a2=Phi((K+0.5-mu)/sg), okc=(mu>=5&&N*(1-pp)>=5);
-      ro.set(0,S.fmt(ex,4)); ro.set(1,S.fmt(a1,4)+" (écart "+S.fmt(a1-ex,4)+")"); ro.set(2,S.fmt(a2,4)+" (écart "+S.fmt(a2-ex,4)+")"); ro.set(3,"np = "+S.fmt(mu,1)+" ; nq = "+S.fmt(N*(1-pp),1)+(okc?" ✓":" ✗"));
-      nt.set((inWin?"":"<b>k est hors de la fenêtre dessinée</b> (loin de la moyenne) : P(X ≤ k) vaut presque 0 ou presque 1. ")+(okc?"Conditions remplies : l'approximation avec correction est en général la plus proche de la valeur exacte.":"np ou n(1−p) est inférieur à 5 : la cloche approche mal la binomiale (asymétrique). N'utilise pas cette approximation."), okc?"ok":"warn");
-    });
-    c.pointer(function(type,p2){ if(!geo) return; if(type==="move"){ c.cv.style.cursor="pointer"; return; } if(type==="down"||type==="drag"){ kk.set(M6.clamp(Math.round(geo.lo+(p2.x-geo.L)/geo.bw-0.5),0,n.value)); k.redraw(); } });
+  resume:"Une seule aire sous la cloche remplace une longue somme de bâtons, à condition d'ajouter une demi-barre.",
+  but:"Chaque barre a pour largeur 1, donc son aire vaut P(X = i). Glisse le trait rouge pour choisir k : l'aire des barres jusqu'à k est le calcul exact, l'aire hachurée sous la cloche est l'approximation. Active ou coupe le « + 0,5 » et regarde la barre agrandie.",
+  aRetenir:"Si np ≥ 5 et n(1−p) ≥ 5, B(n ; p) est bien approchée par la loi normale de moyenne np et d'écart-type σ = √(np(1−p)). Comme X est entier et la loi normale continue, on corrige : P(X ≤ k) ≈ Φ((k + 0,5 − np)/σ), où Φ(z) est l'aire à gauche de z sous la cloche N(0 ; 1). Le « + 0,5 » est la demi-largeur de la barre en k.",
+  piege:"Hors des conditions (np ou n(1−p) plus petit que 5), la cloche est trompeuse : la loi binomiale est alors asymétrique. Et oublier la demi-barre fait perdre une précision qui compte quand n est modéré.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = false, bd = 12.5, wake = 3;
+    var n = k.slider("Nombre d'essais n", 5, 200, 1, 30, "", stop), p = k.slider("Probabilité p", 0.05, 0.95, 0.05, 0.4, "", stop), kk = k.slider("Valeur k", 0, 200, 1, 12, "", stop), cor = k.toggle("Ajouter la demi-barre (k + 0,5)", true, stop);
+    var demo = D.demo(k, function(){ n.set(30); p.set(0.4); kk.set(12); cor.set(true); drive(0); }), ro = k.readouts(["P(X ≤ k) exact", "Normale sans correction", "Normale avec correction", "Conditions : np et n(1 − p) ≥ 5"]), nt = D.note(k);
+    function stop(){ demo.stop(); wake = 3; }
+    function drive(t){ bd = 12 + 0.5 * D.ease(D.u(t, 13.2, 14.6)); }
+    var TI = [[0, "Une courbe au lieu de 13 calculs ?", ""],
+      [3.2, [["Les 13 barres : "], ["0,578", "BL"]], ["le calcul exact : on additionne *P*(*X* = 0) à *P*(*X* = 12)", "le calcul exact, barre par barre"]],
+      [7, "On pose une cloche dessus", ""],
+      [9, [["Aire jusqu'à 12 : "], ["0,500", "RO"]], ["il manque la moitié de la dernière barre", "il manque une demi-barre"]],
+      [13, "On ajoute la demi-barre", ""],
+      [14.8, [["Aire jusqu'à 12,5 : "], ["0,574", "RO"]], ["tout près du calcul exact : 0,578"]],
+      [19.2, [["Oui, avec "], ["une demi-barre de plus", "OR"]], ["une seule aire au lieu de 13 probabilités à additionner", "une aire au lieu de 13 calculs"]]];
+    c.pointer(function(type, q){ var P = V.pt(q), A = G.A; if (!A) return; var h = P.y > A.T - 14 && P.y < A.B + 24 && P.x > A.L && P.x < A.R; wake = 4; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } if (type === "down" && h){ stop(); drag = true; } if (drag && (type === "down" || type === "drag")){ kk.set(D.clamp(Math.round(A.ix(P.x) - (type === "drag" && cor.value ? 0.5 : 0)), 0, +n.value)); render(0); } if (type === "up") drag = false; });
+    function f4(v){ return v === 1 ? "1" : v < 0.00005 ? "< 0,0001" : v > 0.99995 ? "> 0,9999" : D.fx(v, 4); }
+    function f3(v){ return v === 1 ? "1" : v < 0.0005 ? "< 0,001" : v > 0.9995 ? "> 0,999" : D.fx(v, 3); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, N = +n.value, pp = +p.value, K = Math.min(+kk.value, N), mu = N * pp, sg = Math.sqrt(mu * (1 - pp)), ex = K >= N ? 1 : cdfB(N, K, pp), a1 = Phi((K - mu) / sg), a2 = Phi((K + 0.5 - mu) / sg), okc = mu >= 5 - 1e-9 && N * (1 - pp) >= 5 - 1e-9, i, x; if (!on) bd += (K + (cor.value ? 0.5 : 0) - bd) * (dt ? Math.min(1, dt * 12) : 1); if (Math.abs(bd - K - 0.5) < 0.004) bd = K + 0.5;
+      var avec = on ? t >= 13 : cor.value, ap = avec ? a2 : a1, fc = function(x){ return phi((x - mu) / sg) / sg; };
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["*P*(*X* ≤ " + K + ") " + (ap < 0.0005 || ap > 0.9995 ? "" : "≈ ")], [f3(ap), "RO"]], okc ? ["calcul exact : " + f3(ex) + " ; écart de la cloche : " + D.fx(Math.abs(ap - ex), 3), "exact : " + f3(ex) + " ; écart " + D.fx(Math.abs(ap - ex), 3)] : ["*np* ou *n*(1 − *p*) plus petit que 5 : la cloche n'est pas fiable ici", "*np* ou *n*(1 − *p*) < 5 : cloche peu fiable"]);
+      /* l'équation : la somme, puis l'aire, puis l'aire corrigée */
+      var ye = 125, se = mob ? 26 : 31, g = "*P*(*X* ≤ " + K + ")"; if (on && t < 7) M.eq(ctx, [g + " = ", {g:"∑", b:"*i* = 0", h:"" + K}, " *P*(*X* = *i*) " + (t < 3.2 ? "= " : "≈ "), t < 3.2 ? ["?", "BL"] : [f3(ex), "BL"]], W / 2, ye, {s:se, mx:W - 27});
+      else { var su = on && (t < 9 || t >= 13 && t < 14.8); M.eq(ctx, [g + " ≈ Φ", {p:[{f:[avec ? [D.nz(K, 0) + " ", ["+ 0,5 ", "OR"], "− " + D.nz(mu, 2)] : [D.nz(K, 0) + " − " + D.nz(mu, 2)], [D.fx(sg, 2)]]}]}, !su && (ap < 0.0005 || ap > 0.9995) ? " " : Math.abs(ap - 0.5) < 1e-9 && !su ? " = " : " ≈ ", [su ? "?" : f3(ap), "RO"]], W / 2, ye, {s:se, mx:W - 36}); }
+      /* le graphe */
+      var lo = Math.max(0, Math.floor(mu - 4.2 * sg)), hi = Math.min(N, Math.ceil(mu + 4.2 * sg)); if (hi - lo < 8){ lo = Math.max(0, lo - 3); hi = Math.min(N, hi + 3); } if (K < lo) lo = K; if (K > hi) hi = K; var L = [], top = phi(0) / sg; for (i = lo; i <= hi; i++){ L[i] = pmf(N, i, pp); top = Math.max(top, L[i]); } top *= 1.16;
+      var sy = D.nice(top / 3.6), yt = [], cnt = hi - lo + 1, st = Math.max(1, D.nice(cnt / (mob ? 7 : 12))), xt = []; for (x = sy; x < top; x += sy) yt.push([x, D.nz(x, 3)]); for (i = Math.ceil(lo / st) * st; i <= hi; i += st) xt.push([i - lo + 0.9, "" + i]);
+      var A = G.A = M.axes(ctx, {L:56, R:W - 32, T:204, B:414, x0:0, x1:hi - lo + 1.8, y0:0, y1:top, xt:xt, yt:yt, s:mob ? 14 : 15}), cell = A.X(1) - A.X(0), X0 = A.X, I0 = A.ix, X = A.X = function(v){ return X0(v - lo + 0.9); }; A.ix = function(q){ return I0(q) + lo - 0.9; }; M.T(ctx, "probabilité", 16, A.T - 24, {s:16, st:"i"}); M.T(ctx, "nombre de succès", A.R + 12, A.B + 35, {s:16, st:"i", a:"right"});
+      var plein = on && t < 3.2 ? Math.floor(13 * D.u(t, 0.15, 2.9)) - 1 : K, tc = on ? D.u(t, 7, 8.6) : 1, ta = on ? D.u(t, 9, 9.5) : 1;
+      for (i = lo; i <= hi; i++) (function(i){ var y = A.Y(L[i]); if (A.B - y < 0.4) return; var bo = function(z){ z.rect(X(i - 0.5), y, cell, A.B - y); }; M.zone(ctx, bo, "BL", i <= plein ? 0.36 : 0.09); if (cell > 5) M.line(ctx, [[X(i - 0.5), A.B], [X(i - 0.5), y], [X(i + 0.5), y], [X(i + 0.5), A.B]], i <= plein ? "BL" : M.pale(ctx, "BL", 0.6), i <= plein ? 1.2 : 1); })(i);
+      function sous(x0, x1, B){ return function(z){ var j; z.moveTo(B.X(x0), B.B); for (j = 0; j <= 50; j++){ var q = x0 + (x1 - x0) * j / 50; z.lineTo(B.X(q), B.Y(fc(q))); } z.lineTo(B.X(x1), B.B); z.closePath(); }; }
+      if (ta > 0){ ctx.save(); ctx.globalAlpha *= ta; M.hach(ctx, sous(A.ix(A.L), bd, A), "EN", 7, [A.L, A.T, A.R, A.B]); if (on || avec) M.zone(ctx, sous(K, Math.max(K + 0.001, on && t < 13 ? K + 0.5 : bd), A), "OR", 0.85); ctx.restore(); }
+      if (tc < 1) M.courbe(ctx, fc, A, A.ix(A.L), A.ix(A.R), M.pale(ctx, "EN", 0.66), 1.5, [4, 5]);
+      if (tc > 0) M.courbe(ctx, fc, A, A.ix(A.L), D.lerp(A.ix(A.L), A.ix(A.R), tc), "EN", 2.6);
+      if (ta > 0){ ctx.save(); ctx.globalAlpha *= ta; var xb = X(bd); M.line(ctx, [[xb, A.T - 6], [xb, A.B]], "RO", 2); var bt = D.nz(Math.round(bd * 2) / 2, 1), gl = xb > A.L + 74; M.T(ctx, mob ? bt : "jusqu'à " + bt, xb + (gl ? -12 : 12), A.T - 2, {s:17, c:"RO", a:gl ? "right" : "left"}); if (!on) M.poi(ctx, xb, A.T - 6, "RO", 7, T0); ctx.restore(); }
+      /* la dernière barre, vue de près */
+      var tl = on ? D.u(t, 9.2, 9.8) : 1; if (tl > 0){ var dr = X(mu) < W * 0.56, lw = mob ? 96 : 138, lh = 112, lx = dr ? A.R + 12 - lw : A.L + 12, ly = A.T - 4, B = {B:ly + lh - 6}, mm = Math.max(L[K], K > 0 ? pmf(N, K - 1, pp) : 0, pmf(N, K + 1, pp), fc(K), fc(K + 0.5), fc(K - 0.5)), libre = dr ? lx > X(K + 0.5) + 18 : lx + lw < X(K - 0.5) - 8; ctx.save(); ctx.globalAlpha *= tl; B.X = function(v){ return lx + (v - K + 1.05) / 2.45 * lw; }; B.Y = function(v){ return B.B - v / mm * (lh - 34); };
+        if (libre && L[K] > top * 0.05){ M.zone(ctx, function(z){ z.rect(lx, ly, lw, lh); }, "FD", 0.94); M.line(ctx, [[lx, ly], [lx + lw, ly], [lx + lw, ly + lh], [lx, ly + lh], [lx, ly]], "GR", 1.2); var xa = X(K + (dr ? 0.5 : -0.5)), ya = A.Y(L[K]); M.line(ctx, [[xa, ya], [dr ? lx : lx + lw, ly]], "GR", 0.9, [3, 3]); M.line(ctx, [[xa, A.B], [dr ? lx : lx + lw, ly + lh]], "GR", 0.9, [3, 3]);
+          ctx.save(); ctx.beginPath(); ctx.rect(lx + 1, ly + 1, lw - 2, lh - 2); ctx.clip(); for (i = K - 1; i <= K + 1; i++) (function(i){ var v = pmf(N, i, pp); if (v <= 0) return; M.zone(ctx, function(z){ z.rect(B.X(i - 0.5), B.Y(v), B.X(1) - B.X(0), B.B - B.Y(v)); }, "BL", i <= K ? 0.36 : 0.09); M.line(ctx, [[B.X(i - 0.5), B.B], [B.X(i - 0.5), B.Y(v)], [B.X(i + 0.5), B.Y(v)], [B.X(i + 0.5), B.B]], i <= K ? "BL" : M.pale(ctx, "BL", 0.6), 1.2); })(i);
+          M.hach(ctx, sous(K - 1.1, bd, B), "EN", 7, [lx, ly, lx + lw, ly + lh]); if (on ? t < 13 || bd > K + 0.01 : true) M.zone(ctx, sous(K, on ? K + 0.5 : K + 0.5, B), "OR", avec && bd > K + 0.4 ? 0.85 : 0.45); M.courbe(ctx, fc, {L:lx, R:lx + lw, T:ly, B:B.B, X:B.X, Y:B.Y}, K - 1.1, K + 1.4, "EN", 2.2); M.line(ctx, [[B.X(bd), ly + 24], [B.X(bd), B.B]], "RO", 2.2); ctx.restore(); M.T(ctx, mob ? "barre " + K : "barre " + K + ", de près", lx + lw / 2, ly + 13, {s:14.5, st:"i", a:"center", mx:lw - 8}); } ctx.restore(); }
+      /* les trois nombres, comparés */
+      var yr = A.B + 64, xr = mob ? 146 : 176, wr = W - 24 - 66 - xr, r1 = [["calcul exact", ex, "BL", on ? t >= 3.2 : true], ["cloche, jusqu'à " + K, a1, "GR", on ? t >= 9 : true], ["cloche, jusqu'à " + D.nz(K + 0.5, 1), a2, "RO", on ? t >= 14.8 : true]]; r1.forEach(function(z, j){ var y = yr + j * 27; M.T(ctx, z[0], xr - 10, y, {s:mob ? 15.5 : 17, a:"right", c:z[2], mx:xr - 22}); M.line(ctx, [[xr, y], [xr + wr, y]], "CL", 1); if (z[3]){ M.zone(ctx, function(q){ q.rect(xr, y - 7, wr * z[1], 14); }, z[2], 0.75); M.T(ctx, f3(z[1]), xr + wr + 8, y, {s:17, c:z[2], st:"b", mx:74}); } else M.T(ctx, "?", xr + wr + 8, y, {s:17, c:"GR"}); }); M.line(ctx, [[xr, yr - 13], [xr, yr + 67]], "EN", 1.3); if (on ? t >= 3.2 : true) M.line(ctx, [[xr + wr * ex, yr - 13], [xr + wr * ex, yr + 67]], "BL", 1.2, [4, 4]);
+      M.leg(ctx, W, H - 20, mob ? [["barres : binomiale", "BL"], ["cloche : normale", "EN"], ["demi-barre", "OR"]] : [["barres : loi binomiale", "BL"], ["cloche : loi normale", "EN"], ["demi-barre", "OR"]], mob ? 14.2 : 16); V.end();
+      var v3 = !on || t >= 3.2, v9 = !on || t >= 9, v15 = !on || t >= 14.8; ro.set(0, v3 ? f4(ex) : "?"); ro.set(1, v9 ? f4(a1) + " (écart " + D.fx(a1 - ex, 4) + ")" : "?"); ro.set(2, v15 ? f4(a2) + " (écart " + D.fx(a2 - ex, 4) + ")" : "?"); ro.set(3, "np = " + D.nz(mu, 2) + " ; n(1 − p) = " + D.nz(N * (1 - pp), 2) + (okc ? " : oui" : " : non"));
+      nt(okc ? (v15 && Math.abs(a2 - ex) < Math.abs(a1 - ex) ? "Avec la demi-barre, l'erreur passe de " + D.fx(Math.abs(a1 - ex), 4) + " à " + D.fx(Math.abs(a2 - ex), 4) + "." : v15 ? "Conditions remplies, mais loin du centre la cloche est moins précise en proportion : compare les deux écarts." : "Moyenne np = " + D.nz(mu, 2) + ", écart-type σ = √(np(1 − p)) ≈ " + D.fx(sg, 2) + " : la cloche a la même moyenne et le même écart-type que les barres.") : "np ou n(1 − p) est plus petit que 5 : la loi binomiale est asymétrique, la cloche l'approche mal. N'utilise pas cette approximation.", okc ? "" : "warn"); }
+    k.draw(function(){ wake = 3; render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(dt); } else if ((wake -= dt) > 0 || drag) render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c10-binom-normale> */
 
 SFA.sim({
   id:"m6-c10-tcl", ch:"c10", tag:"Théorème central limite",

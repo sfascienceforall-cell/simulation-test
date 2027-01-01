@@ -386,64 +386,83 @@ SFA.sim({
 })();
 /* </v8 p4-c07-ombre> */
 
+/* <v8 p4-c07-eclairement> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : chambre noire, une petite lampe, trois cadres ; les mêmes grains de lumière traversent 1, 4 puis 9 carreaux */
+var Q = D.Q, H = 620;
 SFA.sim({
   id:"p4-c07-eclairement", ch:"c07", tag:"Loi en 1/d²",
   titre:"Éclairement : pourquoi 1/d² ?",
-  resume:"Éloigne la lampe : la lumière se répartit sur une surface qui grandit avec le carré de la distance.",
-  but:"Choisis l'intensité de la source et déplace le luxmètre (glisse-le à la souris ou au doigt). Compare l'éclairement à d, 2d et 3d : la même lumière se répartit sur 1, 4, 9 carreaux.",
+  resume:"Deux fois plus loin, la même lumière couvre quatre fois plus de surface : chaque carreau en reçoit quatre fois moins.",
+  but:"Glisse le luxmètre le long de la règle, ou le point sur la courbe, et choisis l'intensité de la lampe. Compare les cadres placés à d, 2d et 3d : la même lumière se répartit sur 1, 4 et 9 carreaux. Glisse dans le vide pour tourner la maquette.",
   aRetenir:"L'éclairement E (en lux) d'une petite source d'intensité I à la distance d est E = I/d² (surface perpendiculaire aux rayons). Distance × 2 : surface × 4, éclairement ÷ 4. Distance × 3 : éclairement ÷ 9.",
   piege:"L'éclairement ne diminue pas proportionnellement à la distance (1/d) mais au carré (1/d²). Ce modèle vaut pour une source quasi ponctuelle et une surface perpendiculaire aux rayons.",
-  build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.82, 1.15), g1 = PX.canvas(k, 0.42, 0.6), st = {hint:true}, geo = {}, A = {};
-    var I = k.slider("Intensité de la source", 10, 300, 10, 100, "cd");
-    var d = k.slider("Distance du luxmètre", 0.5, 4, 0.1, 1, "m", function(){ st.hint = false; });
-    var ro = k.readouts(["Éclairement à d", "Éclairement à 2d", "Rapport E(d)/E(2d)"]);
-    var nt = k.note("Repères : pleine lune ≈ 0,3 lx ; rue éclairée ≈ 10 lx ; lecture confortable ≈ 500 lx ; plein soleil ≈ 100 000 lx.", "");
-    PX.drag(k, c, function(){ return [{x:geo.mx, y:geo.my, r:22, set:function(px){ st.hint = false; d.set(Math.max(0.5, Math.min(4, Math.round((px - geo.x0) / geo.sx * 10) / 10))); }}]; });
-    g1.pointer(function(type, p){ if (type === "up" || type === "move" || !A.ax) return; st.hint = false; d.set(Math.max(0.5, Math.min(4, Math.round(A.ax.ix(p.x) * 10) / 10))); k.redraw(); });
-    k.draw(function(){
-      var Ii = I.value, dd = d.value, E = Ii / (dd * dd), E2 = Ii / (4 * dd * dd), ph = PX.phone(c);
-      c.clear(); var ctx = c.ctx, x0 = 36, cy = c.H * 0.3, sx = (c.W - x0 - 22) / 4, half = Math.tan(14 * D2R), stripY = c.H * 0.56;
-      geo.x0 = x0; geo.sx = sx;
-      PX.bg(c, "#2a2f45", "#161a2b");
-      /* faisceau */
-      var xe = c.W - 10, g = ctx.createLinearGradient(x0, 0, xe, 0); g.addColorStop(0, "rgba(255,220,120,.55)"); g.addColorStop(1, "rgba(255,220,120,.06)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(xe, cy - (xe - x0) * half); ctx.lineTo(xe, cy + (xe - x0) * half); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(255,230,150,.35)"; ctx.lineWidth = 1; [-1, -0.5, 0, 0.5, 1].forEach(function(q){ ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(xe, cy + q * (xe - x0) * half); ctx.stroke(); });
-      /* règle en mètres */
-      ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.font = "700 10px Mulish, sans-serif"; ctx.textAlign = "center";
-      for (var m = 0; m <= 4; m++){ ctx.beginPath(); ctx.moveTo(x0 + m * sx, stripY - 14); ctx.lineTo(x0 + m * sx, stripY - 8); ctx.stroke(); ctx.fillText(m + " m", x0 + m * sx, stripY - 1 + 0); }
-      /* écrans à d, 2d, 3d */
-      [1, 2, 3].forEach(function(q){
-        var xp = x0 + q * dd * sx; if (xp > c.W - 12) return; var side = (xp - x0) * half, on = q === 1;
-        ctx.fillStyle = on ? "rgba(244,197,66,.95)" : "rgba(214,222,235," + (0.75 - 0.15 * q) + ")"; PX.rr(ctx, xp - 3, cy - side, 6, 2 * side, 3); ctx.fill();
-        S.draw.label(c, q === 1 ? "d" : q + "d", xp, cy - side - 12, {color:on ? P.yellow : "#d6deeb", fill:"rgba(255,255,255,.1)", size:11.5});
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), v = {x:1, r:1, n:1, tr:1};
+    var I = k.slider("Intensité de la source", 10, 300, 10, 100, "cd", stop), d = k.slider("Distance du luxmètre", 0.5, 4, 0.1, 1, "m", stop);
+    var demo = D.demo(k, function(){ I.set(100); orb.remet(); drive(0); }), ro = k.readouts(["Éclairement à d", "Éclairement à 2d", "Rapport E(d)/E(2d)"]), nt = D.note(k);
+    function stop(){ demo.stop(); lire(); } function lire(){ v = {x:+d.value, r:+d.value, n:3, tr:4, libre:true}; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ; x = luxmètre, n = nombre de cadres laissés en place ---- */
+    function drive(t){ var x = va(t, [[6.8, 1], [8.6, 2], [13.2, 2], [15, 3]]); v = {x:x, r:1, n:x >= 2.999 ? 3 : x >= 1.999 ? 2 : 1, tr:x, q:t < 3.2}; d.set(Math.round(x * 10) / 10); }
+    var OC = "#b35c00", TI = [[0, "2 fois plus loin, 2 fois moins ?", null],
+      [3.2, [["À 1 m : "], ["100 lux", OC]], ["l'éclairement : toute la lumière tient sur 1 carreau", "toute la lumière tient sur 1 carreau"]],
+      [6.7, "On recule à 2 m", null],
+      [8.7, [["À 2 m : "], ["25 lux, 4 fois moins", OC]], ["la même lumière couvre 2 × 2 = 4 carreaux"]],
+      [13.1, "On recule à 3 m", null],
+      [15.1, [["À 3 m : "], ["11 lux, 9 fois moins", OC]], ["la même lumière couvre 3 × 3 = 9 carreaux"]],
+      [19.6, [["2 fois plus loin : "], ["4 fois moins", "#c8372d"]], ["3 fois plus loin : 9 fois moins ; l'éclairement suit 1/d²", "3 fois plus loin : 9 fois moins"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), A = G.A, b = null; if (!A) return; if (Math.hypot(p.x - G.lx[0], p.y - G.lx[1]) < 34 || Math.hypot(p.x - G.cp[0], p.y - G.cp[1]) < 20) b = "l"; else if (p.x > A.L - 8 && p.x < A.R + 10 && p.y > A.T - 12 && p.y < A.B + 24) b = "g"; if (orb.geste(type, p, b || p.y > 404)) return;
+      if (type === "move"){ c.cv.style.cursor = b ? "ew-resize" : p.y < 404 ? "grab" : "default"; return; } if (type === "down" && b){ stop(); drag = b; } if (type === "up") drag = null;
+      if (drag && type !== "up"){ var x = drag === "g" ? A.ix(p.x) : (G.Y.inv(p.x, p.y, drag === "l" ? G.lc : 0)[0] - A0) / KA; d.set(D.clamp(Math.round(x * 10) / 10, 0.5, 4)); lire(); } });
+    /* ---- maquette : 1 m = KA unités ; un cadre placé à x m a pour demi-côté 0,12·x ---- */
+    var A0 = -1.26, KA = 0.655, CZ = 0.50, HT = 0.12, LU = "#ffd34d", B0 = -0.48, B1 = 0.60, HM = 0.50, PTS = [[-1.5, B0, -0.2], [1.5, B0, -0.2], [1.5, B1, -0.2], [-1.5, B1, -0.2], [-1.56, B0 - 0.06, HM + 0.04], [1.5, B0, HM + 0.04], [-1.56, B1, HM + 0.04], [1.36, -0.48, 1], [1.36, 0.48, 1]];
+    function ax(x){ return A0 + KA * x; } function E(x){ return I.value / (x * x); } function lux(e){ return D.fx(e, e < 99.95 && Math.abs(e - Math.round(e)) > 0.04 ? 1 : 0); }
+    function carre(x, y0, y1, z0, z1){ var a = ax(x), h = HT * x; return [[a, -h + 2 * h * y0, CZ - h + 2 * h * z0], [a, -h + 2 * h * y1, CZ - h + 2 * h * z0], [a, -h + 2 * h * y1, CZ - h + 2 * h * z1], [a, -h + 2 * h * y0, CZ - h + 2 * h * z1]]; }
+    function ligne(ctx, Y, L, col, w){ D.line(ctx, L.map(function(p){ return Y.I(p[0], p[1], p[2]); }), col, w); }
+    /* cadre quadrillé : chaque carreau a la taille du premier cadre */
+    function cadre(ctx, Y, x, al){ var n = x / v.r, F = carre(x, 0, 1, 0, 1), i, a = 0.14 + 0.8 * Math.min(1, Math.sqrt(E(x) / 150)); ctx.save(); ctx.globalAlpha *= al; [[0, 1]].forEach(function(s){ ligne(ctx, Y, [[ax(x), -HT * x, 0], [ax(x), -HT * x, CZ - HT * x]], "#aebbd0", 2); ligne(ctx, Y, [[ax(x), HT * x, 0], [ax(x), HT * x, CZ - HT * x]], "#aebbd0", 2); });
+      Y.poly(ctx, F, LU, a); for (i = 1; i < n - 0.03; i++){ ligne(ctx, Y, [carre(x, i / n, i / n, 0, 1)[0], carre(x, i / n, i / n, 0, 1)[2]], "#fff6d6", 1.6); ligne(ctx, Y, [carre(x, 0, 1, i / n, i / n)[0], carre(x, 0, 1, i / n, i / n)[1]], "#fff6d6", 1.6); } ligne(ctx, Y, F.concat([F[0]]), "#ffffff", 2.6); ctx.restore(); }
+    function grains(ctx, Y, x0, x1){ var i, j, q, m = 6, N = 11; ctx.fillStyle = "#fff0b3"; for (q = 0; q < N; q++){ var x = ((q / N + T0 * 0.09) % 1) * 4.0; if (x < Math.max(0.14, x0) || x >= x1) continue; var a = ax(x), h = HT * x, R = D.clamp(Y.S * 0.0115, 0.9, 1.4) * (0.75 + 0.15 * x); for (i = 0; i < m; i++) for (j = 0; j < m; j++){ var p = Y.I(a, h * (2 * (i + 0.5) / m - 1), CZ + h * (2 * (j + 0.5) / m - 1)); ctx.beginPath(); ctx.arc(p[0], p[1], R, 0, 6.2832); ctx.fill(); } } }
+    function lampe(ctx, Y){ var p = Y.I(A0, 0, CZ), f = 0.55 + 0.45 * Math.sqrt(I.value / 300), R = Y.S * 0.34 * f * (1 + 0.03 * Math.sin(T0 * 5)); Y.cyl(ctx, A0, 0, 0, 0.11, 0.03, "#8fa0b8"); Y.tige(ctx, [A0, 0, 0.03], [A0, 0, CZ - 0.07], 0.03, "#aebbd0"); Y.cyl(ctx, A0, 0, CZ - 0.11, 0.035, 0.06, "#5a6b85"); ctx.fillStyle = D.rad(ctx, p[0], p[1], 0, R, [[0, "rgba(255,226,130,.95)"], [0.3, "rgba(255,212,90,.45)"], [1, "rgba(255,212,90,0)"]]); ctx.beginPath(); ctx.arc(p[0], p[1], R, 0, 6.2832); ctx.fill(); D.disc(ctx, p[0], p[1], Y.S * 0.055, "#fff8dc"); ctx.strokeStyle = "#ffc933"; ctx.lineWidth = 1.5; ctx.stroke(); }
+    function luxmetre(ctx, Y, x){ var a = ax(x) + 0.03, w = 0.30, h = 0.17; Y.ombre(ctx, a, 0, 0.13, 0.35); Y.tige(ctx, [a, 0, 0.1], [a, 0, CZ], 0.022, "#dfe6ef"); Y.boite(ctx, a - 0.05, -w / 2, 0, 0.10, w, h, ["#ffdf7a", "#d99a1c", "#f2b632"]); Y.plan(ctx, [a + 0.0505, w / 2, h], [0, -w, 0], [0, 0, -h], function(z){ z.fillStyle = "#14251d"; z.fillRect(0.08, 0.14, 0.84, 0.72); z.scale(1 / 60, 1 / 34); var tl = E(x) < 9.95 ? D.fx(E(x), 1) : String(Math.round(E(x))); z.font = "800 " + (tl.length > 3 ? 21 : 26) + "px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillStyle = "#a6f0c0"; z.fillText(v.q ? "?" : tl, 30, 18); });
+      Y.cyl(ctx, a, 0, CZ - 0.02, 0.035, 0.04, "#f4f7fb"); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), mob = W < 420, x = v.x, e = E(x), n2 = Math.round(x / v.r), F = [], i;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [["À " + D.nz(x, 1) + " m : "], [lux(e) + " lux", OC]], x * 2 <= 4.001 ? ["à " + D.nz(2 * x, 1) + " m : " + lux(E(2 * x)) + " lux, quatre fois moins"] : ["à " + D.nz(2 * x, 1) + " m, on en aurait quatre fois moins"]);
+      var Y = G.Y = Q.cadre(Math.min(W / 3.74, 118), W * 0.5 + 5, mob ? 262 : 266, dk, orb, PTS, W, 82, 402), sol = dk ? "#223047" : "#3d4c66", bd = v.libre ? x * 1 : 1;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d", function(z){ Y.socle(z, -1.5, 1.5, B0, B1, {sol:dk ? "#3b4d6a" : "#40506b", ep:0.13}); Y.murs(z, -1.5, 1.5, B0, B1, HM, {cA:dk ? "#1a2740" : "#2e3b53", cB:dk ? "#152036" : "#26324a", plinthe:dk ? ["#2c4468", "#223655"] : ["#54678a", "#465876"]});
+          Y.poly(z, [[A0 - 0.06, 0.38, 0], [1.46, 0.38, 0], [1.46, 0.585, 0], [A0 - 0.06, 0.585, 0]], dk ? "#aebbd0" : "#f4f7fa"); for (var m = 0; m <= 40; m++){ var a = ax(m / 10), g = m % 10 === 0; Y.poly(z, [[a - 0.005, 0.38, 0], [a + 0.005, 0.38, 0], [a + 0.005, g ? 0.45 : m % 5 ? 0.405 : 0.425, 0], [a - 0.005, g ? 0.45 : m % 5 ? 0.405 : 0.425, 0]], "#22304a"); if (g) Y.plan(z, [a, 0.518, 0], [1, 0, 0], [0, 1, 0], function(w){ w.scale(0.01, 0.01); w.font = "800 12.5px Mulish, system-ui, sans-serif"; w.textAlign = m === 40 ? "right" : m ? "center" : "left"; w.textBaseline = "middle"; w.fillStyle = "#10305c"; w.fillText(m / 10 + " m", m === 40 ? 9 : m ? 0 : -4, 0); }); } });
+        /* lueur au sol */
+        Y.plan(ctx, [A0, 0, 0.002], [1, 0, 0], [0, 1, 0], function(z){ var g = z.createRadialGradient(0, 0, 0, 0, 0, 0.9); g.addColorStop(0, "rgba(255,214,100,.34)"); g.addColorStop(1, "rgba(255,214,100,0)"); z.fillStyle = g; z.fillRect(-0.24, B0, 1.3, B1 - B0); });
+        lampe(ctx, Y);
+        /* cadres et faisceau, du plus loin au plus proche de l'élève */
+        for (i = 1; i <= v.n; i++) if (v.r * i <= 4.001) F.push(v.r * i); if (!v.libre && F.indexOf(x) < 0 && Math.abs(F[F.length - 1] - x) > 0.01) F.push(x); F.sort(function(p, q){ return p - q; });
+        var deb = 0, fin = F[F.length - 1], ap = Y.I(A0, 0, CZ), cn = carre(fin, 0, 1, 0, 1).map(function(p){ return Y.I(p[0], p[1], p[2]); }); [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(function(z){ ctx.beginPath(); ctx.moveTo(ap[0], ap[1]); ctx.lineTo(cn[z[0]][0], cn[z[0]][1]); ctx.lineTo(cn[z[1]][0], cn[z[1]][1]); ctx.closePath(); ctx.fillStyle = "rgba(255,211,77,.11)"; ctx.fill(); }); cn.forEach(function(p){ D.line(ctx, [ap, p], "rgba(255,222,120,.75)", 1.2); });
+        F.forEach(function(f){ grains(ctx, Y, deb, f); cadre(ctx, Y, f, 1); if (Math.abs(f - x) < 0.011) luxmetre(ctx, Y, x); deb = f; });
       });
-      /* lampe */
-      S.draw.glow(c, x0, cy, 46, "#ffd24a", 0.7); PX.ball(c, x0, cy, 8, "#fff3b0");
-      ctx.fillStyle = "#8a95a3"; ctx.fillRect(x0 - 12, cy - 4, 6, 8);
-      /* luxmètre */
-      var mx = x0 + dd * sx, my = cy + Math.min((mx - x0) * half, c.H * 0.2) + 20 + (ph ? 4 : 0); geo.mx = mx; geo.my = cy;
-      S.draw.display(c, S.fmt(E, E < 10 ? 1 : 0) + " lx", mx, cy + (mx - x0) * half + 38 > stripY - 30 ? cy - 0 : cy + (mx - x0) * half + 34, {w:ph ? 84 : 96, h:ph ? 36 : 42, caption:"LUXMÈTRE", size:ph ? 14 : 17});
-      PX.grip(c, mx, cy, P.yellow, st.hint ? "glisse" : null, 7);
-      /* vue de face : la même lumière sur 1, 4, 9 carreaux */
-      var u = Math.min(ph ? 22 : 30, (c.H - stripY - 44) / 3.1), xs = [0.2, 0.5, 0.8].map(function(f){ return c.W * f; });
-      [1, 2, 3].forEach(function(q, j){
-        var side = q * u, x = xs[j] - side / 2, y = stripY + 8, a = 0.95 / (q * q);
-        ctx.fillStyle = "rgba(255,226,120," + a + ")"; ctx.fillRect(x, y, side, side);
-        ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1; for (var i = 0; i <= q; i++){ ctx.beginPath(); ctx.moveTo(x + i * u, y); ctx.lineTo(x + i * u, y + side); ctx.moveTo(x, y + i * u); ctx.lineTo(x + side, y + i * u); ctx.stroke(); }
-        S.draw.label(c, q * q + (q === 1 ? " carreau" : " carreaux"), xs[j], y + 3 * u + 14, {color:"#d6deeb", fill:"rgba(255,255,255,.1)", size:PX.fs(c, 11)});
-        S.draw.label(c, "E = " + S.fmt(Ii / (q * dd * q * dd), 1) + " lx", xs[j], y + 3 * u + 34, {color:P.yellow, fill:"rgba(255,255,255,.1)", size:PX.fs(c, 11)});
-      });
-      g1.clear(); var ymax = Ii / 0.25 * 1.05, ax = S.draw.axes(g1, {x0:0.5, x1:4, y0:0, y1:ymax, xl:"d (m)", yl:"E (lx)", stepX:0.5}); A.ax = ax;
-      S.draw.area(g1, ax, function(x){ return Ii / (x * x); }, 0.5, 4, P.acc, 0.08);
-      S.draw.fn(g1, ax, function(x){ return Ii / (x * x); }, P.acc, 3);
-      if (500 < ymax){ S.draw.line(g1, ax.L, ax.Y(500), ax.R, ax.Y(500), P.green, 1.5, [5, 4]); S.draw.label(g1, "500 lx : lecture", ax.R - 4, ax.Y(500) - 12, {color:P.green, align:"right", size:11}); }
-      S.draw.dot(g1, ax.X(dd), ax.Y(E), 6, P.red); if (2 * dd <= 4) S.draw.dot(g1, ax.X(2 * dd), ax.Y(E2), 6, "#5f6b7a");
-      ro.set(0, S.fmt(E, E < 10 ? 1 : 0) + " lx"); ro.set(1, 2 * dd <= 4 ? S.fmt(E2, E2 < 10 ? 1 : 0) + " lx" : S.fmt(E2, 1) + " lx (hors graphique)"); ro.set(2, "4");
-    });
+      /* étiquette du luxmètre, puis des autres cadres */
+      var P = function(f){ return Y.I(ax(f), 0, CZ + HT * f); }, pr = [], sz = mob ? 14 : 15.5; F.slice().sort(function(p, q){ return Math.abs(p - x) - Math.abs(q - x); }).forEach(function(f){ var q = P(f), m = Math.abs(f - x) < 0.011, L = m ? [[v.q ? "? lx" : lux(e) + " lx", OC, sz + 1.5]] : [[lux(E(f)) + " lx", "#4b5b73", sz - 1]], dy = 27; if (!m && (pr.some(function(z){ return Math.abs(z[0] - q[0]) < (mob ? 60 : 66) && Math.abs(z[1] - q[1]) < 29; }) || !v.libre && !on)) return; pr.push(q); Q.tag(ctx, q[0], q[1] - dy, L, q[0], q[1] - 3, W); });
+      var lb = Y.I(ax(x) + 0.08, 0, 0.09); G.lx = lb; G.lc = 0.09; if (!on) D.raw(ctx, function(){ var u = (T0 * 0.8) % 1; ctx.strokeStyle = "rgba(255,255,255," + 0.9 * (1 - u) + ")"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(lb[0], lb[1], Y.S * 0.2 + 9 * u, 0, 6.2832); ctx.stroke(); }); if (!SFA.studio) orb.conseil(ctx, mob ? 92 : 98, 390, T0);
+      /* ---- carte : formule et courbe ---- */
+      var y0 = 408, x0 = 14, w0 = W - 28, bx = x0 + 16, bw = w0 - 32, ii = +I.value, st = v.q; Q.carte(ctx, x0, y0, w0, H - y0 - 12); var ok = !on || Math.abs(x - Math.round(x)) < 0.001;
+      D.eq(ctx, [["E", OC], " = ", {f:[["I"], [["d²", D.BLUE]]]}].concat(ok && !st ? [" = ", {f:[[D.fx(ii, 0)], [[(D.nz(x, 1)) + "²", D.BLUE]]]}, [D.sg(e, e < 99.95 ? 1 : 0) + lux(e) + " lx", OC]] : []), W / 2, y0 + 33, {s:mob ? 18 : 20, a:"center", mx:bw});
+      var ds = x < 0.995 ? 0.5 : x < 1.995 || !v.libre ? 1 : x < 3.95 ? 2 : 4, ym = ii / (ds * ds) * 1.16, pas = D.nice(ym / 3.2), yt = []; for (i = 0; i * pas <= ym * 1.001; i++) yt.push([i * pas, D.nz(i * pas, 1)]);
+      var A = G.A = D.plot(ctx, {L:bx + 36, R:bx + bw - 10, T:y0 + 76, B:H - 46, x0:0, x1:4.15, y0:0, y1:ym, xt:[0, 1, 2, 3, 4].map(function(z){ return [z, z + ""]; }), yt:yt}); D.T(ctx, "éclairement E (lx)", bx, A.T - 14, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, "distance d (m)", A.R, A.B + 24, {s:13, w:700, c:D.MUT, a:"right"});
+      var K = [], u, um = Math.sqrt(ii / ym), uM = v.libre ? 4 : Math.max(um, st ? um : x); for (u = um; u < uM; u += 0.02) K.push([A.X(u), A.Y(ii / (u * u))]); K.push([A.X(uM), A.Y(ii / (uM * uM))]); if (!st) D.line(ctx, K, "#e08a1e", 3.2);
+      var le = -99; F.forEach(function(f){ if (st) return; var m = Math.abs(f - x) < 0.011, X = A.X(f), yy = A.Y(E(f)); if (yy < A.T - 4) return; D.line(ctx, [[X, A.B], [X, yy]], m ? OC : D.MUT, 1.3, [4, 4]); if (!m) D.dot(ctx, X, yy, D.MUT, 5); if (!m || on && ok){ var s0 = lux(E(f)), s1 = s0 + (f > v.r * 1.01 ? "  (÷ " + Math.round(f / v.r * f / v.r) + ")" : ""), pl = A.X(f + v.r) - X - 4; if (F.indexOf(f) < F.length - 1 && D.tw(ctx, s1, 14, 800) > pl) s1 = s0; if (D.tw(ctx, s1, 14, 800) > pl && F.indexOf(f) < F.length - 1) return; var wl = D.tw(ctx, s1, 14, 800), de = X + 10 + wl > bx + bw + 6, xg = de ? bx + bw + 4 - wl : X + 10; if (xg < le + 8){ s1 = s0; wl = D.tw(ctx, s1, 14, 800); xg = Math.min(X + 10, bx + bw + 4 - wl); de = xg < X + 10; if (xg < le + 8) return; } le = xg + wl; D.T(ctx, s1, de ? bx + bw + 4 : X + 10, yy - (de ? 18 : 13), {s:14, w:800, c:m ? OC : D.MUT, a:de ? "right" : "left", halo:true}); } });
+      var cx = A.X(x), cy = A.Y(e); G.cp = [cx, cy]; if (!st){ if (!on) D.appel(ctx, cx, cy, 9, OC, T0); D.dot(ctx, cx, cy, OC, 7.5); } else D.T(ctx, "?", (A.L + A.R) / 2, (A.T + A.B) / 2, {s:30, w:800, c:D.MUT});
+      V.end();
+      ro.set(0, st ? "?" : lux(e) + " lx"); ro.set(1, st ? "?" : lux(E(2 * x)) + " lx" + (2 * x > 4.001 ? " (à " + D.nz(2 * x, 1) + " m, hors maquette)" : "")); ro.set(2, st ? "?" : "4");
+      nt("Repères : pleine lune ≈ 0,3 lx ; rue éclairée ≈ 10 lx ; lecture confortable ≈ 500 lx ; plein soleil ≈ 100 000 lx."); }
+    k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c07-eclairement> */
 
 SFA.sim({
   id:"p4-c07-eclipses", ch:"c07", tag:"Astronomie",

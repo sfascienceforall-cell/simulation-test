@@ -609,7 +609,7 @@ SFA.sim({
   resume: "Tu respires trop vite : le CO₂ part et le pH du sang monte. Le rein, lui, met des jours à compenser. Suis le patient sur le diagramme pCO₂ – HCO₃⁻.",
   but: "Les poumons règlent la pCO₂, le rein règle le bicarbonate : utilise les boutons − et + sous chaque organe, ou attrape le point rouge du diagramme. Lis le pH et le nom du trouble, puis essaie les situations de la liste.",
   aRetenir: "Henderson-Hasselbalch pour CO₂/HCO₃⁻ : pH = 6,1 + log([HCO₃⁻] / (0,03·pCO₂)). Normal : HCO₃⁻ ≈ 24 mmol/L, pCO₂ ≈ 40 mmHg → rapport 20 → pH ≈ 7,40. Le pH dépend du RAPPORT, pas d'une seule valeur : sur le diagramme, chaque droite issue de l'origine est une droite d'iso-pH. Pont avec la chimie : tampons et équilibres acide-base.",
-  piege: "Une pCO₂ élevée acidifie (CO₂ + H₂O ⇌ H⁺ + HCO₃⁻) : c'est la cause d'une acidose respiratoire, pas une conséquence de l'alcalose. Rappel : le rein corrige HCO₃⁻ (heures-jours), le poumon corrige pCO₂ (minutes) ; une compensation ramène le pH vers 7,40 sans le corriger complètement.",
+  piege: "Une pCO₂ élevée acidifie (CO₂ + H₂O ⇌ H⁺ + HCO₃⁻) : si elle monte la première, c'est la cause d'une acidose respiratoire. Ne confonds pas avec la légère hausse de pCO₂ qui compense une alcalose métabolique. Rappel : le rein corrige HCO₃⁻ (heures-jours), le poumon corrige pCO₂ (minutes) ; une compensation ramène le pH vers 7,40 sans le corriger complètement.",
   build: function(k, S){
     var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 24, st = {T: 0, ph: 0, rein: 0, drag: false, go: null, tr: 1, exc: 0};
     var hc = k.slider("[HCO₃⁻] (réglé par le rein)", 5, 45, 0.5, 24, "mmol/L", main), pc = k.slider("pCO₂ (réglée par les poumons)", 15, 90, 0.5, 40, "mmHg", main);
@@ -815,7 +815,7 @@ SFA.sim({
   build: function(k, S){
     var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 26.5, st = {T: 0, fl: 0, ph: 0, kk: 1, Tm: 69.6, mode: null, vib: 0}, jit = [], sd = 7, i0;
     for (i0 = 0; i0 < 120; i0++){ sd = sd * 16807 % 2147483647; jit.push(sd / 2147483647 * 6.2832); }
-    var sel = k.select("Acide gras", AG.map(function(f, i){ return [i, f[0].charAt(0).toUpperCase() + f[0].slice(1) + " (" + f[1] + ")"]; }), 3, function(){ libre(); st.kk = 0; });
+    var sel = k.select("Acide gras", AG.map(function(f, i){ return [i, (f[0].charAt(0) === "α" ? f[0] : f[0].charAt(0).toUpperCase() + f[0].slice(1)) + " (" + f[1] + ")"]; }), 3, function(){ libre(); st.kk = 0; });
     var tt = k.slider("Température", -60, 90, 1, 37, "°C", libre), demo = D.demo(k, function(){ drive(0); });
     var ro = k.readouts(["Point de fusion Tf", "État à cette température", "Écart T − Tf"]), nt = D.note(k);
     function libre(){ if (demo.on){ demo.stop(); tt.set(Math.round(tt.value)); } st.kk = Math.max(st.kk, 0.999); }
@@ -827,7 +827,7 @@ SFA.sim({
       [5.6, "Une double liaison cis arrive", ["elle coude la chaîne : l'empilement se défait", "elle coude la chaîne"]],
       [8.3, [["Fusion : 69,6 → 13,4 °C", TEAL]], ["à 37 °C, 18:1 cis est fluide : le lipide vert voyage", "à 37 °C, 18:1 cis est fluide"]],
       [12.9, "On refroidit à 5 °C", ["sous 13,4 °C, elle se fige à son tour"]],
-      [15.6, [["À 5 °C, 18:1 cis est en gel", D.BLUE]], ["T est passée sous le point de fusion, 13,4 °C", "T est sous la fusion, 13,4 °C"]],
+      [15.6, [["À 5 °C, 18:1 cis est en gel", D.BLUE]], ["modèle : sous le point de fusion de l'acide oléique, 13,4 °C", "modèle : sous la fusion de l'acide, 13,4 °C"]],
       [18.8, "Et une double liaison trans ?", ["retour à 37 °C : la chaîne 18:1 trans reste droite", "18:1 trans : la chaîne reste droite"]],
       [21.3, [["Trans : fusion à 44 °C, donc gel", D.RED]], ["elle s'empile presque comme une chaîne saturée", "elle s'empile comme une saturée"]]]); }
     c.pointer(function(tp, q){ var p = V.pt(q), A = G.ax, B = G.th; if (!A || !B) return; var th = Math.abs(p.x - B.x) < 30 && p.y > B.y0 - 14 && p.y < B.y1 + 20, gr = p.x > A.L - 6 && p.x < W1() && p.y > A.T - 10 && p.y < A.B + 8, best = -1, bd = 17;

@@ -232,7 +232,7 @@ SFA.sim({
   resume:"Pour une marge 2 fois plus petite, il faut 4 fois plus de patients. Vois la foule grandir et l'intervalle se resserrer.",
   but:"Une pression moyenne observée de 120 mmHg sur n patients, chacun posé sur sa valeur. Glisse un bord rouge de l'intervalle, ou le point de la courbe, pour changer n ; règle aussi le niveau et l'écart-type s : l'intervalle s'élargit ou se resserre.",
   aRetenir:"Marge = t<sub>1−α/2 ; n−1</sub> · s/√n. Pour diviser la marge par 2, il faut multiplier n par 4. Un niveau plus élevé ou une dispersion plus grande élargit l'intervalle.",
-  piege:"Un intervalle étroit ne prouve pas que l'échantillon est bien choisi : l'IC ne corrige aucun biais de sélection. Et il encadre la moyenne de la population, pas les patients : la plupart d'entre eux sont en dehors.",
+  piege:"Un intervalle étroit ne prouve pas que l'échantillon est bien choisi : l'IC ne corrige aucun biais de sélection. Et il encadre la moyenne de la population, pas les patients : dès que n dépasse une dizaine (à 95 %), la plupart d'entre eux sont en dehors.",
   build:function(k,S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 28.8, TB = {}, ZI = [], TON = [];
     var st = {nf: 25, sf: 15, lf: [0.95, 0.95, 1], T: 0, wake: 9, drag: "", ic: 1, cb: 1, es: 1, q: 0, ym: 10, ng: 0};
@@ -356,7 +356,7 @@ SFA.sim({
     function titre(t){ if (!Wd) Wd = {a: wald(0.05, 20, ST.nppf(0.975)), b: wilson(0.05, 20, ST.nppf(0.975)), m: wald(0.35, 400, ST.nppf(0.975))[2]}; return D.titre(t, [[0, "35 % : à combien près ?", ["140 allergiques sur 400 personnes interrogées", "140 allergiques sur 400 personnes"]],
         [1.7, [["35 % ± " + pc(Wd.m) + " points", D.VI]], ["marge à 95 % : 1,96 × √{0,35 × 0,65/400}", "1,96 × √{0,35 × 0,65/400}"]],
         [5.2, "Et pour ± 3 points ?", ["combien de personnes faut-il interroger ?", "combien de personnes interroger ?"]],
-        [8.3, [["Il faut 972 personnes", D.VI]], ["1,96² × 0,35 × 0,65/0,03² ≈ 971,04 : on arrondit au-dessus", "1,96² × 0,35 × 0,65/0,03² ≈ 971,04"]],
+        [8.3, [["Il faut 972 personnes", D.VI]], ["1,96² × 0,35 × 0,65/0,03² ≈ 971,1 : on arrondit au-dessus", "1,96² × 0,35 × 0,65/0,03² ≈ 971,1"]],
         [12, "Et si p est inconnu ?", ["avant l'enquête, on prend le pire cas : p = 0,5", "on prend le pire cas : p = 0,5"]],
         [15, [["Pire cas : 1\u202f068 personnes", D.OTX]], ["p = 0,5 donne la plus grande marge : on est sûr d'être large", "p = 0,5 donne la plus grande marge"]],
         [18.5, "20 personnes, 1 allergique ?", ["petit échantillon, caractère rare : p̂ = 5 %", "petit échantillon : p̂ = 5 %"]],

@@ -879,7 +879,7 @@ SFA.sim({
   titre: "Électronégativité, polarité de liaison et caractère ionique",
   resume: "Deux atomes se partagent un doublet : celui qui a la plus grande électronégativité l'attire. Δχ (Pauling) donne la polarité de la liaison et estime son pourcentage de caractère ionique.",
   but: "Glisse un élément du tableau sur un des deux atomes (ou clique l'atome, puis l'élément) : le nuage du doublet se déplace vers l'atome le plus électronégatif. Lis Δχ, le type de liaison et le pourcentage ionique de Pauling.",
-  aRetenir: "Δχ &lt; 0,4 : covalente (≈ apolaire) ; 0,4–1,7 : covalente polaire ; &gt; 1,7 : plutôt ionique, surtout entre un métal et un non-métal (convention). Pauling : % ionique ≈ 100·[1 − exp(−Δχ²/4)]. Le dipôle de liaison pointe du pôle δ+ vers le pôle δ−, vers l'atome le plus électronégatif.",
+  aRetenir: "Δχ &lt; 0,4 : covalente (≈ apolaire) ; 0,4–1,7 : covalente polaire ; &gt; 1,7 : plutôt ionique, surtout entre un métal et un non-métal (convention). Pauling : % ionique ≈ 100·[1 − exp(−Δχ²/4)]. Le dipôle de liaison pointe du pôle δ+ vers le pôle δ−, vers l'atome le plus électronégatif (convention des chimistes ; en physique, on l'oriente de δ− vers δ+).",
   piege: "Il n'y a pas de frontière nette entre liaison polaire et ionique : NaCl n'est pas à 100 % ionique, et HF, dont le Δχ dépasse pourtant 1,7, reste une molécule à liaison covalente. La formule de Pauling est une estimation : pour HF elle donne ≈ 55 % alors que la valeur déduite du moment dipolaire mesuré est ≈ 41 %.",
   build: function(k, S){
     var VH = 612, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {tl: [], at: []}, TF = 24.5;
@@ -896,7 +896,7 @@ SFA.sim({
     var demo = D.demo(k, function(){ drive(0); });
     var ro = k.readouts(["Δχ", "Type de liaison", "% ionique (Pauling)", "Pôle δ+ → δ−"]), nt = D.note(k);
     function info(p){ var A = p[0], B = p[1], d = Math.abs(CHI[A] - CHI[B]), mm = MET[A] && MET[B], m1 = MET[A] || MET[B], pI = 1 - Math.exp(-d * d / 4);
-      return {A: A, B: B, d: d, pI: pI, sens: d < 0.005 ? 0 : CHI[B] > CHI[A] ? 1 : -1, mm: mm, ion: !mm && m1 && d > 1.7, type: mm ? "entre deux métaux" : d < 0.4 ? "covalente apolaire" : d <= 1.7 ? (m1 && d >= 1.2 ? "entre polaire et ionique" : "covalente polaire") : m1 ? "ionique" : "covalente très polaire", col: mm ? D.MUT : d < 0.4 ? D.GREEN : d <= 1.7 ? D.OTX : m1 ? D.RED : D.OTX}; }
+      return {A: A, B: B, d: d, pI: pI, sens: d < 0.005 ? 0 : CHI[B] > CHI[A] ? 1 : -1, mm: mm, ion: !mm && m1 && d > 1.7 && A !== "C" && B !== "C", type: mm ? "entre deux métaux" : d < 0.4 ? "covalente apolaire" : d <= 1.7 ? (m1 && d >= 1.2 ? "entre polaire et ionique" : "covalente polaire") : m1 ? (A === "C" || B === "C" ? "entre polaire et ionique" : "ionique") : "covalente très polaire", col: mm ? D.MUT : d < 0.4 ? D.GREEN : d <= 1.7 ? D.OTX : m1 ? D.RED : D.OTX}; }
     function change(A, B){ demo.stop(); st.p0 = st.p1; st.p1 = [A, B]; st.tr = 0; st.vol = []; st.nom = st.res = 1; st.rec = 0; a.set(A); b.set(B); sg.set(A + "-" + B); }
     function met(e, i){ var p = st.p1.slice(); p[i] = e; st.cib = 1 - i; change(p[0], p[1]); }
     /* ---- démo : tout l'état se déduit du temps t ---- */
@@ -982,7 +982,7 @@ SFA.sim({
       if (!vu) nt("Compare les deux électronégativités dans le tableau : vers quel atome le nuage va-t-il glisser ?" + fin);
       else if (I.mm) nt(I.A + " et " + I.B + " sont deux métaux : leurs électrons de valence sont partagés par tout le solide (liaison métallique). Le classement par Δχ ne s'applique pas. Choisis au moins un non-métal.", "warn");
       else if (I.ion) nt("Transfert presque complet du doublet vers " + moins + " : le métal et le non-métal forment des ions, rangés dans un réseau cristallin. Pourtant le caractère ionique estimé n'est pas de 100 %." + fin, "ok");
-      else if (I.d > 1.7) nt("Δχ dépasse 1,7, mais " + I.A + " et " + I.B + " sont deux non-métaux : la liaison reste covalente, très polaire, et le doublet est déplacé vers " + moins + ". La limite de 1,7 est une convention, pas une frontière." + fin, "warn");
+      else if (I.d > 1.7 && !m1) nt("Δχ dépasse 1,7, mais " + I.A + " et " + I.B + " sont deux non-métaux : la liaison reste covalente, très polaire, et le doublet est déplacé vers " + moins + ". La limite de 1,7 est une convention, pas une frontière." + fin, "warn");
       else if (m1 && I.d >= 1.2) nt("Doublet nettement déplacé vers " + moins + ", qui porte δ−. Avec un métal, la limite de 1,7 est indicative : LiI (Δχ = 1,68) et NaH (Δχ = 1,27) sont des solides ioniques." + fin, "warn");
       else if (I.d >= 0.4) nt("Liaison covalente polaire : doublet déplacé vers " + moins + ", qui porte δ−." + fin, "ok");
       else nt((I.sens ? "Δχ est petit : le doublet est partagé presque également." : "Même électronégativité : le doublet est partagé également, sans pôle δ+ ni δ−.") + fin, "ok");

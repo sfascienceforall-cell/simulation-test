@@ -805,7 +805,7 @@ SFA.sim({
   titre:"La bombe calorimétrique : de ΔT à ΔU, puis à ΔH",
   resume:"Un gramme de glucose brûle dans une bombe d'acier fermée, plongée dans l'eau : on lit ΔT, on en tire ΔU, puis ΔH = ΔU + Δn(gaz)·RT.",
   but:"La combustion part toute seule : suis la flamme, puis la température de l'eau. Tire la poignée de la pastille pour changer sa masse, choisis un autre combustible, clique le bouton rouge pour rallumer. Glisse sur la courbe pour revoir un instant de la mesure.",
-  aRetenir:"La bombe est fermée et rigide : V constant, donc W = 0 et la chaleur dégagée vaut ΔU. q = C<sub>cal</sub>·ΔT ; ΔcU = −q/n. Pour passer à l'enthalpie : ΔcH = ΔcU + Δn(gaz)·RT, où Δn(gaz) ne compte que les gaz (l'eau formée est liquide à 25 °C). Pour le glucose, 6 O₂ donnent 6 CO₂ : Δn = 0, donc ΔcH = ΔcU ≈ −2 803 kJ/mol.",
+  aRetenir:"La bombe est fermée et rigide : V constant, donc W = 0 et la chaleur échangée par la réaction vaut ΔU (négative : elle est cédée à l'eau). q = C<sub>cal</sub>·ΔT ; ΔcU = −q/n. Pour passer à l'enthalpie : ΔcH = ΔcU + Δn(gaz)·RT, où Δn(gaz) ne compte que les gaz (l'eau formée est liquide à 25 °C). Pour le glucose, 6 O₂ donnent 6 CO₂ : Δn = 0, donc ΔcH = ΔcU ≈ −2 803 kJ/mol.",
   piege:"Le signe : la température de l'eau monte (ΔT > 0) parce que la réaction cède de la chaleur, donc ΔcU < 0. Dans Δn(gaz), on ne compte ni les solides ni l'eau liquide. Et l'écart ΔH − ΔU est petit (quelques kJ/mol, RT = 2,48 kJ/mol) devant ΔcU (des milliers de kJ/mol) : il ne compte qu'en calcul précis.",
   build:function(k, S){
     var VH = 620, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 26, TIG = 2, TMAX = 12, RT = R_GP * T_K / 1000;
@@ -818,7 +818,7 @@ SFA.sim({
     k.button("Refaire la mise à feu", relance, true);
     var demo = D.demo(k, start);
     var ro = k.readouts(["ΔT lu", "q = C·ΔT", "Quantité brûlée n = m/M", "ΔcU = −q/n", "Δn(gaz)", "ΔcH = ΔcU + Δn·RT"]), nt = D.note(k);
-    k.note("Bombe remplie de dioxygène en excès (30 bar), 25 °C. On néglige la chaleur du fil d'allumage et les pertes vers l'air. RT = 8,314 × 298,15 = 2,479 kJ/mol. Le temps est accéléré. Dans la bombe, une molécule dessinée compte pour une mole par mole de combustible (acide benzoïque : pour deux moles).", "");
+    k.note("Bombe remplie de dioxygène en excès (30 bar), 25 °C. On néglige la chaleur du fil d'allumage et les pertes vers l'air. RT = 8,314 × 298,15 = 2,479 kJ/mol. Le temps est accéléré. Dans la bombe, une molécule dessinée compte pour une mole par mole de combustible (acide benzoïque : pour une demi-mole).", "");
     function start(){ fS.set("glucose"); mS.set(1); cS.set(10); drive(0); }
     /* horloge de l'expérience (min), la même en démo et en manuel : lente pendant la flamme */
     function rate(tm){ return tm < TIG ? 0.5 : tm < TIG + 0.5 ? 0.3 : 2.1; }

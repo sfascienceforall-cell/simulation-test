@@ -495,7 +495,7 @@ SFA.sim({
       [12.4, "Classes de 0,5 jour : 2 bosses ?", ["30 patients, puis 12, puis 22 : vraie bosse ou hasard ?", "30, puis 12, puis 22 : vraie bosse ?"]],
       [16.7, "On décale : la 2e bosse s'efface", ["bornes décalées de 0,25 j : 26, puis 15, puis 18 patients", "26, puis 15, puis 18 patients"]],
       [20.8, [["134 sur 150", D.OTX], [" dans une barre"]], ["classes de 8 jours : trop larges, la forme est écrasée", "classes de 8 jours : forme écrasée"]],
-      [24.8, "4 découpages, 4 formes", ["teste la largeur et l'origine avant de conclure", "teste largeur et origine"]]]); }
+      [24.8, "5 découpages, 5 formes", ["teste la largeur et l'origine avant de conclure", "teste largeur et origine"]]]); }
     /* ---- gestes ---- */
     c.pointer(function(type, z){ var p = V.pt(z), h = "", q = G.q, j; if (type !== "move") st.wake = 6; if (!q) return;
       if (Math.hypot(p.x - G.hw[0], p.y - G.hw[1]) < 21) h = "w"; if (Math.hypot(p.x - G.ho[0], p.y - G.ho[1]) < (h ? 11 : 21) || p.y > G.base - 2 && p.y < G.base + 30 && p.x > G.L - 8 && p.x < G.R + 8) h = "o";

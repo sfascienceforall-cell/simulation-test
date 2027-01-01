@@ -305,7 +305,7 @@ SFA.sim({
   titre: "Cascade AMPc : amplification et durée du signal",
   resume: "Une hormone se lie à son récepteur : protéine G, adénylyl cyclase, AMPc, PKA… chaque étage multiplie le signal, la phosphodiestérase l'éteint.",
   but: "Glisse l'hormone (violette) sur le récepteur pour lancer la cascade. Règle l'amplification de chaque étage et compte les points. Passe ensuite à la durée : tire le bord de la zone violette, ou clique la PDE pour la freiner avec de la caféine ; essaie aussi la toxine cholérique (Gs bloquée active).",
-  aRetenir: "Chaque étage d'une cascade multiplie le signal : 1 ligand × n₁ protéines G × n₂ AMPc × n₃ substrats phosphorylés. L'AMPc est dégradé par la phosphodiestérase : [AMPc] suit d[AMPc]/dt = production − k·[AMPc] ; sa demi-vie est ln 2 / k. La caféine ralentit cette dégradation et prolonge le signal ; la toxine cholérique empêche l'arrêt de Gs : production d'AMPc permanente.",
+  aRetenir: "Chaque étage d'une cascade multiplie le signal : 1 ligand × n₁ protéines G × n₂ AMPc × n₃ substrats phosphorylés. L'AMPc est dégradé par la phosphodiestérase : [AMPc] suit d[AMPc]/dt = production − k·[AMPc] ; sa demi-vie est ln 2 / k. À forte dose, la caféine ralentit cette dégradation et prolonge le signal ; la toxine cholérique empêche l'arrêt de Gs : production d'AMPc permanente.",
   piege: "Amplifier ne veut pas dire « plus de ligand » : un faible nombre de récepteurs activés peut produire une réponse énorme. Inversement, un signal qui ne s'éteint pas est pathologique (choléra).",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), GE = {}, TF = 29.5, VI = "#6a4fc4", TE = "#12879a", OR = "#e0952a", GR = "#2f8a62", BL = "#2c6fbe";
@@ -313,12 +313,12 @@ SFA.sim({
     var n0 = k.slider("Molécules d'hormone liées", 1, 1000, 1, 10, "", function(){ libre("amp"); });
     var n1 = k.slider("n₁ : protéines G activées par récepteur", 1, 100, 1, 10, "", function(){ libre("amp"); });
     var n2 = k.slider("n₂ : AMPc produites par protéine G active", 1, 500, 1, 50, "", function(){ libre("amp"); });
-    var n3 = k.slider("n₃ : substrats phosphorylés par AMPc", 1, 200, 1, 20, "", function(){ libre("amp"); });
+    var n3 = k.slider("n₃ : substrats phosphorylés par la PKA pour chaque AMPc", 1, 200, 1, 20, "", function(){ libre("amp"); });
     var du = k.slider("Durée de présence de l'hormone", 5, 40, 1, 20, "s", function(){ libre("dur"); });
     var dr = k.seg("Condition", [["none", "Normal"], ["caf", "Caféine"], ["cho", "Toxine cholérique"]], "none", function(){ libre("dur"); });
     k.button("Libérer l'hormone", function(){ lance(); }, true);
     k.button("Amplification / durée", function(){ var v = st.vue === "amp" ? "dur" : "amp"; libre(v); });
-    var demo = D.demo(k, start), ro = k.readouts(["Amplification totale", "Substrats phosphorylés", "[AMPc] maximale", "Demi-vie de l'AMPc"]), nt = D.note(k);
+    var demo = D.demo(k, start), ro = k.readouts(["Amplification pour 1 hormone", "Substrats, toutes hormones liées", "[AMPc] maximale", "Demi-vie de l'AMPc"]), nt = D.note(k);
     function libre(v){ if (demo.on){ demo.stop(); st.ts = 21; } st.play = false; st.vue = v; if (v === "dur") st.ts = dr && dr.value === "cho" ? 100 : Math.min(100, 2.2 + du.value + Math.LN2 / kk(dr.value)); else st.ts = D.clamp(21, 2, 2 + du.value); }
     function lance(){ demo.stop(); st.ts = 0; st.play = true; st.lig = null; }
     function start(){ st.play = false; st.lig = null; drive(0); }
@@ -426,7 +426,7 @@ var nS = mob ? 5 : 7; for (i = 0; i < nS; i++){ var q = (pk - 0.05) * 1.17 * nS,
       var va = !dem || t >= 8.6, vd = !dem || t >= 15 && t < 18.3 || t >= 21.4;
       ro.set(0, va ? "× " + sci(N3) : "?"); ro.set(1, va ? sci(n0.value * N3) : "?"); ro.set(2, !dem || t >= 12.5 && t < 18.3 || t >= 21.4 && t < 24.3 || t >= 26.4 ? D.fx(M.mx, 2) + " µmol/L" : "?"); ro.set(3, vd ? D.fx(th, 1) + " s" : "?");
       var mod = " Valeurs d'exemple : production d'AMPc croissante avec le logarithme du signal, k = 0,2 s⁻¹ (0,1 s⁻¹ avec caféine).";
-      if (amp) nt("Les points comptent ce qu'une seule hormone liée a déclenché ; « Substrats phosphorylés » multiplie par le nombre d'hormones liées (" + D.fx(n0.value, 0) + "). Dans la scène, le nombre de billes d'AMPc suit sa concentration." + mod);
+      if (amp) nt("Les points comptent ce qu'une seule hormone liée a déclenché ; « Substrats, toutes hormones liées » multiplie par le nombre d'hormones liées (" + D.fx(n0.value, 0) + "). Dans la scène, le nombre de billes d'AMPc suit sa concentration." + mod);
       else if (d === "cho") nt("Toxine cholérique : Gsα reste liée au GTP, donc active. L'adénylyl cyclase ne s'arrête plus, même sans hormone ; dans l'intestin, c'est la cause de la diarrhée du choléra." + mod, "warn");
       else if (d === "caf") nt("Caféine : elle freine la PDE. La dégradation est deux fois plus lente, donc l'AMPc monte plus haut et redescend deux fois moins vite." + mod, "ok");
       else nt("Tant que l'hormone est liée, l'AMPc tend vers un palier où production et dégradation se compensent. Quand elle part, seule reste la dégradation : une exponentielle." + mod);

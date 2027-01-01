@@ -306,56 +306,68 @@ function sg(v,s){ return (v<0?" + ":" − ")+F(Math.abs(v),2); } /* "(x − h)" 
 function sq(name,h){ return h===0 ? name+"²" : "("+name+(h>0?" − "+F(h,2):" + "+F(-h,2))+")²"; }
 
 /* ---------- médiatrice ---------- */
+/* <v8 m4-c09-mediatrice> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat animé » : deux ondes partent ensemble de A et de B ; là où elles se croisent, on est aussi loin de A que de B, et ces points dessinent la médiatrice */
+var H = 620, CA = "#d9650f", CB = D.BLUE, VE = D.GREEN, f2 = function(v){ return D.nz(v, 2); };
 SFA.sim({
   id:"m4-c09-mediatrice", ch:"c09", tag:"Classique",
   titre:"La médiatrice, lieu des points équidistants",
-  resume:"Place un point M : il est équidistant de A et B seulement s'il est sur la médiatrice.",
-  but:"Déplace M (ou A et B). Marque plusieurs points M pour lesquels MA = MB : ils s'alignent sur une droite, la médiatrice de [AB]. Les marques vertes sont équidistantes, les rouges non.",
+  resume:"Deux ondes partent ensemble de A et de B : elles se croisent sur une droite, la médiatrice de [AB].",
+  but:"Attrape M et cherche les endroits où MA = MB ; marque-les au passage (vert : même distance, rouge : non). Ils s'alignent sur une droite, la médiatrice de [AB]. Déplace ensuite A ou B : que fait la droite ?",
   aRetenir:"La médiatrice de [AB] est le lieu des points M tels que MA = MB. C'est la droite perpendiculaire à [AB] passant par son milieu. Tout point de cette droite est équidistant de A et B, et réciproquement.",
   piege:"Un lieu, c'est TOUS les points qui vérifient la condition (une droite entière), pas seulement quelques points. Et la médiatrice n'est pas la médiane : elle est perpendiculaire à [AB].",
-  build:function(k,S){
-    var M4=window.M4, c=k.canvas(0,{ratio:.85});
-    var A={x:-3,y:-2},B={x:5,y:2},M={x:1,y:5}, marks=[], ax=null, sel=-1;
-    k.button("Marquer M",function(){ marks.push({x:M.x,y:M.y}); if(marks.length>60) marks.shift(); },true);
-    k.button("Effacer les marques",function(){ marks=[]; });
-    var ro=k.readouts(["MA","MB","|MA − MB|","M est…"]);
-    var nt=k.note("","");
-    var pts=[A,B,M];
-    c.pointer(function(t,p){ if(!ax)return;
-      if(t==="down"){ var b=-1,bd=1200; pts.forEach(function(q,i){ var d=Math.pow(ax.X(q.x)-p.x,2)+Math.pow(ax.Y(q.y)-p.y,2); if(d<bd){bd=d;b=i;} }); sel=b; }
-      if((t==="down"||t==="drag")&&sel>=0){ var st=sel===2?0.5:1; pts[sel].x=snap(ax.ix(p.x),-9,9,st); pts[sel].y=snap(ax.iy(p.y),-9,9,st); k.redraw(); }
-      if(t==="up") sel=-1; });
-    function eq(P1){ return Math.abs(Math.pow(P1.x-A.x,2)+Math.pow(P1.y-A.y,2)-Math.pow(P1.x-B.x,2)-Math.pow(P1.y-B.y,2))<1e-9; }
-    k.draw(function(){
-      c.clear(); ax=S.draw.axes(c,{x0:-10,x1:10,y0:-10,y1:10,stepX:2,stepY:2,equal:true});
-      var degen=(A.x===B.x&&A.y===B.y), ctx=c.ctx, u=ax.X(1)-ax.X(0);
-      var ma0=Math.hypot(M.x-A.x,M.y-A.y), mb0=Math.hypot(M.x-B.x,M.y-B.y);
-      if(!degen){ var mx=(A.x+B.x)/2,my=(A.y+B.y)/2, dx=-(B.y-A.y),dy=B.x-A.x, n=Math.hypot(dx,dy); dx/=n; dy/=n;
-        ctx.save(); ctx.beginPath(); ctx.rect(ax.L,ax.T,ax.R-ax.L,ax.B-ax.T); ctx.clip();
-        /* demi-plans : du côté de A (orange), du côté de B (bleu-vert) */
-        [[A,P.amber],[B,P.teal]].forEach(function(q){ var sg0=((q[0].x-mx)*(-dy)+(q[0].y-my)*dx)>=0?1:-1; ctx.beginPath();
-          ctx.moveTo(ax.X(mx-dx*40),ax.Y(my-dy*40)); ctx.lineTo(ax.X(mx+dx*40),ax.Y(my+dy*40));
-          ctx.lineTo(ax.X(mx+dx*40+(-dy)*sg0*40),ax.Y(my+dy*40+dx*sg0*40)); ctx.lineTo(ax.X(mx-dx*40+(-dy)*sg0*40),ax.Y(my-dy*40+dx*sg0*40)); ctx.closePath();
-          ctx.fillStyle=S.draw.tint(q[1],.07); ctx.fill(); });
-        /* cercles centrés en A et B passant par M */
-        ctx.setLineDash([2,4]); ctx.lineWidth=1.4; ctx.strokeStyle=S.draw.tint(P.amber,.8); ctx.beginPath(); ctx.arc(ax.X(A.x),ax.Y(A.y),ma0*u,0,7); ctx.stroke();
-        ctx.strokeStyle=S.draw.tint(P.teal,.8); ctx.beginPath(); ctx.arc(ax.X(B.x),ax.Y(B.y),mb0*u,0,7); ctx.stroke(); ctx.setLineDash([]);
-        S.draw.line(c,ax.X(mx-dx*30),ax.Y(my-dy*30),ax.X(mx+dx*30),ax.Y(my+dy*30),P.violet,3,[8,5]); ctx.restore();
-        S.draw.dot(c,ax.X(mx),ax.Y(my),5,P.violet); M4.lab(c,"milieu I",ax.X(mx)+(dx>=0?-34:34),ax.Y(my)+(dy>=0?14:-14),P.violet,{size:10.5});
-        var q2=11, ux=(B.x-A.x)/Math.hypot(B.x-A.x,B.y-A.y), uy=(B.y-A.y)/Math.hypot(B.x-A.x,B.y-A.y);
-        ctx.save(); ctx.strokeStyle=P.violet; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(ax.X(mx)+ux*q2,ax.Y(my)-uy*q2); ctx.lineTo(ax.X(mx)+(ux+dx)*q2,ax.Y(my)-(uy+dy)*q2); ctx.lineTo(ax.X(mx)+dx*q2,ax.Y(my)-dy*q2); ctx.stroke(); ctx.restore(); }
-      S.draw.line(c,ax.X(A.x),ax.Y(A.y),ax.X(B.x),ax.Y(B.y),P.ink,2.2);
-      marks.forEach(function(q){ S.draw.dot(c,ax.X(q.x),ax.Y(q.y),5,eq(q)?P.green:P.red); });
-      S.draw.line(c,ax.X(M.x),ax.Y(M.y),ax.X(A.x),ax.Y(A.y),P.amber,2.2); S.draw.line(c,ax.X(M.x),ax.Y(M.y),ax.X(B.x),ax.Y(B.y),P.teal,2.2);
-      M4.handle(c,ax.X(A.x),ax.Y(A.y),P.ink,7); M4.handle(c,ax.X(B.x),ax.Y(B.y),P.ink,7); M4.handle(c,ax.X(M.x),ax.Y(M.y),eq(M)?P.green:P.acc,8);
-      M4.lab(c,"A",ax.X(A.x)-14,ax.Y(A.y)+14,P.ink,{size:12}); M4.lab(c,"B",ax.X(B.x)+14,ax.Y(B.y)-14,P.ink,{size:12}); M4.lab(c,"M",ax.X(M.x)+14,ax.Y(M.y)-14,eq(M)?P.green:P.acc,{size:12});
-      M4.lab(c,"MA = "+F(ma0,2),(ax.X(M.x)+ax.X(A.x))/2,(ax.Y(M.y)+ax.Y(A.y))/2-12,P.amber,{size:10.5}); M4.lab(c,"MB = "+F(mb0,2),(ax.X(M.x)+ax.X(B.x))/2,(ax.Y(M.y)+ax.Y(B.y))/2+12,P.teal,{size:10.5});
-      var ma=Math.hypot(M.x-A.x,M.y-A.y), mb=Math.hypot(M.x-B.x,M.y-B.y);
-      ro.set(0,F(ma,3)); ro.set(1,F(mb,3)); ro.set(2,F(Math.abs(ma-mb),3)); ro.set(3,degen?"—":(eq(M)?"sur la médiatrice":(ma<mb?"plus près de A":"plus près de B")));
-      nt.set(degen?"A et B sont confondus : il n'y a pas de médiatrice. Sépare-les.":(eq(M)?"MA = MB : M est sur la médiatrice de [AB].":"M n'est pas sur la médiatrice : MA ≠ MB. Du côté de "+(ma<mb?"A":"B")+" de la médiatrice."),degen?"warn":(eq(M)?"ok":""));
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, vu = false, A = {x:-3, y:-2}, B = {x:5, y:2}, M = {x:1, y:5}, marks = [], Z = {r:0};
+    k.button("Marquer M", function(){ stop(); marks.push({x:M.x, y:M.y}); if (marks.length > 60) marks.shift(); }, true); k.button("Effacer les marques", function(){ stop(); marks = []; });
+    var demo = D.demo(k, function(){ A = {x:-3, y:-2}; B = {x:5, y:2}; marks = []; drive(0); }), ro = k.readouts(["MA", "MB", "|MA − MB|", "M est…"]), nt = D.note(k);
+    function stop(){ if (!demo.on) return; demo.stop(); if (demo.t < 13 || demo.t > 22.6) M = {x:1, y:5}; }
+    function axe(){ var dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy); return l < 1e-9 ? null : {x:(A.x + B.x) / 2, y:(A.y + B.y) / 2, ux:dx / l, uy:dy / l, nx:-dy / l, ny:dx / l, l:l}; }
+    function ecart(P){ var a = axe(); return a ? (P.x - a.x) * a.ux + (P.y - a.y) * a.uy : 0; }
+    function va(t, P){ var i, r = P[0][1]; for (i = 1; i < P.length; i++) if (t > P[i - 1][0]) r = D.lerp(P[i - 1][1], P[i][1], D.ease(D.u(t, P[i - 1][0], P[i][0]))); return r; }
+    /* ---- démo : rayon commun des deux ondes, puis M sur la droite, puis M ailleurs ---- */
+    function drive(t){ var a = axe(), s, q; Z.r = t < 9 ? 0.15 + 9.6 * Math.pow(t / 9, 0.85) : 9.75 + (t - 9) * 1.1; s = va(t, [[13, 1.5], [14.4, 5], [16.4, -4], [17.3, -2.5]]); M = {x:a.x + s * a.nx, y:a.y + s * a.ny}; if (t > 17.4){ q = D.ease(D.u(t, 17.5, 18.9)); M = {x:D.lerp(M.x, 4, q), y:D.lerp(M.y, -3, q)}; } }
+    var TI = [[0, "Aussi loin de A que de B ?"], [3.4, "Deux cercles de même rayon"], [9, [["Ils se croisent sur "], ["une droite", VE]]], [13, [["Sur la droite : "], ["MA = MB", VE]]], [17.4, "M quitte la droite"], [19, [["M est plus près de "], ["B", CB]]], [22.6, [["À égale distance : "], ["la médiatrice", VE]]]];
+    c.pointer(function(type, q){ var p = V.pt(q), b = null, bd = 30; if (!G.X) return; [["M", M], ["A", A], ["B", B]].forEach(function(o){ if (o[0] === "M" && demo.on && !(demo.t >= 13 && demo.t < 22.6)) return; var e = Math.hypot(G.X(o[1].x) - p.x, G.Y(o[1].y) - p.y); if (e < bd){ bd = e; b = o[0]; } }); if (!b && D.inBox(G.F, p)) b = "F"; if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; }
+      if (type === "down"){ drag = b; if (b){ stop(); vu = true; if (b === "F") drag = "M"; } } if (drag && (type === "drag" || type === "down" && b === "F")){ var x = D.clamp(G.ix(p.x), -G.mx, G.mx), y = D.clamp(G.iy(p.y), -G.my, G.my); if (drag === "M"){ M = {x:Math.round(x * 10) / 10, y:Math.round(y * 10) / 10}; var a = axe(), e = ecart(M); if (a && Math.abs(e) < 0.28){ M.x -= e * a.ux; M.y -= e * a.uy; } } else { var O = drag === "A" ? A : B; O.x = Math.round(x); O.y = Math.round(y); } } if (type === "up") drag = null; });
+    function tete(ctx, W, big, small, al){ var mob = W < 420, s = mob ? 24 : 29; if (typeof big === "string") big = [[big]]; D.card(ctx, 10, 10, W - 20, 72); while (s > 15 && D.segW(ctx, big, s) > W - 48) s -= 0.5; ctx.save(); if (al != null) ctx.globalAlpha *= al; D.seg(ctx, big, 24, small ? 37.5 : 47, s, "left"); if (small) D.fit(ctx, small, 24, 65, W - 46, {s:mob ? 14 : 15.5, w:700, a:"left", c:D.MUT}); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), a = axe(), da = Math.hypot(M.x - A.x, M.y - A.y), db = Math.hypot(M.x - B.x, M.y - B.y), eq = a && Math.abs(da - db) < 1e-6, vM = !on || t >= 13 && t < 22.6, sA = da < db ? "A" : "B", sc = da < db ? CA : CB;
+      if (on) tete(ctx, W, h[1], null, D.u(t, h[0], h[0] + 0.25)); else tete(ctx, W, !a ? "A et B sont confondus" : eq ? [["MA = MB", VE]] : [["M est plus près de "], [sA, sc]], !a ? "sépare-les : il n'y a pas de médiatrice" : eq ? ["M est sur la médiatrice, à " + f2(da) + " de A et de B", "sur la médiatrice, à " + f2(da)] : "MA = " + D.fx(da, 2) + " et MB = " + D.fx(db, 2));
+      var yc = mob ? 428 : 486, F = G.F = [14, 92, W - 14, yc - 12], u = Math.min((F[2] - F[0]) / 16.8, (F[3] - F[1]) / 13), ox = (F[0] + F[2]) / 2, oy = (F[1] + F[3]) / 2, X = G.X = function(v){ return ox + v * u; }, Y = G.Y = function(v){ return oy - v * u; }, i; G.ix = function(p){ return (p - ox) / u; }; G.iy = function(p){ return (oy - p) / u; }; G.mx = Math.floor((F[2] - F[0]) / 2 / u - 0.7); G.my = Math.floor((F[3] - F[1]) / 2 / u - 0.7);
+      D.card(ctx, F[0], F[1], F[2] - F[0], F[3] - F[1], 12); ctx.save(); D.rr(ctx, F[0], F[1], F[2] - F[0], F[3] - F[1], 12); ctx.clip();
+      D.raw(ctx, function(){ ctx.strokeStyle = dk ? "rgba(130,160,210,.14)" : "rgba(40,95,165,.11)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = -20; i <= 20; i++){ ctx.moveTo(X(i), F[1]); ctx.lineTo(X(i), F[3]); ctx.moveTo(F[0], Y(i)); ctx.lineTo(F[2], Y(i)); } ctx.stroke(); });
+      var au = function(s, e){ return [X(a.x + s * a.nx + (e || 0) * a.ux), Y(a.y + s * a.ny + (e || 0) * a.uy)]; }, sol = on ? D.u(t, 9, 9.5) * (1 - D.u(t, 26.4, 27)) : 1;
+      /* du côté de A, du côté de B */
+      var de = on ? D.u(t, 17.6, 18.6) * (1 - D.u(t, 22.4, 22.9)) : 1; if (a && de > 0) [[-1, CA], [1, CB]].forEach(function(g){ var P = [au(-40), au(40), au(40, 40 * g[0]), au(-40, 40 * g[0])]; ctx.save(); ctx.globalAlpha *= de * (eq ? 0.04 : (g[0] < 0) === (da < db) ? 0.12 : 0.04); ctx.fillStyle = g[1]; ctx.beginPath(); P.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.fill(); ctx.restore(); });
+      /* les deux ondes : un front net et trois rides derrière lui */
+      var cr = on ? 1 - D.u(t, 9.4, 11.4) : 0; if (cr > 0) [[A, CA], [B, CB]].forEach(function(g){ for (i = 3; i >= 0; i--){ var r = Z.r - i * 0.62; if (r <= 0) continue; ctx.save(); ctx.globalAlpha *= cr * (i ? 0.24 - i * 0.05 : 0.95) * D.u(r, 0, 0.5); ctx.strokeStyle = g[1]; ctx.lineWidth = i ? 2 : 3.4; ctx.beginPath(); ctx.arc(X(g[0].x), Y(g[0].y), r * u, 0, 6.2832); ctx.stroke(); ctx.restore(); } });
+      if (a){ /* segment [AB], milieu et angle droit */
+        D.line(ctx, [[X(A.x), Y(A.y)], [X(B.x), Y(B.y)]], D.INK, 2.4); var fi = on ? D.u(t, 22.6, 23.1) * (1 - D.u(t, 26.4, 27)) : 1;
+        if (on && t < 9){ var s0 = Z.r > a.l / 2 ? Math.sqrt(Z.r * Z.r - a.l * a.l / 4) : 0; if (Z.r > a.l / 2){ D.line(ctx, [au(-s0), au(s0)], VE, 4.5); [au(-s0), au(s0)].forEach(function(q){ D.dot(ctx, q[0], q[1], VE, 7.5); }); } } else if (sol > 0){ ctx.save(); ctx.globalAlpha *= sol; D.line(ctx, [au(-40), au(40)], VE, 4.5); ctx.restore(); }
+        if (fi > 0){ ctx.save(); ctx.globalAlpha *= fi; var e0 = 14 / u; D.line(ctx, [au(e0), au(e0, e0), au(0, e0)], D.INK, 1.8); [-1, 1].forEach(function(g){ var m = au(0, g * a.l / 4), q = 7 / u; [-0.16, 0.16].forEach(function(z){ z = z * 20 / u / 1.0; var p0 = au(-q, g * a.l / 4 + z * 0.9), p1 = au(q, g * a.l / 4 + z * 0.9); D.line(ctx, [p0, p1], D.INK, 1.8); }); }); var ci = au(0); D.disc(ctx, ci[0], ci[1], 5, D.INK); ctx.restore(); }
+        /* nom de la droite, au bout qui laisse de la place */
+        if (fi > 0){ var s1 = 0, sg = (M.x - a.x) * a.nx + (M.y - a.y) * a.ny > 0 ? -1 : 1; while (s1 < 30 && D.inBox([F[0] + 20, F[1] + 20, F[2] - 20, F[3] - 20], {x:au(sg * s1)[0], y:au(sg * s1)[1]})) s1 += 0.1; var pn = au(sg * (s1 - 0.1)), dr = pn[0] < ox, lw = D.tw(ctx, "médiatrice de [AB]", 15, 800); ctx.save(); ctx.globalAlpha *= fi; if (Math.abs(a.ny) > 0.35) D.T(ctx, "médiatrice de [AB]", pn[0] + (dr ? 16 : -16), pn[1], {s:15, w:800, c:VE, a:dr ? "left" : "right", halo:true}); else D.T(ctx, "médiatrice de [AB]", D.clamp(pn[0], F[0] + 12 + lw / 2, F[2] - 12 - lw / 2), pn[1] - 20, {s:15, w:800, c:VE, halo:true}); ctx.restore(); } }
+      marks.forEach(function(q){ D.disc(ctx, X(q.x), Y(q.y), 5.5, Math.abs(ecart(q)) < 1e-6 && a ? VE : D.RED); });
+      /* M et ses deux distances, codées si elles sont égales */
+      var mx = X(M.x), my = Y(M.y), am = on ? D.u(t, 13, 13.4) * (1 - D.u(t, 22.4, 22.8)) : 1; if (vM && am > 0){ ctx.save(); ctx.globalAlpha *= am; [[A, CA], [B, CB]].forEach(function(g){ var gx = X(g[0].x), gy = Y(g[0].y), l = Math.hypot(gx - mx, gy - my); D.line(ctx, [[mx, my], [gx, gy]], g[1], 3.6); if (eq && l > 30){ var px = (mx + gx) / 2, py = (my + gy) / 2, vx = (gx - mx) / l, vy = (gy - my) / l; D.line(ctx, [[px - vy * 8 - vx * 3, py + vx * 8 - vy * 3], [px + vy * 8 + vx * 3, py - vx * 8 + vy * 3]], g[1], 2.6); } }); ctx.restore(); }
+      [[A, CA, "A", -1], [B, CB, "B", 1]].forEach(function(g){ var gx = X(g[0].x), gy = Y(g[0].y); D.disc(ctx, gx, gy, 8, g[1]); if (on && t < 9){ var z = (T0 * 0.9) % 1; D.appel(ctx, gx, gy, 9, g[1], T0); } D.T(ctx, g[2], D.clamp(gx + (a ? g[3] * a.ux * 21 : g[3] * 20), F[0] + 16, F[2] - 16), D.clamp(gy - (a ? g[3] * a.uy * 21 : 0) + (a && Math.abs(a.uy) < 0.5 ? (a.uy * g[3] > 0 ? -5 : 5) : 0), F[1] + 16, F[3] - 16), {s:19, w:800, c:g[1], halo:true}); });
+      if (vM && am > 0){ ctx.save(); ctx.globalAlpha *= am; var cm = eq ? VE : D.INK; if (!on && !vu) D.appel(ctx, mx, my, 11, cm, T0); D.dot(ctx, mx, my, cm, 8.5); var sx = a ? (M.x - a.x) * a.nx + (M.y - a.y) * a.ny < 0 ? -1 : 1 : 1, ex = ecart(M) < -1e-6 ? -1 : 1, lx = a ? sx * a.nx * 14 + ex * a.ux * 19 : 18, ly = a ? -(sx * a.ny * 14 + ex * a.uy * 19) : -14; D.T(ctx, "M", D.clamp(mx + lx, F[0] + 16, F[2] - 16), D.clamp(my + ly, F[1] + 14, F[3] - 14), {s:19, w:800, c:cm, halo:true}); ctx.restore(); }
+      ctx.restore();
+      /* carte : les deux distances à la même échelle */
+      var hc = H - yc - 14; D.card(ctx, 14, yc, W - 28, hc); var onde = on && !vM, ra = onde ? Z.r : da, rb = onde ? Z.r : db, fin = on && t >= 22.6, mxv = Math.max(11, Math.ceil(Math.max(ra, rb))), bx = onde ? (mob ? 118 : 150) : (mob ? 72 : 86), ub = (W - 14 - 66 - bx) / mxv, hb = mob ? 20 : 19, fo = onde && !fin && t > 9;
+      if (fin || fo || !a){ var tx = !a ? ["A et B au même endroit :", "tous les points sont à égale distance"] : fo ? ["chaque point vert est", "aussi loin de A que de B"] : ["elle coupe [AB] en son milieu,", "à angle droit"]; tx.forEach(function(z, j){ D.fit(ctx, z, W / 2, yc + hc / 2 + (j ? 14 : -14), W - 60, {s:mob ? 18 : 20, w:800, c:!a ? D.MUT : j ? VE : D.INK}); }); }
+      else { [[0.25, onde ? "cercle de A" : "MA", ra, CA], [0.53, onde ? "cercle de B" : "MB", rb, CB]].forEach(function(g){ var y = yc + hc * g[0]; D.T(ctx, g[1], 28, y, {s:mob ? 15 : 16.5, w:800, c:g[3], a:"left"}); D.raw(ctx, function(){ D.rr(ctx, bx, y - hb / 2, mxv * ub, hb, 6); ctx.fillStyle = dk ? "rgba(140,170,220,.12)" : "rgba(19,35,58,.06)"; ctx.fill(); }); D.rr(ctx, bx, y - hb / 2, Math.max(2, g[2] * ub), hb, 6); ctx.fillStyle = g[3]; ctx.fill(); D.T(ctx, D.fx(g[2], onde ? 1 : 2), bx + g[2] * ub + 9, y, {s:16, w:800, c:g[3], a:"left"}); });
+        D.T(ctx, onde ? "toujours le même rayon" : eq ? "MA = MB" : da < db ? "MA < MB" : "MA > MB", W / 2, yc + hc * 0.82, {s:mob ? 16 : 18, w:800, c:onde ? D.MUT : eq ? VE : D.INK}); }
+      V.end();
+      ro.set(0, vM ? D.fx(da, 2) : "—"); ro.set(1, vM ? D.fx(db, 2) : "—"); ro.set(2, vM ? D.fx(Math.abs(da - db), 2) : "—"); ro.set(3, !vM || !a ? "—" : eq ? "sur la médiatrice" : "plus près de " + sA);
+      nt(!a ? "A et B sont confondus : il n'y a pas de médiatrice. Sépare-les." : on && t < 13 ? "Les deux cercles ont le même rayon à chaque instant : leurs points communs sont à égale distance de A et de B." : fin ? "La médiatrice de [AB] passe par le milieu de [AB] et lui est perpendiculaire." : eq ? "MA = MB : M est sur la médiatrice de [AB]." : "M n'est pas sur la médiatrice : MA ≠ MB. Il est du côté de " + sA + ".", !a ? "warn" : eq && !on ? "ok" : ""); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m4-c09-mediatrice> */
 
 /* ---------- angle inscrit ---------- */
 /* <v8 m4-c09-angle-inscrit> */
@@ -493,44 +505,67 @@ SFA.sim({
 /* </v8 m4-c09-lieu> */
 
 /* ---------- tangentes ---------- */
+/* <v8 m4-c09-tangentes> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : une droite pivote autour de P jusqu'à ne plus toucher le cercle qu'en un point ; deux positions, deux angles droits, et Pythagore donne la longueur */
+var M = D.M, H = 620, RD = Math.PI / 180, f2 = function(v){ return D.nz(v, 2); };
 SFA.sim({
   id:"m4-c09-tangentes", ch:"c09", tag:"Manipuler",
   titre:"Tangentes à un cercle depuis un point extérieur",
   resume:"Déplace P : les deux tangentes ont toujours la même longueur et sont perpendiculaires aux rayons.",
-  but:"Fais glisser P (ou règle le cercle). Compare les longueurs PT₁ et PT₂, vérifie que le rayon OT est perpendiculaire à la tangente PT, et lis l'équation du cercle.",
+  but:"Attrape P et promène-le autour du cercle (tu peux aussi déplacer le centre O et changer le rayon). Combien de tangentes passent par P ? Compare leurs longueurs, vérifie les angles droits, et fais passer P sur le cercle, puis à l'intérieur.",
   aRetenir:"La tangente en T est perpendiculaire au rayon OT. Depuis un point P extérieur (OP > R), il y a deux tangentes de même longueur √(OP² − R²) (Pythagore dans le triangle OTP rectangle en T). L'équation du cercle de centre (h ; k) et de rayon R est (x − h)² + (y − k)² = R².",
   piege:"Si P est sur le cercle, il n'y a qu'une tangente ; si P est à l'intérieur, il n'y en a aucune. Et le signe de h et k dans l'équation est inversé : centre (2 ; −1) donne (x − 2)² + (y + 1)².",
-  build:function(k,S){
-    var c=k.canvas(0,{ratio:.85});
-    var R=k.slider("Rayon R",1,5,0.5,3,"");
-    var h=k.slider("Centre : h",-3,3,1,0,"");
-    var kk=k.slider("Centre : k",-3,3,1,0,"");
-    var Pp={x:7,y:3}, ax=null;
-    var ro=k.readouts(["Équation du cercle","OP","Longueur PT₁ = PT₂","Angle T₁PT₂"]);
-    var nt=k.note("","");
-    c.pointer(function(t,p){ if(!ax||t==="move")return; Pp.x=snap(ax.ix(p.x),-9,9,0.5); Pp.y=snap(ax.iy(p.y),-9,9,0.5); k.redraw(); });
-    var M4=window.M4;
-    k.draw(function(){
-      c.clear(); ax=S.draw.axes(c,{x0:-10,x1:10,y0:-10,y1:10,stepX:2,stepY:2,equal:true}); var ctx=c.ctx;
-      var H=h.value,K=kk.value,Rr=R.value, u=ax.X(1)-ax.X(0);
-      ctx.save(); ctx.beginPath(); ctx.arc(ax.X(H),ax.Y(K),Rr*u,0,2*PI); ctx.fillStyle=S.draw.tint(P.acc,.08); ctx.fill(); ctx.strokeStyle=P.acc; ctx.lineWidth=2.8; ctx.stroke(); ctx.restore();
-      S.draw.dot(c,ax.X(H),ax.Y(K),4.5,P.ink); M4.lab(c,"O",ax.X(H)-12,ax.Y(K)+13,P.ink,{size:11});
-      var dx=Pp.x-H, dy=Pp.y-K, d=Math.hypot(dx,dy);
-      M4.handle(c,ax.X(Pp.x),ax.Y(Pp.y),P.red,8); M4.lab(c,"P",ax.X(Pp.x)+14,ax.Y(Pp.y)-13,P.red,{size:12});
-      ro.set(0,sq("x",H)+" + "+sq("y",K)+" = "+F(Rr*Rr,2)); ro.set(1,F(d,3));
-      if(d<Rr-1e-9){ ro.set(2,"—"); ro.set(3,"—"); nt.set("P est à l'intérieur du cercle (OP < R) : aucune tangente.","warn"); return; }
-      if(d<1e-9){ return; }
-      if(Math.abs(d-Rr)<1e-9){ ro.set(2,"0"); ro.set(3,"180°"); nt.set("P est sur le cercle : une seule tangente, perpendiculaire à OP en P.","warn"); return; }
-      var phi=Math.atan2(dy,dx), beta=Math.acos(Rr/d), L=Math.sqrt(d*d-Rr*Rr), T=[[H+Rr*Math.cos(phi+beta),K+Rr*Math.sin(phi+beta)],[H+Rr*Math.cos(phi-beta),K+Rr*Math.sin(phi-beta)]];
-      T.forEach(function(q,i){ S.draw.line(c,ax.X(Pp.x),ax.Y(Pp.y),ax.X(q[0]),ax.Y(q[1]),P.green,2.5); S.draw.line(c,ax.X(H),ax.Y(K),ax.X(q[0]),ax.Y(q[1]),P.amber,2,[4,3]); S.draw.dot(c,ax.X(q[0]),ax.Y(q[1]),6,P.green); M4.lab(c,"T"+(i+1),ax.X(q[0])+(q[0]>=H?18:-18),ax.Y(q[1])+(q[1]>=K?-14:14),P.green,{size:11});
-        var rx=(H-q[0])/Rr, ry=(K-q[1])/Rr, tx=(Pp.x-q[0])/L, ty=(Pp.y-q[1])/L, s2=11, X0=ax.X(q[0]), Y0=ax.Y(q[1]);
-        ctx.save(); ctx.strokeStyle=P.ink; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(X0+rx*s2,Y0-ry*s2); ctx.lineTo(X0+(rx+tx)*s2,Y0-(ry+ty)*s2); ctx.lineTo(X0+tx*s2,Y0-ty*s2); ctx.stroke(); ctx.restore(); });
-      S.draw.line(c,ax.X(H),ax.Y(K),ax.X(Pp.x),ax.Y(Pp.y),P.grey,1,[2,4]);
-      ro.set(2,F(L,3)); ro.set(3,F(2*Math.asin(Rr/d)/D2R,1)+"°");
-      nt.set("Les deux tangentes mesurent "+F(L,3)+" = √("+F(d*d,2)+" − "+F(Rr*Rr,2)+"). Les rayons OT sont perpendiculaires aux tangentes (triangle OTP rectangle en T).","ok");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, vu = false, P = {x:7, y:3}, de = 0;
+    var Rs = k.slider("Rayon R", 1, 5, 0.5, 3, "", stop), hs = k.slider("Centre : h", -3, 3, 1, 0, "", stop), ks = k.slider("Centre : k", -3, 3, 1, 0, "", stop);
+    var demo = D.demo(k, function(){ Rs.set(3); hs.set(0); ks.set(0); P = {x:7, y:3}; G.v = null; drive(0); }), ro = k.readouts(["Équation du cercle", "OP", "Longueur PT₁ = PT₂", "Angle T₁PT₂"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* de = position de la droite qui pivote : 1 = première tangente, −1 = seconde, entre les deux elle coupe le cercle */
+    function drive(t){ de = va(t, [[0, -0.55], [3.2, 1], [6.6, 1], [7.2, 1.3], [8.5, -1]]); }
+    var TI = [[0, "Par *P*, combien de tangentes ?"], [3.4, [["En voici "], ["une", "BL"]]], [6.6, "On continue de tourner"], [8.6, [["Il y en a "], ["deux", "BL"]]], [11.6, [["Avec le rayon : "], ["angle droit", "OR"]]], [15.2, [["Pythagore : "], ["*PT* = 7", "BL"]]], [19.4, [["Deux tangentes, "], ["même longueur", "BL"]]]];
+    c.pointer(function(type, q){ var p = V.pt(q), b = null; if (!G.X) return; var dp = Math.hypot(G.X(P.x) - p.x, G.Y(P.y) - p.y), dO = Math.hypot(G.X(+hs.value) - p.x, G.Y(+ks.value) - p.y); if (dp < 34 && dp <= dO) b = "P"; else if (dO < 24) b = "O"; if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; } if (type === "down" && b){ stop(); vu = true; drag = b; }
+      if (drag && type === "drag"){ var x = G.ix(p.x), y = G.iy(p.y); if (drag === "P"){ P.x = D.clamp(Math.round(x * 2) / 2, -9, 9); P.y = D.clamp(Math.round(y * 2) / 2, -9, 9); } else { hs.set(D.clamp(Math.round(x), -3, 3)); ks.set(D.clamp(Math.round(y), -3, 3)); } } if (type === "up") drag = null; });
+    function carre(n, v){ return v === 0 ? "*" + n + "*^{2}" : "(*" + n + "*" + (v > 0 ? " − " + f2(v) : " + " + f2(-v)) + ")^{2}"; }
+    function droit(ctx, p, u, v, s, c0){ M.line(ctx, [[p[0] + u[0] * s, p[1] + u[1] * s], [p[0] + (u[0] + v[0]) * s, p[1] + (u[1] + v[1]) * s], [p[0] + v[0] * s, p[1] + v[1] * s]], c0, 1.6); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, hh = D.titre(t, TI), R = +Rs.value, h = +hs.value, kk = +ks.value, dx = P.x - h, dy = P.y - kk, d2 = dx * dx + dy * dy, d = Math.sqrt(d2), cas = Math.abs(d2 - R * R) < 1e-9 ? 1 : d < R ? 0 : 2, L2 = d2 - R * R, L = Math.sqrt(Math.max(0, L2)), r2 = R * R;
+      M.page(ctx, W, H); var sA = !on || t >= 11.6, sL = !on || t >= 15.2, sE = !on || t >= 19.4;
+      if (on) M.head(ctx, W, hh[1], null, D.u(t, hh[0], hh[0] + 0.25)); else M.head(ctx, W, cas === 2 ? [["Deux tangentes de longueur "], [f2(L), "BL"]] : cas ? [["Une seule", "BL"], [" tangente"]] : [["Aucune", "RO"], [" tangente"]], cas === 2 ? ["chacune est perpendiculaire au rayon qui arrive en son point de contact", "perpendiculaires aux deux rayons"] : cas ? ["*P* est sur le cercle : elle est perpendiculaire à [*OP*]", "*P* est sur le cercle"] : ["*P* est à l'intérieur : toute droite par *P* coupe le cercle en deux points", "*P* est à l'intérieur du cercle"]);
+      /* fenêtre : le cercle et P, aussi grands que possible ; elle se recadre en douceur quand on lâche */
+      var bx0 = Math.min(h - R, P.x), bx1 = Math.max(h + R, P.x), by0 = Math.min(kk - R, P.y), by1 = Math.max(kk + R, P.y), F = [16, 164, W - 16, H - (mob ? 74 : 56)], sc = Math.min((F[2] - F[0] - (mob ? 56 : 64)) / (bx1 - bx0), (F[3] - F[1] - 56) / (by1 - by0), 56), v = {x:(bx0 + bx1) / 2, y:(by0 + by1) / 2, s:sc}; if (!G.v || G.w !== W) G.v = v; else if (!drag) ["x", "y", "s"].forEach(function(n){ G.v[n] = D.lerp(G.v[n], v[n], 0.16); }); G.w = W;
+      var u = G.v.s, ox = (F[0] + F[2]) / 2 - G.v.x * u, oy = (F[1] + F[3]) / 2 + G.v.y * u, X = G.X = function(z){ return ox + z * u; }, Y = G.Y = function(z){ return oy - z * u; }, i; G.ix = function(p){ return (p - ox) / u; }; G.iy = function(p){ return (oy - p) / u; };
+      /* repère discret, un carreau = une unité */
+      ctx.save(); ctx.beginPath(); ctx.rect(F[0] - 10, F[1] - 6, F[2] - F[0] + 20, F[3] - F[1] + 12); ctx.clip(); var gr = M.pale(ctx, "CL", 0.42); for (i = Math.ceil((F[0] - ox) / u); X(i) <= F[2]; i++) M.line(ctx, [[X(i), F[1] - 6], [X(i), F[3] + 6]], i ? gr : "CL", i ? 1 : 1.6); for (i = Math.ceil((oy - F[3] - 6) / u); Y(i) >= F[1] - 6; i++) M.line(ctx, [[F[0], Y(i)], [F[2], Y(i)]], i ? gr : "CL", i ? 1 : 1.6);
+      var O = [X(h), Y(kk)], p0 = [X(P.x), Y(P.y)], ph = Math.atan2(dy, dx), tx = function(T, a, o){ M.T(ctx, T, a[0], a[1], o); }, ang = 0, pts = 0;
+      M.zone(ctx, function(x){ x.arc(O[0], O[1], R * u, 0, 6.2832); }, "EN", 0.035); M.cercle(ctx, O[0], O[1], R * u, "EN", 2.2);
+      if (cas === 2){ var be = Math.acos(R / d), ga = Math.asin(R / d), T = [1, -1].map(function(s){ return [h + R * Math.cos(ph + s * be), kk + R * Math.sin(ph + s * be)]; }), Q = T.map(function(q){ return [X(q[0]), Y(q[1])]; }), vus = on ? [t >= 3.2, t >= 8.5] : [true, true]; ang = 2 * ga / RD;
+        /* la droite qui pivote et ses points communs avec le cercle */
+        if (on && t < 8.6){ var th = ph + Math.PI - de * ga, ux = Math.cos(th), uy = Math.sin(th), b = -(dx * ux + dy * uy), e = R * R - (d2 - b * b), far = (bx1 - bx0 + 3); M.line(ctx, [[X(P.x - ux * 1.2), Y(P.y - uy * 1.2)], [X(P.x + ux * far), Y(P.y + uy * far)]], "BL", 2.4); pts = Math.abs(Math.abs(de) - 1) < 1e-3 ? 1 : e > 0 ? 2 : 0; if (pts === 2) [-1, 1].forEach(function(s){ var z = b + s * Math.sqrt(e); M.pt(ctx, X(P.x + ux * z), Y(P.y + uy * z), "EN", 5); }); } else pts = 1;
+        var ar = on ? D.u(t, 11.6, 12.2) * (1 - D.u(t, 24.5, 25)) : 1, at = on ? 1 - D.u(t, 24.5, 25) : 1;
+        if (ar > 0){ ctx.save(); ctx.globalAlpha *= ar; M.zone(ctx, function(x){ x.moveTo(O[0], O[1]); x.lineTo(Q[0][0], Q[0][1]); x.lineTo(p0[0], p0[1]); x.closePath(); }, "OR", 0.10); M.line(ctx, [O, p0], "VE", 2, [7, 5]); Q.forEach(function(q, j){ M.line(ctx, [O, q], "OR", 2.6); var r1 = [(O[0] - q[0]) / (R * u), (O[1] - q[1]) / (R * u)], r3 = [(p0[0] - q[0]) / (L * u), (p0[1] - q[1]) / (L * u)], s = Math.min(15, R * u * 0.4, L * u * 0.5); droit(ctx, q, r1, r3, s, "EN"); }); ctx.restore(); }
+        ctx.save(); ctx.globalAlpha *= at; Q.forEach(function(q, j){ if (!vus[j]) return; M.line(ctx, [p0, q], "BL", 3); M.pt(ctx, q[0], q[1], "BL", 5.5); });
+        /* même longueur : même codage, même nombre */
+        Q.forEach(function(q, j){ if (!vus[j]) return; var vx = (q[0] - p0[0]) / (L * u), vy = (q[1] - p0[1]) / (L * u), mx = (q[0] + p0[0]) / 2, my = (q[1] + p0[1]) / 2, s = (mx - O[0]) * -vy + (my - O[1]) * vx > 0 ? 1 : -1, nx = -vy * s, ny = vx * s; if (sE && L * u > 46) [-2.6, 2.6].forEach(function(z){ M.line(ctx, [[mx + vx * z - vy * 8 + vx * 2, my + vy * z + vx * 8 + vy * 2], [mx + vx * z + vy * 8 - vx * 2, my + vy * z - vx * 8 - vy * 2]], "BL", 1.8); });
+          if (sL && L * u > 60) tx(f2(L), [mx + nx * (Math.abs(nx) > 0.6 ? 27 : 22), my + ny * 22], {s:20, c:"BL", a:"center"}); var ox1 = (q[0] - O[0]) / (R * u), oy1 = (q[1] - O[1]) / (R * u); tx("*T*_{" + (j + 1) + "}", [q[0] + ox1 * 21, q[1] + oy1 * 20], {s:19, c:"BL", a:"center"}); });
+        ctx.restore(); if (ar > 0 && R * u > 44){ ctx.save(); ctx.globalAlpha *= ar; var j0 = 0, mm = [(O[0] + Q[j0][0]) / 2, (O[1] + Q[j0][1]) / 2], wx = (Q[j0][0] - O[0]) / (R * u), wy = (Q[j0][1] - O[1]) / (R * u), sg = (p0[0] - O[0]) * -wy + (p0[1] - O[1]) * wx > 0 ? -1 : 1; tx(f2(R), [mm[0] - wy * sg * 16, mm[1] + wx * sg * 16], {s:20, c:"OR", a:"center"}); ctx.restore(); } }
+      else if (cas === 1){ var nx1 = -dy / d, ny1 = dx / d; M.line(ctx, [[X(P.x - nx1 * 20), Y(P.y - ny1 * 20)], [X(P.x + nx1 * 20), Y(P.y + ny1 * 20)]], "BL", 3); M.line(ctx, [O, p0], "OR", 2.6); droit(ctx, p0, [-dx / d, dy / d], [nx1, -ny1], 15, "EN"); }
+      else if (d > 1e-9) M.line(ctx, [O, p0], "VE", 2, [7, 5]);
+      M.pt(ctx, O[0], O[1], "EN", 4.5); if (on) M.pt(ctx, p0[0], p0[1], "EN", 7); else M.poi(ctx, p0[0], p0[1], cas ? "EN" : "RO", 8.5, vu ? null : T0);
+      var vx0 = d > 1e-9 ? dx / d : 1, vy0 = d > 1e-9 ? dy / d : 0; tx("*O*", [O[0] - vx0 * 19, O[1] + vy0 * 19], {s:20, a:"center"}); ctx.restore();
+      var sn = vx0 < 0 ? -1 : 1, loin = d > 1e-9 && R / d < 0.8, lp = loin ? [-vy0 * sn * 21, -vx0 * sn * 21] : [vx0 * 21, -vy0 * 21]; tx("*P*", [p0[0] + lp[0], p0[1] + lp[1]], {s:20, a:"center", c:cas ? "EN" : "RO"});
+      /* l'égalité se complète : points communs, puis Pythagore */
+      var y0 = 116, s0 = mob ? 29 : 34, o2 = ["*OP*^{2}", "VE"], rr = ["*R*^{2}", "OR"], A = f2(d2), B = f2(r2), eq = cas === 1 ? [["*OP*", "VE"], " = ", ["*R*", "OR"], " = " + f2(R)] : cas === 0 ? [["*OP*", "VE"], D.sg(d, 2) + f2(d) + " < ", ["*R*", "OR"], " = " + f2(R)] : !sA ? (on && t >= 8.6 ? ["tangentes par *P* : ", ["2", "BL"]] : ["points communs : ", [String(pts), pts === 1 ? "BL" : "EN"]]) : !sL ? [["*PT*^{2}", "BL"], " = ", o2, " − ", rr] : [["*PT*", "BL"], " = ", {q:[o2, " − ", rr]}, " = ", {q:[[A, "VE"], " − ", [B, "OR"]]}, D.sg(L, 2), [f2(L), "BL"]]; M.eq(ctx, eq, W / 2, y0, {s:!sA && cas === 2 ? s0 - 5 : s0, mx:W - 36});
+      M.leg(ctx, W, H - (mob ? 32 : 24), cas === 2 && sA ? [["*PT* : tangente", "BL"], ["*R* = " + f2(R) + " : rayon", "OR"], ["*OP* : hypoténuse", "VE"]] : [["cercle : " + carre("x", h) + " + " + carre("y", kk) + " = " + f2(r2), "EN"]], mob ? 15 : 16.5); V.end();
+      ro.set(0, (carre("x", h) + " + " + carre("y", kk) + " = " + f2(r2)).replace(/\*/g, "").replace(/\^\{2\}/g, "²")); ro.set(1, f2(d)); ro.set(2, cas === 2 ? sL ? f2(L) : "?" : "—"); ro.set(3, cas === 2 ? sL ? D.nz(ang, 1) + "°" : "?" : "—");
+      nt(cas === 0 ? "P est à l'intérieur du cercle (OP < R) : aucune tangente ne passe par P." : cas === 1 ? "P est sur le cercle : une seule tangente, perpendiculaire à (OP) en P." : on && !sA ? "Une droite pivote autour de P. Elle est tangente quand elle n'a plus qu'un point commun avec le cercle." : on && !sL ? "Le triangle OTP est rectangle en T : [OP] est l'hypoténuse." : "PT₁ = PT₂ = √(" + f2(d2) + " − " + f2(r2) + ")" + D.sg(L, 2) + f2(L) + ". Le triangle OTP est rectangle en T.", cas === 2 ? "" : "warn"); }
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m4-c09-tangentes> */
 
 /* ---------- ellipse ---------- */
 /* <v8 m4-c09-ellipse> */

@@ -501,7 +501,7 @@ SFA.sim({
       g.X = function(v){ return g.L + v / tm * (g.R - g.L); }; g.ix = function(p){ return (p - g.L) / (g.R - g.L) * tm; };
       D.T(ctx, "flux Φ (mWb)", 22, y0 + 19, {s: 14, w: 800, c: BL, a: "left"}); D.T(ctx, "tension e (V)", W - 22, y0 + 19, {s: 14, w: 800, c: RO, a: "right"});
       var gr = dk ? "rgba(130,160,210,.18)" : "rgba(19,35,58,.09)"; D.raw(ctx, function(){ for (var i = 0; i <= 4; i++) D.line(ctx, [[g.X(tm * i / 4), g.T], [g.X(tm * i / 4), g.B]], gr, 1); [-1, 1].forEach(function(u){ D.line(ctx, [[g.L, ym - u * hh], [g.R, ym - u * hh]], gr, 1); }); D.line(ctx, [[g.L, ym], [g.R, ym]], dk ? "#8a97aa" : "#5f6b7a", 1.5); });
-      [1, 0, -1].forEach(function(u){ D.T(ctx, D.nz(u * YP, 2), g.L - 8, ym - u * hh, {s: 12.5, w: 700, c: BL, a: "right"}); D.T(ctx, D.nz(u * YE, 2), g.R + 8, ym - u * hh, {s: 12.5, w: 700, c: RO, a: "left"}); });
+      [1, 0, -1].forEach(function(u){ D.T(ctx, D.nz(u * YP, 2), g.L - 11, ym - u * hh, {s: 12.5, w: 700, c: BL, a: "right"}); D.T(ctx, D.nz(u * YE, 2), g.R + 11, ym - u * hh, {s: 12.5, w: 700, c: RO, a: "left"}); });
       for (var i = 0; i <= 4; i++) D.T(ctx, D.nz(tm * i / 4, 1) + (i === 4 ? " ms" : ""), g.X(tm * i / 4), g.B + 15, {s: 12.5, w: 600, c: D.MUT});
       var nt2 = G.nt, tu = tour % nt2; if (tour === nt2) tu = nt2; var tc = tu / F * 1000;
       function courbe(fn, x1, col, lw){ var Q = [], m = 180; for (var i = 0; i <= m; i++){ var x = x1 * i / m; Q.push([g.X(x), ym - hh * fn(w * x / 1000)]); } D.line(ctx, Q, col, lw); }

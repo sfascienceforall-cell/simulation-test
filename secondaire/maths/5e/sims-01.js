@@ -494,7 +494,7 @@ SFA.sim({
     function borne(){ var r = RC[sel.value]; a.el.min = r.lo; a.el.max = r.hi; }
     function stop(){ demo.stop(); wake = 2; }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    function drive(t){ av = va(t, [[17, 2], [18.8, 0], [21.2, 2.2], [21.9, 2]]); a.set(Math.round(av * 20) / 20); }
+    function drive(t){ av = va(t, [[17, 2], [18.8, 0], [21.2, 2.2], [21.9, 2]]); av = Math.round(av * 100) / 100; a.set(Math.round(av * 20) / 20); }
     var TI = [[0, "Comment défaire une fonction ?", null],
       [3.2, [["Avec "], ["*f*", "EN"], [", "], ["2", "BL"], [" devient "], ["5", "OR"]], ["on part de 2, on monte à la courbe, on lit 5", "2, la courbe, puis 5"]],
       [8.4, [["Retour : "], ["5", "OR"], [" redonne "], ["2", "BL"]], ["la même courbe, lue dans l'autre sens"]],
@@ -577,7 +577,7 @@ SFA.sim({
     var demo = D.demo(k, function(){ h.set(0); drive(0); }), ro = k.readouts(["Solutions de f(x) = c", "Une réciproque ?", "f⁻¹(c)"]), nt = D.note(k);
     function stop(){ demo.stop(); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    function drive(t){ var s8 = Math.sqrt(8); Z.x = t < 3.2 ? 2 * Math.cos(6.28319 * t / 3.2) : va(t, [[4.1, 2], [5.3, -2], [6.0, -2], [7.2, 2], [13.4, 2], [14.6, 0], [17.2, s8], [18.1, 2], [19.1, 2], [20.3, -2], [26.4, -2], [27.3, 2]]); Z.c = t > 13.4 && t < 18.1 ? Z.x * Z.x : 4;
+    function drive(t){ var s8 = 2.8; Z.x = t < 3.2 ? 2 * Math.cos(6.28319 * t / 3.2) : va(t, [[4.1, 2], [5.3, -2], [6.0, -2], [7.2, 2], [13.4, 2], [14.6, 0], [17.2, s8], [18.1, 2], [19.1, 2], [20.3, -2], [26.4, -2], [27.3, 2]]); if (t > 13.4 && t < 18.1) Z.x = Math.round(Z.x * 100) / 100; Z.c = t > 13.4 && t < 18.1 ? Z.x * Z.x : 4;
       Z.g = t < 20 ? D.ease(D.u(t, 7.6, 9.1)) - D.ease(D.u(t, 18.4, 19.2)) : 0; Z.d = D.ease(D.u(t, 19.9, 20.9)) - D.ease(D.u(t, 25.8, 26.5)); Z.tr = t;
       var o = t < 7.6 || t > 26.2 ? "R" : t < 19.3 ? "p" : "m"; if (dom.value !== o) dom.set(o); cc.set(Math.round(Z.c * 4) / 4); }
     var TI = [[0, "Hauteur 4 : où est la perle ?", ""],
@@ -640,50 +640,84 @@ SFA.sim({
 /* </v8 m5-c01-restriction> */
 
 /* 4. Homographique */
+/* <v8 m5-c01-homographique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'hyperbole, les deux valeurs qu'elle n'atteint jamais, et son centre de symétrie */
+var M = D.M, H = 620;
+function pg(a, b){ a = Math.abs(a); b = Math.abs(b); while (b){ var r = a % b; a = b; b = r; } return a || 1; }
+/* fraction n/m réduite, écrite en ligne ; morceau dessiné (barre de fraction) */
+function frt(n, m){ var g = pg(n, m), N = n / g, K = m / g; if (K < 0){ N = -N; K = -K; } return (N < 0 ? "−" : "") + Math.abs(N) + (K === 1 ? "" : "/" + K); }
+function frd(n, m, col){ var g = pg(n, m), N = Math.abs(n / g), K = Math.abs(m / g); return K === 1 ? [String(N), col] : {f:[String(N), String(K)], c:col}; }
+function lin(a, b){ var s = a === 0 ? "" : (a < 0 ? "−" : "") + (Math.abs(a) === 1 ? "" : Math.abs(a)) + "*x*"; if (b || !s) s += (s ? (b < 0 ? " − " : " + ") : b < 0 ? "−" : "") + Math.abs(b); return s; }
 SFA.sim({
   id:"m5-c01-homographique", ch:"c01", tag:"Pour aller plus loin",
   titre:"La fonction homographique f(x) = (ax + b)/(cx + d)",
-  resume:"Asymptotes, centre de symétrie et sens de variation selon a, b, c, d.",
-  but:"Modifie a, b, c, d : retrouve les deux asymptotes et le centre de symétrie. Déplace P : son symétrique par rapport au centre est encore sur la courbe.",
-  aRetenir:"Pour c ≠ 0 et ad − bc ≠ 0 : asymptote verticale x = −d/c, horizontale y = a/c, centre de symétrie leur point d'intersection. Si ad − bc > 0 chaque branche monte ; si ad − bc < 0, elle descend.",
-  piege:"Si ad − bc = 0, la fraction se simplifie : f est constante (avec un trou en x = −d/c), il n'y a plus d'asymptote.",
+  resume:"Une courbe en deux morceaux : une valeur de x interdite, une hauteur jamais atteinte, et un centre de symétrie.",
+  but:"Glisse le point P : son symétrique P′ par rapport au centre est encore sur la courbe. Attrape le centre vert pour déplacer les deux asymptotes, ou change a, b, c, d avec les curseurs.",
+  aRetenir:"Pour c ≠ 0 et ad − bc ≠ 0 : asymptote verticale x = −d/c (le dénominateur s'annule), asymptote horizontale y = a/c, centre de symétrie à leur croisement. Si ad − bc > 0, chaque branche monte ; si ad − bc < 0, chaque branche descend.",
+  piege:"Si ad − bc = 0, la fraction se simplifie : f est constante (avec un trou en x = −d/c), il n'y a plus d'asymptote. Et même si chaque branche descend, f n'est pas décroissante sur tout son ensemble de définition : elle saute au passage de −d/c.",
   build:function(k, S){
-    var c = k.canvas(430);
-    var a = k.slider("a", -5, 5, 1, 2, ""), b = k.slider("b", -5, 5, 1, 1, ""), cc = k.slider("c", -5, 5, 1, 1, ""), d = k.slider("d", -5, 5, 1, -1, "");
-    var u = k.slider("u (P à la distance u du centre)", -6, 6, 0.25, 2, "");
-    var ro = k.readouts(["Asympt. verticale", "Asympt. horizontale", "ad − bc"]);
-    var nt = k.note("", ""), axh = null, xch = 0, dh = false;
-    c.pointer(function(t, p){ if (!axh) return; if (t === "down") dh = true; if ((t === "down" || t === "drag") && dh){ var v = Math.round((axh.ix(p.x) - xch) * 4) / 4; u.set(Math.max(-6, Math.min(6, v))); k.redraw(); } if (t === "up") dh = false; });
-    k.draw(function(){
-      c.clear(); var ax = axh = S.draw.axes(c, {x0:-8, x1:8, y0:-8, y1:8, stepX:2, stepY:2, xl:"x", yl:"y"});
-      var A = a.value, B = b.value, C = cc.value, D = d.value, det = A*D - B*C;
-      var f = function(x){ return C*x + D === 0 ? NaN : (A*x + B)/(C*x + D); };
-      ro.set(2, F(det, 0));
-      if (C === 0){
-        S.draw.fn(c, ax, function(x){ return D === 0 ? NaN : (A*x + B)/D; }, P.acc, 2.6);
-        ro.set(0, "aucune"); ro.set(1, "aucune");
-        nt.set(D === 0 ? "c = 0 et d = 0 : dénominateur nul, f n'est pas définie." : "c = 0 : f(x) = (a/d)·x + b/d est une fonction du premier degré, pas une homographique.", "warn"); return;
-      }
-      var xc = -D/C, yc = A/C; xch = xc;
-      if (det === 0){
-        S.draw.fn(c, ax, function(x){ return Math.abs(x - xc) < 1e-9 ? NaN : yc; }, P.acc, 2.6);
-        S.draw.dot(c, ax.X(xc), ax.Y(yc), 6, "#fff"); c.ctx.beginPath(); c.ctx.arc(ax.X(xc), ax.Y(yc), 6, 0, 7); c.ctx.strokeStyle = P.acc; c.ctx.lineWidth = 2; c.ctx.stroke();
-        ro.set(0, "aucune"); ro.set(1, "aucune");
-        nt.set("ad − bc = 0 : la fraction se simplifie, f(x) = " + F(yc, 2) + " pour x ≠ " + F(xc, 2) + ". Une droite avec un <b>trou</b> en x = " + F(xc, 2) + " (rond vide), pas d'asymptote.", "warn"); return;
-      }
-      S.draw.line(c, ax.X(xc), ax.T, ax.X(xc), ax.B, P.red, 1.5, [6, 5]); S.draw.line(c, ax.L, ax.Y(yc), ax.R, ax.Y(yc), P.red, 1.5, [6, 5]);
-      S.draw.fn(c, ax, f, P.acc, 2.6);
-      S.draw.dot(c, ax.X(xc), ax.Y(yc), 5, P.red);
-      var x1 = xc + u.value, x2 = xc - u.value;
-      if (Math.abs(u.value) > 1e-9){
-        var y1 = f(x1), y2 = 2*yc - y1;
-        S.draw.line(c, ax.X(x1), ax.Y(y1), ax.X(x2), ax.Y(y2), P.amber, 1.4, [3, 3]);
-        S.draw.glow(c, ax.X(x1), ax.Y(y1), 15, P.acc, 0.4); S.draw.dot(c, ax.X(x1), ax.Y(y1), 7, P.acc); S.draw.dot(c, ax.X(x2), ax.Y(y2), 6, P.green); S.draw.label(c, "↔ glisse P", ax.X(x1) + 12, ax.Y(y1) + 20, {color:P.acc, align:"left", size:11});
-        S.draw.text(c, "P", ax.X(x1) + 10, ax.Y(y1) - 10, {color:P.acc}); S.draw.text(c, "P′", ax.X(x2) + 12, ax.Y(y2) - 10, {color:P.green});
-        nt.set("Centre de symétrie (" + F(xc, 2) + " ; " + F(yc, 2) + "). P = (" + F(x1, 2) + " ; " + F(y1, 2) + "), son symétrique P′ = (" + F(x2, 2) + " ; " + F(y2, 2) + ") vérifie f(" + F(x2, 2) + ") = " + F(f(x2), 2) + (det > 0 ? ". ad − bc > 0 : f croissante sur chaque branche." : ". ad − bc < 0 : f décroissante sur chaque branche."), "ok");
-      } else nt.set("u = 0 : P serait sur l'asymptote verticale. Choisis u ≠ 0.", "warn");
-      ro.set(0, "x = " + F(xc, 2)); ro.set(1, "y = " + F(yc, 2));
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = null, wake = 5, mx = 2, mu = 2;
+    var a = k.slider("a", -5, 5, 1, 2, "", stop), b = k.slider("b", -5, 5, 1, 1, "", stop), cc = k.slider("c", -5, 5, 1, 1, "", stop), d = k.slider("d", -5, 5, 1, -1, "", stop), u = k.slider("u (P est à la distance u de l'asymptote verticale)", -6, 6, 0.25, 2, "", stop);
+    var demo = D.demo(k, function(){ [[a, 2], [b, 1], [cc, 1], [d, -1], [u, 2]].forEach(function(q){ q[0].set(q[1]); }); drive(0); }), ro = k.readouts(["Asymptote verticale", "Asymptote horizontale", "ad − bc", "Sens de chaque branche", "P et P′"]), nt = D.note(k);
+    function stop(){ demo.stop(); wake = 2; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* démo : f(x) = (2x + 1)/(x − 1) ; M suit la courbe, puis P et P′ */
+    function drive(t){ mx = t < 9 ? va(t, [[0, 1.65], [3, 6], [4.3, 6], [7, 2.1], [7.4, 2.1], [8.9, 1.28]]) : t < 11.2 ? va(t, [[9, -2.5], [11, 0.76]]) : va(t, [[11.2, 1.7], [12.2, 1.7], [15, 7.9]]); mx = Math.round(mx * 100) / 100; mu = va(t, [[15.3, 2], [16.2, 2], [18.1, 4.8], [20, 2]]); mu = Math.round(mu * 100) / 100; }
+    var TI = [[0, "Où la courbe ne va-t-elle jamais ?", null],
+      [3.3, [["Jamais en "], ["*x* = 1", "OR"]], ["le dénominateur *x* − 1 vaudrait 0 : division impossible", "*x* − 1 vaudrait 0 : impossible"]],
+      [7.3, [["Près de "], ["1", "OR"], [", la courbe s'envole"]], ["*f* (1,01) = 302 et *f* (0,99) = −298"]],
+      [11.3, [["Très loin, elle s'approche de "], ["2", "BL"]], ["*f* (100) ≈ 2,03 et *f* (1000) ≈ 2,003"]],
+      [15.3, [["Un centre de symétrie : "], ["(1 ; 2)", "VE"]], ["les deux droites se croisent là"]],
+      [20.4, [["Jamais en "], ["*x* = 1", "OR"], [", ni à "], ["*y* = 2", "BL"]], ["ces deux droites sont ses asymptotes"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null, bd = 28; if (!A) return; wake = 6; (G.h || []).forEach(function(h){ var e = Math.hypot(p.x - h[1], p.y - h[2]); if (e < bd){ bd = e; best = h[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
+      if (type === "drag" && drag){ var C = +cc.value, X = A.ix(p.x), Y = A.iy(p.y), v; if (drag === "P" || drag === "Q"){ v = (X + +d.value / C) * (drag === "Q" ? -1 : 1); v = Math.round(v * 4) / 4; if (v === 0) v = +u.value > 0 ? 0.25 : -0.25; u.set(D.clamp(v, -6, 6)); } if (drag === "O"){ d.set(D.clamp(Math.round(-C * X), -5, 5)); a.set(D.clamp(Math.round(C * Y), -5, 5)); } }
+      if (type === "up") drag = null; render(); });
+    function n2(v){ return D.nz(v, 2); } function eg(v){ return D.sg(v, 2); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), A0 = +a.value, B0 = +b.value, C0 = +cc.value, D0 = +d.value, det = A0 * D0 - B0 * C0, hyp = C0 !== 0 && det !== 0, xc = C0 ? -D0 / C0 : 0, yc = C0 ? A0 / C0 : 0, f = function(x){ var q = C0 * x + D0; return Math.abs(q) < 1e-9 ? NaN : (A0 * x + B0) / q; };
+      M.page(ctx, W, H); var sx = "*x* = " + frt(-D0, C0 || 1), sy = "*y* = " + frt(A0, C0 || 1);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (!C0) M.head(ctx, W, D0 ? "*c* = 0 : une simple droite" : "*c* = 0 et *d* = 0", D0 ? "plus de *x* au dénominateur : *f* est une fonction affine" : "le dénominateur est toujours nul : *f* n'existe pas"); else if (!det) M.head(ctx, W, [["*ad* − *bc* = 0 : "], ["une constante", "RO"]], ["la fraction se simplifie ; il reste un trou en " + sx, "un trou en " + sx + ", pas d'asymptote"]);
+      else M.head(ctx, W, [["Jamais en "], [sx, "OR"], [", ni à "], [sy, "BL"]], det < 0 ? ["*ad* − *bc* = " + D.fx(det, 0) + " est négatif : chaque branche descend", "*ad* − *bc* < 0 : chaque branche descend"] : ["*ad* − *bc* = " + D.fx(det, 0) + " est positif : chaque branche monte", "*ad* − *bc* > 0 : chaque branche monte"]);
+      /* la fonction, toujours au même endroit : dénominateur orange dès qu'on en parle */
+      var vd = !on || t >= 3.3, vh = !on || t >= 11.3, vc = !on || t >= 15.3; M.eq(ctx, [["*f* (*x*) = ", "EN"], {f:[[[lin(A0, B0), "EN"]], [[lin(C0, D0), vd ? "OR" : "EN"]]]}], W / 2, 118, {s:mob ? 32 : 36});
+      var A = G.A = M.axes(ctx, {L:mob ? 30 : 34, R:W - (mob ? 34 : 40), T:170, B:H - 88, x0:-8, x1:8, y0:-8, y1:8, quad:true, xt:[-6, -4, -2, 2, 4, 6].map(function(z){ return [z, hyp && vd && Math.abs(z - xc) < 1.3 ? null : D.fx(z, 0)]; }), yt:[-6, -4, -2, 2, 4, 6].map(function(z){ return [z, hyp && (vh && Math.abs(z - yc) < 1.3 || Math.abs(D0 * z - B0) < 1.6 * Math.abs(A0 - C0 * z) && (B0 - D0 * z) / (C0 * z - A0) < 0.1) ? null : D.fx(z, 0)]; }), nx:"*x*", ny:"*y*"}), X = A.X, Y = A.Y; G.h = [];
+      function part(o, fx){ if (o <= 0.01) return; ctx.save(); ctx.globalAlpha *= Math.min(1, o); fx(); ctx.restore(); }
+      if (!C0){ if (D0) M.courbe(ctx, f, A, -8, 8, "EN", 3); }
+      else if (!det){ M.line(ctx, [[A.L, Y(yc)], [A.R, Y(yc)]], "EN", 3); M.cercle(ctx, X(xc), Y(yc), 7, "RO", 2.6, true); M.T(ctx, "trou", X(xc), Y(yc) - 22, {s:18, c:"RO", a:"center"}); }
+      else {
+        /* asymptotes */
+        var q1 = on ? D.ease(D.u(t, 3.3, 4.3)) : 1, q2 = on ? D.ease(D.u(t, 11.3, 12.2)) : 1; if (q1 > 0) M.line(ctx, [[X(xc), A.B], [X(xc), D.lerp(A.B, A.T, q1)]], "OR", 2.2, [8, 5]); if (q2 > 0) M.line(ctx, [[A.L, Y(yc)], [D.lerp(A.L, A.R, q2), Y(yc)]], "BL", 2.2, [8, 5]);
+        M.courbe(ctx, f, A, -8, xc - 0.012, "EN", 3, null, 400); M.courbe(ctx, f, A, xc + 0.012, 8, "EN", 3, null, 400);
+        /* noms des asymptotes, au bord, du côté libre : la verticale en bas, l'horizontale à gauche ou à droite */
+        var desc = det < 0, cote = desc ? 1 : -1; part(q1, function(){ var ws = M.w(ctx, sx, 19) + 12, xs = X(xc), co = cote, bas = 1; if (cote > 0 ? xs < A.ax - 2 && xs + ws > A.ax - 4 : xs > A.ax + 2 && xs - ws < A.ax + 4){ co = -cote; bas = 0; } M.T(ctx, sx, xs + 9 * co, bas ? A.B - 10 : A.T + 10, {s:19, c:"OR", a:co > 0 ? "left" : "right"}); }); part(D.u(q2, 0.6, 1), function(){ M.T(ctx, sy, desc ? A.L + 2 : A.R - 18, Y(yc) - 14, {s:19, c:"BL", a:desc ? "left" : "right"}); });
+        /* M parcourt la courbe (démo) */
+        if (on && t < 15.3){ var y = f(mx), yy = D.clamp(y, -8, 8), sort = Math.abs(y) > 8; if (!sort){ if (t < 11.3 && t > 4.2 && mx > 1.05) M.fl(ctx, X(mx), Y(yy), X(xc) + 3, Y(yy), "OR", 1.5, 8); if (t > 11.9) M.line(ctx, [[X(mx), Y(yc)], [X(mx), Y(yy)]], "VE", 3.2); M.pt(ctx, X(mx), Y(yy), "EN", 7); } else M.fl(ctx, X(xc) + (mx > xc ? 36 : -36), y > 0 ? A.T + 26 : A.B - 26, X(xc) + (mx > xc ? 36 : -36), y > 0 ? A.T - 2 : A.B + 2, "EN", 3, 12); }
+        /* centre, P et son symétrique */
+        if (vc) part(on ? D.u(t, 15.3, 15.7) : 1, function(){ var uu = on ? mu : +u.value, x1 = xc + uu, x2 = xc - uu, y1 = f(x1), y2 = f(x2), ok = Math.abs(uu) > 1e-9, i1 = ok && Math.abs(x1) <= 8 && Math.abs(y1) <= 8, i2 = ok && Math.abs(x2) <= 8 && Math.abs(y2) <= 8;
+          if (ok){ D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(A.L - 4, A.T - 4, A.R - A.L + 8, A.B - A.T + 8); ctx.clip(); }); M.line(ctx, [[X(x1), Y(y1)], [X(x2), Y(y2)]], "VE", 1.8); ctx.restore(); }
+          M.pt(ctx, X(xc), Y(yc), "VE", on ? 6.5 : 5); if (!on){ M.poi(ctx, X(xc), Y(yc), "VE", 7.5); G.h.push(["O", X(xc), Y(yc)]); }
+          /* place du nom : parmi huit positions, celle qui recouvre le moins de choses (axes, graduations, courbe, asymptotes, segment) */
+          function nom(n, x, y, col){ if (on){ var gq = n.length > 3; M.T(ctx, n, X(x) + (gq ? -17 : 14), Y(y) + (gq ? -1 + 17 * D.clamp(mu - 2, 0, 1) : -15), {s:21, c:col, a:gq ? "right" : "left"}); return; } var w = M.w(ctx, n, 21), px = X(x), py = Y(y), best = null, bp = 1e9; [[14, -15, 0], [14, 15, 0], [-14, -15, 1], [-14, 15, 1], [18, 0, 0], [-18, 0, 1], [0, -25, 0.5], [0, 25, 0.5], [14, -34, 0], [-14, 34, 1], [14, 34, 0], [-14, -34, 1]].forEach(function(q, i){ var g = px + q[0] - w * q[2], e = g + w, m = py + q[1], h0 = m - 9, h1 = m + 9, z = i * 0.3 + (i > 8 ? 4 : 0), v, yv; function cr(a0, a1, b0, b1, k){ if (g < a1 && e > a0 && h0 < b1 && h1 > b0) z += k; }
+              if (g < 14 || e > W - 14 || h0 < A.T - 6 || h1 > A.B - 20) z += 60; cr(A.L, A.R + 14, A.ay - 2, A.ay + 24, 7); cr(A.ax - 26, A.ax + 2, A.T, A.B, 5); cr(X(xc) - 2, X(xc) + 2, A.T, A.B, 8); cr(A.L, A.R, Y(yc) - 2, Y(yc) + 2, 8); if (desc) cr(A.L, A.L + 54, Y(yc) - 24, Y(yc), 12); else cr(A.R - 72, A.R, Y(yc) - 24, Y(yc), 12);
+              for (v = g - 2; v <= e + 2; v += 3){ yv = Y(f(A.ix(v))); if (yv > h0 - 2 && yv < h1 + 2) z += 2.5; yv = Y(y + (A.ix(v) - x) * (y - yc) / (x - xc)); if ((v - px) * (X(xc) - px) > 0 && yv > h0 && yv < h1) z += 1.5; } if (z < bp){ bp = z; best = [g, m]; } }); M.T(ctx, n, best[0], best[1], {s:21, c:col}); }
+          if (i2){ if (on) M.pt(ctx, X(x2), Y(y2), "VE", 7); else { M.poi(ctx, X(x2), Y(y2), "VE", 6.5); G.h.push(["Q", X(x2), Y(y2)]); } nom("*P*′", x2, y2, "VE"); }
+          if (i1){ if (on) M.pt(ctx, X(x1), Y(y1), "EN", 7); else { M.poi(ctx, X(x1), Y(y1), "EN", 8, T0); G.h.push(["P", X(x1), Y(y1)]); } nom("*P*", x1, y1, "EN"); } }); }
+      /* ligne du bas : la valeur en direct, puis l'écriture qui sépare a/c */
+      var yb = H - 36, sb = mob ? 24 : 27; if (on && t < 11.3){ var z = f(mx); M.eq(ctx, [["*f* (", "EN"], [n2(mx), "OR"], [")" + eg(z), "EN"], [n2(z), "EN"]], W / 2, yb, {s:sb}); } else if (on && t < 15.3) M.eq(ctx, [["*f* (" + n2(mx) + ") ≈ ", "EN"], ["2", "BL"], [" + ", "EN"], [D.fx(3 / (mx - 1), 2), "VE"]], W / 2, yb, {s:sb});
+      else if (hyp){ var N = -det, K = N / C0, ent = Math.abs(K - Math.round(K)) < 1e-9, neg = K < 0, den = lin(C0, D0), L = [["*f* (*x*) = ", "EN"]]; if (A0){ L.push([A0 / C0 < 0 ? "−" : "", "BL"]); L.push(frd(A0, C0, "BL")); L.push([neg ? " − " : " + ", "EN"]); } else if (neg) L.push(["−", "EN"]); L.push({f:[[[String(Math.abs(ent ? Math.round(K) : N)), "VE"]], [[ent ? den : Math.abs(C0) + "(" + den + ")", "OR"]]]}); M.eq(ctx, L, W / 2, yb, {s:sb}); }
+      else if (!C0 && D0){ var q = [["*f* (*x*) = ", "EN"]]; q.push([pente(A0, B0, D0), "EN"]); M.eq(ctx, q, W / 2, yb, {s:sb}); } else if (C0) M.eq(ctx, [["*f* (*x*) = ", "EN"], [A0 / C0 < 0 ? "−" : "", "BL"], frd(A0, C0, "BL"), ["  pour  ", "GR"], ["*x* ≠ " + frt(-D0, C0), "OR"]], W / 2, yb, {s:sb, mx:W - 36});
+      V.end();
+      /* cases et note */
+      function val(n, m, l){ var s = frt(n, m); return l + " = " + s + (s.indexOf("/") > 0 ? eg(n / m) + n2(n / m) : ""); } ro.set(0, !hyp ? "aucune" : vd ? val(-D0, C0, "x") : "?"); ro.set(1, !hyp ? "aucune" : vh ? val(A0, C0, "y") : "?"); ro.set(2, on && t < 20.4 ? "?" : D.fx(det, 0)); ro.set(3, !hyp ? "–" : on && t < 20.4 ? "?" : det > 0 ? "elle monte" : "elle descend");
+      var uv = on ? mu : +u.value, xa = xc + uv, xb = xc - uv; ro.set(4, !hyp || !uv ? "–" : on && t < 15.3 ? "?" : "(" + n2(xa) + " ; " + n2(f(xa)) + ") et (" + n2(xb) + " ; " + n2(f(xb)) + ")");
+      nt(!C0 ? (D0 ? "c = 0 : il n'y a plus de x au dénominateur, f est une fonction affine." : "c = 0 et d = 0 : on diviserait toujours par 0, f n'est pas définie.") : !det ? "ad − bc = 0 : numérateur et dénominateur sont proportionnels. f(x) = " + frt(A0, C0) + " pour tout x ≠ " + frt(-D0, C0) + " : une droite avec un trou, pas d'asymptote." : on && t < 15.3 ? "Suis le point noir : sa valeur s'affiche sous la courbe." : uv === 0 && !on ? "u = 0 : P serait sur l'asymptote verticale, où f n'est pas définie. Choisis u ≠ 0." : on ? "Le centre de symétrie est au croisement des deux asymptotes." : "Centre (" + frt(-D0, C0) + " ; " + frt(A0, C0) + "). f(" + n2(xa) + ")" + eg(f(xa)) + n2(f(xa)) + " et f(" + n2(xb) + ")" + eg(f(xb)) + n2(f(xb)) + " : la moyenne des deux vaut " + frt(A0, C0) + ".", !hyp || (uv === 0 && !on) ? "warn" : ""); }
+    function pente(A, B, d0){ var s = A === 0 ? "" : (A / d0 < 0 ? "−" : "") + (Math.abs(A / d0) === 1 ? "" : frt(Math.abs(A), Math.abs(d0)).replace(/^(.*\/.*)$/, "($1)")) + "*x*", e = B / d0; if (B || !s) s += (s ? (e < 0 ? " − " : " + ") : e < 0 ? "−" : "") + frt(Math.abs(B), Math.abs(d0)); return s; }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c01-homographique> */
 })();

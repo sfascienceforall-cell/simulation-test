@@ -527,98 +527,178 @@ var CASES = {
   f:{n:"∞/∞ : (x³ + 1)/(2x² + x), x → +∞", f:function(x){ return Math.abs(2*x*x + x) < 1e-12 ? NaN : (x*x*x + 1)/(2*x*x + x); }, a:Infinity, L:Infinity, win:[0, 10, 0, 6],
      st:["Numérateur et dénominateur tendent vers +∞ : forme <b>∞/∞</b>.", "On met le plus haut degré en évidence : f(x) = x³(1 + 1/x³) / (x²(2 + 1/x)).", "On simplifie : f(x) = x·(1 + 1/x³)/(2 + 1/x). La fraction (1 + 1/x³)/(2 + 1/x) tend vers 1/2.", "Donc f(x) se comporte comme x/2 : lim = <b>+∞</b>. (Degré du numérateur plus grand : limite infinie.)"]}
 };
+/* <v8 m5-c03-indetermination> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : le haut et le bas de la fraction tendent vers 0 (ou +∞), on compte combien de fois le bas tient dans le haut, puis on lève la forme étape par étape */
+var M = D.M, H = 620, B = "BL", O = "OR", RA = function(t, c){ return {q:[t], c:c}; }, LI = function(b){ return {g:"lim", b:"*x* → " + b}; };
+var x4 = "*x* + 4", xx = "*x*^{2} + *x*";
+var C = {
+  a:{n:"0/0 : (x² − 9)/(x − 3), x → 3", N:function(x){ return x*x - 9; }, K:function(x){ return x - 3; }, a:3, L:6, lt:"6", fo:"0/0", ln:"*x*^{2} − 9", ld:"*x* − 3",
+     E:[[LI("3"), {f:[["*x*^{2} − 9", B], ["*x* − 3", O]]}], [LI("3"), {f:[[["(*x* − 3)", B], ["(*x* + 3)", B]], [["*x* − 3", O]]]}], [LI("3"), {f:[[["(*x* − 3)", B], ["(*x* + 3)", B]], [["*x* − 3", O]]]}, " = ", LI("3"), " (*x* + 3)"], [LI("3"), " (*x* + 3) = ", ["6", "RO"]]], cap:["on factorise le haut", "on simplifie par *x* − 3, permis car *x* ≠ 3", "on remplace *x* par 3"], ba:[2, 1, 0, 0],
+     st:["On remplace x par 3 : numérateur 0 et dénominateur 0. C'est la forme <b>0/0</b> : on ne peut pas conclure.", "On factorise : x² − 9 = (x − 3)(x + 3).", "On simplifie par (x − 3) : c'est permis car x tend vers 3 sans jamais valoir 3. Il reste f(x) = x + 3.", "On remplace : lim = 3 + 3 = <b>6</b>."]},
+  b:{n:"0/0 : (x² − 5x + 6)/(x² − 4), x → 2", N:function(x){ return x*x - 5*x + 6; }, K:function(x){ return x*x - 4; }, a:2, L:-0.25, lt:"−1/4", fo:"0/0", ln:"*x*^{2} − 5*x* + 6", ld:"*x*^{2} − 4",
+     E:[[LI("2"), {f:[["*x*^{2} − 5*x* + 6", B], ["*x*^{2} − 4", O]]}], [LI("2"), {f:[[["(*x* − 2)", B], ["(*x* − 3)", B]], [["(*x* − 2)", O], ["(*x* + 2)", O]]]}], [LI("2"), {f:[[["(*x* − 2)", B], ["(*x* − 3)", B]], [["(*x* − 2)", O], ["(*x* + 2)", O]]]}, " = ", LI("2"), {f:[["*x* − 3", B], ["*x* + 2", O]]}], [LI("2"), {f:[["*x* − 3", B], ["*x* + 2", O]]}, " = ", ["−", "RO"], {f:["1", "4"], c:"RO"}]], cap:["on factorise en haut et en bas", "on simplifie par *x* − 2, permis car *x* ≠ 2", "on remplace *x* par 2"], ba:[2, 1, 0, 0],
+     st:["Pour x = 2 : numérateur 4 − 10 + 6 = 0, dénominateur 4 − 4 = 0 : forme <b>0/0</b>.", "On factorise : x² − 5x + 6 = (x − 2)(x − 3) et x² − 4 = (x − 2)(x + 2).", "On simplifie par (x − 2) : f(x) = (x − 3)/(x + 2).", "On remplace : lim = (2 − 3)/(2 + 2) = <b>−1/4</b>."]},
+  c:{n:"0/0 avec racine : (√(x + 4) − 2)/x, x → 0", N:function(x){ return x / (Math.sqrt(x + 4) + 2); }, K:function(x){ return x; }, a:0, L:0.25, lt:"1/4", fo:"0/0", ln:"√(*x* + 4) − 2", ld:"*x*",
+     E:[[LI("0"), {f:[[RA(x4, B), [" − 2", B]], ["*x*", O]]}], [LI("0"), {f:[[["(", B], RA(x4, B), [" − 2)(", B], RA(x4, B), [" + 2)", B]], [["*x* (", O], RA(x4, O), [" + 2)", O]]]}], [LI("0"), {f:[[["*x*", B]], [["*x*", O], [" (", O], RA(x4, O), [" + 2)", O]]]}, " = ", LI("0"), {f:[["1", B], [RA(x4, O), [" + 2", O]]]}], [LI("0"), {f:[["1", B], [RA(x4, O), [" + 2", O]]]}, " = ", {f:["1", "4"], c:"RO"}]], cap:["on multiplie en haut et en bas par le conjugué", "en haut il reste (*x* + 4) − 4 = *x*", "on remplace *x* par 0"], ba:[2, 1, 0, 0],
+     st:["Pour x = 0 : (2 − 2)/0 = 0/0, forme <b>0/0</b>.", "On multiplie numérateur et dénominateur par le conjugué √(x + 4) + 2.", "Au numérateur : (√(x + 4) − 2)(√(x + 4) + 2) = (x + 4) − 4 = x. Donc f(x) = x / (x·(√(x + 4) + 2)) = 1/(√(x + 4) + 2).", "On remplace : lim = 1/(2 + 2) = <b>1/4</b>."]},
+  d:{n:"∞/∞ : (3x² − x + 1)/(5x² + 2), x → +∞", N:function(x){ return 3*x*x - x + 1; }, K:function(x){ return 5*x*x + 2; }, a:Infinity, L:0.6, lt:"3/5", fo:"∞/∞", ln:"3*x*^{2} − *x* + 1", ld:"5*x*^{2} + 2",
+     E:[[LI("+∞"), {f:[["3*x*^{2} − *x* + 1", B], ["5*x*^{2} + 2", O]]}], [LI("+∞"), {f:[[["*x*^{2}", B], [" (3 − 1/*x* + 1/*x*^{2})", B]], [["*x*^{2}", O], [" (5 + 2/*x*^{2})", O]]]}], [LI("+∞"), {f:[[["*x*^{2}", B], [" (3 − 1/*x* + 1/*x*^{2})", B]], [["*x*^{2}", O], [" (5 + 2/*x*^{2})", O]]]}], [LI("+∞"), {f:[["3 − 1/*x* + 1/*x*^{2}", B], ["5 + 2/*x*^{2}", O]]}, " = ", {f:["3", "5"], c:"RO"}]], cap:["on met *x*^{2} en facteur en haut et en bas", "on simplifie par *x*^{2}", "1/*x* et 1/*x*^{2} tendent vers 0"], ba:[2, 1, 0, 0],
+     st:["Quand x → +∞, le numérateur et le dénominateur tendent vers +∞ : forme <b>∞/∞</b>.", "On met x² (plus haut degré) en évidence : f(x) = x²(3 − 1/x + 1/x²) / (x²(5 + 2/x²)).", "On simplifie par x² : f(x) = (3 − 1/x + 1/x²)/(5 + 2/x²).", "Quand x → +∞, 1/x et 1/x² tendent vers 0 : lim = <b>3/5</b>."]},
+  e:{n:"∞ − ∞ : √(x² + x) − x, x → +∞", N:function(x){ return Math.sqrt(x*x + x); }, K:function(x){ return x; }, dif:1, a:Infinity, L:0.5, lt:"1/2", fo:"∞ − ∞", ln:"√(*x*^{2} + *x*)", ld:"*x*",
+     E:[[LI("+∞"), " ", {p:[RA(xx, B), " − ", ["*x*", O]]}], [LI("+∞"), {f:[["(", RA(xx, B), " − ", ["*x*", O], ")(", RA(xx, B), " + ", ["*x*", O], ")"], [RA(xx, B), " + ", ["*x*", O]]]}], [LI("+∞"), {f:["*x*", [RA(xx, B), " + ", ["*x*", O]]]}, " = ", LI("+∞"), {f:["1", [RA("1 + 1/*x*"), " + 1"]]}], [LI("+∞"), {f:["1", [RA("1 + 1/*x*"), " + 1"]]}, " = ", {f:["1", "2"], c:"RO"}]], cap:["on multiplie et on divise par le conjugué", "en haut il reste (*x*^{2} + *x*) − *x*^{2} = *x*", "1/*x* tend vers 0"],
+     st:["√(x² + x) → +∞ et x → +∞ : forme <b>∞ − ∞</b> (ce n'est pas 0 !).", "On multiplie par le conjugué √(x² + x) + x : le numérateur devient (x² + x) − x² = x.", "f(x) = x / (√(x² + x) + x). Pour x > 0, √(x² + x) = x·√(1 + 1/x), donc f(x) = 1/(√(1 + 1/x) + 1).", "Quand x → +∞, 1/x → 0 : lim = 1/(1 + 1) = <b>1/2</b>."]},
+  f:{n:"∞/∞ : (x³ + 1)/(2x² + x), x → +∞", N:function(x){ return x*x*x + 1; }, K:function(x){ return 2*x*x + x; }, a:Infinity, L:Infinity, lt:"+∞", fo:"∞/∞", ln:"*x*^{3} + 1", ld:"2*x*^{2} + *x*",
+     E:[[LI("+∞"), {f:[["*x*^{3} + 1", B], ["2*x*^{2} + *x*", O]]}], [LI("+∞"), {f:[[["*x*^{3}", B], [" (1 + 1/*x*^{3})", B]], [["*x*^{2}", O], [" (2 + 1/*x*)", O]]]}], [LI("+∞"), " ", ["*x*", B], " × ", {f:[["1 + 1/*x*^{3}", B], ["2 + 1/*x*", O]]}], [LI("+∞"), " ", ["*x*", B], " × ", {f:[["1 + 1/*x*^{3}", B], ["2 + 1/*x*", O]]}, " = ", ["+∞", "RO"]]], cap:["on met le plus haut degré en facteur", "on simplifie par *x*^{2}", "*x* tend vers +∞, la fraction vers 1/2"],
+     st:["Numérateur et dénominateur tendent vers +∞ : forme <b>∞/∞</b>.", "On met le plus haut degré en évidence : f(x) = x³(1 + 1/x³) / (x²(2 + 1/x)).", "On simplifie : f(x) = x·(1 + 1/x³)/(2 + 1/x). La fraction (1 + 1/x³)/(2 + 1/x) tend vers 1/2.", "Donc f(x) se comporte comme x/2 : lim = <b>+∞</b>. (Degré du numérateur plus grand : limite infinie.)"]}
+};
+/* nombre lisible : chiffres significatifs, puissance de dix au-delà */
+function nb(v, h){ var a = Math.abs(v), e; if (a < 1e-12) return "0"; if (a >= 1e-3 && a < 1e6){ e = Math.max(0, Math.min(6, 3 - Math.floor(Math.log10(a)))); return D.nz(v, e); } e = Math.floor(Math.log10(a) + 1e-9); if (Math.round(a / Math.pow(10, e) * 100) >= 1000) e++; var m = D.nz(v / Math.pow(10, e), 2), p = (e < 0 ? "−" : "") + Math.abs(e); return (m === "1" ? "10" : m === "−1" ? "−10" : m + " × 10") + (h ? "<sup>" + p + "</sup>" : "^{" + p + "}"); }
 SFA.sim({
   id:"m5-c03-indetermination", ch:"c03", tag:"Méthode",
   titre:"Lever une forme indéterminée, pas à pas",
-  resume:"Factoriser, conjuguer ou mettre le plus haut degré en évidence.",
-  but:"Choisis une limite. Glisse le point sur la courbe vers la valeur cible (ou règle z) : numérateur et dénominateur partent tous deux vers 0 (ou ∞), pourtant leur quotient se stabilise. Avance ensuite dans le calcul étape par étape.",
+  resume:"0 divisé par 0, ça fait combien ? On compte combien de fois le bas tient dans le haut, puis on factorise, on conjugue ou on met le plus haut degré en facteur.",
+  but:"Choisis une limite. Glisse le point sur l'axe vers la valeur visée (ou règle z) : le haut et le bas partent tous deux vers 0 (ou +∞), pourtant leur quotient se stabilise. Avance ensuite dans le calcul étape par étape.",
   aRetenir:"0/0 : factoriser (ou conjuguer) et simplifier. ∞/∞ : mettre en évidence le plus haut degré. ∞ − ∞ : conjuguer, ou mettre en évidence. Une forme indéterminée n'est jamais « égale à 0 », « égale à 1 » ou « égale à ∞ ».",
   piege:"∞ − ∞ ≠ 0 : √(x² + x) − x tend vers 1/2, pas vers 0. De même 0/0 ≠ 0 et ∞/∞ ≠ 1.",
   build:function(k, S){
-    var c = k.canvas(430);
-    var sel = k.select("Limite", Object.keys(CASES).map(function(q){ return [q, CASES[q].n]; }), "a");
-    var zs = k.slider("z : on se rapproche (h = 10^−z, ou x = 10^z)", 0, 5, 0.1, 1, "");
-    var st = k.slider("Étape du calcul", 1, 4, 1, 1, "/ 4");
-    var ro = k.readouts(["x", "Numérateur", "Dénominateur", "Quotient (ou différence)"]);
-    var nt = k.note("", "ok");
-    var ax = null;
-    function xOf(d){ return isFinite(d.a) ? d.a + Math.pow(10, -zs.value) : Math.pow(10, zs.value); }
-    c.pointer(function(type, p){
-      if (!ax || (type !== "down" && type !== "drag")) return; var d = CASES[sel.value], v = ax.ix(p.x);
-      if (isFinite(d.a)){ var h = Math.abs(v - d.a); zs.set(Math.max(0, Math.min(5, h > 1e-6 ? -Math.log10(h) : 5))); }
-      else zs.set(Math.max(0, Math.min(5, Math.log10(Math.max(1, v)))));
-      k.redraw();
-    });
-    sel.el.addEventListener("change", function(){ zs.set(1); });
-    k.draw(function(){
-      var d = CASES[sel.value], nd = ND[sel.value]; c.clear(); var w = d.win;
-      ax = S.draw.axes(c, {x0:w[0], x1:w[1], y0:w[2], y1:w[3], l:50, xl:"x", yl:"f(x)"});
-      var fin = isFinite(d.a);
-      if (fin && sel.value !== "d"){
-        S.draw.fn(c, ax, nd.N, S.draw.tint(P.violet, 0.75), 1.6, [5, 4]); S.draw.fn(c, ax, nd.D, S.draw.tint(P.teal, 0.85), 1.6, [5, 4]);
-      }
-      S.draw.fn(c, ax, d.f, P.acc, 3);
-      if (isFinite(d.L)){ S.draw.line(c, ax.L, ax.Y(d.L), ax.R, ax.Y(d.L), P.green, 1.5, [6, 4]); S.draw.label(c, "limite = " + F(d.L, 3), ax.R - 6, ax.Y(d.L) - 12, {color:P.green, align:"right"}); }
-      if (fin && isFinite(d.L)){ S.draw.line(c, ax.X(d.a), ax.T, ax.X(d.a), ax.B, P.light, 1.4, [5, 4]); hole(c, ax, d.a, d.L, P.green); }
-      var xv = xOf(d), yv = d.f(xv), cl = Math.min(xv, w[1]), out = xv > w[1];
-      var py = isFinite(yv) ? Math.max(ax.T + 4, Math.min(ax.B - 4, ax.Y(yv))) : ax.Y(d.L || 0);
-      if (!out) S.draw.line(c, ax.X(xv), ax.B, ax.X(xv), py, P.red, 1, [3, 3]);
-      S.draw.glow(c, ax.X(cl), py, 18, P.red, 0.45); S.draw.dot(c, ax.X(cl), py, 7, P.red);
-      S.draw.label(c, out ? "x = " + F(xv, 0) + " (hors cadre) →" : "↔ glisse-moi", Math.min(ax.R - 8, ax.X(cl) + (out ? -10 : 12)), py - 22, {color:P.red, align:out ? "right" : "left"});
-      if (fin && sel.value !== "d"){ S.draw.legend(c, [[P.violet, "numérateur " + nd.ln, true], [P.teal, "dénominateur " + nd.ld, true], [P.acc, "quotient"]], ax.L + 8, ax.T + 6); }
-      var a = nd.N(xv), b = nd.D(xv);
-      ro.set(0, "x = " + indG(xv)); ro.set(1, indG(a)); ro.set(2, indG(b)); ro.set(3, indG(isFinite(yv) ? yv : NaN));
-      var h = ""; for (var i = 0; i < st.value; i++) h += "<b>" + (i + 1) + ".</b> " + d.st[i] + "<br>";
-      var trend = fin ? (nd.op === "/" ? "numérateur et dénominateur tendent vers 0, mais leur quotient tend vers " : "") : "";
-      nt.set((st.value === 1 ? "" : "") + h + (st.value === 4 ? "<i>Le point confirme : " + (isFinite(d.L) ? (fin ? trend : "la valeur se stabilise près de ") + F(d.L, 4) + "." : "les valeurs grandissent sans borne.") + "</i>" : ""), st.value === 4 ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = false, zz = 1, w = 0.16, et = 1;
+    var sel = k.select("Limite", Object.keys(C).map(function(q){ return [q, C[q].n]; }), "a", function(){ stop(); zs.set(1); zz = 1; w = cible(); }), zs = k.slider("z : on se rapproche (h = 10^−z, ou x = 10^z)", 0, 5, 0.1, 1, "", function(){ stop(); zz = zs.value; }), st = k.slider("Étape du calcul", 1, 4, 1, 1, "/ 4", function(){ stop(); });
+    k.button("Étape suivante", function(){ stop(); st.set(st.value >= 4 ? 1 : st.value + 1); }, true);
+    var demo = D.demo(k, function(){ sel.set("a"); drive(0); }), ro = k.readouts(["x", "Numérateur", "Dénominateur", "Quotient (ou différence)"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); zs.set(Math.round(D.clamp(zz, 0, 5) * 10) / 10); zz = zs.value; } }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* w : demi-largeur de la fenêtre (0/0) ; la loupe suit h avec retard, pour qu'on voie d'abord les barres rétrécir */
+    function cible(){ return 1.6 * Math.pow(10, -zz); }
+    function drive(t){ zz = va(t, [[0.3, 0], [3, 0.26], [3.4, 0.26], [6.4, 1], [8.7, 1], [10.1, 2]]); w = t < 8.7 ? Math.pow(10, va(t, [[7, Math.log10(1.6)], [8.5, Math.log10(0.16)]])) : cible(); et = t < 13.2 ? 1 : t < 16.4 ? 2 : t < 19.6 ? 3 : 4; var z = Math.round(zz * 10) / 10; if (zs.value !== z) zs.set(z); if (st.value !== et) st.set(et); }
+    var TI = [[0, [["0 divisé par 0, ça fait combien ?"]]],
+      [3.4, [["Le "], ["haut", B], [" et le "], ["bas", O], [" tendent vers 0"]], "quand *x* s'approche de 3"],
+      [7, "On grossit, puis on compare"],
+      [10.2, [["Le "], ["haut", B], [" vaut "], ["6 fois", "RO"], [" le "], ["bas", O]], ["à très peu près, et de mieux en mieux près de 3"]],
+      [13.2, "La preuve : on factorise, on simplifie"],
+      [19.6, [["0 sur 0 : ici, la limite est "], ["6", "RO"]], ["il reste *x* + 3, et 3 + 3 = 6"]]];
+    function xOf(d){ return isFinite(d.a) ? d.a + Math.pow(10, -zz) : Math.pow(10, zz); }
+    c.pointer(function(type, q){ var p = V.pt(q), d = C[sel.value], ok = G.X && p.y > 186 && p.y < 424; if (type === "move"){ c.cv.style.cursor = ok ? "ew-resize" : "default"; return; } if (type === "down" && ok){ stop(); drag = true; } if (drag && (type === "drag" || type === "down")){ var v = G.ix(p.x), z; if (isFinite(d.a)) z = -Math.log10(Math.max(1e-5, v - d.a)); else if (d.dif) z = zz + (p.x - (G.px || p.x)) * 0.008; else z = Math.log10(Math.max(1, v)); if (type === "drag"){ zz = D.clamp(z, 0, 5); zs.set(Math.round(zz * 10) / 10); } G.px = p.x; } if (type === "up"){ if (drag) zz = zs.value; drag = false; } });
+    /* traits rouges sur le facteur commun de la fraction n° i de l'équation */
+    function barres(ctx, E, i, ja, jb, W, y, e, u){ var s = e.s, k2 = s * 0.84, F = E[i].f, x0 = W / 2 - e.w / 2 + M.eqb(ctx, E.slice(0, i), s).w, a = M.eqb(ctx, F[0], k2), b = M.eqb(ctx, F[1], k2), w = Math.max(a.w, b.w) + s * 0.28; [[F[0], a, ja, y - s * 0.12 - a.d], [F[1], b, jb, y + s * 0.14 + b.h]].forEach(function(q, j){ var v = D.u(u, j * 0.45, 0.55 + j * 0.45), x1 = x0 + s * 0.08 + (w - q[1].w) / 2 + (q[2] ? M.eqb(ctx, q[0].slice(0, q[2]), k2).w : 0), l = M.eqb(ctx, [q[0][q[2]]], k2).w; if (v > 0) M.line(ctx, [[x1, q[3] + k2 * 0.38], [x1 + l * v, q[3] + k2 * (0.38 - 0.80 * v)]], "RO", 2.2); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, d = C[sel.value], fin = isFinite(d.a), x = xOf(d), N = d.N(x), K = d.K(x), q = d.dif ? N - K : N / K, i, et0 = on ? et : st.value; if (d.dif) q = x / (Math.sqrt(x * x + x) + x); var vu = !on || t >= 10.2; M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (et0 === 4) M.head(ctx, W, [["La limite est "], [d.lt, "RO"]], "étape 4 sur 4 : la forme est levée"); else M.head(ctx, W, ["Forme indéterminée " + d.fo, "", ""][0], ["étape " + et0 + " sur 4 : " + (et0 === 1 ? "on ne peut pas encore conclure" : et0 === 2 ? "on change l'écriture" : "on simplifie"), "étape " + et0 + " sur 4"]);
+      /* l'équation de l'étape et sa légende */
+      var E = d.E[et0 - 1], ye = 122; if (et0 === 3 && E.length > 3 && M.eqb(ctx, E, 24).w > W - 36) E = E.slice(0, 2); var e = M.eq(ctx, E, W / 2, ye, {s:mob ? 32 : 36, mx:W - 36}); if (et0 === 3 && d.ba) barres(ctx, E, d.ba[1], d.ba[2], d.ba[3], W, ye, e, on ? D.u(t, 16.8, 18) : 1); M.T(ctx, et0 === 1 ? "forme indéterminée " + d.fo : d.cap[et0 - 2], W / 2, 180, {s:16.5, st:"i", c:et0 === 1 ? "RO" : "GR", a:"center", mx:W - 36});
+      /* graphe : les deux courbes et, en x, les deux hauteurs à comparer */
+      var L = 26, R = W - 26, T = 212, Bo = 392, x0, x1, y0, y1, f2 = fin ? w : 0; if (fin){ x0 = d.a - 0.28 * f2; x1 = d.a + 1.25 * f2; } else if (d.dif){ x0 = x - 1.5; x1 = x + 1; } else { x0 = 0; x1 = 1.22 * x; }
+      if (d.dif){ y0 = x - 1.3; y1 = x + 1.3; } else { var m = 0, mi = 0, v; for (i = 0; i <= 12; i++){ v = D.lerp(fin ? d.a : x0, x1, i / 12); m = Math.max(m, d.N(v), d.K(v)); mi = Math.min(mi, d.N(v), d.K(v)); } y1 = m * 1.03; y0 = mi - (m - mi) * (fin ? 0.10 : 0.02); }
+      var X = G.X = function(v){ return L + (v - x0) / (x1 - x0) * (R - L); }, Y = function(v){ return Bo - (v - y0) / (y1 - y0) * (Bo - T); }; G.ix = function(p){ return x0 + (p - L) / (R - L) * (x1 - x0); }; var ya = d.dif ? Bo : Y(0), A = {L:L, R:R, T:T, B:Bo, X:X, Y:Y}, px = X(x), sN = N < 0 ? -1 : 1;
+      M.fl(ctx, L - 6, ya, R + 10, ya, "EN", 1.4, 9); M.T(ctx, "*x*", R + 8, ya - 13, {s:17, a:"right"});
+      M.courbe(ctx, d.N, A, d.dif ? Math.max(0, x0) : x0, x1, M.pale(ctx, B, 0.25), 2.4); M.courbe(ctx, d.K, A, d.dif ? Math.max(0, x0) : x0, x1, M.pale(ctx, O, 0.25), 2.4);
+      if (fin){ M.line(ctx, [[X(d.a), T - 6], [X(d.a), Bo + 2]], "GR", 1.2, [5, 5]); M.T(ctx, String(d.a), X(d.a), ya + (sN < 0 ? -13 : 17), {s:16.5, st:"b", a:sN < 0 ? "right" : "center"}); }
+      if (d.dif){ M.line(ctx, [[px, Y(K)], [px, ya]], "GR", 1.2, [4, 4]); M.line(ctx, [[px, Y(K)], [px, Y(N)]], "RO", 5); M.T(ctx, "écart " + (vu ? "≈ " + D.nz(q, 4) : ""), px + 12, Y(K) + 24, {s:16, c:"RO"}); M.pt(ctx, px, Y(N), B, 5); M.pt(ctx, px, Y(K), O, 5); }
+      else { var lb = 9, o = lb / 2 + 1; [[N, B, -o], [K, O, o]].forEach(function(z){ bar(ctx, px + z[2] - lb / 2, Math.min(ya, Y(z[0])), lb, Math.max(1.5, Math.abs(Y(z[0]) - ya)), z[1]); }); }
+      var pro = fin && px - X(d.a) < 52 && sN > 0, lx = pro ? X(d.a) + 15 : D.clamp(px, L + 40, R - 46), la = pro ? "left" : "center"; if (!on) M.poi(ctx, px, ya, "EN", 7, T0); else M.pt(ctx, px, ya, "EN", 4); M.T(ctx, "*x* " + (fin ? (Math.abs(x - +x.toFixed(Math.max(2, Math.ceil(zz)))) < 1e-9 ? "= " : "≈ ") + D.nz(x, Math.max(2, Math.ceil(zz))) : (Math.abs(x - Math.round(x)) < 1e-6 || x > 1e5 ? "= " : "≈ ") + nb(x)), lx, sN < 0 && !d.dif ? D.clamp(Y(N) + 17, ya + 17, Bo + 16) : ya + 17, {s:16, a:la});
+      /* noms des courbes, au bord droit */
+      if (sel.value === "a"){ var vn = D.lerp(x0, x1, 0.80); M.T(ctx, d.ln, X(vn) - 14, Y(d.N(vn)) - 9, {s:17, c:B, a:"right"}); M.T(ctx, d.ld, R - 2, Y(d.K(x1)) - 15, {s:17, c:O, a:"right"}); }
+      else { var xl = fin ? X(d.a) + 14 : L + 2, NL = [[d.ln, B], [d.ld, O]]; if (!d.dif && Math.abs(d.K(x1)) > Math.abs(d.N(x1))) NL.reverse(); NL.forEach(function(z, j){ M.line(ctx, [[xl, T + 4 + j * 24], [xl + 20, T + 4 + j * 24]], M.pale(ctx, z[1], 0.25), 2.6); M.T(ctx, z[0], xl + 27, T + 4 + j * 24, {s:17, c:z[1]}); }); }
+      if (fin && 1.6 / w > 1.5) M.T(ctx, "loupe × " + D.fx(1.6 / w >= 99.5 ? Math.round(1.6 / w / 10) * 10 : Math.round(1.6 / w), 0), R + 8, sN < 0 ? T - 8 : Bo + 20 > 400 ? T - 10 : T, {s:15, st:"i", c:"GR", a:"right"});
+      /* bande du bas : combien de fois le bas dans le haut ? */
+      var bl = 20, bw = W - 40, y2 = 456, y3 = 508, hb = 15, sg = function(v){ return Math.abs(v) < 1e-12 ? " = " : Math.abs(+nbv(v) - v) < (Math.abs(v) >= 1e6 ? 1e-16 : 1e-9) * Math.abs(v) ? " = " : " ≈ "; };
+      M.T(ctx, d.ln + sg(N) + nb(N), bl, y2 - 15, {s:16, c:B}); M.T(ctx, d.ld + sg(K) + nb(K), bl, y3 - 15, {s:16, c:O});
+      if (d.dif){ var xe = bl + bw * 0.62, u = bw * 0.5; [[y2, xe + q * u, B], [y3, xe, O]].forEach(function(z){ bar(ctx, bl, z[0], z[1] - bl, hb, z[2]); M.line(ctx, [[bl + bw * 0.2 - 3, z[0] + hb + 4], [bl + bw * 0.2 + 5, z[0] - 4]], "FD", 4); }); M.line(ctx, [[xe, y2 - 4], [xe, y3 + hb + 4]], "GR", 1.2, [4, 3]); M.fl(ctx, xe + 1, y3 + hb / 2, xe + q * u, y3 + hb / 2, "RO", 2.2, 9); M.line(ctx, [[xe + q * u, y2], [xe + q * u, y3 + hb + 2]], "RO", 1.2, [4, 3]); }
+      else { var aq = Math.abs(q), un = bw / Math.max(aq * 1.02, 1.02), lN = aq * un, n = Math.floor(aq + 1e-9); bar(ctx, bl, y2, lN, hb, B); bar(ctx, bl, y3, un, hb, O); if (aq > 1.0001 && n <= 30) for (i = 1; i <= n; i++) if (i * un < lN - 1) M.line(ctx, [[bl + i * un, y2], [bl + i * un, y2 + hb]], "FD", 2); if (aq > 1.0001 && n <= 30) for (i = 1; i < n; i++) cadre(ctx, bl + i * un, y3, un, hb, O); if (aq < 0.9999) for (i = 1; i * lN < un - 1 && i < 30; i++) M.line(ctx, [[bl + i * lN, y3], [bl + i * lN, y3 + hb]], "FD", 2); }
+      var rq = Math.abs(q) >= 1000 ? nb(q) : D.nz(q, 4), si = Math.abs(q - Math.round(q * 1e4) / 1e4) < 1e-9 ? " = " : " ≈ "; M.eq(ctx, [[nb(N), B], d.dif ? " − " : " ÷ ", [K < 0 ? "(" + nb(K) + ")" : nb(K), O], vu ? si : " = ", [vu ? rq : "?", "RO"]], W / 2, 552, {s:mob ? 23 : 26, mx:W - 36});
+      M.leg(ctx, W, H - 22, d.dif ? [["premier terme", B], ["second terme", O], ["différence", "RO"]] : [["en haut", B], ["en bas", O], ["quotient", "RO"]], mob ? 15 : 16); V.end();
+      /* cases et note */
+      ro.set(0, fin ? (Math.abs(x - +x.toFixed(5)) < 1e-9 ? "" : "≈ ") + D.nz(x, 5) : (x > 1e5 - 1 || Math.abs(x - Math.round(x)) < 1e-6 ? "" : "≈ ") + nb(x, 1)); ro.set(1, nb(N, 1)); ro.set(2, nb(K, 1)); ro.set(3, vu ? (Math.abs(q) >= 1000 ? nb(q, 1) : D.nz(q, 4)) : "?");
+      var s = ""; for (i = 0; i < et0; i++) s += "<b>" + (i + 1) + ".</b> " + d.st[i] + (i < et0 - 1 ? "<br>" : ""); nt(s, et0 === 4 ? "ok" : ""); }
+    function nbv(v){ var a = Math.abs(v), e; if (a >= 1e-3 && a < 1e6){ e = Math.max(0, Math.min(6, 3 - Math.floor(Math.log10(a)))); return v.toFixed(e); } e = Math.floor(Math.log10(a) + 1e-9); return String(+(v / Math.pow(10, e)).toFixed(2) * Math.pow(10, e)); }
+    function bar(ctx, x, y, w, h, col){ M.zone(ctx, function(z){ z.rect(x, y, Math.max(1, w), h); }, col, 0.92); }
+    function cadre(ctx, x, y, w, h, col){ M.line(ctx, [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], M.pale(ctx, col, 0.45), 1.2, [3, 3]); }
+    k.draw(function(){ render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag){ var g = cible(); w = Math.exp(D.lerp(Math.log(w), Math.log(g), Math.min(1, dt * 2.6))); if (Math.abs(w / g - 1) < 0.01) w = g; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c03-indetermination> */
 
 /* 4. Saut et divergence */
+/* <v8 m5-c03-saut> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : deux rails sur un banc, deux billes poussées vers x = 2 ; elles arrivent à la même hauteur, ou pas */
+var H = 594, BL = "#1a5fa8", OR = "#c2560a", VE = "#0f7a5c", RO = "#c8372d";
+function nf(v){ return v === Infinity ? "+∞" : v === -Infinity ? "−∞" : D.nz(v, 1); }
 SFA.sim({
   id:"m5-c03-saut", ch:"c03", tag:"Pour aller plus loin",
   titre:"Saut ou divergence : quand la limite n'existe pas",
-  resume:"Limites gauche et droite d'une fonction par morceaux ou d'une fraction.",
-  but:"Mode « Saut » : glisse les points vert (limite à droite) et rouge (f(2)) ou règle m, p et v pour raccorder les deux morceaux. Modes 1/(x − 2) : change le signe de s et regarde les infinis.",
+  resume:"Deux billes avancent vers x = 2, une par la gauche, une par la droite. Même hauteur à l'arrivée : la limite existe. Sinon, c'est un saut.",
+  but:"Glisse les billes vers x = 2. Attrape le rail de droite (poignée orange) pour le raccorder à celui de gauche, et le point vert pour changer f(2). Dans les modes fraction, change le signe de s et regarde où partent les billes.",
   aRetenir:"La limite en a existe si lim à gauche = lim à droite. Avec un dénominateur qui s'annule, on étudie le signe de chaque côté : 1/(x − 2) tend vers −∞ à gauche et +∞ à droite, 1/(x − 2)² vers +∞ des deux côtés.",
   piege:"« 1/0 = ∞ » sans regarder le signe : 1/(x − 2) n'a pas de limite en 2, alors que 1/(x − 2)² a pour limite +∞.",
   build:function(k, S){
-    var c = k.canvas(410);
-    var mode = k.seg("Mode", [["S", "Saut"], ["H", "s/(x − 2)"], ["Q", "s/(x − 2)²"]], "S");
-    var m = k.slider("m (morceau de droite : m·x + p)", -2, 2, 0.5, 1, "");
-    var p = k.slider("p", -3, 5, 0.5, 0, "");
-    var v = k.slider("v = f(2) (mode Saut)", -3, 6, 0.5, 3, "");
-    var s = k.slider("s (modes fraction)", -3, 3, 1, 1, "");
-    var ro = k.readouts(["Limite à gauche", "Limite à droite", "f(2)", "Limite en 2"]);
-    var nt = k.note("", "ok"), axs = null, dm = "";
-    c.pointer(function(t, q){
-      if (!axs || mode.value !== "S") return;
-      var yg = axs.Y(2 * m.value + p.value), yv = axs.Y(v.value);
-      if (t === "down") dm = Math.abs(q.y - yg) < 30 && Math.abs(q.x - axs.X(2)) < 60 && Math.abs(q.y - yg) <= Math.abs(q.y - yv) ? "p" : Math.abs(q.y - yv) < 30 && Math.abs(q.x - axs.X(2)) < 60 ? "v" : "";
-      if ((t === "down" || t === "drag") && dm){ var yy = Math.round(axs.iy(q.y) * 2) / 2; if (dm === "p") p.set(yy - 2 * m.value); else v.set(yy); k.redraw(); }
-      if (t === "up") dm = "";
-    });
-    k.draw(function(){
-      c.clear(); var md = mode.value, lg, ld, f2, lim, ok;
-      var ax = axs = S.draw.axes(c, {x0:-1, x1:5, y0:-8, y1:12, stepX:1, stepY:2, xl:"x", yl:"f(x)"});
-      S.draw.line(c, ax.X(2), ax.T, ax.X(2), ax.B, P.light, 1.5, [5, 4]);
-      if (md === "S"){
-        var fL = function(x){ return x + 1; }, fR = function(x){ return m.value * x + p.value; };
-        piece(c, ax, fL, -1, 2, P.acc); piece(c, ax, fR, 2, 5, P.green);
-        lg = 3; ld = 2 * m.value + p.value; f2 = v.value;
-        hole(c, ax, 2, lg, P.acc); hole(c, ax, 2, ld, P.green); S.draw.label(c, "lim⁻ = " + F(lg, 1), ax.X(2) - 10, ax.Y(lg) - 14, {color:P.acc, align:"right", size:11}); S.draw.label(c, "lim⁺ = " + F(ld, 1), ax.X(2) + 10, ax.Y(ld) + (ld >= lg ? 16 : -16), {color:P.green, align:"left", size:11}); S.draw.dot(c, ax.X(2), ax.Y(f2), 6, P.red); S.draw.label(c, "↕ f(2) = " + F(f2, 1), ax.X(2) + 12, ax.Y(f2) + (Math.abs(f2 - ld) < 1.2 ? 30 : 0), {color:P.red, align:"left", size:11});
-        ok = lg === ld; lim = ok ? F(lg, 2) : "n'existe pas";
-        nt.set(ok ? (f2 === lg ? "Raccord parfait : limite gauche = limite droite = f(2) = " + F(lg, 1) + ". La fonction est continue en 2." : "Les limites gauche et droite valent " + F(lg, 1) + " mais f(2) = " + F(f2, 1) + " : la limite existe, la fonction est discontinue en 2 (point mal placé).") : "Limite gauche " + F(lg, 1) + " ≠ limite droite " + F(ld, 1) + " : saut de " + F(ld - lg, 1) + ", pas de limite en 2.", ok ? "ok" : "warn");
-      } else {
-        var q = md === "H" ? 1 : 2, g = function(x){ return Math.abs(x - 2) < 1e-12 ? NaN : s.value / Math.pow(x - 2, q); };
-        S.draw.fn(c, ax, g, P.acc, 2.6);
-        if (s.value === 0){ lg = 0; ld = 0; } else if (md === "H"){ lg = -s.value * Infinity; ld = s.value * Infinity; } else { lg = ld = s.value * Infinity; }
-        f2 = NaN; ok = lg === ld; lim = ok ? inf(lg) : "n'existe pas";
-        nt.set(s.value === 0 ? "s = 0 : f est la fonction nulle (sauf en 2), limite 0." : (md === "H" ? "Le dénominateur x − 2 change de signe en 2 : négatif à gauche, positif à droite. " : "Le dénominateur (x − 2)² est positif des deux côtés. ") + "Limite à gauche : " + inf(lg) + ", à droite : " + inf(ld) + (ok ? " : la limite existe et vaut " + inf(lg) + " (l'asymptote verticale x = 2 est approchée du même côté)." : " : pas de limite en 2."), ok ? "ok" : "warn");
-      }
-      ro.set(0, inf(lg)); ro.set(1, inf(ld)); ro.set(2, isFinite(f2) ? F(f2, 1) : "n'existe pas"); ro.set(3, lim);
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 0, TM = 0, G = {}, drag = "", de = 2.3, libre = false, st = {m:1, p:0, v:3, y0:-1, y1:6.4};
+    var mode = k.seg("Mode", [["S", "Saut"], ["H", "s/(x − 2)"], ["Q", "s/(x − 2)²"]], "S", function(){ stop(); TM = 0; libre = false; });
+    var m = k.slider("m (rail de droite : m·x + p)", -2, 2, 0.5, 1, "", stop), p = k.slider("p", -3, 5, 0.5, 0, "", stop), v = k.slider("v = f(2) (mode Saut)", -3, 6, 0.5, 3, "", stop), s = k.slider("s (modes fraction)", -3, 3, 1, 1, "", stop);
+    k.button("▶ Pousser les billes vers 2", function(){ stop(); libre = false; TM = 0; }, true);
+    var demo = D.demo(k, function(){ mode.set("S"); m.set(1); s.set(1); libre = false; drive(0); }), ro = k.readouts(["Limite à gauche", "Limite à droite", "f(2)", "Limite en 2"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); p.set(Math.round(st.p * 2) / 2); v.set(Math.round(st.v * 2) / 2); TM = 0; } }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    var DM = 0.3;
+    function drive(t){ de = va(t, [[0.2, 2.5], [3.2, DM], [7.2, DM], [8.2, 1.5], [8.7, 1.5], [10.1, DM], [15.2, DM], [16.3, 1.3], [17.9, DM]]); st.p = va(t, [[7.3, 0], [8.7, 1]]); st.v = va(t, [[13.5, 3], [14.9, 5]]); st.m = 1; var a = Math.round(st.p * 2) / 2, b = Math.round(st.v * 2) / 2; if (p.value !== a) p.set(a); if (v.value !== b) v.set(b); }
+    var TI = [[0, [["Les billes se rejoindront-elles ?"]]],
+      [3.3, [["Non : "], ["3 à gauche", BL], [", "], ["2 à droite", OR]], ["un saut de 1 : pas de limite en 2"]],
+      [7.2, [["On remonte le "], ["rail de droite", OR]]],
+      [10.2, [["Même hauteur : la limite est 3"]], ["3 par la gauche, 3 par la droite"]],
+      [13.4, [["On déplace le "], ["point du milieu", VE]]],
+      [15.1, [["f(2) = 5", VE], [", la limite reste 3"]], ["les billes s'approchent de 2, elles n'y sont jamais", "s'approcher de 2 n'est pas y être"]],
+      [19.4, [["Elles se rejoignent : limite 3"]], ["même hauteur des deux côtés ; f(2) ne compte pas", "même hauteur des deux côtés"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, z){ var q = V.pt(z), A = G.A, best = "", bd = 30; if (!A) return; (G.h || []).forEach(function(h){ var d = Math.hypot(q.x - h[1], q.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best === "g" || best === "d" ? "ew-resize" : best ? "ns-resize" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
+      if (drag && type === "drag"){ var y = Math.round(A.iy(q.y) * 2) / 2; if (drag === "p") p.set(Math.round((A.iy(q.y - 7) - 3.7 * m.value) * 2) / 2); if (drag === "v") v.set(y); if (drag === "g" || drag === "d"){ libre = true; de = D.clamp((A.ix(q.x) - 2) * (drag === "g" ? -1 : 1), DM, 2.6); } } if (type === "up") drag = ""; });
+    /* ---- objets du banc ---- */
+    function rail(ctx, P, col, e, axe){ D.raw(ctx, function(){ var n = D.dk(ctx), q = P.map(function(z, i){ var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (axe) return z; return [z[0] - (b[1] - a[1]) / l * (e / 2 + 0.5), z[1] + (b[0] - a[0]) / l * (e / 2 + 0.5)]; }); ctx.save(); ctx.globalAlpha = 0.20; D.line(ctx, q.map(function(z){ return [z[0] + 3, z[1] + 7]; }), n ? "#000814" : "#22344f", e); ctx.restore(); D.line(ctx, q, D.shade(col, -0.34), e); D.line(ctx, q, D.shade(col, n ? 0.14 : 0.02), e - 3); D.line(ctx, q.map(function(z){ return [z[0], z[1] - e * 0.20]; }), D.shade(col, 0.46), e * 0.20); }); }
+    function colonne(ctx, x, yh, yb, tel){ D.raw(ctx, function(){ var n = D.dk(ctx), a = n ? ["#5b7092", "#8fa5c4", "#40536f"] : ["#8d9bb0", "#e3e9f1", "#77869c"], g = function(l){ return D.lin(ctx, x - l, 0, x + l, 0, [[0, a[0]], [0.35, a[1]], [1, a[2]]]); }, h = yb - yh; if (h < 4) return; ctx.fillStyle = g(tel ? 3.5 : 5); ctx.fillRect(x - (tel ? 3.5 : 5), yh, tel ? 7 : 10, h); if (tel){ var f = Math.min(h, 62); D.rr(ctx, x - 7, yb - f, 14, f, 3); ctx.fillStyle = g(7); ctx.fill(); D.rr(ctx, x - 9, yb - f - 3, 18, 6, 2); ctx.fillStyle = a[2]; ctx.fill(); } D.rr(ctx, x - 13, yb - 5, 26, 6, 2); ctx.fillStyle = a[2]; ctx.fill(); }); }
+    function bille(ctx, x, y, r, col){ D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.25, [[0, D.shade(col, 0.82)], [0.35, D.shade(col, 0.28)], [0.8, col], [1, D.shade(col, -0.35)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }); }
+    function poi(ctx, x, y, col, haut){ D.appel(ctx, x, y, 11, col, T0); D.dot(ctx, x, y, col, 9); D.raw(ctx, function(){ var q = D.nt(ctx, col); D.line(ctx, [[x - 3, y - 2], [x, y - 5], [x + 3, y - 2]], q, 1.8); D.line(ctx, [[x - 3, y + 2], [x, y + 5], [x + 3, y + 2]], q, 1.8); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), md = mode.value, sa = md === "S", M = st.m, Pp = st.p, ss = s.value, qq = md === "H" ? 1 : 2, i, fL, fR, lg, ld, f2;
+      if (sa){ fL = function(x){ return x + 1; }; fR = function(x){ return M * x + Pp; }; lg = 3; ld = 2 * m.value + p.value; f2 = v.value; } else { fL = fR = function(x){ return ss / Math.pow(x - 2, qq); }; lg = ss === 0 ? 0 : md === "H" ? -ss * Infinity : ss * Infinity; ld = ss === 0 ? 0 : ss * Infinity; f2 = NaN; }
+      var eg = lg === ld, fin = isFinite(lg) && isFinite(ld), ec = Math.abs(ld - lg);
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (!eg) D.head(ctx, W, [["Pas de limite en 2", RO]], [nf(lg) + " à gauche, " + nf(ld) + " à droite" + (fin ? " : un saut de " + nf(ec) : "")]); else D.head(ctx, W, "Limite en 2 : " + nf(lg), sa ? (f2 === lg ? "et f(2) = " + nf(f2) + " : la fonction est continue en 2" : ["f(2) = " + nf(f2) + " ne change rien à la limite"]) : ss === 0 ? "s = 0 : la fonction vaut 0 des deux côtés" : ["les deux billes partent du même côté"]);
+      D.card(ctx, 10, 90, W - 20, 346, 12); var yb = 404, A = G.A = D.plot(ctx, {L:44, R:W - 24, T:108, B:yb, x0:-1, x1:5, y0:st.y0, y1:st.y1, xt:[-1, 0, 1, 2, 3, 4, 5].map(function(z){ return [z, D.nz(z, 0)]; }), yt:ticks(st.y0, st.y1)}), X = A.X, Y = A.Y, X2 = X(2), e = mob ? 11 : 13, r = mob ? 10 : 12.5; if (st.y0 < 0) D.line(ctx, [[A.L, Y(0)], [A.R, Y(0)]], D.MUT, 1);
+      D.line(ctx, [[X2, A.T - 4], [X2, yb]], D.MUT, 1.6, [6, 5]); D.T(ctx, "x", A.R + 4, yb - 11, {s:14, w:800, c:D.MUT});
+      /* banc et colonnes ; celles de droite coulissent */
+      if (sa){ colonne(ctx, X(-0.5), Y(fL(-0.5)) + e * 0.6, yb, 0); colonne(ctx, X(1.05), Y(fL(1.05)) + e * 0.6, yb, 0); [2.85, 4.5].forEach(function(x){ colonne(ctx, X(x), Y(fR(x)) + e * 0.6, yb, 1); }); }
+      /* rails */
+      ctx.save(); ctx.beginPath(); ctx.rect(A.L - 2, A.T - 10, A.R - A.L + 8, yb - A.T + 11); ctx.clip();
+      if (sa) [[-1, fL, 1, BL], [1, fR, M, OR]].forEach(function(z){ var k2 = (Y(0) - Y(1)) / (X(1) - X(0)) * z[2], n = k2 / Math.hypot(1, k2) * e / 2, xa = z[0] < 0 ? X(-1) + 4 : X2 + 1 + e / 2 - n, xb = z[0] < 0 ? X2 - 1 - e / 2 - n : X(5) - 6; rail(ctx, [[xa, Y(z[1](A.ix(xa)))], [xb, Y(z[1](A.ix(xb)))]], z[3], e); });
+      else [[-1, BL], [1, OR]].forEach(function(z){ var P = []; for (i = 0; i <= 120; i++){ var d = 0.02 + (3 - 0.02) * Math.pow(i / 120, 1.7), y = Y(fL(2 + z[0] * d)); if (y < A.T - 60 || y > yb + 60) continue; P.push([X(2 + z[0] * d), D.clamp(y, A.T - 60, yb + 60)]); } rail(ctx, P, z[1], e - 3, 1); }); ctx.restore();
+      /* billes : hauteur de contact = f(x) */
+      var lim = 0.82, dl = de, dm = DM; if (!sa && ss){ dm = Math.pow(Math.abs(ss) / (Math.abs(ss) > 0 ? st.y1 * lim : 1), 1 / qq); dl = Math.max(dm, de); } if (!sa) dl = Math.max(dl, dm); var hL = fL(2 - dl), hR = fR(2 + dl), bL = ball(-1, hL, fL), bR = ball(1, hR, fR);
+      function ball(sg, y, f){ var x = 2 + sg * dl, px = X(x), py = Y(y), pa = Math.atan2(Y(f(x + 0.01)) - Y(f(x - 0.01)), X(0.02) - X(0)); return sa ? [px + Math.sin(pa) * r, py - Math.cos(pa) * r, px, py] : [px, py, px, py]; }
+      if (sa || ss === 0) [[bL, BL], [bR, OR]].forEach(function(z){ D.line(ctx, [[z[0][2], z[0][3]], [X2, z[0][3]]], z[1], 1.6, [4, 3]); });
+      bille(ctx, bL[0], bL[1], r, BL); bille(ctx, bR[0], bR[1], r, OR); G.h = [["g", bL[0], bL[1]], ["d", bR[0], bR[1]]];
+      var pres = dl < dm + 0.06, vL = !on || (t >= 3.3), vR = !on || (t >= 3.3 && t < 7.2) || t >= 10.2;
+      if (!sa && ss && pres) [[bL, lg, -1], [bR, ld, 1]].forEach(function(z){ var u = z[1] > 0 ? -1 : 1; D.arrow(ctx, z[0][0], z[0][1] + u * (r + 2), z[0][0], z[0][1] + u * (r + 20), z[2] < 0 ? BL : OR, 3, 10); D.T(ctx, nf(z[1]), z[0][0] + z[2] * (r + 7), z[0][1] + u * 4, {s:18, w:800, c:z[2] < 0 ? BL : OR, a:z[2] < 0 ? "right" : "left", halo:true}); });
+      /* saut : écart entre les deux arrivées */
+      if (sa && !eg && pres && vL && vR){ var ya = Y(lg), yc = Y(ld), yt = Math.max(ya, yc); D.line(ctx, [[X2, ya], [X2, yc]], RO, 3.2); D.line(ctx, [[X2 - 7, ya], [X2 + 7, ya]], RO, 2.4); D.line(ctx, [[X2 - 7, yc], [X2 + 7, yc]], RO, 2.4); if (ec > 2.2) D.tag(ctx, "saut de " + nf(ec), X2 + (ld > lg ? 12 : -12), D.lerp(ya, yc, ld > lg ? 0.7 : 0.5), {s:14, c:RO, a:ld > lg ? "left" : "right"}); else D.tag(ctx, "saut de " + nf(ec), X2, Math.min(yb - 14, yt + e + 20), {s:14, c:RO}); }
+      /* f(2) : point vert */
+      if (sa){ var yv = Y(st.v), tv = !on || t >= 13.4; D.raw(ctx, function(){ D.disc(ctx, X2, yv, 8.5, "#ffffff"); }); D.disc(ctx, X2, yv, 6.5, VE); if (tv){ var up = yv - 42 > A.T ? -1 : 1, yy = yv + up * (Math.abs(st.v - 3) < 1.1 || Math.abs(st.v - ld) < 1.1 ? 46 : 26); D.line(ctx, [[X2, yv + up * 8], [X2, yy]], VE, 1.6); D.tag(ctx, "f(2) = " + nf(Math.round(st.v * 2) / 2), X2, yy, {s:14.5, c:VE}); } if (!on){ G.h.push(["v", X2, yv]); var xh = X(3.7), yh = Y(fR(3.7)) + e * 0.6; poi(ctx, xh, yh, OR); G.h.push(["p", xh, yh]); } }
+      /* bas : les deux hauteurs d'arrivée et la conclusion */
+      var y0 = 446, g = mob ? 24 : 30, tw = (W - 20 - 2 * g - (sa ? 0 : 0)) / 3, xx = 10, vu = vL && vR; [[["à gauche de 2", "à gauche"], BL, vL ? nf(lg) : "?", nl(hL)], [["à droite de 2", "à droite"], OR, vR ? nf(ld) : "?", nl(hR)], ["limite en 2", eg || !vu ? D.INK : RO, !vu ? "?" : eg ? nf(lg) : "aucune", ""]].forEach(function(z, j){ D.card(ctx, xx, y0, tw, 92, 10); var cx = xx + tw / 2; D.fit(ctx, z[0], cx, y0 + 18, tw - 14, {s:13.5, w:700, c:z[1]}); var s = z[2].length > 4 ? (mob ? 19 : 24) : 30; D.T(ctx, z[2], cx, y0 + 48, {s:s, w:800, c:z[1]}); D.fit(ctx, z[3] ? ["en ce moment : " + z[3], "ici : " + z[3]] : vu ? (eg ? fin ? ["même hauteur", "égales"] : ["même sens"] : fin ? ["hauteurs différentes", "différentes"] : ["sens opposés"]) : [" "], cx, y0 + 77, tw - 12, {s:13, w:600, c:D.MUT}); xx += tw + g; });
+      D.T(ctx, vu ? (eg ? "=" : "≠") : "?", 10 + tw + g / 2, y0 + 46, {s:24, w:800, c:vu && !eg ? RO : D.INK}); D.T(ctx, "→", 10 + 2 * tw + g * 1.5, y0 + 46, {s:20, w:800, c:D.MUT});
+      var vf = !on || t < 13.4 || t >= 15.1, ct = sa && vu && vf; if (ct) D.fit(ctx, !eg ? ["saut en 2 : la fonction n'est pas continue"] : f2 === lg ? ["f(2) = " + nf(f2) + ", comme la limite : la fonction est continue en 2", "f(2) = " + nf(f2) + " = limite : continue en 2"] : ["f(2) = " + nf(f2) + ", différent de la limite : pas continue en 2", "f(2) = " + nf(f2) + " ≠ limite : pas continue en 2"], W / 2, 566, W - 36, {s:15, w:800, c:VE}); else if (!sa) D.fit(ctx, ss === 0 ? ["f(2) n'existe pas, mais la limite vaut 0"] : md === "H" ? ["x − 2 change de signe en 2 : négatif à gauche, positif à droite", "x − 2 change de signe en 2"] : ["(x − 2)² est positif des deux côtés de 2"], W / 2, 566, W - 36, {s:15, w:800, c:D.INK}); V.end();
+      /* cases et note */
+      ro.set(0, vL ? nf(lg) : "?"); ro.set(1, vR ? nf(ld) : "?"); ro.set(2, sa ? (vf ? nf(f2) : "?") : "n'existe pas"); ro.set(3, !vu ? "?" : eg ? nf(lg) : "n'existe pas");
+      if (on) nt("Rail bleu : f(x) = x + 1 pour x < 2. Rail orange : f(x) = x + p pour x > 2. Point vert : f(2)."); else if (sa) nt(eg ? (f2 === lg ? "Raccord parfait : limite à gauche = limite à droite = f(2) = " + nf(lg) + ". La fonction est continue en 2." : "Les limites à gauche et à droite valent " + nf(lg) + " mais f(2) = " + nf(f2) + " : la limite existe, la fonction est discontinue en 2.") : "Limite à gauche " + nf(lg) + " ≠ limite à droite " + nf(ld) + " : saut de " + nf(ec) + ", pas de limite en 2.", eg ? "" : "warn");
+      else nt(ss === 0 ? "s = 0 : f est la fonction nulle (sauf en 2), limite 0." : (md === "H" ? "Le dénominateur x − 2 change de signe en 2 : négatif à gauche, positif à droite. " : "Le dénominateur (x − 2)² est positif des deux côtés. ") + "Limite à gauche : " + nf(lg) + ", à droite : " + nf(ld) + (eg ? ". On écrit limite " + nf(lg) + " ; la droite x = 2 est une asymptote verticale." : " : pas de limite en 2. La droite x = 2 est une asymptote verticale."), eg ? "" : "warn"); }
+    function nl(v){ return D.fx(v, 1); }
+    function ticks(a, b){ var st = (b - a) > 16 ? 5 : (b - a) > 9 ? 2 : 1, L = [], i; for (i = Math.ceil(a / st) * st; i <= b; i += st) L.push([i, D.nz(i, 0)]); return L; }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(), a, b; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var r = Math.min(1, dt * 9); st.m += (m.value - st.m) * r; st.p += (p.value - st.p) * r; st.v += (v.value - st.v) * r; if (Math.abs(st.m - m.value) + Math.abs(st.p - p.value) + Math.abs(st.v - v.value) < 0.004){ st.m = m.value; st.p = p.value; st.v = v.value; }
+        if (!libre && !drag){ TM += dt; var u = TM % 6.5; de = va(u, [[0, 2.3], [2.6, 0.02], [5.4, 0.02], [6.4, 2.3]]); if (mode.value === "S") de = Math.max(DM, de); } }
+      if (mode.value === "S"){ a = Math.min(-1, 2 * m.value + p.value - 0.7, 5 * m.value + p.value - 0.9, v.value - 0.9); b = Math.max(6.4, 2 * m.value + p.value + 1.2, 5 * m.value + p.value + 0.8, v.value + 1.4); } else { a = -8; b = 8; } if (drag !== "p" && drag !== "m" && drag !== "v" || demo.on){ r = Math.min(1, dt * 6); st.y0 += (a - st.y0) * r; st.y1 += (b - st.y1) * r; if (Math.abs(a - st.y0) + Math.abs(b - st.y1) < 0.02){ st.y0 = a; st.y1 = b; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c03-saut> */
 })();

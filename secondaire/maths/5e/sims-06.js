@@ -493,71 +493,84 @@ SFA.sim({
 /* </v8 m5-c06-tangente-tourne> */
 
 /* 3. Clôture */
+/* <v8 m5-c06-cloture> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat » vu de dessus : 100 m de grillage, d'abord quatre côtés, puis la rivière en remplace un ; l'aire se lit sur deux courbes, l'une deux fois plus haute que l'autre */
+var H = 620, nz = function(v, d){ return D.nz(v, d == null ? 2 : d); };
 SFA.sim({
   id:"m5-c06-cloture", ch:"c06", tag:"Classique",
   titre:"L'enclos de plus grande aire",
-  resume:"Avec L mètres de grillage : le long d'une rivière ou en rectangle libre ?",
-  but:"Choisis la longueur L de grillage et le mode. Tire le bord de l'enclos (ou le point de la courbe) pour régler la largeur x et maximiser l'aire. Compare les deux modes.",
+  resume:"La même longueur de grillage, au milieu du pré ou le long de la rivière : que gagne-t-on ?",
+  but:"Tire le bord de l'enclos (ou le point de la courbe) pour régler la largeur x et trouver l'aire la plus grande. Compare ensuite les deux modes : rectangle fermé, ou rivière à la place d'un côté.",
   aRetenir:"Le long d'une rivière (3 côtés) : A(x) = x(L − 2x), maximum en x = L/4, aire L²/8. Rectangle fermé (4 côtés) : A(x) = x(L/2 − x), maximum en x = L/4 aussi, c'est un carré, aire L²/16 : la rivière double l'aire.",
-  piege:"Il faut exprimer l'aire avec une seule variable, en utilisant la contrainte (la longueur de grillage). Et indiquer le domaine : 0 < x < L/2 dans les deux modes (au-delà, l\'autre côté deviendrait nul ou négatif).",
+  piege:"Il faut exprimer l'aire avec une seule variable, en utilisant la contrainte (la longueur de grillage). Et indiquer le domaine : 0 < x < L/2 dans les deux modes (au-delà, l'autre côté deviendrait nul ou négatif).",
   build:function(k, S){
-    var c = k.canvas(540);
-    var mode = k.seg("Mode", [["R", "Le long d'une rivière"], ["F", "Rectangle fermé"]], "R");
-    var Lg = k.slider("Grillage L", 40, 200, 10, 100, "m");
-    var x = k.slider("Largeur x", 0, 100, 0.5, 10, "m");
-    var ro = k.readouts(["Autre côté", "Aire A(x)", "A′(x)", "Aire max"]);
-    var nt = k.note("", "ok");
-    var geo = null, ax = null, m = "";
-    c.pointer(function(type, p){
-      if (type === "down") m = (ax && p.y > ax.T - 8) ? "g" : (geo && p.y < geo.bot + 28 ? "f" : "");
-      if ((type === "down" || type === "drag") && m){
-        var L = Lg.value, v = m === "g" ? ax.ix(p.x) : (p.y - geo.oy) / geo.sc;
-        x.set(Math.round(Math.max(0, Math.min(L / 2, v)) * 2) / 2); k.redraw();
-      }
-      if (type === "up") m = "";
-    });
-    k.draw(function(){
-      c.clear(); var L = Lg.value, R = mode.value === "R", ctx = c.ctx;
-      var xmax = L / 2, X = Math.min(x.value, xmax), topH = 286;
-      var oth = function(t){ return R ? L - 2*t : L/2 - t; }, A = function(t){ return t * oth(t); };
-      var maxA = R ? L*L/8 : L*L/16, dA = R ? L - 4*X : L/2 - 2*X;
-      /* scène */
-      S.draw.panel(c, 4, 4, c.W - 8, topH - 4, {fill:"#f4f8ef", stroke:"#dfe8d4", radius:12, shadow:false});
-      var ox = 22, oy = R ? 46 : 30, wmax = R ? L : L / 2, sc = Math.min((c.W - ox - 30) / wmax, (topH - oy - 76) / (L / 2));
-      if (R){
-        var g = ctx.createLinearGradient(0, 8, 0, 38); g.addColorStop(0, "#9fd0e6"); g.addColorStop(1, "#6fb4d3");
-        ctx.save(); S.draw.rrect(c, 8, 8, c.W - 16, 30, 8); ctx.fillStyle = g; ctx.fill(); ctx.clip();
-        ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.6;
-        for (var wx = -20; wx < c.W; wx += 34){ ctx.beginPath(); ctx.moveTo(wx, 26); ctx.quadraticCurveTo(wx + 8, 18, wx + 17, 26); ctx.quadraticCurveTo(wx + 25, 34, wx + 34, 26); ctx.stroke(); }
-        ctx.restore(); S.draw.text(c, "rivière (pas de grillage)", c.W - 18, 23, {size:12, color:"#0e5c78", align:"right"});
-      }
-      var pw = oth(X) * sc, ph = X * sc, top = oy;
-      ctx.fillStyle = "#cfe5b4"; ctx.fillRect(ox, top, pw, ph);
-      ctx.fillStyle = "rgba(255,255,255,.18)"; for (var gi = 0; gi < ph; gi += 10) ctx.fillRect(ox, top + gi, pw, 5);
-      var wood = "#8c5a2b";
-      if (R){ clPosts(c, S, ox, top, ox, top + ph, 0, wood); clPosts(c, S, ox + pw, top, ox + pw, top + ph, 0, wood); clPosts(c, S, ox, top + ph, ox + pw, top + ph, 0, wood); }
-      else { clPosts(c, S, ox, top, ox + pw, top, 0, wood); clPosts(c, S, ox, top + ph, ox + pw, top + ph, 0, wood); clPosts(c, S, ox, top, ox, top + ph, 0, wood); clPosts(c, S, ox + pw, top, ox + pw, top + ph, 0, wood); }
-      geo = {sc:sc, oy:top, bot:top + ph};
-      S.draw.arrow(c, ox + pw + 12, top, ox + pw + 12, top + ph, P.ink, 1.4); S.draw.arrow(c, ox + pw + 12, top + ph, ox + pw + 12, top, P.ink, 1.4);
-      S.draw.text(c, "x = " + F(X, 1) + " m", Math.min(ox + pw + 20, c.W - 70), top + ph / 2, {align:"left", size:12, halo:"#f4f8ef"});
-      S.draw.text(c, "autre côté = " + F(oth(X), 1) + " m   ·   A = " + F(A(X), 0) + " m²", 16, topH - 34, {size:12.5, color:P.green, align:"left"});
-      if (ph > 44 && pw > 120) S.draw.text(c, "A = " + F(A(X), 0) + " m²", ox + pw / 2, top + ph / 2, {size:15, color:P.green, weight:800});
-      S.draw.glow(c, ox + pw * 0.2, top + ph, 16, P.red, 0.45); S.draw.dot(c, ox + pw * 0.2, top + ph, 7, P.red);
-      S.draw.text(c, "↕ tire le bord", Math.min(ox + pw * 0.2 + 12, c.W - 100), top + ph + 14, {align:"left", size:11.5, color:P.red});
-      /* barre de grillage */
-      S.draw.text(c, "grillage utilisé : " + (R ? "x + x + autre côté" : "2x + 2 × autre côté") + " = " + F(L, 0) + " m", 16, topH - 14, {align:"left", size:12, color:P.ink});
-      ax = S.draw.axes(c, {x0:0, x1:xmax, y0:0, y1:maxA * 1.12, l:60, xl:"x (m)", yl:"A (m²)", t:topH + 18, b:30});
-      S.draw.fn(c, ax, A, P.acc, 2.8);
-      S.draw.line(c, ax.X(L / 4), ax.B, ax.X(L / 4), ax.Y(maxA), P.green, 1.3, [4, 4]);
-      S.draw.label(c, "max en L/4 = " + F(L / 4, 1), ax.X(L / 4) + 8, ax.B - 14, {color:P.green, align:"left", size:11});
-      S.draw.line(c, ax.X(X), ax.Y(A(X)), ax.X(X), ax.B, P.red, 1.2, [3, 3]);
-      S.draw.glow(c, ax.X(X), ax.Y(A(X)), 18, P.red, 0.4); S.draw.dot(c, ax.X(X), ax.Y(A(X)), 7.5, P.red);
-      ro.set(0, F(oth(X), 1) + " m"); ro.set(1, F(A(X), 1) + " m²"); ro.set(2, F(dA, 1)); ro.set(3, F(maxA, 1) + " m²");
-      var near = Math.abs(X - L / 4) < 0.5 + 1e-9;
-      nt.set((near ? "<b>Maximum atteint (à 0,5 m près).</b> " : "") + (R ? "A(x) = x(L − 2x), A′(x) = L − 4x = " + F(dA, 1) + "." : "A(x) = x(L/2 − x), A′(x) = L/2 − 2x = " + F(dA, 1) + ".") + " Optimum en x = L/4 = " + F(L / 4, 1) + " m, aire " + F(maxA, 1) + " m²." + (x.value > xmax ? " (x limité à " + F(xmax, 0) + " m : l'autre côté devient nul.)" : ""), near ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = null, vu = false, X = 10, m = 1, but = 1;
+    var mode = k.seg("Mode", [["R", "Le long d'une rivière"], ["F", "Rectangle fermé"]], "R", function(v){ stop(); but = v === "R" ? 1 : 0; }), Ls = k.slider("Grillage L", 40, 200, 10, 100, "m", stop), xs = k.slider("Largeur x", 0, 100, 0.5, 10, "m", stop);
+    var demo = D.demo(k, function(){ Ls.set(100); drive(0); }), ro = k.readouts(["Autre côté", "Aire A(x)", "A′(x)", "Aire maximale"]), nt = D.note(k);
+    function lire(){ X = Math.min(+xs.value, +Ls.value / 2); }
+    function stop(){ if (demo.on){ but = m > 0.5 ? 1 : 0; mode.set(but ? "R" : "F"); } demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ; m = 0 enclos fermé, m = 1 enclos appuyé sur la rivière ---- */
+    function drive(t){ X = va(t, [[0.1, 25], [2.6, 14], [3.1, 14], [5.5, 36], [5.6, 36], [6.6, 25], [11.8, 25], [12.8, 14], [12.9, 14], [14.9, 36], [15, 36], [15.9, 25]]); m = but = t < 24.6 ? D.u(t, 9.3, 11.3) : 1 - D.u(t, 24.6, 26); xs.set(Math.round(X * 2) / 2); var v = m > 0.5 ? "R" : "F"; if (mode.value !== v) mode.set(v); }
+    var QU = "Que fait gagner la rivière ?", TI = [[0, QU],
+      [3, "D'abord sans elle : quatre côtés", "100 m de grillage pour faire le tour"],
+      [6.7, [["Au mieux : "], ["625 m²", D.GREEN]], "un carré de 25 m de côté"],
+      [9.2, "La rivière remplace un côté", "ce grillage sert à allonger l'enclos"],
+      [11.7, "On essaie toutes les largeurs", "toujours 100 m de grillage"],
+      [15.9, [["Au mieux : "], ["1\u202f250 m²", D.GREEN]], "25 m de large, 50 m de long"],
+      [19.2, [["La rivière "], ["double l'aire", D.GREEN]], "deux carrés de 625 m² au lieu d'un"],
+      [24.6, QU]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var hc = G.h && Math.abs(p.y - G.h[1]) < 24 && p.x > G.h[2] - 16 && p.x < G.h[3] + 16, hg = p.y > A.T - 20 && p.y < A.B + 24 && p.x > A.L - 14 && p.x < A.R + 14;
+      if (type === "move"){ c.cv.style.cursor = hc ? "ns-resize" : hg ? "ew-resize" : "default"; return; } if (type === "down"){ drag = hc ? "c" : hg ? "g" : null; if (drag){ stop(); vu = true; } }
+      if (drag && (type === "drag" || type === "down" && drag === "g")){ var x = drag === "g" ? A.ix(p.x) : (p.y - G.oy) / G.sc; xs.set(D.clamp(Math.round(x * 2) / 2, 0, +Ls.value / 2)); lire(); } if (type === "up") drag = null; });
+    /* arbre vu de dessus */
+    function arbre(ctx, x, y, r, n){ D.disc(ctx, x + r * 0.22, y + r * 0.3, r, n ? "rgba(0,8,20,.35)" : "rgba(40,70,30,.22)"); var i, a; ctx.fillStyle = n ? "#265c44" : "#4f9a69"; ctx.beginPath(); for (i = 0; i < 9; i++){ a = i * 0.698; ctx.moveTo(x, y); ctx.arc(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.42, 0, 6.2832); } ctx.fill(); D.disc(ctx, x, y, r * 0.72, n ? "#2f6e52" : "#62ad7b"); D.disc(ctx, x - r * 0.2, y - r * 0.24, r * 0.36, n ? "#3c8263" : "#80c396"); }
+    /* grillage vu de dessus : fil double et piquets tous les 5 m */
+    function grille(ctx, x0, y0, x1, y1, col, pas, n){ var L = Math.hypot(x1 - x0, y1 - y0), i, N, u; if (L < 1) return; D.line(ctx, [[x0 + 2, y0 + 4], [x1 + 2, y1 + 4]], n ? "rgba(0,8,20,.4)" : "rgba(40,60,25,.22)", 5); D.line(ctx, [[x0, y0], [x1, y1]], n ? "#0f1b2e" : "#ffffff", 7.5); D.line(ctx, [[x0, y0], [x1, y1]], col, 4.6); N = Math.max(1, Math.round(L / pas)); for (i = 0; i <= N; i++){ u = Math.min(1, i * pas / L); if (i === N) u = 1; D.disc(ctx, D.lerp(x0, x1, u), D.lerp(y0, y1, u), 3.7, n ? "#e9eef6" : "#ffffff"); D.disc(ctx, D.lerp(x0, x1, u), D.lerp(y0, y1, u), 2.3, D.shade(col, -0.3)); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), L = +Ls.value, xr = Math.round(X * 2) / 2, riv = but > 0.5, u = D.ease((m - 0.35) / 0.65), gap = 1 - D.ease(m / 0.35), w = (L - 2 * X) / (2 - u), oth = function(z, r){ return r ? L - 2 * z : L / 2 - z; }, ai = function(z, r){ return z * oth(z, r); }, a = ai(xr, riv), am = riv ? L * L / 8 : L * L / 16, xo = L / 4, top = Math.abs(xr - xo) < 1e-9, mue = m > 0.001 && m < 0.999, lim = !on && +xs.value > L / 2;
+      var bouge = on && (t < 6.7 || t > 9.2 && t < 15.9 || t > 24.6), duo = on && t >= 19.2 && t < 24.6, OR = dk ? "#ff9d5c" : "#d9650f", BL = dk ? "#6fabf5" : "#1f63b5", VE = dk ? "#5fd39a" : "#0f6f45", RO = D.RED;
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); D.T(ctx, QU, 24, 46, {s:mob ? 21.5 : 28, w:800, a:"left"}); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (a < 1e-9) D.head(ctx, W, [["Aire : "], ["0 m²", RO]], xr ? "tout le grillage est parti dans les largeurs" : "largeur 0 m : pas d'enclos"); else D.head(ctx, W, [[top ? "Maximum : " : "Aire : "], [nz(a) + " m²", D.GREEN]], top ? riv ? "x = L/4 = " + nz(xo) + " m, et l'autre côté vaut le double" : "x = L/4 = " + nz(xo) + " m : c'est un carré" : xr < xo ? "élargis l'enclos : l'aire peut encore grandir" : "trop large : l'aire a déjà diminué");
+      /* ---- le pré vu de dessus ---- */
+      var y0 = 90, HS = mob ? 146 : 228, sc = G.sc = Math.min((W - 60) / Math.max(0.72 * L, w), HS / Math.max(0.37 * L, X)), hr = mob ? 42 : 46, yr = y0 + hr, GA = mob ? 16 : 20, y1 = yr + GA + HS + 36, ox = W / 2 - w * sc / 2, oy = G.oy = yr + gap * GA, pw = w * sc, ph = X * sc, pas = 5 * sc, i, j, by = oy + ph;
+      D.card(ctx, 10, y0, W - 20, y1 - y0, 14); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, y0 + 1, W - 22, y1 - y0 - 2, 13); ctx.clip();
+        ctx.fillStyle = dk ? "#22452f" : "#cfe6b4"; ctx.fillRect(0, y0, W, y1 - y0); ctx.fillStyle = dk ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.22)"; for (i = 0; i < W; i += 48) ctx.fillRect(i, yr, 24, y1 - yr);
+        ctx.strokeStyle = dk ? "rgba(140,200,140,.28)" : "rgba(84,138,62,.38)"; ctx.lineWidth = 1.3; ctx.lineCap = "round"; ctx.beginPath(); for (i = 0; i < 70; i++){ var gx = 16 + ((i * 0.618034) % 1) * (W - 32), gy = yr + 16 + ((i * 0.754878) % 1) * (y1 - yr - 24); ctx.moveTo(gx, gy); ctx.lineTo(gx - 2.4, gy - 5); ctx.moveTo(gx + 2, gy); ctx.lineTo(gx + 2.6, gy - 6); ctx.moveTo(gx + 4, gy); ctx.lineTo(gx + 7, gy - 4); } ctx.stroke();
+        arbre(ctx, 32, y1 - 30, mob ? 13 : 19, dk); arbre(ctx, W - 36, y1 - 34, mob ? 15 : 23, dk); arbre(ctx, W - (mob ? 62 : 82), y1 - 20, mob ? 10 : 14, dk);
+        /* rivière : berge, eau, filets de courant qui avancent */
+        function rive(d){ ctx.beginPath(); ctx.moveTo(0, y0); for (var q = 0; q <= W; q += 6) ctx.lineTo(q, yr + d + 1.6 * Math.sin(q * 0.045) + 1.0 * Math.sin(q * 0.11 + 1)); ctx.lineTo(W, y0); ctx.closePath(); } rive(1); ctx.fillStyle = dk ? "#7d6a45" : "#e6d3a2"; ctx.fill(); rive(-5); ctx.fillStyle = D.lin(ctx, 0, y0, 0, yr, dk ? [[0, "#123f63"], [1, "#1f6795"]] : [[0, "#5aaed8"], [1, "#8fd0ea"]]); ctx.fill(); ctx.save(); rive(-7); ctx.clip(); ctx.lineWidth = 1.7; for (i = 0; i < 13; i++){ var lx = ((i * 0.381966 * 3.1 + T0 * (0.05 + 0.012 * (i % 3))) % 1.15 - 0.1) * (W + 60), ly = y0 + 8 + (i * 0.618 % 1) * (hr - 19), ll = 26 + 20 * ((i * 0.7) % 1); ctx.strokeStyle = "rgba(255,255,255," + (dk ? 0.28 : 0.62) + ")"; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.bezierCurveTo(lx + ll * 0.3, ly - 3, lx + ll * 0.7, ly + 3, lx + ll, ly); ctx.stroke(); } ctx.restore();
+        D.T(ctx, "rivière", 26, y0 + hr / 2 - 3, {s:mob ? 14 : 15, w:800, c:dk ? "#d5ecfa" : "#0c4c6e", a:"left"}); D.arrow(ctx, mob ? 84 : 90, y0 + hr / 2 - 2, mob ? 112 : 124, y0 + hr / 2 - 2, dk ? "#d5ecfa" : "#0c4c6e", 2, 8);
+        /* sol de l'enclos : un carreau = 5 m sur 5 m */
+        if (pw > 2 && ph > 2){ ctx.fillStyle = dk ? "#3f7a4b" : "#a5d57f"; ctx.fillRect(ox, oy, pw, ph); var pg = pas < 9 ? 2 * pas : pas; ctx.strokeStyle = dk ? "rgba(225,245,215,.16)" : "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = pg; i < pw - 1; i += pg){ ctx.moveTo(ox + i, oy); ctx.lineTo(ox + i, by); } for (i = pg; i < ph - 1; i += pg){ ctx.moveTo(ox, oy + i); ctx.lineTo(ox + pw, oy + i); } ctx.stroke(); }
+        if (duo){ ctx.save(); ctx.globalAlpha = D.u(t, 19.2, 19.7); ctx.fillStyle = dk ? "rgba(95,211,154,.22)" : "rgba(15,111,69,.20)"; ctx.fillRect(ox + pw / 2, oy, pw / 2, ph); D.line(ctx, [[ox + pw / 2, oy], [ox + pw / 2, by]], dk ? "#e9f5ee" : "#ffffff", 3, [8, 6]); ctx.restore(); }
+        /* le grillage : largeurs orange, longueurs bleues ; celui du haut fond quand la rivière le remplace */
+        if (u < 0.999) grille(ctx, ox, oy, ox + pw * (1 - u), oy, BL, pas, dk); grille(ctx, ox, oy, ox, by, OR, pas, dk); grille(ctx, ox + pw, oy, ox + pw, by, OR, pas, dk); grille(ctx, ox, by, ox + pw, by, BL, pas, dk);
+        ctx.restore(); });
+      /* mesures et aire */
+      var fs = mob ? 14 : 15.5, tl = nz(xr) + " m", tw = D.tagW(ctx, tl, fs), cx = W / 2; if (!mue){ var ins = ox - tw - 12 < 14; if (ph > 26 || !ins) D.tag(ctx, tl, ins ? ox + 10 : ox - 10, oy + (duo && ins ? 18 : Math.max(ph / 2, 14)), {s:fs, c:D.OTX, a:ins ? "left" : "right"}); D.tag(ctx, nz(oth(xr, riv)) + " m", cx + (mob ? 46 : 54), by + 20, {s:fs, c:D.BLUE}); }
+      if (duo) [0.25, 0.75].forEach(function(q){ D.T(ctx, "625 m²", ox + pw * q, oy + ph * (mob ? 0.66 : 0.5), {s:mob ? 17 : 22, w:900, c:VE, halo:dk ? "#3f7a4b" : "#a5d57f", hw:5}); });
+      else if (ph > 34 && pw > (ph < 82 ? 190 : mob ? 105 : 130)) D.T(ctx, bouge || mue ? "?" : nz(a) + " m²", cx + (ph < 82 ? 42 : 0), oy + ph / 2, {s:mob ? 20 : 25, w:900, c:VE, halo:dk ? "#3f7a4b" : "#a5d57f", hw:5});
+      var hx = cx - (mob ? 14 : 16); G.h = [hx, by, ox, ox + pw]; if (pw < 70) hx = cx; if (!on || !duo){ D.raw(ctx, function(){ [-1, 1].forEach(function(s){ D.arrow(ctx, hx, by + s * 9, hx, by + s * 24, dk ? "#ffffff" : "#13233a", 2.6, 9); }); }); if (!on && !vu) D.appel(ctx, hx, by, 11, D.OTX, T0); D.dot(ctx, hx, by, D.OTX, 8); }
+      /* ---- carte du bas : le calcul, puis les deux courbes ---- */
+      var yc = y1 + 8; D.card(ctx, 10, yc, W - 20, H - 10 - yc, 14); D.seg(ctx, [["A = ", D.INK], [nz(xr), D.OTX], [" × ", D.INK], [mue ? "?" : nz(oth(xr, riv)), D.BLUE]].concat(bouge || mue ? [[" = ?", D.MUT]] : [[" = " + nz(a) + " m²", D.GREEN]]), W - 26, yc + 20, mob ? 15 : 17, "right", 800);
+      var ym = L * L / 8 * 1.16, sy = D.nice(L * L / 8 / 2.6), sx = D.nice(L / 2 / 5.5), yt = [], xt = []; for (j = 0; j <= ym; j += sy) yt.push([j, null]); for (j = 0; j <= L / 2 + 1e-9; j += sx) xt.push([j, null]); var A = G.A = D.plot(ctx, {L:62, R:W - 34, T:yc + 44, B:H - 42, x0:0, x1:L / 2, y0:0, y1:ym, xt:xt, yt:yt}), dec = function(z, r, al){ return al; }; yt.forEach(function(z){ if (!z[0] && X < L * 0.02 && !on) return; D.T(ctx, D.fx(z[0], 0), A.L - 8, A.Y(z[0]), {s:13.5, w:600, c:D.MUT, a:"right"}); }); xt.forEach(function(z){ if (Math.abs(z[0] - X) > L * 0.03 || a > am * 0.05 || on) D.T(ctx, D.fx(z[0], 0), A.X(z[0]), A.B + 11, {s:13.5, w:600, c:D.MUT}); }); D.T(ctx, "aire (m²)", 24, yc + 21, {s:13.5, w:700, c:D.MUT, a:"left"}); D.T(ctx, "largeur x (m)", A.R, A.B + 24, {s:13, w:700, c:D.MUT, a:"right"});
+      function tr(z0, z1, r, col, wd, al){ var P = [], n, z; for (n = 0; n <= 70; n++){ z = D.lerp(z0, z1, n / 70); P.push([A.X(z), A.Y(ai(z, r))]); } ctx.save(); ctx.globalAlpha *= al; if (z1 > z0) D.line(ctx, P, col, wd); ctx.restore(); }
+      var cF = on ? t < 6.7 ? t > 3.1 ? [14, t < 5.5 ? X : 36] : null : t < 24.6 ? [0, L / 2] : null : [0, L / 2], cR = on ? t < 11.8 || t >= 24.6 ? null : t < 15.9 ? t < 12.9 ? [X, 25] : [14, Math.max(25, t < 14.9 ? X : 36)] : [0, L / 2] : [0, L / 2], aF = riv && !mue || on && t > 9.3;
+      if (cF) tr(cF[0], cF[1], false, D.GREEN, aF ? 2 : 3.4, aF ? 0.5 : 1); if (cR) tr(cR[0], cR[1], true, D.GREEN, riv ? 3.4 : 2, riv ? 1 : 0.5);
+      /* sommets : tangente horizontale */
+      var so = function(r, al, fort){ var mx = A.X(xo), my = A.Y(r ? L * L / 8 : L * L / 16), g = !on && X > xo ? -1 : 1; ctx.save(); ctx.globalAlpha *= al; if (fort) D.line(ctx, [[mx - 42, my], [mx + 42, my]], RO, 2.6); D.T(ctx, fort ? nz(r ? L * L / 8 : L * L / 16) + " m²" : D.pick(ctx, [(r ? "rivière : " : "fermé : ") + nz(r ? L * L / 8 : L * L / 16) + " m²", nz(r ? L * L / 8 : L * L / 16) + " m²"], 14, 700, !r && !mob ? 125 : 60), mx + (fort ? g * 50 : 10), my + (fort ? 0 : 17), {s:mob || !fort ? 14 : 15, w:fort ? 800 : 700, c:fort ? D.GREEN : D.MUT, a:fort && g < 0 ? "right" : "left", halo:true}); ctx.restore(); };
+      if (on ? t >= 6.7 && t < 24.6 : 1) so(false, 1, !riv || on && t < 9.3); if (on ? t >= 15.9 && t < 24.6 : 1) so(true, 1, riv && (!on || t >= 15.9));
+      if (on && t < 3.1 || on && t > 24.6) D.T(ctx, "?", (A.L + A.R) / 2, (A.T + A.B) / 2, {s:36, w:800, c:dk ? "#4a5d7c" : "#c3ccd8"}); else if (!mue){ var px = A.X(X), py = A.Y(ai(X, riv)); D.line(ctx, [[px, A.B], [px, py]], D.OTX, 1.8, [4, 4]); if (!on && !vu) D.appel(ctx, px, py, 9, D.GREEN, T0); D.dot(ctx, px, py, D.GREEN, 7.5); }
+      V.end();
+      var da = riv ? L - 4 * xr : L / 2 - 2 * xr, ca = bouge || mue; ro.set(0, mue ? "?" : nz(oth(xr, riv)) + " m"); ro.set(1, ca ? "?" : nz(a) + " m²"); ro.set(2, ca ? "?" : nz(da) + " m"); ro.set(3, on && (t < 6.7 || t > 9.2 && t < 15.9 || t > 24.6) ? "?" : nz(am) + " m²");
+      nt(lim ? "x ne peut pas dépasser L/2 = " + nz(L / 2) + " m : l'autre côté serait négatif." : on ? t < 9.2 || t > 24.6 ? "Rectangle fermé : 2x + 2y = 100, donc y = 50 − x et A(x) = x(50 − x)." : "Le long de la rivière : 2x + y = 100, donc y = 100 − 2x et A(x) = x(100 − 2x)." : (riv ? "A(x) = x(L − 2x), donc A′(x) = L − 4x = " + nz(da) + "." : "A(x) = x(L/2 − x), donc A′(x) = L/2 − 2x = " + nz(da) + ".") + (top ? " A′ s'annule en passant de + à − : c'est le maximum." : da > 0 ? " A est croissante en x : élargis." : " A est décroissante en x : rétrécis."), lim ? "warn" : !on && top ? "ok" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (m !== but) m = but > m ? Math.min(but, m + dt / 1.1) : Math.max(but, m - dt / 1.1); render(); }).play();
   }
 });
+})();
+/* </v8 m5-c06-cloture> */
 
 /* 4. Sauveteur (Fermat) */
 /* <v8 m5-c06-sauveteur> */

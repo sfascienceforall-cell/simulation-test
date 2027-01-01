@@ -519,3 +519,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : p4-c06-rebonds, p4-c08-se-voir-entier ; retouches titrage-tampon, ph-diagramme-energie, ph-puissance-corps.
 - Vague 11 : p4-c09-fenetre-snell (maquette), p5-c07-terre-lune (manuel), p5-c04-airbag ; retouches uc-c03-dipole-champ, el-dipole-loin.
 - Vague 11 : p4-c07-ombre, p5-c01-remorqueurs, p5-c06-pierre, p6-c01-aimant-boussoles ; retouches uc-c07-mecanisme-etape-lente, Resonance, oeil, Oscilateur.
+- Vague 11 : p5-c04-canon, p5-c06-rupture, p6-c01-fil-boussoles (maquettes), p4-c09-fibre, p5-c02-nappe, p5-c08-charge-essai ; retouche moment_de_force.

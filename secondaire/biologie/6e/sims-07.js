@@ -466,18 +466,30 @@ function grouper(Q){ var g = Q.map(function(s, i){ return {m: [i], h: 0, i: i}; 
   while (g.length > 1){ var bst = null; for (i = 0; i < g.length; i++) for (j = i + 1; j < g.length; j++){ var d = 0, n = 0; g[i].m.forEach(function(x){ g[j].m.forEach(function(y){ d += ecart(Q[x], Q[y]); n++; }); }); d /= n; if (!bst || d < bst.d - 1e-9) bst = {i: i, j: j, d: d}; }
     var a = g[bst.i], b = g[bst.j], k2 = Math.min.apply(0, a.m) < Math.min.apply(0, b.m) ? [a, b] : [b, a], c = {m: k2[0].m.concat(k2[1].m), h: bst.d / 2, d: bst.d, k: k2}; out.push(c); g.splice(bst.j, 1); g.splice(bst.i, 1); g.push(c); }
   return {r: g[0], n: out}; }
-/* têtes de primates, de face, dans un médaillon ; couleurs posées telles quelles (nuit comprise) */
-function tete(ctx, x, y, r, e, bord, bw){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.scale(r, r);
-    var E = function(a, b, rx, ry, col, rot){ ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(a, b, rx, ry, rot || 0, 0, 6.2832); ctx.fill(); }, L = function(P, col, w){ D.line(ctx, P, col, w); }, C = function(P, col, w){ ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.quadraticCurveTo(P[2], P[3], P[4], P[5]); ctx.stroke(); };
-    var yeux = function(dx, yy, s, blanc){ [-1, 1].forEach(function(q){ if (blanc) E(q * dx, yy, s * 1.55, s * 1.05, "#ffffff"); E(q * dx, yy, s, s, blanc ? "#3b2a1e" : "#1d130e"); E(q * dx - s * 0.3, yy - s * 0.35, s * 0.32, s * 0.32, "rgba(255,255,255,.85)"); }); };
-    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = ["#dbe7f4", "#eee3d3", "#dfe3e8", "#f5e2d2", "#e6eadb"][e]; ctx.fill(); ctx.save(); ctx.clip();
-    if (e === 0){ E(0, 1.22, 0.82, 0.52, "#3f6a9c"); ctx.fillStyle = "#cf9c78"; ctx.fillRect(-0.17, 0.4, 0.34, 0.42); E(-0.45, 0.02, 0.1, 0.14, "#d9a681"); E(0.45, 0.02, 0.1, 0.14, "#d9a681"); E(0, -0.18, 0.49, 0.52, "#47301f"); E(0, 0.06, 0.42, 0.53, "#e9ba96");
-      ctx.fillStyle = "#47301f"; ctx.beginPath(); ctx.moveTo(-0.47, -0.02); ctx.bezierCurveTo(-0.44, -0.28, -0.2, -0.3, 0.06, -0.34); ctx.bezierCurveTo(0.26, -0.3, 0.42, -0.24, 0.47, -0.02); ctx.bezierCurveTo(0.6, -0.86, -0.6, -0.86, -0.47, -0.02); ctx.fill();
-      yeux(0.17, 0.03, 0.05, 1); C([-0.26, -0.09, -0.17, -0.14, -0.08, -0.09], "#47301f", 0.045); C([0.08, -0.09, 0.17, -0.14, 0.26, -0.09], "#47301f", 0.045); C([-0.04, 0.2, 0.01, 0.24, 0.05, 0.2], "#c28763", 0.04); C([-0.13, 0.35, 0, 0.42, 0.13, 0.35], "#a8584a", 0.05); }
-    if (e === 1){ E(0, 1.25, 0.85, 0.6, "#2c2623"); [-1, 1].forEach(function(q){ E(q * 0.63, -0.02, 0.21, 0.25, "#a97c60"); E(q * 0.64, 0, 0.12, 0.16, "#c79a7d"); }); E(0, -0.06, 0.55, 0.62, "#2c2623"); E(0, -0.1, 0.39, 0.29, "#c99f80"); E(0, 0.3, 0.36, 0.29, "#d6b093"); E(0, 0.08, 0.24, 0.2, "#c99f80"); C([-0.32, -0.2, 0, -0.32, 0.32, -0.2], "#8f684e", 0.07); yeux(0.16, -0.08, 0.055); E(-0.055, 0.16, 0.03, 0.025, "#4b3326"); E(0.055, 0.16, 0.03, 0.025, "#4b3326"); C([-0.24, 0.33, 0, 0.44, 0.24, 0.33], "#6f4a38", 0.045); }
-    if (e === 2){ E(0, 1.2, 0.98, 0.66, "#26282d"); E(0, -0.3, 0.44, 0.56, "#2b2d33"); E(0, 0, 0.58, 0.58, "#2b2d33"); E(-0.53, -0.05, 0.09, 0.12, "#4a474d"); E(0.53, -0.05, 0.09, 0.12, "#4a474d"); E(0, -0.1, 0.41, 0.24, "#58545c"); E(0, 0.28, 0.37, 0.31, "#66616a"); C([-0.36, -0.2, 0, -0.33, 0.36, -0.2], "#3d3a41", 0.1); yeux(0.17, -0.07, 0.048); E(0, 0.15, 0.2, 0.12, "#4a464e"); E(-0.085, 0.16, 0.055, 0.05, "#1d1b20"); E(0.085, 0.16, 0.055, 0.05, "#1d1b20"); C([-0.24, 0.4, 0, 0.46, 0.24, 0.4], "#37333a", 0.045); }
-    if (e === 3){ E(0, 1.2, 0.92, 0.66, "#a54d25"); E(0, -0.12, 0.6, 0.66, "#b5582c"); E(-0.42, 0.06, 0.27, 0.43, "#6d5147", 0.1); E(0.42, 0.06, 0.27, 0.43, "#6d5147", -0.1); E(0, 0.02, 0.36, 0.44, "#84645a"); E(0, 0.62, 0.3, 0.26, "#b5582c"); E(0, 0.3, 0.29, 0.25, "#c2a08c"); C([-0.2, -0.17, 0, -0.24, 0.2, -0.17], "#5b423a", 0.05); yeux(0.13, -0.08, 0.048); E(-0.045, 0.15, 0.026, 0.024, "#3f2c25"); E(0.045, 0.15, 0.026, 0.024, "#3f2c25"); C([-0.18, 0.33, 0, 0.4, 0.18, 0.33], "#7a5444", 0.042); C([-0.3, -0.62, 0, -0.4, 0.3, -0.62], "#a54d25", 0.07); }
-    if (e === 4){ E(0, 1.25, 0.8, 0.6, "#9c8b6d"); [-1, 1].forEach(function(q){ E(q * 0.53, -0.04, 0.16, 0.19, "#a3927a"); E(q * 0.54, -0.02, 0.1, 0.13, "#dba592"); }); E(0, -0.08, 0.5, 0.56, "#b3a283"); E(-0.15, -0.02, 0.22, 0.25, "#e4b29f"); E(0.15, -0.02, 0.22, 0.25, "#e4b29f"); E(0, 0.27, 0.23, 0.29, "#ecc0ae"); C([-0.27, -0.17, -0.14, -0.23, -0.04, -0.15], "#a3785f", 0.045); C([0.04, -0.15, 0.14, -0.23, 0.27, -0.17], "#a3785f", 0.045); yeux(0.15, -0.04, 0.055); E(-0.045, 0.23, 0.028, 0.025, "#7d4d40"); E(0.045, 0.23, 0.028, 0.025, "#7d4d40"); C([-0.13, 0.4, 0, 0.45, 0.13, 0.4], "#a5604f", 0.04); }
+/* têtes de primates de profil, tournées vers la droite, à deux tons : pelage (ou cheveux) et peau ; courbes lissées passant par des points, dans un médaillon neutre */
+var TETE = [
+  {f: ["#54422f", "#2f4a6b"], p: "#d8a684", cou: [[-0.5, 1.2], [-0.4, 0.62], [-0.36, 0.3], [0, 0.2], [0.24, 0.62], [0.3, 0.84], [0.5, 1.2]],
+   peau: [[-0.3, 0.42], [-0.34, -0.2], [-0.1, -0.66], [0.24, -0.66], [0.44, -0.44], [0.49, -0.2], [0.47, -0.08], [0.55, 0.06], [0.64, 0.19], [0.6, 0.25], [0.5, 0.27], [0.55, 0.35], [0.51, 0.4], [0.54, 0.46], [0.47, 0.52], [0.49, 0.62], [0.4, 0.72], [0.22, 0.7], [0, 0.56]],
+   poil: [[-0.36, 0.46], [-0.5, 0.2], [-0.62, -0.14], [-0.58, -0.5], [-0.3, -0.8], [0.08, -0.86], [0.38, -0.7], [0.44, -0.46], [0.3, -0.46], [0.16, -0.4], [0.08, -0.16], [0.02, 0.06], [-0.08, 0.02], [-0.18, 0.14], [-0.2, 0.34]], ore: [-0.1, 0.06, 0.085, 0.13, 1], oeil: [0.36, -0.02], bouche: [[0.53, 0.4], [0.4, 0.41]], sourcil: [[0.27, -0.13], [0.43, -0.13]]},
+  {f: ["#3a3330"], p: "#c79f83", cou: [[-0.75, 1.2], [-0.66, 0.5], [-0.4, 0.1], [0.06, 0.4], [0.2, 0.74], [0.3, 1.2]],
+   poil: [[-0.5, 0.5], [-0.64, 0.1], [-0.62, -0.28], [-0.4, -0.6], [-0.06, -0.7], [0.22, -0.56], [0.34, -0.34], [0.34, 0], [0.3, 0.4], [0.16, 0.66], [-0.16, 0.66]],
+   peau: [[0.16, -0.36], [0.32, -0.38], [0.44, -0.3], [0.42, -0.18], [0.44, -0.04], [0.56, 0.1], [0.72, 0.22], [0.8, 0.36], [0.76, 0.46], [0.78, 0.54], [0.66, 0.64], [0.46, 0.7], [0.26, 0.6], [0.12, 0.34], [0.1, 0.02], [0.12, -0.2]], ore: [-0.24, -0.02, 0.17, 0.22, 1], oeil: [0.31, -0.16], bouche: [[0.77, 0.47], [0.44, 0.46]], nar: [0.63, 0.2], sourcil: [[0.18, -0.31], [0.43, -0.29]]},
+  {f: ["#33363d"], p: "#6d6a73", cou: [[-0.98, 1.2], [-0.86, 0.3], [-0.5, -0.1], [0.06, 0.4], [0.22, 0.78], [0.3, 1.2]],
+   poil: [[-0.6, 0.5], [-0.72, 0.04], [-0.64, -0.4], [-0.36, -0.78], [-0.1, -0.86], [0.14, -0.66], [0.32, -0.42], [0.36, 0], [0.3, 0.44], [0.16, 0.72], [-0.2, 0.7]],
+   peau: [[0.12, -0.38], [0.32, -0.44], [0.5, -0.36], [0.48, -0.22], [0.48, -0.06], [0.56, 0.08], [0.68, 0.2], [0.76, 0.36], [0.74, 0.48], [0.74, 0.58], [0.6, 0.7], [0.4, 0.74], [0.24, 0.62], [0.12, 0.34], [0.08, 0], [0.08, -0.22]], ore: [-0.2, -0.06, 0.08, 0.11, 1], oeil: [0.34, -0.19], bouche: [[0.74, 0.5], [0.4, 0.54]], nar: [0.62, 0.17], sourcil: [[0.14, -0.35], [0.47, -0.33]]},
+  {f: ["#a8552b"], p: "#8d6c5f", cou: [[-0.94, 1.2], [-0.78, 0.4], [-0.5, 0], [0.1, 0.4], [0.34, 0.9], [0.44, 1.2]],
+   poil: [[-0.56, 0.6], [-0.64, 0.1], [-0.58, -0.36], [-0.34, -0.72], [-0.02, -0.84], [0.24, -0.7], [0.34, -0.44], [0.34, 0], [0.38, 0.5], [0.44, 0.84], [0.2, 0.96], [-0.2, 0.86]],
+   peau: [[0.12, -0.44], [0.28, -0.46], [0.36, -0.34], [0.35, -0.18], [0.34, -0.04], [0.42, 0.1], [0.58, 0.22], [0.7, 0.36], [0.68, 0.46], [0.7, 0.54], [0.58, 0.64], [0.4, 0.66], [0.24, 0.54], [0.12, 0.3], [0.06, 0], [0.06, -0.24]], ore: [-0.18, 0, 0.065, 0.09, 1], oeil: [0.24, -0.16], bouche: [[0.68, 0.47], [0.36, 0.46]], nar: [0.47, 0.17], sourcil: [[0.14, -0.27], [0.33, -0.27]]},
+  {f: ["#94836a"], p: "#dba893", cou: [[-0.7, 1.2], [-0.56, 0.5], [-0.3, 0.1], [0.06, 0.34], [0.14, 0.7], [0.22, 1.2]],
+   poil: [[-0.4, 0.5], [-0.56, 0.12], [-0.56, -0.26], [-0.36, -0.56], [-0.04, -0.64], [0.24, -0.52], [0.36, -0.34], [0.34, -0.04], [0.26, 0.3], [0.1, 0.56], [-0.16, 0.58]],
+   peau: [[0.2, -0.34], [0.34, -0.36], [0.42, -0.26], [0.42, -0.12], [0.5, 0.04], [0.62, 0.18], [0.7, 0.3], [0.67, 0.4], [0.62, 0.5], [0.46, 0.56], [0.28, 0.48], [0.16, 0.26], [0.14, 0], [0.14, -0.2]], ore: [-0.22, -0.02, 0.11, 0.15, 1], oeil: [0.31, -0.14], bouche: [[0.66, 0.4], [0.42, 0.39]], nar: [0.63, 0.22], sourcil: [[0.2, -0.27], [0.41, -0.25]]}];
+function lisse(ctx, P){ var n = P.length, i; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (i = 0; i < n; i++){ var a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], d = P[(i + 2) % n]; ctx.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } ctx.closePath(); }
+function tete(ctx, x, y, r, e, bord, bw){ D.raw(ctx, function(){ var F = TETE[e], f = F.f[0], p = F.p, pf = D.shade(p, -0.2), tr = D.shade(p, -0.55); ctx.save(); ctx.translate(x, y); ctx.scale(r, r);
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = "#dbe2ec"; ctx.fill(); ctx.save(); ctx.clip(); ctx.translate(-0.06, 0.04);
+    lisse(ctx, F.cou); ctx.fillStyle = e ? D.shade(f, -0.14) : pf; ctx.fill(); if (!e){ ctx.beginPath(); ctx.ellipse(-0.06, 1.24, 0.86, 0.44, 0, 0, 6.2832); ctx.fillStyle = F.f[1]; ctx.fill(); }
+    lisse(ctx, e ? F.poil : F.peau); ctx.fillStyle = e ? f : p; ctx.fill(); lisse(ctx, e ? F.peau : F.poil); ctx.fillStyle = e ? p : f; ctx.fill();
+    var o = F.ore; ctx.beginPath(); ctx.ellipse(o[0], o[1], o[2], o[3], 0.12, 0, 6.2832); ctx.fillStyle = e ? p : D.shade(p, -0.08); ctx.fill(); ctx.beginPath(); ctx.ellipse(o[0] + o[2] * 0.12, o[1] + o[3] * 0.06, o[2] * 0.55, o[3] * 0.6, 0.12, 0, 6.2832); ctx.fillStyle = pf; ctx.fill();
+    D.line(ctx, F.sourcil, e ? D.shade(p, -0.32) : f, e ? 0.085 : 0.05); D.line(ctx, F.bouche, tr, 0.035); D.disc(ctx, F.oeil[0], F.oeil[1], 0.05, "#1b1512"); if (F.nar) D.disc(ctx, F.nar[0], F.nar[1], 0.032, tr);
     ctx.restore(); ctx.restore(); ctx.strokeStyle = bord || "rgba(90,110,140,.55)"; ctx.lineWidth = bw || 1.4; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); }); }
 SFA.sim({
   id: "b6-c07-sequences", ch: "c07", tag: "Quantitatif",
@@ -501,14 +513,14 @@ SFA.sim({
     function start(){ Q = SEQ0.slice(); A = grouper(Q); st.mut = null; st.anim = 0; vue.set("arbre"); mu.set(7); drive(0); }
     /* ---- démo : tout l'état se déduit du temps t ---- */
     function drive(t){ var j = t < 5.8 ? 1 : t < 7.4 ? 2 : t < 9 ? 3 : t < 10.6 ? 4 : 1, t0 = [0, 1.6, 5.8, 7.4, 9][j]; st.a = 0; st.b = j;
-      if (t < 5.8){ st.s = D.ease(D.u(t, 1.6, 2.7)); st.q = LG * D.u(t, 2.8, 4.3); }
+      if (t < 5.8){ st.s = D.ease(D.u(t, 1.6, 2.7)); st.q = LG * D.u(t, 2.7, 3.85); }
       else if (t < 10.6){ st.s = D.ease(D.u(t, t0 + 0.1, t0 + 0.6)); st.q = LG * D.u(t, t0 + 0.6, t0 + 1.25); }
       else { st.s = 1; st.q = LG; }
-      for (var i = 1; i < NS; i++) st.vu[i] = i === 1 ? LG * D.u(t, 2.8, 4.3) : LG * D.u(t, [0, 0, 5.8, 7.4, 9][i] + 0.6, [0, 0, 5.8, 7.4, 9][i] + 1.25);
+      for (var i = 1; i < NS; i++) st.vu[i] = i === 1 ? LG * D.u(t, 2.7, 3.85) : LG * D.u(t, [0, 0, 5.8, 7.4, 9][i] + 0.6, [0, 0, 5.8, 7.4, 9][i] + 1.25);
       st.hi = D.u(t, 10.6, 11); st.m = D.ease(D.u(t, 14, 14.7)); st.tr = D.u(t, 14.9, 15.9) + D.u(t, 16.3, 17.1) + D.u(t, 17.5, 18.3) + D.u(t, 18.7, 19.7); st.date = t > 21.4 ? 1 : 0; if (sa.value !== "0") sa.set(0); if (+sb.value !== j) sb.set(j); }
     function titre(t){ return D.titre(t, [[0, "Notre plus proche cousin ?", ["le même gène chez cinq primates : 40 nucléotides", "le même gène chez cinq primates"]],
         [1.6, "On superpose, on compare", ["deux lettres différentes : une mutation dans l'une des lignées", "deux lettres différentes : une mutation"]],
-        [4.3, [["Chimpanzé : 4 différences", D.RED]], ["sur 40 nucléotides comparés avec l'humain", "sur 40 nucléotides comparés"]],
+        [3.9, [["Chimpanzé : 4 différences", D.RED]], ["sur 40 nucléotides comparés avec l'humain", "sur 40 nucléotides comparés"]],
         [5.8, "Et les trois autres ?", ["chaque séquence est comparée à celle de l'humain", "chacun est comparé à l'humain"]],
         [10.6, [["Le plus proche : le chimpanzé", D.GREEN]], ["4 différences, contre 6, 8 et 16 : ancêtre commun plus récent", "4 différences, contre 6, 8 et 16"]],
         [14, "Et ces nombres font un arbre", ["on réunit d'abord les séquences les plus proches", "on réunit d'abord les plus proches"]],
@@ -545,7 +557,6 @@ SFA.sim({
       /* ---- les deux séquences ---- */
       var y0 = 90, hc = 276; D.card(ctx, 10, y0, W - 20, hc); G.x0 = 20; G.cw = (W - 40) / 20; G.bl = [];
       tete(ctx, 40, y0 + 27, 19, st.a, D.nt(ctx, D.BLUE), 2.4); D.T(ctx, NOM[st.a], 66, y0 + 28, {s: mob ? 14 : 16, w: 800, c: D.BLUE, a: "left"}); tete(ctx, W - 40, y0 + 27, 19, st.b, D.nt(ctx, D.ORANGE), 2.4); D.T(ctx, NOM[st.b], W - 66, y0 + 28, {s: mob ? 14 : 16, w: 800, c: D.OTX, a: "right"});
-      var lz = 66 + D.tw(ctx, NOM[st.a], mob ? 14 : 16, 800) + 14, rz = W - 66 - D.tw(ctx, NOM[st.b], mob ? 14 : 16, 800) - 14, mg = D.pick(ctx, ["même gène, 40 nucléotides", "40 nucléotides", ""], 12.6, 700, rz - lz); if (mg) D.T(ctx, mg, (lz + rz) / 2, y0 + 28, {s: 12.6, w: 700, c: D.MUT});
       bloc(ctx, 0, y0 + 98, W, dk); bloc(ctx, 1, y0 + 190, W, dk);
       var yg = y0 + 190 + (1 - st.s) * 13 + 36; G.gr = [W / 2 - 24, yg - 7, W / 2 + 24, yg + 7];
       D.raw(ctx, function(){ D.rr(ctx, W / 2 - 20, yg - 5, 40, 10, 5); ctx.fillStyle = D.nt(ctx, D.ORANGE); ctx.fill(); [-6, 0, 6].forEach(function(z){ D.line(ctx, [[W / 2 + z, yg - 2], [W / 2 + z, yg + 2]], "rgba(255,255,255,.9)", 1.6); }); }); if (!on && !fini && !st.anim) D.appel(ctx, W / 2, yg, 14, D.ORANGE, st.T);

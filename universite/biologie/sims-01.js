@@ -794,86 +794,97 @@ SFA.sim({
   }
 });
 
+/* <v8 ub-c01-acides-gras-fluidite> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : bicouche en grand ; une double liaison cis coude la chaîne, le point de fusion tombe sous 37 °C et la membrane devient fluide */
+var AG = [["laurique", "12:0", 12, [], 43.2], ["myristique", "14:0", 14, [], 54.4], ["palmitique", "16:0", 16, [], 62.9], ["stéarique", "18:0", 18, [], 69.6], ["arachidique", "20:0", 20, [], 75.4],
+  ["oléique", "18:1 cis Δ9", 18, [9], 13.4], ["élaïdique", "18:1 trans Δ9", 18, [-9], 44], ["linoléique", "18:2 cis Δ9,12", 18, [9, 12], -5], ["α-linolénique", "18:3 cis Δ9,12,15", 18, [9, 12, 15], -11], ["arachidonique", "20:4 cis Δ5,8,11,14", 20, [5, 8, 11, 14], -49.5], ["palmitoléique", "16:1 cis Δ9", 16, [9], 0.5]];
+var TEAL = "#0e7490", CH = "#5d6570", TETE = "#dfa63a", VERT = "#16a34a", F = D.fx, NB = ["", "une double liaison", "deux doubles liaisons", "trois doubles liaisons", "quatre doubles liaisons"];
+function genre(f){ return !f[3].length ? "sat" : f[3][0] < 0 ? "trans" : "cis"; }
+function coul(f){ var g = genre(f); return g === "sat" ? D.INK : g === "cis" ? TEAL : D.RED; }
+function court(f){ var g = genre(f); return f[1].split(" ")[0] + (g === "sat" ? "" : " " + g); }
+function dg(v){ return D.nz(v, 1) + " °C"; }
 SFA.sim({
-  id:"ub-c01-acides-gras-fluidite", ch:"c01", tag:"Lipides · niche",
-  titre:"Acides gras : longueur, insaturations et fluidité membranaire",
-  resume:"Construis une bicouche avec 11 acides gras réels et chauffe-la : chaînes droites qui s'empilent (gel) ou coudées qui s'agitent (fluide).",
-  but:"Choisis un acide gras (liste ou clic sur un point du graphique) et glisse le thermomètre : la bicouche passe de l'état gel ordonné à l'état fluide quand T dépasse le point de fusion. Le lipide vert fluorescent montre la diffusion latérale.",
-  aRetenir:"Chaîne plus longue → plus d'interactions de van der Waals → point de fusion plus haut. Une double liaison cis coude la chaîne, empêche l'empilement et abaisse fortement le point de fusion (18:0 : 70 °C ; 18:1 cis : 13 °C). Une liaison trans garde une chaîne droite : 44 °C. Dans les membranes, les chaînes insaturées maintiennent la fluidité.",
-  piege:"Les acides gras insaturés naturels sont cis. Les « graisses trans » (élaïdique) ressemblent aux saturés par leur forme et leur point de fusion. Le cholestérol, lui, rigidifie les membranes chaudes mais empêche la solidification des froides (effet tampon de fluidité).",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(580);
-    var F=[["Laurique","12:0",12,[],43.2],["Myristique","14:0",14,[],54.4],["Palmitique","16:0",16,[],62.9],["Stéarique","18:0",18,[],69.6],["Arachidique","20:0",20,[],75.4],
-      ["Oléique (cis)","18:1 cis Δ9",18,[9],13.4],["Élaïdique (trans)","18:1 trans Δ9",18,["t9"],44],["Linoléique","18:2 cis Δ9,12",18,[9,12],-5],["α-Linolénique","18:3 cis Δ9,12,15",18,[9,12,15],-11],["Arachidonique","20:4 cis Δ5,8,11,14",20,[5,8,11,14],-49.5],["Palmitoléique","16:1 cis Δ9",16,[9],0.5]];
-    var sel=k.select("Acide gras",F.map(function(f,i){return [i,f[0]+" ("+f[1]+")"];}),3);
-    var tt=k.slider("Température",-60,90,1,37,"°C");
-    var ro=k.readouts(["Point de fusion","État à cette température","Écart T − Tf"]);
-    var nt=k.note("","");
-    var t=0, fl=0, ax=null, mode=null, th={}, rnd=B.rng(3), jit=[]; for(var q=0;q<80;q++) jit.push(rnd()*6.28);
-    var tr={x:.5,v:0};
-    function kind(f){ return !f[3].length?"sat":typeof f[3][0]==="string"?"trans":"cis"; }
-    var DEF=[
-      {txt:"rends la bicouche fluide à 10 °C avec un acide gras à 18 carbones",T:10,ok:function(f,fluid){ return f[2]===18&&fluid; }},
-      {txt:"trouve l'acide gras saturé le plus long qui reste fluide à 50 °C",T:50,ok:function(f,fluid){ return f[1]==="12:0"&&fluid; }},
-      {txt:"à 20 °C, trouve les deux acides gras à 18 C dont la bicouche est en gel",T:20,two:true},
-      {txt:"règle la température juste au point de fusion de l'acide oléique (± 1 °C)",T:null,ok:function(f){ return f[1]==="18:1 cis Δ9"&&Math.abs(tt.value-13.4)<=1; }}];
-    var found={};
-    var df=B.defi(k,function(n){ found={}; return DEF[n%DEF.length]; },function(d){ var f=F[sel.value], fluid=tt.value>f[4];
-      if(d.T!=null&&Math.abs(tt.value-d.T)>1) return {ok:false};
-      if(d.two){ if(f[2]===18&&!fluid) found[f[1]]=1; return {ok:Object.keys(found).length>=2}; }
-      return {ok:d.ok(f,fluid)}; });
-    function tail(x,y,dir,f,amp,ph){
-      var ctx=c.ctx, n=f[2], seg=3.05, ang=0, px=x, py=y, pts=[[x,y]];
-      var dbl=f[3].map(function(d){ return typeof d==="string"?{p:parseInt(d.slice(1)),cis:false}:{p:d,cis:true}; });
-      for(var i=1;i<n;i++){ var d=dbl.filter(function(q){ return q.p===i; })[0]; if(d&&d.cis) ang+=(i%2?.52:-.52);
-        var a=ang+amp*Math.sin(t*5+ph+i*.7)*.35, zz=(i%2?1:-1)*1.3; px+=Math.sin(a)*seg+zz*Math.cos(a)*.5; py+=dir*Math.cos(a)*seg; pts.push([px,py]); }
-      ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
-      for(var j=1;j<pts.length;j++){ var dd=dbl.filter(function(q){ return q.p===j; })[0]; ctx.strokeStyle=dd?(dd.cis?P.teal:P.red):"#b99a55"; ctx.lineWidth=dd?2.2:1.6;
-        ctx.beginPath(); ctx.moveTo(pts[j-1][0],pts[j-1][1]); ctx.lineTo(pts[j][0],pts[j][1]); ctx.stroke(); }
-      ctx.restore();
+  id: "ub-c01-acides-gras-fluidite", ch: "c01", tag: "Lipides · niche",
+  titre: "Acides gras : longueur, insaturations et fluidité membranaire",
+  resume: "Une seule double liaison cis et la chaîne se coude : le point de fusion tombe de 69,6 à 13,4 °C, la membrane figée devient fluide. Onze acides gras réels à comparer.",
+  but: "Clique un point du graphique pour choisir l'acide gras, puis glisse le thermomètre : la bicouche passe du gel ordonné à l'état fluide quand T dépasse le point de fusion. Le lipide vert, marqué, montre la diffusion latérale.",
+  aRetenir: "Chaîne plus longue → plus d'interactions de van der Waals → point de fusion plus haut. Une double liaison cis coude la chaîne, empêche l'empilement et abaisse fortement le point de fusion (18:0 : 70 °C ; 18:1 cis : 13 °C). Une liaison trans garde une chaîne droite : 44 °C. Dans les membranes, les chaînes insaturées maintiennent la fluidité.",
+  piege: "Les acides gras insaturés naturels sont cis. Les « graisses trans » (élaïdique) ressemblent aux saturés par leur forme et leur point de fusion. Le cholestérol, lui, rigidifie les membranes chaudes mais empêche la solidification des froides (effet tampon de fluidité).",
+  build: function(k, S){
+    var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 26.5, st = {T: 0, fl: 0, ph: 0, kk: 1, Tm: 69.6, mode: null, vib: 0}, jit = [], sd = 7, i0;
+    for (i0 = 0; i0 < 120; i0++){ sd = sd * 16807 % 2147483647; jit.push(sd / 2147483647 * 6.2832); }
+    var sel = k.select("Acide gras", AG.map(function(f, i){ return [i, f[0].charAt(0).toUpperCase() + f[0].slice(1) + " (" + f[1] + ")"]; }), 3, function(){ libre(); st.kk = 0; });
+    var tt = k.slider("Température", -60, 90, 1, 37, "°C", libre), demo = D.demo(k, function(){ drive(0); });
+    var ro = k.readouts(["Point de fusion Tf", "État à cette température", "Écart T − Tf"]), nt = D.note(k);
+    function libre(){ if (demo.on){ demo.stop(); tt.set(Math.round(tt.value)); } st.kk = Math.max(st.kk, 0.999); }
+    function drive(t){ var i = t < 5.8 ? 3 : t < 19.2 ? 5 : 6; if (+sel.value !== i) sel.set(i); st.kk = t < 19.2 ? D.ease(D.u(t, 5.9, 7.8)) : 1;
+      st.Tm = t < 19.2 ? D.lerp(69.6, 13.4, D.ease(D.u(t, 6.2, 8.3))) : D.lerp(13.4, 44, D.ease(D.u(t, 19.2, 20.8)));
+      tt.set(t < 17 ? 37 - 32 * D.ease(D.u(t, 13, 15.6)) : 5 + 32 * D.ease(D.u(t, 18.9, 20.2))); }
+    function titre(t){ return D.titre(t, [[0, "Membrane figée ou fluide ?", ["à 37 °C, tout dépend de ses acides gras", "à 37 °C, cela dépend de ses chaînes"]],
+      [1.7, "18:0, chaînes droites : gel", ["point de fusion 69,6 °C : à 37 °C, elles restent serrées", "fusion à 69,6 °C : elles restent serrées"]],
+      [5.6, "Une double liaison cis arrive", ["elle coude la chaîne : l'empilement se défait", "elle coude la chaîne"]],
+      [8.3, [["Fusion : 69,6 → 13,4 °C", TEAL]], ["à 37 °C, 18:1 cis est fluide : le lipide vert voyage", "à 37 °C, 18:1 cis est fluide"]],
+      [12.9, "On refroidit à 5 °C", ["sous 13,4 °C, elle se fige à son tour"]],
+      [15.6, [["À 5 °C, 18:1 cis est en gel", D.BLUE]], ["T est passée sous le point de fusion, 13,4 °C", "T est sous la fusion, 13,4 °C"]],
+      [18.8, "Et une double liaison trans ?", ["retour à 37 °C : la chaîne 18:1 trans reste droite", "18:1 trans : la chaîne reste droite"]],
+      [21.3, [["Trans : fusion à 44 °C, donc gel", D.RED]], ["elle s'empile presque comme une chaîne saturée", "elle s'empile comme une saturée"]]]); }
+    c.pointer(function(tp, q){ var p = V.pt(q), A = G.ax, B = G.th; if (!A || !B) return; var th = Math.abs(p.x - B.x) < 30 && p.y > B.y0 - 14 && p.y < B.y1 + 20, gr = p.x > A.L - 6 && p.x < W1() && p.y > A.T - 10 && p.y < A.B + 8, best = -1, bd = 17;
+      function W1(){ return A.R + 8; } if (gr) AG.forEach(function(f, i){ var d = Math.hypot(A.X(f[2]) - p.x, A.Y(f[4]) - p.y); if (d < bd){ bd = d; best = i; } });
+      if (tp === "move"){ c.cv.style.cursor = th ? "ns-resize" : best >= 0 ? "pointer" : gr ? "ns-resize" : "default"; return; }
+      if (tp === "down"){ st.mode = th ? "th" : best >= 0 ? null : gr ? "gr" : null; if (best >= 0 && !th){ libre(); if (+sel.value !== best){ sel.set(best); st.kk = 0; } } }
+      if (st.mode && (tp === "down" || tp === "drag")){ libre(); tt.set(Math.round(D.clamp(st.mode === "th" ? B.v(p.y) : A.iy(p.y), -60, 90))); }
+      if (tp === "up") st.mode = null; k.redraw(); });
+    function etat(T, Tm){ return Math.abs(T - Tm) < 0.5 ? 1 : T > Tm ? 2 : 0; }   /* 0 gel, 1 en train de fondre, 2 fluide */
+    /* chaîne d'un acide gras : n carbones en zigzag ; dir = +1 vers le bas */
+    function chaine(ctx, x, y, dir, lean, f, pv, am, ph, cols){ var n = f[2], P = [[x, y]], a = 0, px = x, py = y, i, j, B = f[3], dbl = {}; B.forEach(function(b, q){ dbl[Math.abs(b)] = b < 0 ? 0 : (q % 2 ? -1 : 1); });
+      for (i = 1; i < n; i++){ if (dbl[i]) a += lean * dbl[i] * 0.56 * st.kk; var w = am * Math.min(1, 0.25 + i / n) * (Math.sin(st.T * 2.9 + ph + i * 0.52) * 0.34 + Math.sin(st.T * 1.9 + ph * 2 + i * 0.31) * 0.26), q = a + w; px += Math.sin(q) * pv; py += dir * Math.cos(q) * pv; var z = (i % 2 ? 1 : -1) * 2.3; P.push([px + z * Math.cos(q), py - dir * z * Math.sin(q)]); }
+      D.line(ctx, P, cols[0], 2.9); for (j in dbl){ j = +j; var u = P[j - 1], v = P[j], L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, nx = -(v[1] - u[1]) / L * 4 * lean * dir, ny = (v[0] - u[0]) / L * 4 * lean * dir; ctx.save(); ctx.globalAlpha *= Math.max(0.05, B[0] < 0 ? 1 : st.kk); D.line(ctx, [u, v], cols[1], 3.6); D.line(ctx, [[u[0] + nx, u[1] + ny], [v[0] + nx, v[1] + ny]], cols[1], 2); ctx.restore(); } }
+    function boule(ctx, x, y, r, col){ var q = D.nt(ctx, col); D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.45, [[0, D.shade(q, 0.65)], [0.5, q], [1, D.shade(q, -0.35)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, f = AG[+sel.value], T = tt.value, Tm = st.Tm, e = etat(T, Tm), i, s, cache = on && t < 1.7, mue = Math.abs(st.Tm - f[4]) > 0.05, ge = genre(f);
+      var ET = [["gel", D.BLUE], ["en train de fondre", D.OTX], ["fluide", TEAL]][e];
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else { var ec = T - f[4]; D.head(ctx, W, [[court(f) + " à " + F(T, 0) + " °C : ", D.INK], [e === 1 ? "fond" : ET[0], ET[1]]], e === 1 ? ["T est au point de fusion, " + dg(f[4])] : ["T est " + D.nz(Math.abs(ec), 1) + " °C " + (ec > 0 ? "au-dessus" : "au-dessous") + " du point de fusion, " + dg(f[4]), (ec > 0 ? "au-dessus" : "au-dessous") + " du point de fusion, " + dg(f[4])]); }
+      /* ---- membrane ---- */
+      var y0 = 90, hs = 316, xR = W - (mob ? 102 : 108), cy = y0 + hs / 2 + 1, fl = st.fl, pv = 5, r = 10.6, mi = 3 + f[2] * pv * (1 - 0.1 * st.kk * (ge === "cis" ? 1 : 0)) - 4 * fl, hy = mi + r - 1, dens = ge === "cis" ? st.kk : 0;
+      D.card(ctx, 10, y0, W - 20, hs); ctx.save(); D.rr(ctx, 11, y0 + 1, xR - 11, hs - 2, 11); ctx.clip();
+      D.raw(ctx, function(){ var eau = dk ? ["#1d3a5c", "#1b3049"] : ["#cfe4f7", "#e6f1fb"]; ctx.fillStyle = D.lin(ctx, 0, y0, 0, cy - hy, [[0, eau[1]], [1, eau[0]]]); ctx.fillRect(10, y0, xR, cy - hy - y0); ctx.fillStyle = D.lin(ctx, 0, cy + hy, 0, y0 + hs, [[0, eau[0]], [1, eau[1]]]); ctx.fillRect(10, cy + hy, xR, y0 + hs - cy - hy); ctx.fillStyle = dk ? "#1a2638" : "#fbf7ee"; ctx.fillRect(10, cy - hy, xR, 2 * hy); });
+      var sp = 23.2 * (1 + 0.16 * fl + 0.16 * dens), xm = (10 + xR) / 2, nv = Math.ceil((xR - 10) / sp / 2) + 2, N = 2 * nv + 1, mxs = Math.floor((xR - 10) / sp / 2) - 1, tr = nv + mxs * 0.95 * Math.sin(st.ph * 0.5) * Math.cos(st.ph * 0.17), cols = [CH, ge === "trans" ? D.RED : TEAL]; tr = D.lerp(Math.round(tr), tr, Math.min(1, fl * 4));
+      function lip(x, y, dir, j, vert){ var q = jit[(j * 7 + (dir > 0 ? 0 : 53)) % 120], am = 0.05 + fl, cs = vert ? [VERT, cols[1]] : cols, le = dir; chaine(ctx, x - 5.4, y + dir * 8, dir, le, f, pv, am, q, cs); chaine(ctx, x + 5.4, y + dir * 8, dir, le, f, pv, am, q + 1.3, cs); boule(ctx, x, y, r, vert ? VERT : TETE); }
+      for (s = 1; s >= -1; s -= 2) for (i = 0; i < N; i++){ var jj = jit[(i * 3 + (s > 0 ? 11 : 60)) % 120], dx = fl * 2.4 * Math.sin(st.T * 1.6 + jj), dy = (0.4 + fl * 2.4) * Math.sin(st.T * 2.1 + jj * 2), pos = i;
+        if (s > 0){ if (i === N - 1) continue; pos = i + D.ease(D.u(i - tr, -1, 0)); lip(xm + (pos - nv) * sp + dx, cy - hy + dy, 1, i, false); } else lip(xm + (pos - nv) * sp + dx, cy + hy + dy, -1, i, false); }
+      /* lipide marqué : il échange sa place avec ses voisins, seulement si la membrane est fluide */
+      var fr = tr - Math.floor(tr), xv = xm + (tr - nv) * sp, yv = cy - hy - 7 * Math.sin(Math.PI * fr) * Math.min(1, fl * 3); D.raw(ctx, function(){ ctx.fillStyle = D.rad(ctx, xv, yv, 3, 24, [[0, "rgba(22,163,74,.55)"], [1, "rgba(22,163,74,0)"]]); ctx.fillRect(xv - 24, yv - 24, 48, 48); }); lip(xv, yv, 1, 200, true); ctx.restore();
+      D.T(ctx, court(f), 24, y0 + 19, {s: 17, w: 800, a: "left", c: coul(f)}); var lw = D.tw(ctx, court(f), 17, 800); if (xR - 24 - lw > 90) D.fit(ctx, ["acide " + f[0], f[0]], 24 + lw + 9, y0 + 20, xR - 40 - lw, {s: 13, w: 700, a: "left", c: D.MUT});
+      if (!cache) D.fit(ctx, [["gel : chaînes serrées, lipides immobiles", "gel : chaînes serrées"], ["point de fusion : gel et fluide à la fois", "gel et fluide à la fois"], ["fluide : chaînes agitées, lipides mobiles", "fluide : lipides mobiles"]][e], (10 + xR) / 2, y0 + hs - 17, xR - 34, {s: 14, w: 800, c: ET[1]});
+      /* ---- thermomètre ---- */
+      var xt = W - 34, B = G.th = {x: xt, y0: y0 + 26, y1: y0 + hs - 42}, Y = function(v){ return B.y0 + (90 - v) / 150 * (B.y1 - B.y0); }; B.v = function(y){ return 90 - (y - B.y0) / (B.y1 - B.y0) * 150; };
+      D.raw(ctx, function(){ var v; D.rr(ctx, xt - 8, B.y0 - 12, 16, B.y1 - B.y0 + 26, 8); ctx.fillStyle = D.lin(ctx, xt - 8, 0, xt + 8, 0, dk ? [[0, "#223450"], [0.4, "#31496e"], [1, "#1b2a42"]] : [[0, "#e4ebf3"], [0.4, "#ffffff"], [1, "#d8e1ec"]]); ctx.fill(); ctx.strokeStyle = dk ? "#5b7196" : "#9fb0c4"; ctx.lineWidth = 1.2; ctx.stroke(); var rg = dk ? "#ff7a7a" : "#c8372d"; ctx.fillStyle = D.lin(ctx, xt - 4, 0, xt + 4, 0, [[0, D.shade(rg, 0.3)], [1, rg]]); ctx.fillRect(xt - 3.5, Y(T), 7, B.y1 + 14 - Y(T)); D.disc(ctx, xt, B.y1 + 19, 12.5, dk ? "#5b7196" : "#9fb0c4"); ctx.fillStyle = D.rad(ctx, xt - 4, B.y1 + 15, 1, 15, [[0, D.shade(rg, 0.55)], [1, rg]]); ctx.beginPath(); ctx.arc(xt, B.y1 + 19, 11, 0, 6.2832); ctx.fill(); for (v = -60; v <= 90; v += 30) D.line(ctx, [[xt + 9, Y(v)], [xt + 14, Y(v)]], dk ? "#7c90b2" : "#8b9bb0", 1.4); });
+      if (!cache){ var ytf = Y(Tm), yl = Math.abs(ytf - Y(T)) < 27 ? Y(T) + (Tm > T ? -27 : 27) : ytf; yl = D.clamp(yl, B.y0 - 4, B.y1 + 20); D.line(ctx, [[xt - 13, ytf], [xt + 10, ytf]], D.ORANGE, 3); D.T(ctx, "fusion", xt - 17, yl - 7, {s: 12.4, w: 800, c: D.OTX, a: "right"}); D.T(ctx, mue && on ? "?" : dg(Tm), xt - 17, yl + 7.5, {s: 12.8, w: 800, c: D.OTX, a: "right"}); }
+      D.appel(ctx, xt, Y(T), 9, D.RED, st.T); D.dot(ctx, xt, Y(T), D.RED, 8.5); D.tag(ctx, F(T, 0) + " °C", xt - 15, Y(T), {s: 14, a: "right", c: D.RED});
+      /* ---- graphique : point de fusion selon la longueur ---- */
+      var yd = y0 + hs + 8, hd = VH - 10 - yd; D.card(ctx, 10, yd, W - 20, hd); D.T(ctx, "point de fusion (°C)", 22, yd + 16, {s: 12.8, w: 800, a: "left"}); D.T(ctx, "nombre de carbones", W - 22, yd + hd - 12, {s: 12.8, w: 800, a: "right"});
+      var A = G.ax = D.plot(ctx, {L: 48, R: W - 26, T: yd + 30, B: yd + hd - 28, x0: 11, x1: 24, y0: -60, y1: 90, xt: [[12, "12"], [14, "14"], [16, "16"], [18, mob ? null : "18"], [20, null]], yt: [[-60, "−60"], [-30, "−30"], [0, "0"], [30, "30"], [60, "60"], [90, null]]}), yT = A.Y(T);
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(79,214,232,.11)" : "rgba(14,116,144,.09)"; ctx.fillRect(A.L, yT, A.R - A.L, A.B - yT); ctx.fillStyle = dk ? "rgba(106,168,255,.09)" : "rgba(26,95,168,.06)"; ctx.fillRect(A.L, A.T, A.R - A.L, yT - A.T); }); D.line(ctx, [[A.L, yT], [A.R, yT]], D.RED, 2, [6, 4]);
+      D.line(ctx, AG.slice(0, 5).map(function(z){ return [A.X(z[2]), A.Y(z[4])]; }), "#98a5b6", 1.6);
+      var hl = !cache; if (hl && yT - A.T > 20) D.T(ctx, "gel", A.R - 6, yT - 11, {s: 13, w: 800, c: D.BLUE, a: "right"}); if (hl && A.B - yT > 20) D.T(ctx, "fluide", A.R - 6, yT + 12, {s: 13, w: 800, c: TEAL, a: "right"});
+      if (ge !== "sat") D.T(ctx, "saturés", A.X(13.1), A.Y(77), {s: 12.8, w: 800, c: D.INK, halo: true}); if (ge !== "trans") D.T(ctx, "trans", A.X(18) - 11, A.Y(44) - 3, {s: 12.8, w: 800, c: D.RED, a: "right", halo: true}); D.T(ctx, "cis", A.X(17), A.Y(-28), {s: 12.8, w: 800, c: TEAL, halo: true});
+      AG.forEach(function(z, j){ if (j !== +sel.value || mue) D.disc(ctx, A.X(z[2]), A.Y(z[4]), 5, D.rgba(coul(z), 0.85)); });
+      var xs = A.X(f[2]), ys = A.Y(Tm), cs = mue && on && t < 19 ? TEAL : coul(f); if (mue && on) D.line(ctx, [[xs, A.Y(t < 19 ? 69.6 : 13.4)], [xs, ys]], D.rgba(cs, 0.5), 2.5, [4, 3]); D.appel(ctx, xs, ys, 8, cs, st.T); D.raw(ctx, function(){ D.disc(ctx, xs, ys, 9.5, "#ffffff"); }); D.disc(ctx, xs, ys, 7, cs); if (ge === "sat") D.T(ctx, court(f) + " saturé", Math.max(xs, A.L + 8 + D.tw(ctx, court(f) + " saturé", 13.5, 800) / 2), ys - 18, {s: 13.5, w: 800, c: cs, halo: true}); else D.T(ctx, court(f), xs + (ge === "trans" || f[2] > 18 ? -15 : 15), ys, {s: 13.5, w: 800, c: cs, a: ge === "trans" || f[2] > 18 ? "right" : "left", halo: true});
+      V.end();
+      ro.set(0, cache || mue && on ? "?" : dg(f[4])); ro.set(1, cache ? "?" : ["gel (figé, ordonné)", "en train de fondre", "fluide"][e]); ro.set(2, cache || mue && on ? "?" : (T - f[4] > 0.04 ? "+" : "") + D.nz(Math.round((T - f[4]) * 10) / 10, 1) + " °C");
+      nt((ge === "sat" ? "Chaîne saturée, droite : les chaînes se serrent et les interactions de van der Waals s'additionnent ; plus la chaîne est longue, plus le point de fusion est haut. " : ge === "trans" ? "La double liaison trans garde une chaîne droite : elle s'empile presque comme une chaîne saturée. " : NB[f[3].length].charAt(0).toUpperCase() + NB[f[3].length].slice(1) + " cis : chaque coude gêne l'empilement, le point de fusion baisse. ") + "Modèle : points de fusion des acides gras libres (à quelques degrés près selon les sources). Dans une vraie bicouche, les transitions sont plus basses : environ 55 °C pour un phospholipide 18:0 et −17 °C pour 18:1 cis ; l'ordre reste le même. Mouvements très ralentis.", on ? "" : e === 2 ? "ok" : "warn");
     }
-    c.pointer(function(tp,p){
-      if(tp==="down"){ mode=(Math.abs(p.x-th.x)<26&&p.y>th.y0-12&&p.y<th.y1+12)?"th":(ax&&ax.has(p,6))?"g":null;
-        if(mode==="g"){ var best=-1,bd=22; F.forEach(function(f,i){ var d=Math.hypot(ax.X(f[2])-p.x,ax.Y(f[4])-p.y); if(d<bd){bd=d;best=i;} }); if(best>=0){ sel.set(best); mode=null; } else mode="gl"; } }
-      if((tp==="down"||tp==="drag")&&(mode==="th"||mode==="gl")){ var T=mode==="th"?th.T(p.y):ax.iy(p.y); tt.set(Math.round(Math.max(-60,Math.min(90,T)))); }
-      if(tp==="up") mode=null; k.redraw(); });
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.5), D=L.d, f=F[sel.value], T=tt.value, Tm=f[4], fluid=T>Tm;
-      var target=fluid?Math.min(1,.35+(T-Tm)/45):0; fl+=(target-fl)*Math.min(1,dt*3+(dt===0?1:0));
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+42, mw=D.w-74, mx0=D.x+12, cy=top+(D.h-42)/2-6;
-      /* eau de part et d'autre */
-      ctx.fillStyle="rgba(168,210,240,.22)"; ctx.fillRect(mx0,top,mw,D.y+D.h-top-14);
-      var sp=fluid?15:12, nL=Math.floor(mw/sp), half=f[2]*3.05*.92+4;
-      for(var s=-1;s<=1;s+=2){ for(var i=0;i<nL;i++){ var jx=fl*3.2*Math.sin(t*1.7+jit[i%80]*3+s), x=mx0+sp/2+i*sp+jx, hy=cy+s*(half+6)+fl*1.5*Math.sin(t*2.3+jit[(i+7)%80]);
-          tail(x-2.6,hy-s*5,-s,f,fl,jit[i%80]); tail(x+2.6,hy-s*5,-s,f,fl,jit[(i+3)%80]); B.ball(c,x,hy,5.2,"#e8b94a"); } }
-      /* lipide fluorescent : diffusion latérale (marche aléatoire) seulement en phase fluide */
-      tr.v+=(rnd()-.5)*dt*fl*3; tr.v*=.96; tr.x+=tr.v*dt*fl; if(tr.x<.05||tr.x>.95){ tr.v*=-1; tr.x=Math.max(.05,Math.min(.95,tr.x)); }
-      var fx=mx0+tr.x*mw; S.draw.glow(c,fx,cy-half-6,16,P.green,.55); B.ball(c,fx,cy-half-6,5.6,P.green);
-      S.draw.text(c,f[0]+" · "+f[1],mx0+mw/2,top+10,{size:11.5,color:P.ink,halo:true});
-      S.draw.label(c,fluid?"phase fluide : chaînes agitées, lipides mobiles":"phase gel : chaînes droites, empilées",mx0+mw/2,D.y+D.h-24,{color:fluid?P.teal:P.acc,size:10.5});
-      /* thermomètre (glissable) */
-      th.x=D.x+D.w-34; th.y0=top+6; th.y1=D.y+D.h-40; th.T=function(y){ return 90-(y-th.y0)/(th.y1-th.y0)*150; }; var Ty=function(v){ return th.y0+(90-v)/150*(th.y1-th.y0); };
-      ctx.save(); S.draw.rrect(c,th.x-6,th.y0-4,12,th.y1-th.y0+8,6); ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#9aa6b6"; ctx.lineWidth=1.3; ctx.stroke();
-      ctx.fillStyle=P.red; ctx.fillRect(th.x-3,Ty(T),6,th.y1-Ty(T)+4); ctx.beginPath(); ctx.arc(th.x,th.y1+8,8,0,6.2832); ctx.fill(); ctx.restore();
-      S.draw.line(c,th.x-12,Ty(Tm),th.x+12,Ty(Tm),P.amber,2); S.draw.text(c,"Tf",th.x+14,Ty(Tm),{size:9.5,color:P.amber,align:"left"});
-      S.draw.label(c,S.fmt(T,0)+" °C",th.x,Math.max(top-2,Ty(T)-12),{color:P.red,size:10});
-      /* graphique : point de fusion selon le nombre de carbones */
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:42,x0:11,x1:21,y0:-60,y1:90,stepX:1,stepY:30,xl:"nombre de carbones",yl:"point de fusion (°C)"});
-      ctx.save(); ctx.fillStyle="rgba(14,127,150,.07)"; ctx.fillRect(ax.L,ax.cy(T),ax.R-ax.L,ax.B-ax.cy(T)); ctx.restore();
-      S.draw.line(c,ax.L,ax.Y(T),ax.R,ax.Y(T),P.red,1.6,[6,4]); S.draw.text(c,"T = "+S.fmt(T,0)+" °C : sous la ligne = fluide",ax.R-4,ax.Y(T)+(T>60?14:-9),{size:9.5,color:P.red,align:"right",halo:true});
-      B.poly(c,ax,F.filter(function(g){ return kind(g)==="sat"; }).map(function(g){ return [g[2],g[4]]; }),"#9aa6b6",1.4,[4,3]);
-      F.forEach(function(g,i){ var kc=kind(g), col=kc==="sat"?P.ink:kc==="cis"?P.teal:P.red, on=i==sel.value;
-        S.draw.dot(c,ax.X(g[2]),ax.Y(g[4]),on?8:5,col); if(on||ax.R-ax.L>360) S.draw.text(c,g[1].split(" ")[0]+(kc==="trans"?" t":kc==="cis"?" c":""),ax.X(g[2])+(g[2]>=20?-9:9),ax.Y(g[4]),{size:9.5,color:col,align:g[2]>=20?"right":"left",halo:true}); });
-      S.draw.legend(c,[[P.ink,"saturés"],[P.teal,"cis"],[P.red,"trans"]],ax.L+6,ax.T+4);
-      var d=df.banner(c,13);
-      ro.set(0,S.fmt(Tm,1)+" °C"); ro.set(1,fluid?"fluide (liquide)":"gel (solide, ordonné)"); ro.set(2,(T-Tm>0?"+":"")+S.fmt(T-Tm,1)+" °C");
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+"Touche un point du graphique pour choisir l'acide gras, glisse le thermomètre ou la ligne rouge. Points de fusion expérimentaux des acides gras libres (quelques degrés d'écart selon les sources) ; la bicouche dessinée n'en contient qu'une sorte, ce qui exagère la netteté de la transition.",d&&d.ok?"ok":"ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; st.fl = 0; st.ph = 0; } drive(demo.t); } else { st.kk = Math.min(1, st.kk + dt / 0.6); st.Tm = AG[+sel.value][4]; }
+      var T = tt.value, e = etat(T, st.Tm), g = e === 2 ? Math.min(1, 0.5 + (T - st.Tm) / 50) : e === 1 ? 0.28 : 0; st.fl += (g - st.fl) * Math.min(1, dt * 3.2); st.ph += dt * st.fl * 1.5; render(); }).play();
   }
 });
+})();
+/* </v8 ub-c01-acides-gras-fluidite> */
 
 /* BIO3D-BEGIN:s_c01_helice.js */
 (function(){

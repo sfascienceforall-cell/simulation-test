@@ -810,60 +810,143 @@ SFA.sim({
 /* </v8 um-c06-racines-nieme> */
 
 /* ---------- 4. exponentielle complexe et formule d'Euler ---------- */
+/* <v8 um-c06-euler-exponentielle> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : e^(iθ) avance en tournant : une hélice ; de face un cercle, de côté sin θ, d'en haut cos θ ; puis la série de Taylor, une ligne brisée qui s'enroule sur e^(iθ) */
+var PI = Math.PI, LIM = 6.3;
 SFA.sim({
-  id:"um-c06-euler-exponentielle", ch:"c06", titre:"La formule d'Euler : cercle, cosinus, sinus et série de Taylor", tag:"Nombres complexes",
-  resume:"Un point qui tourne sur le cercle unité dessine le cosinus et le sinus ; la série de Taylor reconstruit e<sup>iθ</sup> terme à terme.",
-  but:"Mode « Cercle » : fais varier θ (ou lance l'animation) : la projection horizontale trace cos θ, la verticale trace sin θ. Mode « Taylor » : additionne les termes (iθ)ᵏ/k! un à un et vois la ligne brisée se refermer sur le point e<sup>iθ</sup>.",
-  aRetenir:"e<sup>iθ</sup> = cos θ + i sin θ (Euler). En particulier e<sup>iπ</sup> = −1, e<sup>iπ/2</sup> = i, |e<sup>iθ</sup>| = 1. Produit : e<sup>iα</sup>e<sup>iβ</sup> = e<sup>i(α+β)</sup>.",
-  piege:"e<sup>iθ</sup> est périodique de période 2π : e<sup>iθ</sup> = e<sup>i(θ+2π)</sup>. θ s'exprime en radians (180° = π rad).",
-  build:function(k, S){
-    var U = UMB, C = U.C, fx = U.fx, c = k.canvas(0, {ratio:0.56, studio:true}), PL;
-    var md = k.seg("Mode", [["c", "Cercle et projections"], ["t", "Série de Taylor"]], "c");
-    var st = k.slider("Angle θ", -6.3, 6.3, 0.01, 1.0, "rad"), sn = k.slider("Nombre de termes N (mode Taylor)", 1, 16, 1, 3, "");
-    var ro = k.readouts(["e^(iθ)", "cos θ", "sin θ", "Somme S<sub>N</sub>", "Écart |S<sub>N</sub> − e<sup>iθ</sup>|"]);
-    var lp = k.loop(function(dt){ var v = st.value + 0.8 * dt; if (v > 6.3) v = -6.3; st.set(v); k.redraw(); });
-    k.button("▶ Animer θ", function(){ if (lp.running) lp.pause(); else lp.play(); }, true); k.button("θ = π", function(){ st.set(Math.PI); });
-    k.draw(function(){
-      c.clear(); var W = c.W, H = c.H, th = st.value, ctx = c.ctx, mode = md.value, cs = Math.cos(th), sn_ = Math.sin(th);
-      var N = sn.value, sx = 0, sy = 0, terms = [], tr = 1, ti = 0; for (var j = 0; j < N; j++){ terms.push([tr, ti]); sx += tr; sy += ti; var nr = -ti * th / (j + 1), ni = tr * th / (j + 1); tr = nr; ti = ni; }
-      var half = mode === "c" ? W * 0.42 : W * 0.62;
-      var big = mode === "t" ? Math.max(1.5, Math.min(14, Math.max.apply(null, terms.map(function(q, i){ return Math.abs(q[0]) + 0; }).concat(terms.map(function(q){ return Math.abs(q[1]); }), [Math.abs(sx), Math.abs(sy)])) * 1.15)) : 1.4;
-      PL = U.Pane(c, 0, 0, half, H, big * half / H, big, {xl:"Re", yl:"Im", ticks:false, step:big > 6 ? 5 : 1});
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, half, H); ctx.clip();
-      U.circ(c, PL, 0, 0, 1, "rgba(15,27,45,.35)", 1.4);
-      if (mode === "c"){
-        U.arc(c, PL, 0, 0, 28, 0, th, C.red, 2.5);
-        U.seg(c, PL, cs, 0, cs, sn_, C.blue, 2); U.seg(c, PL, 0, sn_, cs, sn_, C.green, 2);
-        U.vec(c, PL, 0, 0, cs, sn_, C.ink, 2.6); U.pt(c, PL, cs, sn_, C.red, "e^(iθ)", 6, 14, -14);
-        U.pt(c, PL, cs, 0, C.blue, "cos θ", 4, 0, 16); U.pt(c, PL, 0, sn_, C.green, "sin θ", 4, -26, 0);
-      } else {
-        var ax_ = 0, ay_ = 0;
-        terms.forEach(function(q, i){ var bx = ax_, by = ay_; ax_ += q[0]; ay_ += q[1]; U.vec(c, PL, bx, by, ax_, ay_, i % 2 ? C.violet : C.amber, 2.2); });
-        U.pt(c, PL, sx, sy, C.red, "S" + N, 5, 10, -12); U.pt(c, PL, cs, sn_, C.green, "e^(iθ)", 5, 12, 14);
-      }
-      ctx.restore();
-      var x0 = half + 14, w = W - x0 - 8;
-      if (mode === "c"){
-        var tx = function(t){ return x0 + (t + 6.3) / 12.6 * w; }, ty = function(y){ return H / 2 - y * H * 0.32; };
-        ctx.save(); ctx.strokeStyle = "#cfd6df"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, ty(0)); ctx.lineTo(x0 + w, ty(0)); ctx.moveTo(tx(0), 8); ctx.lineTo(tx(0), H - 8); ctx.stroke();
-        ctx.fillStyle = "#5f6b7a"; ctx.font = "600 11px Mulish, system-ui"; ctx.textAlign = "center"; [-2 * Math.PI, -Math.PI, Math.PI, 2 * Math.PI].forEach(function(t){ ctx.fillText(Math.round(t / Math.PI) + "π", tx(t), ty(0) + 14); });
-        [[Math.cos, C.blue], [Math.sin, C.green]].forEach(function(p){ ctx.strokeStyle = p[1]; ctx.lineWidth = 2.2; ctx.beginPath(); for (var i = 0; i <= 200; i++){ var t = -6.3 + 12.6 * i / 200; if (i) ctx.lineTo(tx(t), ty(p[0](t))); else ctx.moveTo(tx(t), ty(p[0](t))); } ctx.stroke(); });
-        ctx.setLineDash([4, 3]); ctx.strokeStyle = C.red; ctx.beginPath(); ctx.moveTo(tx(th), 8); ctx.lineTo(tx(th), H - 8); ctx.stroke(); ctx.restore();
-        S.draw.dot(c, tx(th), ty(cs), 5, C.blue); S.draw.dot(c, tx(th), ty(sn_), 5, C.green);
-        S.draw.text(c, "cos θ", x0 + 20, 14, {size:12, color:C.blue}); S.draw.text(c, "sin θ", x0 + 66, 14, {size:12, color:C.green});
-      } else {
-        var errs = []; for (var q = 1; q <= 16; q++){ var a = 0, b = 0, ur = 1, ui = 0; for (var j2 = 0; j2 < q; j2++){ a += ur; b += ui; var nr2 = -ui * th / (j2 + 1), ni2 = ur * th / (j2 + 1); ur = nr2; ui = ni2; } errs.push(Math.hypot(a - cs, b - sn_)); }
-        var lg = function(e){ return Math.log10(Math.max(e, 1e-16)); };
-        S.draw.text(c, "Écart selon N (échelle log)", x0 + w / 2, 14, {size:12, color:C.ink});
-        ctx.save(); ctx.strokeStyle = "#cfd6df"; ctx.beginPath(); ctx.moveTo(x0, H - 30); ctx.lineTo(x0 + w, H - 30); ctx.stroke();
-        errs.forEach(function(e, i){ var bx = x0 + 6 + i * (w - 10) / 16, bh = (lg(e) + 16) / 18 * (H - 80), col = i + 1 === N ? C.red : "rgba(30,63,143,.55)"; ctx.fillStyle = col; ctx.fillRect(bx, H - 30 - Math.max(2, bh), Math.max(4, (w - 10) / 16 - 4), Math.max(2, bh)); ctx.fillStyle = "#5f6b7a"; ctx.font = "600 10px Mulish, system-ui"; ctx.textAlign = "center"; ctx.fillText(i + 1, bx + Math.max(4, (w - 10) / 16 - 4) / 2, H - 16); });
-        ctx.restore();
-      }
-      ro.set(0, U.cstr(cs, sn_, 3)); ro.set(1, fx(cs, 4)); ro.set(2, fx(sn_, 4));
-      ro.set(3, mode === "t" ? U.cstr(sx, sy, 4) : "—"); ro.set(4, mode === "t" ? (function(){ var e = Math.hypot(sx - cs, sy - sn_); return e < 1e-9 ? "< 10⁻⁹" : e < 0.01 ? e.toExponential(1).replace(".", ",") : fx(e, 3); })() : "—");
-    });
+  id: "um-c06-euler-exponentielle", ch: "c06", tag: "Nombres complexes",
+  titre: "La formule d'Euler : cercle, cosinus, sinus et série de Taylor",
+  resume: "Le point e<sup>iθ</sup> tourne sur le cercle unité ; avec θ en longueur, il dessine une hélice dont les deux ombres sont cos θ et sin θ. La série de Taylor retombe sur le même point.",
+  but: "Mode « Cercle et projections » : glisse θ, puis fais tourner la figure. De face, un cercle ; de côté, sin θ ; d'en haut, cos θ. Mode « Série de Taylor » : ajoute les termes (iθ)ᵏ/k! un à un ; la ligne brisée tourne d'un quart de tour à chaque terme et s'enroule sur e<sup>iθ</sup>.",
+  aRetenir: "e<sup>iθ</sup> = cos θ + i sin θ (Euler). En particulier e<sup>iπ</sup> = −1, e<sup>iπ/2</sup> = i, |e<sup>iθ</sup>| = 1. Produit : e<sup>iα</sup>e<sup>iβ</sup> = e<sup>i(α+β)</sup>.",
+  piege: "e<sup>iθ</sup> est périodique de période 2π : e<sup>iθ</sup> = e<sup>i(θ+2π)</sup>. θ s'exprime en radians (180° = π rad).",
+  build: function(k, S){
+    var VH = 612, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 30, FACE = [0, 0], COTE = [PI / 2, 0], HAUT = [PI / 2, PI / 2], VOL = [0.92, 0.36], VUES = {f: FACE, s: COTE, h: HAUT, v: VOL};
+    var st = {md: "c", th: 1, n: 3, nf: 3, a: VOL[0], b: VOL[1], vise: null, tc: PI, run: false, drag: null, vu: false, T: 0, wake: 6, box: null};
+    function der(){ return k.ctrl.lastElementChild; }
+    var md = k.seg("Mode", [["c", "Cercle et projections"], ["t", "Série de Taylor"]], "c", function(v){ stop(); st.md = v; st.nf = st.n; st.box = null; voir(); });
+    var sl = k.slider("Angle θ", -LIM, LIM, 0.01, 1, "rad", function(v){ stop(); st.run = false; st.th = v; }), sn = k.slider("Nombre de termes N", 1, 16, 1, 3, "", function(v){ stop(); st.n = v; }), cN = der();
+    var vu = k.seg("Vue", [["v", "En volume"], ["f", "De face"], ["s", "De côté"], ["h", "D'en haut"]], "v", function(v){ stop(); st.vise = VUES[v]; }), cV = der();
+    k.button("▶ Animer θ", function(){ var z = st.run; stop(); st.run = !z; }, true); k.button("θ = π", function(){ stop(); st.run = false; st.th = PI; sync(); });
+    var demo = D.demo(k, function(){ st.run = false; st.vise = null; drive(0); });
+    var ro = k.readouts(["e^(iθ)", "cos θ", "sin θ", "Somme S<sub>N</sub>", "Écart |S<sub>N</sub> − e<sup>iθ</sup>|"]), nt = D.note(k);
+    function voir(){ cN.style.display = st.md === "t" ? "" : "none"; cV.style.display = st.md === "c" ? "" : "none"; }
+    function sync(){ if (sl.value !== st.th) sl.set(st.th); if (sn.value !== st.n) sn.set(st.n); if (md.value !== st.md){ md.set(st.md); voir(); } }
+    function stop(){ if (demo.on){ if (Math.abs(st.th - PI) > 1e-6) st.th = Math.round(st.th * 100) / 100; st.n = D.clamp(Math.round(st.nf) || 1, 1, 16); var q = ""; ["v", "f", "s", "h"].forEach(function(z){ if (Math.abs(st.a - VUES[z][0]) + Math.abs(st.b - VUES[z][1]) < 0.05) q = z; }); if (!q){ q = "v"; st.vise = VOL; } vu.set(q); sync(); } demo.stop(); }
+    /* termes (iθ)^k/k! et sommes partielles */
+    function serie(th, n){ var P = [[0, 0]], tr = 1, ti = 0, x = 0, y = 0, j, a; for (j = 0; j < n; j++){ x += tr; y += ti; P.push([x, y]); a = -ti * th / (j + 1); ti = tr * th / (j + 1); tr = a; } return P; }
+    function ecart(th, n){ var q = serie(th, n)[n]; return Math.hypot(q[0] - Math.cos(th), q[1] - Math.sin(th)); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    var VT = [[0, FACE], [4, VOL, 5.6], [6.4, COTE, 7.3], [8.7, HAUT, 9.6], [11, VOL, 12], [13.5, FACE, 14.3]], NT = [0, 19.1, 19.9, 20.8, 21.6, 22.3, 23, 23.6, 24.2, 24.7, 25.2, 25.6, 26, 26.4];
+    function drive(t){ var i, p = FACE, q = FACE, u = 1; VT.forEach(function(z, j){ if (t >= z[0]){ q = z[1]; p = j ? VT[j - 1][1] : q; u = z[2] ? D.ease(D.u(t, z[0], z[2])) : 1; } }); st.a = D.lerp(p[0], q[0], u); st.b = D.lerp(p[1], q[1], u); st.tc = PI;
+      st.md = t < 18.5 ? "c" : "t"; st.th = t < 11 ? 2 * PI * D.clamp(t / 11, 0, 1) : t < 14.3 ? 2 * PI : PI * D.ease(D.u(t, 14.4, 16)); if (t >= 18.5) st.th = PI;
+      st.nf = 0; for (i = 1; i < NT.length; i++) st.nf += D.ease(D.u(t, NT[i] - 0.25, NT[i] + 0.3)); if (t < 18.5) st.nf = 3; st.n = D.clamp(Math.floor(st.nf + 0.01), 1, 16); sync(); }
+    function titre(t){ return D.titre(t, [[0, "e^{iθ} : où est ce nombre ?", ["θ est un angle, en radians"]], [1.5, [["Sur le cercle, à l'angle θ", D.RED]], ["il tourne, toujours à distance 1 de O : |e^{iθ}| = 1", "il tourne, à distance 1 de O"]],
+        [4, [["Avec θ en longueur : une hélice", D.VI]], ["on avance de θ en même temps qu'on tourne", "on avance pendant qu'on tourne"]], [6.5, [["De côté : sin θ", D.GREEN]], ["la partie imaginaire du point, entre −1 et 1"]], [8.8, [["D'en haut : cos θ", D.BLUE]], ["la partie réelle du même point"]],
+        [11, [["e^{iθ} = ", D.INK], ["cos θ", D.BLUE], [" + i ", D.INK], ["sin θ", D.GREEN]], ["formule d'Euler : un seul point, deux ombres"]], [14.3, "Et pour θ = π ?", ["π radians : un demi-tour"]], [16, [["e^{iπ} = −1", D.RED]], ["cos π = −1 et sin π = 0"]],
+        [18.5, "Et sans dessiner de cercle ?", ["série de Taylor : 1 + iπ + (iπ)^{2}/2! + (iπ)^{3}/3! + …", "on additionne 1 + iπ + (iπ)^{2}/2! + …"]], [20.6, "Un quart de tour par terme", ["× i à chaque fois : à droite, en haut, à gauche, en bas", "× i à chaque fois fait tourner de 90°"]],
+        [23.4, "Et les pas raccourcissent", ["en bleu la série de cos π, en vert celle de sin π", "bleu : cos π ; vert : sin π"]], [26.5, [["13 termes : −1, à 0,001 près", D.RED]], ["l'écart passe sous 0,001 : on retombe sur e^{iπ}", "on retombe sur e^{iπ} = −1"]]]); }
+    /* ---- gestes ---- */
+    function cap(v){ return D.clamp(Math.round(v * 100) / 100, -LIM, LIM); }
+    c.pointer(function(type, q){ var p = V.pt(q), z = null; if (!G.ax) return; if (type !== "move") st.wake = 6;
+      if (type === "move" || type === "down"){ if (G.pt && Math.hypot(p.x - G.pt[0], p.y - G.pt[1]) < 24) z = "p"; else if (p.y > G.yb){ z = st.md === "t" ? "n" : "t"; } else if (st.md === "c" && p.y > 90) z = "r"; }
+      if (type === "move"){ c.cv.style.cursor = z === "r" || z === "p" ? "grab" : z === "t" ? "ew-resize" : z ? "pointer" : "default"; return; }
+      if (type === "down"){ if (!z) return; stop(); st.drag = z; st.p0 = p; st.vise = null; if (z !== "r") st.run = false; if (z === "p") st.da = null; }
+      if (type === "up"){ st.drag = null; k.redraw(); return; } if (!st.drag) return; z = st.drag;
+      if (z === "t") st.th = cap(G.ax(p.x)); else if (z === "n") st.n = D.clamp(Math.round(G.ax(p.x)), 1, 16);
+      else if (z === "p"){ var a = Math.atan2(G.o[1] - p.y, p.x - G.o[0]); if (st.da !== null){ var d = a - st.da; d -= 2 * PI * Math.round(d / (2 * PI)); st.th = cap(st.th + d); } st.da = a; }
+      else if (type === "drag"){ st.a = D.clamp(st.a + (p.x - st.p0.x) * 0.008, 0, PI / 2); st.b = D.clamp(st.b + (p.y - st.p0.y) * 0.008, 0, PI / 2); st.p0 = p; st.vu = true; vu.set(""); }
+      sync(); k.redraw(); });
+    function perle(ctx, x, y, r, col){ D.raw(ctx, function(){ var cn = D.nt(ctx, col); ctx.save(); if (!D.dk(ctx)){ ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; } D.disc(ctx, x, y, r, cn); ctx.restore(); D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.15, [[0, D.shade(cn, 0.62)], [0.45, cn], [1, D.shade(cn, -0.26)]])); }); }
+    function cs(a, b){ var q = function(v){ return D.nz(Math.abs(v), 3); }, A = Math.abs(a) < 5e-10 ? 0 : a, B = Math.abs(b) < 5e-10 ? 0 : b, ex = Math.abs(A - +A.toFixed(3)) < 1e-9 && Math.abs(B - +B.toFixed(3)) < 1e-9; if (Math.abs(A) < 5e-4) A = 0; if (Math.abs(B) < 5e-4) B = 0; var t = !B ? (A < 0 ? "−" : "") + q(A) : (A ? (A < 0 ? "−" : "") + q(A) + (B < 0 ? " − " : " + ") : B < 0 ? "−" : "") + (q(B) === "1" ? "" : q(B)) + "i"; return (ex ? "= " : "≈ ") + t; }
+    function sg(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? "= " : "≈ "; }
+    function angle(){ return Math.abs(st.th - PI) < 1e-6 ? "θ = π rad = 180°" : Math.abs(st.th - 2 * PI) < 1e-6 ? "θ = 2π rad = 360°" : "θ = " + D.nz(st.th, 2) + " rad " + (st.th === 0 ? "= 0°" : "≈ " + D.nz(st.th * 180 / PI, 1) + "°"); }
+    function terme(j){ var x = Math.abs(st.th - PI) < 1e-6 ? "π" : "θ", f = [1, 1, 2, 6, 24, 120, 720, 5040, 40320][j]; return ["", "i", "−", "−i"][j % 4] + (j === 0 ? "1" : j === 1 ? x : x + "^{" + j + "}/" + (f > 999 ? j + "!" : f)); }
+    function er(e){ return e < 1e-9 ? "< 10⁻⁹" : e < 0.001 ? "≈ " + D.nz(e / Math.pow(10, Math.floor(Math.log10(e))), 1) + "·10" + String(Math.floor(Math.log10(e))).replace("-", "⁻").replace(/\d/g, function(z){ return "⁰¹²³⁴⁵⁶⁷⁸⁹".charAt(+z); }) : "≈ " + D.nz(e, 3); }
+    /* ---- image complète ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, th = st.th, co = Math.cos(th), si = Math.sin(th), ta = st.md === "t", i, j, N = D.clamp(Math.floor(st.nf + 0.01), 1, 16);
+      var hb = ta ? 158 : 92, y0 = 90, hs = VH - 10 - hb - 8 - y0, yb = y0 + hs + 8; G.yb = yb; G.pt = null;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (!ta) D.head(ctx, W, [["e^{iθ} " + sg(co, 3).charAt(0) + " ", D.INK]].concat(pieces(co, si)), ["cos θ + i sin θ, avec " + angle(), "avec " + angle()]);
+      else { var S0 = serie(th, N)[N], e0 = ecart(th, N), som = []; for (j = 0; j < Math.min(N, 4); j++){ var tj = terme(j); som.push(j ? (tj.charAt(0) === "−" ? " − " + tj.slice(1) : " + " + tj) : tj); } D.head(ctx, W, [["S_{" + N + "} ", D.RED], [cs(S0[0], S0[1]), D.RED]], [(N > 1 ? N + " termes : " : "1 terme : ") + som.join("") + (N > 4 ? " + …" : "") + " ; écart " + er(e0), "écart " + er(e0) + " avec e^{iθ}"]); }
+      function pieces(a, b){ var A = Math.abs(a) < 5e-4 ? 0 : a, B = Math.abs(b) < 5e-4 ? 0 : b; if (!B) return [[(A < 0 ? "−" : "") + D.nz(Math.abs(A), 3), D.BLUE]]; var L = A ? [[(A < 0 ? "−" : "") + D.nz(Math.abs(A), 3), D.BLUE], [B < 0 ? " − " : " + ", D.INK]] : B < 0 ? [["−", D.GREEN]] : [], q = D.nz(Math.abs(B), 3); return L.concat([[(q === "1" ? "" : q) + "i", D.GREEN]]); }
+      D.card(ctx, 10, y0, W - 20, hs); ctx.save(); D.rr(ctx, 11, y0 + 1, W - 22, hs - 2, 12); ctx.clip();
+      if (ta) plan(); else helice(); ctx.restore(); if (ta) barres(); else regle(); V.end();
+
+      /* ---- mode cercle : hélice et ses deux ombres. (θ, Re, Im), face : Re à droite, Im en haut, θ vers nous ---- */
+      function helice(){ var MUR = 1.36, SOL = -1.36, L = D.clamp((W - 52) / (hs - 78) * 2.42, 2.42, 3.6), la = L / (2 * PI), ca = Math.cos(st.a), sa = Math.sin(st.a), cb = Math.cos(st.b), sb = Math.sin(st.b), w0 = st.tc - PI, w1 = st.tc + PI;
+        function P(v, re, im){ var z = -re * sa + (v - st.tc) * la * ca; return [re * ca + (v - st.tc) * la * sa, -(im * cb - z * sb), z * cb + im * sb]; }
+        var x0 = 9, x1 = -9, u0 = 9, u1 = -9; [w0, w1].forEach(function(v){ [[-1.1, SOL], [MUR, SOL], [MUR, 1.1], [-1.1, 1.1]].forEach(function(q){ if (q[0] < 0 && q[1] > 0) q = [-0.8, 0.8]; var p = P(v, q[0], q[1]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); u0 = Math.min(u0, p[1]); u1 = Math.max(u1, p[1]); }); });
+        var s = Math.min((W - 52) / (x1 - x0), (hs - 78) / (u1 - u0)), cx = W / 2 - s * (x0 + x1) / 2, cy = y0 + hs / 2 + 1 - s * (u0 + u1) / 2, de = function(p){ return [cx + p[0] * s, cy + p[1] * s, p[2]]; }, E = function(v, re, im){ return de(P(v, re, im)); };
+        function quad(Q, col, al){ ctx.beginPath(); Q.forEach(function(q, n){ if (n) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, col), al); ctx.fill(); }); }
+        /* sol et mur, quadrillés */
+        quad([E(w0, -1.1, SOL), E(w1, -1.1, SOL), E(w1, MUR, SOL), E(w0, MUR, SOL)], D.BLUE, dk ? 0.16 : 0.09); quad([E(w0, MUR, SOL), E(w1, MUR, SOL), E(w1, MUR, 1.1), E(w0, MUR, 1.1)], D.GREEN, dk ? 0.16 : 0.09);
+        [-1, 0, 1].forEach(function(r){ D.line(ctx, [E(w0, r, SOL), E(w1, r, SOL)], D.rgba(D.BLUE, r ? 0.22 : 0.5), 1.2); D.line(ctx, [E(w0, MUR, r), E(w1, MUR, r)], D.rgba(D.GREEN, r ? 0.22 : 0.5), 1.2); });
+        for (i = 0; i <= 4; i++){ var v = w0 + i * PI / 2; D.line(ctx, [E(v, -1.1, SOL), E(v, MUR, SOL)], D.rgba(D.BLUE, 0.2), 1); D.line(ctx, [E(v, MUR, SOL), E(v, MUR, 1.1)], D.rgba(D.GREEN, 0.2), 1); }
+        D.line(ctx, [E(w0, -1.1, SOL), E(w0, MUR, SOL), E(w1, MUR, SOL)], D.rgba(D.BLUE, 0.55), 1.6); D.line(ctx, [E(w0, MUR, SOL), E(w0, MUR, 1.1)], D.rgba(D.GREEN, 0.55), 1.6);
+        /* axe θ et graduations */
+        D.line(ctx, [E(w0, 0, 0), E(w1, 0, 0)], D.MUT, 1.6); var gr = D.u(sa, 0.55, 0.85), noms = st.tc > 0 ? ["0", "π/2", "π", "3π/2", "2π"] : ["−2π", "−3π/2", "−π", "−π/2", "0"];
+        if (gr > 0.3){ ctx.save(); ctx.globalAlpha = gr; for (i = 0; i <= 4; i++){ var g = E(w0 + i * PI / 2, 0, 0); D.line(ctx, [[g[0], g[1] - 4], [g[0], g[1] + 4]], D.MUT, 1.8); } ctx.restore(); }
+        /* ombres, puis hélice triée du fond vers l'avant */
+        function courbe(f, v0, v1, col, w, al){ if (Math.abs(v1 - v0) < 1e-4) return; var Q = [], n = Math.max(2, Math.ceil(Math.abs(v1 - v0) * 14)); for (var q = 0; q <= n; q++) Q.push(f(D.lerp(v0, v1, q / n))); ctx.save(); ctx.globalAlpha = al; D.line(ctx, Q, col, w); ctx.restore(); }
+        var fs = function(v){ return E(v, Math.cos(v), SOL); }, fm = function(v){ return E(v, MUR, Math.sin(v)); }, fh = function(v){ return E(v, Math.cos(v), Math.sin(v)); }, o = D.clamp(0, w0, w1);
+        courbe(fs, w0, w1, D.BLUE, 2.4, 0.3); courbe(fm, w0, w1, D.GREEN, 2.4, 0.3); var tv = D.clamp(th, w0, w1); courbe(fs, o, tv, D.BLUE, 4, 1); courbe(fm, o, tv, D.GREEN, 4, 1);
+        var vc = D.VI; vc = D.mix(vc, D.GREEN, D.u(sa * cb, 0.93, 0.995)); vc = D.mix(vc, D.BLUE, D.u(sa * sb, 0.93, 0.995)); var SG = [], n = 96, prof = Math.max(0.2, L / 2 * Math.abs(ca * cb) + Math.abs(sa) + Math.abs(sb)); for (i = 0; i < n; i++){ var va = D.lerp(w0, w1, i / n), vb = D.lerp(w0, w1, (i + 1) / n), fait = tv >= o ? (va >= o - 1e-9 && va < tv) : (vb <= o + 1e-9 && vb > tv); if (fait && vb > tv && tv >= o) vb = tv; if (fait && tv < o && va < tv) va = tv; var A = fh(va), B = fh(vb); SG.push([(A[2] + B[2]) / 2, A, B, fait]); }
+        var Oc = E(tv, 0, 0), M = fh(tv), pS = fs(tv), pM = fm(tv), cerc = [], fac = D.u(1 - sa * 0.9 - sb * 0.6, 0.1, 0.6); for (i = 0; i <= 72; i++) cerc.push(E(tv, Math.cos(i * PI / 36), Math.sin(i * PI / 36)));
+        function disque(){ quad(cerc, "#7186a3", dk ? 0.2 : 0.13); D.line(ctx, cerc, D.rgba(D.INK, 0.5), 2); }
+        SG.sort(function(a, b){ return a[0] - b[0]; }); var avant = ca * cb > 0.05 || sa * cb > 0.02; disque();
+        if (st.a < 0.25 && st.b < 0.25){ D.line(ctx, [E(tv, -1.12, 0), E(tv, 1.12, 0)], D.MUT, 1.5); D.line(ctx, [E(tv, 0, -1.12), E(tv, 0, 1.12)], D.MUT, 1.5); }
+        SG.forEach(function(g){ var q = D.u(g[0], -prof, prof); D.raw(ctx, function(){ var cn = D.nt(ctx, vc); ctx.save(); ctx.globalAlpha = g[3] ? 1 : 0.2; D.line(ctx, [g[1], g[2]], g[3] ? D.shade(cn, dk ? -0.45 * (1 - q) : 0.5 * (1 - q)) : cn, g[3] ? 3.4 + 2.4 * q : 2.4); ctx.restore(); }); });
+        /* point courant : deux composantes et leurs ombres */
+        D.line(ctx, [M, pS], D.BLUE, 1.8, [5, 4]); D.line(ctx, [M, pM], D.GREEN, 1.8, [5, 4]); var R0 = E(tv, co, 0); ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * fac; D.line(ctx, [Oc, R0], D.BLUE, 5.5); D.line(ctx, [R0, M], D.GREEN, 5.5); ctx.restore();
+        if (fac > 0.5){ ctx.save(); ctx.globalAlpha = D.u(fac, 0.5, 1); var ar = [], m = Math.max(2, Math.ceil(Math.abs(th) * 12)); for (i = 0; i <= m; i++) ar.push(E(tv, (0.24 + 0.012 * Math.abs(th) * i / m) * Math.cos(th * i / m), (0.24 + 0.012 * Math.abs(th) * i / m) * Math.sin(th * i / m))); D.line(ctx, ar, D.OTX, 2.6); var lt = E(tv, 0.43 * Math.cos(th / 2), 0.43 * Math.sin(th / 2)); if (Math.abs(th) > 0.55) D.T(ctx, "θ", lt[0], lt[1], {s: 17, w: 800, c: D.OTX, halo: true}); ctx.restore(); }
+        D.arrow(ctx, Oc[0], Oc[1], M[0], M[1], D.INK, 3.2, 13); perle(ctx, pS[0], pS[1], 7, D.BLUE); perle(ctx, pM[0], pM[1], 7, D.GREEN); perle(ctx, M[0], M[1], 9.5, D.RED); D.disc(ctx, Oc[0], Oc[1], 3.4, D.INK);
+        if (gr > 0.3){ ctx.save(); ctx.globalAlpha = gr; for (i = 0; i <= 4; i++){ g = E(w0 + i * PI / 2, 0, 0); var vi = w0 + i * PI / 2, va0 = cb > 0.7 ? Math.sin(vi) : Math.cos(vi), pe = cb > 0.7 ? Math.cos(vi) : -Math.sin(vi), gx = sa > 0.97 && Math.abs(va0) < 0.1 ? D.clamp(g[0] + (pe > 0 ? 14 : -14), 22, W - 26) : g[0]; if (Math.abs(g[0] - Oc[0]) > 24) D.T(ctx, noms[i], gx, g[1] + 15, {s: 13.5, w: 800, c: D.MUT, halo: true}); } ctx.restore(); }
+        var mx = M[0] - Oc[0], my = M[1] - Oc[1], ml = Math.hypot(mx, my), ux = ml > 25 ? mx / ml : 0, uy = ml > 25 ? my / ml : -1, ex = M[0] + ux * 27, ey = M[1] + uy * 23; if (ex < 30 || ex > W - 34){ ex = D.clamp(ex, 30, W - 34); ey = M[1] - 24; } D.T(ctx, on && t < 1.5 ? "?" : "e^{iθ}", ex, ey, {s: 18, w: 800, c: D.RED, halo: true});
+        D.T(ctx, "sur le mur : sin θ", W - 22, y0 + 17, {s: 14.5, w: 800, a: "right", c: D.GREEN, halo: true}); D.T(ctx, "sur le sol : cos θ", 22, y0 + hs - 16, {s: 14.5, w: 800, a: "left", c: D.BLUE, halo: true});
+        G.o = Oc; if (st.a < 0.25 && st.b < 0.25) G.pt = M; if (!on && !st.vu && !G.pt) D.T(ctx, "glisse pour tourner", W - 22, y0 + hs - 16, {s: 13, w: 700, a: "right", c: D.MUT, halo: true}); if (G.pt && !on) D.appel(ctx, M[0], M[1], 12, D.RED, st.T); }
+      function regle(){ D.card(ctx, 10, yb, W - 20, hb); var L = 32, R = W - 32, yl = yb + 48, X = function(v){ return L + (v + LIM) / (2 * LIM) * (R - L); }; G.ax = function(p){ return (p - L) / (R - L) * 2 * LIM - LIM; };
+        D.fit(ctx, [angle()], 23, yb + 18, W - 120, {s: 15, w: 800, a: "left", c: D.OTX}); if (!on) D.T(ctx, "glisse θ", W - 23, yb + 18, {s: 13, w: 700, a: "right", c: D.MUT});
+        D.raw(ctx, function(){ D.rr(ctx, L - 4, yl - 4, R - L + 8, 8, 4); ctx.fillStyle = dk ? "#2b3c5a" : "#dbe3ed"; ctx.fill(); var z = X(0), x = X(th); D.rr(ctx, Math.min(z, x), yl - 4, Math.abs(x - z), 8, 2); ctx.fillStyle = D.nt(ctx, D.ORANGE); ctx.fill(); });
+        [-2, -1, 0, 1, 2].forEach(function(m){ D.line(ctx, [[X(m * PI), yl + 8], [X(m * PI), yl + 14]], D.MUT, 2); D.T(ctx, m === 0 ? "0" : (m < 0 ? "−" : "") + (Math.abs(m) === 1 ? "" : Math.abs(m)) + "π", X(m * PI), yl + 24, {s: 13, w: 700, c: D.MUT}); }); perle(ctx, X(th), yl, 10, D.ORANGE); if (!on) D.appel(ctx, X(th), yl, 11, D.ORANGE, st.T); }
+      /* ---- mode Taylor : ligne brisée des termes ---- */
+      function boite(){ var b = [Math.min(0, co), Math.max(1, co), Math.min(0, si), Math.max(0, si)]; serie(th, 16).forEach(function(q){ b[0] = Math.min(b[0], q[0]); b[1] = Math.max(b[1], q[0]); b[2] = Math.min(b[2], q[1]); b[3] = Math.max(b[3], q[1]); }); return b; }
+      function plan(){ var B = boite(), s1 = Math.min((W - 110) / (B[1] - B[0]), (hs - 84) / (B[3] - B[2])); s1 = Math.min(s1, (hs - 60) / 2); var T0 = [s1, (B[0] + B[1]) / 2, (B[2] + B[3]) / 2]; if (!st.box || on) st.box = T0; else st.box = st.box.map(function(v, i){ var d = T0[i] - v; return Math.abs(d) < 0.002 * Math.abs(T0[i]) + 1e-4 ? T0[i] : v + d * 0.25; }); if (st.box.some(function(v, i){ return v !== T0[i]; })) st.wake = Math.max(st.wake, 0.5);
+        var s = st.box[0], cx = W / 2 - s * st.box[1], cy = y0 + hs / 2 + 4 + s * st.box[2], X = function(v){ return cx + v * s; }, Y = function(v){ return cy - v * s; }, pas = D.nice(46 / s); if (pas < 0.5) pas = 0.5;
+        D.raw(ctx, function(){ var gcol = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)", v; for (v = Math.ceil((10 - cx) / s / pas) * pas; X(v) < W; v += pas) D.line(ctx, [[X(v), y0], [X(v), y0 + hs]], gcol, 1); for (v = Math.ceil((cy - y0 - hs) / s / pas) * pas; Y(v) > y0; v += pas) D.line(ctx, [[10, Y(v)], [W, Y(v)]], gcol, 1); });
+        D.line(ctx, [[10, Y(0)], [W - 10, Y(0)]], D.rgba("#7186a3", 0.75), 1.5); D.line(ctx, [[X(0), y0], [X(0), y0 + hs]], D.rgba("#7186a3", 0.75), 1.5); D.T(ctx, "Re", W - 24, D.clamp(Y(0) + 13, y0 + 30, y0 + hs - 12), {s: 13, w: 800, c: D.MUT, halo: true}); D.T(ctx, "Im", X(0) + (X(0) > W - 60 ? -14 : 14), y0 + 16, {s: 13, w: 800, c: D.MUT, halo: true});
+        ctx.save(); ctx.fillStyle = D.rgba("#7186a3", 0.1); ctx.strokeStyle = D.rgba(D.INK, 0.5); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(0), Y(0), s, 0, 2 * PI); ctx.fill(); ctx.stroke(); ctx.restore(); var C = [X(co), Y(si)]; G.pt = C; G.o = [X(0), Y(0)];
+        D.line(ctx, [[X(0), Y(0)], C], D.rgba(D.INK, 0.35), 1.8, [5, 4]); var Q = serie(th, 16), lab = [], fx = Math.min(16, st.nf), nb = Math.max(1, Math.ceil(fx - 1e-6));
+        for (j = 0; j < nb; j++){ var f = Math.min(1, fx - j), a = Q[j], b = [D.lerp(a[0], Q[j + 1][0], f), D.lerp(a[1], Q[j + 1][1], f)], col = j % 2 ? D.GREEN : D.BLUE, lg = Math.hypot(b[0] - a[0], b[1] - a[1]) * s; if (lg > 1) D.arrow(ctx, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), col, lg > 26 ? 4.4 : 2.6, Math.min(13, lg * 0.6)); if (lg > (j % 2 ? 34 : D.tw(ctx, terme(j), 15, 800) + (j ? 12 : 8)) && f > 0.6 && j < 9) lab.push([j, (X(a[0]) + X(b[0])) / 2, (Y(a[1]) + Y(b[1])) / 2, col]); }
+        lab.forEach(function(z){ if (z[1] < 18 || z[1] > W - 18 || z[2] < y0 + 8 || z[2] > y0 + hs - 8) return; var tx = terme(z[0]), w = D.tw(ctx, tx, 15, 800), sgn = z[0] % 2 ? (z[1] >= C[0] ? 1 : -1) : (z[2] > C[1] + 4 ? 1 : -1); if (z[0] === 0) sgn = si >= 0 ? 1 : -1; var xl = z[1] + sgn * (w / 2 + 9); if (z[0] % 2 && (xl - w / 2 < 22 || xl + w / 2 > W - 22)) sgn = -sgn; D.T(ctx, tx, z[0] % 2 ? D.clamp(z[1] + sgn * (w / 2 + 9), 22 + w / 2, W - 22 - w / 2) : z[1], z[0] % 2 ? z[2] : D.clamp(z[2] + sgn * 15, y0 + 14, y0 + hs - 14), {s: 15, w: 800, c: z[3], halo: true}); });
+        var F = [D.lerp(Q[nb - 1][0], Q[nb][0], Math.min(1, fx - nb + 1)), D.lerp(Q[nb - 1][1], Q[nb][1], Math.min(1, fx - nb + 1))], dx = X(F[0]) - C[0], dy = Y(F[1]) - C[1];
+        ctx.save(); ctx.strokeStyle = D.RED; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(C[0], C[1], 10.5, 0, 2 * PI); ctx.stroke(); ctx.restore(); perle(ctx, X(F[0]), Y(F[1]), 6.5, D.RED);
+        var pr = Math.hypot(dx, dy) < 30, hv = si * (Math.abs(th) > 2.6 ? 1 : 1), et = Math.abs(th - PI) < 1e-6 ? "e^{iπ} = −1" : "e^{iθ}", we = D.tw(ctx, et, 17, 800), ex = C[0] - 16 - we / 2; D.T(ctx, et, D.clamp(ex, 20 + we / 2, W - 20 - we / 2), D.clamp(C[1] + (co < -0.3 || si < 0 ? -17 : 19), y0 + 34, y0 + hs - 14), {s: 17, w: 800, c: D.RED, halo: true});
+        if (!pr && fx > 0.98) D.T(ctx, "S_{" + Math.max(1, N) + "}", D.clamp(X(F[0]) + (F[0] < 0 ? -18 : 18), 30, W - 30), D.clamp(Y(F[1]) + (F[1] < 0 ? 17 : -17), y0 + 16, y0 + hs - 16), {s: 15, w: 800, c: D.INK, halo: true}); if (!on) D.appel(ctx, C[0], C[1], 12, D.RED, st.T); }
+      /* écart selon N, échelle logarithmique */
+      function barres(){ D.card(ctx, 10, yb, W - 20, hb); var L = 52, R = W - 20, T = yb + 34, Bm = yb + hb - 24, lo = -9, hi = 2, pw = (R - L) / 16, Yl = function(v){ return Bm - (D.clamp(v, lo, hi) - lo) / (hi - lo) * (Bm - T); }; G.ax = function(p){ return (p - L) / pw + 0.5; };
+        D.fit(ctx, ["écart entre S_{N} et e^{iθ}, selon N (échelle log)", "écart selon N (échelle log)"], 23, yb + 17, W - 46, {s: 14, w: 800, a: "left"}); [[1, "10"], [0, "1"], [-3, "10^{−3}"], [-6, "10^{−6}"], [-9, "10^{−9}"]].forEach(function(g){ if (g[0] === 1) return; D.raw(ctx, function(){ D.line(ctx, [[L, Yl(g[0])], [R, Yl(g[0])]], dk ? "rgba(130,160,210,.2)" : "rgba(19,35,58,.1)", 1); }); D.T(ctx, g[1], L - 7, Yl(g[0]), {s: 13.6, w: 700, c: D.MUT, a: "right"}); });
+        for (var q = 1; q <= 16; q++){ var e = ecart(th, q), vu2 = !on || q <= N, x = L + (q - 0.5) * pw, yy = Yl(Math.log10(Math.max(e, 1e-16))), me = q === N; if (vu2){ D.raw(ctx, function(){ var cn = D.nt(ctx, me ? D.RED : D.BLUE); D.rr(ctx, x - pw * 0.36, yy, pw * 0.72, Math.max(2, Bm - yy), Math.min(4, (Bm - yy) / 2)); ctx.fillStyle = D.lin(ctx, x - pw * 0.36, 0, x + pw * 0.36, 0, [[0, D.shade(cn, 0.25)], [1, cn]]); ctx.globalAlpha *= me ? 1 : 0.55; ctx.fill(); ctx.globalAlpha /= me ? 1 : 0.55; }); } if (!mob || q % 2 || me && !(q % 2)) { if (!mob || me || Math.abs(q - N) > 1) D.T(ctx, q, x, Bm + 12, {s: me ? 14 : 12.5, w: me ? 800 : 700, c: me ? D.RED : D.MUT}); } } D.raw(ctx, function(){ D.line(ctx, [[L, Bm], [R, Bm]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); }
+      /* cases et note */
+      var SN = serie(th, N)[N], e1 = ecart(th, N), ca1 = on && (t < 11 || t >= 14.3 && t < 16); ro.set(0, ca1 ? "?" : cs(co, si).replace(/^= /, "")); ro.set(1, (sg(co, 4) + D.nz(Math.abs(co) < 5e-5 ? 0 : co, 4)).replace(/^= /, "")); ro.set(2, (sg(si, 4) + D.nz(Math.abs(si) < 5e-5 ? 0 : si, 4)).replace(/^= /, "")); ro.set(3, ta ? cs(SN[0], SN[1]).replace(/^= /, "") : "—"); ro.set(4, ta ? er(e1) : "—");
+      if (on) nt(t < 4 ? "Le point rouge a pour partie réelle cos θ (en bleu) et pour partie imaginaire sin θ (en vert). À droite et en bas, on voit déjà ses deux ombres." : t < 14.3 ? "La même figure, vue de face, de côté puis d'en haut : rien ne change, sauf l'endroit d'où tu regardes." : t < 18.5 ? "π radians = 180° : le point e<sup>iπ</sup> est diamétralement opposé à 1, donc e<sup>iπ</sup> = −1, ou e<sup>iπ</sup> + 1 = 0." : "e<sup>iπ</sup> = Σ (iπ)ᵏ/k!. Multiplier par i tourne de 90° : les termes vont à droite, en haut, à gauche, en bas. Le quotient de deux termes successifs, π/k, finit par être petit : la ligne brisée converge.");
+      else if (!ta) nt(Math.abs(th - PI) < 1e-6 ? "e<sup>iπ</sup> = −1 : un demi-tour sur le cercle unité." : "cos θ est l'ombre du point sur le sol, sin θ son ombre sur le mur. De face, on voit le cercle ; de côté, la sinusoïde ; d'en haut, le cosinus. Glisse la figure pour la faire tourner.", "ok");
+      else nt("Les termes bleus (k pair) s'additionnent en cos θ = 1 − θ²/2! + θ⁴/4! − …, les verts (k impair) en sin θ = θ − θ³/3! + θ⁵/5! − … " + (Math.abs(th) > 4 ? "Pour un grand θ, les premiers termes sont énormes : il faut plus de termes." : "Ajoute des termes, ou glisse le point rouge sur le cercle."), "ok");
+    }
+    voir(); drive(0); k.draw(function(){ st.wake = 6; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { var q = Math.min(1, dt * 6), tc = st.th < -1e-9 ? -PI : st.th > 1e-9 ? PI : st.tc >= 0 ? PI : -PI; if (Math.abs(tc - st.tc) > 0.01){ st.tc += (tc - st.tc) * Math.min(1, dt * 9); st.wake = Math.max(st.wake, 0.4); } else st.tc = tc;
+        if (st.vise){ st.a += (st.vise[0] - st.a) * q; st.b += (st.vise[1] - st.b) * q; st.wake = Math.max(st.wake, 0.4); if (Math.abs(st.vise[0] - st.a) + Math.abs(st.vise[1] - st.b) < 0.004){ st.a = st.vise[0]; st.b = st.vise[1]; st.vise = null; } }
+        if (st.nf !== st.n){ var d = st.n - st.nf, m = dt * Math.max(3, Math.abs(d) * 3); st.nf = Math.abs(d) <= m ? st.n : st.nf + (d > 0 ? m : -m); st.wake = Math.max(st.wake, 0.4); }
+        if (st.run && !st.drag){ var v = st.th + 0.8 * dt; if (v > LIM) v = -LIM; st.th = Math.round(v * 1000) / 1000; sync(); st.wake = 6; } }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 um-c06-euler-exponentielle> */
 
 (function(){
 "use strict";

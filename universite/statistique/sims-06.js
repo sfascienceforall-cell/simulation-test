@@ -221,95 +221,206 @@ SFA.sim({
   }
 });
 
+/* <v8 us-c06-ic-largeur> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : les patients, chacun sur sa tension, et l'intervalle de la moyenne par-dessus ; quand la foule grandit, la foule garde sa largeur et l'intervalle se resserre */
+var REF = {n: 25, s: 15, l: 0.95}, XB = 120, DX = 36;
 SFA.sim({
   id:"us-c06-ic-largeur", ch:"c06", tag:"Classique",
   titre:"Largeur d'un intervalle : n, niveau et dispersion",
-  resume:"Marge = t × s / √n : ce qui l'élargit, ce qui la resserre, et le coût d'une précision double.",
-  but:"Une pression moyenne observée de 120 mmHg sur n patients (les points). Modifie n (aussi en glissant le point rouge de la courbe), le niveau et l'écart-type s : l'intervalle s'élargit ou se resserre.",
+  resume:"Pour une marge 2 fois plus petite, il faut 4 fois plus de patients. Vois la foule grandir et l'intervalle se resserrer.",
+  but:"Une pression moyenne observée de 120 mmHg sur n patients, chacun posé sur sa valeur. Glisse un bord rouge de l'intervalle, ou le point de la courbe, pour changer n ; règle aussi le niveau et l'écart-type s : l'intervalle s'élargit ou se resserre.",
   aRetenir:"Marge = t<sub>1−α/2 ; n−1</sub> · s/√n. Pour diviser la marge par 2, il faut multiplier n par 4. Un niveau plus élevé ou une dispersion plus grande élargit l'intervalle.",
-  piege:"Un intervalle étroit ne prouve pas que l'échantillon est bien choisi : l'IC ne corrige aucun biais de sélection.",
+  piege:"Un intervalle étroit ne prouve pas que l'échantillon est bien choisi : l'IC ne corrige aucun biais de sélection. Et il encadre la moyenne de la population, pas les patients : la plupart d'entre eux sont en dehors.",
   build:function(k,S){
-    var a=UI.canvas(k,200,.42,250), c=UI.canvas(k,250,.58,330);
-    var n=k.slider("Taille n",5,400,1,25,"");
-    var s=k.slider("Écart-type s",5,40,1,15,"mmHg");
-    var lev=k.seg("Niveau",[[0.90,"90 %"],[0.95,"95 %"],[0.99,"99 %"]],0.95);
-    var ro=k.readouts(["Quantile t","Marge d'erreur","Intervalle","n pour diviser la marge par 2"]);
-    function marge(nn,l,ss){ return ST.tppf((1+l)/2,nn-1)*ss/Math.sqrt(nn); }
-    var lay={};
-    UI.drag(c,function(){ return lay.ax?[{id:"n",x:lay.ax.X(n.value),y:lay.ax.Y(marge(n.value,lev.value,s.value)),r:16}]:[]; },function(id,q){ n.set(UI.clamp(Math.round(lay.ax.ix(q.x)),5,400)); k.redraw(); });
-    k.draw(function(){
-      var m=marge(n.value,lev.value,s.value), x0=60, x1=180, N=n.value;
-      a.clear(); var L=24,R=a.W-24, y=a.H-46, X=function(v){ return L+(v-x0)/(x1-x0)*(R-L); };
-      UI.haxis(a,x0,x1,L,24,y,20,"pression systolique (mmHg)");
-      var cnt=Math.min(N,200);
-      for(var i=0;i<cnt;i++){ var z=UI.invPhi((i+0.5)/cnt), v=120+s.value*z, row=i%4; if(v>x0&&v<x1) S.draw.dot(a,X(v),y-10-row*7,cnt>100?2:2.8,S.draw.tint(P.mat,.55)); }
-      [0.90,0.95,0.99].forEach(function(l,j){ var mj=marge(N,l,s.value), act=l===lev.value; S.draw.line(a,X(120-mj),44+j*12,X(120+mj),44+j*12,act?P.red:S.draw.tint(P.grey,.55),act?6:3); if(act){ S.draw.line(a,X(120-mj),38+j*12,X(120-mj),50+j*12,P.red,2.5); S.draw.line(a,X(120+mj),38+j*12,X(120+mj),50+j*12,P.red,2.5);} });
-      S.draw.line(a,X(120),22,X(120),y,S.draw.tint(P.ink,.4),1.2,[4,4]); S.draw.label(a,"x̄ = 120",X(120)+6,12,{color:P.ink,align:"left",size:11.5});
-      S.draw.label(a,"± "+S.fmt(m,1),X(120+m)+8,44+[0.90,0.95,0.99].indexOf(lev.value)*12,{color:P.red,align:"left",size:12});
-      S.draw.legend(a,[[P.mat,"patients (étalement s)"],[P.red,"IC du niveau choisi"],[P.grey,"autres niveaux"]],a.W-8,6,{align:"right",box:false});
-      c.clear(); var ymax=Math.max(10,marge(5,lev.value,s.value)*1.05);
-      var ax=S.draw.axes(c,{x0:0,x1:400,y0:0,y1:ymax,xl:"effectif n",yl:"marge (mmHg)",stepX:50,t:24}); lay.ax=ax;
-      [0.90,0.95,0.99].forEach(function(l){ S.draw.fn(c,ax,function(x){ return marge(Math.max(5,x),l,s.value); },l===lev.value?P.mat:"#c8d0dc",l===lev.value?3:1.6); });
-      S.draw.line(c,ax.X(N),ax.Y(m),ax.X(N),ax.Y(0),S.draw.tint(P.red,.5),1.2,[3,3]); S.draw.line(c,ax.X(N),ax.Y(m),ax.X(0),ax.Y(m),S.draw.tint(P.red,.5),1.2,[3,3]);
-      if(4*N<=400){ S.draw.dot(c,ax.X(4*N),ax.Y(marge(4*N,lev.value,s.value)),5.5,P.amber); S.draw.label(c,"4n : marge ÷ 2",ax.X(4*N),ax.Y(marge(4*N,lev.value,s.value))-15,{color:P.amber,size:11}); }
-      S.draw.dot(c,ax.X(N),ax.Y(m),7.5,P.red);
-      S.draw.label(c,"99 %",ax.X(385),ax.Y(marge(385,0.99,s.value))-12,{color:"#6b7685",size:10.5,align:"right"}); S.draw.label(c,"90 %",ax.X(385),ax.Y(marge(385,0.90,s.value))+12,{color:"#6b7685",size:10.5,align:"right"});
-      UI.hint(c,"glisse le point rouge",c.W-90,ax.T+8,P.red);
-      ro.set(0,S.fmt(ST.tppf((1+lev.value)/2,n.value-1),3)); ro.set(1,"± "+S.fmt(m,2)+" mmHg");
-      ro.set(2,"["+S.fmt(120-m,1)+" ; "+S.fmt(120+m,1)+"]"); var n2=n.value; while(n2<100000&&marge(n2,lev.value,s.value)>m/2) n2++; ro.set(3,n2+" (≈ 4n = "+(4*n.value)+")");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 28.8, TB = {}, ZI = [], TON = [];
+    var st = {nf: 25, sf: 15, lf: [0.95, 0.95, 1], T: 0, wake: 9, drag: "", ic: 1, cb: 1, es: 1, q: 0, ym: 10, ng: 0};
+    var n = k.slider("Taille n", 5, 400, 1, 25, "", stop), s = k.slider("Écart-type s", 5, 40, 1, 15, "mmHg", stop), lev = k.seg("Niveau", [[0.90, "90 %"], [0.95, "95 %"], [0.99, "99 %"]], 0.95, function(v){ stop(); st.lf = [st.lv || 0.95, v, 0]; st.lv = v; });
+    k.button("4 fois plus de patients", function(){ stop(); n.set(Math.min(400, 4 * n.value)); }, true); k.button("Réglages de départ", function(){ stop(); n.set(25); s.set(15); lev.set(0.95); st.lf = [0.95, 0.95, 1]; st.lv = 0.95; });
+    var demo = D.demo(k, start), ro = k.readouts(["Quantile t", "Marge d'erreur", "Intervalle", "n pour diviser la marge par 2"]), nt = D.note(k);
+    /* suite de van der Corput passée dans la loi normale : quel que soit n, les n premiers patients forment un échantillon bien étalé */
+    (function(){ var r = ST.rng(8), i, a, f, v; for (i = 1; i <= 400; i++){ a = i; f = 0.5; v = 0; while (a){ v += f * (a & 1); a >>= 1; f /= 2; } ZI.push(ST.nppf(D.clamp(v, 0.004, 0.996)) + 0.22 * (r() - 0.5)); TON.push(D.TONS[Math.floor(4 * r())]); } })();
+    function quan(l, N){ var a = TB[l] || (TB[l] = {}); return a[N] || (a[N] = ST.tppf((1 + l) / 2, N - 1)); }
+    function marge(N, l, e){ return quan(l, N) * e / Math.sqrt(N); }
+    function mf(N){ return D.lerp(marge(N, st.lf[0], st.sf), marge(N, st.lf[1], st.sf), D.ease(st.lf[2])); }
+    function moitie(N, l){ var lo = N, hi = 4 * N, b = marge(N, l, 1) / 2, m; while (hi - lo > 1){ m = (lo + hi) >> 1; if (marge(m, l, 1) <= b) hi = m; else lo = m; } return hi; }
+    function stop(){ st.wake = 9; if (!demo.on) return; demo.stop(); n.set(Math.round(n.value)); s.set(Math.round(s.value)); st.lv = lev.value; st.lf = [lev.value, lev.value, 1]; st.ic = st.cb = st.es = 1; st.q = 0; st.ng = 0; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function pal(t, L){ var v = L[0][1]; L.forEach(function(z){ v = D.lerp(v, z[2], D.ease(D.u(t, z[0], z[0] + z[3]))); }); return v; }
+    function start(){ drive(0); }
+    function drive(t){ var N = pal(t, [[4.9, 25, 50, 1.2], [8.2, 0, 100, 1.2], [12.7, 0, 400, 1.6], [17.5, 0, 25, 0.9]]), e = pal(t, [[18.3, 15, 5, 1], [21.9, 0, 15, 0.8]]), u = D.u(t, 22.7, 23.6);
+      st.nf = N; st.ng = 1 - D.u(t, 0, 1.2); n.set(Math.round(N)); st.sf = e; s.set(Math.abs(e - Math.round(e)) < 0.01 ? Math.round(e) : e); lev.set(u > 0.5 ? 0.99 : 0.95); st.lf = [0.95, 0.99, u]; st.lv = lev.value;
+      st.ic = D.ease(D.u(t, 1.7, 2.5)); st.cb = D.ease(D.u(t, 0.5, 2.2)); st.es = D.u(t, 9.4, 9.8) * (1 - D.u(t, 17.3, 17.7)); st.q = t < 1.7 || t > 4.7 && t < 6.2 || t > 7.9 && t < 9.4 || t > 12.5 && t < 14.4 || t > 17.4 && t < 19.3 || t > 21.7 && t < 23.6 ? 1 : 0; }
+    function m1(N, e, l){ return D.fx(marge(N, l || 0.95, e), 1); }
+    function titre(t){ return D.titre(t, [[0, "Marge 2 fois plus petite ?", ["combien de patients en plus faut-il ?", "combien de patients en plus ?"]],
+        [1.7, [["Moyenne : 120 ± " + m1(25, 15) + " mmHg", D.RED]], ["25 patients, écart-type s = 15 mmHg, niveau 95 %", "25 patients, s = 15, niveau 95 %"]],
+        [4.7, "Et avec 50 patients ?", ["2 fois plus de patients : la moitié de 6,2 ?", "2 fois plus : la moitié de 6,2 ?"]],
+        [6.2, [["50 patients : ± " + m1(50, 15), D.OTX]], ["loin de la moitié : il faudrait ± 3,1", "pas la moitié : il faudrait ± 3,1"]],
+        [7.9, "Et avec 100 patients ?", ["4 fois plus qu'au départ"]],
+        [9.4, [["100 patients : ± " + m1(100, 15), D.RED]], ["4 fois plus de patients, marge 2 fois plus petite", "4 fois plus, marge divisée par 2"]],
+        [12.5, "Encore 4 fois plus ?", ["de 100 à 400 patients"]],
+        [14.4, [["400 patients : ± " + m1(400, 15), D.RED]], ["la marge suit 1/√{n} : la précision coûte cher", "la marge suit 1/√{n}"]],
+        [17.4, "25 patients plus semblables ?", ["écart-type s = 5 au lieu de 15 mmHg", "s = 5 au lieu de 15 mmHg"]],
+        [19.3, [["s = 5 : ± " + m1(25, 5), D.RED]], ["3 fois moins de dispersion, marge 3 fois plus petite", "marge 3 fois plus petite"]],
+        [21.7, "Et pour être sûr à 99 % ?", ["retour à s = 15, toujours 25 patients", "retour à s = 15, 25 patients"]],
+        [23.6, [["Niveau 99 % : ± " + m1(25, 15, 0.99), D.RED]], ["plus sûr, donc plus large : t passe de 2,06 à 2,80", "plus large : t passe de 2,06 à 2,80"]],
+        [26.2, [["Marge = t × s/√{n}", D.RED]], ["plus de patients, moins de dispersion : plus précis", "n grand, s petit : plus précis"]]]); }
+    /* ---- gestes : bord de l'intervalle, point de la courbe ---- */
+    c.pointer(function(type, q){ var z = V.pt(q), h = "", ax = G.ax; if (G.h) G.h.forEach(function(p, i){ if (Math.hypot(z.x - p[0], z.y - p[1]) < 22) h = i ? "d" : "g"; }); if (ax && !h && z.y > ax.T - 12 && z.y < ax.B + 14 && z.x > ax.L - 8 && z.x < ax.R + 8) h = "c";
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } st.wake = 9;
+      if (type === "down" && h){ stop(); st.drag = h; } if (type === "up"){ st.drag = ""; }
+      if (st.drag && type !== "up"){ if (st.drag === "c") n.set(D.clamp(Math.round(ax.ix(z.x)), 5, 400)); else { var m = Math.max(0.1, (st.drag === "d" ? 1 : -1) * (z.x - G.X(XB)) / G.ec), N = 5, hi = 400, mi; if (marge(5, lev.value, s.value) > m){ while (hi - N > 1){ mi = (N + hi) >> 1; if (marge(mi, lev.value, s.value) <= m) hi = mi; else N = mi; } N = hi; } n.set(N); } st.nf = n.value; }
+      k.redraw(); });
+    /* ---- dessin ---- */
+    function rang(N){ var a = ZI.slice(0, N), m = ST.mean(a), e = ST.sd(a); return a.map(function(z){ return (z - m) / e; }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, N = Math.round(st.nf), m = mf(D.clamp(N, 5, 400)), L = 24, R = W - 24, ec = (R - L) / (2 * DX), X = function(v){ return L + (v - XB + DX) * ec; }, i, j, q1 = st.q, ml = lev.value, rf = {m: marge(REF.n, REF.l, REF.s)}, diff = n.value !== REF.n || Math.abs(s.value - REF.s) > 0.01 || ml !== REF.l || on && st.lf[2] > 0; G.X = X; G.ec = ec;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else { var mv = marge(n.value, ml, s.value); D.head(ctx, W, [["120 ± " + D.fx(mv, 1) + " mmHg", D.RED]], ["n = " + n.value + ", s = " + s.value + ", niveau " + Math.round(ml * 100) + " % : de " + D.fx(XB - mv, 1) + " à " + D.fx(XB + mv, 1) + " mmHg", "n = " + n.value + ", s = " + s.value + ", niveau " + Math.round(ml * 100) + " %"]); }
+      /* ---- la foule, chacun sur sa tension ---- */
+      var ya = 90, ha = 296, B = ya + ha - 42, yi = ya + 56, T = yi + 18, zs = rang(Math.max(5, N)), q = Math.min(30, (R - L) / 11), ht = B - T, cols, mx, sf = st.sf; D.card(ctx, 10, ya, W - 20, ha);
+      for (; q > 3; q *= 0.965){ cols = {}; mx = 0; for (i = 0; i < zs.length; i++){ j = Math.round(zs[i] * sf * ec / q); cols[j] = (cols[j] || 0) + 1; mx = Math.max(mx, cols[j]); } if (mx * q * 0.98 <= ht) break; }
+      D.T(ctx, D.fx(N, 0) + " patients, chacun sur sa pression", 22, ya + 19, {s: mob ? 13 : 14, w: 800, a: "left"}); D.T(ctx, "s = " + Math.round(s.value) + (mob ? "" : " mmHg"), W - 22, ya + 19, {s: mob ? 13 : 14, w: 800, a: "right", c: D.VI});
+      /* bande de l'intervalle */
+      var xa = Math.max(L - 6, X(XB - m * st.ic)), xb = Math.min(R + 6, X(XB + m * st.ic)); if (st.ic > 0){ D.raw(ctx, function(){ var cr = D.nt(ctx, D.RED); ctx.fillStyle = D.lin(ctx, 0, yi, 0, B, [[0, D.rgba(cr, dk ? 0.38 : 0.24)], [1, D.rgba(cr, dk ? 0.18 : 0.1)]]); ctx.fillRect(xa, yi, xb - xa, B - yi); }); }
+      cols = {}; var horsG = 0, horsD = 0, r = q * 0.262; for (i = 0; i < Math.min(N, zs.length); i++){ j = Math.round(zs[i] * sf * ec / q); var x = X(XB) + j * q, li = cols[j] = (cols[j] || 0) + 1, ar = st.ng > 0 ? D.u((1 - st.ng) * (N + 8) - i, 0, 8) : 1; if (x - q * 0.46 < 12){ horsG++; continue; } if (x + q * 0.46 > W - 12){ horsD++; continue; } if (ar <= 0) continue; var y = B - 1 - 2.5 * r - (li - 1) * q * 0.98 - 60 * (1 - ar) * (1 - ar); D.perso(ctx, x, y, r, TON[i], {al: Math.min(1, ar * 2), nu: r < 2.6}); }
+      D.raw(ctx, function(){ D.line(ctx, [[L - 6, B], [R + 6, B]], dk ? "#8a97aa" : "#5f6b7a", 1.8); });
+      for (i = 90; i <= 150; i += 10) if (i !== 120 && (!mob || i % 20 === 10)){ D.line(ctx, [[X(i), B], [X(i), B + 4]], D.MUT, 1.4); D.T(ctx, i, X(i), B + 15, {s: 12.5, w: 600, c: D.MUT}); } D.line(ctx, [[X(XB), B - 2], [X(XB), B + 5]], D.INK, 2.4); D.T(ctx, "x̄ = 120", X(XB), B + 15, {s: 13.5, w: 800}); D.T(ctx, mob ? "pression (mmHg)" : "pression systolique (mmHg)", X(XB), B + 31, {s: 12.5, w: 700, c: D.MUT});
+      if (horsG) D.T(ctx, "+ " + horsG + (mob && horsG > 9 ? "" : " plus bas"), L - 6, B + 31, {s: 12.5, w: 700, c: D.MUT, a: "left"}); if (horsD) D.T(ctx, "+ " + horsD + (mob && horsD > 9 ? "" : " plus haut"), R + 6, B + 31, {s: 12.5, w: 700, c: D.MUT, a: "right"});
+      /* repère de départ, puis pied à coulisse de l'intervalle */
+      if (diff && st.ic >= 1){ D.barre(ctx, X(XB - rf.m), X(XB + rf.m), yi - 16, L, R, "#9aa6b6", 3.4, 5); D.T(ctx, mob ? "départ ± " + D.fx(rf.m, 1) : "au départ ± " + D.fx(rf.m, 1), X(XB - rf.m) - 10, yi - 16, {s: 12.5, w: 800, c: D.MUT, a: "right"}); }
+      if (st.ic > 0){ D.line(ctx, [[X(XB), yi], [X(XB), B]], D.rgba(D.RED, 0.55), 1.6, [4, 4]); if (xa > L - 6) D.line(ctx, [[xa, yi], [xa, B]], D.RED, 2.4); if (xb < R + 6) D.line(ctx, [[xb, yi], [xb, B]], D.RED, 2.4); D.line(ctx, [[xa, yi], [xb, yi]], D.RED, 4.5); if (xa <= L - 6) D.arrow(ctx, L + 12, yi, L - 7, yi, D.RED, 4.5, 13); if (xb >= R + 6) D.arrow(ctx, R - 12, yi, R + 7, yi, D.RED, 4.5, 13);
+        G.h = [[Math.max(L, xa), yi], [Math.min(R, xb), yi]]; if (st.ic >= 1){ if (xa > L - 6) D.dot(ctx, xa, yi, D.RED, xb - xa > 26 ? 7 : 5.5); if (xb < R + 6) D.dot(ctx, xb, yi, D.RED, xb - xa > 26 ? 7 : 5.5); if (!on && !st.drag && st.T % 5 < 2.6) D.appel(ctx, Math.min(R, xb), yi, 9, D.RED, st.T); }
+        var tm = q1 ? "± ?" : "± " + D.fx(m, 1), wm = D.tagW(ctx, tm, 16), xm = xb + 16 + wm < W - 14 ? xb + 15 : X(XB) + 6; D.tag(ctx, tm, xm, xm > xb ? yi : yi + 19, {s: 16, c: D.RED, a: "left"}); } else G.h = null;
+      /* ---- la courbe marge(n) ---- */
+      var yb = ya + ha + 8, hb = 610 - yb, ym = st.ym, yt = []; D.card(ctx, 10, yb, W - 20, hb); var sy = ym > 50 ? 20 : ym > 24 ? 10 : ym > 12 ? 5 : 2.5; for (i = 0; i * sy <= ym + 1e-6; i++) yt.push([i * sy, sy === 2.5 && i % 2 || !i && st.ic > 0 && N < 45 ? null : D.nz(i * sy, 1)]);
+      var ax = D.plot(ctx, {L: 46, R: W - 28, T: yb + 34, B: 610 - 30, x0: 0, x1: 400, y0: 0, y1: ym, xt: [0, 100, 200, 300, 400].map(function(v){ var x = 46 + v / 400 * (W - 74), c0 = D.clamp(46 + N / 400 * (W - 74), 46, W - 46); return [v, st.ic > 0 && Math.abs(x - c0) < 44 ? null : String(v)]; }), yt: yt}); G.ax = ax;
+      D.seg(ctx, [["marge (mmHg) ", D.BLUE], ["selon l'effectif n", D.MUT]], 22, yb + 18, 13.5);
+      function courbe(f, col, w, dash, b){ var P = [], x; ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T - 8, ax.R - ax.L + 2, ax.B - ax.T + 8); ctx.clip(); for (x = 5; x <= b; x += x < 60 ? 1 : 4) P.push([ax.X(x), ax.Y(f(x))]); if (P.length > 1) D.line(ctx, P, col, w, dash); ctx.restore(); }
+      if (diff && (Math.abs(sf - REF.s) > 0.01 || ml !== REF.l || on && st.lf[2] > 0)) courbe(function(x){ return marge(x, REF.l, REF.s); }, "#9aa6b6", 2, [6, 5], 400);
+      courbe(mf, D.BLUE, 3.4, null, 5 + 395 * st.cb);
+      /* escalier : n × 4, marge ÷ 2 */
+      function marche(a, al){ var b = 4 * a, y0 = ax.Y(mf(a)), y1 = ax.Y(mf(b)), x0 = ax.X(a), x1 = ax.X(b); if (y0 < ax.T - 6) return; ctx.save(); ctx.globalAlpha = al; D.arrow(ctx, x0 + 9, y0, x1, y0, D.ORANGE, 2.6, 9); D.arrow(ctx, x1, y0 + 2, x1, y1 - 7, D.ORANGE, 2.6, Math.min(9, (y1 - y0) * 0.5)); var pet = a < 22, te = pet ? (mob ? "n × 4 : marge ÷ plus de 2" : "n × 4 : marge divisée par plus de 2") : "marge ÷ 2", lt = D.tw(ctx, te, 14, 800), dr = x1 + 8 + lt < ax.R, haut = !dr && y1 - y0 < 40; if (!pet) D.T(ctx, "n × 4", haut ? (x0 + x1 - lt) / 2 : (x0 + x1) / 2 + 4, y0 - 11, {s: 14, w: 800, c: D.OTX, halo: true}); D.T(ctx, te, dr ? x1 + 8 : haut ? x1 : x1 - 8, dr ? y0 + Math.min(14, (y1 - y0) * 0.45) : haut ? y0 - 11 : (y0 + y1) / 2 - 2, {s: 14, w: 800, c: D.OTX, halo: true, a: dr ? "left" : "right"}); D.dot(ctx, x1, y1, D.ORANGE, 5); ctx.restore(); }
+      if (on){ if (st.es > 0){ marche(25, st.es); if (t > 14.4) marche(100, st.es * D.u(t, 14.4, 14.8)); } } else if (4 * n.value <= 400) marche(n.value, 1);
+      if (st.ic > 0){ var xn = ax.X(N), yn = ax.Y(Math.min(m, ym)); D.line(ctx, [[xn, yn], [xn, ax.B]], D.rgba(D.RED, 0.55), 1.6, [4, 4]); D.dot(ctx, xn, yn, D.RED, 7.5); var tn = "n = " + N, wn = D.tagW(ctx, tn, 13) / 2; D.tag(ctx, tn, D.clamp(xn, 16 + wn, W - 16 - wn), ax.B + 11, {s: 13, c: D.RED}); }
+      V.end();
+      var qc = on && q1, N0 = n.value, mr = marge(N0, ml, s.value), dedans = 0, zz = rang(N0); zz.forEach(function(z){ if (Math.abs(z * s.value) <= mr) dedans++; }); var n2 = moitie(N0, ml);
+      ro.set(0, qc ? "?" : D.fx(quan(ml, N0), 3)); ro.set(1, qc ? "?" : "± " + D.fx(mr, 2) + " mmHg"); ro.set(2, qc ? "?" : "[" + D.fx(XB - mr, 1) + " ; " + D.fx(XB + mr, 1) + "]"); ro.set(3, qc || on && t < 9.4 ? "?" : D.fx(n2, 0));
+      if (on && t < 9.4) nt("Valeurs d'exemple. Bande rouge : l'intervalle de confiance de la moyenne. Chaque personnage est un patient, posé sur sa pression.");
+      else nt("Ici, " + dedans + " patient" + (dedans > 1 ? "s" : "") + " sur " + N0 + (dedans < N0 / 2 ? " seulement " : " ") + (dedans > 1 ? "sont" : "est") + " dans la bande rouge : l'intervalle encadre la <b>moyenne</b> de la population, pas les patients. " + "Pour une marge 2 fois plus petite : " + D.fx(n2, 0) + " patients" + (n2 < 4 * N0 ? ", un peu moins que 4n = " + D.fx(4 * N0, 0) + " car t diminue aussi" : ", soit 4n") + ". Valeurs d'exemple.", "ok");
+    }
+    st.lv = 0.95; start(); k.draw(function(){ st.wake = 9; render(); });
+    k.loop(function(){ var dt = tick(), e; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); st.ym = Math.max(10, 1.15 * mf(D.clamp(Math.round(st.nf), 5, 400))); }
+      else { e = Math.min(1, dt * 7); var dn = n.value - st.nf, ds = s.value - st.sf; st.nf = Math.abs(dn) < 0.6 ? n.value : st.nf + dn * e; st.sf = Math.abs(ds) < 0.05 ? s.value : st.sf + ds * e; st.lf[2] = Math.min(1, st.lf[2] + dt / 0.5); var y1 = Math.max(10, 1.15 * marge(n.value, lev.value, s.value)); st.ym = Math.abs(y1 - st.ym) < 0.02 ? y1 : st.ym + (y1 - st.ym) * e; if (st.nf !== n.value || st.sf !== s.value || st.lf[2] < 1 || st.ym !== y1) st.wake = Math.max(st.wake, 0.5); }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c06-ic-largeur> */
 
+/* <v8 us-c06-ic-proportion-sondage> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : les personnes interrogées, rangées de 0 à 100 % ; la frontière des allergiques est la proportion observée, la bande violette ce qu'elle a d'incertain ; en bas, la marge selon n et la marge visée */
 SFA.sim({
   id:"us-c06-ic-proportion-sondage", ch:"c06", tag:"Classique · marge d'erreur",
   titre:"Une proportion : marge d'erreur et taille d'enquête",
-  resume:"Intervalle d'une proportion (Wald et Wilson) et taille d'échantillon pour une marge voulue.",
-  but:"Dans un échantillon de n personnes, une proportion p̂ présente le caractère (par exemple une allergie). Glisse p̂ (point rouge du haut), observe les intervalles de Wald et de Wilson et la taille nécessaire pour la marge visée (ligne rouge du bas, déplaçable).",
+  resume:"35 % d'allergiques sur 400 personnes : à combien près ? Et combien de personnes pour une marge de 3 points ?",
+  but:"Dans un échantillon de n personnes, une proportion p̂ présente le caractère (ici une allergie). Glisse la frontière rouge pour changer p̂, le point violet de la courbe pour changer n, et la ligne de la marge visée. Compare les intervalles de Wald et de Wilson.",
   aRetenir:"Marge de Wald : z·√(p̂(1−p̂)/n), maximale pour p̂ = 0,5. Taille requise pour une marge m : n = z²·p(1−p)/m² ; avec p = 0,5 on est sûr d'être large.",
   piege:"L'intervalle de Wald est peu fiable quand n·p̂ ou n·(1−p̂) est inférieur à 10 : il peut sortir de [0 ; 1]. L'intervalle de Wilson reste cohérent.",
   build:function(k,S){
-    var a=UI.canvas(k,190,.4,230), c=UI.canvas(k,260,.56,340);
-    var p=k.slider("Proportion observée p̂",0.01,0.99,0.01,0.35,"");
-    var n=k.slider("Taille n",10,3000,10,400,"");
-    var lev=k.seg("Niveau",[[0.90,"90 %"],[0.95,"95 %"],[0.99,"99 %"]],0.95);
-    var mm=k.slider("Marge visée",1,10,0.5,3,"points de %");
-    var ro=k.readouts(["Wald","Wilson","Marge de Wald","n requis (avec la proportion observée)","n requis (cas le plus défavorable)"]);
-    var nt=k.note("","");
-    function wald(pp,nn,z){ var h=z*Math.sqrt(pp*(1-pp)/nn); return [pp-h,pp+h]; }
-    function wilson(pp,nn,z){ var d=1+z*z/nn, ce=(pp+z*z/(2*nn))/d, h=z*Math.sqrt(pp*(1-pp)/nn+z*z/(4*nn*nn))/d; return [ce-h,ce+h]; }
-    function pc(v){ return S.fmt(100*v,1)+" %"; }
-    var la={}, lc={};
-    UI.drag(a,function(){ return la.X?[{id:"p",x:la.X(p.value),y:49,r:16}]:[]; },function(id,q){ p.set(UI.clamp(Math.round((q.x-la.L)/(la.R-la.L)*100)/100,0.01,0.99)); k.redraw(); });
-    UI.drag(c,function(){ if(!lc.ax) return []; var z=ST.nppf((1+lev.value)/2); return [{id:"n",x:lc.ax.X(n.value),y:lc.ax.Y(100*z*Math.sqrt(p.value*(1-p.value)/n.value)),r:16},{id:"m",x:lc.ax.X(2700),y:lc.ax.Y(mm.value),r:14,dist:function(q){ return Math.abs(q.y-lc.ax.Y(mm.value)); }}]; },
-      function(id,q){ if(id==="n") n.set(UI.clamp(Math.round(lc.ax.ix(q.x)/10)*10,10,3000)); else mm.set(UI.clamp(Math.round(lc.ax.iy(q.y)*2)/2,1,10)); k.redraw(); });
-    k.draw(function(){
-      var z=ST.nppf((1+lev.value)/2), w=wald(p.value,n.value,z), wi=wilson(p.value,n.value,z);
-      a.clear(); var L=50,R=a.W-20, y=a.H-44; la.L=L; la.R=R; la.X=function(v){ return L+v*(R-L); };
-      UI.haxis(a,0,1,L,20,y,0.2,"");
-      var lo=Math.max(0,w[0]),hi=Math.min(1,w[1]), out=w[0]<0||w[1]>1;
-      S.draw.line(a,la.X(lo),30,la.X(hi),30,P.violet,7); S.draw.label(a,"Wald",L-6,30,{color:P.violet,align:"right",size:11.5});
-      S.draw.line(a,la.X(wi[0]),68,la.X(wi[1]),68,P.teal,7); S.draw.label(a,"Wilson",L-6,68,{color:P.teal,align:"right",size:11.5});
-      if(out){ S.draw.label(a,"Wald sort de [0 ; 1]",la.X(w[0]<0?0.02:0.98),12,{color:P.red,size:11,align:w[0]<0?"left":"right"}); }
-      S.draw.line(a,la.X(p.value),20,la.X(p.value),y,S.draw.tint(P.red,.4),1.2,[3,3]);
-      S.draw.dot(a,la.X(p.value),49,8,P.red); S.draw.label(a,"p̂ = "+S.fmt(p.value*100,0)+" %",la.X(p.value)+(p.value>0.8?-14:14),49,{color:P.red,align:p.value>0.8?"right":"left",size:12});
-      S.draw.label(a,pc(w[0])+" ; "+pc(w[1]),la.X((lo+hi)/2),30-0,{color:P.violet,size:10.5,fill:"rgba(255,255,255,.9)",base:"bottom"});
-      S.draw.label(a,pc(wi[0])+" ; "+pc(wi[1]),la.X((wi[0]+wi[1])/2),86,{color:P.teal,size:10.5});
-      UI.hint(a,"glisse p̂",la.X(p.value),y-14,P.red);
-      c.clear(); var m0=z*Math.sqrt(0.25/20); var ax=S.draw.axes(c,{x0:0,x1:3000,y0:0,y1:Math.min(0.25,m0*1.05)*100,xl:"effectif n",yl:"marge (points de %)",stepX:500,t:24}); lc.ax=ax;
-      S.draw.fn(c,ax,function(x){ return 100*z*Math.sqrt(0.25/Math.max(x,20)); },P.violet,2.8);
-      S.draw.fn(c,ax,function(x){ return 100*z*Math.sqrt(p.value*(1-p.value)/Math.max(x,20)); },P.teal,2.4,[6,4]);
-      S.draw.line(c,ax.L,ax.Y(mm.value),ax.R,ax.Y(mm.value),P.red,1.8,[5,4]); S.draw.dot(c,ax.X(2700),ax.Y(mm.value),6.5,P.red);
-      S.draw.label(c,"marge visée "+S.fmt(mm.value,1),ax.X(2700)-10,ax.Y(mm.value)-14,{color:P.red,align:"right",size:11});
-      S.draw.dot(c,ax.X(n.value),ax.Y(100*z*Math.sqrt(p.value*(1-p.value)/n.value)),7.5,P.teal);
-      S.draw.legend(c,[[P.violet,"p = 0,5 (cas le plus défavorable)"],[P.teal,"p = p̂ observé",1]],ax.R-6,ax.T+4,{align:"right"});
-      ro.set(0,"["+pc(w[0])+" ; "+pc(w[1])+"]"); ro.set(1,"["+pc(wi[0])+" ; "+pc(wi[1])+"]"); ro.set(2,"± "+S.fmt(100*z*Math.sqrt(p.value*(1-p.value)/n.value),2)+" pts");
-      var mr=mm.value/100; ro.set(3,Math.ceil(z*z*p.value*(1-p.value)/(mr*mr))); ro.set(4,Math.ceil(z*z*0.25/(mr*mr)));
-      if(n.value*Math.min(p.value,1-p.value)<10) nt.set("n·min(p̂ ; 1−p̂) &lt; 10 : l'intervalle de Wald n'est pas fiable"+(out?" (il dépasse [0 ; 1])":"")+". Préfère Wilson.","warn");
-      else nt.set("Conditions d'approximation normale respectées (n·p̂ et n·(1−p̂) ≥ 10). Les deux intervalles sont proches.","ok");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 27.5, SP = {}, TN = [];
+    var st = {nf: 400, pf: 0.35, pw: 0.35, T: 0, wake: 9, drag: "", ic: 1, cb: 1, ci: 1, pc: 1, wi: 1, ng: 0, q: 0, pl: 1, ym: 8, xm: 1500};
+    var p = k.slider("Proportion observée p̂", 0.01, 0.99, 0.01, 0.35, "", function(v){ stop(); st.pw = v; cale(); }), n = k.slider("Taille n", 10, 3000, 10, 400, "", function(){ stop(); cale(); });
+    var lev = k.seg("Niveau", [[0.90, "90 %"], [0.95, "95 %"], [0.99, "99 %"]], 0.95, stop), mm = k.slider("Marge visée", 1, 10, 0.5, 3, "points de %", stop);
+    k.button("Prendre le n requis", function(){ stop(); var r = requis(p.value, mm.value); n.set(D.clamp(Math.ceil(r / 10 - 1e-9) * 10, 10, 3000)); cale(); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Wald", "Wilson", "Marge de Wald", "n requis (avec la proportion observée)", "n requis (cas le plus défavorable)"]), nt = D.note(k);
+    (function(){ var r = ST.rng(5), i; for (i = 0; i < 3000; i++) TN.push(Math.floor(4 * r())); })();
+    /* un nombre entier de personnes : p̂ = x/n */
+    function cale(){ var N = n.value; p.set(D.clamp(Math.round(st.pw * N), 1, N - 1) / N); }
+    function zq(){ return ST.nppf((1 + lev.value) / 2); }
+    function wald(q, N, z){ var h = z * Math.sqrt(q * (1 - q) / N); return [q - h, q + h, h]; }
+    function wilson(q, N, z){ var d = 1 + z * z / N, a = (q + z * z / (2 * N)) / d, h = z * Math.sqrt(q * (1 - q) / N + z * z / (4 * N * N)) / d; return [a - h, a + h]; }
+    function requis(q, m){ var z = zq(); m /= 100; return Math.ceil(z * z * q * (1 - q) / (m * m) - 1e-6); }
+    function stop(){ st.wake = 9; if (!demo.on) return; demo.stop(); n.set(Math.max(10, Math.round(n.value / 10) * 10)); st.pw = Math.round(st.pf * 100) / 100; cale(); st.ic = st.cb = st.ci = st.pc = st.wi = st.pl = 1; st.ng = st.q = 0; }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function start(){ lev.set(0.95); mm.set(3); drive(0); }
+    function pal(t, v, L){ L.forEach(function(z){ v = D.lerp(v, z[1], D.ease(D.u(t, z[0], z[0] + z[2]))); }); return v; }
+    function drive(t){ var N = Math.round(pal(t, 400, [[5.9, 972, 2.3], [13.9, 1068, 0.9], [18.7, 20, 1.3]])), q = pal(t, 0.35, [[12.5, 0.5, 1.3], [18.7, 0.05, 1.3]]); n.set(N); st.pf = st.pw = q; cale(); st.nf = N;
+      st.ng = 1 - D.u(t, 0, 1.3); st.ic = D.ease(D.u(t, 1.7, 2.5)); st.cb = D.ease(D.u(t, 0.6, 2.2)); st.ci = D.u(t, 5.2, 5.8) * (1 - D.u(t, 18.5, 18.9)); st.pc = D.ease(D.u(t, 12.1, 13.3)) * (1 - D.u(t, 18.5, 18.9)); st.wi = D.ease(D.u(t, 23.4, 24.2)); st.pl = D.ease(D.u(t, 18.7, 19.7)); st.q = t < 1.7 || t > 5.9 && t < 8.3 || t > 12.5 && t < 15 || t > 18.7 && t < 20.6 ? 1 : 0; }
+    function pc(v, d){ return D.nz(100 * v, d == null ? 1 : d); }
+    var Wd = null;
+    function titre(t){ if (!Wd) Wd = {a: wald(0.05, 20, ST.nppf(0.975)), b: wilson(0.05, 20, ST.nppf(0.975)), m: wald(0.35, 400, ST.nppf(0.975))[2]}; return D.titre(t, [[0, "35 % : à combien près ?", ["140 allergiques sur 400 personnes interrogées", "140 allergiques sur 400 personnes"]],
+        [1.7, [["35 % ± " + pc(Wd.m) + " points", D.VI]], ["marge à 95 % : 1,96 × √{0,35 × 0,65/400}", "1,96 × √{0,35 × 0,65/400}"]],
+        [5.2, "Et pour ± 3 points ?", ["combien de personnes faut-il interroger ?", "combien de personnes interroger ?"]],
+        [8.3, [["Il faut 972 personnes", D.VI]], ["1,96² × 0,35 × 0,65/0,03² ≈ 971,04 : on arrondit au-dessus", "1,96² × 0,35 × 0,65/0,03² ≈ 971,04"]],
+        [12, "Et si p est inconnu ?", ["avant l'enquête, on prend le pire cas : p = 0,5", "on prend le pire cas : p = 0,5"]],
+        [15, [["Pire cas : 1\u202f068 personnes", D.OTX]], ["p = 0,5 donne la plus grande marge : on est sûr d'être large", "p = 0,5 donne la plus grande marge"]],
+        [18.5, "20 personnes, 1 allergique ?", ["petit échantillon, caractère rare : p̂ = 5 %", "petit échantillon : p̂ = 5 %"]],
+        [20.6, [["Wald : de " + pc(Wd.a[0]) + " à " + pc(Wd.a[1]) + " %", D.VI]], ["une proportion négative, c'est impossible", "une proportion négative : impossible"]],
+        [23.4, [["Wilson : de " + pc(Wd.b[0]) + " à " + pc(Wd.b[1]) + " %", D.GREEN]], ["il reste entre 0 et 100 % : à préférer si n·p̂ < 10", "à préférer si n·p̂ < 10"]]]); }
+    /* ---- gestes : frontière p̂, point n, marge visée ---- */
+    c.pointer(function(type, q){ var z = V.pt(q), h = "", ax = G.ax; if (G.X && z.y > G.T - 24 && z.y < G.B + 22 && Math.abs(z.x - G.X(p.value)) < 20) h = "p"; else if (ax && z.y > ax.T - 12 && z.y < ax.B + 22 && z.x > ax.L - 10 && z.x < ax.R + 14) h = z.x > ax.R - 46 && Math.abs(z.y - ax.Y(mm.value)) < 16 ? "m" : "n";
+      if (type === "move"){ c.cv.style.cursor = h === "m" ? "ns-resize" : h ? "ew-resize" : "default"; return; } st.wake = 9;
+      if (type === "down" && h){ stop(); st.drag = h; st.sy = [st.xm, st.ym]; } if (type === "up") st.drag = "";
+      if (st.drag && type !== "up"){ if (st.drag === "p"){ st.pw = D.clamp(Math.round(100 * (z.x - G.X(0)) / (G.X(1) - G.X(0))) / 100, 0.01, 0.99); cale(); st.pf = p.value; } else if (st.drag === "n"){ n.set(D.clamp(Math.round(ax.ix(z.x) / 10) * 10, 10, 3000)); cale(); st.nf = n.value; } else mm.set(D.clamp(Math.round(ax.iy(z.y) * 2) / 2, 1, 10)); }
+      k.redraw(); });
+    /* ---- dessin ---- */
+    function perso(ctx, x, y, r, col){ var z = ctx.getTransform().a, key = col + r.toFixed(2) + z.toFixed(2) + D.dk(ctx), e = SP[key], q = r * 2.1; if (!e){ if (Object.keys(SP).length > 60) SP = {}; e = SP[key] = document.createElement("canvas"); e._night = ctx.canvas._night; e.width = Math.ceil(2 * q * z); e.height = Math.ceil(r * 4.4 * z); var g = e.getContext("2d"); g.scale(z, z); D.perso(g, q, r * 1.5, r, col, {nu: r < 1.9}); } ctx.drawImage(e, x - q, y - r * 1.5, e.width / z, e.height / z); }
+    /* nombre de rangs qui donne les plus grands personnages ; la largeur d'une colonne reste exacte : la frontière tombe juste */
+    function rangs(N, w, h){ var b = [1, 0], d, e; for (d = 1; d <= 60; d++){ e = Math.min(1.16 * w * d / N, h / d * 1.06, 62); if (e > b[1] + 0.01) b = [d, e]; } return b; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, N = on ? n.value : Math.max(10, Math.round(st.nf / 10) * 10), x = D.clamp(Math.round(st.pf * N), 1, N - 1), q = x / N, z = zq(), w = wald(q, N, z), wi = wilson(q, N, z), i, j, cible = mm.value, faible = N * Math.min(q, 1 - q) < 10 - 1e-9, out = w[0] < 0 || w[1] > 1;
+      var Nv = n.value, pv = p.value, wv = wald(pv, Nv, z), wiv = wilson(pv, Nv, z), fv = Nv * Math.min(pv, 1 - pv) < 10 - 1e-9, xv = Math.round(pv * Nv);
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (fv) D.head(ctx, W, [["Wilson : de " + pc(wiv[0]) + " à " + pc(wiv[1]) + " %", D.GREEN]], [D.fx(Math.min(xv, Nv - xv), 0) + (pv < 0.5 ? " avec" : " sans") + " l'allergie, moins de 10 : ne te fie pas à Wald", "moins de 10 cas : ne te fie pas à Wald"]);
+      else D.head(ctx, W, [[pc(pv) + " % ± " + pc(wv[2]) + " points", D.VI]], [D.fx(xv, 0) + " sur " + D.fx(Nv, 0) + ", niveau " + Math.round(lev.value * 100) + " % : entre " + pc(wv[0]) + " et " + pc(wv[1]) + " %", D.fx(xv, 0) + " sur " + D.fx(Nv, 0) + ", niveau " + Math.round(lev.value * 100) + " %"]);
+      /* ---- les personnes interrogées, de 0 à 100 % ---- */
+      var ya = 90, ha = 298, L = mob ? 36 : 48, R = W - L, T = ya + 54, hc = 134 + 34 * (1 - st.pl), B = T + hc, X = function(v){ return L + v * (R - L); }; G.X = X; G.T = T; G.B = B; D.card(ctx, 10, ya, W - 20, ha);
+      D.T(ctx, D.fx(N, 0) + " personnes", 22, ya + 18, {s: mob ? 13 : 14, w: 800, a: "left"}); D.T(ctx, D.fx(x, 0) + (x > 1 ? " allergiques" : " allergique"), W - 22, ya + 18, {s: mob ? 13 : 14, w: 800, a: "right", c: D.RED});
+      var rg = rangs(N, R - L, hc), ro2 = rg[0], cw = (R - L) * ro2 / N, ch = Math.min(hc / ro2, rg[1] * 1.15), r = rg[1] * 0.262, nb = st.ng > 0 ? Math.floor(N * (1 - st.ng)) : N, xb0 = X(Math.max(-0.07, q - w[2] * st.ic)), xb1 = X(Math.min(1.07, q + w[2] * st.ic));
+      if (st.ic > 0) D.raw(ctx, function(){ var cv = D.nt(ctx, D.VI); ctx.fillStyle = D.rgba(cv, dk ? 0.3 : 0.17); ctx.fillRect(xb0, T - 8, xb1 - xb0, hc + 8); });
+      for (i = 0; i < nb; i++){ j = Math.floor(i / ro2); var xx = L + (j + 0.5) * cw, yy = B - (i % ro2 + 0.5) * ch - r * 0.75; perso(ctx, xx, yy, r, i < x ? D.RED : D.TONS[TN[i]]); }
+      D.raw(ctx, function(){ D.line(ctx, [[L, B + 3], [R, B + 3]], dk ? "#8a97aa" : "#5f6b7a", 1.8); }); for (i = 0; i <= 10; i++) D.line(ctx, [[X(i / 10), B + 3], [X(i / 10), B + (i % 2 ? 6 : 8)]], D.MUT, 1.3);
+      var xp = X(q); for (i = 0; i <= 100; i += 20) D.T(ctx, i + " %", X(i / 100), B + 18, {s: 12.5, w: 600, c: D.MUT});
+      /* bande et frontière */
+      if (st.ic > 0){ [xb0, xb1].forEach(function(v){ D.line(ctx, [[v, T - 8], [v, B + 3]], D.VI, 2); }); }
+      if (nb >= x || !on){ D.line(ctx, [[xp, T - 10], [xp, B + 3]], dk ? "#16243a" : "#ffffff", 5); D.line(ctx, [[xp, T - 10], [xp, B + 3]], D.RED, 3); D.dot(ctx, xp, T - 13, D.RED, 7); if (!on && !st.drag && st.T % 6 < 3) D.appel(ctx, xp, T - 13, 9, D.RED, st.T); var tp = "p̂ = " + pc(q) + " %", wp = D.tagW(ctx, tp, 14), dp = xp + 14 + wp < W - 14; D.tag(ctx, tp, dp ? xp + 13 : xp - 13, T - 15, {s: 14, c: D.RED, a: dp ? "left" : "right"}); }
+      /* intervalles, sur la même échelle */
+      function rangee(nom, v, y, col, al, mal){ if (al <= 0) return; var a = X(v[0]), b = X(v[1]), tx = nom + " : " + pc(v[0]) + " à " + pc(v[1]) + " %"; if (on && st.q) tx = nom + " : ?"; ctx.save(); ctx.globalAlpha = al; var a1 = X(q + (v[0] - q) * al), b1 = X(q + (v[1] - q) * al); D.barre(ctx, a1, b1, y, 16, W - 16, col, 6, 7); D.disc(ctx, xp, y, 4.6, D.RED); var wt = D.tw(ctx, tx, 14, 800), dr = Math.min(b, W - 16) + 14 + wt < W - 16; D.T(ctx, tx, dr ? Math.min(b, W - 16) + 14 : Math.max(a, 16) - 14 - wt > 14 ? Math.max(a, 16) - 14 : W / 2, dr || Math.max(a, 16) - 14 - wt > 14 ? y : y - 15, {s: 14, w: 800, c: col, a: dr ? "left" : Math.max(a, 16) - 14 - wt > 14 ? "right" : "center", halo: true}); ctx.restore(); }
+      var y1 = B + 48, y2 = y1 + 34 * st.pl; D.raw(ctx, function(){ [0, 1].forEach(function(v){ D.line(ctx, [[X(v), B + 28], [X(v), y2 + 14]], dk ? "rgba(150,170,205,.5)" : "rgba(95,107,122,.45)", 1.6, [3, 3]); }); });
+      if (out && st.ic >= 1 && !(on && st.q)){ D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(232,120,110,.22)" : "rgba(200,55,45,.12)"; if (w[0] < 0) ctx.fillRect(12, T - 8, L - 12, y2 + 14 - T + 8); if (w[1] > 1) ctx.fillRect(R, T - 8, W - 12 - R, y2 + 14 - T + 8); }); }
+      rangee("Wald", w, y1, D.VI, st.ic); rangee("Wilson", wi, y2, D.GREEN, st.wi); if (on && st.wi <= 0 && st.ic > 0 && out && !st.q) D.T(ctx, "moins de 0 % : impossible", X(0) + 6, y2 - 4, {s: 13, w: 800, c: D.RED, a: "left"});
+      /* ---- la marge selon n ---- */
+      var yb = ya + ha + 8, hb = 610 - yb, ym = st.ym, xm = st.xm, sx = xm > 2200 ? 1000 : 500, sy = ym > 20 ? 10 : ym > 10 ? 4 : 2, xt = [], yt = []; D.card(ctx, 10, yb, W - 20, hb); for (i = 0; i * sx <= xm + 1; i++) xt.push(i * sx); for (i = 0; i * sy <= ym + 1e-6; i++) yt.push([i * sy, D.nz(i * sy, 0)]);
+      var xn0 = 42 + N / xm * (W - 70), ax = D.plot(ctx, {L: 42, R: W - 28, T: yb + 32, B: 610 - 30, x0: 0, x1: xm, y0: 0, y1: ym, xt: xt.map(function(v){ var a = 42 + v / xm * (W - 70); return [v, st.ic > 0 && Math.abs(a - D.clamp(xn0, 50, W - 50)) < 50 ? null : D.fx(v, 0)]; }), yt: yt.map(function(v){ return !v[0] && st.ic > 0 && xn0 < 92 ? [0, null] : v; })}); G.ax = ax;
+      D.seg(ctx, mob ? [["marge (points) ", D.VI], ["selon n", D.MUT]] : [["marge de Wald (en points) ", D.VI], ["selon n", D.MUT]], 22, yb + 17, 13.5);
+      function courbe(f, col, lw, b, dash){ var P = [], v; ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T - 6, ax.R - ax.L + 2, ax.B - ax.T + 6); ctx.clip(); for (v = 10; v <= b; v += v < 200 ? 5 : 20) P.push([ax.X(v), ax.Y(f(v))]); if (P.length > 1) D.line(ctx, P, col, lw, dash); ctx.restore(); }
+      if (st.pc > 0){ courbe(function(v){ return 100 * z * Math.sqrt(0.25 / v); }, D.ORANGE, 2.6, 10 + (xm - 10) * st.pc, [8, 5]); ctx.save(); ctx.globalAlpha = st.pc; D.T(ctx, mob ? "pire cas p = 0,5" : "pire cas : p = 0,5", W - 22, yb + 17, {s: 13, w: 800, c: D.OTX, a: "right"}); ctx.restore(); }
+      if (on && t > 12.5 && t < 18.7) courbe(function(v){ return 100 * z * Math.sqrt(0.2275 / v); }, "#9aa6b6", 2, xm, [6, 5]);
+      courbe(function(v){ return 100 * z * Math.sqrt(q * (1 - q) / v); }, D.VI, 3.4, 10 + (xm - 10) * st.cb);
+      if (st.ci > 0 && cible <= ym){ var yc = ax.Y(cible), r1 = requis(on ? 0.35 : q, cible), r2 = requis(0.5, cible); ctx.save(); ctx.globalAlpha = st.ci; D.line(ctx, [[ax.L, yc], [ax.R, yc]], D.GREEN, 2.2, [6, 4]); D.dot(ctx, ax.R - 10, yc, D.GREEN, 6.5); var tv = "visée : " + D.nz(cible, 1), pres = [q * (1 - q), st.pc > 0 ? 0.25 : 0].some(function(v){ return [0.8, 0.95].some(function(e){ var y = ax.Y(100 * z * Math.sqrt(v / (xm * e))); return y < yc + 1 && y > yc - 27; }); }); D.T(ctx, tv, pres ? (ax.X(N) < ax.L + 140 ? Math.max(ax.L + 64, ax.X(N) + 14) : ax.L + 64) : ax.R - 22, yc - 13, {s: 13.5, w: 800, c: D.GREEN, a: pres ? "left" : "right", halo: true});
+        [[r1, D.VI, !on || t > 8.3 && t < 12.5], [r2, D.ORANGE, !on || t > 15]].forEach(function(v){ if (v[2] && v[0] <= xm && Math.abs(ax.X(v[0]) - ax.X(N)) > 6){ D.line(ctx, [[ax.X(v[0]), yc], [ax.X(v[0]), ax.B]], D.rgba(v[1], 0.6), 1.6, [4, 4]); D.disc(ctx, ax.X(v[0]), yc, 4.4, v[1]); } }); ctx.restore(); }
+      if (st.ic > 0){ var xn = ax.X(N), yn = ax.Y(Math.min(100 * w[2], ym)), tn = "n = " + D.fx(N, 0), wn = D.tagW(ctx, tn, 13) / 2; D.line(ctx, [[xn, yn], [xn, ax.B]], D.rgba(D.VI, 0.6), 1.6, [4, 4]); D.dot(ctx, xn, yn, D.VI, 7.5); D.tag(ctx, tn, D.clamp(xn, 16 + wn, W - 16 - wn), ax.B + 11, {s: 13, c: D.VI}); }
+      V.end();
+      var qc = on && st.q; ro.set(0, qc ? "?" : "[" + pc(wv[0]) + " % ; " + pc(wv[1]) + " %]"); ro.set(1, qc || on && t < 23.4 ? "?" : "[" + pc(wiv[0]) + " % ; " + pc(wiv[1]) + " %]"); ro.set(2, qc ? "?" : "± " + D.nz(100 * wv[2], 2) + " pts"); ro.set(3, on && (t < 8.3 || t > 12) ? "?" : D.fx(requis(on ? 0.35 : pv, mm.value), 0)); ro.set(4, on && t < 15 ? "?" : D.fx(requis(0.5, mm.value), 0));
+      if (on && t < 18.5) nt("Valeurs d'exemple. Chaque personnage est une personne interrogée ; en rouge, celles qui ont l'allergie. La bande violette montre ce que la frontière a d'incertain.");
+      else if (fv) nt("n·p̂ = " + D.fx(xv, 0) + " et n·(1−p̂) = " + D.fx(Nv - xv, 0) + " : au moins un des deux est plus petit que 10, l'intervalle de Wald n'est pas fiable" + (wv[0] < 0 || wv[1] > 1 ? " (il dépasse [0 ; 1])" : "") + ". Préfère Wilson. Valeurs d'exemple.", "warn");
+      else nt("n·p̂ = " + D.fx(xv, 0) + " et n·(1−p̂) = " + D.fx(Nv - xv, 0) + ", tous deux au moins égaux à 10 : l'approximation normale convient, les deux intervalles sont proches. Valeurs d'exemple.", "ok");
+    }
+    function cadre(){ var z = zq(), N = n.value, r2 = requis(0.5, mm.value), m = 100 * z * Math.sqrt(p.value * (1 - p.value) / N); return [N > 1400 || r2 > 1450 && mm.value < 2.7 ? 3000 : 1500, D.clamp(Math.max(1.15 * m, 1.25 * mm.value), 8, 40)]; }
+    start(); k.draw(function(){ st.wake = 9; render(); });
+    k.loop(function(){ var dt = tick(), e, f; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); st.xm = 1500; st.ym = D.clamp(115 * 1.96 * Math.sqrt(st.pf * (1 - st.pf) / st.nf), 8, 40); }
+      else { e = Math.min(1, dt * 8); var dn = n.value - st.nf, dp = p.value - st.pf; st.nf = Math.abs(dn) < 5 ? n.value : st.nf + dn * e; st.pf = Math.abs(dp) < 0.002 ? p.value : st.pf + dp * e; if (!st.drag || st.drag === "p"){ f = cadre(); st.xm = Math.abs(f[0] - st.xm) < 2 ? f[0] : st.xm + (f[0] - st.xm) * e; st.ym = Math.abs(f[1] - st.ym) < 0.02 ? f[1] : st.ym + (f[1] - st.ym) * e; if (st.xm !== f[0] || st.ym !== f[1]) st.wake = Math.max(st.wake, 0.5); } if (dn || dp) st.wake = Math.max(st.wake, 0.5); }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c06-ic-proportion-sondage> */
 
 /* <v8 us-c06-student-contre-normale> */
 (function(){

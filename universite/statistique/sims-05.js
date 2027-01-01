@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biostatistique BA1 · chapitre 5 : échantillonnage et théorème central limite */
 (function(){
 var P = SFA.draw.palette, F = SFA.fmt, ST = SFA.st, rng = ST.rng, gauss = ST.gauss;
@@ -11,46 +142,110 @@ var POP = {
   expo: {nom: "exponentielle de moyenne 50", m: 50, s: 50, draw: function(r){ return -50 * Math.log(1 - r()); }, f: function(x){ return x >= 0 ? Math.exp(-x / 50) / 50 : 0; }},
   bimodale: {nom: "bimodale (deux sous-populations)", m: 50, s: Math.sqrt(36 + 625), draw: function(r){ return (r() < 0.5 ? 25 : 75) + 6 * gauss(r); }, f: function(x){ return 0.5 * npdf(x, 25, 6) + 0.5 * npdf(x, 75, 6); }}
 };
+/* <v8 us-c05-tcl> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : les valeurs sont prises dans la population (en haut), se regroupent sur leur moyenne, qui tombe droit dans l'histogramme (en bas), sur la même échelle */
+var NM = 500, GR = {a: 5, b: 1, c: 1}, NOM = {normale: "normale", uniforme: "uniforme", expo: "exponentielle", bimodale: "bimodale"};
 SFA.sim({
   id: "us-c05-tcl", ch: "c05", tag: "Théorème central limite",
-  titre: "Distribution des moyennes : quelle que soit la population de départ",
-  resume: "Population uniforme, exponentielle ou bimodale : l'histogramme des moyennes devient une cloche quand n grandit.",
-  but: "Choisis la population (courbe du haut) et la taille n de l'échantillon, puis tire des échantillons : les points du haut sont le dernier échantillon, la barre qui tombe en bas est sa moyenne.",
+  titre: "Théorème central limite : d'où sort la cloche ?",
+  resume: "Population asymétrique, plate ou à deux bosses : 500 moyennes tombent une à une, et la cloche apparaît quand n grandit.",
+  but: "En haut, la population ; en bas, l'histogramme des moyennes, sur la même échelle. Touche la population pour tirer un échantillon et suivre sa moyenne. Glisse la poignée de la cloche pour changer la taille n : 500 nouveaux échantillons tombent aussitôt.",
   aRetenir: "Pour n assez grand, la moyenne X̄ suit approximativement N(μ ; σ²/n), quelle que soit la population (de variance finie). L'écart-type de X̄ vaut σ/√n. Plus la population est asymétrique, plus n doit être grand (souvent n ≥ 30, davantage si l'asymétrie est forte).",
   piege: "Le théorème central limite concerne la distribution des moyennes, pas celle des valeurs individuelles : les individus gardent la forme de la population, même avec n = 1000.",
   build: function(k, S){
-    var c1 = ST.canvas(k, 170, .36, 220), c2 = ST.canvas(k, 250, .56, 330), means = [], last = null, lastMean = null;
-    var pop = k.select("Population", [["normale", "Normale"], ["uniforme", "Uniforme"], ["expo", "Exponentielle (asymétrique)"], ["bimodale", "Bimodale"]], "expo", function(){ means = []; last = null; });
-    var n = k.slider("Taille n de l'échantillon", 1, 100, 1, 5, "", function(){ means = []; last = null; });
-    function tire(m){ var pp = POP[pop.value]; for (var j = 0; j < m; j++){ var t = 0, a = []; for (var i = 0; i < n.value; i++){ var v = pp.draw(Math.random); a.push(v); t += v; } means.push(t / n.value); if (j === m - 1){ last = a; lastMean = t / n.value; } } }
-    var ani = k.loop(function(){ tire(4); if (means.length > 6000) ani.pause(); k.redraw(); });
-    k.button("Tirer 1 échantillon", function(){ tire(1); }, true); k.button("+ 200", function(){ tire(200); }); k.button("+ 2000", function(){ tire(2000); }); k.button("Animation / pause", function(){ if (ani.running) ani.pause(); else ani.play(); }); k.button("Recommencer", function(){ means = []; last = null; });
-    var ro = k.readouts(["Échantillons tirés", "Moyenne des moyennes", "Écart-type des moyennes", "σ/√n théorique"]);
-    var nt = k.note("", "");
-    tire(300);
-    k.draw(function(){
-      c1.clear(); c2.clear();
-      var pp = POP[pop.value], N = n.value, se = pp.s / Math.sqrt(N);
-      var ax1 = S.draw.axes(c1, {x0: 0, x1: 150, y0: 0, y1: pop.value === "uniforme" ? 0.02 : pop.value === "expo" ? 0.025 : 0.045, stepX: 25, stepY: 0.01, b: 32, t: 16, xl: "population (valeurs individuelles)"});
-      S.draw.area(c1, ax1, pp.f, 0, 150, P.violet, 0.16); S.draw.fn(c1, ax1, pp.f, P.violet, 2.6);
-      if (last){ var rj = rng(7); last.forEach(function(v, i){ if (v >= 0 && v <= 150) S.draw.dot(c1, ax1.X(v), ax1.Y(0) - 7 - (i % 5) * 5, 3.2, S.draw.tint(P.orange, .85)); });
-        S.draw.line(c1, ax1.X(lastMean), ax1.Y(0), ax1.X(lastMean), ax1.T, P.orange, 2); S.draw.label(c1, "moyenne de l'échantillon " + F(lastMean, 1), ax1.X(lastMean) + (lastMean > 100 ? -6 : 6), ax1.T + 8, {color: P.orange, align: lastMean > 100 ? "right" : "left", size: 10.5}); }
-      var x0 = Math.max(0, 50 - 4 * se), x1 = 50 + 4 * se, nb = 40, bw = (x1 - x0) / nb, cnt = [], j;
-      for (j = 0; j < nb; j++) cnt.push(0);
-      means.forEach(function(m){ var b = Math.floor((m - x0) / bw); if (b >= 0 && b < nb) cnt[b]++; });
-      var tot = means.length, dmax = Math.max(npdf(50, 50, se), 1e-9);
-      var ymax = Math.max(tot ? Math.max.apply(null, cnt) / (tot * bw) : 0, dmax) * 1.2;
-      var ax = S.draw.axes(c2, {x0: x0, x1: x1, y0: 0, y1: ymax, stepY: ymax, b: 38, t: 22, xl: "moyenne X̄ de l'échantillon"});
-      cnt.forEach(function(q, b){ var d = tot ? q / (tot * bw) : 0, xa = ax.X(x0 + b * bw), xb = ax.X(x0 + (b + 1) * bw); c2.ctx.fillStyle = S.draw.tint(P.mat, .6); c2.ctx.fillRect(xa + 0.5, ax.Y(d), xb - xa - 1, ax.Y(0) - ax.Y(d)); });
-      S.draw.fn(c2, ax, function(x){ return npdf(x, 50, se); }, P.red, 2.8);
-      if (last && lastMean >= x0 && lastMean <= x1){ S.draw.dot(c2, ax.X(lastMean), ax.Y(0) - 10, 6.5, P.orange); }
-      S.draw.legend(c2, [[S.draw.tint(P.mat, .7), "histogramme des moyennes"], [P.red, "N(50 ; (σ/√n)²)"]], c2.W - 10, 8, {align: "right"});
-      var mm = 0, sd = 0; if (tot){ means.forEach(function(m){ mm += m; }); mm /= tot; } if (tot > 1){ means.forEach(function(m){ sd += (m - mm) * (m - mm); }); sd = Math.sqrt(sd / (tot - 1)); }
-      ro.set(0, tot); ro.set(1, tot ? F(mm, 2) : "—"); ro.set(2, tot > 1 ? F(sd, 2) : "—"); ro.set(3, F(se, 2));
-      nt.set("Population " + pp.nom + " : μ = 50, σ = " + F(pp.s, 1) + ". " + (N < 10 && pop.value !== "normale" ? "Avec n = " + N + " petit, la forme de la population se voit encore dans l'histogramme des moyennes." : N >= 30 ? "n ≥ 30 : l'histogramme des moyennes est proche d'une cloche." : "Augmente n pour voir la cloche apparaître."), "ok");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 27, VM = 150, NB = 30;
+    var st = {moy: [], air: [], file: 0, acc: 0, ech: null, T: 0, wake: 9, drag: 0, cv: 1, yh: 0.05, zo: 0, res: 1}, PTS = {};
+    function neuf(){ stop(); if (st.moy.length >= 450) st.fan = {M: st.moy, t: st.nom}; raz(); st.file = NM; st.fa = 1; }
+    var pop = k.select("Population", [["normale", "Normale"], ["uniforme", "Uniforme"], ["expo", "Exponentielle (asymétrique)"], ["bimodale", "Bimodale"]], "expo", neuf), n = k.slider("Taille n de l'échantillon", 1, 100, 1, 5, "", neuf);
+    var loupe = k.toggle("Agrandir l'histogramme", false, stop);
+    k.button("Tirer 1 échantillon", function(){ stop(); un(); }, true); k.button("+ 500 échantillons", function(){ stop(); st.file += NM; }); k.button("Recommencer", function(){ stop(); raz(); st.fan = null; });
+    var demo = D.demo(k, start), ro = k.readouts(["Échantillons tirés", "Moyenne des moyennes", "Écart-type des moyennes", "σ/√n théorique"]), nt = D.note(k);
+    function raz(){ st.moy = []; st.air = []; st.file = 0; st.acc = 0; st.ech = null; }
+    function ech(r, pp, N){ var a = [], t = 0, v, i; for (i = 0; i < N; i++){ v = pp.draw(r); a.push(v); t += v; } return {v: a, m: t / N}; }
+    function un(){ var e = ech(Math.random, POP[pop.value], n.value); e.a = 0; if (st.ech) st.moy.push(st.ech.m); st.ech = e; }
+    function stop(){ st.wake = 9; if (!demo.on) return; demo.stop(); st.cv = st.res = st.fa = 1; if (st.ech){ st.moy.push(st.ech.m); st.ech = null; } st.air.forEach(function(b){ st.moy.push(b.m); }); st.air = []; }
+    /* ---- démo : trois séries tirées une fois pour toutes ; l'état se déduit du temps t ---- */
+    var SER = null, TD = [0.3, 7.9, 18.2];
+    function prep(){ function s(g, q, N, vis){ var r = ST.rng(g), pp = POP[q], i, L = [], e; for (i = 0; i < 60; i++){ e = ech(r, pp, N); if (e.v.every(function(v){ return v > 2 && v < 148; }) && Math.abs(e.m - vis) < 6) break; } L.push(e); r = ST.rng(g + 1000); for (i = 1; i < NM; i++) L.push(ech(r, pp, N)); return {q: q, N: N, L: L}; } SER = [s(GR.a, "expo", 5, 39), s(GR.b, "expo", 30, 44), s(GR.c, "bimodale", 30, 53)]; }
+    function start(){ if (!SER) prep(); loupe.set(false); st.zo = 0; drive(0); }
+    function drive(t){ var j = t < 7.8 ? 0 : t < 17.6 ? 1 : 2, s = SER[j], a = t - TD[j], i, sh = j === 2 ? 1.6 : j ? 2.3 : 3, p1 = sh + 0.3, du = 2, d; raz(); pop.set(s.q); n.set(s.N);
+      if (a >= 0){ s.L[0].a = a * 3 / sh; if (a < sh) st.ech = s.L[0]; else st.moy.push(s.L[0].m); for (i = 1; i < NM; i++){ d = a - p1 - du * i / NM; if (d < 0) break; if (d < 0.45) st.air.push({m: s.L[i].m, a: d / 0.45}); else st.moy.push(s.L[i].m); } }
+      st.fan = j ? {M: SER[j - 1].L.map(function(e){ return e.m; }), t: j === 1 ? "n = 5" : "exponentielle"} : null; st.fa = j === 1 ? 1 - D.u(t, 14, 14.4) : 1 - D.u(t, 21.2, 21.7);
+      st.zo = j === 1 ? D.u(t, 14.4, 15.4) * (1 - D.u(t, 17.1, 17.6)) : j === 2 ? D.u(t, 24.5, 25.5) : 0; loupe.set(st.zo > 0.5); st.cv = j === 0 ? D.u(t, 5.9, 6.3) : j === 1 ? D.u(t, 12.3, 12.8) : D.u(t, 21.7, 22.2); st.res = j ? 1 : D.u(t, 5.9, 6.1); }
+    function titre(t){ var s1 = ecart(SER[1].L), s2 = ecart(SER[2].L); return D.titre(t, [[0, "D'où sort la cloche ?", ["cette population est très asymétrique, de moyenne μ = 50", "population asymétrique, μ = 50"]],
+        [1.5, "5 valeurs, une moyenne", ["on les prend au hasard : leur moyenne est x̄ ≈ " + D.fx(SER[0].L[0].m, 1), "leur moyenne : x̄ ≈ " + D.fx(SER[0].L[0].m, 1)]],
+        [3.6, "On recommence 500 fois", ["chaque échantillon de 5 laisse tomber sa moyenne", "chaque fois, la moyenne tombe"]],
+        [6, [["n = 5 : encore asymétrique", D.OTX]], ["l'histogramme ne colle pas à la cloche", "il ne colle pas à la cloche"]],
+        [7.9, "Et avec 30 valeurs ?", ["même population, échantillons plus grands", "même population, n plus grand"]],
+        [11.2, [["n = 30 : la cloche apparaît", D.RED]], ["la population, elle, n'a pas changé de forme", "la population n'a pas changé"]],
+        [14.2, [["Écart-type : 50/√{30} ≈ 9,1", D.RED]], ["σ/√{n} ; mesuré sur les 500 moyennes : " + D.fx(s1, 1), "σ/√{n} ; mesuré : " + D.fx(s1, 1)]],
+        [17.8, "Et avec deux bosses ?", ["une tout autre population, toujours n = 30", "autre population, n = 30"]],
+        [21.6, [["La cloche, encore", D.RED]], ["quelle que soit la population, si n est assez grand", "quelle que soit la population"]],
+        [24.3, [["Centre 50, écart-type σ/√{n} ≈ 4,7", D.RED]], ["σ ≈ 25,7 : 25,7/√{30} ; mesuré : " + D.fx(s2, 1), "25,7/√{30} ; mesuré : " + D.fx(s2, 1)]]]); }
+    function ecart(L){ return ST.sd(L.map(function(e){ return e.m; })); }
+    /* ---- gestes : la population donne un échantillon, la poignée de la cloche règle n ---- */
+    c.pointer(function(type, q){ var z = V.pt(q), h = G.h && Math.hypot(z.x - G.h[0], z.y - G.h[1]) < 22, po = G.A && z.y > G.A.T - 20 && z.y < G.A.B + 6 && z.x > G.A.L && z.x < G.A.R;
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : po ? "pointer" : "default"; return; } st.wake = 9;
+      if (type === "down"){ if (h){ stop(); st.drag = 1; st.off = z.x - G.h[0]; } else if (po){ stop(); un(); } }
+      if (type === "drag" && st.drag){ var d = Math.max(0.5, G.iB(z.x - st.off) - 50), N = D.clamp(Math.round(Math.pow(POP[pop.value].s / d, 2)), 1, 100); if (N !== n.value){ neuf(n.set(N)); } }
+      if (type === "up") st.drag = 0; k.redraw(); });
+    /* ---- dessin ---- */
+    function nuage(q){ if (PTS[q]) return PTS[q]; var r = ST.rng(77), pp = POP[q], L = [], i, v; for (i = 0; i < 620; i++){ v = pp.draw(r); if (v > 0.6 && v < VM - 0.6) L.push([v, 0.04 + 0.9 * r()]); } return (PTS[q] = L); }
+    function perle(ctx, x, y, r, col){ D.raw(ctx, function(){ var cn = D.nt(ctx, col); ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, 0, r * 1.35, [[0, D.shade(cn, 0.7)], [0.4, D.shade(cn, 0.12)], [1, D.shade(cn, -0.3)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }); }
+    function triangle(ctx, x, y, col, s){ ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s, y + s * 1.5); ctx.lineTo(x + s, y + s * 1.5); ctx.closePath(); ctx.fill(); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, pp = POP[pop.value], N = n.value, se = pp.s / Math.sqrt(N), i, j, M = st.moy, tot = M.length, mm = tot ? ST.mean(M) : 0, sd = tot > 1 ? ST.sd(M) : 0;
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else { var fini = !st.file && !st.air.length; D.head(ctx, W, [["σ/√{n}" + D.sg(se, 2) + D.nz(se, 2), D.RED], [mob ? "" : "  pour n = " + N, D.INK]], tot > 1 ? [D.fx(tot, 0) + " moyennes : leur écart-type mesuré est " + D.fx(sd, 2), D.fx(tot, 0) + " moyennes ; mesuré : " + D.fx(sd, 2)] : ["touche la population pour tirer un échantillon", "touche la population"]); }
+      var L = 24, R = W - 24, X = function(v){ return L + v / VM * (R - L); };
+      /* ---- la population ---- */
+      var ya = 90, ha = 214, B = ya + ha - 30, T = ya + 40, fm = pop.value === "uniforme" ? 0.0125 : pop.value === "expo" ? 0.02 : pop.value === "normale" ? 0.04 : 0.0336, Y = function(f){ return B - f / fm * (B - T); }; G.A = {L: L, R: R, T: T, B: B}; D.card(ctx, 10, ya, W - 20, ha);
+      var P0 = [[X(0), B]]; for (i = 0; i <= 150; i++) P0.push([X(i), Y(pp.f(i))]); if (pp.f(0) > 0) P0.splice(1, 0, [X(0), Y(pp.f(0))]); P0.push([X(VM), B]);
+      D.raw(ctx, function(){ ctx.beginPath(); P0.forEach(function(q, z){ if (z) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); var cv = D.nt(ctx, D.VI); ctx.fillStyle = D.lin(ctx, 0, T, 0, B, [[0, D.rgba(cv, dk ? 0.42 : 0.3)], [1, D.rgba(cv, dk ? 0.16 : 0.1)]]); ctx.fill(); ctx.fillStyle = D.rgba(cv, dk ? 0.75 : 0.5); nuage(pop.value).forEach(function(q){ var x = X(q[0]), y = B - 2 - (B - Y(pp.f(q[0])) - 4) * q[1]; ctx.beginPath(); ctx.arc(x, y, mob ? 1.5 : 2, 0, 6.2832); ctx.fill(); }); });
+      D.line(ctx, P0.slice(1, -1), D.VI, 3); D.raw(ctx, function(){ D.line(ctx, [[L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.6); });
+      D.fit(ctx, ["population " + NOM[pop.value] + " : chaque point est un individu", "population " + NOM[pop.value] + " : 1 point = 1 individu", "population " + NOM[pop.value]], 22, ya + 18, W - (mob ? 120 : 150), {s: 13.5, w: 800, a: "left", c: D.VI}); D.T(ctx, "σ" + D.sg(pp.s, 1) + D.nz(pp.s, 1), W - 22, ya + 18, {s: 13.5, w: 800, c: D.VI, a: "right"});
+      /* ---- l'histogramme des moyennes ---- */
+      var yb = ya + ha + 8, hb = 610 - yb, B2 = yb + hb - 46, T2 = yb + 46, zz = D.ease(st.zo), hr = Math.min(75, 4 * se), b0 = D.lerp(0, se >= 24 ? 0 : 50 - hr, zz), b1 = D.lerp(VM, se >= 24 ? VM : 50 + hr, zz), bw = (b1 - b0) / NB, XB = function(v){ return L + (v - b0) / (b1 - b0) * (R - L); }; G.iB = function(x){ return b0 + (x - L) / (R - L) * (b1 - b0); };
+      D.card(ctx, 10, yb, W - 20, hb); var pic = 1 / (se * Math.sqrt(2 * Math.PI)), cnt = [], hors = 0, mxh = 0; for (j = 0; j < NB; j++) cnt.push(0); M.forEach(function(m){ var b = Math.floor((m - b0) / bw + 1e-9); if (b >= 0 && b < NB) cnt[b]++; else hors++; });
+      var ref = Math.max(NM, tot + st.file + st.air.length), dens = function(q){ return q / (ref * bw); }, ym = pic * 1.02; cnt.forEach(function(q){ mxh = Math.max(mxh, dens(q)); }); ym = Math.max(ym, N === 1 ? 0.0245 : 0, mxh) * 1.06; st.yc = ym; var yh = on ? ym : st.yh || ym, Y2 = function(f){ return B2 - f / yh * (B2 - T2); };
+      var fg = st.fan && st.fa ? st.fa * (1 - zz) : 0; if (fg > 0){ var cf = [], lf = st.fan.M.length; for (j = 0; j < NB; j++) cf.push(0); st.fan.M.forEach(function(m){ var b = Math.floor((m - b0) / bw + 1e-9); if (b >= 0 && b < NB) cf[b]++; }); ctx.save(); ctx.globalAlpha = fg; ctx.beginPath(); ctx.rect(L, T2 - 24, R - L, B2 - T2 + 24); ctx.clip(); ctx.beginPath(); ctx.moveTo(L, B2); for (j = 0; j < NB; j++){ var yf = Y2(cf[j] / (lf * bw)); ctx.lineTo(XB(b0 + j * bw), yf); ctx.lineTo(XB(b0 + (j + 1) * bw), yf); } ctx.lineTo(R, B2); ctx.closePath(); D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(150,170,205,.25)" : "rgba(95,107,122,.2)"; ctx.fill(); ctx.strokeStyle = dk ? "rgba(170,190,225,.55)" : "rgba(95,107,122,.5)"; ctx.lineWidth = 1.3; ctx.stroke(); }); ctx.restore(); }
+      if (on && t < 3.3) D.T(ctx, "?", W / 2, (T2 + B2) / 2, {s: 90, w: 800, c: D.rgba(D.BLUE, 0.2 * (1 - D.u(t, 2.9, 3.3)))});
+      D.raw(ctx, function(){ for (j = 0; j < NB; j++) if (cnt[j]){ var xa = XB(b0 + j * bw) + 0.8, w = (R - L) / NB - 1.6, y = Y2(dens(cnt[j])), cb = D.nt(ctx, D.BLUE); D.rr(ctx, xa, y, w, B2 - y, Math.min(3, (B2 - y) / 2)); ctx.fillStyle = D.lin(ctx, xa, 0, xa + w, 0, [[0, D.shade(cb, -0.08)], [0.35, D.shade(cb, 0.36)], [1, D.shade(cb, -0.16)]]); ctx.fill(); } });
+      if (st.cv > 0){ var Q = []; for (i = 0; i <= 220; i++){ var xv = b0 + (b1 - b0) * i / 220; Q.push([XB(xv), Y2(Math.exp(-0.5 * Math.pow((xv - 50) / se, 2)) * pic)]); } ctx.save(); ctx.globalAlpha = st.cv; ctx.beginPath(); ctx.rect(L, T2 - 20, R - L, B2 - T2 + 22); ctx.clip(); D.line(ctx, Q, D.RED, 3); ctx.restore(); }
+      D.raw(ctx, function(){ D.line(ctx, [[L, B2], [R, B2]], dk ? "#8a97aa" : "#5f6b7a", 1.6); });
+      /* poignée : un écart-type à droite du centre */
+      if (st.cv > 0){ ctx.save(); ctx.globalAlpha = st.cv; var xh = Math.min(R, XB(50 + se)), yq = Y2(pic * Math.exp(-0.5)); G.h = [xh, yq]; D.line(ctx, [[XB(50), yq], [xh, yq]], D.RED, 2.2); D.line(ctx, [[XB(50), yq - 5], [XB(50), yq + 5]], D.RED, 2.2); D.dot(ctx, xh, yq, D.RED, 7.5); if (!on && st.T % 6 < 3) D.appel(ctx, xh, yq, 9, D.RED, st.T); var ts = "σ/√{n}" + D.sg(se, 1) + D.nz(se, 1); if (xh + 16 + D.tw(ctx, ts, 14, 800) < R) D.T(ctx, ts, xh + 15, yq, {s: 14, w: 800, c: D.RED, a: "left", halo: true}); else D.T(ctx, ts, XB(50) - 10, yq, {s: 14, w: 800, c: D.RED, a: "right", halo: true}); ctx.restore(); } else G.h = null;
+      /* ---- billes : moyennes en chute, échantillon suivi ---- */
+      var rm = mob ? 4 : 5; st.air.forEach(function(b){ if (b.m > VM) return; var u = b.a, x = D.lerp(X(b.m), XB(b.m), u); perle(ctx, x, D.lerp(B + 4, B2 - rm, u * u), rm, D.ORANGE); });
+      var e = st.ech; if (e){ var a = e.a, rb = mob ? 5 : 6.5, nv = e.v.length; if (nv > 40) rb *= 0.75; var r0 = ST.rng(3), ap = D.ease(D.u(a, 0, 0.35)), ch = D.u(a, 0.45, 0.95), gr = D.ease(D.u(a, 1.35, 1.95)), to = D.u(a, 2.15, 3), hors2 = 0;
+        e.v.forEach(function(v){ var f0 = 0.15 + 0.7 * r0(); if (v > VM) hors2++; var x = X(Math.min(v, VM)), y0 = B - 2 - (B - Y(pp.f(v)) - 4) * f0, y = D.lerp(y0, B - rb, ch * ch); if (to <= 0){ ctx.save(); ctx.globalAlpha = ap; if (gr < 1) perle(ctx, D.lerp(x, X(Math.min(e.m, VM)), gr), y - Math.sin(Math.PI * gr) * 16, rb, D.ORANGE); ctx.restore(); } });
+        if (gr > 0){ var xm = D.lerp(X(Math.min(e.m, VM)), XB(Math.min(e.m, VM)), to), ymm = D.lerp(B - rb - 2, B2 - rb - 2, to * to); ctx.save(); ctx.globalAlpha = gr; D.line(ctx, [[X(Math.min(e.m, VM)), B], [xm, ymm]], D.rgba(D.ORANGE, 0.5), 2, [4, 4]); perle(ctx, xm, ymm, rb + 2.5, D.ORANGE); var tx = "x̄" + D.sg(e.m, 1) + D.nz(e.m, 1), wt = D.tagW(ctx, tx, 14); D.tag(ctx, tx, xm + 18 + wt < R ? xm + 16 : xm - 16, ymm - (to > 0 ? 0 : 6), {s: 14, c: D.OTX, a: xm + 18 + wt < R ? "left" : "right"}); ctx.restore(); }
+        if (hors2 && gr <= 0 && ch > 0) D.T(ctx, hors2 + (hors2 > 1 ? " valeurs" : " valeur") + " > 150", R, B - 22, {s: 12.5, w: 800, c: D.OTX, a: "right", halo: true}); }
+      /* textes, par-dessus les billes */
+      for (i = 0; i <= VM; i += 25) if (i !== 50) D.T(ctx, i, X(i), B + 14, {s: 12.5, w: 600, c: D.MUT, halo: true}); D.T(ctx, "μ = 50", X(50), B + 14, {s: 13, w: 800, c: D.INK, halo: true}); D.line(ctx, [[X(50), B - 4], [X(50), B + 4]], D.INK, 2.4);
+      var pas = D.nice((b1 - b0) / (mob ? 5.5 : 7)); if (zz < 0.5) pas = 25; for (i = Math.ceil(b0 / pas - 1e-6); i * pas <= b1 + 1e-6; i++) D.T(ctx, D.nz(i * pas, 1), zz < 0.5 ? XB(i * pas) : D.clamp(XB(i * pas), L + 4, R - 6), B2 + 14, {s: 12.5, w: 600, c: D.MUT});
+      D.fit(ctx, !tot ? ["histogramme des moyennes, n = " + N, "moyennes, n = " + N] : [D.fx(tot, 0) + (tot > 1 ? " moyennes d'échantillons de n = " : " moyenne d'échantillon, n = ") + N, D.fx(tot, 0) + (tot > 1 ? " moyennes" : " moyenne") + ", n = " + N], 22, yb + 18, W - 44, {s: 13.5, w: 800, a: "left", c: D.BLUE, halo: true});
+      if (st.cv > 0){ ctx.save(); ctx.globalAlpha = st.cv; D.T(ctx, "cloche N(50 ; σ²/n)", W - 22, yb + (mob ? 36 : 18), {s: 13, w: 800, c: D.RED, a: "right", halo: true}); ctx.restore(); }
+      var ho = hors && zz < 0.5; D.T(ctx, "moyenne x̄ de l'échantillon" + (zz > 0.5 ? " (échelle agrandie)" : ""), ho ? L : W / 2, B2 + 33, {s: 13, w: 700, c: D.MUT, a: ho ? "left" : "center"}); if (ho) D.T(ctx, "+ " + hors + " au-delà", R, B2 + 33, {s: 12.5, w: 700, c: D.MUT, a: "right"}); if (fg > 0.3) D.T(ctx, (mob ? "gris : " : "en gris : ") + st.fan.t, 22, yb + 36, {s: 12.5, w: 700, c: D.MUT, a: "left", halo: true});
+      V.end(); st.nom = (on ? "" : NOM[pop.value] + ", ") + "n = " + N;
+      var fl = on && st.res < 1; ro.set(0, D.fx(tot, 0)); ro.set(1, fl || !tot ? "?" : D.fx(mm, 2)); ro.set(2, on && t < 14.2 && t > 7.8 || fl || tot < 2 ? "?" : D.fx(sd, 2)); ro.set(3, on && t < 14.2 && t > 7.8 || fl ? "?" : D.fx(se, 2));
+      var ct = "Population " + pp.nom + " : μ = 50, σ" + D.sg(pp.s, 1) + D.nz(pp.s, 1) + ". ", as = pop.value === "expo" ? " Il reste un peu d'asymétrie : la population est très asymétrique." : "";
+      if (on) nt(ct + "Valeurs d'exemple ; dans la démo, les tirages sont toujours les mêmes.");
+      else nt(ct + (pop.value === "normale" ? "Une population normale donne des moyennes normales, même avec n = 1." : N === 1 ? "Avec n = 1, chaque moyenne est une valeur : l'histogramme a la forme de la population." : N < 10 ? "Avec n = " + N + ", la forme de la population se voit encore dans l'histogramme des moyennes." : N >= 30 ? "n ≥ 30 : l'histogramme des moyennes est proche d'une cloche." + as : "Augmente n : l'histogramme se rapproche encore de la cloche.") + " Pour une cloche 2 fois plus étroite, il faut n 4 fois plus grand.", "ok");
+    }
+    start(); k.draw(function(){ st.wake = 9; render(); });
+    k.loop(function(){ var dt = tick(), i, q, pp; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); st.yh = 0; }
+      else { if (st.file > 0){ pp = POP[pop.value]; st.acc += dt * Math.max(230, st.file * 0.5); q = Math.min(st.file, Math.floor(st.acc)); st.acc -= Math.floor(st.acc); for (i = 0; i < q; i++) st.air.push({m: ech(Math.random, pp, n.value).m, a: 0.14 * Math.random()}); st.file -= q; }
+        st.air = st.air.filter(function(b){ b.a += dt / 0.45; if (b.a >= 1){ st.moy.push(b.m); return false; } return true; }); if (st.ech){ st.ech.a += dt * 1.15; if (st.ech.a >= 3){ st.moy.push(st.ech.m); st.ech = null; } }
+        if (!st.yh) st.yh = st.yc; st.yh += (st.yc - st.yh) * Math.min(1, dt * 8); var cz = loupe.value ? 1 : 0; st.zo = D.clamp(st.zo + (cz > st.zo ? 1 : -1) * dt / 0.7, Math.min(cz, st.zo), Math.max(cz, st.zo)); if (st.file || st.air.length || st.ech || st.zo !== cz || Math.abs(st.yh / st.yc - 1) > 0.003) st.wake = Math.max(st.wake, 0.5); }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c05-tcl> */
 
 /* 2 ---------------------------------------------------------------- */
 SFA.sim({

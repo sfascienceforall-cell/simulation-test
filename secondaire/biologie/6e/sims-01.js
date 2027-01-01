@@ -299,9 +299,9 @@ SFA.sim({
     function ponte(){ if (st.g === "1"){ st.gen = ale() < 0.5 ? 1 : 0; st.U1 = tirage(ale).slice(0, 20); st.hb = 1; rv.set(false); } else st.U[st.g] = tirage(ale); st.nf = 0; st.fix = -1; neuf(); }
     function rec1(i){ return st.gen === 1 && st.U1[i] >= 0.5; }   /* femelle hétérozygote : un gamète sur deux porte vg */
     function neuf(){ st.m = 0; if (st.g === "1"){ var n = Math.max(1, n1.value); st.id = st.fix >= 0 ? Math.min(st.fix, n - 1) : (st.id + 1) % n; st.q = rec1(st.id) ? 1 : 0; } else if (st.fix >= 0) st.q = st.fix; else st.q = classe(ale(), st.g); }
-    /* premiers tirages : graines choisies ; vg seul : [vg] au 5e descendant, 10 sur 20 ; black : 163 / 37 ; ebony : 100 / 100 */
-    st.U.b = tirage(hasard(25039)); st.U.e = tirage(hasard(3936)); st.U1 = tirage(hasard(90)).slice(0, 20);
-    function start(){ st.U1 = tirage(hasard(90)).slice(0, 20); st.fix = -1; rv.set(false); if (st.g !== "1" || sg.value !== "1"){ st.g = "1"; sg.set("1"); } voir(); drive(0); }
+    /* premiers tirages : graines choisies ; vg seul : [vg] au 5e descendant, 5 sur 10, 10 sur 20 ; black : 163 / 37 ; ebony : 100 / 100 */
+    st.U.b = tirage(hasard(25039)); st.U.e = tirage(hasard(3936)); st.U1 = tirage(hasard(18644)).slice(0, 20);
+    function start(){ st.U1 = tirage(hasard(18644)).slice(0, 20); st.fix = -1; rv.set(false); if (st.g !== "1" || sg.value !== "1"){ st.g = "1"; sg.set("1"); } voir(); drive(0); }
     function cle(t, L){ var i; if (t <= L[0][0]) return L[0][1]; for (i = 1; i < L.length; i++) if (t < L[i][0]) return D.lerp(L[i - 1][1], L[i][1], (t - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; }
     var LENT = [[0, 0.1], [0.8, 0.27], [1.6, 0.5], [2.1, 0.56], [2.7, 0.74], [3, 0.82], [3.35, 0.86], [3.8, 1]], VITE = [[0, 0.27], [0.3, 0.5], [0.4, 0.56], [0.6, 0.74], [0.7, 0.86], [0.95, 1]];
     /* une naissance : méiose m, puis le descendant gagne sa place (nf passe de i à i + 1) */
@@ -314,24 +314,24 @@ SFA.sim({
       else if (t < 8.25){ i = Math.floor((t - 5.4) / 0.95); nait(1 + i, cle(t - 5.4 - 0.95 * i, VITE)); }
       else if (t < 10.6) nait(4, cle(t - 8.25, [[0, 0.1], [0.5, 0.27], [0.9, 0.5], [1.1, 0.56], [1.45, 0.74], [1.65, 0.82], [1.95, 0.86], [2.35, 1]]));
       else if (t < 13){ st.nf = 5; revoir(4, t, 10.6, 13); }
-      else if (t < 15){ st.nf = 5 + 15 * D.u(t, 13, 14.9); rafale(t, 13); }
-      else if (t < 17.4){ st.nf = 20; revoir(st.q19, t, 15, 17.4); }
+      else if (t < 15){ st.nf = 5 + 5 * D.u(t, 13, 14.9); rafale(t, 13); }
+      else if (t < 17.4){ st.nf = 10; revoir(st.q19, t, 15, 17.4); }
       else if (t < 18.3){ st.id = 0; st.nf = 0; st.m = cle(t, [[17.4, 0.02], [18.3, 0.12]]); }
       else if (t < 20.5){ st.nf = 7 * D.u(t, 18.3, 20.4); rafale(t, 18.3); }
       else { st.nf = 7; if (t < 23.6) revoir(6, t, 20.5, 23.6); else revoir(3, t, 23.6, TF + 0.2); }
       st.q = rec1(st.id) ? 1 : 0; st.hb = t >= 17.4 ? Math.pow(0.5, st.nf) * D.ease(D.u(t, 17.4, 17.9)) : st.nf <= 4 ? Math.pow(0.5, st.nf) : Math.max(0, 5 - st.nf) / 16;
       var a = Math.floor(st.nf); if (n1.value !== a) n1.set(a); }
-    st.q19 = 18; while (!(st.U1[st.q19] < 0.5)) st.q19--;   /* un descendant à ailes longues, pour montrer l'autre gamète */
-    function titre(t){ return D.titre(t, [[0, "Homozygote ou hétérozygote ?", ["ailes longues : cette femelle est vg^{+}//vg^{+} ou vg^{+}//vg", "cette femelle : vg^{+}//vg^{+} ou vg^{+}//vg ?"]],
-      [1.6, "Elle forme ses gamètes", ["portent-ils vg^{+} ou vg ? Le mâle, lui, n'apporte que vg", "vg^{+} ou vg ? Le mâle n'apporte que vg"]],
+    st.q19 = 9; while (!(st.U1[st.q19] < 0.5)) st.q19--;   /* un descendant à ailes longues, pour montrer l'autre gamète */
+    function titre(t){ return D.titre(t, [[0, "Homozygote ou hétérozygote ?", ["cette femelle à ailes longues : vg^{+}//vg^{+} ou vg^{+}//vg ?", "ailes longues : quels allèles porte-t-elle ?"]],
+      [1.6, "Elle forme ses gamètes", ["portent-ils vg^{+} ou vg ? Le mâle, lui, n'apporte que vg", "le mâle, lui, n'apporte que l'allèle vg"]],
       [4.6, "Un gamète, un descendant", ["ses ailes montrent l'allèle donné par la femelle", "ses ailes montrent le gamète"]],
-      [8.25, "4 sur 4 à ailes longues", ["mais une vg^{+}//vg en ferait autant 1 fois sur 16"]],
-      [10.6, [["Un [vg] : elle est vg^{+}//vg", D.GREEN]], ["hétérozygote, c'est certain : elle a donné un allèle vg", "hétérozygote : elle a donné vg"]],
-      [13, "Et avec 20 descendants ?", ["la même femelle continue de pondre"]],
-      [15, [["10 sur 20 : moitié-moitié", D.GREEN]], ["hétérozygote : un gamète sur deux porte vg"]],
-      [17.4, "Une autre femelle [vg^{+}]", ["mêmes ailes longues, même mâle testeur"]],
-      [20.5, "7 sur 7 : 100 % d'ailes longues", ["elle est très probablement vg^{+}//vg^{+}, homozygote", "très probablement vg^{+}//vg^{+}"]],
-      [23.6, [["7 descendants : risque < 1 %", D.RED]], ["une vg^{+}//vg passerait inaperçue dans 0,78 % des cas", "vg^{+}//vg non vue : 0,78 % des cas"]]]); }
+      [8.25, "4 sur 4 à ailes longues", ["mais une hétérozygote en ferait autant 1 fois sur 16", "une hétérozygote : 1 fois sur 16"]],
+      [10.6, [["La femelle est hétérozygote", D.GREEN]], ["1 descendant à ailes courtes : elle lui a donné un allèle vg", "1 descendant à ailes courtes : elle a donné vg"]],
+      [13, "Et avec 10 descendants ?", ["la même femelle continue de pondre"]],
+      [15, [["5 sur 10 : moitié-moitié", D.GREEN]], ["hétérozygote : un gamète sur deux porte vg"]],
+      [17.4, "Une autre femelle", ["mêmes ailes longues, même mâle testeur"]],
+      [20.5, "7 sur 7 : 100 % d'ailes longues", ["elle est très probablement homozygote (vg^{+}//vg^{+})", "elle est très probablement homozygote"]],
+      [23.6, [["7 descendants : risque < 1 %", D.RED]], ["une hétérozygote passerait inaperçue dans 0,78 % des cas", "hétérozygote non vue : 0,78 % des cas"]]]); }
     /* ---- gestes ---- */
     c.pointer(function(ty, q){ var p = V.pt(q), h = -1; (G.zones || []).forEach(function(z, i){ if (D.inBox(z, p)) h = i; }); var f = D.inBox(G.fem, p); if (ty === "move"){ st.over = h; c.cv.style.cursor = h >= 0 || f ? "pointer" : "default"; return; }
       if (ty !== "down") return; if (f){ stop(); if (st.g === "1"){ if (n1.value < 20){ n1.set(n1.value + 1); st.fix = -1; st.id = n1.value - 2; neuf(); } else ponte(); } else ponte(); } else if (h >= 0){ stop(); st.fix = h; neuf(); } k.redraw(); });
@@ -339,26 +339,26 @@ SFA.sim({
     function ph(q, g){ var W0 = q === 0 || q === 2 ? "vg^{+}" : "vg"; return g === "1" ? "[" + W0 + "]" : "[" + W0 + " ; " + (q === 0 || q === 3 ? GN[g].d : GN[g].r) + "]"; }
     function pcv(n){ var v = 100 / Math.pow(2, n); return (n <= 4 ? "" : "≈ ") + (v >= 1 ? D.nz(v, n <= 4 ? 2 : 1) : v >= 0.1 ? D.nz(v, 2) : v >= 0.001 ? D.nz(v, n > 13 ? 4 : 3) : D.nz(v, n > 17 ? 5 : 4)) + " %"; }
     function render(){
-      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, g = st.g, un = g === "1", gn = GN[g], i, m = st.m, q = st.q, N = un ? (on ? 20 : n1.value) : n2.value, nn = Math.min(N, Math.floor(st.nf)), cnt = [0, 0, 0, 0], K = [], cl = [];
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, g = st.g, un = g === "1", gn = GN[g], i, m = st.m, q = st.q, N = un ? (on ? 10 : n1.value) : n2.value, nn = Math.min(N, Math.floor(st.nf)), cnt = [0, 0, 0, 0], K = [], cl = [];
       for (i = 0; i < N; i++){ cl[i] = un ? (rec1(i) ? 1 : 0) : classe(st.U[g][i], g); }
       var tot = [0, 0, 0, 0]; for (i = 0; i < N; i++){ K[i] = tot[cl[i]]++; if (i < nn) cnt[cl[i]]++; } var par = cnt[0] + cnt[1], rec = cnt[2] + cnt[3], fini = nn >= N, z = nn ? (nn / 2 - rec) / (Math.sqrt(nn) / 2) : 0, lie = g === "b" && z > 3, ind = g === "e" && nn >= 100 && Math.abs(z) < 2.4;
       var nbR = cnt[1], sur = un && nbR > 0, cach = un && !sur && !rv.value;
       /* bandeau */
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1); }
-      else if (un) D.head(ctx, W, sur ? [["Un descendant [vg] : vg^{+}//vg", D.GREEN]] : nn ? [[nn + " sur " + nn + " à ailes longues", D.INK]] : "Homozygote ou pas ?", sur ? ["la femelle a donné un allèle vg : elle est hétérozygote, c'est certain", "elle a donné vg : hétérozygote, certain"] : !nn ? ["clique la femelle pour obtenir un premier descendant", "clique la femelle : un descendant"] : nn < 7 ? ["vg^{+}//vg passerait inaperçue : " + pcv(nn), "hétérozygote non vue : " + pcv(nn)] : ["vg^{+}//vg^{+} très probable ; hétérozygote non vue : " + pcv(nn), "hétérozygote non vue : " + pcv(nn)]);
+      else if (un) D.head(ctx, W, sur ? [["La femelle est hétérozygote", D.GREEN]] : nn ? [[nn + " sur " + nn + " à ailes longues", D.INK]] : "Homozygote ou pas ?", sur ? [nbR + " à ailes courtes : elle a donné l'allèle vg, elle est vg^{+}//vg", nbR + " à ailes courtes : elle a donné l'allèle vg"] : !nn ? ["clique la femelle pour obtenir un premier descendant", "clique la femelle : un descendant"] : nn < 7 ? ["une hétérozygote passerait inaperçue : " + pcv(nn), "hétérozygote non vue : " + pcv(nn)] : ["homozygote très probable ; hétérozygote non vue : " + pcv(nn), "hétérozygote non vue : " + pcv(nn)]);
       else if (!fini) D.head(ctx, W, "Ponte : " + nn + " sur " + N, ["chaque descendant rejoint son groupe"]);
       else { var pc = D.nz(rec / nn * 100, 1) + " % de recombinés"; D.head(ctx, W, [[pc + (lie ? " : liés" : ind ? " : indépendants" : ""), lie ? D.RED : ind ? D.GREEN : D.INK]], lie ? [par + " parentaux, " + rec + " recombinés : groupes trop inégaux pour le hasard", par + " parentaux contre " + rec + " recombinés"] : ind ? [par + " parentaux, " + rec + " recombinés : les écarts viennent du hasard", par + " parentaux, " + rec + " recombinés"] : nn < 100 ? ["trop peu de descendants pour conclure : augmente l'effectif", "trop peu de descendants pour conclure"] : ["écart inhabituel : relance une ponte pour vérifier", "écart inhabituel : relance une ponte"]); }
       /* ---- carte 1 : les deux mouches, la méiose, la fécondation ---- */
-      var y0 = 90, h1 = 292, y2 = y0 + h1 + 8, h2 = 610 - y2; D.card(ctx, 10, y0, W - 20, h1);
-      var hf = mob ? 104 : 124, xf = mob ? 58 : 82, yf = y0 + 100, xm = W - xf, cx = mob ? 146 : W * 0.40, zc = (un ? 1 : st.chr) * D.ease(D.u(m, 0.02, 0.09)) * (1 - D.ease(D.u(m, 0.25, 0.31))), r0 = mob ? 42 : 56, r = r0 * (1 + (mob ? 0.48 : 0.6) * zc), cy = yf - 2 + r - r0, f0 = r / 40, gy = y0 + 206, gr = mob ? 18.5 : 23, f1 = gr / 34, pas = mob ? 44 : 60, gx0 = mob ? 43 : cx - 14 - 1.5 * pas, xs = mob ? W - 108 : W * 0.665, fx = mob ? W * 0.665 : W * 0.6, fy = y0 + 260;
+      var y0 = 90, h1 = 304, y2 = y0 + h1 + 8, h2 = 610 - y2; D.card(ctx, 10, y0, W - 20, h1);
+      var hf = mob ? 104 : 124, xf = mob ? 58 : 82, yf = y0 + 100, xm = W - xf, zc = (un ? 1 : st.chr) * D.ease(D.u(m, 0.02, 0.09)) * (1 - D.ease(D.u(m, 0.25, 0.31))), cx = mob ? 146 + 25 * zc : W * 0.40 + 15 * zc, r0 = mob ? 42 : 56, r = r0 + (mob ? 11 : 19) * zc, cy = yf - 2 + r - r0, f0 = r / (un ? 40 : 44), gy = y0 + 206, gr = mob ? 18.5 : 23, f1 = gr / 34, pas = mob ? 44 : 60, gx0 = mob ? 43 : W * 0.40 - 14 - 1.5 * pas, xs = mob ? W - 108 : W * 0.665, fx = mob ? W * 0.665 + 16 : W * 0.6 + 25, fy = y0 + 271;
       G.fem = [16, y0 + 34, cx + r0, yf + hf / 2 + 4];
-      D.T(ctx, "femelle à tester", 22, y0 + 17, {s: 14, w: 800, a: "left"}); D.T(ctx, "mâle testeur", W - 22, y0 + 17, {s: 14, w: 800, a: "right"}); D.T(ctx, ph(0, g), 22, y0 + 35, {s: 14, w: 800, a: "left", c: D.BLUE}); D.T(ctx, ph(1, g), W - 22, y0 + 35, {s: 14, w: 800, a: "right", c: D.BLUE});
-      mouche(ctx, xf, yf + 6, hf, {T: st.T + 1}); mouche(ctx, xm, yf + 6, hf * 0.9, {v: 1, n: !un, m: 1, T: st.T}); ctx.save(); ctx.globalAlpha *= 1 - zc; D.T(ctx, "×", (cx + r0 + xs - gr) / 2, yf - 2, {s: 24, w: 800, c: D.MUT}); ctx.restore();
+      D.T(ctx, "femelle à tester", 22, y0 + 17, {s: 14, w: 800, a: "left"}); D.T(ctx, "mâle testeur", W - 22, y0 + 17, {s: 14, w: 800, a: "right"}); D.T(ctx, ph(0, g), 22, y0 + 36, {s: 16, w: 800, a: "left", c: D.BLUE}); D.T(ctx, ph(1, g), W - 22, y0 + 36, {s: 16, w: 800, a: "right", c: D.BLUE});
+      mouche(ctx, xf, yf + 6, hf, {T: st.T + 1}); mouche(ctx, xm, yf + 6, hf * 0.9, {v: 1, n: !un, m: 1, T: st.T}); ctx.save(); ctx.globalAlpha *= 1 - D.u(zc, 0, 0.1); if (zc < 0.1) D.T(ctx, "×", (cx + r0 + xs - gr) / 2, yf - 2, {s: 24, w: 800, c: D.MUT}); ctx.restore();
       /* contenu de la méiose : quatre chromatides, puis quatre cellules */
       var ap = un ? 1 : D.ease(D.u(m, 0, 0.06)), sep = D.ease(D.u(m, 0.27, 0.48)), cr = !un && g === "b" && q >= 2, rot = g === "e" && q >= 2, bow = cr ? D.ease(D.u(m, 0.09, 0.17)) : 0, sw = cr && m >= 0.18, IDX = un ? (st.gen === 1 ? (q ? 2 : 0) + st.id % 2 : st.id % 4) : g === "b" ? [0, 3, 2, 1][q] : [0, 3, 1, 2][q], off = [-17.5, -6.8, 6.8, 17.5], chr = un ? 1 : st.chr, al = [], uf = D.ease(D.u(m, 0.56, 0.74)), fus = D.u(m, 0.74, 0.82), fin = m >= 0.82;
       for (i = 0; i < 4; i++){ var dom = i < 2 ? 1 : 0, a = {w: dom, c: dom, up: dom ? CM : CP, lo: dom ? CM : CP}; if (un){ a.w = dom ? 1 : st.gen === 1 ? 0 : 1; } if (sw && (i === 1 || i === 2)){ a.w = 1 - dom; a.up = dom ? CP : CM; } if (rot){ a.c = 1 - dom; a.lo = dom ? CP : CM; } al.push(a); }
-      /* emplacements en pointillé : les quatre cellules et l'œuf */
-      D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= 1 - zc; ctx.strokeStyle = dk ? "rgba(217,182,121,.42)" : "rgba(150,115,55,.42)"; ctx.lineWidth = 1.3; ctx.setLineDash([3, 4]); for (i = 0; i < 4; i++){ ctx.beginPath(); ctx.arc(gx0 + i * pas, gy, gr, 0, TAU); ctx.stroke(); } if (m < 0.74){ ctx.beginPath(); ctx.arc(fx, fy, gr + 5, 0, TAU); ctx.stroke(); } ctx.restore(); });
+      /* emplacement en pointillé : l'œuf à venir, seulement quand l'ovule est choisi */
+      D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= D.u(m, 0.5, 0.56); ctx.strokeStyle = dk ? "rgba(217,182,121,.7)" : "rgba(150,115,55,.7)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); if (m > 0.5 && m < 0.74){ ctx.beginPath(); ctx.arc(fx, fy, gr + 5, 0, TAU); ctx.stroke(); } ctx.restore(); });
       /* la cellule mère reste en place : ses copies descendent */
       cellule(ctx, cx, cy, r, 1); if (!un && chr < 0.99 && m < 0.27) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= (1 - chr) * 0.5; ctx.strokeStyle = dk ? "#d9b679" : "#b98f48"; ctx.setLineDash([2, 4]); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(cx, cy, r * 0.8, 0, TAU); ctx.stroke(); ctx.restore(); });
       /* al : contenu réel ; su : ce que l'élève peut savoir (mode « vg seul ») */
@@ -368,8 +368,8 @@ SFA.sim({
       [0, 3, 1, 2].forEach(function(j){ var o = al[j], inn = j === 1 || j === 2, S1 = sw && inn ? D.lerp(-1, 1, D.ease(D.u(m, 0.25, 0.32))) : 1, b0 = sw ? 0 : bow;
         chromatide(ctx, cx + off[j] * f0, cy, f0, {g: g, up: o.up, lo: o.lo, w: su || j < 2 ? o.w : -1, c: o.c, chr: chr, xf: inn && (S1 !== 1 || b0) ? function(y){ var sd = 1 + (S1 - 1) * D.ease(D.u(y, 1, -11)), e = (y + 5) / 9; return off[j] * (sd * (1 - b0 * Math.exp(-e * e)) - 1); } : null}); });
       ctx.restore();
-      /* noms des allèles, quand la cellule est agrandie */
-      if (zc > 0.6 && !mob){ ctx.save(); ctx.globalAlpha *= D.u(zc, 0.6, 1); [[-1, -15, "vg^{+}"], [1, -15, un ? (cach ? "?" : st.gen === 1 ? "vg" : "vg^{+}") : "vg"], [-1, 15, rot ? gn.r : gn.d], [1, 15, rot ? gn.d : gn.r]].forEach(function(z){ if (z[2]) D.T(ctx, z[2], cx + z[0] * 24.6 * f0, cy + z[1] * f0, {s: 14, w: 800, a: z[0] < 0 ? "right" : "left"}); }); ctx.restore(); }
+      /* noms des allèles (deux gènes), une fois la cellule agrandie ; avec vg seul, le génotype est écrit dessous */
+      if (zc > 0.92 && !mob && !un){ ctx.save(); ctx.globalAlpha *= D.u(zc, 0.92, 1); [[-1, -15, "vg^{+}"], [1, -15, un ? (cach ? "?" : st.gen === 1 ? "vg" : "vg^{+}") : "vg"], [-1, 15, rot ? gn.r : gn.d], [1, 15, rot ? gn.d : gn.r]].forEach(function(z){ if (z[2]) D.T(ctx, z[2], cx + z[0] * 24.6 * f0, cy + z[1] * f0, {s: 14, w: 800, a: z[0] < 0 ? "right" : "left"}); }); ctx.restore(); }
       /* chiasma */
       var fl = cr && chr > 0.5 ? Math.min(D.u(m, 0.12, 0.16), 1 - D.u(m, 0.25, 0.28)) : 0; if (fl > 0) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= fl; ctx.strokeStyle = dk ? "#f4c542" : "#d07a12"; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(cx, cy - 5 * f0, 10.5 * f0, 0, TAU); ctx.stroke(); ctx.restore(); });
       /* quatre cellules : l'ovule et trois globules polaires */
@@ -378,24 +378,24 @@ SFA.sim({
       function brinG(x, y, f, a, o){ chromatide(ctx, x, y, f, {g: g, up: a.up, lo: a.lo, w: a.w, c: a.c, chr: chr}); }
       function aG(j){ var o = al[j]; return !su ? {w: -1, c: o.c, up: "#b9c3d0", lo: "#b9c3d0"} : o; }
       /* noms des gamètes */
-      var la = D.u(m, 0.46, 0.5) * (1 - D.u(m, 0.56, 0.6)); if (la > 0.02){ ctx.save(); ctx.globalAlpha *= la; for (i = 0; i < 4; i++){ var tx = un ? (cach ? "?" : al[i].w ? "vg^{+}" : "vg") : (al[i].w ? "vg^{+} " : "vg ") + (al[i].c ? gn.d : gn.r); D.T(ctx, tx, gx0 + i * pas, gy + gr + 11, {s: mob ? 12.4 : 14, w: 800, c: i === IDX ? D.OTX : D.MUT}); } ctx.restore(); }
+      var la = D.u(m, 0.46, 0.5) * (1 - D.u(m, 0.535, 0.56)); if (la > 0.02){ ctx.save(); ctx.globalAlpha *= la; for (i = 0; i < 4; i++){ var tx = un ? (cach ? "?" : al[i].w ? "vg^{+}" : "vg") : (al[i].w ? "vg^{+} " : "vg ") + (al[i].c ? gn.d : gn.r); D.T(ctx, tx, gx0 + i * pas, gy + gr + 11, {s: un ? 15.5 : mob ? 12.4 : 14, w: 800, c: i === IDX ? D.OTX : D.MUT}); } ctx.restore(); }
       /* spermatozoïde : toujours les allèles récessifs */
       var sx = D.lerp(xs, fx + 16, uf), sy = D.lerp(yf - 2, fy, uf), sA = fin ? 0 : 1, rs = mob ? 18.5 : 23, da = Math.atan2(fy - cy, fx - xs); D.raw(ctx, function(){ if (uf >= 1) return; ctx.save(); ctx.strokeStyle = dk ? "#9cc4a9" : "#6f9c80"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (var j = 0; j <= 14; j++){ var v = j / 14, px = sx + 4 * v * Math.sin(v * 9 - st.T * 9), py = sy - rs * 0.95 - v * (mob ? 24 : 32); if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); });
-      var AR = {w: 0, c: 0, up: CT, lo: CT}; if (uf < 1){ cellule(ctx, sx, sy, rs, 1, 1); brinG(sx, sy, rs / 34, AR); } if (uf < 0.3) { ctx.save(); ctx.globalAlpha *= 1 - uf / 0.3; D.T(ctx, un ? "vg" : "vg " + gn.r, xs, yf + rs + 10, {s: mob ? 13 : 14, w: 800, c: D.OTX}); ctx.restore(); }
+      var AR = {w: 0, c: 0, up: CT, lo: CT}; if (uf < 1){ cellule(ctx, sx, sy, rs, 1, 1); brinG(sx, sy, rs / 34, AR); } if (uf < 0.04) { ctx.save(); ctx.globalAlpha *= 1 - uf / 0.04; D.T(ctx, un ? "vg" : "vg " + gn.r, xs, yf + rs + 10, {s: mob ? 13 : 14, w: 800, c: D.OTX}); ctx.restore(); }
       if (uf > 0 && uf < 1){ var ux = D.lerp(gx0 + IDX * pas, fx - 16, uf), uy = D.lerp(gy, fy, uf); cellule(ctx, ux, uy, gr, 1, 0, 1); brinG(ux, uy, f1, aG(IDX)); }
       /* génotype sous la cellule mère */
-      var gt = un ? (cach ? "vg^{+}//?" : sur || st.gen === 1 ? "vg^{+}//vg" : "vg^{+}//vg^{+}") : g === "b" && chr > 0.5 ? "vg^{+} b^{+}//vg b" : "vg^{+}//vg ; " + gn.d + "//" + gn.r; if (sep <= 0 || m > 0.5){ ctx.save(); ctx.globalAlpha *= m < 0.24 ? 1 : m < 0.5 ? 1 - D.u(m, 0.24, 0.27) : D.u(m, 0.5, 0.54); D.T(ctx, gt, cx, cy + r + 13, {s: mob ? 13.5 : 15, w: 800}); ctx.restore(); }
+      var gt = un ? (cach ? "vg^{+}//?" : sur || st.gen === 1 ? "vg^{+}//vg" : "vg^{+}//vg^{+}") : g === "b" && chr > 0.5 ? "vg^{+} b^{+}//vg b" : "vg^{+}//vg ; " + gn.d + "//" + gn.r; if (sep <= 0 || m > 0.5){ ctx.save(); ctx.globalAlpha *= m < 0.24 ? 1 : m < 0.5 ? 1 - D.u(m, 0.24, 0.27) : D.u(m, 0.5, 0.54); D.T(ctx, gt, cx, cy + r + 13, {s: un ? 17 : mob ? 13.5 : 15, w: 800}); ctx.restore(); }
       /* œuf puis descendant */
       var vol = un && nn < N && (on || st.nf > 0) ? st.nf - nn : 0, parti = on && vol > 0; if (m >= 0.74 && !parti){ var rz = gr + 5; if (!fin){ cellule(ctx, fx, fy, rz, 1, 0, 1); ctx.save(); ctx.globalAlpha *= 1 - fus * 0.6; brinG(fx - 8.5, fy, f1, aG(IDX)); brinG(fx + 8.5, fy, f1, AR); ctx.restore(); }
         else { mouche(ctx, fx, fy, 48 * D.lerp(0.6, 1, D.ease(D.u(m, 0.82, 0.86))), {v: q === 1 || q === 3, n: !un && (q === 1 || q === 2)});
-          D.T(ctx, ph(q, g), fx + (mob ? 24 : 30), fy - (un ? 0 : 8), {s: 14.5, w: 800, a: "left", c: q < (un ? 1 : 2) ? D.INK : D.OTX}); if (!un) D.T(ctx, q < 2 ? "parental" : "recombiné", fx + (mob ? 24 : 30), fy + 10, {s: 13, w: 700, a: "left", c: q < 2 ? D.MUT : D.OTX}); } }
+          D.T(ctx, ph(q, g), fx + (mob ? 24 : 30), fy - (un ? 0 : 8), {s: un ? 17 : 14.5, w: 800, a: "left", c: q < (un ? 1 : 2) ? D.INK : D.OTX}); if (!un) D.T(ctx, q < 2 ? "parental" : "recombiné", fx + (mob ? 24 : 30), fy + 10, {s: 13, w: 700, a: "left", c: q < 2 ? D.MUT : D.OTX}); } }
       /* légende de l'étape */
       var et = m < 0.09 ? "" : m < 0.27 ? (cr && chr > 0.5 ? ["crossing-over entre vg et black", "crossing-over"] : un || chr < 0.5 ? ["avant la méiose"] : g === "e" ? ["deux paires de chromosomes", "deux paires"] : ["une paire de chromosomes", "une seule paire"]) : m < 0.5 ? ["méiose"] : m < 0.6 ? ["un seul devient l'ovule"] : m < 0.82 ? ["fécondation"] : ["un descendant"]; if (on && (t > 13 && t < 15 || t > 18.3 && t < 20.5)) et = ["ponte accélérée"]; if (et) D.fit(ctx, et, 22, fy + 12, fx - 60, {s: 14, w: 800, a: "left", c: D.MUT});
       if (!on) D.appel(ctx, cx, cy, r + 1, D.ORANGE, st.T);
       /* ---- carte 2 ---- */
       D.card(ctx, 10, y2, W - 20, h2); G.zones = [];
       if (un) carteUn(); else carteDeux();
-      function place1(j){ var pw = (W - 40) / 10; return [20 + pw * (j % 10 + 0.5), y2 + 53 + Math.floor(j / 10) * 42, mob ? 32 : 36]; }
+      function place1(j){ var nc = N > 10 ? 10 : 5, pw = (W - 40) / nc; return [20 + pw * (j % nc + 0.5), y2 + 53 + Math.floor(j / nc) * 48, N > 10 ? (mob ? 34 : 42) : 50, pw]; }
       function geo(){ var cw = (W - 40) / 4, li = cw - 10, H = 104, cap = Math.max(N * 0.5, tot[0], tot[1], tot[2], tot[3]), p = 25, co, rw; do { p -= 0.1; co = Math.floor(li / p / 0.8); rw = Math.floor(H / p); } while (co * rw < cap); return {cw: cw, p: p, co: co, yb: y2 + 134, x: function(j){ return 20 + cw * (j + 0.5); }}; }
       function place(e, j, n){ return [e.x(j) + (n % e.co - (e.co - 1) / 2) * e.p * 0.8, e.yb - (Math.floor(n / e.co) + 0.5) * e.p, e.p * 1.12]; }
       function carteDeux(){ var e = geo(), yq = e.yb - N / 4 / e.co * e.p, av = 0, j;
@@ -409,16 +409,16 @@ SFA.sim({
         for (j = 0; j < 4; j++){ var ht = Math.ceil(cnt[j] / e.co) * e.p, yn = Math.min(e.yb - ht - 10, e.yb - 10); if (Math.abs(yn - yq) < 11 && ht > 0) yn = yq - 11; D.T(ctx, "" + cnt[j], e.x(j), yn, {s: 16, w: 800, c: j < 2 ? D.INK : D.OTX, halo: true});
           mouche(ctx, e.x(j) - (mob ? 0 : 38), e.yb + 20, 34, {v: j === 1 || j === 3, n: j === 1 || j === 2}); D.T(ctx, ph(j, g), e.x(j) + (mob ? 0 : 20), e.yb + (mob ? 45 : 20), {s: mob ? 12.6 : 14, w: 800, c: j < 2 ? D.INK : D.OTX}); }
         [[0, "parentaux", par, D.INK], [2, "recombinés", rec, D.OTX]].forEach(function(b){ var xa = e.x(b[0]) - e.cw / 2 + 6, xb = e.x(b[0] + 1) + e.cw / 2 - 6, yy = e.yb + (mob ? 56 : 46); D.line(ctx, [[xa, yy], [xb, yy]], b[3], 2); var pc = nn && fini ? " : " + D.nz(b[2] / nn * 100, 1) + " %" : ""; D.T(ctx, b[1] + pc, (xa + xb) / 2, yy + (mob ? 13 : 16), {s: mob ? 14 : 16, w: 800, c: b[3]}); }); }
-      function carteUn(){ var pw = (W - 40) / 10, j; 
-        for (j = 0; j < 20; j++){ var x = 20 + pw * (j % 10 + 0.5), y = y2 + 52 + Math.floor(j / 10) * 42; if (j < nn) G.zones.push([x - pw / 2, y - 20, x + pw / 2, y + 21]);
-          D.raw(ctx, function(){ D.rr(ctx, x - pw / 2 + 1.5, y - 19.5, pw - 3, 39, 6); var viv = j === st.id && j < nn; ctx.fillStyle = viv ? (dk ? "rgba(244,197,66,.2)" : "rgba(224,138,30,.18)") : dk ? "rgba(130,160,210,.08)" : "rgba(19,35,58,.035)"; ctx.fill(); }); if (j < nn) mouche(ctx, x, y + 1, mob ? 32 : 36, {v: cl[j] === 1}); }
-        if (vol > 0){ var pj = place1(nn), ev = D.ease(vol); mouche(ctx, D.lerp(fx, pj[0], ev), D.lerp(fy, pj[1], ev), D.lerp(48, pj[2], ev), {v: cl[nn] === 1}); }
-        D.fit(ctx, [nn + " descendant" + (nn > 1 ? "s" : "") + ", dans l'ordre des naissances", nn + " descendant" + (nn > 1 ? "s" : "")], 22, y2 + 17, W - 160, {s: 14, w: 800, a: "left", halo: true}); D.T(ctx, "[vg^{+}] " + cnt[0] + " · [vg] " + cnt[1], W - 22, y2 + 17, {s: 14, w: 800, a: "right", c: cnt[1] ? D.OTX : D.MUT, halo: true});
+      function carteUn(){ var j; 
+        for (j = 0; j < (N > 10 ? 20 : 10); j++){ var P1 = place1(j), x = P1[0], y = P1[1] - 1, pw = P1[3]; if (j < nn) G.zones.push([x - pw / 2, y - 23, x + pw / 2, y + 24]);
+          D.raw(ctx, function(){ var ne = j < nn, viv = j === st.id && ne; D.rr(ctx, x - pw / 2 + 1.5, y - 22.5, pw - 3, 45, 7); ctx.fillStyle = ne && cl[j] ? (dk ? "rgba(224,138,30,.5)" : "#f9cf94") : ne ? (dk ? "rgba(74,169,211,.2)" : "#e3f0f7") : dk ? "rgba(130,160,210,.08)" : "rgba(19,35,58,.035)"; ctx.fill(); if (viv){ ctx.strokeStyle = dk ? "#ffffff" : "#13233a"; ctx.lineWidth = 2; ctx.stroke(); } }); if (j < nn) mouche(ctx, x, y + 2, P1[2], {v: cl[j] === 1}); }
+        if (vol > 0){ /* le descendant s'efface ici et apparaît dans sa case : il ne traverse pas les textes */ var pj = place1(nn), e1 = 1 - D.u(vol, 0.05, 0.4), e2 = D.ease(D.u(vol, 0.4, 0.95)); if (e1 > 0) mouche(ctx, fx, fy, 48, {v: cl[nn] === 1, al: e1}); if (e2 > 0) mouche(ctx, pj[0], pj[1] + 1, pj[2] * D.lerp(0.7, 1, e2), {v: cl[nn] === 1, al: e2}); }
+        D.fit(ctx, [nn + " descendant" + (nn > 1 ? "s" : "") + ", dans l'ordre des naissances", nn + " descendant" + (nn > 1 ? "s" : "")], 22, y2 + 17, W - 205, {s: 14, w: 800, a: "left", halo: true}); D.seg(ctx, [["longues " + cnt[0], "#17739c"], [" · ", D.MUT], ["courtes " + cnt[1], cnt[1] ? D.OTX : D.MUT]], W - 22, y2 + 17, 14.5, "right");
         /* barre : chance qu'une hétérozygote donne n ailes longues sur n ; elle est coupée en deux à chaque naissance */
-        var xb = 24, wb = W - 48, yb = y2 + 150, hb = 20, fr = sur ? cnt[0] / nn : st.hb; D.fit(ctx, sur ? ["part de chaque phénotype (trait : moitié-moitié)", "part de chacun (trait : moitié)"] : ["si elle est vg^{+}//vg, chance de n'avoir que des ailes longues", "si vg^{+}//vg : chance de tout [vg^{+}]"], 24, yb - 14, wb, {s: 14, w: 800, a: "left"});
+        var xb = 24, wb = W - 48, yb = y2 + 150, hb = 20, fr = sur ? cnt[0] / nn : st.hb; D.fit(ctx, sur ? ["part de chaque phénotype (trait : moitié-moitié)", "part de chacun (trait : moitié)"] : ["hétérozygote : chance de n'avoir que des ailes longues", "si hétérozygote : chance de tout ailes longues"], 24, yb - 14, wb, {s: 14, w: 800, a: "left"});
         D.raw(ctx, function(){ D.rr(ctx, xb, yb, wb, hb, 6); ctx.fillStyle = sur ? D.ORANGE : dk ? "#25354f" : "#e4eaf2"; ctx.fill(); if (fr > 0.0004){ ctx.save(); D.rr(ctx, xb, yb, wb, hb, 6); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, yb, 0, yb + hb, sur ? [[0, "#4aa9d3"], [1, "#1f8fc0"]] : [[0, "#e06a5c"], [1, "#c8372d"]]); ctx.fillRect(xb, yb, Math.max(1.5, wb * fr), hb); ctx.restore(); }
           if (sur) D.line(ctx, [[xb + wb / 2, yb - 4], [xb + wb / 2, yb + hb + 4]], dk ? "#ffffff" : "#13233a", 2.6); else for (j = 1; j < 6; j++) D.line(ctx, [[xb + wb / Math.pow(2, j), yb], [xb + wb / Math.pow(2, j), yb + hb]], dk ? "#0f1a2b" : "#ffffff", 1.6); });
-        if (sur){ D.T(ctx, "[vg^{+}] " + D.nz(cnt[0] / nn * 100, 1) + " %", 24, yb + 40, {s: 16, w: 800, a: "left", c: "#17739c"}); D.T(ctx, "[vg] " + D.nz(cnt[1] / nn * 100, 1) + " %", W - 24, yb + 40, {s: 16, w: 800, a: "right", c: D.OTX}); }
+        if (sur){ D.T(ctx, (mob ? "longues " : "ailes longues ") + D.nz(cnt[0] / nn * 100, 1) + " %", 24, yb + 40, {s: 16, w: 800, a: "left", c: "#17739c"}); D.T(ctx, (mob ? "courtes " : "ailes courtes ") + D.nz(cnt[1] / nn * 100, 1) + " %", W - 24, yb + 40, {s: 16, w: 800, a: "right", c: D.OTX}); }
         else if (nn){ var wq = D.T(ctx, "(1/2)^{" + nn + "} " + (nn <= 4 ? "= " : "") + pcv(nn), 24, yb + 40, {s: 17, w: 800, a: "left", c: D.RED}); if (!on || nn >= 7) D.fit(ctx, [nn < 7 ? "sous 1 % à partir de 7" : "moins de 1 %"], W - 24, yb + 40, W - 60 - wq, {s: 13.5, w: 800, a: "right", c: D.MUT}); } }
       V.end();
       /* ---- cases et note ---- */

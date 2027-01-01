@@ -151,114 +151,319 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH3">Statique et gravitation</a>›<b>Les lois de Kepler</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Statique et gravitation</span><span class="sfa-chip free">Gratuit</span></div><h1>Les lois de Kepler</h1><p>Règle le demi-grand axe et l'excentricité : la planète accélère près du Soleil (aires égales en temps égaux) et sa période suit T² = a³.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Statique et gravitation</span><span class="sfa-chip free">Gratuit</span></div><h1>Les lois de Kepler</h1><p>La planète balaie la même aire pendant la même durée : elle fonce près du Soleil et traîne au loin. Attrape-la pour la promener sur son orbite, glisse le Soleil pour changer l’excentricité, puis compare sa période à celle de la Terre : T² = a³.</p></div>
 <section class="sfa-sim">
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
 <script src="../studio-sombre.js"></script>
-
-<canvas id="cv" style="width:100%;height:60vh;min-height:520px;cursor:default" aria-label="Une planète sur une orbite elliptique autour du Soleil : aires balayées égales en des temps égaux, et période en fonction du demi-grand axe"></canvas>
-
-<div class="fml" id="fml"></div>
+<canvas id="cv" style="width:100%;height:640px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Une planète parcourt une orbite elliptique dont le Soleil occupe un foyer. Deux secteurs balayés pendant la même durée, l’un près du Soleil, l’autre loin, ont la même aire. Le graphe de la vitesse se trace en même temps. En mode troisième loi, la planète et la Terre tournent ensemble et on compte les tours."></canvas>
 
 <div class="row">
-  <span class="pill">Planète</span>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" data-m="1">2ᵉ loi : les aires</button>
+  <button class="btn" data-m="2">3ᵉ loi : les périodes</button>
+  <button class="btn" id="pa">Pause</button>
+</div>
+<div class="row">
+  <span class="pill">Astre</span>
   <button class="btn" id="pM">Mercure</button>
-  <button class="btn on" id="pT">Terre</button>
+  <button class="btn" id="pT">Terre</button>
   <button class="btn" id="pMa">Mars</button>
   <button class="btn" id="pJ">Jupiter</button>
   <button class="btn" id="pH">Comète de Halley</button>
 </div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#185fa5">a &nbsp;demi-grand axe</span>
-  <input type="range" id="a" min="0.3" max="18" value="1" step="0.01" style="accent-color:#378ADD;">
-  <span class="val" id="av" style="color:#185fa5"></span>
+<div class="row sl"><span class="pill" style="color:#185fa5">a, &nbsp;demi-grand axe</span><input type="range" id="a" min="0.3" max="18" value="1" step="0.01" style="accent-color:#378ADD"><span class="val" id="av" style="color:#185fa5"></span></div>
+<div class="row sl"><span class="pill" style="color:#BA7517">e, &nbsp;excentricité</span><input type="range" id="e" min="0" max="0.97" value="0.5" step="0.01" style="accent-color:#BA7517"><span class="val" id="ev" style="color:#BA7517"></span></div>
+<div class="row" id="rS">
+  <button class="btn on" data-s="deux">Deux secteurs de T/6</button>
+  <button class="btn" data-s="suit">Un secteur qui suit l’astre</button>
+  <button class="btn" data-s="douze">Douze secteurs de T/12</button>
 </div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#BA7517">e &nbsp;excentricité</span>
-  <input type="range" id="e" min="0" max="0.97" value="0.5" step="0.01" style="accent-color:#BA7517;">
-  <span class="val" id="ev" style="color:#BA7517"></span>
-</div>
-<div class="row">
-  <button class="btn on" id="sw">Montrer les aires balayées</button>
-  <button class="btn" id="pa">Pause</button>
-  <span class="hint">Les secteurs colorés sont balayés pendant des durées égales (T/12).</span>
-</div>
+<div class="row"><span class="hint" id="hint"></span></div>
 
+<div class="fml" id="fml"></div>
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED_D='#a32d2d',ORANGE='#BA7517',VIOLET_D='#534AB7',GREY='#9aa0a6',AX='#c8ccd0',GREEN_D='#0F6E56';
-/* mode studio : palette sombre (fond bleu nuit, traits clairs) ; en mode normal, palette claire d'origine */
-const LIGHT={INK,BLUE,BLUE_D,RED_D,ORANGE,VIOLET_D,GREY,AX,GREEN_D},SD=window.SFADARK,DK=SD?SD.P:{};let dark=false;const K=(l,d)=>dark?d:l;
-if(SD){SD.canvas(cv);SD.watch(on=>{dark=on;const D=on?{INK:DK.ink,BLUE:DK.blue,BLUE_D:DK.blue,RED_D:DK.red,ORANGE:DK.yellow,VIOLET_D:DK.violet,GREY:DK.muted,AX:DK.axis,GREEN_D:DK.green}:LIGHT;
-  ({INK,BLUE,BLUE_D,RED_D,ORANGE,VIOLET_D,GREY,AX,GREEN_D}=D);});}
-const FT='600 13px Mulish,system-ui,sans-serif',FS='600 11px Mulish,system-ui,sans-serif',FB='700 13px Mulish,system-ui,sans-serif';
-const $=id=>document.getElementById(id);
-const fr=(v,d)=>v.toFixed(d).replace('.',',');
-const PL={pM:[0.387,0.206,'Mercure'],pT:[1,0.017,'Terre'],pMa:[1.524,0.093,'Mars'],pJ:[5.203,0.048,'Jupiter'],pH:[17.8,0.967,'Halley']};
-let a=1,e=0.5,M=0,showSw=true,paused=false;
-const T=()=>Math.pow(a,1.5);                      // période en années (Soleil, a en UA)
-function kepler(Mn){let E=Mn;for(let k=0;k<30;k++)E-=(E-e*Math.sin(E)-Mn)/(1-e*Math.cos(E));return E;}
-function pos(Mn){const E=kepler(Mn);return [a*(Math.cos(E)-e),a*Math.sqrt(1-e*e)*Math.sin(E)];}   // Soleil à l'origine (foyer)
-let W=0,H=0,dpr=1;
-function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||700,h=Math.round(b.height)||520;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-function tag(t,x,y,col,font,al){ctx.font=font||FT;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=K('rgba(255,255,255,.95)',DK.halo);ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
-const COL=['rgba(55,138,221,.28)','rgba(186,117,23,.28)'],COL_DK=['rgba(106,168,255,.30)','rgba(200,215,240,.08)'];
-let last=performance.now();
-function frame(now){
-  size();const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(!paused)M=(M+dt*2*Math.PI/6)%(2*Math.PI);          // une orbite en 6 s à l'écran, quelle que soit T
-  ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
-  const wide=W>=760,ow=wide?W*0.64:W,oh=wide?H:H*0.62;
-  const bw=a*2,bh=2*a*Math.sqrt(1-e*e),sc=Math.min((ow-150)/bw,(oh-80)/bh);
-  const cx=ow/2+a*e*sc,cy=oh/2,P=(x,y)=>[cx+x*sc,cy-y*sc];        // centre de l'ellipse au milieu, Soleil décalé
-  // secteurs balayés pendant T/12
-  if(showSw){for(let k=0;k<12;k++){ctx.fillStyle=(dark?COL_DK:COL)[k%2];ctx.beginPath();const s=P(0,0);ctx.moveTo(s[0],s[1]);
-    for(let j=0;j<=24;j++){const q=P(...pos(2*Math.PI*(k+j/24)/12));ctx.lineTo(q[0],q[1]);}ctx.closePath();ctx.fill();}}
-  // ellipse
-  ctx.strokeStyle=AX;ctx.lineWidth=1.5;ctx.beginPath();for(let j=0;j<=200;j++){const q=P(...pos(2*Math.PI*j/200));j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();
-  // second foyer, demi-grand axe
-  const f2=P(-2*a*e,0);ctx.fillStyle=GREY;ctx.beginPath();ctx.arc(f2[0],f2[1],3,0,7);ctx.fill();tag('second foyer',f2[0],f2[1]+14,GREY,FS);
-  const peri=P(a*(1-e),0),aph=P(-a*(1+e),0);ctx.setLineDash([4,4]);ctx.strokeStyle=K('#d3d9e2',DK.line);ctx.beginPath();ctx.moveTo(aph[0],aph[1]);ctx.lineTo(peri[0],peri[1]);ctx.stroke();ctx.setLineDash([]);
-  tag('périhélie',peri[0],peri[1]-22,INK,FS);tag('aphélie',aph[0],aph[1]+16,INK,FS);
-  // Soleil
-  const s=P(0,0);if(dark){const gl=ctx.createRadialGradient(s[0],s[1],10,s[0],s[1],34);gl.addColorStop(0,'rgba(244,197,66,.28)');gl.addColorStop(1,'rgba(244,197,66,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(s[0],s[1],34,0,7);ctx.fill();}
-  const g=ctx.createRadialGradient(s[0],s[1],2,s[0],s[1],18);g.addColorStop(0,'#fff6c8');g.addColorStop(1,'#f4c542');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s[0],s[1],13,0,7);ctx.fill();tag('Soleil',s[0],s[1]+24,ORANGE,FS);
-  // planète + vecteur vitesse (vis-viva, v ∝ √(2/r − 1/a))
-  const [x,y]=pos(M),p=P(x,y),r=Math.hypot(x,y),v=29.78*Math.sqrt(2/r-1/a);
-  const E=kepler(M),vx=-Math.sin(E),vy=Math.sqrt(1-e*e)*Math.cos(E),vn=Math.hypot(vx,vy),len=10+2.2*v;
-  ctx.strokeStyle=RED_D;ctx.fillStyle=RED_D;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+vx/vn*len,p[1]-vy/vn*len);ctx.stroke();
-  ctx.fillStyle=BLUE_D;ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();if(dark){ctx.strokeStyle=DK.rim;ctx.lineWidth=1.2;ctx.stroke();}
-  ctx.strokeStyle=K('rgba(83,74,183,.6)','rgba(180,155,255,.65)');ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();
-  tag('v = '+fr(v,1)+' km/s',p[0]+vx/vn*len+(vx>0?8:-8),p[1]-vy/vn*len-8,RED_D,FB,vx>0?'left':'right');
-  // 3e loi : T² en fonction de a³ (log-log)
-  const gx0=wide?ow+40:46,gx1=wide?W-24:W-20,gy0=wide?60:oh+26,gy1=wide?H-60:H-30;
-  ctx.strokeStyle=AX;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(gx0,gy0);ctx.lineTo(gx0,gy1);ctx.lineTo(gx1,gy1);ctx.stroke();
-  tag('3ᵉ loi : T² = a³ (en années et UA)',(gx0+gx1)/2,gy0-16,INK,FB);
-  const lx=v=>gx0+(gx1-gx0)*(Math.log10(v)+1)/4,ly=v=>gy1-(gy1-gy0)*(Math.log10(v)+1.5)/6;  // a de 0,1 à 1000 ; T de 0,03 à 3e4
-  ctx.strokeStyle=K('rgba(55,138,221,.5)','rgba(106,168,255,.55)');ctx.beginPath();ctx.moveTo(lx(0.1),ly(Math.pow(0.1,1.5)));ctx.lineTo(lx(100),ly(1000));ctx.stroke();
-  Object.values(PL).forEach(([pa,pe,n])=>{ctx.fillStyle=GREY;ctx.beginPath();ctx.arc(lx(pa),ly(Math.pow(pa,1.5)),3.5,0,7);ctx.fill();tag(n,lx(pa)+6,ly(Math.pow(pa,1.5))+12,GREY,FS,'left');});
-  ctx.fillStyle=BLUE_D;ctx.beginPath();ctx.arc(lx(a),ly(T()),6,0,7);ctx.fill();
-  tag('a (UA, log)',gx1,gy1+14,GREY,FS,'right');tag('T (années, log)',gx0+4,gy0+8,GREY,FS,'left');
-  txt(r,v);requestAnimationFrame(frame);
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
-let lastT='';
-function txt(r,v){
-  const b=(c,s)=>'<b style="color:'+c+'">'+s+'</b>',rp=a*(1-e),ra=a*(1+e);
-  const f=b(INK,'1ʳᵉ loi : ')+'orbite elliptique, Soleil à un foyer (périhélie '+fr(rp,3)+' UA, aphélie '+fr(ra,3)+' UA).<br>'+
-    b(INK,'2ᵉ loi : ')+'aires égales en temps égaux, donc la planète va plus vite près du Soleil : '+b(RED_D,'v<sub>p</sub>/v<sub>a</sub> = r<sub>a</sub>/r<sub>p</sub> = (1+e)/(1−e) = '+fr((1+e)/(1-e),2))+'.<br>'+
-    b(INK,'3ᵉ loi : ')+b(BLUE_D,'T² / a³ = 4π² / (G·M<sub>Soleil</sub>)')+', la même pour toutes les planètes : ici '+b(BLUE_D,'T = a<sup>3/2</sup> = '+(T()>=2?fr(T(),1)+' ans':fr(T()*365.25,0)+' jours'))+'.';
-  const info='a = '+fr(a,2)+' UA &nbsp;|&nbsp; e = '+fr(e,2)+' &nbsp;|&nbsp; distance au Soleil r = '+fr(r,2)+' UA &nbsp;|&nbsp; vitesse '+fr(v,1)+' km/s (périhélie '+fr(29.78*Math.sqrt((1+e)/(a*(1-e))),1)+', aphélie '+fr(29.78*Math.sqrt((1-e)/(a*(1+e))),1)+') &nbsp;|&nbsp; période '+(T()>=2?fr(T(),1)+' ans':fr(T()*365.25,0)+' jours')+' (animation : une orbite en 6 s)';
-  const all=f+info;if(all!==lastT){lastT=all;$('fml').innerHTML=f;$('info').innerHTML=info;}
-}
-function bind(id,fmt,set){const el=$(id),o=$(id+'v');const go=()=>{const v=parseFloat(el.value);set(v);o.textContent=fmt(v);};el.addEventListener('input',()=>{go();Object.keys(PL).forEach(k=>$(k).classList.remove('on'));});go();}
-bind('a',v=>fr(v,2)+' UA',v=>a=v);bind('e',v=>fr(v,2),v=>e=v);
-Object.keys(PL).forEach(k=>{$(k).onclick=()=>{const [pa,pe]=PL[k];$('a').value=pa;$('e').value=pe;a=pa;e=pe;$('av').textContent=fr(pa,2)+' UA';$('ev').textContent=fr(pe,2);Object.keys(PL).forEach(x=>$(x).classList.toggle('on',x===k));};});
-$('sw').onclick=()=>{showSw=!showSw;$('sw').classList.toggle('on',showSw);};
-$('pa').onclick=()=>{paused=!paused;$('pa').classList.toggle('on',paused);$('pa').textContent=paused?'Reprendre':'Pause';};
-window.__kep={get:()=>({a,e,T:T(),M}),pos,area:(m0,m1)=>{let A=0,n=400;for(let j=0;j<n;j++){const p1=pos(m0+(m1-m0)*j/n),p2=pos(m0+(m1-m0)*(j+1)/n);A+=0.5*Math.abs(p1[0]*p2[1]-p2[0]*p1[1]);}return A;}};
-requestAnimationFrame(frame);
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+/* UA, années, km/s ; 29,78 km/s : vitesse sur une orbite circulaire de 1 UA */
+const V1=29.78,LOOP=28,TO=11,T2=14.6,YR=.9,AN=365.25;
+const PL={pM:[.387,.206,'Mercure','Mercure'],pT:[1,.017,'Terre','la Terre'],pMa:[1.524,.093,'Mars','Mars'],pJ:[5.203,.048,'Jupiter','Jupiter'],pH:[17.8,.967,'Halley','la comète']};
+const AUTRES=[[.723,'Vénus'],[9.54,'Saturne'],[19.2,'Uranus'],[30.1,'Neptune']];
+let a=1,e=.5,M=-Math.PI/2,nm='',mode=1,sect='deux',years=0,clock=0,pause=false,G={},hold=false,SC={},tour=false;
+design=w=>w<440?580:w<640?640:620;
+const per=x=>Math.pow(x,1.5),b_=()=>a*Math.sqrt(1-e*e),vit=r=>V1*Math.sqrt(Math.max(0,2/r-1/a));
+const ua=(v)=>fr(v,v>=9.995?1:2),s3=v=>fr(v,v>=99.95?0:v>=9.995?1:v>=.9995?2:v>=.09995?3:4);
+const duree=t=>t>=2?fr(t,1)+' ans':t*AN>=9.95?fr(t*AN)+' jours':fr(t*AN,1)+' jours';
+const aire=()=>Math.PI*a*b_()/6;
+/* équation de Kepler : M = E − e·sin E (M et E sur plusieurs tours) */
+function anom(m,ex){const n=Math.round(m/TAU),q=m-n*TAU;let E=q+ex*.85*Math.sign(Math.sin(q));for(let i=0;i<40;i++){const d=(E-ex*Math.sin(E)-q)/(1-ex*Math.cos(E));E-=clamp(d,-1,1);if(Math.abs(d)<1e-10)break;}return E+n*TAU;}
+const ptE=(E,A,ex)=>[A*(Math.cos(E)-ex),A*Math.sqrt(1-ex*ex)*Math.sin(E)],pos=(m,A,ex)=>ptE(anom(m,ex==null?e:ex),A==null?a:A,ex==null?e:ex);
+
+/* ---------- dessin des astres ---------- */
+function soleil(x,y,r){const u=.5+.5*Math.sin(clock*1.7);ctx.fillStyle=rad(x,y,r*.7,r*(2.6+.25*u),[[0,C.dk?'rgba(255,196,70,.55)':'rgba(255,183,40,.42)'],[1,'rgba(255,190,60,0)']]);ctx.beginPath();ctx.arc(x,y,r*2.9,0,TAU);ctx.fill();
+  ctx.fillStyle=rad(x-r*.25,y-r*.25,r*.05,r*1.1,[[0,'#fffbe0'],[.45,'#ffdc62'],[.85,'#f8b425'],[1,'#e8930f']]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* (ux, uy) : direction du Soleil vu de l'astre ; la face opposée est dans la nuit */
+function astre(x,y,r,n,ux,uy,spin){
+  if(n==='Halley'){const L=r*7.5;[[.5,'rgba(120,170,235,',1],[.95,'rgba(210,222,240,',.8]].forEach(q=>{const nx=-uy,ny=ux,g=ctx.createLinearGradient(x,y,x-ux*L*q[2],y-uy*L*q[2]);g.addColorStop(0,(C.dk?q[1]:q[1].replace('210,222,240','120,150,195'))+'.6)');g.addColorStop(1,q[1]+'0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x+nx*r*.7,y+ny*r*.7);ctx.lineTo(x-ux*L*q[2]+nx*r*2.2*q[0],y-uy*L*q[2]+ny*r*2.2*q[0]);ctx.lineTo(x-ux*L*q[2]-nx*r*2.2*q[0],y-uy*L*q[2]-ny*r*2.2*q[0]);ctx.lineTo(x-nx*r*.7,y-ny*r*.7);ctx.closePath();ctx.fill();});r*=.62;}
+  ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();const s=((spin||0)%1)*r*4,bl=(c,px,py,rx,ry)=>{ctx.fillStyle=c;[-4,0,4].forEach(k=>{ctx.beginPath();ctx.ellipse(x+(px+k)*r-s+r*2,y+py*r,rx*r,ry*r,.25,0,TAU);ctx.fill();});};
+  const base={Terre:'#2f79c9',Mars:'#c9673f',Jupiter:'#dcb98c',Mercure:'#9c9894',Halley:'#8a8f99'}[n]||'#2b8f95';ctx.fillStyle=base;ctx.fillRect(x-r,y-r,2*r,2*r);
+  if(n==='Terre'){bl('#4f9a5b',-1.2,-.25,.5,.42);bl('#5aa364',-.9,.5,.25,.38);bl('#5aa364',.3,-.35,.7,.3);bl('#4f9a5b',.45,.3,.34,.42);bl('rgba(255,255,255,.75)',-.3,-.62,.8,.1);bl('rgba(255,255,255,.6)',.9,.1,.7,.08);bl('rgba(255,255,255,.95)',0,-1,1.4,.16);bl('rgba(255,255,255,.95)',0,1,1.4,.14);}
+  else if(n==='Mars'){bl('#a64c2b',-.8,.1,.7,.2);bl('#a64c2b',.7,-.25,.5,.24);bl('#e0905f',.1,.5,.6,.18);bl('rgba(255,255,255,.9)',0,-1,.9,.16);}
+  else if(n==='Jupiter'){[[-.72,.14,'#b98a5c'],[-.36,.16,'#a8704a'],[.02,.1,'#f0dcb8'],[.3,.17,'#b07c52'],[.68,.16,'#c69b6c']].forEach(q=>{ctx.fillStyle=q[2];ctx.fillRect(x-r,y+(q[0]-q[1]/2)*r,2*r,q[1]*r);});bl('#c0563a',.2,.34,.3,.15);}
+  else if(n==='Mercure'||n==='Halley'){bl('rgba(70,66,62,.5)',-.5,-.3,.24,.2);bl('rgba(70,66,62,.45)',.35,.3,.3,.24);bl('rgba(70,66,62,.4)',.9,-.5,.2,.16);}
+  else{bl('#1f747a',-.6,-.35,.9,.16);bl('#54b6b4',.5,.1,1,.14);bl('#1f747a',.2,.55,.8,.15);}
+  const g=ctx.createLinearGradient(x+ux*r,y+uy*r,x-ux*r,y-uy*r);g.addColorStop(0,'rgba(255,255,255,.28)');g.addColorStop(.38,'rgba(10,18,38,0)');g.addColorStop(.72,'rgba(10,18,38,.62)');g.addColorStop(1,'rgba(10,18,38,.8)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();
+  ctx.strokeStyle=C.dk?'rgba(190,215,255,.55)':'rgba(25,45,80,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+
+/* ---------- 2e loi ---------- */
+const COLS=()=>[C.orange,C.blue,C.violet];
+function frame(B,A,ex,mg,k){const bw=2*A,bh=2*A*Math.sqrt(1-ex*ex),s=Math.min((B.w-2*mg[0])/bw,(B.h-2*mg[1])/bh);if(SC.w!==W||SC.m!==1||demo.on)SC={k:A*s,w:W,m:1};else if(!hold)SC.k+=(A*s-SC.k)*.16;SC.s=SC.k/A;SC.cx=B.x+B.w/2;SC.cy=B.y+B.h/2;return p=>[SC.cx+(p[0]+A*ex)*SC.s,SC.cy-p[1]*SC.s];}
+function secteur(P,m0,m1,c,al){if(m1<=m0)return;const E0=anom(m0,e),E1=anom(m1,e),s=P([0,0]);ctx.beginPath();ctx.moveTo(s[0],s[1]);for(let i=0;i<=48;i++){const q=P(ptE(E0+(E1-E0)*i/48,a,e));ctx.lineTo(q[0],q[1]);}ctx.closePath();ctx.fillStyle=rgba(c,al);ctx.fill();ctx.strokeStyle=rgba(c,Math.min(1,al*2.6));ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.stroke();}
+function milieu(P,m0,m1,f){const q=pos((m0+m1)/2);return P([q[0]*f,q[1]*f]);}
+function scene1(B,d){const mob=W<440,P=frame(B,a,e,mob?[36,40]:[46,38]),s=SC.s,rp=a*(1-e),S0=P([0,0]),col=COLS();LAB.reset([B.x+8,B.y+8,B.x+B.w-8,B.y+B.h-8]);
+  const m=d?d.m:M,q=pos(m),p=P(q),r=Math.hypot(q[0],q[1]),v=vit(r),Rs=clamp(rp*s*.36,4,mob?17:24),Rp=clamp(rp*s*.3,6,mob?14:20),D6=TAU/12;
+  /* secteurs */
+  const lA=(k,m0,m1,c)=>{const t=s3(aire())+' UA²',o=k==='a0'&&e>.35&&rp*s>40?[[S0[0]+rp*s*.45,S0[1]+Rs+22,'center'],[S0[0]+rp*s*.45,S0[1]-Rs-22,'center']]:[];[.72,.84,.6,.95].forEach(f=>{const c0=milieu(P,m0,m1,f);[-14,14,-30,30].forEach(y=>o.push([c0[0],c0[1]+y,'center']));});LAB.put(k,t,o,{c,s:mob?12.5:15});};
+  if(sect==='douze'&&!d)for(let k=0;k<12;k++)secteur(P,TAU*k/12,TAU*(k+1)/12,col[k%2],.17);
+  else if(sect==='suit'&&!d){secteur(P,m-TAU/6,m,C.violet,.24);lA('a2',m-TAU/6,m,C.violet);}
+  else{const g1=d?seg(m,-D6,D6):1,g2=d?seg(m,Math.PI-D6,Math.PI+D6):1;secteur(P,-D6,-D6+2*D6*g1,col[0],.26);secteur(P,Math.PI-D6,Math.PI-D6+2*D6*g2,col[1],.24);if(g1>=1&&g2>=1){lA('a0',-D6,D6,col[0]);lA('a1',Math.PI-D6,Math.PI+D6,col[1]);}}
+  /* orbite, grand axe, foyers */
+  const pe=P([rp,0]),ap=P([-a*(1+e),0]);line([ap,pe],C.line,1.4,[4,5]);LAB.seg(ap[0],ap[1],pe[0],pe[1],.2);
+  ctx.strokeStyle=C.dk?'rgba(190,210,245,.55)':'rgba(40,65,105,.5)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=180;i++){const z=P(ptE(TAU*i/180,a,e));i?ctx.lineTo(z[0],z[1]):ctx.moveTo(z[0],z[1]);}ctx.closePath();ctx.stroke();for(let i=0;i<36;i++){const A=P(ptE(TAU*i/36,a,e)),Z=P(ptE(TAU*(i+1)/36,a,e));LAB.seg(A[0],A[1],Z[0],Z[1],.5);}
+  if(e>.04){const f=P([-2*a*e,0]);ctx.strokeStyle=C.mut;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(f[0]-4,f[1]-4);ctx.lineTo(f[0]+4,f[1]+4);ctx.moveTo(f[0]-4,f[1]+4);ctx.lineTo(f[0]+4,f[1]-4);ctx.stroke();LAB.block(f[0]-6,f[1]-6,f[0]+6,f[1]+6);}
+  line([S0,p],C.dk?'rgba(180,200,235,.6)':'rgba(60,80,120,.5)',1.6);LAB.seg(S0[0],S0[1],p[0],p[1],.5);
+  soleil(S0[0],S0[1],Rs);LAB.block(S0[0]-Rs,S0[1]-Rs,S0[0]+Rs,S0[1]+Rs);if(!d){ctx.strokeStyle=C.orange;ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(S0[0],S0[1],Rs+5,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+  /* vitesses gardées en mémoire au périhélie et à l'aphélie */
+  const vp=vit(rp),va=vit(a*(1+e)),LV=(mob?66:96)/Math.max(vp,1e-6),seen0=d?m>D6:sect==='deux',seen1=d?m>Math.PI+D6:sect==='deux';
+  const gh=(k,z,vv,sg,c,nom,vu,al)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(z[0],z[1],4,0,TAU);ctx.fill();if(vu){ctx.save();ctx.globalAlpha=.5;arrow(z[0],z[1],z[0],z[1]-sg*Math.max(8,vv*LV),c,4);ctx.restore();LAB.seg(z[0],z[1],z[0],z[1]-sg*vv*LV);}
+    /* deux lignes dans le coin que l'ellipse laisse libre */
+    const fs=mob?12.5:14.5,t=fr(vv,1)+' km/s',w0=Math.max(tw(nom,fs,800),tw(t,fs,800)),hr=al==='right',ma=hr?B.x+B.w-z[0]:z[0]-B.x,bs=b_()*s,q=clamp((w0+26+Rp*.6-ma)/(a*s),.02,1),dy=Math.max(bs*Math.sqrt(1-(1-q)*(1-q)),vv*LV+6),X=hr?B.x+B.w-14:B.x+14,y0=z[1]-sg*Math.min(dy+10,B.h/2-(hr?34:58));
+    T(nom,X,y0-sg*(hr?fs*1.2:0),{s:fs,w:800,c,a:al,halo:true});if(vu)T(t,X,y0-sg*(hr?0:fs*1.2),{s:fs,w:800,c,a:al,halo:true});LAB.block(hr?X-w0:X,y0-26,hr?X:X+w0,y0+26);};
+  const dans=Math.abs(e)<.005;if(!dans)gh('pe',pe,vp,1,col[0],'périhélie',seen0,'right');if(!dans)gh('ap',ap,va,-1,col[1],'aphélie',seen1,'left');
+  /* l'astre et sa vitesse */
+  const E=anom(m,e),tx=-Math.sin(E),ty=Math.sqrt(1-e*e)*Math.cos(E),tn=Math.hypot(tx,ty)||1,L=Rp+v*LV,ux=(S0[0]-p[0]),uy=(S0[1]-p[1]),un=Math.hypot(ux,uy)||1;arrow(p[0],p[1],p[0]+tx/tn*L,p[1]-ty/tn*L,C.red,4.5,14);LAB.seg(p[0],p[1],p[0]+tx/tn*L,p[1]-ty/tn*L,1.2);
+  astre(p[0],p[1],Rp,nm,ux/un,uy/un,clock*.09);LAB.block(p[0]-Rp-2,p[1]-Rp-2,p[0]+Rp+2,p[1]+Rp+2);if(!d){if(!touched){const u=(clock%1.8)/1.8;ctx.strokeStyle=rgba(C.red,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(p[0],p[1],Rp+4+12*u,0,TAU);ctx.stroke();}ctx.strokeStyle=rgba(C.red,.8);ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(p[0],p[1],Rp+4,0,TAU);ctx.stroke();}
+  /* échelle */
+  const u=[.1,.2,.5,1,2,5,10].filter(z=>z*s<(mob?80:120)).pop()||.1,x0=B.x+16,y0=B.y+B.h-15;dim(x0,y0,x0+u*s,y0,C.mut);T(fz(u,1)+' UA',x0+u*s+10,y0,{s:12.5,w:700,a:'left',c:C.mut});if(!mob||B.w>290)T('astres grossis',B.x+B.w-14,y0,{s:12,w:600,a:'right',c:C.mut});
+  G={p,S0,Rp,Rs,P};return{m,r,v,vp,va};}
+/* vitesse au cours d'une révolution, du quart avant le périhélie au quart avant le suivant */
+function graphV(x,y,w,h,st,d){card(x,y,w,h);const mob=W<440,L=x+50,R=x+w-18,Tp=y+42,Bt=y+h-26,vp=st.vp,X=u=>L+(R-L)*(u+.25),Y=v=>Bt-(Bt-Tp)*v/(vp*1.06),uM=((st.m/TAU+.25)%1+1)%1-.25,col=COLS();
+  const ti=mob?'vitesse (km/s) ; T = '+duree(per(a)):'vitesse au cours d’une révolution (km/s) ; T = '+duree(per(a));T(ti,x+14,y+17,{s:fit(ti,14,800,w-28),w:800,a:'left'});
+  const ban=(u0,u1,c,k,t)=>{if(u1<=u0)return;ctx.fillStyle=rgba(c,.2);ctx.fillRect(X(u0),Tp-6,(u1-u0)*(R-L),Bt-Tp+6);if(t&&u1-u0>.1)T(t,X((u0+u1)/2),Bt-10,{s:13,w:800,c,halo:true});};
+  if(sect==='douze'&&!d)for(let k=0;k<12;k++)ban(-.25+k/12,-.25+(k+1)/12,col[(k+9)%2],k);else if(sect==='suit'&&!d){const u0=uM-1/6;ban(Math.max(-.25,u0),uM,C.violet,0,'T/6');if(u0<-.25)ban(u0+1,.75,C.violet,1);}
+  else{ban(-1/12,-1/12+(d?seg(st.m,-TAU/12,TAU/12):1)/6,col[0],0,'T/6');ban(5/12,5/12+(d?seg(st.m,Math.PI-TAU/12,Math.PI+TAU/12):1)/6,col[1],1,'T/6');}
+  line([[L,Tp-8],[L,Bt],[R,Bt]],C.dk?'#6d82a3':'#97a4b5',1.5);T('0',L-7,Bt,{s:12,w:600,c:C.mut,a:'right'});
+  const k0=!d||st.m>.05,k1=!d||st.m>Math.PI;if(k0){line([[L,Y(vp)],[X(0),Y(vp)]],col[0],1.2,[3,4]);T(fr(vp,1),L-7,Y(vp),{s:13,w:800,c:col[0],a:'right'});}if(k1&&e>.005){const yy=Math.min(Bt-13,Math.max(Y(vp)+15,Y(st.va)));line([[L,Y(st.va)],[X(.5),Y(st.va)]],col[1],1.2,[3,4]);T(fr(st.va,1),L-7,yy,{s:13,w:800,c:col[1],a:'right'});}
+  const tr=(to,c,wd)=>{ctx.strokeStyle=c;ctx.lineWidth=wd;ctx.lineJoin='round';ctx.beginPath();const NN=e>.75?800:200;for(let i=0;i<=NN;i++){const u=-.25+Math.min(to+.25,i/NN);const z=pos(u*TAU),vv=vit(Math.hypot(z[0],z[1]));i?ctx.lineTo(X(u),Y(vv)):ctx.moveTo(X(u),Y(vv));if(i/NN>=to+.25)break;}ctx.stroke();};
+  const full=!d||st.m>1.5*Math.PI;tr(.75,C.line,2);tr(full?.75:uM,C.red,3.2);ball(X(uM),Y(st.v),7.5,C.dk?'#ff7a7a':'#c8372d');ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(X(uM),Y(st.v),7.5,0,TAU);ctx.stroke();
+  T(e<.005?'vitesse constante':'périhélie',X(0),Bt+13,{s:12.5,w:700,c:e<.005?C.mut:col[0]});if(e>=.005)T('aphélie',X(.5),Bt+13,{s:12.5,w:700,c:col[1]});G.gv={x0:L,x1:R,y0:y+26,y1:y+h};}
+
+/* ---------- 3e loi : l'astre et la Terre tournent ensemble ---------- */
+function scene2(B,yrs){const mob=W<440,same=nm==='Terre',A=Math.max(a,1.0),far=a>=1?[a,e]:[1,.017],ext=a>=1?[a,e]:[1,.017];LAB.reset([B.x+8,B.y+8,B.x+B.w-8,B.y+B.h-8]);
+  /* cadrage sur l'orbite extérieure, le Soleil au foyer */
+  const Xr=Math.max(a*(1-e),.983),Xl=Math.max(a*(1+e),1.017),Yh=Math.max(b_(),1),s=Math.min((B.w-(mob?60:84))/(Xr+Xl),(B.h-(mob?64:70))/(2*Yh));SC={s,w:W,m:2};const ox=B.x+B.w/2+(Xl-Xr)/2*s,oy=B.y+B.h/2-4,P=p=>[ox+p[0]*s,oy-p[1]*s],T1=per(a),rin=Math.min(a*(1-e),.983)*s,Rs=clamp(rin*.42,2.6,mob?15:20);
+  const orb=(AA,ex,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();for(let i=0;i<=160;i++){const z=P(ptE(TAU*i/160,AA,ex));i?ctx.lineTo(z[0],z[1]):ctx.moveTo(z[0],z[1]);}ctx.stroke();};
+  orb(a,e,C.dk?'rgba(190,210,245,.35)':'rgba(40,65,105,.3)',2);if(!same)orb(1,.017,rgba(C.blue,.45),1.8);soleil(ox,oy,Rs);LAB.block(ox-Rs,oy-Rs,ox+Rs,oy+Rs);
+  const big=a>=1,To=big?T1:1,Ti=big?1:T1,Ao=big?[a,e]:[1,.017],prog=demo.on?Math.min(yrs,To):yrs%To,c=C.orange;
+  /* chemin parcouru par l'astre extérieur, un repère à chaque tour de l'astre intérieur */
+  if(!same&&Math.abs(a-1)>.004){const E1=anom(prog/To*TAU,Ao[1]),pts=[];for(let i=0;i<=120;i++)pts.push(P(ptE(E1*i/120,Ao[0],Ao[1])));line(pts,big?C.violet:C.blue,4.5);const n=Math.floor(prog/Ti+1e-6),step=To/Ti>40?10:To/Ti>24?5:1;
+    for(let i=step;i<=n;i+=step){const z=ptE(anom(i*Ti/To*TAU,Ao[1]),Ao[0],Ao[1]),q=P(z),l=Math.hypot(q[0]-SC.s*0-(ox-Ao[0]*Ao[1]*s),q[1]-oy)||1,nx=(q[0]-(ox-Ao[0]*Ao[1]*s))/l,ny=(q[1]-oy)/l;ctx.fillStyle=C.card;ctx.strokeStyle=big?C.violet:C.blue;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(q[0],q[1],4.2,0,TAU);ctx.fill();ctx.stroke();const pe_=pts[pts.length-1];if((To/Ti<40||i%10===0)&&Math.hypot(pe_[0]-q[0]-nx*12,pe_[1]-q[1]-ny*12)>(mob?25:32))T(fr(i),q[0]+nx*16,q[1]+ny*15,{s:mob?12:13.5,w:800,c:big?C.violet:C.blue,halo:true});LAB.block(q[0]-8,q[1]-8,q[0]+8,q[1]+8);LAB.block(q[0]+nx*16-8,q[1]+ny*15-8,q[0]+nx*16+8,q[1]+ny*15+8);}}
+  const dr=(AA,ex,Tt,n,R,lab,cc)=>{const z=pos(yrs/Tt*TAU,AA,ex),q=P(z),l=Math.hypot(z[0],z[1])||1;astre(q[0],q[1],R,n,-z[0]/l,z[1]/l,clock*.12);return q;};
+  const Rt=clamp(s*.2,3.4,12),Ra=a>=1?clamp(a*s*.11,6,mob?15:20):clamp(a*s*.24,5,12);if(!same)dr(1,.017,1,'Terre',a>=1?Rt:clamp(s*.11,6,16));const q=dr(a,e,T1,nm,Ra);
+  /* noms, posés à un endroit fixe de chaque orbite */
+  const nA=nm||'ta planète',fs=mob?13:15,nom=(k,t,AA,ex,d0,c,Es)=>{const wt=tw(t,fs,800)/2,o=[];Es.forEach(E=>{const q=P(ptE(E,AA,ex)),cx=ox-AA*ex*s,l=Math.hypot(q[0]-cx,q[1]-oy)||1,nx=(q[0]-cx)/l,ny=(q[1]-oy)/l,D=d0+Math.sign(d0)*(wt*Math.abs(nx)+8*Math.abs(ny));o.push([q[0]+nx*D,q[1]+ny*D,'center']);});LAB.put(k,t,o,{c,s:fs});};
+  [[a,e]].concat(same?[]:[[1,.017]]).forEach(o=>{for(let i=0;i<40;i++){const A=P(ptE(TAU*i/40,o[0],o[1])),Z=P(ptE(TAU*(i+1)/40,o[0],o[1]));LAB.seg(A[0],A[1],Z[0],Z[1],1);}});
+  nom('nA',nA,a,e,big?-(Ra+5):Ra+5,C.violet,big?[2.3,2,2.6,.9,4,5.3]:[-1.2,-.8,-1.6,4]);if(!same)nom('nT','Terre',1,.017,big?Rt+5:-20,C.blue,big?[-1.2,-.7,-1.7,3.9,2]:[2.3,2,2.6,.9]);
+  const un=[.1,.2,.5,1,2,5,10].filter(z=>z*s<(mob?80:120)).pop()||.1,x0=B.x+16,y0=B.y+B.h-15;dim(x0,y0,x0+un*s,y0,C.mut);T(fz(un,1)+' UA',x0+un*s+10,y0,{s:12.5,w:700,a:'left',c:C.mut});T('astres grossis',B.x+B.w-14,y0,{s:12,w:600,a:'right',c:C.mut});
+  G={};return{prog,To,Ti,big,T1};}
+function graphT(x,y,w,h){card(x,y,w,h);const mob=W<440,L=x+48,R=x+w-22,Tp=y+34,Bt=y+h-26,lx=v=>L+(R-L)*(Math.log10(v)-Math.log10(.28))/(Math.log10(42)-Math.log10(.28)),ly=v=>Bt-(Bt-Tp)*(Math.log10(v)-Math.log10(.055))/(Math.log10(290)-Math.log10(.055));
+  const ti=w<400?'T (années) selon a (UA) : T² = a³':'période T (années) selon a (UA), échelles logarithmiques : T² = a³';T(ti,x+14,y+17,{s:fit(ti,14,800,w-28),w:800,a:'left'});
+  ctx.strokeStyle=C.dk?'rgba(190,210,245,.12)':'rgba(60,85,120,.14)';ctx.lineWidth=1;ctx.beginPath();[1,10].forEach(v=>{ctx.moveTo(lx(v),Tp);ctx.lineTo(lx(v),Bt);});[1,10,100].forEach(v=>{ctx.moveTo(L,ly(v));ctx.lineTo(R,ly(v));});ctx.stroke();
+  [.3,1,10].forEach(v=>T(fz(v,1),lx(v),Bt+13,{s:12,w:600,c:C.mut}));[1,10,100].forEach(v=>T(fr(v),L-7,ly(v),{s:12,w:600,c:C.mut,a:'right'}));line([[L,Tp-4],[L,Bt],[R,Bt]],C.dk?'#6d82a3':'#97a4b5',1.5);
+  line([[lx(.28),ly(per(.28))],[lx(42),ly(per(42))]],rgba(C.blue,.6),3);LAB.seg(lx(.28),ly(per(.28)),lx(42),ly(per(42)),1);const q=[lx(a),ly(per(a))];
+  const lab=Object.values(PL).map(p=>[p[0],p[2]]).concat(AUTRES);lab.forEach(p=>{const z=[lx(p[0]),ly(per(p[0]))];ctx.fillStyle=C.card;ctx.strokeStyle=C.mut;ctx.lineWidth=2;ctx.beginPath();ctx.arc(z[0],z[1],4.2,0,TAU);ctx.fill();ctx.stroke();if(p[1]!==nm&&(mob?['Terre','Jupiter','Neptune']:['Mercure','Terre','Jupiter','Neptune']).includes(p[1])&&(Math.abs(z[0]-q[0])>(p[0]>20?84:20)))T(p[1],z[0]+(p[0]>20?-9:9),z[1]+(p[0]>20?-10:11),{s:12,w:700,c:C.mut,a:p[0]>20?'right':'left',halo:true});});
+  line([[q[0],Bt],q,[L,q[1]]],C.violet,1.4,[3,4]);ball(q[0],q[1],8,C.dk?'#b69cff':'#5b3fc0');ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],8,0,TAU);ctx.stroke();const t=duree(per(a)),lf=q[0]>R-90;T(t,Math.max(q[0]-(lf?14:0),L+8+tw(t,15,800)),q[1]-17,{s:15,w:800,c:C.violet,a:'right',halo:true});
+  G.gt={x0:L,x1:R,y0:y+26,y1:y+h,inv:X=>Math.pow(10,Math.log10(.28)+(X-L)/(R-L)*(Math.log10(42)-Math.log10(.28)))};}
+
+function draw(){const mob=W<440,wide=W>=760,u=demo.t%LOOP,d=demo.on,acte=d?(u<T2?1:2):mode;
+  const hG=mob?146:162,B=wide?{x:10,y:86,w:Math.round(W*.58),h:H-96}:{x:10,y:86,w:W-20,h:H-96-hG-10},g=wide?{x:B.x+B.w+10,y:86,w:W-B.w-30,h:250}:{x:10,y:H-10-hG,w:W-20,h:hG};
+  card(B.x,B.y,B.w,B.h);const fd=d?Math.min(u>=T2?seg(u,T2,T2+.45):1-seg(u,T2-.35,T2),u<T2?(demo.t<LOOP?1:seg(u,0,.35)):1-seg(u,LOOP-.35,LOOP)):1;
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();let st,z;
+  if(acte===1){const dm=d?{m:-Math.PI/2+u/TO*TAU}:null;ctx.globalAlpha=fd;st=scene1(B,dm);ctx.restore();graphV(g.x,g.y,g.w,g.h,st,dm);titre1(st,dm,u);if(wide)table(g.x,g.y+g.h+10,g.w,H-10-g.y-g.h-10,st,dm);}
+  else{const y=d?Math.min(per(5.203),Math.max(0,u-T2-.3)/YR):years;ctx.globalAlpha=fd;st=scene2(B,y);ctx.restore();graphT(g.x,g.y,g.w,g.h);titre2(st,y,d,u);if(wide)table(g.x,g.y+g.h+10,g.w,H-10-g.y-g.h-10,st,null);}
+  G.fd=fd;textes();}
+function titre1(st,dm,u){const mob=W<440,rp=a*(1-e),m=((st.m%TAU)+TAU)%TAU,T6=duree(per(a)/6);
+  if(dm&&u<1.5)return head('Où la planète va-t-elle le plus vite ?',mob?'le Soleil est à un foyer de l’ellipse':'elle tourne autour du Soleil, placé à un foyer de l’ellipse',null);
+  if(dm&&st.m>Math.PI+TAU/12)return head([['même aire : '+s3(aire())+' UA²',C.ink]],mob?['en '+T6+', près ou loin du Soleil :',fr(st.vp,1)+' km/s au plus près, '+fr(st.va,1)+' au plus loin']:'en '+T6+' : '+fr(st.vp,1)+' km/s au plus près, '+fr(st.va,1)+' km/s au plus loin',mob?null:'2ᵉ loi',C.blue);
+  const dmi=Math.min(m,TAU-m),t=e<.005?'orbite circulaire : la vitesse ne change pas':dmi<.16?'au plus près du Soleil : vitesse maximale':Math.abs(m-Math.PI)<.16?'au plus loin du Soleil : vitesse minimale':m>Math.PI?'elle se rapproche du Soleil : elle accélère':'elle s’éloigne du Soleil : elle ralentit';
+  head([['v = '+fr(st.v,1)+' km/s',C.red]],t,'r = '+ua(st.r)+' UA',C.ink);}
+function titre2(st,y,d,u){const mob=W<440,N=nm?PL[Object.keys(PL).find(k=>PL[k][2]===nm)][3]:'ta planète',t=duree(st.T1),R=st.To/st.Ti;
+  if(d&&u<T2+1.8)return head('5 fois plus loin : combien de temps ?',mob?'la Terre et Jupiter partent ensemble':'la Terre et Jupiter partent ensemble, on compte les tours',null);
+  if(d&&y<st.To)return head([['Terre : '+fr(y,1)+(y<2?' tour':' tours'),C.blue],['Jupiter : '+fr(y/st.To,2)+' tour',C.violet]],mob?'un repère à chaque tour de la Terre':'un repère sur l’orbite de Jupiter à chaque tour de la Terre',null);
+  const sm=nm==='Terre'?'la référence : a = 1 UA et T = 1 an':Math.abs(R-1)<.005?'même demi-grand axe que la Terre : même période':st.big?(mob?'= ':'pendant 1 tour de '+N.replace(/^la /,'la ')+', la Terre en fait ')+fr(R,1)+(mob?' tours de Terre':''):(mob?'':'pendant 1 tour de la Terre, '+N+' fait ')+fr(R,1)+' tours'+(mob?' pendant 1 an':'');
+  head([['T = '+t,C.violet]],sm,'a = '+ua(a)+' UA',C.blue);}
+function table(x,y,w,h,st,dm){card(x,y,w,h);const vu=!dm||st.m>Math.PI+TAU/12,rp=a*(1-e),ra=a*(1+e),vp=vit(rp),va=vit(ra),R=[['périhélie',ua(rp)+' UA',vu?fr(vp,1)+' km/s':'?',C.orange],['aphélie',ua(ra)+' UA',vu?fr(va,1)+' km/s':'?',C.blue]];T('distance',x+w*.64,y+24,{s:13,w:700,c:C.mut,a:'right'});T('vitesse',x+w-18,y+24,{s:13,w:700,c:C.mut,a:'right'});
+  R.forEach((r,i)=>{const Y=y+54+i*32;T(r[0],x+18,Y,{s:17,w:800,a:'left',c:r[3]});T(r[1],x+w*.64,Y,{s:17,w:800,a:'right'});T(r[2],x+w-18,Y,{s:17,w:800,a:'right'});});line([[x+18,y+108],[x+w-18,y+108]],C.line,1.2);
+  T('v_{p}/v_{a} = r_{a}/r_{p} = (1 + e)/(1 − e)',x+18,y+130,{s:15,w:700,a:'left',c:C.mut});T(vu?'= '+fr((1+e)/(1-e),2):'= ?',x+18,y+157,{s:20,w:800,a:'left'});T('T = a^{3/2} = '+(mode===2||!dm||true?duree(per(a)):''),x+18,y+h-30,{s:18,w:800,a:'left',c:C.violet});}
+function textes(){const rp=a*(1-e),ra=a*(1+e),B=(c,s)=>'<b style="color:'+c+'">'+s+'</b>';
+  setHTML($('fml'),B('#0f1b2d','1ʳᵉ loi : ')+'l’orbite est une ellipse, le Soleil est à un foyer.<br>'+B('#0f1b2d','2ᵉ loi : ')+'le segment Soleil–planète balaie des aires égales en des temps égaux, donc '+B('#a32d2d','v<sub>p</sub>/v<sub>a</sub> = r<sub>a</sub>/r<sub>p</sub> = (1 + e)/(1 − e)')+'.<br>'+B('#0f1b2d','3ᵉ loi : ')+B('#185fa5','T²/a³ = 4π²/(G·M<sub>Soleil</sub>)')+', la même pour tous les astres qui tournent autour du Soleil ; avec T en années et a en UA, T² = a³.');
+  setHTML($('info'),(nm?'<b>'+(nm==='Halley'?'Comète de Halley':nm)+'</b>':'<b>Planète d’exemple</b>')+' : a = '+ua(a)+' UA, e = '+fr(e,e===rd(e,2)?2:3)+'. Périhélie : r<sub>p</sub> = a(1 − e) = '+ua(rp)+' UA'+(demo.on?'':', '+fr(vit(rp),1)+' km/s')+' ; aphélie : r<sub>a</sub> = a(1 + e) = '+ua(ra)+' UA'+(demo.on?'':', '+fr(vit(ra),1)+' km/s')+'. Période : T = '+duree(per(a))+'.'+(demo.on?'':' Aire balayée en T/6 ('+duree(per(a)/6)+') : πab/6 = '+s3(aire())+' UA², partout la même.'));}
+
+/* ---------- mouvement et commandes ---------- */
+const capte=demo.stop;demo.stop=function(){if(this.on){const u=this.t%LOOP;if(u<T2){mode=1;M=-Math.PI/2+u/TO*TAU;sect='deux';}else{mode=2;years=Math.max(0,u-T2-.3)/YR;}}capte.call(this);marks();};
+function tick(dt){clock+=dt;if(demo.on){const u=demo.t%LOOP,n=u<T2?'':'Jupiter';if(n!==nm||tour){tour=false;nm=n;a=n?5.203:1;e=n?.048:.5;mode=n?2:1;sect='deux';marks();sync();}return;}
+  if(pause||hold)return;if(mode===1)M=(M+dt*TAU/TO)%TAU;else{const To=Math.max(per(a),1),Ti=Math.min(per(a),1);years+=dt*Ti/clamp(11/(To/Ti),.45,3);}}
+function sync(){$('a').value=a;$('e').value=e;$('av').textContent=ua(a)+' UA';$('ev').textContent=fr(e,2);}
+function marks(){document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===mode));document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===sect));$('rS').style.display=mode===1?'':'none';Object.keys(PL).forEach(k=>$(k).classList.toggle('on',PL[k][2]===nm));$('pa').classList.toggle('on',pause);$('pa').textContent=pause?'Reprendre':'Pause';
+  $('hint').textContent=mode===1?'Attrape la planète pour la promener : le secteur suit, son aire ne change pas. Glisse le Soleil pour changer l’excentricité, ou glisse sur le graphe pour choisir l’instant.':'Glisse le point violet du graphe pour changer a : la période suit. Choisis un astre réel pour comparer.';}
+$('a').addEventListener('input',ev=>{const v=+ev.target.value;demo.stop();a=v;nm='';years=0;sync();marks();});
+$('e').addEventListener('input',ev=>{const v=+ev.target.value;demo.stop();e=v;nm='';sync();marks();});
+Object.keys(PL).forEach(k=>$(k).onclick=()=>{demo.stop();a=PL[k][0];e=PL[k][1];nm=PL[k][2];years=0;sync();marks();});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{demo.stop();mode=+b.dataset.m;if(mode===2){years=0;if(!nm&&a===1){a=5.203;e=.048;nm='Jupiter';}}marks();sync();});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{demo.stop();mode=1;sect=b.dataset.s;marks();});
+$('pa').onclick=()=>{const p=!pause;demo.stop();pause=p;marks();};
+$('bDemo').onclick=()=>{pause=false;tour=true;demo.start();tick(0);};
+pointer((p,touch)=>{const r=touch?30:22;if(G.p&&G.fd>.5){
+    if(near(p,G.p[0],G.p[1],Math.max(r,G.Rp+6)))return{cur:'grabbing',down(){hold=true;sect='suit';marks();},up(){hold=false;},move(q){/* point de l'orbite le plus proche de la souris */let b=0,bd=1e9;for(let i=0;i<720;i++){const E=TAU*i/720,z=G.P(ptE(E,a,e)),d=Math.hypot(z[0]-q.x,z[1]-q.y);if(d<bd){bd=d;b=E;}}M=b-e*Math.sin(b);}};
+    if(near(p,G.S0[0],G.S0[1],Math.max(r,G.Rs+6)))return{over:'ew-resize',cur:'ew-resize',down(){hold=true;},up(){hold=false;},move(q){e=clamp(Math.round((q.x-SC.cx)/(a*SC.s)*100)/100,0,.97);nm='';sync();marks();}};}
+  const v=G.gv;if(v&&p.x>v.x0-8&&p.x<v.x1+8&&p.y>v.y0&&p.y<v.y1){const go=q=>{M=(clamp((q.x-v.x0)/(v.x1-v.x0),0,1)-.25)*TAU;};return{over:'ew-resize',cur:'ew-resize',down(q){hold=true;go(q);},up(){hold=false;},move:go};}
+  const t=G.gt;if(t&&p.x>t.x0-8&&p.x<t.x1+8&&p.y>t.y0&&p.y<t.y1){const go=q=>{const i=t.inv(q.x),k=Object.keys(PL).find(j=>Math.abs(Math.log(PL[j][0]/i))<.05);if(k){a=PL[k][0];e=PL[k][1];nm=PL[k][2];}else{a=clamp(Math.round(i*100)/100,.3,18);nm='';e=.05;}years=0;sync();marks();};return{over:'ew-resize',cur:'ew-resize',down(q){hold=true;go(q);},up(){hold=false;},move:go};}
+  return null;});
+sync();marks();
+window.__kep={set:o=>{demo.stop();if(o.a!=null)a=o.a;if(o.e!=null)e=o.e;if(o.M!=null)M=o.M;if(o.mode)mode=o.mode;if(o.sect)sect=o.sect;if(o.nm!=null)nm=o.nm;if(o.pause!=null)pause=o.pause;years=0;sync();marks();},get:()=>({a,e,T:per(a),M,mode,sect,nm,years}),geo:()=>({p:G.p,S:G.S0,gt:G.gt&&[G.gt.x0,G.gt.x1,G.gt.y0,G.gt.y1],z:ZOOM}),pos,area:(m0,m1)=>{let A=0,n=400;for(let j=0;j<n;j++){const p=pos(m0+(m1-m0)*j/n),q=pos(m0+(m1-m0)*(j+1)/n);A+=.5*Math.abs(p[0]*q[1]-q[0]*p[1]);}return A;}};
+run(tick,draw);
 })();
 </script>
 </section></main>

@@ -479,82 +479,145 @@ SFA.sim({
 })();
 /* </v8 ub-c03-nernst> */
 
+/* <v8 ub-c03-goldman> */
+(function(){
+var D = SFA.LX8;
+/* membrane en coupe : bicouche, protéines, ions et voltmètre en volume, nuit comprise (vague 9) */
+var M = SFA.MB9 = SFA.MB9 || (function(){
+  var m = {}, TAU = 6.2832;
+  m.rng = function(s){ return function(){ s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+  /* milieux : extérieur bleuté au-dessus de ym, cytoplasme crème dessous, dans la carte [x, y, w, h] */
+  m.milieux = function(ctx, x, y, w, h, ym){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x + 1, y + 1, w - 2, h - 2, 11); ctx.clip();
+      ctx.fillStyle = D.lin(ctx, 0, y, 0, ym, dk ? [[0, "#16283f"], [1, "#1c3a5a"]] : [[0, "#f1f7fd"], [1, "#d5e7f7"]]); ctx.fillRect(x, y, w, ym - y);
+      ctx.fillStyle = D.lin(ctx, 0, ym, 0, y + h, dk ? [[0, "#40341f"], [1, "#262536"]] : [[0, "#f8ead2"], [1, "#fdf8ef"]]); ctx.fillRect(x, ym, w, y + h - ym); ctx.restore(); }); };
+  /* bicouche de x0 à x1, têtes en ym ± ep / 2 ; skip = [[a, b], …] : place des protéines */
+  m.bicouche = function(ctx, x0, x1, ym, ep, skip, T, r){ r = r || 6.6; var dk = D.dk(ctx), p = r * 2 + 0.8, n = Math.floor((x1 - x0) / p), q = (x1 - x0) / n, i, L = [], e = ep / 2;
+    D.raw(ctx, function(){ ctx.fillStyle = dk ? "#4b3d22" : "#fbeecb"; skip.concat([[x1, x1]]).reduce(function(a, s){ if (s[0] > a) ctx.fillRect(a, ym - e, s[0] - a, ep); return s[1]; }, x0);
+      for (i = 0; i < n; i++){ var x = x0 + (i + 0.5) * q; if (!skip.some(function(s){ return x > s[0] - r * 0.7 && x < s[1] + r * 0.7; })) L.push([x, 1.2 * Math.sin(x * 0.05 + T * 1.3)]); }
+      ctx.strokeStyle = dk ? "#b8944a" : "#d3a247"; ctx.lineWidth = 1.7; ctx.lineCap = "round"; ctx.beginPath(); L.forEach(function(l, j){ [-1, 1].forEach(function(s){ var w = 1.5 * Math.sin(T * 2.1 + j * 1.7 + s); [-2.5, 2.5].forEach(function(d){ var xx = l[0] + d; ctx.moveTo(xx, ym + l[1] + s * (e - r * 0.6)); ctx.bezierCurveTo(xx + w, ym + l[1] + s * e * 0.62, xx - w, ym + l[1] + s * e * 0.34, xx + w * 0.7, ym + l[1] + s * 2); }); }); }); ctx.stroke();
+      L.forEach(function(l){ [-1, 1].forEach(function(s){ var y = ym + l[1] + s * e; D.disc(ctx, l[0], y, r, dk ? "#8a6a2a" : "#b98524"); D.disc(ctx, l[0] - 0.3, y - 0.4, r - 1, dk ? "#d9b057" : "#edbf57"); D.disc(ctx, l[0] - r * 0.28, y - r * 0.32, r * 0.36, "rgba(255,255,255," + (dk ? 0.4 : 0.62) + ")"); }); }); }); };
+  /* canal en coupe : deux lobes et un pore de largeur g (0 = fermé) ; w = demi-largeur, h = hauteur */
+  m.canal = function(ctx, x, ym, w, h, g, col){ var dk = D.dk(ctx), c = dk ? D.shade(col, 0.12) : col; D.raw(ctx, function(){ var t = ym - h / 2, b = ym + h / 2, f = w * 0.24;
+      ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, D.shade(c, -0.5)], [0.5, dk ? D.shade(c, -0.62) : D.shade(c, 0.62)], [1, D.shade(c, -0.5)]]); D.rr(ctx, x - w + 4, t + 6, 2 * w - 8, h - 12, 6); ctx.fill();
+      [-1, 1].forEach(function(s){ function X(v){ return x + s * v; } var a = g / 2; ctx.save(); if (!dk){ ctx.shadowColor = "rgba(40,30,10,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; }
+        ctx.beginPath(); ctx.moveTo(X(a + f), t + 3); ctx.quadraticCurveTo(X(a + f + 4), t, X(a + f + 7), t); ctx.lineTo(X(w - 8), t); ctx.quadraticCurveTo(X(w), t, X(w), t + 9); ctx.bezierCurveTo(X(w - 3), ym - h * 0.16, X(w - 3), ym + h * 0.16, X(w), b - 9); ctx.quadraticCurveTo(X(w), b, X(w - 8), b); ctx.lineTo(X(a + f + 7), b); ctx.quadraticCurveTo(X(a + f + 4), b, X(a + f), b - 3);
+        ctx.bezierCurveTo(X(a), ym + h * 0.24, X(a), ym + h * 0.12, X(a), ym); ctx.bezierCurveTo(X(a), ym - h * 0.12, X(a), ym - h * 0.24, X(a + f), t + 3); ctx.closePath();
+        ctx.fillStyle = D.lin(ctx, x + (s < 0 ? -w : a), 0, x + (s < 0 ? -a : w), 0, [[0, D.shade(c, s < 0 ? -0.1 : 0.12)], [0.36, D.shade(c, 0.46)], [1, D.shade(c, -0.26)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(c, dk ? 0.3 : -0.42); ctx.lineWidth = 1.3; ctx.stroke(); }); }); };
+  /* transporteur à accès alterné : s = 0 ouvert vers l'extérieur, 1 ouvert vers l'intérieur ; w = demi-largeur, h = hauteur, g = largeur du site */
+  m.porteur = function(ctx, x, ym, w, h, s, col, g){ var dk = D.dk(ctx), c = dk ? D.shade(col, 0.12) : col, t = ym - h / 2, b = ym + h / 2, gt = 2 + (g * 1.45) * (1 - D.clamp(s * 1.9, 0, 1)), gb = 2 + (g * 1.45) * (1 - D.clamp((1 - s) * 1.9, 0, 1)), k = h * 0.17; D.raw(ctx, function(){
+      ctx.fillStyle = D.lin(ctx, x - w, 0, x + w, 0, [[0, D.shade(c, -0.5)], [0.5, dk ? D.shade(c, -0.66) : D.shade(c, 0.66)], [1, D.shade(c, -0.5)]]); D.rr(ctx, x - w + 4, t + 5, 2 * w - 8, h - 10, 6); ctx.fill();
+      [-1, 1].forEach(function(z){ function X(v){ return x + z * v; } ctx.save(); if (!dk){ ctx.shadowColor = "rgba(40,30,80,.25)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; }
+        ctx.beginPath(); ctx.moveTo(X(gt / 2 + 2), t); ctx.lineTo(X(w - 9), t + 2); ctx.quadraticCurveTo(X(w), t + 3, X(w), t + 13); ctx.bezierCurveTo(X(w - 3), ym - h * 0.15, X(w - 3), ym + h * 0.15, X(w), b - 13); ctx.quadraticCurveTo(X(w), b - 3, X(w - 9), b - 2); ctx.lineTo(X(gb / 2 + 2), b); ctx.quadraticCurveTo(X(gb / 2), b, X(gb / 2), b - 3); ctx.bezierCurveTo(X(gb / 2), b - k, X(g / 2), ym + k, X(g / 2), ym); ctx.bezierCurveTo(X(g / 2), ym - k, X(gt / 2), t + k, X(gt / 2), t + 3); ctx.quadraticCurveTo(X(gt / 2), t, X(gt / 2 + 2), t); ctx.closePath();
+        ctx.fillStyle = D.lin(ctx, x + (z < 0 ? -w : 0), 0, x + (z < 0 ? 0 : w), 0, [[0, D.shade(c, z < 0 ? -0.1 : 0.14)], [0.38, D.shade(c, 0.44)], [1, D.shade(c, -0.24)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(c, dk ? 0.34 : -0.42); ctx.lineWidth = 1.3; ctx.stroke(); }); }); };
+  /* bille en volume ; o = {l: étiquette, s: corps, al: opacité} */
+  m.bille = function(ctx, x, y, r, col, o){ o = o || {}; if (o.al != null && o.al <= 0.01) return; var c = D.dk(ctx) ? D.shade(col, 0.1) : col; D.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.fillStyle = D.rad(ctx, x - r * 0.36, y - r * 0.42, r * 0.08, r * 1.12, [[0, D.shade(c, 0.58)], [0.45, D.shade(c, 0.04)], [1, D.shade(c, -0.34)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      if (o.l) D.T(ctx, o.l, x, y + 0.5, {s: o.s || 12, w: 800, c: "#ffffff"}); ctx.restore(); }); };
+  /* charge portée par la membrane */
+  m.charge = function(ctx, x, y, pos, al){ if (al <= 0.01) return; var col = pos ? D.RED : D.BLUE; ctx.save(); ctx.globalAlpha *= al; D.raw(ctx, function(){ D.disc(ctx, x, y, 7.6, D.dk(ctx) ? "#16243a" : "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 7.6, 0, TAU); ctx.stroke(); D.line(ctx, [[x - 3.9, y], [x + 3.9, y]], col, 2.2); if (pos) D.line(ctx, [[x, y - 3.9], [x, y + 3.9]], col, 2.2); ctx.restore(); };
+  /* voltmètre posé sur la membrane, une électrode de chaque côté ; (x, y) = centre */
+  m.volt = function(ctx, x, y, w, h, txt, dy){ D.raw(ctx, function(){ var dk = D.dk(ctx), e = dk ? "#9fb0c8" : "#47566b"; [-1, 1].forEach(function(s){ var c = s < 0 ? (dk ? "#7f8da3" : "#2b3646") : D.nt(ctx, D.RED), xx = x + s * w * 0.2; D.line(ctx, [[xx, y + s * h * 0.4], [xx, y + s * (h / 2 + dy - 12)]], c, 2.6); D.rr(ctx, xx - 3.2, y + s * (h / 2 + dy - 6) - 9, 6.4, 18, 3.2); ctx.fillStyle = D.lin(ctx, xx - 3, 0, xx + 3, 0, [[0, "#8796ab"], [0.4, "#eef3f9"], [1, "#77869c"]]); ctx.fill(); ctx.strokeStyle = e; ctx.lineWidth = 1; ctx.stroke(); });
+      ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(20,35,60,.3)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; D.rr(ctx, x - w / 2, y - h / 2, w, h, 9); ctx.fillStyle = D.lin(ctx, 0, y - h / 2, 0, y + h / 2, [[0, "#53627a"], [1, "#2f3b4e"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#8fa2bf" : "#253041"; ctx.lineWidth = 1.2; ctx.stroke();
+      D.T(ctx, "Vm", x - w / 2 + 10, y - h / 2 + 12, {s: 12.5, w: 800, c: "#dfe7f2", a: "left"}); D.T(ctx, "mV", x + w / 2 - 10, y - h / 2 + 12, {s: 12.5, w: 800, c: "#dfe7f2", a: "right"}); D.rr(ctx, x - w / 2 + 7, y - h / 2 + 21, w - 14, h - 28, 5); ctx.fillStyle = "#dcebd9"; ctx.fill(); ctx.strokeStyle = "#1e2836"; ctx.lineWidth = 1; ctx.stroke(); var ss = Math.min(24, h * 0.4); ss *= Math.min(1, (w - 24) / D.tw(ctx, txt, ss, 800)); D.T(ctx, txt, x, y + 7.5, {s: ss, w: 800, c: "#14301f"}); }); };
+  /* places régulières et mélangées dans [x0, y0, x1, y1], hors des rectangles excl */
+  m.places = function(R, excl, pas, seed){ var rnd = m.rng(seed), L = [], nx = Math.max(1, Math.floor((R[2] - R[0]) / pas)), ny = Math.max(1, 1 + Math.floor((R[3] - R[1]) / (pas * 0.9))), i, j; for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){ var x = R[0] + (i + (j % 2 ? 0.72 : 0.28)) * (R[2] - R[0]) / nx, y = ny < 2 ? (R[1] + R[3]) / 2 : R[1] + j * (R[3] - R[1]) / (ny - 1); if (!excl.some(function(e){ return x > e[0] && x < e[2] && y > e[1] && y < e[3]; })) L.push([x, y, rnd() * TAU, 0.6 + rnd() * 0.7]); }
+    for (i = L.length - 1; i > 0; i--){ j = Math.floor(rnd() * (i + 1)); var t = L[i]; L[i] = L[j]; L[j] = t; } return L; };
+  m.vague = function(p, T, a){ return [p[0] + a * Math.sin(T * 0.9 * p[3] + p[2]), p[1] + a * 0.8 * Math.cos(T * 0.75 * p[3] + p[2] * 1.7)]; };
+  return m;
+})();
+/* refonte vague 9 (01/01/2027) : trois canaux et la pompe dans une grande membrane ; sur le graphe, Vm se place entre E(K⁺) et E(Na⁺) selon pNa/pK */
+var KI = 140, NI = 12, NO = 145, LI = 10, LO = 110, RF = 8.314 * 310.15 / 96485 * 1000, CK = "#c26a0c", CN = "#2f7fd1", CL = "#24775a", CP = "#6a4fc4";
+function goldman(K, pn, pc){ return RF * Math.log((K + pn * NO + pc * LI) / (KI + pn * NI + pc * LO)); }
+/* courant d'un ion (équation de flux de Goldman), positif quand des charges + sortent */
+function courant(p, z, ci, co, V){ var u = z * V / RF; return Math.abs(u) < 1e-6 ? p * z * (ci - co) : p * z * u * (ci - co * Math.exp(-u)) / (1 - Math.exp(-u)); }
+/* axe de pNa/pK : de 0 à 0,01 linéaire, puis logarithmique jusqu'à 31,6 */
+function ax0(p){ return p <= 0.01 ? p / 0.01 * 0.1 : 0.1 + 0.9 * (Math.log10(p) + 2) / 3.5; }
+function axi(x){ return x <= 0.1 ? Math.max(0, x) * 0.1 : Math.pow(10, (x - 0.1) / 0.9 * 3.5 - 2); }
 SFA.sim({
-  id:"ub-c03-goldman", ch:"c03", tag:"Potentiel de repos",
-  titre:"Goldman : le potentiel de repos selon les perméabilités ioniques",
-  resume:"Un tir à la corde entre E(K⁺), E(Na⁺) et E(Cl⁻) : Vm se place là où les courants ioniques s'annulent. Hyperkaliémie et pic du potentiel d'action.",
-  but:"Ouvre plus ou moins les canaux Na⁺ et Cl⁻ (perméabilités relatives à K⁺) et change [K⁺] extérieur (curseur ou point du graphique). Les ions traversent la membrane : au potentiel de repos, la sortie de K⁺ compense exactement l'entrée de Na⁺.",
-  aRetenir:"GHK à 37 °C : Vm = 61,5·log₁₀[(pK·Kₒ + pNa·Naₒ + pCl·Clᵢ) / (pK·Kᵢ + pNa·Naᵢ + pCl·Clₒ)]. Au repos pK ≫ pNa : Vm ≈ −69 mV, proche de E(K⁺) = −89 mV mais plus positif. Quand pNa/pK passe à ≈ 20 (canaux Na⁺ ouverts), Vm vire vers E(Na⁺) (≈ +67 mV) : phase ascendante du potentiel d'action. Hyperkaliémie : Kₒ augmente, E(K⁺) devient moins négatif : la cellule se dépolarise.",
-  piege:"Vm au repos n'est PAS égal à E(K⁺) : un peu de Na⁺ entre en permanence (pNa/pK ≈ 0,04), compensé par la pompe Na⁺/K⁺. Le potentiel de repos n'est pas un équilibre, c'est un état stationnaire : courant net nul, mais flux de K⁺ et de Na⁺ non nuls.",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(610);
-    var pn=k.slider("log₁₀(pNa/pK) : ouverture des canaux Na⁺",-2,1.5,0.05,-1.4,"");
-    var pcl=k.slider("pCl/pK",0,1,0.05,0,"");
-    var ko=k.slider("[K⁺] extérieur",1,40,0.5,5,"mmol/L");
-    var ro=k.readouts(["pNa/pK","Vm (mV)","E(K⁺) / E(Na⁺) (mV)","Vm − E(K⁺)"]);
-    var nt=k.note("","");
-    var Ki=140,Nai=12,Nao=145,Cli=10,Clo=110, U=61.54, RTF=U/Math.LN10, t=0, ax=null, drag=false, rnd=B.rng(17), fly=[], Vd=-70;
-    var CK="#c26a0c", CN="#2f7fd1", CC="#24775a";
-    function vmf(K,pNa,pCl){ return U*Math.log10((K+pNa*Nao+pCl*Cli)/(Ki+pNa*Nai+pCl*Clo)); }
-    function ghk(p,z,ci,co,V){ var u=z*V/RTF; if(Math.abs(u)<1e-6) return p*z*(ci-co); return p*z*u*(ci-co*Math.exp(-u))/(1-Math.exp(-u)); }
-    var df=B.defi(k,function(n){ return [{id:0,txt:"hyperkaliémie : quelle [K⁺] extérieure dépolarise la cellule à −55 mV (seuil) ? (± 0,7 mV)"},
-        {id:1,txt:"pic du potentiel d'action : règle pNa/pK pour atteindre Vm = +30 mV (± 2 mV)"},
-        {id:2,txt:"retrouve le repos : Vm = −70 mV (± 1) avec [K⁺]ₒ = 5 mmol/L et sans Cl⁻"}][n%3]; },
-      function(d){ var V=vmf(ko.value,Math.pow(10,pn.value),pcl.value);
-        if(d.id===0) return {ok:Math.abs(V+55)<=0.7}; if(d.id===1) return {ok:Math.abs(V-30)<=2};
-        return {ok:ko.value===5&&pcl.value===0&&Math.abs(V+70)<=1}; });
-    k.button("Repos",function(){ pn.set(-1.4); pcl.set(0); ko.set(5); });
-    k.button("Pic du PA",function(){ pn.set(1.3); });
-    c.pointer(function(tp,p){ if(!ax) return; if(tp==="down") drag=ax.has(p,8);
-      if((tp==="down"||tp==="drag")&&drag){ ko.set(Math.round(Math.max(1,Math.min(40,ax.ix(p.x)))*2)/2); k.redraw(); } if(tp==="up") drag=false; });
-    function channel(x,y,h,col,open,lab){ var ctx=c.ctx, g=3+open*9; [-1,1].forEach(function(sg){ ctx.save(); S.draw.rrect(c,sg<0?x-g/2-11:x+g/2-1,y-h/2,12,h,5); var gr=ctx.createLinearGradient(x-14,0,x+14,0); gr.addColorStop(0,B.mix(col,.3)); gr.addColorStop(1,B.mix(col,-.25)); ctx.fillStyle=gr; ctx.fill(); ctx.strokeStyle=B.mix(col,-.45); ctx.lineWidth=1; ctx.stroke(); ctx.restore(); });
-      S.draw.text(c,lab,x,y+h/2+9,{size:9,color:col,halo:true}); }
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.55), D=L.d, pN=Math.pow(10,pn.value), pC=pcl.value, V=vmf(ko.value,pN,pC);
-      Vd+=(V-Vd)*Math.min(1,dt*3+(dt===0?1:0));
-      var EK=U*Math.log10(ko.value/Ki), ENa=U*Math.log10(Nao/Nai), ECl=-U*Math.log10(Clo/Cli);
-      var iK=ghk(1,1,Ki,ko.value,V), iN=ghk(pN,1,Nai,Nao,V), iC=ghk(pC,-1,Cli,Clo,V), mx=Math.max(Math.abs(iK),Math.abs(iN),Math.abs(iC),1e-9);
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+44, my=top+(D.h-44)*.46, sw=L.wide?D.w*.66:Math.max(200,W-122), mx0=D.x+8, mx1=mx0+sw, ep=26, mw=sw;
-      ctx.fillStyle="rgba(168,210,240,.25)"; ctx.fillRect(mx0,top,mw,my-ep/2-top); ctx.fillStyle="rgba(240,220,190,.3)"; ctx.fillRect(mx0,my+ep/2,mw,D.y+D.h-8-my-ep/2);
-      S.draw.text(c,"extérieur : Na⁺ 145 · Cl⁻ 110 · K⁺ "+S.fmt(ko.value,1),mx0+6,top+10,{size:10,color:P.acc,align:"left"});
-      S.draw.text(c,"intérieur : K⁺ 140 · Na⁺ 12 · Cl⁻ 10",mx0+6,D.y+D.h-18,{size:10,color:"#a2650c",align:"left"});
-      var ch=[[mx0+mw*.18,CK,"K⁺",1,iK],[mx0+mw*.43,CN,"Na⁺",pN,iN],[mx0+mw*.66,CC,"Cl⁻",pC,iC]], pumpX=mx0+mw*.88;
-      B.membrane(c,mx0,mx1,my,{ep:ep,step:12,skip:ch.map(function(o){ return [o[0]-22,o[0]+22]; }).concat([[pumpX-20,pumpX+20]])});
-      ch.forEach(function(o){ var open=Math.max(0,Math.min(1,(Math.log10(Math.max(o[3],1e-3))+2)/3.5)); channel(o[0],my,ep+14,o[1],o[3]>0?open:0,o[2]);
-        /* flux : courant de charge > 0 = sortie de charges + ; pour Cl⁻ le sens des ions est inversé */
-        var ionOut=o[4]*(o[2]==="Cl⁻"?-1:1), rate=Math.abs(o[4])/mx*3.5; if(o[3]>0&&rnd()<dt*rate) fly.push({x:o[0],c:o[1],l:o[2],dir:ionOut>0?1:-1,u:0}); });
-      /* pompe Na⁺/K⁺ (3 Na⁺ dehors, 2 K⁺ dedans) */
-      ctx.save(); S.draw.rrect(c,pumpX-17,my-ep/2-9,34,ep+18,9); var gp=ctx.createLinearGradient(0,my-20,0,my+20); gp.addColorStop(0,"#b9a6ef"); gp.addColorStop(1,"#6a4fc4"); ctx.fillStyle=gp; ctx.fill(); ctx.strokeStyle="#3f2d86"; ctx.stroke(); ctx.restore();
-      S.draw.text(c,"pompe",pumpX,my,{size:8.5,color:"#fff"}); var pu=(t*.6)%1; B.ion(c,pumpX-7,my+ep/2+14-pu*(ep+30),4,CN,""); B.ion(c,pumpX+7,my-ep/2-14+pu*(ep+30),4,CK,"");
-      fly.forEach(function(f){ f.u+=dt*1.2; var y=f.dir>0?my+ep/2+20-f.u*(ep+40):my-ep/2-20+f.u*(ep+40); B.ion(c,f.x,y,6,f.c,f.l); });
-      fly=fly.filter(function(f){ return f.u<1; });
-      var nq=Math.min(10,Math.round(Math.abs(Vd)/10)); for(var j=0;j<nq;j++){ var xx=mx0+10+(j+.5)*(mw-20)/nq; if(ch.some(function(o){ return Math.abs(o[0]-xx)<24; })||Math.abs(pumpX-xx)<22) continue;
-        S.draw.text(c,Vd<0?"+":"−",xx,my-ep/2-7,{size:12,color:Vd<0?P.red:P.acc}); S.draw.text(c,Vd<0?"−":"+",xx,my+ep/2+8,{size:12,color:Vd<0?P.acc:P.red}); }
-      /* tir à la corde : échelle des potentiels */
-      var sx=mx1+(L.wide?60:58), y0=top+10, y1=D.y+D.h-28, Yv=function(v){ return y0+(80-v)/200*(y1-y0); };
-      S.draw.line(c,sx,y0,sx,y1,"#9aa6b6",3);
-      [[ENa,CN,"E(Na⁺)",pN],[EK,CK,"E(K⁺)",1],[ECl,CC,"E(Cl⁻)",pC]].forEach(function(o,i){ var y=Yv(Math.max(-120,Math.min(80,o[0]))), w=Math.max(.6,Math.min(7,2.4*Math.log10(1+o[3]*20)));
-        if(o[3]>0) S.draw.line(c,sx,Yv(Vd),sx-20-i*6,y,o[1],w);
-        S.draw.line(c,sx-6,y,sx+6,y,o[1],2.5); S.draw.text(c,o[2],sx+9,y,{size:9.5,color:o[1],align:"left",halo:true}); });
-      S.draw.dot(c,sx,Yv(Vd),8,P.red); S.draw.label(c,"Vm "+S.fmt(Vd,0),sx+(W-sx>70?36:-40),Yv(Vd)+(Math.abs(Vd-EK)<12?14:0),{color:P.red,size:10});
-      S.draw.text(c,"+80",sx-10,y0,{size:8.5,color:P.grey,align:"right"}); S.draw.text(c,"−120 mV",sx-10,y1,{size:8.5,color:P.grey,align:"right"});
-      /* graphique : Vm en fonction de [K⁺] extérieur */
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:44,x0:1,x1:40,y0:-140,y1:80,stepX:5,stepY:20,xl:"[K⁺] extérieur (mmol/L)",yl:"potentiel (mV)"});
-      S.draw.fn(c,ax,function(x){ return U*Math.log10(x/Ki); },CK,1.6,[5,4]);
-      S.draw.line(c,ax.L,ax.Y(ENa),ax.R,ax.Y(ENa),CN,1.2,[5,4]); S.draw.text(c,"E(Na⁺)",ax.R-4,ax.Y(ENa)-8,{size:9.5,color:CN,align:"right",halo:true});
-      S.draw.line(c,ax.L,ax.Y(-55),ax.R,ax.Y(-55),"rgba(192,50,29,.45)",1,[2,4]); S.draw.text(c,"seuil ≈ −55",ax.L+6,ax.Y(-55)-8,{size:9,color:P.red,align:"left",halo:true});
-      S.draw.fn(c,ax,function(x){ return vmf(x,pN,pC); },P.ink,2.8);
-      S.draw.text(c,"E(K⁺)",ax.X(32),ax.Y(U*Math.log10(32/Ki))+12,{size:9.5,color:CK,halo:true});
-      S.draw.dot(c,ax.X(ko.value),ax.Y(V),8,P.red); S.draw.label(c,S.fmt(V,1)+" mV",Math.min(ax.R-40,ax.X(ko.value)+12),ax.Y(V)-14,{color:P.red,align:"left",size:10.5});
-      var d=df.banner(c,13);
-      ro.set(0,pN<0.1?S.fmt(pN,3):S.fmt(pN,2)); ro.set(1,S.fmt(V,1)); ro.set(2,S.fmt(EK,1)+" / +"+S.fmt(ENa,1)); ro.set(3,(V-EK>0?"+":"")+S.fmt(V-EK,1)+" mV");
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+"Cordes : plus un ion est perméant, plus sa corde est épaisse et plus il tire Vm vers son potentiel d'équilibre. Ions animés : flux GHK de chaque ion à Vm (le courant total est nul). Concentrations fixes (mmol/L) : K⁺ᵢ 140 ; Na⁺ 12/145 ; Cl⁻ 10/110 ; 61,54 mV = 2,303·RT/F à 37 °C.",d&&d.ok?"ok":"ok");
+  id: "ub-c03-goldman", ch: "c03", tag: "Potentiel de repos",
+  titre: "Goldman : le potentiel de repos selon les perméabilités ioniques",
+  resume: "K⁺ tire Vm vers −89 mV, Na⁺ vers +67 mV : Vm se place entre les deux, tout près de l'ion le plus perméable. Repos, pic du potentiel d'action, hyperkaliémie.",
+  but: "Attrape le point du graphe, ou clique le canal Na⁺ pour l'ouvrir et le fermer : tu changes pNa/pK, et Vm glisse de E(K⁺) vers E(Na⁺). Change aussi [K⁺] extérieur et pCl. À tout moment, regarde les ions : au repos, la sortie de K⁺ compense exactement l'entrée de Na⁺.",
+  aRetenir: "GHK à 37 °C : Vm = 61,5·log₁₀[(pK·Kₒ + pNa·Naₒ + pCl·Clᵢ) / (pK·Kᵢ + pNa·Naᵢ + pCl·Clₒ)]. Au repos pK ≫ pNa : Vm ≈ −69 mV, proche de E(K⁺) = −89 mV mais plus positif. Quand pNa/pK passe à ≈ 20 (canaux Na⁺ ouverts), Vm vire vers E(Na⁺) (≈ +67 mV) : phase ascendante du potentiel d'action. Hyperkaliémie : Kₒ augmente, E(K⁺) devient moins négatif : la cellule se dépolarise.",
+  piege: "Vm au repos n'est PAS égal à E(K⁺) : un peu de Na⁺ entre en permanence (pNa/pK ≈ 0,04), compensé par la pompe Na⁺/K⁺. Le potentiel de repos n'est pas un équilibre, c'est un état stationnaire : courant net nul, mais flux de K⁺ et de Na⁺ non nuls.",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), TF = 27, G = {}, st = {V: -69, T: 0, p: null, op: 1, fly: [], acc: [0, 0, 0], y0: -130, y1: 100, drag: false, pm: 99, go: null, cl: 0, pu: 0};
+    var pn = k.slider("log₁₀(pNa/pK) : ouverture des canaux Na⁺", -2, 1.5, 0.05, -1.4, "", stop), pcl = k.slider("pCl/pK", 0, 1, 0.05, 0, "", stop), ko = k.slider("[K⁺] extérieur", 1, 40, 0.5, 5, "mmol/L", stop);
+    function regle(a, b){ return function(){ stop(); st.go = a; ko.set(b); pcl.set(0); }; }
+    k.button("Repos", regle(-1.4, 5)); k.button("Pic du PA", regle(1.3, 5)); k.button("Hyperkaliémie (10 mmol/L)", regle(-1.4, 10));
+    var demo = D.demo(k, start), ro = k.readouts(["pNa/pK", "Vm", "E(K⁺) / E(Na⁺)", "Vm − E(K⁺)"]), nt = D.note(k);
+    function stop(){ if (demo.on && st.p < 0.01) pn.set(-1.4); demo.stop(); st.p = null; st.op = 1; st.pm = 99; st.go = null; }
+    function start(){ pcl.set(0); ko.set(5); st.fly = []; st.acc = [0, 0, 0]; st.go = null; st.pm = 0; st.cl = 0; drive(0); }
+    function P(){ return st.p != null ? st.p : Math.pow(10, pn.value); }
+    /* ---- démo : tout se déduit de t ---- */
+    var PR = Math.pow(10, -1.4), PP = Math.pow(10, 1.3);
+    function drive(t){ var x = D.lerp(0, ax0(PR), D.ease(D.u(t, 5.4, 8.4))); x = D.lerp(x, ax0(PP), D.ease(D.u(t, 16.3, 19.4))); x = D.lerp(x, ax0(PR), D.ease(D.u(t, 23.2, 25.2))); st.p = t < 5.4 ? 0 : axi(x); if (t >= 8.4 && t < 16.3 || t >= 25.2) st.p = PR; if (t >= 19.4 && t < 23.2) st.p = PP;
+      pn.set(Math.log10(Math.max(0.01, st.p))); st.pm = Math.max(t < 0.1 ? 0 : st.pm, st.p); st.op = D.ease(D.u(t, 1.4, 1.9)); st.V = goldman(5, st.p, 0) * (1 - Math.pow(1 - D.u(t, 1.8, 4), 2)); }
+    function titre(t){ return D.titre(t, [[0, "Qui fixe le potentiel de repos ?", ["K⁺ et Na⁺ tirent Vm en sens opposés"]],
+      [1.6, [["K⁺ seul : ", D.INK], ["Vm → −89 mV", D.OTX]], ["seuls les canaux K⁺ sont ouverts : Vm rejoint E(K⁺)", "seuls les canaux K⁺ sont ouverts"]],
+      [5.2, [["Un peu de Na⁺ entre", D.BLUE]], ["pNa/pK monte à 0,04 : Na⁺ passe 25 fois moins bien que K⁺", "pNa/pK monte à 0,04"]],
+      [8.4, [["Repos : Vm ≈ −69 mV", D.RED]], ["sortie de K⁺ = entrée de Na⁺ : courant net nul", "sortie de K⁺ = entrée de Na⁺"]],
+      [12.4, [["La pompe compense les fuites", "#6236c4"]], ["3 Na⁺ dehors, 2 K⁺ dedans, 1 ATP consommé", "3 Na⁺ dehors, 2 K⁺ dedans, 1 ATP"]],
+      [16.1, [["Les canaux Na⁺ s'ouvrent", D.BLUE]], ["pNa/pK monte de 0,04 à 20, comme au pic du potentiel d'action", "pNa/pK monte de 0,04 à 20"]],
+      [19.4, [["Pic : Vm ≈ +54 mV", D.RED]], ["Vm va vers E(Na⁺), l'ion devenu le plus perméable", "Vm va vers E(Na⁺), le plus perméable"]],
+      [23, [["Vm suit l'ion le plus perméable", D.INK]], ["les canaux Na⁺ se ferment : Vm revient vers E(K⁺)", "canaux Na⁺ fermés : retour vers E(K⁺)"]]]); }
+    function sg(v, d){ var r = +v.toFixed(d); return (r > 0 ? "+" : "") + D.fx(r, d); }
+    function fp(p){ return p >= 9.95 ? D.fx(p, 0) : p >= 0.995 ? D.nz(p, 1) : p >= 0.0995 ? D.nz(p, 2) : D.nz(p, 2); }
+    /* ---- gestes ---- */
+    c.pointer(function(tp, q){ var p = V.pt(q), a = G.ax; if (!a) return; var on = Math.hypot(p.x - G.px, p.y - G.py) < 24, dans = p.x > a.L - 8 && p.x < a.R + 8 && p.y > a.T - 8 && p.y < a.B + 8, can = D.inBox(G.na, p, 3);
+      if (tp === "move"){ c.cv.style.cursor = on ? "grab" : dans || can ? "pointer" : "default"; return; }
+      if (tp === "down"){ if (on || dans){ stop(); st.drag = true; } else if (can){ var o = P(); stop(); st.go = o > 1 ? -1.4 : 1.3; } }
+      if ((tp === "down" || tp === "drag") && st.drag){ pn.set(D.clamp(Math.round(Math.log10(Math.max(0.01, axi(D.clamp(a.ix(p.x), 0, 1)))) * 20) / 20, -2, 1.5)); k.redraw(); }
+      if (tp === "up") st.drag = false; });
+    /* pompe : position des ions et bascule au fil du cycle a (0 à 1) */
+    function pompe(ctx, x, ym, w, h, a){ var s = a < 0.16 ? 1 : a < 0.38 ? 1 - D.ease(D.u(a, 0.16, 0.38)) : a < 0.64 ? 0 : a < 0.86 ? D.ease(D.u(a, 0.64, 0.86)) : 1, e = h / 2 + 24; M.porteur(ctx, x, ym, w, h, s, CP, 20);
+      var y = a < 0.16 ? D.lerp(e, 0, D.ease(a / 0.16)) : a < 0.38 ? 0 : D.lerp(0, -e, D.ease(D.u(a, 0.38, 0.54))), al = Math.min(1, D.u(a, 0, 0.06), 1 - D.u(a, 0.48, 0.54)); [[-6, 5], [6, 5], [0, -5.5]].forEach(function(o){ M.bille(ctx, x + o[0], ym + y + o[1], 6, CN, {al: al}); });
+      y = a < 0.64 ? D.lerp(-e, 0, D.ease(D.u(a, 0.5, 0.64))) : a < 0.86 ? 0 : D.lerp(0, e, D.ease(D.u(a, 0.86, 1))); al = Math.min(1, D.u(a, 0.5, 0.56), 1 - D.u(a, 0.95, 1)); [[0, 6], [0, -6]].forEach(function(o){ M.bille(ctx, x + o[0], ym + y + o[1], 6.4, CK, {al: al}); }); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, i, p = P(), pc = pcl.value, K = ko.value, Vb = goldman(K, p, pc), EK = RF * Math.log(K / KI), EN = RF * Math.log(NO / NI), EC = -RF * Math.log(LO / LI), Vi = st.V, fin = Math.abs(Vi - Vb) < 0.5;
+      var iK = courant(1, 1, KI, K, Vi), iN = courant(p, 1, NI, NO, Vi), iC = courant(pc, -1, LI, LO, Vi);
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1); }
+      else { var pr = p < 0.9 ? "K⁺" : p > 1.1 ? "Na⁺" : ""; D.head(ctx, W, [["Vm ≈ ", D.INK], [sg(Vb, 1) + " mV", D.RED]], [pr ? "pNa/pK ≈ " + fp(p) + " : " + pr + " est le plus perméable, Vm est " + (Math.abs(Vb - (p < 1 ? EK : EN)) < 32 ? "près de" : "tiré vers") + " E(" + pr + ")" : "pNa/pK ≈ 1 : Vm est entre E(K⁺) et E(Na⁺)", pr ? "pNa/pK ≈ " + fp(p) + " : Vm est tiré vers E(" + pr + ")" : "pNa/pK ≈ 1 : Vm est entre les deux"], null, 1); }
+      /* ---- membrane ---- */
+      var y0 = 90, h0 = 308, ym = y0 + 142, ep = 42, X0 = 11, X1 = W - 11, wi = X1 - X0, hw = mob ? 27 : 33, hc = 78, cl = st.cl, F = function(a, b){ return X0 + wi * D.lerp(a, b, D.ease(cl)); }, xK = F(0.175, 0.125), xN = F(0.5, 0.375), xC = F(0.66, 0.625), xP = F(0.825, 0.875), f1 = ym - ep / 2 - 17, f2 = ym + ep / 2 + 17, sk = [[xK - hw, xK + hw], [xN - hw, xN + hw]];
+      if (cl > 0.5) sk.push([xC - hw, xC + hw]); sk.push([xP - hw, xP + hw]); D.card(ctx, 10, y0, W - 20, h0); M.milieux(ctx, 10, y0, W - 20, h0, ym); M.bicouche(ctx, X0, X1, ym, ep, sk, st.T);
+      D.fit(ctx, ["extérieur (mmol/L) : Na⁺ 145, Cl⁻ 110, K⁺ " + D.nz(K, 1), "extérieur : Na⁺ 145, Cl⁻ 110, K⁺ " + D.nz(K, 1)], 24, y0 + 18, W - 46, {s: mob ? 14 : 15.5, w: 800, a: "left", c: D.BLUE}); D.fit(ctx, ["intérieur (mmol/L) : K⁺ 140, Na⁺ 12, Cl⁻ 10", "intérieur : K⁺ 140, Na⁺ 12, Cl⁻ 10"], 24, y0 + h0 - 17, W - 46, {s: mob ? 14 : 15.5, w: 800, a: "left", c: D.OTX});
+      /* populations : une bille pour 18 mmol/L environ, une au moins */
+      if (G.key !== W){ G.key = W; G.o = M.places([24, y0 + 43, W - 24, y0 + 43], [], 28, 5).concat(M.places([24, y0 + 69, W - 24, y0 + 69], [xK, xN, xP].map(function(x){ return [x - 20, 0, x + 20, 999]; }), 28, 7)); G.i = M.places([24, y0 + h0 - 44, W - 24, y0 + h0 - 44], [], 27, 9); }
+      var nK = Math.max(1, Math.round(K / 18)), po = [], pi = []; for (i = 0; i < 8; i++) po.push(["Na⁺", CN, 11.6]); for (i = 0; i < 6; i++) po.push(["Cl⁻", CL, 10.8]); po.splice(3, 0, ["K⁺", CK, 10.8]); for (i = 1; i < nK; i++) po.splice(6 * i, 0, ["K⁺", CK, 10.8]); for (i = 0; i < 8; i++) pi.push(["K⁺", CK, 10.8]); pi.splice(2, 0, ["Na⁺", CN, 11.6]); pi.splice(6, 0, ["Cl⁻", CL, 10.8]);
+      [[po, G.o], [pi, G.i]].forEach(function(z){ z[0].forEach(function(b, j){ var q = z[1][j]; if (q){ var w = M.vague(q, st.T, 2.2); M.bille(ctx, w[0], w[1], b[2], b[1], {l: b[0], s: 12.1}); } }); });
+      /* charges sur les deux faces */
+      var bord = sk.map(function(s){ return [s[0] - 9, s[1] + 9]; }), C = [], a0 = X0 + 4; bord.concat([[X1 - 4, 0]]).forEach(function(s){ var n = Math.floor((s[0] - a0) / 18.5), q; for (q = 0; q < n; q++) C.push(a0 + (q + 0.5) * (s[0] - a0) / n); a0 = s[1]; }); C.sort(function(a, b){ return (a * 7.3) % 1 - (b * 7.3) % 1; }); var nq = Math.min(1, Math.abs(Vi) / 70) * C.length; C.forEach(function(x, j){ var al = D.clamp(nq - j, 0, 1); M.charge(ctx, x, f1, Vi < 0, al); M.charge(ctx, x, f2, Vi > 0, al); });
+      /* canaux, ions qui passent, pompe */
+      var ou = D.clamp((Math.log10(Math.max(p, 1e-3)) + 2.6) / 3.2, 0, 1), oc = pc > 0 ? 0.35 + 0.65 * pc : 0; M.canal(ctx, xK, ym, hw, hc, 2 + 22 * st.op, CK); M.canal(ctx, xN, ym, hw, hc, 2 + 22 * ou, CN); if (cl > 0.5){ ctx.save(); ctx.globalAlpha = cl * 2 - 1; M.canal(ctx, xC, ym, hw, hc, 2 + 22 * oc, CL); ctx.restore(); } G.na = [xN - hw, ym - hc / 2, xN + hw, ym + hc / 2];
+      st.fly.forEach(function(f){ var x = [xK, xN, xC][f.i], y = ym + f.dir * (64 - 128 * D.ease(f.u)); M.bille(ctx, x, y, f.i === 1 ? 11.2 : 10.6, [CK, CN, CL][f.i], {l: ["K⁺", "Na⁺", "Cl⁻"][f.i], s: 12, al: Math.min(1, f.u * 7, (1 - f.u) * 7)}); });
+      pompe(ctx, xP, ym, hw, hc, st.pu % 1); if (on && t > 12.4 && t < 16){ ctx.save(); ctx.strokeStyle = "#6236c4"; ctx.globalAlpha = 0.5 + 0.4 * Math.sin(st.T * 5); ctx.lineWidth = 3; D.rr(ctx, xP - hw - 5, ym - hc / 2 - 5, hw * 2 + 10, hc + 10, 12); ctx.stroke(); ctx.restore(); }
+      if (!on && !st.drag && p < 0.06){ var ur = (st.T * 0.8) % 1; ctx.save(); ctx.globalAlpha = 0.75 * (1 - ur); ctx.strokeStyle = CN; ctx.lineWidth = 2.6; D.rr(ctx, xN - hw - 2 - 6 * ur, ym - hc / 2 - 2 - 6 * ur, hw * 2 + 4 + 12 * ur, hc + 4 + 12 * ur, 12); ctx.stroke(); ctx.restore(); }
+      var yt = ym + 84, ser = mob && cl > 0.5, sz = {s: ser ? 12.2 : 13.5}, tg = function(tx, x, col){ sz.c = col; D.tag(ctx, tx, x, yt, sz); }; tg(ser ? "pK 1" : "pK = 1", xK, D.OTX); tg("pNa " + (ser ? "" : p > 0 && Math.abs(p - +p.toFixed(2)) > 1e-9 ? "≈ " : "= ") + fp(p), xN, D.BLUE); if (cl > 0.5) tg("pCl " + (ser ? "" : "= ") + D.nz(pc, 2), xC, CL); tg("pompe", xP, "#6236c4");
+      /* ---- graphe : Vm selon pNa/pK, entre E(K⁺) et E(Na⁺) ---- */
+      var yA = y0 + h0 + 8, lo = EK < -95 ? -165 : -130, e = Math.min(1, dt * 7); st.y0 += (lo - st.y0) * e; if (Math.abs(st.y0 - lo) < 0.3) st.y0 = lo; D.card(ctx, 10, yA, W - 20, 610 - yA); D.fit(ctx, ["Vm (mV) selon le rapport des perméabilités pNa/pK (échelle log)", "Vm (mV) selon pNa/pK (échelle log)"], 22, yA + 16, W - 44, {s: 13.5, w: 800, a: "left"});
+      var yt2 = []; for (i = -150; i <= 100; i += 50) if (i >= st.y0 - 0.1) yt2.push([i, D.fx(i, 0)]); var a = G.ax = D.plot(ctx, {L: 54, R: W - 24, T: yA + 30, B: 610 - 26, x0: -0.045, x1: 1, y0: st.y0, y1: 105, xt: [[0, "0"], [ax0(0.01), "0,01"], [ax0(0.1), "0,1"], [ax0(1), "1"], [ax0(10), "10"]], yt: yt2}), px = a.X(ax0(p)), py = a.Y(Vi); G.px = px; G.py = py;
+      function courbe(kk, cc, xm, col, lw, ds){ var L = [], x; for (x = 0; x <= xm + 1e-9; x += Math.max(0.004, xm / 90)) L.push([a.X(x), a.Y(goldman(kk, axi(x), cc))]); if (xm > 0) L.push([a.X(xm), a.Y(goldman(kk, axi(xm), cc))]); if (L.length > 1) D.line(ctx, L, col, lw, ds); }
+      D.line(ctx, [[a.L, a.Y(EN)], [a.R, a.Y(EN)]], CN, 2, [7, 5]); D.line(ctx, [[a.L, a.Y(EK)], [a.R, a.Y(EK)]], CK, 2, [7, 5]); if (pc > 0) D.line(ctx, [[a.L, a.Y(EC)], [a.R, a.Y(EC)]], CL, 2, [7, 5]);
+      if (K !== 5 || pc > 0) courbe(5, 0, 1, D.rgba(D.MUT, 0.45), 2, [4, 4]); courbe(K, pc, Math.min(1, ax0(st.pm)), D.INK, 3.2);
+      D.T(ctx, "E(Na⁺) ≈ " + sg(EN, 0), a.L + 8, a.Y(EN) - 11, {s: 14, w: 800, c: CN, a: "left", halo: true}); D.T(ctx, "E(K⁺) ≈ " + sg(EK, 0), px > a.R - 110 && px > a.L + 110 ? px - 9 : a.R - 4, a.Y(EK) + (a.Y(EK) + 20 < a.B ? 12 : -11), {s: 14, w: 800, c: D.OTX, a: "right", halo: true}); if (pc > 0 && Math.abs(a.Y(EC) - a.Y(EK)) > 9) D.T(ctx, "E(Cl⁻) ≈ " + sg(EC, 0), a.R - 4, a.Y(EC) - (EC > EK ? 11 : -11), {s: 14, w: 800, c: CL, a: "right", halo: true});
+      if (!(on && t < 1.6)){ D.line(ctx, [[px, a.Y(EK)], [px, py]], CK, 5); D.line(ctx, [[px, a.Y(EN)], [px, py]], D.rgba(CN, 0.55), 5); } D.appel(ctx, px, py, 9, D.RED, st.T); D.dot(ctx, px, py, D.RED, 8.5);
+      var lb = on && t < 1.6 ? "Vm = ?" : "Vm " + (fin ? "≈ " : "= ") + sg(Vi, 0) + " mV", lw = D.tw(ctx, lb, 15.5, 800), dr = px < a.L + (a.R - a.L) * 0.62, xl = dr ? px + 13 : px - 13 - lw, yl = py + (dr ? 15 : -15); if (dr && Math.abs(yl - a.Y(EK)) < 13) yl = Math.min(py - 4, a.Y(EK) - 12, on && ax0(st.pm) < a.ix(xl + 20) ? 999 : a.Y(goldman(K, axi(a.ix(xl + lw + 4)), pc)) - 12); if (!dr && Math.abs(yl - a.Y(EN)) < 12){ yl = a.Y(EN) - 13; xl = Math.min(a.R, px + 36) - lw; } D.T(ctx, lb, D.clamp(xl, a.L + 6, a.R - lw), D.clamp(yl, a.T + 9, a.B - 10), {s: 15.5, w: 800, c: D.RED, a: "left", halo: true});
+      V.end();
+      ro.set(0, fp(p)); ro.set(1, on && t < 1.6 ? "?" : sg(Vi, 1) + " mV"); ro.set(2, sg(EK, 0) + " / " + sg(EN, 0) + " mV"); ro.set(3, on && t < 1.6 ? "?" : sg(Vi - EK, 1) + " mV");
+      if (on) nt("Les canaux laissent passer K⁺ et Na⁺ dans le sens de leur gradient électrochimique ; les débits dessinés suivent l'équation de flux de Goldman, très ralentis. Trait orange : écart Vm − E(K⁺) ; trait bleu : écart avec E(Na⁺).");
+      else { var seuil = Vb > -55 && p < 0.06; nt((pc > 0 ? "Avec Cl⁻ : E(Cl⁻) ≈ −64 mV attire aussi Vm. " : "") + (K !== 5 ? "[K⁺] extérieur = " + D.nz(K, 1) + " mmol/L : E(K⁺) ≈ " + sg(EK, 0) + " mV. " : "") + (seuil ? "La cellule dépasse le seuil (≈ −55 mV) alors que ses canaux Na⁺ sont presque fermés. " : "") + "Courants ioniques (unités relatives) : K⁺ " + sg(iK, 1) + ", Na⁺ " + sg(iN, 1) + (pc > 0 ? ", Cl⁻ " + sg(iC, 1) : "") + " ; leur somme est nulle quand Vm est stable." + (K !== 5 || pc > 0 ? " Courbe grise : réglages de départ." : ""), seuil ? "warn" : ""); }
+      /* passages d'ions : débit selon le courant de chaque canal */
+      if (dt > 0){ st.fly.forEach(function(f){ f.u += dt * 1.15; }); st.fly = st.fly.filter(function(f){ return f.u < 1; }); [iK, iN, iC].forEach(function(I, j){ if (j === 0 && st.op < 0.9 || Math.abs(I) < 0.4){ return; } st.acc[j] += dt * Math.min(4.2, 1.35 * Math.pow(Math.abs(I) / 16, 0.36)); if (st.acc[j] < 1) return; var dir = (I > 0 ? 1 : -1) * (j === 2 ? -1 : 1); if (st.fly.some(function(f){ return f.i === j && (f.dir !== dir || f.u < 0.24); })) return; st.acc[j] = 0; st.fly.push({i: j, dir: dir, u: 0}); }); }
     }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+    start(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = Math.min(0.1, tick()); st.T += dt; st.pu += dt / 2.6; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { if (st.go != null){ var d = st.go - pn.value; pn.set(Math.abs(d) < 0.02 ? st.go : pn.value + D.clamp(d * 4, -2.6, 2.6) * dt); if (pn.value === st.go) st.go = null; } var Vb = goldman(ko.value, P(), pcl.value); st.V += (Vb - st.V) * Math.min(1, dt * 6); if (Math.abs(st.V - Vb) < 0.05) st.V = Vb; }
+      st.cl = D.clamp(st.cl + (pcl.value > 0 ? 1 : -1) * dt * 3, 0, 1); render(dt); }).play();
   }
 });
+})();
+/* </v8 ub-c03-goldman> */
 
 /* BIO3D-BEGIN:s_c03_membrane.js */
 (function(){

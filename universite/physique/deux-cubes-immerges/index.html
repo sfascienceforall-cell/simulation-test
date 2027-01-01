@@ -149,175 +149,324 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#FL">Mécanique des fluides</a>›<b>Deux cubes immergés : action-réaction</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Mécanique des fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Deux cubes immergés : action-réaction</h1><p>Aluminium et plomb suspendus dans l'eau : forces de pression, poussée, tension, et ce que lit la balance</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Mécanique des fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Deux cubes immergés : action-réaction</h1><p>Un cube d’aluminium et un cube de plomb, de même taille, pendent à deux dynamomètres et plongent dans une cuve d’eau posée sur une balance. L’eau pousse chaque cube vers le haut ; chaque cube pousse l’eau vers le bas, et la balance le sent.</p></div>
 <section class="sfa-sim">
 <style>
-.dc-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
-@media (max-width:760px){.dc-wrap{grid-template-columns:1fr}}
-.dc-wrap canvas{width:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
-#dcScene{height:560px}#dcBars{height:560px}
-@media (max-width:760px){#dcScene{height:500px}#dcBars{height:380px}}
-.dc-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
-.dc-row .lab{font:700 13px var(--f-ui,system-ui);color:var(--ink2,#2c3a4e)}
-.dc-row select{font:600 13px var(--f-ui,system-ui);padding:7px 8px;border-radius:8px;border:1px solid var(--line2,#d3d9e2);background:#fff}
-.dc-btn{font:700 13px var(--f-ui,system-ui);padding:8px 12px;border-radius:8px;border:1px solid var(--line2,#d3d9e2);background:#fff;color:var(--ink,#0f1b2d);cursor:pointer}
-.dc-btn.on{background:#13233a;color:#fff;border-color:#13233a}
-.dc-q{margin-top:14px;border:1px solid var(--line,#e3e7ed);border-radius:10px;padding:12px 14px;background:#fbfcfd}
-.dc-q h3{margin:0 0 8px;font:800 14px var(--f-ui,system-ui)}
-.dc-q label{display:flex;gap:10px;align-items:flex-start;padding:6px 6px;border-radius:7px;font:500 14px/1.45 var(--f-ui,system-ui);cursor:pointer}
-.dc-q label:hover{background:#f1f4f9}
-.dc-q label.ok{background:#dcfce7}.dc-q label.ko{background:#fee2e2}
-.dc-q label input{margin-top:3px;width:17px;height:17px;flex:none}
-.dc-q .why{display:none;font-size:13px;color:#334155;margin-top:2px}
-.dc-q.done .why{display:block}
-.dc-note{margin:12px 0 0;padding:10px 14px;border:1px solid var(--line,#e3e7ed);border-left:4px solid #2e6b55;border-radius:6px;background:#fff;font:500 14px/1.55 var(--f-ui,system-ui)}
-.dc-note.win{border-left-color:#15803d;background:#f0fdf4}.dc-note.bad{border-left-color:#b91c1c;background:#fef2f2}
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
 </style>
+<script src="../studio-sombre.js"></script>
+<style>
+.dc-ans input{width:96px;font:600 14px var(--f-num,monospace);padding:7px 8px;border:1px solid var(--line2,#d3d9e2);border-radius:7px}
+.dc-sel{display:flex;flex-wrap:wrap;gap:8px 18px}.dc-sel label{display:flex;align-items:center;gap:8px;font:700 .86rem var(--f-ui,system-ui);color:var(--ink2,#2c3a4e)}
+</style>
+<canvas id="cv" style="width:100%;height:650px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Une cuve d’eau posée sur une balance remise à zéro. Deux cubes de même taille, l’un en aluminium, l’autre en plomb, pendent chacun à un dynamomètre. Quand un cube plonge, son dynamomètre lit 1,23 newton de moins et la balance lit 125 grammes de plus : l’eau pousse le cube vers le haut, le cube pousse l’eau vers le bas."></canvas>
 
-<div class="dc-row" style="margin-top:0">
-  <span class="lab">Cube de gauche</span><select id="mL"></select>
-  <span class="lab">Cube de droite</span><select id="mR"></select>
-  <span style="flex:1"></span>
-  <button class="btn dc-btn" id="tSame">Même profondeur</button>
-  <button class="btn dc-btn" id="tReset">Énoncé</button>
+<div class="row">
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="bOut">Sortir les cubes</button>
+  <button class="btn" id="tSame">Même profondeur</button>
+  <button class="btn" id="tReset">Réglages de départ</button>
 </div>
-<div class="dc-row"><span class="lab">Voir :</span>
-  <button class="btn dc-btn on" data-v="pf">Forces de pression</button>
-  <button class="btn dc-btn" data-v="bilan">Bilan P, Fₐ, T</button>
-  <button class="btn dc-btn" data-v="ar">Action-réaction et balance</button>
+<div class="row"><span class="pill">Voir</span>
+  <button class="btn" data-v="ar">Action-réaction et balance</button>
+  <button class="btn" data-v="pf">Forces de pression</button>
+  <button class="btn" data-v="bilan">Bilan P, F<sub>a</sub>, T</button>
 </div>
-<div class="dc-wrap" style="margin-top:10px">
-  <canvas id="dcScene" aria-label="Deux cubes suspendus dans l'eau, balance et dynamomètres"></canvas>
-  <canvas id="dcBars" aria-label="Comparaison des forces"></canvas>
-</div>
-<div class="dc-note" id="dcNote"></div>
+<div class="row dc-sel"><label>Cube de gauche <select id="mL"></select></label><label>Cube de droite <select id="mR"></select></label></div>
+<div class="row sl"><span class="pill">profondeur du haut du cube de gauche</span><input type="range" id="zL" min="-7" max="12.5" step="0.1" value="4" style="accent-color:#378ADD;"><span class="val" id="zLv"></span></div>
+<div class="row sl"><span class="pill">profondeur du haut du cube de droite</span><input type="range" id="zR" min="-7" max="12.5" step="0.1" value="12" style="accent-color:#378ADD;"><span class="val" id="zRv"></span></div>
+<div class="row"><span class="hint">Glisse un cube vers le haut ou vers le bas. La balance a été remise à zéro avec la cuve et son eau : elle ne montre que ce qui s’ajoute.</span></div>
 
-<div class="dc-q" id="dcQ">
-  <h3>Exercice 4 — coche les deux réponses correctes (cube Al en haut, Pb en bas)</h3>
-  <label data-k="a"><input type="checkbox"><span>a. la différence de pression entre la face inférieure et la face supérieure est la même pour les deux cubes ;<div class="why" id="wa"></div></span></label>
-  <label data-k="b"><input type="checkbox"><span>b. le poids apparent est le même pour les deux cubes ;<div class="why" id="wb"></div></span></label>
-  <label data-k="c"><input type="checkbox"><span>c. la force exercée sur la face inférieure est plus grande pour le cube d'aluminium que pour le cube de plomb ;<div class="why" id="wc"></div></span></label>
-  <label data-k="d"><input type="checkbox"><span>d. la tension du câble est supérieure pour le cube d'aluminium ;<div class="why" id="wd"></div></span></label>
-  <label data-k="e"><input type="checkbox"><span>e. la poussée d'Archimède sur les deux cubes est identique.<div class="why" id="we"></div></span></label>
-  <div class="dc-row"><button class="btn dc-btn" id="qChk">Vérifier</button><span id="qFb" style="font:700 14px var(--f-ui,system-ui)"></span></div>
+<div class="info" id="info"></div>
+<div class="fml"><b>Exercice SFA.</b> Réponds d’abord, puis regarde les cubes plonger. Tous les cubes ont 5 cm d’arête ; g = 9,81 m/s².
+  <div class="row">
+    <button class="btn" data-q="0">a) Le dynamomètre</button>
+    <button class="btn" data-q="1">b) La balance</button>
+    <button class="btn" data-q="2">c) Un objet inconnu</button></div>
+  <div class="info" id="qNote" style="display:none"></div>
+  <div class="row dc-ans" id="qAns" style="display:none"><span id="qLab"></span><input id="qIn" inputmode="decimal" aria-label="ta réponse"><span id="qUn"></span><button class="btn" id="qChk">Vérifier</button><button class="btn" id="qVoir">Voir la réponse</button><span id="qFb" style="flex:1 1 100%"></span></div>
 </div>
 
 <script>
 (function(){
-  "use strict";
-  var $=function(i){return document.getElementById(i)}, g=9.81, RHO=1000, A=0.05 /* m : arête */, S=A*A, V=A*A*A;
-  var MAT=[["Aluminium (Al)",2700,"#94a3b8","Al"],["Plomb (Pb)",11300,"#475569","Pb"],["Fer",7870,"#6b7280","Fe"],["Cuivre",8960,"#b45309","Cu"],["Bois de chêne",750,"#a16207","bois"],["Glace",917,"#bae6fd","glace"]];
-  MAT.forEach(function(m,i){ ["mL","mR"].forEach(function(id){ var o=document.createElement("option"); o.value=i; o.textContent=m[0]+" · "+m[1]+" kg/m³"; $(id).appendChild(o); }); });
-  var c=[{mat:0,z:0.04,x:0.36},{mat:1,z:0.12,x:0.64}]; /* z = profondeur de la face supérieure (m), négatif = au-dessus de l'eau */
-  var view="pf";
-  function reset(){ c[0].mat=0;c[0].z=0.04;c[1].mat=1;c[1].z=0.12; $("mL").value=0;$("mR").value=1; }
-  $("mL").onchange=function(){c[0].mat=+this.value}; $("mR").onchange=function(){c[1].mat=+this.value};
-  document.querySelectorAll("[data-v]").forEach(function(b){ b.onclick=function(){ view=b.dataset.v; document.querySelectorAll("[data-v]").forEach(function(o){o.classList.toggle("on",o===b)}); }; });
-  $("tSame").onclick=function(){c[0].z=c[1].z;}; $("tReset").onclick=reset;
-  var DEPTH=0.20; /* profondeur d'eau (m) */
-  function F(k){ var m=MAT[c[k].mat], z=c[k].z, zt=Math.max(0,z), zb=Math.max(0,z+A), imm=Math.max(0,Math.min(A,z+A))/A;
-    var Ft=RHO*g*zt*S, Fb=RHO*g*zb*S, Fa=Fb-Ft, P=m[1]*V*g, T=Math.max(0,P-Fa);
-    return {m:m,Ft:Ft,Fb:Fb,Fa:Fa,P:P,T:T,imm:imm,dp:RHO*g*(zb-zt)}; }
-  function n(x,d){return x.toFixed(d==null?2:d).replace(".",",")}
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+/* unités internes : cm, g ; cuve de 24 cm × 7 cm qui contient 3,00 L d'eau */
+const g=9.81,A=5,S=A*A,TW=24,SB=TW*7,VW=3000,TH=23,YO=20.2,YM=.6,DUR=29;
+const MAT=[['Aluminium','Al',2700,'#aab6c4'],['Plomb','Pb',11300,'#56637a'],['Fer','Fe',7870,'#7f8791'],['Cuivre','Cu',8960,'#c47a46'],['Chêne (il flotte)','bois',750,'#b98b52'],['Glace (elle flotte)','glace',917,'#bfe0f2']];
+['mL','mR'].forEach(id=>MAT.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m[0]+' · '+fr(m[2])+' kg/m³';$(id).appendChild(o);}));
+let mat=[0,1],yb=[YO,YO],goal=null,view='ar',G={},clock=0,q=-1,done={},wob=0;
+design=w=>w<440?660:w<640?650:620;
+/* immersion d'un cube dont le bas pend à la hauteur y, pour un niveau d'eau h ; un cube plus léger que l'eau flotte, câble détendu */
+const im=(k,h,Y)=>Math.min(clamp(h-Y[k],0,A),MAT[mat[k]][2]<1000?A*MAT[mat[k]][2]/1000:A);
+/* niveau : h·S = volume d'eau + volumes immergés */
+function niveau(Y){let a=0,b=TH+4;for(let i=0;i<40;i++){const h=(a+b)/2;h*SB-VW-S*(im(0,h,Y)+im(1,h,Y))>0?b=h:a=h;}return(a+b)/2;}
+function eq(Y){const h=niveau(Y);return{h,c:[0,1].map(k=>{const m=MAT[mat[k]],i=im(k,h,Y),fl=m[2]<1000&&h-Y[k]>i+1e-6,y=fl?h-i:Y[k],z=rd(h-y-A,1)+0,ii=i>=A-1e-9?A:i<1e-9?0:i;
+  /* valeurs écrites : arrondies au centième, et les opérations affichées tombent juste */
+  const vol=rd(S*ii,1),P=rd(m[2]*1e-6*A*S*g,2),Fa=fl?P:rd(vol*g/1000,2),Ft=z>0?rd(1000*g*z*1e-2*S*1e-4,2):0;return{m,i:ii,y,z,fl,P,Fa,T:fl?0:rd(P-Fa,2),Ft,Fb:rd(Ft+Fa,2),dm:vol};})};}
+const pour=(k,z,Y)=>{let a=YM,b=YO+2;for(let i=0;i<34;i++){const m=(a+b)/2,V=Y.slice();V[k]=m;niveau(V)-m-A>z?a=m:b=m;}return(a+b)/2;};
+/* position de départ : hauts à 4 cm et 12 cm de profondeur, les deux cubes plongés */
+const HF=(VW+2*A*S)/SB,DEF=[HF-4-A,HF-12-A],H4=HF-4-A;
+const key=(t,K)=>{for(let i=1;i<K.length;i++)if(t<K[i][0])return lerp(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1];};
+function phase(){const u=demo.t%DUR;return u<1.6?'q':u<4.8?'al':u<7.4?'al2':u<10?'pb':u<12.6?'pb2':u<15.6?'pf':u<18.8?'pf2':u<22.2?'bi':u<26?'ba':'up';}
+const V4={q:'ar',al:'ar',al2:'ar',pb:'ar',pb2:'ar',pf:'pf',pf2:'pf',bi:'bilan',ba:'ar',up:'ar'};
+function place(){const u=demo.t%DUR;yb=[key(u,[[0,YO],[1.5,YO],[4.4,DEF[0]],[26,DEF[0]],[28.2,YO]]),key(u,[[0,YO],[7.4,YO],[9.7,H4],[12.6,H4],[15.3,DEF[1]],[18.7,DEF[1]],[20,DEF[0]],[26,DEF[0]],[28.2,YO]])];}
 
-  /* glisser les cubes */
-  var drag=null, L=null;
-  function hit(e){ if(!L) return -1; var r=cS.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; for(var k=0;k<2;k++){ var b=L.box(k); if(mx>b.x-8&&mx<b.x+b.s+8&&my>b.y-8&&my<b.y+b.s+8) return k; } return -1; }
-  var cS=$("dcScene"), cB=$("dcBars"), xS=cS.getContext("2d"), xB=cB.getContext("2d");
-  cS.addEventListener("pointerdown",function(e){ var k=hit(e); if(k>=0){ drag={k:k,off:e.clientY-cS.getBoundingClientRect().top-L.box(k).y}; cS.setPointerCapture(e.pointerId);} });
-  cS.addEventListener("pointermove",function(e){ var r=cS.getBoundingClientRect(); if(!drag){ cS.style.cursor=hit(e)>=0?"ns-resize":"default"; return; } var y=e.clientY-r.top-drag.off; c[drag.k].z=Math.max(-0.07,Math.min(DEPTH-A-0.005,(y-L.ys)/L.sc)); });
-  cS.addEventListener("pointerup",function(){drag=null});
+/* ---------- dessin ---------- */
+function cable(x,y0,y1,slack){ctx.strokeStyle=C.dk?'#b9c6da':'#3c4a5e';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x,y0);if(slack>2)ctx.bezierCurveTo(x+slack*.7+8,y0+(y1-y0)*.35,x-slack*.7-8,y0+(y1-y0)*.7,x,y1);else ctx.lineTo(x,y1);ctx.stroke();}
+function dyn(x,y,w,t,col){const h=34;ctx.strokeStyle=C.dk?'#b9c6da':'#3c4a5e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-12);ctx.lineTo(x,y);ctx.stroke();
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.22)';ctx.shadowBlur=8*ZOOM;ctx.shadowOffsetY=2*ZOOM;}rr(x-w/2,y,w,h,8);ctx.fillStyle=lin(0,y,0,y+h,C.dk?[[0,'#55657d'],[1,'#33415a']]:[[0,'#ffffff'],[1,'#d5dce5']]);ctx.fill();ctx.restore();ctx.strokeStyle=C.dk?'#7c8dab':'#9aa7b8';ctx.lineWidth=1.2;rr(x-w/2,y,w,h,8);ctx.stroke();
+  rr(x-w/2+5,y+5,w-10,h-10,5);ctx.fillStyle='#16263a';ctx.fill();T(t,x,y+h/2,{s:15.5,w:800,c:'#8ff0c4'});
+  ctx.strokeStyle=C.dk?'#b9c6da':'#3c4a5e';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(x,y+h+5,4,-Math.PI/2,Math.PI*.9);ctx.stroke();return y+h+9;}
+function cube(x,y,s,m,o){const dx=s*.24,dy=-s*.15,c=m[3],gl=m[1]==='glace';ctx.save();ctx.lineJoin='round';if(gl)ctx.globalAlpha=.86;
+  ctx.fillStyle=lin(x+s,0,x+s+dx,0,[[0,shade(c,-.32)],[1,shade(c,-.5)]]);ctx.beginPath();ctx.moveTo(x+s,y);ctx.lineTo(x+s+dx,y+dy);ctx.lineTo(x+s+dx,y+s+dy);ctx.lineTo(x+s,y+s);ctx.closePath();ctx.fill();
+  ctx.fillStyle=lin(x,y,x+s,y+dy,[[0,shade(c,.3)],[.5,shade(c,.62)],[1,shade(c,.25)]]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.lineTo(x+s+dx,y+dy);ctx.lineTo(x+s,y);ctx.closePath();ctx.fill();
+  ctx.fillStyle=lin(x,y,x+s*.9,y+s,[[0,shade(c,.34)],[.32,shade(c,.1)],[.5,shade(c,.26)],[.66,c],[1,shade(c,-.24)]]);ctx.fillRect(x,y,s,s);
+  if(m[1]==='bois'){ctx.strokeStyle=rgba('#6e4a1e',.35);ctx.lineWidth=1.2;for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(x,y+s*i/6);ctx.bezierCurveTo(x+s*.3,y+s*i/6-4,x+s*.6,y+s*i/6+4,x+s,y+s*i/6-1);ctx.stroke();}}
+  ctx.strokeStyle='rgba(15,25,45,.45)';ctx.lineWidth=1.1;ctx.strokeRect(x,y,s,s);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.lineTo(x+s+dx,y+dy);ctx.lineTo(x+s+dx,y+s+dy);ctx.lineTo(x+s,y+s);ctx.moveTo(x+s,y);ctx.lineTo(x+s+dx,y+dy);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.moveTo(x+2,y+s-3);ctx.lineTo(x+2,y+2);ctx.lineTo(x+s-3,y+2);ctx.stroke();ctx.restore();}
+function nomCube(x,y,s,m,o){T(m[1],x+s*(view==='bilan'?(m[1].length>3?.38:.26):view==='ar'?.5-o*.1:.5),y+s*(view==='bilan'?.24:.5),{s:m[1].length>3?13:18,w:800,c:m[2]>10000||m[1]==='Fe'?'#ffffff':'#16263a'});}
 
-  function size(cv,x){ var r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);} x.setTransform(d,0,0,d,0,0); return {w:r.width,h:r.height}; }
-  function arrow(x,x1,y1,x2,y2,col,w,lab,la){ var len=Math.hypot(x2-x1,y2-y1); if(len<2) return; x.strokeStyle=col; x.fillStyle=col; x.lineWidth=w||2.5; x.lineCap="round"; var a=Math.atan2(y2-y1,x2-x1), hs=Math.max(8,(w||2.5)*3.2);
-    x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2-Math.cos(a)*hs*0.6,y2-Math.sin(a)*hs*0.6); x.stroke(); x.beginPath(); x.moveTo(x2,y2); x.lineTo(x2-hs*Math.cos(a-0.45),y2-hs*Math.sin(a-0.45)); x.lineTo(x2-hs*Math.cos(a+0.45),y2-hs*Math.sin(a+0.45)); x.closePath(); x.fill();
-    if(lab){ x.font="800 12px Mulish,system-ui"; x.textAlign=la||"left"; x.lineJoin="round"; x.strokeStyle="rgba(255,255,255,.95)"; x.lineWidth=4; var lx=x2+(la==="right"?-6:6), ly=y2+(y2>y1?12:0); x.strokeText(lab,lx,ly); x.fillText(lab,lx,ly); } }
+function scene(B,E,v,ph){
+  const mob=W<440,sc=Math.min((B.h-58-80)/25.6,(B.w-(mob?54:150))/TW),fl=B.y+B.h-66,cuv=TW*sc,x0=B.x+B.w/2-cuv/2-(mob?6:8),x1=x0+cuv,Y=z=>fl-z*sc,s=A*sc,ox=mob?15:20,oy=-(mob?10:13),sy=B.y+13,cx=[x0+cuv*.255,x0+cuv*.745],E1=E.c[0],E2=E.c[1];
+  G={sc,fl,cx,s,Y,x0,x1,E};
+  /* table */
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();ctx.fillStyle=C.ground;ctx.fillRect(B.x,B.y+B.h-13,B.w,13);ctx.fillStyle=C.line;ctx.fillRect(B.x,B.y+B.h-13,B.w,1.5);ctx.restore();
+  /* potence */
+  const px=Math.min(x1+ox+(mob?9:34),B.x+B.w-16);ctx.fillStyle=lin(px-4,0,px+4,0,[[0,C.metal1],[.4,C.metal0],[1,C.metal1]]);ctx.fillRect(px-4,sy,8,B.y+B.h-13-sy);ctx.strokeStyle=C.dk?'rgba(200,215,240,.3)':'rgba(60,80,110,.4)';ctx.lineWidth=1;ctx.strokeRect(px-4,sy,8,B.y+B.h-13-sy);
+  rr(cx[0]-46,sy-4,px+10-cx[0]+46,9,4);ctx.fillStyle=lin(0,sy-4,0,sy+5,[[0,C.metal0],[1,C.metal1]]);ctx.fill();ctx.stroke();
+  /* balance */
+  const bw=Math.min(cuv+(mob?6:40),B.w-(mob?64:110)),bx=(x0+x1+ox)/2-bw/2,by=fl+6;shadow(bx+bw/2,B.y+B.h-12,bw*.55,6,.25);
+  rr(x0-8,fl,cuv+ox+14,6,3);ctx.fillStyle=lin(0,fl,0,fl+6,[[0,C.metal0],[1,C.metal1]]);ctx.fill();ctx.strokeStyle=C.dk?'#7c8dab':'#9aa7b8';ctx.stroke();
+  rr(bx,by,bw,46,9);ctx.fillStyle=lin(0,by,0,by+46,C.dk?[[0,'#4a5a75'],[1,'#2b384f']]:[[0,'#fbfcfd'],[1,'#cdd5df']]);ctx.fill();ctx.stroke();
+  const dm=E1.dm+E2.dm,mt=(dm>.5?'+ ':'')+fr(rd(dm,0))+' g',lw=W<350?108:mob?126:150;rr(bx+bw/2-lw/2,by+6,lw,34,6);ctx.fillStyle='#16263a';ctx.fill();T(mt,bx+bw/2+lw/2-14,by+23,{s:23,w:800,c:'#ffcf7a',a:'right'});T('balance',bx+(bw/2-lw/2)/2,by+23,{s:fit('balance',mob?12.5:14,700,bw/2-lw/2-8,11),w:700,c:C.mut});if(bw/2-lw/2>(mob?74:70))T('remise à 0',bx+bw-(bw/2-lw/2)/2,by+23,{s:12,w:700,c:C.mut});
+  /* cuve : fond, surface de l'eau, cubes, eau devant, verre */
+  const top=Y(TH),ys=Y(E.h),rip=x=>Math.sin(x*.16+clock*4)*wob*2.2;
+  ctx.fillStyle=C.dk?'rgba(140,175,225,.06)':'rgba(232,240,249,.6)';ctx.fillRect(x0+ox,top+oy,cuv,fl-top);ctx.strokeStyle=C.dk?'rgba(190,215,245,.3)':'rgba(70,100,130,.3)';ctx.lineWidth=1.2;ctx.strokeRect(x0+ox,top+oy,cuv,fl-top);ctx.beginPath();ctx.moveTo(x0,fl);ctx.lineTo(x0+ox,fl+oy);ctx.stroke();
+  ctx.fillStyle=C.dk?'rgba(70,130,210,.28)':'rgba(120,180,235,.30)';ctx.fillRect(x0+ox,ys+oy,cuv,fl-ys);
+  ctx.fillStyle=C.dk?'rgba(120,175,240,.38)':'rgba(150,202,244,.62)';ctx.beginPath();ctx.moveTo(x0,ys);ctx.lineTo(x0+ox,ys+oy);ctx.lineTo(x1+ox,ys+oy);ctx.lineTo(x1,ys);ctx.closePath();ctx.fill();
+  E.c.forEach((c,k)=>{const yt=Y(c.y+A),yh=dyn(cx[k],sy+16,mob?82:92,fr(c.T,2)+' N'),cu=c.fl?(c.y-yb[k])*sc:0;cable(cx[k],yh,yt,cu);cube(cx[k]-s/2,yt,s,c.m,k?1:-1);});
+  ctx.beginPath();ctx.moveTo(x0,fl);for(let i=0;i<=40;i++){const x=x0+cuv*i/40;ctx.lineTo(x,ys+rip(x));}ctx.lineTo(x1,fl);ctx.closePath();ctx.fillStyle=lin(0,ys,0,fl,C.dk?[[0,'rgba(70,135,220,.24)'],[1,'rgba(40,95,190,.36)']]:[[0,'rgba(95,165,230,.24)'],[1,'rgba(38,108,200,.34)']]);ctx.fill();
+  E.c.forEach((c,k)=>nomCube(cx[k]-s/2,Y(c.y+A),s,c.m,k?1:-1));
+  ctx.beginPath();for(let i=0;i<=40;i++){const x=x0+cuv*i/40;i?ctx.lineTo(x,ys+rip(x)):ctx.moveTo(x,ys+rip(x));}ctx.strokeStyle=C.dk?'#7fb6ff':'#2f7fd0';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle=C.glass;ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x0,top);ctx.lineTo(x0,fl);ctx.lineTo(x1,fl);ctx.lineTo(x1,top);ctx.stroke();ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x1,fl);ctx.lineTo(x1+ox,fl+oy);ctx.lineTo(x1+ox,top+oy);ctx.lineTo(x0+ox,top+oy);ctx.lineTo(x0,top);ctx.lineTo(x1,top);ctx.lineTo(x1+ox,top+oy);ctx.stroke();
+  ctx.fillStyle=C.dk?'rgba(255,255,255,.08)':'rgba(255,255,255,.55)';rr(x0+7,top+12,5,fl-top-34,3);ctx.fill();
+  /* étiquettes : jamais sur un cube, une force ou un afficheur */
+  LAB.reset([B.x+8,sy+56,B.x+B.w-8,fl-3]);E.c.forEach((c,k)=>{LAB.block(cx[k]-s/2,Y(c.y+A),cx[k]+s/2,Y(c.y));LAB.seg(cx[k],sy+50,cx[k],Y(c.y+A),.7);});LAB.seg(x0,ys,x1,ys,.8);LAB.seg(x0,top,x0,fl,.15);LAB.seg(x1,top,x1,fl,.15);
+  const n=(t,x)=>t+' = '+fr(x,2)+' N',NAV=C.dk?'#9fc4ff':'#173f86',ORG=C.orange,fs=mob?13:14.5,cand=(k,y,t)=>{const o=k?1:-1,X=cx[k]+o*(s/2+(o>0?s*.24:0)+8),al=o>0?'left':'right',ok=o<0?X-tw_(t)>B.x+8:X+tw_(t)<B.x+B.w-8,q=[[X,y,al],[X,y-14,al],[X,y+14,al],[X,y+30,al]];return ok?q:[[cx[k]-o*(s/2+(o<0?s*.24:0)+8),y,o>0?'right':'left'],[cx[k]-o*(s/2+(o<0?s*.24:0)+8),y+(k?-14:14),o>0?'right':'left']];},tw_=t=>tw(t,fs,800);
+  E.kb=Math.min(mob?5.6:6.4,...E.c.map(c=>Math.min((fl-Y(c.y)+s*.5-5)/c.P,(Y(c.y+A)+s*.5-sy-60)/Math.max(c.T,.5))));
+  E.c.forEach((c,k)=>{const o=k?1:-1,x=cx[k],yt=Y(c.y+A),yd=Y(c.y);
+    if(v==='ar'&&c.Fa>.02){const L=c.Fa*36,xa=x+o*s*.32;arrow(xa,yd-5,xa,yd-5-L,C.dk?'#9fc4ff':'#1a5fa8',5);const lb=mob?fr(c.Fa,2)+' N':n('F_{a}',c.Fa);LAB.put('fa'+k,lb,cand(k,yd-s*.5,lb),{s:fs,c:C.blue});
+      const L2=Math.min(L,fl-yd-6);if(L2>10){arrow(x,yd+3,x,yd+3+L2,ORG,5);LAB.seg(x,yd+3,x,yd+3+L2);LAB.put('fr'+k,'réaction : '+fr(c.Fa,2)+' N',[[x+o*12,yd+3+L2*.6,o>0?'left':'right'],[x-o*12,yd+3+L2*.6,o>0?'right':'left'],[x+o*12,yd+18,o>0?'left':'right'],[x,Math.min(fl-12,yd+L2+16),'center']],{s:fs,c:ORG});}}
+    if(v==='pf'){const kf=mob?17:19;if(c.i>0){for(const f of [.15,.5,.85]){const d=c.z+A*f;if(d<=0)continue;const y=Y(c.y+A*(1-f)),l=5+d*1.3;[-1,1].forEach(w=>arrow(x+w*(s/2+l+2)+(w>0?s*.24:0),y+(w>0?-s*.1:0),x+w*(s/2+2)+(w>0?s*.24:0),y+(w>0?-s*.1:0),rgba(NAV,.5),1.8,7));}
+        const l1=5+Math.max(0,c.z+A*.5)*1.3;LAB.block(x-s/2-l1,yt+4,x+s/2+l1+s*.24,yd-4);}
+      if(c.Ft>.02){arrow(x,yt-c.Ft*kf-2,x,yt-2,NAV,5);LAB.seg(x,yt-c.Ft*kf,x,yt);LAB.put('ft'+k,n('F_{haut}',c.Ft),[[x+o*11,yt-Math.max(17,c.Ft*kf*.6),o>0?'left':'right'],[x-o*11,yt-Math.max(17,c.Ft*kf*.6),o>0?'right':'left'],[x+o*11,yt-32,o>0?'left':'right'],[x-o*11,yt-32,o>0?'right':'left']],{s:fs,c:NAV});}
+      if(c.Fb>.02){const r=Math.min(1,(fl-yd-6)/(c.Fb*kf)),l=c.Fb*kf;if(r<1){ctx.save();ctx.beginPath();ctx.rect(x0,0,cuv,fl-2);ctx.clip();}arrow(x,yd+l+2,x,yd+2,NAV,5);if(r<1)ctx.restore();LAB.seg(x,yd,x,Math.min(fl,yd+l));LAB.put('fb'+k,n('F_{bas}',c.Fb),[[x+o*11,yd+18,o>0?'left':'right'],[x-o*11,yd+18,o>0?'right':'left'],[x+o*11,yd+34,o>0?'left':'right']],{s:fs,c:NAV});}}
+    if(v==='bilan'){const kb=E.kb,xa=x+o*s*.3;arrow(x,yd-s*.5,x,yd-s*.5+c.P*kb,C.red,5);LAB.seg(x,yd,x,yd-s*.5+c.P*kb);LAB.put('p'+k,n('P',c.P),[[x+o*12,Math.max(yd+12,yd-s*.5+c.P*kb*.7),o>0?'left':'right'],[x-o*12,Math.max(yd+12,yd-s*.5+c.P*kb*.7),o>0?'right':'left'],[x,Math.max(yd+14,yd-s*.5+c.P*kb+13),'center']],{s:fs,c:C.red});
+      if(c.T>.02){arrow(x,yd-s*.5,x,yd-s*.5-c.T*kb,C.green,5);LAB.seg(x,yt,x,yd-s*.5-c.T*kb);LAB.put('t'+k,n('T',c.T),[[x+o*12,yt-Math.max(14,(c.T*kb-s*.5)*.6),o>0?'left':'right'],[x-o*12,yt-Math.max(14,(c.T*kb-s*.5)*.6),o>0?'right':'left']],{s:fs,c:C.green});}
+      if(c.Fa>.02){arrow(xa,yd-3,xa,yd-3-c.Fa*kb,C.blue,4);const lb=mob?fr(c.Fa,2)+' N':n('F_{a}',c.Fa);LAB.put('fa'+k,lb,cand(k,(yt+yd)/2+6,lb),{s:fs,c:C.blue});}}
+    if(!demo.on||v==='pf'){const xd=x-o*(s*.5+(v==='pf'?0:0));if(v==='pf'&&c.z*sc>14){const x3=x+o*(s*.5-6);line([[x3,ys],[x3,yt]],C.ink,1.4);line([[x3-4,ys],[x3+4,ys]],C.ink,1.4);line([[x3-4,yt],[x3+4,yt]],C.ink,1.4);LAB.seg(x3,ys,x3,yt);LAB.put('z'+k,fr(c.z,1)+' cm',[[x3+o*7,(ys+yt)/2-3,o>0?'left':'right'],[x3+o*7,ys+13,o>0?'left':'right'],[x3+o*7,yt-12,o>0?'left':'right']],{s:12.5,w:700,c:C.ink});}}
+    if(!demo.on)grip(x,yt,C.blue,6.5);});
+  const todo=LAB.todo.splice(0);todo.forEach(q=>LAB.place(...q));}
 
-  function scene(){
-    var D=size(cS,xS), w=D.w, H=D.h, x=xS; x.clearRect(0,0,w,H);
-    var f=[F(0),F(1)];
-    var bx=w*0.13, bw=w*0.74, bTop=118, bBot=H-96, sc=(bBot-bTop)/0.225, ys=bBot-DEPTH*sc; /* px par m ; ys = cote px de la surface */
-    var s=A*sc;
-    L={sc:sc,ys:ys,box:function(k){ return {x:bx+bw*c[k].x-s/2,y:ys+c[k].z*sc,s:s}; }};
-    /* support et dynamomètres */
-    x.fillStyle="#334155"; x.fillRect(bx-10,22,bw+20,8);
-    var reading=0;
-    for(var k=0;k<2;k++){ var b=L.box(k), cx=b.x+s/2, f0=f[k];
-      /* dynamomètre */
-      var dy=34, dh=54; x.fillStyle="#fff"; x.strokeStyle="#475569"; x.lineWidth=1.5; x.beginPath(); x.roundRect(cx-17,dy,34,dh,6); x.fill(); x.stroke();
-      x.fillStyle="#15803d"; x.font="800 12px Mulish,system-ui"; x.textAlign="center"; x.fillText(n(f0.T,2),cx,dy+24); x.fillStyle="#64748b"; x.font="700 10px Mulish,system-ui"; x.fillText("N",cx,dy+38);
-      /* câble */
-      x.strokeStyle="#1e293b"; x.lineWidth=1.6; x.beginPath(); x.moveTo(cx,dy+dh); x.lineTo(cx,b.y); x.stroke();
-    }
-    /* bécher + eau */
-    x.fillStyle="#f8fafc"; x.fillRect(bx,bTop,bw,bBot-bTop);
-    var wg=x.createLinearGradient(0,ys,0,bBot); wg.addColorStop(0,"rgba(125,185,235,.35)"); wg.addColorStop(1,"rgba(37,99,235,.42)"); x.fillStyle=wg; x.fillRect(bx,ys,bw,bBot-ys);
-    x.strokeStyle="#2563eb"; x.lineWidth=2; x.beginPath(); x.moveTo(bx,ys); x.lineTo(bx+bw,ys); x.stroke();
-    /* graduations de profondeur */
-    x.fillStyle="#475569"; x.font="600 10.5px Mulish,system-ui"; x.textAlign="right";
-    for(var zc=0;zc<=20;zc+=2){ var yy=ys+zc/100*sc; x.fillRect(bx-6,yy,6,1); if(zc%4===0) x.fillText(zc+" cm",bx-9,yy+3.5); }
-    x.strokeStyle="#64748b"; x.lineWidth=3; x.beginPath(); x.moveTo(bx,bTop); x.lineTo(bx,bBot); x.lineTo(bx+bw,bBot); x.lineTo(bx+bw,bTop); x.stroke();
-    /* cubes et forces */
-    for(var k2=0;k2<2;k2++){ var B=L.box(k2), F0=f[k2], cx2=B.x+s/2, cy2=B.y+s/2;
-      x.fillStyle=F0.m[2]; x.strokeStyle="#1e293b"; x.lineWidth=1.5; x.beginPath(); x.roundRect(B.x,B.y,s,s,4); x.fill(); x.stroke();
-      if(F0.imm>0){ x.save(); x.beginPath(); x.rect(B.x,Math.max(B.y,ys),s,B.y+s-Math.max(B.y,ys)); x.clip(); x.fillStyle="rgba(37,99,235,.18)"; x.fillRect(B.x,B.y,s,s); x.restore(); }
-      x.fillStyle=F0.m[1]>3000?"#fff":"#0f172a"; x.font="800 13px Mulish,system-ui"; x.textAlign="center"; x.fillText(F0.m[3],cx2,cy2+5);
-      var kf=26, side=k2?"left":"right", ox=k2?1:-1;
-      if(view==="pf"){ if(F0.Ft>0.01) arrow(x,cx2,B.y-Math.min(80,F0.Ft*kf)-2,cx2,B.y-2,"#1e3a8a",2.5,"F haut "+n(F0.Ft)+" N",side);
-        if(F0.Fb>0.01) arrow(x,cx2,B.y+s+Math.min(100,F0.Fb*kf)+2,cx2,B.y+s+2,"#1e3a8a",2.5,"F bas "+n(F0.Fb)+" N",side);
-        if(F0.imm>0.3){ var ly=B.y+s*0.6, lf=Math.min(22,6+F0.Fb*6); arrow(x,B.x-lf-3,ly,B.x-3,ly,"rgba(30,58,138,.45)",1.8); arrow(x,B.x+s+lf+3,ly,B.x+s+3,ly,"rgba(30,58,138,.45)",1.8); } }
-      if(view==="bilan"){ var kb=Math.min(14,90/Math.max(f[0].P,f[1].P));
-        arrow(x,cx2,cy2,cx2,cy2+F0.P*kb,"#b42318",3,"P "+n(F0.P)+" N",side);
-        arrow(x,cx2+ox*12,cy2,cx2+ox*12,cy2-F0.Fa*kb,"#2563eb",3,"Fₐ "+n(F0.Fa)+" N",side);
-        arrow(x,cx2,B.y,cx2,B.y-F0.T*kb,"#15803d",3,"T "+n(F0.T)+" N",side==="left"?"right":"left"); }
-      if(view==="ar" && F0.Fa>0.01){ var ax=cx2;
-        arrow(x,ax,B.y+s-6,ax,B.y+s-6-F0.Fa*45,"#2563eb",3.2,"Fₐ eau → cube",side);
-        arrow(x,ax,B.y+s+4,ax,B.y+s+4+F0.Fa*45,"#ea580c",3.2);
-        x.font="800 12px Mulish,system-ui"; x.textAlign=side; x.lineJoin="round"; x.strokeStyle="rgba(255,255,255,.95)"; x.lineWidth=4; var tx=ax+(side==="right"?-8:8), ty=B.y+s+4+F0.Fa*25; x.strokeText("−Fₐ cube → eau",tx,ty); x.fillStyle="#ea580c"; x.fillText("−Fₐ cube → eau",tx,ty); }
-    }
-    /* balance */
-    var mw=1.6 /* kg d'eau + bécher */, Fa_tot=f[0].Fa+f[1].Fa, Rb=mw*g+Fa_tot;
-    x.fillStyle="#e2e8f0"; x.fillRect(bx-20,bBot,bw+40,12); x.fillStyle="#1e293b"; x.beginPath(); x.roundRect(bx+bw/2-120,bBot+16,240,58,8); x.fill();
-    x.fillStyle="#86efac"; x.font="800 22px ui-monospace,monospace"; x.textAlign="center"; x.fillText(n(Rb/g*1000,0)+" g",bx+bw/2,bBot+46);
-    x.fillStyle="#cbd5e1"; x.font="600 11px Mulish,system-ui"; x.fillText("= "+n(mw*1000,0)+" g d'eau + "+n(Fa_tot/g*1000,0)+" g (réaction de Fₐ)",bx+bw/2,bBot+66);
-    if(view==="ar" && Fa_tot>0.01) arrow(x,bx+16,bBot-46,bx+16,bBot-46+Math.min(40,Fa_tot*16),"#ea580c",3.2,"ΣFₐ → balance","left");
-    x.fillStyle="#0f1b2d"; x.font="700 11.5px Mulish,system-ui"; x.textAlign="left"; x.fillText(w<520?"Glisse les cubes · dynamomètre = tension":"Glisse les cubes vers le haut ou le bas · dynamomètres = tension du câble",bx-8,14);
-  }
+/* poids partagé entre le câble (T) et l'eau (Fa) */
+function bars(y,h,E){card(10,y,W-20,h);const mob=W<440,mx=Math.max(4,E.c[0].P,E.c[1].P),x0=mob?54:64,x1=W-24,rh=(h-14)/2,L=x1-x0-(mob?0:0);
+  E.c.forEach((c,k)=>{const cy=y+7+rh*(k+.5),bh=26,wT=L*c.T/mx,wF=L*c.Fa/mx;T(c.m[1],22,cy,{s:c.m[1].length>3?13:18,w:800,a:'left'});
+    rr(x0,cy-bh/2,L,bh,6);ctx.fillStyle=C.soft;ctx.fill();ctx.save();rr(x0,cy-bh/2,Math.max(1,wT+wF),bh,6);ctx.clip();ctx.fillStyle=lin(0,cy-bh/2,0,cy+bh/2,C.dk?[[0,'#2fa87e'],[1,'#1f7f5e']]:[[0,'#2b9a77'],[1,'#0f7a5c']]);ctx.fillRect(x0,cy-bh/2,wT,bh);ctx.fillStyle=lin(0,cy-bh/2,0,cy+bh/2,C.dk?[[0,'#4f93ea'],[1,'#2e6fc4']]:[[0,'#3b84d2'],[1,'#1a5fa8']]);ctx.fillRect(x0+wT,cy-bh/2,wF+1,bh);ctx.restore();
+    const tT='T = '+fr(c.T,2)+' N',tF='F_{a} = '+fr(c.Fa,2)+' N',tP='P = '+fr(c.P,2)+' N',s=mob?12.5:14.5,gp=10;let q=x0+wT+wF+9;const inT=tw(tT,s,800)<wT-10;if(inT)T(tT,x0+10,cy,{s,w:800,c:'#ffffff',a:'left'});
+    const rest=[];if(!inT&&c.T>0)rest.push([tT,C.green]);if(c.Fa>0)rest.push([tF,C.blue]);if(!mob||c.P<mx*.6)rest.push([tP,C.red]);const W_=()=>rest.reduce((a,r)=>a+tw(r[0],s,800)+gp,0);if(mob&&wT+wF<L*.6&&q+W_()>x1+6)rest.pop();
+    if(q+rest.reduce((a,r)=>a+tw(r[0],s,800)+gp,0)<x1+6)rest.forEach(r=>{q+=T(r[0],q,cy,{s,w:800,c:r[1],a:'left'})+gp;});
+    else{/* barre pleine : Fa s'écrit en blanc juste avant la partie bleue, à droite de T */let e=x0+wT-9;rest.filter(r=>r[0]!==tT).forEach(r=>{e-=T(r[0],e,cy,{s,w:800,c:'#ffffff',a:'right'})+12;});}});}
 
-  function bars(){
-    var D=size(cB,xB), w=D.w, H=D.h, x=xB; x.clearRect(0,0,w,H);
-    var f=[F(0),F(1)], rows=[["F face du haut","Ft","#1e3a8a"],["F face du bas","Fb","#1e3a8a"],["Δp × S = poussée Fₐ","Fa","#2563eb"],["Poids P","P","#b42318"],["Tension T = poids apparent","T","#15803d"]];
-    var max=Math.max(1,f[0].P,f[1].P,f[0].Fb,f[1].Fb)*1.08, L0=12, R0=w-14, top=42, rh=(H-top-20)/rows.length;
-    x.fillStyle="#0f1b2d"; x.font="800 13.5px Mulish,system-ui"; x.textAlign="left"; x.fillText("Comparaison des forces (N)",L0,18);
-    x.font="700 11.5px Mulish,system-ui"; x.fillStyle=f[0].m[2]; x.fillRect(L0,26,12,10); x.fillStyle="#334155"; x.fillText(f[0].m[3]+" (gauche)",L0+16,35); x.fillStyle=f[1].m[2]; x.fillRect(L0+110,26,12,10); x.fillStyle="#334155"; x.fillText(f[1].m[3]+" (droite)",L0+126,35);
-    rows.forEach(function(r,i){ var y=top+i*rh+6; x.fillStyle="#0f1b2d"; x.font="700 12.5px Mulish,system-ui"; x.textAlign="left"; x.fillText(r[0],L0,y+10);
-      var eq=Math.abs(f[0][r[1]]-f[1][r[1]])<0.005;
-      if(eq){ x.fillStyle="#15803d"; x.font="800 11px Mulish,system-ui"; x.textAlign="right"; x.fillText("= identique",R0,y+10); }
-      for(var k=0;k<2;k++){ var by=y+18+k*Math.min(22,(rh-26)/2), bh=Math.min(16,(rh-30)/2), v=f[k][r[1]], bw=(R0-L0-60)*v/max;
-        x.fillStyle="#f1f5f9"; x.fillRect(L0,by,R0-L0-60,bh); x.fillStyle=f[k].m[2]; x.fillRect(L0,by,bw,bh); x.strokeStyle="#334155"; x.lineWidth=0.8; x.strokeRect(L0,by,bw,bh);
-        x.fillStyle="#0f1b2d"; x.font="700 12px ui-monospace,monospace"; x.textAlign="left"; x.fillText(n(v),L0+Math.max(bw,0)+6>R0-58?R0-56:L0+bw+6,by+bh-3); } });
-  }
+/* grand écran : les mêmes poids en colonnes, à droite de la scène */
+function cols(x,y,w,h,E){card(x,y,w,h);const mx=Math.max(4,E.c[0].P,E.c[1].P),t0=y+90,b0=y+h-40,K=(b0-t0)/mx,cw=w*.17;T('Qui porte le cube ?',x+18,y+24,{s:17,w:800,a:'left'});T('le câble (T) et l’eau (F_{a})',x+18,y+45,{s:13.5,w:600,c:C.mut,a:'left'});
+  line([[x+16,b0],[x+w-16,b0]],C.dk?'#6d82a3':'#97a4b5',1.5);
+  E.c.forEach((c,k)=>{const cx=x+w*(k?.52:.05),hT=c.T*K,hF=c.Fa*K,y1=b0-hT,y2=y1-hF;ctx.save();rr(cx,y2,cw,Math.max(1,b0-y2),6);ctx.clip();ctx.fillStyle=lin(cx,0,cx+cw,0,C.dk?[[0,'#2fa87e'],[1,'#1f7f5e']]:[[0,'#2b9a77'],[1,'#0f7a5c']]);ctx.fillRect(cx,y1,cw,hT);ctx.fillStyle=lin(cx,0,cx+cw,0,C.dk?[[0,'#4f93ea'],[1,'#2e6fc4']]:[[0,'#3b84d2'],[1,'#1a5fa8']]);ctx.fillRect(cx,y2,cw,hF+.5);ctx.restore();
+    T(c.m[1],cx+cw/2,b0+19,{s:17,w:800});const L=cx+cw+8;let yF=(y1+y2)/2,yT=Math.max((y1+b0)/2,yF+20);if(yT>b0-9){yT=b0-9;yF=Math.min(yF,yT-20);}if(yF<y2+6)yF=Math.min(y2+6,yT-16);T('T = '+fr(c.T,2)+' N',L,c.T?yT:b0-9,{s:14,w:800,c:C.green,a:'left'});if(c.Fa)T('F_{a} = '+fr(c.Fa,2)+' N',L,yF,{s:14,w:800,c:C.blue,a:'left'});T('P = '+fr(c.P,2)+' N',cx,y2-14,{s:15,w:800,c:C.red,a:'left'});});}
 
-  /* quiz */
-  var CORR={a:true,b:false,c:false,d:false,e:true};
-  $("qChk").onclick=function(){ var ok=true, n0=0; document.querySelectorAll("#dcQ label").forEach(function(l){ var k=l.dataset.k, on=l.querySelector("input").checked; if(on) n0++; l.classList.remove("ok","ko"); if(on!==CORR[k]) ok=false; if(on||CORR[k]) l.classList.add(CORR[k]?"ok":"ko"); });
-    $("dcQ").classList.add("done"); $("qFb").innerHTML=ok?"<span style='color:#15803d'>Bravo : a et e.</span>":"<span style='color:#b91c1c'>Les bonnes réponses sont a et e. Lis les explications sous chaque proposition.</span>"; };
-  function why(){ var f=[F(0),F(1)];
-    $("wa").innerHTML="✔ Δp = ρ·g·a = "+n(RHO*g*A,0)+" Pa pour les deux : la différence de pression ne dépend que de la hauteur du cube, pas de la profondeur.";
-    $("wb").innerHTML="✘ Poids apparent = P − Fₐ : Al "+n(f[0].T)+" N, Pb "+n(f[1].T)+" N. Même poussée, mais poids différents.";
-    $("wc").innerHTML="✘ F bas = p·S grandit avec la profondeur : Al "+n(f[0].Fb)+" N < Pb "+n(f[1].Fb)+" N (le plomb est plus bas).";
-    $("wd").innerHTML="✘ T = P − Fₐ est plus grande pour le plomb, bien plus lourd ("+n(f[1].T)+" N contre "+n(f[0].T)+" N).";
-    $("we").innerHTML="✔ Fₐ = ρ<sub>eau</sub>·V·g = "+n(RHO*V*g)+" N pour les deux : même volume, même liquide.";
-  }
-  function note(){ var f=[F(0),F(1)], nt=$("dcNote");
-    var t="<b>Action-réaction (3e loi de Newton).</b> L'eau pousse chaque cube vers le haut avec Fₐ (flèche bleue) ; le cube pousse l'eau vers le bas avec une force opposée −Fₐ (flèche orange). Cette réaction se transmet au fond du bécher : la balance affiche la masse de l'eau <b>plus</b> Fₐ/g pour chaque cube immergé, alors que le câble porte le reste du poids (T = P − Fₐ).";
-    if(f[0].imm<1||f[1].imm<1) t+=" <b>Un cube sort de l'eau :</b> sa poussée diminue, la tension augmente et la balance indique moins.";
-    if(nt.innerHTML!==t) nt.innerHTML=t; }
-  function loop(){ scene(); bars(); why(); note(); requestAnimationFrame(loop); }
-  reset(); requestAnimationFrame(loop);
+function draw(){
+  const mob=W<440,hh=mob?78:68,big=W>=700,bh=84,B={x:10,y:hh+20,w:big?(W-30)*.6:W-20,h:H-hh-20-10-(big?0:bh+10)},ph=demo.on?phase():'',v=demo.on?V4[ph]:view,E=eq(yb),a=E.c[0],b=E.c[1],two=(p,q)=>mob?[p,q]:p+' '+q,dm=a.dm+b.dm,bal='balance : '+(dm>.5?'+ ':'')+fr(rd(dm,0))+' g',nm=c=>c.m[1],dF=c=>fr(c.Fa,2)+' N',O=C.orange,hd=(x,y,p)=>head(x,y,p?p[0]:null,p?p[1]:null,hh);
+  if(demo.on)view=v;
+  card(B.x,B.y,B.w,B.h);scene(B,E,v,ph);if(big)cols(B.x+B.w+10,B.y,W-30-B.w,B.h,E);else bars(H-10-bh,bh,E);
+  const fa2=rd(a.Fa+b.Fa,2),tot=rd(dm*g/1000,2);
+  if(ph==='q')hd('Que va afficher la balance ?',two('deux cubes de même taille vont plonger','sans toucher le fond'));
+  else if(ph==='al')hd([['T_{Al} = '+fr(a.T,2)+' N',C.green],[bal,O]],two('l’aluminium plonge : le câble porte moins,','la balance affiche plus'));
+  else if(ph==='al2')hd([['+ 125 g sur la balance',O]],two('l’eau pousse le cube vers le haut,','le cube pousse l’eau vers le bas'));
+  else if(ph==='pb')hd([['T_{Pb} = '+fr(b.T,2)+' N',C.green],[bal,O]],two('au tour du plomb, quatre fois plus lourd','que l’aluminium'));
+  else if(ph==='pb2')hd([['Même poussée : 1,23 N',C.blue]],two('même volume d’eau déplacé : 125 g','de plus pour le plomb aussi'));
+  else if(ph==='pf')hd([['F_{bas} − F_{haut} = '+dF(b),C.blue]],two('plus profond, les deux faces du plomb','sont poussées plus fort'));
+  else if(ph==='pf2')hd([['F_{bas} − F_{haut} = '+dF(b),C.blue]],two('plomb : '+fr(b.Fb,2)+' − '+fr(b.Ft,2)+' = '+fr(b.Fa,2)+' N ;','aluminium : '+fr(a.Fb,2)+' − '+fr(a.Ft,2)+' = '+fr(a.Fa,2)+' N'));
+  else if(ph==='bi')hd([['T = P − F_{a}',C.green]],two('aluminium : '+fr(a.P,2)+' − '+fr(a.Fa,2)+' = '+fr(a.T,2)+' N ;','plomb : '+fr(b.P,2)+' − '+fr(b.Fa,2)+' = '+fr(b.T,2)+' N'));
+  else if(ph==='ba')hd([['La balance affiche + 250 g',O]],two('les deux cubes poussent l’eau vers le bas :','2 × 125 g d’eau déplacée'));
+  else if(ph==='up')hd([['T_{Pb} = '+fr(b.T,2)+' N',C.green],[bal,O]],two('on ressort les cubes : plus de poussée,','la balance revient à 0'));
+  else{const same=a.Fa===b.Fa,fl=a.fl||b.fl,dry=!a.i&&!b.i;
+    if(dry)hd([['F_{a} = 0',C.blue],[bal,O]],two('cubes hors de l’eau : chaque câble','porte tout le poids, T = P'));
+    else if(v==='ar')hd([[same?'F_{a} = '+dF(a):nm(a)+' : '+dF(a)+' ; '+nm(b)+' : '+dF(b),C.blue,same?1:.8],[bal,O,same?1:.8]],two('chaque cube pousse l’eau vers le bas :',fr(rd(dm,0))+' g d’eau déplacée en tout'));
+    else if(v==='pf')hd([['F_{bas} − F_{haut} = F_{a}',C.blue]],two(nm(a)+' : '+fr(a.Fb,2)+' − '+fr(a.Ft,2)+' = '+fr(a.Fa,2)+' N ;',nm(b)+' : '+fr(b.Fb,2)+' − '+fr(b.Ft,2)+' = '+fr(b.Fa,2)+' N'));
+    else hd([['T = P − F_{a}',C.green]],two(nm(a)+' : '+fr(a.P,2)+' − '+fr(a.Fa,2)+' = '+fr(a.T,2)+' N ;',nm(b)+' : '+fr(b.P,2)+' − '+fr(b.Fa,2)+' = '+fr(b.T,2)+' N'));}
+  textes(E,dm,tot,ph);sync(E);}
+
+/* ---------- textes, commandes, exercice ---------- */
+function textes(E,dm,tot,ph){const L=E.c.map(c=>'<b>'+c.m[0].replace(/ \(.*/,'')+'</b> : P = '+fr(c.P,2)+' N ; F<sub>a</sub> = '+(c.i?c.fl?fr(c.Fa,2)+' N = P, il flotte et le câble est détendu':'ρ<sub>eau</sub>·V<sub>immergé</sub>·g = 1000 × '+fz(c.dm,1)+'·10⁻⁶ × 9,81 ≈ '+fr(c.Fa,2)+' N':'0, il est hors de l’eau')+' ; T = P − F<sub>a</sub> = <b>'+fr(c.T,2)+' N</b>.');
+  setHTML($('info'),'<b>Action-réaction (3<sup>e</sup> loi de Newton).</b> L’eau pousse le cube vers le haut avec F<sub>a</sub> ; le cube pousse l’eau vers le bas avec la même force, de sens opposé. La cuve transmet cette force à la balance, qui affiche F<sub>a</sub>/g en plus.<br>'+L.join('<br>')+(ph==='q'||ph==='al'?'':'<br><b style="color:#b0610c">Balance : F<sub>a</sub>/g est la masse de l’eau déplacée, '+fz(E.c[0].dm,1)+' g + '+fz(E.c[1].dm,1)+' g = '+fz(rd(dm,1),1)+' g en plus.</b>'));}
+function sync(E){const c=E.c;['L','R'].forEach((k,i)=>{const s=$('z'+k);if(document.activeElement!==s||demo.on||goal||c[i].fl)s.value=c[i].z;$('z'+k+'v').textContent=c[i].z<=-A?'hors de l’eau':fr(c[i].z,1)+' cm';$('m'+k).value=mat[i];});
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));const out=!E.c[0].i&&!E.c[1].i;$('bOut').textContent=out?'Plonger les cubes':'Sortir les cubes';}
+const stop=()=>demo.stop();
+function tick(dt){clock+=dt;let mv=0;if(demo.on){const p=yb.slice();place();mv=Math.abs(p[0]-yb[0])+Math.abs(p[1]-yb[1]);}
+  else if(goal){[0,1].forEach(k=>{const d=goal[k]-yb[k],st=Math.sign(d)*Math.min(Math.abs(d),dt*Math.min(7,1.2+Math.abs(d)*2.6));yb[k]+=st;mv+=Math.abs(st);});if(goal.every((v,k)=>Math.abs(v-yb[k])<1e-4)){yb=goal;goal=null;}}
+  wob+=((mv>.002?1:0)-wob)*Math.min(1,dt*(mv>.002?6:1.6));}
+const libre=()=>{if(q>=0){q=-1;marks();}};
+['L','R'].forEach((k,i)=>{$('z'+k).addEventListener('input',e=>{const z=+e.target.value;stop();goal=null;libre();yb[i]=clamp(pour(i,z,yb),YM,YO+1.8);});$('m'+k).addEventListener('change',e=>{const m=+e.target.value;stop();libre();mat[i]=m;});});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{stop();view=b.dataset.v;});
+$('bOut').onclick=()=>{const E=eq(yb),out=!E.c[0].i&&!E.c[1].i;stop();goal=out?DEF.slice():[YO,YO];};
+$('tSame').onclick=()=>{stop();const E=eq(yb),y=E.c[1].i?Math.min(yb[1],H4):H4;goal=[y,y];};
+$('tReset').onclick=()=>{stop();q=-1;marks();mat=[0,1];view='ar';goal=DEF.slice();};
+$('bDemo').onclick=()=>{q=-1;marks();goal=null;mat=[0,1];demo.start();};
+pointer((p,touch)=>{if(!G.E)return null;for(const k of [0,1]){const c=G.E.c[k],x=G.cx[k],yt=G.Y(c.y+A),m=touch?10:3;if(Math.abs(p.x-x)<G.s/2+m&&p.y>yt-m-4&&p.y<yt+G.s+m){let off=0;return{over:'ns-resize',cur:'ns-resize',down(z){stop();goal=null;libre();yb[k]=c.y;off=z.y-yt;},move(z){yb[k]=clamp((G.fl-(z.y-off))/G.sc-A,YM,YO+.6);}};}}return null;});
+
+const QU=[{lab:'Le dynamomètre indique',un:'N',r:9.76,t:.035,m:[3,0],q:'À gauche, un cube plein en cuivre (8 960 kg/m³) pend au-dessus de l’eau. Il pèse 10,99 N. Qu’indiquera son dynamomètre une fois le cube entièrement plongé, sans toucher le fond ?',i:'Pas encore. Il faut retirer du poids la poussée d’Archimède : le poids de 125 cm³ d’eau.',
+    s:'<b style="color:#0F6E56">9,76 N.</b> V = (0,05 m)³ = 1,25·10⁻⁴ m³, donc F<sub>a</sub> = 1000 × 1,25·10⁻⁴ × 9,81 ≈ 1,23 N et T = 10,99 − 1,23 = 9,76 N. La poussée ne dépend pas du métal, seulement du volume plongé.'},
+  {lab:'La balance monte de',un:'g',r:250,t:2,m:[3,2],q:'Un cube de cuivre et un cube de fer pendent au-dessus de l’eau, balance remise à zéro. De combien de grammes l’affichage montera-t-il quand les deux seront entièrement plongés, sans toucher le fond ?',i:'Pas encore. La balance ne sent pas le poids des cubes, que les câbles portent, mais la force qu’ils exercent sur l’eau.',
+    s:'<b style="color:#0F6E56">250 g.</b> Chaque cube pousse l’eau vers le bas avec F<sub>a</sub>, le poids de l’eau déplacée : 125 cm³, soit 125 g d’eau. Pour deux cubes : 2 × 125 = 250 g, quel que soit le métal.'},
+  {lab:'ρ =',un:'kg/m³',r:2700,t:30,q:'Un objet plein, de forme quelconque, pèse 5,40 N dans l’air. Entièrement plongé dans l’eau, il tire sur son dynamomètre avec 3,40 N. Quelle est sa masse volumique ?',i:'Pas encore. Compare son poids à la poussée : P/F<sub>a</sub> = ρ/ρ<sub>eau</sub>.',
+    s:'<b style="color:#0F6E56">2 700 kg/m³.</b> F<sub>a</sub> = 5,40 − 3,40 = 2,00 N. Le poids et la poussée portent sur le même volume : ρ/ρ<sub>eau</sub> = P/F<sub>a</sub> = 5,40/2,00 = 2,70. C’est la masse volumique de l’aluminium : deux pesées suffisent à reconnaître un métal.'}];
+function marks(){document.querySelectorAll('[data-q]').forEach(b=>{const i=+b.dataset.q;b.classList.toggle('on',i===q);if(!b._t)b._t=b.textContent;b.textContent=(done[i]?'✓ ':'')+b._t;});
+  $('qAns').style.display=q>=0&&!done[q]?'':'none';const n=$('qNote');n.style.display=q<0?'none':'';if(q>=0){const Q=QU[q];$('qLab').textContent=Q.lab;$('qUn').textContent=Q.un;$('qIn').placeholder=Q.un;setHTML(n,'<b>'+'abc'[q]+') '+Q.q+'</b>'+(done[q]?'<br>'+Q.s:''));}}
+function resolu(){done[q]=true;$('qFb').textContent='';if(QU[q].m){view=q?'ar':'bilan';goal=DEF.slice();}marks();}
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{stop();q=+b.dataset.q;delete done[q];const Q=QU[q];if(Q.m){mat=Q.m.slice();yb=[YO,YO];goal=null;view=q?'ar':'bilan';}$('qIn').value='';$('qFb').textContent='';marks();});
+$('qChk').onclick=()=>{const v=parseFloat(($('qIn').value||'').replace(/[\s\u202f]/g,'').replace(',','.')),Q=QU[q];if(isNaN(v)){$('qFb').textContent='Écris un nombre.';return;}if(Math.abs(v-Q.r)<=Q.t)resolu();else $('qFb').innerHTML='<span style="color:#b91c1c">'+Q.i+'</span>';};
+$('qVoir').onclick=resolu;
+marks();window.__dc={set:(a,b,v,m)=>{stop();goal=null;if(m)mat=m;if(v)view=v;yb=[a==null?YO:a,b==null?YO:b];},z:(a,b,v,m)=>{stop();goal=null;if(m)mat=m;if(v)view=v;yb=[YO,YO];for(let i=0;i<6;i++){yb[0]=clamp(pour(0,a,yb),YM,YO);yb[1]=clamp(pour(1,b,yb),YM,YO);}},get:()=>{const E=eq(yb);return{h:E.h,c:E.c.map(c=>[c.m[1],c.z,c.P,c.Fa,c.T,c.Ft,c.Fb,c.dm]),view};}};
+run(tick,draw);
 })();
 </script>
-
 </section></main>
 <aside class="sfa-side">
 <div class="sfa-blocus-side"><small>Compte à rebours</small><b>J−<span data-bl="d">48</span></b>Ton blocus démarre le lundi 14 décembre.<div class="bar"><i data-bl="bar" style="width:50%"></i></div><a href="https://sciencesforall.be">Découvrir SFA</a></div>

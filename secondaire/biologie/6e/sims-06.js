@@ -334,26 +334,26 @@ SFA.sim({
 /* <v8 b6-c06-selection-dirigee> */
 (function(){
 var D = SFA.LX8;
-/* refonte vague 8 (31/12/2026) : vingt oiseaux et des fleurs profondes ; ceux qui atteignent le nectar se reproduisent, l'histogramme des becs glisse de génération en génération */
-var B = window.B6, N = 20, MU = 10, GM = 8, TF = 26.5, FL0 = 7.4, UB = 3.2, MAU = "#a8447c";
+/* refonte vague 8 (31/12/2026), dix oiseaux plus grands le 01/01/2027 : dix oiseaux et des fleurs profondes ; ceux qui atteignent le nectar se reproduisent, l'histogramme des becs glisse de génération en génération */
+var B = window.B6, N = 10, MU = 10, GM = 8, TF = 26.5, FL0 = 7.4, UB = 6.4, MAU = "#a8447c";
 var f1 = function(v){ return D.nz(v, 1); }, f2 = function(v){ return D.fx(v, 2); }, eq = function(v){ return Math.abs(v - Math.round(v * 10) / 10) < 1e-6 ? "" : "≈ "; };
 /* quantile : proportion p de la population au-dessus de m + z (écart-type 1 mm) */
 function zq(p){ if (p >= 1) return -9; if (p <= 0) return 9; var lo = -7, hi = 7, i, q; for (i = 0; i < 60; i++){ q = (lo + hi) / 2; if (1 - B.Phi(q) > p) lo = q; else hi = q; } return (lo + hi) / 2; }
-/* chaque oiseau dessiné = une tranche de 5 % de la population, à la moyenne de sa tranche : la moyenne des k plus longs vaut alors exactement i(p) */
+/* chaque oiseau dessiné = une tranche de 10 % de la population, à la moyenne de sa tranche : la moyenne des k plus longs vaut alors exactement i(p) */
 var U = []; (function(){ for (var j = 0; j < N; j++){ var a = zq(1 - j / N), b = zq(1 - (j + 1) / N); U.push(N * ((j ? B.phi(a) : 0) - (j < N - 1 ? B.phi(b) : 0))); } })();
 function perm(g){ var s = 7 + g * 101, a = [], i, j, t; for (i = 0; i < N; i++) a.push(i); for (i = N - 1; i > 0; i--){ s = (s * 1103515245 + 12345) % 2147483648; j = Math.floor(s / 2147483648 * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 SFA.sim({
   id: "b6-c06-selection-dirigee", ch: "c06", tag: "Quantitatif",
   titre: "Sélection dirigée : la population change, pas l'individu",
   resume: "Des fleurs de plus en plus profondes : seuls les oiseaux au long bec se nourrissent et se reproduisent. L'histogramme des becs glisse à chaque génération, si le caractère est héréditaire.",
-  but: "Vingt oiseaux, vingt longueurs de bec. Seuls ceux qui atteignent le nectar se reproduisent. Fais glisser le trait mauve de l'histogramme (la profondeur des fleurs), règle l'héritabilité h² (la part de la variation due aux gènes) et passe à la génération suivante. Clique un oiseau pour lire la longueur de son bec.",
+  but: "Dix oiseaux, dix longueurs de bec, mesurées sous chaque bec. Seuls ceux qui atteignent le nectar se reproduisent. Fais glisser le trait mauve de l'histogramme (la profondeur des fleurs), règle l'héritabilité h² (la part de la variation due aux gènes) et passe à la génération suivante. Clique un oiseau : atteint-il le nectar ?",
   aRetenir: "Le milieu trie des individus qui sont déjà différents ; ceux qui se reproduisent transmettent une partie de leur avantage, et la moyenne de la population se déplace. Pour aller plus loin (hors programme) : réponse à la sélection R = h² × S, où S est l'écart entre la moyenne des reproducteurs et celle de la population. Si h² = 0, le tri n'a aucun effet sur la génération suivante.",
   piege: "Aucun oiseau n'allonge son bec : c'est la composition de la population qui change. Et le caractère doit être héréditaire : un long bec dû seulement à l'alimentation ne se transmet pas. Modèle idéalisé : écart-type constant ; en réalité la variation génétique s'épuise et la moyenne finit par plafonner.",
   build: function(k, S){
     var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, h2 = 0.5, p = 0.2, trie = true;
     var st = {g: 0, m: MU, mh: MU, hist: [MU], tri: 0, out: 0, nais: 1, fl: FL0, T: 0, wake: 7, tr: -1, sel: -1, drag: false, vu: 0};
     var sh = k.slider("Héritabilité h² (part due aux gènes)", 0, 1, 0.05, 0.5, "", function(v){ stop(); h2 = v; });
-    var sp = k.slider("Oiseaux qui se reproduisent", 5, 90, 5, 20, "%", function(v){ stop(); p = v / 100; });
+    var sp = k.slider("Oiseaux qui se reproduisent", 10, 90, 10, 20, "%", function(v){ stop(); p = v / 100; });
     var tg = k.toggle("Le milieu trie (fleurs profondes)", true, function(v){ stop(); trie = v; });
     k.button("Génération suivante", function(){ if (demo.on) stop(); else if (st.tr >= 0) fin(); if (st.g < GM){ st.tr = 0; st.sel = -1; } }, true);
     k.button("Repartir de la génération 0", function(){ stop(); raz(); calme(); });
@@ -378,26 +378,26 @@ SFA.sim({
       var t1 = g === C.length ? a + 1.3 : pr - d; st.tri = D.u(t, t1, t1 + 0.35); st.out = D.u(t, pr - 0.28, pr);
       if (!g) st.fl = D.lerp(FL0, m + z, D.ease(b ? D.u(t, 20, 20.7) : D.u(t, 1, 1.7))); else st.fl = D.lerp(m - (b ? 0 : R0), m, D.ease(D.u(t, a, a + 0.8))) + z;
       st.vu = b ? (t > 20.8 ? 3 : 0) : t < 4.4 ? 0 : t < 7.7 ? 2 : 3; }
-    function titre(t){ return D.titre(t, [[0, "Les becs vont-ils s'allonger ?", ["20 oiseaux : 20 longueurs de bec différentes", "20 oiseaux, 20 becs différents"]],
-      [1.6, [["Les fleurs sont plus profondes", MAU]], ["seuls 4 oiseaux sur 20 atteignent encore le nectar", "4 oiseaux sur 20 atteignent le nectar"]],
-      [4.4, [["Ces 4 becs : ≈ 11,4 mm", D.GREEN]], ["eux seuls se reproduisent ; la moyenne était de 10 mm", "eux seuls se reproduisent (moyenne : 10)"]],
+    function titre(t){ return D.titre(t, [[0, "Les becs vont-ils s'allonger ?", ["10 oiseaux : 10 longueurs de bec différentes", "10 oiseaux, 10 becs différents"]],
+      [1.6, [["Les fleurs sont plus profondes", MAU]], ["seuls 2 oiseaux sur 10 atteignent encore le nectar", "2 oiseaux sur 10 atteignent le nectar"]],
+      [4.4, [["Ces 2 becs : ≈ 11,4 mm", D.GREEN]], ["eux seuls se reproduisent ; la moyenne était de 10 mm", "eux seuls se reproduisent (moyenne : 10)"]],
       [7.7, "Leurs petits : ≈ 10,7 mm", ["h² = 0,5 : la moitié de l'écart est transmise", "h² = 0,5 : la moitié de l'écart passe"]],
       [10.3, "+ 0,7 mm à chaque génération", ["le milieu trie, les survivants transmettent"]],
       [15.2, "5 générations : 10 → ≈ 13,5 mm", ["aucun bec ne s'est allongé : la population a changé", "aucun bec ne s'est allongé : on a trié"]],
       [19.4, "Et si rien n'est héréditaire ?", ["h² = 0 : longs becs dus à la seule alimentation", "h² = 0 : effet de l'alimentation seule"]],
-      [22.7, [["h² = 0 : toujours 10 mm", D.RED]], ["trier ne suffit pas, il faut transmettre"]]]); }
+      [22.7, [["Non héréditaire : toujours 10 mm", D.RED]], ["h² = 0 : trier ne suffit pas, il faut transmettre", "h² = 0 : trier ne suffit pas"]]]); }
     /* ---- gestes ---- */
     c.pointer(function(type, q){ var P = V.pt(q), i, h = -1, hd; if (type !== "move") st.wake = 7;
       hd = trie && G.sx && Math.abs(P.x - G.sx) < 18 && P.y > G.sy[0] && P.y < G.sy[1] + 16;
       (G.ois || []).forEach(function(r, j){ if (D.inBox(r, P)) h = j; });
       if (type === "move"){ c.cv.style.cursor = hd ? "ew-resize" : h >= 0 ? "pointer" : "default"; return; }
       if (type === "down"){ if (hd){ stop(); st.drag = true; } else if (h >= 0){ stop(); st.sel = st.sel === h ? -1 : h; } }
-      if (type === "drag" && st.drag){ var w = Math.round((1 - B.Phi(G.ix(P.x) - st.m)) * 20) * 5; w = D.clamp(w, 5, 90); if (w !== sp.value){ sp.set(w); p = w / 100; } }
+      if (type === "drag" && st.drag){ var w = Math.round((1 - B.Phi(G.ix(P.x) - st.m)) * 10) * 10; w = D.clamp(w, 10, 90); if (w !== sp.value){ sp.set(w); p = w / 100; } }
       if (type === "up") st.drag = false; k.redraw(); });
     /* ---- dessin : oiseau perché, bec à l'échelle (UB unités par mm) ---- */
-    function oiseau(ctx, x, y, s, L, ok, dk){
+    function oiseau(ctx, x, y, s, L, pb, dk){
       var a = dk ? "#6d8db8" : "#48678f", b = dk ? "#a9c0dd" : "#8ba6c6", bc = dk ? "#e9eef6" : "#26303d"; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-      D.line(ctx, [[-15, 19], [-14, 25]], dk ? "#c9a27a" : "#7a5a3c", 1.5); D.line(ctx, [[-19, 20], [-18.5, 25]], dk ? "#c9a27a" : "#7a5a3c", 1.5);
+      D.line(ctx, [[-15, 19], [-14, pb]], dk ? "#c9a27a" : "#7a5a3c", 1.5); D.line(ctx, [[-19, 20], [-18.5, pb]], dk ? "#c9a27a" : "#7a5a3c", 1.5);
       ctx.fillStyle = D.shade(a, dk ? -0.25 : -0.3); ctx.beginPath(); ctx.moveTo(-27, 14); ctx.lineTo(-37.5, 27.6); ctx.lineTo(-33.5, 30); ctx.lineTo(-23, 19); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(0, -2.8); ctx.bezierCurveTo(-2, -9.6, -13, -10.4, -16, -3.4); ctx.bezierCurveTo(-18, 2, -27, 5, -30, 17); ctx.bezierCurveTo(-26, 23.4, -17, 23.4, -11.5, 19); ctx.bezierCurveTo(-5.6, 14, -4.4, 8.6, -4.2, 4.6); ctx.bezierCurveTo(-2.6, 3.6, -0.6, 2.6, 0, 1.6); ctx.closePath();
       ctx.fillStyle = D.lin(ctx, -20, -4, -4, 17, [[0, b], [0.4, a], [0.62, D.shade(a, 0.1)], [0.78, dk ? "#c9bfae" : "#efe3cc"], [1, dk ? "#a79c89" : "#dcc9a6"]]); ctx.fill();
@@ -406,8 +406,8 @@ SFA.sim({
       ctx.beginPath(); ctx.moveTo(-1.4, -3.1); ctx.quadraticCurveTo(L * UB * 0.55, -1.7, L * UB, 1); ctx.quadraticCurveTo(L * UB * 0.5, 1.4, -1.4, 2.6); ctx.closePath(); ctx.fillStyle = bc; ctx.fill();
       D.disc(ctx, -6, -3.2, 2, dk ? "#0d1626" : "#141b26"); D.disc(ctx, -5.4, -3.8, 0.7, "#ffffff"); ctx.restore(); }
     /* fleur en tube : entrée au ras de la tête, nectar au fond, à la profondeur d */
-    function fleur(ctx, x, y, s, d, dk){ var e = d * UB, col = dk ? "#e08abb" : MAU; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-      ctx.strokeStyle = dk ? "#7fae83" : "#5d8a57"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(e + 5.4, 0.4); ctx.quadraticCurveTo(e + 9.5, 3, e + 8.4, 25); ctx.stroke();
+    function fleur(ctx, x, y, s, d, pb, dk){ var e = d * UB, col = dk ? "#e08abb" : MAU; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.strokeStyle = dk ? "#7fae83" : "#5d8a57"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(e + 5.4, 0.4); ctx.quadraticCurveTo(e + 9.5, 3, e + 8.4, pb); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(2, -9.5); ctx.quadraticCurveTo(6, -4.2, 13, -4.2); ctx.lineTo(e + 2, -3.6); ctx.quadraticCurveTo(e + 6.4, -3, e + 6.4, 0.4); ctx.quadraticCurveTo(e + 6.4, 3.8, e + 2, 4.2); ctx.lineTo(13, 4.8); ctx.quadraticCurveTo(6, 4.8, 2, 10); ctx.quadraticCurveTo(5, 0, 2, -9.5); ctx.closePath();
       ctx.fillStyle = D.lin(ctx, 0, -9, 0, 10, [[0, D.rgba(col, 0.42)], [0.5, D.rgba(col, 0.16)], [1, D.rgba(col, 0.36)]]); ctx.fill(); ctx.strokeStyle = D.rgba(col, 0.9); ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(e, -3.1); ctx.lineTo(e + 2, -3); ctx.quadraticCurveTo(e + 5.7, -2.6, e + 5.7, 0.4); ctx.quadraticCurveTo(e + 5.7, 3.3, e + 2, 3.6); ctx.lineTo(e, 3.7); ctx.closePath(); ctx.fillStyle = dk ? "#ffc14d" : "#eb9a1c"; ctx.fill(); ctx.restore(); }
@@ -415,17 +415,20 @@ SFA.sim({
       var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, i, j, dS = ecart(), R = h2 * dS, th = st.fl, kS = Math.round(p * N), mR = st.m + dS, nx = st.m + R, der = st.g >= GM;
       if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
       else D.head(ctx, W, st.tr >= 0 && st.tr < 0.75 ? [["Génération " + st.g + " : le tri", D.GREEN]] : [["Génération " + st.g + " : becs " + eq(st.m) + f1(st.m) + " mm", D.INK]], !trie ? ["pas de tri, S = 0 : la moyenne ne change pas", "pas de tri : la moyenne ne change pas"] : der ? ["fin du modèle : repars de la génération 0", "fin : repars de la génération 0"] : h2 === 0 ? ["h² = 0 : la génération suivante aura la même moyenne", "h² = 0 : la suivante, même moyenne"] : ["reproducteurs " + eq(mR) + f1(mR) + " mm → génération suivante " + eq(nx) + f1(nx) + " mm", "reproducteurs " + eq(mR) + f1(mR) + " → suivante " + eq(nx) + f1(nx)]);
-      /* ---- la population : 20 oiseaux sur 5 branches ---- */
-      var y0 = 90, hp = 270, nc = 4, nr = 5, cw = (W - 32) / nc, ch = (hp - 32) / nr, val = perm(st.g), lb = Math.max(15.9, st.m + 2.1, th + 2.6) * UB, s = Math.min(ch / 38, cw / (42 + lb)), ct = "génération " + st.g; D.card(ctx, 10, y0, W - 20, hp);
+      /* ---- la population : 10 oiseaux sur 5 branches ; le nectar est à la même abscisse dans chaque case, l'oiseau recule si son bec est plus long, bute sur la fleur s'il est trop court ---- */
+      var y0 = 90, hp = 304, nc = 2, nr = N / nc, cw = (W - 32) / nc, ch = (hp - 31) / nr, val = perm(st.g), lb = Math.max(15.5, st.m + 1.9, th) * UB, s = Math.min(ch / 39, (cw - 5) / (50 + lb)), hb = Math.max(25 * s, 30.5), pb = hb / s, ct = "génération " + st.g; D.card(ctx, 10, y0, W - 20, hp);
       D.T(ctx, ct, 22, y0 + 17, {s: 14, w: 800, a: "left"});
       D.fit(ctx, on && th < 9 && (t < 1 || t >= 19.4) ? ["fleurs de " + f1(th) + " mm : tous y arrivent", "tous atteignent le nectar"] : trie || on ? ["fleurs profondes de " + eq(th) + f1(th) + " mm", "fleurs : " + eq(th) + f1(th) + " mm"] : ["fleurs peu profondes : tous se nourrissent", "tous se nourrissent"], W - 22, y0 + 17, W - 56 - D.tw(ctx, ct, 14, 800), {s: 13.5, w: 800, c: MAU, a: "right"}); G.ois = [];
-      for (j = 0; j < nr; j++) D.raw(ctx, function(){ var yb = y0 + 30 + (j + 1) * ch - 5; D.line(ctx, [[20, yb], [W * 0.4, yb + 1.2], [W - 20, yb - 0.4]], dk ? "#5d5344" : "#b79b78", 2.6); });
-      for (i = 0; i < N; i++){ var r = val[i], L = st.m + U[r], ok = !trie && !on || L >= th - 1e-6, x = 16 + (i % nc) * cw + 39.5 * s + Math.max(0, cw - (42 + lb) * s) / 2, yb = y0 + 30 + (Math.floor(i / nc) + 1) * ch - 5, y = yb - 25 * s, xc = 16 + (i % nc) * cw, e = D.ease(D.u(st.nais, (i % 7) * 0.05, 0.7 + (i % 7) * 0.05));
+      for (j = 0; j < nr; j++) D.raw(ctx, function(){ var yb = y0 + 29 + (j + 1) * ch - 4; D.line(ctx, [[20, yb], [W * 0.4, yb + 1.2], [W - 20, yb - 0.4]], dk ? "#5d5344" : "#b79b78", 2.6); });
+      for (i = 0; i < N; i++){ var r = val[i], L = st.m + U[r], ok = !trie && !on || L >= th - 1e-6, xc = 16 + (i % nc) * cw, yb = y0 + 29 + (Math.floor(i / nc) + 1) * ch - 4, y = yb - hb, xn = xc + cw - 3 - 11 * s - Math.max(0, cw - 5 - (50 + lb) * s) * 0.5, x = xn - Math.max(L, th) * UB * s, e = D.ease(D.u(st.nais, (i % 7) * 0.05, 0.7 + (i % 7) * 0.05)), vi = (ok ? 1 - st.out * 0.9 : 1 - st.out) * e, sel = st.sel === i;
         G.ois.push([xc, yb - ch + 4, xc + cw, yb + 3]);
         if (ok && st.tri > 0 && st.out < 1 && trie){ ctx.save(); ctx.globalAlpha = st.tri * (1 - st.out); D.raw(ctx, function(){ D.rr(ctx, xc + 1.5, yb - ch + 5, cw - 3, ch - 2, 7); ctx.fillStyle = dk ? "rgba(63,190,146,.20)" : "rgba(15,122,92,.13)"; ctx.fill(); }); ctx.restore(); }
-        ctx.save(); ctx.globalAlpha = on || trie ? 1 : 0.8; D.raw(ctx, function(){ fleur(ctx, x, y, s, th, dk); }); ctx.restore();
-        ctx.save(); ctx.globalAlpha = (ok || !trie ? 1 : D.lerp(1, 0.2, st.tri)) * (ok ? 1 - st.out * 0.9 : 1 - st.out) * e; D.raw(ctx, function(){ oiseau(ctx, x, y - (1 - e) * 5, s, L, ok, dk); }); ctx.restore(); }
-      if (st.sel >= 0){ var q = G.ois[st.sel], Ls = st.m + U[val[st.sel]], tx = "bec " + eq(Ls) + f1(Ls) + " mm" + (trie ? Ls >= th ? " : nectar atteint" : " : trop court" : ""), wt = D.tagW(ctx, tx, 13); ctx.save(); ctx.strokeStyle = D.INK; ctx.lineWidth = 1.6; D.rr(ctx, q[0] + 1.5, q[1] + 1, q[2] - q[0] - 3, q[3] - q[1] - 3, 7); ctx.stroke(); ctx.restore(); D.tag(ctx, tx, D.clamp((q[0] + q[2]) / 2, 18 + wt / 2, W - 18 - wt / 2), st.sel < nc ? q[3] + 9 : q[1] - 7, {s: 13, c: trie && Ls < th ? D.RED : D.GREEN}); }
+        ctx.save(); ctx.globalAlpha = on || trie ? 1 : 0.8; D.raw(ctx, function(){ fleur(ctx, xn - th * UB * s, y, s, th, pb, dk); }); ctx.restore();
+        ctx.save(); ctx.globalAlpha = (ok || !trie ? 1 : D.lerp(1, 0.3, st.tri)) * vi; D.raw(ctx, function(){ oiseau(ctx, x, y - (1 - e) * 5, s, L, pb, dk); }); ctx.restore();
+        /* règle en mm sous le bec : une graduation par mm, plus longue tous les 5 mm */
+        var cr = ok && trie && st.tri > 0.5 ? D.GREEN : D.MUT, yr = y + 7.2 * s + 2, mmx = UB * s, z; ctx.save(); ctx.globalAlpha = vi; D.line(ctx, [[x, yr], [x + L * mmx, yr]], cr, 1.5); ctx.strokeStyle = cr; ctx.lineWidth = 1.2; ctx.beginPath(); for (z = 0; z <= L; z++){ ctx.moveTo(x + z * mmx, yr); ctx.lineTo(x + z * mmx, yr + (z % 5 ? 3 : 5.5)); } ctx.stroke(); D.line(ctx, [[x + L * mmx, yr - 2.5], [x + L * mmx, yr + 5.5]], cr, 1.8);
+        var tx = D.fx(L, 1) + " mm", ty = (yr + 5 + yb) / 2 + 0.5; if (sel && trie) tx += L >= th ? " : atteint" : " : trop court"; if (sel){ var wt = D.tagW(ctx, tx, 12.4); D.tag(ctx, tx, D.clamp(x + L * mmx / 2, xc + 3 + wt / 2, xc + cw - 3 - wt / 2), ty, {s: 12.4, c: trie && L < th ? D.RED : D.GREEN}); } else D.T(ctx, tx, x + L * mmx / 2, ty, {s: mob ? 12.6 : 13.2, w: 800, c: cr === D.GREEN ? cr : D.INK}); ctx.restore();
+        if (sel){ var q = G.ois[i]; ctx.save(); ctx.strokeStyle = D.INK; ctx.lineWidth = 1.6; D.rr(ctx, q[0] + 1.5, q[1] + 1, q[2] - q[0] - 3, q[3] - q[1] - 3, 7); ctx.stroke(); ctx.restore(); } }
       /* ---- histogramme de toute la population ---- */
       var yc = y0 + hp + 8, hc = 610 - yc, x0 = 6, x1 = Math.max(18, Math.ceil(st.mh + 4)), Lx = 22, Rx = W - 24, T = yc + 62, Bx = 610 - 55, X = function(v){ return Lx + (v - x0) / (x1 - x0) * (Rx - Lx); }, Y = function(f){ return Bx - f / 0.2 * (Bx - T); }, m = st.mh, pas = x1 - x0 > 20 ? 4 : x1 - x0 > 14 ? 2 : 1, a, b;
       G.ix = function(z){ return x0 + (z - Lx) / (Rx - Lx) * (x1 - x0); }; D.card(ctx, 10, yc, W - 20, hc);
@@ -450,10 +453,10 @@ SFA.sim({
       if (n > 1 && Math.abs(m - st.hist[0]) < 0.02) D.fit(ctx, ["même moyenne qu'à la génération 0", "comme à la génération 0"], X(m) + 16, ys, W - 44 - X(m), {s: 12.6, w: 800, c: D.RED, a: "left"});
       V.end();
       var q0 = on && st.vu < 2, q1 = on && st.vu < 3; ro.set(0, q0 ? "?" : trie ? eq(mR) + f1(mR) + " mm" : "tous : " + f1(st.m) + " mm"); ro.set(1, q0 ? "?" : trie ? eq(dS) + f2(dS) + " mm" : "0 mm"); ro.set(2, q1 ? "?" : R ? "≈ " + f2(R) + " mm" : "0 mm"); ro.set(3, eq(st.m) + f1(st.m) + " mm"); var tl = "Bec moyen, génération " + st.g; if (lab.textContent !== tl) lab.textContent = tl;
-      if (on) nt(t < 7.7 ? "Valeurs d'exemple : bec moyen 10 mm, écart-type 1 mm. Chaque oiseau représente 5 % de la population." : t < 19.4 ? "R = h² × S : h² = 0,5 et S ≈ 1,4 mm, donc la moyenne avance d'environ 0,7 mm à chaque génération." : "Mêmes oiseaux, même tri, mais h² = 0 : les différences de bec ne viennent pas des gènes.");
+      if (on) nt(t < 7.7 ? "Valeurs d'exemple : bec moyen 10 mm, écart-type 1 mm. Chaque oiseau représente 10 % de la population." : t < 19.4 ? "R = h² × S : h² = 0,5 et S ≈ 1,4 mm, donc la moyenne avance d'environ 0,7 mm à chaque génération." : "Mêmes oiseaux, même tri, mais h² = 0 : les différences de bec ne viennent pas des gènes.");
       else if (!trie) nt("Toutes les fleurs sont accessibles : tous les oiseaux se reproduisent autant, S = 0 et la moyenne ne bouge pas. Valeurs d'exemple : écart-type 1 mm.");
       else if (h2 === 0) nt("Avec h² = 0, les longs becs ne doivent rien aux gènes : R = 0 × " + f2(dS) + " = 0 mm. On trie les parents sans changer leurs descendants.", "warn");
-      else nt((kS > 1 ? "Les " + kS + " oiseaux sur 20" : "Le seul oiseau sur 20") + " au bec d'au moins " + eq(st.m + zq(p)) + f1(st.m + zq(p)) + " mm " + (kS > 1 ? "se reproduisent" : "se reproduit") + ". R = h² × S = " + D.nz(h2, 2) + " × " + f2(dS) + " ≈ " + f2(R) + " mm par génération." + (st.m > 16 ? " Une telle avance ne durerait pas : la variation génétique s'épuise." : "") + " Valeurs d'exemple : écart-type 1 mm.", "ok"); }
+      else nt((kS > 1 ? "Les " + kS + " oiseaux sur 10" : "Le seul oiseau sur 10") + " au bec d'au moins " + eq(st.m + zq(p)) + f1(st.m + zq(p)) + " mm " + (kS > 1 ? "se reproduisent" : "se reproduit") + ". R = h² × S = " + D.nz(h2, 2) + " × " + f2(dS) + " ≈ " + f2(R) + " mm par génération." + (st.m > 16 ? " Une telle avance ne durerait pas : la variation génétique s'épuise." : "") + " Valeurs d'exemple : écart-type 1 mm.", "ok"); }
     start(); k.draw(function(){ st.wake = 7; render(); });
     k.loop(function(){ var dt = tick(); st.T += dt;
       if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }

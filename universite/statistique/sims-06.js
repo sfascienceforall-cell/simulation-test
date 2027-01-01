@@ -311,38 +311,110 @@ SFA.sim({
   }
 });
 
+/* <v8 us-c06-student-contre-normale> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : la même coupe ± 1,96 laisse plus d'aire dehors avec Student ; on écarte les bornes jusqu'à retrouver 5 % : c'est t ; une loupe suit la queue, les deux intervalles sont alignés sous l'axe */
+var TQ = {}, NMX = 101, r2 = function(v){ return D.fx(v, 2); };
+function tq(p, v){ var q = p + "|" + Math.round(v * 1e4); return TQ[q] || (TQ[q] = ST.tppf(p, v)); }
 SFA.sim({
-  id:"us-c06-student-contre-normale", ch:"c06", tag:"Classique",
-  titre:"Student contre normale : l'effet des petits effectifs",
-  resume:"La loi t a des queues plus lourdes que la normale ; elle s'en rapproche quand le nombre de degrés de liberté augmente.",
-  but:"Fais varier les degrés de liberté ν = n − 1 et compare les quantiles t et z qui encadrent 90, 95 ou 99 % de l'aire. La loupe du bas agrandit la queue droite : c'est là que Student diffère de la normale.",
-  aRetenir:"ν = n − 1 pour une moyenne. t<sub>0,975</sub> = 12,71 pour ν = 1, 2,26 pour ν = 9, 2,04 pour ν = 30, tend vers 1,96. Pour n ≥ 30, la différence entre t et z est faible, mais elle existe.",
-  piege:"Utiliser z (1,96) avec s estimé sur un petit échantillon sous-estime la marge d'erreur.",
-  build:function(k,S){
-    var c=UI.canvas(k,270,.6,340), c2=UI.canvas(k,170,.36,220);
-    var df=k.slider("Degrés de liberté ν",1,100,1,5,"");
-    var lev=k.seg("Niveau",[[0.90,"90 %"],[0.95,"95 %"],[0.99,"99 %"]],0.95);
-    var ro=k.readouts(["t critique","z critique","t / z","Largeur supplémentaire"]);
-    k.draw(function(){
-      var p=(1+lev.value)/2, tc=ST.tppf(p,df.value), zc=ST.nppf(p);
-      c.clear(); c2.clear(); var ax=S.draw.axes(c,{x0:-6,x1:6,y0:0,y1:0.45,xl:"x",stepX:1,stepY:0.1,t:22});
-      var ft=function(x){ return ST.tpdf(x,df.value); }, fz=ST.npdf;
-      var xm=Math.min(6,tc);
-      S.draw.area(c,ax,ft,-xm,xm,P.mat,0.12); S.draw.area(c,ax,ft,-6,-xm,P.red,0.4); S.draw.area(c,ax,ft,xm,6,P.red,0.4);
-      S.draw.fn(c,ax,fz,P.grey,2.2,[6,4]); S.draw.fn(c,ax,ft,P.mat,3);
-      [-1,1].forEach(function(sg){ S.draw.line(c,ax.X(sg*zc),ax.T,ax.X(sg*zc),ax.B,P.grey,1.2,[3,4]); if(tc<=6) S.draw.line(c,ax.X(sg*tc),ax.T,ax.X(sg*tc),ax.B,P.red,1.8); });
-      S.draw.legend(c,[[P.mat,"t de Student, ν = "+df.value],[P.grey,"normale N(0 ; 1)",1],[P.red,"quantiles t critiques"]],ax.L+8,ax.T+2);
-      if(tc<=6) S.draw.label(c,"t = "+S.fmt(tc,2),ax.X(tc),ax.Y(0.2),{color:P.red,align:tc>4?"right":"left",size:11.5});
-      S.draw.label(c,"z = "+S.fmt(zc,2),ax.X(zc),ax.Y(0.12),{color:"#4a5a6e",align:"right",size:11});
-      S.draw.label(c,S.fmt(100*(1-lev.value)/2,1)+" % de chaque côté",ax.X(0),ax.Y(0.04),{size:11.5,color:P.red});
-      var bx=S.draw.axes(c2,{x0:1.5,x1:6,y0:0,y1:0.14,xl:"x (queue droite)",stepX:0.5,stepY:0.05,t:14,b:36});
-      S.draw.area(c2,bx,ft,1.5,6,P.mat,0.18); S.draw.area(c2,bx,fz,1.5,6,P.grey,0.12);
-      S.draw.fn(c2,bx,fz,P.grey,2.2,[6,4]); S.draw.fn(c2,bx,ft,P.mat,3);
-      S.draw.label(c2,"loupe : la queue de Student est plus épaisse",bx.R-4,bx.T+8,{color:P.mat,align:"right",size:11});
-      ro.set(0,S.fmt(tc,3)); ro.set(1,S.fmt(zc,3)); ro.set(2,S.fmt(tc/zc,3)); ro.set(3,"+ "+S.fmt(100*(tc/zc-1),1)+" %");
-    });
+  id: "us-c06-student-contre-normale", ch: "c06", tag: "Classique",
+  titre: "Student contre normale : l'effet des petits effectifs",
+  resume: "Six patients : si tu gardes 1,96, l'intervalle rate μ 10,7 % du temps au lieu de 5 %. Écarte les bornes jusqu'à t = 2,57.",
+  but: "Glisse la borne bleue : l'aire rouge est ce qui reste dehors. Pour la ramener à 5 %, il faut reculer jusqu'à t, plus loin que z. Glisse la petite loupe sur la queue : c'est là que Student diffère de la normale. Puis change ν = n − 1.",
+  aRetenir: "ν = n − 1 pour une moyenne. t<sub>0,975</sub> = 12,71 pour ν = 1, 2,26 pour ν = 9, 2,04 pour ν = 30, tend vers 1,96. Pour n ≥ 30, la différence entre t et z est faible, mais elle existe.",
+  piege: "Utiliser z (1,96) avec s estimé sur un petit échantillon sous-estime la marge d'erreur.",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 26.5;
+    var df = k.slider("Degrés de liberté ν", 1, 100, 1, 5, "", function(){ stop(); st.libre = 0; }), lev = k.seg("Niveau", [[0.90, "90 %"], [0.95, "95 %"], [0.99, "99 %"]], 0.95, function(){ stop(); st.libre = 0; });
+    k.button("Bornes à ± z", function(){ stop(); st.libre = 1; st.cut = ST.nppf((1 + lev.value) / 2); }, true); k.button("Bornes à ± t", function(){ stop(); st.libre = 0; });
+    var demo = D.demo(k, start), ro = k.readouts(["t critique", "z critique", "t / z", "Largeur supplémentaire"]), nt = D.note(k);
+    var st = {nu: 5, cut: 2.57, hx: 6, mix: 1, dz: 1, lp: 1, xs: 3.4, libre: 0, T: 0, wake: 7, drag: "", zn: 1, r1: 1, r2: 1};
+    function vals(){ var p = (1 + lev.value) / 2, v = df.value, o = {p: p, v: v, n: v + 1, z: ST.nppf(p)}; o.t = tq(p, v); o.a = 100 * (1 - lev.value); o.err = 200 * (1 - ST.tcdf(o.z, v)); o.pl = 100 * (o.t / o.z - 1); return o; }
+    function hx(t){ return D.clamp(1.13 * t, 6, 15); }
+    function stop(){ demo.stop(); st.mix = st.dz = st.lp = st.zn = st.r1 = st.r2 = 1; }
+    function start(){ lev.set(0.95); st.libre = 0; st.xs = 3.4; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function nut(t){ if (t < 14.6) return 5; if (t < 19.2) return D.lerp(5, 1, D.u(t, 14.6, 16)); return Math.exp(D.lerp(0, Math.log(30), D.u(t, 19.2, 22))); }
+    function drive(t){ var v = nut(t), z = ST.nppf(0.975); st.nu = v; df.set(Math.round(v)); st.dz = D.ease(D.u(t, 0.1, 1.5)); st.zn = D.u(t, 1.6, 2.2); st.mix = D.ease(D.u(t, 4.1, 5.4)); st.lp = D.ease(D.u(t, 4.9, 5.5)); st.r1 = D.u(t, 6.7, 7.1); st.r2 = D.u(t, 11.2, 11.6);
+      var tt = tq(0.975, v); st.cut = t < 14.6 ? D.lerp(z, tt, D.ease(D.u(t, 9.3, 11.1))) : tt; st.hx = hx(tt); }
+    function titre(t, o){ return D.titre(t, [[0, "6 patients : 1,96 suffit ?", ["intervalle à 95 % : z de la loi normale, ou t de Student ?", "z de la normale ou t de Student ?"]],
+        [1.6, "Loi normale : 5 % dehors", ["au-delà de ± 1,96 ; valable si tu connais σ", "au-delà de ± 1,96, si σ est connu"]],
+        [4, [["Student : queues plus épaisses", D.BLUE]], ["6 patients : σ est remplacé par s, estimé, donc incertain", "σ est remplacé par s, estimé"]],
+        [6.7, [["Avec 1,96 : 10,7 % dehors", D.RED]], ["deux fois plus d'intervalles ratés que prévu", "deux fois plus d'IC ratés que prévu"]],
+        [9.2, "On écarte les bornes", ["jusqu'à ce qu'il ne reste que 5 % dehors"]],
+        [11.2, [["Il faut ± 2,57, pas 1,96", D.BLUE]], ["n = 6, donc ν = 5 : l'intervalle est 31 % plus large", "n = 6, ν = 5 : 31 % plus large"]],
+        [14.5, "Et avec 2 patients ?", ["on retire des patients : s est de moins en moins sûr", "s est de moins en moins sûr"]],
+        [16.1, [["2 patients : t = 12,71", D.RED]], ["l'intervalle est 6,5 fois plus large qu'avec 1,96", "6,5 fois plus large qu'avec 1,96"]],
+        [19.1, "On ajoute des patients", ["les queues s'affinent, les bornes reviennent", "les queues s'affinent"]],
+        [22.1, [["31 patients : t = 2,04", D.GREEN]], ["Student se rapproche de la normale : t tend vers 1,96", "Student tend vers la normale"]]]); }
+    /* ---- gestes : bornes et loupe ---- */
+    c.pointer(function(type, q){ if (type !== "move") st.wake = 7; var p = V.pt(q), g = ""; if (G.X){ var xa = G.X(st.cut), d1 = Math.min(Math.abs(p.x - xa), Math.abs(p.x - G.X(-st.cut))), ok1 = d1 < 20 && p.y > G.B - 70 && p.y < G.yb + 16, d2 = Math.hypot(p.x - G.src[0], p.y - G.src[1]); g = d2 < G.src[2] + 5 && (!ok1 || d2 < Math.hypot(p.x - xa, p.y - G.B)) ? "loupe" : ok1 ? "cut" : ""; }
+      if (type === "move"){ c.cv.style.cursor = g ? "ew-resize" : "default"; return; }
+      if (type === "down" && g){ if (g === "cut" && demo.on) st.libre = 1; stop(); st.drag = g; st.sg = p.x < G.X(0) ? -1 : 1; }
+      if (type === "drag" && st.drag === "cut"){ var o = vals(), v = D.clamp(st.sg * G.X.inv(p.x), 0.3, st.hx * 0.97); if (Math.abs(v - o.t) < 0.05) v = o.t; else if (Math.abs(v - o.z) < 0.05) v = o.z; else v = Math.round(v * 100) / 100; st.cut = v; st.libre = v === o.t ? 0 : 1; }
+      if (type === "drag" && st.drag === "loupe") st.xs = D.clamp(G.X.inv(p.x), 0, st.hx - 0.7);
+      if (type === "up") st.drag = ""; k.redraw(); });
+    /* ---- dessin ---- */
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, o = vals(), i, h, x;
+      if (!on){ st.nu = o.v; if (!st.libre) st.cut = o.t; }
+      var HX = st.hx, L = 22, R = W - 22, mx = W / 2, T = 152, B = 396, X = function(v){ return mx + v / HX * (R - L) / 2; }, Y = function(v){ return B - v / 0.415 * (B - T); }; X.inv = function(p){ return (p - mx) / (R - L) * 2 * HX; }; G.X = X; G.B = B;
+      var nu = st.nu, nz = ST.npdf, ft = function(v){ return st.mix >= 1 ? ST.tpdf(v, nu) : D.lerp(nz(v), ST.tpdf(v, nu), st.mix); }, cut = st.cut, CR = D.RED;
+      /* ---- bandeau ---- */
+      var de = 200 * (1 - ST.tcdf(cut, o.v)), q = D.fx(100 * lev.value, 0), lar = o.pl >= 199.5 ? D.fx(o.t / o.z, 1) + " fois" : D.fx(o.pl, o.pl < 9.95 ? 1 : 0) + " %";
+      if (on){ h = titre(t, o); D.head(ctx, W, h[1], h[2]); }
+      else if (!st.libre) D.head(ctx, W, [["n = " + o.n + " : t = ", D.INK], [r2(o.t), D.BLUE], [mob ? "" : ", pas " + r2(o.z), D.INK]], ["il reste " + D.fx(o.a, 0) + " % dehors ; intervalle " + lar + " plus large qu'avec z", "intervalle " + lar + " plus large qu'avec z"]);
+      else D.head(ctx, W, [["± " + r2(cut) + " : ", D.INK], [D.fx(de, 1) + " % dehors", CR]], de > o.a ? ["trop : écarte jusqu'à t = " + r2(o.t) + " pour laisser " + D.fx(o.a, 0) + " % dehors", "écarte jusqu'à t = " + r2(o.t) + " pour " + D.fx(o.a, 0) + " %"] : ["plus large que nécessaire : t = " + r2(o.t) + " suffit pour " + D.fx(o.a, 0) + " % dehors", "plus large que nécessaire : t = " + r2(o.t)]);
+      D.card(ctx, 10, 90, W - 20, 520);
+      /* ---- patients ---- */
+      var r = mob ? 5.2 : 6.2, pas = r * 4, tx = "n = " + o.n + ", ν = " + o.v, xt = 24 + D.tw(ctx, tx, 15, 800) + 14, mxp = Math.floor((R - xt) / pas), np = Math.min(o.n, o.n > mxp ? mxp - 2 : mxp); D.T(ctx, tx, 24, 113, {s: 15, w: 800, a: "left"}); for (i = 0; i < np; i++) D.perso(ctx, xt + (i + 0.5) * pas, 108, r, D.TONS[i % 4]); if (np < o.n) D.T(ctx, "+ " + (o.n - np), xt + np * pas + 5, 114, {s: 14, w: 800, c: D.MUT, a: "left"});
+      /* ---- courbes ---- */
+      function courbe(f, a, b, N){ var P = []; for (var j = 0; j <= N; j++){ var v = a + (b - a) * j / N; P.push([X(v), Y(f(v))]); } return P; }
+      function aire(f, a, b, N, col){ if (b <= a) return; var P = courbe(f, a, b, N); ctx.beginPath(); ctx.moveTo(X(a), B); P.forEach(function(z){ ctx.lineTo(z[0], z[1]); }); ctx.lineTo(X(b), B); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+      function scene(w1, al){ var e = HX * 1.03; D.raw(ctx, function(){ var bl = D.nt(ctx, D.BLUE), rd = D.nt(ctx, CR); aire(ft, -Math.min(cut, e) , Math.min(cut, e), 90, D.lin(ctx, 0, T, 0, B, [[0, D.rgba(bl, 0.26)], [1, D.rgba(bl, 0.07)]])); if (st.zn > 0 && cut < e){ aire(ft, -e, -cut, 40, D.rgba(rd, 0.72 * st.zn)); aire(ft, cut, e, 40, D.rgba(rd, 0.72 * st.zn)); } });
+        D.line(ctx, courbe(nz, -e, e, 130), D.MUT, 2.2 * w1, al ? null : [7, 5]); if (st.mix > 0) D.line(ctx, courbe(ft, -e, e, 130), D.BLUE, 3.2 * w1); }
+      ctx.save(); ctx.beginPath(); ctx.rect(L - 8, T - 8, (R - L + 16) * st.dz, B - T + 9); ctx.clip(); scene(1, st.mix <= 0); ctx.restore();
+      D.raw(ctx, function(){ D.line(ctx, [[L - 6, B], [R + 6, B]], dk ? "#8a97aa" : "#5f6b7a", 1.6); });
+      var ps = HX > 9 ? 4 : mob || HX > 6.5 ? 2 : 1; for (x = -Math.floor(HX / ps) * ps; x <= HX; x += ps){ D.raw(ctx, function(){ D.line(ctx, [[X(x), B], [X(x), B + 5]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); if (st.zn <= 0 || Math.min(Math.abs(Math.abs(X(x) - mx) - (X(cut) - mx)), Math.abs(Math.abs(X(x) - mx) - (X(o.z) - mx))) > 11) D.T(ctx, D.fx(x, 0), X(x), B + 17, {s: 12.5, w: 700, c: D.MUT}); }
+      /* légende à gauche : aire restée dehors */
+      var po = on ? t < 4 ? o.a : t < 6.7 ? null : t < 9.2 ? o.err : t < 11.2 ? 200 * (1 - ST.tcdf(cut, 5)) : o.a : st.libre ? de : o.a, yl = T + 8; if (st.mix > 0) D.T(ctx, "Student", 24, yl, {s: 14, w: 800, c: D.BLUE, a: "left"}); D.T(ctx, "normale", 24, yl + (st.mix > 0 ? 18 : 0), {s: 14, w: 800, c: D.MUT, a: "left"});
+      if (st.zn > 0 && po !== null){ ctx.save(); ctx.globalAlpha = st.zn; D.T(ctx, D.fx(po, 1) + "\u00a0%", 24, yl + 54, {s: mob ? 25 : 32, w: 800, c: CR, a: "left"}); D.T(ctx, on && t < 4 ? "dehors (normale)" : "dehors", 24, yl + (mob ? 76 : 82), {s: 13.5, w: 700, c: CR, a: "left"}); ctx.restore(); }
+      /* ---- loupe ---- */
+      var rl = mob ? 53 : 78, lx = R - rl - 2, ly = T + rl + 2, mg = 4, rs = rl / mg, sx = X(st.xs), sy = B - rs * 0.72; G.src = [sx, sy, rs];
+      if (st.lp > 0){ ctx.save(); ctx.globalAlpha = st.lp; var dx = lx - sx, dy = ly - sy, dl = Math.hypot(dx, dy), ux = -dy / dl, uy = dx / dl; D.line(ctx, [[sx + ux * rs, sy + uy * rs], [lx + ux * rl, ly + uy * rl]], D.MUT, 1, [3, 3]); D.line(ctx, [[sx - ux * rs, sy - uy * rs], [lx - ux * rl, ly - uy * rl]], D.MUT, 1, [3, 3]);
+        ctx.save(); D.raw(ctx, function(){ if (!dk){ ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; } D.disc(ctx, lx, ly, rl, dk ? "#1a2a44" : "#ffffff"); }); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, rl, 0, 6.2832); ctx.clip(); ctx.translate(lx, ly); ctx.scale(mg, mg); ctx.translate(-sx, -sy); scene(1 / 1.35, true); D.raw(ctx, function(){ D.line(ctx, [[L - 60, B], [R + 60, B]], dk ? "#8a97aa" : "#5f6b7a", 0.5); }); ctx.restore();
+        D.raw(ctx, function(){ ctx.strokeStyle = dk ? "#9fb0c9" : "#43546c"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(lx, ly, rl, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(lx, ly, rl - 0.5, 3.5, 4.6); ctx.stroke(); });
+        ctx.strokeStyle = D.INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, rs, 0, 6.2832); ctx.stroke(); if (!on && !st.drag) D.appel(ctx, sx, sy, rs, D.INK, st.T + 0.6);
+        var ra = ST.tpdf(st.xs, nu) / nz(st.xs), rt = ra < 9.95 ? D.fx(ra, 1) : ra < 999 ? D.fx(ra, 0) : "plus de 1\u202f000"; if (st.mix >= 1) D.T(ctx, ra < 1.05 && ra > 0.95 ? "même hauteur" : ra > 1 ? rt + " fois plus haut" : "un peu plus bas", lx, ly + rl + 15, {s: mob ? 12.6 : 14, w: 800, c: D.BLUE, halo: true}); ctx.restore(); }
+      /* ---- bornes, et les deux intervalles alignés sous l'axe ---- */
+      var y1 = B + 62, y2 = B + 112; G.yb = y2; ctx.save(); ctx.globalAlpha = st.zn;
+      [-1, 1].forEach(function(s){ D.line(ctx, [[X(s * o.z), B - 40], [X(s * o.z), y1]], D.MUT, 1.5, [4, 4]); if (cut < HX) D.line(ctx, [[X(s * cut), B - 62], [X(s * cut), y2]], D.BLUE, 2.2); });
+      D.barre(ctx, X(-o.z), X(o.z), y1, L - 4, R + 4, D.MUT, 6, 8); D.T(ctx, D.pick(ctx, ["avec z : ± " + r2(o.z) + " s/√n", "z : ± " + r2(o.z) + " s/√n", "z : ± " + r2(o.z), "± " + r2(o.z)], 13.5, 800, 2 * (X(o.z) - mx) - 8), mx, y1 - 17, {s: 13.5, w: 800, c: D.MUT, halo: true, hw: 6});
+      if (cut > o.z){ D.raw(ctx, function(){ ctx.fillStyle = D.rgba(D.nt(ctx, D.ORANGE), dk ? 0.35 : 0.3); [-1, 1].forEach(function(s){ var a = D.clamp(X(s * o.z), L - 4, R + 4), b = D.clamp(X(s * cut), L - 4, R + 4); ctx.fillRect(Math.min(a, b), y2 - 11, Math.abs(b - a), 22); }); }); }
+      if (!on || t >= 9.2){ D.barre(ctx, X(-cut), X(cut), y2, L - 4, R + 4, D.BLUE, 7, 9); var est = on ? t > 11.1 : Math.abs(cut - o.t) < 0.006, vb = r2(on && t > 14.5 ? o.t : cut); D.T(ctx, D.pick(ctx, est ? ["avec t : ± " + vb + " s/√n", "t : ± " + vb + " s/√n", "t : ± " + vb] : ["tes bornes : ± " + vb + " s/√n", "bornes : ± " + vb, "± " + vb], 14.5, 800, cut < HX ? Math.max(60, 2 * (X(cut) - mx) - 8) : W - 80), mx, y2 - 18, {s: 14.5, w: 800, c: D.BLUE, halo: true, hw: 6}); }
+      if (cut < HX){ [-1, 1].forEach(function(s){ if (!on && !st.drag) D.appel(ctx, X(s * cut), B, 8, D.BLUE, st.T); D.dot(ctx, X(s * cut), B, D.BLUE, 7.5); }); } ctx.restore();
+      /* ---- deux bilans ---- */
+      var yc = B + 138, hc = 66, wc = (W - 20 - 20 - 8) / 2, tr = on && t > 14.5 && t < 16.1, C = [["si tu gardes " + r2(o.z) + " : IC ratés", "garder " + r2(o.z) + " : IC ratés", st.r1 > 0 && !tr ? D.fx(o.err, 1) + "\u00a0%" : "?", CR], ["si tu passes à t : largeur", "passer à t : largeur", st.r2 > 0 && !tr ? (o.pl >= 199.5 ? "× " + D.fx(o.t / o.z, 1) : "+ " + D.fx(o.pl, o.pl < 9.95 ? 1 : 0) + "\u00a0%") : "?", D.BLUE]];
+      C.forEach(function(z, j){ var xx = 20 + j * (wc + 8); D.raw(ctx, function(){ D.rr(ctx, xx, yc, wc, hc, 10); ctx.fillStyle = dk ? "#1f3150" : j ? "#e9f0f9" : "#fbeeec"; ctx.fill(); }); D.fit(ctx, [z[0], z[1]], xx + wc / 2, yc + 18, wc - 12, {s: 13.5, w: 700, c: D.INK}); D.T(ctx, z[2], xx + wc / 2, yc + 44, {s: 25, w: 800, c: z[2] === "?" ? D.MUT : z[3]}); });
+      V.end();
+      var vt = !on || t >= 11.2 && !tr; ro.set(0, vt ? D.fx(o.t, 3) : "?"); ro.set(1, D.fx(o.z, 3)); ro.set(2, vt ? D.fx(o.t / o.z, 3) : "?"); ro.set(3, vt ? "+ " + D.fx(o.pl, 1) + " %" : "?");
+      if (on && t < 6.7) nt("Les bornes s'expriment en erreurs standard s/√n autour de la moyenne. Avec σ connu, la loi normale convient ; avec s estimé sur n patients, c'est la loi de Student à ν = n − 1 degrés de liberté.");
+      else if (on && t < 11.2) nt("Avec ν = 5, l'aire de Student au-delà de ± 1,96 vaut 10,7 % : un intervalle à « 95 % » fait avec z ne contient μ que 89,3 % du temps.", "warn");
+      else if (!on && st.libre) nt("Bornes à ± " + r2(cut) + " : l'intervalle contient μ " + D.fx(100 - de, 1) + " % du temps à la longue. " + (Math.abs(cut - o.z) < 1e-6 ? "C'est ce qui arrive si tu prends z avec s estimé sur " + o.n + " patients." : "Le niveau " + q + " % demande t = " + r2(o.t) + "."), "warn");
+      else if (tr) nt("Moins de patients : l'écart-type s est moins bien estimé, les queues de Student s'épaississent.");
+      else nt("n = " + o.n + ", ν = " + o.v + ", niveau " + q + " % : t ≈ " + D.fx(o.t, 3) + " et z ≈ " + D.fx(o.z, 3) + ". Avec z, l'intervalle ne contient μ que " + D.fx(100 - o.err, 1) + " % du temps (population normale, s estimé)." + (o.v >= 29 ? " L'écart est faible, mais il existe." : ""), o.v >= 29 ? "ok" : "");
+    }
+    start(); k.draw(function(){ st.wake = 7; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { var e = hx(vals().t) - st.hx; if (Math.abs(e) > 0.01){ st.hx += e * Math.min(1, dt * 7); st.wake = Math.max(st.wake, 1); } else st.hx += e; }
+      if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c06-student-contre-normale> */
 
 /* <v8 us-c06-interpretation-ic> */
 (function(){

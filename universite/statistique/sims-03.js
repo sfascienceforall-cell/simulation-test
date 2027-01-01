@@ -317,58 +317,103 @@ SFA.sim({
 });
 
 /* 3 ---------------------------------------------------------------- */
+/* <v8 us-c03-roc> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : 100 sains et 100 malades posés sur la valeur de leur marqueur ; le seuil se promène, et chaque seuil pose un point de la courbe ROC, qui se trace toute seule */
+var QU = []; for (var q0 = 0; q0 < 100; q0++) QU.push(ST.invPhi((q0 + 0.5) / 100));   /* cent personnes « régulières » d'une loi normale : une par centile */
+var TMN = -2, TMX = 6, EXT = 9;
+function roc(d, t){ return [1 - Phi(t), 1 - Phi(t - d)]; }   /* [1 − Sp ; Se] */
+function p1(v){ return D.fx(v * 100, 1) + "\u00a0%"; }
+function se1(v){ return rnd(v * 100, 1) ? "= " : "≈ "; }
+function rnd(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9; }
 SFA.sim({
   id: "us-c03-roc", ch: "c03", tag: "Seuil et courbe ROC",
   titre: "Déplacer le seuil : sensibilité contre spécificité",
-  resume: "Deux distributions (sains, malades), un seuil, la courbe ROC qui en résulte et son aire.",
-  but: "Écarte les deux distributions (Δ) puis fais glisser le seuil (trait noir) ou le point rouge de la courbe ROC : tout résultat au-dessus du seuil est dit positif.",
-  aRetenir: "Abaisser le seuil augmente la sensibilité et diminue la spécificité (et inversement). La courbe ROC trace Se contre 1 − Sp ; l'aire AUC mesure la séparation (0,5 = hasard, 1 = parfait).",
-  piege: "Modèle simplifié : deux lois normales de même écart-type. Le « meilleur » seuil dépend du coût d'un faux négatif contre celui d'un faux positif, pas seulement de l'indice de Youden.",
+  resume: "100 sains, 100 malades, un seuil qui se promène : chaque seuil donne une sensibilité, une spécificité et un point de la courbe ROC.",
+  but: "Attrape le seuil et fais-le glisser : tout résultat au-dessus est dit positif. En bas, le point se promène sur la courbe ROC (tu peux aussi l'attraper). Glisse la poignée rouge Δ pour écarter ou rapprocher les deux groupes.",
+  aRetenir: "Abaisser le seuil augmente la sensibilité et diminue la spécificité (et inversement). La courbe ROC trace Se contre 1 − Sp, un point par seuil ; l'aire AUC mesure la séparation des deux groupes (0,5 = hasard, 1 = parfait).",
+  piege: "Modèle simplifié : deux lois normales de même écart-type. Le « meilleur » seuil dépend du coût d'un faux négatif contre celui d'un faux positif, pas seulement de l'indice de Youden (Se + Sp − 1).",
   build: function(k, S){
-    var c1 = ST.canvas(k, 210, .46, 270), c2 = ST.canvas(k, 280, .66, 360);
-    var dl = k.slider("Écart Δ entre moyennes (en écarts-types)", 0, 4, 0.1, 2, "σ");
-    var th = k.slider("Seuil", -2, 6, 0.1, 1, "");
-    k.button("Placer le seuil au meilleur compromis (Youden)", function(){ th.set(Math.round(ST.clamp(dl.value / 2, -2, 6) * 10) / 10); }, true);
-    var ro = k.readouts(["Sensibilité", "Spécificité", "AUC", "Se + Sp − 1"]);
-    var nt = k.note("", "");
-    var l1 = {}, l2 = {};
-    function roc(D, t){ return [1 - Phi(t - D), Phi(t)]; }
-    ST.drag(c1, function(){ return l1.ax ? [{id: "t", x: l1.ax.X(th.value), y: l1.ax.Y(0.45) + 2, r: 16, dist: function(q){ return Math.abs(q.x - l1.ax.X(th.value)); }}] : []; },
-      function(id, q){ th.set(ST.clamp(Math.round(l1.ax.ix(q.x) * 10) / 10, -2, 6)); k.redraw(); });
-    ST.drag(c2, function(){ if (!l2.bx) return []; var r = roc(dl.value, th.value); return [{id: "r", x: l2.bx.X(1 - r[1]), y: l2.bx.Y(r[0]), r: 16}]; },
-      function(id, q){ var fx = l2.bx.ix(q.x), fy = l2.bx.iy(q.y), best = th.value, bd = 1e9;
-        for (var t = -2; t <= 6.001; t += 0.1){ var r = roc(dl.value, t), d = Math.pow(1 - r[1] - fx, 2) + Math.pow(r[0] - fy, 2); if (d < bd){ bd = d; best = t; } } th.set(Math.round(best * 10) / 10); k.redraw(); });
-    function phi(x){ return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); }
-    k.draw(function(){
-      var D = dl.value, t = th.value, r = roc(D, t), se = r[0], sp = r[1];
-      c1.clear(); c2.clear();
-      var ax = S.draw.axes(c1, {x0: -4, x1: 8, y0: 0, y1: 0.46, xl: "valeur du marqueur (unités d'écart-type)", stepX: 1, stepY: 0.1, t: 26, b: 40}); l1.ax = ax;
-      var ctx = c1.ctx;
-      ctx.save(); ctx.beginPath(); ctx.moveTo(ax.X(t), ax.Y(0));
-      for (var x = t; x <= 8.0001; x += 0.05) ctx.lineTo(ax.X(x), ax.Y(phi(x - D))); ctx.lineTo(ax.X(8), ax.Y(0)); ctx.closePath(); ctx.fillStyle = S.draw.tint(P.red, .3); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(ax.X(-4), ax.Y(0));
-      for (x = -4; x <= t + 0.0001; x += 0.05) ctx.lineTo(ax.X(x), ax.Y(phi(x))); ctx.lineTo(ax.X(t), ax.Y(0)); ctx.closePath(); ctx.fillStyle = S.draw.tint(P.mat, .3); ctx.fill(); ctx.restore();
-      S.draw.fn(c1, ax, function(x){ return phi(x); }, P.mat, 2.5); S.draw.fn(c1, ax, function(x){ return phi(x - D); }, P.red, 2.5);
-      S.draw.line(c1, ax.X(t), ax.Y(0), ax.X(t), ax.T, P.ink, 2.4);
-      S.draw.dot(c1, ax.X(t), ax.T + 2, 7, P.ink);
-      S.draw.label(c1, "sains", ax.X(-0.2), ax.T - 4, {color: P.mat, align: "right", base: "bottom", size: 12}); S.draw.label(c1, "malades", ax.X(D + 0.2), ax.T - 4, {color: P.red, align: "left", base: "bottom", size: 12});
-      S.draw.label(c1, "Sp " + pct(sp, 0), ax.X(Math.max(-3, t - 1.2)), ax.Y(0.04), {color: P.mat, size: 11}); S.draw.label(c1, "Se " + pct(se, 0), ax.X(Math.min(7, t + 1.2)), ax.Y(0.04), {color: P.red, size: 11});
-      var size = Math.min(c2.H - 56, c2.W - 120), mx = (c2.W - size) / 2;
-      var bx = S.draw.axes(c2, {x0: 0, x1: 1, y0: 0, y1: 1, xl: "1 − spécificité", yl: "sensibilité", l: mx, r: mx, stepX: 0.2, stepY: 0.2, t: 22, b: 44}); l2.bx = bx;
-      S.draw.line(c2, bx.X(0), bx.Y(0), bx.X(1), bx.Y(1), P.grey, 1.2, [5, 4]);
-      var rocf = function(f){ if (f <= 0) return 0; if (f >= 1) return 1; var lo = -9, hi = 9; for (var i = 0; i < 40; i++){ var m = (lo + hi) / 2; if (1 - Phi(m) > f) lo = m; else hi = m; } return 1 - Phi((lo + hi) / 2 - D); };
-      S.draw.area(c2, bx, rocf, 0, 1, P.mat, 0.12);
-      S.draw.fn(c2, bx, rocf, P.mat, 3);
-      S.draw.dot(c2, bx.X(1 - sp), bx.Y(se), 8, P.red);
-      S.draw.line(c2, bx.X(1 - sp), bx.Y(se), bx.X(1 - sp), bx.Y(0), S.draw.tint(P.red, .5), 1.2, [3, 3]); S.draw.line(c2, bx.X(1 - sp), bx.Y(se), bx.X(0), bx.Y(se), S.draw.tint(P.red, .5), 1.2, [3, 3]);
-      var auc = Phi(D / Math.SQRT2);
-      S.draw.label(c2, "AUC = " + F(auc, 3), bx.X(0.98), bx.Y(0.1), {color: P.mat, align: "right", size: 12.5});
-      ST.hint(c2, "glisse le point rouge", bx.X(0.62), bx.Y(0.42), P.red);
-      ro.set(0, pct(se)); ro.set(1, pct(sp)); ro.set(2, F(auc, 3)); ro.set(3, F(se + sp - 1, 3));
-      nt.set(D < 0.2 ? "Distributions presque confondues : la courbe ROC colle à la diagonale (AUC ≈ 0,5), le test n'apporte rien." : "Le seuil qui maximise Se + Sp − 1 est ici au milieu des deux moyennes, soit " + F(D / 2, 2) + " (modèle à variances égales). Seuil actuel : " + F(t, 1) + ".", D < 0.2 ? "warn" : "ok");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 28.5;
+    var dl = k.slider("Écart Δ entre moyennes (en écarts-types)", 0, 4, 0.1, 2, "σ", stop), th = k.slider("Seuil", TMN, TMX, 0.1, 1, "", stop);
+    k.button("Placer le seuil au meilleur compromis (Youden)", function(){ stop(); th.set(Math.round(D.clamp(dl.value / 2, TMN, TMX) * 10) / 10); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Sensibilité", "Spécificité", "AUC", "Se + Sp − 1"]), nt = D.note(k);
+    var st = {tomb: 1, L: null, aire: 1, T: 0, wake: 5, drag: null, t: 1, d: 2};
+    function stop(){ demo.stop(); st.tomb = 1; st.L = null; st.aire = 1; }
+    function pose(d, t){ st.d = d; st.t = t; dl.set(Math.round(d * 10) / 10); th.set(Math.round(t * 10) / 10); }
+    /* ---- démo : tout se déduit du temps t ---- */
+    function start(){ drive(0); }
+    function drive(t){ var s = t < 4.2 ? 3 : t < 10.4 ? D.lerp(3, -1, D.ease(D.u(t, 4.5, 8.1))) : t < 15.2 ? D.lerp(-1, 1, D.ease(D.u(t, 10.4, 11.5))) : t < 18.2 ? D.lerp(6, -2, D.u(t, 15.4, 17.9)) : t < 19.2 ? D.lerp(-2, 1, D.ease(D.u(t, 18.2, 19.2))) : 1, d = D.lerp(2, 0.4, D.ease(D.u(t, 22, 24.2)));
+      if (t >= 19.2) s = d / 2; st.tomb = D.u(t, 0.1, 1.5); pose(d, s);
+      st.L = t < 15.3 ? [[t < 4.2 ? 3 : t < 8.1 ? s : -1, 3]] : t < 17.9 ? [[-1, 3], [s, EXT]] : null; st.aire = D.u(t, 18, 18.6); }
+    function titre(t){ return D.titre(t, [[0, "Où placer le seuil ?", ["100 sains, 100 malades, rangés selon un marqueur sanguin", "100 sains, 100 malades, un marqueur"]],
+        [1.7, [["Seuil haut : Se ≈ 15,9 %", D.RED]], ["presque aucun faux positif, mais 84 malades ratés", "0 faux positif, mais 84 malades ratés"]],
+        [4.3, "On abaisse le seuil…", ["plus de malades détectés, mais plus de faux positifs", "plus de détectés, plus de faux positifs"]],
+        [8.1, [["Seuil bas : Sp ≈ 15,9 %", D.BLUE]], ["tous les malades sont détectés, mais 84 faux positifs", "0 malade raté, mais 84 faux positifs"]],
+        [11.5, "Au milieu : Se = Sp ≈ 84,1 %", ["seuil 1 : c'est là que Se + Sp est la plus grande", "seuil 1 : Se + Sp est maximale"]],
+        [15.2, "Un seuil = un point", ["tous les seuils, du plus haut au plus bas : la courbe ROC", "tous les seuils : la courbe ROC"]],
+        [18, [["Aire sous la courbe ≈ 0,921", D.GREEN]], ["AUC = 1 : test parfait ; AUC = 0,5 : pile ou face", "1 : test parfait ; 0,5 : pile ou face"]],
+        [21.8, "Et si les groupes se ressemblent ?", ["les malades se rapprochent des sains", "les malades se rapprochent des sains"]],
+        [24.3, [["AUC : 0,921 → 0,611", D.GREEN]], ["la courbe se rapproche de la diagonale : test peu utile", "la courbe rejoint presque la diagonale"]]]); }
+    /* ---- gestes ---- */
+    function zone(p){ if (!G.X) return null; if (G.pt && Math.hypot(p.x - G.pt[0], p.y - G.pt[1]) < 18) return "r"; if (Math.hypot(p.x - G.hd[0], p.y - G.hd[1]) < 15) return "d"; if (p.y > G.yt - 14 && p.y < G.y2 && Math.abs(p.x - G.X(st.t)) < (p.y < G.yt + 14 ? 46 : 14)) return "t"; if (D.inBox(G.sq, p, 4)) return "r"; if (p.y > G.y1 + 20 && p.y < G.y2 && Math.abs(p.x - G.X(st.d)) < 1.4 * G.e) return "d"; return null; }
+    c.pointer(function(type, q){ if (type !== "move") st.wake = 4; var p = V.pt(q), z = st.drag ? st.drag[0] : zone(p); if (type === "move"){ c.cv.style.cursor = z === "r" ? "pointer" : z ? "ew-resize" : "default"; return; }
+      if (type === "down" && z){ stop(); st.drag = [z, z === "t" ? st.t - G.ix(p.x) : z === "d" ? st.d - G.ix(p.x) : 0]; }
+      if (st.drag && type !== "up"){ if (z === "t") th.set(D.clamp(Math.round((G.ix(p.x) + st.drag[1]) * 10) / 10, TMN, TMX)); else if (z === "d") dl.set(D.clamp(Math.round((G.ix(p.x) + st.drag[1]) * 10) / 10, 0, 4)); else { var i, b = th.value, bd = 1e9; for (i = TMN * 10; i <= TMX * 10; i++){ var r = roc(dl.value, i / 10), e = Math.hypot(G.sq[0] + r[0] * G.S - p.x, G.sq[3] - r[1] * G.S - p.y); if (e < bd - 1e-9){ bd = e; b = i / 10; } } th.set(b); } }
+      if (type === "up") st.drag = null; k.redraw(); });
+    /* cent points posés sur leur vraie valeur, empilés sans se chevaucher */
+    function pile(m, e, d){ var lv = []; return QU.map(function(z){ var x = (m + z) * e, l = 0; while (lv[l] !== undefined && x - lv[l] < d - 1e-6) l++; lv[l] = x; return [m + z, l]; }); }
+    function render(){
+      if (!demo.on){ st.d = dl.value; st.t = th.value; }
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, d = st.d, s = st.t, r = roc(d, s), se = r[1], sp = 1 - r[0], i;
+      var atd = on && t < 1.7, NS = QU.filter(function(z){ return z > s; }).length, NM = QU.filter(function(z){ return z + d > s; }).length, auc = Phi(d / Math.SQRT2);
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else D.head(ctx, W, [["Se " + se1(se) + p1(se), D.RED], [" · ", D.MUT], ["Sp " + se1(sp) + p1(sp), D.BLUE]], ["seuil " + D.nz(s, 1) + " : " + (100 - NM) + " malade" + (NM < 99 ? "s" : "") + " raté" + (NM < 99 ? "s" : "") + " sur 100, " + NS + " faux positif" + (NS > 1 ? "s" : "") + " sur 100", "seuil " + D.nz(s, 1) + " : " + (100 - NM) + " raté" + (NM < 99 ? "s" : "") + ", " + NS + " faux positif" + (NS > 1 ? "s" : "")]);
+      /* ---- les deux groupes ---- */
+      var y0 = 90, hA = 262, L = 22, R = W - 22, e = (R - L) / 10, X = function(v){ return L + (v + 3) * e; }, HC = 74, dd = Math.sqrt(HC * e / 39.9), yt = y0 + 18, y1 = y0 + 124, y2 = y1 + 100, xs = X(s), pos = dk ? "rgba(244,197,66,.10)" : "rgba(224,138,30,.11)"; G.X = X; G.e = e; G.ix = function(x){ return (x - L) / e - 3; }; G.yt = yt; G.y1 = y1; G.y2 = y2;
+      D.card(ctx, 10, y0, W - 20, hA);
+      D.raw(ctx, function(){ ctx.fillStyle = pos; ctx.fillRect(xs, yt + 8, W - 14 - xs, y2 - yt - 8); });
+      function groupe(m, yb, cv, cp, col, n){ var P = pile(m, e, dd), z, pv = D.raw; D.raw(ctx, function(){ var a = [], v; for (v = -3; v <= 7.001; v += 0.05) a.push([X(v), yb - ST.phi(v - m) / 0.39894 * HC]); ctx.beginPath(); ctx.moveTo(X(-3), yb); a.forEach(function(q){ ctx.lineTo(q[0], q[1]); }); ctx.lineTo(X(7), yb); ctx.closePath(); ctx.fillStyle = D.rgba(D.nt(ctx, col), dk ? 0.13 : 0.08); ctx.fill(); D.line(ctx, a, D.rgba(D.nt(ctx, col), 0.55), 1.8); D.line(ctx, [[L, yb], [R, yb]], dk ? "#3a4c6b" : "#b9c6d6", 1.8);
+          P.forEach(function(q, j){ var u = D.u(st.tomb * 1.6 - 0.6 * ((j * 37) % 100) / 100, 0, 1); if (u <= 0) return; var y = yb - 1 - (q[1] + 0.5) * dd - 130 * (1 - u) * (1 - u); ctx.save(); ctx.globalAlpha = Math.min(1, u * 3); var x = X(q[0]), rr = dd * 0.46, pz = q[0] > s, cc = pz ? cv : cp; D.disc(ctx, x, y, rr, cc); if (pz && rr > 3) D.disc(ctx, x - rr * 0.3, y - rr * 0.32, rr * 0.3, "rgba(255,255,255,.35)"); ctx.restore(); }); }); }
+      ctx.save(); D.rr(ctx, 10, y0, W - 20, hA, 12); ctx.clip();
+      groupe(0, y1, dk ? "#5ea0f0" : "#1f63b0", dk ? "#45597a" : "#bccadb", D.BLUE); groupe(d, y2, dk ? "#ff6f66" : "#c8372d", dk ? "#8a5156" : "#eebcb6", D.RED); ctx.restore();
+      /* ligne du seuil, poignée */
+      D.line(ctx, [[xs, yt + 8], [xs, y2 + 6]], D.INK, 2.6);
+      var t1 = y1 - HC - 13, t2 = y2 - HC - 13;
+      D.T(ctx, "100 sains", L, t1, {s: 14, w: 800, c: D.BLUE, a: "left", halo: true}); D.fit(ctx, ["100 malades", "malades"], L, t2, X(0) - L - 10, {s: 14, w: 800, c: D.RED, a: "left", halo: true});
+      if (!atd) D.fit(ctx, [NS + " positif" + (NS > 1 ? "s" : "") + " : 1 − Sp", NS + " positif" + (NS > 1 ? "s" : "")], R, t1, W * 0.34, {s: 14, w: 800, c: D.BLUE, a: "right", halo: true}); if (!atd) D.fit(ctx, [NM + " positif" + (NM > 1 ? "s" : "") + " : Se", NM + " positif" + (NM > 1 ? "s" : "")], R, t2, W * 0.34, {s: 14, w: 800, c: D.RED, a: "right", halo: true});
+      /* écart des moyennes */
+      var xm = X(0), xd = X(d); G.hd = [xd, t2 + 1]; D.line(ctx, [[xm, t2 - 5], [xm, t2 + 7]], D.BLUE, 2.2); if (xd - xm > 16) D.line(ctx, [[xm, t2 + 1], [xd, t2 + 1]], D.MUT, 1.8); if (!on) D.appel(ctx, xd, t2 + 1, 7, D.RED, st.T + 0.5); D.dot(ctx, xd, t2 + 1, D.RED, 6); if (xd - xm > 44) D.T(ctx, "Δ = " + D.nz(d, 1), (xm + xd) / 2 - 3, t2 + 1, {s: 13, w: 800, c: D.INK, halo: true, hw: 6});
+      var tg = "seuil " + D.fx(s, 1), wg = D.tagW(ctx, tg, 14), xg = D.clamp(xs, 16 + wg / 2, W - 16 - wg / 2); if (xg - wg / 2 - 10 > L + D.tw(ctx, "← négatif", 13, 800)) D.T(ctx, "← négatif", xg - wg / 2 - 8, yt, {s: 13, w: 800, c: D.MUT, a: "right"}); if (xg + wg / 2 + 10 + D.tw(ctx, "positif →", 13, 800) < R) D.T(ctx, "positif →", xg + wg / 2 + 8, yt, {s: 13, w: 800, c: D.OTX, a: "left"});
+      if (!on){ var ua = (st.T * 0.8) % 1; ctx.save(); ctx.strokeStyle = D.rgba(D.INK, 0.5 * (1 - ua)); ctx.lineWidth = 2; D.rr(ctx, xg - wg / 2 - 5 * ua, yt - 11.5 - 5 * ua, wg + 10 * ua, 23 + 10 * ua, 14); ctx.stroke(); ctx.restore(); } D.tag(ctx, tg, xg, yt, {s: 14, bg: dk ? "#4a6fa5" : D.INK});
+      for (i = -2; i <= 6; i += 1) D.T(ctx, D.nz(i, 0), X(i), y2 + 12, {s: 12.4, w: 600, c: D.MUT}); D.fit(ctx, ["valeur du marqueur sanguin (en écarts-types)", "marqueur sanguin (en écarts-types)"], W / 2, y2 + 28, W - 44, {s: 13, w: 700, c: D.MUT});
+      /* ---- courbe ROC ---- */
+      var yb = y0 + hA + 8, hb = 610 - yb, SQ = mob ? 178 : 202, xl = mob ? 52 : 66, yT = yb + (mob ? 26 : 18), yB = yT + SQ, xR = xl + SQ, GX = function(v){ return xl + v * SQ; }, GY = function(v){ return yB - v * SQ; }, gc = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)"; D.card(ctx, 10, yb, W - 20, hb); G.sq = [xl, yT, xR, yB]; G.S = SQ;
+      D.raw(ctx, function(){ for (i = 0; i <= 4; i++){ D.line(ctx, [[GX(i / 4), yT], [GX(i / 4), yB]], gc, 1); D.line(ctx, [[xl, GY(i / 4)], [xR, GY(i / 4)]], gc, 1); } }); [0, 0.5, 1].forEach(function(v){ if (v || r[0] > 0.04 || r[1] > 0.07) D.T(ctx, D.nz(v, 1), GX(v), yB + 11, {s: 12.2, w: 600, c: D.MUT}); if (v) D.T(ctx, D.nz(v, 1), xl - 7, GY(v), {s: 12.2, w: 600, c: D.MUT, a: "right"}); });
+      function part(a, b){ var P = [], v, n = Math.max(2, Math.ceil((b - a) / 0.05)); for (v = 0; v <= n; v++){ var q = roc(d, b + (a - b) * v / n); P.push([GX(q[0]), GY(q[1])]); } return P; }
+      if (st.aire > 0){ ctx.save(); ctx.globalAlpha = st.aire; D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(GX(0), GY(0)); part(-5, EXT).forEach(function(q){ ctx.lineTo(q[0], q[1]); }); ctx.lineTo(GX(1), GY(0)); ctx.closePath(); ctx.fillStyle = D.rgba(D.nt(ctx, D.GREEN), dk ? 0.2 : 0.15); ctx.fill(); }); ctx.restore(); }
+      D.line(ctx, [[GX(0), GY(0)], [GX(1), GY(1)]], D.MUT, 1.4, [5, 4]);
+      (st.L || [[-5, EXT]]).forEach(function(z){ if (z[1] - z[0] > 0.01) D.line(ctx, part(z[0], z[1]), D.GREEN, 3.4); });
+      var qx = GX(1 - sp), qy = GY(atd ? 0 : se); G.pt = [qx, qy]; D.line(ctx, [[xl, yB], [xR, yB]], D.MUT, 1.4); D.line(ctx, [[xl, yT], [xl, yB]], D.MUT, 1.4);
+      if (qx > xl + 1) D.line(ctx, [[xl, yB], [qx, yB]], D.BLUE, 5); if (qy < yB - 1) D.line(ctx, [[xl, yB], [xl, qy]], D.RED, 5); D.line(ctx, [[xl, qy], [qx, qy]], D.RED, 1.5, [4, 3]); D.line(ctx, [[qx, yB], [qx, qy]], D.BLUE, 1.5, [4, 3]); if (!on) D.appel(ctx, qx, qy, 9, D.INK, st.T); if (!atd) D.dot(ctx, qx, qy, D.INK, 7.5);
+      D.T(ctx, "1 − Sp", xl + SQ * 0.5 + (mob ? 30 : 34), yB + 12, {s: 13.5, w: 800, c: D.BLUE, a: "left"}); D.T(ctx, "Se", xl - 9, GY(0.75), {s: 13.5, w: 800, c: D.RED, a: "right"});
+      /* les trois nombres */
+      var xp = xR + (mob ? 18 : 34), wp = W - 22 - xp, et = wp < 200, cach = on && t < 18, ca2 = on && t > 21.8 && t < 24.3; [["Sensibilité Se", "Se", se, D.RED, p1(se)], ["Spécificité Sp", "Sp", sp, D.BLUE, p1(sp)], ["Aire AUC", "AUC", auc, D.GREEN, D.fx(auc, 3)]].forEach(function(q, j){ var y = yb + 28 + j * (et ? 70 : 67), hid = atd || j === 2 && (cach || ca2); D.fit(ctx, [q[0], q[1]], xp, y, wp, {s: 13.5, w: 800, c: q[3], a: "left"}); D.fit(ctx, [hid ? "?" : q[4]], et ? xp : W - 22, y + (et ? 20 : -1), wp, {s: mob ? 18 : 21, w: 800, c: q[3], a: et ? "left" : "right"}); var yj = y + (et ? 35 : 19); D.raw(ctx, function(){ D.rr(ctx, xp, yj, wp, 9, 4.5); ctx.fillStyle = dk ? "#2a3b57" : "#e3e9f1"; ctx.fill(); if (!hid){ ctx.save(); D.rr(ctx, xp, yj, wp, 9, 4.5); ctx.clip(); ctx.fillStyle = D.nt(ctx, q[3]); ctx.fillRect(xp, yj, wp * q[2], 9); ctx.restore(); } if (j === 2) D.line(ctx, [[xp + wp / 2, yj - 2], [xp + wp / 2, yj + 11]], dk ? "#c3d0e4" : "#5f6b7a", 1.6); }); if (j === 2) D.fit(ctx, ["repère : 0,5 = hasard", "0,5 : hasard"], xp + (mob ? 0 : wp / 2), yj + 21, wp, {s: 12.4, w: 700, c: D.MUT, a: mob ? "left" : "center"}); });
+      V.end();
+      /* cases et note */
+      ro.set(0, atd ? "?" : p1(se)); ro.set(1, atd ? "?" : p1(sp)); ro.set(2, cach || ca2 ? "?" : D.fx(auc, 3)); ro.set(3, atd ? "?" : D.fx(se + sp - 1, 3));
+      var mod = " Modèle : deux lois normales de même écart-type, valeurs d'exemple.";
+      if (on && t < 18) nt("Un point = une personne. Couleur vive : résultat au-dessus du seuil, donc positif ; couleur pâle : négatif." + mod);
+      else if (d < 0.2) nt("Groupes presque confondus : la courbe ROC colle à la diagonale (AUC " + (d === 0 ? "= 0,5" : "proche de 0,5") + "), le test n'apporte rien." + mod, "warn");
+      else nt("AUC " + (on && ca2 ? "= ?" : "≈ " + D.fx(auc, 3)) + " : probabilité qu'un malade pris au hasard ait un marqueur plus élevé qu'un sain pris au hasard. Se + Sp − 1 est maximal au milieu des deux moyennes, pour un seuil de " + D.nz(d / 2, 2) + "." + mod, "ok");
+    }
+    start(); k.draw(function(){ st.wake = 4; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c03-roc> */
 
 /* 4 ---------------------------------------------------------------- */
 SFA.sim({

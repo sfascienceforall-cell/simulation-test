@@ -153,204 +153,284 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH2">Dynamique</a>›<b>Plan incliné</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Dynamique</span><span class="sfa-chip free">Gratuit</span></div><h1>Plan incliné</h1><p>Décomposition du poids et mouvement sur une pente</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Dynamique</span><span class="sfa-chip free">Gratuit</span></div><h1>Plan incliné</h1><p>Soulève la planche : tant que le frottement compense mg·sin θ, le bloc tient. Il part quand tan θ dépasse μₛ, quelle que soit sa masse.</p></div>
 <section class="sfa-sim">
-
-
-
-<canvas id="cv" style="width:100%;height:max(440px,min(66vh,120vw));"></canvas>
-
-<div class="fml">
-  <b style="color:#0F6E56">mg·sinθ</b> (moteur, le long de la pente) &nbsp;vs&nbsp; <b style="color:#E24B4A">frottement max = μₛ·N = μₛ·mg·cosθ</b> &nbsp;⇒&nbsp; ça glisse quand <b style="color:#a32d2d">tan θ > μₛ</b> &nbsp;(indépendant de la masse !)
-</div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Un bloc de bois posé sur une planche qu’un vérin soulève. Les flèches montrent le poids, ses deux composantes, la réaction normale et le frottement. Quand tan θ dépasse le coefficient de frottement statique, le bloc glisse, quelle que soit sa masse."></canvas>
 
 <div class="row">
-  <span class="pill" style="min-width:120px;border-color:#f5c88f;color:#BA7517;">θ &nbsp;inclinaison</span>
-  <input type="range" id="th" min="3" max="55" value="18" step="1" style="accent-color:#BA7517;">
-  <span class="val" id="thv" style="border-color:#f5c88f;color:#BA7517;">18°</span>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="bRep">Replacer le bloc en haut</button>
+  <button class="btn" id="bRaz">Remettre les réglages de départ</button>
 </div>
-<div class="row">
-  <span class="pill" style="min-width:120px;border-color:#f09595;color:#E24B4A;">μₛ &nbsp;statique</span>
-  <input type="range" id="mus" min="0.05" max="1" value="0.4" step="0.05" style="accent-color:#E24B4A;">
-  <span class="val" id="musv" style="border-color:#f09595;color:#E24B4A;">0.40</span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:120px;border-color:#f5c88f;color:#BA7517;">μc &nbsp;cinétique</span>
-  <input type="range" id="muc" min="0.05" max="1" value="0.25" step="0.05" style="accent-color:#BA7517;">
-  <span class="val" id="mucv" style="border-color:#f5c88f;color:#BA7517;">0.25</span>
-</div>
-<div class="row">
-  <button class="btn" onclick="reset()">Replacer le bloc</button>
-  <span class="pill" style="font-weight:500!important">Astuce : attrape le bloc et fais-le glisser le long de la pente, puis lâche-le.</span>
-</div>
+<div class="row sl"><span class="pill" style="color:#b0610c">θ, &nbsp;inclinaison de la planche</span><input type="range" id="th" min="3" max="55" value="18" step="0.1" style="accent-color:#b0610c"><span class="val" id="thv" style="color:#b0610c"></span></div>
+<div class="row sl"><span class="pill">m, &nbsp;masse du bloc</span><input type="range" id="ma" min="1" max="4" value="2" step="0.5" style="accent-color:#13233a"><span class="val" id="mav"></span></div>
+<div class="row sl"><span class="pill" style="color:#a32d2d">μₛ, &nbsp;frottement statique</span><input type="range" id="mus" min="0.05" max="1" value="0.4" step="0.05" style="accent-color:#c8372d"><span class="val" id="musv" style="color:#a32d2d"></span></div>
+<div class="row sl"><span class="pill" style="color:#a32d2d">μ<sub>c</sub>, &nbsp;frottement cinétique</span><input type="range" id="muc" min="0.05" max="1" value="0.25" step="0.05" style="accent-color:#c8372d"><span class="val" id="mucv" style="color:#a32d2d"></span></div>
+<div class="row"><span class="hint">Attrape le bout de la planche pour l’incliner, ou le bloc pour le poser ailleurs. Le mouvement est montré deux fois plus lentement que le réel ; planche de 1 m.</span></div>
 
+<div class="fml"><b style="color:#0F6E56">mg·sin θ</b> tire le bloc vers le bas de la pente ; le frottement statique la compense jusqu’à son maximum <b style="color:#a32d2d">μₛ·N = μₛ·mg·cos θ</b>. Le bloc part quand mg·sin θ &gt; μₛ·mg·cos θ, donc quand <b>tan θ &gt; μₛ</b> : la masse se simplifie.</div>
 <div class="info" id="info"></div>
 
 <script>
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const INK='#13233a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',DRED='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',GREY='#8a95a3',AX='#d3d9e2';
-let W=0,H=0,dpr=1;
-const m=2,g=9.81;
-let thDeg=18,mus=0.4,muc=0.25;
-let d=0,vel=0,sliding=false,init=false,Lslope=0;
-
-function bind(id,fmt,f){const s=document.getElementById(id),o=document.getElementById(id+'v');
-  s.addEventListener('input',()=>{const v=parseFloat(s.value);f(v);o.textContent=fmt(v);});}
-bind('th',v=>v+'°',v=>thDeg=v);
-bind('mus',v=>v.toFixed(2),v=>{mus=v;if(muc>mus){muc=mus;document.getElementById('muc').value=mus;document.getElementById('mucv').textContent=mus.toFixed(2);}});
-bind('muc',v=>v.toFixed(2),v=>{muc=Math.min(v,mus);if(v>mus){document.getElementById('muc').value=mus;document.getElementById('mucv').textContent=mus.toFixed(2);}});
-function reset(){d=Lslope*0.72;vel=0;sliding=false;}
-
-function syncSize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
-  const nW=Math.round(r.width)||700,nH=Math.round(r.height)||410;
-  if(nW!==W||nH!==H){W=nW;H=nH;cv.width=W*dpr;cv.height=H*dpr;init=false;}
-  ctx.setTransform(dpr,0,0,dpr,0,0);}
-
-function arrow(x,y,vx,vy,col,lab,w,dash,side){
-  const len=Math.hypot(vx,vy);if(len<3)return;
-  const ex=x+vx,ey=y+vy;
-  ctx.strokeStyle=col;ctx.lineWidth=w||2.5;ctx.lineCap='round';ctx.lineJoin='round';
-  if(dash)ctx.setLineDash(dash);
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
-  const hs=(w||2.5)*3.0,ang=Math.atan2(vy,vx);
-  ctx.fillStyle=col;ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);
-  ctx.beginPath();ctx.moveTo(hs,0);ctx.lineTo(-hs*0.7,-hs*0.55);ctx.lineTo(-hs*0.7,hs*0.55);ctx.closePath();ctx.fill();ctx.restore();
-  if(lab){ // étiquette dessinée APRÈS le bloc (file LABELS), placée par (dx,dy,align) pour ne rien couvrir
-    const o=side||{dx:vx/len*16,dy:vy/len*16,al:'center'};
-    LABELS.push([lab,ex+o.dx,ey+o.dy,col,dash?'600 12px':'700 13px',o.al]);}
+(function(){
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
-let LABELS=[];
-function tag(t,x,y,col,f,al){ // texte avec halo blanc : lisible même posé sur une flèche ou la rampe
-  ctx.font=(f||'700 13px')+' Mulish,system-ui,sans-serif';ctx.textAlign=al||'center';ctx.textBaseline='middle';
-  const w=ctx.measureText(t).width, x0=al==='right'?x-w:al==='left'?x:x-w/2;   // reste dans le cadre
-  x+=Math.max(0,6-x0)-Math.max(0,x0+w-(W-6)); y=Math.max(10,Math.min(H-10,y));
-  ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineJoin='round';ctx.strokeText(t,x,y);
-  ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';
-}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const g=9.81,DEF={th:18,m:2,mus:.4,muc:.25},LOOP=26,LENT=.5,D0=.80,BUT=.14,THC=Math.atan(.4)/DEG;
+/* d : position du centre du bloc le long de la planche (m) ; et : 'repos', 'glisse', 'butee', 'tenu' */
+let al=1,s=Object.assign({},DEF),d=D0,vel=0,et='repos',attente=0,voile=1,G={},q=0,su=16,cache=true;
+const cote=m=>.145*Math.cbrt(m/2),dmin=()=>BUT+cote(s.m)/2,dmax=()=>.985-cote(s.m)/2;
+const phys=()=>{const t=s.th*DEG,P=s.m*g,mot=P*Math.sin(t),N=P*Math.cos(t),mx=s.mus*N,tan=Math.tan(t),part=tan>s.mus+1e-9;return{t,P,mot,N,mx,tan,part,f:et==='glisse'?s.muc*N:mot,a:g*(Math.sin(t)-s.muc*Math.cos(t))};};
+design=w=>w<440?580:w<640?620:620;
+/* deux nombres comparés : assez de décimales pour que l'écriture reste vraie */
+const duo=(a,b)=>{let k=2;while(k<6&&fr(a,k)===fr(b,k)&&Math.abs(a-b)>1e-9)k++;return[fr(a,k),fr(b,k)];};
 
-// --- géométrie partagée avec la saisie au doigt / à la souris ---
-let G=null, drag=false, hover=false;
-const SIZE=()=>Math.max(44,Math.min(64,W*0.055));
+/* ---------- démo : angle, masse et position déduits de u ---------- */
+function joue(u){const A=(m,w)=>{const a=g*(Math.sin(THC*DEG)-.25*Math.cos(THC*DEG)),t=w*LENT,x=D0-.5*a*t*t,mn=BUT+cote(m)/2;if(x>mn){d=x;vel=a*t;et='glisse';}else{d=mn;vel=0;et='butee';}};
+  s.mus=.4;s.muc=.25;d=D0;vel=0;et='repos';voile=1;const up=(u0,u1,a)=>a+(THC-a)*(1-Math.pow(1-seg(u,u0,u1),1.5));
+  if(u<11.3){s.m=2;s.th=up(.3,7,5);q=u<1.5?0:u<7?1:2;if(u>=7){s.th=THC;A(2,u-7);}voile=1;}
+  else if(u<18.3){q=u<13.3?3:4;s.th=u<13.3?lerp(THC,10,ease(seg(u,11.4,12.8))):up(13.3,18.3,10);if(u<11.9){s.m=2;A(2,u-7);voile=1-seg(u,11.3,11.8);}else{s.m=4;voile=seg(u,12.2,12.8);}}
+  else{s.m=4;q=5;s.th=THC;A(4,u-18.3);if(u>24.4){voile=1-seg(u,24.4,24.9);s.th=lerp(THC,5,ease(seg(u,24.5,25.8)));if(u>25){s.m=2;d=D0;et='repos';voile=seg(u,25.2,25.8);}q=u>25?0:5;}}
+  cache=q<2;}
+
+/* ---------- dessin ---------- */
+const poly=(p,f,st,w)=>{ctx.beginPath();p.forEach((a,i)=>i?ctx.lineTo(a[0],a[1]):ctx.moveTo(a[0],a[1]));ctx.closePath();if(f){ctx.fillStyle=f;ctx.fill();}if(st){ctx.strokeStyle=st;ctx.lineWidth=w||1;ctx.lineJoin='round';ctx.stroke();}};
+function scene(B,F){
+  const mob=W<440,large=W>=700,wS=large?Math.min(B.w*.62,540):B.w,yb=B.y+B.h-(mob?64:70),ox=B.x+(mob?26:44),Lp=Math.min(wS-(mob?52:84),(yb-B.y-(mob?44:46))/Math.sin(55*DEG)-6),t=F.t,c=Math.cos(t),si=Math.sin(t),O=[ox,yb],pt=(x,h)=>[O[0]+x*Lp*c-h*si,O[1]-x*Lp*si-h*c],V=mob?[14,-9]:[20,-13],add=(p,k)=>[p[0]+V[0]*k,p[1]+V[1]*k],ep=mob?10:13;
+  G={O,Lp,c,si,B};
+  /* table et socle */
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();const yg=yb+ep+(mob?13:16);ctx.fillStyle=C.ground;ctx.fillRect(B.x,yg,B.w,80);ctx.fillStyle=C.line;ctx.fillRect(B.x,yg,B.w,1.4);ctx.restore();
+  const sx0=ox-(mob?14:24),sx1=ox+Lp*.72,sy=yb+ep;shadow((sx0+sx1)/2,yg+2,(sx1-sx0)*.56,8,.28);
+  poly([[sx0,sy],[sx1,sy],[sx1+V[0],sy+V[1]],[sx0+V[0],sy+V[1]]],C.dk?'#5a6a83':'#e9edf2');poly([[sx1,sy],[sx1+V[0],sy+V[1]],[sx1+V[0],yg-5+V[1]],[sx1,yg-4]],C.dk?'#27344a':'#a9b3c0');
+  ctx.fillStyle=lin(0,sy,0,yg-3,C.dk?[[0,'#4a5a74'],[1,'#2e3b52']]:[[0,'#dfe4ea'],[1,'#b9c2cd']]);rr(sx0,sy,sx1-sx0,yg-sy-3,3);ctx.fill();[sx0+14,sx1-14].forEach(x=>{rr(x-8,yg-4,16,5,2);ctx.fillStyle='#39465a';ctx.fill();});
+  /* rapporteur */
+  const R=Lp*(mob?.30:.27),x0=O[0]+V[0]*.5,y0=O[1]+V[1]*.5;ctx.save();ctx.beginPath();ctx.moveTo(x0,y0);ctx.arc(x0,y0,R,0,-62*DEG,true);ctx.closePath();ctx.fillStyle=C.dk?'rgba(106,168,255,.10)':'rgba(220,234,250,.75)';ctx.fill();ctx.strokeStyle=C.dk?'rgba(150,190,240,.45)':'rgba(60,100,150,.45)';ctx.lineWidth=1.2;ctx.stroke();ctx.beginPath();for(let k=0;k<=60;k+=mob?5:2){const L=k%10===0?10:k%5===0?7:4,a=-k*DEG;ctx.moveTo(x0+R*Math.cos(a),y0+R*Math.sin(a));ctx.lineTo(x0+(R-L)*Math.cos(a),y0+(R-L)*Math.sin(a));}ctx.stroke();ctx.restore();
+  arc(x0,y0,R*.72,0,t,C.orange,rgba(C.orange,.22),2.4);
+  /* vérin télescopique */
+  const vx=.50*Lp*c,hv=vx*Math.tan(t)-ep*.6/c,X=O[0]+vx+V[0]*.5,yv=sy+V[1]*.5;if(hv>0){const n=3,ws=mob?[18,13,9]:[24,18,12];for(let i=n-1;i>=0;i--){const ya=yv-(hv+ep)*(i+1)/n,yy=yv-(hv+ep)*i/n,w=ws[i];ctx.fillStyle=lin(X-w/2,0,X+w/2,0,i?[[0,'#8e99a8'],[.35,'#f7f9fb'],[1,'#7f8a99']]:[[0,'#1f5b96'],[.35,'#6fa9e0'],[1,'#174a7c']]);ctx.fillRect(X-w/2,ya,w,yy-ya+1);if(i<n-1){rr(X-w/2-1.5,ya-2,w+3,5,2);ctx.fillStyle='#5d6878';ctx.fill();}}ball(X,yv-hv-ep+3,mob?5:6,'#8e99a8');}
+  /* planche : dessus, tranche, graduations en décimètres */
+  const a0=pt(-.03,0),a1=pt(1,0),b0=pt(-.03,-ep),b1=pt(1,-ep);poly([b1,a1,add(a1,1),add(b1,1)],C.dk?'#3a475d':'#98a3b2');poly([a0,a1,add(a1,1),add(a0,1)],lin(a0[0],a0[1],add(a0,1)[0],add(a0,1)[1]-10,C.dk?[[0,'#6c7d98'],[1,'#8495b0']]:[[0,'#dfe5ec'],[1,'#f8fafc']]),C.dk?'rgba(200,220,250,.25)':'rgba(70,90,120,.35)');
+  poly([a0,a1,b1,b0],lin(a0[0],a0[1],b0[0],b0[1],C.dk?[[0,'#5b6c87'],[1,'#3b4961']]:[[0,'#c6ced8'],[1,'#94a0af']]),C.dk?'rgba(200,220,250,.25)':'rgba(50,70,100,.45)');
+  ctx.strokeStyle=C.dk?'rgba(230,240,255,.6)':'rgba(30,45,70,.6)';ctx.lineWidth=1.2;ctx.beginPath();for(let i=1;i<20;i++){const p=pt(i/20,0),r=pt(i/20,-(i%2?ep*.35:ep*.62));ctx.moveTo(p[0],p[1]);ctx.lineTo(r[0],r[1]);}ctx.stroke();
+  /* charnière et butée */
+  ball(O[0]-1,O[1]+ep*.5,mob?6:8,'#5d6878');{const p=pt(BUT,0),p2=pt(BUT,mob?11:14),w=mob?5:7,q0=pt(BUT-w/Lp,0),q2=pt(BUT-w/Lp,mob?11:14);poly([p2,add(p2,1),add(p,1),p],'#8f2a22');poly([q2,p2,add(p2,1),add(q2,1)],'#e0695f');poly([q0,p,p2,q2],'#c8372d');}
+  /* bloc de bois : face avant, dessus, côté */
+  const sz=cote(s.m)*Lp,h=sz/2,K=.78,P0=(u,v)=>{const p=pt(d+u/Lp,v);return add(p,.11);},f=[P0(-h,0),P0(h,0),P0(h,sz),P0(-h,sz)],Gc=P0(0,h),hot=et==='tenu';
+  G.c0=Gc;G.sz=sz;G.end=pt(.985,-ep*.4);
+  ctx.save();ctx.globalAlpha=voile;if(!C.dk){ctx.save();ctx.shadowColor='rgba(15,27,45,.35)';ctx.shadowBlur=(hot?16:8)*ZOOM;ctx.shadowOffsetY=(hot?8:3)*ZOOM;poly(f,'#b9854a');ctx.restore();}
+  poly([f[1],add(f[1],K),add(f[2],K),f[2]],'#9a6a35');poly([f[3],f[2],add(f[2],K),add(f[3],K)],lin(f[3][0],f[3][1],add(f[3],K)[0],add(f[3],K)[1],[[0,'#e9c48f'],[1,'#f7dfb8']]));
+  poly(f,lin(f[3][0],f[3][1],f[0][0],f[0][1],[[0,'#ddb07a'],[1,'#bd8a4e']]),'rgba(90,55,15,.55)',1.2);
+  ctx.save();ctx.beginPath();f.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.clip();ctx.strokeStyle='rgba(110,70,25,.35)';ctx.lineWidth=1.2;for(let i=1;i<6;i++){ctx.beginPath();for(let u=-h;u<=h+1;u+=4){const p=P0(u,sz*i/6+Math.sin(u*.11+i*2)*1.8);u===-h?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]);}ctx.stroke();}ctx.restore();
+  ctx.restore();
+  /* forces, toutes à la même échelle */
+  const kF=Math.min(mob?2.9:3.6,(B.y+B.h-16-Gc[1])/F.P),n=[-si,-c],tt=[c,-si],libre=et!=='butee',w=mob?3.2:3.8,tip=(p,v,k)=>[p[0]+v[0]*k*kF,p[1]+v[1]*k*kF],ar=(p,q_,col,dash)=>{if(dash){line([p,[p[0]+(q_[0]-p[0])*.86,p[1]+(q_[1]-p[1])*.86]],col,2.4,[6,5]);const L=Math.hypot(q_[0]-p[0],q_[1]-p[1]);arrow(p[0]+(q_[0]-p[0])*(1-13/Math.max(14,L)),p[1]+(q_[1]-p[1])*(1-13/Math.max(14,L)),q_[0],q_[1],col,2.4);}else arrow(p[0],p[1],q_[0],q_[1],col,w);LAB.seg(p[0],p[1],q_[0],q_[1]);};
+  ctx.save();ctx.globalAlpha=voile;
+  const bx=f.concat([add(f[1],K),add(f[2],K),add(f[3],K)]),xs=bx.map(p=>p[0]),ys=bx.map(p=>p[1]);LAB.block(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys));LAB.seg(a0[0],a0[1],a1[0],a1[1],1);LAB.seg(b0[0],b0[1],b1[0],b1[1],1);
+  const S=mob?14:16,voir=voile>.8;
+  const pP=[Gc[0],Gc[1]+F.P*kF];
+  if(libre){const pC=tip(Gc,[-n[0],-n[1]],F.N);ar(Gc,pC,C.orange,true);line([pC,pP],C.mut,1.2,[2,4]);
+    const pN=tip(Gc,n,F.N);ar(Gc,pN,C.blue);if(voir){LAB.put('N','N',[[pN[0]-15,pN[1]+4,'center'],[pN[0]+15,pN[1]+2,'center'],[pN[0],pN[1]-13,'center']],{c:C.blue,s:S+2});LAB.put('mc','mg·cos θ',[[pC[0]+10,pC[1]+4,'left'],[pC[0]+10,pC[1]-14,'left'],[pC[0]+6,pC[1]+18,'left'],[pC[0]+10,pC[1]-32,'left']],{c:C.orange,s:S});}}
+  ar(Gc,pP,C.ink);ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(Gc[0],Gc[1],4.5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.stroke();
+  if(voir)LAB.put('P','P = '+fr(F.P,1)+' N',[[pP[0]-11,pP[1]-4,'right'],[pP[0]-11,pP[1]+12,'right'],[pP[0]-11,pP[1]-20,'right'],[pP[0]+11,pP[1]+12,'left']],{c:C.ink,s:S});
+  if(libre){const e0=P0(-h-2,h),e1=tip(e0,[-tt[0],-tt[1]],F.mot);ar(e0,e1,C.green);if(voir)LAB.put('ms','mg·sin θ',[[e1[0]-4,e1[1]-16,'right'],[e1[0],e1[1]-16,'center'],[e0[0]-4,e0[1]-22,'right'],[e1[0]-8,e1[1]+2,'right']],{c:C.green,s:S});
+    if(!hot){const u0=add(P0(h+2,sz*.16),K*.5),u1=tip(u0,tt,F.f);ar(u0,u1,C.red);if(voir)LAB.put('f','F_{f}',[[u1[0]+6,u1[1]-15,'left'],[u1[0]+14,u1[1]-4,'left'],[u1[0]+4,u1[1]+22,'left'],[u1[0],u1[1]-20,'center']],{c:C.red,s:S+2});}}
+  if(et==='glisse'&&vel>.05){const L=Math.min(mob?56:84,vel*(mob?38:60)),p=P0(-h*.5,sz+(mob?13:17)),p1=[p[0]-tt[0]*L,p[1]-tt[1]*L];arrow(p[0],p[1],p1[0],p1[1],C.violet,3.2);LAB.seg(p[0],p[1],p1[0],p1[1]);LAB.put('v','v',[[p1[0]-8,p1[1]-10,'center'],[p1[0]-12,p1[1]+4,'center']],{c:C.violet,s:S+2});}
+  ctx.restore();
+  {const tt_='θ = '+fr(s.th,1)+'°',z=mob?17:20,yy=yg+(mob?19:21),L=tw(tt_,z,800);T(tt_,B.x+B.w-14,yy,{s:z,w:800,c:C.orange,a:'right'});LAB.block(B.x+B.w-18-L,yy-z*.7,B.x+B.w-10,yy+z*.7);}
+  grip(G.end[0],G.end[1],C.orange,8);
+  if(large)courbes(B.x+wS+46,B.x+B.w-22,B.y+54,yb+6,F,false);
+  else{const gw=mob?132:188,gh=mob?92:116,x1=B.x+(mob?32:38),y1=B.y+(mob?36:38),nT=tip(Gc,n,F.N),sup=P0(-h,sz),gene=(q_)=>q_[0]<x1+gw+16&&q_[1]<y1+gh+24,cible=gene(nT)||gene(sup)||gene(a1)||gene(pt(.72,0))||gene(tip(P0(h,0),tt,F.mot+2))?0:1;al+=(cible-al)*.14;
+    if(al>.02){ctx.save();ctx.globalAlpha=al;courbes(x1,x1+gw,y1,y1+gh,F,true);ctx.restore();if(al>.5)LAB.block(B.x,B.y,x1+gw+14,y1+gh+22);}}
+  /* graduations chiffrées du rapporteur, là où rien ne passe */
+  LAB.flush();LAB.todo=[];for(let k=10;k<=60;k+=mob?20:10){if(k*DEG<t+5*DEG)continue;const a=-k*DEG,x=x0+(R+14)*Math.cos(a),y=y0+(R+12)*Math.sin(a);if(LAB.cost([x-11,y-7,x+11,y+7])<4)T(fr(k)+'°',x,y,{s:12,w:700,c:C.mut});}}
+
+/* ce que vaut le frottement quand on soulève la planche (grands écrans) */
+function courbes(L,R,tp,bt,F,pt_){const X=a=>L+(R-L)*a/60,mxv=su,Y=v=>bt-(bt-tp)*v/mxv,z=pt_?12:13;
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();for(let a=10;a<=60;a+=10){ctx.moveTo(X(a),tp);ctx.lineTo(X(a),bt);}const st=(su>30?10:4)*(pt_?2:1);for(let v=st;v<=mxv+.01;v+=st){ctx.moveTo(L,Y(v));ctx.lineTo(R,Y(v));}ctx.stroke();line([[L,tp-4],[L,bt],[R,bt]],C.dk?'#6d82a3':'#97a4b5',1.4);
+  for(let a=0;a<=60;a+=20)T(fr(a)+'°',X(a),bt+13,{s:12,w:600,c:C.mut});for(let v=0;v<=mxv+.01;v+=st)T(fr(v),L-7,Y(v),{s:12,w:600,c:C.mut,a:'right'});T(pt_?'frottement (N) selon θ':'frottement (N) selon l’angle θ',pt_?L-14:(L+R)/2,tp-(pt_?20:28),{s:pt_?12.5:14,w:800,a:pt_?'left':'center',c:pt_?C.red:C.ink});
+  const ouv=!demo.on||q>=2,lim=demo.on&&!ouv?s.th:60,cri=Math.atan(s.mus)/DEG,tr=(fn,a0,a1,col,w,ds)=>{const p=[];for(let a=a0;a<a1;a+=.5)p.push([X(a),Y(fn(a))]);p.push([X(a1),Y(fn(a1))]);if(a1>a0){ctx.save();ctx.beginPath();ctx.rect(L,tp-6,R-L+4,bt-tp+8);ctx.clip();line(p,col,w,ds);ctx.restore();}};
+  const ms=a=>F.P*Math.sin(a*DEG),mc=k=>a=>k*F.P*Math.cos(a*DEG),w=pt_?2.6:3.4;
+  if(ouv)tr(mc(s.mus),0,60,C.dk?'#c9d6ea':'#5f6b7a',1.5,[5,5]);tr(ms,0,Math.min(lim,cri),C.red,w);
+  if(ouv){tr(mc(s.muc),cri,60,C.red,w);if(cri<59)line([[X(cri),Math.max(tp,Y(ms(cri)))],[X(cri),Y(mc(s.muc)(cri))]],C.red,w);
+    if(!pt_){T('maximum μ_{s}·N',R,Math.max(tp+2,Y(mc(s.mus)(31))-12),{s:z,w:800,c:C.mut,a:'right',halo:true});if(cri<42){const yy=Y(mc(s.muc)(60));T('en glissant : μ_{c}·N',R,bt-yy>40?yy+20:Y(mc(s.muc)(28))-14,{s:z,w:800,c:C.red,a:'right',halo:true});}}}
+  const f=et==='glisse'?F.f:F.mot;if(et==='repos'||et==='glisse')ball(X(s.th),clamp(Y(f),tp,bt),pt_?5.5:7,C.dk?'#ff7a7a':'#c8372d');}
+
+/* deux barres : ce qui tire, ce qui retient */
+function barres(y,h,F){card(10,y,W-20,h);const mob=W<440,x0=mob?101:120,x1=W-(mob?76:92),X=v=>x0+(x1-x0)*Math.min(1,v/su),rh=mob?30:32,ya=y+21,yb=ya+rh;
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;const st=su>30?10:4;ctx.beginPath();for(let v=0;v<=su+.01;v+=st){ctx.moveTo(X(v),y+8);ctx.lineTo(X(v),yb+15);}ctx.stroke();for(let v=0;v<=su+.01;v+=st)T(fr(v)+(v?'':' N'),X(v),yb+25,{s:12,w:600,c:C.mut});
+  const tr=(yy,col,v,lab)=>{T(lab,22,yy,{s:mob?13:15,w:800,a:'left',c:col});rr(x0,yy-10,x1-x0,20,5);ctx.fillStyle=C.soft;ctx.fill();if(v>.02){rr(x0,yy-10,Math.max(4,X(v)-x0),20,5);ctx.fillStyle=lin(0,yy-10,0,yy+10,[[0,shade(col,.28)],[1,col]]);ctx.fill();}};
+  tr(ya,C.green,F.mot,'mg·sin θ');const ok=et==='repos'||et==='glisse';tr(yb,C.red,ok?F.f:0,'frottement');T(fr(F.mot,1)+' N',W-22,ya,{s:mob?14:16,w:800,c:C.green,a:'right'});T(ok?fr(F.f,1)+' N':'–',W-22,yb,{s:mob?14:16,w:800,c:C.red,a:'right'});
+  const xm=X(F.mx),xf=X(ok?F.f:0);line([[xm,yb-14],[xm,yb+14]],C.ink,2.4);for(const tx of ['max '+fr(F.mx,1)+' N',fr(F.mx,1)+' N']){const L=tw(tx,12.5,800),ca=xm+8+L<x1-3?[xm+7,'left',C.ink]:xm-xf>L+14?[xm-7,'right',C.ink]:xf-x0>L+12?[xf-7,'right',C.dk?'#0f1b2d':'#ffffff']:null;if(ca){T(tx,ca[0],yb,{s:12.5,w:800,a:ca[1],c:ca[2]});break;}}}
 
 function draw(){
-  syncSize();
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const F=phys(),mob=W<440,hh=mob?76:66,bh=mob?90:94,B={x:10,y:hh+20,w:W-20,h:H-hh-20-10-bh-10};card(B.x,B.y,B.w,B.h);LAB.reset([B.x+8,B.y+6,B.x+B.w-8,B.y+B.h-5]);scene(B,F);barres(H-10-bh,bh,F);
+  const z=x=>fr(x,1)+' N',th='θ = '+fr(s.th,1)+'°',mt='m = '+fz(s.m,1)+' kg';let b,t2;const du=duo(F.tan,s.mus),dc=duo(F.tan,s.muc);
+  if(demo.on){
+    if(q===0){b=[['À quel angle le bloc part-il ?',C.ink]];t2='on soulève doucement la planche';}
+    else if(q===1||q===4){b=[[th,C.orange],['il tient',C.green]];t2=mob?['le frottement compense mg·sin θ :',fr(F.mot,1)+' N, pour un maximum de '+z(F.mx)]:'le frottement compense mg·sin θ = '+z(F.mot)+' (maximum : '+z(F.mx)+')';}
+    else if(q===2){b=[['Il part à 21,8°',C.red]];t2=mob?['le frottement ne suit plus :','tan θ = μ_{s} = 0,40']:'le frottement ne peut plus suivre : tan θ = μ_{s} = 0,40';}
+    else if(q===3){b=[['Et deux fois plus lourd ?',C.ink]];t2='un bloc de 4 kg, même bois, même planche';}
+    else{b=[['4 kg : encore 21,8°',C.red]];t2=mob?['les deux forces doublent :','m se simplifie, tan θ = μ_{s}']:'les deux forces doublent, m se simplifie : tan θ = μ_{s}';}}
+  else if(et==='tenu'){b=[['Tu tiens le bloc',C.blue]];t2='lâche-le pour voir s’il reste en place';}
+  else if(et==='glisse'){const fr_=F.a<-1e-6;b=[[fr_?'Il ralentit':'Il glisse',C.red],['a = '+fr(F.a,2)+' m/s²',C.ink,.8]];t2=F.part?'tan θ = '+du[0]+' > μ_{s} = '+du[1]:fr_?'déjà lancé : tan θ = '+dc[0]+' < μ_{c} = '+dc[1]:'déjà lancé : tan θ = '+dc[0]+' ≥ μ_{c} = '+dc[1];}
+  else if(et==='butee'){b=[['Il a glissé jusqu’en bas',C.red]];t2=F.part?'tan θ = '+du[0]+' > μ_{s} = '+du[1]:'la butée l’arrête';}
+  else{b=[['Il tient',C.green],[th,C.orange,.8]];t2='tan θ = '+du[0]+' ≤ μ_{s} = '+du[1]+' : le frottement compense';if(mob)t2=['tan θ = '+du[0]+' ≤ μ_{s} = '+du[1]+' :','le frottement compense mg·sin θ'];}
+  head(b,t2,mob&&q===0&&demo.on?'':mt,C.ink,hh);
+  setHTML($('info'),'θ = '+fr(s.th,1)+'° ; tan θ '+(demo.on&&q===2||demo.on&&q===5?'= 0,40':'≈ '+fr(F.tan,2))+' &nbsp;·&nbsp; N = mg·cos θ ≈ '+z(F.N)+' &nbsp;·&nbsp; mg·sin θ ≈ '+z(F.mot)+' &nbsp;·&nbsp; frottement maximal μₛ·N ≈ '+z(F.mx)+(demo.on&&cache?'':'<br><b style="color:#a32d2d">Angle limite : θ = arctan μₛ ≈ '+fr(Math.atan(s.mus)/DEG,1)+'°</b> pour n’importe quelle masse. Une fois en mouvement, il subit μ<sub>c</sub>·N ≈ '+z(s.muc*F.N)+(F.a>0?' et accélère : a = g·(sin θ − μ<sub>c</sub>·cos θ) ≈ <b>'+fr(F.a,2)+' m/s²</b>':'')+'.'));}
 
-  const th=thDeg*Math.PI/180, c=Math.cos(th), s=Math.sin(th);
-  const size=SIZE();
-  // la rampe occupe toute la largeur utile ; à forte pente c'est la hauteur qui limite
-  const kF=Math.max(3.2,Math.min(4.6,H/110)), cap=H*0.24;
-  const A=f=>Math.min(f*kF,cap);
-  // sol placé assez haut pour que le poids (flèche vers le bas) reste dans le cadre
-  const O={x:Math.max(40,W*0.06),y:H-Math.max(46,A(m*g)*0.8+24)};
-  LABELS=[];
-  Lslope=Math.min((W-O.x-40)/c,(O.y-70)/s);
-  // canvas plus haut que la scène (téléphone) : on recentre la scène sous le panneau
-  {const top=O.y-Lslope*s-size-A(m*g*c)-30, free=top-132; if(free>0){O.y-=free*0.5;Lslope=Math.min((W-O.x-40)/c,(O.y-70)/s);}}
-  // panneau « qui gagne ? » : coin libre (gauche si la rampe monte à droite, sinon droite) ; sur téléphone la rampe passe sous le panneau
-  const pw=Math.min(268,W-28);
-  if(W<600)Lslope=Math.min(Lslope,(O.y-150)/s);
-  const pxX=(W>=600&&O.x+Lslope*c<W-pw-60)?W-pw-14:14, pxY=14;
-  if(!init){d=Lslope*0.72;init=true;}
-  d=Math.min(d,Lslope-size*0.6);
-  const t={x:c,y:-s};              // vers le haut de la pente
-  const n={x:-s,y:-c};             // normale sortante
-  const T={x:O.x+Lslope*c,y:O.y-Lslope*s};
-  const C={x:O.x+Lslope*c,y:O.y};
-  G={O,t,n,c,s,th,size};
-
-  // sol
-  ctx.lineCap='round';ctx.strokeStyle='#b9c2cd';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(12,O.y);ctx.lineTo(W-12,O.y);ctx.stroke();
-  ctx.strokeStyle='#e9edf2';ctx.lineWidth=1.2;
-  for(let x=20;x<W-12;x+=14){ctx.beginPath();ctx.moveTo(x,O.y+1);ctx.lineTo(x-8,O.y+9);ctx.stroke();}
-  // rampe
-  {const gr=ctx.createLinearGradient(0,T.y,0,O.y);gr.addColorStop(0,'#eef2f7');gr.addColorStop(1,'#f7f9fb');ctx.fillStyle=gr;}ctx.strokeStyle='#a9b4c1';ctx.lineWidth=2;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(O.x,O.y);ctx.lineTo(C.x,C.y);ctx.lineTo(T.x,T.y);ctx.closePath();ctx.fill();ctx.stroke();
-  // graduations le long de la pente (tous les 10 %)
-  ctx.strokeStyle='#c4ccd6';ctx.lineWidth=1.2;
-  for(let q=0.1;q<1;q+=0.1){const bx=O.x+Lslope*q*c,by=O.y-Lslope*q*s;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-n.x*7,by-n.y*7);ctx.stroke();}
-  // angle θ
-  ctx.strokeStyle=ORANGE;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(O.x,O.y,46,0,-th,true);ctx.stroke();
-  tag('θ = '+thDeg+'°',O.x+76*Math.cos(-th/2)+14,O.y+60*Math.sin(-th/2),ORANGE,'700 13px');
-
-  // physique : glisse si tanθ > μs
-  const N=m*g*c, driving=m*g*s, Fsmax=mus*N;
-  const willSlide=Math.tan(th)>mus+1e-9;
-  if(!drag && !sliding && willSlide) sliding=true;
-  let Ff,a=0;
-  if(drag){Ff=0;}
-  else if(sliding){a=g*(s-muc*c);Ff=muc*N;}
-  else {Ff=driving;}
-
-  const surf={x:O.x+d*c, y:O.y-d*s};
-  const BC={x:surf.x+n.x*(size/2), y:surf.y+n.y*(size/2)};
-  G.BC=BC;
-
-  // décomposition du poids (pointillés) — étiquettes écartées des flèches pleines
-  // composantes du poids (pointillés) : mg·sinθ part vers le bas-gauche, mg·cosθ vers le bas-droite
-  arrow(BC.x,BC.y,-t.x*A(driving),-t.y*A(driving),GREEN,'mg·sinθ',2,[5,4],{dx:-6,dy:12,al:'right'});
-  arrow(BC.x,BC.y,-n.x*A(m*g*c),-n.y*A(m*g*c),ORANGE,'mg·cosθ',2,[5,4],{dx:8,dy:6,al:'left'});
-  // forces réelles
-  arrow(BC.x,BC.y,0,A(m*g),INK,'P = mg',3,null,{dx:-9,dy:-4,al:'right'});
-  arrow(BC.x,BC.y,n.x*A(N),n.y*A(N),BLUE,'N',3);
-  if(Ff>0.2)arrow(BC.x,BC.y,t.x*A(Ff),t.y*A(Ff),RED,sliding?'Ff cinétique':'Ff statique',3,null,{dx:6,dy:-12,al:'left'});
-  if(sliding&&vel>0.2)arrow(surf.x+n.x*(size+14)+t.x*size*0.5,surf.y+n.y*(size+14)+t.y*size*0.5,-t.x*Math.min(vel*4,70),-t.y*Math.min(vel*4,70),GREEN_D,'v',2.4,null,{dx:-8,dy:-8,al:'right'});
-
-  // bloc (aligné à la pente)
-  ctx.save();ctx.translate(surf.x,surf.y);ctx.rotate(-th);
-  ctx.shadowColor='rgba(12,31,46,.18)';ctx.shadowBlur=drag?16:6;ctx.shadowOffsetY=drag?6:2;
-  {const gb=ctx.createLinearGradient(0,-size,0,0);gb.addColorStop(0,drag||hover?'#e2effc':'#f1f7fd');gb.addColorStop(1,drag||hover?'#c9e0f7':'#d9e9f9');ctx.fillStyle=gb;}ctx.strokeStyle=BLUE_D;ctx.lineWidth=2.2;ctx.lineJoin='round';
-  ctx.beginPath();ctx.roundRect(-size/2,-size,size,size,8);ctx.fill();ctx.shadowColor='transparent';ctx.stroke();
-  ctx.fillStyle=BLUE_D;ctx.font='800 14px Mulish,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(m+' kg',0,-size/2);ctx.textBaseline='alphabetic';
-  ctx.restore();
-  LABELS.forEach(l=>tag(...l));
-
-  // panneau « qui gagne ? » en haut à gauche, au-dessus du pied de la rampe (zone toujours libre)
-    ctx.save();
-  ctx.fillStyle='#fff';ctx.strokeStyle='#e3e7ed';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(pxX,pxY,pw,104,8);ctx.fill();ctx.restore();ctx.strokeStyle='#e3e7ed';ctx.stroke();
-  ctx.textAlign='left';ctx.font='700 13px Mulish,system-ui,sans-serif';
-  ctx.fillStyle=drag?BLUE_D:sliding?DRED:GREY;
-  ctx.fillText(drag?'Tu tiens le bloc':sliding?'Ça glisse  (tan θ > μₛ)':'Immobile  (tan θ ≤ μₛ)',pxX+12,pxY+22);
-  const bmax=m*g, bx=pxX+100, bw=pw-114;
-  ctx.font='700 12px Mulish,system-ui,sans-serif';
-  ctx.fillStyle=GREEN_D;ctx.textAlign='right';ctx.fillText('mg·sinθ',pxX+90,pxY+49);
-  const bar=(y,f,col)=>{ctx.fillStyle='#e9edf2';ctx.beginPath();ctx.roundRect(bx,y,bw,10,5);ctx.fill();if(f>0){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(bx,y,Math.max(10,f*bw),10,5);ctx.fill();}};
-  bar(pxY+40,driving/bmax,GREEN);
-  ctx.fillStyle=DRED;ctx.textAlign='right';ctx.fillText('μₛ·mg·cosθ',pxX+90,pxY+71);
-  bar(pxY+62,Math.min(1,Fsmax/bmax),RED);
-  ctx.textAlign='left';ctx.font='700 12px Mulish,system-ui,sans-serif';
-  ctx.fillStyle=sliding?DRED:GREEN_D;
-  ctx.fillText(sliding?'moteur > frottement max → glisse':'frottement max ≥ moteur → tient',pxX+12,pxY+92);
-
-  document.getElementById('info').innerHTML=
-    'θ = '+thDeg+'° , tan θ = '+Math.tan(th).toFixed(2)+' &nbsp;|&nbsp; μₛ = '+mus.toFixed(2)+
-    ' → <b style="color:'+DRED+'">angle critique θc = arctan(μₛ) = '+(Math.atan(mus)*180/Math.PI).toFixed(0)+'°</b> &nbsp;|&nbsp; '+
-    'N = mg·cosθ = '+N.toFixed(1)+' N &nbsp;|&nbsp; '+
-    (drag?'<b style="color:'+BLUE_D+'">bloc tenu à la main</b>':sliding?('<b style="color:'+DRED+'">a = g(sinθ − μc·cosθ) = '+a.toFixed(2)+' m/s²</b>'):('<b style="color:'+GREEN_D+'">Ff = mg·sinθ = '+driving.toFixed(1)+' N (statique)</b>'));
-
-  // évolution
-  const dt=0.016;
-  if(sliding&&!drag){
-    vel+=a*dt*3.2;
-    if(vel<=0){vel=0;sliding=Math.tan(th)>mus;}
-    d-=vel*dt*8;
-    if(d<size*1.8){d=size*1.8;vel=0;sliding=false;}   // le bloc s'arrête au pied de la rampe
-  }
-  requestAnimationFrame(draw);
-}
-
-// --- saisir le bloc et le faire glisser le long de la pente (souris + tactile) ---
-function pt(e){const r=cv.getBoundingClientRect();const q=e.touches?e.touches[0]:e;return {x:q.clientX-r.left,y:q.clientY-r.top};}
-function onBlock(p){if(!G)return false;return Math.hypot(p.x-G.BC.x,p.y-G.BC.y)<G.size*0.85;}
-function moveTo(p){const {O,c,s,size}=G;const proj=(p.x-O.x)*c-(p.y-O.y)*s; // projection sur la pente
-  d=Math.max(size*1.8,Math.min(Lslope-size*0.6,proj));}
-cv.style.cursor='default';cv.style.touchAction='none';
-cv.addEventListener('pointerdown',e=>{const p=pt(e);if(onBlock(p)){drag=true;sliding=false;vel=0;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';}});
-cv.addEventListener('pointermove',e=>{const p=pt(e);if(drag){moveTo(p);}else{hover=onBlock(p);cv.style.cursor=hover?'grab':'default';}});
-const release=()=>{if(drag){drag=false;vel=0;sliding=Math.tan(G.th)>mus;cv.style.cursor='grab';}};
-cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
-draw();
+/* ---------- mouvement ---------- */
+function tick(dt){if(demo.on){joue(demo.t%LOOP);if(demo.on){su=16;sync();}return;}
+  const F=phys(),h=dt*LENT;d=clamp(d,dmin(),dmax());
+  if(et==='repos'){vel=0;if(F.part)et='glisse';voile=Math.min(1,voile+dt*3);}
+  else if(et==='glisse'){voile=Math.min(1,voile+dt*3);vel+=F.a*h;if(vel<=0){vel=0;if(!F.part)et='repos';}d-=vel*h;if(d<=dmin()){d=dmin();vel=0;et='butee';attente=0;}}
+  else if(et==='butee'){attente+=dt;if(attente>1.1)voile=Math.max(0,1-(attente-1.1)*3);if(attente>1.5){d=D0;et='repos';voile=0;}}
+  const w=Math.max(F.mot,F.mx);const c=w<=15.5?16:w<=23.5?24:40;su+=(c-su)*Math.min(1,dt*8);if(Math.abs(su-c)<.05)su=c;}
+function stop(){if(demo.on){s.th=Math.round(s.th*10)/10;voile=1;if(et==='glisse'&&!phys().part&&vel<.01)et='repos';}demo.stop();}
+function sync(){$('th').value=s.th;$('ma').value=s.m;$('mus').value=s.mus;$('muc').value=s.muc;$('thv').textContent=fr(s.th,1)+'°';$('mav').textContent=fz(s.m,1)+' kg';$('musv').textContent=fr(s.mus,2);$('mucv').textContent=fr(s.muc,2);}
+$('th').addEventListener('input',e=>{const v=+e.target.value;stop();s.th=v;sync();});
+$('ma').addEventListener('input',e=>{const v=+e.target.value;stop();s.m=v;sync();});
+$('mus').addEventListener('input',e=>{const v=+e.target.value;stop();s.mus=v;if(s.muc>v)s.muc=v;sync();});
+$('muc').addEventListener('input',e=>{const v=+e.target.value;stop();s.muc=Math.min(v,s.mus);sync();});
+const haut=()=>{d=D0;vel=0;et='repos';voile=1;};
+$('bRep').onclick=()=>{stop();haut();sync();};$('bRaz').onclick=()=>{stop();Object.assign(s,DEF);haut();sync();};$('bDemo').onclick=()=>{demo.start();};
+pointer((p,touch)=>{if(!G.end)return null;
+  if(near(p,G.end[0],G.end[1],touch?30:20))return{down(){stop();},move(o){s.th=clamp(Math.round(Math.atan2(G.O[1]-o.y,Math.max(1,o.x-G.O[0]))/DEG*10)/10,3,55);sync();}};
+  if(near(p,G.c0[0],G.c0[1],G.sz*.75+(touch?8:0))){let off=0;const pr=o=>((o.x-G.O[0])*G.c-(o.y-G.O[1])*G.si)/G.Lp;return{down(o){stop();et='tenu';vel=0;voile=1;off=d-pr(o);},move(o){d=clamp(pr(o)+off,dmin(),dmax());},up(){et='repos';vel=0;}};}
+  return null;});
+sync();window.__pi={get:()=>({s:Object.assign({},s),d,vel,et,F:phys(),G,q}),haut};
+run(tick,draw);
+})();
 </script>
 </section></main>
 <aside class="sfa-side">

@@ -373,7 +373,7 @@ SFA.sim({
   resume:"Chaque point pousse r vers +1 ou vers −1. Un lien très net peut donner r ≈ 0 s'il n'est pas linéaire.",
   but:"La croix passe par les deux moyennes. Un point bleu (les deux valeurs au-dessus, ou les deux au-dessous de leur moyenne) pousse r vers +1, un point orange vers −1. Attrape un point et déplace-le : son rectangle montre son poids. Change la forme du nuage et le bruit.",
   aRetenir:"r ∈ [−1 ; 1] mesure uniquement la force du lien linéaire ; r² est la part de variance de y expliquée par la droite. r = 0 n'implique pas l'indépendance.",
-  piege:"Un seul point extrême peut créer ou détruire une corrélation. Mélanger deux sous-groupes peut inverser le signe de r.",
+  piege:"Un seul point extrême peut créer ou détruire une corrélation. Mélanger deux sous-groupes peut inverser le signe de r. Et une corrélation, même forte, ne prouve pas une cause.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.8, T0 = 0, G = {}, mv = {}, nm = 0, drag = -1, sur = -1, wake = 5, P = [], C = [], zx = 1.3, zy = 1.9;
     function reset(){ demo.stop(); mv = {}; nm = 0; drag = sur = -1; wake = 4; }
@@ -808,7 +808,7 @@ SFA.sim({
     function drive(t){ var w = D.ease(D.u(t, 8.8, 11)); v = {b0:D.lerp(-1, O0, w), b1:D.lerp(0.2, O1, w), x:va(t, [[0, 3], [2.4, 6], [15.9, 6], [17.1, 7], [20.2, 7], [21.2, 6]]), u:D.ease(D.u(t, 7.4, 8.6))}; b0.set(Math.round(v.b0 * 10) / 10); b1.set(Math.round(v.b1 * 100) / 100); x0.set(Math.round(v.x * 4) / 4); }
     var p6 = sg(O0 + O1 * 6), p7 = sg(O0 + O1 * 7), f2 = function(z){ return D.fx(z, 2); }, pc0 = function(p){ return D.fx(p * 100, 0) + " %"; };
     var TI = [[0, "Biomarqueur à 6 : quel risque ?"],
-      [3.2, [["Avec une droite : "], [pc0(lin.a * 12 + lin.b) + " de risque !", "RO"]], ["impossible : une probabilité s'arrête à 100 %", "une probabilité s'arrête à 100 %"]],
+      [3.2, [["À 12, une droite donne "], [pc0(lin.a * 12 + lin.b) + " !", "RO"]], ["impossible : une probabilité s'arrête à 100 %", "une probabilité s'arrête à 100 %"]],
       [7.3, [["Un S "], ["reste entre 0 et 100 %", "BL"]]],
       [11.4, [["Le mieux ajusté donne "], [pc0(p6), "BL"]], ["la courbe qui rend les 40 cas les plus vraisemblables", "la plus vraisemblable pour les 40 cas"]],
       [15.7, [["Une unité de plus : "], ["cote × " + f2(Math.exp(O1)), "OR"]], ["risque ÷ non-risque passe de " + f2(p6 / (1 - p6)) + " à " + f2(p7 / (1 - p7))]],
@@ -822,7 +822,7 @@ SFA.sim({
     function zt(B0, B1, fin){ return [["*z*", "EN"], [" = ", "EN"], [D.nz(B0, 1), "VE"], [B1 < 0 ? " − " : " + ", "EN"], [D.nz(Math.abs(B1), 2), "OR"], fin ? [" × " + fin, "EN"] : [" *x*", "EN"]]; }
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI); if (!on) v = {b0:+b0.value, b1:+b1.value, x:+x0.value, u:1}; var B0 = v.b0, B1 = v.b1, z = B0 + B1 * v.x, p = sg(z), L = ll(B0, B1), opt = L >= LM - 0.1, fl = function(x){ return lin.a * x + lin.b; }, fn = function(x){ return v.u >= 1 ? sg(B0 + B1 * x) : D.lerp(fl(x), sg(B0 + B1 * x), v.u); };
       M.page(ctx, W, H); if (on){ ctx.save(); if (!h[2]) ctx.translate(0, 10); M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.25)); ctx.restore(); }
-      else M.head(ctx, W, [["*x* = " + D.nz(v.x, 2) + " : "], [(p > 0.995 && p < 1 ? "plus de 99 %" : p < 0.005 ? "moins de 1 %" : pc0(p)) + " de risque", "BL"]], opt ? ["c'est l'ajustement du maximum de vraisemblance", "maximum de vraisemblance"] : ["glisse les poignées pour coller aux 40 patients", "glisse les poignées"]);
+      else M.head(ctx, W, [["*x* = " + D.nz(v.x, 2) + " : "], [(p > 0.995 && p < 1 ? "plus de 99 %" : p < 0.005 ? "moins de 1 %" : pc0(p)) + " de risque", "BL"]], opt ? ["la vraisemblance est à son maximum, à 0,1 près", "vraisemblance maximale, à 0,1 près"] : ["glisse les poignées pour coller aux 40 patients", "glisse les poignées"]);
       /* ---- équation ---- */
       var s = mob ? 25 : 30, eqs = {s:s, mx:W - 34}, ye = 122, log = [["*p*", "BL"], [" = ", "EN"], {f:[["1"], ["1 + e^{−*z*}"]]}, ["   ", "EN"]], E;
       if (!on || (t >= 7.3 && t < 11.4)) E = [0, log.concat(zt(Math.round(B0 * 10) / 10, Math.round(B1 * 100) / 100))]; else if (t < 3.2) E = [0, [["*p*", "BL"], [" = ?", "EN"]]]; else if (t < 7.3) E = [3.2, [["*p*", "RO"], [" = 0,0987 × 12 − 0,0308 ≈ ", "EN"], ["1,15", "RO"]]];
@@ -852,7 +852,7 @@ SFA.sim({
       M.leg(ctx, W, H - 20, [["*β*_{0} : décale", "VE"], ["*β*_{1} : raidit", "OR"], ["*p* : probabilité", "BL"]], mob ? 14.5 : 16); V.end();
       if (on && t < 7.3){ [0, 1, 2, 3, 4].forEach(function(q){ ro.set(q, "?"); }); nt("40 patients fictifs : 19 ont eu une complication. On cherche la probabilité de complication pour chaque valeur du biomarqueur."); return; }
       ro.set(0, (p > 0.9999 ? "> 99,9" : "≈ " + D.fx(100 * p, 1)) + " %"); ro.set(1, p > 0.9999 ? "> 10 000" : "≈ " + f2(p / (1 - p))); ro.set(2, "≈ " + f2(Math.exp(B1))); ro.set(3, Math.abs(B1) < 1e-9 ? "—" : (Math.abs(-B0 / B1 * 100 - Math.round(-B0 / B1 * 100)) < 1e-6 ? "" : "≈ ") + f2(-B0 / B1)); ro.set(4, "≈ " + D.fx(L, 1));
-      nt(opt ? "Ajustement du maximum de vraisemblance : z = ln(odds) = " + D.nz(O0, 1) + " + " + D.nz(O1, 2) + " x. Chaque unité de biomarqueur multiplie les odds par e^" + D.nz(O1, 2) + " ≈ " + f2(Math.exp(O1)) + "." : cmp.value ? "La droite rouge sort de [0 ; 1] : une « probabilité » négative ou supérieure à 1 n'a pas de sens. La sigmoïde reste dans [0 ; 1]." : "z = ln(odds) = β₀ + β₁x. Rapproche la log-vraisemblance de son maximum (" + D.fx(LM, 1) + ") en glissant le centre (poignée verte, 50 %) et la pente (poignée orange, 90 %).", opt ? "ok" : ""); }
+      nt(opt ? "Vraisemblance maximale, à 0,1 près. Le maximum est en z = ln(odds) = " + D.nz(O0, 1) + " + " + D.nz(O1, 2) + " x : là, chaque unité de biomarqueur multiplie les odds par e^" + D.nz(O1, 2) + " ≈ " + f2(Math.exp(O1)) + "." : cmp.value ? "La droite rouge sort de [0 ; 1] : une « probabilité » négative ou supérieure à 1 n'a pas de sens. La sigmoïde reste dans [0 ; 1]." : "z = ln(odds) = β₀ + β₁x. Rapproche la log-vraisemblance de son maximum (" + D.fx(LM, 1) + ") en glissant le centre (poignée verte, 50 %) et la pente (poignée orange, 90 %).", opt ? "ok" : ""); }
     k.draw(function(){ wake = Math.max(wake, 2); render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }

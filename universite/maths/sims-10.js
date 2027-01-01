@@ -740,49 +740,93 @@ var FL = {
   lin:{nom:"f(x ; y) = x + 2y", f:function(x, y){ return x + 2 * y; }, g:function(x, y){ return [1, 2]; }},
   quad:{nom:"f(x ; y) = x² + 2y²", f:function(x, y){ return x * x + 2 * y * y; }, g:function(x, y){ return [2 * x, 4 * y]; }}
 };
+/* <v8 um-c10-lagrange> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la courbe de niveau de f monte, coupe la contrainte, la touche, puis la rate ; au contact les deux gradients s'alignent et l'égalité se complète */
+var M = D.M, H = 620, f2 = function(v){ return D.nz(v, 2); };
+var EF = {xy:"*x*·*y*", lin:"*x* + 2*y*", quad:"*x*^{2} + 2*y*^{2}"}, EG = {cer:"*x*^{2} + *y*^{2}", dro:"*x* + *y*", ell:"*x*^{2}/4 + *y*^{2}"}, NG = {cer:"cercle", dro:"droite", ell:"ellipse"}, AR = {cer:"le cercle", dro:"la droite", ell:"l'ellipse"};
 SFA.sim({
   id:"um-c10-lagrange", ch:"c10", titre:"Extremum sous contrainte : quand ∇f est parallèle à ∇g", tag:"Extrema liés",
-  resume:"Sur une contrainte g = c, f est extrême là où les gradients sont parallèles : la courbe de niveau de f est tangente à la contrainte.",
-  but:"Fais glisser le point le long de la contrainte (curseur ou animation). Le graphe du bas montre la valeur de f sur la contrainte ; ses extrema (points rouge = maximum, bleu = minimum) coïncident avec les positions où ∇f (rouge) et ∇g (bleu) sont parallèles, c'est-à-dire où la courbe de niveau de f (blanc) touche la contrainte (noir) sans la traverser.",
-  aRetenir:"Pour optimiser f(x ; y) sous la contrainte g(x ; y) = c, on cherche les points où ∇f = λ∇g (λ = multiplicateur de Lagrange), avec g = c. Trois équations, trois inconnues (x, y, λ). Exemple : maximiser xy sur x² + y² = 2 donne x = y = 1, λ = ½, f = 1.",
+  resume:"Sur une contrainte g = c, f est extrême là où les gradients sont parallèles : la courbe de niveau de f touche la contrainte sans la traverser.",
+  but:"Glisse le point le long de la contrainte bleue, sur la figure ou sur la courbe du bas. La courbe orange est le niveau de f qui passe par ce point : tant qu'elle traverse la contrainte, on peut encore monter. Là où elle la touche seulement, ∇f et ∇g sont alignés : c'est un maximum (rouge) ou un minimum (vert).",
+  aRetenir:"Pour optimiser f(x ; y) sous la contrainte g(x ; y) = c, on cherche les points où ∇f = λ∇g (λ = multiplicateur de Lagrange), avec g = c. Trois équations, trois inconnues (x, y, λ). Exemple : maximiser xy sur x² + y² = 1 donne x = y = √2/2 ≈ 0,71, λ = ½ et f = ½ (aussi en x = y = −√2/2).",
   piege:"∇f = λ∇g donne les candidats, pas leur nature : il faut comparer les valeurs de f en chaque candidat (ou étudier f sur la contrainte). Si ∇g = 0 quelque part sur la contrainte, la méthode peut manquer des extrema. Sur une contrainte non bornée (droite), il peut n'y avoir qu'un extremum (le minimum) et pas de maximum.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:1.2}), P = null, h1 = 0, L = 3.2, LL = 3.2, GP = null, own = "";
-    var fsel = k.select("Fonction à optimiser f", [["xy", FL.xy.nom], ["lin", FL.lin.nom], ["quad", FL.quad.nom]], "xy"), csel = k.select("Contrainte g = c", [["cer", "Cercle x² + y² = r²"], ["dro", "Droite x + y = 2r"], ["ell", "Ellipse x²/4 + y² = r²"]], "cer");
-    var rs = k.slider("Taille r de la contrainte", 0.4, 1.5, 0.05, 1, ""), sp = k.slider("Position du point sur la contrainte", 0, 100, 0.5, 12, "%");
-    var lp = k.loop(function(dt){ var v = sp.value + 14 * dt; if (v > 100) v = 0; sp.set(v); k.redraw(); }); k.button("▶ Parcourir la contrainte", function(){ if (lp.running) lp.pause(); else lp.play(); }, true);
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = "", wake = 5, pos = 12, tour = false, CC = {}, CG = {};
+    var fsel = k.select("Fonction à optimiser f", [["xy", FL.xy.nom], ["lin", FL.lin.nom], ["quad", FL.quad.nom]], "xy", function(){ stop(1); }), csel = k.select("Contrainte g = c", [["cer", "Cercle x² + y² = r²"], ["dro", "Droite x + y = 2r"], ["ell", "Ellipse x²/4 + y² = r²"]], "cer", function(){ stop(1); });
+    var rs = k.slider("Taille r de la contrainte", 0.4, 1.5, 0.05, 1, "", function(){ stop(1); }), sp = k.slider("Position du point sur la contrainte", 0, 100, 0.5, 12, "%", function(){ demo.stop(); tour = false; pos = colle(+sp.value, 0.3); wake = 2; });
+    k.button("▶ Parcourir la contrainte", function(){ stop(1); tour = !tour; }, true); k.button("Aller à l'extremum suivant", function(){ stop(1); tour = false; var L = crit().K.map(function(z){ return z.s * 100; }); if (!L.length) return; var n = L.filter(function(z){ return z > pos + 0.2; })[0]; pos = n == null ? L[0] : n; sp.set(Math.round(pos * 2) / 2); });
     var tl = k.toggle("Courbe de niveau de f par le point", true), tg = k.toggle("Gradients ∇f et ∇g", true);
-    var ro = k.readouts(["f au point", "∇f", "∇g", "∇f ∥ ∇g ?", "Maximum de f sur la contrainte", "Minimum de f sur la contrainte"]); var nt = k.note("", "ok");
-    function cp(s){ var ty = csel.value, r = rs.value; if (ty === "cer"){ var a = 2 * PI * s; return {x:r * Math.cos(a), y:r * Math.sin(a), g:[2 * r * Math.cos(a), 2 * r * Math.sin(a)]}; } if (ty === "ell"){ var b = 2 * PI * s, x = 2 * r * Math.cos(b), y = r * Math.sin(b); return {x:x, y:y, g:[x / 2, 2 * y]}; } var u = -LL * 1.05 + 2 * LL * 1.05 * s; return {x:r + u, y:r - u, g:[1, 1]}; }
-    function closed(){ return csel.value !== "dro"; }
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, p){ if (t === "down") own = p.y > h1 ? "g" : "m"; if ((t === "down" || t === "drag") && own === "g" && GP){ sp.set(Math.max(0, Math.min(100, (p.x - GP.bx) / GP.bw * 100))); k.redraw(); } if ((t === "down" || t === "drag") && own === "m" && P){ var b = 1e9, bs = 0, i; for (i = 0; i <= 400; i++){ var q = cp(i / 400), d = Math.hypot(P.X(q.x) - p.x, P.Y(q.y) - p.y); if (d < b){ b = d; bs = i / 4; } } sp.set(bs); k.redraw(); } if (t === "up") own = ""; });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, fk = fsel.value, fo = FL[fk], s = sp.value / 100; L = csel.value === "cer" ? 2.2 : 3.2; var zr = zrange("L" + fk + L, {f:fo.f, L:L}); h1 = Math.round(H * 0.64); var i;
-      P = mapP(c, 0, 0, W, h1, L); heat(c, P, fo.f, L, zr, "L" + fk + L + "|h"); var Zg = gridVals(fo.f, L, 64);
-      var pt = cp(s), fp = fo.f(pt.x, pt.y), gf = fo.g(pt.x, pt.y);
-      for (i = 1; i < 10; i++) drawSegs(c, P, segsAt(Zg, L, 64, zr[0] + (zr[1] - zr[0]) * i / 10), "rgba(255,255,255,.35)", 1);
-      if (tl.value){ drawSegs(c, P, segsAt(Zg, L, 64, fp), "#fff", 3.6); drawSegs(c, P, segsAt(Zg, L, 64, fp), C.ink, 1.3); }
-      mapFrame(c, P, L); ctx.save(); ctx.beginPath(); ctx.rect(P.X(-L), P.Y(L), P.X(L) - P.X(-L), P.Y(-L) - P.Y(L)); ctx.clip(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); for (i = 0; i <= 300; i++){ var q = cp(i / 300); if (i) ctx.lineTo(P.X(q.x), P.Y(q.y)); else ctx.moveTo(P.X(q.x), P.Y(q.y)); } ctx.stroke(); ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
-      /* candidats : ∇f ∥ ∇g */
-      var N = 400, cr = [], fv = []; for (i = 0; i <= N; i++){ var qq = cp(i / N), g1 = fo.g(qq.x, qq.y); cr.push(g1[0] * qq.g[1] - g1[1] * qq.g[0]); fv.push(fo.f(qq.x, qq.y)); }
-      var cands = []; for (i = 0; i < N; i++){ if (cr[i] === 0 || cr[i] * cr[i + 1] < 0){ var tt = cr[i] === 0 ? i : i + cr[i] / (cr[i] - cr[i + 1]); var sc = tt / N, qc = cp(sc), fcv = fo.f(qc.x, qc.y), ds = 0.004, sA = sc - ds, sB = sc + ds; if (closed()){ sA = (sA + 1) % 1; sB = sB % 1; } var qa = cp(sA), qb = cp(sB), fa = fo.f(qa.x, qa.y), fb = fo.f(qb.x, qb.y); var typ = (fa < fcv && fb < fcv) ? "M" : (fa > fcv && fb > fcv) ? "m" : "n"; if (!cands.some(function(z){ return Math.abs(z.s - sc) < 0.01 || (closed() && Math.abs(Math.abs(z.s - sc) - 1) < 0.01); })) cands.push({s:sc, x:qc.x, y:qc.y, f:fcv, t:typ}); } }
-      cands.forEach(function(z){ var col = z.t === "M" ? C.red : z.t === "m" ? C.blue : C.grey; D.dot(c, P.X(z.x), P.Y(z.y), 8.5, "#fff"); D.dot(c, P.X(z.x), P.Y(z.y), 6, col); });
-      var ng = Math.hypot(gf[0], gf[1]), gg = Math.hypot(pt.g[0], pt.g[1]), la = L * 0.32;
-      if (tg.value){ if (ng > 1e-9) arrowMap(c, P, pt.x, pt.y, pt.x + gf[0] / ng * la, pt.y + gf[1] / ng * la, C.red, 3.4, "∇f"); if (gg > 1e-9) arrowMap(c, P, pt.x, pt.y, pt.x + pt.g[0] / gg * la * 0.75, pt.y + pt.g[1] / gg * la * 0.75, "#2563eb", 3, "∇g"); }
-      D.dot(c, P.X(pt.x), P.Y(pt.y), 8, "#fff"); D.dot(c, P.X(pt.x), P.Y(pt.y), 5.2, C.amber);
-      /* graphe de f le long de la contrainte */
-      var gx = 40, gw = W - 56, gy = h1 + 22, gh = H - h1 - 44, mn = Math.min.apply(null, fv), mx = Math.max.apply(null, fv); GP = {bx:gx, bw:gw}; var pad = (mx - mn) * 0.15 + 0.1, Yg = function(v){ return gy + gh - (v - (mn - pad)) / (mx - mn + 2 * pad) * gh; };
-      ctx.strokeStyle = C.light; ctx.lineWidth = 1; ctx.strokeRect(gx, gy, gw, gh); ctx.strokeStyle = C.violet; ctx.lineWidth = 2.6; ctx.beginPath(); fv.forEach(function(v, j){ var X = gx + j / N * gw, Y = Yg(v); if (j) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.stroke();
-      cands.forEach(function(z){ D.dot(c, gx + z.s * gw, Yg(z.f), 6, z.t === "M" ? C.red : z.t === "m" ? C.blue : C.grey); }); D.dot(c, gx + s * gw, Yg(fp), 6.5, C.amber);
-      D.text(c, "valeur de f le long de la contrainte (position 0 → 100 %)", gx + gw / 2, gy - 9, {size:11, color:C.violet}); D.text(c, F(mx, 2), gx - 4, Yg(mx), {size:10, color:C.grey, align:"right"}); D.text(c, F(mn, 2), gx - 4, Yg(mn), {size:10, color:C.grey, align:"right"});
-      var cs2 = ng * gg > 1e-12 ? (gf[0] * pt.g[1] - gf[1] * pt.g[0]) / (ng * gg) : 0, par = Math.abs(cs2) < 0.03, lam = gg > 1e-9 ? (gf[0] * pt.g[0] + gf[1] * pt.g[1]) / (gg * gg) : 0;
-      ro.set(0, fx(fp, 3)); ro.set(1, "(" + fx(gf[0], 2) + " ; " + fx(gf[1], 2) + ")"); ro.set(2, "(" + fx(pt.g[0], 2) + " ; " + fx(pt.g[1], 2) + ")"); ro.set(3, par ? "oui : λ ≈ " + fx(lam, 2) : "non (sin α = " + fx(cs2, 2) + ")");
-      var Mx = cands.filter(function(z){ return z.t === "M"; }).sort(function(a, b){ return b.f - a.f; })[0], Mn = cands.filter(function(z){ return z.t === "m"; }).sort(function(a, b){ return a.f - b.f; })[0];
-      ro.set(4, Mx ? fx(Mx.f, 3) + " en (" + fx(Mx.x, 2) + " ; " + fx(Mx.y, 2) + ")" : "aucun"); ro.set(5, Mn ? fx(Mn.f, 3) + " en (" + fx(Mn.x, 2) + " ; " + fx(Mn.y, 2) + ")" : "aucun");
-      nt.set(par ? "Les gradients sont parallèles : la courbe de niveau de f est tangente à la contrainte. C'est un candidat extremum (ici " + (cands.length ? "voir les points colorés" : "") + "), avec ∇f = " + fx(lam, 2) + "·∇g." : "Les gradients ne sont pas parallèles : la courbe de niveau traverse la contrainte, on peut donc encore augmenter ou diminuer f en glissant le long d'elle.", "ok");
-    });
+    var demo = D.demo(k, function(){ fsel.set("xy"); csel.set("cer"); rs.set(1); tour = false; drive(0); }), ro = k.readouts(["f au point", "∇f", "∇g", "∇f parallèle à ∇g ?", "Maximum de f sur la contrainte", "Minimum de f sur la contrainte"]), nt = D.note(k);
+    function stop(garde){ if (demo.on) pos = colle(+sp.value, 0.3); demo.stop(); wake = 3; }
+    function cp(s){ var ty = csel.value, r = +rs.value, a = 2 * Math.PI * s, u; if (ty === "cer") return {x:r * Math.cos(a), y:r * Math.sin(a), g:[2 * r * Math.cos(a), 2 * r * Math.sin(a)]}; if (ty === "ell") return {x:2 * r * Math.cos(a), y:r * Math.sin(a), g:[r * Math.cos(a), 2 * r * Math.sin(a)]}; u = 3.36 * (2 * s - 1); return {x:r + u, y:r - u, g:[1, 1]}; }
+    /* points où ∇f est parallèle à ∇g, et valeurs de f le long de la contrainte */
+    function crit(){ var cle = fsel.value + csel.value + rs.value; if (CC.cle === cle) return CC; var fo = FL[fsel.value], N = 720, K = [], F2 = [], m = 1e9, x = -1e9, gm = 0, i, fer = csel.value !== "dro"; function cr(s){ var q = cp(s), g = fo.g(q.x, q.y); return g[0] * q.g[1] - g[1] * q.g[0]; }
+      for (i = 0; i <= N; i++){ var q = cp(i / N), v = fo.f(q.x, q.y), g = fo.g(q.x, q.y); F2.push(v); m = Math.min(m, v); x = Math.max(x, v); if (fer || Math.max(Math.abs(q.x), Math.abs(q.y)) < 2.4) gm = Math.max(gm, Math.hypot(g[0], g[1]), Math.hypot(q.g[0], q.g[1])); }
+      for (i = 0; i < N; i++){ var a = (i - 0.5) / N, b = (i + 0.5) / N, ca = cr(a), cb = cr(b); if (ca * cb < 0){ for (var j = 0; j < 50; j++){ var mi = (a + b) / 2; if (cr(mi) * ca > 0) a = mi; else b = mi; } var s = (a + b) / 2, p = cp(s), f0 = fo.f(p.x, p.y), p1 = cp(s - 0.004), p2 = cp(s + 0.004), d = fo.f(p1.x, p1.y) + fo.f(p2.x, p2.y) - 2 * f0; if (Math.abs(s) < 1e-9) s = 0; K.push({s:s, x:p.x, y:p.y, f:f0, t:d < 0 ? "M" : "m"}); } }
+      CC = {cle:cle, K:K, F:F2, mn:m, mx:x, gm:gm, M:K.filter(function(z){ return z.t === "M"; }).sort(function(a, b){ return Math.abs(b.f - a.f) > 1e-7 ? b.f - a.f : a.s - b.s; })[0], m:K.filter(function(z){ return z.t === "m"; }).sort(function(a, b){ return Math.abs(b.f - a.f) > 1e-7 ? a.f - b.f : a.s - b.s; })[0]}; return CC; }
+    function colle(s, e){ crit().K.concat(csel.value === "dro" ? [] : [{s:1 + (crit().K[0] || {s:2}).s}]).forEach(function(z){ if (Math.abs(z.s * 100 - s) < e && z.s <= 1) s = z.s * 100; }); return s; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ pos = t < 3.3 ? 100 * D.u(t, 0, 3.2) : va(t, [[3.3, 12.5], [19.2, 12.5], [20.6, 4], [21.4, 4], [22.8, 12.5]]); sp.set(Math.round(pos * 2) / 2); }
+    function niveau(t){ return t < 3.3 ? null : va(t, [[3.3, 0.06], [4.4, 0.25], [7.2, 0.25], [8.4, 0.5], [11.4, 0.5], [12.3, 0.65], [14.4, 0.65], [15.2, 0.5]]); }
+    var TI = [[0, [["Sur "], ["le cercle", "BL"], [", jusqu'où monte "], ["*xy*", "OR"], [" ?"]], ""],
+      [4.3, [["*xy* = 0,25", "OR"], [" coupe "], ["le cercle", "BL"]], ["donc il reste des points où *xy* est plus grand"]],
+      [8.3, [["*xy* = 0,5", "OR"], [" touche ", "RO"], ["le cercle", "BL"]], ["sans le traverser, en deux points"]],
+      [12.1, [["*xy* = 0,65", "OR"], [" : trop haut"]], ["plus aucun point du cercle n'y arrive"]],
+      [15.4, [["Au contact, "], ["les flèches s'alignent", "RO"]], ["∇*f* et ∇*g* sont perpendiculaires à la même tangente", "∇*f* et ∇*g* ont la même direction"]],
+      [19.6, [["Ailleurs, elles ne s'alignent pas"]], ["en glissant vers le contact, *xy* augmente encore"]],
+      [23, [["Maximum "], ["*xy* = 0,5", "RO"], [" : là où ∇*f* = *λ* ∇*g*"]], ["en (0,71 ; 0,71) et en (−0,71 ; −0,71)"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), A = G.A, B = G.B; if (!A) return; wake = 6; var q = cp(pos / 100), d = Math.hypot(A.X(q.x) - p.x, A.Y(q.y) - p.y), z = p.y > B.T - 16 ? "b" : p.y > A.T - 10 && p.y < A.B + 10 ? "a" : "";
+      if (type === "move"){ c.cv.style.cursor = z === "b" ? "ew-resize" : d < 24 ? "grab" : z ? "pointer" : "default"; return; } if (type === "down") drag = z; if (type === "up"){ drag = ""; return; }
+      if (drag){ demo.stop(); tour = false; if (drag === "b") pos = colle(D.clamp(B.ix(p.x), 0, 100), 1.1); else { var b = 1e9, s = 0, i; for (i = 0; i <= 800; i++){ var w = cp(i / 800), dd = Math.hypot(A.X(w.x) - p.x, A.Y(w.y) - p.y); if (dd < b){ b = dd; s = i / 8; } } if (b < 90) pos = colle(s, 0.9); } sp.set(Math.round(pos * 2) / 2); } });
+    /* ---- dessin ---- */
+    function part(ctx, o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fn(); ctx.restore(); } }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, fk = fsel.value, gk = csel.value, r = +rs.value, fo = FL[fk], C = crit(), q = cp(pos / 100), fv = fo.f(q.x, q.y), gf = fo.g(q.x, q.y), gg = q.g, nf = Math.hypot(gf[0], gf[1]), ng = Math.hypot(gg[0], gg[1]), sn = (gf[0] * gg[1] - gf[1] * gg[0]) / (nf * ng), par = Math.abs(sn) < 0.004, lam = (gf[0] * gg[0] + gf[1] * gg[1]) / (ng * ng), ici = C.K.filter(function(z){ return Math.abs(z.s * 100 - pos) < 0.05 || Math.abs(z.s * 100 + 100 - pos) < 0.05; })[0];
+      M.page(ctx, W, H); var nv = on && t < 19.2 ? niveau(t) : fv, kv = {cer:r * r, ell:r * r, dro:2 * r}[gk];
+      if (on) M.head(ctx, W, h[1], h[2], [7.2, 11.4, 14.4, 22.6].reduce(function(a, z){ return t > z && h[0] < z ? a * (1 - D.u(t, z, z + 0.3)) : a; }, D.u(t, h[0], h[0] + 0.3))); else M.head(ctx, W, ici ? [[ici.t === "M" ? "Maximum : " : "Minimum : "], ["*f*" + D.sg(fv, 2) + f2(fv), ici.t === "M" ? "RO" : "VE"]] : [["*f*" + D.sg(fv, 3) + D.nz(fv, 3), "OR"], [" : pas un extremum"]], ici ? ["la courbe de niveau touche " + AR[gk] + " sans le traverser".replace("le t", gk === "cer" ? "le t" : "la t"), "le niveau touche " + AR[gk]] : ["la courbe de niveau traverse " + AR[gk] + " : on peut encore monter ou descendre", "le niveau traverse " + AR[gk]]);
+      /* équation : d'abord f et sa contrainte, puis la condition de Lagrange */
+      var e2 = on ? D.u(t, 15.4, 15.9) : 1, mv = on && t < 3.3 ? fv : nv; part(ctx, on ? 1 - D.u(t, 15, 15.3) : 0, function(){ M.eq(ctx, [["*f* = " + EF[fk] + " = ", "OR"], [D.fx(mv, 2), "OR"]], W / 2, 112, {s:mob ? 31 : 36, mx:W - 40}); M.eq(ctx, [["*g* = " + EG[gk] + " = " + f2(kv), "BL"]], W / 2, 150, {s:mob ? 19 : 21, mx:W - 40}); });
+      part(ctx, e2, function(){ M.eq(ctx, [["∇*f*", "OR"], par ? " = " : " ≠ ", ["*λ*", "RO"], " ", ["∇*g*", "BL"]], W / 2, 112, {s:mob ? 36 : 42}); var v2 = function(a){ return "(" + f2(a[0]) + " ; " + f2(a[1]) + ")"; }; M.eq(ctx, [[v2(gf), "OR"], par ? ([gf[0], gf[1], gg[0], gg[1], lam].every(function(z){ return Math.abs(z * 100 - Math.round(z * 100)) < 1e-4; }) ? " = " : " ≈ ") : " ≠ ", par ? [f2(lam), "RO"] : ["*λ*", "RO"], " × ", [v2(gg), "BL"]], W / 2, 151, {s:mob ? 18 : 21, mx:W - 36}); });
+      /* figure */
+      var rx = {cer:Math.max(r, 1) + 0.72, ell:2 * Math.max(r, 1) + 0.7, dro:Math.max(r, 1) * 2 + 0.3}[gk], ry = {cer:Math.max(r, 1) + 0.72, ell:Math.max(r, 1) + 0.72, dro:Math.max(r, 1) * 2 + 0.3}[gk], TT = 184, BB = 470, U = Math.min((BB - TT) / 2 / ry, (W / 2 - 26) / rx), xw = (W / 2 - 26) / U, yw = (BB - TT) / 2 / U, ti = xw > 3.2 ? [-3, -2, -1, 1, 2, 3] : [-2, -1, 1, 2];
+      var A = G.A = M.axes(ctx, {L:26, R:W - 26, T:TT, B:BB, x0:-xw, x1:xw, y0:-yw, y1:yw, xt:ti.filter(function(z){ return Math.abs(z) < xw - 0.15; }).map(function(z){ return [z, ""]; }), yt:ti.filter(function(z){ return Math.abs(z) < yw - 0.1; }).map(function(z){ return [z, ""]; }), nx:"*x*"});
+      /* graduations, un peu décalées pour ne pas toucher la contrainte */
+      ti.forEach(function(z){ var s = z > 0 ? 1 : -1; if (Math.abs(z) < xw - 0.2) M.T(ctx, D.fx(z, 0), A.X(z) + (s > 0 ? 9 : -12), A.ay + 14, {s:14, c:"GR", a:"center"}); if (Math.abs(z) < yw - 0.15) M.T(ctx, D.fx(z, 0), A.ax - 8, A.Y(z) - 11 * s, {s:14, c:"GR", a:"right"}); });
+      function seg(lv, col, w){ var n = 90, cg = fk + xw.toFixed(3); if (CG.k !== cg){ CG.k = cg; CG.Z = gridVals(fo.f, xw, n); } D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T, A.R - A.L, A.B - A.T); ctx.clip(); ctx.strokeStyle = M.col(ctx, col); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); segsAt(CG.Z, xw, n, lv + 1e-9).forEach(function(s){ ctx.moveTo(A.X(s[0]), A.Y(s[1])); ctx.lineTo(A.X(s[2]), A.Y(s[3])); }); ctx.stroke(); ctx.restore(); }); }
+      var pas = D.nice((C.mx - C.mn) / 7), l0; for (l0 = Math.ceil(C.mn * 1.6 / pas - 1) * pas; l0 < C.mx * 1.9 + pas; l0 += pas) seg(l0, M.pale(ctx, "OR", 0.80), 1);
+      /* contrainte */
+      var P = [], i; for (i = 0; i <= 200; i++){ var z = cp(i / 200); P.push([A.X(z.x), A.Y(z.y)]); } D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T, A.R - A.L, A.B - A.T); ctx.clip(); }); M.line(ctx, P, "BL", 3.4); ctx.restore();
+      var X = A.X(q.x), Y = A.Y(q.y), run = on && t < 3.3, grad = on ? D.u(t, 15.4, 16) : tg.value ? 1 : 0, vis = on || tl.value;
+      if (nv != null && vis && !run) seg(nv, "OR", 3);
+      /* points communs à la courbe de niveau et à la contrainte */
+      if (on && !run && t < 15.2){ var D2 = C.F.map(function(v){ return v - nv; }), L2 = []; for (i = 0; i < 720; i++) if (D2[i] * D2[i + 1] < 0) L2.push((i + D2[i] / (D2[i] - D2[i + 1])) / 720); if (Math.abs(nv - 0.5) < 1e-3) L2 = [0.125, 0.625]; L2.forEach(function(s){ var w = cp(s); M.pt(ctx, A.X(w.x), A.Y(w.y), Math.abs(nv - 0.5) < 1e-3 ? "RO" : "EN", 6); }); }
+      if (!on || t >= 22.9) C.K.forEach(function(z){ if (Math.abs(z.x) < xw && Math.abs(z.y) < yw) M.pt(ctx, A.X(z.x), A.Y(z.y), z.t === "M" ? "RO" : "VE", 5.5); });
+      /* gradients, à la même échelle : leur rapport donne λ */
+      var haut = 0; part(ctx, grad, function(){ var ke = 0.37 * U * Math.min(1, 2.1 / C.gm), al = Math.abs(sn) < 0.12 ? 1 - Math.abs(sn) / 0.12 : 0, n = [-gg[1] / ng, gg[0] / ng], d = 4 * al; if (al > 0.3 && gf[0] * gg[0] + gf[1] * gg[1] < 0) d = 0;
+        function un(v, c1, nom, sg){ var x0 = X + n[0] * d * sg, y0 = Y - n[1] * d * sg, l = Math.hypot(v[0], v[1]), x1 = x0 + v[0] * ke, y1 = y0 - v[1] * ke, co = al > 0.3 && d ? 1 : 0; M.fl(ctx, x0, y0, x1, y1, c1, 3.4, 12); return {x:co ? x1 + n[0] * 17 * sg : x1 + v[0] / l * 17, y:co ? y1 - n[1] * 17 * sg : y1 - v[1] / l * 15, c:c1, t:nom}; }
+        var N1 = un(gg, "BL", "∇*g*", -1), N2 = un(gf, "OR", "∇*f*", 1), ec = 30 - Math.abs(N1.x - N2.x); if (ec > 0 && Math.abs(N1.y - N2.y) < 20){ var s1 = N1.x > N2.x ? 1 : -1; N1.x += s1 * ec / 2; N2.x -= s1 * ec / 2; } haut = [N1, N2].filter(function(z){ return z.y < A.T + 22 && Math.abs(z.x - A.ax - 12) < 30; }).length;
+        [N1, N2].forEach(function(z){ M.T(ctx, z.t, D.clamp(z.x, 30, W - 30), D.clamp(z.y, A.T - 2, A.B + 4), {s:20, c:z.c, a:"center"}); }); });
+      M.T(ctx, "*y*", A.ax + (haut ? -18 : 10), A.T - 8, {s:17});
+      if (!on) M.poi(ctx, X, Y, ici ? (ici.t === "M" ? "RO" : "VE") : "EN", 8, T0); else if (run || t >= 15.2) M.pt(ctx, X, Y, par && !run ? "RO" : "EN", 7);
+      /* f le long de la contrainte */
+      var pad = (C.mx - C.mn) * 0.12 + 0.02, sait = !on || t >= 8.2, B = G.B = M.axes(ctx, {L:mob ? 62 : 70, R:W - 40, T:508, B:572, x0:0, x1:100, y0:C.mn - pad, y1:C.mx + pad, xt:[], yt:!sait ? [] : gk === "dro" ? C.K.map(function(z){ return [z.f, f2(z.f)]; }) : [[C.mn, f2(C.mn)], [C.mx, f2(C.mx)]]}); M.T(ctx, "*f* le long " + (gk === "cer" ? "du cercle" : "de " + AR[gk]), W - 28, 492, {s:15, st:"i", c:"GR", a:"right"}); M.T(ctx, "*f*", B.ax + 10, 494, {s:16, c:"OR"});
+      var fin = run ? pos : 100, Q2 = []; for (i = 0; i <= 720 * fin / 100; i++) Q2.push([B.X(i / 7.2), B.Y(C.F[i])]); if (Q2.length > 1) M.line(ctx, Q2, "EN", 2.2);
+      if (nv != null && !run && vis){ var yn = B.Y(nv); if (yn > B.T - 12) M.line(ctx, [[B.L, yn], [B.R, yn]], "OR", 1.8, [6, 4]); }
+      if (sait) C.K.forEach(function(z){ M.pt(ctx, B.X(z.s * 100), B.Y(z.f), z.t === "M" ? "RO" : "VE", 4.5); });
+      if (!on) M.poi(ctx, B.X(pos), B.Y(fv), "OR", 7); else if (run || t >= 15.2) M.pt(ctx, B.X(pos), B.Y(fv), "OR", 6);
+      M.leg(ctx, W, H - 22, [["*f* : la fonction", "OR"], ["*g* : la contrainte", "BL"]].concat(mob ? [] : [["*λ* : leur rapport", "RO"]]), mob ? 14.5 : 16); V.end();
+      /* cases */
+      var v3 = function(a){ return "(" + D.fx(a[0], 2) + " ; " + D.fx(a[1], 2) + ")"; }, sg = !on || t >= 15.4, e3 = function(z){ return z ? f2(Math.round(z.f * 1000) / 1000) + " en (" + D.fx(z.x, 2) + " ; " + D.fx(z.y, 2) + ")" : "aucun"; };
+      ro.set(0, on && !run && !sg ? "?" : D.nz(fv, 3)); ro.set(1, sg ? v3(gf) : "?"); ro.set(2, sg ? v3(gg) : "?"); ro.set(3, !sg ? "?" : par ? "oui : λ" + D.sg(lam, 2) + f2(lam) : "non"); ro.set(4, sait ? e3(C.M) : "?"); ro.set(5, sait ? e3(C.m) : "?");
+      nt(!sg ? (run ? "Le point fait le tour du cercle ; la courbe du bas donne la valeur de f = xy à chaque position." : "La courbe orange réunit tous les points du plan où xy a la même valeur : c'est une courbe de niveau de f.") : par ? "∇f = " + f2(lam) + "·∇g : les gradients sont parallèles, la courbe de niveau est tangente à la contrainte. C'est " + (ici ? (ici.t === "M" ? "un maximum" : "un minimum") + " de f sur " + AR[gk] + "." : "un candidat extremum.") : C.K.length ? "∇f et ∇g ne sont pas parallèles : la courbe de niveau traverse la contrainte, f augmente encore d'un côté du point et diminue de l'autre." : "Ici ∇f n'est jamais parallèle à ∇g : f augmente toujours dans le même sens le long de la droite, il n'y a pas d'extremum.", par ? "ok" : ""); }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { if (tour){ pos = (pos + 12 * dt) % 100; sp.set(Math.round(pos * 2) / 2); wake = 1; } if ((wake -= dt) > 0 || drag) render(); } }).play(); drive(0);
   }
 });
+})();
+/* </v8 um-c10-lagrange> */
 
 })();

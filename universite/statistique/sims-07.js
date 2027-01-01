@@ -354,7 +354,7 @@ SFA.sim({
   titre:"Test de conformité d'une moyenne : de la donnée à la décision",
   resume:"La statistique t écrite avec tes nombres, 200 échantillons du hasard empilés sous la courbe, et la décision.",
   but:"On compare la cholestérolémie moyenne d'un échantillon à la référence μ₀ = 5,2 mmol/L (valeurs d'exemple). Glisse le point bleu x̄ : les points bleus sous la courbe sont les échantillons du hasard au moins aussi loin de μ₀ que le tien. Glisse aussi un bord rouge pour changer le seuil α.",
-  aRetenir:"t = (x̄ − μ₀)/(s/√n) suit une loi de Student à n − 1 ddl si H₀ est vraie. La p-valeur est la probabilité, sous H₀, d'obtenir un résultat au moins aussi extrême. On rejette H₀ si p ≤ α.",
+  aRetenir:"t = (x̄ − μ₀)/(s/√n) suit une loi de Student à n − 1 ddl si H₀ est vraie et si la variable est normale (sinon, bonne approximation dès que n ≥ 30). La p-valeur est la probabilité, sous H₀, d'obtenir un résultat au moins aussi extrême. On rejette H₀ si p ≤ α.",
   piege:"La p-valeur n'est pas la probabilité que H₀ soit vraie. Ne pas rejeter H₀ ne prouve pas que H₀ est vraie.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, wake = 5, QT = {}, OR = [];
@@ -370,10 +370,10 @@ SFA.sim({
       var ic = q.map(function(v){ return Math.floor(v * 4 + 1e-9); }), co = {}; ic.forEach(function(g, j){ (co[g] = co[g] || []).push(j); }); Object.keys(co).forEach(function(g){ co[g].sort(function(a, b){ return Math.abs(q[b]) - Math.abs(q[a]); }); }); QT = {df:df, q:q, ic:ic, co:co}; return QT; }
     var TI = [[0, [["Cholestérol : "], ["5,5", "BL"], [" au lieu de "], ["5,2", "VE"], [". Hasard ?"]]],
       [3.7, "Voici ce que fait le hasard", ["200 échantillons de 30 patients, si la vraie moyenne est 5,2", "200 échantillons, si la vraie moyenne est 5,2"]],
-      [8.6, [["Notre échantillon : "], ["*t* = 1,49", "BL"]], ["*t* compte les erreurs standard entre 5,5 et 5,2"]],
-      [12.8, [["*p* = 0,15", "BL"], [" : un écart banal"]], ["30 échantillons du hasard sur 200 sont au moins aussi loin", "30 points sur 200 sont au moins aussi loin"]],
+      [8.6, [["Notre échantillon : "], ["*t* ≈ 1,49", "BL"]], ["*t* compte les erreurs standard entre 5,5 et 5,2"]],
+      [12.8, [["*p* ≈ 0,15", "BL"], [" : un écart banal"]], ["30 échantillons du hasard sur 200 sont au moins aussi loin", "30 points sur 200 sont au moins aussi loin"]],
       [17.4, "Même écart, avec 100 patients"],
-      [20.9, [["*p* = 0,008", "BL"], [" : un écart rare"]], ["rare si la vraie moyenne est 5,2 : on rejette cette hypothèse", "rare si la moyenne est 5,2 : hypothèse rejetée"]]];
+      [20.9, [["*p* ≈ 0,008", "BL"], [" : un écart rare"]], ["rare si la vraie moyenne est 5,2 : on rejette cette hypothèse", "rare si la moyenne est 5,2 : hypothèse rejetée"]]];
     function calc(){ var N = +n.value, df = N - 1, se = s.value / Math.sqrt(N), t = (xb.value - MU0) / se, a = +al.value, A = alt.value; if (Math.abs(xb.value - MU0) < 1e-9) t = 0;
       return {N:N, df:df, se:se, t:t, a:a, A:A, p:A === "bi" ? Math.min(1, 2 * (1 - ST.tcdf(Math.abs(t), df))) : A === "dr" ? 1 - ST.tcdf(t, df) : ST.tcdf(t, df), cr:A === "bi" ? ST.tppf(1 - a / 2, df) : ST.tppf(1 - a, df), h:ST.tppf(0.975, df) * se}; }
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, b = null, bd = 24; if (!A) return; wake = 6; (G.h || []).forEach(function(h){ var d = h[3] ? Math.abs(p.x - h[1]) + (p.y > h[2] && p.y < h[3] ? 4 : 99) : Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; b = h[0]; } });
@@ -456,7 +456,7 @@ SFA.sim({
       [7.8, [["Effet manqué : ", D.INK], ["20 sur 100", D.OTX]], ["le médicament marche, mais le test dit non", "il marche, mais le test dit non"]],
       [12, [["Seuil plus sévère : ", D.INK]].concat(Q)], [13.8, [["Seuil plus sévère : ", D.INK], ["43 manqués", D.OTX]], ["1 fausse alarme au lieu de 5, mais 43 effets manqués au lieu de 20", "1 fausse alarme, mais 43 effets manqués"]],
       [17.9, [["Patients × 2 : ", D.INK]].concat(Q)], [19.8, [["Patients × 2 : ", D.INK], ["11 manqués", D.OTX]], ["les deux cloches s'écartent, le seuil les sépare mieux", "les deux cloches s'écartent"]],
-      [23.6, "Fausse alarme ou effet manqué", ["le seuil échange l'une contre l'autre ; plus de patients réduit les erreurs", "avec plus de patients, moins d'erreurs"]]];
+      [23.6, "Fausse alarme ou effet manqué", ["le seuil échange l'une contre l'autre ; plus de patients : moins d'effets manqués", "plus de patients : moins d'effets manqués"]]];
     /* ---- gestes ---- */
     c.pointer(function(type, q){ var p = V.pt(q), dd = G.x ? Math.abs(p.x - G.x) : 99, sb = G.b && Math.hypot(p.x - G.b[0], p.y - G.b[1]) < 26, ss = dd < 20 && p.y > 90 || G.x2 != null && Math.abs(p.x - G.x2) < 16 && p.y > 120; wake = 6;
       if (type === "move"){ c.cv.style.cursor = sb || ss ? "ew-resize" : "default"; return; }
@@ -494,7 +494,7 @@ SFA.sim({
       poignee(ctx, xs, yh, D.INK, on ? null : T0); if (!on) poignee(ctx, G.b[0], G.b[1], D.BLUE, T0 + 0.5); V.end(); if (mv) wake = Math.max(wake, 0.3);
       /* ---- cases et note ---- */
       var gl = on && (t >= 12 && t < 13.8 || t >= 17.9 && t < 19.8); ro.set(0, vu[0] && !gl ? D.fx(100 * v.a, 1) + " %" : "?"); ro.set(1, vu[1] && !gl ? (be < 0.0005 ? "< 0,1 %" : D.fx(100 * be, 1) + " %") : "?"); ro.set(2, vu[1] && !gl ? (pw > 0.9995 ? "> 99,9 %" : D.fx(100 * pw, 1) + " %") : "?"); ro.set(3, D.fx(sh, 2) + " (en unités de Z)");
-      if (on && t < 7.8) nt("Chaque point est une étude de " + v.n + " patients. Au-delà du seuil, le test rejette H₀ : il dit « oui, il y a un effet »."); else if (nul) nt("Effet réel nul : H₀ est vraie. La « puissance » affichée est alors égale à α, c'est le taux de faux positifs.", "warn"); else if (pw < 0.8) nt("Puissance inférieure à 80 % : l'étude risque de manquer un effet réel (erreur de 2e espèce). Augmente n, l'effet ou α.", "warn"); else nt("Puissance d'au moins 80 %, la valeur minimale couramment visée.", "ok"); }
+      if (on && t < 7.8) nt("Chaque point est une étude de " + v.n + " patients ; les 100 points suivent la répartition attendue. Au-delà du seuil, le test rejette H₀ : il dit « oui, il y a un effet »."); else if (nul) nt("Effet réel nul : H₀ est vraie. La « puissance » affichée est alors égale à α, c'est le taux de faux positifs.", "warn"); else if (pw < 0.8) nt("Puissance inférieure à 80 % : l'étude risque de manquer un effet réel (erreur de 2e espèce). Augmente n, l'effet ou α.", "warn"); else nt("Puissance d'au moins 80 %, la valeur minimale couramment visée.", "ok"); }
     k.draw(function(){ if (!demo.on) lire(); wake = 3; render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; saut = true; } drive(demo.t); render(dt); } else if ((wake -= dt) > 0 || drag) render(dt); }).play(); drive(0);
   }
@@ -512,7 +512,7 @@ SFA.sim({
   titre:"Combien de sujets faut-il inclure ?",
   resume:"Les deux groupes d'un essai prennent place sur le terrain : 63 patients par groupe pour un effet moyen, 252 pour un effet deux fois plus petit.",
   but:"Choisis l'effet à détecter (différence divisée par l'écart-type), α et la puissance visée : le terrain se remplit avec le nombre de patients qu'il faut. Glisse le point rouge de la courbe pour changer l'effet, glisse la maquette pour la tourner.",
-  aRetenir:"Une moyenne contre une référence : n = ((z<sub>1−α/2</sub> + z<sub>1−β</sub>)/d)². Deux groupes indépendants : n par groupe = 2·((z<sub>1−α/2</sub> + z<sub>1−β</sub>)/d)². Diviser l'effet par 2 multiplie n par 4.",
+  aRetenir:"Une moyenne contre une référence : n = ((z<sub>1−α/2</sub> + z<sub>1−β</sub>)/d)². Deux groupes indépendants (même effectif, même écart-type) : n par groupe = 2·((z<sub>1−α/2</sub> + z<sub>1−β</sub>)/d)². Diviser l'effet par 2 multiplie n par 4.",
   piege:"Formule approchée (loi normale) : avec Student, il faut quelques sujets de plus pour les petits n. L'effet d doit être fixé avant l'étude, d'après ce qui est cliniquement important.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, sp = {}, drag = false, orb = Q.orbite(c), nv = 4, dv = 0.5, XM = 270;
@@ -574,7 +574,7 @@ SFA.sim({
       var tx = (on ? D.pc(P0, 0) : D.fx(N, 0)), dr = px > W - 92; D.T(ctx, tx, px + (dr ? -13 : 13), on && P0 > 0.7 && dr ? py - 15 : Math.min(py + 17, A.B - 13), {s:18, w:900, c:D.RED, a:dr ? "right" : "left", halo:true}); V.end();
       /* cases et note */
       var att = on && (t < 10 || t > 14.6 && t < 21.1), at2 = on && t < 21.1; ro.set(0, att ? "?" : D.fx(N, 0) + (un ? "" : " par groupe")); ro.set(1, att ? "?" : D.fx(un ? N : 2 * N, 0)); ro.set(2, at2 ? "?" : D.fx(N2, 0) + (un ? "" : " par groupe"));
-      if (att) nt("Avec " + nn + " patients par groupe, un effet de " + des + " écart-type serait détecté (p < 0,05) dans " + D.pc(P0, 0) + " des essais : c'est la puissance. Valeurs d'exemple."); else nt((un ? "n = (" : "n par groupe = 2 × (") + "(" + D.fx(ST.nppf(1 - a / 2), 2) + " + " + D.fx(ST.nppf(w), 2) + ")/" + des + ")² ≈ " + D.fx((un ? 1 : 2) * Math.pow((ST.nppf(1 - a / 2) + ST.nppf(w)) / dd, 2), 1) + ", arrondi vers le haut : " + D.fx(N, 0) + ". Effet deux fois plus petit : " + (at2 ? "il en faudra plus." : D.fx(N2, 0) + ", soit 4 fois plus."), "ok"); }
+      if (att) nt("Avec " + nn + " patients par groupe, un effet de " + des + " écart-type serait détecté (p < 0,05) dans " + D.pc(P0, 0) + " des essais : c'est la puissance. Valeurs d'exemple."); else nt((un ? "n = (" : "n par groupe = 2 × (") + "(" + D.fx(ST.nppf(1 - a / 2), 2) + " + " + D.fx(ST.nppf(w), 2) + ")/" + des + ")² ≈ " + D.fx((un ? 1 : 2) * Math.pow((ST.nppf(1 - a / 2) + ST.nppf(w)) / dd, 2), 1) + ", arrondi vers le haut : " + D.fx(N, 0) + ". Effet deux fois plus petit : " + (at2 ? "il en faudra plus." : D.fx(N2, 0) + ", soit environ 4 fois plus."), "ok"); }
     k.draw(render);
     k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var N = nreq(+d.value, +al.value, +pw.value, pl.value), e = N - nv; nv = Math.abs(e) < 0.5 ? N : nv + e * Math.min(1, dt * 4); } render(); }).play(); drive(0);
   }
@@ -592,7 +592,7 @@ SFA.sim({
   id: "us-c07-pvaleur-grands-echantillons", ch: "c07", tag: "Original · significatif ≠ pertinent",
   titre: "Significatif… mais utile ? Le poids de n",
   resume: "Un effet cliniquement négligeable devient « hautement significatif » quand n devient énorme.",
-  but: "Un médicament baisse la pression de Δ mmHg en moyenne (σ = 15 mmHg). Fais croître n sur la règle du bas : l'intervalle se resserre autour de Δ et s'éloigne de 0 (« significatif »), alors que l'effet ne change pas. Compare-le à la zone verte, celle de la pertinence clinique. Glisse le niveau « après » pour changer Δ ; glisse la maquette pour la tourner.",
+  but: "Un médicament baisse la pression de Δ mmHg en moyenne (σ = 15 mmHg : écart-type des baisses, d'un patient à l'autre). Fais croître n sur la règle du bas : l'intervalle se resserre autour de Δ et s'éloigne de 0 (« significatif »), alors que l'effet ne change pas. Compare-le à la zone verte, celle de la pertinence clinique. Glisse le niveau « après » pour changer Δ ; glisse la maquette pour la tourner.",
   aRetenir: "p dépend de l'effet ET de n (statistique z = Δ√n/σ). La significativité statistique ne dit rien de l'importance de l'effet : il faut lire l'estimation de l'effet et son intervalle de confiance.",
   piege: "« p &lt; 0,001 » ne signifie pas « effet important ». À l'inverse, un effet important peut être non significatif si n est trop petit.",
   build: function(k, S){
@@ -661,7 +661,7 @@ SFA.sim({
       var yr = yc + 131, Lr = mob ? 62 : 70, Rr = W - 46; G.r = {y: yr, L: Lr, R: Rr}; D.T(ctx, "n", 30, yr, {s: 17, w: 800, a: "left"}); D.raw(ctx, function(){ D.line(ctx, [[Lr, yr], [Rr, yr]], dk ? "#3a5580" : "#cbd6e3", 6); }); var xn = Lr + (Rr - Lr) * (Math.log(n) / Math.LN10 - 1) / 4; D.line(ctx, [[Lr, yr], [xn, yr]], D.BLUE, 6); for (var i = 1; i <= 5; i++) D.T(ctx, D.fx(Math.pow(10, i), 0), Lr + (Rr - Lr) * (i - 1) / 4, yr + 18, {s: 13, w: 700, c: D.MUT}); if (!on) D.appel(ctx, xn, yr, 9, D.BLUE, T0 + 0.5); D.dot(ctx, xn, yr, D.BLUE, 8); V.end();
       /* ---- cases et note ---- */
       var fini = !on || t >= 3.8 && !(t >= 8.2 && t < 11.2) && !(t >= 15.2 && t < 18); ro.set(0, fn(n, 0)); ro.set(1, fini ? D.fx(z, 2) : "?"); ro.set(2, fini ? (p < 0.0001 ? "&lt; 0,0001" : D.fx(p, 4)) : "?"); ro.set(3, fini ? "[" + D.fx(lo, 2) + " ; " + D.fx(hi, 2) + "]" : "?"); ro.set(4, fini ? (sig ? "significatif" : "non significatif") + ", " + (ut === 1 ? "pertinent" : ut ? "négligeable" : "pertinence incertaine") : "?");
-      nt(!fini ? (t < 4 ? "On mesure la pression des mêmes patients avant et après le médicament : en moyenne, elle baisse de 1 mmHg. Valeurs d'exemple." : "L'effet reste le même : seul le nombre de patients augmente, et l'intervalle se resserre comme 1/√n.") : sig && ut < 0 ? "Statistiquement significatif mais cliniquement négligeable : l'effet de " + D.fx(DL, 1) + " mmHg est sous le seuil de " + D.fx(cv, 1) + " mmHg, et tout l'intervalle aussi. Un tout petit effet devient « significatif » dès que n est grand." : sig && ut ? "Significatif et pertinent : l'IC exclut 0 et se trouve tout entier au-dessus du seuil clinique de " + D.fx(cv, 1) + " mmHg." : sig ? "Significatif : l'IC exclut 0. Mais il contient le seuil de " + D.fx(cv, 1) + " mmHg : on ne sait pas encore si l'effet est utile, il faut plus de patients." : ut ? "Ni significatif ni pertinent : l'IC contient 0 et reste sous le seuil clinique de " + D.fx(cv, 1) + " mmHg." : "Non significatif, mais l'IC contient aussi le seuil clinique : n est trop petit pour conclure (étude sous-puissante).", sig && ut < 1 ? "warn" : "ok"); }
+      nt(!fini ? (t < 4 ? "On mesure la pression des mêmes patients avant et après le médicament : en moyenne, elle baisse de 1 mmHg. Valeurs d'exemple. Modèle simplifié : pas de groupe témoin, et l'étude mesure exactement l'effet réel." : "L'effet reste le même : seul le nombre de patients augmente, et l'intervalle se resserre comme 1/√n.") : sig && ut < 0 ? "Statistiquement significatif mais cliniquement négligeable : l'effet de " + D.fx(DL, 1) + " mmHg est sous le seuil de " + D.fx(cv, 1) + " mmHg, et tout l'intervalle aussi. Un tout petit effet devient « significatif » dès que n est grand." : sig && ut ? "Significatif et pertinent : l'IC exclut 0 et se trouve tout entier au-dessus du seuil clinique de " + D.fx(cv, 1) + " mmHg." : sig ? "Significatif : l'IC exclut 0. Mais il contient le seuil de " + D.fx(cv, 1) + " mmHg : on ne sait pas encore si l'effet est utile, il faut plus de patients." : ut ? "Ni significatif ni pertinent : l'IC contient 0 et reste sous le seuil clinique de " + D.fx(cv, 1) + " mmHg." : "Non significatif, mais l'IC contient aussi le seuil clinique : n est trop petit pour conclure (étude sous-puissante).", sig && ut < 1 ? "warn" : "ok"); }
     k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
@@ -679,7 +679,7 @@ SFA.sim({
   resume:"Vingt critères testés, aucun vrai effet : sur 100 études pareilles, 64 annoncent pourtant une « découverte ».",
   but:"Aucun critère n'est réellement associé à l'issue (H₀ vraie partout). Chaque puits de la plaque est un critère testé : il rougit si p passe sous le seuil. Clique une des 100 études pour la lire, glisse le point du graphe pour changer le nombre de tests, puis active la correction de Bonferroni.",
   aRetenir:"Pour m tests indépendants au seuil α, P(au moins un faux positif) = 1 − (1 − α)<sup>m</sup> ; pour m = 20 et α = 5 %, elle vaut 64 %. Bonferroni teste chaque critère au seuil α/m, ce qui ramène ce risque à environ α (au prix d'une puissance moindre).",
-  piege:"Annoncer seulement le critère « significatif » parmi 20 testés (p-hacking) est trompeur : il faut déclarer tous les tests effectués, ou corriger.",
+  piege:"Annoncer seulement le critère « significatif » parmi 20 testés (p-hacking) est trompeur : il faut déclarer tous les tests effectués, et corriger le seuil.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = {}, drag = false, wake = 5, cur = 0, lu = 1e9, sel = -1, ST100 = [];
     var m = k.slider("Nombre de tests m", 1, 100, 1, 20, "", function(){ stop(); sel = -1; }), al = k.seg("Seuil α", [[0.01, "1 %"], [0.05, "5 %"], [0.10, "10 %"]], 0.05, stop), bf = k.toggle("Correction de Bonferroni (seuil α/m)", false, stop);
@@ -697,7 +697,7 @@ SFA.sim({
       [9.2, "On refait l'étude 100 fois"],
       [14.3, [["64 études sur 100", RG], [" se trompent"]], ["elles annoncent au moins une fausse découverte"]],
       [19.2, "Un seuil 20 fois plus strict", ["p < 0,0025 au lieu de 0,05 : correction de Bonferroni", "p < 0,0025 au lieu de 0,05 (Bonferroni)"]],
-      [23.4, [["De 64 à "], ["5 fausses alertes", GR]], ["plus tu testes, plus tu dois durcir le seuil", "plus tu testes, plus tu durcis le seuil"]]];
+      [23.4, [["De 64 à "], ["5 études sur 100", GR]], ["plus tu testes, plus tu dois durcir le seuil", "plus tu testes, plus tu durcis le seuil"]]];
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = null, i; if (!A) return; wake = 6; if (p.x > A.L - 12 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 20) h = "m"; else if (G.E && D.inBox(G.E, p)) h = "e"; else if (G.P) for (i = 0; i < G.P.length; i++) if (Math.hypot(p.x - G.P[i][0], p.y - G.P[i][1]) < G.r + 3){ h = "p" + i; break; }
       if (type === "move"){ c.cv.style.cursor = h === "m" ? "ew-resize" : h ? "pointer" : "default"; return; } if (type === "down" && h){ stop(); if (h === "m") drag = true; else if (h === "e"){ cur = D.clamp(Math.floor((p.y - G.E[1]) / G.cs), 0, 9) * 10 + D.clamp(Math.floor((p.x - G.E[0]) / G.cs), 0, 9); lu = 1e9; sel = -1; } else sel = sel === +h.slice(1) ? -1 : +h.slice(1); }
       if (drag && (type === "down" || type === "drag")){ m.set(D.clamp(Math.round(A.ix(p.x)), 1, 100)); lu = 1e9; sel = -1; } if (type === "up") drag = false; if (h || drag) k.redraw(); });
@@ -730,7 +730,7 @@ SFA.sim({
       if (xg > 95 && M <= 60 && risk > 0.35) D.T(ctx, mob ? "corrigé" : "avec correction", A.R + 6, A.Y(0.05) - 13, {s:13.5, w:800, c:GR, a:"right"}); else if (x1 > 99 && M <= 60 && risk <= 0.35) D.T(ctx, mob ? "sans corr." : "sans correction", A.R + 6, A.Y(0.74), {s:13.5, w:800, c:RG, a:"right"}); V.end();
       /* cases et note */
       var a2 = o.on && o.t < 14.3; ro.set(0, D.nz(o.th, o.th < 0.00099 ? 5 : o.th < 0.01 ? 4 : 3)); ro.set(1, np + " sur " + M); ro.set(2, a2 ? "?" : D.fx(100 * risk, 1) + " %"); ro.set(3, a2 ? "?" : ob + " avec une fausse découverte");
-      if (a2) nt(o.t < 9.2 ? "On lit les 20 valeurs p d'une seule étude. Aucun critère n'a de vrai effet : tout puits rouge est un faux positif." : "On recommence la même étude : en rouge, celles qui ont au moins un puits rouge."); else nt((first >= 0 ? "Étude n° " + (o.j + 1) + " : le critère n° " + (first + 1) + " passe sous le seuil alors qu'il n'a aucun effet, c'est un faux positif. " : "Étude n° " + (o.j + 1) + " : aucun faux positif. ") + "Théorie : 1 − (1 − " + D.nz(o.th, o.th < 0.01 ? 5 : 3) + ")<sup>" + M + "</sup> ≈ " + D.fx(100 * risk, 1) + " % ; sur ces 100 études simulées : " + ob + ".", risk > 0.2 ? "warn" : "ok"); }
+      if (a2) nt(o.t < 9.2 ? "On lit les 20 valeurs p d'une seule étude. Aucun critère n'a de vrai effet : tout puits rouge est un faux positif." : "On recommence la même étude : en rouge, celles qui ont au moins un puits rouge."); else nt((first >= 0 ? "Étude n° " + (o.j + 1) + " : le critère n° " + (first + 1) + " passe sous le seuil alors qu'il n'a aucun effet, c'est un faux positif. " : "Étude n° " + (o.j + 1) + " : aucun faux positif. ") + "Théorie : 1 − (1 − " + D.nz(o.th, o.th < 0.01 ? 5 : 3) + ")<sup>" + M + "</sup> ≈ " + D.fx(100 * risk, 1) + " % ; sur ces 100 études simulées : " + ob + ". Série d'exemple, choisie proche de la théorie : une autre série donnerait un nombre un peu différent.", risk > 0.2 ? "warn" : "ok"); }
     k.draw(function(){ wake = Math.max(wake, 2); render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else { if (lu < +m.value){ lu += dt * Math.max(6, m.value / 4); wake = 2; if (lu >= +m.value) lu = 1e9; } if ((wake -= dt) > 0 || drag) render(); } }).play(); drive(0);
   }

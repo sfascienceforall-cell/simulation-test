@@ -565,7 +565,7 @@ SFA.sim({
   piege: "Pour une loi continue, P(X = a) = 0 : seules les aires entre deux bornes ont un sens. La règle 68–95–99,7 n'est valable que pour une distribution (approximativement) normale.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {}, drag = null, wake = 5, win = [90, 32], v = {a: 82, b: 106, m: 90, s: 8};
-    var mu = k.slider("Moyenne μ", 70, 120, 1, 90, "mg/dL", stop), sg = k.slider("Écart-type σ", 4, 20, 1, 8, "mg/dL", stop), a = k.slider("Borne a", 40, 160, 1, 82, "mg/dL", stop), b = k.slider("Borne b", 40, 160, 1, 106, "mg/dL", stop);
+    var mu = k.slider("Moyenne μ", 70, 120, 1, 90, "mg/dL", stop), sg = k.slider("Écart-type σ", 4, 20, 1, 8, "mg/dL", stop), a = k.slider("Borne a", 10, 180, 1, 82, "mg/dL", stop), b = k.slider("Borne b", 10, 180, 1, 106, "mg/dL", stop);
     [1, 2, 3].forEach(function(q){ k.button("μ ± " + q + "σ", function(){ stop(); a.set(mu.value - q * sg.value); b.set(mu.value + q * sg.value); k.redraw(); }, q === 1); });
     var bd = k.toggle("Montrer μ ± 1σ, 2σ, 3σ", false), demo = D.demo(k, function(){ mu.set(90); sg.set(8); drive(0); }), ro = k.readouts(["z(a)", "z(b)", "Proportion entre a et b", "Hors de [a ; b]"]), nt = D.note(k);
     function lire(){ v = {a: Math.min(+a.value, +b.value), b: Math.max(+a.value, +b.value), m: +mu.value, s: +sg.value}; }
@@ -586,7 +586,7 @@ SFA.sim({
       if (!best && p.y > A.T && p.y < A.B + 40) (G.h || []).forEach(function(h){ var d = Math.abs(p.x - h[1]); if (d < 14 && d < bd2){ bd2 = d; best = h[0]; } });
       if (type === "move"){ c.cv.style.cursor = best ? "ew-resize" : "default"; return; }
       if (type === "down" && best){ drag = (+a.value <= +b.value) === (best === "a") ? a : b; stop(); }
-      if (type === "drag" && drag){ drag.set(D.clamp(Math.round(D.clamp(A.ix(p.x), win[0] - win[1], win[0] + win[1])), 40, 160)); lire(); }
+      if (type === "drag" && drag){ drag.set(D.clamp(Math.round(D.clamp(A.ix(p.x), win[0] - win[1], win[0] + win[1])), 10, 180)); lire(); }
       if (type === "up") drag = null; render(); });
     /* ---- dessin ---- */
     function dens(x){ return Math.exp(-0.5 * Math.pow((x - v.m) / v.s, 2)) / (v.s * Math.sqrt(2 * Math.PI)); }
@@ -635,7 +635,7 @@ SFA.sim({
       /* ---- cases et note ---- */
       var voit = !on || t >= 10 && !gl; ro.set(0, on && t < 5.4 ? "?" : D.fx(za, 2)); ro.set(1, on && t < 7.6 ? "?" : D.fx(zb, 2)); ro.set(2, voit ? p1(ar) : "?"); ro.set(3, voit ? p1(1 - ar) : "?");
       var c95 = Math.abs(za + 1.96) < 0.03 && Math.abs(zb - 1.96) < 0.03;
-      nt(on && t < 10 ? "200 patients (valeurs d'exemple) rangés par glycémie : moyenne 90 mg/dL, écart-type 8 mg/dL. La part cherchée est l'aire sous la courbe entre les deux bornes." : c95 ? "Bornes à ±1,96σ : 95 % des valeurs sont à l'intérieur." : voit ? "Aire sous la courbe entre a et b = proportion de la population. Calcul : Φ(" + D.fx(zb, 2) + ") − Φ(" + D.fx(za, 2) + ") ≈ " + p1(ar) + "." : "Les bornes se déplacent : l'aire change avec elles.", "ok"); }
+      nt(on && t < 10 ? "200 patients (valeurs d'exemple), répartis comme la loi normale le prévoit : moyenne 90 mg/dL, écart-type 8 mg/dL. La part cherchée est l'aire sous la courbe entre les deux bornes." : c95 ? "Bornes à ±1,96σ : 95 % des valeurs sont à l'intérieur." : voit ? "Aire sous la courbe entre a et b = proportion de la population. Calcul : Φ(" + D.fx(zb, 2) + ") − Φ(" + D.fx(za, 2) + ") ≈ " + p1(ar) + "." : "Les bornes se déplacent : l'aire change avec elles.", "ok"); }
     k.draw(function(){ if (!demo.on) lire(); wake = 3; render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }

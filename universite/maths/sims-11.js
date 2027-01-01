@@ -1794,69 +1794,75 @@ function logiRegime(r){
   var x0 = x; for (var p = 1; p <= 64; p++){ x = r * x * (1 - x); if (Math.abs(x - x0) < 1e-7) return p; }
   return 0;
 }
+/* <v8 um-c11-logistique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'équation, sa toile d'araignée, la suite sur le même axe vertical, et dessous le diagramme de bifurcation qui se dévoile avec r */
+var M = D.M, H = 620, LM = {};
+/* régime pour r : période p (0 si aucune), valeurs du cycle, exposant de Lyapunov */
+function regime(r){ var c = r.toFixed(4); if (LM[c]) return LM[c]; var x = 0.3, i, p = 0, L = [], ly = 0, y, n = 20000; for (i = 0; i < n; i++) x = r * x * (1 - x); y = x; if (r <= 3) p = 1; else if (r <= 1 + Math.sqrt(6)) p = 2; else for (i = 1; i <= 64 && !p; i++){ y = r * y * (1 - y); if (Math.abs(y - x) < 1e-6) p = i; }
+  if (p === 1) L = [1 - 1 / r]; else if (p === 2) L = [-1, 1].map(function(s){ return (r + 1 + s * Math.sqrt((r - 3) * (r + 1))) / (2 * r); }); else if (p) for (i = 0, y = x; i < p; i++){ L.push(y); y = r * y * (1 - y); } for (i = 0; i < 6000; i++){ x = r * x * (1 - x); ly += Math.log(Math.abs(r * (1 - 2 * x)) + 1e-300); } L.sort(function(a, b){ return a - b; }); return (LM[c] = {p: p, L: L, ly: ly / 6000}); }
 SFA.sim({
   id: "um-c11-logistique", ch: "c11", tag: "Chaos",
   titre: "L'application logistique : de l'ordre au chaos",
   resume: "xₙ₊₁ = r·xₙ(1−xₙ) : une formule d'une ligne qui produit un point fixe, des cycles de plus en plus longs, puis le chaos.",
-  but: "Fais varier r (ou clique sur le diagramme de bifurcation) : observe la toile d'araignée, la suite et la sensibilité aux conditions initiales.",
-  aRetenir: "Pour 0 < r < 3 la suite converge vers le point fixe 1 − 1/r. À r = 3 il devient instable et un cycle de période 2 apparaît, puis période 4 (r ≈ 3,449), 8 (3,544)… de plus en plus vite : le rapport des écarts tend vers la constante de Feigenbaum δ ≈ 4,669. Au-delà de r∞ ≈ 3,5699 le comportement est chaotique (exposant de Lyapunov > 0) avec des fenêtres de stabilité (période 3 vers r ≈ 3,83). Histoire : modèle de population de Verhulst (1838) ; Robert May l'étudie dans Nature en 1976 ; Feigenbaum découvre l'universalité en 1975-78.",
+  but: "Glisse la ligne verte sur le diagramme pour changer r, ou le point bleu sur l'axe de la toile pour changer le départ : regarde la toile d'araignée, la suite et la sensibilité aux conditions initiales.",
+  aRetenir: "Pour 1 < r ≤ 3 la suite converge vers le point fixe 1 − 1/r. Au-delà de r = 3 il est instable et un cycle de période 2 apparaît, puis période 4 (r ≈ 3,449), 8 (3,544)… de plus en plus vite : le rapport des écarts tend vers la constante de Feigenbaum δ ≈ 4,669. Au-delà de r∞ ≈ 3,5699 le comportement est le plus souvent chaotique (exposant de Lyapunov > 0), avec des fenêtres de stabilité (période 3 vers r ≈ 3,83). Histoire : modèle de population de Verhulst (1838) ; Robert May l'étudie dans Nature en 1976 ; Feigenbaum découvre l'universalité en 1975-78.",
   piege: "Chaos ne veut pas dire « au hasard » : la règle est parfaitement déterministe. Mais deux départs très proches s'écartent exponentiellement, donc la prédiction à long terme est impossible.",
   build: function(k, S){
-    var c1 = k.canvas(210), c2 = k.canvas(300), c3 = k.canvas(130);
-    var r = k.slider("Paramètre r", 2.4, 4, 0.001, 3.2, "");
-    var x0 = k.slider("Départ x₀", 0.02, 0.98, 0.01, 0.2, "");
-    var nst = k.slider("Itérations tracées", 0, 80, 1, 25, "");
-    var two = k.toggle("Comparer avec x₀ + 0,0001 (sensibilité)", true);
-    k.button("Animer la toile", function(){ nst.set(0); anim = true; }, true);
-    var pre = [["2,8 point fixe", 2.8], ["3,2 cycle 2", 3.2], ["3,5 cycle 4", 3.5], ["3,5699 limite", 3.5699], ["3,7 chaos", 3.7], ["3,83 période 3", 3.83], ["4 plein chaos", 4]];
-    pre.forEach(function(p){ k.button(p[0], function(){ r.set(p[1]); }); });
-    var anim = false, tick = 0;
-    var lp = k.loop(function(dt){ if (anim){ tick += dt; if (tick > 0.12){ tick = 0; if (nst.value < 60) nst.set(nst.value + 1); else anim = false; } k.redraw(); } });
-    lp.play();
-    var ro = k.readouts(["r", "Régime", "Point fixe 1 − 1/r", "Exposant de Lyapunov"]);
-    var bif = null, bkey = "";
-    c1.pointer(function(type, p){ if (type === "down" || type === "drag"){ var L = 40, Rr = 12; r.set(2.4 + (p.x - L) / (c1.W - L - Rr) * 1.6); k.redraw(); } });
-    function bifBuild(){
-      var key = c1.W + "x" + c1.H; if (key === bkey) return; bkey = key;
-      var L = 40, Rr = 12, T = 10, B = 24, w = c1.W - L - Rr, h = c1.H - T - B;
-      bif = document.createElement("canvas"); bif.width = Math.round(c1.W); bif.height = Math.round(c1.H); var b = bif.getContext("2d");
-      var cnt = new Float32Array(w * h);
-      for (var i = 0; i < w; i++){ var rr = 2.4 + 1.6 * i / (w - 1), x = 0.31; for (var j = 0; j < 400; j++) x = rr * x * (1 - x); for (j = 0; j < 260; j++){ x = rr * x * (1 - x); var yy = Math.floor((1 - x) * (h - 1)); if (yy >= 0 && yy < h) cnt[yy * w + i]++; } }
-      var im = b.createImageData(w, h);
-      for (i = 0; i < w * h; i++){ var v = cnt[i]; if (v > 0){ var a = Math.min(1, 0.35 + v / 8); im.data[i * 4] = 30; im.data[i * 4 + 1] = 63; im.data[i * 4 + 2] = 143; im.data[i * 4 + 3] = Math.round(255 * a); } }
-      b.putImageData(im, L, T);
-    }
-    k.draw(function(){
-      var ctx = c1.ctx; c1.clear(); bifBuild(); ctx.drawImage(bif, 0, 0, c1.W, c1.H);
-      var L = 40, Rr = 12, T = 10, B = 24; function RX(v){ return L + (v - 2.4) / 1.6 * (c1.W - L - Rr); }
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.2; ctx.strokeRect(L, T, c1.W - L - Rr, c1.H - T - B);
-      ctx.fillStyle = "#5f6b7a"; ctx.font = "600 11px Mulish, system-ui"; ctx.textAlign = "center";
-      [2.5, 3, 3.5, 4].forEach(function(v){ ctx.fillText(F(v, 1), RX(v), c1.H - 10); });
-      ctx.textAlign = "right"; ctx.fillText("1", L - 5, T + 6); ctx.fillText("0", L - 5, c1.H - B);
-      txt(c1, "r →", c1.W - Rr, c1.H - 10, {align: "right", color: COL.ink, size: 12});
-      [[3, "3"], [3.449, ""], [3.5699, "r∞ ≈ 3,57"], [3.83, "3,83"]].forEach(function(m){ S.draw.line(c1, RX(m[0]), T, RX(m[0]), c1.H - B, "rgba(180,35,24,.25)", 1, [3, 3]); if (m[1]) txt(c1, m[1], RX(m[0]) + 3, T + 8, {align: "left", color: COL.red, size: 10}); });
-      S.draw.line(c1, RX(r.value), T, RX(r.value), c1.H - B, COL.red, 2.2);
-      txt(c1, "clique ou glisse pour choisir r", L + 6, c1.H - B - 10, {align: "left", color: COL.grey, size: 11});
-      // toile d'araignée
-      ctx = c2.ctx; c2.clear(); var ax = S.draw.axes(c2, {x0: 0, x1: 1, y0: 0, y1: 1, xl: "x", yl: "f(x)", stepX: 0.25, stepY: 0.25, equal: true});
-      S.draw.fn(c2, ax, function(x){ return r.value * x * (1 - x); }, COL.blue, 2.8);
-      S.draw.line(c2, ax.X(0), ax.Y(0), ax.X(1), ax.Y(1), COL.grey, 1.8);
-      var xs = logiSim(r.value, x0.value, Math.max(0, nst.value));
-      ctx = c2.ctx; ctx.save(); ctx.strokeStyle = COL.red; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ax.X(xs[0]), ax.Y(0));
-      for (var i = 0; i < xs.length - 1; i++){ ctx.lineTo(ax.X(xs[i]), ax.Y(xs[i + 1])); ctx.lineTo(ax.X(xs[i + 1]), ax.Y(xs[i + 1])); }
-      ctx.stroke(); ctx.restore(); S.draw.dot(c2, ax.X(xs[0]), ax.Y(0), 4.5, COL.green);
-      if (r.value > 1) S.draw.dot(c2, ax.X(1 - 1 / r.value), ax.Y(1 - 1 / r.value), 4, COL.amber);
-      // suite
-      ctx = c3.ctx; c3.clear(); var ax3 = S.draw.axes(c3, {x0: 0, x1: 60, y0: 0, y1: 1, stepX: 10, stepY: 0.5, l: 34, t: 8, b: 22});
-      var A = logiSim(r.value, x0.value, 60), Bq = logiSim(r.value, x0.value + 1e-4, 60);
-      function line(a, col, w){ ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); a.forEach(function(v, i){ i ? ctx.lineTo(ax3.X(i), ax3.Y(v)) : ctx.moveTo(ax3.X(i), ax3.Y(v)); }); ctx.stroke(); a.forEach(function(v, i){ S.draw.dot(c3, ax3.X(i), ax3.Y(v), 2.4, col); }); }
-      if (two.value) line(Bq, COL.red, 1.4); line(A, COL.blue, 1.8);
-      txt(c3, "xₙ en fonction de n" + (two.value ? " (bleu : x₀ ; rouge : x₀ + 0,0001)" : ""), c3.W - 8, 10, {align: "right", color: COL.ink, size: 11});
-      var pp = logiRegime(r.value), x = 0.3, ly = 0; for (i = 0; i < 1000; i++) x = r.value * x * (1 - x); for (i = 0; i < 6000; i++){ x = r.value * x * (1 - x); ly += Math.log(Math.abs(r.value * (1 - 2 * x)) + 1e-300); } ly /= 6000;
-      ro.set(0, F(r.value, 4)); ro.set(1, pp === 1 ? "point fixe" : pp ? "cycle de période " + pp : (ly > 0 ? "chaos" : "période > 64")); ro.set(2, r.value > 1 ? F(1 - 1 / r.value, 4) : "0"); ro.set(3, F(ly, 3) + (ly > 0.005 ? " > 0" : ""));
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = null, bif = null, cle = "", na = 0, v = {r: 2.8, n: 0, two: false, vu: 2.8, sta: 1}, NX = 30;
+    var r = k.slider("Paramètre r", 2.4, 4, 0.001, 3.2, "", stop), x0 = k.slider("Départ x₀", 0.02, 0.98, 0.01, 0.2, "", stop), nst = k.slider("Itérations tracées", 0, 80, 1, 25, "", stop), two = k.toggle("Comparer avec x₀ + 0,0001 (sensibilité)", true, function(){ stop(); });
+    k.button("Animer la toile", function(){ stop(); na = 0; }, true);
+    [["2,8 point fixe", 2.8], ["3,2 cycle 2", 3.2], ["3,5 cycle 4", 3.5], ["3,5699 limite", 3.5699], ["3,7 chaos", 3.7], ["3,83 période 3", 3.83], ["4 plein chaos", 4]].forEach(function(p){ k.button(p[0], function(){ stop(); r.set(p[1]); RR = p[1]; na = 0; }); });
+    var RR = null, demo = D.demo(k, function(){ x0.set(0.2); drive(0); }), ro = k.readouts(["r", "Régime", "Point fixe 1 − 1/r", "Exposant de Lyapunov"]), nt = D.note(k);
+    function stop(){ if (demo.on){ r.set(Math.round(v.r * 1000) / 1000); demo.stop(); } RR = null; na = +nst.value; }
+    /* démo : r suit le temps ; à chaque palier la suite repart de zéro */
+    var PA = [[2.8, 0.2, 4.9, 25], [3.2, 7.1, 10.2, 25], [3.5, 11.5, 14.6, 25], [3.9, 15.9, 19, 30], [3.9, 19.8, 23.2, 30]];
+    function drive(t){ var i = 0, j; for (j = 0; j < PA.length; j++) if (t >= PA[j][1] - (j === 4 ? 0.3 : 0.8)) i = j; var a = PA[i], b = PA[Math.max(0, i - 1)]; v.r = D.lerp(b[0], a[0], D.ease(D.u(t, a[1] - 0.8, a[1] - 0.05))); v.n = Math.floor(D.u(t, a[1], a[2]) * a[3] + 1e-6); v.two = i === 4; v.sta = t >= a[1] - 0.05 ? 1 : 0; v.vu = t < 23.9 ? v.r : D.lerp(3.9, 4, D.u(t, 23.9, 24.3)); r.set(Math.round(v.r * 1000) / 1000); }
+    var TI = [[0, "Peut-on prévoir la suite ?", ""],
+      [3.5, [["*r* = 2,8", "VE"], [" : la suite "], ["se stabilise", "RO"]], ["elle tourne autour de 0,643 et s'y pose", "elle se pose sur 0,643"]],
+      [8, [["*r* = 3,2", "VE"], [" : "], ["2 valeurs", "RO"], [" en alternance"]], ["0,513, puis 0,799, puis 0,513… sans fin", "0,513, puis 0,799, sans fin"]],
+      [12.7, [["*r* = 3,5", "VE"], [" : "], ["4 valeurs", "RO"], [" à tour de rôle"]], ["le nombre de valeurs double, de plus en plus vite"]],
+      [17.2, [["*r* = 3,9", "VE"], [" : "], ["plus aucun ordre", "RO"]], ["la suite ne repasse jamais par la même valeur", "elle ne se répète jamais"]],
+      [21.8, [["0,0001 d'écart", "OR"], [" : "], ["tout diverge", "RO"]], ["départs 0,2 et 0,2001 : les deux suites se séparent au pas 16", "0,2 et 0,2001 se séparent au pas 16"]],
+      [24.4, [["Pas toujours : "], ["c'est le chaos", "RO"]], ["dès *r* ≈ 3,57 : règle exacte, avenir imprévisible", "règle exacte, avenir imprévisible"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, B = G.B; if (!A) return; var s = p.y > B.T - 14 && p.y < B.B + 30 && p.x > B.L - 14 && p.x < B.R + 14 ? "r" : Math.abs(p.y - A.B) < 20 && p.x > A.L - 8 && p.x < A.R + 8 ? "x" : null; if (type === "move"){ c.cv.style.cursor = s ? "ew-resize" : "default"; return; } if (type === "down") drag = s; if (drag && (type === "down" || type === "drag")){ stop(); if (drag === "r") r.set(D.clamp(Math.round(B.ix(p.x) * 1000) / 1000, 2.4, 4)); else x0.set(D.clamp(Math.round(A.ix(p.x) * 100) / 100, 0.02, 0.98)); } if (type === "up") drag = null; });
+    function image(ctx, w, h){ var z = ctx.getTransform().a || 1, W = Math.round(w * z), h2 = Math.round(h * z), dk = D.dk(ctx), q = W + "x" + h2 + dk; if (q === cle) return bif; cle = q; bif = document.createElement("canvas"); bif.width = W; bif.height = h2; var b = bif.getContext("2d"), im = b.createImageData(W, h2), cn = new Float32Array(W * h2), i, j, x, rr, y, C = dk ? [150, 196, 255] : [31, 95, 191]; for (i = 0; i < W; i++){ rr = 2.4 + 1.6 * i / (W - 1); x = 0.31; for (j = 0; j < 500; j++) x = rr * x * (1 - x); for (j = 0; j < 340; j++){ x = rr * x * (1 - x); y = Math.floor((1 - x) * (h2 - 1)); cn[y * W + i]++; } } for (i = 0; i < W * h2; i++) if (cn[i]){ im.data[i * 4] = C[0]; im.data[i * 4 + 1] = C[1]; im.data[i * 4 + 2] = C[2]; im.data[i * 4 + 3] = 255 * Math.min(1, 0.30 + cn[i] / 5); } b.putImageData(im, 0, 0); return bif; }
+    function nr(z){ return Math.abs(z * 100 - Math.round(z * 100)) < 1e-6 ? D.nz(z, 2) : D.nz(z, 4); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), rr = on ? v.r : RR || +r.value, n = on ? v.n : Math.min(Math.floor(na), +nst.value), s0 = +x0.value, q = regime(rr), dx = on ? v.two : two.value, i, sta = on ? v.sta : 1, sur = !on || (sta && n >= 8);
+      M.page(ctx, W, H); NX = on ? 30 : nst.value <= 30 ? 30 : nst.value <= 50 ? 50 : 80;
+      var X = [s0], Z = [s0 + 1e-4]; for (i = 0; i < NX; i++){ X.push(rr * X[i] * (1 - X[i])); Z.push(rr * Z[i] * (1 - Z[i])); }
+      if (on) M.head(ctx, W, h[1], h[2], t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (q.p === 1) M.head(ctx, W, [["*r* = " + nr(rr), "VE"], [" : elle "], ["se stabilise", "RO"]], "sur le point fixe 1 − 1/*r*" + D.sg(q.L[0], 3) + D.nz(q.L[0], 3)); else if (q.p) M.head(ctx, W, [["*r* = " + nr(rr), "VE"], [" : "], [q.p + " valeurs", "RO"], [" à tour de rôle"]], q.p <= 4 ? "environ " + q.L.map(function(z){ return D.fx(z, 3); }).join(" ; ") : "un cycle de période " + q.p); else M.head(ctx, W, [["*r* = " + nr(rr), "VE"], [" : "], [q.ly > 0.01 ? "chaos" : "au bord du chaos", "RO"]], q.ly > 0.01 ? "aucune valeur ne se répète, et le moindre écart grandit" : "la période a doublé une infinité de fois");
+      M.eq(ctx, [["*x*_{*n*+1}", "BL"], [" = ", "EN"], [nr(Math.round(rr * 1e4) / 1e4), "VE"], [" *x*_{*n*}", "BL"], [" (1 − ", "EN"], ["*x*_{*n*}", "BL"], [")", "EN"]], W / 2, 108, {s: mob ? 33 : 38, mx: W - 30});
+      var gap = mob ? 54 : 64, L0 = mob ? 43 : 46, w = (W - L0 - gap - (mob ? 24 : 30)) / 2, T = 164, B = mob ? 346 : 356, al = function(a, f){ if (a > 0.01){ ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); } };
+      /* toile d'araignée */
+      var A = G.A = M.axes(ctx, {L: L0, R: L0 + w, T: T, B: B, x0: 0, x1: 1, y0: 0, y1: 1, xt: [[0.5, "0,5"], [1, "1"]], yt: [[0, "0"], [0.5, "0,5"], [1, "1"]], nx: "", ny: "*x*_{*n*+1}"}); M.T(ctx, "*x*_{*n*}", A.R + 10, A.B + 15, {s: 17});
+      M.line(ctx, [[A.X(0), A.Y(0)], [A.X(1), A.Y(1)]], "CL", 1.6); M.courbe(ctx, function(x){ return rr * x * (1 - x); }, A, 0, 1, "EN", 2.6);
+      if (sta){ var P = [[A.X(X[0]), A.Y(0)]]; for (i = 0; i < n; i++){ P.push([A.X(X[i]), A.Y(X[i + 1])]); P.push([A.X(X[i + 1]), A.Y(X[i + 1])]); } for (i = 1; i < P.length; i++) al(D.clamp(1 - (P.length - 1 - i) / 34, n > 30 ? 0.28 : 0.22, 1), function(){ M.line(ctx, [P[i - 1], P[i]], "BL", 1.7); }); }
+      if (q.p === 1 && sur) M.pt(ctx, A.X(q.L[0]), A.Y(q.L[0]), "RO", 5.5);
+      /* la suite, même axe vertical */
+      var nd = -1; if (dx && sta) for (i = 0; i <= NX && nd < 0; i++) if (Math.abs(X[i] - Z[i]) > 0.1) nd = i;
+      var C = M.axes(ctx, {L: L0 + w + gap, R: L0 + 2 * w + gap, T: T, B: B, x0: 0, x1: NX, y0: 0, y1: 1, xt: [[NX / 2, nd > 0 && nd <= n && Math.abs(nd - NX / 2) < NX * 0.3 ? null : String(NX / 2)], [NX, nd > 0 && nd <= n && NX - nd < NX * 0.3 ? null : String(NX)]], yt: [[0, null], [1, null]], nx: "", ny: "*x*_{*n*}"}); M.T(ctx, "*n*", C.R + 10, C.B - 13, {s: 17, a: "right"});
+      if (q.p && q.p <= 4 && sur){ var yp = 1e9; q.L.slice().reverse().map(function(z){ return z; }).sort(function(a, b){ return b - a; }).forEach(function(z, j, LL){ var y = C.Y(z); M.line(ctx, [[C.L, y], [C.R, y]], "RO", 1.1, [4, 4]); var yt = j === 0 ? y - (LL.length > 2 ? 6 : 0) : Math.max(y, yp + 15); yp = yt; M.T(ctx, D.fx(z, 3), C.L - 7, yt, {s: mob ? 13.5 : 15, c: "RO", a: "right"}); }); }
+      if (sta){ var suite = function(U, col, lw){ var K = []; for (i = 0; i <= Math.min(n, NX); i++) K.push([C.X(i), C.Y(U[i])]); if (K.length > 1) al(0.75, function(){ M.line(ctx, K, col, lw); }); K.forEach(function(p){ M.pt(ctx, p[0], p[1], col, mob || NX > 30 ? 1.9 : 2.6); }); }; if (dx) suite(Z, "OR", 1.7); suite(X, "BL", 1.9); }
+      /* point courant : il rejoue le trajet en continu sur les deux dessins */
+      var m = on ? n : n ? Math.floor((T0 * 7) % (n + 1)) : 0; if (sta){ if (!on || n){ var yl = C.Y(X[m]), xe = C.L - 7 - (mob ? 36 : 42); M.line(ctx, [[A.X(X[m]), yl], [xe, yl]], "BL", 1, [2, 4]); M.line(ctx, [[C.L, yl], [C.X(Math.min(m, NX)), yl]], "BL", 1, [2, 4]); } M.pt(ctx, A.X(X[m]), A.Y(m ? X[m] : 0), "BL", 5); M.pt(ctx, C.X(Math.min(m, NX)), C.Y(X[m]), "BL", 5); }
+      if (!on) M.poi(ctx, A.X(s0), A.Y(0), "BL", 7, T0);
+      /* écart entre les deux départs */
+      if (dx && sta){ if (nd > 0 && nd <= n){ M.line(ctx, [[C.X(nd), C.T], [C.X(nd), C.B]], "OR", 1.2, [4, 4]); M.T(ctx, "*n* = " + nd, C.X(nd), C.B + 16, {s: 14, c: "OR", a: "center", fond: 1}); } }
+      /* diagramme de bifurcation : toutes les valeurs finales, r en abscisse */
+      var F = G.B = M.axes(ctx, {L: L0, R: W - (mob ? 24 : 30), T: mob ? 412 : 420, B: 558, x0: 2.4, x1: 4, y0: 0, y1: 1, xt: [[2.5, "2,5"], [3, "3"], [3.5, "3,5"], [4, "4"]], yt: [[0, "0"], [1, "1"]], nx: "", ny: null}), vu = on ? v.vu : 4; M.T(ctx, "*r*", F.R + 11, F.B - (rr > 3.9 && !on ? 30 : 13), {s: 18, c: "VE", a: "right"}); M.T(ctx, mob ? "valeurs finales de la suite" : "valeurs finales de la suite, pour chaque *r*", F.L + 12, F.T - 13, {s: 15, st: "i", c: "GR"});
+      D.raw(ctx, function(){ var im = image(ctx, F.R - F.L, F.B - F.T), xr = F.X(vu); ctx.save(); ctx.beginPath(); ctx.rect(F.L, F.T - 1, xr - F.L, F.B - F.T + 2); ctx.clip(); ctx.drawImage(im, F.L, F.T, F.R - F.L, F.B - F.T); ctx.restore(); });
+      var xr = F.X(rr); M.line(ctx, [[xr, F.T - 4], [xr, F.B]], "VE", 2); if (q.p && q.p <= 8 && sur) q.L.forEach(function(z){ M.pt(ctx, xr, F.Y(z), "RO", 3.6); }); if (on) M.pt(ctx, xr, F.B, "VE", 6); else M.poi(ctx, xr, F.B, "VE", 8, T0);
+      M.leg(ctx, W, H - 22, [["*r* : croissance", "VE"], [W > 560 ? "*x*_{*n*} : population (1 = maximum)" : "*x*_{*n*} : population", "BL"]].concat(dx ? [[mob ? "+ 0,0001" : "départ + 0,0001", "OR"]] : []), mob ? 14 : 15.5); V.end();
+      ro.set(0, D.fx(rr, rr === 3.5699 ? 4 : 3)); ro.set(1, !sur ? "?" : q.p === 1 ? "point fixe" : q.p ? "cycle de période " + q.p : q.ly > 0.01 ? "chaos" : "limite du chaos"); ro.set(2, D.fx(1 - 1 / rr, 4) + (rr > 3 ? " (instable)" : "")); ro.set(3, !sur ? "?" : D.fx(q.ly, 3) + (q.ly > 0.005 ? " > 0" : ""));
+      nt(!sur ? "On part de x₀ = 0,2 et on applique la formule encore et encore." : q.p === 1 ? "Ordre : toutes les suites finissent sur le point où la courbe coupe la droite x = y." : q.p ? "Ordre : la suite finit par répéter " + q.p + " valeurs, toujours les mêmes." : q.ly > 0.01 ? "Chaos : la règle est exacte, mais un écart minuscule au départ grandit à chaque pas." : "Ici les doublements de période s'accumulent : le chaos commence juste après."); }
+    k.draw(rendu); drive(0); na = 25;
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else na = Math.min(+nst.value, na + dt * 9); rendu(); }).play();
   }
 });
+})();
+/* </v8 um-c11-logistique> */
 
 /* 9 ---------------------------------------------------------------- Collatz */
 function collatz(n){ var a = [n], g = 0; while (n !== 1 && g < 5000){ n = n % 2 ? 3 * n + 1 : n / 2; a.push(n); g++; } return a; }
@@ -2676,7 +2682,7 @@ SFA.sim({
       /* la fourmi vue à travers le papier quand elle est derrière */
       if (fR && !face) D.raw(ctx, function(){ fourmi(ctx, fR, pj, sc, ua * 2.2, 0.5); });
       if (fR && !on && ant.value) D.appel(ctx, G.f[0], G.f[1], 24, "#c8372d", T0);
-      if (dep){ var fb = pj(P(n, 0, W2 + 0.17)); if (cm(D0.n)[1] < 0.1) D.tag(ctx, "départ", D.clamp(fb[0], 44, W - 44), D.clamp(fb[1], 100, H - 122), {s: 14, c: "#c8372d"}); }
+      if (dep){ var fb = pj(P(n, 0, W2 + 0.17)); if (cm(D0.n)[1] < 0.1 && (G.f ? Math.hypot(G.f[0] - fb[0], G.f[1] - fb[1]) > 58 || on && t < 10.2 : 1)) D.tag(ctx, "départ", D.clamp(fb[0], 44, W - 44), D.clamp(fb[1], 100, H - 122), {s: 14, c: "#c8372d"}); }
       if (co && !fini){ var z0 = rep(n, cu, 0), p0 = pj(z0.p), p1 = pj(som(z0.p, z0.t, 0.1)); D.raw(ctx, function(){ ciseaux(ctx, p0[0], p0[1], Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), sc * 0.30, 0.16 + 0.15 * Math.sin(T0 * 11)); }); }
       /* carte du bas */
       var y0 = H - 104, x0 = 12, w0 = W - 24, bx = x0 + 16, bw = w0 - 32, f0 = vis / (2 * TAU), pc = odd ? f0 : Math.min(0.5, f0); D.card(ctx, x0, y0, w0, 92);

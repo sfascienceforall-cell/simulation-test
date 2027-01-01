@@ -404,175 +404,102 @@ function mbFindN(sq, u, eps){
 }
 function mbFirstBad(sq, u, eps, from, to){ for (var n = from; n <= to; n++) if (Math.abs(sq.f(n) - u) > eps + 1e-9) return n; return null; }
 
+/* <v8 ma-suite-bande-epsilon> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la définition en grand, trois couleurs (terme bleu, marge ε orange, rang N vert) ; on resserre ε, N recule */
+var M = D.M, H = 620;
 SFA.sim({
   id:"ma-suite-bande-epsilon", ch:"c13", titre:"Converger : la bande ε et le rang N", tag:"Définition ε-N",
-  resume:"Les termes tombent comme des billes ; tu resserres la bande ε autour de la limite et tu vois le rang N reculer : N dépend de ε.",
-  but:"Les termes de la suite tombent un à un sur le panneau. Attrape un bord de la bande verte pour changer ε, ou la tige du milieu pour tester une autre limite u. Le drapeau marque le plus petit rang N à partir duquel toutes les billes restent dans la bande. Lance « Resserrer ε » : plus la bande est fine, plus N est grand. En mode défi, c'est toi qui plantes le drapeau.",
+  resume:"On impose une marge ε autour de la limite : à partir d'un rang N, tous les termes y restent. Resserre ε et regarde N reculer.",
+  but:"Attrape le bord orange de la bande pour changer ε, ou la ligne noire pour tester une autre limite u. La ligne verte marque le plus petit rang N à partir duquel tous les termes restent dans la bande : plus la bande est fine, plus N est grand. Tu peux aussi placer N toi-même.",
   aRetenir:"uₙ → u signifie : ∀ε > 0, ∃N, ∀n ≥ N : |uₙ − u| ≤ ε. La tolérance ε est imposée, le rang N se choisit ensuite et dépend de ε. Ce qui se passe avant N ne compte pas. La limite est unique : un autre candidat finit toujours par sortir d'une bande assez fine.",
   piege:"Trouver un N pour un ε ne prouve rien : il en faut un pour chaque ε > 0. Une suite bornée comme (−1)ⁿ tient dans une bande large (ε ≥ 1) mais dans aucune bande plus fine : elle ne converge pas.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.74, studio:true}); mbRatio(c, 0.74, 1.12);
-    S.studioDark(c, {"#c9b79a":"#1b2231", "#a8926f":"#111723", "#b7895a":"#3a4860", "#8a6038":"#252f42"});   /* mode studio : cadre ardoise, sol sombre */
-    var st = {nv:30, carX:null, rain:{t:0, next:1, last:-1, start:[]}, t:0, drag:null, hover:null, Nu:4, auto:false, autoDir:-1, cache:"", res:null, scan:0};
-    var sel = k.select("Suite étudiée", Object.keys(SQ1).map(function(key){ return [key, SQ1[key].nom]; }), "inv", function(){ var sq = SQ1[sel.value]; su.el.min = sq.lo + 0.1; su.el.max = sq.hi - 0.1; su.set(sq.L == null ? 0 : sq.L); se.el.max = sq.L == null ? 1.2 : 0.6; se.set(Math.min(se.value, +se.el.max)); relaunch(); });
-    var se = k.slider("Tolérance ε (demi-largeur de la bande)", 0.01, 0.6, 0.005, 0.15, "", function(){ st.auto = false; });
-    var su = k.slider("Limite testée u", SQ1.inv.lo + 0.1, SQ1.inv.hi - 0.1, 0.01, 1, "");
-    var td = k.toggle("Défi : je plante le drapeau N moi-même", false, function(v){ if (v) st.Nu = 2; });
-    var lp = k.loop(function(dt){ step(dt); k.redraw(); });
-    var bAuto = k.button("▶ Resserrer ε", function(){ st.auto = !st.auto; bAuto.textContent = st.auto ? "⏸ Arrêter" : "▶ Resserrer ε"; }, true);
-    k.button("Relancer la chute", function(){ relaunch(); });
-    k.button("u = vraie limite", function(){ var sq = SQ1[sel.value]; su.set(sq.L == null ? 0 : sq.L); });
-    var ro = k.readouts(["Tolérance ε", "Limite testée u", "Rang N", "Écart |u_N − u|", "N par la majoration"]);
-    var nt = k.note("", "ok");
-    var roLab = ro.el.querySelectorAll("small");
-    function relaunch(){ st.rain = {t:0, next:1, last:-1, start:[]}; st.carX = null; }
-    function getRes(){ var key = sel.value + "|" + se.value + "|" + su.value; if (key !== st.cache){ st.cache = key; st.res = mbFindN(SQ1[sel.value], su.value, se.value); } return st.res; }
-    function step(dt){
-      st.t += dt;
-      if (st.auto){ var e = se.value * Math.exp(st.autoDir * 0.55 * dt); if (e < 0.02){ e = 0.02; st.autoDir = 1; } if (e > 0.45){ e = 0.45; st.autoDir = -1; } se.set(e); }
-      var res = getRes(), tgt = res.N ? Math.ceil(res.N * 1.3) + 4 : 30; if (td.value) tgt = Math.max(tgt, st.Nu + 8);
-      tgt = Math.max(22, Math.min(120, tgt)); st.nv += (tgt - st.nv) * Math.min(1, dt * 2.5);
-      var nmax = Math.floor(st.nv + 0.5), R = st.rain, gap = Math.max(0.025, Math.min(0.13, 2.6 / nmax));
-      R.t += dt; while (R.next <= nmax && (R.last < 0 || R.t >= R.last + gap)){ R.start[R.next] = R.t; R.last = Math.max(R.t, R.last + gap); R.next++; }
-      st.scan += dt;
-    }
-    function hit(pp){
-      var g = c._g; if (!g) return null;
-      if (pp.x < g.L - 30 || pp.x > g.R + 8 || pp.y < g.T - 8 || pp.y > g.B + 6) return null;
-      var u = su.value, e = se.value, dT = Math.abs(pp.y - g.Y(u + e)), dB = Math.abs(pp.y - g.Y(u - e)), dU = Math.abs(pp.y - g.Y(u));
-      if (td.value && Math.abs(pp.x - g.post) < 12 && pp.y > g.T) return "N";
-      var m = Math.min(dT, dB, dU); if (m > 11) return null;
-      if (m === dU && dU < dT - 0.5 && dU < dB - 0.5) return "u";
-      return "e";
-    }
-    c.cv.style.touchAction = "none";
-    c.pointer(function(t, pp){
-      var g = c._g;
-      if (t === "down"){ st.drag = hit(pp); if (st.drag) st.auto = false, bAuto.textContent = "▶ Resserrer ε"; }
-      else if (t === "move"){ var h = hit(pp); c.cv.style.cursor = h === "N" ? "ew-resize" : h ? "ns-resize" : "default"; }
-      else if (t === "drag" && st.drag && g){
-        var v = g.iy(pp.y);
-        if (st.drag === "e") se.set(Math.max(0.01, Math.min(+se.el.max, Math.round(Math.abs(v - su.value) / 0.005) * 0.005)));
-        else if (st.drag === "u") su.set(Math.round(v * 100) / 100);
-        else st.Nu = Math.max(1, Math.min(Math.floor(st.nv + 0.5), Math.round(g.ix(pp.x) + 0.5)));
-        k.redraw();
-      }
-      else if (t === "up") st.drag = null;
-    });
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, sq = SQ1[sel.value], eps = se.value, u = su.value, res = getRes(), defi = td.value;
-      var nmax = Math.floor(st.nv + 0.5), gy = H - Math.max(50, Math.round(H * 0.14));
-      var L = 44, R = W - 14, T = 48, B = gy - 26, lo = sq.lo, hi = sq.hi;
-      var X = function(n){ return L + (n - 0.5) / st.nv * (R - L); }, Y = function(v){ return B - (v - lo) / (hi - lo) * (B - T); };
-      var stepPx = (R - L) / st.nv, N = res.N, post = defi ? X(st.Nu) - stepPx / 2 : (N ? X(N) - stepPx / 2 : null);
-      c._g = {L:L, R:R, T:T, B:B, Y:Y, iy:function(py){ return lo + (B - py) / (B - T) * (hi - lo); }, ix:function(px){ return (px - L) / (R - L) * st.nv + 0.5; }, post:post};
-      c.clear();
-      /* décor : mur, sol, panneau en bois */
-      var gw = ctx.createLinearGradient(0, 0, 0, gy); gw.addColorStop(0, "#e8eef6"); gw.addColorStop(1, "#d6dfeb"); ctx.fillStyle = gw; ctx.fillRect(0, 0, W, gy);
-      var gf = ctx.createLinearGradient(0, gy, 0, H); gf.addColorStop(0, "#c9b79a"); gf.addColorStop(1, "#a8926f"); ctx.fillStyle = gf; ctx.fillRect(0, gy, W, H - gy);
-      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(0, gy, W, 2);
-      ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
-      mbRR(ctx, 6, 6, W - 12, gy - 8, 10); var gb = ctx.createLinearGradient(0, 6, 0, gy); gb.addColorStop(0, "#b7895a"); gb.addColorStop(1, "#8a6038"); ctx.fillStyle = gb; ctx.fill(); ctx.restore();
-      mbRR(ctx, 13, 13, W - 26, gy - 22, 6); var gp = ctx.createLinearGradient(0, 13, 0, gy); gp.addColorStop(0, "#fbfcfe"); gp.addColorStop(1, "#eef2f7"); ctx.fillStyle = gp; ctx.fill();
-      /* grille et axes */
-      ctx.save(); ctx.beginPath(); ctx.rect(L, T - 4, R - L, B - T + 8); ctx.clip();
-      var sy = mbNice(hi - lo, 7), v; ctx.strokeStyle = "#e6ebf2"; ctx.lineWidth = 1; ctx.beginPath();
-      for (v = Math.ceil(lo / sy) * sy; v <= hi + 1e-9; v += sy){ ctx.moveTo(L, Math.round(Y(v)) + 0.5); ctx.lineTo(R, Math.round(Y(v)) + 0.5); } ctx.stroke();
-      /* zone n ≥ N */
-      if (post != null){ ctx.fillStyle = defi ? "rgba(180,83,9,.06)" : "rgba(21,128,61,.07)"; ctx.fillRect(post, T - 4, R - post, B - T + 8); }
-      /* bande ε : plaque de verre */
-      var yT = Y(u + eps), yB = Y(u - eps), gg = ctx.createLinearGradient(0, yT, 0, yB);
-      gg.addColorStop(0, "rgba(16,185,129,.30)"); gg.addColorStop(0.5, "rgba(16,185,129,.14)"); gg.addColorStop(1, "rgba(16,185,129,.30)");
-      ctx.fillStyle = gg; ctx.fillRect(L, yT, R - L, yB - yT);
-      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(L, yT + 2, R - L, Math.min(2, Math.max(0, yB - yT - 4)));
-      D.line(c, L, yT, R, yT, "#0f766e", 2); D.line(c, L, yB, R, yB, "#0f766e", 2);
-      /* tige de la limite testée */
-      var gr = ctx.createLinearGradient(0, Y(u) - 2.5, 0, Y(u) + 2.5); gr.addColorStop(0, "#9aa6b6"); gr.addColorStop(0.5, "#f4f6f9"); gr.addColorStop(1, "#5d6a7c");
-      ctx.fillStyle = gr; ctx.fillRect(L, Y(u) - 2.2, R - L, 4.4);
-      if (sq.L != null && Math.abs(u - sq.L) > 1e-9){ ctx.setLineDash([5, 4]); D.line(c, L, Y(sq.L), R, Y(sq.L), "rgba(30,63,143,.55)", 1.3, [5, 4]); ctx.setLineDash([]); }
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = null, res = {}, auto = 0;
+    var z = {key:"inv", e:0.15, u:1, nv:24, zy:1, Nu:4, app:9};
+    var sel = k.select("Suite étudiée", Object.keys(SQ1).map(function(q){ return [q, SQ1[q].nom]; }), "inv", function(){ var q = SQ1[sel.value]; stop(); z.key = sel.value; su.el.min = q.lo + 0.1; su.el.max = q.hi - 0.1; z.u = q.L == null ? 0 : q.L; su.set(z.u); se.el.max = q.L == null ? 1.2 : 0.6; z.e = Math.min(0.15, z.e < 0.02 ? 0.15 : z.e); se.set(z.e); z.app = 0; });
+    var se = k.slider("Marge ε (demi-largeur de la bande)", 0.01, 0.6, 0.005, 0.15, "", function(v){ stop(); z.e = v; });
+    var su = k.slider("Limite testée u", SQ1.inv.lo + 0.1, SQ1.inv.hi - 0.1, 0.01, 1, "", function(v){ stop(); z.u = v; });
+    var td = k.toggle("Je place le rang N moi-même", false, function(v){ stop(); if (v) z.Nu = 2; });
+    k.button("Resserrer ε", function(){ stop(); auto = 1; }, true);
+    k.button("u = vraie limite", function(){ stop(); var q = SQ1[z.key]; z.u = q.L == null ? 0 : q.L; su.set(z.u); });
+    var demo = D.demo(k, function(){ td.set(false); auto = 0; if (z.key !== "inv"){ z.key = "inv"; sel.set("inv"); su.el.min = SQ1.inv.lo + 0.1; su.el.max = SQ1.inv.hi - 0.1; se.el.max = 0.6; } drive(0); });
+    var ro = k.readouts(["Marge ε", "Limite testée u", "Rang N (le plus petit)", "Écart au rang N", "N par la majoration"]), nt = D.note(k), roL = ro.el.querySelectorAll("small");
+    function stop(){ if (demo.on){ z.e = Math.round(z.e * 200) / 200; se.set(z.e); su.set(z.u); z.app = 9; } demo.stop(); auto = 0; }
+    function N0(){ var q = z.key + "|" + z.e + "|" + z.u; if (res.q !== q) res = {q:q, r:mbFindN(SQ1[z.key], z.u, z.e)}; return res.r; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = L[i - 1][1] * Math.pow(L[i][1] / L[i - 1][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function zoomY(e){ return Math.min(1, Math.sqrt(e / 0.15)); }
+    function drive(t){ z.u = 1; z.app = 9; z.e = va(t, [[3.3, 0.15], [11.6, 0.15], [13, 0.05], [16.3, 0.05], [17.5, 0.02], [25.4, 0.02], [26, 0.15]]); z.nv = va(t, [[11.6, 24], [13, 31], [16.3, 31], [17.5, 74], [25.4, 74], [26, 24]]); z.zy = zoomY(z.e); se.set(z.e); su.set(1); }
+    /* étapes de la démo : bo bande ouverte, fx réponse affichée (valeurs stables) */
+    function etape(t){ return {bo:D.ease(D.u(t, 3.3, 4.3)), ok:(t > 7 && t < 11.6) || (t > 13 && t < 16.3) || t > 17.5 && t < 25.4, e:t > 4.2 && t < 11.6 || t > 13 && t < 16.3 || t > 17.5 && t < 25.4}; }
+    var TI = [[0, "Que veut dire « converger » ?"], [3.2, [["On impose une marge : "], ["*ε* = 0,15", "OR"]]], [7, [["Dès "], ["*n* = 7", "VE"], [", tous sont dedans"]], ["*u*_{6} est encore dehors : son écart vaut 0,167", "*u*_{6} est encore dehors"]],
+      [11.6, "On resserre la marge"], [13.2, [["*ε* = 0,05", "OR"], [" : "], ["*N* = 20", "VE"]]], [17.5, [["*ε* = 0,02", "OR"], [" : "], ["*N* = 50", "VE"]]],
+      [20.5, [["À chaque marge "], ["*ε*", "OR"], [", son rang "], ["*N*", "VE"]], ["aussi petite soit-elle : c'est cela, converger", "c'est cela, converger"]]];
+    /* ---- gestes ---- */
+    function vise(p){ var A = G.A; if (!A || p.x < A.L - 30 || p.x > A.R + 30 || p.y < A.T - 20 || p.y > A.B + 24) return null; if (td.value && !demo.on && Math.abs(p.x - G.xN) < 15) return "N"; var dU = Math.abs(p.y - A.Y(z.u)), dE = Math.min(Math.abs(p.y - A.Y(z.u + z.e)), Math.abs(p.y - A.Y(z.u - z.e))), m = Math.min(dU, dE); if (Math.hypot(p.x - G.hu[0], p.y - G.hu[1]) < 18) return "u"; if (Math.hypot(p.x - G.he[0], p.y - G.he[1]) < 20) return "e"; return m > 12 ? null : dE <= dU ? "e" : "u"; }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h; if (!A) return; if (type === "move"){ h = vise(p); c.cv.style.cursor = h === "N" ? "ew-resize" : h ? "ns-resize" : "default"; return; }
+      if (type === "down"){ drag = vise(p); if (drag) stop(); } if (type === "drag" && drag){ var v = A.iy(p.y); if (drag === "e"){ z.e = D.clamp(Math.round(Math.abs(v - z.u) * 200) / 200, 0.01, +se.el.max); se.set(z.e); } else if (drag === "u"){ z.u = D.clamp(Math.round(v * 100) / 100, +su.el.min, +su.el.max); su.set(z.u); } else z.Nu = D.clamp(Math.round(A.ix(p.x) + 0.5), 1, Math.floor(z.nv)); } if (type === "up") drag = null; });
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), q = SQ1[z.key], E = on ? etape(t) : {bo:1, ok:true, e:true}, u = z.u, e = z.e, r = N0(), N = r.N, moi = td.value && !on, Nv = moi ? z.Nu : N, d = q.L == null ? 0 : Math.abs(u - q.L), i, f4 = function(v, n){ return mbFx(v, n == null ? 3 : n); };
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else if (moi){ var bon = N && z.Nu >= N, fb = bon ? null : mbFirstBad(q, u, e, z.Nu, N ? N - 1 : z.Nu + 400); M.head(ctx, W, [["*N* = " + z.Nu, "VE"], [bon ? " convient" : " ne convient pas"]], bon ? "le plus petit rang qui convient est " + N : fb ? "*u*_{" + fb + "} est encore dehors" : "des termes restent dehors, aussi loin qu'on aille"); }
+      else if (q.L == null) M.head(ctx, W, N ? [["*ε* = " + f4(e), "OR"], [" : ça tient…"]] : [["(−1)^{*n*} : "], ["aucun *N*", "RO"]], N ? ["… mais plus dès que *ε* < 1 : la suite ne converge pas", "… mais plus dès que *ε* < 1"] : ["la bande ne peut pas contenir à la fois 1 et −1", "jamais 1 et −1 à la fois"]);
+      else if (!N) M.head(ctx, W, [["*u* = " + f4(u, 2) + " : "], ["aucun *N*", "RO"]], ["les termes finissent dehors : ce n'est pas la limite", "ce n'est pas la limite"]);
+      else if (d > 1e-9) M.head(ctx, W, [["*ε* = " + f4(e), "OR"], [" : ça passe…"]], ["… mais plus aucun *N* dès que *ε* < " + f4(d, 2), "… mais pas pour *ε* < " + f4(d, 2)]);
+      else M.head(ctx, W, [["*ε* = " + f4(e), "OR"], [" : "], ["*N* = " + D.fx(N, 0), "VE"]], ["à partir du rang " + D.fx(N, 0) + ", tous les termes sont dans la bande", "ensuite, tous sont dans la bande"]);
+      /* la définition, puis les mêmes signes avec leurs nombres */
+      M.eq(ctx, [["|*u*_{*n*} − *u*|", "BL"], " ≤ ", ["*ε*", "OR"], "   pour tout  ", ["*n* ≥ *N*", "VE"]], W / 2, 114, {s:mob ? 29 : 33, mx:W - 44});
+      var sN = E.ok ? (Nv ? D.fx(Nv, 0) : "?") : "?", sb = mob ? 17 : 19, L2 = [[Math.abs(u) < 1e-9 ? "|*u*_{*n*}|" : "|*u*_{*n*} " + (u < 0 ? "+ " : "− ") + f4(Math.abs(u), 2) + "|", "BL"], " ≤ ", [E.e ? f4(e) : "…", "OR"], "   pour tout  ", ["*n* ≥ " + sN, E.ok && !Nv ? "RO" : "VE"]]; if (!on || t > 3.3){ ctx.save(); if (on) ctx.globalAlpha *= D.u(t, 3.3, 3.7); M.eq(ctx, L2, W / 2, 152, {s:sb, mx:W - 40}); ctx.restore(); }
+      /* axes ; la fenêtre se resserre avec la bande, mais moins vite qu'elle */
+      var zy = z.zy, lo = u - (u - q.lo) * zy, hi = u + (q.hi - u) * zy; if (zy > 0.999){ lo = q.lo; hi = q.hi; }
+      var st = D.nice((hi - lo) / 5), yt = [], v, nm = Math.floor(z.nv + 0.5), sx = z.nv <= 31 ? 5 : z.nv <= 75 ? 10 : 20, xt = []; for (v = Math.ceil(lo / st) * st; v <= hi; v += st) yt.push([v - lo, Math.abs(v - lo) < st * 0.12 ? null : D.nz(v, 3)]); for (v = sx; v <= nm; v += sx) if (v < z.nv * 0.955) xt.push([v, String(v)]);
+      var A = G.A = M.axes(ctx, {L:54, R:W - 42, T:196, B:H - 76, x0:0, x1:z.nv + 0.7, y0:0, y1:hi - lo, xt:xt, yt:yt, nx:"*n*", nxb:true}), X = A.X, Y = function(v){ return AY(v - lo); }, AY = A.Y, AI = A.iy; A.Y = Y; A.iy = function(p){ return AI(p) + lo; }; M.T(ctx, "*u*_{*n*}", A.L - 9, A.T - 11, {s:17, a:"right"}); var pas = X(1) - X(0), R = D.clamp(pas * 0.34, 1.9, 6);
+      ctx.save(); ctx.beginPath(); ctx.rect(A.L - 1, A.T - 4, A.R - A.L + 12, A.B - A.T + 4); ctx.clip();
+      /* rang N : zone verte, qui avance depuis la droite dans la démo */
+      var xN = Nv ? X(Nv - 0.5) : null; if (on && xN != null && t > 5.4 && t < 7.2) xN = D.lerp(A.R + 10, xN, D.ease(D.u(t, 5.4, 6.9))); if (on && t <= 5.4) xN = null; G.xN = xN; if (xN != null && xN < A.R) M.zone(ctx, function(x){ x.rect(xN, A.T - 4, A.R + 10 - xN, A.B - A.T + 4); }, "VE", 0.07);
+      /* bande */
+      var eb = e * E.bo, yT = Y(u + eb), yB = Y(u - eb); if (E.bo > 0){ M.zone(ctx, function(x){ x.rect(A.L, yT, A.R + 8 - A.L, yB - yT); }, "OR", 0.17); M.line(ctx, [[A.L, yT], [A.R + 8, yT]], "OR", 1.8); M.line(ctx, [[A.L, yB], [A.R + 8, yB]], "OR", 1.8); }
+      M.line(ctx, [[A.L, Y(u)], [A.R + 8, Y(u)]], "EN", 1.5); if (q.L != null && d > 1e-9) M.line(ctx, [[A.L, Y(q.L)], [A.R + 8, Y(q.L)]], "GR", 1.3, [5, 4]);
+      if (xN != null) M.line(ctx, [[xN, A.T - 4], [xN, A.B]], "VE", 2, [6, 4]);
+      /* termes : bleus dedans, cerclés de rouge dehors */
+      var tri = !on || t > 4.3; for (i = 1; i <= nm + 1; i++){ var val = q.f(i), x = X(i), y = Y(val), ap = z.app >= 9 ? 1 : D.u(z.app * 30, i, i + 3); if (ap <= 0 || x > A.R + 8) continue; y = A.T - 10 + (y - A.T + 10) * ap * ap; if (tri && Math.abs(val - u) > e + 1e-9){ M.cercle(ctx, x, y, R, "RO", Math.max(1.4, R * 0.36), true); } else M.pt(ctx, x, y, "BL", R); }
+      /* écart au dernier terme dehors, et au terme suivi pendant la question */
+      var ni = on && t < 3.3 ? 1 + Math.floor(D.u(t, 0, 3.2) * 22.9) : on && t > 7.1 && t < 11.6 ? N - 1 : 0; if (ni){ var xi = X(ni); M.line(ctx, [[xi, Y(u)], [xi, Y(q.f(ni)) + (t < 3.3 ? R : R + 1)]], t < 3.3 ? "BL" : "RO", 2.4); if (t < 3.3) M.cercle(ctx, xi, Y(q.f(ni)), R + 4, "BL", 1.6); }
       ctx.restore();
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(L, B + 0.5); ctx.lineTo(R, B + 0.5); ctx.moveTo(L - 0.5, T - 4); ctx.lineTo(L - 0.5, B); ctx.stroke();
-      ctx.font = "600 10.5px " + MBFONT; ctx.fillStyle = "#6b7685"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      for (v = Math.ceil(lo / sy) * sy; v <= hi + 1e-9; v += sy){ var ty = Y(v); if (Math.abs(ty - Y(u)) > 11 && ty > T - 2) ctx.fillText(F(v, 2), L - 5, ty); }
-      var sx = st.nv <= 30 ? 5 : st.nv <= 70 ? 10 : 20; ctx.textAlign = "center"; ctx.textBaseline = "top";
-      for (v = sx; v <= nmax; v += sx){ var tx = X(v); if (tx < R - 16) ctx.fillText(String(v), tx, B + 5); }
-      ctx.fillText("1", X(1), B + 5);
-      D.text(c, "n", R - 4, B + 11, {size:12, color:"#2c3a4e", align:"right", math:true});
-      /* repère u sur l'axe vertical */
-      mbTag(c, "u", L - 12, Y(u), {size:12, math:true, color:"#334155", bg:"#e2e8f0"});
-      /* rail et chariot qui lâche les billes */
-      var railY = 28; ctx.fillStyle = "#7b8796"; ctx.fillRect(L - 6, railY - 2, R - L + 12, 4); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(L - 6, railY - 2, R - L + 12, 1);
-      var tgtX = X(Math.min(st.rain.next, nmax)); st.carX = st.carX == null ? tgtX : st.carX + (tgtX - st.carX) * 0.25;
-      var cx = st.carX, gc = ctx.createLinearGradient(cx - 13, 0, cx + 13, 0); gc.addColorStop(0, "#f59e0b"); gc.addColorStop(1, "#b45309");
-      mbRR(ctx, cx - 13, railY - 13, 26, 11, 3); ctx.fillStyle = gc; ctx.fill();
-      ctx.fillStyle = "#334155"; ctx.beginPath(); ctx.arc(cx - 7, railY - 2, 2.6, 0, TAU); ctx.arc(cx + 7, railY - 2, 2.6, 0, TAU); ctx.fill();
-      ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.moveTo(cx - 6, railY + 2); ctx.lineTo(cx + 6, railY + 2); ctx.lineTo(cx + 2.5, railY + 9); ctx.lineTo(cx - 2.5, railY + 9); ctx.closePath(); ctx.fill();
-      /* billes */
-      var r = Math.max(2.2, Math.min(8.5, stepPx * 0.36)), Rn = st.rain, n, scanN = -1;
-      var done = Rn.next > nmax && Rn.t > Rn.last + 1;
-      if (done && N && !defi && N <= nmax){ var span = nmax - N + 1; scanN = N + Math.floor((st.scan * Math.max(6, span / 2)) % (span + 6)); }
-      for (n = 1; n <= nmax; n++){
-        if (Rn.start[n] == null) continue;
-        var val = sq.f(n), tyb = Y(val), yb, tau = Rn.t - Rn.start[n], y0 = railY + 10, gacc = 2600, tl = Math.sqrt(2 * Math.max(1, tyb - r - y0) / gacc);
-        if (tyb < y0) yb = tyb; else if (tau < tl) yb = y0 + 0.5 * gacc * tau * tau; else { var tt = tau - tl, A = Math.min(16, (tyb - y0) * 0.1); yb = tyb - r - A * Math.exp(-7 * tt) * Math.abs(Math.sin(15 * tt)) + r; }
-        if (tau < tl){ mbBall(ctx, X(n), yb, r, "#94a3b8"); continue; }
-        var inside = Math.abs(val - u) <= eps + 1e-9, col = inside ? "#16a34a" : "#dc2626";
-        if (r >= 4 && tau >= tl){ ctx.fillStyle = "#a16207"; ctx.fillRect(X(n) - r * 0.9, tyb + r - 0.5, r * 1.8, 2.2); }
-        if (n === scanN){ D.glow(c, X(n), yb, r * 3, "#fde047", 0.8); }
-        mbBall(ctx, X(n), Math.min(yb, B - r), r, col);
-        if (defi && n >= st.Nu && !inside){ ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(n), yb, r + 3.5, 0, TAU); ctx.stroke(); }
-      }
-      /* étiquettes des bords de la bande (à droite) */
-      var lab = function(s, y, base){ if (y < T - 2 || y > B + 2) return; mbTag(c, s, R - 26, y, {size:11.5, math:true, color:"#0f766e", align:"right", base:base, bg:"rgba(240,253,250,.92)"}); };
-      var hb = yB - yT;
-      if (hb < 30) lab("u ± ε", yT - 3 < T + 12 ? yB + 3 : yT - 3, yT - 3 < T + 12 ? "top" : "bottom");
-      else { lab("u + ε", yT - 3 < T + 12 ? yT + 3 : yT - 3, yT - 3 < T + 12 ? "top" : "bottom"); lab("u − ε", yB + 3 > B - 12 ? yB - 3 : yB + 3, yB + 3 > B - 12 ? "bottom" : "top"); }
-      /* poignées des bords */
-      [yT, yB].forEach(function(yy){ if (yy < T - 4 || yy > B + 4) return; var gh = ctx.createLinearGradient(0, yy - 5, 0, yy + 5); gh.addColorStop(0, "#5eead4"); gh.addColorStop(1, "#0f766e"); mbRR(ctx, R - 20, yy - 5, 18, 10, 5); ctx.fillStyle = gh; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); });
-      /* poteau N, drapeau et personnage au sol */
-      if (post != null && post < R){
-        D.line(c, post, T - 4, post, B, defi ? "#b45309" : "#15803d", 1.6, [5, 4]);
-        var fy = gy + 4, pole = H - 6;
-        ctx.fillStyle = "#6b4f2a"; ctx.fillRect(post - 1.5, fy, 3, pole - fy);
-        var fw = mbTag(c, defi ? "ton N = " + st.Nu : "N = " + N, -999, -999, {size:11});
-        var right = post + fw + 6 < W - 4, wave = Math.sin(st.t * 5) * 1.5, fx0 = right ? post + 1.5 : post - 1.5 - fw;
-        ctx.fillStyle = defi ? "#f59e0b" : "#16a34a"; ctx.beginPath(); ctx.moveTo(fx0, fy); ctx.lineTo(fx0 + fw, fy + wave); ctx.lineTo(fx0 + fw, fy + 16 + wave); ctx.lineTo(fx0, fy + 16); ctx.closePath(); ctx.fill();
-        D.text(c, defi ? "ton N = " + st.Nu : "N = " + N, fx0 + fw / 2, fy + 8 + wave / 2, {size:11, color:"#fff", weight:800});
-        mbPerson(ctx, right ? post - 13 : post + 13, H - 4, Math.min(50, H - gy - 4), {coat:defi ? "#b45309" : "#1e3f8f", hold:true, dir:right ? 1 : -1});
-      }
-      if (post != null && post >= R){ var fyy = gy + 4; mbTag(c, "N = " + N + " : plus loin →", W - 16, fyy + 8, {size:11, align:"right", color:"#fff", bg:"#16a34a"}); }
-      /* légende en bas, du côté libre */
-      var msg = sq.L == null && !N ? "aucun N : (−1)ⁿ ne converge pas" : !N ? "aucun rang N ne convient" : "ε = " + mbFx(eps, 3) + "  →  N = " + N;
-      if (defi) msg = "défi : plante le drapeau";
-      var leftSide = post == null || post > W / 2, far = post != null && post >= R;
-      mbTag(c, msg, leftSide ? 16 : W - 16, far ? H - 14 : gy + (H - gy) / 2, {size:11.5, align:leftSide ? "left" : "right", maxW:(post == null || far ? W - 32 : leftSide ? post - 70 : W - post - 70), color:N ? "#14532d" : "#991b1b"});
-      /* lectures */
-      ro.set(0, mbFx(eps, 3)); ro.set(1, mbFx(u, 2));
-      roLab[2].textContent = defi ? "Ton rang N" : "Rang N (le plus petit)";
-      roLab[3].textContent = (defi || N) ? "Écart |u" + mbSub(defi ? st.Nu : N) + " − u|" : "Écart au rang N";
-      var Nshow = defi ? st.Nu : N;
-      ro.set(2, defi ? String(st.Nu) : N ? String(N) : "aucun");
-      ro.set(3, Nshow ? mbFx(Math.abs(sq.f(Nshow) - u), 4) : "—");
-      ro.set(4, defi ? "(caché pendant le défi)" : sq.L != null && Math.abs(u - sq.L) < 1e-9 ? (sq.maj + " = " + sq.inv(eps)) : "—");
-      var d = sq.L == null ? 0 : Math.abs(u - sq.L), txt, kind = "ok";
-      if (defi){
-        if (N && st.Nu >= N){ txt = "Gagné : à partir du rang " + st.Nu + ", toutes les billes restent dans la bande. Le plus petit rang qui convient est N = " + N + " ; tout rang plus grand convient aussi."; }
-        else { var fb = mbFirstBad(sq, u, eps, st.Nu, N ? N - 1 : st.Nu + 400); kind = "warn"; txt = fb ? "Raté : u" + mbSub(fb) + " = " + mbFx(sq.f(fb), 4) + " est à " + mbFx(Math.abs(sq.f(fb) - u), 4) + " de u, plus que ε = " + mbFx(eps, 3) + ". Recule le drapeau vers la droite." : "Aucun rang ne convient pour cette bande."; if (!N) txt += " Ici, aucun N ne peut marcher : il y a toujours des billes dehors plus loin."; }
-      } else if (sq.L == null){
-        kind = N ? "warn" : "bad";
-        txt = N ? "Avec ε = " + mbFx(eps, 3) + " ≥ 1, la bande est assez large pour contenir 1 et −1 : ce ε-là passe. Mais la définition exige tous les ε : dès que ε < 1, aucune bande de largeur 2ε ne contient à la fois 1 et −1." : "Les termes valent 1 aux rangs pairs et −1 aux rangs impairs. Avec ε < 1, aucune limite u ne garde les deux valeurs dans la bande : (−1)ⁿ est bornée mais ne converge vers aucun réel.";
-      } else if (!N){
-        kind = "bad"; txt = "u = " + mbFx(u, 2) + " est à " + mbFx(d, 2) + " de la vraie limite 1, plus que ε : à partir d'un certain rang, toutes les billes sortent de la bande. Aucun N ne convient, u n'est pas la limite (elle est unique).";
-      } else if (d > 1e-9){
-        kind = "warn"; txt = "Pour ε = " + mbFx(eps, 3) + ", u = " + mbFx(u, 2) + " passe le test avec N = " + N + "… mais la définition demande tous les ε : avec ε < " + mbFx(d, 2) + ", plus aucun N ne convient. Seule la vraie limite résiste à toutes les bandes.";
-      } else {
-        txt = "Avec ε = " + mbFx(eps, 3) + ", tous les termes à partir du rang N = " + N + " sont dans [u − ε ; u + ε]. " + (sq.exact ? "Ici N = " + sq.maj + "." : "La majoration |sin n|/√n ≤ 1/√n donne N = " + sq.inv(eps) + " : un rang valable, pas forcément le plus petit.") + " Resserre ε : N grandit.";
-      }
-      nt.set(txt, kind);
-    });
-    lp.play();
+      if (ni && t < 3.3) M.T(ctx, "écart à 1 : " + D.fx(1 / ni, 2), W - 38, A.T + 16, {s:18, c:"BL", a:"right"});
+      /* noms */
+      M.T(ctx, "*u*", A.R + 13, Y(u), {s:18, a:"left"}); var lg = yB - yT; if (E.bo > 0.9){ var haut = yT - 12 > A.T - 6, bas = yB + 13 < A.B - 4; if (haut) M.T(ctx, "*u* + *ε*", A.R + 8, yT - 12, {s:16, c:"OR", a:"right"}); if (bas) M.T(ctx, "*u* − *ε*", A.R + 8, yB + 13, {s:16, c:"OR", a:"right"}); }
+      if (E.ok && xN != null && xN < A.R - 4){ var tN = "*N* = " + D.fx(Nv, 0), wN = M.w(ctx, tN, 20); M.T(ctx, tN, xN + 9 + wN > W - 14 ? xN - 9 - wN : xN + 9, A.T + 12, {s:20, c:"VE"}); } else if (E.ok && Nv && xN >= A.R - 4) M.T(ctx, "*N* = " + D.fx(Nv, 0) + " : plus loin →", W - 20, A.T + 12, {s:18, c:"VE", a:"right"});
+      /* loupe sur le passage : le dernier terme dehors, le premier dedans */
+      var rl = mob ? 50 : 60, lx = Math.min(A.R - rl - 2, Math.max(A.L + rl + (mob ? 60 : 90), xN == null ? 0 : (on ? A.L + (A.R - A.L) * 0.66 : Math.min(A.R - rl - 2, xN + rl + 26)))), ly = A.T + 46 + rl, vu = E.ok && Nv && Nv === N && N > 1 && xN != null && X(N) < A.R && yT - 26 > ly + rl && (!on || t > 7.3); if (on) lx = A.R - rl - 4;
+      if (vu){ var px = X(N - 0.5), py = Y((q.f(N) + q.f(N - 1)) / 2), g = D.u(t, 7.3, 7.9), hy = Math.max(Math.abs(q.f(N - 1) - q.f(N)) * 1.5, e * 0.05), cv = (q.f(N) + q.f(N - 1)) / 2, lX = function(n){ return lx + (n - N + 0.5) / 1.62 * rl; }, lY = function(v){ return ly - (v - cv) / hy * rl; }; ctx.save(); if (on && t < 8) ctx.globalAlpha *= g;
+        var dl = Math.hypot(lx - px, ly - py), rp = D.clamp(pas * 1.5, 9, 15); M.line(ctx, [[px + (lx - px) / dl * rp, py + (ly - py) / dl * rp], [lx - (lx - px) / dl * rl, ly - (ly - py) / dl * rl]], "GR", 1.3); M.cercle(ctx, px, py, rp, "GR", 1.5); M.cercle(ctx, lx, ly, rl, "GR", 1.6, true);
+        ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, rl - 1, 0, 6.2832); ctx.clip(); var b0 = D.clamp(lY(u + e), ly - rl - 9, ly + rl + 9), b1 = D.clamp(lY(u - e), ly - rl - 9, ly + rl + 9); M.zone(ctx, function(x){ x.rect(lx - rl, b0, 2 * rl, b1 - b0); }, "OR", 0.17); [b0, b1].forEach(function(b){ M.line(ctx, [[lx - rl, b], [lx + rl, b]], "OR", 2); }); if (Math.abs(lY(u) - ly) < rl) M.line(ctx, [[lx - rl, lY(u)], [lx + rl, lY(u)]], "EN", 1.5); M.line(ctx, [[lX(N - 0.5), ly - rl], [lX(N - 0.5), ly + rl]], "VE", 1.6, [5, 4]);
+        for (i = N - 1; i <= N + 1; i++){ if (Math.abs(q.f(i) - u) > e + 1e-9) M.cercle(ctx, lX(i), lY(q.f(i)), 6, "RO", 2.2, true); else M.pt(ctx, lX(i), lY(q.f(i)), "BL", 6); }
+        ctx.restore(); var s1 = lY(q.f(N - 1)) < ly ? 1 : -1; M.T(ctx, "*u*_{" + (N - 1) + "}", lX(N - 1) + 1, lY(q.f(N - 1)) - 18 * s1, {s:16, c:"RO", a:"center"}); M.T(ctx, "*u*_{" + N + "}", lX(N) + 1, lY(q.f(N)) + 18 * s1, {s:16, c:"BL", a:"center"}); ctx.restore(); }
+      /* poignées */
+      G.hu = [A.L, Y(u)]; G.he = [A.L + (A.R - A.L) * 0.62, Y(u + e) > A.T ? Y(u + e) : Y(u - e)]; if (!on){ M.poi(ctx, G.hu[0], G.hu[1], "EN", 6.5); M.poi(ctx, G.he[0], G.he[1], "OR", 7.5, T0); if (moi && xN < A.R + 8) M.poi(ctx, xN, A.B, "VE", 7.5, T0); }
+      M.leg(ctx, W, H - 24, [["*u*_{*n*} : terme", "BL"], ["*ε* : marge imposée", "OR"], ["*N* : rang", "VE"]], mob ? 15 : 16.5); V.end();
+      /* cases et note */
+      roL[2].textContent = moi ? "Ton rang N" : "Rang N (le plus petit)"; roL[3].textContent = Nv ? "Écart |u" + mbSub(Nv) + " − u|" : "Écart au rang N";
+      var mq = on && !E.ok; ro.set(0, on && !E.e ? "…" : f4(e)); ro.set(1, f4(u, 2)); ro.set(2, mq ? "?" : Nv ? D.fx(Nv, 0) : "aucun"); ro.set(3, mq ? "?" : Nv ? f4(Math.abs(q.f(Nv) - u), 4) : "—"); ro.set(4, mq ? "?" : moi ? "—" : q.L != null && d < 1e-9 ? q.maj + " = " + D.fx(q.inv(e), 0) : "—"); if (mq) roL[3].textContent = "Écart au rang N";
+      var tx, kd = "ok"; if (mq){ tx = "uₙ = 1 + 1/n. On impose d'abord la marge ε, puis on cherche le rang N à partir duquel aucun terme ne sort de la bande."; kd = ""; }
+      else if (moi){ if (N && z.Nu >= N) tx = "À partir du rang " + z.Nu + ", tous les termes restent dans la bande. Le plus petit rang qui convient est " + N + " ; tout rang plus grand convient aussi."; else { kd = "warn"; tx = fb ? "u" + mbSub(fb) + " = " + f4(q.f(fb), 4) + " est à " + f4(Math.abs(q.f(fb) - u), 4) + " de u, plus que ε = " + f4(e) + ". Recule N vers la droite." : "Aucun rang ne convient pour cette bande."; if (!N) tx += " Ici, aucun N ne peut marcher : il y a toujours des termes dehors plus loin."; } }
+      else if (q.L == null){ kd = N ? "warn" : "bad"; tx = N ? "Avec ε = " + f4(e) + ", la bande contient à la fois 1 et −1 : ce ε-là passe. Mais la définition exige tous les ε : dès que ε < 1, c'est impossible." : "Les termes valent 1 aux rangs pairs et −1 aux rangs impairs. Avec ε < 1, aucune limite u ne garde les deux valeurs dans la bande : (−1)ⁿ est bornée mais ne converge pas."; if (!N && e >= 1) tx = "Pour garder 1 et −1 dans la bande, il faut |1 − u| ≤ ε et |−1 − u| ≤ ε : rapproche u de 0. Et dès que ε < 1, plus aucun u ne convient."; }
+      else if (!N){ kd = "bad"; tx = "u = " + f4(u, 2) + " est à " + f4(d, 2) + " de la vraie limite 1, " + (Math.abs(d - e) < 1e-9 ? "et les termes restent du mauvais côté" : "plus que ε") + " : des termes sortent de la bande aussi loin qu'on aille. Aucun N ne convient, u n'est pas la limite (elle est unique)."; }
+      else if (d > 1e-9){ kd = "warn"; tx = "Pour ε = " + f4(e) + ", u = " + f4(u, 2) + " passe le test avec N = " + N + ", mais la définition demande tous les ε : avec ε < " + f4(d, 2) + ", plus aucun N ne convient. Seule la vraie limite résiste à toutes les bandes."; }
+      else tx = "Avec ε = " + f4(e) + ", tous les termes à partir du rang N = " + D.fx(N, 0) + " sont dans [u − ε ; u + ε]. " + (q.exact ? "Ici N = " + q.maj + "." : "La majoration |sin n|/√n ≤ 1/√n donne N = " + D.fx(q.inv(e), 0) + " : un rang valable, pas forcément le plus petit.") + " Resserre ε : N grandit.";
+      nt(tx, kd); }
+    k.draw(render); drive(0);
+    k.loop(function(){ var dt = tick(), g; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { if (z.app < 9) z.app += dt * (1 + z.nv / 40); if (z.app > 5) z.app = 9; if (auto){ z.e = Math.max(0.01, z.e * Math.exp(-0.5 * dt)); if (z.e <= 0.0101) auto = 0; se.set(z.e); if (!auto) z.e = 0.01; } var q = SQ1[z.key], r = N0(), n = td.value ? Math.max(z.Nu + 8, (r.N || 0) * 1.3) : r.N ? r.N * 1.35 + 4 : 30; g = D.clamp(n, 24, 138); if (drag !== "N") z.nv += (g - z.nv) * Math.min(1, dt * 3); var zz = q.L != null && Math.abs(z.u - q.L) < 1e-9 ? zoomY(z.e) : 1; if (!drag) z.zy += (zz - z.zy) * Math.min(1, dt * 3); if (Math.abs(zz - z.zy) < 0.002) z.zy = zz; }
+      render(); }).play();
   }
 });
+})();
+/* </v8 ma-suite-bande-epsilon> */
 
 /* ======================================================================================
    2. Le théorème de l'étau (des gendarmes)

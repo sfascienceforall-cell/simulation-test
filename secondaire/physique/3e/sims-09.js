@@ -356,13 +356,6 @@ META["p3-c09-brique"]={
   but:"Les trois briques (20 × 10 × 5 cm) sont posées sur le sable, chacune sur une face différente. Change la masse et le nombre de briques empilées ; clique une brique pour la reposer et la mettre en avant. Compare la force, la surface de contact (dessinée à l'échelle sous chaque bac), la pression et l'enfoncement.",
   aRetenir:"La pression est la force pressante par unité de surface : p = F / S. Avec F en newtons et S en m², p est en pascals (1 Pa = 1 N/m²). À force égale, plus la surface est petite, plus la pression est grande : on s'enfonce avec des talons aiguilles, pas avec des skis.",
   piege:"Le poids de la brique est le même, quelle que soit la face posée : ce n'est pas la force qui change, mais la surface sur laquelle elle se répartit. 1 cm² = 0,0001 m² (pas 0,01 m²). (Enfoncement : modèle qualitatif, presque proportionnel à la pression pour les faibles charges ; dessiné 4 fois plus grand.)"};
-META["p3-c09-liquide"]={
-  id:"p3-c09-liquide", ch:"c09", tag:"Interaction",
-  titre:"Pression dans un liquide : profondeur et jets",
-  resume:"Plonge une sonde dans un bidon percé : la pression augmente avec la profondeur, pas avec la forme.",
-  but:"Descends la sonde de pression. Compare les liquides. Observe la portée des trois jets du bidon percé.",
-  aRetenir:"Dans un liquide au repos, la pression augmente avec la profondeur h et avec la masse volumique ρ du liquide : Δp = ρ·g·h. Elle s'exerce dans toutes les directions et ne dépend pas de la forme du récipient. La pression totale s'obtient en ajoutant la pression atmosphérique.",
-  piege:"La pression ne dépend ni de la quantité de liquide, ni de la largeur du récipient, seulement de la profondeur. Les jets ont la même portée quel que soit le liquide : leur vitesse ne dépend que de la profondeur du trou."};
 META["p3-c09-presse"]={
   id:"p3-c09-presse", ch:"c09", tag:"Pascal",
   titre:"La presse hydraulique : multiplier une force",
@@ -459,38 +452,82 @@ SIM("p3-c09-brique", function(k,S){
 
 /* ---------- 2 · Pression dans un liquide ---------- */
 var LIQ=[["1000","Eau douce (1 000 kg/m³)"],["1030","Eau de mer (1 030 kg/m³)"],["920","Huile d'olive (920 kg/m³)"],["13600","Mercure (13 600 kg/m³)"]];
-SIM("p3-c09-liquide", function(k,S){
-  var c = mkc(k,1.05,1.2);
-  var lq = k.select("Liquide",LIQ,"1000");
-  var h = k.slider("Profondeur de la sonde",0,40,1,20,"cm");
-  var ro = k.readouts(["Pression due au liquide","Pression totale (avec l'air)","Pression en plus à 5 m de profondeur"]);
-  var nt = k.note("","");
-  var ph=0, geo={}, drag=false, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  c.pointer(function(ty,p){ if(ty==="down") drag=Math.abs(p.x-geo.sx)<44&&p.y>geo.by-30; if((ty==="down"||ty==="drag")&&drag){ h.set(Math.round(clamp((p.y-geo.by)/geo.sc,0,40))); k.redraw(); } if(ty==="up") drag=false; });
-  k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx, rho=+lq.value, hm=h.value/100, dp=rho*G*hm, pt=101325+dp;
-    var Dc=40, bx=W*0.05, bw=W*0.4, sc=Math.min(5.6,(H-96)/Dc), gy=H-34, by=gy-Dc*sc; geo={sx:bx+bw*0.5,by:by,sc:sc};
-    var cl=rho>5000?["#cfd5de","#9aa5b5"]:rho<950?["#f6e58a","#e4c850"]:rho>1020?["#9cc0ee","#4b7fc4"]:["#b4d6f8","#4f8fd8"];
-    var gr=g.createLinearGradient(0,by,0,gy); gr.addColorStop(0,cl[0]); gr.addColorStop(1,cl[1]); g.fillStyle=gr; g.fillRect(bx,by,bw,Dc*sc);
-    ln(c,[bx,by-10],[bx,gy],P.ink,3); ln(c,[bx+bw,by-10],[bx+bw,gy],P.ink,3); ln(c,[bx,gy],[bx+bw,gy],P.ink,3); chip(c,"niveau "+Dc+" cm",bx+bw/2,by-16,P.grey,{size:f-2});
-    rect(c,0,gy,W,H-gy,"#d9c9a6"); ln(c,[0,gy],[W,gy],"#8a6d3b",3);
-    /* jets */
-    [5,15,30].forEach(function(hh){ var yy=by+hh*sc; circ(c,bx+bw,yy,3.4,P.ink); var xr=2*Math.sqrt(hh*(Dc-hh));
-      g.save(); g.strokeStyle=cl[1]; g.lineWidth=3; g.lineCap="round"; g.beginPath(); g.moveTo(bx+bw,yy); for(var s=0;s<=xr+0.01;s+=0.5){ g.lineTo(bx+bw+s*sc*0.8,yy+s*s/(4*hh)*sc); } g.stroke(); g.restore();
-      for(var i=0;i<4;i++){ var s2=((i/4+ph*0.7)%1)*xr; circ(c,bx+bw+s2*sc*0.8,yy+s2*s2/(4*hh)*sc,2.4,"rgba(255,255,255,.85)"); }
-      chip(c,F(xr,0)+" cm",bx+bw+xr*sc*0.8-2,gy+(hh===15?-16:-4),P.acc,{size:f-2.5,align:"right"}); lab(c,hh+" cm",bx+bw+8,yy-8,P.grey,{size:f-3,align:"left",bg:false}); });
-    chip(c,"portées",W-8,H-6,P.grey,{size:f-3,align:"right"});
-    /* sonde (glissable) */
-    var sx=bx+bw*0.45, py=by+h.value*sc; ln(c,[sx,by-24],[sx,py],P.ink,2.5); circ(c,sx,py,10,"#fff",P.red,3.4);
-    var L=Math.min(30,6+dp/1500*30); [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].forEach(function(d){ D.arrow(c,sx+d[0]*13,py+d[1]*13,sx+d[0]*(13+L),py+d[1]*(13+L),P.red,2); });
-    chip(c,"h = "+h.value+" cm",sx+34,py-16,P.red,{size:f-1,align:"left"});
-    /* manomètre */
-    D.display(c,fp(dp),W*0.76,32,{w:Math.min(120,W*0.34),h:46,caption:"MANOMÈTRE"});
-    chip(c,"tire la sonde ↕",bx+bw/2,gy-8,P.ink,{size:f-2.5});
-    ro.set(0,fp(dp)); ro.set(1,fp(pt)); ro.set(2,fp(rho*G*5));
-    nt.set("Δp = ρ·g·h = "+F(rho,0)+" × 9,81 × "+F(hm,2)+" = <b>"+fp(dp)+"</b>. "+(rho>5000?"Le mercure est 13,6 fois plus dense que l'eau : même profondeur, pression 13,6 fois plus grande. ":"")+"La pression s'exerce dans toutes les directions et ne dépend que de la profondeur. Les trois jets ont la même portée quel que soit le liquide.","ok");
-  });
+/* <v8 p3-c09-liquide> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : cuve cylindrique percée à l'échelle, sonde reliée à un manomètre, jets vivants dans un bac gradué, et la droite p = ρ·g·h qui se trace */
+var H = 620, GT = 9.81, HC = 40, TR = [[5, "#1a5fa8"], [15, "#0f7a5c"], [30, "#a85a00"]];
+var LQ = [["1000", "Eau douce (1 000 kg/m³)", "#9fd0f6", "#2f7fd0", "l'eau"], ["1030", "Eau de mer (1 030 kg/m³)", "#93d3da", "#1f7f9c", "l'eau de mer"], ["920", "Huile d'olive (920 kg/m³)", "#f1e08a", "#cda62a", "l'huile"], ["13600", "Mercure (13 600 kg/m³)", "#e3e8ef", "#8793a5", "le mercure"]];
+function kpa(p){ return D.fx(p / 1000 + 1e-9, p < 9995 ? 2 : p < 99950 ? 1 : 0) + " kPa"; }
+SFA.sim({
+  id:"p3-c09-liquide", ch:"c09", tag:"Interaction",
+  titre:"Pression dans un liquide : profondeur et jets",
+  resume:"Plonge une sonde dans une cuve percée : deux fois plus profond, deux fois plus de pression, et des jets plus rapides.",
+  but:"Attrape la sonde et descends-la, ou glisse le point sur la droite. Compare les liquides. Observe les trois jets de la cuve percée, dessinés à l'échelle.",
+  aRetenir:"Dans un liquide au repos, la pression augmente avec la profondeur h et avec la masse volumique ρ du liquide : p = ρ·g·h. Elle s'exerce dans toutes les directions et ne dépend pas de la forme du récipient. La pression totale s'obtient en ajoutant la pression atmosphérique.",
+  piege:"La pression ne dépend ni de la quantité de liquide, ni de la largeur du récipient, seulement de la profondeur. Le jet du bas est le plus rapide, mais il touche le bac avant d'aller le plus loin. Les jets ont la même portée quel que soit le liquide (modèle sans frottement).",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, drag = "", G = null, hd = 20;
+    var lq = k.select("Liquide", LQ.map(function(l){ return [l[0], l[1]]; }), "1000", stop), hs = k.slider("Profondeur de la sonde", 0, 40, 1, 20, "cm", stop);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Pression due au liquide", "Pression totale (avec l'air)", "Pression en plus à 5 m de profondeur"]), nt = D.note(k);
+    function stop(){ demo.stop(); hd = +hs.value; }
+    function drive(t){ hd = t < 3.2 ? D.lerp(3, 20, D.ease(D.u(t, .7, 2.9))) : t < 20.3 ? D.lerp(20, 40, D.ease(D.u(t, 8, 10))) : 40; var a = Math.round(hd); if (+hs.value !== a) hs.set(a); var l = t >= 14.6 && t < 20.3 ? "13600" : "1000"; if (lq.value !== l) lq.set(l); }
+    var TI = [[0, "Où l'eau pousse-t-elle le plus ?", [""]], [3.3, [["À 20 cm : "], ["1,96 kPa", "#c2570c"]], ["le liquide pousse la sonde de tous les côtés", "il pousse la sonde de tous les côtés"]], [8, "Deux fois plus profond", [""]],
+      [10.2, [["À 40 cm : "], ["3,92 kPa", "#c2570c"]], ["profondeur × 2, pression × 2"]], [14.6, [["Avec du mercure : "], ["53,4 kPa", "#c2570c"]], ["13,6 fois plus dense, pression 13,6 fois plus grande", "13,6 fois plus dense, 13,6 fois plus de pression"]], [20.3, [["Tout au fond : "], ["3,92 kPa", "#c2570c"]], ["l'eau y pousse le plus : le jet du bas est le plus rapide", "le jet du bas est le plus rapide"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G, z = ""; if (!g) return; if (p.x > g.xL && p.x < g.xR && p.y > g.y0 - 34 && p.y < g.y1 + 8) z = "s"; else if (p.x > g.A.L - 14 && p.x < g.A.R + 12 && p.y > g.A.T - 14 && p.y < g.A.B + 14) z = "g"; if (type === "move"){ c.cv.style.cursor = z === "s" ? "ns-resize" : z ? "ew-resize" : "default"; return; } if (type === "down") drag = z; if (drag && (type === "down" || type === "drag")){ demo.stop(); hd = D.clamp(Math.round(drag === "s" ? (p.y - g.y0) / g.sc : g.A.ix(p.x)), 0, 40); hs.set(hd); } if (type === "up") drag = ""; });
+    function R(ctx, x, y, w, h, r, f){ D.rr(ctx, x, y, w, h, r); ctx.fillStyle = f; ctx.fill(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, dk = D.dk(ctx), L = LQ.filter(function(l){ return l[0] === String(lq.value); })[0], rho = +L[0], merc = rho > 5000, p = rho * GT * hd / 100, h = D.titre(t, TI), i;
+      if (on) D.head(ctx, W, h[1], h[2], null, h[0] ? D.u(t, h[0], h[0] + .3) : 1); else D.head(ctx, W, [["À " + D.nz(hd, 0) + " cm : "], [kpa(p), "#c2570c"]], ["p = ρ·g·h = " + D.fx(rho, 0) + " × 9,81 × " + D.fx(hd / 100, 2), D.fx(rho, 0) + " × 9,81 × " + D.fx(hd / 100, 2)]);
+      /* géométrie : 1 cm = sc pixels, partout dans la scène */
+      var cw = mob ? 19 : 24, sc = Math.min(6.3, (W - 26) / (cw + 41.5)), y0 = mob ? 136 : 124, y1 = y0 + HC * sc, xL = (W - (cw + 41.5) * sc) / 2, xR = xL + cw * sc, mx = (xL + xR) / 2, rx = (xR - xL) / 2, ry = mob ? 8 : 10, ca = L[2], cb = L[3];
+      D.raw(ctx, function(){
+        /* ombres, table */
+        ctx.save(); ctx.fillStyle = dk ? "rgba(0,0,0,.35)" : "rgba(30,50,80,.13)"; ctx.beginPath(); ctx.ellipse(mx + 6, y1 + 12, rx + 12, 12, 0, 0, 7); ctx.fill(); ctx.restore();
+        /* bac gradué */
+        var bx0 = xR + 5, bx1 = xR + 41.5 * sc, by = y1; ctx.fillStyle = D.lin(ctx, 0, by, 0, by + 26, [[0, D.rgba(ca, .95)], [1, D.rgba(cb, .9)]]); D.rr(ctx, bx0 + 2, by, bx1 - bx0 - 4, 24, 4); ctx.fill(); ctx.strokeStyle = dk ? "#8fa5c4" : "#6d7f97"; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(bx0, by - 8); ctx.lineTo(bx0, by + 25); ctx.lineTo(bx1, by + 25); ctx.lineTo(bx1, by - 8); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.5)"; for (i = 0; i < 9; i++){ var wx = bx0 + 8 + ((i * 41 + T0 * 9) % (bx1 - bx0 - 34)); ctx.fillRect(wx, by + 1.2 + (i % 2), 16, 1.3); }
+        /* cuve : fond, liquide en volume, surface */
+        ctx.fillStyle = dk ? "rgba(160,200,240,.07)" : "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(mx, y1, rx, ry, 0, 0, Math.PI); ctx.lineTo(xL, y0 - 20); ctx.ellipse(mx, y0 - 20, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(mx, y1, rx - 2, ry - 1, 0, 0, Math.PI); ctx.lineTo(xL + 2, y0); ctx.ellipse(mx, y0, rx - 2, ry - 1, 0, Math.PI, 0, true); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, y0, 0, y1 + ry, [[0, D.mix(ca, cb, .12)], [1, D.mix(ca, cb, .92)]]); ctx.fill(); ctx.fillStyle = D.lin(ctx, xL, 0, xR, 0, [[0, D.rgba(D.shade(cb, -.5), .30)], [.16, "rgba(255,255,255,.05)"], [.34, "rgba(255,255,255," + (merc ? .5 : .22) + ")"], [.6, "rgba(255,255,255,0)"], [1, D.rgba(D.shade(cb, -.55), merc ? .45 : .32)]]); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(mx, y0, rx - 2, ry - 1, 0, 0, 7); ctx.fillStyle = D.lin(ctx, xL, 0, xR, 0, [[0, D.mix(ca, "#ffffff", .25)], [.5, D.mix(ca, "#ffffff", .65)], [1, D.mix(ca, cb, .2)]]); ctx.fill(); });
+      /* sonde : capsule au bout d'une tige, tuyau souple jusqu'au manomètre */
+      var sx = mx - (mob ? 2 : 6), sy = y0 + hd * sc, ht = y0 - 31, mW = mob ? 128 : 158, mX = W - 14 - mW, mY = 92, mH = 48;
+      D.raw(ctx, function(){ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = dk ? "#c96b5f" : "#b9483c"; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(sx, ht + 4); ctx.bezierCurveTo(sx + 4, ht - 18, mX - 46, mY + 24, mX + 2, mY + 24); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = .9; ctx.strokeStyle = D.lin(ctx, sx - 3, 0, sx + 3, 0, [[0, "#6c7c92"], [.4, "#eef3f8"], [1, "#56657b"]]); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sx, ht); ctx.lineTo(sx, sy - 8); ctx.stroke(); ctx.restore();
+        /* le liquide pousse la sonde de tous les côtés */
+        ctx.save(); ctx.beginPath(); ctx.rect(xL + 3, y0 + 1, xR - xL - 6, y1 - y0 + ry - 3); ctx.clip(); var La = p < 1 ? 0 : Math.min(merc ? 38 : 34, 7 + 27 * p / 3924), pu = 2.2 * Math.sin(T0 * 4); if (La) for (i = 0; i < 8; i++){ var a = i * Math.PI / 4, ux = Math.cos(a), uy = Math.sin(a), r0 = 15 + Math.max(0, pu); if (i === 6) continue; [["#ffffff", 6.4, 13], ["#d9650f", 3.4, 10]].forEach(function(z){ D.arrow(ctx, sx + ux * (r0 + La), sy + uy * (r0 + La), sx + ux * (z[0] === "#ffffff" ? r0 - 1.5 : r0), sy + uy * (z[0] === "#ffffff" ? r0 - 1.5 : r0), z[0], z[1], z[2]); }); } ctx.restore();
+        D.disc(ctx, sx, sy, 12, "#33475f"); D.disc(ctx, sx, sy, 10.4, D.rad(ctx, sx - 3, sy - 4, 1, 13, [[0, "#ffffff"], [.55, "#c9d4e2"], [1, "#7f90a8"]])); D.disc(ctx, sx, sy, 5.5, "#b9483c");
+        /* verre : arêtes, reflets, bord */
+        ctx.strokeStyle = dk ? "rgba(190,215,245,.8)" : "rgba(70,95,130,.85)"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(xL, y0 - 20); ctx.lineTo(xL, y1); ctx.ellipse(mx, y1, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(xR, y0 - 20); ctx.stroke(); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(mx, y0 - 20, rx, ry, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.62)"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xL + 11, y0 + 2); ctx.lineTo(xL + 11, y1 - 12); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xL + 19, y0 + 20); ctx.lineTo(xL + 19, y1 - 60); ctx.stroke();
+        /* graduations de la cuve */
+        ctx.strokeStyle = dk ? "#cfe0f6" : "#23415f"; for (i = 0; i <= 8; i++){ var gy = y0 + i * 5 * sc; ctx.lineWidth = i % 2 ? 1 : 1.7; ctx.beginPath(); ctx.moveTo(xR - 2, gy); ctx.lineTo(xR - (i % 2 ? 7 : 11), gy); ctx.stroke(); } });
+      if (!on) D.appel(ctx, sx, sy, 15, "#c2570c", T0);
+      /* jets à l'échelle : chaque trou, sa vitesse, sa chute */
+      D.raw(ctx, function(){ TR.forEach(function(z, j){ var hh = z[0], yy = y0 + hh * sc, po = 2 * Math.sqrt(hh * (HC - hh)), N = 40, P = [], s, e; for (i = 0; i <= N; i++){ s = po * i / N; P.push([xR + 6 + s * sc, yy + s * s / (4 * hh) * sc]); }
+          [[cb, 6.4, .95], [D.mix(ca, cb, .25), 4, 1], ["#ffffff", 1.3, .6]].forEach(function(q, n){ ctx.save(); ctx.globalAlpha = q[2]; ctx.strokeStyle = q[0]; ctx.lineWidth = q[1]; ctx.lineJoin = "round"; ctx.lineCap = "butt"; ctx.beginPath(); P.forEach(function(a, m){ ctx[m ? "lineTo" : "moveTo"](a[0], a[1] - (n === 2 ? 1.2 : 0)); }); ctx.stroke(); ctx.restore(); });
+          /* éclats qui avancent à la vitesse du jet (ralenti 6 fois) */
+          var v = Math.sqrt(2 * GT * hh / 100) * 100, nb = 4, d = po / v; for (e = 0; e < nb; e++){ s = ((T0 / 6 / d + e / nb) % 1) * po; var s2 = Math.min(po, s + 1.6), q1 = [xR + 6 + s * sc, yy + s * s / (4 * hh) * sc], q2 = [xR + 6 + s2 * sc, yy + s2 * s2 / (4 * hh) * sc]; ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke(); ctx.restore(); }
+          /* éclaboussures et rides */
+          var xe = xR + 6 + po * sc; ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.3; for (e = 0; e < 2; e++){ var w = (T0 * 1.1 + e * .5 + j * .3) % 1; ctx.globalAlpha = .9 * (1 - w); ctx.beginPath(); ctx.ellipse(xe, y1 + 2, 4 + 13 * w, 1.2 + 2.6 * w, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1; for (e = 0; e < 5; e++){ w = (T0 * 1.6 + e * .21 + j * .13) % 1; var vx = (e - 2) * 7; D.disc(ctx, xe + vx * w, y1 - 26 * w * (1 - w) * (1.1 + .3 * (e % 2)), 1.7, D.mix(ca, cb, .5)); } ctx.restore();
+          /* ajutage en laiton */
+          ctx.fillStyle = D.lin(ctx, 0, yy - 6, 0, yy + 6, [[0, "#8f6a22"], [.35, "#f0d48a"], [1, "#7d5a19"]]); D.rr(ctx, xR - 1, yy - 5.5, 9, 11, 2); ctx.fill(); }); });
+      var vit = on ? t >= 20.3 : false; TR.forEach(function(z){ var yy = y0 + z[0] * sc, v = Math.sqrt(2 * GT * z[0] / 100); D.T(ctx, vit ? D.fx(v, 1) + " m/s" : mob ? z[0] + " cm" : "trou à " + z[0] + " cm", xR + 15, yy - 14, {s:vit ? 15 : 13.5, w:800, a:"left", c:z[1], halo:true}); });
+      /* portées : règle du bac, puis étiquettes sur deux lignes */
+      for (i = 0; i <= 8; i++){ var gx = xR + 6 + i * 5 * sc; if (i && gx < xR + 41 * sc){ D.line(ctx, [[gx, y1 + 25], [gx, y1 + 25 - (i % 2 ? 5 : 9)]], dk ? "#ffffff" : "#23415f", i % 2 ? 1 : 1.6); } }
+      TR.forEach(function(z, j){ var po = 2 * Math.sqrt(z[0] * (HC - z[0])), xe = xR + 6 + po * sc, yl = y1 + (j === 1 ? 57 : 39); D.line(ctx, [[xe, y1 + 27], [xe, yl - 9]], z[1], 1.6); if (mob) D.T(ctx, D.fx(po, 0) + " cm", j === 1 ? Math.min(xe + 20, W - 13) : xe + 5, yl, {s:13.5, w:800, c:z[1], a:"right"}); else D.T(ctx, D.fx(po, 0) + " cm", xe, yl, {s:13.5, w:800, c:z[1]}); }); D.T(ctx, mob ? "portée" : "portée des jets", mob ? xR + 6 : xR + 6, y1 + 39, {s:13, w:700, c:D.MUT, a:"left"});
+      /* manomètre */
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,30,60,.3)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; R(ctx, mX, mY, mW, mH, 9, D.lin(ctx, 0, mY, 0, mY + mH, [[0, "#f2c04e"], [1, "#d99a22"]])); ctx.restore(); R(ctx, mX + 8, mY + 7, mW - 16, mH - 14, 5, "#10263a"); D.T(ctx, kpa(p), mX + mW / 2, mY + mH / 2 + 1, {s:mob ? 19 : 22, w:800, c:"#8df0c0"}); });
+      /* carte : la droite pression selon la profondeur */
+      var yc = 448, A, ym = merc ? 60 : 5; D.card(ctx, 10, yc, W - 20, H - yc - 10); A = D.plot(ctx, {L:52, R:W - 26, T:yc + 34, B:H - 44, x0:0, x1:40, y0:0, y1:ym, xt:[[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"]], yt:merc ? [[0, "0"], [20, "20"], [40, "40"], [60, "60"]] : [[0, "0"], [1, null], [2, "2"], [3, null], [4, "4"]]}); D.T(ctx, "pression (kPa)", 20, yc + 16, {s:13, w:800, c:"#c2570c", a:"left"}); D.T(ctx, "profondeur h (cm)", W - 24, H - 20, {s:13, w:700, c:D.MUT, a:"right"});
+      var mxh = on ? (t < 8 ? Math.max(hd, t > 3 ? 20 : 0) : 40) : 40, lin = function(r, x){ return [A.X(x), A.Y(r * GT * x / 1e5)]; }; if (rho !== 1000){ D.line(ctx, [lin(1000, 0), lin(1000, 40)], "#1a5fa8", 2, [6, 5]); if (merc) D.T(ctx, "eau", A.X(33), lin(1000, 33)[1] - 11, {s:13, w:800, c:"#1a5fa8", halo:true}); else D.T(ctx, "eau douce", A.X(rho < 1000 && hd > 24 ? 16 : 40) - 4, lin(1000, rho < 1000 && hd > 24 ? 16 : 40)[1] + (rho > 1000 ? 22 : -15), {s:13, w:800, c:"#1a5fa8", a:"right", halo:true}); }
+      D.line(ctx, [lin(rho, 0), lin(rho, mxh)], "#d9650f", 3.4); var pt = lin(rho, hd); D.line(ctx, [[pt[0], A.B], pt, [A.L, pt[1]]], "#c2570c", 1.5, [4, 4]); D.dot(ctx, pt[0], pt[1], "#d9650f", 7); if (!on) D.appel(ctx, pt[0], pt[1], 8, "#c2570c", T0 + .5); D.T(ctx, kpa(p), hd < 12 ? pt[0] + 4 : pt[0] - 12, pt[1] - (hd < 12 ? 27 : 12), {s:15, w:800, c:"#c2570c", a:hd < 12 ? "left" : "right", halo:true});
+      V.end(); G = {xL:xL, xR:xR, y0:y0, y1:y1, sc:sc, A:A};
+      ro.set(0, kpa(p)); ro.set(1, D.fx((101325 + p) / 1000, 1) + " kPa"); ro.set(2, kpa(rho * GT * 5));
+      nt(on && t >= 20.3 ? "Vitesse de sortie v = √(2·g·h) : 1,0 m/s à 5 cm, 1,7 m/s à 15 cm, 2,4 m/s à 30 cm. Le jet du bas va le plus vite, mais il touche le bac plus tôt." : "p = ρ·g·h = " + D.fx(rho, 0) + " × 9,81 × " + D.fx(hd / 100, 2) + D.sg(p / 1000, p < 9995 ? 2 : 1) + kpa(p) + ". " + (merc ? "Le mercure est 13,6 fois plus dense que l'eau : à la même profondeur, la pression est 13,6 fois plus grande." : "La pression s'exerce dans toutes les directions et ne dépend que de la profondeur et du liquide.")); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c09-liquide> */
 
 /* ---------- 3 · Presse hydraulique (labo épuré : vue en coupe) ---------- */
 SIM("p3-c09-presse", function(k,S){

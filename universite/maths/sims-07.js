@@ -422,7 +422,7 @@ SFA.sim({
     var demo = D.demo(k, function(){ md.set("somme"); sl.set(1.5); tc.set(true); [3, 1, 2].forEach(function(z, i){ su[i].set(z); }); [-1, 3, 1].forEach(function(z, i){ sv[i].set(z); }); orb.remet(); ext = null; }), ro = k.readouts(["‖u‖", "‖v‖", "u + v", "‖u + v‖", "u − v", "λu"]), nt = D.note(k);
     function stop(){ demo.stop(); }
     var TI = [[0, "À quelle distance du départ ?"],
-      [3, [["Premier vol : "], ["(3 ; 1 ; 2)", BL]], ["3 vers la droite, 1 vers le fond, 2 vers le haut", "3 à droite, 1 au fond, 2 en haut"]],
+      [3, [["Premier vol : "], ["(3 ; 1 ; 2)", BL]], ["3 selon x, 1 selon y, 2 selon z (la hauteur)", "3 selon x, 1 selon y, 2 selon z"]],
       [6, [["Deuxième vol : "], ["(−1 ; 3 ; 1)", OR]]],
       [8.9, [["Arrivée : "], ["(2 ; 4 ; 3)", RO]], "on additionne axe par axe"],
       [12.2, [["Au sol : "], ["√20 ≈ 4,47", VE]], "2² + 4² = 20 : Pythagore"],
@@ -648,7 +648,7 @@ function add(a, b){ return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; } function m
 SFA.sim({
   id:"um-c07-produit-vectoriel", ch:"c07", titre:"Le produit vectoriel : normale et aire du parallélogramme", tag:"Vecteurs et droites",
   resume:"u × v est perpendiculaire aux deux vecteurs, dans le sens où avance une vis que l'on tourne de u vers v ; sa norme est l'aire du parallélogramme.",
-  but:"Tourne de u vers v : la vis avance, et u × v part dans le même sens. Attrape la pointe de u ou de v pour la déplacer à l'horizontale, glisse à côté pour tourner la vue. La longueur de la flèche rouge suit l'aire du parallélogramme, comptée en carreaux. Quand u et v deviennent parallèles, l'aire s'annule. (La flèche rouge est dessinée plus petite, pour rester dans le cadre : l'échelle est écrite sous le dessin.)",
+  but:"Tourne de u vers v : la vis avance, et u × v part dans le même sens. Attrape la pointe de u ou de v pour la déplacer à l'horizontale, glisse à côté pour tourner la vue. La longueur de la flèche rouge suit l'aire du parallélogramme, comptée en carreaux. Quand u et v deviennent parallèles, l'aire s'annule. (La flèche rouge est dessinée à l'échelle 0,3 pour rester dans le cadre. Si l'aire dépasse environ 10, l'échelle diminue encore et la flèche garde la même longueur : lis l'échelle sous le dessin.)",
   aRetenir:"u × v = (y₁z₂ − z₁y₂ ; z₁x₂ − x₁z₂ ; x₁y₂ − y₁x₂). ‖u × v‖ = ‖u‖‖v‖ sin θ = aire du parallélogramme. u × v = −(v × u). u × v = 0 ⇔ u ∥ v.",
   piege:"Le produit vectoriel n'est pas commutatif : échanger u et v change le sens de la normale (règle de la main droite, ou de la vis).",
   build:function(k, S){
@@ -666,7 +666,7 @@ SFA.sim({
       [3, [["De u vers v, "], ["la vis monte", RO]], ["u × v part du même côté, à angle droit avec u et avec v", "u × v part du même côté"]],
       [7.4, [["Sa longueur : "], ["9,49", RO]], ["l'aire du parallélogramme, comptée en carreaux", "l'aire, comptée en carreaux"]],
       [11.6, "On ferme l'angle", ""],
-      [13.8, [["Même direction : "], ["u × v = 0", RO]], ["plus d'aire, donc plus de flèche"]],
+      [13.8, [["Même direction : "], ["u × v = 0", RO]], ["aire nulle, donc flèche nulle"]],
       [17, [["De v vers u, "], ["la vis descend", RO]], ["v × u = −(u × v) : même longueur, sens contraire", "même longueur, sens contraire"]],
       [21.9, [["À angle droit, "], ["sens de la vis", RO]], ["u × v : tourne de u vers v, la vis montre le sens", "tourne de u vers v : la vis montre le sens"]]];
     c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 28; (G.h || []).forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]); if (d < bd){ bd = d; best = z[0]; } }); var zo = p.y > 88 && p.y < 446;

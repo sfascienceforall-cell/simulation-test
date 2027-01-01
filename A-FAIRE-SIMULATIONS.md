@@ -507,3 +507,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : org-grignard-preparation, ub-c10-derive (maquettes), ub-c06-vis-cycle-krebs, us-c07-test-conformite-moyenne (manuel). Relecture scientifique des 42 pages de physique BA1 : 15 corrections sur 9 pages.
 - Vague 11, lots W16 à W27 : 37 pages (biologie, statistique, maths, condensat). Relectures scientifiques chimie (28 corrections, 21 pages) et biologie (37 corrections, 22 pages).
 - Vague 11 : um-c10-gradient-directionnelle, um-c11-galton, um-c11-konigsberg, ma-series-sommes-partielles, p3-c07-balance-orbite (maquettes), p3-c09-atmosphere, p4-c01-moyenne (manuel), um-c11-mobius, um-c11-phyllotaxie, p3-c01-electroscope, p3-c02-microscope, p4-c01-rattrapage.
+- Vague 11 : um-c10-lagrange, um-c11-logistique, ma-suite-bande-epsilon, p3-c01-polarisation (manuel), p3-c03-multimetre, p3-c09-liquide (style 1). Relecture scientifique statistique et maths : 57 corrections, 22 pages.

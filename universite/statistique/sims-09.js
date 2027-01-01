@@ -393,7 +393,7 @@ SFA.sim({
     var TI = [[0, "Ces pois suivent-ils 9 : 3 : 3 : 1 ?"],
       [3, [["On en attendait "], ["180, 60, 60 et 20", VE]], ["jaunes ou verts, lisses ou ridés : neuf, trois, trois, un", "neuf, trois, trois et un seizièmes"]],
       [6.6, "On additionne les quatre écarts"],
-      [10, [["Total 4,06 : "], ["sous le seuil", VE]], ["un tel écart arrive par hasard 1 fois sur 4", "par hasard, cela arrive 1 fois sur 4"]],
+      [10, [["Total 4,06 : "], ["sous le seuil", VE]], ["par hasard, un écart au moins aussi grand : 1 fois sur 4", "par hasard, autant ou plus : 1 fois sur 4"]],
       [14.4, "Et si l'écart doublait ?"],
       [18.6, [["Total 15,4 : "], ["règle rejetée", RO]], ["le hasard seul irait aussi loin 1 à 2 fois sur 1 000", "par hasard : 1 à 2 fois sur 1 000"]],
       [23, [["Sous le seuil "], ["oui", VE], [", au-dessus "], ["non", RO]], ["« oui » veut dire compatible, pas prouvé", "« oui » : compatible, pas prouvé"]]];
@@ -459,7 +459,7 @@ SFA.sim({
   resume:"Sans lien, les deux colonnes monteraient au même niveau : l'écart donne le χ², la p-valeur et la force de l'association.",
   but:"Un facteur d'exposition (tabagisme) et une maladie, effectifs d'exemple. Chaque colonne est un groupe : sa hauteur est la part de malades, son aire le nombre de malades. Glisse les deux niveaux bleus et la séparation entre les groupes, puis suis l'écart orange et le χ².",
   aRetenir:"E<sub>ij</sub> = (total ligne × total colonne)/N ; χ² = Σ (O − E)²/E ; ν = (lignes − 1)(colonnes − 1) = 1 pour un 2 × 2. Le χ² mesure l'écart à l'indépendance ; le coefficient φ = √(χ²/N) mesure la force de l'association.",
-  piege:"Un p très petit ne dit pas que l'association est forte (regarde φ ou le risque relatif). Si un effectif théorique est inférieur à 5, utilise le test exact de Fisher.",
+  piege:"Un p très petit ne dit pas que l'association est forte (regarde φ ou le risque relatif). Un lien ne prouve pas une cause : un autre facteur peut l'expliquer. Si un effectif théorique est inférieur à 5, utilise le test exact de Fisher.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {q:0.45}, drag = null, wake = 5, ym = 0.3;
     var n = k.slider("Effectif total N", 40, 2000, 10, 400, "", stop), pe = k.slider("Part d'exposés (fumeurs)", 0.1, 0.9, 0.05, 0.4, "", stop), r1 = k.slider("Risque chez les exposés", 0, 0.6, 0.01, 0.2, "", stop), r0 = k.slider("Risque chez les non-exposés", 0, 0.6, 0.01, 0.12, "", stop), yt = k.toggle("Correction de continuité de Yates", false, stop);
@@ -475,7 +475,7 @@ SFA.sim({
       [3, [["Sans lien : "], ["15,25 % partout", "VE"]], ["61 malades sur 400 : la même part dans les deux groupes", "la même part dans les deux groupes"]],
       [7.4, [["7,6 malades de trop", "OR"], [" chez les fumeurs"]], ["32 observés, 24,4 attendus"]],
       [11.6, "On additionne les quatre écarts"],
-      [16, [["Total 4,66 : ", "RO"], ["le seuil est dépassé", "RO"]], ["par hasard, cela n'arrive que 3 fois sur 100", "par hasard : 3 fois sur 100"]],
+      [16, [["Total 4,66 : ", "RO"], ["le seuil est dépassé", "RO"]], ["sans lien, un total au moins aussi grand : 3 fois sur 100", "sans lien, autant ou plus : 3 fois sur 100"]],
       [20.4, [["Oui, un lien", "RO"], [", mais faible"]], ["sa force vaut 0,11, sur une échelle de 0 à 1", "sa force : 0,11, entre 0 et 1"]]];
     c.pointer(function(type, qq){ var p = V.pt(qq), best = null, bd = 28; wake = 3; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h; } });
       if (type === "move"){ c.cv.style.cursor = best ? (best[0] === "d" ? "ew-resize" : "ns-resize") : "default"; return; } if (type === "down" && best){ stop(); drag = best[0]; G.p0 = p; G.v0 = drag === "d" ? +pe.value : drag === "1" ? +r1.value : +r0.value; G.s0 = ym; }
@@ -520,7 +520,7 @@ SFA.sim({
       M.leg(ctx, W, H - 32, [["*O* : observé", "BL"], ["*E* : attendu sans lien", "VE"], ["*O* − *E* : écart", "OR"]], mob ? 14.5 : 16); V.end();
       ro.set(0, !R.C[0] ? "—" : R.chi < 1e-9 ? "0" : "≈ " + f2(R.chi)); ro.set(1, !R.C[0] ? "—" : R.p > 0.99995 ? "1" : R.p < 0.0001 ? "&lt; 0,0001" : "≈ " + D.fx(R.p, 4)); ro.set(2, !R.C[0] ? "—" : R.phi < 1e-9 ? "0" : "≈ " + D.fx(R.phi, 3)); ro.set(3, f1(R.min));
       function td(o, e){ return "<td>" + o + " <small>(att. " + f1(e) + ")</small></td>"; } tbl('<table style="border-collapse:collapse;width:100%;font-size:13px;text-align:center"><tr><th></th><th>Malades</th><th>Sains</th><th>Total</th></tr><tr><td><b>Fumeurs</b></td>' + td(R.O[0][0], R.E[0][0]) + td(R.O[0][1], R.E[0][1]) + "<td>" + R.L[0] + "</td></tr><tr><td><b>Non-fumeurs</b></td>" + td(R.O[1][0], R.E[1][0]) + td(R.O[1][1], R.E[1][1]) + "<td>" + R.L[1] + "</td></tr><tr><td><b>Total</b></td><td>" + R.C[0] + "</td><td>" + R.C[1] + "</td><td>" + R.N + "</td></tr></table>");
-      if (!R.C[0]) nt("Sans malade, le χ² n'est pas défini : monte un des deux risques.", "warn"); else if (R.min < 5) nt("Effectif théorique &lt; 5 : l'approximation du χ² est douteuse, utilise le test exact de Fisher.", "warn"); else if (sig && R.phi < 0.1) nt("Association statistiquement significative mais faible (φ &lt; 0,1) : l'effectif est grand, l'effet est petit.", "warn"); else nt(sig ? "Les variables ne sont pas indépendantes (p &lt; 5 %). φ ≈ " + D.fx(R.phi, 2) + " dit que le lien est " + (R.phi < 0.3 ? "faible" : R.phi < 0.5 ? "moyen" : "fort") + "." : "Indépendance non rejetée au seuil de 5 %.", sig ? "ok" : ""); }
+      if (!R.C[0]) nt("Sans malade, le χ² n'est pas défini : monte un des deux risques.", "warn"); else if (R.min < 5) nt("Effectif théorique &lt; 5 : l'approximation du χ² est douteuse, utilise le test exact de Fisher.", "warn"); else if (sig && R.phi < 0.1) nt("Association statistiquement significative mais faible (φ &lt; 0,1) : l'effectif est grand, l'effet est petit.", "warn"); else nt(sig ? "On rejette l'indépendance (p &lt; 5 %). φ ≈ " + D.fx(R.phi, 2) + (yt.value ? " (calculé sans la correction de Yates)" : "") + " dit que le lien est " + (R.phi < 0.3 ? "faible" : R.phi < 0.5 ? "moyen" : "fort") + "." : "Indépendance non rejetée au seuil de 5 %.", sig ? "ok" : ""); }
     k.draw(function(){ wake = 3; render(0.05); });
     k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(dt); } else if ((wake -= dt) > 0 || drag) render(dt); }).play(); drive(0);
   }
@@ -846,7 +846,7 @@ SFA.sim({
   id:"us-c09-paradoxe-de-simpson", ch:"c09", tag:"Original · confusion",
   titre:"Paradoxe de Simpson : un traitement meilleur partout, moins bon au total",
   resume:"Un traitement qui gagne dans chaque strate de gravité peut perdre dans l'ensemble, si les deux groupes n'ont pas la même gravité.",
-  but:"Deux salles de 100 patients, valeurs d'exemple : le traitement A guérit mieux que B chez les cas légers (92 % contre 88 %) et chez les cas graves (60 % contre 55 %). Glisse une cloison, ou un point du graphe : la part de cas graves change, et avec elle le taux global. Glisse à côté pour tourner la maquette.",
+  but:"Deux salles de 100 patients, valeurs d'exemple (taux théoriques ; les silhouettes sont arrondies au patient près) : le traitement A guérit mieux que B chez les cas légers (92 % contre 88 %) et chez les cas graves (60 % contre 55 %). Glisse une cloison, ou un point du graphe : la part de cas graves change, et avec elle le taux global. Glisse à côté pour tourner la maquette.",
   aRetenir:"Quand la gravité influence à la fois le choix du traitement et le résultat, c'est une variable de confusion : comparer les groupes globalement est trompeur. On stratifie ou on randomise.",
   piege:"Les taux globaux sont des moyennes pondérées par la composition des groupes. Si A reçoit surtout des cas graves, son taux global baisse même s'il est meilleur à gravité égale.",
   build:function(k, S){
@@ -862,7 +862,7 @@ SFA.sim({
       [7.2, [["Cas légers : "], ["A gagne", BL]], ["92 % de guéris contre 88 %"]],
       [11.2, [["Cas graves : "], ["A gagne aussi", BL]], ["60 % de guéris contre 55 %"]],
       [15.2, [["Cas graves", RO], [" : surtout chez A"]], ["70 sur 100, contre 20 sur 100 chez B"]],
-      [19.4, "Donnons-leur les mêmes patients"],
+      [19.4, "Donnons-leur autant de cas graves"],
       [22.8, [["À gravité égale, "], ["A guérit mieux", BL]], ["76 % contre 71,5 % : le total trompait", "76 % contre 71,5 %"]]];
     c.pointer(function(type, qq){ var p = V.pt(qq), best = null, bd = 25; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h; } }); if (orb.geste(type, p, best || p.y > 410)) return;
       if (type === "move"){ c.cv.style.cursor = best ? "ew-resize" : p.y < 410 ? "grab" : "default"; return; } if (type === "down" && best){ stop(); v = {A:+sa.value, B:+sb.value}; drag = best[0]; }

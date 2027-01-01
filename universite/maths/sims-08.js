@@ -1011,7 +1011,7 @@ SFA.sim({
   id:"um-c08-composition-matrices", ch:"c08", titre:"Le produit de matrices : composer, c'est multiplier (et l'ordre compte)", tag:"Calcul matriciel",
   resume:"Applique deux transformations dans l'ordre A puis B, puis dans l'ordre B puis A : les résultats diffèrent, et les produits BA et AB aussi.",
   but:"Choisis deux transformations A et B (rotation, cisaillement, étirement, symétrie, projection, homothétie) et leurs paramètres. La lettre F montre l'effet de chacune : glisse le point sous les figures pour dérouler les étapes. À gauche : d'abord A, puis B (matrice BA). À droite : d'abord B, puis A (matrice AB). Touche un nombre d'un résultat : tu vois la ligne et la colonne qui le donnent.",
-  aRetenir:"Appliquer A puis B revient à multiplier par la matrice BA (le produit se lit de droite à gauche). En général AB ≠ BA. det(AB) = det A · det B : les aires se multiplient.",
+  aRetenir:"Appliquer A puis B revient à multiplier par la matrice BA (le produit se lit de droite à gauche). En général AB ≠ BA. det(AB) = det A · det B : les facteurs d'aire se multiplient.",
   piege:"Le produit de matrices n'est pas commutatif : une rotation puis un cisaillement ne donne pas la même figure qu'un cisaillement puis une rotation. Les dimensions doivent être compatibles : (m × n)(n × p) = (m × p).",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 0, G = {e:[]}, drag = false, sel = [0, 0, 0], box = null, joue = false, opts = Object.keys(TY).map(function(q){ return [q, TY[q][0]]; });

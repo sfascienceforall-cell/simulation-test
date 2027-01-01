@@ -803,7 +803,7 @@ SFA.sim({
   titre: "Exponentielle, logarithme et papier semi-logarithmique",
   resume: "Une culture de bactéries se divise sous tes yeux. En échelle logarithmique, sa courbe se redresse en droite : sa pente donne le facteur b, puis le temps de doublement.",
   but: "Passe de l'échelle linéaire à l'échelle logarithmique et regarde la courbe se redresser. Glisse ensuite les deux ronds bleus pour poser la droite N = N₀·bᵗ sur les points : tu lis b et le temps de doublement. Glisse ailleurs dans le graphe pour remonter le temps.",
-  aRetenir: "bˣ = e<sup>x ln b</sup>. log<sub>b</sub> x = ln x / ln b est la réciproque de bˣ. ln(xy) = ln x + ln y ; ln(xʸ) = y ln x. Une croissance exponentielle N = N₀bᵗ devient une droite sur échelle log : log N = log N₀ + t·log b (ordonnée à l'origine log N₀, pente log b). Temps de doublement = ln 2 / ln b.",
+  aRetenir: "bˣ = e<sup>x ln b</sup>. log<sub>b</sub> x = ln x / ln b est la réciproque de bˣ (b > 0, b ≠ 1). Pour x, y > 0 : ln(xy) = ln x + ln y ; ln(xʸ) = y ln x. Une croissance exponentielle N = N₀bᵗ devient une droite sur échelle log : log N = log N₀ + t·log b (ordonnée à l'origine log N₀, pente log b). Temps de doublement = ln 2 / ln b.",
   piege: "ln(x + y) ≠ ln x + ln y. Et sur une échelle logarithmique, des écarts égaux représentent des rapports égaux (×10), pas des différences égales : le zéro n'y existe pas.",
   build: function(k, S){
     var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), TF = 28, G = null, T0 = 0, wake = 3, drag = null, graine = 1;
@@ -820,7 +820,7 @@ SFA.sim({
     var TI = [[0, "Est-ce une exponentielle ?", ""],
       [3.2, [["Chaque heure : ", D.INK], ["× 1,5 environ", VB]], ["la courbe monte de plus en plus vite"]],
       [7.4, "On change l'échelle verticale", ["une même hauteur = une même multiplication", "même hauteur = même multiplication"]],
-      [10.6, [["La courbe devient ", D.INK], ["une droite", D.BLUE]], ["× 1,5 chaque heure : des marches égales", "× 1,5 par heure : marches égales"]],
+      [10.6, [["La courbe devient ", D.INK], ["une droite", D.BLUE]], ["× 1,5 environ chaque heure : marches presque égales", "× 1,5 environ : marches presque égales"]],
       [15.3, [["Sa pente donne ", D.INK], ["b ≈ 1,49", D.BLUE]], ["le nombre est multiplié par 1,49 chaque heure", "multiplié par 1,49 chaque heure"]],
       [19.2, [["N double toutes les ", D.INK], ["1 h 44", D.GREEN]], ["ln 2 / ln 1,49 ≈ 1,74 h"]],
       [23.4, [["Oui : une ", D.INK], ["droite en échelle log", D.BLUE]], ["toute exponentielle s'y redresse en droite"]]];
@@ -916,8 +916,8 @@ SFA.sim({
   id: "um-c01-trigo", ch: "c01", tag: "Fonctions trigonométriques",
   titre: "Du cercle à la sinusoïde : amplitude, période, phase",
   resume: "Une grande roue tourne : la hauteur de sa nacelle rouge trace y = D + A·sin(B(t − C)). Rayon, vitesse, retard, hauteur de l'axe : chaque lettre se voit sur la roue et sur la courbe.",
-  but: "Glisse la maquette pour la tourner. Attrape un rond de couleur : sur la courbe, la crête règle A, le bout de la période règle B, le début de la montée règle C ; sur la roue, l'axe règle D. Tu peux aussi tirer la nacelle rouge.",
-  aRetenir: "y = D + A sin(B(t − C)) : amplitude |A| (rayon de la roue), période 2π/|B|, fréquence |B|/2π, déphasage C, valeur moyenne D (hauteur de l'axe). Applications : rythme circadien, pression artérielle, courant alternatif, oscillations de population.",
+  but: "Glisse la maquette pour la tourner. Attrape un rond de couleur : sur la courbe, la crête règle A, le bout de la période règle B, le passage à mi-hauteur, en montant, règle C ; sur la roue, l'axe règle D. Tu peux aussi tirer la nacelle rouge.",
+  aRetenir: "y = D + A sin(B(t − C)) : amplitude |A| (rayon de la roue), période 2π/|B|, fréquence |B|/2π, décalage dans le temps C (déphasage : B·C), valeur moyenne D (hauteur de l'axe). Applications : rythme circadien, pression artérielle, courant alternatif, oscillations de population.",
   piege: "Dans sin(Bt − φ), le décalage dans le temps est φ/B, pas φ. Et sin(2t) a une période π, pas 4π.",
   build: function(k, S){
     var c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), TF = 30, T0 = 0, G = {H: []}, mem = {}, orb = Q.orbite(c), st = {p: DEF.slice(), tau: 0, play: true, gh: 0, q: 0, z: 0, trace: null, fin: 0}, drag = null;
@@ -942,7 +942,7 @@ SFA.sim({
       [7.7, [["Rayon 0,8 : "], ["amplitude 0,8", CA]], ["la hauteur va de −0,8 à 0,8"]],
       [11.9, [["Deux fois plus vite : "], ["période ÷ 2", CB]], ["un tour dure 3,14 au lieu de 6,28"]],
       [16.4, [["Axe plus haut : "], ["la courbe monte", CD]], ["de 0,5, comme l'axe de la roue"]],
-      [20.7, [["Roue en retard : "], ["courbe décalée", CC]], ["la montée commence à t = 2, pas à t = 0"]],
+      [20.7, [["Roue en retard : "], ["courbe décalée", CC]], ["elle passe à mi-hauteur, en montant, à t = 2"]],
       [25.2, [["Elle dessine "], ["une sinusoïde", CR]], ["rayon, vitesse, retard, hauteur de l'axe : tout s'y lit", "rayon, vitesse, retard, hauteur d'axe"]]];
     function base(p){ var T = 2 * PI / p[1]; return p[2] >= -1e-9 ? 0 : T * Math.ceil(-p[2] / T - 1e-9); }
     function debut(p){ var T = 2 * PI / p[1], s = base(p) + p[2]; if (s + T > P4 + 1e-6) s = s - T >= -1e-6 ? s - T : 0; return Math.max(0, s); }
@@ -1004,7 +1004,7 @@ SFA.sim({
       V.end();
       ro.set(0, "≈ " + f2(T)); ro.set(1, "≈ " + D.nz(B / (2 * PI), 3)); ro.set(2, D.fx(y, 2)); ro.set(3, f1(2 * A));
       if (on) nt(q === 0 ? "La ligne rouge reporte la hauteur de la nacelle sur la mire, et la courbe la note à chaque instant." : q === 1 ? "A est le rayon de la roue. En pointillé gris : la courbe de départ. La période n'a pas changé." : q === 2 ? "B est la vitesse de rotation, en radians par unité de temps. Un tour fait 2π radians : il dure 2π/B = 2π/2 = π ≈ 3,14." : q === 4 ? "D est la hauteur de l'axe : la valeur moyenne du signal. L'amplitude et la période n'ont pas changé." : q === 3 ? "Au départ, la nacelle a un retard de B × C = 2 rad. Elle passe à la hauteur de l'axe, en montant, à t = C." : "y = D + A sin(B(t − C)). Attrape un rond de couleur ou un curseur pour régler toi-même la roue.");
-      else if (ci) { if (pareil(ci)) nt("C'est la bonne courbe : y = " + f1(ci[3]) + " + " + f1(ci[0]) + " sin(" + f2(ci[1]) + "(t " + (ci[2] < 0 ? "+ " : "− ") + f1(Math.abs(ci[2])) + ")). Choisis-en une autre.", "ok"); else nt("Courbe à retrouver (large trait gris). Lis d'abord son milieu (D), puis sa demi-hauteur (A), puis la durée d'une période (B = 2π/période). Cale enfin le début de la montée avec C.", "warn"); }
+      else if (ci) { if (pareil(ci)) nt("C'est la bonne courbe : y = " + f1(ci[3]) + " + " + f1(ci[0]) + " sin(" + f2(ci[1]) + "(t " + (ci[2] < 0 ? "+ " : "− ") + f1(Math.abs(ci[2])) + ")). Choisis-en une autre.", "ok"); else nt("Courbe à retrouver (large trait gris). Lis d'abord son milieu (D), puis sa demi-hauteur (A), puis la durée d'une période (B = 2π/période). Cale enfin le passage à mi-hauteur, en montant, avec C.", "warn"); }
       else nt(Math.abs(C) > 0.04 && Math.abs(B - 1) > 0.01 ? "En développant : B(t − C) = " + f2(B) + "t " + (B * C < 0 ? "+ " : "− ") + D.nz(Math.abs(B * C), 3) + ". Le décalage dans le temps est C = " + f1(C) + ", pas " + D.nz(B * C, 3) + "." : "Quand C augmente, la courbe glisse vers la droite. Quand B augmente, la roue tourne plus vite et la période diminue."); }
     k.draw(render);
     k.loop(function(){ var dt = tick(), cq = CIB[+cib.value], zc = !demo.on && (st.p[3] + st.p[0] > 2.051 || st.p[3] - st.p[0] < -1.551 || cq && (cq[3] + cq[0] > 2.051 || cq[3] - cq[0] < -2.051)) ? 1 : 0; T0 += dt; orb.pas(dt); if (st.z !== zc) st.z = D.clamp(st.z + (zc > st.z ? 1 : -1) * dt * 2.4, Math.min(zc, st.z), Math.max(zc, st.z)); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (st.play && !drag){ if (st.tau >= P4){ st.fin += dt; if (st.fin > 0.7){ st.fin = 0; st.tau = 0; } } else st.tau = Math.min(P4, st.tau + dt * 1.6); } render(); }).play(); drive(0);

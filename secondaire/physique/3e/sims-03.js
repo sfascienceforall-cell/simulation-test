@@ -344,13 +344,6 @@ function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function SIM(id,fn){ var m=META[id]; if(!m) throw new Error("meta "+id); m.build=fn; SFA.sim(m); }
 
 var META={};
-META["p3-c03-multimetre"]={
-  id:"p3-c03-multimetre", ch:"c03", tag:"Classique",
-  titre:"Le multimètre : bien le brancher, bien le régler",
-  resume:"Ampèremètre en série, voltmètre en dérivation : teste les bons et les mauvais branchements.",
-  but:"Choisis l'appareil, son branchement et son calibre. Observe la lecture, l'état de la lampe et les messages (surcharge, fusible).",
-  aRetenir:"L'ampèremètre se place EN SÉRIE (il laisse passer le courant) ; le voltmètre se place EN DÉRIVATION aux bornes du dipôle. Il faut choisir un calibre plus grand que la valeur à mesurer, puis descendre.",
-  piege:"Un ampèremètre en dérivation est un court-circuit (fusible grillé). Un voltmètre en série indique à peu près la tension de la pile mais la lampe s'éteint : il ne laisse presque pas passer le courant.",};
 META["p3-c03-points"]={
   id:"p3-c03-points", ch:"c03", tag:"Interactif",
   titre:"Intensité en différents points d'un circuit en série",
@@ -368,62 +361,109 @@ META["p3-c03-pile-citron"]={
 function lead(c,a,b,col,bend){ var g=c.ctx; g.save(); g.strokeStyle=col; g.lineWidth=3.2; g.lineCap="round"; g.beginPath(); g.moveTo(a[0],a[1]); g.bezierCurveTo(a[0],a[1]+bend,b[0],b[1]-bend*0.5,b[0],b[1]); g.stroke(); g.restore(); }
 
 /* ---------- 1 · Le multimètre ---------- */
-SIM("p3-c03-multimetre", function(k,S){
-  var c = mkc(k,1.3,1.3);
-  var fn = k.seg("Appareil", [["A","Ampèremètre (A)"],["V","Voltmètre (V)"]], "A");
-  var br = k.seg("Branchement", [["s","En série"],["d","En dérivation aux bornes de la lampe"]], "s");
-  var ca = k.select("Calibre ampèremètre", [["0.2","200 mA"],["2","2 A"],["10","10 A"]], "2");
-  var cv = k.select("Calibre voltmètre", [["2","2 V"],["20","20 V"],["200","200 V"]], "20");
-  var ro = k.readouts(["Lecture affichée","Lampe"]);
-  var nt = k.note("","");
-  var E=4.5, R=15, geo={}, ph=0, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  c.pointer(function(t,p){ if(t!=="down") return;
-    if (geo.mx!==undefined && Math.hypot(p.x-geo.mx,p.y-geo.my)<geo.dr+24){ var sel=fn.value==="A"?ca:cv, vals=fn.value==="A"?["0.2","2","10"]:["2","20","200"]; sel.set(vals[(vals.indexOf(sel.value)+1)%3]); }
-    else if (geo.px!==undefined && Math.hypot(p.x-geo.px,p.y-geo.py)<26) br.set(br.value==="s"?"d":"s");
-    else if (geo.fx!==undefined && Math.abs(p.x-geo.fx)<44 && Math.abs(p.y-geo.fy)<20) fn.set(fn.value==="A"?"V":"A");
-    k.redraw(); });
-  k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c), wide=false;
-    var isA=fn.value==="A", ser=br.value==="s";
-    var cal=+(isA?ca.value:cv.value), val=0, disp="", lampB=1, msg="", kind="ok", dec=isA?3:(cal<5?3:cal<50?2:1);
-    if (isA && ser) val=E/R; else if (isA) val=NaN; else if (ser){ val=E; lampB=0; } else val=E;
-    if (isA && !ser){ disp="FUSE"; lampB=0; msg="<b>Fusible de l'ampèremètre grillé !</b> Branché en dérivation, l'ampèremètre (résistance presque nulle) court-circuite la lampe : courant énorme. À ne jamais faire : il se place en série."; kind="warn"; }
-    else if (val>cal){ disp="OL"; msg="<b>Dépassement de calibre (OL)</b> : "+F(val,3)+(isA?" A":" V")+" dépasse "+(isA?(cal<1?"200 mA":cal+" A"):cal+" V")+". Choisis un calibre plus grand."; kind="warn"; }
-    else { disp=F(val,dec)+(isA?" A":" V");
-      if (isA) msg="Ampèremètre en série : il mesure l'intensité qui traverse la lampe ("+F(E/R,2)+" A = U/R avec U = 4,5 V et R = 15 Ω)."+(cal===10?" Calibre trop grand : peu de chiffres significatifs.":"");
-      else if (ser){ msg="<b>Voltmètre en série</b> : il indique à peu près la tension de la pile ("+F(E,1)+" V) car il se trouve seul dans la boucle, mais il a une très grande résistance : le courant est quasi nul et la lampe reste éteinte. Mauvais branchement."; kind="warn"; }
-      else msg="Voltmètre en dérivation aux bornes de la lampe : il mesure la tension de la lampe, "+F(E,1)+" V."+(cal===200?" Calibre trop grand : peu précis.":""); }
-    /* zone du circuit */
-    var cx0=W*0.08, cx1=wide?W*0.5:W*0.92, cy0=H*0.07, cy1=H*0.3, lx=(cx0+cx1)/2, my=(cy0+cy1)/2;
-    wire(c,rectPath(cx0,cy0,cx1,cy1),WC,3.4);
-    pile(c,cx0,my,-Math.PI/2,true); chip(c,"4,5 V",cx0+34,my,P.grey,{size:f-1});
-    var lyy=my; rect(c,cx1-24,lyy-26,48,52,BG); ln(c,[cx1,lyy-34],[cx1,lyy-17]); ln(c,[cx1,lyy+17],[cx1,lyy+34]); lamp(c,cx1,lyy,16,lampB*0.9,false); chip(c,"lampe",cx1-(wide?0:0),lyy+36,P.grey,{size:f-1});
-    var col=isA?P.red:P.acc, jackA=null, jackB=null;
-    if (ser){ rect(c,lx-26,cy0-17,52,34,BG); ln(c,[lx-40,cy0],[lx-17,cy0]); ln(c,[lx+17,cy0],[lx+40,cy0]); meter(c,lx,cy0,isA?"A":"V",col,17); geo.px=lx; geo.py=cy0; jackA=[lx-14,cy0+10]; jackB=[lx+14,cy0+10]; }
-    else { var xm=cx1-(wide?58:50), yt=lyy-30, yb=lyy+30; wire(c,[[cx1,yt],[xm,yt],[xm,lyy-17]],col,2.6); wire(c,[[cx1,yb],[xm,yb],[xm,lyy+17]],col,2.6); meter(c,xm,lyy,isA?"A":"V",col,17); geo.px=xm; geo.py=lyy; jackA=[xm-14,lyy]; jackB=[xm+14,lyy]; }
-    if (lampB>0.1 && ser===true && isA){ var path=rectPath(cx0,cy0,cx1,cy1); flow(c,path,-ph*0.12,12,"#3d78e0",3); }
-    if (isA && !ser && ((ph*4)%1)<0.5) D.glow(c,geo.px,geo.py,40,"#ff5b3a",0.5);
-    /* multimètre */
-    var mw=Math.min(W*0.86,330), mh=H*0.6, mx0=W/2-mw/2, my0=H*0.38;
-    var gr=c.ctx.createLinearGradient(mx0,my0,mx0+mw,my0+mh); gr.addColorStop(0,"#ffd44d"); gr.addColorStop(1,"#f0aa00");
-    rect(c,mx0,my0,mw,mh,gr,"#b07d00",2.5,18); rect(c,mx0+8,my0+8,mw-16,mh-16,null,"rgba(0,0,0,.12)",1.5,12);
-    lcd(c,disp,mx0+mw/2,my0+mh*0.2,mw*0.74,mh*0.17,disp==="OL"||disp==="FUSE"?"#b3261e":"#13233a",isA?"A":"V");
-    var dr=Math.min(mw*0.27,mh*0.19), dcx=mx0+mw/2, dcy=my0+mh*0.6; geo.mx=dcx; geo.my=dcy; geo.dr=dr; geo.fx=dcx; geo.fy=my0+mh*0.2;
-    circ(c,dcx,dcy,dr+8,"#2a3342","#171e29",2.5); circ(c,dcx,dcy,dr-8,"#3b475a","#566379",1.5);
-    var items=[["200mA",-135,"A","0.2"],["2A",-90,"A","2"],["10A",-45,"A","10"],["2V",45,"V","2"],["20V",90,"V","20"],["200V",135,"V","200"]];
-    items.forEach(function(q){ var a=q[1]*Math.PI/180, on=q[2]===fn.value&&q[3]===String(cal), cc=q[2]==="A"?"#ff8d86":"#8fb8ff", rx=dcx+Math.sin(a)*(dr+22), ry=dcy-Math.cos(a)*(dr+22);
-      ln(c,[dcx+Math.sin(a)*(dr-2),dcy-Math.cos(a)*(dr-2)],[dcx+Math.sin(a)*(dr+10),dcy-Math.cos(a)*(dr+10)],on?"#fff":"rgba(255,255,255,.4)",on?3:1.6);
-      T(c,q[0],rx,ry,{size:f-1.5,color:on?"#1b2433":"#4a3a00",weight:on?800:700,bg:on?"#fff":null}); });
-    var pa=(isA?{"0.2":-135,"2":-90,"10":-45}:{"2":45,"20":90,"200":135})[String(cal)]*Math.PI/180;
-    ln(c,[dcx,dcy],[dcx+Math.sin(pa)*(dr-4),dcy-Math.cos(pa)*(dr-4)],"#fff",4); circ(c,dcx,dcy,6,"#fff"); chip(c,"clique pour changer de calibre",dcx,my0+mh*0.93,"#7a5800",{size:f-1.5,fill:"rgba(255,255,255,.7)"});
-    var jy=my0+mh*0.07, jx=[mx0+mw*0.25,mx0+mw*0.5,mx0+mw*0.75], jn=["COM","V","A"];
-    jx.forEach(function(x,i){ circ(c,x,jy,10,"#1b2433",i===0?"#555":(i===1?P.acc:P.red),3); T(c,jn[i],x,jy-17,{size:f-1.5,color:"#4a3a00"}); });
-    var jc=isA?jx[2]:jx[1];
-    if (ser||true){ lead(c,[jc,jy],jackA,P.red,-60); lead(c,[jx[0],jy],jackB,"#1b2433",-60); }
-    ro.set(0,disp); ro.set(1,lampB>0.1?"allumée":"éteinte");
-    nt.set(msg,kind);
-  });
+/* <v8 p3-c03-multimetre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : un vrai multimètre, une pile, une lampe ; les deux cordons se débranchent et se rebranchent, le fusible fond si on fait un court-circuit */
+var H = 620, CI = "#1a5fa8", CU = "#b65a00", E0 = 4.5, RL = 15, nz = D.nz;
+SFA.sim({
+  id:"p3-c03-multimetre", ch:"c03", tag:"Classique",
+  titre:"Le multimètre : bien le brancher, bien le régler",
+  resume:"Ampèremètre en série, voltmètre en dérivation : teste les bons et les mauvais branchements.",
+  but:"Clique sur un calibre du multimètre, puis fais glisser les cordons de la coupure du fil (en série) aux bornes de la lampe (en dérivation). Regarde l'afficheur et la lampe.",
+  aRetenir:"L'ampèremètre se branche en série : tout le courant passe dedans. Le voltmètre se branche en dérivation, aux bornes du dipôle. On commence par le plus grand calibre, puis on descend, en gardant un calibre plus grand que la valeur mesurée.",
+  piege:"Un ampèremètre en dérivation fait un court-circuit : son fusible fond. Un voltmètre en série laisse la lampe éteinte : il ne laisse presque pas passer de courant, et il affiche à peu près la tension de la pile.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, ph = 0, m = 0, jr = 1, p = 0, ang = 90, tk = 0, lum = 0, libre = true, cle = "";
+    var fn = k.seg("Appareil", [["A", "Ampèremètre (A)"], ["V", "Voltmètre (V)"]], "A", function(){ stop(); }), br = k.seg("Branchement", [["s", "En série"], ["d", "En dérivation aux bornes de la lampe"]], "s", function(){ stop(); });
+    var ca = k.select("Calibre ampèremètre", [["0.2", "200 mA"], ["2", "2 A"], ["10", "10 A"]], "2", function(){ stop(); }), cv = k.select("Calibre voltmètre", [["2", "2 V"], ["20", "20 V"], ["200", "200 V"]], "20", function(){ stop(); });
+    var demo = D.demo(k, function(){ m = 0; jr = 1; p = 0; ang = 90; tk = 0; drive(0); }), ro = k.readouts(["Lecture affichée", "Lampe"]), nt = D.note(k);
+    function stop(){ demo.stop(); libre = false; }
+    function pose(a, b, x, y){ if (fn.value !== a) fn.set(a); if (br.value !== b) br.set(b); if (ca.value !== x) ca.set(x); if (cv.value !== y) cv.set(y); }
+    function drive(t){ libre = t < 2.6; if (t < 7.6) pose("A", "s", "2", "200"); else if (t < 9.3) pose("V", "d", "2", "200"); else if (t < 14.4) pose("V", "d", "2", "20"); else if (t < 21) pose("A", "d", "2", "20"); else pose("A", "s", "2", "20"); }
+    var TI = [[0, "Où brancher le multimètre ?", null],
+      [3.3, [["Ampèremètre : "], ["en série", CI]], ["0,300 A : tout le courant passe dedans"]],
+      [7.6, "Et pour mesurer la tension ?", null],
+      [9.6, [["Voltmètre : "], ["en dérivation", CU]], ["4,50 V, mesurés aux deux bornes de la lampe", "4,50 V aux bornes de la lampe"]],
+      [14.4, "L'ampèremètre en dérivation ?", null],
+      [16.9, [["Court-circuit : ", 0], ["fusible fondu", "#c8372d"]], ["l'ampèremètre ne freine rien : le courant devient énorme", "un courant énorme passe dedans"]],
+      [21, 2, null]];
+    var ANG = {V200:-45, V20:-90, V2:-135, A10:45, A2:90, "A0.2":135}, LB = [["V200", "200 V"], ["V20", "20 V"], ["V2", "2 V"], ["A10", "10 A"], ["A2", "2 A"], ["A0.2", "200 mA"]];
+    function sel(){ return fn.value + (fn.value === "A" ? ca.value : cv.value); }
+    /* ---- gestes : calibres, cordons ---- */
+    c.pointer(function(type, q){ var pt = V.pt(q), pr = null, i; (G.lb || []).forEach(function(b){ if (D.inBox(b[1], pt, 5)) pr = b[0]; }); var co = G.co && Math.abs(pt.y - 246) < 46 && pt.x > G.co[0] - 50 && pt.x < G.co[1] + 40 ? "co" : null;
+      if (type === "move"){ c.cv.style.cursor = pr ? "pointer" : co ? "grab" : "default"; return; }
+      if (type === "down" && pr){ stop(); fn.set(pr[0]); (pr[0] === "A" ? ca : cv).set(pr.slice(1)); } else if (type === "down" && co){ stop(); drag = true; }
+      if (drag && (type === "down" || type === "drag")) br.set(pt.x < (G.co[0] + G.co[1]) / 2 ? "d" : "s"); if (type === "up") drag = null; k.redraw(); });
+    /* ---- mesure ---- */
+    function etat(){ var A = fn.value === "A", ser = br.value === "s", bon = p > 0.97 && Math.abs(m - (ser ? 0 : 1)) < 0.02 && Math.abs(jr - (A ? 1 : 0)) < 0.02, cal = +(A ? ca.value : cv.value), e = {A:A, ser:ser, bon:bon, cal:cal, I:0, im:0, aff:"---", k:""};
+      var pont = m > 0.95; if (!bon){ e.I = pont ? E0 / RL : 0; e.aff = A ? D.fx(0, cal > 5 ? 2 : 3) : D.fx(0, cal < 5 ? 3 : cal < 50 ? 2 : 1); e.k = "attente"; return e; }
+      if (A && ser){ e.I = e.im = E0 / RL; if (e.I > cal){ e.aff = "OL"; e.k = "OL"; } else { e.aff = D.fx(e.I, cal > 5 ? 2 : 3); e.k = "ok"; } return e; }
+      if (A){ if (tk < 1.3){ e.court = true; e.aff = "OL"; e.k = "court"; } else { e.I = E0 / RL; e.aff = "FUSE"; e.k = "fusible"; } return e; }
+      if (!ser) e.I = E0 / RL; if (E0 > cal){ e.aff = "OL"; e.k = "OL"; } else { e.aff = D.fx(E0, cal < 50 ? 2 : 1); e.k = ser ? "serie" : "ok"; } return e; }
+    /* ---- dessin ---- */
+    function boule(ctx, x, y, r, a, b, z){ ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.25, [[0, a], [0.55, b], [1, z]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+    /* ligne brisée aux coins arrondis, en points serrés */
+    function arr(P, r){ var L = [P[0]], i, j; for (i = 1; i < P.length - 1; i++){ var a = P[i - 1], b = P[i], e = P[i + 1], da = Math.hypot(a[0] - b[0], a[1] - b[1]), de = Math.hypot(e[0] - b[0], e[1] - b[1]), q = Math.min(r, da / 2, de / 2); if (q < 0.5){ L.push(b); continue; } var u = [b[0] + (a[0] - b[0]) * q / da, b[1] + (a[1] - b[1]) * q / da], v = [b[0] + (e[0] - b[0]) * q / de, b[1] + (e[1] - b[1]) * q / de]; for (j = 0; j <= 6; j++){ var z = j / 6; L.push([(1 - z) * (1 - z) * u[0] + 2 * z * (1 - z) * b[0] + z * z * v[0], (1 - z) * (1 - z) * u[1] + 2 * z * (1 - z) * b[1] + z * z * v[1]]); } } L.push(P[P.length - 1]); return L; }
+    function cable(ctx, L, a, b, w){ D.line(ctx, L.map(function(z){ return [z[0] + 1.5, z[1] + 3.5]; }), "rgba(15,27,45,.16)", w); D.line(ctx, L, a, w); D.line(ctx, L.map(function(z){ return [z[0] - w * 0.16, z[1] - w * 0.18]; }), b, w * 0.34); }
+    function flot(ctx, SG, pas, r, col){ var P = [], i; SG.forEach(function(s){ s[0].forEach(function(z, j){ P.push([z[0], z[1], s[1] && j ? 1 : 0]); }); }); var d = ((ph % pas) + pas) % pas; for (i = 1; i < P.length; i++){ var l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); while (d <= l && l > 0){ if (!P[i][2]){ var x = D.lerp(P[i - 1][0], P[i][0], d / l), y = D.lerp(P[i - 1][1], P[i][1], d / l); D.disc(ctx, x, y, r + 1, "rgba(70,45,0,.55)"); D.disc(ctx, x, y, r, col); } d += pas; } d -= l; } }
+    function borne(ctx, x, y){ D.disc(ctx, x + 1, y + 4, 9, "rgba(15,27,45,.2)"); boule(ctx, x, y, 8.5, "#ffffff", "#c2ccd8", "#66748a"); D.disc(ctx, x, y, 3, "#36445a"); }
+    function fiche(ctx, x, y, col, cl){ /* fiche banane, pointe en haut en (x, y) */ D.raw(ctx, function(){ D.line(ctx, [[x, y], [x, y + 10]], "#8a94a3", 4.5); D.line(ctx, [[x - 1, y], [x - 1, y + 10]], "#f1f4f8", 1.5); D.rr(ctx, x - 6.5, y + 9, 13, 24, 4); ctx.fillStyle = D.lin(ctx, x - 7, 0, x + 7, 0, [[0, D.shade(col, -0.25)], [0.35, cl], [1, D.shade(col, -0.35)]]); ctx.fill(); }); }
+    function pile(ctx, x, y, w, h, dk){ D.rr(ctx, x - w / 2 + 2, y - h / 2 + 5, w, h, 7); ctx.fillStyle = "rgba(15,27,45,.2)"; ctx.fill(); [[-1, "#5d9be6"], [1, "#e0584d"]].forEach(function(s){ D.rr(ctx, s[0] < 0 ? x - w / 2 - 15 : x + w / 2 - 3, y - 6, 18, 12, 3); ctx.fillStyle = D.lin(ctx, 0, y - 6, 0, y + 6, [[0, "#fff3cf"], [0.5, "#dcb350"], [1, "#98731d"]]); ctx.fill(); });
+      D.rr(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.fillStyle = D.lin(ctx, 0, y - h / 2, 0, y + h / 2, [[0, "#5f7697"], [0.16, "#43587a"], [1, "#1c2b44"]]); ctx.fill(); ctx.save(); D.rr(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y - h / 2, 0, y + h / 2, [[0, "#ff9a8f"], [0.2, "#d9453a"], [1, "#96231a"]]); ctx.fillRect(x + w / 2 - w * 0.3, y - h / 2, w * 0.3, h); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(x - w / 2, y - h / 2, w, 6); ctx.restore();
+      D.T(ctx, "−", x - w / 2 + 16, y, {s:24, w:900, c:"#a9ceff"}); D.T(ctx, "+", x + w / 2 - w * 0.15, y, {s:24, w:900, c:"#ffffff"}); D.T(ctx, "4,5 V", x - w * 0.10, y + 0.5, {s:18, w:900, c:"#ffffff"}); }
+    function lampe(ctx, x, y, b, dk){ if (b > 0.02) D.disc(ctx, x, y - 46, 74, D.rad(ctx, x, y - 46, 12, 74, [[0, "rgba(255,205,70," + 0.8 * b + ")"], [1, "rgba(255,205,70,0)"]])); D.rr(ctx, x - 30, y - 6, 60, 18, 5); ctx.fillStyle = D.lin(ctx, 0, y - 6, 0, y + 12, [[0, dk ? "#7289a8" : "#5d6f88"], [1, dk ? "#33455f" : "#25344a"]]); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y - 47, 24, 0, 6.2832); ctx.fillStyle = b > 0.02 ? D.rad(ctx, x - 4, y - 52, 1, 27, [[0, "#fffdf0"], [0.55, D.mix(dk ? "#33465f" : "#eef3f8", "#ffe27a", b)], [1, D.mix("#b9c6d6", "#f5b92a", b)]]) : D.rad(ctx, x - 7, y - 55, 1, 28, [[0, "#ffffff"], [0.7, dk ? "#4b607d" : "#e6edf4"], [1, "#aab9cb"]]); ctx.fill(); ctx.strokeStyle = dk ? "#9db3cf" : "#74869c"; ctx.lineWidth = 1.5; ctx.stroke();
+      D.line(ctx, [[x - 7, y - 22], [x - 8, y - 45], [x - 4, y - 53], [x, y - 45], [x + 4, y - 53], [x + 8, y - 45], [x + 7, y - 22]], b > 0.02 ? "#c05a00" : "#55657a", 2); D.rr(ctx, x - 12, y - 25, 24, 21, 3); ctx.fillStyle = D.lin(ctx, x - 12, 0, x + 12, 0, [[0, "#7c8796"], [0.35, "#f1f4f8"], [1, "#667080"]]); ctx.fill(); [0, 6, 12].forEach(function(z){ D.line(ctx, [[x - 12, y - 18 + z], [x + 12, y - 20.5 + z]], "rgba(40,55,75,.5)", 1.5); }); ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(x, y - 47, 17, 3.5, 4.3); ctx.stroke(); ctx.restore(); }
+    /* afficheur à sept segments */
+    var SG = {0:"abcdef", 1:"bc", 2:"abged", 3:"abgcd", 4:"fgbc", 5:"afgcd", 6:"afgedc", 7:"abc", 8:"abcdefg", 9:"abcdfg", O:"abcdef", L:"def", F:"aefg", U:"bcdef", S:"afgcd", E:"adefg", "-":"g"};
+    function sept(ctx, t, xr, y, h, col){ var w = h * 0.5, g = h * 0.22, e = h * 0.115, i, x = xr, L = t.split(""); ctx.save(); ctx.lineCap = "round"; ctx.lineWidth = e; for (i = L.length - 1; i >= 0; i--){ var q = L[i]; if (q === ","){ x -= g * 0.35; D.line(ctx, [[x + g * 0.15, y + h / 2], [x - g * 0.15, y + h / 2 + h * 0.13]], col, e); x -= g * 0.5; continue; } x -= w; var X0 = x, a = h / 2, f = function(yy){ return X0 - yy * 0.10; }, P = {a:[[f(-a) + e, y - a], [f(-a) + w - e, y - a]], g:[[f(0) + e, y], [f(0) + w - e, y]], d:[[f(a) + e, y + a], [f(a) + w - e, y + a]], f:[[f(-a) , y - a + e], [f(0), y - e]], b:[[f(-a) + w, y - a + e], [f(0) + w, y - e]], e:[[f(0), y + e], [f(a), y + a - e]], c:[[f(0) + w, y + e], [f(a) + w, y + a - e]]}; (SG[q] || "").split("").forEach(function(s){ D.line(ctx, P[s], col, e); }); x -= g; } ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), e = etat(), al = D.u(t, h[0], h[0] + 0.3), ROU = "#c8372d", VE = D.GREEN;
+      /* bandeau */
+      if (on && h[1] === 2){ D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= al; var s2 = mob ? 19 : 23; D.seg(ctx, [["Ampèremètre : "], ["en série", CI]], W / 2, 32, s2, "center"); D.seg(ctx, [["Voltmètre : "], ["en dérivation", CU]], W / 2, 61, s2, "center"); ctx.restore(); } else if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= al; D.fit(ctx, h[1], W / 2, 46, W - 46, {s:mob ? 23 : 27, w:800}); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, al);
+      else { var u = e.A ? " A" : " V", B = e.k === "ok" ? [[e.aff + u, e.A ? CI : CU], [e.A ? " dans la lampe" : " sur la lampe"]] : e.k === "OL" ? [["OL : ", ROU], ["calibre trop petit"]] : e.k === "court" ? [["Court-circuit !", ROU]] : e.k === "fusible" ? [["Fusible fondu", ROU]] : e.k === "serie" ? [["La lampe s'éteint", ROU]] : [["On rebranche…"]];
+        var P = e.k === "ok" ? [(e.A ? "ampèremètre en série : bon branchement" : "voltmètre en dérivation : bon branchement") + (e.cal === 10 || e.cal === 200 ? ", calibre un peu grand" : ""), e.A ? "ampèremètre en série : correct" : "voltmètre en dérivation : correct"] : e.k === "OL" ? ["la valeur dépasse " + (e.cal < 1 ? "200 mA" : nz(e.cal, 0) + u) + " : prends un calibre plus grand", "prends un calibre plus grand"] : e.k === "court" || e.k === "fusible" ? ["l'ampèremètre en dérivation fait un court-circuit", "ampèremètre en dérivation : danger"] : e.k === "serie" ? ["le voltmètre en série bloque presque tout le courant", "le voltmètre en série bloque le courant"] : ["les deux cordons changent de place"]; D.head(ctx, W, B, P); }
+      /* géométrie du circuit */
+      var yh = 124, yb = 246, xl = 28, xr = W - 28, xL = W * (mob ? 0.33 : 0.32), a1 = xL - 34, a2 = xL + 34, g1 = W * (mob ? 0.61 : 0.62), g2 = W * (mob ? 0.80 : 0.79), pw = mob ? 132 : 150, x0 = W / 2, fc = dk ? "#7f93b0" : "#46566d", fl = dk ? "#c9d8ec" : "#93a4ba", hg = (g1 + g2) / 2; G.co = [xL, g2];
+      var Fd = arr([[x0 + pw / 2 + 12, yh], [xr, yh], [xr, yb], [g2, yb]], 16), Fm = [[g1, yb], [a2 - 6, yb]], Fg = arr([[a1 + 6, yb], [xl, yb], [xl, yh], [x0 - pw / 2 - 12, yh]], 16), pont = m, yp = yb - 26 * (1 - pont);
+      D.raw(ctx, function(){ cable(ctx, Fd, fc, fl, 7); cable(ctx, Fm, fc, fl, 7); cable(ctx, Fg, fc, fl, 7); lampe(ctx, xL, yb, lum, dk); pile(ctx, x0, yh, pw, 46, dk); [a1, a2, g1, g2].forEach(function(x){ borne(ctx, x, yb); });
+        if (pont > 0.02){ ctx.save(); ctx.globalAlpha *= pont; D.line(ctx, [[g1, yp], [g2, yp]], "#8d6a1c", 9); D.line(ctx, [[g1, yp - 1], [g2, yp - 1]], "#f0c75e", 5); D.disc(ctx, g1, yp, 4, "#8d6a1c"); D.disc(ctx, g2, yp, 4, "#8d6a1c"); ctx.restore(); } });
+      D.T(ctx, "lampe", xL + 38, yb - 58, {s:13, w:700, c:D.MUT, a:"left"}); if (m < 0.05 && !(e.bon && e.ser)) D.T(ctx, "coupure", hg, yb - 20, {s:13, w:700, c:D.MUT});
+      /* multimètre */
+      var mw = mob ? 244 : 320, mx = (W - mw) / 2, my = 302, mh = 284, cx = W / 2, dy = my + 152, rr = 47;
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6; D.rr(ctx, mx, my, mw, mh, 24); ctx.fillStyle = D.lin(ctx, mx, my, mx + mw, my + mh, [[0, "#ffdc5e"], [0.5, "#f8bd1c"], [1, "#dc9500"]]); ctx.fill(); ctx.restore(); D.rr(ctx, mx + 2, my + 2, mw - 4, mh - 4, 22); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.stroke(); D.rr(ctx, mx + 11, my + 10, mw - 22, mh - 20, 15); ctx.fillStyle = D.lin(ctx, 0, my, 0, my + mh, [[0, "#3a475c"], [1, "#232e40"]]); ctx.fill();
+        D.rr(ctx, mx + 22, my + 20, mw - 44, 62, 8); ctx.fillStyle = "#121a27"; ctx.fill(); D.rr(ctx, mx + 26, my + 24, mw - 52, 54, 5); ctx.fillStyle = e.k === "court" && Math.sin(T0 * 22) > 0 ? "#ffb4a6" : D.lin(ctx, 0, my + 24, 0, my + 78, [[0, "#cfdcc6"], [1, "#e4eddc"]]); ctx.fill();
+        var bad = /OL|FUSE/.test(e.aff), ce = bad ? "#a3190f" : "#15201a"; sept(ctx, e.aff, mx + mw - (bad ? 52 : 58), my + 52, 32, ce); if (!bad) D.T(ctx, e.A ? "A" : "V", mx + mw - 42, my + 60, {s:20, w:900, c:ce}); D.T(ctx, e.A ? "ampère-" : "volt-", mx + 34, my + 41, {s:13, w:800, c:"#33463a", a:"left"}); D.T(ctx, "mètre", mx + 34, my + 57, {s:13, w:800, c:"#33463a", a:"left"});
+        /* sélecteur */
+        [["V", Math.PI * 0.70, Math.PI * 1.32, "#ffb35c"], ["A", -Math.PI * 0.32, Math.PI * 0.30, "#86b9ff"]].forEach(function(z){ ctx.strokeStyle = z[3]; ctx.globalAlpha = 0.85; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(cx, dy, rr + 8, z[1], z[2]); ctx.stroke(); ctx.globalAlpha = 1; }); D.disc(ctx, cx, dy + 4, rr + 2, "rgba(0,0,0,.35)"); D.disc(ctx, cx, dy, rr + 1, D.lin(ctx, 0, dy - rr, 0, dy + rr, [[0, "#6c7d97"], [1, "#1a2332"]])); D.disc(ctx, cx, dy, rr - 5, D.rad(ctx, cx - 12, dy - 16, 4, rr + 8, [[0, "#56667f"], [1, "#27334a"]]));
+        ctx.save(); ctx.translate(cx, dy); ctx.rotate(ang * Math.PI / 180); D.rr(ctx, -9, -rr + 2, 18, 2 * rr - 8, 8); ctx.fillStyle = D.lin(ctx, -9, 0, 9, 0, [[0, "#8fa2bd"], [0.5, "#5b6d88"], [1, "#33425a"]]); ctx.fill(); D.line(ctx, [[0, -rr + 7], [0, -rr + 22]], "#ffffff", 4.5); ctx.restore(); D.T(ctx, "arrêt", cx, dy - rr - 13, {s:12.5, w:700, c:"#aeb9c9"});
+        G.lb = []; LB.forEach(function(b){ var a = ANG[b[0]] * Math.PI / 180, sl = sel() === b[0], x = cx + Math.sin(a) * (rr + 17), y = dy - Math.cos(a) * (rr + 17), w = D.tw(ctx, b[1], 15, 800), d = a < 0; var bx = [d ? x - w - 7 : x - 7, y - 12, d ? x + 7 : x + w + 7, y + 12]; if (sl){ D.rr(ctx, bx[0], bx[1], bx[2] - bx[0], 24, 7); ctx.fillStyle = "#ffffff"; ctx.fill(); } D.T(ctx, b[1], x, y + 0.5, {s:15, w:800, a:d ? "right" : "left", c:sl ? (b[0][0] === "A" ? CI : CU) : b[0][0] === "A" ? "#a9ceff" : "#ffc787"}); G.lb.push([b[0], bx]); }); });
+      /* douilles et cordons */
+      var yj = my + mh - 40, J = [cx - mw * 0.27, cx, cx + mw * 0.27]; D.raw(ctx, function(){ [["COM", "#dfe6ef"], ["V", "#ffc787"], ["A", "#a9ceff"]].forEach(function(z, i){ D.disc(ctx, J[i], yj, 11, i ? "#b3302a" : "#0d131d"); D.disc(ctx, J[i], yj, 6, "#05080d"); D.T(ctx, z[0], J[i] + (i ? 17 : 17), yj - 2, {s:13.5, w:800, c:z[1], a:"left"}); });
+        var xj = D.lerp(J[1], J[2], jr), tn = D.lerp(g1, a1, m), tr = D.lerp(g2, a2, m), dp = (1 - p) * 20 + (libre ? 5 * Math.sin(T0 * 4.5) : 0), sx = mob ? 24 : 30, yl = yb + 47;
+        var LN = arr([[J[0], yj + 20], [J[0], my + mh + 16], [mx - sx, my + mh + 16], [mx - sx, yl], [tn, yl], [tn, yb + 30 + dp]], 13), LR = arr([[xj, yj + 20], [xj, my + mh + 16], [mx + mw + sx, my + mh + 16], [mx + mw + sx, yl], [tr, yl], [tr, yb + 30 + dp]], 13);
+        cable(ctx, LN, dk ? "#4d5f7b" : "#161e2b", dk ? "#a9bbd6" : "#6d7c93", 7); cable(ctx, LR, "#b3261e", "#ff8f86", 7); fiche(ctx, J[0], yj - 6, "#1b2433", "#5d6b82"); fiche(ctx, xj, yj - 6, "#c22f26", "#ff8a80"); fiche(ctx, tn, yb + 2 + dp, "#1b2433", "#5d6b82"); fiche(ctx, tr, yb + 2 + dp, "#c22f26", "#ff8a80");
+        /* le courant : points jaunes dans le sens du courant, de + vers − */
+        var JA = "#ffd23e", inv = function(L){ return L.slice().reverse(); }, lam = [[a2, yb], [a1, yb]], str = [[g2, yb], [g1, yb]];
+        if (e.court) flot(ctx, [[Fd, 0], [str, 0], [Fm, 0], [[[a2, yb]], 0], [inv(LR), 0], [[[xj, yj], [J[0], yj]], 1], [LN, 0], [[[a1, yb]], 0], [Fg, 0]], 15, 3.4, "#ff6a3c"); else if (e.im) flot(ctx, [[Fd, 0], [inv(LR), 0], [[[xj, yj], [J[0], yj]], 1], [LN, 0], [[[g1, yb]], 0], [Fm, 0], [lam, 1], [Fg, 0]], 24, 3, JA); else if (e.I) flot(ctx, [[Fd, 0], [str, 0], [Fm, 0], [lam, 1], [Fg, 0]], 24, 3, JA);
+        if (e.court){ var z = 0.5 + 0.5 * Math.sin(T0 * 30); D.disc(ctx, xj - 4, yj + 4, 26, D.rad(ctx, xj - 4, yj + 4, 3, 26, [[0, "rgba(255,120,40," + 0.9 * z + ")"], [1, "rgba(255,120,40,0)"]])); } if (e.k === "fusible"){ for (var i = 0; i < 6; i++){ var w2 = (T0 * 0.45 + i / 6) % 1; D.disc(ctx, xj + 7 * Math.sin(i * 2 + T0), yj - 8 - 40 * w2, 4 + 9 * w2, "rgba(190,198,210," + 0.38 * (1 - w2) + ")"); } } });
+      /* sens du courant et branchement */
+      if (e.I > 0 || e.court){ D.arrow(ctx, xr - 52, yh + 26, xr - 20, yh + 26, CI, 2.6, 9); ctx.save(); ctx.restore(); D.T(ctx, "I", xr - 62, yh + 26, {s:16, w:900, c:CI}); }
+      if (e.bon){ var ok = e.A === e.ser, txt = (e.ser ? "en série" : "en dérivation"), tx = e.ser ? hg : xL + 40, ty = e.ser ? yb - 24 : yb - 30; if (e.ser) D.tag(ctx, txt, tx, ty, {s:13.5, c:ok ? VE : ROU}); else D.tag(ctx, txt, tx, ty, {s:13.5, a:"left", c:ok ? VE : ROU}); }
+      if (!on){ var aa = ANG[sel()] * Math.PI / 180; D.appel(ctx, D.lerp(g2, a2, m), yb + 22, 12, ROU, T0); D.appel(ctx, cx, dy, rr + 2, "#ffffff", T0 + 0.5); }
+      V.end();
+      /* cases et note */
+      var lu = e.k === "attente" ? "—" : /OL|FUSE/.test(e.aff) ? (e.k === "fusible" ? "fusible fondu" : e.k === "court" ? "court-circuit" : "OL (dépassement)") : e.aff + (e.A ? " A" : " V"); ro.set(0, lu); ro.set(1, e.I > 0 ? "allumée" : "éteinte");
+      var N = {ok:e.A ? "Tout le courant de la lampe traverse l'ampèremètre : I = U / R = 4,5 V / 15 Ω = 0,3 A." : "Le voltmètre compare les deux bornes de la lampe : 4,5 V. Presque aucun courant ne passe dans ses cordons.", OL:"<b>OL</b> : " + (e.A ? "0,3 A dépasse 200 mA" : "4,5 V dépasse 2 V") + ". On commence toujours par le plus grand calibre, puis on descend.", court:"<b>Court-circuit</b> : l'ampèremètre laisse passer un courant énorme et la lampe s'éteint.", fusible:"<b>Le fusible a fondu</b> : il coupe le courant dans l'ampèremètre, la lampe se rallume. Ne branche jamais un ampèremètre en dérivation.", serie:"<b>Mauvais branchement</b> : un voltmètre en série ne laisse presque pas passer de courant. La lampe s'éteint et il affiche à peu près la tension de la pile.", attente:"Le multimètre n'est pas encore branché."};
+      nt(N[e.k] + (e.k === "ok" && (e.cal === 10 || e.cal === 200) ? " Avec un calibre plus petit, tu gagnes un chiffre." : ""), e.k === "ok" ? "ok" : e.k === "attente" ? "" : e.k === "court" || e.k === "fusible" ? "bad" : "warn"); }
+    function vers(x, y, d){ return x < y ? Math.min(y, x + d) : Math.max(y, x - d); }
+    function bouge(dt){ var mt = br.value === "s" ? 0 : 1, jt = fn.value === "A" ? 1 : 0, at = ANG[sel()], e; if (libre || Math.abs(m - mt) > 1e-3 || Math.abs(jr - jt) > 1e-3){ if (p > 0){ p = vers(p, 0, dt * 4); } else { m = vers(m, mt, dt * 1.6); jr = vers(jr, jt, dt * 2); } } else p = vers(p, 1, dt * 2.2);
+      ang += (at - ang) * Math.min(1, dt * 9); e = etat(); if (cle !== fn.value + br.value){ cle = fn.value + br.value; tk = 0; } if (e.bon && e.A && !e.ser) tk += dt; else tk = 0; e = etat(); ph += dt * (e.court ? 190 : 46); lum += ((e.I > 0 ? 1 : 0) - lum) * Math.min(1, dt * 13); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; } drive(demo.t); } bouge(Math.min(dt, 0.1)); render(); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c03-multimetre> */
 
 /* ---------- 2 · Analogie hydraulique ---------- */
 /* <v8 p3-c03-hydraulique> */

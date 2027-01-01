@@ -397,98 +397,90 @@ SFA.sim({
 })();
 /* </v8 p5-c04-chocs> */
 
+/* <v8 p5-c04-patineurs> */
+(function(){
+var D = SFA.LX8;
+/* reprise du 01/01/2027 : la patinoire en 3D est gardée, patineurs beaucoup plus grands, caméra qui les suit, reflets sur la glace ; tout texte hors de la scène chargée ; v(t) se trace dans la carte */
+var H = 620, CA = "#1a5fa8", CB = "#c8372d", CF = "#c9590a";
 SFA.sim({
   id: "p5-c04-patineurs", ch: "c04", tag: "Action-réaction",
   titre: "Deux patineurs qui se repoussent",
-  resume: "Masses → vitesses opposées, forces égales sur des corps différents.",
-  but: "Deux patineurs immobiles sur la glace se repoussent pendant une courte durée. Change leurs masses et la force de poussée, puis pousse. Les traces laissées sur la glace (une marque toutes les 0,25 s) montrent les vitesses : plus les marques sont espacées, plus le patineur va vite. Compare les forces, les vitesses et les énergies cinétiques. Glisse sur la scène pour tourner la vue.",
+  resume: "150 N pour chacun : celui de 50 kg part à 1,5 m/s, celui de 80 kg à 0,94 m/s. Même masse × vitesse.",
+  but: "Deux patineurs immobiles sur la glace se repoussent pendant une courte durée. Tire la pointe orange pour changer la force, touche un patineur pour changer sa masse, glisse la scène pour tourner la vue. Compare les forces, les vitesses et les énergies cinétiques ; les traits sur la glace sont laissés toutes les 0,25 s.",
   aRetenir: "Troisième loi : la force de A sur B est égale et opposée à celle de B sur A, mais elles s'exercent sur deux corps différents. Chacun reçoit la même impulsion F·Δt : celui qui a la plus petite masse prend la plus grande vitesse (m₁v₁ = m₂v₂).",
   piege: "Les deux forces sont égales mais les effets ne le sont pas : a = F/m est plus grande pour le plus léger. Et les forces d'une paire action-réaction ne s'annulent jamais, car elles agissent sur des corps différents.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.7});
-    if (c.W < 470){ c.ratio = 0.95; c.resize(); }
-    var m1 = k.slider("Masse du patineur A", 30, 100, 1, 50, "kg");
-    var m2 = k.slider("Masse du patineur B", 30, 100, 1, 80, "kg");
-    var F = k.slider("Force de poussée", 50, 300, 10, 150, "N");
-    var dt = k.slider("Durée de la poussée", 0.2, 1, 0.05, 0.5, "s");
-    var ro = k.readouts(["Vitesse de A", "Vitesse de B", "Quantité de mvt de A", "Quantité de mvt de B", "Ec de A", "Ec de B"]);
-    var nt = k.note("", ""), t = -0.6, T = 3, view = {yaw: 0, pitch: 0.3, span: 4};
-    var lp = k.loop(function(d){ t += d; if (t > T + 1.5) lp.pause(); k.redraw(); });
-    k.button("Pousser !", function(){ t = -0.4; lp.play(); }, true);
-    lp.play();
-    P5d.orbit(c, k, view, {p0: 0.12, p1: 1.3});
-    /* public dans les gradins (positions et couleurs fixes) */
-    var crowd = [], s0 = 5;
-    for (var i = 0; i < 90; i++){ s0 = (s0 * 9301 + 49297) % 233280; var cx = -29 + 58 * s0 / 233280; s0 = (s0 * 9301 + 49297) % 233280; var row = Math.floor(4 * s0 / 233280); s0 = (s0 * 9301 + 49297) % 233280; crowd.push([cx, row, ["#c0321d", "#2f7fd1", "#f4c542", "#24775a", "#e07a1f", "#ffffff", "#6236c4"][s0 % 7]]); }
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, Fo = F.value, d = dt.value, a1 = Fo / m1.value, a2 = Fo / m2.value, vA = a1 * d, vB = a2 * d;
-      var tt = Math.max(0, Math.min(t, T)), small = c.W < 470;
-      function pos(a, v, s){ return s < d ? 0.5 * a * s * s : 0.5 * a * d * d + v * (s - d); }
-      var xa = -0.42 - pos(a1, vA, tt), xb = 0.42 + pos(a2, vB, tt), pushing = t >= 0 && t < d;
-      /* caméra : suit les deux patineurs et recule quand ils s'écartent */
-      var ex = t >= d ? 1 : Math.max(0, t / d), lA = xa - ex * (0.5 + Math.min(3.5, vA * 0.5) + 1.3), lB = xb + ex * (0.5 + Math.min(3.5, vB * 0.5) + 1.3);   /* cadre : patineurs + flèches */
-      var span = Math.max(3.5, lB - lA), mid = (lA + lB) / 2;
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, c.H, [[0, "#1d2a44"], [0.45, "#33476b"], [1, "#46597d"]]); ctx.fillRect(0, 0, c.W, c.H);
-      var cam = {yaw: view.yaw, pitch: view.pitch, dist: 3.2 + span * 1.0, target: [mid, 0.8, 0], focal: Math.min(c.W * 1.05, c.H * 1.5), cx: c.W / 2, cy: c.H * 0.58};
-      /* 1. glace, lignes, bandes */
-      var L = P5d.scene(c, cam), RX = 30, RZ = 13;
-      L.poly([[-RX, 0, -RZ], [RX, 0, -RZ], [RX, 0, RZ], [-RX, 0, RZ]], "#e8f3fb", {flat: true});
-      for (i = -6; i < 6; i++) L.poly([[i * 5, 0.001, -RZ], [i * 5 + 5, 0.001, -RZ], [i * 5 + 5, 0.001, RZ], [i * 5, 0.001, RZ]], i % 2 ? "#e2eef8" : "#edf6fc", {flat: true});
-      L.poly([[-0.15, 0.002, -RZ], [0.15, 0.002, -RZ], [0.15, 0.002, RZ], [-0.15, 0.002, RZ]], "#d9534f", {flat: true});
-      [-9, 9].forEach(function(x){ L.poly([[x - 0.15, 0.002, -RZ], [x + 0.15, 0.002, -RZ], [x + 0.15, 0.002, RZ], [x - 0.15, 0.002, RZ]], "#3b7dd8", {flat: true}); });
-      for (i = 0; i < 40; i++){ var e0 = i / 40 * 2 * Math.PI, e1 = (i + 1) / 40 * 2 * Math.PI; L.tube([4.5 * Math.cos(e0), 0.003, 4.5 * Math.sin(e0)], [4.5 * Math.cos(e1), 0.003, 4.5 * Math.sin(e1)], 0.1, "#3b7dd8", {plain: true, butt: true}); }
-      L.draw();
-      /* 2. traces des patins et marques toutes les 0,25 s */
-      var T2 = P5d.scene(c, cam);
-      [[-0.42, xa, a1, vA, -1, pal.acc], [0.42, xb, a2, vB, 1, pal.red]].forEach(function(q){
-        if (Math.abs(q[1] - q[0]) > 0.02){ [-0.1, 0.1].forEach(function(z){ T2.tube([q[0], 0.004, z], [q[1], 0.004, z], 0.03, "#ffffff", {plain: true, alpha: 0.9}); T2.tube([q[0], 0.003, z + 0.02], [q[1], 0.003, z + 0.02], 0.02, "#a9c6df", {plain: true, alpha: 0.7}); }); }
-        for (var s = 0.25; s <= tt + 1e-9; s += 0.25){ var xm = q[0] + q[4] * pos(q[2], q[3], s); T2.poly([[xm - 0.04, 0.005, -0.28], [xm + 0.04, 0.005, -0.28], [xm + 0.04, 0.005, 0.28], [xm - 0.04, 0.005, 0.28]], q[5], {flat: true, alpha: 0.75}); }
-      });
-      T2.draw();
-      /* 3. bandes, gradins, public, patineurs */
-      var sc = P5d.scene(c, cam);
-      sc.box([0, 0.55, -RZ - 0.1], [RX, 0.55, 0.1], ["#ffffff", "#ffffff", "#ffffff", "#ffffff", "#f4c542", "#ccc"]);
-      for (i = -10; i < 10; i++) sc.poly([[i * 3 + 0.1, 0.25, -RZ + 0.001], [i * 3 + 2.9, 0.25, -RZ + 0.001], [i * 3 + 2.9, 0.85, -RZ + 0.001], [i * 3 + 0.1, 0.85, -RZ + 0.001]], ["#1f4b9e", "#c0321d", "#24775a", "#e07a1f"][(i + 20) % 4], {flat: true, bias: -0.01});
-      sc.poly([[-RX, 1.1, -RZ - 0.2], [RX, 1.1, -RZ - 0.2], [RX, 5.5, -RZ - 4.5], [-RX, 5.5, -RZ - 4.5]], "#2a3550", {flat: true, bias: 5});
-      crowd.forEach(function(p){ sc.ball([p[0], 1.6 + p[1] * 1.05, -RZ - 0.7 - p[1] * 1.05], 0.28, p[2], {bias: 2}); });
-      function skater(x, face, mass, shirt, pants, push, dir, hair){
-        var h = 1.5 + (mass - 30) / 70 * 0.38, wide = 0.85 + (mass - 30) / 70 * 0.45;
-        var pose = push ? {elL: [-0.16, 0.74, 0.18], elR: [0.16, 0.74, 0.18], haL: [-0.13, 0.74, 0.27], haR: [0.13, 0.74, 0.27], kneeL: [-0.07, 0.27, 0.07], kneeR: [0.07, 0.27, 0.03], footR: [0.07, 0, -0.06]}
-          : (t > 0 ? {elL: [-0.2, 0.62, -0.06], elR: [0.2, 0.62, -0.06], haL: [-0.24, 0.5, -0.1], haR: [0.24, 0.5, -0.1], kneeL: [-0.07, 0.26, 0.06], kneeR: [0.07, 0.26, 0.06]}
-          : {elL: [-0.16, 0.74, 0.16], elR: [0.16, 0.74, 0.16], haL: [-0.12, 0.76, 0.25], haR: [0.12, 0.76, 0.25]});
-        var who = P5d.person(sc, {at: [x, 0.07, 0], face: face, h: h, wide: wide, lean: push ? 0.12 : (t > 0 ? 0.08 : 0.04), shirt: shirt, pants: pants, hair: hair, shoes: "#1f2937", pose: pose});
-        ["footL", "footR"].forEach(function(f){ var p = who.J(f); sc.tube([p[0] - 0.16 * dir, 0.02, p[2]], [p[0] + 0.2 * dir, 0.02, p[2]], 0.025, "#c7ced8", {plain: true}); sc.tube([p[0], 0.02, p[2]], [p[0], 0.08, p[2]], 0.03, "#8a95a3", {plain: true}); });
-        return {h: h, who: who};
-      }
-      var A = skater(xa, Math.PI / 2, m1.value, "#2f7fd1", "#1f3f6e", pushing || t < 0, 1, "#5b3b25");
-      var B = skater(xb, -Math.PI / 2, m2.value, "#c0321d", "#4a2320", pushing || t < 0, -1, "#2b2118");
-      sc.label([xa, A.h + 0.25, 0], "A · " + S.fmt(m1.value, 0) + " kg", pal.acc, {size: 11.5});
-      sc.label([xb, B.h + 0.25, 0], "B · " + S.fmt(m2.value, 0) + " kg", pal.red, {size: 11.5});
-      if (pushing){
-        var L0 = 0.25 + Fo / 300 * 1.1, yy = 1.15;
-        sc.arrow([xa + 0.05, yy, 0.25], [xa + 0.05 - L0, yy, 0.25], pal.acc, "F de B sur A", {w: 4.5, size: 11.5, dy: -12});
-        sc.arrow([xb - 0.05, yy, 0.25], [xb - 0.05 + L0, yy, 0.25], pal.red, "F de A sur B", {w: 4.5, size: 11.5, dy: -12});
-      } else if (t >= d){
-        var sv = 0.5;
-        sc.arrow([xa - 0.2, 0.06, 0.75], [xa - 0.3 - Math.min(3.5, vA * sv), 0.06, 0.75], pal.acc, "vA = " + S.fmt(vA, 2) + " m/s", {w: 4, size: 11.5, dy: 16});
-        sc.arrow([xb + 0.2, 0.06, 0.75], [xb + 0.3 + Math.min(3.5, vB * sv), 0.06, 0.75], pal.red, "vB = " + S.fmt(vB, 2) + " m/s", {w: 4, size: 11.5, dy: 16});
-      }
-      sc.draw();
-      /* bandeau d'état et bilan */
-      var tl = pushing ? ["Pendant la poussée", pal.ink, "Forces égales et opposées, sur des corps différents"] : t >= d ? ["Après la poussée", pal.green, "Plus de force horizontale : mouvement rectiligne uniforme"] : ["Au repos, mains contre mains", pal.grey, "p totale = 0"];
-      P5d.card(c, 10, 10, tl[0], [tl[2]], tl[1], {size: small ? 10.5 : 12});
-      var EA = 0.5 * m1.value * vA * vA, EB = 0.5 * m2.value * vB * vB, by = c.H - 16;
-      var tp = Math.max(0, Math.min(t, d)), vAt = a1 * tp, vBt = a2 * tp;   /* pendant la poussée : v = (F/m)·t */
-      P5x.tag(c, "p : A " + S.fmt(-m1.value * vAt, 0) + " + B " + S.fmt(m2.value * vBt, 0) + " = 0 kg·m/s", 10, by, pal.ink, {align: "left", size: small ? 10.5 : 11.5});
-      P5x.tag(c, "Ec : " + S.fmt(0.5 * m1.value * vAt * vAt + 0.5 * m2.value * vBt * vBt, 0) + " J", c.W - 10, by, pal.amber, {align: "right", size: 11.5});
-      S.draw.text(c, "▮ une marque toutes les 0,25 s", c.W - 12, small ? c.H - 40 : 18, {align: "right", size: 11, color: small ? "#2c3a4e" : "#dfe7f2", weight: 700});
-      if (!small) S.draw.text(c, "Glisse pour tourner la vue", c.W - 12, 36, {align: "right", size: 10.5, color: "rgba(223,231,242,.75)", weight: 600});
-      ro.set(0, S.fmt(-vA, 2) + " m/s"); ro.set(1, S.fmt(vB, 2) + " m/s"); ro.set(2, S.fmt(-m1.value * vA, 1) + " kg·m/s"); ro.set(3, S.fmt(m2.value * vB, 1) + " kg·m/s");
-      ro.set(4, S.fmt(EA, 1) + " J"); ro.set(5, S.fmt(EB, 1) + " J");
-      nt.set("p total : " + S.fmt(-m1.value * vA + m2.value * vB, 1) + " kg·m/s = 0 (avant aussi). Rapport des vitesses vA/vB = mB/mA = " + S.fmt(vA / vB, 2) + ". L'énergie cinétique totale (" + S.fmt(EA + EB, 1) + " J) vient du travail musculaire : elle n'est pas conservée. <small>(Frottement de la glace négligé.)</small>", "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, z = 0, yaw = 0, pitch = 0.20, down = null, drag = null, i;
+    var m1 = k.slider("Masse du patineur A", 30, 100, 1, 50, "kg", pousse), m2 = k.slider("Masse du patineur B", 30, 100, 1, 80, "kg", pousse), F = k.slider("Force de poussée", 50, 300, 10, 150, "N", pousse), dt = k.slider("Durée de la poussée", 0.2, 1, 0.05, 0.5, "s", pousse);
+    k.button("Pousser !", pousse, true);
+    var demo = D.demo(k, function(){ F.set(150); dt.set(0.5); m2.set(80); m1.set(50); yaw = 0; pitch = 0.20; drive(0); }), ro = k.readouts(["Vitesse de A", "Vitesse de B", "Quantité de mvt de A", "Quantité de mvt de B", "Ec de A", "Ec de B"]), nt = D.note(k), tau = -0.3;
+    function pousse(){ demo.stop(); z = 0; }
+    function calc(){ var M = {m1: +m1.value, m2: +m2.value, F: +F.value, d: +dt.value}; M.a1 = M.F / M.m1; M.a2 = M.F / M.m2; M.v1 = M.a1 * M.d; M.v2 = M.a2 * M.d; M.ec = 0.5 * (M.a1 + M.a2) * M.d * M.d; M.p = M.F * M.d; M.fin = M.d + D.clamp((2.0 - M.ec) / (M.v1 + M.v2), 0.35, 1.6); M.la = Math.min(1, 2.1 / (M.ec + (M.v1 + M.v2) * (M.fin - M.d))); return M; }
+    function pos(a, d, s){ return s <= 0 ? 0 : s < d ? 0.5 * a * s * s : 0.5 * a * d * d + a * d * (s - d); }
+    /* ---- démo : d'abord à vitesse réelle, puis 4 fois plus lentement ---- */
+    function drive(t){ var M, A = t >= 16.4 && t < 21.9 ? 30 : 50; if (+m1.value !== A) m1.set(A); M = calc();
+      tau = t < 3.2 ? Math.min(M.fin, t - 1.0) : t < 16.4 ? Math.min(M.fin, (t - 4.2) / 4) : t < 21.9 ? Math.min(M.fin, (t - 17.2) / 4) : Math.min(M.fin, (t - 22.6) / 2.6); }
+    var TI = [[0, "Qui part le plus vite ?"],
+      [3.2, [["La même force "], ["pour chacun", CF]], ["150 N, en sens opposés"]],
+      [6.3, [["Le plus léger : "], ["1,5 m/s", CA]], ["A fait 50 kg ; B, 80 kg, part à 0,94 m/s", "B, 80 kg, part à 0,94 m/s"]],
+      [11.4, "Masse × vitesse : égalité", ["75 kg·m/s pour chacun, en sens opposés"]],
+      [16.4, "Et si A fait 30 kg ?"],
+      [19.3, [["A part à "], ["2,5 m/s", CA]], ["B, lui, part toujours à 0,94 m/s"]],
+      [21.9, "Même force, mais moins de masse", ["le plus léger prend la plus grande vitesse"]]];
+    /* ---- gestes : pointe de la force, patineur, vue ---- */
+    c.cv.style.touchAction = "pan-y"; var CY = [30, 50, 65, 80, 100];
+    c.pointer(function(type, q){ var p = V.pt(q), n = G.f && Math.hypot(p.x - G.f[0], p.y - G.f[1]) < 28 ? "f" : G.f && Math.hypot(p.x - G.f[2], p.y - G.f[1]) < 28 ? "g" : p.y > 92 && p.y < 426 ? "v" : null; if (type === "move"){ c.cv.style.cursor = n === "f" || n === "g" ? "ew-resize" : n ? "grab" : "default"; return; }
+      if (type === "down" && n){ down = {x: p.x, y: p.y, yaw: yaw, pitch: pitch, F: +F.value, move: false}; drag = n; if (n !== "v"){ demo.stop(); z = 0; } }
+      if (type === "drag" && down){ var dx = p.x - down.x, dy = p.y - down.y; if (Math.abs(dx) + Math.abs(dy) > 5) down.move = true; if (drag === "v" && down.move){ yaw = D.clamp(down.yaw - dx * 0.007, -0.75, 0.75); pitch = D.clamp(down.pitch + dy * 0.005, 0.08, 0.85); } if (drag !== "v") F.set(D.clamp(Math.round((down.F + (drag === "f" ? dx : -dx) * 2.2) / 10) * 10, 50, 300)); }
+      if (type === "up"){ if (down && !down.move && drag === "v"){ [[G.pa, m1], [G.pb, m2]].forEach(function(s){ if (s[0] && Math.abs(p.x - s[0][0]) < s[0][2] && p.y > s[0][1] - 20 && p.y < s[0][3]){ var j = 0; while (j < 5 && CY[j] <= +s[1].value) j++; s[1].set(CY[j % 5]); } }); pousse(); } down = drag = null; } });
+    /* public discret (positions fixes) */
+    var crowd = [], s0 = 5; for (i = 0; i < 190; i++){ s0 = (s0 * 9301 + 49297) % 233280; var cx0 = s0 / 233280; s0 = (s0 * 9301 + 49297) % 233280; crowd.push([-24 + 48 * cx0, i % 5, s0 % 5]); }
+    function patineur(sc, M, x, face, mass, w, tau, dk){ var dir = face > 0 ? 1 : -1, h = 1.5 + (mass - 30) / 70 * 0.36, wide = 0.82 + (mass - 30) / 70 * 0.5, e = D.clamp(tau / M.d, 0, 1), q = tau <= 0 ? 0 : D.ease(e), lib = D.ease(D.clamp((tau - M.d) / 0.18, 0, 1)), mix = function(a, b, c0){ return a.map(function(v, j){ return D.lerp(D.lerp(v, b[j], q), c0[j], lib); }); };
+      /* bras pliés, puis tendus pendant la poussée, puis ouverts en glissant */
+      var pose = {elL: mix([-0.17, 0.66, 0.10], [-0.15, 0.75, 0.15], [-0.25, 0.68, 0.02]), elR: mix([0.17, 0.66, 0.10], [0.15, 0.75, 0.15], [0.25, 0.68, 0.02]), haL: mix([-0.10, 0.74, 0.20], [-0.10, 0.77, 0.30], [-0.33, 0.60, 0.09]), haR: mix([0.10, 0.74, 0.20], [0.10, 0.77, 0.30], [0.33, 0.60, 0.09]), kneeL: mix([-0.07, 0.27, 0.075], [-0.07, 0.27, 0.05], [-0.075, 0.265, 0.07]), kneeR: mix([0.07, 0.27, 0.075], [0.07, 0.27, 0.05], [0.075, 0.27, 0.05]), footL: mix([-0.075, 0, 0.03], [-0.075, 0, -0.01], [-0.08, 0, 0.05]), footR: mix([0.075, 0, -0.03], [0.075, 0, -0.07], [0.08, 0, -0.04]), hipL: [-0.06, 0.485, -0.02], hipR: [0.06, 0.485, -0.02]};
+      var who = P5d.person(sc, {at: [x, 0.075, 0], face: face, h: h, wide: wide, lean: D.lerp(D.lerp(0.07, 0.14, q), 0.03, lib), shirt: w === "A" ? (dk ? "#3f8de0" : "#2c7bd0") : (dk ? "#e0584a" : "#cf3b2e"), pants: w === "A" ? "#22406c" : "#4b2a2c", hair: w === "A" ? "#5b3b25" : "#2b2118", shoes: "#232c3a", shadow: false, pose: pose});
+      ["footL", "footR"].forEach(function(f){ var p = who.J(f); sc.tube([p[0] - 0.14 * dir, 0.015, p[2]], [p[0] + 0.21 * dir, 0.015, p[2]], 0.022, "#dfe6ef", {plain: true}); sc.tube([p[0] - 0.05 * dir, 0.02, p[2]], [p[0] - 0.05 * dir, 0.08, p[2]], 0.025, "#8a95a3", {plain: true}); sc.tube([p[0] + 0.1 * dir, 0.02, p[2]], [p[0] + 0.1 * dir, 0.08, p[2]], 0.025, "#8a95a3", {plain: true}); }); return h; }
+    function scene(ctx, W, M, tau, dk){ var X0 = 10, Y0 = 92, SW = W - 20, SH = 334, pc = {ctx: ctx, W: W, H: H}, xa = -0.40 - M.la * pos(M.a1, M.d, tau), xb = 0.40 + M.la * pos(M.a2, M.d, tau), mg = W < 420 ? D.lerp(1.12, 1.48, D.ease(tau / M.d - 0.2)) : 1.4, ppm = Math.min(SW / (xb - xa + 2 * mg), 132), mid = (xa + xb) / 2, foc = 620, dist = foc / ppm, cam = {yaw: yaw, pitch: pitch, dist: dist, target: [mid, 0.84, 0], focal: foc, cx: X0 + SW / 2, cy: Y0 + SH * 0.56}, L, j, e0, e1;
+      ctx.save(); D.rr(ctx, X0, Y0, SW, SH, 14); ctx.clip(); ctx.fillStyle = dk ? "#0d1830" : "#22365a"; ctx.fillRect(X0, Y0, SW, SH);
+      /* gradins et public, peu contrastés */
+      var RZ = 7, near = dist * Math.cos(pitch) - 0.9, RX = Math.min(24, (near + RZ * Math.cos(yaw)) / Math.max(0.02, Math.abs(Math.sin(yaw)))), RN = near / Math.cos(yaw) - 0.2, pj = new P5d.Cam(cam), tr; for (j = 4; j >= 0; j--){ var y0 = 1.25 + j * 0.62, z0 = -RZ - 0.5 - j * 0.9; tr = P5d.scene(pc, cam); tr.poly([[-RX, y0, z0], [RX, y0, z0], [RX, y0 + 0.62, z0], [-RX, y0 + 0.62, z0]], (dk ? ["#16264a", "#132242"] : ["#3a527f", "#334a75"])[j % 2], {flat: true}); tr.draw(); tr = P5d.scene(pc, cam);
+        crowd.forEach(function(p){ if (p[1] !== j || Math.abs(p[0]) > RX - 0.6) return; var y = y0 + 0.30, zz = z0 + 0.05, col = (dk ? ["#2a3f68", "#324a77", "#24385f", "#3a5484", "#2d436e"] : ["#5c769f", "#6b86b0", "#4f6992", "#7c95bb", "#617ca6"])[p[2]]; tr.ball([p[0], y - 0.13, zz], 0.21, col, {bias: 0.1}); tr.ball([p[0], y + 0.16, zz], 0.125, D.shade(col, 0.16)); }); tr.draw(); }
+      /* glace */
+      var g0 = pj.p([-RX + 0.5, 0, -RZ]), g1 = pj.p([RX - 0.5, 0, -RZ]), sl = (g1.y - g0.y) / (g1.x - g0.x || 1), yl = g0.y + (X0 - g0.x) * sl, yr = g0.y + (X0 + SW - g0.x) * sl; ctx.beginPath(); ctx.moveTo(X0, yl); ctx.lineTo(X0 + SW, yr); ctx.lineTo(X0 + SW, Y0 + SH); ctx.lineTo(X0, Y0 + SH); ctx.fillStyle = D.lin(ctx, 0, Math.min(yl, yr), 0, Y0 + SH, dk ? [[0, "#35537a"], [0.5, "#27405f"], [1, "#1f3550"]] : [[0, "#d9e8f5"], [0.45, "#eef6fd"], [1, "#dfecf8"]]); ctx.fill();
+      L = P5d.scene(pc, cam); L.poly([[-0.09, 0.002, -RZ], [0.09, 0.002, -RZ], [0.09, 0.002, Math.min(RN, 6)], [-0.09, 0.002, Math.min(RN, 6)]], dk ? "#a8453e" : "#e58a83", {flat: true}); [-6, 6].forEach(function(x){ var zn = Math.min(4, (near - x * Math.sin(yaw)) / Math.cos(yaw)); if (zn > -RZ + 1) L.poly([[x - 0.09, 0.002, -RZ], [x + 0.09, 0.002, -RZ], [x + 0.09, 0.002, zn], [x - 0.09, 0.002, zn]], dk ? "#3b6aa8" : "#8fb7e6", {flat: true}); }); for (j = 0; j < 48; j++){ e0 = j / 48 * 6.2832; e1 = (j + 1) / 48 * 6.2832; if (pj.p([3 * Math.cos(e0), 0, 3 * Math.sin(e0)]).d > 0.9 && pj.p([3 * Math.cos(e1), 0, 3 * Math.sin(e1)]).d > 0.9) L.tube([3 * Math.cos(e0), 0.003, 3 * Math.sin(e0)], [3 * Math.cos(e1), 0.003, 3 * Math.sin(e1)], 0.06, dk ? "#3b6aa8" : "#9fc2ea", {plain: true, butt: true}); } L.draw();
+      /* bande */
+      L = P5d.scene(pc, cam); L.poly([[-RX, 0, -RZ], [RX, 0, -RZ], [RX, 1.05, -RZ], [-RX, 1.05, -RZ]], dk ? "#8fa3c2" : "#fbfdff", {flat: true}); L.draw(); L = P5d.scene(pc, cam); L.poly([[-RX, 0.0, -RZ + 0.01], [RX, 0.0, -RZ + 0.01], [RX, 0.20, -RZ + 0.01], [-RX, 0.20, -RZ + 0.01]], "#f0c13c", {flat: true}); L.poly([[-RX, 0.98, -RZ + 0.01], [RX, 0.98, -RZ + 0.01], [RX, 1.1, -RZ + 0.01], [-RX, 1.1, -RZ + 0.01]], dk ? "#2f5b9e" : "#2c62b0", {flat: true}); for (j = -9; j < 10; j++) if (Math.abs(j * 2.4) < RX - 0.5) L.poly([[j * 2.4, 0.2, -RZ + 0.02], [j * 2.4 + 0.03, 0.2, -RZ + 0.02], [j * 2.4 + 0.03, 0.98, -RZ + 0.02], [j * 2.4, 0.98, -RZ + 0.02]], dk ? "#6d83a6" : "#c6d2e0", {flat: true}); L.draw();
+      /* traces des patins, une marque toutes les 0,25 s */
+      L = P5d.scene(pc, cam); [[-0.40, xa, M.a1, -1, CA], [0.40, xb, M.a2, 1, CB]].forEach(function(q){ if (Math.abs(q[1] - q[0]) > 0.02) [-0.11, 0.11].forEach(function(zz){ L.tube([q[0], 0.004, zz], [q[1], 0.004, zz], 0.018, dk ? "#7f9cc2" : "#9fbcd8", {plain: true}); }); for (var s = 0.25; s <= tau + 1e-9; s += 0.25){ var xm = q[0] + q[3] * M.la * pos(q[2], M.d, s); L.poly([[xm - 0.025, 0.006, -0.30], [xm + 0.025, 0.006, -0.30], [xm + 0.025, 0.006, 0.30], [xm - 0.025, 0.006, 0.30]], dk ? (q[3] < 0 ? "#6fb1ff" : "#ff8a7a") : q[4], {flat: true}); } }); L.draw();
+      /* reflets puis patineurs */
+      var hs = []; [["A", xa, Math.PI / 2, M.m1], ["B", xb, -Math.PI / 2, M.m2]].forEach(function(q){ var R = P5d.scene(pc, cam), y = new P5d.Cam(cam).p([q[1], 0, 0]), sh = P5d.scene(pc, cam); ctx.save(); ctx.globalAlpha = dk ? 0.16 : 0.20; ctx.translate(0, 2 * y.y); ctx.scale(1, -1); patineur(R, M, q[1], q[2], q[3], q[0], tau, dk); R.draw(); ctx.restore(); sh.shadow([q[1], 0.01, 0.02], 0.36, 0.17, dk ? 0.5 : 0.20); sh.draw(); });
+      var A = P5d.scene(pc, cam); hs.push(patineur(A, M, xa, Math.PI / 2, M.m1, "A", tau, dk)); hs.push(patineur(A, M, xb, -Math.PI / 2, M.m2, "B", tau, dk)); A.draw();
+      ctx.fillStyle = D.lin(ctx, 0, Y0, 0, Y0 + 40, [[0, dk ? "rgba(9,17,36,.95)" : "rgba(24,39,68,.95)"], [0.6, dk ? "rgba(9,17,36,.8)" : "rgba(24,39,68,.8)"], [1, "rgba(24,39,68,0)"]]); ctx.fillRect(X0, Y0, SW, 40); ctx.restore(); return {cam: new P5d.Cam(cam), xa: xa, xb: xb, h: hs, ppm: ppm}; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), M = calc(), h = D.titre(t, TI), fv = function(v){ return D.nz(v, 2); }, P, apres = tau >= M.d - 1e-9, po = tau > 0 && !apres, v1 = M.a1 * D.clamp(tau, 0, M.d), v2 = M.a2 * D.clamp(tau, 0, M.d);
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha = Math.max(0.2, D.u(t, 0, 0.3)); D.T(ctx, h[1], 24, 47, {s: mob ? 25 : 28, w: 800, a: "left"}); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3));
+      else { var eq = Math.abs(M.v1 - M.v2) < 0.005, A1 = M.v1 > M.v2; D.head(ctx, W, eq ? [["Même masse : "], [fv(M.v1) + " m/s"]] : [[(A1 ? "A" : "B") + ", plus léger : "], [fv(Math.max(M.v1, M.v2)) + " m/s", A1 ? CA : CB]], eq ? ["chacun part à la même vitesse, en sens opposé", "même vitesse, en sens opposé"] : ["même force, " + D.fx(M.F, 0) + " N ; l'autre part à " + fv(Math.min(M.v1, M.v2)) + " m/s", "l'autre part à " + fv(Math.min(M.v1, M.v2)) + " m/s"]); }
+      D.raw(ctx, function(){ P = scene(ctx, W, M, tau, dk); });
+      /* étiquettes : nom au-dessus de la tête, force ou vitesse à hauteur du buste, vers l'extérieur */
+      var ta = P.cam.p([P.xa, P.h[0] + 0.12, 0]), tb = P.cam.p([P.xb, P.h[1] + 0.12, 0]), fa = P.cam.p([P.xa, 0, 0]), fb = P.cam.p([P.xb, 0, 0]), s = mob ? 13.5 : 14.5, gap = (D.tagW(ctx, "A : " + M.m1 + " kg", s) + D.tagW(ctx, "B : " + M.m2 + " kg", s)) / 2 + 8, ex = Math.max(0, gap - Math.abs(tb.x - ta.x)) / 2, sg = tb.x >= ta.x ? 1 : -1; G.pa = [fa.x, ta.y, 0.34 * P.ppm, fa.y]; G.pb = [fb.x, tb.y, 0.34 * P.ppm, fb.y]; G.f = null;
+      function borne(x, w){ return D.clamp(x, 16 + w / 2, W - 16 - w / 2); } var wa = D.tagW(ctx, "A : " + M.m1 + " kg", s), wb = D.tagW(ctx, "B : " + M.m2 + " kg", s); D.tag(ctx, "A : " + M.m1 + " kg", borne(ta.x - sg * ex, wa), Math.max(124, ta.y - 9), {s: s, c: CA}); D.tag(ctx, "B : " + M.m2 + " kg", borne(tb.x + sg * ex, wb), Math.max(124, tb.y - 9), {s: s, c: CB});
+      function fl(x, d, len, col, txt, al){ var a = P.cam.p([x + d * 0.10, 1.08, 0.12]), b = P.cam.p([x + d * (0.14 + len), 1.08, 0.12]), cn = D.nt(ctx, col); ctx.save(); ctx.globalAlpha = al; D.raw(ctx, function(){ D.arrow(ctx, a.x, a.y, b.x, b.y, dk ? "#0b1526" : "#ffffff", 10, 21); D.arrow(ctx, a.x, a.y, b.x - (b.x > a.x ? 2 : -2), b.y, cn, 6, 16); }); var tw = D.tagW(ctx, txt, s + 0.5), e = b.x > a.x ? 1 : -1; D.tag(ctx, txt, borne(a.x + e * (0.12 * P.ppm + tw / 2), tw), a.y + 23, {s: s + 0.5, c: col}); ctx.restore(); return b; }
+      var Lf = 0.18 + M.F / 300 * 0.62, poi = !on && (tau < M.d || drag === "f" || drag === "g"); if (po || poi || on && t >= 3.2 && t < 4.4){ var al = on && tau <= 0 ? D.u(t, 3.3, 3.8) : 1, b1 = fl(P.xa, -1, Lf, CF, D.fx(M.F, 0) + " N", al), b2 = fl(P.xb, 1, Lf, CF, D.fx(M.F, 0) + " N", al); if (poi){ G.f = [b2.x, b2.y, b1.x]; [b1, b2].forEach(function(b){ if (!drag) D.appel(ctx, b.x, b.y, 8, CF, T0); D.dot(ctx, b.x, b.y, CF, 6.5); }); } }
+      else if (apres){ fl(P.xa, -1, 0.14 + Math.min(0.75, M.v1 * 0.24), CA, fv(M.v1) + " m/s", 1); fl(P.xb, 1, 0.14 + Math.min(0.75, M.v2 * 0.24), CB, fv(M.v2) + " m/s", 1); }
+      var film = on ? (t < 3.2 ? "vitesse réelle" : t < 22 ? "film ralenti 4 fois" : "film ralenti") : M.la < 0.99 ? "ralenti, distances réduites" : "film ralenti"; D.raw(ctx, function(){ D.T(ctx, film, W - 22, 105, {s: 13, w: 700, a: "right", c: "#d5e3f7"}); D.T(ctx, "glisse pour tourner", 22, 105, {s: 13, w: 700, a: "left", c: "#d5e3f7"}); });
+      /* ---- carte : m × v, puis v(t) ---- */
+      var y0 = 434, hc = H - y0 - 10, x1 = M.fin > 1.9 ? 3 : 2, ym = Math.max(M.v1, M.v2) * 1.22, st = D.nice(ym / 2.3), yt = [], j, xt = []; D.card(ctx, 10, y0, W - 20, hc); for (j = 0; j <= ym; j += st) yt.push([j, D.nz(j, 2)]); for (j = 0; j <= x1 * 2; j++) xt.push([j / 2, D.nz(j / 2, 1)]);
+      var mv = function(n, m, v){ return n + " : " + m + " × " + fv(v) + (Math.abs(m * (Math.round(v * 100) / 100) - m * v) < 0.05 ? " = " : " ≈ ") + D.nz(m * v, 1); }; D.T(ctx, mv("A", M.m1, v1), 24, y0 + 19, {s: mob ? 14 : 15.5, w: 800, a: "left", c: CA}); D.T(ctx, mv("B", M.m2, v2) + (mob ? "" : " kg·m/s"), W - 24, y0 + 19, {s: mob ? 14 : 15.5, w: 800, a: "right", c: CB});
+      var A = D.plot(ctx, {L: 56, R: W - 62, T: y0 + 56, B: H - 42, x0: 0, x1: x1, y0: 0, y1: ym, xt: xt, yt: yt}); D.T(ctx, "vitesse (m/s)", 24, y0 + 41, {s: 12.5, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "temps (s)", A.R, H - 20, {s: 12.5, w: 700, c: D.MUT, a: "right"});
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(255,162,92,.16)" : "rgba(217,101,15,.12)"; ctx.fillRect(A.L, A.T, A.X(Math.min(M.d, Math.max(0, tau))) - A.L, A.B - A.T); }); if (tau > M.d * 0.75 && A.X(M.d) - A.L > 50) D.T(ctx, "poussée", (A.L + A.X(M.d)) / 2, A.T + 8, {s: 12.5, w: 700, c: CF});
+      [[M.a1, CA, "A"], [M.a2, CB, "B"]].forEach(function(q, n){ var x = D.clamp(tau, 0, Math.min(M.fin, x1)), pts = [[A.X(0), A.Y(0)], [A.X(Math.min(x, M.d)), A.Y(q[0] * Math.min(x, M.d))]]; if (x > M.d) pts.push([A.X(x), A.Y(q[0] * M.d)]); D.line(ctx, pts, col(q[1]), 3.2, n && Math.abs(M.v1 - M.v2) < 0.005 ? [8, 7] : null); D.disc(ctx, pts[pts.length - 1][0], pts[pts.length - 1][1], 5, q[1]); if (apres){ var oth = n ? M.a1 : M.a2, yy = A.Y(q[0] * M.d), yo = A.Y(oth * M.d), dd = Math.abs(yy - yo) < 17 ? (yy < yo || yy === yo && !n ? -1 : 1) * (17 - Math.abs(yy - yo)) / 2 : 0; D.T(ctx, q[2] + " : " + fv(q[0] * M.d), A.X(x) + 11, yy + dd, {s: 14, w: 800, c: q[1], a: "left", halo: true}); } }); function col(x){ return x; }
+      V.end(); var att = on && t < 6.2, E1 = 0.5 * M.m1 * M.v1 * M.v1, E2 = 0.5 * M.m2 * M.v2 * M.v2; ro.set(0, att ? "?" : "−" + fv(M.v1) + " m/s"); ro.set(1, att ? "?" : fv(M.v2) + " m/s"); ro.set(2, att ? "?" : "−" + D.nz(M.p, 1) + " kg·m/s"); ro.set(3, att ? "?" : D.nz(M.p, 1) + " kg·m/s"); ro.set(4, att ? "?" : D.fx(E1, 1) + " J"); ro.set(5, att ? "?" : D.fx(E2, 1) + " J");
+      if (att) nt("Chaque patineur pousse l'autre pendant " + fv(M.d) + " s. Frottement de la glace négligé."); else if (M.ec > 0.95) nt("Pendant cette poussée, ils s'écarteraient de " + D.fx(M.ec, 1) + " m : plus que la longueur de leurs bras. Le calcul est juste, mais en vrai ils se lâcheraient avant.", "warn"); else nt("Avant : p totale = 0. Après : −" + D.nz(M.p, 1) + " + " + D.nz(M.p, 1) + " = 0 kg·m/s, elle est conservée. L'énergie cinétique (" + D.fx(E1 + E2, 1) + " J au total) vient du travail de leurs muscles. Frottement de la glace négligé."); }
+    k.draw(render);
+    k.loop(function(){ var d = tick(), M; T0 += d; if (demo.on){ demo.t += d; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { M = calc(); if (!drag || drag === "v") z += d; else z = 0; tau = z < 0.9 ? 0 : z < 2.9 ? (z - 0.9) / 2 * M.d : Math.min(M.fin, M.d + (z - 2.9) / 3 * (M.fin - M.d)); if (z > 7.6) z = 0; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c04-patineurs> */
 
 /* <v8 p5-c04-canon> */
 (function(){

@@ -521,3 +521,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : p4-c07-ombre, p5-c01-remorqueurs, p5-c06-pierre, p6-c01-aimant-boussoles ; retouches uc-c07-mecanisme-etape-lente, Resonance, oeil, Oscilateur.
 - Vague 11 : p5-c04-canon, p5-c06-rupture, p6-c01-fil-boussoles (maquettes), p4-c09-fibre, p5-c02-nappe, p5-c08-charge-essai ; retouche moment_de_force.
 - Vague 11 : p4-c07-eclairement (maquette), p5-c02-poutre, p5-c08-condensateur, p6-c02-particule-champ (manuel) ; retouches org-grignard-preparation, org-ordre-synthese-aromatique, org-snar-meisenheimer, pq-zoom-matiere-interactions, pq-helium-ortho-para, org-chimioselectivite-reducteurs.
+- Vague 11 : p4-c09-prisme, p5-c04-patineurs, p5-c08-millikan, p6-c01-solenoide (style 1) ; retouches uc-L18-sn1-racemisation, org-ouverture-epoxyde-3d, ub-c01-capacite-tampon, ub-c08-cycle-controle.

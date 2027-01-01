@@ -577,93 +577,115 @@ SFA.sim({
 })();
 /* </v8 p6-c01-fil-boussoles> */
 
+/* <v8 p6-c01-solenoide> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : la bobine de cuivre en volume, que l'on tourne et que l'on étire ; un noyau de fer coulisse dedans et les clous sautent */
+var H = 612, MU0 = 4 * Math.PI * 1e-7, R = 0.50, YB = -0.98, DT = 7.5;
+function B0(i, n, l){ return MU0 * (n / (l / 100)) * i; }
+function BB(i, n, l, fe){ var b = B0(i, n, l); return fe ? 1.6 * Math.tanh(300 * b / 1.6) : b; }
+function LW(l){ return 1 + (l - 10) / 15; }   /* longueur dessinée */
+/* lignes de champ à l'extérieur : les deux bouts de la bobine se comportent comme deux disques, l'un Nord (+), l'autre Sud (−) ; tracé dans un demi-plan (x, ρ) */
+var DQ = (function(){ var L = [], i, j; [0.14, 0.30, 0.44].forEach(function(r, q){ for (j = 0; j < 10; j++) L.push([r * Math.cos(j * Math.PI / 5), r * Math.sin(j * Math.PI / 5), r]); }); return L; })();
+function fld(x, y, h){ var bx = 0, by = 0, i, q, dx, dy, r2, k; for (i = 0; i < DQ.length; i++){ q = DQ[i]; dy = y - q[0]; var z2 = q[1] * q[1] + 0.004; dx = x - h; r2 = dx * dx + dy * dy + z2; k = q[2] / (r2 * Math.sqrt(r2)); bx += k * dx; by += k * dy; dx = x + h; r2 = dx * dx + dy * dy + z2; k = -q[2] / (r2 * Math.sqrt(r2)); bx += k * dx; by += k * dy; } return [bx, by]; }
+function trace(h, r0){ var x = h + 0.02, y = r0, P = [[h, r0], [x, y]], i, b, l, s = 0.045; for (i = 0; i < 260; i++){ b = fld(x, y, h); l = Math.hypot(b[0], b[1]) || 1; var xm = x + b[0] / l * s / 2, ym = y + b[1] / l * s / 2; b = fld(xm, ym, h); l = Math.hypot(b[0], b[1]) || 1; x += b[0] / l * s; y += b[1] / l * s; P.push([x, y]); s = Math.min(0.11, s * 1.03); if (x <= 0) break; if (Math.hypot(x, y) > 4.2) break; } if (x <= 0){ var n = P.length; for (i = n - 1; i >= 0; i--) P.push([-P[i][0], P[i][1]]); return {P: P, f: true}; } return {P: P, f: false}; }
 SFA.sim({
   id: "p6-c01-solenoide", ch: "c01", tag: "Bobine",
   titre: "Le solénoïde : B = μ₀·N·I/L et le noyau de fer",
-  resume: "Spires, courant, longueur, noyau de fer : une bobine devient un électroaimant. Fais-la tourner en 3D et relève le défi.",
-  but: "Glisse sur la bobine pour la faire tourner en 3D. Règle N, I et L, puis ajoute un noyau de fer doux : les lignes de champ, le pôle Nord et le graphe B(I) se mettent à jour. Défi : atteins une valeur de B précise.",
+  resume: "Spires, courant, longueur, noyau de fer : une bobine devient un électroaimant qui attire des clous. Fais-la tourner en 3D.",
+  but: "Glisse sur la bobine pour la tourner en 3D, tire sur l'anneau vert pour l'étirer, puis glisse le noyau de fer dedans avec le bouton. Les lignes de champ, les pôles et le graphe B(I) suivent.",
   aRetenir: "À l'intérieur d'un long solénoïde, le champ est quasi uniforme : B = μ₀·(N/L)·I avec μ₀ = 4π·10⁻⁷ T·m/A. Un noyau de fer doux multiplie B par plusieurs centaines (jusqu'à saturation) : c'est le principe de l'électroaimant. La face qui, vue de face, est parcourue dans le sens anti-horaire est un pôle Nord.",
   piege: "B dépend du nombre de spires par mètre (N/L), pas de N seul : 200 spires étalées sur 40 cm font deux fois moins de champ que sur 20 cm. Modèle simplifié : solénoïde long, la saturation du fer est représentée par un plafond lisse vers 1,6 T.",
   build: function(k, S){
-    var c = k.canvas(300), g = k.canvas(200), P = S.draw.palette, Pm = window.PH6, MU0 = 4 * Math.PI * 1e-7;
-    var N = k.slider("Nombre de spires N", 50, 1000, 50, 400, "");
-    var I = k.slider("Intensité I", 0, 5, 0.1, 2, "A");
-    var L = k.slider("Longueur L", 10, 40, 1, 20, "cm");
-    var fer = k.toggle("Noyau de fer doux (μr ≈ 300)", false);
-    var sens = k.seg("Vu de la droite, le courant tourne", [["ccw", "↺ anti-horaire"], ["cw", "↻ horaire"]], "ccw");
-    var st = {a: -0.55, b: 0.32}, goal = null, t = 0, spin = true;
-    k.button("Défi : obtiens un champ précis", function(){ var tg = [5, 8, 12, 20, 30][Math.floor(Math.random() * 5)]; goal = tg; fer.set(false); N.set(200); I.set(1); L.set(20); }, true);
-    var ro = k.readouts(["Spires par mètre", "B au centre", "B ÷ champ terrestre (≈ 0,05 mT)"]);
-    var nt = k.note("Glisse sur le dessin pour tourner la bobine.");
-    function B(i, n, l, iron){
-      var b0 = MU0 * (n / (l / 100)) * i;
-      if (!iron) return b0;
-      var bs = 1.6; return bs * Math.tanh(300 * b0 / bs);
-    }
-    var lp = k.loop(function(dt){ t += dt; if (spin) st.a += dt * 0.05; k.redraw(); }); lp.play();
-    Pm.orbit(c, st, function(){ k.redraw(); }, function(){ spin = false; });
-    k.draw(function(){
-      c.clear(); g.clear(); Pm.bg(c); var ctx = c.ctx, W = c.W, H = c.H, b = B(I.value, N.value, L.value, fer.value);
-      var north = sens.value === "ccw" ? 1 : -1, Lw = 1.3 + 1.7 * (L.value - 10) / 30, Rw = 0.42, sc = Math.min(W * 0.2, H * 0.42, 110) * 1.0;
-      var pr = Pm.cam(st, sc, W / 2, H * 0.5 + 6, 6), zc = pr(0, 0, 0)[2];
-      var turns = Math.max(5, Math.min(26, Math.round(N.value / 40))), seg = turns * 16, back = [], front = [], i;
-      function hp(s){ var x = -Lw / 2 + Lw * s, ph = s * turns * 2 * Math.PI * north * -1; return [x, Rw * Math.cos(ph), Rw * Math.sin(ph), ph]; }
-      var pts = []; for (i = 0; i <= seg; i++){ var h = hp(i / seg), q = pr(h[0], h[1], h[2]); pts.push({p: q, z: q[2], x: h[0], ph: h[3]}); }
-      /* axe et fils de sortie */
-      var endL = pr(-Lw / 2, 0, 0), endR = pr(Lw / 2, 0, 0);
-      /* noyau de fer (cylindre) */
-      if (fer.value){
-        var ring = function(x){ var a = []; for (var q = 0; q <= 40; q++){ var ph = q / 40 * 2 * Math.PI; a.push(pr(x, Rw * 0.78 * Math.cos(ph), Rw * 0.78 * Math.sin(ph))); } return a; };
-        var r1 = ring(-Lw / 2 - 0.08), r2 = ring(Lw / 2 + 0.08);
-        ctx.beginPath(); r1.forEach(function(p, q){ q ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); for (i = r2.length - 1; i >= 0; i--) ctx.lineTo(r2[i][0], r2[i][1]); ctx.closePath();
-        var cg = ctx.createLinearGradient(0, H * 0.3, 0, H * 0.7); cg.addColorStop(0, "#d3d8e0"); cg.addColorStop(1, "#8f99a8"); ctx.fillStyle = cg; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
-        [r1, r2].forEach(function(r){ ctx.beginPath(); r.forEach(function(p, q){ q ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.strokeStyle = "rgba(19,35,58,.5)"; ctx.lineWidth = 1.2; ctx.stroke(); });
-      }
-      function drawHelix(isFront){
-        ctx.lineCap = "round"; ctx.lineWidth = isFront ? 3.2 : 2.2;
-        for (var j = 0; j < seg; j++){ var a = pts[j], b2 = pts[j + 1], zf = (a.z + b2.z) / 2 >= zc; if (zf !== isFront) continue;
-          ctx.strokeStyle = isFront ? P.amber : Pm.mix("#c26a0c", "#ffffff", 0.55); ctx.beginPath(); ctx.moveTo(a.p[0], a.p[1]); ctx.lineTo(b2.p[0], b2.p[1]); ctx.stroke(); }
-      }
-      /* lignes de champ : boucles extérieures */
-      var Bs = I.value > 0 ? 1 : 0, nx = north;
-      function loop3(psi, ext){
-        var arr = []; for (var q = 0; q <= 40; q++){ var th = q / 40 * Math.PI, X = nx * (Lw / 2 + 0.25) * Math.cos(th), rho = (Rw + ext) * Math.sin(th); arr.push(pr(X, rho * Math.cos(psi), rho * Math.sin(psi))); }
-        return arr;
-      }
-      /* boucles : de N vers S à l'extérieur */
-      var loops = []; [0, 1.57, 3.14, 4.71].forEach(function(ps){ [0.35, 0.75].forEach(function(ex){ loops.push(loop3(ps, ex)); }); });
-      function drawLoops(isFront){
-        if (!Bs) return;
-        loops.forEach(function(arr){ var mid = arr[20], fr = mid[2] >= zc; if (fr !== isFront) return;
-          ctx.beginPath(); arr.forEach(function(p, q){ q ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.strokeStyle = isFront ? "rgba(31,75,158,.55)" : "rgba(31,75,158,.22)"; ctx.lineWidth = 1.7; ctx.stroke();
-          /* flèche vers le pôle Sud (le long de la boucle : de N vers S à l'extérieur) */
-          var a = arr[19], b3 = arr[22]; S.draw.arrow(c, a[0], a[1], b3[0], b3[1], isFront ? "rgba(31,75,158,.9)" : "rgba(31,75,158,.45)", 2); });
-      }
-      drawLoops(false); drawHelix(false);
-      /* champ intérieur : flèches le long de l'axe, de S vers N */
-      if (Bs){ var ww = 0.5 + Math.min(1.2, Math.log10(1 + b * 1000) * 0.55); [-0.18, 0, 0.18].forEach(function(o, j){ var a1 = pr(-nx * Lw * 0.38, o, 0), a2 = pr(nx * Lw * 0.38, o, 0); S.draw.arrow(c, a1[0], a1[1], a2[0], a2[1], "rgba(31,75,158,.95)", 1.4 + ww * 1.2); }); }
-      drawHelix(true); drawLoops(true);
-      /* fils vers la source */
-      var wa = pr(-Lw / 2, Rw, 0), wb = pr(Lw / 2, Rw * Math.cos(turns * 2 * Math.PI * north * -1), Rw * Math.sin(turns * 2 * Math.PI * north * -1));
-      /* pôles */
-      var pN = pr(nx * (Lw / 2 + 0.5), 0, 0), pS = pr(-nx * (Lw / 2 + 0.5), 0, 0);
-      S.draw.label(c, "N", pN[0], pN[1], {color: P.red, size: 17}); S.draw.label(c, "S", pS[0], pS[1], {color: P.acc, size: 17});
-      S.draw.label(c, "L = " + S.fmt(L.value, 0) + " cm · N = " + N.value, W / 2, H - 14, {color: P.ink, size: 12});
-      ro.set(0, S.fmt(N.value / (L.value / 100), 0) + " m⁻¹");
-      ro.set(1, b >= 0.1 ? S.fmt(b, 2) + " T" : S.fmt(b * 1000, 2) + " mT");
-      ro.set(2, S.fmt(b / 48e-6, 0));
-      if (goal !== null){ var ok = Math.abs(b * 1000 - goal) <= goal * 0.05; nt.set("<b>Défi :</b> règle N, I et L pour obtenir B = " + goal + " mT (à 5 % près). " + (ok ? "Réussi : B = " + S.fmt(b * 1000, 2) + " mT, avec " + S.fmt(N.value / (L.value / 100), 0) + " spires par mètre et " + S.fmt(I.value, 1) + " A." : "Actuellement : " + S.fmt(b * 1000, 2) + " mT. Rappel : B = μ₀·(N/L)·I."), ok ? "ok" : "warn"); }
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.4, T0 = 0, G = {}, drag = null, last = null, st = {a: -0.6, b: 0.30, libre: false}, ph = 0, memo = {}, clou = 0, noy = 0;
+    var N = k.slider("Nombre de spires N", 50, 1000, 50, 400, "", stop), I = k.slider("Intensité I", 0, 5, 0.1, 2, "A", stop), L = k.slider("Longueur L", 10, 40, 1, 20, "cm", stop);
+    var fer = k.toggle("Noyau de fer doux (μr ≈ 300)", false, stop), sens = k.seg("Vu de la droite, le courant tourne", [["ccw", "↺ anti-horaire"], ["cw", "↻ horaire"]], "ccw", stop), iOn = 2;
+    k.button("Couper ou remettre le courant", function(){ stop(); if (I.value > 0){ iOn = +I.value; I.set(0); } else I.set(iOn || 2); lire(); }, true);
+    var demo = D.demo(k, function(){ N.set(400); sens.set("ccw"); st.libre = false; st.b = 0.30; drive(0); }), ro = k.readouts(["Spires par mètre", "B au centre", "B ÷ champ terrestre (≈ 0,05 mT)"]), nt = D.note(k), v = {n: 400, i: 2, l: 20, fe: false};
+    function lire(){ v = {n: +N.value, i: +I.value, l: +L.value, fe: !!fer.value}; } function stop(){ demo.stop(); lire(); }
+    function va(t, Z){ var i, r = Z[0][1]; for (i = 1; i < Z.length; i++) if (t > Z[i - 1][0]) r = D.lerp(Z[i - 1][1], Z[i][1], D.ease(D.u(t, Z[i - 1][0], Z[i][0]))); return r; }
+    function drive(t){ v = {n: 400, i: va(t, [[0.9, 0], [1.5, 2], [6.3, 2], [6.9, 4], [14.4, 4], [15.3, 2], [19.3, 2], [20.2, 5], [23.1, 5], [23.3, 0]]), l: va(t, [[10, 20], [10.9, 40], [14.4, 40], [15.3, 20]]), fe: t >= 15.9 && t < 27.9}; noy = va(t, [[14.9, 0], [15.9, 1], [27.9, 1], [28.3, 0.55]]); clou = t < 16 ? 0 : t < 23.3 ? D.ease(D.u(t, 16, 16.45)) : 1 - Math.pow(D.u(t, 23.3, 23.7), 2); I.set(Math.round(v.i * 10) / 10); L.set(Math.round(v.l)); fer.set(v.fe); }
+    var TI = [[0, "Peut-on éteindre un aimant ?"],
+      [3, [["400 spires, 2 A : "], ["5,0 mT", "#1a5fa8"]], ["environ 100 fois le champ de la Terre"], 6.2],
+      [6.9, [["Courant × 2 : "], ["champ × 2", "#1a5fa8"]], ["4 A : 10,1 mT au centre de la bobine", "4 A : 10,1 mT au centre"], 9.9],
+      [10.9, [["Bobine étirée × 2 : "], ["champ ÷ 2", "#c8372d"]], ["les 400 spires sont étalées : 5,0 mT", "400 spires étalées : 5,0 mT"], 14.3],
+      [16, [["Avec un noyau de fer : "], ["1,2 T", "#c8372d"]], ["environ 230 fois plus : les clous sautent"], 19.2],
+      [20.2, [["Le fer plafonne vers "], ["1,6 T", "#c8372d"]], ["de 2 A à 5 A, on ne gagne que 0,4 T"], 22.9],
+      [23.7, [["Oui : on "], ["coupe le courant", "#c8372d"]], ["un électroaimant : bobine, courant et fer doux", "électroaimant : bobine, courant, fer"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ if (!G.A) return; var p = V.pt(q), A = G.A, sA = D.inBox([A.L - 10, A.T - 10, A.R + 10, A.B + 14], p), sH = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 20, sS = p.y > 92 && p.y < G.y1;
+      if (type === "move"){ c.cv.style.cursor = sH || sS ? "grab" : sA ? "ew-resize" : "default"; return; }
+      if (type === "down"){ drag = sH ? "L" : sA ? "I" : sS ? "vue" : null; last = p; if (drag === "L" || drag === "I") stop(); }
+      if (drag === "I"){ I.set(D.clamp(Math.round(A.ix(p.x) * 10) / 10, 0, 5)); lire(); }
+      if (drag === "L" && type === "drag"){ var o = G.pr(0, 0, 0), e = G.pr(1, 0, 0), ex = e[0] - o[0], ey = e[1] - o[1], x = ((p.x - o[0]) * ex + (p.y - o[1]) * ey) / Math.max(400, ex * ex + ey * ey); L.set(D.clamp(Math.round(10 + 15 * (2 * x - 1)), 10, 40)); lire(); }
+      if (drag === "vue" && type === "drag" && last){ st.libre = true; st.a += (p.x - last.x) * 0.010; st.b = D.clamp(st.b + (p.y - last.y) * 0.008, 0.08, 1.05); last = p; }
+      if (type === "up") drag = null; render(); });
+    /* ---- dessins ---- */
+    function tete(ctx, W, big, small, al){ var P = typeof big === "string" ? [[big]] : big, s = W < 420 ? 23 : 27; D.card(ctx, 10, 10, W - 20, 72); while (s > 14 && D.segW(ctx, P, s) > W - 44) s -= 0.5; ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; D.seg(ctx, P, W / 2, small ? 36 : 46, s, "center", 900); if (small) D.fit(ctx, small, W / 2, 63, W - 40, {s: W < 420 ? 14.5 : 16, w: 700, c: D.MUT}); ctx.restore(); }
+    function face(ctx, L3, col, pr){ var P = L3.map(function(q){ return pr(q[0], q[1], q[2]); }), ar = 0, i, n = P.length; for (i = 0; i < n; i++){ var z = P[(i + 1) % n]; ar += P[i][0] * z[1] - z[0] * P[i][1]; } if (ar <= 0) return; ctx.beginPath(); P.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 0.8; ctx.stroke(); }
+    function boite(ctx, pr, x0, x1, y0, y1, z0, z1, col){ var s = D.shade; face(ctx, [[x0, y1, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1]], s(col, 0.24), pr); face(ctx, [[x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [x1, y0, z1]], s(col, -0.04), pr); face(ctx, [[x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z0]], s(col, -0.2), pr); face(ctx, [[x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [x1, y0, z0]], s(col, -0.2), pr); face(ctx, [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], s(col, -0.14), pr); }
+    function anneau(pr, x, r, n){ var a = [], i; for (i = 0; i <= n; i++) a.push(pr(x, r * Math.cos(i / n * 6.2832), r * Math.sin(i / n * 6.2832))); return a; }
+    function poly(ctx, P, col){ ctx.beginPath(); P.forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+    function cylindre(ctx, pr, x0, x1, r, dk){ var i, n = 28; for (i = 0; i < n; i++){ var g0 = i / n * 6.2832, g1 = (i + 1.06) / n * 6.2832, a = [[x0, r * Math.cos(g0), r * Math.sin(g0)], [x0, r * Math.cos(g1), r * Math.sin(g1)], [x1, r * Math.cos(g1), r * Math.sin(g1)], [x1, r * Math.cos(g0), r * Math.sin(g0)]], m = (g0 + g1) / 2, lum = 0.62 * Math.cos(m) + 0.5 * Math.sin(m); face(ctx, a, D.shade("#8d97a5", lum > 0.66 ? 0.62 : D.clamp(lum * 0.5, -0.24, 0.45)), pr); } var e = pr(x1, 0, 0)[2] > pr(x0, 0, 0)[2] ? x1 : x0; poly(ctx, anneau(pr, e, r, 36), "#c3cad4"); D.line(ctx, anneau(pr, e, r * 0.97, 36), "#eef1f5", 1.6); }
+    function clous(ctx, pr, u, x, sc){ var i; for (i = 0; i < 7; i++){ var r0 = [0.66, 1.30, 1.00, 1.42, 1.18, 0.84, 1.50][i], zz = [0.60, 0.40, 0.62, 0.60, 0.14, 0.40, 0.26][i], g = [0.5, 2.1, 1.1, 2.9, 0.1, 2.5, 1.7][i], a0 = [r0 - 0.15 * Math.cos(g), YB + 0.03, zz - 0.15 * Math.sin(g)], a1 = [r0 + 0.15 * Math.cos(g), YB + 0.03, zz + 0.15 * Math.sin(g)], f = i * 2.4, rr = i ? 0.27 : 0, b0 = [x + 0.02, rr * Math.cos(f), rr * Math.sin(f)], b1 = [x + 0.31, rr * 1.75 * Math.cos(f) - 0.03, rr * 1.75 * Math.sin(f)], w = D.clamp(u * 1.35 - i * 0.05, 0, 1), m = function(p, q){ return pr(D.lerp(p[0], q[0], w), D.lerp(p[1], q[1], w) + 0.3 * Math.sin(Math.PI * w), D.lerp(p[2], q[2], w)); }, p = m(a0, b0), q = m(a1, b1); D.line(ctx, [p, q], "#4b5563", sc * 0.044); D.line(ctx, [p, q], "#aab4c2", sc * 0.022); var an = Math.atan2(q[1] - p[1], q[0] - p[0]) + 1.5708; D.line(ctx, [[q[0] - Math.cos(an) * sc * 0.035, q[1] - Math.sin(an) * sc * 0.035], [q[0] + Math.cos(an) * sc * 0.035, q[1] + Math.sin(an) * sc * 0.035]], "#4b5563", sc * 0.03); } }
+    function lignes(h){ var ky = h.toFixed(2); if (memo.k !== ky){ memo.k = ky; memo.L = [0.07, 0.19, 0.31, 0.42].map(function(r){ return trace(h, r); }); } return memo.L; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), b = BB(v.i, v.n, v.l, v.fe), y1 = 396, nx = sens.value === "ccw" ? 1 : -1, j, q; G.y1 = y1;
+      var fb = function(z){ return z >= 0.0995 ? D.fx(z, on ? 1 : 2) + " T" : D.fx(z * 1000, on || z >= 0.00995 ? 1 : 2) + " mT"; };
+      if (on) tete(ctx, W, h[1], h[2], (h[0] ? D.u(t, h[0], h[0] + 0.3) : 1) * (h[3] ? 1 - D.u(t, h[3], h[3] + 0.25) : 1)); else tete(ctx, W, v.i < 0.01 ? "Courant coupé : plus d'aimant" : [["Au centre : "], ["B ≈ " + fb(b), v.fe ? "#c8372d" : "#1a5fa8"]], v.i < 0.01 ? [v.fe ? "le fer doux perd son aimantation" : "le champ retombe à zéro"] : [D.fx(v.n / (v.l / 100), 0) + " spires par mètre, " + D.nz(v.i, 1) + " A" + (v.fe ? ", noyau de fer" : ""), D.fx(v.n / (v.l / 100), 0) + " spires/m, " + D.nz(v.i, 1) + " A"]);
+      D.card(ctx, 10, 92, W - 20, y1 - 92, 12); ctx.save(); D.rr(ctx, 10, 92, W - 20, y1 - 92, 12); ctx.clip();
+      if (!st.libre) st.a = -0.50 + 0.20 * Math.sin(T0 * 0.42); var sc = Math.min((W - 20) / 3.84, 122), ca = Math.cos(st.a), sa = Math.sin(st.a), cb = Math.cos(st.b), sb = Math.sin(st.b), X0 = W / 2, Y0 = mob ? 230 : 214;
+      var pr = G.pr = function(x, y, z){ var x1 = x * ca + z * sa, z1 = -x * sa + z * ca, yy = y * cb - z1 * sb, z2 = y * sb + z1 * cb, f = DT / (DT - z2); return [X0 + x1 * sc * f, Y0 - yy * sc * f, z2]; };
+      var Lw = LW(v.l), hl = Lw / 2, tours = Math.max(2, Math.round(v.n / 25)), pas = Lw / tours, w = D.clamp(pas * sc * 0.74, 2.2, 8.5), ns = 22, xn = (v.fe || noy > 0.5 ? 0.17 : 0);
+      if (!on) noy += ((v.fe ? 1 : 0) - noy) * 0.18;
+      D.raw(ctx, function(){
+        /* socle de bois, ombre, clous au repos */
+        boite(ctx, pr, -1.62, 1.66, YB - 0.10, YB, -0.55, 0.76, dk ? "#6f5638" : "#d9b07a"); ctx.save(); ctx.filter = "blur(" + (sc * 0.05).toFixed(1) + "px)"; ctx.globalAlpha *= 0.32; poly(ctx, [[-hl, 0.34], [hl, 0.34], [hl, -0.34], [-hl, -0.34]].map(function(p){ return pr(p[0], YB + 0.002, p[1]); }), "#3a2508"); ctx.restore();
+        [-1, 1].forEach(function(s){ boite(ctx, pr, s * hl * 0.62 - 0.05, s * hl * 0.62 + 0.05, YB, -R + 0.03, -0.26, 0.26, dk ? "#8a6a42" : "#e7c899"); });
+        var devant = pr(1, 0, 0)[2] >= pr(-1, 0, 0)[2], xc = hl + 0.17; if (clou < 0.5 || !devant) clous(ctx, pr, clou, xc, sc);
+        /* bornes et fils */
+        [[-1, nx], [1, -nx]].forEach(function(s){ var p0 = [s[0] * hl, -R, 0], p1 = [s[0] * 0.34, YB + 0.10, 0.52], P = []; for (j = 0; j <= 16; j++){ var u = j / 16, m = [s[0] * (hl + 0.05), YB + 0.10, 0.20]; P.push(pr((1 - u) * (1 - u) * p0[0] + 2 * u * (1 - u) * m[0] + u * u * p1[0], (1 - u) * (1 - u) * p0[1] + 2 * u * (1 - u) * m[1] + u * u * p1[1], (1 - u) * (1 - u) * p0[2] + 2 * u * (1 - u) * m[2] + u * u * p1[2])); } D.line(ctx, P, "#7a4210", 4.4); D.line(ctx, P, "#e39a4c", 2.2); });
+        /* lignes de champ derrière la bobine */
+        var F = D.clamp(Math.log10(1 + b * 1000) / 2.6, 0, 1), LG = v.i > 0.005 ? lignes(hl + 0) : [], PSI = [0.3, 1.35, 2.4, 3.44, 4.49, 5.53], bleu = dk ? "#7db2ff" : "#1f5fbf";
+        function boucle(avant){ LG.forEach(function(g, gi){ PSI.forEach(function(ps){ var cs = Math.cos(ps), sn = Math.sin(ps), A = pr(0, cs, sn)[2] - pr(0, 0, 0)[2]; if ((A > 0) !== avant) return; var P = g.P.map(function(p){ return pr(nx * p[0], p[1] * cs, p[1] * sn); }); ctx.save(); ctx.globalAlpha *= (avant ? 0.62 : 0.30) * (0.35 + 0.65 * F); D.line(ctx, P, bleu, 1.5 + 0.8 * F); if (!g.f){ P = g.P.map(function(p){ return pr(-nx * p[0], p[1] * cs, p[1] * sn); }); D.line(ctx, P, bleu, 1.5 + 0.8 * F); } var n = g.P.length, m = g.f ? n >> 1 : Math.min(n - 3, 14), z = g.f ? g.P.map(function(p){ return pr(nx * p[0], p[1] * cs, p[1] * sn); }) : g.P.map(function(p){ return pr(nx * p[0], p[1] * cs, p[1] * sn); }); ctx.globalAlpha = avant ? 0.9 : 0.45; if (gi || !g.f) D.arrow(ctx, z[m - 2][0], z[m - 2][1], z[m + 2][0], z[m + 2][1], bleu, 2, 9); ctx.restore(); }); }); }
+        boucle(false);
+        /* hélice : demi-spires arrière, puis ce qu'il y a dedans, puis demi-spires avant */
+        function pt(s){ var g = Math.PI + s * tours * 6.283185; return [-hl + Lw * s, R * Math.cos(g), R * Math.sin(g), g]; }
+        var tot = tours * ns, PP = [], i; for (i = 0; i <= tot; i++){ var a = pt(i / tot), p = pr(a[0], a[1], a[2]), o = pr(a[0], 0, 0); PP.push([p[0], p[1], p[2] - o[2], a[3]]); }
+        function demi(avant){ var i = 0; while (i < tot){ if ((PP[i][2] + PP[i + 1][2] > 0) !== avant){ i++; continue; } var d = i; while (i < tot && (PP[i][2] + PP[i + 1][2] > 0) === avant) i++; var seg = PP.slice(d, i + 1); D.line(ctx, seg, avant ? "#6b3608" : D.shade("#8a5422", dk ? -0.2 : 0.18), w + 1.4); for (var m = 0; m < seg.length - 1; m++){ var g = seg[m][3], lum = 0.62 * Math.cos(g) + 0.5 * Math.sin(g); ctx.strokeStyle = D.shade(avant ? "#d27f2c" : "#b9783c", avant ? (lum > 0.7 ? 0.55 : lum * 0.5) : -0.06); ctx.lineWidth = w; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(seg[m][0], seg[m][1]); ctx.lineTo(seg[m + 1][0], seg[m + 1][1]); ctx.stroke(); } } }
+        demi(false);
+        if (noy < 0.02 && v.i > 0.005) [-0.24, 0, 0.24].forEach(function(o){ var A = pr(-nx * hl * 0.86, o, 0), Z = pr(nx * hl * 0.86, o, 0); D.arrow(ctx, A[0], A[1], Z[0], Z[1], bleu, 2 + 2.4 * F, 9 + 7 * F); });
+        if (noy > 0.02){ var dx = (1 - noy) * 2.6; cylindre(ctx, pr, -hl - 0.17 + dx, hl + 0.17 + dx, 0.37, dk); }
+        demi(true);
+        /* sens du courant : chevrons sur l'avant des spires */
+        if (v.i > 0.005){ var nb = Math.round(tours * 0.9), al = nx, pz = 1 / nb, s0 = ((ph % pz) + pz) % pz; for (i = 0; i < nb; i++){ var s = (s0 + i * pz) % 1, k0 = Math.min(tot - 1, Math.floor(s * tot)), fr = s * tot - k0, P0 = PP[k0], P1 = PP[k0 + 1]; if (P0[2] < 0.1) continue; var x = D.lerp(P0[0], P1[0], fr), y = D.lerp(P0[1], P1[1], fr), an = Math.atan2(P1[1] - P0[1], P1[0] - P0[0]) + (al < 0 ? Math.PI : 0), e = D.clamp(w * 0.85, 4.2, 6.6); ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.fillStyle = "#ffe14a"; ctx.strokeStyle = "#6b3608"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(e, 0); ctx.lineTo(-e * 0.7, -e * 0.85); ctx.lineTo(-e * 0.25, 0); ctx.lineTo(-e * 0.7, e * 0.85); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
+        boucle(true); if (clou >= 0.5 && devant) clous(ctx, pr, clou, xc, sc);
+        /* bornes */
+        [[-1, nx], [1, -nx]].forEach(function(s){ var x = s[0] * 0.34; boite(ctx, pr, x - 0.05, x + 0.05, YB, YB + 0.11, 0.47, 0.57, s[1] > 0 ? "#d6402f" : "#2f6bd0"); var p = pr(x, YB + 0.02, 0.78); D.disc(ctx, p[0], p[1] - 1, 8, s[1] > 0 ? "#d6402f" : "#2f6bd0"); D.line(ctx, [[p[0] - 4, p[1] - 1], [p[0] + 4, p[1] - 1]], "#ffffff", 2.2); if (s[1] > 0) D.line(ctx, [[p[0], p[1] - 5], [p[0], p[1] + 3]], "#ffffff", 2.2); });
+        /* pôles */
+        if (v.i > 0.005 && (noy < 0.02 || noy > 0.98)) [[nx, "N", "#d6402f"], [-nx, "S", "#2f6bd0"]].forEach(function(s){ var p = pr(s[0] * (hl + 0.34 + xn + (clou > 0.5 && s[0] > 0 ? 0.28 : 0)), 0, 0), x = D.clamp(p[0], 26, W - 26); ctx.save(); ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2; D.disc(ctx, x, p[1], 13.5, s[2]); ctx.restore(); D.T(ctx, s[1], x, p[1] + 0.5, {s: 17, w: 900, c: "#ffffff"}); });
+      });
+      /* poignée d'étirement */
+      var hp = pr(hl, R + 0.14, 0); G.h = [hp[0], hp[1]]; if (!on){ D.appel(ctx, hp[0], hp[1], 8, "#0f7a5c", T0); D.dot(ctx, hp[0], hp[1], "#0f7a5c", 7.5); }
+      D.T(ctx, D.fx(v.n, 0) + " spires sur " + D.fx(Math.round(v.l), 0) + " cm", 24, 110, {s: 14, w: 800, c: "#0f7a5c", a: "left", halo: true}); D.T(ctx, "I = " + D.nz(v.i, 1) + " A", W - 24, 110, {s: 14, w: 800, c: "#a85a00", a: "right", halo: true});
+      ctx.restore();
       /* graphe B(I) */
-      var bmax = Math.max(0.01, B(5, N.value, L.value, fer.value) * 1.05, B(5, N.value, L.value, false) * 1.05);
-      var ax = S.draw.axes(g, {x0: 0, x1: 5, y0: 0, y1: bmax * 1000, xl: "I (A)", yl: "B (mT)", l: 54, t: 22});
-      S.draw.fn(g, ax, function(i2){ return B(i2, N.value, L.value, false) * 1000; }, P.acc, 2.8);
-      if (fer.value) S.draw.fn(g, ax, function(i2){ return B(i2, N.value, L.value, true) * 1000; }, P.red, 2.8, [6, 4]);
-      if (goal !== null && !fer.value) S.draw.line(g, ax.L, ax.Y(goal), ax.R, ax.Y(goal), P.green, 1.6, [5, 4]);
-      S.draw.legend(g, fer.value ? [[P.acc, "sans noyau"], [P.red, "avec noyau de fer", true]] : [[P.acc, "sans noyau"]], g.W - 10, g.H - (fer.value ? 78 : 60), {align: "right"});
-      S.draw.dot(g, ax.X(I.value), ax.Y(b * 1000), 7, fer.value ? P.red : P.acc);
-    });
+      var cy = y1 + 10; D.card(ctx, 10, cy, W - 20, H - cy - 10, 12); var bm = B0(5, v.n, v.l) * 1000, ym = v.fe ? 2 : on ? 15 : bm <= 15 ? 15 : bm <= 30 ? 30 : 75, tk = v.fe ? [0, 0.5, 1, 1.5, 2] : ym === 15 ? [0, 5, 10, 15] : ym === 30 ? [0, 10, 20, 30] : [0, 25, 50, 75];
+      var A = G.A = D.plot(ctx, {L: 56, R: W - 30, T: cy + 47, B: H - 48, x0: 0, x1: 5, y0: 0, y1: ym, xt: [0, 1, 2, 3, 4, 5].map(function(z){ return [z, z || v.i > 0.25 ? D.fx(z, 0) : null]; }), yt: tk.map(function(z){ return [z, D.nz(z, 1)]; })}), uu = v.fe ? 1 : 1000;
+      D.T(ctx, "B au centre (" + (v.fe ? "T" : "mT") + ")", 24, cy + 18, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "intensité I (A)", A.R, A.B + 26, {s: 14, w: 700, c: D.MUT, a: "right"});
+      if (v.fe){ D.line(ctx, [[A.L, A.Y(1.6)], [A.R, A.Y(1.6)]], "#a85a00", 1.7, [6, 5]); D.T(ctx, "plafond du fer : 1,6 T", A.L + 8, A.Y(1.6) - 11, {s: 13.5, w: 800, c: "#a85a00", a: "left", halo: true}); D.line(ctx, [[A.X(0), A.Y(0)], [A.X(5), A.Y(B0(5, v.n, v.l))]], "#1a5fa8", 2.4); D.T(ctx, "sans noyau", A.R - 4, A.Y(0) - 12, {s: 13.5, w: 800, c: "#1a5fa8", a: "right", halo: true}); }
+      if (on && !v.fe && t > 9.9 && t < 14.6) D.line(ctx, [[A.X(0), A.Y(0)], [A.X(5), A.Y(B0(5, 400, 20) * 1000)]], "#9aa6b6", 1.8, [5, 4]);
+      var K = []; for (q = 0; q <= 5.001; q += 0.05) K.push([A.X(q), A.Y(BB(q, v.n, v.l, v.fe) * uu)]); D.line(ctx, K, v.fe ? "#c8372d" : "#1a5fa8", 3);
+      var px = A.X(v.i), py = A.Y(b * uu), cl = v.fe ? "#c8372d" : "#1a5fa8"; D.line(ctx, [[px, A.B], [px, py], [A.L, py]], cl, 1.3, [4, 4]); if (!on) D.appel(ctx, px, py, 8, cl, T0); D.dot(ctx, px, py, cl, 7);
+      if (v.i > 0.005 && (!on || h[0] >= 3) && !(on && h[3] && t > h[3])) D.eq(ctx, v.fe ? ["B ≈ " + fb(b)] : ["B = ", {f: ["μ_{0}·N·I", "L"]}, " ≈ " + fb(b)], W - 24, cy + (v.fe ? 18 : 24), {s: v.fe ? 16 : 15, a: "right", mx: W * 0.56, c: cl});
+      V.end();
+      ro.set(0, D.fx(v.n / (v.l / 100), 0) + " m⁻¹"); ro.set(1, b >= 0.1 ? D.fx(b, 2) + " T" : D.nz(b * 1000, 2) + " mT"); ro.set(2, D.fx(b / 5e-5, 0));
+      nt("Chevrons jaunes : sens conventionnel du courant. Une spire dessinée compte pour 25 spires." + (v.fe ? " Avec le fer : B ≈ 300 × B<sub>bobine</sub> tant que le fer n'est pas saturé, puis plafond vers 1,6 T." : " Sans noyau : B = 4π·10⁻⁷ × " + D.fx(v.n, 0) + " × " + D.nz(v.i, 1) + " ÷ " + D.nz(v.l / 100, 2) + " ≈ " + fb(b) + ".")); }
+    k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; ph += dt * 0.02 * Math.min(5, v.i) * (sens.value === "ccw" ? 1 : -1); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else clou = D.clamp(clou + (v.fe && BB(v.i, v.n, v.l, true) > 0.1 && noy > 0.9 ? dt * 2.2 : -dt * 3), 0, 1); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p6-c01-solenoide> */
 
 SFA.sim({
   id: "p6-c01-boussole-terre", ch: "c01", tag: "Niche · Terre",

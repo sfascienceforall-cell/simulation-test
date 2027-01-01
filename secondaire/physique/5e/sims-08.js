@@ -780,69 +780,86 @@ SFA.sim({
 /* </v8 p5-c08-condensateur> */
 
 
+/* <v8 p5-c08-millikan> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 (labo épuré clair) : la chambre de Millikan vue de face, la gouttelette en grand avec ses deux forces, et l'axe des charges où chaque goutte tombe sur un nombre entier */
+var H = 620, QE = 1.6e-19, GR = 9.81, RHO = 875, ETA = 1.8e-5, DP = 0.01, GT = {A: {r: 1.0, n: 4}, B: {r: 1.2, n: 6}, C: {r: 0.8, n: 2}, D: {r: 1.5, n: 11}}, NO = ["A", "B", "C", "D"], CF = "#d9650f", CP = "#1a5fa8";
 SFA.sim({
   id: "p5-c08-millikan", ch: "c08", tag: "Expérience",
   titre: "Les gouttelettes de Millikan : mesurer la charge élémentaire",
-  resume: "Règle la tension pour immobiliser la gouttelette, puis calcule sa charge.",
-  but: "Une gouttelette d'huile chargée est entre deux plaques distantes de 1,0 cm. Règle la tension jusqu'à ce qu'elle reste immobile. Alors q·E = m·g : calcule q, puis q/e. Fais-le pour les quatre gouttelettes : que remarques-tu ?",
+  resume: "Règle la tension pour immobiliser la gouttelette : sa charge se calcule, et c'est toujours un nombre entier de fois e.",
+  but: "Une gouttelette d'huile chargée est entre deux plaques distantes de 1,0 cm. Monte la tension jusqu'à ce qu'elle reste immobile. Alors q·E = m·g : sa charge s'inscrit sur l'axe du bas. Fais-le pour les quatre gouttelettes : que remarques-tu ?",
   aRetenir: "À l'équilibre : q·E = m·g avec E = U/d, donc q = m·g·d/U. En mesurant plusieurs gouttelettes, Millikan a trouvé des charges toujours multiples entiers d'une même valeur : la charge élémentaire e = 1,6·10⁻¹⁹ C.",
   piege: "Si la tension est trop faible, la gouttelette descend ; trop forte, elle monte (vitesse limite due aux frottements de l'air). On ne mesure q que lorsqu'elle est immobile : sinon le calcul q = m·g·d/U donne des valeurs non entières en multiples de e.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.72});
-    var gouttes = {A: {r: 1.0, n: 4}, B: {r: 1.2, n: 6}, C: {r: 0.8, n: 2}, D: {r: 1.5, n: 11}};
-    var sel = k.seg("Gouttelette", [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]], "A");
-    var U = k.slider("Tension U entre les plaques", 0, 800, 1, 300, "V");
-    k.button("U − 1 V", function(){ U.set(U.value - 1); });
-    k.button("U + 1 V", function(){ U.set(U.value + 1); });
-    k.button("Noter la mesure", function(){ note(); }, true);
-    k.button("Effacer le carnet", function(){ carnet = {}; });
-    var tg = k.toggle("Révéler le nombre de charges élémentaires n (triche !)", false);
-    var ro = k.readouts(["Rayon r", "Masse m", "Vitesse de dérive", "q = m·g·d/U", "q / e"]);
-    var nt = k.note("", ""), y = 0, G = 9.81, RHO = 875, ETA = 1.8e-5, D = 0.01, carnet = {}, jit = 0;
-    function par(){ var g = gouttes[sel.value], m = 4 / 3 * Math.PI * Math.pow(g.r * 1e-6, 3) * RHO, qE = g.n * QE * U.value / D; return {g: g, m: m, qE: qE, vd: (m * G - qE) / (6 * Math.PI * ETA * g.r * 1e-6), Ueq: m * G * D / (g.n * QE)}; }
-    function note(){ var p = par(); if (U.value <= 0) return; var qm = p.m * G * D / U.value; carnet[sel.value] = {x: qm / QE, ok: Math.abs(U.value - p.Ueq) / p.Ueq < 0.03}; }
-    var lp = k.loop(function(dt){ var p = par(); y += p.vd * 1e6 * 3 * dt; var H = 100; if (y > H) y -= 2 * H; if (y < -H) y += 2 * H; jit += dt; k.redraw(); });
-    lp.play();
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, p = par(), g = p.g, m = p.m, q = g.n * QE, Ueq = p.Ueq, qE = p.qE, vd = p.vd;
-      P5x.sky(c, "#f6f9fd", "#eaf0f8");
-      var vw = Math.min(c.W * 0.56, c.H - 20), vx = 10 + vw / 2, vy = c.H / 2, rad = vw / 2;
-      /* champ du microscope : disque noir, réticule, plaques */
-      ctx.save(); ctx.beginPath(); ctx.arc(vx, vy, rad, 0, 7); ctx.clip();
-      ctx.fillStyle = P5x.lin(ctx, 0, vy - rad, 0, vy + rad, [[0, "#0d1a2e"], [1, "#060d1a"]]); ctx.fillRect(vx - rad, vy - rad, vw, vw);
-      var top = vy - rad * 0.72, bot = vy + rad * 0.72;
-      ctx.fillStyle = "#d84a35"; ctx.fillRect(vx - rad, top - 10, vw, 10); ctx.fillStyle = "#3c74d6"; ctx.fillRect(vx - rad, bot, vw, 10);
-      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.font = "800 12px Mulish, sans-serif"; ctx.textAlign = "center"; ctx.fillText("+", vx - rad * 0.55, top - 1); ctx.fillText("−", vx - rad * 0.55, bot + 9);
-      ctx.strokeStyle = "rgba(120,220,170,.25)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(vx - rad, vy); ctx.lineTo(vx + rad, vy); ctx.moveTo(vx, top); ctx.lineTo(vx, bot); ctx.stroke();
-      for (var t = -5; t <= 5; t++){ var yy = vy + t * (bot - top) / 11; ctx.beginPath(); ctx.moveTo(vx - 6, yy); ctx.lineTo(vx + 6, yy); ctx.stroke(); }
-      var cy = (top + bot) / 2 + y * ((bot - top) / 2 - 16) / 100, near = Math.abs(U.value - Ueq) / Ueq < 0.01;
-      var jx = Math.sin(jit * 23) * 0.9 * (near ? 1.6 : 0.6), jy = Math.cos(jit * 31) * 0.9;
-      S.draw.glow(c, vx + jx, cy + jy, 22 + g.r * 6, "#ffd66b", 0.55);
-      S.draw.dot(c, vx + jx, cy + jy, 3 + g.r * 1.8, "#fff2b5");
-      /* forces */
-      var s = 38 / (m * G);
-      P5.vec(c, vx + 22, cy, vx + 22, cy + m * G * s, "#e6eefc", "m·g", {dx: 18, size: 11.5, w: 2.4});
-      if (qE > 0) P5.vec(c, vx - 22, cy, vx - 22, cy - Math.min(qE * s, 90), "#ff8a78", "q·E", {dx: -18, size: 11.5, w: 2.4});
-      ctx.restore();
-      ctx.strokeStyle = "#13233a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(vx, vy, rad, 0, 7); ctx.stroke(); ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(vx, vy, rad + 3, 0, 7); ctx.stroke();
-      P5x.tag(c, near ? "Immobile : équilibre !" : vd > 0 ? "La goutte descend" : "La goutte monte", vx, top + 24, near ? "#7be0ae" : "#ff9f90", {size: 12, fill: "rgba(6,13,26,.8)"});
-      /* appareil : afficheur de tension et carnet de mesures */
-      var ix = vx + rad + 18, iw = c.W - ix - 10;
-      if (iw > 110){
-        S.draw.display(c, S.fmt(U.value, 0) + " V", ix + iw / 2, 40, {w: Math.min(iw, 150), h: 56, caption: "TENSION U"});
-        S.draw.text(c, "d = 1,0 cm", ix + iw / 2, 82, {size: 11.5, color: pal.grey});
-        S.draw.panel(c, ix, 98, iw, c.H - 108, {title: "Carnet : q / e mesuré", radius: 10});
-        var lx0 = ix + 14, lx1 = ix + iw - 14, ly = 98 + (c.H - 108) * 0.62, nmax = 12;
-        S.draw.line(c, lx0, ly, lx1, ly, "#9aa6b6", 1.6);
-        for (var n = 0; n <= nmax; n++){ var xx = lx0 + (lx1 - lx0) * n / nmax; S.draw.line(c, xx, ly - 4, xx, ly + 4, "#9aa6b6", 1.2); if (n % 2 === 0) S.draw.text(c, n + "", xx, ly + 15, {size: 10.5, color: pal.grey}); }
-        Object.keys(carnet).forEach(function(key, i){ var e = carnet[key], xx = lx0 + (lx1 - lx0) * Math.min(e.x, nmax) / nmax, col = e.ok ? pal.green : pal.red; S.draw.dot(c, xx, ly - 14 - (i % 2) * 14, 5.5, col); S.draw.text(c, key, xx, ly - 14 - (i % 2) * 14 - 11, {size: 10.5, color: col}); });
-        P5x.hint(c, Object.keys(carnet).length ? "vert : à l'équilibre" : "immobilise, puis « Noter »", {x: ix + 10, y: 98 + (c.H - 108) - 12, size: 10.5});
-      }
-      var qm = U.value > 0 ? m * G * D / U.value : NaN;
-      ro.set(0, S.fmt(g.r, 1) + " µm"); ro.set(1, S.sci(m, 2) + " kg"); ro.set(2, S.fmt(Math.abs(vd) * 1e6, 1) + " µm/s " + (near ? "(≈ 0)" : vd > 0 ? "↓" : "↑"));
-      ro.set(3, U.value > 0 ? S.sci(qm, 3) + " C" : "—"); ro.set(4, U.value > 0 ? S.fmt(qm / QE, 2) : "—");
-      nt.set(near ? "Équilibre : U = " + S.fmt(U.value, 0) + " V → q = m·g·d/U = " + S.sci(qm, 3) + " C = " + S.fmt(qm / QE, 1) + " · e" + (tg.value ? " (n = " + g.n + ")" : ". Arrondis à l'entier le plus proche !") : "Pas à l'équilibre : la valeur de q/e est quelconque. Ajuste U (boutons ± 1 V pour le réglage fin) pour immobiliser la gouttelette (la poussée d'Archimède de l'air est négligée ; modèle simplifié).", near ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = null, v = {g: "A", U: 300}, y = -0.85, carnet = {}, vu = {};
+    var sel = k.seg("Gouttelette", NO.map(function(n){ return [n, n]; }), "A", function(){ stop(); y = -0.85; }), U = k.slider("Tension U entre les plaques", 0, 800, 1, 300, "V", stop);
+    k.button("U − 1 V", function(){ stop(); U.set(Math.max(0, U.value - 1)); lire(); }); k.button("U + 1 V", function(){ stop(); U.set(Math.min(800, U.value + 1)); lire(); });
+    k.button("Immobiliser la goutte", function(){ stop(); U.set(Math.round(par(v.g, v.U).eq)); lire(); }, true); k.button("Effacer les mesures", function(){ stop(); carnet = {}; });
+    var tg = k.toggle("Montrer les électrons en trop sur la goutte", false);
+    var demo = D.demo(k, function(){ carnet = {}; drive(0); }), ro = k.readouts(["Rayon de la goutte", "Poids m·g", "Force électrique q·E", "Charge q = m·g·d/U", "q / e"]), nt = D.note(k);
+    function par(n, u){ var g = GT[n], m = 4 / 3 * Math.PI * Math.pow(g.r * 1e-6, 3) * RHO, P = m * GR, F = g.n * QE * u / DP; return {r: g.r, n: g.n, m: m, P: P, F: F, eq: P * DP / (g.n * QE), vd: (P - F) / (6 * Math.PI * ETA * g.r * 1e-6) * 1e6}; }
+    function lire(){ v = {g: sel.value, U: +U.value}; }
+    function stop(){ if (demo.on){ carnet = {}; NO.forEach(function(n){ if (vu[n]) carnet[n] = 1; }); } demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* démo : tension et gouttelette selon le temps ; la position de A vient de la vitesse (chute accélérée à l'écran) */
+    var TG = [[0, "A"], [17.6, "B"], [19.8, "C"], [22, "D"]], U3 = {B: Math.round(par("B", 1).eq), C: Math.round(par("C", 1).eq), D: Math.round(par("D", 1).eq)}, UA = Math.round(par("A", 1).eq);
+    function Ut(t){ return t < 17.6 ? va(t, [[6.6, 300], [9.1, UA]]) : t < 19.8 ? va(t, [[17.6, UA], [18.5, U3.B]]) : t < 22 ? va(t, [[19.8, U3.B], [20.7, U3.C]]) : va(t, [[22, U3.C], [22.9, U3.D]]); }
+    var YA = (function(){ var L = [-0.85], a = -0.85, i; for (i = 1; i <= 180; i++){ a += 0.1 * 0.0024 * (Math.abs(Ut(i / 10) - UA) < 0.5 ? 0 : par("A", Ut(i / 10)).vd); L.push(a); } return L; })();
+    function drive(t){ var g = "A", t0 = 0; TG.forEach(function(z){ if (t >= z[0]){ g = z[1]; t0 = z[0]; } }); v = {g: g, U: Ut(t)}; if (g === "A"){ var i = Math.min(179, Math.floor(t * 10)); y = D.lerp(YA[i], YA[i + 1], t * 10 - i); } else y = D.lerp(-0.95, 0.02, 1 - Math.pow(1 - D.u(t, t0, t0 + 0.9), 2)); U.set(Math.round(v.U)); if (sel.value !== g) sel.set(g); vu = {A: t > 13.2, B: t > 18.7, C: t > 20.9, D: t > 23.1}; }
+    var TI = [[0, "Un électron : quelle charge ?"],
+      [3.3, [["À 300 V, "], ["la goutte tombe", "#c8372d"]], ["le poids l'emporte sur la force électrique"]],
+      [6.6, "On monte la tension"],
+      [9.2, [["À 562 V, "], ["elle s'immobilise", "#0f7a5c"]], ["la force électrique équilibre le poids"]],
+      [13.2, [["Sa charge : "], ["4 fois e", "#0f7a5c"]], ["q = m·g·d/U = 6,4·10^{−19} C"]],
+      [17.6, "Trois autres gouttelettes", ["même mesure : on cherche la tension qui les immobilise", "on les immobilise, l'une après l'autre"]],
+      [24, [["Un nombre "], ["toujours entier", "#0f7a5c"]], ["e = 1,6·10^{−19} C, la charge portée par un électron", "e = 1,6·10^{−19} C : celle d'un électron"]]];
+    function sci(x, n){ var e = Math.floor(Math.log10(x) + 1e-12), m = x / Math.pow(10, e); if (+m.toFixed(n) >= 10){ m /= 10; e++; } return D.fx(m, n) + "·10^{" + (e < 0 ? "−" + -e : e) + "}"; }
+    function tx(s){ return s.replace(/\^\{([^}]*)\}/g, function(m, e){ return e.split("").map(function(z){ return z === "−" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+z]; }).join(""); }); }
+    c.pointer(function(type, q){ var p = V.pt(q), h = null; if (!G.tx) return; if (Math.abs(p.x - G.tx) < 34 && p.y > G.t0 - 16 && p.y < G.t1 + 16) h = "u"; else if (p.y < 160 && p.y > 88 && p.x < G.cm + 30) h = "s"; else if (p.y > 430) NO.forEach(function(n){ var b = G["b" + n]; if (b && Math.hypot(p.x - b[0], p.y - b[1]) < 19) h = n; });
+      if (type === "move"){ c.cv.style.cursor = h === "u" ? "ns-resize" : h ? "pointer" : "default"; return; } if (type === "down" && h){ stop(); if (h === "u") drag = "u"; else { var s = h === "s" ? NO[(NO.indexOf(v.g) + 1) % 4] : h; sel.set(s); y = -0.85; lire(); } } if (drag && (type === "down" || type === "drag")){ U.set(D.clamp(Math.round((G.t1 - p.y) / (G.t1 - G.t0) * 800), 0, 800)); lire(); } if (type === "up") drag = null; });
+    function metal(ctx, x, yy, w, h, dk){ D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; } D.rr(ctx, x, yy, w, h, 4); ctx.fillStyle = D.lin(ctx, 0, yy, 0, yy + h, dk ? [[0, "#8f9db2"], [0.35, "#667388"], [1, "#3a4558"]] : [[0, "#f3f5f8"], [0.35, "#c9d0d9"], [1, "#8d97a5"]]); ctx.fill(); ctx.restore(); }); }
+    function signe(ctx, x, yy, plus, col, s){ D.line(ctx, [[x - s, yy], [x + s, yy]], col, 2.4); if (plus) D.line(ctx, [[x, yy - s], [x, yy + s]], col, 2.4); }
+    function goutte(ctx, x, yy, r, n, al){ D.raw(ctx, function(){ ctx.save(); D.disc(ctx, x, yy, r + 9, "rgba(235,170,40,.18)"); ctx.beginPath(); ctx.arc(x, yy, r, 0, 6.2832); ctx.fillStyle = D.rad(ctx, x - r * 0.35, yy - r * 0.4, r * 0.1, r * 1.5, [[0, "#fff3c4"], [0.35, "#f7cc55"], [0.8, "#dc9a1c"], [1, "#a96c08"]]); ctx.fill(); ctx.strokeStyle = "rgba(130,80,5,.65)"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha *= 0.8; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(x - r * 0.38, yy - r * 0.46, r * 0.24, r * 0.14, -0.6, 0, 6.2832); ctx.fill(); ctx.restore();
+        if (n && al > 0){ ctx.save(); ctx.globalAlpha *= al; for (var i = 0; i < n; i++){ var ro1 = n < 3 ? 0.42 : i < Math.min(n, 7) && n > 7 || n <= 7 ? 0.62 : 0.2, nn = n > 7 ? (i < 7 ? 7 : n - 7) : n, a = (n > 7 && i >= 7 ? i - 7 : i) * 6.2832 / nn + 0.5, xx = x + Math.cos(a) * r * ro1, yz = yy + Math.sin(a) * r * ro1, q = Math.min(5.4, r * 0.23); D.disc(ctx, xx, yz, q, "#1f5fbf"); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(xx - q * 0.55, yz); ctx.lineTo(xx + q * 0.55, yz); ctx.stroke(); } ctx.restore(); } }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), P = par(v.g, v.U), eqb = Math.abs(v.U - P.eq) / P.eq < 0.006, i, qm = v.U > 0 ? P.P * DP / v.U : 0, cn = on ? vu : carnet, lu = on ? t >= 13.2 && vu[v.g] : eqb; if (!on && eqb) carnet[v.g] = 1;
+      if (on && !h[2]){ var sq = mob ? 24 : 29; while (sq > 16 && D.tw(ctx, h[1], sq, 800) > W - 44) sq -= 0.5; D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= D.u(t, h[0], h[0] + 0.3); D.T(ctx, h[1], W / 2, 47, {s: sq, w: 800}); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3));
+      else D.head(ctx, W, eqb ? [["Immobile : "], ["q = " + P.n + " e", D.GREEN]] : [[P.vd > 0 ? "La goutte descend" : "La goutte monte", D.RED]], eqb ? ["q = m·g·d/U ≈ " + sci(qm, 1) + " C avec U = " + D.fx(v.U, 0) + " V", "U = " + D.fx(v.U, 0) + " V"] : P.vd > 0 ? ["le poids l'emporte : augmente la tension"] : ["la force électrique l'emporte : baisse la tension"]);
+      /* ---- chambre ---- */
+      D.card(ctx, 10, 92, W - 20, 336); var rc = mob ? 92 : 128, a = 24, b = W - 20 - rc, cm = G.cm = (a + b) / 2, yt = 172, yb = 388, ep = 15;
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, a, 0, b, 0, dk ? [[0, "rgba(120,170,230,.16)"], [0.12, "rgba(120,170,230,.05)"], [0.88, "rgba(120,170,230,.05)"], [1, "rgba(120,170,230,.16)"]] : [[0, "rgba(120,170,215,.30)"], [0.1, "rgba(160,200,235,.10)"], [0.9, "rgba(160,200,235,.10)"], [1, "rgba(120,170,215,.30)"]]); ctx.fillRect(a + 6, yt, b - a - 12, yb - yt); ctx.strokeStyle = dk ? "rgba(150,190,240,.5)" : "rgba(90,130,175,.55)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(a + 6, yt); ctx.lineTo(a + 6, yb); ctx.moveTo(b - 6, yt); ctx.lineTo(b - 6, yb); ctx.stroke(); ctx.strokeStyle = dk ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.9)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(b - 14, yt + 22); ctx.lineTo(b - 14, yb - 22); ctx.stroke(); });
+      /* champ, du + vers le − */
+      var fa = D.clamp(v.U / 800, 0, 1); ctx.save(); ctx.globalAlpha *= 0.16 + 0.3 * fa; for (i = 0; i < 6; i++){ var xf = a + 44 + (b - a - 74) * i / 5; if (Math.abs(xf - cm) > 26 && v.U > 5) D.arrow(ctx, xf, yt + 20, xf, yb - 9, "#c8372d", 1.6, 8); } ctx.restore();
+      /* plaques : celle du haut est percée */
+      metal(ctx, a - 4, yt - ep, cm - 8 - a + 4, ep, dk); metal(ctx, cm + 8, yt - ep, b + 4 - cm - 8, ep, dk); metal(ctx, a - 4, yb, b - a + 8, ep, dk); D.line(ctx, [[a, yt], [cm - 9, yt]], "#c8372d", 3.2); D.line(ctx, [[cm + 9, yt], [b, yt]], "#c8372d", 3.2); D.line(ctx, [[a, yb], [b, yb]], "#1f5fbf", 3.2);
+      var ns = mob ? 4 : 6; for (i = 0; i < ns; i++){ [[a + 12, cm - 20], [cm + 20, b - 12]].forEach(function(z, j){ if (i % 2 === j) signe(ctx, D.lerp(z[0], z[1], (i + 0.5) / ns), yt + 11, true, "#c8372d", 4); }); signe(ctx, a + 14 + (b - a - 28) * (i + 0.5) / ns, yb - 11, false, "#1f5fbf", 4.5); }
+      /* pulvérisateur et brouillard d'huile */
+      D.raw(ctx, function(){ var bx = a + 13, by = 120, pr = on ? (t < 0.5 || t >= 17.6 && t < 18 || t >= 19.8 && t < 20.2 || t >= 22 && t < 22.4) : y < -0.6, sq2 = pr ? 0.82 : 1; ctx.fillStyle = D.rad(ctx, bx - 4, by - 6, 2, 20, [[0, "#e98a7c"], [1, "#a83424"]]); ctx.beginPath(); ctx.ellipse(bx, by, 15 * sq2, 17, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = dk ? "#9fb0c8" : "#7f8b9b"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(bx + 15, by); ctx.lineTo(cm - 30, by); ctx.stroke(); ctx.strokeStyle = dk ? "#d5dfec" : "#e6ebf1"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#c9982f"; ctx.beginPath(); ctx.moveTo(cm - 32, by - 6); ctx.lineTo(cm - 20, by - 3); ctx.lineTo(cm - 20, by + 3); ctx.lineTo(cm - 32, by + 6); ctx.fill();
+        for (i = 0; i < 26; i++){ var u = (T0 * 0.35 + i / 26) % 1, xx = cm - 18 + u * 30 + Math.sin(i * 7.3) * 12 * u, yy = by + Math.sin(i * 3.1) * 7 * u + u * u * 30; if (yy < yt - ep - 2) D.disc(ctx, xx, yy, 1.5 + (i % 3) * 0.4, "rgba(214,148,28," + (0.75 * (1 - u)).toFixed(2) + ")"); } });
+      /* cote d */
+      var xc = a + (mob ? 20 : 26), ym = (yt + yb) / 2; D.arrow(ctx, xc, ym, xc, yt + 21, D.MUT, 1.5, 7); D.arrow(ctx, xc, ym, xc, yb - 21, D.MUT, 1.5, 7); D.T(ctx, "1,0 cm", xc + 6, ym + 62, {s: 13, w: 700, c: D.MUT, a: "left", halo: true});
+      /* gouttelette et ses deux forces */
+      var r = (mob ? 8 : 9) + 11 * P.r, yg = ym + D.clamp(y, -0.97, 0.95) * ((yb - yt) / 2 - r - 4), ke = tg.value || on && t >= 13.2 ? 1 : 0, L = 58 / P.P, Lp = P.P * L, Lf = Math.min(P.F * L, 92), jx = Math.sin(T0 * 21) * 0.5, fs = on ? D.u(t, 2.9, 3.5) : 1; if (on && v.g !== "A") fs = 1;
+      var af = y < -0.72 ? 0 : D.u(y, -0.72, -0.6); goutte(ctx, cm + jx, yg, r, P.n, ke * (on && t < 13.9 ? D.u(t, 13.2, 13.8) : 1));
+      if (fs * af > 0){ ctx.save(); ctx.globalAlpha *= fs * af; var hb = Math.min(Lp, yb - 8 - yg); D.arrow(ctx, cm, yg + r + 1, cm, yg + r + hb, D.INK, 4, 12); D.T(ctx, "poids", cm + 13, yg + r + 24, {s: mob ? 14.5 : 16, w: 800, a: "left", halo: true}); if (Lf > 3){ D.arrow(ctx, cm, yg - r - 1, cm, yg - r - Lf, CF, 4, Math.min(12, Lf)); D.T(ctx, mob ? "force élec." : "force électrique", cm + 13, yg - r - Math.max(15, Lf * 0.5), {s: mob ? 14 : 16, w: 800, c: CF, a: "left", halo: true}); } ctx.restore(); }
+      /* ---- générateur ---- */
+      var gx = W - 10 - rc + 14, gw = rc - 24, gy = 128, gh = 268; D.raw(ctx, function(){ ctx.lineCap = "round"; ctx.lineJoin = "round"; [["#c8372d", yt - ep / 2, gy - 10], ["#1f5fbf", yb + ep / 2, gy + gh + 12]].forEach(function(z, j){ ctx.strokeStyle = z[0]; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(b + 4, z[1]); if (j){ ctx.lineTo(b + 4, z[2]); ctx.arcTo(gx + gw / 2, z[2], gx + gw / 2, gy + gh, 8); } else { ctx.lineTo(b + 9, z[1]); ctx.arcTo(b + 9, z[2], gx, z[2], 8); ctx.lineTo(gx + gw / 2 - 6, z[2]); ctx.arcTo(gx + gw / 2, z[2], gx + gw / 2, gy, 6); } ctx.lineTo(gx + gw / 2, j ? gy + gh : gy); ctx.stroke(); });
+        ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; D.rr(ctx, gx, gy, gw, gh, 10); ctx.fillStyle = D.lin(ctx, 0, gy, 0, gy + gh, dk ? [[0, "#33476b"], [1, "#1c2b45"]] : [[0, "#3c5275"], [1, "#22344f"]]); ctx.fill(); ctx.restore(); D.rr(ctx, gx + 7, gy + 12, gw - 14, 42, 6); ctx.fillStyle = "#0c1712"; ctx.fill(); });
+      D.raw(ctx, function(){ D.T(ctx, D.fx(v.U, 0) + " V", gx + gw / 2, gy + 34, {s: mob ? 19 : 25, w: 800, c: "#8ff0b4"}); D.T(ctx, "tension", gx + gw / 2, gy + 70, {s: 13.5, w: 700, c: "#d6e2f2"}); });
+      var txx = G.tx = gx + gw / 2 - (mob ? 9 : 12), t0 = G.t0 = gy + 96, t1 = G.t1 = gy + gh - 22, yu = t1 - (t1 - t0) * v.U / 800; D.raw(ctx, function(){ D.rr(ctx, txx - 4, t0, 8, t1 - t0, 4); ctx.fillStyle = "#101d31"; ctx.fill(); D.rr(ctx, txx - 4, yu, 8, t1 - yu, 4); ctx.fillStyle = "#e08a1e"; ctx.fill(); [0, 200, 400, 600, 800].forEach(function(z){ var yy = t1 - (t1 - t0) * z / 800; D.line(ctx, [[txx + 9, yy], [txx + 15, yy]], "#9db1cc", 1.5); D.T(ctx, String(z), txx + 18, yy + 0.5, {s: 12.2, w: 700, c: "#c3d2e6", a: "left"}); }); D.disc(ctx, txx, yu, 11, "#ffffff"); D.disc(ctx, txx, yu, 6.5, "#e08a1e"); }); if (!on) D.appel(ctx, txx, yu, 13, "#ffb45e", T0);
+      /* ---- axe des charges ---- */
+      D.card(ctx, 10, 438, W - 20, H - 448); D.T(ctx, mob ? "charge mesurée, en nombre de e" : "charge mesurée de chaque goutte, en nombre de e", 24, 459, {s: mob ? 14 : 15, w: 700, c: D.MUT, a: "left"});
+      var xa = 34, xb = W - 38, ya = 568, Xn = function(n){ return xa + (xb - xa) * n / 12; }; D.arrow(ctx, xa - 8, ya, xb + 18, ya, D.INK, 2, 9); for (i = 0; i <= 12; i++){ D.line(ctx, [[Xn(i), ya - 5], [Xn(i), ya + 5]], D.INK, 1.8); D.T(ctx, String(i), Xn(i), ya + 18, {s: mob ? 13 : 14.5, w: 800, c: D.INK}); }
+      NO.forEach(function(n, j){ var g = GT[n], x = Xn(g.n), rr = mob ? 12 : 14, t9 = {A: 13.2, B: 18.7, C: 20.9, D: 23.1}[n], ar = on ? D.ease(D.u(t, t9, t9 + 0.7)) : 1; G["b" + n] = [x, 528]; if (cn[n]){ var yy = D.lerp(yg + r, 528, ar), xx = D.lerp(cm, x, ar); if (ar > 0.98) D.line(ctx, [[x, 528 + rr], [x, ya - 3]], D.GREEN, 2, [3, 3]); goutte(ctx, xx, yy, rr, 0, 0); D.raw(ctx, function(){ D.T(ctx, n, xx, yy + 0.5, {s: rr + 1, w: 800, c: "#4a2c00"}); }); if (ar > 0.98) D.T(ctx, g.n + " e", x, 528 - rr - 14, {s: mob ? 15 : 17, w: 800, c: D.GREEN}); } });
+      if (!cn.A && !cn.B && !cn.C && !cn.D) D.T(ctx, on ? "?" : "immobilise une goutte pour la placer ici", W / 2, 520, {s: on ? 30 : 15, w: 700, c: D.MUT});
+      V.end();
+      ro.set(0, D.fx(P.r, 1) + " µm"); ro.set(1, tx(sci(P.P, 2)) + " N"); ro.set(2, on && t < 3.3 ? "?" : v.U < 0.5 ? "0 N" : tx(sci(P.F, 2)) + " N"); ro.set(3, lu ? tx(sci(qm, 2)) + " C" : "pas encore immobile"); ro.set(4, lu ? D.fx(qm / QE, 2) : "—"); if (on && t >= 9.2 && t < 13.2){ ro.set(3, "à calculer"); }
+      nt(lu ? "m = " + tx(sci(P.m, 2)) + " kg, d = 0,010 m, U = " + D.fx(v.U, 0) + " V : q = m·g·d/U ≈ " + tx(sci(qm, 2)) + " C, soit " + P.n + " e." : "La charge ne se calcule par q = m·g·d/U que si la goutte est immobile. Goutte très agrandie, mouvement accéléré ; poussée de l'air négligée.", lu && !on ? "ok" : ""); }
+    k.draw(function(){ if (!demo.on && !drag) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var P = par(v.g, v.U); if (Math.abs(v.U - P.eq) / P.eq < 0.006) y += (D.clamp(y, -0.35, 0.35) - y) * Math.min(1, dt * 1.5); else { y += D.clamp(P.vd * 0.0036, -0.9, 0.9) * dt; if (y > 1.02) y = -0.95; if (y < -1.02) y = 0.95; } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c08-millikan> */
 })();

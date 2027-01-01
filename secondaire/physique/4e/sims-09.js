@@ -614,68 +614,93 @@ SFA.sim({
 
 var VERRES = {crown:[1.5046, 0.0042, "Crown"], flint:[1.600, 0.010, "Flint"], fort:[1.45, 0.035, "Verre à dispersion exagérée"]};
 var COUL = [[0.68, "#e11d1d", "rouge"], [0.62, "#f59e0b", "orange"], [0.58, "#e5c800", "jaune"], [0.53, "#16a34a", "vert"], [0.49, "#0ea5e9", "cyan"], [0.45, "#2563eb", "bleu"], [0.41, "#7c3aed", "violet"]];
+/* <v8 p4-c09-prisme> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 3 « schéma animé » : la chambre noire garde son prisme, en plus grand ; spectre continu, lampe blanche ou laser rouge, et l'indice du verre qui se trace selon la couleur */
+var H = 620, D2R = Math.PI / 180, LR = 0.68, LV = 0.41, LL = 0.65;
 SFA.sim({
   id:"p4-c09-prisme", ch:"c09", tag:"Dispersion",
   titre:"Le prisme décompose la lumière blanche",
   resume:"L'indice du verre dépend de la couleur : le violet est plus dévié que le rouge.",
-  but:"Glisse le rayon incident (poignée) pour changer l'incidence. Fais varier l'angle du prisme, l'angle d'incidence et le type de verre. Observe l'écart entre le rouge et le violet à la sortie.",
-  aRetenir:"La lumière blanche est un mélange de couleurs. Dans le verre, l'indice n est plus grand pour le violet que pour le rouge : le violet est plus dévié. Le prisme ne colore pas la lumière : il la décompose (dispersion). L'arc-en-ciel est la dispersion de la lumière du Soleil par des gouttes d'eau.",
-  piege:"Le prisme n'ajoute pas de couleurs à la lumière blanche : elles y sont déjà. Et si l'angle du prisme est trop grand ou l'incidence trop faible, la lumière peut être totalement réfléchie à l'intérieur et ne pas ressortir. (Modèle de dispersion simplifié : n = a + b/λ².)",
-  build:function(k,S){
-    var c = PX.canvas(k, 0.78, 1.0), Gp = {};
-    var gl = k.seg("Verre", [["crown","Crown"],["flint","Flint"],["fort","Dispersion exagérée"]], "crown");
-    var A = k.slider("Angle au sommet du prisme", 30, 70, 1, 60, "°");
-    var i1 = k.slider("Angle d'incidence sur la 1re face", 20, 80, 1, 50, "°");
-    var ro = k.readouts(["n rouge / n violet", "Déviation du rouge", "Déviation du violet", "Écart angulaire"]);
-    var nt = k.note("", "");
-    function nlam(g, lam){ var v = VERRES[g]; return v[0] + v[1] / (lam * lam); }
-    function trace(a, I1, n){
-      var r1 = Math.asin(Math.sin(I1) / n), i2 = r1 - a, s = n * Math.sin(i2);
-      return {r1:r1, tir:Math.abs(s) > 1, e:Math.abs(s) > 1 ? 0 : Math.asin(s), i2:i2};
-    }
-    PX.drag(k, c, function(){ return Gp.x == null ? [] : [{x:Gp.x, y:Gp.y, r:12, set:function(px, py){ var phi = Math.atan2(Gp.pin[1] - (c.H - py), Gp.pin[0] - px); i1.set(Math.max(20, Math.min(80, Math.round((phi + Gp.a / 2) * R2D)))); }}]; });
-    k.draw(function(){
-      var P = SFA.draw.palette, a = A.value * D2R, I1 = i1.value * D2R, ctx = c.ctx, g = gl.value;
-      var L = Math.min(150, c.W * 0.38), apex = [c.W * 0.42, 40], dirL = [-Math.sin(a / 2), -Math.cos(a / 2)], dirR = [Math.sin(a / 2), -Math.cos(a / 2)];
-      /* repère mathématique (y vers le haut) → écran */
-      var Sx = function(p){ return p[0]; }, Sy = function(p){ return c.H - p[1]; };
-      var ap = [apex[0], c.H - apex[1]];
-      var P0 = [ap[0], ap[1]];  /* sommet en repère math */
-      var vL = [P0[0] + L * dirL[0], P0[1] + L * dirL[1]], vR = [P0[0] + L * dirR[0], P0[1] + L * dirR[1]];
-      c.clear(); PX.bg(c, "#0d1426", "#1b2440");
-      ctx.fillStyle = PX.lin(c, Sx(vL), 0, Sx(vR), 0, [[0, "rgba(200,225,255,.32)"], [0.5, "rgba(160,200,255,.14)"], [1, "rgba(200,225,255,.28)"]]); ctx.strokeStyle = "rgba(235,245,255,.9)"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(Sx(P0), Sy(P0)); ctx.lineTo(Sx(vL), Sy(vL)); ctx.lineTo(Sx(vR), Sy(vR)); ctx.closePath(); ctx.fill(); ctx.stroke();
-      var t = 0.45, Pin = [P0[0] + t * L * dirL[0], P0[1] + t * L * dirL[1]], phi0 = -a / 2 + I1, d0 = [Math.cos(phi0), Math.sin(phi0)];
-      var st = [Pin[0] - 150 * d0[0], Pin[1] - 150 * d0[1]];
-      S.draw.line(c, Sx(st), Sy(st), Sx(Pin), Sy(Pin), "rgba(255,255,255,.25)", 9); S.draw.line(c, Sx(st), Sy(st), Sx(Pin), Sy(Pin), "#ffffff", 3); S.draw.glow(c, Sx(Pin), Sy(Pin), 16, "#ffffff", 0.7); Gp.x = Sx(st); Gp.y = Sy(st); Gp.pin = [Sx(Pin), c.H - Sy(Pin)]; Gp.a = a; PX.grip(c, Gp.x, Gp.y, P.amber, null, 7);
-      var xs = c.W - 22; ctx.fillStyle = "#e8edf5"; PX.rr(ctx, xs, 8, 14, c.H - 16, 4); ctx.fill(); P4.label(c, "écran", xs - 6, 14, "#5f6b7a", "right");
-      var res = [], lost = [], loupe = [];
-      COUL.forEach(function(co){
-        var n = nlam(g, co[0]), T = trace(a, I1, n), phi1 = -a / 2 + T.r1, d1 = [Math.cos(phi1), Math.sin(phi1)];
-        /* intersection avec la face droite : Pin + u d1 = P0 + s dirR */
-        var det = d1[0] * (-dirR[1]) - d1[1] * (-dirR[0]), bx = P0[0] - Pin[0], by = P0[1] - Pin[1];
-        var u = (bx * (-dirR[1]) - by * (-dirR[0])) / det, s = (d1[0] * by - d1[1] * bx) / det;
-        if (!(u > 0 && s > 0 && s < L)){ lost.push(co[2] + " (sort par la base)"); return; }
-        var P2 = [Pin[0] + u * d1[0], Pin[1] + u * d1[1]];
-        S.draw.line(c, Sx(Pin), Sy(Pin), Sx(P2), Sy(P2), co[1], 2);
-        if (T.tir){ lost.push(co[2] + " (réflexion totale)"); return; }
-        var phi2 = a / 2 + T.e, d2 = [Math.cos(phi2), Math.sin(phi2)], tt = (xs - P2[0]) / d2[0];
-        if (d2[0] <= 0.01) return;
-        var Pe = [xs, P2[1] + tt * d2[1]];
-        S.draw.line(c, Sx(P2), Sy(P2), Sx(Pe), Sy(Pe), co[1], 2);
-        ctx.fillStyle = co[1]; loupe.push({y:Sy(Pe), col:co[1]}); ctx.fillRect(xs, Sy(Pe) - 3, 14, 6); S.draw.glow(c, xs + 7, Sy(Pe), 14, co[1], 0.6);
-        res.push({name:co[2], D:(phi0 - phi2) * R2D, n:n});
-      });
-      if (loupe.length > 1){
-        var ymn = Math.min.apply(null, loupe.map(function(q){ return q.y; })), ymx = Math.max.apply(null, loupe.map(function(q){ return q.y; })), spread = Math.max(0.01, ymx - ymn), bw = Math.min(230, c.W - 40), bx = 14, by = c.H - 62, K = (bw - 24) / spread;
-        S.draw.panel(c, bx, by, bw, 50, {fill:"rgba(255,255,255,.95)", shadow:false});
-        loupe.forEach(function(q){ ctx.fillStyle = q.col; ctx.fillRect(bx + 12 + (q.y - ymn) * K - 3, by + 8, 6, 22); });
-        S.draw.text(c, "loupe sur l'écran (étalement × " + S.fmt(K, 0) + ")", bx + bw / 2, by + 41, {size:10.5, color:"#5f6b7a"});
-      }
-      var nr = nlam(g, 0.68), nv = nlam(g, 0.41), Tr = trace(a, I1, nr), Tv = trace(a, I1, nv);
-      var Dr = Tr.tir ? NaN : I1 - Tr.e - a, Dv = Tv.tir ? NaN : I1 - Tv.e - a;
-      ro.set(0, S.fmt(nr, 3) + " / " + S.fmt(nv, 3)); ro.set(1, isNaN(Dr) ? "—" : S.fmt(Dr * R2D, 1) + " °"); ro.set(2, isNaN(Dv) ? "—" : S.fmt(Dv * R2D, 1) + " °"); ro.set(3, isNaN(Dr) || isNaN(Dv) ? "—" : S.fmt((Dv - Dr) * R2D, 2) + " °");
-      nt.set(res.length === 7 && !lost.length ? "Le violet (n plus grand) est plus dévié que le rouge. Rouge : " + S.fmt(Dr * R2D, 1) + " °, violet : " + S.fmt(Dv * R2D, 1) + " °." : lost.length ? "Pas de sortie pour : " + lost.join(", ") + ". Change l'angle du prisme ou l'incidence." : "Peu de couleurs sortent vers l'écran avec ces réglages.", res.length === 7 && !lost.length ? "" : "warn");
-    });
+  but:"Glisse la lampe pour changer l'angle d'incidence. Change l'angle du prisme et le type de verre, puis remplace la lumière blanche par un laser rouge : il est dévié, mais pas décomposé.",
+  aRetenir:"La lumière blanche est un mélange de couleurs. Dans le verre, l'indice n est plus grand pour le violet que pour le rouge : le violet est plus dévié. Le prisme ne colore pas la lumière : il la décompose (dispersion). Une lumière d'une seule couleur, comme celle d'un laser, n'est pas décomposée. L'arc-en-ciel vient aussi de la dispersion, dans des gouttes d'eau.",
+  piege:"Le prisme n'ajoute pas de couleurs à la lumière blanche : elles y sont déjà. Et si l'angle du prisme est trop grand ou l'incidence trop faible, la lumière peut être totalement réfléchie à l'intérieur et ne pas ressortir de ce côté. (Modèle de dispersion simplifié : n = a + b/λ².)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = {}, drag = false;
+    var gl = k.seg("Verre", [["crown", "Crown"], ["flint", "Flint"], ["fort", "Dispersion exagérée"]], "crown", stop), lu = k.seg("Lumière", [["b", "Blanche"], ["l", "Laser rouge"]], "b", stop), As = k.slider("Angle au sommet du prisme", 30, 70, 1, 60, "°", stop), is = k.slider("Angle d'incidence sur la 1re face", 20, 80, 1, 50, "°", stop);
+    var demo = D.demo(k, function(){ gl.set("crown"); As.set(60); is.set(50); drive(0); }), ro = k.readouts(["n rouge / n violet", "Déviation du rouge", "Déviation du violet", "Écart angulaire"]), nt = D.note(k), v = {g:"crown", l:"b", A:60, i:50};
+    function lire(){ v = {g:gl.value, l:lu.value, A:+As.value, i:+is.value}; } function stop(){ if (!demo) return; demo.stop(); lire(); }
+    function drive(t){ var l = t >= 18.6 && t < 23.2 ? "l" : "b"; v = {g:"crown", l:l, A:60, i:50}; if (lu.value !== l) lu.set(l); }
+    var RD = "#c8372d", VI = "#6d28d9", GN = "#0f7a5c", TI = [[0, "D'où viennent ces couleurs ?", ""],
+      [3.2, "Le prisme les sépare", ["chaque couleur sort dans sa direction"]],
+      [8, [["Violet"], [" : le plus dévié"]], ["39,8° pour le violet, 38,4° pour le rouge", "violet 39,8°, rouge 38,4°"]],
+      [13, "L'indice dépend de la couleur", ["1,514 pour le rouge, 1,530 pour le violet"]],
+      [18.6, [["Laser rouge"], [" : une seule couleur"]], ["le prisme le dévie, sans le décomposer"]],
+      [23.2, [["Du blanc : "], ["elles y étaient déjà", GN]], ["le prisme ne colore pas, il sépare les couleurs", "le prisme sépare, il ne colore pas"]]]; TI[2][1][0][1] = VI; TI[4][1][0][1] = RD;
+    c.pointer(function(type, q){ var p = V.pt(q); if (!G.s) return; var h = Math.hypot(p.x - G.s[0], p.y - G.s[1]) < 32; if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down" && h){ drag = true; stop(); } if (type === "drag" && drag){ var ph = Math.atan2(p.y - G.e[1], Math.max(3, G.e[0] - p.x)); is.set(D.clamp(Math.round(ph / D2R + v.A / 2), 20, 80)); lire(); } if (type === "up") drag = false; });
+    function ind(l){ var z = VERRES[v.g]; return z[0] + z[1] / (l * l); }
+    /* angles exacts : r1 à l'entrée, r2 sur la 2e face, e à la sortie, d déviation (degrés) ; tir = réflexion totale sur la 2e face */
+    function calc(l){ var n = ind(l), r1 = Math.asin(Math.sin(v.i * D2R) / n) / D2R, r2 = v.A - r1, s = n * Math.sin(r2 * D2R); return {n:n, r1:r1, r2:r2, tir:s > 1, e:s > 1 ? 90 : Math.asin(s) / D2R, d:s > 1 ? null : v.i + Math.asin(s) / D2R - v.A}; }
+    var SP = [[0.40, "#5a1fb0"], [0.43, "#5b2be0"], [0.46, "#2a5bff"], [0.49, "#14b4e8"], [0.52, "#1fc25a"], [0.56, "#9ad21f"], [0.58, "#ffe21f"], [0.60, "#ffab1a"], [0.63, "#ff5a1f"], [0.68, "#f01e1e"], [0.70, "#d01616"]];
+    function teinte(l){ for (var i = 1; i < SP.length; i++) if (l <= SP[i][0]) return D.mix(SP[i - 1][1], SP[i][1], (l - SP[i - 1][0]) / (SP[i][0] - SP[i - 1][0])); return SP[10][1]; }
+    function A1(z){ return D.fx(z, 1) + "°"; } function dir(a){ return [Math.cos(a * D2R), -Math.sin(a * D2R)]; }
+    /* croisement de la demi-droite p + u d avec le segment a b : [u, position sur le segment] */
+    function croise(p, d, a, b){ var ex = b[0] - a[0], ey = b[1] - a[1], q = d[0] * ey - d[1] * ex; if (Math.abs(q) < 1e-9) return null; var u = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / q, s = ((a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0]) / q; return u > 1e-6 && s >= 0 && s <= 1 ? [u, s] : null; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), las = v.l === "l", R = calc(LR), Vi = calc(LV), L = calc(LL), ok = las ? !L.tir : !R.tir && !Vi.tir;
+      /* écarts agrandis pour qu'ils se voient : facteur écrit dans le dessin */
+      var moy = calc(0.55), ec = (Vi.tir ? 89.9 : Vi.e) - (R.tir ? 89.9 : R.e), K = v.g === "fort" ? 1 : Math.min(8, Math.max(1, 30 / Math.max(0.5, ec))); K = Math.floor(K);
+      var px = 10, py = 92, pw = W - 20, ph = mob ? 290 : 312, sL = Math.min(mob ? 172 : 226, pw * 0.53), ap = [px + pw * (mob ? 0.435 : 0.44), py + (mob ? 52 : 40)], a2 = v.A / 2 * D2R, bL = [ap[0] - sL * Math.sin(a2), ap[1] + sL * Math.cos(a2)], bR = [ap[0] + sL * Math.sin(a2), bL[1]], E = [D.lerp(ap[0], bL[0], 0.5), D.lerp(ap[1], bL[1], 0.5)], p0 = v.i - v.A / 2, d0 = dir(p0), lg = Math.min(mob ? 96 : 150, (E[0] - px - 38) / Math.max(0.35, d0[0]), (py + ph - 26 - E[1]) / Math.max(0.05, -d0[1] > 0 ? -d0[1] : 0.05)), So = [E[0] - d0[0] * lg, E[1] - d0[1] * lg], xs = px + pw - (mob ? 24 : 32); G = {s:So, e:E};
+      var hl = on ? D.u(t, 8, 8.6) * (1 - D.u(t, 18.2, 18.6)) : 0;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (!ok) D.head(ctx, W, [["Réflexion totale", RD]], ["une partie au moins de la lumière ne ressort pas par cette face", "de la lumière ne ressort pas par cette face"]); else if (las) D.head(ctx, W, [["Laser dévié de "], [A1(L.d), RD]], ["une seule couleur : le prisme ne la décompose pas", "une seule couleur : pas de dispersion"]); else D.head(ctx, W, [["Rouge-violet : "], [D.fx(Vi.d - R.d, 2) + "° d'écart", VI]], ["rouge dévié de " + A1(R.d) + ", violet dévié de " + A1(Vi.d), "rouge " + A1(R.d) + ", violet " + A1(Vi.d)]);
+      var fin = {};
+      D.raw(ctx, function(){
+        /* chambre noire */
+        ctx.save(); ctx.shadowColor = "rgba(10,18,34,.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; D.rr(ctx, px, py, pw, ph, 14); ctx.fillStyle = D.lin(ctx, 0, py, 0, py + ph, [[0, "#0b1222"], [1, "#182238"]]); ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, px, py, pw, ph, 14); ctx.clip();
+        /* écran */
+        ctx.fillStyle = D.lin(ctx, xs, 0, xs + 12, 0, [[0, "#f4f6fa"], [1, "#aab4c4"]]); ctx.fillRect(xs, py + 14, 11, ph - 28);
+        /* prisme en volume : face arrière décalée, arêtes, verre */
+        var ox = mob ? 13 : 18, oy = mob ? -8 : -11, B = function(p){ return [p[0] + ox, p[1] + oy]; }, tri = function(a, b, e){ ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); };
+        ctx.beginPath(); [ap, B(ap), B(bR), bR].forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = "rgba(150,190,240,.20)"; ctx.fill(); tri(B(ap), B(bL), B(bR)); ctx.strokeStyle = "rgba(190,215,250,.22)"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = "rgba(205,225,255,.55)"; [ap, bR].forEach(function(q){ var z = B(q); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(z[0], z[1]); ctx.stroke(); }); ctx.beginPath(); ctx.moveTo(B(ap)[0], B(ap)[1]); ctx.lineTo(B(bR)[0], B(bR)[1]); ctx.stroke();
+        tri(ap, bL, bR); ctx.fillStyle = D.lin(ctx, bL[0], bL[1], bR[0], ap[1], [[0, "rgba(170,205,250,.34)"], [0.5, "rgba(120,165,225,.15)"], [1, "rgba(190,220,255,.30)"]]); ctx.fill(); ctx.strokeStyle = "rgba(232,242,255,.92)"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+        /* faisceau blanc ou laser */
+        var cb = las ? "#ff2a2a" : "#ffffff"; ctx.save(); ctx.lineCap = "round"; D.line(ctx, [So, E], D.rgba(cb, 0.16), 15); D.line(ctx, [So, E], D.rgba(cb, 0.35), 8); D.line(ctx, [So, E], las ? "#ff5a4a" : "#ffffff", 4); ctx.restore();
+        /* chaque longueur d'onde, additionnée aux autres : blanc tant qu'elles se superposent */
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; var tac = [], N = las ? 1 : 56, j, moyE = v.A / 2 - (moy.tir ? 89.9 : moy.e), mR = -(v.A / 2) + moy.r1;
+        function trajet(l){ var q = calc(l), a1 = -v.A / 2 + (las ? q.r1 : moy.r1 + K * (q.r1 - moy.r1)), dd = dir(a1), z = croise(E, dd, ap, bR); if (!z) return {P:[E, [E[0] + dd[0] * 400, E[1] + dd[1] * 400]], base:true, q:q}; var X = [E[0] + dd[0] * z[0], E[1] + dd[1] * z[0]], T = {q:q, P:[E, X]};
+          if (q.tir){ var nx = Math.cos(a2), ny = -Math.sin(a2), sc = dd[0] * nx + dd[1] * ny, rd = [dd[0] - 2 * sc * nx, dd[1] - 2 * sc * ny], y = croise(X, rd, bL, bR) || croise(X, rd, ap, bL); T.P.push(y ? [X[0] + rd[0] * y[0], X[1] + rd[1] * y[0]] : [X[0] + rd[0] * 60, X[1] + rd[1] * 60]); T.tir = true; return T; }
+          var e = las ? q.e : Math.min(89, (moy.tir ? q.e : moy.e + K * (q.e - moy.e))), a3 = v.A / 2 - e, d3 = dir(a3), u = (xs - X[0]) / Math.max(0.02, d3[0]); T.P.push([xs, X[1] + d3[1] * u]); T.a = a3; T.X = X; return T; }
+        for (j = 0; j < N; j++){ var l = las ? LL : D.lerp(LV, LR, j / (N - 1)), T = trajet(l), co = las ? "#ff3b30" : teinte(l), f = hl > 0 ? 1 - 0.72 * hl * (Math.abs(l - LR) < 0.011 || Math.abs(l - LV) < 0.011 ? 0 : 1) : 1, al = (las ? 0.9 : 0.15) * f, P = T.P; if (T.base){ var z2 = croise(E, [P[1][0] - E[0], P[1][1] - E[1]], bL, bR); if (z2) P[1] = [E[0] + (P[1][0] - E[0]) * z2[0], E[1] + (P[1][1] - E[1]) * z2[0]]; }
+          D.line(ctx, P.slice(0, 2), D.rgba(co, al), las ? 4 : 4); if (P[2]) D.line(ctx, P.slice(1), D.rgba(co, al * (T.tir ? 0.5 : 1)), las ? 4 : 4.4); if (T.a != null){ tac.push([P[2][1], co, f]); if (las || j === 0) fin.v = P[2]; if (las || j === N - 1) fin.r = P[2]; if (Math.abs(j - (N - 1) / 2) < 1) fin.m = T; if (las) fin.m = T; } }
+        ctx.restore(); tac.forEach(function(q, i){ ctx.fillStyle = D.mix("#e9edf3", q[1], 0.25 + 0.75 * q[2]); var yy = las || !i ? q[0] - 1.6 : tac[i - 1][0]; ctx.fillRect(xs, Math.min(yy, q[0]) - 0.4, 11, Math.max(3.2, Math.abs(q[0] - yy) + 0.8)); });
+        /* grains de lumière */
+        for (j = 0; j < 3; j++){ var u = (T0 * 0.55 + j / 3) % 1, lst = las ? [LL] : [LV, 0.49, 0.53, 0.58, 0.62, LR]; lst.forEach(function(l){ var P = [So].concat(trajet(l).P), d = [], tot = 0, m; for (m = 1; m < P.length; m++){ d.push(Math.hypot(P[m][0] - P[m - 1][0], P[m][1] - P[m - 1][1])); tot += d[m - 1]; } var s = u * tot, a = 0; for (m = 0; m < d.length; m++){ if (s <= a + d[m]){ var w = (s - a) / d[m], x = D.lerp(P[m][0], P[m + 1][0], w), y = D.lerp(P[m][1], P[m + 1][1], w), cc = m < 2 ? (las ? "#ff5a4a" : "#ffffff") : teinte(l); ctx.fillStyle = D.rad(ctx, x, y, 0, 9, [[0, D.rgba(cc, 0.85)], [1, D.rgba(cc, 0)]]); ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.fill(); D.disc(ctx, x, y, 2.6, m > 1 ? D.shade(cc, 0.55) : "#ffffff"); break; } a += d[m]; } }); }
+        /* normale et angle d'incidence */
+        var na = 180 - v.A / 2, nn = dir(na), ln = mob ? 46 : 60; D.line(ctx, [[E[0] - nn[0] * 22, E[1] - nn[1] * 22], [E[0] + nn[0] * ln, E[1] + nn[1] * ln]], "rgba(200,215,240,.65)", 1.2, [4, 4]); ctx.strokeStyle = "#ffb54a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(E[0], E[1], ln * 0.72, Math.PI + v.A / 2 * D2R - v.i * D2R, Math.PI + v.A / 2 * D2R, false); ctx.save(); ctx.beginPath(); var q0 = -(180 - v.A / 2) * D2R, q1 = -(180 + p0) * D2R; ctx.arc(E[0], E[1], ln * 0.72, q1, q0, false); ctx.stroke(); ctx.restore();
+        /* déviation : prolongement du rayon incident, arcs vers le rouge et le violet */
+        var dv = on ? D.u(t, 8.4, 9) * (1 - D.u(t, 12.7, 13.1)) : 0; if (dv > 0 && fin.m){ ctx.save(); ctx.globalAlpha = dv; var q = fin.m, b3 = dir(q.a), den = d0[0] * b3[1] - d0[1] * b3[0], uu = ((q.X[0] - E[0]) * b3[1] - (q.X[1] - E[1]) * b3[0]) / den, C = [E[0] + d0[0] * uu, E[1] + d0[1] * uu], far = mob ? 122 : 168; D.line(ctx, [C, [C[0] + d0[0] * far, C[1] + d0[1] * far]], "#dbe6f7", 1.6, [6, 5]); [[fin.r, "#ff6a5e", 0.66], [fin.v, "#b68cff", 0.8]].forEach(function(z){ var g = Math.atan2(z[0][1] - C[1], z[0][0] - C[0]), r = far * z[2], m = -p0 * D2R; ctx.strokeStyle = z[1]; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(C[0], C[1], r, m, g, false); ctx.stroke(); ctx.save(); ctx.translate(C[0] + r * Math.cos(g), C[1] + r * Math.sin(g)); ctx.rotate(g + Math.PI / 2); ctx.fillStyle = z[1]; ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(-9, -4.5); ctx.lineTo(-9, 4.5); ctx.closePath(); ctx.fill(); ctx.restore(); }); ctx.restore(); }
+        /* lampe : boîtier, fente, poignée */
+        ctx.save(); ctx.translate(So[0], So[1]); ctx.rotate(Math.atan2(d0[1], d0[0])); D.rr(ctx, -30, -14, 32, 28, 6); ctx.fillStyle = D.lin(ctx, 0, -14, 0, 14, las ? [[0, "#8a95a6"], [0.5, "#4c5a6e"], [1, "#2b3645"]] : [[0, "#f0d9a4"], [0.5, "#b98a3c"], [1, "#6f4f1d"]]); ctx.fill(); ctx.fillStyle = las ? "#ff5a4a" : "#ffffff"; ctx.fillRect(-1, -5, 4, 10); ctx.restore(); D.disc(ctx, So[0] - d0[0] * 14, So[1] - d0[1] * 14, 7, "#ffffff"); ctx.strokeStyle = "#e08a1e"; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(So[0] - d0[0] * 14, So[1] - d0[1] * 14, 7, 0, 6.2832); ctx.stroke(); G.s = [So[0] - d0[0] * 14, So[1] - d0[1] * 14];
+        ctx.restore();
+        /* textes dans la chambre noire */
+        var lab = function(s, x, y, col, a, z){ if (y < py + 14 || y > py + ph - 32) return; D.T(ctx, s, x, y, {s:z || (mob ? 14 : 15), w:800, c:col, a:a}); }, mon = !on || t > 3.2, deg = !on || (t > 8 && t < 18.6);
+        D.T(ctx, "i = " + v.i + "°", E[0] - (mob ? 34 : 50), Math.max(py + 18, E[1] - Math.abs(nn[1]) * ln - 15), {s:mob ? 14 : 15, w:800, c:"#ffb54a"});
+        if (mon && ok && fin.r && fin.v){ var tg = fin.m ? Math.tan(-fin.m.a * D2R) : 0, zs = mob ? 14 : 15, da = on && las ? 0 : deg ? 1 : 0, haut = da && tg > -0.2, w0 = D.tw(ctx, "violet", zs, 800) + 7, yr = fin.r[1] - 14 - Math.min(70, w0 * Math.max(0, tg)), yv = fin.v[1] + 15 + Math.min(70, w0 * Math.max(0, -tg)); if (yr > py + (haut ? 58 : 14)) lab(las ? "laser" : "rouge", xs - 7, yr, "#ff8177", "right"); if (!las && yv < py + ph - 34) lab("violet", xs - 7, yv, "#c3a1ff", "right");
+          if (da){ var yd = haut ? py + 22 : py + ph - 74; lab((las ? "laser : " : "rouge : ") + A1(las ? L.d : R.d), xs - 7, yd, "#ff8177", "right"); if (!las) lab("violet : " + A1(Vi.d), xs - 7, yd + 20, "#c3a1ff", "right"); } }
+        if (!las && ok) D.T(ctx, K > 1 ? "dessin : écarts entre couleurs × " + K : "écarts entre couleurs à l'échelle", px + 14, py + ph - 15, {s:12.5, w:600, c:"#a9b8d0", a:"left"}); });
+      if (!on) D.appel(ctx, G.s[0], G.s[1], 10, "#e08a1e", T0);
+      /* ---- carte : indice du verre selon la longueur d'onde ---- */
+      var yc = py + ph + 12; D.card(ctx, 10, yc, W - 20, H - yc - 10); var n0 = ind(0.7), n1 = ind(0.4), mg = (n1 - n0) * 0.12, st = v.g === "crown" ? 0.01 : v.g === "flint" ? 0.02 : 0.05, yt = [], z; for (z = Math.ceil((n0 - mg) / st) * st; z <= n1 + mg; z += st) yt.push([z, D.fx(z, 2)]); var Q = D.plot(ctx, {L:58, R:W - 32, T:yc + 38, B:H - 58, x0:400, x1:700, y0:n0 - mg, y1:n1 + mg, xt:[[400, "400"], [500, "500"], [600, "600"], [700, "700"]], yt:yt}); D.T(ctx, mob ? "indice n du verre" : "indice n du verre selon la couleur", 24, yc + 18, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, mob ? "longueur d'onde (nm)" : "longueur d'onde dans le vide (nm)", Q.R, H - 25, {s:13, w:700, c:D.MUT, a:"right"});
+      D.raw(ctx, function(){ var i, m = 75, g = (Q.R - Q.L) / m; for (i = 0; i < m; i++){ var l = 0.4 + 0.3 * (i + 0.5) / m; ctx.fillStyle = D.rgba(teinte(l), las ? 0.22 : 0.95); ctx.fillRect(Q.L + i * g, Q.B - 9, g + 0.6, 9); } });
+      var tr = on ? D.ease(D.u(t, 3.4, 7)) : 1, C = [], i; for (i = 0; i <= 80; i++){ var l = D.lerp(0.4, 0.4 + 0.3 * tr, i / 80); C.push([Q.X(l * 1000), Q.Y(ind(l))]); } if (tr > 0.01) D.line(ctx, C, D.INK, 2.8);
+      var pts = las ? [[LL, RD, L.n]] : [[LV, VI, Vi.n], [LR, RD, R.n]], vis = on ? D.u(t, 8, 8.5) : 1, nb = on ? t >= 13 : true; if (vis > 0) pts.forEach(function(q){ ctx.save(); ctx.globalAlpha *= vis; var x = Q.X(q[0] * 1000), y = Q.Y(q[2]); D.line(ctx, [[x, Q.B - 9], [x, y]], q[1], 1.6, [4, 4]); if (nb) D.line(ctx, [[Q.L, y], [x, y]], q[1], 1.6, [4, 4]); D.dot(ctx, x, y, q[1], 6.5); if (nb){ var s = D.fx(q[2], 3); if (q[0] < 0.5) D.T(ctx, "violet " + s, x + 14, y - 1, {s:15, w:800, c:q[1], a:"left"}); else D.T(ctx, (las ? "laser " : "rouge ") + s, Q.R, y - 31, {s:15, w:800, c:q[1], a:"right"}); } ctx.restore(); });
+      V.end();
+      var x = on && t < 8; if (las){ ro.set(0, D.fx(L.n, 3) + " (laser, 650 nm)"); ro.set(1, L.tir ? "ne sort pas" : A1(L.d)); ro.set(2, "pas de violet"); ro.set(3, "aucun"); } else { ro.set(0, on && t < 13 ? "?" : D.fx(R.n, 3) + " / " + D.fx(Vi.n, 3)); ro.set(1, x ? "?" : R.tir ? "ne sort pas" : A1(R.d)); ro.set(2, x ? "?" : Vi.tir ? "ne sort pas" : A1(Vi.d)); ro.set(3, x ? "?" : R.tir || Vi.tir ? "—" : D.fx(Vi.d - R.d, 2) + "°"); }
+      nt(on ? "Rouge : 680 nm, violet : 410 nm. L'écart réel est petit (1,39°) : il est agrandi sur le dessin pour se voir." : !ok ? "Sur la deuxième face, l'angle dépasse l'angle limite" + (R.tir ? "" : " pour une partie des couleurs") + " : réflexion totale. Diminue l'angle du prisme ou augmente l'incidence." : las ? "Un laser n'émet qu'une couleur (ici 650 nm, n = " + D.fx(L.n, 3) + ") : il est dévié de " + A1(L.d) + ", mais reste un seul rayon." : "Le violet (n plus grand) est plus dévié que le rouge : " + A1(Vi.d) + " contre " + A1(R.d) + ".", on || ok ? "" : "warn"); }
+    k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c09-prisme> */
 })();
